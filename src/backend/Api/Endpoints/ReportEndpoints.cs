@@ -39,8 +39,36 @@ public static class ReportEndpoints
             .Produces(StatusCodes.Status200OK, contentType: "text/csv")
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
+        // Bericht zu einer gespeicherten Steuermeldung: mit deren Angaben (Verlustvortrag, Name usw.), gerechnet auf dem aktuellen Datenstand.
+        var filing = app.MapGroup("/api/tax/filings/{id:guid}").WithTags("Berichte");
+
+        filing.MapGet("/pdf", async (Guid id, TaxRunService runs, ReportService service, CancellationToken ct) =>
+                await FilingReport(id, runs, service, ct) is { } d
+                    ? Results.File(PdfReportRenderer.Render(d.Data), "application/pdf", $"steuerreport-{d.Data.Cover.Year}.pdf")
+                    : Results.NotFound())
+            .WithName("FilingPdf").WithSummary("Steuerreport einer gespeicherten Meldung als PDF");
+
+        filing.MapGet("/xlsx", async (Guid id, TaxRunService runs, ReportService service, CancellationToken ct) =>
+                await FilingReport(id, runs, service, ct) is { } d
+                    ? Results.File(XlsxReportRenderer.Render(d.Data), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"steuerreport-{d.Data.Cover.Year}.xlsx")
+                    : Results.NotFound())
+            .WithName("FilingXlsx").WithSummary("Steuerreport einer gespeicherten Meldung als Excel-Datei");
+
+        filing.MapGet("/csv", async (Guid id, TaxRunService runs, ReportService service, CancellationToken ct) =>
+            {
+                if (await FilingReport(id, runs, service, ct) is not { } d) return Results.NotFound();
+                var bytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true).GetPreamble().Concat(Encoding.UTF8.GetBytes(d.Data.Disposals.ToCsv())).ToArray();
+                return Results.File(bytes, "text/csv; charset=utf-8", $"einzelaufstellung-{d.Data.Cover.Year}.csv");
+            })
+            .WithName("FilingCsv").WithSummary("Einzelaufstellung einer gespeicherten Meldung als CSV");
+
         return app;
     }
+
+    private sealed record FilingData(TaxReportData Data);
+
+    private static async Task<FilingData?> FilingReport(Guid id, TaxRunService runs, ReportService service, CancellationToken ct) =>
+        await runs.GetFilingAsync(id, ct) is { } f ? new FilingData(await service.BuildAsync(f.Request, f.TaxpayerName, ct)) : null;
 
     private static IResult? Validate(int year) =>
         year is < 2009 or > 2100 ? Results.Problem(detail: "Steuerjahr außerhalb des gültigen Bereichs.", statusCode: StatusCodes.Status400BadRequest) : null;

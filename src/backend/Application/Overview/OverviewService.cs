@@ -13,6 +13,9 @@ namespace KryptoSteuer.Application.Overview;
 public sealed record ImportView(
     Guid Id, string Source, string FileName, Guid AccountId, string Account, string Status, DateTimeOffset CreatedAtUtc, int? New);
 
+public sealed record AccountStats(
+    Guid Id, string Name, string Platform, AccountType Type, int Transactions, IReadOnlyList<int> Years, int Imports, DateTimeOffset? LastImportAtUtc);
+
 /// <summary>Stand der vier Schritte für die Startseite: Daten, Kurse, Prüfen, Steuerreport.</summary>
 public sealed record OverviewView(
     int Accounts,
@@ -23,7 +26,8 @@ public sealed record OverviewView(
     DateTimeOffset? EcbRatesUntil,
     int OpenFindings,
     int MissingPrices,
-    IReadOnlyDictionary<string, int> FindingsByKind);
+    IReadOnlyDictionary<string, int> FindingsByKind,
+    IReadOnlyList<AccountStats> AccountStats);
 
 public sealed class OverviewService(ITaxDataStore taxData, IReportStore reportStore, IAccountRepository accounts, TaxRunService taxRuns, TimeProvider clock)
 {
@@ -39,7 +43,17 @@ public sealed class OverviewService(ITaxDataStore taxData, IReportStore reportSt
         var years = transactions.Where(t => t.Status != TransactionStatus.Ignored)
             .Select(t => BerlinTime.YearOf(t.TimestampUtc)).Distinct().Order().ToList();
 
-        var imports = (await reportStore.GetImportRunsAsync(cancellationToken))
+        var runs = await reportStore.GetImportRunsAsync(cancellationToken);
+        var stats = accountList.Select(a =>
+        {
+            var own = transactions.Where(t => t.AccountId == a.Id && t.Status != TransactionStatus.Ignored).ToList();
+            var ownRuns = runs.Where(r => r.AccountId == a.Id && r.Status == ImportRunStatus.Committed).ToList();
+            return new AccountStats(a.Id, a.Name, a.Platform, a.Type, own.Count,
+                own.Select(t => BerlinTime.YearOf(t.TimestampUtc)).Distinct().Order().ToList(),
+                ownRuns.Count, ownRuns.Max(r => r.CommittedAtUtc));
+        }).ToList();
+
+        var imports = runs
             .OrderByDescending(r => r.CreatedAtUtc)
             .Take(20)
             .Select(r => new ImportView(r.Id, r.Source, r.FileName, r.AccountId, names.GetValueOrDefault(r.AccountId, "?"),
@@ -55,7 +69,8 @@ public sealed class OverviewService(ITaxDataStore taxData, IReportStore reportSt
         return new OverviewView(
             accountList.Count, transactions.Count, years, imports, prices.Count, ecb,
             findings.Count, findings.Count(f => f.Kind == FindingKind.MissingPrice),
-            findings.GroupBy(f => f.Kind.ToString()).ToDictionary(g => g.Key, g => g.Count()));
+            findings.GroupBy(f => f.Kind.ToString()).ToDictionary(g => g.Key, g => g.Count()),
+            stats);
     }
 
     private static int? NewCount(string reportJson)

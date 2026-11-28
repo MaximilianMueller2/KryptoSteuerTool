@@ -12,7 +12,7 @@ public static class ReviewEndpoints
     {
         var group = app.MapGroup("/api/review").WithTags("Prüfung");
 
-        group.MapGet("/", async (ReviewService service, CancellationToken cancellationToken) => Results.Ok(await service.ListAsync(cancellationToken)))
+        group.MapGet("/", async (int? year, ReviewService service, CancellationToken cancellationToken) => Results.Ok(await service.ListAsync(cancellationToken, year)))
             .WithName("ListReview")
             .WithSummary("Offene Befunde der Steuerberechnung mit möglichen Aktionen und bereits getroffene Entscheidungen")
             .Produces<ReviewList>();

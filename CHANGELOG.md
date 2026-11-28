@@ -7,6 +7,25 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- Oberfläche als Formularstrecke: Die Übersicht listet gespeicherte **Steuermeldungen** (alle Konten eines Jahres) mit Status, Zahlen, Downloads und Hinweis auf geänderte Daten.
+  „Neue Steuermeldung“ führt mit einem Material-Stepper durch Steuerjahr → Konten & Daten (Import direkt am Konto, Bitget-Sync) → Euro-Kurse → Prüfen →
+  Zusatzangaben → Zusammenfassung aller Angaben mit „Ändern“ und Aufschlüsselung je Konto → Speichern. Die Navigation enthält keine Schritte mehr.
+- Berechnungsläufe rechnen mit den Buchungen bis zum Jahresende (wie der Bericht); spätere Jahre ändern Ergebnis und Hash nicht mehr. Die Prüfliste gibt es je Jahr (`GET /api/review?year=`).
+- Die Zusatzangabe „Werbungskosten § 22“ ist in der Oberfläche erfassbar.
+
+### Hinzugefügt
+
+- Steuermeldungen: `POST /api/tax/preview`, `POST/GET /api/tax/filings`, `GET/DELETE /api/tax/filings/{id}`, Berichte `GET /api/tax/filings/{id}/pdf|xlsx|csv`;
+  Ergebnis mit Aufschlüsselung je Konto. Migration `TaxFilings`.
+- Leere Konten löschen (`DELETE /api/accounts/{id}`, Seite „Konten und Bestand“); die Übersicht liefert Kennzahlen je Konto.
+
+### Behoben
+
+- Ein Doppelklick auf „+ Bitget“ legte zwei Konten an: Der Knopf ist während der Anfrage gesperrt, und das Backend lehnt einen schon vorhandenen Kontonamen ab (409).
+- Jahresauswahl bot im leeren Zustand nur zwei Jahre an; jetzt die letzten vier Jahre und alle Jahre mit Daten.
+
+### Geändert
+
 - Oberfläche neu gestaltet: Startseite mit den vier Schritten (Daten, Kurse, Prüfen, Steuerreport), ihrem Stand und dem nächsten Schritt; nummerierte Navigation mit Zahl offener Punkte;
   Import mit Konto-Auswahl per Klick, Ablagefläche, Hilfe zu den Exporten und Liste bisheriger Importe; Prüfen nach Art gruppiert mit verständlicher Erklärung; Steuerreport mit Jahr per Klick,
   Ergebnis-Kacheln und Downloads; Hinweis, wenn die API nicht erreichbar ist. Schrift und Symbole sind lokal eingebunden (kein Nachladen aus dem Internet).
