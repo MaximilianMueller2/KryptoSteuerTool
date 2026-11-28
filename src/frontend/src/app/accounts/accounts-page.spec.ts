@@ -85,4 +85,28 @@ describe('AccountsPage', () => {
 
     expect(text(fixture, 'error')).toContain('lehnt');
   });
+
+  it('löscht ein leeres Konto nach Rückfrage und zeigt, warum ein volles Konto bleibt', async () => {
+    const { http, create } = setup(AccountsPage);
+    const fixture = create();
+    http.expectOne('/api/accounts').flush([tr, bitget]);
+    http.expectOne('/api/tax/holdings').flush([]);
+    http.expectOne('/api/accounts/b1/bitget').flush(status(false));
+    await fixture.whenStable();
+
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    (el(fixture, 'delete-Trade Republic') as HTMLButtonElement).click();
+    http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/accounts/t1')
+      .flush({ detail: 'Das Konto hat Buchungen und kann nicht gelöscht werden (Rohdaten bleiben erhalten).' }, { status: 409, statusText: 'Conflict' });
+    await fixture.whenStable();
+    expect(text(fixture, 'error')).toContain('hat Buchungen');
+
+    (el(fixture, 'delete-Bitget') as HTMLButtonElement).click();
+    http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/accounts/b1').flush(null);
+    http.expectOne('/api/accounts').flush([tr]);
+    await fixture.whenStable();
+
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="account"]').length).toBe(1);
+    confirm.mockRestore();
+  });
 });

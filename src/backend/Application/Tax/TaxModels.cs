@@ -44,4 +44,23 @@ public sealed record TaxRunResult(
     YearSummary Summary,
     IReadOnlyList<ReviewFinding> Findings,
     IReadOnlyList<TaxRunDiffEntry>? DiffToPrevious,
-    bool IsDraft);
+    bool IsDraft,
+    IReadOnlyList<AccountBreakdown> ByAccount);
+
+/// <summary>Ergebnis eines Steuerjahres je Konto (Broker/Börse), damit sichtbar ist, was jeder Anbieter zur Gesamtrechnung beiträgt. Beträge ungerundet.</summary>
+public sealed record AccountBreakdown(
+    Guid AccountId, string Account, int Disposals, decimal Section23NetEur, int Incomes, decimal IncomeEur, int FuturesRecords, decimal FuturesNetEur);
+
+/// <summary>Speichern einer Steuermeldung aus der Formularstrecke.</summary>
+public sealed record SaveFilingRequest(TaxRunRequest Request, string? Label, string? TaxpayerName);
+
+/// <summary>Gespeicherter Stand einer Steuermeldung (aus dem Ergebnis-Snapshot beim Speichern).</summary>
+public sealed record FilingResult(YearSummary Summary, TaxRunCounts Counts, IReadOnlyList<AccountBreakdown> ByAccount, int Findings, bool IsDraft);
+
+public sealed record FilingListItem(
+    Guid Id, int Year, string? Label, string? TaxpayerName, DateTimeOffset CreatedAtUtc, bool IsDraft, int Findings,
+    decimal Section23NetEur, decimal Section23TaxableEur, decimal Section22TaxableEur, decimal FuturesNetEur, int Accounts, bool DataChanged);
+
+public sealed record FilingDetail(
+    Guid Id, int Year, string? Label, string? TaxpayerName, DateTimeOffset CreatedAtUtc, TaxRunRequest Request, string RuleSet, string InputHash,
+    bool DataChanged, FilingResult Result);

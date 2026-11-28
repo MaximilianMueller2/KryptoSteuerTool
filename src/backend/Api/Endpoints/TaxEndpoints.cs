@@ -21,14 +21,53 @@ public static class TaxEndpoints
 
         tax.MapPost("/runs", async (TaxRunRequest request, TaxRunService service, CancellationToken cancellationToken) =>
             {
-                if (request.Year is < 2009 or > 2100)
-                    return Results.Problem(detail: "Steuerjahr außerhalb des gültigen Bereichs.", statusCode: StatusCodes.Status400BadRequest);
+                if (!ValidYear(request.Year)) return InvalidYear();
                 return Results.Ok(await service.RunAsync(request, cancellationToken));
             })
             .WithName("RunTax")
             .WithSummary("Berechnungslauf für ein Steuerjahr (speichert Parameter, Eingabe-Hash und Ergebnis-Snapshot; zeigt die Änderungen zum letzten Lauf)")
             .Produces<TaxRunResult>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        tax.MapPost("/preview", async (TaxRunRequest request, TaxRunService service, CancellationToken cancellationToken) =>
+                ValidYear(request.Year) ? Results.Ok(await service.PreviewAsync(request, cancellationToken)) : InvalidYear())
+            .WithName("PreviewTax")
+            .WithSummary("Ergebnis eines Steuerjahres berechnen, ohne zu speichern (Formularstrecke)")
+            .Produces<TaxRunResult>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        var filings = tax.MapGroup("/filings");
+
+        filings.MapPost("/", async (SaveFilingRequest request, TaxRunService service, CancellationToken cancellationToken) =>
+            {
+                if (request.Request is null || !ValidYear(request.Request.Year)) return InvalidYear();
+                var run = await service.RunAsync(request.Request, cancellationToken, request);
+                var filing = await service.GetFilingAsync(run.Id, cancellationToken);
+                return Results.Created($"/api/tax/filings/{run.Id}", filing);
+            })
+            .WithName("SaveFiling")
+            .WithSummary("Steuermeldung speichern: Jahr, Angaben und Ergebnis aller Konten als fester Stand")
+            .Produces<FilingDetail>(StatusCodes.Status201Created)
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        filings.MapGet("/", async (TaxRunService service, CancellationToken cancellationToken) => Results.Ok(await service.ListFilingsAsync(cancellationToken)))
+            .WithName("ListFilings")
+            .WithSummary("Gespeicherte Steuermeldungen, neueste zuerst (mit Hinweis, ob sich die Daten seitdem geändert haben)")
+            .Produces<IReadOnlyList<FilingListItem>>();
+
+        filings.MapGet("/{id:guid}", async (Guid id, TaxRunService service, CancellationToken cancellationToken) =>
+                await service.GetFilingAsync(id, cancellationToken) is { } filing ? Results.Ok(filing) : Results.NotFound())
+            .WithName("GetFiling")
+            .WithSummary("Gespeicherte Steuermeldung mit allen Angaben und dem gespeicherten Ergebnis")
+            .Produces<FilingDetail>()
+            .Produces(StatusCodes.Status404NotFound);
+
+        filings.MapDelete("/{id:guid}", async (Guid id, TaxRunService service, CancellationToken cancellationToken) =>
+                await service.DeleteFilingAsync(id, cancellationToken) ? Results.NoContent() : Results.NotFound())
+            .WithName("DeleteFiling")
+            .WithSummary("Steuermeldung löschen (mit Audit-Eintrag; Buchungen bleiben unverändert)")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status404NotFound);
 
         tax.MapGet("/runs/{id:guid}", async (Guid id, TaxRunService service, CancellationToken cancellationToken) =>
                 await service.GetAsync(id, cancellationToken) is { } run ? Results.Ok(run) : Results.NotFound())
@@ -138,6 +177,11 @@ public static class TaxEndpoints
 
         return app;
     }
+
+    private static bool ValidYear(int year) => year is >= 2009 and <= 2100;
+
+    private static IResult InvalidYear() =>
+        Results.Problem(detail: "Steuerjahr außerhalb des gültigen Bereichs.", statusCode: StatusCodes.Status400BadRequest);
 
     private static async Task<DisposalReport> BuildReportAsync(
         int year, bool? reform, ConsumptionMethod? method, TaxRunService service, IAccountRepository accounts, CancellationToken cancellationToken)

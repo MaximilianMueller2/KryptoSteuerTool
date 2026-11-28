@@ -105,6 +105,44 @@ export interface TaxRunRequest {
   method?: 'Fifo' | 'Average';
   otherPrivateSalesGainEur?: number;
   lossCarryForwardInEur?: number;
+  section22ExpensesEur?: number;
+}
+
+export interface FilingResult {
+  summary: YearSummary;
+  counts: TaxRunResult['counts'];
+  byAccount: AccountBreakdown[];
+  findings: number;
+  isDraft: boolean;
+}
+
+export interface FilingListItem {
+  id: string;
+  year: number;
+  label: string | null;
+  taxpayerName: string | null;
+  createdAtUtc: string;
+  isDraft: boolean;
+  findings: number;
+  section23NetEur: number;
+  section23TaxableEur: number;
+  section22TaxableEur: number;
+  futuresNetEur: number;
+  accounts: number;
+  dataChanged: boolean;
+}
+
+export interface FilingDetail {
+  id: string;
+  year: number;
+  label: string | null;
+  taxpayerName: string | null;
+  createdAtUtc: string;
+  request: TaxRunRequest;
+  ruleSet: string;
+  inputHash: string;
+  dataChanged: boolean;
+  result: FilingResult;
 }
 
 export interface TaxRunResult {
@@ -119,6 +157,18 @@ export interface TaxRunResult {
   findings: Finding[];
   diffToPrevious: { path: string; before: string | null; after: string | null }[] | null;
   isDraft: boolean;
+  byAccount: AccountBreakdown[];
+}
+
+export interface AccountBreakdown {
+  accountId: string;
+  account: string;
+  disposals: number;
+  section23NetEur: number;
+  incomes: number;
+  incomeEur: number;
+  futuresRecords: number;
+  futuresNetEur: number;
 }
 
 export interface DisposalRow {
@@ -240,4 +290,16 @@ export interface Overview {
   openFindings: number;
   missingPrices: number;
   findingsByKind: Record<string, number>;
+  accountStats: AccountStats[];
+}
+
+export interface AccountStats {
+  id: string;
+  name: string;
+  platform: string;
+  type: AccountType;
+  transactions: number;
+  years: number[];
+  imports: number;
+  lastImportAtUtc: string | null;
 }

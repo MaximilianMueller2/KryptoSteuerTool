@@ -8,24 +8,14 @@ export const routes: Routes = [
     title: 'Übersicht – Krypto-Steuer',
   },
   {
-    path: 'import',
-    loadComponent: () => import('./imports/import-page').then((m) => m.ImportPage),
-    title: '1 · Daten – Krypto-Steuer',
+    path: 'meldung/neu',
+    loadComponent: () => import('./filing/filing-wizard').then((m) => m.FilingWizard),
+    title: 'Neue Steuermeldung – Krypto-Steuer',
   },
   {
-    path: 'kurse',
-    loadComponent: () => import('./prices/prices-page').then((m) => m.PricesPage),
-    title: '2 · Kurse – Krypto-Steuer',
-  },
-  {
-    path: 'pruefung',
-    loadComponent: () => import('./review/review-page').then((m) => m.ReviewPage),
-    title: '3 · Prüfen – Krypto-Steuer',
-  },
-  {
-    path: 'steuerreport',
-    loadComponent: () => import('./overview/overview-page').then((m) => m.OverviewPage),
-    title: '4 · Steuerreport – Krypto-Steuer',
+    path: 'meldung/:id',
+    loadComponent: () => import('./filing/filing-view').then((m) => m.FilingView),
+    title: 'Steuermeldung – Krypto-Steuer',
   },
   {
     path: 'konten',
@@ -37,6 +27,11 @@ export const routes: Routes = [
     loadComponent: () => import('./health/health-page').then((m) => m.HealthPage),
     title: 'Status – Krypto-Steuer',
   },
-  { path: 'steuerjahr', redirectTo: 'steuerreport' },
+  // Frühere Adressen führen in die Formularstrecke.
+  { path: 'import', redirectTo: 'meldung/neu' },
+  { path: 'kurse', redirectTo: 'meldung/neu' },
+  { path: 'pruefung', redirectTo: 'meldung/neu' },
+  { path: 'steuerreport', redirectTo: '' },
+  { path: 'steuerjahr', redirectTo: '' },
   { path: '**', redirectTo: '' },
 ];

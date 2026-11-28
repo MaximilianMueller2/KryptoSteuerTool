@@ -23,7 +23,7 @@ import { Account, BitgetStatus, BitgetSyncResult, Holding } from '../api/models'
     }
 
     @if (accounts().length === 0) {
-      <p data-testid="no-accounts" i18n="@@accounts.none">Noch kein Konto. Lege es in <a routerLink="/import">Schritt 1 – Daten importieren</a> an.</p>
+      <p data-testid="no-accounts" i18n="@@accounts.none">Noch kein Konto. Lege es in einer <a routerLink="/meldung/neu">neuen Steuermeldung</a> im Schritt „Konten & Daten“ an.</p>
     }
 
     @for (account of accounts(); track account.id) {
@@ -31,6 +31,8 @@ import { Account, BitgetStatus, BitgetSyncResult, Holding } from '../api/models'
         <mat-card-header>
           <mat-card-title>{{ account.name }}</mat-card-title>
           <mat-card-subtitle>{{ account.platform }} · {{ account.type }}</mat-card-subtitle>
+          <span class="spacer"></span>
+          <button matButton type="button" class="danger" (click)="remove(account)" [attr.data-testid]="'delete-' + account.name" i18n="@@accounts.delete">Konto löschen</button>
         </mat-card-header>
         @if (isBitget(account)) {
           <mat-card-content>
@@ -132,6 +134,8 @@ import { Account, BitgetStatus, BitgetSyncResult, Holding } from '../api/models'
   `,
   styles: `
     .account { margin-bottom: 16px; }
+    .spacer { flex: 1; }
+    .danger { color: var(--mat-sys-error); }
     .section { font: var(--mat-sys-title-large); margin: 24px 0 8px; }
     .creds { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
     .hint { color: var(--mat-sys-on-surface-variant); }
@@ -156,6 +160,11 @@ export class AccountsPage {
   protected readonly error = signal<string | null>(null);
 
   constructor() {
+    this.loadAccounts();
+    this.loadHoldings();
+  }
+
+  private loadAccounts(): void {
     this.api.listAccounts().subscribe({
       next: (accounts) => {
         this.accounts.set(accounts);
@@ -163,7 +172,16 @@ export class AccountsPage {
       },
       error: (e: unknown) => this.error.set(errorMessage(e)),
     });
-    this.loadHoldings();
+  }
+
+  /** Nur leere Konten lassen sich löschen; sonst erklärt die API, warum nicht. */
+  protected remove(account: Account): void {
+    if (!confirm(`Konto „${account.name}“ löschen? Das geht nur, wenn es keine Buchungen hat.`)) return;
+    this.error.set(null);
+    this.api.deleteAccount(account.id).subscribe({
+      next: () => this.loadAccounts(),
+      error: (e: unknown) => this.error.set(errorMessage(e)),
+    });
   }
 
   protected isBitget(account: Account): boolean {
