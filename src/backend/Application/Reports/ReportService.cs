@@ -38,7 +38,8 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
         var s23 = computed.Summary.Section23;
         var so23 = new AnlageSo23(
             taxableRows.Sum(r => r.ProceedsEur), taxableRows.Sum(r => r.CostEur), taxableRows.Sum(r => r.FeeEur), taxableRows.Sum(r => r.GainEur),
-            s23.FreigrenzeEur, s23.BelowFreigrenze, R(s23.TaxableEur));
+            s23.FreigrenzeEur, s23.BelowFreigrenze, R(s23.TaxableEur),
+            R(s23.OtherPrivateSalesEur), R(s23.LossCarryInEur), R(s23.LossUsedEur), R(s23.LossCarryOutEur));
 
         var incomes = computed.Result.Incomes.Where(i => i.TaxYear == year)
             .OrderBy(i => i.TimestampUtc).ThenBy(i => i.TransactionExternalId, StringComparer.Ordinal)

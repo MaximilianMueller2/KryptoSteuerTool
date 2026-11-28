@@ -24,7 +24,7 @@ export interface SummaryData {
     @if (d.isDraft) {
       <div class="banner warn" data-testid="draft"><mat-icon>edit_note</mat-icon>
         <span class="grow">
-          <ng-container i18n="@@summary.draft">Entwurf: {{ d.findings }} offene Punkte. Die Zahlen können sich noch ändern, wenn du sie klärst.</ng-container>
+          <ng-container i18n="@@summary.draft">Entwurf: {{ d.findings }} {{ d.findings === 1 ? 'offener Punkt' : 'offene Punkte' }}. Die Zahlen können sich noch ändern, wenn du sie klärst.</ng-container>
         </span>
         @if (editable()) { <button matButton type="button" (click)="edit.emit(3)" i18n="@@summary.toReview">Punkte klären</button> }
       </div>

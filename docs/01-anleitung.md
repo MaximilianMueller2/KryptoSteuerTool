@@ -16,7 +16,7 @@ Zugriffsschutz (VPN, Reverse-Proxy mit Login) ins Netz. Beim ersten Start legt d
 
 Die **Übersicht** (Startseite) listet alle gespeicherten Steuermeldungen untereinander: Jahr, Bezeichnung, Status (vollständig oder Entwurf mit Zahl offener Punkte),
 die wichtigsten Zahlen (§ 23, § 22, Futures) und die Downloads. Eine Meldung fasst **alle Konten** eines Jahres zusammen (Trade Republic, Bitget und weitere).
-Haben sich die Daten seit dem Speichern geändert (neuer Import, Kurse, Entscheidungen), steht dort „Die Daten haben sich seit dem Speichern geändert“ mit „Neu erstellen“.
+Haben sich die Daten seit dem Speichern geändert (neuer Import, Kurse, Entscheidungen), steht dort „Die Daten haben sich seit dem Speichern geändert“ mit „Neu erstellen“: Die Strecke übernimmt die Angaben und ersetzt beim Speichern die alte Meldung.
 
 ## 3. Neue Steuermeldung (Formularstrecke)
 
@@ -24,11 +24,11 @@ Haben sich die Daten seit dem Speichern geändert (neuer Import, Kurse, Entschei
 
 1. **Steuerjahr:** Jahr wählen (die letzten vier Jahre und alle Jahre mit Daten), optional Bezeichnung und Name für das Deckblatt.
 2. **Konten & Daten:** Jedes Konto zeigt, ob es Daten für das Jahr hat. „Daten hinzufügen“ öffnet den Import direkt am Konto: Datei in die Fläche ziehen,
-   **Datei prüfen**, **Übernehmen**. Fehlende Konten legst du mit „+ Trade Republic“, „+ Bitget“ oder unter „Andere Börse oder Wallet“ an
-   (ein Name gibt es nur einmal). Bitget-Konten haben zusätzlich „Per API synchronisieren“ (Key mit nur Leserechten unter **Konten und Bestand**).
+   **Datei prüfen**, **Übernehmen**. Fehlende Konten legst du mit „+ Trade Republic“, „+ Bitget“, „+ Bitvavo“ oder unter „Andere Börse oder Wallet“ an
+   (ein Name gibt es nur einmal). Bitget-Konten haben zusätzlich „Per API synchronisieren“, sobald unter **Konten und Bestand** ein Key mit nur Leserechten hinterlegt ist; sonst steht dort ein Link dorthin.
 3. **Euro-Kurse:** zeigt, ob für das Jahr Kurse fehlen. „EZB-Kurse laden“ holt den Dollar-Kurs der EZB (für USDT bei Bitget). Ohne Internet: Datei hochladen.
    Einzelne Kurse trägst du von Hand ein (mit Quelle). Fehlende Kurse werden **nie als 0 € angenommen**.
-4. **Prüfen:** offene Punkte des Jahres, nach Art gruppiert und erklärt (z. B. „Auszahlung ohne Ziel“ → „Ist ein eigener Transfer“, Wertpapier-Buchungen → „Geprüft“).
+4. **Prüfen:** offene Punkte des Jahres, nach Art gruppiert und erklärt (z. B. „Auszahlung ohne Ziel“: Ziel wählen – es ist bewusst nichts vorbelegt – und „Als eigenen Transfer bestätigen“; Wertpapier-Buchungen → „Geprüft“).
    Jede Entscheidung steht im Audit-Log und lässt sich zurücknehmen; Rohdaten werden nie verändert.
 5. **Zusatzangaben (optional):** Verlustvortrag aus dem Vorjahr, andere private Verkäufe (z. B. Gold), Werbungskosten für Staking und Co., Reform-Entwurf 2027 (nur Vorschau).
 6. **Zusammenfassung:** alle Angaben mit „Ändern“-Knöpfen, das Ergebnis je Anlage und die **Aufschlüsselung je Konto** mit Gesamtsumme.
@@ -49,6 +49,7 @@ Verkauf steuerfrei ist. Leere Konten (ohne Buchungen und Importe) lassen sich do
 | Trade Republic | Transaktionsexport als CSV aus der Trade-Republic-App bzw. dem Webzugang (Menüpunkt kann sich ändern) |
 | Bitget Futures | Bitget: Transaktionsverlauf der USDT-M-Futures als CSV exportieren. Ist der Zeitraum je Export begrenzt, mehrere Dateien nacheinander importieren (Überschneidungen sind unkritisch) |
 | Bitget API | **Konten und Bestand**: API-Key mit **nur Leserechten** anlegen und eintragen, dann „Jetzt synchronisieren“ |
+| Bitvavo | Im Webzugang (nicht in der App): Profil → Transaktionsverlauf → Exportieren → CSV, am besten „Gesamter Verlauf“ |
 
 Genaue Spalten und Annahmen: `docs/04-importe.md`. Bitget Spot-, Einzahlungs- und Earn-Exporte werden noch nicht als CSV unterstützt; die API kann sie abrufen.
 

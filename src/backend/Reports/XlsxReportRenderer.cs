@@ -81,6 +81,10 @@ public static class XlsxReportRenderer
         Line("Anschaffungskosten (EUR)", d.So23.CostEur);
         Line("Werbungskosten / Gebühren (EUR)", d.So23.FeesEur);
         Line("Gewinn/Verlust (EUR)", d.So23.GainEur);
+        Line("Andere private Veräußerungsgeschäfte (eigene Angabe, EUR)", d.So23.OtherPrivateSalesEur);
+        Line("Verlustvortrag aus dem Vorjahr (eigene Angabe, EUR)", d.So23.LossCarryInEur);
+        Line("Davon verrechnet (EUR)", d.So23.LossUsedEur);
+        Line("Verbleibender Verlustvortrag (EUR)", d.So23.LossCarryOutEur);
         Line($"Steuerpflichtig nach Freigrenze und Verlustvortrag ({ReportFormat.Eur(d.So23.FreigrenzeEur)} EUR Freigrenze)", d.So23.TaxableEur);
         Note(ReportFormat.FreigrenzeHinweis23);
 

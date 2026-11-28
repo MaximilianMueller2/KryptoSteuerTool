@@ -72,7 +72,7 @@ import { FilingListItem } from '../api/models';
             @if (f.dataChanged) {
               <div class="banner warn changed" data-testid="changed"><mat-icon>update</mat-icon>
                 <span class="grow" i18n="@@home.changed">Die Daten haben sich seit dem Speichern geändert.</span>
-                <a matButton [routerLink]="['/meldung/neu']" [queryParams]="{ von: f.id }" i18n="@@home.redo">Neu erstellen</a>
+                <a matButton [routerLink]="['/meldung/neu']" [queryParams]="{ ersetzt: f.id }" i18n="@@home.redo">Neu erstellen</a>
               </div>
             }
 
