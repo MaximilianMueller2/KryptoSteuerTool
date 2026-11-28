@@ -13,7 +13,7 @@ ETFs folgen später. Die App ersetzt keine Steuerberatung.
 1. Zuerst `CLAUDE.md` und `docs/` lesen.
 2. Tests zuerst schreiben, dann implementieren.
 3. `docs/` und `CHANGELOG.md` aktualisieren.
-4. Pull Request öffnen; mergen erst, wenn alle Tests grün sind.
+4. Pull Request öffnen und, sobald alle Checks grün sind, ohne Rückfrage selbst mergen (ausdrücklicher Wunsch des Nutzers).
 
 ## Tech-Stack
 
