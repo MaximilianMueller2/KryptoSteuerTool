@@ -7,6 +7,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- Oberfläche neu gestaltet: Startseite mit den vier Schritten (Daten, Kurse, Prüfen, Steuerreport), ihrem Stand und dem nächsten Schritt; nummerierte Navigation mit Zahl offener Punkte;
+  Import mit Konto-Auswahl per Klick, Ablagefläche, Hilfe zu den Exporten und Liste bisheriger Importe; Prüfen nach Art gruppiert mit verständlicher Erklärung; Steuerreport mit Jahr per Klick,
+  Ergebnis-Kacheln und Downloads; Hinweis, wenn die API nicht erreichbar ist. Schrift und Symbole sind lokal eingebunden (kein Nachladen aus dem Internet).
+- Neuer Endpunkt `GET /api/overview` (Konten, Buchungen, Jahre, letzte Importe, Kurse, offene Befunde).
 - Start ohne erreichbare Datenbank: Die API bricht mit einer verständlichen Meldung samt Abhilfe ab (`docker compose up -d postgres`) statt mit der rohen Verbindungs-Exception.
 - Lokale Entwicklung: `npm run KryptoSteuer` startet das Frontend gegen die lokale API und öffnet den Browser. Das Startprofil der API nutzt Port 5080
   (passend zum Proxy des Frontends) und öffnet Swagger; im Development-Modus legt die API die Tabellen beim Start selbst an.

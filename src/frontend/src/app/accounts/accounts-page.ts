@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -10,20 +11,23 @@ import { Account, BitgetStatus, BitgetSyncResult, Holding } from '../api/models'
 
 @Component({
   selector: 'ks-accounts-page',
-  imports: [DatePipe, DecimalPipe, FormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule],
+  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule],
   template: `
-    <h1 i18n="@@accounts.title">Konten und Bestand</h1>
+    <div class="page-head">
+      <h1 i18n="@@accounts.title">Konten und Bestand</h1>
+      <p i18n="@@accounts.lead">Deine Konten, die automatische Bitget-Anbindung und was du heute besitzt (mit Kaufkosten und dem Datum, ab dem ein Verkauf steuerfrei ist).</p>
+    </div>
 
     @if (error(); as e) {
       <p class="error" role="alert" data-testid="error">{{ e }}</p>
     }
 
     @if (accounts().length === 0) {
-      <p data-testid="no-accounts" i18n="@@accounts.none">Noch kein Konto. Lege unter „Import“ eines an.</p>
+      <p data-testid="no-accounts" i18n="@@accounts.none">Noch kein Konto. Lege es in <a routerLink="/import">Schritt 1 – Daten importieren</a> an.</p>
     }
 
     @for (account of accounts(); track account.id) {
-      <mat-card class="account" data-testid="account">
+      <mat-card class="account" appearance="outlined" data-testid="account">
         <mat-card-header>
           <mat-card-title>{{ account.name }}</mat-card-title>
           <mat-card-subtitle>{{ account.platform }} · {{ account.type }}</mat-card-subtitle>
@@ -100,12 +104,12 @@ import { Account, BitgetStatus, BitgetSyncResult, Holding } from '../api/models'
       </mat-card>
     }
 
-    <h2 i18n="@@holdings.title">Bestand heute</h2>
+    <h2 class="section" i18n="@@holdings.title">Bestand heute</h2>
     @if (holdings().length === 0) {
       <p i18n="@@holdings.empty">Kein Bestand aus den importierten Buchungen.</p>
     } @else {
       <div class="table-wrap">
-        <table data-testid="holdings">
+        <table class="data" data-testid="holdings">
           <thead>
             <tr>
               <th i18n="@@t.account">Konto</th><th i18n="@@t.asset">Asset</th><th class="num" i18n="@@t.qty">Menge</th>
@@ -128,6 +132,7 @@ import { Account, BitgetStatus, BitgetSyncResult, Holding } from '../api/models'
   `,
   styles: `
     .account { margin-bottom: 16px; }
+    .section { font: var(--mat-sys-title-large); margin: 24px 0 8px; }
     .creds { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
     .hint { color: var(--mat-sys-on-surface-variant); }
     .error { color: var(--mat-sys-error); }

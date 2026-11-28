@@ -1,23 +1,28 @@
 import { PricesPage } from './prices-page';
-import { el, setup, text } from '../testing';
+import { el, flushOverview, setup, text } from '../testing';
 
 describe('PricesPage', () => {
-  it('ruft die EZB-Kurse online ab und zeigt das Ergebnis', async () => {
+  it('weist auf fehlende Kurse hin, lädt die EZB-Kurse und zeigt das Ergebnis', async () => {
     const { http, create } = setup(PricesPage);
     const fixture = create();
+    flushOverview(http, { transactions: 10, missingPrices: 1 });
     await fixture.whenStable();
+    expect(el(fixture, 'missing')).not.toBeNull();
 
     (el(fixture, 'fetch') as HTMLButtonElement).click();
     http.expectOne((r) => r.method === 'POST' && r.url === '/api/prices/ecb/fetch').flush({ rates: 6500, assets: ['USDT', 'USDC'], pricesStored: 13000, warning: null });
+    flushOverview(http, { transactions: 10, missingPrices: 0, prices: 13000, ecbRatesUntil: '2026-11-27T00:00:00Z' });
     await fixture.whenStable();
 
     expect(text(fixture, 'result')).toContain('6500');
     expect(text(fixture, 'result')).toContain('USDT, USDC');
+    expect(text(fixture, 'complete')).toContain('27.11.2026');
   });
 
   it('lädt eine Datei hoch', async () => {
     const { http, create } = setup(PricesPage);
     const fixture = create();
+    flushOverview(http);
     await fixture.whenStable();
 
     const input = el(fixture, 'file') as HTMLInputElement;
@@ -26,6 +31,7 @@ describe('PricesPage', () => {
     const req = http.expectOne('/api/prices/ecb');
     expect((req.request.body as FormData).get('file')).toBeInstanceOf(File);
     req.flush({ rates: 1, assets: ['USDT'], pricesStored: 1, warning: null });
+    flushOverview(http);
     await fixture.whenStable();
 
     expect(text(fixture, 'result')).toContain('USDT');
@@ -34,6 +40,7 @@ describe('PricesPage', () => {
   it('meldet Abruffehler', async () => {
     const { http, create } = setup(PricesPage);
     const fixture = create();
+    flushOverview(http);
     await fixture.whenStable();
 
     (el(fixture, 'fetch') as HTMLButtonElement).click();
@@ -46,6 +53,7 @@ describe('PricesPage', () => {
   it('trägt einen Kurs von Hand ein (UTC) und meldet unbekannte Assets', async () => {
     const { http, create } = setup(PricesPage);
     const fixture = create();
+    flushOverview(http);
     await fixture.whenStable();
 
     const fill = (id: string, value: string) => {
@@ -63,6 +71,7 @@ describe('PricesPage', () => {
     const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/prices');
     expect(put.request.body).toEqual({ symbol: 'SOL', at: '2025-02-01T10:30:00.000Z', eurPrice: 120.5, source: 'CoinGecko' });
     put.flush({ assetId: 'a', at: '2025-02-01T10:30:00Z', eurPrice: 120.5, source: 'CoinGecko' });
+    flushOverview(http);
     await fixture.whenStable();
     expect(el(fixture, 'manual-saved')).not.toBeNull();
 

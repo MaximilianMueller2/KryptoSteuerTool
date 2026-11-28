@@ -1,112 +1,191 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
+import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { forkJoin } from 'rxjs';
 import { KsApi, errorMessage } from '../api/ks-api';
-import { Account, ReviewList, ReviewItem } from '../api/models';
+import { OverviewStore } from '../api/overview-store';
+import { Account, ReviewItem, ReviewList } from '../api/models';
 
 const NEW_ACCOUNT = '__new__';
 
-const KIND_LABELS: Record<string, string> = {
-  UnmatchedTransferOut: 'Auszahlung ohne Gegenstück',
-  UnmatchedTransferIn: 'Eingang ohne Gegenstück',
-  TransactionNeedsReview: 'Buchung zur Prüfung',
-  MissingPrice: 'Kurs fehlt',
-  NegativeHolding: 'Bestand reicht nicht',
-  AssetBlocked: 'Berechnung gestoppt',
+interface KindInfo {
+  title: string;
+  help: string;
+  icon: string;
+  link?: { to: string; label: string };
+}
+
+/** Verständliche Überschrift und Erklärung je Befundart; unbekannte Arten fallen auf einen allgemeinen Text zurück. */
+export const KINDS: Record<string, KindInfo> = {
+  UnmatchedTransferOut: {
+    title: 'Auszahlungen ohne Ziel',
+    icon: 'call_made',
+    help: 'Coins haben ein Konto verlassen, aber kein importiertes Konto hat sie empfangen. Ging es auf ein eigenes Wallet oder eine eigene Börse, markiere es als eigenen Transfer: Das ist steuerfrei, Kaufdatum und Kaufpreis wandern mit.',
+  },
+  TransactionNeedsReview: {
+    title: 'Buchungen, die die App nicht auswertet',
+    icon: 'help',
+    help: 'Meist Wertpapier-Vorgänge wie Optionsscheine oder Kapitalmaßnahmen. Für die Krypto-Steuer spielen sie keine Rolle; die Wertpapiere stehen in der Jahressteuerbescheinigung deines Brokers. Einmal ansehen und als geprüft markieren.',
+  },
+  UnmatchedTransferIn: {
+    title: 'Einzahlungen ohne Herkunft',
+    icon: 'call_received',
+    help: 'Hier kamen Coins an, deren Kaufdatum und Kaufpreis die App nicht kennt. Importiere das Konto, von dem sie kamen (z. B. eine andere Börse).',
+    link: { to: '/import', label: 'Weitere Daten importieren' },
+  },
+  MissingPrice: {
+    title: 'Fehlende Euro-Kurse',
+    icon: 'euro',
+    help: 'Für diese Buchungen fehlt ein Euro-Kurs. Lade die EZB-Kurse oder trage den Kurs von Hand ein.',
+    link: { to: '/kurse', label: 'Zu den Kursen' },
+  },
+  NegativeHolding: {
+    title: 'Bestand reicht nicht',
+    icon: 'remove_circle',
+    help: 'Es wird mehr verkauft oder ausgezahlt, als laut Import vorhanden ist. Meist fehlt ein früherer Export oder eine Einzahlung von einem anderen Konto.',
+    link: { to: '/import', label: 'Weitere Daten importieren' },
+  },
+  AssetBlocked: {
+    title: 'Berechnung angehalten',
+    icon: 'block',
+    help: 'Wegen eines Problems weiter oben wurde die Berechnung für diesen Coin angehalten. Sobald es gelöst ist, verschwindet dieser Punkt.',
+  },
 };
+
+const OTHER: KindInfo = { title: 'Sonstige Hinweise', icon: 'info', help: 'Bitte ansehen.' };
 
 @Component({
   selector: 'ks-review-page',
-  imports: [FormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [DatePipe, FormsModule, RouterLink, MatButtonModule, MatExpansionModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
   template: `
-    <h1 i18n="@@review.title">Prüfung</h1>
-    <p class="hint" i18n="@@review.intro">
-      Offene Befunde der Berechnung. Deine Entscheidungen werden mit Audit-Eintrag gespeichert; die Rohdaten bleiben unverändert.
-    </p>
+    <div class="page-head">
+      <div class="step-no" i18n="@@review.step">Schritt 3</div>
+      <h1 i18n="@@review.title">Offene Punkte prüfen</h1>
+      <p i18n="@@review.lead">
+        Hier steht, was die App nicht allein entscheiden kann. Jede Entscheidung wird protokolliert und lässt sich zurücknehmen; deine importierten Daten bleiben unverändert.
+      </p>
+    </div>
 
     @if (error(); as e) {
-      <p class="error" role="alert" data-testid="error">{{ e }}</p>
+      <div class="banner error" role="alert" data-testid="error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
     }
 
     @if (list(); as l) {
       @if (l.open.length === 0) {
-        <p class="ok" data-testid="empty" i18n="@@review.empty">Keine offenen Befunde.</p>
+        <div class="banner ok big" data-testid="empty"><mat-icon>task_alt</mat-icon>
+          <span class="grow" i18n="@@review.empty">Alles geprüft – es gibt keine offenen Punkte.</span>
+          <a matButton="filled" routerLink="/steuerreport" i18n="@@review.next">Weiter zum Steuerreport</a>
+        </div>
       }
 
-      @if (acknowledgeable(l.open).length > 1) {
-        <p>
-          <button matButton="outlined" type="button" [disabled]="busy()" (click)="acknowledgeAll(l.open)" data-testid="acknowledge-all">
-            {{ acknowledgeable(l.open).length }} <ng-container i18n="@@review.ackAll">Prüfbuchungen als geprüft bestätigen (keine Auswirkung)</ng-container>
-          </button>
-        </p>
-      }
+      @for (g of groups(); track g.kind) {
+        <section class="panel" [attr.data-testid]="'group-' + g.kind">
+          <div class="group-head">
+            <mat-icon class="kind-icon">{{ g.info.icon }}</mat-icon>
+            <div class="grow">
+              <h2>{{ g.info.title }} <span class="count">{{ g.items.length }}</span></h2>
+              <p class="muted help">{{ g.info.help }}</p>
+            </div>
+          </div>
 
-      @for (item of l.open; track item.id) {
-        <mat-card class="item" data-testid="item">
-          <mat-card-header><mat-card-subtitle>{{ label(item.kind) }}@if (item.taxYear) { · {{ item.taxYear }} }</mat-card-subtitle></mat-card-header>
-          <mat-card-content>
-            <p>{{ item.message }}</p>
-            @if (item.actions.includes('transfer-to-own-account') && item.transactionId) {
-              <div class="action">
-                <mat-form-field>
-                  <mat-label i18n="@@review.target">Ging auf mein Konto</mat-label>
-                  <mat-select [value]="target(item)" (valueChange)="setTarget(item, $event)" data-testid="target">
-                    @for (a of otherAccounts(item); track a.id) {
-                      <mat-option [value]="a.id">{{ a.name }}</mat-option>
+          @if (g.kind === 'TransactionNeedsReview' && g.items.length > 1) {
+            <button matButton="filled" type="button" [disabled]="busy()" (click)="acknowledgeAll(g.items)" data-testid="acknowledge-all">
+              <mat-icon>done_all</mat-icon> <ng-container i18n="@@review.ackAll">Alle {{ g.items.length }} als geprüft markieren</ng-container>
+            </button>
+          }
+          @if (g.info.link) {
+            <a matButton="outlined" [routerLink]="g.info.link.to">{{ g.info.link.label }}</a>
+          }
+
+          <ul class="items">
+            @for (item of visible(g.kind, g.items); track item.id) {
+              <li data-testid="item">
+                <p class="message">{{ shortMessage(item.message) }}</p>
+                @if (item.actions.includes('transfer-to-own-account') && item.transactionId) {
+                  <div class="row">
+                    <mat-form-field subscriptSizing="dynamic">
+                      <mat-label i18n="@@review.target">Wohin ging die Auszahlung?</mat-label>
+                      <mat-select [value]="target(item)" (valueChange)="setTarget(item, $event)" data-testid="target">
+                        @for (a of otherAccounts(item); track a.id) {
+                          <mat-option [value]="a.id">{{ a.name }}</mat-option>
+                        }
+                        <mat-option [value]="newAccount" i18n="@@review.newWallet">Neues eigenes Wallet …</mat-option>
+                      </mat-select>
+                    </mat-form-field>
+                    @if (target(item) === newAccount) {
+                      <mat-form-field subscriptSizing="dynamic">
+                        <mat-label i18n="@@review.newName">Name, z. B. Bitget Wallet</mat-label>
+                        <input matInput [ngModel]="newName()" (ngModelChange)="newName.set($event)" name="newName" data-testid="new-name" />
+                      </mat-form-field>
                     }
-                    <mat-option [value]="newAccount">Neues Wallet anlegen …</mat-option>
-                  </mat-select>
-                </mat-form-field>
-                @if (target(item) === newAccount) {
-                  <mat-form-field>
-                    <mat-label i18n="@@review.newName">Name des Wallets</mat-label>
-                    <input matInput [ngModel]="newName()" (ngModelChange)="newName.set($event)" name="newName" data-testid="new-name" />
-                  </mat-form-field>
+                    <button matButton="filled" type="button" [disabled]="busy()" (click)="ownTransfer(item)" data-testid="own-transfer">
+                      <mat-icon>swap_horiz</mat-icon> <ng-container i18n="@@review.confirm">Ist ein eigener Transfer</ng-container>
+                    </button>
+                  </div>
                 }
-                <button matButton="filled" type="button" [disabled]="busy()" (click)="ownTransfer(item)" data-testid="own-transfer" i18n="@@review.confirm">
-                  Als eigenen Transfer markieren
-                </button>
-              </div>
+                @if (item.actions.includes('acknowledge') && item.transactionId) {
+                  <button matButton="outlined" type="button" [disabled]="busy()" (click)="acknowledge(item)" data-testid="acknowledge">
+                    <mat-icon>check</mat-icon> <ng-container i18n="@@review.ack">Geprüft</ng-container>
+                  </button>
+                }
+              </li>
             }
-            @if (item.actions.includes('acknowledge') && item.transactionId) {
-              <button matButton type="button" [disabled]="busy()" (click)="acknowledge(item)" data-testid="acknowledge" i18n="@@review.ack">
-                Geprüft, keine Auswirkung
-              </button>
-            }
-          </mat-card-content>
-        </mat-card>
+          </ul>
+          @if (g.items.length > visible(g.kind, g.items).length) {
+            <button matButton type="button" (click)="expand(g.kind)" [attr.data-testid]="'show-all-' + g.kind">
+              <ng-container i18n="@@review.showAll">Alle {{ g.items.length }} anzeigen</ng-container>
+            </button>
+          }
+        </section>
       }
 
       @if (l.decisions.length > 0) {
-        <h2 i18n="@@review.decisions">Getroffene Entscheidungen</h2>
-        <ul data-testid="decisions">
-          @for (d of l.decisions; track d.transactionId) {
-            <li>
-              {{ d.kind === 'TransferToOwnAccount' ? 'Transfer auf eigenes Konto' : 'Geprüft' }}
-              @if (d.targetAccountId) { → {{ accountName(d.targetAccountId) }} }
-              @if (d.note) { ({{ d.note }}) }
-              <button matButton type="button" (click)="revoke(d.transactionId)" i18n="@@review.revoke">Zurücknehmen</button>
-            </li>
-          }
-        </ul>
+        <mat-expansion-panel class="decisions">
+          <mat-expansion-panel-header>
+            <mat-panel-title><ng-container i18n="@@review.decisions">Getroffene Entscheidungen</ng-container>&nbsp;({{ l.decisions.length }})</mat-panel-title>
+          </mat-expansion-panel-header>
+          <ul data-testid="decisions">
+            @for (d of l.decisions; track d.transactionId) {
+              <li>
+                {{ d.createdAtUtc | date: 'dd.MM.yyyy' }}:
+                {{ d.kind === 'TransferToOwnAccount' ? 'Transfer auf eigenes Konto' : 'Geprüft' }}
+                @if (d.targetAccountId) { → {{ accountName(d.targetAccountId) }} }
+                @if (d.note) { ({{ d.note }}) }
+                <button matButton type="button" (click)="revoke(d.transactionId)" i18n="@@review.revoke">Zurücknehmen</button>
+              </li>
+            }
+          </ul>
+        </mat-expansion-panel>
       }
     }
   `,
   styles: `
-    .item { margin-bottom: 12px; }
-    .action { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-    .hint { color: var(--mat-sys-on-surface-variant); }
-    .error { color: var(--mat-sys-error); }
-    .ok { color: var(--mat-sys-primary); }
+    .big { padding: 20px; }
+    .group-head { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 12px; }
+    .kind-icon { color: var(--mat-sys-primary); margin-top: 4px; }
+    .grow { flex: 1; }
+    .count {
+      display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; margin-left: 6px;
+      border-radius: 12px; background: #f9a825; color: #1f1600;
+      font: var(--mat-sys-label-large); vertical-align: middle;
+    }
+    .help { margin: 4px 0 0; max-width: 80ch; }
+    .items { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 8px; }
+    .items li { padding: 12px 16px; border-radius: 12px; background: var(--mat-sys-surface-container-high); }
+    .message { margin: 0 0 8px; font: var(--mat-sys-body-medium); color: var(--mat-sys-on-surface-variant); }
+    .decisions { margin-top: 16px; }
   `,
 })
 export class ReviewPage {
   private readonly api = inject(KsApi);
+  private readonly store = inject(OverviewStore);
 
   protected readonly newAccount = NEW_ACCOUNT;
   protected readonly list = signal<ReviewList | null>(null);
@@ -116,9 +195,33 @@ export class ReviewPage {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
+  /** Befunde nach Art gruppiert, in der Reihenfolge der Erklärungen (Transfers zuerst). */
+  protected readonly groups = computed(() => {
+    const open = this.list()?.open ?? [];
+    const order = Object.keys(KINDS);
+    const kinds = [...new Set(open.map((i) => i.kind))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+    return kinds.map((kind) => ({ kind, info: KINDS[kind] ?? OTHER, items: open.filter((i) => i.kind === kind) }));
+  });
+
   constructor() {
     this.api.listAccounts().subscribe({ next: (a) => this.accounts.set(a), error: (e: unknown) => this.error.set(errorMessage(e)) });
     this.reload();
+  }
+
+  private readonly expanded = signal<ReadonlySet<string>>(new Set());
+
+  /** Lange Gruppen zeigen zunächst drei Einträge; die Sammelaktion gilt trotzdem für alle. */
+  protected visible(kind: string, items: ReviewItem[]): ReviewItem[] {
+    return this.expanded().has(kind) ? items : items.slice(0, 3);
+  }
+
+  protected expand(kind: string): void {
+    this.expanded.update((s) => new Set([...s, kind]));
+  }
+
+  /** Die Gruppenüberschrift sagt schon, worum es geht; den gleichlautenden Anfang der Meldung weglassen. */
+  protected shortMessage(message: string): string {
+    return message.replace(/^Buchung zur Prüfung: /, '');
   }
 
   protected reload(): void {
@@ -126,6 +229,7 @@ export class ReviewPage {
       next: (list) => this.list.set(list),
       error: (e: unknown) => this.error.set(errorMessage(e)),
     });
+    this.store.refresh();
   }
 
   protected otherAccounts(item: ReviewItem): Account[] {
@@ -155,16 +259,8 @@ export class ReviewPage {
     if (item.transactionId) this.act(this.api.acknowledge(item.transactionId, null), false);
   }
 
-  protected label(kind: string): string {
-    return KIND_LABELS[kind] ?? kind;
-  }
-
-  protected acknowledgeable(items: ReviewItem[]): ReviewItem[] {
-    return items.filter((i) => i.actions.includes('acknowledge') && i.transactionId);
-  }
-
   protected acknowledgeAll(items: ReviewItem[]): void {
-    const requests = this.acknowledgeable(items).map((i) => this.api.acknowledge(i.transactionId as string, null));
+    const requests = items.filter((i) => i.transactionId).map((i) => this.api.acknowledge(i.transactionId as string, null));
     this.act(forkJoin(requests), false);
   }
 

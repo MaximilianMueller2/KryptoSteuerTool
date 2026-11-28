@@ -218,3 +218,26 @@ export interface ManualPrice {
   eurPrice: number;
   source: string;
 }
+
+export interface ImportListItem {
+  id: string;
+  source: string;
+  fileName: string;
+  accountId: string;
+  account: string;
+  status: 'Pending' | 'Committed' | string;
+  createdAtUtc: string;
+  new: number | null;
+}
+
+export interface Overview {
+  accounts: number;
+  transactions: number;
+  years: number[];
+  imports: ImportListItem[];
+  prices: number;
+  ecbRatesUntil: string | null;
+  openFindings: number;
+  missingPrices: number;
+  findingsByKind: Record<string, number>;
+}
