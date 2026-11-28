@@ -76,6 +76,11 @@ import { FilingDraft } from '../filing-draft';
         </mat-form-field>
         <button matButton="filled" type="submit" [disabled]="busy() || !manualValid()" data-testid="save-manual" i18n="@@pricesStep.save">Kurs speichern</button>
       </form>
+      @if (manualSaved(); as m) {
+        <div class="banner ok saved" data-testid="manual-saved"><mat-icon>check_circle</mat-icon>
+          <span class="grow"><ng-container i18n="@@pricesStep.saved">Kurs gespeichert:</ng-container> {{ m }}</span>
+        </div>
+      }
     </mat-expansion-panel>
   `,
   styles: `
@@ -85,6 +90,7 @@ import { FilingDraft } from '../filing-draft';
     .more { margin-top: 16px; }
     .inline { vertical-align: middle; font-size: 18px; width: 18px; height: 18px; color: #66bb6a; }
     .banner { margin-bottom: 16px; }
+    .saved { margin: 12px 0 0; }
   `,
 })
 export class PricesStep {
@@ -103,6 +109,7 @@ export class PricesStep {
   protected readonly at = signal('');
   protected readonly eurPrice = signal<number | null>(null);
   protected readonly source = signal('');
+  protected readonly manualSaved = signal<string | null>(null);
 
   constructor() {
     effect(() => {
@@ -141,6 +148,7 @@ export class PricesStep {
       .subscribe({
         next: () => {
           this.busy.set(false);
+          this.manualSaved.set(`${this.symbol().trim().toUpperCase()} ${this.eurPrice()} € (${this.at().replace('T', ' ')} UTC)`);
           this.symbol.set('');
           this.eurPrice.set(null);
           this.check();

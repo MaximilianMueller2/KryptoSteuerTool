@@ -68,5 +68,6 @@ describe('PricesStep', () => {
     await fixture.whenStable();
 
     expect(el(fixture, 'complete')).not.toBeNull();
+    expect(text(fixture, 'manual-saved')).toContain('SOL');
   });
 });

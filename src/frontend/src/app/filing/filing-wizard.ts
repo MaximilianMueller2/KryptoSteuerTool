@@ -82,7 +82,13 @@ export const SUMMARY_STEP = 5;
             <button matButton matStepperPrevious i18n="@@wizard.prev5">Zurück</button>
             <button matButton="filled" type="button" [disabled]="saving()" (click)="save()" data-testid="save">
               <mat-icon>save</mat-icon>
-              @if (s.isDraft) { <ng-container i18n="@@wizard.saveDraft">Als Entwurf speichern</ng-container> } @else { <ng-container i18n="@@wizard.save">Steuermeldung speichern</ng-container> }
+              @if (replaces()) {
+                <ng-container i18n="@@wizard.saveReplace">Speichern und alte Meldung ersetzen</ng-container>
+              } @else if (s.isDraft) {
+                <ng-container i18n="@@wizard.saveDraft">Als Entwurf speichern</ng-container>
+              } @else {
+                <ng-container i18n="@@wizard.save">Steuermeldung speichern</ng-container>
+              }
             </button>
           </div>
         }
@@ -113,6 +119,7 @@ export class FilingWizard {
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly preview = signal<TaxRunResult | null>(null);
+  protected readonly replaces = signal<string | null>(null);
 
   protected readonly summary = computed<SummaryData | null>(() => {
     const p = this.preview();
@@ -128,7 +135,9 @@ export class FilingWizard {
     const params = this.route.snapshot.queryParamMap;
     const year = Number(params.get('jahr'));
     if (year > 2000) this.draft.year.set(year);
-    const from = params.get('von');
+    // „von“: Angaben einer Meldung als Vorlage übernehmen; „ersetzt“: zusätzlich die alte Meldung nach dem Speichern löschen.
+    this.replaces.set(params.get('ersetzt'));
+    const from = params.get('ersetzt') ?? params.get('von');
     if (from) this.api.filing(from).subscribe({ next: (f) => this.draft.load(f), error: (e: unknown) => this.error.set(errorMessage(e)) });
   }
 
@@ -162,9 +171,15 @@ export class FilingWizard {
     this.error.set(null);
     this.api.saveFiling(this.draft.request(), this.draft.effectiveLabel(), this.draft.taxpayerName().trim() || null).subscribe({
       next: (f) => {
-        this.saving.set(false);
-        this.store.refresh();
-        void this.router.navigate(['/meldung', f.id], { queryParams: { neu: 1 } });
+        const done = () => {
+          this.saving.set(false);
+          this.store.refresh();
+          void this.router.navigate(['/meldung', f.id], { queryParams: { neu: 1 } });
+        };
+        // Die alte Meldung erst löschen, wenn die neue sicher gespeichert ist.
+        const old = this.replaces();
+        if (old) this.api.deleteFiling(old).subscribe({ next: done, error: done });
+        else done();
       },
       error: (e: unknown) => {
         this.error.set(errorMessage(e));

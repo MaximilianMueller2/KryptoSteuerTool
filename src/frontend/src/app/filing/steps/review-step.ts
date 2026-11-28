@@ -6,7 +6,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
 import { KsApi, errorMessage } from '../../api/ks-api';
 import { OverviewStore } from '../../api/overview-store';
 import { Account, ReviewItem, ReviewList } from '../../api/models';
@@ -63,7 +62,7 @@ const OTHER: KindInfo = { title: 'Sonstige Hinweise', icon: 'info', help: 'Bitte
 /** Schritt 4: offene Punkte des Jahres klären. Entscheidungen werden protokolliert und lassen sich zurücknehmen. */
 @Component({
   selector: 'ks-review-step',
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, MatSelectModule],
+  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule],
   template: `
     <p class="lead" i18n="@@reviewStep.lead">
       Hier steht, was die App für {{ draft.year() }} nicht allein entscheiden kann. Du kannst auch mit offenen Punkten speichern; die Meldung gilt dann als Entwurf.
@@ -102,26 +101,27 @@ const OTHER: KindInfo = { title: 'Sonstige Hinweise', icon: 'info', help: 'Bitte
               <li data-testid="item">
                 <p class="message">{{ shortMessage(item.message) }}</p>
                 @if (item.actions.includes('transfer-to-own-account') && item.transactionId) {
+                  <p class="question" i18n="@@reviewStep.target">Wohin ging die Auszahlung?</p>
+                  <div class="targets">
+                    @for (a of otherAccounts(item); track a.id) {
+                      <button type="button" class="target" [class.selected]="target(item) === a.id" (click)="setTarget(item, a.id)" [attr.data-testid]="'target-' + a.name">{{ a.name }}</button>
+                    }
+                    <button type="button" class="target" [class.selected]="target(item) === newAccount" (click)="setTarget(item, newAccount)" data-testid="target-new">
+                      <mat-icon>add</mat-icon> <ng-container i18n="@@reviewStep.newWallet">Eigenes Wallet, das noch nicht angelegt ist</ng-container>
+                    </button>
+                  </div>
                   <div class="row">
-                    <mat-form-field subscriptSizing="dynamic">
-                      <mat-label i18n="@@reviewStep.target">Wohin ging die Auszahlung?</mat-label>
-                      <mat-select [value]="target(item)" (valueChange)="setTarget(item, $event)" data-testid="target">
-                        @for (a of otherAccounts(item); track a.id) {
-                          <mat-option [value]="a.id">{{ a.name }}</mat-option>
-                        }
-                        <mat-option [value]="newAccount" i18n="@@reviewStep.newWallet">Neues eigenes Wallet …</mat-option>
-                      </mat-select>
-                    </mat-form-field>
                     @if (target(item) === newAccount) {
                       <mat-form-field subscriptSizing="dynamic">
-                        <mat-label i18n="@@reviewStep.newName">Name, z. B. Bitget Wallet</mat-label>
+                        <mat-label i18n="@@reviewStep.newName">Name, z. B. Ledger oder MetaMask</mat-label>
                         <input matInput [ngModel]="newName()" (ngModelChange)="newName.set($event)" name="newName" data-testid="new-name" />
                       </mat-form-field>
                     }
-                    <button matButton="filled" type="button" [disabled]="busy()" (click)="ownTransfer(item)" data-testid="own-transfer">
-                      <mat-icon>swap_horiz</mat-icon> <ng-container i18n="@@reviewStep.confirm">Ist ein eigener Transfer</ng-container>
+                    <button matButton="filled" type="button" [disabled]="busy() || !canDecide(item)" (click)="ownTransfer(item)" data-testid="own-transfer">
+                      <mat-icon>swap_horiz</mat-icon> <ng-container i18n="@@reviewStep.confirm">Als eigenen Transfer bestätigen</ng-container>
                     </button>
                   </div>
+                  <p class="muted small" i18n="@@reviewStep.otherwise">Ging es nicht an dich (Verkauf außerhalb, Geschenk, Verlust)? Dann lass den Punkt offen und kläre ihn mit deiner Steuerberatung.</p>
                 }
                 @if (item.actions.includes('acknowledge') && item.transactionId) {
                   <button matButton="outlined" type="button" [disabled]="busy()" (click)="acknowledge(item)" data-testid="acknowledge">
@@ -174,6 +174,15 @@ const OTHER: KindInfo = { title: 'Sonstige Hinweise', icon: 'info', help: 'Bitte
     .items li { padding: 12px 16px; border-radius: 12px; background: var(--mat-sys-surface-container-highest); }
     .message { margin: 0 0 8px; font: var(--mat-sys-body-medium); color: var(--mat-sys-on-surface-variant); }
     .decisions { margin-top: 12px; }
+    .question { margin: 8px 0; font: var(--mat-sys-title-small); }
+    .targets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .target {
+      display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 12px; cursor: pointer; color: inherit;
+      border: 1.5px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface-container-low); font: var(--mat-sys-label-large);
+    }
+    .target mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    .target.selected { border-color: var(--mat-sys-primary); background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+    .small { font: var(--mat-sys-body-small); margin: 8px 0 0; }
     .decisions summary { cursor: pointer; font: var(--mat-sys-label-large); }
   `,
 })
@@ -188,7 +197,7 @@ export class ReviewStep {
   protected readonly list = signal<ReviewList | null>(null);
   protected readonly accounts = signal<Account[]>([]);
   protected readonly targets = signal<Record<string, string>>({});
-  protected readonly newName = signal('Bitget Wallet');
+  protected readonly newName = signal('');
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   private readonly expanded = signal<ReadonlySet<string>>(new Set());
@@ -238,8 +247,14 @@ export class ReviewStep {
     return this.accounts().find((a) => a.id === id)?.name ?? id.slice(0, 8);
   }
 
-  protected target(item: ReviewItem): string {
-    return this.targets()[item.id] ?? this.otherAccounts(item)[0]?.id ?? NEW_ACCOUNT;
+  /** Kein Ziel vorbelegt: ein falscher Transfer wäre steuerlich folgenreich, deshalb wählt der Nutzer bewusst. */
+  protected target(item: ReviewItem): string | null {
+    return this.targets()[item.id] ?? null;
+  }
+
+  protected canDecide(item: ReviewItem): boolean {
+    const t = this.target(item);
+    return t !== null && (t !== NEW_ACCOUNT || this.newName().trim().length > 0);
   }
 
   protected setTarget(item: ReviewItem, value: string): void {
@@ -249,6 +264,7 @@ export class ReviewStep {
   protected ownTransfer(item: ReviewItem): void {
     if (!item.transactionId) return;
     const target = this.target(item);
+    if (!target) return;
     const body = target === NEW_ACCOUNT ? { newAccountName: this.newName().trim() } : { targetAccountId: target };
     this.act(this.api.decideOwnTransfer(item.transactionId, body), true);
   }

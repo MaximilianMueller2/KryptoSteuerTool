@@ -1,0 +1,11 @@
+Timezone,Date,Time,Type,Currency,Amount,Quote Currency,Quote Price,Received / Paid Currency,Received / Paid Amount,Fee currency,Fee amount,Status,Transaction ID,Address
+Europe/Amsterdam,2024-03-01,10:00:00,deposit,EUR,1000,,,,,EUR,0,Completed,dep-0001,NL00***00
+Europe/Amsterdam,2024-03-01,10:05:12.345,buy,BTC,0.01,EUR,58000,EUR,-581.45,EUR,1.45,Completed,buy-0001,
+Europe/Amsterdam,2024-07-15,14:30:00,sell,BTC,-0.004,EUR,60000,EUR,239.40,EUR,0.60,Completed,sell-0001,
+Europe/Amsterdam,2024-08-01,09:00:00,staking,ETH,0.0002,,,,,ETH,,Distributed,stk-0001,
+Europe/Amsterdam,2024-08-20,16:00:00,deposit,SOL,1.1,,,,,SOL,0,Completed,dep-0002,So1***xyz
+Europe/Amsterdam,2024-09-01,12:00:00,withdrawal,BTC,-0.005,,,,,BTC,0.00002,Completed,wd-0001,bc1q***xyz
+Europe/Amsterdam,2024-09-02,12:00:00,buy,ETH,0.1,EUR,2400,EUR,-240.60,EUR,0.60,Canceled,buy-0002,
+Europe/Amsterdam,2024-10-01,08:00:00,rebate,EUR,0.5,,,,,EUR,0,Completed,reb-0001,
+Europe/Amsterdam,2024-12-31,23:30:00,buy,SOL,1,EUR,180,EUR,-180.45,EUR,0.45,Completed,buy-0003,
+Europe/Amsterdam,2024-12-31,23:45:00,sell,SOL,-0.5,USDC,200,USDC,99.80,USDC,0.20,Completed,sell-0002,

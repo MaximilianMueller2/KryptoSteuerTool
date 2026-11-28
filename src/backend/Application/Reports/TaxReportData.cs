@@ -8,7 +8,9 @@ public sealed record ReportCover(
     IReadOnlyList<string> PriceSources, bool IsDraft, int OpenFindings, string InputHash);
 
 /// <summary>Anlage SO, private Veräußerungsgeschäfte (andere Wirtschaftsgüter): Summen der steuerpflichtigen Zeilen der Einzelaufstellung (gerundet, auf den Cent gleich).</summary>
-public sealed record AnlageSo23(decimal ProceedsEur, decimal CostEur, decimal FeesEur, decimal GainEur, decimal FreigrenzeEur, bool BelowFreigrenze, decimal TaxableEur);
+public sealed record AnlageSo23(
+    decimal ProceedsEur, decimal CostEur, decimal FeesEur, decimal GainEur, decimal FreigrenzeEur, bool BelowFreigrenze, decimal TaxableEur,
+    decimal OtherPrivateSalesEur = 0, decimal LossCarryInEur = 0, decimal LossUsedEur = 0, decimal LossCarryOutEur = 0);
 
 /// <summary>Anlage SO, Einkünfte aus sonstigen Leistungen (§ 22 Nr. 3): Summen der Zuflüsse, die als Einkünfte zählen.</summary>
 public sealed record AnlageSo22(decimal IncomeEur, decimal ExpensesEur, decimal NetEur, decimal FreigrenzeEur, bool BelowFreigrenze, decimal TaxableEur);
