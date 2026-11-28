@@ -35,9 +35,9 @@ import { FilingListItem } from '../api/models';
         <mat-icon>description</mat-icon>
         <h2 i18n="@@home.emptyTitle">Noch keine Steuermeldung</h2>
         <p class="muted" i18n="@@home.emptyText">
-          Starte mit „Neue Steuermeldung“: Jahr wählen, Exporte deiner Broker hochladen, offene Punkte klären, prüfen und speichern. Dauert beim ersten Mal etwa 10 Minuten.
+          Starte oben rechts mit „Neue Steuermeldung“: Jahr wählen, Exporte deiner Broker hochladen, offene Punkte klären, prüfen und speichern.
+          Dauert beim ersten Mal etwa 10 Minuten.
         </p>
-        <a matButton="filled" routerLink="/meldung/neu" i18n="@@home.start">Jetzt starten</a>
       </section>
     } @else {
       <div class="list" data-testid="filings">
