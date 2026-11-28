@@ -68,6 +68,12 @@ app.MapBitgetEndpoints();
 app.MapTaxEndpoints();
 app.MapReviewEndpoints();
 app.MapReportEndpoints();
+app.MapGet("/api/overview", async (KryptoSteuer.Application.Overview.OverviewService overview, CancellationToken cancellationToken) =>
+        Results.Ok(await overview.GetAsync(cancellationToken)))
+    .WithTags("Übersicht")
+    .WithName("Overview")
+    .WithSummary("Stand für die Startseite: Konten, Buchungen, Jahre, letzte Importe, Kurse und offene Befunde")
+    .Produces<KryptoSteuer.Application.Overview.OverviewView>();
 app.UseSwaggerUI(c =>
 {
     c.SwaggerEndpoint("/openapi/v1.json", "KryptoSteuer API V1");

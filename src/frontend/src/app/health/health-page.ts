@@ -13,7 +13,11 @@ type HealthState =
   selector: 'ks-health-page',
   imports: [DatePipe, MatButtonModule, MatCardModule],
   template: `
-    <mat-card>
+    <div class="page-head">
+      <h1 i18n="@@health.pageTitle">Systemstatus</h1>
+      <p i18n="@@health.lead">Hier siehst du, ob Backend und Datenbank laufen.</p>
+    </div>
+    <mat-card appearance="outlined">
       <mat-card-header>
         <mat-card-title i18n="@@health.title">Systemstatus</mat-card-title>
       </mat-card-header>

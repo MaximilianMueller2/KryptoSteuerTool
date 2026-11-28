@@ -49,7 +49,7 @@ public sealed class EfTaxStore(AppDbContext db) : ITaxDataStore, IPriceStore, IR
 
     public async Task<IReadOnlyList<ImportRunSummary>> GetImportRunsAsync(CancellationToken cancellationToken) =>
         await db.ImportRuns.AsNoTracking().OrderBy(r => r.CreatedAtUtc)
-            .Select(r => new ImportRunSummary(r.Source, r.FileName, r.FileHash, r.Status, r.CommittedAtUtc)).ToListAsync(cancellationToken);
+            .Select(r => new ImportRunSummary(r.Id, r.AccountId, r.Source, r.FileName, r.FileHash, r.Status, r.CreatedAtUtc, r.CommittedAtUtc, r.ReportJson)).ToListAsync(cancellationToken);
 
     public async Task AddRunAsync(TaxRun run, CancellationToken cancellationToken)
     {
