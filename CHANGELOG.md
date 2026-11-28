@@ -5,6 +5,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- Lokale Entwicklung: `npm run KryptoSteuer` startet das Frontend gegen die lokale API und öffnet den Browser. Das Startprofil der API nutzt Port 5080
+  (passend zum Proxy des Frontends) und öffnet Swagger; im Development-Modus legt die API die Tabellen beim Start selbst an.
+- Versehentlich installiertes npm-Paket `latest` aus den Abhängigkeiten des Frontends entfernt.
+
 ### Hinzugefügt
 
 - Handkurse in der Oberfläche (Seite Kurse), Backup- und Restore-Skripte (`scripts/backup.sh`, `scripts/restore.sh`) und die Anleitung `docs/01-anleitung.md`
