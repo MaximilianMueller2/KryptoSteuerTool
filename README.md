@@ -40,13 +40,18 @@ Alle Ports sind nur an `127.0.0.1` gebunden.
 
 ## Entwicklung ohne Docker für API und Frontend
 
+Einmalig: `cd src/frontend && npm install`. Danach in drei Schritten:
+
 ```bash
-docker compose up -d postgres                 # nur die Datenbank
-dotnet run --project src/backend/Api          # API auf der in der Konsole genannten Adresse
-cd src/frontend && npm install && npm start   # Frontend mit Proxy auf http://localhost:5080
+docker compose up -d postgres                 # 1. nur die Datenbank (Docker)
+dotnet run --project src/backend/Api          # 2. API auf http://localhost:5080 (Swagger: /swagger)
+cd src/frontend && npm run KryptoSteuer       # 3. Frontend auf http://localhost:4200, öffnet den Browser
 ```
 
-Für den Proxy muss die API auf Port 5080 laufen (`--urls http://localhost:5080`).
+- Die API legt im Development-Modus die Tabellen beim Start selbst an (`Database:MigrateOnStartup` in `appsettings.Development.json`).
+- Visual Studio und Rider nutzen dasselbe Profil (`src/backend/Api/Properties/launchSettings.json`, Port 5080).
+- Das Frontend leitet `/api` über `proxy.conf.json` an `http://localhost:5080` weiter. `npm start` macht dasselbe ohne Browser.
+- Die API läuft entweder lokal oder in Docker (`docker compose up`), nicht beides gleichzeitig: beide nutzen Port 5080.
 
 ## Tests
 
