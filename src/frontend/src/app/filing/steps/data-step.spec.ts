@@ -25,6 +25,23 @@ describe('DataStep', () => {
     expect(text(fixture, 'account-Trade Republic')).toContain('Daten für 2025');
     expect(el(fixture, 'preset-TradeRepublic')).toBeNull();
     expect(el(fixture, 'preset-Bitget')).not.toBeNull();
+    expect(el(fixture, 'preset-Bitvavo')).not.toBeNull();
+  });
+
+  it('legt Bitvavo als bekanntes Konto an und zeigt die Export-Hilfe', async () => {
+    const { http, fixture } = create([tr]);
+    await fixture.whenStable();
+
+    (el(fixture, 'preset-Bitvavo') as HTMLButtonElement).click();
+    const post = http.expectOne((r) => r.method === 'POST' && r.url === '/api/accounts');
+    expect(post.request.body).toEqual({ name: 'Bitvavo', type: 'Exchange', platform: 'Bitvavo', country: 'NL' });
+    post.flush({ id: 'v1', name: 'Bitvavo', type: 'Exchange', platform: 'Bitvavo', country: 'NL', subAccount: null });
+    const bitvavo: AccountStats = { id: 'v1', name: 'Bitvavo', platform: 'Bitvavo', type: 'Exchange', transactions: 0, years: [], imports: 0, lastImportAtUtc: null };
+    flushOverview(http, { accountStats: [tr, bitvavo] });
+    await fixture.whenStable();
+
+    expect(text(fixture, 'account-Bitvavo')).toContain('Transaktionsverlauf');
+    expect(el(fixture, 'preset-Bitvavo')).toBeNull();
   });
 
   it('warnt, wenn kein Konto Daten für das Jahr hat', async () => {
@@ -66,5 +83,33 @@ describe('DataStep', () => {
     await fixture.whenStable();
 
     expect(text(fixture, 'error')).toContain('existiert bereits');
+  });
+
+  it('bietet den Bitget-Sync nur an, wenn ein API-Key hinterlegt ist', async () => {
+    const { http, fixture } = create([{ ...bitget, transactions: 5, years: [2025] }]);
+    await fixture.whenStable();
+
+    (el(fixture, 'open-import') as HTMLButtonElement).click();
+    http.expectOne('/api/accounts/b1/bitget').flush({ configured: false, accountType: null, warnings: [], lastSyncAtUtc: null, lastSyncSummary: null });
+    await fixture.whenStable();
+    expect(el(fixture, 'sync')).toBeNull();
+    expect(el(fixture, 'sync-setup')?.getAttribute('href')).toBe('/konten');
+  });
+
+  it('synchronisiert Bitget per API, wenn ein Key hinterlegt ist', async () => {
+    const { http, fixture } = create([{ ...bitget, transactions: 5, years: [2025] }]);
+    await fixture.whenStable();
+
+    (el(fixture, 'open-import') as HTMLButtonElement).click();
+    http.expectOne('/api/accounts/b1/bitget').flush({ configured: true, accountType: 'uta', warnings: [], lastSyncAtUtc: null, lastSyncSummary: null });
+    await fixture.whenStable();
+    (el(fixture, 'sync') as HTMLButtonElement).click();
+    http.expectOne('/api/accounts/b1/bitget/sync').flush({
+      import: { rowsRead: 3, new: 3, duplicates: 0, needsReview: 0, errors: [], unknownTypes: [], warnings: [] }, failedSections: [], warnings: [], balanceMismatches: [], balanceCheckSkipped: null,
+    });
+    flushOverview(http, { accountStats: [{ ...bitget, transactions: 8, years: [2025] }] });
+    await fixture.whenStable();
+
+    expect(text(fixture, 'sync-result')).toContain('3 neue Buchungen');
   });
 });

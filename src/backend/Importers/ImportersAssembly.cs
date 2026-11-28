@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using KryptoSteuer.Application.Imports;
 using KryptoSteuer.Importers.Bitget;
+using KryptoSteuer.Importers.Bitvavo;
 using KryptoSteuer.Importers.GenericCsv;
 using KryptoSteuer.Importers.TradeRepublic;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +22,7 @@ public static class ImportersAssembly
         services.AddSingleton<IImporter, BitgetApiImporter>();
         services.AddSingleton<IImporter, BitgetCsvImporter>();
         services.AddSingleton<IImporter, TradeRepublicCsvImporter>();
+        services.AddSingleton<IImporter, BitvavoCsvImporter>();
         return services;
     }
 }

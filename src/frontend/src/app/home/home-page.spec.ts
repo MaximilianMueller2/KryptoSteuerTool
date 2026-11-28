@@ -40,6 +40,7 @@ describe('HomePage', () => {
     expect(second.textContent).toContain('Steuererklärung 2024');
     expect(second.textContent).toContain('Entwurf · 13 offen');
     expect(second.querySelector('[data-testid="changed"]')).not.toBeNull();
+    expect(second.querySelector('[data-testid="changed"] a')?.getAttribute('href')).toBe('/meldung/neu?ersetzt=f2');
   });
 
   it('löscht eine Meldung nach Rückfrage', async () => {

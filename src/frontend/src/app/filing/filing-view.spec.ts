@@ -50,7 +50,7 @@ describe('FilingView', () => {
     await fixture.whenStable();
 
     expect(el(fixture, 'changed')).not.toBeNull();
-    expect(el(fixture, 'redo')?.getAttribute('href')).toBe('/meldung/neu?von=f1');
+    expect(el(fixture, 'redo')?.getAttribute('href')).toBe('/meldung/neu?ersetzt=f1');
   });
 
   it('löscht die Meldung nach Rückfrage und kehrt zur Übersicht zurück', async () => {

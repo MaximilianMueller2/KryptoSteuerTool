@@ -385,3 +385,31 @@ unveränderten Rohdaten.
   Beispieldatei beginnt bei der Kontoeröffnung, daher aktuell nicht nötig.
 - Andere Sprachen oder Formatversionen des Exports: nicht bekannt.
 - Kontostand-Prüfung wie bei Bitget: Die Datei hat keine Kontostand-Spalte.
+
+## Bitvavo: Transaktionsexport (`bitvavo-csv`)
+
+**Woher:** Bitvavo im Webzugang (nicht in der App): Profil → Transaktionsverlauf → Exportieren → CSV, am besten „Gesamter Verlauf“.
+
+**Format** (erkannt an der Kopfzeile, Komma als Trennzeichen):
+`Timezone, Date, Time, Type, Currency, Amount, Quote Currency, Quote Price, Received / Paid Currency, Received / Paid Amount, Fee currency, Fee amount, Status, Transaction ID, Address`.
+Quelle für Aufbau und Vorzeichen: die Bitvavo-Beispieldatei des Open-Source-Projekts
+[Export-To-Ghostfolio](https://github.com/dickwolff/Export-To-Ghostfolio) (`samples/bitvavo-export.csv`). Die Testdatei `tests/fixtures/bitvavo/bitvavo-sample.csv`
+ist synthetisch; **mit einem echten Export noch nicht geprüft**.
+
+| Typ | Buchung |
+|---|---|
+| `buy` | Kauf: `Currency` +Menge, `Received / Paid Currency` −(bezahlt − Gebühr), Gebühr als eigenes Bein. Gegen Stablecoin/Krypto: Tausch (`Trade`) |
+| `sell` | Verkauf: `Currency` −Menge, Erlös +(gutgeschrieben + Gebühr), Gebühr als eigenes Bein. Gegen Stablecoin/Krypto: Tausch |
+| `deposit` | Einzahlung (EUR oder Krypto); Krypto wird mit Auszahlungen anderer Konten zu Transfers gepaart |
+| `withdrawal` | Auszahlung; Gebühr (in der Coin) als eigenes Bein |
+| `staking` | Staking-Zufluss (§ 22 Nr. 3); Euro-Wert aus der Kursliste, fehlt er, entsteht ein Befund |
+| andere (z. B. `rebate`, `affiliate`) | zur Prüfung (`NeedsReview`) mit Menge |
+
+**Annahmen**
+- Zeiten sind Ortszeit der Zeitzone in `Timezone` (meist Europe/Amsterdam = gleiche Regeln wie Berlin) und werden mit Sommer-/Winterzeit nach UTC umgerechnet. Unbekannte Zeitzone: Zeilenfehler.
+- Kauf: `Received / Paid Amount` ist der bezahlte Betrag **inklusive** Gebühr; Verkauf: der Erlös **nach Abzug** der Gebühr (im Beispiel: 0,0053543 ETH × 1.862,80 = 9,974 € + 0,026 € Gebühr = 10,00 €).
+  Gebucht wird wie bei Trade Republic: Hauptbein brutto, Gebühr extra.
+- Auszahlung: `Amount` ist die Menge **ohne** Gebühr; die Gebühr kommt dazu. Stimmt der Bestand nach einem echten Import nicht, ist das die erste Stelle zum Prüfen.
+- Nur Zeilen mit Status `Completed`, `Distributed` oder `Filled` zählen; andere (z. B. `Canceled`) werden mit Status `Ignored` gespeichert.
+- Doppelte Zeilen erkennt die `Transaction ID` (`bitvavo:<ID>`), ohne ID der Inhalts-Hash.
+

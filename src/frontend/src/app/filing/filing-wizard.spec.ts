@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { LOCALE_ID } from '@angular/core';
@@ -123,6 +123,65 @@ describe('FilingWizard', () => {
     await fixture.whenStable();
     expect(el(fixture, 'loss')).not.toBeNull();
     expect((el(fixture, 'loss')!.closest('[role="tabpanel"]') as HTMLElement).getAttribute('aria-expanded') ?? 'true').not.toBe('false');
+    fixture.nativeElement.remove();
+  });
+});
+
+describe('FilingWizard (Neu erstellen)', () => {
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [FilingWizard],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: LOCALE_ID, useValue: 'de' },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ ersetzt: 'old' }) } } },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  async function next(fixture: { whenStable: () => Promise<unknown> }, id: string): Promise<void> {
+    (document.querySelector(`[data-testid="${id}"]`) as HTMLButtonElement).click();
+    await fixture.whenStable();
+  }
+
+  function answerStepRequests(): void {
+    http.match('/api/accounts').forEach((r) => r.flush([]));
+    http.match((r) => r.url === '/api/review').forEach((r) => r.flush({ open: [], decisions: [] }));
+    flushOverview(http, { years: [2025], transactions: 10 });
+  }
+
+  it('ersetzt beim Neu-Erstellen die alte Meldung erst nach erfolgreichem Speichern', async () => {
+    const fixture = TestBed.createComponent(FilingWizard);
+    document.body.appendChild(fixture.nativeElement);
+    http.expectOne('/api/tax/filings/old').flush({
+      id: 'old', year: 2025, label: 'Steuererklärung 2025', taxpayerName: 'Erika Muster', createdAtUtc: '2026-11-01T10:00:00Z',
+      request: { year: 2025, lossCarryForwardInEur: 80 }, ruleSet: 'x', inputHash: 'h', dataChanged: true,
+      result: { summary, counts: preview(0).counts, byAccount: [], findings: 0, isDraft: false },
+    });
+    flushOverview(http, { years: [2025], transactions: 10 });
+    await fixture.whenStable();
+
+    for (const id of ['next-1', 'next-2', 'next-3', 'next-4', 'next-5']) {
+      await next(fixture, id);
+      answerStepRequests();
+      await fixture.whenStable();
+    }
+    const req = http.expectOne('/api/tax/preview');
+    expect(req.request.body.lossCarryForwardInEur).toBe(80);
+    req.flush(preview(0));
+    await fixture.whenStable();
+
+    expect(text(fixture, 'save')).toContain('ersetzen');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    (el(fixture, 'save') as HTMLButtonElement).click();
+    http.expectOne((r) => r.method === 'POST' && r.url === '/api/tax/filings').flush({ id: 'new' });
+    http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/tax/filings/old').flush(null);
+    flushOverview(http);
+    await fixture.whenStable();
+
+    expect(navigate).toHaveBeenCalledWith(['/meldung', 'new'], { queryParams: { neu: 1 } });
     fixture.nativeElement.remove();
   });
 });

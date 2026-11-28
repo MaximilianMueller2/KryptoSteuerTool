@@ -5,6 +5,19 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+
+- Bitvavo als bekannte Börse: Importer `bitvavo-csv` (Kauf, Verkauf, Tausch gegen Stablecoins, Ein- und Auszahlungen, Staking; Zeitzone der Datei mit Sommer-/Winterzeit; stornierte Zeilen ignoriert,
+  unbekannte zur Prüfung) und „+ Bitvavo“ mit Export-Hilfe in der Formularstrecke. Mit synthetischen Daten getestet, mit einem echten Export noch nicht.
+- Bericht (PDF, Excel): Zusammenfassung zeigt andere private Veräußerungsgeschäfte und den Verlustvortrag (eigene Angabe, verrechnet, verbleibend).
+
+### Geändert
+
+- Prüfen: Bei „Auszahlung ohne Ziel“ ist kein Zielkonto mehr vorbelegt; das Ziel wird per Knopf gewählt, erst dann lässt sich der Transfer bestätigen.
+- „Neu erstellen“ an einer Meldung mit geänderten Daten ersetzt die alte Meldung beim Speichern (statt eine zweite anzulegen); „Als Vorlage“ legt weiterhin eine neue an.
+- Konten & Daten: „Per API synchronisieren“ erscheint bei Bitget nur mit hinterlegtem API-Key, sonst ein Link zum Hinterlegen.
+- Euro-Kurse: Bestätigung nach dem Speichern eines Handkurses.
+
 ### Geändert
 
 - Oberfläche als Formularstrecke: Die Übersicht listet gespeicherte **Steuermeldungen** (alle Konten eines Jahres) mit Status, Zahlen, Downloads und Hinweis auf geänderte Daten.

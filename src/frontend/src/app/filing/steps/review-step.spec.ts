@@ -34,6 +34,11 @@ describe('ReviewStep', () => {
     expect(groups).toEqual(['group-UnmatchedTransferOut', 'group-TransactionNeedsReview']);
     expect(text(fixture, 'group-TransactionNeedsReview')).not.toContain('Buchung zur Prüfung');
 
+    // Kein Ziel vorbelegt: erst wählen, dann bestätigen.
+    expect((el(fixture, 'own-transfer') as HTMLButtonElement).disabled).toBe(true);
+    (el(fixture, 'target-Bitget') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(el(fixture, 'target-Trade Republic')).toBeNull();
     (el(fixture, 'own-transfer') as HTMLButtonElement).click();
     const put = http.expectOne('/api/review/transfers/t1/own-account');
     expect(put.request.body).toEqual({ targetAccountId: 'w' });
@@ -81,8 +86,17 @@ describe('ReviewStep', () => {
     http.expectOne((r) => r.url === '/api/review').flush({ open: [item('UnmatchedTransferOut', ['transfer-to-own-account'], 't1')], decisions: [] });
     await fixture.whenStable();
 
+    (el(fixture, 'target-new') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect((el(fixture, 'new-name') as HTMLInputElement).value).toBe('');
+    const name = el(fixture, 'new-name') as HTMLInputElement;
+    name.value = 'Ledger';
+    name.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
     (el(fixture, 'own-transfer') as HTMLButtonElement).click();
-    http.expectOne('/api/review/transfers/t1/own-account').flush({ detail: 'Zielkonto nicht gefunden.' }, { status: 400, statusText: 'Bad Request' });
+    const put = http.expectOne('/api/review/transfers/t1/own-account');
+    expect(put.request.body).toEqual({ newAccountName: 'Ledger' });
+    put.flush({ detail: 'Zielkonto nicht gefunden.' }, { status: 400, statusText: 'Bad Request' });
     await fixture.whenStable();
 
     expect(text(fixture, 'error')).toContain('Zielkonto');

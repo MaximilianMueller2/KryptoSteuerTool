@@ -34,7 +34,7 @@ import { SummaryData, SummaryView } from './summary-view';
       @if (f.dataChanged) {
         <div class="banner warn" data-testid="changed"><mat-icon>update</mat-icon>
           <span class="grow" i18n="@@view.changed">Seit dem Speichern haben sich die Daten für {{ f.year }} geändert (neue Importe, Kurse oder Entscheidungen). Erstelle die Meldung neu, damit sie aktuell ist.</span>
-          <a matButton="filled" [routerLink]="['/meldung/neu']" [queryParams]="{ von: f.id }" data-testid="redo" i18n="@@view.redo">Neu erstellen</a>
+          <a matButton="filled" [routerLink]="['/meldung/neu']" [queryParams]="{ ersetzt: f.id }" data-testid="redo" i18n="@@view.redo">Neu erstellen</a>
         </div>
       }
 
