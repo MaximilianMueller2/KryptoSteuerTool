@@ -49,6 +49,7 @@ cd src/frontend && npm run KryptoSteuer       # 3. Frontend auf http://localhost
 ```
 
 - Die API legt im Development-Modus die Tabellen beim Start selbst an (`Database:MigrateOnStartup` in `appsettings.Development.json`).
+  Läuft PostgreSQL nicht, bricht sie mit „Datenbank auf localhost:5432 nicht erreichbar“ ab: dann Schritt 1 ausführen (Docker Desktop muss laufen).
 - Visual Studio und Rider nutzen dasselbe Profil (`src/backend/Api/Properties/launchSettings.json`, Port 5080).
 - Das Frontend leitet `/api` über `proxy.conf.json` an `http://localhost:5080` weiter. `npm start` macht dasselbe ohne Browser.
 - Die API läuft entweder lokal oder in Docker (`docker compose up`), nicht beides gleichzeitig: beide nutzen Port 5080.
