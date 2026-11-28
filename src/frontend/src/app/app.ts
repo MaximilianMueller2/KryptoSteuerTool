@@ -24,7 +24,6 @@ import { OverviewStore } from './api/overview-store';
         </a>
       </nav>
       <span class="spacer"></span>
-      <a matButton="filled" routerLink="/meldung/neu" class="new" data-testid="nav-new"><mat-icon>add</mat-icon> <ng-container i18n="@@nav.new">Neue Steuermeldung</ng-container></a>
       <a matIconButton routerLink="/status" routerLinkActive="active-icon" matTooltip="Systemstatus" aria-label="Systemstatus">
         <mat-icon>monitor_heart</mat-icon>
       </a>
@@ -93,9 +92,7 @@ import { OverviewStore } from './api/overview-store';
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
     }
-    .new {
-      margin-right: 8px;
-    }
+
     .active-icon {
       background: var(--mat-sys-secondary-container);
     }
