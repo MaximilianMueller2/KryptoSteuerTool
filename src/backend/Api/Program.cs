@@ -25,7 +25,19 @@ var app = builder.Build();
 if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 {
     await using var scope = app.Services.CreateAsyncScope();
-    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    try
+    {
+        await db.Database.MigrateAsync();
+    }
+    catch (Npgsql.NpgsqlException ex)
+    {
+        // Häufigster Fehler beim ersten lokalen Start: PostgreSQL läuft nicht. Klare Meldung statt roher Verbindungs-Exception.
+        var csb = new Npgsql.NpgsqlConnectionStringBuilder(db.Database.GetConnectionString());
+        throw new InvalidOperationException(
+            $"Datenbank auf {csb.Host}:{csb.Port} nicht erreichbar ({ex.Message}). " +
+            "Lokal starten mit: docker compose up -d postgres (Docker muss laufen), dann die API neu starten.", ex);
+    }
 }
 
 // Die OpenAPI-Spezifikation (/openapi/v1.json) ist die Quelle für den generierten Angular-Client.
