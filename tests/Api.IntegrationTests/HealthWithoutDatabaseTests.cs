@@ -23,4 +23,16 @@ public sealed class HealthWithoutDatabaseTests
         body!.Status.Should().Be("Unhealthy");
         body.Database.Should().Be("Down");
     }
+
+    [Fact]
+    public void Start_mit_Migration_ohne_Datenbank_bricht_mit_verstaendlicher_Meldung_ab()
+    {
+        using var factory = new ApiFactory(UnreachableConnectionString, migrate: true);
+
+        var start = () => factory.CreateClient();
+
+        start.Should().Throw<InvalidOperationException>()
+            .WithMessage("*Datenbank*127.0.0.1:1*nicht erreichbar*docker compose up -d postgres*")
+            .WithInnerException<Exception>();
+    }
 }
