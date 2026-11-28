@@ -9,6 +9,8 @@ import {
   DecisionView,
   DisposalReport,
   EcbImportResult,
+  FilingDetail,
+  FilingListItem,
   Holding,
   Overview,
   ManualPrice,
@@ -43,6 +45,34 @@ export class KsApi {
 
   createAccount(request: CreateAccountRequest): Observable<Account> {
     return this.http.post<Account>('/api/accounts', request);
+  }
+
+  deleteAccount(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/accounts/${id}`);
+  }
+
+  previewTax(request: TaxRunRequest): Observable<TaxRunResult> {
+    return this.http.post<TaxRunResult>('/api/tax/preview', request);
+  }
+
+  saveFiling(request: TaxRunRequest, label: string | null, taxpayerName: string | null): Observable<FilingDetail> {
+    return this.http.post<FilingDetail>('/api/tax/filings', { request, label, taxpayerName });
+  }
+
+  filings(): Observable<FilingListItem[]> {
+    return this.http.get<FilingListItem[]>('/api/tax/filings');
+  }
+
+  filing(id: string): Observable<FilingDetail> {
+    return this.http.get<FilingDetail>(`/api/tax/filings/${id}`);
+  }
+
+  deleteFiling(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/tax/filings/${id}`);
+  }
+
+  filingReportUrl(id: string, format: 'pdf' | 'xlsx' | 'csv'): string {
+    return `/api/tax/filings/${id}/${format}`;
   }
 
   previewImport(file: File, accountId: string, source: string | null, timeZone: string | null): Observable<ImportRun> {
@@ -97,8 +127,8 @@ export class KsApi {
     return this.http.post<BitgetSyncResult>(`/api/accounts/${accountId}/bitget/sync`, {});
   }
 
-  review(): Observable<ReviewList> {
-    return this.http.get<ReviewList>('/api/review');
+  review(year?: number): Observable<ReviewList> {
+    return this.http.get<ReviewList>('/api/review', year ? { params: { year } } : {});
   }
 
   decideOwnTransfer(transactionId: string, body: { targetAccountId?: string; newAccountName?: string; note?: string }): Observable<DecisionView> {

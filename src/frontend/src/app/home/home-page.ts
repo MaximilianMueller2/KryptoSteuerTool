@@ -1,186 +1,157 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { KsApi, errorMessage } from '../api/ks-api';
 import { OverviewStore } from '../api/overview-store';
-import { Overview } from '../api/models';
+import { FilingListItem } from '../api/models';
 
-type StepState = 'done' | 'todo' | 'action' | 'optional' | 'blocked';
-
-interface Step {
-  no: number;
-  title: string;
-  state: StepState;
-  text: string;
-  button: string;
-  link: string;
-  query?: Record<string, number>;
-}
-
-/** Leitet aus der Übersicht ab, was in jedem Schritt zu tun ist. */
-export function buildSteps(o: Overview | null): Step[] {
-  const hasData = !!o && o.transactions > 0;
-  const committed = o?.imports.filter((i) => i.status === 'Committed').length ?? 0;
-  const pending = o?.imports.filter((i) => i.status === 'Pending').length ?? 0;
-  const latestYear = o?.years.length ? o.years[o.years.length - 1] : null;
-
-  const data: Step = hasData
-    ? { no: 1, title: 'Daten importieren', state: 'done', text: `${o!.transactions} Buchungen aus ${committed} ${committed === 1 ? 'Import' : 'Importen'}.`, button: 'Weitere Datei importieren', link: '/import' }
-    : { no: 1, title: 'Daten importieren', state: 'action', text: 'Lade die CSV-Exporte von Trade Republic und Bitget hoch.', button: 'Datei importieren', link: '/import' };
-  if (pending > 0) {
-    data.state = 'action';
-    data.text = `${pending} ${pending === 1 ? 'Import wartet' : 'Importe warten'} noch auf „Übernehmen“.`;
-    data.button = 'Import abschließen';
-  }
-
-  const prices: Step = !hasData
-    ? { no: 2, title: 'Euro-Kurse laden', state: 'blocked', text: 'Nach dem Import.', button: 'Zu den Kursen', link: '/kurse' }
-    : o!.missingPrices > 0
-      ? { no: 2, title: 'Euro-Kurse laden', state: 'action', text: 'Für einige Buchungen fehlen Euro-Kurse (z. B. USDT bei Bitget-Futures).', button: 'Kurse laden', link: '/kurse' }
-      : o!.prices > 0
-        ? { no: 2, title: 'Euro-Kurse laden', state: 'done', text: 'Alle benötigten Kurse sind vorhanden.', button: 'Kurse ansehen', link: '/kurse' }
-        : { no: 2, title: 'Euro-Kurse laden', state: 'optional', text: 'Nicht nötig: Alle Buchungen haben schon Euro-Werte.', button: 'Kurse ansehen', link: '/kurse' };
-
-  const review: Step = !hasData
-    ? { no: 3, title: 'Offene Punkte prüfen', state: 'blocked', text: 'Nach dem Import.', button: 'Zur Prüfung', link: '/pruefung' }
-    : o!.openFindings > 0
-      ? { no: 3, title: 'Offene Punkte prüfen', state: 'action', text: `${o!.openFindings} ${o!.openFindings === 1 ? 'Punkt braucht' : 'Punkte brauchen'} deine Entscheidung.`, button: 'Jetzt prüfen', link: '/pruefung' }
-      : { no: 3, title: 'Offene Punkte prüfen', state: 'done', text: 'Nichts offen.', button: 'Zur Prüfung', link: '/pruefung' };
-
-  const report: Step = !hasData
-    ? { no: 4, title: 'Steuerreport erstellen', state: 'blocked', text: 'Nach dem Import.', button: 'Zum Steuerreport', link: '/steuerreport' }
-    : { no: 4, title: 'Steuerreport erstellen', state: 'todo', text: `Daten für ${o!.years.join(', ')}. Ergebnis ansehen und als PDF oder Excel herunterladen.`, button: latestYear ? `Report ${latestYear} öffnen` : 'Zum Steuerreport', link: '/steuerreport', query: latestYear ? { jahr: latestYear } : undefined };
-
-  return [data, prices, review, report];
-}
-
+/** Übersicht: gespeicherte Steuermeldungen untereinander und der Einstieg in eine neue Meldung. */
 @Component({
   selector: 'ks-home-page',
-  imports: [RouterLink, DatePipe, DecimalPipe, MatButtonModule, MatIconModule],
+  imports: [DatePipe, DecimalPipe, RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule],
   template: `
-    <div class="page-head">
-      <h1 i18n="@@home.title">Deine Krypto-Steuer in vier Schritten</h1>
-      <p i18n="@@home.lead">
-        Importiere deine Daten, lade fehlende Euro-Kurse, kläre offene Punkte und lade den fertigen Steuerreport herunter.
-        Der markierte Schritt ist als Nächstes dran.
-      </p>
+    <div class="head">
+      <div class="page-head">
+        <h1 i18n="@@home.title">Deine Steuermeldungen</h1>
+        <p i18n="@@home.lead">
+          Eine Steuermeldung fasst alle Konten eines Jahres zusammen: Trade Republic, Bitget und weitere. Sie führt dich Schritt für Schritt
+          vom Import bis zum fertigen Steuerreport, den du deiner Steuererklärung anhängst.
+        </p>
+      </div>
+      <a matButton="filled" routerLink="/meldung/neu" class="new" data-testid="new"><mat-icon>add</mat-icon> <ng-container i18n="@@home.new">Neue Steuermeldung</ng-container></a>
     </div>
 
-    <ol class="steps">
-      @for (step of steps(); track step.no) {
-        <li class="step" [class]="step.state" [class.next]="step.no === nextNo()" [attr.data-testid]="'step-' + step.no">
-          <div class="badge">
-            @switch (step.state) {
-              @case ('done') { <mat-icon>check</mat-icon> }
-              @case ('optional') { <mat-icon>check</mat-icon> }
-              @default { {{ step.no }} }
+    @if (error(); as e) {
+      <div class="banner error" role="alert" data-testid="error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
+    }
+
+    @if (filings() === null) {
+      <mat-progress-bar mode="indeterminate" />
+    } @else if (filings()!.length === 0) {
+      <section class="panel empty" data-testid="empty">
+        <mat-icon>description</mat-icon>
+        <h2 i18n="@@home.emptyTitle">Noch keine Steuermeldung</h2>
+        <p class="muted" i18n="@@home.emptyText">
+          Starte mit „Neue Steuermeldung“: Jahr wählen, Exporte deiner Broker hochladen, offene Punkte klären, prüfen und speichern. Dauert beim ersten Mal etwa 10 Minuten.
+        </p>
+        <a matButton="filled" routerLink="/meldung/neu" i18n="@@home.start">Jetzt starten</a>
+      </section>
+    } @else {
+      <div class="list" data-testid="filings">
+        @for (f of filings(); track f.id) {
+          <article class="filing" [attr.data-testid]="'filing-' + f.id">
+            <div class="top">
+              <div class="year">{{ f.year }}</div>
+              <div class="grow">
+                <a class="title" [routerLink]="['/meldung', f.id]">{{ f.label ?? 'Steuererklärung ' + f.year }}</a>
+                <div class="muted small">
+                  <ng-container i18n="@@home.savedAt">gespeichert am</ng-container> {{ f.createdAtUtc | date: 'dd.MM.yyyy' }} ·
+                  {{ f.accounts }} {{ f.accounts === 1 ? 'Konto' : 'Konten' }}
+                  @if (f.taxpayerName) { · {{ f.taxpayerName }} }
+                </div>
+              </div>
+              @if (f.isDraft) {
+                <span class="chip warn" data-testid="status" i18n="@@home.draft">Entwurf · {{ f.findings }} offen</span>
+              } @else {
+                <span class="chip ok" data-testid="status" i18n="@@home.final">Vollständig</span>
+              }
+            </div>
+
+            <div class="numbers">
+              <div><span class="muted small" i18n="@@home.s23">Krypto-Verkäufe (§ 23)</span><strong>{{ f.section23TaxableEur | number: '1.2-2' }} €</strong>
+                <span class="muted small"><ng-container i18n="@@home.gain">Gewinn</ng-container> {{ f.section23NetEur | number: '1.2-2' }} €</span></div>
+              <div><span class="muted small" i18n="@@home.s22">Staking und Co. (§ 22)</span><strong>{{ f.section22TaxableEur | number: '1.2-2' }} €</strong>
+                <span class="muted small" i18n="@@home.taxable">steuerpflichtig</span></div>
+              <div><span class="muted small" i18n="@@home.futures">Futures (KAP)</span><strong>{{ f.futuresNetEur | number: '1.2-2' }} €</strong>
+                <span class="muted small" i18n="@@home.result">Ergebnis</span></div>
+            </div>
+
+            @if (f.dataChanged) {
+              <div class="banner warn changed" data-testid="changed"><mat-icon>update</mat-icon>
+                <span class="grow" i18n="@@home.changed">Die Daten haben sich seit dem Speichern geändert.</span>
+                <a matButton [routerLink]="['/meldung/neu']" [queryParams]="{ von: f.id }" i18n="@@home.redo">Neu erstellen</a>
+              </div>
             }
-          </div>
-          <div class="body">
-            <h2>{{ step.title }}</h2>
-            <p data-testid="step-text">{{ step.text }}</p>
-          </div>
-          @if (step.state !== 'blocked') {
-            <a
-              [matButton]="step.no === nextNo() ? 'filled' : 'outlined'"
-              [routerLink]="step.link"
-              [queryParams]="step.query ?? null"
-              data-testid="step-button"
-              >{{ step.button }}</a
-            >
-          }
-        </li>
-      }
-    </ol>
+
+            <div class="actions">
+              <a matButton="tonal" [routerLink]="['/meldung', f.id]" data-testid="open"><mat-icon>visibility</mat-icon> <ng-container i18n="@@home.open">Ansehen</ng-container></a>
+              <a matButton="outlined" [href]="url(f.id, 'pdf')" download data-testid="pdf"><mat-icon>picture_as_pdf</mat-icon> PDF</a>
+              <a matButton="outlined" [href]="url(f.id, 'xlsx')" download><mat-icon>table_view</mat-icon> Excel</a>
+              <span class="grow"></span>
+              <button matButton type="button" class="danger" (click)="remove(f)" data-testid="delete"><mat-icon>delete</mat-icon> <ng-container i18n="@@home.delete">Löschen</ng-container></button>
+            </div>
+          </article>
+        }
+      </div>
+    }
 
     @if (store.overview(); as o) {
-      @if (o.transactions > 0) {
-        <p class="muted facts">
-          {{ o.accounts }} <ng-container i18n="@@home.accounts">Konten</ng-container> ·
-          {{ o.transactions | number }} <ng-container i18n="@@home.tx">Buchungen</ng-container>
-          @if (o.ecbRatesUntil) {
-            · <ng-container i18n="@@home.ecb">EZB-Kurse bis</ng-container> {{ o.ecbRatesUntil | date: 'dd.MM.yyyy' }}
-          }
-          · <a routerLink="/konten" i18n="@@home.holdings">Bestand ansehen</a>
-        </p>
-      }
+      <p class="muted facts" data-testid="facts">
+        <ng-container i18n="@@home.data">Datenbestand:</ng-container> {{ o.accounts }} <ng-container i18n="@@home.accounts">Konten</ng-container> ·
+        {{ o.transactions | number }} <ng-container i18n="@@home.tx">Buchungen</ng-container>
+        @if (o.ecbRatesUntil) { · <ng-container i18n="@@home.ecb">EZB-Kurse bis</ng-container> {{ o.ecbRatesUntil | date: 'dd.MM.yyyy' }} }
+        · <a routerLink="/konten" i18n="@@home.holdings">Konten und Bestand</a>
+      </p>
     }
   `,
   styles: `
-    .steps {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      display: grid;
-      gap: 12px;
-    }
-    .step {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-      padding: 20px 24px;
-      border-radius: 16px;
-      background: var(--mat-sys-surface-container);
-      border: 2px solid transparent;
-    }
-    .step.next {
-      border-color: var(--mat-sys-primary);
-      background: var(--mat-sys-surface-container-high);
-    }
-    .step.blocked {
-      opacity: 0.55;
-    }
-    .badge {
-      flex: none;
-      display: grid;
-      place-items: center;
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      font: var(--mat-sys-title-medium);
-      background: var(--mat-sys-surface-container-highest);
-    }
-    .step.next .badge {
-      background: var(--mat-sys-primary);
-      color: var(--mat-sys-on-primary);
-    }
-    .step.done .badge,
-    .step.optional .badge {
-      background: #2e7d32;
-      color: #fff;
-    }
-    .body {
-      flex: 1;
-    }
-    h2 {
-      margin: 0 0 4px;
-      font: var(--mat-sys-title-large);
-    }
-    .body p {
-      margin: 0;
-      color: var(--mat-sys-on-surface-variant);
-    }
-    .facts {
-      margin-top: 20px;
-    }
-    @media (max-width: 640px) {
-      .step {
-        flex-wrap: wrap;
-      }
-      .body {
-        flex: 1 1 calc(100% - 64px);
-      }
-    }
+    .head { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+    .new { margin-top: 12px; }
+    .empty { text-align: center; padding: 40px 24px; }
+    .empty mat-icon { font-size: 48px; width: 48px; height: 48px; color: var(--mat-sys-primary); }
+    .empty p { max-width: 60ch; margin: 8px auto 20px; }
+    .list { display: grid; gap: 16px; }
+    .filing { background: var(--mat-sys-surface-container); border-radius: 16px; padding: 20px 24px; }
+    .top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .year { font: var(--mat-sys-headline-small); color: var(--mat-sys-primary); min-width: 64px; }
+    .grow { flex: 1; }
+    .title { font: var(--mat-sys-title-large); color: inherit; text-decoration: none; }
+    .title:hover { text-decoration: underline; }
+    .small { font: var(--mat-sys-body-small); }
+    .chip { padding: 4px 12px; border-radius: 999px; font: var(--mat-sys-label-large); }
+    .chip.ok { background: color-mix(in srgb, #2e7d32 25%, transparent); }
+    .chip.warn { background: color-mix(in srgb, #f9a825 25%, transparent); }
+    .numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 16px 0; }
+    .numbers div { display: flex; flex-direction: column; padding: 12px 16px; border-radius: 12px; background: var(--mat-sys-surface-container-high); }
+    .numbers strong { font: var(--mat-sys-title-large); font-variant-numeric: tabular-nums; margin: 4px 0; }
+    .changed { margin: 0 0 12px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .actions a mat-icon, .actions button mat-icon { margin-right: 4px; }
+    .danger { color: var(--mat-sys-error); }
+    .facts { margin-top: 24px; }
   `,
 })
 export class HomePage {
+  private readonly api = inject(KsApi);
   protected readonly store = inject(OverviewStore);
-  protected readonly steps = computed(() => buildSteps(this.store.overview()));
-  /** Der erste Schritt, der eine Aktion braucht; sonst der Steuerreport. */
-  protected readonly nextNo = computed(() => this.steps().find((s) => s.state === 'action')?.no ?? 4);
+
+  protected readonly filings = signal<FilingListItem[] | null>(null);
+  protected readonly error = signal<string | null>(null);
 
   constructor() {
     this.store.refresh();
+    this.load();
+  }
+
+  private load(): void {
+    this.api.filings().subscribe({
+      next: (f) => this.filings.set(f),
+      error: (e: unknown) => {
+        this.filings.set([]);
+        this.error.set(errorMessage(e));
+      },
+    });
+  }
+
+  protected url(id: string, format: 'pdf' | 'xlsx'): string {
+    return this.api.filingReportUrl(id, format);
+  }
+
+  protected remove(f: FilingListItem): void {
+    if (!confirm(`„${f.label ?? 'Steuererklärung ' + f.year}“ löschen? Deine importierten Daten bleiben erhalten.`)) return;
+    this.api.deleteFiling(f.id).subscribe({ next: () => this.load(), error: (e: unknown) => this.error.set(errorMessage(e)) });
   }
 }

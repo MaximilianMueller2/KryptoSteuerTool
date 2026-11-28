@@ -77,4 +77,18 @@ public sealed class EfImportStore(AppDbContext db) : IImportStore, IAccountRepos
 
     public async Task<IReadOnlyList<Account>> ListAsync(CancellationToken cancellationToken) =>
         await db.Accounts.AsNoTracking().OrderBy(a => a.Name).ToListAsync(cancellationToken);
+
+    public async Task<AccountDeleteResult> DeleteAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var account = await db.Accounts.FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
+        if (account is null) return AccountDeleteResult.NotFound;
+        if (await db.Transactions.AnyAsync(t => t.AccountId == id, cancellationToken)) return AccountDeleteResult.HasTransactions;
+        if (await db.ImportRuns.AnyAsync(r => r.AccountId == id, cancellationToken)) return AccountDeleteResult.HasImports;
+        if (await db.ReviewDecisions.AnyAsync(d => d.TargetAccountId == id, cancellationToken)) return AccountDeleteResult.UsedAsTransferTarget;
+
+        // Zugangsdaten und Sync-Zustand hängen per Cascade am Konto.
+        db.Accounts.Remove(account);
+        await db.SaveChangesAsync(cancellationToken);
+        return AccountDeleteResult.Deleted;
+    }
 }

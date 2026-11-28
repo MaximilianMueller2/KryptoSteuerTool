@@ -60,6 +60,19 @@ public sealed class EfTaxStore(AppDbContext db) : ITaxDataStore, IPriceStore, IR
     public Task<TaxRun?> GetLatestRunAsync(int year, CancellationToken cancellationToken) =>
         db.TaxRuns.AsNoTracking().Where(r => r.TaxYear == year).OrderByDescending(r => r.StartedAtUtc).FirstOrDefaultAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<TaxRun>> ListFilingsAsync(CancellationToken cancellationToken) =>
+        await db.TaxRuns.AsNoTracking().Where(r => r.IsFiling).OrderByDescending(r => r.StartedAtUtc).ToListAsync(cancellationToken);
+
+    public async Task<bool> DeleteFilingAsync(Guid id, AuditLogEntry audit, CancellationToken cancellationToken)
+    {
+        var run = await db.TaxRuns.FirstOrDefaultAsync(r => r.Id == id && r.IsFiling, cancellationToken);
+        if (run is null) return false;
+        db.TaxRuns.Remove(run);
+        db.AuditLog.Add(audit);
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
     public Task<TaxRun?> GetRunAsync(Guid id, CancellationToken cancellationToken) =>
         db.TaxRuns.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
 

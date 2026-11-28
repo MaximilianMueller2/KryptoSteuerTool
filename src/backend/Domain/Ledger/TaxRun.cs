@@ -12,4 +12,10 @@ public sealed class TaxRun
     /// <summary>SHA-256 der Eingabedaten; gleiche Eingabe = gleicher Hash = reproduzierbar.</summary>
     public required string InputHash { get; init; }
     public string? ResultSnapshotJson { get; set; }
+    /// <summary>Als Steuermeldung gespeichert (Formularstrecke); sonst ein reiner Berechnungslauf.</summary>
+    public bool IsFiling { get; init; }
+    /// <summary>Bezeichnung der Steuermeldung, z. B. „Steuererklärung 2025“.</summary>
+    public string? Label { get; init; }
+    /// <summary>Name für das Deckblatt des Berichts.</summary>
+    public string? TaxpayerName { get; init; }
 }

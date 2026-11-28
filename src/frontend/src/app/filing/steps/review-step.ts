@@ -1,17 +1,16 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
-import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
-import { KsApi, errorMessage } from '../api/ks-api';
-import { OverviewStore } from '../api/overview-store';
-import { Account, ReviewItem, ReviewList } from '../api/models';
+import { KsApi, errorMessage } from '../../api/ks-api';
+import { OverviewStore } from '../../api/overview-store';
+import { Account, ReviewItem, ReviewList } from '../../api/models';
+import { FilingDraft } from '../filing-draft';
 
 const NEW_ACCOUNT = '__new__';
 
@@ -19,7 +18,7 @@ interface KindInfo {
   title: string;
   help: string;
   icon: string;
-  link?: { to: string; label: string };
+  hint?: string;
 }
 
 /** Verständliche Überschrift und Erklärung je Befundart; unbekannte Arten fallen auf einen allgemeinen Text zurück. */
@@ -37,20 +36,20 @@ export const KINDS: Record<string, KindInfo> = {
   UnmatchedTransferIn: {
     title: 'Einzahlungen ohne Herkunft',
     icon: 'call_received',
-    help: 'Hier kamen Coins an, deren Kaufdatum und Kaufpreis die App nicht kennt. Importiere das Konto, von dem sie kamen (z. B. eine andere Börse).',
-    link: { to: '/import', label: 'Weitere Daten importieren' },
+    help: 'Hier kamen Coins an, deren Kaufdatum und Kaufpreis die App nicht kennt.',
+    hint: 'Gehe zurück zu „Konten & Daten“ und importiere das Konto, von dem sie kamen.',
   },
   MissingPrice: {
     title: 'Fehlende Euro-Kurse',
     icon: 'euro',
-    help: 'Für diese Buchungen fehlt ein Euro-Kurs. Lade die EZB-Kurse oder trage den Kurs von Hand ein.',
-    link: { to: '/kurse', label: 'Zu den Kursen' },
+    help: 'Für diese Buchungen fehlt ein Euro-Kurs.',
+    hint: 'Gehe zurück zum Schritt „Euro-Kurse“ und lade die EZB-Kurse oder trage den Kurs von Hand ein.',
   },
   NegativeHolding: {
     title: 'Bestand reicht nicht',
     icon: 'remove_circle',
-    help: 'Es wird mehr verkauft oder ausgezahlt, als laut Import vorhanden ist. Meist fehlt ein früherer Export oder eine Einzahlung von einem anderen Konto.',
-    link: { to: '/import', label: 'Weitere Daten importieren' },
+    help: 'Es wird mehr verkauft oder ausgezahlt, als laut Import vorhanden ist.',
+    hint: 'Meist fehlt ein früherer Export oder eine Einzahlung von einem anderen Konto: zurück zu „Konten & Daten“.',
   },
   AssetBlocked: {
     title: 'Berechnung angehalten',
@@ -61,17 +60,14 @@ export const KINDS: Record<string, KindInfo> = {
 
 const OTHER: KindInfo = { title: 'Sonstige Hinweise', icon: 'info', help: 'Bitte ansehen.' };
 
+/** Schritt 4: offene Punkte des Jahres klären. Entscheidungen werden protokolliert und lassen sich zurücknehmen. */
 @Component({
-  selector: 'ks-review-page',
-  imports: [DatePipe, FormsModule, RouterLink, MatButtonModule, MatExpansionModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
+  selector: 'ks-review-step',
+  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, MatSelectModule],
   template: `
-    <div class="page-head">
-      <div class="step-no" i18n="@@review.step">Schritt 3</div>
-      <h1 i18n="@@review.title">Offene Punkte prüfen</h1>
-      <p i18n="@@review.lead">
-        Hier steht, was die App nicht allein entscheiden kann. Jede Entscheidung wird protokolliert und lässt sich zurücknehmen; deine importierten Daten bleiben unverändert.
-      </p>
-    </div>
+    <p class="lead" i18n="@@reviewStep.lead">
+      Hier steht, was die App für {{ draft.year() }} nicht allein entscheiden kann. Du kannst auch mit offenen Punkten speichern; die Meldung gilt dann als Entwurf.
+    </p>
 
     @if (error(); as e) {
       <div class="banner error" role="alert" data-testid="error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
@@ -79,29 +75,26 @@ const OTHER: KindInfo = { title: 'Sonstige Hinweise', icon: 'info', help: 'Bitte
 
     @if (list(); as l) {
       @if (l.open.length === 0) {
-        <div class="banner ok big" data-testid="empty"><mat-icon>task_alt</mat-icon>
-          <span class="grow" i18n="@@review.empty">Alles geprüft – es gibt keine offenen Punkte.</span>
-          <a matButton="filled" routerLink="/steuerreport" i18n="@@review.next">Weiter zum Steuerreport</a>
+        <div class="banner ok" data-testid="empty"><mat-icon>task_alt</mat-icon>
+          <span class="grow" i18n="@@reviewStep.empty">Keine offenen Punkte für {{ draft.year() }}.</span>
         </div>
       }
 
       @for (g of groups(); track g.kind) {
-        <section class="panel" [attr.data-testid]="'group-' + g.kind">
+        <section class="group" [attr.data-testid]="'group-' + g.kind">
           <div class="group-head">
             <mat-icon class="kind-icon">{{ g.info.icon }}</mat-icon>
             <div class="grow">
-              <h2>{{ g.info.title }} <span class="count">{{ g.items.length }}</span></h2>
+              <h3>{{ g.info.title }} <span class="count">{{ g.items.length }}</span></h3>
               <p class="muted help">{{ g.info.help }}</p>
+              @if (g.info.hint) { <p class="hint" data-testid="hint">{{ g.info.hint }}</p> }
             </div>
           </div>
 
           @if (g.kind === 'TransactionNeedsReview' && g.items.length > 1) {
             <button matButton="filled" type="button" [disabled]="busy()" (click)="acknowledgeAll(g.items)" data-testid="acknowledge-all">
-              <mat-icon>done_all</mat-icon> <ng-container i18n="@@review.ackAll">Alle {{ g.items.length }} als geprüft markieren</ng-container>
+              <mat-icon>done_all</mat-icon> <ng-container i18n="@@reviewStep.ackAll">Alle {{ g.items.length }} als geprüft markieren</ng-container>
             </button>
-          }
-          @if (g.info.link) {
-            <a matButton="outlined" [routerLink]="g.info.link.to">{{ g.info.link.label }}</a>
           }
 
           <ul class="items">
@@ -111,28 +104,28 @@ const OTHER: KindInfo = { title: 'Sonstige Hinweise', icon: 'info', help: 'Bitte
                 @if (item.actions.includes('transfer-to-own-account') && item.transactionId) {
                   <div class="row">
                     <mat-form-field subscriptSizing="dynamic">
-                      <mat-label i18n="@@review.target">Wohin ging die Auszahlung?</mat-label>
+                      <mat-label i18n="@@reviewStep.target">Wohin ging die Auszahlung?</mat-label>
                       <mat-select [value]="target(item)" (valueChange)="setTarget(item, $event)" data-testid="target">
                         @for (a of otherAccounts(item); track a.id) {
                           <mat-option [value]="a.id">{{ a.name }}</mat-option>
                         }
-                        <mat-option [value]="newAccount" i18n="@@review.newWallet">Neues eigenes Wallet …</mat-option>
+                        <mat-option [value]="newAccount" i18n="@@reviewStep.newWallet">Neues eigenes Wallet …</mat-option>
                       </mat-select>
                     </mat-form-field>
                     @if (target(item) === newAccount) {
                       <mat-form-field subscriptSizing="dynamic">
-                        <mat-label i18n="@@review.newName">Name, z. B. Bitget Wallet</mat-label>
+                        <mat-label i18n="@@reviewStep.newName">Name, z. B. Bitget Wallet</mat-label>
                         <input matInput [ngModel]="newName()" (ngModelChange)="newName.set($event)" name="newName" data-testid="new-name" />
                       </mat-form-field>
                     }
                     <button matButton="filled" type="button" [disabled]="busy()" (click)="ownTransfer(item)" data-testid="own-transfer">
-                      <mat-icon>swap_horiz</mat-icon> <ng-container i18n="@@review.confirm">Ist ein eigener Transfer</ng-container>
+                      <mat-icon>swap_horiz</mat-icon> <ng-container i18n="@@reviewStep.confirm">Ist ein eigener Transfer</ng-container>
                     </button>
                   </div>
                 }
                 @if (item.actions.includes('acknowledge') && item.transactionId) {
                   <button matButton="outlined" type="button" [disabled]="busy()" (click)="acknowledge(item)" data-testid="acknowledge">
-                    <mat-icon>check</mat-icon> <ng-container i18n="@@review.ack">Geprüft</ng-container>
+                    <mat-icon>check</mat-icon> <ng-container i18n="@@reviewStep.ack">Geprüft</ng-container>
                   </button>
                 }
               </li>
@@ -140,52 +133,56 @@ const OTHER: KindInfo = { title: 'Sonstige Hinweise', icon: 'info', help: 'Bitte
           </ul>
           @if (g.items.length > visible(g.kind, g.items).length) {
             <button matButton type="button" (click)="expand(g.kind)" [attr.data-testid]="'show-all-' + g.kind">
-              <ng-container i18n="@@review.showAll">Alle {{ g.items.length }} anzeigen</ng-container>
+              <ng-container i18n="@@reviewStep.showAll">Alle {{ g.items.length }} anzeigen</ng-container>
             </button>
           }
         </section>
       }
 
       @if (l.decisions.length > 0) {
-        <mat-expansion-panel class="decisions">
-          <mat-expansion-panel-header>
-            <mat-panel-title><ng-container i18n="@@review.decisions">Getroffene Entscheidungen</ng-container>&nbsp;({{ l.decisions.length }})</mat-panel-title>
-          </mat-expansion-panel-header>
+        <details class="decisions">
+          <summary><ng-container i18n="@@reviewStep.decisions">Getroffene Entscheidungen</ng-container> ({{ l.decisions.length }})</summary>
           <ul data-testid="decisions">
             @for (d of l.decisions; track d.transactionId) {
               <li>
-                {{ d.createdAtUtc | date: 'dd.MM.yyyy' }}:
                 {{ d.kind === 'TransferToOwnAccount' ? 'Transfer auf eigenes Konto' : 'Geprüft' }}
                 @if (d.targetAccountId) { → {{ accountName(d.targetAccountId) }} }
-                @if (d.note) { ({{ d.note }}) }
-                <button matButton type="button" (click)="revoke(d.transactionId)" i18n="@@review.revoke">Zurücknehmen</button>
+                <button matButton type="button" (click)="revoke(d.transactionId)" i18n="@@reviewStep.revoke">Zurücknehmen</button>
               </li>
             }
           </ul>
-        </mat-expansion-panel>
+        </details>
       }
+    } @else {
+      <mat-progress-bar mode="indeterminate" />
     }
   `,
   styles: `
-    .big { padding: 20px; }
+    .lead { margin: 0 0 16px; }
+    .group { padding: 16px 20px; border-radius: 16px; background: var(--mat-sys-surface-container-high); margin-bottom: 12px; }
     .group-head { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 12px; }
-    .kind-icon { color: var(--mat-sys-primary); margin-top: 4px; }
+    .group h3 { margin: 0; font: var(--mat-sys-title-medium); }
+    .kind-icon { color: var(--mat-sys-primary); margin-top: 2px; }
     .grow { flex: 1; }
     .count {
-      display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; margin-left: 6px;
-      border-radius: 12px; background: #f9a825; color: #1f1600;
-      font: var(--mat-sys-label-large); vertical-align: middle;
+      display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; margin-left: 6px;
+      border-radius: 11px; background: #f9a825; color: #1f1600; font: var(--mat-sys-label-medium); vertical-align: middle;
     }
     .help { margin: 4px 0 0; max-width: 80ch; }
-    .items { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 8px; }
-    .items li { padding: 12px 16px; border-radius: 12px; background: var(--mat-sys-surface-container-high); }
+    .hint { margin: 8px 0 0; font: var(--mat-sys-label-large); color: var(--mat-sys-primary); }
+    .items { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+    .items li { padding: 12px 16px; border-radius: 12px; background: var(--mat-sys-surface-container-highest); }
     .message { margin: 0 0 8px; font: var(--mat-sys-body-medium); color: var(--mat-sys-on-surface-variant); }
-    .decisions { margin-top: 16px; }
+    .decisions { margin-top: 12px; }
+    .decisions summary { cursor: pointer; font: var(--mat-sys-label-large); }
   `,
 })
-export class ReviewPage {
+export class ReviewStep {
   private readonly api = inject(KsApi);
   private readonly store = inject(OverviewStore);
+  protected readonly draft = inject(FilingDraft);
+
+  readonly active = input(false);
 
   protected readonly newAccount = NEW_ACCOUNT;
   protected readonly list = signal<ReviewList | null>(null);
@@ -194,6 +191,7 @@ export class ReviewPage {
   protected readonly newName = signal('Bitget Wallet');
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  private readonly expanded = signal<ReadonlySet<string>>(new Set());
 
   /** Befunde nach Art gruppiert, in der Reihenfolge der Erklärungen (Transfers zuerst). */
   protected readonly groups = computed(() => {
@@ -204,13 +202,22 @@ export class ReviewPage {
   });
 
   constructor() {
-    this.api.listAccounts().subscribe({ next: (a) => this.accounts.set(a), error: (e: unknown) => this.error.set(errorMessage(e)) });
-    this.reload();
+    effect(() => {
+      if (this.active()) {
+        this.draft.year();
+        untracked(() => this.reload(true));
+      }
+    });
   }
 
-  private readonly expanded = signal<ReadonlySet<string>>(new Set());
+  protected reload(withAccounts = false): void {
+    if (withAccounts) this.api.listAccounts().subscribe({ next: (a) => this.accounts.set(a), error: (e: unknown) => this.error.set(errorMessage(e)) });
+    this.api.review(this.draft.year()).subscribe({
+      next: (list) => this.list.set(list),
+      error: (e: unknown) => this.error.set(errorMessage(e)),
+    });
+  }
 
-  /** Lange Gruppen zeigen zunächst drei Einträge; die Sammelaktion gilt trotzdem für alle. */
   protected visible(kind: string, items: ReviewItem[]): ReviewItem[] {
     return this.expanded().has(kind) ? items : items.slice(0, 3);
   }
@@ -219,17 +226,8 @@ export class ReviewPage {
     this.expanded.update((s) => new Set([...s, kind]));
   }
 
-  /** Die Gruppenüberschrift sagt schon, worum es geht; den gleichlautenden Anfang der Meldung weglassen. */
   protected shortMessage(message: string): string {
     return message.replace(/^Buchung zur Prüfung: /, '');
-  }
-
-  protected reload(): void {
-    this.api.review().subscribe({
-      next: (list) => this.list.set(list),
-      error: (e: unknown) => this.error.set(errorMessage(e)),
-    });
-    this.store.refresh();
   }
 
   protected otherAccounts(item: ReviewItem): Account[] {
@@ -268,14 +266,14 @@ export class ReviewPage {
     this.act(this.api.revoke(transactionId), false);
   }
 
-  private act(request: { subscribe: (o: { next: () => void; error: (e: unknown) => void }) => unknown }, reloadAccounts: boolean): void {
+  private act(request: { subscribe: (o: { next: () => void; error: (e: unknown) => void }) => unknown }, withAccounts: boolean): void {
     this.busy.set(true);
     this.error.set(null);
     request.subscribe({
       next: () => {
         this.busy.set(false);
-        if (reloadAccounts) this.api.listAccounts().subscribe((a) => this.accounts.set(a));
-        this.reload();
+        this.reload(withAccounts);
+        this.store.refresh();
       },
       error: (e: unknown) => {
         this.busy.set(false);

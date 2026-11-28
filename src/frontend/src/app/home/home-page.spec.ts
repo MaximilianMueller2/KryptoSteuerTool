@@ -1,59 +1,60 @@
-import { provideRouter } from '@angular/router';
-import { TestBed } from '@angular/core/testing';
-import { HomePage, buildSteps } from './home-page';
-import { setup, text } from '../testing';
-import { Overview } from '../api/models';
+import { HomePage } from './home-page';
+import { el, flushOverview, setup, text } from '../testing';
+import { FilingListItem } from '../api/models';
 
-const empty: Overview = {
-  accounts: 0, transactions: 0, years: [], imports: [], prices: 0, ecbRatesUntil: null, openFindings: 0, missingPrices: 0, findingsByKind: {},
-};
-const imported: Overview = {
-  ...empty,
-  accounts: 2,
-  transactions: 5782,
-  years: [2024, 2025, 2026],
-  imports: [{ id: 'i', source: 'bitget-csv', fileName: 'f.csv', accountId: 'a', account: 'Bitget', status: 'Committed', createdAtUtc: '2026-11-28T10:00:00Z', new: 5009 }],
-  openFindings: 14,
-  missingPrices: 2,
-};
-
-describe('buildSteps', () => {
-  it('ohne Daten ist nur der Import zu tun, die übrigen Schritte sind gesperrt', () => {
-    const steps = buildSteps(empty);
-    expect(steps.map((s) => s.state)).toEqual(['action', 'blocked', 'blocked', 'blocked']);
-  });
-
-  it('mit Daten zeigt es fehlende Kurse, offene Punkte und das letzte Jahr', () => {
-    const steps = buildSteps(imported);
-    expect(steps.map((s) => s.state)).toEqual(['done', 'action', 'action', 'todo']);
-    expect(steps[0].text).toContain('5782');
-    expect(steps[2].text).toContain('14 Punkte');
-    expect(steps[3].query).toEqual({ jahr: 2026 });
-  });
-
-  it('ein nicht übernommener Import bleibt eine offene Aufgabe', () => {
-    const steps = buildSteps({ ...imported, imports: [{ ...imported.imports[0], status: 'Pending' }] });
-    expect(steps[0].state).toBe('action');
-    expect(steps[0].text).toContain('wartet');
-  });
-
-  it('ohne fehlende Kurse und ohne Befunde sind die Schritte 2 und 3 erledigt', () => {
-    const steps = buildSteps({ ...imported, openFindings: 0, missingPrices: 0, prices: 0 });
-    expect(steps.map((s) => s.state)).toEqual(['done', 'optional', 'done', 'todo']);
-  });
+const filing = (over: Partial<FilingListItem> = {}): FilingListItem => ({
+  id: 'f1', year: 2025, label: 'Steuererklärung 2025', taxpayerName: 'Erika Muster', createdAtUtc: '2026-11-28T10:00:00Z',
+  isDraft: false, findings: 0, section23NetEur: 161.5, section23TaxableEur: 0, section22TaxableEur: 0, futuresNetEur: -1868.48, accounts: 2,
+  dataChanged: false, ...over,
 });
 
 describe('HomePage', () => {
-  it('lädt die Übersicht und hebt den nächsten Schritt hervor', async () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  it('ohne Meldungen erklärt sie den Einstieg', async () => {
     const { http, create } = setup(HomePage);
     const fixture = create();
-    http.expectOne('/api/overview').flush(imported);
+    flushOverview(http);
+    http.expectOne('/api/tax/filings').flush([]);
     await fixture.whenStable();
 
-    const step2 = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="step-2"]') as HTMLElement;
-    expect(step2.classList).toContain('next');
-    expect(text(fixture, 'step-1')).toContain('5782 Buchungen');
-    expect(text(fixture, 'step-4')).toContain('Report 2026 öffnen');
+    expect(text(fixture, 'empty')).toContain('Noch keine Steuermeldung');
+    expect(el(fixture, 'new')?.getAttribute('href')).toBe('/meldung/neu');
+  });
+
+  it('listet gespeicherte Meldungen mit Status, Zahlen, Downloads und Hinweis auf geänderte Daten', async () => {
+    const { http, create } = setup(HomePage);
+    const fixture = create();
+    flushOverview(http);
+    http.expectOne('/api/tax/filings').flush([filing(), filing({ id: 'f2', year: 2024, label: null, isDraft: true, findings: 13, dataChanged: true })]);
+    await fixture.whenStable();
+
+    const first = el(fixture, 'filing-f1')!;
+    expect(first.textContent).toContain('Steuererklärung 2025');
+    expect(first.textContent).toContain('Vollständig');
+    expect(first.textContent).toContain('-1.868,48');
+    expect(first.querySelector('[data-testid="pdf"]')?.getAttribute('href')).toBe('/api/tax/filings/f1/pdf');
+    expect(first.querySelector('[data-testid="changed"]')).toBeNull();
+
+    const second = el(fixture, 'filing-f2')!;
+    expect(second.textContent).toContain('Steuererklärung 2024');
+    expect(second.textContent).toContain('Entwurf · 13 offen');
+    expect(second.querySelector('[data-testid="changed"]')).not.toBeNull();
+  });
+
+  it('löscht eine Meldung nach Rückfrage', async () => {
+    const { http, create } = setup(HomePage);
+    const fixture = create();
+    flushOverview(http);
+    http.expectOne('/api/tax/filings').flush([filing()]);
+    await fixture.whenStable();
+
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    (el(fixture, 'filing-f1')!.querySelector('[data-testid="delete"]') as HTMLButtonElement).click();
+    expect(confirm).toHaveBeenCalled();
+    http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/tax/filings/f1').flush(null);
+    http.expectOne('/api/tax/filings').flush([]);
+    await fixture.whenStable();
+
+    expect(el(fixture, 'empty')).not.toBeNull();
+    confirm.mockRestore();
   });
 });

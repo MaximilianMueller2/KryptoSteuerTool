@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using KryptoSteuer.Application.Accounts;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.TaxEngine.Engine;
 using KryptoSteuer.TaxEngine.Model;
@@ -15,7 +16,7 @@ namespace KryptoSteuer.Application.Tax;
 /// Berechnungslauf: liest Buchungen, Assets und Kurse, ruft die Steuer-Engine auf und speichert Parameter, Hash der Eingabedaten und Ergebnis-Snapshot
 /// im <see cref="TaxRun"/>. Jede Neuberechnung zeigt die Unterschiede zur letzten desselben Jahres. Ein Lauf mit offenen Befunden gilt nur als Entwurf.
 /// </summary>
-public sealed class TaxRunService(ITaxDataStore store, TimeProvider clock)
+public sealed class TaxRunService(ITaxDataStore store, IAccountRepository accounts, TimeProvider clock)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -23,10 +24,15 @@ public sealed class TaxRunService(ITaxDataStore store, TimeProvider clock)
         WriteIndented = false,
     };
 
-    /// <summary>Rechnet und speichert einen Lauf.</summary>
-    public async Task<TaxRunResult> RunAsync(TaxRunRequest request, CancellationToken cancellationToken)
+    /// <summary>
+    /// Rechnet und speichert einen Lauf. Gerechnet wird mit den Buchungen bis zum Jahresende (Europe/Berlin), damit spätere Jahre
+    /// das Ergebnis und den Eingabe-Hash nicht verändern. Mit <paramref name="filing"/> wird der Lauf als Steuermeldung gespeichert.
+    /// </summary>
+    public async Task<TaxRunResult> RunAsync(TaxRunRequest request, CancellationToken cancellationToken, SaveFilingRequest? filing = null)
     {
-        var computed = await ComputeAsync(request, cancellationToken);
+        var computed = await ComputeAsync(request, cancellationToken, throughYearEnd: true);
+        var names = await AccountNamesAsync(cancellationToken);
+        var byAccount = Breakdown(request.Year, computed, names);
         var previous = await store.GetLatestRunAsync(request.Year, cancellationToken);
 
         var snapshot = new
@@ -34,6 +40,8 @@ public sealed class TaxRunService(ITaxDataStore store, TimeProvider clock)
             summary = computed.Summary,
             counts = computed.Counts,
             findings = computed.Result.Findings.Select(f => new { kind = f.Kind.ToString(), f.Message, f.TransactionId, f.AssetId, f.TaxYear }),
+            byAccount,
+            isDraft = computed.Result.Findings.Count > 0,
         };
         var snapshotJson = JsonSerializer.Serialize(snapshot, Json);
 
@@ -50,11 +58,23 @@ public sealed class TaxRunService(ITaxDataStore store, TimeProvider clock)
             }, Json),
             InputHash = computed.InputHash,
             ResultSnapshotJson = snapshotJson,
+            IsFiling = filing is not null,
+            Label = Clean(filing?.Label),
+            TaxpayerName = Clean(filing?.TaxpayerName),
         };
         await store.AddRunAsync(run, cancellationToken);
 
         var diff = previous?.ResultSnapshotJson is null ? null : Diff(previous.ResultSnapshotJson, snapshotJson);
-        return Build(run, computed, diff, previous is not null && previous.InputHash == computed.InputHash && diff is { Count: 0 });
+        return Build(run.Id, run.TaxYear, run.StartedAtUtc, run.RuleSetVersion, computed, diff,
+            previous is not null && previous.InputHash == computed.InputHash && diff is { Count: 0 }, byAccount);
+    }
+
+    /// <summary>Rechnet ein Jahr wie ein Lauf, speichert aber nichts (Vorschau in der Formularstrecke).</summary>
+    public async Task<TaxRunResult> PreviewAsync(TaxRunRequest request, CancellationToken cancellationToken)
+    {
+        var computed = await ComputeAsync(request, cancellationToken, throughYearEnd: true);
+        var byAccount = Breakdown(request.Year, computed, await AccountNamesAsync(cancellationToken));
+        return Build(Guid.Empty, request.Year, clock.GetUtcNow(), RuleSetLabel(computed.Input), computed, null, false, byAccount);
     }
 
     public async Task<TaxRunResult?> GetAsync(Guid id, CancellationToken cancellationToken)
@@ -63,10 +83,90 @@ public sealed class TaxRunService(ITaxDataStore store, TimeProvider clock)
         if (run is null) return null;
 
         // Der gespeicherte Snapshot ist das Ergebnis; die Anfrage steht in den Parametern.
-        var request = JsonSerializer.Deserialize<ParametersEnvelope>(run.ParametersJson, Json)?.Request
-            ?? throw new InvalidOperationException("Gespeicherte Parameter sind nicht lesbar.");
-        var computed = await ComputeAsync(request, cancellationToken);
-        return Build(run, computed, null, computed.InputHash == run.InputHash);
+        var request = RequestOf(run);
+        var computed = await ComputeAsync(request, cancellationToken, throughYearEnd: true);
+        var byAccount = Breakdown(request.Year, computed, await AccountNamesAsync(cancellationToken));
+        return Build(run.Id, run.TaxYear, run.StartedAtUtc, run.RuleSetVersion, computed, null, computed.InputHash == run.InputHash, byAccount);
+    }
+
+    // ---- Steuermeldungen ----
+
+    public async Task<IReadOnlyList<FilingListItem>> ListFilingsAsync(CancellationToken cancellationToken)
+    {
+        var items = new List<FilingListItem>();
+        var hashes = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var run in await store.ListFilingsAsync(cancellationToken))
+        {
+            var result = ResultOf(run);
+            var changed = await DataChangedAsync(run, hashes, cancellationToken);
+            items.Add(new FilingListItem(run.Id, run.TaxYear, run.Label, run.TaxpayerName, run.StartedAtUtc, result.IsDraft, result.Findings,
+                result.Summary.Section23.NetEur, result.Summary.Section23.TaxableEur, result.Summary.Section22.TaxableEur, result.Summary.Futures.NetEur,
+                result.ByAccount.Count, changed));
+        }
+
+        return items;
+    }
+
+    public async Task<FilingDetail?> GetFilingAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var run = await store.GetRunAsync(id, cancellationToken);
+        if (run is not { IsFiling: true }) return null;
+        var changed = await DataChangedAsync(run, [], cancellationToken);
+        return new FilingDetail(run.Id, run.TaxYear, run.Label, run.TaxpayerName, run.StartedAtUtc, RequestOf(run), run.RuleSetVersion, run.InputHash,
+            changed, ResultOf(run));
+    }
+
+    public Task<bool> DeleteFilingAsync(Guid id, CancellationToken cancellationToken) =>
+        store.DeleteFilingAsync(id, new AuditLogEntry
+        {
+            TimestampUtc = clock.GetUtcNow(), EntityType = nameof(TaxRun), EntityId = id, Reason = "Steuermeldung gelöscht",
+        }, cancellationToken);
+
+    /// <summary>Haben sich die Eingabedaten des Jahres seit dem Speichern geändert (neue Importe, Kurse, Entscheidungen)?</summary>
+    private async Task<bool> DataChangedAsync(TaxRun run, Dictionary<string, string> cache, CancellationToken cancellationToken)
+    {
+        var request = RequestOf(run);
+        var key = JsonSerializer.Serialize(request, Json);
+        if (!cache.TryGetValue(key, out var hash))
+            cache[key] = hash = (await ComputeAsync(request, cancellationToken, throughYearEnd: true)).InputHash;
+        return hash != run.InputHash;
+    }
+
+    private static TaxRunRequest RequestOf(TaxRun run) =>
+        JsonSerializer.Deserialize<ParametersEnvelope>(run.ParametersJson, Json)?.Request
+        ?? throw new InvalidOperationException("Gespeicherte Parameter sind nicht lesbar.");
+
+    private sealed record SnapshotEnvelope(YearSummary Summary, TaxRunCounts Counts, List<JsonElement>? Findings, List<AccountBreakdown>? ByAccount, bool IsDraft);
+
+    private static FilingResult ResultOf(TaxRun run)
+    {
+        var snap = JsonSerializer.Deserialize<SnapshotEnvelope>(run.ResultSnapshotJson ?? "{}", Json)
+            ?? throw new InvalidOperationException("Gespeichertes Ergebnis ist nicht lesbar.");
+        return new FilingResult(snap.Summary, snap.Counts, snap.ByAccount ?? [], snap.Findings?.Count ?? 0, snap.IsDraft);
+    }
+
+    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private async Task<IReadOnlyDictionary<Guid, string>> AccountNamesAsync(CancellationToken cancellationToken) =>
+        (await accounts.ListAsync(cancellationToken)).ToDictionary(a => a.Id, a => a.Name);
+
+    /// <summary>Beiträge je Konto zum Jahresergebnis: § 23 wie in der Jahressumme, § 22 nur Zuflüsse, die als Einkünfte zählen, Futures wie die Futures-Summe.</summary>
+    private static IReadOnlyList<AccountBreakdown> Breakdown(int year, ComputedRun c, IReadOnlyDictionary<Guid, string> names)
+    {
+        var s23 = c.Summary.Section23.ByAssetAndAccount;
+        var disposals = c.Result.Disposals.Where(d => d.TaxYear == year && d.Treatment != TaxTreatment.NetworkFeeNeutral).ToList();
+        var incomes = c.Result.Incomes.Where(i => i.TaxYear == year && i.CountsAsIncome).ToList();
+        var futures = c.Result.Futures.Where(f => f.TaxYear == year).ToList();
+
+        return s23.Select(a => a.AccountId).Concat(disposals.Select(d => d.AccountId)).Concat(incomes.Select(i => i.AccountId)).Concat(futures.Select(f => f.AccountId))
+            .Distinct()
+            .Select(id => new AccountBreakdown(
+                id, names.GetValueOrDefault(id, id.ToString("N")[..8]),
+                disposals.Count(d => d.AccountId == id), s23.Where(a => a.AccountId == id).Sum(a => a.NetEur),
+                incomes.Count(i => i.AccountId == id), incomes.Where(i => i.AccountId == id).Sum(i => i.ValueEur),
+                futures.Count(f => f.AccountId == id), futures.Where(f => f.AccountId == id).Sum(f => f.AmountEur - f.FeeEur)))
+            .OrderBy(b => b.Account, StringComparer.Ordinal)
+            .ToList();
     }
 
     /// <summary>Rechnet ohne zu speichern (z. B. für die Einzelaufstellung); <paramref name="throughYearEnd"/> schneidet spätere Jahre ab.</summary>
@@ -97,9 +197,10 @@ public sealed class TaxRunService(ITaxDataStore store, TimeProvider clock)
 
     private sealed record ParametersEnvelope(TaxRunRequest Request);
 
-    private static TaxRunResult Build(TaxRun run, ComputedRun c, IReadOnlyList<TaxRunDiffEntry>? diff, bool unchanged) =>
-        new(run.Id, run.TaxYear, run.StartedAtUtc, run.RuleSetVersion, run.InputHash, unchanged, c.Counts, c.Summary,
-            c.Result.Findings, diff, IsDraft: c.Result.Findings.Count > 0);
+    private static TaxRunResult Build(
+        Guid id, int year, DateTimeOffset createdAt, string ruleSet, ComputedRun c, IReadOnlyList<TaxRunDiffEntry>? diff, bool unchanged,
+        IReadOnlyList<AccountBreakdown> byAccount) =>
+        new(id, year, createdAt, ruleSet, c.InputHash, unchanged, c.Counts, c.Summary, c.Result.Findings, diff, IsDraft: c.Result.Findings.Count > 0, byAccount);
 
     private static string RuleSetLabel(TaxEngineInput input) =>
         $"{input.Law.Id}@{input.Law.Version}" + (input.Settings.ApplyReform2027 ? $"+{input.Reform.Id}@{input.Reform.Version}" : string.Empty);
