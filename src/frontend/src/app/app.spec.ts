@@ -16,7 +16,7 @@ describe('App', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  it('zeigt Titel, Übersicht, Konten und den Einstieg in eine neue Steuermeldung – aber keine Formularschritte', async () => {
+  it('zeigt Titel, Übersicht und Konten – ohne Formularschritte und ohne zweiten Einstieg in die Strecke', async () => {
     const fixture = TestBed.createComponent(App);
     flushOverview(http);
     await fixture.whenStable();
@@ -25,7 +25,8 @@ describe('App', () => {
     expect(bar.textContent).toContain('Krypto-Steuer');
     expect(bar.querySelector('[data-testid="nav-home"]')?.textContent).toContain('Übersicht');
     expect(bar.querySelector('[data-testid="nav-accounts"]')?.textContent).toContain('Konten');
-    expect(bar.querySelector('[data-testid="nav-new"]')?.getAttribute('href')).toBe('/meldung/neu');
+    // Der Einstieg in eine neue Steuermeldung gibt es nur einmal: auf der Übersicht, nicht in der Leiste.
+    expect(bar.querySelector('a[href="/meldung/neu"]')).toBeNull();
     expect(bar.textContent).not.toContain('Euro-Kurse');
   });
 
