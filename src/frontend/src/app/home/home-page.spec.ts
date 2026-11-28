@@ -18,6 +18,7 @@ describe('HomePage', () => {
 
     expect(text(fixture, 'empty')).toContain('Noch keine Steuermeldung');
     expect(el(fixture, 'new')?.getAttribute('href')).toBe('/meldung/neu');
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('a[href="/meldung/neu"]').length).toBe(1);
   });
 
   it('listet gespeicherte Meldungen mit Status, Zahlen, Downloads und Hinweis auf geänderte Daten', async () => {
@@ -27,6 +28,7 @@ describe('HomePage', () => {
     http.expectOne('/api/tax/filings').flush([filing(), filing({ id: 'f2', year: 2024, label: null, isDraft: true, findings: 13, dataChanged: true })]);
     await fixture.whenStable();
 
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('a[href="/meldung/neu"]').length).toBe(1);
     const first = el(fixture, 'filing-f1')!;
     expect(first.textContent).toContain('Steuererklärung 2025');
     expect(first.textContent).toContain('Vollständig');

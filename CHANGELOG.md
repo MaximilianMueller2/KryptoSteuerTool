@@ -21,6 +21,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Behoben
 
+- Nur noch ein Einstieg in die Formularstrecke: der Knopf „Neue Steuermeldung“ auf der Übersicht (ohne zweiten Knopf in der Leiste und ohne „Jetzt starten“).
 - Ein Doppelklick auf „+ Bitget“ legte zwei Konten an: Der Knopf ist während der Anfrage gesperrt, und das Backend lehnt einen schon vorhandenen Kontonamen ab (409).
 - Jahresauswahl bot im leeren Zustand nur zwei Jahre an; jetzt die letzten vier Jahre und alle Jahre mit Daten.
 
