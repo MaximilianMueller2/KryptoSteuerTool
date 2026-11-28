@@ -15,6 +15,7 @@ const SOURCES = [
   { value: 'traderepublic-csv', label: 'Trade Republic CSV' },
   { value: 'bitget-csv', label: 'Bitget CSV (Futures)' },
   { value: 'bitget-api', label: 'Bitget API-Bündel (JSON)' },
+  { value: 'bitvavo-csv', label: 'Bitvavo CSV' },
   { value: 'generic-csv', label: 'Allgemeines CSV' },
 ];
 

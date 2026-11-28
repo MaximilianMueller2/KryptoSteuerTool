@@ -59,6 +59,9 @@ public static class PdfReportRenderer
                         ("Anschaffungskosten", ReportFormat.Eur(d.So23.CostEur) + " EUR"),
                         ("Werbungskosten (Gebühren)", ReportFormat.Eur(d.So23.FeesEur) + " EUR"),
                         ("Gewinn/Verlust", ReportFormat.Eur(d.So23.GainEur) + " EUR"),
+                        ("Andere private Veräußerungsgeschäfte (eigene Angabe)", ReportFormat.Eur(d.So23.OtherPrivateSalesEur) + " EUR"),
+                        ("Verlustvortrag aus dem Vorjahr (eigene Angabe)", ReportFormat.Eur(d.So23.LossCarryInEur) + " EUR"),
+                        ("Davon verrechnet / verbleibend", ReportFormat.Eur(d.So23.LossUsedEur) + " EUR / " + ReportFormat.Eur(d.So23.LossCarryOutEur) + " EUR"),
                         ($"Steuerpflichtig (Freigrenze {ReportFormat.Eur(d.So23.FreigrenzeEur)} EUR, nach Verlustvortrag)", ReportFormat.Eur(d.So23.TaxableEur) + " EUR"),
                     ]));
                     col.Item().Text(ReportFormat.FreigrenzeHinweis23).FontSize(8).Italic();

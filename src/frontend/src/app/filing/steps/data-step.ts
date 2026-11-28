@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -23,17 +24,19 @@ interface Preset {
 const PRESETS: Preset[] = [
   { label: 'Trade Republic', name: 'Trade Republic', type: 'Broker', platform: 'TradeRepublic', country: 'DE' },
   { label: 'Bitget', name: 'Bitget', type: 'Exchange', platform: 'Bitget', country: 'SC' },
+  { label: 'Bitvavo', name: 'Bitvavo', type: 'Exchange', platform: 'Bitvavo', country: 'NL' },
 ];
 
 const HELP: Record<string, string> = {
   traderepublic: 'In der App oder im Webzugang den Transaktionsexport als CSV herunterladen.',
   bitget: 'Den Transaktionsverlauf der USDT-M-Futures als CSV exportieren (bei begrenztem Zeitraum mehrere Dateien) oder unten per API synchronisieren.',
+  bitvavo: 'Im Webzugang (nicht in der App): Profil → Transaktionsverlauf → Exportieren → CSV, am besten „Gesamter Verlauf“.',
 };
 
 /** Schritt 2: Alle Konten (Broker, Börsen, Wallets) mit ihren Daten für das Jahr; Import direkt am Konto. */
 @Component({
   selector: 'ks-data-step',
-  imports: [DatePipe, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, ImportPanel],
+  imports: [DatePipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, ImportPanel],
   template: `
     <p class="lead">
       <ng-container i18n="@@dataStep.lead">Lade für {{ draft.year() }} die Daten aller Konten hoch, auf denen du Krypto hattest. Die App verrechnet am Ende alles gemeinsam.</ng-container>
@@ -65,10 +68,15 @@ const HELP: Record<string, string> = {
             <ks-import-panel [accountId]="a.id" [accountName]="a.name" (changed)="refresh()" />
             @if (isBitget(a)) {
               <div class="sync">
-                <button matButton="outlined" type="button" [disabled]="busy()" (click)="sync(a)" data-testid="sync">
-                  <mat-icon>sync</mat-icon> <ng-container i18n="@@dataStep.sync">Per API synchronisieren</ng-container>
-                </button>
-                <span class="muted small" i18n="@@dataStep.syncHint">Braucht einen API-Key mit Leserechten (Konten, Symbol oben rechts).</span>
+                @if (bitgetConfigured()[a.id] === true) {
+                  <button matButton="outlined" type="button" [disabled]="busy()" (click)="sync(a)" data-testid="sync">
+                    <mat-icon>sync</mat-icon> <ng-container i18n="@@dataStep.sync">Per API synchronisieren</ng-container>
+                  </button>
+                  <span class="muted small" i18n="@@dataStep.syncHint">Holt neue Buchungen direkt von Bitget.</span>
+                } @else if (bitgetConfigured()[a.id] === false) {
+                  <span class="muted small" i18n="@@dataStep.noKey">Statt Dateien geht es auch automatisch per API:</span>
+                  <a matButton routerLink="/konten" data-testid="sync-setup" i18n="@@dataStep.setupKey">API-Key unter „Konten und Bestand“ hinterlegen</a>
+                }
               </div>
               @if (syncResult(); as r) {
                 <div class="banner ok" data-testid="sync-result"><mat-icon>check_circle</mat-icon>
@@ -78,7 +86,7 @@ const HELP: Record<string, string> = {
             }
             <button matButton type="button" (click)="open.set(null)" i18n="@@dataStep.close">Schließen</button>
           } @else {
-            <button matButton="tonal" type="button" (click)="open.set(a.id)" data-testid="open-import">
+            <button matButton="tonal" type="button" (click)="openImport(a)" data-testid="open-import">
               <mat-icon>upload_file</mat-icon> <ng-container i18n="@@dataStep.import">Daten hinzufügen</ng-container>
             </button>
           }
@@ -148,6 +156,17 @@ export class DataStep {
   protected readonly otherName = signal('');
   protected readonly error = signal<string | null>(null);
   protected readonly syncResult = signal<BitgetSyncResult | null>(null);
+  /** Ob für ein Bitget-Konto ein API-Key hinterlegt ist (nur dann gibt es den Sync-Knopf). */
+  protected readonly bitgetConfigured = signal<Record<string, boolean>>({});
+
+  protected openImport(a: { id: string; platform: string }): void {
+    this.open.set(a.id);
+    if (a.platform.toLowerCase() !== 'bitget') return;
+    this.api.bitgetStatus(a.id).subscribe({
+      next: (s) => this.bitgetConfigured.update((all) => ({ ...all, [a.id]: s.configured })),
+      error: () => this.bitgetConfigured.update((all) => ({ ...all, [a.id]: false })),
+    });
+  }
 
   protected isBitget(a: AccountStats): boolean {
     return a.platform.toLowerCase() === 'bitget';
@@ -179,7 +198,7 @@ export class DataStep {
       next: (account) => {
         this.creating.set(false);
         this.otherName.set('');
-        this.open.set(account.id);
+        this.openImport(account);
         this.store.refresh();
       },
       error: (e: unknown) => {

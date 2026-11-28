@@ -180,4 +180,25 @@ public sealed class FilingEndpointTests : IAsyncLifetime
         (await _client.PostAsJsonAsync("/api/tax/preview", new { year = 1900 })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await _client.DeleteAsync($"/api/tax/filings/{Guid.NewGuid()}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
+
+    [Fact]
+    public async Task Der_Bericht_einer_Meldung_zeigt_Verlustvortrag_und_andere_Verkaeufe()
+    {
+        await ImportTradeRepublic();
+        var id = (await (await _client.PostAsJsonAsync("/api/tax/filings", new
+        {
+            request = new { year = 2024, lossCarryForwardInEur = 50m, otherPrivateSalesGainEur = 12.34m },
+            taxpayerName = "Erika Muster",
+        })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        var xlsx = await _client.GetAsync($"/api/tax/filings/{id}/xlsx");
+        using var wb = new ClosedXML.Excel.XLWorkbook(new MemoryStream(await xlsx.Content.ReadAsByteArrayAsync()));
+        var cells = wb.Worksheet("Zusammenfassung").CellsUsed().ToList();
+        decimal ValueRightOf(string label) => cells.First(c => c.GetString().StartsWith(label, StringComparison.Ordinal)).CellRight().GetValue<decimal>();
+
+        ValueRightOf("Verlustvortrag aus dem Vorjahr").Should().Be(50m);
+        ValueRightOf("Andere private Veräußerungsgeschäfte").Should().Be(12.34m);
+        cells.Should().Contain(c => c.GetString().StartsWith("Verbleibender Verlustvortrag", StringComparison.Ordinal));
+        wb.Worksheet("Deckblatt").CellsUsed().Select(c => c.GetString()).Should().Contain("Erika Muster");
+    }
 }
