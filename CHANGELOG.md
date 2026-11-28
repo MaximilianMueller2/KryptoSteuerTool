@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- Start ohne erreichbare Datenbank: Die API bricht mit einer verständlichen Meldung samt Abhilfe ab (`docker compose up -d postgres`) statt mit der rohen Verbindungs-Exception.
 - Lokale Entwicklung: `npm run KryptoSteuer` startet das Frontend gegen die lokale API und öffnet den Browser. Das Startprofil der API nutzt Port 5080
   (passend zum Proxy des Frontends) und öffnet Swagger; im Development-Modus legt die API die Tabellen beim Start selbst an.
 - Versehentlich installiertes npm-Paket `latest` aus den Abhängigkeiten des Frontends entfernt.
