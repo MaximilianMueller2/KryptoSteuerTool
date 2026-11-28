@@ -15,7 +15,9 @@ public interface IReportStore
     Task<IReadOnlyList<ImportRunSummary>> GetImportRunsAsync(CancellationToken cancellationToken);
 }
 
-public sealed record ImportRunSummary(string Source, string FileName, string FileHash, ImportRunStatus Status, DateTimeOffset? CommittedAtUtc);
+public sealed record ImportRunSummary(
+    Guid Id, Guid AccountId, string Source, string FileName, string FileHash, ImportRunStatus Status,
+    DateTimeOffset CreatedAtUtc, DateTimeOffset? CommittedAtUtc, string ReportJson);
 
 /// <summary>Stellt den Jahresbericht zusammen (P25). Berechnung nur bis zum Jahresende, damit der Bestand dem 31.12. entspricht.</summary>
 public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAccountRepository accounts, TimeProvider clock)
