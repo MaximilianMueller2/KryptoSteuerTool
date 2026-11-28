@@ -9,7 +9,21 @@ die Renderer im Projekt `KryptoSteuer.Reports` formatieren nur.
 | Excel (ClosedXML) | `GET /api/reports/{jahr}/xlsx` | ein Blatt je Abschnitt, Beträge als Zahlen |
 | CSV | `GET /api/reports/{jahr}/csv` | Einzelaufstellung, Semikolon, deutsches Zahlenformat, UTF-8 mit BOM |
 
-`name` erscheint auf dem Deckblatt (optional, wird nicht gespeichert). Die Oberfläche (Schritt 4 – Steuerreport) bietet die Downloads an, sobald ein Jahr gewählt ist.
+`name` erscheint auf dem Deckblatt (optional, wird nicht gespeichert).
+
+**Gespeicherte Steuermeldungen** (Formularstrecke) haben eigene Endpunkte, die die gespeicherten Angaben verwenden (Jahr, Verlustvortrag, andere Verkäufe,
+Werbungskosten § 22, Reform-Schalter, Name):
+
+| Endpunkt | Zweck |
+|---|---|
+| `POST /api/tax/preview` | Ergebnis eines Jahres mit Aufschlüsselung je Konto, ohne zu speichern |
+| `POST /api/tax/filings` | Steuermeldung speichern (`request`, `label`, `taxpayerName`) |
+| `GET /api/tax/filings`, `GET /api/tax/filings/{id}` | Liste bzw. Detail mit gespeichertem Ergebnis und `dataChanged` |
+| `GET /api/tax/filings/{id}/pdf`, `.../xlsx`, `.../csv` | Bericht zur Meldung |
+| `DELETE /api/tax/filings/{id}` | Meldung löschen (Audit-Eintrag; Buchungen bleiben) |
+
+Eine Meldung speichert Parameter, Eingabe-Hash und Ergebnis-Snapshot. `dataChanged` vergleicht den Hash mit dem aktuellen Datenstand des Jahres; der Bericht wird
+immer aus dem aktuellen Datenstand erzeugt, deshalb weist die Oberfläche auf geänderte Daten hin („Neu erstellen“).
 
 ## Abschnitte
 
@@ -25,8 +39,7 @@ die Renderer im Projekt `KryptoSteuer.Reports` formatieren nur.
 ## Regeln
 
 - **Berechnung bis Jahresende:** Der Bericht rechnet nur mit Buchungen bis zum 31.12. (Europe/Berlin) des Jahres. Dadurch entspricht der Bestand dem 31.12., und
-  Befunde aus späteren Jahren machen den Bericht nicht zum Entwurf. Die Eingabe-Hash im Bericht bezieht sich auf diese Teilmenge und weicht deshalb vom Hash eines
-  Berechnungslaufs (`/api/tax/runs`) ab.
+  Befunde aus späteren Jahren machen den Bericht nicht zum Entwurf. Berechnungsläufe und Steuermeldungen rechnen ebenso, daher stimmen die Hashes überein.
 - **Anlage SO § 23:** Veräußerungspreis, Anschaffungskosten, Gebühren und Gewinn sind die Summen der **steuerpflichtigen** Zeilen der Einzelaufstellung (gerundet);
   steuerfreie Veräußerungen nach Ablauf der Frist erscheinen nur in der Einzelaufstellung.
 - **Rundung:** kaufmännisch auf den Cent, erst in der Ausgabe. Die Summen sind die Summen der gerundeten Zeilen und stimmen daher auf den Cent mit der

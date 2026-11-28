@@ -36,9 +36,12 @@ public sealed class ReviewService(IReviewStore store, TaxRunService taxRuns, IAc
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public async Task<ReviewList> ListAsync(CancellationToken cancellationToken)
+    /// <summary>Offene Befunde; mit <paramref name="year"/> nur die, die für dieses Steuerjahr zählen (Buchungen bis zum 31.12.).</summary>
+    public async Task<ReviewList> ListAsync(CancellationToken cancellationToken, int? year = null)
     {
-        var computed = await taxRuns.ComputeAsync(new TaxRunRequest { Year = clock.GetUtcNow().Year }, cancellationToken);
+        var computed = year is { } y
+            ? await taxRuns.ComputeAsync(new TaxRunRequest { Year = y }, cancellationToken, throughYearEnd: true)
+            : await taxRuns.ComputeAsync(new TaxRunRequest { Year = clock.GetUtcNow().Year }, cancellationToken);
         var open = computed.Result.Findings
             .Select(f => new ReviewItemView($"{f.Kind}:{f.TransactionId?.ToString() ?? f.AssetId?.ToString() ?? "-"}", f.Kind, f.Message,
                 f.TransactionId, f.AssetId, f.AccountId, f.TaxYear, ActionsFor(f.Kind)))

@@ -1,13 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Type } from '@angular/core';
+import { Provider, Type } from '@angular/core';
 import { ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Overview } from './api/models';
 
-export function setup<T>(component: Type<T>): { http: HttpTestingController; create: () => ComponentFixture<T> } {
-  TestBed.configureTestingModule({ imports: [component], providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+export function setup<T>(component: Type<T>, providers: Provider[] = []): { http: HttpTestingController; create: () => ComponentFixture<T> } {
+  TestBed.configureTestingModule({ imports: [component], providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), ...providers] });
   return { http: TestBed.inject(HttpTestingController), create: () => TestBed.createComponent(component) };
 }
 
@@ -21,6 +21,7 @@ export function text(fixture: ComponentFixture<unknown>, testId: string): string
 
 export const emptyOverview: Overview = {
   accounts: 0, transactions: 0, years: [], imports: [], prices: 0, ecbRatesUntil: null, openFindings: 0, missingPrices: 0, findingsByKind: {},
+  accountStats: [],
 };
 
 /** Beantwortet alle offenen Abrufe der Übersicht (die Seiten aktualisieren sie nach Änderungen). */

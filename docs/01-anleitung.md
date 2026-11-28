@@ -12,41 +12,45 @@ docker compose up --build
 Oberfläche: <http://localhost:4200>. Alle Ports sind nur auf deinem Rechner erreichbar (`127.0.0.1`). Es gibt **keine Anmeldung**: Stelle die App nicht ohne
 Zugriffsschutz (VPN, Reverse-Proxy mit Login) ins Netz. Beim ersten Start legt die API die Datenbank selbst an.
 
-## 2. Konten anlegen und Daten importieren
+## 2. Übersicht: deine Steuermeldungen
 
-Die **Übersicht** (Startseite) zeigt die vier Schritte mit ihrem Stand und hebt den nächsten Schritt hervor. Die Navigation oben folgt derselben Reihenfolge; an „Prüfen“ steht die Zahl offener Punkte.
+Die **Übersicht** (Startseite) listet alle gespeicherten Steuermeldungen untereinander: Jahr, Bezeichnung, Status (vollständig oder Entwurf mit Zahl offener Punkte),
+die wichtigsten Zahlen (§ 23, § 22, Futures) und die Downloads. Eine Meldung fasst **alle Konten** eines Jahres zusammen (Trade Republic, Bitget und weitere).
+Haben sich die Daten seit dem Speichern geändert (neuer Import, Kurse, Entscheidungen), steht dort „Die Daten haben sich seit dem Speichern geändert“ mit „Neu erstellen“.
 
-1. **Schritt 1 – Daten**: Konto per Klick wählen. Fehlt es, legt ein Klick auf „+ Trade Republic“ bzw. „+ Bitget“ es an.
-2. Datei in die Fläche ziehen oder anklicken, **Datei prüfen**. Der Dateityp wird erkannt (falls nicht: „Erweitert“). Die Vorschau zeigt Zeilen, neue Buchungen, Duplikate, Fehler und Hinweise. Noch ist nichts gespeichert.
-3. **Übernehmen** speichert Rohdaten (mit Prüfsumme) und Buchungen. **Verwerfen** löscht die Vorschau. Dieselbe Datei kann gefahrlos erneut importiert werden (Duplikate werden erkannt).
+## 3. Neue Steuermeldung (Formularstrecke)
+
+„Neue Steuermeldung“ öffnet eine Strecke mit sechs Schritten. „Weiter“ und „Zurück“ führen durch, jeder Schritt lässt sich auch oben direkt anklicken.
+
+1. **Steuerjahr:** Jahr wählen (die letzten vier Jahre und alle Jahre mit Daten), optional Bezeichnung und Name für das Deckblatt.
+2. **Konten & Daten:** Jedes Konto zeigt, ob es Daten für das Jahr hat. „Daten hinzufügen“ öffnet den Import direkt am Konto: Datei in die Fläche ziehen,
+   **Datei prüfen**, **Übernehmen**. Fehlende Konten legst du mit „+ Trade Republic“, „+ Bitget“ oder unter „Andere Börse oder Wallet“ an
+   (ein Name gibt es nur einmal). Bitget-Konten haben zusätzlich „Per API synchronisieren“ (Key mit nur Leserechten unter **Konten und Bestand**).
+3. **Euro-Kurse:** zeigt, ob für das Jahr Kurse fehlen. „EZB-Kurse laden“ holt den Dollar-Kurs der EZB (für USDT bei Bitget). Ohne Internet: Datei hochladen.
+   Einzelne Kurse trägst du von Hand ein (mit Quelle). Fehlende Kurse werden **nie als 0 € angenommen**.
+4. **Prüfen:** offene Punkte des Jahres, nach Art gruppiert und erklärt (z. B. „Auszahlung ohne Ziel“ → „Ist ein eigener Transfer“, Wertpapier-Buchungen → „Geprüft“).
+   Jede Entscheidung steht im Audit-Log und lässt sich zurücknehmen; Rohdaten werden nie verändert.
+5. **Zusatzangaben (optional):** Verlustvortrag aus dem Vorjahr, andere private Verkäufe (z. B. Gold), Werbungskosten für Staking und Co., Reform-Entwurf 2027 (nur Vorschau).
+6. **Zusammenfassung:** alle Angaben mit „Ändern“-Knöpfen, das Ergebnis je Anlage und die **Aufschlüsselung je Konto** mit Gesamtsumme.
+   **Speichern** legt die Meldung als festen Stand ab; mit offenen Punkten heißt der Knopf „Als Entwurf speichern“.
+
+Nach dem Speichern öffnet sich die Meldung mit den Downloads (PDF, Excel, CSV). Das PDF hängst du deiner Steuererklärung an
+(Details: `docs/06-berichte.md`). „Als Vorlage für eine neue Meldung“ übernimmt die Angaben in eine neue Strecke.
+
+## 4. Konten und Bestand
+
+Unter **Konten und Bestand** (oben) siehst du alle Konten, verbindest Bitget per API und siehst deinen heutigen Bestand mit Kaufkosten und dem Datum, ab dem ein
+Verkauf steuerfrei ist. Leere Konten (ohne Buchungen und Importe) lassen sich dort löschen, z. B. ein versehentlich doppelt angelegtes Konto.
+
+## 5. Woher kommen die Dateien?
 
 | Quelle | Wo bekomme ich die Datei? |
 |---|---|
 | Trade Republic | Transaktionsexport als CSV aus der Trade-Republic-App bzw. dem Webzugang (Menüpunkt kann sich ändern) |
 | Bitget Futures | Bitget: Transaktionsverlauf der USDT-M-Futures als CSV exportieren. Ist der Zeitraum je Export begrenzt, mehrere Dateien nacheinander importieren (Überschneidungen sind unkritisch) |
-| Bitget API | **Konten** (Symbol oben rechts): API-Key mit **nur Leserechten** anlegen und eintragen, dann „Jetzt synchronisieren“ |
+| Bitget API | **Konten und Bestand**: API-Key mit **nur Leserechten** anlegen und eintragen, dann „Jetzt synchronisieren“ |
 
 Genaue Spalten und Annahmen: `docs/04-importe.md`. Bitget Spot-, Einzahlungs- und Earn-Exporte werden noch nicht als CSV unterstützt; die API kann sie abrufen.
-
-## 3. Kurse für Euro-Werte
-
-Bitget-Futures laufen in USDT. Für die Umrechnung braucht die App EUR-Kurse: **Schritt 2 – Kurse** → **EZB-Kurse jetzt laden** oder die Datei `eurofxref-hist.zip` von der EZB hochladen.
-Fehlende Kurse werden **nie als 0 € angenommen**, sondern als Befund gemeldet. Einzelne Kurse trägst du auf derselben Seite von Hand ein (mit Quelle).
-
-## 4. Prüfen
-
-**Schritt 3 – Prüfen** listet offene Punkte, nach Art gruppiert und mit Erklärung. Typische Fälle:
-
-- **Auszahlung ohne Gegenstück:** ging das Geld auf ein eigenes Konto (z. B. Bitget Wallet), „Als eigenen Transfer markieren“. Das ist steuerneutral, Kaufdatum und Kosten wandern mit.
-- **Buchung zur Prüfung** (z. B. Wertpapier-Kapitalmaßnahmen bei Trade Republic): ansehen und „Geprüft“ bestätigen. Wertpapiere wertet die App noch nicht aus.
-- **Kurs fehlt / Bestand reicht nicht:** Kurs nachtragen bzw. fehlende Importe (z. B. früherer Zeitraum) nachholen.
-
-Jede Entscheidung steht im Audit-Log und erscheint im Bericht; sie lässt sich zurücknehmen. Rohdaten werden nie verändert.
-
-## 5. Berechnen und Bericht erzeugen
-
-**Schritt 4 – Steuerreport**: Jahr anklicken, das Ergebnis erscheint sofort. Verlustvortrag, andere private Veräußerungsgeschäfte und den Namen fürs Deckblatt trägst du unter „Zusatzangaben“ ein. Solange Befunde offen sind, gilt das Ergebnis als **Entwurf**.
-Danach PDF, Excel oder CSV herunterladen (Details: `docs/06-berichte.md`). Den Bericht bewahrst du als Beleg auf.
 
 ## 6. Sichern
 
@@ -82,4 +86,5 @@ Quellen für Zeilenangaben und Hintergründe (Stand Recherche 20.10.2026, bitte 
 | Datei wird nicht erkannt | Dateityp von Hand wählen; Datei unverändert exportieren (kein Excel-Speichern) |
 | Bitget-Zeitzone falsch | Beim Import „Zeitzone der Datei“ angeben (z. B. `UTC+2`); die App leitet sie sonst aus den Funding-Zeiten ab |
 | Bestand negativ / „Bestand reicht nicht“ | Es fehlt Historie (früherer Export, Transfer von anderswo) |
-| Futures-Summe 0 € | EUR-Kurse fehlen: Schritt 2 – Kurse |
+| Ein Konto ist doppelt da | Unter **Konten und Bestand** das leere Konto löschen |
+| Futures-Summe 0 € | EUR-Kurse fehlen: Schritt „Euro-Kurse“ der Steuermeldung |
