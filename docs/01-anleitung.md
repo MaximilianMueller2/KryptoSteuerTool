@@ -14,26 +14,28 @@ Zugriffsschutz (VPN, Reverse-Proxy mit Login) ins Netz. Beim ersten Start legt d
 
 ## 2. Konten anlegen und Daten importieren
 
-1. Seite **Import**: Ohne Konto bietet die Seite „Trade Republic“ und „Bitget“ als Vorlage an.
-2. Datei wählen, Dateityp automatisch erkennen lassen, **Vorschau erzeugen**. Die Vorschau zeigt Zeilen, neue Buchungen, Duplikate, Fehler und Hinweise. Noch ist nichts gespeichert.
-3. **Festschreiben** speichert Rohdaten (mit Prüfsumme) und Buchungen. **Verwerfen** löscht die Vorschau. Dieselbe Datei kann gefahrlos erneut importiert werden (Duplikate werden erkannt).
+Die **Übersicht** (Startseite) zeigt die vier Schritte mit ihrem Stand und hebt den nächsten Schritt hervor. Die Navigation oben folgt derselben Reihenfolge; an „Prüfen“ steht die Zahl offener Punkte.
+
+1. **Schritt 1 – Daten**: Konto per Klick wählen. Fehlt es, legt ein Klick auf „+ Trade Republic“ bzw. „+ Bitget“ es an.
+2. Datei in die Fläche ziehen oder anklicken, **Datei prüfen**. Der Dateityp wird erkannt (falls nicht: „Erweitert“). Die Vorschau zeigt Zeilen, neue Buchungen, Duplikate, Fehler und Hinweise. Noch ist nichts gespeichert.
+3. **Übernehmen** speichert Rohdaten (mit Prüfsumme) und Buchungen. **Verwerfen** löscht die Vorschau. Dieselbe Datei kann gefahrlos erneut importiert werden (Duplikate werden erkannt).
 
 | Quelle | Wo bekomme ich die Datei? |
 |---|---|
 | Trade Republic | Transaktionsexport als CSV aus der Trade-Republic-App bzw. dem Webzugang (Menüpunkt kann sich ändern) |
 | Bitget Futures | Bitget: Transaktionsverlauf der USDT-M-Futures als CSV exportieren. Ist der Zeitraum je Export begrenzt, mehrere Dateien nacheinander importieren (Überschneidungen sind unkritisch) |
-| Bitget API | Seite **Konten**: API-Key mit **nur Leserechten** anlegen und eintragen, dann „Jetzt synchronisieren“ |
+| Bitget API | **Konten** (Symbol oben rechts): API-Key mit **nur Leserechten** anlegen und eintragen, dann „Jetzt synchronisieren“ |
 
 Genaue Spalten und Annahmen: `docs/04-importe.md`. Bitget Spot-, Einzahlungs- und Earn-Exporte werden noch nicht als CSV unterstützt; die API kann sie abrufen.
 
 ## 3. Kurse für Euro-Werte
 
-Bitget-Futures laufen in USDT. Für die Umrechnung braucht die App EUR-Kurse: Seite **Kurse** → **Online abrufen** (EZB) oder die Datei `eurofxref-hist.zip` von der EZB hochladen.
+Bitget-Futures laufen in USDT. Für die Umrechnung braucht die App EUR-Kurse: **Schritt 2 – Kurse** → **EZB-Kurse jetzt laden** oder die Datei `eurofxref-hist.zip` von der EZB hochladen.
 Fehlende Kurse werden **nie als 0 € angenommen**, sondern als Befund gemeldet. Einzelne Kurse trägst du auf derselben Seite von Hand ein (mit Quelle).
 
 ## 4. Prüfen
 
-Seite **Prüfung** listet offene Befunde. Typische Fälle:
+**Schritt 3 – Prüfen** listet offene Punkte, nach Art gruppiert und mit Erklärung. Typische Fälle:
 
 - **Auszahlung ohne Gegenstück:** ging das Geld auf ein eigenes Konto (z. B. Bitget Wallet), „Als eigenen Transfer markieren“. Das ist steuerneutral, Kaufdatum und Kosten wandern mit.
 - **Buchung zur Prüfung** (z. B. Wertpapier-Kapitalmaßnahmen bei Trade Republic): ansehen und „Geprüft“ bestätigen. Wertpapiere wertet die App noch nicht aus.
@@ -43,7 +45,7 @@ Jede Entscheidung steht im Audit-Log und erscheint im Bericht; sie lässt sich z
 
 ## 5. Berechnen und Bericht erzeugen
 
-Seite **Steuerjahr**: Jahr wählen, optional Verlustvortrag und andere private Veräußerungsgeschäfte eintragen, **Berechnen**. Solange Befunde offen sind, gilt das Ergebnis als **Entwurf**.
+**Schritt 4 – Steuerreport**: Jahr anklicken, das Ergebnis erscheint sofort. Verlustvortrag, andere private Veräußerungsgeschäfte und den Namen fürs Deckblatt trägst du unter „Zusatzangaben“ ein. Solange Befunde offen sind, gilt das Ergebnis als **Entwurf**.
 Danach PDF, Excel oder CSV herunterladen (Details: `docs/06-berichte.md`). Den Bericht bewahrst du als Beleg auf.
 
 ## 6. Sichern
@@ -80,4 +82,4 @@ Quellen für Zeilenangaben und Hintergründe (Stand Recherche 20.10.2026, bitte 
 | Datei wird nicht erkannt | Dateityp von Hand wählen; Datei unverändert exportieren (kein Excel-Speichern) |
 | Bitget-Zeitzone falsch | Beim Import „Zeitzone der Datei“ angeben (z. B. `UTC+2`); die App leitet sie sonst aus den Funding-Zeiten ab |
 | Bestand negativ / „Bestand reicht nicht“ | Es fehlt Historie (früherer Export, Transfer von anderswo) |
-| Futures-Summe 0 € | EUR-Kurse fehlen: Seite Kurse |
+| Futures-Summe 0 € | EUR-Kurse fehlen: Schritt 2 – Kurse |

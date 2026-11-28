@@ -1,6 +1,7 @@
 using KryptoSteuer.Application.Accounts;
 using KryptoSteuer.Application.Health;
 using KryptoSteuer.Application.Imports;
+using KryptoSteuer.Application.Overview;
 using KryptoSteuer.Application.Prices;
 using KryptoSteuer.Application.Reports;
 using KryptoSteuer.Application.Tax;
@@ -19,6 +20,7 @@ public static class DependencyInjection
         services.AddScoped<TaxRunService>();
         services.AddScoped<ReviewService>();
         services.AddScoped<ReportService>();
+        services.AddScoped<OverviewService>();
         return services;
     }
 }

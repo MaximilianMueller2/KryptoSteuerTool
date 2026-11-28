@@ -9,7 +9,7 @@ die Renderer im Projekt `KryptoSteuer.Reports` formatieren nur.
 | Excel (ClosedXML) | `GET /api/reports/{jahr}/xlsx` | ein Blatt je Abschnitt, Beträge als Zahlen |
 | CSV | `GET /api/reports/{jahr}/csv` | Einzelaufstellung, Semikolon, deutsches Zahlenformat, UTF-8 mit BOM |
 
-`name` erscheint auf dem Deckblatt (optional, wird nicht gespeichert). Die Oberfläche (Seite Steuerjahr) bietet die Downloads nach einer Berechnung an.
+`name` erscheint auf dem Deckblatt (optional, wird nicht gespeichert). Die Oberfläche (Schritt 4 – Steuerreport) bietet die Downloads an, sobald ein Jahr gewählt ist.
 
 ## Abschnitte
 

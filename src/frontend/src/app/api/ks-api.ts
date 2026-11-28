@@ -10,6 +10,7 @@ import {
   DisposalReport,
   EcbImportResult,
   Holding,
+  Overview,
   ManualPrice,
   ImportRun,
   ReviewList,
@@ -31,6 +32,10 @@ export function errorMessage(error: unknown): string {
 @Injectable({ providedIn: 'root' })
 export class KsApi {
   private readonly http = inject(HttpClient);
+
+  overview(): Observable<Overview> {
+    return this.http.get<Overview>('/api/overview');
+  }
 
   listAccounts(): Observable<Account[]> {
     return this.http.get<Account[]>('/api/accounts');
