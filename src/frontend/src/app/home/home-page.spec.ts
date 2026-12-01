@@ -34,6 +34,7 @@ describe('HomePage', () => {
     expect(first.textContent).toContain('Vollständig');
     expect(first.textContent).toContain('-1.868,48');
     expect(first.querySelector('[data-testid="pdf"]')?.getAttribute('href')).toBe('/api/tax/filings/f1/pdf');
+    expect(first.querySelector('[data-testid="zip"]')?.getAttribute('href')).toBe('/api/tax/filings/f1/zip');
     expect(first.querySelector('[data-testid="changed"]')).toBeNull();
 
     const second = el(fixture, 'filing-f2')!;

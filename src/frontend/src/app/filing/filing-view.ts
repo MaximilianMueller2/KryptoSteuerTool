@@ -41,14 +41,37 @@ import { SummaryData, SummaryView } from './summary-view';
       <section class="panel downloads">
         <h2 i18n="@@view.download">Steuerreport herunterladen</h2>
         <p class="sub" i18n="@@view.downloadSub">
-          Das PDF enthält alles für die Steuererklärung: Zusammenfassung zum Eintragen (Anlage SO und KAP), Einzelaufstellung aller Verkäufe über alle Konten,
-          laufende Einkünfte, Bestand zum 31.12., Protokoll deiner Entscheidungen und die Liste der importierten Dateien. Hänge es der Steuererklärung an.
+          Der Gesamtreport enthält alles für die Steuererklärung: Zusammenfassung zum Eintragen (Anlage SO und KAP), Aufschlüsselung je Börse,
+          Einzelaufstellung aller Verkäufe mit Kauf- und Verkaufsgebühren, laufende Einkünfte, Futures je Monat, Bestand zum 31.12., Protokoll deiner Entscheidungen
+          und die Liste der importierten Dateien.
         </p>
         <div class="row">
-          <a matButton="filled" [href]="url('pdf')" download data-testid="pdf"><mat-icon>picture_as_pdf</mat-icon> PDF</a>
+          <a matButton="filled" [href]="url('zip')" download data-testid="zip"><mat-icon>folder_zip</mat-icon> <ng-container i18n="@@view.zip">Alle Dokumente (ZIP)</ng-container></a>
+          <a matButton="outlined" [href]="url('pdf')" download data-testid="pdf"><mat-icon>picture_as_pdf</mat-icon> <ng-container i18n="@@view.pdf">Gesamtreport PDF</ng-container></a>
           <a matButton="outlined" [href]="url('xlsx')" download data-testid="xlsx"><mat-icon>table_view</mat-icon> Excel</a>
           <a matButton="outlined" [href]="url('csv')" download data-testid="csv"><mat-icon>description</mat-icon> <ng-container i18n="@@view.csv">CSV (Einzelaufstellung)</ng-container></a>
         </div>
+
+        @if (accounts().length) {
+          <h3 i18n="@@view.perAccount">Ein Nachweis je Börse</h3>
+          <p class="sub" i18n="@@view.perAccountSub">
+            Jedes Dokument enthält nur die Buchungen dieser Börse oder Wallet: Verkäufe mit Haltedauer und Gebühren, Einkünfte, Futures je Monat und den Bestand.
+            Die Summen der Nachweise ergeben zusammen den Gesamtreport. Lege sie der Steuererklärung zusammen mit dem Gesamtreport bei.
+          </p>
+          <table class="data accounts">
+            <tbody>
+              @for (a of accounts(); track a.accountId) {
+                <tr>
+                  <td class="name">{{ a.account }}</td>
+                  <td class="actions">
+                    <a matButton [href]="url('pdf', a.accountId)" download [attr.data-testid]="'account-pdf-' + a.account"><mat-icon>picture_as_pdf</mat-icon> PDF</a>
+                    <a matButton [href]="url('xlsx', a.accountId)" download [attr.data-testid]="'account-xlsx-' + a.account"><mat-icon>table_view</mat-icon> Excel</a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
       </section>
 
       <section class="panel">
@@ -64,6 +87,9 @@ import { SummaryData, SummaryView } from './summary-view';
   styles: `
     .back { margin-left: -12px; }
     .downloads a mat-icon { margin-right: 4px; }
+    .downloads h3 { margin: 20px 0 4px; font-size: 1rem; }
+    .accounts td.name { font-weight: 500; }
+    .accounts td.actions { text-align: right; white-space: nowrap; }
     .end { justify-content: flex-end; }
     .danger { color: var(--mat-sys-error); }
   `,
@@ -92,8 +118,12 @@ export class FilingView {
     this.api.filing(id).subscribe({ next: (f) => this.filing.set(f), error: (e: unknown) => this.error.set(errorMessage(e)) });
   }
 
-  protected url(format: 'pdf' | 'xlsx' | 'csv'): string {
-    return this.api.filingReportUrl(this.filing()!.id, format);
+  /** Konten mit Buchungen im Jahr – für jedes gibt es einen eigenen Nachweis. */
+  protected readonly accounts = computed(() =>
+    (this.filing()?.result.byAccount ?? []).filter((a) => a.disposals > 0 || a.incomes > 0 || a.futuresRecords > 0));
+
+  protected url(format: 'pdf' | 'xlsx' | 'csv' | 'zip', accountId?: string): string {
+    return this.api.filingReportUrl(this.filing()!.id, format, accountId);
   }
 
   protected remove(f: FilingDetail): void {

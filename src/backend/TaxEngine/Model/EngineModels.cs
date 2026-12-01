@@ -56,7 +56,9 @@ public sealed record DisposalRecord(
     Guid AccountId, Guid AssetId, Guid LotId, decimal Quantity,
     decimal ProceedsEur, decimal CostEur, decimal FeeEur, decimal GainEur,
     DateTimeOffset AcquiredAtUtc, int HoldingDays, DateOnly TaxFreeFrom, bool WithinHoldingPeriod,
-    TaxRegime Regime, TaxTreatment Treatment, string PriceSource, string? Note);
+    TaxRegime Regime, TaxTreatment Treatment, string PriceSource, string? Note,
+    /// <summary>In <see cref="CostEur"/> enthaltene Kaufgebühren (Anschaffungsnebenkosten), für den Nachweis gegenüber dem Finanzamt.</summary>
+    decimal AcquisitionFeeEur = 0);
 
 public enum IncomeKind { Staking, Lending, Interest, Bonus, Mining, AirdropWithConsideration, AirdropWithoutConsideration }
 
