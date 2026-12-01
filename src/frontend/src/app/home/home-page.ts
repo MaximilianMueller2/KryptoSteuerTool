@@ -80,6 +80,7 @@ import { FilingListItem } from '../api/models';
               <a matButton="tonal" [routerLink]="['/meldung', f.id]" data-testid="open"><mat-icon>visibility</mat-icon> <ng-container i18n="@@home.open">Ansehen</ng-container></a>
               <a matButton="outlined" [href]="url(f.id, 'pdf')" download data-testid="pdf"><mat-icon>picture_as_pdf</mat-icon> PDF</a>
               <a matButton="outlined" [href]="url(f.id, 'xlsx')" download><mat-icon>table_view</mat-icon> Excel</a>
+              <a matButton="outlined" [href]="url(f.id, 'zip')" download data-testid="zip"><mat-icon>folder_zip</mat-icon> <ng-container i18n="@@home.zip">Alle Dokumente</ng-container></a>
               <span class="grow"></span>
               <button matButton type="button" class="danger" (click)="remove(f)" data-testid="delete"><mat-icon>delete</mat-icon> <ng-container i18n="@@home.delete">Löschen</ng-container></button>
             </div>
@@ -146,7 +147,7 @@ export class HomePage {
     });
   }
 
-  protected url(id: string, format: 'pdf' | 'xlsx'): string {
+  protected url(id: string, format: 'pdf' | 'xlsx' | 'zip'): string {
     return this.api.filingReportUrl(id, format);
   }
 

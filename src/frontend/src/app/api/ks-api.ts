@@ -71,8 +71,10 @@ export class KsApi {
     return this.http.delete<void>(`/api/tax/filings/${id}`);
   }
 
-  filingReportUrl(id: string, format: 'pdf' | 'xlsx' | 'csv'): string {
-    return `/api/tax/filings/${id}/${format}`;
+  /** Download-Adresse eines Berichts; mit `accountId` nur der Nachweis dieses Kontos (je Börse ein Dokument). */
+  filingReportUrl(id: string, format: 'pdf' | 'xlsx' | 'csv' | 'zip', accountId?: string): string {
+    const base = `/api/tax/filings/${id}/${format}`;
+    return accountId ? `${base}?account=${encodeURIComponent(accountId)}` : base;
   }
 
   previewImport(file: File, accountId: string, source: string | null, timeZone: string | null): Observable<ImportRun> {

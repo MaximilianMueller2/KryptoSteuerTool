@@ -16,7 +16,11 @@ const detail = (over: Partial<FilingDetail> = {}): FilingDetail => ({
       openFindings: [],
     },
     counts: { lots: 0, disposals: 0, incomes: 0, futuresRecords: 0, transfers: 0, findings: 0, transactions: 0 },
-    byAccount: [], findings: 0, isDraft: false,
+    byAccount: [
+      { accountId: 'b1', account: 'Bitget', disposals: 0, section23NetEur: 0, incomes: 0, incomeEur: 0, futuresRecords: 4970, futuresNetEur: -1868.48 },
+      { accountId: 't1', account: 'Trade Republic', disposals: 19, section23NetEur: 161.5, incomes: 0, incomeEur: 0, futuresRecords: 0, futuresNetEur: 0 },
+    ],
+    findings: 0, isDraft: false,
   },
   ...over,
 });
@@ -40,6 +44,9 @@ describe('FilingView', () => {
     expect(el(fixture, 'pdf')?.getAttribute('href')).toBe('/api/tax/filings/f1/pdf');
     expect(el(fixture, 'xlsx')?.getAttribute('href')).toBe('/api/tax/filings/f1/xlsx');
     expect(el(fixture, 'csv')?.getAttribute('href')).toBe('/api/tax/filings/f1/csv');
+    expect(el(fixture, 'zip')?.getAttribute('href')).toBe('/api/tax/filings/f1/zip');
+    expect(el(fixture, 'account-pdf-Bitget')?.getAttribute('href')).toBe('/api/tax/filings/f1/pdf?account=b1');
+    expect(el(fixture, 'account-pdf-Trade Republic')?.getAttribute('href')).toBe('/api/tax/filings/f1/pdf?account=t1');
     expect(el(fixture, 'final')).not.toBeNull();
     expect(el(fixture, 'changed')).toBeNull();
   });

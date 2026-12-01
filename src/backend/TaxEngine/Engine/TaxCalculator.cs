@@ -44,7 +44,7 @@ public static class TaxCalculator
         private int _sequence;
 
         private sealed record TransitPiece(
-            DateTimeOffset AcquiredAtUtc, decimal Quantity, decimal CostEur, TaxRegime Regime, LotKind Kind, Guid SourceTransactionId, string? SourceExternalId);
+            DateTimeOffset AcquiredAtUtc, decimal Quantity, decimal CostEur, TaxRegime Regime, LotKind Kind, Guid SourceTransactionId, string? SourceExternalId, decimal FeeEur = 0);
 
         // ---- Hilfen: Assets und Bewertung ----
 
@@ -263,7 +263,9 @@ public static class TaxCalculator
             if (IsEur(outA) && inTracked)
             {
                 // Kauf gegen EUR: Anschaffungskosten = EUR-Betrag plus Gebühr.
-                Acquire(tx, inA, inQtyNet, outQty + feeEur, LotKind.Purchase, time);
+                // Gebühr in der gekauften Coin: deren Anteil am Kaufpreis ist Kaufgebühr.
+                var inCoinFee = inQtyNet < inQty ? outQty * (inQty - inQtyNet) / inQty : 0m;
+                Acquire(tx, inA, inQtyNet, outQty + feeEur, LotKind.Purchase, time, feeEur + inCoinFee);
             }
             else if (IsEur(inA) && outTracked)
             {
@@ -282,7 +284,10 @@ public static class TaxCalculator
                 }
 
                 if (Dispose(tx, tx.AccountId, outA, outQtyTotal, v.Value.Value, feeEur, v.Value.Source, $"Tausch gegen {Sym(inA)}"))
-                    Acquire(tx, inA, inQtyNet, v.Value.Value + feeEur, LotKind.Swap, time);
+                {
+                    var inCoinFee = inQtyNet < inQty ? v.Value.Value * (inQty - inQtyNet) / inQty : 0m;
+                    Acquire(tx, inA, inQtyNet, v.Value.Value + feeEur, LotKind.Swap, time, feeEur + inCoinFee);
+                }
             }
 
             _ = feeSource;
@@ -405,14 +410,16 @@ public static class TaxCalculator
                 var feePart = s.Quantity - moved;
                 var movedCost = s.Quantity == 0 ? 0m : last ? s.CostEur * moved / s.Quantity : s.CostEur * moved / s.Quantity;
                 movedLeft -= moved;
-                pieces.Add(new TransitPiece(s.Lot.AcquiredAtUtc, moved, movedCost, s.Lot.Regime, LotKind.Transfer, s.Lot.SourceTransactionId, s.Lot.SourceExternalId));
+                var movedFee = s.Quantity == 0 ? 0m : s.FeeEur * moved / s.Quantity;
+                pieces.Add(new TransitPiece(s.Lot.AcquiredAtUtc, moved, movedCost, s.Lot.Regime, LotKind.Transfer, s.Lot.SourceTransactionId, s.Lot.SourceExternalId, movedFee));
 
                 if (feePart > 0 && _settings.NetworkFees == NetworkFeeTreatment.DisposalAtMarketValue)
                 {
                     var v = ValueOf(asset, feePart, tx.TimestampUtc);
                     if (v is null) { MissingPrice(tx, asset, "Netzwerkgebühr als Veräußerung"); Block(asset); return; }
                     var feeCost = s.CostEur - movedCost;
-                    _disposals.Add(MakeDisposal(tx, s.Lot, feePart, v.Value.Value, feeCost, 0m, v.Value.Source, "Netzwerkgebühr (Option b: Veräußerung zum Marktwert)"));
+                    _disposals.Add(MakeDisposal(tx, s.Lot, feePart, v.Value.Value, feeCost, 0m, v.Value.Source, "Netzwerkgebühr (Option b: Veräußerung zum Marktwert)",
+                        s.FeeEur - movedFee));
                 }
             }
 
@@ -451,7 +458,7 @@ public static class TaxCalculator
         private void Materialize(Transaction inTx, TransferMatch match, List<TransitPiece> pieces)
         {
             foreach (var p in pieces.Where(p => p.Quantity > 0))
-                AddLot(inTx.AccountId, match.AssetId, p.AcquiredAtUtc, p.Quantity, p.CostEur, p.Regime, p.Kind, inTx.Id, inTx.ExternalId);
+                AddLot(inTx.AccountId, match.AssetId, p.AcquiredAtUtc, p.Quantity, p.CostEur, p.Regime, p.Kind, inTx.Id, inTx.ExternalId, p.FeeEur);
             _transit.Remove(match.Out.Id);
         }
 
@@ -473,10 +480,12 @@ public static class TaxCalculator
             return q.ToList();
         }
 
-        private void Acquire(Transaction tx, Guid asset, decimal qty, decimal costEur, LotKind kind, DateTimeOffset at) =>
-            AddLot(tx.AccountId, asset, at, qty, costEur, RegimeOf(asset, at), kind, tx.Id, tx.ExternalId);
+        private void Acquire(Transaction tx, Guid asset, decimal qty, decimal costEur, LotKind kind, DateTimeOffset at, decimal acquisitionFeeEur = 0m) =>
+            AddLot(tx.AccountId, asset, at, qty, costEur, RegimeOf(asset, at), kind, tx.Id, tx.ExternalId, acquisitionFeeEur);
 
-        private void AddLot(Guid account, Guid asset, DateTimeOffset at, decimal qty, decimal cost, TaxRegime regime, LotKind kind, Guid txId, string? externalId)
+        private void AddLot(
+            Guid account, Guid asset, DateTimeOffset at, decimal qty, decimal cost, TaxRegime regime, LotKind kind, Guid txId, string? externalId,
+            decimal acquisitionFeeEur = 0m)
         {
             var seq = ++_sequence;
             Pool(account, asset).Add(new LotState
@@ -484,7 +493,7 @@ public static class TaxCalculator
                 Id = Id("lot", txId, asset, account, seq), Sequence = seq, AccountId = account, AssetId = asset,
                 AcquiredAtUtc = at, AcquiredBerlinDate = BerlinTime.DateOf(at), Quantity = qty, CostEur = cost,
                 Regime = regime, Kind = kind, SourceTransactionId = txId, SourceExternalId = externalId,
-                Remaining = qty, RemainingCost = cost,
+                Remaining = qty, RemainingCost = cost, AcquisitionFeeEur = acquisitionFeeEur, RemainingFee = acquisitionFeeEur,
             });
         }
 
@@ -513,13 +522,14 @@ public static class TaxCalculator
                 proceedsLeft -= proceeds;
                 feeLeft -= fee;
                 qtyLeft -= s.Quantity;
-                _disposals.Add(MakeDisposal(tx, s.Lot, s.Quantity, proceeds, s.CostEur, fee, priceSource, note));
+                _disposals.Add(MakeDisposal(tx, s.Lot, s.Quantity, proceeds, s.CostEur, fee, priceSource, note, s.FeeEur));
             }
 
             return true;
         }
 
-        private DisposalRecord MakeDisposal(Transaction tx, LotState lot, decimal qty, decimal proceeds, decimal cost, decimal fee, string priceSource, string? note)
+        private DisposalRecord MakeDisposal(
+            Transaction tx, LotState lot, decimal qty, decimal proceeds, decimal cost, decimal fee, string priceSource, string? note, decimal acquisitionFee = 0m)
         {
             var saleDate = BerlinTime.DateOf(tx.TimestampUtc);
             var years = (int)input.Law.Get("HoldingPeriodYears", saleDate.Year);
@@ -532,7 +542,7 @@ public static class TaxCalculator
             return new DisposalRecord(
                 Id("disposal", tx.Id, lot.Id, qty, _disposals.Count), tx.Id, tx.ExternalId, tx.TimestampUtc, saleDate.Year,
                 tx.AccountId, lot.AssetId, lot.Id, qty, proceeds, cost, fee, proceeds - cost - fee,
-                lot.AcquiredAtUtc, HoldingPeriod.Days(lot.AcquiredBerlinDate, saleDate), free, within, lot.Regime, treatment, priceSource, note);
+                lot.AcquiredAtUtc, HoldingPeriod.Days(lot.AcquiredBerlinDate, saleDate), free, within, lot.Regime, treatment, priceSource, note, acquisitionFee);
         }
 
         private static LotRecord ToRecord(LotState l)

@@ -194,7 +194,8 @@ public sealed class TaxEndpointTests : IAsyncLifetime
         pdfBytes.Length.Should().BeGreaterThan(5000);
 
         using var wb = await Workbook("?name=Erika%20Muster");
-        wb.Worksheets.Select(w => w.Name).Should().Equal("Deckblatt", "Zusammenfassung", "Veräußerungen", "Laufende Einkünfte", "Bestand 31.12.", "Korrekturen", "Quellen");
+        wb.Worksheets.Select(w => w.Name).Should().Equal(
+            "Deckblatt", "Zusammenfassung", "Konten", "Veräußerungen", "Laufende Einkünfte", "Futures je Monat", "Futures", "Bestand 31.12.", "Korrekturen", "Quellen");
         var cover = wb.Worksheet("Deckblatt");
         cover.CellsUsed().Select(c => c.GetString()).Should().Contain(s => s.StartsWith("ENTWURF", StringComparison.Ordinal));
         cover.CellsUsed().Select(c => c.GetString()).Should().Contain("Erika Muster");
@@ -203,14 +204,15 @@ public sealed class TaxEndpointTests : IAsyncLifetime
         var sheet = wb.Worksheet("Veräußerungen");
         var rows = sheet.RowsUsed().Skip(1).Where(r => r.Cell(1).GetString().Length > 0 && !r.Cell(1).GetString().StartsWith("Summe", StringComparison.Ordinal)).ToList();
         rows.Should().NotBeEmpty();
-        var taxableGain = rows.Where(r => r.Cell(11).GetString() == "ja").Sum(r => r.Cell(10).GetValue<decimal>());
+        // Spalte 11 = Gewinn/Verlust, 12 = Steuerpflichtig (nach Anschaffungskosten und „davon Kaufgebühren“)
+        var taxableGain = rows.Where(r => r.Cell(12).GetString() == "ja").Sum(r => r.Cell(11).GetValue<decimal>());
         var api = await (await _client.GetAsync("/api/tax/years/2024/disposals")).Content.ReadFromJsonAsync<JsonElement>();
         taxableGain.Should().Be(api.GetProperty("taxableNetEur").GetDecimal());
         var summarySo = wb.Worksheet("Zusammenfassung").CellsUsed().First(c => c.GetString().StartsWith("Gewinn/Verlust", StringComparison.Ordinal)).CellRight().GetValue<decimal>();
         summarySo.Should().Be(taxableGain);
 
         var csv = Encoding.UTF8.GetString(await (await _client.GetAsync("/api/reports/2024/csv")).Content.ReadAsByteArrayAsync());
-        csv.Should().Contain("Summe steuerpflichtig (Netto);;;;;;;;;" + taxableGain.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("de-DE")));
+        csv.Should().Contain("Summe steuerpflichtig (Netto);;;;;;;;;;" + taxableGain.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("de-DE")));
         csv.Split('\n').Count(l => l.StartsWith("SOL;", StringComparison.Ordinal)).Should().Be(rows.Count(r => r.Cell(1).GetString() == "SOL"));
     }
 

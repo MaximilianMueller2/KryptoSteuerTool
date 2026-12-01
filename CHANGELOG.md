@@ -9,9 +9,16 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 - Bitvavo als bekannte Börse: Importer `bitvavo-csv` (Kauf, Verkauf, Tausch gegen Stablecoins, Ein- und Auszahlungen, Staking; Zeitzone der Datei mit Sommer-/Winterzeit; stornierte Zeilen ignoriert,
   unbekannte zur Prüfung) und „+ Bitvavo“ mit Export-Hilfe in der Formularstrecke. Mit synthetischen Daten getestet, mit einem echten Export noch nicht.
+- Ein Dokument je Börse: **Kontonachweis** (PDF, Excel, CSV) mit nur den Buchungen eines Kontos (`?account=`), ZIP mit Gesamtreport und allen Kontonachweisen
+  (`/api/tax/filings/{id}/zip`), Downloads je Börse in der Meldung und „Alle Dokumente“ in der Übersicht.
+- Gesamtreport: Aufschlüsselung je Konto mit Summenzeile, Futures je Monat (PDF, Excel) und jede Futures-Buchung (Excel).
+- Gebühren transparent: Einzelaufstellung zeigt je Verkauf „davon Kaufgebühren“ und „Verkaufsgebühren“, die Zusammenfassung die Summen. Die Engine führt die
+  Kaufgebühr je Lot mit (auch bei Transfers und Durchschnittsmethode); abgezogen wurden Gebühren schon vorher.
 - Bericht (PDF, Excel): Zusammenfassung zeigt andere private Veräußerungsgeschäfte und den Verlustvortrag (eigene Angabe, verrechnet, verbleibend).
 
 ### Geändert
+
+- CSV-Einzelaufstellung: neue Spalte „davon Kaufgebühren EUR“ nach „Anschaffungskosten EUR“; im Excel sind die Spalten Gewinn und Steuerpflichtig dadurch verschoben.
 
 - Prüfen: Bei „Auszahlung ohne Ziel“ ist kein Zielkonto mehr vorbelegt; das Ziel wird per Knopf gewählt, erst dann lässt sich der Transfer bestätigen.
 - „Neu erstellen“ an einer Meldung mit geänderten Daten ersetzt die alte Meldung beim Speichern (statt eine zweite anzulegen); „Als Vorlage“ legt weiterhin eine neue an.
