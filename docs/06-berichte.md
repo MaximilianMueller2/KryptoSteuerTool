@@ -19,19 +19,41 @@ Werbungskosten § 22, Reform-Schalter, Name):
 | `POST /api/tax/preview` | Ergebnis eines Jahres mit Aufschlüsselung je Konto, ohne zu speichern |
 | `POST /api/tax/filings` | Steuermeldung speichern (`request`, `label`, `taxpayerName`) |
 | `GET /api/tax/filings`, `GET /api/tax/filings/{id}` | Liste bzw. Detail mit gespeichertem Ergebnis und `dataChanged` |
-| `GET /api/tax/filings/{id}/pdf`, `.../xlsx`, `.../csv` | Bericht zur Meldung |
+| `GET /api/tax/filings/{id}/pdf`, `.../xlsx`, `.../csv` | Gesamtreport zur Meldung |
+| `GET /api/tax/filings/{id}/pdf?account={kontoId}` (ebenso `xlsx`, `csv`) | **Kontonachweis**: nur die Buchungen dieser Börse/Wallet |
+| `GET /api/tax/filings/{id}/zip` | alle Dokumente: `Steuerreport-{jahr}-Gesamt.pdf/.xlsx`, `Einzelaufstellung-{jahr}-Gesamt.csv` und `Kontonachweis-{jahr}-{Konto}.pdf` je Konto mit Buchungen |
 | `DELETE /api/tax/filings/{id}` | Meldung löschen (Audit-Eintrag; Buchungen bleiben) |
 
 Eine Meldung speichert Parameter, Eingabe-Hash und Ergebnis-Snapshot. `dataChanged` vergleicht den Hash mit dem aktuellen Datenstand des Jahres; der Bericht wird
 immer aus dem aktuellen Datenstand erzeugt, deshalb weist die Oberfläche auf geänderte Daten hin („Neu erstellen“).
+
+## Ein Dokument je Börse (Kontonachweis)
+
+Neben dem Gesamtreport gibt es für jedes Konto mit Buchungen im Jahr einen eigenen Nachweis. Er enthält dieselben Abschnitte, gefiltert auf das Konto:
+Deckblatt mit Konto, Plattform und Land, **Beitrag dieses Kontos** (§ 23, § 22 Nr. 3, Futures), Einzelaufstellung, Einkünfte, Futures je Monat und je Buchung,
+Bestand zum 31.12., offene Befunde dieses Kontos und die importierten Dateien dieses Kontos.
+
+- Freigrenzen, Verlustvortrag und das steuerpflichtige Ergebnis gelten für die **Summe aller Konten** und stehen nur im Gesamtreport; der Nachweis sagt das ausdrücklich.
+- Der Gesamtreport enthält die **Aufschlüsselung je Konto** (Verkäufe, Erlös, Kosten, davon Kaufgebühren, Verkaufsgebühren, Gewinn steuerpflichtig/steuerfrei,
+  Einkünfte, Futures) mit einer Summenzeile; die Summen der Kontonachweise ergeben den Gesamtreport.
+- Manuelle Korrekturen (Audit-Log) stehen nur im Gesamtreport, weil Entscheidungen oft zwei Konten betreffen (Transfers).
+- Der Status Entwurf/final des Nachweises ist der Status der ganzen Meldung.
+
+## Gebühren
+
+Gebühren werden **nicht mitbesteuert**: Kaufgebühren erhöhen die Anschaffungskosten, Verkaufsgebühren mindern den Erlös (siehe `docs/05-steuerregeln.md`).
+Damit das nachvollziehbar ist, weist die Einzelaufstellung (PDF, Excel, CSV) je Veräußerung **„davon Kaufgebühren“** (in den Anschaffungskosten enthalten)
+und **„Verkaufsgebühren“** aus; die Zusammenfassung zeigt beide Summen für § 23.
 
 ## Abschnitte
 
 1. **Deckblatt:** Name, Steuerjahr, Erstellungsdatum, Regelsatz-Version, Verbrauchsfolge, Kursquellen, Status Entwurf oder final, Hash der Eingabedaten.
    Offene Befunde machen den Bericht zum **Entwurf**; erst ohne offene Befunde steht dort „final“.
 2. **Zusammenfassung zum Eintragen:** Anlage SO (§ 23 und § 22 Nr. 3) mit Hinweis zur Freigrenze, Anlage KAP (Futures) und ein Hinweis zu Wertpapieren.
-3. **Einzelaufstellung** aller Veräußerungen des Jahres.
+   Danach die **Aufschlüsselung je Konto** (nur Gesamtreport).
+3. **Einzelaufstellung** aller Veräußerungen des Jahres mit Kauf- und Verkaufsgebühren.
 4. **Laufende Einkünfte** je Zufluss mit Kurs und Quelle.
+4a. **Futures je Monat** (realisiert, Funding, Gebühren, Liquidationen, netto) und im Excel zusätzlich jede einzelne Futures-Buchung.
 5. **Bestand zum 31.12.** je Konto mit Lots, Restkosten, Regime Alt/Neu und „steuerfrei ab“.
 6. **Manuelle Korrekturen** aus dem Audit-Log (Entscheidungen der Review-Queue) mit Begründung.
 7. **Quellen:** festgeschriebene Importdateien mit SHA-256 und Zeitraum der Buchungen.

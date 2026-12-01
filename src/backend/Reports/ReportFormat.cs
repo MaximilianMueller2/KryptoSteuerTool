@@ -1,4 +1,5 @@
 using System.Globalization;
+using KryptoSteuer.Application.Reports;
 
 namespace KryptoSteuer.Reports;
 
@@ -38,6 +39,28 @@ internal static class ReportFormat
     public const string WertpapiereHinweis =
         "Wertpapiere (z. B. Trade Republic): Die Jahressteuerbescheinigung des Brokers ist maßgeblich. Eine Anlage KAP ist nur nötig, wenn Erträge dort nicht oder " +
         "unvollständig versteuert wurden (z. B. Günstigerprüfung, Verlustbescheinigung). Diese App wertet Wertpapiere noch nicht aus (P20).";
+
+    /// <summary>Titel: Gesamtbericht oder Nachweis eines Kontos.</summary>
+    public static string Title(TaxReportData d) =>
+        d.Scope is null ? $"Steuerreport {d.Cover.Year}" : $"Kontonachweis {d.Cover.Year} – {d.Scope.Name}";
+
+    public static string ScopeLabel(ReportScope s) =>
+        $"{s.Name} ({s.Platform}{(string.IsNullOrWhiteSpace(s.Country) ? string.Empty : ", " + s.Country)}, {TypeLabel(s.Type)})";
+
+    private static string TypeLabel(string type) => type switch
+    {
+        "Exchange" => "Börse",
+        "Broker" => "Broker",
+        "Wallet" => "Wallet",
+        _ => type,
+    };
+
+    public const string ScopeNote =
+        "Dieser Nachweis enthält nur die Buchungen dieses Kontos. Freigrenzen, Verlustvortrag und das steuerpflichtige Ergebnis gelten für die Summe " +
+        "aller Konten und stehen im Gesamtbericht derselben Steuermeldung; Korrekturen und Entscheidungen sind dort protokolliert.";
+
+    public const string FeeNote =
+        "Gebühren mindern den Gewinn: Kaufgebühren sind in den Anschaffungskosten enthalten (Spalte „davon Kaufgebühren“), Verkaufsgebühren werden vom Erlös abgezogen.";
 
     public const string Disclaimer = "Berechnungshilfe, keine Steuerberatung. Bitte die Werte vor der Abgabe prüfen.";
 }

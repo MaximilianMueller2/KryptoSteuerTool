@@ -67,17 +67,7 @@ public static class YearlyAggregator
             incomes.GroupBy(i => i.Kind).ToDictionary(g => g.Key, g => g.Sum(i => i.ValueEur)));
 
         // ---- Futures ----
-        var fut = result.Futures.Where(f => f.TaxYear == year).ToList();
-        var pnl = fut.Where(f => f.Kind == FuturesKind.RealizedPnl).ToList();
-        var futures = new FuturesSummary(year,
-            pnl.Where(f => f.AmountEur > 0).Sum(f => f.AmountEur),
-            pnl.Where(f => f.AmountEur < 0).Sum(f => f.AmountEur),
-            fut.Where(f => f.Kind == FuturesKind.FundingFee).Sum(f => f.AmountEur),
-            // Gebühren als positive Kosten: Gebührenbeine plus eigenständige Gebührenbuchungen (deren Betrag ist negativ).
-            fut.Sum(f => f.FeeEur) - fut.Where(f => f.Kind == FuturesKind.TradingFee).Sum(f => f.AmountEur),
-            fut.Where(f => f.Kind == FuturesKind.Liquidation).Sum(f => f.AmountEur),
-            fut.Sum(f => f.AmountEur - f.FeeEur),
-            fut.Count);
+        var futures = SummarizeFutures(year, result.Futures);
 
         // ---- Reform ----
         ReformSummary? reformSummary = null;
@@ -101,4 +91,20 @@ public static class YearlyAggregator
     public static NetworkFeeSummary NetworkFees(TaxEngineResult result, int year) =>
         new(year, result.NetworkFees.Where(n => n.TaxYear == year).GroupBy(n => n.AssetId).ToDictionary(g => g.Key, g => g.Sum(n => n.Quantity)),
             result.NetworkFees.Count(n => n.TaxYear == year));
+
+    /// <summary>Futures eines Jahres zusammenfassen (auch für einzelne Konten im Bericht). Gebühren als positive Kosten.</summary>
+    public static FuturesSummary SummarizeFutures(int year, IEnumerable<FuturesRecord> records)
+    {
+        var fut = records.Where(f => f.TaxYear == year).ToList();
+        var pnl = fut.Where(f => f.Kind == FuturesKind.RealizedPnl).ToList();
+        return new FuturesSummary(year,
+            pnl.Where(f => f.AmountEur > 0).Sum(f => f.AmountEur),
+            pnl.Where(f => f.AmountEur < 0).Sum(f => f.AmountEur),
+            fut.Where(f => f.Kind == FuturesKind.FundingFee).Sum(f => f.AmountEur),
+            // Gebühren als positive Kosten: Gebührenbeine plus eigenständige Gebührenbuchungen (deren Betrag ist negativ).
+            fut.Sum(f => f.FeeEur) - fut.Where(f => f.Kind == FuturesKind.TradingFee).Sum(f => f.AmountEur),
+            fut.Where(f => f.Kind == FuturesKind.Liquidation).Sum(f => f.AmountEur),
+            fut.Sum(f => f.AmountEur - f.FeeEur),
+            fut.Count);
+    }
 }

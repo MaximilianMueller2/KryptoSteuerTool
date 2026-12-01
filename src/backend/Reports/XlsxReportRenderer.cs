@@ -3,7 +3,10 @@ using KryptoSteuer.Application.Reports;
 
 namespace KryptoSteuer.Reports;
 
-/// <summary>Excel-Bericht: ein Blatt je Abschnitt; Beträge als Zahlen mit deutschem Format (zwei Nachkommastellen), Summen als Werte der gerundeten Zeilen.</summary>
+/// <summary>
+/// Excel-Bericht: ein Blatt je Abschnitt; Beträge als Zahlen mit deutschem Format (zwei Nachkommastellen), Summen als Werte der gerundeten Zeilen.
+/// Gesamtbericht mit Blatt „Konten“ (Beitrag je Konto); Kontonachweis nur mit den Buchungen eines Kontos.
+/// </summary>
 public static class XlsxReportRenderer
 {
     private const string EurFormat = "#,##0.00";
@@ -14,8 +17,11 @@ public static class XlsxReportRenderer
         using var wb = new XLWorkbook();
         Cover(wb.AddWorksheet("Deckblatt"), data);
         Summary(wb.AddWorksheet("Zusammenfassung"), data);
+        if (data.Scope is null) Accounts(wb.AddWorksheet("Konten"), data);
         Disposals(wb.AddWorksheet("Veräußerungen"), data);
         Incomes(wb.AddWorksheet("Laufende Einkünfte"), data);
+        FuturesMonths(wb.AddWorksheet("Futures je Monat"), data);
+        FuturesRecords(wb.AddWorksheet("Futures"), data);
         Holdings(wb.AddWorksheet("Bestand 31.12."), data);
         Audit(wb.AddWorksheet("Korrekturen"), data);
         Sources(wb.AddWorksheet("Quellen"), data);
@@ -39,6 +45,18 @@ public static class XlsxReportRenderer
         cell.Style.NumberFormat.Format = EurFormat;
     }
 
+    private static void Qty(IXLCell cell, decimal value)
+    {
+        cell.Value = value;
+        cell.Style.NumberFormat.Format = QtyFormat;
+    }
+
+    private static void Date(IXLCell cell, DateOnly value)
+    {
+        cell.Value = value.ToDateTime(TimeOnly.MinValue);
+        cell.Style.DateFormat.Format = "dd.MM.yyyy";
+    }
+
     private static void Pair(IXLWorksheet ws, ref int row, string label, string value)
     {
         ws.Cell(row, 1).Value = label;
@@ -51,19 +69,22 @@ public static class XlsxReportRenderer
     {
         var c = d.Cover;
         var row = 1;
-        ws.Cell(row++, 1).Value = $"Steuerreport {c.Year}";
+        ws.Cell(row++, 1).Value = ReportFormat.Title(d);
         ws.Cell(1, 1).Style.Font.Bold = true;
         ws.Cell(1, 1).Style.Font.FontSize = 16;
         row++;
         Pair(ws, ref row, "Name", c.TaxpayerName ?? "(nicht angegeben)");
+        if (d.Scope is { } s) Pair(ws, ref row, "Konto", ReportFormat.ScopeLabel(s));
         Pair(ws, ref row, "Steuerjahr", c.Year.ToString(ReportFormat.De));
         Pair(ws, ref row, "Erstellt am", ReportFormat.Stamp(c.CreatedAtUtc));
         Pair(ws, ref row, "Regelsatz", c.RuleSet + (c.Reform2027 ? " + Reform-Entwurf 2027 (nicht beschlossen)" : string.Empty));
         Pair(ws, ref row, "Verbrauchsfolge", c.Method == "Fifo" ? "FIFO je Konto" : c.Method);
         Pair(ws, ref row, "Kursquellen", c.PriceSources.Count == 0 ? "–" : string.Join("; ", c.PriceSources));
-        Pair(ws, ref row, "Status", ReportFormat.Status(c.IsDraft, c.OpenFindings));
+        Pair(ws, ref row, "Status der Meldung", ReportFormat.Status(c.IsDraft, c.OpenFindings));
         Pair(ws, ref row, "Hash der Eingabedaten", c.InputHash);
         row++;
+        if (d.Scope is not null) ws.Cell(row++, 1).Value = ReportFormat.ScopeNote;
+        ws.Cell(row++, 1).Value = ReportFormat.FeeNote;
         ws.Cell(row, 1).Value = ReportFormat.Disclaimer;
         ws.Column(1).Width = 28;
         ws.Column(2).Width = 80;
@@ -75,37 +96,56 @@ public static class XlsxReportRenderer
         void Section(string title) { ws.Cell(row, 1).Value = title; ws.Cell(row, 1).Style.Font.Bold = true; row++; }
         void Line(string label, decimal value) { ws.Cell(row, 1).Value = label; Eur(ws.Cell(row, 2), value); row++; }
         void Note(string text) { ws.Cell(row, 1).Value = text; ws.Cell(row, 1).Style.Font.Italic = true; row += 2; }
+        static decimal Rd(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
+        var scoped = d.Scope is not null;
 
-        Section("Anlage SO – private Veräußerungsgeschäfte (andere Wirtschaftsgüter, § 23 EStG), nur steuerpflichtige Veräußerungen");
+        if (scoped) Note(ReportFormat.ScopeNote);
+
+        Section(scoped
+            ? "Beitrag zu Anlage SO – private Veräußerungsgeschäfte (§ 23 EStG), steuerpflichtige Veräußerungen dieses Kontos"
+            : "Anlage SO – private Veräußerungsgeschäfte (andere Wirtschaftsgüter, § 23 EStG), nur steuerpflichtige Veräußerungen");
         Line("Veräußerungspreis (EUR)", d.So23.ProceedsEur);
         Line("Anschaffungskosten (EUR)", d.So23.CostEur);
-        Line("Werbungskosten / Gebühren (EUR)", d.So23.FeesEur);
+        Line("davon Kaufgebühren (EUR)", d.So23.AcquisitionFeesEur);
+        Line("Werbungskosten / Verkaufsgebühren (EUR)", d.So23.FeesEur);
         Line("Gewinn/Verlust (EUR)", d.So23.GainEur);
-        Line("Andere private Veräußerungsgeschäfte (eigene Angabe, EUR)", d.So23.OtherPrivateSalesEur);
-        Line("Verlustvortrag aus dem Vorjahr (eigene Angabe, EUR)", d.So23.LossCarryInEur);
-        Line("Davon verrechnet (EUR)", d.So23.LossUsedEur);
-        Line("Verbleibender Verlustvortrag (EUR)", d.So23.LossCarryOutEur);
-        Line($"Steuerpflichtig nach Freigrenze und Verlustvortrag ({ReportFormat.Eur(d.So23.FreigrenzeEur)} EUR Freigrenze)", d.So23.TaxableEur);
-        Note(ReportFormat.FreigrenzeHinweis23);
+        if (!scoped)
+        {
+            Line("Andere private Veräußerungsgeschäfte (eigene Angabe, EUR)", d.So23.OtherPrivateSalesEur);
+            Line("Verlustvortrag aus dem Vorjahr (eigene Angabe, EUR)", d.So23.LossCarryInEur);
+            Line("Davon verrechnet (EUR)", d.So23.LossUsedEur);
+            Line("Verbleibender Verlustvortrag (EUR)", d.So23.LossCarryOutEur);
+            Line($"Steuerpflichtig nach Freigrenze und Verlustvortrag ({ReportFormat.Eur(d.So23.FreigrenzeEur)} EUR Freigrenze)", d.So23.TaxableEur);
+            Note(ReportFormat.FreigrenzeHinweis23);
+        }
+        else row++;
+        Note(ReportFormat.FeeNote);
 
-        Section("Anlage SO – Einkünfte aus sonstigen Leistungen (§ 22 Nr. 3 EStG)");
+        Section(scoped ? "Beitrag zu Anlage SO – Einkünfte aus sonstigen Leistungen (§ 22 Nr. 3 EStG)" : "Anlage SO – Einkünfte aus sonstigen Leistungen (§ 22 Nr. 3 EStG)");
         Line("Einnahmen (EUR)", d.So22.IncomeEur);
-        Line("Werbungskosten (EUR)", d.So22.ExpensesEur);
-        Line("Ergebnis (EUR)", d.So22.NetEur);
-        Line($"Steuerpflichtig nach Freigrenze ({ReportFormat.Eur(d.So22.FreigrenzeEur)} EUR Freigrenze)", d.So22.TaxableEur);
-        Note(ReportFormat.FreigrenzeHinweis22);
+        if (!scoped)
+        {
+            Line("Werbungskosten (EUR)", d.So22.ExpensesEur);
+            Line("Ergebnis (EUR)", d.So22.NetEur);
+            Line($"Steuerpflichtig nach Freigrenze ({ReportFormat.Eur(d.So22.FreigrenzeEur)} EUR Freigrenze)", d.So22.TaxableEur);
+            Note(ReportFormat.FreigrenzeHinweis22);
+        }
+        else row++;
 
-        Section("Anlage KAP – Termingeschäfte (Futures)");
-        Line("Realisierte Gewinne (EUR)", Math.Round(d.Futures.RealizedGainsEur, 2, MidpointRounding.AwayFromZero));
-        Line("Realisierte Verluste (EUR)", Math.Round(d.Futures.RealizedLossesEur, 2, MidpointRounding.AwayFromZero));
-        Line("Funding-Gebühren netto (EUR)", Math.Round(d.Futures.FundingNetEur, 2, MidpointRounding.AwayFromZero));
-        Line("Handelsgebühren (EUR)", Math.Round(d.Futures.TradingFeesEur, 2, MidpointRounding.AwayFromZero));
-        Line("Liquidationen (EUR)", Math.Round(d.Futures.LiquidationEur, 2, MidpointRounding.AwayFromZero));
-        Line("Ergebnis (EUR)", Math.Round(d.Futures.NetEur, 2, MidpointRounding.AwayFromZero));
+        Section(scoped ? "Beitrag zu Anlage KAP – Termingeschäfte (Futures)" : "Anlage KAP – Termingeschäfte (Futures)");
+        Line("Realisierte Gewinne (EUR)", Rd(d.Futures.RealizedGainsEur));
+        Line("Realisierte Verluste (EUR)", Rd(d.Futures.RealizedLossesEur));
+        Line("Funding-Gebühren netto (EUR)", Rd(d.Futures.FundingNetEur));
+        Line("Handelsgebühren (EUR)", Rd(d.Futures.TradingFeesEur));
+        Line("Liquidationen (EUR)", Rd(d.Futures.LiquidationEur));
+        Line("Ergebnis (EUR)", Rd(d.Futures.NetEur));
         Note(ReportFormat.KapHinweis);
 
-        Section("Wertpapiere");
-        Note(ReportFormat.WertpapiereHinweis);
+        if (!scoped)
+        {
+            Section("Wertpapiere");
+            Note(ReportFormat.WertpapiereHinweis);
+        }
 
         if (d.OpenFindings.Count > 0)
         {
@@ -117,35 +157,68 @@ public static class XlsxReportRenderer
         ws.Column(2).Width = 18;
     }
 
+    private static void Accounts(IXLWorksheet ws, TaxReportData d)
+    {
+        Header(ws, 1, "Konto", "Plattform", "Verkäufe", "Veräußerungspreis EUR", "Anschaffungskosten EUR", "davon Kaufgebühren EUR", "Verkaufsgebühren EUR",
+            "Gewinn steuerpflichtig EUR", "Gewinn steuerfrei (Haltefrist) EUR", "Staking und Co. EUR", "Futures EUR");
+        var row = 2;
+        foreach (var a in d.AccountRows)
+        {
+            ws.Cell(row, 1).Value = a.Account;
+            ws.Cell(row, 2).Value = a.Platform;
+            ws.Cell(row, 3).Value = a.Disposals;
+            Eur(ws.Cell(row, 4), a.ProceedsEur);
+            Eur(ws.Cell(row, 5), a.CostEur);
+            Eur(ws.Cell(row, 6), a.AcquisitionFeesEur);
+            Eur(ws.Cell(row, 7), a.SaleFeesEur);
+            Eur(ws.Cell(row, 8), a.TaxableGainEur);
+            Eur(ws.Cell(row, 9), a.TaxFreeGainEur);
+            Eur(ws.Cell(row, 10), a.IncomeEur);
+            Eur(ws.Cell(row, 11), a.FuturesNetEur);
+            row++;
+        }
+
+        ws.Cell(row, 1).Value = "Summe";
+        ws.Cell(row, 1).Style.Font.Bold = true;
+        ws.Cell(row, 3).Value = d.AccountRows.Sum(a => a.Disposals);
+        Eur(ws.Cell(row, 4), d.AccountRows.Sum(a => a.ProceedsEur));
+        Eur(ws.Cell(row, 5), d.AccountRows.Sum(a => a.CostEur));
+        Eur(ws.Cell(row, 6), d.AccountRows.Sum(a => a.AcquisitionFeesEur));
+        Eur(ws.Cell(row, 7), d.AccountRows.Sum(a => a.SaleFeesEur));
+        Eur(ws.Cell(row, 8), d.AccountRows.Sum(a => a.TaxableGainEur));
+        Eur(ws.Cell(row, 9), d.AccountRows.Sum(a => a.TaxFreeGainEur));
+        Eur(ws.Cell(row, 10), d.AccountRows.Sum(a => a.IncomeEur));
+        Eur(ws.Cell(row, 11), d.AccountRows.Sum(a => a.FuturesNetEur));
+        ws.Columns().AdjustToContents();
+    }
+
     private static void Disposals(IXLWorksheet ws, TaxReportData d)
     {
-        Header(ws, 1, "Asset", "Konto", "Menge", "Angeschafft", "Veräußert", "Haltetage", "Anschaffungskosten EUR", "Erlös EUR", "Gebühren EUR",
-            "Gewinn/Verlust EUR", "Steuerpflichtig", "Behandlung", "Kursquelle", "Transaktions-ID");
+        Header(ws, 1, "Asset", "Konto", "Menge", "Angeschafft", "Veräußert", "Haltetage", "Anschaffungskosten EUR", "davon Kaufgebühren EUR", "Erlös EUR",
+            "Verkaufsgebühren EUR", "Gewinn/Verlust EUR", "Steuerpflichtig", "Behandlung", "Kursquelle", "Transaktions-ID");
         var row = 2;
         foreach (var r in d.Disposals.Rows)
         {
             ws.Cell(row, 1).Value = r.Asset;
             ws.Cell(row, 2).Value = r.Account;
-            ws.Cell(row, 3).Value = r.Quantity;
-            ws.Cell(row, 3).Style.NumberFormat.Format = QtyFormat;
-            ws.Cell(row, 4).Value = r.Acquired.ToDateTime(TimeOnly.MinValue);
-            ws.Cell(row, 4).Style.DateFormat.Format = "dd.MM.yyyy";
-            ws.Cell(row, 5).Value = r.Disposed.ToDateTime(TimeOnly.MinValue);
-            ws.Cell(row, 5).Style.DateFormat.Format = "dd.MM.yyyy";
+            Qty(ws.Cell(row, 3), r.Quantity);
+            Date(ws.Cell(row, 4), r.Acquired);
+            Date(ws.Cell(row, 5), r.Disposed);
             ws.Cell(row, 6).Value = r.HoldingDays;
             Eur(ws.Cell(row, 7), r.CostEur);
-            Eur(ws.Cell(row, 8), r.ProceedsEur);
-            Eur(ws.Cell(row, 9), r.FeeEur);
-            Eur(ws.Cell(row, 10), r.GainEur);
-            ws.Cell(row, 11).Value = ReportFormat.YesNo(r.Taxable);
-            ws.Cell(row, 12).Value = r.Treatment;
-            ws.Cell(row, 13).Value = r.PriceSource;
-            ws.Cell(row, 14).Value = r.TransactionId;
+            Eur(ws.Cell(row, 8), r.AcquisitionFeeEur);
+            Eur(ws.Cell(row, 9), r.ProceedsEur);
+            Eur(ws.Cell(row, 10), r.FeeEur);
+            Eur(ws.Cell(row, 11), r.GainEur);
+            ws.Cell(row, 12).Value = ReportFormat.YesNo(r.Taxable);
+            ws.Cell(row, 13).Value = r.Treatment;
+            ws.Cell(row, 14).Value = r.PriceSource;
+            ws.Cell(row, 15).Value = r.TransactionId;
             row++;
         }
 
         row++;
-        void Total(string label, decimal v) { ws.Cell(row, 1).Value = label; ws.Cell(row, 1).Style.Font.Bold = true; Eur(ws.Cell(row, 10), v); row++; }
+        void Total(string label, decimal v) { ws.Cell(row, 1).Value = label; ws.Cell(row, 1).Style.Font.Bold = true; Eur(ws.Cell(row, 11), v); row++; }
         Total("Summe steuerpflichtig (Gewinne)", d.Disposals.TaxableGainEur);
         Total("Summe steuerpflichtig (Verluste)", d.Disposals.TaxableLossEur);
         Total("Summe steuerpflichtig (Netto)", d.Disposals.TaxableNetEur);
@@ -160,12 +233,10 @@ public static class XlsxReportRenderer
         var row = 2;
         foreach (var i in d.Incomes)
         {
-            ws.Cell(row, 1).Value = i.Date.ToDateTime(TimeOnly.MinValue);
-            ws.Cell(row, 1).Style.DateFormat.Format = "dd.MM.yyyy";
+            Date(ws.Cell(row, 1), i.Date);
             ws.Cell(row, 2).Value = i.Asset;
             ws.Cell(row, 3).Value = i.Account;
-            ws.Cell(row, 4).Value = i.Quantity;
-            ws.Cell(row, 4).Style.NumberFormat.Format = QtyFormat;
+            Qty(ws.Cell(row, 4), i.Quantity);
             Eur(ws.Cell(row, 5), i.ValueEur);
             ws.Cell(row, 6).Value = i.Kind;
             ws.Cell(row, 7).Value = ReportFormat.YesNo(i.CountsAsIncome);
@@ -182,6 +253,52 @@ public static class XlsxReportRenderer
         ws.Columns().AdjustToContents();
     }
 
+    private static void FuturesMonths(IXLWorksheet ws, TaxReportData d)
+    {
+        Header(ws, 1, "Konto", "Monat", "Buchungen", "Realisiert EUR", "Funding EUR", "Gebühren EUR", "Liquidationen EUR", "Ergebnis EUR");
+        var row = 2;
+        foreach (var m in d.FuturesMonthRows)
+        {
+            ws.Cell(row, 1).Value = m.Account;
+            ws.Cell(row, 2).Value = m.Month;
+            ws.Cell(row, 3).Value = m.Records;
+            Eur(ws.Cell(row, 4), m.RealizedEur);
+            Eur(ws.Cell(row, 5), m.FundingEur);
+            Eur(ws.Cell(row, 6), m.FeesEur);
+            Eur(ws.Cell(row, 7), m.LiquidationEur);
+            Eur(ws.Cell(row, 8), m.NetEur);
+            row++;
+        }
+
+        if (d.FuturesMonthRows.Count == 0) ws.Cell(2, 1).Value = "Keine Futures in diesem Jahr.";
+        ws.SheetView.FreezeRows(1);
+        ws.Columns().AdjustToContents();
+    }
+
+    private static void FuturesRecords(IXLWorksheet ws, TaxReportData d)
+    {
+        Header(ws, 1, "Zeitpunkt (UTC)", "Konto", "Asset", "Art", "Betrag (Asset)", "Betrag EUR", "Gebühr EUR", "Kursquelle", "Transaktions-ID");
+        var row = 2;
+        foreach (var f in d.FuturesRecordRows)
+        {
+            ws.Cell(row, 1).Value = f.TimestampUtc.UtcDateTime;
+            ws.Cell(row, 1).Style.DateFormat.Format = "dd.MM.yyyy HH:mm:ss";
+            ws.Cell(row, 2).Value = f.Account;
+            ws.Cell(row, 3).Value = f.Asset;
+            ws.Cell(row, 4).Value = f.Kind;
+            Qty(ws.Cell(row, 5), f.Amount);
+            Eur(ws.Cell(row, 6), f.AmountEur);
+            Eur(ws.Cell(row, 7), f.FeeEur);
+            ws.Cell(row, 8).Value = f.PriceSource;
+            ws.Cell(row, 9).Value = f.TransactionId;
+            row++;
+        }
+
+        if (d.FuturesRecordRows.Count == 0) ws.Cell(2, 1).Value = "Keine Futures in diesem Jahr.";
+        ws.SheetView.FreezeRows(1);
+        ws.Columns().AdjustToContents();
+    }
+
     private static void Holdings(IXLWorksheet ws, TaxReportData d)
     {
         Header(ws, 1, "Konto", "Asset", "Angeschafft", "Restmenge", "Restkosten EUR", "Regime", "Steuerfrei ab");
@@ -190,14 +307,11 @@ public static class XlsxReportRenderer
         {
             ws.Cell(row, 1).Value = h.Account;
             ws.Cell(row, 2).Value = h.Asset;
-            ws.Cell(row, 3).Value = h.Acquired.ToDateTime(TimeOnly.MinValue);
-            ws.Cell(row, 3).Style.DateFormat.Format = "dd.MM.yyyy";
-            ws.Cell(row, 4).Value = h.Quantity;
-            ws.Cell(row, 4).Style.NumberFormat.Format = QtyFormat;
+            Date(ws.Cell(row, 3), h.Acquired);
+            Qty(ws.Cell(row, 4), h.Quantity);
             Eur(ws.Cell(row, 5), h.CostEur);
             ws.Cell(row, 6).Value = h.Regime;
-            ws.Cell(row, 7).Value = h.TaxFreeFrom.ToDateTime(TimeOnly.MinValue);
-            ws.Cell(row, 7).Style.DateFormat.Format = "dd.MM.yyyy";
+            Date(ws.Cell(row, 7), h.TaxFreeFrom);
             row++;
         }
 
@@ -218,7 +332,8 @@ public static class XlsxReportRenderer
             row++;
         }
 
-        if (d.Audit.Count == 0) ws.Cell(2, 1).Value = "Keine manuellen Korrekturen.";
+        if (d.Audit.Count == 0)
+            ws.Cell(2, 1).Value = d.Scope is null ? "Keine manuellen Korrekturen." : "Korrekturen und Entscheidungen stehen im Gesamtbericht der Steuermeldung.";
         ws.Columns().AdjustToContents();
     }
 
