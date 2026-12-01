@@ -18,11 +18,16 @@ internal sealed class LotState
     public required Guid SourceTransactionId { get; init; }
     public string? SourceExternalId { get; init; }
 
+    /// <summary>Kaufgebühren (Anschaffungsnebenkosten), die in <see cref="CostEur"/> enthalten sind; nur für den Nachweis.</summary>
+    public decimal AcquisitionFeeEur { get; init; }
+
     public decimal Remaining { get; set; }
     public decimal RemainingCost { get; set; }
+    public decimal RemainingFee { get; set; }
 }
 
-internal sealed record LotSlice(LotState Lot, decimal Quantity, decimal CostEur);
+/// <summary>Verbrauchter Anteil eines Lots; <see cref="FeeEur"/> ist der darin enthaltene Kaufgebühren-Anteil.</summary>
+internal sealed record LotSlice(LotState Lot, decimal Quantity, decimal CostEur, decimal FeeEur = 0);
 
 /// <summary>Verbrauchsfolge hinter einer Schnittstelle: FIFO (Standard) oder gleitender Durchschnitt.</summary>
 internal interface IConsumptionStrategy
@@ -45,9 +50,11 @@ internal sealed class FifoStrategy : IConsumptionStrategy
             var take = Math.Min(left, lot.Remaining);
             // Restkosten proportional; bei vollständigem Verbrauch exakt die Restkosten (keine Rundungsreste).
             var cost = take == lot.Remaining ? lot.RemainingCost : lot.RemainingCost * take / lot.Remaining;
+            var fee = take == lot.Remaining ? lot.RemainingFee : lot.RemainingFee * take / lot.Remaining;
             lot.Remaining -= take;
             lot.RemainingCost -= cost;
-            slices.Add(new LotSlice(lot, take, cost));
+            lot.RemainingFee -= fee;
+            slices.Add(new LotSlice(lot, take, cost, fee));
             left -= take;
         }
 
@@ -78,9 +85,11 @@ internal sealed class AverageCostStrategy : IConsumptionStrategy
             var cost = last ? costLeft : costLeft * take / qtyLeft;
             take = Math.Min(take, lot.Remaining);
             cost = Math.Min(cost, lot.RemainingCost);
+            var fee = take == lot.Remaining ? lot.RemainingFee : lot.RemainingFee * take / lot.Remaining;
             lot.Remaining -= take;
             lot.RemainingCost -= cost;
-            slices.Add(new LotSlice(lot, take, cost));
+            lot.RemainingFee -= fee;
+            slices.Add(new LotSlice(lot, take, cost, fee));
             qtyLeft -= take;
             costLeft -= cost;
         }

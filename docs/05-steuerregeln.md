@@ -47,6 +47,8 @@ Regime (Alt/Neu), damit ein späteres Einschalten nur eine Neuberechnung ist. Ei
 - **Krypto → Krypto, Krypto → Stablecoin, Bezahlen mit Krypto:** Abgang zum EUR-Marktwert (Veräußerungspreis), Zugang des erhaltenen Assets zum selben Wert. Maßgeblich ist der Kurs des **Erhaltenen**; fehlt er, der Kurs des Hingegebenen (BMF-Schreiben vom 06.03.2025). Fehlt beides: Befund, nie 0 EUR. Tests: Golden 05; `Bezahlen_mit_Krypto_*`.
 - **Wrapping/Unwrapping** (BTC↔WBTC, ETH↔WETH, Liquid-Staking-Token): Standard = Tausch mit neuer Frist (BMF-Schreiben vom 06.03.2025, Rn. 55). Test: Golden 11. *Konfigurierbar je Asset-Paar ist als Einstellung vorbereitet (`WrappingNotATaxEvent`), aber noch nicht in der Berechnung verdrahtet.*
 - **Gebühren:** Kaufgebühren in EUR erhöhen die Anschaffungskosten; Verkaufsgebühren mindern den Erlös (Gebührenanteil je Disposal). Gebühr im erhaltenen Coin mindert die Lot-Menge; im hingegebenen Coin erhöht sie die verbrauchte Menge; in einem **dritten Coin** (z. B. BGB) ist sie ein eigener Abgang dieses Coins, dessen Marktwert die Kosten bzw. den Erlös beeinflusst. Tests: Golden 10, `Gebuehr_*`.
+  Kaufgebühren werden je Lot als `AcquisitionFeeEur` mitgeführt (auch eine Gebühr im gekauften Coin, bewertet zum Kaufpreis), wandern bei Transfers anteilig mit
+  und erscheinen je Veräußerung als „davon Kaufgebühren“. Sie sind bereits in den Anschaffungskosten enthalten, werden also nicht doppelt abgezogen. Tests: `FeeTests`.
 - **Dust, Convert und Kleinstbeträge** werden wie Tausch behandelt (Typ `Trade`).
 
 ## Transfers zwischen eigenen Konten (`Engine/TransferMatcher.cs`)

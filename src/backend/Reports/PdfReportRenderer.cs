@@ -17,67 +17,83 @@ public static class PdfReportRenderer
     public static byte[] Render(TaxReportData d)
     {
         var c = d.Cover;
+        var scoped = d.Scope is not null;
+        static string Rd(decimal v) => ReportFormat.Eur(Math.Round(v, 2, MidpointRounding.AwayFromZero)) + " EUR";
         return Document.Create(doc =>
         {
             doc.Page(page =>
             {
-                Setup(page, c);
+                Setup(page, d);
                 page.Content().Column(col =>
                 {
                     col.Spacing(6);
-                    col.Item().Text($"Steuerreport {c.Year}").FontSize(24).Bold();
+                    col.Item().Text(ReportFormat.Title(d)).FontSize(24).Bold();
                     col.Item().Text(c.TaxpayerName ?? "(Name nicht angegeben)").FontSize(14);
-                    col.Item().PaddingTop(10).Element(e => KeyValues(e, [
+                    var meta = new List<(string, string)>();
+                    if (d.Scope is { } s) meta.Add(("Konto", ReportFormat.ScopeLabel(s)));
+                    meta.AddRange([
                         ("Steuerjahr", c.Year.ToString(ReportFormat.De)),
                         ("Erstellt am", ReportFormat.Stamp(c.CreatedAtUtc)),
                         ("Regelsatz", c.RuleSet + (c.Reform2027 ? " + Reform-Entwurf 2027 (nicht beschlossen)" : string.Empty)),
                         ("Verbrauchsfolge", c.Method == "Fifo" ? "FIFO je Konto" : c.Method),
                         ("Kursquellen", c.PriceSources.Count == 0 ? "–" : string.Join("; ", c.PriceSources)),
-                        ("Status", ReportFormat.Status(c.IsDraft, c.OpenFindings)),
+                        ("Status der Meldung", ReportFormat.Status(c.IsDraft, c.OpenFindings)),
                         ("Hash der Eingabedaten", c.InputHash),
-                    ]));
-                    if (c.IsDraft)
+                    ]);
+                    col.Item().PaddingTop(10).Element(e => KeyValues(e, meta));
+                    if (scoped) col.Item().PaddingTop(10).Text(ReportFormat.ScopeNote).Italic();
+                    col.Item().PaddingTop(4).Text(ReportFormat.FeeNote).Italic();
+                    if (d.OpenFindings.Count > 0)
                     {
-                        col.Item().PaddingTop(10).Text("Offene Befunde").Bold();
+                        col.Item().PaddingTop(10).Text(scoped ? "Offene Befunde dieses Kontos" : "Offene Befunde").Bold();
                         foreach (var f in d.OpenFindings.Take(30)) col.Item().Text("• " + f).FontSize(8);
-                        if (d.OpenFindings.Count > 30) col.Item().Text($"… und {d.OpenFindings.Count - 30} weitere (siehe App, Seite Prüfung).").FontSize(8);
+                        if (d.OpenFindings.Count > 30) col.Item().Text($"… und {d.OpenFindings.Count - 30} weitere (siehe App, Schritt „Prüfen“).").FontSize(8);
                     }
                 });
             });
 
             doc.Page(page =>
             {
-                Setup(page, c);
+                Setup(page, d);
                 page.Content().Column(col =>
                 {
                     col.Spacing(4);
-                    col.Item().Text("Zusammenfassung zum Eintragen").FontSize(16).Bold();
+                    col.Item().Text(scoped ? "Beitrag dieses Kontos" : "Zusammenfassung zum Eintragen").FontSize(16).Bold();
 
-                    Heading(col, "Anlage SO – private Veräußerungsgeschäfte (andere Wirtschaftsgüter, § 23 EStG), nur steuerpflichtige Veräußerungen");
-                    col.Item().Element(e => KeyValues(e, [
+                    Heading(col, scoped
+                        ? "Anlage SO – private Veräußerungsgeschäfte (§ 23 EStG), steuerpflichtige Veräußerungen dieses Kontos"
+                        : "Anlage SO – private Veräußerungsgeschäfte (andere Wirtschaftsgüter, § 23 EStG), nur steuerpflichtige Veräußerungen");
+                    var so23 = new List<(string, string)>
+                    {
                         ("Veräußerungspreis", ReportFormat.Eur(d.So23.ProceedsEur) + " EUR"),
                         ("Anschaffungskosten", ReportFormat.Eur(d.So23.CostEur) + " EUR"),
-                        ("Werbungskosten (Gebühren)", ReportFormat.Eur(d.So23.FeesEur) + " EUR"),
+                        ("  davon Kaufgebühren", ReportFormat.Eur(d.So23.AcquisitionFeesEur) + " EUR"),
+                        ("Werbungskosten (Verkaufsgebühren)", ReportFormat.Eur(d.So23.FeesEur) + " EUR"),
                         ("Gewinn/Verlust", ReportFormat.Eur(d.So23.GainEur) + " EUR"),
-                        ("Andere private Veräußerungsgeschäfte (eigene Angabe)", ReportFormat.Eur(d.So23.OtherPrivateSalesEur) + " EUR"),
-                        ("Verlustvortrag aus dem Vorjahr (eigene Angabe)", ReportFormat.Eur(d.So23.LossCarryInEur) + " EUR"),
-                        ("Davon verrechnet / verbleibend", ReportFormat.Eur(d.So23.LossUsedEur) + " EUR / " + ReportFormat.Eur(d.So23.LossCarryOutEur) + " EUR"),
-                        ($"Steuerpflichtig (Freigrenze {ReportFormat.Eur(d.So23.FreigrenzeEur)} EUR, nach Verlustvortrag)", ReportFormat.Eur(d.So23.TaxableEur) + " EUR"),
-                    ]));
-                    col.Item().Text(ReportFormat.FreigrenzeHinweis23).FontSize(8).Italic();
+                    };
+                    if (!scoped)
+                        so23.AddRange([
+                            ("Andere private Veräußerungsgeschäfte (eigene Angabe)", ReportFormat.Eur(d.So23.OtherPrivateSalesEur) + " EUR"),
+                            ("Verlustvortrag aus dem Vorjahr (eigene Angabe)", ReportFormat.Eur(d.So23.LossCarryInEur) + " EUR"),
+                            ("Davon verrechnet / verbleibend", ReportFormat.Eur(d.So23.LossUsedEur) + " EUR / " + ReportFormat.Eur(d.So23.LossCarryOutEur) + " EUR"),
+                            ($"Steuerpflichtig (Freigrenze {ReportFormat.Eur(d.So23.FreigrenzeEur)} EUR, nach Verlustvortrag)", ReportFormat.Eur(d.So23.TaxableEur) + " EUR"),
+                        ]);
+                    col.Item().Element(e => KeyValues(e, so23));
+                    col.Item().Text(scoped ? ReportFormat.ScopeNote : ReportFormat.FreigrenzeHinweis23).FontSize(8).Italic();
 
                     Heading(col, "Anlage SO – Einkünfte aus sonstigen Leistungen (§ 22 Nr. 3 EStG)");
-                    col.Item().Element(e => KeyValues(e, [
-                        ("Einnahmen", ReportFormat.Eur(d.So22.IncomeEur) + " EUR"),
-                        ("Werbungskosten", ReportFormat.Eur(d.So22.ExpensesEur) + " EUR"),
-                        ("Ergebnis", ReportFormat.Eur(d.So22.NetEur) + " EUR"),
-                        ($"Steuerpflichtig (Freigrenze {ReportFormat.Eur(d.So22.FreigrenzeEur)} EUR)", ReportFormat.Eur(d.So22.TaxableEur) + " EUR"),
-                    ]));
-                    col.Item().Text(ReportFormat.FreigrenzeHinweis22).FontSize(8).Italic();
+                    var so22 = new List<(string, string)> { ("Einnahmen", ReportFormat.Eur(d.So22.IncomeEur) + " EUR") };
+                    if (!scoped)
+                        so22.AddRange([
+                            ("Werbungskosten", ReportFormat.Eur(d.So22.ExpensesEur) + " EUR"),
+                            ("Ergebnis", ReportFormat.Eur(d.So22.NetEur) + " EUR"),
+                            ($"Steuerpflichtig (Freigrenze {ReportFormat.Eur(d.So22.FreigrenzeEur)} EUR)", ReportFormat.Eur(d.So22.TaxableEur) + " EUR"),
+                        ]);
+                    col.Item().Element(e => KeyValues(e, so22));
+                    if (!scoped) col.Item().Text(ReportFormat.FreigrenzeHinweis22).FontSize(8).Italic();
 
                     Heading(col, "Anlage KAP – Termingeschäfte (Futures)");
                     var f = d.Futures;
-                    static string Rd(decimal v) => ReportFormat.Eur(Math.Round(v, 2, MidpointRounding.AwayFromZero)) + " EUR";
                     col.Item().Element(e => KeyValues(e, [
                         ("Realisierte Gewinne", Rd(f.RealizedGainsEur)), ("Realisierte Verluste", Rd(f.RealizedLossesEur)),
                         ("Funding-Gebühren netto", Rd(f.FundingNetEur)), ("Handelsgebühren", Rd(f.TradingFeesEur)),
@@ -85,39 +101,97 @@ public static class PdfReportRenderer
                     ]));
                     col.Item().Text(ReportFormat.KapHinweis).FontSize(8).Italic();
 
-                    Heading(col, "Wertpapiere");
-                    col.Item().Text(ReportFormat.WertpapiereHinweis).FontSize(8).Italic();
+                    if (!scoped)
+                    {
+                        Heading(col, "Wertpapiere");
+                        col.Item().Text(ReportFormat.WertpapiereHinweis).FontSize(8).Italic();
+                    }
                 });
             });
 
+            if (!scoped && d.AccountRows.Count > 0)
+            {
+                doc.Page(page =>
+                {
+                    Setup(page, d);
+                    page.Content().Column(col =>
+                    {
+                        col.Spacing(4);
+                        col.Item().Text("Aufschlüsselung je Konto").FontSize(16).Bold();
+                        col.Item().Text("So setzt sich das Ergebnis aus den einzelnen Börsen, Brokern und Wallets zusammen. Für jedes Konto gibt es einen eigenen Kontonachweis.")
+                            .FontSize(8).Italic();
+                        var rows = d.AccountRows.Select(a => new[]
+                        {
+                            a.Account, a.Platform, a.Disposals.ToString(ReportFormat.De), ReportFormat.Eur(a.ProceedsEur), ReportFormat.Eur(a.CostEur),
+                            ReportFormat.Eur(a.AcquisitionFeesEur), ReportFormat.Eur(a.SaleFeesEur), ReportFormat.Eur(a.TaxableGainEur), ReportFormat.Eur(a.TaxFreeGainEur),
+                            ReportFormat.Eur(a.IncomeEur), ReportFormat.Eur(a.FuturesNetEur),
+                        }).ToList();
+                        rows.Add([
+                            "Summe", "", d.AccountRows.Sum(a => a.Disposals).ToString(ReportFormat.De), ReportFormat.Eur(d.AccountRows.Sum(a => a.ProceedsEur)),
+                            ReportFormat.Eur(d.AccountRows.Sum(a => a.CostEur)), ReportFormat.Eur(d.AccountRows.Sum(a => a.AcquisitionFeesEur)),
+                            ReportFormat.Eur(d.AccountRows.Sum(a => a.SaleFeesEur)), ReportFormat.Eur(d.AccountRows.Sum(a => a.TaxableGainEur)),
+                            ReportFormat.Eur(d.AccountRows.Sum(a => a.TaxFreeGainEur)), ReportFormat.Eur(d.AccountRows.Sum(a => a.IncomeEur)),
+                            ReportFormat.Eur(d.AccountRows.Sum(a => a.FuturesNetEur)),
+                        ]);
+                        col.Item().PaddingTop(4).Element(e => Table(e,
+                            ["Konto", "Plattform", "Verkäufe", "Erlös EUR", "Kosten EUR", "davon Kaufgeb. EUR", "Verkaufsgeb. EUR", "Gewinn stpfl. EUR", "Gewinn steuerfrei EUR", "Staking u. Co. EUR", "Futures EUR"],
+                            [1.6f, 1.2f, 0.8f, 1.1f, 1.1f, 1.1f, 1.1f, 1.1f, 1.1f, 1.1f, 1.1f], rows, rightAligned: [2, 3, 4, 5, 6, 7, 8, 9, 10]));
+                    });
+                });
+            }
+
             doc.Page(page =>
             {
-                Setup(page, c);
+                Setup(page, d);
                 page.Content().Column(col =>
                 {
                     col.Item().Text("Einzelaufstellung aller Veräußerungen").FontSize(16).Bold();
-                    col.Item().PaddingTop(4).Element(e => Table(e,
-                        ["Asset", "Konto", "Menge", "Angeschafft", "Veräußert", "Tage", "Kosten EUR", "Erlös EUR", "Gebühr EUR", "Gewinn EUR", "Pflichtig", "Kursquelle", "Transaktion"],
-                        [1, 1.4f, 1.3f, 1.1f, 1.1f, 0.6f, 1.1f, 1.1f, 0.9f, 1.1f, 0.8f, 1, 2.2f],
-                        d.Disposals.Rows.Select(r => new[]
-                        {
-                            r.Asset, r.Account, ReportFormat.Qty(r.Quantity), ReportFormat.Date(r.Acquired), ReportFormat.Date(r.Disposed), r.HoldingDays.ToString(ReportFormat.De),
-                            ReportFormat.Eur(r.CostEur), ReportFormat.Eur(r.ProceedsEur), ReportFormat.Eur(r.FeeEur), ReportFormat.Eur(r.GainEur), ReportFormat.YesNo(r.Taxable),
-                            r.PriceSource, r.TransactionId,
-                        }).ToList(),
-                        rightAligned: [2, 5, 6, 7, 8, 9]));
+                    if (d.Disposals.Rows.Count == 0) col.Item().Text("Keine Veräußerungen in diesem Jahr.");
+                    else
+                        col.Item().PaddingTop(4).Element(e => Table(e,
+                            ["Asset", "Konto", "Menge", "Angeschafft", "Veräußert", "Tage", "Kosten EUR", "davon Kaufgeb.", "Erlös EUR", "Verkaufsgeb.", "Gewinn EUR", "Pflichtig", "Kursquelle", "Transaktion"],
+                            [0.9f, 1.3f, 1.2f, 1.0f, 1.0f, 0.5f, 1.0f, 0.9f, 1.0f, 0.9f, 1.0f, 0.7f, 1, 2],
+                            d.Disposals.Rows.Select(r => new[]
+                            {
+                                r.Asset, r.Account, ReportFormat.Qty(r.Quantity), ReportFormat.Date(r.Acquired), ReportFormat.Date(r.Disposed), r.HoldingDays.ToString(ReportFormat.De),
+                                ReportFormat.Eur(r.CostEur), ReportFormat.Eur(r.AcquisitionFeeEur), ReportFormat.Eur(r.ProceedsEur), ReportFormat.Eur(r.FeeEur),
+                                ReportFormat.Eur(r.GainEur), ReportFormat.YesNo(r.Taxable), r.PriceSource, r.TransactionId,
+                            }).ToList(),
+                            rightAligned: [2, 5, 6, 7, 8, 9, 10]));
                     col.Item().PaddingTop(6).Element(e => KeyValues(e, [
                         ("Summe steuerpflichtig (Gewinne)", ReportFormat.Eur(d.Disposals.TaxableGainEur) + " EUR"),
                         ("Summe steuerpflichtig (Verluste)", ReportFormat.Eur(d.Disposals.TaxableLossEur) + " EUR"),
                         ("Summe steuerpflichtig (Netto)", ReportFormat.Eur(d.Disposals.TaxableNetEur) + " EUR"),
                         ("Summe steuerfrei nach Frist (Netto)", ReportFormat.Eur(d.Disposals.TaxFreeNetEur) + " EUR"),
                     ]));
+                    col.Item().PaddingTop(4).Text(ReportFormat.FeeNote).FontSize(8).Italic();
                 });
             });
 
+            if (d.FuturesMonthRows.Count > 0)
+            {
+                doc.Page(page =>
+                {
+                    Setup(page, d);
+                    page.Content().Column(col =>
+                    {
+                        col.Spacing(4);
+                        col.Item().Text("Termingeschäfte (Futures) je Monat").FontSize(16).Bold();
+                        col.Item().Text("Beträge in EUR zum Kurs des Buchungstags. Alle einzelnen Buchungen stehen im Excel-Bericht (Blatt „Futures“).").FontSize(8).Italic();
+                        col.Item().Element(e => Table(e, ["Konto", "Monat", "Buchungen", "Realisiert EUR", "Funding EUR", "Gebühren EUR", "Liquidationen EUR", "Ergebnis EUR"],
+                            [1.6f, 0.9f, 0.9f, 1.2f, 1.2f, 1.2f, 1.2f, 1.2f],
+                            d.FuturesMonthRows.Select(m => new[]
+                            {
+                                m.Account, m.Month, m.Records.ToString(ReportFormat.De), ReportFormat.Eur(m.RealizedEur), ReportFormat.Eur(m.FundingEur),
+                                ReportFormat.Eur(m.FeesEur), ReportFormat.Eur(m.LiquidationEur), ReportFormat.Eur(m.NetEur),
+                            }).ToList(), rightAligned: [2, 3, 4, 5, 6, 7]));
+                    });
+                });
+            }
+
             doc.Page(page =>
             {
-                Setup(page, c);
+                Setup(page, d);
                 page.Content().Column(col =>
                 {
                     col.Spacing(4);
@@ -144,12 +218,13 @@ public static class PdfReportRenderer
 
             doc.Page(page =>
             {
-                Setup(page, c);
+                Setup(page, d);
                 page.Content().Column(col =>
                 {
                     col.Spacing(4);
                     col.Item().Text("Manuelle Korrekturen und Entscheidungen (Audit-Log)").FontSize(16).Bold();
-                    if (d.Audit.Count == 0) col.Item().Text("Keine manuellen Korrekturen.");
+                    if (scoped) col.Item().Text("Korrekturen und Entscheidungen stehen im Gesamtbericht der Steuermeldung.");
+                    else if (d.Audit.Count == 0) col.Item().Text("Keine manuellen Korrekturen.");
                     else
                         col.Item().Element(e => Table(e, ["Zeitpunkt", "Objekt", "Begründung"], [1.4f, 1.2f, 4],
                             d.Audit.Select(a => new[] { ReportFormat.Stamp(a.AtUtc), a.Entity, a.Reason }).ToList()));
@@ -168,14 +243,15 @@ public static class PdfReportRenderer
         }).GeneratePdf();
     }
 
-    private static void Setup(PageDescriptor page, ReportCover c)
+    private static void Setup(PageDescriptor page, TaxReportData d)
     {
+        var c = d.Cover;
         page.Size(PageSizes.A4.Landscape());
         page.Margin(28);
         page.DefaultTextStyle(t => t.FontSize(9));
         page.Footer().Row(r =>
         {
-            r.RelativeItem().Text($"Steuerreport {c.Year} · {(c.IsDraft ? "ENTWURF" : "final")} · Hash {c.InputHash[..12]} · {ReportFormat.Disclaimer}").FontSize(7);
+            r.RelativeItem().Text($"{ReportFormat.Title(d)} · {(c.IsDraft ? "ENTWURF" : "final")} · Hash {c.InputHash[..12]} · {ReportFormat.Disclaimer}").FontSize(7);
             r.AutoItem().Text(t => { t.Span("Seite ").FontSize(7); t.CurrentPageNumber().FontSize(7); t.Span(" von ").FontSize(7); t.TotalPages().FontSize(7); });
         });
     }

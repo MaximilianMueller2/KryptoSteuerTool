@@ -201,4 +201,89 @@ public sealed class FilingEndpointTests : IAsyncLifetime
         cells.Should().Contain(c => c.GetString().StartsWith("Verbleibender Verlustvortrag", StringComparison.Ordinal));
         wb.Worksheet("Deckblatt").CellsUsed().Select(c => c.GetString()).Should().Contain("Erika Muster");
     }
+
+    // ---- Dokumente je Börse ----
+
+    private async Task<(Guid Filing, Guid Tr, Guid Bitvavo)> FilingWithTwoExchanges()
+    {
+        var tr = await ImportTradeRepublic();
+        var bitvavo = (await (await _client.PostAsJsonAsync("/api/accounts", new { name = "Bitvavo", type = "Exchange", platform = "Bitvavo", country = "NL" }))
+            .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        using (var form = new MultipartFormDataContent())
+        {
+            form.Add(new ByteArrayContent(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "fixtures", "bitvavo", "bitvavo-sample.csv"))), "file", "bitvavo.csv");
+            form.Add(new StringContent(bitvavo.ToString()), "accountId");
+            var importId = (await (await _client.PostAsync("/api/imports", form)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+            (await _client.PostAsync($"/api/imports/{importId}/commit", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
+        var filing = (await (await _client.PostAsJsonAsync("/api/tax/filings", new { request = new { year = 2024 }, taxpayerName = "Erika Muster" }))
+            .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        return (filing, tr, bitvavo);
+    }
+
+    private async Task<ClosedXML.Excel.XLWorkbook> Xlsx(string url)
+    {
+        var response = await _client.GetAsync(url);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        return new ClosedXML.Excel.XLWorkbook(new MemoryStream(await response.Content.ReadAsByteArrayAsync()));
+    }
+
+    private static List<string> Column(ClosedXML.Excel.IXLWorksheet ws, string header)
+    {
+        var col = ws.Row(1).CellsUsed().First(c => c.GetString() == header).Address.ColumnNumber;
+        return ws.RowsUsed().Skip(1).Select(r => r.Cell(col).GetString()).Where(v => v.Length > 0).ToList();
+    }
+
+    [Fact]
+    public async Task Je_Boerse_gibt_es_ein_eigenes_Dokument_nur_mit_deren_Buchungen()
+    {
+        var (filing, tr, bitvavo) = await FilingWithTwoExchanges();
+
+        using var total = await Xlsx($"/api/tax/filings/{filing}/xlsx");
+        Column(total.Worksheet("Veräußerungen"), "Konto").Distinct().Should().BeEquivalentTo("Trade Republic", "Bitvavo");
+        var konten = total.Worksheet("Konten");
+        Column(konten, "Konto").Should().BeEquivalentTo("Trade Republic", "Bitvavo", "Summe");
+
+        using var onlyBitvavo = await Xlsx($"/api/tax/filings/{filing}/xlsx?account={bitvavo}");
+        Column(onlyBitvavo.Worksheet("Veräußerungen"), "Konto").Distinct().Should().Equal("Bitvavo");
+        onlyBitvavo.Worksheet("Deckblatt").CellsUsed().Select(c => c.GetString()).Should().Contain(v => v.Contains("Bitvavo", StringComparison.Ordinal));
+        onlyBitvavo.Worksheet("Quellen").RowsUsed().Skip(1).Select(r => r.Cell(1).GetString()).Should().OnlyContain(s => s == "bitvavo-csv");
+        Column(onlyBitvavo.Worksheet("Laufende Einkünfte"), "Konto").Should().NotContain("Trade Republic");
+
+        var pdf = await _client.GetAsync($"/api/tax/filings/{filing}/pdf?account={tr}");
+        pdf.StatusCode.Should().Be(HttpStatusCode.OK);
+        pdf.Content.Headers.ContentDisposition!.FileNameStar.Should().Contain("Trade-Republic");
+        (await _client.GetAsync($"/api/tax/filings/{filing}/pdf?account={Guid.NewGuid()}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Kaufgebuehren_werden_in_der_Einzelaufstellung_ausgewiesen()
+    {
+        var (filing, _, bitvavo) = await FilingWithTwoExchanges();
+
+        using var wb = await Xlsx($"/api/tax/filings/{filing}/xlsx?account={bitvavo}");
+        var sheet = wb.Worksheet("Veräußerungen");
+        var feeCol = sheet.Row(1).CellsUsed().First(c => c.GetString() == "davon Kaufgebühren EUR").Address.ColumnNumber;
+        // BTC: 0,004 von 0,01 BTC mit 1,45 € Kaufgebühr = 0,58 €
+        sheet.RowsUsed().Skip(1).First(r => r.Cell(1).GetString() == "BTC").Cell(feeCol).GetValue<decimal>().Should().Be(0.58m);
+
+        var csv = Encoding.UTF8.GetString(await (await _client.GetAsync($"/api/tax/filings/{filing}/csv?account={bitvavo}")).Content.ReadAsByteArrayAsync());
+        csv.Should().Contain("davon Kaufgebühren EUR");
+        csv.Should().Contain(";0,58;");
+    }
+
+    [Fact]
+    public async Task Alle_Dokumente_einer_Meldung_als_ZIP()
+    {
+        var (filing, _, _) = await FilingWithTwoExchanges();
+
+        var response = await _client.GetAsync($"/api/tax/filings/{filing}/zip");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var zip = new System.IO.Compression.ZipArchive(new MemoryStream(await response.Content.ReadAsByteArrayAsync()));
+        zip.Entries.Select(e => e.FullName).Should().BeEquivalentTo(
+            "Steuerreport-2024-Gesamt.pdf", "Steuerreport-2024-Gesamt.xlsx", "Einzelaufstellung-2024-Gesamt.csv",
+            "Kontonachweis-2024-Trade-Republic.pdf", "Kontonachweis-2024-Bitvavo.pdf");
+        zip.Entries.Where(e => e.FullName.EndsWith(".pdf", StringComparison.Ordinal)).Should().OnlyContain(e => e.Length > 1000);
+    }
 }
