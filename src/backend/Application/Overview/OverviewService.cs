@@ -14,7 +14,8 @@ public sealed record ImportView(
     Guid Id, string Source, string FileName, Guid AccountId, string Account, string Status, DateTimeOffset CreatedAtUtc, int? New);
 
 public sealed record AccountStats(
-    Guid Id, string Name, string Platform, AccountType Type, int Transactions, IReadOnlyList<int> Years, int Imports, DateTimeOffset? LastImportAtUtc);
+    Guid Id, string Name, string Platform, AccountType Type, int Transactions, IReadOnlyList<int> Years, int Imports, DateTimeOffset? LastImportAtUtc,
+    string? Identifier = null);
 
 /// <summary>Stand der vier Schritte für die Startseite: Daten, Kurse, Prüfen, Steuerreport.</summary>
 public sealed record OverviewView(
@@ -50,7 +51,7 @@ public sealed class OverviewService(ITaxDataStore taxData, IReportStore reportSt
             var ownRuns = runs.Where(r => r.AccountId == a.Id && r.Status == ImportRunStatus.Committed).ToList();
             return new AccountStats(a.Id, a.Name, a.Platform, a.Type, own.Count,
                 own.Select(t => BerlinTime.YearOf(t.TimestampUtc)).Distinct().Order().ToList(),
-                ownRuns.Count, ownRuns.Max(r => r.CommittedAtUtc));
+                ownRuns.Count, ownRuns.Max(r => r.CommittedAtUtc), a.Identifier);
         }).ToList();
 
         var imports = runs

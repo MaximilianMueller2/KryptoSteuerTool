@@ -17,14 +17,19 @@ public static class XlsxReportRenderer
         using var wb = new XLWorkbook();
         Cover(wb.AddWorksheet("Deckblatt"), data);
         Summary(wb.AddWorksheet("Zusammenfassung"), data);
+        Directory(wb.AddWorksheet("Kontenverzeichnis"), data);
         if (data.Scope is null) Accounts(wb.AddWorksheet("Konten"), data);
         Disposals(wb.AddWorksheet("Veräußerungen"), data);
         Incomes(wb.AddWorksheet("Laufende Einkünfte"), data);
         FuturesMonths(wb.AddWorksheet("Futures je Monat"), data);
         FuturesRecords(wb.AddWorksheet("Futures"), data);
+        Transfers(wb.AddWorksheet("Transfers"), data);
+        Movements(wb.AddWorksheet("Bestandsentwicklung"), data);
         Holdings(wb.AddWorksheet("Bestand 31.12."), data);
+        if (data.Scope is null) Prices(wb.AddWorksheet("Kurse"), data);
         Audit(wb.AddWorksheet("Korrekturen"), data);
         Sources(wb.AddWorksheet("Quellen"), data);
+        Procedure(wb.AddWorksheet("Verfahren"), data);
 
         using var stream = new MemoryStream();
         wb.SaveAs(stream);
@@ -74,7 +79,11 @@ public static class XlsxReportRenderer
         ws.Cell(1, 1).Style.Font.FontSize = 16;
         row++;
         Pair(ws, ref row, "Name", c.TaxpayerName ?? "(nicht angegeben)");
-        if (d.Scope is { } s) Pair(ws, ref row, "Konto", ReportFormat.ScopeLabel(s));
+        if (d.Scope is { } s)
+        {
+            Pair(ws, ref row, "Konto", ReportFormat.ScopeLabel(s));
+            Pair(ws, ref row, "Kennung", s.Identifier ?? "(nicht angegeben)");
+        }
         Pair(ws, ref row, "Steuerjahr", c.Year.ToString(ReportFormat.De));
         Pair(ws, ref row, "Erstellt am", ReportFormat.Stamp(c.CreatedAtUtc));
         Pair(ws, ref row, "Regelsatz", c.RuleSet + (c.Reform2027 ? " + Reform-Entwurf 2027 (nicht beschlossen)" : string.Empty));
@@ -195,7 +204,7 @@ public static class XlsxReportRenderer
     private static void Disposals(IXLWorksheet ws, TaxReportData d)
     {
         Header(ws, 1, "Asset", "Konto", "Menge", "Angeschafft", "Veräußert", "Haltetage", "Anschaffungskosten EUR", "davon Kaufgebühren EUR", "Erlös EUR",
-            "Verkaufsgebühren EUR", "Gewinn/Verlust EUR", "Steuerpflichtig", "Behandlung", "Kursquelle", "Transaktions-ID");
+            "Verkaufsgebühren EUR", "Gewinn/Verlust EUR", "Steuerpflichtig", "Behandlung", "Kursquelle", "Transaktions-ID", "Anschaffung (ID)");
         var row = 2;
         foreach (var r in d.Disposals.Rows)
         {
@@ -214,6 +223,7 @@ public static class XlsxReportRenderer
             ws.Cell(row, 13).Value = r.Treatment;
             ws.Cell(row, 14).Value = r.PriceSource;
             ws.Cell(row, 15).Value = r.TransactionId;
+            ws.Cell(row, 16).Value = r.AcquisitionId;
             row++;
         }
 
@@ -335,6 +345,125 @@ public static class XlsxReportRenderer
         if (d.Audit.Count == 0)
             ws.Cell(2, 1).Value = d.Scope is null ? "Keine manuellen Korrekturen." : "Korrekturen und Entscheidungen stehen im Gesamtbericht der Steuermeldung.";
         ws.Columns().AdjustToContents();
+    }
+
+    private static void Directory(IXLWorksheet ws, TaxReportData d)
+    {
+        Header(ws, 1, "Konto", "Plattform", "Land", "Art", "Kennung", "Daten von", "Daten bis", "Buchungen im Jahr", "Datenquellen");
+        var row = 2;
+        foreach (var a in d.DirectoryRows)
+        {
+            ws.Cell(row, 1).Value = a.Account;
+            ws.Cell(row, 2).Value = a.Platform;
+            ws.Cell(row, 3).Value = a.Country ?? "–";
+            ws.Cell(row, 4).Value = a.Type;
+            ws.Cell(row, 5).Value = a.Identifier ?? "(nicht angegeben)";
+            if (a.DataFrom is { } from) Date(ws.Cell(row, 6), from);
+            if (a.DataTo is { } to) Date(ws.Cell(row, 7), to);
+            ws.Cell(row, 8).Value = a.TransactionsInYear;
+            ws.Cell(row, 9).Value = a.Sources;
+            row++;
+        }
+
+        ws.Columns().AdjustToContents();
+    }
+
+    private static void Transfers(IXLWorksheet ws, TaxReportData d)
+    {
+        Header(ws, 1, "Datum (Europe/Berlin)", "Asset", "Von", "Nach", "Gesendet", "Angekommen", "Netzwerkgebühr", "Zuordnung", "Auszahlung (ID)", "Eingang (ID)");
+        var row = 2;
+        foreach (var t in d.TransferRows)
+        {
+            ws.Cell(row, 1).Value = ReportFormat.Berlin(t.AtUtc);
+            ws.Cell(row, 2).Value = t.Asset;
+            ws.Cell(row, 3).Value = t.From;
+            ws.Cell(row, 4).Value = t.To;
+            Qty(ws.Cell(row, 5), t.Sent);
+            Qty(ws.Cell(row, 6), t.Received);
+            Qty(ws.Cell(row, 7), t.NetworkFee);
+            ws.Cell(row, 8).Value = t.Matching;
+            ws.Cell(row, 9).Value = t.OutId;
+            ws.Cell(row, 10).Value = t.InId;
+            row++;
+        }
+
+        if (d.TransferRows.Count == 0) ws.Cell(2, 1).Value = "Keine Transfers zwischen eigenen Konten in diesem Jahr.";
+        ws.SheetView.FreezeRows(1);
+        ws.Columns().AdjustToContents();
+    }
+
+    private static void Movements(IXLWorksheet ws, TaxReportData d)
+    {
+        Header(ws, 1, "Konto", "Asset", "Anfang 01.01.", "Käufe/Tausch +", "Zuflüsse +", "Einzahlungen +", "Verkäufe/Tausch −", "Auszahlungen −", "Gebühren −",
+            "Futures ±", "Ende 31.12.", "Bestand laut Berechnung", "Hinweis");
+        var row = 2;
+        foreach (var m in d.MovementRows)
+        {
+            ws.Cell(row, 1).Value = m.Account;
+            ws.Cell(row, 2).Value = m.Asset;
+            Qty(ws.Cell(row, 3), m.Opening);
+            Qty(ws.Cell(row, 4), m.Bought);
+            Qty(ws.Cell(row, 5), m.Inflows);
+            Qty(ws.Cell(row, 6), m.Deposits);
+            Qty(ws.Cell(row, 7), m.Sold);
+            Qty(ws.Cell(row, 8), m.Withdrawals);
+            Qty(ws.Cell(row, 9), m.Fees);
+            Qty(ws.Cell(row, 10), m.Futures);
+            Qty(ws.Cell(row, 11), m.Closing);
+            Qty(ws.Cell(row, 12), m.CalculatedQuantity);
+            ws.Cell(row, 13).Value = m.Note ?? "";
+            row++;
+        }
+
+        ws.SheetView.FreezeRows(1);
+        ws.Columns().AdjustToContents();
+    }
+
+    private static void Prices(IXLWorksheet ws, TaxReportData d)
+    {
+        Header(ws, 1, "Asset", "Kursdatum (UTC)", "EUR je Einheit", "Quelle", "Verwendungen", "Erste Verwendung", "Letzte Verwendung");
+        var row = 2;
+        foreach (var p in d.PriceRows)
+        {
+            ws.Cell(row, 1).Value = p.Asset;
+            ws.Cell(row, 2).Value = p.QuotedAtUtc is { } q ? ReportFormat.Stamp(q) : "–";
+            ws.Cell(row, 3).Value = p.EurPrice;
+            ws.Cell(row, 3).Style.NumberFormat.Format = "#,##0.00######";
+            ws.Cell(row, 4).Value = p.Source;
+            ws.Cell(row, 5).Value = p.Uses;
+            ws.Cell(row, 6).Value = ReportFormat.Berlin(p.FirstUseUtc);
+            ws.Cell(row, 7).Value = ReportFormat.Berlin(p.LastUseUtc);
+            row++;
+        }
+
+        if (d.PriceRows.Count == 0) ws.Cell(2, 1).Value = "Alle Buchungen des Jahres lauten auf EUR; es wurden keine Kurse benötigt.";
+        ws.SheetView.FreezeRows(1);
+        ws.Columns().AdjustToContents();
+    }
+
+    private static void Procedure(IXLWorksheet ws, TaxReportData d)
+    {
+        var row = 1;
+        ws.Cell(row, 1).Value = "Verfahrensdokumentation – so wurde gerechnet";
+        ws.Cell(row, 1).Style.Font.Bold = true;
+        ws.Cell(row, 1).Style.Font.FontSize = 14;
+        row += 2;
+        foreach (var section in d.ProcedureSections)
+        {
+            ws.Cell(row, 1).Value = section.Title;
+            ws.Cell(row, 1).Style.Font.Bold = true;
+            row++;
+            foreach (var paragraph in section.Paragraphs)
+            {
+                ws.Cell(row, 1).Value = paragraph;
+                ws.Cell(row, 1).Style.Alignment.WrapText = true;
+                row++;
+            }
+
+            row++;
+        }
+
+        ws.Column(1).Width = 140;
     }
 
     private static void Sources(IXLWorksheet ws, TaxReportData d)

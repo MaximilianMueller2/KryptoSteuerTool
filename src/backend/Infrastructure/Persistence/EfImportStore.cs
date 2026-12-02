@@ -75,6 +75,12 @@ public sealed class EfImportStore(AppDbContext db) : IImportStore, IAccountRepos
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task UpdateAsync(Account account, CancellationToken cancellationToken)
+    {
+        db.Accounts.Update(account);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Account>> ListAsync(CancellationToken cancellationToken) =>
         await db.Accounts.AsNoTracking().OrderBy(a => a.Name).ToListAsync(cancellationToken);
 

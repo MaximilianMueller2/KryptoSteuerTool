@@ -1,7 +1,8 @@
 namespace KryptoSteuer.TaxEngine.Pricing;
 
 /// <summary>Ein EUR-Kurs je Einheit mit Quelle (jede Bewertung nennt ihre Quelle).</summary>
-public sealed record PriceLookup(decimal EurPrice, string Source);
+/// <param name="QuotedAtUtc">Zeitpunkt des verwendeten Kurses (für den Kursnachweis), falls bekannt.</param>
+public sealed record PriceLookup(decimal EurPrice, string Source, DateTimeOffset? QuotedAtUtc = null);
 
 /// <summary>Kursauskunft für die Engine. Fehlt ein Kurs, liefert sie <c>null</c>; die Engine nimmt dann nie 0 EUR an.</summary>
 public interface IPriceBook
@@ -34,7 +35,7 @@ public sealed class InMemoryPriceBook(TimeSpan? maxAge = null) : IPriceBook
         for (var i = list.Count - 1; i >= 0; i--)
         {
             if (list[i].At > t) continue;
-            return t - list[i].At <= MaxAge ? new PriceLookup(list[i].Price, list[i].Source) : null;
+            return t - list[i].At <= MaxAge ? new PriceLookup(list[i].Price, list[i].Source, list[i].At) : null;
         }
 
         return null;

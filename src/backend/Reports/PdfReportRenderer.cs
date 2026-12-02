@@ -30,7 +30,11 @@ public static class PdfReportRenderer
                     col.Item().Text(ReportFormat.Title(d)).FontSize(24).Bold();
                     col.Item().Text(c.TaxpayerName ?? "(Name nicht angegeben)").FontSize(14);
                     var meta = new List<(string, string)>();
-                    if (d.Scope is { } s) meta.Add(("Konto", ReportFormat.ScopeLabel(s)));
+                    if (d.Scope is { } s)
+                    {
+                        meta.Add(("Konto", ReportFormat.ScopeLabel(s)));
+                        meta.Add(("Kennung", s.Identifier ?? "(nicht angegeben)"));
+                    }
                     meta.AddRange([
                         ("Steuerjahr", c.Year.ToString(ReportFormat.De)),
                         ("Erstellt am", ReportFormat.Stamp(c.CreatedAtUtc)),
@@ -43,6 +47,8 @@ public static class PdfReportRenderer
                     col.Item().PaddingTop(10).Element(e => KeyValues(e, meta));
                     if (scoped) col.Item().PaddingTop(10).Text(ReportFormat.ScopeNote).Italic();
                     col.Item().PaddingTop(4).Text(ReportFormat.FeeNote).Italic();
+                    col.Item().PaddingTop(10).Text("Inhalt").Bold();
+                    col.Item().Text(string.Join(" · ", Contents(d))).FontSize(8);
                     if (d.OpenFindings.Count > 0)
                     {
                         col.Item().PaddingTop(10).Text(scoped ? "Offene Befunde dieses Kontos" : "Offene Befunde").Bold();
@@ -109,6 +115,28 @@ public static class PdfReportRenderer
                 });
             });
 
+            doc.Page(page =>
+            {
+                Setup(page, d);
+                page.Content().Column(col =>
+                {
+                    col.Spacing(4);
+                    col.Item().Text("Kontenverzeichnis").FontSize(16).Bold();
+                    col.Item().Text(ReportFormat.DirectoryNote).FontSize(8).Italic();
+                    if (d.DirectoryRows.Count == 0) col.Item().Text("Keine Buchungen.");
+                    else
+                        col.Item().PaddingTop(4).Element(e => Table(e,
+                            ["Konto", "Plattform", "Land", "Art", "Kennung", "Daten von", "Daten bis", "Buchungen im Jahr", "Datenquellen"],
+                            [1.4f, 1.1f, 0.5f, 0.7f, 2.2f, 0.9f, 0.9f, 0.9f, 1.6f],
+                            d.DirectoryRows.Select(a => new[]
+                            {
+                                a.Account, a.Platform, a.Country ?? "–", a.Type, a.Identifier ?? "(nicht angegeben)",
+                                a.DataFrom is { } f ? ReportFormat.Date(f) : "–", a.DataTo is { } t ? ReportFormat.Date(t) : "–",
+                                a.TransactionsInYear.ToString(ReportFormat.De), a.Sources,
+                            }).ToList(), rightAligned: [7]));
+                });
+            });
+
             if (!scoped && d.AccountRows.Count > 0)
             {
                 doc.Page(page =>
@@ -149,13 +177,13 @@ public static class PdfReportRenderer
                     if (d.Disposals.Rows.Count == 0) col.Item().Text("Keine Veräußerungen in diesem Jahr.");
                     else
                         col.Item().PaddingTop(4).Element(e => Table(e,
-                            ["Asset", "Konto", "Menge", "Angeschafft", "Veräußert", "Tage", "Kosten EUR", "davon Kaufgeb.", "Erlös EUR", "Verkaufsgeb.", "Gewinn EUR", "Pflichtig", "Kursquelle", "Transaktion"],
-                            [0.9f, 1.3f, 1.2f, 1.0f, 1.0f, 0.5f, 1.0f, 0.9f, 1.0f, 0.9f, 1.0f, 0.7f, 1, 2],
+                            ["Asset", "Konto", "Menge", "Angeschafft", "Veräußert", "Tage", "Kosten EUR", "davon Kaufgeb.", "Erlös EUR", "Verkaufsgeb.", "Gewinn EUR", "Pflichtig", "Kursquelle", "Verkauf (ID)", "Anschaffung (ID)"],
+                            [0.7f, 1.1f, 1.1f, 0.9f, 0.9f, 0.5f, 0.9f, 0.8f, 0.9f, 0.8f, 0.9f, 0.6f, 0.8f, 1.6f, 1.6f],
                             d.Disposals.Rows.Select(r => new[]
                             {
                                 r.Asset, r.Account, ReportFormat.Qty(r.Quantity), ReportFormat.Date(r.Acquired), ReportFormat.Date(r.Disposed), r.HoldingDays.ToString(ReportFormat.De),
                                 ReportFormat.Eur(r.CostEur), ReportFormat.Eur(r.AcquisitionFeeEur), ReportFormat.Eur(r.ProceedsEur), ReportFormat.Eur(r.FeeEur),
-                                ReportFormat.Eur(r.GainEur), ReportFormat.YesNo(r.Taxable), r.PriceSource, r.TransactionId,
+                                ReportFormat.Eur(r.GainEur), ReportFormat.YesNo(r.Taxable), r.PriceSource, r.TransactionId, r.AcquisitionId,
                             }).ToList(),
                             rightAligned: [2, 5, 6, 7, 8, 9, 10]));
                     col.Item().PaddingTop(6).Element(e => KeyValues(e, [
@@ -222,6 +250,63 @@ public static class PdfReportRenderer
                 page.Content().Column(col =>
                 {
                     col.Spacing(4);
+                    col.Item().Text("Transfers zwischen eigenen Konten").FontSize(16).Bold();
+                    col.Item().Text(ReportFormat.TransferNote).FontSize(8).Italic();
+                    if (d.TransferRows.Count == 0) col.Item().Text("Keine Transfers zwischen eigenen Konten in diesem Jahr.");
+                    else
+                        col.Item().Element(e => Table(e, ["Datum", "Asset", "Von", "Nach", "Gesendet", "Angekommen", "Netzwerkgebühr", "Zuordnung", "Auszahlung (ID)", "Eingang (ID)"],
+                            [0.8f, 0.6f, 1.1f, 1.1f, 1f, 1f, 0.9f, 2.4f, 1.5f, 1.5f],
+                            d.TransferRows.Select(t => new[]
+                            {
+                                ReportFormat.Berlin(t.AtUtc), t.Asset, t.From, t.To, ReportFormat.Qty(t.Sent), ReportFormat.Qty(t.Received), ReportFormat.Qty(t.NetworkFee),
+                                t.Matching, t.OutId, t.InId,
+                            }).ToList(), rightAligned: [4, 5, 6]));
+
+                    col.Item().PaddingTop(12).Text("Bestandsentwicklung je Konto und Coin").FontSize(16).Bold();
+                    col.Item().Text(ReportFormat.MovementNote).FontSize(8).Italic();
+                    if (d.MovementRows.Count == 0) col.Item().Text("Keine Kryptobestände.");
+                    else
+                        col.Item().Element(e => Table(e,
+                            ["Konto", "Asset", "Anfang 01.01.", "Käufe/Tausch +", "Zuflüsse +", "Einzahl. +", "Verkäufe/Tausch −", "Auszahl. −", "Gebühren −", "Futures ±", "Ende 31.12.", "laut Berechnung", "Hinweis"],
+                            [1.1f, 0.6f, 1f, 1f, 0.9f, 0.9f, 1f, 0.9f, 0.9f, 0.9f, 1f, 1f, 2.2f],
+                            d.MovementRows.Select(m => new[]
+                            {
+                                m.Account, m.Asset, ReportFormat.Qty(m.Opening), ReportFormat.Qty(m.Bought), ReportFormat.Qty(m.Inflows), ReportFormat.Qty(m.Deposits),
+                                ReportFormat.Qty(m.Sold), ReportFormat.Qty(m.Withdrawals), ReportFormat.Qty(m.Fees), ReportFormat.Qty(m.Futures), ReportFormat.Qty(m.Closing),
+                                ReportFormat.Qty(m.CalculatedQuantity), m.Note ?? "",
+                            }).ToList(), rightAligned: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]));
+                });
+            });
+
+            if (!scoped)
+            {
+                doc.Page(page =>
+                {
+                    Setup(page, d);
+                    page.Content().Column(col =>
+                    {
+                        col.Spacing(4);
+                        col.Item().Text("Kursnachweis").FontSize(16).Bold();
+                        col.Item().Text(ReportFormat.PriceNote).FontSize(8).Italic();
+                        if (d.PriceRows.Count == 0) col.Item().Text("Alle Buchungen des Jahres lauten auf EUR; es wurden keine Kurse benötigt.");
+                        else
+                            col.Item().Element(e => Table(e, ["Asset", "Kursdatum", "EUR je Einheit", "Quelle", "Verwendungen", "Erste Verwendung", "Letzte Verwendung"],
+                                [0.8f, 1.3f, 1.1f, 2f, 0.8f, 1f, 1f],
+                                d.PriceRows.Select(p => new[]
+                                {
+                                    p.Asset, p.QuotedAtUtc is { } q ? ReportFormat.Stamp(q) : "–", p.EurPrice.ToString("#,##0.00######", ReportFormat.De), p.Source,
+                                    p.Uses.ToString(ReportFormat.De), ReportFormat.Berlin(p.FirstUseUtc), ReportFormat.Berlin(p.LastUseUtc),
+                                }).ToList(), rightAligned: [2, 4]));
+                    });
+                });
+            }
+
+            doc.Page(page =>
+            {
+                Setup(page, d);
+                page.Content().Column(col =>
+                {
+                    col.Spacing(4);
                     col.Item().Text("Manuelle Korrekturen und Entscheidungen (Audit-Log)").FontSize(16).Bold();
                     if (scoped) col.Item().Text("Korrekturen und Entscheidungen stehen im Gesamtbericht der Steuermeldung.");
                     else if (d.Audit.Count == 0) col.Item().Text("Keine manuellen Korrekturen.");
@@ -240,7 +325,40 @@ public static class PdfReportRenderer
                             }).ToList()));
                 });
             });
+
+            doc.Page(page =>
+            {
+                Setup(page, d);
+                page.Content().Column(col =>
+                {
+                    col.Spacing(4);
+                    col.Item().Text("Verfahrensdokumentation – so wurde gerechnet").FontSize(16).Bold();
+                    foreach (var section in d.ProcedureSections)
+                    {
+                        col.Item().PaddingTop(6).Text(section.Title).Bold();
+                        foreach (var paragraph in section.Paragraphs) col.Item().Text(paragraph);
+                    }
+                });
+            });
         }).GeneratePdf();
+    }
+
+    private static IEnumerable<string> Contents(TaxReportData d)
+    {
+        var scoped = d.Scope is not null;
+        yield return scoped ? "Beitrag dieses Kontos" : "Zusammenfassung zum Eintragen";
+        yield return "Kontenverzeichnis";
+        if (!scoped && d.AccountRows.Count > 0) yield return "Aufschlüsselung je Konto";
+        yield return "Einzelaufstellung aller Veräußerungen";
+        if (d.FuturesMonthRows.Count > 0) yield return "Futures je Monat";
+        yield return "Laufende Einkünfte";
+        yield return "Bestand zum 31.12.";
+        yield return "Transfers zwischen eigenen Konten";
+        yield return "Bestandsentwicklung";
+        if (!scoped) yield return "Kursnachweis";
+        yield return "Korrekturen und Entscheidungen";
+        yield return "Importierte Quellen";
+        yield return "Verfahrensdokumentation";
     }
 
     private static void Setup(PageDescriptor page, TaxReportData d)

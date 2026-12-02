@@ -39,14 +39,20 @@ import { SummaryData, SummaryView } from './summary-view';
       }
 
       <section class="panel downloads">
-        <h2 i18n="@@view.download">Steuerreport herunterladen</h2>
+        <h2 i18n="@@view.download">Unterlagen fürs Finanzamt</h2>
         <p class="sub" i18n="@@view.downloadSub">
-          Der Gesamtreport enthält alles für die Steuererklärung: Zusammenfassung zum Eintragen (Anlage SO und KAP), Aufschlüsselung je Börse,
-          Einzelaufstellung aller Verkäufe mit Kauf- und Verkaufsgebühren, laufende Einkünfte, Futures je Monat, Bestand zum 31.12., Protokoll deiner Entscheidungen
-          und die Liste der importierten Dateien.
+          Das Unterlagenpaket (ZIP) enthält alles, was das Finanzamt zum Nachvollziehen braucht: ein Anschreiben mit Ergebnis, Konten und Anlagenverzeichnis,
+          den Steuerreport (Zusammenfassung zum Eintragen, Kontenverzeichnis, Einzelaufstellung mit Gebühren und Anschaffungs-ID, Einkünfte, Futures,
+          Transfers, Bestandsentwicklung, Kursnachweis, Verfahrensdokumentation), einen Kontonachweis je Börse, Excel/CSV, die unveränderten Originaldateien
+          und SHA-256-Prüfsummen.
         </p>
+        @if (f.result.isDraft) {
+          <div class="banner warn" data-testid="draft-hint"><mat-icon>warning</mat-icon>
+            <span class="grow" i18n="@@view.draftHint">Die Meldung ist ein Entwurf mit offenen Punkten. Kläre sie im Schritt „Prüfen“ und erstelle die Meldung neu, bevor du die Unterlagen abgibst.</span>
+          </div>
+        }
         <div class="row">
-          <a matButton="filled" [href]="url('zip')" download data-testid="zip"><mat-icon>folder_zip</mat-icon> <ng-container i18n="@@view.zip">Alle Dokumente (ZIP)</ng-container></a>
+          <a matButton="filled" [href]="url('zip')" download data-testid="zip"><mat-icon>folder_zip</mat-icon> <ng-container i18n="@@view.zip">Unterlagenpaket (ZIP)</ng-container></a>
           <a matButton="outlined" [href]="url('pdf')" download data-testid="pdf"><mat-icon>picture_as_pdf</mat-icon> <ng-container i18n="@@view.pdf">Gesamtreport PDF</ng-container></a>
           <a matButton="outlined" [href]="url('xlsx')" download data-testid="xlsx"><mat-icon>table_view</mat-icon> Excel</a>
           <a matButton="outlined" [href]="url('csv')" download data-testid="csv"><mat-icon>description</mat-icon> <ng-container i18n="@@view.csv">CSV (Einzelaufstellung)</ng-container></a>

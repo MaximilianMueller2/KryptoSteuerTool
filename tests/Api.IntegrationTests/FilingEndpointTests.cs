@@ -274,7 +274,7 @@ public sealed class FilingEndpointTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Alle_Dokumente_einer_Meldung_als_ZIP()
+    public async Task Alle_Dokumente_einer_Meldung_als_ZIP_mit_Anschreiben_Rohdaten_und_Pruefsummen()
     {
         var (filing, _, _) = await FilingWithTwoExchanges();
 
@@ -282,8 +282,100 @@ public sealed class FilingEndpointTests : IAsyncLifetime
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         using var zip = new System.IO.Compression.ZipArchive(new MemoryStream(await response.Content.ReadAsByteArrayAsync()));
         zip.Entries.Select(e => e.FullName).Should().BeEquivalentTo(
-            "Steuerreport-2024-Gesamt.pdf", "Steuerreport-2024-Gesamt.xlsx", "Einzelaufstellung-2024-Gesamt.csv",
-            "Kontonachweis-2024-Trade-Republic.pdf", "Kontonachweis-2024-Bitvavo.pdf");
+            "01-Anschreiben-2024.pdf", "02-Steuerreport-2024-Gesamt.pdf",
+            "03-Kontonachweis-2024-Bitvavo.pdf", "04-Kontonachweis-2024-Trade-Republic.pdf",
+            "Tabellen/Steuerreport-2024-Gesamt.xlsx", "Tabellen/Einzelaufstellung-2024-Gesamt.csv",
+            "Rohdaten/Trade-Republic/tr.csv", "Rohdaten/Bitvavo/bitvavo.csv",
+            "Pruefsummen-SHA256.txt");
         zip.Entries.Where(e => e.FullName.EndsWith(".pdf", StringComparison.Ordinal)).Should().OnlyContain(e => e.Length > 1000);
+
+        // Rohdaten unverändert, Prüfsummen für jede Datei
+        var raw = Read(zip, "Rohdaten/Bitvavo/bitvavo.csv");
+        raw.Should().Equal(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "fixtures", "bitvavo", "bitvavo-sample.csv")));
+        var sums = Encoding.UTF8.GetString(Read(zip, "Pruefsummen-SHA256.txt"));
+        foreach (var entry in zip.Entries.Where(e => e.FullName != "Pruefsummen-SHA256.txt"))
+            sums.Should().Contain($"{Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Read(zip, entry.FullName)))}  {entry.FullName}");
+    }
+
+    private static byte[] Read(System.IO.Compression.ZipArchive zip, string name)
+    {
+        using var stream = zip.GetEntry(name)!.Open();
+        using var copy = new MemoryStream();
+        stream.CopyTo(copy);
+        return copy.ToArray();
+    }
+
+    // ---- Unterlagen fürs Finanzamt ----
+
+    [Fact]
+    public async Task Konto_Kennung_laesst_sich_pflegen_und_steht_im_Kontenverzeichnis()
+    {
+        var (filing, tr, bitvavo) = await FilingWithTwoExchanges();
+        var patch = await _client.PatchAsJsonAsync($"/api/accounts/{bitvavo}", new { identifier = "Kunden-ID 4711", country = "nl" });
+        patch.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await patch.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("identifier").GetString().Should().Be("Kunden-ID 4711");
+        (await _client.PatchAsJsonAsync($"/api/accounts/{Guid.NewGuid()}", new { identifier = "x" })).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        using var wb = await Xlsx($"/api/tax/filings/{filing}/xlsx");
+        var sheet = wb.Worksheet("Kontenverzeichnis");
+        Column(sheet, "Konto").Should().BeEquivalentTo("Bitvavo", "Trade Republic");
+        Column(sheet, "Kennung").Should().Contain("Kunden-ID 4711");
+        Column(sheet, "Land").Should().Contain("NL");
+        Column(sheet, "Daten von").Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public async Task Bestandsentwicklung_zeigt_Anfang_Zugaenge_Abgaenge_und_Ende_je_Konto_und_Coin()
+    {
+        var (filing, _, _) = await FilingWithTwoExchanges();
+
+        using var wb = await Xlsx($"/api/tax/filings/{filing}/xlsx");
+        var sheet = wb.Worksheet("Bestandsentwicklung");
+        var row = sheet.RowsUsed().Skip(1).First(r => r.Cell(1).GetString() == "Bitvavo" && r.Cell(2).GetString() == "BTC");
+        decimal V(string header) => row.Cell(sheet.Row(1).CellsUsed().First(c => c.GetString() == header).Address.ColumnNumber).GetValue<decimal>();
+        V("Anfang 01.01.").Should().Be(0m);
+        V("Käufe/Tausch +").Should().Be(0.01m);
+        V("Verkäufe/Tausch −").Should().Be(0.004m);
+        V("Auszahlungen −").Should().Be(0.005m);
+        V("Gebühren −").Should().Be(0.00002m);
+        V("Ende 31.12.").Should().Be(0.00098m);
+    }
+
+    [Fact]
+    public async Task Eigene_Transfers_Anschaffungs_IDs_und_verwendete_Kurse_sind_dokumentiert()
+    {
+        var (_, tr, _) = await FilingWithTwoExchanges();
+        var review = await _client.GetFromJsonAsync<JsonElement>("/api/review?year=2024");
+        var withdrawal = review.GetProperty("open").EnumerateArray().First(i => i.GetProperty("kind").GetString() == "UnmatchedTransferOut")
+            .GetProperty("transactionId").GetGuid();
+        (await _client.PutAsJsonAsync($"/api/review/transfers/{withdrawal}/own-account", new { targetAccountId = tr, note = "eigene Hardware-Wallet" }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+        (await _client.PutAsJsonAsync("/api/prices", new { symbol = "USDC", at = "2024-12-31T00:00:00Z", eurPrice = 0.96, source = "Handeingabe" }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+        var filing = (await (await _client.PostAsJsonAsync("/api/tax/filings", new { request = new { year = 2024 } }))
+            .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        using var wb = await Xlsx($"/api/tax/filings/{filing}/xlsx");
+        var transfers = wb.Worksheet("Transfers");
+        Column(transfers, "Von").Should().Equal("Bitvavo");
+        Column(transfers, "Nach").Should().Equal("Trade Republic");
+        Column(transfers, "Zuordnung").Single().Should().Contain("Entscheidung");
+
+        // Der per Entscheidung zugeordnete Eingang zählt im Zielkonto als Einzahlung; Bestand und Berechnung stimmen überein.
+        var movements = wb.Worksheet("Bestandsentwicklung");
+        var trBtc = movements.RowsUsed().Skip(1).First(r => r.Cell(1).GetString() == "Trade Republic" && r.Cell(2).GetString() == "BTC");
+        trBtc.Cell(6).GetValue<decimal>().Should().Be(0.00502m);
+        trBtc.Cell(11).GetValue<decimal>().Should().Be(trBtc.Cell(12).GetValue<decimal>());
+
+        var sales = wb.Worksheet("Veräußerungen");
+        Column(sales, "Anschaffung (ID)").Should().Contain("bitvavo:buy-0001");
+
+        var prices = wb.Worksheet("Kurse");
+        Column(prices, "Asset").Should().Contain("USDC");
+        Column(prices, "Quelle").Should().Contain("Handeingabe");
+
+        var method = wb.Worksheet("Verfahren").CellsUsed().Select(c => c.GetString()).ToList();
+        method.Should().Contain(v => v.Contains("FIFO", StringComparison.Ordinal));
+        method.Should().Contain(v => v.Contains("Europe/Berlin", StringComparison.Ordinal));
     }
 }

@@ -62,5 +62,21 @@ internal static class ReportFormat
     public const string FeeNote =
         "Gebühren mindern den Gewinn: Kaufgebühren sind in den Anschaffungskosten enthalten (Spalte „davon Kaufgebühren“), Verkaufsgebühren werden vom Erlös abgezogen.";
 
+    public const string DirectoryNote =
+        "Alle Konten (Börsen, Broker, Wallets), deren Buchungen in die Berechnung eingehen. Die Kennung (Kunden-ID, Depotnummer oder Wallet-Adresse) ordnet " +
+        "das Konto dem Steuerpflichtigen zu; der Zeitraum nennt die erste und letzte erfasste Buchung bis zum Jahresende.";
+
+    public const string TransferNote =
+        "Transfers zwischen eigenen Konten sind keine Veräußerung; Anschaffungsdatum und -kosten gehen auf das Zielkonto über. " +
+        "Die IDs entsprechen den Transaktions-IDs der Plattformen in den Rohdaten.";
+
+    public const string MovementNote =
+        "Mengen je Konto und Coin aus den Buchungen: Anfang + Käufe/Tausch + Zuflüsse + Einzahlungen − Verkäufe/Tausch − Auszahlungen − Gebühren ± Futures = Ende. " +
+        "Der Endbestand lässt sich mit dem Kontoauszug der Plattform zum 31.12. abgleichen. „Bestand laut Berechnung“ ist die Restmenge der Anschaffungen (FIFO).";
+
+    public const string PriceNote =
+        "Alle EUR-Kurse, die für Tausch, Zuflüsse und Futures verwendet wurden. Verwendet wird der letzte Kurs zum Zeitpunkt der Buchung oder davor (höchstens 5 Tage alt). " +
+        "Buchungen, die direkt auf EUR lauten, brauchen keinen Kurs.";
+
     public const string Disclaimer = "Berechnungshilfe, keine Steuerberatung. Bitte die Werte vor der Abgabe prüfen.";
 }

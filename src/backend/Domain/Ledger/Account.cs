@@ -12,4 +12,10 @@ public sealed class Account
     public string? Country { get; set; }
     /// <summary>Teilkonto, z. B. "Spot", "Futures", "Earn".</summary>
     public string? SubAccount { get; set; }
+
+    /// <summary>
+    /// Kennung, mit der das Konto dem Steuerpflichtigen zugeordnet werden kann (Kunden-ID/UID der Börse, Depotnummer, Wallet-Adresse).
+    /// Erscheint im Kontenverzeichnis des Steuerreports.
+    /// </summary>
+    public string? Identifier { get; set; }
 }

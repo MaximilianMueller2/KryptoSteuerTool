@@ -28,7 +28,7 @@ erDiagram
 
 | Entität | Zweck |
 |---|---|
-| `Account` | Wallet, Börsenkonto oder Depot (Name, Typ, Plattform, Land, Teilkonto) |
+| `Account` | Wallet, Börsenkonto oder Depot (Name, Typ, Plattform, Land, Teilkonto, Kennung wie Kunden-ID oder Wallet-Adresse fürs Kontenverzeichnis) |
 | `Asset` | Symbol, Klasse, ISIN, Contract/Chain, `IsTauschkryptowert` (Reform), `IsWrappedOf` |
 | `RawRecord` | unveränderte Rohzeile/Roh-JSON, Quelle, Datei-Hash (SHA-256), Importlauf, Zeitstempel |
 | `Transaction` | normalisierte Buchung mit Typ, Zeitpunkt UTC, Konto, Beinen, Verweisen auf Rohdaten, Status |
