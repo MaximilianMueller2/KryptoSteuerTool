@@ -13,6 +13,7 @@ internal sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
         b.Property(x => x.Platform).HasMaxLength(100).IsRequired();
         b.Property(x => x.Country).HasMaxLength(2);
         b.Property(x => x.SubAccount).HasMaxLength(100);
+        b.Property(x => x.Identifier).HasMaxLength(300);
         b.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
     }
 }

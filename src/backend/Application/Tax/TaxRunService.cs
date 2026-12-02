@@ -178,8 +178,9 @@ public sealed class TaxRunService(ITaxDataStore store, IAccountRepository accoun
         var assets = await store.GetAssetsAsync(cancellationToken);
         var priceRows = await store.GetPricesAsync(cancellationToken);
 
-        var book = new InMemoryPriceBook();
-        foreach (var p in priceRows) book.Add(p.AssetId, p.TimestampUtc, p.EurPrice, p.Source);
+        var prices = new InMemoryPriceBook();
+        foreach (var p in priceRows) prices.Add(p.AssetId, p.TimestampUtc, p.EurPrice, p.Source);
+        var book = new RecordingPriceBook(prices);
 
         var decisionRows = await store.GetDecisionsAsync(cancellationToken);
         var decisions = new EngineDecisions(
@@ -190,10 +191,22 @@ public sealed class TaxRunService(ITaxDataStore store, IAccountRepository accoun
         var summary = YearlyAggregator.Aggregate(input, result, request.ToYearInputs());
         var counts = new TaxRunCounts(result.Lots.Count, result.Disposals.Count, result.Incomes.Count, result.Futures.Count,
             result.Transfers.Count, result.Findings.Count, transactions.Count);
-        return new ComputedRun(input, result, summary, counts, HashOf(transactions, assets, priceRows, decisionRows, request, input));
+        return new ComputedRun(input, result, summary, counts, HashOf(transactions, assets, priceRows, decisionRows, request, input))
+        {
+            PriceUses = book.Uses,
+            DecisionNotes = decisionRows.Where(d => !string.IsNullOrWhiteSpace(d.Note)).GroupBy(d => d.TransactionId)
+                .ToDictionary(g => g.Key, g => g.OrderBy(d => d.CreatedAtUtc).Last().Note!),
+        };
     }
 
-    public sealed record ComputedRun(TaxEngineInput Input, TaxEngineResult Result, YearSummary Summary, TaxRunCounts Counts, string InputHash);
+    public sealed record ComputedRun(TaxEngineInput Input, TaxEngineResult Result, YearSummary Summary, TaxRunCounts Counts, string InputHash)
+    {
+        /// <summary>Alle Kurse, die die Berechnung verwendet hat (Kursnachweis).</summary>
+        public IReadOnlyList<PriceUse> PriceUses { get; init; } = [];
+
+        /// <summary>Begründungen der Entscheidungen im Prüfschritt je Buchung.</summary>
+        public IReadOnlyDictionary<Guid, string> DecisionNotes { get; init; } = new Dictionary<Guid, string>();
+    }
 
     private sealed record ParametersEnvelope(TaxRunRequest Request);
 

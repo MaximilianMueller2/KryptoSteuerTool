@@ -26,7 +26,7 @@ public sealed record AuditRow(DateTimeOffset AtUtc, string Entity, string Reason
 public sealed record SourceRow(string Source, string FileName, string FileHash, string Status, DateTimeOffset? CommittedAtUtc, DateTimeOffset? From, DateTimeOffset? To);
 
 /// <summary>Bericht für ein einzelnes Konto (Börse, Broker, Wallet) statt für alle.</summary>
-public sealed record ReportScope(Guid AccountId, string Name, string Platform, string? Country, string Type);
+public sealed record ReportScope(Guid AccountId, string Name, string Platform, string? Country, string Type, string? Identifier = null);
 
 /// <summary>Beitrag eines Kontos zum Jahresergebnis (gerundet, Summen der Zeilen der Einzelaufstellung).</summary>
 public sealed record AccountSummaryRow(
@@ -40,6 +40,30 @@ public sealed record FuturesMonthRow(
 /// <summary>Eine Futures-Buchung für die vollständige Aufstellung (Excel).</summary>
 public sealed record FuturesRow(
     DateTimeOffset TimestampUtc, string Account, string Asset, string Kind, decimal Amount, decimal AmountEur, decimal FeeEur, string PriceSource, string TransactionId);
+
+/// <summary>Kontenverzeichnis: welche Konten gehören zur Meldung, woher stammen die Daten und für welchen Zeitraum.</summary>
+public sealed record AccountDirectoryRow(
+    Guid AccountId, string Account, string Platform, string? Country, string Type, string? Identifier, DateOnly? DataFrom, DateOnly? DataTo,
+    int TransactionsInYear, string Sources);
+
+/// <summary>
+/// Bestandsentwicklung (Mengenfortschreibung) je Konto und Coin aus den Buchungen: Anfang + Zugänge − Abgänge = Ende.
+/// Abgänge sind als positive Mengen angegeben; <see cref="Futures"/> ist vorzeichenbehaftet. <see cref="CalculatedQuantity"/> ist der
+/// Bestand laut Steuerberechnung (Lots) zum Vergleich.
+/// </summary>
+public sealed record MovementRow(
+    string Account, string Asset, decimal Opening, decimal Bought, decimal Inflows, decimal Deposits,
+    decimal Sold, decimal Withdrawals, decimal Fees, decimal Futures, decimal Closing, decimal CalculatedQuantity, string? Note);
+
+/// <summary>Steuerneutraler Transfer zwischen eigenen Konten.</summary>
+public sealed record TransferRow(
+    DateTimeOffset AtUtc, string Asset, string From, string To, decimal Sent, decimal Received, decimal NetworkFee, string Matching, string OutId, string InId);
+
+/// <summary>Kursnachweis: ein verwendeter EUR-Kurs mit Quelle und wie oft er verwendet wurde.</summary>
+public sealed record PriceRow(string Asset, DateTimeOffset? QuotedAtUtc, decimal EurPrice, string Source, int Uses, DateTimeOffset FirstUseUtc, DateTimeOffset LastUseUtc);
+
+/// <summary>Ein Abschnitt der Verfahrensdokumentation (wie gerechnet wurde).</summary>
+public sealed record ProcedureSection(string Title, IReadOnlyList<string> Paragraphs);
 
 /// <summary>Alle Inhalte des Jahresberichts; die Renderer (PDF, XLSX, CSV) formatieren nur noch.</summary>
 public sealed record TaxReportData(
@@ -56,8 +80,18 @@ public sealed record TaxReportData(
     ReportScope? Scope = null,
     IReadOnlyList<AccountSummaryRow>? Accounts = null,
     IReadOnlyList<FuturesMonthRow>? FuturesMonths = null,
-    IReadOnlyList<FuturesRow>? FuturesRecords = null)
+    IReadOnlyList<FuturesRow>? FuturesRecords = null,
+    IReadOnlyList<AccountDirectoryRow>? Directory = null,
+    IReadOnlyList<MovementRow>? Movements = null,
+    IReadOnlyList<TransferRow>? Transfers = null,
+    IReadOnlyList<PriceRow>? Prices = null,
+    IReadOnlyList<ProcedureSection>? Procedure = null)
 {
+    public IReadOnlyList<AccountDirectoryRow> DirectoryRows => Directory ?? [];
+    public IReadOnlyList<MovementRow> MovementRows => Movements ?? [];
+    public IReadOnlyList<TransferRow> TransferRows => Transfers ?? [];
+    public IReadOnlyList<PriceRow> PriceRows => Prices ?? [];
+    public IReadOnlyList<ProcedureSection> ProcedureSections => Procedure ?? [];
     public IReadOnlyList<AccountSummaryRow> AccountRows => Accounts ?? [];
     public IReadOnlyList<FuturesMonthRow> FuturesMonthRows => FuturesMonths ?? [];
     public IReadOnlyList<FuturesRow> FuturesRecordRows => FuturesRecords ?? [];

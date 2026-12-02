@@ -14,7 +14,12 @@ public interface IReportStore
 
     /// <summary>Importläufe ohne Dateiinhalt.</summary>
     Task<IReadOnlyList<ImportRunSummary>> GetImportRunsAsync(CancellationToken cancellationToken);
+
+    /// <summary>Festgeschriebene Originaldateien (CSV-Exporte, API-Abrufe) der Konten, unverändert.</summary>
+    Task<IReadOnlyList<ImportFile>> GetImportFilesAsync(IReadOnlyCollection<Guid> accountIds, CancellationToken cancellationToken);
 }
+
+public sealed record ImportFile(Guid AccountId, string Source, string FileName, string FileHash, DateTimeOffset? CommittedAtUtc, byte[] Content);
 
 public sealed record ImportRunSummary(
     Guid Id, Guid AccountId, string Source, string FileName, string FileHash, ImportRunStatus Status,
@@ -44,7 +49,7 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
         if (accountId is { } scopeId)
         {
             var account = accountList.FirstOrDefault(a => a.Id == scopeId) ?? throw new KeyNotFoundException("Konto nicht gefunden.");
-            scope = new ReportScope(account.Id, account.Name, account.Platform, account.Country, account.Type.ToString());
+            scope = new ReportScope(account.Id, account.Name, account.Platform, account.Country, account.Type.ToString(), account.Identifier);
         }
 
         bool InScope(Guid account) => scope is null || account == scope.AccountId;
@@ -67,7 +72,7 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
 
         var incomes = result.Incomes.Where(i => i.TaxYear == year)
             .OrderBy(i => i.TimestampUtc).ThenBy(i => i.TransactionExternalId, StringComparer.Ordinal)
-            .Select(i => new IncomeRow(BerlinTime.DateOf(i.TimestampUtc), Sym(i.AssetId), Acc(i.AccountId), i.Quantity, R(i.ValueEur), i.Kind.ToString(),
+            .Select(i => new IncomeRow(BerlinTime.DateOf(i.TimestampUtc), Sym(i.AssetId), Acc(i.AccountId), i.Quantity, R(i.ValueEur), ReportLabels.Income(i.Kind),
                 i.PriceSource, i.CountsAsIncome, i.TransactionExternalId ?? i.TransactionId.ToString("N")[..8]))
             .ToList();
         var counted = incomes.Where(i => i.CountsAsIncome).Sum(i => i.ValueEur);
@@ -76,7 +81,7 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
 
         var holdings = result.Lots.Where(l => l.RemainingQuantity > 0)
             .OrderBy(l => Acc(l.AccountId), StringComparer.Ordinal).ThenBy(l => Sym(l.AssetId), StringComparer.Ordinal).ThenBy(l => l.AcquiredAtUtc)
-            .Select(l => new HoldingRow(Acc(l.AccountId), Sym(l.AssetId), l.AcquiredBerlinDate, l.RemainingQuantity, R(l.RemainingCostEur), l.Regime.ToString(), l.TaxFreeFrom))
+            .Select(l => new HoldingRow(Acc(l.AccountId), Sym(l.AssetId), l.AcquiredBerlinDate, l.RemainingQuantity, R(l.RemainingCostEur), ReportLabels.Regime(l.Regime), l.TaxFreeFrom))
             .ToList();
 
         // Korrekturen gehören zur Gesamtmeldung; der Kontonachweis verweist darauf.
@@ -107,7 +112,7 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
             })
             .ToList();
         var futuresRecords = futuresYear
-            .Select(f => new FuturesRow(f.TimestampUtc, Acc(f.AccountId), Sym(f.AssetId), f.Kind.ToString(), f.AmountInAsset, R(f.AmountEur), R(f.FeeEur), f.PriceSource,
+            .Select(f => new FuturesRow(f.TimestampUtc, Acc(f.AccountId), Sym(f.AssetId), ReportLabels.Futures(f.Kind), f.AmountInAsset, R(f.AmountEur), R(f.FeeEur), f.PriceSource,
                 f.TransactionExternalId ?? f.TransactionId.ToString("N")[..8]))
             .ToList();
 
@@ -148,9 +153,126 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
             request.Method.ToString(), request.ApplyReform2027, priceSources, allFindings.Count > 0, allFindings.Count, computed.InputHash);
 
         var futuresSummary = scope is null ? computed.Summary.Futures : YearlyAggregator.SummarizeFutures(year, result.Futures);
+        var txById = computed.Input.Transactions.ToDictionary(t => t.Id);
+
+        // Kontenverzeichnis: alle Konten mit Buchungen bis zum Jahresende.
+        var directory = scopedTx.GroupBy(t => t.AccountId)
+            .Select(g =>
+            {
+                var account = accountList.FirstOrDefault(a => a.Id == g.Key);
+                return new AccountDirectoryRow(g.Key, Acc(g.Key), account?.Platform ?? "", account?.Country, account is null ? "" : ReportLabels.AccountType(account.Type),
+                    account?.Identifier, BerlinTime.DateOf(g.Min(t => t.TimestampUtc)), BerlinTime.DateOf(g.Max(t => t.TimestampUtc)),
+                    g.Count(t => BerlinTime.YearOf(t.TimestampUtc) == year),
+                    string.Join(", ", g.Select(t => t.Source).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)));
+            })
+            .OrderBy(r => r.Account, StringComparer.Ordinal)
+            .ToList();
+
+        // Eingänge aus Entscheidungen im Prüfschritt (eigenes Zielkonto ohne importierten Eingang) zählen im Zielkonto als Einzahlung.
+        var decidedInflows = computed.Result.Transfers
+            .Where(t => !txById.ContainsKey(t.InTransactionId) && InScope(t.ToAccountId) && txById.ContainsKey(t.OutTransactionId))
+            .Select(t => (t.ToAccountId, t.AssetId, t.InQuantity, txById[t.OutTransactionId].TimestampUtc))
+            .ToList();
+        var movements = Movements(year, scopedTx, decidedInflows, assets, result.Lots, Acc, Sym);
+
+        var transfers = computed.Result.Transfers
+            .Where(t => InScope(t.FromAccountId) || InScope(t.ToAccountId))
+            .Select(t => (Transfer: t, Out: txById.GetValueOrDefault(t.OutTransactionId), In: txById.GetValueOrDefault(t.InTransactionId)))
+            .Where(x => x.Out is not null && BerlinTime.YearOf(x.Out.TimestampUtc) == year)
+            .OrderBy(x => x.Out!.TimestampUtc)
+            .Select(x => new TransferRow(x.Out!.TimestampUtc, Sym(x.Transfer.AssetId), Acc(x.Transfer.FromAccountId), Acc(x.Transfer.ToAccountId),
+                x.Transfer.OutQuantity, x.Transfer.InQuantity, x.Transfer.NetworkFeeQuantity,
+                x.In is null
+                    ? "Entscheidung im Prüfschritt (Eingang nicht importiert)" +
+                      (computed.DecisionNotes.TryGetValue(x.Transfer.OutTransactionId, out var note) ? $": {note}" : "")
+                    : $"automatisch zugeordnet (Konfidenz {x.Transfer.Confidence:P0})",
+                x.Out.ExternalId ?? x.Out.Id.ToString("N")[..8], x.In?.ExternalId ?? x.In?.Id.ToString("N")[..8] ?? "–"))
+            .ToList();
+
+        // Kursnachweis nur im Gesamtbericht (Kurse sind kontounabhängig).
+        var prices = scope is not null ? [] : computed.PriceUses
+            .Where(u => BerlinTime.YearOf(u.UsedForUtc) == year)
+            .GroupBy(u => (u.AssetId, u.QuotedAtUtc, u.EurPrice, u.Source))
+            .Select(g => new PriceRow(Sym(g.Key.AssetId), g.Key.QuotedAtUtc, g.Key.EurPrice, g.Key.Source, g.Count(), g.Min(u => u.UsedForUtc), g.Max(u => u.UsedForUtc)))
+            .OrderBy(p => p.Asset, StringComparer.Ordinal).ThenBy(p => p.QuotedAtUtc).ThenBy(p => p.Source, StringComparer.Ordinal)
+            .ToList();
+
+        var procedure = ProcedureDocumentation.Build(year, computed.Input, s23.FreigrenzeEur, computed.Summary.Section22.FreigrenzeEur);
+
         return new TaxReportData(cover, so23, so22, futuresSummary, disposals, incomes, holdings, audit, sources, findings,
-            scope, accountRows, futuresMonths, futuresRecords);
+            scope, accountRows, futuresMonths, futuresRecords, directory, movements, transfers, prices, procedure);
     }
+
+    private static readonly HashSet<TransactionType> Acquisitions = [TransactionType.Buy, TransactionType.Sell, TransactionType.Trade];
+    private static readonly HashSet<TransactionType> Inflows =
+    [
+        TransactionType.Staking, TransactionType.Lending, TransactionType.Airdrop, TransactionType.Mining, TransactionType.Bonus,
+        TransactionType.Interest, TransactionType.Dividend, TransactionType.GiftIn,
+    ];
+    private static readonly HashSet<TransactionType> FuturesTypes = [TransactionType.FuturesPnL, TransactionType.FundingFee, TransactionType.Liquidation];
+
+    /// <summary>Mengenfortschreibung je Konto und Coin aus den Buchungen (ohne Fiat und Wertpapiere); ignorierte und ungeklärte Buchungen zählen nicht.</summary>
+    private static List<MovementRow> Movements(
+        int year, IReadOnlyList<Transaction> transactions, IReadOnlyList<(Guid Account, Guid Asset, decimal Quantity, DateTimeOffset At)> decidedInflows,
+        IReadOnlyDictionary<Guid, Asset> assets, IReadOnlyList<LotRecord> lots, Func<Guid, string> acc, Func<Guid, string> sym)
+    {
+        const decimal Dust = 0.00000001m;
+        var rows = new Dictionary<(Guid Account, Guid Asset), decimal[]>();
+        var futuresAccounts = new HashSet<(Guid, Guid)>();
+        foreach (var tx in transactions.Where(t => t.Status != TransactionStatus.Ignored && t.Type != TransactionType.Unknown))
+        {
+            var before = BerlinTime.YearOf(tx.TimestampUtc) < year;
+            foreach (var leg in tx.Legs)
+            {
+                if (!assets.TryGetValue(leg.AssetId, out var asset) || asset.Class is not (AssetClass.Crypto or AssetClass.Stablecoin)) continue;
+                var key = (tx.AccountId, leg.AssetId);
+                if (!rows.TryGetValue(key, out var r)) rows[key] = r = new decimal[8];
+                var signed = leg.Direction == LegDirection.In ? leg.Amount : -leg.Amount;
+                if (FuturesTypes.Contains(tx.Type)) futuresAccounts.Add(key);
+                if (before) { r[0] += signed; continue; }
+                var slot = (leg.IsFee, leg.Direction, tx.Type) switch
+                {
+                    (true, _, _) => 6,
+                    (_, _, var t) when FuturesTypes.Contains(t) => 7,
+                    (_, LegDirection.In, var t) when Acquisitions.Contains(t) => 1,
+                    (_, LegDirection.In, var t) when Inflows.Contains(t) => 2,
+                    (_, LegDirection.In, _) => 3,
+                    (_, LegDirection.Out, var t) when Acquisitions.Contains(t) || t == TransactionType.Spend => 4,
+                    (_, LegDirection.Out, TransactionType.Fee or TransactionType.Tax) => 6,
+                    _ => 5,
+                };
+                r[slot] += slot == 7 ? signed : Math.Abs(signed);
+            }
+        }
+
+        foreach (var (account, assetId, quantity, at) in decidedInflows)
+        {
+            if (!assets.TryGetValue(assetId, out var asset) || asset.Class is not (AssetClass.Crypto or AssetClass.Stablecoin)) continue;
+            if (!rows.TryGetValue((account, assetId), out var r)) rows[(account, assetId)] = r = new decimal[8];
+            r[BerlinTime.YearOf(at) < year ? 0 : 3] += quantity;
+        }
+
+        return rows
+            .Select(kv =>
+            {
+                var r = kv.Value;
+                var closing = r[0] + r[1] + r[2] + r[3] - r[4] - r[5] - r[6] + r[7];
+                var calculated = lots.Where(l => l.AccountId == kv.Key.Account && l.AssetId == kv.Key.Asset).Sum(l => l.RemainingQuantity);
+                string? note = null;
+                if (futuresAccounts.Contains(kv.Key))
+                    note = "Futures-Konto: Margin und Futures-Ergebnisse werden nicht als Anschaffung geführt (Anlage KAP).";
+                else if (Math.Abs(closing - calculated) > Dust)
+                    note = "Abweichung zum Bestand laut Berechnung – siehe offene Befunde (z. B. Ein- oder Auszahlung ohne Gegenstück).";
+                return new MovementRow(acc(kv.Key.Account), sym(kv.Key.Asset), r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], closing, calculated, note);
+            })
+            .Where(m => new[] { m.Opening, m.Bought, m.Inflows, m.Deposits, m.Sold, m.Withdrawals, m.Fees, m.Futures, m.Closing }.Any(v => v != 0))
+            .OrderBy(m => m.Account, StringComparer.Ordinal).ThenBy(m => m.Asset, StringComparer.Ordinal)
+            .ToList();
+    }
+
+    /// <summary>Originaldateien der Konten im Kontenverzeichnis (für das Unterlagenpaket).</summary>
+    public Task<IReadOnlyList<ImportFile>> ImportFilesAsync(TaxReportData report, CancellationToken cancellationToken) =>
+        store.GetImportFilesAsync(report.DirectoryRows.Select(r => r.AccountId).ToList(), cancellationToken);
 
     /// <summary>Konten, für die es im Jahr einen Kontonachweis gibt (Verkäufe, Einkünfte, Futures oder Bestand zum 31.12.).</summary>
     public async Task<IReadOnlyList<(Guid Id, string Name)>> AccountsWithActivityAsync(TaxRunRequest request, CancellationToken cancellationToken) =>
