@@ -4,12 +4,15 @@ using KryptoSteuer.Domain.Ledger;
 namespace KryptoSteuer.Api.Endpoints;
 
 public sealed record CreateAccountRequest(
-    string Name, AccountType Type, string Platform, string? Country, string? SubAccount);
+    string Name, AccountType Type, string Platform, string? Country, string? SubAccount, string? Identifier = null);
+
+/// <summary>Stammdaten ändern; fehlende Felder bleiben unverändert, leere Zeichenkette leert das Feld.</summary>
+public sealed record UpdateAccountRequest(string? Country, string? Identifier);
 
 public sealed record AccountResponse(
-    Guid Id, string Name, AccountType Type, string Platform, string? Country, string? SubAccount)
+    Guid Id, string Name, AccountType Type, string Platform, string? Country, string? SubAccount, string? Identifier)
 {
-    public static AccountResponse From(Account a) => new(a.Id, a.Name, a.Type, a.Platform, a.Country, a.SubAccount);
+    public static AccountResponse From(Account a) => new(a.Id, a.Name, a.Type, a.Platform, a.Country, a.SubAccount, a.Identifier);
 }
 
 public static class AccountEndpoints
@@ -31,7 +34,7 @@ public static class AccountEndpoints
                 try
                 {
                     var account = await accounts.CreateAsync(
-                        request.Name, request.Type, request.Platform, request.Country, request.SubAccount, cancellationToken);
+                        request.Name, request.Type, request.Platform, request.Country, request.SubAccount, cancellationToken, request.Identifier);
                     return Results.Created($"/api/accounts/{account.Id}", AccountResponse.From(account));
                 }
                 catch (AccountConflictException ex)
@@ -44,6 +47,15 @@ public static class AccountEndpoints
             .Produces<AccountResponse>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPatch("/{id:guid}", async (Guid id, UpdateAccountRequest request, AccountUseCases accounts, CancellationToken cancellationToken) =>
+                await accounts.UpdateDetailsAsync(id, request.Country, request.Identifier, cancellationToken) is { } account
+                    ? Results.Ok(AccountResponse.From(account))
+                    : Results.NotFound())
+            .WithName("UpdateAccount")
+            .WithSummary("Land und Kennung (Kunden-ID, Depotnummer, Wallet-Adresse) eines Kontos ändern")
+            .Produces<AccountResponse>()
+            .Produces(StatusCodes.Status404NotFound);
 
         group.MapDelete("/{id:guid}", async (Guid id, AccountUseCases accounts, CancellationToken cancellationToken) =>
                 await accounts.DeleteAsync(id, cancellationToken) switch

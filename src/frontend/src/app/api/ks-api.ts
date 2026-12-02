@@ -47,6 +47,11 @@ export class KsApi {
     return this.http.post<Account>('/api/accounts', request);
   }
 
+  /** Ändert Land oder Kennung; nicht übergebene Felder bleiben unverändert. */
+  updateAccount(id: string, changes: { country?: string; identifier?: string }): Observable<Account> {
+    return this.http.patch<Account>(`/api/accounts/${id}`, changes);
+  }
+
   deleteAccount(id: string): Observable<void> {
     return this.http.delete<void>(`/api/accounts/${id}`);
   }
