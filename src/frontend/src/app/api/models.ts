@@ -9,6 +9,8 @@ export interface Account {
   platform: string;
   country: string | null;
   subAccount: string | null;
+  /** Kunden-ID, Depotnummer oder Wallet-Adresse fürs Kontenverzeichnis. */
+  identifier?: string | null;
 }
 
 export interface CreateAccountRequest {
@@ -302,4 +304,5 @@ export interface AccountStats {
   years: number[];
   imports: number;
   lastImportAtUtc: string | null;
+  identifier?: string | null;
 }

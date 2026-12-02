@@ -7,6 +7,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Hinzugefügt
 
+- Unterlagenpaket fürs Finanzamt (`/api/tax/filings/{id}/zip`): Anschreiben mit Ergebnis, Konten und Anlagenverzeichnis, Gesamtreport, Kontonachweise,
+  Tabellen, unveränderte Originaldateien (`Rohdaten/`) und `Pruefsummen-SHA256.txt`.
+- Steuerreport (PDF, Excel): Kontenverzeichnis, Transfers zwischen eigenen Konten, Bestandsentwicklung je Konto und Coin, Kursnachweis aller verwendeten
+  EUR-Kurse, Verfahrensdokumentation; Einzelaufstellung mit „Anschaffung (ID)“ je Verkauf; Behandlung und Arten im Klartext.
+- Konto-Kennung (Kunden-ID, Depotnummer, Wallet-Adresse): Feld am Konto (Migration `AccountIdentifier`, `PATCH /api/accounts/{id}`), Eingabe im Schritt
+  „Zusatzangaben“ mit Hinweis auf fehlende Kennungen.
+
 - Bitvavo als bekannte Börse: Importer `bitvavo-csv` (Kauf, Verkauf, Tausch gegen Stablecoins, Ein- und Auszahlungen, Staking; Zeitzone der Datei mit Sommer-/Winterzeit; stornierte Zeilen ignoriert,
   unbekannte zur Prüfung) und „+ Bitvavo“ mit Export-Hilfe in der Formularstrecke. Mit synthetischen Daten getestet, mit einem echten Export noch nicht.
 - Ein Dokument je Börse: **Kontonachweis** (PDF, Excel, CSV) mit nur den Buchungen eines Kontos (`?account=`), ZIP mit Gesamtreport und allen Kontonachweisen
@@ -17,6 +24,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - Bericht (PDF, Excel): Zusammenfassung zeigt andere private Veräußerungsgeschäfte und den Verlustvortrag (eigene Angabe, verrechnet, verbleibend).
 
 ### Geändert
+
+- ZIP heißt jetzt `Steuerunterlagen-Krypto-{jahr}.zip` mit nummerierten Dateien; CSV-Einzelaufstellung hat am Ende die Spalte „Anschaffung (ID)“.
+- Spalte „Behandlung“ und die Arten von Einkünften und Futures stehen auf Deutsch statt als interne Namen.
 
 - CSV-Einzelaufstellung: neue Spalte „davon Kaufgebühren EUR“ nach „Anschaffungskosten EUR“; im Excel sind die Spalten Gewinn und Steuerpflichtig dadurch verschoben.
 

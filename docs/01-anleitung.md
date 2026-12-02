@@ -34,9 +34,12 @@ Haben sich die Daten seit dem Speichern geändert (neuer Import, Kurse, Entschei
 6. **Zusammenfassung:** alle Angaben mit „Ändern“-Knöpfen, das Ergebnis je Anlage und die **Aufschlüsselung je Konto** mit Gesamtsumme.
    **Speichern** legt die Meldung als festen Stand ab; mit offenen Punkten heißt der Knopf „Als Entwurf speichern“.
 
-Nach dem Speichern öffnet sich die Meldung mit den Downloads. **„Alle Dokumente (ZIP)“** enthält den Gesamtreport (PDF, Excel, CSV) und
-**einen Kontonachweis je Börse** (z. B. `Kontonachweis-2025-Bitget.pdf`); einzeln gibt es die Nachweise unter „Ein Nachweis je Börse“.
-Hänge den Gesamtreport und die Kontonachweise deiner Steuererklärung an (Details: `docs/06-berichte.md`). Kauf- und Verkaufsgebühren sind bereits abgezogen
+Nach dem Speichern öffnet sich die Meldung mit den Downloads. Das **Unterlagenpaket (ZIP)** enthält ein Anschreiben ans Finanzamt, den Gesamtreport,
+**einen Kontonachweis je Börse** (z. B. `03-Kontonachweis-2025-Bitget.pdf`), Excel/CSV, die unveränderten Originaldateien und SHA-256-Prüfsummen.
+Gib die Meldung erst ab, wenn sie „final“ ist (keine offenen Punkte). Details: `docs/06-berichte.md`.
+
+Im Schritt **Zusatzangaben** trägst du je Konto eine **Kennung** ein (Kunden-ID/UID der Börse, Depotnummer oder Wallet-Adresse). Sie erscheint im
+Kontenverzeichnis und im Anschreiben, damit das Finanzamt die Konten dir zuordnen kann. Kauf- und Verkaufsgebühren sind bereits abgezogen
 und in der Einzelaufstellung je Verkauf ausgewiesen. „Als Vorlage für eine neue Meldung“ übernimmt die Angaben in eine neue Strecke.
 
 ## 4. Konten und Bestand

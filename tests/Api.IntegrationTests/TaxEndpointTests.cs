@@ -195,7 +195,8 @@ public sealed class TaxEndpointTests : IAsyncLifetime
 
         using var wb = await Workbook("?name=Erika%20Muster");
         wb.Worksheets.Select(w => w.Name).Should().Equal(
-            "Deckblatt", "Zusammenfassung", "Konten", "Veräußerungen", "Laufende Einkünfte", "Futures je Monat", "Futures", "Bestand 31.12.", "Korrekturen", "Quellen");
+            "Deckblatt", "Zusammenfassung", "Kontenverzeichnis", "Konten", "Veräußerungen", "Laufende Einkünfte", "Futures je Monat", "Futures", "Transfers",
+            "Bestandsentwicklung", "Bestand 31.12.", "Kurse", "Korrekturen", "Quellen", "Verfahren");
         var cover = wb.Worksheet("Deckblatt");
         cover.CellsUsed().Select(c => c.GetString()).Should().Contain(s => s.StartsWith("ENTWURF", StringComparison.Ordinal));
         cover.CellsUsed().Select(c => c.GetString()).Should().Contain("Erika Muster");

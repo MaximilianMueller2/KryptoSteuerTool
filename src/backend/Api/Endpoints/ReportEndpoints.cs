@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text;
 using KryptoSteuer.Application.Reports;
 using KryptoSteuer.Application.Tax;
@@ -65,27 +66,58 @@ public static class ReportEndpoints
         filing.MapGet("/zip", async (Guid id, TaxRunService runs, ReportService service, CancellationToken ct) =>
             {
                 if (await FilingReport(id, null, runs, service, ct) is not { } total) return Results.NotFound();
-                using var buffer = new MemoryStream();
-                using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
-                {
-                    void Add(string name, byte[] content)
-                    {
-                        var entry = zip.CreateEntry(name, CompressionLevel.Optimal);
-                        using var stream = entry.Open();
-                        stream.Write(content);
-                    }
+                var year = total.Cover.Year;
 
-                    Add(FileName("Steuerreport", total, "pdf"), PdfReportRenderer.Render(total));
-                    Add(FileName("Steuerreport", total, "xlsx"), XlsxReportRenderer.Render(total));
-                    Add(FileName("Einzelaufstellung", total, "csv"), Csv(total));
-                    foreach (var account in total.AccountRows)
-                        if (await FilingReport(id, account.AccountId, runs, service, ct) is { } scoped)
-                            Add(FileName("Steuerreport", scoped, "pdf"), PdfReportRenderer.Render(scoped));
+                // Reihenfolge wie im Anlagenverzeichnis: Anschreiben, Gesamtreport, Kontonachweise, Tabellen, Rohdaten, Prüfsummen.
+                var entries = new List<(string Name, string Description, byte[] Content)>
+                {
+                    ($"02-Steuerreport-{year}-Gesamt.pdf", "Steuerreport mit allen Konten, Einzelaufstellung, Kursnachweis und Verfahrensdokumentation",
+                        PdfReportRenderer.Render(total)),
+                };
+                var number = 3;
+                var accounts = total.DirectoryRows.Where(a => a.TransactionsInYear > 0).Select(a => (a.AccountId, a.Account))
+                    .Concat(total.AccountRows.Select(a => (a.AccountId, a.Account)))
+                    .DistinctBy(a => a.AccountId).OrderBy(a => a.Account, StringComparer.Ordinal);
+                foreach (var (accountId, account) in accounts)
+                    if (await FilingReport(id, accountId, runs, service, ct) is { } scoped)
+                        entries.Add(($"{number++:00}-{FileName("Steuerreport", scoped, "pdf")}", $"Kontonachweis {account}: nur die Buchungen dieses Kontos", PdfReportRenderer.Render(scoped)));
+                entries.Add(($"Tabellen/{FileName("Steuerreport", total, "xlsx")}", "Steuerreport als Excel-Tabelle (alle Abschnitte, Beträge als Zahlen)", XlsxReportRenderer.Render(total)));
+                entries.Add(($"Tabellen/{FileName("Einzelaufstellung", total, "csv")}", "Einzelaufstellung aller Veräußerungen als CSV", Csv(total)));
+
+                var names = total.DirectoryRows.ToDictionary(a => a.AccountId, a => Safe(a.Account));
+                var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var file in await service.ImportFilesAsync(total, ct))
+                {
+                    var folder = names.GetValueOrDefault(file.AccountId, "Konto");
+                    var baseName = Path.GetFileName(file.FileName.Replace('\\', '/'));
+                    if (string.IsNullOrWhiteSpace(baseName)) baseName = file.Source;
+                    var path = $"Rohdaten/{folder}/{baseName}";
+                    for (var n = 2; !used.Add(path); n++)
+                        path = $"Rohdaten/{folder}/{Path.GetFileNameWithoutExtension(baseName)}-{n}{Path.GetExtension(baseName)}";
+                    entries.Add((path, $"Originaldatei der Plattform ({file.Source}), unverändert", file.Content));
                 }
 
-                return Results.File(buffer.ToArray(), "application/zip", $"Steuermeldung-{total.Cover.Year}.zip");
+                var letter = CoverLetterRenderer.Render(total,
+                    [.. entries.Select(e => new ReportEnclosure(e.Name, e.Description)),
+                     new ReportEnclosure("Pruefsummen-SHA256.txt", "SHA-256-Prüfsummen aller Dateien (prüfbar mit „sha256sum -c“)")]);
+                entries.Insert(0, ($"01-Anschreiben-{year}.pdf", "Anschreiben", letter));
+
+                var sums = new StringBuilder();
+                foreach (var e in entries) sums.Append(Convert.ToHexStringLower(SHA256.HashData(e.Content))).Append("  ").Append(e.Name).Append('\n');
+                entries.Add(("Pruefsummen-SHA256.txt", "Prüfsummen", Encoding.UTF8.GetBytes(sums.ToString())));
+
+                using var buffer = new MemoryStream();
+                using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
+                    foreach (var e in entries)
+                    {
+                        using var stream = zip.CreateEntry(e.Name, CompressionLevel.Optimal).Open();
+                        stream.Write(e.Content);
+                    }
+
+                return Results.File(buffer.ToArray(), "application/zip", $"Steuerunterlagen-Krypto-{year}.zip");
             })
-            .WithName("FilingZip").WithSummary("Alle Dokumente einer Meldung: Gesamtbericht (PDF, Excel, CSV) und je Konto ein PDF");
+            .WithName("FilingZip")
+            .WithSummary("Unterlagenpaket einer Meldung: Anschreiben, Gesamtreport, Kontonachweise, Tabellen, Original-Importdateien und SHA-256-Prüfsummen");
 
         return app;
     }
@@ -99,9 +131,14 @@ public static class ReportEndpoints
     private static string FileName(string kind, TaxReportData d, string extension)
     {
         if (d.Scope is not null && kind == "Steuerreport") kind = "Kontonachweis";
-        var scope = d.Scope?.Name ?? "Gesamt";
-        var safe = string.Join('-', new string(scope.Select(ch => char.IsLetterOrDigit(ch) ? ch : ' ').ToArray()).Split(' ', StringSplitOptions.RemoveEmptyEntries));
-        return $"{kind}-{d.Cover.Year}-{(safe.Length == 0 ? "Konto" : safe)}.{extension}";
+        return $"{kind}-{d.Cover.Year}-{Safe(d.Scope?.Name ?? "Gesamt")}.{extension}";
+    }
+
+    /// <summary>Dateiname ohne Sonderzeichen, z. B. „Trade-Republic“.</summary>
+    private static string Safe(string name)
+    {
+        var safe = string.Join('-', new string(name.Select(ch => char.IsLetterOrDigit(ch) ? ch : ' ').ToArray()).Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        return safe.Length == 0 ? "Konto" : safe;
     }
 
     private static async Task<TaxReportData?> FilingReport(Guid id, Guid? account, TaxRunService runs, ReportService service, CancellationToken ct)

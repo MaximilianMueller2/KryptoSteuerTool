@@ -21,11 +21,27 @@ Werbungskosten § 22, Reform-Schalter, Name):
 | `GET /api/tax/filings`, `GET /api/tax/filings/{id}` | Liste bzw. Detail mit gespeichertem Ergebnis und `dataChanged` |
 | `GET /api/tax/filings/{id}/pdf`, `.../xlsx`, `.../csv` | Gesamtreport zur Meldung |
 | `GET /api/tax/filings/{id}/pdf?account={kontoId}` (ebenso `xlsx`, `csv`) | **Kontonachweis**: nur die Buchungen dieser Börse/Wallet |
-| `GET /api/tax/filings/{id}/zip` | alle Dokumente: `Steuerreport-{jahr}-Gesamt.pdf/.xlsx`, `Einzelaufstellung-{jahr}-Gesamt.csv` und `Kontonachweis-{jahr}-{Konto}.pdf` je Konto mit Buchungen |
+| `GET /api/tax/filings/{id}/zip` | **Unterlagenpaket** fürs Finanzamt (siehe unten) |
 | `DELETE /api/tax/filings/{id}` | Meldung löschen (Audit-Eintrag; Buchungen bleiben) |
 
 Eine Meldung speichert Parameter, Eingabe-Hash und Ergebnis-Snapshot. `dataChanged` vergleicht den Hash mit dem aktuellen Datenstand des Jahres; der Bericht wird
 immer aus dem aktuellen Datenstand erzeugt, deshalb weist die Oberfläche auf geänderte Daten hin („Neu erstellen“).
+
+## Unterlagenpaket fürs Finanzamt (ZIP)
+
+Ziel: Das Finanzamt kann jede Zahl ohne Rückfrage nachvollziehen – vom Ergebnis über die einzelne Veräußerung bis zur Originalzeile der Börse.
+
+| Datei | Inhalt |
+|---|---|
+| `01-Anschreiben-{jahr}.pdf` | Begleitschreiben: Ergebnis je Anlage, Konten mit Kennung, Ermittlung in Kürze, Anlagenverzeichnis. Bei offenen Punkten rot als ENTWURF markiert. |
+| `02-Steuerreport-{jahr}-Gesamt.pdf` | Gesamtreport mit allen Abschnitten (unten) |
+| `03-…`, `04-…` `Kontonachweis-{jahr}-{Konto}.pdf` | ein Nachweis je Konto mit Buchungen im Jahr oder Beitrag zum Ergebnis |
+| `Tabellen/Steuerreport-{jahr}-Gesamt.xlsx`, `Tabellen/Einzelaufstellung-{jahr}-Gesamt.csv` | dieselben Daten als Tabellen |
+| `Rohdaten/{Konto}/{Datei}` | alle festgeschriebenen Originaldateien der Konten (CSV-Exporte, Bitget-API-Abrufe), byte-gleich |
+| `Pruefsummen-SHA256.txt` | SHA-256 jeder Datei im Paket, prüfbar mit `sha256sum -c Pruefsummen-SHA256.txt` |
+
+Die **Kennung** je Konto (Kunden-ID/UID, Depotnummer, Wallet-Adresse) pflegt man im Schritt „Zusatzangaben“ der Formularstrecke
+(`PATCH /api/accounts/{id}` mit `identifier`, `country`). Sie steht im Kontenverzeichnis, im Anschreiben und auf dem Deckblatt des Kontonachweises.
 
 ## Ein Dokument je Börse (Kontonachweis)
 
@@ -51,12 +67,28 @@ und **„Verkaufsgebühren“** aus; die Zusammenfassung zeigt beide Summen für
    Offene Befunde machen den Bericht zum **Entwurf**; erst ohne offene Befunde steht dort „final“.
 2. **Zusammenfassung zum Eintragen:** Anlage SO (§ 23 und § 22 Nr. 3) mit Hinweis zur Freigrenze, Anlage KAP (Futures) und ein Hinweis zu Wertpapieren.
    Danach die **Aufschlüsselung je Konto** (nur Gesamtreport).
-3. **Einzelaufstellung** aller Veräußerungen des Jahres mit Kauf- und Verkaufsgebühren.
+   Außerdem das **Kontenverzeichnis**: Konto, Plattform, Land, Art, Kennung, Zeitraum der Daten, Buchungen im Jahr, Datenquellen.
+3. **Einzelaufstellung** aller Veräußerungen des Jahres mit Kauf- und Verkaufsgebühren, Behandlung im Klartext, Verkaufs-ID und **Anschaffung (ID)**
+   (die Buchung, mit der das verbrauchte Lot angeschafft wurde; bei Transfers die ursprüngliche Anschaffung).
 4. **Laufende Einkünfte** je Zufluss mit Kurs und Quelle.
 4a. **Futures je Monat** (realisiert, Funding, Gebühren, Liquidationen, netto) und im Excel zusätzlich jede einzelne Futures-Buchung.
 5. **Bestand zum 31.12.** je Konto mit Lots, Restkosten, Regime Alt/Neu und „steuerfrei ab“.
+5a. **Transfers zwischen eigenen Konten:** Datum, Coin, von/nach, gesendet/angekommen, Netzwerkgebühr, Zuordnung (automatisch mit Konfidenz oder Entscheidung
+   mit Begründung) und die IDs beider Seiten.
+5b. **Bestandsentwicklung** je Konto und Coin aus den Buchungen: Anfang 01.01. + Käufe/Tausch + Zuflüsse + Einzahlungen − Verkäufe/Tausch − Auszahlungen − Gebühren
+   ± Futures = Ende 31.12., daneben der Bestand laut Berechnung (Lots). Abweichungen werden mit Hinweis markiert (z. B. Eingang ohne Gegenstück; Futures-Konten).
+   Eingänge aus Entscheidungen „Transfer auf eigenes Konto“ zählen im Zielkonto als Einzahlung. Ohne Fiat und Wertpapiere.
+5c. **Kursnachweis** (nur Gesamtreport): jeder verwendete EUR-Kurs mit Kursdatum, Quelle, Anzahl und Zeitraum der Verwendung
+   (die Engine zeichnet jede Kursabfrage über `RecordingPriceBook` auf).
 6. **Manuelle Korrekturen** aus dem Audit-Log (Entscheidungen der Review-Queue) mit Begründung.
 7. **Quellen:** festgeschriebene Importdateien mit SHA-256 und Zeitraum der Buchungen.
+8. **Verfahrensdokumentation:** wie Daten erfasst und Ergebnisse ermittelt wurden (Datenerfassung und Unveränderbarkeit, Zeitpunkte und Haltefrist,
+   Verbrauchsfolge, Tausch, Gebühren, Transfers, Einkünfte, Futures, Kurse, Freigrenzen, Vollständigkeit, Rechenweise). Der Text folgt den tatsächlichen
+   Einstellungen der Berechnung (`ProcedureDocumentation`). Im Excel als Blatt „Verfahren“.
+
+Excel-Blätter: Deckblatt, Zusammenfassung, Kontenverzeichnis, Konten (nur gesamt), Veräußerungen, Laufende Einkünfte, Futures je Monat, Futures, Transfers,
+Bestandsentwicklung, Bestand 31.12., Kurse (nur gesamt), Korrekturen, Quellen, Verfahren. Datenblätter sind reine Tabellen ohne Erläuterungszeilen.
+Arten (Einkünfte, Futures) und Behandlung stehen auf Deutsch im Klartext.
 
 ## Regeln
 
@@ -72,4 +104,5 @@ und **„Verkaufsgebühren“** aus; die Zusammenfassung zeigt beide Summen für
 ## Noch offen
 
 - Wertpapiere (P20): nur ein Hinweistext, keine Auswertung. Reform-Abschnitt (Neu-Krypto) fehlt im Bericht, solange der Regelsatz aus ist.
+- Wallet-Adressen einzelner Auszahlungen stehen nur in den Rohdaten (z. B. Bitvavo-Spalte „Address“), nicht in einer eigenen Spalte.
 - ELSTER-Ausfüllhilfe mit Zeilennummern je Vordruck und Kopier-Knopf (P26) folgt; die Zeilen müssen vorher mit dem amtlichen Vordruck abgeglichen werden.
