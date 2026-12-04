@@ -66,15 +66,16 @@ public sealed class TaxRunService(ITaxDataStore store, IAccountRepository accoun
 
         var diff = previous?.ResultSnapshotJson is null ? null : Diff(previous.ResultSnapshotJson, snapshotJson);
         return Build(run.Id, run.TaxYear, run.StartedAtUtc, run.RuleSetVersion, computed, diff,
-            previous is not null && previous.InputHash == computed.InputHash && diff is { Count: 0 }, byAccount);
+            previous is not null && previous.InputHash == computed.InputHash && diff is { Count: 0 }, byAccount, names);
     }
 
     /// <summary>Rechnet ein Jahr wie ein Lauf, speichert aber nichts (Vorschau in der Formularstrecke).</summary>
     public async Task<TaxRunResult> PreviewAsync(TaxRunRequest request, CancellationToken cancellationToken)
     {
         var computed = await ComputeAsync(request, cancellationToken, throughYearEnd: true);
-        var byAccount = Breakdown(request.Year, computed, await AccountNamesAsync(cancellationToken));
-        return Build(Guid.Empty, request.Year, clock.GetUtcNow(), RuleSetLabel(computed.Input), computed, null, false, byAccount);
+        var names = await AccountNamesAsync(cancellationToken);
+        var byAccount = Breakdown(request.Year, computed, names);
+        return Build(Guid.Empty, request.Year, clock.GetUtcNow(), RuleSetLabel(computed.Input), computed, null, false, byAccount, names);
     }
 
     public async Task<TaxRunResult?> GetAsync(Guid id, CancellationToken cancellationToken)
@@ -85,8 +86,47 @@ public sealed class TaxRunService(ITaxDataStore store, IAccountRepository accoun
         // Der gespeicherte Snapshot ist das Ergebnis; die Anfrage steht in den Parametern.
         var request = RequestOf(run);
         var computed = await ComputeAsync(request, cancellationToken, throughYearEnd: true);
-        var byAccount = Breakdown(request.Year, computed, await AccountNamesAsync(cancellationToken));
-        return Build(run.Id, run.TaxYear, run.StartedAtUtc, run.RuleSetVersion, computed, null, computed.InputHash == run.InputHash, byAccount);
+        var names = await AccountNamesAsync(cancellationToken);
+        var byAccount = Breakdown(request.Year, computed, names);
+        return Build(run.Id, run.TaxYear, run.StartedAtUtc, run.RuleSetVersion, computed, null, computed.InputHash == run.InputHash, byAccount, names);
+    }
+
+    /// <summary>
+    /// Verlustvortrag § 23 für <paramref name="request"/>.Year aus den importierten Daten: Ab dem ersten Datenjahr wird jedes Vorjahr mit
+    /// denselben Einstellungen gerechnet und der verbleibende Verlust fortgeschrieben. Andere private Veräußerungsgeschäfte und ein von Hand
+    /// eingetragener Vortrag (z. B. aus einem Feststellungsbescheid für die Zeit vor den Daten) kommen aus der zuletzt gespeicherten
+    /// Steuermeldung des jeweiligen Jahres. Maßgeblich bleibt der Feststellungsbescheid des Finanzamts.
+    /// </summary>
+    public async Task<LossCarryResult> LossCarryAsync(TaxRunRequest request, CancellationToken cancellationToken)
+    {
+        var transactions = await store.GetTransactionsAsync(cancellationToken);
+        if (transactions.Count == 0) return new LossCarryResult(request.Year, 0m, null, [], 0);
+        var firstYear = transactions.Min(t => KryptoSteuer.TaxEngine.Time.BerlinTime.YearOf(t.TimestampUtc));
+        if (firstYear >= request.Year) return new LossCarryResult(request.Year, 0m, firstYear, [], 0);
+
+        var saved = (await store.ListFilingsAsync(cancellationToken))
+            .GroupBy(r => r.TaxYear)
+            .ToDictionary(g => g.Key, g => RequestOf(g.OrderBy(r => r.StartedAtUtc).Last()));
+        // Eine Rechnung bis zum Ende des Vorjahres genügt: Veräußerungen eines Jahres hängen nicht von späteren Buchungen ab.
+        var computed = await ComputeAsync(request with { Year = request.Year - 1, LossCarryForwardInEur = 0m, OtherPrivateSalesGainEur = 0m },
+            cancellationToken, throughYearEnd: true);
+
+        var rows = new List<LossCarryYear>();
+        var carry = 0m;
+        for (var year = firstYear; year < request.Year; year++)
+        {
+            var filing = saved.GetValueOrDefault(year);
+            var fromFiling = filing is { LossCarryForwardInEur: > 0m };
+            var carryIn = fromFiling ? filing!.LossCarryForwardInEur : carry;
+            var summary = YearlyAggregator.Aggregate(computed.Input, computed.Result,
+                new YearInputs(year, filing?.OtherPrivateSalesGainEur ?? 0m, carryIn, 0m, filing?.JointAssessment ?? false)).Section23;
+            var findings = computed.Result.Findings.Count(f => f.TaxYear == year);
+            rows.Add(new LossCarryYear(year, carryIn, fromFiling, summary.NetEur, summary.OtherPrivateSalesEur, summary.TotalGainEur,
+                summary.BelowFreigrenze, summary.LossUsedEur, summary.LossCarryOutEur, findings));
+            carry = summary.LossCarryOutEur;
+        }
+
+        return new LossCarryResult(request.Year, carry, firstYear, rows, rows.Sum(r => r.OpenFindings));
     }
 
     // ---- Steuermeldungen ----
@@ -212,8 +252,9 @@ public sealed class TaxRunService(ITaxDataStore store, IAccountRepository accoun
 
     private static TaxRunResult Build(
         Guid id, int year, DateTimeOffset createdAt, string ruleSet, ComputedRun c, IReadOnlyList<TaxRunDiffEntry>? diff, bool unchanged,
-        IReadOnlyList<AccountBreakdown> byAccount) =>
-        new(id, year, createdAt, ruleSet, c.InputHash, unchanged, c.Counts, c.Summary, c.Result.Findings, diff, IsDraft: c.Result.Findings.Count > 0, byAccount);
+        IReadOnlyList<AccountBreakdown> byAccount, IReadOnlyDictionary<Guid, string> names) =>
+        new(id, year, createdAt, ruleSet, c.InputHash, unchanged, c.Counts, c.Summary, c.Result.Findings, diff, IsDraft: c.Result.Findings.Count > 0, byAccount,
+            NonCryptoSummary.Build(year, c.Input.Transactions, c.Input.Assets, names));
 
     private static string RuleSetLabel(TaxEngineInput input) =>
         $"{input.Law.Id}@{input.Law.Version}" + (input.Settings.ApplyReform2027 ? $"+{input.Reform.Id}@{input.Reform.Version}" : string.Empty);

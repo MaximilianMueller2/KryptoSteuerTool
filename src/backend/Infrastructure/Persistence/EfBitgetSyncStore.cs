@@ -35,6 +35,15 @@ public sealed class EfBitgetSyncStore(AppDbContext db) : IBitgetSyncStore
         await db.SyncStates.AsNoTracking().Where(s => s.AccountId == accountId)
             .ToDictionaryAsync(s => s.Endpoint, s => s.LastSuccessfulUntilUtc, cancellationToken);
 
+    public async Task<bool> SetAccountIdentifierIfEmptyAsync(Guid accountId, string identifier, CancellationToken cancellationToken)
+    {
+        var account = await db.Accounts.FirstOrDefaultAsync(a => a.Id == accountId, cancellationToken);
+        if (account is null || !string.IsNullOrWhiteSpace(account.Identifier)) return false;
+        account.Identifier = identifier;
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
     public async Task SetSyncStatesAsync(
         Guid accountId, IReadOnlyDictionary<string, DateTimeOffset> states, CancellationToken cancellationToken)
     {

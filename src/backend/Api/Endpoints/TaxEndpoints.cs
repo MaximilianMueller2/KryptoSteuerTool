@@ -29,6 +29,13 @@ public static class TaxEndpoints
             .Produces<TaxRunResult>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
+        tax.MapPost("/loss-carry", async (TaxRunRequest request, TaxRunService service, CancellationToken cancellationToken) =>
+                ValidYear(request.Year) ? Results.Ok(await service.LossCarryAsync(request, cancellationToken)) : InvalidYear())
+            .WithName("ComputeLossCarry")
+            .WithSummary("Verlustvortrag § 23 zu Beginn des Jahres aus den Vorjahren der importierten Daten berechnen")
+            .Produces<LossCarryResult>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
         tax.MapPost("/preview", async (TaxRunRequest request, TaxRunService service, CancellationToken cancellationToken) =>
                 ValidYear(request.Year) ? Results.Ok(await service.PreviewAsync(request, cancellationToken)) : InvalidYear())
             .WithName("PreviewTax")

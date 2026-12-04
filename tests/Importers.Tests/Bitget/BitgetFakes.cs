@@ -30,6 +30,14 @@ internal sealed class InMemoryBitgetSyncStore(InMemoryImportStore importStore) :
     public Dictionary<Guid, ExchangeCredential> Credentials { get; } = [];
     public Dictionary<Guid, Dictionary<string, DateTimeOffset>> States { get; } = [];
     public List<(Guid AccountId, IReadOnlyList<BalanceMismatch> Mismatches)> AppliedMismatches { get; } = [];
+    public Dictionary<Guid, string> Identifiers { get; } = [];
+
+    public Task<bool> SetAccountIdentifierIfEmptyAsync(Guid accountId, string identifier, CancellationToken cancellationToken)
+    {
+        if (Identifiers.ContainsKey(accountId)) return Task.FromResult(false);
+        Identifiers[accountId] = identifier;
+        return Task.FromResult(true);
+    }
 
     public Task<ExchangeCredential?> GetCredentialAsync(Guid accountId, CancellationToken cancellationToken) =>
         Task.FromResult(Credentials.GetValueOrDefault(accountId));

@@ -244,6 +244,10 @@ erwarten, wenn Daten älter als 90 Tage fehlen (dann zuerst den CSV-Import nutze
 | `POST /api/accounts/{id}/bitget/sync` | jetzt synchronisieren |
 | `GET /api/review-items` | offene Einträge der Review-Queue |
 
+**Kontokennung:** Liefert die Kontoabfrage (`/api/v3/account/info` bzw. `/api/v2/spot/account/info`) ein Feld `userId`, setzt die App beim Hinterlegen
+des Keys und bei jedem Sync die Kennung des Kontos auf „UID <userId>“ – nur wenn noch keine eingetragen ist. Die CSV-Exporte (Bitget-Futures,
+Trade Republic, Bitvavo) enthalten keine eigene Konto- oder Kundennummer; dort bleibt die Kennung leer, bis sie von Hand eingetragen wird.
+
 ## Bitget-CSV: Futures-Verlauf (P6)
 
 Code: `Importers/Bitget/BitgetCsvImporter.cs`, `ExportTimeZone.cs`, gemeinsame Zuordnung in `BitgetBooking.cs`.
@@ -377,7 +381,7 @@ unveränderten Rohdaten.
 2. `TRANSFER_DIRECT_DEBIT_INBOUND` hat in der Beispieldatei negative Beträge; die Zuordnung folgt deshalb dem Vorzeichen (Auszahlung).
 3. `STOCKPERK`/`SAVEBACK` werden als Bonus in EUR gebucht, die Anschaffung steckt im folgenden `BUY` mit denselben Kosten.
 4. Die Kapitalmaßnahmen der Beispieldatei (Optionsschein-Ausübung mit Tilgung, Spin-off und dessen Storno) sind absichtlich nicht automatisch
-   verbucht, sondern in der Prüfliste.
+   verbucht. Da sie kein Krypto-Bein haben, blockieren sie die Krypto-Meldung nicht, sondern stehen unter den Nicht-Krypto-Buchungen „zur Prüfung“.
 
 ### Noch nicht abgedeckt
 

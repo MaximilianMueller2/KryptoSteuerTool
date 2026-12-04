@@ -26,6 +26,7 @@ public static class XlsxReportRenderer
         Transfers(wb.AddWorksheet("Transfers"), data);
         Movements(wb.AddWorksheet("Bestandsentwicklung"), data);
         Holdings(wb.AddWorksheet("Bestand 31.12."), data);
+        NonCrypto(wb.AddWorksheet("Nicht-Krypto"), data);
         if (data.Scope is null) Prices(wb.AddWorksheet("Kurse"), data);
         Audit(wb.AddWorksheet("Korrekturen"), data);
         Sources(wb.AddWorksheet("Quellen"), data);
@@ -388,6 +389,25 @@ public static class XlsxReportRenderer
         }
 
         if (d.TransferRows.Count == 0) ws.Cell(2, 1).Value = "Keine Transfers zwischen eigenen Konten in diesem Jahr.";
+        ws.SheetView.FreezeRows(1);
+        ws.Columns().AdjustToContents();
+    }
+
+    private static void NonCrypto(IXLWorksheet ws, TaxReportData d)
+    {
+        Header(ws, 1, "Konto", "Bereich", "Buchungen", "Euro-Eingänge", "Euro-Ausgänge");
+        var row = 2;
+        foreach (var r in d.NonCryptoRows)
+        {
+            ws.Cell(row, 1).Value = r.Account;
+            ws.Cell(row, 2).Value = r.Category;
+            ws.Cell(row, 3).Value = r.Count;
+            Eur(ws.Cell(row, 4), r.EurInEur);
+            Eur(ws.Cell(row, 5), r.EurOutEur);
+            row++;
+        }
+
+        if (d.NonCryptoRows.Count == 0) ws.Cell(2, 1).Value = "Keine Buchungen ohne Krypto-Bezug in diesem Jahr.";
         ws.SheetView.FreezeRows(1);
         ws.Columns().AdjustToContents();
     }

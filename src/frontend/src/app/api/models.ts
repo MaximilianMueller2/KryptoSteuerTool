@@ -160,6 +160,40 @@ export interface TaxRunResult {
   diffToPrevious: { path: string; before: string | null; after: string | null }[] | null;
   isDraft: boolean;
   byAccount: AccountBreakdown[];
+  /** Buchungen ohne Krypto-Bezug (Wertpapiere, Dividenden, Zinsen, Euro-Bewegungen); nicht Teil der Berechnung. */
+  nonCrypto?: NonCryptoRow[] | null;
+}
+
+export interface NonCryptoRow {
+  accountId: string;
+  account: string;
+  category: string;
+  count: number;
+  eurInEur: number;
+  eurOutEur: number;
+}
+
+/** Ein Vorjahr in der Fortschreibung des Verlustvortrags (§ 23). */
+export interface LossCarryYear {
+  year: number;
+  carryInEur: number;
+  fromFiling: boolean;
+  cryptoNetEur: number;
+  otherPrivateSalesEur: number;
+  totalGainEur: number;
+  belowFreigrenze: boolean;
+  usedEur: number;
+  carryOutEur: number;
+  openFindings: number;
+}
+
+/** Aus den Daten berechneter Verlustvortrag zu Beginn des Jahres. */
+export interface LossCarryResult {
+  year: number;
+  carryInEur: number;
+  firstDataYear: number | null;
+  years: LossCarryYear[];
+  openFindings: number;
 }
 
 export interface AccountBreakdown {

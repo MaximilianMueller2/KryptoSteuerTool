@@ -45,7 +45,8 @@ public sealed record TaxRunResult(
     IReadOnlyList<ReviewFinding> Findings,
     IReadOnlyList<TaxRunDiffEntry>? DiffToPrevious,
     bool IsDraft,
-    IReadOnlyList<AccountBreakdown> ByAccount);
+    IReadOnlyList<AccountBreakdown> ByAccount,
+    IReadOnlyList<NonCryptoRow>? NonCrypto = null);
 
 /// <summary>Ergebnis eines Steuerjahres je Konto (Broker/Börse), damit sichtbar ist, was jeder Anbieter zur Gesamtrechnung beiträgt. Beträge ungerundet.</summary>
 public sealed record AccountBreakdown(
@@ -64,3 +65,12 @@ public sealed record FilingListItem(
 public sealed record FilingDetail(
     Guid Id, int Year, string? Label, string? TaxpayerName, DateTimeOffset CreatedAtUtc, TaxRunRequest Request, string RuleSet, string InputHash,
     bool DataChanged, FilingResult Result);
+
+/// <summary>Ein Vorjahr in der Fortschreibung des Verlustvortrags § 23. Beträge ungerundet.</summary>
+/// <param name="FromFiling">Der Vortrag zu Jahresbeginn stammt aus einer gespeicherten Steuermeldung (von Hand eingetragen).</param>
+public sealed record LossCarryYear(
+    int Year, decimal CarryInEur, bool FromFiling, decimal CryptoNetEur, decimal OtherPrivateSalesEur, decimal TotalGainEur,
+    bool BelowFreigrenze, decimal UsedEur, decimal CarryOutEur, int OpenFindings);
+
+/// <summary>Aus den Daten berechneter Verlustvortrag zu Beginn von <see cref="Year"/> mit der Herleitung je Vorjahr.</summary>
+public sealed record LossCarryResult(int Year, decimal CarryInEur, int? FirstDataYear, IReadOnlyList<LossCarryYear> Years, int OpenFindings);

@@ -44,6 +44,19 @@ public sealed class TaxEndpointTests : IAsyncLifetime
         (await _client.PostAsync($"/api/imports/{importId}/commit", null)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
+    /// <summary>Eine Prüfbuchung mit Krypto-Bezug (unbekannter Typ in USDT, 2024): macht das Jahr zum Entwurf.</summary>
+    private async Task ImportCryptoReviewItem()
+    {
+        var accountId = (await (await _client.PostAsJsonAsync("/api/accounts", new { name = "Testbörse", type = "Exchange", platform = "Generic", country = "DE" }))
+            .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        using var form = new MultipartFormDataContent();
+        form.Add(new ByteArrayContent(Encoding.UTF8.GetBytes(
+            "id,timestamp,type,asset,amount,counter_asset,counter_amount,fee_asset,fee\nr-1,2024-08-01T09:30:00Z,margin_rebate,USDT,3.2,,,,\n")), "file", "review.csv");
+        form.Add(new StringContent(accountId.ToString()), "accountId");
+        var importId = (await (await _client.PostAsync("/api/imports", form)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        (await _client.PostAsync($"/api/imports/{importId}/commit", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
     [Fact]
     public async Task Run_is_stored_and_second_run_reports_unchanged_input()
     {
@@ -150,6 +163,7 @@ public sealed class TaxEndpointTests : IAsyncLifetime
     public async Task Review_decisions_validate_their_input()
     {
         await ImportTradeRepublic();
+        await ImportCryptoReviewItem();
         var txId = (await OpenReview("UnmatchedTransferOut")).GetProperty("transactionId").GetGuid();
 
         (await _client.PutAsJsonAsync($"/api/review/transfers/{txId}/own-account", new { })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -165,6 +179,7 @@ public sealed class TaxEndpointTests : IAsyncLifetime
     public async Task Acknowledging_a_review_transaction_removes_it_from_the_open_list()
     {
         await ImportTradeRepublic();
+        await ImportCryptoReviewItem();
         var open = await OpenCount("TransactionNeedsReview");
         open.Should().BeGreaterThan(0);
         var txId = (await OpenReview("TransactionNeedsReview")).GetProperty("transactionId").GetGuid();
@@ -185,6 +200,7 @@ public sealed class TaxEndpointTests : IAsyncLifetime
     public async Task Report_pdf_xlsx_and_csv_agree_to_the_cent_and_flag_drafts()
     {
         await ImportTradeRepublic();
+        await ImportCryptoReviewItem();
 
         var pdf = await _client.GetAsync("/api/reports/2024/pdf?name=Erika%20Muster");
         pdf.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -196,7 +212,7 @@ public sealed class TaxEndpointTests : IAsyncLifetime
         using var wb = await Workbook("?name=Erika%20Muster");
         wb.Worksheets.Select(w => w.Name).Should().Equal(
             "Deckblatt", "Zusammenfassung", "Kontenverzeichnis", "Konten", "Veräußerungen", "Laufende Einkünfte", "Futures je Monat", "Futures", "Transfers",
-            "Bestandsentwicklung", "Bestand 31.12.", "Kurse", "Korrekturen", "Quellen", "Verfahren");
+            "Bestandsentwicklung", "Bestand 31.12.", "Nicht-Krypto", "Kurse", "Korrekturen", "Quellen", "Verfahren");
         var cover = wb.Worksheet("Deckblatt");
         cover.CellsUsed().Select(c => c.GetString()).Should().Contain(s => s.StartsWith("ENTWURF", StringComparison.Ordinal));
         cover.CellsUsed().Select(c => c.GetString()).Should().Contain("Erika Muster");

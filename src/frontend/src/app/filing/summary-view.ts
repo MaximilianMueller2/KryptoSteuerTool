@@ -2,7 +2,7 @@ import { Component, computed, input, output } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { AccountBreakdown, AccountStats, TaxRunRequest, YearSummary } from '../api/models';
+import { AccountBreakdown, AccountStats, NonCryptoRow, TaxRunRequest, YearSummary } from '../api/models';
 
 export interface SummaryData {
   year: number;
@@ -13,6 +13,8 @@ export interface SummaryData {
   byAccount: AccountBreakdown[];
   findings: number;
   isDraft: boolean;
+  /** Buchungen ohne Krypto-Bezug, getrennt aufgeführt (nur in der Vorschau). */
+  nonCrypto?: NonCryptoRow[] | null;
 }
 
 /** Übersicht aller Angaben und des Ergebnisses; in der Formularstrecke mit „Ändern“-Knöpfen, bei gespeicherten Meldungen nur lesend. */
@@ -125,6 +127,34 @@ export interface SummaryData {
                 <th class="num">{{ totals().futures | number: '1.2-2' }}</th>
               </tr>
             </tfoot>
+          </table>
+        </div>
+      </section>
+    }
+
+    @if (d.nonCrypto?.length) {
+      <section class="block" data-testid="non-crypto">
+        <h3 i18n="@@summary.nonCrypto">Nicht-Krypto-Buchungen (nicht Teil dieser Berechnung)</h3>
+        <p class="muted" i18n="@@summary.nonCryptoHint">
+          Diese Buchungen sind importiert, zählen aber nicht zu den Krypto-Ergebnissen oben. Wertpapiere, Dividenden und Zinsen gehören in die
+          Anlage KAP; maßgeblich ist dort die Jahressteuerbescheinigung deines Brokers. Euro-Ein- und Auszahlungen sind reine Geldbewegungen.
+        </p>
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th i18n="@@summary.ncAccount">Konto</th><th i18n="@@summary.ncCategory">Bereich</th><th class="num" i18n="@@summary.ncCount">Buchungen</th>
+                <th class="num" i18n="@@summary.ncIn">Euro ein</th><th class="num" i18n="@@summary.ncOut">Euro aus</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of d.nonCrypto; track r.accountId + r.category) {
+                <tr>
+                  <td>{{ r.account }}</td><td>{{ r.category }}</td><td class="num">{{ r.count }}</td>
+                  <td class="num">{{ r.eurInEur | number: '1.2-2' }}</td><td class="num">{{ r.eurOutEur | number: '1.2-2' }}</td>
+                </tr>
+              }
+            </tbody>
           </table>
         </div>
       </section>

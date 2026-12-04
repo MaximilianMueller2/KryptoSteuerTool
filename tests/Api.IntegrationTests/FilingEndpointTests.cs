@@ -43,6 +43,19 @@ public sealed class FilingEndpointTests : IAsyncLifetime
 
     // ---- Konten ----
 
+    /// <summary>Eine Prüfbuchung mit Krypto-Bezug (unbekannter Typ in USDT, 2024): macht das Jahr zum Entwurf.</summary>
+    private async Task ImportCryptoReviewItem()
+    {
+        var accountId = (await (await _client.PostAsJsonAsync("/api/accounts", new { name = "Testbörse", type = "Exchange", platform = "Generic", country = "DE" }))
+            .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        using var form = new MultipartFormDataContent();
+        form.Add(new ByteArrayContent(Encoding.UTF8.GetBytes(
+            "id,timestamp,type,asset,amount,counter_asset,counter_amount,fee_asset,fee\nr-1,2024-08-01T09:30:00Z,margin_rebate,USDT,3.2,,,,\n")), "file", "review.csv");
+        form.Add(new StringContent(accountId.ToString()), "accountId");
+        var importId = (await (await _client.PostAsync("/api/imports", form)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        (await _client.PostAsync($"/api/imports/{importId}/commit", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
     [Fact]
     public async Task Ein_Konto_mit_gleichem_Namen_wird_nicht_doppelt_angelegt()
     {
@@ -89,6 +102,7 @@ public sealed class FilingEndpointTests : IAsyncLifetime
     public async Task Die_Pruefliste_eines_Jahres_enthaelt_keine_Befunde_spaeterer_Jahre()
     {
         await ImportTradeRepublic();
+        await ImportCryptoReviewItem();
 
         var all = await _client.GetFromJsonAsync<JsonElement>("/api/review");
         var y2024 = await _client.GetFromJsonAsync<JsonElement>("/api/review?year=2024");
@@ -121,6 +135,7 @@ public sealed class FilingEndpointTests : IAsyncLifetime
     public async Task Gespeicherte_Meldung_erscheint_in_der_Liste_laesst_sich_herunterladen_und_loeschen()
     {
         await ImportTradeRepublic();
+        await ImportCryptoReviewItem();
 
         var saved = await _client.PostAsJsonAsync("/api/tax/filings", new
         {
@@ -161,6 +176,7 @@ public sealed class FilingEndpointTests : IAsyncLifetime
     public async Task Eine_Meldung_merkt_wenn_sich_die_Daten_danach_geaendert_haben()
     {
         await ImportTradeRepublic();
+        await ImportCryptoReviewItem();
         var id = (await (await _client.PostAsJsonAsync("/api/tax/filings", new { request = new { year = 2024 } })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
 
         // Eine Prüfbuchung aus 2024 bestätigen ändert die Eingabe des Jahres.
