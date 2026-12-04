@@ -56,6 +56,10 @@ const HELP: Record<string, string> = {
               <span class="muted">{{ a.transactions }} <ng-container i18n="@@dataStep.tx">Buchungen insgesamt</ng-container>
                 @if (a.lastImportAtUtc) { · <ng-container i18n="@@dataStep.last">zuletzt importiert</ng-container> {{ a.lastImportAtUtc | date: 'dd.MM.yyyy' }} }</span>
             </div>
+            @if (!a.identifier?.trim()) {
+              <span class="chip warn" [attr.data-testid]="'complete-' + a.name" title="Eintragen in Schritt 5 „Zusatzangaben“ oder unter „Konten und Bestand“"
+                i18n-title="@@dataStep.completeTitle"><mat-icon>badge</mat-icon> <ng-container i18n="@@dataStep.completeInfo">Kennung fehlt</ng-container></span>
+            }
             @if (a.years.includes(draft.year())) {
               <span class="chip ok" data-testid="has-data"><mat-icon>check</mat-icon> <ng-container i18n="@@dataStep.has">Daten für {{ draft.year() }}</ng-container></span>
             } @else {
