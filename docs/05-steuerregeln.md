@@ -74,6 +74,13 @@ Regime (Alt/Neu), damit ein späteres Einschalten nur eine Neuberechnung ist. Ei
 - **Verlustvortrag** (Eingabe aus dem Bescheid über die gesonderte Feststellung): bei Gesamtverlust wächst der Vortrag um den Verlust; bei Gewinn über der Freigrenze wird er bis zur Höhe des Gewinns verrechnet. Tests: Golden 09a, 09b.
   *Annahme:* Die Freigrenze wird auf den Gesamtgewinn **vor** Abzug des Verlustvortrags geprüft; bleibt der Gewinn darunter, bleibt der Vortrag unverändert erhalten. Bitte mit Beraterin bestätigen.
 - Verluste aus Krypto-Veräußerungen sind nur mit Gewinnen aus privaten Veräußerungsgeschäften verrechenbar.
+- **Verlustvortrag aus den Daten** (`TaxRunService.LossCarryAsync`, `POST /api/tax/loss-carry`): Ab dem ersten Jahr mit Buchungen wird jedes Vorjahr mit
+  denselben Einstellungen gerechnet (eine Berechnung bis zum Ende des Vorjahres; Veräußerungen hängen nicht von späteren Buchungen ab) und der Vortrag
+  mit derselben Logik wie oben fortgeschrieben, beginnend bei 0. Gibt es für ein Vorjahr eine gespeicherte Steuermeldung, kommen „andere private
+  Veräußerungsgeschäfte“ und – wenn größer 0 – der dort eingetragene Vortrag zu Jahresbeginn aus ihr (z. B. aus einem Feststellungsbescheid für die Zeit
+  vor den Daten). Offene Befunde der Vorjahre werden mitgezählt. Tests: `LossCarryAndNonCryptoTests`.
+  *Nicht berücksichtigt:* Verlustrücktrag ins Vorjahr (§ 10d Abs. 1, auf den man verzichten kann) und Verluste aus Jahren ohne Daten. Maßgeblich ist der
+  Feststellungsbescheid; der Wert ist nur ein Vorschlag.
 
 ## Futures (Bitget), Termingeschäfte
 
@@ -112,7 +119,9 @@ Die Zeilenabdeckung der TaxEngine liegt bei 99 % (CI-Mindestwert 95 %).
 - Auszahlung ohne importiertes Gegenstück, die auf ein eigenes Konto ging: Der Nutzer wählt ein Zielkonto oder legt ein Wallet an. Die Engine bildet einen
   synthetischen Eingang zum Zeitpunkt der Auszahlung; die Lots wandern mit ursprünglichem Anschaffungsdatum und Kosten (steuerneutral, Haltefrist läuft weiter).
   Annahme: Es kam die volle Menge an, eine Netzwerkgebühr ist nicht bekannt. Spätere Verkäufe vom Zielkonto brauchen dessen Import; ohne ihn bleibt der Bestand dort offen.
-- Geprüfte Buchungen (z. B. Wertpapier-Kapitalmaßnahmen) können bestätigt werden; sie bleiben unberücksichtigt, erzeugen aber keinen Befund mehr.
+- Geprüfte Buchungen können bestätigt werden; sie bleiben unberücksichtigt, erzeugen aber keinen Befund mehr.
+- Prüfbuchungen **ohne Krypto- oder Stablecoin-Bein** (z. B. Wertpapier-Kapitalmaßnahmen, Tilgungen, Euro-Gutschriften) sind kein Befund der
+  Krypto-Berechnung; sie stehen im Bericht unter den Nicht-Krypto-Buchungen. Eine Prüfbuchung ganz ohne Beine bleibt ein Befund.
 - Jede Entscheidung steht im Audit-Log und lässt sich zurücknehmen. Die Rohdaten bleiben unverändert.
 
 ## Annahmen und offene Punkte

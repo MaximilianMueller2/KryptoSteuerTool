@@ -11,6 +11,9 @@ public interface IBitgetSyncStore
 
     Task<bool> DeleteCredentialAsync(Guid accountId, CancellationToken cancellationToken);
 
+    /// <summary>Setzt die Kontokennung (z. B. „UID 123“), wenn das Konto noch keine hat. Eine vorhandene Angabe bleibt unverändert.</summary>
+    Task<bool> SetAccountIdentifierIfEmptyAsync(Guid accountId, string identifier, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<Guid>> AccountsWithCredentialsAsync(string provider, CancellationToken cancellationToken);
 
     Task<IReadOnlyDictionary<string, DateTimeOffset>> GetSyncStatesAsync(Guid accountId, CancellationToken cancellationToken);

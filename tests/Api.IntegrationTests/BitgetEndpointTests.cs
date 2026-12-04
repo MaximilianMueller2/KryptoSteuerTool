@@ -147,6 +147,18 @@ public sealed class BitgetEndpointTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Die_Bitget_UID_wird_als_Kontokennung_uebernommen()
+    {
+        var accountId = await CreateAccount();
+        _bitget.Routes["/api/v2/spot/account/info"] = "{\"userId\":\"4711\",\"authorities\":[\"readonly\"]}";
+
+        (await PutKey(accountId)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var account = (await _client.GetFromJsonAsync<JsonElement>("/api/accounts")).EnumerateArray().Single(a => a.GetProperty("id").GetGuid() == accountId);
+        account.GetProperty("identifier").GetString().Should().Be("UID 4711");
+    }
+
+    [Fact]
     public async Task Abgelehnter_Key_liefert_400_und_wird_nicht_gespeichert()
     {
         var accountId = await CreateAccount();

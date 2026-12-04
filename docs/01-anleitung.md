@@ -31,14 +31,21 @@ Haben sich die Daten seit dem Speichern geändert (neuer Import, Kurse, Entschei
 4. **Prüfen:** offene Punkte des Jahres, nach Art gruppiert und erklärt (z. B. „Auszahlung ohne Ziel“: Ziel wählen – es ist bewusst nichts vorbelegt – und „Als eigenen Transfer bestätigen“; Wertpapier-Buchungen → „Geprüft“).
    Jede Entscheidung steht im Audit-Log und lässt sich zurücknehmen; Rohdaten werden nie verändert.
 5. **Zusatzangaben (optional):** Verlustvortrag aus dem Vorjahr, andere private Verkäufe (z. B. Gold), Werbungskosten für Staking und Co., Reform-Entwurf 2027 (nur Vorschau).
+   Den **Verlustvortrag** rechnet die App selbst aus, wenn deine Daten Vorjahre enthalten (z. B. eine CSV über mehrere Jahre): Sie rechnet jedes Vorjahr ab dem
+   ersten Datenjahr und zeigt die Herleitung (Ergebnis und Vortrag je Jahr). Maßgeblich bleibt der Feststellungsbescheid des Finanzamts; weicht er ab, trag
+   seinen Betrag ein. Ein von Hand eingetragener Wert wird nicht überschrieben („Berechneten Wert übernehmen“ setzt ihn zurück).
 6. **Zusammenfassung:** alle Angaben mit „Ändern“-Knöpfen, das Ergebnis je Anlage und die **Aufschlüsselung je Konto** mit Gesamtsumme.
+   Darunter stehen getrennt die **Nicht-Krypto-Buchungen** (Wertpapiere, Dividenden, Zinsen, Euro-Ein- und Auszahlungen …): importiert, aber nicht Teil
+   der Krypto-Berechnung. Wertpapiere und Kapitalerträge erklärst du über die Jahressteuerbescheinigung deines Brokers (Anlage KAP).
    **Speichern** legt die Meldung als festen Stand ab; mit offenen Punkten heißt der Knopf „Als Entwurf speichern“.
 
 Nach dem Speichern öffnet sich die Meldung mit den Downloads. Das **Unterlagenpaket (ZIP)** enthält ein Anschreiben ans Finanzamt, den Gesamtreport,
 **einen Kontonachweis je Börse** (z. B. `03-Kontonachweis-2025-Bitget.pdf`), Excel/CSV, die unveränderten Originaldateien und SHA-256-Prüfsummen.
 Gib die Meldung erst ab, wenn sie „final“ ist (keine offenen Punkte). Details: `docs/06-berichte.md`.
 
-Im Schritt **Zusatzangaben** trägst du je Konto eine **Kennung** ein (Kunden-ID/UID der Börse, Depotnummer oder Wallet-Adresse). Sie erscheint im
+Im Schritt **Zusatzangaben** trägst du je Konto eine **Kennung** ein (Kunden-ID/UID der Börse, Depotnummer oder Wallet-Adresse). Bei Bitget
+übernimmt die App die UID automatisch, sobald der API-Key hinterlegt ist; CSV-Exporte (Trade Republic, Bitvavo, Bitget-Futures) enthalten keine eigene
+Kontonummer, dort bleibt das Feld leer, bis du es ausfüllst. Sie erscheint im
 Kontenverzeichnis und im Anschreiben, damit das Finanzamt die Konten dir zuordnen kann. Kauf- und Verkaufsgebühren sind bereits abgezogen
 und in der Einzelaufstellung je Verkauf ausgewiesen. „Als Vorlage für eine neue Meldung“ übernimmt die Angaben in eine neue Strecke.
 

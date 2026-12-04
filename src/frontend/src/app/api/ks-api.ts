@@ -15,6 +15,7 @@ import {
   Overview,
   ManualPrice,
   ImportRun,
+  LossCarryResult,
   ReviewList,
   TaxRunRequest,
   TaxRunResult,
@@ -54,6 +55,11 @@ export class KsApi {
 
   deleteAccount(id: string): Observable<void> {
     return this.http.delete<void>(`/api/accounts/${id}`);
+  }
+
+  /** Verlustvortrag zu Beginn des Jahres aus den Vorjahren der importierten Daten. */
+  lossCarry(request: TaxRunRequest): Observable<LossCarryResult> {
+    return this.http.post<LossCarryResult>('/api/tax/loss-carry', request);
   }
 
   previewTax(request: TaxRunRequest): Observable<TaxRunResult> {
