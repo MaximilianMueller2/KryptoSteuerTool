@@ -85,8 +85,11 @@ public sealed record TaxReportData(
     IReadOnlyList<MovementRow>? Movements = null,
     IReadOnlyList<TransferRow>? Transfers = null,
     IReadOnlyList<PriceRow>? Prices = null,
-    IReadOnlyList<ProcedureSection>? Procedure = null)
+    IReadOnlyList<ProcedureSection>? Procedure = null,
+    IReadOnlyList<KryptoSteuer.Application.Tax.NonCryptoRow>? NonCrypto = null)
 {
+    /// <summary>Buchungen ohne Krypto-Bezug (Wertpapiere, Dividenden, Zinsen, Euro-Bewegungen), getrennt aufgeführt und nicht Teil der Berechnung.</summary>
+    public IReadOnlyList<KryptoSteuer.Application.Tax.NonCryptoRow> NonCryptoRows => NonCrypto ?? [];
     public IReadOnlyList<AccountDirectoryRow> DirectoryRows => Directory ?? [];
     public IReadOnlyList<MovementRow> MovementRows => Movements ?? [];
     public IReadOnlyList<TransferRow> TransferRows => Transfers ?? [];

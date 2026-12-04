@@ -25,6 +25,7 @@ const preview = (findings: number) => ({
     { accountId: 'b1', account: 'Bitget', disposals: 0, section23NetEur: 0, incomes: 0, incomeEur: 0, futuresRecords: 4970, futuresNetEur: -1868.48 },
     { accountId: 'a1', account: 'Trade Republic', disposals: 19, section23NetEur: 161.5, incomes: 0, incomeEur: 0, futuresRecords: 0, futuresNetEur: 0 },
   ],
+  nonCrypto: [{ accountId: 'a1', account: 'Trade Republic', category: 'Wertpapiere: Käufe und Verkäufe', count: 12, eurInEur: 300, eurOutEur: 1250.5 }],
 });
 
 describe('FilingWizard', () => {
@@ -82,6 +83,8 @@ describe('FilingWizard', () => {
     expect(text(fixture, 'inputs')).toContain('120,00');
     expect(text(fixture, 'by-account')).toContain('Bitget');
     expect(text(fixture, 'total')).toContain('-1.868,48');
+    expect(text(fixture, 'non-crypto')).toContain('Wertpapiere: Käufe und Verkäufe');
+    expect(text(fixture, 'non-crypto')).toContain('1.250,50');
     expect(text(fixture, 'save')).toContain('Steuermeldung speichern');
 
     const router = TestBed.inject(Router);

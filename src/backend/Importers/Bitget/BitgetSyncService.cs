@@ -75,6 +75,7 @@ public sealed class BitgetSyncService(
         credential.AccountType = accountType;
         credential.PermissionWarnings = probe.Warnings.Count == 0 ? null : string.Join("\n", probe.Warnings);
         await store.SaveCredentialAsync(credential, cancellationToken);
+        await StoreUserIdAsync(accountId, probe, cancellationToken);
 
         return new BitgetKeyCheck(accountType, probe.Warnings);
     }
@@ -101,6 +102,8 @@ public sealed class BitgetSyncService(
             await RecordAsync(credential, to, $"Fehlgeschlagen: {ex.Message}", cancellationToken);
             throw new BitgetSyncException($"Bitget-Zugriff fehlgeschlagen: {ex.Message}");
         }
+
+        await StoreUserIdAsync(accountId, probe, cancellationToken);
 
         var states = await store.GetSyncStatesAsync(accountId, cancellationToken);
         var expected = BitgetFetcher.ExpectedSections(probe.AccountType);
@@ -160,6 +163,12 @@ public sealed class BitgetSyncService(
         await store.ApplyBalanceMismatchesAsync(accountId, mismatches, now, cancellationToken);
         return (mismatches, null);
     }
+
+    /// <summary>Die Bitget-UID ist die Kontokennung fürs Finanzamt; eine vorhandene Angabe des Nutzers bleibt.</summary>
+    private Task StoreUserIdAsync(Guid accountId, BitgetProbeResult probe, CancellationToken cancellationToken) =>
+        probe.UserId is null
+            ? Task.CompletedTask
+            : store.SetAccountIdentifierIfEmptyAsync(accountId, $"UID {probe.UserId}", cancellationToken);
 
     private async Task RecordAsync(ExchangeCredential credential, DateTimeOffset at, string summary, CancellationToken cancellationToken)
     {

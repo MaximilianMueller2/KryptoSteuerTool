@@ -7,7 +7,8 @@ namespace KryptoSteuer.Importers.Bitget;
 
 public enum BitgetAccountType { Classic, Unified }
 
-public sealed record BitgetProbeResult(BitgetAccountType AccountType, IReadOnlyList<string> Warnings);
+/// <param name="UserId">Bitget-UID aus der Kontoabfrage, wenn die Börse sie liefert (Kontokennung fürs Finanzamt).</param>
+public sealed record BitgetProbeResult(BitgetAccountType AccountType, IReadOnlyList<string> Warnings, string? UserId = null);
 
 public sealed record BitgetFetchResult(
     string BundleJson, BitgetAccountType AccountType, IReadOnlyList<string> Warnings, IReadOnlyList<string> FailedSections,
@@ -53,7 +54,7 @@ public sealed class BitgetFetcher(IBitgetClient client, TimeProvider clock)
                 warnings.Add(PermissionWarning(string.Join(", ", permissions.Append(permType).Where(s => s.Length > 0))));
             }
 
-            return new BitgetProbeResult(BitgetAccountType.Unified, warnings);
+            return new BitgetProbeResult(BitgetAccountType.Unified, warnings, UserIdOf(info));
         }
         catch (BitgetApiException)
         {
@@ -66,7 +67,13 @@ public sealed class BitgetFetcher(IBitgetClient client, TimeProvider clock)
         if (authorities.Any(a => DangerousPermissionHints.Any(h => a.Contains(h, StringComparison.OrdinalIgnoreCase))))
             warnings.Add(PermissionWarning(string.Join(", ", authorities)));
 
-        return new BitgetProbeResult(BitgetAccountType.Classic, warnings);
+        return new BitgetProbeResult(BitgetAccountType.Classic, warnings, UserIdOf(classic));
+    }
+
+    private static string? UserIdOf(JsonElement info)
+    {
+        var id = Str(info, "userId")?.Trim();
+        return string.IsNullOrEmpty(id) ? null : id;
     }
 
     private static string PermissionWarning(string rights) =>

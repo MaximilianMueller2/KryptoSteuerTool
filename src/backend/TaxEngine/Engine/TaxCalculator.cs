@@ -160,6 +160,9 @@ public static class TaxCalculator
             if (tx.Status == TransactionStatus.NeedsReview)
             {
                 if (input.Decisions.Acknowledged.Contains(tx.Id)) return; // vom Nutzer geprüft, ohne Wirkung auf die Berechnung
+                // Ohne Krypto- oder Stablecoin-Bein (z. B. Kapitalmaßnahme einer Aktie, Euro-Gutschrift) betrifft die Buchung die Krypto-Berechnung nicht;
+                // sie erscheint im Bericht unter den Nicht-Krypto-Buchungen. Eine Buchung ganz ohne Beine bleibt ein Befund.
+                if (tx.Legs.Count > 0 && !tx.Legs.Any(l => IsTracked(l.AssetId))) return;
                 Finding(FindingKind.TransactionNeedsReview, $"Buchung zur Prüfung: {tx.Note ?? tx.Type.ToString()} ({Describe(tx)}).", tx, AssetIdOf(tx));
                 return;
             }

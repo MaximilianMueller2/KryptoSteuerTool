@@ -65,6 +65,28 @@ public class BitgetSyncServiceTests
     }
 
     [Fact]
+    public async Task Traegt_die_Bitget_UID_als_Kontokennung_ein_wenn_keine_vorhanden_ist()
+    {
+        _client.Route("/api/v2/spot/account/info", "{\"userId\":\"4711\",\"authorities\":[\"readonly\"]}");
+
+        await _service.SaveCredentialsAsync(_importStore.AccountId, Key, CancellationToken.None);
+
+        _syncStore.Identifiers[_importStore.AccountId].Should().Be("UID 4711");
+    }
+
+    [Fact]
+    public async Task Eine_vorhandene_Kontokennung_wird_nicht_ueberschrieben()
+    {
+        _client.Route("/api/v2/spot/account/info", "{\"userId\":\"4711\",\"authorities\":[\"readonly\"]}");
+        _syncStore.Identifiers[_importStore.AccountId] = "UID 1234 (von Hand)";
+
+        await _service.SaveCredentialsAsync(_importStore.AccountId, Key, CancellationToken.None);
+        await _service.SyncAsync(_importStore.AccountId, CancellationToken.None);
+
+        _syncStore.Identifiers[_importStore.AccountId].Should().Be("UID 1234 (von Hand)");
+    }
+
+    [Fact]
     public async Task Warnt_bei_Handelsrechten_speichert_den_Key_aber()
     {
         _client.Route("/api/v2/spot/account/info", "{\"authorities\":[\"readonly\",\"spot_trade\"]}");

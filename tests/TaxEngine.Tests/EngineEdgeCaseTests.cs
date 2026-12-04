@@ -70,6 +70,26 @@ public class EngineEdgeCaseTests
     }
 
     [Fact]
+    public void Pruefbuchung_ohne_Krypto_Bezug_ist_kein_Befund_der_Krypto_Berechnung()
+    {
+        // z. B. Kapitalmaßnahme einer Aktie oder Tilgung eines Optionsscheins bei einem Broker: gehört zum Wertpapier-Modul
+        var r = TaxCalculator.Calculate(Input([
+            Tx(TransactionType.Unknown, A, "2025-01-01T10:00:00Z", status: TransactionStatus.NeedsReview, legs: [In(Stock, 10), Out(Stock, 5)]),
+            Tx(TransactionType.Unknown, A, "2025-01-02T10:00:00Z", status: TransactionStatus.NeedsReview, legs: In(Eur, 12.5m))]));
+
+        r.Findings.Should().BeEmpty();
+        r.Lots.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Pruefbuchung_ohne_Beine_bleibt_ein_Befund()
+    {
+        var r = TaxCalculator.Calculate(Input([Tx(TransactionType.Unknown, A, "2025-01-01T10:00:00Z", status: TransactionStatus.NeedsReview)]));
+
+        Kinds(r).Should().Equal(FindingKind.TransactionNeedsReview);
+    }
+
+    [Fact]
     public void Ignorierte_Buchungen_werden_uebersprungen()
     {
         var r = TaxCalculator.Calculate(Input([Tx(TransactionType.Unknown, A, "2025-01-01T10:00:00Z", status: TransactionStatus.Ignored)]));

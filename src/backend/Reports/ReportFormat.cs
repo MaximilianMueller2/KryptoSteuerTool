@@ -70,6 +70,11 @@ internal static class ReportFormat
         "Transfers zwischen eigenen Konten sind keine Veräußerung; Anschaffungsdatum und -kosten gehen auf das Zielkonto über. " +
         "Die IDs entsprechen den Transaktions-IDs der Plattformen in den Rohdaten.";
 
+    public const string NonCryptoNote =
+        "Diese Buchungen sind importiert und gespeichert, fließen aber nicht in die Krypto-Berechnung ein: Wertpapiere, Dividenden und Zinsen " +
+        "gehören in die Anlage KAP (maßgeblich ist die Jahressteuerbescheinigung des Brokers), Euro-Ein- und Auszahlungen sind reine Geldbewegungen. " +
+        "Beträge sind die Summen der Euro-Beine.";
+
     public const string MovementNote =
         "Mengen je Konto und Coin aus den Buchungen: Anfang + Käufe/Tausch + Zuflüsse + Einzahlungen − Verkäufe/Tausch − Auszahlungen − Gebühren ± Futures = Ende. " +
         "Der Endbestand lässt sich mit dem Kontoauszug der Plattform zum 31.12. abgleichen. „Bestand laut Berechnung“ ist die Restmenge der Anschaffungen (FIFO).";
