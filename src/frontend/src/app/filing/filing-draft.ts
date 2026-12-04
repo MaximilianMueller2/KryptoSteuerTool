@@ -8,6 +8,8 @@ export class FilingDraft {
   readonly label = signal('');
   readonly taxpayerName = signal('');
   readonly lossCarry = signal(0);
+  /** Der Verlustvortrag wurde von Hand eingetragen (oder aus einer Meldung übernommen) und wird nicht automatisch überschrieben. */
+  readonly lossCarryEdited = signal(false);
   readonly otherSales = signal(0);
   readonly section22Expenses = signal(0);
   readonly reform = signal(false);
@@ -29,6 +31,7 @@ export class FilingDraft {
     this.label.set(filing.label ?? '');
     this.taxpayerName.set(filing.taxpayerName ?? '');
     this.lossCarry.set(filing.request.lossCarryForwardInEur ?? 0);
+    this.lossCarryEdited.set(true);
     this.otherSales.set(filing.request.otherPrivateSalesGainEur ?? 0);
     this.section22Expenses.set(filing.request.section22ExpensesEur ?? 0);
     this.reform.set(filing.request.applyReform2027 ?? false);

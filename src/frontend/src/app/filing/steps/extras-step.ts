@@ -1,26 +1,59 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { KsApi, errorMessage } from '../../api/ks-api';
 import { OverviewStore } from '../../api/overview-store';
-import { AccountStats } from '../../api/models';
+import { AccountStats, LossCarryResult } from '../../api/models';
 import { FilingDraft } from '../filing-draft';
 
 /** Schritt 5: Angaben, die nicht aus den Importen kommen (alle optional), und die Kennungen der Konten fürs Kontenverzeichnis. */
 @Component({
   selector: 'ks-extras-step',
-  imports: [FormsModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule],
+  imports: [DecimalPipe, FormsModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule],
   template: `
-    <p class="lead" i18n="@@extrasStep.lead">Alles optional. Ohne Angabe rechnet die App mit 0 €.</p>
+    <p class="lead" i18n="@@extrasStep.lead">Alles optional. Den Verlustvortrag berechnet die App aus den Vorjahren deiner Daten, alles andere ist ohne Angabe 0 €.</p>
     <div class="fields">
       <mat-form-field>
         <mat-label i18n="@@extrasStep.loss">Verlustvortrag aus dem Vorjahr (€)</mat-label>
-        <input matInput type="number" min="0" step="0.01" name="loss" [ngModel]="draft.lossCarry()" (ngModelChange)="draft.lossCarry.set($event)" data-testid="loss" />
+        <input matInput type="number" min="0" step="0.01" name="loss" [ngModel]="draft.lossCarry()" (ngModelChange)="editLoss($event)" data-testid="loss" />
         <mat-hint i18n="@@extrasStep.lossHint">Steht im Bescheid über die Feststellung des verbleibenden Verlustvortrags (private Veräußerungsgeschäfte).</mat-hint>
       </mat-form-field>
+      @if (auto(); as a) {
+        <div class="auto" data-testid="loss-auto">
+          @if (a.years.length === 0) {
+            <span i18n="@@extrasStep.lossNoData">Keine Daten aus Vorjahren importiert. Hast du einen Feststellungsbescheid über einen Verlustvortrag, trage den Betrag oben ein.</span>
+          } @else {
+            <span>
+              <ng-container i18n="@@extrasStep.lossAuto">Aus deinen Daten {{ a.firstDataYear }} bis {{ a.year - 1 }} berechnet:</ng-container>
+              <strong data-testid="loss-auto-value">{{ a.carryInEur | number: '1.2-2' }} €</strong>.
+              <ng-container i18n="@@extrasStep.lossBinding">Maßgeblich ist der Feststellungsbescheid des Finanzamts; weicht er ab, trage seinen Betrag ein.</ng-container>
+            </span>
+            <ul class="years">
+              @for (y of a.years; track y.year) {
+                <li [attr.data-testid]="'loss-year-' + y.year">
+                  {{ y.year }}:
+                  <ng-container i18n="@@extrasStep.lossYear">Ergebnis {{ y.totalGainEur | number: '1.2-2' }} €, Vortrag am Jahresende {{ y.carryOutEur | number: '1.2-2' }} €</ng-container>
+                  @if (y.usedEur > 0) { <ng-container i18n="@@extrasStep.lossUsed">(verrechnet {{ y.usedEur | number: '1.2-2' }} €)</ng-container> }
+                  @if (y.fromFiling) { <ng-container i18n="@@extrasStep.lossFromFiling">(Vortrag zu Jahresbeginn aus deiner gespeicherten Meldung)</ng-container> }
+                </li>
+              }
+            </ul>
+            @if (a.openFindings > 0) {
+              <div class="banner warn" data-testid="loss-findings"><mat-icon>warning</mat-icon>
+                <span class="grow" i18n="@@extrasStep.lossFindings">In den Vorjahren gibt es {{ a.openFindings }} offene Punkte; der Wert kann sich noch ändern.</span>
+              </div>
+            }
+            @if (differs()) {
+              <button matButton type="button" (click)="applyAuto()" data-testid="loss-apply" i18n="@@extrasStep.lossApply">Berechneten Wert übernehmen</button>
+            }
+          }
+        </div>
+      }
       <mat-form-field>
         <mat-label i18n="@@extrasStep.other">Andere private Verkäufe (€)</mat-label>
         <input matInput type="number" step="0.01" name="other" [ngModel]="draft.otherSales()" (ngModelChange)="draft.otherSales.set($event)" data-testid="other" />
@@ -40,8 +73,9 @@ import { FilingDraft } from '../filing-draft';
       <section class="ids">
         <h3 i18n="@@extrasStep.idsTitle">Deine Konten fürs Finanzamt</h3>
         <p class="muted" i18n="@@extrasStep.idsLead">
-          Das Kontenverzeichnis im Steuerreport zeigt, welche Börsen und Wallets dir gehören. Trage je Konto eine Kennung ein, z. B. die Kunden-ID (UID)
-          der Börse, die Depotnummer oder die Wallet-Adresse. Die Kennung wird beim Verlassen des Feldes gespeichert.
+          Das Kontenverzeichnis im Steuerreport zeigt, welche Börsen und Wallets dir gehören. Bei Bitget übernimmt die App die UID automatisch,
+          sobald der API-Key hinterlegt ist. CSV-Exporte enthalten keine eigene Kontonummer; trage dort die Kunden-ID, Depotnummer oder Wallet-Adresse
+          selbst ein. Die Kennung wird beim Verlassen des Feldes gespeichert.
         </p>
         @if (missing() > 0) {
           <div class="banner warn" data-testid="identifier-missing"><mat-icon>badge</mat-icon>
@@ -74,6 +108,9 @@ import { FilingDraft } from '../filing-draft';
     .ids p { margin: 0 0 12px; max-width: 640px; }
     .ids .banner { margin-bottom: 12px; max-width: 640px; }
     .ok { color: #2e7d32; }
+    .auto { margin-top: -8px; font: var(--mat-sys-body-medium); color: var(--mat-sys-on-surface-variant); display: grid; gap: 6px; justify-items: start; }
+    .auto strong { color: var(--mat-sys-on-surface); }
+    .years { margin: 0; padding-left: 20px; }
   `,
 })
 export class ExtrasStep {
@@ -86,6 +123,41 @@ export class ExtrasStep {
   protected readonly missing = computed(() => this.accounts().filter((a) => !a.identifier?.trim()).length);
   protected readonly saved = signal<string[]>([]);
   protected readonly error = signal<string | null>(null);
+  /** Aus den Vorjahren berechneter Verlustvortrag (Vorschlag). */
+  protected readonly auto = signal<LossCarryResult | null>(null);
+  protected readonly differs = computed(() => {
+    const a = this.auto();
+    return a !== null && Math.abs(round(a.carryInEur) - (Number(this.draft.lossCarry()) || 0)) >= 0.005;
+  });
+
+  constructor() {
+    // Bei jedem Wechsel von Jahr oder Regelsatz neu berechnen; ein von Hand eingetragener Wert bleibt stehen.
+    effect(() => {
+      const request = { year: this.draft.year(), applyReform2027: this.draft.reform() };
+      untracked(() =>
+        this.api.lossCarry(request).subscribe({
+          next: (r) => {
+            if (r.year !== this.draft.year()) return;
+            this.auto.set(r);
+            if (!this.draft.lossCarryEdited()) this.draft.lossCarry.set(round(r.carryInEur));
+          },
+          error: () => this.auto.set(null),
+        }),
+      );
+    });
+  }
+
+  protected editLoss(value: number): void {
+    this.draft.lossCarry.set(value);
+    this.draft.lossCarryEdited.set(true);
+  }
+
+  protected applyAuto(): void {
+    const a = this.auto();
+    if (!a) return;
+    this.draft.lossCarry.set(round(a.carryInEur));
+    this.draft.lossCarryEdited.set(false);
+  }
 
   protected saveIdentifier(account: AccountStats, value: string): void {
     const identifier = value.trim();
@@ -99,4 +171,9 @@ export class ExtrasStep {
       error: (e: unknown) => this.error.set(errorMessage(e)),
     });
   }
+}
+
+/** Auf Cent runden (Anzeige und Eingabefeld). */
+function round(value: number): number {
+  return Math.round(value * 100) / 100;
 }

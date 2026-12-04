@@ -69,6 +69,21 @@ public class BitgetFetcherTests
         probe.Warnings.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task Liefert_die_Bitget_UID_aus_der_Kontoabfrage()
+    {
+        var uta = await Fetcher(UtaClient(c => c.Route("/api/v3/account/info",
+            "{\"userId\":\"4711\",\"permType\":\"read_only\",\"permissions\":[]}"))).ProbeAsync(CancellationToken.None);
+        var classic = await Fetcher(ClassicClient(c => c.Route("/api/v2/spot/account/info",
+            "{\"userId\":\"0815\",\"authorities\":[\"readonly\"]}"))).ProbeAsync(CancellationToken.None);
+        var without = await Fetcher(ClassicClient(c => c.Route("/api/v2/spot/account/info",
+            "{\"authorities\":[\"readonly\"]}"))).ProbeAsync(CancellationToken.None);
+
+        uta.UserId.Should().Be("4711");
+        classic.UserId.Should().Be("0815");
+        without.UserId.Should().BeNull();
+    }
+
     [Theory]
     [InlineData("uta_trade")]
     [InlineData("withdraw")]

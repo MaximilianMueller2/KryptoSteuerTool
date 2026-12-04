@@ -7,6 +7,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Hinzugefügt
 
+- Verlustvortrag automatisch: `POST /api/tax/loss-carry` rechnet ab dem ersten Datenjahr jedes Vorjahr (§ 23, gleiche Einstellungen) und schreibt den
+  verbleibenden Verlust fort; andere private Verkäufe und ein von Hand eingetragener Vortrag kommen aus der gespeicherten Meldung des jeweiligen Jahres.
+  Der Schritt „Zusatzangaben“ belegt das Feld damit vor, zeigt die Herleitung je Jahr und bietet „Berechneten Wert übernehmen“, wenn man ihn geändert hat.
+- Nicht-Krypto-Buchungen getrennt: Vorschau (`nonCrypto`), Zusammenfassung, PDF-Abschnitt und Excel-Blatt „Nicht-Krypto“ listen je Konto und Bereich
+  (Wertpapiere, Dividenden, Zinsen, Steuern, Euro-Ein-/Auszahlungen, Gebühren, zur Prüfung, ignoriert) Anzahl und Euro-Summen; nicht Teil der Berechnung.
+- Bitget: Die UID aus der Kontoabfrage wird beim Hinterlegen des Keys und beim Sync als Kontokennung („UID …“) übernommen, wenn noch keine eingetragen ist.
+
 - Unterlagenpaket fürs Finanzamt (`/api/tax/filings/{id}/zip`): Anschreiben mit Ergebnis, Konten und Anlagenverzeichnis, Gesamtreport, Kontonachweise,
   Tabellen, unveränderte Originaldateien (`Rohdaten/`) und `Pruefsummen-SHA256.txt`.
 - Steuerreport (PDF, Excel): Kontenverzeichnis, Transfers zwischen eigenen Konten, Bestandsentwicklung je Konto und Coin, Kursnachweis aller verwendeten
@@ -25,6 +32,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- Prüfbuchungen ohne Krypto- oder Stablecoin-Bein (z. B. Kapitalmaßnahmen und Tilgungen bei Trade Republic) sind kein Befund der Krypto-Berechnung mehr
+  und machen die Meldung nicht mehr zum Entwurf; sie stehen in der Liste der Nicht-Krypto-Buchungen.
 - ZIP heißt jetzt `Steuerunterlagen-Krypto-{jahr}.zip` mit nummerierten Dateien; CSV-Einzelaufstellung hat am Ende die Spalte „Anschaffung (ID)“.
 - Spalte „Behandlung“ und die Arten von Einkünften und Futures stehen auf Deutsch statt als interne Namen.
 

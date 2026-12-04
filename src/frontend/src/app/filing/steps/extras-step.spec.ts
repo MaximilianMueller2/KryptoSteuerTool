@@ -46,4 +46,63 @@ describe('ExtrasStep', () => {
     (el(fixture, 'identifier-Trade Republic') as HTMLInputElement).dispatchEvent(new Event('blur'));
     http.expectNone((r) => r.method === 'PATCH');
   });
+
+  it('belegt den Verlustvortrag aus den Vorjahren der Daten vor', async () => {
+    const { http, create } = setup(ExtrasStep, [FilingDraft]);
+    const draft = TestBed.inject(FilingDraft);
+    draft.year.set(2025);
+    const fixture = create();
+    await fixture.whenStable();
+
+    const req = http.expectOne('/api/tax/loss-carry');
+    expect(req.request.body).toEqual({ year: 2025, applyReform2027: false });
+    req.flush({
+      year: 2025, carryInEur: 1000.004, firstDataYear: 2023, openFindings: 0,
+      years: [
+        { year: 2023, carryInEur: 0, fromFiling: false, cryptoNetEur: -1000, otherPrivateSalesEur: 0, totalGainEur: -1000, belowFreigrenze: true, usedEur: 0, carryOutEur: 1000, openFindings: 0 },
+        { year: 2024, carryInEur: 1000, fromFiling: false, cryptoNetEur: 200, otherPrivateSalesEur: 0, totalGainEur: 200, belowFreigrenze: true, usedEur: 0, carryOutEur: 1000, openFindings: 0 },
+      ],
+    });
+    await fixture.whenStable();
+
+    expect(draft.lossCarry()).toBe(1000);
+    expect(text(fixture, 'loss-auto-value')).toContain('1.000,00');
+    expect(text(fixture, 'loss-year-2023')).toContain('-1.000,00');
+    expect(el(fixture, 'loss-apply')).toBeNull();
+  });
+
+  it('überschreibt einen von Hand eingetragenen Vortrag nicht und bietet den berechneten Wert an', async () => {
+    const { http, create } = setup(ExtrasStep, [FilingDraft]);
+    const draft = TestBed.inject(FilingDraft);
+    draft.year.set(2025);
+    draft.lossCarry.set(250);
+    draft.lossCarryEdited.set(true);
+    const fixture = create();
+    await fixture.whenStable();
+
+    http.expectOne('/api/tax/loss-carry').flush({
+      year: 2025, carryInEur: 1000, firstDataYear: 2024, openFindings: 2,
+      years: [{ year: 2024, carryInEur: 0, fromFiling: false, cryptoNetEur: -1000, otherPrivateSalesEur: 0, totalGainEur: -1000, belowFreigrenze: true, usedEur: 0, carryOutEur: 1000, openFindings: 2 }],
+    });
+    await fixture.whenStable();
+
+    expect(draft.lossCarry()).toBe(250);
+    expect(text(fixture, 'loss-findings')).toContain('2');
+    (el(fixture, 'loss-apply') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(draft.lossCarry()).toBe(1000);
+    expect(draft.lossCarryEdited()).toBe(false);
+  });
+
+  it('weist darauf hin, wenn es keine Vorjahresdaten gibt', async () => {
+    const { http, create } = setup(ExtrasStep, [FilingDraft]);
+    TestBed.inject(FilingDraft).year.set(2024);
+    const fixture = create();
+    await fixture.whenStable();
+
+    http.expectOne('/api/tax/loss-carry').flush({ year: 2024, carryInEur: 0, firstDataYear: 2024, openFindings: 0, years: [] });
+    await fixture.whenStable();
+
+    expect(text(fixture, 'loss-auto')).toContain('Keine Daten aus Vorjahren');
+  });
 });

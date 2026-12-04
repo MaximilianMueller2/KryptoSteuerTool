@@ -126,7 +126,7 @@ export class FilingWizard {
     if (!p) return null;
     return {
       year: p.year, label: this.draft.effectiveLabel(), taxpayerName: this.draft.taxpayerName().trim() || null, request: this.draft.request(),
-      summary: p.summary, byAccount: p.byAccount, findings: p.counts.findings, isDraft: p.isDraft,
+      summary: p.summary, byAccount: p.byAccount, findings: p.counts.findings, isDraft: p.isDraft, nonCrypto: p.nonCrypto,
     };
   });
 

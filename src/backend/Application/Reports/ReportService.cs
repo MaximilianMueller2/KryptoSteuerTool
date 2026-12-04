@@ -200,7 +200,8 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
         var procedure = ProcedureDocumentation.Build(year, computed.Input, s23.FreigrenzeEur, computed.Summary.Section22.FreigrenzeEur);
 
         return new TaxReportData(cover, so23, so22, futuresSummary, disposals, incomes, holdings, audit, sources, findings,
-            scope, accountRows, futuresMonths, futuresRecords, directory, movements, transfers, prices, procedure);
+            scope, accountRows, futuresMonths, futuresRecords, directory, movements, transfers, prices, procedure,
+            Tax.NonCryptoSummary.Build(year, scopedTx, assets, accountNames));
     }
 
     private static readonly HashSet<TransactionType> Acquisitions = [TransactionType.Buy, TransactionType.Sell, TransactionType.Trade];

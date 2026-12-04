@@ -275,6 +275,17 @@ public static class PdfReportRenderer
                                 ReportFormat.Qty(m.Sold), ReportFormat.Qty(m.Withdrawals), ReportFormat.Qty(m.Fees), ReportFormat.Qty(m.Futures), ReportFormat.Qty(m.Closing),
                                 ReportFormat.Qty(m.CalculatedQuantity), m.Note ?? "",
                             }).ToList(), rightAligned: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]));
+
+                    col.Item().PaddingTop(12).Text("Nicht-Krypto-Buchungen (nicht Teil dieser Berechnung)").FontSize(16).Bold();
+                    col.Item().Text(ReportFormat.NonCryptoNote).FontSize(8).Italic();
+                    if (d.NonCryptoRows.Count == 0) col.Item().Text("Keine Buchungen ohne Krypto-Bezug in diesem Jahr.");
+                    else
+                        col.Item().Element(e => Table(e, ["Konto", "Bereich", "Buchungen", "Euro-Eingänge", "Euro-Ausgänge"],
+                            [1.4f, 3f, 0.8f, 1.1f, 1.1f],
+                            d.NonCryptoRows.Select(r => new[]
+                            {
+                                r.Account, r.Category, r.Count.ToString(ReportFormat.De), ReportFormat.Eur(r.EurInEur), ReportFormat.Eur(r.EurOutEur),
+                            }).ToList(), rightAligned: [2, 3, 4]));
                 });
             });
 
@@ -355,6 +366,7 @@ public static class PdfReportRenderer
         yield return "Bestand zum 31.12.";
         yield return "Transfers zwischen eigenen Konten";
         yield return "Bestandsentwicklung";
+        yield return "Nicht-Krypto-Buchungen (getrennt, nicht Teil der Berechnung)";
         if (!scoped) yield return "Kursnachweis";
         yield return "Korrekturen und Entscheidungen";
         yield return "Importierte Quellen";
