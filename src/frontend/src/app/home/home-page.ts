@@ -38,6 +38,10 @@ import { FilingListItem } from '../api/models';
           Starte oben rechts mit „Neue Steuermeldung“: Jahr wählen, Exporte deiner Broker hochladen, offene Punkte klären, prüfen und speichern.
           Dauert beim ersten Mal etwa 10 Minuten.
         </p>
+        <p class="muted" i18n="@@home.emptyAccounts">
+          Tipp: Lege vorher unter <a routerLink="/konten" data-testid="to-accounts">Konten und Bestand</a> alle Börsen, Broker und Wallets mit Kennung und Land an,
+          dann musst du in der Meldung nur noch Daten hochladen.
+        </p>
       </section>
     } @else {
       <div class="list" data-testid="filings">

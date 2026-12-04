@@ -7,7 +7,8 @@ public sealed record CreateAccountRequest(
     string Name, AccountType Type, string Platform, string? Country, string? SubAccount, string? Identifier = null);
 
 /// <summary>Stammdaten ändern; fehlende Felder bleiben unverändert, leere Zeichenkette leert das Feld.</summary>
-public sealed record UpdateAccountRequest(string? Country, string? Identifier);
+public sealed record UpdateAccountRequest(
+    string? Country, string? Identifier, string? Name = null, AccountType? Type = null, string? SubAccount = null);
 
 public sealed record AccountResponse(
     Guid Id, string Name, AccountType Type, string Platform, string? Country, string? SubAccount, string? Identifier)
@@ -49,13 +50,27 @@ public static class AccountEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapPatch("/{id:guid}", async (Guid id, UpdateAccountRequest request, AccountUseCases accounts, CancellationToken cancellationToken) =>
-                await accounts.UpdateDetailsAsync(id, request.Country, request.Identifier, cancellationToken) is { } account
-                    ? Results.Ok(AccountResponse.From(account))
-                    : Results.NotFound())
+            {
+                if (request.Name is not null && string.IsNullOrWhiteSpace(request.Name))
+                    return Results.Problem(detail: "Der Name darf nicht leer sein.", statusCode: StatusCodes.Status400BadRequest);
+                try
+                {
+                    var changes = new AccountChanges(request.Name, request.Type, request.Country, request.SubAccount, request.Identifier);
+                    return await accounts.UpdateAsync(id, changes, cancellationToken) is { } account
+                        ? Results.Ok(AccountResponse.From(account))
+                        : Results.NotFound();
+                }
+                catch (AccountConflictException ex)
+                {
+                    return Results.Problem(detail: ex.Message, statusCode: StatusCodes.Status409Conflict);
+                }
+            })
             .WithName("UpdateAccount")
-            .WithSummary("Land und Kennung (Kunden-ID, Depotnummer, Wallet-Adresse) eines Kontos ändern")
+            .WithSummary("Stammdaten eines Kontos ändern: Name, Art, Land, Unterkonto, Kennung (Kunden-ID, Depotnummer, Wallet-Adresse)")
             .Produces<AccountResponse>()
-            .Produces(StatusCodes.Status404NotFound);
+            .Produces(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapDelete("/{id:guid}", async (Guid id, AccountUseCases accounts, CancellationToken cancellationToken) =>
                 await accounts.DeleteAsync(id, cancellationToken) switch

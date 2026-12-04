@@ -19,6 +19,7 @@ import {
   ReviewList,
   TaxRunRequest,
   TaxRunResult,
+  UpdateAccountRequest,
 } from './models';
 
 /** Liest die Fehlermeldung einer Problem-Antwort der API (`detail`) oder fällt auf einen Standardtext zurück. */
@@ -49,7 +50,7 @@ export class KsApi {
   }
 
   /** Ändert Land oder Kennung; nicht übergebene Felder bleiben unverändert. */
-  updateAccount(id: string, changes: { country?: string; identifier?: string }): Observable<Account> {
+  updateAccount(id: string, changes: UpdateAccountRequest): Observable<Account> {
     return this.http.patch<Account>(`/api/accounts/${id}`, changes);
   }
 

@@ -19,6 +19,16 @@ export interface CreateAccountRequest {
   platform: string;
   country?: string | null;
   subAccount?: string | null;
+  identifier?: string | null;
+}
+
+/** Stammdaten ändern; fehlende Felder bleiben unverändert, leere Zeichenkette leert das Feld. */
+export interface UpdateAccountRequest {
+  name?: string;
+  type?: AccountType;
+  country?: string;
+  subAccount?: string;
+  identifier?: string;
 }
 
 export interface ImportError {

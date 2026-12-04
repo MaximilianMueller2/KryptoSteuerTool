@@ -41,7 +41,7 @@ Ziel: Das Finanzamt kann jede Zahl ohne Rückfrage nachvollziehen – vom Ergebn
 | `Pruefsummen-SHA256.txt` | SHA-256 jeder Datei im Paket, prüfbar mit `sha256sum -c Pruefsummen-SHA256.txt` |
 
 Die **Kennung** je Konto (Kunden-ID/UID, Depotnummer, Wallet-Adresse) pflegt man im Schritt „Zusatzangaben“ der Formularstrecke
-(`PATCH /api/accounts/{id}` mit `identifier`, `country`). Sie steht im Kontenverzeichnis, im Anschreiben und auf dem Deckblatt des Kontonachweises.
+(`PATCH /api/accounts/{id}` mit `identifier`, `country`, außerdem `name`, `type`, `subAccount`; Seite „Konten und Bestand“). Sie steht im Kontenverzeichnis, im Anschreiben und auf dem Deckblatt des Kontonachweises.
 
 ## Ein Dokument je Börse (Kontonachweis)
 
