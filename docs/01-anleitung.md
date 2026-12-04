@@ -51,8 +51,15 @@ und in der Einzelaufstellung je Verkauf ausgewiesen. „Als Vorlage für eine ne
 
 ## 4. Konten und Bestand
 
-Unter **Konten und Bestand** (oben) siehst du alle Konten, verbindest Bitget per API und siehst deinen heutigen Bestand mit Kaufkosten und dem Datum, ab dem ein
-Verkauf steuerfrei ist. Leere Konten (ohne Buchungen und Importe) lassen sich dort löschen, z. B. ein versehentlich doppelt angelegtes Konto.
+Am besten fängst du hier an: Unter **Konten und Bestand** legst du mit **„Konto hinzufügen“** alle Börsen, Broker und Wallets mit den Angaben fürs
+Finanzamt an. Vorlagen für Trade Republic, Bitget und Bitvavo füllen Art, Anbieter und Land aus und sagen dir, wo die Kennung steht (Depotnummer, UID,
+Kunden-ID); bei Wallets trägst du nur die **öffentliche** Adresse ein, niemals die Seed-Phrase. Jedes Konto zeigt „Vollständig“ oder was noch fehlt
+(Kennung; bei Börsen und Brokern auch das Land), dazu Buchungen, Jahre und den letzten Import. „Bearbeiten“ ändert Name, Art, Land, Kennung und
+Unterkonto; der Anbieter bleibt fest, weil Importe und die Bitget-Anbindung an ihm hängen.
+
+Bei Bitget verbindest du dort auch die API (Schritt-für-Schritt-Hinweis im Konto); die UID wird dabei als Kennung übernommen. Darunter steht dein
+heutiger Bestand mit Kaufkosten und dem Datum, ab dem ein Verkauf steuerfrei ist. **Löschen** gibt es nur für Konten ohne Buchungen, z. B. ein
+versehentlich doppelt angelegtes Konto.
 
 ## 5. Woher kommen die Dateien?
 

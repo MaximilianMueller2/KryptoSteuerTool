@@ -24,7 +24,7 @@ import { OverviewStore } from './api/overview-store';
         </a>
       </nav>
       <span class="spacer"></span>
-      <a matIconButton routerLink="/status" routerLinkActive="active-icon" matTooltip="Systemstatus" aria-label="Systemstatus">
+      <a matIconButton class="status-link" routerLink="/status" routerLinkActive="active-icon" matTooltip="Systemstatus" aria-label="Systemstatus">
         <mat-icon>monitor_heart</mat-icon>
       </a>
     </mat-toolbar>
@@ -102,6 +102,13 @@ import { OverviewStore } from './api/overview-store';
     .offline {
       max-width: 1100px;
       margin: 16px auto 0;
+    }
+    @media (max-width: 600px) {
+      .brand { order: 0; }
+      .spacer { order: 1; }
+      .status-link { order: 2; }
+      nav { order: 3; flex-basis: 100%; }
+      .nav-link { padding: 8px 12px; }
     }
     main {
       padding: 24px 16px;
