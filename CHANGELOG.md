@@ -7,6 +7,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Hinzugefügt
 
+- Konten vorab vollständig anlegen: „Konten und Bestand“ hat „Konto hinzufügen“ mit Vorlagen (Trade Republic, Bitget, Bitvavo, Wallet, andere Börse),
+  Feldern für Name, Art, Anbieter, Land (Liste mit Klartext), Kennung mit Hinweis, wo sie steht, und Unterkonto; „Bearbeiten“ je Konto. Jede Karte zeigt
+  „Vollständig“ oder was fehlt, dazu Buchungen, Jahre und letzten Import. `PATCH /api/accounts/{id}` ändert zusätzlich Name (eindeutig, 409), Art und Unterkonto.
+
 - Verlustvortrag automatisch: `POST /api/tax/loss-carry` rechnet ab dem ersten Datenjahr jedes Vorjahr (§ 23, gleiche Einstellungen) und schreibt den
   verbleibenden Verlust fort; andere private Verkäufe und ein von Hand eingetragener Vortrag kommen aus der gespeicherten Meldung des jeweiligen Jahres.
   Der Schritt „Zusatzangaben“ belegt das Feld damit vor, zeigt die Herleitung je Jahr und bietet „Berechneten Wert übernehmen“, wenn man ihn geändert hat.
@@ -32,6 +36,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- Oberfläche: Konten in Klartext („Broker / Depot · Trade Republic · Deutschland“ statt interner Namen), Löschen nur noch bei Konten ohne Buchungen,
+  Bitget-Anbindung mit Schritt-für-Schritt-Hinweis; mobil bleiben Logo und Status-Symbol in einer Zeile, die Navigation darunter. Im Schritt „Konten & Daten“
+  zeigt ein Hinweis Konten ohne Kennung; die Startseite verweist vor der ersten Meldung auf „Konten und Bestand“.
 - Prüfbuchungen ohne Krypto- oder Stablecoin-Bein (z. B. Kapitalmaßnahmen und Tilgungen bei Trade Republic) sind kein Befund der Krypto-Berechnung mehr
   und machen die Meldung nicht mehr zum Entwurf; sie stehen in der Liste der Nicht-Krypto-Buchungen.
 - ZIP heißt jetzt `Steuerunterlagen-Krypto-{jahr}.zip` mit nummerierten Dateien; CSV-Einzelaufstellung hat am Ende die Spalte „Anschaffung (ID)“.

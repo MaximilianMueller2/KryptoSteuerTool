@@ -341,6 +341,33 @@ public sealed class FilingEndpointTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Konto_laesst_sich_mit_allen_Angaben_anlegen_und_bearbeiten()
+    {
+        var created = await _client.PostAsJsonAsync("/api/accounts",
+            new { name = "Ledger", type = "Wallet", platform = "Ledger", country = "", identifier = " bc1qxyz " });
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        var body = await created.Content.ReadFromJsonAsync<JsonElement>();
+        var id = body.GetProperty("id").GetGuid();
+        body.GetProperty("identifier").GetString().Should().Be("bc1qxyz");
+        await CreateAccount("Bitget", "Bitget");
+
+        var patch = await _client.PatchAsJsonAsync($"/api/accounts/{id}", new { name = "Ledger Nano", type = "Wallet", subAccount = "Konto 1", country = "ch" });
+        patch.StatusCode.Should().Be(HttpStatusCode.OK);
+        var updated = await patch.Content.ReadFromJsonAsync<JsonElement>();
+        updated.GetProperty("name").GetString().Should().Be("Ledger Nano");
+        updated.GetProperty("subAccount").GetString().Should().Be("Konto 1");
+        updated.GetProperty("country").GetString().Should().Be("CH");
+        updated.GetProperty("identifier").GetString().Should().Be("bc1qxyz", "nicht übergebene Felder bleiben unverändert");
+
+        var duplicate = await _client.PatchAsJsonAsync($"/api/accounts/{id}", new { name = " bitget " });
+        duplicate.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await duplicate.Content.ReadAsStringAsync()).Should().Contain("existiert bereits");
+        (await _client.PatchAsJsonAsync($"/api/accounts/{id}", new { name = "  " })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        // gleicher Name in anderer Schreibweise ist keine Kollision mit sich selbst
+        (await _client.PatchAsJsonAsync($"/api/accounts/{id}", new { name = "LEDGER NANO" })).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task Bestandsentwicklung_zeigt_Anfang_Zugaenge_Abgaenge_und_Ende_je_Konto_und_Coin()
     {
         var (filing, _, _) = await FilingWithTwoExchanges();
