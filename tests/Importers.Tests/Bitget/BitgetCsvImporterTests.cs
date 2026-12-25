@@ -348,4 +348,16 @@ public class BitgetCsvImporterTests
         run.Report.New.Should().Be(13);
         run.Report.Duplicates.Should().Be(0);
     }
+
+    [Fact]
+    public async Task Ein_erneut_hochgeladener_Export_nennt_seinen_Zeitraum_obwohl_alles_schon_vorhanden_ist()
+    {
+        var first = await Commit("futures-usdtm-start.csv");
+
+        var again = await Preview("futures-usdtm-start.csv");
+
+        again.Report.New.Should().Be(0);
+        again.Report.PeriodFromUtc.Should().NotBeNull().And.Be(first.Report.PeriodFromUtc);
+        again.Report.PeriodToUtc.Should().NotBeNull().And.Be(first.Report.PeriodToUtc);
+    }
 }

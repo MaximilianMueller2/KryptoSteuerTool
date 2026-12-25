@@ -36,6 +36,9 @@ public sealed partial class TradeRepublicCsvImporter : IImporter
 
     public string Source => SourceName;
 
+
+    public AccountPreset Preset { get; } = new("Trade Republic", "TradeRepublic", AccountType.Broker, "DE");
+
     public bool CanHandle(ImportInput input)
     {
         var header = CsvReader.Read(input.Content).FirstOrDefault();

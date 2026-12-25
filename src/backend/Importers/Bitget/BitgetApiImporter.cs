@@ -26,6 +26,9 @@ public sealed class BitgetApiImporter : IImporter
 
     public string Source => SourceName;
 
+
+    public AccountPreset Preset { get; } = new("Bitget", "Bitget", AccountType.Exchange, "SC");
+
     public bool CanHandle(ImportInput input)
     {
         try
@@ -38,6 +41,33 @@ public sealed class BitgetApiImporter : IImporter
         catch (JsonException)
         {
             return false;
+        }
+    }
+
+    public int? HistoryLimitDays => BitgetWindows.MaxHistoryDays;
+
+    /// <summary>
+    /// Zeitfenster des Abrufs (<c>from</c> wird wie beim Abruf auf 90 Tage vor <c>to</c> begrenzt). Ist ein Endpunkt ausgefallen,
+    /// gilt das Fenster nicht als vollständig.
+    /// </summary>
+    public ImportPeriod? DeclaredPeriod(ImportInput input)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(input.Content);
+            var root = doc.RootElement;
+            if (root.TryGetProperty("failedSections", out var failed) && failed.ValueKind == JsonValueKind.Array && failed.GetArrayLength() > 0)
+                return null;
+            if (Str(root, "from") is not { } fromText || Str(root, "to") is not { } toText
+                || !DateTimeOffset.TryParse(fromText, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var from)
+                || !DateTimeOffset.TryParse(toText, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var to))
+                return null;
+            var earliest = to.AddDays(-BitgetWindows.MaxHistoryDays);
+            return new ImportPeriod((from < earliest ? earliest : from).ToUniversalTime(), to.ToUniversalTime());
+        }
+        catch (JsonException)
+        {
+            return null;
         }
     }
 

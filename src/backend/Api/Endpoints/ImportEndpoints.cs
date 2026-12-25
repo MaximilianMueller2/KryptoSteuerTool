@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace KryptoSteuer.Api.Endpoints;
 
+public sealed record BatchCommitRequest(IReadOnlyList<Guid> RunIds);
+
 public static class ImportEndpoints
 {
     public static IEndpointRouteBuilder MapImportEndpoints(this IEndpointRouteBuilder app)
@@ -36,6 +38,46 @@ public static class ImportEndpoints
             .Produces<ImportRunInfo>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        // Sammel-Upload: mehrere Dateien und ZIP-Archive (z. B. ein ganzer Ordner), Zuordnung zum Konto über die erkannte Plattform.
+        group.MapPost("/batch", async (
+                HttpRequest request, BatchImportService batch, CancellationToken cancellationToken) =>
+            {
+                if (!request.HasFormContentType)
+                    return Results.Problem(detail: "Bitte Dateien als multipart/form-data senden.", statusCode: StatusCodes.Status400BadRequest);
+                var form = await request.ReadFormAsync(cancellationToken);
+                if (form.Files.Count == 0)
+                    return Results.Problem(detail: "Keine Datei ausgewählt.", statusCode: StatusCodes.Status400BadRequest);
+                Guid? accountId = Guid.TryParse(form["accountId"], out var id) ? id : null;
+
+                var uploads = new List<ImportInput>();
+                foreach (var file in form.Files)
+                {
+                    await using var stream = file.OpenReadStream();
+                    using var buffer = new MemoryStream();
+                    await stream.CopyToAsync(buffer, cancellationToken);
+                    // Bei Ordner-Uploads schickt der Browser den relativen Pfad mit (z. B. "Exporte/bitget.csv").
+                    var name = file.FileName.Replace('\\', '/').TrimStart('/');
+                    uploads.Add(new ImportInput(string.IsNullOrWhiteSpace(name) ? "datei" : name, buffer.ToArray()));
+                }
+
+                return Results.Ok(await batch.PreviewAsync(uploads, accountId, cancellationToken));
+            })
+            .DisableAntiforgery()
+            .WithMetadata(new RequestSizeLimitAttribute(300L * 1024 * 1024))
+            .WithName("CreateBatchImport")
+            .WithSummary("Mehrere Dateien oder ZIP-Archive hochladen: erkennen, dem Konto der Plattform zuordnen (fehlt es, wird es angelegt), Vorschau je Datei")
+            .Accepts<IFormFileCollection>("multipart/form-data")
+            .Produces<IReadOnlyList<BatchFileResult>>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        group.MapPost("/batch/commit", (BatchCommitRequest body, BatchImportService batch, CancellationToken cancellationToken) =>
+                Run(async () => Results.Ok(await batch.CommitAsync(body.RunIds, cancellationToken))))
+            .WithName("CommitBatchImport")
+            .WithSummary("Vorschauen eines Sammel-Uploads nacheinander übernehmen; Überschneidungen werden als Duplikate erkannt, Dateien ohne neue Buchungen verworfen")
+            .Produces<BatchCommitResult>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapGet("/{id:guid}", (Guid id, ImportService imports, CancellationToken cancellationToken) =>
                 Run(async () => Results.Ok(await imports.GetAsync(id, cancellationToken))))

@@ -297,7 +297,11 @@ public sealed class FilingEndpointTests : IAsyncLifetime
         var response = await _client.GetAsync($"/api/tax/filings/{filing}/zip");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         using var zip = new System.IO.Compression.ZipArchive(new MemoryStream(await response.Content.ReadAsByteArrayAsync()));
-        zip.Entries.Select(e => e.FullName).Should().BeEquivalentTo(
+        zip.Entries.Select(e => e.FullName).Where(n => n.StartsWith("Datenbestand/", StringComparison.Ordinal)).Should()
+            .SatisfyRespectively(
+                b => b.Should().StartWith("Datenbestand/Datenbestand-Bitvavo-bis-").And.EndWith(".csv"),
+                t => t.Should().StartWith("Datenbestand/Datenbestand-Trade-Republic-bis-").And.EndWith(".csv"));
+        zip.Entries.Select(e => e.FullName).Where(n => !n.StartsWith("Datenbestand/", StringComparison.Ordinal)).Should().BeEquivalentTo(
             "01-Anschreiben-2024.pdf", "02-Steuerreport-2024-Gesamt.pdf",
             "03-Kontonachweis-2024-Bitvavo.pdf", "04-Kontonachweis-2024-Trade-Republic.pdf",
             "Tabellen/Steuerreport-2024-Gesamt.xlsx", "Tabellen/Einzelaufstellung-2024-Gesamt.csv",

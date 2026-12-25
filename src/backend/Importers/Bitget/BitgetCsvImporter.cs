@@ -29,6 +29,9 @@ public sealed class BitgetCsvImporter : IImporter
 
     public string Source => SourceName;
 
+
+    public AccountPreset Preset { get; } = new("Bitget", "Bitget", AccountType.Exchange, "SC");
+
     public bool CanHandle(ImportInput input)
     {
         var header = CsvReader.Read(input.Content).FirstOrDefault();

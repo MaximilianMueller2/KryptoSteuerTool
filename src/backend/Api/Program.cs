@@ -64,6 +64,7 @@ app.MapGet("/api/health", async (GetHealthUseCase getHealth, CancellationToken c
 
 app.MapAccountEndpoints();
 app.MapImportEndpoints();
+app.MapLedgerEndpoints();
 app.MapBitgetEndpoints();
 app.MapTaxEndpoints();
 app.MapReviewEndpoints();

@@ -23,7 +23,28 @@ public interface IImporter
 
     /// <summary>Wirft <see cref="ImportRowException"/>, wenn die Zeile nicht normalisierbar ist.</summary>
     IReadOnlyList<Transaction> Normalize(RawRecord record, ImportContext context);
+
+    /// <summary>
+    /// Zeitfenster, für das die Quelle alle Buchungen liefert (vollständiger API-Abruf); <c>null</c> bei Dateien
+    /// und bei Abrufen, in denen ein Endpunkt ausgefallen ist.
+    /// </summary>
+    ImportPeriod? DeclaredPeriod(ImportInput input) => null;
+
+    /// <summary>Wie viele Tage die API der Quelle zurückreicht (z. B. 90 bei Bitget); <c>null</c>, wenn die Quelle keine API ist.</summary>
+    int? HistoryLimitDays => null;
+
+    /// <summary>
+    /// Konto, zu dem Dateien dieser Quelle gehören (Plattform, Vorgaben fürs Anlegen); <c>null</c> bei Quellen ohne feste Plattform
+    /// wie dem allgemeinen CSV. Damit ordnet der Sammel-Upload Dateien ohne Rückfrage zu.
+    /// </summary>
+    AccountPreset? Preset => null;
 }
+
+/// <summary>Plattform einer Quelle und Vorgaben, falls das Konto noch angelegt werden muss.</summary>
+public sealed record AccountPreset(string Name, string Platform, AccountType Type, string? Country);
+
+/// <summary>Zeitraum [From, To] in UTC.</summary>
+public sealed record ImportPeriod(DateTimeOffset FromUtc, DateTimeOffset ToUtc);
 
 /// <summary>Eine Zeile ist fehlerhaft; Grund wird mit Zeilennummer im Importbericht gemeldet.</summary>
 public sealed class ImportRowException(string reason) : Exception(reason);
