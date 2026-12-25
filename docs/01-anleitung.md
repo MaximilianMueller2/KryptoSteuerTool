@@ -54,8 +54,27 @@ und in der Einzelaufstellung je Verkauf ausgewiesen. „Als Vorlage für eine ne
 Am besten fängst du hier an: Unter **Konten und Bestand** legst du mit **„Konto hinzufügen“** alle Börsen, Broker und Wallets mit den Angaben fürs
 Finanzamt an. Vorlagen für Trade Republic, Bitget und Bitvavo füllen Art, Anbieter und Land aus und sagen dir, wo die Kennung steht (Depotnummer, UID,
 Kunden-ID); bei Wallets trägst du nur die **öffentliche** Adresse ein, niemals die Seed-Phrase. Jedes Konto zeigt „Vollständig“ oder was noch fehlt
-(Kennung; bei Börsen und Brokern auch das Land), dazu Buchungen, Jahre und den letzten Import. „Bearbeiten“ ändert Name, Art, Land, Kennung und
+(Kennung; bei Börsen und Brokern auch das Land) und seinen Datenbestand (unten). „Bearbeiten“ ändert Name, Art, Land, Kennung und
 Unterkonto; der Anbieter bleibt fest, weil Importe und die Bitget-Anbindung an ihm hängen.
+
+### Exporte hochladen und Datenbestand
+
+Oben auf der Seite lädst du unter **„Exporte hochladen“** beliebig viele Exporte auf einmal hoch: einzelne CSV-Dateien, ein **ZIP** oder mit
+**„Ordner wählen“** (bzw. per Ziehen) einen **ganzen Ordner**. Die App erkennt jede Datei, ordnet sie dem Konto ihres Brokers zu (gibt es das Konto noch
+nicht, legt sie es mit den Vorgaben an) und zeigt je Datei Konto, Zeitraum, neue und schon vorhandene Buchungen. **„Alle übernehmen“** speichert nur
+neue Buchungen; was schon gespeichert ist, wird übersprungen, auch wenn sich Dateien überschneiden. Dateien ohne neue Buchungen (z. B. derselbe Export
+ein zweites Mal) werden nicht gespeichert. Für eine Datei im allgemeinen CSV-Format wählst du vorher das Konto aus.
+
+Jedes Konto zeigt seinen **Datenbestand**: „Bei Bitget hast du jede Transaktion bis zum …“, „Zuletzt aktualisiert am …“, die Quellen (Dateien mit
+Zeitraum, API-Abrufe) und **„Datenbestand (CSV)“** zum Herunterladen. Diese fortlaufende CSV enthält jede Buchung des Kontos aus allen Dateien und
+API-Abrufen, chronologisch, ohne Duplikate, mit Herkunft je Zeile; sie wird nicht gespeichert, sondern bei jedem Download aus dem aktuellen Stand erzeugt
+und ist damit nach jedem Import und Sync aktuell.
+
+So genügt bei Bitget **ein** vollständiger CSV-Export (Bitget erlaubt nur wenige kostenlose Exporte): einmal hochladen, danach regelmäßig
+„Jetzt synchronisieren“ (oder der tägliche Abruf) hängt neue Buchungen an. Die Bitget-API reicht nur **90 Tage** zurück. Die App zeigt deshalb, bis
+wann spätestens du wieder synchronisieren musst, und warnt rot, wenn zwischen zwei Abrufen eine Lücke entstanden ist; schließen lässt sich eine solche
+Lücke nur mit einem CSV-Export, der den Zeitraum enthält. Bei Trade Republic und Bitvavo (ohne API) lädst du einfach immer den neuesten Export hoch.
+„Lückenlos bis“ ist bei Dateien vorsichtig gerechnet: die letzte Buchung der Datei, weil das Exportdatum nicht in der Datei steht.
 
 Bei Bitget verbindest du dort auch die API (Schritt-für-Schritt-Hinweis im Konto); die UID wird dabei als Kennung übernommen. Darunter steht dein
 heutiger Bestand mit Kaufkosten und dem Datum, ab dem ein Verkauf steuerfrei ist. **Löschen** gibt es nur für Konten ohne Buchungen, z. B. ein

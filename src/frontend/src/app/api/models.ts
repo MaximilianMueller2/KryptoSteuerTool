@@ -44,6 +44,9 @@ export interface ImportReport {
   errors: ImportError[];
   unknownTypes: string[];
   warnings: string[];
+  periodFromUtc?: string | null;
+  periodToUtc?: string | null;
+  periodComplete?: boolean;
 }
 
 export interface ImportRun {
@@ -349,4 +352,63 @@ export interface AccountStats {
   imports: number;
   lastImportAtUtc: string | null;
   identifier?: string | null;
+}
+
+/** Ergebnis einer Datei im Sammel-Upload (mehrere Dateien, Ordner, ZIP). */
+export interface BatchFileResult {
+  fileName: string;
+  source: string | null;
+  accountId: string | null;
+  account: string | null;
+  accountCreated: boolean;
+  run: ImportRun | null;
+  skipped: string | null;
+  error: string | null;
+}
+
+export type LedgerState = 'Empty' | 'Complete' | 'Warning' | 'Gap';
+
+export interface LedgerFile {
+  importRunId: string;
+  fileName: string;
+  source: string;
+  committedAtUtc: string;
+  newTransactions: number;
+  fromUtc: string | null;
+  toUtc: string | null;
+}
+
+export interface LedgerApi {
+  source: string;
+  syncs: number;
+  lastSyncAtUtc: string;
+  firstFromUtc: string | null;
+  coveredUntilUtc: string | null;
+  historyLimitDays: number;
+}
+
+/** Datenbestand eines Kontos: alle Buchungen aus Dateien und API-Abrufen, lückenlos bis, zuletzt aktualisiert. */
+export interface AccountLedgerStatus {
+  accountId: string;
+  account: string;
+  platform: string;
+  identifier: string | null;
+  transactionCount: number;
+  firstTransactionUtc: string | null;
+  lastTransactionUtc: string | null;
+  lastUpdatedUtc: string | null;
+  state: LedgerState;
+  completeUntilUtc: string | null;
+  basis: 'Api' | 'File' | null;
+  gaps: { fromUtc: string; toUtc: string }[];
+  nextSyncDeadlineUtc: string | null;
+  hints: string[];
+  files: LedgerFile[];
+  api: LedgerApi | null;
+}
+
+export interface BatchCommitResult {
+  committed: ImportRun[];
+  /** Dateien ohne neue Buchungen; sie werden nicht gespeichert. */
+  unchanged: string[];
 }

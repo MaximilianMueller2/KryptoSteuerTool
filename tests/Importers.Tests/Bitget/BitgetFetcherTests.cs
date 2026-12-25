@@ -211,6 +211,8 @@ public class BitgetFetcherTests
         result.FailedSections.Should().ContainSingle().Which.Should().Contain("earn-savings").And.Contain("earn not enabled");
         JsonDocument.Parse(result.BundleJson).RootElement.GetProperty("sections").EnumerateArray()
             .Select(s => s.GetProperty("kind").GetString()).Should().Contain("spot-bills").And.NotContain("earn-savings");
+        JsonDocument.Parse(result.BundleJson).RootElement.GetProperty("failedSections").GetArrayLength().Should().Be(1,
+            "das Bündel vermerkt den Ausfall, damit das Zeitfenster nicht als vollständig gilt");
     }
 
     // ---- Abruf UTA ---------------------------------------------------------------------------------------

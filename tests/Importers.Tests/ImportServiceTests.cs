@@ -218,4 +218,20 @@ public class ImportServiceTests
 
         loaded.Report.Should().BeEquivalentTo(run.Report);
     }
+
+    [Fact]
+    public async Task Der_Bericht_nennt_den_Zeitraum_der_Datei_auch_wenn_alles_schon_vorhanden_ist()
+    {
+        var first = await Preview("valid.csv");
+        first.Report.PeriodFromUtc.Should().Be(new DateTimeOffset(2026, 1, 10, 9, 30, 0, TimeSpan.Zero));
+        first.Report.PeriodToUtc.Should().Be(new DateTimeOffset(2026, 3, 2, 8, 5, 0, TimeSpan.Zero));
+        first.Report.PeriodComplete.Should().BeFalse("eine Datei gilt nur von der ersten bis zur letzten Buchung");
+        await _service.CommitAsync(first.Id, CancellationToken.None);
+
+        var again = await Preview("valid.csv");
+
+        again.Report.New.Should().Be(0);
+        again.Report.PeriodFromUtc.Should().Be(first.Report.PeriodFromUtc);
+        again.Report.PeriodToUtc.Should().Be(first.Report.PeriodToUtc);
+    }
 }

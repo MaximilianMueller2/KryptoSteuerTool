@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
+using KryptoSteuer.Application.Ledger;
 using KryptoSteuer.Application.Reports;
 using KryptoSteuer.Application.Tax;
 using KryptoSteuer.Reports;
@@ -63,12 +64,12 @@ public static class ReportEndpoints
                     : Results.NotFound())
             .WithName("FilingCsv").WithSummary("Einzelaufstellung einer gespeicherten Meldung als CSV (gesamt oder je Konto mit ?account=)");
 
-        filing.MapGet("/zip", async (Guid id, TaxRunService runs, ReportService service, CancellationToken ct) =>
+        filing.MapGet("/zip", async (Guid id, TaxRunService runs, ReportService service, LedgerService ledger, CancellationToken ct) =>
             {
                 if (await FilingReport(id, null, runs, service, ct) is not { } total) return Results.NotFound();
                 var year = total.Cover.Year;
 
-                // Reihenfolge wie im Anlagenverzeichnis: Anschreiben, Gesamtreport, Kontonachweise, Tabellen, Rohdaten, Prüfsummen.
+                // Reihenfolge wie im Anlagenverzeichnis: Anschreiben, Gesamtreport, Kontonachweise, Tabellen, Datenbestand, Rohdaten, Prüfsummen.
                 var entries = new List<(string Name, string Description, byte[] Content)>
                 {
                     ($"02-Steuerreport-{year}-Gesamt.pdf", "Steuerreport mit allen Konten, Einzelaufstellung, Kursnachweis und Verfahrensdokumentation",
@@ -77,12 +78,17 @@ public static class ReportEndpoints
                 var number = 3;
                 var accounts = total.DirectoryRows.Where(a => a.TransactionsInYear > 0).Select(a => (a.AccountId, a.Account))
                     .Concat(total.AccountRows.Select(a => (a.AccountId, a.Account)))
-                    .DistinctBy(a => a.AccountId).OrderBy(a => a.Account, StringComparer.Ordinal);
+                    .DistinctBy(a => a.AccountId).OrderBy(a => a.Account, StringComparer.Ordinal).ToList();
                 foreach (var (accountId, account) in accounts)
                     if (await FilingReport(id, accountId, runs, service, ct) is { } scoped)
                         entries.Add(($"{number++:00}-{FileName("Steuerreport", scoped, "pdf")}", $"Kontonachweis {account}: nur die Buchungen dieses Kontos", PdfReportRenderer.Render(scoped)));
                 entries.Add(($"Tabellen/{FileName("Steuerreport", total, "xlsx")}", "Steuerreport als Excel-Tabelle (alle Abschnitte, Beträge als Zahlen)", XlsxReportRenderer.Render(total)));
                 entries.Add(($"Tabellen/{FileName("Einzelaufstellung", total, "csv")}", "Einzelaufstellung aller Veräußerungen als CSV", Csv(total)));
+                foreach (var (accountId, account) in accounts)
+                    if (await ledger.CsvAsync(accountId, ct) is { } file)
+                        entries.Add(($"Datenbestand/{file.FileName}",
+                            $"Datenbestand {account}: jede Buchung aller Jahre aus Dateien und API-Abrufen, zusammengeführt und ohne Duplikate",
+                            file.Content));
 
                 var names = total.DirectoryRows.ToDictionary(a => a.AccountId, a => Safe(a.Account));
                 var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -117,7 +123,7 @@ public static class ReportEndpoints
                 return Results.File(buffer.ToArray(), "application/zip", $"Steuerunterlagen-Krypto-{year}.zip");
             })
             .WithName("FilingZip")
-            .WithSummary("Unterlagenpaket einer Meldung: Anschreiben, Gesamtreport, Kontonachweise, Tabellen, Original-Importdateien und SHA-256-Prüfsummen");
+            .WithSummary("Unterlagenpaket einer Meldung: Anschreiben, Gesamtreport, Kontonachweise, Tabellen, Datenbestand je Konto, Original-Importdateien und SHA-256-Prüfsummen");
 
         return app;
     }

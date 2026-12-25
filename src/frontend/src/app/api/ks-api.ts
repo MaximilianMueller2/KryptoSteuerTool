@@ -3,6 +3,9 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   Account,
+  AccountLedgerStatus,
+  BatchCommitResult,
+  BatchFileResult,
   BitgetStatus,
   BitgetSyncResult,
   CreateAccountRequest,
@@ -98,6 +101,27 @@ export class KsApi {
     return this.http.post<ImportRun>('/api/imports', form);
   }
 
+  /** Mehrere Dateien oder ZIP-Archive; Ordner-Uploads behalten ihren relativen Pfad als Dateinamen. */
+  batchImport(files: UploadFile[], accountId: string | null): Observable<BatchFileResult[]> {
+    const form = new FormData();
+    for (const f of files) form.append('files', f.file, f.path);
+    if (accountId) form.append('accountId', accountId);
+    return this.http.post<BatchFileResult[]>('/api/imports/batch', form);
+  }
+
+  commitBatch(runIds: string[]): Observable<BatchCommitResult> {
+    return this.http.post<BatchCommitResult>('/api/imports/batch/commit', { runIds });
+  }
+
+  ledger(): Observable<AccountLedgerStatus[]> {
+    return this.http.get<AccountLedgerStatus[]>('/api/ledger');
+  }
+
+  /** Download-Adresse der fortlaufenden CSV eines Kontos. */
+  ledgerCsvUrl(accountId: string): string {
+    return `/api/ledger/${encodeURIComponent(accountId)}/csv`;
+  }
+
   commitImport(id: string): Observable<ImportRun> {
     return this.http.post<ImportRun>(`/api/imports/${id}/commit`, {});
   }
@@ -170,4 +194,16 @@ export class KsApi {
   fetchEcb(): Observable<EcbImportResult> {
     return this.http.post<EcbImportResult>('/api/prices/ecb/fetch', {});
   }
+}
+
+/** Datei mit ihrem Pfad im gewählten oder abgelegten Ordner (z. B. „Exporte/bitget.csv“). */
+export interface UploadFile {
+  file: File;
+  path: string;
+}
+
+/** Pfad im über „Ordner wählen“ gewählten Ordner, sonst der Dateiname. */
+export function relativePath(file: File): string {
+  const path = (file as File & { webkitRelativePath?: string }).webkitRelativePath;
+  return path ? path : file.name;
 }

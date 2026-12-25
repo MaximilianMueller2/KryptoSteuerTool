@@ -50,6 +50,8 @@ sequenceDiagram
 | `errors` | `lineNumber` und `reason` je fehlerhafter Zeile; diese Zeilen werden nicht geschrieben |
 | `unknownTypes` | unbekannte Transaktionstypen der Quelle |
 | `warnings` | Hinweise ohne Abbruch: abgeleitete Zeitzone, Lücken im Kontostand, Buchungen, die schon aus einer anderen Quelle vorliegen |
+| `periodFromUtc`, `periodToUtc` | Zeitraum der Datei (erste bis letzte Buchung, auch über schon vorhandene Zeilen) bzw. Zeitfenster des API-Abrufs |
+| `periodComplete` | `true`, wenn die Quelle alle Buchungen des Zeitraums garantiert (vollständiger API-Abruf ohne ausgefallenen Endpunkt) |
 
 **Unbekannte Typen werden nie stillschweigend verworfen:** Sie werden als `Transaction` mit
 `Type = Unknown`, `Status = NeedsReview` und Hinweis im `Note` gespeichert und landen in der Review-Queue.
@@ -63,9 +65,54 @@ sequenceDiagram
 | `GET /api/imports/{id}` | Bericht eines Laufs |
 | `POST /api/imports/{id}/commit` | festschreiben (409, wenn schon bestätigt) |
 | `DELETE /api/imports/{id}` | nur unbestätigte Läufe (409 sonst, 204 bei Erfolg) |
+| `POST /api/imports/batch` | Sammel-Upload, Multipart: beliebig viele `files` (CSV, JSON, TXT, ZIP), optional `accountId`; liefert je Datei Quelle, Konto, `accountCreated`, Vorschau (`run`) oder `skipped`/`error` |
+| `POST /api/imports/batch/commit` | `{ "runIds": [...] }`: übernimmt nacheinander; liefert `committed` und `unchanged` (Dateien ohne neue Buchungen, verworfen) |
+| `GET /api/ledger`, `GET /api/ledger/{kontoId}` | Datenbestand je Konto (siehe unten) |
+| `GET /api/ledger/{kontoId}/csv` | fortlaufende CSV eines Kontos |
 
 Fehler: 400 (leere/unbekannte Datei, unbekannte Quelle), 404 (Lauf oder Konto fehlt), 409 (Zustand passt nicht).
 Das Upload-Limit ist das Kestrel-Standardlimit (ca. 30 MB).
+
+## Sammel-Upload (mehrere Dateien, Ordner, ZIP)
+
+- ZIP-Archive werden entpackt; berücksichtigt werden `.csv`, `.json` und `.txt`. Ordner `__MACOSX/` und versteckte Dateien werden ignoriert,
+  andere Dateitypen und ZIPs im ZIP als übersprungen gemeldet. Grenzen gegen übergroße Archive: 500 Dateien, 100 MB je Datei, 300 MB insgesamt
+  (gezählt werden die tatsächlich entpackten Bytes). Ein beschädigtes ZIP wird gemeldet, die übrigen Dateien laufen weiter.
+- Dieselbe Datei zweimal im Upload wird einmal verarbeitet; ein hochgeladener Datenbestand-Export dieser App (erste Zelle `Datenbestand`) wird erkannt
+  und übersprungen.
+- **Zuordnung:** Jeder Importer nennt seine Plattform (`IImporter.Preset`: Bitget, Trade Republic, Bitvavo). Gibt es genau ein Konto dieser Plattform,
+  landet die Datei dort; gibt es keins, wird es mit Name, Art und Land der Vorgabe angelegt; bei mehreren Konten oder dem allgemeinen CSV muss
+  `accountId` gewählt werden.
+- Jede Datei wird wie beim Einzelimport als eigene Vorschau gespeichert. Beim Übernehmen wird jede neu gegen den Bestand geprüft, Überschneidungen
+  zwischen den Dateien des Uploads zählen also nur einmal. Dateien, deren Vorschau keine neuen Buchungen hat, werden verworfen statt gespeichert.
+
+## Datenbestand je Konto
+
+Alle Buchungen eines Kontos aus allen Dateien und API-Abrufen bilden seinen Datenbestand. `GET /api/ledger` liefert je Konto: Anzahl, erste und
+letzte Buchung, `lastUpdatedUtc` (letzter übernommener Import oder Sync), `completeUntilUtc` („lückenlos bis“) mit `basis` (`Api` oder `File`),
+`gaps`, `nextSyncDeadlineUtc`, `hints`, die Dateien mit Zeitraum und eine Zusammenfassung der API-Abrufe. `state` ist `Empty`, `Complete`,
+`Warning` (Hinweis) oder `Gap` (Lücke).
+
+Regeln (`LedgerCoverage`):
+
+- Ein vollständiger API-Abruf deckt sein Zeitfenster ab (Bitget: höchstens 90 Tage zurück, `IImporter.HistoryLimitDays`). Ist ein Endpunkt
+  ausgefallen (`failedSections` im Bündel), gilt der Abruf nur wie eine Datei.
+- Eine Datei deckt den Zeitraum von ihrer ersten bis zu ihrer letzten Buchung ab. Das Exportdatum steht nicht in den Dateien, „lückenlos bis“ ist
+  deshalb bei Dateien die letzte Buchung (vorsichtig gerechnet).
+- **Lücke:** Beginnt ein API-Abruf nach dem Ende der bisherigen Daten, fehlen dazwischen möglicherweise Buchungen (z. B. mehr als 90 Tage ohne Sync).
+  Eine später hochgeladene Datei, die den Zeitraum enthält, schließt die Lücke. Zwischen zwei Dateien wird keine Lücke gemeldet (ohne Buchungen in der
+  Zwischenzeit ist dort nichts erkennbar).
+- Beginnt der Bestand mit einem API-Abruf, weist ein Hinweis darauf hin, einmal den vollständigen CSV-Export hochzuladen.
+- 30 Tage vor Ablauf der 90 Tage erinnert ein Hinweis an den nächsten Sync; danach meldet er, für welchen Zeitraum nur noch ein CSV-Export hilft.
+- Läufe von vor dieser Auswertung ohne Zeitraum im Bericht: API-Läufe lesen ihr Zeitfenster aus dem gespeicherten Bündel, Dateien nutzen den Zeitraum
+  der gespeicherten Buchungen ihrer Quelle.
+
+**Fortlaufende CSV** (`GET /api/ledger/{kontoId}/csv`, `Datenbestand-{Konto}-bis-{datum}.csv`): UTF-8 mit BOM, Semikolon, Dezimalkomma (öffnet
+direkt in Excel). Kopfblock mit Konto, Plattform, Kennung, „Zuletzt aktualisiert am“, „Lückenlos bis“, Buchungen (Anzahl, Zeitraum), Quellen,
+Hinweisen und Erstellungszeit; darunter je Buchung: Nr, Jahr, Datum und Uhrzeit (deutsche Zeit), Zeitpunkt (UTC), Art, Status, Eingang/Ausgang/Gebühr
+(Menge, Asset), Notiz, Herkunft (Datei bzw. API-Abruf), Quelle, externe ID, Buchungs-ID. Werte, die mit `=`, `+`, `@` beginnen, werden mit `'`
+entschärft (keine Formeln in Excel). Die Datei wird bei jedem Abruf aus dem Bestand erzeugt; gespeichert sind weiterhin nur die unveränderten
+Rohdaten. Sie liegt auch im Unterlagenpaket (`Datenbestand/`).
 
 ## Format `generic-csv`
 
@@ -184,8 +231,8 @@ Von Bitget abgelehnte Keys werden nicht gespeichert.
   (`failedSections`); der Zeitpunkt dieses Endpunkts wird nicht vorgezogen, der nächste Sync holt wieder 90 Tage.
 - **Hintergrundjob:** täglich um 03:30 UTC (`BitgetDailySyncService`, ein Hosted Service statt Hangfire/Quartz, weil ein
   einziger täglicher Lauf für eine Person reicht). Abschaltbar mit `Bitget:DailySync:Enabled=false`.
-- **Manuell:** `POST /api/accounts/{kontoId}/bitget/sync` („Jetzt synchronisieren“). Eine Schaltfläche in der Oberfläche
-  gibt es noch nicht; die API ist fertig.
+- **Manuell:** `POST /api/accounts/{kontoId}/bitget/sync` („Jetzt synchronisieren“ auf der Seite Konten).
+- Das Bündel enthält `from`, `to` und `failedSections`; daraus berechnet der Datenbestand, bis wann das Konto lückenlos ist.
 
 ### Rohdaten
 

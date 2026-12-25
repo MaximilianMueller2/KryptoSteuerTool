@@ -54,6 +54,7 @@ public static class DependencyInjection
         services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
 
         services.AddScoped<IBitgetSyncStore, EfBitgetSyncStore>();
+        services.AddScoped<KryptoSteuer.Application.Ledger.ILedgerStore, EfLedgerStore>();
         services.AddScoped<EfTaxStore>();
         services.AddScoped<ITaxDataStore>(sp => sp.GetRequiredService<EfTaxStore>());
         services.AddScoped<IPriceStore>(sp => sp.GetRequiredService<EfTaxStore>());
