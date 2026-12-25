@@ -121,6 +121,8 @@ export interface TaxRunRequest {
   otherPrivateSalesGainEur?: number;
   lossCarryForwardInEur?: number;
   section22ExpensesEur?: number;
+  /** Nur diese Konten (Steuerprofil); fehlt = alle. */
+  accountIds?: string[];
 }
 
 export interface FilingResult {

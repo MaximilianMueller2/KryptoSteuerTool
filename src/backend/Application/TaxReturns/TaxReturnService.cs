@@ -194,12 +194,14 @@ public sealed class TaxReturnService(
             : estimate is null ? $"Für {year} sind die Tarifwerte noch nicht hinterlegt."
             : "Schätzung ohne Gewähr. Nicht berücksichtigt: Kinder, weitere Einkünfte, Elterngeld oder andere Lohnersatzleistungen und Verlustvorträge bei Kapitalerträgen.";
 
+        // Die Unterlagen können inzwischen als Steuermeldung gelöscht oder ersetzt worden sein.
+        var filingId = r.FilingId is { } f && await taxRuns.FilingExistsAsync(f, cancellationToken) ? r.FilingId : null;
         var infos = Enum.GetValues<ReturnArea>().Select(a => Detect(a, preview) with { Selected = areas.Contains(a) }).ToList();
         return new TaxReturnView(r.Id, profile.Id, profile.DisplayName, year, infos, inputs,
             await ChecksAsync(profile, data, year, areas, inputs, infos, preview, facts, estimate, cancellationToken),
             estimate, note, ReturnEstimate.Benefits(input, estimate, areas, inputs, facts), ReturnEstimate.Ideas(areas, inputs, facts),
             ElsterForms.Build(year, data, areas, inputs, facts, estimate), ElsterForms.LinesVerified(year),
-            Deadline(year, facts, inputs), r.FilingId, r.SubmittedAtUtc, r.UpdatedAtUtc);
+            Deadline(year, facts, inputs), filingId, r.SubmittedAtUtc, r.UpdatedAtUtc);
     }
 
     // ---- Bausteine ----
