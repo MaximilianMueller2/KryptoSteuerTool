@@ -38,7 +38,24 @@ public interface IImporter
     /// wie dem allgemeinen CSV. Damit ordnet der Sammel-Upload Dateien ohne Rückfrage zu.
     /// </summary>
     AccountPreset? Preset => null;
+
+    /// <summary>
+    /// Erklärt eine Datei dieser Plattform, die <see cref="CanHandle"/> nicht importiert (Übersicht ohne eigene Buchungen oder noch nicht
+    /// unterstützt); <c>null</c>, wenn die Datei unbekannt ist.
+    /// </summary>
+    ImportFileNote? Describe(ImportInput input) => null;
+
+    /// <summary>
+    /// Teilbereich des Kontos, den eine Datei abdeckt, wenn die Quelle mehrere getrennt exportiert (Bitget: Spot, Futures); sonst <c>null</c>.
+    /// Fehlende Historie wird je Bereich beurteilt.
+    /// </summary>
+    string? SectionOf(ImportInput input) => null;
 }
+
+/// <summary>Warum eine bekannte Datei nicht importiert wird.</summary>
+/// <param name="IsProblem"><c>true</c>, wenn dadurch Buchungen fehlen.</param>
+/// <param name="CoveredBy">Erkennt die Datei, in der dieselben Buchungen stehen; fehlt sie im Upload, gilt <paramref name="MissingReason"/>.</param>
+public sealed record ImportFileNote(string Reason, bool IsProblem, Func<ImportInput, bool>? CoveredBy = null, string? MissingReason = null);
 
 /// <summary>Plattform einer Quelle und Vorgaben, falls das Konto noch angelegt werden muss.</summary>
 public sealed record AccountPreset(string Name, string Platform, AccountType Type, string? Country);

@@ -35,7 +35,11 @@ const count = (n: number) => n.toLocaleString('de-DE');
                 <ng-container i18n="@@ledger.gapHead">Lückenlos bis zum <strong>{{ s.completeUntilUtc | date: 'dd.MM.yyyy' }}</strong>, danach fehlen möglicherweise Transaktionen.</ng-container>
               }
               @default {
+                @if (s.historyMissingBeforeUtc) {
+                  <ng-container i18n="@@ledger.completeFrom">Bei {{ s.account }} hast du jede Transaktion vom <strong>{{ s.historyMissingBeforeUtc | date: 'dd.MM.yyyy' }}</strong> bis zum <strong>{{ s.completeUntilUtc | date: 'dd.MM.yyyy' }}</strong>.</ng-container>
+                } @else {
                 <ng-container i18n="@@ledger.complete">Bei {{ s.account }} hast du jede Transaktion bis zum <strong>{{ s.completeUntilUtc | date: 'dd.MM.yyyy' }}</strong>.</ng-container>
+                }
               }
             }
           </p>
@@ -54,7 +58,7 @@ const count = (n: number) => n.toLocaleString('de-DE');
       </div>
 
       @for (h of s.hints; track h) {
-        <div class="banner warn" data-testid="ledger-hint"><mat-icon>{{ s.state === 'Gap' ? 'report' : 'schedule' }}</mat-icon><span class="grow">{{ h }}</span></div>
+        <div class="banner warn" data-testid="ledger-hint"><mat-icon>{{ s.state === 'Gap' ? 'report' : s.historyMissingBeforeUtc ? 'history' : 'schedule' }}</mat-icon><span class="grow">{{ h }}</span></div>
       }
 
       @if (s.files.length > 0 || s.api) {
