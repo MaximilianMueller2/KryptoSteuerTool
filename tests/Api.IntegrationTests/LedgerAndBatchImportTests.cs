@@ -190,6 +190,65 @@ public sealed class LedgerAndBatchImportTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Der_Sammelexport_von_Bitget_nutzt_die_Transaktionen_und_ueberspringt_leere_Dateien_und_Uebersichten()
+    {
+        // Synthetische Nummern mit enthaltenem Zeitpunkt (docs/04-importe.md), Zeiten in UTC+1.
+        static string Id(DateTimeOffset utc, int seq) =>
+            (((long)(utc - KryptoSteuer.Importers.Bitget.BitgetOrderId.Epoch).TotalMilliseconds << 22) + seq).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var at = new DateTimeOffset(2026, 1, 5, 11, 0, 0, TimeSpan.Zero);
+        const string spotHeader = "order,Date,Coin,Type,Amount,Fee,Available\n";
+        const string details = "Date,Trading pair,Base Asset,Quote Asset,Direction,Price,Amount,Total,Fee,Fee Coin\n2026-01-05 12:00:00,XRP/USDT,XRP,USDT,Buy,2,50,100,0.05,XRP,\n";
+        const string earn = "Product name,Amount,Profit type,Date,Type,Status\n";
+        byte[] Text(string t) => Encoding.UTF8.GetBytes("\uFEFF" + t);
+        var spot = spotHeader + $"\t{Id(at, 2)},2026-01-05 12:00:00,XRP,Buy,50,-0.05,49.95\n\t{Id(at, 1)},2026-01-05 12:00:00,USDT,Sell,-100,0,0\n";
+
+        var results = await Batch(null, ("bitget.zip", Zip(
+            ("Export spot transactions 1.csv", Text(spot)),
+            ("Export spot order details 1.csv", Text(details)),
+            ("Export Earn flexible profit 1.csv", Text(earn)),
+            ("Export Earn flexible redemption 1.csv", Text(earn)),
+            ("Export Earn flexible subscription 1.csv", Text(earn + "USDT,5,x,2026-01-01,y,z\n")))));
+
+        var run = ByName(results, "bitget.zip/Export spot transactions 1.csv").GetProperty("run");
+        run.GetProperty("report").GetProperty("new").GetInt32().Should().Be(1);
+        ByName(results, "bitget.zip/Export spot order details 1.csv").GetProperty("skipped").GetString().Should().Contain("Nicht nötig");
+        ByName(results, "bitget.zip/Export Earn flexible profit 1.csv").GetProperty("skipped").GetString().Should().Contain("keine Buchungen");
+        ByName(results, "bitget.zip/Export Earn flexible redemption 1.csv").GetProperty("skipped").GetString().Should().Contain("keine Buchungen");
+        ByName(results, "bitget.zip/Export Earn flexible subscription 1.csv").GetProperty("error").GetString().Should().Contain("noch nicht auswerten");
+
+        await CommitAll(results);
+        (await Ledger()).Single().GetProperty("transactionCount").GetInt32().Should().Be(1);
+
+        // Nur die Übersicht ohne die Transaktionen: Hinweis, welche Datei fehlt.
+        var alone = await Batch(null, ("details.csv", Text(details)));
+        alone.Single().GetProperty("error").GetString().Should().Contain("Export spot transactions");
+    }
+
+    [Fact]
+    public async Task Beginnt_die_frueheste_Datei_mit_Bestand_fehlt_die_Historie_bis_ein_aelterer_Export_kommt()
+    {
+        static string Row(DateTimeOffset utc, string amount, string available) =>
+            $"{(long)(utc - KryptoSteuer.Importers.Bitget.BitgetOrderId.Epoch).TotalMilliseconds << 22},{utc.AddHours(1):yyyy-MM-dd HH:mm:ss},XRP,Deposit,{amount},0,{available}\n";
+        const string header = "order,Date,Coin,Type,Amount,Fee,Available\n";
+        var older = Row(new DateTimeOffset(2024, 3, 1, 9, 0, 0, TimeSpan.Zero), "100", "100");
+        var newer = Row(new DateTimeOffset(2025, 3, 1, 9, 0, 0, TimeSpan.Zero), "5", "105");
+
+        await CommitAll(await Batch(null, ("neu.csv", Encoding.UTF8.GetBytes(header + newer))));
+
+        var before = (await Ledger()).Single();
+        before.GetProperty("state").GetString().Should().Be("Warning");
+        before.GetProperty("historyMissingBeforeUtc").GetDateTimeOffset().Should().Be(new DateTimeOffset(2025, 3, 1, 9, 0, 0, TimeSpan.Zero));
+        before.GetProperty("hints").EnumerateArray().Single().GetString().Should().Contain("Vor dem 01.03.2025").And.Contain("Spot").And.Contain("älteren Export");
+
+        await CommitAll(await Batch(null, ("alt.csv", Encoding.UTF8.GetBytes(header + newer + older))));
+
+        var after = (await Ledger()).Single();
+        after.GetProperty("state").GetString().Should().Be("Complete");
+        after.GetProperty("historyMissingBeforeUtc").ValueKind.Should().Be(JsonValueKind.Null);
+        after.GetProperty("transactionCount").GetInt32().Should().Be(2);
+    }
+
+    [Fact]
     public async Task Ein_beschaedigtes_ZIP_wird_gemeldet_ohne_den_Rest_abzubrechen()
     {
         var results = await Batch(null,

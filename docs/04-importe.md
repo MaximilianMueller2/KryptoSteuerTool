@@ -1,7 +1,7 @@
 # 04 – Importe
 
 Stand: P7 (Trade Republic). Es gibt das allgemeine CSV-Format `generic-csv` als Referenz, den Bitget-API-Connector
-(`bitget-api`), den Bitget-CSV-Import für Futures (`bitget-csv`) und den Trade-Republic-CSV-Import (`traderepublic-csv`).
+(`bitget-api`), den Bitget-CSV-Import für Futures und Spot (`bitget-csv`) und den Trade-Republic-CSV-Import (`traderepublic-csv`).
 CSV für Bitget-Spot, Ein-/Auszahlungen und Earn folgen.
 
 Code: `Application/Imports` (Schnittstelle, Ablauf, Ports), `Importers/` (ein Ordner je Quelle, `Common/` für
@@ -78,6 +78,9 @@ Das Upload-Limit ist das Kestrel-Standardlimit (ca. 30 MB).
 - ZIP-Archive werden entpackt; berücksichtigt werden `.csv`, `.json` und `.txt`. Ordner `__MACOSX/` und versteckte Dateien werden ignoriert,
   andere Dateitypen und ZIPs im ZIP als übersprungen gemeldet. Grenzen gegen übergroße Archive: 500 Dateien, 100 MB je Datei, 300 MB insgesamt
   (gezählt werden die tatsächlich entpackten Bytes). Ein beschädigtes ZIP wird gemeldet, die übrigen Dateien laufen weiter.
+- **Leere Dateien** (nur Kopfzeile) werden als leer übersprungen. Bekannte Dateien ohne eigene Buchungen erklärt der Importer
+  (`IImporter.Describe`): Übersichten werden übersprungen, wenn die Datei mit den Buchungen im selben Upload liegt, sonst wird genannt, welche Datei
+  fehlt. Bekannte, aber nicht unterstützte Dateien **mit** Zeilen sind Fehler, damit nichts stillschweigend fehlt.
 - Dieselbe Datei zweimal im Upload wird einmal verarbeitet; ein hochgeladener Datenbestand-Export dieser App (erste Zelle `Datenbestand`) wird erkannt
   und übersprungen.
 - **Zuordnung:** Jeder Importer nennt seine Plattform (`IImporter.Preset`: Bitget, Trade Republic, Bitvavo). Gibt es genau ein Konto dieser Plattform,
@@ -103,6 +106,9 @@ Regeln (`LedgerCoverage`):
   Eine später hochgeladene Datei, die den Zeitraum enthält, schließt die Lücke. Zwischen zwei Dateien wird keine Lücke gemeldet (ohne Buchungen in der
   Zwischenzeit ist dort nichts erkennbar).
 - Beginnt der Bestand mit einem API-Abruf, weist ein Hinweis darauf hin, einmal den vollständigen CSV-Export hochzuladen.
+- **Fehlende ältere Historie:** Beginnt die früheste Datei eines Bereichs (`IImporter.SectionOf`: Bitget Spot, Futures je Coin) mit vorhandenem Bestand
+  (`historyMissing` im Bericht), ist der Status mindestens `Warning`, `historyMissingBeforeUtc` nennt den Beginn und ein Hinweis bittet um einen älteren
+  Export. Ein später hochgeladener Export, der früher und bei 0 beginnt, erledigt den Hinweis.
 - 30 Tage vor Ablauf der 90 Tage erinnert ein Hinweis an den nächsten Sync; danach meldet er, für welchen Zeitraum nur noch ein CSV-Export hilft.
 - Läufe von vor dieser Auswertung ohne Zeitraum im Bericht: API-Läufe lesen ihr Zeitfenster aus dem gespeicherten Bündel, Dateien nutzen den Zeitraum
   der gespeicherten Buchungen ihrer Quelle.
@@ -295,6 +301,42 @@ erwarten, wenn Daten älter als 90 Tage fehlen (dann zuerst den CSV-Import nutze
 des Keys und bei jedem Sync die Kennung des Kontos auf „UID <userId>“ – nur wenn noch keine eingetragen ist. Die CSV-Exporte (Bitget-Futures,
 Trade Republic, Bitvavo) enthalten keine eigene Konto- oder Kundennummer; dort bleibt die Kennung leer, bis sie von Hand eingetragen wird.
 
+## Bitget-CSV: Sammelexport (ZIP) und Spot-Verlauf
+
+Code: `BitgetSpotCsv.cs`, `BitgetOrderId.cs`, `BitgetExportFiles.cs` in `Importers/Bitget/`. Geprüft mit einem echten Sammelexport (44 Dateien, davon 36 leer;
+25.12.2024 bis 24.12.2026): 80 Spot-Zeilen ergeben 54 Buchungen, 5.273 Futures-Zeilen 5.273 Buchungen, keine Fehler, nichts zur Prüfung; Bestand je Coin
+gleich der Summe der Dateien, Trades und Schließungen gleich den Orderdetails, Transfers Spot→Futures auf beiden Seiten gleich. Die Testdaten im Repository sind
+synthetisch.
+
+| Datei im ZIP | Behandlung |
+|---|---|
+| `Export spot transactions`, `Exported … Futures transactions` | Buchungen, werden importiert |
+| Spot- und Futures-Orderverlauf, Orderdetails, Positionen | Übersicht derselben Trades, wird übersprungen |
+| `deposit/withdrawal records` | übersprungen, wenn alle Zeilen das Spot-Konto betreffen (stehen dort als `Deposit`), sonst Fehler |
+| Margin, Kleinstbeträge, Onchain, Earn, Unified Account | leer: übersprungen; mit Zeilen: Fehler „kann die App noch nicht auswerten“ (Format der Zeilen lag nie vor) |
+
+- **Zeitraum:** Der Sammelexport begann genau zwei Jahre vor dem Exporttag und endete am Vortag. Ältere Käufe fehlen darin; jüngste Buchungen kommen über die API
+  oder den nächsten Export. Liegt zu Beginn schon Bestand auf dem Konto, nennt der Bericht Coins und Mengen.
+- **Zeitzone aus der Buchungsnummer:** Die oberen Bits (`Nummer >> 22`) sind Millisekunden seit 2015-07-01T04:45:19,678Z. Das ist nicht dokumentiert, sondern an
+  5.353 echten Zeilen nachgewiesen (Abweichung unter 5 Sekunden; die absolute Lage stützt sich auf die Funding-Zeitpunkte). Der Import nutzt es, wenn mindestens
+  90 % der Zeilen dieselbe Verschiebung ergeben; sonst gelten Funding-Zeiten bzw. die Option `timeZone`. Die Verschiebung ist innerhalb einer Datei
+  fest (Oktober-Export UTC+2, Dezember-Export UTC+1).
+
+Spot-Spalten: `order, Date, Coin, Type, Amount, Fee, Available`, je Coin-Bewegung eine Zeile; `Available` ändert sich um `Amount + Fee` (wird geprüft).
+
+| Type | Buchung |
+|---|---|
+| `Buy` + `Sell` (gleiche Sekunde, zwei Coins) | ein `Buy` oder `Sell` je Ausführung; Preiswährung in der Reihenfolge EUR, USD, GBP, CHF, USDT, USDC, BTC, ETH, BGB |
+| `Fiat` (Abgang, dann Gutschrift, höchstens 10 Minuten) | `Buy`, Zeitpunkt der Belastung |
+| `Deduction from balance to buy/sell` + nächste `Deposit`-Gutschrift in USDT/USDC (höchstens 30 Minuten, Kurs 0,6 bis 1,2) | `Buy`, mit Hinweis im Bericht. **Annahme**, die Datei verknüpft die Zeilen nicht |
+| `Reduce exchange rate` + `Increase exchange rate` | `Trade` (Token-Umstellung, z. B. FTM→S), wie Wrapping behandelt, mit Hinweis; steuerlich nicht abschließend geklärt |
+| `Deposit`, `Deposit credited` / `Withdraw`, `Withdrawal` | `Deposit` / `Withdrawal` (Auszahlungen lagen nie vor) |
+| `Airdrop Reward…` / `Rebate Reward…` | `Airdrop` / `Bonus` |
+| `Transfer in`, `Transfer out` | `Ignored` (zwischen Bitget-Konten) |
+| Zeile ohne eindeutige Gegenbuchung, alles andere | `Unknown`, `NeedsReview` |
+
+Ein- und Auszahlungen aus API und CSV gelten bei gleicher Menge bis zu 2 Stunden Abstand als dieselbe Buchung: Die API nennt den Auftrag, der Export die Gutschrift.
+
 ## Bitget-CSV: Futures-Verlauf (P6)
 
 Code: `Importers/Bitget/BitgetCsvImporter.cs`, `ExportTimeZone.cs`, gemeinsame Zuordnung in `BitgetBooking.cs`.
@@ -322,8 +364,8 @@ Spalten: `Order, Date, Coin, Futures, Margin Mode, Type, Amount, Fee, Wallet bal
 
 ### Zeitzone
 
-Bitget schreibt die Zeiten in der im Konto eingestellten Zeitzone, ohne Angabe in der Datei. Der Import leitet sie aus den
-Funding-Zeilen ab (Bitget rechnet Funding um 00:00, 08:00 und 16:00 UTC ab, 4-Stunden-Verträge auf denselben Zeitpunkten).
+Bitget schreibt die Zeiten in einer festen Zeitzone, ohne Angabe in der Datei. Der Import leitet sie aus den Buchungsnummern ab
+(siehe oben), ersatzweise aus den Funding-Zeilen (Bitget rechnet Funding um 00:00, 08:00 und 16:00 UTC ab, 4-Stunden-Verträge auf denselben Zeitpunkten).
 Bei der Beispieldatei liegt das Funding das ganze Jahr über um 02, 10 und 18 Uhr: **feste Verschiebung UTC+2, ohne Sommer-/
 Winterzeit**. Die abgeleitete Zeitzone steht als Hinweis im Bericht. Mehrdeutigkeit (Vielfache von 8 Stunden) löst der Import
 zugunsten des Werts, der Mitteleuropa am nächsten liegt. Wer das ändern will, gibt beim Upload `timeZone` an

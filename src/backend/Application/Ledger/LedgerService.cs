@@ -53,7 +53,8 @@ public sealed record AccountLedgerStatus(
     DateTimeOffset? NextSyncDeadlineUtc,
     IReadOnlyList<string> Hints,
     IReadOnlyList<LedgerFile> Files,
-    LedgerApi? Api);
+    LedgerApi? Api,
+    DateTimeOffset? HistoryMissingBeforeUtc = null);
 
 /// <summary>Fortlaufende CSV eines Kontos.</summary>
 public sealed record LedgerCsvFile(string FileName, byte[] Content);
@@ -152,6 +153,12 @@ public sealed class LedgerService(ILedgerStore store, IEnumerable<IImporter> imp
 
         var first = stats.Count > 0 ? stats.Min(s => s.FirstUtc) : (DateTimeOffset?)null;
         var coverage = LedgerCoverage.Compute(intervals, historyDays, clock.GetUtcNow());
+        var missing = await MissingHistoryAsync(runs, cancellationToken);
+        var state = missing.Count > 0 && coverage.State == LedgerState.Complete ? LedgerState.Warning : coverage.State;
+        var hints = missing.Select(m =>
+            $"Vor dem {LedgerCoverage.Day(m.FromUtc)} fehlen Transaktionen ({m.Section}): Zu Beginn der Datei lag schon Guthaben auf dem Konto. Ohne die " +
+            "Käufe davor kennt die App Kaufdatum und Kaufpreis nicht. Lade einen älteren Export hoch, der vor diesem Tag beginnt; Überschneidungen sind kein Problem.")
+            .Concat(coverage.Hints).ToList();
         var api = apiRuns.Count == 0
             ? null
             : new LedgerApi(apiSource!, apiRuns.Count, apiRuns.Max(r => r.Run.CommittedAtUtc),
@@ -165,8 +172,33 @@ public sealed class LedgerService(ILedgerStore store, IEnumerable<IImporter> imp
             first,
             stats.Count > 0 ? stats.Max(s => s.LastUtc) : null,
             runs.Count > 0 ? runs.Max(r => r.CommittedAtUtc) : null,
-            coverage.State, coverage.CompleteUntilUtc, coverage.Basis, coverage.Gaps, coverage.NextSyncDeadlineUtc, coverage.Hints,
-            files.OrderByDescending(f => f.CommittedAtUtc).ToList(), api);
+            state, coverage.CompleteUntilUtc, coverage.Basis, coverage.Gaps, coverage.NextSyncDeadlineUtc, hints,
+            files.OrderByDescending(f => f.CommittedAtUtc).ToList(), api,
+            missing.Count > 0 ? missing.Max(m => m.FromUtc) : null);
+    }
+
+    /// <summary>
+    /// Bereiche (z. B. Spot, Futures), deren früheste Datei mit vorhandenem Bestand beginnt. Ein später hochgeladener älterer Export,
+    /// der bei 0 beginnt, erledigt den Hinweis.
+    /// </summary>
+    private async Task<List<(string Section, DateTimeOffset FromUtc)>> MissingHistoryAsync(List<LedgerRun> runs, CancellationToken cancellationToken)
+    {
+        var reports = runs.Select(r => (Run: r, Report: Read(r.ReportJson))).Where(r => r.Report?.PeriodFromUtc is not null).ToList();
+        if (!reports.Any(r => r.Report!.HistoryMissing)) return [];
+
+        var files = new List<(string Section, DateTimeOffset FromUtc, bool Missing)>();
+        foreach (var (run, report) in reports)
+        {
+            var section = report!.Section;
+            // Läufe von vor dieser Auswertung nennen keinen Bereich: aus der gespeicherten Datei bestimmen.
+            if (section is null && importers.FirstOrDefault(i => i.Source == run.Source) is { HistoryLimitDays: null } importer
+                && await store.GetRunContentAsync(run.Id, cancellationToken) is { } content)
+                section = importer.SectionOf(new ImportInput(run.FileName, content));
+            if (section is not null) files.Add((section, report.PeriodFromUtc!.Value, report.HistoryMissing));
+        }
+
+        return files.GroupBy(f => f.Section).Select(g => g.OrderBy(f => f.FromUtc).ThenBy(f => f.Missing).First())
+            .Where(f => f.Missing).OrderBy(f => f.Section, StringComparer.Ordinal).Select(f => (f.Section, f.FromUtc)).ToList();
     }
 
     private static ImportReport? Read(string json)

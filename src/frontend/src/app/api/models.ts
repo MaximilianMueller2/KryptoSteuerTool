@@ -405,6 +405,8 @@ export interface AccountLedgerStatus {
   hints: string[];
   files: LedgerFile[];
   api: LedgerApi | null;
+  /** Gesetzt, wenn Buchungen vor diesem Zeitpunkt fehlen (die früheste Datei beginnt mit vorhandenem Bestand). */
+  historyMissingBeforeUtc?: string | null;
 }
 
 export interface BatchCommitResult {

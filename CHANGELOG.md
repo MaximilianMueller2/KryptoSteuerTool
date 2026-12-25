@@ -7,6 +7,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Hinzugefügt
 
+- Bitget-Sammelexport (ZIP): Import des Spot-Verlaufs (`Export spot transactions`), zwei Zeilen je Trade werden zu einer Buchung; Euro-Umtausch, Kauf über Guthaben,
+  Token-Umstellungen, Airdrops. Zeitzone aus der Buchungsnummer. Leere Dateien und reine Übersichten werden übersprungen, nicht unterstützte Dateien mit Zeilen gemeldet.
+- Datenbestand: Hinweis und Zeitraum „vom … bis …“, wenn Buchungen vor dem ersten Export fehlen (`historyMissingBeforeUtc`).
+- Sammel-Upload: übersichtliche Liste mit Fehlern und Hinweisen je Datei statt überlappender Tabelle; eigener Knopf „ZIP oder Dateien wählen“.
+- Ein- und Auszahlungen aus API und CSV werden auch dann als dieselbe erkannt, wenn die Gutschrift bis zu 2 Stunden später gebucht ist.
+
 - Datenbestand je Konto: Auf „Konten und Bestand“ zeigt jedes Konto „Bei … hast du jede Transaktion bis zum …“, „Zuletzt aktualisiert am …“,
   Quellen (Dateien mit Zeitraum, API-Abrufe), Lücken und Hinweise (z. B. „spätestens am … synchronisieren“, weil die Bitget-API nur 90 Tage
   zurückreicht; ältere Historie fehlt ohne CSV-Export). `GET /api/ledger`.

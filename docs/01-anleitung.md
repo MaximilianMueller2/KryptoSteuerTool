@@ -59,8 +59,8 @@ Unterkonto; der Anbieter bleibt fest, weil Importe und die Bitget-Anbindung an i
 
 ### Exporte hochladen und Datenbestand
 
-Oben auf der Seite lädst du unter **„Exporte hochladen“** beliebig viele Exporte auf einmal hoch: einzelne CSV-Dateien, ein **ZIP** oder mit
-**„Ordner wählen“** (bzw. per Ziehen) einen **ganzen Ordner**. Die App erkennt jede Datei, ordnet sie dem Konto ihres Brokers zu (gibt es das Konto noch
+Oben auf der Seite lädst du unter **„Exporte hochladen“** beliebig viele Exporte auf einmal hoch: mit **„ZIP oder Dateien wählen“** ein ZIP (nicht
+entpacken) oder einzelne CSV-Dateien, mit **„Entpackten Ordner wählen“** (bzw. per Ziehen) einen **ganzen Ordner**. Die App erkennt jede Datei, ordnet sie dem Konto ihres Brokers zu (gibt es das Konto noch
 nicht, legt sie es mit den Vorgaben an) und zeigt je Datei Konto, Zeitraum, neue und schon vorhandene Buchungen. **„Alle übernehmen“** speichert nur
 neue Buchungen; was schon gespeichert ist, wird übersprungen, auch wenn sich Dateien überschneiden. Dateien ohne neue Buchungen (z. B. derselbe Export
 ein zweites Mal) werden nicht gespeichert. Für eine Datei im allgemeinen CSV-Format wählst du vorher das Konto aus.
@@ -69,6 +69,10 @@ Jedes Konto zeigt seinen **Datenbestand**: „Bei Bitget hast du jede Transaktio
 Zeitraum, API-Abrufe) und **„Datenbestand (CSV)“** zum Herunterladen. Diese fortlaufende CSV enthält jede Buchung des Kontos aus allen Dateien und
 API-Abrufen, chronologisch, ohne Duplikate, mit Herkunft je Zeile; sie wird nicht gespeichert, sondern bei jedem Download aus dem aktuellen Stand erzeugt
 und ist damit nach jedem Import und Sync aktuell.
+
+Beim **Sammelexport von Bitget** (ein ZIP mit über 40 Dateien) sind die meisten Dateien leer oder nur Übersichten; die App nutzt die mit den Buchungen und
+fasst den Rest in einer Zeile zusammen. Der Export reicht nur **zwei Jahre** zurück. Hattest du davor schon Coins, steht im Konto „Vor dem … fehlen
+Transaktionen“: Lade dann zusätzlich einen älteren Export hoch, sonst fehlen Kaufdatum und Kaufpreis dieser Coins.
 
 So genügt bei Bitget **ein** vollständiger CSV-Export (Bitget erlaubt nur wenige kostenlose Exporte): einmal hochladen, danach regelmäßig
 „Jetzt synchronisieren“ (oder der tägliche Abruf) hängt neue Buchungen an. Die Bitget-API reicht nur **90 Tage** zurück. Die App zeigt deshalb, bis
@@ -85,11 +89,13 @@ versehentlich doppelt angelegtes Konto.
 | Quelle | Wo bekomme ich die Datei? |
 |---|---|
 | Trade Republic | Transaktionsexport als CSV aus der Trade-Republic-App bzw. dem Webzugang (Menüpunkt kann sich ändern) |
+| Bitget komplett | Sammelexport aus dem Bitget-Webzugang: das ZIP unverändert hochladen (Spot und USDT-M-Futures) |
 | Bitget Futures | Bitget: Transaktionsverlauf der USDT-M-Futures als CSV exportieren. Ist der Zeitraum je Export begrenzt, mehrere Dateien nacheinander importieren (Überschneidungen sind unkritisch) |
 | Bitget API | **Konten und Bestand**: API-Key mit **nur Leserechten** anlegen und eintragen, dann „Jetzt synchronisieren“ |
 | Bitvavo | Im Webzugang (nicht in der App): Profil → Transaktionsverlauf → Exportieren → CSV, am besten „Gesamter Verlauf“ |
 
-Genaue Spalten und Annahmen: `docs/04-importe.md`. Bitget Spot-, Einzahlungs- und Earn-Exporte werden noch nicht als CSV unterstützt; die API kann sie abrufen.
+Genaue Spalten und Annahmen: `docs/04-importe.md`. Bitget-Exporte für Earn, Margin, Onchain und Unified Account
+werden noch nicht als CSV ausgewertet; enthalten sie Buchungen, meldet die App das beim Hochladen.
 
 ## 6. Sichern
 

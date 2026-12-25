@@ -27,6 +27,9 @@ public sealed class ImportContext(
     /// <summary>Arbeitsspeicher für Importer zwischen <see cref="IImporter.Parse"/> und <see cref="IImporter.Normalize"/> desselben Laufs.</summary>
     public Dictionary<string, object> Items { get; } = [];
 
+    /// <summary>Setzt der Importer, wenn die Datei mit vorhandenem Bestand beginnt, frühere Buchungen also fehlen.</summary>
+    public bool HistoryMissing { get; set; }
+
     public void AddWarning(string warning) => _warnings.Add(warning);
 
     /// <summary>Anzahl gelesener Datenzeilen (ohne Kopfzeile); setzt der Importer in <see cref="IImporter.Parse"/>.</summary>
