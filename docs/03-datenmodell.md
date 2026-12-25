@@ -44,6 +44,9 @@ erDiagram
 | `SyncState` | letzter erfolgreicher Zeitpunkt je Konto und Endpunkt (P5) |
 | `ReviewItem` | Eintrag der Review-Queue, z. B. Saldo-Abweichung; Ausbau in P11 (P5) |
 
+`TaxProfile` (Person oder Unternehmen, Stammdaten verschlüsselt) und `TaxReturn` (eine je Profil und Jahr, Angaben verschlüsselt) gehören zur
+Steuererklärung, siehe `docs/08-steuererklaerung.md`. `Account.TaxProfileId` ordnet ein Konto einem Profil zu; beim Löschen des Profils wird nur die Zuordnung gelöst.
+
 ## Regeln
 
 - Mengen `decimal(38,18)`, EUR-Beträge `decimal(28,8)`; Rundung erst im Report.

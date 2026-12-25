@@ -13,6 +13,8 @@ export class FilingDraft {
   readonly otherSales = signal(0);
   readonly section22Expenses = signal(0);
   readonly reform = signal(false);
+  /** Konten eines Steuerprofils, wenn die Vorlage darauf beschränkt war; sonst zählen alle Konten. */
+  readonly accountIds = signal<string[] | null>(null);
 
   /** Bezeichnung für die Übersicht; ohne Eingabe „Steuererklärung <Jahr>“. */
   readonly effectiveLabel = computed(() => this.label().trim() || `Steuererklärung ${this.year()}`);
@@ -23,6 +25,7 @@ export class FilingDraft {
     lossCarryForwardInEur: Number(this.lossCarry()) || 0,
     otherPrivateSalesGainEur: Number(this.otherSales()) || 0,
     section22ExpensesEur: Number(this.section22Expenses()) || 0,
+    ...(this.accountIds() ? { accountIds: this.accountIds()! } : {}),
   }));
 
   /** Übernimmt die Angaben einer gespeicherten Meldung (z. B. „Neu erstellen“ nach geänderten Daten). */
@@ -35,5 +38,6 @@ export class FilingDraft {
     this.otherSales.set(filing.request.otherPrivateSalesGainEur ?? 0);
     this.section22Expenses.set(filing.request.section22ExpensesEur ?? 0);
     this.reform.set(filing.request.applyReform2027 ?? false);
+    this.accountIds.set(filing.request.accountIds ?? null);
   }
 }

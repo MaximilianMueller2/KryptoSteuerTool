@@ -356,6 +356,17 @@ public class EngineEdgeCaseTests
     }
 
     [Fact]
+    public void In_Euro_abgerechnete_Futures_zaehlen_reine_Eurogebuehren_nicht()
+    {
+        var result = TaxCalculator.Calculate(Input([
+            Tx(TransactionType.FuturesPnL, A, "2025-03-02T10:00:00Z", legs: [Out(Eur, 100), Out(Eur, 5, fee: true)]),
+            Tx(TransactionType.Fee, A, "2025-03-03T10:00:00Z", legs: Out(Eur, 7))]));
+
+        result.Futures.Should().ContainSingle().Which.Should().Match<FuturesRecord>(f => f.AmountEur == -100m && f.FeeEur == 5m);
+        result.Findings.Should().BeEmpty();
+    }
+
+    [Fact]
     public void Jahresaggregation_weist_Aufschluesselung_Futures_und_Netzwerkgebuehren_aus()
     {
         var prices = new InMemoryPriceBook().Add(Usdt.Id, T("2025-03-01T00:00:00Z"), 0.9m, "ecb");
