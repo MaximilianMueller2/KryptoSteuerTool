@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Hinzugefügt
 
+- Bitget-Abgleich: Abweichungen beim Bestand stehen in einer Tabelle (Coin, bei Bitget, in der App, Unterschied in Worten) mit Erklärung und nächstem Schritt
+  statt als Stichpunkte mit „Δ“; lange Listen sind eingeklappt.
 - Bitget-Sammelexport (ZIP): Import des Spot-Verlaufs (`Export spot transactions`), zwei Zeilen je Trade werden zu einer Buchung; Euro-Umtausch, Kauf über Guthaben,
   Token-Umstellungen, Airdrops. Zeitzone aus der Buchungsnummer. Leere Dateien und reine Übersichten werden übersprungen, nicht unterstützte Dateien mit Zeilen gemeldet.
 - Datenbestand: Hinweis und Zeitraum „vom … bis …“, wenn Buchungen vor dem ersten Export fehlen (`historyMissingBeforeUtc`).
