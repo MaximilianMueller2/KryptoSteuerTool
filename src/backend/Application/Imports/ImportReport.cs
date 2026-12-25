@@ -18,4 +18,16 @@ public sealed record ImportReport(
     IReadOnlyList<string>? Warnings = null)
 {
     public IReadOnlyList<string> Warnings { get; init; } = Warnings ?? [];
+
+    /// <summary>Erste Buchung der Datei bzw. Beginn des abgerufenen Zeitfensters (UTC), auch wenn alle Zeilen schon vorhanden waren.</summary>
+    public DateTimeOffset? PeriodFromUtc { get; init; }
+
+    /// <summary>Letzte Buchung der Datei bzw. Ende des abgerufenen Zeitfensters (UTC).</summary>
+    public DateTimeOffset? PeriodToUtc { get; init; }
+
+    /// <summary>
+    /// <c>true</c>, wenn die Quelle alle Buchungen des Zeitraums garantiert (vollständiger API-Abruf); bei Dateien <c>false</c>,
+    /// dort gilt der Zeitraum von der ersten bis zur letzten Buchung.
+    /// </summary>
+    public bool PeriodComplete { get; init; }
 }

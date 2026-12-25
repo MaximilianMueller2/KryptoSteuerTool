@@ -31,6 +31,9 @@ public sealed class BitvavoCsvImporter : IImporter
 
     public string Source => SourceName;
 
+
+    public AccountPreset Preset { get; } = new("Bitvavo", "Bitvavo", AccountType.Exchange, "NL");
+
     public bool CanHandle(ImportInput input)
     {
         var header = CsvReader.Read(input.Content).FirstOrDefault();

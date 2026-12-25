@@ -112,6 +112,9 @@ public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore
         var raws = new List<RawRecord>();
         var transactions = new List<Transaction>();
         var duplicates = 0;
+        // Zeitraum der Datei, auch über schon vorhandene Zeilen: ein erneut hochgeladener Export zeigt so, bis wann er reicht.
+        var stamps = new List<DateTimeOffset>();
+        ImportContext? probe = null;
 
         foreach (var raw in parsed)
         {
@@ -119,6 +122,14 @@ public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore
             if (existing.Contains(key) || !seen.Add(key))
             {
                 duplicates++;
+                if (probe is null)
+                {
+                    probe = new ImportContext(run.AccountId, run.Id, clock.GetUtcNow(), run.FileHash,
+                        new AssetCatalog(await store.GetAssetsAsync(cancellationToken)), options);
+                    // Beim Lesen bestimmte Angaben (z. B. Zeitzone der Datei) gelten auch hier.
+                    foreach (var item in context.Items) probe.Items[item.Key] = item.Value;
+                }
+                stamps.AddRange(TimestampsOf(importer, raw, probe));
                 continue;
             }
 
@@ -134,6 +145,7 @@ public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore
 
                 raws.Add(raw);
                 transactions.AddRange(produced);
+                stamps.AddRange(produced.Select(t => t.TimestampUtc));
             }
             catch (ImportRowException ex)
             {
@@ -151,6 +163,7 @@ public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore
                 "einer anderen Quelle überein und wurden als Duplikate verworfen.");
         }
 
+        var declared = importer.DeclaredPeriod(input);
         var report = new ImportReport(
             context.RowsRead,
             transactions.Count,
@@ -158,9 +171,27 @@ public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore
             transactions.Count(t => t.Status == TransactionStatus.NeedsReview),
             context.Errors.OrderBy(e => e.LineNumber).ToList(),
             [.. context.UnknownTypes],
-            [.. context.Warnings]);
+            [.. context.Warnings])
+        {
+            PeriodFromUtc = declared?.FromUtc ?? (stamps.Count > 0 ? stamps.Min() : null),
+            PeriodToUtc = declared?.ToUtc ?? (stamps.Count > 0 ? stamps.Max() : null),
+            PeriodComplete = declared is not null,
+        };
 
         return new Analysis(report, [.. assets.NewAssets], raws, transactions);
+    }
+
+    /// <summary>Zeitstempel einer schon vorhandenen Zeile, nur für den Zeitraum der Datei; Fehler zählen hier nicht.</summary>
+    private static IEnumerable<DateTimeOffset> TimestampsOf(IImporter importer, RawRecord raw, ImportContext probe)
+    {
+        try
+        {
+            return importer.Normalize(raw, probe).Select(t => t.TimestampUtc).ToList();
+        }
+        catch (Exception ex) when (ex is ImportRowException or FormatException or InvalidOperationException or ArgumentException)
+        {
+            return [];
+        }
     }
 
     /// <summary>Höchstabweichung der Zeitstempel beim Abgleich zwischen Quellen (Sekundengenauigkeit gegen Millisekunden).</summary>

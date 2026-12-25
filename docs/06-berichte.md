@@ -37,6 +37,7 @@ Ziel: Das Finanzamt kann jede Zahl ohne Rückfrage nachvollziehen – vom Ergebn
 | `02-Steuerreport-{jahr}-Gesamt.pdf` | Gesamtreport mit allen Abschnitten (unten) |
 | `03-…`, `04-…` `Kontonachweis-{jahr}-{Konto}.pdf` | ein Nachweis je Konto mit Buchungen im Jahr oder Beitrag zum Ergebnis |
 | `Tabellen/Steuerreport-{jahr}-Gesamt.xlsx`, `Tabellen/Einzelaufstellung-{jahr}-Gesamt.csv` | dieselben Daten als Tabellen |
+| `Datenbestand/Datenbestand-{Konto}-bis-{datum}.csv` | je Konto jede Buchung aller Jahre aus Dateien und API-Abrufen, zusammengeführt und ohne Duplikate, mit Herkunft je Zeile (Aufbau: `docs/04-importe.md`, Datenbestand) |
 | `Rohdaten/{Konto}/{Datei}` | alle festgeschriebenen Originaldateien der Konten (CSV-Exporte, Bitget-API-Abrufe), byte-gleich |
 | `Pruefsummen-SHA256.txt` | SHA-256 jeder Datei im Paket, prüfbar mit `sha256sum -c Pruefsummen-SHA256.txt` |
 

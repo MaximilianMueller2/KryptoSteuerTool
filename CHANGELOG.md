@@ -7,6 +7,16 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Hinzugefügt
 
+- Datenbestand je Konto: Auf „Konten und Bestand“ zeigt jedes Konto „Bei … hast du jede Transaktion bis zum …“, „Zuletzt aktualisiert am …“,
+  Quellen (Dateien mit Zeitraum, API-Abrufe), Lücken und Hinweise (z. B. „spätestens am … synchronisieren“, weil die Bitget-API nur 90 Tage
+  zurückreicht; ältere Historie fehlt ohne CSV-Export). `GET /api/ledger`.
+- Fortlaufende CSV je Konto (`GET /api/ledger/{id}/csv`, „Datenbestand (CSV)“): jede Buchung aus allen Dateien und API-Abrufen, ohne Duplikate, mit
+  Herkunft je Zeile und Kopfblock „Zuletzt aktualisiert am / Lückenlos bis“; auch im Unterlagenpaket unter `Datenbestand/`.
+- Sammel-Upload: mehrere Dateien, ein ZIP oder ein ganzer Ordner auf einmal (`POST /api/imports/batch`, `/batch/commit`). Jede Datei wird ihrem
+  Broker zugeordnet, fehlende Konten werden angelegt, nur neue Buchungen angehängt; Dateien ohne Neues werden nicht gespeichert.
+- Importbericht mit Zeitraum der Datei bzw. des API-Abrufs (`periodFromUtc`, `periodToUtc`, `periodComplete`); das Bitget-Bündel vermerkt
+  ausgefallene Endpunkte (`failedSections`).
+
 - Konten vorab vollständig anlegen: „Konten und Bestand“ hat „Konto hinzufügen“ mit Vorlagen (Trade Republic, Bitget, Bitvavo, Wallet, andere Börse),
   Feldern für Name, Art, Anbieter, Land (Liste mit Klartext), Kennung mit Hinweis, wo sie steht, und Unterkonto; „Bearbeiten“ je Konto. Jede Karte zeigt
   „Vollständig“ oder was fehlt, dazu Buchungen, Jahre und letzten Import. `PATCH /api/accounts/{id}` ändert zusätzlich Name (eindeutig, 409), Art und Unterkonto.
