@@ -227,6 +227,27 @@ public sealed class BitgetEndpointTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Der_Datenbestand_zeigt_die_API_Abrufe_und_weist_auf_die_fehlende_aeltere_Historie_hin()
+    {
+        var accountId = await CreateAccount();
+        await PutKey(accountId);
+        var now = new DateTimeOffset(2026, 10, 20, 12, 0, 0, TimeSpan.Zero);
+        await _client.PostAsync($"/api/accounts/{accountId}/bitget/sync", null);
+        await _client.PostAsync($"/api/accounts/{accountId}/bitget/sync", null);
+
+        var ledger = await _client.GetFromJsonAsync<JsonElement>($"/api/ledger/{accountId}");
+
+        ledger.GetProperty("api").GetProperty("syncs").GetInt32().Should().Be(2);
+        ledger.GetProperty("api").GetProperty("historyLimitDays").GetInt32().Should().Be(90);
+        ledger.GetProperty("basis").GetString().Should().Be("Api");
+        ledger.GetProperty("completeUntilUtc").GetDateTimeOffset().Should().Be(now);
+        ledger.GetProperty("files").GetArrayLength().Should().Be(0);
+        ledger.GetProperty("state").GetString().Should().Be("Warning");
+        ledger.GetProperty("hints").EnumerateArray().Should().ContainSingle(h => h.GetString()!.Contains("vollständigen CSV-Export"));
+        ledger.GetProperty("nextSyncDeadlineUtc").GetDateTimeOffset().Should().Be(now.AddDays(90));
+    }
+
+    [Fact]
     public async Task Mehrere_Syncs_mit_gleicher_Abweichung_aktualisieren_den_Eintrag_statt_Dubletten_anzulegen()
     {
         var accountId = await CreateAccount();

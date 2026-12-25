@@ -216,6 +216,8 @@ public sealed class BitgetFetcher(IBitgetClient client, TimeProvider clock)
             ["to"] = to.ToString("O", CultureInfo.InvariantCulture),
             ["symbols"] = symbols,
             ["sections"] = sections,
+            // Ausgefallene Endpunkte: das Zeitfenster gilt dann nicht als vollständig abgerufen.
+            ["failedSections"] = new JsonArray([.. failed.Select(f => JsonValue.Create(f))]),
         };
 
         var succeeded = sections.Select(x => x!["kind"]!.GetValue<string>()).ToList();

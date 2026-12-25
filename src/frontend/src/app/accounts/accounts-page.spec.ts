@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { AccountsPage } from './accounts-page';
 import { OverviewStore } from '../api/overview-store';
-import { AccountStats } from '../api/models';
+import { AccountLedgerStatus, AccountStats, BatchFileResult } from '../api/models';
 import { el, emptyOverview, flushOverview, setup, text } from '../testing';
 
 const bitget = { id: 'b1', name: 'Bitget', type: 'Exchange', platform: 'Bitget', country: 'SC', subAccount: null };
@@ -22,6 +22,15 @@ const syncResult = {
   failedSections: ['Earn'], warnings: ['Hinweis'],
   balanceMismatches: [{ symbol: 'USDT', exchangeBalance: 100, computedHolding: 90, difference: 10 }], balanceCheckSkipped: null,
 };
+
+const ledger = (accountId: string, account: string, overrides: Partial<AccountLedgerStatus> = {}): AccountLedgerStatus => ({
+  accountId, account, platform: account, identifier: null, transactionCount: 91,
+  firstTransactionUtc: '2023-01-10T09:00:00Z', lastTransactionUtc: '2026-12-20T10:00:00Z', lastUpdatedUtc: '2026-12-24T14:30:00Z',
+  state: 'Complete', completeUntilUtc: '2026-12-24T14:30:00Z', basis: 'Api', gaps: [], nextSyncDeadlineUtc: '2027-03-24T14:30:00Z', hints: [],
+  files: [{ importRunId: 'r1', fileName: 'bitget-lifetime.csv', source: 'bitget-csv', committedAtUtc: '2026-12-01T10:00:00Z', newTransactions: 80, fromUtc: '2023-01-10T09:00:00Z', toUtc: '2026-11-30T10:00:00Z' }],
+  api: { source: 'bitget-api', syncs: 3, lastSyncAtUtc: '2026-12-24T14:30:00Z', firstFromUtc: '2026-09-25T00:00:00Z', coveredUntilUtc: '2026-12-24T14:30:00Z', historyLimitDays: 90 },
+  ...overrides,
+});
 
 describe('AccountsPage', () => {
   it('zeigt den Bestand und bietet nur für Bitget-Konten die API-Anbindung an', async () => {
@@ -105,10 +114,11 @@ describe('AccountsPage', () => {
     http.expectOne('/api/accounts').flush([tr, bitget]);
     http.expectOne('/api/tax/holdings').flush([]);
     http.expectOne('/api/accounts/b1/bitget').flush(status(false));
+    http.expectOne('/api/ledger').flush([ledger('t1', 'Trade Republic')]);
     await fixture.whenStable();
 
     expect(el(fixture, 'delete-Trade Republic')).toBeNull();
-    expect(text(fixture, 'account')).toContain('91');
+    expect(text(fixture, 'ledger-meta')).toContain('91');
 
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     (el(fixture, 'delete-Bitget') as HTMLButtonElement).click();
@@ -214,5 +224,95 @@ describe('AccountsPage', () => {
 
     expect(text(fixture, 'error')).toContain('existiert bereits');
     expect(el(fixture, 'form-save')).not.toBeNull();
+  });
+
+  it('zeigt je Konto, bis wann der Datenbestand lückenlos ist, wann er aktualisiert wurde und bietet die CSV an', async () => {
+    const { http, create } = setup(AccountsPage);
+    const fixture = create();
+    http.expectOne('/api/accounts').flush([bitget, tr]);
+    http.expectOne('/api/tax/holdings').flush([]);
+    http.expectOne('/api/accounts/b1/bitget').flush(status(true));
+    http.expectOne('/api/ledger').flush([
+      ledger('b1', 'Bitget'),
+      ledger('t1', 'Trade Republic', {
+        state: 'Gap', completeUntilUtc: '2026-04-01T10:00:00Z', basis: 'File', api: null,
+        gaps: [{ fromUtc: '2026-04-01T10:00:00Z', toUtc: '2026-09-01T10:00:00Z' }], hints: ['Vom 01.04.2026 bis 01.09.2026 fehlen möglicherweise Transaktionen.'],
+      }),
+    ]);
+    await fixture.whenStable();
+
+    const cards = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="ledger"]')) as HTMLElement[];
+    expect(cards.map((c) => c.dataset['state'])).toEqual(['Complete', 'Gap']);
+    expect(cards[0].textContent).toContain('Bei Bitget hast du jede Transaktion bis zum');
+    expect(cards[0].textContent).toContain('24.12.2026');
+    expect(cards[0].querySelector('[data-testid="ledger-updated"]')?.textContent).toContain('Zuletzt aktualisiert am 24.12.2026');
+    expect((cards[0].querySelector('[data-testid="ledger-download"]') as HTMLAnchorElement).getAttribute('href')).toBe('/api/ledger/b1/csv');
+    expect(cards[1].textContent).toContain('Lückenlos bis zum');
+    expect(cards[1].querySelector('[data-testid="ledger-hint"]')?.textContent).toContain('fehlen möglicherweise');
+
+    (cards[0].querySelector('[data-testid="ledger-sources-toggle"]') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    const sources = cards[0].querySelector('[data-testid="ledger-sources"]')?.textContent ?? '';
+    expect(sources).toContain('bitget-lifetime.csv');
+    expect(sources).toContain('API-Abrufe');
+    expect(sources).toContain('24.03.2027');
+  });
+
+  it('lädt mehrere Dateien auf einmal hoch, zeigt die Zuordnung und übernimmt alle', async () => {
+    const { http, create } = setup(AccountsPage);
+    const fixture = create();
+    http.expectOne('/api/accounts').flush([]);
+    http.expectOne('/api/tax/holdings').flush([]);
+    http.expectOne('/api/ledger').flush([]);
+    await fixture.whenStable();
+
+    const picker = el(fixture, 'batch-files') as HTMLInputElement;
+    const files = [new File(['a'], 'bitget.csv'), new File(['b'], 'export.zip')];
+    Object.defineProperty(picker, 'files', { value: files });
+    picker.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(text(fixture, 'batch-selected')).toContain('2 Dateien');
+
+    (el(fixture, 'batch-preview') as HTMLButtonElement).click();
+    const upload = http.expectOne((r) => r.method === 'POST' && r.url === '/api/imports/batch');
+    const form = upload.request.body as FormData;
+    expect(form.getAll('files').length).toBe(2);
+    expect(form.get('accountId')).toBeNull();
+    const run = (id: string, fresh: number) => ({
+      id, source: 'bitget-csv', fileName: 'x', accountId: 'b1', status: 'Pending', createdAtUtc: '', committedAtUtc: null,
+      report: { rowsRead: 10, new: fresh, duplicates: 2, needsReview: 0, errors: [], unknownTypes: [], warnings: [], periodFromUtc: '2023-01-10T09:00:00Z', periodToUtc: '2026-11-30T10:00:00Z' },
+    });
+    const results: BatchFileResult[] = [
+      { fileName: 'bitget.csv', source: 'bitget-csv', accountId: 'b1', account: 'Bitget', accountCreated: true, run: run('r1', 8), skipped: null, error: null },
+      { fileName: 'export.zip/notizen.txt', source: null, accountId: null, account: null, accountCreated: false, run: null, skipped: null, error: 'Kein Importer erkennt diese Datei.' },
+    ];
+    upload.flush(results);
+    // Ein neu angelegtes Konto erscheint sofort.
+    http.expectOne('/api/accounts').flush([bitget]);
+    http.match('/api/ledger').forEach((r) => r.flush([]));
+    http.match('/api/tax/holdings').forEach((r) => r.flush([]));
+    http.match('/api/accounts/b1/bitget').forEach((r) => r.flush(status(false)));
+    flushOverview(http);
+    await fixture.whenStable();
+
+    const table = text(fixture, 'batch-results');
+    expect(table).toContain('Bitget');
+    expect(table).toContain('neu angelegt');
+    expect(table).toContain('10.01.2023 – 30.11.2026');
+    expect(text(fixture, 'batch-reason')).toContain('Kein Importer');
+
+    (el(fixture, 'batch-commit') as HTMLButtonElement).click();
+    const commit = http.expectOne((r) => r.method === 'POST' && r.url === '/api/imports/batch/commit');
+    expect(commit.request.body).toEqual({ runIds: ['r1'] });
+    commit.flush({ committed: [{ ...run('r1', 8), status: 'Committed' }], unchanged: ['alt.csv'] });
+    http.expectOne('/api/accounts').flush([bitget]);
+    http.expectOne('/api/ledger').flush([ledger('b1', 'Bitget')]);
+    http.match('/api/tax/holdings').forEach((r) => r.flush([]));
+    flushOverview(http);
+    await fixture.whenStable();
+
+    expect(text(fixture, 'batch-done')).toContain('8 neue Buchungen übernommen');
+    expect(text(fixture, 'batch-done')).toContain('1 Datei enthielt nichts Neues');
+    expect(text(fixture, 'ledger-headline')).toContain('Bei Bitget hast du jede Transaktion bis zum');
   });
 });

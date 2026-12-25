@@ -8,8 +8,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { KsApi, errorMessage } from '../api/ks-api';
 import { OverviewStore } from '../api/overview-store';
-import { Account, AccountStats, BitgetStatus, BitgetSyncResult, Holding } from '../api/models';
+import { Account, AccountLedgerStatus, AccountStats, BitgetStatus, BitgetSyncResult, Holding } from '../api/models';
 import { AccountForm, AccountFormValue } from './account-form';
+import { BatchImport } from './batch-import';
+import { LedgerCard } from './ledger-card';
 import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabel } from './account-catalog';
 
 /**
@@ -18,7 +20,9 @@ import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabe
  */
 @Component({
   selector: 'ks-accounts-page',
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, AccountForm],
+  imports: [
+    DatePipe, DecimalPipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, AccountForm, BatchImport, LedgerCard,
+  ],
   template: `
     <div class="page-head">
       <div class="grow">
@@ -48,6 +52,17 @@ import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabe
       </section>
     }
 
+    @if (!adding()) {
+      <section class="card upload" data-testid="upload-card">
+        <h2><mat-icon>cloud_upload</mat-icon> <ng-container i18n="@@accounts.uploadTitle">Exporte hochladen</ng-container></h2>
+        <p class="muted" i18n="@@accounts.uploadLead">
+          Alte und neue Exporte, einzeln, als ZIP oder als ganzer Ordner. Die App ordnet jede Datei ihrem Broker zu, überspringt Buchungen,
+          die schon gespeichert sind, und hängt nur neue an. So wächst je Konto ein vollständiger Datenbestand.
+        </p>
+        <ks-batch-import [accounts]="accounts()" (changed)="reload()" />
+      </section>
+    }
+
     @if (accounts().length > 0) {
       @if (incomplete() > 0) {
         <div class="banner warn" data-testid="incomplete"><mat-icon>assignment_late</mat-icon>
@@ -65,7 +80,10 @@ import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabe
       <section class="empty" data-testid="no-accounts">
         <mat-icon>account_balance_wallet</mat-icon>
         <h2 i18n="@@accounts.emptyTitle">Noch kein Konto</h2>
-        <p class="muted" i18n="@@accounts.none">Fang mit deinen Börsen und Brokern an, z. B. Trade Republic, Bitget oder Bitvavo. Wallets kannst du später ergänzen.</p>
+        <p class="muted" i18n="@@accounts.none">
+          Lade oben einfach deine Exporte hoch, die Konten werden dabei automatisch angelegt. Oder lege deine Börsen und Broker selbst an,
+          z. B. Trade Republic, Bitget oder Bitvavo. Wallets kannst du später ergänzen.
+        </p>
         <button matButton="filled" type="button" (click)="startAdd()" i18n="@@accounts.addFirst">Erstes Konto anlegen</button>
       </section>
     }
@@ -99,19 +117,11 @@ import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabe
                   @else { <span class="missing" i18n="@@accounts.notSet">nicht eingetragen</span> }
                 </dd>
               </div>
-              <div>
-                <dt i18n="@@accounts.data">Daten</dt>
-                <dd>
-                  @if (stats && stats.transactions > 0) {
-                    {{ stats.transactions | number }} <ng-container i18n="@@accounts.tx">Buchungen</ng-container>
-                    @if (stats.years.length) { · {{ yearsOf(stats) }} }
-                    @if (stats.lastImportAtUtc) { · <ng-container i18n="@@accounts.lastImport">zuletzt</ng-container> {{ stats.lastImportAtUtc | date: 'dd.MM.yyyy' }} }
-                  } @else {
-                    <span class="muted" i18n="@@accounts.noData">noch keine Daten</span>
-                  }
-                </dd>
-              </div>
             </dl>
+
+            @if (ledgerOf(account.id); as ledger) {
+              <ks-ledger-card [status]="ledger" [hasApi]="isBitget(account)" />
+            }
 
             <div class="actions">
               <button matButton="tonal" type="button" (click)="startEdit(account)" [attr.data-testid]="'edit-' + account.name">
@@ -239,6 +249,10 @@ import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabe
     .card { border: 1px solid var(--mat-sys-outline-variant); border-radius: 16px; padding: 16px 20px; background: var(--mat-sys-surface-container-low); }
     .card.add { margin-bottom: 16px; border-color: var(--mat-sys-primary); }
     .card.add h2 { font: var(--mat-sys-title-medium); margin: 0 0 12px; }
+    .card.upload { margin: 0 0 16px; }
+    .card.upload h2 { display: flex; align-items: center; gap: 8px; font: var(--mat-sys-title-medium); margin: 0 0 4px; }
+    .card.upload h2 mat-icon { color: var(--mat-sys-primary); }
+    .card.upload > p { margin: 0 0 12px; max-width: 720px; }
     .account.incomplete { border-left: 4px solid #f9a825; }
     header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     header h2 { font: var(--mat-sys-title-medium); margin: 0; }
@@ -290,6 +304,7 @@ export class AccountsPage {
   protected readonly error = signal<string | null>(null);
   protected readonly adding = signal(false);
   protected readonly editing = signal<string | null>(null);
+  protected readonly ledger = signal<Map<string, AccountLedgerStatus>>(new Map());
 
   private readonly stats = computed(() => new Map((this.store.overview()?.accountStats ?? []).map((s) => [s.id, s])));
   protected readonly incomplete = computed(() => this.accounts().filter((a) => missingInfo(a).length > 0).length);
@@ -297,6 +312,18 @@ export class AccountsPage {
   constructor() {
     this.loadAccounts();
     this.loadHoldings();
+    this.loadLedger();
+  }
+
+  protected ledgerOf(id: string): AccountLedgerStatus | undefined {
+    return this.ledger().get(id);
+  }
+
+  private loadLedger(): void {
+    this.api.ledger().subscribe({
+      next: (all) => this.ledger.set(new Map(all.map((l) => [l.accountId, l]))),
+      error: (e: unknown) => this.error.set(errorMessage(e)),
+    });
   }
 
   protected statsOf(id: string): AccountStats | undefined {
@@ -320,11 +347,6 @@ export class AccountsPage {
 
   protected identifierLabel(account: Account): string {
     return providerOf(account.platform, account.type).identifierLabel;
-  }
-
-  protected yearsOf(stats: AccountStats): string {
-    const years = [...stats.years].sort();
-    return years.length === 1 ? `${years[0]}` : `${years[0]}–${years[years.length - 1]}`;
   }
 
   protected isBitget(account: Account): boolean {
@@ -356,9 +378,11 @@ export class AccountsPage {
     });
   }
 
-  /** Nach Änderungen Konten und Übersicht (Kennzahlen, Navigation) neu laden. */
-  private reload(): void {
+  /** Nach Änderungen Konten, Datenbestand, Bestand und Übersicht (Kennzahlen, Navigation) neu laden. */
+  protected reload(): void {
     this.loadAccounts();
+    this.loadLedger();
+    this.loadHoldings();
     this.store.refresh();
   }
 
@@ -456,7 +480,6 @@ export class AccountsPage {
       next: (result) => {
         this.syncResults.update((all) => ({ ...all, [account.id]: result }));
         this.loadStatus(account.id);
-        this.loadHoldings();
         this.reload();
         this.busy.set(false);
       },

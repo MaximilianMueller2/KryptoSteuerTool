@@ -21,6 +21,8 @@ public static class DependencyInjection
         services.AddScoped<ReviewService>();
         services.AddScoped<ReportService>();
         services.AddScoped<OverviewService>();
+        services.AddScoped<Ledger.LedgerService>();
+        services.AddScoped<Imports.BatchImportService>();
         return services;
     }
 }

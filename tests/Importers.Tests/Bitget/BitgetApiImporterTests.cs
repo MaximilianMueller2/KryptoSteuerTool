@@ -227,4 +227,28 @@ public class BitgetApiImporterTests
 
         run.Report.Errors.Should().Contain(e => e.Reason.Contains("BTCUSDT"));
     }
+
+    [Fact]
+    public void Das_Zeitfenster_des_Abrufs_ist_vollstaendig_und_auf_90_Tage_begrenzt()
+    {
+        var importer = new BitgetApiImporter();
+        var bundle = (string from, string failed) => new ImportInput("s.json", System.Text.Encoding.UTF8.GetBytes(
+            $"{{\"format\":\"bitget-api-bundle/1\",\"from\":\"{from}\",\"to\":\"2026-12-24T12:00:00Z\",\"sections\":[],\"failedSections\":[{failed}]}}"));
+
+        importer.HistoryLimitDays.Should().Be(90);
+        importer.DeclaredPeriod(bundle("2026-12-01T00:00:00Z", "")).Should().Be(new ImportPeriod(
+            new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 24, 12, 0, 0, TimeSpan.Zero)));
+        importer.DeclaredPeriod(bundle("2026-01-01T00:00:00Z", ""))!.FromUtc.Should().Be(new DateTimeOffset(2026, 9, 25, 12, 0, 0, TimeSpan.Zero));
+        importer.DeclaredPeriod(bundle("2026-12-01T00:00:00Z", "\"futures-bills: Fehler\"")).Should().BeNull("ein ausgefallener Endpunkt macht das Fenster unvollständig");
+    }
+
+    [Fact]
+    public async Task Der_Bericht_eines_Abrufs_traegt_das_vollstaendige_Zeitfenster()
+    {
+        var run = await Preview("synthetic-classic-bundle.json");
+
+        run.Report.PeriodComplete.Should().BeTrue();
+        run.Report.PeriodFromUtc.Should().Be(new DateTimeOffset(2026, 7, 22, 12, 0, 0, TimeSpan.Zero));
+        run.Report.PeriodToUtc.Should().Be(new DateTimeOffset(2026, 10, 20, 12, 0, 0, TimeSpan.Zero));
+    }
 }
