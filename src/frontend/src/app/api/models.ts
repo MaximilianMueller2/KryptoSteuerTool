@@ -414,3 +414,193 @@ export interface BatchCommitResult {
   /** Dateien ohne neue Buchungen; sie werden nicht gespeichert. */
   unchanged: string[];
 }
+
+// ---- Steuererklärung ----
+
+export type TaxProfileKind = 'Person' | 'Company';
+
+/** Stammdaten eines Steuerprofils; in der Datenbank nur verschlüsselt. */
+export interface ProfileData {
+  firstName?: string | null;
+  lastName?: string | null;
+  birthDate?: string | null;
+  occupation?: string | null;
+  taxId?: string | null;
+  taxNumber?: string | null;
+  taxOffice?: string | null;
+  street?: string | null;
+  houseNumber?: string | null;
+  postalCode?: string | null;
+  city?: string | null;
+  state?: string | null;
+  religion?: string | null;
+  maritalStatus?: string | null;
+  iban?: string | null;
+  companyName?: string | null;
+  legalForm?: string | null;
+  vatId?: string | null;
+  businessId?: string | null;
+}
+
+export interface SaveProfileRequest {
+  kind: TaxProfileKind;
+  data: ProfileData;
+  displayName?: string | null;
+  accountIds?: string[] | null;
+}
+
+export interface ProfileDetail {
+  id: string;
+  kind: TaxProfileKind;
+  displayName: string;
+  data: ProfileData;
+  accountIds: string[];
+}
+
+export interface ProfileAccount {
+  id: string;
+  name: string;
+  platform: string;
+}
+
+export interface ReturnListItem {
+  id: string;
+  year: number;
+  updatedAtUtc: string;
+  submittedAtUtc: string | null;
+}
+
+export interface ProfileCard {
+  id: string;
+  kind: TaxProfileKind;
+  displayName: string;
+  /** false: Der Schlüsselring fehlt, die Stammdaten sind nicht lesbar. */
+  readable: boolean;
+  maskedTaxId: string | null;
+  maskedTaxNumber: string | null;
+  taxOffice: string | null;
+  legalForm: string | null;
+  missing: string[];
+  accounts: ProfileAccount[];
+  returns: ReturnListItem[];
+}
+
+export interface ProfileOverview {
+  profiles: ProfileCard[];
+  unassignedAccounts: ProfileAccount[];
+  years: number[];
+}
+
+export type ReturnArea = 'CryptoSpot' | 'CryptoIncome' | 'Futures' | 'Securities' | 'Employment' | 'Expenses';
+
+/** Angaben in Euro; fehlend = nicht angegeben. */
+export interface ReturnInputs {
+  grossWage?: number | null;
+  wageTax?: number | null;
+  wageSoli?: number | null;
+  wageChurchTax?: number | null;
+  pensionEmployee?: number | null;
+  healthEmployee?: number | null;
+  careEmployee?: number | null;
+  unemploymentEmployee?: number | null;
+  commuteKilometres?: number | null;
+  commuteDays?: number | null;
+  commuteByCar?: boolean;
+  homeOfficeDays?: number | null;
+  workEquipment?: number | null;
+  training?: number | null;
+  unionFees?: number | null;
+  otherWorkExpenses?: number | null;
+  craftsmenLabour?: number | null;
+  householdServices?: number | null;
+  donations?: number | null;
+  medicalCosts?: number | null;
+  medicalReimbursed?: number | null;
+  churchTaxPaid?: number | null;
+  churchTaxRefunded?: number | null;
+  domesticIncome?: number | null;
+  domesticStockGains?: number | null;
+  domesticLossesOther?: number | null;
+  domesticLossesStocks?: number | null;
+  allowanceUsed?: number | null;
+  allowanceUsedElsewhere?: number | null;
+  withheldTax?: number | null;
+  withheldSoli?: number | null;
+  withheldChurchTax?: number | null;
+  creditedForeignTax?: number | null;
+  creditableForeignTax?: number | null;
+  foreignIncome?: number | null;
+  foreignStockGains?: number | null;
+  foreignStockLosses?: number | null;
+  foreignFundDistributions?: number | null;
+  foreignFundGains?: number | null;
+  assessedLossCarry?: number | null;
+  otherPrivateSales?: number | null;
+  section22Expenses?: number | null;
+}
+
+export interface AreaInfo {
+  area: ReturnArea;
+  selected: boolean;
+  hasData: boolean;
+  summary: string;
+}
+
+export interface ReturnCheck {
+  severity: 'Error' | 'Warning' | 'Info';
+  text: string;
+  target: 'profile' | 'inputs' | 'areas' | 'data' | null;
+}
+
+export interface ReturnBenefit {
+  title: string;
+  text: string;
+  legalBasis: string;
+  effectEur: number | null;
+}
+
+export interface ElsterLine {
+  line: string | null;
+  label: string;
+  value: string;
+  copy: string;
+  hint: string | null;
+}
+
+export interface ElsterForm {
+  name: string;
+  title: string;
+  lines: ElsterLine[];
+  note: string | null;
+}
+
+export interface IncomeTaxEstimate {
+  taxableIncome: number;
+  incomeTax: number;
+  capitalTax: number;
+  solidarity: number;
+  churchTax: number;
+  withheld: number;
+  /** Positiv = Erstattung, negativ = Nachzahlung. */
+  refund: number;
+}
+
+export interface TaxReturnView {
+  id: string;
+  profileId: string;
+  profileName: string;
+  year: number;
+  areas: AreaInfo[];
+  inputs: ReturnInputs;
+  checks: ReturnCheck[];
+  estimate: IncomeTaxEstimate | null;
+  estimateNote: string | null;
+  benefits: ReturnBenefit[];
+  ideas: string[];
+  forms: ElsterForm[];
+  linesVerified: boolean;
+  deadline: { mandatory: string; voluntary: string; likelyMandatory: boolean; mandatoryPassed: boolean; reason: string };
+  filingId: string | null;
+  submittedAtUtc: string | null;
+  updatedAtUtc: string;
+}

@@ -345,8 +345,9 @@ public static class TaxCalculator
 
         private void ProcessFutures(Transaction tx)
         {
-            var legs = tx.Legs.Where(l => IsTracked(l.AssetId)).ToList();
-            if (legs.Count == 0) return; // EUR-Gebühren (z. B. Kartengebühr) gehören nicht zu den Futures
+            // Futures können auch in Fiat abgerechnet sein; reine Fiat-Gebühren (z. B. Kartengebühr) gehören nicht dazu.
+            var legs = tx.Legs.Where(l => IsTracked(l.AssetId) || (tx.Type != TransactionType.Fee && IsFiat(l.AssetId))).ToList();
+            if (legs.Count == 0) return;
 
             var kind = tx.Type switch
             {

@@ -17,6 +17,12 @@ import {
   Holding,
   Overview,
   ManualPrice,
+  ProfileDetail,
+  ProfileOverview,
+  ReturnArea,
+  ReturnInputs,
+  SaveProfileRequest,
+  TaxReturnView,
   ImportRun,
   LossCarryResult,
   ReviewList,
@@ -193,6 +199,51 @@ export class KsApi {
 
   fetchEcb(): Observable<EcbImportResult> {
     return this.http.post<EcbImportResult>('/api/prices/ecb/fetch', {});
+  }
+
+  // ---- Steuererklärung ----
+
+  taxProfiles(): Observable<ProfileOverview> {
+    return this.http.get<ProfileOverview>('/api/tax-profiles');
+  }
+
+  taxProfile(id: string): Observable<ProfileDetail> {
+    return this.http.get<ProfileDetail>(`/api/tax-profiles/${id}`);
+  }
+
+  /** Legt ein Profil an oder ändert das mit `id`. */
+  saveTaxProfile(id: string | null, request: SaveProfileRequest): Observable<{ id: string }> {
+    return id ? this.http.put<{ id: string }>(`/api/tax-profiles/${id}`, request) : this.http.post<{ id: string }>('/api/tax-profiles', request);
+  }
+
+  deleteTaxProfile(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/tax-profiles/${id}`);
+  }
+
+  createTaxReturn(profileId: string, year: number): Observable<{ id: string }> {
+    return this.http.post<{ id: string }>('/api/tax-returns', { profileId, year });
+  }
+
+  taxReturn(id: string): Observable<TaxReturnView> {
+    return this.http.get<TaxReturnView>(`/api/tax-returns/${id}`);
+  }
+
+  /** Speichert Bereiche und Angaben; die Antwort ist frisch gerechnet. */
+  saveTaxReturn(id: string, areas: ReturnArea[], inputs: ReturnInputs): Observable<TaxReturnView> {
+    return this.http.put<TaxReturnView>(`/api/tax-returns/${id}`, { areas, inputs });
+  }
+
+  markTaxReturnSubmitted(id: string, submitted: boolean): Observable<TaxReturnView> {
+    return this.http.post<TaxReturnView>(`/api/tax-returns/${id}/submitted`, { submitted });
+  }
+
+  /** Speichert die Krypto-Unterlagen als Steuermeldung; die Antwort ist deren ID. */
+  createTaxReturnDocuments(id: string): Observable<{ id: string }> {
+    return this.http.post<{ id: string }>(`/api/tax-returns/${id}/documents`, {});
+  }
+
+  deleteTaxReturn(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/tax-returns/${id}`);
   }
 }
 

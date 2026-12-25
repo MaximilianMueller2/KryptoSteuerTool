@@ -19,6 +19,13 @@ public sealed record TaxRunRequest
     public decimal Section22ExpensesEur { get; init; }
     public bool JointAssessment { get; init; }
 
+    /// <summary>Nur diese Konten rechnen (Konten eines Steuerprofils); <c>null</c> = alle. Fehlt im JSON, damit Prüfsummen älterer Meldungen gleich bleiben.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<Guid>? AccountIds { get; init; }
+
+    /// <summary>Gehört das Konto zu dieser Berechnung?</summary>
+    public bool Includes(Guid accountId) => AccountIds is null || AccountIds.Contains(accountId);
+
     public TaxSettings ToSettings() => new()
     {
         ApplyReform2027 = ApplyReform2027, Method = Method, RegimeOrder = RegimeOrder, NetworkFees = NetworkFees, Airdrops = Airdrops,

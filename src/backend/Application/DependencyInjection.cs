@@ -23,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<OverviewService>();
         services.AddScoped<Ledger.LedgerService>();
         services.AddScoped<Imports.BatchImportService>();
+        services.AddScoped<TaxReturns.TaxReturnService>();
         return services;
     }
 }

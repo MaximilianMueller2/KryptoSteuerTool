@@ -51,12 +51,17 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<Guid?>("TaxProfileId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("TaxProfileId");
 
                     b.ToTable("Accounts");
                 });
@@ -532,6 +537,73 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                     b.ToTable("SyncStates");
                 });
 
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.TaxProfile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("EncryptedData")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TaxProfiles");
+                });
+
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.TaxReturn", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EncryptedInputs")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("FilingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("SubmittedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("TaxYear")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProfileId", "TaxYear")
+                        .IsUnique();
+
+                    b.ToTable("TaxReturns");
+                });
+
             modelBuilder.Entity("KryptoSteuer.Domain.Ledger.TaxRun", b =>
                 {
                     b.Property<Guid>("Id")
@@ -693,6 +765,14 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                     b.ToTable("TransferLinks");
                 });
 
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.Account", b =>
+                {
+                    b.HasOne("KryptoSteuer.Domain.Ledger.TaxProfile", null)
+                        .WithMany()
+                        .HasForeignKey("TaxProfileId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
             modelBuilder.Entity("KryptoSteuer.Domain.Ledger.Disposal", b =>
                 {
                     b.HasOne("KryptoSteuer.Domain.Ledger.Lot", null)
@@ -781,6 +861,15 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                     b.HasOne("KryptoSteuer.Domain.Ledger.Account", null)
                         .WithMany()
                         .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.TaxReturn", b =>
+                {
+                    b.HasOne("KryptoSteuer.Domain.Ledger.TaxProfile", null)
+                        .WithMany()
+                        .HasForeignKey("ProfileId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

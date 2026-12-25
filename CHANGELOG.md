@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Hinzugefügt
 
+- Neuer Reiter „Steuererklärung“: Profile für Personen und Unternehmen als Karten (Steuer-ID, Anschrift, IBAN einmal eintragen, verschlüsselt gespeichert, Konten
+  zuordnen) und je Jahr eine Steuererklärung mit Auswahl der Bereiche, Schätzung der Erstattung, genutzten gesetzlichen Möglichkeiten, Zeilen der amtlichen
+  Vordrucke 2025 zum Kopieren, Ausfüllhilfe als PDF, Frist und Krypto-Unterlagen. Senden an das Finanzamt erfolgt über Mein ELSTER. Siehe `docs/08-steuererklaerung.md`.
 - Bitget-Abgleich: Abweichungen beim Bestand stehen in einer Tabelle (Coin, bei Bitget, in der App, Unterschied in Worten) mit Erklärung und nächstem Schritt
   statt als Stichpunkte mit „Δ“; lange Listen sind eingeklappt.
 - Bitget-Sammelexport (ZIP): Import des Spot-Verlaufs (`Export spot transactions`), zwei Zeilen je Trade werden zu einer Buchung; Euro-Umtausch, Kauf über Guthaben,
@@ -85,6 +88,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Behoben
 
+- In Euro abgerechnete Futures (generisches CSV) zählten nicht zum Futures-Ergebnis und fehlten ohne Hinweis.
 - Nur noch ein Einstieg in die Formularstrecke: der Knopf „Neue Steuermeldung“ auf der Übersicht (ohne zweiten Knopf in der Leiste und ohne „Jetzt starten“).
 - Ein Doppelklick auf „+ Bitget“ legte zwei Konten an: Der Knopf ist während der Anfrage gesperrt, und das Backend lehnt einen schon vorhandenen Kontonamen ab (409).
 - Jahresauswahl bot im leeren Zustand nur zwei Jahre an; jetzt die letzten vier Jahre und alle Jahre mit Daten.

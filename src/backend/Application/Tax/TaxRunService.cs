@@ -99,12 +99,13 @@ public sealed class TaxRunService(ITaxDataStore store, IAccountRepository accoun
     /// </summary>
     public async Task<LossCarryResult> LossCarryAsync(TaxRunRequest request, CancellationToken cancellationToken)
     {
-        var transactions = await store.GetTransactionsAsync(cancellationToken);
+        var transactions = (await store.GetTransactionsAsync(cancellationToken)).Where(t => request.Includes(t.AccountId)).ToList();
         if (transactions.Count == 0) return new LossCarryResult(request.Year, 0m, null, [], 0);
         var firstYear = transactions.Min(t => KryptoSteuer.TaxEngine.Time.BerlinTime.YearOf(t.TimestampUtc));
         if (firstYear >= request.Year) return new LossCarryResult(request.Year, 0m, firstYear, [], 0);
 
         var saved = (await store.ListFilingsAsync(cancellationToken))
+            .Where(r => SameAccounts(RequestOf(r).AccountIds, request.AccountIds))
             .GroupBy(r => r.TaxYear)
             .ToDictionary(g => g.Key, g => RequestOf(g.OrderBy(r => r.StartedAtUtc).Last()));
         // Eine Rechnung bis zum Ende des Vorjahres genügt: Veräußerungen eines Jahres hängen nicht von späteren Buchungen ab.
@@ -128,6 +129,9 @@ public sealed class TaxRunService(ITaxDataStore store, IAccountRepository accoun
 
         return new LossCarryResult(request.Year, carry, firstYear, rows, rows.Sum(r => r.OpenFindings));
     }
+
+    private static bool SameAccounts(IReadOnlyList<Guid>? a, IReadOnlyList<Guid>? b) =>
+        a is null || b is null ? a is null && b is null : a.ToHashSet().SetEquals(b);
 
     // ---- Steuermeldungen ----
 
@@ -213,6 +217,7 @@ public sealed class TaxRunService(ITaxDataStore store, IAccountRepository accoun
     public async Task<ComputedRun> ComputeAsync(TaxRunRequest request, CancellationToken cancellationToken, bool throughYearEnd = false)
     {
         var transactions = await store.GetTransactionsAsync(cancellationToken);
+        if (request.AccountIds is not null) transactions = transactions.Where(t => request.Includes(t.AccountId)).ToList();
         // Für Berichte: nur Buchungen bis zum Jahresende (Berlin); der Bestand entspricht dann dem 31.12., spätere Befunde zählen nicht.
         if (throughYearEnd) transactions = transactions.Where(t => KryptoSteuer.TaxEngine.Time.BerlinTime.YearOf(t.TimestampUtc) <= request.Year).ToList();
         var assets = await store.GetAssetsAsync(cancellationToken);
