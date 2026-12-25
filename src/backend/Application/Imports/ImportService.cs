@@ -40,7 +40,11 @@ public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore
             : importers.FirstOrDefault(i => string.Equals(i.Source, source, StringComparison.OrdinalIgnoreCase));
         if (importer is null)
             throw new ImportException(ImportFailure.Invalid,
-                string.IsNullOrWhiteSpace(source) ? "Kein Importer erkennt diese Datei." : $"Unbekannte Quelle '{source}'.");
+                string.IsNullOrWhiteSpace(source)
+                    ? importers.Select(i => i.Describe(input)).FirstOrDefault(n => n is not null) is { } note
+                        ? note.MissingReason ?? note.Reason
+                        : "Kein Importer erkennt diese Datei."
+                    : $"Unbekannte Quelle '{source}'.");
 
         var run = new ImportRun
         {
@@ -159,7 +163,7 @@ public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore
         {
             duplicates += crossSource;
             context.AddWarning(
-                $"{crossSource} Buchungen stimmen (Zeitpunkt auf 1 Sekunde, Typ, Mengen) mit bereits importierten Buchungen " +
+                $"{crossSource} Buchungen stimmen (Zeitpunkt, Typ, Mengen) mit bereits importierten Buchungen " +
                 "einer anderen Quelle überein und wurden als Duplikate verworfen.");
         }
 
@@ -176,6 +180,8 @@ public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore
             PeriodFromUtc = declared?.FromUtc ?? (stamps.Count > 0 ? stamps.Min() : null),
             PeriodToUtc = declared?.ToUtc ?? (stamps.Count > 0 ? stamps.Max() : null),
             PeriodComplete = declared is not null,
+            Section = importer.SectionOf(input),
+            HistoryMissing = context.HistoryMissing,
         };
 
         return new Analysis(report, [.. assets.NewAssets], raws, transactions);
@@ -197,14 +203,22 @@ public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore
     /// <summary>Höchstabweichung der Zeitstempel beim Abgleich zwischen Quellen (Sekundengenauigkeit gegen Millisekunden).</summary>
     private static readonly TimeSpan CrossSourceTolerance = TimeSpan.FromSeconds(1.5);
 
+    /// <summary>
+    /// Ein- und Auszahlungen: Die API nennt den Zeitpunkt des Auftrags, der CSV-Export den der Gutschrift, je nach Netzwerk deutlich später.
+    /// </summary>
+    private static readonly TimeSpan CrossSourceTransferTolerance = TimeSpan.FromHours(2);
+
+    private static TimeSpan ToleranceOf(Transaction tx) =>
+        tx.Type is TransactionType.Deposit or TransactionType.Withdrawal ? CrossSourceTransferTolerance : CrossSourceTolerance;
+
     private async Task<int> RemoveCrossSourceDuplicatesAsync(
         ImportRun run, List<RawRecord> raws, List<Transaction> transactions, CancellationToken cancellationToken)
     {
         if (transactions.Count == 0)
             return 0;
 
-        var from = transactions.Min(t => t.TimestampUtc) - CrossSourceTolerance;
-        var to = transactions.Max(t => t.TimestampUtc) + CrossSourceTolerance;
+        var from = transactions.Min(t => t.TimestampUtc - ToleranceOf(t));
+        var to = transactions.Max(t => t.TimestampUtc + ToleranceOf(t));
         var others = await store.FindOtherSourceFingerprintsAsync(run.AccountId, run.Source, from, to, cancellationToken);
         if (others.Count == 0)
             return 0;
@@ -217,10 +231,10 @@ public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore
         {
             if (!pool.TryGetValue(tx.Fingerprint(), out var times))
                 continue;
-            var index = times.FindIndex(t => (t - tx.TimestampUtc).Duration() <= CrossSourceTolerance);
-            if (index < 0)
+            var near = times.Where(t => (t - tx.TimestampUtc).Duration() <= ToleranceOf(tx)).ToList();
+            if (near.Count == 0)
                 continue;
-            times.RemoveAt(index);
+            times.Remove(near.MinBy(t => (t - tx.TimestampUtc).Duration()));
             drop.Add(tx);
         }
 
