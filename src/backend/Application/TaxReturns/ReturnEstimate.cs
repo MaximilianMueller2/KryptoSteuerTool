@@ -1,0 +1,118 @@
+using System.Globalization;
+using KryptoSteuer.TaxEngine.IncomeTax;
+
+namespace KryptoSteuer.Application.TaxReturns;
+
+/// <summary>Übersetzt Angaben und Krypto-Ergebnis in die Schätzung und zeigt, welche gesetzlichen Möglichkeiten wie viel bringen.</summary>
+public static class ReturnEstimate
+{
+    private static readonly CultureInfo De = CultureInfo.GetCultureInfo("de-DE");
+
+    public sealed record WorkCosts(decimal Commute, decimal HomeOffice, decimal Total);
+
+    /// <summary>Werbungskosten aus dem Job ohne Gewerkschaftsbeiträge.</summary>
+    public static WorkCosts WorkExpenses(int year, ReturnInputs i)
+    {
+        var commute = IncomeTaxRules.For(year)?.Commute(i.CommuteKilometres ?? 0, i.CommuteDays ?? 0, i.CommuteByCar) ?? 0m;
+        var homeOffice = IncomeTaxRules.HomeOffice(i.HomeOfficeDays ?? 0);
+        return new WorkCosts(commute, homeOffice, commute + homeOffice + (i.WorkEquipment ?? 0m) + (i.Training ?? 0m) + (i.OtherWorkExpenses ?? 0m));
+    }
+
+    /// <summary>Kirchensteuersatz: 8 % in Bayern und Baden-Württemberg, sonst 9 %; 0 ohne Kirchenmitgliedschaft.</summary>
+    public static decimal ChurchRate(ProfileData p) =>
+        string.IsNullOrWhiteSpace(p.Religion) || p.Religion == "VD" ? 0m : p.State is "BY" or "BW" ? 0.08m : 0.09m;
+
+    public static IncomeTaxInput Input(int year, ProfileData p, IReadOnlySet<ReturnArea> areas, ReturnInputs i, CryptoFacts c)
+    {
+        var job = areas.Contains(ReturnArea.Employment);
+        var expenses = areas.Contains(ReturnArea.Expenses);
+        var sec = areas.Contains(ReturnArea.Securities);
+        decimal If(bool on, decimal? v) => on ? v ?? 0m : 0m;
+        return new IncomeTaxInput
+        {
+            Year = year,
+            GrossWage = If(job, i.GrossWage), WageTax = If(job, i.WageTax), WageSoli = If(job, i.WageSoli), WageChurchTax = If(job, i.WageChurchTax),
+            PensionEmployee = If(job, i.PensionEmployee), HealthEmployee = If(job, i.HealthEmployee), CareEmployee = If(job, i.CareEmployee),
+            UnemploymentEmployee = If(job, i.UnemploymentEmployee),
+            WorkExpenses = job ? WorkExpenses(year, i).Total : 0m, UnionFees = If(job, i.UnionFees),
+            ChurchTaxRate = ChurchRate(p),
+            ChurchTaxPaidExtra = If(expenses, i.ChurchTaxPaid) - If(expenses, i.ChurchTaxRefunded),
+            Donations = If(expenses, i.Donations),
+            MedicalCosts = Math.Max(0m, If(expenses, i.MedicalCosts) - If(expenses, i.MedicalReimbursed)),
+            CraftsmenLabour = If(expenses, i.CraftsmenLabour), HouseholdServices = If(expenses, i.HouseholdServices),
+            OtherIncome = If(areas.Contains(ReturnArea.CryptoSpot), c.Section23Taxable) + If(areas.Contains(ReturnArea.CryptoIncome), c.Section22Taxable),
+            Capital = new CapitalInput
+            {
+                FuturesNet = If(areas.Contains(ReturnArea.Futures), c.FuturesNet),
+                DomesticIncome = If(sec, i.DomesticIncome), DomesticStockGains = If(sec, i.DomesticStockGains),
+                DomesticLossesOther = If(sec, i.DomesticLossesOther), DomesticLossesStocks = If(sec, i.DomesticLossesStocks),
+                ForeignIncome = If(sec, i.ForeignIncome), ForeignStockGains = If(sec, i.ForeignStockGains), ForeignStockLosses = If(sec, i.ForeignStockLosses),
+                ForeignEquityFunds = If(sec, i.ForeignFundDistributions) + If(sec, i.ForeignFundGains),
+                WithheldTax = If(sec, i.WithheldTax), WithheldSoli = If(sec, i.WithheldSoli), WithheldChurchTax = If(sec, i.WithheldChurchTax),
+                CreditableForeignTax = If(sec, i.CreditableForeignTax), AllowanceUsedElsewhere = If(sec, i.AllowanceUsedElsewhere),
+            },
+        };
+    }
+
+    /// <summary>Genutzte gesetzliche Möglichkeiten. Die Wirkung ist der Unterschied zur selben Rechnung ohne den jeweiligen Punkt.</summary>
+    public static IReadOnlyList<ReturnBenefit> Benefits(IncomeTaxInput input, IncomeTaxEstimate? estimate, IReadOnlySet<ReturnArea> areas, ReturnInputs i, CryptoFacts c)
+    {
+        var list = new List<ReturnBenefit>();
+        decimal? Effect(IncomeTaxInput without) => estimate is null ? null : estimate.Refund - IncomeTaxEstimator.Estimate(without)!.Refund;
+        void Add(string title, string text, string law, decimal? effect, bool evenWithoutEffect = false)
+        {
+            if (effect is > 0m || evenWithoutEffect || estimate is null) list.Add(new ReturnBenefit(title, text, law, effect is > 0m ? effect : null));
+        }
+
+        var cap = input.Capital;
+        if (cap.FuturesNet < 0m && cap.DomesticIncome > 0m)
+            Add("Futures-Verluste mit Broker-Gewinnen verrechnen", $"{E(-cap.FuturesNet)} Verlust mindern die beim Broker versteuerten Erträge.",
+                "§ 20 Abs. 6, § 32d Abs. 4 EStG", Effect(input with { Capital = cap with { FuturesNet = 0m } }));
+        if (cap.WithheldTax > 0m && (i.AllowanceUsed ?? 0m) < 1000m)
+            Add("Sparer-Pauschbetrag voll nutzen", $"Beim Broker sind erst {E(i.AllowanceUsed ?? 0m)} von 1.000 EUR genutzt.",
+                "§ 20 Abs. 9 EStG", Effect(input with { Capital = cap with { AllowanceUsedElsewhere = Math.Min(1000m, cap.AllowanceUsedElsewhere + 1000m - (i.AllowanceUsed ?? 0m)) } }));
+        if (estimate is { TariffForCapital: true })
+            Add("Günstigerprüfung", "Dein persönlicher Steuersatz ist niedriger als 25 % auf Kapitalerträge.", "§ 32d Abs. 6 EStG", estimate.Refund - estimate.RefundWithoutTariff);
+        if (estimate is { UsesWorkAllowance: false })
+            Add("Werbungskosten über dem Pauschbetrag", $"{E(estimate.WorkExpenses)} statt pauschal 1.230 EUR.", "§ 9 EStG", Effect(input with { WorkExpenses = 0m, UnionFees = 0m }));
+        if (input.CraftsmenLabour + input.HouseholdServices > 0m)
+            Add("Handwerker und Haushaltshilfe", "20 % der Kosten gehen direkt von der Steuer ab.", "§ 35a EStG", Effect(input with { CraftsmenLabour = 0m, HouseholdServices = 0m }));
+        if (input.Donations + input.ChurchTaxPaidExtra > 0m)
+            Add("Spenden und Kirchensteuer", "Zählen als Sonderausgaben.", "§ 10, § 10b EStG", Effect(input with { Donations = 0m, ChurchTaxPaidExtra = 0m }));
+        if (input.MedicalCosts > 0m && estimate is not { ExtraordinaryBurden: 0m })
+            Add("Krankheitskosten", "Der Teil über der zumutbaren Belastung wird abgezogen.", "§ 33 EStG", Effect(input with { MedicalCosts = 0m }));
+        if (areas.Contains(ReturnArea.CryptoSpot))
+        {
+            if (c.LossCarryUsed > 0m)
+                Add("Krypto-Verluste aus Vorjahren", $"{E(c.LossCarryUsed)} Verlustvortrag mindern den Gewinn dieses Jahres.", "§ 23 Abs. 3 EStG",
+                    Effect(input with { OtherIncome = input.OtherIncome + c.LossCarryUsed }), evenWithoutEffect: true);
+            if (c.Section23BelowLimit && c.Section23Total > 0m)
+                Add("Krypto-Gewinn bleibt steuerfrei", $"{E(c.Section23Total)} liegen unter der Freigrenze.", "§ 23 Abs. 3 Satz 5 EStG", null, evenWithoutEffect: true);
+            if (c.Section23Total < 0m)
+                Add("Krypto-Verlust sichern", $"{E(-c.Section23Total)} Verlust werden festgestellt und mindern Krypto-Gewinne anderer Jahre.", "§ 23 Abs. 3 Satz 7 und 8 EStG", null, evenWithoutEffect: true);
+        }
+
+        if (areas.Contains(ReturnArea.CryptoIncome) && c.Section22BelowLimit && c.Section22Income > 0m)
+            Add("Staking und Boni bleiben steuerfrei", $"{E(c.Section22Income)} liegen unter der Freigrenze von 256 EUR.", "§ 22 Nr. 3 Satz 2 EStG", null, evenWithoutEffect: true);
+        if (estimate is { OtherCapitalLossCarry: > 0m })
+            Add("Futures-Verlust sichern", $"{E(estimate.OtherCapitalLossCarry)} werden festgestellt und mindern künftige Kapitalerträge.", "§ 20 Abs. 6 EStG", null, evenWithoutEffect: true);
+        return list.OrderByDescending(b => b.EffectEur ?? 0m).ToList();
+    }
+
+    /// <summary>Was noch Geld bringen könnte und bisher leer ist.</summary>
+    public static IReadOnlyList<string> Ideas(IReadOnlySet<ReturnArea> areas, ReturnInputs i, CryptoFacts c)
+    {
+        var ideas = new List<string>();
+        if (areas.Contains(ReturnArea.Employment) && i.CommuteDays is null && i.HomeOfficeDays is null)
+            ideas.Add("Arbeitsweg und Homeoffice-Tage: zusammen mit Arbeitsmitteln lohnt es sich ab 1.230 EUR.");
+        if (areas.Contains(ReturnArea.Employment) && i.UnionFees is null) ideas.Add("Gewerkschaftsbeitrag, falls du Mitglied bist.");
+        if (i.CraftsmenLabour is null && i.HouseholdServices is null)
+            ideas.Add("Nebenkostenabrechnung: Hausmeister, Treppenreinigung und Wartung zählen auch für Mieter (20 % zurück).");
+        if (i.Donations is null) ideas.Add("Spenden und Mitgliedsbeiträge an gemeinnützige Vereine.");
+        if (areas.Contains(ReturnArea.Futures) && c.FuturesNet < 0m && i.DomesticIncome is null)
+            ideas.Add("Jahressteuerbescheinigung deines Brokers: Deine Futures-Verluste können dort gezahlte Steuer zurückholen.");
+        return ideas;
+    }
+
+    private static string E(decimal v) => v.ToString("N2", De) + " EUR";
+}

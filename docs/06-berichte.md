@@ -110,4 +110,4 @@ Arten (Einkünfte, Futures) und Behandlung stehen auf Deutsch im Klartext.
 
 - Wertpapiere (P20): nur ein Hinweistext, keine Auswertung. Reform-Abschnitt (Neu-Krypto) fehlt im Bericht, solange der Regelsatz aus ist.
 - Wallet-Adressen einzelner Auszahlungen stehen nur in den Rohdaten (z. B. Bitvavo-Spalte „Address“), nicht in einer eigenen Spalte.
-- ELSTER-Ausfüllhilfe mit Zeilennummern je Vordruck und Kopier-Knopf (P26) folgt; die Zeilen müssen vorher mit dem amtlichen Vordruck abgeglichen werden.
+- Die Ausfüllhilfe mit Zeilennummern und Kopier-Knopf (P26) gehört zur Steuererklärung, siehe `docs/08-steuererklaerung.md`.

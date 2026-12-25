@@ -123,6 +123,15 @@ Quellen für Zeilenangaben und Hintergründe (Stand Recherche 20.10.2026, bitte 
 [Waltio: Krypto-Steuererklärung 2026](https://www.waltio.com/de/krypto-steuererklaerung-2026/),
 [CMS: Verlustverrechnung bei Termingeschäften entfällt](https://cms.law/de/deu/legal-updates/ade-verlustabzugsbeschraenkung-fuer-termingeschaefte-gesetzgeber-bereinigt-verfassungswidrigkeit).
 
+## 8. Steuererklärung vorbereiten
+
+1. Reiter „Steuererklärung“, „Neues Profil“: Angaben zur Person einmal eintragen und die eigenen Konten ankreuzen. Für ein Unternehmen ein eigenes Profil anlegen.
+2. Auf der Karte das Jahr wählen und „Steuererklärung starten“. Bereiche mit Daten sind schon ausgewählt.
+3. Zahlen aus Lohnsteuerbescheinigung und Jahressteuerbescheinigung des Brokers eintragen. Gespeichert wird von selbst; oben steht die Schätzung.
+4. Unter „Ergebnis“ die Hinweise klären, unter „Abgabe“ die Werte in Mein ELSTER kopieren, dort prüfen und absenden.
+
+Direkt senden kann die App nicht (siehe `docs/08-steuererklaerung.md`).
+
 ## Wenn etwas nicht stimmt
 
 | Beobachtung | Mögliche Ursache |

@@ -19,6 +19,9 @@ import { OverviewStore } from './api/overview-store';
         <a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" data-testid="nav-home">
           <mat-icon>dashboard</mat-icon><span i18n="@@nav.home">Übersicht</span>
         </a>
+        <a class="nav-link" routerLink="/steuererklaerung" routerLinkActive="active" data-testid="nav-return">
+          <mat-icon>receipt_long</mat-icon><span i18n="@@nav.return">Steuererklärung</span>
+        </a>
         <a class="nav-link" routerLink="/konten" routerLinkActive="active" data-testid="nav-accounts">
           <mat-icon>account_balance_wallet</mat-icon><span i18n="@@nav.accounts">Konten und Bestand</span>
         </a>

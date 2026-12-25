@@ -52,7 +52,7 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
             scope = new ReportScope(account.Id, account.Name, account.Platform, account.Country, account.Type.ToString(), account.Identifier);
         }
 
-        bool InScope(Guid account) => scope is null || account == scope.AccountId;
+        bool InScope(Guid account) => request.Includes(account) && (scope is null || account == scope.AccountId);
         var result = computed.Result with
         {
             Disposals = computed.Result.Disposals.Where(d => InScope(d.AccountId)).ToList(),
@@ -85,7 +85,10 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
             .ToList();
 
         // Korrekturen gehören zur Gesamtmeldung; der Kontonachweis verweist darauf.
+        // Bei mehreren Steuerprofilen zählen nur Korrekturen an Buchungen der eigenen Konten.
+        var ownTransactions = computed.Input.Transactions.Select(t => t.Id).ToHashSet();
         var audit = scope is not null ? [] : (await store.GetAuditAsync(cancellationToken))
+            .Where(a => request.AccountIds is null || ownTransactions.Contains(a.EntityId))
             .OrderBy(a => a.TimestampUtc)
             .Select(a => new AuditRow(a.TimestampUtc, a.EntityType, a.Reason, a.AfterJson))
             .ToList();
