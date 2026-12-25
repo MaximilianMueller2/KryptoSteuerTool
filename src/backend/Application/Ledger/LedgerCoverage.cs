@@ -90,6 +90,6 @@ public static class LedgerCoverage
         return new LedgerCoverageResult(state, completeUntil, basis, gaps, deadline, hints);
     }
 
-    private static string Day(DateTimeOffset utc) =>
+    internal static string Day(DateTimeOffset utc) =>
         TaxEngine.Time.BerlinTime.DateOf(utc).ToString("dd.MM.yyyy", German);
 }

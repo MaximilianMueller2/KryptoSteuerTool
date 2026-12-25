@@ -11,7 +11,8 @@ namespace KryptoSteuer.Importers.Bitget;
 /// Spalten <c>Order, Date, Coin, Futures, Margin Mode, Type, Amount, Fee, Wallet balance</c>.
 /// Besonderheiten: Zeilen stehen neueste zuerst, die Order-Nummer beginnt mit einem Tabulator, Gebühren sind negativ
 /// und der Kontostand ändert sich um <c>Amount + Fee</c>. Die Zeitstempel stehen in der Zeitzone des Kontos.
-/// Weitere Exporte (Spot-Orders, Ein-/Auszahlungen, Earn) folgen, sobald Beispieldateien vorliegen (docs/04-importe.md).
+/// Dazu der Export "Export spot transactions" (<see cref="BitgetSpotCsv"/>). Alle übrigen Dateien des Sammelexports benennt
+/// <see cref="BitgetExportFiles"/> (docs/04-importe.md).
 /// </summary>
 public sealed class BitgetCsvImporter : IImporter
 {
@@ -35,8 +36,21 @@ public sealed class BitgetCsvImporter : IImporter
     public bool CanHandle(ImportInput input)
     {
         var header = CsvReader.Read(input.Content).FirstOrDefault();
-        return header is not null && FuturesColumns.All(c => IndexOf(header, c) >= 0);
+        return header is not null && (IsFutures(header) || BitgetSpotCsv.HasHeader(header));
     }
+
+    public ImportFileNote? Describe(ImportInput input) => BitgetExportFiles.Describe(input, IsFutures);
+
+    public string? SectionOf(ImportInput input)
+    {
+        var rows = CsvReader.Read(input.Content).Take(2).ToList();
+        if (rows.Count < 2) return null;
+        if (BitgetSpotCsv.HasHeader(rows[0])) return "Spot";
+        // USDT-M, USDC-M und Coin-M sind getrennte Futures-Konten.
+        return IsFutures(rows[0]) ? $"Futures {Field(rows[0], rows[1], "Coin").Trim()}" : null;
+    }
+
+    private static bool IsFutures(CsvRow header) => FuturesColumns.All(c => IndexOf(header, c) >= 0);
 
     // ---- Parse -------------------------------------------------------------------------------------------
 
@@ -46,6 +60,13 @@ public sealed class BitgetCsvImporter : IImporter
         if (all.Count == 0) yield break;
 
         var header = all[0];
+        if (BitgetSpotCsv.HasHeader(header))
+        {
+            foreach (var record in BitgetSpotCsv.Parse(Source, all, context, ids => ResolveOffset(input, context, ids, [])))
+                yield return record;
+            yield break;
+        }
+
         var missing = FuturesColumns.Where(c => IndexOf(header, c) < 0).ToList();
         if (missing.Count > 0)
         {
@@ -75,11 +96,13 @@ public sealed class BitgetCsvImporter : IImporter
                 ParseDec(Field(header, row, "Amount")), ParseDec(Field(header, row, "Fee")), ParseDec(Field(header, row, "Wallet balance"))));
         }
 
-        var offset = ResolveOffset(input, context, rows.Where(r => r.Type.Contains("settle_fee", StringComparison.OrdinalIgnoreCase))
+        if (rows.Count == 0) yield break;
+
+        var offset = ResolveOffset(input, context, rows.Where(r => r.Local is not null).Select(r => (r.Id, r.Local!.Value)).ToList(),
+            rows.Where(r => r.Type.Contains("settle_fee", StringComparison.OrdinalIgnoreCase))
             .Where(r => r.Local is not null).Select(r => r.Local!.Value).ToList());
         if (offset is null)
             yield break;
-        context.Items[OffsetKey] = offset.Value;
 
         CheckBalances(header, rows, context);
 
@@ -100,7 +123,16 @@ public sealed class BitgetCsvImporter : IImporter
         }
     }
 
-    private static TimeSpan? ResolveOffset(ImportInput input, ImportContext context, List<DateTime> fundingTimes)
+    private static TimeSpan? ResolveOffset(
+        ImportInput input, ImportContext context, IReadOnlyCollection<(string Id, DateTime Local)> ids, List<DateTime> fundingTimes)
+    {
+        var offset = FindOffset(input, context, ids, fundingTimes);
+        if (offset is not null) context.Items[OffsetKey] = offset.Value;
+        return offset;
+    }
+
+    private static TimeSpan? FindOffset(
+        ImportInput input, ImportContext context, IReadOnlyCollection<(string Id, DateTime Local)> ids, List<DateTime> fundingTimes)
     {
         if (input.Options is not null && input.Options.TryGetValue(TimeZoneOption, out var requested) && !string.IsNullOrWhiteSpace(requested))
         {
@@ -114,11 +146,17 @@ public sealed class BitgetCsvImporter : IImporter
             return null;
         }
 
+        if (BitgetOrderId.DetectOffset(ids) is { } fromIds)
+        {
+            context.AddWarning($"Zeitzone der Datei aus den Bitget-Buchungsnummern als UTC{ExportTimeZone.Format(fromIds)} abgeleitet.");
+            return fromIds;
+        }
+
         var detected = ExportTimeZone.DetectFromFundingTimes(fundingTimes);
         if (detected is null)
         {
             context.AddError(null,
-                "Zeitzone der Datei nicht erkennbar (zu wenige Funding-Zeilen). Bitte die Option timeZone angeben, z. B. +02:00.");
+                "Zeitzone der Datei nicht erkennbar (weder aus den Buchungsnummern noch aus Funding-Zeilen). Bitte die Option timeZone angeben, z. B. +02:00.");
             return null;
         }
 
@@ -143,9 +181,12 @@ public sealed class BitgetCsvImporter : IImporter
         var first = datable[0];
         var firstDelta = IsWalletNeutral(first.Type) ? 0m : first.Amount!.Value + first.Fee!.Value;
         if (Math.Abs(first.Balance!.Value - firstDelta) > BalanceTolerance)
+        {
+            context.HistoryMissing = true;
             context.AddWarning(
                 $"Die Datei beginnt nicht bei Kontostand 0 (erste Zeile: Kontostand {first.Balance.Value.ToString(CultureInfo.InvariantCulture)}). " +
                 "Der Export ist möglicherweise unvollständig (früherer Zeitraum fehlt).");
+        }
 
         var gaps = new List<string>();
         for (var i = 1; i < datable.Count; i++)
@@ -170,10 +211,12 @@ public sealed class BitgetCsvImporter : IImporter
     {
         var rows = CsvReader.Read(Encoding.UTF8.GetBytes(record.Payload)).ToList();
         var header = rows[0];
-        var row = rows[1];
-
         if (!context.Items.TryGetValue(OffsetKey, out var offsetObj) || offsetObj is not TimeSpan offset)
             throw new ImportRowException("Zeitzone der Datei ist nicht bestimmt.");
+        if (BitgetSpotCsv.HasHeader(header))
+            return [BitgetSpotCsv.Normalize(rows, record, context, offset)];
+
+        var row = rows[1];
 
         var local = ParseLocal(Field(header, row, "Date"))
             ?? throw new ImportRowException($"Ungültiges Datum '{Field(header, row, "Date")}' (erwartet yyyy-MM-dd HH:mm:ss).");

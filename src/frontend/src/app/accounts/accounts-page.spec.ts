@@ -258,6 +258,18 @@ describe('AccountsPage', () => {
     expect(sources).toContain('24.03.2027');
   });
 
+  it('behauptet keine lückenlose Historie, wenn der Anfang fehlt', async () => {
+    const { http, create } = setup(AccountsPage);
+    const fixture = create();
+    http.expectOne('/api/accounts').flush([tr]);
+    http.expectOne('/api/tax/holdings').flush([]);
+    http.expectOne('/api/ledger').flush([ledger('t1', 'Bitget', { state: 'Warning', historyMissingBeforeUtc: '2024-12-25T10:00:00Z', hints: ['Vor dem 25.12.2024 fehlen Transaktionen (Spot)'] })]);
+    await fixture.whenStable();
+
+    expect(text(fixture, 'ledger-headline')).toContain('jede Transaktion vom 25.12.2024 bis zum 24.12.2026');
+    expect(text(fixture, 'ledger-hint')).toContain('fehlen Transaktionen');
+  });
+
   it('lädt mehrere Dateien auf einmal hoch, zeigt die Zuordnung und übernimmt alle', async () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();
@@ -285,7 +297,10 @@ describe('AccountsPage', () => {
     const results: BatchFileResult[] = [
       { fileName: 'bitget.csv', source: 'bitget-csv', accountId: 'b1', account: 'Bitget', accountCreated: true, run: run('r1', 8), skipped: null, error: null },
       { fileName: 'export.zip/notizen.txt', source: null, accountId: null, account: null, accountCreated: false, run: null, skipped: null, error: 'Kein Importer erkennt diese Datei.' },
+      ...['Export Earn–profit 12345678-2026-12-26 06:04:38.860.csv', 'Export Onchain history 12345678-2026-12-26 06:04:37.894.csv'].map((name) => (
+        { fileName: `export.zip/${name}`, source: null, accountId: null, account: null, accountCreated: false, run: null, skipped: 'Leer: Die Datei enthält keine Buchungen.', error: null })),
     ];
+    results[0].run!.report.warnings.push('Zu Beginn der Datei lagen schon 25 RENDER auf dem Konto.');
     upload.flush(results);
     // Ein neu angelegtes Konto erscheint sofort.
     http.expectOne('/api/accounts').flush([bitget]);
@@ -299,7 +314,17 @@ describe('AccountsPage', () => {
     expect(table).toContain('Bitget');
     expect(table).toContain('neu angelegt');
     expect(table).toContain('10.01.2023 – 30.11.2026');
+    expect(table).toContain('8 neue Buchungen');
+    expect(table).toContain('2 schon vorhanden');
+    expect(text(fixture, 'batch-warning')).toContain('25 RENDER');
+    expect(text(fixture, 'batch-problems')).toContain('notizen.txt');
     expect(text(fixture, 'batch-reason')).toContain('Kein Importer');
+    // Leere Dateien stehen zusammengefasst und mit kurzem Namen, nicht als einzelne Fehlerzeilen.
+    const skipped = text(fixture, 'batch-skipped');
+    expect(skipped).toContain('2 weitere Dateien werden nicht gebraucht');
+    expect(skipped).toContain('keine Buchungen. (2)');
+    expect(skipped).toContain('Export Earn–profit.csv');
+    expect(skipped).not.toContain('12345678');
 
     (el(fixture, 'batch-commit') as HTMLButtonElement).click();
     const commit = http.expectOne((r) => r.method === 'POST' && r.url === '/api/imports/batch/commit');

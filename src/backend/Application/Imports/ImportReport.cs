@@ -30,4 +30,10 @@ public sealed record ImportReport(
     /// dort gilt der Zeitraum von der ersten bis zur letzten Buchung.
     /// </summary>
     public bool PeriodComplete { get; init; }
+
+    /// <summary>Teilbereich des Kontos, den die Datei abdeckt (z. B. „Spot“), siehe <see cref="IImporter.SectionOf"/>.</summary>
+    public string? Section { get; init; }
+
+    /// <summary><c>true</c>, wenn zu Beginn der Datei schon Bestand da war: Buchungen davor fehlen in dieser Datei.</summary>
+    public bool HistoryMissing { get; init; }
 }

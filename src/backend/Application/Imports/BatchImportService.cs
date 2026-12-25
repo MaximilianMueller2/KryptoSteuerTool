@@ -42,6 +42,13 @@ public sealed class BatchImportService(ImportService imports, IEnumerable<IImpor
         var seen = new HashSet<string>();
         foreach (var file in files)
         {
+            // Zuerst: Leere Exporte verschiedener Bereiche sind oft Byte für Byte gleich und wären sonst "doppelt".
+            if (HasOnlyHeader(file))
+            {
+                results.Add(Skip(file.FileName, "Leer: Die Datei enthält keine Buchungen."));
+                continue;
+            }
+
             if (!seen.Add(Convert.ToHexString(SHA256.HashData(file.Content))))
             {
                 results.Add(Skip(file.FileName, "Die gleiche Datei ist mehrfach im Upload enthalten."));
@@ -58,6 +65,15 @@ public sealed class BatchImportService(ImportService imports, IEnumerable<IImpor
             var importer = importers.FirstOrDefault(i => i.CanHandle(file));
             if (importer is null)
             {
+                if (importers.Select(i => i.Describe(file)).FirstOrDefault(n => n is not null) is { } note)
+                {
+                    var missing = note.CoveredBy is { } covers && !files.Any(covers);
+                    results.Add(note.IsProblem || missing
+                        ? Fail(file.FileName, null, missing ? note.MissingReason ?? note.Reason : note.Reason)
+                        : Skip(file.FileName, note.Reason));
+                    continue;
+                }
+
                 results.Add(Fail(file.FileName, null, "Kein Importer erkennt diese Datei. Unterstützt: Bitget, Trade Republic, Bitvavo und das allgemeine CSV-Format."));
                 continue;
             }
@@ -213,6 +229,14 @@ public sealed class BatchImportService(ImportService imports, IEnumerable<IImpor
 
     private static bool IsZip(ImportInput input) =>
         input.Content.Length >= 4 && input.Content[0] == 'P' && input.Content[1] == 'K' && input.Content[2] == 3 && input.Content[3] == 4;
+
+    /// <summary>CSV, die nur aus der Kopfzeile besteht (Bitget liefert für jeden ungenutzten Bereich eine solche Datei).</summary>
+    private static bool HasOnlyHeader(ImportInput file)
+    {
+        if (!string.Equals(Path.GetExtension(file.FileName), ".csv", StringComparison.OrdinalIgnoreCase)) return false;
+        var text = Encoding.UTF8.GetString(file.Content).Trim('\uFEFF', ' ', '\r', '\n');
+        return !text.Contains('\n') && text.IndexOfAny([',', ';']) >= 0 && !text.Any(char.IsAsciiDigit) && text[0] is not ('{' or '[');
+    }
 
     private static bool IsLedgerExport(byte[] content)
     {

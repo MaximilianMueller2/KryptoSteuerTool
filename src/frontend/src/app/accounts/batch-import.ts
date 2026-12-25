@@ -1,5 +1,4 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -32,7 +31,7 @@ async function readEntry(entry: FileSystemEntry, prefix = ''): Promise<UploadFil
  */
 @Component({
   selector: 'ks-batch-import',
-  imports: [DatePipe, MatButtonModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule],
+  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule],
   template: `
     <label
       class="drop"
@@ -42,21 +41,24 @@ async function readEntry(entry: FileSystemEntry, prefix = ''): Promise<UploadFil
       (drop)="drop($event)"
       data-testid="batch-drop"
     >
-      <input type="file" multiple accept=".csv,.json,.txt,.zip" hidden (change)="pick($event)" data-testid="batch-files" />
+      <input #picker type="file" multiple accept=".csv,.json,.txt,.zip" hidden (change)="pick($event)" data-testid="batch-files" />
       <mat-icon>cloud_upload</mat-icon>
       @if (files().length > 0) {
         <strong data-testid="batch-selected">{{ files().length }} {{ files().length === 1 ? 'Datei' : 'Dateien' }} ausgewählt</strong>
         <span class="muted names">{{ fileNames() }}</span>
       } @else {
-        <strong i18n="@@batch.drop">Exporte hierher ziehen: CSV-Dateien, ein ZIP oder ein ganzer Ordner</strong>
-        <span class="muted" i18n="@@batch.dropHint">oder klicken zum Auswählen. Jede Datei landet automatisch beim richtigen Broker.</span>
+        <strong i18n="@@batch.drop">Exporte hierher ziehen: ZIP, CSV-Dateien oder ein ganzer Ordner</strong>
+        <span class="muted" i18n="@@batch.dropHint">Ein ZIP (z. B. der Sammelexport von Bitget) musst du nicht entpacken. Jede Datei landet automatisch beim richtigen Broker.</span>
       }
     </label>
     <input #folder type="file" hidden webkitdirectory multiple (change)="pick($event)" data-testid="batch-folder" />
 
     <div class="actions">
+      <button matButton="tonal" type="button" (click)="picker.click()" [disabled]="busy()" data-testid="batch-pick">
+        <mat-icon>folder_zip</mat-icon> <ng-container i18n="@@batch.pick">ZIP oder Dateien wählen</ng-container>
+      </button>
       <button matButton type="button" (click)="folder.click()" [disabled]="busy()">
-        <mat-icon>folder_open</mat-icon> <ng-container i18n="@@batch.folder">Ordner wählen</ng-container>
+        <mat-icon>folder_open</mat-icon> <ng-container i18n="@@batch.folder">Entpackten Ordner wählen</ng-container>
       </button>
       <mat-form-field subscriptSizing="dynamic" class="target">
         <mat-label i18n="@@batch.target">Konto</mat-label>
@@ -80,47 +82,61 @@ async function readEntry(entry: FileSystemEntry, prefix = ''): Promise<UploadFil
     }
 
     @if (results().length > 0) {
-      <div class="table-wrap">
-        <table class="data" data-testid="batch-results">
-          <thead>
-            <tr>
-              <th i18n="@@batch.file">Datei</th><th i18n="@@batch.account">Konto</th><th i18n="@@batch.period">Zeitraum</th>
-              <th class="num" i18n="@@batch.new">neu</th><th class="num" i18n="@@batch.dups">schon da</th><th class="num" i18n="@@batch.review">Prüfen</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (r of results(); track r.fileName) {
-              <tr [attr.data-file]="r.fileName">
-                <td class="file" [title]="r.fileName">{{ baseName(r.fileName) }}</td>
-                @if (r.run; as run) {
-                  <td>
-                    {{ r.account }}
-                    @if (r.accountCreated) { <span class="chip new" i18n="@@batch.created">neu angelegt</span> }
-                  </td>
-                  <td class="nowrap">
-                    @if (run.report.periodFromUtc && run.report.periodToUtc) {
-                      {{ run.report.periodFromUtc | date: 'dd.MM.yyyy' }} – {{ run.report.periodToUtc | date: 'dd.MM.yyyy' }}
-                    }
-                  </td>
-                  <td class="num" [class.good]="run.report.new > 0" [class.muted]="run.report.new === 0">{{ run.report.new === 0 ? 'nichts Neues' : run.report.new }}</td>
-                  <td class="num">{{ run.report.duplicates }}</td>
-                  <td class="num" [class.warn]="run.report.needsReview > 0">{{ run.report.needsReview }}</td>
-                } @else {
-                  <td colspan="5" [class.bad]="!!r.error" [class.muted]="!r.error" data-testid="batch-reason">
-                    <mat-icon class="inline">{{ r.error ? 'error' : 'block' }}</mat-icon> {{ r.error ?? r.skipped }}
-                  </td>
-                }
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+      @if (imports().length > 0) {
+        <ul class="files" data-testid="batch-results">
+          @for (r of imports(); track r.fileName) {
+            <li [attr.data-file]="r.fileName">
+              <div class="line">
+                <span class="name" [title]="r.fileName">{{ shortName(r.fileName) }}</span>
+                <span class="count" [class.good]="r.run!.report.new > 0" [class.muted]="r.run!.report.new === 0">{{ newText(r) }}</span>
+              </div>
+              <div class="muted small">
+                {{ detailText(r) }}
+                @if (r.accountCreated) { <span class="chip new" i18n="@@batch.created">neu angelegt</span> }
+              </div>
+              @for (e of r.run!.report.errors.slice(0, 3); track $index) {
+                <p class="note bad" data-testid="batch-row-error"><mat-icon class="inline">error</mat-icon> {{ e.lineNumber ? 'Zeile ' + e.lineNumber + ': ' : '' }}{{ e.reason }}</p>
+              }
+              @if (r.run!.report.errors.length > 3) { <p class="note bad">und {{ r.run!.report.errors.length - 3 }} weitere Fehler</p> }
+              @for (w of r.run!.report.warnings; track $index) {
+                <p class="note muted" data-testid="batch-warning"><mat-icon class="inline">info</mat-icon> {{ w }}</p>
+              }
+            </li>
+          }
+        </ul>
+      }
+
+      @if (problems().length > 0) {
+        <h4 i18n="@@batch.problems">Nicht importiert, bitte ansehen</h4>
+        <ul class="files" data-testid="batch-problems">
+          @for (r of problems(); track r.fileName) {
+            <li [attr.data-file]="r.fileName">
+              <span class="name" [title]="r.fileName">{{ shortName(r.fileName) }}</span>
+              <p class="note bad" data-testid="batch-reason"><mat-icon class="inline">error</mat-icon> {{ r.error }}</p>
+            </li>
+          }
+        </ul>
+      }
+
+      @if (skipped().length > 0) {
+        <details class="skipped" data-testid="batch-skipped">
+          <summary>{{ skippedText() }}</summary>
+          @for (g of skipped(); track g.reason) {
+            <p class="reason">{{ g.reason }} ({{ g.names.length }})</p>
+            <ul class="names-list">
+              @for (n of g.names; track $index) { <li>{{ n }}</li> }
+            </ul>
+          }
+        </details>
+      }
 
       @if (committed()) {
         <div class="banner ok done" data-testid="batch-done"><mat-icon>check_circle</mat-icon>
           <span class="grow">{{ doneText() }}</span>
           <button matButton type="button" (click)="reset()" i18n="@@batch.more">Weitere Dateien</button>
         </div>
+      } @else if (imports().length === 0) {
+        <div class="actions"><button matButton type="button" (click)="reset()" i18n="@@batch.other">Andere Dateien wählen</button></div>
       } @else {
         <p class="muted" i18n="@@batch.overlap">Überschneiden sich Dateien, wird jede Buchung beim Übernehmen nur einmal gespeichert. Dateien ohne neue Buchungen werden nicht gespeichert.</p>
         <div class="actions">
@@ -143,10 +159,19 @@ async function readEntry(entry: FileSystemEntry, prefix = ''): Promise<UploadFil
     .names { max-width: 100%; overflow-wrap: anywhere; }
     .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0; }
     .target { min-width: 220px; }
-    .file { overflow-wrap: anywhere; max-width: 280px; }
-    .nowrap { white-space: nowrap; }
+    .files { list-style: none; margin: 12px 0; padding: 0; }
+    .files > li { padding: 10px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+    .line { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; }
+    .name { overflow-wrap: anywhere; min-width: 0; font-weight: 500; }
+    .count { font-variant-numeric: tabular-nums; }
+    .small { font: var(--mat-sys-body-small); }
+    .note { margin: 6px 0 0; font: var(--mat-sys-body-small); overflow-wrap: anywhere; }
+    h4 { margin: 16px 0 0; }
+    .skipped { margin: 12px 0; }
+    .skipped summary { cursor: pointer; color: var(--mat-sys-on-surface-variant); }
+    .reason { margin: 12px 0 4px; }
+    .names-list { margin: 0; padding-left: 20px; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); overflow-wrap: anywhere; }
     .good { color: var(--mat-sys-primary); font-weight: 500; }
-    .warn { color: #f9a825; font-weight: 500; }
     .bad { color: var(--mat-sys-error); }
     mat-icon.inline { font-size: 16px; width: 16px; height: 16px; vertical-align: -3px; }
     .done { flex-wrap: wrap; }
@@ -189,9 +214,47 @@ export class BatchImport {
     return names.length > 4 ? `${names.slice(0, 4).join(', ')} …` : names.join(', ');
   });
 
-  /** Nur der Dateiname, der volle Pfad steht im Tooltip. */
-  protected baseName(path: string): string {
-    return path.split('/').pop() || path;
+  /** Dateien mit Vorschau, solche mit neuen Buchungen zuerst. */
+  protected readonly imports = computed(() =>
+    this.results().filter((r) => r.run).sort((a, b) => Math.sign(b.run!.report.new) - Math.sign(a.run!.report.new)));
+  protected readonly problems = computed(() => this.results().filter((r) => !r.run && r.error));
+  /** Bewusst übersprungene Dateien (leer, doppelt, nur Übersicht), nach Grund zusammengefasst. */
+  protected readonly skipped = computed(() => {
+    const groups = new Map<string, string[]>();
+    for (const r of this.results()) {
+      if (r.run || r.error || !r.skipped) continue;
+      groups.set(r.skipped, [...(groups.get(r.skipped) ?? []), this.shortName(r.fileName)]);
+    }
+    return [...groups].map(([reason, names]) => ({ reason, names }));
+  });
+  protected readonly skippedText = computed(() => {
+    const count = this.skipped().reduce((sum, g) => sum + g.names.length, 0);
+    return count === 1
+      ? '1 weitere Datei wird nicht gebraucht (leer, doppelt oder nur eine Übersicht)'
+      : `${count} weitere Dateien werden nicht gebraucht (leer, doppelt oder nur eine Übersicht)`;
+  });
+
+  /** Dateiname ohne Pfad und ohne den Anhang aus Kundennummer und Zeitstempel, den Bitget ergänzt; der volle Pfad steht im Tooltip. */
+  protected shortName(path: string): string {
+    const name = path.split('/').pop() || path;
+    return name.replace(/[ _]\d{6,}-\d{4}-\d{2}-\d{2}[ _][\d:._]+(?=\.csv$)/i, '');
+  }
+
+  protected newText(r: BatchFileResult): string {
+    const fresh = r.run!.report.new;
+    if (fresh === 0) return r.run!.report.errors.length > 0 ? 'nicht lesbar' : 'nichts Neues';
+    return `${fresh.toLocaleString('de-DE')} neue ${fresh === 1 ? 'Buchung' : 'Buchungen'}`;
+  }
+
+  protected detailText(r: BatchFileResult): string {
+    const { periodFromUtc: from, periodToUtc: to, duplicates, needsReview } = r.run!.report;
+    const day = (iso: string) => new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' });
+    return [
+      r.account,
+      from && to ? `${day(from)} – ${day(to)}` : null,
+      duplicates > 0 ? `${duplicates.toLocaleString('de-DE')} schon vorhanden` : null,
+      needsReview > 0 ? `${needsReview.toLocaleString('de-DE')} zu prüfen` : null,
+    ].filter(Boolean).join(' · ');
   }
 
   protected pick(event: Event): void {
