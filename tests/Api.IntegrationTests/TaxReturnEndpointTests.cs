@@ -127,6 +127,9 @@ public sealed class TaxReturnEndpointTests : IAsyncLifetime
         view = await Json(await _client.PostAsJsonAsync($"/api/tax-returns/{id}/submitted", new { submitted = true }));
         view.GetProperty("submittedAtUtc").ValueKind.Should().Be(JsonValueKind.String);
         view.GetProperty("filingId").GetGuid().Should().Be(filing);
+
+        (await _client.DeleteAsync($"/api/tax/filings/{filing}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _client.GetFromJsonAsync<JsonElement>($"/api/tax-returns/{id}")).GetProperty("filingId").ValueKind.Should().Be(JsonValueKind.Null);
     }
 
     [Fact]

@@ -160,6 +160,9 @@ public sealed class TaxRunService(ITaxDataStore store, IAccountRepository accoun
             changed, ResultOf(run));
     }
 
+    public async Task<bool> FilingExistsAsync(Guid id, CancellationToken cancellationToken) =>
+        await store.GetRunAsync(id, cancellationToken) is { IsFiling: true };
+
     public Task<bool> DeleteFilingAsync(Guid id, CancellationToken cancellationToken) =>
         store.DeleteFilingAsync(id, new AuditLogEntry
         {
