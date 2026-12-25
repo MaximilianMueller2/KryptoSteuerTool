@@ -53,6 +53,8 @@ public static class NonCryptoSummary
             .Where(t => BerlinTime.YearOf(t.TimestampUtc) == year)
             // Buchungen ohne Beine sind nur dann Nicht-Krypto, wenn sie ignoriert wurden; sonst sind sie ein Befund der Berechnung.
             .Where(t => !t.Legs.Any(l => Tracked(l.AssetId)) && (t.Legs.Count > 0 || t.Status == TransactionStatus.Ignored))
+            // In Euro abgerechnete Futures stehen im Futures-Ergebnis.
+            .Where(t => t.Status != TransactionStatus.Ok || t.Type is not (TransactionType.FuturesPnL or TransactionType.FundingFee or TransactionType.Liquidation))
             .GroupBy(t => (t.AccountId, Category: Category(t)))
             .Select(g => new NonCryptoRow(g.Key.AccountId, accountNames.GetValueOrDefault(g.Key.AccountId, g.Key.AccountId.ToString("N")[..8]), g.Key.Category,
                 g.Count(),

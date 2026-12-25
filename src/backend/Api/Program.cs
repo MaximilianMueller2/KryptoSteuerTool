@@ -67,6 +67,7 @@ app.MapImportEndpoints();
 app.MapLedgerEndpoints();
 app.MapBitgetEndpoints();
 app.MapTaxEndpoints();
+app.MapTaxReturnEndpoints();
 app.MapReviewEndpoints();
 app.MapReportEndpoints();
 app.MapGet("/api/overview", async (KryptoSteuer.Application.Overview.OverviewService overview, CancellationToken cancellationToken) =>

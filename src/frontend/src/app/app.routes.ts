@@ -18,6 +18,26 @@ export const routes: Routes = [
     title: 'Steuermeldung – Krypto-Steuer',
   },
   {
+    path: 'steuererklaerung',
+    loadComponent: () => import('./tax-return/profiles-page').then((m) => m.ProfilesPage),
+    title: 'Steuererklärung – Krypto-Steuer',
+  },
+  {
+    path: 'steuererklaerung/profil/neu',
+    loadComponent: () => import('./tax-return/profile-page').then((m) => m.ProfilePage),
+    title: 'Neues Profil – Krypto-Steuer',
+  },
+  {
+    path: 'steuererklaerung/profil/:id',
+    loadComponent: () => import('./tax-return/profile-page').then((m) => m.ProfilePage),
+    title: 'Profil – Krypto-Steuer',
+  },
+  {
+    path: 'steuererklaerung/:id',
+    loadComponent: () => import('./tax-return/return-page').then((m) => m.ReturnPage),
+    title: 'Steuererklärung – Krypto-Steuer',
+  },
+  {
     path: 'konten',
     loadComponent: () => import('./accounts/accounts-page').then((m) => m.AccountsPage),
     title: 'Konten und Bestand – Krypto-Steuer',

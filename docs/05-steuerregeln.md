@@ -84,6 +84,8 @@ Regime (Alt/Neu), damit ein späteres Einschalten nur eine Neuberechnung ist. Ei
 
 ## Futures (Bitget), Termingeschäfte
 
+Auch in Euro abgerechnete Futures zählen; reine Euro-Gebühren ohne Futures-Bezug nicht.
+
 - Eigenes Modul, **nie mit Spot-Lots vermischt**, keine Haltefrist. Realisierter Gewinn/Verlust, Funding, Gebühren und Liquidationen werden je Buchung mit dem EUR-Kurs des Buchungstags (USDT→EUR) umgerechnet und je Steuerjahr summiert. Test: Golden 16.
 - Fehlt der Kurs, entsteht **eine** Sammelmeldung je Coin mit Anzahl und Zeitraum; diese Buchungen fehlen dann in der Summe (nie 0 EUR).
 - Zuordnung: Einkünfte aus Kapitalvermögen (Termingeschäfte), Ausweis in **Anlage KAP**, getrennt von § 23. Bei ausländischen Anbietern ohne Steuerabzug ist der Eintrag in der Anlage KAP nötig.

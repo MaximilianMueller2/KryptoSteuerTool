@@ -15,6 +15,8 @@ internal sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
         b.Property(x => x.SubAccount).HasMaxLength(100);
         b.Property(x => x.Identifier).HasMaxLength(300);
         b.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
+        // Ein gelöschtes Profil löst nur die Zuordnung; Konten und Buchungen bleiben.
+        b.HasOne<TaxProfile>().WithMany().HasForeignKey(x => x.TaxProfileId).OnDelete(DeleteBehavior.SetNull);
     }
 }
 
@@ -234,5 +236,27 @@ internal sealed class ReviewDecisionConfiguration : IEntityTypeConfiguration<Rev
         b.HasOne<Transaction>().WithMany().HasForeignKey(x => x.TransactionId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Account>().WithMany().HasForeignKey(x => x.TargetAccountId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => x.TransactionId).IsUnique();
+    }
+}
+
+internal sealed class TaxProfileConfiguration : IEntityTypeConfiguration<TaxProfile>
+{
+    public void Configure(EntityTypeBuilder<TaxProfile> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.DisplayName).HasMaxLength(200).IsRequired();
+        b.Property(x => x.EncryptedData).IsRequired();
+    }
+}
+
+internal sealed class TaxReturnConfiguration : IEntityTypeConfiguration<TaxReturn>
+{
+    public void Configure(EntityTypeBuilder<TaxReturn> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.EncryptedInputs).IsRequired();
+        b.HasOne<TaxProfile>().WithMany().HasForeignKey(x => x.ProfileId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.ProfileId, x.TaxYear }).IsUnique();
     }
 }

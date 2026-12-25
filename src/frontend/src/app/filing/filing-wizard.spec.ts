@@ -160,7 +160,7 @@ describe('FilingWizard (Neu erstellen)', () => {
     document.body.appendChild(fixture.nativeElement);
     http.expectOne('/api/tax/filings/old').flush({
       id: 'old', year: 2025, label: 'Steuererklärung 2025', taxpayerName: 'Erika Muster', createdAtUtc: '2026-11-01T10:00:00Z',
-      request: { year: 2025, lossCarryForwardInEur: 80 }, ruleSet: 'x', inputHash: 'h', dataChanged: true,
+      request: { year: 2025, lossCarryForwardInEur: 80, accountIds: ['a1'] }, ruleSet: 'x', inputHash: 'h', dataChanged: true,
       result: { summary, counts: preview(0).counts, byAccount: [], findings: 0, isDraft: false },
     });
     flushOverview(http, { years: [2025], transactions: 10 });
@@ -173,6 +173,7 @@ describe('FilingWizard (Neu erstellen)', () => {
     }
     const req = http.expectOne('/api/tax/preview');
     expect(req.request.body.lossCarryForwardInEur).toBe(80);
+    expect(req.request.body.accountIds).toEqual(['a1']);
     req.flush(preview(0));
     await fixture.whenStable();
 

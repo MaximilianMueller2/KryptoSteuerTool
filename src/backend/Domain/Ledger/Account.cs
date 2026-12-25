@@ -18,4 +18,7 @@ public sealed class Account
     /// Erscheint im Kontenverzeichnis des Steuerreports.
     /// </summary>
     public string? Identifier { get; set; }
+
+    /// <summary>Steuerprofil (Person oder Unternehmen), dem das Konto gehört; <c>null</c> = noch nicht zugeordnet.</summary>
+    public Guid? TaxProfileId { get; set; }
 }
