@@ -12,6 +12,7 @@ import { Account, AccountLedgerStatus, AccountStats, BitgetStatus, BitgetSyncRes
 import { AccountForm, AccountFormValue } from './account-form';
 import { BatchImport } from './batch-import';
 import { LedgerCard } from './ledger-card';
+import { SyncResult } from './sync-result';
 import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabel } from './account-catalog';
 
 /**
@@ -21,7 +22,7 @@ import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabe
 @Component({
   selector: 'ks-accounts-page',
   imports: [
-    DatePipe, DecimalPipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, AccountForm, BatchImport, LedgerCard,
+    DatePipe, DecimalPipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, AccountForm, BatchImport, LedgerCard, SyncResult,
   ],
   template: `
     <div class="page-head">
@@ -183,30 +184,7 @@ import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabe
               }
 
               @if (syncResults()[account.id]; as r) {
-                <div class="result" data-testid="sync-result">
-                  <p class="note-ok">
-                    {{ r.import.new }} <ng-container i18n="@@accounts.newTx">neue Buchungen</ng-container>,
-                    {{ r.import.duplicates }} <ng-container i18n="@@accounts.dups">bereits vorhanden</ng-container>,
-                    {{ r.import.needsReview }} <ng-container i18n="@@accounts.review">zur Prüfung</ng-container>.
-                  </p>
-                  @for (w of r.warnings; track w) { <p class="note-warn">{{ w }}</p> }
-                  @if (r.failedSections.length > 0) {
-                    <p class="note-warn" data-testid="failed-sections">
-                      <ng-container i18n="@@accounts.failed">Nicht abrufbar:</ng-container> {{ r.failedSections.join(', ') }}
-                    </p>
-                  }
-                  @if (r.balanceCheckSkipped) { <p class="muted">{{ r.balanceCheckSkipped }}</p> }
-                  @if (r.balanceMismatches.length > 0) {
-                    <p class="note-warn" i18n="@@accounts.mismatch">Saldo weicht ab (Börse gegenüber Buchungen):</p>
-                    <ul data-testid="mismatches">
-                      @for (m of r.balanceMismatches; track m.symbol) {
-                        <li>{{ m.symbol }}: {{ m.exchangeBalance | number: '1.0-8' }} / {{ m.computedHolding | number: '1.0-8' }} (Δ {{ m.difference | number: '1.0-8' }})</li>
-                      }
-                    </ul>
-                  } @else if (!r.balanceCheckSkipped) {
-                    <p class="note-ok" i18n="@@accounts.balanced">Salden stimmen mit den Buchungen überein.</p>
-                  }
-                </div>
+                <ks-sync-result [result]="r" />
               }
             </div>
           }
@@ -280,14 +258,11 @@ import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabe
     .api .banner { margin: 8px 0; }
     .steps { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 4px; }
     .creds { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: center; }
-    .result { margin-top: 12px; }
     .empty { text-align: center; padding: 40px 16px; border-radius: 16px; background: var(--mat-sys-surface-container); }
     .empty mat-icon { font-size: 40px; width: 40px; height: 40px; color: var(--mat-sys-primary); }
     .empty h2 { font: var(--mat-sys-title-large); margin: 8px 0 4px; }
     .empty p { max-width: 480px; margin: 0 auto 16px; }
     .section { font: var(--mat-sys-title-large); margin: 32px 0 4px; }
-    .note-warn { color: var(--mat-sys-tertiary); }
-    .note-ok { color: var(--mat-sys-primary); }
   `,
 })
 export class AccountsPage {

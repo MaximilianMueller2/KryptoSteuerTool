@@ -287,6 +287,9 @@ Auftreten aktualisiert und bei Behebung geschlossen (`GET /api/review-items`). F
 Abgleich übersprungen (`balanceCheckSkipped`), damit keine falschen Abweichungen entstehen. Abweichungen sind vor allem zu
 erwarten, wenn Daten älter als 90 Tage fehlen (dann zuerst den CSV-Import nutzen).
 
+Die Oberfläche (`accounts/sync-result.ts`) zeigt Abweichungen je Coin als Tabelle „Bei Bitget / In der App / Unterschied“ in Worten
+(„10 USDT fehlen in der App“) und nennt den häufigsten Grund: ältere Buchungen fehlen, weil die API nur 90 Tage zurückreicht.
+
 ### API
 
 | Endpunkt | Zweck |
