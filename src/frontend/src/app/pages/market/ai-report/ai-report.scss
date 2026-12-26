@@ -12,9 +12,12 @@ ul { margin: 8px 0 0; padding: 0; list-style: none; }
 .drivers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px 32px; }
 .drivers li { display: flex; gap: 12px; }
 .drivers mat-icon { flex: none; }
-.good { color: var(--ks-ok); }
-.bad { color: var(--ks-low); }
-.neutral { color: var(--mat-sys-on-surface-variant); }
+.good, .supports { color: var(--ks-ok); }
+.bad, .doubts { color: var(--ks-low); }
+.neutral, .open { color: var(--mat-sys-on-surface-variant); }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 32px; }
 .plain li { padding: 4px 0; }
 .foot { margin-top: 20px; }
+.corrections { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 8px 32px; }
+.corrections p { margin: 2px 0; }
+details { margin-top: 20px; }

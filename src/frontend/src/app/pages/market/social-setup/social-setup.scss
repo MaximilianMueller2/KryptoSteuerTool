@@ -1,0 +1,11 @@
+p { max-width: 80ch; }
+ol { margin: 0 0 16px; padding-left: 20px; }
+ol li { padding: 4px 0; }
+ul { margin: 0 0 12px; padding: 0; list-style: none; max-width: 640px; }
+ul li { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.problem { display: block; color: var(--ks-low); font: var(--mat-sys-body-small); }
+form { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.limit { font-size: 14px; }
+mat-form-field { flex: 1 1 260px; max-width: 460px; }
+h3 { margin: 20px 0 8px; font: var(--mat-sys-title-medium); }
+.remove { margin-left: -12px; }

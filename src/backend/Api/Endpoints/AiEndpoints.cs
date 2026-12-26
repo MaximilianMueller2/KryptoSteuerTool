@@ -2,7 +2,14 @@ using KryptoSteuer.Application.Ai;
 
 namespace KryptoSteuer.Api.Endpoints;
 
-public sealed record SaveAiKeyRequest(string? Key);
+public sealed record SaveKeyRequest(string? Key)
+{
+    /// <summary>Schlüssel ohne Rand; <c>null</c>, wenn er so nicht in einen Anfragekopf passt.</summary>
+    internal string? Clean() => Key?.Trim() is { Length: > 0 and <= 500 } key && key.All(c => c is > ' ' and < '\u007f') ? key : null;
+}
+
+/// <param name="Model">Leer: das empfohlene Modell.</param>
+public sealed record StartAiRequest(string Provider, string? Model, bool Posts);
 
 public sealed record AiInputView(string Instructions, string Input);
 
@@ -10,41 +17,59 @@ public static class AiEndpoints
 {
     public static void MapAiEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/ai").WithTags("KI-Analyse");
+        var group = app.MapGroup("/api/ai").WithTags("KI in der Prognose");
         group.MapGet("", async (AiService ai, CancellationToken cancellationToken) => Results.Ok(await ai.GetAsync(cancellationToken)))
-            .WithName("Ai").WithSummary("Stand der KI-Analyse und alle gespeicherten Analysen; der Schlüssel wird nie ausgeliefert").Produces<AiView>();
-        group.MapPut("/key", async (SaveAiKeyRequest request, AiService ai, CancellationToken cancellationToken) =>
+            .WithName("Ai").WithSummary("Anbieter, Stand und alle gespeicherten Analysen; Schlüssel werden nie ausgeliefert").Produces<AiView>();
+        group.MapPut("/{provider}/key", async (string provider, SaveKeyRequest request, AiService ai, CancellationToken cancellationToken) =>
             {
-                var key = request.Key?.Trim() ?? "";
-                if (!key.StartsWith("sk-ant-", StringComparison.Ordinal) || key.Any(char.IsWhiteSpace) || key.Length > 500)
-                    return Results.Problem("Ein Schlüssel von Anthropic beginnt mit „sk-ant-“ und enthält keine Leerzeichen.", statusCode: StatusCodes.Status400BadRequest);
+                if (ai.Analyst(provider) is not { } analyst) return Results.NotFound();
+                if (request.Clean() is not { } key) return Bad("Der Schlüssel enthält Leerzeichen oder ungültige Zeichen.");
+                if (analyst.Reject(key) is { } reason) return Bad(reason);
                 try
                 {
-                    await ai.SaveKeyAsync(key, cancellationToken);
+                    await ai.SaveKeyAsync(analyst, key, cancellationToken);
                     return Results.NoContent();
                 }
                 catch (AiException ex)
                 {
-                    return Results.Problem(ex.Message, statusCode: StatusCodes.Status400BadRequest);
+                    return Bad(ex.Message);
                 }
             })
-            .WithName("SaveAiKey").WithSummary("Schlüssel für Anthropic prüfen und verschlüsselt speichern").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest);
-        group.MapDelete("/key", async (AiService ai, CancellationToken cancellationToken) =>
+            .WithName("SaveAiKey").WithSummary("Schlüssel beim Anbieter prüfen und verschlüsselt speichern").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status404NotFound);
+        group.MapDelete("/{provider}/key", async (string provider, AiService ai, CancellationToken cancellationToken) =>
             {
-                await ai.DeleteKeyAsync(cancellationToken);
+                if (ai.Analyst(provider) is not { } analyst) return Results.NotFound();
+                await ai.DeleteKeyAsync(analyst, cancellationToken);
                 return Results.NoContent();
             })
-            .WithName("DeleteAiKey").WithSummary("Schlüssel löschen; gespeicherte Analysen bleiben").Produces(StatusCodes.Status204NoContent);
-        group.MapGet("/input", async (AiService ai, CancellationToken cancellationToken) =>
-                await ai.InputAsync(cancellationToken) is { } input ? Results.Ok(new AiInputView(AiPrompt.Instructions, input)) : Results.NoContent())
+            .WithName("DeleteAiKey").WithSummary("Schlüssel löschen; gespeicherte Analysen bleiben").Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound);
+        group.MapGet("/{provider}/models", async (string provider, AiService ai, CancellationToken cancellationToken) =>
+            {
+                if (ai.Analyst(provider) is not { } analyst) return Results.NotFound();
+                try
+                {
+                    return Results.Ok(await ai.ModelsAsync(analyst, cancellationToken));
+                }
+                catch (AiException ex)
+                {
+                    return Bad(ex.Message);
+                }
+            })
+            .WithName("AiModels").WithSummary("Modelle, die der hinterlegte Schlüssel nutzen kann, das empfohlene zuerst").Produces<IReadOnlyList<AiModel>>()
+            .ProducesProblem(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound);
+        group.MapGet("/input", async (string provider, bool posts, AiService ai, CancellationToken cancellationToken) =>
+                await ai.InputAsync(provider, posts, cancellationToken) is { } input ? Results.Ok(new AiInputView(AiPrompt.Instructions, input)) : Results.NoContent())
             .WithName("AiInput").WithSummary("Genauer Text, der an die KI ginge").Produces<AiInputView>().Produces(StatusCodes.Status204NoContent);
-        group.MapPost("/analyses", async (IAiStore store, AiRunner runner, CancellationToken cancellationToken) =>
-                await store.EncryptedKeyAsync(cancellationToken) is null ? Results.Problem("Es ist kein Schlüssel hinterlegt.", statusCode: StatusCodes.Status400BadRequest)
-                : runner.Start() ? Results.Accepted() : Results.Problem("Es läuft schon eine Analyse.", statusCode: StatusCodes.Status409Conflict))
+        group.MapPost("/analyses", async (StartAiRequest request, AiService ai, AiRunner runner, CancellationToken cancellationToken) =>
+                ai.Analyst(request.Provider) is not { } analyst || !await ai.HasKeyAsync(analyst, cancellationToken) ? Bad("Für diesen Anbieter ist kein Schlüssel hinterlegt.")
+                : runner.Start(new(request.Provider, request.Model, request.Posts)) ? Results.Accepted() : Results.Problem("Es läuft schon eine Analyse.", statusCode: StatusCodes.Status409Conflict))
             .WithName("StartAiAnalysis").WithSummary("Analyse im Hintergrund starten; kostet Geld beim Anbieter").Produces(StatusCodes.Status202Accepted)
             .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
         group.MapDelete("/analyses/{id:guid}", async (Guid id, IAiStore store, CancellationToken cancellationToken) =>
                 await store.DeleteAsync(id, cancellationToken) ? Results.NoContent() : Results.NotFound())
             .WithName("DeleteAiAnalysis").WithSummary("Gespeicherte Analyse löschen").Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound);
     }
+
+    private static IResult Bad(string message) => Results.Problem(message, statusCode: StatusCodes.Status400BadRequest);
 }

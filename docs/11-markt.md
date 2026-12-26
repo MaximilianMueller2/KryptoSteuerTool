@@ -25,6 +25,7 @@
 | Bitcoin-Fonds IBIT, MSCI World (URTH), US-Technologie (IYW) | Fondsdatei von iShares, `www.ishares.com` | 6 Stunden | `Market:IsharesUrl` |
 | Unternehmen mit Bitcoin | CoinGecko, `api.coingecko.com` | 6 Stunden | `Market:CoinGeckoUrl` |
 | Schlagzeilen | GDELT, `api.gdeltproject.org` | 1 Stunde | `Market:GdeltUrl` |
+| Beiträge von X (nur mit eigenem Schlüssel) | offizielle Schnittstelle, `api.x.com` | 30 Minuten je Konto | `Social:XUrl` |
 
 - Der Abruf läuft im Hintergrund (`MarketRefresher`). `POST /api/market/refresh` antwortet sofort mit dem bisherigen Stand und `refreshing: true`; die Seite fragt dann alle vier Sekunden nach.
 - Reihen liegen in der Tabelle `MarketSeries`. Fällt eine Quelle aus, bleibt ihr letzter Stand, und die Seite nennt sie. Nach einem Fehler wird frühestens nach fünf Minuten erneut gefragt.
@@ -32,6 +33,16 @@
 - **iShares** liefert eine „XML-Kalkulationstabelle 2003“ mit kleinen Formfehlern (nackte `&`-Zeichen); `IsharesWorkbook` bereinigt sie vor dem Lesen.
 - **Bitview** begrenzt die Größe einer Antwort; der erste Abruf holt die Reihen deshalb in Stücken zu 1.000 Tagen, danach nur die letzten Tage.
 - **GDELT** erlaubt eine Anfrage je fünf Sekunden und Internetanschluss und antwortet zeitweise gar nicht. Dann fehlen die Schlagzeilen; der Rest der Seite ist davon unberührt.
+
+## Beiträge von X (`Application/Social`, `/api/social`)
+
+- **Weg:** nur die offizielle Schnittstelle (Version 2) mit deinem eigenen Bearer Token; die Seiten von X auszulesen verbieten deren Bedingungen. Vorgeschlagen sind `@WatcherGuru` und `@KryptoWolfGER`; bis zu zehn Konten sind möglich.
+  Ob die beiden Namen die gemeinten Konten sind, wurde nicht auf X geprüft.
+- **Kosten:** X rechnet jeden gelesenen Beitrag ab, laut mehreren Übersichten vom Dezember 2026 etwa 0,005 $ (`SocialService.PostUsd`, jährlich prüfen). Die Tagesgrenze gilt für alle Konten zusammen, Standard 50.
+  Die App zählt jeden gelesenen Beitrag (`SocialDays`), auch wenn das Konto später entfernt wird.
+- **Abruf:** beim Öffnen der Seite „Lage“ und vor einer Prüfung durch die KI, je Konto höchstens alle 30 Minuten, nur Neues, ohne Antworten und Weiterleitungen, beim ersten Mal drei Tage zurück. Reicht die Grenze nicht für alles, kommen die neuesten.
+- **Speicherung:** Text, Zeitpunkt und Kennung, nach 30 Tagen gelöscht. Beiträge erscheinen als reiner Text mit Verweis auf X. Das Barometer beeinflussen sie nicht.
+- Mit einem echten Schlüssel wurde der Abruf noch nicht ausgeführt. Aufrufe und Felder stammen aus dem amtlichen Paket `@xdevplatform/xdk` 0.15.0.
 
 ## Aussagen (`MarketSignals`)
 

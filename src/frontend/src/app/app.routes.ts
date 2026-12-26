@@ -63,17 +63,13 @@ export const routes: Routes = [
     title: 'Prognose – Krypto-Steuer',
   },
   {
-    path: 'markt/ki',
-    loadComponent: () => import('./pages/market/ai-page/ai-page').then((m) => m.AiPage),
-    title: 'KI-Analyse – Krypto-Steuer',
-  },
-  {
     path: 'status',
     loadComponent: () => import('./pages/health/health-page').then((m) => m.HealthPage),
     title: 'Status – Krypto-Steuer',
   },
   // Frühere Adressen.
   { path: 'bitcoin', redirectTo: 'markt/indikatoren' },
+  { path: 'markt/ki', redirectTo: 'markt/prognose' },
   { path: 'meldung', pathMatch: 'full', redirectTo: 'meldung/neu' },
   { path: 'import', redirectTo: 'meldung/neu' },
   { path: 'kurse', redirectTo: 'meldung/neu' },

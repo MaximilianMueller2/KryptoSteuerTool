@@ -32,7 +32,7 @@ Unter Settings → Branches → Branch protection rule:
 |---|---|
 | Lokale Entwicklung | .NET User Secrets: `dotnet user-secrets set "Key" "Wert" --project src/backend/Api` |
 | Container | Umgebungsvariablen aus `.env` (nie eingecheckt; `.env.example` enthält nur Dev-Defaults) |
-| Börsen-API-Keys, Schlüssel für die KI-Analyse | in der Datenbank nur verschlüsselt, über `ISecretProtector` (ASP.NET Data Protection) |
+| Börsen-API-Keys, Schlüssel für Claude, Gemini und X | in der Datenbank nur verschlüsselt, über `ISecretProtector` (ASP.NET Data Protection) |
 | Verhinderung von Leaks | gitleaks als Pre-Commit-Hook und als CI-Schritt |
 
 Bitget-Keys nur mit Leserechten anlegen.
@@ -57,7 +57,7 @@ die anderen nicht und stehen ohne Zugangsdaten im Log. Der Container braucht aus
 `data-api.binance.vision:443`. Abgefragt werden nur Coin und Zeitpunkt, keine Mengen und keine Angaben zur Person. Adressen: `Prices__EcbUrl`, `Prices__BitgetUrl`,
 `Prices__BitvavoUrl`, `Prices__BinanceUrl`. Der Bitcoin-Bereich braucht zusätzlich `community-api.coinmetrics.io`, `api.alternative.me`,
 `fred.stlouisfed.org` und `www.okx.com` (siehe [09-bitcoin.md](09-bitcoin.md)), der Markt-Bereich die Quellen in [11-markt.md](11-markt.md), darunter `bitview.space`.
-Kurse von Coins, die Bitget und Bitvavo nicht mehr handeln, kommen von `api.coingecko.com`; ohne diese Quellen läuft alles Übrige weiter. Die KI-Analyse braucht `api.anthropic.com`. Zugangsdaten und Schlüsselring siehe oben; ohne den Schlüsselring müssen
+Kurse von Coins, die Bitget und Bitvavo nicht mehr handeln, kommen von `api.coingecko.com`; ohne diese Quellen läuft alles Übrige weiter. Die KI in der Prognose braucht `api.anthropic.com` oder `generativelanguage.googleapis.com`, die Beiträge von X `api.x.com`. Zugangsdaten und Schlüsselring siehe oben; ohne den Schlüsselring müssen
 die Keys neu eingetragen werden.
 
 ### Pre-Commit-Hook aktivieren
