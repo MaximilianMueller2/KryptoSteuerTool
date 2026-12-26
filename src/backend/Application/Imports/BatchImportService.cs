@@ -79,7 +79,7 @@ public sealed class BatchImportService(ImportService imports, IEnumerable<IImpor
                     continue;
                 }
 
-                results.Add(Fail(file.FileName, null, "Dieses Dateiformat kennt die App nicht. Unterstützt: Bitget, Trade Republic, Bitvavo und das allgemeine CSV-Format."));
+                results.Add(Fail(file.FileName, null, "Dieses Dateiformat kennt die App nicht. Unterstützt: Bitget, Trade Republic, Scalable, Bitvavo und das allgemeine CSV-Format."));
                 continue;
             }
 
@@ -140,7 +140,7 @@ public sealed class BatchImportService(ImportService imports, IEnumerable<IImpor
         if (importer.Preset is not { } preset)
             return (null, false, "Zu welchem Konto gehört diese Datei? Wähle es unter „Konto oder Dateityp selbst festlegen“.");
 
-        var matches = all.Where(a => Normalize(a.Platform) == Normalize(preset.Platform)).ToList();
+        var matches = all.Where(a => Normalize(a.Platform) == Normalize(preset.Platform) || Normalize(a.Platform) == Normalize(preset.Name)).ToList();
         if (matches.Count == 1)
             return ((matches[0].Id, matches[0].Name), false, null);
         if (matches.Count > 1)

@@ -1,15 +1,15 @@
 using KryptoSteuer.Domain.Ledger;
 
-namespace KryptoSteuer.Application.Bitget;
+namespace KryptoSteuer.Application.Exchanges;
 
 /// <summary>Port: Persistenz für Börsen-Zugangsdaten, Sync-Zustand und Review-Einträge.</summary>
-public interface IBitgetSyncStore
+public interface IExchangeSyncStore
 {
-    Task<ExchangeCredential?> GetCredentialAsync(Guid accountId, CancellationToken cancellationToken);
+    Task<ExchangeCredential?> GetCredentialAsync(Guid accountId, string provider, CancellationToken cancellationToken);
 
     Task SaveCredentialAsync(ExchangeCredential credential, CancellationToken cancellationToken);
 
-    Task<bool> DeleteCredentialAsync(Guid accountId, CancellationToken cancellationToken);
+    Task<bool> DeleteCredentialAsync(Guid accountId, string provider, CancellationToken cancellationToken);
 
     /// <summary>Setzt die Kontokennung (z. B. „UID 123“), wenn das Konto noch keine hat. Eine vorhandene Angabe bleibt unverändert.</summary>
     Task<bool> SetAccountIdentifierIfEmptyAsync(Guid accountId, string identifier, CancellationToken cancellationToken);
@@ -28,7 +28,7 @@ public interface IBitgetSyncStore
     /// und schließt Einträge für Symbole, die nicht mehr abweichen.
     /// </summary>
     Task ApplyBalanceMismatchesAsync(
-        Guid accountId, IReadOnlyList<BalanceMismatch> mismatches, DateTimeOffset nowUtc, CancellationToken cancellationToken);
+        Guid accountId, string exchangeName, IReadOnlyList<BalanceMismatch> mismatches, DateTimeOffset nowUtc, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<ReviewItem>> ListOpenReviewItemsAsync(CancellationToken cancellationToken);
 }

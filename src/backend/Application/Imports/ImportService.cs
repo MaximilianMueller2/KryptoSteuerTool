@@ -110,7 +110,13 @@ public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore
         var input = new ImportInput(run.FileName, run.Content, options);
 
         var parsed = importer.Parse(input, context).ToList();
-        var existing = await store.FindExistingDedupKeysAsync(run.Source, parsed, cancellationToken);
+        var existing = (await store.FindExistingDedupKeysAsync(run.Source, parsed, cancellationToken)).ToHashSet();
+        foreach (var other in importer.SameIdsAs)
+        {
+            var known = await store.FindExistingDedupKeysAsync(other, parsed, cancellationToken);
+            existing.UnionWith(parsed.Where(r => r.ExternalId is not null && known.Contains(IdempotencyKey.FromHash(other, r.ExternalId, r.ContentHash)))
+                .Select(r => r.DedupKey));
+        }
 
         var seen = new HashSet<string>();
         var raws = new List<RawRecord>();

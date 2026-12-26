@@ -13,6 +13,7 @@ const SOURCES = [
   { value: 'bitget-csv', label: 'Bitget (CSV)' },
   { value: 'bitget-api', label: 'Bitget (API-Datei)' },
   { value: 'bitvavo-csv', label: 'Bitvavo' },
+  { value: 'scalable-csv', label: 'Scalable Capital' },
   { value: 'generic-csv', label: 'Allgemeines CSV' },
 ];
 

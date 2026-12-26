@@ -1,4 +1,4 @@
-using KryptoSteuer.Application.Bitget;
+using KryptoSteuer.Application.Exchanges;
 using KryptoSteuer.Application.Secrets;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.Importers.Bitget;
@@ -25,7 +25,7 @@ internal sealed class FakeBitgetClientFactory(FakeBitgetClient client) : IBitget
 }
 
 /// <summary>Speicher für Zugangsdaten, Sync-Zustand und Review-Einträge im Arbeitsspeicher; Bestände aus dem <see cref="InMemoryImportStore"/>.</summary>
-internal sealed class InMemoryBitgetSyncStore(InMemoryImportStore importStore) : IBitgetSyncStore
+internal sealed class InMemoryExchangeSyncStore(InMemoryImportStore importStore) : IExchangeSyncStore
 {
     public Dictionary<Guid, ExchangeCredential> Credentials { get; } = [];
     public Dictionary<Guid, Dictionary<string, DateTimeOffset>> States { get; } = [];
@@ -39,7 +39,7 @@ internal sealed class InMemoryBitgetSyncStore(InMemoryImportStore importStore) :
         return Task.FromResult(true);
     }
 
-    public Task<ExchangeCredential?> GetCredentialAsync(Guid accountId, CancellationToken cancellationToken) =>
+    public Task<ExchangeCredential?> GetCredentialAsync(Guid accountId, string provider, CancellationToken cancellationToken) =>
         Task.FromResult(Credentials.GetValueOrDefault(accountId));
 
     public Task SaveCredentialAsync(ExchangeCredential credential, CancellationToken cancellationToken)
@@ -48,11 +48,11 @@ internal sealed class InMemoryBitgetSyncStore(InMemoryImportStore importStore) :
         return Task.CompletedTask;
     }
 
-    public Task<bool> DeleteCredentialAsync(Guid accountId, CancellationToken cancellationToken) =>
+    public Task<bool> DeleteCredentialAsync(Guid accountId, string provider, CancellationToken cancellationToken) =>
         Task.FromResult(Credentials.Remove(accountId));
 
     public Task<IReadOnlyList<Guid>> AccountsWithCredentialsAsync(string provider, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<Guid>>([.. Credentials.Keys]);
+        Task.FromResult<IReadOnlyList<Guid>>([.. Credentials.Values.Where(c => c.Provider == provider).Select(c => c.AccountId)]);
 
     public Task<IReadOnlyDictionary<string, DateTimeOffset>> GetSyncStatesAsync(Guid accountId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyDictionary<string, DateTimeOffset>>(
@@ -77,7 +77,7 @@ internal sealed class InMemoryBitgetSyncStore(InMemoryImportStore importStore) :
     }
 
     public Task ApplyBalanceMismatchesAsync(
-        Guid accountId, IReadOnlyList<BalanceMismatch> mismatches, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+        Guid accountId, string exchangeName, IReadOnlyList<BalanceMismatch> mismatches, DateTimeOffset nowUtc, CancellationToken cancellationToken)
     {
         AppliedMismatches.Add((accountId, mismatches));
         return Task.CompletedTask;

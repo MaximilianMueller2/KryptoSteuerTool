@@ -30,8 +30,17 @@ public interface IImporter
     /// </summary>
     ImportPeriod? DeclaredPeriod(ImportInput input) => null;
 
-    /// <summary>Wie viele Tage die API der Quelle zurückreicht (z. B. 90 bei Bitget); <c>null</c>, wenn die Quelle keine API ist.</summary>
+    /// <summary>Wie viele Tage die API der Quelle zurückreicht (z. B. 90 bei Bitget); <c>null</c> bei Dateien und APIs mit voller Historie.</summary>
     int? HistoryLimitDays => null;
+
+    /// <summary>Ob die Quelle Abrufe einer API verarbeitet (sonst: hochgeladene Dateien).</summary>
+    bool IsApi => HistoryLimitDays is not null;
+
+    /// <summary>
+    /// Andere Quellen derselben Börse, die dieselben Transaktions-IDs verwenden (z. B. Bitvavo-CSV und Bitvavo-API). Eine Buchung, die dort schon
+    /// unter derselben ID vorliegt, gilt als Duplikat.
+    /// </summary>
+    IReadOnlyList<string> SameIdsAs => [];
 
     /// <summary>
     /// Konto, zu dem Dateien dieser Quelle gehören (Plattform, Vorgaben fürs Anlegen); <c>null</c> bei Quellen ohne feste Plattform

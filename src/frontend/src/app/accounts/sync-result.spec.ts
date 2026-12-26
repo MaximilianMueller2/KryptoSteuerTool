@@ -1,13 +1,13 @@
-import { BitgetSyncResult } from '../api/models';
+import { ExchangeSyncResult } from '../api/models';
 import { el, setup, text } from '../testing';
 import { SyncResult } from './sync-result';
 
-const base: BitgetSyncResult = {
+const base: ExchangeSyncResult = {
   import: { rowsRead: 10, new: 8, duplicates: 2, needsReview: 0, errors: [], unknownTypes: [], warnings: [] },
   failedSections: [], warnings: [], balanceMismatches: [], balanceCheckSkipped: null,
-} as unknown as BitgetSyncResult;
+} as unknown as ExchangeSyncResult;
 
-async function render(overrides: Partial<BitgetSyncResult>) {
+async function render(overrides: Partial<ExchangeSyncResult>) {
   const { create } = setup(SyncResult);
   const fixture = create();
   fixture.componentRef.setInput('result', { ...base, ...overrides });
@@ -30,7 +30,7 @@ describe('SyncResult', () => {
     expect(rows[0]).toContain('0,25 BTC zu viel');
     expect(rows[1]).toContain('10 USDT fehlen');
     expect(text(fixture, 'sync-result')).not.toContain('Δ');
-    expect(text(fixture, 'balance-reason')).toContain('ältere');
+    expect(text(fixture, 'limited-reason')).toContain('ältere');
   });
 
   it('klappt lange Listen ein und zeigt sie auf Wunsch ganz', async () => {

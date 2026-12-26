@@ -1,4 +1,4 @@
-import { AccountType } from '../api/models';
+import { AccountType, ApiProviderKey } from '../api/models';
 
 /** Kontoarten im Klartext. */
 export const ACCOUNT_TYPES: { value: AccountType; label: string; icon: string }[] = [
@@ -51,6 +51,16 @@ export interface Provider {
   country: string | null;
   identifierLabel: string;
   identifierHint: string;
+  /** Zugang für den automatischen Abruf; fehlt er, erklärt `manualHint`, wie die Daten aktuell bleiben. */
+  api?: ApiAccess;
+  manualHint?: string;
+}
+
+export interface ApiAccess {
+  key: ApiProviderKey;
+  /** Ob zum Key eine Passphrase gehört. */
+  passphrase: boolean;
+  steps: string[];
 }
 
 export const PROVIDERS: Provider[] = [
@@ -58,43 +68,82 @@ export const PROVIDERS: Provider[] = [
     label: 'Trade Republic', name: 'Trade Republic', type: 'Broker', platform: 'TradeRepublic', country: 'DE',
     identifierLabel: 'Depot- oder Kundennummer',
     identifierHint: 'Steht auf der Jahressteuerbescheinigung und den Abrechnungen (PDF) von Trade Republic.',
+    manualHint: 'Trade Republic erlaubt keinen automatischen Abruf. Lade ab und zu einen neuen Export hoch, spätestens vor der Steuererklärung.',
+  },
+  {
+    label: 'Scalable Capital', name: 'Scalable Capital', type: 'Broker', platform: 'Scalable', country: 'DE',
+    identifierLabel: 'Depotnummer',
+    identifierHint: 'Die Depotnummer genügt; eine Kunden-ID brauchst du nicht. Sie steht auf Abrechnungen und Steuerbescheinigung.',
+    manualHint: 'Scalable wird noch nicht automatisch abgerufen. Lade ab und zu einen neuen Export hoch, spätestens vor der Steuererklärung.',
   },
   {
     label: 'Bitget', name: 'Bitget', type: 'Exchange', platform: 'Bitget', country: 'SC',
     identifierLabel: 'UID',
     identifierHint: 'Wird automatisch übernommen, sobald ein API-Key hinterlegt ist. Sonst steht sie in deinem Bitget-Profil.',
+    api: {
+      key: 'bitget', passphrase: true,
+      steps: [
+        'In Bitget unter API-Verwaltung einen neuen API-Key anlegen und nur Leserechte anhaken.',
+        'Die Passphrase legst du dabei selbst fest; notiere sie.',
+        'Key, Secret und Passphrase hier eintragen. Sie werden verschlüsselt gespeichert und nie wieder angezeigt; die UID wird als Kennung übernommen.',
+      ],
+    },
   },
   {
     label: 'Bitvavo', name: 'Bitvavo', type: 'Exchange', platform: 'Bitvavo', country: 'NL',
     identifierLabel: 'Kunden-ID',
     identifierHint: 'Steht in deinem Bitvavo-Konto unter den Einstellungen oder auf Dokumenten von Bitvavo.',
+    api: {
+      key: 'bitvavo', passphrase: false,
+      steps: [
+        'In Bitvavo in den Einstellungen unter API einen neuen API-Key anlegen und nur das Leserecht anhaken, nicht Handeln oder Auszahlen.',
+        'Key und Secret gleich kopieren; das Secret wird später nicht mehr angezeigt.',
+        'Beides hier eintragen. Es wird verschlüsselt gespeichert und nie wieder angezeigt.',
+      ],
+    },
   },
 ];
 
 /** Vorlagen für Konten ohne festen Anbieter. */
 export const GENERIC: Provider[] = [
   {
-    label: 'Wallet', name: '', type: 'Wallet', platform: 'Wallet', country: null,
-    identifierLabel: 'Öffentliche Wallet-Adresse',
-    identifierHint: 'Nur die öffentliche Adresse eintragen, niemals Seed-Phrase oder privaten Schlüssel.',
-  },
-  {
     label: 'Andere Börse', name: '', type: 'Exchange', platform: '', country: null,
     identifierLabel: 'Kunden-ID / UID',
     identifierHint: 'Die Kunden-ID steht meist im Profil oder in den Kontoeinstellungen der Börse.',
   },
+  {
+    label: 'Anderer Broker', name: '', type: 'Broker', platform: '', country: null,
+    identifierLabel: 'Depotnummer',
+    identifierHint: 'Depot- oder Kundennummer; sie steht auf Abrechnungen und Steuerbescheinigung.',
+  },
+  {
+    label: 'Wallet', name: '', type: 'Wallet', platform: 'Wallet', country: null,
+    identifierLabel: 'Öffentliche Wallet-Adresse',
+    identifierHint: 'Nur die öffentliche Adresse eintragen, niemals Seed-Phrase oder privaten Schlüssel.',
+  },
 ];
 
+const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** Bekannter Anbieter zur Plattform; auch der ausgeschriebene Name zählt („Scalable Capital“). */
+function knownProvider(platform: string): Provider | undefined {
+  const wanted = normalize(platform);
+  return PROVIDERS.find((p) => normalize(p.platform) === wanted || normalize(p.name) === wanted);
+}
+
+/** Zugang für den automatischen Abruf, wenn die App die Börse anbinden kann. */
+export function apiOf(platform: string): ApiAccess | undefined {
+  return knownProvider(platform)?.api;
+}
+
 export function providerOf(platform: string, type: AccountType): Provider {
-  const known = PROVIDERS.find((p) => p.platform.toLowerCase() === platform.toLowerCase());
-  if (known) return known;
-  return type === 'Wallet' ? GENERIC[0] : { ...GENERIC[1], type };
+  return knownProvider(platform) ?? GENERIC.find((p) => p.type === type)!;
 }
 
 /** Anzeigename der Plattform („TradeRepublic“ → „Trade Republic“); leer beim internen Namen für unbekannte Anbieter. */
 export function platformLabel(platform: string): string {
   if (platform.toLowerCase() === 'generic') return '';
-  return PROVIDERS.find((p) => p.platform.toLowerCase() === platform.toLowerCase())?.label ?? platform;
+  return knownProvider(platform)?.label ?? platform;
 }
 
 /** Was fürs Finanzamt noch fehlt: Kennung immer, Land bei Börsen und Brokern. */

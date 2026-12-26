@@ -53,8 +53,8 @@ Details: `docs/06-berichte.md`.
 ## 4. Konten
 
 Am besten fängst du hier an und lädst einfach deine Exporte hoch; fehlende Konten legt die App dabei selbst an. **„Konto von Hand anlegen“** brauchst du nur für Wallets und
-Börsen ohne Export. Vorlagen für Trade Republic, Bitget und Bitvavo füllen Art, Anbieter und Land aus und sagen dir, wo die Kennung steht; bei Wallets trägst du nur die
-**öffentliche** Adresse ein, niemals die Seed-Phrase. Fehlt etwas fürs Finanzamt, steht am Konto genau ein Knopf dafür, z. B. „UID ergänzen“. Der Stift ändert Name, Art, Land,
+Börsen ohne Export. Vorlagen für Trade Republic, Scalable, Bitget und Bitvavo füllen Art, Anbieter und Land aus und sagen dir, wo die Kennung steht; bei Wallets trägst du nur die
+**öffentliche** Adresse ein, niemals die Seed-Phrase. Fehlt etwas fürs Finanzamt, steht am Konto genau ein Knopf dafür, z. B. „UID ergänzen“ oder bei einem Broker „Depotnummer ergänzen“ (eine Kunden-ID ist dort nicht nötig). Der Stift ändert Name, Art, Land,
 Kennung und Unterkonto; der Anbieter bleibt fest, weil Importe und die Bitget-Anbindung an ihm hängen.
 
 ### Exporte hochladen und Datenbestand
@@ -78,10 +78,14 @@ Transaktionen“: Lade dann zusätzlich einen älteren Export hoch, sonst fehlen
 So genügt bei Bitget **ein** vollständiger CSV-Export (Bitget erlaubt nur wenige kostenlose Exporte): einmal hochladen, danach regelmäßig
 „Jetzt abrufen“ (oder der tägliche Abruf) hängt neue Buchungen an. Die Bitget-API reicht nur **90 Tage** zurück. Die App zeigt deshalb, bis
 wann spätestens du wieder abrufen musst, und warnt rot, wenn zwischen zwei Abrufen eine Lücke entstanden ist; schließen lässt sich eine solche
-Lücke nur mit einem CSV-Export, der den Zeitraum enthält. Bei Trade Republic und Bitvavo (ohne API) lädst du einfach immer den neuesten Export hoch.
+Lücke nur mit einem CSV-Export, der den Zeitraum enthält. Bei Trade Republic und Scalable (ohne automatischen Abruf) lädst du einfach immer den neuesten Export hoch.
+
+**Von selbst aktuell:** Ist bei Bitget oder Bitvavo ein API-Key hinterlegt, holt die App neue Buchungen beim Start, beim Öffnen und einmal täglich. Oben steht so lange
+„Konten werden aktualisiert …“. Am Konto siehst du den **Kontostand direkt von der Börse** mit ungefährem Euro-Wert; klappt ein Abruf nicht, steht dort der Grund.
+„Wert heute“ in der Bestandstabelle ist nur ein Richtwert und wird nicht für die Steuer verwendet.
 „Lückenlos bis“ ist bei Dateien vorsichtig gerechnet: die letzte Buchung der Datei, weil das Exportdatum nicht in der Datei steht.
 
-Bei Bitget verbindest du dort auch die API („Buchungen automatisch abrufen (API)“ im Konto aufklappen); die UID wird dabei als Kennung übernommen. Darunter steht dein
+Bei Bitget und Bitvavo verbindest du dort auch die API („Buchungen automatisch abrufen (API)“ im Konto aufklappen); bei Bitget wird die UID dabei als Kennung übernommen. Darunter steht dein
 heutiger Bestand mit Kaufkosten und dem Datum, ab dem ein Verkauf steuerfrei ist. **Löschen** gibt es nur für Konten ohne Buchungen, z. B. ein
 versehentlich doppelt angelegtes Konto.
 
@@ -93,6 +97,8 @@ versehentlich doppelt angelegtes Konto.
 | Bitget komplett | Sammelexport aus dem Bitget-Webzugang: das ZIP unverändert hochladen (Spot und USDT-M-Futures) |
 | Bitget Futures | Bitget: Transaktionsverlauf der USDT-M-Futures als CSV exportieren. Ist der Zeitraum je Export begrenzt, mehrere Dateien nacheinander importieren (Überschneidungen sind unkritisch) |
 | Bitget API | Reiter **Konten**, beim Bitget-Konto: API-Key mit **nur Leserechten** anlegen und eintragen, dann „Jetzt abrufen“ |
+| Bitvavo API | Reiter **Konten**, beim Bitvavo-Konto: API-Key **nur mit Leserecht** anlegen und eintragen |
+| Scalable Capital | Im Webzugang die Transaktionen als CSV exportieren (Aufbau noch nicht mit einer echten Datei geprüft; Zahlen bitte vergleichen) |
 | Bitvavo | Im Webzugang (nicht in der App): Profil → Transaktionsverlauf → Exportieren → CSV, am besten „Gesamter Verlauf“ |
 
 Genaue Spalten und Annahmen: `docs/04-importe.md`. Bitget-Exporte für Earn, Margin, Onchain und Unified Account

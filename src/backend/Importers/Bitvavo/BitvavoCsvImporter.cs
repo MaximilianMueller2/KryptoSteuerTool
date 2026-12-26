@@ -27,10 +27,14 @@ public sealed class BitvavoCsvImporter : IImporter
     /// <summary>Abgeschlossene Buchungen; alles andere (z. B. Canceled, Pending) bleibt als Ignored gespeichert.</summary>
     private static readonly HashSet<string> DoneStatus = new(StringComparer.OrdinalIgnoreCase) { "Completed", "Distributed", "Filled" };
 
+    /// <summary>Endgültig nicht ausgeführt. Jeder andere Status kann sich noch ändern; die Zeile bekommt dann eine eigene Kennung.</summary>
+    private static readonly HashSet<string> FinalStatus = new(DoneStatus, StringComparer.OrdinalIgnoreCase)
+        { "Canceled", "Cancelled", "Rejected", "Failed", "Expired" };
+
     private static readonly string[] TimeFormats = ["yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm:ss.FFFFFFF", "yyyy-MM-dd HH:mm"];
 
     public string Source => SourceName;
-
+    public IReadOnlyList<string> SameIdsAs => [BitvavoApiImporter.SourceName];
 
     public AccountPreset Preset { get; } = new("Bitvavo", "Bitvavo", AccountType.Exchange, "NL");
 
@@ -67,12 +71,14 @@ public sealed class BitvavoCsvImporter : IImporter
             }
 
             var id = Field(header, row, "Transaction ID").Trim();
+            var status = Field(header, row, "Status").Trim();
+            var open = FinalStatus.Contains(status) ? "" : $":{status.ToLowerInvariant()}";
             var payload = header.RawText + "\n" + row.RawText;
             yield return new RawRecord
             {
                 Source = Source,
                 // Ohne Transaktions-ID erkennt der Inhalts-Hash doppelte Zeilen.
-                ExternalId = id.Length > 0 ? $"bitvavo:{id}" : null,
+                ExternalId = id.Length > 0 ? $"bitvavo:{id}{open}" : null,
                 Payload = payload,
                 FileHash = context.FileHash,
                 ContentHash = IdempotencyKey.Sha256Hex(payload),

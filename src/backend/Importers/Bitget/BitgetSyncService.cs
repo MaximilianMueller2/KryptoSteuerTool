@@ -1,5 +1,5 @@
 using System.Text;
-using KryptoSteuer.Application.Bitget;
+using KryptoSteuer.Application.Exchanges;
 using KryptoSteuer.Application.Imports;
 using KryptoSteuer.Application.Secrets;
 using KryptoSteuer.Domain.Ledger;
@@ -12,16 +12,7 @@ public interface IBitgetClientFactory
     IBitgetClient Create(BitgetCredentials credentials);
 }
 
-public sealed record BitgetSyncResult(
-    ImportReport Import,
-    IReadOnlyList<string> FailedSections,
-    IReadOnlyList<string> Warnings,
-    IReadOnlyList<BalanceMismatch> BalanceMismatches,
-    string? BalanceCheckSkipped);
-
 public sealed record BitgetKeyCheck(string AccountType, IReadOnlyList<string> Warnings);
-
-public sealed class BitgetSyncException(string message) : Exception(message);
 
 /// <summary>
 /// Zugangsdaten verwalten und synchronisieren. Ablauf je Sync: Rechte prüfen, seit dem letzten Erfolg abrufen (mit Überlappung),
@@ -29,14 +20,17 @@ public sealed class BitgetSyncException(string message) : Exception(message);
 /// dann Salden mit dem berechneten Bestand abgleichen (Abweichungen in die Review-Queue).
 /// </summary>
 public sealed class BitgetSyncService(
-    IBitgetSyncStore store,
+    IExchangeSyncStore store,
     IImportStore importStore,
     ImportService imports,
     ISecretProtector secrets,
     IBitgetClientFactory clients,
-    TimeProvider clock)
+    TimeProvider clock) : IExchangeConnector
 {
-    public const string Provider = "bitget";
+    public const string ProviderKey = "bitget";
+
+    public string Provider => ProviderKey;
+    public string DisplayName => "Bitget";
 
     /// <summary>Beim inkrementellen Sync wird so weit vor dem letzten Erfolg neu begonnen (ausstehende Ein-/Auszahlungen, späte Buchungen).</summary>
     public static readonly TimeSpan Overlap = TimeSpan.FromDays(7);
@@ -47,9 +41,9 @@ public sealed class BitgetSyncService(
     {
         if (string.IsNullOrWhiteSpace(credentials.ApiKey) || string.IsNullOrWhiteSpace(credentials.Secret)
             || string.IsNullOrWhiteSpace(credentials.Passphrase))
-            throw new BitgetSyncException("API-Key, Secret und Passphrase sind Pflicht.");
+            throw new ExchangeSyncException("API-Key, Secret und Passphrase sind Pflicht.");
         if (!await importStore.AccountExistsAsync(accountId, cancellationToken))
-            throw new BitgetSyncException("Das Konto existiert nicht.");
+            throw new ExchangeSyncException("Das Konto existiert nicht.");
 
         BitgetProbeResult probe;
         try
@@ -59,14 +53,14 @@ public sealed class BitgetSyncService(
         catch (BitgetApiException ex)
         {
             // Die Meldung der Börse enthält keine Geheimnisse; Keys selbst werden nie ausgegeben.
-            throw new BitgetSyncException($"Bitget hat den Key abgelehnt: {ex.Message}");
+            throw new ExchangeSyncException($"Bitget hat den Key abgelehnt: {ex.Message}");
         }
 
         var accountType = probe.AccountType == BitgetAccountType.Unified ? BitgetBundle.UnifiedAccount : BitgetBundle.ClassicAccount;
-        var existing = await store.GetCredentialAsync(accountId, cancellationToken);
+        var existing = await store.GetCredentialAsync(accountId, ProviderKey, cancellationToken);
         var credential = existing ?? new ExchangeCredential
         {
-            AccountId = accountId, Provider = Provider, CreatedAtUtc = clock.GetUtcNow(),
+            AccountId = accountId, Provider = ProviderKey, CreatedAtUtc = clock.GetUtcNow(),
             EncryptedApiKey = "", EncryptedSecret = "", EncryptedPassphrase = "",
         };
         credential.EncryptedApiKey = secrets.Protect(credentials.ApiKey);
@@ -80,15 +74,10 @@ public sealed class BitgetSyncService(
         return new BitgetKeyCheck(accountType, probe.Warnings);
     }
 
-    public async Task<BitgetSyncResult> SyncAsync(Guid accountId, CancellationToken cancellationToken)
+    public async Task<ExchangeSyncResult> SyncAsync(Guid accountId, CancellationToken cancellationToken)
     {
-        var credential = await store.GetCredentialAsync(accountId, cancellationToken)
-            ?? throw new BitgetSyncException("Für dieses Konto ist kein Bitget-Key hinterlegt.");
-
-        var client = clients.Create(new BitgetCredentials(
-            secrets.Unprotect(credential.EncryptedApiKey),
-            secrets.Unprotect(credential.EncryptedSecret),
-            secrets.Unprotect(credential.EncryptedPassphrase)));
+        var credential = await RequireCredentialAsync(accountId, cancellationToken);
+        var client = CreateClient(credential);
         var fetcher = new BitgetFetcher(client, clock);
 
         var to = clock.GetUtcNow();
@@ -99,8 +88,8 @@ public sealed class BitgetSyncService(
         }
         catch (BitgetApiException ex)
         {
-            await RecordAsync(credential, to, $"Fehlgeschlagen: {ex.Message}", cancellationToken);
-            throw new BitgetSyncException($"Bitget-Zugriff fehlgeschlagen: {ex.Message}");
+            await RecordAsync(credential, to, SyncSummary.Failed(ex.Message), cancellationToken);
+            throw new ExchangeSyncException($"Bitget-Zugriff fehlgeschlagen: {ex.Message}");
         }
 
         await StoreUserIdAsync(accountId, probe, cancellationToken);
@@ -119,8 +108,8 @@ public sealed class BitgetSyncService(
         }
         catch (BitgetApiException ex)
         {
-            await RecordAsync(credential, to, $"Fehlgeschlagen: {ex.Message}", cancellationToken);
-            throw new BitgetSyncException($"Bitget-Abruf fehlgeschlagen: {ex.Message}");
+            await RecordAsync(credential, to, SyncSummary.Failed(ex.Message), cancellationToken);
+            throw new ExchangeSyncException($"Bitget-Abruf fehlgeschlagen: {ex.Message}");
         }
 
         var run = await imports.PreviewAsync(
@@ -134,15 +123,35 @@ public sealed class BitgetSyncService(
 
         var (mismatches, skipped) = await ReconcileAsync(client, probe.AccountType, accountId, to, cancellationToken);
 
-        var summary = $"{committed.Report.New} neue Buchungen, {committed.Report.Duplicates} Duplikate, " +
-                      $"{committed.Report.Errors.Count} Fehler, {fetched.FailedSections.Count} Endpunkte ausgefallen, " +
-                      $"{mismatches.Count} Saldo-Abweichungen";
         credential.AccountType = probe.AccountType == BitgetAccountType.Unified ? BitgetBundle.UnifiedAccount : BitgetBundle.ClassicAccount;
         credential.PermissionWarnings = probe.Warnings.Count == 0 ? null : string.Join("\n", probe.Warnings);
-        await RecordAsync(credential, to, summary, cancellationToken);
-
-        return new BitgetSyncResult(committed.Report, fetched.FailedSections, probe.Warnings, mismatches, skipped);
+        var result = new ExchangeSyncResult(committed.Report, fetched.FailedSections, probe.Warnings, mismatches, skipped);
+        await RecordAsync(credential, to, SyncSummary.Succeeded(result), cancellationToken);
+        return result;
     }
+
+    public async Task<IReadOnlyDictionary<string, decimal>> GetBalancesAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        var client = CreateClient(await RequireCredentialAsync(accountId, cancellationToken));
+        try
+        {
+            var probe = await new BitgetFetcher(client, clock).ProbeAsync(cancellationToken);
+            return await BitgetBalances.FetchTotalsAsync(client, probe.AccountType, cancellationToken);
+        }
+        catch (BitgetApiException ex)
+        {
+            throw new ExchangeSyncException($"Bitget-Zugriff fehlgeschlagen: {ex.Message}");
+        }
+    }
+
+    private async Task<ExchangeCredential> RequireCredentialAsync(Guid accountId, CancellationToken cancellationToken) =>
+        await store.GetCredentialAsync(accountId, ProviderKey, cancellationToken)
+            ?? throw new ExchangeSyncException("Für dieses Konto ist kein Bitget-Key hinterlegt.");
+
+    private IBitgetClient CreateClient(ExchangeCredential credential) => clients.Create(new BitgetCredentials(
+        secrets.Unprotect(credential.EncryptedApiKey),
+        secrets.Unprotect(credential.EncryptedSecret),
+        secrets.Unprotect(credential.EncryptedPassphrase)));
 
     private async Task<(IReadOnlyList<BalanceMismatch> Mismatches, string? Skipped)> ReconcileAsync(
         IBitgetClient client, BitgetAccountType type, Guid accountId, DateTimeOffset now, CancellationToken cancellationToken)
@@ -160,7 +169,7 @@ public sealed class BitgetSyncService(
 
         var holdings = await store.GetHoldingsAsync(accountId, cancellationToken);
         var mismatches = BalanceReconciler.Compare(exchange, holdings);
-        await store.ApplyBalanceMismatchesAsync(accountId, mismatches, now, cancellationToken);
+        await store.ApplyBalanceMismatchesAsync(accountId, DisplayName, mismatches, now, cancellationToken);
         return (mismatches, null);
     }
 

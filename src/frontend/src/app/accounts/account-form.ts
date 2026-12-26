@@ -56,7 +56,7 @@ export interface AccountFormValue {
             <mat-form-field subscriptSizing="dynamic">
               <mat-label i18n="@@accountForm.platform">Anbieter</mat-label>
               <input matInput name="platform" [ngModel]="value().platform" (ngModelChange)="set('platform', $event)" data-testid="form-platform"
-                placeholder="z. B. Kraken, Ledger, MetaMask" i18n-placeholder="@@accountForm.platformPlaceholder" />
+                placeholder="z. B. Kraken, ING, Ledger" i18n-placeholder="@@accountForm.platformPlaceholder" />
             </mat-form-field>
           } @else {
             <mat-form-field subscriptSizing="dynamic">
@@ -136,7 +136,7 @@ export class AccountForm {
     return { ...base, ...this.edits() };
   });
 
-  /** Bekannte Anbieter haben eine feste Plattform; frei nur bei „Wallet“ und „Andere Börse“ beim Anlegen. */
+  /** Bekannte Anbieter haben eine feste Plattform; frei nur bei den allgemeinen Vorlagen beim Anlegen. */
   protected readonly platformEditable = computed(() => !this.account() && !PROVIDERS.some((p) => p.label === this.provider()?.label));
   protected readonly platformName = computed(() => platformLabel(this.value().platform));
   protected readonly hintProvider = computed(() => providerOf(this.value().platform, this.value().type));

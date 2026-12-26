@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using KryptoSteuer.Api.Bitget;
+using KryptoSteuer.Api.Exchanges;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.Importers.Bitget;
 using KryptoSteuer.Infrastructure.Persistence;
@@ -285,23 +285,23 @@ public sealed class BitgetEndpointTests : IAsyncLifetime
     }
 }
 
-public class BitgetDailySyncScheduleTests
+public class ExchangeRefreshScheduleTests
 {
     private static readonly TimeSpan RunAt = new(3, 30, 0);
 
     [Fact]
     public void Naechster_Lauf_ist_heute_wenn_die_Uhrzeit_noch_bevorsteht()
     {
-        BitgetDailySyncService.NextRun(new DateTimeOffset(2026, 10, 20, 1, 0, 0, TimeSpan.Zero), RunAt)
+        ExchangeRefreshService.NextRun(new DateTimeOffset(2026, 10, 20, 1, 0, 0, TimeSpan.Zero), RunAt)
             .Should().Be(new DateTimeOffset(2026, 10, 20, 3, 30, 0, TimeSpan.Zero));
     }
 
     [Fact]
     public void Naechster_Lauf_ist_morgen_wenn_die_Uhrzeit_vorbei_ist()
     {
-        BitgetDailySyncService.NextRun(new DateTimeOffset(2026, 10, 20, 3, 30, 0, TimeSpan.Zero), RunAt)
+        ExchangeRefreshService.NextRun(new DateTimeOffset(2026, 10, 20, 3, 30, 0, TimeSpan.Zero), RunAt)
             .Should().Be(new DateTimeOffset(2026, 10, 21, 3, 30, 0, TimeSpan.Zero));
-        BitgetDailySyncService.NextRun(new DateTimeOffset(2026, 10, 20, 23, 0, 0, TimeSpan.Zero), RunAt)
+        ExchangeRefreshService.NextRun(new DateTimeOffset(2026, 10, 20, 23, 0, 0, TimeSpan.Zero), RunAt)
             .Should().Be(new DateTimeOffset(2026, 10, 21, 3, 30, 0, TimeSpan.Zero));
     }
 }
