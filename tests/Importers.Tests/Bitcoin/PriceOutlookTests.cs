@@ -52,8 +52,8 @@ public class PriceOutlookTests
         var result = PriceOutlook.Calculate(closes, Start)!.Walk;
 
         (Math.Log(result.Bands.P50[365] / closes[^1]) / 365).Should().BeApproximately(history / 2, 0.0001);
-        result.Horizons.Select(h => h.Days).Should().Equal(30, 90, 365, 730, 1095, 1460);
-        result.Horizons[2].UpShare.Should().BeGreaterThan(0.9);
+        result.Horizons.Select(h => h.Days).Should().Equal(30, 60, 90, 180, 270, 365, 730, 1095, 1460);
+        result.Horizons[5].UpShare.Should().BeGreaterThan(0.9);
     }
 
     [Fact]
@@ -64,6 +64,22 @@ public class PriceOutlookTests
         result.Horizons[0].Checks.Should().Be(((6000 - 30 - 1 - 1460) / 10) + 1);
         result.Horizons[0].Inside80.Should().BeInRange(0.74, 0.86);
         result.Horizons[0].Inside50.Should().BeInRange(0.42, 0.58);
+    }
+
+    [Fact]
+    public void Tiefe_Kurse_werden_so_oft_erreicht_wie_genannt()
+    {
+        var closes = Walk(6000, 0.02);
+        var dips = PriceOutlook.Calculate(closes, Start)!.Dips;
+
+        dips.Select(d => d.Days).Should().Equal(30, 60, 90, 180, 270, 365);
+        dips.Should().OnlyContain(d => d.Tenth < d.Quarter && d.Quarter < d.Half && d.Half <= Math.Ceiling(closes.Last()));
+        dips.Should().BeInDescendingOrder(d => d.Tenth);
+        // Spiegelungsprinzip: Das Minimum eines Zufallspfads ohne Drift liegt mit 50 % unter −0,674 Streuungen; Tagesschlüsse treffen es etwas seltener.
+        Math.Log(dips[2].Half / closes[^1]).Should().BeApproximately(-0.674 * 0.02 * Math.Sqrt(90), 0.035);
+        dips[0].Checks.Should().BeGreaterThan(200);
+        dips[0].HitHalf.Should().BeInRange(0.4, 0.6);
+        dips[0].HitTenth.Should().BeInRange(0.04, 0.17);
     }
 
     [Fact]

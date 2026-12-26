@@ -6,6 +6,10 @@
   <h3 i18n="@@ai.ranges">Kursspannen: App und KI im Vergleich</h3>
   <ks-ai-ranges [analysis]="a" />
 }
+@if (zones().length) {
+  <h3 i18n="@@ai.zones">Kaufzonen aus Sicht der KI</h3>
+  <ul class="plain corrections" data-testid="ai-zones">@for (z of zones(); track $index) { <li><strong>{{ z.name }}</strong><p>{{ z.reason }}</p></li> }</ul>
+}
 @if (a.report.corrections?.length) {
   <h3 i18n="@@ai.corrections">Was die KI an der Rechnung ändert</h3>
   <ul class="plain corrections" data-testid="ai-corrections">

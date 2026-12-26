@@ -6,6 +6,7 @@ import { AiAnalysis } from '../../../core/api/ai-api';
 import { formatNumber, formatUsd } from '../../../core/charts/scales';
 import { AiRanges } from '../ai-ranges/ai-ranges';
 import { DIRECTIONS, VERDICTS, outcomeText } from '../ai-readings';
+import { zoneName } from '../forecast-readings';
 import { TONES } from '../market-readings';
 
 /** Eine gespeicherte Analyse der KI: zuerst, was sie an der Rechnung der App ändert, dann Szenarien, Einflüsse und Quellen. */
@@ -24,6 +25,7 @@ export class AiReport {
   })));
   protected readonly drivers = computed(() => this.analysis().report.drivers.map((d) => ({ ...d, ...TONES[d.effect] })));
   protected readonly signals = computed(() => (this.analysis().report.signals ?? []).map((s) => ({ ...s, title: s.name, ...VERDICTS[s.verdict] })));
+  protected readonly zones = computed(() => (this.analysis().report.zones ?? []).map((z) => ({ name: zoneName(z.low, z.high), reason: z.reason })));
   protected readonly outcome = computed(() => outcomeText(this.analysis()));
   protected readonly price = computed(() => formatUsd(this.analysis().price));
   protected readonly usage = computed(() => {

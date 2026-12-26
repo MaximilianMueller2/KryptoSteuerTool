@@ -15,6 +15,8 @@ export interface AiRange { days: number; low: number; middle: number; high: numb
 export interface AiCorrection { topic: string; app: string; ai: string; reason: string }
 export type AiVerdict = 'supports' | 'open' | 'doubts';
 export interface AiSignal { name: string; timeframe: string; verdict: AiVerdict; reason: string }
+/** Kursbereich, in dem nach Ansicht der KI mehrere Stützen zusammenfallen. */
+export interface AiZone { low: number; high: number; reason: string }
 export interface AiReport {
   summary: string;
   scenarios: AiScenario[];
@@ -24,10 +26,11 @@ export interface AiReport {
   events: { when: string; what: string }[];
   /** `url` nur, wenn die Adresse in den Suchtreffern der KI oder unter den mitgegebenen Beiträgen vorkam. */
   news: { text: string; url: string | null }[];
-  /** Diese drei fehlen bei Analysen aus früheren Versionen. */
+  /** Diese vier fehlen bei Analysen aus früheren Versionen. */
   ranges: AiRange[] | null;
   corrections: AiCorrection[] | null;
   signals: AiSignal[] | null;
+  zones: AiZone[] | null;
 }
 export interface AiSource { title: string; url: string }
 /** Kurs am Ende eines Zeitraums und welche der beiden Spannen ihn enthielt. */

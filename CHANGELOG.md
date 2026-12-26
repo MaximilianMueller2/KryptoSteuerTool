@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- Prognose: Zwischen einem Monat und einem Jahr gibt es jetzt auch 2, 3, 6 und 9 Monate. Neu sind „Kaufzonen für DCA“: Rate je Kursbereich nach 2-Year MA, 200-Week MA und Realized Price, mit Rückrechnung, dazu tiefe Kurse für Limit-Käufe.
+  Die KI nennt Spannen für 7 Tage bis ein Jahr und eigene Kaufzonen. `GET /api/bitcoin/forecast` liefert dafür `dca` und `outlook.dips`.
 - Cockpit: Der Verlauf reicht bis zur ersten Buchung zurück, statt mit der ersten Nutzung zu beginnen. Er trennt eingezahltes Geld von Gewinn und Verlust, auch für einzelne Zeitspannen, und hat lesbare Achsen.
   Neu: `GET /api/wealth/history`; `history` entfällt in `GET /api/wealth`.
 - Chartanalyse unter „Indikatoren“ zeigt zuerst einen Überblick: ein Wort zur Lage, den Kurs, bis zu dem es gilt, und bis zu vier mögliche Fortsetzungen als Pfeile und Karten. Alle Muster, Anzeichen, Ebenen und die Rückrechnung stehen unter „Details“.

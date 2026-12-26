@@ -27,7 +27,7 @@ describe('ForecastPage', () => {
     show();
     expect(at('ranges')).toMatch(/in 1 Jahr.*unten100 \$ −50 %.*Mitte200 \$.*oben400 \$ \+100 %/);
     expect(at('levels')).toContain('500 $All-Time High< 1 %9 %30 %');
-    expect(at('check')).toBe('30 Tage82 %1 Jahr82 %');
+    expect(at('check')).toBe('1 Monat82 %1 Jahr82 %');
     expect(at('wave-record')).toContain('17 von 20');
     expect(text()).toContain('läuft gerade');
 
@@ -51,6 +51,25 @@ describe('ForecastPage', () => {
     (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="model-cycle"] button')!.click();
     fixture.detectChanges();
     expect(at('ranges')).toContain('oben600 $');
+  });
+
+  it('zeigt Kaufzonen mit der heutigen Rate, tiefe Kurse und die Rückrechnung', () => {
+    show();
+    expect(at('dca-today')).toMatch(/1,5-fache Rate.*140 \$ bis 210 \$/);
+    expect(at('dca-zones')).toMatch(/über 260 \$.*halbe Rate.*61 %.*140 \$ bis 210 \$.*heute.*1,5-fache Rate.*bisher immer.*3 Phasen.*unter 140 \$.*doppelte Rate.*gab es noch nicht/);
+    expect(at('dca-dips')).toMatch(/1 Monat.*190 \$.*−5 %.*170 \$.*150 \$.*3 Monate.*120 \$/);
+    expect(at('dca-record')).toMatch(/63 %.*5 %.*85 %.*12 %/);
+  });
+
+  it('lässt die Kaufzonen weg, solange Vorgeschichte fehlt', () => {
+    show(forecastView({ dca: null }));
+    expect(at('dca-today')).toBeUndefined();
+  });
+
+  it('zeigt lange Zeiträume erst auf Wunsch und mit eigener Skala', () => {
+    show();
+    expect(at('ranges-long')).toContain('in 2 Jahren');
+    expect(at('ranges-near')).not.toContain('in 2 Jahren');
   });
 
   it('kommt ohne Zyklus aus, solange es zu wenige gibt', () => {

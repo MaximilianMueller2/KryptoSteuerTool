@@ -17,6 +17,11 @@ public sealed record OutlookHorizon(int Days, double UpShare, double RiseShare, 
 /// <param name="IsHigh">Das bisherige Allzeithoch.</param>
 public sealed record OutlookLevel(double Price, double Factor, bool IsHigh, IReadOnlyList<double> Reached);
 
+/// <summary>Tiefe Kurse, die bis zum Ende des Zeitraums mit einer Chance von 50, 25 und 10 % mindestens einmal erreicht werden, z. B. für Limit-Käufe.</summary>
+/// <param name="HitHalf">Rückrechnung: So oft wurde der Kurs mit 50 % Chance tatsächlich erreicht; entsprechend die beiden anderen.</param>
+/// <param name="Checks">Zahl der geprüften Tage.</param>
+public sealed record OutlookDip(int Days, double Half, double Quarter, double Tenth, double HitHalf, double HitQuarter, double HitTenth, int Checks);
+
 /// <summary>Eine Rechnung mit ihren Spannen: nur Schwankung, nur Zyklus oder je zur Hälfte beides.</summary>
 public sealed record OutlookModel(string Id, OutlookBands Bands, IReadOnlyList<OutlookHorizon> Horizons, IReadOnlyList<OutlookLevel> Levels)
 {
@@ -27,7 +32,7 @@ public sealed record OutlookModel(string Id, OutlookBands Bands, IReadOnlyList<O
 public sealed record OutlookComparison(DateOnly From, IReadOnlyList<int> Days, IReadOnlyList<double> Mix, IReadOnlyList<double> Cycle, IReadOnlyList<double> Walk);
 
 /// <param name="Cycle"><c>null</c>, solange zu wenige Zyklen bekannt sind; dann gibt es nur die Rechnung ohne Zyklus.</param>
-public sealed record OutlookResult(DateOnly Day, double Price, IReadOnlyList<OutlookModel> Models, CycleView? Cycle, OutlookComparison? Comparison)
+public sealed record OutlookResult(DateOnly Day, double Price, IReadOnlyList<OutlookModel> Models, CycleView? Cycle, OutlookComparison? Comparison, IReadOnlyList<OutlookDip> Dips)
 {
     /// <summary>Nur aus der Schwankung.</summary>
     [JsonIgnore]
@@ -41,7 +46,7 @@ public sealed record OutlookResult(DateOnly Day, double Price, IReadOnlyList<Out
 /// </summary>
 public static class PriceOutlook
 {
-    public static readonly IReadOnlyList<int> HorizonDays = [30, 90, 365, 730, 1095, 1460];
+    public static readonly IReadOnlyList<int> HorizonDays = [30, 60, 90, 180, 270, 365, 730, 1095, 1460];
     public const int Runs = 3000;
 
     /// <summary>Reicht vom Anfang eines Zyklus bis über das übernächste Tief hinaus.</summary>
@@ -59,7 +64,11 @@ public static class PriceOutlook
     private const int CompareEvery = 20;
 
     /// <summary>So viele Zeiträume lassen sich im Rückblick prüfen; für längere gibt es zu wenige unabhängige Fälle.</summary>
-    private const int CheckedHorizons = 4;
+    private const int CheckedHorizons = 7;
+
+    /// <summary>Tiefe Kurse nennt die App nur für das nächste Jahr, also für so viele der Zeiträume.</summary>
+    private const int DipHorizons = 6;
+    private static readonly double[] DipChances = [0.5, 0.25, 0.1];
 
     /// <summary>Später genügt ein Wert alle paar Tage, dazwischen wird verbunden.</summary>
     private const int DailyUntil = 90, Step = 5;
@@ -80,8 +89,10 @@ public static class PriceOutlook
         var levels = Levels(price, closes.Max());
 
         var walk = Walks(logs, closes.Count - 1, Runs, Length, random);
-        var walkChecks = HorizonDays.Take(CheckedHorizons).Select(h => Check(logs, h, Math.Max(LookBack, CheckFrom.DayNumber - start.DayNumber), random)).ToArray();
-        if (CycleModel.Learn(closes, start) is not { } model) return new(day, price, [Model(OutlookModel.Walk, walk, price, levels, walkChecks)], null, null);
+        var checkFrom = Math.Max(LookBack, CheckFrom.DayNumber - start.DayNumber);
+        var walkChecks = HorizonDays.Take(CheckedHorizons).Select(h => Check(logs, h, checkFrom, random)).ToArray();
+        var dips = Dips(logs, walk, price, checkFrom, random);
+        if (CycleModel.Learn(closes, start) is not { } model) return new(day, price, [Model(OutlookModel.Walk, walk, price, levels, walkChecks)], null, null, dips);
 
         var (cycle, plans) = Cycles(model, logs, closes.Count - 1, Runs, Length, random);
         var mix = Mixed(cycle, walk);
@@ -90,7 +101,7 @@ public static class PriceOutlook
         double Holds(float[][] paths) => 1 - Share(paths, p => Touches(p, 365, bound, model.SeeksTop));
         return new(day, price,
             [Model(OutlookModel.Mix, mix, price, levels, mixChecks), Model(OutlookModel.Cycle, cycle, price, levels, cycleChecks), Model(OutlookModel.Walk, walk, price, levels, walkChecks)],
-            model.View(plans, new(Holds(mix), Holds(cycle), Holds(walk)), BitcoinCycles.Extremes(closes, start)), comparison);
+            model.View(plans, new(Holds(mix), Holds(cycle), Holds(walk)), BitcoinCycles.Extremes(closes, start)), comparison, dips);
     }
 
     private static OutlookModel Model(string id, float[][] paths, double price, (double Price, bool IsHigh)[] levels, IReadOnlyList<Checked> checks)
@@ -173,6 +184,36 @@ public static class PriceOutlook
 
     private readonly record struct Checked(double Inside80, double Inside50, int Count);
 
+    /// <summary>
+    /// Tiefe Kurse aus der Rechnung ohne Zyklus, samt Rückrechnung ab 2015. Mit Zyklus wurden solche Kurse früher deutlich seltener erreicht als genannt, deshalb gibt es nur diese eine Rechnung.
+    /// </summary>
+    private static OutlookDip[] Dips(double[] logs, float[][] today, double price, int from, Random random)
+    {
+        var (hits, count) = (new int[DipHorizons, DipChances.Length], new int[DipHorizons]);
+        for (var t = from; t + HorizonDays[0] < logs.Length; t += CompareEvery)
+        {
+            var paths = Walks(logs, t, CompareRuns, HorizonDays[DipHorizons - 1], random);
+            for (var h = 0; h < DipHorizons && t + HorizonDays[h] < logs.Length; h++)
+            {
+                var actual = Enumerable.Range(1, HorizonDays[h]).Min(d => logs[t + d] - logs[t]);
+                var lowest = Lowest(paths, HorizonDays[h]);
+                for (var c = 0; c < DipChances.Length; c++) if (actual <= Quantile(lowest, DipChances[c])) hits[h, c]++;
+                count[h]++;
+            }
+        }
+
+        return [.. HorizonDays.Take(DipHorizons).Select((days, h) =>
+        {
+            var lowest = Lowest(today, days);
+            double At(int c) => Rounded(price * Math.Exp(Quantile(lowest, DipChances[c])));
+            double Hit(int c) => count[h] == 0 ? 0 : hits[h, c] / (double)count[h];
+            return new OutlookDip(days, At(0), At(1), At(2), Hit(0), Hit(1), Hit(2), count[h]);
+        })];
+    }
+
+    /// <summary>Tiefster Stand der ersten Tage je Verlauf gegenüber heute, höchstens 0, aufsteigend.</summary>
+    private static double[] Lowest(float[][] paths, int days) => [.. paths.Select(p => (double)Math.Min(0, p.Take(days).Min())).Order()];
+
     /// <summary>Wendet die Rechnung ohne Zyklus auf frühere Tage an, jeweils nur mit den Kursen, die damals bekannt waren.</summary>
     private static Checked Check(double[] logs, int horizon, int from, Random random)
     {
@@ -244,8 +285,10 @@ public static class PriceOutlook
 
         if (first is not { } from) return (null, [], []);
         Checked[] Of(int m) => [.. days.Select((_, h) => count[h] == 0 ? default : new Checked(hit80[m, h] / (double)count[h], hit50[m, h] / (double)count[h], count[h]))];
-        double[] Miss(int m) => [.. Enumerable.Range(2, 2).Select(h => miss[m, h] / count[h])];
-        return (count[^1] == 0 ? null : new(from, days[2..], Miss(0), Miss(1), Miss(2)), Of(0), Of(1));
+        // Verglichen werden die langen Zeiträume; bei kurzen unterscheiden sich die Rechnungen kaum.
+        int[] compared = [days.Length - 2, days.Length - 1];
+        double[] Miss(int m) => [.. compared.Select(h => miss[m, h] / count[h])];
+        return (count[^1] == 0 ? null : new(from, days[^2..], Miss(0), Miss(1), Miss(2)), Of(0), Of(1));
     }
 
     internal static double Quantile(double[] sorted, double q) => sorted[(int)Math.Round((sorted.Length - 1) * q)];

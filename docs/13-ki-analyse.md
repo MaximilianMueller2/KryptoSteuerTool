@@ -14,7 +14,8 @@ Zur Wahl stehen Claude (Anthropic) und Gemini (Google). Reine Anzeige, geht nie 
 
 | Teil | Inhalt |
 | --- | --- |
-| Spannen | für 7, 30 und 90 Tage neben denen der App, jeweils mit Begründung |
+| Spannen | für 7 Tage, 1, 2, 3 und 6 Monate und 1 Jahr neben denen der App, jeweils mit Begründung |
+| Kaufzonen | ein bis drei Kursbereiche, in denen Kaufstufen, Unterstützungen, Zyklus und aktuelle Lage zusammenfallen, mit Begründung und Gegenargument |
 | Korrekturen | wo die Rechnung in die Irre führt: was die App sagt, was die KI annimmt, warum |
 | Zonen und Muster | Urteil zu Boden- und Top-Zonen und Mustern der Chartanalyse: spricht dafür, unklar, spricht dagegen |
 | Szenarien | mehr als 10 % höher, dazwischen, mehr als 10 % tiefer in 90 Tagen, neben den Anteilen der App |
@@ -23,6 +24,7 @@ Zur Wahl stehen Claude (Anthropic) und Gemini (Google). Reine Anzeige, geht nie 
 ## Was die App prüft
 
 - **Spannen** sind Korrekturen, keine neue Welt: Die Mitte muss in der 80-%-Spanne der App liegen, die Breite darf höchstens dreimal so groß oder ein Drittel so groß sein (`AiPrompt.Plausible`). Sonst fällt die Spanne weg, und die Seite sagt das.
+- **Kaufzonen** müssen zwischen dem 0,4- und dem 1,1-Fachen des Kurses liegen und höchstens 35 % breit sein (`AiPrompt.Sensible`), sonst fallen sie weg.
 - **Szenarien** müssen genau drei sein und ungefähr 100 % ergeben, sonst wird die Antwort verworfen.
 - **Adressen** erscheinen nur, wenn sie in den Suchtreffern oder unter den mitgegebenen Beiträgen vorkamen. Ob die Meldung den Inhalt richtig wiedergibt, prüft die App nicht. Gemini nennt Quellen meist nur als Weiterleitung von Google;
   sie stehen dann gesammelt unter „Suche der KI“, und einzelne Meldungen tragen „ohne geprüfte Quelle“.

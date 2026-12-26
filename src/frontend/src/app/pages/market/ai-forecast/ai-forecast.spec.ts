@@ -98,15 +98,17 @@ describe('AiForecast', () => {
     expect(rows[2]).toContain('keine glaubwürdige Spanne');
     expect(at('ai-corrections')).toMatch(/Zinsen.*App: kennt nur.*KI: rechnet mit/);
     expect(at('ai-signals')).toMatch(/Falling Wedge.*4h.*Spricht dagegen/);
+    expect(at('ai-zones')).toMatch(/70\.000 \$ bis 76\.000 \$.*Unterstützung und Realized Price/);
     expect(at('ai-sources')).toContain('Fed');
   });
 
   it('zeigt Analysen aus früheren Versionen ohne die neuen Teile', () => {
     const old = analysisOf({ appRanges: [] });
-    answer(view({ analyses: [{ ...old, report: { ...old.report, ranges: null, corrections: null, signals: null } }] }));
+    answer(view({ analyses: [{ ...old, report: { ...old.report, ranges: null, corrections: null, signals: null, zones: null } }] }));
     expect(at('ai-summary')).toBe('Ruhige Lage.');
     expect(find('ai-corrections')).toBeNull();
     expect(find('ai-range')).toBeNull();
+    expect(find('ai-zones')).toBeNull();
   });
 
   it('wechselt zu Gemini, gibt Beiträge von X mit und erfindet keine Kosten', () => {
