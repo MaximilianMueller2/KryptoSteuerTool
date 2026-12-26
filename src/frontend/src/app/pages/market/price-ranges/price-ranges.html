@@ -3,16 +3,26 @@
   <ul class="keys">
     <li><span class="narrow"></span><ng-container i18n="@@fc.keyNarrow">50 % der Verläufe</ng-container></li>
     <li><span class="wide"></span><ng-container i18n="@@fc.keyWide">80 % der Verläufe</ng-container></li>
-    <li><span class="now"></span><ng-container i18n="@@fc.keyNow">heute</ng-container>&ngsp;({{ today().text }})</li>
+    <li><span class="now"></span><ng-container i18n="@@fc.keyNow">heute</ng-container>&ngsp;({{ today() }})</li>
   </ul>
-  <ul class="rows">
-    @for (r of rows(); track r.name) {
+  <ng-container [ngTemplateOutlet]="part" [ngTemplateOutletContext]="{ $implicit: near(), id: 'ranges-near' }" />
+  @if (long().length) {
+    <details class="more">
+      <summary i18n="@@fc.rangesLong">Weiter voraus: bis vier Jahre</summary>
+      <ng-container [ngTemplateOutlet]="part" [ngTemplateOutletContext]="{ $implicit: long(), id: 'ranges-long' }" />
+    </details>
+  }
+</section>
+
+<ng-template #part let-rows let-id="id">
+  <ul class="rows" [attr.data-testid]="id">
+    @for (r of rows; track r.name) {
       <li>
         <h3>{{ r.name }}</h3>
         <div class="plot">
           <div class="track" aria-hidden="true">
             <span class="wide" [style.left.%]="r.wide.left" [style.width.%]="r.wide.width"></span><span class="narrow" [style.left.%]="r.narrow.left" [style.width.%]="r.narrow.width"></span>
-            <span class="middle" [style.left.%]="r.middle"></span><span class="now" [style.left.%]="today().at"></span>
+            <span class="middle" [style.left.%]="r.middle"></span><span class="now" [style.left.%]="r.now"></span>
           </div>
           <dl>
             <div><dt i18n="@@fc.rowLow">unten</dt><dd><strong>{{ r.low.price }}</strong>&ngsp;<span class="muted">{{ r.low.move }}</span></dd></div>
@@ -24,4 +34,4 @@
       </li>
     }
   </ul>
-</section>
+</ng-template>

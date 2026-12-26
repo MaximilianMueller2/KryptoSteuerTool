@@ -16,6 +16,7 @@
   }
   <ks-price-outlook [view]="v" [model]="model()!" />
   <ks-price-ranges [model]="model()!" [price]="v.outlook.price" />
+  @if (v.dca; as dca) { <ks-dca-plan [plan]="dca" [dips]="v.outlook.dips" [price]="v.outlook.price" /> }
   <ks-ai-forecast />
   <ks-level-chances [model]="model()!" [price]="v.outlook.price" />
   <ks-market-push />

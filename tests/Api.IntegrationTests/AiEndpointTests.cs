@@ -194,7 +194,7 @@ public sealed class AiEndpointTests : IAsyncLifetime
         a.GetProperty("costUsd").GetDecimal().Should().Be(0.18m);
         a.GetProperty("provider").GetString().Should().Be("claude");
         a.GetProperty("report").GetProperty("ranges").EnumerateArray().Select(x => x.GetProperty("days").GetInt32()).Should().Equal([7, 30], "die Spanne für 90 Tage war unplausibel");
-        a.GetProperty("appRanges").GetArrayLength().Should().Be(3);
+        a.GetProperty("appRanges").GetArrayLength().Should().Be(AiPrompt.RangeDays.Length);
         a.GetProperty("sources")[0].GetProperty("title").GetString().Should().Be("Fed");
         a.GetProperty("queries")[0].GetString().Should().Be("Fed");
         a.GetProperty("checks").GetArrayLength().Should().Be(0);

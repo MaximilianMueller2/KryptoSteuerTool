@@ -16,8 +16,9 @@ export function roughUsd(value: number): string {
   return formatUsd(Math.round(value / step) * step).replace(' ', '\u00a0');
 }
 
-/** Zeitraum mit und ohne Beugung: „in 30 Tagen“, „30 Tage“. */
+/** Zeitraum mit und ohne Beugung: „in 7 Tagen“, „in 3 Monaten“, „3 Monate“. */
 export function horizonName(days: number, dative = true): string {
+  if (days < 365 && days % 30 === 0) return days === 30 ? '1 Monat' : `${days / 30} Monate${dative ? 'n' : ''}`;
   if (days < 365) return `${days} Tage${dative ? 'n' : ''}`;
   const years = Math.round(days / 365);
   return years === 1 ? '1 Jahr' : `${years} Jahre${dative ? 'n' : ''}`;
@@ -39,6 +40,19 @@ export function rangeReading(h: OutlookHorizon, low: number, high: number): stri
 
 /** Um wie viel kleiner der Fehler der Mischung gegenüber der Rechnung ohne Zyklus war, im Mittel der geprüften Zeiträume. */
 export const gain = (c: OutlookComparison): number => 1 - c.mix.reduce((sum, v, i) => sum + v / c.walk[i], 0) / c.mix.length;
+
+/** „doppelte Rate“, „1,5-fache Rate“. */
+export function rateName(factor: number): string {
+  if (factor === 0.5) return 'halbe Rate';
+  if (factor === 1) return 'übliche Rate';
+  return factor === 2 ? 'doppelte Rate' : `${formatNumber(factor, Number.isInteger(factor * 10) ? 1 : 2)}-fache Rate`;
+}
+
+/** Kursbereich einer Stufe: „über 87.000 $“, „49.400 $ bis 68.800 $“. */
+export function zoneName(from: number | null, to: number | null): string {
+  if (from === null) return `unter ${roughUsd(to!)}`;
+  return to === null ? `über ${roughUsd(from)}` : `${roughUsd(from)} bis ${roughUsd(to)}`;
+}
 
 const WAVES = { Third: 'Welle 3', Fifth: 'Welle 5', Correction: 'die Gegenbewegung nach fünf Wellen' } as const;
 
