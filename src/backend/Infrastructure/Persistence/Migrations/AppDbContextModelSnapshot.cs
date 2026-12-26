@@ -66,6 +66,41 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                     b.ToTable("Accounts");
                 });
 
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.AiAnalysis", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("CostUsd")
+                        .HasPrecision(12, 6)
+                        .HasColumnType("numeric(12,6)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<double>("Price")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Report")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAtUtc");
+
+                    b.ToTable("AiAnalyses");
+                });
+
             modelBuilder.Entity("KryptoSteuer.Domain.Ledger.Asset", b =>
                 {
                     b.Property<Guid>("Id")
@@ -606,6 +641,24 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                     b.HasIndex("Status", "Kind");
 
                     b.ToTable("ReviewItems");
+                });
+
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.ServiceSecret", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("EncryptedValue")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Name");
+
+                    b.ToTable("ServiceSecrets");
                 });
 
             modelBuilder.Entity("KryptoSteuer.Domain.Ledger.SyncState", b =>

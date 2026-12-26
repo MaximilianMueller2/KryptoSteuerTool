@@ -1,0 +1,18 @@
+<section class="panel">
+  <h2 i18n="@@ai.setup">Einmal einrichten</h2>
+  <p class="sub" i18n="@@ai.setupIntro">Die KI heißt Claude und kommt von Anthropic. Du nutzt sie mit einem eigenen Schlüssel und zahlst dort nur, was du verbrauchst. Ein Abo von claude.ai gilt hier nicht.</p>
+  <ol>
+    <li><ng-container i18n="@@ai.step1">Melde dich an auf</ng-container>&ngsp;<a href="https://platform.claude.com/" target="_blank" rel="noopener noreferrer">platform.claude.com</a>.</li>
+    <li i18n="@@ai.step2">Lade unter „Billing“ ein kleines Guthaben auf. Lass das automatische Aufladen aus, dann ist Schluss, wenn es verbraucht ist.</li>
+    <li i18n="@@ai.step3">Erstelle unter „API keys“ einen Schlüssel und füge ihn hier ein.</li>
+  </ol>
+  @if (error(); as e) { <div class="banner error" role="alert" data-testid="key-error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div> }
+  <form (ngSubmit)="save()" autocomplete="off">
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label i18n="@@ai.key">Schlüssel</mat-label>
+      <input matInput type="password" name="key" placeholder="sk-ant-…" [ngModel]="key()" (ngModelChange)="key.set($event)" autocomplete="off" data-testid="ai-key" />
+    </mat-form-field>
+    <button matButton="filled" type="submit" [disabled]="busy() || !key().trim()" data-testid="save-key">{{ busy() ? 'Wird geprüft …' : 'Prüfen und speichern' }}</button>
+  </form>
+  <p class="muted small" i18n="@@ai.keySafe">Der Schlüssel liegt nur verschlüsselt auf deinem Rechner und geht nur an Anthropic. Die Prüfung ist kostenlos.</p>
+</section>

@@ -32,6 +32,11 @@ public class PriceOutlookTests
         result.Bands.P10[0].Should().BeApproximately(closes[^1], 1);
         result.Bands.P90[0].Should().BeApproximately(closes[^1], 1);
         result.Bands.P50.Should().HaveCount(366);
+        // Außerhalb von ±10 % liegen bei einer Streuung von 0,285 etwa 72,5 %; die Drift verschiebt nur zwischen beiden Seiten.
+        var h = result.Horizons.Single(x => x.Days == 90);
+        (h.RiseShare + h.FallShare).Should().BeApproximately(0.725, 0.03);
+        h.RiseShare.Should().BeInRange(0.25, h.UpShare);
+        h.FallShare.Should().BeInRange(0.25, 1 - h.UpShare);
         for (var d = 1; d <= 365; d++)
             new[] { result.Bands.P10[d], result.Bands.P25[d], result.Bands.P50[d], result.Bands.P75[d], result.Bands.P90[d] }.Should().BeInAscendingOrder();
         // 80 % einer Normalverteilung liegen zwischen ±1,28 Streuungen; Streuung nach 90 Tagen = 0,03 * Wurzel(90).

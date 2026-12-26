@@ -58,6 +58,11 @@ export const routes: Routes = [
     title: 'Prognose – Krypto-Steuer',
   },
   {
+    path: 'markt/ki',
+    loadComponent: () => import('./pages/market/ai-page/ai-page').then((m) => m.AiPage),
+    title: 'KI-Analyse – Krypto-Steuer',
+  },
+  {
     path: 'bitcoin',
     loadComponent: () => import('./pages/bitcoin/bitcoin-page/bitcoin-page').then((m) => m.BitcoinPage),
     title: 'Bitcoin – Krypto-Steuer',
