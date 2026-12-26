@@ -7,13 +7,17 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- Berechnung stark beschleunigt: Kurse werden je Coin sortiert gesucht statt durchsucht, geladene Daten und Ergebnisse bleiben im Speicher, bis sich etwas ändert.
+  Mit gut 5.300 Buchungen: neue Steuererklärung anlegen vorher rund 36 s, jetzt rund 1 s; Startseite vorher rund 19 s, jetzt unter 1 s. Ergebnisse unverändert.
+- Frontend neu geordnet: jede Komponente in einem eigenen Ordner mit `.ts`, `.html` und `.scss`, große Seiten in Teilkomponenten zerlegt (`core/`, `pages/`), siehe `docs/02-architektur.md`.
+- Die Konten-Karte nennt Guthaben vor dem Export nur noch einmal und kürzer.
 - Broker fragen nach der Depotnummer statt nach „Kunden-ID / UID“. Nach dem Speichern eines API-Keys werden die Buchungen sofort abgerufen.
 - Bitvavo-CSV: Zeilen mit noch offenem Status blockieren die spätere Ausführung nicht mehr als vermeintliches Duplikat.
 - Oberfläche überarbeitet, damit man ohne Vorwissen durchkommt:
   - Startseite führt je Jahr durch drei Schritte (Daten hochladen, Krypto prüfen, Steuererklärung ausfüllen) und hebt den nächsten hervor. Navigation in dieser Reihenfolge,
     Systemstatus in der Fußzeile.
   - „Steuermeldung“ heißt überall „Krypto-Report“, damit sie nicht mit der Steuererklärung verwechselt wird; alte Einträge werden entsprechend angezeigt.
-  - „Krypto prüfen“ hat vier statt sechs Schritte. Offene Punkte nennen Coin, Menge, Zeitpunkt und Konto; Kurse der EZB lädt die App selbst, fehlende trägt man direkt an der Buchung ein.
+  - „Krypto prüfen“ hat vier statt sechs Schritte. Offene Punkte nennen Coin, Menge, Zeitpunkt und Konto; Kurse lädt die App selbst, fehlende trägt man direkt an der Buchung ein.
   - Folgefehler („Berechnung angehalten“) zählen nicht mehr als eigene offene Punkte.
   - Hochladen prüft sofort nach der Auswahl; „Weiter“ geht erst, wenn die Dateien übernommen oder verworfen sind. Konto, Dateityp und Zeitzone lassen sich weiterhin selbst festlegen.
   - Konten zeigen genau einen Knopf für das, was fehlt; der Bestand zeigt „jetzt“ oder „ab …“ statt Haltefrist-Details; die API-Anbindung ist zugeklappt.
@@ -24,6 +28,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Hinzugefügt
 
+- Fehlende Euro-Kurse ermittelt die App selbst (EZB, Kurshistorie von Bitget, Bitvavo und Binance, sonst abgeleitet aus einem zeitnahen Tausch); `POST /api/prices/fill`.
+  Gegen die echten Kursschnittstellen noch nicht ausgeführt (in der Entwicklungsumgebung gesperrt).
+- Anfangsbestände: Coins, die vor dem ersten Bitget-Export schon da waren, erkennt die App aus der Bestandsspalte. USDT und andere Dollar-Coins setzt sie selbst an, für andere fragt sie im
+  Schritt „Prüfen“ (`PUT`/`DELETE /api/review/openings/{Konto}/{Coin}`). Der Report führt sie als „Anfangsbestände“ auf.
 - Alle Konten mit API-Key werden beim Start der App, beim Öffnen der Oberfläche und täglich automatisch abgerufen (höchstens alle 15 Minuten). Fehler stehen am jeweiligen Konto.
   `GET /api/connections`, `POST /api/connections/refresh`; abschaltbar mit `Exchanges:AutoRefresh:Enabled`.
 - Kontostand direkt von der Börse mit ungefährem Euro-Wert je Konto (`GET /api/connections/balances`) und „Wert heute“ in der Bestandstabelle. Nur Anzeige, nicht für die Steuer.

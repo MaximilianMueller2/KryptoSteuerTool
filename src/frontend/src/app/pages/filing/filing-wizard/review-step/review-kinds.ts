@@ -11,7 +11,7 @@ export const KINDS: Record<string, KindInfo> = {
   UnknownAcquisition: {
     title: 'Vor deinem Export gekauft',
     icon: 'history',
-    help: 'Diese Coins lagen schon auf dem Konto, als dein Export beginnt. Hast du einen älteren Export, lade ihn hoch. Sonst nimm den Kurs von damals oder trage ein, was du bezahlt hast.',
+    help: 'Diese Coins lagen schon auf dem Konto, als dein Export beginnt. Hast du einen älteren Export, lade ihn hoch. Sonst nimm den Kurs von damals (die Haltefrist beginnt dann auch erst an dem Tag) oder trage ein, was du bezahlt hast.',
     needsData: true,
   },
   MissingPrice: {

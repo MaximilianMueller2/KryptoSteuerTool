@@ -72,7 +72,7 @@
                 <mat-icon>check</mat-icon> <ng-container i18n="@@reviewStep.ack">Geprüft</ng-container>
               </button>
             }
-            @if (headline(item) && !item.actions.includes('acknowledge')) {
+            @if (headline(item) && !item.actions.includes('acknowledge') && !item.actions.includes('opening-balance')) {
               <details class="tech"><summary i18n="@@reviewStep.tech">Genauer Hinweis</summary><p class="message">{{ item.message }}</p></details>
             }
           </li>

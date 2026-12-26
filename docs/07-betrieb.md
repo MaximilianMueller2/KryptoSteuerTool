@@ -53,7 +53,9 @@ Data Protection verschlüsselt mit Schlüsseln, die **nicht** in der Datenbank l
 Alle Konten mit hinterlegtem API-Key werden beim Start, beim Öffnen der Oberfläche und täglich um 03:30 UTC abgerufen; abschaltbar mit
 `Exchanges__AutoRefresh__Enabled=false` (Umgebungsvariable; das frühere `Bitget__DailySync__Enabled=false` gilt weiter). Fehler eines Kontos stoppen
 die anderen nicht und stehen ohne Zugangsdaten im Log. Der Container braucht ausgehenden Zugriff auf `api.bitget.com:443` und `api.bitvavo.com:443`
-(Bitvavo auch ohne Konto dort: für den ungefähren Euro-Wert in der Anzeige). Zugangsdaten und Schlüsselring siehe oben; ohne den Schlüsselring müssen
+(Bitvavo auch ohne Konto dort: für den ungefähren Euro-Wert in der Anzeige), für fehlende Kurse außerdem auf `www.ecb.europa.eu:443` und
+`data-api.binance.vision:443`. Abgefragt werden nur Coin und Zeitpunkt, keine Mengen und keine Angaben zur Person. Adressen: `Prices__EcbUrl`, `Prices__BitgetUrl`,
+`Prices__BitvavoUrl`, `Prices__BinanceUrl`. Zugangsdaten und Schlüsselring siehe oben; ohne den Schlüsselring müssen
 die Keys neu eingetragen werden.
 
 ### Pre-Commit-Hook aktivieren

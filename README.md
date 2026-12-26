@@ -72,7 +72,7 @@ npm install --save-dev @hey-api/openapi-ts
 npm run generate:api
 ```
 
-Bis dahin nutzt die Startseite den handgeschriebenen Dienst `src/app/api/health-api.ts`.
+Bis dahin nutzt die Startseite den handgeschriebenen Dienst `src/app/core/api/health-api.ts`.
 
 ## Aufbau
 

@@ -238,7 +238,7 @@ public sealed class LedgerAndBatchImportTests : IAsyncLifetime
         var before = (await Ledger()).Single();
         before.GetProperty("state").GetString().Should().Be("Warning");
         before.GetProperty("historyMissingBeforeUtc").GetDateTimeOffset().Should().Be(new DateTimeOffset(2025, 3, 1, 9, 0, 0, TimeSpan.Zero));
-        before.GetProperty("hints").EnumerateArray().Single().GetString().Should().Contain("Vor dem 01.03.2025").And.Contain("Spot").And.Contain("älteren Export");
+        before.GetProperty("hints").EnumerateArray().Single().GetString().Should().Contain("Am 01.03.2025").And.Contain("Spot").And.Contain("älteren Export");
 
         await CommitAll(await Batch(null, ("alt.csv", Encoding.UTF8.GetBytes(header + newer + older))));
 
