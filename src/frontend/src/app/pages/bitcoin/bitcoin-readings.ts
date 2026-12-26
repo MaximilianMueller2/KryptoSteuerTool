@@ -54,6 +54,33 @@ export function rainbowBand(v: BitcoinView, index: number): string | null {
   return RAINBOW_BANDS[Math.min(RAINBOW_BANDS.length, Math.max(1, above)) - 1].name;
 }
 
+/** Lage im Regenbogen je Tag: 0 ist der untere Rand, 100 der obere. */
+export function rainbowPositions(v: BitcoinView): number[] {
+  const { slope, intercept, edges } = v.rainbow!;
+  const first = dayNumber(v.start!) - GENESIS;
+  const [low, high] = [edges[0], edges[edges.length - 1]];
+  return v.closes.map((c, i) => ((Math.log10(c) - intercept - slope * Math.log10(first + i) - low) / (high - low)) * 100);
+}
+
+/** Abstand des Kurses zu einer Linie in Prozent. */
+export const above = (v: BitcoinView, line: (number | null)[]): (number | null)[] => v.closes.map((c, i) => (line[i] ? (c / line[i] - 1) * 100 : null));
+
+export interface CycleYears { title: string; years: { year: number; change: number; running: boolean }[]; current: boolean }
+
+/** Kursveränderung je Kalenderjahr, geordnet nach der Stelle im Vierjahreszyklus (beginnend mit 2009, 2013, …). */
+export function cycleYears(v: BitcoinView): CycleYears[] {
+  const now = Number(today(v).slice(0, 4));
+  return ['Jahr des Hochs', 'Jahr des Rückgangs', 'Jahr der Erholung', 'Jahr des Halvings'].map((title, i) => {
+    const years = [];
+    for (let year = 2009 + i; year <= now; year += 4) {
+      const before = v.closes[indexOf(v, `${year - 1}-12-31`)];
+      const end = year === now ? lastPrice(v) : v.closes[indexOf(v, `${year}-12-31`)];
+      if (before && end) years.push({ year, change: (end / before - 1) * 100, running: year === now });
+    }
+    return { title, years, current: (now - 2009) % 4 === i };
+  });
+}
+
 export function fearLabel(value: number): string {
   if (value < 25) return 'Extreme Angst';
   if (value < 46) return 'Angst';
@@ -69,10 +96,10 @@ export function gaugeLabel(value: number): string {
 }
 
 export function strengthLabel(value: number): string {
-  if (value <= -1) return 'Bärenmarkt';
-  if (value < -0.25) return 'Eher Bär';
-  if (value <= 0.25) return 'Übergang';
-  return value < 1 ? 'Eher Bulle' : 'Bullenmarkt';
+  if (value <= -1) return 'Kurs schwach';
+  if (value < -0.25) return 'Kurs eher schwach';
+  if (value <= 0.25) return 'Kurs dreht oder bewegt sich seitwärts';
+  return value < 1 ? 'Kurs eher stark' : 'Kurs stark';
 }
 
 export function allTimeHigh(v: BitcoinView): { index: number; price: number; drop: number } {
@@ -144,15 +171,15 @@ export function theoryReading(v: BitcoinView): string {
   const { nextLow, nextTop } = v.theory;
   if (nextLow) {
     const now = dayNumber(today(v));
-    const when = now > dayNumber(nextLow.to) ? 'Das Fenster ist vorbei' : now >= dayNumber(nextLow.from) ? 'Das Fenster läuft gerade' : 'Das Fenster kommt noch';
+    const when = now > dayNumber(nextLow.to) ? 'Dieser Zeitraum ist vorbei' : now >= dayNumber(nextLow.from) ? 'Dieser Zeitraum läuft gerade' : 'Dieser Zeitraum kommt noch';
     const low = v.extremes[v.extremes.length - 1];
     const soFar = low && !low.isTop && !low.confirmed ? ` Das bisherige Tief lag am ${formatDay(low.day)} bei ${formatUsd(low.price)}.` : '';
-    return `Nach dem Muster bisheriger Zyklen läge das nächste Tief von ${formatRange(nextLow)}. ${when}.${soFar}`;
+    return `Nach dem Muster bisheriger Zyklen fällt das Tief dieses Zyklus in die Zeit von ${formatRange(nextLow)}. ${when}.${soFar}`;
   }
   return nextTop ? `Nach dem Muster bisheriger Zyklen läge das nächste Hoch von ${formatRange(nextTop)}.` : 'Noch zu wenige Zyklen für ein Muster.';
 }
 
-export const extremeLabel = (e: CycleExtreme): string => `${e.isTop ? 'Hoch' : 'Tief'} ${e.day.slice(0, 4)}${e.confirmed ? '' : ' (vorläufig)'}`;
+export const extremeLabel = (e: CycleExtreme): string => `${e.isTop ? 'Hoch' : 'Tief'} ${e.day.slice(0, 4)}${e.confirmed ? '' : ' (bisher)'}`;
 
 /** Größte zusammenhängende Ansammlung auf einer Seite: die stärkste Stufe samt Nachbarn. */
 export function biggestCluster(levels: LiquidationLevel[], side: 'longUsd' | 'shortUsd'): { from: number; to: number; usd: number } | null {

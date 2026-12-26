@@ -1,14 +1,14 @@
 import { Component, DOCUMENT, computed, inject, input } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { WealthClass, WealthView } from '../../../core/api/wealth-api';
 import { formatEur, formatPercent } from '../../../core/charts/scales';
+import { LiveBadge } from '../../../core/live/live-badge/live-badge';
 import { changes, classInfo } from '../wealth-classes';
 
 /** Gesamtwert, Veränderung und Aufteilung nach Bereichen. */
 @Component({
   selector: 'ks-wealth-summary',
-  imports: [DatePipe, MatIconModule],
+  imports: [LiveBadge, MatIconModule],
   templateUrl: './wealth-summary.html',
   styleUrl: './wealth-summary.scss',
 })

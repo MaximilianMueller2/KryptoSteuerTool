@@ -6,13 +6,16 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Observable } from 'rxjs';
 import { errorMessage } from '../../../core/api/ks-api';
 import { CashHint, PossessionValue, WealthApi, WealthPosition, WealthView } from '../../../core/api/wealth-api';
+import { LIVE_MS, LivePrices, LivePricesApi } from '../../../core/live/live-prices';
+import { poll } from '../../../core/live/poll';
 import { ConnectionStore } from '../../../core/stores/connection-store';
 import { PossessionForm } from '../possession-form/possession-form';
 import { WealthGroup } from '../wealth-group/wealth-group';
 import { WealthHistory } from '../wealth-history/wealth-history';
 import { WealthSummary } from '../wealth-summary/wealth-summary';
+import { coinsOf, withLive } from '../wealth-classes';
 
-/** So oft lädt die geöffnete Seite nach. */
+/** So oft lädt die geöffnete Seite Kontostände und Buchungen nach; die Kurse laufen dazwischen weiter. */
 const REFRESH_MS = 120_000;
 
 /** Offenes Formular: neuer Eintrag (mit Vorgaben) oder ein bestehender. */
@@ -30,7 +33,9 @@ export class WealthPage {
   private readonly document = inject(DOCUMENT);
   private readonly connections = inject(ConnectionStore);
 
-  protected readonly view = signal<WealthView | null>(null);
+  private readonly stored = signal<WealthView | null>(null);
+  private readonly live = signal<LivePrices | null>(null);
+  protected readonly view = computed(() => (this.stored() ? withLive(this.stored()!, this.live()) : null));
   protected readonly loading = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -38,7 +43,9 @@ export class WealthPage {
   protected readonly empty = computed(() => this.view()?.groups.length === 0);
 
   constructor() {
+    const livePrices = inject(LivePricesApi);
     this.load();
+    poll(LIVE_MS, () => (this.stored() ? livePrices.get(coinsOf(this.stored()!)) : null), (p) => this.live.set(p));
     const timer = setInterval(() => {
       if (this.document.visibilityState === 'visible') this.load();
     }, REFRESH_MS);
@@ -58,7 +65,7 @@ export class WealthPage {
     this.loading.set(true);
     this.api.view().subscribe({
       next: (v) => {
-        this.view.set(v);
+        this.stored.set(v);
         this.loading.set(false);
       },
       error: (e: unknown) => {

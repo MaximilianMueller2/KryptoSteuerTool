@@ -4,12 +4,15 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { KsApi, errorMessage } from '../../core/api/ks-api';
 import { Account, AccountBalance, AccountLedgerStatus, AccountStats, Balances, Holding } from '../../core/api/models';
+import { LIVE_MS, LivePrices, LivePricesApi } from '../../core/live/live-prices';
+import { poll } from '../../core/live/poll';
 import { ConnectionStore } from '../../core/stores/connection-store';
 import { OverviewStore } from '../../core/stores/overview-store';
 import { AccountCard } from './account-card/account-card';
 import { AccountForm, AccountFormValue } from './account-form/account-form';
 import { BatchImport } from './batch-import/batch-import';
 import { HoldingsTable } from './holdings-table/holdings-table';
+import { withLive } from './live-balance/live-values';
 
 /** Konten: Exporte hochladen, Konten mit allen Angaben fürs Finanzamt pflegen und den heutigen Bestand sehen. */
 @Component({
@@ -26,7 +29,9 @@ export class AccountsPage {
   protected readonly accounts = signal<Account[]>([]);
   protected readonly holdings = signal<Holding[]>([]);
   private readonly ledger = signal<AccountLedgerStatus[]>([]);
-  private readonly balances = signal<Balances | null>(null);
+  private readonly stored = signal<Balances | null>(null);
+  private readonly live = signal<LivePrices | null>(null);
+  private readonly balances = computed(() => (this.stored() ? withLive(this.stored()!, this.live()) : null));
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly adding = signal(false);
@@ -35,7 +40,9 @@ export class AccountsPage {
   protected readonly hasData = computed(() => (this.store.overview()?.transactions ?? 0) > 0);
 
   constructor() {
+    const livePrices = inject(LivePricesApi);
     this.load();
+    poll(LIVE_MS, () => (this.stored() ? livePrices.get([...this.holdings().map((h) => h.asset), ...this.stored()!.accounts.flatMap((a) => a.items.map((i) => i.asset))]) : null), (p) => this.live.set(p));
     // Der automatische Abruf ist fertig: neue Buchungen und Kontostände anzeigen.
     let seen = this.connections.finished();
     effect(() => {
@@ -64,7 +71,7 @@ export class AccountsPage {
     this.api.ledger().subscribe({ next: (l) => this.ledger.set(l), error });
     this.api.holdings().subscribe({ next: (h) => this.holdings.set(h), error });
     // Kontostände sind eine Zugabe: Fällt die Abfrage aus, bleibt die Seite ohne Fehlermeldung benutzbar.
-    this.api.balances().subscribe({ next: (b) => this.balances.set(b), error: () => undefined });
+    this.api.balances().subscribe({ next: (b) => this.stored.set(b), error: () => undefined });
   }
 
   /** Nach Änderungen Konten, Datenbestand, Bestand und Übersicht (Kennzahlen, Navigation) neu laden. */

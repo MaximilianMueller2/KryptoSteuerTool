@@ -9,6 +9,9 @@ public sealed class BitcoinRefreshState
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Dictionary<string, (DateTimeOffset At, string? Error)> _checked = [];
 
+    /// <summary>Eigene Sperre für den Kurs, damit er weiterläuft, während lange Reihen laden.</summary>
+    internal SemaphoreSlim PriceGate { get; } = new(1, 1);
+
     public BitcoinPrice? Price { get; internal set; }
     internal (DateTimeOffset At, LiquidationView? View)? Liquidations { get; set; }
 
@@ -53,7 +56,7 @@ public sealed class BitcoinService(
     BitcoinRefreshState state, TimeProvider clock, ILogger<BitcoinService> logger)
 {
     private const string TickerId = "ticker";
-    private static readonly TimeSpan TickerAge = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan TickerAge = TimeSpan.FromSeconds(1.5);
     private static readonly TimeSpan LiquidationAge = TimeSpan.FromMinutes(15);
 
     /// <summary>Nach einem Fehler wird schneller erneut gefragt als nach einem Erfolg.</summary>
@@ -62,19 +65,34 @@ public sealed class BitcoinService(
     /// <summary>Holt fällige Daten nach und gibt den neuen Stand zurück. Eine gestörte Quelle hält die anderen nicht auf.</summary>
     public async Task<BitcoinView> RefreshAsync(CancellationToken cancellationToken)
     {
-        await state.RunAsync(async s =>
+        await state.RunAsync(async _ =>
         {
             var due = new List<(IMarketSeriesSource Source, DateOnly? Last)>();
             foreach (var source in sources)
                 if (IsDue(source.Series, source.MaxAge)) due.Add((source, await store.LastDayAsync(source.Series, cancellationToken)));
-            var price = IsDue(TickerId, TickerAge) ? TryAsync(TickerId, () => ticker.GetAsync(cancellationToken), cancellationToken) : null;
+            var price = GetPriceAsync(cancellationToken);
             // Abrufen gleichzeitig, speichern nacheinander (ein Datenbankkontext).
             var fetched = await Task.WhenAll(due.Select(async d => (d.Source, Points: await TryAsync(d.Source.Series, () => d.Source.FetchAsync(d.Last, cancellationToken), cancellationToken))));
             foreach (var (source, points) in fetched)
                 if (points is { Count: > 0 }) await store.SaveAsync(source.Series, points, cancellationToken);
-            if (price is not null && await price is { } p) s.Price = p;
+            await price;
         }, cancellationToken);
         return await GetAsync(cancellationToken);
+    }
+
+    /// <summary>Aktueller Kurs, höchstens alle anderthalb Sekunden neu geholt; bei einer Störung der letzte bekannte mit seinem Zeitpunkt.</summary>
+    public async Task<BitcoinPrice?> GetPriceAsync(CancellationToken cancellationToken)
+    {
+        await state.PriceGate.WaitAsync(cancellationToken);
+        try
+        {
+            if (IsDue(TickerId, TickerAge) && await TryAsync(TickerId, () => ticker.GetAsync(cancellationToken), cancellationToken) is { } price) state.Price = price;
+            return state.Price;
+        }
+        finally
+        {
+            state.PriceGate.Release();
+        }
     }
 
     public async Task<BitcoinView> GetAsync(CancellationToken cancellationToken)

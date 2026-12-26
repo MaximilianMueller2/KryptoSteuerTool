@@ -1,27 +1,35 @@
 <ks-chart-card heading="Vierjahreszyklus als Spirale" i18n-heading="@@btc.spiral" [reading]="reading()" i18n-help="@@btc.spiralHelp"
-  help="Eine Umdrehung im Uhrzeigersinn sind vier Jahre, Start oben im Januar 2009. Je weiter außen, desto höher der Kurs (jeder Ring ist das Zehnfache). Grün heißt: Der Kurs liegt über dem Durchschnitt der letzten 155 Tage, Käufer der letzten Monate sind also im Schnitt im Gewinn. Rot heißt darunter. Die Stärke der Farbe richtet sich nach der üblichen Schwankung. Große Punkte sind Zyklushochs und Zyklustiefs; offene Punkte sind vorläufig, weil der Zyklus noch läuft. Die Stimmungen am Rand sind die gängige Erzählung zum Zyklus, keine Messung. Der helle Sektor zeigt, wann das nächste Tief läge, wenn es wie bisher ein gutes Jahr nach dem Hoch käme. Ob sich der Zyklus wiederholt, weiß niemand.">
+  help="Eine Umdrehung im Uhrzeigersinn sind vier Jahre, jedes Viertel ist ein Kalenderjahr. Je weiter außen die Linie läuft, desto höher war der Kurs; jeder Ring ist das Zehnfache des vorigen. Die Farbe vergleicht den Kurs mit dem Durchschnitt der letzten 155 Tage: grün liegt er darüber, rot darunter. Alle vier Jahre halbiert sich die Zahl neu entstehender Bitcoin, das nennt man Halving. Bisher folgte auf das Jahr des Halvings ein Hoch, danach ein kräftiger Rückgang. Das helle Feld zeigt, wann nach diesem Muster das nächste Tief läge. Das Muster beruht auf wenigen Zyklen, ob es sich wiederholt, weiß niemand.">
+  <mat-chip-listbox class="turns" [value]="picked()" (change)="picked.set($event.value ?? 0)" aria-label="Zyklus hervorheben" i18n-aria-label="@@btc.pickCycle">
+    <mat-chip-option [value]="0" i18n="@@btc.allCycles">Alle Zyklen</mat-chip-option>
+    @for (t of turns(); track t.from) { <mat-chip-option [value]="t.from" [attr.data-testid]="'turn-' + t.from">{{ t.from }}–{{ t.to }}</mat-chip-option> }
+  </mat-chip-listbox>
   <div class="wrap">
-    <svg [attr.viewBox]="'0 0 ' + size + ' ' + size" role="img" tabindex="0" aria-label="Spirale: Bitcoin-Kurs seit 2010, vier Jahre je Umdrehung"
+    <svg [attr.viewBox]="box" role="img" tabindex="0" aria-label="Spirale: Bitcoin-Kurs seit 2010, vier Jahre je Umdrehung"
       (pointermove)="point($event)" (pointerdown)="point($event)" (pointerleave)="hoverIndex.set(null)" (blur)="hoverIndex.set(null)" (keydown)="key($event)">
+      @for (q of quarters(); track q.id) { @if (q.current) { <path class="sector" [attr.d]="q.sector" /> } }
       @if (window(); as w) { <path class="window" [attr.d]="w.path" data-testid="spiral-window" /> }
       @for (r of rings(); track r.label) { <circle class="ring" cx="500" cy="500" [attr.r]="r.radius" /> }
       <circle class="rim" cx="500" cy="500" [attr.r]="outer" />
-      @for (s of spokes; track $index) { <line class="spoke" [class.main]="s.main" x1="500" y1="500" [attr.x2]="s.x" [attr.y2]="s.y" /> }
-      @for (y of years; track y.id) {
-        <path class="guide" [id]="y.id" [attr.d]="y.path" />
-        <text class="year"><textPath [attr.href]="'#' + y.id" startOffset="50%">{{ y.name }}</textPath></text>
+      @for (s of spokes; track $index) { <line class="spoke" x1="500" y1="500" [attr.x2]="s.x" [attr.y2]="s.y" /> }
+      @for (q of quarters(); track q.id) {
+        <path class="guide" [id]="q.id" [attr.d]="q.titlePath" /><path class="guide" [id]="q.id + '-years'" [attr.d]="q.yearsPath" />
+        <text class="quarter" [class.current]="q.current"><textPath [attr.href]="'#' + q.id" startOffset="50%">{{ q.title }}</textPath></text>
+        <text class="year"><textPath [attr.href]="'#' + q.id + '-years'" startOffset="50%">{{ q.list }}</textPath></text>
       }
-      @for (p of phases; track p.id) {
-        <path class="guide" [id]="p.id" [attr.d]="p.path" />
-        <text class="phase"><textPath [attr.href]="'#' + p.id" startOffset="50%">{{ p.name }}</textPath></text>
+      @for (t of turns(); track t.from) {
+        <g class="turn" [class.current]="t.current" [class.on]="picked() === t.from" [class.off]="picked() !== 0 && picked() !== t.from">
+          @for (s of t.segments; track $index) { <path [class]="'line s' + (s.color ?? 'x')" [attr.d]="s.path" /> }
+        </g>
       }
-      @for (s of segments(); track $index) { <path [class]="'line s' + (s.color ?? 'x')" [attr.d]="s.path" /> }
       @for (r of rings(); track r.label) { <text class="price" x="500" [attr.y]="500 - r.radius + 5">{{ r.label }}</text> }
       @for (d of dots(); track d.day) {
         <circle class="extreme" [class.top]="d.isTop" [class.open]="!d.confirmed" [attr.cx]="d.x" [attr.cy]="d.y" r="13" data-testid="spiral-dot"><title>{{ d.label }}: {{ d.price }} am {{ d.date }}</title></circle>
       }
       @for (d of dots(); track d.day) { <text class="extreme-label" [attr.x]="d.lx" [attr.y]="d.ly" [attr.text-anchor]="d.anchor">{{ d.day.slice(0, 4) }}</text> }
-      <circle class="now" [attr.cx]="now().x" [attr.cy]="now().y" r="9" />
+      <circle class="pulse" [attr.cx]="now().x" [attr.cy]="now().y" r="10" />
+      <circle class="now" [attr.cx]="now().x" [attr.cy]="now().y" r="10" />
+      <text class="now-label" [attr.x]="now().lx" [attr.y]="now().ly" [attr.text-anchor]="now().side" data-testid="spiral-now">{{ now().price }}</text>
       @if (tip(); as t) { <circle class="hover" [attr.cx]="t.point.x" [attr.cy]="t.point.y" r="8" /> }
     </svg>
     @if (tip(); as t) {
@@ -33,13 +41,14 @@
     }
   </div>
   <ul class="legend">
-    <li><span i18n="@@btc.bear">Bär</span>&ngsp;<span class="ramp">@for (s of swatches; track s) { <span [class]="'s' + s"></span> }</span>&ngsp;<span i18n="@@btc.bull">Bulle</span></li>
-    <li><span class="dot top"></span><ng-container i18n="@@btc.overheated">Zyklushoch (überhitzt)</ng-container></li>
-    <li><span class="dot"></span><ng-container i18n="@@btc.capitulation">Zyklustief (Kapitulation)</ng-container></li>
-    <li><span class="dot open"></span><ng-container i18n="@@btc.provisional">vorläufig</ng-container></li>
+    <li><span i18n="@@btc.weak">Kurs schwach</span>&ngsp;<span class="ramp">@for (s of swatches; track s) { <span [class]="'s' + s"></span> }</span>&ngsp;<span i18n="@@btc.strong">stark</span></li>
+    <li><span class="dot top"></span><ng-container i18n="@@btc.cycleHigh">Hoch</ng-container></li>
+    <li><span class="dot"></span><ng-container i18n="@@btc.cycleLow">Tief</ng-container></li>
+    <li><span class="dot open"></span><ng-container i18n="@@btc.provisional">bisheriges Hoch oder Tief im laufenden Zyklus</ng-container></li>
     <li><span class="dot now"></span><ng-container i18n="@@btc.today">Heute</ng-container></li>
-    @if (window(); as w) { <li><span class="dot window"></span><ng-container i18n="@@btc.lowWindow">Tief laut Zyklustheorie</ng-container>&ngsp;({{ w.label }})</li> }
+    @if (window(); as w) { <li><span class="dot window"></span><ng-container i18n="@@btc.lowWindow">Zeitraum für das Tief nach bisherigem Muster</ng-container>&ngsp;({{ w.label }})</li> }
   </ul>
+  <ks-cycle-years [view]="view()" />
   <details class="more">
     <summary i18n="@@btc.extremes">Hochs und Tiefs als Tabelle</summary>
     <table class="data" data-testid="extremes">

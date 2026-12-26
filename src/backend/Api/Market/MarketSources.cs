@@ -79,6 +79,65 @@ public sealed class CoinMetricsOnChain(HttpClient http) : IMarketSource
     }
 }
 
+/// <summary>
+/// Zahl der Bitcoin-Adressen je Größenklasse und ihr Bestand von Bitview, einem offenen Projekt, das die ganze Blockchain auswertet (ohne Anmeldung, Daten unter CC BY 4.0).
+/// </summary>
+public sealed class BitviewAddresses(HttpClient http) : IMarketSource
+{
+    /// <summary>Der Dienst begrenzt die Größe einer Antwort.</summary>
+    private const int ChunkDays = 1000;
+    private static readonly DateOnly Zero = new(2009, 1, 1), FirstDay = new(2010, 7, 18);
+
+    /// <summary>Unsere Reihen als Summe der Reihen von Bitview.</summary>
+    private static readonly (string Series, string[] Parts)[] Sums =
+    [
+        .. HolderClasses.All.Select(c => (HolderClasses.Count(c.From), (string[])[c.From == 10_000 ? "balance_over_10k_btc_address_count" : $"balance_{c.Source[0]}_address_count"])),
+        .. HolderClasses.All.Select(c => (HolderClasses.Supply(c.From), c.Source.Select(s => $"balance_{s}_supply").ToArray())),
+        (MarketIds.Addresses, ["funded_address_count"]),
+    ];
+
+    private static readonly string[] Names = [.. Sums.SelectMany(s => s.Parts)];
+
+    public string Id => "btc-addresses";
+    public string Provider => "Bitview (CC BY 4.0)";
+    public string Website => "https://bitview.space/";
+    public IReadOnlyList<string> Series => [.. Sums.Select(s => s.Series), MarketIds.WhaleSupply, MarketIds.SmallSupply];
+    public TimeSpan MaxAge => TimeSpan.FromHours(3);
+
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken)
+    {
+        var result = Series.ToDictionary(s => s, _ => new List<SeriesPoint>());
+        for (var start = (lastKnown?.AddDays(-7) ?? FirstDay).DayNumber - Zero.DayNumber; ; start += ChunkDays)
+        {
+            var csv = await http.GetStringAsync($"/api/series/bulk?series=date,{string.Join(',', Names)}&index=day1&start={start}&end={start + ChunkDays}&format=csv", cancellationToken);
+            var rows = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(r => r.Split(',')).ToArray();
+            if (rows.Length == 0 || !rows[0].SequenceEqual(Names.Prepend("date"))) throw new FormatException("Unerwartete Antwort von Bitview.");
+            // Frühe Tage ohne Werte sind leer; sie zählen nicht als 0.
+            foreach (var row in rows.Skip(1).Where(r => r.Length == Names.Length + 1 && r.All(c => c != "")))
+            {
+                var day = DateOnly.ParseExact(row[0], "yyyy-MM-dd", CultureInfo.InvariantCulture);
+                var column = 1;
+                decimal whales = 0, small = 0;
+                foreach (var (series, parts) in Sums)
+                {
+                    var value = 0m;
+                    foreach (var _ in parts) value += decimal.Parse(row[column++], NumberStyles.Float, CultureInfo.InvariantCulture);
+                    result[series].Add(new(day, Math.Round(value)));
+                    if (HolderClasses.Supply(10_000) == series || HolderClasses.Supply(1_000) == series) whales += value;
+                    if (HolderClasses.All.Any(c => c.From < 1 && HolderClasses.Supply(c.From) == series)) small += value;
+                }
+
+                result[MarketIds.WhaleSupply].Add(new(day, Math.Round(whales)));
+                result[MarketIds.SmallSupply].Add(new(day, Math.Round(small)));
+            }
+
+            if (rows.Length <= ChunkDays) break;
+        }
+
+        return result.ToDictionary(r => r.Key, r => (IReadOnlyList<SeriesPoint>)r.Value);
+    }
+}
+
 /// <summary>Marktwerte und Kurse der größten Coins von Coin Metrics, verdichtet zu Dominanz und Altcoin-Season-Index. Einzelne Coins werden nicht gespeichert.</summary>
 public sealed class CoinMetricsAltcoins(HttpClient http) : IMarketSource
 {
@@ -245,6 +304,7 @@ public static class MarketSourceExtensions
     [
         ("market-fred", "FredUrl", "https://fred.stlouisfed.org", 30),
         ("market-coinmetrics", "CoinMetricsUrl", "https://community-api.coinmetrics.io", 60),
+        ("market-bitview", "BitviewUrl", "https://bitview.space", 60),
         ("market-ishares", "IsharesUrl", "https://www.ishares.com", 60),
         ("market-coingecko", "CoinGeckoUrl", "https://api.coingecko.com", 20),
         ("market-gdelt", "GdeltUrl", "https://api.gdeltproject.org", 60),
@@ -275,6 +335,7 @@ public static class MarketSourceExtensions
         static HttpClient Client(IServiceProvider sp, string name) => sp.GetRequiredService<IHttpClientFactory>().CreateClient(name);
         foreach (var (id, codes, revised) in Fred) services.AddScoped<IMarketSource>(sp => new FredBundle(Client(sp, "market-fred"), id, codes, revised));
         services.AddScoped<IMarketSource>(sp => new CoinMetricsOnChain(Client(sp, "market-coinmetrics")));
+        services.AddScoped<IMarketSource>(sp => new BitviewAddresses(Client(sp, "market-bitview")));
         services.AddScoped<IMarketSource>(sp => new CoinMetricsAltcoins(Client(sp, "market-coinmetrics")));
         services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), "ibit", 333011, "https://www.ishares.com/us/products/333011/", MarketIds.IbitNav, MarketIds.IbitShares, MarketIds.IbitBitcoin));
         services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), "urth", 239696, "https://www.ishares.com/us/products/239696/", MarketIds.WorldEtf));

@@ -13,7 +13,7 @@
 
 @if (view(); as v) {
   @if (ready()) {
-    <ks-key-figures [view]="v" />
+    <ks-key-figures [view]="live()!" />
     <nav class="jump" aria-label="Schaubilder" i18n-aria-label="@@btc.jump">
       <button matButton (click)="scrollTo('zyklus')" i18n="@@btc.navCycle">Zyklus</button>
       <button matButton (click)="scrollTo('bewertung')" i18n="@@btc.navValue">Bewertung und Trend</button>
@@ -21,7 +21,7 @@
       <button matButton (click)="scrollTo('hebel')" i18n="@@btc.navLeverage">Liquidationen</button>
     </nav>
 
-    <div id="zyklus" class="group"><ks-cycle-spiral [view]="v" /><ks-cycle-comparison [view]="v" /></div>
+    <div id="zyklus" class="group"><ks-cycle-spiral [view]="v" [price]="live()!.price" /><ks-cycle-comparison [view]="v" /></div>
 
     <div id="bewertung" class="group">
       <p class="muted small" i18n="@@btc.zoomHint">Tipp: Im Schaubild ziehen oder die Griffe darunter verschieben, um hineinzuzoomen. Ein Klick auf einen Namen in der Legende blendet die Linie aus, ein Doppelklick ins Schaubild stellt alles zurück.</p>

@@ -1,4 +1,4 @@
-<ks-chart-card heading="Zinspolitik der USA" i18n-heading="@@btc.fed" [reading]="reading()" [source]="source()" i18n-help="@@btc.fedHelp"
+<ks-chart-card heading="Zinspolitik der USA" i18n-heading="@@btc.fed" [reading]="reading()" [overlay]="overlay()" [source]="source()" i18n-help="@@btc.fedHelp"
   help="Die US-Notenbank (Fed) legt ein Zielband für den Leitzins fest. Niedrige Zinsen und Senkungen machen riskantere Anlagen wie Bitcoin meist attraktiver, steigende Zinsen bremsen sie. Beide Schaubilder zeigen denselben Zeitraum untereinander, damit sich die Bewegungen vergleichen lassen.">
   <ks-time-chart label="Obere Grenze des US-Leitzinses in Prozent" [lines]="rate()" [start]="view().start" [days]="days" [(choice)]="choice" [height]="220" [format]="percent" />
   <h3 i18n="@@btc.fedPrice">Bitcoin im selben Zeitraum</h3>

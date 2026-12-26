@@ -153,17 +153,20 @@ Der Reiter zeigt, wo Bitcoin im Zyklus steht: oben Kurs und Zyklus-Barometer, da
 - **zoomen:** mit der Maus im Schaubild ziehen, die Griffe der Leiste darunter verschieben, zwei Finger auf dem Handy oder Strg und Mausrad. Mit der Tastatur `+`, `−`, `0`
   (zurück) und Umschalt + Pfeiltasten. Doppelklick stellt den Anfang wieder her.
 
+**Zyklen vergleichen:** „Zyklen übereinander“ legt bei jedem Indikator die letzten vier Zyklen übereinander, ab Halving, Tief oder Hoch. Der laufende ist die dicke Linie, „heute“ markiert den Tag.
+In der Spirale hebt ein Klick auf einen Zeitraum diesen Zyklus hervor.
+
 Mit der Steuer hat der Bereich nichts zu tun, und er ist keine Empfehlung. Quellen und Rechenweg: `docs/09-bitcoin.md`.
 
 ## 10. Cockpit
 
 Der Reiter zeigt dein gesamtes Vermögen. Krypto und Wertpapiere kommen aus deinen Konten. Über „Besitz eintragen“ ergänzt du den Rest, zum Beispiel Tagesgeld, Immobilie, Gold oder einen Kredit.
-Bei Wertpapieren gilt der Kurs deines letzten Kaufs oder Verkaufs; über den Stift trägst du den heutigen ein. Der Verlauf beginnt mit dem ersten Tag der Nutzung. Mit der Steuer hat das
+Die Kurse deiner Coins laufen mit („Live“). Fonds auf einen Coin folgen geschätzt dessen Kurs. Bei anderen Wertpapieren gilt der Kurs deines letzten Kaufs oder Verkaufs; über den Stift trägst du den heutigen ein. Der Verlauf beginnt mit dem ersten Tag der Nutzung. Mit der Steuer hat das
 Cockpit nichts zu tun. Einzelheiten: `docs/10-cockpit.md`.
 
 ## 11. Markt
 
-Der Reiter sammelt, was gerade auf Bitcoin wirkt: Käufe großer Anleger, Zinsen und Geldmenge, US-Wirtschaft, Aktienmarkt, Altcoins und Schlagzeilen. Oben steht die Lage in einem Satz.
+Der Reiter sammelt, was gerade auf Bitcoin wirkt: Käufe großer Anleger, wie viele Bitcoin Wale und Kleinanleger halten, Zinsen und Geldmenge, US-Wirtschaft, Aktienmarkt, Altcoins und Schlagzeilen. Oben steht die Lage in einem Satz.
 „Günstig“ und „ungünstig“ geben wieder, wie ein Wert üblicherweise gelesen wird. „Was bedeutet das?“ erklärt ihn und sagt, wie es Bitcoin früher in ähnlicher Lage erging.
 „Schaubilder anzeigen“ öffnet die Verläufe. Beim ersten Öffnen lädt die App viele Jahre an Daten, das dauert etwa eine Minute. Quellen, Grenzwerte und Rechenweg: `docs/11-markt.md`.
 

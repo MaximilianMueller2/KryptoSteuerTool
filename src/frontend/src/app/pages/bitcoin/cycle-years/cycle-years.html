@@ -1,0 +1,13 @@
+<h3 i18n="@@btc.yearsTitle">So lief der Kurs in den einzelnen Jahren</h3>
+<div class="quarters" data-testid="cycle-years">
+  @for (q of quarters(); track q.title) {
+    <section [class.current]="q.current">
+      <h4>{{ q.title }}</h4>
+      <ul>
+        @for (y of q.years; track y.year) {
+          <li><span>{{ y.year }}@if (y.running) { &ngsp;<span class="muted" i18n="@@btc.soFar">(bisher)</span> }</span><strong [class.up]="y.up" [class.down]="!y.up">{{ y.text }}</strong></li>
+        }
+      </ul>
+    </section>
+  }
+</div>

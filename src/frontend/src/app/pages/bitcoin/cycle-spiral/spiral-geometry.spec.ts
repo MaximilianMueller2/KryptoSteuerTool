@@ -21,6 +21,11 @@ describe('Zyklus-Spirale', () => {
     expect(g.rings().map((r) => r.exp)).toEqual([-1, 0, 1, 2, 3, 4, 5]);
   });
 
+  it('trennt die Umdrehungen und zeichnet jeden Tag genau einmal', () => {
+    const turns = new SpiralGeometry(bitcoinView()).turns();
+    expect(turns.map((t) => [t.from, t.to, t.current])).toEqual([[2021, 2024, false], [2025, 2028, true]]);
+  });
+
   it('findet den Tag unter dem Zeiger', () => {
     const g = new SpiralGeometry(bitcoinView());
     const p = g.at(500);

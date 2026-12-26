@@ -9,6 +9,10 @@ public static class MarketIds
     public const string WorldEtf = "urth-nav", TechEtf = "iyw-nav";
     public const string ExchangeSupply = "btc-exchange-supply", Mvrv = "btc-mvrv";
     public const string DominanceBitcoin = "dominance-btc", DominanceEther = "dominance-eth", DominanceStable = "dominance-stable", AltcoinSeason = "altcoin-season";
+    /// <summary>Alle Bitcoin auf Adressen ab 1.000 BTC und auf Adressen unter 1 BTC.</summary>
+    public const string WhaleSupply = "btc-held-whales", SmallSupply = "btc-held-small";
+    /// <summary>Alle Adressen mit Guthaben.</summary>
+    public const string Addresses = "btc-addresses";
     public const string Treasuries = "treasuries-btc";
 
     public const string Growth = "fred-A191RL1Q225SBEA", Debt = "fred-GFDEGDQ188S", Cpi = "fred-CPIAUCSL", Unemployment = "fred-UNRATE", RecessionRisk = "fred-RECPROUSM156N",
@@ -65,9 +69,16 @@ public sealed record Evidence(int Days, double UpShare, double UsualShare, int E
 /// <param name="Tone">Übliche Lesart für Bitcoin: 1 günstig, 0 neutral, -1 ungünstig; <c>null</c> nur zur Einordnung.</param>
 public sealed record MarketSignal(string Id, string Area, string Name, string Reading, int? Tone, string Why, Evidence? Evidence);
 
+/// <summary>Adressen einer Größenklasse und was sie zusammen halten, heute und vor 30 Tagen.</summary>
+/// <param name="From">Untergrenze in BTC.</param>
+/// <param name="To">Obergrenze in BTC; <c>null</c> nach oben offen.</param>
+/// <param name="Bitcoin"><c>null</c>, wenn der Bestand nicht bekannt ist.</param>
+public sealed record HolderClass(decimal From, decimal? To, int Addresses, int AddressesBefore, decimal? Bitcoin, decimal? BitcoinBefore);
+
 public enum CyclePhase { Recovery, Expansion, Slowdown, Contraction }
 
 /// <param name="Phase">Konjunkturphase der USA nach dem OECD-Frühindikator; <c>null</c> ohne Daten.</param>
 public sealed record MarketView(
     DateOnly Start, IReadOnlyDictionary<string, SeriesView> Series, IReadOnlyList<MarketSignal> Signals, CyclePhase? Phase,
-    TreasuryList? Treasuries, IReadOnlyList<NewsItem> News, IReadOnlyList<SourceStatus> Sources, bool Refreshing);
+    TreasuryList? Treasuries, IReadOnlyList<NewsItem> News, IReadOnlyList<SourceStatus> Sources, bool Refreshing,
+    IReadOnlyList<HolderClass> Holders, IReadOnlyList<CycleExtreme> Extremes, IReadOnlyList<DateOnly> Halvings);

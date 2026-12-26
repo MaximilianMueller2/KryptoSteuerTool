@@ -7,15 +7,21 @@ namespace KryptoSteuer.Application.Wealth;
 public enum WealthBasis { Exchange, Bookings, Manual }
 
 /// <summary>Kurs eines Wertpapiers mit dem Tag, für den er gilt.</summary>
-public sealed record Quote(decimal EurPrice, DateOnly Day);
+/// <param name="AtUtc">Genauer Zeitpunkt, wenn der Kurs aus einem Kauf oder Verkauf stammt.</param>
+public sealed record Quote(decimal EurPrice, DateOnly Day, DateTimeOffset? AtUtc = null);
+
+/// <summary>Letzter Kurs eines Produkts, das einen Coin abbildet; gesucht ist der Kurs des Coins zur selben Zeit.</summary>
+public sealed record CoinQuote(Guid AssetId, string Coin, DateTimeOffset AtUtc);
 
 /// <param name="ValueEur"><c>null</c>, wenn kein Kurs bekannt ist (nie 0).</param>
 /// <param name="ValuedOn">Tag des Werts, wenn er nicht von heute ist.</param>
 /// <param name="CostEur">Gezahlter Betrag für genau diese Menge; <c>null</c>, wenn er nicht sicher bekannt ist.</param>
+/// <param name="Coin">Coin, dessen aktueller Kurs den Wert bestimmt.</param>
+/// <param name="CoinPerUnit">So viele Coins ist eine Einheit wert: 1 bei Coins, geschätzt bei Produkten auf einen Coin.</param>
 /// <param name="Uncertain">Es gibt ungeprüfte Buchungen (z. B. Kapitalmaßnahmen), die Menge kann abweichen.</param>
 public sealed record WealthPosition(
     WealthClass Class, string Name, string? Symbol, Guid? AccountId, string? Account, decimal? Quantity, decimal? PriceEur, decimal? ValueEur, DateOnly? ValuedOn,
-    decimal? CostEur, WealthBasis Basis, bool Uncertain = false, Guid? AssetId = null, Guid? PossessionId = null);
+    decimal? CostEur, WealthBasis Basis, bool Uncertain = false, Guid? AssetId = null, Guid? PossessionId = null, string? Coin = null, decimal? CoinPerUnit = null);
 
 /// <param name="ValueEur">Summe der Positionen mit bekanntem Wert; bei Schulden negativ.</param>
 /// <param name="WithoutValue">Namen der Positionen ohne bekannten Kurs.</param>
@@ -33,11 +39,13 @@ public sealed record WealthView(
 /// <summary>Alles, was der <see cref="WealthBuilder"/> braucht.</summary>
 /// <param name="Live">Kontostände der erreichbaren Börsen; sie ersetzen den Bestand laut Buchungen.</param>
 /// <param name="LivePrice">Aktueller EUR-Kurs eines Coins oder <c>null</c>.</param>
+/// <param name="CoinThen">Kurs des Coins zur Zeit des letzten Kurses, je Wertpapier aus <see cref="WealthBuilder.CoinQuotes"/>.</param>
 /// <param name="Quotes">Von Hand eingetragene Kurse von Wertpapieren.</param>
 public sealed record WealthInput(
     IReadOnlyList<Account> Accounts, TaxEngineResult Ledger, IReadOnlyList<Transaction> Transactions, IReadOnlyDictionary<Guid, Asset> Assets,
     IReadOnlyDictionary<Guid, IReadOnlyDictionary<string, decimal>> Live, Func<string, decimal?> LivePrice,
-    IReadOnlyDictionary<Guid, Quote> Quotes, IReadOnlyList<Possession> Possessions);
+    IReadOnlyDictionary<Guid, Quote> Quotes, IReadOnlyList<Possession> Possessions,
+    IReadOnlyDictionary<Guid, decimal>? CoinThen = null);
 
 public interface IWealthStore
 {

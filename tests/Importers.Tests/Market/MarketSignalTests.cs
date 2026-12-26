@@ -46,6 +46,32 @@ public class MarketSignalTests
     }
 
     [Theory]
+    [InlineData(1_020_000, 1, "2,0\u00A0% mehr als")]
+    [InlineData(980_000, -1, "2,0\u00A0% weniger als")]
+    [InlineData(1_000_100, 0, "so viel wie")]
+    public void Stocken_grosse_Adressen_auf_gilt_das_als_guenstig(int now, int tone, string text)
+    {
+        var signal = Build((MarketIds.WhaleSupply, [new(Today.AddDays(-60), 1_000_000), new(Today.AddDays(-5), now)])).Single(s => s.Id == "whales");
+        signal.Tone.Should().Be(tone);
+        signal.Reading.Should().Contain(text);
+    }
+
+    [Fact]
+    public void Groessenklassen_nennen_Anzahl_Bestand_und_den_Stand_vor_30_Tagen()
+    {
+        var series = HolderClasses.All.SelectMany(c => new (string, SeriesPoint[])[]
+        {
+            (HolderClasses.Count(c.From), [new(Today.AddDays(-30), 5), new(Today, 7)]), (HolderClasses.Supply(c.From), [new(Today.AddDays(-30), 50), new(Today, 40)]),
+        }).Append((MarketIds.Addresses, [new(Today.AddDays(-30), 100), new(Today, 200)])).ToDictionary(s => s.Item1, s => (IReadOnlyList<SeriesPoint>)s.Item2);
+
+        var classes = HolderClasses.Build(series);
+
+        classes[0].Should().Be(new HolderClass(10_000, null, 7, 5, 40, 50));
+        classes[^1].Should().Be(new HolderClass(0, 0.01m, 200 - 7 * 7, 100 - 7 * 5, null, null), "der Rest aller Adressen");
+        HolderClasses.Build(new Dictionary<string, IReadOnlyList<SeriesPoint>>()).Should().BeEmpty();
+    }
+
+    [Theory]
     [InlineData(20, 1, "extreme Angst")]
     [InlineData(50, 0, "neutral")]
     [InlineData(80, -1, "extreme Gier")]

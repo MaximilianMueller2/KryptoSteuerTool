@@ -16,6 +16,9 @@ export interface NewsItem { title: string; url: string; source: string; atUtc: s
 export interface TreasuryList { total: number; holders: { name: string; country: string; bitcoin: number }[] }
 export interface MarketSource { id: string; provider: string; website: string; checkedAtUtc: string | null; error: string | null }
 
+/** Adressen einer Größenklasse heute und vor 30 Tagen; `to` ist `null` nach oben offen, `bitcoin` `null` ohne bekannten Bestand. */
+export interface HolderClass { from: number; to: number | null; addresses: number; addressesBefore: number; bitcoin: number | null; bitcoinBefore: number | null }
+
 export interface MarketView {
   start: string;
   series: Record<string, SeriesView>;
@@ -25,6 +28,9 @@ export interface MarketView {
   sources: MarketSource[];
   /** Es werden gerade Daten nachgeladen. */
   refreshing: boolean;
+  holders: HolderClass[];
+  extremes: { day: string; isTop: boolean }[];
+  halvings: string[];
 }
 
 @Injectable({ providedIn: 'root' })

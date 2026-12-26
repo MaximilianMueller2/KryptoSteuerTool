@@ -61,6 +61,10 @@ public static class MarketSignals
         else Add("exchange", Investors, "Bitcoin auf Börsen", MarketMath.PercentChange(Daily(MarketIds.ExchangeSupply), 90),
             v => $"Der Bestand auf den Börsen ist in 90 Tagen um {P(Math.Abs(v))} {(v < 0 ? "gesunken" : "gestiegen")}.", v => Step(-v, 1, -1), exchangeWhy);
 
+        Add("whales", Investors, "Große Adressen (Wale)", MarketMath.PercentChange(Daily(MarketIds.WhaleSupply), 30),
+            v => $"Adressen mit mindestens 1.000 BTC halten {(Math.Abs(v) < 0.05 ? "so viel wie" : $"{P(Math.Abs(v))} {(v < 0 ? "weniger" : "mehr")} als")} vor 30 Tagen.", v => Step(v, 1, -1),
+            "Stocken große Adressen auf, gilt das als gutes Zeichen. Darunter sind aber auch Börsen und Fonds, die viele Kunden bündeln: Ziehen Kunden ihre Coins ab, sieht das hier wie ein Verkauf aus.");
+
         // Bewertung und Zyklus
         Add("mvrv", Valuation, "Kurs im Vergleich zum Einstand (MVRV)", Daily(MarketIds.Mvrv),
             v => v >= 1 ? $"Der Kurs liegt beim {N(v, 2)}-Fachen des durchschnittlichen Einstandskurses aller Bitcoin." : $"Der Kurs liegt {P((1 - v) * 100)} unter dem durchschnittlichen Einstandskurs aller Bitcoin.",
