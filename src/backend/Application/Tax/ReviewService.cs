@@ -30,7 +30,7 @@ public sealed class ReviewException(string message) : Exception(message);
 /// Review-Queue: zeigt die offenen Befunde der Steuer-Engine und speichert Entscheidungen des Nutzers als Overrides mit Audit-Log.
 /// Rohdaten und Buchungen bleiben unverändert.
 /// </summary>
-public sealed class ReviewService(IReviewStore store, TaxRunService taxRuns, ITaxDataStore taxData, IAccountRepository accounts, TimeProvider clock)
+public sealed class ReviewService(IReviewStore store, TaxRunService taxRuns, IAccountRepository accounts, TimeProvider clock)
 {
     public const string ActionOwnTransfer = "transfer-to-own-account";
     public const string ActionAcknowledge = "acknowledge";
@@ -44,7 +44,7 @@ public sealed class ReviewService(IReviewStore store, TaxRunService taxRuns, ITa
             ? await taxRuns.ComputeAsync(new TaxRunRequest { Year = y }, cancellationToken, throughYearEnd: true)
             : await taxRuns.ComputeAsync(new TaxRunRequest { Year = clock.GetUtcNow().Year }, cancellationToken);
         var transactions = computed.Input.Transactions.ToDictionary(t => t.Id);
-        var symbols = (await taxData.GetAssetsAsync(cancellationToken)).ToDictionary(a => a.Id, a => a.Symbol);
+        var symbols = computed.Input.Assets;
         var names = (await accounts.ListAsync(cancellationToken)).ToDictionary(a => a.Id, a => a.Name);
         var open = computed.Result.Findings.Select(f =>
         {
@@ -55,7 +55,7 @@ public sealed class ReviewService(IReviewStore store, TaxRunService taxRuns, ITa
             var account = f.AccountId ?? tx?.AccountId;
             return new ReviewItemView($"{f.Kind}:{f.TransactionId?.ToString() ?? f.AssetId?.ToString() ?? "-"}", f.Kind, f.Message,
                 f.TransactionId, f.AssetId, f.AccountId, f.TaxYear, ActionsFor(f.Kind),
-                asset is { } a ? symbols.GetValueOrDefault(a) : null, leg?.Amount, tx?.TimestampUtc, account is { } n ? names.GetValueOrDefault(n) : null);
+                asset is { } a ? symbols.GetValueOrDefault(a)?.Symbol : null, leg?.Amount, tx?.TimestampUtc, account is { } n ? names.GetValueOrDefault(n) : null);
         }).ToList();
         var decisions = (await store.GetDecisionsAsync(cancellationToken))
             .Select(d => new DecisionView(d.TransactionId, d.Kind, d.TargetAccountId, d.Note, d.CreatedAtUtc)).ToList();
