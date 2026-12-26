@@ -334,7 +334,7 @@ export interface ConnectionStatus {
 }
 
 /** Börsen, die sich über eine API abrufen lassen. */
-export type ApiProviderKey = 'bitget' | 'bitvavo';
+export type ApiProviderKey = 'bitget' | 'bitvavo' | 'bybit';
 
 /** Stand einer angebundenen Börse; `error` nennt den Grund, wenn der letzte Abruf gescheitert ist. */
 export interface Connection {

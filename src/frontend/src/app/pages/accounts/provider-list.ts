@@ -62,7 +62,7 @@ const wallet = make('Wallet', 'Öffentliche Wallet-Adresse', ADDRESS);
  * (Stand Dezember 2026, siehe docs/04-importe.md); wo kein Weg belegt ist, bleibt `steps` leer, statt etwas zu raten.
  */
 export const PROVIDERS: Provider[] = [
-  // Diese Anbieter liest die App direkt.
+  // Diese Anbieter liest die App direkt oder ruft sie ab.
   broker({
     name: 'Trade Republic', platform: 'TradeRepublic', country: 'DE', logo: 'trade-republic', aliases: ['TR'],
     identifierLabel: 'Depot- oder Kundennummer',
@@ -112,16 +112,24 @@ export const PROVIDERS: Provider[] = [
     steps: ['Auf der Website anmelden (in der App geht es nicht) und den Transaktionsverlauf öffnen.', 'Oben rechts auf „Exportieren“ und die CSV mit dem gesamten Verlauf wählen.'],
     help: 'https://support.bitvavo.com/hc/en-us/articles/24858391166097-How-can-I-view-and-download-my-transaction-history-and-balance-statement',
   }),
-
-  // Börsen, deren Buchungen über die allgemeine Vorlage kommen.
   exchange({
-    name: 'Bybit', country: 'AT', logo: 'bybit', aliases: ['Bybit EU', 'By Bit'], foreignApi: true,
+    name: 'Bybit', country: 'AT', logo: 'bybit', aliases: ['Bybit EU', 'By Bit'],
     identifierLabel: 'UID',
-    identifierHint: 'Auf der Website mit der Maus auf das Profilsymbol oben rechts gehen; die UID steht im Menü.',
+    identifierHint: 'Wird automatisch übernommen, sobald ein API-Key hinterlegt ist. Sonst auf der Website mit der Maus auf das Profilsymbol oben rechts gehen; die UID steht im Menü.',
+    api: {
+      key: 'bybit', passphrase: false,
+      steps: [
+        'Auf der Website über das Profilsymbol „API“ öffnen und einen neuen Key anlegen. Wähle „System-generated API Keys“.',
+        'Als Verwendung „API Transaction“ und als Recht „Read-Only“ wählen. Dann alle Bereiche anhaken, damit keine Buchung fehlt. Bietet dir bybit.eu das nicht an, nimm den Weg per Datei.',
+        'Key und Secret gleich kopieren und hier eintragen; das Secret zeigt Bybit nur einmal. Ohne feste IP-Adresse läuft der Key nach drei Monaten ab.',
+      ],
+    },
     steps: ['Auf der Website unter „Assets“ das „Unified Trading Account“ öffnen.', 'Dort „History Records“, dann „Transaction Log“ und „Export“ wählen (CSV).'],
     help: 'https://www.bybit.com/en/help-center/article/How-to-Self-Export-Account-Data',
-    note: 'bybit.eu (Wien) und das frühere bybit.com sind getrennte Plattformen. Warst du auf beiden, lege zwei Konten an und hole von beiden den Export.',
+    note: 'bybit.eu (Wien) und das frühere bybit.com sind getrennte Plattformen. Warst du auf beiden, lege zwei Konten an, jedes mit eigenem Key. Der Abruf reicht zwei Jahre zurück; Älteres kommt über den Export.',
   }),
+
+  // Börsen, deren Buchungen über die allgemeine Vorlage kommen.
   exchange({
     name: 'Binance', logo: 'binance', foreignApi: true,
     identifierLabel: 'Nutzer-ID (UID)',

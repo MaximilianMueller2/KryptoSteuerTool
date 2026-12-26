@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using KryptoSteuer.Api.Exchanges;
 using KryptoSteuer.Importers.Bitvavo;
+using KryptoSteuer.Importers.Bybit;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -29,6 +30,31 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
                 ? "[{\"symbol\":\"BTC\",\"available\":\"0.5\",\"inOrder\":\"0\"},{\"symbol\":\"EUR\",\"available\":\"100\",\"inOrder\":\"0\"},{\"symbol\":\"NEUCOIN\",\"available\":\"7\",\"inOrder\":\"0\"}]"
                 : "{\"items\":[{\"transactionId\":\"d1\",\"executedAt\":\"2026-02-01T08:00:00Z\",\"type\":\"deposit\",\"receivedCurrency\":\"BTC\",\"receivedAmount\":\"0.5\"}],\"currentPage\":1,\"totalPages\":1,\"maxItems\":100}";
             return Task.FromResult(JsonDocument.Parse(body).RootElement.Clone());
+        }
+    }
+
+    /// <summary>Kennt den Key nur auf bybit.com und liefert eine Ausführung am Spotmarkt.</summary>
+    private sealed class ScriptedBybit : IBybitClientFactory
+    {
+        public IBybitClient Create(BybitCredentials credentials, BybitSite site) => new Client(site);
+
+        private sealed class Client(BybitSite site) : IBybitClient
+        {
+            public Task<JsonElement> GetAsync(string path, IReadOnlyList<KeyValuePair<string, string>> query, CancellationToken cancellationToken)
+            {
+                if (site != BybitSite.Global) throw new BybitApiException("10003", "Der API-Key ist hier unbekannt.");
+                var at = DateTimeOffset.UtcNow.AddHours(-1).ToUnixTimeMilliseconds();
+                string Row(string coin, string change) =>
+                    $"{{\"id\":\"1\",\"symbol\":\"BTCEUR\",\"category\":\"spot\",\"type\":\"TRADE\",\"transactionTime\":\"{at}\",\"currency\":\"{coin}\",\"tradePrice\":\"60000\",\"fee\":\"0\",\"change\":\"{change}\",\"tradeId\":\"t1\"}}";
+                var newest = query.Any(q => q.Key == "endTime" && long.Parse(q.Value) > at);
+                return Task.FromResult(JsonDocument.Parse(path switch
+                {
+                    "/v5/user/query-api" => "{\"readOnly\":0,\"uta\":1,\"userID\":4711}",
+                    "/v5/account/transaction-log" when newest => $"{{\"list\":[{Row("BTC", "0.01")},{Row("EUR", "-600")}]}}",
+                    "/v5/account/wallet-balance" => "{\"list\":[{\"coin\":[{\"coin\":\"BTC\",\"walletBalance\":\"0.01\"}]}]}",
+                    _ => "{}",
+                }).RootElement.Clone());
+            }
         }
     }
 
@@ -60,6 +86,7 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
             builder.ConfigureServices(services =>
             {
                 services.AddSingleton<IBitvavoClientFactory>(_bitvavo);
+                services.AddSingleton<IBybitClientFactory>(new ScriptedBybit());
                 services.AddSingleton<ILivePriceSource>(new FixedPrices());
             });
         });
@@ -128,6 +155,26 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
         account.GetProperty("withoutPrice").EnumerateArray().Select(e => e.GetString()).Should().Equal("NEUCOIN");
         account.GetProperty("items").EnumerateArray().Select(e => e.GetProperty("asset").GetString()).Should().Equal("BTC", "EUR", "NEUCOIN");
         view.GetProperty("eurPrices").GetProperty("BTC").GetDecimal().Should().Be(80000m);
+    }
+
+    [Fact]
+    public async Task Bybit_erkennt_die_Plattform_uebernimmt_die_UID_und_holt_Buchungen()
+    {
+        await using var app = App(autoRefresh: false);
+        using var client = app.CreateClient();
+        var created = await client.PostAsJsonAsync("/api/accounts", new { name = "Bybit", type = "Exchange", platform = "Bybit", country = "AT" });
+        var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        var saved = await client.PutAsJsonAsync($"/api/accounts/{id}/bybit", new { apiKey = "KEY-123", secret = "SECRET-456" });
+        saved.EnsureSuccessStatusCode();
+        var text = await saved.Content.ReadAsStringAsync();
+        text.Should().Contain("bybit.com").And.Contain("mehr als lesen").And.NotContain("KEY-123").And.NotContain("SECRET-456");
+        (await client.GetFromJsonAsync<JsonElement>("/api/accounts"))[0].GetProperty("identifier").GetString().Should().Be("UID 4711");
+
+        var sync = await (await client.PostAsync($"/api/accounts/{id}/bybit/sync", null)).Content.ReadFromJsonAsync<JsonElement>();
+        sync.GetProperty("import").GetProperty("new").GetInt32().Should().Be(1);
+        sync.GetProperty("balanceMismatches").EnumerateArray().Select(m => m.GetProperty("symbol").GetString()).Should().Equal("EUR");
+        (await client.GetFromJsonAsync<JsonElement>("/api/ledger"))[0].GetProperty("hints")[0].GetString().Should().Contain("liefert die API nicht", "bybit.com reicht nur zwei Jahre zurück");
     }
 
     [Fact]

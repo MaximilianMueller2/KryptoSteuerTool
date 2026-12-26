@@ -68,7 +68,7 @@ Alle anderen Börsen, Broker und Wallets legst du mit **„Konto anlegen“** an
 3. **Anleitung daneben lesen:** wo deine Kennung (UID, Kunden- oder Depotnummer) steht, wie du an die CSV mit allen Buchungen kommst und ob die App die Buchungen per API selbst abrufen kann.
    Menüs ändern sich; der Link führt zur Hilfeseite des Anbieters. Für Anbieter, deren Datei die App noch nicht kennt, lädst du dort eine Vorlage samt Beispielen herunter.
 
-Solange ein Konto leer ist, steht die Anleitung offen am Konto, bei Bitget und Bitvavo samt den Feldern für den API-Key. Bei Wallets trägst du nur die **öffentliche** Adresse ein, niemals die Seed-Phrase.
+Solange ein Konto leer ist, steht die Anleitung offen am Konto, bei Bitget, Bitvavo und Bybit samt den Feldern für den API-Key. Bei Wallets trägst du nur die **öffentliche** Adresse ein, niemals die Seed-Phrase.
 Fehlt etwas fürs Finanzamt, steht am Konto genau ein Knopf dafür, z. B. „UID ergänzen“ oder bei einem Broker „Depotnummer ergänzen“ (eine Kunden-ID ist dort nicht nötig). Der Stift ändert Name, Art, Land,
 Kennung und Unterkonto; der Anbieter bleibt fest, weil Importe und der automatische Abruf an ihm hängen.
 
@@ -95,12 +95,12 @@ So genügt bei Bitget **ein** vollständiger CSV-Export (Bitget erlaubt nur weni
 wann spätestens du wieder abrufen musst, und warnt rot, wenn zwischen zwei Abrufen eine Lücke entstanden ist; schließen lässt sich eine solche
 Lücke nur mit einem CSV-Export, der den Zeitraum enthält. Bei Trade Republic und Scalable (ohne automatischen Abruf) lädst du einfach immer den neuesten Export hoch.
 
-**Von selbst aktuell:** Ist bei Bitget oder Bitvavo ein API-Key hinterlegt, holt die App neue Buchungen beim Start, beim Öffnen und einmal täglich. Oben steht so lange
+**Von selbst aktuell:** Ist bei Bitget, Bitvavo oder Bybit ein API-Key hinterlegt, holt die App neue Buchungen beim Start, beim Öffnen und einmal täglich. Oben steht so lange
 „Konten werden aktualisiert …“. Am Konto siehst du den **Kontostand direkt von der Börse** mit ungefährem Euro-Wert; klappt ein Abruf nicht, steht dort der Grund.
 „Wert heute“ in der Bestandstabelle ist nur ein Richtwert und wird nicht für die Steuer verwendet.
 „Lückenlos bis“ ist bei Dateien vorsichtig gerechnet: die letzte Buchung der Datei, weil das Exportdatum nicht in der Datei steht.
 
-Bei Bitget und Bitvavo verbindest du dort auch die API („Buchungen automatisch abrufen (API)“ im Konto aufklappen); bei Bitget wird die UID dabei als Kennung übernommen. Darunter steht dein
+Bei Bitget, Bitvavo und Bybit verbindest du dort auch die API („Buchungen automatisch abrufen (API)“ im Konto aufklappen); bei Bitget und Bybit wird die UID dabei als Kennung übernommen. Darunter steht dein
 heutiger Bestand mit Kaufkosten und dem Datum, ab dem ein Verkauf steuerfrei ist. **Löschen** gibt es nur für Konten ohne Buchungen, z. B. ein
 versehentlich doppelt angelegtes Konto.
 
@@ -112,6 +112,7 @@ versehentlich doppelt angelegtes Konto.
 | Bitget komplett | Sammelexport aus dem Bitget-Webzugang: das ZIP unverändert hochladen (Spot und USDT-M-Futures) |
 | Bitget Futures | Bitget: Transaktionsverlauf der USDT-M-Futures als CSV exportieren. Ist der Zeitraum je Export begrenzt, mehrere Dateien nacheinander importieren (Überschneidungen sind unkritisch) |
 | Bitget API | Reiter **Konten**, beim Bitget-Konto: API-Key mit **nur Leserechten** anlegen und eintragen, dann „Jetzt abrufen“ |
+| Bybit API | Reiter **Konten**, beim Bybit-Konto: auf der Website einen Key vom Typ „System-generated“ mit „API Transaction“ und „Read-Only“ anlegen, alle Bereiche anhaken und eintragen. Reicht zwei Jahre zurück; ohne feste IP-Adresse nach drei Monaten erneuern |
 | Bitvavo API | Reiter **Konten**, beim Bitvavo-Konto: API-Key **nur mit Leserecht** anlegen und eintragen |
 | Scalable Capital | Im Webzugang die Transaktionen als CSV exportieren (Aufbau noch nicht mit einer echten Datei geprüft; Zahlen bitte vergleichen) |
 | Bitvavo | Im Webzugang (nicht in der App): Profil → Transaktionsverlauf → Exportieren → CSV, am besten „Gesamter Verlauf“ |
