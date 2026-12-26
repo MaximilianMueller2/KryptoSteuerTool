@@ -1,0 +1,21 @@
+<div class="targets">
+  @for (a of others(); track a.id) {
+    <button type="button" class="target" [class.selected]="target() === a.id" (click)="target.set(a.id)" [attr.data-testid]="'target-' + a.name">{{ a.name }}</button>
+  }
+  <button type="button" class="target" [class.selected]="target() === newAccount" (click)="target.set(newAccount)" data-testid="target-new">
+    <mat-icon>add</mat-icon> <ng-container i18n="@@reviewStep.newWallet">Anderes eigenes Wallet</ng-container>
+  </button>
+</div>
+<div class="row">
+  @if (target() === newAccount) {
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label i18n="@@reviewStep.newName">Name, z. B. Ledger oder MetaMask</mat-label>
+      <input matInput [ngModel]="newName()" (ngModelChange)="newName.set($event)" name="newName" data-testid="new-name" />
+    </mat-form-field>
+  }
+  <button matButton="filled" type="button" [disabled]="busy() || !ready()" (click)="save()" data-testid="own-transfer">
+    <mat-icon>check</mat-icon> <ng-container i18n="@@reviewStep.confirm">Ging an mich</ng-container>
+  </button>
+</div>
+@if (error(); as e) { <p class="bad" role="alert" data-testid="error">{{ e }}</p> }
+<p class="muted small" i18n="@@reviewStep.otherwise">Verkauft, verschenkt oder verloren? Dann lass den Punkt offen und frage eine Steuerberatung.</p>

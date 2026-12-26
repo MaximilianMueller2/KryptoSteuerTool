@@ -1,0 +1,16 @@
+<p class="muted lead" i18n="@@return.inputsLead">Klappe auf, was auf dich zutrifft, und lass den Rest leer. Gespeichert wird von selbst.</p>
+@for (g of groups(); track g.title) {
+  <details class="group" [open]="$first" [attr.data-testid]="'group-' + g.area">
+    <summary><span class="grow"><strong>{{ g.title }}</strong><span class="muted">{{ g.lead }}</span></span>
+      @if (filled(g); as n) { <span class="chip ok" data-testid="filled">{{ n }} ausgefüllt</span> }
+      <mat-icon>expand_more</mat-icon></summary>
+    <div class="grid">
+      @for (f of g.fields; track f.key) {
+        <ks-amount-field [field]="f" [value]="values()[f.key]" (changed)="set(f.key, $event)" />
+      }
+      @if (g.fields[0].key === 'commuteDays') {
+        <mat-slide-toggle [checked]="values().commuteByCar !== false" (change)="changed.emit({ commuteByCar: $event.checked })" data-testid="in-commuteByCar" i18n="@@return.car">Ich fahre mit dem eigenen Auto</mat-slide-toggle>
+      }
+    </div>
+  </details>
+}

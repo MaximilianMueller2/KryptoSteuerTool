@@ -3,6 +3,7 @@ using KryptoSteuer.Application.Accounts;
 using KryptoSteuer.Application.Tax;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.TaxEngine.Model;
+using KryptoSteuer.TaxEngine.Time;
 using Microsoft.Extensions.Logging;
 
 namespace KryptoSteuer.Application.Prices;
@@ -34,8 +35,12 @@ public sealed class PriceFiller(
 
     private const int MaxRounds = 40;
     private const int Parallel = 4;
+    private static readonly TimeSpan MaxSwapDistance = TimeSpan.FromDays(3);
 
-    private sealed record Want(Guid AssetId, DateTimeOffset At, IReadOnlyList<Guid> Candidates, string? Platform);
+    private sealed record Want(Guid AssetId, DateTimeOffset At, IReadOnlyList<Guid> Candidates, string? Platform, Swap? Swap = null);
+
+    /// <summary>Tausch, aus dem sich der Kurs ableiten lässt: 1 Coin war <c>Ratio</c> des anderen wert.</summary>
+    private sealed record Swap(Guid Other, DateTimeOffset At, decimal Ratio);
 
     private sealed class Attempt
     {
@@ -131,7 +136,8 @@ public sealed class PriceFiller(
             // Stablecoins bewertet die EZB, nicht eine Börse.
             candidates = candidates.Where(c => !OpeningBalances.IsAutomatic(data.AssetsById[c])).ToList();
             if (candidates.Count > 0)
-                wants.TryAdd((asset, at), new Want(asset, at, candidates, f.AccountId is { } a ? platforms.GetValueOrDefault(a) : null));
+                wants.TryAdd((asset, at), new Want(asset, at, candidates, f.AccountId is { } a ? platforms.GetValueOrDefault(a) : null,
+                    f.Kind == FindingKind.UnknownAcquisition ? SwapOf(f, asset, at, data) : null));
         }
 
         return [.. wants.Values];
@@ -148,7 +154,35 @@ public sealed class PriceFiller(
             : [asset];
     }
 
+    /// <summary>
+    /// Umbenannte oder eingestellte Coins (z. B. FTM nach S) haben oft an keiner Börse mehr einen Kurs. Wurde der Bestand kurz darauf getauscht,
+    /// ergibt sich der Wert aus dem erhaltenen Coin.
+    /// </summary>
+    private static Swap? SwapOf(ReviewFinding f, Guid asset, DateTimeOffset at, TaxData data)
+    {
+        if (f.TransactionId is not { } id || data.TransactionsById.GetValueOrDefault(id) is not { } tx || (tx.TimestampUtc - at).Duration() > MaxSwapDistance) return null;
+        var main = tx.Legs.Where(l => !l.IsFee).ToList();
+        return main.SingleOrDefault(l => l.AssetId == asset && l.Direction == LegDirection.Out)?.Amount is { } given and > 0
+            && main.Where(l => l.AssetId != asset).ToList() is [{ Direction: LegDirection.In, Amount: > 0 } received] ? new Swap(received.AssetId, tx.TimestampUtc, received.Amount / given) : null;
+    }
+
     private async Task<Price?> FindAsync(Want want, TaxData data, Attempt attempt, CancellationToken cancellationToken)
+    {
+        if (await FindOnMarketsAsync(want, data, attempt, cancellationToken) is { } price) return price;
+        if (want.Swap is not { } swap) return null;
+        var other = data.PriceBook.Find(swap.Other, swap.At);
+        var found = other is null
+            ? await FindOnMarketsAsync(new Want(swap.Other, swap.At, [swap.Other], want.Platform), data, attempt, cancellationToken) : null;
+        if ((other?.EurPrice ?? found?.EurPrice) is not { } eur) return null;
+        var origin = (other?.Source ?? found!.Source).Replace(SourcePrefix, "", StringComparison.Ordinal);
+        return new Price
+        {
+            AssetId = want.AssetId, TimestampUtc = want.At, EurPrice = decimal.Round(eur * swap.Ratio, 18),
+            Source = $"{SourcePrefix}abgeleitet aus dem Tausch in {data.AssetsById[swap.Other].Symbol} am {BerlinTime.DateOf(swap.At):dd.MM.yyyy} ({origin})",
+        };
+    }
+
+    private async Task<Price?> FindOnMarketsAsync(Want want, TaxData data, Attempt attempt, CancellationToken cancellationToken)
     {
         var ordered = markets.OrderBy(m => !m.Platform.Equals(want.Platform, StringComparison.OrdinalIgnoreCase)).ToList();
         // Erst der genaue Zeitpunkt auf allen Wegen, dann der nächstliegende Kurs.

@@ -1,0 +1,23 @@
+<details class="more" data-testid="openings">
+  <summary><ng-container i18n="@@openings.title">Bestand vor deinem Export</ng-container> ({{ openings().length }})</summary>
+  <p class="muted" i18n="@@openings.lead">Diese Coins lagen schon auf dem Konto. So setzt die App sie an, und so steht es im Report.</p>
+  <ul>
+    @for (o of openings(); track o.accountId + o.assetId) {
+      <li [attr.data-testid]="'opening-' + o.symbol">
+        <div class="row">
+          <div class="grow">
+            <strong>{{ o.quantity | number: '1.0-8' }} {{ o.symbol }}</strong>&ngsp;<span class="muted">{{ o.account }}</span>
+            <div class="muted small">{{ o.costEur | number: '1.2-2' }} €, gekauft am {{ day(o.acquiredAtUtc) }} · {{ basis(o) }}</div>
+          </div>
+          @if (o.basis !== 'Automatic') {
+            <button matButton type="button" [disabled]="busy()" (click)="revoke(o)" data-testid="opening-revoke" i18n="@@openings.revoke">Zurücknehmen</button>
+          } @else if (editing() !== o) {
+            <button matButton type="button" (click)="editing.set(o)" data-testid="opening-edit" i18n="@@openings.edit">Ändern</button>
+          }
+        </div>
+        @if (editing() === o) { <ks-opening-form [accountId]="o.accountId" [assetId]="o.assetId" [heldAt]="o.heldAtUtc" (saved)="changed.emit()" /> }
+      </li>
+    }
+  </ul>
+  @if (error(); as e) { <p class="bad" role="alert">{{ e }}</p> }
+</details>

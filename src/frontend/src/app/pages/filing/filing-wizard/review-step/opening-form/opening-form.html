@@ -1,0 +1,15 @@
+<form class="row" (ngSubmit)="save()">
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label i18n="@@opening.date">Gekauft am</mat-label>
+    <input matInput type="date" name="date" [max]="heldOn()" [ngModel]="date()" (ngModelChange)="date.set($event ?? '')" data-testid="opening-date" />
+  </mat-form-field>
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label i18n="@@opening.cost">Insgesamt bezahlt</mat-label>
+    <input matInput inputmode="decimal" name="cost" autocomplete="off" [ngModel]="cost()" (ngModelChange)="cost.set($event)" data-testid="opening-cost" />
+    <span matTextSuffix>€</span>
+    @if (value(); as v) { <mat-hint>= {{ v | number: '1.2-2' }} €</mat-hint> }
+  </mat-form-field>
+  <button matButton="filled" type="submit" [disabled]="busy() || !valid()" data-testid="opening-save" i18n="@@opening.save">Speichern</button>
+</form>
+<p class="muted small" i18n="@@opening.hint">Eine Angabe genügt. Hebe einen Beleg auf, falls das Finanzamt nachfragt.</p>
+@if (error(); as e) { <p class="bad" role="alert" data-testid="opening-error">{{ e }}</p> }

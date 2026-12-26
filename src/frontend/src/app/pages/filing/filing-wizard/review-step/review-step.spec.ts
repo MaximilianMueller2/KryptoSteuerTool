@@ -1,3 +1,4 @@
+import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ReviewStep } from './review-step';
 import { FilingDraft } from '../../filing-draft';
@@ -19,6 +20,8 @@ function create() {
   return { http, fixture };
 }
 
+const review = (http: HttpTestingController) => http.expectOne((r) => r.url === '/api/review');
+
 describe('ReviewStep', () => {
   it('lädt die Punkte des gewählten Jahres gruppiert und markiert eine Auszahlung als eigenen Transfer', async () => {
     const { http, fixture } = create();
@@ -26,7 +29,7 @@ describe('ReviewStep', () => {
     http.expectOne('/api/accounts').flush(accounts);
     http.expectOne((r) => r.url === '/api/review' && r.params.get('year') === '2025').flush({
       open: [item('TransactionNeedsReview', ['acknowledge'], 't2'), item('UnmatchedTransferOut', ['transfer-to-own-account'], 't1')],
-      decisions: [],
+      decisions: [], openings: [],
     });
     await fixture.whenStable();
 
@@ -44,7 +47,7 @@ describe('ReviewStep', () => {
     expect(put.request.body).toEqual({ targetAccountId: 'w' });
     put.flush({});
     http.expectOne('/api/accounts').flush(accounts);
-    http.expectOne((r) => r.url === '/api/review').flush({ open: [], decisions: [{ transactionId: 't1', kind: 'TransferToOwnAccount', targetAccountId: 'w', note: null, createdAtUtc: '2026-11-28T10:00:00Z' }] });
+    http.expectOne((r) => r.url === '/api/review').flush({ open: [], decisions: [{ transactionId: 't1', kind: 'TransferToOwnAccount', targetAccountId: 'w', note: null, createdAtUtc: '2026-11-28T10:00:00Z' }], openings: [] });
     flushOverview(http);
     await fixture.whenStable();
 
@@ -56,60 +59,139 @@ describe('ReviewStep', () => {
     const { http, fixture } = create();
     await fixture.whenStable();
     http.expectOne('/api/accounts').flush(accounts);
-    http.expectOne((r) => r.url === '/api/review').flush({ open: [1, 2, 3, 4].map((n) => item('TransactionNeedsReview', ['acknowledge'], `t${n}`)), decisions: [] });
+    http.expectOne((r) => r.url === '/api/review').flush({ open: [1, 2, 3, 4].map((n) => item('TransactionNeedsReview', ['acknowledge'], `t${n}`)), decisions: [], openings: [] });
     await fixture.whenStable();
 
     expect((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="item"]').length).toBe(3);
     (el(fixture, 'acknowledge-all') as HTMLButtonElement).click();
     [1, 2, 3, 4].forEach((n) => http.expectOne(`/api/review/transactions/t${n}/acknowledge`).flush({}));
-    http.expectOne((r) => r.url === '/api/review').flush({ open: [], decisions: [] });
+    http.expectOne((r) => r.url === '/api/review').flush({ open: [], decisions: [], openings: [] });
     flushOverview(http);
     await fixture.whenStable();
 
     expect(el(fixture, 'empty')).not.toBeNull();
   });
 
-  it('lädt bei fehlenden Kursen zuerst selbst die EZB-Kurse und fragt nur nach dem Rest', async () => {
+  it('ermittelt fehlende Kurse zuerst selbst und fragt nur nach dem Rest', async () => {
     const { http, fixture } = create();
     await fixture.whenStable();
     http.expectOne('/api/accounts').flush(accounts);
     const sol = { ...item('MissingPrice', [], 't3'), symbol: 'SOL', quantity: 2, atUtc: '2025-06-05T09:00:00+00:00', account: 'Bitget' };
-    http.expectOne((r) => r.url === '/api/review').flush({ open: [{ ...sol, id: 'u', symbol: 'USDT' }, sol], decisions: [] });
+    review(http).flush({ open: [{ ...sol, id: 'u', symbol: 'USDT' }, sol], decisions: [], openings: [] });
     await fixture.whenStable();
     expect(el(fixture, 'fetching')).not.toBeNull();
 
-    http.expectOne('/api/prices/ecb/fetch').flush({ rates: 6500, assets: ['USDT'], pricesStored: 6500, warning: null });
+    http.expectOne('/api/prices/fill').flush({ added: 1, problem: null });
     // Nur ein Versuch je Durchgang, auch wenn weiter Kurse fehlen.
-    http.expectOne((r) => r.url === '/api/review').flush({ open: [sol, { ...item('AssetBlocked', [], 't3'), symbol: 'SOL' }], decisions: [] });
+    review(http).flush({ open: [sol, { ...item('AssetBlocked', [], 't3'), symbol: 'SOL' }], decisions: [], openings: [] });
     flushOverview(http);
     await fixture.whenStable();
 
-    http.expectNone('/api/prices/ecb/fetch');
+    http.expectNone('/api/prices/fill');
     expect(text(fixture, 'headline')).toBe('2 SOL 05.06.2025, 11:00 Uhr · Bitget');
     expect(el(fixture, 'eur')).not.toBeNull();
+    expect(el(fixture, 'price-problem')).toBeNull();
     // Die angehaltene Berechnung ist nur die Folge und zählt nicht als eigener Punkt.
     expect(text(fixture, 'lead')).toContain('1 Punkt');
     expect(el(fixture, 'group-AssetBlocked')).toBeNull();
     expect(text(fixture, 'blocked')).toContain('SOL');
   });
 
-  it('bietet ohne Verbindung zur EZB einen neuen Versuch und die Datei an', async () => {
+  it('nennt nicht erreichbare Quellen und bietet einen neuen Versuch und die EZB-Datei an', async () => {
     const { http, fixture } = create();
     await fixture.whenStable();
     http.expectOne('/api/accounts').flush(accounts);
-    http.expectOne((r) => r.url === '/api/review').flush({ open: [item('MissingPrice', [], 't3')], decisions: [] });
-    http.expectOne('/api/prices/ecb/fetch').flush({ detail: 'Zeitüberschreitung' }, { status: 502, statusText: 'Bad Gateway' });
+    const open = { open: [item('MissingPrice', [], 't3')], decisions: [], openings: [] };
+    review(http).flush(open);
+    http.expectOne('/api/prices/fill').flush({ added: 0, problem: 'Nicht erreichbar: Binance.' });
+    review(http).flush(open);
     await fixture.whenStable();
 
-    expect(text(fixture, 'ecb-error')).toContain('Zeitüberschreitung');
+    expect(text(fixture, 'price-problem')).toContain('Binance');
     expect(el(fixture, 'ecb-file')).not.toBeNull();
     expect(text(fixture, 'group-MissingPrice')).toContain('Befund MissingPrice');
-    (el(fixture, 'ecb-retry') as HTMLButtonElement).click();
-    http.expectOne('/api/prices/ecb/fetch').flush({ rates: 1, assets: [], pricesStored: 1, warning: null });
-    http.expectOne((r) => r.url === '/api/review').flush({ open: [], decisions: [] });
+    (el(fixture, 'price-retry') as HTMLButtonElement).click();
+    http.expectOne('/api/prices/fill').flush({ detail: 'Datenbank nicht erreichbar.' }, { status: 500, statusText: 'Server Error' });
+    await fixture.whenStable();
+    expect(text(fixture, 'price-problem')).toContain('Datenbank');
+    (el(fixture, 'price-retry') as HTMLButtonElement).click();
+    http.expectOne('/api/prices/fill').flush({ added: 1, problem: null });
+    review(http).flush({ open: [], decisions: [], openings: [] });
     flushOverview(http);
     await fixture.whenStable();
     expect(el(fixture, 'empty')).not.toBeNull();
+  });
+
+  it('fragt bei Coins von vor dem Export nach dem Kauf und schlägt den Kurs von damals vor', async () => {
+    const { http, fixture } = create();
+    await fixture.whenStable();
+    http.expectOne('/api/accounts').flush(accounts);
+    const opening = (symbol: string, estimateEur: number | null) => ({
+      ...item('UnknownAcquisition', ['opening-balance'], symbol), transactionId: null, accountId: 'w', assetId: symbol.toLowerCase(), symbol, quantity: 30,
+      atUtc: '2025-01-15T23:30:00+00:00', account: 'Bitget', estimateEur,
+    });
+    const usdt = {
+      accountId: 'w', account: 'Bitget', assetId: 'usdt', symbol: 'USDT', quantity: 200, heldAtUtc: '2025-01-10T10:00:00Z', acquiredAtUtc: '2025-01-10T10:00:00Z',
+      costEur: 194.1, basis: 'Automatic', priceSource: 'EZB',
+    };
+    review(http).flush({ open: [opening('XRP', 71.5), opening('SHIB', 2)], decisions: [], openings: [usdt] });
+    await fixture.whenStable();
+    http.expectNone('/api/prices/fill');
+
+    expect(text(fixture, 'group-UnknownAcquisition')).toContain('Kurs vom 16.01.2025 nehmen (71,50 €)');
+    expect(text(fixture, 'opening-USDT')).toContain('von der App ermittelt');
+    expect(el(fixture, 'opening-revoke')).toBeNull();
+
+    // Eigene Angabe: Ein unlesbarer Betrag wird nicht verschluckt.
+    const type = async (id: string, value: string) => {
+      const field = el(fixture, id) as HTMLInputElement;
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+    expect((el(fixture, 'opening-date') as HTMLInputElement).max).toBe('2025-01-16');
+    await type('opening-date', '2023-05-01');
+    await type('opening-cost', 'ca. 40');
+    expect((el(fixture, 'opening-save') as HTMLButtonElement).disabled).toBe(true);
+    await type('opening-cost', '40,50');
+    (el(fixture, 'opening-save') as HTMLButtonElement).click();
+    const put = http.expectOne('/api/review/openings/w/xrp');
+    expect(put.request.body).toEqual({ acquiredOn: '2023-05-01', costEur: 40.5 });
+    put.flush(null);
+    review(http).flush({ open: [opening('SHIB', 2)], decisions: [], openings: [usdt, { ...usdt, assetId: 'xrp', symbol: 'XRP', basis: 'Stated' }] });
+    await fixture.whenStable();
+
+    (el(fixture, 'opening-take') as HTMLButtonElement).click();
+    const take = http.expectOne('/api/review/openings/w/shib');
+    expect(take.request.body).toEqual({});
+    take.flush(null);
+    review(http).flush({ open: [], decisions: [], openings: [{ ...usdt, assetId: 'xrp', symbol: 'XRP', basis: 'Stated' }] });
+    await fixture.whenStable();
+
+    (el(fixture, 'opening-revoke') as HTMLButtonElement).click();
+    http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/review/openings/w/xrp').flush(null);
+    review(http).flush({ open: [], decisions: [], openings: [] });
+  });
+
+  it('übernimmt den Kurs von damals für alle Coins auf einmal', async () => {
+    const { http, fixture } = create();
+    await fixture.whenStable();
+    http.expectOne('/api/accounts').flush(accounts);
+    const opening = (n: string, estimateEur: number | null) => ({
+      ...item('UnknownAcquisition', ['opening-balance'], n), accountId: 'w', assetId: n, symbol: n, quantity: 1, atUtc: '2025-01-15T10:00:00Z', estimateEur,
+    });
+    const open = { open: [opening('a', 1), opening('b', 2), opening('c', null)], decisions: [], openings: [] };
+    review(http).flush(open);
+    // Für c fehlt ein Kurs: erst selbst suchen.
+    http.expectOne('/api/prices/fill').flush({ added: 0, problem: null });
+    review(http).flush(open);
+    await fixture.whenStable();
+
+    expect(text(fixture, 'take-all')).toContain('Für alle 2');
+    (el(fixture, 'take-all') as HTMLButtonElement).click();
+    http.expectOne('/api/review/openings/w/a').flush(null);
+    http.expectOne('/api/review/openings/w/b').flush(null);
+    http.expectNone('/api/review/openings/w/c');
   });
 
   it('führt bei fehlenden Exporten direkt zum Hochladen', async () => {
@@ -118,7 +200,7 @@ describe('ReviewStep', () => {
     fixture.componentInstance.toData.subscribe(() => asked++);
     await fixture.whenStable();
     http.expectOne('/api/accounts').flush(accounts);
-    http.expectOne((r) => r.url === '/api/review').flush({ open: [item('UnmatchedTransferIn', [], 't4')], decisions: [] });
+    http.expectOne((r) => r.url === '/api/review').flush({ open: [item('UnmatchedTransferIn', [], 't4')], decisions: [], openings: [] });
     await fixture.whenStable();
 
     (el(fixture, 'to-data') as HTMLButtonElement).click();
@@ -129,7 +211,7 @@ describe('ReviewStep', () => {
     const { http, fixture } = create();
     await fixture.whenStable();
     http.expectOne('/api/accounts').flush(accounts);
-    http.expectOne((r) => r.url === '/api/review').flush({ open: [item('UnmatchedTransferOut', ['transfer-to-own-account'], 't1')], decisions: [] });
+    http.expectOne((r) => r.url === '/api/review').flush({ open: [item('UnmatchedTransferOut', ['transfer-to-own-account'], 't1')], decisions: [], openings: [] });
     await fixture.whenStable();
 
     (el(fixture, 'target-new') as HTMLButtonElement).click();

@@ -3,7 +3,7 @@
 }
 
 @if (fetching()) {
-  <p class="muted" data-testid="fetching" i18n="@@reviewStep.fetching">Lade die amtlichen Euro-Kurse der Europäischen Zentralbank …</p>
+  <p class="muted" data-testid="fetching" i18n="@@reviewStep.fetching">Die App ermittelt fehlende Euro-Kurse …</p>
   <mat-progress-bar mode="indeterminate" />
 } @else if (list(); as l) {
   @if (count() === 0 && blocked().length === 0) {
@@ -11,6 +11,17 @@
       <span class="grow" i18n="@@reviewStep.empty">Alles klar: Für {{ draft.year() }} ist nichts offen.</span>
     </div>
   } @else {
+    @if (problem(); as p) {
+      <div class="banner warn" data-testid="price-problem"><mat-icon>cloud_off</mat-icon>
+        <span class="grow">{{ p }} <ng-container i18n="@@reviewStep.problem">Klappt der Abruf, erledigen sich Punkte oft von selbst.</ng-container></span>
+        <button matButton type="button" (click)="fill()" data-testid="price-retry" i18n="@@reviewStep.retry">Erneut versuchen</button>
+      </div>
+      <details class="more offline">
+        <summary i18n="@@reviewStep.offline">Ohne Internet: EZB-Datei auswählen</summary>
+        <p class="muted" i18n="@@reviewStep.offlineHint">Für Dollar und Stablecoins: Lade eurofxref-hist.zip von der Website der EZB herunter und wähle die Datei hier aus.</p>
+        <input type="file" accept=".csv,.zip" (change)="uploadEcb($event)" data-testid="ecb-file" aria-label="EZB-Datei" />
+      </details>
+    }
     <p class="lead" data-testid="lead"><strong>{{ count() }} {{ count() === 1 ? 'Punkt' : 'Punkte' }}</strong>&ngsp;<ng-container i18n="@@reviewStep.lead">kann die App nicht allein entscheiden. Weißt du etwas gerade nicht, geh einfach weiter und kläre es später.</ng-container></p>
   }
 
@@ -27,18 +38,10 @@
         </div>
       </div>
 
-      @if (g.kind === 'MissingPrice') {
-        @if (ecbError(); as e) {
-          <div class="banner warn" data-testid="ecb-error"><mat-icon>cloud_off</mat-icon>
-            <span class="grow">{{ e }} <ng-container i18n="@@reviewStep.ecbError">Klappt der Abruf, erledigen sich diese Punkte oft von selbst.</ng-container></span>
-            <button matButton type="button" (click)="fetchEcb()" data-testid="ecb-retry" i18n="@@reviewStep.retry">Erneut versuchen</button>
-          </div>
-          <details class="more offline">
-            <summary i18n="@@reviewStep.offline">Ohne Internet: EZB-Datei auswählen</summary>
-            <p class="muted" i18n="@@reviewStep.offlineHint">Lade eurofxref-hist.zip von der Website der EZB herunter und wähle die Datei hier aus.</p>
-            <input type="file" accept=".csv,.zip" (change)="uploadEcb($event)" data-testid="ecb-file" aria-label="EZB-Datei" />
-          </details>
-        }
+      @if (g.kind === 'UnknownAcquisition' && estimable(g.items).length > 1) {
+        <button matButton="filled" type="button" [disabled]="busy()" (click)="takeAll(g.items)" data-testid="take-all">
+          <mat-icon>done_all</mat-icon> <ng-container i18n="@@reviewStep.takeAll">Für alle {{ estimable(g.items).length }} den Kurs von damals nehmen</ng-container>
+        </button>
       }
 
       @if (g.kind === 'TransactionNeedsReview' && g.items.length > 1) {
@@ -54,31 +57,15 @@
               <p class="headline" data-testid="headline"><strong>{{ h.what }}</strong>&ngsp;<span class="muted">{{ h.where }}</span></p>
             }
             @if (item.kind === 'MissingPrice' && item.symbol && item.atUtc) {
-              <ks-missing-price [item]="item" (saved)="reload()" />
+              <ks-missing-price [item]="item" (saved)="answered()" />
             } @else if (!headline(item) || item.actions.includes('acknowledge')) {
               <p class="message">{{ shortMessage(item.message) }}</p>
             }
             @if (item.actions.includes('transfer-to-own-account') && item.transactionId) {
-              <div class="targets">
-                @for (a of otherAccounts(item); track a.id) {
-                  <button type="button" class="target" [class.selected]="target(item) === a.id" (click)="setTarget(item, a.id)" [attr.data-testid]="'target-' + a.name">{{ a.name }}</button>
-                }
-                <button type="button" class="target" [class.selected]="target(item) === newAccount" (click)="setTarget(item, newAccount)" data-testid="target-new">
-                  <mat-icon>add</mat-icon> <ng-container i18n="@@reviewStep.newWallet">Anderes eigenes Wallet</ng-container>
-                </button>
-              </div>
-              <div class="row">
-                @if (target(item) === newAccount) {
-                  <mat-form-field subscriptSizing="dynamic">
-                    <mat-label i18n="@@reviewStep.newName">Name, z. B. Ledger oder MetaMask</mat-label>
-                    <input matInput [ngModel]="newName()" (ngModelChange)="newName.set($event)" name="newName" data-testid="new-name" />
-                  </mat-form-field>
-                }
-                <button matButton="filled" type="button" [disabled]="busy() || !canDecide(item)" (click)="ownTransfer(item)" data-testid="own-transfer">
-                  <mat-icon>check</mat-icon> <ng-container i18n="@@reviewStep.confirm">Ging an mich</ng-container>
-                </button>
-              </div>
-              <p class="muted small" i18n="@@reviewStep.otherwise">Verkauft, verschenkt oder verloren? Dann lass den Punkt offen und frage eine Steuerberatung.</p>
+              <ks-transfer-question [item]="item" [accounts]="accounts()" (saved)="answered(true)" />
+            }
+            @if (item.actions.includes('opening-balance') && item.accountId && item.assetId && item.atUtc) {
+              <ks-opening-question [item]="item" (saved)="answered()" />
             }
             @if (item.actions.includes('acknowledge') && item.transactionId) {
               <button matButton="outlined" type="button" [disabled]="busy()" (click)="acknowledge(item)" data-testid="acknowledge">
@@ -103,6 +90,8 @@
     <p class="muted blocked" data-testid="blocked"><mat-icon>hourglass_top</mat-icon>
       <span>{{ blockedText() }}</span></p>
   }
+
+  @if (l.openings.length > 0) { <ks-opening-list [openings]="l.openings" (changed)="answered()" /> }
 
   @if (l.decisions.length > 0) {
     <details class="more">

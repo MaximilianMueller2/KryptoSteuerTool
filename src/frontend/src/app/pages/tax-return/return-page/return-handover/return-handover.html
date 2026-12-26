@@ -1,0 +1,52 @@
+@let v = view();
+<div class="banner" [class]="v.deadline.mandatoryPassed ? 'warn' : 'info'" data-testid="deadline"><mat-icon>event</mat-icon>
+  <span class="grow">{{ v.deadline.reason }}
+    @if (v.deadline.mandatoryPassed) {
+      <ng-container i18n="@@return.late">Du musst dann abgeben, und die Frist ist am {{ v.deadline.mandatory | date: 'dd.MM.yyyy' }} abgelaufen. Gib möglichst bald ab, das Finanzamt kann einen Verspätungszuschlag verlangen.</ng-container>
+    } @else if (v.deadline.likelyMandatory) {
+      <ng-container i18n="@@return.due">Abgabe bis {{ v.deadline.mandatory | date: 'dd.MM.yyyy' }}.</ng-container>
+    } @else {
+      <ng-container i18n="@@return.voluntary">Du hast bis {{ v.deadline.voluntary | date: 'dd.MM.yyyy' }} Zeit.</ng-container>
+    }
+  </span>
+</div>
+
+<h2 i18n="@@return.elster">Nach Mein ELSTER übertragen</h2>
+<ol class="how">
+  <li i18n="@@return.how1">Mein ELSTER öffnen, anmelden und „Einkommensteuererklärung unbeschränkte Steuerpflicht“ für {{ v.year }} wählen.</li>
+  <li i18n="@@return.how2">Bescheinigungen übernehmen: Lohn und Versicherungen sind dann schon ausgefüllt.</li>
+  <li i18n="@@return.how3">Die übrigen Werte unten kopieren und einfügen, dann in Mein ELSTER prüfen und absenden.</li>
+</ol>
+<div class="row">
+  <a matButton="filled" href="https://www.elster.de/eportal/start" target="_blank" rel="noopener" data-testid="elster"><mat-icon>open_in_new</mat-icon> Mein ELSTER</a>
+  <a matButton="outlined" [href]="'/api/tax-returns/' + v.id + '/pdf'" download data-testid="pdf"><mat-icon>picture_as_pdf</mat-icon> <ng-container i18n="@@return.pdf">Ausfüllhilfe als PDF</ng-container></a>
+</div>
+<p class="muted small" data-testid="no-direct" i18n="@@return.noDirect">Direkt absenden kann die App noch nicht. Dafür verlangt ELSTER, dass sie als Steuersoftware mit eigener Hersteller-ID registriert ist.</p>
+@if (!v.linesVerified) {
+  <div class="banner info" data-testid="no-lines"><mat-icon>info</mat-icon><span class="grow" i18n="@@return.noLines">Die Zeilennummern für {{ v.year }} fehlen noch. Suche in Mein ELSTER nach den Feldnamen.</span></div>
+}
+<ks-elster-lines [forms]="v.forms" />
+
+@if (hasCrypto()) {
+  <h2 i18n="@@return.docs">Nachweise für Krypto</h2>
+  <p class="muted" i18n="@@return.docsLead">Reiche den Steuerreport (PDF) aus dem Paket in Mein ELSTER als Beleg ein. Den Rest hebst du für Rückfragen auf.</p>
+  @if (v.filingId) {
+    <div class="row">
+      <a matButton="tonal" [href]="'/api/tax/filings/' + v.filingId + '/zip'" download data-testid="zip"><mat-icon>folder_zip</mat-icon> <ng-container i18n="@@return.zip">Nachweise herunterladen</ng-container></a>
+      <a matButton [routerLink]="['/meldung', v.filingId]" i18n="@@return.open">Ansehen</a>
+    </div>
+  } @else {
+    <button matButton="tonal" type="button" (click)="documents.emit()" [disabled]="busy()" data-testid="documents"><mat-icon>folder_zip</mat-icon> <ng-container i18n="@@return.make">Nachweise erstellen</ng-container></button>
+  }
+}
+
+<div class="nav end">
+  <button matButton class="danger" type="button" (click)="removed.emit()" data-testid="delete"><mat-icon>delete</mat-icon> <ng-container i18n="@@return.delete">Löschen</ng-container></button>
+  <span class="grow"></span>
+  @if (v.submittedAtUtc) {
+    <span class="muted" data-testid="submitted"><ng-container i18n="@@return.submittedAt">Abgegeben am</ng-container> {{ v.submittedAtUtc | date: 'dd.MM.yyyy' }}</span>
+    <button matButton type="button" (click)="submitted.emit(false)" i18n="@@return.undo">Zurücknehmen</button>
+  } @else {
+    <button matButton="filled" type="button" (click)="submitted.emit(true)" data-testid="submit"><mat-icon>check</mat-icon> <ng-container i18n="@@return.mark">Als abgegeben markieren</ng-container></button>
+  }
+</div>

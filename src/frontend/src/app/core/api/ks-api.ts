@@ -18,7 +18,9 @@ import {
   FilingDetail,
   FilingListItem,
   Holding,
+  OpeningAnswer,
   Overview,
+  PriceFillResult,
   ManualPrice,
   ProfileDetail,
   ProfileOverview,
@@ -189,6 +191,15 @@ export class KsApi {
     return this.http.delete<void>(`/api/review/decisions/${transactionId}`);
   }
 
+  /** Kauf eines Anfangsbestands festlegen; ohne Angaben gilt der Kurs des ersten bekannten Tags. */
+  decideOpening(accountId: string, assetId: string, answer: OpeningAnswer): Observable<void> {
+    return this.http.put<void>(`/api/review/openings/${accountId}/${assetId}`, answer);
+  }
+
+  revokeOpening(accountId: string, assetId: string): Observable<void> {
+    return this.http.delete<void>(`/api/review/openings/${accountId}/${assetId}`);
+  }
+
   uploadEcb(file: File): Observable<EcbImportResult> {
     const form = new FormData();
     form.append('file', file, file.name);
@@ -199,8 +210,9 @@ export class KsApi {
     return this.http.put<ManualPrice>('/api/prices', request);
   }
 
-  fetchEcb(): Observable<EcbImportResult> {
-    return this.http.post<EcbImportResult>('/api/prices/ecb/fetch', {});
+  /** Ermittelt alle fehlenden Euro-Kurse selbst (EZB, danach die Kurshistorie der Börsen). */
+  fillPrices(): Observable<PriceFillResult> {
+    return this.http.post<PriceFillResult>('/api/prices/fill', {});
   }
 
   // ---- Steuererklärung ----
