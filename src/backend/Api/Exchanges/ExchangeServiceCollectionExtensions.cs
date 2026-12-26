@@ -1,4 +1,5 @@
 using KryptoSteuer.Api.Prices;
+using KryptoSteuer.Application.Prices;
 using KryptoSteuer.Application.Exchanges;
 using KryptoSteuer.Importers.Bitget;
 using KryptoSteuer.Importers.Bitvavo;
@@ -34,6 +35,11 @@ public static class ExchangeServiceCollectionExtensions
         // EZB-Referenzkurse für die Umrechnung von USD-Stablecoins
         services.AddHttpClient(EcbRatesClient.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(60));
         services.AddScoped(sp => new EcbRatesClient(sp.GetRequiredService<IHttpClientFactory>().CreateClient(EcbRatesClient.HttpClientName), configuration));
+
+        services.AddScoped<IEcbRateSource>(sp => sp.GetRequiredService<EcbRatesClient>());
+
+        // Kurshistorie der Börsen für fehlende Kurse (öffentlich, ohne Anmeldung)
+        services.AddMarketPrices();
 
         services.AddHostedService(sp => ActivatorUtilities.CreateInstance<ExchangeRefreshService>(sp));
 

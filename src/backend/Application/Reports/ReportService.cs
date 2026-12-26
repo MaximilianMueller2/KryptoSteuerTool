@@ -88,9 +88,9 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
         // Bei mehreren Steuerprofilen zählen nur Korrekturen an Buchungen der eigenen Konten.
         var ownTransactions = computed.Input.Transactions.Select(t => t.Id).ToHashSet();
         var audit = scope is not null ? [] : (await store.GetAuditAsync(cancellationToken))
-            .Where(a => request.AccountIds is null || ownTransactions.Contains(a.EntityId))
+            .Where(a => request.AccountIds is null || BelongsTo(a, ownTransactions, request.Includes))
             .OrderBy(a => a.TimestampUtc)
-            .Select(a => new AuditRow(a.TimestampUtc, a.EntityType, a.Reason, a.AfterJson))
+            .Select(a => new AuditRow(a.TimestampUtc, ReportLabels.AuditEntity(a.EntityType), a.Reason, a.AfterJson))
             .ToList();
 
         var scopedTx = computed.Input.Transactions.Where(t => InScope(t.AccountId)).ToList();
@@ -176,7 +176,8 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
             .Where(t => !txById.ContainsKey(t.InTransactionId) && InScope(t.ToAccountId) && txById.ContainsKey(t.OutTransactionId))
             .Select(t => (t.ToAccountId, t.AssetId, t.InQuantity, txById[t.OutTransactionId].TimestampUtc))
             .ToList();
-        var movements = Movements(year, scopedTx, decidedInflows, assets, result.Lots, Acc, Sym);
+        var openings = computed.Input.Openings.Where(o => InScope(o.AccountId)).ToList();
+        var movements = Movements(year, scopedTx, decidedInflows, openings, assets, result.Lots, Acc, Sym);
 
         var transfers = computed.Result.Transfers
             .Where(t => InScope(t.FromAccountId) || InScope(t.ToAccountId))
@@ -200,11 +201,28 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
             .OrderBy(p => p.Asset, StringComparer.Ordinal).ThenBy(p => p.QuotedAtUtc).ThenBy(p => p.Source, StringComparer.Ordinal)
             .ToList();
 
+        var openingRows = computed.Result.Openings.Where(o => InScope(o.AccountId))
+            .OrderBy(o => Acc(o.AccountId), StringComparer.Ordinal).ThenBy(o => Sym(o.AssetId), StringComparer.Ordinal)
+            .Select(o => new OpeningRow(Acc(o.AccountId), Sym(o.AssetId), o.Quantity, BerlinTime.DateOf(o.HeldAtUtc), BerlinTime.DateOf(o.AcquiredAtUtc), R(o.CostEur),
+                ReportLabels.Opening(o, OpeningBalances.IsAutomatic(assets[o.AssetId]))))
+            .ToList();
+
         var procedure = ProcedureDocumentation.Build(year, computed.Input, s23.FreigrenzeEur, computed.Summary.Section22.FreigrenzeEur);
 
         return new TaxReportData(cover, so23, so22, futuresSummary, disposals, incomes, holdings, audit, sources, findings,
             scope, accountRows, futuresMonths, futuresRecords, directory, movements, transfers, prices, procedure,
-            Tax.NonCryptoSummary.Build(year, scopedTx, assets, accountNames));
+            Tax.NonCryptoSummary.Build(year, scopedTx, assets, accountNames), openingRows);
+    }
+
+    /// <summary>Betrifft ein Eintrag des Audit-Logs Buchungen oder Konten dieses Berichts? Die IDs stehen im protokollierten Stand davor oder danach.</summary>
+    private static bool BelongsTo(AuditLogEntry entry, HashSet<Guid> transactions, Func<Guid, bool> includesAccount)
+    {
+        if (transactions.Contains(entry.EntityId)) return true;
+        if ((entry.AfterJson ?? entry.BeforeJson) is not { } json) return false;
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        Guid? Id(string name) =>
+            doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object && doc.RootElement.TryGetProperty(name, out var e) && e.TryGetGuid(out var id) ? id : null;
+        return (Id("transactionId") is { } tx && transactions.Contains(tx)) || (Id("accountId") is { } account && includesAccount(account));
     }
 
     private static readonly HashSet<TransactionType> Acquisitions = [TransactionType.Buy, TransactionType.Sell, TransactionType.Trade];
@@ -218,6 +236,7 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
     /// <summary>Mengenfortschreibung je Konto und Coin aus den Buchungen (ohne Fiat und Wertpapiere); ignorierte und ungeklärte Buchungen zählen nicht.</summary>
     private static List<MovementRow> Movements(
         int year, IReadOnlyList<Transaction> transactions, IReadOnlyList<(Guid Account, Guid Asset, decimal Quantity, DateTimeOffset At)> decidedInflows,
+        IReadOnlyList<OpeningBalance> openings,
         IReadOnlyDictionary<Guid, Asset> assets, IReadOnlyList<LotRecord> lots, Func<Guid, string> acc, Func<Guid, string> sym)
     {
         const decimal Dust = 0.00000001m;
@@ -247,6 +266,13 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
                 };
                 r[slot] += slot == 7 ? signed : Math.Abs(signed);
             }
+        }
+
+        // Anfangsbestände lagen schon vor der ersten Buchung auf dem Konto.
+        foreach (var o in openings)
+        {
+            if (!rows.TryGetValue((o.AccountId, o.AssetId), out var r)) rows[(o.AccountId, o.AssetId)] = r = new decimal[8];
+            r[0] += o.Quantity;
         }
 
         foreach (var (account, assetId, quantity, at) in decidedInflows)

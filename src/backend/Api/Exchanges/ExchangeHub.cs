@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Text.Json;
 using KryptoSteuer.Application.Accounts;
 using KryptoSteuer.Application.Exchanges;
+using KryptoSteuer.Application.Prices;
 
 namespace KryptoSteuer.Api.Exchanges;
 
@@ -115,6 +116,24 @@ public sealed class ExchangeHub(
                 // Ohne Zugangsdaten im Log; geloggt wird nur die interne ID des Kontos.
                 logger.LogWarning("Abruf {Provider} für Konto {Account} fehlgeschlagen: {Message}", target.Provider, target.AccountId, ex.Message);
             }
+        }
+
+        await FillPricesAsync(cancellationToken);
+    }
+
+    /// <summary>Kurse für neue Buchungen gleich mit ermitteln. Fehler sind nicht schlimm: der Schritt „Prüfen“ versucht es erneut.</summary>
+    private async Task FillPricesAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        if (scope.ServiceProvider.GetService<PriceFiller>() is not { } filler) return;
+        try
+        {
+            var result = await filler.FillAsync(cancellationToken);
+            if (result.Added > 0) logger.LogInformation("{Count} fehlende Kurse ermittelt.", result.Added);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Fehlende Kurse nicht ermittelt");
         }
     }
 

@@ -1,0 +1,70 @@
+using System.Net;
+using KryptoSteuer.Api.Prices;
+
+namespace KryptoSteuer.Api.IntegrationTests;
+
+/// <summary>Kurshistorie der Börsen: Auswahl der Kerze, Antwortformate und Fehler (ohne Netzwerk).</summary>
+public class CandleMarketTests
+{
+    private static readonly DateTimeOffset At = new(2025, 3, 1, 10, 30, 50, TimeSpan.Zero);
+
+    private sealed class Handler(Func<string, (HttpStatusCode, string)> answer) : HttpMessageHandler
+    {
+        public List<string> Requests { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var url = request.RequestUri!.PathAndQuery;
+            Requests.Add(url);
+            var (status, body) = answer(url);
+            return Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(body) });
+        }
+    }
+
+    private static HttpClient Client(Handler h) => new(h) { BaseAddress = new Uri("https://example.test") };
+
+    private static long Ms(int hour, int minute = 0, int day = 1) => new DateTimeOffset(2025, 3, day, hour, minute, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
+
+    [Fact]
+    public async Task Bitget_nimmt_den_Rand_der_Minutenkerze_der_naeher_am_Zeitpunkt_liegt()
+    {
+        var h = new Handler(_ => (HttpStatusCode.OK,
+            $"{{\"code\":\"00000\",\"data\":[[\"{Ms(10, 29)}\",\"1\",\"9\",\"1\",\"2\",\"5\"],[\"{Ms(10, 30)}\",\"3\",\"9\",\"1\",\"4\",\"5\"],[\"{Ms(10, 31)}\",\"5\",\"9\",\"1\",\"6\",\"5\"]]}}"));
+        var p = await new BitgetCandles(Client(h)).FindAsync("sol", At, nearest: false, CancellationToken.None);
+
+        p!.Price.Should().Be(4);
+        p.Should().BeEquivalentTo(new { Quote = "USDT", Market = "Bitget SOL/USDT", Precision = "Minutenkurs" });
+        h.Requests.Should().ContainSingle().Which.Should().Contain("symbol=SOLUSDT&granularity=1min").And.Contain($"endTime={Ms(10, 31)}");
+    }
+
+    [Fact]
+    public async Task Ohne_Minutenkerze_gelten_Stunde_und_Tag()
+    {
+        var h = new Handler(url => (HttpStatusCode.OK, url.Contains("interval=1d", StringComparison.Ordinal) ? $"[[{Ms(0)},\"0.5\",\"1\",\"0.4\",\"0.6\",\"9\"]]" : "[]"));
+        var p = await new BitvavoCandles(Client(h)).FindAsync("XRP", At, nearest: false, CancellationToken.None);
+
+        p.Should().BeEquivalentTo(new { Price = 0.5m, Quote = "EUR", Precision = "Tageskurs" });
+        h.Requests.Should().HaveCount(3).And.OnlyContain(u => u.StartsWith("/v2/XRP-EUR/candles?", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Naechster_Kurs_nennt_seinen_Zeitpunkt()
+    {
+        // Vor dem Zeitpunkt zählt der Schluss, danach die Eröffnung.
+        var h = new Handler(_ => (HttpStatusCode.OK, $"[[{Ms(1)},\"1\",\"1\",\"1\",\"1.5\",\"9\"],[{Ms(9, 0, 2)},\"2\",\"2\",\"2\",\"2.5\",\"9\"]]"));
+        var p = await new BinanceCandles(Client(h)).FindAsync("S", At, nearest: true, CancellationToken.None);
+
+        p.Should().BeEquivalentTo(new { Price = 1.5m, QuotedAtUtc = new DateTimeOffset(2025, 3, 1, 2, 0, 0, TimeSpan.Zero), Precision = "nächster Kurs 01.03.2025 02:00 UTC" });
+    }
+
+    [Fact]
+    public async Task Unbekannter_Coin_ist_kein_Fehler_Stoerungen_schon()
+    {
+        var unknown = new BinanceCandles(Client(new Handler(_ => (HttpStatusCode.BadRequest, "{\"code\":-1121}"))));
+        (await unknown.FindAsync("NIX", At, false, CancellationToken.None)).Should().BeNull();
+        (await unknown.FindAsync("A&b", At, false, CancellationToken.None)).Should().BeNull();
+
+        var down = new BinanceCandles(Client(new Handler(_ => (HttpStatusCode.ServiceUnavailable, ""))));
+        await down.Invoking(d => d.FindAsync("BTC", At, false, CancellationToken.None)).Should().ThrowAsync<HttpRequestException>();
+    }
+}

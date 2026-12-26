@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text;
+using KryptoSteuer.Application.Prices;
 
 namespace KryptoSteuer.Api.Prices;
 
@@ -7,7 +8,7 @@ namespace KryptoSteuer.Api.Prices;
 /// Lädt die EZB-Referenzkurse (Standard: <c>eurofxref-hist.zip</c>, alternativ eine CSV-Datei) über die Konfiguration <c>Prices:EcbUrl</c>.
 /// Die Standard-Adresse ist nicht gegen den Live-Dienst geprüft; ein Upload der Datei (<c>POST /api/prices/ecb</c>) geht immer.
 /// </summary>
-public sealed class EcbRatesClient(HttpClient http, IConfiguration configuration)
+public sealed class EcbRatesClient(HttpClient http, IConfiguration configuration) : IEcbRateSource
 {
     public const string HttpClientName = "ecb";
     public const string DefaultUrl = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip";

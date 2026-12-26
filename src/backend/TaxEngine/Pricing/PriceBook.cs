@@ -12,23 +12,23 @@ public interface IPriceBook
 
 /// <summary>
 /// Kurse im Speicher. <see cref="Find"/> liefert den letzten Kurs zum Zeitpunkt oder davor, höchstens <see cref="MaxAge"/> alt
-/// (Standard 5 Tage, damit Wochenenden und Feiertage bei EZB-Tageskursen überbrückt werden). Bei gleichem Zeitpunkt gilt der zuletzt hinzugefügte.
+/// (Standard 5 Tage, damit Wochenenden und Feiertage bei EZB-Tageskursen überbrückt werden; je Kurs kürzer einstellbar). Bei gleichem Zeitpunkt gilt der zuletzt hinzugefügte.
 /// Sortiert wird erst bei der ersten Abfrage; danach darf aus mehreren Threads gelesen werden.
 /// </summary>
 public sealed class InMemoryPriceBook(TimeSpan? maxAge = null) : IPriceBook
 {
-    private readonly record struct Quote(long Ticks, DateTimeOffset At, decimal Price, string Source);
+    private readonly record struct Quote(long Ticks, DateTimeOffset At, decimal Price, string Source, long MaxAge);
 
     private readonly Dictionary<Guid, List<Quote>> _added = [];
     private volatile Dictionary<Guid, Quote[]>? _sorted;
 
     public TimeSpan MaxAge { get; } = maxAge ?? TimeSpan.FromDays(5);
 
-    public InMemoryPriceBook Add(Guid assetId, DateTimeOffset at, decimal eurPrice, string source)
+    public InMemoryPriceBook Add(Guid assetId, DateTimeOffset at, decimal eurPrice, string source, TimeSpan? maxAge = null)
     {
         if (!_added.TryGetValue(assetId, out var list)) _added[assetId] = list = [];
         var utc = at.ToUniversalTime();
-        list.Add(new Quote(utc.Ticks, utc, eurPrice, source));
+        list.Add(new Quote(utc.Ticks, utc, eurPrice, source, (maxAge ?? MaxAge).Ticks));
         _sorted = null;
         return this;
     }
@@ -51,6 +51,6 @@ public sealed class InMemoryPriceBook(TimeSpan? maxAge = null) : IPriceBook
 
         if (low == 0) return null;
         var q = quotes[low - 1];
-        return ticks - q.Ticks <= MaxAge.Ticks ? new PriceLookup(q.Price, q.Source, q.At) : null;
+        return ticks - q.Ticks <= q.MaxAge ? new PriceLookup(q.Price, q.Source, q.At) : null;
     }
 }

@@ -45,7 +45,8 @@ public sealed class PriceService(IPriceStore store)
                 prices.Add(new Price
                 {
                     AssetId = asset.Id, TimestampUtc = BerlinTime.ToUtc(r.Date, TimeOnly.MinValue),
-                    EurPrice = 1m / r.UsdPerEur, Source = EcbSource,
+                    // Acht Stellen wie bisher gespeichert: sonst gälte jeder erneute Abruf als Änderung.
+                    EurPrice = Math.Round(1m / r.UsdPerEur, 8, MidpointRounding.AwayFromZero), Source = EcbSource,
                 });
 
         var stored = await store.UpsertAsync(prices, cancellationToken);

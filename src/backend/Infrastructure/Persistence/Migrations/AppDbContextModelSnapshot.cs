@@ -18,7 +18,7 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -356,6 +356,48 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                     b.ToTable("Lots");
                 });
 
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.OpeningBalanceDecision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("AcquiredOn")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("AssetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("CostEur")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("numeric(28,8)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("HeldAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssetId");
+
+                    b.HasIndex("AccountId", "AssetId")
+                        .IsUnique();
+
+                    b.ToTable("OpeningBalanceDecisions");
+                });
+
             modelBuilder.Entity("KryptoSteuer.Domain.Ledger.Price", b =>
                 {
                     b.Property<Guid>("Id")
@@ -366,8 +408,8 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<decimal>("EurPrice")
-                        .HasPrecision(28, 8)
-                        .HasColumnType("numeric(28,8)");
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)");
 
                     b.Property<string>("Source")
                         .IsRequired()
@@ -829,6 +871,21 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                     b.HasOne("KryptoSteuer.Domain.Ledger.Transaction", null)
                         .WithMany()
                         .HasForeignKey("SourceTransactionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.OpeningBalanceDecision", b =>
+                {
+                    b.HasOne("KryptoSteuer.Domain.Ledger.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KryptoSteuer.Domain.Ledger.Asset", null)
+                        .WithMany()
+                        .HasForeignKey("AssetId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

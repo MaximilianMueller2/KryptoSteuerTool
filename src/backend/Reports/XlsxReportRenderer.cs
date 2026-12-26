@@ -25,6 +25,7 @@ public static class XlsxReportRenderer
         FuturesRecords(wb.AddWorksheet("Futures"), data);
         Transfers(wb.AddWorksheet("Transfers"), data);
         Movements(wb.AddWorksheet("Bestandsentwicklung"), data);
+        if (data.OpeningRows.Count > 0) Openings(wb.AddWorksheet("Anfangsbestände"), data);
         Holdings(wb.AddWorksheet("Bestand 31.12."), data);
         NonCrypto(wb.AddWorksheet("Nicht-Krypto"), data);
         if (data.Scope is null) Prices(wb.AddWorksheet("Kurse"), data);
@@ -439,6 +440,27 @@ public static class XlsxReportRenderer
         ws.Columns().AdjustToContents();
     }
 
+    private static void Openings(IXLWorksheet ws, TaxReportData d)
+    {
+        Header(ws, 1, "Konto", "Asset", "Menge", "Erster Nachweis", "Angesetztes Kaufdatum", "Kosten EUR", "Grundlage");
+        var row = 2;
+        foreach (var o in d.OpeningRows)
+        {
+            ws.Cell(row, 1).Value = o.Account;
+            ws.Cell(row, 2).Value = o.Asset;
+            Qty(ws.Cell(row, 3), o.Quantity);
+            Date(ws.Cell(row, 4), o.HeldOn);
+            Date(ws.Cell(row, 5), o.Acquired);
+            Eur(ws.Cell(row, 6), o.CostEur);
+            ws.Cell(row, 7).Value = o.Basis;
+            row++;
+        }
+
+        ws.Cell(row + 1, 1).Value = ReportFormat.OpeningNote;
+        ws.SheetView.FreezeRows(1);
+        ws.Columns(1, 7).AdjustToContents(1, row);
+    }
+
     private static void Prices(IXLWorksheet ws, TaxReportData d)
     {
         Header(ws, 1, "Asset", "Kursdatum (UTC)", "EUR je Einheit", "Quelle", "Verwendungen", "Erste Verwendung", "Letzte Verwendung");
@@ -448,7 +470,7 @@ public static class XlsxReportRenderer
             ws.Cell(row, 1).Value = p.Asset;
             ws.Cell(row, 2).Value = p.QuotedAtUtc is { } q ? ReportFormat.Stamp(q) : "–";
             ws.Cell(row, 3).Value = p.EurPrice;
-            ws.Cell(row, 3).Style.NumberFormat.Format = "#,##0.00######";
+            ws.Cell(row, 3).Style.NumberFormat.Format = "#,##0.00##########";
             ws.Cell(row, 4).Value = p.Source;
             ws.Cell(row, 5).Value = p.Uses;
             ws.Cell(row, 6).Value = ReportFormat.Berlin(p.FirstUseUtc);

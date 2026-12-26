@@ -23,6 +23,33 @@ public sealed class EfTaxStore(AppDbContext db) : ITaxDataStore, IPriceStore, IR
     public async Task<IReadOnlyList<ReviewDecision>> GetDecisionsAsync(CancellationToken cancellationToken) =>
         await db.ReviewDecisions.AsNoTracking().OrderBy(d => d.CreatedAtUtc).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<OpeningBalanceDecision>> GetOpeningDecisionsAsync(CancellationToken cancellationToken) =>
+        await db.OpeningBalanceDecisions.AsNoTracking().ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<AccountRawRecord>> GetRawRecordsAsync(string source, string externalIdPrefix, CancellationToken cancellationToken) =>
+        await db.RawRecords.AsNoTracking().Where(r => r.Source == source && r.ExternalId!.StartsWith(externalIdPrefix))
+            .Join(db.ImportRuns, r => r.ImportRunId, i => i.Id, (r, i) => new AccountRawRecord(i.AccountId, r)).ToListAsync(cancellationToken);
+
+    public Task<OpeningBalanceDecision?> GetOpeningDecisionAsync(Guid accountId, Guid assetId, CancellationToken cancellationToken) =>
+        db.OpeningBalanceDecisions.AsNoTracking().FirstOrDefaultAsync(d => d.AccountId == accountId && d.AssetId == assetId, cancellationToken);
+
+    public async Task SaveAsync(OpeningBalanceDecision decision, AuditLogEntry audit, CancellationToken cancellationToken)
+    {
+        await using var dbTransaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.OpeningBalanceDecisions.Where(d => d.AccountId == decision.AccountId && d.AssetId == decision.AssetId).ExecuteDeleteAsync(cancellationToken);
+        db.OpeningBalanceDecisions.Add(decision);
+        db.AuditLog.Add(audit);
+        await db.SaveChangesAsync(cancellationToken);
+        await dbTransaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task RemoveAsync(OpeningBalanceDecision decision, AuditLogEntry audit, CancellationToken cancellationToken)
+    {
+        db.AuditLog.Add(audit);
+        db.OpeningBalanceDecisions.Remove(decision);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     public Task<Transaction?> GetTransactionAsync(Guid id, CancellationToken cancellationToken) =>
         db.Transactions.AsNoTracking().Include(t => t.Legs).FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
 

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using KryptoSteuer.Application.Prices;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.TaxEngine.Engine;
 using KryptoSteuer.TaxEngine.Model;
@@ -21,16 +22,27 @@ public sealed class TaxData
     /// <summary>So viele Rechnungen (Jahr, Konten, Einstellungen) bleiben im Speicher; danach beginnt die Sammlung neu.</summary>
     private const int MaxRuns = 24;
 
+    /// <summary>
+    /// Kurse schwankender Coins gelten nur für Buchungen kurz danach; Tageskurse der EZB für Stablecoins überbrücken dagegen Wochenenden.
+    /// </summary>
+    private static readonly TimeSpan CoinPriceMaxAge = TimeSpan.FromHours(1);
+
     private readonly ConcurrentDictionary<string, Lazy<EngineRun>> _runs = new(StringComparer.Ordinal);
     private readonly InMemoryPriceBook _prices = new();
     private readonly Lazy<byte[]> _shared;
 
-    public TaxData(IReadOnlyList<Transaction> transactions, IReadOnlyList<Asset> assets, IReadOnlyList<Price> prices, IReadOnlyList<ReviewDecision> decisions)
+    public TaxData(
+        IReadOnlyList<Transaction> transactions, IReadOnlyList<Asset> assets, IReadOnlyList<Price> prices, IReadOnlyList<ReviewDecision> decisions,
+        IReadOnlyList<OpeningBalance>? openings = null)
     {
+        Openings = openings ?? [];
+        TransactionsById = transactions.ToDictionary(t => t.Id);
         (Transactions, Assets, Prices, Decisions) = (transactions, assets, prices, decisions);
         _shared = new Lazy<byte[]>(SharedText);
         AssetsById = assets.ToDictionary(a => a.Id);
-        foreach (var p in prices.OrderBy(p => p.Source, StringComparer.Ordinal)) _prices.Add(p.AssetId, p.TimestampUtc, p.EurPrice, p.Source);
+        // Bei gleichem Zeitpunkt gilt der zuletzt hinzugefügte: Von Hand eingetragene Kurse gehen selbst ermittelten vor.
+        foreach (var p in prices.OrderBy(p => !p.Source.StartsWith(PriceFiller.SourcePrefix, StringComparison.Ordinal)).ThenBy(p => p.Source, StringComparer.Ordinal))
+            _prices.Add(p.AssetId, p.TimestampUtc, p.EurPrice, p.Source, AssetsById.GetValueOrDefault(p.AssetId)?.Class == AssetClass.Crypto ? CoinPriceMaxAge : null);
         EngineDecisions = new EngineDecisions(
             decisions.Where(d => d is { Kind: ReviewDecisionKind.TransferToOwnAccount, TargetAccountId: not null }).ToDictionary(d => d.TransactionId, d => d.TargetAccountId!.Value),
             decisions.Where(d => d.Kind == ReviewDecisionKind.Acknowledged).Select(d => d.TransactionId).ToHashSet());
@@ -39,7 +51,11 @@ public sealed class TaxData
     }
 
     public IReadOnlyList<Transaction> Transactions { get; }
+    public IReadOnlyDictionary<Guid, Transaction> TransactionsById { get; }
     public IReadOnlyList<Asset> Assets { get; }
+    /// <summary>Bestände vor der ersten Buchung, mit der Entscheidung des Nutzers oder dem automatischen Ansatz.</summary>
+    public IReadOnlyList<OpeningBalance> Openings { get; }
+    public IPriceBook PriceBook => _prices;
     public IReadOnlyDictionary<Guid, Asset> AssetsById { get; }
     public IReadOnlyList<Price> Prices { get; }
     public IReadOnlyList<ReviewDecision> Decisions { get; }
@@ -64,16 +80,17 @@ public sealed class TaxData
         // Obergrenze einmal ausrechnen statt je Buchung die Zeitzone umzurechnen.
         var end = throughYear is { } y ? BerlinTime.ToUtc(new DateOnly(y + 1, 1, 1), TimeOnly.MinValue) : DateTimeOffset.MaxValue;
         var transactions = Transactions.Where(t => t.TimestampUtc < end && request.Includes(t.AccountId)).ToList();
+        var openings = Openings.Where(o => o.HeldAtUtc < end && request.Includes(o.AccountId)).ToList();
         var book = new RecordingPriceBook(_prices);
-        var input = TaxEngineInput.Create(transactions, Assets, book, request.ToSettings()) with { Decisions = EngineDecisions };
+        var input = TaxEngineInput.Create(transactions, Assets, book, request.ToSettings()) with { Decisions = EngineDecisions, Openings = openings };
         var result = TaxCalculator.Calculate(input);
         // Spätere Kursabfragen (z. B. im Bericht) gehören nicht in den Kursnachweis dieser Rechnung.
-        return new EngineRun(input with { Prices = _prices }, result, book.Uses.ToList(), new Lazy<byte[]>(() => TransactionText(transactions)), _shared);
+        return new EngineRun(input with { Prices = _prices }, result, book.Uses.ToList(), new Lazy<byte[]>(() => TransactionText(transactions, openings)), _shared);
     }
 
     // ---- Text für die Prüfsumme: Buchungen, Assets, Kurse, Entscheidungen; feste Reihenfolge, damit gleiche Eingaben gleiche Prüfsummen ergeben. ----
 
-    private static byte[] TransactionText(List<Transaction> transactions)
+    private static byte[] TransactionText(List<Transaction> transactions, List<OpeningBalance> openings)
     {
         var sb = new StringBuilder();
         foreach (var t in transactions.OrderBy(t => t.TimestampUtc).ThenBy(t => t.ExternalId, StringComparer.Ordinal).ThenBy(t => t.Id))
@@ -84,6 +101,11 @@ public sealed class TaxData
                 sb.Append(l.AssetId).Append(':').Append(l.Direction).Append(':').Append(l.Amount.ToString(CultureInfo.InvariantCulture)).Append(l.IsFee ? "F" : "L").Append(';');
             sb.Append('\n');
         }
+
+        foreach (var o in openings.OrderBy(o => o.AccountId).ThenBy(o => o.AssetId))
+            sb.Append("opening|").Append(o.AccountId).Append('|').Append(o.AssetId).Append('|').Append(o.Quantity.ToString(CultureInfo.InvariantCulture))
+              .Append('|').Append(o.HeldAtUtc.UtcTicks).Append('|').Append(o.Purchase is null ? "offen" : "bekannt").Append('|')
+              .Append(o.Purchase?.AcquiredAtUtc?.UtcTicks).Append('|').Append(o.Purchase?.CostEur?.ToString(CultureInfo.InvariantCulture)).Append('\n');
 
         return Encoding.UTF8.GetBytes(sb.ToString());
     }
@@ -123,8 +145,9 @@ public sealed class EngineRun(TaxEngineInput input, TaxEngineResult result, IRea
 /// Hält die Eingabedaten im Speicher, solange sich in der Datenbank nichts daran ändert. Ob das so ist, sagt bei jeder Anfrage der Stempel, den die
 /// Datenbank selbst bei jeder Änderung erneuert (Trigger, siehe Migration <c>TaxDataStamp</c>); auch Änderungen an der App vorbei werden so bemerkt.
 /// </summary>
-public sealed class TaxDataCache
+public sealed class TaxDataCache(IEnumerable<IOpeningBalanceReader> readers)
 {
+    private readonly List<IOpeningBalanceReader> _readers = [.. readers];
     private readonly SemaphoreSlim _gate = new(1, 1);
     private (Guid Stamp, TaxData Data)? _last;
 
@@ -136,8 +159,12 @@ public sealed class TaxDataCache
         try
         {
             if (_last is { } last && last.Stamp == stamp) return last.Data;
-            var data = new TaxData(await store.GetTransactionsAsync(cancellationToken), await store.GetAssetsAsync(cancellationToken),
-                await store.GetPricesAsync(cancellationToken), await store.GetDecisionsAsync(cancellationToken));
+            var transactions = await store.GetTransactionsAsync(cancellationToken);
+            var assets = await store.GetAssetsAsync(cancellationToken);
+            var records = new List<AccountRawRecord>();
+            foreach (var reader in _readers) records.AddRange(await store.GetRawRecordsAsync(reader.Source, reader.ExternalIdPrefix, cancellationToken));
+            var openings = OpeningBalances.Build(_readers, records, transactions, assets.ToDictionary(a => a.Id), await store.GetOpeningDecisionsAsync(cancellationToken));
+            var data = new TaxData(transactions, assets, await store.GetPricesAsync(cancellationToken), await store.GetDecisionsAsync(cancellationToken), openings);
             _last = (stamp, data);
             return data;
         }
