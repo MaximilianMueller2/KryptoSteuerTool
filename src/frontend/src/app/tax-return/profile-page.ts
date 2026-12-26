@@ -143,11 +143,11 @@ const COMPANY: { title: string; fields: Field[] }[] = [
   styles: `
     .back { margin-left: -12px; }
     .kind { margin-bottom: 16px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; margin-top: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; margin-top: 16px; align-items: start; }
+    mat-button-toggle mat-icon { margin-right: 4px; vertical-align: middle; }
     .panel mat-checkbox { display: block; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .grow { flex: 1; }
-    .danger { color: var(--mat-sys-error); }
   `,
 })
 export class ProfilePage {

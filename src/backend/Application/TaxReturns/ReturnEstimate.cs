@@ -69,12 +69,12 @@ public static class ReturnEstimate
             Add("Futures-Verluste mit Broker-Gewinnen verrechnen", $"{E(-cap.FuturesNet)} Verlust mindern die beim Broker versteuerten Erträge.",
                 "§ 20 Abs. 6, § 32d Abs. 4 EStG", Effect(input with { Capital = cap with { FuturesNet = 0m } }));
         if (cap.WithheldTax > 0m && (i.AllowanceUsed ?? 0m) < 1000m)
-            Add("Sparer-Pauschbetrag voll nutzen", $"Beim Broker sind erst {E(i.AllowanceUsed ?? 0m)} von 1.000 EUR genutzt.",
+            Add("Sparer-Pauschbetrag voll nutzen", $"Beim Broker sind erst {E(i.AllowanceUsed ?? 0m)} von 1.000 € genutzt.",
                 "§ 20 Abs. 9 EStG", Effect(input with { Capital = cap with { AllowanceUsedElsewhere = Math.Min(1000m, cap.AllowanceUsedElsewhere + 1000m - (i.AllowanceUsed ?? 0m)) } }));
         if (estimate is { TariffForCapital: true })
             Add("Günstigerprüfung", "Dein persönlicher Steuersatz ist niedriger als 25 % auf Kapitalerträge.", "§ 32d Abs. 6 EStG", estimate.Refund - estimate.RefundWithoutTariff);
         if (estimate is { UsesWorkAllowance: false })
-            Add("Werbungskosten über dem Pauschbetrag", $"{E(estimate.WorkExpenses)} statt pauschal 1.230 EUR.", "§ 9 EStG", Effect(input with { WorkExpenses = 0m, UnionFees = 0m }));
+            Add("Werbungskosten über dem Pauschbetrag", $"{E(estimate.WorkExpenses)} statt pauschal 1.230 €.", "§ 9 EStG", Effect(input with { WorkExpenses = 0m, UnionFees = 0m }));
         if (input.CraftsmenLabour + input.HouseholdServices > 0m)
             Add("Handwerker und Haushaltshilfe", "20 % der Kosten gehen direkt von der Steuer ab.", "§ 35a EStG", Effect(input with { CraftsmenLabour = 0m, HouseholdServices = 0m }));
         if (input.Donations + input.ChurchTaxPaidExtra > 0m)
@@ -93,7 +93,7 @@ public static class ReturnEstimate
         }
 
         if (areas.Contains(ReturnArea.CryptoIncome) && c.Section22BelowLimit && c.Section22Income > 0m)
-            Add("Staking und Boni bleiben steuerfrei", $"{E(c.Section22Income)} liegen unter der Freigrenze von 256 EUR.", "§ 22 Nr. 3 Satz 2 EStG", null, evenWithoutEffect: true);
+            Add("Staking und Boni bleiben steuerfrei", $"{E(c.Section22Income)} liegen unter der Freigrenze von 256 €.", "§ 22 Nr. 3 Satz 2 EStG", null, evenWithoutEffect: true);
         if (estimate is { OtherCapitalLossCarry: > 0m })
             Add("Futures-Verlust sichern", $"{E(estimate.OtherCapitalLossCarry)} werden festgestellt und mindern künftige Kapitalerträge.", "§ 20 Abs. 6 EStG", null, evenWithoutEffect: true);
         return list.OrderByDescending(b => b.EffectEur ?? 0m).ToList();
@@ -104,7 +104,7 @@ public static class ReturnEstimate
     {
         var ideas = new List<string>();
         if (areas.Contains(ReturnArea.Employment) && i.CommuteDays is null && i.HomeOfficeDays is null)
-            ideas.Add("Arbeitsweg und Homeoffice-Tage: zusammen mit Arbeitsmitteln lohnt es sich ab 1.230 EUR.");
+            ideas.Add("Arbeitsweg und Homeoffice-Tage: zusammen mit Arbeitsmitteln lohnt es sich ab 1.230 €.");
         if (areas.Contains(ReturnArea.Employment) && i.UnionFees is null) ideas.Add("Gewerkschaftsbeitrag, falls du Mitglied bist.");
         if (i.CraftsmenLabour is null && i.HouseholdServices is null)
             ideas.Add("Nebenkostenabrechnung: Hausmeister, Treppenreinigung und Wartung zählen auch für Mieter (20 % zurück).");
@@ -114,5 +114,5 @@ public static class ReturnEstimate
         return ideas;
     }
 
-    private static string E(decimal v) => v.ToString("N2", De) + " EUR";
+    private static string E(decimal v) => v.ToString("N2", De) + " €";
 }

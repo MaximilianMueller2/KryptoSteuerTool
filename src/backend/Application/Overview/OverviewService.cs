@@ -69,7 +69,7 @@ public sealed class OverviewService(ITaxDataStore taxData, IReportStore reportSt
 
         return new OverviewView(
             accountList.Count, transactions.Count, years, imports, prices.Count, ecb,
-            findings.Count, findings.Count(f => f.Kind == FindingKind.MissingPrice),
+            OpenPoints.Count(findings), findings.Count(f => f.Kind == FindingKind.MissingPrice),
             findings.GroupBy(f => f.Kind.ToString()).ToDictionary(g => g.Key, g => g.Count()),
             stats);
     }

@@ -22,12 +22,8 @@ public static class ImportEndpoints
 
                 return await Run(async () =>
                 {
-                    // timeZone: Zeitzone der Datei, falls sie nicht erkannt werden soll (z. B. "+02:00", "UTC+2", "UTC").
-                    var options = string.IsNullOrWhiteSpace(timeZone)
-                        ? null
-                        : new Dictionary<string, string> { ["timeZone"] = timeZone.Trim() };
                     var run = await imports.PreviewAsync(
-                        new ImportInput(Path.GetFileName(file.FileName), buffer.ToArray(), options), accountId, source, cancellationToken);
+                        new ImportInput(Path.GetFileName(file.FileName), buffer.ToArray(), Options(timeZone)), accountId, source, cancellationToken);
                     return Results.Created($"/api/imports/{run.Id}", run);
                 });
             })
@@ -61,7 +57,7 @@ public static class ImportEndpoints
                     uploads.Add(new ImportInput(string.IsNullOrWhiteSpace(name) ? "datei" : name, buffer.ToArray()));
                 }
 
-                return Results.Ok(await batch.PreviewAsync(uploads, accountId, cancellationToken));
+                return await Run(async () => Results.Ok(await batch.PreviewAsync(uploads, accountId, form["source"], Options(form["timeZone"]), cancellationToken)));
             })
             .DisableAntiforgery()
             .WithMetadata(new RequestSizeLimitAttribute(300L * 1024 * 1024))
@@ -108,6 +104,10 @@ public static class ImportEndpoints
 
         return app;
     }
+
+    /// <summary>timeZone: Zeitzone der Datei, falls sie nicht erkannt werden soll (z. B. "+02:00", "UTC+2", "UTC").</summary>
+    private static Dictionary<string, string>? Options(string? timeZone) =>
+        string.IsNullOrWhiteSpace(timeZone) ? null : new Dictionary<string, string> { ["timeZone"] = timeZone.Trim() };
 
     private static async Task<IResult> Run(Func<Task<IResult>> action)
     {

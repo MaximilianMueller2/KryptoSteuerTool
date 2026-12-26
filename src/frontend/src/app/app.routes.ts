@@ -5,17 +5,17 @@ export const routes: Routes = [
     path: '',
     pathMatch: 'full',
     loadComponent: () => import('./home/home-page').then((m) => m.HomePage),
-    title: 'Übersicht – Krypto-Steuer',
+    title: 'Start – Krypto-Steuer',
   },
   {
     path: 'meldung/neu',
     loadComponent: () => import('./filing/filing-wizard').then((m) => m.FilingWizard),
-    title: 'Neue Steuermeldung – Krypto-Steuer',
+    title: 'Krypto prüfen – Krypto-Steuer',
   },
   {
     path: 'meldung/:id',
     loadComponent: () => import('./filing/filing-view').then((m) => m.FilingView),
-    title: 'Steuermeldung – Krypto-Steuer',
+    title: 'Krypto-Report – Krypto-Steuer',
   },
   {
     path: 'steuererklaerung',
@@ -40,7 +40,7 @@ export const routes: Routes = [
   {
     path: 'konten',
     loadComponent: () => import('./accounts/accounts-page').then((m) => m.AccountsPage),
-    title: 'Konten und Bestand – Krypto-Steuer',
+    title: 'Konten – Krypto-Steuer',
   },
   {
     path: 'status',

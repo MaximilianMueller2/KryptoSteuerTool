@@ -57,6 +57,41 @@ public sealed class FilingEndpointTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Pruefpunkte_nennen_Coin_Menge_Datum_und_Konto_und_Folgefehler_zaehlen_nicht_als_offen()
+    {
+        var accountId = (await (await _client.PostAsJsonAsync("/api/accounts", new { name = "Testbörse", type = "Exchange", platform = "Generic", country = "DE" }))
+            .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        using var form = new MultipartFormDataContent();
+        form.Add(new ByteArrayContent(Encoding.UTF8.GetBytes(
+            "id,timestamp,type,asset,amount,counter_asset,counter_amount,fee_asset,fee\n" +
+            "a,2025-02-10T09:00:00Z,buy,USDT,2000,EUR,1900,,\nb,2025-02-12T09:00:00Z,buy,SOL,5,USDT,900,,\n" +
+            "c,2025-06-05T09:00:00Z,withdrawal,SOL,2,,,,\nd,2025-08-01T09:00:00Z,sell,USDT,700,SOL,3,,\n")), "files", "test.csv");
+        form.Add(new StringContent(accountId.ToString()), "accountId");
+        // Dateityp und Zeitzone lassen sich auch beim Sammel-Upload vorgeben.
+        form.Add(new StringContent("generic-csv"), "source");
+        form.Add(new StringContent("UTC"), "timeZone");
+        var result = (await (await _client.PostAsync("/api/imports/batch", form)).Content.ReadFromJsonAsync<JsonElement>())[0];
+        result.GetProperty("source").GetString().Should().Be("generic-csv");
+        (await _client.PostAsync($"/api/imports/{result.GetProperty("run").GetProperty("id").GetGuid()}/commit", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var open = (await _client.GetFromJsonAsync<JsonElement>("/api/review?year=2025")).GetProperty("open").EnumerateArray().ToList();
+        var transfer = open.Single(i => i.GetProperty("kind").GetString() == "UnmatchedTransferOut");
+        transfer.GetProperty("symbol").GetString().Should().Be("SOL");
+        transfer.GetProperty("quantity").GetDecimal().Should().Be(2m);
+        transfer.GetProperty("account").GetString().Should().Be("Testbörse");
+        transfer.GetProperty("atUtc").GetDateTimeOffset().Should().Be(new DateTimeOffset(2025, 6, 5, 9, 0, 0, TimeSpan.Zero));
+        open.Where(i => i.GetProperty("kind").GetString() == "MissingPrice").Should().OnlyContain(i => i.GetProperty("symbol").ValueKind == JsonValueKind.String);
+
+        var solvable = open.Count(i => i.GetProperty("kind").GetString() != "AssetBlocked");
+        solvable.Should().BeLessThan(open.Count, "das Beispiel erzeugt auch Folgefehler");
+        var preview = await (await _client.PostAsJsonAsync("/api/tax/preview", new { year = 2025 })).Content.ReadFromJsonAsync<JsonElement>();
+        preview.GetProperty("counts").GetProperty("findings").GetInt32().Should().Be(solvable);
+        preview.GetProperty("isDraft").GetBoolean().Should().BeTrue();
+        await _client.PostAsJsonAsync("/api/tax/filings", new { request = new { year = 2025 } });
+        (await _client.GetFromJsonAsync<JsonElement>("/api/tax/filings"))[0].GetProperty("findings").GetInt32().Should().Be(solvable);
+    }
+
+    [Fact]
     public async Task Ein_Konto_mit_gleichem_Namen_wird_nicht_doppelt_angelegt()
     {
         (await CreateAccount("Bitget", "Bitget")).StatusCode.Should().Be(HttpStatusCode.Created);

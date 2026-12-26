@@ -76,7 +76,7 @@ Regime (Alt/Neu), damit ein späteres Einschalten nur eine Neuberechnung ist. Ei
 - Verluste aus Krypto-Veräußerungen sind nur mit Gewinnen aus privaten Veräußerungsgeschäften verrechenbar.
 - **Verlustvortrag aus den Daten** (`TaxRunService.LossCarryAsync`, `POST /api/tax/loss-carry`): Ab dem ersten Jahr mit Buchungen wird jedes Vorjahr mit
   denselben Einstellungen gerechnet (eine Berechnung bis zum Ende des Vorjahres; Veräußerungen hängen nicht von späteren Buchungen ab) und der Vortrag
-  mit derselben Logik wie oben fortgeschrieben, beginnend bei 0. Gibt es für ein Vorjahr eine gespeicherte Steuermeldung, kommen „andere private
+  mit derselben Logik wie oben fortgeschrieben, beginnend bei 0. Gibt es für ein Vorjahr einen gespeicherten Krypto-Report, kommen „andere private
   Veräußerungsgeschäfte“ und – wenn größer 0 – der dort eingetragene Vortrag zu Jahresbeginn aus ihr (z. B. aus einem Feststellungsbescheid für die Zeit
   vor den Daten). Offene Befunde der Vorjahre werden mitgezählt. Tests: `LossCarryAndNonCryptoTests`.
   *Nicht berücksichtigt:* Verlustrücktrag ins Vorjahr (§ 10d Abs. 1, auf den man verzichten kann) und Verluste aus Jahren ohne Daten. Maßgeblich ist der

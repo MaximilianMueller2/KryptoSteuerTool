@@ -17,7 +17,8 @@ public interface IReviewStore
 }
 
 public sealed record ReviewItemView(
-    string Id, FindingKind Kind, string Message, Guid? TransactionId, Guid? AssetId, Guid? AccountId, int? TaxYear, IReadOnlyList<string> Actions);
+    string Id, FindingKind Kind, string Message, Guid? TransactionId, Guid? AssetId, Guid? AccountId, int? TaxYear, IReadOnlyList<string> Actions,
+    string? Symbol, decimal? Quantity, DateTimeOffset? AtUtc, string? Account);
 
 public sealed record ReviewList(IReadOnlyList<ReviewItemView> Open, IReadOnlyList<DecisionView> Decisions);
 
@@ -29,7 +30,7 @@ public sealed class ReviewException(string message) : Exception(message);
 /// Review-Queue: zeigt die offenen Befunde der Steuer-Engine und speichert Entscheidungen des Nutzers als Overrides mit Audit-Log.
 /// Rohdaten und Buchungen bleiben unverändert.
 /// </summary>
-public sealed class ReviewService(IReviewStore store, TaxRunService taxRuns, IAccountRepository accounts, TimeProvider clock)
+public sealed class ReviewService(IReviewStore store, TaxRunService taxRuns, ITaxDataStore taxData, IAccountRepository accounts, TimeProvider clock)
 {
     public const string ActionOwnTransfer = "transfer-to-own-account";
     public const string ActionAcknowledge = "acknowledge";
@@ -42,10 +43,20 @@ public sealed class ReviewService(IReviewStore store, TaxRunService taxRuns, IAc
         var computed = year is { } y
             ? await taxRuns.ComputeAsync(new TaxRunRequest { Year = y }, cancellationToken, throughYearEnd: true)
             : await taxRuns.ComputeAsync(new TaxRunRequest { Year = clock.GetUtcNow().Year }, cancellationToken);
-        var open = computed.Result.Findings
-            .Select(f => new ReviewItemView($"{f.Kind}:{f.TransactionId?.ToString() ?? f.AssetId?.ToString() ?? "-"}", f.Kind, f.Message,
-                f.TransactionId, f.AssetId, f.AccountId, f.TaxYear, ActionsFor(f.Kind)))
-            .ToList();
+        var transactions = computed.Input.Transactions.ToDictionary(t => t.Id);
+        var symbols = (await taxData.GetAssetsAsync(cancellationToken)).ToDictionary(a => a.Id, a => a.Symbol);
+        var names = (await accounts.ListAsync(cancellationToken)).ToDictionary(a => a.Id, a => a.Name);
+        var open = computed.Result.Findings.Select(f =>
+        {
+            var tx = f.TransactionId is { } id ? transactions.GetValueOrDefault(id) : null;
+            // Ohne Angabe der Engine: der erste Coin der Buchung, der keine Gebühr ist.
+            var leg = tx?.Legs.FirstOrDefault(l => !l.IsFee && (f.AssetId is null || l.AssetId == f.AssetId));
+            var asset = f.AssetId ?? leg?.AssetId;
+            var account = f.AccountId ?? tx?.AccountId;
+            return new ReviewItemView($"{f.Kind}:{f.TransactionId?.ToString() ?? f.AssetId?.ToString() ?? "-"}", f.Kind, f.Message,
+                f.TransactionId, f.AssetId, f.AccountId, f.TaxYear, ActionsFor(f.Kind),
+                asset is { } a ? symbols.GetValueOrDefault(a) : null, leg?.Amount, tx?.TimestampUtc, account is { } n ? names.GetValueOrDefault(n) : null);
+        }).ToList();
         var decisions = (await store.GetDecisionsAsync(cancellationToken))
             .Select(d => new DecisionView(d.TransactionId, d.Kind, d.TargetAccountId, d.Note, d.CreatedAtUtc)).ToList();
         return new ReviewList(open, decisions);

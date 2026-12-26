@@ -473,7 +473,7 @@ unveränderten Rohdaten.
 2. `TRANSFER_DIRECT_DEBIT_INBOUND` hat in der Beispieldatei negative Beträge; die Zuordnung folgt deshalb dem Vorzeichen (Auszahlung).
 3. `STOCKPERK`/`SAVEBACK` werden als Bonus in EUR gebucht, die Anschaffung steckt im folgenden `BUY` mit denselben Kosten.
 4. Die Kapitalmaßnahmen der Beispieldatei (Optionsschein-Ausübung mit Tilgung, Spin-off und dessen Storno) sind absichtlich nicht automatisch
-   verbucht. Da sie kein Krypto-Bein haben, blockieren sie die Krypto-Meldung nicht, sondern stehen unter den Nicht-Krypto-Buchungen „zur Prüfung“.
+   verbucht. Da sie kein Krypto-Bein haben, blockieren sie den Krypto-Report nicht, sondern stehen unter den Nicht-Krypto-Buchungen „zur Prüfung“.
 
 ### Noch nicht abgedeckt
 

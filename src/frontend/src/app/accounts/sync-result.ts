@@ -88,12 +88,12 @@ const VISIBLE = 5;
     .result { margin-top: 16px; }
     .summary { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
     .summary mat-icon { flex: none; }
-    .ok { color: #66bb6a; }
+    .ok { color: var(--ks-ok); }
     .banner { margin: 8px 0; }
     .compare { margin-top: 12px; padding: 16px; border-radius: 12px; background: var(--mat-sys-surface-container); }
     .compare h4 { font: var(--mat-sys-title-small); margin: 0 0 4px; }
     .compare > p { margin: 0 0 8px; max-width: 720px; }
-    .diff { color: #f9a825; }
+    .diff { color: var(--ks-warn); }
     @media (max-width: 600px) {
       .compare { padding: 12px; }
       .compare thead { display: none; }

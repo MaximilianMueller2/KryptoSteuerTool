@@ -11,20 +11,20 @@ die Renderer im Projekt `KryptoSteuer.Reports` formatieren nur.
 
 `name` erscheint auf dem Deckblatt (optional, wird nicht gespeichert).
 
-**Gespeicherte Steuermeldungen** (Formularstrecke) haben eigene Endpunkte, die die gespeicherten Angaben verwenden (Jahr, Verlustvortrag, andere Verkäufe,
+**Gespeicherte Krypto-Reports** (Formularstrecke) haben eigene Endpunkte, die die gespeicherten Angaben verwenden (Jahr, Verlustvortrag, andere Verkäufe,
 Werbungskosten § 22, Reform-Schalter, Name):
 
 | Endpunkt | Zweck |
 |---|---|
 | `POST /api/tax/preview` | Ergebnis eines Jahres mit Aufschlüsselung je Konto, ohne zu speichern |
-| `POST /api/tax/filings` | Steuermeldung speichern (`request`, `label`, `taxpayerName`) |
+| `POST /api/tax/filings` | Krypto-Report speichern (`request`, `label`, `taxpayerName`) |
 | `GET /api/tax/filings`, `GET /api/tax/filings/{id}` | Liste bzw. Detail mit gespeichertem Ergebnis und `dataChanged` |
-| `GET /api/tax/filings/{id}/pdf`, `.../xlsx`, `.../csv` | Gesamtreport zur Meldung |
+| `GET /api/tax/filings/{id}/pdf`, `.../xlsx`, `.../csv` | Gesamtreport |
 | `GET /api/tax/filings/{id}/pdf?account={kontoId}` (ebenso `xlsx`, `csv`) | **Kontonachweis**: nur die Buchungen dieser Börse/Wallet |
 | `GET /api/tax/filings/{id}/zip` | **Unterlagenpaket** fürs Finanzamt (siehe unten) |
-| `DELETE /api/tax/filings/{id}` | Meldung löschen (Audit-Eintrag; Buchungen bleiben) |
+| `DELETE /api/tax/filings/{id}` | Report löschen (Audit-Eintrag; Buchungen bleiben) |
 
-Eine Meldung speichert Parameter, Eingabe-Hash und Ergebnis-Snapshot. `dataChanged` vergleicht den Hash mit dem aktuellen Datenstand des Jahres; der Bericht wird
+Ein Krypto-Report speichert Parameter, Eingabe-Hash und Ergebnis-Snapshot. `dataChanged` vergleicht den Hash mit dem aktuellen Datenstand des Jahres; der Bericht wird
 immer aus dem aktuellen Datenstand erzeugt, deshalb weist die Oberfläche auf geänderte Daten hin („Neu erstellen“).
 
 ## Unterlagenpaket fürs Finanzamt (ZIP)
@@ -41,8 +41,8 @@ Ziel: Das Finanzamt kann jede Zahl ohne Rückfrage nachvollziehen – vom Ergebn
 | `Rohdaten/{Konto}/{Datei}` | alle festgeschriebenen Originaldateien der Konten (CSV-Exporte, Bitget-API-Abrufe), byte-gleich |
 | `Pruefsummen-SHA256.txt` | SHA-256 jeder Datei im Paket, prüfbar mit `sha256sum -c Pruefsummen-SHA256.txt` |
 
-Die **Kennung** je Konto (Kunden-ID/UID, Depotnummer, Wallet-Adresse) pflegt man im Schritt „Zusatzangaben“ der Formularstrecke
-(`PATCH /api/accounts/{id}` mit `identifier`, `country`, außerdem `name`, `type`, `subAccount`; Seite „Konten und Bestand“). Sie steht im Kontenverzeichnis, im Anschreiben und auf dem Deckblatt des Kontonachweises.
+Die **Kennung** je Konto (Kunden-ID/UID, Depotnummer, Wallet-Adresse) pflegt man im Schritt „Zusatzangaben“ von „Krypto prüfen“
+(`PATCH /api/accounts/{id}` mit `identifier`, `country`, außerdem `name`, `type`, `subAccount`; Seite „Konten“). Sie steht im Kontenverzeichnis, im Anschreiben und auf dem Deckblatt des Kontonachweises.
 
 ## Ein Dokument je Börse (Kontonachweis)
 
@@ -54,7 +54,7 @@ Bestand zum 31.12., offene Befunde dieses Kontos und die importierten Dateien di
 - Der Gesamtreport enthält die **Aufschlüsselung je Konto** (Verkäufe, Erlös, Kosten, davon Kaufgebühren, Verkaufsgebühren, Gewinn steuerpflichtig/steuerfrei,
   Einkünfte, Futures) mit einer Summenzeile; die Summen der Kontonachweise ergeben den Gesamtreport.
 - Manuelle Korrekturen (Audit-Log) stehen nur im Gesamtreport, weil Entscheidungen oft zwei Konten betreffen (Transfers).
-- Der Status Entwurf/final des Nachweises ist der Status der ganzen Meldung.
+- Der Status Entwurf/final des Nachweises ist der Status des ganzen Reports.
 
 ## Gebühren
 
@@ -98,7 +98,7 @@ Arten (Einkünfte, Futures) und Behandlung stehen auf Deutsch im Klartext.
 ## Regeln
 
 - **Berechnung bis Jahresende:** Der Bericht rechnet nur mit Buchungen bis zum 31.12. (Europe/Berlin) des Jahres. Dadurch entspricht der Bestand dem 31.12., und
-  Befunde aus späteren Jahren machen den Bericht nicht zum Entwurf. Berechnungsläufe und Steuermeldungen rechnen ebenso, daher stimmen die Hashes überein.
+  Befunde aus späteren Jahren machen den Bericht nicht zum Entwurf. Berechnungsläufe und Krypto-Reports rechnen ebenso, daher stimmen die Hashes überein.
 - **Anlage SO § 23:** Veräußerungspreis, Anschaffungskosten, Gebühren und Gewinn sind die Summen der **steuerpflichtigen** Zeilen der Einzelaufstellung (gerundet);
   steuerfreie Veräußerungen nach Ablauf der Frist erscheinen nur in der Einzelaufstellung.
 - **Rundung:** kaufmännisch auf den Cent, erst in der Ausgabe. Die Summen sind die Summen der gerundeten Zeilen und stimmen daher auf den Cent mit der

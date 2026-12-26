@@ -19,10 +19,10 @@ import { ProfileCard, ProfileOverview } from '../api/models';
       <div class="page-head">
         <h1 i18n="@@profiles.title">Steuererklärung</h1>
         <p i18n="@@profiles.lead">
-          Deine Daten gibst du einmal im Profil an. Danach brauchst du pro Jahr nur noch wenige Zahlen; Krypto und Futures übernimmt die App aus deinen Konten.
+          Trage pro Jahr ein paar Zahlen ein und sieh sofort deine Erstattung. Krypto übernimmt die App aus deinen Konten.
         </p>
       </div>
-      <a matButton="filled" routerLink="/steuererklaerung/profil/neu" class="new" data-testid="new-profile">
+      <a [matButton]="data()?.profiles?.length ? 'text' : 'filled'" routerLink="/steuererklaerung/profil/neu" class="new" data-testid="new-profile">
         <mat-icon>add</mat-icon> <ng-container i18n="@@profiles.new">Neues Profil</ng-container>
       </a>
     </div>
@@ -62,8 +62,8 @@ import { ProfileCard, ProfileOverview } from '../api/models';
             } @else {
               <dl>
                 @if (p.kind === 'Person') { <div><dt i18n="@@profiles.taxId">Steuer-ID</dt><dd data-testid="tax-id">{{ p.maskedTaxId ?? 'fehlt' }}</dd></div> }
-                <div><dt i18n="@@profiles.taxNumber">Steuernummer</dt><dd>{{ p.maskedTaxNumber ?? '–' }}</dd></div>
-                <div><dt i18n="@@profiles.office">Finanzamt</dt><dd>{{ p.taxOffice ?? '–' }}</dd></div>
+                @if (p.maskedTaxNumber) { <div><dt i18n="@@profiles.taxNumber">Steuernummer</dt><dd>{{ p.maskedTaxNumber }}</dd></div> }
+                @if (p.taxOffice) { <div><dt i18n="@@profiles.office">Finanzamt</dt><dd>{{ p.taxOffice }}</dd></div> }
                 <div><dt i18n="@@profiles.accounts">Konten</dt><dd>{{ p.accounts.length ? names(p.accounts) : 'keine' }}</dd></div>
               </dl>
               @if (p.missing.length) {
@@ -91,7 +91,11 @@ import { ProfileCard, ProfileOverview } from '../api/models';
                   }
                 </ul>
               }
-              @if (freeYears(p, d).length) {
+              @if (p.returns.length && adding() !== p.id) {
+                @if (freeYears(p, d).length) {
+                  <button matButton class="another" type="button" (click)="adding.set(p.id)" data-testid="another"><mat-icon>add</mat-icon> <ng-container i18n="@@profiles.another">Weiteres Jahr</ng-container></button>
+                }
+              } @else if (freeYears(p, d).length) {
                 <div class="create">
                   <mat-form-field subscriptSizing="dynamic">
                     <mat-label i18n="@@profiles.year">Steuerjahr</mat-label>
@@ -99,7 +103,7 @@ import { ProfileCard, ProfileOverview } from '../api/models';
                       @for (y of freeYears(p, d); track y) { <mat-option [value]="y">{{ y }}{{ y === d.years[0] ? ' (Vorschau)' : '' }}</mat-option> }
                     </mat-select>
                   </mat-form-field>
-                  <button matButton="tonal" type="button" (click)="create(p, yearFor(p, d))" [disabled]="busy()" data-testid="create" i18n="@@profiles.create">Steuererklärung starten</button>
+                  <button matButton="filled" type="button" (click)="create(p, yearFor(p, d))" [disabled]="busy()" data-testid="create" i18n="@@profiles.create">Steuererklärung starten</button>
                 </div>
               }
             }
@@ -113,6 +117,7 @@ import { ProfileCard, ProfileOverview } from '../api/models';
   styles: `
     .head { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
     .new { margin: 12px 0 16px; }
+    @media (max-width: 600px) { .head { gap: 0; } .head .page-head { margin-bottom: 0; } }
     .empty { text-align: center; padding: 40px 24px; }
     .empty mat-icon { font-size: 48px; width: 48px; height: 48px; color: var(--mat-sys-primary); }
     .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start; }
@@ -134,8 +139,7 @@ import { ProfileCard, ProfileOverview } from '../api/models';
     .returns { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
     .returns a { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 16px; border-radius: 12px; background: var(--mat-sys-surface-container-high); color: inherit; text-decoration: none; }
     .returns a:hover { background: var(--mat-sys-surface-container-highest); }
-    .chip { padding: 2px 10px; border-radius: 999px; font: var(--mat-sys-label-medium); background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
-    .chip.ok { background: color-mix(in srgb, #2e7d32 25%, transparent); color: inherit; }
+    .another { justify-self: start; }
     .create { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
     .create mat-form-field { width: 170px; }
   `,
@@ -147,6 +151,8 @@ export class ProfilesPage {
   protected readonly data = signal<ProfileOverview | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
+  /** Profil, für das gerade ein weiteres Jahr angelegt wird. */
+  protected readonly adding = signal<string | null>(null);
   private readonly picked = signal<Record<string, number>>({});
 
   constructor() {

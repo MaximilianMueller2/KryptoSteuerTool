@@ -112,7 +112,7 @@ public sealed class LedgerAndBatchImportTests : IAsyncLifetime
 
         ByName(results, "export.zip/kopie/teil1.csv").GetProperty("skipped").GetString().Should().Contain("mehrfach");
         ByName(results, "export.zip/liesmich.pdf").GetProperty("skipped").GetString().Should().Contain("Dateityp");
-        ByName(results, "export.zip/notizen.txt").GetProperty("error").GetString().Should().Contain("Kein Importer");
+        ByName(results, "export.zip/notizen.txt").GetProperty("error").GetString().Should().Contain("Dieses Dateiformat");
         results.Should().NotContain(r => r.GetProperty("fileName").GetString()!.Contains("__MACOSX"));
 
         var accounts = await _client.GetFromJsonAsync<JsonElement>("/api/accounts");

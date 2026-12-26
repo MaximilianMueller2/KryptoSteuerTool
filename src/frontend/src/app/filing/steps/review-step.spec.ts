@@ -69,14 +69,60 @@ describe('ReviewStep', () => {
     expect(el(fixture, 'empty')).not.toBeNull();
   });
 
-  it('erklärt bei fehlenden Kursen, wohin man zurückgehen muss', async () => {
+  it('lädt bei fehlenden Kursen zuerst selbst die EZB-Kurse und fragt nur nach dem Rest', async () => {
+    const { http, fixture } = create();
+    await fixture.whenStable();
+    http.expectOne('/api/accounts').flush(accounts);
+    const sol = { ...item('MissingPrice', [], 't3'), symbol: 'SOL', quantity: 2, atUtc: '2025-06-05T09:00:00+00:00', account: 'Bitget' };
+    http.expectOne((r) => r.url === '/api/review').flush({ open: [{ ...sol, id: 'u', symbol: 'USDT' }, sol], decisions: [] });
+    await fixture.whenStable();
+    expect(el(fixture, 'fetching')).not.toBeNull();
+
+    http.expectOne('/api/prices/ecb/fetch').flush({ rates: 6500, assets: ['USDT'], pricesStored: 6500, warning: null });
+    // Nur ein Versuch je Durchgang, auch wenn weiter Kurse fehlen.
+    http.expectOne((r) => r.url === '/api/review').flush({ open: [sol, { ...item('AssetBlocked', [], 't3'), symbol: 'SOL' }], decisions: [] });
+    flushOverview(http);
+    await fixture.whenStable();
+
+    http.expectNone('/api/prices/ecb/fetch');
+    expect(text(fixture, 'headline')).toBe('2 SOL 05.06.2025, 11:00 Uhr · Bitget');
+    expect(el(fixture, 'eur')).not.toBeNull();
+    // Die angehaltene Berechnung ist nur die Folge und zählt nicht als eigener Punkt.
+    expect(text(fixture, 'lead')).toContain('1 Punkt');
+    expect(el(fixture, 'group-AssetBlocked')).toBeNull();
+    expect(text(fixture, 'blocked')).toContain('SOL');
+  });
+
+  it('bietet ohne Verbindung zur EZB einen neuen Versuch und die Datei an', async () => {
     const { http, fixture } = create();
     await fixture.whenStable();
     http.expectOne('/api/accounts').flush(accounts);
     http.expectOne((r) => r.url === '/api/review').flush({ open: [item('MissingPrice', [], 't3')], decisions: [] });
+    http.expectOne('/api/prices/ecb/fetch').flush({ detail: 'Zeitüberschreitung' }, { status: 502, statusText: 'Bad Gateway' });
     await fixture.whenStable();
 
-    expect(text(fixture, 'hint')).toContain('Euro-Kurse');
+    expect(text(fixture, 'ecb-error')).toContain('Zeitüberschreitung');
+    expect(el(fixture, 'ecb-file')).not.toBeNull();
+    expect(text(fixture, 'group-MissingPrice')).toContain('Befund MissingPrice');
+    (el(fixture, 'ecb-retry') as HTMLButtonElement).click();
+    http.expectOne('/api/prices/ecb/fetch').flush({ rates: 1, assets: [], pricesStored: 1, warning: null });
+    http.expectOne((r) => r.url === '/api/review').flush({ open: [], decisions: [] });
+    flushOverview(http);
+    await fixture.whenStable();
+    expect(el(fixture, 'empty')).not.toBeNull();
+  });
+
+  it('führt bei fehlenden Exporten direkt zum Hochladen', async () => {
+    const { http, fixture } = create();
+    let asked = 0;
+    fixture.componentInstance.toData.subscribe(() => asked++);
+    await fixture.whenStable();
+    http.expectOne('/api/accounts').flush(accounts);
+    http.expectOne((r) => r.url === '/api/review').flush({ open: [item('UnmatchedTransferIn', [], 't4')], decisions: [] });
+    await fixture.whenStable();
+
+    (el(fixture, 'to-data') as HTMLButtonElement).click();
+    expect(asked).toBe(1);
   });
 
   it('zeigt Fehler beim Speichern einer Entscheidung', async () => {

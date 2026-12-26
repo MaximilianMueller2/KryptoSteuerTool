@@ -16,8 +16,6 @@ export interface InputGroup {
   title: string;
   lead: string;
   fields: InputField[];
-  /** Zugeklappt, weil die meisten es nicht brauchen. */
-  optional?: boolean;
 }
 
 export const AREAS: Record<ReturnArea, { title: string; icon: string }> = {
@@ -98,7 +96,6 @@ export const GROUPS: InputGroup[] = [
     area: 'Securities',
     title: 'Depot im Ausland (ohne deutschen Steuerabzug)',
     lead: 'Nur nötig, wenn dein Broker keine deutsche Steuer abführt.',
-    optional: true,
     fields: [
       { key: 'foreignIncome', label: 'Dividenden und Zinsen' },
       { key: 'foreignStockGains', label: 'Gewinne aus Aktien' },
@@ -111,7 +108,6 @@ export const GROUPS: InputGroup[] = [
     area: 'CryptoSpot',
     title: 'Krypto: Verluste aus Vorjahren und andere Verkäufe',
     lead: 'Alle Käufe und Verkäufe kommen aus deinen Importen. Hier fehlt nur, was die App nicht wissen kann.',
-    optional: true,
     fields: [
       { key: 'assessedLossCarry', label: 'Verlustvortrag', hint: 'Laut Bescheid, private Veräußerungsgeschäfte. Kein Bescheid: 0' },
       { key: 'otherPrivateSales', label: 'Andere private Verkäufe', hint: 'Innerhalb eines Jahres, z. B. Gold; Verlust mit Minuszeichen', signed: true },
@@ -121,7 +117,6 @@ export const GROUPS: InputGroup[] = [
     area: 'CryptoIncome',
     title: 'Kosten für Staking und Lending',
     lead: 'Nur Kosten, die direkt mit diesen Erträgen zusammenhängen.',
-    optional: true,
     fields: [{ key: 'section22Expenses', label: 'Werbungskosten' }],
   },
 ];

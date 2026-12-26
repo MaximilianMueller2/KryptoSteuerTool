@@ -5,6 +5,21 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- Oberfläche überarbeitet, damit man ohne Vorwissen durchkommt:
+  - Startseite führt je Jahr durch drei Schritte (Daten hochladen, Krypto prüfen, Steuererklärung ausfüllen) und hebt den nächsten hervor. Navigation in dieser Reihenfolge,
+    Systemstatus in der Fußzeile.
+  - „Steuermeldung“ heißt überall „Krypto-Report“, damit sie nicht mit der Steuererklärung verwechselt wird; alte Einträge werden entsprechend angezeigt.
+  - „Krypto prüfen“ hat vier statt sechs Schritte. Offene Punkte nennen Coin, Menge, Zeitpunkt und Konto; Kurse der EZB lädt die App selbst, fehlende trägt man direkt an der Buchung ein.
+  - Folgefehler („Berechnung angehalten“) zählen nicht mehr als eigene offene Punkte.
+  - Hochladen prüft sofort nach der Auswahl; „Weiter“ geht erst, wenn die Dateien übernommen oder verworfen sind. Konto, Dateityp und Zeitzone lassen sich weiterhin selbst festlegen.
+  - Konten zeigen genau einen Knopf für das, was fehlt; der Bestand zeigt „jetzt“ oder „ab …“ statt Haltefrist-Details; die API-Anbindung ist zugeklappt.
+  - Steuererklärung: nur die erste Gruppe ist offen, die anderen zeigen „x ausgefüllt“; „Klären“ führt zu den offenen Punkten und wieder zurück.
+  - Lesbare Farben in hell und dunkel, Umbrüche und überstehende Karten auf dem Handy behoben, verständliche Fehlertexte statt technischer Meldungen (Ursache steht im Log).
+- Unterlagen aus der Steuererklärung verwenden einen unveränderten Krypto-Report wieder, statt jedes Mal einen weiteren zu speichern.
+- `POST /api/imports/batch` nimmt optional `source` und `timeZone` an; `GET /api/review` nennt `symbol`, `quantity`, `atUtc` und `account`.
+
 ### Hinzugefügt
 
 - Neuer Reiter „Steuererklärung“: Profile für Personen und Unternehmen als Karten (Steuer-ID, Anschrift, IBAN einmal eintragen, verschlüsselt gespeichert, Konten

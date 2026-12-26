@@ -2,10 +2,19 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { KsApi, UploadFile, errorMessage, relativePath } from '../api/ks-api';
-import { Account, BatchFileResult } from '../api/models';
+import { BatchFileResult } from '../api/models';
+
+const SOURCES = [
+  { value: 'traderepublic-csv', label: 'Trade Republic' },
+  { value: 'bitget-csv', label: 'Bitget (CSV)' },
+  { value: 'bitget-api', label: 'Bitget (API-Datei)' },
+  { value: 'bitvavo-csv', label: 'Bitvavo' },
+  { value: 'generic-csv', label: 'Allgemeines CSV' },
+];
 
 /** Liest einen abgelegten Ordner rekursiv (Drag & Drop); Dateien behalten ihren Pfad im Ordner. */
 async function readEntry(entry: FileSystemEntry, prefix = ''): Promise<UploadFile[]> {
@@ -31,50 +40,35 @@ async function readEntry(entry: FileSystemEntry, prefix = ''): Promise<UploadFil
  */
 @Component({
   selector: 'ks-batch-import',
-  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule],
+  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, MatSelectModule],
   template: `
-    <label
-      class="drop"
-      [class.over]="dragOver()"
-      (dragover)="$event.preventDefault(); dragOver.set(true)"
-      (dragleave)="dragOver.set(false)"
-      (drop)="drop($event)"
-      data-testid="batch-drop"
-    >
-      <input #picker type="file" multiple accept=".csv,.json,.txt,.zip" hidden (change)="pick($event)" data-testid="batch-files" />
-      <mat-icon>cloud_upload</mat-icon>
-      @if (files().length > 0) {
-        <strong data-testid="batch-selected">{{ files().length }} {{ files().length === 1 ? 'Datei' : 'Dateien' }} ausgewählt</strong>
-        <span class="muted names">{{ fileNames() }}</span>
-      } @else {
-        <strong i18n="@@batch.drop">Exporte hierher ziehen: ZIP, CSV-Dateien oder ein ganzer Ordner</strong>
-        <span class="muted" i18n="@@batch.dropHint">Ein ZIP (z. B. der Sammelexport von Bitget) musst du nicht entpacken. Jede Datei landet automatisch beim richtigen Broker.</span>
-      }
-    </label>
+    @if (results().length === 0) {
+      <div
+        class="drop"
+        role="group"
+        aria-label="Dateien hochladen"
+        i18n-aria-label="@@batch.region"
+        [class.over]="dragOver()"
+        (dragover)="$event.preventDefault(); dragOver.set(true)"
+        (dragleave)="dragOver.set(false)"
+        (drop)="drop($event)"
+        data-testid="batch-drop"
+      >
+        <mat-icon>cloud_upload</mat-icon>
+        @if (busy()) {
+          <strong data-testid="batch-selected">{{ files().length }} {{ files().length === 1 ? 'Datei wird' : 'Dateien werden' }} geprüft …</strong>
+        } @else {
+          <strong i18n="@@batch.drop">Exporte hierher ziehen</strong>
+          <span class="muted" i18n="@@batch.dropHint">ZIP, CSV-Dateien oder ein ganzer Ordner. Doppelte Buchungen erkennt die App.</span>
+          <div class="actions">
+            <button matButton="filled" type="button" (click)="picker.click()" data-testid="batch-pick" i18n="@@batch.pick">ZIP oder Dateien wählen</button>
+            <button matButton type="button" (click)="folder.click()" i18n="@@batch.folder">Ordner wählen</button>
+          </div>
+        }
+      </div>
+    }
+    <input #picker type="file" multiple accept=".csv,.json,.txt,.zip" hidden (change)="pick($event)" data-testid="batch-files" />
     <input #folder type="file" hidden webkitdirectory multiple (change)="pick($event)" data-testid="batch-folder" />
-
-    <div class="actions">
-      <button matButton="tonal" type="button" (click)="picker.click()" [disabled]="busy()" data-testid="batch-pick">
-        <mat-icon>folder_zip</mat-icon> <ng-container i18n="@@batch.pick">ZIP oder Dateien wählen</ng-container>
-      </button>
-      <button matButton type="button" (click)="folder.click()" [disabled]="busy()">
-        <mat-icon>folder_open</mat-icon> <ng-container i18n="@@batch.folder">Entpackten Ordner wählen</ng-container>
-      </button>
-      <mat-form-field subscriptSizing="dynamic" class="target">
-        <mat-label i18n="@@batch.target">Konto</mat-label>
-        <mat-select [value]="target()" (valueChange)="target.set($event)" data-testid="batch-target">
-          <mat-option value="" i18n="@@batch.auto">Automatisch zuordnen</mat-option>
-          @for (a of accounts(); track a.id) {
-            <mat-option [value]="a.id">{{ a.name }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      @if (results().length === 0) {
-        <button matButton="filled" type="button" [disabled]="busy() || files().length === 0" (click)="preview()" data-testid="batch-preview">
-          <mat-icon>visibility</mat-icon> <ng-container i18n="@@batch.check">Dateien prüfen</ng-container>
-        </button>
-      }
-    </div>
 
     @if (busy()) { <mat-progress-bar mode="indeterminate" /> }
     @if (error(); as e) {
@@ -130,6 +124,33 @@ async function readEntry(entry: FileSystemEntry, prefix = ''): Promise<UploadFil
         </details>
       }
 
+      @if (!committed() && !busy()) {
+        <details class="more" [open]="problems().length > 0" data-testid="batch-options">
+          <summary i18n="@@batch.options">Falsch erkannt? Konto oder Dateityp selbst festlegen</summary>
+          <div class="actions">
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label i18n="@@batch.target">Konto</mat-label>
+              <mat-select [value]="target()" (valueChange)="target.set($event)" data-testid="batch-target">
+                <mat-option value="" i18n="@@batch.auto">Automatisch</mat-option>
+                @for (a of accounts(); track a.id) { <mat-option [value]="a.id">{{ a.name }}</mat-option> }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label i18n="@@batch.source">Dateityp</mat-label>
+              <mat-select [value]="source()" (valueChange)="source.set($event)" data-testid="batch-source">
+                <mat-option value="" i18n="@@batch.auto2">Automatisch</mat-option>
+                @for (s of sources; track s.value) { <mat-option [value]="s.value">{{ s.label }}</mat-option> }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label i18n="@@batch.tz">Zeitzone, z. B. UTC+2</mat-label>
+              <input matInput #tz [value]="timeZone()" (change)="timeZone.set(tz.value.trim())" data-testid="batch-timezone" />
+            </mat-form-field>
+            <button matButton="outlined" type="button" (click)="again()" data-testid="batch-again" i18n="@@batch.again">Neu prüfen</button>
+          </div>
+        </details>
+      }
+
       @if (committed()) {
         <div class="banner ok done" data-testid="batch-done"><mat-icon>check_circle</mat-icon>
           <span class="grow">{{ doneText() }}</span>
@@ -138,12 +159,11 @@ async function readEntry(entry: FileSystemEntry, prefix = ''): Promise<UploadFil
       } @else if (imports().length === 0) {
         <div class="actions"><button matButton type="button" (click)="reset()" i18n="@@batch.other">Andere Dateien wählen</button></div>
       } @else {
-        <p class="muted" i18n="@@batch.overlap">Überschneiden sich Dateien, wird jede Buchung beim Übernehmen nur einmal gespeichert. Dateien ohne neue Buchungen werden nicht gespeichert.</p>
         <div class="actions">
           <button matButton="filled" type="button" [disabled]="busy() || runIds().length === 0" (click)="commit()" data-testid="batch-commit">
-            <mat-icon>done_all</mat-icon> <ng-container i18n="@@batch.commit">Alle übernehmen</ng-container> ({{ runIds().length }})
+            <mat-icon>done_all</mat-icon> <ng-container i18n="@@batch.commit">Übernehmen</ng-container>
           </button>
-          <button matButton type="button" [disabled]="busy()" (click)="discard()" data-testid="batch-discard" i18n="@@batch.discard">Verwerfen</button>
+          <button matButton type="button" [disabled]="busy()" (click)="reset()" data-testid="batch-discard" i18n="@@batch.discard">Abbrechen</button>
         </div>
       }
     }
@@ -151,14 +171,14 @@ async function readEntry(entry: FileSystemEntry, prefix = ''): Promise<UploadFil
   styles: `
     :host { display: block; }
     .drop {
-      display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 24px 16px; text-align: center; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 24px 16px; text-align: center;
       border: 2px dashed var(--mat-sys-outline-variant); border-radius: 16px;
     }
     .drop mat-icon { font-size: 36px; width: 36px; height: 36px; color: var(--mat-sys-primary); }
-    .drop.over, .drop:hover { border-color: var(--mat-sys-primary); background: var(--mat-sys-surface-container-high); }
-    .names { max-width: 100%; overflow-wrap: anywhere; }
+    .drop.over { border-color: var(--mat-sys-primary); background: var(--mat-sys-surface-container-high); }
     .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0; }
-    .target { min-width: 220px; }
+    .drop .actions { justify-content: center; margin-bottom: 0; }
+    .more { margin: 12px 0; }
     .files { list-style: none; margin: 12px 0; padding: 0; }
     .files > li { padding: 10px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
     .line { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; }
@@ -176,23 +196,29 @@ async function readEntry(entry: FileSystemEntry, prefix = ''): Promise<UploadFil
     mat-icon.inline { font-size: 16px; width: 16px; height: 16px; vertical-align: -3px; }
     .done { flex-wrap: wrap; }
     .done .grow { flex: 1 1 220px; }
-    .chip.new { margin-left: 6px; padding: 2px 8px; border-radius: 999px; font: var(--mat-sys-label-small); background: var(--mat-sys-secondary-container); }
+    .chip.new { margin-left: 6px; padding: 2px 8px; }
   `,
 })
 export class BatchImport {
   private readonly api = inject(KsApi);
 
-  readonly accounts = input<Account[]>([]);
-  /** Nach dem Übernehmen oder Verwerfen (Konten können neu angelegt worden sein). */
+  readonly accounts = input<{ id: string; name: string }[]>([]);
+  /** Nach dem Übernehmen oder wenn beim Prüfen Konten neu angelegt wurden. */
   readonly changed = output<void>();
 
   protected readonly files = signal<UploadFile[]>([]);
+  /** Nur nötig, wenn die Erkennung danebenliegt; leer bedeutet automatisch. */
   protected readonly target = signal('');
+  protected readonly source = signal('');
+  protected readonly timeZone = signal('');
+  protected readonly sources = SOURCES;
   protected readonly dragOver = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly results = signal<BatchFileResult[]>([]);
   protected readonly committed = signal(false);
+  /** Geprüfte Dateien warten noch auf „Übernehmen“. */
+  readonly waiting = computed(() => this.runIds().length > 0 && !this.committed());
   protected readonly committedNew = signal(0);
   protected readonly unchanged = signal(0);
 
@@ -200,19 +226,15 @@ export class BatchImport {
     const fresh = this.committedNew();
     const unchanged = this.unchanged();
     const head = fresh > 0
-      ? `${fresh.toLocaleString('de-DE')} neue Buchungen übernommen. Der Datenbestand der Konten ist aktualisiert.`
-      : 'Keine neuen Buchungen: Dein Datenbestand war schon aktuell.';
-    if (unchanged === 0) return head;
+      ? `${fresh.toLocaleString('de-DE')} neue Buchungen übernommen.`
+      : 'Alles schon da: Die Dateien enthielten keine neuen Buchungen.';
+    if (unchanged === 0 || fresh === 0) return head;
     return unchanged === 1
       ? `${head} 1 Datei enthielt nichts Neues und wurde nicht gespeichert.`
       : `${head} ${unchanged} Dateien enthielten nichts Neues und wurden nicht gespeichert.`;
   });
 
   protected readonly runIds = computed(() => this.results().filter((r) => r.run).map((r) => r.run!.id));
-  protected readonly fileNames = computed(() => {
-    const names = this.files().map((f) => f.path);
-    return names.length > 4 ? `${names.slice(0, 4).join(', ')} …` : names.join(', ');
-  });
 
   /** Dateien mit Vorschau, solche mit neuen Buchungen zuerst. */
   protected readonly imports = computed(() =>
@@ -266,6 +288,7 @@ export class BatchImport {
   protected async drop(event: DragEvent): Promise<void> {
     event.preventDefault();
     this.dragOver.set(false);
+    if (this.busy()) return;
     const items = Array.from(event.dataTransfer?.items ?? []);
     const entries = items.map((i) => i.webkitGetAsEntry?.()).filter((e): e is FileSystemEntry => !!e);
     if (entries.length > 0) {
@@ -279,19 +302,32 @@ export class BatchImport {
     this.setFiles(Array.from(event.dataTransfer?.files ?? []).map((file) => ({ file, path: file.name })));
   }
 
+  /** Neue Auswahl: sofort prüfen. Gespeichert wird erst beim Übernehmen. */
   private setFiles(files: UploadFile[]): void {
+    this.clear();
     // Versteckte Systemdateien (z. B. .DS_Store) gar nicht erst hochladen.
     this.files.set(files.filter((f) => !f.file.name.startsWith('.')));
+    this.preview();
+  }
+
+  /** Ergebnis verwerfen; noch nicht übernommene Vorschauen werden auf dem Server gelöscht. */
+  private clear(): void {
+    if (!this.committed()) this.runIds().forEach((id) => this.api.discardImport(id).subscribe({ error: () => undefined }));
     this.results.set([]);
     this.committed.set(false);
     this.error.set(null);
   }
 
-  protected preview(): void {
+  /** Dieselben Dateien noch einmal prüfen, jetzt mit selbst gewähltem Konto, Dateityp oder Zeitzone. */
+  protected again(): void {
+    this.clear();
+    this.preview();
+  }
+
+  private preview(): void {
     if (this.files().length === 0) return;
     this.busy.set(true);
-    this.error.set(null);
-    this.api.batchImport(this.files(), this.target() || null).subscribe({
+    this.api.batchImport(this.files(), { accountId: this.target(), source: this.source(), timeZone: this.timeZone() }).subscribe({
       next: (results) => {
         this.results.set(results);
         this.busy.set(false);
@@ -324,25 +360,11 @@ export class BatchImport {
     });
   }
 
-  protected discard(): void {
-    const ids = this.runIds();
-    this.busy.set(true);
-    let left = ids.length;
-    const done = () => {
-      if (--left > 0) return;
-      this.busy.set(false);
-      this.reset();
-      this.changed.emit();
-    };
-    if (left === 0) {
-      left = 1;
-      done();
-      return;
-    }
-    ids.forEach((id) => this.api.discardImport(id).subscribe({ next: done, error: done }));
-  }
-
   protected reset(): void {
-    this.setFiles([]);
+    this.clear();
+    this.files.set([]);
+    this.target.set('');
+    this.source.set('');
+    this.timeZone.set('');
   }
 }

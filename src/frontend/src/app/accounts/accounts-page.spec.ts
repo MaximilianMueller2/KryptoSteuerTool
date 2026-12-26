@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { AccountsPage } from './accounts-page';
+import { BatchImport } from './batch-import';
 import { OverviewStore } from '../api/overview-store';
 import { AccountLedgerStatus, AccountStats, BatchFileResult } from '../api/models';
 import { el, emptyOverview, flushOverview, setup, text } from '../testing';
@@ -45,6 +46,11 @@ describe('AccountsPage', () => {
     expect((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="api-key"]').length).toBe(1);
     expect(text(fixture, 'holdings')).toContain('XRP');
     expect(text(fixture, 'holdings')).toContain('146,728991');
+    // Der einzige Kauf liegt über ein Jahr zurück.
+    expect(text(fixture, 'holdings')).toContain('jetzt');
+    expect(text(fixture, 'holdings')).not.toContain('Lots');
+    // Zugeklappt, bis man die Anbindung will.
+    expect((el(fixture, 'bitget-api') as HTMLDetailsElement).open).toBe(false);
   });
 
   it('speichert den Key, leert danach das Formular und zeigt Rechte-Warnungen', async () => {
@@ -140,12 +146,11 @@ describe('AccountsPage', () => {
     await fixture.whenStable();
 
     const cards = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="account"]')).map((c) => c.textContent ?? '');
-    expect(cards[0]).toContain('Broker / Depot · Trade Republic · Deutschland');
-    expect(cards[1]).toContain('Börse · Bitget · Seychellen');
+    expect(cards[0]).toContain('Broker / Depot · Deutschland');
+    expect(cards[1]).toContain('Börse · Seychellen');
     expect(text(fixture, 'identifier-Trade Republic')).toBe('Depot 123');
-    expect(el(fixture, 'complete-Trade Republic')).not.toBeNull();
-    expect(text(fixture, 'missing-Bitget')).toContain('Kennung');
-    expect(text(fixture, 'incomplete')).toContain('1 Konto braucht');
+    expect(el(fixture, 'missing-Trade Republic')).toBeNull();
+    expect(text(fixture, 'missing-Bitget')).toBe('UID ergänzen');
   });
 
   it('legt ein Konto mit Vorlage und Kennung an', async () => {
@@ -154,7 +159,7 @@ describe('AccountsPage', () => {
     http.expectOne('/api/accounts').flush([]);
     http.expectOne('/api/tax/holdings').flush([]);
     await fixture.whenStable();
-    expect(el(fixture, 'no-accounts')).not.toBeNull();
+    expect(el(fixture, 'upload-card')).not.toBeNull();
 
     (el(fixture, 'add-account') as HTMLButtonElement).click();
     await fixture.whenStable();
@@ -175,7 +180,7 @@ describe('AccountsPage', () => {
 
     expect(el(fixture, 'add-card')).toBeNull();
     expect(text(fixture, 'identifier-Bitvavo')).toBe('4711');
-    expect(el(fixture, 'complete')).not.toBeNull();
+    expect(el(fixture, 'missing-Bitvavo')).toBeNull();
   });
 
   it('legt eine Wallet mit eigenem Namen an; der Name ist Pflicht', async () => {
@@ -283,9 +288,8 @@ describe('AccountsPage', () => {
     Object.defineProperty(picker, 'files', { value: files });
     picker.dispatchEvent(new Event('change'));
     await fixture.whenStable();
-    expect(text(fixture, 'batch-selected')).toContain('2 Dateien');
-
-    (el(fixture, 'batch-preview') as HTMLButtonElement).click();
+    // Prüft sofort, ohne zweiten Knopf.
+    expect(text(fixture, 'batch-selected')).toContain('2 Dateien werden geprüft');
     const upload = http.expectOne((r) => r.method === 'POST' && r.url === '/api/imports/batch');
     const form = upload.request.body as FormData;
     expect(form.getAll('files').length).toBe(2);
@@ -296,7 +300,7 @@ describe('AccountsPage', () => {
     });
     const results: BatchFileResult[] = [
       { fileName: 'bitget.csv', source: 'bitget-csv', accountId: 'b1', account: 'Bitget', accountCreated: true, run: run('r1', 8), skipped: null, error: null },
-      { fileName: 'export.zip/notizen.txt', source: null, accountId: null, account: null, accountCreated: false, run: null, skipped: null, error: 'Kein Importer erkennt diese Datei.' },
+      { fileName: 'export.zip/notizen.txt', source: null, accountId: null, account: null, accountCreated: false, run: null, skipped: null, error: 'Dieses Dateiformat kennt die App nicht.' },
       ...['Export Earn–profit 12345678-2026-12-26 06:04:38.860.csv', 'Export Onchain history 12345678-2026-12-26 06:04:37.894.csv'].map((name) => (
         { fileName: `export.zip/${name}`, source: null, accountId: null, account: null, accountCreated: false, run: null, skipped: 'Leer: Die Datei enthält keine Buchungen.', error: null })),
     ];
@@ -318,7 +322,7 @@ describe('AccountsPage', () => {
     expect(table).toContain('2 schon vorhanden');
     expect(text(fixture, 'batch-warning')).toContain('25 RENDER');
     expect(text(fixture, 'batch-problems')).toContain('notizen.txt');
-    expect(text(fixture, 'batch-reason')).toContain('Kein Importer');
+    expect(text(fixture, 'batch-reason')).toContain('Dieses Dateiformat');
     // Leere Dateien stehen zusammengefasst und mit kurzem Namen, nicht als einzelne Fehlerzeilen.
     const skipped = text(fixture, 'batch-skipped');
     expect(skipped).toContain('2 weitere Dateien werden nicht gebraucht');
@@ -339,5 +343,30 @@ describe('AccountsPage', () => {
     expect(text(fixture, 'batch-done')).toContain('8 neue Buchungen übernommen');
     expect(text(fixture, 'batch-done')).toContain('1 Datei enthielt nichts Neues');
     expect(text(fixture, 'ledger-headline')).toContain('Bei Bitget hast du jede Transaktion bis zum');
+  });
+
+  it('prüft dieselben Dateien mit selbst gewähltem Dateityp neu und verwirft die alte Vorschau', async () => {
+    const { http, create } = setup(BatchImport);
+    const fixture = create();
+    await fixture.whenStable();
+    const picker = el(fixture, 'batch-files') as HTMLInputElement;
+    Object.defineProperty(picker, 'files', { value: [new File(['a'], 'x.csv')] });
+    picker.dispatchEvent(new Event('change'));
+    const result = (id: string) => [{
+      fileName: 'x.csv', source: 'bitvavo-csv', accountId: 'b1', account: 'Bitget', accountCreated: false, skipped: null, error: null,
+      run: { id, source: 'bitvavo-csv', fileName: 'x.csv', accountId: 'b1', status: 'Pending', createdAtUtc: '', committedAtUtc: null, report: { rowsRead: 1, new: 1, duplicates: 0, needsReview: 0, errors: [], unknownTypes: [], warnings: [] } },
+    }];
+    http.expectOne('/api/imports/batch').flush(result('r1'));
+    await fixture.whenStable();
+    expect((el(fixture, 'batch-options') as HTMLDetailsElement).open).toBe(false);
+
+    const zone = el(fixture, 'batch-timezone') as HTMLInputElement;
+    zone.value = 'UTC+2';
+    zone.dispatchEvent(new Event('change'));
+    (el(fixture, 'batch-again') as HTMLButtonElement).click();
+    http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/imports/r1').flush(null);
+    const second = http.expectOne('/api/imports/batch').request.body as FormData;
+    expect(second.get('timeZone')).toBe('UTC+2');
+    expect(second.getAll('files').length).toBe(1);
   });
 });
