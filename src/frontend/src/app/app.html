@@ -3,30 +3,25 @@
     <mat-icon>account_balance</mat-icon>
     <span i18n="@@app.title">Krypto-Steuer</span>
   </a>
-  <nav aria-label="Hauptnavigation">
-    <a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" data-testid="nav-home">
-      <mat-icon>home</mat-icon><span i18n="@@nav.home">Start</span>
-    </a>
-    <a class="nav-link" routerLink="/cockpit" routerLinkActive="active" data-testid="nav-wealth">
-      <mat-icon>dashboard</mat-icon><span i18n="@@nav.wealth">Cockpit</span>
-    </a>
-    <a class="nav-link" routerLink="/konten" routerLinkActive="active" data-testid="nav-accounts">
-      <mat-icon>account_balance_wallet</mat-icon><span i18n="@@nav.accounts">Konten</span>
-    </a>
-    <a class="nav-link" routerLink="/steuererklaerung" routerLinkActive="active" data-testid="nav-return">
-      <mat-icon>receipt_long</mat-icon><span i18n="@@nav.return">Steuererklärung</span>
-    </a>
-    <a class="nav-link" routerLink="/markt" routerLinkActive="active" data-testid="nav-market">
-      <mat-icon>public</mat-icon><span i18n="@@nav.market">Markt</span>
-    </a>
-    <a class="nav-link" routerLink="/bitcoin" routerLinkActive="active" data-testid="nav-bitcoin">
-      <mat-icon>monitoring</mat-icon><span i18n="@@nav.bitcoin">Bitcoin</span>
-    </a>
+  <nav class="areas" aria-label="Hauptnavigation" i18n-aria-label="@@nav.main">
+    @for (a of areas; track a.id) {
+      <a class="nav-link" [routerLink]="a.tabs[0].path" [class.active]="a === area()" [attr.aria-current]="a === area() ? 'true' : null" [attr.data-testid]="'nav-' + a.id"><mat-icon>{{ a.icon }}</mat-icon><span>{{ a.label }}</span></a>
+    }
   </nav>
   @if (connections.running()) {
     <span class="refreshing" role="status" data-testid="refreshing"><mat-icon>sync</mat-icon><span i18n="@@app.refreshing">Konten werden aktualisiert …</span></span>
   }
 </mat-toolbar>
+@if (area(); as a) {
+  <div class="sub">
+    @if (tabs().length > 1) {
+      <nav class="tabs" [attr.aria-label]="a.label">
+        @for (t of tabs(); track t.id) { <a [routerLink]="t.link" [class.active]="t.current" [attr.aria-current]="t.current ? 'page' : null" [attr.data-testid]="'tab-' + t.id">{{ t.label }}</a> }
+      </nav>
+    }
+    <p class="purpose" data-testid="purpose">{{ a.purpose }}</p>
+  </div>
+}
 
 @if (store.unreachable()) {
   <div class="banner error offline" role="alert" data-testid="offline">

@@ -7,6 +7,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- Navigation neu geordnet: drei Bereiche Steuer, Vermögen und Markt, darunter die Seiten des Bereichs. Die Indikatoren (bisher „Bitcoin“) gehören jetzt zum Markt; alte Adressen leiten weiter. Die Startseite sagt, wofür die App da ist.
+- Marktlage zeigt statt Sätzen und Zählungen ein Barometer, je Bereich eine Skala und je Kennzahl eine Karte mit Wert und Zeiger zwischen „ungünstig“ und „günstig“.
+- Prognose bis vier Jahre statt einem, mit Vierjahreszyklus: erwartetes Tief und Hoch des Zyklus samt Zeitraum, Spannen als Balken, Chancen für runde Kurse und das bisherige Hoch, Einfluss der Marktkennzahlen, Rückrechnung.
+  Die Mischung aus Zyklus und Schwankung lag im Rückblick rund 15 % näher am späteren Kurs als die bisherige Rechnung; beide lassen sich einzeln ansehen. `GET /api/bitcoin/forecast` liefert dafür `outlook.models` statt `outlook.bands`.
+- Indikatoren tragen ihre üblichen englischen Namen (Moving Averages, Bull Market Support Band, Fed Funds Rate …), Erklärungen bleiben deutsch.
 - Coin-Kurse laufen überall mit: Bitcoin alle 2 Sekunden (Kurs und Spirale), Cockpit und Konten alle 3 Sekunden, jeweils mit „Live“ und Uhrzeit. Fonds auf einen Coin (z. B. XRP-ETP) folgen dem Kurs des Coins,
   statt beim Kurs des letzten Kaufs stehen zu bleiben. Coins, die Bitvavo und Bitget nicht mehr handeln, bekommen ihren Kurs von CoinGecko.
 - Zyklus-Spirale überarbeitet: vier verständliche Jahre (Hoch, Rückgang, Erholung, Halving) statt Stimmungswörtern, laufender Zyklus hervorgehoben, frühere auswählbar, Kursveränderung je Jahr.

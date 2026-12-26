@@ -9,7 +9,6 @@ import { errorMessage } from '../../../core/api/ks-api';
 import { AiKey } from '../ai-key/ai-key';
 import { AiReport } from '../ai-report/ai-report';
 import { record } from '../ai-readings';
-import { MarketTabs } from '../market-tabs/market-tabs';
 
 /** So oft fragt die Seite nach, solange eine Analyse läuft. */
 const POLL_MS = 5_000;
@@ -17,7 +16,7 @@ const POLL_MS = 5_000;
 /** KI-Analyse: läuft nur auf Knopfdruck, zeigt vorher, was gesendet wird, und nachher, was es gekostet hat. */
 @Component({
   selector: 'ks-ai-page',
-  imports: [AiKey, AiReport, DatePipe, MarketTabs, MatButtonModule, MatIconModule, MatProgressBarModule],
+  imports: [AiKey, AiReport, DatePipe, MatButtonModule, MatIconModule, MatProgressBarModule],
   templateUrl: './ai-page.html',
   styleUrl: './ai-page.scss',
 })

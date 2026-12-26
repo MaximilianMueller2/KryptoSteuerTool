@@ -74,8 +74,17 @@ public static class AiPrompt
         Line($"Höchster Tagesschluss der gelieferten Jahre: {Usd(top)} am {Day(forecast.Start.AddDays(closes.ToList().IndexOf(top)))}, Abstand {Signed((o.Price / top - 1) * 100)}");
 
         Head("Statistische Spannen aus der Schwankung der letzten vier Jahre");
-        foreach (var h in o.Horizons)
-            Line($"In {h.Days} Tagen: zu 80 % zwischen {Usd(o.Bands.P10[h.Days])} und {Usd(o.Bands.P90[h.Days])}. Mehr als 10 % höher: {Share(h.RiseShare)}, mehr als 10 % tiefer: {Share(h.FallShare)}, dazwischen: {Share(1 - h.RiseShare - h.FallShare)}. In der Rückrechnung lag der Kurs in {Share(h.Inside80)} der Fälle im 80-%-Bereich.");
+        foreach (var h in o.Walk.Horizons.Where(h => h.Days <= 365))
+            Line($"In {h.Days} Tagen: zu 80 % zwischen {Usd(o.Walk.Bands.P10[h.Days])} und {Usd(o.Walk.Bands.P90[h.Days])}. Mehr als 10 % höher: {Share(h.RiseShare)}, mehr als 10 % tiefer: {Share(h.FallShare)}, dazwischen: {Share(1 - h.RiseShare - h.FallShare)}. In der Rückrechnung lag der Kurs in {Share(h.Inside80)} der Fälle im 80-%-Bereich.");
+
+        if (o.Cycle is { } cycle)
+        {
+            Head("Vierjahreszyklus, fortgeschrieben aus wenigen früheren Zyklen");
+            var c = cycle.Current;
+            Line($"Bisheriges {(c.IsTop ? "Hoch" : "Tief")}: {Usd(c.Price)} am {Day(c.Day)}. Es hält ein Jahr lang in {Share(c.Holds.Cycle)} der Verläufe mit Zyklus und in {Share(c.Holds.Walk)} ohne.");
+            foreach (var s in cycle.Next)
+                Line($"Danach {(s.IsTop ? "Hoch" : "Tief")} zwischen {Day(s.From)} und {Day(s.To)}, zu 80 % bei {Usd(s.P10)} bis {Usd(s.P90)}, Mitte {Usd(s.P50)}.");
+        }
 
         Head("Elliott-Wellen nach festen Regeln");
         if (forecast.Waves.Count == 0) Line("Keine gültige offene Zählung.");

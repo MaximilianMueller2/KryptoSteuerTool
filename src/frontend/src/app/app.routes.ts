@@ -5,7 +5,7 @@ export const routes: Routes = [
     path: '',
     pathMatch: 'full',
     loadComponent: () => import('./pages/home/home-page').then((m) => m.HomePage),
-    title: 'Start – Krypto-Steuer',
+    title: 'Übersicht – Krypto-Steuer',
   },
   {
     path: 'meldung/neu',
@@ -50,7 +50,12 @@ export const routes: Routes = [
   {
     path: 'markt',
     loadComponent: () => import('./pages/market/market-page/market-page').then((m) => m.MarketPage),
-    title: 'Markt – Krypto-Steuer',
+    title: 'Marktlage – Krypto-Steuer',
+  },
+  {
+    path: 'markt/indikatoren',
+    loadComponent: () => import('./pages/bitcoin/bitcoin-page/bitcoin-page').then((m) => m.BitcoinPage),
+    title: 'Indikatoren – Krypto-Steuer',
   },
   {
     path: 'markt/prognose',
@@ -63,16 +68,13 @@ export const routes: Routes = [
     title: 'KI-Analyse – Krypto-Steuer',
   },
   {
-    path: 'bitcoin',
-    loadComponent: () => import('./pages/bitcoin/bitcoin-page/bitcoin-page').then((m) => m.BitcoinPage),
-    title: 'Bitcoin – Krypto-Steuer',
-  },
-  {
     path: 'status',
     loadComponent: () => import('./pages/health/health-page').then((m) => m.HealthPage),
     title: 'Status – Krypto-Steuer',
   },
-  // Frühere Adressen führen in die Formularstrecke.
+  // Frühere Adressen.
+  { path: 'bitcoin', redirectTo: 'markt/indikatoren' },
+  { path: 'meldung', pathMatch: 'full', redirectTo: 'meldung/neu' },
   { path: 'import', redirectTo: 'meldung/neu' },
   { path: 'kurse', redirectTo: 'meldung/neu' },
   { path: 'pruefung', redirectTo: 'meldung/neu' },

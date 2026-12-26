@@ -1,7 +1,7 @@
-<ks-chart-card heading="Vierjahreszyklus als Spirale" i18n-heading="@@btc.spiral" [reading]="reading()" i18n-help="@@btc.spiralHelp"
-  help="Eine Umdrehung im Uhrzeigersinn sind vier Jahre, jedes Viertel ist ein Kalenderjahr. Je weiter außen die Linie läuft, desto höher war der Kurs; jeder Ring ist das Zehnfache des vorigen. Die Farbe vergleicht den Kurs mit dem Durchschnitt der letzten 155 Tage: grün liegt er darüber, rot darunter. Alle vier Jahre halbiert sich die Zahl neu entstehender Bitcoin, das nennt man Halving. Bisher folgte auf das Jahr des Halvings ein Hoch, danach ein kräftiger Rückgang. Das helle Feld zeigt, wann nach diesem Muster das nächste Tief läge. Das Muster beruht auf wenigen Zyklen, ob es sich wiederholt, weiß niemand.">
+<ks-chart-card heading="4-Year Cycle Spiral" i18n-heading="@@btc.spiral" [reading]="reading()" i18n-help="@@btc.spiralHelp"
+  help="Eine Umdrehung im Uhrzeigersinn sind vier Jahre, jedes Viertel ist ein Kalenderjahr. Je weiter außen die Linie läuft, desto höher war der Kurs; jeder Ring ist das Zehnfache des vorigen. Die Farbe vergleicht den Kurs mit dem 155-Day MA: grün liegt er darüber, rot darunter. Alle vier Jahre halbiert sich die Zahl neu entstehender Bitcoin, das nennt man Halving. Bisher folgte auf das Jahr des Halvings ein Hoch, danach ein kräftiger Rückgang. Das helle Feld zeigt, wann nach diesem Muster das nächste Tief läge. Das Muster beruht auf wenigen Zyklen, ob es sich wiederholt, weiß niemand.">
   <mat-chip-listbox class="turns" [value]="picked()" (change)="picked.set($event.value ?? 0)" aria-label="Zyklus hervorheben" i18n-aria-label="@@btc.pickCycle">
-    <mat-chip-option [value]="0" i18n="@@btc.allCycles">Alle Zyklen</mat-chip-option>
+    <mat-chip-option [value]="0" i18n="@@btc.allCycles">All Cycles</mat-chip-option>
     @for (t of turns(); track t.from) { <mat-chip-option [value]="t.from" [attr.data-testid]="'turn-' + t.from">{{ t.from }}–{{ t.to }}</mat-chip-option> }
   </mat-chip-listbox>
   <div class="wrap">
@@ -41,16 +41,16 @@
     }
   </div>
   <ul class="legend">
-    <li><span i18n="@@btc.weak">Kurs schwach</span>&ngsp;<span class="ramp">@for (s of swatches; track s) { <span [class]="'s' + s"></span> }</span>&ngsp;<span i18n="@@btc.strong">stark</span></li>
-    <li><span class="dot top"></span><ng-container i18n="@@btc.cycleHigh">Hoch</ng-container></li>
-    <li><span class="dot"></span><ng-container i18n="@@btc.cycleLow">Tief</ng-container></li>
-    <li><span class="dot open"></span><ng-container i18n="@@btc.provisional">bisheriges Hoch oder Tief im laufenden Zyklus</ng-container></li>
-    <li><span class="dot now"></span><ng-container i18n="@@btc.today">Heute</ng-container></li>
-    @if (window(); as w) { <li><span class="dot window"></span><ng-container i18n="@@btc.lowWindow">Zeitraum für das Tief nach bisherigem Muster</ng-container>&ngsp;({{ w.label }})</li> }
+    <li><span i18n="@@btc.weak">Bearish</span>&ngsp;<span class="ramp">@for (s of swatches; track s) { <span [class]="'s' + s"></span> }</span>&ngsp;<span i18n="@@btc.strong">Bullish</span></li>
+    <li><span class="dot top"></span><ng-container i18n="@@btc.cycleHigh">Cycle Top</ng-container></li>
+    <li><span class="dot"></span><ng-container i18n="@@btc.cycleLow">Cycle Low</ng-container></li>
+    <li><span class="dot open"></span><ng-container i18n="@@btc.provisional">bisheriges Top oder Low im laufenden Zyklus</ng-container></li>
+    <li><span class="dot now"></span><ng-container i18n="@@btc.today">Today</ng-container></li>
+    @if (window(); as w) { <li><span class="dot window"></span><ng-container i18n="@@btc.lowWindow">Low Window nach bisherigem Muster</ng-container>&ngsp;({{ w.label }})</li> }
   </ul>
   <ks-cycle-years [view]="view()" />
   <details class="more">
-    <summary i18n="@@btc.extremes">Hochs und Tiefs als Tabelle</summary>
+    <summary i18n="@@btc.extremes">Cycle Tops &amp; Lows als Tabelle</summary>
     <table class="data" data-testid="extremes">
       <tbody>@for (d of dots(); track d.day) { <tr><td>{{ d.label }}</td><td>{{ d.date }}</td><td class="num">{{ d.price }}</td></tr> }</tbody>
     </table>

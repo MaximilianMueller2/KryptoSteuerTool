@@ -8,15 +8,15 @@ export const START_DAYS = 4 * 365;
 
 /** Bänder des Rainbow Charts von unten nach oben. */
 export const RAINBOW_BANDS = [
-  { name: 'Ausverkauf', color: 'var(--ks-r0)' },
-  { name: 'Sehr günstig', color: 'var(--ks-r1)' },
-  { name: 'Günstig', color: 'var(--ks-r2)' },
-  { name: 'Eher günstig', color: 'var(--ks-r3)' },
-  { name: 'Mittelfeld', color: 'var(--ks-r4)' },
-  { name: 'Eher teuer', color: 'var(--ks-r5)' },
-  { name: 'Teuer', color: 'var(--ks-r6)' },
-  { name: 'Überhitzt', color: 'var(--ks-r7)' },
-  { name: 'Blase', color: 'var(--ks-r8)' },
+  { name: 'Fire Sale', color: 'var(--ks-r0)' },
+  { name: 'Very Cheap', color: 'var(--ks-r1)' },
+  { name: 'Accumulate', color: 'var(--ks-r2)' },
+  { name: 'Still Cheap', color: 'var(--ks-r3)' },
+  { name: 'HODL', color: 'var(--ks-r4)' },
+  { name: 'Is This a Bubble?', color: 'var(--ks-r5)' },
+  { name: 'FOMO', color: 'var(--ks-r6)' },
+  { name: 'Overheated', color: 'var(--ks-r7)' },
+  { name: 'Maximum Bubble', color: 'var(--ks-r8)' },
 ] as const;
 
 const GENESIS = dayNumber('2009-01-09');
@@ -70,7 +70,7 @@ export interface CycleYears { title: string; years: { year: number; change: numb
 /** Kursveränderung je Kalenderjahr, geordnet nach der Stelle im Vierjahreszyklus (beginnend mit 2009, 2013, …). */
 export function cycleYears(v: BitcoinView): CycleYears[] {
   const now = Number(today(v).slice(0, 4));
-  return ['Jahr des Hochs', 'Jahr des Rückgangs', 'Jahr der Erholung', 'Jahr des Halvings'].map((title, i) => {
+  return ['Top Year', 'Bear Year', 'Recovery Year', 'Halving Year'].map((title, i) => {
     const years = [];
     for (let year = 2009 + i; year <= now; year += 4) {
       const before = v.closes[indexOf(v, `${year - 1}-12-31`)];
@@ -82,24 +82,24 @@ export function cycleYears(v: BitcoinView): CycleYears[] {
 }
 
 export function fearLabel(value: number): string {
-  if (value < 25) return 'Extreme Angst';
-  if (value < 46) return 'Angst';
+  if (value < 25) return 'Extreme Fear';
+  if (value < 46) return 'Fear';
   if (value < 55) return 'Neutral';
-  return value < 75 ? 'Gier' : 'Extreme Gier';
+  return value < 75 ? 'Greed' : 'Extreme Greed';
 }
 
 export function gaugeLabel(value: number): string {
-  if (value < 20) return 'Sehr ruhig';
-  if (value < 40) return 'Ruhig';
-  if (value < 60) return 'Mittel';
-  return value < 80 ? 'Heiß' : 'Überhitzt';
+  if (value < 20) return 'Cold';
+  if (value < 40) return 'Cool';
+  if (value < 60) return 'Neutral';
+  return value < 80 ? 'Hot' : 'Overheated';
 }
 
 export function strengthLabel(value: number): string {
-  if (value <= -1) return 'Kurs schwach';
-  if (value < -0.25) return 'Kurs eher schwach';
-  if (value <= 0.25) return 'Kurs dreht oder bewegt sich seitwärts';
-  return value < 1 ? 'Kurs eher stark' : 'Kurs stark';
+  if (value <= -1) return 'Bearish';
+  if (value < -0.25) return 'Slightly Bearish';
+  if (value <= 0.25) return 'Neutral';
+  return value < 1 ? 'Slightly Bullish' : 'Bullish';
 }
 
 export function allTimeHigh(v: BitcoinView): { index: number; price: number; drop: number } {
@@ -125,16 +125,16 @@ export function trendReading(v: BitcoinView): string {
   const [d200, w200] = [last(v.lines.day200), last(v.lines.week200)];
   if (!d200) return 'Noch zu wenig Daten.';
   const price = lastPrice(v);
-  const long = w200 ? ` und ${distance(price, w200)} dem 200-Wochen-Schnitt` : '';
-  return `Der Kurs liegt ${distance(price, d200)} dem 200-Tage-Schnitt${long}.`;
+  const long = w200 ? ` und ${distance(price, w200)} dem 200-Week MA` : '';
+  return `Der Kurs liegt ${distance(price, d200)} dem 200-Day MA${long}.`;
 }
 
 export function supportReading(v: BitcoinView): string {
   const [sma, ema] = [last(v.lines.week20), last(v.lines.week21)];
   if (!sma || !ema) return 'Noch zu wenig Daten.';
   const price = lastPrice(v);
-  if (price > Math.max(sma, ema)) return `Der Kurs liegt über dem Band (${formatUsd(Math.min(sma, ema))} bis ${formatUsd(Math.max(sma, ema))}), wie meist in Bullenmärkten.`;
-  if (price < Math.min(sma, ema)) return `Der Kurs liegt unter dem Band (${formatUsd(Math.min(sma, ema))} bis ${formatUsd(Math.max(sma, ema))}), wie meist in Bärenmärkten.`;
+  if (price > Math.max(sma, ema)) return `Der Kurs liegt über dem Band (${formatUsd(Math.min(sma, ema))} bis ${formatUsd(Math.max(sma, ema))}), wie meist im Bull Market.`;
+  if (price < Math.min(sma, ema)) return `Der Kurs liegt unter dem Band (${formatUsd(Math.min(sma, ema))} bis ${formatUsd(Math.max(sma, ema))}), wie meist im Bear Market.`;
   return 'Der Kurs liegt gerade im Band.';
 }
 
@@ -142,15 +142,15 @@ export function multiplierReading(v: BitcoinView): string {
   const [low, high] = [last(v.lines.year2), last(v.lines.year2x5)];
   if (!low || !high) return 'Noch zu wenig Daten.';
   const price = lastPrice(v);
-  if (price < low) return `Der Kurs liegt ${distance(price, low)} dem 2-Jahres-Schnitt. In früheren Zyklen war das die günstige Zone.`;
-  if (price > high) return 'Der Kurs liegt über dem Fünffachen des 2-Jahres-Schnitts. In früheren Zyklen war das die überhitzte Zone.';
-  return `Der Kurs liegt zwischen beiden Linien, ${distance(price, low)} dem 2-Jahres-Schnitt.`;
+  if (price < low) return `Der Kurs liegt ${distance(price, low)} dem 2-Year MA. In früheren Zyklen war das die günstige Zone.`;
+  if (price > high) return 'Der Kurs liegt über dem Fünffachen des 2-Year MA. In früheren Zyklen war das die überhitzte Zone.';
+  return `Der Kurs liegt zwischen beiden Linien, ${distance(price, low)} dem 2-Year MA.`;
 }
 
 export function piReading(v: BitcoinView): string {
   const [fast, slow] = [last(v.lines.pi111), last(v.lines.pi350x2)];
   if (!fast || !slow) return 'Noch zu wenig Daten.';
-  if (fast >= slow) return 'Die Linien haben sich gekreuzt: Das Signal für ein Hoch ist aktiv.';
+  if (fast >= slow) return 'Die Linien haben sich gekreuzt: Das Top-Signal ist aktiv.';
   const crosses = v.piCrosses.length ? ` Zuletzt gekreuzt am ${formatDay(v.piCrosses[v.piCrosses.length - 1])}.` : '';
   return `Kein Signal: Die schnelle Linie liegt ${formatPercent((1 - fast / slow) * 100)} unter der langsamen.${crosses}`;
 }
@@ -173,13 +173,13 @@ export function theoryReading(v: BitcoinView): string {
     const now = dayNumber(today(v));
     const when = now > dayNumber(nextLow.to) ? 'Dieser Zeitraum ist vorbei' : now >= dayNumber(nextLow.from) ? 'Dieser Zeitraum läuft gerade' : 'Dieser Zeitraum kommt noch';
     const low = v.extremes[v.extremes.length - 1];
-    const soFar = low && !low.isTop && !low.confirmed ? ` Das bisherige Tief lag am ${formatDay(low.day)} bei ${formatUsd(low.price)}.` : '';
-    return `Nach dem Muster bisheriger Zyklen fällt das Tief dieses Zyklus in die Zeit von ${formatRange(nextLow)}. ${when}.${soFar}`;
+    const soFar = low && !low.isTop && !low.confirmed ? ` Das bisherige Low lag am ${formatDay(low.day)} bei ${formatUsd(low.price)}.` : '';
+    return `Nach dem Muster bisheriger Zyklen fällt das Cycle Low in die Zeit von ${formatRange(nextLow)}. ${when}.${soFar}`;
   }
-  return nextTop ? `Nach dem Muster bisheriger Zyklen läge das nächste Hoch von ${formatRange(nextTop)}.` : 'Noch zu wenige Zyklen für ein Muster.';
+  return nextTop ? `Nach dem Muster bisheriger Zyklen läge das nächste Cycle Top von ${formatRange(nextTop)}.` : 'Noch zu wenige Zyklen für ein Muster.';
 }
 
-export const extremeLabel = (e: CycleExtreme): string => `${e.isTop ? 'Hoch' : 'Tief'} ${e.day.slice(0, 4)}${e.confirmed ? '' : ' (bisher)'}`;
+export const extremeLabel = (e: CycleExtreme): string => `${e.isTop ? 'Top' : 'Low'} ${e.day.slice(0, 4)}${e.confirmed ? '' : ' (bisher)'}`;
 
 /** Größte zusammenhängende Ansammlung auf einer Seite: die stärkste Stufe samt Nachbarn. */
 export function biggestCluster(levels: LiquidationLevel[], side: 'longUsd' | 'shortUsd'): { from: number; to: number; usd: number } | null {

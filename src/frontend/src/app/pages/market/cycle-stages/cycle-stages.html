@@ -1,0 +1,26 @@
+<ol>
+  <li data-testid="stage-current">
+    <h2><mat-icon [class]="current().top ? 'top' : 'low'" aria-hidden="true">{{ current().top ? 'trending_up' : 'trending_down' }}</mat-icon>{{ current().title }}</h2>
+    <p class="price">{{ current().price }}</p>
+    <p class="muted"><ng-container i18n="@@fc.seen">bisher, am</ng-container>&ngsp;{{ current().day }}</p>
+    <div class="share">
+      <div class="bar" aria-hidden="true"><span [style.width.%]="current().share * 100"></span></div>
+      <p><strong>{{ current().mix }}</strong>&ngsp;<ng-container i18n="@@fc.holds">Chance, dass es das schon war</ng-container></p>
+      <p class="muted small">{{ current().cycle }}&ngsp;<ng-container i18n="@@fc.byCycle">nur nach dem Zyklus</ng-container>,&ngsp;{{ current().walk }}&ngsp;<ng-container i18n="@@fc.byWalk">ohne Zyklus</ng-container></p>
+    </div>
+    @if (current().ahead; as a) { <p class="small"><ng-container i18n="@@fc.ifNot">Wird es doch</ng-container>&ngsp;{{ current().beaten }}:&ngsp;<strong>{{ a }}</strong></p> }
+  </li>
+  @for (s of next(); track s.title) {
+    <li [attr.data-testid]="s.top ? 'stage-top' : 'stage-low'">
+      <h2><mat-icon [class]="s.top ? 'top' : 'low'" aria-hidden="true">{{ s.top ? 'trending_up' : 'trending_down' }}</mat-icon>{{ s.title }}</h2>
+      <p class="price"><span class="about" i18n="@@fc.about">um</span>&ngsp;{{ s.price }}</p>
+      <p class="muted">{{ s.move }}</p>
+      <dl>
+        <div><dt i18n="@@fc.stageWhen">Wann</dt><dd>{{ s.when }}</dd></div>
+        <div><dt i18n="@@fc.stageRange">Spanne (80 %)</dt><dd>{{ s.range }}</dd></div>
+        @if (s.top && newHigh(); as h) { <div><dt i18n="@@fc.newHigh">Neues All-Time High</dt><dd><strong>{{ h.share }}</strong>&ngsp;<ng-container i18n="@@fc.within">Chance binnen</ng-container>&ngsp;{{ h.within }}</dd></div> }
+      </dl>
+    </li>
+  }
+</ol>
+<p class="muted small note" i18n="@@fc.stageNote">Fortgeschrieben aus den bisherigen Zyklen seit 2011: Jeder Anstieg und jeder Rückgang fiel kleiner aus als der vorige, und die Hochs kamen etwa gleich lange nach dem Halving. Das sind nur wenige Fälle, deshalb sind die Spannen breit.</p>

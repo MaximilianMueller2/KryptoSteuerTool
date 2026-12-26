@@ -1,0 +1,18 @@
+@if (rows().length > 0) {
+  <section class="panel" data-testid="push">
+    <h2 i18n="@@fc.push">Was spricht gerade für steigende Kurse, was dagegen?</h2>
+    <p class="muted"><ng-container i18n="@@fc.pushIntro">Verglichen mit früheren Phasen, in denen eine Kennzahl ähnlich stand: Wie viel öfter oder seltener als sonst stieg Bitcoin in den 90 Tagen danach? Angabe in Prozentpunkten. Gezeigt wird nur, was in beiden Hälften der Geschichte in dieselbe Richtung wies.</ng-container>&ngsp;<a routerLink="/markt" i18n="@@fc.pushMore">Alle Kennzahlen</a></p>
+    <div class="sides small muted" aria-hidden="true"><span i18n="@@fc.pushDown">seltener gestiegen</span><span i18n="@@fc.pushUp">öfter gestiegen</span></div>
+    <ul>
+      @for (r of rows(); track r.id) {
+        <li>
+          <span class="name">{{ r.name }}</span>
+          <span class="track" aria-hidden="true"><span [class]="r.up ? 'bar up' : 'bar down'" [style.width.%]="r.width"></span></span>
+          <strong>{{ r.text }}</strong>
+          <span class="detail small muted">{{ r.detail }}</span>
+        </li>
+      }
+    </ul>
+    <p class="small muted" i18n="@@fc.pushNote">Diese Kennzahlen verschieben die Spannen oben nicht. Sie beruhen auf wenigen Phasen und hängen oft voneinander ab, ihre Werte lassen sich also nicht addieren.</p>
+  </section>
+}

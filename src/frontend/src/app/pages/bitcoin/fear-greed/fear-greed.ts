@@ -18,7 +18,7 @@ export class FearGreed {
   protected readonly label = fearLabel;
   protected readonly format = (v: number) => formatNumber(v);
   protected readonly domain: [number, number] = [0, 100];
-  protected readonly guides = [{ name: 'Extreme Gier ab 75', value: 75 }, { name: 'Extreme Angst unter 25', value: 25 }];
+  protected readonly guides = [{ name: 'Extreme Greed ab 75', value: 75 }, { name: 'Extreme Fear unter 25', value: 25 }];
   protected readonly source = computed(() => this.view().sources.find((s) => s.id === 'fear-greed'));
   protected readonly values = computed(() => this.view().fearGreed);
   protected readonly now = computed(() => this.values()[this.values().length - 1]);
@@ -33,7 +33,7 @@ export class FearGreed {
   protected readonly lines = computed(() => [{ name: 'Fear & Greed', color: 'var(--ks-c1)', values: align(this.view(), this.values()), width: 1.5 }]);
   /** Einzelne Tage springen zu stark, um vier Linien zu vergleichen. */
   protected readonly overlay = computed(() => ({
-    name: 'Fear & Greed, Durchschnitt über 30 Tage', values: smooth(align(this.view(), this.values()), 30), start: this.view().start!, marks: this.view(), format: this.format, domain: this.domain,
+    name: 'Fear & Greed Index, 30-Day MA', values: smooth(align(this.view(), this.values()), 30), start: this.view().start!, marks: this.view(), format: this.format, domain: this.domain,
     guides: this.guides,
   }));
   // Den Index gibt es erst seit 2018; davor bliebe das Schaubild leer.

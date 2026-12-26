@@ -1,30 +1,67 @@
-# 12 – Prognose (Reiter „Markt“, Seite „Prognose“)
+# 12 – Prognose (Bereich „Markt“, Reiter „Prognose“)
 
-Was hält die Vergangenheit für wahrscheinlich, und wie oft lag jede Methode bisher richtig? Grundlage sind nur die Tagesschlusskurse aus dem Bitcoin-Bereich (`docs/09-bitcoin.md`), es gibt keine neue Quelle.
+Was hält die Vergangenheit für wahrscheinlich, und wie oft lag jede Methode bisher richtig? Grundlage sind nur die Tagesschlusskurse der Indikatoren (`docs/09-bitcoin.md`), es gibt keine neue Quelle.
 **Nichts davon geht in die Steuer ein**, und nichts ist eine Anlageempfehlung.
 
 `GET /api/bitcoin/forecast` liefert alles zusammen (`ForecastService`); ohne mindestens vier Jahre Kurse kommt 204. Neu gerechnet wird nur, wenn sich die Kursreihe geändert hat.
 
+## Aufbau der Seite
+
+1. **Drei Karten:** Tief (oder Hoch) dieses Zyklus mit der Chance, dass es das schon war, das nächste Hoch, das Tief danach. Jeweils mit Zeitraum und Spanne.
+2. **Rechnung wählen:** „Beides“ (Vorgabe), „Nur Zyklus“, „Ohne Zyklus“. Die Wahl gilt für Schaubild, Spannen und erreichte Kurse.
+3. **Schaubild** ab 2017 bis über das übernächste Tief hinaus, mit Hochs, Tiefs und Halvings.
+4. **Wo könnte der Kurs stehen?** Balken für 30 und 90 Tage und 1 bis 4 Jahre, dazu die Chance auf einen höheren Kurs.
+5. **Welche Kurse werden erreicht?** Chance je rundem Kurs und Zeitraum.
+6. **Was spricht dafür, was dagegen?** Beständige Zusammenhänge der Marktkennzahlen (`docs/11-markt.md`), nur zur Einordnung.
+7. **Hat das früher gestimmt?** und Charttechnik.
+
 ## Kursspannen (`PriceOutlook`)
 
-- 4.000 Verläufe über 365 Tage, zusammengesetzt aus zufällig gezogenen Blöcken von 20 aufeinanderfolgenden Tagesrenditen der letzten vier Jahre. Blöcke statt einzelner Tage erhalten ruhige und unruhige Phasen.
-- Vom durchschnittlichen Anstieg der vier Jahre wird die Hälfte fortgeschrieben. Mit dem vollen Anstieg lagen die Spannen im Rückblick zu hoch, ohne Anstieg zu tief.
-- Der Zufallsgenerator startet mit der Tageszahl, derselbe Tag ergibt also dieselbe Anzeige.
-- „Unterwegs erreicht“ zählt Verläufe, die einen Kurs an mindestens einem Tagesschluss berühren.
+3.000 Verläufe über 1.560 Tage je Rechnung. Der Zufallsgenerator startet mit der Tageszahl, derselbe Tag ergibt also dieselbe Anzeige.
 
-**Rückrechnung:** dieselbe Rechnung für jeden zehnten Tag seit 01.01.2015 (1.000 Verläufe), jeweils nur mit den damals bekannten Kursen. Ergebnis am 26.12.2026:
+- **Ohne Zyklus (`walk`):** zufällig gezogene Blöcke von 20 aufeinanderfolgenden Tagesrenditen der letzten vier Jahre. Blöcke statt einzelner Tage erhalten ruhige und unruhige Phasen. Vom
+  durchschnittlichen Anstieg wird die Hälfte fortgeschrieben; mit dem vollen Anstieg lagen die Spannen im Rückblick zu hoch, ohne Anstieg zu tief.
+- **Nur Zyklus (`cycle`, `CycleModel`):** Die Verläufe laufen über die erwarteten Hochs und Tiefs, dazwischen schwanken sie wie üblich.
+  - Größe: Jeder Anstieg und jeder Rückgang fiel auf logarithmischer Skala kleiner aus als der vorige. Dieses Verhältnis wird fortgeschrieben.
+  - Zeit: Hochs folgen dem bisherigen Abstand zum Halving, Tiefs dem bisherigen Abstand zum Hoch.
+  - Streuung: aus den bisherigen Abweichungen, mindestens 0,15 (Verhältnis) und 30 Tage, mit breiten Rändern (Student-t), weil es nur wenige Zyklen gibt.
+  - Ist das Zeitfenster vorbei oder die erwartete Größe erreicht, gilt der bisher äußerste Kurs als Wendepunkt; sonst kann er noch über- oder unterboten werden.
+- **Beides (`mix`):** je zur Hälfte Verläufe aus beiden Rechnungen.
+- „Schon das Tief“ heißt: Der bisher tiefste Tagesschluss wird ein Jahr lang nicht unterboten. „Erreicht“ zählt Verläufe, die einen Kurs an mindestens einem Tagesschluss berühren.
 
-| Zeitraum | im 80-%-Bereich | im 50-%-Bereich | geprüfte Tage |
+### Rückrechnung (Stand 26.12.2026)
+
+Jeweils nur mit den damals bekannten Kursen.
+
+| Zeitraum | im 80-%-Bereich, Beides | im 80-%-Bereich, ohne Zyklus |
+|---|---|---|
+| 30 Tage | 88 % | 82 % |
+| 90 Tage | 94 % | 82 % |
+| 1 Jahr | 92 % | 80 % |
+| 2 Jahre | 95 % | 91 % |
+
+Die Spannen der Mischung sind also eher zu breit als zu eng. Verglichen wird sie über den mittleren Fehler der Spannen (Quantilsverlust, logarithmisch, kleiner ist besser) an denselben Tagen seit 17.01.2018:
+
+| Zeitraum | Beides | Nur Zyklus | Ohne Zyklus |
 |---|---|---|---|
-| 30 Tage | 82 % | 55 % | 435 |
-| 90 Tage | 82 % | 52 % | 429 |
-| 365 Tage | 80 % | 46 % | 402 |
+| 1 Jahr | 0,167 | 0,189 | 0,197 |
+| 2 Jahre | 0,215 | 0,242 | 0,252 |
 
-Die geprüften Zeiträume überlappen sich. Bei 365 Tagen stecken darin nur etwa elf unabhängige Jahre. Außerdem wurden Blocklänge, Rückblick und Anteil des Anstiegs an denselben Jahren ausgewählt.
+Die Zyklus-Regel für sich, jeweils aus Sicht vor dem Wendepunkt:
 
-**Warum keine Kennzahlen einfließen:** Geprüft wurde, ob Zinsen, Geldmenge, Stimmung, Bewertung oder Zyklusphase die Spannen verbessern. Bei den meisten zeigten die beiden
-Hälften der Geschichte in verschiedene Richtungen. Beständig waren vor allem Bewertungsmaße wie MVRV: In der günstigsten Stufe stand Bitcoin ein Jahr später fast immer höher. Das stammt aber aus nur drei bis vier
-Bärenmärkten. Eine Verschiebung danach sähe genauer aus, als sie ist. Die Kennzahlen stehen deshalb getrennt auf der Seite „Lage“ (`docs/11-markt.md`).
+| Wendepunkt | erwartet | eingetreten |
+|---|---|---|
+| Tief 2018 | 5.210 $ | 3.190 $ |
+| Hoch 2021 | 109.000 $ | 67.500 $ |
+| Tief 2022 | 14.900 $ | 15.800 $ |
+| Hoch 2025 | 132.000 $ | 125.000 $ |
+| Tief 2026 (bisher) | 37.800 $ | 42.800 $ |
+
+**Einordnung:** Seit 2011 gab es nur vier Zyklen; aus so wenigen Fällen folgt keine verlässliche Regel. Die geprüften Zeiträume überlappen sich stark, und Blocklänge, Rückblick, Anteil des Anstiegs und die
+hälftige Mischung wurden an denselben Jahren ausgewählt. Für drei und vier Jahre fehlen unabhängige Fälle, deshalb steht dort keine Trefferquote.
+
+**Warum Marktkennzahlen die Spannen nicht verschieben:** Bei den meisten zeigten die beiden Hälften der Geschichte in verschiedene Richtungen. Beständig waren vor allem Bewertungsmaße wie MVRV, aber aus nur
+drei bis vier Bärenmärkten. Sie stehen deshalb getrennt darunter, als Abweichung in Prozentpunkten von der sonst üblichen Häufigkeit steigender Kurse nach 90 Tagen.
 
 ## Elliott-Wellen (`ElliottWaves`, `ZigZag`)
 
@@ -52,5 +89,6 @@ Wendepunkte ab 10 %; „gleich hoch“ heißt bis 3,5 % Abstand. Es zählt der T
 
 ## Grenzen
 
-- Ereignisse, die es in den letzten vier Jahren nicht gab, kennt die Rechnung nicht.
-- Zyklustheorie, Fear & Greed und Liquidationsbereiche stehen im Bitcoin-Bereich und gehen nicht in die Spannen ein.
+- Ereignisse, die es noch nie gab, kennt keine der Rechnungen.
+- Die erwarteten Hochs und Tiefs setzen voraus, dass sich der Vierjahreszyklus fortsetzt. Ob das nach der Zulassung der Bitcoin-Fonds noch gilt, weiß niemand.
+- Die KI-Analyse (`docs/13-ki-analyse.md`) bekommt die Rechnung ohne Zyklus als Vergleich und den Zyklus als eigenen, vorsichtig formulierten Abschnitt.

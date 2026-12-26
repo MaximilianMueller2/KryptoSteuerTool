@@ -1,4 +1,4 @@
-import { Evidence, MarketArea, MarketSignal, MarketView, SeriesView } from '../../core/api/market-api';
+import { Evidence, MarketArea, MarketSignal, SeriesView } from '../../core/api/market-api';
 import { formatPercent } from '../../core/charts/scales';
 
 export const AREAS: { id: MarketArea; title: string; intro: string }[] = [
@@ -35,10 +35,21 @@ export function indexed(values: (number | null)[], base: number): (number | null
   return from ? values.map((v) => (v === null ? null : (v / from) * 100)) : [];
 }
 
-export interface ToneCount { good: number; neutral: number; bad: number }
+/** Mittlere Lage der Aussagen von -1 bis 1; `null`, wenn keine davon eine Richtung hat. */
+export function score(signals: MarketSignal[]): number | null {
+  const positions = signals.flatMap((s) => (s.scale ? [s.scale.position] : []));
+  return positions.length ? positions.reduce((a, b) => a + b, 0) / positions.length : null;
+}
 
-export function countTones(signals: MarketSignal[]): ToneCount {
-  return { good: signals.filter((s) => s.tone === 1).length, neutral: signals.filter((s) => s.tone === 0).length, bad: signals.filter((s) => s.tone === -1).length };
+/** Gesamtlage: Jeder Bereich zählt gleich viel, egal wie viele Kennzahlen er hat. */
+export function overall(signals: MarketSignal[]): number | null {
+  const areas = AREAS.flatMap((a) => score(signals.filter((s) => s.area === a.id)) ?? []);
+  return areas.length ? areas.reduce((a, b) => a + b, 0) / areas.length : null;
+}
+
+export function verdict(value: number): { word: string; tone: 'good' | 'neutral' | 'bad' } {
+  if (Math.abs(value) < 0.15) return { word: 'gemischt', tone: 'neutral' };
+  return { word: `${Math.abs(value) < 0.5 ? 'eher ' : ''}${value > 0 ? 'günstig' : 'ungünstig'}`, tone: value > 0 ? 'good' : 'bad' };
 }
 
 export const TONES = {
@@ -67,10 +78,9 @@ export function evidenceText(e: Evidence): string {
 export const contradicts = (s: MarketSignal): boolean =>
   !!s.tone && !!s.evidence && s.evidence.stable && Math.abs(s.evidence.upShare - s.evidence.usualShare) >= NOTABLE && Math.sign(s.evidence.upShare - s.evidence.usualShare) !== s.tone;
 
-export function summary(v: MarketView): string {
-  const { good, neutral, bad } = countTones(v.signals);
-  const total = good + neutral + bad;
-  if (total === 0) return '';
-  const lead = good >= bad * 1.5 && good - bad >= 3 ? 'überwiegend günstig' : bad >= good * 1.5 && bad - good >= 3 ? 'überwiegend ungünstig' : 'gemischt';
-  return `Die Lage für Bitcoin ist ${lead}: ${good} von ${total} Anzeichen gelten als günstig, ${bad} als ungünstig, ${neutral} als neutral.`;
+/** Was gerade am stärksten hilft und bremst, höchstens drei Kennzahlen je Seite. */
+export function drivers(signals: MarketSignal[]): { helps: string[]; hurts: string[] } {
+  const sorted = signals.filter((s) => s.tone).sort((a, b) => Math.abs(b.scale!.position) - Math.abs(a.scale!.position));
+  const names = (tone: number) => sorted.filter((s) => s.tone === tone).slice(0, 3).map((s) => s.name);
+  return { helps: names(1), hurts: names(-1) };
 }
