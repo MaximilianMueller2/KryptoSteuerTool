@@ -1,0 +1,73 @@
+using KryptoSteuer.Application.Bitcoin;
+
+namespace KryptoSteuer.Application.Market;
+
+/// <summary>Namen der gespeicherten Marktreihen. FRED-Reihen heißen wie dort, mit <c>fred-</c> davor.</summary>
+public static class MarketIds
+{
+    public const string IbitNav = "ibit-nav", IbitShares = "ibit-shares", IbitBitcoin = "ibit-btc";
+    public const string WorldEtf = "urth-nav", TechEtf = "iyw-nav";
+    public const string ExchangeSupply = "btc-exchange-supply", Mvrv = "btc-mvrv";
+    public const string DominanceBitcoin = "dominance-btc", DominanceEther = "dominance-eth", DominanceStable = "dominance-stable", AltcoinSeason = "altcoin-season";
+    public const string Treasuries = "treasuries-btc";
+
+    public const string Growth = "fred-A191RL1Q225SBEA", Debt = "fred-GFDEGDQ188S", Cpi = "fred-CPIAUCSL", Unemployment = "fred-UNRATE", RecessionRisk = "fred-RECPROUSM156N",
+        Leading = "fred-USALOLITOAASTSAM", Recession = "fred-USREC", MoneySupply = "fred-M2SL", Curve = "fred-T10Y2Y", Yield10 = "fred-DGS10", RealYield10 = "fred-DFII10",
+        FedAssets = "fred-WALCL", FedTreasury = "fred-WTREGEN", FedReverseRepo = "fred-RRPONTSYD", Dollar = "fred-DTWEXBGS", Vix = "fred-VIXCLS", Nasdaq100 = "fred-NASDAQ100";
+}
+
+/// <summary>Port: öffentliche Quelle für eine oder mehrere Tagesreihen. Anfragen enthalten keine Angaben des Nutzers.</summary>
+public interface IMarketSource
+{
+    string Id { get; }
+    string Provider { get; }
+    string Website { get; }
+    IReadOnlyList<string> Series { get; }
+    TimeSpan MaxAge { get; }
+
+    /// <param name="lastKnown">Letzter Tag, den alle Reihen der Quelle schon haben; ohne ihn die ganze Historie.</param>
+    Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken);
+}
+
+public sealed record NewsItem(string Title, string Url, string Source, DateTimeOffset AtUtc);
+
+/// <summary>Port: Schlagzeilen zu Krypto und Weltwirtschaft.</summary>
+public interface INewsSource
+{
+    string Provider { get; }
+    string Website { get; }
+    Task<IReadOnlyList<NewsItem>> GetAsync(CancellationToken cancellationToken);
+}
+
+public sealed record TreasuryHolder(string Name, string Country, double Bitcoin);
+/// <param name="Total">Bestand aller gemeldeten Unternehmen, nicht nur der aufgeführten.</param>
+public sealed record TreasuryList(double Total, IReadOnlyList<TreasuryHolder> Holders);
+
+/// <summary>Port: börsennotierte Unternehmen mit Bitcoin in der Bilanz.</summary>
+public interface ITreasurySource
+{
+    string Provider { get; }
+    string Website { get; }
+    Task<TreasuryList> GetAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>Werte einer Reihe; <paramref name="Days"/> sind Tage seit <see cref="MarketView.Start"/>.</summary>
+public sealed record SeriesView(IReadOnlyList<int> Days, IReadOnlyList<double> Values);
+
+/// <summary>Was früher nach einer ähnlichen Lage geschah.</summary>
+/// <param name="Days">Betrachteter Zeitraum danach.</param>
+/// <param name="UpShare">Anteil der Tage in ähnlicher Lage, nach denen Bitcoin höher stand.</param>
+/// <param name="UsualShare">Derselbe Anteil über alle Tage.</param>
+/// <param name="Episodes">Zusammenhängende Phasen in ähnlicher Lage. Nur sie sind voneinander unabhängig, nicht die einzelnen Tage.</param>
+/// <param name="Stable">Wich der Anteil in der ersten und zweiten Hälfte der Zeit in dieselbe Richtung vom Üblichen ab?</param>
+public sealed record Evidence(int Days, double UpShare, double UsualShare, int Episodes, bool Stable);
+
+/// <param name="Tone">Übliche Lesart für Bitcoin: 1 günstig, 0 neutral, -1 ungünstig; <c>null</c> nur zur Einordnung.</param>
+public sealed record MarketSignal(string Id, string Area, string Name, string Reading, int? Tone, string Why, Evidence? Evidence);
+
+public enum CyclePhase { Recovery, Expansion, Slowdown, Contraction }
+
+/// <param name="Phase">Konjunkturphase der USA nach dem OECD-Frühindikator; <c>null</c> ohne Daten.</param>
+public sealed record MarketView(
+    DateOnly Start, IReadOnlyDictionary<string, SeriesView> Series, IReadOnlyList<MarketSignal> Signals, CyclePhase? Phase,
+    TreasuryList? Treasuries, IReadOnlyList<NewsItem> News, IReadOnlyList<SourceStatus> Sources, bool Refreshing);
