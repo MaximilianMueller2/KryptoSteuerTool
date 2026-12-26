@@ -20,9 +20,9 @@ public interface ITaxDataStore
 
     Task<TaxRun?> GetRunAsync(Guid id, CancellationToken cancellationToken);
 
-    /// <summary>Gespeicherte Steuermeldungen, neueste zuerst.</summary>
+    /// <summary>Gespeicherte Krypto-Reports, neueste zuerst.</summary>
     Task<IReadOnlyList<TaxRun>> ListFilingsAsync(CancellationToken cancellationToken);
 
-    /// <summary>Löscht eine Steuermeldung (nur Läufe mit <see cref="TaxRun.IsFiling"/>) und schreibt den Audit-Eintrag.</summary>
+    /// <summary>Löscht einen Krypto-Report (nur Läufe mit <see cref="TaxRun.IsFiling"/>) und schreibt den Audit-Eintrag.</summary>
     Task<bool> DeleteFilingAsync(Guid id, AuditLogEntry audit, CancellationToken cancellationToken);
 }

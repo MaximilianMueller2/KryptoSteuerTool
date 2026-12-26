@@ -91,8 +91,9 @@ export function providerOf(platform: string, type: AccountType): Provider {
   return type === 'Wallet' ? GENERIC[0] : { ...GENERIC[1], type };
 }
 
-/** Anzeigename der Plattform („TradeRepublic“ → „Trade Republic“). */
+/** Anzeigename der Plattform („TradeRepublic“ → „Trade Republic“); leer beim internen Namen für unbekannte Anbieter. */
 export function platformLabel(platform: string): string {
+  if (platform.toLowerCase() === 'generic') return '';
   return PROVIDERS.find((p) => p.platform.toLowerCase() === platform.toLowerCase())?.label ?? platform;
 }
 

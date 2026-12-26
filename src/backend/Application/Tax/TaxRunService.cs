@@ -26,7 +26,7 @@ public sealed class TaxRunService(ITaxDataStore store, IAccountRepository accoun
 
     /// <summary>
     /// Rechnet und speichert einen Lauf. Gerechnet wird mit den Buchungen bis zum Jahresende (Europe/Berlin), damit spätere Jahre
-    /// das Ergebnis und den Eingabe-Hash nicht verändern. Mit <paramref name="filing"/> wird der Lauf als Steuermeldung gespeichert.
+    /// das Ergebnis und den Eingabe-Hash nicht verändern. Mit <paramref name="filing"/> wird der Lauf als Krypto-Report gespeichert.
     /// </summary>
     public async Task<TaxRunResult> RunAsync(TaxRunRequest request, CancellationToken cancellationToken, SaveFilingRequest? filing = null)
     {
@@ -94,8 +94,8 @@ public sealed class TaxRunService(ITaxDataStore store, IAccountRepository accoun
     /// <summary>
     /// Verlustvortrag § 23 für <paramref name="request"/>.Year aus den importierten Daten: Ab dem ersten Datenjahr wird jedes Vorjahr mit
     /// denselben Einstellungen gerechnet und der verbleibende Verlust fortgeschrieben. Andere private Veräußerungsgeschäfte und ein von Hand
-    /// eingetragener Vortrag (z. B. aus einem Feststellungsbescheid für die Zeit vor den Daten) kommen aus der zuletzt gespeicherten
-    /// Steuermeldung des jeweiligen Jahres. Maßgeblich bleibt der Feststellungsbescheid des Finanzamts.
+    /// eingetragener Vortrag (z. B. aus einem Feststellungsbescheid für die Zeit vor den Daten) kommen aus dem zuletzt gespeicherten
+    /// Krypto-Report des jeweiligen Jahres. Maßgeblich bleibt der Feststellungsbescheid des Finanzamts.
     /// </summary>
     public async Task<LossCarryResult> LossCarryAsync(TaxRunRequest request, CancellationToken cancellationToken)
     {
@@ -121,7 +121,7 @@ public sealed class TaxRunService(ITaxDataStore store, IAccountRepository accoun
             var carryIn = fromFiling ? filing!.LossCarryForwardInEur : carry;
             var summary = YearlyAggregator.Aggregate(computed.Input, computed.Result,
                 new YearInputs(year, filing?.OtherPrivateSalesGainEur ?? 0m, carryIn, 0m, filing?.JointAssessment ?? false)).Section23;
-            var findings = computed.Result.Findings.Count(f => f.TaxYear == year);
+            var findings = OpenPoints.Count(computed.Result.Findings.Where(f => f.TaxYear == year));
             rows.Add(new LossCarryYear(year, carryIn, fromFiling, summary.NetEur, summary.OtherPrivateSalesEur, summary.TotalGainEur,
                 summary.BelowFreigrenze, summary.LossUsedEur, summary.LossCarryOutEur, findings));
             carry = summary.LossCarryOutEur;
@@ -133,7 +133,7 @@ public sealed class TaxRunService(ITaxDataStore store, IAccountRepository accoun
     private static bool SameAccounts(IReadOnlyList<Guid>? a, IReadOnlyList<Guid>? b) =>
         a is null || b is null ? a is null && b is null : a.ToHashSet().SetEquals(b);
 
-    // ---- Steuermeldungen ----
+    // ---- Krypto-Reports ----
 
     public async Task<IReadOnlyList<FilingListItem>> ListFilingsAsync(CancellationToken cancellationToken)
     {
@@ -163,10 +163,19 @@ public sealed class TaxRunService(ITaxDataStore store, IAccountRepository accoun
     public async Task<bool> FilingExistsAsync(Guid id, CancellationToken cancellationToken) =>
         await store.GetRunAsync(id, cancellationToken) is { IsFiling: true };
 
+    /// <summary>Gespeicherter Krypto-Report mit genau diesen Angaben und unveränderten Daten (gleiche Prüfsumme), sonst <c>null</c>.</summary>
+    public async Task<Guid?> FindCurrentFilingAsync(TaxRunRequest request, string? taxpayerName, CancellationToken cancellationToken)
+    {
+        var hash = (await ComputeAsync(request, cancellationToken, throughYearEnd: true)).InputHash;
+        return (await store.ListFilingsAsync(cancellationToken))
+            .Where(r => r.InputHash == hash && r.TaxpayerName == Clean(taxpayerName))
+            .OrderByDescending(r => r.StartedAtUtc).FirstOrDefault()?.Id;
+    }
+
     public Task<bool> DeleteFilingAsync(Guid id, CancellationToken cancellationToken) =>
         store.DeleteFilingAsync(id, new AuditLogEntry
         {
-            TimestampUtc = clock.GetUtcNow(), EntityType = nameof(TaxRun), EntityId = id, Reason = "Steuermeldung gelöscht",
+            TimestampUtc = clock.GetUtcNow(), EntityType = nameof(TaxRun), EntityId = id, Reason = "Krypto-Report gelöscht",
         }, cancellationToken);
 
     /// <summary>Haben sich die Eingabedaten des Jahres seit dem Speichern geändert (neue Importe, Kurse, Entscheidungen)?</summary>
@@ -189,8 +198,11 @@ public sealed class TaxRunService(ITaxDataStore store, IAccountRepository accoun
     {
         var snap = JsonSerializer.Deserialize<SnapshotEnvelope>(run.ResultSnapshotJson ?? "{}", Json)
             ?? throw new InvalidOperationException("Gespeichertes Ergebnis ist nicht lesbar.");
-        return new FilingResult(snap.Summary, snap.Counts, snap.ByAccount ?? [], snap.Findings?.Count ?? 0, snap.IsDraft);
+        return new FilingResult(snap.Summary, snap.Counts, snap.ByAccount ?? [], OpenPoints.Count((snap.Findings ?? []).Select(KindOf)), snap.IsDraft);
     }
+
+    private static string? KindOf(JsonElement finding) =>
+        finding.TryGetProperty("kind", out var kind) && kind.ValueKind == JsonValueKind.String ? kind.GetString() : null;
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
@@ -238,7 +250,7 @@ public sealed class TaxRunService(ITaxDataStore store, IAccountRepository accoun
         var result = TaxCalculator.Calculate(input);
         var summary = YearlyAggregator.Aggregate(input, result, request.ToYearInputs());
         var counts = new TaxRunCounts(result.Lots.Count, result.Disposals.Count, result.Incomes.Count, result.Futures.Count,
-            result.Transfers.Count, result.Findings.Count, transactions.Count);
+            result.Transfers.Count, OpenPoints.Count(result.Findings), transactions.Count);
         return new ComputedRun(input, result, summary, counts, HashOf(transactions, assets, priceRows, decisionRows, request, input))
         {
             PriceUses = book.Uses,

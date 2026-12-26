@@ -257,6 +257,11 @@ export interface ReviewItem {
   accountId: string | null;
   taxYear: number | null;
   actions: string[];
+  /** Coin, Menge, Zeitpunkt und Konto der betroffenen Buchung, soweit bekannt. */
+  symbol?: string | null;
+  quantity?: number | null;
+  atUtc?: string | null;
+  account?: string | null;
 }
 
 export interface DecisionView {

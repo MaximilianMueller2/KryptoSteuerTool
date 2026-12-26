@@ -58,7 +58,7 @@ public static class TaxReturnEndpoints
             .WithName("MarkTaxReturnSubmitted").WithSummary("Als abgegeben markieren oder zurücknehmen").Produces<TaxReturnView>().Produces(StatusCodes.Status404NotFound);
         returns.MapPost("/{id:guid}/documents", async (Guid id, TaxReturnService s, CancellationToken ct) =>
                 await s.CreateDocumentsAsync(id, ct) is { } filing ? Results.Ok(new CreatedId(filing)) : Results.NotFound())
-            .WithName("CreateTaxReturnDocuments").WithSummary("Unterlagen fürs Finanzamt als Steuermeldung speichern; Download über /api/tax/filings/{id}/zip")
+            .WithName("CreateTaxReturnDocuments").WithSummary("Unterlagen fürs Finanzamt als Krypto-Report speichern; Download über /api/tax/filings/{id}/zip")
             .Produces<CreatedId>().Produces(StatusCodes.Status404NotFound);
         returns.MapGet("/{id:guid}/pdf", async (Guid id, TaxReturnService s, CancellationToken ct) =>
                 await s.ViewAsync(id, ct) is { } v ? Results.File(ReturnSheetRenderer.Render(v), "application/pdf", $"Ausfuellhilfe-{v.Year}.pdf") : Results.NotFound())

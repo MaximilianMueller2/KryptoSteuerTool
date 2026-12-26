@@ -24,7 +24,7 @@ Aufruf neu gerechnet und nicht gespeichert.
 | `GET/POST /api/tax-profiles`, `GET/PUT/DELETE /api/tax-profiles/{id}` | Profile |
 | `POST /api/tax-returns`, `GET/PUT/DELETE /api/tax-returns/{id}` | Steuererklärung mit Schätzung, Hinweisen und Zeilen |
 | `GET /api/tax-returns/{id}/pdf` | Ausfüllhilfe |
-| `POST /api/tax-returns/{id}/documents` | Krypto-Unterlagen als Steuermeldung (ZIP über `/api/tax/filings/{id}/zip`) |
+| `POST /api/tax-returns/{id}/documents` | Krypto-Unterlagen als Krypto-Report (ZIP über `/api/tax/filings/{id}/zip`) |
 | `POST /api/tax-returns/{id}/submitted` | als abgegeben markieren |
 
 ## Zeilen der Vordrucke (`ElsterForms`)

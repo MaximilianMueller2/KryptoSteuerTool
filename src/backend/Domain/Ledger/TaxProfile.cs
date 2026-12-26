@@ -25,7 +25,7 @@ public sealed class TaxReturn
     public required int TaxYear { get; init; }
     /// <summary>Gewählte Bereiche und Angaben als JSON, verschlüsselt.</summary>
     public required string EncryptedInputs { get; set; }
-    /// <summary>Zuletzt erzeugte Steuermeldung mit den Unterlagen fürs Finanzamt.</summary>
+    /// <summary>Zuletzt erzeugter Krypto-Report mit den Unterlagen fürs Finanzamt.</summary>
     public Guid? FilingId { get; set; }
     /// <summary>Vom Nutzer als abgegeben markiert.</summary>
     public DateTimeOffset? SubmittedAtUtc { get; set; }

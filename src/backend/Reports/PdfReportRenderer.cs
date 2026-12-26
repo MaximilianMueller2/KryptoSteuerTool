@@ -41,7 +41,7 @@ public static class PdfReportRenderer
                         ("Regelsatz", c.RuleSet + (c.Reform2027 ? " + Reform-Entwurf 2027 (nicht beschlossen)" : string.Empty)),
                         ("Verbrauchsfolge", c.Method == "Fifo" ? "FIFO je Konto" : c.Method),
                         ("Kursquellen", c.PriceSources.Count == 0 ? "–" : string.Join("; ", c.PriceSources)),
-                        ("Status der Meldung", ReportFormat.Status(c.IsDraft, c.OpenFindings)),
+                        ("Status", ReportFormat.Status(c.IsDraft, c.OpenFindings)),
                         ("Hash der Eingabedaten", c.InputHash),
                     ]);
                     col.Item().PaddingTop(10).Element(e => KeyValues(e, meta));
@@ -319,7 +319,7 @@ public static class PdfReportRenderer
                 {
                     col.Spacing(4);
                     col.Item().Text("Manuelle Korrekturen und Entscheidungen (Audit-Log)").FontSize(16).Bold();
-                    if (scoped) col.Item().Text("Korrekturen und Entscheidungen stehen im Gesamtbericht der Steuermeldung.");
+                    if (scoped) col.Item().Text("Korrekturen und Entscheidungen stehen im Gesamtreport.");
                     else if (d.Audit.Count == 0) col.Item().Text("Keine manuellen Korrekturen.");
                     else
                         col.Item().Element(e => Table(e, ["Zeitpunkt", "Objekt", "Begründung"], [1.4f, 1.2f, 4],

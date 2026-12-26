@@ -153,7 +153,7 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
         // Status (Entwurf/final) gilt für die ganze Meldung, auch im Kontonachweis.
         var cover = new ReportCover(
             string.IsNullOrWhiteSpace(taxpayerName) ? null : taxpayerName.Trim(), year, clock.GetUtcNow(), $"{computed.Input.Law.Id}@{computed.Input.Law.Version}",
-            request.Method.ToString(), request.ApplyReform2027, priceSources, allFindings.Count > 0, allFindings.Count, computed.InputHash);
+            request.Method.ToString(), request.ApplyReform2027, priceSources, allFindings.Count > 0, OpenPoints.Count(allFindings), computed.InputHash);
 
         var futuresSummary = scope is null ? computed.Summary.Futures : YearlyAggregator.SummarizeFutures(year, result.Futures);
         var txById = computed.Input.Transactions.ToDictionary(t => t.Id);

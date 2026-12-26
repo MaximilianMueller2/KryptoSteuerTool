@@ -51,8 +51,8 @@ const count = (n: number) => n.toLocaleString('de-DE');
           }
         </div>
         @if (s.transactionCount > 0) {
-          <a matButton="tonal" [href]="csvUrl()" download data-testid="ledger-download">
-            <mat-icon>download</mat-icon> <ng-container i18n="@@ledger.download">Datenbestand (CSV)</ng-container>
+          <a matButton [href]="csvUrl()" download data-testid="ledger-download">
+            <mat-icon>download</mat-icon> <ng-container i18n="@@ledger.download">Alle Buchungen (CSV)</ng-container>
           </a>
         }
       </div>
@@ -100,8 +100,8 @@ const count = (n: number) => n.toLocaleString('de-DE');
     .head { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
     .head .grow { flex: 1 1 200px; }
     mat-icon.state { flex: none; margin-top: 2px; }
-    .state-Complete mat-icon.state { color: #66bb6a; }
-    .state-Warning mat-icon.state { color: #f9a825; }
+    .state-Complete mat-icon.state { color: var(--ks-ok); }
+    .state-Warning mat-icon.state { color: var(--ks-warn); }
     .state-Gap mat-icon.state { color: var(--mat-sys-error); }
     .state-Empty mat-icon.state { color: var(--mat-sys-on-surface-variant); }
     .headline { margin: 0; font: var(--mat-sys-body-large); }

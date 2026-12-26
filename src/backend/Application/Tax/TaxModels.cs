@@ -59,10 +59,10 @@ public sealed record TaxRunResult(
 public sealed record AccountBreakdown(
     Guid AccountId, string Account, int Disposals, decimal Section23NetEur, int Incomes, decimal IncomeEur, int FuturesRecords, decimal FuturesNetEur);
 
-/// <summary>Speichern einer Steuermeldung aus der Formularstrecke.</summary>
+/// <summary>Speichern eines Krypto-Reports aus der Formularstrecke.</summary>
 public sealed record SaveFilingRequest(TaxRunRequest Request, string? Label, string? TaxpayerName);
 
-/// <summary>Gespeicherter Stand einer Steuermeldung (aus dem Ergebnis-Snapshot beim Speichern).</summary>
+/// <summary>Gespeicherter Stand eines Krypto-Reports (aus dem Ergebnis-Snapshot beim Speichern).</summary>
 public sealed record FilingResult(YearSummary Summary, TaxRunCounts Counts, IReadOnlyList<AccountBreakdown> ByAccount, int Findings, bool IsDraft);
 
 public sealed record FilingListItem(
@@ -74,7 +74,7 @@ public sealed record FilingDetail(
     bool DataChanged, FilingResult Result);
 
 /// <summary>Ein Vorjahr in der Fortschreibung des Verlustvortrags § 23. Beträge ungerundet.</summary>
-/// <param name="FromFiling">Der Vortrag zu Jahresbeginn stammt aus einer gespeicherten Steuermeldung (von Hand eingetragen).</param>
+/// <param name="FromFiling">Der Vortrag zu Jahresbeginn stammt aus einem gespeicherten Krypto-Report (von Hand eingetragen).</param>
 public sealed record LossCarryYear(
     int Year, decimal CarryInEur, bool FromFiling, decimal CryptoNetEur, decimal OtherPrivateSalesEur, decimal TotalGainEur,
     bool BelowFreigrenze, decimal UsedEur, decimal CarryOutEur, int OpenFindings);
