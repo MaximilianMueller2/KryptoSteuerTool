@@ -413,8 +413,8 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Source")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
 
                     b.Property<DateTimeOffset>("TimestampUtc")
                         .HasColumnType("timestamp with time zone");

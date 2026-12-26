@@ -1,0 +1,8 @@
+h2:first-child { margin-top: 0; }
+.data td { white-space: normal; }
+.sum td { font-weight: 700; border-bottom: 0; }
+.benefits { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.benefits li { display: flex; gap: 12px; align-items: flex-start; }
+.benefits .grow { display: grid; gap: 2px; }
+.benefits mat-icon { color: var(--mat-sys-primary); flex: none; }
+.plus { font-weight: 700; color: var(--ks-ok); white-space: nowrap; }

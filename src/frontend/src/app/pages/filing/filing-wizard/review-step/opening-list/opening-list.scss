@@ -1,0 +1,5 @@
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+li { padding: 10px 16px; border-radius: 12px; background: var(--mat-sys-surface-container-high); }
+.row { flex-wrap: nowrap; }
+ks-opening-form { display: block; margin-top: 12px; }
+.bad { color: var(--mat-sys-error); }

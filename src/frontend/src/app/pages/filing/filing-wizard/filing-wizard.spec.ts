@@ -47,7 +47,7 @@ describe('FilingWizard', () => {
   function answerStepRequests(): void {
     http.match('/api/accounts').forEach((r) => r.flush([]));
     http.match('/api/tax-profiles').forEach((r) => r.flush({ profiles: [], unassignedAccounts: [], years: [] }));
-    http.match((r) => r.url === '/api/review').forEach((r) => r.flush({ open: [], decisions: [] }));
+    http.match((r) => r.url === '/api/review').forEach((r) => r.flush({ open: [], decisions: [], openings: [] }));
     flushOverview(http, { years: [2024, 2025], transactions: 5782 });
   }
 
@@ -153,7 +153,7 @@ describe('FilingWizard (Neu erstellen)', () => {
   function answerStepRequests(): void {
     http.match('/api/accounts').forEach((r) => r.flush([]));
     http.match('/api/tax-profiles').forEach((r) => r.flush({ profiles: [], unassignedAccounts: [], years: [] }));
-    http.match((r) => r.url === '/api/review').forEach((r) => r.flush({ open: [], decisions: [] }));
+    http.match((r) => r.url === '/api/review').forEach((r) => r.flush({ open: [], decisions: [], openings: [] }));
     flushOverview(http, { years: [2025], transactions: 10 });
   }
 
@@ -205,7 +205,7 @@ describe('FilingWizard (aus der Steuererklärung)', () => {
     const fixture = TestBed.createComponent(FilingWizard);
     await fixture.whenStable();
 
-    http.expectOne((r) => r.url === '/api/review' && r.params.get('year') === '2024').flush({ open: [], decisions: [] });
+    http.expectOne((r) => r.url === '/api/review' && r.params.get('year') === '2024').flush({ open: [], decisions: [], openings: [] });
     await fixture.whenStable();
     expect(el(fixture, 'back-to-return')?.getAttribute('href')).toBe('/steuererklaerung/r1');
     expect(el(fixture, 'done-to-return')?.getAttribute('href')).toBe('/steuererklaerung/r1');

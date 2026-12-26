@@ -21,13 +21,14 @@ public sealed class AutomaticPriceAndOpeningTests : IAsyncLifetime
     {
         public bool Down { get; set; }
         public ConcurrentBag<string> Asked { get; } = [];
+        public Dictionary<string, decimal?> Prices { get; } = new() { ["XRP"] = 2m, ["AAA"] = 0.5m };
         public string Platform => "Bitget";
 
         public Task<MarketPrice?> FindAsync(string symbol, DateTimeOffset at, bool nearest, CancellationToken cancellationToken)
         {
             if (Down) throw new HttpRequestException("offline");
             Asked.Add($"{symbol}:{nearest}");
-            decimal? price = symbol switch { "XRP" => 2m, "AAA" when nearest => 0.5m, _ => null };
+            var price = symbol == "AAA" && !nearest ? null : Prices.GetValueOrDefault(symbol);
             return Task.FromResult(price is { } p ? new MarketPrice(p, "USDT", at, $"Bitget {symbol}/USDT", nearest ? "nächster Kurs" : "Minutenkurs") : null);
         }
     }
@@ -92,7 +93,7 @@ public sealed class AutomaticPriceAndOpeningTests : IAsyncLifetime
 
     private Task<JsonElement> Review() => _client.GetFromJsonAsync<JsonElement>("/api/review?year=2025");
 
-    private async Task<JsonElement> Fill() => await (await _client.PostAsync("/api/prices/fill", null)).Content.ReadFromJsonAsync<JsonElement>();
+    private async Task<JsonElement> Fill() { var r = await _client.PostAsync("/api/prices/fill", null); var t = await r.Content.ReadAsStringAsync(); r.IsSuccessStatusCode.Should().BeTrue(t); return JsonDocument.Parse(t).RootElement; }
 
     private static IEnumerable<string> Open(JsonElement review) => review.GetProperty("open").EnumerateArray()
         .Where(o => o.GetProperty("kind").GetString() != "AssetBlocked").Select(o => $"{o.GetProperty("kind").GetString()} {o.GetProperty("symbol").GetString()}");
@@ -144,6 +145,20 @@ public sealed class AutomaticPriceAndOpeningTests : IAsyncLifetime
 
         (await _client.DeleteAsync(url)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         Open(await Review()).Should().Contain("UnknownAcquisition XRP");
+    }
+
+    [Fact]
+    public async Task Eingestellter_Coin_bekommt_seinen_Kurs_aus_dem_Tausch()
+    {
+        await Import();
+        _market.Prices["AAA"] = null;
+        _market.Prices["BBB"] = 0.25m;
+        await Fill();
+
+        var aaa = (await Review()).GetProperty("open").EnumerateArray().First(o => o.GetProperty("symbol").GetString() == "AAA");
+        aaa.GetProperty("estimateEur").GetDecimal().Should().Be(8, "40 AAA wurden 40 BBB zu 0,25 USDT bei 1,25 USD je EUR");
+        var prices = await _client.GetStringAsync("/api/prices?symbol=AAA");
+        prices.Should().Contain("abgeleitet aus dem Tausch in BBB am 15.01.2025 (Bitget BBB/USDT");
     }
 
     [Fact]

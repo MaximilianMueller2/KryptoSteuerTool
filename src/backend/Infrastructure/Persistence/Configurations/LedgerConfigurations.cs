@@ -122,7 +122,7 @@ internal sealed class PriceConfiguration : IEntityTypeConfiguration<Price>
         b.HasKey(x => x.Id);
         // Kurse kleiner Coins (z. B. SHIB) brauchen mehr Nachkommastellen als EUR-Beträge.
         b.Property(x => x.EurPrice).HasPrecision(38, 18);
-        b.Property(x => x.Source).HasMaxLength(100).IsRequired();
+        b.Property(x => x.Source).HasMaxLength(300).IsRequired();
         b.HasOne<Asset>().WithMany().HasForeignKey(x => x.AssetId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => new { x.AssetId, x.TimestampUtc, x.Source }).IsUnique();
     }

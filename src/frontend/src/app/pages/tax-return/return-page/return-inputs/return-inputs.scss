@@ -1,0 +1,10 @@
+.lead { margin-top: 0; }
+.group .grow { display: grid; gap: 2px; }
+.group strong { font: var(--mat-sys-title-medium); }
+.group { border-top: 1px solid var(--mat-sys-outline-variant); }
+.group .chip { white-space: nowrap; }
+.group summary { display: flex; align-items: center; gap: 12px; padding: 14px 0; cursor: pointer; list-style: none; }
+.group summary::-webkit-details-marker { display: none; }
+.group[open] summary mat-icon { transform: rotate(180deg); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 16px; padding: 4px 0 20px; align-items: start; }
+.grid mat-slide-toggle { align-self: center; }

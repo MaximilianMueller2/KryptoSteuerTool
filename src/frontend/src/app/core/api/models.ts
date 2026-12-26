@@ -262,6 +262,8 @@ export interface ReviewItem {
   quantity?: number | null;
   atUtc?: string | null;
   account?: string | null;
+  /** Nur bei einem Anfangsbestand: Wert zum Kurs des ersten bekannten Tags. */
+  estimateEur?: number | null;
 }
 
 export interface DecisionView {
@@ -275,6 +277,33 @@ export interface DecisionView {
 export interface ReviewList {
   open: ReviewItem[];
   decisions: DecisionView[];
+  openings: Opening[];
+}
+
+/** Bestand, der vor dem ersten Export schon da war, und womit ihn die App ansetzt. */
+export interface Opening {
+  accountId: string;
+  account: string;
+  assetId: string;
+  symbol: string;
+  quantity: number;
+  heldAtUtc: string;
+  acquiredAtUtc: string;
+  costEur: number;
+  /** Automatic: Stablecoin zum EZB-Kurs; Estimated: Kurs des ersten bekannten Tags übernommen; Stated: eigene Angabe. */
+  basis: 'Automatic' | 'Estimated' | 'Stated';
+  priceSource: string | null;
+}
+
+export interface OpeningAnswer {
+  acquiredOn?: string;
+  costEur?: number;
+}
+
+export interface PriceFillResult {
+  added: number;
+  /** Welche Quellen nicht erreichbar waren. */
+  problem: string | null;
 }
 
 export interface EcbImportResult {
