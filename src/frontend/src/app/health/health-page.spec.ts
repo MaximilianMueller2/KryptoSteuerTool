@@ -33,8 +33,8 @@ describe('HealthPage', () => {
     });
     await fixture.whenStable();
 
-    expect(text(fixture, 'api-status')).toContain('Healthy');
-    expect(text(fixture, 'db-status')).toContain('Up');
+    expect(text(fixture, 'api-status')).toContain('Backend läuft');
+    expect(text(fixture, 'db-status')).toContain('Datenbank läuft');
   });
 
   it('zeigt auch bei 503 den Datenbankstatus aus dem Body', async () => {
@@ -47,8 +47,8 @@ describe('HealthPage', () => {
     );
     await fixture.whenStable();
 
-    expect(text(fixture, 'api-status')).toContain('Unhealthy');
-    expect(text(fixture, 'db-status')).toContain('Down');
+    expect(text(fixture, 'api-status')).toContain('meldet ein Problem');
+    expect(text(fixture, 'db-status')).toContain('nicht erreichbar');
   });
 
   it('meldet "nicht erreichbar" bei Netzwerkfehlern', async () => {

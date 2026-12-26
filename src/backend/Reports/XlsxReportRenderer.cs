@@ -90,7 +90,7 @@ public static class XlsxReportRenderer
         Pair(ws, ref row, "Regelsatz", c.RuleSet + (c.Reform2027 ? " + Reform-Entwurf 2027 (nicht beschlossen)" : string.Empty));
         Pair(ws, ref row, "Verbrauchsfolge", c.Method == "Fifo" ? "FIFO je Konto" : c.Method);
         Pair(ws, ref row, "Kursquellen", c.PriceSources.Count == 0 ? "–" : string.Join("; ", c.PriceSources));
-        Pair(ws, ref row, "Status der Meldung", ReportFormat.Status(c.IsDraft, c.OpenFindings));
+        Pair(ws, ref row, "Status", ReportFormat.Status(c.IsDraft, c.OpenFindings));
         Pair(ws, ref row, "Hash der Eingabedaten", c.InputHash);
         row++;
         if (d.Scope is not null) ws.Cell(row++, 1).Value = ReportFormat.ScopeNote;
@@ -344,7 +344,7 @@ public static class XlsxReportRenderer
         }
 
         if (d.Audit.Count == 0)
-            ws.Cell(2, 1).Value = d.Scope is null ? "Keine manuellen Korrekturen." : "Korrekturen und Entscheidungen stehen im Gesamtbericht der Steuermeldung.";
+            ws.Cell(2, 1).Value = d.Scope is null ? "Keine manuellen Korrekturen." : "Korrekturen und Entscheidungen stehen im Gesamtreport.";
         ws.Columns().AdjustToContents();
     }
 

@@ -34,13 +34,15 @@ function create(query: Record<string, string> = {}) {
 }
 
 describe('FilingView', () => {
-  it('zeigt die gespeicherte Meldung mit Downloads und Bestätigung nach dem Speichern', async () => {
+  it('zeigt den gespeicherten Krypto-Report mit Downloads und Bestätigung nach dem Speichern', async () => {
     const { http, fixture } = create({ neu: '1' });
     http.expectOne('/api/tax/filings/f1').flush(detail());
     await fixture.whenStable();
 
-    expect(text(fixture, 'title')).toBe('Steuererklärung 2025');
-    expect(el(fixture, 'saved')).not.toBeNull();
+    // Alte Reports ohne eigene Bezeichnung hießen „Steuererklärung <Jahr>“.
+    expect(text(fixture, 'title')).toBe('Krypto-Report 2025');
+    expect(text(fixture, 'final')).toContain('Gespeichert.');
+    expect(el(fixture, 'to-return')?.getAttribute('href')).toBe('/steuererklaerung');
     expect(el(fixture, 'pdf')?.getAttribute('href')).toBe('/api/tax/filings/f1/pdf');
     expect(el(fixture, 'xlsx')?.getAttribute('href')).toBe('/api/tax/filings/f1/xlsx');
     expect(el(fixture, 'csv')?.getAttribute('href')).toBe('/api/tax/filings/f1/csv');
@@ -51,7 +53,7 @@ describe('FilingView', () => {
     expect(el(fixture, 'changed')).toBeNull();
   });
 
-  it('weist auf geänderte Daten hin und bietet „Neu erstellen“ an', async () => {
+  it('weist auf geänderte Daten hin und bietet „Neu berechnen“ an', async () => {
     const { http, fixture } = create();
     http.expectOne('/api/tax/filings/f1').flush(detail({ dataChanged: true }));
     await fixture.whenStable();
@@ -60,7 +62,18 @@ describe('FilingView', () => {
     expect(el(fixture, 'redo')?.getAttribute('href')).toBe('/meldung/neu?ersetzt=f1');
   });
 
-  it('löscht die Meldung nach Rückfrage und kehrt zur Übersicht zurück', async () => {
+  it('führt bei einem Entwurf direkt zu den offenen Punkten', async () => {
+    const { http, fixture } = create();
+    const f = detail();
+    http.expectOne('/api/tax/filings/f1').flush({ ...f, result: { ...f.result, findings: 1, isDraft: true } });
+    await fixture.whenStable();
+
+    expect(text(fixture, 'draft')).toContain('1 Punkt ist noch offen');
+    expect(el(fixture, 'to-review')?.getAttribute('href')).toBe('/meldung/neu?ersetzt=f1&schritt=pruefen');
+    expect(el(fixture, 'final')).toBeNull();
+  });
+
+  it('löscht den Report nach Rückfrage und kehrt zur Übersicht zurück', async () => {
     const { http, fixture } = create();
     http.expectOne('/api/tax/filings/f1').flush(detail());
     await fixture.whenStable();

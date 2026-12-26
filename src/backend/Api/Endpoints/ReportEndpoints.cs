@@ -42,7 +42,7 @@ public static class ReportEndpoints
             .Produces(StatusCodes.Status200OK, contentType: "text/csv")
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
-        // Bericht zu einer gespeicherten Steuermeldung: mit deren Angaben (Verlustvortrag, Name usw.), gerechnet auf dem aktuellen Datenstand.
+        // Bericht zu einem gespeicherten Krypto-Report: mit dessen Angaben (Verlustvortrag, Name usw.), gerechnet auf dem aktuellen Datenstand.
         // Mit ?account=<id> der Nachweis eines einzelnen Kontos (Börse, Broker, Wallet).
         var filing = app.MapGroup("/api/tax/filings/{id:guid}").WithTags("Berichte");
 

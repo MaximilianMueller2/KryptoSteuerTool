@@ -20,8 +20,9 @@ describe('ExtrasStep', () => {
     const fixture = create();
     await fixture.whenStable();
 
-    expect((el(fixture, 'identifier-Trade Republic') as HTMLInputElement).value).toBe('Depot 123');
-    expect(text(fixture, 'identifier-missing')).toContain('1');
+    // Nur Konten, bei denen etwas fehlt.
+    expect(el(fixture, 'identifier-Trade Republic')).toBeNull();
+    expect(el(fixture, 'identifier-missing')).not.toBeNull();
 
     const input = el(fixture, 'identifier-Bitget') as HTMLInputElement;
     input.value = 'UID 4711';
@@ -34,16 +35,30 @@ describe('ExtrasStep', () => {
     await fixture.whenStable();
 
     expect(el(fixture, 'identifier-saved-Bitget')).not.toBeNull();
-    expect(el(fixture, 'identifier-missing')).toBeNull();
+  });
+
+  it('zeigt den Reform-Entwurf erst für Jahre, die er betrifft', async () => {
+    const { create } = setup(ExtrasStep, [FilingDraft]);
+    const draft = TestBed.inject(FilingDraft);
+    draft.year.set(2025);
+    draft.reform.set(true);
+    const fixture = create();
+    await fixture.whenStable();
+    expect(el(fixture, 'reform')).toBeNull();
+    expect(draft.request().applyReform2027).toBe(false);
+
+    draft.year.set(2027);
+    await fixture.whenStable();
+    expect(el(fixture, 'reform')).not.toBeNull();
   });
 
   it('speichert nicht, wenn sich die Kennung nicht geändert hat', async () => {
     const { http, create } = setup(ExtrasStep, [FilingDraft]);
-    TestBed.inject(OverviewStore).overview.set({ ...emptyOverview, accountStats: [tr] });
+    TestBed.inject(OverviewStore).overview.set({ ...emptyOverview, accountStats: [bitget] });
     const fixture = create();
     await fixture.whenStable();
 
-    (el(fixture, 'identifier-Trade Republic') as HTMLInputElement).dispatchEvent(new Event('blur'));
+    (el(fixture, 'identifier-Bitget') as HTMLInputElement).dispatchEvent(new Event('blur'));
     http.expectNone((r) => r.method === 'PATCH');
   });
 
@@ -103,6 +118,6 @@ describe('ExtrasStep', () => {
     http.expectOne('/api/tax/loss-carry').flush({ year: 2024, carryInEur: 0, firstDataYear: 2024, openFindings: 0, years: [] });
     await fixture.whenStable();
 
-    expect(text(fixture, 'loss-auto')).toContain('Keine Daten aus Vorjahren');
+    expect(text(fixture, 'loss-auto')).toContain('Aus früheren Jahren sind keine Daten da');
   });
 });

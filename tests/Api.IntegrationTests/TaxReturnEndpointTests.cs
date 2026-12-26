@@ -123,6 +123,9 @@ public sealed class TaxReturnEndpointTests : IAsyncLifetime
         Encoding.ASCII.GetString(pdf, 0, 4).Should().Be("%PDF");
         var filing = (await Json(await _client.PostAsync($"/api/tax-returns/{id}/documents", null))).GetProperty("id").GetGuid();
         (await _client.GetAsync($"/api/tax/filings/{filing}/zip")).StatusCode.Should().Be(HttpStatusCode.OK);
+        // Ein unveränderter Krypto-Report wird wiederverwendet, statt einen zweiten anzulegen.
+        (await Json(await _client.PostAsync($"/api/tax-returns/{id}/documents", null))).GetProperty("id").GetGuid().Should().Be(filing);
+        (await _client.GetFromJsonAsync<JsonElement>("/api/tax/filings")).GetArrayLength().Should().Be(1);
 
         view = await Json(await _client.PostAsJsonAsync($"/api/tax-returns/{id}/submitted", new { submitted = true }));
         view.GetProperty("submittedAtUtc").ValueKind.Should().Be(JsonValueKind.String);

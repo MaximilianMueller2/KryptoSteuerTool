@@ -15,6 +15,10 @@ html {
       density: 0,
     )
   );
+
+  // Statusfarben, in hell und dunkel gut lesbar (Text und Symbole).
+  --ks-ok: light-dark(#2e7d32, #66bb6a);
+  --ks-warn: light-dark(#8a5200, #ffb74d);
 }
 
 body {
@@ -89,7 +93,7 @@ a {
     background: color-mix(in srgb, #2e7d32 22%, transparent);
 
     mat-icon {
-      color: #66bb6a;
+      color: var(--ks-ok);
     }
   }
 
@@ -97,18 +101,92 @@ a {
     background: color-mix(in srgb, #f9a825 22%, transparent);
 
     mat-icon {
-      color: #f9a825;
+      color: var(--ks-warn);
     }
   }
 
   &.error {
     background: var(--mat-sys-error-container);
     color: var(--mat-sys-on-error-container);
+
+    // Blau auf Rot ist kaum lesbar.
+    a,
+    button {
+      --mat-button-text-label-text-color: currentcolor;
+      text-decoration: underline;
+    }
   }
 
   &.info {
-    background: var(--mat-sys-secondary-container);
-    color: var(--mat-sys-on-secondary-container);
+    background: var(--mat-sys-surface-container-high);
+
+    mat-icon {
+      color: var(--mat-sys-primary);
+    }
+  }
+
+  @media (max-width: 600px) {
+    flex-wrap: wrap;
+
+    .grow {
+      flex: 1 1 200px;
+    }
+  }
+}
+
+// Löschen und Ähnliches: rot, auch bei Material-Buttons.
+.danger {
+  --mat-button-text-label-text-color: var(--mat-sys-error);
+  --mat-button-text-state-layer-color: var(--mat-sys-error);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font: var(--mat-sys-label-medium);
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+
+  &.ok {
+    background: color-mix(in srgb, #2e7d32 22%, transparent);
+    color: inherit;
+
+    mat-icon {
+      color: var(--ks-ok);
+    }
+  }
+
+  &.warn {
+    background: color-mix(in srgb, #f9a825 22%, transparent);
+    color: inherit;
+
+    mat-icon {
+      color: var(--ks-warn);
+    }
+  }
+}
+
+// Aufklappbares: Nebensächliches, das man nur bei Bedarf braucht.
+details.more {
+  margin-top: 16px;
+
+  > summary {
+    cursor: pointer;
+    color: var(--mat-sys-primary);
+    font: var(--mat-sys-label-large);
+  }
+
+  &[open] > summary {
+    margin-bottom: 12px;
   }
 }
 
@@ -148,5 +226,43 @@ table.data {
   .num {
     text-align: right;
     font-variant-numeric: tabular-nums;
+  }
+}
+
+// ---- Schrittleiste (Krypto prüfen, Steuererklärung) ----
+
+.stepper {
+  .mat-horizontal-content-container {
+    padding: 12px 16px 8px;
+  }
+
+  .mat-step-header .mat-step-icon-selected {
+    background: var(--mat-sys-primary);
+  }
+
+  .mat-step-icon mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+
+  .mat-vertical-content {
+    padding-top: 12px;
+  }
+
+  // Auf dem Handy zählt die Breite mehr als die Linie links.
+  @media (max-width: 600px) {
+    .mat-vertical-content-container {
+      margin-left: 0;
+    }
+
+    .mat-stepper-vertical-line::before,
+    .mat-vertical-content-container::before {
+      display: none;
+    }
+
+    .mat-vertical-content {
+      padding: 12px 8px 24px;
+    }
   }
 }

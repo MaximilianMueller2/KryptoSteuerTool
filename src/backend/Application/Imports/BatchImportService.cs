@@ -31,17 +31,22 @@ public sealed class BatchImportService(ImportService imports, IEnumerable<IImpor
     private static readonly HashSet<string> Extensions = new(StringComparer.OrdinalIgnoreCase) { ".csv", ".json", ".txt" };
 
     /// <param name="accountId">Optional: alle Dateien in dieses Konto; sonst Zuordnung über die Plattform der erkannten Quelle.</param>
+    /// <param name="source">Optional: Dateityp für alle Dateien erzwingen, wenn die Erkennung danebenliegt.</param>
+    /// <param name="options">Optional: Import-Optionen für alle Dateien (z. B. <c>timeZone</c>).</param>
     public async Task<IReadOnlyList<BatchFileResult>> PreviewAsync(
-        IReadOnlyList<ImportInput> uploads, Guid? accountId, CancellationToken cancellationToken)
+        IReadOnlyList<ImportInput> uploads, Guid? accountId, string? source, IReadOnlyDictionary<string, string>? options, CancellationToken cancellationToken)
     {
+        var forced = string.IsNullOrWhiteSpace(source) ? null : importers.FirstOrDefault(i => string.Equals(i.Source, source, StringComparison.OrdinalIgnoreCase))
+            ?? throw new ImportException(ImportFailure.Invalid, $"Unbekannter Dateityp '{source}'.");
         var results = new List<BatchFileResult>();
         var files = new List<ImportInput>();
         foreach (var upload in uploads)
             Expand(upload, files, results);
 
         var seen = new HashSet<string>();
-        foreach (var file in files)
+        foreach (var entry in files)
         {
+            var file = options is null ? entry : entry with { Options = options };
             // Zuerst: Leere Exporte verschiedener Bereiche sind oft Byte für Byte gleich und wären sonst "doppelt".
             if (HasOnlyHeader(file))
             {
@@ -62,7 +67,7 @@ public sealed class BatchImportService(ImportService imports, IEnumerable<IImpor
                 continue;
             }
 
-            var importer = importers.FirstOrDefault(i => i.CanHandle(file));
+            var importer = forced ?? importers.FirstOrDefault(i => i.CanHandle(file));
             if (importer is null)
             {
                 if (importers.Select(i => i.Describe(file)).FirstOrDefault(n => n is not null) is { } note)
@@ -74,7 +79,7 @@ public sealed class BatchImportService(ImportService imports, IEnumerable<IImpor
                     continue;
                 }
 
-                results.Add(Fail(file.FileName, null, "Kein Importer erkennt diese Datei. Unterstützt: Bitget, Trade Republic, Bitvavo und das allgemeine CSV-Format."));
+                results.Add(Fail(file.FileName, null, "Dieses Dateiformat kennt die App nicht. Unterstützt: Bitget, Trade Republic, Bitvavo und das allgemeine CSV-Format."));
                 continue;
             }
 
@@ -133,14 +138,14 @@ public sealed class BatchImportService(ImportService imports, IEnumerable<IImpor
                 : (null, false, "Das gewählte Konto existiert nicht.");
 
         if (importer.Preset is not { } preset)
-            return (null, false, "Allgemeines CSV: Wähle oben das Konto, zu dem diese Datei gehört, und lade sie erneut hoch.");
+            return (null, false, "Zu welchem Konto gehört diese Datei? Wähle es unter „Konto oder Dateityp selbst festlegen“.");
 
         var matches = all.Where(a => Normalize(a.Platform) == Normalize(preset.Platform)).ToList();
         if (matches.Count == 1)
             return ((matches[0].Id, matches[0].Name), false, null);
         if (matches.Count > 1)
             return (null, false, $"Es gibt mehrere Konten bei {preset.Name} ({string.Join(", ", matches.Select(m => m.Name))}). " +
-                                 "Wähle oben das Konto und lade die Datei erneut hoch.");
+                                 "Wähle das richtige unter „Konto oder Dateityp selbst festlegen“.");
 
         var name = preset.Name;
         for (var n = 2; all.Any(a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase)); n++)

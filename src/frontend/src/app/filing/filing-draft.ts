@@ -1,5 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { FilingDetail, TaxRunRequest } from '../api/models';
+import { reportName } from './report-name';
 
 /** Angaben der Formularstrecke; jede Strecke hat ihren eigenen Zustand (im Wizard bereitgestellt). */
 @Injectable()
@@ -8,7 +9,7 @@ export class FilingDraft {
   readonly label = signal('');
   readonly taxpayerName = signal('');
   readonly lossCarry = signal(0);
-  /** Der Verlustvortrag wurde von Hand eingetragen (oder aus einer Meldung übernommen) und wird nicht automatisch überschrieben. */
+  /** Der Verlustvortrag wurde von Hand eingetragen (oder aus einem Krypto-Report übernommen) und wird nicht automatisch überschrieben. */
   readonly lossCarryEdited = signal(false);
   readonly otherSales = signal(0);
   readonly section22Expenses = signal(0);
@@ -16,22 +17,25 @@ export class FilingDraft {
   /** Konten eines Steuerprofils, wenn die Vorlage darauf beschränkt war; sonst zählen alle Konten. */
   readonly accountIds = signal<string[] | null>(null);
 
-  /** Bezeichnung für die Übersicht; ohne Eingabe „Steuererklärung <Jahr>“. */
-  readonly effectiveLabel = computed(() => this.label().trim() || `Steuererklärung ${this.year()}`);
+  /** Bezeichnung in der Übersicht; ohne Eingabe „Krypto-Report <Jahr>“. */
+  readonly effectiveLabel = computed(() => reportName({ year: this.year(), label: this.label() }));
+  /** Der Reform-Entwurf betrifft erst Coins, die nach 2026 angeschafft werden. */
+  readonly reformPossible = computed(() => this.year() >= 2027);
 
   readonly request = computed<TaxRunRequest>(() => ({
     year: this.year(),
-    applyReform2027: this.reform(),
+    applyReform2027: this.reform() && this.reformPossible(),
     lossCarryForwardInEur: Number(this.lossCarry()) || 0,
     otherPrivateSalesGainEur: Number(this.otherSales()) || 0,
     section22ExpensesEur: Number(this.section22Expenses()) || 0,
     ...(this.accountIds() ? { accountIds: this.accountIds()! } : {}),
   }));
 
-  /** Übernimmt die Angaben einer gespeicherten Meldung (z. B. „Neu erstellen“ nach geänderten Daten). */
+  /** Übernimmt die Angaben eines gespeicherten Krypto-Reports, um ihn zu ändern oder neu zu berechnen. */
   load(filing: FilingDetail): void {
     this.year.set(filing.year);
-    this.label.set(filing.label ?? '');
+    const name = reportName(filing);
+    this.label.set(name === reportName({ year: filing.year }) ? '' : name);
     this.taxpayerName.set(filing.taxpayerName ?? '');
     this.lossCarry.set(filing.request.lossCarryForwardInEur ?? 0);
     this.lossCarryEdited.set(true);

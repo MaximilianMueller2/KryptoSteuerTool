@@ -17,7 +17,6 @@ import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabe
 
 /**
  * Konten mit allen Angaben fürs Finanzamt (Name, Art, Anbieter, Land, Kennung), die Bitget-Anbindung und der heutige Bestand.
- * Wer hier zuerst seine Konten vollständig anlegt, muss in der Steuermeldung nur noch Daten hochladen.
  */
 @Component({
   selector: 'ks-accounts-page',
@@ -27,15 +26,12 @@ import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabe
   template: `
     <div class="page-head">
       <div class="grow">
-        <h1 i18n="@@accounts.title">Konten und Bestand</h1>
-        <p i18n="@@accounts.lead">
-          Lege hier alle Börsen, Broker und Wallets an, auf denen du Krypto hattest, mit den Angaben fürs Finanzamt. Danach musst du in der
-          Steuermeldung nur noch die Daten hochladen.
-        </p>
+        <h1 i18n="@@accounts.title">Konten</h1>
+        <p i18n="@@accounts.lead">Lade die Exporte deiner Börsen und Broker hoch. Fehlende Konten legt die App dabei selbst an.</p>
       </div>
       @if (!adding()) {
-        <button matButton="filled" type="button" (click)="startAdd()" data-testid="add-account">
-          <mat-icon>add</mat-icon> <ng-container i18n="@@accounts.add">Konto hinzufügen</ng-container>
+        <button matButton type="button" (click)="startAdd()" data-testid="add-account">
+          <mat-icon>add</mat-icon> <ng-container i18n="@@accounts.add">Konto von Hand anlegen</ng-container>
         </button>
       }
     </div>
@@ -55,37 +51,7 @@ import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabe
 
     @if (!adding()) {
       <section class="card upload" data-testid="upload-card">
-        <h2><mat-icon>cloud_upload</mat-icon> <ng-container i18n="@@accounts.uploadTitle">Exporte hochladen</ng-container></h2>
-        <p class="muted" i18n="@@accounts.uploadLead">
-          Alte und neue Exporte, einzeln, als ZIP oder als ganzer Ordner. Die App ordnet jede Datei ihrem Broker zu, überspringt Buchungen,
-          die schon gespeichert sind, und hängt nur neue an. So wächst je Konto ein vollständiger Datenbestand.
-        </p>
         <ks-batch-import [accounts]="accounts()" (changed)="reload()" />
-      </section>
-    }
-
-    @if (accounts().length > 0) {
-      @if (incomplete() > 0) {
-        <div class="banner warn" data-testid="incomplete"><mat-icon>assignment_late</mat-icon>
-          <span class="grow" i18n="@@accounts.incomplete">
-            {{ incomplete() }} {{ incomplete() === 1 ? 'Konto braucht' : 'Konten brauchen' }} noch Angaben. Mit Kennung und Land kann das Finanzamt jedes Konto dir zuordnen.
-          </span>
-        </div>
-      } @else {
-        <div class="banner ok" data-testid="complete"><mat-icon>verified</mat-icon>
-          <span class="grow" i18n="@@accounts.complete">Alle Konten haben die Angaben fürs Finanzamt.</span>
-          <a matButton routerLink="/meldung/neu" i18n="@@accounts.toFiling">Zur Steuermeldung</a>
-        </div>
-      }
-    } @else if (loaded() && !adding()) {
-      <section class="empty" data-testid="no-accounts">
-        <mat-icon>account_balance_wallet</mat-icon>
-        <h2 i18n="@@accounts.emptyTitle">Noch kein Konto</h2>
-        <p class="muted" i18n="@@accounts.none">
-          Lade oben einfach deine Exporte hoch, die Konten werden dabei automatisch angelegt. Oder lege deine Börsen und Broker selbst an,
-          z. B. Trade Republic, Bitget oder Bitvavo. Wallets kannst du später ergänzen.
-        </p>
-        <button matButton="filled" type="button" (click)="startAdd()" i18n="@@accounts.addFirst">Erstes Konto anlegen</button>
       </section>
     }
 
@@ -93,59 +59,48 @@ import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabe
       @for (account of accounts(); track account.id) {
         @let stats = statsOf(account.id);
         @let missing = missingOf(account);
-        <section class="card account" [class.incomplete]="missing.length > 0" data-testid="account" [attr.data-account]="account.name">
+        <section class="card account" data-testid="account" [attr.data-account]="account.name">
           <header>
             <span class="avatar"><mat-icon>{{ icon(account) }}</mat-icon></span>
             <div class="grow">
               <h2>{{ account.name }}@if (account.subAccount) { <span class="muted sub"> · {{ account.subAccount }}</span> }</h2>
               <span class="muted">{{ subtitle(account) }}</span>
             </div>
-            @if (missing.length === 0) {
-              <span class="chip ok" [attr.data-testid]="'complete-' + account.name"><mat-icon>check_circle</mat-icon> <ng-container i18n="@@accounts.chipOk">Vollständig</ng-container></span>
-            } @else {
-              <span class="chip warn" [attr.data-testid]="'missing-' + account.name"><mat-icon>error</mat-icon> {{ missing.join(' und ') }} <ng-container i18n="@@accounts.chipMissing">fehlt</ng-container></span>
+            @if (missing.length === 0 && editing() !== account.id) {
+              <button matIconButton type="button" (click)="startEdit(account)" [attr.data-testid]="'edit-' + account.name" [attr.aria-label]="account.name + ' bearbeiten'"><mat-icon>edit</mat-icon></button>
+            } @else if (editing() !== account.id) {
+              <button matButton="outlined" type="button" (click)="startEdit(account)" [attr.data-testid]="'edit-' + account.name">
+                <mat-icon>edit</mat-icon> <span [attr.data-testid]="'missing-' + account.name">{{ missingText(account, missing) }}</span>
+              </button>
             }
           </header>
 
           @if (editing() === account.id) {
             <ks-account-form [account]="account" [busy]="busy()" (saved)="update(account, $event)" (cancelled)="editing.set(null)" />
           } @else {
-            <dl class="facts">
-              <div>
-                <dt>{{ identifierLabel(account) }}</dt>
-                <dd [attr.data-testid]="'identifier-' + account.name">
-                  @if (account.identifier) { <span class="mono">{{ account.identifier }}</span> }
-                  @else { <span class="missing" i18n="@@accounts.notSet">nicht eingetragen</span> }
-                </dd>
-              </div>
-            </dl>
+            @if (account.identifier) {
+              <p class="identifier"><span class="muted">{{ identifierLabel(account) }}:</span>&ngsp;<span class="mono" [attr.data-testid]="'identifier-' + account.name">{{ account.identifier }}</span></p>
+            }
 
             @if (ledgerOf(account.id); as ledger) {
               <ks-ledger-card [status]="ledger" [hasApi]="isBitget(account)" />
             }
 
-            <div class="actions">
-              <button matButton="tonal" type="button" (click)="startEdit(account)" [attr.data-testid]="'edit-' + account.name">
-                <mat-icon>edit</mat-icon>
-                @if (missing.length > 0) { <ng-container i18n="@@accounts.complete2">Angaben ergänzen</ng-container> }
-                @else { <ng-container i18n="@@accounts.edit">Bearbeiten</ng-container> }
+            @if (stats && stats.transactions === 0) {
+              <button matButton type="button" class="danger" (click)="remove(account)" [attr.data-testid]="'delete-' + account.name">
+                <mat-icon>delete</mat-icon> <ng-container i18n="@@accounts.delete">Leeres Konto löschen</ng-container>
               </button>
-              @if (stats && stats.transactions === 0) {
-                <button matButton type="button" class="danger" (click)="remove(account)" [attr.data-testid]="'delete-' + account.name">
-                  <mat-icon>delete</mat-icon> <ng-container i18n="@@accounts.delete">Löschen</ng-container>
-                </button>
-              }
-            </div>
+            }
           }
 
           @if (isBitget(account)) {
-            <div class="api" data-testid="bitget-api">
-              <h3><mat-icon>sync</mat-icon> <ng-container i18n="@@accounts.apiTitle">Automatische Anbindung (API)</ng-container></h3>
-              @if (status(account.id); as s) {
+            @if (status(account.id); as s) {
+              <details class="more" [open]="s.configured" data-testid="bitget-api">
+                <summary>{{ s.configured ? 'Automatischer Abruf' : 'Buchungen automatisch abrufen (API)' }}</summary>
                 @if (s.configured) {
                   <p data-testid="configured">
                     <ng-container i18n="@@accounts.connected">Verbunden</ng-container>
-                    ({{ s.accountType === 'uta' ? 'Unified Trading Account' : s.accountType === 'classic' ? 'klassisches Konto' : '?' }}).
+                    ({{ s.accountType === 'uta' ? 'Unified Trading Account' : s.accountType === 'classic' ? 'klassisches Konto' : 'Kontoart unbekannt' }}).
                     @if (s.lastSyncAtUtc) {
                       <ng-container i18n="@@accounts.lastSync">Letzter Abgleich:</ng-container> {{ s.lastSyncAtUtc | date: 'dd.MM.yyyy HH:mm' }}.
                     }
@@ -155,7 +110,7 @@ import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabe
                   }
                   <div class="actions">
                     <button matButton="filled" type="button" [disabled]="busy()" (click)="sync(account)" data-testid="sync">
-                      <mat-icon>sync</mat-icon> <ng-container i18n="@@accounts.sync">Jetzt synchronisieren</ng-container>
+                      <mat-icon>sync</mat-icon> <ng-container i18n="@@accounts.sync">Jetzt abrufen</ng-container>
                     </button>
                     <button matButton type="button" [disabled]="busy()" (click)="removeKey(account)" data-testid="remove-key" i18n="@@accounts.removeKey">Key entfernen</button>
                   </div>
@@ -181,42 +136,39 @@ import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabe
                     <button matButton="filled" type="submit" [disabled]="busy() || !credsComplete()" data-testid="save-key" i18n="@@accounts.saveKey">Key speichern und prüfen</button>
                   </form>
                 }
-              }
-
-              @if (syncResults()[account.id]; as r) {
-                <ks-sync-result [result]="r" />
-              }
-            </div>
+                @if (syncResults()[account.id]; as r) { <ks-sync-result [result]="r" /> }
+              </details>
+            }
           }
         </section>
       }
     </div>
 
-    <h2 class="section" i18n="@@holdings.title">Bestand heute</h2>
-    <p class="muted" i18n="@@holdings.lead">Was du laut deinen Buchungen heute besitzt, mit Kaufkosten und dem Datum, ab dem ein Verkauf steuerfrei ist.</p>
-    @if (holdings().length === 0) {
-      <p i18n="@@holdings.empty">Kein Bestand aus den importierten Buchungen.</p>
-    } @else {
-      <div class="table-wrap">
+    @if (hasData()) {
+      <div class="go"><a matButton="filled" routerLink="/meldung/neu" data-testid="to-crypto"><ng-container i18n="@@accounts.toCrypto">Weiter: Krypto prüfen</ng-container> <mat-icon iconPositionEnd>arrow_forward</mat-icon></a></div>
+    }
+
+    @if (holdings().length > 0) {
+      <h2 class="section" i18n="@@holdings.title">Dein Bestand heute</h2>
+      <p class="muted" i18n="@@holdings.lead">So viel besitzt du laut deinen Buchungen. Nach einem Jahr Haltedauer ist ein Verkauf steuerfrei.</p>
+      <section class="panel table-wrap">
         <table class="data" data-testid="holdings">
           <thead>
             <tr>
-              <th i18n="@@t.account">Konto</th><th i18n="@@t.asset">Asset</th><th class="num" i18n="@@t.qty">Menge</th>
-              <th class="num" i18n="@@t.costBasis">Kosten €</th><th class="num" i18n="@@t.lots">Lots</th>
-              <th i18n="@@t.oldest">Ältester Kauf</th><th i18n="@@t.freeFrom">Frühestens steuerfrei ab</th>
+              <th i18n="@@t.asset">Coin</th><th class="num" i18n="@@t.qty">Menge</th><th class="num" i18n="@@t.costBasis">Gekauft für</th>
+              <th i18n="@@t.freeFrom">Steuerfrei verkaufbar</th>
             </tr>
           </thead>
           <tbody>
             @for (h of holdings(); track $index) {
               <tr>
-                <td>{{ h.account }}</td><td>{{ h.asset }}</td><td class="num">{{ h.quantity | number: '1.0-8' }}</td>
-                <td class="num">{{ h.costEur | number: '1.2-2' }}</td><td class="num">{{ h.lots }}</td>
-                <td>{{ h.oldestAcquired | date: 'dd.MM.yyyy' }}</td><td>{{ h.nextTaxFreeFrom | date: 'dd.MM.yyyy' }}</td>
+                <td><strong>{{ h.asset }}</strong><br /><span class="muted small">{{ h.account }}</span></td><td class="num">{{ h.quantity | number: '1.0-8' }}</td>
+                <td class="num">{{ h.costEur | number: '1.2-2' }} €</td><td class="free">{{ freeText(h) }}</td>
               </tr>
             }
           </tbody>
         </table>
-      </div>
+      </section>
     }
   `,
   styles: `
@@ -228,40 +180,23 @@ import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabe
     .card.add { margin-bottom: 16px; border-color: var(--mat-sys-primary); }
     .card.add h2 { font: var(--mat-sys-title-medium); margin: 0 0 12px; }
     .card.upload { margin: 0 0 16px; }
-    .card.upload h2 { display: flex; align-items: center; gap: 8px; font: var(--mat-sys-title-medium); margin: 0 0 4px; }
-    .card.upload h2 mat-icon { color: var(--mat-sys-primary); }
-    .card.upload > p { margin: 0 0 12px; max-width: 720px; }
-    .account.incomplete { border-left: 4px solid #f9a825; }
     header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    header .grow { flex: 1 1 160px; min-width: 0; }
     header h2 { font: var(--mat-sys-title-medium); margin: 0; }
     .sub { font: var(--mat-sys-body-medium); }
     .avatar {
       display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; flex: none;
       background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container);
     }
-    .chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font: var(--mat-sys-label-medium); }
-    .chip mat-icon { font-size: 16px; width: 16px; height: 16px; }
-    .chip.ok { background: color-mix(in srgb, #2e7d32 18%, transparent); }
-    .chip.ok mat-icon { color: #66bb6a; }
-    .chip.warn { background: color-mix(in srgb, #f9a825 22%, transparent); }
-    .chip.warn mat-icon { color: #f9a825; }
-    .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 24px; margin: 16px 0 8px; }
-    .facts dt { font: var(--mat-sys-label-medium); color: var(--mat-sys-on-surface-variant); }
-    .facts dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+    .identifier { margin: 12px 0 0; font: var(--mat-sys-body-medium); overflow-wrap: anywhere; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.95em; }
-    .missing { color: #f9a825; font-weight: 500; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
-    .danger { --mat-button-text-label-text-color: var(--mat-sys-error); --mat-button-text-state-layer-color: var(--mat-sys-error); color: var(--mat-sys-error); }
-    .api { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--mat-sys-outline-variant); }
-    .api h3 { display: flex; align-items: center; gap: 8px; font: var(--mat-sys-title-small); margin: 0 0 8px; }
-    .api h3 mat-icon { font-size: 20px; width: 20px; height: 20px; color: var(--mat-sys-primary); }
-    .api .banner { margin: 8px 0; }
     .steps { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 4px; }
     .creds { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: center; }
-    .empty { text-align: center; padding: 40px 16px; border-radius: 16px; background: var(--mat-sys-surface-container); }
-    .empty mat-icon { font-size: 40px; width: 40px; height: 40px; color: var(--mat-sys-primary); }
-    .empty h2 { font: var(--mat-sys-title-large); margin: 8px 0 4px; }
-    .empty p { max-width: 480px; margin: 0 auto 16px; }
+    .more .banner { margin: 8px 0; }
+    .go { display: flex; justify-content: flex-end; margin-top: 16px; }
+    .small { font: var(--mat-sys-body-small); }
+    .free { white-space: normal; }
     .section { font: var(--mat-sys-title-large); margin: 32px 0 4px; }
   `,
 })
@@ -282,7 +217,7 @@ export class AccountsPage {
   protected readonly ledger = signal<Map<string, AccountLedgerStatus>>(new Map());
 
   private readonly stats = computed(() => new Map((this.store.overview()?.accountStats ?? []).map((s) => [s.id, s])));
-  protected readonly incomplete = computed(() => this.accounts().filter((a) => missingInfo(a).length > 0).length);
+  protected readonly hasData = computed(() => (this.store.overview()?.transactions ?? 0) > 0);
 
   constructor() {
     this.loadAccounts();
@@ -305,6 +240,19 @@ export class AccountsPage {
     return this.stats().get(id);
   }
 
+  /** „UID ergänzen“: eine einzige Stelle nennt, was fehlt, und führt gleich ins Formular. */
+  protected missingText(account: Account, missing: string[]): string {
+    return `${missing.map((m) => (m === 'Kennung' ? this.identifierLabel(account) : m)).join(' und ')} ergänzen`;
+  }
+
+  /** Ab wann ein Verkauf steuerfrei ist; bei mehreren Käufen gilt das Datum nur für den ältesten Teil. */
+  protected freeText(h: Holding): string {
+    const from = new Date(h.nextTaxFreeFrom);
+    const date = from.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    if (from.getTime() <= Date.now()) return h.lots === 1 ? 'jetzt' : 'ein Teil schon jetzt';
+    return h.lots === 1 ? `ab ${date}` : `ein Teil ab ${date}`;
+  }
+
   protected missingOf(account: Account): string[] {
     return missingInfo(account);
   }
@@ -313,11 +261,12 @@ export class AccountsPage {
     return typeIcon(account.type);
   }
 
-  /** „Börse · Bitget · Seychellen“; die Plattform entfällt, wenn sie nur die Art wiederholt (Wallet · Wallet). */
+  /** „Börse · Seychellen“; der Anbieter steht nur dabei, wenn er nicht schon im Namen oder in der Art steckt. */
   protected subtitle(account: Account): string {
     const type = typeLabel(account.type);
     const platform = platformLabel(account.platform);
-    return [type, platform.toLowerCase() === type.toLowerCase() ? null : platform, countryName(account.country)].filter((p) => !!p).join(' · ');
+    const known = `${type} ${account.name}`.toLowerCase().includes(platform.toLowerCase());
+    return [type, known ? null : platform, countryName(account.country)].filter((p) => !!p).join(' · ');
   }
 
   protected identifierLabel(account: Account): string {
@@ -466,6 +415,7 @@ export class AccountsPage {
   }
 
   protected removeKey(account: Account): void {
+    if (!confirm('API-Key entfernen? Für den nächsten Abruf musst du ihn neu eintragen. Deine Buchungen bleiben erhalten.')) return;
     this.api.deleteBitgetCredentials(account.id).subscribe({
       next: () => this.loadStatus(account.id),
       error: (e: unknown) => this.error.set(errorMessage(e)),

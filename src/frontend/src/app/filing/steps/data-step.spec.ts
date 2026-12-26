@@ -1,115 +1,97 @@
+import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { DataStep } from './data-step';
+import { BatchImport } from '../../accounts/batch-import';
 import { FilingDraft } from '../filing-draft';
 import { OverviewStore } from '../../api/overview-store';
 import { el, flushOverview, setup, text } from '../../testing';
 import { AccountStats } from '../../api/models';
-import { TestBed } from '@angular/core/testing';
 
-const tr: AccountStats = { id: 'a1', name: 'Trade Republic', platform: 'TradeRepublic', type: 'Broker', transactions: 773, years: [2024, 2025], imports: 1, lastImportAtUtc: '2026-11-28T10:00:00Z' };
-const bitget: AccountStats = { id: 'b1', name: 'Bitget', platform: 'Bitget', type: 'Exchange', transactions: 0, years: [], imports: 0, lastImportAtUtc: null };
+const tr: AccountStats = { id: 'a1', name: 'Trade Republic', platform: 'TradeRepublic', type: 'Broker', transactions: 773, years: [2024, 2025], imports: 1, lastImportAtUtc: null };
+const bitget: AccountStats = { id: 'b1', name: 'Bitget', platform: 'Bitget', type: 'Exchange', transactions: 5, years: [2024], imports: 1, lastImportAtUtc: null };
+const status = (configured: boolean) => ({ configured, accountType: null, warnings: [], lastSyncAtUtc: null, lastSyncSummary: null });
 
-function create(accounts: AccountStats[], year = 2025) {
+function create(accountStats: AccountStats[], years: number[]) {
   const { http, create } = setup(DataStep, [FilingDraft]);
-  TestBed.inject(FilingDraft).year.set(year);
+  TestBed.inject(FilingDraft).year.set(2025);
   const fixture = create();
   TestBed.inject(OverviewStore).refresh();
-  flushOverview(http, { accountStats: accounts, accounts: accounts.length });
+  flushOverview(http, { accountStats, accounts: accountStats.length, years });
   return { http, fixture };
 }
 
 describe('DataStep', () => {
-  it('zeigt je Konto, ob es Daten für das Jahr hat, und bietet fehlende Plattformen an', async () => {
-    const { fixture } = create([tr]);
+  it('bietet die letzten vier Jahre und alle Jahre mit Daten an und übernimmt die Auswahl', async () => {
+    const { fixture } = create([], [2019]);
+    await fixture.whenStable();
+
+    const now = new Date().getFullYear();
+    const years = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.year strong')].map((s) => Number(s.textContent));
+    expect(years).toEqual([2019, now - 3, now - 2, now - 1, now]);
+    expect(text(fixture, 'year-2019')).toContain('Daten vorhanden');
+
+    (el(fixture, 'year-2019') as HTMLButtonElement).click();
+    expect(TestBed.inject(FilingDraft).year()).toBe(2019);
+    expect(TestBed.inject(FilingDraft).effectiveLabel()).toBe('Krypto-Report 2019');
+  });
+
+  it('zeigt je Konto, ob es Daten für das Jahr hat, und hält das Hochladen zugeklappt, wenn schon Daten da sind', async () => {
+    const { http, fixture } = create([tr, bitget], [2024, 2025]);
+    await fixture.whenStable();
+    http.expectOne('/api/accounts/b1/bitget').flush(status(false));
     await fixture.whenStable();
 
     expect(text(fixture, 'account-Trade Republic')).toContain('Daten für 2025');
-    expect(el(fixture, 'preset-TradeRepublic')).toBeNull();
-    expect(el(fixture, 'preset-Bitget')).not.toBeNull();
-    expect(el(fixture, 'preset-Bitvavo')).not.toBeNull();
-  });
-
-  it('legt Bitvavo als bekanntes Konto an und zeigt die Export-Hilfe', async () => {
-    const { http, fixture } = create([tr]);
-    await fixture.whenStable();
-
-    (el(fixture, 'preset-Bitvavo') as HTMLButtonElement).click();
-    const post = http.expectOne((r) => r.method === 'POST' && r.url === '/api/accounts');
-    expect(post.request.body).toEqual({ name: 'Bitvavo', type: 'Exchange', platform: 'Bitvavo', country: 'NL' });
-    post.flush({ id: 'v1', name: 'Bitvavo', type: 'Exchange', platform: 'Bitvavo', country: 'NL', subAccount: null });
-    const bitvavo: AccountStats = { id: 'v1', name: 'Bitvavo', platform: 'Bitvavo', type: 'Exchange', transactions: 0, years: [], imports: 0, lastImportAtUtc: null };
-    flushOverview(http, { accountStats: [tr, bitvavo] });
-    await fixture.whenStable();
-
-    expect(text(fixture, 'account-Bitvavo')).toContain('Transaktionsverlauf');
-    expect(el(fixture, 'preset-Bitvavo')).toBeNull();
-  });
-
-  it('warnt, wenn kein Konto Daten für das Jahr hat', async () => {
-    const { fixture } = create([tr, bitget], 2023);
-    await fixture.whenStable();
-
-    expect(el(fixture, 'nothing-for-year')).not.toBeNull();
-    expect(text(fixture, 'account-Bitget')).toContain('Keine Daten für 2023');
-  });
-
-  it('legt bei einem Doppelklick nur ein Konto an und öffnet danach den Import', async () => {
-    const { http, fixture } = create([tr]);
-    await fixture.whenStable();
-
-    const button = el(fixture, 'preset-Bitget') as HTMLButtonElement;
-    button.click();
-    button.click();
-    const posts = http.match((r) => r.method === 'POST' && r.url === '/api/accounts');
-    expect(posts.length).toBe(1);
-    posts[0].flush({ id: 'b1', name: 'Bitget', type: 'Exchange', platform: 'Bitget', country: 'SC', subAccount: null });
-    flushOverview(http, { accountStats: [tr, bitget] });
-    await fixture.whenStable();
-
-    expect(el(fixture, 'account-Bitget')!.querySelector('ks-import-panel')).not.toBeNull();
-  });
-
-  it('zeigt die Meldung des Servers, wenn das Konto schon existiert', async () => {
-    const { http, fixture } = create([]);
-    await fixture.whenStable();
-
-    const input = el(fixture, 'other-name') as HTMLInputElement;
-    input.value = 'Ledger';
-    input.dispatchEvent(new Event('input'));
-    await fixture.whenStable();
-    (el(fixture, 'create-other') as HTMLButtonElement).click();
-    const post = http.expectOne('/api/accounts');
-    expect(post.request.body).toEqual({ name: 'Ledger', type: 'Wallet', platform: 'Ledger', country: null });
-    post.flush({ detail: 'Ein Konto „Ledger“ existiert bereits.' }, { status: 409, statusText: 'Conflict' });
-    await fixture.whenStable();
-
-    expect(text(fixture, 'error')).toContain('existiert bereits');
-  });
-
-  it('bietet den Bitget-Sync nur an, wenn ein API-Key hinterlegt ist', async () => {
-    const { http, fixture } = create([{ ...bitget, transactions: 5, years: [2025] }]);
-    await fixture.whenStable();
-
-    (el(fixture, 'open-import') as HTMLButtonElement).click();
-    http.expectOne('/api/accounts/b1/bitget').flush({ configured: false, accountType: null, warnings: [], lastSyncAtUtc: null, lastSyncSummary: null });
-    await fixture.whenStable();
+    expect(text(fixture, 'account-Bitget')).toContain('Nichts in 2025');
     expect(el(fixture, 'sync')).toBeNull();
-    expect(el(fixture, 'sync-setup')?.getAttribute('href')).toBe('/konten');
+    expect((el(fixture, 'upload') as HTMLDetailsElement).open).toBe(false);
   });
 
-  it('synchronisiert Bitget per API, wenn ein Key hinterlegt ist', async () => {
-    const { http, fixture } = create([{ ...bitget, transactions: 5, years: [2025] }]);
+  it('öffnet das Hochladen, solange es für das Jahr nichts gibt', async () => {
+    const { fixture } = create([], []);
     await fixture.whenStable();
 
-    (el(fixture, 'open-import') as HTMLButtonElement).click();
-    http.expectOne('/api/accounts/b1/bitget').flush({ configured: true, accountType: 'uta', warnings: [], lastSyncAtUtc: null, lastSyncSummary: null });
+    expect(el(fixture, 'no-accounts')).not.toBeNull();
+    expect((el(fixture, 'upload') as HTMLDetailsElement).open).toBe(true);
+    expect(el(fixture, 'batch-drop')).not.toBeNull();
+  });
+
+  it('ruft neue Bitget-Buchungen ab, wenn ein API-Key hinterlegt ist, und verschweigt fehlende Bereiche nicht', async () => {
+    const { http, fixture } = create([bitget], [2024]);
     await fixture.whenStable();
+    http.expectOne('/api/accounts/b1/bitget').flush(status(true));
+    await fixture.whenStable();
+
     (el(fixture, 'sync') as HTMLButtonElement).click();
     http.expectOne('/api/accounts/b1/bitget/sync').flush({
-      import: { rowsRead: 3, new: 3, duplicates: 0, needsReview: 0, errors: [], unknownTypes: [], warnings: [] }, failedSections: [], warnings: [], balanceMismatches: [], balanceCheckSkipped: null,
+      import: { rowsRead: 3, new: 3, duplicates: 0, needsReview: 0, errors: [], unknownTypes: [], warnings: [] }, failedSections: ['Earn'], warnings: [], balanceMismatches: [], balanceCheckSkipped: null,
     });
-    flushOverview(http, { accountStats: [{ ...bitget, transactions: 8, years: [2025] }] });
+    flushOverview(http, { accountStats: [bitget] });
     await fixture.whenStable();
 
-    expect(text(fixture, 'sync-result')).toContain('3 neue Buchungen');
+    expect(text(fixture, 'sync-result')).toContain('Bitget: 3 neue Buchungen.');
+    expect(text(fixture, 'sync-result')).toContain('Nicht abrufbar: Earn');
+  });
+
+  it('hält das Hochladen offen, wenn man zum Nachreichen kommt', async () => {
+    const { fixture } = create([tr], [2025]);
+    await fixture.whenStable();
+    const upload = el(fixture, 'upload') as HTMLDetailsElement;
+    expect(upload.open).toBe(false);
+
+    fixture.componentRef.setInput('uploading', true);
+    await fixture.whenStable();
+    expect(upload.open).toBe(true);
+  });
+
+  it('klappt nach dem ersten Upload nicht zu, damit die Erfolgsmeldung stehen bleibt', async () => {
+    const { http, fixture } = create([], []);
+    await fixture.whenStable();
+    fixture.debugElement.query(By.directive(BatchImport)).componentInstance.changed.emit();
+    flushOverview(http, { accountStats: [tr], accounts: 1, years: [2025] });
+    await fixture.whenStable();
+
+    expect(text(fixture, 'account-Trade Republic')).toContain('Daten für 2025');
+    expect((el(fixture, 'upload') as HTMLDetailsElement).open).toBe(true);
   });
 });

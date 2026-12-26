@@ -57,7 +57,7 @@ internal static class ReportFormat
 
     public const string ScopeNote =
         "Dieser Nachweis enthält nur die Buchungen dieses Kontos. Freigrenzen, Verlustvortrag und das steuerpflichtige Ergebnis gelten für die Summe " +
-        "aller Konten und stehen im Gesamtbericht derselben Steuermeldung; Korrekturen und Entscheidungen sind dort protokolliert.";
+        "aller Konten und stehen im Gesamtreport; Korrekturen und Entscheidungen sind dort protokolliert.";
 
     public const string FeeNote =
         "Gebühren mindern den Gewinn: Kaufgebühren sind in den Anschaffungskosten enthalten (Spalte „davon Kaufgebühren“), Verkaufsgebühren werden vom Erlös abgezogen.";

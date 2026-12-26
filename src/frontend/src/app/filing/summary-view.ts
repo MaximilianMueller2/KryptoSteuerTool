@@ -2,7 +2,7 @@ import { Component, computed, input, output } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { AccountBreakdown, AccountStats, NonCryptoRow, TaxRunRequest, YearSummary } from '../api/models';
+import { AccountBreakdown, NonCryptoRow, TaxRunRequest, YearSummary } from '../api/models';
 
 export interface SummaryData {
   year: number;
@@ -17,97 +17,69 @@ export interface SummaryData {
   nonCrypto?: NonCryptoRow[] | null;
 }
 
-/** Übersicht aller Angaben und des Ergebnisses; in der Formularstrecke mit „Ändern“-Knöpfen, bei gespeicherten Meldungen nur lesend. */
+/** Ergebnis und Angaben eines Krypto-Reports: zuerst die Zahlen für die Steuererklärung, dann die Aufteilung je Konto. */
 @Component({
   selector: 'ks-summary-view',
   imports: [DecimalPipe, MatButtonModule, MatIconModule],
   template: `
     @let d = data();
-    @if (d.isDraft) {
-      <div class="banner warn" data-testid="draft"><mat-icon>edit_note</mat-icon>
-        <span class="grow">
-          <ng-container i18n="@@summary.draft">Entwurf: {{ d.findings }} {{ d.findings === 1 ? 'offener Punkt' : 'offene Punkte' }}. Die Zahlen können sich noch ändern, wenn du sie klärst.</ng-container>
-        </span>
-        @if (editable()) { <button matButton type="button" (click)="edit.emit(3)" i18n="@@summary.toReview">Punkte klären</button> }
-      </div>
-    } @else {
-      <div class="banner ok" data-testid="final"><mat-icon>verified</mat-icon>
-        <span class="grow" i18n="@@summary.final">Vollständig: keine offenen Punkte.</span>
-      </div>
+    @if (status()) {
+      @if (d.isDraft) {
+        <div class="banner warn" data-testid="draft"><mat-icon>edit_note</mat-icon>
+          <span class="grow" i18n="@@summary.draft">Vorläufig: {{ d.findings }} {{ d.findings === 1 ? 'Punkt ist' : 'Punkte sind' }} noch offen. Die Zahlen können sich noch ändern.</span>
+          <button matButton type="button" (click)="toReview.emit()" data-testid="to-review" i18n="@@summary.toReview">Punkte klären</button>
+        </div>
+      } @else {
+        <div class="banner ok" data-testid="final"><mat-icon>verified</mat-icon>
+          <span class="grow" i18n="@@summary.final">Alles geklärt, die Zahlen sind vollständig.</span>
+        </div>
+      }
     }
 
     <section class="block">
-      <h3 i18n="@@summary.inputs">Deine Angaben</h3>
-      <dl class="inputs" data-testid="inputs">
-        <div><dt i18n="@@summary.year">Steuerjahr</dt><dd>{{ d.year }}</dd>@if (editable()) { <button matButton type="button" (click)="edit.emit(0)" i18n="@@summary.change">Ändern</button> }</div>
-        <div><dt i18n="@@summary.label">Bezeichnung</dt><dd>{{ d.label }}</dd>@if (editable()) { <button matButton type="button" (click)="edit.emit(0)" i18n="@@summary.change2">Ändern</button> }</div>
-        <div><dt i18n="@@summary.name">Name auf dem Deckblatt</dt><dd>{{ d.taxpayerName || '–' }}</dd>@if (editable()) { <button matButton type="button" (click)="edit.emit(0)" i18n="@@summary.change3">Ändern</button> }</div>
-        @if (accounts().length > 0) {
-          <div>
-            <dt i18n="@@summary.accounts">Konten</dt>
-            <dd>
-              @for (a of accounts(); track a.id) {
-                <span class="acc" [class.missing]="!a.years.includes(d.year)">
-                  <mat-icon>{{ a.years.includes(d.year) ? 'check_circle' : 'remove_circle_outline' }}</mat-icon>{{ a.name }}
-                </span>
-              }
-            </dd>
-            @if (editable()) { <button matButton type="button" (click)="edit.emit(1)" i18n="@@summary.change4">Ändern</button> }
-          </div>
-        }
-        <div><dt i18n="@@summary.open">Offene Punkte</dt><dd>{{ d.findings }}</dd>@if (editable()) { <button matButton type="button" (click)="edit.emit(3)" i18n="@@summary.change5">Ändern</button> }</div>
-        <div><dt i18n="@@summary.loss">Verlustvortrag</dt><dd>{{ (d.request.lossCarryForwardInEur ?? 0) | number: '1.2-2' }} €</dd>@if (editable()) { <button matButton type="button" (click)="edit.emit(4)" i18n="@@summary.change6">Ändern</button> }</div>
-        <div><dt i18n="@@summary.other">Andere private Verkäufe</dt><dd>{{ (d.request.otherPrivateSalesGainEur ?? 0) | number: '1.2-2' }} €</dd>@if (editable()) { <button matButton type="button" (click)="edit.emit(4)" i18n="@@summary.change7">Ändern</button> }</div>
-        <div><dt i18n="@@summary.expenses">Werbungskosten Staking und Co.</dt><dd>{{ (d.request.section22ExpensesEur ?? 0) | number: '1.2-2' }} €</dd>@if (editable()) { <button matButton type="button" (click)="edit.emit(4)" i18n="@@summary.change8">Ändern</button> }</div>
-        <div><dt i18n="@@summary.reform">Reform-Entwurf 2027</dt><dd>{{ d.request.applyReform2027 ? 'angewendet' : 'nicht angewendet' }}</dd>@if (editable()) { <button matButton type="button" (click)="edit.emit(4)" i18n="@@summary.change9">Ändern</button> }</div>
-      </dl>
-    </section>
-
-    <section class="block">
-      <h3 i18n="@@summary.result">Ergebnis für die Steuererklärung</h3>
+      <h3 i18n="@@summary.result">Das kommt in die Steuererklärung</h3>
       <div class="tiles">
         <div class="tile" data-testid="tile-23">
           <div class="title" i18n="@@summary.s23">Krypto-Verkäufe und Tausch</div>
-          <div class="muted small">§ 23 EStG · Anlage SO</div>
+          <div class="muted small">Anlage SO · § 23 EStG</div>
           <div class="big" data-testid="taxable">{{ d.summary.section23.taxableEur | number: '1.2-2' }} €</div>
-          <div class="muted small" i18n="@@summary.taxable">steuerpflichtig</div>
+          <div class="muted small" i18n="@@summary.taxable">zu versteuern</div>
           <p class="explain">
             <ng-container i18n="@@summary.gain">Gewinn/Verlust:</ng-container>&nbsp;<strong data-testid="net">{{ d.summary.section23.netEur | number: '1.2-2' }} €</strong>.
             @if (d.summary.section23.belowFreigrenze) {
-              <ng-container i18n="@@summary.below">Unter der Freigrenze von {{ d.summary.section23.freigrenzeEur | number: '1.0-0' }} €, daher steuerfrei.</ng-container>
+              <ng-container i18n="@@summary.below">Unter {{ d.summary.section23.freigrenzeEur | number: '1.0-0' }} € im Jahr bleibt der Gewinn steuerfrei.</ng-container>
             } @else {
-              <ng-container i18n="@@summary.above">Freigrenze von {{ d.summary.section23.freigrenzeEur | number: '1.0-0' }} € erreicht: der ganze Gewinn ist steuerpflichtig.</ng-container>
+              <ng-container i18n="@@summary.above">Ab {{ d.summary.section23.freigrenzeEur | number: '1.0-0' }} € im Jahr ist der ganze Gewinn zu versteuern.</ng-container>
             }
           </p>
         </div>
         <div class="tile" data-testid="tile-22">
           <div class="title" i18n="@@summary.s22">Staking, Zinsen und Co.</div>
-          <div class="muted small">§ 22 Nr. 3 EStG · Anlage SO</div>
+          <div class="muted small">Anlage SO · § 22 Nr. 3 EStG</div>
           <div class="big">{{ d.summary.section22.taxableEur | number: '1.2-2' }} €</div>
-          <div class="muted small" i18n="@@summary.taxable2">steuerpflichtig</div>
+          <div class="muted small" i18n="@@summary.taxable2">zu versteuern</div>
           <p class="explain"><ng-container i18n="@@summary.income">Einnahmen</ng-container> {{ d.summary.section22.incomeEur | number: '1.2-2' }} €,
-            <ng-container i18n="@@summary.freigrenze22">Freigrenze {{ d.summary.section22.freigrenzeEur | number: '1.0-0' }} €.</ng-container></p>
+            <ng-container i18n="@@summary.freigrenze22">steuerfrei unter {{ d.summary.section22.freigrenzeEur | number: '1.0-0' }} € im Jahr.</ng-container></p>
         </div>
         <div class="tile" data-testid="tile-futures">
           <div class="title" i18n="@@summary.futures">Futures</div>
-          <div class="muted small" i18n="@@summary.futuresLaw">Termingeschäfte · Anlage KAP</div>
+          <div class="muted small" i18n="@@summary.futuresLaw">Anlage KAP · Termingeschäfte</div>
           <div class="big" data-testid="futures-net">{{ d.summary.futures.netEur | number: '1.2-2' }} €</div>
           <div class="muted small" i18n="@@summary.futuresResult">Ergebnis</div>
-          <p class="explain">{{ d.summary.futures.records }} <ng-container i18n="@@summary.futuresRecords">Buchungen, ohne Haltefrist.</ng-container></p>
+          <p class="explain">{{ d.summary.futures.records }} <ng-container i18n="@@summary.futuresRecords">Buchungen. Eine Haltefrist gibt es hier nicht.</ng-container></p>
         </div>
       </div>
     </section>
 
-    @if (d.byAccount.length > 0) {
+    @if (d.byAccount.length > 1) {
       <section class="block">
-        <h3 i18n="@@summary.byAccount">Aufschlüsselung je Konto</h3>
-        <p class="muted" i18n="@@summary.byAccountHint">So setzt sich das Gesamtergebnis aus deinen Brokern und Börsen zusammen. Die Steuer rechnet mit der Summe.</p>
+        <h3 i18n="@@summary.byAccount">Je Konto</h3>
         <div class="table-wrap">
           <table class="data" data-testid="by-account">
             <thead>
               <tr>
                 <th i18n="@@summary.hAccount">Konto</th><th class="num" i18n="@@summary.hSales">Verkäufe</th>
-                <th class="num" i18n="@@summary.h23">§ 23 Gewinn/Verlust €</th><th class="num" i18n="@@summary.h22">Staking und Co. €</th>
+                <th class="num" i18n="@@summary.h23">Gewinn/Verlust €</th><th class="num" i18n="@@summary.h22">Staking und Co. €</th>
                 <th class="num" i18n="@@summary.hFut">Futures €</th>
               </tr>
             </thead>
@@ -132,12 +104,20 @@ export interface SummaryData {
       </section>
     }
 
+    @if (inputs().length > 0) {
+      <section class="block">
+        <h3 i18n="@@summary.inputs">Deine Zusatzangaben</h3>
+        <dl class="inputs" data-testid="inputs">
+          @for (i of inputs(); track i.label) { <div><dt>{{ i.label }}</dt><dd>{{ i.value }}</dd></div> }
+        </dl>
+      </section>
+    }
+
     @if (d.nonCrypto?.length) {
-      <section class="block" data-testid="non-crypto">
-        <h3 i18n="@@summary.nonCrypto">Nicht-Krypto-Buchungen (nicht Teil dieser Berechnung)</h3>
+      <details class="more" data-testid="non-crypto">
+        <summary i18n="@@summary.nonCrypto">Aktien, Zinsen und Geldbewegungen (zählen hier nicht mit)</summary>
         <p class="muted" i18n="@@summary.nonCryptoHint">
-          Diese Buchungen sind importiert, zählen aber nicht zu den Krypto-Ergebnissen oben. Wertpapiere, Dividenden und Zinsen gehören in die
-          Anlage KAP; maßgeblich ist dort die Jahressteuerbescheinigung deines Brokers. Euro-Ein- und Auszahlungen sind reine Geldbewegungen.
+          Aktien, Dividenden und Zinsen gehören in die Anlage KAP. Die Zahlen dafür stehen auf der Jahressteuerbescheinigung deines Brokers.
         </p>
         <div class="table-wrap">
           <table class="data">
@@ -157,20 +137,16 @@ export interface SummaryData {
             </tbody>
           </table>
         </div>
-      </section>
+      </details>
     }
   `,
   styles: `
     .block { margin-top: 24px; }
     .block h3 { font: var(--mat-sys-title-medium); margin: 0 0 8px; }
     .inputs { margin: 0; display: grid; gap: 0; }
-    .inputs > div { display: grid; grid-template-columns: 240px 1fr auto; align-items: center; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+    .inputs > div { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, max-content); align-items: center; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
     .inputs dt { color: var(--mat-sys-on-surface-variant); }
     .inputs dd { margin: 0; font-weight: 500; }
-    .acc { display: inline-flex; align-items: center; gap: 4px; margin-right: 12px; }
-    .acc mat-icon { font-size: 18px; width: 18px; height: 18px; color: #66bb6a; }
-    .acc.missing { color: var(--mat-sys-on-surface-variant); }
-    .acc.missing mat-icon { color: var(--mat-sys-on-surface-variant); }
     .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
     .tile { background: var(--mat-sys-surface-container-high); border-radius: 16px; padding: 16px 20px; }
     .title { font: var(--mat-sys-title-small); }
@@ -178,18 +154,27 @@ export interface SummaryData {
     .big { font: var(--mat-sys-headline-large); margin-top: 12px; font-variant-numeric: tabular-nums; }
     .explain { margin: 8px 0 0; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-medium); }
     tfoot th { border-top: 2px solid var(--mat-sys-outline); }
-    @media (max-width: 640px) {
-      .inputs > div { grid-template-columns: 1fr auto; }
-      .inputs dt { grid-column: 1 / -1; }
-    }
+    .block:first-child { margin-top: 0; }
   `,
 })
 export class SummaryView {
   readonly data = input.required<SummaryData>();
-  readonly accounts = input<AccountStats[]>([]);
-  readonly editable = input(false);
-  /** Index des Schritts, zu dem „Ändern“ springen soll. */
-  readonly edit = output<number>();
+  /** Ob das Banner mit dem Stand (vorläufig oder vollständig) gezeigt wird. */
+  readonly status = input(true);
+  readonly toReview = output<void>();
+
+  /** Nur Angaben, die gemacht wurden; Nullen und „nicht angewendet“ lenken ab. */
+  protected readonly inputs = computed(() => {
+    const { request, taxpayerName } = this.data();
+    const euro = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+    return [
+      { label: 'Name', value: taxpayerName },
+      { label: 'Verluste aus Vorjahren', value: request.lossCarryForwardInEur ? euro(request.lossCarryForwardInEur) : null },
+      { label: 'Andere private Verkäufe', value: request.otherPrivateSalesGainEur ? euro(request.otherPrivateSalesGainEur) : null },
+      { label: 'Kosten für Staking und Co.', value: request.section22ExpensesEur ? euro(request.section22ExpensesEur) : null },
+      { label: 'Gesetzentwurf ab 2027', value: request.applyReform2027 ? 'angewendet (Vorschau)' : null },
+    ].filter((i): i is { label: string; value: string } => !!i.value);
+  });
 
   protected readonly totals = computed(() => {
     const rows = this.data().byAccount;

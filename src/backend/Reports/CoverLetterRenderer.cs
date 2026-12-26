@@ -10,7 +10,7 @@ public sealed record ReportEnclosure(string FileName, string Description);
 
 /// <summary>
 /// Anschreiben an das Finanzamt (A4 hoch): Ergebnis je Anlage, Kontenverzeichnis, Ermittlungsweise in Kürze und Anlagenverzeichnis.
-/// Grundlage ist der Gesamtbericht der Steuermeldung.
+/// Grundlage ist der Gesamtbericht des Krypto-Reports.
 /// </summary>
 public static class CoverLetterRenderer
 {

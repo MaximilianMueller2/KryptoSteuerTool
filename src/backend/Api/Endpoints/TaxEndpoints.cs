@@ -53,26 +53,26 @@ public static class TaxEndpoints
                 return Results.Created($"/api/tax/filings/{run.Id}", filing);
             })
             .WithName("SaveFiling")
-            .WithSummary("Steuermeldung speichern: Jahr, Angaben und Ergebnis aller Konten als fester Stand")
+            .WithSummary("Krypto-Report speichern: Jahr, Angaben und Ergebnis aller Konten als fester Stand")
             .Produces<FilingDetail>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
         filings.MapGet("/", async (TaxRunService service, CancellationToken cancellationToken) => Results.Ok(await service.ListFilingsAsync(cancellationToken)))
             .WithName("ListFilings")
-            .WithSummary("Gespeicherte Steuermeldungen, neueste zuerst (mit Hinweis, ob sich die Daten seitdem geändert haben)")
+            .WithSummary("Gespeicherte Krypto-Reports, neueste zuerst (mit Hinweis, ob sich die Daten seitdem geändert haben)")
             .Produces<IReadOnlyList<FilingListItem>>();
 
         filings.MapGet("/{id:guid}", async (Guid id, TaxRunService service, CancellationToken cancellationToken) =>
                 await service.GetFilingAsync(id, cancellationToken) is { } filing ? Results.Ok(filing) : Results.NotFound())
             .WithName("GetFiling")
-            .WithSummary("Gespeicherte Steuermeldung mit allen Angaben und dem gespeicherten Ergebnis")
+            .WithSummary("Gespeicherter Krypto-Report mit allen Angaben und dem gespeicherten Ergebnis")
             .Produces<FilingDetail>()
             .Produces(StatusCodes.Status404NotFound);
 
         filings.MapDelete("/{id:guid}", async (Guid id, TaxRunService service, CancellationToken cancellationToken) =>
                 await service.DeleteFilingAsync(id, cancellationToken) ? Results.NoContent() : Results.NotFound())
             .WithName("DeleteFiling")
-            .WithSummary("Steuermeldung löschen (mit Audit-Eintrag; Buchungen bleiben unverändert)")
+            .WithSummary("Krypto-Report löschen (mit Audit-Eintrag; Buchungen bleiben unverändert)")
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status404NotFound);
 
@@ -137,7 +137,7 @@ public static class TaxEndpoints
             .Produces<EcbImportResult>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
-        prices.MapPost("/ecb/fetch", async (EcbRatesClient client, PriceService service, CancellationToken cancellationToken) =>
+        prices.MapPost("/ecb/fetch", async (EcbRatesClient client, PriceService service, ILoggerFactory loggers, CancellationToken cancellationToken) =>
             {
                 try
                 {
@@ -145,7 +145,13 @@ public static class TaxEndpoints
                 }
                 catch (Exception ex) when (ex is HttpRequestException or InvalidDataException or FormatException or TaskCanceledException)
                 {
-                    return Results.Problem(detail: $"Abruf der EZB-Kurse fehlgeschlagen: {ex.Message}", statusCode: StatusCodes.Status502BadGateway);
+                    // Die technische Ursache steht im Log; in der Oberfläche hilft sie niemandem weiter.
+                    loggers.CreateLogger("KryptoSteuer.Prices").LogWarning(ex, "Abruf der EZB-Kurse fehlgeschlagen");
+                    return Results.Problem(
+                        detail: ex is HttpRequestException or TaskCanceledException
+                            ? "Die Europäische Zentralbank ist gerade nicht erreichbar. Prüfe deine Internetverbindung."
+                            : "Die Europäische Zentralbank hat eine unerwartete Antwort geschickt.",
+                        statusCode: StatusCodes.Status502BadGateway);
                 }
             })
             .WithName("FetchEcbRates")

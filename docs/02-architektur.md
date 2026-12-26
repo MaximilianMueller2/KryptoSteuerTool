@@ -78,8 +78,8 @@ Der Connection-String kommt aus `ConnectionStrings:Postgres` (Umgebungsvariable
 ## Frontend
 
 Angular mit Standalone Components, Signals, Angular Material (Material 3, Dark Mode folgt dem
-System), Routing und deutscher Locale (`sourceLocale: de`). Die Startseite (`HealthPage`) ruft
-`/api/health` auf. Im Container leitet nginx `/api/` und `/openapi/` an den `api`-Dienst weiter;
+System), Routing und deutscher Locale (`sourceLocale: de`). Die Startseite (`HomePage`) führt je Jahr durch
+drei Schritte; der Systemstatus (`HealthPage`, Link in der Fußzeile) ruft `/api/health` auf. Im Container leitet nginx `/api/` und `/openapi/` an den `api`-Dienst weiter;
 in der Entwicklung übernimmt das `proxy.conf.json`.
 
 ## Docker Compose
