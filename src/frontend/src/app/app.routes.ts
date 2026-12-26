@@ -43,6 +43,11 @@ export const routes: Routes = [
     title: 'Konten – Krypto-Steuer',
   },
   {
+    path: 'cockpit',
+    loadComponent: () => import('./pages/wealth/wealth-page/wealth-page').then((m) => m.WealthPage),
+    title: 'Cockpit – Krypto-Steuer',
+  },
+  {
     path: 'bitcoin',
     loadComponent: () => import('./pages/bitcoin/bitcoin-page/bitcoin-page').then((m) => m.BitcoinPage),
     title: 'Bitcoin – Krypto-Steuer',
