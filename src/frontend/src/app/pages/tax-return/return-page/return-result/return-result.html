@@ -1,0 +1,44 @@
+@let v = view();
+@for (c of v.checks; track c.text) {
+  <div class="banner" [class]="tone(c)" [attr.data-testid]="'check-' + c.severity">
+    <mat-icon>{{ c.severity === 'Error' ? 'error' : c.severity === 'Warning' ? 'warning' : 'info' }}</mat-icon>
+    <span class="grow">{{ c.text }}</span>
+    @switch (c.target) {
+      @case ('profile') { <a matButton [routerLink]="['/steuererklaerung/profil', v.profileId]" i18n="@@return.toProfile">Zum Profil</a> }
+      @case ('data') { <a matButton routerLink="/meldung/neu" [queryParams]="{ jahr: v.year, schritt: 'pruefen', zurueck: v.id }" data-testid="to-data" i18n="@@return.toData">Klären</a> }
+      @case ('inputs') { <button matButton type="button" (click)="goTo.emit(1)" i18n="@@return.toInputs">Zu den Angaben</button> }
+      @case ('areas') { <button matButton type="button" (click)="goTo.emit(0)" i18n="@@return.toAreas">Zur Auswahl</button> }
+    }
+  </div>
+}
+
+@if (v.estimate; as e) {
+  <h2 i18n="@@return.calc">So setzt sich die Schätzung zusammen</h2>
+  <table class="data" data-testid="breakdown">
+    <tbody>
+      <tr><td i18n="@@return.withheld">Schon gezahlte Steuern</td><td class="num">{{ e.withheld | number: '1.2-2' }} €</td></tr>
+      <tr><td i18n="@@return.incomeTax">Einkommensteuer</td><td class="num">− {{ e.incomeTax | number: '1.2-2' }} €</td></tr>
+      @if (e.capitalTax > 0) { <tr><td i18n="@@return.capitalTax">Steuer auf Kapitalerträge</td><td class="num">− {{ e.capitalTax | number: '1.2-2' }} €</td></tr> }
+      @if (e.solidarity > 0) { <tr><td i18n="@@return.soli">Solidaritätszuschlag</td><td class="num">− {{ e.solidarity | number: '1.2-2' }} €</td></tr> }
+      @if (e.churchTax > 0) { <tr><td i18n="@@return.church">Kirchensteuer</td><td class="num">− {{ e.churchTax | number: '1.2-2' }} €</td></tr> }
+      <tr class="sum"><td>{{ e.refund < 0 ? 'Nachzahlung' : 'Erstattung' }}</td><td class="num">{{ abs(e.refund) | number: '1.2-2' }} €</td></tr>
+    </tbody>
+  </table>
+  <p class="muted small">{{ v.estimateNote }}</p>
+}
+
+@if (v.benefits.length) {
+  <h2 i18n="@@return.benefits">Das nutzt die App für dich</h2>
+  <ul class="benefits" data-testid="benefits">
+    @for (b of v.benefits; track b.title) {
+      <li><mat-icon>task_alt</mat-icon><span class="grow"><strong>{{ b.title }}</strong><span class="muted">{{ b.text }} {{ b.legalBasis }}</span></span>
+        @if (b.effectEur) { <span class="plus">+{{ b.effectEur | number: '1.0-0' }} €</span> }</li>
+    }
+  </ul>
+}
+@if (v.ideas.length) {
+  <h2 i18n="@@return.ideas">Da geht vielleicht noch mehr</h2>
+  <ul class="benefits" data-testid="ideas">
+    @for (i of v.ideas; track i) { <li><mat-icon>lightbulb</mat-icon><span class="grow">{{ i }}</span></li> }
+  </ul>
+}

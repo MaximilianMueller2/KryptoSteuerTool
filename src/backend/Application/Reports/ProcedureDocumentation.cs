@@ -61,6 +61,12 @@ public static class ProcedureDocumentation
                 "Transfers zwischen eigenen Konten sind keine Veräußerung. Anschaffungsdatum und Anschaffungskosten gehen mit auf das Zielkonto über.",
                 $"Auszahlung und Eingang werden automatisch zugeordnet, wenn Coin, Menge (abzüglich Netzwerkgebühr, Toleranz {s.TransferAmountTolerance.ToString("P0", De)}) und Zeitraum ({s.TransferWindow.TotalHours.ToString("0", De)} Stunden) passen. Andernfalls entscheidet der Steuerpflichtige im Prüfschritt mit Begründung. Alle Transfers des Jahres stehen im Abschnitt „Transfers zwischen eigenen Konten“.",
             ]),
+            new("Anfangsbestände ohne Kaufbeleg",
+            [
+                "Nennt der Export einer Plattform schon vor der ersten Buchung eines Coins einen Bestand, fehlt der Kauf in den Daten. Solche Bestände werden nie mit Anschaffungskosten von 0 EUR angesetzt und stehen einzeln im Abschnitt „Anfangsbestände ohne Kaufbeleg“.",
+                "USD-Stablecoins werden mit dem Referenzkurs der EZB am Tag der ersten Buchung angesetzt. Bei anderen Coins gelten die Angaben des Steuerpflichtigen zu Kaufdatum und Kaufpreis; sind sie nicht bekannt, wird mit dem Börsenkurs am Tag der ersten Buchung geschätzt.",
+                "Ist das Kaufdatum unbekannt, beginnt die Haltefrist erst an dem Tag, an dem der Bestand nachweislich vorhanden war. Eine Steuerfreiheit wegen längerer Haltedauer wird damit nicht beansprucht, solange sie nicht belegt ist.",
+            ]),
             new("Laufende Einkünfte (§ 22 Nr. 3 EStG)",
             [
                 "Staking, Lending, Zinsen und vergleichbare Zuflüsse werden mit dem EUR-Marktwert im Zeitpunkt des Zuflusses angesetzt. Dieser Wert ist zugleich die Anschaffung der zugeflossenen Einheiten.",
@@ -75,8 +81,9 @@ public static class ProcedureDocumentation
             ]),
             new("EUR-Kurse",
             [
-                "Buchungen in EUR werden mit ihrem EUR-Betrag angesetzt. Für USD-Stablecoins gilt der Referenzkurs USD/EUR der Europäischen Zentralbank des Tages; für andere Werte eingetragene Kurse mit Quellenangabe.",
-                "Verwendet wird der letzte Kurs zum Zeitpunkt der Buchung oder davor, höchstens fünf Tage alt (Wochenenden und Feiertage). Fehlt ein Kurs, wird nie 0 EUR angenommen; die Buchung bleibt als offener Befund stehen.",
+                "Buchungen in EUR werden mit ihrem EUR-Betrag angesetzt. Für USD-Stablecoins gilt der Referenzkurs USD/EUR der Europäischen Zentralbank des Tages; für andere Werte der Kurs einer Börse zum Zeitpunkt der Buchung, zuerst der Börse, bei der das Konto geführt wird (Minutenkurs, sonst Stunden- oder Tageskurs). Kurse in USDT werden mit dem Referenzkurs der EZB in EUR umgerechnet.",
+                "Wurde ein Coin zum Zeitpunkt der Buchung nicht gehandelt, gilt der zeitlich nächste Kurs höchstens drei Tage davor oder danach; die Quelle nennt dann dessen Zeitpunkt. Von Hand eingetragene Kurse sind mit der angegebenen Quelle aufgeführt.",
+                "Tageskurse der EZB gelten bis zum nächsten veröffentlichten Kurs, höchstens fünf Tage (Wochenenden und Feiertage); Kurse anderer Werte höchstens eine Stunde. Fehlt ein Kurs, wird nie 0 EUR angenommen; die Buchung bleibt als offener Befund stehen.",
                 "Alle verwendeten Kurse stehen mit Quelle und Kursdatum im Kursnachweis.",
             ]),
             new("Freigrenze und Verluste (§ 23 Abs. 3 EStG)",

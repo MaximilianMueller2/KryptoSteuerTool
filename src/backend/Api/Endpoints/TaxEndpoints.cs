@@ -159,6 +159,11 @@ public static class TaxEndpoints
             .Produces<EcbImportResult>()
             .ProducesProblem(StatusCodes.Status502BadGateway);
 
+        prices.MapPost("/fill", async (PriceFiller filler, CancellationToken cancellationToken) => Results.Ok(await filler.FillAsync(cancellationToken)))
+            .WithName("FillPrices")
+            .WithSummary("Fehlende EUR-Kurse selbst ermitteln (EZB, Kurshistorie der Börsen); übertragen werden nur Coin und Zeitpunkt")
+            .Produces<PriceFillResult>();
+
         prices.MapPut("/", async (ManualPriceRequest request, PriceService service, CancellationToken cancellationToken) =>
             {
                 try

@@ -1,0 +1,19 @@
+@for (f of forms(); track f.name; let first = $first) {
+  <details class="form" [open]="first" [attr.data-testid]="'form-' + f.name">
+    <summary><span class="grow"><strong>{{ f.name }}</strong><span class="muted">{{ f.title }}</span></span>
+      <span class="muted count">{{ doneIn(f) }} / {{ f.lines.length }}</span><mat-icon>expand_more</mat-icon></summary>
+    @if (f.note) { <p class="muted note">{{ f.note }}</p> }
+    <ul>
+      @for (l of f.lines; track $index) {
+        <li [class.done]="done().has(key(f, l))">
+          <span class="no">{{ l.line ? 'Zeile ' + l.line : '' }}</span>
+          <span class="label">{{ l.label }}@if (l.hint) { <span class="muted hint">{{ l.hint }}</span> }</span>
+          <span class="value">{{ l.value }}</span>
+          <button matIconButton type="button" (click)="copy(f, l)" [attr.aria-label]="l.label + ' kopieren'" [attr.data-testid]="'copy-' + l.line">
+            <mat-icon>{{ done().has(key(f, l)) ? 'check' : 'content_copy' }}</mat-icon>
+          </button>
+        </li>
+      }
+    </ul>
+  </details>
+}

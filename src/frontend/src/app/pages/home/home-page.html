@@ -1,0 +1,42 @@
+<div class="page-head">
+  <h1><ng-container i18n="@@home.title">Deine Steuer für</ng-container> {{ year() }}</h1>
+  <p i18n="@@home.lead">In drei Schritten zur fertigen Steuererklärung. Du kannst jederzeit unterbrechen, alles wird gespeichert.</p>
+  @if (years().length > 1) {
+    <div class="years" role="group" aria-label="Steuerjahr wählen" i18n-aria-label="@@home.years">
+      @for (y of years(); track y) {
+        <button type="button" [class.on]="y === year()" [attr.aria-pressed]="y === year()" (click)="picked.set(y)" [attr.data-testid]="'year-' + y">{{ y }}</button>
+      }
+    </div>
+  }
+</div>
+
+@if (error(); as e) {
+  <div class="banner error" role="alert" data-testid="error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
+}
+
+@if (steps(); as list) {
+  <ol class="steps" data-testid="steps">
+    @for (s of list; track s.id; let i = $index) {
+      <li class="step" [class.next]="s.id === next()" [class.done]="s.done" [attr.data-testid]="'step-' + s.id">
+        <span class="no">@if (s.done) { <mat-icon>check</mat-icon> } @else { {{ i + 1 }} }</span>
+        <div class="grow">
+          <h2>{{ s.title }}</h2>
+          <p class="muted">{{ s.text }}</p>
+          <span class="state" [class]="s.tone" data-testid="state">{{ s.state }}</span>
+        </div>
+        <a [matButton]="s.id === next() ? 'filled' : 'text'" [routerLink]="s.link" [queryParams]="s.query" data-testid="go">{{ s.action }}</a>
+      </li>
+    }
+  </ol>
+} @else {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+@if (filings()?.length) {
+  <h2 class="section" i18n="@@home.reports">Gespeicherte Krypto-Reports</h2>
+  <div class="list" data-testid="filings">
+    @for (f of filings(); track f.id) {
+      <ks-filing-card [filing]="f" (removed)="loadFilings()" (failed)="error.set($event)" />
+    }
+  </div>
+}

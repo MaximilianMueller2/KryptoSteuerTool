@@ -1,0 +1,37 @@
+@let f = filing();
+<article class="panel filing" [attr.data-testid]="'filing-' + f.id">
+  <div class="top">
+    <div class="grow">
+      <a class="title" [routerLink]="['/meldung', f.id]">{{ name() }}</a>
+      <div class="muted small">
+        <ng-container i18n="@@home.savedAt">gespeichert am</ng-container> {{ f.createdAtUtc | date: 'dd.MM.yyyy' }}
+        @if (f.taxpayerName) { · {{ f.taxpayerName }} }
+      </div>
+    </div>
+    @if (f.isDraft) {
+      <span class="chip warn" data-testid="status" i18n="@@home.draft">Entwurf · {{ f.findings }} offen</span>
+    } @else {
+      <span class="chip ok" data-testid="status" i18n="@@home.final">Vollständig</span>
+    }
+  </div>
+
+  <dl class="numbers">
+    <div><dt i18n="@@home.s23">Verkäufe, zu versteuern</dt><dd>{{ f.section23TaxableEur | number: '1.2-2' }} €</dd></div>
+    <div><dt i18n="@@home.s22">Staking und Co., zu versteuern</dt><dd>{{ f.section22TaxableEur | number: '1.2-2' }} €</dd></div>
+    <div><dt i18n="@@home.futures">Futures, Ergebnis</dt><dd>{{ f.futuresNetEur | number: '1.2-2' }} €</dd></div>
+  </dl>
+
+  @if (f.dataChanged) {
+    <div class="banner warn changed" data-testid="changed"><mat-icon>update</mat-icon>
+      <span class="grow" i18n="@@home.changed">Seitdem sind neue Daten dazugekommen.</span>
+      <a matButton routerLink="/meldung/neu" [queryParams]="{ ersetzt: f.id }" i18n="@@home.redo">Neu berechnen</a>
+    </div>
+  }
+
+  <div class="actions">
+    <a matButton="tonal" [routerLink]="['/meldung', f.id]" data-testid="open"><ng-container i18n="@@home.open">Ansehen</ng-container></a>
+    <a matButton [href]="zipUrl()" download data-testid="zip"><mat-icon>download</mat-icon> <ng-container i18n="@@home.zip">Unterlagen (ZIP)</ng-container></a>
+    <span class="grow"></span>
+    <button matIconButton type="button" (click)="remove()" data-testid="delete" aria-label="Report löschen" i18n-aria-label="@@home.delete"><mat-icon>delete</mat-icon></button>
+  </div>
+</article>

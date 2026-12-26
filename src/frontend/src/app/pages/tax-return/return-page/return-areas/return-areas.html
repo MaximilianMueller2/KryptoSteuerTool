@@ -1,0 +1,11 @@
+<h2 i18n="@@return.areas">Was gehört in deine Steuererklärung?</h2>
+<p class="muted" i18n="@@return.areasLead">Bereiche mit Daten sind schon ausgewählt.</p>
+<div class="areas">
+  @for (a of areas(); track a.area) {
+    <button type="button" class="area" [class.on]="a.selected" [attr.aria-pressed]="a.selected" (click)="toggled.emit(a.area)" [attr.data-testid]="'area-' + a.area">
+      <mat-icon>{{ a.icon }}</mat-icon>
+      <span class="grow"><strong>{{ a.title }}</strong><span class="muted">{{ a.summary }}</span></span>
+      <mat-icon class="tick">{{ a.selected ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+    </button>
+  }
+</div>

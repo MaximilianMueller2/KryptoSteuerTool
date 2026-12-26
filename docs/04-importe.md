@@ -157,7 +157,9 @@ Beispieldateien: `tests/fixtures/generic-csv/`.
    - Hat die Quelle mehrere Buchungen je Zeile, müssen `ExternalId`/`ContentHash` je Buchung eindeutig sein.
 4. **Registrieren:** eine Zeile in `ImportersAssembly.AddImporters` (`services.AddSingleton<IImporter, ...>()`).
 5. **Zeitstempel in UTC**, Mengen als `decimal`, Rundung erst im Report; Fehlendes (Kurs, Kosten) nie als 0 annehmen.
-6. `docs/04-importe.md` (Format der Quelle) und `CHANGELOG.md` ergänzen.
+6. Nennt die Quelle den Bestand nach jeder Buchung, zusätzlich `IOpeningBalanceReader` implementieren und registrieren (Beispiel `BitgetOpeningBalances`); dann erkennt
+   die App Anfangsbestände selbst.
+7. `docs/04-importe.md` (Format der Quelle) und `CHANGELOG.md` ergänzen.
 
 Die Abhängigkeitsregeln prüft der Architekturtest: `Importers` kennt weder `Infrastructure` noch `Api` noch `TaxEngine`.
 
@@ -337,6 +339,8 @@ synthetisch.
 
 - **Zeitraum:** Der Sammelexport begann genau zwei Jahre vor dem Exporttag und endete am Vortag. Ältere Käufe fehlen darin; jüngste Buchungen kommen über die API
   oder den nächsten Export. Liegt zu Beginn schon Bestand auf dem Konto, nennt der Bericht Coins und Mengen.
+- **Anfangsbestand:** je Coin `Available − Amount − Fee` der ersten Zeile über alle Dateien des Kontos (`BitgetSpotCsv.Openings`). Ein älterer Export ersetzt ihn von selbst;
+  die Berechnung steht in [05-steuerregeln.md](05-steuerregeln.md#anfangsbestand).
 - **Zeitzone aus der Buchungsnummer:** Die oberen Bits (`Nummer >> 22`) sind Millisekunden seit 2015-07-01T04:45:19,678Z. Das ist nicht dokumentiert, sondern an
   5.353 echten Zeilen nachgewiesen (Abweichung unter 5 Sekunden; die absolute Lage stützt sich auf die Funding-Zeitpunkte). Der Import nutzt es, wenn mindestens
   90 % der Zeilen dieselbe Verschiebung ergeben; sonst gelten Funding-Zeiten bzw. die Option `timeZone`. Die Verschiebung ist innerhalb einer Datei

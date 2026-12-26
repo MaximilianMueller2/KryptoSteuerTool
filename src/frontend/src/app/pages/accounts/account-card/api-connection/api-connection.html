@@ -1,0 +1,46 @@
+@if (status(); as s) {
+  <details class="more" data-testid="api-connection">
+    <summary>{{ s.configured ? 'Automatischer Abruf' : 'Buchungen automatisch abrufen (API)' }}</summary>
+    @if (s.configured) {
+      <p data-testid="configured">
+        <ng-container i18n="@@accounts.connected">Verbunden</ng-container>
+        @if (s.accountType) { ({{ s.accountType === 'uta' ? 'Unified Trading Account' : 'klassisches Konto' }}) }.
+        <ng-container i18n="@@accounts.autoSync">Neue Buchungen kommen beim Start, beim Öffnen der App und einmal täglich von selbst.</ng-container>&ngsp;
+        @if (s.lastSyncAtUtc) {
+          <ng-container i18n="@@accounts.lastSync">Letzter Abgleich:</ng-container> {{ s.lastSyncAtUtc | date: 'dd.MM.yyyy HH:mm' }}.
+        }
+      </p>
+      @for (w of s.warnings; track w) {
+        <div class="banner warn" data-testid="key-warning"><mat-icon>warning</mat-icon><span class="grow">{{ w }}</span></div>
+      }
+      <div class="actions">
+        <button matButton="filled" type="button" [disabled]="busy()" (click)="sync()" data-testid="sync">
+          <mat-icon>sync</mat-icon> <ng-container i18n="@@accounts.sync">Jetzt abrufen</ng-container>
+        </button>
+        <button matButton type="button" [disabled]="busy()" (click)="removeKey()" data-testid="remove-key" i18n="@@accounts.removeKey">Key entfernen</button>
+      </div>
+    } @else {
+      <ol class="steps muted">
+        @for (step of access().steps; track step) { <li>{{ step }}</li> }
+      </ol>
+      <form class="creds" (ngSubmit)="save()" autocomplete="off">
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label i18n="@@accounts.apiKey">API-Key</mat-label>
+          <input matInput name="apiKey" [ngModel]="creds().apiKey" (ngModelChange)="setCred('apiKey', $event)" autocomplete="off" data-testid="api-key" />
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label i18n="@@accounts.secret">Secret</mat-label>
+          <input matInput type="password" name="secret" [ngModel]="creds().secret" (ngModelChange)="setCred('secret', $event)" autocomplete="off" data-testid="secret" />
+        </mat-form-field>
+        @if (access().passphrase) {
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label i18n="@@accounts.passphrase">Passphrase</mat-label>
+            <input matInput type="password" name="passphrase" [ngModel]="creds().passphrase" (ngModelChange)="setCred('passphrase', $event)" autocomplete="off" data-testid="passphrase" />
+          </mat-form-field>
+        }
+        <button matButton="filled" type="submit" [disabled]="busy() || !credsComplete()" data-testid="save-key" i18n="@@accounts.saveKey">Speichern und abrufen</button>
+      </form>
+    }
+    @if (result(); as r) { <ks-sync-result [result]="r" [exchange]="exchange()" [limited]="access().key === 'bitget'" /> }
+  </details>
+}

@@ -30,8 +30,12 @@ Vier Schritte; „Weiter“ und „Zurück“ führen durch, jeder Schritt läss
 1. **Jahr und Daten:** Jahr wählen und nachsehen, ob jedes Konto Daten für das Jahr hat. Fehlt etwas, lädst du es hier direkt hoch; bei Bitget mit hinterlegtem
    API-Key genügt „Neue Buchungen abrufen“.
 2. **Prüfen:** nur die Punkte, die die App nicht allein entscheiden kann, mit Coin, Menge, Zeitpunkt und Konto.
-   - **Euro-Kurs fehlt:** Die App holt die Kurse der Europäischen Zentralbank selbst (für USDT und Tausch gegen USDT). Bleibt etwas übrig, trägst du den Kurs direkt an der
-     Buchung ein (mit Quelle). Ohne Internet: EZB-Datei auswählen. Fehlende Kurse werden **nie als 0 € angenommen**.
+   - **Euro-Kurs fehlt:** Die App ermittelt Kurse selbst, bei der Europäischen Zentralbank (USDT und andere Dollar-Coins) und in der Kurshistorie von Bitget, Bitvavo und
+     Binance. Findet sie nirgends einen, trägst du ihn direkt an der Buchung ein (mit Quelle). Ohne Internet: EZB-Datei auswählen. Fehlende Kurse werden **nie als 0 €
+     angenommen**.
+   - **Vor deinem Export gekauft:** Coins, die schon auf dem Konto lagen, als der Export beginnt. Am besten ist ein älterer Export. Sonst genügt ein Klick auf „Kurs vom … nehmen“
+     (die Haltefrist beginnt dann auch erst an diesem Tag), oder du trägst Kaufdatum und Betrag ein und hebst den Beleg auf. USDT und andere Dollar-Coins setzt die App ohne
+     Rückfrage an. Unter „Bestand vor deinem Export“ siehst und änderst du alles.
    - **Wohin ging diese Auszahlung?** Eigenes Konto antippen und „Ging an mich“. Es ist bewusst nichts vorbelegt.
    - **Woher kam diese Einzahlung?** Export des Kontos hochladen, von dem die Coins kamen.
    - Solange ein Punkt offen ist, rechnet die App für diesen Coin nicht weiter; danach können neue Fragen auftauchen.
@@ -146,6 +150,7 @@ Direkt senden kann die App nicht (siehe `docs/08-steuererklaerung.md`).
 | „Backend nicht erreichbar“ (Fußzeile: Systemstatus) | `docker compose ps`: läuft `api` und ist `healthy`? Logs: `docker compose logs api` |
 | Datei wird nicht erkannt | Unter „Falsch erkannt?“ den Dateityp wählen; Datei unverändert exportieren (kein Excel-Speichern) |
 | Bitget-Zeitzone falsch | Unter „Falsch erkannt?“ die Zeitzone angeben (z. B. `UTC+2`); die App leitet sie sonst aus den Funding-Zeiten ab |
-| Bestand negativ / „Bestand reicht nicht“ | Es fehlt Historie (früherer Export, Transfer von anderswo) |
+| „Mehr verkauft als vorhanden“ | Es fehlt Historie (früherer Export, Transfer von anderswo) |
+| „Nicht erreichbar: …“ beim Prüfen | Keine Verbindung zu dieser Kursquelle; Internet prüfen und „Erneut versuchen“ |
 | Ein Konto ist doppelt da | Im Reiter **Konten** das leere Konto löschen |
 | Futures-Summe 0 € | EUR-Kurse fehlen: „Krypto prüfen“, Schritt „Prüfen“ |

@@ -82,6 +82,21 @@ System), Routing und deutscher Locale (`sourceLocale: de`). Die Startseite (`Hom
 drei Schritte; der Systemstatus (`HealthPage`, Link in der Fußzeile) ruft `/api/health` auf. Im Container leitet nginx `/api/` und `/openapi/` an den `api`-Dienst weiter;
 in der Entwicklung übernimmt das `proxy.conf.json`.
 
+Aufbau von `src/frontend/src/app`:
+
+```
+core/api/       HTTP-Dienste und Modelle (KsApi, HealthApi)
+core/stores/    gemeinsamer Zustand (Übersicht, Börsen-Abruf)
+pages/<bereich>/<seite>/     home, accounts, filing (Krypto prüfen, Krypto-Report), tax-return, health
+```
+
+- Jede Komponente hat einen eigenen Ordner mit `.ts`, `.html` und `.scss`; Vorlagen und Stile stehen nie im TypeScript. Teile einer Seite liegen als Unterordner bei ihr.
+- Alle Komponenten sind **standalone**: Was sie brauchen, steht in ihrem `imports`. `*.module.ts` gibt es deshalb nicht; ein NgModule und eine Standalone-Komponente schließen sich
+  gegenseitig aus. Die Seiten werden über `app.routes.ts` einzeln nachgeladen.
+- Seiten laden Daten und kennen die Adressen; Teilkomponenten bekommen sie per `input()` und melden Änderungen per `output()`. Reine Logik steht in Dateien ohne Komponente
+  (`home-steps.ts`, `review-kinds.ts`, `account-catalog.ts`).
+- Gemeinsame Bausteine (Panel, Banner, Chip, Tabelle, Schrittleiste) stehen in `src/styles.scss`.
+
 ## Docker Compose
 
 | Dienst | Image | Port (nur 127.0.0.1) | Healthcheck |

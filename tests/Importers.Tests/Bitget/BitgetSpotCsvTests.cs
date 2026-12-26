@@ -241,4 +241,25 @@ public class BitgetSpotCsvTests
 
         new BitgetCsvImporter().Describe(input)!.IsProblem.Should().Be(problem);
     }
+
+    [Fact]
+    public async Task Anfangsbestand_je_Coin_gilt_vor_der_ersten_Zeile_und_verschwindet_mit_einem_aelteren_Export()
+    {
+        var reader = new BitgetOpeningBalances();
+        await Import(File(
+            Row("2026-02-01T10:00:00", 1, "USDT", "Sell", "-100", "0", "150"),
+            Row("2026-02-01T10:00:00", 2, "XRP", "Buy", "50", "-0.05", "79.95"),
+            Row("2026-02-02T10:00:00", 1, "XRP", "Sell", "-79.95", "0", "0"),
+            Row("2026-02-02T10:00:00", 2, "USDT", "Buy", "160", "-0.16", "309.84")));
+
+        reader.Read(_store.RawRecords.Where(r => r.Source == reader.Source && r.ExternalId!.StartsWith(reader.ExternalIdPrefix, StringComparison.Ordinal)))
+            .Should().BeEquivalentTo([new { Symbol = "USDT", Quantity = 250m }, new { Symbol = "XRP", Quantity = 30m }]);
+
+        await Import(File(
+            Row("2026-01-01T10:00:00", 1, "USDT", "Deposit", "300", "0", "300"),
+            Row("2026-01-02T10:00:00", 1, "USDT", "Sell", "-50", "0", "250"),
+            Row("2026-01-02T10:00:00", 2, "XRP", "Buy", "30", "0", "30")));
+
+        reader.Read(_store.RawRecords).Should().BeEmpty("der ältere Export erklärt beide Bestände");
+    }
 }

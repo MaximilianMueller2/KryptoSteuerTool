@@ -109,10 +109,29 @@ Die Engine meldet, was sie nicht sicher rechnen kann: fehlender Kurs, negativer 
 17 Durchschnittsmethode, 18 Transfer ohne Gegenstück und fehlender Kurs. Die Golden Tests laufen in der CI. Eine Änderung des erwarteten Ergebnisses braucht einen ADR ([ADR 0003](adr/0003-golden-tests.md)).
 Die Zeilenabdeckung der TaxEngine liegt bei 99 % (CI-Mindestwert 95 %).
 
+## Anfangsbestand
+
+Beginnt der Export erst nach den ersten Käufen, nennt er trotzdem die Menge, die schon da war. Ohne diesen Bestand sähe jeder Verkauf daraus wie „mehr verkauft als vorhanden“ aus.
+
+- **USD-Stablecoins** setzt die App ohne Rückfrage zum EZB-Kurs des ersten bekannten Tags an; Gewinne daraus sind nur Währungsschwankungen.
+- **Andere Coins:** Die App fragt, sobald der Coin das erste Mal verkauft, getauscht oder übertragen wird. Antworten: Kurs des ersten bekannten Tags, Kaufdatum (dann zählt der Kurs
+  dieses Tages), Betrag oder beides.
+- Ohne Kaufdatum beginnt die **Haltefrist** erst am ersten bekannten Tag. Das ist die vorsichtige Lesart: Früher gekauft waren die Coins sicher, nachweisen lässt es sich aus den Daten nicht.
+- Der angesetzte Wert ist eine **Schätzung bzw. eigene Angabe** und steht so im Report (Abschnitt „Anfangsbestände“, Einzelaufstellung, Verfahrensdokumentation). Ob das Finanzamt sie
+  anerkennt, entscheidet es im Einzelfall; ein älterer Export oder Kaufbeleg ist immer besser.
+- Eine Angabe gilt für genau die Menge und den Zeitpunkt, für die sie gemacht wurde. Verschiebt ein älterer Export beides, fragt die App neu.
+
 ## Berechnungslauf und Kurse
 
-- Kursquellen derzeit: EZB-Referenzkurs EUR/USD für USD-Stablecoins (Annahme: 1 Stablecoin = 1 USD, Quelle wird je Kurs gespeichert) und
-  Handkurse. Fehlt ein Kurs, entsteht ein Befund, nie 0 EUR. Weitere Quellen (P21) folgen.
+- **Kursquellen** (`PriceFiller`), Quelle und Genauigkeit stehen je Kurs in der Datenbank und im Report:
+  1. Handkurse gehen vor.
+  2. USD-Stablecoins: EZB-Referenzkurs EUR/USD (Annahme: 1 Stablecoin = 1 USD).
+  3. Andere Coins: Kurshistorie von Bitget, Bitvavo und Binance, zuerst die Börse des Kontos. Minutenkerze, sonst Stunde, sonst Tag; notfalls der nächstliegende Kurs
+     innerhalb von drei Tagen. Kurse in USDT werden mit dem EZB-Kurs umgerechnet. Bei einem Tausch genügt der Kurs einer Seite.
+  4. Hat ein Coin nirgends mehr einen Kurs (z. B. FTM nach der Umstellung auf S), leitet die App ihn aus einem Tausch innerhalb von drei Tagen ab.
+- Ein Coin-Kurs gilt höchstens eine Stunde neben dem Zeitpunkt der Buchung, ein EZB-Kurs fünf Tage (Wochenende, Feiertage). Fehlt ein Kurs, entsteht ein Befund, nie 0 EUR.
+- Gesucht wird nach dem automatischen Abruf der Börsen und beim Öffnen des Schritts „Prüfen“ (`POST /api/prices/fill`); erfolglose Suchen merkt sich der Server eine Zeit lang.
+- Grenze: Futures mit anderer Abrechnungswährung als einem USD-Stablecoin (Coin-M) melden fehlende Kurse nur gesammelt; dafür sucht die App nicht selbst.
 - Ein Lauf speichert Parameter, Regelsatz-Version, Eingabe-Hash und Ergebnis-Snapshot. Gleiche Eingabe ergibt gleichen Hash; Änderungen
   werden gegenüber dem letzten Lauf desselben Jahres aufgelistet.
 
@@ -129,6 +148,6 @@ Die Zeilenabdeckung der TaxEngine liegt bei 99 % (CI-Mindestwert 95 %).
 ## Annahmen und offene Punkte
 
 - Rechtsstand und BMF-Rn. sind aus dem Katalog übernommen, nicht online geprüft.
-- EUR-Kurse sind Eingabe der Engine (Kursdienst: eigener Schritt, P21). Buchungen aus Trade Republic tragen ihren EUR-Betrag selbst.
+- EUR-Kurse sind Eingabe der Engine. Buchungen aus Trade Republic tragen ihren EUR-Betrag selbst.
 - Wertpapiere (Aktien, ETFs, Derivate) werden von der Krypto-Engine bewusst ignoriert (P20).
 - Schenkungen/Erbschaften von Krypto, Wrapping-Ausnahmen je Paar, Claiming-Bewertung, Kirchensteuer: nicht umgesetzt.

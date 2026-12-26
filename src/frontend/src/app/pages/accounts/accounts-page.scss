@@ -1,0 +1,8 @@
+.page-head { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.page-head .grow { flex: 1 1 360px; }
+.page-head p { max-width: 640px; }
+.list { display: grid; gap: 12px; }
+.card { border: 1px solid var(--mat-sys-outline-variant); border-radius: 16px; padding: 16px 20px; background: var(--mat-sys-surface-container-low); margin: 0 0 16px; }
+.card.add { border-color: var(--mat-sys-primary); }
+.card.add h2 { font: var(--mat-sys-title-medium); margin: 0 0 12px; }
+.go { display: flex; justify-content: flex-end; margin-top: 16px; }

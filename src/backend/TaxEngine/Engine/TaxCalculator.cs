@@ -58,9 +58,10 @@ public static class TaxCalculator
             BerlinTime.DateOf(acquiredAt) >= NewRegimeFrom && AssetOf(assetId) is { } a && _settings.IsTauschkrypto(a.Symbol)
                 ? TaxRegime.Neu : TaxRegime.Alt;
 
-        private void Finding(FindingKind kind, string message, Transaction? tx = null, Guid? assetId = null) =>
+        private void Finding(
+            FindingKind kind, string message, Transaction? tx = null, Guid? assetId = null, DateTimeOffset? atUtc = null, decimal? quantity = null) =>
             _findings.Add(new ReviewFinding(kind, message, tx?.Id, assetId, tx?.AccountId,
-                tx is null ? null : BerlinTime.YearOf(tx.TimestampUtc)));
+                tx is null ? null : BerlinTime.YearOf(tx.TimestampUtc), atUtc, quantity));
 
         private bool IsBlocked(Transaction tx, params Guid[] assets)
         {
@@ -132,6 +133,7 @@ public static class TaxCalculator
                 Finding(FindingKind.UnmatchedTransferIn,
                     $"Eingang ohne Gegenstück ({Describe(tx)}): Anschaffungsdatum und -kosten sind unbekannt, es wird kein Lot angelegt (nie mit 0 EUR Kosten).", tx, AssetIdOf(tx));
 
+            foreach (var opening in input.Openings) SeedOpening(opening);
             foreach (var tx in ordered)
                 Process(tx);
 
@@ -147,7 +149,7 @@ public static class TaxCalculator
 
             var lots = _lots.Values.SelectMany(x => x).OrderBy(l => l.Sequence).Select(ToRecord).ToList();
             var holdings = _lots.ToDictionary(kv => (kv.Key.Account, kv.Key.Asset), kv => kv.Value.Sum(l => l.Remaining));
-            return new TaxEngineResult(lots, _disposals, _incomes, _futures, _transfers, _networkFees, _findings, holdings);
+            return new TaxEngineResult(lots, _disposals, _incomes, _futures, _transfers, _networkFees, _findings, holdings) { Openings = _openings };
         }
 
         private static string Describe(Transaction tx) =>
@@ -221,7 +223,10 @@ public static class TaxCalculator
                 return;
             }
 
-            if (IsBlocked(tx, inTracked ? inA : outA, outTracked ? outA : inA)) return;
+            // Ist nur eine Seite eines Tauschs gestoppt, wird die andere weiter geführt; sonst fehlten dort Bestände, die bekannt sind.
+            var inStopped = inTracked && IsBlocked(tx, inA);
+            var outStopped = outTracked && IsBlocked(tx, outA);
+            if ((inStopped || !inTracked) && (outStopped || !outTracked)) return;
 
             var inQty = inLeg.Amount;
             var outQty = outLeg.Amount;
@@ -286,7 +291,9 @@ public static class TaxCalculator
                     return;
                 }
 
-                if (Dispose(tx, tx.AccountId, outA, outQtyTotal, v.Value.Value, feeEur, v.Value.Source, $"Tausch gegen {Sym(inA)}"))
+                // Der Wert des Erhaltenen steht auch dann fest, wenn die Kosten des Hingegebenen offen sind.
+                if (!outStopped) Dispose(tx, tx.AccountId, outA, outQtyTotal, v.Value.Value, feeEur, v.Value.Source, $"Tausch gegen {Sym(inA)}");
+                if (!inStopped)
                 {
                     var inCoinFee = inQtyNet < inQty ? v.Value.Value * (inQty - inQtyNet) / inQty : 0m;
                     Acquire(tx, inA, inQtyNet, v.Value.Value + feeEur, LotKind.Swap, time, feeEur + inCoinFee);
@@ -393,6 +400,7 @@ public static class TaxCalculator
             var asset = main.AssetId;
             var outTotal = match.OutQuantity;
             var inQty = match.InQuantity;
+            if (OpeningUnresolved(tx, asset)) return;
             var pool = Pool(tx.AccountId, asset);
             var held = pool.Sum(l => l.Remaining);
             if (held + Dust < outTotal)
@@ -466,6 +474,42 @@ public static class TaxCalculator
             _transit.Remove(match.Out.Id);
         }
 
+        // ---- Anfangsbestand ----
+
+        private readonly List<OpeningRecord> _openings = [];
+        private readonly Dictionary<(Guid Account, Guid Asset), OpeningBalance> _unresolvedOpenings = [];
+
+        private void SeedOpening(OpeningBalance o)
+        {
+            if (!IsTracked(o.AssetId) || o.Quantity <= 0) return;
+            var at = o.Purchase?.AcquiredAtUtc ?? o.HeldAtUtc;
+            var market = o.Purchase is { CostEur: null } ? ValueOf(o.AssetId, o.Quantity, at) : null;
+            if (o.Purchase is null || (o.Purchase.CostEur ?? market?.Value) is not { } cost)
+            {
+                // Erst fragen, wenn die Antwort gebraucht wird: beim ersten Abgang dieses Coins.
+                _unresolvedOpenings[(o.AccountId, o.AssetId)] = o;
+                return;
+            }
+
+            _openings.Add(new OpeningRecord(o.AccountId, o.AssetId, o.Quantity, o.HeldAtUtc, at, cost, o.Purchase, market?.Source));
+            AddLot(o.AccountId, o.AssetId, at, o.Quantity, cost, RegimeOf(o.AssetId, at), LotKind.Opening, Id("opening", o.AccountId, o.AssetId),
+                o.Purchase.IsEstimate ? "Anfangsbestand (geschätzt)" : "Anfangsbestand (eigene Angabe)");
+        }
+
+        /// <summary>Der Abgang verbraucht zuerst den Anfangsbestand. Ist dessen Kauf noch offen, wird das gemeldet und das Asset gestoppt.</summary>
+        private bool OpeningUnresolved(Transaction tx, Guid asset)
+        {
+            if (!_unresolvedOpenings.Remove((tx.AccountId, asset), out var o)) return false;
+            if (o.Purchase is null)
+                Finding(FindingKind.UnknownAcquisition,
+                    $"{o.Quantity:0.##########} {Sym(asset)} lagen am {BerlinTime.DateOf(o.HeldAtUtc):yyyy-MM-dd} schon auf dem Konto; Kaufdatum und Kaufpreis fehlen. " +
+                    "Es wird nie 0 EUR angenommen.", tx, asset, o.HeldAtUtc, o.Quantity);
+            else
+                MissingPrice(tx, asset, "Kauf des Anfangsbestands", o.Purchase.AcquiredAtUtc ?? o.HeldAtUtc, o.Quantity);
+            Block(asset);
+            return true;
+        }
+
         // ---- Lots ----
 
         private List<LotState> Pool(Guid account, Guid asset)
@@ -504,6 +548,7 @@ public static class TaxCalculator
         /// <summary>Verbraucht Lots und erzeugt je Lot einen Disposal-Datensatz. Bei fehlendem Bestand wird nichts gebucht und das Asset gestoppt.</summary>
         private bool Dispose(Transaction tx, Guid account, Guid asset, decimal qty, decimal proceedsEur, decimal feeEur, string priceSource, string? note)
         {
+            if (OpeningUnresolved(tx, asset)) return false;
             var pool = Pool(account, asset);
             var held = pool.Sum(l => l.Remaining);
             if (held + Dust < qty)
@@ -564,7 +609,10 @@ public static class TaxCalculator
             Block(asset);
         }
 
-        private void MissingPrice(Transaction tx, Guid asset, string purpose) =>
-            Finding(FindingKind.MissingPrice, $"EUR-Kurs für {Sym(asset)} fehlt ({purpose}, {tx.TimestampUtc:yyyy-MM-dd HH:mm}Z). Es wird nie 0 EUR angenommen.", tx, asset);
+        private void MissingPrice(Transaction tx, Guid asset, string purpose, DateTimeOffset? at = null, decimal? quantity = null)
+        {
+            var when = at ?? tx.TimestampUtc;
+            Finding(FindingKind.MissingPrice, $"EUR-Kurs für {Sym(asset)} fehlt ({purpose}, {when:yyyy-MM-dd HH:mm}Z). Es wird nie 0 EUR angenommen.", tx, asset, when, quantity);
+        }
     }
 }
