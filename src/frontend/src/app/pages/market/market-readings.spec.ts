@@ -1,0 +1,48 @@
+import { CHARTS, recessions } from './market-charts';
+import { AREAS, change, contradicts, daily, evidenceText, indexed, summary } from './market-readings';
+import { marketView, signalOf } from './testing';
+
+describe('Aussagen des Markt-Bereichs', () => {
+  it('hält Werte bis zum nächsten, aber nie über den letzten bekannten Tag hinaus', () => {
+    expect(daily({ days: [1, 4], values: [5, 7] })).toEqual([null, 5, 5, 5, 7]);
+    expect(daily({ days: [1, 4], values: [5, 7] }, false)).toEqual([null, 5, null, null, 7]);
+    expect(daily(undefined)).toEqual([]);
+  });
+
+  it('rechnet Veränderungen und Vergleichswerte ohne fehlende Tage zu erfinden', () => {
+    expect(change([null, 5, 6, 8], 2)).toEqual([null, null, null, 3]);
+    expect(indexed([null, 50, 75], 1)).toEqual([null, 100, 150]);
+    expect(indexed([null, 50], 0)).toEqual([]);
+  });
+
+  it('nennt zur Geschichte immer, wie viele Phasen dahinterstehen', () => {
+    const base = { days: 90, upShare: 0.7, usualShare: 0.6, episodes: 9, stable: true };
+    expect(evidenceText(base)).toBe('In ähnlicher Lage stand Bitcoin 90 Tage später in 70 % der Fälle höher, üblich sind 60 %. Grundlage: 9 frühere Phasen.');
+    expect(evidenceText({ ...base, stable: false, episodes: 1 })).toContain('nur eine frühere Phase; früher und zuletzt war der Zusammenhang gegensätzlich.');
+    expect(evidenceText({ ...base, upShare: 0.62 })).toContain('kaum einen Unterschied');
+  });
+
+  it('weist auf einen Widerspruch nur hin, wenn die Geschichte deutlich und beständig dagegen spricht', () => {
+    const evidence = { days: 90, upShare: 0.42, usualShare: 0.6, episodes: 7, stable: true };
+    expect(contradicts(signalOf({ tone: 1, evidence }))).toBe(true);
+    expect(contradicts(signalOf({ tone: -1, evidence }))).toBe(false);
+    expect(contradicts(signalOf({ tone: 1, evidence: { ...evidence, stable: false } }))).toBe(false);
+    expect(contradicts(signalOf({ tone: null, evidence }))).toBe(false);
+  });
+
+  it('fasst die Lage in einem Satz zusammen und zählt Einordnungen nicht mit', () => {
+    expect(summary(marketView())).toBe('Die Lage für Bitcoin ist gemischt: 1 von 2 Anzeichen gelten als günstig, 1 als ungünstig, 0 als neutral.');
+    expect(summary(marketView({ signals: Array.from({ length: 5 }, () => signalOf()) }))).toContain('überwiegend günstig');
+    expect(summary(marketView({ signals: [] }))).toBe('');
+  });
+
+  it('findet den Beginn einer Rezession', () => {
+    expect(recessions(marketView())).toEqual([{ index: 31, label: 'Rezession ab 2000' }]);
+  });
+
+  it('ordnet jedes Schaubild einem Bereich zu', () => {
+    const areas = AREAS.map((a) => a.id);
+    expect(CHARTS.every((c) => areas.includes(c.area))).toBe(true);
+    expect(new Set(CHARTS.map((c) => c.id)).size).toBe(CHARTS.length);
+  });
+});

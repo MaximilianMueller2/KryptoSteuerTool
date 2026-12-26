@@ -1,0 +1,286 @@
+using System.Globalization;
+using System.IO.Compression;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Xml;
+using KryptoSteuer.Api.Bitcoin;
+using KryptoSteuer.Application.Bitcoin;
+using KryptoSteuer.Application.Market;
+
+namespace KryptoSteuer.Api.Market;
+
+/// <summary>
+/// Mehrere Reihen aus der Datenbank FRED der Federal Reserve Bank of St. Louis in einer Anfrage (ohne Anmeldung). Viele einzelne Anfragen sperrt der Dienst.
+/// Je nach Reihen antwortet er mit einer CSV-Datei oder mit einem ZIP, das je Rhythmus eine CSV enthält.
+/// </summary>
+/// <param name="revised">Monats- und Quartalswerte werden nachträglich korrigiert und deshalb immer ganz geladen.</param>
+public sealed class FredBundle(HttpClient http, string id, IReadOnlyList<string> codes, bool revised) : IMarketSource
+{
+    private const string FirstDay = "1999-01-01";
+
+    public string Id => id;
+    public string Provider => "FRED, Federal Reserve Bank of St. Louis";
+    public string Website => "https://fred.stlouisfed.org/";
+    public IReadOnlyList<string> Series => [.. codes.Select(c => "fred-" + c)];
+    public TimeSpan MaxAge => TimeSpan.FromHours(revised ? 12 : 4);
+
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken)
+    {
+        // Auch Tageswerte werden gelegentlich nachgetragen, deshalb zwei Wochen Überschneidung. Der Beginn steht je Reihe.
+        var from = lastKnown is { } d && !revised ? BitcoinJson.Day(d.AddDays(-14)) : FirstDay;
+        var bytes = await http.GetByteArrayAsync($"/graph/fredgraph.csv?id={string.Join(',', codes)}&cosd={string.Join(',', codes.Select(_ => from))}", cancellationToken);
+        var result = new Dictionary<string, IReadOnlyList<SeriesPoint>>();
+        foreach (var file in Files(bytes))
+        {
+            var header = file[..file.IndexOf('\n')].Trim().Split(',');
+            foreach (var code in header.Skip(1).Intersect(codes)) result["fred-" + code] = FredCsv.Parse(file, code);
+        }
+
+        return result.Count == codes.Count ? result : throw new FormatException("In der Antwort von FRED fehlen Reihen.");
+    }
+
+    private static IEnumerable<string> Files(byte[] bytes)
+    {
+        if (bytes is not [(byte)'P', (byte)'K', ..])
+        {
+            yield return Encoding.UTF8.GetString(bytes);
+            yield break;
+        }
+
+        using var zip = new ZipArchive(new MemoryStream(bytes));
+        foreach (var entry in zip.Entries.Where(e => e.Name.EndsWith(".csv", StringComparison.OrdinalIgnoreCase)))
+        {
+            using var reader = new StreamReader(entry.Open());
+            yield return reader.ReadToEnd();
+        }
+    }
+}
+
+/// <summary>On-Chain-Werte von Coin Metrics Community: Bestand auf Börsen und MVRV.</summary>
+public sealed class CoinMetricsOnChain(HttpClient http) : IMarketSource
+{
+    private static readonly (string Metric, string Series)[] Metrics = [("SplyExNtv", MarketIds.ExchangeSupply), ("CapMVRVCur", MarketIds.Mvrv)];
+
+    public string Id => "btc-onchain";
+    public string Provider => "Coin Metrics (Community)";
+    public string Website => "https://coinmetrics.io/community-network-data/";
+    public IReadOnlyList<string> Series => [.. Metrics.Select(m => m.Series)];
+    public TimeSpan MaxAge => TimeSpan.FromHours(3);
+
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken)
+    {
+        var result = Metrics.ToDictionary(m => m.Metric, _ => new List<SeriesPoint>());
+        // Die letzten Tage gelten beim Anbieter als vorläufig.
+        await foreach (var row in CoinMetricsPages.ReadAsync(http, $"assets=btc&metrics={string.Join(',', Metrics.Select(m => m.Metric))}&start_time={BitcoinJson.Day(lastKnown?.AddDays(-7) ?? new(2010, 7, 18))}", cancellationToken))
+            foreach (var (metric, _) in Metrics)
+                if (CoinMetricsPages.Number(row, metric) is { } value) result[metric].Add(new(CoinMetricsPages.Day(row), Math.Round((decimal)value, 6)));
+        return Metrics.ToDictionary(m => m.Series, m => (IReadOnlyList<SeriesPoint>)result[m.Metric]);
+    }
+}
+
+/// <summary>Marktwerte und Kurse der größten Coins von Coin Metrics, verdichtet zu Dominanz und Altcoin-Season-Index. Einzelne Coins werden nicht gespeichert.</summary>
+public sealed class CoinMetricsAltcoins(HttpClient http) : IMarketSource
+{
+    private const int ChunkSize = 25;
+
+    /// <summary>Vorher liefert die Quelle keine geschätzten Marktwerte.</summary>
+    private static readonly DateOnly FirstDay = new(2019, 7, 1);
+
+    public string Id => "altcoins";
+    public string Provider => "Coin Metrics (Community)";
+    public string Website => "https://coinmetrics.io/community-network-data/";
+    public IReadOnlyList<string> Series => [MarketIds.DominanceBitcoin, MarketIds.DominanceEther, MarketIds.DominanceStable, MarketIds.AltcoinSeason];
+    public TimeSpan MaxAge => TimeSpan.FromHours(6);
+
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken)
+    {
+        var from = lastKnown?.AddDays(-7) ?? FirstDay;
+        var rows = new List<AssetDay>();
+        foreach (var chunk in AltcoinMarket.Coins.Concat(AltcoinMarket.Stable).Chunk(ChunkSize))
+            // Unbekannte Coins überspringt die Quelle, statt die ganze Anfrage abzulehnen.
+            await foreach (var row in CoinMetricsPages.ReadAsync(http,
+                $"assets={string.Join(',', chunk)}&metrics=CapMrktEstUSD,PriceUSD&ignore_unsupported_errors=true&ignore_forbidden_errors=true&start_time={BitcoinJson.Day(from.AddDays(-AltcoinMarket.Window))}", cancellationToken))
+                if (CoinMetricsPages.Number(row, "CapMrktEstUSD") is > 0 and var cap) rows.Add(new(row.GetProperty("asset").GetString()!, CoinMetricsPages.Day(row), cap, CoinMetricsPages.Number(row, "PriceUSD")));
+        return AltcoinMarket.Calculate(rows, from);
+    }
+}
+
+/// <summary>Fondsdaten von iShares (BlackRock): Wert je Anteil und umlaufende Anteile je Tag, beim Bitcoin-Fonds auch der aktuelle Bestand in BTC. Amtliche Excel-Datei der Fondsseite.</summary>
+public sealed class IsharesFund(HttpClient http, string id, int portfolio, string page, string navSeries, string? sharesSeries = null, string? bitcoinSeries = null) : IMarketSource
+{
+    public string Id => id;
+    public string Provider => "iShares (BlackRock)";
+    public string Website => page;
+    public IReadOnlyList<string> Series => [.. new[] { navSeries, sharesSeries, bitcoinSeries }.OfType<string>()];
+    public TimeSpan MaxAge => TimeSpan.FromHours(6);
+
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken)
+    {
+        // Die Datei enthält immer die ganze Historie; gespeichert wird nur, was fehlt.
+        await using var stream = await http.GetStreamAsync("/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares"
+            + $"&locale=en_US&component=fundDownload&userType=individual&portfolioId={portfolio}", cancellationToken);
+        return Parse(await IsharesWorkbook.ReadAsync(stream, cancellationToken), lastKnown?.AddDays(-7) ?? DateOnly.MinValue);
+    }
+
+    private Dictionary<string, IReadOnlyList<SeriesPoint>> Parse(IReadOnlyDictionary<string, List<string[]>> sheets, DateOnly from)
+    {
+        var rows = sheets["Historical"];
+        int Column(string name) => Array.IndexOf(rows[0], name) is >= 0 and var i ? i : throw new FormatException($"Spalte „{name}“ fehlt in der iShares-Datei.");
+        int day = Column("As Of"), nav = Column("NAV per Share"), shares = Column("Shares Outstanding");
+        IReadOnlyList<SeriesPoint> Read(int column) => [.. rows.Skip(1).Where(r => r.Length > column && IsharesWorkbook.Number(r[column]) is not null)
+            .Select(r => new SeriesPoint(IsharesWorkbook.Day(r[day]), IsharesWorkbook.Number(r[column])!.Value)).Where(p => p.Day >= from).OrderBy(p => p.Day)];
+        var result = new Dictionary<string, IReadOnlyList<SeriesPoint>> { [navSeries] = Read(nav) };
+        if (sharesSeries is not null) result[sharesSeries] = Read(shares);
+        if (bitcoinSeries is not null)
+        {
+            var holdings = sheets["Holdings"];
+            var header = holdings.First(r => r.Contains("Ticker"));
+            var asOf = holdings.First(r => r is ["Fund Holdings as of", _])[1];
+            var bitcoin = holdings.First(r => r.Length == header.Length && r[Array.IndexOf(header, "Ticker")] == "BTC");
+            result[bitcoinSeries] = [new(IsharesWorkbook.Day(asOf), Math.Round(IsharesWorkbook.Number(bitcoin[Array.IndexOf(header, "Quantity")]) ?? throw new FormatException("Bestand fehlt."), 4))];
+        }
+
+        return result;
+    }
+}
+
+/// <summary>Liest die Tabellen einer „XML-Kalkulationstabelle 2003“ (Format der iShares-Downloads).</summary>
+internal static partial class IsharesWorkbook
+{
+    [GeneratedRegex(@"&(?!(?:[a-z]+|#\d+|#x[0-9a-f]+);)", RegexOptions.IgnoreCase)]
+    private static partial Regex BareAmpersand();
+
+    private const string Namespace = "urn:schemas-microsoft-com:office:spreadsheet";
+    private static readonly string[] DayFormats = ["MMM dd, yyyy", "MMM d, yyyy"];
+
+    public static async Task<IReadOnlyDictionary<string, List<string[]>>> ReadAsync(Stream stream, CancellationToken cancellationToken)
+    {
+        // Die Datei ist kein sauberes XML: Sie beginnt mitunter mit zwei Bytemarken und enthält nackte &-Zeichen in Adressen und Fußnoten.
+        using var text = new StreamReader(stream);
+        var content = BareAmpersand().Replace((await text.ReadToEndAsync(cancellationToken)).TrimStart('\uFEFF', '\u200B', ' ', '\r', '\n'), "&amp;");
+        using var reader = XmlReader.Create(new StringReader(content), new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit });
+        var sheets = new Dictionary<string, List<string[]>>();
+        List<string[]> rows = [];
+        List<string> cells = [];
+        while (reader.Read())
+        {
+            if (reader is { NodeType: XmlNodeType.EndElement, LocalName: "Row" }) rows.Add([.. cells]);
+            if (reader.NodeType != XmlNodeType.Element) continue;
+            if (reader.LocalName == "Worksheet") sheets[reader.GetAttribute("Name", Namespace) ?? ""] = rows = [];
+            else if (reader.LocalName == "Row") cells = [];
+            else if (reader.LocalName == "Cell") cells.Add("");
+            else if (reader.LocalName == "Data" && cells.Count > 0 && !reader.IsEmptyElement && reader.Read() && reader.NodeType == XmlNodeType.Text) cells[^1] = reader.Value.Trim();
+        }
+
+        return sheets;
+    }
+
+    public static decimal? Number(string text) => decimal.TryParse(text, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out var v) ? v : null;
+    public static DateOnly Day(string text) => DateOnly.ParseExact(text, DayFormats, CultureInfo.InvariantCulture);
+}
+
+/// <summary>Unternehmen mit Bitcoin in der Bilanz, CoinGecko (ohne Anmeldung).</summary>
+public sealed class CoinGeckoTreasuries(HttpClient http) : ITreasurySource
+{
+    private const int Top = 10;
+
+    public string Provider => "CoinGecko";
+    public string Website => "https://www.coingecko.com/en/treasuries/bitcoin";
+
+    public async Task<TreasuryList> GetAsync(CancellationToken cancellationToken)
+    {
+        using var doc = JsonDocument.Parse(await http.GetStringAsync("/api/v3/companies/public_treasury/bitcoin", cancellationToken));
+        var root = doc.RootElement;
+        return new(root.GetProperty("total_holdings").GetDouble(), [.. root.GetProperty("companies").EnumerateArray()
+            .Select(c => new TreasuryHolder(c.GetProperty("name").GetString() ?? "", c.TryGetProperty("country", out var land) ? land.GetString() ?? "" : "", c.GetProperty("total_holdings").GetDouble()))
+            .OrderByDescending(c => c.Bitcoin).Take(Top)]);
+    }
+}
+
+/// <summary>Schlagzeilen aus der offenen Nachrichtendatenbank GDELT. Erlaubt ist eine Anfrage je fünf Sekunden; die App stellt höchstens eine je Stunde.</summary>
+public sealed class GdeltNews(HttpClient http) : INewsSource
+{
+    private const string Query = "(bitcoin OR \"federal reserve\" OR \"stock market\" OR recession) sourcelang:english";
+    private const int Shown = 12;
+
+    public string Provider => "GDELT Project";
+    public string Website => "https://www.gdeltproject.org/";
+
+    public async Task<IReadOnlyList<NewsItem>> GetAsync(CancellationToken cancellationToken)
+    {
+        using var doc = JsonDocument.Parse(await http.GetStringAsync($"/api/v2/doc/doc?query={Uri.EscapeDataString(Query)}&mode=artlist&maxrecords=75&timespan=2d&sort=hybridrel&format=json", cancellationToken));
+        if (!doc.RootElement.TryGetProperty("articles", out var articles)) return [];
+        // Dieselbe Agenturmeldung steht oft auf vielen Seiten; Links werden nur mit http(s) übernommen.
+        return [.. articles.EnumerateArray()
+            .Select(a => new NewsItem(string.Join(' ', a.GetProperty("title").GetString()!.Split(' ', StringSplitOptions.RemoveEmptyEntries)), a.GetProperty("url").GetString()!, a.GetProperty("domain").GetString()!,
+                DateTimeOffset.ParseExact(a.GetProperty("seendate").GetString()!, "yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal)))
+            .Where(n => n.Url.StartsWith("https://", StringComparison.Ordinal) || n.Url.StartsWith("http://", StringComparison.Ordinal))
+            .DistinctBy(n => n.Title.ToUpperInvariant()).DistinctBy(n => n.Source).Take(Shown).OrderByDescending(n => n.AtUtc)];
+    }
+}
+
+internal static class CoinMetricsPages
+{
+    public static async IAsyncEnumerable<JsonElement> ReadAsync(HttpClient http, string query, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var url = $"/v4/timeseries/asset-metrics?{query}&frequency=1d&page_size=10000";
+        for (string? next = url; next is not null;)
+        {
+            using var doc = JsonDocument.Parse(await http.GetStringAsync(next, cancellationToken));
+            foreach (var row in doc.RootElement.GetProperty("data").EnumerateArray()) yield return row;
+            next = doc.RootElement.TryGetProperty("next_page_token", out var t) && t.GetString() is { } token ? $"{url}&next_page_token={Uri.EscapeDataString(token)}" : null;
+        }
+    }
+
+    public static DateOnly Day(JsonElement row) => DateOnly.ParseExact(row.GetProperty("time").GetString()![..10], "yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    public static double? Number(JsonElement row, string metric) =>
+        row.TryGetProperty(metric, out var v) && v.ValueKind == JsonValueKind.String ? double.Parse(v.GetString()!, CultureInfo.InvariantCulture) : null;
+}
+
+public static class MarketSourceExtensions
+{
+    private static readonly (string Name, string Setting, string Url, int Seconds)[] Hosts =
+    [
+        ("market-fred", "FredUrl", "https://fred.stlouisfed.org", 30),
+        ("market-coinmetrics", "CoinMetricsUrl", "https://community-api.coinmetrics.io", 60),
+        ("market-ishares", "IsharesUrl", "https://www.ishares.com", 60),
+        ("market-coingecko", "CoinGeckoUrl", "https://api.coingecko.com", 20),
+        ("market-gdelt", "GdeltUrl", "https://api.gdeltproject.org", 60),
+    ];
+
+    private static readonly (string Id, string[] Codes, bool Revised)[] Fred =
+    [
+        ("fred-quarterly", ["A191RL1Q225SBEA", "GFDEGDQ188S"], true),
+        ("fred-monthly", ["CPIAUCSL", "UNRATE", "RECPROUSM156N", "USALOLITOAASTSAM", "USREC", "M2SL"], true),
+        ("fred-daily", ["T10Y2Y", "DGS10", "DFII10", "WALCL", "WTREGEN", "RRPONTSYD", "DTWEXBGS", "VIXCLS", "NASDAQ100"], false),
+    ];
+
+    public static IEnumerable<string> ClientNames => Hosts.Select(h => h.Name);
+
+    /// <summary>Adressen lassen sich über <c>Market:{Name}</c> ändern, z. B. <c>Market:FredUrl</c>.</summary>
+    public static IServiceCollection AddMarketSources(this IServiceCollection services)
+    {
+        foreach (var (name, setting, url, seconds) in Hosts)
+            services.AddHttpClient(name, (sp, client) =>
+            {
+                var configured = sp.GetRequiredService<IConfiguration>()[$"Market:{setting}"];
+                client.BaseAddress = new Uri(string.IsNullOrWhiteSpace(configured) ? url : configured);
+                client.Timeout = TimeSpan.FromSeconds(seconds);
+                // CoinGecko lehnt Anfragen ohne Programmkennung ab.
+                if (name == "market-coingecko") client.DefaultRequestHeaders.UserAgent.ParseAdd("KryptoSteuerTool");
+            });
+
+        static HttpClient Client(IServiceProvider sp, string name) => sp.GetRequiredService<IHttpClientFactory>().CreateClient(name);
+        foreach (var (id, codes, revised) in Fred) services.AddScoped<IMarketSource>(sp => new FredBundle(Client(sp, "market-fred"), id, codes, revised));
+        services.AddScoped<IMarketSource>(sp => new CoinMetricsOnChain(Client(sp, "market-coinmetrics")));
+        services.AddScoped<IMarketSource>(sp => new CoinMetricsAltcoins(Client(sp, "market-coinmetrics")));
+        services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), "ibit", 333011, "https://www.ishares.com/us/products/333011/", MarketIds.IbitNav, MarketIds.IbitShares, MarketIds.IbitBitcoin));
+        services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), "urth", 239696, "https://www.ishares.com/us/products/239696/", MarketIds.WorldEtf));
+        services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), "iyw", 239522, "https://www.ishares.com/us/products/239522/", MarketIds.TechEtf));
+        services.AddScoped<ITreasurySource>(sp => new CoinGeckoTreasuries(Client(sp, "market-coingecko")));
+        services.AddScoped<INewsSource>(sp => new GdeltNews(Client(sp, "market-gdelt")));
+        return services;
+    }
+}

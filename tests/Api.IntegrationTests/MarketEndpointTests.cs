@@ -1,0 +1,151 @@
+using System.Globalization;
+using System.IO.Compression;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using KryptoSteuer.Application.Market;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Testcontainers.PostgreSql;
+
+namespace KryptoSteuer.Api.IntegrationTests;
+
+/// <summary>Markt-Bereich von der Quelle bis zur Schnittstelle, mit nachgestellten Antworten statt Internet.</summary>
+public sealed class MarketEndpointTests : IAsyncLifetime
+{
+    private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    private readonly FakeWeb _web = new();
+    private WebApplicationFactory<Program> _factory = null!;
+    private HttpClient _client = null!;
+
+    private sealed class FakeWeb : HttpMessageHandler
+    {
+        public HashSet<string> Down { get; } = [];
+        public List<Uri> Requests { get; } = [];
+
+        private static string D(int daysAgo) => Today.AddDays(-daysAgo).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        private static string Us(int daysAgo) => Today.AddDays(-daysAgo).ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var url = request.RequestUri!;
+            lock (Requests) Requests.Add(url);
+            var query = System.Web.HttpUtility.ParseQueryString(url.Query);
+            if (Down.Contains(url.Host)) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+            HttpContent? body = url.Host switch
+            {
+                "fred.stlouisfed.org" when query["id"]!.Contains("NASDAQ100", StringComparison.Ordinal) => Zip(query["id"]!.Split(',')),
+                "fred.stlouisfed.org" => Text(Csv(query["id"]!.Split(','))),
+                "community-api.coinmetrics.io" => Text("{\"data\":[" + string.Join(',', query["assets"]!.Split(',').SelectMany(a => Enumerable.Range(1, 5).Reverse().Select(i => CoinRow(a, i)))) + "]}"),
+                "www.ishares.com" => Text(Fund()),
+                "api.coingecko.com" => Text("""{"total_holdings":500.5,"companies":[{"name":"Klein","country":"US","total_holdings":10},{"name":"Groß","country":"DE","total_holdings":400}]}"""),
+                "api.gdeltproject.org" => Text($$"""
+                    {"articles":[{"url":"https://a.example/1","title":"Fed  hebt Zinsen","seendate":"20261224T101500Z","domain":"a.example"},
+                    {"url":"https://b.example/1","title":"FED HEBT ZINSEN","seendate":"20261224T101500Z","domain":"b.example"},
+                    {"url":"javascript:alert(1)","title":"Falle","seendate":"20261224T101500Z","domain":"c.example"}]}
+                    """),
+                _ => null,
+            };
+            return Task.FromResult(body is null ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : new HttpResponseMessage(HttpStatusCode.OK) { Content = body });
+        }
+
+        private static StringContent Text(string s) => new(s);
+
+        private static string Csv(string[] codes) => $"observation_date,{string.Join(',', codes)}\n{D(60)},{string.Join(',', codes.Select((_, i) => $"{i + 1}.5"))}\n{D(30)},{string.Join(',', codes.Select((_, i) => i == 0 ? "." : ""))}\n";
+
+        /// <summary>Bei gemischten Rhythmen kommt ein ZIP mit mehreren Dateien.</summary>
+        private static ByteArrayContent Zip(string[] codes)
+        {
+            using var stream = new MemoryStream();
+            using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, true))
+                foreach (var (name, part) in new[] { ("README.txt", (string[])["x"]), ("daily.csv", codes[..4]), ("weekly.csv", codes[4..]) })
+                    using (var writer = new StreamWriter(zip.CreateEntry(name).Open(), Encoding.UTF8)) writer.Write(Csv(part));
+            return new(stream.ToArray());
+        }
+
+        private static string CoinRow(string asset, int daysAgo) =>
+            $"{{\"asset\":\"{asset}\",\"time\":\"{D(daysAgo)}T00:00:00.000000000Z\",\"PriceUSD\":\"100\",\"CapMrktEstUSD\":\"{(asset == "btc" ? 1000 : 1)}\",\"SplyExNtv\":\"2000000\",\"CapMVRVCur\":\"1.1\"}}";
+
+        /// <summary>Wie die echte Datei mit nacktem &amp;-Zeichen in einer Adresse.</summary>
+        private static string Fund()
+        {
+            static string Row(params string[] cells) => "<ss:Row>" + string.Concat(cells.Select(c => $"<ss:Cell><ss:Data ss:Type=\"String\">{c}</ss:Data></ss:Cell>")) + "</ss:Row>";
+            return "\uFEFF<?xml version=\"1.0\"?>\n<ss:Workbook xmlns:ss=\"urn:schemas-microsoft-com:office:spreadsheet\"><ss:Worksheet ss:Name=\"Holdings\"><ss:Table>"
+                + "<ss:Row><ss:Cell ss:HRef=\"https://x.example/?a=1&style=All\"><ss:Data ss:Type=\"String\">S&P &amp; Co</ss:Data></ss:Cell></ss:Row>"
+                + Row("Fund Holdings as of", Us(1)) + Row("Ticker", "Name", "Quantity") + Row("BTC", "BITCOIN", "50.12345") + Row("USD", "USD CASH", "9")
+                + "</ss:Table></ss:Worksheet><ss:Worksheet ss:Name=\"Historical\"><ss:Table>" + Row("As Of", "NAV per Share", "Ex-Dividends", "Shares Outstanding")
+                + Row(Us(1), "20.5", "--", "1,000") + Row(Us(2), "20", "--", "900") + Row(Us(3), "--", "--", "--") + "</ss:Table></ss:Worksheet></ss:Workbook>";
+        }
+    }
+
+    public async Task InitializeAsync()
+    {
+        await _postgres.StartAsync();
+        _factory = new ApiFactory(_postgres.GetConnectionString(), migrate: true).WithWebHostBuilder(b => b.ConfigureTestServices(services =>
+        {
+            foreach (var name in KryptoSteuer.Api.Bitcoin.BitcoinSourceExtensions.ClientNames.Concat(KryptoSteuer.Api.Market.MarketSourceExtensions.ClientNames))
+                services.AddHttpClient(name).ConfigurePrimaryHttpMessageHandler(() => _web);
+        }));
+        _client = _factory.CreateClient();
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _factory.DisposeAsync();
+        await _postgres.DisposeAsync();
+    }
+
+    private async Task<JsonElement> Loaded()
+    {
+        await _factory.Services.GetRequiredService<MarketRefresher>().Start();
+        return await _client.GetFromJsonAsync<JsonElement>("/api/market");
+    }
+
+    [Fact]
+    public async Task Aktualisieren_wartet_nicht_und_der_Abruf_speichert_alle_Reihen()
+    {
+        var first = await (await _client.PostAsync("/api/market/refresh", null)).EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JsonElement>();
+        first.GetProperty("start").GetString().Should().Be("2000-01-01");
+
+        var view = await Loaded();
+
+        view.GetProperty("refreshing").GetBoolean().Should().BeFalse();
+        view.GetProperty("sources").EnumerateArray().Where(s => s.GetProperty("error").ValueKind != JsonValueKind.Null).Select(s => s.GetProperty("id").GetString()).Should().BeEmpty();
+        double[] Values(string id) => [.. view.GetProperty("series").GetProperty(id).GetProperty("values").EnumerateArray().Select(v => v.GetDouble())];
+        Values("fred-GFDEGDQ188S").Should().Equal([2.5], "leere Felder und Punkte sind keine Werte");
+        Values("fred-NASDAQ100").Should().HaveCount(1, "aus der zweiten Datei im ZIP");
+        Values("urth-nav").Should().Equal(20, 20.5);
+        Values("ibit-holdings")[^1].Should().Be(50.12);
+        Values("ibit-flow-usd").Should().Equal(2050);
+        Values("btc-exchange-supply").Should().HaveCount(5);
+        Values("dominance-btc").Should().OnlyContain(v => v > 80);
+        Values("treasuries-btc").Should().Equal(500.5);
+        view.GetProperty("treasuries").GetProperty("holders")[0].GetProperty("name").GetString().Should().Be("Groß");
+        view.GetProperty("news").EnumerateArray().Select(n => n.GetProperty("title").GetString()).Should().Equal("Fed hebt Zinsen");
+        view.GetProperty("signals").EnumerateArray().Select(s => s.GetProperty("id").GetString()).Should().Contain(["mvrv", "curve", "vix"]);
+
+        // Alles frisch: Ein weiterer Abruf fragt nicht noch einmal.
+        _web.Requests.Clear();
+        await _client.PostAsync("/api/market/refresh", null);
+        await _factory.Services.GetRequiredService<MarketRefresher>().Start();
+        _web.Requests.Should().NotContain(u => u.Host == "www.ishares.com" || u.Host == "api.gdeltproject.org" || u.Host == "api.coingecko.com");
+    }
+
+    [Fact]
+    public async Task Faellt_eine_Quelle_aus_bleiben_die_anderen_und_die_Stoerung_wird_genannt()
+    {
+        _web.Down.Add("www.ishares.com");
+        _web.Down.Add("api.gdeltproject.org");
+
+        var view = await Loaded();
+
+        view.GetProperty("sources").EnumerateArray().Where(s => s.GetProperty("error").ValueKind == JsonValueKind.String).Select(s => s.GetProperty("id").GetString())
+            .Should().BeEquivalentTo("ibit", "urth", "iyw", "news");
+        view.GetProperty("series").GetProperty("fred-VIXCLS").GetProperty("values").GetArrayLength().Should().Be(1);
+        view.GetProperty("series").GetProperty("ibit-holdings").GetProperty("values").GetArrayLength().Should().Be(0);
+    }
+}

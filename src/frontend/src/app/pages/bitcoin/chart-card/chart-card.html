@@ -1,5 +1,5 @@
-<section class="panel">
-  <h2>{{ heading() }}</h2>
+<section [class.panel]="!plain()">
+  @if (plain()) { <h3>{{ heading() }}</h3> } @else { <h2>{{ heading() }}</h2> }
   @if (reading()) { <p class="reading">{{ reading() }}</p> }
   <ng-content />
   <details class="more">
