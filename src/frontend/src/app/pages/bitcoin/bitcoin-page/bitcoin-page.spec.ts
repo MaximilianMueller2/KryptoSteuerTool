@@ -29,7 +29,7 @@ describe('BitcoinPage', () => {
     expect(text(fixture, 'cycle-years')).toContain('Bear Year');
     expect(text(fixture, 'liquidations')).toContain('104.250 $');
     const titles = [...fixture.nativeElement.querySelectorAll('h2')].map((h: Element) => h.textContent);
-    expect(titles).toEqual(['4-Year Cycle Spiral', 'Cycle Comparison', 'Rainbow Chart', 'Moving Averages', 'Bull Market Support Band',
+    expect(titles).toEqual(['Chart Patterns & Market Structure', '4-Year Cycle Spiral', 'Cycle Comparison', 'Rainbow Chart', 'Moving Averages', 'Bull Market Support Band',
       '2-Year MA Multiplier', 'Pi Cycle Top', 'Fear & Greed Index', 'Fed Funds Rate', 'Liquidation Heatmap (Schätzung)']);
     expect(fixture.nativeElement.textContent).toContain('Heute 22 von 100: Extreme Fear.');
   });

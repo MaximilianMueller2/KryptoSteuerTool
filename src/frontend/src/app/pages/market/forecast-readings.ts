@@ -1,4 +1,4 @@
-import { ModelId, OutlookComparison, OutlookHorizon, PatternKind, PatternStats, WaveCount } from '../../core/api/forecast-api';
+import { ModelId, OutlookComparison, OutlookHorizon, WaveCount } from '../../core/api/forecast-api';
 import { formatNumber, formatUsd } from '../../core/charts/scales';
 
 /** Deutungen der Prognose-Seite in Worten. Reine Funktionen. */
@@ -50,26 +50,4 @@ export function waveRecord(wave: WaveCount): string {
   if (wave.cases === 0) return 'Eine solche Lage gab es seit 2013 noch nicht. Wie verlässlich sie ist, lässt sich deshalb nicht sagen.';
   const few = wave.cases < 30 ? ' Bei so wenigen Fällen kann das auch Glück gewesen sein.' : '';
   return `Seit 2013 erreichte der Kurs in ${wave.hits} von ${wave.cases} solchen Lagen zuerst das Ziel. Bei reinem Zufall wären es etwa ${formatNumber(wave.chance * wave.cases)} gewesen.${few}`;
-}
-
-export const PATTERNS: Record<PatternKind, { name: string; about: string }> = {
-  DoubleTop: { name: 'Doppeltop', about: 'Zwei etwa gleich hohe Hochs; der Kurs fällt danach unter das Tief dazwischen.' },
-  DoubleBottom: { name: 'Doppelboden', about: 'Zwei etwa gleich tiefe Tiefs; der Kurs steigt danach über das Hoch dazwischen.' },
-  HeadAndShoulders: { name: 'Schulter-Kopf-Schulter', about: 'Drei Hochs, das mittlere am höchsten; der Kurs fällt danach unter die Tiefs dazwischen.' },
-  InverseHeadAndShoulders: { name: 'Umgekehrte Schulter-Kopf-Schulter', about: 'Drei Tiefs, das mittlere am tiefsten; der Kurs steigt danach über die Hochs dazwischen.' },
-  AscendingTriangle: { name: 'Steigendes Dreieck', about: 'Gleich hohe Hochs und steigende Tiefs; es zählt die Richtung des Ausbruchs.' },
-  DescendingTriangle: { name: 'Fallendes Dreieck', about: 'Gleich tiefe Tiefs und fallende Hochs; es zählt die Richtung des Ausbruchs.' },
-  SymmetricTriangle: { name: 'Symmetrisches Dreieck', about: 'Fallende Hochs und steigende Tiefs laufen zusammen; es zählt die Richtung des Ausbruchs.' },
-  GoldenCross: { name: 'Golden Cross', about: 'Der Durchschnitt der letzten 50 Tage steigt über den der letzten 200 Tage.' },
-  DeathCross: { name: 'Death Cross', about: 'Der Durchschnitt der letzten 50 Tage fällt unter den der letzten 200 Tage.' },
-};
-
-/** Deutlich besser als der Zufall: weniger als 5 % Wahrscheinlichkeit, dass es Glück war (Normalnäherung), und mindestens zehn Fälle. */
-export function beatsChance(p: PatternStats): boolean {
-  return p.cases >= 10 && (p.right / p.cases - p.usual) / Math.sqrt((p.usual * (1 - p.usual)) / p.cases) > 1.645;
-}
-
-export function patternSummary(patterns: PatternStats[]): string {
-  const good = [...new Set(patterns.filter(beatsChance).map((p) => PATTERNS[p.kind].name))];
-  return good.length === 0 ? 'Keines dieser Muster war bei Bitcoin bisher deutlich besser als der Zufall.' : `Deutlich besser als der Zufall waren bei Bitcoin bisher nur: ${good.join(', ')}.`;
 }

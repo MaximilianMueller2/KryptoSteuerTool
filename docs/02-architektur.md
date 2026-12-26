@@ -32,6 +32,7 @@ krypto-steuer/
 │  ├─ Reports/                  PDF- und Excel-Berichte (QuestPDF, ClosedXML), hängt von Application ab
 │  └─ Api/                      ASP.NET Core Web API, OpenAPI
 ├─ src/frontend/                Angular-App, Dockerfile, nginx.conf
+├─ tools/ChartStudy/            Rückrechnung der Chartmuster, nicht Teil der App (docs/14-chartanalyse.md)
 └─ tests/                       Domain.Tests, TaxEngine.Tests, Importers.Tests, Api.IntegrationTests
 ```
 

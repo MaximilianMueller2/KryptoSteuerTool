@@ -125,6 +125,23 @@ public sealed class BitcoinEndpointTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Chartanalyse_kommt_mit_Kerzen_und_Studie_und_meldet_Ausfaelle()
+    {
+        var chart = await _client.GetFromJsonAsync<JsonElement>("/api/charts/BTC/1d");
+        chart.GetProperty("candles").GetProperty("close").GetArrayLength().Should().BeInRange(1000, 1001);
+        chart.GetProperty("trend").GetProperty("state").ValueKind.Should().Be(JsonValueKind.String);
+        chart.GetProperty("bottom").ValueKind.Should().Be(JsonValueKind.Array);
+
+        (await _client.GetAsync("/api/charts/XYZ/1d")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await _client.GetFromJsonAsync<JsonElement>("/api/charts/coins"))[0].GetProperty("symbol").GetString().Should().Be("BTC");
+        var study = await _client.GetFromJsonAsync<JsonElement>("/api/charts/study");
+        study.GetProperty("rows")[0].GetProperty("verdict").GetString().Should().NotBeNullOrEmpty();
+
+        _web.Down.Add("data-api.binance.vision");
+        (await _client.GetAsync("/api/charts/ETH")).StatusCode.Should().Be(HttpStatusCode.BadGateway);
+    }
+
+    [Fact]
     public async Task Faellt_eine_Quelle_aus_bleiben_die_anderen_und_die_Stoerung_wird_genannt()
     {
         _web.Down.Add("community-api.coinmetrics.io");

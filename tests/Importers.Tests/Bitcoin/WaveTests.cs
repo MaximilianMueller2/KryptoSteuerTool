@@ -2,8 +2,8 @@ using KryptoSteuer.Application.Bitcoin;
 
 namespace KryptoSteuer.Importers.Tests.Bitcoin;
 
-/// <summary>Wendepunkte, Elliott-Wellen und Chartmuster an gezeichneten Verläufen.</summary>
-public class WavesAndPatternsTests
+/// <summary>Wendepunkte und Elliott-Wellen an gezeichneten Verläufen.</summary>
+public class WaveTests
 {
     private static readonly DateOnly Start = new(2020, 1, 1);
 
@@ -75,39 +75,5 @@ public class WavesAndPatternsTests
         open.Cases.Should().Be(1);
         open.Hits.Should().Be(1);
         open.Chance.Should().BeInRange(0.3, 0.8);
-    }
-
-    [Fact]
-    public void Doppeltop_zaehlt_ab_dem_Bruch_der_Zwischentiefs()
-    {
-        var closes = Path([150, 100, 200, 160, 201, 120, .. Enumerable.Repeat(110d, 8)]);
-
-        var top = ChartPatterns.Find(closes, Start).Should().ContainSingle(e => e.Kind == PatternKind.DoubleTop).Subject;
-
-        top.Up.Should().BeFalse();
-        top.Price.Should().BeLessThan(160);
-        closes[top.Day.DayNumber - Start.DayNumber - 1].Should().BeGreaterThanOrEqualTo(160);
-        top.Change.Should().BeNegative();
-        var stats = ChartPatterns.Analyze(closes, Start).Single(s => s.Kind == PatternKind.DoubleTop);
-        (stats.Cases, stats.Right).Should().Be((1, 1));
-        stats.Usual.Should().BeInRange(0, 1);
-    }
-
-    [Fact]
-    public void Umgekehrte_Schulter_Kopf_Schulter_weist_nach_oben()
-    {
-        var events = ChartPatterns.Find(Path(200, 120, 150, 100, 151, 121, 200), Start);
-
-        events.Should().Contain(e => e.Kind == PatternKind.InverseHeadAndShoulders && e.Up && e.Price > 151);
-        events.Should().NotContain(e => e.Kind == PatternKind.HeadAndShoulders);
-    }
-
-    [Fact]
-    public void Frische_Muster_haben_noch_kein_Ergebnis_und_zaehlen_nicht_mit()
-    {
-        var stats = ChartPatterns.Analyze(Path(150, 100, 200, 160, 201, 140), Start).Single(s => s.Kind == PatternKind.DoubleTop);
-
-        stats.Cases.Should().Be(0);
-        stats.Last.Change.Should().BeNull();
     }
 }

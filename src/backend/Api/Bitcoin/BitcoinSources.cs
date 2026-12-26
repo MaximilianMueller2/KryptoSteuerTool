@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
+using KryptoSteuer.Api.Charting;
 using KryptoSteuer.Application.Bitcoin;
+using KryptoSteuer.Application.Charting;
 
 namespace KryptoSteuer.Api.Bitcoin;
 
@@ -188,6 +190,7 @@ public static class BitcoinSourceExtensions
         services.AddScoped(sp => new BinanceBitcoin(Client(sp, "btc-binance"), sp.GetRequiredService<TimeProvider>()));
         services.AddScoped<IMarketSeriesSource>(sp => sp.GetRequiredService<BinanceBitcoin>());
         services.AddScoped<IBitcoinTicker>(sp => sp.GetRequiredService<BinanceBitcoin>());
+        services.AddScoped<ICandleSource>(sp => new BinanceCandles(Client(sp, "btc-binance"), sp.GetRequiredService<TimeProvider>()));
         services.AddScoped<IMarketSeriesSource>(sp => new FearGreedIndex(Client(sp, "btc-fear-greed"), sp.GetRequiredService<TimeProvider>()));
         services.AddScoped<IMarketSeriesSource>(sp => new FredRate(Client(sp, "btc-fred")));
         services.AddScoped<IOpenInterestSource>(sp => new OkxOpenInterest(Client(sp, "btc-okx"), Client(sp, "btc-binance"), sp.GetRequiredService<TimeProvider>()));

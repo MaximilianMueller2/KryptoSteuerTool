@@ -24,6 +24,7 @@
     <h2 i18n="@@fc.charting">Charttechnik</h2>
     <p class="muted" i18n="@@fc.chartingIntro">Muster im Kursverlauf, auf die viele Anleger schauen. Auch hier steht dabei, wie oft sie bisher stimmten.</p>
   </header>
+  <ks-chart-outlook />
   <section class="panel">
     <h2 i18n="@@fc.waves">Elliott-Wellen</h2>
     @if (v.waves.length === 0) {
@@ -36,8 +37,6 @@
       <p i18n="@@fc.waveHelp">Nach Ralph Elliott laufen Trends in fünf Wellen: 1, 3 und 5 mit dem Trend, 2 und 4 dagegen. Von Hand gezählt sieht jeder etwas anderes. Die App zählt deshalb nur, was drei Regeln erfüllt: Welle 2 läuft nicht hinter den Beginn von Welle 1 zurück, Welle 3 ist nicht die kürzeste, Welle 4 überschneidet Welle 1 nicht. Ziel und Grenze stehen vorher fest, und jede frühere Lage dieser Art zählt mit, vom Tag an, an dem sie erkennbar war. Die App prüft vier Größen von Bewegungen und drei Lagen; dass eine davon gut aussieht, kann auch daran liegen.</p>
     </details>
   </section>
-
-  <ks-pattern-table [patterns]="v.patterns" />
 } @else if (!loading()) {
   <div class="banner error" role="alert"><mat-icon>cloud_off</mat-icon><span class="grow" i18n="@@fc.empty">Für eine Prognose fehlen die Kurse der letzten vier Jahre, und die Quelle ist gerade nicht erreichbar.</span><button matButton (click)="load()" i18n="@@app.retry">Erneut versuchen</button></div>
 }

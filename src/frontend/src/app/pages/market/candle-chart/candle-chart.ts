@@ -1,0 +1,311 @@
+import { AfterViewInit, Component, DestroyRef, ElementRef, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { ChartPattern, ChartView, TurnZone } from '../../../core/api/chart-api';
+import { ChartNavigator } from '../../../core/charts/chart-navigator/chart-navigator';
+import { formatNumber, formatPrice, linearTicks } from '../../../core/charts/scales';
+import { Span, clampSpan } from '../../../core/charts/span';
+import { SpanGestures } from '../../../core/charts/span-gestures';
+import { PATTERNS, isOpen, patternKey } from '../chart-readings';
+
+/** Was sich über den Kerzen einblenden lässt. */
+export type Layer = 'structure' | 'patterns' | 'zones' | 'levels' | 'signals' | 'past';
+
+const PAD = { top: 16, right: 74, bottom: 26, left: 8 };
+const HEIGHT = 440;
+/** Platz rechts vom letzten Kurs, in Kerzen, für Ziele und laufende Zonen. */
+const AHEAD = 8;
+const SHOWN = 160;
+/** Unter diesem Abstand werden mehrere Kerzen zu einer zusammengefasst. */
+const MIN_STEP = 3;
+const LINE = 13;
+const LETTER = 6.6;
+
+interface Label { x: number; y: number; text: string; anchor: 'start' | 'middle' | 'end'; strong?: boolean }
+
+const seconds = { '1h': 3600, '4h': 14_400, '1d': 86_400, '1w': 604_800 } as const;
+const hourly = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const hourlyLong = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const daily = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit', timeZone: 'UTC' });
+
+/** Kerzen mit Struktur, Mustern, Zonen und Signalen. Bedienung wie bei den übrigen Schaubildern. */
+@Component({
+  selector: 'ks-candle-chart',
+  imports: [ChartNavigator, MatButtonToggleModule],
+  templateUrl: './candle-chart.html',
+  styleUrl: './candle-chart.scss',
+})
+export class CandleChart implements AfterViewInit {
+  readonly view = input.required<ChartView>();
+  readonly label = input.required<string>();
+  readonly layers = input.required<ReadonlySet<Layer>>();
+  /** Hervorgehobenes Muster mit Ziel und Stopp; der Ausschnitt springt dorthin. */
+  readonly selected = input<ChartPattern | null>(null);
+
+  private readonly box = viewChild.required<ElementRef<HTMLElement>>('box');
+  private readonly destroyRef = inject(DestroyRef);
+  protected readonly width = signal(720);
+  protected readonly tableOpen = signal(false);
+  protected readonly pad = PAD;
+  protected readonly height = HEIGHT;
+  protected readonly bottom = HEIGHT - PAD.bottom;
+  protected readonly presets = [{ count: 80, name: '80' }, { count: SHOWN, name: '160' }, { count: 400, name: '400' }, { count: null, name: 'Alle' }];
+
+  private readonly last = computed(() => this.view().candles.close.length - 1);
+  protected readonly closes = computed(() => this.view().candles.close);
+  protected readonly bounds = computed<Span>(() => ({ from: 0, to: this.last() + AHEAD }));
+  /** Eigener Ausschnitt; ein Wechsel von Coin, Zeitebene oder Muster setzt ihn zurück, neue Kurse nicht. */
+  private readonly choice = linkedSignal<string, { count: number | null } | { span: Span }>({
+    source: () => `${this.view().symbol}|${this.view().timeframe}|${this.key(this.selected())}`,
+    computation: () => {
+      const p = this.selected();
+      if (!p) return { count: SHOWN };
+      const room = Math.max(20, Math.round((p.known - p.start) * 0.6));
+      return { span: { from: p.start - room, to: (p.exit ?? this.last()) + room } };
+    },
+  });
+  protected readonly preset = computed(() => {
+    const c = this.choice();
+    return 'span' in c ? undefined : c.count;
+  });
+  protected readonly span = computed<Span>(() => {
+    const [c, bounds] = [this.choice(), this.bounds()];
+    return 'span' in c ? clampSpan(c.span, bounds) : c.count === null ? bounds : clampSpan({ from: bounds.to - c.count, to: bounds.to }, bounds);
+  });
+
+  private readonly plotWidth = computed(() => Math.max(50, this.width() - PAD.left - PAD.right));
+  protected readonly gestures = new SpanGestures({
+    span: () => this.span(), bounds: () => this.bounds(), enabled: () => true, indexAt: (x) => this.indexAt(x), x: (i) => this.x(i), pick: (s) => this.pick(s), reset: () => this.zoom(SHOWN),
+  });
+
+  protected zoom(count: number | null): void {
+    this.choice.set({ count });
+  }
+
+  protected pick(span: Span): void {
+    this.choice.set({ span: clampSpan(span, this.bounds()) });
+  }
+
+  /** Kerzen im Ausschnitt, bei Platzmangel zusammengefasst. */
+  private readonly bars = computed(() => {
+    const c = this.view().candles;
+    const { from, to } = this.span();
+    const size = Math.max(1, Math.ceil(((to - from + 1) * MIN_STEP) / this.plotWidth()));
+    const bars: { at: number; open: number; high: number; low: number; close: number; volume: number }[] = [];
+    for (let i = from; i <= Math.min(to, this.last()); i += size) {
+      const end = Math.min(i + size - 1, to, this.last());
+      const bar = { at: (i + end) / 2, open: c.open[i], high: c.high[i], low: c.low[i], close: c.close[end], volume: 0 };
+      for (let j = i; j <= end; j++) {
+        bar.high = Math.max(bar.high, c.high[j]);
+        bar.low = Math.min(bar.low, c.low[j]);
+        bar.volume += c.volume[j];
+      }
+      bars.push(bar);
+    }
+    return bars;
+  });
+
+  private readonly domain = computed<[number, number]>(() => {
+    let min = Math.min(...this.bars().map((b) => b.low));
+    let max = Math.max(...this.bars().map((b) => b.high));
+    const range = max - min || max * 0.01;
+    const p = this.selected();
+    // Ziel und Stopp gehören ins Bild, solange die Kerzen dabei lesbar bleiben.
+    for (const v of [p?.target, p?.stop]) {
+      if (!v) continue;
+      min = Math.min(min, Math.max(v, min - range));
+      max = Math.max(max, Math.min(v, max + range));
+    }
+    return [min - range * 0.08, max + range * 0.08];
+  });
+
+  protected x(index: number): number {
+    const { from, to } = this.span();
+    return PAD.left + ((index - from) / Math.max(1, to - from)) * this.plotWidth();
+  }
+
+  protected y(price: number): number {
+    const [min, max] = this.domain();
+    return this.bottom - ((price - min) / (max - min)) * (this.bottom - PAD.top);
+  }
+
+  private readonly step = computed(() => this.plotWidth() / Math.max(1, this.bars().length + AHEAD));
+
+  /** Je ein Pfad für steigende und fallende Kerzen; steigende sind hohl, damit die Richtung nicht nur an der Farbe hängt. */
+  protected readonly bodies = computed(() => {
+    const half = Math.max(1, Math.min(9, this.step() * 0.35));
+    const paths = { up: '', down: '' };
+    for (const b of this.bars()) {
+      const [x, open, close] = [this.x(b.at), this.y(b.open), this.y(b.close)];
+      const [top, low] = [Math.min(open, close), Math.max(open, close, Math.min(open, close) + 1)];
+      const f = (v: number) => v.toFixed(1);
+      paths[b.close >= b.open ? 'up' : 'down'] += `M${f(x)},${f(this.y(b.high))}V${f(top)}M${f(x)},${f(low)}V${f(this.y(b.low))}M${f(x - half)},${f(top)}H${f(x + half)}V${f(low)}H${f(x - half)}Z`;
+    }
+    return { ...paths, hollow: half >= 2 };
+  });
+
+  protected readonly volume = computed(() => {
+    const max = Math.max(...this.bars().map((b) => b.volume)) || 1;
+    const half = Math.max(1, Math.min(9, this.step() * 0.35));
+    return this.bars().map((b) => `M${(this.x(b.at) - half).toFixed(1)},${this.bottom}v${(-(b.volume / max) * 56).toFixed(1)}h${(2 * half).toFixed(1)}V${this.bottom}Z`).join('');
+  });
+
+  protected readonly yTicks = computed(() => linearTicks(...this.domain(), 6).map((v) => ({ y: this.y(v), label: this.axis(v) })));
+  protected readonly xTicks = computed(() => {
+    const { from, to } = this.span();
+    const count = Math.max(2, Math.floor(this.plotWidth() / 110));
+    const step = Math.max(1, Math.ceil((to - from) / count));
+    const ticks: { x: number; label: string }[] = [];
+    for (let i = Math.ceil(from / step) * step; i <= to; i += step) ticks.push({ x: this.x(i), label: this.time(i, false) });
+    return ticks.filter((t) => t.x > PAD.left + 36 && t.x < this.width() - PAD.right - 30);
+  });
+
+  protected readonly now = computed(() => ({ y: this.y(this.view().price), label: this.axis(this.view().price), up: (this.bars().at(-1)?.close ?? 0) >= (this.bars().at(-1)?.open ?? 0) }));
+
+  protected readonly levels = computed(() => {
+    if (!this.layers().has('levels')) return [];
+    return this.view().levels.map((l) => ({ y: this.y(l.price), label: `${l.isSupport ? 'Support' : 'Resistance'} · ${l.touches}×` })).filter((l) => l.y > PAD.top && l.y < this.bottom);
+  });
+
+  protected readonly zones = computed(() => {
+    if (!this.layers().has('zones')) return [];
+    const [end, last] = [this.span().to, this.last()];
+    return this.view().zones.filter((z) => (z.broken === null || this.layers().has('past')) && this.zoneEnd(z, last) >= this.span().from && z.from <= end).map((z) => {
+      const x = Math.max(PAD.left, this.x(z.from - 0.5));
+      const right = Math.min(this.x(this.zoneEnd(z, last) + 0.5), this.width() - PAD.right);
+      return { x, width: Math.max(4, right - x), y: this.y(z.high), height: Math.max(4, this.y(z.low) - this.y(z.high)), top: z.isTop, broken: z.broken !== null, label: z.isTop ? 'Top Zone' : 'Bottom Zone' };
+    });
+  });
+
+  protected readonly structure = computed(() => {
+    if (!this.layers().has('structure')) return null;
+    const { from, to } = this.span();
+    const all = this.view().swings;
+    const points = all.filter((s, i) => (all[i + 1]?.index ?? s.index) >= from && (all[i - 1]?.index ?? s.index) <= to).map((s) => ({ ...s, x: this.x(s.index), y: this.y(s.price) }));
+    // Namen erst, wenn zwischen den Wendepunkten genug Platz ist.
+    const roomy = points.length < 2 || this.plotWidth() / points.length >= 24;
+    return {
+      path: points.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(''),
+      labels: roomy ? points.filter((p) => p.label && p.index >= from && p.index <= to).map((p) => ({ x: p.x, y: p.isTop ? p.y - 6 : p.y + 14, label: p.label! })) : [],
+    };
+  });
+
+  protected readonly shapes = computed(() => {
+    const chosen = this.selected();
+    const { from, to } = this.span();
+    const list = this.layers().has('patterns') ? this.view().patterns.filter((p) => isOpen(p) || this.layers().has('past')) : [];
+    const key = this.key(chosen);
+    return [...list.filter((p) => this.key(p) !== key), ...(chosen ? [chosen] : [])].filter((p) => p.start <= to && (p.exit ?? p.entry ?? p.known) >= from).map((p) => ({
+      key: this.key(p), strong: p === chosen, name: PATTERNS[p.id].name,
+      lines: p.outline.map((line) => line.map((o, i) => `${i ? 'L' : 'M'}${this.x(o.index).toFixed(1)},${this.y(o.price).toFixed(1)}`).join('')),
+      points: p.outline.flat().map((o) => ({ x: this.x(o.index), y: this.y(o.price), label: o.label })),
+      entry: p.entry !== null ? { x: this.x(p.entry), y: this.y(this.view().candles.close[p.entry]), up: p.up } : null,
+    }));
+  });
+
+  /** Ziel und Stopp des gewählten Musters. */
+  protected readonly plan = computed(() => {
+    const p = this.selected();
+    if (!p || p.up === null) return [];
+    const x = Math.max(PAD.left, this.x(p.entry ?? p.known));
+    return [{ price: p.target, name: 'Ziel', good: true }, { price: p.stop, name: 'Stopp', good: false }].filter((l) => l.price !== null)
+      .map((l) => ({ ...l, x, y: this.y(l.price!), label: `${l.name} ${formatPrice(l.price!)}` })).filter((l) => l.y >= PAD.top - 4 && l.y <= this.bottom);
+  });
+
+  /** Alle Beschriftungen, wichtige zuerst; was eine frühere überdecken würde, fällt weg. */
+  protected readonly labels = computed(() => {
+    const right = this.width() - PAD.right;
+    const shapes = [...this.shapes()].reverse();
+    const all: Label[] = [
+      ...this.plan().map((p) => ({ x: right - 4, y: p.y - 5, text: p.label, anchor: 'end' as const, strong: true })),
+      ...shapes.filter((s) => s.strong).flatMap((s) => s.points.filter((p) => p.label).map((p) => ({ x: p.x, y: p.y - 8, text: p.label!, anchor: 'middle' as const, strong: true }))),
+      ...shapes.map((s) => {
+        const seen = s.points.filter((p) => p.x >= PAD.left && p.x <= right);
+        const peak = (seen.length ? seen : s.points).reduce((a, b) => (b.y < a.y ? b : a));
+        return { x: peak.x, y: Math.max(12, peak.y - 20), text: s.name, anchor: 'middle' as const, strong: true };
+      }),
+      ...this.zones().map((z) => ({ x: z.x + 2, y: Math.max(12, z.y - 5), text: z.label, anchor: 'start' as const })),
+      ...this.levels().map((l) => ({ x: PAD.left + 4, y: l.y - 4, text: l.label, anchor: 'start' as const })),
+      ...(this.structure()?.labels ?? []).map((l) => ({ x: l.x, y: l.y, text: l.label, anchor: 'middle' as const })),
+    ];
+    const taken: { left: number; right: number; y: number }[] = [];
+    return all.filter((l) => {
+      const width = l.text.length * LETTER;
+      if (l.strong && l.anchor === 'middle') l.x = Math.min(right - width / 2, Math.max(PAD.left + width / 2, l.x));
+      const left = l.x - { start: 0, middle: width / 2, end: width }[l.anchor];
+      if (left + width < PAD.left || left > right || taken.some((t) => left < t.right && left + width > t.left && Math.abs(t.y - l.y) < LINE)) return false;
+      taken.push({ left, right: left + width, y: l.y });
+      return true;
+    });
+  });
+
+  protected readonly signals = computed(() => {
+    if (!this.layers().has('signals')) return [];
+    const { from, to } = this.span();
+    const c = this.view().candles;
+    return this.view().signals.filter((s) => s.up !== null && s.at >= from && s.at <= to).map((s) => {
+      const [x, y] = [this.x(s.at), s.up ? this.y(c.low[s.at]) + 8 : this.y(c.high[s.at]) - 8];
+      return { up: s.up, path: `M${x.toFixed(1)},${y.toFixed(1)}l4,${s.up ? 7 : -7}h-8Z` };
+    });
+  });
+
+  protected readonly tip = computed(() => {
+    const index = this.gestures.hover();
+    const c = this.view().candles;
+    if (index === null || index < this.span().from || index > Math.min(this.span().to, this.last())) return null;
+    const x = this.x(index);
+    const change = (c.close[index] / c.open[index] - 1) * 100;
+    const notes = [
+      ...this.view().signals.filter((s) => index >= s.first && index <= s.at).map((s) => PATTERNS[s.id].name),
+      ...this.view().swings.filter((s) => s.index === index && s.label).map((s) => ({ HH: 'Higher High', HL: 'Higher Low', LH: 'Lower High', LL: 'Lower Low' })[s.label!]),
+      ...this.view().zones.filter((z) => index >= z.from && index <= z.to).map((z) => (z.isTop ? 'Top Zone' : 'Bottom Zone')),
+    ];
+    return {
+      x, flip: x > this.width() / 2, title: this.time(index, true) + (index === this.last() ? ' (läuft noch)' : ''), notes: [...new Set(notes)],
+      rows: [['Open', c.open[index]], ['High', c.high[index]], ['Low', c.low[index]], ['Close', c.close[index]]].map(([name, v]) => ({ name: name as string, value: formatPrice(v as number) })),
+      change: `${change >= 0 ? '+' : '−'}${formatNumber(Math.abs(change), 2)} %`,
+    };
+  });
+
+  protected readonly table = computed(() => {
+    if (!this.tableOpen()) return [];
+    const c = this.view().candles;
+    const to = Math.min(this.span().to, this.last());
+    return Array.from({ length: Math.min(100, to - this.span().from + 1) }, (_, i) => to - i).map((i) => ({ time: this.time(i, true), values: [c.open[i], c.high[i], c.low[i], c.close[i]].map(formatPrice) }));
+  });
+
+  ngAfterViewInit(): void {
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = Math.round(entry.contentRect.width);
+      if (width > 0) this.width.set(width);
+    });
+    observer.observe(this.box().nativeElement);
+    this.destroyRef.onDestroy(() => observer.disconnect());
+  }
+
+  protected readonly dayLabel = (index: number): string => this.time(index, true);
+
+  /** Stunden in der Zeit des Geräts, Tage und Wochen in UTC wie an der Börse. */
+  private time(index: number, long: boolean): string {
+    const { timeframe, candles } = this.view();
+    const at = new Date((candles.time[0] + Math.max(0, index) * seconds[timeframe]) * 1000);
+    return seconds[timeframe] >= 86_400 ? daily.format(at) : (long ? hourlyLong : hourly).format(at);
+  }
+
+  private readonly axis = (v: number): string => formatPrice(v).replace('\u00a0$', '');
+
+  private zoneEnd(z: TurnZone, last: number): number {
+    // Eine offene Zone gilt weiter, bis der Kurs sie verlässt.
+    return z.confirmed ?? z.broken ?? (last - z.to <= 20 ? last + AHEAD : z.to);
+  }
+
+  private key(p: ChartPattern | null): string {
+    return p ? patternKey(p) : '';
+  }
+
+  private indexAt(clientX: number): number {
+    const left = this.box().nativeElement.getBoundingClientRect().left;
+    const { from, to } = this.span();
+    return from + Math.min(1, Math.max(0, (clientX - left - PAD.left) / this.plotWidth())) * (to - from);
+  }
+}

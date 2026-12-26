@@ -1,0 +1,39 @@
+<section class="panel">
+  <h2 i18n="@@co.title">Boden oder Top?</h2>
+  @if (list()) {
+    <p class="reading" data-testid="turn-summary">{{ summary() }}</p>
+    <div class="table-wrap">
+      <table class="data narrow">
+        <thead><tr><th scope="col" i18n="@@co.candle">Kerzen</th><th scope="col">Trend</th><th scope="col" i18n="@@co.bottom">Boden</th><th scope="col">Top</th><th scope="col" class="num optional">Support</th><th scope="col" class="num optional">Resistance</th></tr></thead>
+        <tbody>
+          @for (r of rows(); track r.id) {
+            <tr data-testid="turn-row">
+              <th scope="row">{{ r.name }}@for (z of r.zones; track z) { <span class="zone">{{ z }}</span> }</th>
+              <td><span class="trend" [class]="r.trend.state"><mat-icon inline aria-hidden="true">{{ r.trend.icon }}</mat-icon>{{ r.trend.name }}</span></td>
+              <td><span class="count" [class.reached]="r.bottom >= needed">{{ r.bottom }}&nbsp;<ng-container i18n="@@co.of">von 6</ng-container></span></td>
+              <td><span class="count" [class.reached]="r.top >= needed">{{ r.top }}&nbsp;<ng-container i18n="@@co.of">von 6</ng-container></span></td>
+              <td class="num optional">{{ r.support }}</td><td class="num optional">{{ r.resistance }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="muted small" i18n="@@co.signs">Gezählt werden sechs Anzeichen, zum Beispiel lange Dochte, eine Volumenspitze oder ein Kurs, an dem es schon oft drehte. Ab vier spricht die App von einer Zone.</p>
+
+    <h3 i18n="@@co.patterns">Muster, die gerade laufen</h3>
+    @if (patterns().length === 0) { <p i18n="@@co.none">Gerade ist auf keiner Zeitebene ein Muster unterwegs.</p> }
+    <ul>
+      @for (p of patterns(); track $index) {
+        <li data-testid="open-pattern"><mat-icon inline aria-hidden="true" [class]="p.up === null ? '' : p.up ? 'up' : 'down'">{{ p.up === null ? 'swap_vert' : p.up ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
+          <span class="grow"><strong>{{ p.name }}</strong>&ngsp;<span class="muted">{{ p.timeframe }}</span><span class="about">{{ p.reading }}</span></span>
+          <span class="rate muted">{{ p.verdict }}@if (p.rate) { <br />{{ p.rate }} }</span></li>
+      }
+    </ul>
+    <p class="muted" i18n="@@co.effect">Die Kursspannen oben verschiebt das nicht: In der Rückrechnung ließ sich für fast kein Muster ein Vorteil gegenüber dem Zufall belegen. Sie helfen eher, sinnvolle Kurse für Ziel und Stopp zu finden.</p>
+    <a routerLink="/markt/indikatoren" class="to-chart"><ng-container i18n="@@co.open">Im Kerzenchart ansehen</ng-container></a>
+  } @else if (failed()) {
+    <p i18n="@@co.failed" data-testid="chart-failed">Die Kerzen von Binance sind gerade nicht erreichbar. Die übrige Prognose ist davon nicht betroffen.</p>
+  } @else {
+    <p class="muted" role="status" i18n="@@co.loading">Der Chart wird ausgewertet …</p>
+  }
+</section>

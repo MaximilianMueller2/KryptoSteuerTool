@@ -11,8 +11,8 @@
 }
 <div class="box" #box>
   <svg [attr.width]="width()" [attr.height]="height()" [attr.viewBox]="'0 0 ' + width() + ' ' + height()" role="img" [attr.aria-label]="label()" tabindex="0"
-    (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up($event)" (pointercancel)="release($event)" (pointerleave)="leave($event)" (dblclick)="reset()"
-    (wheel)="wheel($event)" (blur)="hover.set(null)" (keydown)="key($event)">
+    (pointerdown)="gestures.down($event)" (pointermove)="gestures.move($event)" (pointerup)="gestures.up($event)" (pointercancel)="gestures.release($event)" (pointerleave)="gestures.leave($event)" (dblclick)="choice.set(null)"
+    (wheel)="gestures.wheel($event)" (blur)="gestures.hover.set(null)" (keydown)="gestures.key($event)">
     @for (a of areaPaths(); track a.name) { <path class="area" [attr.d]="a.path" [style.fill]="a.color" /> }
     @for (t of yTicks(); track t.label) {
       <line class="grid" [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="t.y" [attr.y2]="t.y" />
@@ -33,7 +33,7 @@
       <circle class="mark" [class.top]="m.top" [attr.cx]="m.x" [attr.cy]="m.y" r="5" />
       <text class="name" [attr.x]="m.tx" [attr.y]="m.top ? m.y - 10 : m.y + 20" [attr.text-anchor]="m.anchor">{{ m.label }}</text>
     }
-    @if (selection(); as s) { <rect class="selection" [attr.x]="s.x" [attr.y]="pad.top" [attr.width]="s.width" [attr.height]="bottom() - pad.top" /> }
+    @if (gestures.selection(); as s) { <rect class="selection" [attr.x]="s.x" [attr.y]="pad.top" [attr.width]="s.width" [attr.height]="bottom() - pad.top" /> }
     @if (tip(); as t) {
       <line class="cross" [attr.x1]="t.x" [attr.x2]="t.x" [attr.y1]="pad.top" [attr.y2]="bottom()" />
       @for (r of t.rows; track r.name) { <circle class="dot" [attr.cx]="t.x" [attr.cy]="r.y" r="4" [style.fill]="r.color" /> }
