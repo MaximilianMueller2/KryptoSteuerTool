@@ -27,6 +27,8 @@ public static class DependencyInjection
         services.AddScoped<Ledger.LedgerService>();
         services.AddScoped<Imports.BatchImportService>();
         services.AddScoped<TaxReturns.TaxReturnService>();
+        services.AddSingleton<Bitcoin.BitcoinRefreshState>();
+        services.AddScoped<Bitcoin.BitcoinService>();
         return services;
     }
 }

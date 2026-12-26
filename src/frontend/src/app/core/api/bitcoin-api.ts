@@ -1,0 +1,59 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+
+export interface DayValue { day: string; value: number }
+export interface DateRange { from: string; to: string }
+export interface DayRange { min: number; max: number }
+export interface CycleExtreme { day: string; price: number; isTop: boolean; confirmed: boolean }
+
+export type LineName = 'day50' | 'day200' | 'week200' | 'week20' | 'week21' | 'year2' | 'year2x5' | 'pi111' | 'pi350x2' | 'strength';
+
+export interface BitcoinView {
+  /** Tag des ersten Kurses; danach folgt jeder Kalendertag. */
+  start: string | null;
+  closes: number[];
+  filledDays: number;
+  price: { usd: number; eur: number | null; change24h: number | null; atUtc: string } | null;
+  lines: Record<LineName, (number | null)[]>;
+  /** log10(Kurs) = intercept + slope · log10(Tage seit 09.01.2009); edges sind die Bandgrenzen dazu. */
+  rainbow: { slope: number; intercept: number; edges: number[] } | null;
+  rainbowPosition: number | null;
+  extremes: CycleExtreme[];
+  halvings: string[];
+  theory: { halvingToTop: DayRange | null; topToLow: DayRange | null; nextHalving: string; nextLow: DateRange | null; nextTop: DateRange | null };
+  piCrosses: string[];
+  fearGreed: DayValue[];
+  fedRate: DayValue[];
+  gauge: { value: number; rainbow: number | null; twoYear: number | null; fearGreed: number | null } | null;
+  sources: { id: string; provider: string; website: string; checkedAtUtc: string | null; error: string | null }[];
+}
+
+export interface LiquidationLevel { from: number; to: number; longUsd: number; shortUsd: number }
+export interface LiquidationView {
+  price: number;
+  fromUtc: string;
+  toUtc: string;
+  levels: LiquidationLevel[];
+  leverages: { factor: number; share: number }[];
+}
+
+@Injectable({ providedIn: 'root' })
+export class BitcoinApi {
+  private readonly http = inject(HttpClient);
+
+  /** Gespeicherter Stand, ohne Internet. */
+  view(): Observable<BitcoinView> {
+    return this.http.get<BitcoinView>('/api/bitcoin');
+  }
+
+  /** Lädt fällige Marktdaten nach und liefert den neuen Stand. */
+  refresh(): Observable<BitcoinView> {
+    return this.http.post<BitcoinView>('/api/bitcoin/refresh', {});
+  }
+
+  /** `null`, wenn die Börse zu wenig Daten liefert. */
+  liquidations(): Observable<LiquidationView | null> {
+    return this.http.get<LiquidationView | null>('/api/bitcoin/liquidations');
+  }
+}

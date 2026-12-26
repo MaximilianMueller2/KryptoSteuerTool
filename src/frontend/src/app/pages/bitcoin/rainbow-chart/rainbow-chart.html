@@ -1,0 +1,9 @@
+<ks-chart-card heading="Rainbow Chart" [reading]="reading()" i18n-heading="@@btc.rainbow"
+  i18n-help="@@btc.rainbowHelp"
+  help="Die Bänder folgen dem langfristigen Wachstum, berechnet aus allen Tageskursen seit 2010. Unten war Bitcoin im Rückblick günstig, oben teuer. Die Grenzen verschieben sich mit jedem neuen Tag leicht, und nichts garantiert, dass der Kurs dem Bogen weiter folgt. Der Verlauf rechts vom letzten Kurs ist die Fortschreibung der Bänder, keine Prognose.">
+  <ks-time-chart label="Rainbow Chart: Bitcoin-Kurs in neun Bewertungsbändern" [lines]="lines()" [areas]="areas()" [start]="view().start" [from]="from()" [to]="to()" [log]="true"
+    [height]="420" [axisFormat]="axis" [note]="note()" />
+  <ul class="bands">
+    @for (b of bands; track b.name) { <li [class.now]="b.name === current()"><span [style.background]="b.color"></span>{{ b.name }}</li> }
+  </ul>
+</ks-chart-card>

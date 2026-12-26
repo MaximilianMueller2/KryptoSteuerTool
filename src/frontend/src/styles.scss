@@ -19,6 +19,25 @@ html {
   // Statusfarben, in hell und dunkel gut lesbar (Text und Symbole).
   --ks-ok: light-dark(#2e7d32, #66bb6a);
   --ks-warn: light-dark(#8a5200, #ffb74d);
+
+  // Schaubilder: Linienfarben in fester Reihenfolge (auch bei Farbfehlsichtigkeit unterscheidbar), Kurs in Schriftfarbe.
+  --ks-price: var(--mat-sys-on-surface);
+  --ks-c1: light-dark(#257de0, #338ced);
+  --ks-c2: light-dark(#f47230, #e76624);
+  --ks-c3: light-dark(#00b894, #00a888);
+  // Rainbow Chart von „Ausverkauf“ (blau) bis „Blase“ (rot).
+  --ks-r0: #3f5fd0;
+  --ks-r1: #3a8fd6;
+  --ks-r2: #2fb0a8;
+  --ks-r3: #4fbb6a;
+  --ks-r4: #a3cc52;
+  --ks-r5: #ecd24a;
+  --ks-r6: #f3ac3d;
+  --ks-r7: #ee7a37;
+  --ks-r8: #dc4437;
+  // Zyklushoch (überhitzt) und Zyklustief (Kapitulation), wie Bulle und Bär in der Spirale.
+  --ks-high: light-dark(#0f7b5f, #35c39a);
+  --ks-low: light-dark(#a3231b, #e5584a);
 }
 
 body {

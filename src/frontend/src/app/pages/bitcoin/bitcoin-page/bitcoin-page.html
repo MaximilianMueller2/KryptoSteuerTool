@@ -1,0 +1,60 @@
+<header class="page-head">
+  <h1 i18n="@@btc.title">Bitcoin</h1>
+  <p i18n="@@btc.intro">Wo steht Bitcoin im Zyklus? Zu jedem Schaubild steht ein Satz, was es gerade zeigt. Alles sind Rückblicke und Schätzungen, keine Anlageempfehlung.</p>
+</header>
+
+@if (ready() && broken().length > 0) {
+  <div class="banner warn" role="status" data-testid="btc-broken">
+    <mat-icon>cloud_off</mat-icon>
+    <span class="grow"><ng-container i18n="@@btc.broken">Gerade nicht erreichbar:</ng-container>&ngsp;{{ broken().join(', ') }}.&ngsp;<ng-container i18n="@@btc.stale">Du siehst dort den letzten gespeicherten Stand.</ng-container></span>
+    <button matButton (click)="refresh()" [disabled]="loading()" i18n="@@app.retry">Erneut versuchen</button>
+  </div>
+}
+
+@if (view(); as v) {
+  @if (ready()) {
+    <ks-key-figures [view]="v" />
+    <nav class="jump" aria-label="Schaubilder" i18n-aria-label="@@btc.jump">
+      <button matButton (click)="scrollTo('zyklus')" i18n="@@btc.navCycle">Zyklus</button>
+      <button matButton (click)="scrollTo('bewertung')" i18n="@@btc.navValue">Bewertung und Trend</button>
+      <button matButton (click)="scrollTo('stimmung')" i18n="@@btc.navMood">Stimmung und Zinsen</button>
+      <button matButton (click)="scrollTo('hebel')" i18n="@@btc.navLeverage">Liquidationen</button>
+    </nav>
+
+    <div id="zyklus" class="group"><ks-cycle-spiral [view]="v" /><ks-cycle-comparison [view]="v" /></div>
+
+    <div id="bewertung" class="group">
+      <div class="range">
+        <span class="muted" i18n="@@btc.range">Zeitraum</span>
+        <mat-button-toggle-group [value]="range()" (change)="range.set($event.value)" hideSingleSelectionIndicator aria-label="Zeitraum" i18n-aria-label="@@btc.range">
+          <mat-button-toggle value="1" i18n="@@btc.year1">1 Jahr</mat-button-toggle>
+          <mat-button-toggle value="4" i18n="@@btc.year4">4 Jahre</mat-button-toggle>
+          <mat-button-toggle value="all" data-testid="range-all" i18n="@@btc.all">Alles</mat-button-toggle>
+        </mat-button-toggle-group>
+      </div>
+      @if (v.rainbow) { <ks-rainbow-chart [view]="v" [range]="range()" /> }
+      <ks-trend-charts [view]="v" [range]="range()" />
+    </div>
+
+    <div id="stimmung" class="group">
+      @if (v.fearGreed.length > 0) { <ks-fear-greed [view]="v" [range]="range()" /> }
+      @if (v.fedRate.length > 0) { <ks-fed-rate [view]="v" [range]="range()" /> }
+    </div>
+    <div id="hebel" class="group"><ks-liquidation-map /></div>
+
+    <p class="muted small"><ng-container i18n="@@btc.sources">Kursdaten:</ng-container>&ngsp;
+      @for (s of v.sources; track s.id) { @if (s.id.startsWith('btc')) { <a [href]="s.website" target="_blank" rel="noopener noreferrer">{{ s.provider }}</a>&ngsp; } }
+      <ng-container i18n="@@btc.usdt">Tagesschluss in UTC; der Kurs in USDT gilt als US-Dollar.</ng-container>
+    </p>
+  } @else {
+    <div class="banner error" role="alert" data-testid="btc-empty">
+      <mat-icon>cloud_off</mat-icon>
+      <span class="grow" i18n="@@btc.empty">Es gibt noch keine Kursdaten, und die Quellen sind gerade nicht erreichbar. Besteht eine Internetverbindung?</span>
+      <button matButton (click)="refresh()" [disabled]="loading()" i18n="@@app.retry">Erneut versuchen</button>
+    </div>
+  }
+} @else if (failed()) {
+  <div class="banner error" role="alert"><mat-icon>cloud_off</mat-icon><span class="grow" i18n="@@btc.failed">Die Daten konnten nicht geladen werden.</span><button matButton (click)="refresh()" i18n="@@app.retry">Erneut versuchen</button></div>
+} @else {
+  <p class="muted" role="status" i18n="@@btc.first">Marktdaten werden geladen. Beim ersten Mal dauert das einen Moment.</p>
+}

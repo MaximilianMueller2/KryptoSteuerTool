@@ -356,6 +356,24 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                     b.ToTable("Lots");
                 });
 
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.MarketSeriesPoint", b =>
+                {
+                    b.Property<string>("Series")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("numeric(28,8)");
+
+                    b.HasKey("Series", "Day");
+
+                    b.ToTable("MarketSeries", (string)null);
+                });
+
             modelBuilder.Entity("KryptoSteuer.Domain.Ledger.OpeningBalanceDecision", b =>
                 {
                     b.Property<Guid>("Id")

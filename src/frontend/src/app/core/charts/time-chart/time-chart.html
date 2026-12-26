@@ -1,0 +1,54 @@
+@if (legend().length > 1) {
+  <ul class="legend">
+    @for (l of legend(); track l.name) {
+      <li><span class="key" [style.background]="l.color"></span>{{ l.name }}@if (l.value) { &ngsp;<strong>{{ l.value }}</strong> }</li>
+    }
+  </ul>
+}
+<div class="box" #box>
+  <svg [attr.width]="width()" [attr.height]="height()" [attr.viewBox]="'0 0 ' + width() + ' ' + height()" role="img" [attr.aria-label]="label()" tabindex="0"
+    (pointermove)="point($event)" (pointerdown)="point($event)" (pointerleave)="hover.set(null)" (blur)="hover.set(null)" (keydown)="key($event)">
+    @for (a of areaPaths(); track a.name) { <path class="area" [attr.d]="a.path" [style.fill]="a.color" /> }
+    @for (t of yTicks(); track t.label) {
+      <line class="grid" [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="t.y" [attr.y2]="t.y" />
+      <text class="tick" [attr.x]="pad.left - 8" [attr.y]="t.y + 4" text-anchor="end">{{ t.label }}</text>
+    }
+    <line class="axis" [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="bottom()" [attr.y2]="bottom()" />
+    @for (t of xTicks(); track $index) { <text class="tick" [attr.x]="t.x" [attr.y]="bottom() + 18" text-anchor="middle">{{ t.label }}</text> }
+    @for (e of eventLines(); track $index) {
+      <line class="event" [attr.x1]="e.x" [attr.x2]="e.x" [attr.y1]="pad.top" [attr.y2]="bottom()" />
+      <text class="tick" [attr.x]="e.x" [attr.y]="pad.top - 6" text-anchor="middle">{{ e.label }}</text>
+    }
+    @for (g of guideLines(); track g.label) {
+      <line class="guide" [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="g.y" [attr.y2]="g.y" />
+    }
+    @for (l of linePaths(); track l.name) { <path class="line" [attr.d]="l.path" [style.stroke]="l.color" [style.stroke-width]="l.width" /> }
+    @for (g of guideLines(); track g.label) { <text class="name" [attr.x]="pad.left + 6" [attr.y]="g.y - 5">{{ g.label }}</text> }
+    @for (m of markDots(); track $index) {
+      <circle class="mark" [class.top]="m.top" [attr.cx]="m.x" [attr.cy]="m.y" r="5" />
+      <text class="name" [attr.x]="m.tx" [attr.y]="m.top ? m.y - 10 : m.y + 20" [attr.text-anchor]="m.anchor">{{ m.label }}</text>
+    }
+    @if (tip(); as t) {
+      <line class="cross" [attr.x1]="t.x" [attr.x2]="t.x" [attr.y1]="pad.top" [attr.y2]="bottom()" />
+      @for (r of t.rows; track r.name) { <circle class="dot" [attr.cx]="t.x" [attr.cy]="r.y" r="4" [style.fill]="r.color" /> }
+    }
+  </svg>
+  @if (tip(); as t) {
+    <div class="tip" role="status" [style.left.px]="t.flip ? null : t.x + 12" [style.right.px]="t.flip ? width() - t.x + 12 : null">
+      <p class="muted">{{ t.title }}</p>
+      @for (r of t.rows; track r.name) { <p><span class="key" [style.background]="r.color"></span><strong>{{ r.value }}</strong>&ngsp;<span class="muted">{{ r.name }}</span></p> }
+      @if (t.note) { <p>{{ t.note }}</p> }
+    </div>
+  }
+</div>
+<details class="more" (toggle)="tableOpen.set($any($event.target).open)">
+  <summary i18n="@@chart.table">Als Tabelle</summary>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th i18n="@@chart.day">Tag</th>@for (l of lines(); track l.name) { <th class="num">{{ l.name }}</th> }</tr></thead>
+      <tbody>
+        @for (r of table(); track r.label) { <tr><td>{{ r.label }}</td>@for (v of r.values; track $index) { <td class="num">{{ v }}</td> }</tr> }
+      </tbody>
+    </table>
+  </div>
+</details>
