@@ -49,7 +49,6 @@ export class CycleComparison {
       const until = i === 0 ? closes.length : indexOf(this.view(), this.anchors()[i - 1]);
       return { name: `ab ${day.slice(0, 4)}`, color: COLORS[i], width: i === 0 ? 3 : 1.75, values: closes.slice(from, until).map((c) => c / closes[from]) };
     }));
-  protected readonly to = computed(() => Math.max(1, ...this.lines().map((l) => l.values.length - 1)));
   protected readonly reading = computed(() => {
     const [day] = this.anchors();
     if (!day) return '';

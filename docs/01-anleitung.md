@@ -146,7 +146,14 @@ Direkt senden kann die App nicht (siehe `docs/08-steuererklaerung.md`).
 ## 9. Bitcoin
 
 Der Reiter zeigt, wo Bitcoin im Zyklus steht: oben Kurs und Zyklus-Barometer, darunter die Spirale und die Schaubilder. Alles aktualisiert sich von selbst, solange die Seite offen ist.
-„Wie lese ich das?“ erklärt jedes Schaubild. Mit der Steuer hat der Bereich nichts zu tun, und er ist keine Empfehlung. Quellen und Rechenweg: `docs/09-bitcoin.md`.
+„Wie lese ich das?“ erklärt jedes Schaubild. In jedem Schaubild kannst du:
+
+- **filtern:** Klick auf einen Namen in der Legende blendet die Linie aus oder wieder ein.
+- **die Zeitspanne wählen:** Knöpfe von einem Monat bis „Alles“, das Kalendersymbol für eigene Daten.
+- **zoomen:** mit der Maus im Schaubild ziehen, die Griffe der Leiste darunter verschieben, zwei Finger auf dem Handy oder Strg und Mausrad. Mit der Tastatur `+`, `−`, `0`
+  (zurück) und Umschalt + Pfeiltasten. Doppelklick stellt den Anfang wieder her.
+
+Mit der Steuer hat der Bereich nichts zu tun, und er ist keine Empfehlung. Quellen und Rechenweg: `docs/09-bitcoin.md`.
 
 ## 10. Cockpit
 

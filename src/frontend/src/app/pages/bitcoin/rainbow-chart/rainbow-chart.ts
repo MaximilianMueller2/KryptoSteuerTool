@@ -3,7 +3,7 @@ import { BitcoinView } from '../../../core/api/bitcoin-api';
 import { formatUsdShort } from '../../../core/charts/scales';
 import { TimeChart } from '../../../core/charts/time-chart/time-chart';
 import { ChartCard } from '../chart-card/chart-card';
-import { RAINBOW_BANDS, Range, fromIndex, lastIndex, rainbowBand, rainbowEdge } from '../bitcoin-readings';
+import { RAINBOW_BANDS, START_DAYS, lastIndex, rainbowBand, rainbowEdge } from '../bitcoin-readings';
 
 /** So weit laufen die Bänder in die Zukunft. */
 const AHEAD_DAYS = 365;
@@ -16,16 +16,15 @@ const AHEAD_DAYS = 365;
 })
 export class RainbowChart {
   readonly view = input.required<BitcoinView>();
-  readonly range = input.required<Range>();
 
   protected readonly axis = formatUsdShort;
-  protected readonly from = computed(() => fromIndex(this.view(), this.range()));
-  protected readonly to = computed(() => lastIndex(this.view()) + (this.range() === '1' ? 90 : AHEAD_DAYS));
+  protected readonly days = START_DAYS;
+  protected readonly last = computed(() => lastIndex(this.view()) + AHEAD_DAYS);
   protected readonly current = computed(() => rainbowBand(this.view(), lastIndex(this.view())));
   protected readonly reading = computed(() => `Der Kurs liegt im Band „${this.current()}“.`);
   protected readonly lines = computed(() => [{ name: 'Bitcoin', color: 'var(--ks-price)', values: this.view().closes }]);
   protected readonly areas = computed(() => {
-    const edges = this.view().rainbow!.edges.map((_, e) => rainbowEdge(this.view(), e, this.to() + 1));
+    const edges = this.view().rainbow!.edges.map((_, e) => rainbowEdge(this.view(), e, this.last() + 1));
     return RAINBOW_BANDS.map((b, i) => ({ ...b, lower: edges[i], upper: edges[i + 1] }));
   });
   /** Von oben nach unten wie im Schaubild. */

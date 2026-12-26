@@ -1,6 +1,2 @@
 .jump { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
 .group { scroll-margin-top: 16px; }
-.range {
-  position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 8px 0; margin-bottom: 8px;
-  background: var(--mat-sys-surface-container-lowest);
-}
