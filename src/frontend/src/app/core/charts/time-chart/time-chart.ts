@@ -8,8 +8,8 @@ type Values = readonly (number | null | undefined)[];
 
 export interface ChartLine { name: string; color: string; values: Values; width?: number; step?: boolean }
 export interface ChartArea { name: string; color: string; lower: Values; upper: Values }
-/** Waagerechte Bezugslinie mit Namen. */
-export interface ChartGuide { name: string; value: number }
+/** Waagerechte Bezugslinie; der Name steht links, mit `end` rechts. */
+export interface ChartGuide { name: string; value: number; end?: boolean }
 export interface ChartMark { index: number; value: number; label: string; top: boolean }
 /** Senkrechte Linie, z. B. ein Halving. */
 export interface ChartEvent { index: number; label: string }
@@ -162,7 +162,7 @@ export class TimeChart implements AfterViewInit {
 
   protected readonly guideLines = computed(() => {
     const [min, max] = this.yDomain();
-    return this.guides().filter((g) => g.value >= min && g.value <= max).map((g) => ({ y: this.y(g.value), label: g.name }));
+    return this.guides().filter((g) => g.value >= min && g.value <= max).map((g) => ({ y: this.y(g.value), label: g.name, end: !!g.end }));
   });
 
   protected readonly markDots = computed(() =>
