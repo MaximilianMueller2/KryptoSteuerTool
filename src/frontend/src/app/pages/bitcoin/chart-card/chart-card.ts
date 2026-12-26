@@ -12,5 +12,7 @@ export class ChartCard {
   readonly reading = input('');
   /** Wie man es liest. */
   readonly help = input.required<string>();
+  /** Ohne eigene Fläche, wenn das Schaubild schon in einer Karte steht. */
+  readonly plain = input(false);
   readonly source = input<{ provider: string; website: string } | undefined>();
 }

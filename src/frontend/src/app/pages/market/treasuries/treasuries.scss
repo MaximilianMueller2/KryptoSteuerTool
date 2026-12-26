@@ -1,0 +1,9 @@
+h3 { margin: 0 0 4px; font: var(--mat-sys-title-medium); }
+p { margin: 0 0 12px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 6px 0; text-align: left; font-weight: 400; vertical-align: top; }
+thead th { font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface-variant); }
+.num { text-align: right; padding-left: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bar { display: block; height: 4px; margin-top: 4px; min-width: 2px; border-radius: 2px; background: var(--ks-c1); }
+.small { margin: 12px 0 0; }
+a { color: inherit; }

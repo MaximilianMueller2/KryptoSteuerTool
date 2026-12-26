@@ -1,0 +1,74 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { marketView, signalOf } from '../testing';
+import { MarketPage } from './market-page';
+
+describe('MarketPage', () => {
+  let fixture: ComponentFixture<MarketPage>;
+  let http: HttpTestingController;
+  const element = () => fixture.nativeElement as HTMLElement;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    TestBed.configureTestingModule({ imports: [MarketPage], providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(MarketPage);
+    fixture.detectChanges();
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  it('zeigt die Lage, die Bereiche mit Daten und die Schlagzeilen', () => {
+    http.expectOne('/api/market/refresh').flush(marketView());
+    fixture.detectChanges();
+
+    expect(element().querySelector('[data-testid="market-summary"]')?.textContent).toContain('gemischt');
+    expect([...element().querySelectorAll('.area h2')].map((h) => h.textContent)).toEqual(['Bewertung und Zyklus', 'Wirtschaft', 'Aktienmarkt']);
+    expect(element().querySelector('[data-testid="signal-debt"]')?.textContent).toContain('zur Einordnung');
+    expect(element().querySelector('ks-news-list a')?.getAttribute('rel')).toBe('noopener noreferrer');
+
+    expect(element().querySelector('ks-market-chart')).toBeNull();
+    element().querySelector<HTMLButtonElement>('[data-testid="charts-valuation"]')!.click();
+    fixture.detectChanges();
+    expect(element().querySelector('ks-market-chart h3')?.textContent).toBe('Kurs im Vergleich zum Einstand (MVRV)');
+  });
+
+  it('holt den neuen Stand, solange im Hintergrund geladen wird, und stößt nicht jedes Mal neue Abrufe an', () => {
+    http.expectOne('/api/market/refresh').flush(marketView({ signals: [], refreshing: true }));
+    fixture.detectChanges();
+    expect(element().querySelector('[role="status"]')?.textContent).toContain('Marktdaten werden geladen');
+    expect(element().querySelector('[role="alert"]')).toBeNull();
+
+    vi.advanceTimersByTime(4000);
+    http.expectOne('/api/market').flush(marketView());
+    fixture.detectChanges();
+    expect(element().querySelector('[data-testid="market-summary"]')).not.toBeNull();
+    vi.advanceTimersByTime(4000);
+    http.expectNone('/api/market');
+  });
+
+  it('nennt gestörte Quellen, aber nicht den begrenzten Nachrichtendienst', () => {
+    const source = { website: 'https://x.example', checkedAtUtc: null, error: 'Nicht erreichbar' };
+    http.expectOne('/api/market/refresh').flush(marketView({ news: [], sources: [{ id: 'fred-daily', provider: 'FRED', ...source }, { id: 'news', provider: 'GDELT Project', ...source }] }));
+    fixture.detectChanges();
+
+    expect(element().querySelector('[data-testid="market-broken"]')?.textContent).toContain('FRED');
+    expect(element().querySelector('[data-testid="market-broken"]')?.textContent).not.toContain('GDELT');
+    expect(element().querySelector('ks-news-list')?.textContent).toContain('begrenzt die Zahl der Abfragen');
+  });
+
+  it('verweist ohne eigenes Schaubild auf den Bereich Bitcoin', () => {
+    http.expectOne('/api/market/refresh').flush(marketView({ signals: [signalOf({ id: 'fear', area: 'mood' })] }));
+    fixture.detectChanges();
+    expect(element().querySelector('#mood a')?.getAttribute('href')).toBe('/bitcoin');
+    expect(element().querySelector('[data-testid="charts-mood"]')).toBeNull();
+  });
+
+  it('sagt dazu, wenn die Geschichte der üblichen Lesart widerspricht', () => {
+    http.expectOne('/api/market/refresh').flush(marketView({ signals: [signalOf({ evidence: { days: 90, upShare: 0.4, usualShare: 0.6, episodes: 7, stable: true } })] }));
+    fixture.detectChanges();
+    expect(element().querySelector('.against')).not.toBeNull();
+  });
+});

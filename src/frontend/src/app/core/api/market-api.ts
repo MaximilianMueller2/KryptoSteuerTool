@@ -1,0 +1,42 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+
+export type MarketArea = 'investors' | 'valuation' | 'mood' | 'money' | 'economy' | 'stocks' | 'altcoins';
+
+/** `days` sind Tage seit `MarketView.start`. */
+export interface SeriesView { days: number[]; values: number[] }
+
+/** Was Bitcoin früher in ähnlicher Lage tat; Anteile von 0 bis 1. */
+export interface Evidence { days: number; upShare: number; usualShare: number; episodes: number; stable: boolean }
+
+/** `tone`: übliche Lesart für Bitcoin, `null` nur zur Einordnung. */
+export interface MarketSignal { id: string; area: MarketArea; name: string; reading: string; tone: -1 | 0 | 1 | null; why: string; evidence: Evidence | null }
+export interface NewsItem { title: string; url: string; source: string; atUtc: string }
+export interface TreasuryList { total: number; holders: { name: string; country: string; bitcoin: number }[] }
+export interface MarketSource { id: string; provider: string; website: string; checkedAtUtc: string | null; error: string | null }
+
+export interface MarketView {
+  start: string;
+  series: Record<string, SeriesView>;
+  signals: MarketSignal[];
+  treasuries: TreasuryList | null;
+  news: NewsItem[];
+  sources: MarketSource[];
+  /** Es werden gerade Daten nachgeladen. */
+  refreshing: boolean;
+}
+
+@Injectable({ providedIn: 'root' })
+export class MarketApi {
+  private readonly http = inject(HttpClient);
+
+  view(): Observable<MarketView> {
+    return this.http.get<MarketView>('/api/market');
+  }
+
+  /** Stößt fällige Abrufe an und liefert sofort den bisherigen Stand. */
+  refresh(): Observable<MarketView> {
+    return this.http.post<MarketView>('/api/market/refresh', {});
+  }
+}

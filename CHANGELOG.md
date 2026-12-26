@@ -28,6 +28,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Hinzugefügt
 
+- Reiter „Markt“: Lage für Bitcoin aus Käufen großer Anleger, Bewertung, Stimmung, Geldpolitik, US-Wirtschaft und Konjunkturzyklus, Aktienmarkt, Bitcoin-Dominanz und Altcoin-Season,
+  dazu Schlagzeilen. Zu jeder Aussage steht, was Bitcoin früher in ähnlicher Lage tat; siehe `docs/11-markt.md`.
 - Alle Schaubilder mit Tageswerten: Linien über die Legende aus- und einblenden, Zeitspanne wählen (1 Monat bis alles oder eigene Daten), hineinzoomen durch Ziehen, zwei Finger,
   Strg + Mausrad, Tasten oder die Leiste darunter. Doppelklick stellt alles zurück.
 - Reiter „Cockpit“: Gesamtvermögen, Aufteilung nach Bereichen und Verlauf. Krypto und Wertpapiere kommen aus den Konten; Immobilien, Gold, Geld, Schulden und Ähnliches trägt man selbst ein.

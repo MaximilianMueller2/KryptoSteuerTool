@@ -161,6 +161,12 @@ Der Reiter zeigt dein gesamtes Vermögen. Krypto und Wertpapiere kommen aus dein
 Bei Wertpapieren gilt der Kurs deines letzten Kaufs oder Verkaufs; über den Stift trägst du den heutigen ein. Der Verlauf beginnt mit dem ersten Tag der Nutzung. Mit der Steuer hat das
 Cockpit nichts zu tun. Einzelheiten: `docs/10-cockpit.md`.
 
+## 11. Markt
+
+Der Reiter sammelt, was gerade auf Bitcoin wirkt: Käufe großer Anleger, Zinsen und Geldmenge, US-Wirtschaft, Aktienmarkt, Altcoins und Schlagzeilen. Oben steht die Lage in einem Satz.
+„Günstig“ und „ungünstig“ geben wieder, wie ein Wert üblicherweise gelesen wird. „Was bedeutet das?“ erklärt ihn und sagt, wie es Bitcoin früher in ähnlicher Lage erging.
+„Schaubilder anzeigen“ öffnet die Verläufe. Beim ersten Öffnen lädt die App viele Jahre an Daten, das dauert etwa eine Minute. Quellen, Grenzwerte und Rechenweg: `docs/11-markt.md`.
+
 ## Wenn etwas nicht stimmt
 
 | Beobachtung | Mögliche Ursache |

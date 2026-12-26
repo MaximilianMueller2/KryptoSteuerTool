@@ -1,0 +1,17 @@
+<ul>
+  @for (s of rows(); track s.id) {
+    <li [attr.data-testid]="'signal-' + s.id">
+      <mat-icon [class]="s.toneName" aria-hidden="true">{{ s.icon }}</mat-icon>
+      <div>
+        <h3>{{ s.name }} <span class="tone {{ s.toneName }}">{{ s.word }}</span></h3>
+        <p>{{ s.reading }}</p>
+        @if (s.against) { <p class="against" i18n="@@market.against">In der Vergangenheit war es bei Bitcoin eher umgekehrt.</p> }
+        <details>
+          <summary i18n="@@market.why">Was bedeutet das?</summary>
+          <p>{{ s.why }}</p>
+          @if (s.history) { <p>{{ s.history }}</p> }
+        </details>
+      </div>
+    </li>
+  }
+</ul>
