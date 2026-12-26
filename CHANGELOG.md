@@ -28,6 +28,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Hinzugefügt
 
+- Alle Schaubilder mit Tageswerten: Linien über die Legende aus- und einblenden, Zeitspanne wählen (1 Monat bis alles oder eigene Daten), hineinzoomen durch Ziehen, zwei Finger,
+  Strg + Mausrad, Tasten oder die Leiste darunter. Doppelklick stellt alles zurück.
 - Reiter „Cockpit“: Gesamtvermögen, Aufteilung nach Bereichen und Verlauf. Krypto und Wertpapiere kommen aus den Konten; Immobilien, Gold, Geld, Schulden und Ähnliches trägt man selbst ein.
   Geht nie in die Steuer ein; siehe `docs/10-cockpit.md`.
 - Reiter „Bitcoin“: Vierjahreszyklus als Spirale mit Bulle/Bär-Farben, Hochs und Tiefs, Zyklen im Vergleich, Rainbow Chart, gleitende Durchschnitte, Bullenmarkt-Band, 2-Year MA Multiplier,

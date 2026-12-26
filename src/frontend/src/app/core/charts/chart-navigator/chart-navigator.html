@@ -1,0 +1,12 @@
+<div class="bar" #bar (pointermove)="moved($event)" (pointerup)="drop()" (pointercancel)="drop()">
+  <svg [attr.viewBox]="viewBox" preserveAspectRatio="none" aria-hidden="true"><path [attr.d]="path()" /></svg>
+  <div class="off" [style.left.%]="0" [style.width.%]="left()"></div>
+  <div class="off" [style.left.%]="right()" [style.right.%]="0"></div>
+  <div class="window" [style.left.%]="left()" [style.width.%]="right() - left()" (pointerdown)="grab($event, 'move')"></div>
+  <div class="grip" role="slider" tabindex="0" [style.left.%]="left()" aria-label="Anfang des Ausschnitts" i18n-aria-label="@@chart.gripFrom" [attr.aria-valuemin]="bounds().from"
+    [attr.aria-valuemax]="span().to" [attr.aria-valuenow]="span().from" [attr.aria-valuetext]="dayLabel()(span().from)" data-testid="grip-from"
+    (pointerdown)="grab($event, 'from')" (keydown)="key($event, 'from')"></div>
+  <div class="grip" role="slider" tabindex="0" [style.left.%]="right()" aria-label="Ende des Ausschnitts" i18n-aria-label="@@chart.gripTo" [attr.aria-valuemin]="span().from"
+    [attr.aria-valuemax]="bounds().to" [attr.aria-valuenow]="span().to" [attr.aria-valuetext]="dayLabel()(span().to)" data-testid="grip-to"
+    (pointerdown)="grab($event, 'to')" (keydown)="key($event, 'to')"></div>
+</div>

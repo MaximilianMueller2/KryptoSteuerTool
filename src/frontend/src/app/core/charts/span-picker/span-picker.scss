@@ -1,0 +1,10 @@
+:host { display: block; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.dates { margin-top: 8px; font: var(--mat-sys-body-small); }
+mat-button-toggle-group { --mat-button-toggle-height: 32px; --mat-button-toggle-label-text-size: 13px; }
+input {
+  margin-left: 4px; padding: 6px 8px; border: 1px solid var(--mat-sys-outline); border-radius: 6px; font: inherit; color: inherit; color-scheme: inherit;
+  background: transparent;
+}
+/* Auf dem Handy bleibt die Zeile einzeilig; zehn Jahre erreicht man über die Leiste. */
+@media (max-width: 480px) { .wide { display: none; } }

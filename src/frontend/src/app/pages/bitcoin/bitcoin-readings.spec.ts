@@ -1,5 +1,5 @@
 import {
-  align, allTimeHigh, biggestCluster, fearLabel, fromIndex, liquidationReading, multiplierReading, piReading, rainbowBand, rainbowEdge, rateReading, supportReading,
+  align, allTimeHigh, biggestCluster, fearLabel, liquidationReading, multiplierReading, piReading, rainbowBand, rainbowEdge, rateReading, supportReading,
   theoryReading, trendReading,
 } from './bitcoin-readings';
 import { bitcoinView } from './testing';
@@ -46,8 +46,6 @@ describe('Bitcoin in Worten', () => {
     expect(rates[0]).toBe(0.25);
     expect(rates[rates.length - 1]).toBe(3.75);
     expect(align(view, view.fearGreed).filter((v) => v !== null)).toEqual([30, 22]);
-    expect(fromIndex(view, '1')).toBe(799 - 365);
-    expect(fromIndex(view, '4')).toBe(0);
   });
 
   it('fasst benachbarte Liquidationsstufen zusammen', () => {

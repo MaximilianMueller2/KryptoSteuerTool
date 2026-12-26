@@ -1,13 +1,18 @@
-@if (legend().length > 1) {
+@if (entries().length > 1) {
   <ul class="legend">
-    @for (l of legend(); track l.name) {
-      <li><span class="key" [style.background]="l.color"></span>{{ l.name }}@if (l.value) { &ngsp;<strong>{{ l.value }}</strong> }</li>
+    @for (e of entries(); track e.name) {
+      <li><button type="button" [attr.aria-pressed]="e.on" [class.off]="!e.on" (click)="toggle(e.name)" title="Ein- oder ausblenden" i18n-title="@@chart.toggle" data-testid="line-toggle">
+        <span class="key" [style.background]="e.color"></span>{{ e.name }}@if (e.value) { &ngsp;<strong>{{ e.value }}</strong> }</button></li>
     }
   </ul>
 }
+@if (!follows() && long() && start(); as s) {
+  <ks-span-picker class="span" [start]="s" [bounds]="bounds()" [now]="today()" [span]="span()" [preset]="preset()" (presetChange)="pickPreset($event)" (spanChange)="pickSpan($event)" />
+}
 <div class="box" #box>
   <svg [attr.width]="width()" [attr.height]="height()" [attr.viewBox]="'0 0 ' + width() + ' ' + height()" role="img" [attr.aria-label]="label()" tabindex="0"
-    (pointermove)="point($event)" (pointerdown)="point($event)" (pointerleave)="hover.set(null)" (blur)="hover.set(null)" (keydown)="key($event)">
+    (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up($event)" (pointercancel)="release($event)" (pointerleave)="leave($event)" (dblclick)="reset()"
+    (wheel)="wheel($event)" (blur)="hover.set(null)" (keydown)="key($event)">
     @for (a of areaPaths(); track a.name) { <path class="area" [attr.d]="a.path" [style.fill]="a.color" /> }
     @for (t of yTicks(); track t.label) {
       <line class="grid" [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="t.y" [attr.y2]="t.y" />
@@ -28,6 +33,7 @@
       <circle class="mark" [class.top]="m.top" [attr.cx]="m.x" [attr.cy]="m.y" r="5" />
       <text class="name" [attr.x]="m.tx" [attr.y]="m.top ? m.y - 10 : m.y + 20" [attr.text-anchor]="m.anchor">{{ m.label }}</text>
     }
+    @if (selection(); as s) { <rect class="selection" [attr.x]="s.x" [attr.y]="pad.top" [attr.width]="s.width" [attr.height]="bottom() - pad.top" /> }
     @if (tip(); as t) {
       <line class="cross" [attr.x1]="t.x" [attr.x2]="t.x" [attr.y1]="pad.top" [attr.y2]="bottom()" />
       @for (r of t.rows; track r.name) { <circle class="dot" [attr.cx]="t.x" [attr.cy]="r.y" r="4" [style.fill]="r.color" /> }
@@ -41,11 +47,14 @@
     </div>
   }
 </div>
+@if (!follows() && long()) {
+  <ks-chart-navigator class="navigator" [values]="main()" [bounds]="bounds()" [span]="span()" [log]="log()" [dayLabel]="dayLabel" (spanChange)="pickSpan($event)" />
+}
 <details class="more" (toggle)="tableOpen.set($any($event.target).open)">
   <summary i18n="@@chart.table">Als Tabelle</summary>
   <div class="table-wrap">
     <table class="data">
-      <thead><tr><th i18n="@@chart.day">Tag</th>@for (l of lines(); track l.name) { <th class="num">{{ l.name }}</th> }</tr></thead>
+      <thead><tr><th i18n="@@chart.day">Tag</th>@for (l of shownLines(); track l.name) { <th class="num">{{ l.name }}</th> }</tr></thead>
       <tbody>
         @for (r of table(); track r.label) { <tr><td>{{ r.label }}</td>@for (v of r.values; track $index) { <td class="num">{{ v }}</td> }</tr> }
       </tbody>

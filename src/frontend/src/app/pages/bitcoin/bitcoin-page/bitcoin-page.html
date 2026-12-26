@@ -24,21 +24,14 @@
     <div id="zyklus" class="group"><ks-cycle-spiral [view]="v" /><ks-cycle-comparison [view]="v" /></div>
 
     <div id="bewertung" class="group">
-      <div class="range">
-        <span class="muted" i18n="@@btc.range">Zeitraum</span>
-        <mat-button-toggle-group [value]="range()" (change)="range.set($event.value)" hideSingleSelectionIndicator aria-label="Zeitraum" i18n-aria-label="@@btc.range">
-          <mat-button-toggle value="1" i18n="@@btc.year1">1 Jahr</mat-button-toggle>
-          <mat-button-toggle value="4" i18n="@@btc.year4">4 Jahre</mat-button-toggle>
-          <mat-button-toggle value="all" data-testid="range-all" i18n="@@btc.all">Alles</mat-button-toggle>
-        </mat-button-toggle-group>
-      </div>
-      @if (v.rainbow) { <ks-rainbow-chart [view]="v" [range]="range()" /> }
-      <ks-trend-charts [view]="v" [range]="range()" />
+      <p class="muted small" i18n="@@btc.zoomHint">Tipp: Im Schaubild ziehen oder die Griffe darunter verschieben, um hineinzuzoomen. Ein Klick auf einen Namen in der Legende blendet die Linie aus, ein Doppelklick ins Schaubild stellt alles zurück.</p>
+      @if (v.rainbow) { <ks-rainbow-chart [view]="v" /> }
+      <ks-trend-charts [view]="v" />
     </div>
 
     <div id="stimmung" class="group">
-      @if (v.fearGreed.length > 0) { <ks-fear-greed [view]="v" [range]="range()" /> }
-      @if (v.fedRate.length > 0) { <ks-fed-rate [view]="v" [range]="range()" /> }
+      @if (v.fearGreed.length > 0) { <ks-fear-greed [view]="v" /> }
+      @if (v.fedRate.length > 0) { <ks-fed-rate [view]="v" /> }
     </div>
     <div id="hebel" class="group"><ks-liquidation-map /></div>
 
