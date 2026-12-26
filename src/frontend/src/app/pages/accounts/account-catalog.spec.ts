@@ -43,9 +43,10 @@ describe('Anbieter-Katalog', () => {
   });
 
   it('verspricht Abruf und direktes Einlesen nur, wo die App es kann', () => {
-    expect(PROVIDERS.filter((p) => p.api).map((p) => p.name)).toEqual(['Bitget', 'Bitvavo']);
+    expect(PROVIDERS.filter((p) => p.api).map((p) => p.name)).toEqual(['Bitget', 'Bitvavo', 'Bybit']);
     expect(PROVIDERS.filter((p) => p.export.direct).map((p) => p.name)).toEqual(['Trade Republic', 'Scalable Capital', 'Bitget', 'Bitvavo']);
-    expect(apiOf('Bybit')).toBeUndefined();
+    expect(apiOf('ByBit')?.key).toBe('bybit');
+    expect(apiOf('Kraken')).toBeUndefined();
   });
 
   it('nennt bei jedem Anbieter, wo die Kennung steht', () => {

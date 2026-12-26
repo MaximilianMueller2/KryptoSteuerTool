@@ -3,6 +3,7 @@ using KryptoSteuer.Application.Prices;
 using KryptoSteuer.Application.Exchanges;
 using KryptoSteuer.Importers.Bitget;
 using KryptoSteuer.Importers.Bitvavo;
+using KryptoSteuer.Importers.Bybit;
 
 namespace KryptoSteuer.Api.Exchanges;
 
@@ -28,6 +29,11 @@ public static class ExchangeServiceCollectionExtensions
         services.AddSingleton<IBitvavoClientFactory, BitvavoClientFactory>();
         services.AddScoped<BitvavoSyncService>();
         services.AddScoped<IExchangeConnector>(sp => sp.GetRequiredService<BitvavoSyncService>());
+
+        services.AddHttpClient(BybitClientFactory.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30));
+        services.AddSingleton<IBybitClientFactory, BybitClientFactory>();
+        services.AddScoped<BybitSyncService>();
+        services.AddScoped<IExchangeConnector>(sp => sp.GetRequiredService<BybitSyncService>());
 
         services.AddSingleton<ContractPrices>();
         services.AddSingleton<Wealth.CoinHistory>();
