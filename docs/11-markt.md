@@ -5,7 +5,7 @@
 
 ## Aufbau
 
-- **Lage für Bitcoin:** Barometer, die drei stärksten Kennzahlen je Richtung und je Bereich eine Skala von ungünstig nach günstig. Jeder Bereich zählt gleich viel, egal wie viele Kennzahlen er hat.
+- **Lage für Bitcoin:** Barometer, die drei stärksten Kennzahlen je Richtung und je Bereich eine Skala von bearish nach bullish. Jeder Bereich zählt gleich viel, egal wie viele Kennzahlen er hat.
 - **Je Bereich:** Karten mit Wert, Lesart und Skala. Das mittlere Drittel der Skala liegt zwischen den Grenzen aus der Tabelle unten, außerhalb geht es im selben Maßstab weiter bis zum Rand (`SignalScale`).
   Namen sind die üblichen englischen Begriffe, Erklärungen deutsch. „Was bedeutet das?“ erklärt sie und sagt, was Bitcoin früher in ähnlicher Lage tat. Schaubilder öffnen sich auf Knopfdruck
   und lassen sich wie bei den Indikatoren filtern und zoomen.
@@ -48,7 +48,7 @@
 
 Die Grenzen sind gängige Faustregeln, keine Ergebnisse einer Optimierung. Fehlt ein Wert, fehlt die Aussage.
 
-| Aussage | günstig | ungünstig |
+| Aussage | bullish | bearish |
 |---|---|---|
 | Käufe über den BlackRock-Fonds, 30 Tage | ab +1 % des Bestands | ab −1 % |
 | Bitcoin auf Börsen, 90 Tage | ab −1 % | ab +1 % |
@@ -72,7 +72,7 @@ Die Grenzen sind gängige Faustregeln, keine Ergebnisse einer Optimierung. Fehlt
 
 Verschuldung, Gleichlauf mit dem Nasdaq, Dominanz und Altcoin-Season stehen ohne Wertung da, weil es für Bitcoin keine eindeutige Lesart gibt.
 
-**Vierjahreszyklus:** günstig vor dem erwarteten Hoch, ungünstig vor dem erwarteten Tief, sonst neutral. Ist das Fenster für das Tief verstrichen, ohne dass es bestätigt ist, sagt die App genau das.
+**Vierjahreszyklus:** bullish vor dem erwarteten Hoch, bearish vor dem erwarteten Tief, sonst neutral. Ist das Fenster für das Tief verstrichen, ohne dass es bestätigt ist, sagt die App genau das.
 
 **Sprünge im Börsenbestand:** An 99 % der Tage seit 2016 änderte sich der Bestand um weniger als 1,5 %. Liegt in den letzten 90 Tagen eine Änderung über 2 % an einem Tag, gibt es keine Wertung.
 Solche Sprünge entstehen, wenn Börsen Coins auf Adressen verschieben, die Coin Metrics noch nicht zugeordnet hat. Im Dezember 2026 war das der Fall: Der Bestand fiel um rund 300.000 BTC,

@@ -26,9 +26,9 @@ describe('MarketPage', () => {
 
     expect(element().querySelector('[data-testid="verdict"]')?.textContent).toBe('gemischt');
     expect(element().querySelector('.drivers')?.textContent?.replace(/\s+/g, ' ')).toMatch(/Hilft: MVRV.*Bremst: VIX/);
-    expect(element().querySelector('[data-testid="area-valuation"]')?.textContent).toContain('eher günstig');
+    expect(element().querySelector('[data-testid="area-valuation"]')?.textContent).toContain('eher bullish');
     expect(element().querySelector('[data-testid="area-economy"]')).toBeNull();
-    expect([...element().querySelectorAll('.area h2')].map((h) => h.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Bewertung und Zyklus eher günstig', 'Wirtschaft', 'Aktienmarkt ungünstig']);
+    expect([...element().querySelectorAll('.area h2')].map((h) => h.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Bewertung und Zyklus eher bullish', 'Wirtschaft', 'Aktienmarkt bearish']);
     expect(element().querySelector('[data-testid="signal-debt"]')?.textContent).toContain('zur Einordnung');
     expect(element().querySelector('ks-news-list a')?.getAttribute('rel')).toBe('noopener noreferrer');
 

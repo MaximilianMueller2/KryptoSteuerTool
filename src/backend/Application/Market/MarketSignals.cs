@@ -203,7 +203,7 @@ public static class MarketSignals
         return null;
     }
 
-    /// <summary>Grenzen einer Aussage; bei manchen Werten ist klein günstig, dann liegt <paramref name="Good"/> unter <paramref name="Bad"/>.</summary>
+    /// <summary>Grenzen einer Aussage; bei manchen Werten ist ein kleiner Wert bullish, dann liegt <paramref name="Good"/> unter <paramref name="Bad"/>.</summary>
     private sealed record Limits(double Good, double Bad)
     {
         private double Share(double value) => (value - Bad) / (Good - Bad);
