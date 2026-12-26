@@ -1,2 +1,8 @@
 .choose { overflow-x: auto; margin: 8px 0; padding-bottom: 4px; }
 mat-button-toggle { white-space: nowrap; }
+@media (max-width: 600px) { .choose { margin-right: -20px; } }
+.result { margin: 12px 0 8px; font: var(--mat-sys-body-large); }
+.result strong { font: var(--mat-sys-headline-medium); font-variant-numeric: tabular-nums; }
+.result .muted { display: block; font: var(--mat-sys-body-medium); }
+.up { color: var(--ks-high); }
+.down { color: var(--ks-low); }

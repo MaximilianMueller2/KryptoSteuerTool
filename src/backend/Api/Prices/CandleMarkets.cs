@@ -22,9 +22,13 @@ public abstract partial class CandleMarket(HttpClient http) : IMarketPriceSource
     public abstract string Platform { get; }
 
     protected abstract string Quote { get; }
+    public string DailyQuote => Quote;
+
+    /// <summary>So viele Kerzen liefert die Börse höchstens je Anfrage.</summary>
+    protected abstract int PageSize { get; }
 
     /// <summary>Adresse für alle Kerzen, die in [from, to) beginnen.</summary>
-    protected abstract string Url(string symbol, Interval interval, DateTimeOffset from, DateTimeOffset to);
+    protected abstract string Url(string symbol, Interval interval, DateTimeOffset from, DateTimeOffset to, int limit);
 
     /// <summary>Liste der Kerzen in der Antwort: je Kerze ein Feld [Beginn in ms, Eröffnung, Hoch, Tief, Schluss, …].</summary>
     protected virtual JsonElement Rows(JsonElement root) => root;
@@ -77,13 +81,33 @@ public abstract partial class CandleMarket(HttpClient http) : IMarketPriceSource
         return best;
     }
 
+    public async Task<IReadOnlyList<DailyClose>> DailyAsync(string symbol, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        symbol = symbol.ToUpperInvariant();
+        if (!SymbolPattern().IsMatch(symbol) || symbol == Quote) return [];
+        var closes = new List<DailyClose>();
+        // Rückwärts, damit nach dem Tag der Börseneinführung nicht weiter gefragt wird.
+        for (var end = to.AddDays(1); end > from; end = end.AddDays(-PageSize))
+        {
+            var start = end.AddDays(-PageSize) < from ? from : end.AddDays(-PageSize);
+            var candles = await LoadAsync(symbol, Interval.Day, Midnight(start), Midnight(end), cancellationToken);
+            // Leer am Ende heißt nur: Der Handel wurde inzwischen eingestellt.
+            if (candles.Count == 0 && closes.Count > 0) break;
+            closes.AddRange(candles.Select(c => new DailyClose(DateOnly.FromDateTime(c.Start.UtcDateTime), c.Close)));
+        }
+
+        return closes.DistinctBy(c => c.Day).OrderBy(c => c.Day).ToList();
+    }
+
+    private static DateTimeOffset Midnight(DateOnly day) => new(day.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+
     private static bool IsTraded(Candle c) => Math.Max(c.Open, c.Close) <= Math.Min(c.Open, c.Close) * MaxCandleMove;
 
     private string Market(string symbol) => $"{Platform} {symbol}/{Quote}";
 
     private async Task<IReadOnlyList<Candle>> LoadAsync(string symbol, Interval interval, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
-        using var response = await http.GetAsync(Url(symbol, interval, from, to), cancellationToken);
+        using var response = await http.GetAsync(Url(symbol, interval, from, to, (int)Math.Min(PageSize, (to - from) / LengthOf(interval) + 2)), cancellationToken);
         // Unbekanntes Handelspaar oder nicht (mehr) verfügbare Kerzen: kein Kurs, aber auch keine Störung.
         if (response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.NotFound) return [];
         response.EnsureSuccessStatusCode();
@@ -114,9 +138,11 @@ public sealed class BitgetCandles(HttpClient http) : CandleMarket(http)
     public override string Platform => "Bitget";
     protected override string Quote => "USDT";
 
-    protected override string Url(string symbol, Interval interval, DateTimeOffset from, DateTimeOffset to) =>
+    protected override int PageSize => 200;
+
+    protected override string Url(string symbol, Interval interval, DateTimeOffset from, DateTimeOffset to, int limit) =>
         $"/api/v2/spot/market/history-candles?symbol={symbol}USDT&granularity={interval switch { Interval.Minute => "1min", Interval.Hour => "1h", _ => "1Dutc" }}" +
-        $"&endTime={to.ToUnixTimeMilliseconds()}&limit={(interval == Interval.Hour ? 150 : 3)}";
+        $"&endTime={to.ToUnixTimeMilliseconds()}&limit={limit}";
 
     protected override JsonElement Rows(JsonElement root) => root.TryGetProperty("data", out var data) ? data : default;
 }
@@ -127,9 +153,11 @@ public sealed class BitvavoCandles(HttpClient http) : CandleMarket(http)
     public override string Platform => "Bitvavo";
     protected override string Quote => "EUR";
 
-    protected override string Url(string symbol, Interval interval, DateTimeOffset from, DateTimeOffset to) =>
+    protected override int PageSize => 1000;
+
+    protected override string Url(string symbol, Interval interval, DateTimeOffset from, DateTimeOffset to, int limit) =>
         $"/v2/{symbol}-EUR/candles?interval={interval switch { Interval.Minute => "1m", Interval.Hour => "1h", _ => "1d" }}" +
-        $"&start={from.ToUnixTimeMilliseconds()}&end={to.ToUnixTimeMilliseconds()}&limit=200";
+        $"&start={from.ToUnixTimeMilliseconds()}&end={to.ToUnixTimeMilliseconds()}&limit={limit}";
 }
 
 /// <summary>Binance (öffentliche Marktdaten ohne Konto): <c>GET /api/v3/klines</c>; ergänzt Coins, die es bei den anderen nicht (mehr) gibt.</summary>
@@ -138,9 +166,11 @@ public sealed class BinanceCandles(HttpClient http) : CandleMarket(http)
     public override string Platform => "Binance";
     protected override string Quote => "USDT";
 
-    protected override string Url(string symbol, Interval interval, DateTimeOffset from, DateTimeOffset to) =>
+    protected override int PageSize => 1000;
+
+    protected override string Url(string symbol, Interval interval, DateTimeOffset from, DateTimeOffset to, int limit) =>
         $"/api/v3/klines?symbol={symbol}USDT&interval={interval switch { Interval.Minute => "1m", Interval.Hour => "1h", _ => "1d" }}" +
-        $"&startTime={from.ToUnixTimeMilliseconds()}&endTime={to.ToUnixTimeMilliseconds() - 1}&limit=200";
+        $"&startTime={from.ToUnixTimeMilliseconds()}&endTime={to.ToUnixTimeMilliseconds() - 1}&limit={limit}";
 }
 
 public static class CandleMarketExtensions

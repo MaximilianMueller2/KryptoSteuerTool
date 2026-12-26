@@ -28,7 +28,9 @@ export interface WealthPosition {
 }
 
 export interface WealthGroupView { class: WealthClass; valueEur: number; positions: WealthPosition[]; withoutValue: string[] }
-export interface WealthDay { day: string; totalEur: number; byClass: Partial<Record<WealthClass, number>> }
+/** `values` und `gain` je Tag; `gain` fehlt bei Bereichen ohne Buchungen. */
+export interface WealthClassHistory { class: WealthClass; values: (number | null)[]; gain: number[] | null }
+export interface WealthHistoryView { start: string; classes: WealthClassHistory[]; withoutPrice: string[]; incomplete: boolean }
 export interface CashHint { accountId: string; account: string }
 
 export interface WealthView {
@@ -37,7 +39,6 @@ export interface WealthView {
   groups: WealthGroupView[];
   cashHints: CashHint[];
   problems: string[];
-  history: WealthDay[];
 }
 
 export interface PossessionValue { name: string; class: WealthClass; valueEur: number; valuedOn: string | null; accountId: string | null }
@@ -48,6 +49,11 @@ export class WealthApi {
 
   view(): Observable<WealthView> {
     return this.http.get<WealthView>('/api/wealth');
+  }
+
+  /** Verlauf seit der ersten Buchung; der erste Aufruf holt frühere Kurse und dauert. `null`: noch nichts da. */
+  history(): Observable<WealthHistoryView | null> {
+    return this.http.get<WealthHistoryView | null>('/api/wealth/history');
   }
 
   /** Legt einen Eintrag an oder ändert den mit dieser `id`. */

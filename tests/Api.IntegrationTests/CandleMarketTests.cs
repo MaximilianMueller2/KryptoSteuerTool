@@ -69,6 +69,25 @@ public class CandleMarketTests
     }
 
     [Fact]
+    public async Task Tageskurse_kommen_seitenweise_bis_zur_Boerseneinfuehrung()
+    {
+        // Gehandelt ab dem 1.3.2025; Bitget liefert höchstens 200 Kerzen vor einem Zeitpunkt.
+        var listed = new DateTimeOffset(2025, 3, 1, 0, 0, 0, TimeSpan.Zero);
+        var h = new Handler(url =>
+        {
+            var end = DateTimeOffset.FromUnixTimeMilliseconds(long.Parse(System.Text.RegularExpressions.Regex.Match(url, "endTime=(\\d+)").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture));
+            var rows = Enumerable.Range(1, 200).Select(i => end.AddDays(-i)).Where(d => d >= listed).Select(d => $"[\"{d.ToUnixTimeMilliseconds()}\",\"1\",\"2\",\"1\",\"{d.Month}\",\"5\"]");
+            return (HttpStatusCode.OK, $"{{\"data\":[{string.Join(',', rows)}]}}");
+        });
+        var closes = await new BitgetCandles(Client(h)).DailyAsync("sol", new DateOnly(2020, 1, 1), new DateOnly(2025, 12, 31), CancellationToken.None);
+
+        closes.Should().HaveCount(306).And.BeInAscendingOrder(c => c.Day);
+        closes[0].Should().Be(new KryptoSteuer.Application.Prices.DailyClose(new DateOnly(2025, 3, 1), 3m));
+        h.Requests.Should().HaveCount(3).And.OnlyContain(u => u.Contains("granularity=1Dutc") && u.Contains("limit=200"));
+        (await new BitgetCandles(Client(h)).DailyAsync("USDT", new DateOnly(2020, 1, 1), new DateOnly(2025, 12, 31), CancellationToken.None)).Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Unbekannter_Coin_ist_kein_Fehler_Stoerungen_schon()
     {
         var unknown = new BinanceCandles(Client(new Handler(_ => (HttpStatusCode.BadRequest, "{\"code\":-1121}"))));

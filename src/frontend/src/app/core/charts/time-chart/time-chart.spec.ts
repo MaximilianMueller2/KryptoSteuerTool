@@ -98,4 +98,31 @@ describe('TimeChart', () => {
     await f.whenStable();
     expect(span(f)).toEqual([10, 100]);
   });
+
+  it('beschriftet auch zwei Tage mit fast gleichen Werten eindeutig', async () => {
+    @Component({
+      imports: [TimeChart],
+      template: `<ks-time-chart label="Test" [lines]="lines" start="2026-12-25" [spread]="spread()" [format]="exact" [axisFormat]="rough" (shownSpan)="shown.push($event)" />`,
+    })
+    class Short {
+      readonly lines: ChartLine[] = [{ name: 'Wert', color: 'red', values: [7010, 7090] }];
+      readonly spread = signal(0);
+      readonly shown: unknown[] = [];
+      readonly exact = (v: number) => `${v} €`;
+      readonly rough = (v: number) => `${Math.round(v / 1000)} Tsd.`;
+    }
+    const f = setup(Short).create();
+    await f.whenStable();
+    const labels = () => [...f.nativeElement.querySelectorAll('svg text')].map((t: Element) => t.textContent!.trim());
+    const euros = () => labels().filter((l) => l.endsWith('€')).map((l) => parseFloat(l));
+    expect(labels().slice(-2)).toEqual(['25. Dez.', '26. Dez.']);
+    expect(euros().length).toBeGreaterThan(2);
+    expect(new Set(euros()).size).toBe(euros().length);
+    expect(f.componentInstance.shown).toEqual([{ from: 0, to: 1 }]);
+
+    // Mindestens 10 % des Werts auf der Achse: 1 % Anstieg sieht dann nicht wie eine Rallye aus.
+    f.componentInstance.spread.set(0.1);
+    await f.whenStable();
+    expect(Math.max(...euros()) - Math.min(...euros())).toBeGreaterThan(300);
+  });
 });
