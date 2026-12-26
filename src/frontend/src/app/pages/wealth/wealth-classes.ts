@@ -1,6 +1,6 @@
-import { WealthClass, WealthDay, WealthPosition, WealthView } from '../../core/api/wealth-api';
+import { WealthClass, WealthHistoryView, WealthPosition, WealthView } from '../../core/api/wealth-api';
 import { LivePrices } from '../../core/live/live-prices';
-import { dayNumber, daysBetween } from '../../core/charts/scales';
+import { addDays } from '../../core/charts/scales';
 
 export interface WealthClassInfo {
   id: WealthClass;
@@ -56,29 +56,45 @@ export function withLive(v: WealthView, live: LivePrices | null): WealthView {
   return { ...v, atUtc: live.atUtc, groups, totalEur: groups.reduce((s, g) => s + g.valueEur, 0) };
 }
 
-export interface Change { label: string; eur: number; percent: number | null }
+/** Wert und eingezahltes Geld je Tag eines Bereichs oder von allem; `paid` nur, wenn es Buchungen gibt. */
+export interface Course { start: string; values: (number | null)[]; paid: (number | null)[] | null }
 
-/** Veränderung zum letzten festgehaltenen Stand, der mindestens so viele Tage zurückliegt; ohne passenden Stand entfällt sie. */
-export function changes(history: WealthDay[]): Change[] {
-  const now = history[history.length - 1];
-  if (!now) return [];
-  return [{ label: 'seit gestern', days: 1 }, { label: 'in 7 Tagen', days: 7 }, { label: 'in 30 Tagen', days: 30 }, { label: 'in einem Jahr', days: 365 }].flatMap((c) => {
-    // Höchstens zwei Tage daneben, sonst stimmt die Beschriftung nicht.
-    const before = history.filter((h) => daysBetween(h.day, now.day) >= c.days && daysBetween(h.day, now.day) <= c.days + 2).pop();
-    if (!before || (c.days === 1 && daysBetween(before.day, now.day) !== 1)) return [];
-    const eur = now.totalEur - before.totalEur;
-    return [{ label: c.label, eur, percent: before.totalEur > 0 ? (eur / before.totalEur) * 100 : null }];
+/** Beginnt mit dem ersten bekannten Tag. Der letzte Tag bekommt die laufenden Werte; eine Kursänderung ist Gewinn, kein eingezahltes Geld. */
+export function courseOf(h: WealthHistoryView, pick: WealthClass | 'all', view: WealthView | null = null): Course {
+  const classes = h.classes.filter((c) => pick === 'all' || c.class === pick);
+  const values = Array.from({ length: Math.max(0, ...classes.map((c) => c.values.length)) }, (_, i) => {
+    const known = classes.map((c) => c.values[i]).filter((v) => v !== null);
+    return known.length > 0 ? known.reduce((s, v) => s + v, 0) : null;
   });
+  const paid = classes.some((c) => c.gain) ? values.map((v, i) => (v === null ? null : v - classes.reduce((s, c) => s + (c.gain?.[i] ?? 0), 0))) : null;
+  const groups = view?.groups.filter((g) => classes.some((c) => c.class === g.class)) ?? [];
+  if (groups.length > 0 && groups.length === classes.length) values[values.length - 1] = groups.reduce((s, g) => s + g.valueEur, 0);
+  const first = Math.max(0, values.findIndex((v) => v !== null));
+  return { start: addDays(h.start, first), values: values.slice(first), paid: paid?.slice(first) ?? null };
 }
 
-/** Tageswerte ab dem ersten Tag; Tage ohne Stand behalten den letzten bekannten Wert. */
-export function daily(history: WealthDay[], pick: WealthClass | 'all'): { start: string; values: number[] } {
-  const start = history[0].day;
-  const values: number[] = [];
-  for (const h of history) {
-    const index = dayNumber(h.day) - dayNumber(start);
-    while (values.length < index) values.push(values[values.length - 1]);
-    values[index] = pick === 'all' ? h.totalEur : (h.byClass[pick] ?? 0);
-  }
-  return { start, values };
+export interface Change { value: number; gain: number | null; paid: number }
+
+/** Veränderung vom Ende des Tages `from` bis Tag `to`; `null` meint die Zeit vor der ersten Buchung, als noch nichts da war. */
+export function changeIn(c: Course, from: number | null, to: number): Change {
+  const at = (list: (number | null)[] | null, i: number) => list?.[i] ?? 0;
+  const [v0, p0] = from === null ? [0, 0] : [at(c.values, from), at(c.paid, from)];
+  const value = at(c.values, to) - v0;
+  const paid = c.paid ? at(c.paid, to) - p0 : 0;
+  return { value, paid, gain: c.paid ? value - paid : null };
+}
+
+export interface Period { label: string; eur: number; percent: number | null }
+
+/** Gewinn der letzten Tage ohne Ein- und Auszahlungen; Zeiträume vor dem ersten Tag entfallen. */
+export function periods(c: Course): Period[] {
+  const last = c.values.length - 1;
+  if (!c.paid) return [];
+  return [{ label: 'seit gestern', days: 1 }, { label: 'in 7 Tagen', days: 7 }, { label: 'in 30 Tagen', days: 30 }, { label: 'in einem Jahr', days: 365 }].flatMap(({ label, days }) => {
+    const from = last - days;
+    if (from < 0 || c.values[from] === null) return [];
+    const { gain, paid } = changeIn(c, from, last);
+    const basis = c.values[from]! + Math.max(0, paid);
+    return [{ label, eur: gain!, percent: basis > 0 ? (gain! / basis) * 100 : null }];
+  });
 }

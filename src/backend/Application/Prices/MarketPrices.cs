@@ -5,6 +5,8 @@ namespace KryptoSteuer.Application.Prices;
 /// <param name="Market">Börse und Handelspaar, z. B. „Bitget S/USDT“.</param>
 public sealed record MarketPrice(decimal Price, string Quote, DateTimeOffset QuotedAtUtc, string Market, string Precision);
 
+public readonly record struct DailyClose(DateOnly Day, decimal Price);
+
 /// <summary>Port: öffentliche Kurshistorie einer Börse. Übertragen werden nur Coin und Zeitpunkt, keine Angaben des Nutzers.</summary>
 public interface IMarketPriceSource
 {
@@ -16,6 +18,12 @@ public interface IMarketPriceSource
     /// höchstens drei Tage davor oder danach. Nicht erreichbar: <see cref="HttpRequestException"/>.
     /// </summary>
     Task<MarketPrice?> FindAsync(string symbol, DateTimeOffset at, bool nearest, CancellationToken cancellationToken);
+
+    /// <summary>Schlusskurse je Tag (UTC) in <see cref="DailyQuote"/>, für Verläufe; leer, wenn der Coin dort nicht gehandelt wird.</summary>
+    Task<IReadOnlyList<DailyClose>> DailyAsync(string symbol, DateOnly from, DateOnly to, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<DailyClose>>([]);
+
+    /// <summary>Währung der Tageskurse: EUR oder USDT.</summary>
+    string DailyQuote => "EUR";
 }
 
 /// <summary>Port: Datei mit den EZB-Referenzkursen (CSV).</summary>

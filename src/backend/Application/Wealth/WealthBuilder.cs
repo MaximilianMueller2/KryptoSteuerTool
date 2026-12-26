@@ -56,17 +56,22 @@ public static class WealthBuilder
     private static IEnumerable<WealthPosition> LedgerCrypto(WealthInput input)
     {
         var names = input.Accounts.ToDictionary(a => a.Id, a => a.Name);
-        foreach (var g in input.Ledger.Lots.Where(l => l.RemainingQuantity > 0 && !input.Live.ContainsKey(l.AccountId)).GroupBy(l => (l.AccountId, l.AssetId)))
+        foreach (var ((accountId, assetId), quantity) in CoinStock(input.Transactions, input.Assets, input.Openings, input.OwnTransfers))
         {
-            var asset = input.Assets[g.Key.AssetId];
-            var quantity = g.Sum(l => l.RemainingQuantity);
+            if (input.Live.ContainsKey(accountId)) continue;
+            var asset = input.Assets[assetId];
             var price = input.LivePrice(asset.Symbol);
             yield return new WealthPosition(
-                WealthClass.Crypto, asset.Name ?? asset.Symbol, asset.Symbol, g.Key.AccountId, names.GetValueOrDefault(g.Key.AccountId), quantity, price, price * quantity, null,
-                CostOf(input, g.Key.AccountId, asset.Id, quantity), WealthBasis.Bookings, AssetId: asset.Id,
+                WealthClass.Crypto, asset.Name ?? asset.Symbol, asset.Symbol, accountId, names.GetValueOrDefault(accountId), quantity, price, price * quantity, null,
+                CostOf(input, accountId, asset.Id, quantity), WealthBasis.Bookings, AssetId: asset.Id,
                 Coin: asset.Symbol.ToUpperInvariant(), CoinPerUnit: 1m);
         }
     }
+
+    /// <summary>Coins, die laut Buchungen noch da sind.</summary>
+    public static IReadOnlyList<KeyValuePair<(Guid Account, Guid Asset), decimal>> CoinStock(
+        IReadOnlyList<Transaction> transactions, IReadOnlyDictionary<Guid, Asset> assets, IReadOnlyList<OpeningBalance> openings, IReadOnlyDictionary<Guid, Guid>? ownTransfers) =>
+        StockBook.Final(transactions, openings, ownTransfers, id => assets.GetValueOrDefault(id)?.Class is AssetClass.Crypto or AssetClass.Stablecoin).Where(b => b.Value >= Dust).ToList();
 
     /// <summary>Kaufpreis laut Buchungen, aber nur, wenn Menge und Anschaffung feststehen.</summary>
     private static decimal? CostOf(WealthInput input, Guid accountId, Guid assetId, decimal quantity)
@@ -104,8 +109,7 @@ public static class WealthBuilder
             {
                 if (!IsSecurity(assets[leg.AssetId].Class)) continue;
                 if (!books.TryGetValue((t.AccountId, leg.AssetId), out var book)) books[(t.AccountId, leg.AssetId)] = book = new Book();
-                decimal? eur = t.Type is TransactionType.Buy or TransactionType.Sell && main.Count == 2
-                    && main.Single(l => l != leg) is var other && assets[other.AssetId] is { Class: AssetClass.Fiat, Symbol: "EUR" } ? other.Amount : null;
+                var eur = EurAmount(t, main, leg, assets);
                 var fee = t.Legs.Where(l => l.IsFee && assets[l.AssetId].Symbol == "EUR").Sum(l => l.Amount);
                 book.Add(leg, eur + (leg.Direction == LegDirection.In ? fee : 0m), t.Status == TransactionStatus.NeedsReview);
                 if (eur is { } value) traded[leg.AssetId] = new Quote(value / leg.Amount, BerlinTime.DateOf(t.TimestampUtc), t.TimestampUtc);
@@ -114,6 +118,17 @@ public static class WealthBuilder
 
         return (books, traded);
     }
+
+    /// <summary>Kurs, zu dem eine Buchung dieses Papier gegen Euro gehandelt hat.</summary>
+    internal static decimal? TradedPrice(Transaction t, Guid assetId, IReadOnlyDictionary<Guid, Asset> assets)
+    {
+        var main = t.Legs.Where(l => !l.IsFee).ToList();
+        return main.FirstOrDefault(l => l.AssetId == assetId) is { } leg ? EurAmount(t, main, leg, assets) / leg.Amount : null;
+    }
+
+    private static decimal? EurAmount(Transaction t, List<TransactionLeg> main, TransactionLeg leg, IReadOnlyDictionary<Guid, Asset> assets) =>
+        t.Type is TransactionType.Buy or TransactionType.Sell && main.Count == 2
+            && main.Single(l => l != leg) is var other && assets.GetValueOrDefault(other.AssetId) is { Class: AssetClass.Fiat, Symbol: "EUR" } ? other.Amount : null;
 
     private static IEnumerable<WealthPosition> Securities(WealthInput input)
     {

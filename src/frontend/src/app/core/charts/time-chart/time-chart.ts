@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, DestroyRef, ElementRef, computed, inject, input, model, signal, viewChild } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, computed, effect, inject, input, model, output, signal, viewChild } from '@angular/core';
 import { ChartNavigator } from '../chart-navigator/chart-navigator';
 import { addDays, dateTicks, formatDay, formatNumber, formatUsd, linearTicks, logTicks, thin } from '../scales';
 import { Span, clampSpan, presetSpan } from '../span';
@@ -56,10 +56,15 @@ export class TimeChart implements AfterViewInit {
   readonly height = input(320);
   readonly format = input<(v: number) => string>(formatUsd);
   readonly axisFormat = input<((v: number) => string) | null>(null);
+  /** So viel Prozent (0,1 = 10 %) des größten Werts zeigt die senkrechte Achse mindestens, damit kleine Schwankungen klein aussehen. */
+  readonly spread = input(0);
   /** Feste Grenzen der senkrechten Achse, z. B. 0 bis 100. */
   readonly domain = input<[number, number] | null>(null);
   /** Zusatz im Hinweisfeld, z. B. der Name des Rainbow-Bands. */
   readonly note = input<((index: number) => string | null) | null>(null);
+
+  /** Gezeigter Ausschnitt, auch der erste. */
+  readonly shownSpan = output<Span>();
 
   /** Tag, dessen Werte in der Legende stehen; ohne Angabe der letzte Wert jeder Linie. */
   readonly legendAt = input<number | null>(null);
@@ -126,6 +131,8 @@ export class TimeChart implements AfterViewInit {
       const lows = this.marks().filter((m) => !m.top && this.shown(m.index)).map((m) => m.value / (max / min) ** 0.07);
       return [Math.min(min / 1.08, ...lows), max * 1.15];
     }
+    const lack = Math.max(Math.abs(min), Math.abs(max)) * this.spread() - (max - min);
+    if (lack > 0) [min, max] = [min - lack / 2, max + lack / 2];
     const room = (max - min || Math.abs(max) || 1) * 0.06;
     return [min >= 0 ? Math.max(0, min - room) : min - room, max + room];
   });
@@ -143,7 +150,10 @@ export class TimeChart implements AfterViewInit {
   protected readonly yTicks = computed(() => {
     const [min, max] = this.yDomain();
     const format = this.axisFormat() ?? this.format();
-    return (this.log() ? logTicks(min, max) : linearTicks(min, max, 5)).map((v) => ({ y: this.y(v), label: format(v) }));
+    const values = this.log() ? logTicks(min, max) : linearTicks(min, max, 5);
+    // Liegen die Werte dicht beieinander, wären gerundete Beschriftungen gleich.
+    const exact = new Set(values.map(format)).size < values.length ? this.format() : format;
+    return values.map((v) => ({ y: this.y(v), label: exact(v) }));
   });
 
   protected readonly xTicks = computed(() => {
@@ -152,7 +162,10 @@ export class TimeChart implements AfterViewInit {
     const ticks = start
       ? dateTicks(start, this.from(), this.to(), count)
       : linearTicks(this.from(), this.to(), count).map((v) => ({ index: v, label: formatNumber(v) }));
-    return ticks.map((t) => ({ x: this.x(t.index), label: t.label })).filter((t) => t.x > PAD.left + 14 && t.x < this.width() - PAD.right - 14);
+    const placed = ticks.map((t) => ({ x: this.x(t.index), label: t.label, anchor: 'middle' }));
+    const inside = placed.filter((t) => t.x > PAD.left + 14 && t.x < this.width() - PAD.right - 14);
+    // Bei zwei Tagen stehen Anfang und Ende da, zum Schaubild hin gerückt.
+    return inside.length > 0 || placed.length < 2 ? inside : [{ ...placed[0], anchor: 'start' }, { ...placed[placed.length - 1], anchor: 'end' }];
   });
 
   /** Die erste Linie ist die wichtigste und liegt deshalb oben. */
@@ -212,6 +225,10 @@ export class TimeChart implements AfterViewInit {
     }
     return rows;
   });
+
+  constructor() {
+    effect(() => this.shownSpan.emit(this.span()));
+  }
 
   ngAfterViewInit(): void {
     const box = this.box().nativeElement;

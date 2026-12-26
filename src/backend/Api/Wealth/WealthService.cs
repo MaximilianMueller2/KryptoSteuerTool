@@ -1,5 +1,6 @@
 using KryptoSteuer.Api.Exchanges;
 using KryptoSteuer.Application.Accounts;
+using KryptoSteuer.Application.Bitcoin;
 using KryptoSteuer.Application.Tax;
 using KryptoSteuer.Application.Wealth;
 using KryptoSteuer.Domain.Ledger;
@@ -9,52 +10,95 @@ namespace KryptoSteuer.Api.Wealth;
 
 /// <summary>Cockpit: holt Kontostände und Kurse, stellt alle Besitztümer zusammen und hält den Stand des Tages für den Verlauf fest.</summary>
 public sealed class WealthService(
-    ExchangeHub hub, ILivePriceSource livePrices, CoinHistory history, TaxRunService tax, ITaxDataStore data, IAccountRepository accounts, IWealthStore store, TimeProvider clock)
+    ExchangeHub hub, ILivePriceSource livePrices, CoinHistory history, DailyCoinPrices daily, TaxRunService tax, ITaxDataStore data, IAccountRepository accounts, IWealthStore store,
+    IMarketSeriesStore series, TimeProvider clock)
 {
-    public async Task<WealthView> GetAsync(CancellationToken cancellationToken)
+    /// <summary>Reihe mit der Summe der eigenen Einträge in Bereichen, die auch Buchungen haben: Der Rest des Bereichs lässt sich nachrechnen, sie nicht.</summary>
+    private const string ManualPrefix = "manual:";
+    private static readonly WealthClass[] Booked = [WealthClass.Crypto, WealthClass.Securities];
+
+    private sealed record Loaded(
+        WealthView View, TaxRunService.ComputedRun Computed, IReadOnlyList<Transaction> Transactions, IReadOnlyList<Account> Accounts, IReadOnlyDictionary<Guid, IReadOnlyList<Quote>> Quotes);
+
+    public async Task<WealthView> GetAsync(CancellationToken cancellationToken) => (await LoadAsync(cancellationToken)).View;
+
+    private async Task<Loaded> LoadAsync(CancellationToken cancellationToken)
     {
         var balancesTask = hub.BalancesAsync(cancellationToken);
         // Der DbContext verträgt keine gleichzeitigen Abfragen; der Hub nutzt eigene.
         var computed = await tax.ComputeAsync(new TaxRunRequest { Year = clock.GetUtcNow().Year }, cancellationToken);
-        var transactions = (await tax.DataAsync(cancellationToken)).Transactions;
+        var taxData = await tax.DataAsync(cancellationToken);
+        var transactions = taxData.Transactions;
         var accountList = await accounts.ListAsync(cancellationToken);
         var possessions = await store.ListAsync(cancellationToken);
-        var quotes = await store.QuotesAsync(cancellationToken);
+        var allQuotes = await store.QuotesAsync(cancellationToken);
+        var quotes = allQuotes.ToDictionary(q => q.Key, q => q.Value[^1]);
         var balances = await balancesTask;
 
         var assets = computed.Input.Assets;
         var coinQuotes = WealthBuilder.CoinQuotes(transactions, assets, quotes);
-        var held = computed.Result.Lots.Where(l => l.RemainingQuantity > 0).Select(l => assets[l.AssetId].Symbol).Concat(balances.Accounts.SelectMany(a => a.Items).Select(i => i.Asset)).Concat(coinQuotes.Select(q => q.Coin));
+        var held = WealthBuilder.CoinStock(transactions, assets, taxData.Openings, taxData.EngineDecisions.OwnAccountTransfers).Select(s => assets[s.Key.Asset].Symbol)
+            .Concat(balances.Accounts.SelectMany(a => a.Items).Select(i => i.Asset)).Concat(coinQuotes.Select(q => q.Coin));
         var prices = balances.PricesAtUtc is null ? LivePriceList.Empty : await livePrices.GetAsync([.. held.Distinct()], cancellationToken);
         var then = new Dictionary<Guid, decimal>();
         foreach (var q in coinQuotes)
-            if (await history.FindAsync(q.Coin, q.AtUtc, cancellationToken) is { } price) then[q.AssetId] = price;
+            // Antwortet keine Börse, genügt der Schlusskurs des Tages; ohne ihn spränge der Wert auf den alten Handelskurs.
+            if ((await history.FindAsync(q.Coin, q.AtUtc, cancellationToken) ?? await daily.StoredAsync(q.Coin, BerlinTime.DateOf(q.AtUtc), cancellationToken)) is { } price) then[q.AssetId] = price;
         var live = balances.Accounts.Where(a => a.Error is null)
             .ToDictionary(a => a.AccountId, a => (IReadOnlyDictionary<string, decimal>)a.Items.ToDictionary(i => i.Asset, i => i.Amount));
         var (groups, hints) = WealthBuilder.Build(new WealthInput(
-            accountList, computed.Result, transactions, assets, live, prices.Of, quotes, possessions, then));
+            accountList, computed.Result, transactions, assets, live, prices.Of, quotes, possessions, then)
+        {
+            Openings = taxData.Openings, OwnTransfers = taxData.EngineDecisions.OwnAccountTransfers,
+        });
 
         var problems = balances.Accounts.Where(a => a.Error is not null)
             .Select(a => $"{accountList.FirstOrDefault(x => x.Id == a.AccountId)?.Name}: {a.Error} Angezeigt wird der Bestand laut Buchungen.").ToList();
         if (prices.AtUtc is null && groups.Any(g => g.Class == WealthClass.Crypto)) problems.Add("Die aktuellen Kurse sind gerade nicht erreichbar.");
 
         // Ein unvollständiger Stand ergäbe einen falschen Einbruch im Verlauf.
-        var today = BerlinTime.DateOf(clock.GetUtcNow());
         if (problems.Count == 0 && groups.Count > 0)
-            await store.SaveSnapshotAsync(today, groups.ToDictionary(g => g.Class, g => g.ValueEur), cancellationToken);
+        {
+            await store.SaveSnapshotAsync(Today, groups.ToDictionary(g => g.Class, g => g.ValueEur), cancellationToken);
+            foreach (var c in Booked)
+            {
+                var sum = possessions.Where(p => p.Class == c).Sum(p => p.ValueEur);
+                if (sum > 0 || await series.LastDayAsync(ManualPrefix + c, cancellationToken) is not null) await series.SaveAsync(ManualPrefix + c, [new(Today, sum)], cancellationToken);
+            }
+        }
 
-        return new WealthView(prices.AtUtc ?? clock.GetUtcNow(), groups.Sum(g => g.ValueEur), groups, hints, problems, History(await store.SnapshotsAsync(cancellationToken)));
+        var view = new WealthView(prices.AtUtc ?? clock.GetUtcNow(), groups.Sum(g => g.ValueEur), groups, hints, problems);
+        return new Loaded(view, computed, transactions, accountList, allQuotes);
     }
 
-    private static List<WealthDay> History(IReadOnlyList<WealthSnapshot> snapshots) =>
-        snapshots.GroupBy(s => s.Day).OrderBy(g => g.Key).Select(g => new WealthDay(g.Key, g.Sum(s => s.ValueEur), g.ToDictionary(s => s.Class, s => s.ValueEur))).ToList();
+    private DateOnly Today => BerlinTime.DateOf(clock.GetUtcNow());
+
+    /// <summary>Verlauf seit der ersten Buchung; fehlende Tageskurse holt der erste Aufruf nach. <c>null</c>, solange es nichts zu zeigen gibt.</summary>
+    public async Task<WealthHistory?> HistoryAsync(CancellationToken cancellationToken)
+    {
+        var loaded = await LoadAsync(cancellationToken);
+        var taxData = await tax.DataAsync(cancellationToken);
+        var assets = loaded.Computed.Input.Assets;
+        var quotes = loaded.Quotes.ToDictionary(q => q.Key, q => q.Value);
+        foreach (var g in taxData.Prices.Where(p => assets.GetValueOrDefault(p.AssetId)?.Class is AssetClass.Crypto or AssetClass.Stablecoin).GroupBy(p => p.AssetId))
+            quotes[g.Key] = g.OrderBy(p => p.TimestampUtc).Select(p => new Quote(p.EurPrice, BerlinTime.DateOf(p.TimestampUtc))).ToList();
+        var manual = new Dictionary<WealthClass, IReadOnlyList<SeriesPoint>>();
+        foreach (var c in Booked) manual[c] = await series.LoadAsync(ManualPrefix + c, cancellationToken);
+
+        var builder = new WealthHistoryBuilder(new WealthHistoryInput(loaded.Transactions, assets, loaded.View.Groups.SelectMany(g => g.Positions).ToList(), Today)
+        {
+            Openings = taxData.Openings, OwnTransfers = taxData.EngineDecisions.OwnAccountTransfers, Snapshots = await store.SnapshotsAsync(cancellationToken), Quotes = quotes, Manual = manual,
+        });
+        var prices = await daily.GetAsync(builder.Needs, loaded.Accounts.Select(a => a.Platform).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase), cancellationToken);
+        return builder.Build(prices.Of) is { } result ? result with { Incomplete = prices.Failed } : null;
+    }
 
     /// <summary>Speichert einen Kurs für ein Wertpapier; <c>false</c>, wenn es das Wertpapier nicht gibt.</summary>
     public async Task<bool> SaveQuoteAsync(Guid assetId, decimal price, CancellationToken cancellationToken)
     {
         if (!(await data.GetAssetsAsync(cancellationToken)).Any(a => a.Id == assetId && a.Class is AssetClass.Stock or AssetClass.Etf or AssetClass.Etn or AssetClass.Derivative))
             return false;
-        await store.SaveQuoteAsync(assetId, new Quote(price, BerlinTime.DateOf(clock.GetUtcNow())), cancellationToken);
+        await store.SaveQuoteAsync(assetId, new Quote(price, Today), cancellationToken);
         return true;
     }
 }

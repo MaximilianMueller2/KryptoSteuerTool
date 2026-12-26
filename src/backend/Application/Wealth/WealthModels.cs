@@ -30,11 +30,9 @@ public sealed record WealthGroup(WealthClass Class, decimal ValueEur, IReadOnlyL
 /// <summary>Verrechnungskonto eines Brokers, dessen Guthaben sich aus den Buchungen nicht ergibt (z. B. wegen Kartenzahlungen).</summary>
 public sealed record CashHint(Guid AccountId, string Account);
 
-public sealed record WealthDay(DateOnly Day, decimal TotalEur, IReadOnlyDictionary<WealthClass, decimal> ByClass);
-
 /// <param name="Problems">Verständliche Meldungen, wenn eine Börse oder die Kurse nicht erreichbar waren.</param>
 public sealed record WealthView(
-    DateTimeOffset AtUtc, decimal TotalEur, IReadOnlyList<WealthGroup> Groups, IReadOnlyList<CashHint> CashHints, IReadOnlyList<string> Problems, IReadOnlyList<WealthDay> History);
+    DateTimeOffset AtUtc, decimal TotalEur, IReadOnlyList<WealthGroup> Groups, IReadOnlyList<CashHint> CashHints, IReadOnlyList<string> Problems);
 
 /// <summary>Alles, was der <see cref="WealthBuilder"/> braucht.</summary>
 /// <param name="Live">Kontostände der erreichbaren Börsen; sie ersetzen den Bestand laut Buchungen.</param>
@@ -45,7 +43,12 @@ public sealed record WealthInput(
     IReadOnlyList<Account> Accounts, TaxEngineResult Ledger, IReadOnlyList<Transaction> Transactions, IReadOnlyDictionary<Guid, Asset> Assets,
     IReadOnlyDictionary<Guid, IReadOnlyDictionary<string, decimal>> Live, Func<string, decimal?> LivePrice,
     IReadOnlyDictionary<Guid, Quote> Quotes, IReadOnlyList<Possession> Possessions,
-    IReadOnlyDictionary<Guid, decimal>? CoinThen = null);
+    IReadOnlyDictionary<Guid, decimal>? CoinThen = null)
+{
+    public IReadOnlyList<OpeningBalance> Openings { get; init; } = [];
+    /// <summary>Abgänge, die laut Nutzer auf ein eigenes Konto gingen: Buchung und Zielkonto.</summary>
+    public IReadOnlyDictionary<Guid, Guid>? OwnTransfers { get; init; }
+}
 
 public interface IWealthStore
 {
@@ -57,7 +60,7 @@ public interface IWealthStore
     /// <summary>Ersetzt den Stand dieses Tages.</summary>
     Task SaveSnapshotAsync(DateOnly day, IReadOnlyDictionary<WealthClass, decimal> values, CancellationToken cancellationToken);
 
-    /// <summary>Neuester von Hand eingetragener Kurs je Wertpapier.</summary>
-    Task<IReadOnlyDictionary<Guid, Quote>> QuotesAsync(CancellationToken cancellationToken);
+    /// <summary>Alle von Hand eingetragenen Kurse je Wertpapier, ältester zuerst.</summary>
+    Task<IReadOnlyDictionary<Guid, IReadOnlyList<Quote>>> QuotesAsync(CancellationToken cancellationToken);
     Task SaveQuoteAsync(Guid assetId, Quote quote, CancellationToken cancellationToken);
 }
