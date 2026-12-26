@@ -1,0 +1,19 @@
+import { Component, input } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { MatIconModule } from '@angular/material/icon';
+import { AccountBalance } from '../../../core/api/models';
+
+/** Aktueller Kontostand direkt von der Börse: ungefährer Gesamtwert, auf Wunsch die einzelnen Coins. */
+@Component({
+  selector: 'ks-live-balance',
+  imports: [DatePipe, DecimalPipe, MatIconModule],
+  templateUrl: './live-balance.html',
+  styleUrl: './live-balance.scss',
+})
+export class LiveBalance {
+  readonly balance = input.required<AccountBalance>();
+  /** Anzeigename der Börse. */
+  readonly exchange = input.required<string>();
+  /** Ob dort Futures gehandelt werden können; ihr offener Gewinn fehlt im Kontostand. */
+  readonly futures = input(false);
+}

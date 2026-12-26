@@ -1,0 +1,33 @@
+@let b = balance();
+@if (b.error) {
+  <p class="muted" data-testid="balance-error">{{ b.error }}</p>
+} @else {
+  <div class="balance" data-testid="live-balance">
+    <p class="label muted"><ng-container i18n="@@balance.now">Kontostand bei {{ exchange() }}</ng-container> · {{ b.atUtc | date: 'HH:mm' }} <ng-container i18n="@@balance.clock">Uhr</ng-container></p>
+    @if (b.totalEur !== null) {
+      <p class="total" data-testid="balance-total"><ng-container i18n="@@balance.about">ca.</ng-container>&ngsp;{{ b.totalEur | number: '1.2-2' }} €</p>
+    } @else {
+      <p class="total" i18n="@@balance.noValue">Wert unbekannt</p>
+    }
+    @if (b.withoutPrice.length > 0) {
+      <p class="muted small" data-testid="balance-unpriced"><ng-container i18n="@@balance.unpriced">Ohne Kurs, nicht im Betrag enthalten:</ng-container>&ngsp;{{ b.withoutPrice.join(', ') }}</p>
+    }
+    @if (b.items.length > 0) {
+      <details class="more">
+        <summary>{{ b.items.length === 1 ? '1 Guthaben anzeigen' : b.items.length + ' Guthaben anzeigen' }}</summary>
+        <table class="data" data-testid="balance-items">
+          <tbody>
+            @for (i of b.items; track i.asset) {
+              <tr>
+                <td><strong>{{ i.asset }}</strong></td><td class="num">{{ i.amount | number: '1.0-8' }}</td>
+                <td class="num">@if (i.eurValue !== null) { {{ i.eurValue | number: '1.2-2' }} € } @else { <span class="muted" i18n="@@balance.noPrice">kein Kurs</span> }</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <p class="muted small note"><ng-container i18n="@@balance.note">Richtwert zum aktuellen Kurs von Bitvavo.</ng-container>
+          @if (futures()) { &ngsp;<ng-container i18n="@@balance.futures">Gewinne und Verluste offener Futures-Positionen sind nicht enthalten.</ng-container> }</p>
+      </details>
+    }
+  </div>
+}

@@ -79,8 +79,12 @@ internal static class ReportFormat
         "Mengen je Konto und Coin aus den Buchungen: Anfang + Käufe/Tausch + Zuflüsse + Einzahlungen − Verkäufe/Tausch − Auszahlungen − Gebühren ± Futures = Ende. " +
         "Der Endbestand lässt sich mit dem Kontoauszug der Plattform zum 31.12. abgleichen. „Bestand laut Berechnung“ ist die Restmenge der Anschaffungen (FIFO).";
 
+    public const string OpeningNote =
+        "Diese Coins lagen laut Export schon vor der ersten Buchung auf dem Konto; ihr Kauf liegt vor den vorhandenen Daten. „Erster Nachweis“ ist die erste Buchung des Coins. " +
+        "Ist das Kaufdatum unbekannt, beginnt die Haltefrist erst dort. Geschätzte Werte sind als Schätzung gekennzeichnet.";
+
     public const string PriceNote =
-        "Alle EUR-Kurse, die für Tausch, Zuflüsse und Futures verwendet wurden. Verwendet wird der letzte Kurs zum Zeitpunkt der Buchung oder davor (höchstens 5 Tage alt). " +
+        "Alle EUR-Kurse, die für Tausch, Zuflüsse und Futures verwendet wurden. Tageskurse der EZB gelten höchstens 5 Tage (Wochenenden, Feiertage), Kurse der Börsen höchstens 1 Stunde. " +
         "Buchungen, die direkt auf EUR lauten, brauchen keinen Kurs.";
 
     public const string Disclaimer = "Berechnungshilfe, keine Steuerberatung. Bitte die Werte vor der Abgabe prüfen.";

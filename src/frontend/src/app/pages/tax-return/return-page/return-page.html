@@ -1,0 +1,57 @@
+<div class="page-head">
+  <a matButton routerLink="/steuererklaerung" class="back"><mat-icon>arrow_back</mat-icon> <ng-container i18n="@@return.back">Steuererklärung</ng-container></a>
+  @if (view(); as v) {
+    <h1 data-testid="title"><ng-container i18n="@@return.title">Steuererklärung {{ v.year }}</ng-container></h1>
+    <p>{{ v.profileName }}</p>
+  }
+</div>
+
+@if (error(); as e) {
+  <div class="banner error" role="alert" data-testid="error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
+}
+
+@if (view(); as v) {
+  <section class="result" [class.pay]="(v.estimate?.refund ?? 0) < 0" [class.none]="!v.estimate" data-testid="estimate" aria-live="polite">
+    @if (v.estimate; as e) {
+      <div class="grow">
+        <span>{{ e.refund < 0 ? 'Voraussichtliche Nachzahlung' : 'Voraussichtliche Erstattung' }}</span>
+        <strong>{{ abs(e.refund) | number: '1.0-0' }} €</strong>
+      </div>
+    } @else {
+      <span class="grow">{{ v.estimateNote }}</span>
+    }
+    <span class="state muted" data-testid="state">{{ saving() ? 'speichert …' : 'gespeichert' }}</span>
+  </section>
+  @if (saving()) { <mat-progress-bar mode="indeterminate" class="bar" /> }
+
+  <mat-stepper #stepper class="panel stepper" [orientation]="vertical() ? 'vertical' : 'horizontal'" labelPosition="bottom">
+    <ng-template matStepperIcon="edit"><mat-icon>check</mat-icon></ng-template>
+
+    <mat-step i18n-label="@@return.s1" label="Auswahl">
+      <ks-return-areas [areas]="areas()" (toggled)="toggle($event)" />
+      <div class="nav"><button matButton="filled" matStepperNext data-testid="next-1" i18n="@@return.next">Weiter</button></div>
+    </mat-step>
+
+    <mat-step i18n-label="@@return.s2" label="Angaben">
+      <ks-return-inputs [groups]="groups()" [values]="inputs()" (changed)="change($event)" />
+      <div class="nav">
+        <button matButton matStepperPrevious i18n="@@return.prev">Zurück</button>
+        <button matButton="filled" matStepperNext data-testid="next-2" i18n="@@return.next2">Weiter</button>
+      </div>
+    </mat-step>
+
+    <mat-step i18n-label="@@return.s3" label="Ergebnis">
+      <ks-return-result [view]="v" (goTo)="goTo($event)" />
+      <div class="nav">
+        <button matButton matStepperPrevious i18n="@@return.prev2">Zurück</button>
+        <button matButton="filled" matStepperNext data-testid="next-3" i18n="@@return.next3">Weiter zur Abgabe</button>
+      </div>
+    </mat-step>
+
+    <mat-step i18n-label="@@return.s4" label="Abgabe">
+      <ks-return-handover [view]="v" [hasCrypto]="hasCrypto()" [busy]="busy() || saving()" (documents)="documents()" (submitted)="submitted($event)" (removed)="remove()" />
+    </mat-step>
+  </mat-stepper>
+} @else if (!error()) {
+  <mat-progress-bar mode="indeterminate" />
+}

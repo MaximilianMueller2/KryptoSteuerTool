@@ -42,6 +42,7 @@ erDiagram
 | `ImportRun` | Importlauf mit roher Quelldatei (SHA-256), Status Pending/Committed und Bericht (P4) |
 | `ExchangeCredential` | Börsen-Zugang je Konto; Key, Secret und Passphrase nur verschlüsselt (P5) |
 | `SyncState` | letzter erfolgreicher Zeitpunkt je Konto und Endpunkt (P5) |
+| `OpeningBalanceDecision` | Angabe zum Kauf eines Anfangsbestands je Konto und Coin (Datum, Betrag oder keines von beiden = Kurs des ersten bekannten Tags) mit Menge und Zeitpunkt, für die sie gilt |
 | `ReviewItem` | Eintrag der Review-Queue, z. B. Saldo-Abweichung; Ausbau in P11 (P5) |
 
 `TaxProfile` (Person oder Unternehmen, Stammdaten verschlüsselt) und `TaxReturn` (eine je Profil und Jahr, Angaben verschlüsselt) gehören zur
@@ -49,7 +50,7 @@ Steuererklärung, siehe `docs/08-steuererklaerung.md`. `Account.TaxProfileId` or
 
 ## Regeln
 
-- Mengen `decimal(38,18)`, EUR-Beträge `decimal(28,8)`; Rundung erst im Report.
+- Mengen und Kurse `decimal(38,18)` (Kurse wie der von SHIB haben viele Nachkommastellen), EUR-Beträge `decimal(28,8)`; Rundung erst im Report.
 - Zeitstempel sind UTC (`Offset = 0`); `Transaction.Validate()` prüft das.
 - **Idempotenz:** `(Quelle, externe ID)` ist eindeutig; ohne externe ID gilt der Hash des Rohinhalts
   (`IdempotencyKey`). Die Datenbank erzwingt das über partielle Unique-Indizes.

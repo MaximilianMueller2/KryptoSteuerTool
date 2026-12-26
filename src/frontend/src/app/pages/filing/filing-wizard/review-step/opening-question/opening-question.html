@@ -1,0 +1,11 @@
+@let i = item();
+@if (i.estimateEur; as value) {
+  <button matButton="tonal" type="button" [disabled]="busy()" (click)="take()" data-testid="opening-take">
+    <mat-icon>check</mat-icon> Kurs vom {{ day(i.atUtc!) }} nehmen ({{ value | number: '1.2-2' }} €)
+  </button>
+}
+<details class="more" [open]="!i.estimateEur" data-testid="opening-details">
+  <summary i18n="@@opening.better">Ich weiß es genauer</summary>
+  <ks-opening-form [accountId]="i.accountId!" [assetId]="i.assetId!" [heldAt]="i.atUtc!" (saved)="saved.emit()" />
+</details>
+@if (error(); as e) { <p class="bad" role="alert" data-testid="opening-take-error">{{ e }}</p> }

@@ -1,0 +1,8 @@
+.section { font: var(--mat-sys-title-large); margin: 32px 0 4px; }
+.free { white-space: normal; }
+@media (max-width: 600px) {
+  .holdings thead { display: none; }
+  .holdings tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 10px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+  .holdings td { border: 0; padding: 0; text-align: left; }
+  .holdings td::before { content: attr(data-label); display: block; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+}

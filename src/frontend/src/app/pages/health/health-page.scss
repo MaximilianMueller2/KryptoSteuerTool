@@ -1,0 +1,4 @@
+.line { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
+.line mat-icon { color: var(--ks-ok); }
+.line mat-icon.bad { color: var(--mat-sys-error); }
+.version { font: var(--mat-sys-body-small); overflow-wrap: anywhere; }

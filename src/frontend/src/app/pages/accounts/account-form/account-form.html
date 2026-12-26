@@ -1,0 +1,72 @@
+<form (ngSubmit)="submit()" class="form" data-testid="account-form" autocomplete="off">
+  @if (!account()) {
+    <div class="providers" role="group" aria-label="Anbieter wählen" i18n-aria-label="@@accountForm.providers">
+      @for (p of providers; track p.label) {
+        <button type="button" class="provider" [class.selected]="provider()?.label === p.label" (click)="choose(p)"
+          [attr.aria-pressed]="provider()?.label === p.label" [attr.data-testid]="'provider-' + p.label">
+          <mat-icon>{{ p.type === 'Wallet' ? 'wallet' : p.type === 'Broker' ? 'account_balance' : 'currency_bitcoin' }}</mat-icon>
+          <span>{{ p.label }}</span>
+        </button>
+      }
+    </div>
+  }
+
+  @if (account() || provider()) {
+    <div class="grid">
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label i18n="@@accountForm.name">Name des Kontos</mat-label>
+        <input matInput name="name" required [ngModel]="value().name" (ngModelChange)="set('name', $event)" data-testid="form-name" />
+        <mat-hint i18n="@@accountForm.nameHint">So erscheint das Konto im Steuerreport.</mat-hint>
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label i18n="@@accountForm.type">Art</mat-label>
+        <mat-select name="type" [ngModel]="value().type" (ngModelChange)="set('type', $event)" data-testid="form-type">
+          @for (t of types; track t.value) { <mat-option [value]="t.value">{{ t.label }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      @if (platformEditable()) {
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label i18n="@@accountForm.platform">Anbieter</mat-label>
+          <input matInput name="platform" [ngModel]="value().platform" (ngModelChange)="set('platform', $event)" data-testid="form-platform"
+            placeholder="z. B. Kraken, ING, Ledger" i18n-placeholder="@@accountForm.platformPlaceholder" />
+        </mat-form-field>
+      } @else {
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label i18n="@@accountForm.platform2">Anbieter</mat-label>
+          <input matInput name="platformFixed" [ngModel]="platformName()" disabled />
+        </mat-form-field>
+      }
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label i18n="@@accountForm.country">Land des Anbieters</mat-label>
+        <mat-select name="country" [ngModel]="value().country" (ngModelChange)="set('country', $event)" data-testid="form-country">
+          <mat-option value="" i18n="@@accountForm.noCountry">– nicht angegeben –</mat-option>
+          @for (c of countries(); track c.code) { <mat-option [value]="c.code">{{ c.name }}</mat-option> }
+        </mat-select>
+        <mat-hint i18n="@@accountForm.countryHint">Sitz der Börse oder des Brokers; bei eigenen Wallets leer lassen.</mat-hint>
+      </mat-form-field>
+      <mat-form-field class="wide" subscriptSizing="dynamic">
+        <mat-label>{{ hintProvider().identifierLabel }}</mat-label>
+        <input matInput name="identifier" [ngModel]="value().identifier" (ngModelChange)="set('identifier', $event)" data-testid="form-identifier" />
+        <mat-hint>{{ hintProvider().identifierHint }}</mat-hint>
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label i18n="@@accountForm.sub">Unterkonto (optional)</mat-label>
+        <input matInput name="subAccount" [ngModel]="value().subAccount" (ngModelChange)="set('subAccount', $event)" data-testid="form-sub"
+          placeholder="z. B. Spot, Futures, Konto 2" i18n-placeholder="@@accountForm.subPlaceholder" />
+      </mat-form-field>
+    </div>
+
+    <div class="actions">
+      <button matButton="filled" type="submit" [disabled]="busy() || !valid()" data-testid="form-save">
+        @if (account()) { <ng-container i18n="@@accountForm.saveChanges">Änderungen speichern</ng-container> }
+        @else { <ng-container i18n="@@accountForm.create">Konto anlegen</ng-container> }
+      </button>
+      <button matButton type="button" (click)="cancelled.emit()" data-testid="form-cancel" i18n="@@accountForm.cancel">Abbrechen</button>
+    </div>
+  } @else {
+    <div class="actions">
+      <span class="muted" i18n="@@accountForm.choose">Wähle oben den Anbieter; Art, Land und Hinweise werden vorausgefüllt.</span>
+      <button matButton type="button" (click)="cancelled.emit()" data-testid="form-cancel" i18n="@@accountForm.cancel2">Abbrechen</button>
+    </div>
+  }
+</form>

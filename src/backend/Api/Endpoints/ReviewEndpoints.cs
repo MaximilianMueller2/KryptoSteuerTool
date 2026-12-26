@@ -6,6 +6,9 @@ public sealed record OwnTransferRequest(Guid? TargetAccountId, string? NewAccoun
 
 public sealed record NoteRequest(string? Note);
 
+/// <summary>Kauf eines Anfangsbestands; ohne Datum und Betrag gilt der Kurs des ersten bekannten Tags.</summary>
+public sealed record OpeningRequest(DateOnly? AcquiredOn, decimal? CostEur, string? Note);
+
 public static class ReviewEndpoints
 {
     public static IEndpointRouteBuilder MapReviewEndpoints(this IEndpointRouteBuilder app)
@@ -50,6 +53,32 @@ public static class ReviewEndpoints
             .WithSummary("Buchung zur Prüfung als geprüft bestätigen (ohne Wirkung auf die Berechnung)")
             .Produces<DecisionView>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        group.MapPut("/openings/{accountId:guid}/{assetId:guid}", async (
+                Guid accountId, Guid assetId, OpeningRequest request, ReviewService service, CancellationToken cancellationToken) =>
+            {
+                try
+                {
+                    await service.DecideOpeningAsync(accountId, assetId, request.AcquiredOn, request.CostEur, request.Note, cancellationToken);
+                    return Results.NoContent();
+                }
+                catch (ReviewException ex)
+                {
+                    return Results.Problem(detail: ex.Message, statusCode: StatusCodes.Status400BadRequest);
+                }
+            })
+            .WithName("DecideOpening")
+            .WithSummary("Kaufdatum und Kaufpreis eines Anfangsbestands festlegen; ohne Angaben gilt der Kurs des ersten bekannten Tags")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        group.MapDelete("/openings/{accountId:guid}/{assetId:guid}", async (
+                Guid accountId, Guid assetId, ReviewService service, CancellationToken cancellationToken) =>
+                await service.RevokeOpeningAsync(accountId, assetId, cancellationToken) ? Results.NoContent() : Results.NotFound())
+            .WithName("RevokeOpening")
+            .WithSummary("Angabe zu einem Anfangsbestand zurücknehmen (mit Audit-Eintrag)")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status404NotFound);
 
         group.MapDelete("/decisions/{transactionId:guid}", async (Guid transactionId, ReviewService service, CancellationToken cancellationToken) =>
                 await service.RevokeAsync(transactionId, null, cancellationToken) ? Results.NoContent() : Results.NotFound())

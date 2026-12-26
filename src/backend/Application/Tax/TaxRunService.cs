@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -16,7 +14,7 @@ namespace KryptoSteuer.Application.Tax;
 /// Berechnungslauf: liest Buchungen, Assets und Kurse, ruft die Steuer-Engine auf und speichert Parameter, Hash der Eingabedaten und Ergebnis-Snapshot
 /// im <see cref="TaxRun"/>. Jede Neuberechnung zeigt die Unterschiede zur letzten desselben Jahres. Ein Lauf mit offenen Befunden gilt nur als Entwurf.
 /// </summary>
-public sealed class TaxRunService(ITaxDataStore store, IAccountRepository accounts, TimeProvider clock)
+public sealed class TaxRunService(ITaxDataStore store, TaxDataCache cache, IAccountRepository accounts, TimeProvider clock)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -99,7 +97,7 @@ public sealed class TaxRunService(ITaxDataStore store, IAccountRepository accoun
     /// </summary>
     public async Task<LossCarryResult> LossCarryAsync(TaxRunRequest request, CancellationToken cancellationToken)
     {
-        var transactions = (await store.GetTransactionsAsync(cancellationToken)).Where(t => request.Includes(t.AccountId)).ToList();
+        var transactions = (await DataAsync(cancellationToken)).Transactions.Where(t => request.Includes(t.AccountId)).ToList();
         if (transactions.Count == 0) return new LossCarryResult(request.Year, 0m, null, [], 0);
         var firstYear = transactions.Min(t => KryptoSteuer.TaxEngine.Time.BerlinTime.YearOf(t.TimestampUtc));
         if (firstYear >= request.Year) return new LossCarryResult(request.Year, 0m, firstYear, [], 0);
@@ -228,35 +226,23 @@ public sealed class TaxRunService(ITaxDataStore store, IAccountRepository accoun
             .ToList();
     }
 
-    /// <summary>Rechnet ohne zu speichern (z. B. für die Einzelaufstellung); <paramref name="throughYearEnd"/> schneidet spätere Jahre ab.</summary>
+    /// <summary>Eingabedaten zum aktuellen Stand der Datenbank (aus dem Speicher, solange sich nichts geändert hat).</summary>
+    public Task<TaxData> DataAsync(CancellationToken cancellationToken) => cache.GetAsync(store, cancellationToken);
+
+    /// <summary>
+    /// Rechnet ohne zu speichern (z. B. für die Einzelaufstellung). <paramref name="throughYearEnd"/> schneidet spätere Jahre ab: Der Bestand entspricht dann
+    /// dem 31.12., spätere Befunde zählen nicht.
+    /// </summary>
     public async Task<ComputedRun> ComputeAsync(TaxRunRequest request, CancellationToken cancellationToken, bool throughYearEnd = false)
     {
-        var transactions = await store.GetTransactionsAsync(cancellationToken);
-        if (request.AccountIds is not null) transactions = transactions.Where(t => request.Includes(t.AccountId)).ToList();
-        // Für Berichte: nur Buchungen bis zum Jahresende (Berlin); der Bestand entspricht dann dem 31.12., spätere Befunde zählen nicht.
-        if (throughYearEnd) transactions = transactions.Where(t => KryptoSteuer.TaxEngine.Time.BerlinTime.YearOf(t.TimestampUtc) <= request.Year).ToList();
-        var assets = await store.GetAssetsAsync(cancellationToken);
-        var priceRows = await store.GetPricesAsync(cancellationToken);
-
-        var prices = new InMemoryPriceBook();
-        foreach (var p in priceRows) prices.Add(p.AssetId, p.TimestampUtc, p.EurPrice, p.Source);
-        var book = new RecordingPriceBook(prices);
-
-        var decisionRows = await store.GetDecisionsAsync(cancellationToken);
-        var decisions = new EngineDecisions(
-            decisionRows.Where(d => d is { Kind: ReviewDecisionKind.TransferToOwnAccount, TargetAccountId: not null }).ToDictionary(d => d.TransactionId, d => d.TargetAccountId!.Value),
-            decisionRows.Where(d => d.Kind == ReviewDecisionKind.Acknowledged).Select(d => d.TransactionId).ToHashSet());
-        var input = TaxEngineInput.Create(transactions, assets, book, request.ToSettings()) with { Decisions = decisions };
-        var result = TaxCalculator.Calculate(input);
+        var data = await DataAsync(cancellationToken);
+        var run = data.Run(request, throughYearEnd ? request.Year : null);
+        var (input, result) = (run.Input, run.Result);
         var summary = YearlyAggregator.Aggregate(input, result, request.ToYearInputs());
         var counts = new TaxRunCounts(result.Lots.Count, result.Disposals.Count, result.Incomes.Count, result.Futures.Count,
-            result.Transfers.Count, OpenPoints.Count(result.Findings), transactions.Count);
-        return new ComputedRun(input, result, summary, counts, HashOf(transactions, assets, priceRows, decisionRows, request, input))
-        {
-            PriceUses = book.Uses,
-            DecisionNotes = decisionRows.Where(d => !string.IsNullOrWhiteSpace(d.Note)).GroupBy(d => d.TransactionId)
-                .ToDictionary(g => g.Key, g => g.OrderBy(d => d.CreatedAtUtc).Last().Note!),
-        };
+            result.Transfers.Count, OpenPoints.Count(result.Findings), input.Transactions.Count);
+        var hash = run.HashWith($"request|{JsonSerializer.Serialize(request, Json)}\nrules|{RuleSetLabel(input)}");
+        return new ComputedRun(input, result, summary, counts, hash) { PriceUses = run.PriceUses, DecisionNotes = data.DecisionNotes };
     }
 
     public sealed record ComputedRun(TaxEngineInput Input, TaxEngineResult Result, YearSummary Summary, TaxRunCounts Counts, string InputHash)
@@ -278,32 +264,6 @@ public sealed class TaxRunService(ITaxDataStore store, IAccountRepository accoun
 
     private static string RuleSetLabel(TaxEngineInput input) =>
         $"{input.Law.Id}@{input.Law.Version}" + (input.Settings.ApplyReform2027 ? $"+{input.Reform.Id}@{input.Reform.Version}" : string.Empty);
-
-    // ---- Hash der Eingabedaten ----
-
-    /// <summary>SHA-256 über alle Eingaben: Buchungen, Assets, Kurse, Einstellungen und Regelsatz. Gleiche Eingabe ergibt gleichen Hash.</summary>
-    private static string HashOf(
-        IReadOnlyList<Transaction> transactions, IReadOnlyList<Asset> assets, IReadOnlyList<Price> prices, IReadOnlyList<ReviewDecision> decisions, TaxRunRequest request, TaxEngineInput input)
-    {
-        var sb = new StringBuilder();
-        foreach (var t in transactions.OrderBy(t => t.TimestampUtc).ThenBy(t => t.ExternalId, StringComparer.Ordinal).ThenBy(t => t.Id))
-        {
-            sb.Append("tx|").Append(t.Id).Append('|').Append(t.Type).Append('|').Append(t.TimestampUtc.UtcTicks).Append('|').Append(t.AccountId)
-              .Append('|').Append(t.Status).Append('|').Append(t.ExternalId).Append('|');
-            foreach (var l in t.Legs.OrderBy(l => l.Id))
-                sb.Append(l.AssetId).Append(':').Append(l.Direction).Append(':').Append(l.Amount.ToString(CultureInfo.InvariantCulture)).Append(l.IsFee ? "F" : "L").Append(';');
-            sb.Append('\n');
-        }
-
-        foreach (var a in assets.OrderBy(a => a.Id)) sb.Append("asset|").Append(a.Id).Append('|').Append(a.Symbol).Append('|').Append(a.Class).Append('\n');
-        foreach (var p in prices.OrderBy(p => p.AssetId).ThenBy(p => p.TimestampUtc).ThenBy(p => p.Source, StringComparer.Ordinal))
-            sb.Append("price|").Append(p.AssetId).Append('|').Append(p.TimestampUtc.UtcTicks).Append('|').Append(p.EurPrice.ToString(CultureInfo.InvariantCulture)).Append('|').Append(p.Source).Append('\n');
-        foreach (var d in decisions.OrderBy(d => d.TransactionId))
-            sb.Append("decision|").Append(d.TransactionId).Append('|').Append(d.Kind).Append('|').Append(d.TargetAccountId).Append('\n');
-        sb.Append("request|").Append(JsonSerializer.Serialize(request, Json)).Append('\n');
-        sb.Append("rules|").Append(RuleSetLabel(input));
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString()))).ToLowerInvariant();
-    }
 
     // ---- Diff zur letzten Berechnung ----
 

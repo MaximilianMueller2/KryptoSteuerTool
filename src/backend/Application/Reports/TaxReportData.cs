@@ -59,6 +59,9 @@ public sealed record MovementRow(
 public sealed record TransferRow(
     DateTimeOffset AtUtc, string Asset, string From, string To, decimal Sent, decimal Received, decimal NetworkFee, string Matching, string OutId, string InId);
 
+/// <summary>Anfangsbestand ohne Kaufbeleg in den Daten: Menge, Zeitpunkt des ersten Nachweises und womit Kaufdatum und Kosten angesetzt sind.</summary>
+public sealed record OpeningRow(string Account, string Asset, decimal Quantity, DateOnly HeldOn, DateOnly Acquired, decimal CostEur, string Basis);
+
 /// <summary>Kursnachweis: ein verwendeter EUR-Kurs mit Quelle und wie oft er verwendet wurde.</summary>
 public sealed record PriceRow(string Asset, DateTimeOffset? QuotedAtUtc, decimal EurPrice, string Source, int Uses, DateTimeOffset FirstUseUtc, DateTimeOffset LastUseUtc);
 
@@ -86,10 +89,12 @@ public sealed record TaxReportData(
     IReadOnlyList<TransferRow>? Transfers = null,
     IReadOnlyList<PriceRow>? Prices = null,
     IReadOnlyList<ProcedureSection>? Procedure = null,
-    IReadOnlyList<KryptoSteuer.Application.Tax.NonCryptoRow>? NonCrypto = null)
+    IReadOnlyList<KryptoSteuer.Application.Tax.NonCryptoRow>? NonCrypto = null,
+    IReadOnlyList<OpeningRow>? Openings = null)
 {
     /// <summary>Buchungen ohne Krypto-Bezug (Wertpapiere, Dividenden, Zinsen, Euro-Bewegungen), getrennt aufgeführt und nicht Teil der Berechnung.</summary>
     public IReadOnlyList<KryptoSteuer.Application.Tax.NonCryptoRow> NonCryptoRows => NonCrypto ?? [];
+    public IReadOnlyList<OpeningRow> OpeningRows => Openings ?? [];
     public IReadOnlyList<AccountDirectoryRow> DirectoryRows => Directory ?? [];
     public IReadOnlyList<MovementRow> MovementRows => Movements ?? [];
     public IReadOnlyList<TransferRow> TransferRows => Transfers ?? [];

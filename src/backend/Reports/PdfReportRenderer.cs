@@ -276,6 +276,18 @@ public static class PdfReportRenderer
                                 ReportFormat.Qty(m.CalculatedQuantity), m.Note ?? "",
                             }).ToList(), rightAligned: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]));
 
+                    if (d.OpeningRows.Count > 0)
+                    {
+                        col.Item().PaddingTop(12).Text("Anfangsbestände ohne Kaufbeleg").FontSize(16).Bold();
+                        col.Item().Text(ReportFormat.OpeningNote).FontSize(8).Italic();
+                        col.Item().Element(e => Table(e, ["Konto", "Asset", "Menge", "Erster Nachweis", "Angesetztes Kaufdatum", "Kosten EUR", "Grundlage"],
+                            [1.2f, 0.6f, 1.1f, 0.9f, 1.1f, 0.9f, 4f],
+                            d.OpeningRows.Select(o => new[]
+                            {
+                                o.Account, o.Asset, ReportFormat.Qty(o.Quantity), ReportFormat.Date(o.HeldOn), ReportFormat.Date(o.Acquired), ReportFormat.Eur(o.CostEur), o.Basis,
+                            }).ToList(), rightAligned: [2, 5]));
+                    }
+
                     col.Item().PaddingTop(12).Text("Nicht-Krypto-Buchungen (nicht Teil dieser Berechnung)").FontSize(16).Bold();
                     col.Item().Text(ReportFormat.NonCryptoNote).FontSize(8).Italic();
                     if (d.NonCryptoRows.Count == 0) col.Item().Text("Keine Buchungen ohne Krypto-Bezug in diesem Jahr.");
@@ -305,7 +317,7 @@ public static class PdfReportRenderer
                                 [0.8f, 1.3f, 1.1f, 2f, 0.8f, 1f, 1f],
                                 d.PriceRows.Select(p => new[]
                                 {
-                                    p.Asset, p.QuotedAtUtc is { } q ? ReportFormat.Stamp(q) : "–", p.EurPrice.ToString("#,##0.00######", ReportFormat.De), p.Source,
+                                    p.Asset, p.QuotedAtUtc is { } q ? ReportFormat.Stamp(q) : "–", p.EurPrice.ToString("#,##0.00##########", ReportFormat.De), p.Source,
                                     p.Uses.ToString(ReportFormat.De), ReportFormat.Berlin(p.FirstUseUtc), ReportFormat.Berlin(p.LastUseUtc),
                                 }).ToList(), rightAligned: [2, 4]));
                     });
@@ -366,6 +378,7 @@ public static class PdfReportRenderer
         yield return "Bestand zum 31.12.";
         yield return "Transfers zwischen eigenen Konten";
         yield return "Bestandsentwicklung";
+        if (d.OpeningRows.Count > 0) yield return "Anfangsbestände ohne Kaufbeleg";
         yield return "Nicht-Krypto-Buchungen (getrennt, nicht Teil der Berechnung)";
         if (!scoped) yield return "Kursnachweis";
         yield return "Korrekturen und Entscheidungen";

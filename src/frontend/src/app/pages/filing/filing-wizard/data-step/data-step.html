@@ -1,0 +1,47 @@
+<h2 i18n="@@dataStep.year">Welches Jahr?</h2>
+<div class="years" data-testid="years">
+  @for (y of years(); track y) {
+    <button type="button" class="year" [class.selected]="y === draft.year()" [attr.aria-pressed]="y === draft.year()" (click)="draft.year.set(y)" [attr.data-testid]="'year-' + y">
+      <strong>{{ y }}</strong>
+      <span>{{ hasData(y) ? 'Daten vorhanden' : 'noch keine Daten' }}</span>
+    </button>
+  }
+</div>
+
+<h2 i18n="@@dataStep.accounts">Sind alle Konten dabei?</h2>
+@if (error(); as e) {
+  <div class="banner error" role="alert" data-testid="error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
+}
+@if (accounts().length === 0) {
+  <p class="muted" data-testid="no-accounts" i18n="@@dataStep.empty">Noch keine Daten. Lade die Exporte aller Börsen und Broker hoch, auf denen du Krypto hattest.</p>
+}
+<ul class="accounts">
+  @for (a of accounts(); track a.id) {
+    <li [attr.data-testid]="'account-' + a.name">
+      <mat-icon class="type">{{ icon(a) }}</mat-icon>
+      <strong class="grow">{{ a.name }}</strong>
+      @if (configured()[a.id]) {
+        <button matButton type="button" [disabled]="syncing() !== null" (click)="sync(a)" data-testid="sync">
+          <mat-icon>sync</mat-icon> <ng-container i18n="@@dataStep.sync">Neue Buchungen abrufen</ng-container>
+        </button>
+      }
+      @if (a.years.includes(draft.year())) {
+        <span class="chip ok" data-testid="has-data"><mat-icon>check</mat-icon> <ng-container i18n="@@dataStep.has">Daten für {{ draft.year() }}</ng-container></span>
+      } @else {
+        <span class="chip" data-testid="no-data" i18n="@@dataStep.none">Nichts in {{ draft.year() }}</span>
+      }
+    </li>
+  }
+</ul>
+@if (syncing()) { <mat-progress-bar mode="indeterminate" /> }
+@if (synced(); as text) {
+  <div class="banner ok" data-testid="sync-result"><mat-icon>check_circle</mat-icon><span class="grow">{{ text }}</span></div>
+}
+
+@if (store.overview()) {
+  <details class="more" [open]="uploading() || uploaded() || !hasData(draft.year())" data-testid="upload">
+    <summary i18n="@@dataStep.upload">Fehlt etwas? Exporte hochladen</summary>
+    <ks-batch-import [accounts]="accounts()" (changed)="uploaded.set(true); store.refresh()" />
+    <p class="muted small"><ng-container i18n="@@dataStep.manage">Wallets und weitere Konten legst du unter</ng-container>&ngsp;<a routerLink="/konten" i18n="@@dataStep.toAccounts">Konten</a>&ngsp;<ng-container i18n="@@dataStep.manage2">an.</ng-container></p>
+  </details>
+}

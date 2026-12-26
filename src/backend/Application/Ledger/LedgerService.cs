@@ -155,9 +155,9 @@ public sealed class LedgerService(ILedgerStore store, IEnumerable<IImporter> imp
         var coverage = LedgerCoverage.Compute(intervals, historyDays, clock.GetUtcNow());
         var missing = await MissingHistoryAsync(runs, cancellationToken);
         var state = missing.Count > 0 && coverage.State == LedgerState.Complete ? LedgerState.Warning : coverage.State;
-        var hints = missing.Select(m =>
-            $"Vor dem {LedgerCoverage.Day(m.FromUtc)} fehlen Transaktionen ({m.Section}): Zu Beginn der Datei lag schon Guthaben auf dem Konto. Ohne die " +
-            "Käufe davor kennt die App Kaufdatum und Kaufpreis nicht. Lade einen älteren Export hoch, der vor diesem Tag beginnt; Überschneidungen sind kein Problem.")
+        var hints = missing.GroupBy(m => LedgerCoverage.Day(m.FromUtc)).Select(g =>
+            $"Am {g.Key} lag schon Guthaben auf dem Konto ({string.Join(", ", g.Select(m => m.Section).Distinct())}). Hast du einen älteren Export, lade ihn hoch; " +
+            "Überschneidungen sind kein Problem. Sonst fragt die App beim Prüfen nach, was sie braucht.")
             .Concat(coverage.Hints).ToList();
         var api = apiRuns.Count == 0
             ? null

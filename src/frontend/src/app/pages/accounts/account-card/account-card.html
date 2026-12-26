@@ -1,0 +1,50 @@
+@let a = account();
+<section class="card account" data-testid="account" [attr.data-account]="a.name">
+  <header>
+    <span class="avatar"><mat-icon>{{ icon() }}</mat-icon></span>
+    <div class="grow">
+      <h2>{{ a.name }}@if (a.subAccount) { <span class="muted sub"> · {{ a.subAccount }}</span> }</h2>
+      <span class="muted">{{ subtitle() }}</span>
+    </div>
+    @if (missing().length === 0 && !editing()) {
+      <button matIconButton type="button" (click)="editing.set(true)" [attr.data-testid]="'edit-' + a.name" [attr.aria-label]="a.name + ' bearbeiten'"><mat-icon>edit</mat-icon></button>
+    } @else if (!editing()) {
+      <button matButton="outlined" type="button" (click)="editing.set(true)" [attr.data-testid]="'edit-' + a.name">
+        <mat-icon>edit</mat-icon> <span [attr.data-testid]="'missing-' + a.name">{{ missingText() }}</span>
+      </button>
+    }
+  </header>
+
+  @if (editing()) {
+    <ks-account-form [account]="a" [busy]="busy()" (saved)="update($event)" (cancelled)="editing.set(false)" />
+  } @else {
+    @if (a.identifier) {
+      <p class="identifier"><span class="muted">{{ identifierLabel() }}:</span>&ngsp;<span class="mono" [attr.data-testid]="'identifier-' + a.name">{{ a.identifier }}</span></p>
+    }
+
+    @if (connection()?.error; as problem) {
+      <div class="banner error" role="alert" data-testid="connection-error"><mat-icon>sync_problem</mat-icon>
+        <span class="grow"><ng-container i18n="@@accounts.syncFailed">Der letzte Abruf hat nicht geklappt:</ng-container>&ngsp;{{ problem }}</span>
+      </div>
+    } @else if (balance(); as b) {
+      <ks-live-balance [balance]="b" [exchange]="provider()" [futures]="access()?.key === 'bitget'" />
+    }
+
+    @if (ledger(); as l) {
+      <ks-ledger-card [status]="l" [hasApi]="!!access()" />
+    }
+    @if (manualHint(); as hint) {
+      <p class="muted small manual" data-testid="manual-hint">{{ hint }}</p>
+    }
+
+    @if (stats()?.transactions === 0) {
+      <button matButton type="button" class="danger" (click)="remove()" [attr.data-testid]="'delete-' + a.name">
+        <mat-icon>delete</mat-icon> <ng-container i18n="@@accounts.delete">Leeres Konto löschen</ng-container>
+      </button>
+    }
+  }
+
+  @if (access(); as api) {
+    <ks-api-connection [account]="a" [access]="api" [exchange]="provider()" (changed)="changed.emit()" (failed)="failed.emit($event)" />
+  }
+</section>

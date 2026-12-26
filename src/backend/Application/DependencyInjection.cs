@@ -17,6 +17,9 @@ public static class DependencyInjection
         services.AddScoped<ImportService>();
         services.AddScoped<AccountUseCases>();
         services.AddScoped<PriceService>();
+        services.AddSingleton<PriceFillState>();
+        services.AddScoped<PriceFiller>();
+        services.AddSingleton<TaxDataCache>();
         services.AddScoped<TaxRunService>();
         services.AddScoped<ReviewService>();
         services.AddScoped<ReportService>();

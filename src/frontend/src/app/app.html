@@ -1,0 +1,38 @@
+<mat-toolbar class="bar">
+  <a class="brand" routerLink="/">
+    <mat-icon>account_balance</mat-icon>
+    <span i18n="@@app.title">Krypto-Steuer</span>
+  </a>
+  <nav aria-label="Hauptnavigation">
+    <a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" data-testid="nav-home">
+      <mat-icon>home</mat-icon><span i18n="@@nav.home">Start</span>
+    </a>
+    <a class="nav-link" routerLink="/konten" routerLinkActive="active" data-testid="nav-accounts">
+      <mat-icon>account_balance_wallet</mat-icon><span i18n="@@nav.accounts">Konten</span>
+    </a>
+    <a class="nav-link" routerLink="/steuererklaerung" routerLinkActive="active" data-testid="nav-return">
+      <mat-icon>receipt_long</mat-icon><span i18n="@@nav.return">Steuererklärung</span>
+    </a>
+  </nav>
+  @if (connections.running()) {
+    <span class="refreshing" role="status" data-testid="refreshing"><mat-icon>sync</mat-icon><span i18n="@@app.refreshing">Konten werden aktualisiert …</span></span>
+  }
+</mat-toolbar>
+
+@if (store.unreachable()) {
+  <div class="banner error offline" role="alert" data-testid="offline">
+    <mat-icon>cloud_off</mat-icon>
+    <span class="grow" i18n="@@app.offline">
+      Die App erreicht ihre Daten nicht. Läuft das Backend (Port 5080) und die Datenbank (docker compose up -d postgres)?
+    </span>
+    <button matButton (click)="store.refresh()" i18n="@@app.retry">Erneut versuchen</button>
+  </div>
+}
+
+<main>
+  <router-outlet />
+</main>
+<footer>
+  <ng-container i18n="@@app.disclaimer">Berechnungshilfe, keine Steuerberatung. Bitte die Ergebnisse vor der Abgabe prüfen.</ng-container>
+  <a routerLink="/status" data-testid="nav-status" i18n="@@nav.status">Systemstatus</a>
+</footer>

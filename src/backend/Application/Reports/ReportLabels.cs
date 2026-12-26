@@ -36,6 +36,23 @@ public static class ReportLabels
         _ => k.ToString(),
     };
 
+    public static string Opening(OpeningRecord o, bool automatic) => o.Purchase switch
+    {
+        { AcquiredAtUtc: not null, CostEur: not null } => "Kaufdatum und Kaufpreis laut Angabe des Steuerpflichtigen",
+        { AcquiredAtUtc: not null } => $"Kaufdatum laut Angabe des Steuerpflichtigen; Kosten: {o.PriceSource}",
+        { CostEur: not null } => "Kaufpreis laut Angabe des Steuerpflichtigen; Kaufdatum unbekannt, angesetzt mit dem ersten Nachweis",
+        _ when automatic => $"USD-Stablecoin, Wert am ersten Nachweis: {o.PriceSource}",
+        _ => $"Schätzung: Wert am ersten Nachweis; {o.PriceSource}",
+    };
+
+    public static string AuditEntity(string entityType) => entityType switch
+    {
+        nameof(ReviewDecision) => "Entscheidung im Prüfschritt",
+        nameof(OpeningBalanceDecision) => "Anfangsbestand",
+        nameof(TaxRun) => "Krypto-Report",
+        _ => entityType,
+    };
+
     public static string AccountType(AccountType t) => t switch
     {
         Domain.Ledger.AccountType.Exchange => "Börse",

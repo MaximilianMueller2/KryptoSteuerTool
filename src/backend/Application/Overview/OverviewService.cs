@@ -30,7 +30,7 @@ public sealed record OverviewView(
     IReadOnlyDictionary<string, int> FindingsByKind,
     IReadOnlyList<AccountStats> AccountStats);
 
-public sealed class OverviewService(ITaxDataStore taxData, IReportStore reportStore, IAccountRepository accounts, TaxRunService taxRuns, TimeProvider clock)
+public sealed class OverviewService(IReportStore reportStore, IAccountRepository accounts, TaxRunService taxRuns, TimeProvider clock)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -38,8 +38,8 @@ public sealed class OverviewService(ITaxDataStore taxData, IReportStore reportSt
     {
         var accountList = await accounts.ListAsync(cancellationToken);
         var names = accountList.ToDictionary(a => a.Id, a => a.Name);
-        var transactions = await taxData.GetTransactionsAsync(cancellationToken);
-        var prices = await taxData.GetPricesAsync(cancellationToken);
+        var data = await taxRuns.DataAsync(cancellationToken);
+        var (transactions, prices) = (data.Transactions, data.Prices);
 
         var years = transactions.Where(t => t.Status != TransactionStatus.Ignored)
             .Select(t => BerlinTime.YearOf(t.TimestampUtc)).Distinct().Order().ToList();

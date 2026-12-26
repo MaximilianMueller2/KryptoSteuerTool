@@ -194,6 +194,16 @@ details.more {
   color: var(--mat-sys-on-surface-variant);
 }
 
+.small {
+  font: var(--mat-sys-body-small);
+}
+
+// Nimmt in einer Zeile den freien Platz ein.
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
 .row {
   display: flex;
   flex-wrap: wrap;
@@ -234,6 +244,11 @@ table.data {
 .stepper {
   .mat-horizontal-content-container {
     padding: 12px 16px 8px;
+  }
+
+  h2 {
+    font: var(--mat-sys-title-large);
+    margin: 24px 0 8px;
   }
 
   .mat-step-header .mat-step-icon-selected {

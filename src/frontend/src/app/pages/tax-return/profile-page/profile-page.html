@@ -1,0 +1,64 @@
+<div class="page-head">
+  <a matButton routerLink="/steuererklaerung" class="back"><mat-icon>arrow_back</mat-icon> <ng-container i18n="@@profile.back">Steuererklärung</ng-container></a>
+  @if (id) { <h1 i18n="@@profile.edit">Profil bearbeiten</h1> } @else { <h1 i18n="@@profile.new">Neues Profil</h1> }
+  <p i18n="@@profile.lead">Einmal ausfüllen, dann übernimmt die App alles in jede Steuererklärung. Die Angaben bleiben auf deinem Rechner und liegen verschlüsselt in der Datenbank.</p>
+</div>
+
+@if (error(); as e) {
+  <div class="banner error" role="alert" data-testid="error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
+}
+
+<form (ngSubmit)="save()" data-testid="profile-form">
+  @if (!id) {
+    <mat-button-toggle-group class="kind" [value]="kind()" (change)="kind.set($event.value)" aria-label="Art des Profils" i18n-aria-label="@@profile.kind">
+      <mat-button-toggle value="Person" data-testid="kind-person"><mat-icon>person</mat-icon> <ng-container i18n="@@profile.person">Privatperson</ng-container></mat-button-toggle>
+      <mat-button-toggle value="Company" data-testid="kind-company"><mat-icon>domain</mat-icon> <ng-container i18n="@@profile.company">Unternehmen</ng-container></mat-button-toggle>
+    </mat-button-toggle-group>
+  }
+  @if (kind() === 'Company') {
+    <div class="banner info" data-testid="company-hint"><mat-icon>info</mat-icon>
+      <span class="grow" i18n="@@profile.companyHint">Die App verwaltet hier Steuernummern und Konten. Eine Steuererklärung für Unternehmen erstellt sie nicht. Bist du Einzelunternehmer und handelst privat, lege dich als Privatperson an.</span>
+    </div>
+  }
+
+  @for (s of sections(); track s.title) {
+    <section class="panel">
+      <h2>{{ s.title }}</h2>
+      <div class="grid">
+        @for (f of s.fields; track f.key) {
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ f.label }}</mat-label>
+            @if (f.type === 'select') {
+              <mat-select [name]="f.key" [ngModel]="values()[f.key]" (ngModelChange)="set(f.key, $event)" [attr.data-testid]="'f-' + f.key">
+                @for (o of f.options; track o[0]) { <mat-option [value]="o[0]">{{ o[1] }}</mat-option> }
+              </mat-select>
+            } @else {
+              <input matInput [type]="f.type ?? 'text'" [name]="f.key" [attr.autocomplete]="f.autocomplete ?? 'off'" [ngModel]="values()[f.key]"
+                (ngModelChange)="set(f.key, $event)" [attr.data-testid]="'f-' + f.key" />
+            }
+            @if (f.hint) { <mat-hint>{{ f.hint }}</mat-hint> }
+          </mat-form-field>
+        }
+      </div>
+    </section>
+  }
+
+  @if (accounts().length) {
+    <section class="panel">
+      <h2 i18n="@@profile.accounts">Welche Konten gehören dazu?</h2>
+      <p class="sub" i18n="@@profile.accountsSub">Nur diese Börsen, Broker und Wallets zählen in der Steuererklärung. Ein Konto gehört immer zu einem Profil.</p>
+      @for (a of accounts(); track a.id) {
+        <mat-checkbox [name]="'account-' + a.id" [ngModel]="selected().has(a.id)" (ngModelChange)="toggle(a.id, $event)" [attr.data-testid]="'account-' + a.id">
+          {{ a.name }} @if (takenBy()[a.id]; as other) { <span class="muted">({{ other }})</span> }
+        </mat-checkbox>
+      }
+    </section>
+  }
+
+  <div class="actions">
+    <button matButton="filled" type="submit" [disabled]="busy()" data-testid="save" i18n="@@profile.save">Speichern</button>
+    <a matButton routerLink="/steuererklaerung" i18n="@@profile.cancel">Abbrechen</a>
+    <span class="grow"></span>
+    @if (id) { <button matButton type="button" class="danger" (click)="remove()" data-testid="delete"><mat-icon>delete</mat-icon> <ng-container i18n="@@profile.delete">Profil löschen</ng-container></button> }
+  </div>
+</form>
