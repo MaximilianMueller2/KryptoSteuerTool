@@ -1,0 +1,164 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using KryptoSteuer.Application.Bitcoin;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Testcontainers.PostgreSql;
+
+namespace KryptoSteuer.Api.IntegrationTests;
+
+/// <summary>Bitcoin-Bereich von der Quelle bis zur Schnittstelle, mit nachgestellten Antworten statt Internet.</summary>
+public sealed class BitcoinEndpointTests : IAsyncLifetime
+{
+    private static readonly DateOnly First = new(2010, 7, 18);
+    private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    private readonly FakeWeb _web = new();
+    private WebApplicationFactory<Program> _factory = null!;
+    private HttpClient _client = null!;
+
+    /// <summary>Beantwortet alle Adressen der Quellen; <see cref="Down"/> lässt einzelne ausfallen.</summary>
+    private sealed class FakeWeb : HttpMessageHandler
+    {
+        public HashSet<string> Down { get; } = [];
+        public List<Uri> Requests { get; } = [];
+
+        private static string D(DateOnly d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        private static long Ms(DateOnly d) => new DateTimeOffset(d.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).ToUnixTimeMilliseconds();
+        private static int N(Uri u, string name) => int.Parse(System.Web.HttpUtility.ParseQueryString(u.Query)[name]!, CultureInfo.InvariantCulture);
+        public static double Price(DateOnly d) => 1000 + d.DayNumber - First.DayNumber;
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var url = request.RequestUri!;
+            lock (Requests) Requests.Add(url);
+            if (Down.Contains(url.Host)) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+            var query = System.Web.HttpUtility.ParseQueryString(url.Query);
+            string Days(DateOnly from, DateOnly to, Func<DateOnly, string> row) =>
+                string.Join(",", Enumerable.Range(0, Math.Max(0, to.DayNumber - from.DayNumber + 1)).Select(i => row(from.AddDays(i))));
+            var body = (url.Host, url.AbsolutePath) switch
+            {
+                // Die Historie endet zwei Tage vor heute, wie beim echten Anbieter.
+                ("community-api.coinmetrics.io", _) => "{\"data\":[" + Days(query["start_time"] is { } s ? DateOnly.ParseExact(s, "yyyy-MM-dd", CultureInfo.InvariantCulture) : First, Today.AddDays(-2),
+                    d => $"{{\"asset\":\"btc\",\"time\":\"{D(d)}T00:00:00.000000000Z\",\"PriceUSD\":\"{Price(d).ToString(CultureInfo.InvariantCulture)}\"}}") + "]}",
+                ("data-api.binance.vision", "/api/v3/klines") => Klines(url, query),
+                ("data-api.binance.vision", _) => "[{\"symbol\":\"BTCUSDT\",\"lastPrice\":\"8000.5\",\"priceChangePercent\":\"-1.25\"},{\"symbol\":\"BTCEUR\",\"lastPrice\":\"7000.25\",\"priceChangePercent\":\"-1.2\"}]",
+                ("api.alternative.me", _) => "{\"data\":[" + string.Join(",", Enumerable.Range(0, 3).Select(i => $"{{\"value\":\"{20 + i}\",\"timestamp\":\"{Ms(Today.AddDays(-i)) / 1000}\"}}")) + "]}",
+                ("fred.stlouisfed.org", _) => $"observation_date,DFEDTARU\n2008-12-16,0.25\n2008-12-17,.\n2015-12-17,0.50\n{D(Today)},3.75\n",
+                ("fapi.binance.com", "/futures/data/openInterestHist") => OpenInterest(),
+                ("fapi.binance.com", _) => "[" + string.Join(",", Enumerable.Range(0, 4).Select(i => $"[{Hour(i).ToUnixTimeMilliseconds()},\"100\",\"100\",\"100\",\"100\",\"1\"]")) + "]",
+                _ => throw new InvalidOperationException($"Unerwartete Adresse {url}"),
+            };
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) });
+
+            string Klines(Uri u, System.Collections.Specialized.NameValueCollection q)
+            {
+                var from = DateOnly.FromDateTime(DateTimeOffset.FromUnixTimeMilliseconds(long.Parse(q["startTime"]!, CultureInfo.InvariantCulture)).UtcDateTime);
+                var to = from.AddDays(N(u, "limit") - 1);
+                return "[" + Days(from, to < Today ? to : Today, d => $"[{Ms(d)},\"1\",\"1\",\"1\",\"{(Price(d) + 0.5).ToString(CultureInfo.InvariantCulture)}\",\"1\"]") + "]";
+            }
+        }
+
+        private static DateTimeOffset Hour(int i) => new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero).AddHours(i - 10);
+
+        // Der Stand zur vollen Stunde gehört zum Ende der Stunde davor.
+        private static string OpenInterest() =>
+            "[" + string.Join(",", Enumerable.Range(1, 4).Select(i => $"{{\"symbol\":\"BTCUSDT\",\"sumOpenInterest\":\"{1000 + 100 * i}\",\"timestamp\":{Hour(i).ToUnixTimeMilliseconds()}}}")) + "]";
+    }
+
+    public async Task InitializeAsync()
+    {
+        await _postgres.StartAsync();
+        _factory = new ApiFactory(_postgres.GetConnectionString(), migrate: true).WithWebHostBuilder(b => b.ConfigureTestServices(services =>
+        {
+            foreach (var name in KryptoSteuer.Api.Bitcoin.BitcoinSourceExtensions.ClientNames)
+                services.AddHttpClient(name).ConfigurePrimaryHttpMessageHandler(() => _web);
+        }));
+        _client = _factory.CreateClient();
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _factory.DisposeAsync();
+        await _postgres.DisposeAsync();
+    }
+
+    private async Task<JsonElement> Refresh() => await (await _client.PostAsync("/api/bitcoin/refresh", null)).EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JsonElement>();
+
+    [Fact]
+    public async Task Aktualisieren_fuehrt_Historie_und_laufenden_Tag_zusammen_und_speichert_beides()
+    {
+        (await _client.GetFromJsonAsync<JsonElement>("/api/bitcoin")).GetProperty("closes").GetArrayLength().Should().Be(0);
+
+        var view = await Refresh();
+
+        view.GetProperty("start").GetString().Should().Be("2010-07-18");
+        var closes = view.GetProperty("closes");
+        closes.GetArrayLength().Should().Be(Today.DayNumber - First.DayNumber + 1);
+        closes[0].GetDouble().Should().Be(1000);
+        // Bis zum Ende der Historie zählt sie, danach die Börse.
+        closes[closes.GetArrayLength() - 3].GetDouble().Should().Be(FakeWeb.Price(Today.AddDays(-2)));
+        closes[closes.GetArrayLength() - 1].GetDouble().Should().Be(FakeWeb.Price(Today) + 0.5);
+        view.GetProperty("price").GetProperty("eur").GetDecimal().Should().Be(7000.25m);
+        view.GetProperty("price").GetProperty("change24h").GetDouble().Should().Be(-1.25);
+
+        var lines = view.GetProperty("lines");
+        foreach (var name in new[] { "day50", "day200", "week200", "week20", "week21", "year2", "year2x5", "pi111", "pi350x2", "strength" })
+            lines.GetProperty(name).GetArrayLength().Should().Be(closes.GetArrayLength(), name);
+        view.GetProperty("rainbow").GetProperty("edges").GetArrayLength().Should().Be(10);
+        view.GetProperty("fearGreed").EnumerateArray().Select(p => p.GetProperty("value").GetDouble()).Should().Equal(22, 21, 20);
+        // Nur Änderungen und der letzte Stand.
+        view.GetProperty("fedRate").EnumerateArray().Select(p => p.GetProperty("value").GetDouble()).Should().Equal(0.25, 0.5, 3.75);
+        view.GetProperty("sources").EnumerateArray().Should().OnlyContain(s => s.GetProperty("error").ValueKind == JsonValueKind.Null);
+
+        // Gespeichert: Ein neuer Aufruf braucht das Internet nicht.
+        var before = _web.Requests.Count;
+        (await _client.GetFromJsonAsync<JsonElement>("/api/bitcoin")).GetProperty("closes").GetArrayLength().Should().Be(closes.GetArrayLength());
+        _web.Requests.Count.Should().Be(before);
+    }
+
+    [Fact]
+    public async Task Faellt_eine_Quelle_aus_bleiben_die_anderen_und_die_Stoerung_wird_genannt()
+    {
+        _web.Down.Add("community-api.coinmetrics.io");
+        _web.Down.Add("api.alternative.me");
+
+        var view = await Refresh();
+
+        // Ohne lange Historie reicht die Börse bis 2017 zurück.
+        view.GetProperty("start").GetString().Should().Be("2017-08-17");
+        view.GetProperty("fearGreed").GetArrayLength().Should().Be(0);
+        view.GetProperty("fedRate").GetArrayLength().Should().Be(3);
+        view.GetProperty("sources").EnumerateArray().Where(s => s.GetProperty("error").ValueKind == JsonValueKind.String)
+            .Select(s => s.GetProperty("id").GetString()).Should().BeEquivalentTo("btc-usd-history", "fear-greed");
+    }
+
+    [Fact]
+    public async Task Liquidationsbereiche_kommen_als_Schaetzung_und_ohne_Quelle_als_Fehler()
+    {
+        var view = await _client.GetFromJsonAsync<JsonElement>("/api/bitcoin/liquidations");
+        view.GetProperty("price").GetDouble().Should().Be(100);
+        // Drei Stunden mit je 100 BTC zu 100 $.
+        view.GetProperty("levels").EnumerateArray().Sum(l => l.GetProperty("longUsd").GetDouble()).Should().BeApproximately(30_000, 0.01);
+
+        _web.Down.Add("fapi.binance.com");
+        _factory.Services.GetRequiredService<BitcoinRefreshState>().Forget();
+        (await _client.GetAsync("/api/bitcoin/liquidations")).StatusCode.Should().Be(HttpStatusCode.BadGateway);
+    }
+
+    [Fact]
+    public async Task Ein_zweiter_Abruf_kurz_danach_fragt_nur_den_Kurs_nach()
+    {
+        await Refresh();
+        await _factory.Services.GetRequiredService<BitcoinRefreshState>().RunAsync(s => { s.Remove(MarketSeries.Recent); return Task.CompletedTask; }, CancellationToken.None);
+        _web.Requests.Clear();
+        await Refresh();
+        _web.Requests.Select(u => u.Host).Distinct().Should().Equal("data-api.binance.vision");
+        // Nur die letzten Tage, nicht noch einmal alle Jahre.
+        _web.Requests.Count(u => u.AbsolutePath == "/api/v3/klines").Should().Be(1);
+    }
+}

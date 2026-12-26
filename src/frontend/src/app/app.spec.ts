@@ -23,7 +23,7 @@ describe('App', () => {
 
     const bar = (fixture.nativeElement as HTMLElement).querySelector('mat-toolbar')!;
     expect(bar.textContent).toContain('Krypto-Steuer');
-    expect([...bar.querySelectorAll('nav a')].map((a) => a.getAttribute('href'))).toEqual(['/', '/konten', '/steuererklaerung']);
+    expect([...bar.querySelectorAll('nav a')].map((a) => a.getAttribute('href'))).toEqual(['/', '/konten', '/steuererklaerung', '/bitcoin']);
     // Technisches steht in der Fußzeile, nicht neben den Aufgaben.
     expect((fixture.nativeElement as HTMLElement).querySelector('footer [data-testid="nav-status"]')?.getAttribute('href')).toBe('/status');
   });

@@ -1,0 +1,25 @@
+<section class="panel">
+  <div class="top">
+    <div class="price">
+      <p class="muted label" i18n="@@btc.price">Bitcoin jetzt</p>
+      <p class="hero" data-testid="btc-price">{{ price().usd }}</p>
+      <p>
+        @if (price().eur) { <strong data-testid="btc-price-eur">{{ price().eur }}</strong>&ngsp; }
+        @if (price().change; as c) { <span [class.up]="c.up" [class.down]="!c.up">{{ c.text }}</span>&ngsp;<span class="muted" i18n="@@btc.in24h">in 24 Stunden</span> }
+      </p>
+      @if (view().price; as p) { <p class="muted small"><ng-container i18n="@@btc.asOf">Stand</ng-container>&ngsp;{{ p.atUtc | date: 'dd.MM.yyyy HH:mm' }}&ngsp;<ng-container i18n="@@balance.clock">Uhr</ng-container></p> }
+    </div>
+    @if (gauge(); as g) {
+      <div class="gauge" data-testid="btc-gauge">
+        <p class="muted label" i18n="@@btc.gauge">Zyklus-Barometer</p>
+        <p class="gauge-value"><strong>{{ g.value }}</strong>&ngsp;<span class="muted" i18n="@@btc.of100">von 100</span>&ngsp;· {{ g.label }}</p>
+        <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="g.value" aria-label="Zyklus-Barometer"><span class="pin" [style.left.%]="g.value"></span></div>
+        <div class="ends muted small"><span i18n="@@btc.calm">ruhig</span><span i18n="@@btc.hot">überhitzt</span></div>
+        <p class="muted small" i18n="@@btc.gaugeNote">Mittel aus Rainbow Chart, 2-Year MA Multiplier und Fear &amp; Greed. Eine Einordnung, keine Empfehlung.</p>
+      </div>
+    }
+  </div>
+  <dl class="tiles">
+    @for (t of tiles(); track t.label) { <div><dt>{{ t.label }}</dt><dd><strong>{{ t.value }}</strong><span class="muted small">{{ t.note }}</span></dd></div> }
+  </dl>
+</section>

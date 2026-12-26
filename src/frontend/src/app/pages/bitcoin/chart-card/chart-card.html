@@ -1,0 +1,10 @@
+<section class="panel">
+  <h2>{{ heading() }}</h2>
+  @if (reading()) { <p class="reading">{{ reading() }}</p> }
+  <ng-content />
+  <details class="more">
+    <summary i18n="@@btc.howTo">Wie lese ich das?</summary>
+    <p class="help">{{ help() }}</p>
+  </details>
+  @if (source(); as s) { <p class="source muted small"><ng-container i18n="@@btc.source">Quelle:</ng-container>&ngsp;<a [href]="s.website" target="_blank" rel="noopener noreferrer">{{ s.provider }}</a></p> }
+</section>
