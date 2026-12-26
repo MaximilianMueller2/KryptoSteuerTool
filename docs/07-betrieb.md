@@ -55,7 +55,8 @@ Alle Konten mit hinterlegtem API-Key werden beim Start, beim Öffnen der Oberfl�
 die anderen nicht und stehen ohne Zugangsdaten im Log. Der Container braucht ausgehenden Zugriff auf `api.bitget.com:443` und `api.bitvavo.com:443`
 (Bitvavo auch ohne Konto dort: für den ungefähren Euro-Wert in der Anzeige), für fehlende Kurse außerdem auf `www.ecb.europa.eu:443` und
 `data-api.binance.vision:443`. Abgefragt werden nur Coin und Zeitpunkt, keine Mengen und keine Angaben zur Person. Adressen: `Prices__EcbUrl`, `Prices__BitgetUrl`,
-`Prices__BitvavoUrl`, `Prices__BinanceUrl`. Zugangsdaten und Schlüsselring siehe oben; ohne den Schlüsselring müssen
+`Prices__BitvavoUrl`, `Prices__BinanceUrl`. Der Bitcoin-Bereich braucht zusätzlich `community-api.coinmetrics.io`, `api.alternative.me`,
+`fred.stlouisfed.org` und `www.okx.com` (siehe [09-bitcoin.md](09-bitcoin.md)); ohne sie läuft alles Übrige weiter. Zugangsdaten und Schlüsselring siehe oben; ohne den Schlüsselring müssen
 die Keys neu eingetragen werden.
 
 ### Pre-Commit-Hook aktivieren

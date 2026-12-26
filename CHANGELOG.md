@@ -28,8 +28,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Hinzugefügt
 
+- Reiter „Bitcoin“: Vierjahreszyklus als Spirale mit Bulle/Bär-Farben, Hochs und Tiefs, Zyklen im Vergleich, Rainbow Chart, gleitende Durchschnitte, Bullenmarkt-Band, 2-Year MA Multiplier,
+  Pi Cycle Top, Fear & Greed, US-Leitzins, geschätzte Liquidationsbereiche und ein Zyklus-Barometer. Daten aktualisieren sich von selbst; Quellen und Rechenweg in `docs/09-bitcoin.md`.
 - Fehlende Euro-Kurse ermittelt die App selbst (EZB, Kurshistorie von Bitget, Bitvavo und Binance, sonst abgeleitet aus einem zeitnahen Tausch); `POST /api/prices/fill`.
-  Gegen die echten Kursschnittstellen noch nicht ausgeführt (in der Entwicklungsumgebung gesperrt).
+  Mit den echten Kursschnittstellen geprüft.
 - Anfangsbestände: Coins, die vor dem ersten Bitget-Export schon da waren, erkennt die App aus der Bestandsspalte. USDT und andere Dollar-Coins setzt sie selbst an, für andere fragt sie im
   Schritt „Prüfen“ (`PUT`/`DELETE /api/review/openings/{Konto}/{Coin}`). Der Report führt sie als „Anfangsbestände“ auf.
 - Alle Konten mit API-Key werden beim Start der App, beim Öffnen der Oberfläche und täglich automatisch abgerufen (höchstens alle 15 Minuten). Fehler stehen am jeweiligen Konto.
@@ -118,6 +120,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Behoben
 
+- Automatische Euro-Kurse: Kurz vor einer Börseneinführung konnte der technische Startpreis als Kurs gelten (S beim Umtausch von FTM: 0,07 statt rund 0,80 $). Jetzt zählt der gehandelte Kurs;
+  betroffene Kurse entfernt ein Update beim Start, der Schritt „Prüfen“ ermittelt sie neu. Danach Steuererklärung und Krypto-Report neu berechnen.
 - In Euro abgerechnete Futures (generisches CSV) zählten nicht zum Futures-Ergebnis und fehlten ohne Hinweis.
 - Nur noch ein Einstieg in die Formularstrecke: der Knopf „Neue Steuermeldung“ auf der Übersicht (ohne zweiten Knopf in der Leiste und ohne „Jetzt starten“).
 - Ein Doppelklick auf „+ Bitget“ legte zwei Konten an: Der Knopf ist während der Anfrage gesperrt, und das Backend lehnt einen schon vorhandenen Kontonamen ab (409).

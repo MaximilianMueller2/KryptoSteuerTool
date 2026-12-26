@@ -1,0 +1,47 @@
+# 09 – Bitcoin-Bereich (Reiter „Bitcoin“)
+
+Marktüberblick rund um den Vierjahreszyklus. **Nichts davon geht in die Steuer ein**, und nichts ist eine Anlageempfehlung. Zu jedem Schaubild steht ein Satz, was es gerade zeigt,
+dazu „Wie lese ich das?“ und eine Tabelle.
+
+## Datenquellen
+
+Alle Quellen sind öffentlich und ohne Anmeldung. Abgefragt werden nur Marktdaten, keine Angaben zur Person oder zu Beständen. Geprüft mit echten Antworten am 26.12.2026.
+
+| Daten | Quelle | Aktualität | Einstellung |
+|---|---|---|---|
+| Tageskurse seit 18.07.2010 (USD) | Coin Metrics Community, `community-api.coinmetrics.io` | bis zum Vortag, alle 3 Stunden | `Bitcoin:CoinMetricsUrl` |
+| laufender Tag, Kurs in USD und EUR, 24 Stunden | Binance Spot, `data-api.binance.vision` (USDT gilt als USD) | jede Minute, solange die Seite offen ist | `Bitcoin:BinanceUrl` |
+| Fear & Greed seit 01.02.2018 | `api.alternative.me` (Quellenangabe am Schaubild ist Nutzungsbedingung) | alle 30 Minuten, der Index selbst ändert sich täglich | `Bitcoin:FearGreedUrl` |
+| US-Leitzins (Obergrenze, `DFEDTARU`) seit 16.12.2008 | FRED, `fred.stlouisfed.org` | alle 3 Stunden | `Bitcoin:FredUrl` |
+| offene Futures je Stunde, 29 Tage | OKX, `www.okx.com` (BTC-USDT-SWAP) | alle 15 Minuten | `Bitcoin:OkxUrl` |
+
+Die Tagesreihen liegen in der Tabelle `MarketSeries`; die Seite zeigt sofort den gespeicherten Stand und lädt danach nur die fehlenden Tage nach. Fällt eine Quelle aus, bleiben die anderen
+aktuell, und die Seite nennt die gestörte. Ohne Coin Metrics beginnt die Historie erst am 17.08.2017 (Binance). Binance-Futures werden nicht genutzt, weil sie je nach Land gesperrt sind.
+
+Coin Metrics stellt die Community-Daten für die nicht kommerzielle Nutzung bereit; für den privaten Einsatz dieser App passt das.
+
+## Berechnung (`Application/Bitcoin`)
+
+Reine Funktionen über Tagesschlusskurse (UTC). Hier wird mit `double` gerechnet, weil es um Logarithmen und Regressionen für Schaubilder geht, nicht um Geldbeträge.
+
+- **Spirale:** Winkel = Zeit seit 01.01.2009, eine Umdrehung = 1.461 Tage; Radius = Logarithmus des Kurses. **Farbe** (Bulle/Bär): Abstand des Kurses zum 155-Tage-Durchschnitt, geteilt durch die
+  übliche Schwankung dieses Abstands in den letzten vier Jahren, begrenzt auf ±2. Das nähert den Einstandskurs der Kurzzeithalter an; der echte On-Chain-Wert ist nur kostenpflichtig zu haben.
+- **Hochs und Tiefs:** Ein Hoch ist bestätigt nach einem Rückgang von 75 %, ein Tief nach einem Anstieg auf das 2,5-Fache. Liegt der Kurs mindestens 30 % unter dem letzten Hoch, gelten Hoch
+  und tiefster Kurs seitdem als **vorläufig** (offene Punkte).
+- **Zyklustheorie:** kleinster und größter Abstand Halving → Hoch und Hoch → Tief der bestätigten Zyklen ab 2012, fortgeschrieben. Drei Zyklen sind wenig Daten; das Fenster ist keine Prognose.
+- **Rainbow:** Regression `log10(Kurs) = a + b · log10(Tage seit 09.01.2009)` über alle Tage, neun gleich hohe Bänder zwischen dem 1. und 99. Perzentil der Abweichung. Die Bänder sind selbst
+  berechnet und weichen von anderen Rainbow Charts ab.
+- **Durchschnitte:** 50 und 200 Tage, 200 Wochen (1.400 Tage); Bullenmarkt-Band aus 20 Wochen (einfach, 140 Tage) und 21 Wochen (exponentiell, 147 Tage); 2-Year MA Multiplier (730 Tage, × 5);
+  Pi Cycle Top (111 Tage gegen das Doppelte von 350 Tagen).
+- **Zyklus-Barometer (0–100):** Mittel aus der Lage im Rainbow, der Lage zwischen den Linien des 2-Year MA Multipliers (logarithmisch) und Fear & Greed.
+- **Liquidationsbereiche:** Schätzung (`LiquidationEstimate`). Steigt das offene Interesse in einer Stunde, wurden zum mittleren Kurs Positionen eröffnet, je Kontrakt eine Long- und eine
+  Short-Seite, verteilt auf 10-, 25-, 50- und 100-fachen Hebel (40, 30, 20, 10 %), Erhaltungsmarge 0,4 %. Sinkt es, schließen alle anteilig; berührte Schwellen fallen weg. Die Hebelverteilung
+  ist eine Annahme, die Beträge gelten nur für OKX.
+
+## API
+
+`GET /api/bitcoin` (gespeicherter Stand), `POST /api/bitcoin/refresh` (Fälliges nachladen), `GET /api/bitcoin/liquidations`.
+
+## Jährlich prüfen
+
+`BitcoinCycles.Halvings` nach dem nächsten Halving (etwa April 2028) ergänzen.

@@ -1,0 +1,23 @@
+<ks-chart-card heading="Zyklen im Vergleich" i18n-heading="@@btc.compare" [reading]="reading()" [help]="help()">
+  <mat-button-toggle-group [value]="anchor()" (change)="anchor.set($event.value)" hideSingleSelectionIndicator aria-label="Startpunkt" i18n-aria-label="@@btc.anchor">
+    <mat-button-toggle value="low" i18n="@@btc.sinceLow">Seit dem Tief</mat-button-toggle>
+    <mat-button-toggle value="halving" i18n="@@btc.sinceHalving">Seit dem Halving</mat-button-toggle>
+    <mat-button-toggle value="top" i18n="@@btc.sinceTop">Seit dem Hoch</mat-button-toggle>
+  </mat-button-toggle-group>
+  <ks-time-chart label="Verlauf der Zyklen seit ihrem Startpunkt, nach Tagen" [lines]="lines()" [to]="to()" [log]="true" [height]="340" [format]="format" [axisFormat]="axis" />
+  @if (rows().length > 0) {
+    <div class="table-wrap">
+      <table class="data" data-testid="cycle-table">
+        <thead><tr>
+          <th i18n="@@btc.colTop">Zyklushoch</th><th class="num" i18n="@@btc.colHalving">Tage seit Halving</th><th class="num" i18n="@@btc.colLow">Tage bis Tief</th><th class="num" i18n="@@btc.colDrop">Rückgang</th>
+        </tr></thead>
+        <tbody>
+          @for (r of rows(); track r.year) {
+            <tr><td>{{ r.year }}@if (r.open) { &ngsp;<span class="muted" i18n="@@btc.running">(läuft noch)</span> }</td><td class="num">{{ r.toTop }}</td><td class="num">{{ r.toLow ?? '–' }}</td>
+              <td class="num">@if (r.drop !== null) { −{{ r.drop }} % } @else { – }</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</ks-chart-card>

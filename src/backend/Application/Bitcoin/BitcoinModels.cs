@@ -1,0 +1,73 @@
+namespace KryptoSteuer.Application.Bitcoin;
+
+public sealed record SeriesPoint(DateOnly Day, decimal Value);
+
+/// <summary>Namen der gespeicherten Reihen.</summary>
+public static class MarketSeries
+{
+    /// <summary>Lange Kurshistorie in USD, endet meist ein bis zwei Tage vor heute.</summary>
+    public const string History = "btc-usd-history";
+
+    /// <summary>Tageskurse der Börse einschließlich des laufenden Tags; ergänzt die Historie am Ende.</summary>
+    public const string Recent = "btc-usd-recent";
+
+    public const string FearGreed = "fear-greed";
+
+    /// <summary>Obere Grenze des Zielbands der US-Notenbank in Prozent.</summary>
+    public const string FedRate = "fed-rate-upper";
+}
+
+/// <summary>Port: öffentliche Quelle einer Tagesreihe. Anfragen enthalten keine Angaben des Nutzers.</summary>
+public interface IMarketSeriesSource
+{
+    string Series { get; }
+
+    /// <summary>Name und Seite des Anbieters, stehen als Quellenangabe am Schaubild.</summary>
+    string Provider { get; }
+    string Website { get; }
+
+    /// <summary>Frühestens nach dieser Zeit wird erneut gefragt.</summary>
+    TimeSpan MaxAge { get; }
+
+    /// <summary>Werte ab dem letzten bekannten Tag (einschließlich), ohne ihn die ganze Reihe.</summary>
+    Task<IReadOnlyList<SeriesPoint>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken);
+}
+
+/// <summary>Port: aktueller Kurs in USD und EUR.</summary>
+public interface IBitcoinTicker
+{
+    Task<BitcoinPrice> GetAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>Port: offenes Interesse am Terminmarkt und Kursspannen der letzten Wochen, je Stunde.</summary>
+public interface IOpenInterestSource
+{
+    Task<IReadOnlyList<OpenInterestHour>> GetAsync(CancellationToken cancellationToken);
+}
+
+public interface IMarketSeriesStore
+{
+    Task<IReadOnlyList<SeriesPoint>> LoadAsync(string series, CancellationToken cancellationToken);
+    Task<DateOnly?> LastDayAsync(string series, CancellationToken cancellationToken);
+    Task SaveAsync(string series, IReadOnlyList<SeriesPoint> points, CancellationToken cancellationToken);
+}
+
+/// <param name="Change24h">Veränderung in 24 Stunden in Prozent.</param>
+public sealed record BitcoinPrice(decimal Usd, decimal? Eur, double? Change24h, DateTimeOffset AtUtc);
+
+public sealed record SourceStatus(string Id, string Provider, string Website, DateTimeOffset? CheckedAtUtc, string? Error);
+
+/// <summary>Tageswerte passend zu <see cref="BitcoinView.Closes"/>; <c>null</c>, solange das Fenster noch nicht gefüllt ist.</summary>
+public sealed record BitcoinLines(
+    IReadOnlyList<double?> Day50, IReadOnlyList<double?> Day200, IReadOnlyList<double?> Week200, IReadOnlyList<double?> Week20, IReadOnlyList<double?> Week21,
+    IReadOnlyList<double?> Year2, IReadOnlyList<double?> Year2x5, IReadOnlyList<double?> Pi111, IReadOnlyList<double?> Pi350x2, IReadOnlyList<double?> Strength);
+
+/// <summary>Lage auf einer Skala von 0 (niedrig, ruhig) bis 100 (überhitzt); Mittel der drei Teile, soweit vorhanden.</summary>
+public sealed record CycleGauge(double Value, double? Rainbow, double? TwoYear, double? FearGreed);
+
+/// <param name="Start">Tag des ersten Werts in <paramref name="Closes"/>; danach folgt jeder Kalendertag (UTC).</param>
+/// <param name="FilledDays">Tage ohne Kurs in den Quellen, für die der Vortag steht.</param>
+public sealed record BitcoinView(
+    DateOnly? Start, IReadOnlyList<double> Closes, int FilledDays, BitcoinPrice? Price, BitcoinLines Lines, Rainbow? Rainbow, double? RainbowPosition,
+    IReadOnlyList<CycleExtreme> Extremes, IReadOnlyList<DateOnly> Halvings, CycleTheory Theory, IReadOnlyList<DateOnly> PiCrosses,
+    IReadOnlyList<SeriesPoint> FearGreed, IReadOnlyList<SeriesPoint> FedRate, CycleGauge? Gauge, IReadOnlyList<SourceStatus> Sources);

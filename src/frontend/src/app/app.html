@@ -13,6 +13,9 @@
     <a class="nav-link" routerLink="/steuererklaerung" routerLinkActive="active" data-testid="nav-return">
       <mat-icon>receipt_long</mat-icon><span i18n="@@nav.return">Steuererklärung</span>
     </a>
+    <a class="nav-link" routerLink="/bitcoin" routerLinkActive="active" data-testid="nav-bitcoin">
+      <mat-icon>monitoring</mat-icon><span i18n="@@nav.bitcoin">Bitcoin</span>
+    </a>
   </nav>
   @if (connections.running()) {
     <span class="refreshing" role="status" data-testid="refreshing"><mat-icon>sync</mat-icon><span i18n="@@app.refreshing">Konten werden aktualisiert …</span></span>

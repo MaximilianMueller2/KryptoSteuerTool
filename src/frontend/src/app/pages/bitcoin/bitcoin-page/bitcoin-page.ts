@@ -1,0 +1,74 @@
+import { Component, DOCUMENT, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatIconModule } from '@angular/material/icon';
+import { BitcoinApi, BitcoinView } from '../../../core/api/bitcoin-api';
+import { Range } from '../bitcoin-readings';
+import { CycleComparison } from '../cycle-comparison/cycle-comparison';
+import { CycleSpiral } from '../cycle-spiral/cycle-spiral';
+import { FearGreed } from '../fear-greed/fear-greed';
+import { FedRate } from '../fed-rate/fed-rate';
+import { KeyFigures } from '../key-figures/key-figures';
+import { LiquidationMap } from '../liquidation-map/liquidation-map';
+import { RainbowChart } from '../rainbow-chart/rainbow-chart';
+import { TrendCharts } from '../trend-charts/trend-charts';
+
+/** So oft lädt die geöffnete Seite nach. */
+const REFRESH_MS = 60_000;
+
+/** Bitcoin-Bereich: erst der gespeicherte Stand, dann frische Marktdaten, danach jede Minute, solange die Seite sichtbar ist. */
+@Component({
+  selector: 'ks-bitcoin-page',
+  imports: [CycleComparison, CycleSpiral, FearGreed, FedRate, KeyFigures, LiquidationMap, MatButtonModule, MatButtonToggleModule, MatIconModule, RainbowChart, TrendCharts],
+  templateUrl: './bitcoin-page.html',
+  styleUrl: './bitcoin-page.scss',
+})
+export class BitcoinPage implements OnInit {
+  private readonly api = inject(BitcoinApi);
+  private readonly document = inject(DOCUMENT);
+
+  protected readonly view = signal<BitcoinView | null>(null);
+  protected readonly loading = signal(false);
+  protected readonly failed = signal(false);
+  protected readonly range = signal<Range>('4');
+  protected readonly ready = computed(() => !!this.view()?.start);
+  /** Quellen, die beim letzten Abruf nicht geantwortet haben. */
+  protected readonly broken = computed(() => [...new Set((this.view()?.sources ?? []).filter((s) => s.error).map((s) => s.provider))]);
+
+  constructor() {
+    const timer = setInterval(() => {
+      if (this.document.visibilityState === 'visible') this.refresh();
+    }, REFRESH_MS);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  ngOnInit(): void {
+    this.api.view().subscribe({
+      next: (v) => {
+        if (v.start && !this.view()) this.view.set(v);
+        this.refresh();
+      },
+      error: () => this.failed.set(true),
+    });
+  }
+
+  protected refresh(): void {
+    if (this.loading()) return;
+    this.loading.set(true);
+    this.api.refresh().subscribe({
+      next: (v) => {
+        this.view.set(v);
+        this.failed.set(false);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.failed.set(true);
+        this.loading.set(false);
+      },
+    });
+  }
+
+  protected scrollTo(id: string): void {
+    this.document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}

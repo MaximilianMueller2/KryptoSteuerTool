@@ -55,7 +55,7 @@ nav {
 }
 @media (max-width: 600px) {
   nav { flex-basis: 100%; flex-wrap: nowrap; }
-  .nav-link { padding: 8px 10px; gap: 6px; }
+  .nav-link { flex: 1 1 0; flex-direction: column; gap: 2px; padding: 6px 4px; border-radius: 12px; font: var(--mat-sys-label-small); }
 }
 main {
   padding: 24px 16px;

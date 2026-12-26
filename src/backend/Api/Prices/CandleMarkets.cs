@@ -16,6 +16,9 @@ public abstract partial class CandleMarket(HttpClient http) : IMarketPriceSource
 
     private static readonly TimeSpan NearestWindow = TimeSpan.FromDays(3);
 
+    /// <summary>Liegen Anfang und Ende einer Kerze weiter auseinander, ist die Eröffnung der Startpreis einer Börseneinführung und kein Marktkurs.</summary>
+    private const decimal MaxCandleMove = 1.5m;
+
     public abstract string Platform { get; }
 
     protected abstract string Quote { get; }
@@ -53,7 +56,7 @@ public abstract partial class CandleMarket(HttpClient http) : IMarketPriceSource
             foreach (var c in await LoadAsync(symbol, interval, start, start + length, cancellationToken))
                 if (c.Start == start)
                     // Der Rand der Kerze, der näher am Zeitpunkt liegt.
-                    return new MarketPrice(at - start <= length / 2 ? c.Open : c.Close, Quote, at, Market(symbol),
+                    return new MarketPrice(at - start <= length / 2 && IsTraded(c) ? c.Open : c.Close, Quote, at, Market(symbol),
                         interval switch { Interval.Minute => "Minutenkurs", Interval.Hour => "Stundenkurs", _ => "Tageskurs" });
         }
 
@@ -65,14 +68,16 @@ public abstract partial class CandleMarket(HttpClient http) : IMarketPriceSource
         MarketPrice? best = null;
         foreach (var c in await LoadAsync(symbol, Interval.Hour, at - NearestWindow, at + NearestWindow, cancellationToken))
         {
-            var end = c.Start + LengthOf(Interval.Hour);
-            var (when, price) = c.Start >= at ? (c.Start, c.Open) : (end, c.Close);
+            // Immer der Schluss: Die Eröffnung der allerersten Kerze ist nur der Startpreis der Börse.
+            var when = c.Start + LengthOf(Interval.Hour);
             if (best is null || (when - at).Duration() < (best.QuotedAtUtc - at).Duration())
-                best = new MarketPrice(price, Quote, when, Market(symbol), $"nächster Kurs {when.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture)} UTC");
+                best = new MarketPrice(c.Close, Quote, when, Market(symbol), $"nächster Kurs {when.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture)} UTC");
         }
 
         return best;
     }
+
+    private static bool IsTraded(Candle c) => Math.Max(c.Open, c.Close) <= Math.Min(c.Open, c.Close) * MaxCandleMove;
 
     private string Market(string symbol) => $"{Platform} {symbol}/{Quote}";
 

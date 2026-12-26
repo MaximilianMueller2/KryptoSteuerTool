@@ -1,0 +1,49 @@
+<ks-chart-card heading="Vierjahreszyklus als Spirale" i18n-heading="@@btc.spiral" [reading]="reading()" i18n-help="@@btc.spiralHelp"
+  help="Eine Umdrehung im Uhrzeigersinn sind vier Jahre, Start oben im Januar 2009. Je weiter außen, desto höher der Kurs (jeder Ring ist das Zehnfache). Grün heißt: Der Kurs liegt über dem Durchschnitt der letzten 155 Tage, Käufer der letzten Monate sind also im Schnitt im Gewinn. Rot heißt darunter. Die Stärke der Farbe richtet sich nach der üblichen Schwankung. Große Punkte sind Zyklushochs und Zyklustiefs; offene Punkte sind vorläufig, weil der Zyklus noch läuft. Die Stimmungen am Rand sind die gängige Erzählung zum Zyklus, keine Messung. Der helle Sektor zeigt, wann das nächste Tief läge, wenn es wie bisher ein gutes Jahr nach dem Hoch käme. Ob sich der Zyklus wiederholt, weiß niemand.">
+  <div class="wrap">
+    <svg [attr.viewBox]="'0 0 ' + size + ' ' + size" role="img" tabindex="0" aria-label="Spirale: Bitcoin-Kurs seit 2010, vier Jahre je Umdrehung"
+      (pointermove)="point($event)" (pointerdown)="point($event)" (pointerleave)="hoverIndex.set(null)" (blur)="hoverIndex.set(null)" (keydown)="key($event)">
+      @if (window(); as w) { <path class="window" [attr.d]="w.path" data-testid="spiral-window" /> }
+      @for (r of rings(); track r.label) { <circle class="ring" cx="500" cy="500" [attr.r]="r.radius" /> }
+      <circle class="rim" cx="500" cy="500" [attr.r]="outer" />
+      @for (s of spokes; track $index) { <line class="spoke" [class.main]="s.main" x1="500" y1="500" [attr.x2]="s.x" [attr.y2]="s.y" /> }
+      @for (y of years; track y.id) {
+        <path class="guide" [id]="y.id" [attr.d]="y.path" />
+        <text class="year"><textPath [attr.href]="'#' + y.id" startOffset="50%">{{ y.name }}</textPath></text>
+      }
+      @for (p of phases; track p.id) {
+        <path class="guide" [id]="p.id" [attr.d]="p.path" />
+        <text class="phase"><textPath [attr.href]="'#' + p.id" startOffset="50%">{{ p.name }}</textPath></text>
+      }
+      @for (s of segments(); track $index) { <path [class]="'line s' + (s.color ?? 'x')" [attr.d]="s.path" /> }
+      @for (r of rings(); track r.label) { <text class="price" x="500" [attr.y]="500 - r.radius + 5">{{ r.label }}</text> }
+      @for (d of dots(); track d.day) {
+        <circle class="extreme" [class.top]="d.isTop" [class.open]="!d.confirmed" [attr.cx]="d.x" [attr.cy]="d.y" r="13" data-testid="spiral-dot"><title>{{ d.label }}: {{ d.price }} am {{ d.date }}</title></circle>
+      }
+      @for (d of dots(); track d.day) { <text class="extreme-label" [attr.x]="d.lx" [attr.y]="d.ly" [attr.text-anchor]="d.anchor">{{ d.day.slice(0, 4) }}</text> }
+      <circle class="now" [attr.cx]="now().x" [attr.cy]="now().y" r="9" />
+      @if (tip(); as t) { <circle class="hover" [attr.cx]="t.point.x" [attr.cy]="t.point.y" r="8" /> }
+    </svg>
+    @if (tip(); as t) {
+      <div class="tip" role="status" [style.left.%]="t.x" [style.top.%]="t.y" [class.left]="t.x > 60">
+        <p class="muted">{{ t.title }}</p>
+        <p><strong>{{ t.price }}</strong></p>
+        @if (t.strength) { <p>{{ t.strength }}</p> }
+      </div>
+    }
+  </div>
+  <ul class="legend">
+    <li><span i18n="@@btc.bear">Bär</span>&ngsp;<span class="ramp">@for (s of swatches; track s) { <span [class]="'s' + s"></span> }</span>&ngsp;<span i18n="@@btc.bull">Bulle</span></li>
+    <li><span class="dot top"></span><ng-container i18n="@@btc.overheated">Zyklushoch (überhitzt)</ng-container></li>
+    <li><span class="dot"></span><ng-container i18n="@@btc.capitulation">Zyklustief (Kapitulation)</ng-container></li>
+    <li><span class="dot open"></span><ng-container i18n="@@btc.provisional">vorläufig</ng-container></li>
+    <li><span class="dot now"></span><ng-container i18n="@@btc.today">Heute</ng-container></li>
+    @if (window(); as w) { <li><span class="dot window"></span><ng-container i18n="@@btc.lowWindow">Tief laut Zyklustheorie</ng-container>&ngsp;({{ w.label }})</li> }
+  </ul>
+  <details class="more">
+    <summary i18n="@@btc.extremes">Hochs und Tiefs als Tabelle</summary>
+    <table class="data" data-testid="extremes">
+      <tbody>@for (d of dots(); track d.day) { <tr><td>{{ d.label }}</td><td>{{ d.date }}</td><td class="num">{{ d.price }}</td></tr> }</tbody>
+    </table>
+  </details>
+</ks-chart-card>
