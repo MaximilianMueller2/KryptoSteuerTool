@@ -23,7 +23,6 @@ import {
   ReturnInputs,
   SaveProfileRequest,
   TaxReturnView,
-  ImportRun,
   LossCarryResult,
   ReviewList,
   TaxRunRequest,
@@ -98,20 +97,11 @@ export class KsApi {
     return accountId ? `${base}?account=${encodeURIComponent(accountId)}` : base;
   }
 
-  previewImport(file: File, accountId: string, source: string | null, timeZone: string | null): Observable<ImportRun> {
-    const form = new FormData();
-    form.append('file', file, file.name);
-    form.append('accountId', accountId);
-    if (source) form.append('source', source);
-    if (timeZone) form.append('timeZone', timeZone);
-    return this.http.post<ImportRun>('/api/imports', form);
-  }
-
-  /** Mehrere Dateien oder ZIP-Archive; Ordner-Uploads behalten ihren relativen Pfad als Dateinamen. */
-  batchImport(files: UploadFile[], accountId: string | null): Observable<BatchFileResult[]> {
+  /** Mehrere Dateien oder ZIP-Archive; Ordner-Uploads behalten ihren relativen Pfad als Dateinamen. Ohne Vorgaben erkennt die App alles selbst. */
+  batchImport(files: UploadFile[], options: { accountId?: string; source?: string; timeZone?: string } = {}): Observable<BatchFileResult[]> {
     const form = new FormData();
     for (const f of files) form.append('files', f.file, f.path);
-    if (accountId) form.append('accountId', accountId);
+    for (const [key, value] of Object.entries(options)) if (value) form.append(key, value);
     return this.http.post<BatchFileResult[]>('/api/imports/batch', form);
   }
 
@@ -126,10 +116,6 @@ export class KsApi {
   /** Download-Adresse der fortlaufenden CSV eines Kontos. */
   ledgerCsvUrl(accountId: string): string {
     return `/api/ledger/${encodeURIComponent(accountId)}/csv`;
-  }
-
-  commitImport(id: string): Observable<ImportRun> {
-    return this.http.post<ImportRun>(`/api/imports/${id}/commit`, {});
   }
 
   discardImport(id: string): Observable<void> {
@@ -237,7 +223,7 @@ export class KsApi {
     return this.http.post<TaxReturnView>(`/api/tax-returns/${id}/submitted`, { submitted });
   }
 
-  /** Speichert die Krypto-Unterlagen als Steuermeldung; die Antwort ist deren ID. */
+  /** Speichert die Krypto-Unterlagen als Krypto-Report; die Antwort ist dessen ID. */
   createTaxReturnDocuments(id: string): Observable<{ id: string }> {
     return this.http.post<{ id: string }>(`/api/tax-returns/${id}/documents`, {});
   }

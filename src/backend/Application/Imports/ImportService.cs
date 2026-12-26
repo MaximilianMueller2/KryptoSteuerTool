@@ -43,7 +43,7 @@ public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore
                 string.IsNullOrWhiteSpace(source)
                     ? importers.Select(i => i.Describe(input)).FirstOrDefault(n => n is not null) is { } note
                         ? note.MissingReason ?? note.Reason
-                        : "Kein Importer erkennt diese Datei."
+                        : "Dieses Dateiformat kennt die App nicht."
                     : $"Unbekannte Quelle '{source}'.");
 
         var run = new ImportRun

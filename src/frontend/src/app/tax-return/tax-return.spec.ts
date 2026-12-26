@@ -39,12 +39,17 @@ describe('ProfilesPage', () => {
     const person = el(fixture, 'profile-p1')!;
     expect(person.textContent).toContain('•••• 719');
     expect(person.querySelector('[data-testid="return-2025"]')?.getAttribute('href')).toBe('/steuererklaerung/r1');
+    // Ein weiteres Jahr ist die Ausnahme und klappt erst auf Wunsch auf; leere Angaben fehlen ganz.
+    expect(person.querySelector('[data-testid="create"]')).toBeNull();
+    expect(person.textContent).not.toContain('Steuernummer');
     const company = el(fixture, 'profile-p2')!;
     expect(company.querySelector('[data-testid="create"]')).toBeNull();
     expect(company.textContent).toContain('Steuernummer');
     expect(text(fixture, 'unassigned')).toContain('Bitvavo');
 
     // 2025 gibt es schon, 2026 läuft noch: Vorgabe ist 2024.
+    (person.querySelector('[data-testid="another"]') as HTMLButtonElement).click();
+    await fixture.whenStable();
     (person.querySelector('[data-testid="create"]') as HTMLButtonElement).click();
     const request = http.expectOne('/api/tax-returns');
     expect(request.request.body).toEqual({ profileId: 'p1', year: 2024 });
@@ -112,6 +117,19 @@ describe('ReturnPage', () => {
     second.flush(view({ estimate: { taxableIncome: 0, incomeTax: 4000, capitalTax: 0, solidarity: 0, churchTax: 0, withheld: 5000, refund: 1000 } }));
     await fixture.whenStable();
     expect(text(fixture, 'estimate')).toMatch(/Voraussichtliche Erstattung\s*1\.000 €/);
+  });
+
+  it('öffnet nur die erste Gruppe und zeigt bei den anderen, was ausgefüllt ist', async () => {
+    const { fixture } = await open(view({ inputs: { commuteByCar: true, commuteDays: 200, homeOfficeDays: 10 } }));
+    const groups = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLDetailsElement>('details.group')];
+    expect(groups.map((g) => g.open)).toEqual([true, false, false]);
+    expect(groups[1].querySelector('[data-testid="filled"]')?.textContent).toContain('2 ausgefüllt');
+    expect(groups[0].querySelector('[data-testid="filled"]')).toBeNull();
+  });
+
+  it('führt zum Klären der Krypto-Punkte und merkt sich den Rückweg', async () => {
+    const { fixture } = await open(view({ checks: [{ severity: 'Error', text: '2 Punkte in deinen Krypto-Daten noch offen.', target: 'data' }] }));
+    expect(el(fixture, 'to-data')?.getAttribute('href')).toBe('/meldung/neu?jahr=2025&schritt=pruefen&zurueck=r1');
   });
 
   it('nimmt Unlesbares nicht an', async () => {

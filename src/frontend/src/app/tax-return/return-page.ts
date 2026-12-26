@@ -67,10 +67,12 @@ import { ElsterLines } from './elster-lines';
         </mat-step>
 
         <mat-step i18n-label="@@return.s2" label="Angaben">
-          <p class="muted lead" i18n="@@return.inputsLead">Alles ist freiwillig. Lass leer, was auf dich nicht zutrifft; gespeichert wird von selbst.</p>
+          <p class="muted lead" i18n="@@return.inputsLead">Klappe auf, was auf dich zutrifft, und lass den Rest leer. Gespeichert wird von selbst.</p>
           @for (g of groups(); track g.title) {
-            <details class="group" [open]="!g.optional || filled(g)" [attr.data-testid]="'group-' + g.area">
-              <summary><span class="grow"><strong>{{ g.title }}</strong><span class="muted">{{ g.lead }}</span></span><mat-icon>expand_more</mat-icon></summary>
+            <details class="group" [open]="$first" [attr.data-testid]="'group-' + g.area">
+              <summary><span class="grow"><strong>{{ g.title }}</strong><span class="muted">{{ g.lead }}</span></span>
+                @if (filled(g); as n) { <span class="chip ok" data-testid="filled">{{ n }} ausgefüllt</span> }
+                <mat-icon>expand_more</mat-icon></summary>
               <div class="grid">
                 @for (f of g.fields; track f.key) {
                   <ks-amount-field [field]="f" [value]="inputs()[f.key]" (changed)="set(f.key, $event)" />
@@ -94,7 +96,7 @@ import { ElsterLines } from './elster-lines';
               <span class="grow">{{ c.text }}</span>
               @switch (c.target) {
                 @case ('profile') { <a matButton [routerLink]="['/steuererklaerung/profil', v.profileId]" i18n="@@return.toProfile">Zum Profil</a> }
-                @case ('data') { <a matButton routerLink="/meldung/neu" [queryParams]="{ jahr: v.year }" i18n="@@return.toData">Klären</a> }
+                @case ('data') { <a matButton routerLink="/meldung/neu" [queryParams]="{ jahr: v.year, schritt: 'pruefen', zurueck: v.id }" data-testid="to-data" i18n="@@return.toData">Klären</a> }
                 @case ('inputs') { <button matButton type="button" (click)="goTo(1)" i18n="@@return.toInputs">Zu den Angaben</button> }
                 @case ('areas') { <button matButton type="button" (click)="goTo(0)" i18n="@@return.toAreas">Zur Auswahl</button> }
               }
@@ -168,7 +170,7 @@ import { ElsterLines } from './elster-lines';
 
           @if (hasCrypto()) {
             <h2 i18n="@@return.docs">Nachweise für Krypto</h2>
-            <p class="muted" i18n="@@return.docsLead">Anschreiben, Steuerreport, Kontonachweise und Originaldateien in einem Paket. Den Steuerreport (PDF) reichst du in Mein ELSTER als Beleg ein, den Rest hebst du für Rückfragen auf.</p>
+            <p class="muted" i18n="@@return.docsLead">Reiche den Steuerreport (PDF) aus dem Paket in Mein ELSTER als Beleg ein. Den Rest hebst du für Rückfragen auf.</p>
             @if (v.filingId) {
               <div class="row">
                 <a matButton="tonal" [href]="'/api/tax/filings/' + v.filingId + '/zip'" download data-testid="zip"><mat-icon>folder_zip</mat-icon> <ng-container i18n="@@return.zip">Nachweise herunterladen</ng-container></a>
@@ -237,9 +239,10 @@ export class ReturnPage {
     return c.severity === 'Error' ? 'error' : c.severity === 'Warning' ? 'warn' : 'info';
   }
 
-  protected filled(g: InputGroup): boolean {
-    const saved = this.view()?.inputs ?? {};
-    return g.fields.some((f) => saved[f.key] !== null && saved[f.key] !== undefined);
+  /** Wie viele Felder der Gruppe ausgefüllt sind (sichtbar, auch wenn sie zugeklappt ist). */
+  protected filled(g: InputGroup): number {
+    const inputs = this.inputs();
+    return g.fields.filter((f) => inputs[f.key] !== null && inputs[f.key] !== undefined).length;
   }
 
   protected goTo(index: number): void {

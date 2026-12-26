@@ -42,7 +42,7 @@ public static class ElsterForms
         f.Text("8", "Geburtsdatum", p.BirthDate?.ToString("dd.MM.yyyy", De));
         f.Text("9", "Name", p.LastName);
         f.Text("10", "Vorname", p.FirstName);
-        f.Text("11", "Religion", p.Religion);
+        f.Text("11", "Religion", p.Religion, p.Religion == "VD" ? "Bedeutet: keine Kirchensteuer." : null);
         f.Text("12", "Ausgeübter Beruf", p.Occupation);
         f.Text("13", "Straße", p.Street);
         f.Text("14", "Hausnummer", p.HouseNumber);
@@ -82,7 +82,7 @@ public static class ElsterForms
         }
 
         return f.Form("Anlage N", "Arbeitslohn und Werbungskosten",
-            needed ? null : $"Deine Werbungskosten liegen unter dem Pauschbetrag von {rules!.WorkAllowance.ToString("N0", De)} EUR. Den zieht das Finanzamt von selbst ab, einzutragen ist dafür nichts.");
+            needed ? null : $"Deine Werbungskosten liegen unter dem Pauschbetrag von {rules!.WorkAllowance.ToString("N0", De)} €. Den zieht das Finanzamt von selbst ab, einzutragen ist dafür nichts.");
     }
 
     private static ElsterForm Provisions(ReturnInputs i)
@@ -217,7 +217,7 @@ public static class ElsterForms
     {
         var f = new Lines();
         f.Yes("17", $"Verlustvortrag zum 31.12.{year - 1} wurde festgestellt",
-            $"Verlust aus privaten Veräußerungsgeschäften: {c.LossCarryIn.ToString("N2", De)} EUR. Nur ankreuzen, wenn es dazu einen Feststellungsbescheid gibt.");
+            $"Verlust aus privaten Veräußerungsgeschäften: {c.LossCarryIn.ToString("N2", De)} €. Nur ankreuzen, wenn es dazu einen Feststellungsbescheid gibt.");
         return f.Form("Anlage Sonstiges", "Verlustvortrag aus dem Vorjahr");
     }
 

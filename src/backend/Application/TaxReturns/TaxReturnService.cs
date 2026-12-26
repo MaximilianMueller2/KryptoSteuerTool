@@ -153,7 +153,7 @@ public sealed class TaxReturnService(
 
     public Task<bool> DeleteReturnAsync(Guid id, CancellationToken cancellationToken) => store.DeleteReturnAsync(id, cancellationToken);
 
-    /// <summary>Speichert eine Steuermeldung mit den Krypto-Unterlagen (Report, Kontonachweise, Rohdaten) und verknüpft sie.</summary>
+    /// <summary>Speichert einen Krypto-Report mit den Krypto-Unterlagen (Report, Kontonachweise, Rohdaten) und verknüpft sie.</summary>
     public async Task<Guid?> CreateDocumentsAsync(Guid id, CancellationToken cancellationToken)
     {
         if (await store.GetReturnAsync(id, cancellationToken) is not { } r) return null;
@@ -162,11 +162,12 @@ public sealed class TaxReturnService(
         var stored = Read<StoredInputs>(r.EncryptedInputs);
         var request = await RequestAsync(r.ProfileId, r.TaxYear, stored.Inputs, cancellationToken);
         var name = $"{data.FirstName} {data.LastName}".Trim();
-        var run = await taxRuns.RunAsync(request, cancellationToken,
-            new SaveFilingRequest(request, $"Steuererklärung {r.TaxYear}", name.Length == 0 ? profile.DisplayName : name));
-        r.FilingId = run.Id;
+        if (name.Length == 0) name = profile.DisplayName;
+        // Derselbe Stand ist schon gespeichert (z. B. über „Krypto prüfen“): verknüpfen statt doppelt anlegen.
+        r.FilingId = await taxRuns.FindCurrentFilingAsync(request, name, cancellationToken)
+            ?? (await taxRuns.RunAsync(request, cancellationToken, new SaveFilingRequest(request, $"Krypto-Report {r.TaxYear}", name))).Id;
         await store.SaveReturnAsync(r, cancellationToken);
-        return run.Id;
+        return r.FilingId;
     }
 
     public async Task<TaxReturnView?> ViewAsync(Guid id, CancellationToken cancellationToken)
@@ -194,7 +195,7 @@ public sealed class TaxReturnService(
             : estimate is null ? $"Für {year} sind die Tarifwerte noch nicht hinterlegt."
             : "Schätzung ohne Gewähr. Nicht berücksichtigt: Kinder, weitere Einkünfte, Elterngeld oder andere Lohnersatzleistungen und Verlustvorträge bei Kapitalerträgen.";
 
-        // Die Unterlagen können inzwischen als Steuermeldung gelöscht oder ersetzt worden sein.
+        // Die Unterlagen können inzwischen als Krypto-Report gelöscht oder ersetzt worden sein.
         var filingId = r.FilingId is { } f && await taxRuns.FilingExistsAsync(f, cancellationToken) ? r.FilingId : null;
         var infos = Enum.GetValues<ReturnArea>().Select(a => Detect(a, preview) with { Selected = areas.Contains(a) }).ToList();
         return new TaxReturnView(r.Id, profile.Id, profile.DisplayName, year, infos, inputs,
@@ -220,7 +221,7 @@ public sealed class TaxReturnService(
         var request = new TaxRunRequest
         {
             Year = year, OtherPrivateSalesGainEur = inputs.OtherPrivateSales ?? 0m, Section22ExpensesEur = inputs.Section22Expenses ?? 0m,
-            // Gehören alle Konten dem Profil, bleibt der Filter leer: Dann sind Ergebnis und Prüfsumme gleich wie in der Steuermeldung.
+            // Gehören alle Konten dem Profil, bleibt der Filter leer: Dann sind Ergebnis und Prüfsumme gleich wie im Krypto-Report.
             AccountIds = own.Count == all.Count ? null : own.Select(a => a.Id).Order().ToList(),
         };
         var carry = inputs.AssessedLossCarry ?? Math.Round((await taxRuns.LossCarryAsync(request, cancellationToken)).CarryInEur, 2, MidpointRounding.AwayFromZero);
@@ -250,7 +251,7 @@ public sealed class TaxReturnService(
             or NonCryptoSummary.Dividends or NonCryptoSummary.Interest).ToList();
         var disposals = run.ByAccount.Sum(a => a.Disposals);
         var incomes = run.ByAccount.Sum(a => a.Incomes);
-        static string E(decimal v) => v.ToString("N2", De) + " EUR";
+        static string E(decimal v) => v.ToString("N2", De) + " €";
         return area switch
         {
             ReturnArea.CryptoSpot => new AreaInfo(area, false, disposals > 0,
@@ -278,8 +279,8 @@ public sealed class TaxReturnService(
         if (Missing(profile.Kind, data) is { Count: > 0 } missing) Error($"Im Profil fehlt noch: {string.Join(", ", missing)}.", "profile");
         if (year >= Today.Year) Warn($"{year} ist noch nicht vorbei. Das ist eine Vorschau; abgeben kannst du ab Januar {year + 1}.");
         var crypto = areas.Contains(ReturnArea.CryptoSpot) || areas.Contains(ReturnArea.CryptoIncome) || areas.Contains(ReturnArea.Futures);
-        if (crypto && run.Findings.Count > 0)
-            Error($"{run.Findings.Count.ToString("N0", De)} offene Punkte in den Krypto-Daten (z. B. fehlende Kurse). Bis sie geklärt sind, stimmen die Beträge nicht.", "data");
+        if (crypto && OpenPoints.Count(run.Findings) is > 0 and var unresolved)
+            Error($"{(unresolved == 1 ? "1 Punkt" : $"{unresolved.ToString("N0", De)} Punkte")} in deinen Krypto-Daten noch offen. Bis dahin stimmen die Beträge nicht.", "data");
 
         // Alle Einkünfte gehören in die Erklärung: abgewählte Bereiche mit steuerpflichtigem Ergebnis melden.
         bool Skipped(ReturnArea a) => !areas.Contains(a) && infos.First(x => x.Area == a).HasData;
@@ -305,14 +306,14 @@ public sealed class TaxReturnService(
                 Info("Aktien und ETF: Werte aus der Jahressteuerbescheinigung deines Brokers eintragen. Hat der Broker alles versteuert, darfst du sie auch weglassen.", "inputs");
             if (i.WithheldTax > ((i.DomesticIncome ?? 0m) * 0.25m) + 1m) Warn("Die Kapitalertragsteuer ist höher als 25 % der Kapitalerträge. Bitte mit der Steuerbescheinigung vergleichen.", "inputs");
             if (i.DomesticStockGains > (i.DomesticIncome ?? 0m)) Warn("Die Aktiengewinne sind höher als die gesamten Kapitalerträge. Bitte prüfen.", "inputs");
-            if ((i.AllowanceUsed ?? 0m) + (i.AllowanceUsedElsewhere ?? 0m) > 1000m && data.MaritalStatus != "married") Warn("Der Sparer-Pauschbetrag beträgt für eine Person höchstens 1.000 EUR.", "inputs");
+            if ((i.AllowanceUsed ?? 0m) + (i.AllowanceUsedElsewhere ?? 0m) > 1000m && data.MaritalStatus != "married") Warn("Der Sparer-Pauschbetrag beträgt für eine Person höchstens 1.000 €.", "inputs");
             if (estimate is { TariffForCapital: true } && i.AllowanceUsedElsewhere > 0m)
                 Warn("Für die Günstigerprüfung müssen alle Kapitalerträge erklärt sein. Trage auch die Erträge ein, für die der Pauschbetrag schon genutzt wurde.", "inputs");
             if (i.DomesticLossesOther > 0m || i.DomesticLossesStocks > 0m) Info("Für diese Verluste braucht das Finanzamt die Verlustbescheinigung deines Brokers.");
         }
 
         if (areas.Contains(ReturnArea.CryptoSpot) && facts.LossCarryIn > 0m && i.AssessedLossCarry is null)
-            Warn($"Aus deinen Daten ergeben sich {facts.LossCarryIn.ToString("N2", De)} EUR Krypto-Verluste aus Vorjahren. Sie zählen nur, wenn sie in den Vorjahren erklärt und festgestellt wurden. Trage den Betrag aus dem Bescheid ein, sonst 0.", "inputs");
+            Warn($"Aus deinen Daten ergeben sich {facts.LossCarryIn.ToString("N2", De)} € Krypto-Verluste aus Vorjahren. Sie zählen nur, wenn sie in den Vorjahren erklärt und festgestellt wurden. Trage den Betrag aus dem Bescheid ein, sonst 0.", "inputs");
         if (data.MaritalStatus == "married") Info("Bei Zusammenveranlagung trägst du die Angaben der zweiten Person direkt in Mein ELSTER ein.");
         return list.OrderBy(c => c.Severity).ToList();
     }
@@ -322,7 +323,7 @@ public sealed class TaxReturnService(
         var other = c.Section23Taxable + c.Section22Taxable;
         var untaxedCapital = c.FuturesNet + (i.ForeignIncome ?? 0m) + (i.ForeignStockGains ?? 0m) - (i.ForeignStockLosses ?? 0m) + (i.ForeignFundDistributions ?? 0m) + (i.ForeignFundGains ?? 0m);
         var (mandatory, reason) = untaxedCapital > 1000m ? (true, "Du hast Kapitalerträge ohne deutschen Steuerabzug (z. B. Futures).")
-            : other > 410m ? (true, "Du hast mehr als 410 EUR steuerpflichtige Einkünfte neben dem Lohn.")
+            : other > 410m ? (true, "Du hast mehr als 410 € steuerpflichtige Einkünfte neben dem Lohn.")
             : i.AssessedLossCarry > 0m ? (true, "Für dich wurde ein Verlustvortrag festgestellt.")
             : (false, "Nach deinen Angaben ist die Abgabe voraussichtlich freiwillig.");
         return ReturnDeadlines.For(year, Today, mandatory, reason);

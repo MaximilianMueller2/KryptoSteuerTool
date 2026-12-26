@@ -1,229 +1,150 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { Component, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { KsApi, errorMessage } from '../../api/ks-api';
 import { OverviewStore } from '../../api/overview-store';
-import { AccountStats, AccountType, BitgetSyncResult } from '../../api/models';
+import { AccountStats } from '../../api/models';
+import { BatchImport } from '../../accounts/batch-import';
+import { typeIcon } from '../../accounts/account-catalog';
 import { FilingDraft } from '../filing-draft';
-import { ImportPanel } from '../import-panel';
 
-interface Preset {
-  label: string;
-  name: string;
-  type: AccountType;
-  platform: string;
-  country: string | null;
-}
-
-const PRESETS: Preset[] = [
-  { label: 'Trade Republic', name: 'Trade Republic', type: 'Broker', platform: 'TradeRepublic', country: 'DE' },
-  { label: 'Bitget', name: 'Bitget', type: 'Exchange', platform: 'Bitget', country: 'SC' },
-  { label: 'Bitvavo', name: 'Bitvavo', type: 'Exchange', platform: 'Bitvavo', country: 'NL' },
-];
-
-const HELP: Record<string, string> = {
-  traderepublic: 'In der App oder im Webzugang den Transaktionsexport als CSV herunterladen.',
-  bitget: 'Den Transaktionsverlauf der USDT-M-Futures als CSV exportieren (bei begrenztem Zeitraum mehrere Dateien) oder unten per API synchronisieren.',
-  bitvavo: 'Im Webzugang (nicht in der App): Profil → Transaktionsverlauf → Exportieren → CSV, am besten „Gesamter Verlauf“.',
-};
-
-/** Schritt 2: Alle Konten (Broker, Börsen, Wallets) mit ihren Daten für das Jahr; Import direkt am Konto. */
+/** Schritt 1: Jahr wählen und sehen, welche Konten dafür Daten haben; fehlende Exporte lassen sich gleich hier hochladen. */
 @Component({
   selector: 'ks-data-step',
-  imports: [DatePipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, ImportPanel],
+  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, BatchImport],
   template: `
-    <p class="lead">
-      <ng-container i18n="@@dataStep.lead">Lade für {{ draft.year() }} die Daten aller Konten hoch, auf denen du Krypto hattest. Die App verrechnet am Ende alles gemeinsam.</ng-container>
-    </p>
-
-    @if (error(); as e) {
-      <div class="banner error" role="alert" data-testid="error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
-    }
-
-    <div class="accounts">
-      @for (a of accounts(); track a.id) {
-        <section class="account" [attr.data-testid]="'account-' + a.name">
-          <header>
-            <mat-icon class="type">{{ a.type === 'Exchange' ? 'currency_bitcoin' : a.type === 'Wallet' ? 'wallet' : 'account_balance' }}</mat-icon>
-            <div class="grow">
-              <h3>{{ a.name }}</h3>
-              <span class="muted">{{ a.transactions }} <ng-container i18n="@@dataStep.tx">Buchungen insgesamt</ng-container>
-                @if (a.lastImportAtUtc) { · <ng-container i18n="@@dataStep.last">zuletzt importiert</ng-container> {{ a.lastImportAtUtc | date: 'dd.MM.yyyy' }} }</span>
-            </div>
-            @if (!a.identifier?.trim()) {
-              <span class="chip warn" [attr.data-testid]="'complete-' + a.name" title="Eintragen in Schritt 5 „Zusatzangaben“ oder unter „Konten und Bestand“"
-                i18n-title="@@dataStep.completeTitle"><mat-icon>badge</mat-icon> <ng-container i18n="@@dataStep.completeInfo">Kennung fehlt</ng-container></span>
-            }
-            @if (a.years.includes(draft.year())) {
-              <span class="chip ok" data-testid="has-data"><mat-icon>check</mat-icon> <ng-container i18n="@@dataStep.has">Daten für {{ draft.year() }}</ng-container></span>
-            } @else {
-              <span class="chip warn" data-testid="no-data" i18n="@@dataStep.none">Keine Daten für {{ draft.year() }}</span>
-            }
-          </header>
-
-          @if (open() === a.id) {
-            @if (help(a); as h) { <p class="muted help">{{ h }}</p> }
-            <ks-import-panel [accountId]="a.id" [accountName]="a.name" (changed)="refresh()" />
-            @if (isBitget(a)) {
-              <div class="sync">
-                @if (bitgetConfigured()[a.id] === true) {
-                  <button matButton="outlined" type="button" [disabled]="busy()" (click)="sync(a)" data-testid="sync">
-                    <mat-icon>sync</mat-icon> <ng-container i18n="@@dataStep.sync">Per API synchronisieren</ng-container>
-                  </button>
-                  <span class="muted small" i18n="@@dataStep.syncHint">Holt neue Buchungen direkt von Bitget.</span>
-                } @else if (bitgetConfigured()[a.id] === false) {
-                  <span class="muted small" i18n="@@dataStep.noKey">Statt Dateien geht es auch automatisch per API:</span>
-                  <a matButton routerLink="/konten" data-testid="sync-setup" i18n="@@dataStep.setupKey">API-Key unter „Konten und Bestand“ hinterlegen</a>
-                }
-              </div>
-              @if (syncResult(); as r) {
-                <div class="banner ok" data-testid="sync-result"><mat-icon>check_circle</mat-icon>
-                  <span class="grow">{{ r.import.new }} <ng-container i18n="@@dataStep.synced">neue Buchungen per API.</ng-container></span>
-                </div>
-              }
-            }
-            <button matButton type="button" (click)="open.set(null)" i18n="@@dataStep.close">Schließen</button>
-          } @else {
-            <button matButton="tonal" type="button" (click)="openImport(a)" data-testid="open-import">
-              <mat-icon>upload_file</mat-icon> <ng-container i18n="@@dataStep.import">Daten hinzufügen</ng-container>
-            </button>
-          }
-        </section>
+    <h2 i18n="@@dataStep.year">Welches Jahr?</h2>
+    <div class="years" data-testid="years">
+      @for (y of years(); track y) {
+        <button type="button" class="year" [class.selected]="y === draft.year()" [attr.aria-pressed]="y === draft.year()" (click)="draft.year.set(y)" [attr.data-testid]="'year-' + y">
+          <strong>{{ y }}</strong>
+          <span>{{ hasData(y) ? 'Daten vorhanden' : 'noch keine Daten' }}</span>
+        </button>
       }
     </div>
 
-    <section class="add" data-testid="add">
-      <h3 i18n="@@dataStep.addTitle">Konto hinzufügen</h3>
-      <div class="row">
-        @for (p of missingPresets(); track p.platform) {
-          <button matButton="outlined" type="button" [disabled]="creating()" (click)="create(p)" [attr.data-testid]="'preset-' + p.platform">
-            <mat-icon>add</mat-icon> {{ p.label }}
-          </button>
-        }
-        <mat-form-field subscriptSizing="dynamic" class="other">
-          <mat-label i18n="@@dataStep.otherName">Andere Börse oder Wallet</mat-label>
-          <input matInput name="other" [ngModel]="otherName()" (ngModelChange)="otherName.set($event)" data-testid="other-name" />
-        </mat-form-field>
-        <button matButton="outlined" type="button" [disabled]="creating() || !otherName().trim()" (click)="createOther()" data-testid="create-other">
-          <mat-icon>add</mat-icon> <ng-container i18n="@@dataStep.add">Anlegen</ng-container>
-        </button>
-      </div>
-      @if (creating()) { <mat-progress-bar mode="indeterminate" /> }
-    </section>
+    <h2 i18n="@@dataStep.accounts">Sind alle Konten dabei?</h2>
+    @if (error(); as e) {
+      <div class="banner error" role="alert" data-testid="error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
+    }
+    @if (accounts().length === 0) {
+      <p class="muted" data-testid="no-accounts" i18n="@@dataStep.empty">Noch keine Daten. Lade die Exporte aller Börsen und Broker hoch, auf denen du Krypto hattest.</p>
+    }
+    <ul class="accounts">
+      @for (a of accounts(); track a.id) {
+        <li [attr.data-testid]="'account-' + a.name">
+          <mat-icon class="type">{{ icon(a) }}</mat-icon>
+          <strong class="grow">{{ a.name }}</strong>
+          @if (configured()[a.id]) {
+            <button matButton type="button" [disabled]="syncing() !== null" (click)="sync(a)" data-testid="sync">
+              <mat-icon>sync</mat-icon> <ng-container i18n="@@dataStep.sync">Neue Buchungen abrufen</ng-container>
+            </button>
+          }
+          @if (a.years.includes(draft.year())) {
+            <span class="chip ok" data-testid="has-data"><mat-icon>check</mat-icon> <ng-container i18n="@@dataStep.has">Daten für {{ draft.year() }}</ng-container></span>
+          } @else {
+            <span class="chip" data-testid="no-data" i18n="@@dataStep.none">Nichts in {{ draft.year() }}</span>
+          }
+        </li>
+      }
+    </ul>
+    @if (syncing()) { <mat-progress-bar mode="indeterminate" /> }
+    @if (synced(); as text) {
+      <div class="banner ok" data-testid="sync-result"><mat-icon>check_circle</mat-icon><span class="grow">{{ text }}</span></div>
+    }
 
-    @if (accounts().length > 0 && !anyData()) {
-      <div class="banner warn" data-testid="nothing-for-year"><mat-icon>warning</mat-icon>
-        <span class="grow" i18n="@@dataStep.nothing">Noch kein Konto hat Daten für {{ draft.year() }}. Ohne Importe bleibt die Meldung leer.</span>
-      </div>
+    @if (store.overview()) {
+      <details class="more" [open]="uploading() || uploaded() || !hasData(draft.year())" data-testid="upload">
+        <summary i18n="@@dataStep.upload">Fehlt etwas? Exporte hochladen</summary>
+        <ks-batch-import [accounts]="accounts()" (changed)="uploaded.set(true); store.refresh()" />
+        <p class="muted small"><ng-container i18n="@@dataStep.manage">Wallets und weitere Konten legst du unter</ng-container>&ngsp;<a routerLink="/konten" i18n="@@dataStep.toAccounts">Konten</a>&ngsp;<ng-container i18n="@@dataStep.manage2">an.</ng-container></p>
+      </details>
     }
   `,
   styles: `
-    .lead { margin: 0 0 16px; }
-    .accounts { display: grid; gap: 12px; }
-    .account { padding: 16px 20px; border-radius: 16px; background: var(--mat-sys-surface-container-high); }
-    .account header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
-    .account h3 { margin: 0; font: var(--mat-sys-title-medium); }
-    .type { color: var(--mat-sys-primary); }
+    h2 { font: var(--mat-sys-title-large); margin: 24px 0 12px; }
+    h2:first-child { margin-top: 0; }
     .grow { flex: 1; }
-    .chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font: var(--mat-sys-label-medium); }
-    .chip mat-icon { font-size: 16px; width: 16px; height: 16px; }
-    .chip.ok { background: color-mix(in srgb, #2e7d32 25%, transparent); }
-    .chip.warn { background: color-mix(in srgb, #f9a825 25%, transparent); }
-    .help { margin: 0 0 12px; }
-    .sync { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 12px 0; }
     .small { font: var(--mat-sys-body-small); }
-    .add { margin-top: 20px; }
-    .add h3 { font: var(--mat-sys-title-small); margin: 0 0 8px; }
-    .other { min-width: 240px; }
-    .banner { margin-top: 16px; }
+    .years { display: flex; flex-wrap: wrap; gap: 12px; }
+    .year {
+      display: grid; gap: 2px; padding: 12px 18px; border-radius: 12px; border: 2px solid transparent; background: var(--mat-sys-surface-container-high);
+      color: inherit; cursor: pointer; text-align: left;
+    }
+    .year strong { font: var(--mat-sys-title-large); }
+    .year span { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+    .year.selected { border-color: var(--mat-sys-primary); }
+    .accounts { list-style: none; margin: 0 0 12px; padding: 0; }
+    .accounts li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+    .type { color: var(--mat-sys-primary); }
+    @media (max-width: 600px) {
+      .years { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    }
   `,
 })
 export class DataStep {
-  private readonly api = inject(KsApi);
-  private readonly store = inject(OverviewStore);
   protected readonly draft = inject(FilingDraft);
+  protected readonly store = inject(OverviewStore);
+  private readonly api = inject(KsApi);
+
+  /** Der Nutzer kommt mit „Export hochladen“ aus dem Prüfen: Der Upload steht dann schon offen. */
+  readonly uploading = input(false);
+  /** Nach dem ersten Upload gibt es Daten; der Bereich bleibt trotzdem offen, sonst verschwände die Erfolgsmeldung. */
+  protected readonly uploaded = signal(false);
+
+  private readonly batch = viewChild(BatchImport);
+  /** Hochgeladenes ist geprüft, aber noch nicht übernommen; ohne Hinweis fehlten die Buchungen unbemerkt. */
+  readonly waiting = computed(() => this.batch()?.waiting() ?? false);
 
   protected readonly accounts = computed<AccountStats[]>(() => this.store.overview()?.accountStats ?? []);
-  protected readonly anyData = computed(() => this.accounts().some((a) => a.years.includes(this.draft.year())));
-  protected readonly missingPresets = computed(() =>
-    PRESETS.filter((p) => !this.accounts().some((a) => a.platform.toLowerCase() === p.platform.toLowerCase())),
-  );
-  protected readonly open = signal<string | null>(null);
-  protected readonly creating = signal(false);
-  protected readonly busy = signal(false);
-  protected readonly otherName = signal('');
+  /** Jahre mit Daten plus die letzten vier Jahre, damit man auch vor dem ersten Import (und für Nachzügler-Jahre) ein Jahr wählen kann. */
+  protected readonly years = computed(() => {
+    const now = new Date().getFullYear();
+    return [...new Set([...(this.store.overview()?.years ?? []), now - 3, now - 2, now - 1, now])].sort((a, b) => a - b);
+  });
+
+  /** Bitget-Konten mit hinterlegtem API-Key. */
+  protected readonly configured = signal<Record<string, boolean>>({});
+  protected readonly syncing = signal<string | null>(null);
+  protected readonly synced = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
-  protected readonly syncResult = signal<BitgetSyncResult | null>(null);
-  /** Ob für ein Bitget-Konto ein API-Key hinterlegt ist (nur dann gibt es den Sync-Knopf). */
-  protected readonly bitgetConfigured = signal<Record<string, boolean>>({});
 
-  protected openImport(a: { id: string; platform: string }): void {
-    this.open.set(a.id);
-    if (a.platform.toLowerCase() !== 'bitget') return;
-    this.api.bitgetStatus(a.id).subscribe({
-      next: (s) => this.bitgetConfigured.update((all) => ({ ...all, [a.id]: s.configured })),
-      error: () => this.bitgetConfigured.update((all) => ({ ...all, [a.id]: false })),
+  constructor() {
+    const asked = new Set<string>();
+    effect(() => {
+      for (const a of this.accounts()) {
+        if (a.platform.toLowerCase() !== 'bitget' || asked.has(a.id)) continue;
+        asked.add(a.id);
+        // Ohne Auskunft bleibt nur der Abruf-Knopf weg; hochladen geht trotzdem.
+        this.api.bitgetStatus(a.id).subscribe({ next: (s) => this.configured.update((all) => ({ ...all, [a.id]: s.configured })), error: () => undefined });
+      }
     });
   }
 
-  protected isBitget(a: AccountStats): boolean {
-    return a.platform.toLowerCase() === 'bitget';
+  protected hasData(year: number): boolean {
+    return this.store.overview()?.years.includes(year) ?? false;
   }
 
-  protected help(a: AccountStats): string | null {
-    return HELP[a.platform.toLowerCase()] ?? null;
-  }
-
-  protected refresh(): void {
-    this.store.refresh();
-  }
-
-  protected create(p: Preset): void {
-    this.createAccount({ name: p.name, type: p.type, platform: p.platform, country: p.country });
-  }
-
-  protected createOther(): void {
-    const name = this.otherName().trim();
-    this.createAccount({ name, type: 'Wallet', platform: name, country: null });
-  }
-
-  private createAccount(request: { name: string; type: AccountType; platform: string; country: string | null }): void {
-    // Gesperrt, solange die Anfrage läuft: ein Doppelklick legt kein zweites Konto an.
-    if (this.creating()) return;
-    this.creating.set(true);
-    this.error.set(null);
-    this.api.createAccount(request).subscribe({
-      next: (account) => {
-        this.creating.set(false);
-        this.otherName.set('');
-        this.openImport(account);
-        this.store.refresh();
-      },
-      error: (e: unknown) => {
-        this.creating.set(false);
-        this.error.set(errorMessage(e));
-      },
-    });
+  protected icon(a: AccountStats): string {
+    return typeIcon(a.type);
   }
 
   protected sync(a: AccountStats): void {
-    this.busy.set(true);
+    this.syncing.set(a.id);
+    this.synced.set(null);
     this.error.set(null);
     this.api.syncBitget(a.id).subscribe({
       next: (r) => {
-        this.syncResult.set(r);
-        this.busy.set(false);
+        this.syncing.set(null);
+        const failed = r.failedSections.length > 0 ? ` Nicht abrufbar: ${r.failedSections.join(', ')}.` : '';
+        this.synced.set(`${a.name}: ${r.import.new.toLocaleString('de-DE')} neue ${r.import.new === 1 ? 'Buchung' : 'Buchungen'}.${failed}`);
         this.store.refresh();
       },
       error: (e: unknown) => {
+        this.syncing.set(null);
         this.error.set(errorMessage(e));
-        this.busy.set(false);
       },
     });
   }
