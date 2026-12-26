@@ -45,12 +45,13 @@ public sealed class BitcoinEndpointTests : IAsyncLifetime
                 // Die Historie endet zwei Tage vor heute, wie beim echten Anbieter.
                 ("community-api.coinmetrics.io", _) => "{\"data\":[" + Days(query["start_time"] is { } s ? DateOnly.ParseExact(s, "yyyy-MM-dd", CultureInfo.InvariantCulture) : First, Today.AddDays(-2),
                     d => $"{{\"asset\":\"btc\",\"time\":\"{D(d)}T00:00:00.000000000Z\",\"PriceUSD\":\"{Price(d).ToString(CultureInfo.InvariantCulture)}\"}}") + "]}",
+                ("data-api.binance.vision", "/api/v3/klines") when query["interval"] == "1h" =>
+                    "[" + string.Join(",", Enumerable.Range(0, 5).Select(i => $"[{Hour(i).ToUnixTimeMilliseconds()},\"100\",\"100\",\"100\",\"100\",\"1\"]")) + "]",
                 ("data-api.binance.vision", "/api/v3/klines") => Klines(url, query),
                 ("data-api.binance.vision", _) => "[{\"symbol\":\"BTCUSDT\",\"lastPrice\":\"8000.5\",\"priceChangePercent\":\"-1.25\"},{\"symbol\":\"BTCEUR\",\"lastPrice\":\"7000.25\",\"priceChangePercent\":\"-1.2\"}]",
                 ("api.alternative.me", _) => "{\"data\":[" + string.Join(",", Enumerable.Range(0, 3).Select(i => $"{{\"value\":\"{20 + i}\",\"timestamp\":\"{Ms(Today.AddDays(-i)) / 1000}\"}}")) + "]}",
                 ("fred.stlouisfed.org", _) => $"observation_date,DFEDTARU\n2008-12-16,0.25\n2008-12-17,.\n2015-12-17,0.50\n{D(Today)},3.75\n",
-                ("fapi.binance.com", "/futures/data/openInterestHist") => OpenInterest(),
-                ("fapi.binance.com", _) => "[" + string.Join(",", Enumerable.Range(0, 4).Select(i => $"[{Hour(i).ToUnixTimeMilliseconds()},\"100\",\"100\",\"100\",\"100\",\"1\"]")) + "]",
+                ("www.okx.com", _) => OpenInterest(query["end"] is { } e ? long.Parse(e, CultureInfo.InvariantCulture) : long.MaxValue),
                 _ => throw new InvalidOperationException($"Unerwartete Adresse {url}"),
             };
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) });
@@ -65,9 +66,10 @@ public sealed class BitcoinEndpointTests : IAsyncLifetime
 
         private static DateTimeOffset Hour(int i) => new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero).AddHours(i - 10);
 
-        // Der Stand zur vollen Stunde gehört zum Ende der Stunde davor.
-        private static string OpenInterest() =>
-            "[" + string.Join(",", Enumerable.Range(1, 4).Select(i => $"{{\"symbol\":\"BTCUSDT\",\"sumOpenInterest\":\"{1000 + 100 * i}\",\"timestamp\":{Hour(i).ToUnixTimeMilliseconds()}}}")) + "]";
+        /// <summary>Je Seite zwei Stunden, neueste zuerst; Stunde 2 fehlt.</summary>
+        private static string OpenInterest(long end) =>
+            "{\"code\":\"0\",\"data\":[" + string.Join(",", new[] { 4, 3, 1, 0 }.Where(i => Hour(i).ToUnixTimeMilliseconds() < end).Take(2)
+                .Select(i => $"[\"{Hour(i).ToUnixTimeMilliseconds()}\",\"9\",\"{1000 + 100 * i}\",\"9\"]")) + "]}";
     }
 
     public async Task InitializeAsync()
@@ -142,10 +144,10 @@ public sealed class BitcoinEndpointTests : IAsyncLifetime
     {
         var view = await _client.GetFromJsonAsync<JsonElement>("/api/bitcoin/liquidations");
         view.GetProperty("price").GetDouble().Should().Be(100);
-        // Drei Stunden mit je 100 BTC zu 100 $.
-        view.GetProperty("levels").EnumerateArray().Sum(l => l.GetProperty("longUsd").GetDouble()).Should().BeApproximately(30_000, 0.01);
+        // Von 1.000 auf 1.400 BTC zu 100 $.
+        view.GetProperty("levels").EnumerateArray().Sum(l => l.GetProperty("longUsd").GetDouble()).Should().BeApproximately(40_000, 0.01);
 
-        _web.Down.Add("fapi.binance.com");
+        _web.Down.Add("www.okx.com");
         _factory.Services.GetRequiredService<BitcoinRefreshState>().Forget();
         (await _client.GetAsync("/api/bitcoin/liquidations")).StatusCode.Should().Be(HttpStatusCode.BadGateway);
     }

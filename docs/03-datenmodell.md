@@ -43,6 +43,7 @@ erDiagram
 | `ExchangeCredential` | Börsen-Zugang je Konto; Key, Secret und Passphrase nur verschlüsselt (P5) |
 | `SyncState` | letzter erfolgreicher Zeitpunkt je Konto und Endpunkt (P5) |
 | `OpeningBalanceDecision` | Angabe zum Kauf eines Anfangsbestands je Konto und Coin (Datum, Betrag oder keines von beiden = Kurs des ersten bekannten Tags) mit Menge und Zeitpunkt, für die sie gilt |
+| `MarketSeriesPoint` | Tageswert einer Marktreihe für den Bitcoin-Bereich; nur Anzeige |
 | `ReviewItem` | Eintrag der Review-Queue, z. B. Saldo-Abweichung; Ausbau in P11 (P5) |
 
 `TaxProfile` (Person oder Unternehmen, Stammdaten verschlüsselt) und `TaxReturn` (eine je Profil und Jahr, Angaben verschlüsselt) gehören zur

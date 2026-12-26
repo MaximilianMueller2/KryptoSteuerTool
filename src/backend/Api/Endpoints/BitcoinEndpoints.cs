@@ -21,7 +21,7 @@ public static class BitcoinEndpoints
                 catch (Exception ex) when (!cancellationToken.IsCancellationRequested && ex is HttpRequestException or TaskCanceledException or JsonException)
                 {
                     logger.LogWarning(ex, "Offenes Interesse nicht geladen");
-                    return Results.Problem("Die Terminmarkt-Daten von Binance sind gerade nicht erreichbar.", statusCode: StatusCodes.Status502BadGateway);
+                    return Results.Problem("Die Terminmarkt-Daten von OKX sind gerade nicht erreichbar.", statusCode: StatusCodes.Status502BadGateway);
                 }
             })
             .WithName("BitcoinLiquidations").WithSummary("Geschätzte Liquidationsbereiche aus dem offenen Interesse der letzten 29 Tage")

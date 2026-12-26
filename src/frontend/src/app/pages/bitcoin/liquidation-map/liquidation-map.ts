@@ -21,7 +21,7 @@ export class LiquidationMap implements OnInit {
   private readonly api = inject(BitcoinApi);
   protected readonly data = signal<LiquidationView | null>(null);
   protected readonly state = signal<'loading' | 'ready' | 'empty' | 'error'>('loading');
-  protected readonly source = { provider: 'Binance Futures (offenes Interesse), eigene Schätzung', website: 'https://www.binance.com/' };
+  protected readonly source = { provider: 'OKX (offene Futures), eigene Schätzung', website: 'https://www.okx.com/' };
 
   protected readonly reading = computed(() => (this.data() ? liquidationReading(this.data()!) : ''));
   protected readonly price = computed(() => formatUsd(this.data()?.price ?? 0));

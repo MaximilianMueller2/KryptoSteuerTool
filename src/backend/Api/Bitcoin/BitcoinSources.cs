@@ -102,36 +102,41 @@ public sealed class FredRate(HttpClient http) : IMarketSeriesSource
     }
 }
 
-/// <summary>Binance-Futures BTC/USDT: offenes Interesse je Stunde (die Börse gibt nur 30 Tage heraus) und Stundenkerzen.</summary>
-public sealed class BinanceOpenInterest(HttpClient http, TimeProvider clock) : IOpenInterestSource
+/// <summary>
+/// Offenes Interesse je Stunde am Terminmarkt von OKX (BTC/USDT, unbefristet) und Stundenkerzen vom Binance-Spotmarkt.
+/// Binance-Futures scheiden aus: Die Schnittstelle ist je nach Land gesperrt.
+/// </summary>
+public sealed class OkxOpenInterest(HttpClient okx, HttpClient binance, TimeProvider clock) : IOpenInterestSource
 {
     private const int Days = 29;
-    private const int PageHours = 480;
+    private const int PageSize = 100;
 
     public async Task<IReadOnlyList<OpenInterestHour>> GetAsync(CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        var start = new DateTimeOffset(now.Year, now.Month, now.Day, now.Hour, 0, 0, TimeSpan.Zero).AddDays(-Days);
+        var start = new DateTimeOffset(now.Year, now.Month, now.Day, now.Hour, 0, 0, TimeSpan.Zero).AddDays(-Days).ToUnixTimeMilliseconds();
         var interest = new Dictionary<long, double>();
-        for (var from = start; from < now; from = from.AddHours(PageHours))
+        // Seiten von neu nach alt; „end“ liefert Werte davor.
+        for (long? end = null; end is null || end > start;)
         {
-            var to = from.AddHours(PageHours).AddMilliseconds(-1);
-            using var page = JsonDocument.Parse(await http.GetStringAsync(
-                $"/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=500&startTime={from.ToUnixTimeMilliseconds()}&endTime={(to < now ? to : now).ToUnixTimeMilliseconds()}", cancellationToken));
-            foreach (var row in page.RootElement.EnumerateArray())
-                interest[(long)BitcoinJson.Number(row.GetProperty("timestamp"))] = (double)BitcoinJson.Number(row.GetProperty("sumOpenInterest"));
+            using var page = JsonDocument.Parse(await okx.GetStringAsync(
+                $"/api/v5/rubik/stat/contracts/open-interest-history?instId=BTC-USDT-SWAP&period=1H&limit={PageSize}{(end is { } e ? $"&end={e}" : "")}", cancellationToken));
+            var before = interest.Count;
+            foreach (var row in page.RootElement.GetProperty("data").EnumerateArray())
+                interest[(long)BitcoinJson.Number(row[0])] = (double)BitcoinJson.Number(row[2]);
+            if (interest.Count == before) break;
+            end = interest.Keys.Min();
         }
 
-        using var candles = JsonDocument.Parse(await http.GetStringAsync(
-            $"/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=1000&startTime={start.ToUnixTimeMilliseconds()}", cancellationToken));
+        using var candles = JsonDocument.Parse(await binance.GetStringAsync(
+            $"/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=1000&startTime={start}", cancellationToken));
         var hours = new List<OpenInterestHour>();
         foreach (var row in candles.RootElement.EnumerateArray())
         {
-            var at = DateTimeOffset.FromUnixTimeMilliseconds(row[0].GetInt64());
             double N(int i) => (double)BitcoinJson.Number(row[i]);
-            // Stand am Ende der Stunde; für die laufende gibt es ihn noch nicht, dann zählt nur ihre Kursspanne.
-            if (interest.TryGetValue(at.AddHours(1).ToUnixTimeMilliseconds(), out var open) || (hours.Count > 0 && (open = hours[^1].OpenInterest) > 0))
-                hours.Add(new(at, N(3), N(2), N(4), open));
+            // Fehlt eine Stunde, gilt der letzte Stand: dann zählt nur ihre Kursspanne.
+            if (interest.TryGetValue(row[0].GetInt64(), out var open) || (hours.Count > 0 && (open = hours[^1].OpenInterest) > 0))
+                hours.Add(new(DateTimeOffset.FromUnixTimeMilliseconds(row[0].GetInt64()), N(3), N(2), N(4), open));
         }
 
         return hours;
@@ -152,7 +157,7 @@ public static class BitcoinSourceExtensions
         ("btc-binance", "BinanceUrl", "https://data-api.binance.vision"),
         ("btc-fear-greed", "FearGreedUrl", "https://api.alternative.me"),
         ("btc-fred", "FredUrl", "https://fred.stlouisfed.org"),
-        ("btc-futures", "BinanceFuturesUrl", "https://fapi.binance.com"),
+        ("btc-okx", "OkxUrl", "https://www.okx.com"),
     ];
 
     public static IEnumerable<string> ClientNames => Hosts.Select(h => h.Name);
@@ -175,7 +180,7 @@ public static class BitcoinSourceExtensions
         services.AddScoped<IBitcoinTicker>(sp => sp.GetRequiredService<BinanceBitcoin>());
         services.AddScoped<IMarketSeriesSource>(sp => new FearGreedIndex(Client(sp, "btc-fear-greed"), sp.GetRequiredService<TimeProvider>()));
         services.AddScoped<IMarketSeriesSource>(sp => new FredRate(Client(sp, "btc-fred")));
-        services.AddScoped<IOpenInterestSource>(sp => new BinanceOpenInterest(Client(sp, "btc-futures"), sp.GetRequiredService<TimeProvider>()));
+        services.AddScoped<IOpenInterestSource>(sp => new OkxOpenInterest(Client(sp, "btc-okx"), Client(sp, "btc-binance"), sp.GetRequiredService<TimeProvider>()));
         return services;
     }
 }

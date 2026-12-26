@@ -50,11 +50,22 @@ public class CandleMarketTests
     [Fact]
     public async Task Naechster_Kurs_nennt_seinen_Zeitpunkt()
     {
-        // Vor dem Zeitpunkt zählt der Schluss, danach die Eröffnung.
         var h = new Handler(_ => (HttpStatusCode.OK, $"[[{Ms(1)},\"1\",\"1\",\"1\",\"1.5\",\"9\"],[{Ms(9, 0, 2)},\"2\",\"2\",\"2\",\"2.5\",\"9\"]]"));
         var p = await new BinanceCandles(Client(h)).FindAsync("S", At, nearest: true, CancellationToken.None);
 
         p.Should().BeEquivalentTo(new { Price = 1.5m, QuotedAtUtc = new DateTimeOffset(2025, 3, 1, 2, 0, 0, TimeSpan.Zero), Precision = "nächster Kurs 01.03.2025 02:00 UTC" });
+    }
+
+    [Fact]
+    public async Task Der_Startpreis_einer_Boerseneinfuehrung_gilt_nicht_als_Kurs()
+    {
+        // Echter Fall: S wurde mit 0,07 $ eingeführt, gehandelt wurde ab der ersten Minute um 0,80 $.
+        var h = new Handler(_ => (HttpStatusCode.OK, $"{{\"data\":[[\"{Ms(8, 0, 2)}\",\"0.07\",\"0.861\",\"0.07\",\"0.7901\",\"9\"],[\"{Ms(9, 0, 2)}\",\"0.7901\",\"0.8\",\"0.7\",\"0.7942\",\"9\"]]}}"));
+        var before = await new BitgetCandles(Client(h)).FindAsync("S", At, nearest: true, CancellationToken.None);
+        before.Should().BeEquivalentTo(new { Price = 0.7901m, Precision = "nächster Kurs 02.03.2025 09:00 UTC" });
+
+        var exact = await new BitgetCandles(Client(h)).FindAsync("S", new DateTimeOffset(2025, 3, 2, 8, 0, 5, TimeSpan.Zero), nearest: false, CancellationToken.None);
+        exact!.Price.Should().Be(0.7901m);
     }
 
     [Fact]
