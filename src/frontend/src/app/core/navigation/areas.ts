@@ -1,0 +1,38 @@
+export interface NavTab { path: string; label: string; id: string; exact?: boolean }
+
+/** Hauptbereich der App mit seinen Seiten. `paths` sind die ersten Teile aller Adressen, die dazugehören. */
+export interface NavArea { id: 'tax' | 'wealth' | 'market'; label: string; icon: string; purpose: string; paths: string[]; tabs: NavTab[] }
+
+/** Die Steuer ist der Zweck der App und steht vorn; Vermögen und Markt zeigen nur an. */
+export const NAV_AREAS: NavArea[] = [
+  {
+    id: 'tax', label: 'Steuer', icon: 'receipt_long', purpose: 'Vom Börsen-Export zur fertigen Steuererklärung', paths: ['', 'konten', 'meldung', 'steuererklaerung'],
+    tabs: [
+      { path: '/', label: 'Übersicht', id: 'overview', exact: true },
+      { path: '/konten', label: 'Konten', id: 'accounts' },
+      { path: '/meldung', label: 'Krypto prüfen', id: 'check' },
+      { path: '/steuererklaerung', label: 'Steuererklärung', id: 'return' },
+    ],
+  },
+  { id: 'wealth', label: 'Vermögen', icon: 'account_balance_wallet', purpose: 'Alles, was du besitzt, mit aktuellen Kursen. Zählt nicht für die Steuer.', paths: ['cockpit'], tabs: [{ path: '/cockpit', label: 'Cockpit', id: 'cockpit' }] },
+  {
+    id: 'market', label: 'Markt', icon: 'monitoring', purpose: 'Wo steht Bitcoin, und wohin kann es gehen? Zählt nicht für die Steuer.', paths: ['markt'],
+    tabs: [
+      { path: '/markt', label: 'Lage', id: 'now', exact: true },
+      { path: '/markt/indikatoren', label: 'Indikatoren', id: 'indicators' },
+      { path: '/markt/prognose', label: 'Prognose', id: 'forecast' },
+      { path: '/markt/ki', label: 'KI-Analyse', id: 'ai' },
+    ],
+  },
+];
+
+/** Erster Teil einer Adresse, ohne Abfrage und Anker. */
+const firstPart = (url: string): string => url.split(/[?#]/)[0].split('/')[1] ?? '';
+
+/** Bereich, zu dem eine Adresse gehört; Technisches wie der Systemstatus gehört zu keinem. */
+export const areaOf = (url: string): NavArea | null => NAV_AREAS.find((a) => a.paths.includes(firstPart(url))) ?? null;
+
+export function isCurrent(tab: NavTab, url: string): boolean {
+  const path = url.split(/[?#]/)[0] || '/';
+  return tab.exact ? path === tab.path : path === tab.path || path.startsWith(`${tab.path}/`);
+}

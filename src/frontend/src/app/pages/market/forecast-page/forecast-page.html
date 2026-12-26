@@ -1,12 +1,29 @@
 <header class="page-head">
   <h1 i18n="@@fc.title">Prognose</h1>
-  <p i18n="@@fc.intro">Niemand kennt den künftigen Kurs. Diese Seite zeigt, was die Vergangenheit für wahrscheinlich hält, und wie oft jede Methode bisher richtig lag. Das ist keine Anlageempfehlung.</p>
+  <p i18n="@@fc.intro">Wo Bitcoin in den nächsten Wochen und Jahren stehen könnte, mit Wahrscheinlichkeiten aus der Vergangenheit. Niemand kennt den künftigen Kurs; das ist keine Anlageempfehlung.</p>
 </header>
-<ks-market-tabs />
 
 @if (view(); as v) {
-  <ks-price-outlook [view]="v" />
+  @if (v.outlook.cycle) { <ks-cycle-stages [view]="v" /> }
 
+  @if (v.outlook.models.length > 1) {
+    <div class="model">
+      <mat-button-toggle-group [value]="model()!.id" (change)="picked.set($event.value)" hideSingleSelectionIndicator aria-label="Rechnung wählen" i18n-aria-label="@@fc.model">
+        @for (m of v.outlook.models; track m.id) { <mat-button-toggle [value]="m.id" [attr.data-testid]="'model-' + m.id">{{ names[m.id].name }}</mat-button-toggle> }
+      </mat-button-toggle-group>
+      <p class="muted">{{ names[model()!.id].about }}</p>
+    </div>
+  }
+  <ks-price-outlook [view]="v" [model]="model()!" />
+  <ks-price-ranges [model]="model()!" [price]="v.outlook.price" />
+  <ks-level-chances [model]="model()!" [price]="v.outlook.price" />
+  <ks-market-push />
+  <ks-forecast-record [view]="v" />
+
+  <header class="part">
+    <h2 i18n="@@fc.charting">Charttechnik</h2>
+    <p class="muted" i18n="@@fc.chartingIntro">Muster im Kursverlauf, auf die viele Anleger schauen. Auch hier steht dabei, wie oft sie bisher stimmten.</p>
+  </header>
   <section class="panel">
     <h2 i18n="@@fc.waves">Elliott-Wellen</h2>
     @if (v.waves.length === 0) {
@@ -21,15 +38,6 @@
   </section>
 
   <ks-pattern-table [patterns]="v.patterns" />
-
-  <section class="panel">
-    <h2 i18n="@@fc.more">Was noch dazugehört</h2>
-    <ul class="links">
-      <li><a routerLink="/markt/ki" i18n="@@ai.title">KI-Analyse</a>&ngsp;<span class="muted" i18n="@@fc.linkAi">Einschätzung einer KI mit aktuellen Ereignissen aus dem Web</span></li>
-      <li><a routerLink="/markt" i18n="@@fc.linkMarket">Lage am Markt</a>&ngsp;<span class="muted" i18n="@@fc.linkMarketText">Große Anleger, Zinsen, Wirtschaft, Aktien, Altcoins</span></li>
-      <li><a routerLink="/bitcoin" i18n="@@fc.linkBitcoin">Bitcoin</a>&ngsp;<span class="muted" i18n="@@fc.linkBitcoinText">Vierjahreszyklus, Fear &amp; Greed und geschätzte Liquidationsbereiche</span></li>
-    </ul>
-  </section>
 } @else if (!loading()) {
   <div class="banner error" role="alert"><mat-icon>cloud_off</mat-icon><span class="grow" i18n="@@fc.empty">Für eine Prognose fehlen die Kurse der letzten vier Jahre, und die Quelle ist gerade nicht erreichbar.</span><button matButton (click)="load()" i18n="@@app.retry">Erneut versuchen</button></div>
 }

@@ -6,6 +6,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { KsApi, errorMessage } from '../../core/api/ks-api';
 import { OverviewStore } from '../../core/stores/overview-store';
 import { FilingListItem, ProfileOverview } from '../../core/api/models';
+import { NAV_AREAS } from '../../core/navigation/areas';
 import { FilingCard } from './filing-card/filing-card';
 import { HomeStep, homeSteps } from './home-steps';
 
@@ -20,6 +21,8 @@ export class HomePage {
   private readonly api = inject(KsApi);
   private readonly store = inject(OverviewStore);
 
+  /** Bereiche neben der Steuer. */
+  protected readonly extras = NAV_AREAS.filter((a) => a.id !== 'tax').map((a) => ({ ...a, about: a.id === 'wealth' ? 'Alles, was du besitzt, mit aktuellen Kursen' : 'Lage, Indikatoren und Prognose zu Bitcoin' }));
   protected readonly filings = signal<FilingListItem[] | null>(null);
   private readonly profiles = signal<ProfileOverview | null>(null);
   protected readonly error = signal<string | null>(null);

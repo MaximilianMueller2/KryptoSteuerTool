@@ -1,8 +1,7 @@
 <header class="page-head">
-  <h1 i18n="@@market.title">Markt</h1>
-  <p i18n="@@market.intro">Was gerade auf Bitcoin wirkt: große Anleger, Geldpolitik, Wirtschaft und Aktienmarkt. „Günstig“ und „ungünstig“ geben die übliche Lesart wieder. Das ist keine Anlageempfehlung.</p>
+  <h1 i18n="@@market.title">Marktlage</h1>
+  <p i18n="@@market.intro">Was hilft Bitcoin gerade, was bremst? Je weiter rechts der Zeiger steht, desto besser. Gezeigt wird die übliche Lesart, keine Anlageempfehlung.</p>
 </header>
-<ks-market-tabs />
 
 @if (view(); as v) {
   @if (v.refreshing) {
@@ -17,26 +16,30 @@
   }
   @if (ready()) {
     <section class="panel" data-testid="market-summary">
-      <h2 i18n="@@market.overview">Auf einen Blick</h2>
-      <p class="lead">{{ summary() }}</p>
-      <ul class="areas">
-        @for (a of areas(); track a.id) {
-          <li>
-            <button matButton (click)="scrollTo(a.id)">{{ a.title }}</button>
-            <div>
-            @if (a.count.good) { <span class="good">{{ a.count.good }}&ngsp;<ng-container i18n="@@market.good">günstig</ng-container></span> }
-            @if (a.count.neutral) { <span class="neutral">{{ a.count.neutral }}&ngsp;<ng-container i18n="@@market.neutral">neutral</ng-container></span> }
-            @if (a.count.bad) { <span class="bad">{{ a.count.bad }}&ngsp;<ng-container i18n="@@market.bad">ungünstig</ng-container></span> }
-            @if (!a.count.good && !a.count.neutral && !a.count.bad) { <span class="neutral" i18n="@@market.infoOnly">nur zur Einordnung</span> }
-            </div>
-          </li>
+      <h2 i18n="@@market.overview">Lage für Bitcoin</h2>
+      <div class="glance">
+        @if (score() !== null) {
+          <div>
+            <ks-market-dial [score]="score()!" />
+            <ul class="drivers">
+              @if (drivers().helps.length) { <li><mat-icon class="good" aria-hidden="true">arrow_upward</mat-icon><span><strong i18n="@@market.helps">Hilft:</strong>&ngsp;{{ drivers().helps.join(', ') }}</span></li> }
+              @if (drivers().hurts.length) { <li><mat-icon class="bad" aria-hidden="true">arrow_downward</mat-icon><span><strong i18n="@@market.hurts">Bremst:</strong>&ngsp;{{ drivers().hurts.join(', ') }}</span></li> }
+            </ul>
+          </div>
         }
-      </ul>
+        <ul class="areas">
+          @for (a of areas(); track a.id) {
+            @if (a.verdict; as v) {
+              <li><button type="button" (click)="scrollTo(a.id)" [attr.data-testid]="'area-' + a.id"><span>{{ a.title }}</span><ks-tone-scale [position]="a.score!" [average]="true" /><span class="word" [class]="v.tone">{{ v.word }}</span></button></li>
+            }
+          }
+        </ul>
+      </div>
     </section>
 
     @for (a of areas(); track a.id) {
       <section class="panel area" [id]="a.id">
-        <h2>{{ a.title }}</h2>
+        <h2>{{ a.title }}@if (a.verdict; as v) { &ngsp;<span class="word" [class]="v.tone">{{ v.word }}</span> }</h2>
         <p class="sub">{{ a.intro }}</p>
         <ks-signal-list [signals]="a.signals" />
         @if (a.id === 'investors' && v.holders.length > 0) { <ks-holders [view]="v" /> }
@@ -46,7 +49,7 @@
           @if (open().has(a.id)) { <ng-container i18n="@@market.hideCharts">Schaubilder ausblenden</ng-container> } @else if (a.charts.length === 1) { <ng-container i18n="@@market.showChart">Schaubild anzeigen</ng-container> } @else { <ng-container i18n="@@market.showCharts">Schaubilder anzeigen</ng-container>&ngsp;({{ a.charts.length }}) }
         </button>
         } @else {
-          <a matButton="outlined" class="toggle" routerLink="/bitcoin"><mat-icon>show_chart</mat-icon><ng-container i18n="@@market.toBitcoin">Verlauf im Bereich Bitcoin</ng-container></a>
+          <a matButton="outlined" class="toggle" routerLink="/markt/indikatoren"><mat-icon>show_chart</mat-icon><ng-container i18n="@@market.toBitcoin">Verlauf unter Indikatoren</ng-container></a>
         }
         @if (open().has(a.id)) {
           <div class="charts">

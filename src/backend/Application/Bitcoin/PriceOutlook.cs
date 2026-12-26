@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace KryptoSteuer.Application.Bitcoin;
 
 /// <summary>Spannen je Tag ab heute (Index 0 = heutiger Kurs), in USD.</summary>
@@ -8,23 +10,42 @@ public sealed record OutlookBands(IReadOnlyList<double> P10, IReadOnlyList<doubl
 /// <param name="FallShare">Anteil mit mehr als 10 % Minus am Ende.</param>
 /// <param name="Inside80">Rückrechnung: So oft lag der Kurs früher tatsächlich im 80-%-Bereich.</param>
 /// <param name="Inside50">Dasselbe für den 50-%-Bereich.</param>
-/// <param name="Checks">Zahl der geprüften Tage in der Rückrechnung.</param>
+/// <param name="Checks">Zahl der geprüften Tage in der Rückrechnung; 0, wenn es für den Zeitraum keine gibt.</param>
 public sealed record OutlookHorizon(int Days, double UpShare, double RiseShare, double FallShare, double Inside80, double Inside50, int Checks);
 
-/// <param name="Reached">Anteil der Verläufe, die den Kurs bis zum Ende des jeweiligen Zeitraums mindestens einmal erreichen; Reihenfolge wie <see cref="PriceOutlook.Horizons"/>.</param>
-public sealed record OutlookLevel(double Price, double Factor, IReadOnlyList<double> Reached);
+/// <param name="Reached">Anteil der Verläufe, die den Kurs bis zum Ende des jeweiligen Zeitraums mindestens einmal erreichen; Reihenfolge wie <see cref="PriceOutlook.HorizonDays"/>.</param>
+/// <param name="IsHigh">Das bisherige Allzeithoch.</param>
+public sealed record OutlookLevel(double Price, double Factor, bool IsHigh, IReadOnlyList<double> Reached);
 
-public sealed record OutlookResult(DateOnly Day, double Price, OutlookBands Bands, IReadOnlyList<OutlookHorizon> Horizons, IReadOnlyList<OutlookLevel> Levels);
+/// <summary>Eine Rechnung mit ihren Spannen: nur Schwankung, nur Zyklus oder je zur Hälfte beides.</summary>
+public sealed record OutlookModel(string Id, OutlookBands Bands, IReadOnlyList<OutlookHorizon> Horizons, IReadOnlyList<OutlookLevel> Levels)
+{
+    public const string Mix = "mix", Cycle = "cycle", Walk = "walk";
+}
+
+/// <summary>Mittlerer Fehler der Spannen (Quantilsverlust, logarithmisch) an denselben früheren Tagen, je Zeitraum in <paramref name="Days"/>. Kleiner ist besser.</summary>
+public sealed record OutlookComparison(DateOnly From, IReadOnlyList<int> Days, IReadOnlyList<double> Mix, IReadOnlyList<double> Cycle, IReadOnlyList<double> Walk);
+
+/// <param name="Cycle"><c>null</c>, solange zu wenige Zyklen bekannt sind; dann gibt es nur die Rechnung ohne Zyklus.</param>
+public sealed record OutlookResult(DateOnly Day, double Price, IReadOnlyList<OutlookModel> Models, CycleView? Cycle, OutlookComparison? Comparison)
+{
+    /// <summary>Nur aus der Schwankung.</summary>
+    [JsonIgnore]
+    public OutlookModel Walk => Models.Single(m => m.Id == OutlookModel.Walk);
+}
 
 /// <summary>
-/// Mögliche Kursverläufe aus der eigenen Schwankung von Bitcoin: Zufällig gezogene Blöcke aus den Tagesrenditen der letzten vier Jahre werden aneinandergereiht.
-/// Die Blöcke erhalten ruhige und unruhige Phasen. Vom durchschnittlichen Anstieg wird nur die Hälfte fortgeschrieben, weil er mit der Größe des Markts abnahm.
-/// Kein Merkmal des Markts fließt ein: In der Rückrechnung war ihr Zusammenhang mit dem Kurs meist nicht beständig oder beruhte auf zu wenigen Fällen.
+/// Mögliche Kursverläufe. Ohne Zyklus: Zufällig gezogene Blöcke aus den Tagesrenditen der letzten vier Jahre werden aneinandergereiht. Die Blöcke erhalten ruhige und unruhige
+/// Phasen; vom durchschnittlichen Anstieg wird nur die Hälfte fortgeschrieben, weil er mit der Größe des Markts abnahm. Mit Zyklus: siehe <see cref="CycleModel"/>.
+/// Hauptrechnung ist die Mischung; sie lag in der Rückrechnung seit 2018 näher am späteren Kurs als jede der beiden allein.
 /// </summary>
 public static class PriceOutlook
 {
-    public static readonly IReadOnlyList<int> HorizonDays = [30, 90, 365];
-    public const int Runs = 4000;
+    public static readonly IReadOnlyList<int> HorizonDays = [30, 90, 365, 730, 1095, 1460];
+    public const int Runs = 3000;
+
+    /// <summary>Reicht vom Anfang eines Zyklus bis über das übernächste Tief hinaus.</summary>
+    public const int Length = 1560;
 
     /// <summary>Ab dieser Veränderung gilt der Kurs als gestiegen oder gefallen statt seitwärts.</summary>
     public const double Move = 0.1;
@@ -34,98 +55,200 @@ public static class PriceOutlook
     private const double DriftShare = 0.5;
     private const int CheckRuns = 1000;
     private const int CheckEvery = 10;
-    private static readonly double[] LevelFactors = [2, 1.5, 1.25, 0.75, 0.5];
+    private const int CompareRuns = 300;
+    private const int CompareEvery = 20;
+
+    /// <summary>So viele Zeiträume lassen sich im Rückblick prüfen; für längere gibt es zu wenige unabhängige Fälle.</summary>
+    private const int CheckedHorizons = 4;
+
+    /// <summary>Später genügt ein Wert alle paar Tage, dazwischen wird verbunden.</summary>
+    private const int DailyUntil = 90, Step = 5;
+
+    /// <summary>Runde Kurse in jeder Größenordnung.</summary>
+    private static readonly double[] RoundPrices = [1, 1.5, 2, 3, 5, 7.5];
+    private static readonly double[] Quantiles = [0.1, 0.25, 0.5, 0.75, 0.9];
     private static readonly DateOnly CheckFrom = new(2015, 1, 1);
 
     public static OutlookResult? Calculate(IReadOnlyList<double> closes, DateOnly start)
     {
         if (closes.Count <= LookBack) return null;
-        var returns = new double[closes.Count - 1];
-        for (var i = 0; i < returns.Length; i++) returns[i] = Math.Log(closes[i + 1] / closes[i]);
+        var logs = closes.Select(c => Math.Log(c)).ToArray();
         // Fester Startwert: Derselbe Tag ergibt dieselbe Anzeige.
         var day = start.AddDays(closes.Count - 1);
         var random = new Random(day.DayNumber);
-        var length = HorizonDays[^1];
         var price = closes[^1];
+        var levels = Levels(price, closes.Max());
 
-        var paths = new double[Runs][];
-        var history = returns[^LookBack..];
-        var drift = history.Average() * DriftShare;
-        for (var run = 0; run < Runs; run++) paths[run] = Path(history, drift, length, random);
+        var walk = Walks(logs, closes.Count - 1, Runs, Length, random);
+        var walkChecks = HorizonDays.Take(CheckedHorizons).Select(h => Check(logs, h, Math.Max(LookBack, CheckFrom.DayNumber - start.DayNumber), random)).ToArray();
+        if (CycleModel.Learn(closes, start) is not { } model) return new(day, price, [Model(OutlookModel.Walk, walk, price, levels, walkChecks)], null, null);
 
-        var bands = Enumerable.Range(0, 5).Select(_ => new double[length + 1]).ToArray();
-        double[] quantiles = [0.1, 0.25, 0.5, 0.75, 0.9];
-        var column = new double[Runs];
-        for (var d = 0; d <= length; d++)
+        var (cycle, plans) = Cycles(model, logs, closes.Count - 1, Runs, Length, random);
+        var mix = Mixed(cycle, walk);
+        var (comparison, mixChecks, cycleChecks) = Compare(closes, logs, start, random);
+        var bound = Math.Log(Math.Exp(model.Seen.Price) / price);
+        double Holds(float[][] paths) => 1 - Share(paths, p => Touches(p, 365, bound, model.SeeksTop));
+        return new(day, price,
+            [Model(OutlookModel.Mix, mix, price, levels, mixChecks), Model(OutlookModel.Cycle, cycle, price, levels, cycleChecks), Model(OutlookModel.Walk, walk, price, levels, walkChecks)],
+            model.View(plans, new(Holds(mix), Holds(cycle), Holds(walk)), BitcoinCycles.Extremes(closes, start)), comparison);
+    }
+
+    private static OutlookModel Model(string id, float[][] paths, double price, (double Price, bool IsHigh)[] levels, IReadOnlyList<Checked> checks)
+    {
+        var bands = Quantiles.Select(_ => new double[Length + 1]).ToArray();
+        foreach (var b in bands) b[0] = Rounded(price);
+        var column = new float[paths.Length];
+        for (int d = 1, before = 0; before < Length; before = d, d = Math.Min(Length, d < DailyUntil ? d + 1 : d + Step))
         {
-            for (var run = 0; run < Runs; run++) column[run] = d == 0 ? 0 : paths[run][d - 1];
+            for (var run = 0; run < paths.Length; run++) column[run] = paths[run][d - 1];
             Array.Sort(column);
-            for (var q = 0; q < quantiles.Length; q++) bands[q][d] = Rounded(price * Math.Exp(Quantile(column, quantiles[q])));
+            for (var q = 0; q < Quantiles.Length; q++)
+            {
+                var value = price * Math.Exp(column[(int)Math.Round((column.Length - 1) * Quantiles[q])]);
+                for (var i = before + 1; i <= d; i++) bands[q][i] = Rounded(bands[q][before] + (value - bands[q][before]) * (i - before) / (d - before));
+            }
         }
 
-        var levels = LevelFactors.Append(closes.Max() / price).Where(f => Math.Abs(f - 1) > 0.02).Distinct().OrderDescending().Select(f => new OutlookLevel(Rounded(price * f), f,
-            [.. HorizonDays.Select(h => paths.Count(p => Touches(p, h, Math.Log(f))) / (double)Runs)])).ToArray();
-        var horizons = HorizonDays.Select(h =>
+        var horizons = HorizonDays.Select((h, i) =>
         {
-            var (inside80, inside50, checks) = Check(returns, closes, h, Math.Max(LookBack, CheckFrom.DayNumber - start.DayNumber), random);
-            double Share(Func<double, bool> end) => paths.Count(p => end(p[h - 1])) / (double)Runs;
-            return new OutlookHorizon(h, Share(v => v > 0), Share(v => v > Math.Log(1 + Move)), Share(v => v < Math.Log(1 - Move)), inside80, inside50, checks);
+            var check = i < checks.Count ? checks[i] : default;
+            return new OutlookHorizon(h, Share(paths, p => p[h - 1] > 0), Share(paths, p => p[h - 1] > Math.Log(1 + Move)), Share(paths, p => p[h - 1] < Math.Log(1 - Move)), check.Inside80, check.Inside50, check.Count);
         }).ToArray();
-        return new OutlookResult(day, price, new(bands[0], bands[1], bands[2], bands[3], bands[4]), horizons, levels);
+        return new(id, new(bands[0], bands[1], bands[2], bands[3], bands[4]), horizons,
+            [.. levels.Select(l => new OutlookLevel(l.Price, l.Price / price, l.IsHigh, [.. HorizonDays.Select(h => Share(paths, p => Touches(p, h, Math.Log(l.Price / price), l.Price > price)))]))]);
     }
 
-    /// <summary>Kumulierte logarithmische Rendite je Tag.</summary>
-    private static double[] Path(double[] history, double drift, int length, Random random)
+    /// <summary>Runde Kurse vom 0,4- bis zum 6,5-Fachen des heutigen und das bisherige Hoch, höchster zuerst.</summary>
+    private static (double Price, bool IsHigh)[] Levels(double price, double high)
     {
-        var mean = drift / DriftShare;
-        var path = new double[length];
-        double sum = 0;
-        for (var d = 0; d < length;)
-            for (int from = random.Next(history.Length - Block + 1), i = 0; i < Block && d < length; i++, d++) path[d] = sum += history[from + i] - mean + drift;
-        return path;
+        var scale = Math.Pow(10, Math.Floor(Math.Log10(price)) - 1);
+        var round = Enumerable.Range(0, 4).SelectMany(e => RoundPrices.Select(r => r * scale * Math.Pow(10, e))).Where(p => p > price * 0.4 && p < price * 6.5 && Math.Abs(p / price - 1) > 0.05 && Math.Abs(p / high - 1) > 0.05);
+        return [.. round.Select(p => (p, false)).Concat(Math.Abs(high / price - 1) > 0.02 ? [(Rounded(high), true)] : []).OrderByDescending(l => l.Item1)];
     }
 
-    private static bool Touches(double[] path, int days, double level)
+    private static double Share(float[][] paths, Func<float[], bool> test) => paths.Count(test) / (double)paths.Length;
+
+    private static bool Touches(float[] path, int days, double level, bool above)
     {
-        for (var d = 0; d < days; d++) if (level > 0 ? path[d] >= level : path[d] <= level) return true;
+        // Verläufe mit Zyklus halten einen Wendepunkt genau ein; Rundungsreste zählen nicht als Überschreiten.
+        const double rest = 1e-5;
+        for (var d = 0; d < days; d++) if (above ? path[d] > level + rest : path[d] < level - rest) return true;
         return false;
     }
 
-    /// <summary>Wendet das Verfahren auf frühere Tage an, jeweils nur mit den Kursen, die damals bekannt waren.</summary>
-    private static (double Inside80, double Inside50, int Checks) Check(double[] returns, IReadOnlyList<double> closes, int horizon, int from, Random random)
+    private static float[][] Mixed(float[][] a, float[][] b) => [.. a.Take(a.Length / 2), .. b.Take(b.Length / 2)];
+
+    /// <summary>Verläufe nur aus der Schwankung bis zum Tag <paramref name="now"/>: kumulierte logarithmische Rendite je Tag.</summary>
+    private static float[][] Walks(double[] logs, int now, int runs, int length, Random random)
     {
-        var sums = new double[returns.Length + 1];
-        for (var i = 0; i < returns.Length; i++) sums[i + 1] = sums[i] + returns[i];
-        int inside80 = 0, inside50 = 0, checks = 0;
-        var ends = new double[CheckRuns];
-        for (var t = from; t + horizon < closes.Count; t += CheckEvery)
+        var drift = (logs[now] - logs[now - LookBack]) / LookBack * (1 - DriftShare);
+        return [.. Enumerable.Range(0, runs).Select(_ =>
         {
-            // Rendite i führt von Tag i zu Tag i+1; am Tag t sind also die Renditen bis t-1 bekannt.
-            var mean = (sums[t] - sums[t - LookBack]) / LookBack;
-            for (var run = 0; run < CheckRuns; run++)
-            {
-                double sum = 0;
-                for (var left = horizon; left > 0; left -= Block)
-                {
-                    var size = Math.Min(Block, left);
-                    var at = t - LookBack + random.Next(LookBack - Block + 1);
-                    sum += sums[at + size] - sums[at];
-                }
-
-                ends[run] = sum - mean * (1 - DriftShare) * horizon;
-            }
-
-            Array.Sort(ends);
-            var actual = Math.Log(closes[t + horizon] / closes[t]);
-            if (actual >= Quantile(ends, 0.1) && actual <= Quantile(ends, 0.9)) inside80++;
-            if (actual >= Quantile(ends, 0.25) && actual <= Quantile(ends, 0.75)) inside50++;
-            checks++;
-        }
-
-        return checks == 0 ? (0, 0, 0) : (inside80 / (double)checks, inside50 / (double)checks, checks);
+            var path = new float[length];
+            double sum = 0;
+            for (var d = 0; d < length;)
+                for (int from = BlockStart(now, random), i = 0; i < Block && d < length; i++, d++) path[d] = (float)(sum += logs[from + i + 1] - logs[from + i] - drift);
+            return path;
+        })];
     }
 
-    private static double Quantile(double[] sorted, double q) => sorted[(int)Math.Round((sorted.Length - 1) * q)];
+    private static (float[][] Paths, CycleModel.Plan[] Plans) Cycles(CycleModel model, double[] logs, int now, int runs, int length, Random random)
+    {
+        var mean = (logs[now] - logs[now - LookBack]) / LookBack;
+        var plans = new CycleModel.Plan[runs];
+        var paths = new float[runs][];
+        double[] Noise(int count)
+        {
+            var sum = new double[count];
+            for (var d = 1; d < count;)
+                for (int from = BlockStart(now, random), i = 0; i < Block && d < count; i++, d++) sum[d] = sum[d - 1] + logs[from + i + 1] - logs[from + i] - mean;
+            return sum;
+        }
 
-    private static double Rounded(double v) => Math.Round(v, v >= 1000 ? 0 : 2);
+        for (var run = 0; run < runs; run++) model.Fill(plans[run] = model.Draw(length, random), paths[run] = new float[length], Noise);
+        return (paths, plans);
+    }
+
+    private static int BlockStart(int now, Random random) => now - LookBack + random.Next(LookBack - Block + 1);
+
+    private readonly record struct Checked(double Inside80, double Inside50, int Count);
+
+    /// <summary>Wendet die Rechnung ohne Zyklus auf frühere Tage an, jeweils nur mit den Kursen, die damals bekannt waren.</summary>
+    private static Checked Check(double[] logs, int horizon, int from, Random random)
+    {
+        int inside80 = 0, inside50 = 0, checks = 0;
+        for (var t = from; t + horizon < logs.Length; t += CheckEvery, checks++)
+        {
+            var (in80, in50) = Inside(WalkEnds(logs, t, horizon, CheckRuns, random), logs[t + horizon] - logs[t]);
+            if (in80) inside80++;
+            if (in50) inside50++;
+        }
+
+        return checks == 0 ? default : new(inside80 / (double)checks, inside50 / (double)checks, checks);
+    }
+
+    private static double[] WalkEnds(double[] logs, int now, int horizon, int runs, Random random)
+    {
+        var mean = (logs[now] - logs[now - LookBack]) / LookBack;
+        var ends = new double[runs];
+        for (var run = 0; run < runs; run++)
+        {
+            double sum = 0;
+            for (var left = horizon; left > 0; left -= Block)
+            {
+                var at = BlockStart(now, random);
+                sum += logs[at + Math.Min(Block, left)] - logs[at];
+            }
+
+            ends[run] = sum - mean * (1 - DriftShare) * horizon;
+        }
+
+        Array.Sort(ends);
+        return ends;
+    }
+
+    private static (bool In80, bool In50) Inside(double[] sorted, double actual) =>
+        (actual >= Quantile(sorted, 0.1) && actual <= Quantile(sorted, 0.9), actual >= Quantile(sorted, 0.25) && actual <= Quantile(sorted, 0.75));
+
+    /// <summary>Alle drei Rechnungen an denselben früheren Tagen, ab dem ersten, an dem sich ein Zyklus fortschreiben ließ.</summary>
+    private static (OutlookComparison? Comparison, Checked[] Mix, Checked[] Cycle) Compare(IReadOnlyList<double> closes, double[] logs, DateOnly start, Random random)
+    {
+        var days = HorizonDays.Take(CheckedHorizons).ToArray();
+        var length = days[^1];
+        // Je Rechnung (Mischung, Zyklus, Schwankung) und Zeitraum: Treffer im 80- und 50-%-Bereich und Summe der Fehler.
+        var (hit80, hit50, miss, count) = (new int[3, days.Length], new int[3, days.Length], new double[3, days.Length], new int[days.Length]);
+        DateOnly? first = null;
+        for (var t = LookBack; t + days[0] < closes.Count; t += CompareEvery)
+        {
+            if (CycleModel.Learn([.. closes.Take(t + 1)], start) is not { } model) continue;
+            first ??= start.AddDays(t);
+            var (paths, _) = Cycles(model, logs, t, CompareRuns, length, random);
+            for (var h = 0; h < days.Length && t + days[h] < closes.Count; h++)
+            {
+                var actual = logs[t + days[h]] - logs[t];
+                var walk = WalkEnds(logs, t, days[h], CompareRuns, random);
+                double[] cycle = [.. paths.Select(p => (double)p[days[h] - 1]).Order()];
+                double[] mix = [.. walk.Concat(cycle).Order()];
+                double[][] all = [mix, cycle, walk];
+                for (var m = 0; m < 3; m++)
+                {
+                    var (in80, in50) = Inside(all[m], actual);
+                    hit80[m, h] += in80 ? 1 : 0;
+                    hit50[m, h] += in50 ? 1 : 0;
+                    miss[m, h] += Quantiles.Average(q => Quantile(all[m], q) is var v && actual >= v ? q * (actual - v) : (1 - q) * (v - actual));
+                }
+
+                count[h]++;
+            }
+        }
+
+        if (first is not { } from) return (null, [], []);
+        Checked[] Of(int m) => [.. days.Select((_, h) => count[h] == 0 ? default : new Checked(hit80[m, h] / (double)count[h], hit50[m, h] / (double)count[h], count[h]))];
+        double[] Miss(int m) => [.. Enumerable.Range(2, 2).Select(h => miss[m, h] / count[h])];
+        return (count[^1] == 0 ? null : new(from, days[2..], Miss(0), Miss(1), Miss(2)), Of(0), Of(1));
+    }
+
+    internal static double Quantile(double[] sorted, double q) => sorted[(int)Math.Round((sorted.Length - 1) * q)];
+
+    internal static double Rounded(double v) => Math.Round(v, v >= 1000 ? 0 : 2);
 }

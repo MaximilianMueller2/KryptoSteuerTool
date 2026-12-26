@@ -1,11 +1,11 @@
-<ks-chart-card heading="Zyklen im Vergleich" i18n-heading="@@btc.compare" i18n-help="@@btc.compareHelp"
+<ks-chart-card heading="Cycle Comparison" i18n-heading="@@btc.compare" i18n-help="@@btc.compareHelp"
   help="Alle Zyklen starten beim gewählten Ereignis am Tag 0 mit dem Wert 1. Die Höhe zeigt das Vielfache seitdem. So lässt sich vergleichen, wo der laufende Zyklus im Verhältnis zu den früheren steht. Spätere Zyklen fielen bisher schwächer aus. Beim Halving halbiert sich etwa alle vier Jahre die Zahl neu entstehender Bitcoin.">
   <ks-cycle-overlay [overlay]="overlay()" [height]="340" />
   @if (rows().length > 0) {
     <div class="table-wrap">
       <table class="data" data-testid="cycle-table">
         <thead><tr>
-          <th i18n="@@btc.colTop">Zyklushoch</th><th class="num" i18n="@@btc.colHalving">Tage seit Halving</th><th class="num" i18n="@@btc.colLow">Tage bis Tief</th><th class="num" i18n="@@btc.colDrop">Rückgang</th>
+          <th i18n="@@btc.colTop">Cycle Top</th><th class="num" i18n="@@btc.colHalving">Days after Halving</th><th class="num" i18n="@@btc.colLow">Days to Low</th><th class="num" i18n="@@btc.colDrop">Drawdown</th>
         </tr></thead>
         <tbody>
           @for (r of rows(); track r.year) {

@@ -42,96 +42,101 @@ public static class MarketSignals
         double[] Of(IReadOnlyList<SeriesPoint> points, string id) => MarketMath.Align(points, data.Start, closes.Length, Lag.GetValueOrDefault(id, 1));
 
         // Ohne heutigen Wert entfällt die Aussage; geraten wird nichts.
-        void Add(string id, string area, string name, double[] feature, Func<double, string> reading, Func<double, int?> tone, string why, bool evidence = true)
+        void Add(string id, string area, string name, double[] feature, Func<double, string> value, Func<double, string> reading, Limits? limits, string why, bool evidence = true)
         {
             var now = feature[^1];
-            if (double.IsFinite(now)) result.Add(new(id, area, name, reading(now), tone(now), why, evidence ? MarketMath.Look(feature, closes, Horizon, from) : null));
+            if (double.IsFinite(now)) result.Add(new(id, area, name, value(now), reading(now), limits?.Tone(now), limits?.Scale(now, value), why, evidence ? MarketMath.Look(feature, closes, Horizon, from) : null));
         }
 
         // Große Anleger
         var holdings = Holdings(Points(MarketIds.IbitShares), Points(MarketIds.IbitBitcoin));
-        Add("etf", Investors, "Käufe über den BlackRock-Fonds", MarketMath.Change(Of(holdings, MarketIds.IbitShares), 30),
+        Add("etf", Investors, "ETF Flows (BlackRock)", MarketMath.Change(Of(holdings, MarketIds.IbitShares), 30), v => $"{Signed(v)} BTC",
             v => v >= 0 ? $"Der Bitcoin-Fonds von BlackRock (IBIT) hat in 30 Tagen {N(v)} BTC zugekauft." : $"Der Bitcoin-Fonds von BlackRock (IBIT) hat in 30 Tagen {N(-v)} BTC abgegeben.",
-            v => holdings.Count == 0 ? null : Step(v / (double)holdings[^1].Value * 100, 1, -1),
+            holdings.Count == 0 ? null : new((double)holdings[^1].Value / 100, (double)holdings[^1].Value / -100),
             "Über den Fonds kaufen vor allem Vermögensverwalter, Fonds und Privatanleger mit Depot. Mehr Zuflüsse bedeuten mehr Nachfrage.");
         const string exchangeWhy = "Liegen weniger Bitcoin auf Börsen, wollen weniger Leute verkaufen. Steigt der Bestand, machen sich mehr verkaufsbereit.";
         if (LastJump(Points(MarketIds.ExchangeSupply), data.Start.AddDays(closes.Length - 91)) is { } jump)
-            result.Add(new("exchange", Investors, "Bitcoin auf Börsen", $"Gerade nicht aussagekräftig: Der gemeldete Bestand sprang zuletzt am {jump:dd.MM.yyyy} um mehr als {P(MaxDailyMove * 100, 0)} an einem Tag.", null,
+            result.Add(new("exchange", Investors, "Exchange Reserves", null, $"Gerade nicht aussagekräftig: Der gemeldete Bestand sprang zuletzt am {jump:dd.MM.yyyy} um mehr als {P(MaxDailyMove * 100, 0)} an einem Tag.", null, null,
                 exchangeWhy + " Solche Sprünge entstehen meist, wenn eine Börse ihre Coins auf neue Adressen verschiebt, die der Datenanbieter noch nicht zugeordnet hat.", null));
-        else Add("exchange", Investors, "Bitcoin auf Börsen", MarketMath.PercentChange(Daily(MarketIds.ExchangeSupply), 90),
-            v => $"Der Bestand auf den Börsen ist in 90 Tagen um {P(Math.Abs(v))} {(v < 0 ? "gesunken" : "gestiegen")}.", v => Step(-v, 1, -1), exchangeWhy);
+        else Add("exchange", Investors, "Exchange Reserves", MarketMath.PercentChange(Daily(MarketIds.ExchangeSupply), 90), v => SignedP(v),
+            v => $"Der Bestand auf den Börsen ist in 90 Tagen um {P(Math.Abs(v))} {(v < 0 ? "gesunken" : "gestiegen")}.", new(-1, 1), exchangeWhy);
 
-        Add("whales", Investors, "Große Adressen (Wale)", MarketMath.PercentChange(Daily(MarketIds.WhaleSupply), 30),
-            v => $"Adressen mit mindestens 1.000 BTC halten {(Math.Abs(v) < 0.05 ? "so viel wie" : $"{P(Math.Abs(v))} {(v < 0 ? "weniger" : "mehr")} als")} vor 30 Tagen.", v => Step(v, 1, -1),
+        Add("whales", Investors, "Whale Holdings", MarketMath.PercentChange(Daily(MarketIds.WhaleSupply), 30), v => SignedP(v),
+            v => $"Adressen mit mindestens 1.000 BTC halten {(Math.Abs(v) < 0.05 ? "so viel wie" : $"{P(Math.Abs(v))} {(v < 0 ? "weniger" : "mehr")} als")} vor 30 Tagen.", new(1, -1),
             "Stocken große Adressen auf, gilt das als gutes Zeichen. Darunter sind aber auch Börsen und Fonds, die viele Kunden bündeln: Ziehen Kunden ihre Coins ab, sieht das hier wie ein Verkauf aus.");
 
         // Bewertung und Zyklus
-        Add("mvrv", Valuation, "Kurs im Vergleich zum Einstand (MVRV)", Daily(MarketIds.Mvrv),
+        Add("mvrv", Valuation, "MVRV Ratio", Daily(MarketIds.Mvrv), v => N(v, 2),
             v => v >= 1 ? $"Der Kurs liegt beim {N(v, 2)}-Fachen des durchschnittlichen Einstandskurses aller Bitcoin." : $"Der Kurs liegt {P((1 - v) * 100)} unter dem durchschnittlichen Einstandskurs aller Bitcoin.",
-            v => Step(-v, -1.2, -2.8), "Unter 1 sind Anleger im Schnitt im Minus; das gab es bisher vor allem nahe den Tiefs. Werte ab etwa 3 kamen nahe den Hochs vor.");
-        Add("trend", Valuation, "Langfristiger Trend", MarketMath.AboveAverage(closes, 200),
-            v => $"Der Kurs liegt {P(Math.Abs(v))} {(v < 0 ? "unter" : "über")} dem Durchschnitt der letzten 200 Tage.", v => Step(v, 2, -2), "Über dem 200-Tage-Schnitt gilt der Trend als aufwärts gerichtet, darunter als abwärts.");
+            new(1.2, 2.8), "Unter 1 sind Anleger im Schnitt im Minus; das gab es bisher vor allem nahe den Tiefs. Werte ab etwa 3 kamen nahe den Hochs vor.");
+        Add("trend", Valuation, "200-Day Moving Average", MarketMath.AboveAverage(closes, 200), v => SignedP(v),
+            v => $"Der Kurs liegt {P(Math.Abs(v))} {(v < 0 ? "unter" : "über")} dem Durchschnitt der letzten 200 Tage.", new(2, -2), "Über dem 200-Tage-Schnitt gilt der Trend als aufwärts gerichtet, darunter als abwärts.");
         if (Cycle(data) is { } cycle) result.Add(cycle);
 
         // Stimmung
-        Add("fear", Mood, "Fear & Greed", MarketMath.Align(Points(MarketSeries.FearGreed), data.Start, closes.Length),
+        Add("fear", Mood, "Fear & Greed Index", MarketMath.Align(Points(MarketSeries.FearGreed), data.Start, closes.Length), v => N(v),
             v => $"Der Index steht bei {N(v)} von 100: {(v < 25 ? "extreme Angst" : v < 45 ? "Angst" : v <= 55 ? "neutral" : v <= 75 ? "Gier" : "extreme Gier")}.",
-            v => Step(-v, -25, -75), "Viele Anleger lesen den Index umgekehrt: Bei großer Angst ist der Kurs oft schon gefallen, bei großer Gier schon gestiegen.");
+            new(25, 75), "Viele Anleger lesen den Index umgekehrt: Bei großer Angst ist der Kurs oft schon gefallen, bei großer Gier schon gestiegen.");
 
         // Geldmenge und Zinsen
         var assets = Daily(MarketIds.FedAssets);
         var treasury = Daily(MarketIds.FedTreasury);
         var repo = Daily(MarketIds.FedReverseRepo);
-        Add("liquidity", Money, "Freies Geld im US-Finanzsystem", MarketMath.PercentChange([.. assets.Select((a, i) => a - treasury[i] - repo[i] * 1000)], 180),
-            v => $"Die Netto-Liquidität der US-Notenbank ist in sechs Monaten um {P(Math.Abs(v))} {(v < 0 ? "gesunken" : "gestiegen")}.", v => Step(v, 1, -1),
+        Add("liquidity", Money, "Net Liquidity (Fed)", MarketMath.PercentChange([.. assets.Select((a, i) => a - treasury[i] - repo[i] * 1000)], 180), v => SignedP(v),
+            v => $"Die Netto-Liquidität der US-Notenbank ist in sechs Monaten um {P(Math.Abs(v))} {(v < 0 ? "gesunken" : "gestiegen")}.", new(1, -1),
             "Bilanz der Notenbank abzüglich des Kontos der US-Regierung und des dort geparkten Geldes. Ist mehr Geld frei, fließt oft mehr in riskante Anlagen.");
-        Add("m2", Money, "Geldmenge der USA", Of(MarketMath.YearOverYear(Points(MarketIds.MoneySupply)), MarketIds.MoneySupply),
-            v => $"Die Geldmenge M2 ist binnen eines Jahres um {P(Math.Abs(v))} {(v < 0 ? "geschrumpft" : "gewachsen")}.", v => Step(v, 5, 2), "Wächst die Geldmenge schneller, steigen Vermögenspreise oft mit.");
-        Add("rates", Money, "Leitzins der USA", MarketMath.Change(MarketMath.Align(Points(MarketSeries.FedRate), data.Start, closes.Length), 180),
+        Add("m2", Money, "M2 Money Supply", Of(MarketMath.YearOverYear(Points(MarketIds.MoneySupply)), MarketIds.MoneySupply), v => SignedP(v),
+            v => $"Die Geldmenge M2 ist binnen eines Jahres um {P(Math.Abs(v))} {(v < 0 ? "geschrumpft" : "gewachsen")}.", new(5, 2), "Wächst die Geldmenge schneller, steigen Vermögenspreise oft mit.");
+        Add("rates", Money, "Fed Funds Rate", MarketMath.Change(MarketMath.Align(Points(MarketSeries.FedRate), data.Start, closes.Length), 180), v => Points2(v),
             v => v == 0 ? "Die US-Notenbank hat den Leitzins in den letzten sechs Monaten nicht verändert." : $"Die US-Notenbank hat den Leitzins in sechs Monaten um {N(Math.Abs(v), 2)} Prozentpunkte {(v < 0 ? "gesenkt" : "erhöht")}.",
-            v => Step(-v, 0.1, -0.1), "Sinkende Zinsen machen riskante Anlagen attraktiver, steigende bremsen sie.", evidence: false);
-        Add("real", Money, "Realzins", MarketMath.Change(Daily(MarketIds.RealYield10), 180),
+            new(-0.1, 0.1), "Sinkende Zinsen machen riskante Anlagen attraktiver, steigende bremsen sie.", evidence: false);
+        Add("real", Money, "Real Yield (10Y)", MarketMath.Change(Daily(MarketIds.RealYield10), 180), v => Points2(v),
             v => $"Der Zins zehnjähriger US-Anleihen nach Inflation ist in sechs Monaten um {N(Math.Abs(v), 2)} Prozentpunkte {(v < 0 ? "gesunken" : "gestiegen")}.",
-            v => Step(-v, 0.25, -0.25), "Werfen sichere Anleihen nach Inflation mehr ab, lohnen sich Anlagen ohne Zinsen wie Bitcoin und Gold weniger.");
-        Add("dollar", Money, "US-Dollar", MarketMath.PercentChange(Daily(MarketIds.Dollar), 180),
-            v => $"Der Dollar ist gegenüber anderen Währungen in sechs Monaten um {P(Math.Abs(v))} {(v < 0 ? "gefallen" : "gestiegen")}.", v => Step(-v, 2, -2), "Ein schwacher Dollar geht oft mit steigenden Kursen von Bitcoin, Gold und Aktien einher.");
+            new(-0.25, 0.25), "Werfen sichere Anleihen nach Inflation mehr ab, lohnen sich Anlagen ohne Zinsen wie Bitcoin und Gold weniger.");
+        Add("dollar", Money, "US Dollar Index", MarketMath.PercentChange(Daily(MarketIds.Dollar), 180), v => SignedP(v),
+            v => $"Der Dollar ist gegenüber anderen Währungen in sechs Monaten um {P(Math.Abs(v))} {(v < 0 ? "gefallen" : "gestiegen")}.", new(-2, 2), "Ein schwacher Dollar geht oft mit steigenden Kursen von Bitcoin, Gold und Aktien einher.");
 
         // Wirtschaft
         if (Phase(Points(MarketIds.Leading)) is { } phase)
-            result.Add(new("cycle-us", Economy, "Konjunkturzyklus der USA", $"Der Frühindikator der OECD zeigt {PhaseName(phase)}.", phase switch { CyclePhase.Recovery or CyclePhase.Expansion => 1, CyclePhase.Slowdown => 0, _ => -1 },
+        {
+            var tone = phase switch { CyclePhase.Recovery or CyclePhase.Expansion => 1, CyclePhase.Slowdown => 0, _ => -1 };
+            result.Add(new("cycle-us", Economy, "Business Cycle (USA)", phase switch { CyclePhase.Expansion => "Aufschwung", CyclePhase.Slowdown => "Abkühlung", CyclePhase.Contraction => "Abschwung", _ => "Erholung" },
+                $"Der Frühindikator der OECD zeigt {PhaseName(phase)}.", tone, Word(tone),
                 "Der Indikator liegt über oder unter seinem langfristigen Mittel und steigt oder fällt. Daraus ergeben sich vier Phasen: Erholung, Aufschwung, Abkühlung, Abschwung.", null));
-        Add("gdp", Economy, "Wirtschaftswachstum (BIP)", Daily(MarketIds.Growth), v => $"Das reale BIP der USA {(v < 0 ? "schrumpfte" : "wuchs")} zuletzt aufs Jahr gerechnet um {P(Math.Abs(v))}.",
-            v => Step(v, 1, 0), "Wachstum stützt Unternehmen und Anlegerlaune. Zwei schwache Quartale in Folge gelten oft als Rezession.");
-        Add("jobs", Economy, "Arbeitsmarkt (Sahm-Regel)", Of(Sahm(Points(MarketIds.Unemployment)), MarketIds.Unemployment),
+        }
+
+        Add("gdp", Economy, "GDP Growth", Daily(MarketIds.Growth), v => SignedP(v), v => $"Das reale BIP der USA {(v < 0 ? "schrumpfte" : "wuchs")} zuletzt aufs Jahr gerechnet um {P(Math.Abs(v))}.",
+            new(1, 0), "Wachstum stützt Unternehmen und Anlegerlaune. Zwei schwache Quartale in Folge gelten oft als Rezession.");
+        Add("jobs", Economy, "Unemployment (Sahm Rule)", Of(Sahm(Points(MarketIds.Unemployment)), MarketIds.Unemployment), v => Points2(Math.Max(0, v)),
             v => $"Die Arbeitslosenquote liegt bei {P((double)Points(MarketIds.Unemployment)[^1].Value)}, im Dreimonatsschnitt {(v <= 0 ? "auf einem Jahrestief" : $"{N(v, 2)} Prozentpunkte über ihrem Jahrestief")}.",
-            v => Step(-v, -0.2, -0.5), "Ab 0,5 Punkten über dem Jahrestief hatte in den USA bisher fast immer eine Rezession begonnen.");
-        Add("inflation", Economy, "Inflation", Of(MarketMath.YearOverYear(Points(MarketIds.Cpi)), MarketIds.Cpi), v => $"Die Verbraucherpreise der USA liegen {P(v)} über dem Vorjahr.", v => Step(-v, -2.5, -3.5),
+            new(0.2, 0.5), "Ab 0,5 Punkten über dem Jahrestief hatte in den USA bisher fast immer eine Rezession begonnen.");
+        Add("inflation", Economy, "Inflation (CPI)", Of(MarketMath.YearOverYear(Points(MarketIds.Cpi)), MarketIds.Cpi), v => P(v), v => $"Die Verbraucherpreise der USA liegen {P(v)} über dem Vorjahr.", new(2.5, 3.5),
             "Die Notenbank strebt 2 % an. Hohe Inflation verhindert Zinssenkungen.");
-        Add("curve", Economy, "Zinskurve", Daily(MarketIds.Curve), v => $"Zehnjährige US-Anleihen bringen {N(Math.Abs(v), 2)} Prozentpunkte {(v < 0 ? "weniger" : "mehr")} als zweijährige.",
-            v => Step(v, 0.5, 0), "Liegt der lange Zins unter dem kurzen, erwarten Anleger einen Abschwung. Das ging den meisten US-Rezessionen voraus.");
-        Add("recession", Economy, "Rezessionswahrscheinlichkeit", Daily(MarketIds.RecessionRisk), v => $"Das Modell der Notenbank-Datenbank FRED sieht die USA mit {P(v)} Wahrscheinlichkeit in einer Rezession.",
-            v => Step(-v, -10, -30), "Berechnet aus Beschäftigung, Produktion, Einkommen und Umsätzen. Werte über 80 % an drei Monaten hintereinander zeigten bisher eine Rezession an.");
-        Add("debt", Economy, "Staatsverschuldung", Daily(MarketIds.Debt), v => $"Die USA sind mit {P(v)} ihrer jährlichen Wirtschaftsleistung verschuldet.", _ => null,
+        Add("curve", Economy, "Yield Curve (10Y–2Y)", Daily(MarketIds.Curve), v => Points2(v), v => $"Zehnjährige US-Anleihen bringen {N(Math.Abs(v), 2)} Prozentpunkte {(v < 0 ? "weniger" : "mehr")} als zweijährige.",
+            new(0.5, 0), "Liegt der lange Zins unter dem kurzen, erwarten Anleger einen Abschwung. Das ging den meisten US-Rezessionen voraus.");
+        Add("recession", Economy, "Recession Probability", Daily(MarketIds.RecessionRisk), v => P(v), v => $"Das Modell der Notenbank-Datenbank FRED sieht die USA mit {P(v)} Wahrscheinlichkeit in einer Rezession.",
+            new(10, 30), "Berechnet aus Beschäftigung, Produktion, Einkommen und Umsätzen. Werte über 80 % an drei Monaten hintereinander zeigten bisher eine Rezession an.");
+        Add("debt", Economy, "US Debt to GDP", Daily(MarketIds.Debt), v => P(v, 0), v => $"Die USA sind mit {P(v)} ihrer jährlichen Wirtschaftsleistung verschuldet.", null,
             "Hohe Schulden wirken in beide Richtungen: Zinslasten bremsen, zugleich gelten knappe Güter wie Bitcoin und Gold manchen als Schutz vor Geldentwertung.", evidence: false);
 
         // Aktienmarkt
-        void Fund(string id, string name, string series, string label) => Add(id, Stocks, name, MarketMath.AboveAverage(Daily(series), 200),
-            v => $"{label} liegen {P(Math.Abs(v))} {(v < 0 ? "unter" : "über")} dem Durchschnitt der letzten 200 Tage.", v => Step(v, 1, -1), "Bitcoin läuft oft mit dem Aktienmarkt. Ein Aufwärtstrend dort stützt meist auch Bitcoin.");
-        Fund("world", "Aktien weltweit", MarketIds.WorldEtf, "Aktien weltweit (MSCI World)");
-        Fund("tech", "US-Technologieaktien", MarketIds.TechEtf, "US-Technologieaktien");
-        Add("vix", Stocks, "Nervosität am Aktienmarkt (VIX)", Daily(MarketIds.Vix), v => $"Der VIX steht bei {N(v, 1)}: {(v < 16 ? "ruhig" : v <= 25 ? "normal" : "nervös")}.", v => Step(-v, -16, -25),
+        void Fund(string id, string name, string series, string label) => Add(id, Stocks, name, MarketMath.AboveAverage(Daily(series), 200), v => SignedP(v),
+            v => $"{label} liegen {P(Math.Abs(v))} {(v < 0 ? "unter" : "über")} dem Durchschnitt der letzten 200 Tage.", new(1, -1), "Bitcoin läuft oft mit dem Aktienmarkt. Ein Aufwärtstrend dort stützt meist auch Bitcoin.");
+        Fund("world", "World Stocks (MSCI World)", MarketIds.WorldEtf, "Aktien weltweit (MSCI World)");
+        Fund("tech", "US Tech Stocks", MarketIds.TechEtf, "US-Technologieaktien");
+        Add("vix", Stocks, "Volatility Index (VIX)", Daily(MarketIds.Vix), v => N(v, 1), v => $"Der VIX steht bei {N(v, 1)}: {(v < 16 ? "ruhig" : v <= 25 ? "normal" : "nervös")}.", new(16, 25),
             "Der VIX misst, wie starke Schwankungen Anleger erwarten. Über 25 herrscht Unruhe, dann werden riskante Anlagen oft verkauft.");
-        Add("correlation", Stocks, "Gleichlauf mit Tech-Aktien", MarketMath.Correlation(closes, Daily(MarketIds.Nasdaq100), 90),
+        Add("correlation", Stocks, "Nasdaq Correlation", MarketMath.Correlation(closes, Daily(MarketIds.Nasdaq100), 90), v => N(v, 2),
             v => v > 0.5 ? $"Bitcoin läuft derzeit stark mit dem Nasdaq 100 (Gleichlauf {N(v, 2)})." : v > 0.2 ? $"Bitcoin läuft derzeit teilweise mit dem Nasdaq 100 (Gleichlauf {N(v, 2)})." : $"Bitcoin läuft derzeit weitgehend unabhängig vom Nasdaq 100 (Gleichlauf {N(v, 2)}).",
-            _ => null, "1 heißt völlig gleich, 0 heißt kein Zusammenhang. Je höher, desto stärker wirkt der Aktienmarkt auf Bitcoin.", evidence: false);
+            null, "1 heißt völlig gleich, 0 heißt kein Zusammenhang. Je höher, desto stärker wirkt der Aktienmarkt auf Bitcoin.", evidence: false);
 
         // Altcoins
-        Add("dominance", Altcoins, "Bitcoin-Dominanz", MarketMath.Change(Daily(MarketIds.DominanceBitcoin), 90),
+        Add("dominance", Altcoins, "Bitcoin Dominance", MarketMath.Change(Daily(MarketIds.DominanceBitcoin), 90), _ => P((double)Points(MarketIds.DominanceBitcoin)[^1].Value),
             v => $"Bitcoin macht {P((double)Points(MarketIds.DominanceBitcoin)[^1].Value)} des Kryptomarkts aus, {N(Math.Abs(v), 1)} Punkte {(v < 0 ? "weniger" : "mehr")} als vor 90 Tagen.",
-            _ => null, "Steigt die Dominanz, fließt Geld eher in Bitcoin. Fällt sie, laufen andere Coins besser.", evidence: false);
-        Add("season", Altcoins, "Altcoin-Season-Index", Daily(MarketIds.AltcoinSeason),
+            null, "Steigt die Dominanz, fließt Geld eher in Bitcoin. Fällt sie, laufen andere Coins besser.", evidence: false);
+        Add("season", Altcoins, "Altcoin Season Index", Daily(MarketIds.AltcoinSeason), v => N(v),
             v => $"{P(v, 0)} der 50 größten Altcoins liefen in 90 Tagen besser als Bitcoin: {(v >= 75 ? "Altcoin-Season" : v <= 25 ? "Bitcoin-Season" : "keine klare Season")}.",
-            _ => null, "Ab 75 % spricht man von einer Altcoin-Season, bis 25 % von einer Bitcoin-Season.", evidence: false);
+            null, "Ab 75 % spricht man von einer Altcoin-Season, bis 25 % von einer Bitcoin-Season.", evidence: false);
         return result;
     }
 
@@ -176,9 +181,9 @@ public static class MarketSignals
         var today = data.Start.AddDays(data.Closes.Length - 1);
         const string why = "Bisher folgte auf jedes Halving nach etwa anderthalb Jahren ein Hoch und ein gutes Jahr danach ein Tief. Das beruht auf nur drei Zyklen und kann jederzeit enden.";
         if (theory.NextLow is { } missed && missed.To < today)
-            return new("cycle", Valuation, "Vierjahreszyklus", data.Extremes[^1] is { IsTop: false } low
+            return new("cycle", Valuation, "4-Year Cycle", "Tief-Fenster vorbei", data.Extremes[^1] is { IsTop: false } low
                 ? $"Nach dem Vierjahresmuster war das Tief bis {missed.To:dd.MM.yyyy} zu erwarten. Bisher tiefster Tagesschluss seit dem Hoch: {N(low.Price)} $ am {low.Day:dd.MM.yyyy}, noch nicht bestätigt."
-                : $"Nach dem Vierjahresmuster war das Tief bis {missed.To:dd.MM.yyyy} zu erwarten.", 0, why, null);
+                : $"Nach dem Vierjahresmuster war das Tief bis {missed.To:dd.MM.yyyy} zu erwarten.", 0, Word(0), why, null);
         // Welches Fenster steht nach dem Muster als Nächstes an?
         var next = new[] { (Low: true, Range: theory.NextLow), (Low: false, Range: theory.NextTop) }.Where(w => w.Range is { } r && r.To >= today).OrderBy(w => w.Range!.From).FirstOrDefault();
         if (next.Range is not { } range) return null;
@@ -186,7 +191,8 @@ public static class MarketSignals
         var text = next.Low
             ? inside ? $"Nach dem Vierjahresmuster fällt das Tief in den Zeitraum bis {range.To:dd.MM.yyyy}." : $"Nach dem Vierjahresmuster käme das nächste Tief zwischen {range.From:dd.MM.yyyy} und {range.To:dd.MM.yyyy}."
             : inside ? $"Nach dem Vierjahresmuster fällt das Hoch in den Zeitraum bis {range.To:dd.MM.yyyy}." : $"Nach dem Vierjahresmuster käme das nächste Hoch zwischen {range.From:dd.MM.yyyy} und {range.To:dd.MM.yyyy}.";
-        return new("cycle", Valuation, "Vierjahreszyklus", text, next.Low ? inside ? 0 : -1 : inside ? 0 : 1, why, null);
+        var tone = inside ? 0 : next.Low ? -1 : 1;
+        return new("cycle", Valuation, "4-Year Cycle", $"{(next.Low ? "Tief" : "Hoch")} {(inside ? "bis" : "ab")} {(inside ? range.To : range.From):MM/yyyy}", text, tone, Word(tone), why, null);
     }
 
     /// <summary>Letzter Tag ab <paramref name="from"/>, an dem sich der Wert unglaubwürdig stark geändert hat.</summary>
@@ -197,9 +203,23 @@ public static class MarketSignals
         return null;
     }
 
-    /// <summary>1 ab der oberen, -1 bis zur unteren Grenze, dazwischen 0.</summary>
-    private static int Step(double value, double good, double bad) => value >= good ? 1 : value <= bad ? -1 : 0;
+    /// <summary>Grenzen einer Aussage; bei manchen Werten ist klein günstig, dann liegt <paramref name="Good"/> unter <paramref name="Bad"/>.</summary>
+    private sealed record Limits(double Good, double Bad)
+    {
+        private double Share(double value) => (value - Bad) / (Good - Bad);
+
+        public int Tone(double value) => Share(value) switch { >= 1 => 1, <= 0 => -1, _ => 0 };
+
+        /// <summary>Das mittlere Drittel liegt zwischen den Grenzen; außerhalb geht es im selben Maßstab weiter, höchstens bis zum Rand.</summary>
+        public SignalScale Scale(double value, Func<double, string> format) => new(Math.Round(Math.Clamp((Share(value) * 2 - 1) / 3, -1, 1), 3), format(Bad), format(Good));
+    }
+
+    /// <summary>Skala für Aussagen ohne Zahl: mitten im jeweiligen Feld.</summary>
+    private static SignalScale Word(int tone) => new(tone * 2 / 3d, null, null);
 
     private static string N(double value, int digits = 0) => value.ToString("N" + digits, German);
+    private static string Signed(double value, int digits = 0) => value.ToString($"+#,##0{(digits > 0 ? "." + new string('0', digits) : "")};−#,##0{(digits > 0 ? "." + new string('0', digits) : "")};0", German);
+    private static string SignedP(double value) => Signed(value, 1) + "\u00A0%";
+    private static string Points2(double value) => Signed(value, 2) + "\u00A0Pkt.";
     private static string P(double value, int digits = 1) => value.ToString("N" + digits, German) + "\u00A0%";
 }

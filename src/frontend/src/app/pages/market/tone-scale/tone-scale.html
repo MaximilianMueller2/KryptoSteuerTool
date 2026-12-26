@@ -1,0 +1,2 @@
+<div class="track" [class.average]="average()" role="img" [attr.aria-label]="label()"><span class="zone bad"></span>@if (average()) { <span class="zone bad soft"></span> }<span class="zone mid"></span>@if (average()) { <span class="zone good soft"></span> }<span class="zone good"></span><span class="pin" [style.left.%]="left()" data-testid="pin"></span></div>
+@if (bad() && good()) { <div class="limits" aria-hidden="true"><span>{{ bad() }}</span><span>{{ good() }}</span></div> }

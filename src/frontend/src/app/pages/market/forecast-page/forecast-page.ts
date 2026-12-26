@@ -1,20 +1,25 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { RouterLink } from '@angular/router';
 import { catchError, of, switchMap } from 'rxjs';
 import { BitcoinApi } from '../../../core/api/bitcoin-api';
-import { ForecastApi, ForecastView } from '../../../core/api/forecast-api';
-import { MarketTabs } from '../market-tabs/market-tabs';
+import { ForecastApi, ForecastView, ModelId } from '../../../core/api/forecast-api';
+import { CycleStages } from '../cycle-stages/cycle-stages';
+import { ForecastRecord } from '../forecast-record/forecast-record';
+import { MODELS } from '../forecast-readings';
+import { LevelChances } from '../level-chances/level-chances';
+import { MarketPush } from '../market-push/market-push';
 import { PatternTable } from '../pattern-table/pattern-table';
 import { PriceOutlook } from '../price-outlook/price-outlook';
+import { PriceRanges } from '../price-ranges/price-ranges';
 import { WaveCount } from '../wave-count/wave-count';
 
-/** Prognose: Kursspannen, Elliott-Wellen und Chartmuster, jeweils mit der bisherigen Trefferquote. */
+/** Prognose: Hoch und Tief des Zyklus, Kursspannen, Elliott-Wellen und Chartmuster, jeweils mit der bisherigen Trefferquote. */
 @Component({
   selector: 'ks-forecast-page',
-  imports: [MarketTabs, MatButtonModule, MatIconModule, MatProgressBarModule, PatternTable, PriceOutlook, RouterLink, WaveCount],
+  imports: [CycleStages, ForecastRecord, LevelChances, MarketPush, MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressBarModule, PatternTable, PriceOutlook, PriceRanges, WaveCount],
   templateUrl: './forecast-page.html',
   styleUrl: './forecast-page.scss',
 })
@@ -23,6 +28,13 @@ export class ForecastPage implements OnInit {
   private readonly bitcoin = inject(BitcoinApi);
 
   protected readonly view = signal<ForecastView | null>(null);
+  protected readonly names = MODELS;
+  protected readonly picked = signal<ModelId | null>(null);
+  /** Gewählte Rechnung; vorgegeben ist die Mischung, sie steht in der Antwort vorn. */
+  protected readonly model = computed(() => {
+    const models = this.view()?.outlook.models;
+    return models?.find((m) => m.id === this.picked()) ?? models?.[0];
+  });
   protected readonly contradicting = computed(() => new Set(this.view()?.waves.map((w) => w.up)).size > 1);
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);

@@ -27,6 +27,7 @@ public class MarketSignalTests
         var signal = Build((MarketIds.IbitShares, shares), (MarketIds.IbitBitcoin, bitcoin)).Single(s => s.Id == "etf");
         signal.Reading.Should().Be("Der Bitcoin-Fonds von BlackRock (IBIT) hat in 30 Tagen 1 BTC zugekauft.");
         signal.Tone.Should().Be(1);
+        signal.Value.Should().Be("+1 BTC");
         MarketSignals.Holdings(shares, []).Should().BeEmpty("ohne bekannten Bestand wird keiner geraten");
     }
 
@@ -84,6 +85,30 @@ public class MarketSignalTests
     }
 
     [Theory]
+    [InlineData(1.0, 0.417, 1)]
+    [InlineData(1.2, 0.333, 1)]
+    [InlineData(2.0, 0, 0)]
+    [InlineData(2.8, -0.333, -1)]
+    [InlineData(9.0, -1, -1)]
+    public void Skala_zeigt_wo_der_Wert_zwischen_guenstig_und_unguenstig_liegt(double value, double position, int tone)
+    {
+        var signal = Build((MarketIds.Mvrv, [new(Today.AddDays(-1), (decimal)value)])).Single(s => s.Id == "mvrv");
+
+        signal.Tone.Should().Be(tone);
+        signal.Scale!.Position.Should().BeApproximately(position, 0.001);
+        (signal.Scale.Bad, signal.Scale.Good).Should().Be(("2,80", "1,20"));
+        signal.Value.Should().Be(((decimal)value).ToString("0.00", System.Globalization.CultureInfo.GetCultureInfo("de-DE")));
+    }
+
+    [Fact]
+    public void Werte_zur_Einordnung_haben_keine_Skala()
+    {
+        var debt = Build((MarketIds.Debt, [new(Today.AddDays(-200), 121.6m)])).Single(s => s.Id == "debt");
+        debt.Scale.Should().BeNull();
+        debt.Value.Should().Be("122\u00A0%");
+    }
+
+    [Theory]
     [InlineData(99.0, 98.0, CyclePhase.Contraction)]
     [InlineData(98.0, 99.0, CyclePhase.Recovery)]
     [InlineData(100.5, 101.0, CyclePhase.Expansion)]
@@ -128,5 +153,7 @@ public class MarketSignalTests
 
         signal.Tone.Should().Be(0);
         signal.Reading.Should().Contain("noch nicht bestätigt");
+        signal.Value.Should().Be("Tief-Fenster vorbei");
+        signal.Scale!.Position.Should().Be(0);
     }
 }

@@ -16,14 +16,18 @@ describe('App', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  it('zeigt Start, Konten und Steuererklärung in der Reihenfolge des Ablaufs', async () => {
+  it('zeigt drei Bereiche und darunter die Schritte zur Steuererklärung in ihrer Reihenfolge', async () => {
     const fixture = TestBed.createComponent(App);
     flushOverview(http);
     await fixture.whenStable();
 
     const bar = (fixture.nativeElement as HTMLElement).querySelector('mat-toolbar')!;
     expect(bar.textContent).toContain('Krypto-Steuer');
-    expect([...bar.querySelectorAll('nav a')].map((a) => a.getAttribute('href'))).toEqual(['/', '/cockpit', '/konten', '/steuererklaerung', '/markt', '/bitcoin']);
+    expect([...bar.querySelectorAll('nav a')].map((a) => a.getAttribute('href'))).toEqual(['/', '/cockpit', '/markt']);
+    const tabs = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.tabs a')];
+    expect(tabs.map((a) => a.getAttribute('href'))).toEqual(['/', '/konten', '/meldung/neu', '/steuererklaerung']);
+    expect(tabs.find((a) => a.getAttribute('aria-current') === 'page')?.textContent).toBe('Übersicht');
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="purpose"]')?.textContent).toContain('Steuererklärung');
     // Technisches steht in der Fußzeile, nicht neben den Aufgaben.
     expect((fixture.nativeElement as HTMLElement).querySelector('footer [data-testid="nav-status"]')?.getAttribute('href')).toBe('/status');
   });

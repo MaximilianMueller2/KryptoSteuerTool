@@ -21,7 +21,7 @@ export class FedRate {
   protected readonly days = START_DAYS;
   /** Beide Schaubilder zeigen immer dieselbe Zeitspanne. */
   protected readonly choice = signal<Choice | null>(null);
-  protected readonly rate = computed(() => [{ name: 'Leitzins (Obergrenze)', color: 'var(--ks-c1)', values: align(this.view(), this.view().fedRate, true), step: true }]);
-  protected readonly overlay = computed(() => ({ name: 'US-Leitzins', values: this.rate()[0].values, start: this.view().start!, marks: this.view(), format: this.percent }));
+  protected readonly rate = computed(() => [{ name: 'Fed Funds Rate (Obergrenze)', color: 'var(--ks-c1)', values: align(this.view(), this.view().fedRate, true), step: true }]);
+  protected readonly overlay = computed(() => ({ name: 'Fed Funds Rate', values: this.rate()[0].values, start: this.view().start!, marks: this.view(), format: this.percent }));
   protected readonly price = computed(() => [{ name: 'Bitcoin', color: 'var(--ks-price)', values: this.view().closes }]);
 }
