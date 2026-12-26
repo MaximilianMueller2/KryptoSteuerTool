@@ -274,3 +274,14 @@ internal sealed class TaxReturnConfiguration : IEntityTypeConfiguration<TaxRetur
         b.HasIndex(x => new { x.ProfileId, x.TaxYear }).IsUnique();
     }
 }
+
+internal sealed class MarketSeriesPointConfiguration : IEntityTypeConfiguration<MarketSeriesPoint>
+{
+    public void Configure(EntityTypeBuilder<MarketSeriesPoint> b)
+    {
+        b.ToTable("MarketSeries");
+        b.HasKey(x => new { x.Series, x.Day });
+        b.Property(x => x.Series).HasMaxLength(40);
+        b.Property(x => x.Value).HasPrecision(28, 8);
+    }
+}

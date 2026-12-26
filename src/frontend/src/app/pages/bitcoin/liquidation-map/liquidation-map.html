@@ -1,0 +1,19 @@
+<ks-chart-card heading="Liquidationsbereiche (Schätzung)" i18n-heading="@@btc.liq" [reading]="reading()" [source]="source" i18n-help="@@btc.liqHelp"
+  help="Wer mit Hebel handelt, dessen Position schließt die Börse zwangsweise, sobald der Kurs weit genug gegen sie läuft. Wo viele solcher Schwellen liegen, kann sich eine Bewegung beschleunigen. Die echten Positionen veröffentlicht keine Börse. Die App schätzt sie: Steigt die Summe offener Bitcoin-Futures bei OKX, nimmt sie neue Positionen zum damaligen Kurs an, verteilt auf 10-, 25-, 50- und 100-fachen Hebel (40, 30, 20 und 10 %). Schwellen, die der Kurs inzwischen berührt hat, fallen weg. Betrachtet werden die letzten 29 Tage an dieser einen Börse; am ganzen Markt sind die Beträge deutlich höher. Es ist ein grobes Bild, keine Messung.">
+  @switch (state()) {
+    @case ('loading') { <p class="muted" i18n="@@btc.loading">Marktdaten werden geladen …</p> }
+    @case ('error') {
+      <div class="banner info"><span class="grow" i18n="@@btc.liqError">Die Daten vom Terminmarkt sind gerade nicht erreichbar.</span><button matButton (click)="load()" i18n="@@app.retry">Erneut versuchen</button></div>
+    }
+    @case ('empty') { <p class="muted" i18n="@@btc.liqEmpty">Die Börse liefert gerade zu wenig Daten für eine Schätzung.</p> }
+    @case ('ready') {
+      <div class="map" data-testid="liquidations">
+        <h3><span class="key short"></span><ng-container i18n="@@btc.shorts">Steigt der Kurs: Wetten auf fallende Kurse (Shorts) werden geschlossen</ng-container></h3>
+        @for (r of rows().above; track r.price) { <div class="row" tabindex="0"><span class="at">{{ r.price }}</span><span class="away muted">{{ r.away }}</span><span class="track"><span class="bar short" [style.width.%]="r.width"></span></span><span class="usd">{{ r.usd }}</span></div> }
+        <p class="now"><strong>{{ price() }}</strong>&ngsp;<ng-container i18n="@@btc.priceNow">aktueller Kurs</ng-container></p>
+        @for (r of rows().below; track r.price) { <div class="row" tabindex="0"><span class="at">{{ r.price }}</span><span class="away muted">{{ r.away }}</span><span class="track"><span class="bar long" [style.width.%]="r.width"></span></span><span class="usd">{{ r.usd }}</span></div> }
+        <h3><span class="key long"></span><ng-container i18n="@@btc.longs">Fällt der Kurs: Wetten auf steigende Kurse (Longs) werden geschlossen</ng-container></h3>
+      </div>
+    }
+  }
+</ks-chart-card>

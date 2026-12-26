@@ -1,0 +1,13 @@
+.map { font: var(--mat-sys-body-small); }
+h3 { font: var(--mat-sys-body-small); margin: 8px 0; }
+.key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.row { display: grid; grid-template-columns: 76px 56px 1fr 92px; gap: 8px; align-items: center; line-height: 16px; font-variant-numeric: tabular-nums; }
+.row:hover, .row:focus-visible { background: var(--mat-sys-surface-container-high); outline: none; }
+.at, .away, .usd { text-align: right; white-space: nowrap; }
+.usd { text-align: left; }
+.track { display: block; }
+.bar { display: block; height: 10px; min-width: 2px; border-radius: 0 4px 4px 0; }
+.short { background: var(--ks-c2); }
+.long { background: var(--ks-c1); }
+.now { margin: 8px 0; padding: 6px 0; border-block: 1.5px dashed var(--mat-sys-on-surface-variant); }
+@media (max-width: 600px) { .row { grid-template-columns: 66px 1fr 84px; } .away { display: none; } }

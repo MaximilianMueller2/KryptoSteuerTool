@@ -1,0 +1,104 @@
+/** Rechenhelfer der Schaubilder, ohne Angular. Tage sind Nummern ab einem Starttag, Datumsangaben „JJJJ-MM-TT“ in UTC. */
+
+const DAY_MS = 86_400_000;
+
+export function dayNumber(day: string): number {
+  return Date.parse(`${day.slice(0, 10)}T00:00:00Z`) / DAY_MS;
+}
+
+export function addDays(day: string, days: number): string {
+  return new Date((dayNumber(day) + days) * DAY_MS).toISOString().slice(0, 10);
+}
+
+export function daysBetween(from: string, to: string): number {
+  return dayNumber(to) - dayNumber(from);
+}
+
+const dateFormat = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
+const monthFormat = new Intl.DateTimeFormat('de-DE', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+export const formatDay = (day: string): string => dateFormat.format(new Date(dayNumber(day) * DAY_MS));
+export const formatMonth = (day: string): string => monthFormat.format(new Date(dayNumber(day) * DAY_MS));
+
+const plain = [0, 1, 2].map((d) => new Intl.NumberFormat('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }));
+
+/** Dollarbetrag mit sinnvoller Genauigkeit: 84.250 $, 12,50 $, 0,08 $. */
+export const formatUsd = (v: number): string => `${plain[Math.abs(v) >= 100 ? 0 : 2].format(v)} $`;
+
+/** Kurzform für Achsen und große Summen: 0,1 $, 20 $, 100 Tsd. $, 1,2 Mio. $. */
+export function formatUsdShort(v: number): string {
+  for (const [limit, unit] of [[1e9, 'Mrd.'], [1e6, 'Mio.'], [1e4, 'Tsd.']] as const) {
+    if (v >= limit) return `${trim(v / (unit === 'Tsd.' ? 1e3 : limit))} ${unit} $`;
+  }
+  return `${trim(v)} $`;
+}
+
+const short = new Intl.NumberFormat('de-DE', { maximumSignificantDigits: 3 });
+const trim = (v: number): string => short.format(v);
+
+export const formatPercent = (v: number, digits = 1): string => `${plain[digits as 0 | 1 | 2].format(v)} %`;
+export const formatNumber = (v: number, digits = 0): string => plain[digits as 0 | 1 | 2].format(v);
+
+/** Runde Werte für eine lineare Achse, höchstens etwa `count`. */
+export function linearTicks(min: number, max: number, count: number): number[] {
+  const raw = (max - min) / Math.max(1, count);
+  const power = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * power).find((s) => s >= raw) ?? raw;
+  const ticks: number[] = [];
+  for (let v = Math.ceil(min / step) * step; v <= max + step * 1e-9; v += step) ticks.push(Number(v.toPrecision(12)));
+  return ticks;
+}
+
+/** Zehnerpotenzen; reicht die Spanne nicht für drei davon, zusätzlich 2 und 5. */
+export function logTicks(min: number, max: number): number[] {
+  const pick = (factors: number[]): number[] => {
+    const ticks: number[] = [];
+    for (let e = Math.floor(Math.log10(min)); e <= Math.ceil(Math.log10(max)); e++) {
+      for (const f of factors) {
+        const v = Number((f * 10 ** e).toPrecision(3));
+        if (v >= min && v <= max) ticks.push(v);
+      }
+    }
+    return ticks;
+  };
+  const decades = pick([1]);
+  if (decades.length >= 3) return decades;
+  const fine = pick([1, 2, 5]);
+  return fine.length >= 3 ? fine : linearTicks(min, max, 4);
+}
+
+/** Beschriftungen der Zeitachse: Jahre oder, bei kurzen Zeiträumen, Monate. */
+export function dateTicks(start: string, from: number, to: number, count: number): { index: number; label: string }[] {
+  const first = new Date((dayNumber(start) + from) * DAY_MS);
+  const months = (to - from) / 30.44;
+  const step = [1, 2, 3, 6, 12, 24, 48].find((s) => months / s <= count) ?? 48;
+  const ticks: { index: number; label: string }[] = [];
+  for (let m = first.getUTCFullYear() * 12 + first.getUTCMonth(); ; m++) {
+    const anchor = step > 12 ? m - 2009 * 12 : m;
+    if (anchor % step !== 0) continue;
+    const day = `${Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}-01`;
+    const index = daysBetween(start, day);
+    if (index > to) return ticks;
+    if (index >= from) ticks.push({ index, label: step >= 12 ? day.slice(0, 4) : formatMonth(day) });
+  }
+}
+
+/** Behält je Bildpunkt den kleinsten und größten Wert, damit Spitzen sichtbar bleiben. */
+export function thin(values: readonly (number | null | undefined)[], from: number, to: number, maxPoints: number): number[] {
+  const size = Math.max(1, Math.ceil((to - from + 1) / Math.max(1, maxPoints / 2)));
+  const keep: number[] = [];
+  for (let b = from; b <= to; b += size) {
+    let low = -1;
+    let high = -1;
+    for (let i = b; i < b + size && i <= to; i++) {
+      const v = values[i];
+      if (v === null || v === undefined) continue;
+      if (low < 0 || v < values[low]!) low = i;
+      if (high < 0 || v > values[high]!) high = i;
+    }
+    if (low < 0) continue;
+    keep.push(Math.min(low, high));
+    if (low !== high) keep.push(Math.max(low, high));
+  }
+  if (values[to] !== null && values[to] !== undefined && keep[keep.length - 1] !== to) keep.push(to);
+  return keep;
+}

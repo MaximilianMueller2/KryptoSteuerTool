@@ -143,6 +143,11 @@ Quellen für Zeilenangaben und Hintergründe (Stand Recherche 20.10.2026, bitte 
 
 Direkt senden kann die App nicht (siehe `docs/08-steuererklaerung.md`).
 
+## 9. Bitcoin
+
+Der Reiter zeigt, wo Bitcoin im Zyklus steht: oben Kurs und Zyklus-Barometer, darunter die Spirale und die Schaubilder. Alles aktualisiert sich von selbst, solange die Seite offen ist.
+„Wie lese ich das?“ erklärt jedes Schaubild. Mit der Steuer hat der Bereich nichts zu tun, und er ist keine Empfehlung. Quellen und Rechenweg: `docs/09-bitcoin.md`.
+
 ## Wenn etwas nicht stimmt
 
 | Beobachtung | Mögliche Ursache |

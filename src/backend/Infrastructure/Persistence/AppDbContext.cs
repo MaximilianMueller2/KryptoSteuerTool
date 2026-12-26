@@ -27,6 +27,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<OpeningBalanceDecision> OpeningBalanceDecisions => Set<OpeningBalanceDecision>();
     public DbSet<TaxProfile> TaxProfiles => Set<TaxProfile>();
     public DbSet<TaxReturn> TaxReturns => Set<TaxReturn>();
+    public DbSet<MarketSeriesPoint> MarketSeries => Set<MarketSeriesPoint>();
     public DbSet<AuditLogEntry> AuditLog => Set<AuditLogEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
