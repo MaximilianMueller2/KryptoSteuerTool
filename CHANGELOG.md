@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- Cockpit: Der Verlauf reicht bis zur ersten Buchung zurück, statt mit der ersten Nutzung zu beginnen. Er trennt eingezahltes Geld von Gewinn und Verlust, auch für einzelne Zeitspannen, und hat lesbare Achsen.
+  Neu: `GET /api/wealth/history`; `history` entfällt in `GET /api/wealth`.
 - Chartanalyse unter „Indikatoren“ zeigt zuerst einen Überblick: ein Wort zur Lage, den Kurs, bis zu dem es gilt, und bis zu vier mögliche Fortsetzungen als Pfeile und Karten. Alle Muster, Anzeichen, Ebenen und die Rückrechnung stehen unter „Details“.
 - Konto anlegen: Suche mit Logos über 47 Börsen, Broker und Wallets (verzeiht Tippfehler) statt fester Knöpfe. Art und Land folgen aus der Auswahl, der Unterschied zwischen Börse, Broker und Wallet wird erklärt.
   Daneben steht sofort, wo die Kennung zu finden ist, wie man an die CSV kommt und ob ein Abruf per API möglich ist; für Dateien, die die App noch nicht kennt, gibt es eine Vorlage mit Beispielen. Logos auch an den Konten.
@@ -147,6 +149,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Behoben
 
+- Cockpit: Der Coin-Bestand kommt aus den Buchungen statt aus den Lots der Steuer. Diese kannten Futures-Verluste nicht, zeigten also zu viel, und fehlten ganz, solange Kurse oder Prüfpunkte offen waren.
+  Antwortet eine Börse kurz nicht, fällt ein Fonds auf einen Coin nicht mehr auf den alten Handelskurs zurück.
 - „Mehr verkauft als vorhanden“ ohne Ausweg: Coins, die mitten im Bitget-Export ohne Kauf auftauchen (Übertrag aus Funding, Earn oder Futures, fehlende Zeilen, bestätigte Prüfbuchungen), wurden
   bisher stillschweigend übergangen. Jetzt nennt die App Zeitpunkt und Herkunft und bietet den Kurs von damals an. Erklärt keine Datei die Coins, lässt sich Kaufdatum oder Betrag angeben
   oder bewusst mit 0 € Kaufpreis rechnen. `PUT`/`DELETE /api/review/openings/{Konto}/{Coin}` nehmen dafür `?heldAt=`; der Report führt alles unter „Bestände ohne Kaufbeleg“.

@@ -39,6 +39,8 @@ public static class ExchangeServiceCollectionExtensions
         services.AddSingleton<Wealth.CoinHistory>();
         services.AddSingleton<ILivePriceSource, ExchangeLivePrices>();
         services.AddSingleton<ExchangeHub>();
+        services.AddSingleton<Wealth.DailyPriceState>();
+        services.AddScoped<Wealth.DailyCoinPrices>();
         services.AddScoped<Wealth.WealthService>();
 
         // EZB-Referenzkurse für die Umrechnung von USD-Stablecoins

@@ -1,17 +1,38 @@
 <section class="panel">
   <h2 i18n="@@wealth.history">Verlauf</h2>
-  @if (series(); as s) {
-    @if (choices().length > 1) {
-      <div class="choose">
-        <mat-button-toggle-group [value]="picked()" (change)="picked.set($event.value)" hideSingleSelectionIndicator aria-label="Bereich" i18n-aria-label="@@wealth.pick">
-          <mat-button-toggle value="all" i18n="@@wealth.all">Alles</mat-button-toggle>
-          @for (c of choices(); track c.id) { <mat-button-toggle [value]="c.id" [attr.data-testid]="'pick-' + c.id">{{ c.label }}</mat-button-toggle> }
-        </mat-button-toggle-group>
-      </div>
+  @if (choices().length > 1) {
+    <div class="choose">
+      <mat-button-toggle-group [value]="picked()" (change)="picked.set($event.value)" hideSingleSelectionIndicator aria-label="Bereich" i18n-aria-label="@@wealth.pick">
+        <mat-button-toggle value="all" i18n="@@wealth.all">Alles</mat-button-toggle>
+        @for (c of choices(); track c.id) { <mat-button-toggle [value]="c.id" [attr.data-testid]="'pick-' + c.id">{{ c.label }}</mat-button-toggle> }
+      </mat-button-toggle-group>
+    </div>
+  }
+  @if (course(); as c) {
+    @if (result(); as r) {
+      <p class="result" data-testid="history-result">
+        <strong [class]="r.up ? 'up' : 'down'">{{ r.text }}</strong>&ngsp;<span>{{ r.word }}</span>
+        <span class="muted">{{ r.from }} – {{ r.to }}@if (r.paid) { · {{ r.paid }} }</span>
+      </p>
     }
-    <ks-time-chart label="Verlauf deines Vermögens" i18n-label="@@wealth.chart" [lines]="lines()" [start]="s.start" [height]="260" [format]="format" [axisFormat]="axis" />
-    <p class="muted small" i18n="@@wealth.historyNote">Neue Einträge und Einzahlungen erhöhen die Linie ebenfalls; sie zeigt also nicht nur Gewinne.</p>
+    <ks-time-chart label="Verlauf deines Vermögens" i18n-label="@@wealth.chart" [lines]="lines()" [areas]="areas()" [start]="c.start" [height]="300" [spread]="0.1" [format]="format" [axisFormat]="axis()" [note]="note()" (shownSpan)="span.set($event)" />
+    <p class="muted small">
+      <ng-container i18n="@@wealth.historyNote">Zurückgerechnet aus deinen Buchungen und den Tageskursen von damals; nicht der steuerliche Gewinn.</ng-container>
+      @if (securities()) { &ngsp;<ng-container i18n="@@wealth.historySecurities">Aktien und Fonds folgen den Kursen deiner eigenen Käufe und Verkäufe.</ng-container> }
+      @if (later().length > 0) { <span data-testid="history-later">&ngsp;<ng-container i18n="@@wealth.historyLater">Erst später dabei, weil die App nur eingetragene Werte kennt:</ng-container>&ngsp;{{ later().join(', ') }}.</span> }
+      @if (history()!.withoutPrice.length > 0) { <span data-testid="history-without">&ngsp;<ng-container i18n="@@wealth.historyWithout">Ohne frühere Kurse, nicht enthalten:</ng-container>&ngsp;{{ history()!.withoutPrice.join(', ') }}.</span> }
+    </p>
+    @if (history()!.incomplete) {
+      <p class="muted small" data-testid="history-incomplete"><ng-container i18n="@@wealth.historyIncomplete">Einige frühere Kurse waren gerade nicht abrufbar, der Verlauf kann Lücken haben.</ng-container>&ngsp;<button matButton (click)="retry.emit()" i18n="@@wealth.retry">Erneut versuchen</button></p>
+    }
+  } @else if (state() === 'loading') {
+    <p class="muted" role="status" data-testid="history-loading" i18n="@@wealth.historyLoading">Der Verlauf wird aus deinen Buchungen und früheren Kursen berechnet. Beim ersten Mal kann das eine Minute dauern.</p>
+    <mat-progress-bar mode="indeterminate" />
+  } @else if (state() === 'failed') {
+    <p class="muted" data-testid="history-failed"><ng-container i18n="@@wealth.historyFailed">Der Verlauf ließ sich gerade nicht berechnen.</ng-container>&ngsp;<button matButton (click)="retry.emit()" i18n="@@wealth.retry">Erneut versuchen</button></p>
+  } @else if (history()) {
+    <p class="muted" data-testid="history-new" i18n="@@wealth.historyNew">Diesen Bereich kennt die App erst seit heute. Morgen beginnt hier die Linie.</p>
   } @else {
-    <p class="muted" data-testid="history-start" i18n="@@wealth.historyStart">Ab heute hält die App jeden Tag einen Stand fest, solange sie läuft. Morgen beginnt hier die Linie.</p>
+    <p class="muted" data-testid="history-start" i18n="@@wealth.historyStart">Sobald du Buchungen hochgeladen hast, steht hier der Verlauf seit deinem ersten Kauf. Eigene Einträge zählen ab heute mit, die Linie beginnt morgen.</p>
   }
 </section>

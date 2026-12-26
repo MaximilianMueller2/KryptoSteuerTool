@@ -3,9 +3,9 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { Observable } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { errorMessage } from '../../../core/api/ks-api';
-import { CashHint, PossessionValue, WealthApi, WealthPosition, WealthView } from '../../../core/api/wealth-api';
+import { CashHint, PossessionValue, WealthApi, WealthHistoryView, WealthPosition, WealthView } from '../../../core/api/wealth-api';
 import { LIVE_MS, LivePrices, LivePricesApi } from '../../../core/live/live-prices';
 import { poll } from '../../../core/live/poll';
 import { ConnectionStore } from '../../../core/stores/connection-store';
@@ -34,8 +34,11 @@ export class WealthPage {
   private readonly connections = inject(ConnectionStore);
 
   private readonly stored = signal<WealthView | null>(null);
+  private historyRequest?: Subscription;
   private readonly live = signal<LivePrices | null>(null);
   protected readonly view = computed(() => (this.stored() ? withLive(this.stored()!, this.live()) : null));
+  protected readonly history = signal<WealthHistoryView | null>(null);
+  protected readonly historyState = signal<'loading' | 'ready' | 'failed'>('loading');
   protected readonly loading = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -44,19 +47,40 @@ export class WealthPage {
 
   constructor() {
     const livePrices = inject(LivePricesApi);
-    this.load();
+    this.reload();
     poll(LIVE_MS, () => (this.stored() ? livePrices.get(coinsOf(this.stored()!)) : null), (p) => this.live.set(p));
     const timer = setInterval(() => {
       if (this.document.visibilityState === 'visible') this.load();
     }, REFRESH_MS);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(timer);
+      this.historyRequest?.unsubscribe();
+    });
     // Der automatische Abruf ist fertig: neue Buchungen berücksichtigen.
     let seen = this.connections.finished();
     effect(() => {
       const finished = this.connections.finished();
       if (finished === seen) return;
       seen = finished;
-      untracked(() => this.load());
+      untracked(() => this.reload());
+    });
+  }
+
+  private reload(): void {
+    this.load();
+    this.loadHistory();
+  }
+
+  /** Getrennt vom Rest, weil frühere Kurse beim ersten Mal eine Weile brauchen. */
+  protected loadHistory(): void {
+    if (!this.history()) this.historyState.set('loading');
+    this.historyRequest?.unsubscribe();
+    this.historyRequest = this.api.history().subscribe({
+      next: (h) => {
+        this.history.set(h);
+        this.historyState.set('ready');
+      },
+      error: () => this.historyState.set('failed'),
     });
   }
 
@@ -104,7 +128,7 @@ export class WealthPage {
       next: () => {
         this.busy.set(false);
         done?.();
-        this.load();
+        this.reload();
       },
       error: (e: unknown) => {
         this.busy.set(false);

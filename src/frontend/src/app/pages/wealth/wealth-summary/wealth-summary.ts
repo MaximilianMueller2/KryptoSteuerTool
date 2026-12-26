@@ -1,9 +1,9 @@
 import { Component, DOCUMENT, computed, inject, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { WealthClass, WealthView } from '../../../core/api/wealth-api';
+import { WealthClass, WealthHistoryView, WealthView } from '../../../core/api/wealth-api';
 import { formatEur, formatPercent } from '../../../core/charts/scales';
 import { LiveBadge } from '../../../core/live/live-badge/live-badge';
-import { changes, classInfo } from '../wealth-classes';
+import { classInfo, courseOf, periods } from '../wealth-classes';
 
 /** Gesamtwert, Veränderung und Aufteilung nach Bereichen. */
 @Component({
@@ -14,14 +14,17 @@ import { changes, classInfo } from '../wealth-classes';
 })
 export class WealthSummary {
   readonly view = input.required<WealthView>();
+  readonly history = input<WealthHistoryView | null>(null);
   private readonly document = inject(DOCUMENT);
 
   protected readonly eur = formatEur;
-  protected readonly changes = computed(() =>
-    changes(this.view().history).map((c) => ({
+  protected readonly changes = computed(() => {
+    const history = this.history();
+    return (history ? periods(courseOf(history, 'all', this.view())) : []).map((c) => ({
       label: c.label, up: c.eur >= 0, text: `${c.eur >= 0 ? '+' : '−'}${formatEur(Math.abs(c.eur))}`,
       percent: c.percent === null ? '' : `(${c.percent >= 0 ? '+' : '−'}${formatPercent(Math.abs(c.percent))})`,
-    })));
+    }));
+  });
   protected readonly withoutValue = computed(() => this.view().groups.flatMap((g) => g.withoutValue));
 
   /** Anteile am Besitz; Schulden stehen daneben, ohne Anteil. */

@@ -21,7 +21,12 @@ public static class WealthEndpoints
         var group = app.MapGroup("/api/wealth").WithTags("Cockpit");
 
         group.MapGet("", async (WealthService wealth, CancellationToken cancellationToken) => Results.Ok(await wealth.GetAsync(cancellationToken)))
-            .WithName("Wealth").WithSummary("Alle Besitztümer mit aktuellem Wert und Verlauf; hält den heutigen Stand fest").Produces<WealthView>();
+            .WithName("Wealth").WithSummary("Alle Besitztümer mit aktuellem Wert; hält den heutigen Stand fest").Produces<WealthView>();
+
+        group.MapGet("/history", async (WealthService wealth, CancellationToken cancellationToken) =>
+                await wealth.HistoryAsync(cancellationToken) is { } history ? Results.Ok(history) : Results.NoContent())
+            .WithName("WealthHistory").WithSummary("Wert und Gewinn je Tag seit der ersten Buchung; der erste Aufruf holt fehlende Tageskurse und dauert länger")
+            .Produces<WealthHistory>().Produces(StatusCodes.Status204NoContent);
 
         // Kurse allein, damit die offene Seite im Sekundentakt mitläuft, ohne Kontostände und Steuerlogik neu zu laden.
         app.MapGet("/api/prices/live", async (string symbols, ILivePriceSource prices, CancellationToken cancellationToken) =>
