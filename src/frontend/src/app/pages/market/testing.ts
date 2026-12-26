@@ -61,7 +61,7 @@ export const forecastView = (change: Partial<ForecastView> = {}): ForecastView =
 });
 
 export const analysisOf = (change: Partial<AiAnalysis> = {}): AiAnalysis => ({
-  id: 'a1', createdAtUtc: '2026-12-26T18:00:00Z', model: 'claude-opus-5-6', day: '2026-12-26', price: 87_500, costUsd: 0.42,
+  id: 'a1', createdAtUtc: '2026-12-26T18:00:00Z', provider: 'claude', model: 'claude-opus-5-6', day: '2026-12-26', price: 87_500, costUsd: 0.42, usage: { input: 50_000, output: 9_000, searches: 5 },
   report: {
     summary: 'Ruhige Lage.',
     scenarios: [
@@ -74,9 +74,13 @@ export const analysisOf = (change: Partial<AiAnalysis> = {}): AiAnalysis => ({
     risks: ['Neue Zölle'],
     events: [{ when: '27.01.2027', what: 'Sitzung der US-Notenbank' }],
     news: [{ text: 'Fed lässt Zinsen gleich', url: 'https://a.example/1' }, { text: 'Ohne Beleg', url: null }],
+    ranges: [{ days: 7, low: 80_000, middle: 87_000, high: 95_000, reason: null }, { days: 30, low: 75_000, middle: 90_000, high: 105_000, reason: 'Zinssenkung wahrscheinlicher' }],
+    corrections: [{ topic: 'Zinsen', app: 'kennt nur den alten Stand', ai: 'rechnet mit einer Senkung', reason: 'Aussage der Notenbank' }],
+    signals: [{ name: 'Falling Wedge', timeframe: '4h', verdict: 'doubts', reason: 'Volumen fehlt' }],
   },
   base: { up: 0.36, sideways: 0.4, down: 0.24 },
-  outcome: null,
+  appRanges: [{ days: 7, low: 80_000, middle: 87_000, high: 95_000, reason: null }, { days: 30, low: 72_000, middle: 86_000, high: 104_000, reason: null }, { days: 90, low: 62_000, middle: 85_000, high: 120_000, reason: null }],
+  checks: [], outcome: null, sources: [{ title: 'Fed', url: 'https://a.example/1' }], queries: ['Fed Januar 2027'], posts: 0,
   ...change,
 });
 

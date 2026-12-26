@@ -1,0 +1,45 @@
+@let v = view();
+@if (error(); as e) { <div class="banner error" role="alert" data-testid="x-error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div> }
+@if (!v.hasKey) {
+  <p i18n="@@x.about">X verkauft den Zugang zu Beiträgen einzeln, etwa einen halben Cent je Beitrag. Du brauchst dafür einen eigenen Schlüssel; einen kostenlosen offiziellen Weg gibt es nicht. Die App liest höchstens so viele Beiträge am Tag, wie du erlaubst.</p>
+  <ol>
+    <li><ng-container i18n="@@x.step1">Melde dich mit deinem Konto bei X an auf</ng-container>&ngsp;<a href="https://developer.x.com/" target="_blank" rel="noopener noreferrer">developer.x.com</a>.</li>
+    <li i18n="@@x.step2">Lade ein kleines Guthaben auf und lege eine App an.</li>
+    <li i18n="@@x.step3">Kopiere den „Bearer Token“ der App und füge ihn hier ein.</li>
+  </ol>
+  <form (ngSubmit)="saveKey()" autocomplete="off">
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Bearer Token</mat-label>
+      <input matInput type="password" name="x-key" [ngModel]="key()" (ngModelChange)="key.set($event)" autocomplete="off" data-testid="x-key" />
+    </mat-form-field>
+    <button matButton="filled" type="submit" [disabled]="busy() || !key().trim()" data-testid="x-save">{{ busy() ? 'Wird geprüft …' : 'Prüfen und speichern' }}</button>
+  </form>
+  <p class="muted small" i18n="@@x.safe">Der Schlüssel liegt nur verschlüsselt auf deinem Rechner und geht nur an X. Für die Prüfung schlägt die App die Konten nach, die sie verfolgen soll; das kann einen Cent kosten.</p>
+} @else {
+  <h3 i18n="@@x.accounts">Diese Konten liest die App</h3>
+  <ul>
+    @for (a of v.accounts; track a.handle) {
+      <li data-testid="x-account"><span class="grow"><strong>{{ a.name ?? a.handle }}</strong>&ngsp;<a [href]="'https://x.com/' + a.handle" target="_blank" rel="noopener noreferrer">{{ '@' + a.handle }}</a>@if (a.error) { <span class="problem">{{ a.error }}</span> }</span>
+        <button matIconButton type="button" [disabled]="busy()" (click)="remove(a.handle)" [attr.aria-label]="'Entfernen: ' + a.handle"><mat-icon>close</mat-icon></button></li>
+    }
+  </ul>
+  <form (ngSubmit)="add()">
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label i18n="@@x.add">Name oder Adresse des Profils</mat-label>
+      <input matInput name="handle" placeholder="@name" [ngModel]="handle()" (ngModelChange)="handle.set($event)" autocomplete="off" data-testid="x-handle" />
+    </mat-form-field>
+    <button matButton="outlined" type="submit" [disabled]="busy() || !handle().trim()" data-testid="x-add" i18n="@@x.addButton">Hinzufügen</button>
+  </form>
+  <h3 i18n="@@x.limit">Tagesgrenze</h3>
+  <div class="row">
+    <mat-form-field subscriptSizing="dynamic" class="limit">
+      <mat-label i18n="@@x.limitLabel">Beiträge, die X abrechnen darf</mat-label>
+      <mat-select [value]="v.dailyPosts" (valueChange)="limit($event)" [disabled]="busy()" data-testid="x-limit">
+        @for (l of limits(); track l.posts) { <mat-option [value]="l.posts">{{ l.text }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <span class="muted small" data-testid="x-used"><ng-container i18n="@@x.today">Heute gelesen:</ng-container> {{ v.readToday }}. <ng-container i18n="@@x.month">Letzte 30 Tage:</ng-container> {{ v.readMonth }}, <ng-container i18n="@@x.about2">etwa</ng-container> {{ cost() }}.</span>
+  </div>
+  <p class="muted small" i18n="@@x.priceNote">Der Preis ist eine Annahme aus mehreren Übersichten vom Dezember 2026. Verbindlich ist, was X dir abrechnet.</p>
+  <button matButton class="remove" type="button" [disabled]="busy()" (click)="removeKey()" i18n="@@x.removeKey">Schlüssel entfernen</button>
+}

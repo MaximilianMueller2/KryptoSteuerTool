@@ -46,8 +46,10 @@ erDiagram
 | `MarketSeriesPoint` | Tageswert einer Marktreihe für den Bitcoin-Bereich und eigene Kurse von Wertpapieren im Cockpit; nur Anzeige |
 | `Possession` | von Hand eingetragener Besitz oder Schuld im Cockpit (Bereich, Wert, Tag); nur Anzeige |
 | `WealthSnapshot` | Stand je Bereich und Tag für den Verlauf im Cockpit |
-| `ServiceSecret` | Schlüssel für die KI-Analyse, nur verschlüsselt |
-| `AiAnalysis` | gespeicherte KI-Analyse (Antwort, Modell, Kurs, Verbrauch); nur Anzeige |
+| `ServiceSecret` | Schlüssel für Claude (`anthropic`), Gemini (`gemini`) und X (`x`), nur verschlüsselt |
+| `AiAnalysis` | gespeicherte Prüfung der Prognose durch eine KI (Antwort, damalige Rechnung der App, Modell, Kurs, Kosten; `CostUsd` leer, wenn unbekannt); nur Anzeige |
+| `SocialAccount`, `SocialPost` | verfolgte Konten auf X und ihre Beiträge (30 Tage); nur Anzeige |
+| `SocialDay`, `SocialSettings` | gelesene Beiträge je Tag und Tagesgrenze, weil X jeden Beitrag abrechnet |
 | `ReviewItem` | Eintrag der Review-Queue, z. B. Saldo-Abweichung; Ausbau in P11 (P5) |
 
 `TaxProfile` (Person oder Unternehmen, Stammdaten verschlüsselt) und `TaxReturn` (eine je Profil und Jahr, Angaben verschlüsselt) gehören zur

@@ -89,4 +89,4 @@ Gezeigt werden nur Zählungen, die am letzten Wendepunkt enden und weder Ziel no
 
 - Ereignisse, die es noch nie gab, kennt keine der Rechnungen.
 - Die erwarteten Hochs und Tiefs setzen voraus, dass sich der Vierjahreszyklus fortsetzt. Ob das nach der Zulassung der Bitcoin-Fonds noch gilt, weiß niemand.
-- Die KI-Analyse (`docs/13-ki-analyse.md`) bekommt die Rechnung ohne Zyklus als Vergleich und den Zyklus als eigenen, vorsichtig formulierten Abschnitt.
+- Aktuelle Ereignisse kennt die Rechnung nicht. Dafür kann eine KI sie auf Wunsch prüfen und korrigieren; ihre Spannen für 7, 30 und 90 Tage stehen getrennt daneben, die Rechnung selbst ändert sich nicht (`docs/13-ki-analyse.md`).

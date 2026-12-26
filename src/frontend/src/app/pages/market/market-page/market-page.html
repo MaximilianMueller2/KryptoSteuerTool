@@ -60,6 +60,7 @@
       </section>
     }
     <ks-news-list [view]="v" />
+    <ks-social-feed />
   } @else if (!v.refreshing) {
     <div class="banner error" role="alert"><mat-icon>cloud_off</mat-icon><span class="grow" i18n="@@market.empty">Es gibt noch keine Marktdaten, und die Quellen sind gerade nicht erreichbar. Besteht eine Internetverbindung?</span><button matButton (click)="refresh()" i18n="@@app.retry">Erneut versuchen</button></div>
   }

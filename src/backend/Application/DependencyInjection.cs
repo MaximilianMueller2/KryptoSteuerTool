@@ -33,6 +33,8 @@ public static class DependencyInjection
         services.AddScoped<Bitcoin.ForecastService>();
         services.AddSingleton<Charting.ChartCache>();
         services.AddScoped<Charting.ChartService>();
+        services.AddSingleton<Social.SocialGate>();
+        services.AddScoped<Social.SocialService>();
         services.AddSingleton<Ai.AiRunner>();
         services.AddScoped<Ai.AiService>();
         services.AddSingleton<Market.MarketState>();

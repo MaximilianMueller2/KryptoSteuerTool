@@ -1,0 +1,22 @@
+<section class="panel" id="x" data-testid="x">
+  <h2 i18n="@@x.title">Aktuell auf X</h2>
+  <p class="sub" i18n="@@x.intro">Beiträge von Konten, die viel über Krypto schreiben. Sie sind ungeprüft, oft werblich und manchmal falsch.</p>
+  @if (error() ?? view()?.error; as e) {
+    <div class="banner warn" role="status" data-testid="x-failed"><mat-icon>cloud_off</mat-icon><span class="grow">{{ e }}</span><button matButton type="button" (click)="load()" i18n="@@app.retry">Erneut versuchen</button></div>
+  }
+  @if (view(); as v) {
+    @if (v.posts.length > 0) {
+      <ul>
+        @for (p of posts(); track p.url) {
+          <li data-testid="x-post"><p>{{ p.text }}</p><span class="muted small"><strong>{{ p.name }}</strong>, <a [href]="p.url" target="_blank" rel="noopener noreferrer">{{ p.atUtc | date: 'dd.MM., HH:mm' }}</a></span></li>
+        }
+      </ul>
+      @if (v.posts.length > posts().length) { <button matButton type="button" (click)="all.set(true)" data-testid="x-all"><ng-container i18n="@@x.all">Alle anzeigen</ng-container> ({{ v.posts.length }})</button> }
+    } @else if (v.hasKey) {
+      <p class="muted" i18n="@@x.empty">In den letzten drei Tagen gab es keine Beiträge.</p>
+    }
+    <button matButton="outlined" type="button" class="toggle" [attr.aria-expanded]="setup()" (click)="setup.set(!setup())" data-testid="x-setup"><mat-icon>{{ setup() ? 'expand_less' : v.hasKey ? 'tune' : 'link' }}</mat-icon>
+      @if (setup()) { <ng-container i18n="@@x.close">Schließen</ng-container> } @else if (v.hasKey) { <ng-container i18n="@@x.manage">Konten und Kosten</ng-container> } @else { <ng-container i18n="@@x.connect">X verbinden</ng-container> }</button>
+    @if (setup()) { <div class="setup"><ks-social-setup [view]="v" (changed)="load()" /></div> }
+  }
+</section>
