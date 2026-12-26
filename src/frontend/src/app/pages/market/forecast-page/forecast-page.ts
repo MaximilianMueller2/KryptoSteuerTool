@@ -9,6 +9,7 @@ import { ForecastApi, ForecastView, ModelId } from '../../../core/api/forecast-a
 import { AiForecast } from '../ai-forecast/ai-forecast';
 import { ChartOutlook } from '../chart-outlook/chart-outlook';
 import { CycleStages } from '../cycle-stages/cycle-stages';
+import { DcaPlan } from '../dca-plan/dca-plan';
 import { ForecastRecord } from '../forecast-record/forecast-record';
 import { MODELS } from '../forecast-readings';
 import { LevelChances } from '../level-chances/level-chances';
@@ -20,7 +21,7 @@ import { WaveCount } from '../wave-count/wave-count';
 /** Prognose: Hoch und Tief des Zyklus, Kursspannen, Boden- und Top-Zonen, Muster und Elliott-Wellen, jeweils mit der bisherigen Trefferquote; auf Wunsch prüft und korrigiert eine KI die Spannen. */
 @Component({
   selector: 'ks-forecast-page',
-  imports: [AiForecast, ChartOutlook, CycleStages, ForecastRecord, LevelChances, MarketPush, MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressBarModule, PriceOutlook, PriceRanges, WaveCount],
+  imports: [AiForecast, ChartOutlook, CycleStages, DcaPlan, ForecastRecord, LevelChances, MarketPush, MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressBarModule, PriceOutlook, PriceRanges, WaveCount],
   templateUrl: './forecast-page.html',
   styleUrl: './forecast-page.scss',
 })

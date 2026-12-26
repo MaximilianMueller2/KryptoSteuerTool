@@ -55,8 +55,14 @@ export const forecastView = (change: Partial<ForecastView> = {}): ForecastView =
       checks: [{ isTop: true, day: '2023-06-08', expected: 480, actual: 500, open: false }, { isTop: false, day: '2024-01-05', expected: 130, actual: 150, open: true }],
     },
     comparison: { from: '2018-01-17', days: [365, 730], mix: [0.17, 0.21], cycle: [0.19, 0.24], walk: [0.2, 0.25] },
+    dips: [{ days: 30, half: 190, quarter: 170, tenth: 150, hitHalf: 0.45, hitQuarter: 0.2, hitTenth: 0.08, checks: 160 }, { days: 90, half: 180, quarter: 150, tenth: 120, hitHalf: 0.41, hitQuarter: 0.24, hitTenth: 0.1, checks: 158 }],
   },
   waves: [waveOf()],
+  dca: {
+    stage: 2, marks: [{ id: 'two-year', price: 260 }, { id: '200-week', price: 210 }, { id: 'realized', price: 140 }], usualUp: 0.71, since: '2015-01-01',
+    stages: [{ from: 260, to: null, factor: 0.5, days: 2800, phases: 2, upShare: 0.61 }, { from: 210, to: 260, factor: 1, days: 400, phases: 4, upShare: 0.91 }, { from: 140, to: 210, factor: 1.5, days: 530, phases: 3, upShare: 1 }, { from: null, to: 140, factor: 2, days: 0, phases: 0, upShare: 0 }],
+    records: [{ years: 1, windows: 134, cheaper: 0.63, median: -0.047 }, { years: 2, windows: 122, cheaper: 0.85, median: -0.12 }],
+  },
   ...change,
 });
 
@@ -77,6 +83,7 @@ export const analysisOf = (change: Partial<AiAnalysis> = {}): AiAnalysis => ({
     ranges: [{ days: 7, low: 80_000, middle: 87_000, high: 95_000, reason: null }, { days: 30, low: 75_000, middle: 90_000, high: 105_000, reason: 'Zinssenkung wahrscheinlicher' }],
     corrections: [{ topic: 'Zinsen', app: 'kennt nur den alten Stand', ai: 'rechnet mit einer Senkung', reason: 'Aussage der Notenbank' }],
     signals: [{ name: 'Falling Wedge', timeframe: '4h', verdict: 'doubts', reason: 'Volumen fehlt' }],
+    zones: [{ low: 70_000, high: 76_000, reason: 'Unterstützung und Realized Price' }],
   },
   base: { up: 0.36, sideways: 0.4, down: 0.24 },
   appRanges: [{ days: 7, low: 80_000, middle: 87_000, high: 95_000, reason: null }, { days: 30, low: 72_000, middle: 86_000, high: 104_000, reason: null }, { days: 90, low: 62_000, middle: 85_000, high: 120_000, reason: null }],

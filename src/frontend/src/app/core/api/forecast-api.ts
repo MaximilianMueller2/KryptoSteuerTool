@@ -12,6 +12,9 @@ export interface OutlookLevel { price: number; factor: number; isHigh: boolean; 
 export type ModelId = 'mix' | 'cycle' | 'walk';
 export interface OutlookModel { id: ModelId; bands: OutlookBands; horizons: OutlookHorizon[]; levels: OutlookLevel[] }
 
+/** Tiefe Kurse, die bis dahin mit 50, 25 und 10 % Chance mindestens einmal erreicht werden; `hit…`: so oft traf das früher zu. */
+export interface OutlookDip { days: number; half: number; quarter: number; tenth: number; hitHalf: number; hitQuarter: number; hitTenth: number; checks: number }
+
 /** Erwartetes Hoch oder Tief: Zeitraum und Kurse, je 80 % der Verläufe zwischen den äußeren Werten. */
 export interface CycleStage { isTop: boolean; from: string; middle: string; to: string; p10: number; p25: number; p50: number; p75: number; p90: number }
 /** Der gerade gesuchte Wendepunkt mit dem bisher äußersten Kurs; `holds`: Chance, dass er ein Jahr lang hält. */
@@ -21,13 +24,22 @@ export interface CycleView { current: CycleTurn; next: CycleStage[]; checks: Cyc
 /** Mittlerer Fehler der Spannen je Rechnung, je Zeitraum in `days`; kleiner ist besser. */
 export interface OutlookComparison { from: string; days: number[]; mix: number[]; cycle: number[]; walk: number[] }
 /** Ohne genügend frühere Zyklen gibt es nur die Rechnung `walk`. */
-export interface Outlook { day: string; price: number; models: OutlookModel[]; cycle: CycleView | null; comparison: OutlookComparison | null }
+export interface Outlook { day: string; price: number; models: OutlookModel[]; cycle: CycleView | null; comparison: OutlookComparison | null; dips: OutlookDip[] }
 
 export type WaveSetup = 'Third' | 'Fifth' | 'Correction';
 export interface WavePoint { day: string; price: number; isTop: boolean; label: string }
 export interface WaveCount { swing: number; setup: WaveSetup; up: boolean; points: WavePoint[]; target: number; limit: number; hits: number; cases: number; chance: number }
 
-export interface ForecastView { start: string; closes: number[]; halvings: string[]; outlook: Outlook; waves: WaveCount[] }
+/** Trendlinie, die eine Stufe begrenzt. */
+export interface DcaMark { id: 'two-year' | '200-week' | 'realized'; price: number }
+/** Kursbereich mit der Rate darin; `upShare`: Anteil der früheren Tage, nach denen der Kurs ein Jahr später höher stand. */
+export interface DcaStage { from: number | null; to: number | null; factor: number; days: number; phases: number; upShare: number }
+/** Gestaffelte gegen gleich große Käufe: in welchem Anteil der Zeiträume billiger, und um wie viel im Mittel (negativ heißt billiger). */
+export interface DcaRecord { years: number; windows: number; cheaper: number; median: number }
+/** `stage`: Index der heutigen Stufe, teuerste zuerst. */
+export interface DcaView { stage: number; marks: DcaMark[]; stages: DcaStage[]; usualUp: number; since: string; records: DcaRecord[] }
+
+export interface ForecastView { start: string; closes: number[]; halvings: string[]; outlook: Outlook; waves: WaveCount[]; dca: DcaView | null }
 
 @Injectable({ providedIn: 'root' })
 export class ForecastApi {
