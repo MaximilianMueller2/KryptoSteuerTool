@@ -37,7 +37,7 @@ describe('Aussagen des Markt-Bereichs', () => {
     expect(score([signalOf({ scale: null, tone: null })])).toBeNull();
     expect(overall([at('money', 1), at('money', 1), at('money', 1), at('mood', -1)])).toBe(0);
     expect(overall([])).toBeNull();
-    expect([0.7, 0.2, 0.1, -0.2, -0.9].map((v) => verdict(v).word)).toEqual(['günstig', 'eher günstig', 'gemischt', 'eher ungünstig', 'ungünstig']);
+    expect([0.7, 0.2, 0.1, -0.2, -0.9].map((v) => verdict(v).word)).toEqual(['bullish', 'eher bullish', 'gemischt', 'eher bearish', 'bearish']);
   });
 
   it('nennt die stärksten Kennzahlen je Richtung zuerst', () => {

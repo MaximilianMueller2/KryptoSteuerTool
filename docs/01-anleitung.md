@@ -181,8 +181,8 @@ Cockpit nichts zu tun. Einzelheiten: `docs/10-cockpit.md`.
 
 ## 11. Markt: Lage und Prognose
 
-**Lage** sammelt, was gerade auf Bitcoin wirkt: Käufe großer Anleger, wie viele Bitcoin Wale und Kleinanleger halten, Zinsen und Geldmenge, US-Wirtschaft, Aktienmarkt, Altcoins und Schlagzeilen. Ein Barometer zeigt die Gesamtlage, darunter hat jede Kennzahl ihren Wert und eine Skala: je weiter rechts der Zeiger, desto besser für Bitcoin.
-„Günstig“ und „ungünstig“ geben wieder, wie ein Wert üblicherweise gelesen wird. „Was bedeutet das?“ erklärt ihn und sagt, wie es Bitcoin früher in ähnlicher Lage erging.
+**Lage** sammelt, was gerade auf Bitcoin wirkt: Käufe großer Anleger, wie viele Bitcoin Wale und Kleinanleger halten, Zinsen und Geldmenge, US-Wirtschaft, Aktienmarkt, Altcoins und Schlagzeilen. Ein Barometer zeigt die Gesamtlage, darunter hat jede Kennzahl ihren Wert und eine Skala: von bearish (links, spricht für fallende Kurse) bis bullish (rechts, spricht für steigende).
+Das ist die übliche Lesart eines Werts, keine Vorhersage. „Was bedeutet das?“ erklärt ihn und sagt, wie es Bitcoin früher in ähnlicher Lage erging.
 „Schaubilder anzeigen“ öffnet die Verläufe. Beim ersten Öffnen lädt die App viele Jahre an Daten, das dauert etwa eine Minute. Quellen, Grenzwerte und Rechenweg: `docs/11-markt.md`.
 
 Unter **Prognose** steht, wo Tief und Hoch des Zyklus liegen könnten, mit welcher Wahrscheinlichkeit der Kurs in 30 Tagen bis vier Jahren wo steht und welche Kurse er erreicht. Du kannst mit oder ohne Vierjahreszyklus rechnen lassen. Darunter zeigt „Boden oder Top?“ für kurze und lange Zeitebenen, ob sich ein Boden oder ein Hoch abzeichnet und welche Muster gerade laufen, dazu Elliott-Wellen. Bei jeder Methode siehst du, wie oft sie bisher richtig lag.

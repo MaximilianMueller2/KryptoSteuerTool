@@ -66,14 +66,14 @@ public sealed record SeriesView(IReadOnlyList<int> Days, IReadOnlyList<double> V
 /// <param name="Stable">Wich der Anteil in der ersten und zweiten Hälfte der Zeit in dieselbe Richtung vom Üblichen ab?</param>
 public sealed record Evidence(int Days, double UpShare, double UsualShare, int Episodes, bool Stable);
 
-/// <summary>Lage eines Werts zwischen „ungünstig“ und „günstig“.</summary>
-/// <param name="Position">-1 bis 1; unter -1/3 ungünstig, über 1/3 günstig, dazwischen neutral.</param>
-/// <param name="Bad">Ab diesem Wert gilt es als ungünstig; <c>null</c>, wenn sich das nicht an einer Zahl festmacht.</param>
-/// <param name="Good">Ab diesem Wert gilt es als günstig.</param>
+/// <summary>Lage eines Werts zwischen „bearish“ und „bullish“.</summary>
+/// <param name="Position">-1 bis 1; unter -1/3 bearish, über 1/3 bullish, dazwischen neutral.</param>
+/// <param name="Bad">Ab diesem Wert gilt es als bearish; <c>null</c>, wenn sich das nicht an einer Zahl festmacht.</param>
+/// <param name="Good">Ab diesem Wert gilt es als bullish.</param>
 public sealed record SignalScale(double Position, string? Bad, string? Good);
 
 /// <param name="Value">Der heutige Wert in Kurzform; <c>null</c>, wenn er gerade nicht aussagekräftig ist.</param>
-/// <param name="Tone">Übliche Lesart für Bitcoin: 1 günstig, 0 neutral, -1 ungünstig; <c>null</c> nur zur Einordnung.</param>
+/// <param name="Tone">Übliche Lesart für Bitcoin: 1 bullish, 0 neutral, -1 bearish; <c>null</c> nur zur Einordnung.</param>
 /// <param name="Scale">Nur mit <paramref name="Tone"/>.</param>
 public sealed record MarketSignal(string Id, string Area, string Name, string? Value, string Reading, int? Tone, SignalScale? Scale, string Why, Evidence? Evidence);
 

@@ -10,7 +10,7 @@ export interface SeriesView { days: number[]; values: number[] }
 /** Was Bitcoin früher in ähnlicher Lage tat; Anteile von 0 bis 1. */
 export interface Evidence { days: number; upShare: number; usualShare: number; episodes: number; stable: boolean }
 
-/** Lage zwischen ungünstig (-1) und günstig (1), dazu die Werte, ab denen es als ungünstig oder günstig gilt. */
+/** Lage zwischen bearish (-1) und bullish (1), dazu die Werte, ab denen es als bearish oder bullish gilt. */
 export interface SignalScale { position: number; bad: string | null; good: string | null }
 
 /** `value`: heutiger Wert in Kurzform. `tone`: übliche Lesart für Bitcoin, `null` nur zur Einordnung; `scale` gibt es nur mit `tone`. */
