@@ -1,0 +1,70 @@
+<div class="page-head">
+  <a matButton routerLink="/" class="back"><mat-icon>arrow_back</mat-icon> <ng-container i18n="@@view.back">Start</ng-container></a>
+  @if (filing(); as f) {
+    <h1 data-testid="title">{{ name(f) }}</h1>
+    <p><ng-container i18n="@@view.saved">Gespeichert am</ng-container> {{ f.createdAtUtc | date: 'dd.MM.yyyy, HH:mm' }} <ng-container i18n="@@view.clock">Uhr</ng-container></p>
+  }
+</div>
+
+@if (error(); as e) {
+  <div class="banner error" role="alert" data-testid="error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
+}
+
+@if (filing(); as f) {
+  @if (f.dataChanged) {
+    <div class="banner warn" data-testid="changed"><mat-icon>update</mat-icon>
+      <span class="grow" i18n="@@view.changed">Seit dem Speichern sind neue Daten für {{ f.year }} dazugekommen.</span>
+      <a matButton="filled" [routerLink]="['/meldung/neu']" [queryParams]="{ ersetzt: f.id }" data-testid="redo" i18n="@@view.redo">Neu berechnen</a>
+    </div>
+  }
+
+  @if (f.result.isDraft) {
+    <div class="banner warn" data-testid="draft"><mat-icon>edit_note</mat-icon>
+      <span class="grow" i18n="@@view.draft">Entwurf: {{ f.result.findings }} {{ f.result.findings === 1 ? 'Punkt ist' : 'Punkte sind' }} noch offen. Kläre sie, bevor du die Unterlagen abgibst.</span>
+      <a matButton="filled" routerLink="/meldung/neu" [queryParams]="{ ersetzt: f.id, schritt: 'pruefen' }" data-testid="to-review" i18n="@@view.toReview">Punkte klären</a>
+    </div>
+  } @else {
+    <div class="banner ok" data-testid="final"><mat-icon>check_circle</mat-icon>
+      <span class="grow">
+        @if (justSaved()) { <ng-container i18n="@@view.justSaved">Gespeichert.</ng-container>&ngsp;}
+        <ng-container i18n="@@view.next">Alles geklärt. Deine Steuererklärung übernimmt die Zahlen von selbst.</ng-container>
+      </span>
+      <a [matButton]="justSaved() ? 'filled' : 'text'" routerLink="/steuererklaerung" data-testid="to-return" i18n="@@view.toReturn">Zur Steuererklärung</a>
+    </div>
+  }
+
+  <section class="panel">
+    @if (summary(); as s) { <ks-tax-summary [data]="s" [status]="false" /> }
+  </section>
+
+  <section class="panel downloads">
+    <h2 i18n="@@view.download">Unterlagen fürs Finanzamt</h2>
+    <p class="sub" i18n="@@view.downloadSub">Das Paket enthält alles, was das Finanzamt zum Nachvollziehen braucht. Meist genügt der Report als PDF, den Rest hebst du auf.</p>
+    <div class="row">
+      <a matButton="filled" [href]="url('zip')" download data-testid="zip"><mat-icon>folder_zip</mat-icon> <ng-container i18n="@@view.zip">Alles als Paket (ZIP)</ng-container></a>
+      <a matButton="outlined" [href]="url('pdf')" download data-testid="pdf"><mat-icon>picture_as_pdf</mat-icon> <ng-container i18n="@@view.pdf">Report (PDF)</ng-container></a>
+    </div>
+    <details class="more" data-testid="single-files">
+      <summary i18n="@@view.single">Inhalt des Pakets und einzelne Dateien</summary>
+      <p class="muted" i18n="@@view.content">
+        Anschreiben, Report mit jeder einzelnen Veräußerung, Kursnachweis und Rechenweg, ein Nachweis je Konto, Excel- und CSV-Tabellen und die unveränderten
+        Originaldateien mit Prüfsummen.
+      </p>
+      <ul class="files">
+        <li><span i18n="@@view.sheet">Alle Tabellen</span>
+          <a matButton [href]="url('xlsx')" download data-testid="xlsx">Excel</a>
+          <a matButton [href]="url('csv')" download data-testid="csv">CSV</a></li>
+        @for (a of accounts(); track a.accountId) {
+          <li><span><ng-container i18n="@@view.proof">Nachweis</ng-container> {{ a.account }}</span>
+            <a matButton [href]="url('pdf', a.accountId)" download [attr.data-testid]="'account-pdf-' + a.account">PDF</a>
+            <a matButton [href]="url('xlsx', a.accountId)" download [attr.data-testid]="'account-xlsx-' + a.account">Excel</a></li>
+        }
+      </ul>
+    </details>
+  </section>
+
+  <div class="row end">
+    <button matButton type="button" class="danger" (click)="remove(f)" data-testid="delete"><mat-icon>delete</mat-icon> <ng-container i18n="@@view.delete">Löschen</ng-container></button>
+    <a matButton="outlined" routerLink="/meldung/neu" [queryParams]="{ ersetzt: f.id }" data-testid="edit"><mat-icon>edit</mat-icon> <ng-container i18n="@@view.edit">Bearbeiten</ng-container></a>
+  </div>
+}

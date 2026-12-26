@@ -1,0 +1,76 @@
+@let r = result();
+<div class="result" data-testid="sync-result">
+  <p class="summary">
+    <mat-icon class="ok">check_circle</mat-icon>
+    <span>
+      <strong>{{ r.import.new }}</strong> <ng-container i18n="@@sync.new"> neue Buchungen</ng-container>
+      <span class="muted"> · {{ r.import.duplicates }} <ng-container i18n="@@sync.dups">schon vorhanden</ng-container></span>
+      @if (r.import.needsReview > 0) {
+        <span class="muted"> · {{ r.import.needsReview }} <ng-container i18n="@@sync.review">zur Prüfung</ng-container></span>
+      }
+    </span>
+  </p>
+
+  @if (r.failedSections.length > 0) {
+    <div class="banner warn" data-testid="failed-sections">
+      <mat-icon>sync_problem</mat-icon>
+      <span class="grow"><ng-container i18n="@@sync.failed">Diese Bereiche konnte {{ exchange() }} nicht liefern:</ng-container> {{ r.failedSections.join(', ') }}</span>
+    </div>
+  }
+  @for (w of r.warnings; track $index) {
+    <div class="banner warn"><mat-icon>info</mat-icon><span class="grow">{{ w }}</span></div>
+  }
+
+  @if (r.balanceCheckSkipped) {
+    <p class="muted">{{ r.balanceCheckSkipped }}</p>
+  } @else if (rows().length === 0) {
+    <p class="summary" data-testid="balanced">
+      <mat-icon class="ok">check_circle</mat-icon>
+      <span i18n="@@sync.balanced">Dein Bestand bei {{ exchange() }} stimmt mit der App überein.</span>
+    </p>
+  } @else {
+    <section class="compare">
+      <h4 i18n="@@sync.compareTitle">Bestand passt noch nicht ganz</h4>
+      <p class="muted" data-testid="balance-reason" i18n="@@sync.compareReason">
+        Bei diesen Coins hast du bei {{ exchange() }} eine andere Menge, als sich aus den gespeicherten Buchungen ergibt.
+      </p>
+      @if (limited()) {
+        <p class="muted" data-testid="limited-reason" i18n="@@sync.compareLimited">
+          Meist fehlen ältere Buchungen, weil {{ exchange() }} über die Anbindung nur die letzten 90 Tage liefert. Lade deine älteren Exporte oben hoch und
+          rufe danach erneut ab.
+        </p>
+      }
+      <div class="table-wrap">
+        <table class="data" data-testid="mismatches">
+          <thead>
+            <tr>
+              <th i18n="@@sync.coin">Coin</th>
+              <th class="num" i18n="@@sync.atBitget">Bei {{ exchange() }}</th>
+              <th class="num" i18n="@@sync.inApp">In der App</th>
+              <th class="num" i18n="@@sync.diff">Unterschied</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of visible(); track m.symbol) {
+              <tr>
+                <td><strong>{{ m.symbol }}</strong></td>
+                <td class="num">{{ m.exchange | number: '1.0-8' }}</td>
+                <td class="num">{{ m.app | number: '1.0-8' }}</td>
+                <td class="num diff">
+                  {{ m.amount | number: '1.0-8' }} {{ m.symbol }}
+                  @if (m.missing) { <ng-container i18n="@@sync.missing">fehlen in der App</ng-container> }
+                  @else { <ng-container i18n="@@sync.surplus">zu viel in der App</ng-container> }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (visible().length < rows().length) {
+        <button matButton type="button" (click)="all.set(true)" data-testid="show-all">
+          <mat-icon>expand_more</mat-icon> <ng-container i18n="@@sync.showAll">Alle {{ rows().length }} Coins anzeigen</ng-container>
+        </button>
+      }
+    </section>
+  }
+</div>

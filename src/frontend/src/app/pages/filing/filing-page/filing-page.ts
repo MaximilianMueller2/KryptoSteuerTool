@@ -1,0 +1,63 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { KsApi, errorMessage } from '../../../core/api/ks-api';
+import { OverviewStore } from '../../../core/stores/overview-store';
+import { FilingDetail } from '../../../core/api/models';
+import { reportName } from '../report-name';
+import { SummaryData, TaxSummary } from '../tax-summary/tax-summary';
+
+/** Ein gespeicherter Krypto-Report: Stand, Ergebnis, Unterlagen zum Herunterladen. */
+@Component({
+  selector: 'ks-filing-page',
+  imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, TaxSummary],
+  templateUrl: './filing-page.html',
+  styleUrl: './filing-page.scss',
+})
+export class FilingPage {
+  private readonly api = inject(KsApi);
+  private readonly router = inject(Router);
+  private readonly store = inject(OverviewStore);
+  private readonly route = inject(ActivatedRoute);
+
+  protected readonly filing = signal<FilingDetail | null>(null);
+  protected readonly error = signal<string | null>(null);
+  protected readonly justSaved = signal(this.route.snapshot.queryParamMap.has('neu'));
+
+  protected readonly name = reportName;
+
+  protected readonly summary = computed<SummaryData | null>(() => {
+    const f = this.filing();
+    if (!f) return null;
+    return {
+      year: f.year, label: reportName(f), taxpayerName: f.taxpayerName, request: f.request,
+      summary: f.result.summary, byAccount: f.result.byAccount, findings: f.result.findings, isDraft: f.result.isDraft,
+    };
+  });
+
+  constructor() {
+    const id = this.route.snapshot.paramMap.get('id') ?? '';
+    this.api.filing(id).subscribe({ next: (f) => this.filing.set(f), error: (e: unknown) => this.error.set(errorMessage(e)) });
+  }
+
+  /** Konten mit Buchungen im Jahr – für jedes gibt es einen eigenen Nachweis. */
+  protected readonly accounts = computed(() =>
+    (this.filing()?.result.byAccount ?? []).filter((a) => a.disposals > 0 || a.incomes > 0 || a.futuresRecords > 0));
+
+  protected url(format: 'pdf' | 'xlsx' | 'csv' | 'zip', accountId?: string): string {
+    return this.api.filingReportUrl(this.filing()!.id, format, accountId);
+  }
+
+  protected remove(f: FilingDetail): void {
+    if (!confirm(`„${reportName(f)}“ löschen? Deine importierten Daten bleiben erhalten.`)) return;
+    this.api.deleteFiling(f.id).subscribe({
+      next: () => {
+        this.store.refresh();
+        void this.router.navigate(['/']);
+      },
+      error: (e: unknown) => this.error.set(errorMessage(e)),
+    });
+  }
+}
