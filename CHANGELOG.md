@@ -28,6 +28,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Hinzugefügt
 
+- KI-Analyse (`/markt/ki`, `/api/ai`): Claude liest mit deinem eigenen Schlüssel die Marktdaten der App, sucht im Web nach aktuellen Ereignissen und schätzt drei Szenarien für 90 Tage, neben der reinen Kursstatistik.
+  Startet nur auf Knopfdruck, zeigt vorher den gesendeten Text und nachher den Verbrauch, und vergleicht nach 90 Tagen mit dem, was geschah. Siehe `docs/13-ki-analyse.md`.
 - Seite „Prognose“ im Reiter „Markt“: wahrscheinliche Kursspannen für 30, 90 und 365 Tage, Chancen für einzelne Kursmarken, Elliott-Wellen nach festen Regeln und Chartmuster.
   Zu jeder Methode steht, wie oft sie bisher richtig lag; siehe `docs/12-prognose.md`.
 - Reiter „Markt“: Lage für Bitcoin aus Käufen großer Anleger, Bewertung, Stimmung, Geldpolitik, US-Wirtschaft und Konjunkturzyklus, Aktienmarkt, Bitcoin-Dominanz und Altcoin-Season,

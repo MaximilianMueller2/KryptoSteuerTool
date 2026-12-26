@@ -1,0 +1,54 @@
+<header class="page-head">
+  <h1 i18n="@@ai.title">KI-Analyse</h1>
+  <p i18n="@@ai.intro">Eine KI liest die Marktdaten dieser App, sucht im Web nach aktuellen Ereignissen und schätzt die nächsten 90 Tage ein. Sie kann sich irren, auch wenn sie sicher klingt. Das ist keine Anlageempfehlung.</p>
+</header>
+<ks-market-tabs />
+
+@if (error(); as e) {
+  <div class="banner error" role="alert"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span><button matButton type="button" (click)="load()" i18n="@@app.retry">Erneut versuchen</button></div>
+}
+@if (view(); as v) {
+  @if (!v.hasKey) {
+    <ks-ai-key (saved)="load()" />
+  } @else {
+    <section class="panel">
+      <h2 i18n="@@ai.new">Neue Analyse</h2>
+      @if (v.running) {
+        <p role="status" i18n="@@ai.running" data-testid="ai-running">Die KI arbeitet. Das dauert meist einige Minuten; du kannst die Seite so lange verlassen.</p>
+        <mat-progress-bar mode="indeterminate" aria-label="Analyse läuft" i18n-aria-label="@@ai.runningLabel" />
+      } @else {
+        @if (v.error) { <div class="banner warn" role="alert" data-testid="ai-error"><mat-icon>warning</mat-icon><span class="grow">{{ v.error }}</span></div> }
+        <div class="row">
+          <button matButton="filled" type="button" (click)="start()" data-testid="ai-start"><mat-icon>auto_awesome</mat-icon> <ng-container i18n="@@ai.start">Analyse erstellen</ng-container></button>
+          <span class="muted small grow" i18n="@@ai.price">Kostet bei Anthropic grob geschätzt 0,20 bis 1 $. Den Verbrauch siehst du danach bei der Analyse.</span>
+        </div>
+      }
+      <details class="more" (toggle)="showInput($any($event.target).open)" data-testid="ai-input">
+        <summary i18n="@@ai.what">Was wird gesendet?</summary>
+        <p i18n="@@ai.whatText">Nur der Text unten: öffentliche Marktdaten und der Auftrag. Deine Konten, Bestände, Buchungen und dein Name gehören nicht dazu. Anthropic bewahrt Anfragen bei diesem Modell bis zu 30 Tage auf. Lehnt das Modell eine Anfrage ab, springt automatisch ein anderes von Anthropic ein; welches geantwortet hat, steht bei der Analyse.</p>
+        @if (input(); as i) { <pre tabindex="0">{{ i.instructions }}
+
+{{ i.input }}</pre> }
+      </details>
+      <button matButton class="remove" type="button" [disabled]="v.running" (click)="removeKey()" data-testid="remove-key" i18n="@@ai.removeKey">Schlüssel entfernen</button>
+    </section>
+  }
+
+  @if (latest(); as a) {
+    <section class="panel" data-testid="ai-latest">
+      <h2><ng-container i18n="@@ai.latest">Analyse vom</ng-container> {{ a.createdAtUtc | date: 'dd.MM.yyyy' }}</h2>
+      <ks-ai-report [analysis]="a" (removed)="remove(a)" />
+    </section>
+  }
+  @if (older().length > 0) {
+    <section class="panel" data-testid="ai-older">
+      <h2 i18n="@@ai.older">Frühere Analysen</h2>
+      @if (record(); as r) { <p class="sub" data-testid="ai-record">{{ r }}</p> }
+      @for (a of older(); track a.id) {
+        <details class="more"><summary>{{ a.createdAtUtc | date: 'dd.MM.yyyy, HH:mm' }}</summary><ks-ai-report [analysis]="a" (removed)="remove(a)" /></details>
+      }
+    </section>
+  }
+} @else if (!error()) {
+  <mat-progress-bar mode="indeterminate" aria-label="KI-Analyse wird geladen" i18n-aria-label="@@ai.loading" />
+}

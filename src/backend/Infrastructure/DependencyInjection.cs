@@ -63,6 +63,7 @@ public static class DependencyInjection
         services.AddScoped<IReportStore>(sp => sp.GetRequiredService<EfTaxStore>());
         services.AddScoped<KryptoSteuer.Application.Bitcoin.IMarketSeriesStore, EfMarketSeriesStore>();
         services.AddScoped<KryptoSteuer.Application.Wealth.IWealthStore, EfWealthStore>();
+        services.AddScoped<KryptoSteuer.Application.Ai.IAiStore, EfAiStore>();
         return services;
     }
 }
