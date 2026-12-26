@@ -328,3 +328,36 @@ internal sealed class AiAnalysisConfiguration : IEntityTypeConfiguration<AiAnaly
         b.HasIndex(x => x.CreatedAtUtc);
     }
 }
+
+internal sealed class SocialAccountConfiguration : IEntityTypeConfiguration<SocialAccount>
+{
+    public void Configure(EntityTypeBuilder<SocialAccount> b)
+    {
+        b.Property(x => x.Handle).HasMaxLength(15);
+        b.Property(x => x.UserId).HasMaxLength(32);
+        b.Property(x => x.Name).HasMaxLength(200);
+        b.Property(x => x.LastPostId).HasMaxLength(32);
+        b.Property(x => x.Error).HasMaxLength(200);
+        b.HasIndex(x => x.Handle).IsUnique();
+    }
+}
+
+internal sealed class SocialPostConfiguration : IEntityTypeConfiguration<SocialPost>
+{
+    public void Configure(EntityTypeBuilder<SocialPost> b)
+    {
+        b.Property(x => x.Id).HasMaxLength(32);
+        b.HasIndex(x => x.AtUtc);
+        b.HasOne<SocialAccount>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class SocialDayConfiguration : IEntityTypeConfiguration<SocialDay>
+{
+    public void Configure(EntityTypeBuilder<SocialDay> b) => b.HasKey(x => x.Day);
+}
+
+internal sealed class SocialSettingsConfiguration : IEntityTypeConfiguration<SocialSettings>
+{
+    public void Configure(EntityTypeBuilder<SocialSettings> b) => b.Property(x => x.Id).ValueGeneratedNever();
+}

@@ -7,48 +7,63 @@ public sealed record AiScenario(string Direction, int Probability, string Reason
 /// <param name="Effect">good, neutral oder bad für den Bitcoin-Kurs.</param>
 public sealed record AiDriver(string Topic, string Effect, string Text);
 public sealed record AiEvent(string When, string What);
-/// <param name="Url">Nur Adressen, die in den Suchtreffern der KI vorkamen; sonst <c>null</c>.</param>
+/// <param name="Url">Nur Adressen, die in den Suchtreffern der KI oder unter den mitgegebenen Beiträgen vorkamen; sonst <c>null</c>.</param>
 public sealed record AiNews(string Text, string? Url);
 
+/// <summary>Kursspanne in USD: zu 80 % zwischen <paramref name="Low"/> und <paramref name="High"/>.</summary>
+/// <param name="Reason">Warum die KI von der Rechnung der App abweicht; <c>null</c> bei der App selbst.</param>
+public sealed record AiRange(int Days, double Low, double Middle, double High, string? Reason);
+
+/// <summary>Was die KI an der Rechnung der App ändern würde.</summary>
+public sealed record AiCorrection(string Topic, string App, string Ai, string Reason);
+
+/// <summary>Urteil der KI über eine Zone oder ein Muster der Chartanalyse.</summary>
+/// <param name="Verdict">supports (spricht dafür), open oder doubts (spricht dagegen).</param>
+public sealed record AiSignal(string Name, string Timeframe, string Verdict, string Reason);
+
+/// <param name="Ranges">Von der KI korrigierte Spannen; unplausible fehlen. Bei Analysen vor Dezember 2026 <c>null</c>, ebenso die beiden folgenden.</param>
 public sealed record AiReport(
-    string Summary, IReadOnlyList<AiScenario> Scenarios, IReadOnlyList<AiDriver> Drivers, string Chart, IReadOnlyList<string> Risks, IReadOnlyList<AiEvent> Events, IReadOnlyList<AiNews> News);
+    string Summary, IReadOnlyList<AiScenario> Scenarios, IReadOnlyList<AiDriver> Drivers, string Chart, IReadOnlyList<string> Risks, IReadOnlyList<AiEvent> Events, IReadOnlyList<AiNews> News,
+    IReadOnlyList<AiRange>? Ranges = null, IReadOnlyList<AiCorrection>? Corrections = null, IReadOnlyList<AiSignal>? Signals = null);
 
-public sealed record AiUsage(long Input, long Output, long CacheRead, long CacheWrite, long Searches)
-{
-    public static AiUsage None { get; } = new(0, 0, 0, 0, 0);
+/// <summary>Verbrauch in Token, samt Zwischenspeicher und Denken, und Zahl der Websuchen.</summary>
+public sealed record AiUsage(long Input, long Output, long Searches);
 
-    public static AiUsage operator +(AiUsage a, AiUsage b) =>
-        new(a.Input + b.Input, a.Output + b.Output, a.CacheRead + b.CacheRead, a.CacheWrite + b.CacheWrite, a.Searches + b.Searches);
+public sealed record AiSource(string Title, string Url);
+public sealed record AiModel(string Id, string Name);
+public sealed record AiQuestion(string ApiKey, string Model, string Instructions, string Input, string Schema);
 
-    /// <summary>Listenpreise von Claude Opus 5.6 je Million Token und je Websuche, Stand Dezember 2026. Rabatte und ein einspringendes anderes Modell sind nicht berücksichtigt.</summary>
-    public decimal CostUsd => (Input * 4m + Output * 20m + CacheRead * 0.2m + CacheWrite * 5m) / 1_000_000m + Searches * 0.01m;
-}
-
-/// <param name="Sources">Alle Adressen aus den Suchtreffern.</param>
-public sealed record AiReply(string Json, string Model, AiUsage Usage, IReadOnlySet<string> Sources);
+/// <param name="CostUsd"><c>null</c>, wenn der Anbieter keine verlässliche Preisliste liefert.</param>
+/// <param name="Sources">Treffer der Websuche.</param>
+/// <param name="Queries">Suchanfragen, die die KI gestellt hat.</param>
+public sealed record AiReply(string Json, string Model, AiUsage Usage, decimal? CostUsd, IReadOnlyList<AiSource> Sources, IReadOnlyList<string> Queries);
 
 /// <summary>Verständliche Meldung für die Oberfläche, nie mit Schlüssel oder Anfrage.</summary>
-public sealed class AiException(string message, AiUsage? usage = null, Exception? inner = null) : Exception(message, inner)
+public sealed class AiException(string message, decimal? costUsd = null, Exception? inner = null) : Exception(message, inner)
 {
-    public AiUsage Usage { get; } = usage ?? AiUsage.None;
+    public decimal? CostUsd { get; } = costUsd;
 }
 
-/// <summary>Port: KI-Dienst. Übergeben werden nur Marktdaten.</summary>
+/// <summary>Port: KI-Dienst. Übergeben werden nur öffentliche Daten.</summary>
 public interface IAiAnalyst
 {
-    /// <summary>Prüft den Schlüssel mit einer kostenlosen Abfrage.</summary>
+    /// <summary>Kennung in Adressen und unter der der Schlüssel gespeichert ist.</summary>
+    string Id { get; }
+    string Name { get; }
+
+    /// <summary>Meldung, wenn die Eingabe offensichtlich kein Schlüssel dieses Dienstes ist; sonst <c>null</c>.</summary>
+    string? Reject(string apiKey);
+
+    /// <summary>Auswählbare Modelle, das empfohlene zuerst. Kostenlos, prüft damit auch den Schlüssel.</summary>
     /// <exception cref="AiException">Schlüssel abgelehnt oder Dienst nicht erreichbar.</exception>
-    Task CheckAsync(string apiKey, CancellationToken cancellationToken);
+    Task<IReadOnlyList<AiModel>> ModelsAsync(string apiKey, CancellationToken cancellationToken);
 
     /// <exception cref="AiException">Keine verwertbare Antwort.</exception>
-    Task<AiReply> AskAsync(string apiKey, string instructions, string input, string schema, CancellationToken cancellationToken);
+    Task<AiReply> AskAsync(AiQuestion question, CancellationToken cancellationToken);
 }
 
 public interface IAiStore
 {
-    Task<string?> EncryptedKeyAsync(CancellationToken cancellationToken);
-    /// <param name="encrypted"><c>null</c> löscht den Schlüssel.</param>
-    Task SaveKeyAsync(string? encrypted, DateTimeOffset at, CancellationToken cancellationToken);
     /// <summary>Neueste zuerst.</summary>
     Task<IReadOnlyList<AiAnalysis>> ListAsync(CancellationToken cancellationToken);
     Task AddAsync(AiAnalysis analysis, CancellationToken cancellationToken);
@@ -58,9 +73,23 @@ public interface IAiStore
 /// <param name="Change">Veränderung des Kurses nach 90 Tagen in Prozent.</param>
 public sealed record AiOutcome(string Direction, double Change);
 
-/// <param name="Base">Wahrscheinlichkeiten allein aus der Kursschwankung (`PriceOutlook`), zum Vergleich.</param>
-/// <param name="Outcome">Was nach 90 Tagen wirklich geschah; <c>null</c>, solange sie nicht vergangen sind.</param>
-public sealed record AiAnalysisView(Guid Id, DateTimeOffset CreatedAtUtc, string Model, DateOnly Day, double Price, decimal CostUsd, AiReport Report, AiBase? Base, AiOutcome? Outcome);
+/// <summary>Kurs am Ende eines Zeitraums und ob er in der Spanne lag.</summary>
+public sealed record AiCheck(int Days, double Price, bool AiInside, bool AppInside);
+
+/// <summary>Bilanz eines Anbieters über alle abgelaufenen Spannen, neben der Rechnung der App für dieselben Tage.</summary>
+/// <param name="AiError">Mittlere Abweichung der Mitte vom späteren Kurs, als Anteil.</param>
+public sealed record AiRecord(string Provider, int Checks, int AiInside, int AppInside, double AiError, double AppError);
+
 public sealed record AiBase(double Up, double Sideways, double Down);
 
-public sealed record AiView(bool HasKey, bool Running, string? Error, IReadOnlyList<AiAnalysisView> Analyses);
+/// <param name="Base">Wahrscheinlichkeiten allein aus der Rechnung der App, zum Vergleich.</param>
+/// <param name="AppRanges">Spannen der App zum Zeitpunkt der Analyse.</param>
+/// <param name="Outcome">Was nach 90 Tagen wirklich geschah; <c>null</c>, solange sie nicht vergangen sind.</param>
+/// <param name="Posts">So viele Beiträge von X gingen mit.</param>
+public sealed record AiAnalysisView(
+    Guid Id, DateTimeOffset CreatedAtUtc, string Provider, string Model, DateOnly Day, double Price, decimal? CostUsd, AiUsage? Usage, AiReport Report, AiBase Base, IReadOnlyList<AiRange> AppRanges,
+    IReadOnlyList<AiCheck> Checks, AiOutcome? Outcome, IReadOnlyList<AiSource> Sources, IReadOnlyList<string> Queries, int Posts);
+
+public sealed record AiProviderView(string Id, string Name, bool HasKey);
+/// <param name="Posts">So viele Beiträge von X könnten gerade mitgehen; <c>null</c>, wenn X nicht verbunden ist.</param>
+public sealed record AiView(IReadOnlyList<AiProviderView> Providers, int? Posts, bool Running, string? Error, IReadOnlyList<AiAnalysisView> Analyses, IReadOnlyList<AiRecord> Records);

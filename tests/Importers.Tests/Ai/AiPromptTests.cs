@@ -3,6 +3,7 @@ using KryptoSteuer.Application.Ai;
 using KryptoSteuer.Application.Bitcoin;
 using KryptoSteuer.Application.Charting;
 using KryptoSteuer.Application.Market;
+using KryptoSteuer.Application.Social;
 
 namespace KryptoSteuer.Importers.Tests.Ai;
 
@@ -10,7 +11,11 @@ namespace KryptoSteuer.Importers.Tests.Ai;
 public class AiPromptTests
 {
     private static readonly DateOnly Start = new(2026, 1, 1);
-    private static readonly AiUsage Used = new(1_000_000, 100_000, 0, 0, 3);
+    private static readonly AiUsage Used = new(1_000_000, 100_000, 3);
+
+    /// <summary>Rechnung der App: 80.000 bis 125.000, Mitte 100.000.</summary>
+    private static readonly AiRange[] App = [.. AiPrompt.RangeDays.Select(d => new AiRange(d, 80_000, 100_000, 125_000, null))];
+    private const string Post = "https://x.com/WatcherGuru/status/1";
 
     private static ForecastView Forecast()
     {
@@ -31,7 +36,7 @@ public class AiPromptTests
         [new("vix", "stocks", "VIX", "15", "Ruhig, bei 15", 1, new(0.5, "25", "16"), "Erklärung", new(90, 0.7, 0.6, 9, false)), new("debt", "economy", "Schulden", "122 %", "36 Bio. $", null, null, "Erklärung", null)],
         null, new(1000, [new("Groß", "US", 500)]), [new("Ungeprüfte Schlagzeile", "https://x.example", "x", DateTimeOffset.UnixEpoch)], [], false, [], [], []);
 
-    private static string Answer(string directions = "up,sideways,down", string probabilities = "50,30,20") => JsonSerializer.Serialize(new
+    private static string Answer(string directions = "up,sideways,down", string probabilities = "50,30,20", object[]? ranges = null) => JsonSerializer.Serialize(new
     {
         summary = "Ruhige Lage.",
         scenarios = directions.Split(',').Zip(probabilities.Split(','), (d, p) => new { direction = d, probability = int.Parse(p), reason = "r", trigger = "t" }),
@@ -39,17 +44,26 @@ public class AiPromptTests
         chart = "c",
         risks = new[] { "r" },
         events = Array.Empty<object>(),
-        news = new[] { new { text = "belegt", url = "https://a.example/1" }, new { text = "erfunden", url = "https://b.example/1" }, new { text = "Falle", url = "javascript:alert(1)" } },
+        ranges = ranges ?? [Range(7), Range(30), Range(90)],
+        corrections = new[] { new { topic = "Zinsen", app = "a", ai = "b", reason = "r" } },
+        signals = new[] { new { name = "Falling Wedge", timeframe = "4h", verdict = "supports", reason = "r" }, new { name = "x", timeframe = "4h", verdict = "kaufen", reason = "r" } },
+        news = new[] { new { text = "Beitrag", url = Post }, new { text = "belegt", url = "https://a.example/1" }, new { text = "erfunden", url = "https://b.example/1" }, new { text = "Falle", url = "javascript:alert(1)" } },
     });
 
-    private static AiReport Read(string json) => AiPrompt.Read(new(json, "m", Used, new HashSet<string> { "https://a.example/1", "javascript:alert(1)" }));
+    private static object Range(int days, double low = 85_000, double middle = 102_000, double high = 120_000) => new { days, low, middle, high, reason = "r" };
+
+    private static AiReport Read(string json) => AiPrompt.Read(new(json, "m", Used, 1.5m, [new("A", "https://a.example/1"), new("B", "javascript:alert(1)")], []), App, [Post]);
 
     [Fact]
     public void Eingabe_nennt_Kurs_Grundwahrscheinlichkeit_Signale_und_ihre_Verlaesslichkeit()
     {
-        var text = AiPrompt.Input(Forecast(), Market(), new(100_000, default, default, [new(90_000, 90_500, 25_000_000, 0)], []), Charts);
+        var text = AiPrompt.Input(Forecast(), Market(), new(100_000, default, default, [new(90_000, 90_500, 25_000_000, 0)], []), Charts,
+            [new("WatcherGuru", "Watcher.Guru", new(2026, 4, 9, 12, 30, 0, TimeSpan.Zero), "JUST IN:\n\n Meldung " + new string('x', 500), Post)], new("claude", 4, 3, 2, 0.05, 0.08));
 
         text.Should().Contain("Stand 10.04.2026").And.Contain("Aktuell 100.000 $").And.Contain("120.000 $ am 20.02.2026, Abstand -16,7 %");
+        text.Should().Contain("In 7 Tagen: zu 80 % zwischen 100.000 $ und 100.000 $, Mitte 100.000 $.\n");
+        text.Should().Contain("Von 4 abgelaufenen Spannen enthielten deine 3 den späteren Kurs, die der App 2. Deine Mitte lag im Schnitt 5 % daneben, die der App 8 %.");
+        text.Should().Contain("- @WatcherGuru, 09.04.2026 12:30 UTC, https://x.com/WatcherGuru/status/1: „JUST IN: Meldung xxx").And.Contain("x …“").And.NotContain(new string('x', 401));
         text.Should().Contain("Mehr als 10 % höher: 36 %, mehr als 10 % tiefer: 24 %, dazwischen: 40 %");
         text.Should().Contain("Bisheriges Tief: 80.000 $ am 20.02.2026. Es hält ein Jahr lang in 90 % der Verläufe mit Zyklus und in 30 % ohne.");
         text.Should().Contain("Danach Hoch zwischen 01.03.2029 und 01.01.2030, zu 80 % bei 110.000 $ bis 290.000 $, Mitte 170.000 $.");
@@ -70,7 +84,7 @@ public class AiPromptTests
     {
         var schema = JsonDocument.Parse(AiPrompt.Schema).RootElement;
         schema.GetProperty("additionalProperties").GetBoolean().Should().BeFalse();
-        schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()).Should().Equal("summary", "scenarios", "drivers", "chart", "risks", "events", "news");
+        schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()).Should().Equal("summary", "ranges", "corrections", "signals", "scenarios", "drivers", "chart", "risks", "events", "news");
         schema.GetProperty("properties").GetProperty("scenarios").GetProperty("items").GetProperty("properties").GetProperty("direction").GetProperty("enum").GetArrayLength().Should().Be(3);
     }
 
@@ -80,9 +94,31 @@ public class AiPromptTests
         var report = Read(Answer("down,up,sideways", "20,50,28"));
 
         report.Scenarios.Select(s => (s.Direction, s.Probability)).Should().Equal(("up", 51), ("sideways", 29), ("down", 20));
-        report.News.Select(n => n.Url).Should().Equal("https://a.example/1", null, null);
-        report.News.Should().HaveCount(3, "die Meldung bleibt, nur die Adresse fällt weg");
+        report.News.Select(n => n.Url).Should().Equal(Post, "https://a.example/1", null, null);
+        report.News.Should().HaveCount(4, "die Meldung bleibt, nur die Adresse fällt weg");
     }
+
+    [Fact]
+    public void Korrekturen_Urteile_und_Spannen_kommen_an_unbekannte_Urteile_nicht()
+    {
+        var report = Read(Answer());
+
+        report.Ranges!.Select(x => (x.Days, x.Low, x.Middle, x.High)).Should().Equal((7, 85_000, 102_000, 120_000), (30, 85_000, 102_000, 120_000), (90, 85_000, 102_000, 120_000));
+        report.Corrections.Should().ContainSingle().Which.App.Should().Be("a");
+        report.Signals.Should().ContainSingle().Which.Name.Should().Be("Falling Wedge");
+    }
+
+    [Theory]
+    [InlineData(85_000, 130_000, 140_000)] // Mitte außerhalb der Rechnung
+    [InlineData(99_000, 100_000, 101_000)] // unglaubwürdig eng
+    [InlineData(20_000, 100_000, 300_000)] // unglaubwürdig weit
+    [InlineData(120_000, 100_000, 85_000)] // vertauscht
+    [InlineData(-1, 100_000, 120_000)]
+    public void Unplausible_Spannen_fallen_weg_der_Rest_bleibt(double low, double middle, double high) =>
+        Read(Answer(ranges: [Range(7), Range(30, low, middle, high), Range(90), Range(365)])).Ranges!.Select(x => x.Days).Should().Equal(7, 90);
+
+    [Fact]
+    public void Doppelte_Zeitraeume_sind_nicht_eindeutig_und_fallen_weg() => Read(Answer(ranges: [Range(7), Range(7), Range(30)])).Ranges!.Select(x => x.Days).Should().Equal(30);
 
     [Theory]
     [InlineData("up,up,down", "50,30,20")]
@@ -90,16 +126,13 @@ public class AiPromptTests
     [InlineData("up,sideways,down", "50,30,50")]
     [InlineData("up,sideways,down", "110,-20,10")]
     public void Widerspruechliche_Szenarien_werden_verworfen_und_der_Verbrauch_bleibt_bekannt(string directions, string probabilities) =>
-        FluentActions.Invoking(() => Read(Answer(directions, probabilities))).Should().Throw<AiException>().Which.Usage.Should().Be(Used);
+        FluentActions.Invoking(() => Read(Answer(directions, probabilities))).Should().Throw<AiException>().Which.CostUsd.Should().Be(1.5m);
 
     [Theory]
     [InlineData("{\"summary\":\"x\"")]
     [InlineData("{\"summary\":\"x\"}")]
     [InlineData("null")]
     public void Unlesbare_Antwort_wird_verworfen(string json) => FluentActions.Invoking(() => Read(json)).Should().Throw<AiException>();
-
-    [Fact]
-    public void Kosten_folgen_der_Preisliste() => Used.CostUsd.Should().Be(4m + 2m + 0.03m);
 
     [Theory]
     [InlineData(10.1, "up")]

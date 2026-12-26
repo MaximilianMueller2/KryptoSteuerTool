@@ -21,7 +21,6 @@ export const NAV_AREAS: NavArea[] = [
       { path: '/markt', label: 'Lage', id: 'now', exact: true },
       { path: '/markt/indikatoren', label: 'Indikatoren', id: 'indicators' },
       { path: '/markt/prognose', label: 'Prognose', id: 'forecast' },
-      { path: '/markt/ki', label: 'KI-Analyse', id: 'ai' },
     ],
   },
 ];

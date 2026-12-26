@@ -4,13 +4,14 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { AiAnalysis } from '../../../core/api/ai-api';
 import { formatNumber, formatUsd } from '../../../core/charts/scales';
-import { DIRECTIONS, outcomeText } from '../ai-readings';
+import { AiRanges } from '../ai-ranges/ai-ranges';
+import { DIRECTIONS, VERDICTS, outcomeText } from '../ai-readings';
 import { TONES } from '../market-readings';
 
-/** Eine gespeicherte Analyse der KI: Lage, drei Szenarien neben der reinen Kursstatistik, Einflüsse und Quellen. */
+/** Eine gespeicherte Analyse der KI: zuerst, was sie an der Rechnung der App ändert, dann Szenarien, Einflüsse und Quellen. */
 @Component({
   selector: 'ks-ai-report',
-  imports: [DatePipe, MatButtonModule, MatIconModule],
+  imports: [AiRanges, DatePipe, MatButtonModule, MatIconModule],
   templateUrl: './ai-report.html',
   styleUrl: './ai-report.scss',
 })
@@ -22,9 +23,15 @@ export class AiReport {
     ...s, ...DIRECTIONS[s.direction], base: formatNumber(this.analysis().base[s.direction] * 100), happened: this.analysis().outcome?.direction === s.direction,
   })));
   protected readonly drivers = computed(() => this.analysis().report.drivers.map((d) => ({ ...d, ...TONES[d.effect] })));
+  protected readonly signals = computed(() => (this.analysis().report.signals ?? []).map((s) => ({ ...s, title: s.name, ...VERDICTS[s.verdict] })));
   protected readonly outcome = computed(() => outcomeText(this.analysis()));
   protected readonly price = computed(() => formatUsd(this.analysis().price));
-  protected readonly cost = computed(() => formatUsd(this.analysis().costUsd));
+  protected readonly usage = computed(() => {
+    const { costUsd, usage } = this.analysis();
+    if (costUsd !== null) return `Verbrauch laut Preisliste: etwa ${formatUsd(costUsd)}`;
+    return usage ? `Verbrauch: ${formatNumber(usage.input)} Token gelesen, ${formatNumber(usage.output)} geschrieben. Was das kostet, steht in deinem Google-Konto.` : '';
+  });
+  protected readonly searches = computed(() => this.analysis().queries.map((text) => ({ text, url: `https://www.google.com/search?q=${encodeURIComponent(text)}` })));
 
   protected host(url: string): string {
     return new URL(url).hostname.replace(/^www\./, '');

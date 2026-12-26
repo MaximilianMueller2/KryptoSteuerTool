@@ -43,8 +43,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - Bybit: automatischer Abruf über die offizielle API (Spot, Futures, Ein- und Auszahlungen, Umtausch, Zinsen, Live-Kontostand). Ob ein Key zu bybit.eu oder bybit.com gehört, erkennt die App selbst; sie warnt vor Schreibrechten und nennt das Ablaufdatum.
 - Indikatoren in „Bitcoin“ und „Markt“: „Zyklen übereinander“ legt die letzten vier Zyklen übereinander, ab Halving, Tief oder Hoch.
 - „Markt“: Wale und Kleinanleger. Zahl der Bitcoin-Adressen und Bestand je Größenklasse (über 10.000 BTC bis unter 0,01 BTC), Verlauf und Vergleich beider Gruppen (Quelle: Bitview).
-- KI-Analyse (`/markt/ki`, `/api/ai`): Claude liest mit deinem eigenen Schlüssel die Marktdaten der App, sucht im Web nach aktuellen Ereignissen und schätzt drei Szenarien für 90 Tage, neben der reinen Kursstatistik.
-  Startet nur auf Knopfdruck, zeigt vorher den gesendeten Text und nachher den Verbrauch, und vergleicht nach 90 Tagen mit dem, was geschah. Siehe `docs/13-ki-analyse.md`.
+- KI in der Prognose (`/api/ai`): Claude oder Gemini prüft mit deinem eigenen Schlüssel die Rechnung der App, sucht im Web nach aktuellen Ereignissen und korrigiert die Kursspannen für 7, 30 und 90 Tage, mit Begründung.
+  Dazu Urteile zu Zonen und Mustern, drei Szenarien und eine Bilanz, ob die KI oder die App näher am späteren Kurs lag. Kein eigener Reiter mehr; `/markt/ki` leitet weiter.
+- Beiträge von X (`/api/social`, Seite „Lage“): neueste Beiträge ausgewählter Konten wie Watcher Guru über die offizielle Schnittstelle, mit eigenem Schlüssel, Tagesgrenze und Kostenanzeige; auf Wunsch gehen sie an die KI. Migration `SocialPosts`.
 - Seite „Prognose“ im Reiter „Markt“: wahrscheinliche Kursspannen für 30, 90 und 365 Tage, Chancen für einzelne Kursmarken, Elliott-Wellen nach festen Regeln und Chartmuster.
   Zu jeder Methode steht, wie oft sie bisher richtig lag; siehe `docs/12-prognose.md`.
 - Reiter „Markt“: Lage für Bitcoin aus Käufen großer Anleger, Bewertung, Stimmung, Geldpolitik, US-Wirtschaft und Konjunkturzyklus, Aktienmarkt, Bitcoin-Dominanz und Altcoin-Season,

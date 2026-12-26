@@ -16,6 +16,7 @@
   }
   <ks-price-outlook [view]="v" [model]="model()!" />
   <ks-price-ranges [model]="model()!" [price]="v.outlook.price" />
+  <ks-ai-forecast />
   <ks-level-chances [model]="model()!" [price]="v.outlook.price" />
   <ks-market-push />
   <ks-forecast-record [view]="v" />

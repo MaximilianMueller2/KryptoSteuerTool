@@ -22,11 +22,17 @@ public sealed class ClaudeAnalyst(IHttpClientFactory http, IConfiguration config
     /// <summary>So oft wird eine vom Dienst unterbrochene Suche fortgesetzt.</summary>
     private const int MaxResumes = 4;
 
-    public async Task CheckAsync(string apiKey, CancellationToken cancellationToken)
+    public string Id => "claude";
+    public string Name => "Claude";
+
+    public string? Reject(string apiKey) => apiKey.StartsWith("sk-ant-", StringComparison.Ordinal) ? null : "Ein Schlüssel von Anthropic beginnt mit „sk-ant-“.";
+
+    public async Task<IReadOnlyList<AiModel>> ModelsAsync(string apiKey, CancellationToken cancellationToken)
     {
         try
         {
             await Client(apiKey).Models.Retrieve(Model, cancellationToken: cancellationToken);
+            return [new(Model, "Claude Opus 5.6")];
         }
         catch (Exception ex) when (Explain(ex, cancellationToken) is { } message)
         {
@@ -34,12 +40,14 @@ public sealed class ClaudeAnalyst(IHttpClientFactory http, IConfiguration config
         }
     }
 
-    public async Task<AiReply> AskAsync(string apiKey, string instructions, string input, string schema, CancellationToken cancellationToken)
+    public async Task<AiReply> AskAsync(AiQuestion question, CancellationToken cancellationToken)
     {
-        var client = Client(apiKey);
-        var usage = AiUsage.None;
-        var sources = new HashSet<string>();
-        List<BetaMessageParam> messages = [new BetaUserMessageParam { Content = input }];
+        var client = Client(question.ApiKey);
+        var usage = new AiUsage(0, 0, 0);
+        var cost = 0m;
+        var sources = new Dictionary<string, AiSource>();
+        var queries = new List<string>();
+        List<BetaMessageParam> messages = [new BetaUserMessageParam { Content = question.Input }];
         string? container = null;
         try
         {
@@ -47,15 +55,15 @@ public sealed class ClaudeAnalyst(IHttpClientFactory http, IConfiguration config
             {
                 var parameters = new MessageCreateParams
                 {
-                    Model = Model,
+                    Model = question.Model,
                     MaxTokens = MaxTokens,
-                    System = instructions,
+                    System = question.Instructions,
                     Messages = messages,
                     Tools = [new BetaToolUnion(new BetaWebSearchTool20260318 { MaxUses = MaxSearches })],
                     OutputConfig = new BetaOutputConfig
                     {
                         Effort = Effort.Medium,
-                        Format = new BetaJsonOutputFormat { Schema = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(schema)! },
+                        Format = new BetaJsonOutputFormat { Schema = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(question.Schema)! },
                     },
                     // Lehnt das Modell eine Anfrage ab, springt ein von Anthropic empfohlenes ein.
                     Betas = ["server-side-fallback-2026-07-01"],
@@ -64,11 +72,16 @@ public sealed class ClaudeAnalyst(IHttpClientFactory http, IConfiguration config
                 if (container is not null) parameters = parameters with { Container = container };
                 var message = await client.Beta.Messages.CreateStreaming(parameters, cancellationToken).Aggregate();
 
-                usage += new AiUsage(message.Usage.InputTokens, message.Usage.OutputTokens, message.Usage.CacheReadInputTokens ?? 0, message.Usage.CacheCreationInputTokens ?? 0,
-                    message.Usage.ServerToolUse?.WebSearchRequests ?? 0);
+                var (read, written) = (message.Usage.CacheReadInputTokens ?? 0, message.Usage.CacheCreationInputTokens ?? 0);
+                var searches = message.Usage.ServerToolUse?.WebSearchRequests ?? 0;
+                usage = new(usage.Input + message.Usage.InputTokens + read + written, usage.Output + message.Usage.OutputTokens, usage.Searches + searches);
+                cost += Cost(message.Usage.InputTokens, message.Usage.OutputTokens, read, written, searches);
                 foreach (var block in message.Content)
+                {
                     if (block.TryPickWebSearchToolResult(out var search) && search.Content.TryPickBetaWebSearchResultBlocks(out var hits))
-                        sources.UnionWith(hits.Select(h => h.Url));
+                        foreach (var h in hits) sources.TryAdd(h.Url, new(h.Title, h.Url));
+                    if (block.TryPickServerToolUse(out var use) && use.Input.TryGetValue("query", out var query) && query.ValueKind == JsonValueKind.String) queries.Add(query.GetString()!);
+                }
 
                 var reason = message.StopReason?.Raw();
                 if (reason == "pause_turn" && round < MaxResumes)
@@ -79,17 +92,21 @@ public sealed class ClaudeAnalyst(IHttpClientFactory http, IConfiguration config
                     continue;
                 }
 
-                if (reason != "end_turn") throw new AiException(StopMessage(reason), usage);
+                if (reason != "end_turn") throw new AiException(StopMessage(reason), cost);
                 // Vor einer Suche kann schon Text stehen; die Antwort ist der letzte Textblock.
-                var text = message.Content.Select(b => b.Value).OfType<BetaTextBlock>().LastOrDefault()?.Text ?? throw new AiException(StopMessage(null), usage);
-                return new AiReply(text, message.Model.Raw(), usage, sources);
+                var text = message.Content.Select(b => b.Value).OfType<BetaTextBlock>().LastOrDefault()?.Text ?? throw new AiException(StopMessage(null), cost);
+                return new AiReply(text, message.Model.Raw(), usage, cost, [.. sources.Values], queries);
             }
         }
         catch (Exception ex) when (Explain(ex, cancellationToken) is { } message)
         {
-            throw new AiException(message, usage, ex);
+            throw new AiException(message, cost, ex);
         }
     }
+
+    /// <summary>Preisliste von Anthropic, Stand Dezember 2026, in USD je Million Token; eine Suche kostet einen Cent.</summary>
+    internal static decimal Cost(long input, long output, long cacheRead, long cacheWrite, long searches) =>
+        (input * 4m + output * 20m + cacheRead * 0.2m + cacheWrite * 5m) / 1_000_000 + searches * 0.01m;
 
     private AnthropicClient Client(string apiKey)
     {
@@ -130,7 +147,14 @@ public static class AiExtensions
     {
         // Die Antwort kommt über Minuten; die Zeitgrenze setzt das SDK.
         services.AddHttpClient(ClaudeAnalyst.ClientName, c => c.Timeout = Timeout.InfiniteTimeSpan);
+        services.AddHttpClient(GeminiAnalyst.ClientName, (sp, c) =>
+        {
+            var url = sp.GetRequiredService<IConfiguration>()["Ai:GeminiUrl"];
+            c.BaseAddress = new Uri(string.IsNullOrWhiteSpace(url) ? "https://generativelanguage.googleapis.com" : url);
+            c.Timeout = TimeSpan.FromMinutes(15);
+        });
         services.AddSingleton<IAiAnalyst, ClaudeAnalyst>();
+        services.AddSingleton<IAiAnalyst, GeminiAnalyst>();
         return services;
     }
 }
