@@ -7,7 +7,7 @@ import { KsApi, errorMessage } from '../../api/ks-api';
 import { OverviewStore } from '../../api/overview-store';
 import { AccountStats } from '../../api/models';
 import { BatchImport } from '../../accounts/batch-import';
-import { typeIcon } from '../../accounts/account-catalog';
+import { apiOf, typeIcon } from '../../accounts/account-catalog';
 import { FilingDraft } from '../filing-draft';
 
 /** Schritt 1: Jahr wählen und sehen, welche Konten dafür Daten haben; fehlende Exporte lassen sich gleich hier hochladen. */
@@ -105,7 +105,7 @@ export class DataStep {
     return [...new Set([...(this.store.overview()?.years ?? []), now - 3, now - 2, now - 1, now])].sort((a, b) => a - b);
   });
 
-  /** Bitget-Konten mit hinterlegtem API-Key. */
+  /** Konten mit hinterlegtem API-Key. */
   protected readonly configured = signal<Record<string, boolean>>({});
   protected readonly syncing = signal<string | null>(null);
   protected readonly synced = signal<string | null>(null);
@@ -115,10 +115,11 @@ export class DataStep {
     const asked = new Set<string>();
     effect(() => {
       for (const a of this.accounts()) {
-        if (a.platform.toLowerCase() !== 'bitget' || asked.has(a.id)) continue;
+        const provider = apiOf(a.platform)?.key;
+        if (!provider || asked.has(a.id)) continue;
         asked.add(a.id);
         // Ohne Auskunft bleibt nur der Abruf-Knopf weg; hochladen geht trotzdem.
-        this.api.bitgetStatus(a.id).subscribe({ next: (s) => this.configured.update((all) => ({ ...all, [a.id]: s.configured })), error: () => undefined });
+        this.api.connectionStatus(a.id, provider).subscribe({ next: (s) => this.configured.update((all) => ({ ...all, [a.id]: s.configured })), error: () => undefined });
       }
     });
   }
@@ -132,10 +133,12 @@ export class DataStep {
   }
 
   protected sync(a: AccountStats): void {
+    const provider = apiOf(a.platform)?.key;
+    if (!provider) return;
     this.syncing.set(a.id);
     this.synced.set(null);
     this.error.set(null);
-    this.api.syncBitget(a.id).subscribe({
+    this.api.syncAccount(a.id, provider).subscribe({
       next: (r) => {
         this.syncing.set(null);
         const failed = r.failedSections.length > 0 ? ` Nicht abrufbar: ${r.failedSections.join(', ')}.` : '';

@@ -295,12 +295,55 @@ export interface Holding {
   nextTaxFreeFrom: string;
 }
 
-export interface BitgetStatus {
+export interface ConnectionStatus {
   configured: boolean;
   accountType: string | null;
   warnings: string[];
   lastSyncAtUtc: string | null;
   lastSyncSummary: string | null;
+}
+
+/** Börsen, die sich über eine API abrufen lassen. */
+export type ApiProviderKey = 'bitget' | 'bitvavo';
+
+/** Stand einer angebundenen Börse; `error` nennt den Grund, wenn der letzte Abruf gescheitert ist. */
+export interface Connection {
+  accountId: string;
+  account: string;
+  provider: string;
+  providerName: string;
+  running: boolean;
+  lastSyncAtUtc: string | null;
+  error: string | null;
+  newTransactions: number | null;
+}
+
+export interface Connections {
+  running: boolean;
+  accounts: Connection[];
+}
+
+export interface BalanceItem {
+  asset: string;
+  amount: number;
+  eurPrice: number | null;
+  eurValue: number | null;
+}
+
+/** Kontostand direkt von der Börse; `totalEur` enthält nur Coins mit bekanntem Kurs. */
+export interface AccountBalance {
+  accountId: string;
+  atUtc: string;
+  error: string | null;
+  items: BalanceItem[];
+  totalEur: number | null;
+  withoutPrice: string[];
+}
+
+export interface Balances {
+  pricesAtUtc: string | null;
+  eurPrices: Record<string, number>;
+  accounts: AccountBalance[];
 }
 
 export interface BalanceMismatch {
@@ -310,7 +353,7 @@ export interface BalanceMismatch {
   difference: number;
 }
 
-export interface BitgetSyncResult {
+export interface ExchangeSyncResult {
   import: ImportReport;
   failedSections: string[];
   warnings: string[];
@@ -391,7 +434,8 @@ export interface LedgerApi {
   lastSyncAtUtc: string;
   firstFromUtc: string | null;
   coveredUntilUtc: string | null;
-  historyLimitDays: number;
+  /** `null`, wenn die API die ganze Historie liefert. */
+  historyLimitDays: number | null;
 }
 
 /** Datenbestand eines Kontos: alle Buchungen aus Dateien und API-Abrufen, lückenlos bis, zuletzt aktualisiert. */

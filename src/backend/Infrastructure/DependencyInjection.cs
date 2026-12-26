@@ -1,5 +1,5 @@
 using KryptoSteuer.Application.Accounts;
-using KryptoSteuer.Application.Bitget;
+using KryptoSteuer.Application.Exchanges;
 using KryptoSteuer.Application.Health;
 using KryptoSteuer.Application.Imports;
 using KryptoSteuer.Application.Prices;
@@ -53,7 +53,7 @@ public static class DependencyInjection
             });
         services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
 
-        services.AddScoped<IBitgetSyncStore, EfBitgetSyncStore>();
+        services.AddScoped<IExchangeSyncStore, EfExchangeSyncStore>();
         services.AddScoped<KryptoSteuer.Application.Ledger.ILedgerStore, EfLedgerStore>();
         services.AddScoped<KryptoSteuer.Application.TaxReturns.ITaxReturnStore, EfTaxReturnStore>();
         services.AddScoped<EfTaxStore>();

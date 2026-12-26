@@ -48,6 +48,17 @@ public class LedgerCoverageTests
     }
 
     [Fact]
+    public void Eine_API_mit_voller_Historie_braucht_weder_CSV_noch_Frist()
+    {
+        var result = LedgerCoverage.Compute([Api(D(2018, 1, 1), D(2026, 6, 1)), Api(D(2026, 5, 25), D(2026, 12, 24))], null, Now);
+
+        result.State.Should().Be(LedgerState.Complete);
+        result.CompleteUntilUtc.Should().Be(D(2026, 12, 24));
+        result.NextSyncDeadlineUtc.Should().BeNull();
+        result.Hints.Should().BeEmpty();
+    }
+
+    [Fact]
     public void Mehr_als_90_Tage_zwischen_zwei_Abrufen_ergibt_eine_Luecke()
     {
         var result = LedgerCoverage.Compute(

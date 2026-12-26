@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { AccountsPage } from './accounts-page';
 import { BatchImport } from './batch-import';
+import { ConnectionStore } from '../api/connection-store';
 import { OverviewStore } from '../api/overview-store';
 import { AccountLedgerStatus, AccountStats, BatchFileResult } from '../api/models';
 import { el, emptyOverview, flushOverview, setup, text } from '../testing';
@@ -34,7 +35,7 @@ const ledger = (accountId: string, account: string, overrides: Partial<AccountLe
 });
 
 describe('AccountsPage', () => {
-  it('zeigt den Bestand und bietet nur für Bitget-Konten die API-Anbindung an', async () => {
+  it('zeigt den Bestand und bietet die API-Anbindung nur an, wo es eine gibt', async () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();
     http.expectOne('/api/accounts').flush([tr, bitget]);
@@ -50,7 +51,7 @@ describe('AccountsPage', () => {
     expect(text(fixture, 'holdings')).toContain('jetzt');
     expect(text(fixture, 'holdings')).not.toContain('Lots');
     // Zugeklappt, bis man die Anbindung will.
-    expect((el(fixture, 'bitget-api') as HTMLDetailsElement).open).toBe(false);
+    expect((el(fixture, 'api-connection') as HTMLDetailsElement).open).toBe(false);
   });
 
   it('speichert den Key, leert danach das Formular und zeigt Rechte-Warnungen', async () => {
@@ -74,6 +75,8 @@ describe('AccountsPage', () => {
     await fixture.whenStable();
 
     expect(el(fixture, 'api-key')).toBeNull();
+    // Holt die Buchungen gleich mit.
+    http.expectOne((r) => r.method === 'POST' && r.url === '/api/accounts/b1/bitget/sync').flush(syncResult);
     expect(text(fixture, 'configured')).toContain('Unified Trading Account');
     expect(text(fixture, 'key-warning')).toContain('Schreibrecht');
   });
@@ -111,6 +114,86 @@ describe('AccountsPage', () => {
     await fixture.whenStable();
 
     expect(text(fixture, 'error')).toContain('lehnt');
+  });
+
+  const balances = {
+    pricesAtUtc: '2026-12-26T12:00:00Z', eurPrices: { XRP: 2, BTC: 80000 },
+    accounts: [{
+      accountId: 'v1', atUtc: '2026-12-26T12:00:00Z', error: null, totalEur: 40100, withoutPrice: ['NEUCOIN'],
+      items: [{ asset: 'BTC', amount: 0.5, eurPrice: 80000, eurValue: 40000 }, { asset: 'EUR', amount: 100, eurPrice: 1, eurValue: 100 }, { asset: 'NEUCOIN', amount: 7, eurPrice: null, eurValue: null }],
+    }],
+  };
+  const bitvavo = { id: 'v1', name: 'Bitvavo', type: 'Exchange', platform: 'Bitvavo', country: 'NL', subAccount: null, identifier: '4711' };
+
+  it('zeigt den Kontostand der Börse mit Wert, nennt Coins ohne Kurs und bewertet den Bestand', async () => {
+    const { http, create } = setup(AccountsPage);
+    const fixture = create();
+    http.expectOne('/api/accounts').flush([bitvavo]);
+    http.expectOne('/api/tax/holdings').flush([{ ...holding, quantity: 10 }, { ...holding, asset: 'NEUCOIN' }]);
+    http.expectOne('/api/accounts/v1/bitvavo').flush(status(true));
+    http.expectOne('/api/connections/balances').flush(balances);
+    await fixture.whenStable();
+
+    expect(text(fixture, 'balance-total')).toBe('ca. 40.100,00 €');
+    expect(text(fixture, 'balance-unpriced')).toContain('NEUCOIN');
+    const values = [...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="value-now"]')].map((c) => c.textContent!.trim());
+    expect(values).toEqual(['20,00 €', 'kein Kurs']);
+    expect(text(fixture, 'price-note')).toContain('Für die Steuer');
+  });
+
+  it('verlangt bei Bitvavo keine Passphrase', async () => {
+    const { http, create } = setup(AccountsPage);
+    const fixture = create();
+    http.expectOne('/api/accounts').flush([bitvavo]);
+    http.expectOne('/api/tax/holdings').flush([]);
+    http.expectOne('/api/accounts/v1/bitvavo').flush(status(false));
+    await fixture.whenStable();
+
+    expect(el(fixture, 'passphrase')).toBeNull();
+    input(fixture, 'api-key', 'k');
+    input(fixture, 'secret', 's');
+    await fixture.whenStable();
+    (el(fixture, 'save-key') as HTMLButtonElement).click();
+    expect(http.expectOne((r) => r.method === 'PUT' && r.url === '/api/accounts/v1/bitvavo').request.body).toEqual({ apiKey: 'k', secret: 's' });
+  });
+
+  it('lädt nach dem automatischen Abruf neu und zeigt je Konto, wenn er gescheitert ist', async () => {
+    const { http, create } = setup(AccountsPage);
+    const connections = TestBed.inject(ConnectionStore);
+    const connection = (error: string | null) => ({
+      accountId: 'v1', account: 'Bitvavo', provider: 'bitvavo', providerName: 'Bitvavo', running: false, lastSyncAtUtc: null, error, newTransactions: null,
+    });
+    connections.reload();
+    http.expectOne('/api/connections').flush({ running: true, accounts: [connection(null)] });
+    const fixture = create();
+    http.expectOne('/api/accounts').flush([bitvavo]);
+    http.expectOne('/api/tax/holdings').flush([]);
+    http.expectOne('/api/accounts/v1/bitvavo').flush(status(true));
+    await fixture.whenStable();
+
+    connections.reload();
+    http.expectOne('/api/connections').flush({ running: false, accounts: [connection('Bitvavo ist gerade nicht erreichbar.')] });
+    await fixture.whenStable();
+
+    http.expectOne('/api/accounts').flush([bitvavo]);
+    expect(text(fixture, 'connection-error')).toContain('nicht erreichbar');
+  });
+
+  it('nimmt bei Scalable die Depotnummer und erklärt, dass Exporte nötig sind', async () => {
+    const { http, create } = setup(AccountsPage);
+    const fixture = create();
+    http.expectOne('/api/accounts').flush([{ id: 's1', name: 'Scalable', type: 'Broker', platform: 'Scalable Capital', country: 'DE', subAccount: null }]);
+    http.expectOne('/api/tax/holdings').flush([]);
+    await fixture.whenStable();
+
+    expect(text(fixture, 'missing-Scalable')).toBe('Depotnummer ergänzen');
+    expect(text(fixture, 'manual-hint')).toContain('Export');
+    (el(fixture, 'add-account') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    (el(fixture, 'provider-Anderer Broker') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect((el(fixture, 'add-card') as HTMLElement).textContent).toContain('Depotnummer');
+    expect((el(fixture, 'add-card') as HTMLElement).textContent).not.toContain('Kunden-ID');
   });
 
   it('bietet Löschen nur für Konten ohne Buchungen an und lädt danach neu', async () => {

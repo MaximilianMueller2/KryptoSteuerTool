@@ -1,0 +1,46 @@
+using KryptoSteuer.Api.Prices;
+using KryptoSteuer.Application.Exchanges;
+using KryptoSteuer.Importers.Bitget;
+using KryptoSteuer.Importers.Bitvavo;
+
+namespace KryptoSteuer.Api.Exchanges;
+
+public static class ExchangeServiceCollectionExtensions
+{
+    /// <summary>Angebundene Börsen: HTTP-Clients, Abruf-Dienste und automatischer Abruf (abschaltbar). Neue Börse: hier ergänzen.</summary>
+    public static IServiceCollection AddExchanges(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddHttpClient(BitgetClientFactory.HttpClientName, client =>
+        {
+            client.BaseAddress = new Uri("https://api.bitget.com");
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+        services.AddSingleton<IBitgetClientFactory, BitgetClientFactory>();
+        services.AddScoped<BitgetSyncService>();
+        services.AddScoped<IExchangeConnector>(sp => sp.GetRequiredService<BitgetSyncService>());
+
+        services.AddHttpClient(BitvavoClientFactory.HttpClientName, client =>
+        {
+            client.BaseAddress = new Uri("https://api.bitvavo.com");
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+        services.AddSingleton<IBitvavoClientFactory, BitvavoClientFactory>();
+        services.AddScoped<BitvavoSyncService>();
+        services.AddScoped<IExchangeConnector>(sp => sp.GetRequiredService<BitvavoSyncService>());
+
+        services.AddSingleton<ILivePriceSource, BitvavoLivePrices>();
+        services.AddSingleton<ExchangeHub>();
+
+        // EZB-Referenzkurse für die Umrechnung von USD-Stablecoins
+        services.AddHttpClient(EcbRatesClient.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(60));
+        services.AddScoped(sp => new EcbRatesClient(sp.GetRequiredService<IHttpClientFactory>().CreateClient(EcbRatesClient.HttpClientName), configuration));
+
+        services.AddHostedService(sp => ActivatorUtilities.CreateInstance<ExchangeRefreshService>(sp));
+
+        return services;
+    }
+
+    /// <summary>Automatischer Abruf; <c>Bitget:DailySync:Enabled=false</c> aus früheren Versionen gilt weiter.</summary>
+    public static bool AutoRefreshEnabled(IConfiguration configuration) =>
+        configuration.GetValue("Exchanges:AutoRefresh:Enabled", true) && configuration.GetValue("Bitget:DailySync:Enabled", true);
+}
