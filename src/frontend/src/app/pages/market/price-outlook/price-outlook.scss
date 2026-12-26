@@ -1,0 +1,5 @@
+.keys { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 12px; padding: 0; list-style: none; font: var(--mat-sys-body-small); }
+.keys span { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; }
+h3 { margin: 24px 0 4px; font: var(--mat-sys-title-medium); }
+.check { max-width: 80ch; }
+.part { white-space: nowrap; }

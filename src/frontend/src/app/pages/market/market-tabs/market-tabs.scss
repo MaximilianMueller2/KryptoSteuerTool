@@ -1,0 +1,4 @@
+nav { display: flex; gap: 8px; margin: -8px 0 20px; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+a { padding: 10px 16px; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-title-small); text-decoration: none; border-bottom: 3px solid transparent; }
+a:hover { color: var(--mat-sys-on-surface); }
+.active { color: var(--mat-sys-primary); border-bottom-color: var(--mat-sys-primary); }

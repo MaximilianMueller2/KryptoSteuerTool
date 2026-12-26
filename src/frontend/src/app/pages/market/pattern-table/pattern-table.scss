@@ -1,0 +1,10 @@
+.reading { margin: 0 0 12px; }
+th[scope='row'] { color: inherit; }
+.up, .down { display: inline-flex; align-items: center; gap: 4px; }
+.up mat-icon { color: var(--ks-ok); }
+.down mat-icon { color: var(--ks-low); }
+.active { display: inline-block; white-space: nowrap; padding: 2px 8px; border-radius: 8px; background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); font: var(--mat-sys-label-small); }
+.more { margin-top: 12px; }
+.more p, dl { max-width: 80ch; font: var(--mat-sys-body-medium); }
+dt { font-weight: 500; }
+dd { margin: 0 0 8px; }
