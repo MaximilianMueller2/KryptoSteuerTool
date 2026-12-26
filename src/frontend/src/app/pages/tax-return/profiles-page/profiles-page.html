@@ -1,0 +1,98 @@
+<div class="head">
+  <div class="page-head">
+    <h1 i18n="@@profiles.title">Steuererklärung</h1>
+    <p i18n="@@profiles.lead">
+      Trage pro Jahr ein paar Zahlen ein und sieh sofort deine Erstattung. Krypto übernimmt die App aus deinen Konten.
+    </p>
+  </div>
+  <a [matButton]="data()?.profiles?.length ? 'text' : 'filled'" routerLink="/steuererklaerung/profil/neu" class="new" data-testid="new-profile">
+    <mat-icon>add</mat-icon> <ng-container i18n="@@profiles.new">Neues Profil</ng-container>
+  </a>
+</div>
+
+@if (error(); as e) {
+  <div class="banner error" role="alert" data-testid="error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
+}
+
+@if (data(); as d) {
+  @if (d.unassignedAccounts.length) {
+    <div class="banner warn" data-testid="unassigned"><mat-icon>link_off</mat-icon>
+      <span class="grow"><ng-container i18n="@@profiles.unassigned">Noch keinem Profil zugeordnet:</ng-container> {{ names(d.unassignedAccounts) }}.
+        <ng-container i18n="@@profiles.unassigned2">Wähle die Konten im passenden Profil aus.</ng-container></span>
+    </div>
+  }
+  @if (d.profiles.length === 0) {
+    <section class="panel empty" data-testid="empty">
+      <mat-icon>badge</mat-icon>
+      <h2 i18n="@@profiles.emptyTitle">Lege zuerst dein Profil an</h2>
+      <p class="muted" i18n="@@profiles.emptyText">Name, Anschrift, Steuer-ID und IBAN. Das dauert etwa 3 Minuten und muss nur einmal sein.</p>
+    </section>
+  }
+  <div class="cards">
+    @for (p of d.profiles; track p.id) {
+      <article class="card" [attr.data-testid]="'profile-' + p.id">
+        <header>
+          <span class="avatar"><mat-icon>{{ p.kind === 'Company' ? 'domain' : 'person' }}</mat-icon></span>
+          <div class="grow">
+            <h2>{{ p.displayName }}</h2>
+            <span class="muted small">{{ p.kind === 'Company' ? (p.legalForm ?? 'Unternehmen') : 'Privatperson' }}</span>
+          </div>
+          <a matIconButton [routerLink]="['/steuererklaerung/profil', p.id]" aria-label="Profil bearbeiten" i18n-aria-label="@@profiles.edit" data-testid="edit"><mat-icon>edit</mat-icon></a>
+        </header>
+
+        @if (!p.readable) {
+          <div class="banner error"><mat-icon>key_off</mat-icon><span class="grow" i18n="@@profiles.unreadable">Die Angaben lassen sich nicht entschlüsseln, weil der Schlüsselring fehlt.</span></div>
+        } @else {
+          <dl>
+            @if (p.kind === 'Person') { <div><dt i18n="@@profiles.taxId">Steuer-ID</dt><dd data-testid="tax-id">{{ p.maskedTaxId ?? 'fehlt' }}</dd></div> }
+            @if (p.maskedTaxNumber) { <div><dt i18n="@@profiles.taxNumber">Steuernummer</dt><dd>{{ p.maskedTaxNumber }}</dd></div> }
+            @if (p.taxOffice) { <div><dt i18n="@@profiles.office">Finanzamt</dt><dd>{{ p.taxOffice }}</dd></div> }
+            <div><dt i18n="@@profiles.accounts">Konten</dt><dd>{{ p.accounts.length ? names(p.accounts) : 'keine' }}</dd></div>
+          </dl>
+          @if (p.missing.length) {
+            <a class="missing" [routerLink]="['/steuererklaerung/profil', p.id]" data-testid="missing"><mat-icon>info</mat-icon>
+              <span><ng-container i18n="@@profiles.missing">Es fehlt noch:</ng-container> {{ p.missing.join(', ') }}</span></a>
+          }
+        }
+
+        @if (p.kind === 'Company') {
+          <p class="muted small note" data-testid="company-note" i18n="@@profiles.company">
+            Hier verwaltest du Steuernummern und Konten des Unternehmens. Die Steuererklärung für Unternehmen erstellt die App nicht, weil dort andere Regeln gelten.
+          </p>
+        } @else {
+          @if (p.returns.length) {
+            <ul class="returns">
+              @for (r of p.returns; track r.id) {
+                <li>
+                  <a [routerLink]="['/steuererklaerung', r.id]" [attr.data-testid]="'return-' + r.year">
+                    <strong>{{ r.year }}</strong>
+                    @if (r.submittedAtUtc) { <span class="chip ok" i18n="@@profiles.submitted">abgegeben {{ r.submittedAtUtc | date: 'dd.MM.yyyy' }}</span> }
+                    @else { <span class="chip" i18n="@@profiles.inProgress">in Arbeit</span> }
+                    <span class="grow"></span><mat-icon>chevron_right</mat-icon>
+                  </a>
+                </li>
+              }
+            </ul>
+          }
+          @if (p.returns.length && adding() !== p.id) {
+            @if (freeYears(p, d).length) {
+              <button matButton class="another" type="button" (click)="adding.set(p.id)" data-testid="another"><mat-icon>add</mat-icon> <ng-container i18n="@@profiles.another">Weiteres Jahr</ng-container></button>
+            }
+          } @else if (freeYears(p, d).length) {
+            <div class="create">
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label i18n="@@profiles.year">Steuerjahr</mat-label>
+                <mat-select [ngModel]="yearFor(p, d)" (ngModelChange)="pickYear(p.id, $event)" data-testid="year">
+                  @for (y of freeYears(p, d); track y) { <mat-option [value]="y">{{ y }}{{ y === d.years[0] ? ' (Vorschau)' : '' }}</mat-option> }
+                </mat-select>
+              </mat-form-field>
+              <button matButton="filled" type="button" (click)="create(p, yearFor(p, d))" [disabled]="busy()" data-testid="create" i18n="@@profiles.create">Steuererklärung starten</button>
+            </div>
+          }
+        }
+      </article>
+    }
+  </div>
+} @else if (!error()) {
+  <mat-progress-bar mode="indeterminate" />
+}

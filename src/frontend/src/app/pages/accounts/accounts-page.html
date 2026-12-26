@@ -1,0 +1,44 @@
+<div class="page-head">
+  <div class="grow">
+    <h1 i18n="@@accounts.title">Konten</h1>
+    <p i18n="@@accounts.lead">Lade die Exporte deiner Börsen und Broker hoch. Fehlende Konten legt die App dabei selbst an.</p>
+  </div>
+  @if (!adding()) {
+    <button matButton type="button" (click)="adding.set(true)" data-testid="add-account">
+      <mat-icon>add</mat-icon> <ng-container i18n="@@accounts.add">Konto von Hand anlegen</ng-container>
+    </button>
+  }
+</div>
+
+@if (error(); as e) {
+  <div class="banner error" role="alert" data-testid="error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span>
+    <button matIconButton type="button" (click)="error.set(null)" aria-label="Meldung schließen" i18n-aria-label="@@accounts.closeError"><mat-icon>close</mat-icon></button>
+  </div>
+}
+
+@if (adding()) {
+  <section class="card add" data-testid="add-card">
+    <h2 i18n="@@accounts.addTitle">Neues Konto</h2>
+    <ks-account-form [busy]="busy()" (saved)="create($event)" (cancelled)="adding.set(false)" />
+  </section>
+}
+
+@if (!adding()) {
+  <section class="card upload" data-testid="upload-card">
+    <ks-batch-import [accounts]="accounts()" (changed)="reload()" />
+  </section>
+}
+
+<div class="list">
+  @for (account of accounts(); track account.id) {
+    <ks-account-card [account]="account" [stats]="statsOf(account.id)" [ledger]="ledgerOf(account.id)" [balance]="balanceOf(account.id)" (changed)="reload()" (failed)="error.set($event)" />
+  }
+</div>
+
+@if (hasData()) {
+  <div class="go"><a matButton="filled" routerLink="/meldung/neu" data-testid="to-crypto"><ng-container i18n="@@accounts.toCrypto">Weiter: Krypto prüfen</ng-container> <mat-icon iconPositionEnd>arrow_forward</mat-icon></a></div>
+}
+
+@if (holdings().length > 0) {
+  <ks-holdings-table [holdings]="holdings()" [prices]="prices()" />
+}

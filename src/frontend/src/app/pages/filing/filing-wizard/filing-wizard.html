@@ -1,0 +1,60 @@
+<div class="page-head">
+  @if (returnTo) {
+    <a matButton [routerLink]="['/steuererklaerung', returnTo]" class="back" data-testid="back-to-return"><mat-icon>arrow_back</mat-icon> <ng-container i18n="@@wizard.backReturn">Zurück zur Steuererklärung</ng-container></a>
+  } @else {
+    <a matButton routerLink="/" class="back"><mat-icon>arrow_back</mat-icon> <ng-container i18n="@@wizard.back">Start</ng-container></a>
+  }
+  <h1><ng-container i18n="@@wizard.title">Krypto prüfen</ng-container> {{ draft.year() }}</h1>
+</div>
+
+<mat-stepper #stepper class="panel stepper" [orientation]="vertical() ? 'vertical' : 'horizontal'" labelPosition="bottom" [selectedIndex]="start" (selectionChange)="onStep($event)">
+  <ng-template matStepperIcon="edit"><mat-icon>check</mat-icon></ng-template>
+  <ng-template matStepperIcon="done"><mat-icon>check</mat-icon></ng-template>
+  <mat-step i18n-label="@@wizard.s1" label="Jahr und Daten">
+    <ks-data-step #data [uploading]="uploading()" />
+    <div class="nav">
+      @if (data.waiting()) { <span class="muted" data-testid="waiting" i18n="@@wizard.waiting">Übernimm erst die hochgeladenen Dateien oder brich ab.</span> }
+      <button matButton="filled" matStepperNext [disabled]="data.waiting()" data-testid="next-1" i18n="@@wizard.next">Weiter</button>
+    </div>
+  </mat-step>
+  <mat-step i18n-label="@@wizard.s2" label="Prüfen">
+    <ks-review-step [active]="step() === steps.review" (toData)="uploading.set(true); goTo(steps.data)" />
+    <div class="nav">
+      <button matButton matStepperPrevious i18n="@@wizard.prev">Zurück</button>
+      @if (returnTo) {
+        <a matButton="filled" [routerLink]="['/steuererklaerung', returnTo]" data-testid="done-to-return" i18n="@@wizard.doneReturn">Fertig, zur Steuererklärung</a>
+      } @else {
+        <button matButton="filled" matStepperNext data-testid="next-2" i18n="@@wizard.next2">Weiter</button>
+      }
+    </div>
+  </mat-step>
+  <mat-step i18n-label="@@wizard.s3" label="Zusatzangaben">
+    <ks-extras-step />
+    <div class="nav">
+      <button matButton matStepperPrevious i18n="@@wizard.prev2">Zurück</button>
+      <button matButton="filled" matStepperNext data-testid="next-3" i18n="@@wizard.toSummary">Ergebnis ansehen</button>
+    </div>
+  </mat-step>
+  <mat-step i18n-label="@@wizard.s4" label="Ergebnis">
+    @if (busy()) { <mat-progress-bar mode="indeterminate" /> }
+    @if (error(); as e) {
+      <div class="banner error" role="alert" data-testid="error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
+    }
+    @if (summary(); as s) {
+      <ks-tax-summary [data]="s" (toReview)="goTo(steps.review)" />
+      <div class="nav save">
+        <button matButton matStepperPrevious i18n="@@wizard.prev3">Zurück</button>
+        <button matButton="filled" type="button" [disabled]="saving()" (click)="save()" data-testid="save">
+          <mat-icon>save</mat-icon>
+          @if (s.isDraft) {
+            <ng-container i18n="@@wizard.saveDraft">Als Entwurf speichern</ng-container>
+          } @else if (replaces()) {
+            <ng-container i18n="@@wizard.saveReplace">Änderungen speichern</ng-container>
+          } @else {
+            <ng-container i18n="@@wizard.save">Krypto-Report speichern</ng-container>
+          }
+        </button>
+      </div>
+    }
+  </mat-step>
+</mat-stepper>

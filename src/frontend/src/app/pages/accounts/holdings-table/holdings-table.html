@@ -1,0 +1,28 @@
+<h2 class="section" i18n="@@holdings.title">Dein Bestand heute</h2>
+<p class="muted" i18n="@@holdings.lead">So viel besitzt du laut deinen Buchungen. Nach einem Jahr Haltedauer ist ein Verkauf steuerfrei.</p>
+@if (hasPrices()) {
+  <p class="muted small" data-testid="price-note" i18n="@@holdings.priceNote">„Wert heute“ ist ein Richtwert zum aktuellen Kurs von Bitvavo. Für die Steuer verwendet die App ihn nicht.</p>
+}
+<section class="panel table-wrap holdings">
+  <table class="data" data-testid="holdings">
+    <thead>
+      <tr>
+        <th i18n="@@t.asset">Coin</th><th class="num" i18n="@@t.qty">Menge</th><th class="num" i18n="@@t.costBasis">Gekauft für</th>
+        @if (hasPrices()) { <th class="num" i18n="@@t.valueNow">Wert heute</th> }
+        <th i18n="@@t.freeFrom">Steuerfrei verkaufbar</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (h of holdings(); track $index) {
+        <tr>
+          <td><strong>{{ h.asset }}</strong><br /><span class="muted small">{{ h.account }}</span></td><td class="num" data-label="Menge">{{ h.quantity | number: '1.0-8' }}</td>
+          <td class="num" data-label="Gekauft für">{{ h.costEur | number: '1.2-2' }} €</td>
+          @if (hasPrices()) {
+            <td class="num" data-label="Wert heute" data-testid="value-now">@if (valueOf(h); as v) { {{ v | number: '1.2-2' }} € } @else { <span class="muted" i18n="@@holdings.noPrice">kein Kurs</span> }</td>
+          }
+          <td class="free" data-label="Steuerfrei verkaufbar">{{ freeText(h) }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</section>

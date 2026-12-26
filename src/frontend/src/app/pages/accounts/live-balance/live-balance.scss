@@ -1,0 +1,7 @@
+:host { display: block; margin-top: 12px; }
+p { margin: 0; }
+.label, .small { font: var(--mat-sys-body-small); }
+.total { font: var(--mat-sys-headline-small); font-variant-numeric: tabular-nums; }
+.more { margin-top: 4px; }
+.note { margin-top: 8px; }
+table { max-width: 480px; }

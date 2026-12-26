@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Provider, Type } from '@angular/core';
 import { ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Overview } from './api/models';
+import { Overview } from './core/api/models';
 
 export function setup<T>(component: Type<T>, providers: Provider[] = []): { http: HttpTestingController; create: () => ComponentFixture<T> } {
   TestBed.configureTestingModule({ imports: [component], providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), ...providers] });

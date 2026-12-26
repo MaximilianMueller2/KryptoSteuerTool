@@ -1,0 +1,13 @@
+.card { border: 1px solid var(--mat-sys-outline-variant); border-radius: 16px; padding: 16px 20px; background: var(--mat-sys-surface-container-low); }
+header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+header .grow { flex: 1 1 160px; }
+header h2 { font: var(--mat-sys-title-medium); margin: 0; }
+.sub { font: var(--mat-sys-body-medium); }
+.avatar {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; flex: none;
+  background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container);
+}
+.identifier { margin: 12px 0 0; font: var(--mat-sys-body-medium); overflow-wrap: anywhere; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.95em; }
+.manual { margin: 8px 0 0; }
+.account > .banner { margin: 12px 0 0; }

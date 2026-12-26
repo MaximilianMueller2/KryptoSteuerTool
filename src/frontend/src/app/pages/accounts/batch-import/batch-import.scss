@@ -1,0 +1,12 @@
+:host { display: block; }
+.drop {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 24px 16px; text-align: center;
+  border: 2px dashed var(--mat-sys-outline-variant); border-radius: 16px;
+}
+.drop mat-icon { font-size: 36px; width: 36px; height: 36px; color: var(--mat-sys-primary); }
+.drop.over { border-color: var(--mat-sys-primary); background: var(--mat-sys-surface-container-high); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0; }
+.drop .actions { justify-content: center; margin-bottom: 0; }
+.more { margin: 12px 0; }
+.done { flex-wrap: wrap; }
+.done .grow { flex: 1 1 220px; }

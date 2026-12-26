@@ -1,0 +1,123 @@
+@if (error(); as e) {
+  <div class="banner error" role="alert" data-testid="error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
+}
+
+@if (fetching()) {
+  <p class="muted" data-testid="fetching" i18n="@@reviewStep.fetching">Lade die amtlichen Euro-Kurse der Europäischen Zentralbank …</p>
+  <mat-progress-bar mode="indeterminate" />
+} @else if (list(); as l) {
+  @if (count() === 0 && blocked().length === 0) {
+    <div class="banner ok" data-testid="empty"><mat-icon>task_alt</mat-icon>
+      <span class="grow" i18n="@@reviewStep.empty">Alles klar: Für {{ draft.year() }} ist nichts offen.</span>
+    </div>
+  } @else {
+    <p class="lead" data-testid="lead"><strong>{{ count() }} {{ count() === 1 ? 'Punkt' : 'Punkte' }}</strong>&ngsp;<ng-container i18n="@@reviewStep.lead">kann die App nicht allein entscheiden. Weißt du etwas gerade nicht, geh einfach weiter und kläre es später.</ng-container></p>
+  }
+
+  @for (g of groups(); track g.kind) {
+    <section class="group" [attr.data-testid]="'group-' + g.kind">
+      <div class="group-head">
+        <mat-icon class="kind-icon">{{ g.info.icon }}</mat-icon>
+        <div class="grow">
+          <h3>{{ g.info.title }} <span class="count">{{ g.items.length }}</span></h3>
+          <p class="muted help">{{ g.info.help }}</p>
+          @if (g.info.needsData) {
+            <button matButton="outlined" type="button" (click)="toData.emit()" data-testid="to-data"><mat-icon>upload_file</mat-icon> <ng-container i18n="@@reviewStep.toData">Export hochladen</ng-container></button>
+          }
+        </div>
+      </div>
+
+      @if (g.kind === 'MissingPrice') {
+        @if (ecbError(); as e) {
+          <div class="banner warn" data-testid="ecb-error"><mat-icon>cloud_off</mat-icon>
+            <span class="grow">{{ e }} <ng-container i18n="@@reviewStep.ecbError">Klappt der Abruf, erledigen sich diese Punkte oft von selbst.</ng-container></span>
+            <button matButton type="button" (click)="fetchEcb()" data-testid="ecb-retry" i18n="@@reviewStep.retry">Erneut versuchen</button>
+          </div>
+          <details class="more offline">
+            <summary i18n="@@reviewStep.offline">Ohne Internet: EZB-Datei auswählen</summary>
+            <p class="muted" i18n="@@reviewStep.offlineHint">Lade eurofxref-hist.zip von der Website der EZB herunter und wähle die Datei hier aus.</p>
+            <input type="file" accept=".csv,.zip" (change)="uploadEcb($event)" data-testid="ecb-file" aria-label="EZB-Datei" />
+          </details>
+        }
+      }
+
+      @if (g.kind === 'TransactionNeedsReview' && g.items.length > 1) {
+        <button matButton="filled" type="button" [disabled]="busy()" (click)="acknowledgeAll(g.items)" data-testid="acknowledge-all">
+          <mat-icon>done_all</mat-icon> <ng-container i18n="@@reviewStep.ackAll">Alle {{ g.items.length }} als geprüft markieren</ng-container>
+        </button>
+      }
+
+      <ul class="items">
+        @for (item of visible(g.kind, g.items); track item.id) {
+          <li data-testid="item">
+            @if (headline(item); as h) {
+              <p class="headline" data-testid="headline"><strong>{{ h.what }}</strong>&ngsp;<span class="muted">{{ h.where }}</span></p>
+            }
+            @if (item.kind === 'MissingPrice' && item.symbol && item.atUtc) {
+              <ks-missing-price [item]="item" (saved)="reload()" />
+            } @else if (!headline(item) || item.actions.includes('acknowledge')) {
+              <p class="message">{{ shortMessage(item.message) }}</p>
+            }
+            @if (item.actions.includes('transfer-to-own-account') && item.transactionId) {
+              <div class="targets">
+                @for (a of otherAccounts(item); track a.id) {
+                  <button type="button" class="target" [class.selected]="target(item) === a.id" (click)="setTarget(item, a.id)" [attr.data-testid]="'target-' + a.name">{{ a.name }}</button>
+                }
+                <button type="button" class="target" [class.selected]="target(item) === newAccount" (click)="setTarget(item, newAccount)" data-testid="target-new">
+                  <mat-icon>add</mat-icon> <ng-container i18n="@@reviewStep.newWallet">Anderes eigenes Wallet</ng-container>
+                </button>
+              </div>
+              <div class="row">
+                @if (target(item) === newAccount) {
+                  <mat-form-field subscriptSizing="dynamic">
+                    <mat-label i18n="@@reviewStep.newName">Name, z. B. Ledger oder MetaMask</mat-label>
+                    <input matInput [ngModel]="newName()" (ngModelChange)="newName.set($event)" name="newName" data-testid="new-name" />
+                  </mat-form-field>
+                }
+                <button matButton="filled" type="button" [disabled]="busy() || !canDecide(item)" (click)="ownTransfer(item)" data-testid="own-transfer">
+                  <mat-icon>check</mat-icon> <ng-container i18n="@@reviewStep.confirm">Ging an mich</ng-container>
+                </button>
+              </div>
+              <p class="muted small" i18n="@@reviewStep.otherwise">Verkauft, verschenkt oder verloren? Dann lass den Punkt offen und frage eine Steuerberatung.</p>
+            }
+            @if (item.actions.includes('acknowledge') && item.transactionId) {
+              <button matButton="outlined" type="button" [disabled]="busy()" (click)="acknowledge(item)" data-testid="acknowledge">
+                <mat-icon>check</mat-icon> <ng-container i18n="@@reviewStep.ack">Geprüft</ng-container>
+              </button>
+            }
+            @if (headline(item) && !item.actions.includes('acknowledge')) {
+              <details class="tech"><summary i18n="@@reviewStep.tech">Genauer Hinweis</summary><p class="message">{{ item.message }}</p></details>
+            }
+          </li>
+        }
+      </ul>
+      @if (g.items.length > visible(g.kind, g.items).length) {
+        <button matButton type="button" (click)="expand(g.kind)" [attr.data-testid]="'show-all-' + g.kind">
+          <ng-container i18n="@@reviewStep.showAll">Alle {{ g.items.length }} anzeigen</ng-container>
+        </button>
+      }
+    </section>
+  }
+
+  @if (blocked().length > 0) {
+    <p class="muted blocked" data-testid="blocked"><mat-icon>hourglass_top</mat-icon>
+      <span>{{ blockedText() }}</span></p>
+  }
+
+  @if (l.decisions.length > 0) {
+    <details class="more">
+      <summary><ng-container i18n="@@reviewStep.decisions">Deine Entscheidungen</ng-container> ({{ l.decisions.length }})</summary>
+      <ul data-testid="decisions">
+        @for (d of l.decisions; track d.transactionId) {
+          <li>
+            {{ d.kind === 'TransferToOwnAccount' ? 'Auszahlung an dich' : 'Angesehen' }}
+            @if (d.targetAccountId) { → {{ accountName(d.targetAccountId) }} }
+            <button matButton type="button" (click)="revoke(d.transactionId)" i18n="@@reviewStep.revoke">Zurücknehmen</button>
+          </li>
+        }
+      </ul>
+    </details>
+  }
+} @else {
+  <mat-progress-bar mode="indeterminate" />
+}
