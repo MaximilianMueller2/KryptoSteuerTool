@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { chartView, patternOf } from '../testing';
+import { theories } from '../chart-theories';
 import { CandleChart, Layer } from './candle-chart';
 
 describe('CandleChart', () => {
@@ -37,6 +38,25 @@ describe('CandleChart', () => {
     await f.whenStable();
     expect(f.nativeElement.querySelectorAll('.shape.strong').length).toBe(1);
     expect(names(f)).toEqual(expect.arrayContaining(['Ziel 120 $', 'Stopp 105 $']));
+  });
+
+  it('führt vom Kurs zum Ziel jeder Theorie, wartende gestrichelt über den Auslöser', async () => {
+    const f = await create([], { zones: [], patterns: [patternOf(), patternOf({ id: 'DoubleTop', up: false, state: 'Forming', entry: null, trigger: 104, stop: 114, target: 96 })], trend: { state: 'Mixed', since: 0, breakAt: null, broken: false } });
+    f.componentRef.setInput('theories', theories(f.componentInstance.view(), null));
+    await f.whenStable();
+    const ways = [...f.nativeElement.querySelectorAll('.way')] as SVGPathElement[];
+    expect(ways.map((w) => [w.classList.contains('waiting'), w.getAttribute('d')!.split('L').length])).toEqual([[false, 2], [true, 3]]);
+    expect(names(f)).toEqual(['1 · 120 $', '2 · 96,00 $']);
+    expect(ways.every((w) => !w.getAttribute('d')!.includes('NaN'))).toBe(true);
+  });
+
+  it('lässt den Pfeil am Rand enden, wenn das Ziel weit außerhalb liegt', async () => {
+    const f = await create([], { zones: [], patterns: [patternOf({ target: 300 })], trend: { state: 'Mixed', since: 0, breakAt: null, broken: false } });
+    f.componentRef.setInput('theories', theories(f.componentInstance.view(), null));
+    await f.whenStable();
+    const y = Number(f.nativeElement.querySelector('.way').getAttribute('d').split(',').at(-1));
+    expect(y).toBeGreaterThan(0);
+    expect(names(f)[0]).toBe('1 · 300 $');
   });
 
   it('überdeckt keine Beschriftung mit einer anderen', async () => {

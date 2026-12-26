@@ -1,6 +1,5 @@
 <section class="panel">
   <h2>Chart Patterns &amp; Market Structure</h2>
-  <p class="sub" i18n="@@ca.intro">Die App sucht selbst nach Mustern, Trends und möglichen Böden und Hochs und zeichnet sie ein. Neben jedem Fund steht, wie oft so etwas früher aufging. Keine Handelsempfehlung.</p>
 
   <div class="controls">
     <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -12,6 +11,9 @@
     <mat-button-toggle-group [value]="timeframe()" (change)="pickTimeframe($event.value)" hideSingleSelectionIndicator aria-label="Dauer einer Kerze" i18n-aria-label="@@ca.timeframe">
       @for (t of timeframes; track t.id) { <mat-button-toggle [value]="t.id" [attr.data-testid]="'tf-' + t.id" [attr.aria-label]="t.long">{{ t.name }}</mat-button-toggle> }
     </mat-button-toggle-group>
+    <mat-button-toggle-group class="mode" [value]="details()" (change)="details.set($event.value)" hideSingleSelectionIndicator aria-label="Ansicht" i18n-aria-label="@@ct.mode">
+      <mat-button-toggle [value]="false" i18n="@@ct.overview">Überblick</mat-button-toggle><mat-button-toggle [value]="true" data-testid="details" i18n="@@ct.details">Details</mat-button-toggle>
+    </mat-button-toggle-group>
   </div>
   @if (loading()) { <mat-progress-bar mode="indeterminate" aria-label="Kerzen werden geladen" i18n-aria-label="@@ca.loading" /> }
   @if (failed()) {
@@ -19,52 +21,33 @@
   }
 
   @if (view(); as v) {
-    <p class="trend" data-testid="trend"><span class="badge" [class]="v.trend.state"><mat-icon inline aria-hidden="true">{{ trend().icon }}</mat-icon>{{ trend().name }}</span>&ngsp;{{ trend().reading }}</p>
-
-    <mat-chip-listbox class="layers" multiple aria-label="Ebenen im Schaubild" i18n-aria-label="@@ca.layers">
-      @for (l of layerNames; track l.id) { <mat-chip-option [selected]="layers().has(l.id)" (click)="toggle(l.id)" [attr.data-testid]="'layer-' + l.id">{{ l.name }}</mat-chip-option> }
-    </mat-chip-listbox>
-    <ks-candle-chart [view]="v" [label]="label()" [layers]="layers()" [selected]="selected()" />
-
-    <div class="signs">
-      <ks-turn-signs [isTop]="false" [signs]="v.bottom" [zone]="bottomZone()" [record]="bottomRecord()" />
-      <ks-turn-signs [isTop]="true" [signs]="v.top" [zone]="topZone()" [record]="topRecord()" />
-    </div>
-
-    <ks-pattern-list [view]="v" [study]="study()" [(selected)]="selected" />
-
-    @if (signals().length > 0) {
-      <h3 i18n="@@ca.signals">Signale der letzten Kerzen</h3>
-      <ul class="signals">
-        @for (s of signals(); track $index) {
-          <li data-testid="recent-signal"><mat-icon inline aria-hidden="true" [class]="s.up === null ? '' : s.up ? 'up' : 'down'">{{ s.up === null ? 'remove' : s.up ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
-            <span class="grow"><strong>{{ s.name }}</strong>&ngsp;<span class="muted">{{ s.when }}</span><span class="about">{{ s.about }}</span></span>
-            @if (s.verdict) { <span class="rate muted">{{ s.verdict }}<br />{{ s.rate }}</span> }</li>
+    <div class="glance" data-testid="glance">
+      <p class="word" [class]="glance().tone" data-testid="glance-word">{{ glance().word }}</p>
+      <p class="why">{{ glance().text }}</p>
+      <ul class="facts">
+        <li data-testid="trend"><mat-icon inline aria-hidden="true" [class]="v.trend.broken ? '' : v.trend.state">{{ trend().icon }}</mat-icon>{{ trend().name }}</li>
+        @for (t of turns(); track t.id) {
+          <li [class.reached]="t.reached" [attr.data-testid]="'glance-' + t.id"><span>{{ t.name }}</span><span class="dots" aria-hidden="true">@for (on of t.dots; track $index) { <span [class.on]="on"></span> }</span>{{ t.count }}&nbsp;<ng-container i18n="@@co.of">von 6</ng-container></li>
         }
       </ul>
-    }
-  }
+    </div>
 
-  <details class="more">
-    <summary i18n="@@btc.howTo">Wie lese ich das?</summary>
-    <p i18n="@@ca.help1">Ein Muster zählt erst mit einem Schlusskurs jenseits seiner Linie; die laufende Kerze wird noch nicht gewertet. Ziel ist meist die Höhe des Musters ab dem Ausbruch, der Stopp liegt dort, wo das Muster hinfällig wäre. „Bottom Zone“ und „Top Zone“ entstehen, wenn vier von sechs Anzeichen zugleich erfüllt sind. Bestätigt sind sie, sobald der Kurs die Zone in die erwartete Richtung verlässt.</p>
-    <p i18n="@@ca.help2">HH, HL, LH und LL stehen für Higher High, Higher Low, Lower High und Lower Low. Steigen Hochs und Tiefs, ist das ein Uptrend, fallen beide, ein Downtrend.</p>
-  </details>
-  @if (records().length > 0) {
-    <details class="more" data-testid="study">
-      <summary i18n="@@ca.study">Was die Muster früher wert waren</summary>
-      <p><ng-container i18n="@@ca.studyIntro">Geprüft an zehn großen Coins mit derselben Kerzendauer, Stand</ng-container>&ngsp;{{ studyUntil() }}.&ngsp;<ng-container i18n="@@ca.studyHelp">„Ziel erreicht“ zählt nur, wenn der Kurs das Ziel vor dem Stopp erreichte. „Sonst“ ist die Quote bei gleichem Abstand zu beliebigen Zeiten. „Je 100 € Risiko“ ist das mittlere Ergebnis nach 0,2 % Gebühren, wenn der Stopp 100 € kostet. Bei so vielen Mustern sehen einige allein durch Glück gut aus; „Vorteil belegt“ steht deshalb nur bei einem klaren Vorsprung, der in beiden Hälften des Zeitraums bestand.</ng-container></p>
-      <div class="table-wrap">
-        <table class="data narrow">
-          <thead><tr><th scope="col" i18n="@@fc.pattern">Muster</th><th scope="col" class="num optional" i18n="@@ca.cases">Fälle</th><th scope="col" class="num" i18n="@@ca.rate">Ziel erreicht</th><th scope="col" class="num" i18n="@@ca.result">Je 100 € Risiko</th><th scope="col" i18n="@@ca.verdict">Urteil</th></tr></thead>
-          <tbody>
-            @for (r of records(); track r.id) {
-              <tr><th scope="row"><mat-icon inline aria-hidden="true" [class]="r.up ? 'up' : 'down'">{{ r.up ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>&ngsp;{{ r.name }}</th><td class="num optional">{{ r.cases }}</td><td class="num">{{ r.rate }}</td><td class="num">{{ r.result }}</td><td>{{ r.verdict }}</td></tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </details>
+    @if (details()) {
+      <mat-chip-listbox class="layers" multiple aria-label="Ebenen im Schaubild" i18n-aria-label="@@ca.layers">
+        @for (l of layerNames; track l.id) { <mat-chip-option [selected]="layers().has(l.id)" (click)="toggle(l.id)" [attr.data-testid]="'layer-' + l.id">{{ l.name }}</mat-chip-option> }
+      </mat-chip-listbox>
+    }
+    <ks-candle-chart [view]="v" [label]="label()" [layers]="drawn().layers" [selected]="drawn().selected" [theories]="drawn().theories" [compact]="!details()" />
+
+    @if (!details()) {
+      @if (theories().length) {
+        <h3 i18n="@@ct.title">Was könnte passieren?</h3>
+        <ks-theory-list [theories]="theories()" [price]="v.price" [(selected)]="picked" />
+      } @else { <p class="muted" i18n="@@ct.none">Auf dieser Zeitebene gibt es gerade keinen Anhaltspunkt.</p> }
+      <p class="muted small" i18n="@@ct.note">Das sind Möglichkeiten, keine Vorhersagen: Muster gingen früher selten öfter auf als der Zufall. Keine Handelsempfehlung.</p>
+    } @else {
+      <ks-chart-details [view]="v" [study]="study()" [(selected)]="selected" />
+    }
   }
   <p class="source muted small"><ng-container i18n="@@btc.source">Quelle:</ng-container>&ngsp;<a href="https://www.binance.com/" target="_blank" rel="noopener noreferrer">Binance</a>,&ngsp;<ng-container i18n="@@ca.usdt">Kurse in USDT, das hier als US-Dollar gilt.</ng-container></p>
 </section>

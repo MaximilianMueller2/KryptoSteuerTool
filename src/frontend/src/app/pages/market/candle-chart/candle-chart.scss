@@ -21,6 +21,12 @@ svg:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2
 .entry { fill: var(--ks-c1); stroke: var(--mat-sys-surface-container); stroke-width: 2; }
 .plan { stroke: var(--ks-low); stroke-width: 2; stroke-dasharray: 6 4; }
 .plan.good { stroke: var(--ks-high); }
+// Pfeile liegen über Kerzen und Linien, deshalb der Rand in der Farbe der Fläche.
+.arrow { color: var(--ks-low); }
+.arrow.up { color: var(--ks-high); }
+.way { fill: none; stroke: currentColor; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.way.waiting { stroke-dasharray: 2 8; }
+.head { fill: currentColor; }
 .signal { fill: var(--ks-low); }
 .signal.up { fill: var(--ks-high); }
 .selection { fill: var(--mat-sys-primary); opacity: 0.18; }

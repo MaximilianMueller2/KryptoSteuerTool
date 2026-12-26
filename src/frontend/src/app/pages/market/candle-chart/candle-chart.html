@@ -1,6 +1,8 @@
+@if (!compact()) {
 <mat-button-toggle-group class="range" [value]="preset()" (change)="zoom($event.value)" hideSingleSelectionIndicator aria-label="Anzahl der Kerzen" i18n-aria-label="@@ca.range">
   @for (p of presets; track p.name) { <mat-button-toggle [value]="p.count">{{ p.name }}</mat-button-toggle> }
 </mat-button-toggle-group>
+}
 <div class="box" #box>
   <svg [attr.width]="width()" [attr.height]="height" [attr.viewBox]="'0 0 ' + width() + ' ' + height" role="img" [attr.aria-label]="label()" tabindex="0"
     (pointerdown)="gestures.down($event)" (pointermove)="gestures.move($event)" (pointerup)="gestures.up($event)" (pointercancel)="gestures.release($event)" (pointerleave)="gestures.leave($event)"
@@ -24,6 +26,7 @@
         @if (s.entry; as e) { <circle class="entry" [attr.cx]="e.x" [attr.cy]="e.y" r="4" /> }
       }
       @for (p of plan(); track p.name) { <line class="plan" [class.good]="p.good" [attr.x1]="p.x" [attr.x2]="width() - pad.right" [attr.y1]="p.y" [attr.y2]="p.y" /> }
+      @for (a of arrows(); track a.key) { <g class="arrow" data-testid="arrow" [class.up]="a.up"><path class="way" [class.waiting]="!a.running" [attr.d]="a.path" /><path class="head" d="M2,0L-11,-6.5V6.5Z" [attr.transform]="a.head" /></g> }
       @for (s of signals(); track $index) { <path class="signal" data-testid="signal" [class.up]="s.up" [attr.d]="s.path" /> }
       @for (l of labels(); track $index) { <text class="name" [class.small]="!l.strong" [attr.x]="l.x" [attr.y]="l.y" [attr.text-anchor]="l.anchor">{{ l.text }}</text> }
       @if (gestures.selection(); as s) { <rect class="selection" [attr.x]="s.x" [attr.y]="pad.top" [attr.width]="s.width" [attr.height]="bottom - pad.top" /> }
@@ -45,6 +48,7 @@
   }
 </div>
 <ks-chart-navigator class="navigator" [values]="closes()" [bounds]="bounds()" [span]="span()" [dayLabel]="dayLabel" (spanChange)="pick($event)" />
+@if (!compact()) {
 <details class="more" (toggle)="tableOpen.set($any($event.target).open)">
   <summary i18n="@@chart.table">Als Tabelle</summary>
   <div class="table-wrap">
@@ -54,3 +58,4 @@
     </table>
   </div>
 </details>
+}
