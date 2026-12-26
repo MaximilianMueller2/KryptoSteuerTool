@@ -2,8 +2,29 @@
 <p class="lead" data-testid="ai-summary">{{ a.report.summary }}</p>
 @if (outcome(); as o) { <p class="outcome" data-testid="ai-outcome">{{ o }}</p> }
 
+@if (a.report.ranges) {
+  <h3 i18n="@@ai.ranges">Kursspannen: App und KI im Vergleich</h3>
+  <ks-ai-ranges [analysis]="a" />
+}
+@if (a.report.corrections?.length) {
+  <h3 i18n="@@ai.corrections">Was die KI an der Rechnung ändert</h3>
+  <ul class="plain corrections" data-testid="ai-corrections">
+    @for (c of a.report.corrections; track $index) {
+      <li><strong>{{ c.topic }}</strong><p><span class="muted" i18n="@@ai.saysApp">App:</span> {{ c.app }}</p><p><span class="muted" i18n="@@ai.saysAi">KI:</span> {{ c.ai }}</p><p class="muted">{{ c.reason }}</p></li>
+    }
+  </ul>
+}
+@if (signals().length) {
+  <h3 i18n="@@ai.signals">Zonen und Muster im Chart</h3>
+  <ul class="drivers" data-testid="ai-signals">
+    @for (s of signals(); track $index) {
+      <li><mat-icon class="{{ s.verdict }}" aria-hidden="true">{{ s.icon }}</mat-icon><div><strong>{{ s.title }}</strong>&ngsp;<span class="muted small">{{ s.timeframe }}</span>&ngsp;<span class="small {{ s.verdict }}">{{ s.name }}</span><p>{{ s.reason }}</p></div></li>
+    }
+  </ul>
+}
+
 <h3 i18n="@@ai.scenarios">Die nächsten 90 Tage</h3>
-<p class="muted small" i18n="@@ai.scenariosHelp">Prozentwerte sind Schätzungen der KI. „Statistik“ ist zum Vergleich der Anteil allein aus der bisherigen Kursschwankung.</p>
+<p class="muted small" i18n="@@ai.scenariosHelp">Prozentwerte sind Schätzungen der KI. Zum Vergleich steht darunter, was die App allein ausrechnet.</p>
 <ul class="scenarios">
   @for (s of scenarios(); track s.direction) {
     <li [attr.data-testid]="'scenario-' + s.direction">
@@ -13,13 +34,15 @@
         <strong class="share">{{ s.probability }} %</strong>
       </div>
       <div class="bar" aria-hidden="true"><span [style.width.%]="s.probability"></span></div>
-      <p class="muted small"><ng-container i18n="@@ai.base">Statistik:</ng-container> {{ s.base }} %@if (s.happened) {<ng-container i18n="@@ai.happened">, so kam es</ng-container>}</p>
+      <p class="muted small"><ng-container i18n="@@ai.base">App:</ng-container> {{ s.base }} %@if (s.happened) {<ng-container i18n="@@ai.happened">, so kam es</ng-container>}</p>
       <p>{{ s.reason }}</p>
       <p><span class="muted" i18n="@@ai.trigger">Früh erkennbar an:</span> {{ s.trigger }}</p>
     </li>
   }
 </ul>
 
+<details class="more">
+<summary i18n="@@ai.moreReport" data-testid="ai-more">Einflüsse, Termine und Quellen</summary>
 <h3 i18n="@@ai.drivers">Was den Kurs gerade bewegt</h3>
 <ul class="drivers">
   @for (d of drivers(); track $index) {
@@ -48,7 +71,18 @@
   </ul>
 }
 
+@if (a.sources.length || searches().length) {
+  <h3 i18n="@@ai.sources">Suche der KI</h3>
+  @if (searches().length) {
+    <p class="muted small"><ng-container i18n="@@ai.queries">Gesucht wurde nach:</ng-container>&ngsp;@for (q of searches(); track $index) { <a [href]="q.url" target="_blank" rel="noopener noreferrer">{{ q.text }}</a>{{ $last ? '' : ', ' }} }</p>
+  }
+  @if (a.sources.length) {
+    <p class="muted small" data-testid="ai-sources"><ng-container i18n="@@ai.found">Gefunden auf:</ng-container>&ngsp;@for (s of a.sources; track s.url) { <a [href]="s.url" target="_blank" rel="noopener noreferrer">{{ s.title || host(s.url) }}</a>{{ $last ? '' : ', ' }} }</p>
+  }
+}
+</details>
+
 <div class="row foot">
-  <span class="muted small grow"><ng-container i18n="@@ai.made">Erstellt am</ng-container> {{ a.createdAtUtc | date: 'dd.MM.yyyy, HH:mm' }} <ng-container i18n="@@ai.with">mit</ng-container> {{ a.model }} <ng-container i18n="@@ai.atPrice">bei</ng-container> {{ price() }}. <ng-container i18n="@@ai.cost">Verbrauch laut Preisliste: etwa</ng-container> {{ cost() }}</span>
+  <span class="muted small grow"><ng-container i18n="@@ai.made">Erstellt am</ng-container> {{ a.createdAtUtc | date: 'dd.MM.yyyy, HH:mm' }} <ng-container i18n="@@ai.with">mit</ng-container> {{ a.model }} <ng-container i18n="@@ai.atPrice">bei</ng-container> {{ price() }}.@if (a.posts > 0) { &ngsp;{{ a.posts }} <ng-container i18n="@@ai.withPosts">Beiträge von X gingen mit.</ng-container> } {{ usage() }}</span>
   <button matButton class="danger" type="button" (click)="removed.emit()" i18n="@@app.delete">Löschen</button>
 </div>

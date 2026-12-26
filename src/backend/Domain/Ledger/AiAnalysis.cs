@@ -20,6 +20,6 @@ public sealed class AiAnalysis
     public required double Price { get; init; }
     /// <summary>Antwort als JSON.</summary>
     public required string Report { get; init; }
-    /// <summary>Verbrauch laut Preisliste in USD.</summary>
-    public required decimal CostUsd { get; init; }
+    /// <summary>Verbrauch laut Preisliste in USD; <c>null</c>, wenn der Preis nicht bekannt ist.</summary>
+    public required decimal? CostUsd { get; init; }
 }

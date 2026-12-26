@@ -1,0 +1,23 @@
+<ul class="keys">
+  <li><span class="app"></span><ng-container i18n="@@ai.keyApp">Rechnung der App</ng-container></li>
+  <li><span class="ai"></span><ng-container i18n="@@ai.keyAi">mit KI geprüft</ng-container></li>
+  <li><span class="now"></span><ng-container i18n="@@ai.keyNow">Kurs bei der Analyse</ng-container></li>
+</ul>
+<ul class="rows">
+  @for (r of rows(); track r.name) {
+    <li data-testid="ai-range">
+      <h4>{{ r.name }}</h4>
+      <div class="bars">
+        @for (b of r.bars; track b.id) {
+          <div class="line">
+            <span class="who">{{ b.name }}</span>
+            <span class="track" aria-hidden="true"><span class="bar" [class]="b.id" [style.left.%]="b.left" [style.width.%]="b.width"></span><span class="middle" [style.left.%]="b.middle"></span><span class="now" [style.left.%]="r.now"></span>
+              @if (r.real; as real) { <span class="real" [style.left.%]="real.at"></span> }</span>
+            <span class="values"><strong>{{ b.low }} <ng-container i18n="@@app.to">bis</ng-container> {{ b.high }}</strong><span class="muted small"><ng-container i18n="@@ai.mid">Mitte</ng-container> {{ b.mid }} ({{ b.move }})</span></span>
+          </div>
+        }
+      </div>
+      <p><strong>{{ r.shift }}</strong>@if (r.reason) { {{ r.reason }} }@if (r.real; as real) { <span class="happened">{{ real.text }}</span> }</p>
+    </li>
+  }
+</ul>

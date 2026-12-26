@@ -1,7 +1,7 @@
-import { AiAnalysis, AiDirection } from '../../core/api/ai-api';
-import { formatPercent } from '../../core/charts/scales';
+import { AiAnalysis, AiDirection, AiRange, AiRecord, AiVerdict } from '../../core/api/ai-api';
+import { formatNumber, formatPercent } from '../../core/charts/scales';
 
-/** Texte der KI-Analyse. Reine Funktionen. */
+/** Texte der KI in der Prognose. Reine Funktionen. */
 
 export const DIRECTIONS: Record<AiDirection, { name: string; range: string; icon: string }> = {
   up: { name: 'Steigend', range: 'mehr als 10 % höher', icon: 'trending_up' },
@@ -9,10 +9,22 @@ export const DIRECTIONS: Record<AiDirection, { name: string; range: string; icon
   down: { name: 'Fallend', range: 'mehr als 10 % tiefer', icon: 'trending_down' },
 };
 
-/** Wahrscheinlichstes Szenario; `null` bei Gleichstand. */
-export function favourite(analysis: AiAnalysis): AiDirection | null {
-  const [first, second] = [...analysis.report.scenarios].sort((a, b) => b.probability - a.probability);
-  return first.probability === second.probability ? null : first.direction;
+export const VERDICTS: Record<AiVerdict, { name: string; icon: string }> = {
+  supports: { name: 'Spricht dafür', icon: 'check_circle' },
+  open: { name: 'Unklar', icon: 'help' },
+  doubts: { name: 'Spricht dagegen', icon: 'cancel' },
+};
+
+/** Was die KI an einer Spanne verändert hat, in wenigen Worten. */
+export function shift(app: AiRange, ai: AiRange): string {
+  const change = (ai.middle / app.middle - 1) * 100;
+  const width = Math.log(ai.high / ai.low) / Math.log(app.high / app.low);
+  const middle = Math.abs(change) < 0.5 ? null : `Mitte ${formatPercent(Math.abs(change), 1)} ${change > 0 ? 'höher' : 'tiefer'}`;
+  const spread = width > 1.05 ? 'breitere Spanne' : width < 0.95 ? 'engere Spanne' : null;
+  const parts = [middle, spread].filter((p) => p !== null);
+  if (parts.length === 0) return 'Unverändert übernommen.';
+  const text = parts.join(', ');
+  return `${text[0].toUpperCase()}${text.slice(1)}.`;
 }
 
 /** Was aus einer Analyse wurde, in einem Satz; `null`, solange die 90 Tage laufen. */
@@ -21,13 +33,13 @@ export function outcomeText(analysis: AiAnalysis): string | null {
   if (!outcome) return null;
   const given = analysis.report.scenarios.find((s) => s.direction === outcome.direction)!.probability;
   const change = `${outcome.change < 0 ? '−' : '+'}${formatPercent(Math.abs(outcome.change), 1)}`;
-  return `Nach 90 Tagen: ${change}, also „${DIRECTIONS[outcome.direction].name}“. Dafür hatte die KI ${given} % angegeben, die Kursschwankung allein ${formatPercent(analysis.base[outcome.direction] * 100, 0)}.`;
+  return `Nach 90 Tagen: ${change}, also „${DIRECTIONS[outcome.direction].name}“. Dafür hatte die KI ${given} % angegeben, die App ${formatPercent(analysis.base[outcome.direction] * 100, 0)}.`;
 }
 
-/** Bisherige Trefferquote über alle abgelaufenen Analysen; `null`, solange es keine gibt. */
-export function record(analyses: AiAnalysis[]): string | null {
-  const done = analyses.filter((a) => a.outcome);
-  if (done.length === 0) return null;
-  const hits = done.filter((a) => favourite(a) === a.outcome!.direction).length;
-  return `Bisher sind für ${done.length} ${done.length === 1 ? 'Analyse' : 'Analysen'} die 90 Tage vorbei. Das wahrscheinlichste Szenario der KI trat ${hits}-mal ein.${done.length < 20 ? ' Das sind zu wenige Fälle für ein Urteil.' : ''}`;
+/** Wer bisher näher lag, KI oder App, über alle abgelaufenen Spannen. */
+export function recordText(name: string, r: AiRecord): string {
+  const [ai, app] = [r.aiError, r.appError].map((e) => formatPercent(e * 100, 1));
+  const winner = Math.abs(r.aiError - r.appError) < 0.002 ? 'Beide lagen gleich nah am späteren Kurs' : r.aiError < r.appError ? `${name} lag näher am späteren Kurs` : 'Die App allein lag näher am späteren Kurs';
+  const few = r.checks < 20 ? ' Das sind zu wenige Fälle für ein Urteil.' : '';
+  return `${winner}: ${name} im Schnitt ${ai} daneben, die App ${app}. In der Spanne lag er bei ${name} ${formatNumber(r.aiInside)}-mal, bei der App ${formatNumber(r.appInside)}-mal von ${formatNumber(r.checks)}.${few}`;
 }

@@ -13,6 +13,7 @@ import { ToneScale } from '../tone-scale/tone-scale';
 import { Holders } from '../holders/holders';
 import { NewsList } from '../news-list/news-list';
 import { SignalList } from '../signal-list/signal-list';
+import { SocialFeed } from '../social-feed/social-feed';
 import { Treasuries } from '../treasuries/treasuries';
 
 /** So oft fragt die geöffnete Seite nach neuen Daten. */
@@ -23,7 +24,7 @@ const LOADING_MS = 4_000;
 /** Markt-Bereich: Lage in einem Satz, danach je Bereich die Aussagen und Schaubilder. */
 @Component({
   selector: 'ks-market-page',
-  imports: [Holders, MarketChart, MarketDial, MatButtonModule, MatIconModule, MatProgressBarModule, NewsList, RouterLink, SignalList, ToneScale, Treasuries],
+  imports: [Holders, MarketChart, MarketDial, MatButtonModule, MatIconModule, MatProgressBarModule, NewsList, RouterLink, SignalList, SocialFeed, ToneScale, Treasuries],
   templateUrl: './market-page.html',
   styleUrl: './market-page.scss',
 })

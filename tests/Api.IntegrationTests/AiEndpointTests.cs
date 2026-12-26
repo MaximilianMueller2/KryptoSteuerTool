@@ -14,18 +14,19 @@ using Testcontainers.PostgreSql;
 
 namespace KryptoSteuer.Api.IntegrationTests;
 
-/// <summary>KI-Analyse über das echte SDK, mit nachgestellten Antworten des Dienstes.</summary>
+/// <summary>KI in der Prognose: Claude über das echte SDK und Gemini über HTTP, mit nachgestellten Antworten der Dienste.</summary>
 public sealed class AiEndpointTests : IAsyncLifetime
 {
     private const string Key = "sk-ant-test-0123456789";
     private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.UtcNow);
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
-    private readonly FakeClaude _claude = new();
+    private readonly FakeService _claude = new();
+    private readonly FakeService _gemini = new();
     private WebApplicationFactory<Program> _factory = null!;
     private HttpClient _client = null!;
 
-    private sealed class FakeClaude : HttpMessageHandler
+    private sealed class FakeService : HttpMessageHandler
     {
         public Queue<(HttpStatusCode Status, string Body)> Replies { get; } = new();
         public List<(string Path, string? Key, string? Beta, string Body)> Requests { get; } = [];
@@ -34,7 +35,7 @@ public sealed class AiEndpointTests : IAsyncLifetime
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             string? Header(string name) => request.Headers.TryGetValues(name, out var v) ? string.Join(",", v) : null;
-            Requests.Add((request.RequestUri!.AbsolutePath, request.Headers.Authorization?.ToString(), Header("anthropic-beta"), request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken)));
+            Requests.Add((request.RequestUri!.AbsolutePath, request.Headers.Authorization?.ToString() ?? Header("x-goog-api-key"), Header("anthropic-beta"), request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken)));
             if (Gate is { } gate) await gate.Task;
             var (status, body) = Replies.Dequeue();
             return new(status) { Content = new StringContent(body, null, body.StartsWith("event:", StringComparison.Ordinal) ? "text/event-stream" : "application/json") };
@@ -70,8 +71,17 @@ public sealed class AiEndpointTests : IAsyncLifetime
         new { type = "web_search_tool_result", tool_use_id = "srvtoolu_1", content = new[] { new { type = "web_search_result", url = "https://a.example/1", title = "Fed", encrypted_content = "geheim123", page_age = (string?)null } } },
     ];
 
-    private const string Report = """
-        {"summary":"Ruhige Lage.","scenarios":[{"direction":"up","probability":40,"reason":"r","trigger":"t"},{"direction":"sideways","probability":35,"reason":"r","trigger":"t"},{"direction":"down","probability":25,"reason":"r","trigger":"t"}],
+    /// <summary>Antwort, deren Spannen von der Rechnung der App ausgehen: 7 Tage übernommen, 30 Tage leicht verschoben, 90 Tage unplausibel.</summary>
+    private async Task<string> Report()
+    {
+        var bands = (await _client.GetFromJsonAsync<JsonElement>("/api/bitcoin/forecast")).GetProperty("outlook").GetProperty("models")[0].GetProperty("bands");
+        double At(string band, int day) => bands.GetProperty(band)[day].GetDouble();
+        object Range(int day, double factor) => new { days = day, low = At("p10", day) * factor, middle = At("p50", day) * factor, high = At("p90", day) * factor, reason = "r" };
+        return Template.Replace("RANGES", JsonSerializer.Serialize(new[] { Range(7, 1), Range(30, 1.001), Range(90, 10) }), StringComparison.Ordinal);
+    }
+
+    private const string Template = """
+        {"summary":"Ruhige Lage.","ranges":RANGES,"corrections":[{"topic":"Zinsen","app":"a","ai":"b","reason":"r"}],"signals":[],"scenarios":[{"direction":"up","probability":40,"reason":"r","trigger":"t"},{"direction":"sideways","probability":35,"reason":"r","trigger":"t"},{"direction":"down","probability":25,"reason":"r","trigger":"t"}],
         "drivers":[{"topic":"Zinsen","effect":"good","text":"x"}],"chart":"c","risks":["r"],"events":[{"when":"28.01.2027","what":"Fed"}],"news":[{"text":"belegt","url":"https://a.example/1"},{"text":"unbelegt","url":"https://b.example/2"}]}
         """;
 
@@ -86,6 +96,7 @@ public sealed class AiEndpointTests : IAsyncLifetime
         _factory = new ApiFactory(_postgres.GetConnectionString(), migrate: true).WithWebHostBuilder(b => b.ConfigureTestServices(services =>
         {
             services.AddHttpClient(ClaudeAnalyst.ClientName).ConfigurePrimaryHttpMessageHandler(() => _claude);
+            services.AddHttpClient(GeminiAnalyst.ClientName).ConfigurePrimaryHttpMessageHandler(() => _gemini);
             // Liquidationsbereiche: Quelle fällt aus, die Analyse läuft trotzdem.
             foreach (var name in KryptoSteuer.Api.Bitcoin.BitcoinSourceExtensions.ClientNames)
                 services.AddHttpClient(name).ConfigurePrimaryHttpMessageHandler(() => new Offline());
@@ -112,12 +123,18 @@ public sealed class AiEndpointTests : IAsyncLifetime
     private async Task SaveKey()
     {
         _claude.Replies.Enqueue(ModelInfo);
-        (await _client.PutAsJsonAsync("/api/ai/key", new { key = Key })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _client.PutAsJsonAsync("/api/ai/claude/key", new { key = Key })).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
-    private async Task<JsonElement> Analyze()
+    private Task<HttpResponseMessage> Start(string provider = "claude", string? model = null, bool posts = false) => _client.PostAsJsonAsync("/api/ai/analyses", new { provider, model, posts });
+
+    private static bool HasKey(JsonElement view, string provider) => view.GetProperty("providers").EnumerateArray().Single(p => p.GetProperty("id").GetString() == provider).GetProperty("hasKey").GetBoolean();
+
+    private async Task<JsonElement> Analyze(string provider = "claude", string? model = null, bool posts = false)
     {
-        (await _client.PostAsync("/api/ai/analyses", null)).StatusCode.Should().Be(HttpStatusCode.Accepted);
+        // Ohne Angabe fragt die App erst nach dem empfohlenen Modell.
+        if (provider == "claude" && model is null) model = ClaudeAnalyst.Model;
+        (await Start(provider, model, posts)).StatusCode.Should().Be(HttpStatusCode.Accepted);
         return await Finished();
     }
 
@@ -136,27 +153,27 @@ public sealed class AiEndpointTests : IAsyncLifetime
     [Fact]
     public async Task Schluessel_wird_geprueft_verschluesselt_gespeichert_und_nie_ausgeliefert()
     {
-        (await _client.PostAsync("/api/ai/analyses", null)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await _client.PutAsJsonAsync("/api/ai/key", new { key = "falsch" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await Start()).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await _client.PutAsJsonAsync("/api/ai/claude/key", new { key = "falsch" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         _claude.Requests.Should().BeEmpty();
 
         _claude.Replies.Enqueue(Error(HttpStatusCode.Unauthorized, "authentication_error", "invalid x-api-key"));
-        var refused = await _client.PutAsJsonAsync("/api/ai/key", new { key = Key });
+        var refused = await _client.PutAsJsonAsync("/api/ai/claude/key", new { key = Key });
         refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await refused.Content.ReadAsStringAsync()).Should().Contain("nimmt den Schl").And.NotContain(Key);
-        (await View()).GetProperty("hasKey").GetBoolean().Should().BeFalse();
+        HasKey(await View(), "claude").Should().BeFalse();
 
         await SaveKey();
         _claude.Requests[^1].Path.Should().Be("/v1/models/" + ClaudeAnalyst.Model);
         _claude.Requests[^1].Key.Should().Be("Bearer " + Key);
         var view = await View();
-        view.GetProperty("hasKey").GetBoolean().Should().BeTrue();
+        HasKey(view, "claude").Should().BeTrue();
         view.GetRawText().Should().NotContain(Key);
         await using (var scope = _factory.Services.CreateAsyncScope())
             (await scope.ServiceProvider.GetRequiredService<AppDbContext>().ServiceSecrets.SingleAsync()).EncryptedValue.Should().NotContain(Key);
 
-        (await _client.DeleteAsync("/api/ai/key")).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await View()).GetProperty("hasKey").GetBoolean().Should().BeFalse();
+        (await _client.DeleteAsync("/api/ai/claude/key")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        HasKey(await View(), "claude").Should().BeFalse();
     }
 
     [Fact]
@@ -164,7 +181,7 @@ public sealed class AiEndpointTests : IAsyncLifetime
     {
         await SaveKey();
         _claude.Replies.Enqueue(Stream("pause_turn", ["Ich suche.", .. Search]));
-        _claude.Replies.Enqueue(Stream("end_turn", "Noch ein Satz.", Report));
+        _claude.Replies.Enqueue(Stream("end_turn", "Noch ein Satz.", await Report()));
 
         var view = await Analyze();
 
@@ -175,6 +192,12 @@ public sealed class AiEndpointTests : IAsyncLifetime
         a.GetProperty("model").GetString().Should().Be(ClaudeAnalyst.Model);
         // Zwei Anfragen zu je 10.000 und 2.000 Token und einer Suche.
         a.GetProperty("costUsd").GetDecimal().Should().Be(0.18m);
+        a.GetProperty("provider").GetString().Should().Be("claude");
+        a.GetProperty("report").GetProperty("ranges").EnumerateArray().Select(x => x.GetProperty("days").GetInt32()).Should().Equal([7, 30], "die Spanne für 90 Tage war unplausibel");
+        a.GetProperty("appRanges").GetArrayLength().Should().Be(3);
+        a.GetProperty("sources")[0].GetProperty("title").GetString().Should().Be("Fed");
+        a.GetProperty("queries")[0].GetString().Should().Be("Fed");
+        a.GetProperty("checks").GetArrayLength().Should().Be(0);
         a.GetProperty("outcome").ValueKind.Should().Be(JsonValueKind.Null);
         var b = a.GetProperty("base");
         (b.GetProperty("up").GetDouble() + b.GetProperty("sideways").GetDouble() + b.GetProperty("down").GetDouble()).Should().BeApproximately(1, 1e-9);
@@ -189,7 +212,7 @@ public sealed class AiEndpointTests : IAsyncLifetime
         first.GetProperty("tools")[0].GetProperty("max_uses").GetInt32().Should().Be(8);
         first.GetProperty("output_config").GetProperty("format").GetProperty("type").GetString().Should().Be("json_schema");
         // Gesendet wird genau, was die App vorher zeigt.
-        var shown = await _client.GetFromJsonAsync<JsonElement>("/api/ai/input");
+        var shown = await _client.GetFromJsonAsync<JsonElement>("/api/ai/input?provider=claude&posts=false");
         first.GetProperty("system").GetString().Should().Be(shown.GetProperty("instructions").GetString());
         first.GetProperty("messages")[0].GetProperty("content").GetString().Should().Be(shown.GetProperty("input").GetString());
 
@@ -223,10 +246,11 @@ public sealed class AiEndpointTests : IAsyncLifetime
     public async Task Es_laeuft_immer_nur_eine_Analyse()
     {
         await SaveKey();
+        var report = await Report();
         _claude.Gate = new();
-        _claude.Replies.Enqueue(Stream("end_turn", Report));
-        (await _client.PostAsync("/api/ai/analyses", null)).StatusCode.Should().Be(HttpStatusCode.Accepted);
-        (await _client.PostAsync("/api/ai/analyses", null)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        _claude.Replies.Enqueue(Stream("end_turn", report));
+        (await Start(model: ClaudeAnalyst.Model)).StatusCode.Should().Be(HttpStatusCode.Accepted);
+        (await Start()).StatusCode.Should().Be(HttpStatusCode.Conflict);
         _claude.Gate.SetResult();
         (await Finished()).GetProperty("analyses").GetArrayLength().Should().Be(1);
     }
@@ -235,7 +259,7 @@ public sealed class AiEndpointTests : IAsyncLifetime
     public async Task Nach_90_Tagen_steht_daneben_was_wirklich_geschah()
     {
         await SaveKey();
-        _claude.Replies.Enqueue(Stream("end_turn", Report));
+        _claude.Replies.Enqueue(Stream("end_turn", await Report()));
         await Analyze();
         await using (var scope = _factory.Services.CreateAsyncScope())
         {
@@ -246,9 +270,146 @@ public sealed class AiEndpointTests : IAsyncLifetime
             await db.SaveChangesAsync();
         }
 
-        var analyses = (await View()).GetProperty("analyses");
+        var view = await View();
+        var analyses = view.GetProperty("analyses");
         analyses[0].GetProperty("outcome").ValueKind.Should().Be(JsonValueKind.Null, "neueste zuerst, noch offen");
         analyses[1].GetProperty("outcome").GetProperty("direction").GetString().Should().Be("up");
         analyses[1].GetProperty("outcome").GetProperty("change").GetDouble().Should().BeApproximately(33.3, 0.1);
+
+        // Von drei Spannen der KI war eine unplausibel; die Bilanz vergleicht beide Rechnungen über dieselben Tage.
+        analyses[1].GetProperty("checks").EnumerateArray().Select(c => c.GetProperty("days").GetInt32()).Should().Equal(7, 30);
+        var record = view.GetProperty("records")[0];
+        record.GetProperty("provider").GetString().Should().Be("claude");
+        record.GetProperty("checks").GetInt32().Should().Be(2);
+        (await _client.GetFromJsonAsync<JsonElement>("/api/ai/input?provider=claude&posts=false")).GetProperty("input").GetString().Should().Contain("Deine bisherige Bilanz: Von 2 abgelaufenen Spannen");
+        (await _client.GetFromJsonAsync<JsonElement>("/api/ai/input?provider=gemini&posts=false")).GetProperty("input").GetString().Should().NotContain("Deine bisherige Bilanz");
+    }
+
+    [Fact]
+    public async Task Analysen_aus_aelteren_Versionen_bleiben_lesbar()
+    {
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.AiAnalyses.Add(new AiAnalysis
+            {
+                CreatedAtUtc = DateTimeOffset.UtcNow, Model = "claude-opus-5-6", Day = Today, Price = 50_000, CostUsd = 0.1m,
+                Report = """{"report":{"summary":"alt","scenarios":[],"drivers":[],"chart":"c","risks":[],"events":[],"news":[]},"base":{"up":0.3,"sideways":0.4,"down":0.3}}""",
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var a = (await View()).GetProperty("analyses")[0];
+        a.GetProperty("provider").GetString().Should().Be("claude");
+        a.GetProperty("report").GetProperty("ranges").ValueKind.Should().Be(JsonValueKind.Null);
+        a.GetProperty("checks").GetArrayLength().Should().Be(0);
+    }
+
+    private const string GoogleKey = "test-test-test-test-test";
+    private static readonly (HttpStatusCode, string) GoogleModels = (HttpStatusCode.OK, """
+        {"models":[{"name":"models/gemini-3.8-flash","displayName":"Gemini 3.8 Flash","supportedGenerationMethods":["generateContent"]},{"name":"models/gemini-flash-latest","displayName":"Gemini Flash Latest","supportedGenerationMethods":["generateContent"]},
+        {"name":"models/gemini-3-flash-image","displayName":"Bild","supportedGenerationMethods":["generateContent"]},{"name":"models/gemini-embedding-001","displayName":"E","supportedGenerationMethods":["embedContent"]},{"name":"models/gemma-4","displayName":"Gemma","supportedGenerationMethods":["generateContent"]}]}
+        """);
+
+    private static (HttpStatusCode, string) Google(string text, string reason = "STOP") => (HttpStatusCode.OK, JsonSerializer.Serialize(new
+    {
+        candidates = new[]
+        {
+            new
+            {
+                content = new { role = "model", parts = new object[] { new { text = "Gedanke", thought = true }, new { text = text[..(text.Length / 2)] }, new { text = text[(text.Length / 2)..] } } },
+                finishReason = reason,
+                groundingMetadata = new { webSearchQueries = new[] { "Fed Termin" }, groundingChunks = new[] { new { web = new { uri = "https://a.example/1", title = "a.example" } } } },
+            },
+        },
+        usageMetadata = new { promptTokenCount = 5_000, candidatesTokenCount = 1_000, thoughtsTokenCount = 2_000, toolUsePromptTokenCount = 500 },
+        modelVersion = "gemini-3.8-flash",
+    }));
+
+    private async Task SaveGoogleKey()
+    {
+        _gemini.Replies.Enqueue(GoogleModels);
+        (await _client.PutAsJsonAsync("/api/ai/gemini/key", new { key = GoogleKey })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task Gemini_nennt_nur_passende_Modelle_und_antwortet_mit_Quellen_ohne_erfundene_Kosten()
+    {
+        await SaveGoogleKey();
+        _gemini.Requests[0].Path.Should().Be("/v1beta/models");
+        _gemini.Requests[0].Key.Should().Be(GoogleKey);
+        var view = await View();
+        HasKey(view, "gemini").Should().BeTrue();
+        HasKey(view, "claude").Should().BeFalse("jeder Anbieter hat seinen eigenen Schlüssel");
+        view.GetRawText().Should().NotContain(GoogleKey);
+
+        _gemini.Replies.Enqueue(GoogleModels);
+        (await _client.GetFromJsonAsync<JsonElement>("/api/ai/gemini/models")).EnumerateArray().Select(m => m.GetProperty("id").GetString()).Should().Equal("gemini-flash-latest", "gemini-3.8-flash");
+
+        _gemini.Replies.Enqueue(GoogleModels);
+        _gemini.Replies.Enqueue(Google(await Report()));
+        view = await Analyze("gemini");
+        view.GetProperty("error").ValueKind.Should().Be(JsonValueKind.Null, view.GetRawText());
+        var a = view.GetProperty("analyses")[0];
+        a.GetProperty("provider").GetString().Should().Be("gemini");
+        a.GetProperty("model").GetString().Should().Be("gemini-3.8-flash");
+        a.GetProperty("costUsd").ValueKind.Should().Be(JsonValueKind.Null);
+        a.GetProperty("usage").GetProperty("input").GetInt64().Should().Be(5_500);
+        a.GetProperty("usage").GetProperty("output").GetInt64().Should().Be(3_000);
+        a.GetProperty("queries")[0].GetString().Should().Be("Fed Termin");
+        a.GetProperty("report").GetProperty("news")[0].GetProperty("url").GetString().Should().Be("https://a.example/1");
+
+        var (path, _, _, sent) = _gemini.Requests[^1];
+        path.Should().Be("/v1beta/models/gemini-flash-latest:generateContent");
+        var body = JsonDocument.Parse(sent).RootElement;
+        body.GetProperty("tools")[0].GetProperty("googleSearch").ValueKind.Should().Be(JsonValueKind.Object);
+        body.GetProperty("generationConfig").GetProperty("responseJsonSchema").GetProperty("type").GetString().Should().Be("object");
+        body.GetProperty("systemInstruction").GetProperty("parts")[0].GetProperty("text").GetString().Should().Be(AiPrompt.Instructions);
+    }
+
+    [Fact]
+    public async Task Beitraege_von_X_gehen_nur_auf_Wunsch_mit()
+    {
+        await SaveGoogleKey();
+        (await View()).GetProperty("posts").ValueKind.Should().Be(JsonValueKind.Null, "X ist nicht verbunden");
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var account = new SocialAccount { Handle = "WatcherGuru", AddedAtUtc = DateTimeOffset.UtcNow };
+            db.SocialAccounts.Add(account);
+            db.SocialPosts.AddRange(new SocialPost { Id = "1", AccountId = account.Id, AtUtc = DateTimeOffset.UtcNow.AddHours(-1), Text = "Frische Meldung" }, new SocialPost { Id = "2", AccountId = account.Id, AtUtc = DateTimeOffset.UtcNow.AddDays(-4), Text = "Alte Meldung" });
+            await db.SaveChangesAsync();
+        }
+
+        foreach (var posts in new[] { false, true })
+        {
+            _gemini.Replies.Enqueue(Google(await Report()));
+            var a = (await Analyze("gemini", "gemini-3.8-flash", posts)).GetProperty("analyses")[0];
+            a.GetProperty("posts").GetInt32().Should().Be(posts ? 1 : 0);
+            _gemini.Requests[^1].Body.Contains("Frische Meldung", StringComparison.Ordinal).Should().Be(posts);
+            _gemini.Requests[^1].Body.Should().NotContain("Alte Meldung");
+        }
+    }
+
+    [Fact]
+    public async Task Gemini_Fehler_sind_verstaendlich()
+    {
+        async Task<string?> Failure((HttpStatusCode, string) reply)
+        {
+            _gemini.Replies.Enqueue(reply);
+            return (await Analyze("gemini", "gemini-3.8-flash")).GetProperty("error").GetString();
+        }
+
+        _gemini.Replies.Enqueue((HttpStatusCode.BadRequest, """{"error":{"code":400,"message":"API key not valid.","status":"INVALID_ARGUMENT","details":[{"reason":"API_KEY_INVALID"}]}}"""));
+        var refused = await _client.PutAsJsonAsync("/api/ai/gemini/key", new { key = GoogleKey });
+        refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await refused.Content.ReadAsStringAsync()).Should().Contain("nimmt den Schl").And.NotContain(GoogleKey);
+
+        await SaveGoogleKey();
+        (await Failure((HttpStatusCode.TooManyRequests, "{}"))).Should().Contain("Kontingent");
+        (await Failure((HttpStatusCode.BadRequest, """{"error":{"message":"Tool use with a response mime type: 'application/json' is unsupported"}}"""))).Should().Contain("neueres");
+        (await Failure(Google("{}", "MAX_TOKENS"))).Should().Contain("zu lang");
+        (await Failure((HttpStatusCode.OK, """{"promptFeedback":{"blockReason":"SAFETY"}}"""))).Should().Contain("abgelehnt");
+        (await _client.PutAsJsonAsync("/api/ai/chatgpt/key", new { key = GoogleKey })).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 }

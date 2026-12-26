@@ -2,10 +2,19 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
+export type AiProviderId = 'claude' | 'gemini';
+export interface AiProvider { id: AiProviderId; name: string; hasKey: boolean }
+export interface AiModel { id: string; name: string }
+
 /** Kurs nach 90 Tagen: mehr als 10 % höher, dazwischen oder mehr als 10 % tiefer. */
 export type AiDirection = 'up' | 'sideways' | 'down';
 export interface AiScenario { direction: AiDirection; probability: number; reason: string; trigger: string }
 export interface AiDriver { topic: string; effect: 'good' | 'neutral' | 'bad'; text: string }
+/** Zu 80 % liegt der Kurs zwischen `low` und `high`, in USD. */
+export interface AiRange { days: number; low: number; middle: number; high: number; reason: string | null }
+export interface AiCorrection { topic: string; app: string; ai: string; reason: string }
+export type AiVerdict = 'supports' | 'open' | 'doubts';
+export interface AiSignal { name: string; timeframe: string; verdict: AiVerdict; reason: string }
 export interface AiReport {
   summary: string;
   scenarios: AiScenario[];
@@ -13,23 +22,43 @@ export interface AiReport {
   chart: string;
   risks: string[];
   events: { when: string; what: string }[];
-  /** `url` nur, wenn die Adresse in den Suchtreffern der KI vorkam. */
+  /** `url` nur, wenn die Adresse in den Suchtreffern der KI oder unter den mitgegebenen Beiträgen vorkam. */
   news: { text: string; url: string | null }[];
+  /** Diese drei fehlen bei Analysen aus früheren Versionen. */
+  ranges: AiRange[] | null;
+  corrections: AiCorrection[] | null;
+  signals: AiSignal[] | null;
 }
+export interface AiSource { title: string; url: string }
+/** Kurs am Ende eines Zeitraums und welche der beiden Spannen ihn enthielt. */
+export interface AiCheck { days: number; price: number; aiInside: boolean; appInside: boolean }
 export interface AiAnalysis {
   id: string;
   createdAtUtc: string;
+  provider: AiProviderId;
   model: string;
   day: string;
   price: number;
-  costUsd: number;
+  /** `null`, wenn der Preis des Anbieters nicht bekannt ist. */
+  costUsd: number | null;
+  usage: { input: number; output: number; searches: number } | null;
   report: AiReport;
-  /** Wahrscheinlichkeiten allein aus der Kursschwankung, Anteile von 0 bis 1. */
+  /** Wahrscheinlichkeiten allein aus der Rechnung der App, Anteile von 0 bis 1. */
   base: Record<AiDirection, number>;
+  /** Spannen der App zum Zeitpunkt der Analyse. */
+  appRanges: AiRange[];
+  checks: AiCheck[];
   /** Was nach 90 Tagen geschah; `null`, solange sie laufen. */
   outcome: { direction: AiDirection; change: number } | null;
+  sources: AiSource[];
+  queries: string[];
+  /** So viele Beiträge von X gingen mit. */
+  posts: number;
 }
-export interface AiView { hasKey: boolean; running: boolean; error: string | null; analyses: AiAnalysis[] }
+/** Bilanz über alle abgelaufenen Spannen eines Anbieters, neben der Rechnung der App; Fehler als Anteil. */
+export interface AiRecord { provider: AiProviderId; checks: number; aiInside: number; appInside: number; aiError: number; appError: number }
+/** `posts`: So viele Beiträge von X könnten mitgehen; `null`, wenn X nicht verbunden ist. */
+export interface AiView { providers: AiProvider[]; posts: number | null; running: boolean; error: string | null; analyses: AiAnalysis[]; records: AiRecord[] }
 export interface AiInput { instructions: string; input: string }
 
 @Injectable({ providedIn: 'root' })
@@ -40,21 +69,27 @@ export class AiApi {
     return this.http.get<AiView>('/api/ai');
   }
 
-  saveKey(key: string): Observable<unknown> {
-    return this.http.put('/api/ai/key', { key });
+  saveKey(provider: AiProviderId, key: string): Observable<unknown> {
+    return this.http.put(`/api/ai/${provider}/key`, { key });
   }
 
-  removeKey(): Observable<unknown> {
-    return this.http.delete('/api/ai/key');
+  removeKey(provider: AiProviderId): Observable<unknown> {
+    return this.http.delete(`/api/ai/${provider}/key`);
+  }
+
+  /** Modelle, die der hinterlegte Schlüssel nutzen kann, das empfohlene zuerst. */
+  models(provider: AiProviderId): Observable<AiModel[]> {
+    return this.http.get<AiModel[]>(`/api/ai/${provider}/models`);
   }
 
   /** Genau der Text, der an die KI ginge; `null` ohne genügend Kurse. */
-  input(): Observable<AiInput | null> {
-    return this.http.get<AiInput | null>('/api/ai/input');
+  input(provider: AiProviderId, posts: boolean): Observable<AiInput | null> {
+    return this.http.get<AiInput | null>('/api/ai/input', { params: { provider, posts } });
   }
 
-  start(): Observable<unknown> {
-    return this.http.post('/api/ai/analyses', {});
+  /** `model` ist leer für das empfohlene. */
+  start(provider: AiProviderId, model: string, posts: boolean): Observable<unknown> {
+    return this.http.post('/api/ai/analyses', { provider, model, posts });
   }
 
   remove(id: string): Observable<unknown> {

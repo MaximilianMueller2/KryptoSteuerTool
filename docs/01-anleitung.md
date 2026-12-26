@@ -179,7 +179,7 @@ Der Reiter zeigt dein gesamtes Vermögen. Krypto und Wertpapiere kommen aus dein
 Die Kurse deiner Coins laufen mit („Live“). Fonds auf einen Coin folgen geschätzt dessen Kurs. Bei anderen Wertpapieren gilt der Kurs deines letzten Kaufs oder Verkaufs; über den Stift trägst du den heutigen ein. Der Verlauf beginnt mit dem ersten Tag der Nutzung. Mit der Steuer hat das
 Cockpit nichts zu tun. Einzelheiten: `docs/10-cockpit.md`.
 
-## 11. Markt: Lage, Prognose, KI-Analyse
+## 11. Markt: Lage und Prognose
 
 **Lage** sammelt, was gerade auf Bitcoin wirkt: Käufe großer Anleger, wie viele Bitcoin Wale und Kleinanleger halten, Zinsen und Geldmenge, US-Wirtschaft, Aktienmarkt, Altcoins und Schlagzeilen. Ein Barometer zeigt die Gesamtlage, darunter hat jede Kennzahl ihren Wert und eine Skala: je weiter rechts der Zeiger, desto besser für Bitcoin.
 „Günstig“ und „ungünstig“ geben wieder, wie ein Wert üblicherweise gelesen wird. „Was bedeutet das?“ erklärt ihn und sagt, wie es Bitcoin früher in ähnlicher Lage erging.
@@ -188,8 +188,10 @@ Cockpit nichts zu tun. Einzelheiten: `docs/10-cockpit.md`.
 Unter **Prognose** steht, wo Tief und Hoch des Zyklus liegen könnten, mit welcher Wahrscheinlichkeit der Kurs in 30 Tagen bis vier Jahren wo steht und welche Kurse er erreicht. Du kannst mit oder ohne Vierjahreszyklus rechnen lassen. Darunter zeigt „Boden oder Top?“ für kurze und lange Zeitebenen, ob sich ein Boden oder ein Hoch abzeichnet und welche Muster gerade laufen, dazu Elliott-Wellen. Bei jeder Methode siehst du, wie oft sie bisher richtig lag.
 Niemand kennt den künftigen Kurs; die Seite ersetzt keine eigene Entscheidung. Rechenweg: `docs/12-prognose.md`.
 
-Unter **KI-Analyse** schreibt eine KI auf Knopfdruck eine Einschätzung mit aktuellen Ereignissen aus dem Web. Dafür brauchst du einen eigenen Schlüssel von Anthropic; jede Analyse kostet dort etwas Geld.
-Gesendet werden nur Marktdaten, nie deine Konten oder Bestände. Einzelheiten: `docs/13-ki-analyse.md`.
+Auf derselben Seite kann eine **KI die Prognose prüfen** und die Kursspannen korrigieren, weil sie aktuelle Ereignisse aus dem Web kennt. Du wählst zwischen Claude und Gemini und brauchst dafür einen eigenen Schlüssel des Anbieters; das kann dort Geld kosten.
+Beide Rechnungen stehen nebeneinander, und später zeigt die App, wer näher lag. Gesendet werden nur öffentliche Daten, nie deine Konten oder Bestände. Einzelheiten: `docs/13-ki-analyse.md`.
+
+Unter **Lage** ganz unten zeigt „Aktuell auf X“ die neuesten Beiträge von Konten wie Watcher Guru. X verlangt dafür einen eigenen Schlüssel und etwa einen halben Cent je Beitrag. Welche Konten die App liest und wie viele Beiträge am Tag, legst du dort fest.
 
 ## Wenn etwas nicht stimmt
 

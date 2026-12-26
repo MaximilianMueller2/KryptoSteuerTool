@@ -5,7 +5,7 @@ Die App sucht selbst nach Chartmustern, Kerzenmustern, Trends (HH, HL, LH, LL), 
 
 - **Indikatoren** (`/markt/indikatoren`, ganz oben): Kerzenchart für 21 Coins mit einblendbaren Ebenen. Ein Klick auf ein Muster zeigt es mit Ziel und Stopp.
 - **Prognose** (`/markt/prognose`, „Boden oder Top?“): alle vier Zeitebenen für Bitcoin auf einen Blick.
-- **KI-Analyse** bekommt dieselben Funde samt Trefferquote ([13-ki-analyse.md](13-ki-analyse.md)).
+- **Die KI in der Prognose** bekommt dieselben Funde samt Trefferquote ([13-ki-analyse.md](13-ki-analyse.md)).
 
 ## Ehrliche Kurzfassung
 

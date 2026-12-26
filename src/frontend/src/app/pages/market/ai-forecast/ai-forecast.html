@@ -1,0 +1,82 @@
+<section class="panel" id="ki" data-testid="ai">
+  <h2 i18n="@@ai.title">Prognose mit KI prüfen</h2>
+  <p class="sub" i18n="@@ai.intro">Die Rechnung der App kennt nur Zahlen aus der Vergangenheit. Eine KI liest sie, sucht im Web nach aktuellen Ereignissen und korrigiert die Spannen, wo sie Gründe dafür findet. Auch sie kann sich irren.</p>
+
+  @if (error(); as e) {
+    <div class="banner error" role="alert"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span><button matButton type="button" (click)="load()" i18n="@@app.retry">Erneut versuchen</button></div>
+  }
+  @if (view(); as v) {
+    @if (!connected() && !setup()) {
+      <button matButton="outlined" type="button" (click)="setup.set(true)" data-testid="ai-setup"><mat-icon>auto_awesome</mat-icon><ng-container i18n="@@ai.setup">KI verbinden</ng-container></button>
+    } @else {
+      <div class="controls">
+        <mat-button-toggle-group [value]="provider().id" (change)="pick($event.value)" hideSingleSelectionIndicator [disabled]="v.running" aria-label="KI wählen" i18n-aria-label="@@ai.provider">
+          @for (p of v.providers; track p.id) { <mat-button-toggle [value]="p.id" [attr.data-testid]="'provider-' + p.id">{{ p.name }}</mat-button-toggle> }
+        </mat-button-toggle-group>
+        @if (provider().hasKey && provider().id === 'gemini') {
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label i18n="@@ai.model">Modell</mat-label>
+            <mat-select [value]="model()" (valueChange)="model.set($event)" (openedChange)="loadModels($event)" [disabled]="v.running" data-testid="ai-model">
+              <mat-option value="" i18n="@@ai.modelAuto">Automatisch</mat-option>
+              @for (m of models(); track m.id) { <mat-option [value]="m.id">{{ m.name }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+        }
+      </div>
+      @if (!provider().hasKey) {
+        <ks-ai-key [provider]="provider().id" (saved)="load()" />
+      } @else if (v.running) {
+        <p role="status" i18n="@@ai.running" data-testid="ai-running">Die KI arbeitet. Das dauert meist einige Minuten; du kannst die Seite so lange verlassen.</p>
+        <mat-progress-bar mode="indeterminate" aria-label="Analyse läuft" i18n-aria-label="@@ai.runningLabel" />
+      } @else {
+        @if (v.error) { <div class="banner warn" role="alert" data-testid="ai-error"><mat-icon>warning</mat-icon><span class="grow">{{ v.error }}</span></div> }
+        @if (v.posts !== null) {
+          <mat-checkbox [checked]="posts()" (change)="setPosts($event.checked)" data-testid="ai-posts"><ng-container i18n="@@ai.posts">Beiträge von X der letzten drei Tage mitgeben</ng-container> ({{ v.posts }})</mat-checkbox>
+        } @else {
+          <p class="muted small"><ng-container i18n="@@ai.connectX">Die KI kann auch Beiträge von X lesen, zum Beispiel von Watcher Guru.</ng-container>&ngsp;<a routerLink="/markt" fragment="x" i18n="@@ai.toX">X verbinden</a></p>
+        }
+        <div class="row">
+          <button matButton="filled" type="button" (click)="start()" data-testid="ai-start"><mat-icon>auto_awesome</mat-icon> <ng-container i18n="@@ai.start">Prognose prüfen lassen</ng-container></button>
+          <span class="muted small grow">
+            @if (provider().id === 'claude') { <ng-container i18n="@@ai.price">Kostet bei Anthropic grob geschätzt 0,20 bis 1 $. Den Verbrauch siehst du danach.</ng-container> }
+            @else { <ng-container i18n="@@ai.priceGoogle">Je nach Modell und Schlüssel kostenlos oder mit Kosten bei Google. Größere Modelle denken gründlicher und kosten mehr.</ng-container> }
+          </span>
+        </div>
+        <details class="more" (toggle)="showInput($any($event.target).open)" data-testid="ai-input">
+          <summary i18n="@@ai.what">Was wird gesendet?</summary>
+          <p i18n="@@ai.whatText">Nur der Text unten: der Auftrag, öffentliche Marktdaten, die Rechnung der App und auf Wunsch Beiträge von X. Deine Konten, Bestände, Buchungen und dein Name gehören nicht dazu.</p>
+          @if (provider().id === 'claude') {
+            <p i18n="@@ai.whatClaude">Anthropic bewahrt Anfragen bei diesem Modell bis zu 30 Tage auf. Lehnt das Modell eine Anfrage ab, springt automatisch ein anderes von Anthropic ein; welches geantwortet hat, steht bei der Analyse.</p>
+          } @else {
+            <p i18n="@@ai.whatGemini">Für Anfragen an Gemini gelten die Bedingungen von Google.</p>
+          }
+          @if (input(); as i) { <pre tabindex="0">{{ i.instructions }}
+
+{{ i.input }}</pre> }
+          <button matButton class="remove" type="button" (click)="removeKey()" data-testid="remove-key"><ng-container i18n="@@ai.removeKey">Schlüssel entfernen:</ng-container>&ngsp;{{ provider().name }}</button>
+        </details>
+      }
+    }
+
+    @if (latest(); as a) {
+      <div class="latest" data-testid="ai-latest">
+        @if (age(); as days) { <p class="banner info"><mat-icon>history</mat-icon><span class="grow"><ng-container i18n="@@ai.old">Diese Einschätzung ist</ng-container> {{ days }} <ng-container i18n="@@ai.oldDays">Tage alt. Seitdem kann viel passiert sein.</ng-container></span></p> }
+        <ks-ai-report [analysis]="a" (removed)="remove(a)" />
+      </div>
+    }
+    @if (records().length > 0) {
+      <h3 i18n="@@ai.record">Hat die KI die Prognose besser gemacht?</h3>
+      @for (r of records(); track r) { <p data-testid="ai-record">{{ r }}</p> }
+    }
+    @if (older().length > 0) {
+      <div data-testid="ai-older">
+        <h3 i18n="@@ai.older">Frühere Einschätzungen</h3>
+        @for (a of older(); track a.id) {
+          <details class="more"><summary>{{ a.createdAtUtc | date: 'dd.MM.yyyy, HH:mm' }}</summary><ks-ai-report [analysis]="a" (removed)="remove(a)" /></details>
+        }
+      </div>
+    }
+  } @else if (!error()) {
+    <mat-progress-bar mode="indeterminate" aria-label="KI wird geladen" i18n-aria-label="@@ai.loading" />
+  }
+</section>

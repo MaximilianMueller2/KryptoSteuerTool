@@ -1,0 +1,27 @@
+ul { margin: 0; padding: 0; list-style: none; }
+.keys { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0; font: var(--mat-sys-body-small); }
+.keys span { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; }
+.keys .now { width: 3px; }
+.app { background: color-mix(in srgb, var(--ks-c1) 40%, transparent); }
+.ai { background: var(--ks-c1); }
+.now { background: var(--ks-price); }
+.rows > li { display: grid; grid-template-columns: 110px 1fr; gap: 4px 20px; padding: 14px 0; border-top: 1px solid var(--mat-sys-outline-variant); }
+h4 { margin: 4px 0 0; font: var(--mat-sys-title-small); }
+.bars { display: grid; gap: 10px; min-width: 0; }
+.line { display: grid; grid-template-columns: 32px 1fr 230px; gap: 12px; align-items: center; }
+.who { font: var(--mat-sys-label-medium); color: var(--mat-sys-on-surface-variant); }
+.track { position: relative; height: 16px; }
+.track span { position: absolute; top: 0; height: 100%; }
+.track .bar { border-radius: 4px; }
+.track .middle { width: 2px; margin-left: -1px; background: var(--mat-sys-surface-container); }
+.track .now { top: -5px; width: 3px; height: 26px; margin-left: -1.5px; border-radius: 2px; }
+.track .real { top: 2px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--ks-c2); box-shadow: 0 0 0 2px var(--mat-sys-surface-container); }
+.values { display: grid; font: var(--mat-sys-body-medium); }
+p { grid-column: 2; max-width: 80ch; margin: 4px 0 0; overflow-wrap: anywhere; }
+.happened { display: block; }
+@media (max-width: 700px) {
+  .rows > li { grid-template-columns: 1fr; }
+  .line { grid-template-columns: 32px 1fr; }
+  .values { grid-column: 2; }
+  p { grid-column: 1; }
+}
