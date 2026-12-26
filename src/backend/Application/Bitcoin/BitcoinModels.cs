@@ -39,7 +39,7 @@ public interface IBitcoinTicker
     Task<BitcoinPrice> GetAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>Port: offenes Interesse und Kursspannen der letzten Wochen am Terminmarkt.</summary>
+/// <summary>Port: offenes Interesse am Terminmarkt und Kursspannen der letzten Wochen, je Stunde.</summary>
 public interface IOpenInterestSource
 {
     Task<IReadOnlyList<OpenInterestHour>> GetAsync(CancellationToken cancellationToken);
