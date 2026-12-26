@@ -64,8 +64,8 @@ public static class LedgerCoverage
                       "doppelte Buchungen werden automatisch übersprungen.");
 
         // Beginnt der Bestand mit einem API-Abruf, fehlt die Historie davor (Dateien liefern immer ein eigenes Intervall);
-        // außer die API reicht unbegrenzt zurück.
-        if (ordered[0].FromApi && apiHistoryDays is not null)
+        // außer die API reicht unbegrenzt zurück oder der Abruf deckt laut Quelle mehr ab als ihre Grenze (z. B. weil es die Börse davor nicht gab).
+        if (ordered[0].FromApi && apiHistoryDays is { } limit && ordered[0].ToUtc - ordered[0].FromUtc <= TimeSpan.FromDays(limit + 1))
             hints.Add($"Ältere Transaktionen vor dem {Day(ordered[0].FromUtc)} liefert die API nicht. Lade dafür einmal den vollständigen " +
                       "CSV-Export hoch; danach genügt „Jetzt synchronisieren“, neue Buchungen werden angehängt.");
 

@@ -3,6 +3,7 @@ using System.Reflection;
 using KryptoSteuer.Application.Imports;
 using KryptoSteuer.Importers.Bitget;
 using KryptoSteuer.Importers.Bitvavo;
+using KryptoSteuer.Importers.Bybit;
 using KryptoSteuer.Importers.GenericCsv;
 using KryptoSteuer.Importers.Scalable;
 using KryptoSteuer.Importers.TradeRepublic;
@@ -25,6 +26,7 @@ public static class ImportersAssembly
         services.AddSingleton<IImporter, TradeRepublicCsvImporter>();
         services.AddSingleton<IImporter, BitvavoCsvImporter>();
         services.AddSingleton<IImporter, BitvavoApiImporter>();
+        services.AddSingleton<IImporter, BybitApiImporter>();
         services.AddSingleton<IImporter, ScalableCsvImporter>();
         services.AddSingleton<KryptoSteuer.Application.Tax.IOpeningBalanceReader, BitgetOpeningBalances>();
         return services;

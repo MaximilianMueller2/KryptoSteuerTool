@@ -57,6 +57,11 @@ export class ApiConnection {
     this.api.connectionStatus(this.id(), this.access().key).subscribe({ next: (s) => this.status.set(s), error: (e: unknown) => this.failed.emit(errorMessage(e)) });
   }
 
+  /** Bitget meldet die Kontoart, Bybit die Plattform (bybit.eu oder bybit.com). */
+  protected accountLabel(type: string): string {
+    return { uta: 'Unified Trading Account', classic: 'klassisches Konto' }[type] ?? type;
+  }
+
   protected setCred(field: keyof typeof NO_KEY, value: string): void {
     this.creds.update((c) => ({ ...c, [field]: value }));
   }

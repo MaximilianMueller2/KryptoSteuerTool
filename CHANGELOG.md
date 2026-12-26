@@ -38,6 +38,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Hinzugefügt
 
+- Bybit: automatischer Abruf über die offizielle API (Spot, Futures, Ein- und Auszahlungen, Umtausch, Zinsen, Live-Kontostand). Ob ein Key zu bybit.eu oder bybit.com gehört, erkennt die App selbst; sie warnt vor Schreibrechten und nennt das Ablaufdatum.
 - Indikatoren in „Bitcoin“ und „Markt“: „Zyklen übereinander“ legt die letzten vier Zyklen übereinander, ab Halving, Tief oder Hoch.
 - „Markt“: Wale und Kleinanleger. Zahl der Bitcoin-Adressen und Bestand je Größenklasse (über 10.000 BTC bis unter 0,01 BTC), Verlauf und Vergleich beider Gruppen (Quelle: Bitview).
 - KI-Analyse (`/markt/ki`, `/api/ai`): Claude liest mit deinem eigenen Schlüssel die Marktdaten der App, sucht im Web nach aktuellen Ereignissen und schätzt drei Szenarien für 90 Tage, neben der reinen Kursstatistik.

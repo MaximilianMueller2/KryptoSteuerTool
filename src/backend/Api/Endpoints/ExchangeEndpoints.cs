@@ -2,12 +2,15 @@ using KryptoSteuer.Api.Exchanges;
 using KryptoSteuer.Application.Exchanges;
 using KryptoSteuer.Importers.Bitget;
 using KryptoSteuer.Importers.Bitvavo;
+using KryptoSteuer.Importers.Bybit;
 
 namespace KryptoSteuer.Api.Endpoints;
 
 public sealed record BitgetCredentialsRequest(string ApiKey, string Secret, string Passphrase);
 
 public sealed record BitvavoCredentialsRequest(string ApiKey, string Secret);
+
+public sealed record BybitCredentialsRequest(string ApiKey, string Secret);
 
 public sealed record ConnectionStatusResponse(
     bool Configured, string? AccountType, IReadOnlyList<string> Warnings, DateTimeOffset? LastSyncAtUtc, string? LastSyncSummary);
@@ -42,6 +45,18 @@ public static class ExchangeEndpoints
                 }))
             .WithName("SaveBitvavoCredentials")
             .WithSummary("Bitvavo-API-Key hinterlegen (nur Leserechte vergeben)")
+            .Produces<ConnectionStatusResponse>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        MapProvider(app, BybitSyncService.ProviderKey, "Bybit")
+            .MapPut("/", (Guid accountId, BybitCredentialsRequest request, BybitSyncService sync, ExchangeHub hub, CancellationToken cancellationToken) =>
+                SaveAsync(accountId, hub, async () =>
+                {
+                    var check = await sync.SaveCredentialsAsync(accountId, new BybitCredentials(request.ApiKey, request.Secret), cancellationToken);
+                    return new ConnectionStatusResponse(true, check.Site, check.Warnings, null, null);
+                }))
+            .WithName("SaveBybitCredentials")
+            .WithSummary("Bybit-API-Key hinterlegen (bybit.eu oder bybit.com wird erkannt; nur Leserechte empfohlen)")
             .Produces<ConnectionStatusResponse>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
