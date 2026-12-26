@@ -17,7 +17,11 @@ public static class AiPrompt
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>Zeiträume, für die App und KI eine Spanne nennen.</summary>
-    public static readonly int[] RangeDays = [7, 30, 90];
+    public static readonly int[] RangeDays = [7, 30, 60, 90, 180, 365];
+
+    /// <summary>Höchstens so viele Kursbereiche für gestaffelte Käufe, je höchstens so breit und so weit unter dem Kurs.</summary>
+    private const int MaxZones = 3;
+    private const double ZoneWidth = 1.35, ZoneLowest = 0.4, ZoneHighest = 1.1;
     private static readonly string[] Verdicts = ["supports", "open", "doubts"];
 
     public const string Instructions = """
@@ -38,8 +42,11 @@ public static class AiPrompt
 
         Felder der Antwort:
         - summary: die Lage in drei bis fünf Sätzen, das Wichtigste zuerst.
-        - ranges: genau drei, für days 7, 30 und 90. Der Kurs liegt deiner Einschätzung nach zu 80 % zwischen low und high, middle ist die Mitte, alles in US-Dollar.
+        - ranges: genau sechs, für days 7, 30, 60, 90, 180 und 365. Der Kurs liegt deiner Einschätzung nach zu 80 % zwischen low und high, middle ist die Mitte, alles in US-Dollar.
           reason: warum du die Spanne der App verschiebst, verengst oder verbreiterst, oder warum du sie übernimmst.
+        - zones: ein bis drei Kursbereiche nahe oder unter dem heutigen Kurs, in denen mehrere Stützen zusammenfallen, etwa Kaufstufen, Unterstützungen, Boden-Zonen, Zyklus und aktuelle Lage. Die Person kauft
+          regelmäßig kleine Beträge und will planen, wo größere Raten Sinn ergeben könnten. Je Bereich low und high in US-Dollar, high höchstens 35 % über low, der höchste zuerst.
+          reason: was dort zusammenkommt, wie wahrscheinlich der Kurs den Bereich in den nächsten Monaten erreicht und was dagegen spricht. Beschreibe, empfiehl nicht.
         - corrections: null bis fünf Punkte, an denen die Rechnung der App in die Irre führt. app: was die App sagt. ai: was du stattdessen annimmst. reason: Beleg.
         - signals: dein Urteil zu den wichtigsten Boden- und Top-Zonen und Mustern aus der Chartanalyse, höchstens acht. name und timeframe wie in den Daten, name aber als üblicher englischer Name.
           verdict: supports (anderes stützt das Signal), open (unklar) oder doubts (anderes spricht dagegen).
@@ -57,6 +64,7 @@ public static class AiPrompt
     {
         summary = Text,
         ranges = List(Object(new { days = new { type = "integer" }, low = Number, middle = Number, high = Number, reason = Text })),
+        zones = List(Object(new { low = Number, high = Number, reason = Text })),
         corrections = List(Object(new { topic = Text, app = Text, ai = Text, reason = Text })),
         signals = List(Object(new { name = Text, timeframe = Text, verdict = OneOf(Verdicts), reason = Text })),
         scenarios = List(Object(new { direction = OneOf(Directions), probability = new { type = "integer" }, reason = Text, trigger = Text })),
@@ -93,11 +101,21 @@ public static class AiPrompt
         var model = o.Models[0];
         Head(model.Id == OutlookModel.Walk ? "Rechnung der App: Spannen aus der Schwankung der letzten vier Jahre" : "Rechnung der App: Spannen, je zur Hälfte mit und ohne Vierjahreszyklus");
         foreach (var r in Ranges(o)) Line($"In {r.Days} Tagen: zu 80 % zwischen {Usd(r.Low)} und {Usd(r.High)}, Mitte {Usd(r.Middle)}.{Checked(r.Days)}");
-        if (model.Horizons.FirstOrDefault(h => h.Days == 365) is not null) Line($"In 365 Tagen: zu 80 % zwischen {Usd(model.Bands.P10[365])} und {Usd(model.Bands.P90[365])}, Mitte {Usd(model.Bands.P50[365])}.{Checked(365)}");
         string Checked(int days) => model.Horizons.FirstOrDefault(h => h.Days == days) is not { } h ? "" :
             $" Mehr als 10 % höher: {Share(h.RiseShare)}, mehr als 10 % tiefer: {Share(h.FallShare)}, dazwischen: {Share(1 - h.RiseShare - h.FallShare)}.{(h.Checks > 0 ? $" In der Rückrechnung lag der Kurs in {Share(h.Inside80)} der Fälle im 80-%-Bereich." : "")}";
         if (record is { Checks: > 0 })
             Line($"Deine bisherige Bilanz: Von {record.Checks} abgelaufenen Spannen enthielten deine {record.AiInside} den späteren Kurs, die der App {record.AppInside}. Deine Mitte lag im Schnitt {Share(record.AiError)} daneben, die der App {Share(record.AppError)}.");
+
+        if (forecast.Dca is { } dca)
+        {
+            Head("Kaufstufen für regelmäßige Käufe");
+            Line($"Marken: {string.Join(", ", dca.Marks.Select(m => $"{MarkName(m.Id)} {Usd(m.Price)}"))}. Je mehr davon über dem Kurs liegen, desto höher die Stufe. Heute Stufe {dca.Stage} von {dca.Marks.Count}.");
+            foreach (var (s, i) in dca.Stages.Select((s, i) => (s, i)))
+                Line($"Stufe {i}, {(s.From, s.To) switch { ({ } from, null) => $"ab {Usd(from)}", (null, { } to) => $"unter {Usd(to)}", var (from, to) => $"{Usd(from ?? 0)} bis {Usd(to ?? 0)}" }}: "
+                    + (s.Days == 0 ? "gab es seit 2015 nicht." : $"ein Jahr später höher an {Share(s.UpShare)} der Tage, sonst {Share(dca.UsualUp)} ({s.Phases} getrennte Phasen)."));
+            foreach (var d in o.Dips)
+                Line($"Bis in {d.Days} Tagen mindestens einmal erreicht: {Usd(d.Half)} mit 50 %, {Usd(d.Quarter)} mit 25 %, {Usd(d.Tenth)} mit 10 % Chance.");
+        }
 
         if (o.Cycle is { } cycle)
         {
@@ -159,6 +177,8 @@ public static class AiPrompt
         return [.. RangeDays.Select(d => new AiRange(d, bands.P10[d], bands.P50[d], bands.P90[d], null))];
     }
 
+    private static string MarkName(string id) => id switch { "two-year" => "2-Year MA", "200-week" => "200-Week MA", _ => "Realized Price" };
+
     private static string Shorten(string text)
     {
         var line = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
@@ -211,6 +231,7 @@ public static class AiPrompt
             News = [.. report.News.Select(n => n with { Url = n.Url is { } url && urls.Contains(url) && IsWeb(url) ? n.Url : null })],
             Ranges = [.. app.Select(a => report.Ranges.Where(r => r.Days == a.Days).ToList() is [var r] && Plausible(r, a) ? r : null).OfType<AiRange>()],
             Signals = [.. report.Signals.Where(s => Verdicts.Contains(s.Verdict))],
+            Zones = [.. (report.Zones ?? []).Where(z => Sensible(z, app[0].Middle)).OrderByDescending(z => z.High).Take(MaxZones)],
         };
     }
 
@@ -223,6 +244,9 @@ public static class AiPrompt
         var width = Math.Log(ai.High / ai.Low) / Math.Log(app.High / app.Low);
         return ai.Middle >= app.Low && ai.Middle <= app.High && width is >= 1 / 3d and <= 3;
     }
+
+    /// <summary>Nahe am oder unter dem Kurs und eng genug, um etwas auszusagen.</summary>
+    internal static bool Sensible(AiZone z, double price) => z.Low >= price * ZoneLowest && z.High <= price * ZoneHighest && z.High > z.Low && z.High <= z.Low * ZoneWidth;
 
     public static string DirectionOf(double changePercent) => changePercent > PriceOutlook.Move * 100 ? "up" : changePercent < -PriceOutlook.Move * 100 ? "down" : "sideways";
 

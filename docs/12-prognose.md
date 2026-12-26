@@ -10,11 +10,13 @@ Was hält die Vergangenheit für wahrscheinlich, und wie oft lag jede Methode bi
 1. **Drei Karten:** Tief (oder Hoch) dieses Zyklus mit der Chance, dass es das schon war, das nächste Hoch, das Tief danach. Jeweils mit Zeitraum und Spanne.
 2. **Rechnung wählen:** „Beides“ (Vorgabe), „Nur Zyklus“, „Ohne Zyklus“. Die Wahl gilt für Schaubild, Spannen und erreichte Kurse.
 3. **Schaubild** ab 2017 bis über das übernächste Tief hinaus, mit Hochs, Tiefs und Halvings.
-4. **Wo könnte der Kurs stehen?** Balken für 30 und 90 Tage und 1 bis 4 Jahre, dazu die Chance auf einen höheren Kurs.
-5. **Welche Kurse werden erreicht?** Chance je rundem Kurs und Zeitraum.
-6. **Was spricht dafür, was dagegen?** Beständige Zusammenhänge der Marktkennzahlen (`docs/11-markt.md`), nur zur Einordnung.
-7. **Hat das früher gestimmt?**
-8. **Boden oder Top?** und Elliott-Wellen.
+4. **Wo könnte der Kurs stehen?** Balken für 1, 2, 3, 6 und 9 Monate und 1 Jahr, auf Wunsch bis 4 Jahre, dazu die Chance auf einen höheren Kurs.
+5. **Kaufzonen für DCA:** Rate je Kursbereich und tiefe Kurse für Limit-Käufe.
+6. **Prognose mit KI prüfen** (`docs/13-ki-analyse.md`).
+7. **Welche Kurse werden erreicht?** Chance je rundem Kurs und Zeitraum.
+8. **Was spricht dafür, was dagegen?** Beständige Zusammenhänge der Marktkennzahlen (`docs/11-markt.md`), nur zur Einordnung.
+9. **Hat das früher gestimmt?**
+10. **Boden oder Top?** und Elliott-Wellen.
 
 ## Kursspannen (`PriceOutlook`)
 
@@ -36,17 +38,20 @@ Jeweils nur mit den damals bekannten Kursen.
 
 | Zeitraum | im 80-%-Bereich, Beides | im 80-%-Bereich, ohne Zyklus |
 |---|---|---|
-| 30 Tage | 88 % | 82 % |
-| 90 Tage | 94 % | 82 % |
-| 1 Jahr | 92 % | 80 % |
-| 2 Jahre | 95 % | 91 % |
+| 1 Monat | 88 % | 82 % |
+| 2 Monate | 90 % | 81 % |
+| 3 Monate | 94 % | 83 % |
+| 6 Monate | 97 % | 80 % |
+| 9 Monate | 95 % | 80 % |
+| 1 Jahr | 94 % | 80 % |
+| 2 Jahre | 96 % | 91 % |
 
 Die Spannen der Mischung sind also eher zu breit als zu eng. Verglichen wird sie über den mittleren Fehler der Spannen (Quantilsverlust, logarithmisch, kleiner ist besser) an denselben Tagen seit 17.01.2018:
 
 | Zeitraum | Beides | Nur Zyklus | Ohne Zyklus |
 |---|---|---|---|
 | 1 Jahr | 0,167 | 0,189 | 0,197 |
-| 2 Jahre | 0,215 | 0,242 | 0,252 |
+| 2 Jahre | 0,214 | 0,239 | 0,252 |
 
 Die Zyklus-Regel für sich, jeweils aus Sicht vor dem Wendepunkt:
 
@@ -63,6 +68,34 @@ hälftige Mischung wurden an denselben Jahren ausgewählt. Für drei und vier Ja
 
 **Warum Marktkennzahlen die Spannen nicht verschieben:** Bei den meisten zeigten die beiden Hälften der Geschichte in verschiedene Richtungen. Beständig waren vor allem Bewertungsmaße wie MVRV, aber aus nur
 drei bis vier Bärenmärkten. Sie stehen deshalb getrennt darunter, als Abweichung in Prozentpunkten von der sonst üblichen Häufigkeit steigender Kurse nach 90 Tagen.
+
+## Kaufzonen für DCA (`DcaPlan`)
+
+Für alle, die regelmäßig kleine Beträge kaufen: Bei welchen Kursen brachten größere Raten früher mehr?
+
+Drei Linien teilen den Kurs in vier Zonen. Je mehr davon über dem Kurs liegen, desto größer die Rate, von der halben bis zur doppelten in gleichen Schritten:
+
+- **2-Year MA** (730 Tage) und **200-Week MA** (1.400 Tage) aus den Tagesschlusskursen,
+- **Realized Price** = Kurs geteilt durch MVRV (Coin Metrics). Ist der Wert älter als 30 Tage oder fehlt er, bleiben zwei Linien und drei Zonen.
+
+Rückrechnung (Stand 26.12.2026), jeweils nur mit den damals bekannten Kursen, ab 2015:
+
+| Linien über dem Kurs | Rate | ein Jahr später höher | getrennte Phasen |
+|---|---|---|---|
+| keine | halb | 61 % | 2 |
+| eine | üblich | 91 % | 4 |
+| zwei | 1,5-fach | 100 % | 3 |
+| drei | doppelt | 100 % | 4 |
+
+Über alle Tage waren es 71 %. Zwei Abschnitte gelten als getrennt, wenn mehr als 180 Tage dazwischen liegen. Die Seite schreibt deshalb „bisher immer“ und nennt die Phasen, nicht „sicher“.
+
+Wöchentliche Käufe mit gestaffelter gegen immer gleiche Rate, Beginn alle 30 Tage: Der Durchschnittspreis war über ein Jahr in 63 % der Zeiträume niedriger (Mittel 5 %), über zwei Jahre in 85 % (Mittel 12 %).
+Verglichen wird der Preis je Bitcoin, nicht der Gewinn; wer gestaffelt kauft, setzt bei fallenden Kursen mehr Geld ein.
+
+**Tiefe Kurse für Limit-Käufe:** Kurs, den 50, 25 und 10 % der Verläufe bis dahin mindestens einmal erreichen, für 1 Monat bis 1 Jahr. Sie kommen immer aus der Rechnung ohne Zyklus, unabhängig von der gewählten: An denselben Tagen
+seit 2018 wurden ihre Kurse in 43, 23 und 9 % der Fälle erreicht, die der Mischung nur in 38, 14 und 3 %. Seit 2015 sind es 38, 21 und 7 %, also etwas seltener als genannt; das steht unter der Tabelle.
+
+**Einordnung:** Die Linien sind bekannt, weil sie früher passten, und die Abstufung der Rate ist eine einfache Setzung. Es gab nur wenige Bärenmärkte. Eine Garantie oder Anlageempfehlung ist das nicht.
 
 ## Elliott-Wellen (`ElliottWaves`, `ZigZag`)
 
@@ -89,4 +122,4 @@ Gezeigt werden nur Zählungen, die am letzten Wendepunkt enden und weder Ziel no
 
 - Ereignisse, die es noch nie gab, kennt keine der Rechnungen.
 - Die erwarteten Hochs und Tiefs setzen voraus, dass sich der Vierjahreszyklus fortsetzt. Ob das nach der Zulassung der Bitcoin-Fonds noch gilt, weiß niemand.
-- Aktuelle Ereignisse kennt die Rechnung nicht. Dafür kann eine KI sie auf Wunsch prüfen und korrigieren; ihre Spannen für 7, 30 und 90 Tage stehen getrennt daneben, die Rechnung selbst ändert sich nicht (`docs/13-ki-analyse.md`).
+- Aktuelle Ereignisse kennt die Rechnung nicht. Dafür kann eine KI sie auf Wunsch prüfen und korrigieren; ihre Spannen für 7 Tage bis 1 Jahr stehen getrennt daneben, die Rechnung selbst ändert sich nicht (`docs/13-ki-analyse.md`).

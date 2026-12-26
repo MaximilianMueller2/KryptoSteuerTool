@@ -22,7 +22,7 @@ public class AiPromptTests
         double[] band = [.. Enumerable.Repeat(100_000d, 366)];
         return new(Start, [.. Enumerable.Range(0, 100).Select(i => i == 50 ? 120_000d : 100_000d)], [],
             new(Start.AddDays(99), 100_000, [new(OutlookModel.Walk, new(band, band, band, band, band), [new(30, 0.5, 0.2, 0.15, 0.82, 0.55, 400), new(90, 0.55, 0.36, 0.24, 0.8, 0.5, 400), new(365, 0.6, 0.5, 0.3, 0.8, 0.5, 300)], [])],
-                new(new(false, Start.AddDays(50), 80_000, new(0.6, 0.9, 0.3), null), [new(true, new(2029, 3, 1), new(2029, 8, 1), new(2030, 1, 1), 110_000, 140_000, 170_000, 210_000, 290_000)], []), null),
+                new(new(false, Start.AddDays(50), 80_000, new(0.6, 0.9, 0.3), null), [new(true, new(2029, 3, 1), new(2029, 8, 1), new(2030, 1, 1), 110_000, 140_000, 170_000, 210_000, 290_000)], []), null, [new(30, 95_000, 90_000, 80_000, 0.5, 0.25, 0.1, 300)]),
             [new(0.3, WaveSetup.Third, false, [], 40_600, 125_000, 17, 20, 0.6)]);
     }
 
@@ -36,7 +36,7 @@ public class AiPromptTests
         [new("vix", "stocks", "VIX", "15", "Ruhig, bei 15", 1, new(0.5, "25", "16"), "Erklärung", new(90, 0.7, 0.6, 9, false)), new("debt", "economy", "Schulden", "122 %", "36 Bio. $", null, null, "Erklärung", null)],
         null, new(1000, [new("Groß", "US", 500)]), [new("Ungeprüfte Schlagzeile", "https://x.example", "x", DateTimeOffset.UnixEpoch)], [], false, [], [], []);
 
-    private static string Answer(string directions = "up,sideways,down", string probabilities = "50,30,20", object[]? ranges = null) => JsonSerializer.Serialize(new
+    private static string Answer(string directions = "up,sideways,down", string probabilities = "50,30,20", object[]? ranges = null, object[]? zones = null) => JsonSerializer.Serialize(new
     {
         summary = "Ruhige Lage.",
         scenarios = directions.Split(',').Zip(probabilities.Split(','), (d, p) => new { direction = d, probability = int.Parse(p), reason = "r", trigger = "t" }),
@@ -45,6 +45,7 @@ public class AiPromptTests
         risks = new[] { "r" },
         events = Array.Empty<object>(),
         ranges = ranges ?? [Range(7), Range(30), Range(90)],
+        zones = zones ?? [],
         corrections = new[] { new { topic = "Zinsen", app = "a", ai = "b", reason = "r" } },
         signals = new[] { new { name = "Falling Wedge", timeframe = "4h", verdict = "supports", reason = "r" }, new { name = "x", timeframe = "4h", verdict = "kaufen", reason = "r" } },
         news = new[] { new { text = "Beitrag", url = Post }, new { text = "belegt", url = "https://a.example/1" }, new { text = "erfunden", url = "https://b.example/1" }, new { text = "Falle", url = "javascript:alert(1)" } },
@@ -84,7 +85,7 @@ public class AiPromptTests
     {
         var schema = JsonDocument.Parse(AiPrompt.Schema).RootElement;
         schema.GetProperty("additionalProperties").GetBoolean().Should().BeFalse();
-        schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()).Should().Equal("summary", "ranges", "corrections", "signals", "scenarios", "drivers", "chart", "risks", "events", "news");
+        schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()).Should().Equal("summary", "ranges", "zones", "corrections", "signals", "scenarios", "drivers", "chart", "risks", "events", "news");
         schema.GetProperty("properties").GetProperty("scenarios").GetProperty("items").GetProperty("properties").GetProperty("direction").GetProperty("enum").GetArrayLength().Should().Be(3);
     }
 
@@ -115,7 +116,26 @@ public class AiPromptTests
     [InlineData(120_000, 100_000, 85_000)] // vertauscht
     [InlineData(-1, 100_000, 120_000)]
     public void Unplausible_Spannen_fallen_weg_der_Rest_bleibt(double low, double middle, double high) =>
-        Read(Answer(ranges: [Range(7), Range(30, low, middle, high), Range(90), Range(365)])).Ranges!.Select(x => x.Days).Should().Equal(7, 90);
+        Read(Answer(ranges: [Range(7), Range(30, low, middle, high), Range(90), Range(400)])).Ranges!.Select(x => x.Days).Should().Equal(7, 90);
+
+    [Fact]
+    public void Kursbereiche_liegen_nahe_am_oder_unter_dem_Kurs_und_sind_eng()
+    {
+        static object Zone(double low, double high) => new { low, high, reason = "r" };
+        var zones = Read(Answer(zones: [Zone(60_000, 70_000), Zone(90_000, 95_000), Zone(50_000, 90_000), Zone(130_000, 140_000), Zone(20_000, 25_000), Zone(80_000, 70_000)])).Zones!;
+        zones.Select(z => (z.Low, z.High)).Should().Equal((90_000, 95_000), (60_000, 70_000));
+    }
+
+    [Fact]
+    public void Eingabe_nennt_Kaufstufen_und_tiefe_Kurse_mit_ihrer_Chance()
+    {
+        var dca = new DcaView(1, [new("200-week", 110_000), new("realized", 70_000)],
+            [new(110_000, null, 0.5, 900, 3, 0.6), new(70_000, 110_000, 1.25, 400, 2, 0.8), new(null, 70_000, 2, 0, 0, 0)], 0.7, new(2015, 1, 1), []);
+        var text = AiPrompt.Input(Forecast() with { Dca = dca }, Market(), null, Charts, [], null);
+        text.Should().Contain("Marken: 200-Week MA 110.000 $, Realized Price 70.000 $.").And.Contain("Heute Stufe 1 von 2.");
+        text.Should().Contain("Stufe 1, 70.000 $ bis 110.000 $: ein Jahr später höher an 80 % der Tage, sonst 70 % (2 getrennte Phasen).").And.Contain("Stufe 2, unter 70.000 $: gab es seit 2015 nicht.");
+        text.Should().Contain("Bis in 30 Tagen mindestens einmal erreicht: 95.000 $ mit 50 %, 90.000 $ mit 25 %, 80.000 $ mit 10 % Chance.");
+    }
 
     [Fact]
     public void Doppelte_Zeitraeume_sind_nicht_eindeutig_und_fallen_weg() => Read(Answer(ranges: [Range(7), Range(7), Range(30)])).Ranges!.Select(x => x.Days).Should().Equal(30);

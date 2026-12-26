@@ -21,10 +21,14 @@ public sealed record AiCorrection(string Topic, string App, string Ai, string Re
 /// <param name="Verdict">supports (spricht dafür), open oder doubts (spricht dagegen).</param>
 public sealed record AiSignal(string Name, string Timeframe, string Verdict, string Reason);
 
+/// <summary>Kursbereich, in dem nach Ansicht der KI mehrere Stützen zusammenfallen, in USD.</summary>
+public sealed record AiZone(double Low, double High, string Reason);
+
+/// <param name="Zones">Kursbereiche für gestaffelte Käufe; bei älteren Analysen <c>null</c>.</param>
 /// <param name="Ranges">Von der KI korrigierte Spannen; unplausible fehlen. Bei Analysen vor Dezember 2026 <c>null</c>, ebenso die beiden folgenden.</param>
 public sealed record AiReport(
     string Summary, IReadOnlyList<AiScenario> Scenarios, IReadOnlyList<AiDriver> Drivers, string Chart, IReadOnlyList<string> Risks, IReadOnlyList<AiEvent> Events, IReadOnlyList<AiNews> News,
-    IReadOnlyList<AiRange>? Ranges = null, IReadOnlyList<AiCorrection>? Corrections = null, IReadOnlyList<AiSignal>? Signals = null);
+    IReadOnlyList<AiRange>? Ranges = null, IReadOnlyList<AiCorrection>? Corrections = null, IReadOnlyList<AiSignal>? Signals = null, IReadOnlyList<AiZone>? Zones = null);
 
 /// <summary>Verbrauch in Token, samt Zwischenspeicher und Denken, und Zahl der Websuchen.</summary>
 public sealed record AiUsage(long Input, long Output, long Searches);

@@ -1,4 +1,4 @@
-import { chance, gain, horizonName, move, rangeReading, roughUsd, waveReading, waveRecord } from './forecast-readings';
+import { chance, gain, horizonName, move, rangeReading, rateName, roughUsd, waveReading, waveRecord, zoneName } from './forecast-readings';
 import { forecastView, waveOf } from './testing';
 
 const plain = (text: string) => text.replaceAll('\u00a0', ' ');
@@ -13,10 +13,15 @@ describe('Deutungen der Prognose', () => {
   });
 
   it('benennt Zeiträume, Veränderungen und Spannen', () => {
-    expect([30, 365, 1460].map((d) => horizonName(d))).toEqual(['30 Tagen', '1 Jahr', '4 Jahren']);
-    expect([90, 730].map((d) => horizonName(d, false))).toEqual(['90 Tage', '2 Jahre']);
+    expect([7, 30, 60, 270, 365, 1460].map((d) => horizonName(d))).toEqual(['7 Tagen', '1 Monat', '2 Monaten', '9 Monaten', '1 Jahr', '4 Jahren']);
+    expect([90, 730].map((d) => horizonName(d, false))).toEqual(['3 Monate', '2 Jahre']);
     expect([move(177, 50), move(20, 50)].map(plain)).toEqual(['+254 %', '−60 %']);
     expect(plain(rangeReading(forecastView().outlook.models[0].horizons[1], 100, 400))).toBe('In 1 Jahr liegt der Kurs mit 80 % Wahrscheinlichkeit zwischen 100 $ und 400 $. Die Chance, dass er höher steht als heute, beträgt 55 %.');
+  });
+
+  it('benennt Kaufstufen und ihre Rate', () => {
+    expect([0.5, 1, 1.25, 1.5, 2].map(rateName)).toEqual(['halbe Rate', 'übliche Rate', '1,25-fache Rate', '1,5-fache Rate', 'doppelte Rate']);
+    expect([zoneName(86760, null), zoneName(49442, 68811), zoneName(null, 49442)].map(plain)).toEqual(['über 86.800 $', '49.400 $ bis 68.800 $', 'unter 49.400 $']);
   });
 
   it('vergleicht den Fehler der Mischung mit der Rechnung ohne Zyklus', () => {
