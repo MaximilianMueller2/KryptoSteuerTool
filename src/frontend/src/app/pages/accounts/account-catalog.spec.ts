@@ -1,0 +1,54 @@
+import { PROVIDERS, apiOf, knownProvider, platformLabel, searchProviders } from './account-catalog';
+
+const names = (query: string) => searchProviders(query).map((p) => p.name);
+
+describe('Anbieter-Suche', () => {
+  it('findet Anbieter am Wortanfang zuerst, unabhängig von Groß- und Kleinschreibung', () => {
+    expect(names('byb')).toEqual(['Bybit']);
+    expect(names('BIT')[0]).toBe('Bitget');
+    expect(names('bit').indexOf('Bitvavo')).toBeLessThan(names('bit').indexOf('Bybit'));
+  });
+
+  it('kennt andere Schreibweisen und frühere Namen', () => {
+    expect(names('Huobi')).toEqual(['HTX']);
+    expect(names('ibkr')).toEqual(['Interactive Brokers']);
+    expect(knownProvider('ByBit')?.name).toBe('Bybit');
+    expect(platformLabel('ByBit')).toBe('Bybit');
+  });
+
+  it('verzeiht einen Tippfehler, erfindet aber keine Treffer', () => {
+    expect(names('karken')).toEqual(['Kraken']);
+    expect(names('binanse')).toEqual(['Binance']);
+    expect(names('Dorfbank')).toEqual([]);
+  });
+
+  it('zeigt ohne Suchtext alle Anbieter', () => {
+    expect(searchProviders('  ')).toHaveLength(PROVIDERS.length);
+  });
+});
+
+describe('Anbieter-Katalog', () => {
+  it('hat eindeutige Namen und Schreibweisen', () => {
+    const all = PROVIDERS.flatMap((p) => [...new Set([p.name, p.platform, ...(p.aliases ?? [])].map((n) => n.toLowerCase().replace(/[^a-z0-9]/g, '')))]);
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it('verweist nur auf vorhandene Logos und auf sichere Hilfeseiten', async () => {
+    // Ohne Typen von Node im Projekt; der Test läuft in Node.
+    const { existsSync } = (await import('node:fs' as string)) as { existsSync(path: string): boolean };
+    for (const p of PROVIDERS) {
+      if (p.logo) expect(existsSync(`public/logos/${p.logo}.svg`), p.name).toBe(true);
+      if (p.export.help) expect(p.export.help, p.name).toMatch(/^https:\/\//);
+    }
+  });
+
+  it('verspricht Abruf und direktes Einlesen nur, wo die App es kann', () => {
+    expect(PROVIDERS.filter((p) => p.api).map((p) => p.name)).toEqual(['Bitget', 'Bitvavo']);
+    expect(PROVIDERS.filter((p) => p.export.direct).map((p) => p.name)).toEqual(['Trade Republic', 'Scalable Capital', 'Bitget', 'Bitvavo']);
+    expect(apiOf('Bybit')).toBeUndefined();
+  });
+
+  it('nennt bei jedem Anbieter, wo die Kennung steht', () => {
+    for (const p of PROVIDERS) expect(p.identifierHint.length, p.name).toBeGreaterThan(20);
+  });
+});

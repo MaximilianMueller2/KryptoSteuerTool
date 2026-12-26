@@ -1,72 +1,118 @@
 <form (ngSubmit)="submit()" class="form" data-testid="account-form" autocomplete="off">
-  @if (!account()) {
-    <div class="providers" role="group" aria-label="Anbieter wählen" i18n-aria-label="@@accountForm.providers">
-      @for (p of providers; track p.label) {
-        <button type="button" class="provider" [class.selected]="provider()?.label === p.label" (click)="choose(p)"
-          [attr.aria-pressed]="provider()?.label === p.label" [attr.data-testid]="'provider-' + p.label">
-          <mat-icon>{{ p.type === 'Wallet' ? 'wallet' : p.type === 'Broker' ? 'account_balance' : 'currency_bitcoin' }}</mat-icon>
-          <span>{{ p.label }}</span>
-        </button>
-      }
+  @if (account()) {
+    <div class="grid">
+      <ng-container [ngTemplateOutlet]="nameField" />
+      <ng-container [ngTemplateOutlet]="typeField" />
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label i18n="@@accountForm.platform2">Anbieter</mat-label>
+        <input matInput name="platformFixed" [ngModel]="platformName()" disabled />
+      </mat-form-field>
+      <ng-container [ngTemplateOutlet]="countryField" />
+      <ng-container [ngTemplateOutlet]="identifierField" />
+      <ng-container [ngTemplateOutlet]="subField" />
     </div>
+    <ng-container [ngTemplateOutlet]="actions" />
+  } @else if (choice(); as c) {
+    <div class="chosen" data-testid="chosen">
+      <ks-provider-logo size="large" [name]="c.name" [logo]="c.provider?.logo" />
+      <div class="grow">
+        <strong>{{ c.name }}</strong>
+        @if (c.type) { <span data-testid="chosen-type">{{ summary() }}</span> <span class="muted small">{{ typeInfo().explain }}</span> }
+      </div>
+      <button matButton type="button" (click)="choice.set(null)" data-testid="change-provider" i18n="@@accountForm.change">Anderer Anbieter</button>
+    </div>
+
+    @if (!c.provider) {
+      <fieldset class="kinds">
+        <legend i18n="@@accountForm.kind">Was ist das für ein Anbieter?</legend>
+        @for (t of types; track t.value) {
+          <button type="button" class="kind" [class.selected]="c.type === t.value" [attr.aria-pressed]="c.type === t.value" (click)="chooseType(t.value)" [attr.data-testid]="'kind-' + t.value">
+            <mat-icon>{{ t.icon }}</mat-icon> <strong>{{ t.label }}</strong> <span>{{ t.explain }}</span>
+          </button>
+        }
+      </fieldset>
+    }
+
+    @if (c.type) {
+      <div class="split">
+        <div class="fields">
+          <h3 i18n="@@accountForm.details">Deine Angaben</h3>
+          <ng-container [ngTemplateOutlet]="identifierField" />
+          @if (askCountry()) { <ng-container [ngTemplateOutlet]="countryField" /> }
+          <ng-container [ngTemplateOutlet]="nameField" />
+          <details class="more">
+            <summary i18n="@@accountForm.more">Weitere Angaben</summary>
+            <div class="fields">
+              @if (c.provider) { <ng-container [ngTemplateOutlet]="typeField" /> }
+              @if (!askCountry()) { <ng-container [ngTemplateOutlet]="countryField" /> }
+              <ng-container [ngTemplateOutlet]="subField" />
+            </div>
+          </details>
+          <ng-container [ngTemplateOutlet]="actions" />
+        </div>
+        <div class="guide" data-testid="guide">
+          <h3 i18n="@@accountForm.guide">So kommen deine Buchungen in die App</h3>
+          <ks-provider-guide [provider]="provider()" [name]="c.name" />
+        </div>
+      </div>
+    } @else {
+      <ng-container [ngTemplateOutlet]="cancel" />
+    }
+  } @else {
+    <ks-provider-search (chosen)="choose($event)" (custom)="chooseCustom($event)" />
+    <ng-container [ngTemplateOutlet]="cancel" />
   }
 
-  @if (account() || provider()) {
-    <div class="grid">
-      <mat-form-field subscriptSizing="dynamic">
-        <mat-label i18n="@@accountForm.name">Name des Kontos</mat-label>
-        <input matInput name="name" required [ngModel]="value().name" (ngModelChange)="set('name', $event)" data-testid="form-name" />
-        <mat-hint i18n="@@accountForm.nameHint">So erscheint das Konto im Steuerreport.</mat-hint>
-      </mat-form-field>
-      <mat-form-field subscriptSizing="dynamic">
-        <mat-label i18n="@@accountForm.type">Art</mat-label>
-        <mat-select name="type" [ngModel]="value().type" (ngModelChange)="set('type', $event)" data-testid="form-type">
-          @for (t of types; track t.value) { <mat-option [value]="t.value">{{ t.label }}</mat-option> }
-        </mat-select>
-      </mat-form-field>
-      @if (platformEditable()) {
-        <mat-form-field subscriptSizing="dynamic">
-          <mat-label i18n="@@accountForm.platform">Anbieter</mat-label>
-          <input matInput name="platform" [ngModel]="value().platform" (ngModelChange)="set('platform', $event)" data-testid="form-platform"
-            placeholder="z. B. Kraken, ING, Ledger" i18n-placeholder="@@accountForm.platformPlaceholder" />
-        </mat-form-field>
-      } @else {
-        <mat-form-field subscriptSizing="dynamic">
-          <mat-label i18n="@@accountForm.platform2">Anbieter</mat-label>
-          <input matInput name="platformFixed" [ngModel]="platformName()" disabled />
-        </mat-form-field>
-      }
-      <mat-form-field subscriptSizing="dynamic">
-        <mat-label i18n="@@accountForm.country">Land des Anbieters</mat-label>
-        <mat-select name="country" [ngModel]="value().country" (ngModelChange)="set('country', $event)" data-testid="form-country">
-          <mat-option value="" i18n="@@accountForm.noCountry">– nicht angegeben –</mat-option>
-          @for (c of countries(); track c.code) { <mat-option [value]="c.code">{{ c.name }}</mat-option> }
-        </mat-select>
-        <mat-hint i18n="@@accountForm.countryHint">Sitz der Börse oder des Brokers; bei eigenen Wallets leer lassen.</mat-hint>
-      </mat-form-field>
-      <mat-form-field class="wide" subscriptSizing="dynamic">
-        <mat-label>{{ hintProvider().identifierLabel }}</mat-label>
-        <input matInput name="identifier" [ngModel]="value().identifier" (ngModelChange)="set('identifier', $event)" data-testid="form-identifier" />
-        <mat-hint>{{ hintProvider().identifierHint }}</mat-hint>
-      </mat-form-field>
-      <mat-form-field subscriptSizing="dynamic">
-        <mat-label i18n="@@accountForm.sub">Unterkonto (optional)</mat-label>
-        <input matInput name="subAccount" [ngModel]="value().subAccount" (ngModelChange)="set('subAccount', $event)" data-testid="form-sub"
-          placeholder="z. B. Spot, Futures, Konto 2" i18n-placeholder="@@accountForm.subPlaceholder" />
-      </mat-form-field>
-    </div>
-
+  <ng-template #nameField>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label i18n="@@accountForm.name">Name des Kontos</mat-label>
+      <input matInput name="name" required [ngModel]="value().name" (ngModelChange)="set('name', $event)" data-testid="form-name" />
+      <mat-hint i18n="@@accountForm.nameHint">So erscheint das Konto im Steuerreport.</mat-hint>
+    </mat-form-field>
+  </ng-template>
+  <ng-template #typeField>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label i18n="@@accountForm.type">Art</mat-label>
+      <mat-select name="type" [ngModel]="value().type" (ngModelChange)="set('type', $event)" data-testid="form-type">
+        @for (t of types; track t.value) { <mat-option [value]="t.value">{{ t.label }}</mat-option> }
+      </mat-select>
+      <mat-hint>{{ typeInfo().explain }}</mat-hint>
+    </mat-form-field>
+  </ng-template>
+  <ng-template #countryField>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label i18n="@@accountForm.country">Land des Anbieters</mat-label>
+      <mat-select name="country" [ngModel]="value().country" (ngModelChange)="set('country', $event)" data-testid="form-country">
+        <mat-option value="" i18n="@@accountForm.noCountry">– nicht angegeben –</mat-option>
+        @for (k of countries(); track k.code) { <mat-option [value]="k.code">{{ k.name }}</mat-option> }
+      </mat-select>
+      <mat-hint i18n="@@accountForm.countryHint2">Sitz der Firma, mit der du den Vertrag hast; steht im Impressum oder in den AGB. Bei eigenen Wallets leer lassen.</mat-hint>
+    </mat-form-field>
+  </ng-template>
+  <ng-template #identifierField>
+    <mat-form-field class="wide" subscriptSizing="dynamic">
+      <mat-label>{{ provider().identifierLabel }}</mat-label>
+      <input matInput name="identifier" [ngModel]="value().identifier" (ngModelChange)="set('identifier', $event)" data-testid="form-identifier" />
+      <mat-hint>{{ provider().identifierHint }}</mat-hint>
+    </mat-form-field>
+  </ng-template>
+  <ng-template #subField>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label i18n="@@accountForm.sub">Unterkonto (optional)</mat-label>
+      <input matInput name="subAccount" [ngModel]="value().subAccount" (ngModelChange)="set('subAccount', $event)" data-testid="form-sub"
+        placeholder="z. B. Spot, Futures, Konto 2" i18n-placeholder="@@accountForm.subPlaceholder" />
+    </mat-form-field>
+  </ng-template>
+  <ng-template #actions>
     <div class="actions">
       <button matButton="filled" type="submit" [disabled]="busy() || !valid()" data-testid="form-save">
         @if (account()) { <ng-container i18n="@@accountForm.saveChanges">Änderungen speichern</ng-container> }
         @else { <ng-container i18n="@@accountForm.create">Konto anlegen</ng-container> }
       </button>
-      <button matButton type="button" (click)="cancelled.emit()" data-testid="form-cancel" i18n="@@accountForm.cancel">Abbrechen</button>
+      <ng-container [ngTemplateOutlet]="cancel" />
     </div>
-  } @else {
-    <div class="actions">
-      <span class="muted" i18n="@@accountForm.choose">Wähle oben den Anbieter; Art, Land und Hinweise werden vorausgefüllt.</span>
-      <button matButton type="button" (click)="cancelled.emit()" data-testid="form-cancel" i18n="@@accountForm.cancel2">Abbrechen</button>
-    </div>
-  }
+  </ng-template>
+  <ng-template #cancel>
+    <button matButton type="button" class="cancel" (click)="cancelled.emit()" data-testid="form-cancel" i18n="@@accountForm.cancel">Abbrechen</button>
+  </ng-template>
 </form>

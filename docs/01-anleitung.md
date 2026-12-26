@@ -59,10 +59,18 @@ Details: `docs/06-berichte.md`.
 
 ## 4. Konten
 
-Am besten fängst du hier an und lädst einfach deine Exporte hoch; fehlende Konten legt die App dabei selbst an. **„Konto von Hand anlegen“** brauchst du nur für Wallets und
-Börsen ohne Export. Vorlagen für Trade Republic, Scalable, Bitget und Bitvavo füllen Art, Anbieter und Land aus und sagen dir, wo die Kennung steht; bei Wallets trägst du nur die
-**öffentliche** Adresse ein, niemals die Seed-Phrase. Fehlt etwas fürs Finanzamt, steht am Konto genau ein Knopf dafür, z. B. „UID ergänzen“ oder bei einem Broker „Depotnummer ergänzen“ (eine Kunden-ID ist dort nicht nötig). Der Stift ändert Name, Art, Land,
-Kennung und Unterkonto; der Anbieter bleibt fest, weil Importe und die Bitget-Anbindung an ihm hängen.
+Am besten fängst du hier an und lädst einfach deine Exporte hoch; fehlende Konten von Trade Republic, Scalable, Bitget und Bitvavo legt die App dabei selbst an.
+Alle anderen Börsen, Broker und Wallets legst du mit **„Konto anlegen“** an:
+
+1. **Suchen:** Tippe den Namen ein, zum Beispiel „Bybit“, und klicke den Treffer mit Logo an. Tippfehler sind kein Problem. Steht dein Anbieter nicht in der Liste, übernimm den getippten Namen.
+2. **Art und Land** setzt die App selbst. Der Unterschied: Bei einer **Börse** kaufst und tauschst du Krypto direkt, ein **Broker** ist eine Bank oder App mit Depot für Aktien und ETFs, die Krypto nebenbei anbietet,
+   bei einer **Wallet** verwahrst du die Coins selbst. Nur bei unbekannten Namen musst du das selbst wählen. Bei manchen Anbietern bleibt das Land offen, weil es davon abhängt, mit welcher Firma du den Vertrag hast.
+3. **Anleitung daneben lesen:** wo deine Kennung (UID, Kunden- oder Depotnummer) steht, wie du an die CSV mit allen Buchungen kommst und ob die App die Buchungen per API selbst abrufen kann.
+   Menüs ändern sich; der Link führt zur Hilfeseite des Anbieters. Für Anbieter, deren Datei die App noch nicht kennt, lädst du dort eine Vorlage samt Beispielen herunter.
+
+Solange ein Konto leer ist, steht die Anleitung offen am Konto, bei Bitget und Bitvavo samt den Feldern für den API-Key. Bei Wallets trägst du nur die **öffentliche** Adresse ein, niemals die Seed-Phrase.
+Fehlt etwas fürs Finanzamt, steht am Konto genau ein Knopf dafür, z. B. „UID ergänzen“ oder bei einem Broker „Depotnummer ergänzen“ (eine Kunden-ID ist dort nicht nötig). Der Stift ändert Name, Art, Land,
+Kennung und Unterkonto; der Anbieter bleibt fest, weil Importe und der automatische Abruf an ihm hängen.
 
 ### Exporte hochladen und Datenbestand
 
