@@ -183,6 +183,7 @@ Die Abhängigkeitsregeln prüft der Architekturtest: `Importers` kennt weder `In
 |---|---|---|
 | Bitget | ja, über die offizielle API | siehe unten |
 | Bitvavo | ja, über die offizielle API | siehe [Bitvavo-API](#bitvavo-api-bitvavo-api) |
+| Bybit | ja, über die offizielle API | siehe [Bybit-API](#bybit-api-bybit-api) |
 | Scalable Capital | noch nicht | Es gibt ein offizielles Kommandozeilenprogramm (`sc`), dessen Anmeldung spätestens nach 7 Tagen von Hand erneuert werden muss. Die Feldnamen seiner Ausgabe sind nicht dokumentiert; ohne echte Ausgabe wäre die Zuordnung geraten. Bis dahin CSV |
 | Trade Republic | nein | Keine offizielle Schnittstelle für Privatkunden. Inoffizielle Programme geben sich als App von Trade Republic aus und brauchen Telefonnummer und PIN; das baut die App bewusst nicht ein |
 
@@ -562,6 +563,42 @@ Quelle für Endpunkte, Signatur und Felder sind die npm-Pakete `bitvavo` 1.5.0 u
 - **Zuordnung:** `buy`/`sell` → `Buy`/`Sell` (gegen Coins `Trade`), `deposit`, `withdrawal`, `staking` und `fixed_staking` → `Staking`; alles andere kommt zur Prüfung.
 - **Gebühr:** Ob der bezahlte bzw. erhaltene Betrag die Gebühr enthält, ist nicht dokumentiert. Maßgeblich ist, welche Lesart zu Menge mal Kurs passt; passt keine, kommt die Buchung zur Prüfung.
 - **Doppelt mit CSV:** erkannt an derselben Transaktions-ID (`IImporter.SameIdsAs`) oder an Zeitpunkt, Art und Mengen. Dass CSV und API dieselben IDs verwenden, ist eine Annahme.
+
+## Bybit-API (`bybit-api`)
+
+Quelle ist die offizielle Dokumentation (`bybit-exchange.github.io/docs/v5`, gelesen am 26.12.2026). **Nie gegen die echte API ausgeführt:** Bybit sperrt das Land der Entwicklungsumgebung,
+und es gab keinen Key. Testdaten sind synthetisch und den Beispielen der Doku nachgebildet.
+
+- **Zwei Plattformen:** `api.bybit.eu` (Kunden im EWR) und `api.bybit.com`. Keys gelten nur auf einer. Beim Speichern probiert die App erst bybit.eu, dann bybit.com, und merkt sich den Treffer (`ExchangeCredential.AccountType`).
+- **Offene Frage bybit.eu:** Laut Doku unterstützt die EU-Plattform nur Verbindungen mit Drittanbietern. CoinTracking beschreibt für Bybit EU trotzdem selbst erzeugte Lese-Keys („System-generated“, „API Transaction“).
+  Blockpit verwendet dagegen einen Key der Seite „Tax API“; ob er auch das Handelsprotokoll lesen darf, ist nicht bekannt.
+- **Endpunkte (nur GET):** `/v5/market/time`, `/v5/user/query-api` (Rechte, Ablauf, UID), `/v5/account/transaction-log` (Handelskonto, Fenster 7 Tage), `/v5/asset/fundinghistory` (Funding-Konto, 7 Tage),
+  `/v5/asset/deposit/query-record`, `/v5/asset/deposit/query-internal-record`, `/v5/asset/withdraw/query-record` (je unter 30 Tage), `/v5/asset/exchange/query-convert-history`;
+  Salden: `/v5/account/wallet-balance`, `/v5/asset/transfer/query-account-coins-balance`, `/v5/earn/position`.
+- **Signatur:** HMAC-SHA256 (hex) über Zeitstempel, API-Key, Zeitfenster und Parameter.
+- **Historie:** Der erste Abruf holt 729 Tage (das Protokoll reicht zwei Jahre zurück), weitere beginnen 7 Tage vor dem letzten Erfolg. Bei bybit.com weist der Datenbestand auf ältere Buchungen hin; bei bybit.eu nicht, weil es die Plattform
+  erst seit Juli 2025 gibt (`BybitSite.Opened`). Alte Konten ohne „Unified Trading Account“ werden abgelehnt.
+- **Doppelte Bewegungen:** Eine Einzahlung steht bei Bybit im Einzahlungsverlauf, im Funding-Konto und als Übertrag im Handelskonto. `BybitBundle` ordnet jede Zeile ihrem Gegenstück zu
+  (gleicher Coin, gleiche Richtung, gleicher Betrag, höchstens ein Tag Abstand). Zeilen mit Gegenstück werden mit Status `Ignored` gespeichert, der Rest wird gebucht. Ein Übertrag ohne Gegenstück
+  gehört vermutlich zu einem Unterkonto und kommt zur Prüfung; ist er jünger als 10 Minuten, wartet er auf den nächsten Abruf.
+- **Ausfälle:** Handelsprotokoll, Ein- und Auszahlungen sind Pflicht. Fallen Funding-Konto oder Umtausch aus, nennt die App den Bereich, meldet den Zeitraum nicht als lückenlos und holt ihn später ganz nach.
+- **Beträge:** `change` ist die Änderung des Guthabens (`cashFlow + funding - fee`). Zwei Zeilen mit derselben `tradeId` ergeben einen Kauf, Verkauf oder Tausch; weicht ihr Verhältnis mehr als 2 % vom
+  gemeldeten Kurs ab, kommt die Buchung zur Prüfung. Das Feld `id` ist in der Doku nicht eindeutig, deshalb bilden mehrere Felder den Schlüssel.
+
+| Bybit | Buchung |
+|---|---|
+| `TRADE` (Spot) | `Buy`/`Sell` gegen Euro, sonst `Trade` |
+| `TRADE`, `DELIVERY`, `ADL` (linear, inverse) | `FuturesPnL` mit Gebühr, ohne Ergebnis `Fee` |
+| `LIQUIDATION` | `Liquidation` |
+| `SETTLEMENT` | `FundingFee`, bei USDC-Kontrakten zusätzlich `FuturesPnL` |
+| `AIRDROP`; `BONUS`, `FEE_REFUND` | `Airdrop`; `Bonus` |
+| `INTEREST` (geliehenes Guthaben) | `Fee` |
+| Umtausch | `Trade` (gegen Euro `Buy`/`Sell`) |
+| Earn: Anlegen und Zurückholen | `Ignored` |
+| Funding-Konto: Zinsen; On-Chain-Ertrag; Gutscheine; Euro-Ein- und Auszahlung | `Interest`; `Staking`; `Bonus`; `Deposit`/`Withdrawal` (nach der englischen Beschreibung) |
+| Optionen, Kredite, Karte, P2P und alles Unbekannte | zur Prüfung |
+
+Offen: Dateien von Bybit (Export der Website, Tax API mit CSV), weil Beispieldateien fehlen; Unterkonten brauchen einen eigenen Key und ein eigenes Konto.
 
 ## Scalable Capital: Transaktionsexport (`scalable-csv`)
 

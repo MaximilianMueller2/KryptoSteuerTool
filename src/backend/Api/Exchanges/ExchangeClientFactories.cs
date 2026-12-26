@@ -1,5 +1,6 @@
 using KryptoSteuer.Importers.Bitget;
 using KryptoSteuer.Importers.Bitvavo;
+using KryptoSteuer.Importers.Bybit;
 
 namespace KryptoSteuer.Api.Exchanges;
 
@@ -19,4 +20,17 @@ public sealed class BitvavoClientFactory(IHttpClientFactory httpClients, TimePro
 
     public IBitvavoClient Create(BitvavoCredentials credentials) =>
         new BitvavoHttpClient(httpClients.CreateClient(HttpClientName), credentials, clock);
+}
+
+/// <summary>Baut Bybit-Clients über <see cref="IHttpClientFactory"/>; die Adresse hängt von der Plattform ab (bybit.eu oder bybit.com).</summary>
+public sealed class BybitClientFactory(IHttpClientFactory httpClients, TimeProvider clock) : IBybitClientFactory
+{
+    public const string HttpClientName = "bybit";
+
+    public IBybitClient Create(BybitCredentials credentials, BybitSite site)
+    {
+        var http = httpClients.CreateClient(HttpClientName);
+        http.BaseAddress = site.BaseAddress;
+        return new BybitHttpClient(http, credentials, clock);
+    }
 }

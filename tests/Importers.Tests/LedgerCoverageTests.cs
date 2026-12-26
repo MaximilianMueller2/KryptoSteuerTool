@@ -59,6 +59,13 @@ public class LedgerCoverageTests
     }
 
     [Fact]
+    public void Ein_Abruf_der_laut_Quelle_weiter_reicht_als_ihre_Grenze_braucht_keine_aeltere_CSV()
+    {
+        LedgerCoverage.Compute([Api(D(2018, 1, 1), D(2026, 12, 24))], 729, Now).Hints.Should().BeEmpty();
+        LedgerCoverage.Compute([Api(D(2024, 12, 25), D(2026, 12, 24))], 729, Now).Hints.Should().ContainSingle().Which.Should().Contain("25.12.2024");
+    }
+
+    [Fact]
     public void Mehr_als_90_Tage_zwischen_zwei_Abrufen_ergibt_eine_Luecke()
     {
         var result = LedgerCoverage.Compute(
