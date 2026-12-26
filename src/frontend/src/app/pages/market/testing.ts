@@ -1,5 +1,6 @@
 import { AiAnalysis } from '../../core/api/ai-api';
-import { ForecastView, ModelId, OutlookModel, PatternStats, WaveCount } from '../../core/api/forecast-api';
+import { ChartPattern, ChartStudy, ChartSummary, ChartView, StudyRow, TurnZone } from '../../core/api/chart-api';
+import { ForecastView, ModelId, OutlookModel, WaveCount } from '../../core/api/forecast-api';
 import { MarketSignal, MarketView } from '../../core/api/market-api';
 
 export const signalOf = (change: Partial<MarketSignal> = {}): MarketSignal => ({
@@ -29,8 +30,6 @@ export const waveOf = (change: Partial<WaveCount> = {}): WaveCount => ({
   points: [{ day: '2023-01-10', price: 100, isTop: false, label: '0' }, { day: '2023-02-10', price: 200, isTop: true, label: '1' }, { day: '2023-03-10', price: 140, isTop: false, label: '2' }], ...change,
 });
 
-export const patternOf = (change: Partial<PatternStats> = {}): PatternStats => ({ kind: 'GoldenCross', up: true, cases: 12, right: 8, usual: 0.56, last: { day: '2023-06-01', price: 180, change: -3.5 }, ...change });
-
 /** Zwei Zeiträume reichen, um die Zuordnung zu prüfen. */
 const modelOf = (id: ModelId, spread: number): OutlookModel => {
   const band = (factor: number) => Array.from({ length: 731 }, (_, i) => 200 * factor ** (i / 365));
@@ -58,7 +57,6 @@ export const forecastView = (change: Partial<ForecastView> = {}): ForecastView =
     comparison: { from: '2018-01-17', days: [365, 730], mix: [0.17, 0.21], cycle: [0.19, 0.24], walk: [0.2, 0.25] },
   },
   waves: [waveOf()],
-  patterns: [patternOf(), patternOf({ kind: 'DeathCross', up: false, right: 4, usual: 0.44, last: { day: '2024-01-20', price: 210, change: null } })],
   ...change,
 });
 
@@ -80,4 +78,29 @@ export const analysisOf = (change: Partial<AiAnalysis> = {}): AiAnalysis => ({
   base: { up: 0.36, sideways: 0.4, down: 0.24 },
   outcome: null,
   ...change,
+});
+
+export const patternOf = (change: Partial<ChartPattern> = {}): ChartPattern => ({
+  id: 'DoubleBottom', up: true, start: 10, known: 24, entry: 26, trigger: 110, stop: 105, target: 120, state: 'Active', exit: null,
+  outline: [[{ index: 10, price: 100, label: '1' }, { index: 16, price: 110, label: null }, { index: 22, price: 100, label: '2' }]], ...change,
+});
+export const zoneOf = (change: Partial<TurnZone> = {}): TurnZone => ({ isTop: false, from: 18, signal: 20, to: 24, low: 99, high: 104, score: 4, confirmed: null, broken: null, ...change });
+export const studyRowOf = (change: Partial<StudyRow> = {}): StudyRow => ({ timeframe: '4h', id: 'DoubleBottom', up: true, cases: 200, right: 80, usual: 0.35, average: 0.07, retest: 0.1, retestCases: 150, verdict: 'chance', ...change });
+export const studyOf = (rows: StudyRow[] = [studyRowOf()]): ChartStudy => ({
+  until: '2026-12-26', coins: ['BTC', 'ETH'], rows, zones: [{ timeframe: '4h', isTop: false, zones: 1468, held: 0.324, usualHeld: 0.295, turns: 672, caught: 259 }],
+});
+/** 30 Kerzen um 105, die letzte läuft noch. */
+export const chartView = (change: Partial<ChartView> = {}): ChartView => {
+  const close = Array.from({ length: 30 }, (_, i) => 100 + (i % 6) * 2);
+  const open = close.map((c, i) => (i ? close[i - 1] : c));
+  return {
+    symbol: 'BTC', timeframe: '4h', loadedAt: '2026-12-26T12:00:00Z', price: 110, trend: { state: 'Up', since: 12, breakAt: 100, broken: false },
+    candles: { time: close.map((_, i) => 1_790_000_000 + i * 14_400), open, high: close.map((c, i) => Math.max(c, open[i]) + 1), low: close.map((c, i) => Math.min(c, open[i]) - 1), close, volume: close.map(() => 5) },
+    swings: [{ index: 5, price: 111, isTop: true, label: null }, { index: 12, price: 99, isTop: false, label: 'HL' }, { index: 23, price: 112, isTop: true, label: 'HH' }],
+    levels: [{ price: 101, touches: 4, isSupport: true }], patterns: [patternOf({ id: 'RisingWedge', up: false, state: 'Target', start: 2, known: 8, entry: 9, exit: 12 }), patternOf()],
+    signals: [{ id: 'Hammer', up: true, first: 27, at: 27 }], zones: [zoneOf()], bottom: ['Stretched', 'Volume', 'Rejection', 'Stalled'], top: ['Momentum'], ...change,
+  };
+};
+export const summaryOf = (change: Partial<ChartSummary> = {}): ChartSummary => ({
+  timeframe: '4h', price: 110, trend: { state: 'Up', since: 12, breakAt: 100, broken: false }, bottom: ['Stretched'], top: [], bottomZone: null, topZone: null, patterns: [], signals: [], support: 101, resistance: null, ...change,
 });

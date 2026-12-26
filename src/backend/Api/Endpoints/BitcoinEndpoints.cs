@@ -15,7 +15,7 @@ public static class BitcoinEndpoints
         group.MapGet("/price", async (BitcoinService bitcoin, CancellationToken cancellationToken) => await bitcoin.GetPriceAsync(cancellationToken) is { } price ? Results.Ok(price) : Results.NoContent())
             .WithName("BitcoinPrice").WithSummary("Aktueller Kurs, für die laufende Anzeige").Produces<BitcoinPrice>().Produces(StatusCodes.Status204NoContent);
         group.MapGet("/forecast", async (ForecastService forecast, CancellationToken cancellationToken) => await forecast.GetAsync(cancellationToken) is { } view ? Results.Ok(view) : Results.NoContent())
-            .WithName("BitcoinForecast").WithSummary("Wahrscheinliche Kursspannen, Elliott-Wellen und Chartmuster mit ihrer bisherigen Trefferquote")
+            .WithName("BitcoinForecast").WithSummary("Wahrscheinliche Kursspannen und Elliott-Wellen mit ihrer bisherigen Trefferquote")
             .Produces<ForecastView>().Produces(StatusCodes.Status204NoContent);
         group.MapGet("/liquidations", async (BitcoinService bitcoin, ILogger<BitcoinService> logger, CancellationToken cancellationToken) =>
             {

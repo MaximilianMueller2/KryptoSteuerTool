@@ -1,6 +1,6 @@
 <header class="page-head">
   <h1 i18n="@@btc.title">Indikatoren</h1>
-  <p i18n="@@btc.intro">Bitcoin in den bekannten Charts. Über jedem steht in einem Satz, was er gerade zeigt. Alles sind Rückblicke und Schätzungen, keine Anlageempfehlung.</p>
+  <p i18n="@@btc.intro">Bitcoin in den bekannten Charts, dazu automatisch erkannte Muster für viele Coins. Über jedem steht in einem Satz, was er gerade zeigt. Alles sind Rückblicke und Schätzungen, keine Anlageempfehlung.</p>
 </header>
 
 @if (ready() && broken().length > 0) {
@@ -15,12 +15,14 @@
   @if (ready()) {
     <ks-key-figures [view]="live()!" />
     <nav class="jump" aria-label="Schaubilder" i18n-aria-label="@@btc.jump">
+      <button matButton (click)="scrollTo('chart')" i18n="@@btc.navChart">Patterns &amp; Structure</button>
       <button matButton (click)="scrollTo('zyklus')" i18n="@@btc.navCycle">Cycle</button>
       <button matButton (click)="scrollTo('bewertung')" i18n="@@btc.navValue">Valuation &amp; Trend</button>
       <button matButton (click)="scrollTo('stimmung')" i18n="@@btc.navMood">Sentiment &amp; Rates</button>
       <button matButton (click)="scrollTo('hebel')" i18n="@@btc.navLeverage">Liquidations</button>
     </nav>
 
+    <div id="chart" class="group"><ks-chart-analysis /></div>
     <div id="zyklus" class="group"><ks-cycle-spiral [view]="v" [price]="live()!.price" /><ks-cycle-comparison [view]="v" /></div>
 
     <div id="bewertung" class="group">

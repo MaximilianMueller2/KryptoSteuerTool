@@ -1,5 +1,6 @@
 using System.Text.Json;
 using KryptoSteuer.Application.Bitcoin;
+using KryptoSteuer.Application.Charting;
 using KryptoSteuer.Application.Market;
 using KryptoSteuer.Application.Secrets;
 using KryptoSteuer.Domain.Ledger;
@@ -62,7 +63,7 @@ public sealed class AiRunner(IServiceScopeFactory scopes, ILogger<AiRunner> logg
 
 /// <summary>Marktanalyse durch eine KI mit dem eigenen Schlüssel des Nutzers. Läuft nur auf ausdrücklichen Wunsch und erhält nur öffentliche Marktdaten.</summary>
 public sealed class AiService(
-    IAiStore store, IAiAnalyst analyst, ISecretProtector protector, ForecastService forecast, MarketService market, BitcoinService bitcoin, AiRunner runner, TimeProvider clock,
+    IAiStore store, IAiAnalyst analyst, ISecretProtector protector, ForecastService forecast, MarketService market, BitcoinService bitcoin, ChartService charts, AiRunner runner, TimeProvider clock,
     ILogger<AiService> logger)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -129,7 +130,17 @@ public sealed class AiService(
             logger.LogWarning(ex, "KI-Analyse ohne Liquidationsbereiche");
         }
 
-        return (AiPrompt.Input(view, await market.GetAsync(cancellationToken), liquidations), view);
+        IReadOnlyList<ChartSummary> chart = [];
+        try
+        {
+            chart = await charts.SummaryAsync("BTC", cancellationToken);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested && ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            logger.LogWarning(ex, "KI-Analyse ohne Chartanalyse");
+        }
+
+        return (AiPrompt.Input(view, await market.GetAsync(cancellationToken), liquidations, chart), view);
     }
 
     private static AiAnalysisView View(AiAnalysis a, ForecastView? forecast)

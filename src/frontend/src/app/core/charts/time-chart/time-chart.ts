@@ -1,7 +1,8 @@
 import { AfterViewInit, Component, DestroyRef, ElementRef, computed, inject, input, model, signal, viewChild } from '@angular/core';
 import { ChartNavigator } from '../chart-navigator/chart-navigator';
 import { addDays, dateTicks, formatDay, formatNumber, formatUsd, linearTicks, logTicks, thin } from '../scales';
-import { Span, clampSpan, moveSpan, presetSpan, zoomSpan } from '../span';
+import { Span, clampSpan, presetSpan } from '../span';
+import { SpanGestures } from '../span-gestures';
 import { SpanPicker } from '../span-picker/span-picker';
 
 type Values = readonly (number | null | undefined)[];
@@ -17,8 +18,6 @@ export interface ChartEvent { index: number; label: string }
 const PAD = { top: 18, right: 14, bottom: 26, left: 62 };
 /** Erst ab dieser Länge lohnt sich eine Auswahl der Zeitspanne. */
 const SPAN_FROM_DAYS = 30;
-/** So weit muss die Maus gezogen werden, damit es als Auswahl gilt. */
-const DRAG_PIXELS = 8;
 /** Platzbedarf des Namens einer senkrechten Linie. */
 const LABEL_PIXELS = 48;
 
@@ -68,7 +67,6 @@ export class TimeChart implements AfterViewInit {
   private readonly box = viewChild.required<ElementRef<HTMLElement>>('box');
   private readonly destroyRef = inject(DestroyRef);
   protected readonly width = signal(720);
-  protected readonly hover = signal<number | null>(null);
   protected readonly tableOpen = signal(false);
   protected readonly pad = PAD;
 
@@ -97,10 +95,9 @@ export class TimeChart implements AfterViewInit {
   /** Die Leiste zeigt die erste sichtbare Linie, die bis zum Ende reicht. */
   protected readonly main = computed(() => (this.shownLines().find((l) => l.values.length - 1 >= this.now()) ?? this.shownLines()[0])?.values ?? []);
 
-  private readonly pointers = new Map<number, number>();
-  private pinch: { distance: number; middle: number; span: Span } | null = null;
-  private dragFrom: number | null = null;
-  protected readonly selection = signal<{ x: number; width: number } | null>(null);
+  protected readonly gestures = new SpanGestures({
+    span: () => this.span(), bounds: () => this.bounds(), enabled: () => this.long(), indexAt: (x) => this.dayAt(x), x: (i) => this.x(i), pick: (s) => this.pickSpan(s), reset: () => this.choice.set(null),
+  });
 
   private readonly plotWidth = computed(() => Math.max(50, this.width() - PAD.left - PAD.right));
   protected readonly bottom = computed(() => this.height() - PAD.bottom);
@@ -189,7 +186,7 @@ export class TimeChart implements AfterViewInit {
   });
 
   protected readonly tip = computed(() => {
-    const index = this.hover();
+    const index = this.gestures.hover();
     if (index === null || !this.shown(index)) return null;
     const rows = this.shownLines().flatMap((l) => {
       const v = l.values[index];
@@ -240,77 +237,6 @@ export class TimeChart implements AfterViewInit {
 
   protected pickSpan(span: Span): void {
     this.choice.set({ span: clampSpan(span, this.bounds()) });
-  }
-
-  protected down(event: PointerEvent): void {
-    this.pointers.set(event.pointerId, event.clientX);
-    if (this.pointers.size === 2) {
-      const [a, b] = this.pointers.values();
-      this.pinch = { distance: Math.max(20, Math.abs(a - b)), middle: this.dayAt((a + b) / 2), span: this.span() };
-      this.dragFrom = null;
-      this.hover.set(null);
-      return;
-    }
-    if (event.pointerType === 'mouse' && event.button === 0 && this.long()) {
-      this.dragFrom = event.clientX;
-      (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
-    }
-    this.hover.set(Math.round(this.dayAt(event.clientX)));
-  }
-
-  protected move(event: PointerEvent): void {
-    if (this.pointers.has(event.pointerId)) this.pointers.set(event.pointerId, event.clientX);
-    if (this.pinch && this.pointers.size === 2) {
-      const [a, b] = this.pointers.values();
-      this.pickSpan(zoomSpan(this.pinch.span, this.bounds(), this.pinch.distance / Math.max(20, Math.abs(a - b)), this.pinch.middle));
-      return;
-    }
-    this.hover.set(Math.round(this.dayAt(event.clientX)));
-    if (this.dragFrom === null) return;
-    const [a, b] = [this.dragFrom, event.clientX].map((x) => this.x(this.dayAt(x))).sort((l, r) => l - r);
-    this.selection.set(b - a >= DRAG_PIXELS ? { x: a, width: b - a } : null);
-  }
-
-  protected up(event: PointerEvent): void {
-    if (this.dragFrom !== null && this.selection()) this.pickSpan({ from: this.dayAt(this.dragFrom), to: this.dayAt(event.clientX) });
-    this.release(event);
-  }
-
-  protected release(event: PointerEvent): void {
-    this.pointers.delete(event.pointerId);
-    if (this.pointers.size < 2) this.pinch = null;
-    this.dragFrom = null;
-    this.selection.set(null);
-  }
-
-  protected leave(event: PointerEvent): void {
-    if (this.dragFrom !== null) return;
-    this.release(event);
-    this.hover.set(null);
-  }
-
-  /** Nur mit gedrückter Strg-Taste (oder ⌘); sonst scrollt das Mausrad weiter die Seite. */
-  protected wheel(event: WheelEvent): void {
-    if (!(event.ctrlKey || event.metaKey) || !this.long()) return;
-    event.preventDefault();
-    this.pickSpan(zoomSpan(this.span(), this.bounds(), event.deltaY > 0 ? 1.25 : 0.8, this.dayAt(event.clientX)));
-  }
-
-  protected reset(): void {
-    this.choice.set(null);
-  }
-
-  protected key(event: KeyboardEvent): void {
-    const width = this.to() - this.from();
-    const step = Math.max(1, Math.round(width / 100));
-    const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-    if (direction && event.shiftKey) this.pickSpan(moveSpan(this.span(), this.bounds(), direction * width * 0.2));
-    else if (direction) this.hover.update((h) => Math.min(this.to(), Math.max(this.from(), (h ?? this.to()) + direction * step)));
-    else if (event.key === '+' || event.key === '-') this.pickSpan(zoomSpan(this.span(), this.bounds(), event.key === '+' ? 0.7 : 1.4, this.hover() ?? this.to()));
-    else if (event.key === '0') this.reset();
-    else if (event.key === 'Escape') this.hover.set(null);
-    else return;
-    event.preventDefault();
   }
 
   private dayAt(clientX: number): number {
