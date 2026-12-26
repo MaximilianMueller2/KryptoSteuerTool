@@ -105,6 +105,7 @@ public sealed class BitcoinEndpointTests : IAsyncLifetime
         // Bis zum Ende der Historie zählt sie, danach die Börse.
         closes[closes.GetArrayLength() - 3].GetDouble().Should().Be(FakeWeb.Price(Today.AddDays(-2)));
         closes[closes.GetArrayLength() - 1].GetDouble().Should().Be(FakeWeb.Price(Today) + 0.5);
+        (await _client.GetFromJsonAsync<JsonElement>("/api/bitcoin/price")).GetProperty("usd").GetDecimal().Should().Be(8000.5m);
         view.GetProperty("price").GetProperty("eur").GetDecimal().Should().Be(7000.25m);
         view.GetProperty("price").GetProperty("change24h").GetDouble().Should().Be(-1.25);
 

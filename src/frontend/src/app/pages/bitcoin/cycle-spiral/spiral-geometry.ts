@@ -6,6 +6,8 @@ import { lastIndex } from '../bitcoin-readings';
 
 export const SIZE = 1000;
 const CENTER = SIZE / 2;
+/** Rand ohne Inhalt, der nicht gezeichnet wird. */
+export const MARGIN = 88;
 const CYCLE_DAYS = 1461;
 const ZERO = dayNumber('2009-01-01');
 /** Radius des äußeren Rings der Zeichenfläche. */
@@ -44,14 +46,30 @@ export class SpiralGeometry {
     return polar(angleOf(dayNumber(day)), this.radius(price));
   }
 
-  /** Aufeinanderfolgende Tage gleicher Farbstufe als ein Linienzug; Stufe 0 = Bär, 8 = Bulle, `null` = noch keine Einstufung. */
-  segments(): { color: number | null; path: string }[] {
+  /** Heutiger Punkt beim laufenden Kurs. */
+  today(price: number): Point {
+    return polar(angleOf(this.first + lastIndex(this.view)), this.radius(price));
+  }
+
+  /** Jede Umdrehung einzeln, die älteste zuerst. */
+  turns(): { from: number; to: number; current: boolean; segments: { color: number | null; path: string }[] }[] {
+    const end = lastIndex(this.view);
+    const turns = [];
+    for (let year = 2009; ; year += 4) {
+      const start = dayNumber(`${year}-01-01`) - this.first;
+      const next = dayNumber(`${year + 4}-01-01`) - this.first;
+      if (start > end) return turns;
+      if (next > 0) turns.push({ from: year, to: year + 3, current: next > end, segments: this.segments(Math.max(0, start), Math.min(end, next)) });
+    }
+  }
+
+  /** Aufeinanderfolgende Tage gleicher Farbstufe als ein Linienzug; Stufe 0 = schwach, 8 = stark, `null` = noch keine Einstufung. */
+  segments(from = 0, end = lastIndex(this.view)): { color: number | null; path: string }[] {
     const result: { color: number | null; path: string }[] = [];
     const strength = this.view.lines.strength;
-    const end = lastIndex(this.view);
     let color: number | null | undefined;
     // Jeder dritte Tag genügt fürs Auge; der letzte ist immer dabei.
-    for (let i = 0; i <= end; i = i < end ? Math.min(i + 3, end) : end + 1) {
+    for (let i = from; i <= end; i = i < end ? Math.min(i + 3, end) : end + 1) {
       const s = strength[i];
       const next = s === null || s === undefined ? null : Math.min(COLORS - 1, Math.floor(((s + 2) / 4) * COLORS));
       const p = this.at(i);

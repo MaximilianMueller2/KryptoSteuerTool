@@ -1,7 +1,10 @@
 .top { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px 48px; }
 p { margin: 0; }
 .label { font: var(--mat-sys-label-large); }
-.hero { font: 400 48px/56px Roboto, sans-serif; }
+.hero { font: 400 48px/56px Roboto, sans-serif; font-variant-numeric: tabular-nums; }
+.rise { animation: flash 1.5s ease-out; --flash: var(--ks-high); }
+.fall { animation: flash 1.5s ease-out; --flash: var(--ks-low); }
+@keyframes flash { from { color: var(--flash); } }
 .up { color: var(--ks-high); }
 .down { color: var(--ks-low); }
 .gauge-value { font: var(--mat-sys-title-medium); margin: 4px 0 10px; }

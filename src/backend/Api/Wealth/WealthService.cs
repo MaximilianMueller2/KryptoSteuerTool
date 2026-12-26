@@ -9,7 +9,7 @@ namespace KryptoSteuer.Api.Wealth;
 
 /// <summary>Cockpit: holt Kontostände und Kurse, stellt alle Besitztümer zusammen und hält den Stand des Tages für den Verlauf fest.</summary>
 public sealed class WealthService(
-    ExchangeHub hub, TaxRunService tax, ITaxDataStore data, IAccountRepository accounts, IWealthStore store, TimeProvider clock)
+    ExchangeHub hub, ILivePriceSource livePrices, CoinHistory history, TaxRunService tax, ITaxDataStore data, IAccountRepository accounts, IWealthStore store, TimeProvider clock)
 {
     public async Task<WealthView> GetAsync(CancellationToken cancellationToken)
     {
@@ -22,22 +22,28 @@ public sealed class WealthService(
         var quotes = await store.QuotesAsync(cancellationToken);
         var balances = await balancesTask;
 
-        var prices = new LivePriceList(balances.PricesAtUtc, balances.EurPrices);
+        var assets = computed.Input.Assets;
+        var coinQuotes = WealthBuilder.CoinQuotes(transactions, assets, quotes);
+        var held = computed.Result.Lots.Where(l => l.RemainingQuantity > 0).Select(l => assets[l.AssetId].Symbol).Concat(balances.Accounts.SelectMany(a => a.Items).Select(i => i.Asset)).Concat(coinQuotes.Select(q => q.Coin));
+        var prices = balances.PricesAtUtc is null ? LivePriceList.Empty : await livePrices.GetAsync([.. held.Distinct()], cancellationToken);
+        var then = new Dictionary<Guid, decimal>();
+        foreach (var q in coinQuotes)
+            if (await history.FindAsync(q.Coin, q.AtUtc, cancellationToken) is { } price) then[q.AssetId] = price;
         var live = balances.Accounts.Where(a => a.Error is null)
             .ToDictionary(a => a.AccountId, a => (IReadOnlyDictionary<string, decimal>)a.Items.ToDictionary(i => i.Asset, i => i.Amount));
         var (groups, hints) = WealthBuilder.Build(new WealthInput(
-            accountList, computed.Result, transactions, computed.Input.Assets, live, prices.Of, quotes, possessions));
+            accountList, computed.Result, transactions, assets, live, prices.Of, quotes, possessions, then));
 
         var problems = balances.Accounts.Where(a => a.Error is not null)
             .Select(a => $"{accountList.FirstOrDefault(x => x.Id == a.AccountId)?.Name}: {a.Error} Angezeigt wird der Bestand laut Buchungen.").ToList();
-        if (balances.PricesAtUtc is null && groups.Any(g => g.Class == WealthClass.Crypto)) problems.Add("Die aktuellen Kurse sind gerade nicht erreichbar.");
+        if (prices.AtUtc is null && groups.Any(g => g.Class == WealthClass.Crypto)) problems.Add("Die aktuellen Kurse sind gerade nicht erreichbar.");
 
         // Ein unvollständiger Stand ergäbe einen falschen Einbruch im Verlauf.
         var today = BerlinTime.DateOf(clock.GetUtcNow());
         if (problems.Count == 0 && groups.Count > 0)
             await store.SaveSnapshotAsync(today, groups.ToDictionary(g => g.Class, g => g.ValueEur), cancellationToken);
 
-        return new WealthView(clock.GetUtcNow(), groups.Sum(g => g.ValueEur), groups, hints, problems, History(await store.SnapshotsAsync(cancellationToken)));
+        return new WealthView(prices.AtUtc ?? clock.GetUtcNow(), groups.Sum(g => g.ValueEur), groups, hints, problems, History(await store.SnapshotsAsync(cancellationToken)));
     }
 
     private static List<WealthDay> History(IReadOnlyList<WealthSnapshot> snapshots) =>

@@ -19,5 +19,10 @@ export class MarketChart {
   protected readonly lines = computed(() => this.def().lines(this.view()).filter((l) => l.values.some((v) => v !== null)));
   protected readonly first = computed(() => Math.max(0, daysBetween(this.view().start, this.def().from ?? this.view().start)));
   protected readonly events = computed(() => (this.def().recessions ? recessions(this.view()) : []));
+  protected readonly overlay = computed(() => {
+    const [first] = this.lines();
+    const { cycles, format, axis, guides, domain, log } = this.def();
+    return !first || cycles === false ? null : { name: first.name, values: first.values as (number | null)[], start: this.view().start, marks: this.view(), format, axis, guides, domain, log };
+  });
   protected readonly source = computed(() => this.view().sources.find((s) => s.id === this.def().source));
 }

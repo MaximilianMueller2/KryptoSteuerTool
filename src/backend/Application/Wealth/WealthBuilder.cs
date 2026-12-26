@@ -47,7 +47,8 @@ public static class WealthBuilder
                 var price = input.LivePrice(symbol);
                 yield return new WealthPosition(
                     cash ? WealthClass.Cash : WealthClass.Crypto, asset?.Name ?? symbol, symbol, account.Id, account.Name, quantity, price, price * quantity, null,
-                    asset is null || cash ? null : CostOf(input, account.Id, asset.Id, quantity), WealthBasis.Exchange, AssetId: asset?.Id);
+                    asset is null || cash ? null : CostOf(input, account.Id, asset.Id, quantity), WealthBasis.Exchange, AssetId: asset?.Id,
+                    Coin: cash ? null : symbol.ToUpperInvariant(), CoinPerUnit: cash ? null : 1m);
             }
         }
     }
@@ -62,7 +63,8 @@ public static class WealthBuilder
             var price = input.LivePrice(asset.Symbol);
             yield return new WealthPosition(
                 WealthClass.Crypto, asset.Name ?? asset.Symbol, asset.Symbol, g.Key.AccountId, names.GetValueOrDefault(g.Key.AccountId), quantity, price, price * quantity, null,
-                CostOf(input, g.Key.AccountId, asset.Id, quantity), WealthBasis.Bookings, AssetId: asset.Id);
+                CostOf(input, g.Key.AccountId, asset.Id, quantity), WealthBasis.Bookings, AssetId: asset.Id,
+                Coin: asset.Symbol.ToUpperInvariant(), CoinPerUnit: 1m);
         }
     }
 
@@ -76,36 +78,61 @@ public static class WealthBuilder
         return open ? null : lots.Sum(l => l.RemainingCostEur);
     }
 
-    private static IEnumerable<WealthPosition> Securities(WealthInput input)
+    /// <summary>Wertpapiere im Bestand, die einen Coin abbilden, mit dem Zeitpunkt ihres letzten Kurses.</summary>
+    public static IReadOnlyList<CoinQuote> CoinQuotes(IReadOnlyList<Transaction> transactions, IReadOnlyDictionary<Guid, Asset> assets, IReadOnlyDictionary<Guid, Quote> quotes)
     {
-        var names = input.Accounts.ToDictionary(a => a.Id, a => a.Name);
+        var (books, traded) = Books(transactions, assets);
+        var result = new List<CoinQuote>();
+        foreach (var assetId in books.Where(b => b.Value.Quantity >= Dust).Select(b => b.Key.Asset).Distinct())
+            if (CoinProducts.CoinOf(assets[assetId].Name) is { } coin && Latest(assetId, traded, quotes) is { } quote)
+                // Handkurse kennen nur den Tag; dafür steht die Mitte des Handelstags.
+                result.Add(new(assetId, coin, quote.AtUtc ?? new DateTimeOffset(quote.Day.ToDateTime(new TimeOnly(12, 0)), TimeSpan.Zero)));
+        return result;
+    }
+
+    private static Quote? Latest(Guid assetId, Dictionary<Guid, Quote> traded, IReadOnlyDictionary<Guid, Quote> quotes) =>
+        new[] { traded.GetValueOrDefault(assetId), quotes.GetValueOrDefault(assetId) }.Where(q => q is not null).MaxBy(q => q!.Day);
+
+    private static (Dictionary<(Guid Account, Guid Asset), Book> Books, Dictionary<Guid, Quote> Traded) Books(IReadOnlyList<Transaction> transactions, IReadOnlyDictionary<Guid, Asset> assets)
+    {
         var books = new Dictionary<(Guid Account, Guid Asset), Book>();
         var traded = new Dictionary<Guid, Quote>();
-        foreach (var t in input.Transactions.Where(t => t.Status != TransactionStatus.Ignored).OrderBy(t => t.TimestampUtc))
+        foreach (var t in transactions.Where(t => t.Status != TransactionStatus.Ignored).OrderBy(t => t.TimestampUtc))
         {
             var main = t.Legs.Where(l => !l.IsFee).ToList();
             foreach (var leg in main)
             {
-                if (!IsSecurity(input.Assets[leg.AssetId].Class)) continue;
+                if (!IsSecurity(assets[leg.AssetId].Class)) continue;
                 if (!books.TryGetValue((t.AccountId, leg.AssetId), out var book)) books[(t.AccountId, leg.AssetId)] = book = new Book();
                 decimal? eur = t.Type is TransactionType.Buy or TransactionType.Sell && main.Count == 2
-                    && main.Single(l => l != leg) is var other && input.Assets[other.AssetId] is { Class: AssetClass.Fiat, Symbol: "EUR" } ? other.Amount : null;
-                var fee = t.Legs.Where(l => l.IsFee && input.Assets[l.AssetId].Symbol == "EUR").Sum(l => l.Amount);
+                    && main.Single(l => l != leg) is var other && assets[other.AssetId] is { Class: AssetClass.Fiat, Symbol: "EUR" } ? other.Amount : null;
+                var fee = t.Legs.Where(l => l.IsFee && assets[l.AssetId].Symbol == "EUR").Sum(l => l.Amount);
                 book.Add(leg, eur + (leg.Direction == LegDirection.In ? fee : 0m), t.Status == TransactionStatus.NeedsReview);
-                if (eur is { } value) traded[leg.AssetId] = new Quote(value / leg.Amount, BerlinTime.DateOf(t.TimestampUtc));
+                if (eur is { } value) traded[leg.AssetId] = new Quote(value / leg.Amount, BerlinTime.DateOf(t.TimestampUtc), t.TimestampUtc);
             }
         }
 
+        return (books, traded);
+    }
+
+    private static IEnumerable<WealthPosition> Securities(WealthInput input)
+    {
+        var names = input.Accounts.ToDictionary(a => a.Id, a => a.Name);
+        var (books, traded) = Books(input.Transactions, input.Assets);
         foreach (var ((accountId, assetId), book) in books)
         {
             // Negativ heißt: Käufe fehlen im Export. Das ist kein Bestand, aber auch nicht zu verschweigen.
             if (Math.Abs(book.Quantity) < Dust) continue;
             var asset = input.Assets[assetId];
-            var quote = new[] { traded.GetValueOrDefault(assetId), input.Quotes.GetValueOrDefault(assetId) }.Where(q => q is not null).MaxBy(q => q!.Day);
+            var quote = Latest(assetId, traded, input.Quotes);
             var known = book.Quantity > 0;
+            var (price, day, coin, perUnit) = (quote?.EurPrice, quote?.Day, (string?)null, (decimal?)null);
+            // Bildet das Papier einen Coin ab, gilt dessen aktueller Kurs statt eines alten Handelskurses.
+            if (quote is not null && input.CoinThen?.GetValueOrDefault(assetId) is > 0 and var then && CoinProducts.CoinOf(asset.Name) is { } symbol && input.LivePrice(symbol) is { } now)
+                (price, day, coin, perUnit) = (quote.EurPrice / then * now, null, symbol, quote.EurPrice / then);
             yield return new WealthPosition(
                 WealthClass.Securities, asset.Name ?? asset.Symbol, asset.Isin ?? asset.Symbol, accountId, names.GetValueOrDefault(accountId), known ? book.Quantity : null,
-                quote?.EurPrice, known ? quote?.EurPrice * book.Quantity : null, quote?.Day, known ? book.Cost : null, WealthBasis.Bookings, book.Uncertain || !known, assetId);
+                price, known ? price * book.Quantity : null, day, known ? book.Cost : null, WealthBasis.Bookings, book.Uncertain || !known, assetId, Coin: coin, CoinPerUnit: perUnit);
         }
     }
 

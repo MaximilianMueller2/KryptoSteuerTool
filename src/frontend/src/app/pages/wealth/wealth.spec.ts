@@ -2,11 +2,11 @@ import { WealthPage } from './wealth-page/wealth-page';
 import { WealthDay, WealthPosition, WealthView } from '../../core/api/wealth-api';
 import { el, setup, text } from '../../testing';
 import { parseAmount } from './amount';
-import { changes, daily, mergeCoins } from './wealth-classes';
+import { changes, coinsOf, daily, mergeCoins, withLive } from './wealth-classes';
 
 const position = (over: Partial<WealthPosition>): WealthPosition => ({
   class: 'Crypto', name: 'Bitcoin', symbol: 'BTC', accountId: 'a1', account: 'Börse', quantity: 0.5, priceEur: 50000, valueEur: 25000, valuedOn: null, costEur: 20000,
-  basis: 'Exchange', uncertain: false, assetId: 'x1', possessionId: null, ...over,
+  basis: 'Exchange', uncertain: false, assetId: 'x1', possessionId: null, coin: null, coinPerUnit: null, ...over,
 });
 const day = (d: string, totalEur: number, crypto = totalEur): WealthDay => ({ day: d, totalEur, byClass: { Crypto: crypto } });
 const view = (over: Partial<WealthView> = {}): WealthView => ({
@@ -122,5 +122,27 @@ describe('Rechenhelfer des Cockpits', () => {
   it('liest deutsche Beträge', () => {
     expect(['1.234,56', '12.500', '1234.5', '99,90 €', '1.000.000'].map(parseAmount)).toEqual([1234.56, 12500, 1234.5, 99.9, 1000000]);
     expect(['', 'abc', '-5', '1,2,3'].map(parseAmount)).toEqual([null, null, null, null]);
+  });
+});
+
+describe('laufende Kurse im Cockpit', () => {
+  const live = { atUtc: '2026-12-26T10:00:05Z', eurPrices: { BTC: 60000, XRP: 2 } };
+  const v = view({
+    groups: [
+      { class: 'Crypto', valueEur: 25000, withoutValue: ['ZZZ'], positions: [position({ coin: 'BTC', coinPerUnit: 1 }), position({ name: 'ZZZ', symbol: 'ZZZ', coin: 'ZZZ', coinPerUnit: 1, priceEur: null, valueEur: null })] },
+      { class: 'Securities', valueEur: 1500, withoutValue: [], positions: [
+        position({ class: 'Securities', name: 'XRP-Fonds', quantity: 10, priceEur: 50, valueEur: 500, coin: 'XRP', coinPerUnit: 37 }), position({ class: 'Securities', name: 'Aktie', quantity: 1, priceEur: 1000, valueEur: 1000 })] },
+      { class: 'Debt', valueEur: -1000, withoutValue: [], positions: [position({ class: 'Debt', quantity: null, priceEur: null, valueEur: 1000 })] },
+    ],
+  });
+
+  it('rechnet Werte, Gruppen und Summe nach und lässt Aktien und Coins ohne Kurs stehen', () => {
+    const now = withLive(v, live);
+    expect(coinsOf(v)).toEqual(['BTC', 'ZZZ', 'XRP']);
+    expect(now.groups.map((g) => g.valueEur)).toEqual([30000, 1740, -1000]);
+    expect(now.totalEur).toBe(30740);
+    expect(now.groups[0].withoutValue).toEqual(['ZZZ']);
+    expect(now.atUtc).toBe(live.atUtc);
+    expect(withLive(v, { atUtc: null, eurPrices: {} })).toBe(v);
   });
 });

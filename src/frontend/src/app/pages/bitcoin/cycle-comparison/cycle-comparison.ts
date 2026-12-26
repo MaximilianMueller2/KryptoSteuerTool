@@ -1,61 +1,22 @@
-import { Component, computed, input, signal } from '@angular/core';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { Component, computed, input } from '@angular/core';
 import { BitcoinView } from '../../../core/api/bitcoin-api';
-import { daysBetween, formatDay, formatNumber } from '../../../core/charts/scales';
-import { ChartLine, TimeChart } from '../../../core/charts/time-chart/time-chart';
+import { CycleOverlay, Overlay } from '../../../core/charts/cycle-overlay/cycle-overlay';
+import { daysBetween, formatNumber } from '../../../core/charts/scales';
 import { ChartCard } from '../chart-card/chart-card';
-import { indexOf, lastIndex } from '../bitcoin-readings';
-
-export type Anchor = 'low' | 'halving' | 'top';
-
-/** Kräftig nur der laufende Zyklus; die drei davor behalten je Jahr ihre Farbe. */
-const COLORS = ['var(--ks-price)', 'var(--ks-c1)', 'var(--ks-c2)', 'var(--ks-c3)'];
-
-const TEXT: Record<Anchor, { word: string; help: string }> = {
-  low: { word: 'Tief', help: 'Alle Zyklen starten am Tag ihres Tiefs bei 1. Die Höhe zeigt das Vielfache seitdem.' },
-  halving: { word: 'Halving', help: 'Alle Zyklen starten am Tag des Halvings bei 1. Etwa alle vier Jahre halbiert sich die Zahl neu entstehender Bitcoin.' },
-  top: { word: 'Hoch', help: 'Alle Zyklen starten am Tag ihres Hochs bei 1. Werte darunter zeigen, wie viel vom Hoch übrig war.' },
-};
 
 @Component({
   selector: 'ks-cycle-comparison',
-  imports: [ChartCard, MatButtonToggleModule, TimeChart],
+  imports: [ChartCard, CycleOverlay],
   templateUrl: './cycle-comparison.html',
   styleUrl: './cycle-comparison.scss',
 })
 export class CycleComparison {
   readonly view = input.required<BitcoinView>();
-  protected readonly anchor = signal<Anchor>('low');
 
-  protected readonly format = (v: number) => `${formatNumber(v, v < 10 ? 2 : 0)}-fach`;
-  protected readonly axis = (v: number) => `${v.toLocaleString('de-DE', { maximumSignificantDigits: 2 })}-fach`;
-  protected readonly text = computed(() => TEXT[this.anchor()]);
-  protected readonly help = computed(() =>
-    `${this.text().help} So lässt sich vergleichen, wo der laufende Zyklus im Verhältnis zu den früheren steht. Spätere Zyklen fielen bisher schwächer aus.`);
-
-  /** Startpunkte der letzten vier Zyklen, neueste zuerst. */
-  private readonly anchors = computed(() => {
-    const v = this.view();
-    const days = this.anchor() === 'halving'
-      ? v.halvings.filter((d) => indexOf(v, d) >= 0 && indexOf(v, d) < lastIndex(v))
-      : v.extremes.filter((e) => e.isTop === (this.anchor() === 'top')).map((e) => e.day);
-    return days.slice(-COLORS.length).reverse();
-  });
-
-  protected readonly lines = computed<ChartLine[]>(() =>
-    this.anchors().map((day, i) => {
-      const { closes } = this.view();
-      const from = indexOf(this.view(), day);
-      const until = i === 0 ? closes.length : indexOf(this.view(), this.anchors()[i - 1]);
-      return { name: `ab ${day.slice(0, 4)}`, color: COLORS[i], width: i === 0 ? 3 : 1.75, values: closes.slice(from, until).map((c) => c / closes[from]) };
-    }));
-  protected readonly reading = computed(() => {
-    const [day] = this.anchors();
-    if (!day) return '';
-    const v = this.view();
-    const days = lastIndex(v) - indexOf(v, day);
-    return `Heute ist Tag ${formatNumber(days)} seit dem ${this.text().word} am ${formatDay(day)}.`;
-  });
+  protected readonly overlay = computed<Overlay>(() => ({
+    name: 'Kurs', values: this.view().closes, start: this.view().start!, marks: this.view(), relative: true, log: true,
+    format: (v) => `${formatNumber(v, v < 10 ? 2 : 0)}-fach`, axis: (v) => `${v.toLocaleString('de-DE', { maximumSignificantDigits: 2 })}-fach`,
+  }));
 
   /** Abstände der bisherigen Zyklen. */
   protected readonly rows = computed(() => {

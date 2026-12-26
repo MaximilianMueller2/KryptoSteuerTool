@@ -1,7 +1,7 @@
 import { MarketArea, MarketView } from '../../core/api/market-api';
 import { ChartEvent, ChartGuide, ChartLine } from '../../core/charts/time-chart/time-chart';
 import { addDays, daysBetween, formatNumber, formatPercent, formatUsdShort } from '../../core/charts/scales';
-import { change, daily, indexed } from './market-readings';
+import { change, daily, growth, indexed } from './market-readings';
 
 /** Beschreibung eines Schaubilds; `lines` rechnet die Werte erst aus, wenn es gezeigt wird. */
 export interface ChartDef {
@@ -21,6 +21,8 @@ export interface ChartDef {
   from?: string;
   recessions?: boolean;
   source: string;
+  /** `false`, wenn sich die Zyklen nicht sinnvoll übereinanderlegen lassen. Verglichen wird die erste Linie. */
+  cycles?: false;
 }
 
 const C1 = 'var(--ks-c1)';
@@ -30,6 +32,8 @@ const YEARS = (n: number) => n * 365;
 
 const btc = (v: number) => `${formatNumber(v)} BTC`;
 const btcShort = (v: number) => (Math.abs(v) >= 1e6 ? `${formatNumber(v / 1e6, 2)} Mio.` : Math.abs(v) >= 1000 ? `${formatNumber(v / 1000)} Tsd.` : formatNumber(v));
+const count = (v: number) => formatNumber(v);
+const countShort = (v: number) => (Math.abs(v) >= 1e6 ? `${formatNumber(v / 1e6, 1)} Mio.` : formatNumber(v));
 const percent = (v: number) => formatPercent(v);
 const points = (v: number) => formatNumber(v, 2);
 const billions = (v: number) => formatUsdShort(v * 1e9);
@@ -53,6 +57,26 @@ export const CHARTS: ChartDef[] = [
   {
     id: 'exchange', area: 'investors', heading: 'Bitcoin auf Börsen', source: 'btc-onchain', format: btc, axis: btcShort, from: '2012-01-01', days: YEARS(4), lines: single('Bestand', 'btc-exchange-supply'),
     help: 'So viele Bitcoin liegen nach Schätzung von Coin Metrics auf den großen Börsen. Fällt der Bestand, ziehen Anleger ihre Coins ab, meist um sie zu behalten. Sprünge an einzelnen Tagen entstehen, wenn Börsen ihre Coins auf neue Adressen verschieben, die noch nicht zugeordnet sind.',
+  },
+  {
+    id: 'whales', area: 'investors', heading: 'Adressen mit mehr als 10.000 Bitcoin', source: 'btc-addresses', format: count, from: '2011-01-01', lines: single('Adressen', 'btc-addr-10000'),
+    help: 'So viele Adressen halten jeweils mehr als 10.000 Bitcoin. Etliche gehören Börsen und Fonds, die darin das Guthaben vieler Kunden sammeln. Einzelne Sprünge entstehen auch, wenn ein Eigentümer seinen Bestand auf mehrere Adressen verteilt oder zusammenlegt.',
+  },
+  {
+    id: 'whales-next', area: 'investors', heading: 'Adressen mit 1.000 bis 10.000 Bitcoin', source: 'btc-addresses', format: count, from: '2011-01-01', lines: single('Adressen', 'btc-addr-1000'),
+    help: 'Die nächstkleinere Klasse der Wale. Hier fallen einzelne Umbuchungen weniger ins Gewicht als bei den ganz großen Adressen.',
+  },
+  {
+    id: 'small', area: 'investors', heading: 'Adressen mit wenig Bitcoin', source: 'btc-addresses', format: count, axis: countShort, from: '2011-01-01',
+    lines: (v) => [line('0,01 bis 0,1 BTC', C1, 'btc-addr-0.01')(v), line('0,1 bis 1 BTC', C2, 'btc-addr-0.1')(v), line('1 bis 10 BTC', C3, 'btc-addr-1')(v)],
+    help: 'Kleine Adressen gehören meist Privatanlegern, die ihre Coins selbst verwahren. Wer Bitcoin bei einer Börse, einem Broker oder über einen Fonds hält, taucht hier nicht auf. Deshalb kann die Linie fallen, obwohl mehr Menschen Bitcoin besitzen.',
+  },
+  {
+    id: 'whales-small', area: 'investors', heading: 'Kaufen Wale oder Kleinanleger?', source: 'btc-addresses', format: percent, from: '2015-01-01', days: YEARS(4), guides: [{ name: 'unverändert', value: 0 }],
+    lines: (v) => [
+      { name: 'Adressen ab 1.000 BTC', color: C1, values: growth(daily(v.series['btc-held-whales']), 30) }, { name: 'Adressen unter 1 BTC', color: C2, values: growth(daily(v.series['btc-held-small']), 30) },
+    ],
+    help: 'Veränderung des gesamten Bestands beider Gruppen in 30 Tagen. Über null kommen Bitcoin hinzu, unter null fließen sie ab. Kaufen die Großen, während die Kleinen verkaufen, gilt das als gutes Zeichen. Die Großen enthalten aber auch Börsen: Ziehen Kunden ihre Coins ab, sinkt deren Bestand, obwohl niemand verkauft.',
   },
   {
     id: 'mvrv', area: 'valuation', heading: 'Kurs im Vergleich zum Einstand (MVRV)', source: 'btc-onchain', format: points, guides: [{ name: 'Einstandskurs', value: 1 }, { name: 'überhitzt', value: 3 }], from: '2012-01-01',
@@ -99,7 +123,7 @@ export const CHARTS: ChartDef[] = [
     help: 'Schulden des Bundes gemessen an der jährlichen Wirtschaftsleistung.',
   },
   {
-    id: 'stocks', area: 'stocks', heading: 'Bitcoin und Aktien im Vergleich', source: 'urth', format: (v) => `${formatNumber(v)} $`, log: true, from: '2015-01-01', guides: [{ name: 'Start', value: 100 }],
+    id: 'stocks', area: 'stocks', heading: 'Bitcoin und Aktien im Vergleich', cycles: false, source: 'urth', format: (v) => `${formatNumber(v)} $`, log: true, from: '2015-01-01', guides: [{ name: 'Start', value: 100 }],
     lines: (v) => {
       const base = daysBetween(v.start, '2020-01-02');
       return [

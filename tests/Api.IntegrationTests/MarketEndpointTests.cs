@@ -41,6 +41,7 @@ public sealed class MarketEndpointTests : IAsyncLifetime
                 "fred.stlouisfed.org" when query["id"]!.Contains("NASDAQ100", StringComparison.Ordinal) => Zip(query["id"]!.Split(',')),
                 "fred.stlouisfed.org" => Text(Csv(query["id"]!.Split(','))),
                 "community-api.coinmetrics.io" => Text("{\"data\":[" + string.Join(',', query["assets"]!.Split(',').SelectMany(a => Enumerable.Range(1, 5).Reverse().Select(i => CoinRow(a, i)))) + "]}"),
+                "bitview.space" => Text(Addresses(query["series"]!.Split(','), int.Parse(query["start"]!, CultureInfo.InvariantCulture), int.Parse(query["end"]!, CultureInfo.InvariantCulture))),
                 "www.ishares.com" => Text(Fund()),
                 "api.coingecko.com" => Text("""{"total_holdings":500.5,"companies":[{"name":"Klein","country":"US","total_holdings":10},{"name":"Groß","country":"DE","total_holdings":400}]}"""),
                 "api.gdeltproject.org" => Text($$"""
@@ -51,6 +52,15 @@ public sealed class MarketEndpointTests : IAsyncLifetime
                 _ => null,
             };
             return Task.FromResult(body is null ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : new HttpResponseMessage(HttpStatusCode.OK) { Content = body });
+        }
+
+        /// <summary>Ein Tag je Zeile ab dem 01.01.2009; Anzahl 10, Bestand 100,5 BTC. Der vorletzte Tag hat eine Lücke.</summary>
+        private static string Addresses(string[] series, int start, int end)
+        {
+            var zero = new DateOnly(2009, 1, 1);
+            var rows = Enumerable.Range(start, end - start).Select(i => zero.AddDays(i)).Where(d => d <= Today)
+                .Select(d => string.Join(',', series.Select(s => s == "date" ? d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : s.EndsWith("_supply", StringComparison.Ordinal) ? d == Today.AddDays(-1) ? "" : "100.5" : "10")));
+            return string.Join(',', series) + "\n" + string.Join('\n', rows) + "\n";
         }
 
         private static StringContent Text(string s) => new(s);
@@ -122,6 +132,14 @@ public sealed class MarketEndpointTests : IAsyncLifetime
         Values("ibit-holdings")[^1].Should().Be(50.12);
         Values("ibit-flow-usd").Should().Equal(2050);
         Values("btc-exchange-supply").Should().HaveCount(5);
+        Values("btc-addr-10000")[^1].Should().Be(10);
+        Values("btc-held-whales").Should().HaveCount(Today.DayNumber - new DateOnly(2010, 7, 18).DayNumber, "alle Seiten geladen, der Tag mit Lücke fehlt");
+        Values("btc-held-whales")[^1].Should().Be(302, "drei Klassen ab 1.000 BTC");
+        var holders = view.GetProperty("holders").EnumerateArray().ToArray();
+        holders.Should().HaveCount(8);
+        holders[0].GetProperty("addresses").GetInt32().Should().Be(10);
+        holders[0].GetProperty("to").ValueKind.Should().Be(JsonValueKind.Null);
+        view.GetProperty("halvings").GetArrayLength().Should().BeGreaterThan(3);
         Values("dominance-btc").Should().OnlyContain(v => v > 80);
         Values("treasuries-btc").Should().Equal(500.5);
         view.GetProperty("treasuries").GetProperty("holders")[0].GetProperty("name").GetString().Should().Be("Groß");

@@ -22,7 +22,7 @@ public class AiPromptTests
 
     private static MarketView Market() => new(Start, new Dictionary<string, SeriesView>(),
         [new("vix", "stocks", "VIX", "Ruhig, bei 15", 1, "Erklärung", new(90, 0.7, 0.6, 9, false)), new("debt", "economy", "Schulden", "36 Bio. $", null, "Erklärung", null)],
-        null, new(1000, [new("Groß", "US", 500)]), [new("Ungeprüfte Schlagzeile", "https://x.example", "x", DateTimeOffset.UnixEpoch)], [], false);
+        null, new(1000, [new("Groß", "US", 500)]), [new("Ungeprüfte Schlagzeile", "https://x.example", "x", DateTimeOffset.UnixEpoch)], [], false, [], [], []);
 
     private static string Answer(string directions = "up,sideways,down", string probabilities = "50,30,20") => JsonSerializer.Serialize(new
     {

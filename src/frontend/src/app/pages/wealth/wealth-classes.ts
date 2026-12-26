@@ -1,4 +1,5 @@
-import { WealthClass, WealthDay, WealthPosition } from '../../core/api/wealth-api';
+import { WealthClass, WealthDay, WealthPosition, WealthView } from '../../core/api/wealth-api';
+import { LivePrices } from '../../core/live/live-prices';
 import { dayNumber, daysBetween } from '../../core/charts/scales';
 
 export interface WealthClassInfo {
@@ -34,6 +35,25 @@ export function mergeCoins(positions: WealthPosition[]): WealthPosition[] {
       : p);
   }
   return [...merged.values()].sort((a, b) => (b.valueEur ?? -1) - (a.valueEur ?? -1));
+}
+
+/** Coins, deren Kurs laufend gebraucht wird. */
+export const coinsOf = (v: WealthView): string[] => v.groups.flatMap((g) => g.positions.flatMap((p) => p.coin ?? []));
+
+/** Rechnet Werte und Summen mit den neuesten Kursen nach. Coins ohne neuen Kurs behalten ihren Stand. */
+export function withLive(v: WealthView, live: LivePrices | null): WealthView {
+  if (!live?.atUtc) return v;
+  const groups = v.groups.map((g) => {
+    const positions = g.positions.map((p) => {
+      const price = p.coin === null ? undefined : live.eurPrices[p.coin];
+      if (price === undefined || p.coinPerUnit === null) return p;
+      const priceEur = price * p.coinPerUnit;
+      return { ...p, priceEur, valueEur: p.quantity === null ? null : priceEur * p.quantity };
+    });
+    const sum = positions.reduce((s, p) => s + (p.valueEur ?? 0), 0);
+    return { ...g, positions, valueEur: g.class === 'Debt' ? -sum : sum, withoutValue: [...new Set(positions.filter((p) => p.valueEur === null).map((p) => p.name))] };
+  });
+  return { ...v, atUtc: live.atUtc, groups, totalEur: groups.reduce((s, g) => s + g.valueEur, 0) };
 }
 
 export interface Change { label: string; eur: number; percent: number | null }

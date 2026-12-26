@@ -21,6 +21,10 @@ export interface WealthPosition {
   uncertain: boolean;
   assetId: string | null;
   possessionId: string | null;
+  /** Coin, dessen aktueller Kurs den Wert bestimmt, auch bei Fonds auf einen Coin. */
+  coin: string | null;
+  /** So viele Coins ist eine Einheit wert: 1 bei Coins, geschätzt bei Fonds. */
+  coinPerUnit: number | null;
 }
 
 export interface WealthGroupView { class: WealthClass; valueEur: number; positions: WealthPosition[]; withoutValue: string[] }
