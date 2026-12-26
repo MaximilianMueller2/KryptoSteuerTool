@@ -160,6 +160,17 @@ public class ExchangeLivePricesTests
     private ExchangeLivePrices Create() => new(_web, new ContractPrices(_web, _clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<ContractPrices>.Instance), _clock,
         Microsoft.Extensions.Logging.Abstractions.NullLogger<ExchangeLivePrices>.Instance);
 
+    [Theory]
+    [InlineData("BTC\n")]
+    [InlineData("BTC&x=1")]
+    [InlineData("")]
+    public async Task Ungueltige_Kuerzel_verlassen_die_App_nicht(string symbol)
+    {
+        var contracts = new ContractPrices(_web, _clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<ContractPrices>.Instance);
+        (await contracts.FindAsync(symbol, CancellationToken.None)).Should().BeNull();
+        _web.Asked.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task Viele_gleichzeitige_Fragen_ergeben_einen_Abruf_und_eine_Stoerung_behaelt_den_letzten_Stand()
     {
