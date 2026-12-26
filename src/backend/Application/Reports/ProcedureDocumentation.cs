@@ -61,10 +61,10 @@ public static class ProcedureDocumentation
                 "Transfers zwischen eigenen Konten sind keine Veräußerung. Anschaffungsdatum und Anschaffungskosten gehen mit auf das Zielkonto über.",
                 $"Auszahlung und Eingang werden automatisch zugeordnet, wenn Coin, Menge (abzüglich Netzwerkgebühr, Toleranz {s.TransferAmountTolerance.ToString("P0", De)}) und Zeitraum ({s.TransferWindow.TotalHours.ToString("0", De)} Stunden) passen. Andernfalls entscheidet der Steuerpflichtige im Prüfschritt mit Begründung. Alle Transfers des Jahres stehen im Abschnitt „Transfers zwischen eigenen Konten“.",
             ]),
-            new("Anfangsbestände ohne Kaufbeleg",
+            new("Bestände ohne Kaufbeleg",
             [
-                "Nennt der Export einer Plattform schon vor der ersten Buchung eines Coins einen Bestand, fehlt der Kauf in den Daten. Solche Bestände werden nie mit Anschaffungskosten von 0 EUR angesetzt und stehen einzeln im Abschnitt „Anfangsbestände ohne Kaufbeleg“.",
-                "USD-Stablecoins werden mit dem Referenzkurs der EZB am Tag der ersten Buchung angesetzt. Bei anderen Coins gelten die Angaben des Steuerpflichtigen zu Kaufdatum und Kaufpreis; sind sie nicht bekannt, wird mit dem Börsenkurs am Tag der ersten Buchung geschätzt.",
+                "Nennt der Export einer Plattform schon vor der ersten Buchung eines Coins einen Bestand, fehlt der Kauf in den Daten. Dasselbe gilt, wenn der Bestand laut Datei später ohne Buchung steigt, wenn Coins aus einem nicht exportierten Bereich der Plattform kommen oder wenn mehr abging, als die Daten erklären. Anschaffungskosten von 0 EUR werden nie automatisch angesetzt, sondern nur, wenn der Steuerpflichtige diese für ihn ungünstigste Annahme ausdrücklich wählt. Alle Fälle stehen einzeln im Abschnitt „Bestände ohne Kaufbeleg“.",
+                "USD-Stablecoins werden mit dem Referenzkurs der EZB am Tag der ersten Buchung angesetzt. Bei anderen Coins gelten die Angaben des Steuerpflichtigen zu Kaufdatum und Kaufpreis; sind sie nicht bekannt, wird mit dem Börsenkurs zum Zeitpunkt des ersten Nachweises geschätzt.",
                 "Ist das Kaufdatum unbekannt, beginnt die Haltefrist erst an dem Tag, an dem der Bestand nachweislich vorhanden war. Eine Steuerfreiheit wegen längerer Haltedauer wird damit nicht beansprucht, solange sie nicht belegt ist.",
             ]),
             new("Laufende Einkünfte (§ 22 Nr. 3 EStG)",

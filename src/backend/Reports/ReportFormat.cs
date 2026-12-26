@@ -80,7 +80,8 @@ internal static class ReportFormat
         "Der Endbestand lässt sich mit dem Kontoauszug der Plattform zum 31.12. abgleichen. „Bestand laut Berechnung“ ist die Restmenge der Anschaffungen (FIFO).";
 
     public const string OpeningNote =
-        "Diese Coins lagen laut Export schon vor der ersten Buchung auf dem Konto; ihr Kauf liegt vor den vorhandenen Daten. „Erster Nachweis“ ist die erste Buchung des Coins. " +
+        "Diese Coins waren nachweislich da, ihr Kauf steht aber nicht in den Daten: Sie lagen schon vor der ersten Buchung auf dem Konto oder kamen später ohne Buchung dazu (siehe Grundlage). " +
+        "„Erster Nachweis“ ist die erste Buchung, die sie belegt. " +
         "Ist das Kaufdatum unbekannt, beginnt die Haltefrist erst dort. Geschätzte Werte sind als Schätzung gekennzeichnet.";
 
     public const string PriceNote =

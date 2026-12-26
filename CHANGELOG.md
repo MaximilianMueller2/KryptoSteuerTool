@@ -122,6 +122,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Behoben
 
+- „Mehr verkauft als vorhanden“ ohne Ausweg: Coins, die mitten im Bitget-Export ohne Kauf auftauchen (Übertrag aus Funding, Earn oder Futures, fehlende Zeilen, bestätigte Prüfbuchungen), wurden
+  bisher stillschweigend übergangen. Jetzt nennt die App Zeitpunkt und Herkunft und bietet den Kurs von damals an. Erklärt keine Datei die Coins, lässt sich Kaufdatum oder Betrag angeben
+  oder bewusst mit 0 € Kaufpreis rechnen. `PUT`/`DELETE /api/review/openings/{Konto}/{Coin}` nehmen dafür `?heldAt=`; der Report führt alles unter „Bestände ohne Kaufbeleg“.
+- Bitget-Spot: Trades, deren Seiten verschieden viele Teilausführungen haben, werden zusammengefasst statt zur Prüfung vorgemerkt.
 - Aktueller Wert von USDT und von Coins, die Bitvavo nicht führt: Bisher stand dort „kein Kurs“, jetzt ergänzt die Kursliste von Bitget.
 - Automatische Euro-Kurse: Kurz vor einer Börseneinführung konnte der technische Startpreis als Kurs gelten (S beim Umtausch von FTM: 0,07 statt rund 0,80 $). Jetzt zählt der gehandelte Kurs;
   betroffene Kurse entfernt ein Update beim Start, der Schritt „Prüfen“ ermittelt sie neu. Danach Steuererklärung und Krypto-Report neu berechnen.

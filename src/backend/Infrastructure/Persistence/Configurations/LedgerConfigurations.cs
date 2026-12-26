@@ -249,7 +249,7 @@ internal sealed class OpeningBalanceDecisionConfiguration : IEntityTypeConfigura
         b.Property(x => x.CostEur).HasPrecision(28, 8);
         b.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Asset>().WithMany().HasForeignKey(x => x.AssetId).OnDelete(DeleteBehavior.Restrict);
-        b.HasIndex(x => new { x.AccountId, x.AssetId }).IsUnique();
+        b.HasIndex(x => new { x.AccountId, x.AssetId, x.HeldAtUtc }).IsUnique();
     }
 }
 

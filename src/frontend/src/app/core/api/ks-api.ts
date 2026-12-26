@@ -192,12 +192,12 @@ export class KsApi {
   }
 
   /** Kauf eines Anfangsbestands festlegen; ohne Angaben gilt der Kurs des ersten bekannten Tags. */
-  decideOpening(accountId: string, assetId: string, answer: OpeningAnswer): Observable<void> {
-    return this.http.put<void>(`/api/review/openings/${accountId}/${assetId}`, answer);
+  decideOpening(accountId: string, assetId: string, heldAt: string, answer: OpeningAnswer): Observable<void> {
+    return this.http.put<void>(`/api/review/openings/${accountId}/${assetId}`, answer, { params: { heldAt } });
   }
 
-  revokeOpening(accountId: string, assetId: string): Observable<void> {
-    return this.http.delete<void>(`/api/review/openings/${accountId}/${assetId}`);
+  revokeOpening(accountId: string, assetId: string, heldAt: string): Observable<void> {
+    return this.http.delete<void>(`/api/review/openings/${accountId}/${assetId}`, { params: { heldAt } });
   }
 
   uploadEcb(file: File): Observable<EcbImportResult> {

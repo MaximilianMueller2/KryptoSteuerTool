@@ -38,7 +38,7 @@
         </div>
       </div>
 
-      @if (g.kind === 'UnknownAcquisition' && estimable(g.items).length > 1) {
+      @if (estimable(g.items).length > 1) {
         <button matButton="filled" type="button" [disabled]="busy()" (click)="takeAll(g.items)" data-testid="take-all">
           <mat-icon>done_all</mat-icon> <ng-container i18n="@@reviewStep.takeAll">Für alle {{ estimable(g.items).length }} den Kurs von damals nehmen</ng-container>
         </button>
@@ -58,7 +58,7 @@
             }
             @if (item.kind === 'MissingPrice' && item.symbol && item.atUtc) {
               <ks-missing-price [item]="item" (saved)="answered()" />
-            } @else if (!headline(item) || item.actions.includes('acknowledge')) {
+            } @else if (!headline(item) || explained(item)) {
               <p class="message">{{ shortMessage(item.message) }}</p>
             }
             @if (item.actions.includes('transfer-to-own-account') && item.transactionId) {
@@ -67,12 +67,15 @@
             @if (item.actions.includes('opening-balance') && item.accountId && item.assetId && item.atUtc) {
               <ks-opening-question [item]="item" (saved)="answered()" />
             }
+            @if (item.actions.includes('missing-coins') && item.accountId && item.assetId && item.atUtc) {
+              <ks-missing-coins [item]="item" (saved)="answered()" />
+            }
             @if (item.actions.includes('acknowledge') && item.transactionId) {
               <button matButton="outlined" type="button" [disabled]="busy()" (click)="acknowledge(item)" data-testid="acknowledge">
                 <mat-icon>check</mat-icon> <ng-container i18n="@@reviewStep.ack">Geprüft</ng-container>
               </button>
             }
-            @if (headline(item) && !item.actions.includes('acknowledge') && !item.actions.includes('opening-balance')) {
+            @if (headline(item) && !explained(item) && !item.actions.includes('opening-balance')) {
               <details class="tech"><summary i18n="@@reviewStep.tech">Genauer Hinweis</summary><p class="message">{{ item.message }}</p></details>
             }
           </li>

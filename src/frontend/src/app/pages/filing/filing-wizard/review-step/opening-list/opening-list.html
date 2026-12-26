@@ -1,12 +1,12 @@
 <details class="more" data-testid="openings">
-  <summary><ng-container i18n="@@openings.title">Bestand vor deinem Export</ng-container> ({{ openings().length }})</summary>
-  <p class="muted" i18n="@@openings.lead">Diese Coins lagen schon auf dem Konto. So setzt die App sie an, und so steht es im Report.</p>
+  <summary><ng-container i18n="@@openings.title">Coins ohne Kaufbeleg</ng-container> ({{ openings().length }})</summary>
+  <p class="muted" i18n="@@openings.lead">Diese Coins waren da, aber ihr Kauf steht nicht in deinen Dateien. So setzt die App sie an, und so steht es im Report.</p>
   <ul>
-    @for (o of openings(); track o.accountId + o.assetId) {
+    @for (o of openings(); track o.accountId + o.assetId + o.heldAtUtc) {
       <li [attr.data-testid]="'opening-' + o.symbol">
         <div class="row">
           <div class="grow">
-            <strong>{{ o.quantity | number: '1.0-8' }} {{ o.symbol }}</strong>&ngsp;<span class="muted">{{ o.account }}</span>
+            <strong>{{ o.quantity | number: '1.0-8' }} {{ o.symbol }}</strong>&ngsp;<span class="muted">{{ o.account }}{{ o.origin === 'BeforeExport' ? '' : ', aufgetaucht am ' + day(o.heldAtUtc) }}</span>
             <div class="muted small">{{ o.costEur | number: '1.2-2' }} €, gekauft am {{ day(o.acquiredAtUtc) }} · {{ basis(o) }}</div>
           </div>
           @if (o.basis !== 'Automatic') {

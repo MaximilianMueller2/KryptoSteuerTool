@@ -72,7 +72,7 @@ public static class WealthBuilder
         var lots = input.Ledger.Lots.Where(l => l.AccountId == accountId && l.AssetId == assetId && l.RemainingQuantity > 0).ToList();
         if (lots.Count == 0 || Math.Abs(lots.Sum(l => l.RemainingQuantity) - quantity) > quantity * QuantityTolerance) return null;
         var open = input.Ledger.Findings.Any(f => f.AssetId == assetId && (f.AccountId is null || f.AccountId == accountId)
-            && f.Kind is FindingKind.MissingPrice or FindingKind.UnknownAcquisition or FindingKind.NegativeHolding or FindingKind.UnmatchedTransferIn);
+            && f.Kind is FindingKind.MissingPrice or FindingKind.UnknownAcquisition or FindingKind.UnknownInflow or FindingKind.NegativeHolding or FindingKind.UnmatchedTransferIn);
         return open ? null : lots.Sum(l => l.RemainingCostEur);
     }
 

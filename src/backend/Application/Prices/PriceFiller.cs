@@ -129,15 +129,15 @@ public sealed class PriceFiller(
         var wants = new Dictionary<(Guid, DateTimeOffset), Want>();
         foreach (var f in computed.Result.Findings)
         {
-            if (f.AssetId is not { } asset || f.AtUtc is not { } at || f.Kind is not (FindingKind.MissingPrice or FindingKind.UnknownAcquisition)) continue;
+            if (f.AssetId is not { } asset || f.AtUtc is not { } at || f.Kind is not (FindingKind.MissingPrice or FindingKind.UnknownAcquisition or FindingKind.UnknownInflow)) continue;
             // Für die offene Frage nach dem Kauf hilft der Kurs des ersten bekannten Tags als Vorschlag.
-            if (f.Kind == FindingKind.UnknownAcquisition && computed.Input.Prices.Find(asset, at) is not null) continue;
+            if (f.Kind is FindingKind.UnknownAcquisition or FindingKind.UnknownInflow && computed.Input.Prices.Find(asset, at) is not null) continue;
             var candidates = f.Kind == FindingKind.MissingPrice ? SwapCandidates(f, computed, data) : [asset];
             // Stablecoins bewertet die EZB, nicht eine Börse.
             candidates = candidates.Where(c => !OpeningBalances.IsAutomatic(data.AssetsById[c])).ToList();
             if (candidates.Count > 0)
                 wants.TryAdd((asset, at), new Want(asset, at, candidates, f.AccountId is { } a ? platforms.GetValueOrDefault(a) : null,
-                    f.Kind == FindingKind.UnknownAcquisition ? SwapOf(f, asset, at, data) : null));
+                    f.Kind is FindingKind.UnknownAcquisition or FindingKind.UnknownInflow ? SwapOf(f, asset, at, data) : null));
         }
 
         return [.. wants.Values];
