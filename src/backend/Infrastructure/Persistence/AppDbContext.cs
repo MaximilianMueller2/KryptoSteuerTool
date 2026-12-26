@@ -30,6 +30,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<MarketSeriesPoint> MarketSeries => Set<MarketSeriesPoint>();
     public DbSet<Possession> Possessions => Set<Possession>();
     public DbSet<WealthSnapshot> WealthSnapshots => Set<WealthSnapshot>();
+    public DbSet<ServiceSecret> ServiceSecrets => Set<ServiceSecret>();
+    public DbSet<AiAnalysis> AiAnalyses => Set<AiAnalysis>();
     public DbSet<AuditLogEntry> AuditLog => Set<AuditLogEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>

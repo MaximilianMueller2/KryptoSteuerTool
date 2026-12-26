@@ -308,3 +308,23 @@ internal sealed class WealthSnapshotConfiguration : IEntityTypeConfiguration<Wea
         b.Property(x => x.ValueEur).HasPrecision(28, 8);
     }
 }
+
+internal sealed class ServiceSecretConfiguration : IEntityTypeConfiguration<ServiceSecret>
+{
+    public void Configure(EntityTypeBuilder<ServiceSecret> b)
+    {
+        b.HasKey(x => x.Name);
+        b.Property(x => x.Name).HasMaxLength(50);
+        b.Property(x => x.EncryptedValue).IsRequired();
+    }
+}
+
+internal sealed class AiAnalysisConfiguration : IEntityTypeConfiguration<AiAnalysis>
+{
+    public void Configure(EntityTypeBuilder<AiAnalysis> b)
+    {
+        b.Property(x => x.Model).HasMaxLength(100);
+        b.Property(x => x.CostUsd).HasPrecision(12, 6);
+        b.HasIndex(x => x.CreatedAtUtc);
+    }
+}

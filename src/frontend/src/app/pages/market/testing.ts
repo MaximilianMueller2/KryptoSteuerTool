@@ -1,3 +1,4 @@
+import { AiAnalysis } from '../../core/api/ai-api';
 import { ForecastView, PatternStats, WaveCount } from '../../core/api/forecast-api';
 import { MarketSignal, MarketView } from '../../core/api/market-api';
 
@@ -39,3 +40,23 @@ export const forecastView = (change: Partial<ForecastView> = {}): ForecastView =
     ...change,
   };
 };
+
+export const analysisOf = (change: Partial<AiAnalysis> = {}): AiAnalysis => ({
+  id: 'a1', createdAtUtc: '2026-12-26T18:00:00Z', model: 'claude-opus-5-6', day: '2026-12-26', price: 87_500, costUsd: 0.42,
+  report: {
+    summary: 'Ruhige Lage.',
+    scenarios: [
+      { direction: 'up', probability: 40, reason: 'Zinsen sinken', trigger: 'Kurs über 95.000 $' },
+      { direction: 'sideways', probability: 35, reason: 'Wenig Impulse', trigger: 'Ruhiger Handel' },
+      { direction: 'down', probability: 25, reason: 'Abflüsse', trigger: 'Kurs unter 80.000 $' },
+    ],
+    drivers: [{ topic: 'US-Notenbank', effect: 'good', text: 'Zinssenkung erwartet' }, { topic: 'Dollar', effect: 'bad', text: 'Stärker' }],
+    chart: 'Die Wellenzählung zeigt abwärts.',
+    risks: ['Neue Zölle'],
+    events: [{ when: '27.01.2027', what: 'Sitzung der US-Notenbank' }],
+    news: [{ text: 'Fed lässt Zinsen gleich', url: 'https://a.example/1' }, { text: 'Ohne Beleg', url: null }],
+  },
+  base: { up: 0.36, sideways: 0.4, down: 0.24 },
+  outcome: null,
+  ...change,
+});
