@@ -38,6 +38,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Hinzugefügt
 
+- Chartanalyse (Indikatoren und Prognose, `/api/charts`): Kerzenchart für 21 Coins auf 1 Stunde bis 1 Woche mit automatisch erkannten Chart- und Kerzenmustern, Trends (HH, HL, LH, LL), Support und Resistance sowie möglichen Boden- und Top-Zonen.
+  Neben jedem Muster stehen Ziel, Stopp und die Trefferquote aus einer Rückrechnung über zehn Coins, verglichen mit beliebigen Einstiegen. Ersetzt die bisherige Tabelle „Chartmuster“ der Prognose; siehe `docs/14-chartanalyse.md`.
 - Bybit: automatischer Abruf über die offizielle API (Spot, Futures, Ein- und Auszahlungen, Umtausch, Zinsen, Live-Kontostand). Ob ein Key zu bybit.eu oder bybit.com gehört, erkennt die App selbst; sie warnt vor Schreibrechten und nennt das Ablaufdatum.
 - Indikatoren in „Bitcoin“ und „Markt“: „Zyklen übereinander“ legt die letzten vier Zyklen übereinander, ab Halving, Tief oder Hoch.
 - „Markt“: Wale und Kleinanleger. Zahl der Bitcoin-Adressen und Bestand je Größenklasse (über 10.000 BTC bis unter 0,01 BTC), Verlauf und Vergleich beider Gruppen (Quelle: Bitview).

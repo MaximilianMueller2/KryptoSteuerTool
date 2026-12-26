@@ -168,6 +168,9 @@ Die Seite zeigt, wo Bitcoin im Zyklus steht: oben Kurs und Zyklus-Barometer, dar
 **Zyklen vergleichen:** „Zyklen übereinander“ legt bei jedem Indikator die letzten vier Zyklen übereinander, ab Halving, Tief oder Hoch. Der laufende ist die dicke Linie, „heute“ markiert den Tag.
 In der Spirale hebt ein Klick auf einen Zeitraum diesen Zyklus hervor.
 
+Oben unter **Indikatoren** steht der Kerzenchart. Wähle Coin und Kerzendauer; die App erkennt Muster, Trends (Higher Highs, Lower Lows …), Unterstützungen und mögliche Böden und Hochs selbst und zeichnet sie ein.
+Ein Klick auf ein Muster zeigt es im Chart mit Ziel und Stopp. Daneben steht, wie oft es früher aufging und wie oft es auch ohne Muster geklappt hätte. „Vorteil nicht belegt“ heißt: Verlass dich nicht darauf. Einzelheiten: `docs/14-chartanalyse.md`.
+
 Mit der Steuer hat der Bereich nichts zu tun, und er ist keine Empfehlung. Quellen und Rechenweg: `docs/09-bitcoin.md`.
 
 ## 10. Vermögen: Cockpit
@@ -182,7 +185,7 @@ Cockpit nichts zu tun. Einzelheiten: `docs/10-cockpit.md`.
 „Günstig“ und „ungünstig“ geben wieder, wie ein Wert üblicherweise gelesen wird. „Was bedeutet das?“ erklärt ihn und sagt, wie es Bitcoin früher in ähnlicher Lage erging.
 „Schaubilder anzeigen“ öffnet die Verläufe. Beim ersten Öffnen lädt die App viele Jahre an Daten, das dauert etwa eine Minute. Quellen, Grenzwerte und Rechenweg: `docs/11-markt.md`.
 
-Unter **Prognose** steht, wo Tief und Hoch des Zyklus liegen könnten, mit welcher Wahrscheinlichkeit der Kurs in 30 Tagen bis vier Jahren wo steht und welche Kurse er erreicht. Du kannst mit oder ohne Vierjahreszyklus rechnen lassen. Darunter folgen Elliott-Wellen und Chartmuster. Bei jeder Methode siehst du, wie oft sie bisher richtig lag.
+Unter **Prognose** steht, wo Tief und Hoch des Zyklus liegen könnten, mit welcher Wahrscheinlichkeit der Kurs in 30 Tagen bis vier Jahren wo steht und welche Kurse er erreicht. Du kannst mit oder ohne Vierjahreszyklus rechnen lassen. Darunter zeigt „Boden oder Top?“ für kurze und lange Zeitebenen, ob sich ein Boden oder ein Hoch abzeichnet und welche Muster gerade laufen, dazu Elliott-Wellen. Bei jeder Methode siehst du, wie oft sie bisher richtig lag.
 Niemand kennt den künftigen Kurs; die Seite ersetzt keine eigene Entscheidung. Rechenweg: `docs/12-prognose.md`.
 
 Unter **KI-Analyse** schreibt eine KI auf Knopfdruck eine Einschätzung mit aktuellen Ereignissen aus dem Web. Dafür brauchst du einen eigenen Schlüssel von Anthropic; jede Analyse kostet dort etwas Geld.

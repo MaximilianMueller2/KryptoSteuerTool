@@ -1,4 +1,4 @@
-import { dateTicks, daysBetween, formatUsd, formatUsdShort, linearTicks, logTicks, thin } from './scales';
+import { dateTicks, daysBetween, formatPrice, formatUsd, formatUsdShort, linearTicks, logTicks, thin } from './scales';
 
 describe('Schaubild-Achsen', () => {
   it('rechnet Tage unabhängig von Zeitzone und Zeitumstellung', () => {
@@ -37,5 +37,9 @@ describe('Schaubild-Achsen', () => {
     expect(formatUsdShort(100000)).toBe('100 Tsd. $');
     expect(formatUsdShort(1_250_000_000)).toBe('1,25 Mrd. $');
     expect(formatUsdShort(5000)).toBe('5.000 $');
+  });
+
+  it('behält bei kleinen Coin-Kursen vier gültige Stellen', () => {
+    expect([49907.2, 61.37, 0.80094, 0.0000038512].map((v) => formatPrice(v).replace('\u00a0', ' '))).toEqual(['49.907 $', '61,37 $', '0,8009 $', '0,000003851 $']);
   });
 });

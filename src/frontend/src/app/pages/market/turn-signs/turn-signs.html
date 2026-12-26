@@ -1,0 +1,12 @@
+<div class="head">
+  <h3>@if (isTop()) { <ng-container i18n="@@ca.top">Top?</ng-container> } @else { <ng-container i18n="@@ca.bottom">Boden?</ng-container> }</h3>
+  <span class="count" [class.reached]="met() >= needed" [attr.data-testid]="isTop() ? 'signs-top' : 'signs-bottom'">{{ met() }}&nbsp;<ng-container i18n="@@ca.ofSix">von 6 Anzeichen</ng-container></span>
+</div>
+@if (zoneText(); as z) { <p class="zone"><strong i18n="@@ca.zone">Zone</strong>&ngsp;{{ z }}</p> }
+<ul>
+  @for (r of rows(); track r.name) {
+    <li [class.met]="r.met"><mat-icon inline aria-hidden="true">{{ r.met ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+      <span><strong>{{ r.name }}</strong><span class="about">{{ r.about }}</span></span><span class="cdk-visually-hidden">{{ r.met ? 'erfüllt' : 'nicht erfüllt' }}</span></li>
+  }
+</ul>
+@if (record()) { <p class="muted small">{{ record() }}</p> }

@@ -1,6 +1,6 @@
 # 12 – Prognose (Bereich „Markt“, Reiter „Prognose“)
 
-Was hält die Vergangenheit für wahrscheinlich, und wie oft lag jede Methode bisher richtig? Grundlage sind nur die Tagesschlusskurse der Indikatoren (`docs/09-bitcoin.md`), es gibt keine neue Quelle.
+Was hält die Vergangenheit für wahrscheinlich, und wie oft lag jede Methode bisher richtig? Grundlage sind die Tagesschlusskurse der Indikatoren (`docs/09-bitcoin.md`), für „Boden oder Top?“ zusätzlich Kerzen von Binance.
 **Nichts davon geht in die Steuer ein**, und nichts ist eine Anlageempfehlung.
 
 `GET /api/bitcoin/forecast` liefert alles zusammen (`ForecastService`); ohne mindestens vier Jahre Kurse kommt 204. Neu gerechnet wird nur, wenn sich die Kursreihe geändert hat.
@@ -13,7 +13,8 @@ Was hält die Vergangenheit für wahrscheinlich, und wie oft lag jede Methode bi
 4. **Wo könnte der Kurs stehen?** Balken für 30 und 90 Tage und 1 bis 4 Jahre, dazu die Chance auf einen höheren Kurs.
 5. **Welche Kurse werden erreicht?** Chance je rundem Kurs und Zeitraum.
 6. **Was spricht dafür, was dagegen?** Beständige Zusammenhänge der Marktkennzahlen (`docs/11-markt.md`), nur zur Einordnung.
-7. **Hat das früher gestimmt?** und Charttechnik.
+7. **Hat das früher gestimmt?**
+8. **Boden oder Top?** und Elliott-Wellen.
 
 ## Kursspannen (`PriceOutlook`)
 
@@ -79,13 +80,10 @@ Von Hand gezählt sieht jeder etwas anderes. Deshalb gelten feste Regeln:
 Gezeigt werden nur Zählungen, die am letzten Wendepunkt enden und weder Ziel noch Grenze erreicht haben. Die Trefferquote zählt alle abgeschlossenen gleichartigen Lagen seit 2013, auf- und abwärts zusammen.
 „Bei reinem Zufall“ folgt aus den Abständen zu Ziel und Grenze: Ein Ziel in der Nähe wird auch ohne jede Regel oft zuerst erreicht. Weil vier Größen und drei Lagen geprüft werden, kann eine gute Quote Zufall sein.
 
-## Chartmuster (`ChartPatterns`)
+## Boden oder Top, Chartmuster
 
-Wendepunkte ab 10 %; „gleich hoch“ heißt bis 3,5 % Abstand. Es zählt der Tag, an dem der Schlusskurs die entscheidende Marke bricht, höchstens 120 Tage nach dem Muster.
-
-- Doppeltop und Doppelboden, Schulter-Kopf-Schulter (auch umgekehrt), steigendes, fallendes und symmetrisches Dreieck (es gilt die Richtung des Ausbruchs), Golden Cross und Death Cross (50 und 200 Tage).
-- „Traf zu“: Der Kurs lag 60 Tage später in der erwarteten Richtung. „Bei Zufall“: wie oft das an beliebigen Tagen seit 2013 so war.
-- „Deutlich besser als der Zufall“ verlangt mindestens zehn Fälle und weniger als 5 % Wahrscheinlichkeit für Glück. Am 26.12.2026 schaffte das kein Muster.
+„Boden oder Top?“ zeigt für Kerzen zu 1 Stunde, 4 Stunden, 1 Tag und 1 Woche den Trend, mögliche Boden- und Top-Zonen und laufende Muster (`ChartOutlook`, `GET /api/charts/BTC`). Regeln und Rückrechnung stehen in
+[14-chartanalyse.md](14-chartanalyse.md). Die Kursspannen verschiebt das nicht, weil sich für fast kein Muster ein Vorteil gegenüber dem Zufall belegen ließ.
 
 ## Grenzen
 

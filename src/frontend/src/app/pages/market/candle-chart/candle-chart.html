@@ -1,0 +1,56 @@
+<mat-button-toggle-group class="range" [value]="preset()" (change)="zoom($event.value)" hideSingleSelectionIndicator aria-label="Anzahl der Kerzen" i18n-aria-label="@@ca.range">
+  @for (p of presets; track p.name) { <mat-button-toggle [value]="p.count">{{ p.name }}</mat-button-toggle> }
+</mat-button-toggle-group>
+<div class="box" #box>
+  <svg [attr.width]="width()" [attr.height]="height" [attr.viewBox]="'0 0 ' + width() + ' ' + height" role="img" [attr.aria-label]="label()" tabindex="0"
+    (pointerdown)="gestures.down($event)" (pointermove)="gestures.move($event)" (pointerup)="gestures.up($event)" (pointercancel)="gestures.release($event)" (pointerleave)="gestures.leave($event)"
+    (dblclick)="zoom(160)" (wheel)="gestures.wheel($event)" (blur)="gestures.hover.set(null)" (keydown)="gestures.key($event)">
+    <defs><clipPath id="ks-candles"><rect [attr.x]="pad.left" y="0" [attr.width]="width() - pad.left - pad.right" [attr.height]="bottom" /></clipPath></defs>
+    @for (t of yTicks(); track t.label) {
+      <line class="grid" [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="t.y" [attr.y2]="t.y" />
+      <text class="tick" [attr.x]="width() - pad.right + 8" [attr.y]="t.y + 4">{{ t.label }}</text>
+    }
+    <line class="axis" [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="bottom" [attr.y2]="bottom" />
+    @for (t of xTicks(); track $index) { <text class="tick" [attr.x]="t.x" [attr.y]="bottom + 18" text-anchor="middle">{{ t.label }}</text> }
+    <g clip-path="url(#ks-candles)">
+      <path class="volume" [attr.d]="volume()" />
+      @for (z of zones(); track $index) { <rect class="zone" data-testid="zone" [class.top]="z.top" [class.broken]="z.broken" [attr.x]="z.x" [attr.y]="z.y" [attr.width]="z.width" [attr.height]="z.height" rx="2" /> }
+      @for (l of levels(); track $index) { <line class="level" data-testid="level" [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="l.y" [attr.y2]="l.y" /> }
+      @if (structure(); as s) { <path class="structure" [attr.d]="s.path" /> }
+      <path class="candle up" [class.hollow]="bodies().hollow" [attr.d]="bodies().up" data-testid="candles-up" />
+      <path class="candle down" [attr.d]="bodies().down" />
+      @for (s of shapes(); track s.key) {
+        @for (d of s.lines; track $index) { <path class="shape" data-testid="shape" [class.strong]="s.strong" [attr.d]="d" /> }
+        @if (s.entry; as e) { <circle class="entry" [attr.cx]="e.x" [attr.cy]="e.y" r="4" /> }
+      }
+      @for (p of plan(); track p.name) { <line class="plan" [class.good]="p.good" [attr.x1]="p.x" [attr.x2]="width() - pad.right" [attr.y1]="p.y" [attr.y2]="p.y" /> }
+      @for (s of signals(); track $index) { <path class="signal" data-testid="signal" [class.up]="s.up" [attr.d]="s.path" /> }
+      @for (l of labels(); track $index) { <text class="name" [class.small]="!l.strong" [attr.x]="l.x" [attr.y]="l.y" [attr.text-anchor]="l.anchor">{{ l.text }}</text> }
+      @if (gestures.selection(); as s) { <rect class="selection" [attr.x]="s.x" [attr.y]="pad.top" [attr.width]="s.width" [attr.height]="bottom - pad.top" /> }
+    </g>
+    @if (now().y > 0 && now().y < bottom) {
+      <line class="now" [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="now().y" [attr.y2]="now().y" />
+      <rect class="now-box" [attr.x]="width() - pad.right + 2" [attr.y]="now().y - 10" [attr.width]="pad.right - 2" height="20" rx="4" />
+      <text class="now-text" [attr.x]="width() - pad.right + 8" [attr.y]="now().y + 4">{{ now().label }}</text>
+    }
+    @if (tip(); as t) { <line class="cross" [attr.x1]="t.x" [attr.x2]="t.x" [attr.y1]="pad.top" [attr.y2]="bottom" /> }
+  </svg>
+  @if (tip(); as t) {
+    <div class="tip" role="status" [style.left.px]="t.flip ? null : t.x + 12" [style.right.px]="t.flip ? width() - t.x + 12 : null">
+      <p class="muted">{{ t.title }}</p>
+      @for (r of t.rows; track r.name) { <p class="row"><span class="muted">{{ r.name }}</span><strong>{{ r.value }}</strong></p> }
+      <p class="row"><span class="muted" i18n="@@ca.change">Veränderung</span><strong>{{ t.change }}</strong></p>
+      @for (n of t.notes; track n) { <p>{{ n }}</p> }
+    </div>
+  }
+</div>
+<ks-chart-navigator class="navigator" [values]="closes()" [bounds]="bounds()" [span]="span()" [dayLabel]="dayLabel" (spanChange)="pick($event)" />
+<details class="more" (toggle)="tableOpen.set($any($event.target).open)">
+  <summary i18n="@@chart.table">Als Tabelle</summary>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th i18n="@@ca.time">Zeit</th><th class="num">Open</th><th class="num">High</th><th class="num">Low</th><th class="num">Close</th></tr></thead>
+      <tbody>@for (r of table(); track r.time) { <tr><td>{{ r.time }}</td>@for (v of r.values; track $index) { <td class="num">{{ v }}</td> }</tr> }</tbody>
+    </table>
+  </div>
+</details>

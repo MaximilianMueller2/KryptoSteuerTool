@@ -1,0 +1,24 @@
+<h3 i18n="@@ca.openPatterns">Gerade aktiv</h3>
+@if (open().length === 0) { <p class="muted" data-testid="no-pattern" i18n="@@ca.noPattern">Auf dieser Zeitebene ist gerade kein Muster in Bildung und kein Ausbruch unterwegs.</p> }
+<ng-container [ngTemplateOutlet]="list" [ngTemplateOutletContext]="{ $implicit: open() }" />
+@if (past().length > 0) {
+  <details>
+    <summary i18n="@@ca.pastPatterns">Zuletzt abgeschlossen</summary>
+    <ng-container [ngTemplateOutlet]="list" [ngTemplateOutletContext]="{ $implicit: past() }" />
+  </details>
+}
+
+<ng-template #list let-rows>
+  <ul>
+    @for (r of rows; track $index) {
+      <li [class.on]="selected() === r.p">
+        <button type="button" (click)="toggle(r.p)" [attr.aria-pressed]="selected() === r.p" data-testid="pattern">
+          <mat-icon aria-hidden="true" [class]="r.p.up === null ? 'open' : r.p.up ? 'up' : 'down'">{{ r.p.up === null ? 'swap_vert' : r.p.up ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
+          <span class="text"><strong>{{ r.name }}</strong>&ngsp;<span class="state">{{ r.state }}</span><span class="reading">{{ r.reading }}</span></span>
+          <span class="record"><span [class]="'verdict ' + r.verdict" [title]="r.verdictAbout">{{ r.verdictName }}</span>@if (r.rate) { <span class="rate">{{ r.rate }}</span> }</span>
+        </button>
+        @if (selected() === r.p) { <p class="about">{{ r.about }}</p> }
+      </li>
+    }
+  </ul>
+</ng-template>

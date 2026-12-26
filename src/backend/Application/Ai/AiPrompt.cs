@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using KryptoSteuer.Application.Bitcoin;
+using KryptoSteuer.Application.Charting;
 using KryptoSteuer.Application.Market;
 
 namespace KryptoSteuer.Application.Ai;
@@ -57,7 +58,7 @@ public static class AiPrompt
     private static object Object(object properties) => new { type = "object", properties, required = properties.GetType().GetProperties().Select(p => p.Name).ToArray(), additionalProperties = false };
 
     /// <summary>Marktdaten als Text, genau so, wie sie gesendet werden.</summary>
-    public static string Input(ForecastView forecast, MarketView market, LiquidationView? liquidations)
+    public static string Input(ForecastView forecast, MarketView market, LiquidationView? liquidations, IReadOnlyList<ChartSummary> charts)
     {
         var o = forecast.Outlook;
         var closes = forecast.Closes;
@@ -91,9 +92,12 @@ public static class AiPrompt
         foreach (var w in forecast.Waves)
             Line($"Bewegungen ab {w.Swing * 100:0} %: erwartet {(w.Setup switch { WaveSetup.Third => "Welle 3", WaveSetup.Fifth => "Welle 5", _ => "Gegenbewegung nach fünf Wellen" })} {(w.Up ? "aufwärts" : "abwärts")}, Ziel {Usd(w.Target)}, ungültig ab {Usd(w.Limit)}. Früher Ziel zuerst erreicht: {w.Hits} von {w.Cases}, bei Zufall {Share(w.Chance)}.");
 
-        Head("Chartmuster und wie oft sie nach 60 Tagen zutrafen");
-        foreach (var p in forecast.Patterns)
-            Line($"{p.Kind} ({(p.Up ? "steigend" : "fallend")}): {p.Right} von {p.Cases}, bei Zufall {Share(p.Usual)}; zuletzt {Day(p.Last.Day)}{(p.Last.Change is null ? ", noch offen" : "")}");
+        if (charts.Count > 0)
+        {
+            Head("Chartanalyse je Zeitebene, nur abgeschlossene Kerzen");
+            Line($"Trefferquoten aus der Rückrechnung über {ChartStudy.Current.Coins.Count} Coins; „Zufall“ heißt gleicher Ziel- und Stoppabstand zu beliebigen Zeiten. Nur mit „gesichert“ markierte Muster unterschieden sich deutlich davon.");
+            foreach (var c in charts) Chart(c, Line);
+        }
 
         if (liquidations is { Levels.Count: > 0 } l)
         {
@@ -117,6 +121,24 @@ public static class AiPrompt
 
         if (market.Treasuries is { } t) Line($"Börsennotierte Unternehmen halten {t.Total.ToString("N0", German)} BTC, am meisten {string.Join(", ", t.Holders.Take(3).Select(h => $"{h.Name} ({h.Bitcoin.ToString("N0", German)})"))}.");
         return b.ToString();
+    }
+
+    private static void Chart(ChartSummary c, Action<string> line)
+    {
+        var trend = c.Trend.State switch { TrendState.Up => "aufwärts (höhere Hochs und Tiefs)", TrendState.Down => "abwärts (tiefere Hochs und Tiefs)", _ => "ohne klare Richtung" };
+        line($"{c.Timeframe}: Struktur {trend}{(c.Trend.BreakAt is { } b ? $", endet {(c.Trend.State == TrendState.Up ? "unter" : "über")} {Usd(b)}{(c.Trend.Broken ? " (bereits geschehen)" : "")}" : "")}. "
+            + $"Unterstützung {(c.Support is { } s ? Usd(s) : "keine")}, Widerstand {(c.Resistance is { } r ? Usd(r) : "keiner")}. Anzeichen für einen Boden {c.Bottom.Count} von 6{Names(c.Bottom)}, für ein Hoch {c.Top.Count} von 6{Names(c.Top)}.");
+        foreach (var zone in new[] { c.BottomZone, c.TopZone }.OfType<ZoneView>())
+            line($"{c.Timeframe}: {(zone.IsTop ? "Top" : "Boden")}-Zone {Usd(zone.Low)} bis {Usd(zone.High)}, {(zone.Confirmed is null ? "noch nicht bestätigt" : "bestätigt")}.{Record(c.Timeframe, zone.IsTop ? PatternId.TopZone : PatternId.BottomZone, !zone.IsTop)}");
+        foreach (var p in c.Patterns)
+            line($"{c.Timeframe}: {p.Id} {(p.Up switch { true => "steigend", false => "fallend", _ => "Richtung offen" })}, {(p.State == PatternState.Forming ? "noch kein Ausbruch, Auslöser" : "ausgebrochen bei")} {Usd(p.Trigger)}"
+                + $"{(p.Target is { } t ? $", Ziel {Usd(t)}" : "")}{(p.Stop is { } stop ? $", ungültig ab {Usd(stop)}" : "")}.{(p.Up is { } up ? Record(c.Timeframe, p.Id, up) : "")}");
+        foreach (var x in c.Signals) line($"{c.Timeframe}: Signal {x.Id} ({(x.Up == true ? "steigend" : "fallend")}).{Record(c.Timeframe, x.Id, x.Up == true)}");
+
+        static string Names(IReadOnlyList<TurnSign> signs) => signs.Count == 0 ? "" : $" ({string.Join(", ", signs)})";
+        static string Record(string timeframe, PatternId id, bool up) => ChartStudy.Current.Of(timeframe, id, up) is { Cases: >= 30 } r
+            ? $" Früher Ziel erreicht: {Share((double)r.Right / r.Cases)} von {r.Cases}, bei Zufall {Share(r.Usual)}{(r.Verdict is "better" or "worse" ? " (gesichert)" : "")}."
+            : " Zu wenige frühere Fälle.";
     }
 
     /// <summary>Liest die Antwort und prüft, was das Schema nicht erzwingt. Unbelegte Adressen fallen weg.</summary>

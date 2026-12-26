@@ -1,0 +1,26 @@
+// Rückrechnung der Chartmuster neu erzeugen, aus dem Repo-Root:
+//   dotnet run -c Release --project tools/ChartStudy
+// Lädt rund 350.000 Kerzen von Binance und schreibt src/backend/Application/Charting/study.json.
+using System.Text.Json;
+using KryptoSteuer.Api.Charting;
+using KryptoSteuer.Application.Charting;
+
+const string target = "src/backend/Application/Charting/study.json";
+using var http = new HttpClient { BaseAddress = new("https://data-api.binance.vision"), Timeout = TimeSpan.FromSeconds(30) };
+var source = new BinanceCandles(http, TimeProvider.System);
+var now = DateTimeOffset.UtcNow;
+var jobs = ChartService.Coins.Take(10).SelectMany(c => Timeframe.All.Select(t => (Coin: c.Symbol, Timeframe: t))).ToArray();
+var data = new (string, Timeframe, IReadOnlyList<Candle>)[jobs.Length];
+await Parallel.ForAsync(0, jobs.Length, new ParallelOptions { MaxDegreeOfParallelism = 6 }, async (i, cancel) =>
+{
+    var (coin, frame) = jobs[i];
+    var candles = await source.GetAsync(coin, frame, now - frame.Length * frame.Study, cancel);
+    data[i] = (coin, frame, [.. candles.Where(c => c.At + frame.Length <= now)]);
+});
+
+var study = ChartStudy.Run(data);
+File.WriteAllText(target, JsonSerializer.Serialize(study, ChartStudy.Format));
+foreach (var zone in study.Zones)
+    Console.WriteLine($"{zone.Timeframe} {(zone.IsTop ? "Top  " : "Boden")} {zone.Zones,5} Zonen, gehalten {zone.Held:P0}, sonst {zone.UsualHeld:P0}; {zone.Caught} von {zone.Turns} großen Wendepunkten in einer Zone");
+foreach (var r in study.Rows.Where(r => r.Cases >= 30))
+    Console.WriteLine($"{r.Timeframe} {r.Id,-24}{(r.Up ? "↑" : "↓")} {r.Cases,5} Fälle, Ziel {(double)r.Right / r.Cases,4:P0}, sonst {r.Usual,4:P0}, z {r.Score,5:0.0}, Ø {r.Average,6:0.00} R, nach Rücklauf {r.Retest,6:0.00} R ({r.RetestCases}), {r.Verdict}");
