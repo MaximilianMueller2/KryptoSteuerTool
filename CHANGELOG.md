@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- Konto anlegen: Suche mit Logos über 47 Börsen, Broker und Wallets (verzeiht Tippfehler) statt fester Knöpfe. Art und Land folgen aus der Auswahl, der Unterschied zwischen Börse, Broker und Wallet wird erklärt.
+  Daneben steht sofort, wo die Kennung zu finden ist, wie man an die CSV kommt und ob ein Abruf per API möglich ist; für Dateien, die die App noch nicht kennt, gibt es eine Vorlage mit Beispielen. Logos auch an den Konten.
 - Navigation neu geordnet: drei Bereiche Steuer, Vermögen und Markt, darunter die Seiten des Bereichs. Die Indikatoren (bisher „Bitcoin“) gehören jetzt zum Markt; alte Adressen leiten weiter. Die Startseite sagt, wofür die App da ist.
 - Marktlage zeigt statt Sätzen und Zählungen ein Barometer, je Bereich eine Skala und je Kennzahl eine Karte mit Wert und Zeiger zwischen „ungünstig“ und „günstig“.
 - Prognose bis vier Jahre statt einem, mit Vierjahreszyklus: erwartetes Tief und Hoch des Zyklus samt Zeitraum, Spannen als Balken, Chancen für runde Kurse und das bisherige Hoch, Einfluss der Marktkennzahlen, Rückrechnung.

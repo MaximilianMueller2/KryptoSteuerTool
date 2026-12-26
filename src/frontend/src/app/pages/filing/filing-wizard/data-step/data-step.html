@@ -18,7 +18,7 @@
 <ul class="accounts">
   @for (a of accounts(); track a.id) {
     <li [attr.data-testid]="'account-' + a.name">
-      <mat-icon class="type">{{ icon(a) }}</mat-icon>
+      <ks-provider-logo [name]="a.name" [logo]="logo(a)" />
       <strong class="grow">{{ a.name }}</strong>
       @if (configured()[a.id]) {
         <button matButton type="button" [disabled]="syncing() !== null" (click)="sync(a)" data-testid="sync">

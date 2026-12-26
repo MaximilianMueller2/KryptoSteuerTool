@@ -1,0 +1,5 @@
+@if (logo(); as file) {
+  <img [src]="'logos/' + file + '.svg'" alt="" />
+} @else {
+  <span class="initials" aria-hidden="true" [style.background]="background()">{{ initials() }}</span>
+}

@@ -319,3 +319,10 @@ table.data {
     }
   }
 }
+
+/* Anbieter-Suche: mehr Treffer auf einen Blick, der Hinweis steht rechts. */
+.mat-mdc-autocomplete-panel.provider-options {
+  max-height: min(440px, 60vh);
+
+  .mdc-list-item__primary-text { flex: 1 1 auto; }
+}
