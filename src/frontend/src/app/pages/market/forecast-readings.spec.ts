@@ -1,5 +1,5 @@
-import { beatsChance, chance, levelName, patternSummary, roughUsd, waveReading, waveRecord } from './forecast-readings';
-import { patternOf, waveOf } from './testing';
+import { beatsChance, chance, gain, horizonName, move, patternSummary, rangeReading, roughUsd, waveReading, waveRecord } from './forecast-readings';
+import { forecastView, patternOf, waveOf } from './testing';
 
 const plain = (text: string) => text.replaceAll('\u00a0', ' ');
 
@@ -12,8 +12,15 @@ describe('Deutungen der Prognose', () => {
     expect([49428.11, 124824, 612.4].map((v) => plain(roughUsd(v)))).toEqual(['49.400 $', '125.000 $', '612 $']);
   });
 
-  it('benennt Kursmarken, das bisherige Hoch eigens', () => {
-    expect([2, 1.25, 0.75, 0.5, 2.53].map((factor) => levelName({ price: 1, factor, reached: [] }))).toEqual(['doppelt so hoch', '+25 %', '−25 %', 'halbiert', 'bisheriges Hoch']);
+  it('benennt Zeiträume, Veränderungen und Spannen', () => {
+    expect([30, 365, 1460].map((d) => horizonName(d))).toEqual(['30 Tagen', '1 Jahr', '4 Jahren']);
+    expect([90, 730].map((d) => horizonName(d, false))).toEqual(['90 Tage', '2 Jahre']);
+    expect([move(177, 50), move(20, 50)].map(plain)).toEqual(['+254 %', '−60 %']);
+    expect(plain(rangeReading(forecastView().outlook.models[0].horizons[1], 100, 400))).toBe('In 1 Jahr liegt der Kurs mit 80 % Wahrscheinlichkeit zwischen 100 $ und 400 $. Die Chance, dass er höher steht als heute, beträgt 55 %.');
+  });
+
+  it('vergleicht den Fehler der Mischung mit der Rechnung ohne Zyklus', () => {
+    expect(gain(forecastView().outlook.comparison!)).toBeCloseTo(0.155, 3);
   });
 
   it('sagt bei Wellen Ziel, Grenze und Trefferquote im Vergleich zum Zufall', () => {

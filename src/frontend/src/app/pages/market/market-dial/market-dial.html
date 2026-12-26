@@ -1,0 +1,7 @@
+<svg viewBox="0 0 220 124" role="img" [attr.aria-label]="'Lage für Bitcoin: ' + verdict().word">
+  @for (z of zones; track z.name) { <path [class]="z.name" [attr.d]="z.path" /> }
+  <path class="needle" [attr.d]="'M' + center.x + ' ' + center.y + 'L' + needle()" />
+  <circle [attr.cx]="center.x" [attr.cy]="center.y" r="8" />
+  <text x="26" y="122" i18n="@@market.bad">ungünstig</text><text x="194" y="122" i18n="@@market.good">günstig</text>
+</svg>
+<p class="word" [class]="verdict().tone" data-testid="verdict">{{ verdict().word }}</p>

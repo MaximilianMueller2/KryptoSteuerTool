@@ -10,8 +10,11 @@ export interface SeriesView { days: number[]; values: number[] }
 /** Was Bitcoin früher in ähnlicher Lage tat; Anteile von 0 bis 1. */
 export interface Evidence { days: number; upShare: number; usualShare: number; episodes: number; stable: boolean }
 
-/** `tone`: übliche Lesart für Bitcoin, `null` nur zur Einordnung. */
-export interface MarketSignal { id: string; area: MarketArea; name: string; reading: string; tone: -1 | 0 | 1 | null; why: string; evidence: Evidence | null }
+/** Lage zwischen ungünstig (-1) und günstig (1), dazu die Werte, ab denen es als ungünstig oder günstig gilt. */
+export interface SignalScale { position: number; bad: string | null; good: string | null }
+
+/** `value`: heutiger Wert in Kurzform. `tone`: übliche Lesart für Bitcoin, `null` nur zur Einordnung; `scale` gibt es nur mit `tone`. */
+export interface MarketSignal { id: string; area: MarketArea; name: string; value: string | null; reading: string; tone: -1 | 0 | 1 | null; scale: SignalScale | null; why: string; evidence: Evidence | null }
 export interface NewsItem { title: string; url: string; source: string; atUtc: string }
 export interface TreasuryList { total: number; holders: { name: string; country: string; bitcoin: number }[] }
 export interface MarketSource { id: string; provider: string; website: string; checkedAtUtc: string | null; error: string | null }

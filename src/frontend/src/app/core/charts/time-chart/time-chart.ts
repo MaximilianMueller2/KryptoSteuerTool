@@ -19,6 +19,8 @@ const PAD = { top: 18, right: 14, bottom: 26, left: 62 };
 const SPAN_FROM_DAYS = 30;
 /** So weit muss die Maus gezogen werden, damit es als Auswahl gilt. */
 const DRAG_PIXELS = 8;
+/** Platzbedarf des Namens einer senkrechten Linie. */
+const LABEL_PIXELS = 48;
 
 /** Gewählte Zeitspanne: feste Länge bis heute oder eigener Ausschnitt. */
 export type Choice = { days: number | null } | { span: Span };
@@ -122,7 +124,11 @@ export class TimeChart implements AfterViewInit {
       take(a.upper);
     });
     if (min > max) return this.log() ? [1, 10] : [0, 1];
-    if (this.log()) return [min / 1.08, max * 1.15];
+    if (this.log()) {
+      // Unter einem Tief steht sein Name; er braucht Platz über der Achse.
+      const lows = this.marks().filter((m) => !m.top && this.shown(m.index)).map((m) => m.value / (max / min) ** 0.07);
+      return [Math.min(min / 1.08, ...lows), max * 1.15];
+    }
     const room = (max - min || Math.abs(max) || 1) * 0.06;
     return [min >= 0 ? Math.max(0, min - room) : min - room, max + room];
   });
@@ -175,7 +181,12 @@ export class TimeChart implements AfterViewInit {
       return { ...m, x, y: this.y(m.value), tx: left ? x - 8 : x < PAD.left + 40 ? x + 8 : x, anchor: left ? 'end' : x < PAD.left + 40 ? 'start' : 'middle' };
     }));
 
-  protected readonly eventLines = computed(() => this.events().filter((e) => this.shown(e.index)).map((e) => ({ x: this.x(e.index), label: e.label })));
+  /** Liegen zwei Linien dicht beieinander, stehen ihre Namen links und rechts davon statt übereinander. */
+  protected readonly eventLines = computed(() => {
+    const lines = this.events().filter((e) => this.shown(e.index)).map((e) => ({ x: this.x(e.index), label: e.label })).sort((a, b) => a.x - b.x);
+    const near = (a?: { x: number }, b?: { x: number }) => !!a && !!b && b.x - a.x < LABEL_PIXELS;
+    return lines.map((l, i) => ({ ...l, anchor: near(l, lines[i + 1]) ? 'end' : near(lines[i - 1], l) ? 'start' : 'middle' }));
+  });
 
   protected readonly tip = computed(() => {
     const index = this.hover();

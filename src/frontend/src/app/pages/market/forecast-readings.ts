@@ -1,4 +1,4 @@
-import { OutlookLevel, PatternKind, PatternStats, WaveCount } from '../../core/api/forecast-api';
+import { ModelId, OutlookComparison, OutlookHorizon, PatternKind, PatternStats, WaveCount } from '../../core/api/forecast-api';
 import { formatNumber, formatUsd } from '../../core/charts/scales';
 
 /** Deutungen der Prognose-Seite in Worten. Reine Funktionen. */
@@ -16,13 +16,29 @@ export function roughUsd(value: number): string {
   return formatUsd(Math.round(value / step) * step).replace(' ', '\u00a0');
 }
 
-export const horizonName = (days: number): string => (days === 365 ? '1 Jahr' : `${days} Tagen`);
-
-export function levelName(level: OutlookLevel): string {
-  const fixed: Record<string, string> = { '2': 'doppelt so hoch', '0.5': 'halbiert' };
-  if (fixed[level.factor]) return fixed[level.factor];
-  return [1.5, 1.25, 0.75].includes(level.factor) ? `${level.factor > 1 ? '+' : '−'}${formatNumber(Math.abs(level.factor - 1) * 100)} %` : 'bisheriges Hoch';
+/** Zeitraum mit und ohne Beugung: „in 30 Tagen“, „30 Tage“. */
+export function horizonName(days: number, dative = true): string {
+  if (days < 365) return `${days} Tage${dative ? 'n' : ''}`;
+  const years = Math.round(days / 365);
+  return years === 1 ? '1 Jahr' : `${years} Jahre${dative ? 'n' : ''}`;
 }
+
+/** Veränderung gegenüber einem Kurs, gerundet: „+254 %“. */
+export const move = (price: number, from: number): string => `${price >= from ? '+' : '−'}${formatNumber(Math.abs(price / from - 1) * 100)}\u00a0%`;
+
+export const MODELS: Record<ModelId, { name: string; about: string }> = {
+  mix: { name: 'Beides', about: 'Eine Hälfte der Verläufe folgt dem Vierjahreszyklus, die andere schwankt ohne festes Muster. Diese Mischung lag im Rückblick am nächsten am späteren Kurs.' },
+  cycle: { name: 'Nur Zyklus', about: 'Alle Verläufe folgen dem Vierjahreszyklus. So sähe es aus, wenn sich das Muster fortsetzt.' },
+  walk: { name: 'Ohne Zyklus', about: 'Alle Verläufe schwanken wie in den letzten vier Jahren, ohne Hoch und Tief zu festen Zeiten.' },
+};
+
+/** Zusammenfassung einer Spanne in einem Satz. */
+export function rangeReading(h: OutlookHorizon, low: number, high: number): string {
+  return `In ${horizonName(h.days)} liegt der Kurs mit 80\u00a0% Wahrscheinlichkeit zwischen ${roughUsd(low)} und ${roughUsd(high)}. Die Chance, dass er höher steht als heute, beträgt ${chance(h.upShare)}.`;
+}
+
+/** Um wie viel kleiner der Fehler der Mischung gegenüber der Rechnung ohne Zyklus war, im Mittel der geprüften Zeiträume. */
+export const gain = (c: OutlookComparison): number => 1 - c.mix.reduce((sum, v, i) => sum + v / c.walk[i], 0) / c.mix.length;
 
 const WAVES = { Third: 'Welle 3', Fifth: 'Welle 5', Correction: 'die Gegenbewegung nach fünf Wellen' } as const;
 

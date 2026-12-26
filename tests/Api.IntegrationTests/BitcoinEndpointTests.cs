@@ -163,8 +163,9 @@ public sealed class BitcoinEndpointTests : IAsyncLifetime
 
         var closes = view.GetProperty("closes");
         view.GetProperty("outlook").GetProperty("price").GetDouble().Should().Be(closes[closes.GetArrayLength() - 1].GetDouble());
-        view.GetProperty("outlook").GetProperty("bands").GetProperty("p10").GetArrayLength().Should().Be(366);
-        view.GetProperty("outlook").GetProperty("horizons").GetArrayLength().Should().Be(3);
+        var walk = view.GetProperty("outlook").GetProperty("models").EnumerateArray().Should().ContainSingle("ein gleichmäßiger Anstieg kennt keine Zyklen").Subject;
+        walk.GetProperty("bands").GetProperty("p10").GetArrayLength().Should().Be(PriceOutlook.Length + 1);
+        walk.GetProperty("horizons").GetArrayLength().Should().Be(PriceOutlook.HorizonDays.Count);
         view.GetProperty("waves").GetArrayLength().Should().Be(0, "ein gleichmäßiger Anstieg hat keine Wellen");
     }
 

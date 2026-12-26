@@ -14,14 +14,15 @@ public class AiPromptTests
     private static ForecastView Forecast()
     {
         double[] band = [.. Enumerable.Repeat(100_000d, 366)];
-        return new(Start, [.. Enumerable.Range(0, 100).Select(i => i == 50 ? 120_000d : 100_000d)],
-            new(Start.AddDays(99), 100_000, new(band, band, band, band, band), [new(30, 0.5, 0.2, 0.15, 0.82, 0.55, 400), new(90, 0.55, 0.36, 0.24, 0.8, 0.5, 400), new(365, 0.6, 0.5, 0.3, 0.8, 0.5, 300)], []),
+        return new(Start, [.. Enumerable.Range(0, 100).Select(i => i == 50 ? 120_000d : 100_000d)], [],
+            new(Start.AddDays(99), 100_000, [new(OutlookModel.Walk, new(band, band, band, band, band), [new(30, 0.5, 0.2, 0.15, 0.82, 0.55, 400), new(90, 0.55, 0.36, 0.24, 0.8, 0.5, 400), new(365, 0.6, 0.5, 0.3, 0.8, 0.5, 300)], [])],
+                new(new(false, Start.AddDays(50), 80_000, new(0.6, 0.9, 0.3), null), [new(true, new(2029, 3, 1), new(2029, 8, 1), new(2030, 1, 1), 110_000, 140_000, 170_000, 210_000, 290_000)], []), null),
             [new(0.3, WaveSetup.Third, false, [], 40_600, 125_000, 17, 20, 0.6)],
             [new(PatternKind.DeathCross, false, 12, 5, 0.44, new(PatternKind.DeathCross, false, Start.AddDays(80), 101_000, null))]);
     }
 
     private static MarketView Market() => new(Start, new Dictionary<string, SeriesView>(),
-        [new("vix", "stocks", "VIX", "Ruhig, bei 15", 1, "Erklärung", new(90, 0.7, 0.6, 9, false)), new("debt", "economy", "Schulden", "36 Bio. $", null, "Erklärung", null)],
+        [new("vix", "stocks", "VIX", "15", "Ruhig, bei 15", 1, new(0.5, "25", "16"), "Erklärung", new(90, 0.7, 0.6, 9, false)), new("debt", "economy", "Schulden", "122 %", "36 Bio. $", null, null, "Erklärung", null)],
         null, new(1000, [new("Groß", "US", 500)]), [new("Ungeprüfte Schlagzeile", "https://x.example", "x", DateTimeOffset.UnixEpoch)], [], false, [], [], []);
 
     private static string Answer(string directions = "up,sideways,down", string probabilities = "50,30,20") => JsonSerializer.Serialize(new
@@ -44,6 +45,8 @@ public class AiPromptTests
 
         text.Should().Contain("Stand 10.04.2026").And.Contain("Aktuell 100.000 $").And.Contain("120.000 $ am 20.02.2026, Abstand -16,7 %");
         text.Should().Contain("Mehr als 10 % höher: 36 %, mehr als 10 % tiefer: 24 %, dazwischen: 40 %");
+        text.Should().Contain("Bisheriges Tief: 80.000 $ am 20.02.2026. Es hält ein Jahr lang in 90 % der Verläufe mit Zyklus und in 30 % ohne.");
+        text.Should().Contain("Danach Hoch zwischen 01.03.2029 und 01.01.2030, zu 80 % bei 110.000 $ bis 290.000 $, Mitte 170.000 $.");
         text.Should().Contain("Welle 3 abwärts, Ziel 40.600 $, ungültig ab 125.000 $. Früher Ziel zuerst erreicht: 17 von 20, bei Zufall 60 %");
         text.Should().Contain("DeathCross (fallend): 5 von 12, bei Zufall 44 %; zuletzt 22.03.2026, noch offen");
         text.Should().Contain("90.000 $ bis 90.500 $: Long-Positionen über etwa 25 Mio. $");

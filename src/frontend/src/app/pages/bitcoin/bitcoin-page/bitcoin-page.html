@@ -1,6 +1,6 @@
 <header class="page-head">
-  <h1 i18n="@@btc.title">Bitcoin</h1>
-  <p i18n="@@btc.intro">Wo steht Bitcoin im Zyklus? Zu jedem Schaubild steht ein Satz, was es gerade zeigt. Alles sind Rückblicke und Schätzungen, keine Anlageempfehlung.</p>
+  <h1 i18n="@@btc.title">Indikatoren</h1>
+  <p i18n="@@btc.intro">Bitcoin in den bekannten Charts. Über jedem steht in einem Satz, was er gerade zeigt. Alles sind Rückblicke und Schätzungen, keine Anlageempfehlung.</p>
 </header>
 
 @if (ready() && broken().length > 0) {
@@ -15,10 +15,10 @@
   @if (ready()) {
     <ks-key-figures [view]="live()!" />
     <nav class="jump" aria-label="Schaubilder" i18n-aria-label="@@btc.jump">
-      <button matButton (click)="scrollTo('zyklus')" i18n="@@btc.navCycle">Zyklus</button>
-      <button matButton (click)="scrollTo('bewertung')" i18n="@@btc.navValue">Bewertung und Trend</button>
-      <button matButton (click)="scrollTo('stimmung')" i18n="@@btc.navMood">Stimmung und Zinsen</button>
-      <button matButton (click)="scrollTo('hebel')" i18n="@@btc.navLeverage">Liquidationen</button>
+      <button matButton (click)="scrollTo('zyklus')" i18n="@@btc.navCycle">Cycle</button>
+      <button matButton (click)="scrollTo('bewertung')" i18n="@@btc.navValue">Valuation &amp; Trend</button>
+      <button matButton (click)="scrollTo('stimmung')" i18n="@@btc.navMood">Sentiment &amp; Rates</button>
+      <button matButton (click)="scrollTo('hebel')" i18n="@@btc.navLeverage">Liquidations</button>
     </nav>
 
     <div id="zyklus" class="group"><ks-cycle-spiral [view]="v" [price]="live()!.price" /><ks-cycle-comparison [view]="v" /></div>

@@ -1,0 +1,9 @@
+.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 24px 48px; }
+.parts > div { min-width: 0; }
+h3 { margin: 8px 0 4px; font: var(--mat-sys-title-medium); }
+ul { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 12px; }
+li { display: grid; grid-template-columns: 72px 1fr 52px; align-items: center; gap: 12px; }
+li strong { text-align: right; }
+.track { position: relative; height: 12px; border-radius: 6px; background: var(--mat-sys-outline-variant); }
+.bar { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: var(--ks-c1); }
+.goal { position: absolute; left: 80%; top: -4px; bottom: -4px; width: 2px; background: var(--mat-sys-on-surface); }

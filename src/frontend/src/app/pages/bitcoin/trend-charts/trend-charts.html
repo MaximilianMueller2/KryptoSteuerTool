@@ -1,16 +1,16 @@
-<ks-chart-card heading="Gleitende Durchschnitte" i18n-heading="@@btc.trend" [reading]="trendText()" [overlay]="trendCycles()" i18n-help="@@btc.trendHelp"
-  help="Ein gleitender Durchschnitt glättet den Kurs über die letzten Tage oder Wochen. Liegt der Kurs darüber, zeigt der Trend nach oben. Der 200-Tage-Schnitt trennt grob Bullen- und Bärenmarkt; am 200-Wochen-Schnitt endeten mehrere Bärenmärkte, 2022 fiel der Kurs aber auch darunter.">
-  <ks-time-chart label="Bitcoin-Kurs mit Durchschnitten über 50 Tage, 200 Tage und 200 Wochen" [lines]="trend()" [start]="view().start" [days]="days" [log]="true" [height]="360" [axisFormat]="axis" />
+<ks-chart-card heading="Moving Averages" i18n-heading="@@btc.trend" [reading]="trendText()" [overlay]="trendCycles()" i18n-help="@@btc.trendHelp"
+  help="Ein Moving Average (MA) glättet den Kurs über die letzten Tage oder Wochen. Liegt der Kurs darüber, zeigt der Trend nach oben. Der 200-Day MA trennt grob Bull und Bear Market; am 200-Week MA endeten mehrere Bear Markets, 2022 fiel der Kurs aber auch darunter.">
+  <ks-time-chart label="Bitcoin-Kurs mit 50-Day MA, 200-Day MA und 200-Week MA" [lines]="trend()" [start]="view().start" [days]="days" [log]="true" [height]="360" [axisFormat]="axis" />
 </ks-chart-card>
-<ks-chart-card heading="Bullenmarkt-Band (Bull Market Support Band)" i18n-heading="@@btc.support" [reading]="supportText()" [overlay]="supportCycles()" i18n-help="@@btc.supportHelp"
-  help="Das Band liegt zwischen dem einfachen 20-Wochen- und dem exponentiellen 21-Wochen-Schnitt. In Aufwärtsphasen prallte der Kurs oft daran nach oben ab, in Abwärtsphasen wirkte es als Deckel. Am besten in einer Zeitspanne von einem bis vier Jahren zu sehen.">
-  <ks-time-chart label="Bitcoin-Kurs mit dem Band aus 20- und 21-Wochen-Schnitt" [lines]="support()" [areas]="supportBand()" [start]="view().start" [days]="days" [log]="true" [height]="320" [axisFormat]="axis" />
+<ks-chart-card heading="Bull Market Support Band" i18n-heading="@@btc.support" [reading]="supportText()" [overlay]="supportCycles()" i18n-help="@@btc.supportHelp"
+  help="Das Band liegt zwischen dem 20-Week SMA (einfacher Durchschnitt) und dem 21-Week EMA (gewichtet neuere Kurse stärker). In Aufwärtsphasen prallte der Kurs oft daran nach oben ab, in Abwärtsphasen wirkte es als Deckel. Am besten in einer Zeitspanne von einem bis vier Jahren zu sehen.">
+  <ks-time-chart label="Bitcoin-Kurs mit dem Band aus 20-Week SMA und 21-Week EMA" [lines]="support()" [areas]="supportBand()" [start]="view().start" [days]="days" [log]="true" [height]="320" [axisFormat]="axis" />
 </ks-chart-card>
 <ks-chart-card heading="2-Year MA Multiplier" i18n-heading="@@btc.multiplier" [reading]="multiplierText()" [overlay]="multiplierCycles()" i18n-help="@@btc.multiplierHelp"
-  help="Verglichen wird der Kurs mit seinem Durchschnitt der letzten zwei Jahre. Unter der unteren Linie lagen frühere Tiefs, über der oberen (dem Fünffachen) die Hochs bis 2017. Die Ausschläge werden mit jedem Zyklus kleiner: 2021 und danach wurde die obere Linie nicht mehr deutlich überschritten.">
-  <ks-time-chart label="Bitcoin-Kurs mit 2-Jahres-Durchschnitt und dessen Fünffachem" [lines]="multiplier()" [start]="view().start" [days]="days" [log]="true" [height]="340" [axisFormat]="axis" />
+  help="Verglichen wird der Kurs mit seinem Durchschnitt der letzten zwei Jahre (2-Year MA). Unter der unteren Linie lagen frühere Tiefs, über der oberen (dem Fünffachen) die Hochs bis 2017. Die Ausschläge werden mit jedem Zyklus kleiner: 2021 und danach wurde die obere Linie nicht mehr deutlich überschritten.">
+  <ks-time-chart label="Bitcoin-Kurs mit 2-Year MA und dessen Fünffachem" [lines]="multiplier()" [start]="view().start" [days]="days" [log]="true" [height]="340" [axisFormat]="axis" />
 </ks-chart-card>
 <ks-chart-card heading="Pi Cycle Top" i18n-heading="@@btc.pi" [reading]="piText()" [overlay]="piCycles()" i18n-help="@@btc.piHelp"
-  help="Steigt der 111-Tage-Schnitt über das Doppelte des 350-Tage-Schnitts, ist der Kurs sehr schnell gestiegen. Die Signale 2013, 2017 und im April 2021 lagen nur Tage neben einem Hoch. Beim höheren Hoch im November 2021 blieb das Signal aus: Es warnt also nicht vor jedem Hoch.">
-  <ks-time-chart label="Bitcoin-Kurs mit 111-Tage-Schnitt und doppeltem 350-Tage-Schnitt" [lines]="pi()" [marks]="piMarks()" [start]="view().start" [days]="days" [log]="true" [height]="340" [axisFormat]="axis" />
+  help="Steigt der 111-Day MA über das Doppelte des 350-Day MA, ist der Kurs sehr schnell gestiegen. Die Signale 2013, 2017 und im April 2021 lagen nur Tage neben einem Hoch. Beim höheren Hoch im November 2021 blieb das Signal aus: Es warnt also nicht vor jedem Hoch.">
+  <ks-time-chart label="Bitcoin-Kurs mit 111-Day MA und doppeltem 350-Day MA" [lines]="pi()" [marks]="piMarks()" [start]="view().start" [days]="days" [log]="true" [height]="340" [axisFormat]="axis" />
 </ks-chart-card>

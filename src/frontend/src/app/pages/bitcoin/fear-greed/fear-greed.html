@@ -1,5 +1,5 @@
-<ks-chart-card heading="Fear & Greed" i18n-heading="@@btc.fear" [reading]="reading()" [overlay]="overlay()" [source]="source()" i18n-help="@@btc.fearHelp"
-  help="Der Index misst die Stimmung am Markt von 0 (extreme Angst) bis 100 (extreme Gier) aus Schwankungen, Handelsvolumen, sozialen Medien, Bitcoin-Anteil und Suchanfragen. Extreme Angst gab es oft nahe Tiefs, extreme Gier oft vor Rückgängen; beides kann aber Wochen anhalten. Er wird einmal am Tag neu berechnet.">
+<ks-chart-card heading="Fear & Greed Index" i18n-heading="@@btc.fear" [reading]="reading()" [overlay]="overlay()" [source]="source()" i18n-help="@@btc.fearHelp"
+  help="Der Index misst die Stimmung am Markt von 0 (Extreme Fear) bis 100 (Extreme Greed) aus Schwankungen, Handelsvolumen, sozialen Medien, Bitcoin-Anteil und Suchanfragen. Extreme Fear gab es oft nahe Tiefs, Extreme Greed oft vor Rückgängen; beides kann aber Wochen anhalten. Er wird einmal am Tag neu berechnet.">
   @if (before().length > 0) {
     <dl>
       @for (b of before(); track b.name) { <div><dt>{{ b.name }}</dt><dd><strong>{{ b.value }}</strong>&ngsp;{{ label(b.value) }}</dd></div> }

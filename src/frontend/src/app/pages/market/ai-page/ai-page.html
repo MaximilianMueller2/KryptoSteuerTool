@@ -2,7 +2,6 @@
   <h1 i18n="@@ai.title">KI-Analyse</h1>
   <p i18n="@@ai.intro">Eine KI liest die Marktdaten dieser App, sucht im Web nach aktuellen Ereignissen und schätzt die nächsten 90 Tage ein. Sie kann sich irren, auch wenn sie sicher klingt. Das ist keine Anlageempfehlung.</p>
 </header>
-<ks-market-tabs />
 
 @if (error(); as e) {
   <div class="banner error" role="alert"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span><button matButton type="button" (click)="load()" i18n="@@app.retry">Erneut versuchen</button></div>

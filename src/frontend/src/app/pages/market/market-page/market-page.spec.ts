@@ -24,15 +24,18 @@ describe('MarketPage', () => {
     http.expectOne('/api/market/refresh').flush(marketView());
     fixture.detectChanges();
 
-    expect(element().querySelector('[data-testid="market-summary"]')?.textContent).toContain('gemischt');
-    expect([...element().querySelectorAll('.area h2')].map((h) => h.textContent)).toEqual(['Bewertung und Zyklus', 'Wirtschaft', 'Aktienmarkt']);
+    expect(element().querySelector('[data-testid="verdict"]')?.textContent).toBe('gemischt');
+    expect(element().querySelector('.drivers')?.textContent?.replace(/\s+/g, ' ')).toMatch(/Hilft: MVRV.*Bremst: VIX/);
+    expect(element().querySelector('[data-testid="area-valuation"]')?.textContent).toContain('eher günstig');
+    expect(element().querySelector('[data-testid="area-economy"]')).toBeNull();
+    expect([...element().querySelectorAll('.area h2')].map((h) => h.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Bewertung und Zyklus eher günstig', 'Wirtschaft', 'Aktienmarkt ungünstig']);
     expect(element().querySelector('[data-testid="signal-debt"]')?.textContent).toContain('zur Einordnung');
     expect(element().querySelector('ks-news-list a')?.getAttribute('rel')).toBe('noopener noreferrer');
 
     expect(element().querySelector('ks-market-chart')).toBeNull();
     element().querySelector<HTMLButtonElement>('[data-testid="charts-valuation"]')!.click();
     fixture.detectChanges();
-    expect(element().querySelector('ks-market-chart h3')?.textContent).toBe('Kurs im Vergleich zum Einstand (MVRV)');
+    expect(element().querySelector('ks-market-chart h3')?.textContent).toBe('MVRV Ratio');
   });
 
   it('holt den neuen Stand, solange im Hintergrund geladen wird, und stößt nicht jedes Mal neue Abrufe an', () => {
@@ -59,10 +62,10 @@ describe('MarketPage', () => {
     expect(element().querySelector('ks-news-list')?.textContent).toContain('begrenzt die Zahl der Abfragen');
   });
 
-  it('verweist ohne eigenes Schaubild auf den Bereich Bitcoin', () => {
+  it('verweist ohne eigenes Schaubild auf die Indikatoren', () => {
     http.expectOne('/api/market/refresh').flush(marketView({ signals: [signalOf({ id: 'fear', area: 'mood' })] }));
     fixture.detectChanges();
-    expect(element().querySelector('#mood a')?.getAttribute('href')).toBe('/bitcoin');
+    expect(element().querySelector('#mood a')?.getAttribute('href')).toBe('/markt/indikatoren');
     expect(element().querySelector('[data-testid="charts-mood"]')).toBeNull();
   });
 
