@@ -1,0 +1,16 @@
+:host { display: block; }
+.trend { margin: 12px 0; }
+.signs { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-top: 16px; }
+h3 { margin: 20px 0 8px; font: var(--mat-sys-title-medium); }
+.signals { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font: var(--mat-sys-body-medium); }
+.signals li { display: flex; align-items: flex-start; gap: 10px; }
+.signals mat-icon { flex: none; margin-top: 3px; }
+.grow { flex: 1; }
+.about { display: block; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+.rate { text-align: end; font: var(--mat-sys-body-small); font-variant-numeric: tabular-nums; }
+.up { color: var(--ks-high); }
+.down { color: var(--ks-low); }
+.more { margin-top: 12px; }
+.more p { max-width: 80ch; font: var(--mat-sys-body-medium); }
+.table-wrap { max-height: 480px; overflow-y: auto; }
+th[scope='row'] { color: inherit; }
