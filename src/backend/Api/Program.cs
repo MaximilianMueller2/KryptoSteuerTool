@@ -73,6 +73,7 @@ app.MapTaxReturnEndpoints();
 app.MapReviewEndpoints();
 app.MapReportEndpoints();
 app.MapBitcoinEndpoints();
+app.MapWealthEndpoints();
 app.MapGet("/api/overview", async (KryptoSteuer.Application.Overview.OverviewService overview, CancellationToken cancellationToken) =>
         Results.Ok(await overview.GetAsync(cancellationToken)))
     .WithTags("Übersicht")

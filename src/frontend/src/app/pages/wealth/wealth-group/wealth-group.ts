@@ -1,0 +1,79 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, input, output, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { WealthGroupView, WealthPosition } from '../../../core/api/wealth-api';
+import { formatDay, formatEur, formatPercent } from '../../../core/charts/scales';
+import { parseAmount } from '../amount';
+import { classInfo, mergeCoins } from '../wealth-classes';
+
+const quantityFormat = new Intl.NumberFormat('de-DE', { maximumSignificantDigits: 8 });
+const priceFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumSignificantDigits: 8 });
+
+/** Ein Bereich mit seinen Positionen. Eigene Einträge lassen sich ändern, bei Wertpapieren der Kurs. */
+@Component({
+  selector: 'ks-wealth-group',
+  imports: [FormsModule, NgTemplateOutlet, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
+  templateUrl: './wealth-group.html',
+  styleUrl: './wealth-group.scss',
+})
+export class WealthGroup {
+  readonly group = input.required<WealthGroupView>();
+  readonly busy = input(false);
+  readonly edited = output<WealthPosition>();
+  readonly removed = output<WealthPosition>();
+  readonly quoted = output<{ assetId: string; eurPrice: number }>();
+
+  protected readonly eur = formatEur;
+  protected readonly info = computed(() => classInfo(this.group().class));
+  protected readonly quoting = signal<WealthPosition | null>(null);
+  protected readonly price = signal('');
+  protected readonly parsedPrice = computed(() => parseAmount(this.price()));
+
+  private readonly rows = computed(() =>
+    mergeCoins(this.group().positions).map((p) => ({ p, detail: detail(p), date: dateNote(p), gain: gain(p), minor: isMinor(p) })));
+  protected readonly main = computed(() => this.rows().filter((r) => !r.minor));
+  /** Centbeträge und Positionen ohne bekannte Menge, eingeklappt. */
+  protected readonly minor = computed(() => this.rows().filter((r) => r.minor));
+
+  protected startQuote(p: WealthPosition): void {
+    this.price.set('');
+    this.quoting.set(p);
+  }
+
+  protected submitQuote(p: WealthPosition): void {
+    const eurPrice = this.parsedPrice();
+    if (!eurPrice || this.busy()) return;
+    this.quoted.emit({ assetId: p.assetId!, eurPrice });
+    this.quoting.set(null);
+  }
+}
+
+function isMinor(p: WealthPosition): boolean {
+  return p.basis !== 'Manual' && (p.quantity === null || (p.valueEur !== null && p.valueEur < 1));
+}
+
+function detail(p: WealthPosition): string {
+  const unit = p.class === 'Securities' ? 'Stück' : (p.symbol ?? '');
+  const parts = [p.quantity === null ? '' : `${quantityFormat.format(p.quantity)} ${unit}`, p.priceEur === null || p.symbol === 'EUR' ? '' : `Kurs ${priceFormat.format(p.priceEur)} €`];
+  // Bei eigenen Einträgen steht das Konto schon im Namen.
+  if (p.basis !== 'Manual' && p.account) parts.push(p.account);
+  return parts.filter(Boolean).join(' · ');
+}
+
+function dateNote(p: WealthPosition): string {
+  if (!p.valuedOn) return '';
+  return p.basis === 'Manual' ? `Wert vom ${formatDay(p.valuedOn)}` : `Kurs vom ${formatDay(p.valuedOn)}`;
+}
+
+/** Gewinn oder Verlust gegenüber dem Kaufpreis; nur wenn beides bekannt ist. */
+function gain(p: WealthPosition): { text: string; up: boolean } | null {
+  if (p.valueEur === null || !p.costEur) return null;
+  const eur = p.valueEur - p.costEur;
+  const sign = eur >= 0 ? '+' : '−';
+  return { up: eur >= 0, text: `${sign}${formatEur(Math.abs(eur))} (${sign}${formatPercent(Math.abs(eur / p.costEur) * 100)})` };
+}

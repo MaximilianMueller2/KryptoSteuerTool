@@ -148,6 +148,12 @@ Direkt senden kann die App nicht (siehe `docs/08-steuererklaerung.md`).
 Der Reiter zeigt, wo Bitcoin im Zyklus steht: oben Kurs und Zyklus-Barometer, darunter die Spirale und die Schaubilder. Alles aktualisiert sich von selbst, solange die Seite offen ist.
 „Wie lese ich das?“ erklärt jedes Schaubild. Mit der Steuer hat der Bereich nichts zu tun, und er ist keine Empfehlung. Quellen und Rechenweg: `docs/09-bitcoin.md`.
 
+## 10. Cockpit
+
+Der Reiter zeigt dein gesamtes Vermögen. Krypto und Wertpapiere kommen aus deinen Konten. Über „Besitz eintragen“ ergänzt du den Rest, zum Beispiel Tagesgeld, Immobilie, Gold oder einen Kredit.
+Bei Wertpapieren gilt der Kurs deines letzten Kaufs oder Verkaufs; über den Stift trägst du den heutigen ein. Der Verlauf beginnt mit dem ersten Tag der Nutzung. Mit der Steuer hat das
+Cockpit nichts zu tun. Einzelheiten: `docs/10-cockpit.md`.
+
 ## Wenn etwas nicht stimmt
 
 | Beobachtung | Mögliche Ursache |

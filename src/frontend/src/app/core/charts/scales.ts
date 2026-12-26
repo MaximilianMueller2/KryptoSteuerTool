@@ -23,13 +23,18 @@ const plain = [0, 1, 2].map((d) => new Intl.NumberFormat('de-DE', { minimumFract
 
 /** Dollarbetrag mit sinnvoller Genauigkeit: 84.250 $, 12,50 $, 0,08 $. */
 export const formatUsd = (v: number): string => `${plain[Math.abs(v) >= 100 ? 0 : 2].format(v)} $`;
+/** Eurobetrag wie {@link formatUsd}. */
+export const formatEur = (v: number): string => `${plain[Math.abs(v) >= 100 ? 0 : 2].format(v).replace('-', '−')} €`;
 
 /** Kurzform für Achsen und große Summen: 0,1 $, 20 $, 100 Tsd. $, 1,2 Mio. $. */
-export function formatUsdShort(v: number): string {
+export const formatUsdShort = (v: number): string => `${shortNumber(v)} $`;
+export const formatEurShort = (v: number): string => `${shortNumber(v)} €`;
+
+function shortNumber(v: number): string {
   for (const [limit, unit] of [[1e9, 'Mrd.'], [1e6, 'Mio.'], [1e4, 'Tsd.']] as const) {
-    if (v >= limit) return `${trim(v / (unit === 'Tsd.' ? 1e3 : limit))} ${unit} $`;
+    if (Math.abs(v) >= limit) return `${trim(v / (unit === 'Tsd.' ? 1e3 : limit))} ${unit}`;
   }
-  return `${trim(v)} $`;
+  return trim(v);
 }
 
 const short = new Intl.NumberFormat('de-DE', { maximumSignificantDigits: 3 });

@@ -1,0 +1,27 @@
+<section class="panel summary">
+  <div>
+    <span class="label" i18n="@@wealth.total">Dein Vermögen</span>
+    <strong class="total" data-testid="total">{{ eur(view().totalEur) }}</strong>
+    @for (c of changes(); track c.label) {
+      <span class="change"><b [class]="c.up ? 'up' : 'down'">{{ c.up ? '▲' : '▼' }} {{ c.text }}</b> {{ c.percent }} {{ c.label }}</span>
+    }
+    @if (changes().length > 0) { <span class="muted small" i18n="@@wealth.changeNote">einschließlich neuer Einträge und Einzahlungen</span> }
+    <span class="muted small"><ng-container i18n="@@wealth.asOf">Stand</ng-container> {{ view().atUtc | date: 'dd.MM.yyyy HH:mm' }} <ng-container i18n="@@wealth.clock">Uhr</ng-container></span>
+    @if (withoutValue().length > 0) {
+      <span class="muted small missing" data-testid="without-value"><mat-icon>info</mat-icon><span><ng-container i18n="@@wealth.without">Ohne bekannten Wert, nicht mitgezählt:</ng-container>&ngsp;{{ withoutValue().join(', ') }}</span></span>
+    }
+  </div>
+  <ul data-testid="shares">
+    @for (r of rows(); track r.id) {
+      <li>
+        <button type="button" (click)="scrollTo(r.id)">
+          <mat-icon>{{ r.icon }}</mat-icon>
+          <span class="name">{{ r.label }}</span>
+          <span class="value">{{ eur(r.value) }}</span>
+          <span class="share">{{ r.shareText }}</span>
+          <span class="track">@if (r.share !== null) { <span class="fill" [style.width.%]="r.share"></span> }</span>
+        </button>
+      </li>
+    }
+  </ul>
+</section>

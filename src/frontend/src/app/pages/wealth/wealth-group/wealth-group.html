@@ -1,0 +1,52 @@
+<section class="panel" [id]="'bereich-' + group().class" [attr.data-testid]="'group-' + group().class">
+  <header>
+    <mat-icon>{{ info().icon }}</mat-icon>
+    <h2 class="grow">{{ info().label }}</h2>
+    <strong>{{ eur(group().valueEur) }}</strong>
+  </header>
+  <ul>@for (r of main(); track r.p.name + r.p.account) { <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: r }" /> }</ul>
+  @if (minor().length > 0) {
+    <details class="more" data-testid="minor">
+      <summary><ng-container i18n="@@wealth.minor">Kleinstbeträge und Unklares</ng-container> ({{ minor().length }})</summary>
+      <ul>@for (r of minor(); track r.p.name + r.p.account) { <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: r }" /> }</ul>
+    </details>
+  }
+  @switch (group().class) {
+    @case ('Crypto') { <p class="links small"><a routerLink="/konten" i18n="@@wealth.toHoldings">Wann ist was steuerfrei?</a> <a routerLink="/bitcoin" i18n="@@wealth.toBitcoin">Wo steht Bitcoin im Zyklus?</a></p> }
+    @case ('Securities') { <p class="muted small" i18n="@@wealth.securitiesNote">Für Wertpapiere gibt es keine freie amtliche Kursquelle. Es gilt der Kurs deines letzten Kaufs oder Verkaufs; über den Stift trägst du den heutigen ein.</p> }
+  }
+</section>
+
+<ng-template #row let-r>
+  <li data-testid="position">
+  <div class="grow">
+    <span class="name">{{ r.p.name }}</span>
+    @if (r.detail) { <span class="muted small">{{ r.detail }}</span> }
+    @if (r.date) { <span class="muted small">{{ r.date }}</span> }
+    @if (r.p.uncertain) { <span class="warn small" data-testid="uncertain" i18n="@@wealth.uncertain">Stückzahl unsicher: Käufe fehlen im Export oder eine Kapitalmaßnahme ist ungeprüft.</span> }
+  </div>
+  <div class="right">
+    @if (r.p.valueEur !== null) { <strong>{{ eur(r.p.valueEur) }}</strong> } @else if (r.p.quantity === null) { <span class="muted" i18n="@@wealth.noQuantity">Menge unklar</span> } @else { <span class="muted" i18n="@@wealth.noPrice">kein Kurs</span> }
+    @if (r.gain; as g) { <span class="small" [class]="g.up ? 'up' : 'down'" title="Gegenüber dem Kaufpreis" i18n-title="@@wealth.gainTitle">{{ g.text }}</span> }
+  </div>
+  @if (r.p.possessionId) {
+    <div class="actions">
+      <button matIconButton (click)="edited.emit(r.p)" [attr.aria-label]="r.p.name + ' ändern'" data-testid="edit"><mat-icon>edit</mat-icon></button>
+      <button matIconButton (click)="removed.emit(r.p)" [attr.aria-label]="r.p.name + ' entfernen'" data-testid="remove"><mat-icon>delete</mat-icon></button>
+    </div>
+  } @else if (r.p.class === 'Securities' && r.p.quantity !== null) {
+    <div class="actions"><button matIconButton (click)="startQuote(r.p)" [attr.aria-label]="'Kurs von ' + r.p.name + ' eintragen'" data-testid="quote"><mat-icon>edit</mat-icon></button></div>
+  }
+  @if (quoting() === r.p) {
+    <form class="quote" (ngSubmit)="submitQuote(r.p)" autocomplete="off">
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label i18n="@@wealth.priceToday">Kurs heute je Stück</mat-label>
+        <input matInput name="price" inputmode="decimal" [ngModel]="price()" (ngModelChange)="price.set($event)" data-testid="quote-price" />
+        <span matTextSuffix>€</span>
+      </mat-form-field>
+      <button matButton="filled" type="submit" [disabled]="busy() || !parsedPrice()" data-testid="quote-save" i18n="@@wealth.save">Speichern</button>
+      <button matButton type="button" (click)="quoting.set(null)" i18n="@@wealth.cancel">Abbrechen</button>
+    </form>
+  }
+  </li>
+</ng-template>

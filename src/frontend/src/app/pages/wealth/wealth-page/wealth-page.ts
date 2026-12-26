@@ -1,0 +1,108 @@
+import { Component, DOCUMENT, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Observable } from 'rxjs';
+import { errorMessage } from '../../../core/api/ks-api';
+import { CashHint, PossessionValue, WealthApi, WealthPosition, WealthView } from '../../../core/api/wealth-api';
+import { ConnectionStore } from '../../../core/stores/connection-store';
+import { PossessionForm } from '../possession-form/possession-form';
+import { WealthGroup } from '../wealth-group/wealth-group';
+import { WealthHistory } from '../wealth-history/wealth-history';
+import { WealthSummary } from '../wealth-summary/wealth-summary';
+
+/** So oft lädt die geöffnete Seite nach. */
+const REFRESH_MS = 120_000;
+
+/** Offenes Formular: neuer Eintrag (mit Vorgaben) oder ein bestehender. */
+interface Editing { id: string | null; value: Partial<PossessionValue> }
+
+/** Cockpit: alle Besitztümer mit aktuellem Wert, Aufteilung und Verlauf. */
+@Component({
+  selector: 'ks-wealth-page',
+  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, PossessionForm, WealthGroup, WealthHistory, WealthSummary],
+  templateUrl: './wealth-page.html',
+  styleUrl: './wealth-page.scss',
+})
+export class WealthPage {
+  private readonly api = inject(WealthApi);
+  private readonly document = inject(DOCUMENT);
+  private readonly connections = inject(ConnectionStore);
+
+  protected readonly view = signal<WealthView | null>(null);
+  protected readonly loading = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly editing = signal<Editing | null>(null);
+  protected readonly empty = computed(() => this.view()?.groups.length === 0);
+
+  constructor() {
+    this.load();
+    const timer = setInterval(() => {
+      if (this.document.visibilityState === 'visible') this.load();
+    }, REFRESH_MS);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    // Der automatische Abruf ist fertig: neue Buchungen berücksichtigen.
+    let seen = this.connections.finished();
+    effect(() => {
+      const finished = this.connections.finished();
+      if (finished === seen) return;
+      seen = finished;
+      untracked(() => this.load());
+    });
+  }
+
+  protected load(): void {
+    if (this.loading()) return;
+    this.loading.set(true);
+    this.api.view().subscribe({
+      next: (v) => {
+        this.view.set(v);
+        this.loading.set(false);
+      },
+      error: (e: unknown) => {
+        this.error.set(errorMessage(e));
+        this.loading.set(false);
+      },
+    });
+  }
+
+  protected add(hint?: CashHint): void {
+    this.editing.set({ id: null, value: hint ? { name: `Guthaben bei ${hint.account}`, class: 'Cash', accountId: hint.accountId } : {} });
+    this.document.defaultView?.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  protected edit(p: WealthPosition): void {
+    this.editing.set({ id: p.possessionId, value: { name: p.name, class: p.class, valueEur: p.valueEur ?? undefined, accountId: p.accountId } });
+    this.document.defaultView?.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  protected save(value: PossessionValue): void {
+    this.run(this.api.save(value, this.editing()?.id ?? null), () => this.editing.set(null));
+  }
+
+  protected remove(p: WealthPosition): void {
+    if (confirm(`„${p.name}“ aus dem Cockpit entfernen? Der bisherige Verlauf bleibt.`)) this.run(this.api.remove(p.possessionId!));
+  }
+
+  protected saveQuote(q: { assetId: string; eurPrice: number }): void {
+    this.run(this.api.saveQuote(q.assetId, q.eurPrice));
+  }
+
+  private run(action: Observable<unknown>, done?: () => void): void {
+    this.busy.set(true);
+    this.error.set(null);
+    action.subscribe({
+      next: () => {
+        this.busy.set(false);
+        done?.();
+        this.load();
+      },
+      error: (e: unknown) => {
+        this.busy.set(false);
+        this.error.set(errorMessage(e));
+      },
+    });
+  }
+}
