@@ -28,6 +28,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Hinzugefügt
 
+- Reiter „Cockpit“: Gesamtvermögen, Aufteilung nach Bereichen und Verlauf. Krypto und Wertpapiere kommen aus den Konten; Immobilien, Gold, Geld, Schulden und Ähnliches trägt man selbst ein.
+  Geht nie in die Steuer ein; siehe `docs/10-cockpit.md`.
 - Reiter „Bitcoin“: Vierjahreszyklus als Spirale mit Bulle/Bär-Farben, Hochs und Tiefs, Zyklen im Vergleich, Rainbow Chart, gleitende Durchschnitte, Bullenmarkt-Band, 2-Year MA Multiplier,
   Pi Cycle Top, Fear & Greed, US-Leitzins, geschätzte Liquidationsbereiche und ein Zyklus-Barometer. Daten aktualisieren sich von selbst; Quellen und Rechenweg in `docs/09-bitcoin.md`.
 - Fehlende Euro-Kurse ermittelt die App selbst (EZB, Kurshistorie von Bitget, Bitvavo und Binance, sonst abgeleitet aus einem zeitnahen Tausch); `POST /api/prices/fill`.
@@ -120,6 +122,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Behoben
 
+- Aktueller Wert von USDT und von Coins, die Bitvavo nicht führt: Bisher stand dort „kein Kurs“, jetzt ergänzt die Kursliste von Bitget.
 - Automatische Euro-Kurse: Kurz vor einer Börseneinführung konnte der technische Startpreis als Kurs gelten (S beim Umtausch von FTM: 0,07 statt rund 0,80 $). Jetzt zählt der gehandelte Kurs;
   betroffene Kurse entfernt ein Update beim Start, der Schritt „Prüfen“ ermittelt sie neu. Danach Steuererklärung und Krypto-Report neu berechnen.
 - In Euro abgerechnete Futures (generisches CSV) zählten nicht zum Futures-Ergebnis und fehlten ohne Hinweis.

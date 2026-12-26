@@ -416,6 +416,39 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                     b.ToTable("OpeningBalanceDecisions");
                 });
 
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.Possession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Class")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<decimal>("ValueEur")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("numeric(28,8)");
+
+                    b.Property<DateOnly>("ValuedOn")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.ToTable("Possessions");
+                });
+
             modelBuilder.Entity("KryptoSteuer.Domain.Ledger.Price", b =>
                 {
                     b.Property<Guid>("Id")
@@ -825,6 +858,24 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                     b.ToTable("TransferLinks");
                 });
 
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.WealthSnapshot", b =>
+                {
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Class")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<decimal>("ValueEur")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("numeric(28,8)");
+
+                    b.HasKey("Day", "Class");
+
+                    b.ToTable("WealthSnapshots");
+                });
+
             modelBuilder.Entity("KryptoSteuer.Domain.Ledger.Account", b =>
                 {
                     b.HasOne("KryptoSteuer.Domain.Ledger.TaxProfile", null)
@@ -906,6 +957,14 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                         .HasForeignKey("AssetId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.Possession", b =>
+                {
+                    b.HasOne("KryptoSteuer.Domain.Ledger.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("KryptoSteuer.Domain.Ledger.Price", b =>

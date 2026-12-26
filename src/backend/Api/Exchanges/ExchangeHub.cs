@@ -119,6 +119,22 @@ public sealed class ExchangeHub(
         }
 
         await FillPricesAsync(cancellationToken);
+        await RecordWealthAsync(cancellationToken);
+    }
+
+    /// <summary>Hält den heutigen Stand fürs Cockpit fest, damit der Verlauf auch an Tagen weiterläuft, an denen niemand die Seite öffnet.</summary>
+    private async Task RecordWealthAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        if (scope.ServiceProvider.GetService<Wealth.WealthService>() is not { } wealth) return;
+        try
+        {
+            await wealth.GetAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Tagesstand fürs Cockpit nicht gespeichert");
+        }
     }
 
     /// <summary>Kurse für neue Buchungen gleich mit ermitteln. Fehler sind nicht schlimm: der Schritt „Prüfen“ versucht es erneut.</summary>

@@ -285,3 +285,26 @@ internal sealed class MarketSeriesPointConfiguration : IEntityTypeConfiguration<
         b.Property(x => x.Value).HasPrecision(28, 8);
     }
 }
+
+internal sealed class PossessionConfiguration : IEntityTypeConfiguration<Possession>
+{
+    public void Configure(EntityTypeBuilder<Possession> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Name).HasMaxLength(200).IsRequired();
+        b.Property(x => x.Class).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.ValueEur).HasPrecision(28, 8);
+        // Ein gelöschtes Konto löst nur die Zuordnung; der Eintrag bleibt.
+        b.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+internal sealed class WealthSnapshotConfiguration : IEntityTypeConfiguration<WealthSnapshot>
+{
+    public void Configure(EntityTypeBuilder<WealthSnapshot> b)
+    {
+        b.HasKey(x => new { x.Day, x.Class });
+        b.Property(x => x.Class).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.ValueEur).HasPrecision(28, 8);
+    }
+}
