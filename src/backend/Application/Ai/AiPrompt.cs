@@ -132,7 +132,7 @@ public static class AiPrompt
             Head("Anzeichen: " + area.Key);
             foreach (var s in area)
             {
-                var tone = s.Tone switch { 1 => "üblich als günstig gelesen", 0 => "neutral", -1 => "üblich als ungünstig gelesen", _ => "nur zur Einordnung" };
+                var tone = s.Tone switch { 1 => "üblich als bullish gelesen", 0 => "neutral", -1 => "üblich als bearish gelesen", _ => "nur zur Einordnung" };
                 var past = s.Evidence is { } e
                     ? $" In ähnlicher Lage stand Bitcoin {e.Days} Tage später in {Share(e.UpShare)} der Fälle höher, sonst in {Share(e.UsualShare)} ({e.Episodes} Phasen, {(e.Stable ? "in beiden Hälften der Geschichte gleich gerichtet" : "nicht beständig")})."
                     : "";

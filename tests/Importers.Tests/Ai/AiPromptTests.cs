@@ -73,7 +73,7 @@ public class AiPromptTests
         text.Should().Contain("4h: FallingWedge steigend, noch kein Ausbruch, Auslöser 101.000 $, Ziel 110.000 $, ungültig ab 95.000 $. Früher Ziel erreicht:");
         text.Should().Contain("4h: Signal ResistanceTest (fallend). Früher Ziel erreicht:").And.Contain("(gesichert)");
         text.Should().Contain("90.000 $ bis 90.500 $: Long-Positionen über etwa 25 Mio. $");
-        text.Should().Contain("VIX: Ruhig, bei 15 (üblich als günstig gelesen) In ähnlicher Lage stand Bitcoin 90 Tage später in 70 % der Fälle höher, sonst in 60 % (9 Phasen, nicht beständig).");
+        text.Should().Contain("VIX: Ruhig, bei 15 (üblich als bullish gelesen) In ähnlicher Lage stand Bitcoin 90 Tage später in 70 % der Fälle höher, sonst in 60 % (9 Phasen, nicht beständig).");
         text.Should().Contain("Schulden: 36 Bio. $ (nur zur Einordnung)").And.Contain("Groß (500)");
         // Schlagzeilen aus dem Nachrichtendienst sind ungeprüfter Fremdtext; die KI sucht selbst.
         text.Should().NotContain("Ungeprüfte Schlagzeile");

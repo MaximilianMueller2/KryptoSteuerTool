@@ -49,13 +49,13 @@ export function overall(signals: MarketSignal[]): number | null {
 
 export function verdict(value: number): { word: string; tone: 'good' | 'neutral' | 'bad' } {
   if (Math.abs(value) < 0.15) return { word: 'gemischt', tone: 'neutral' };
-  return { word: `${Math.abs(value) < 0.5 ? 'eher ' : ''}${value > 0 ? 'günstig' : 'ungünstig'}`, tone: value > 0 ? 'good' : 'bad' };
+  return { word: `${Math.abs(value) < 0.5 ? 'eher ' : ''}${value > 0 ? 'bullish' : 'bearish'}`, tone: value > 0 ? 'good' : 'bad' };
 }
 
 export const TONES = {
-  good: { icon: 'arrow_upward', word: 'günstig' },
+  good: { icon: 'arrow_upward', word: 'bullish' },
   neutral: { icon: 'remove', word: 'neutral' },
-  bad: { icon: 'arrow_downward', word: 'ungünstig' },
+  bad: { icon: 'arrow_downward', word: 'bearish' },
   info: { icon: 'info', word: 'zur Einordnung' },
 } as const;
 
