@@ -186,6 +186,23 @@ public class ImportServiceTests
         _store.RawRecords.Should().BeEmpty();
     }
 
+    /// <summary>Die Datei enthält die Beispielzeilen aus der Anleitung der Oberfläche (provider-guide.ts).</summary>
+    [Fact]
+    public async Task Die_Beispiele_der_Vorlage_sind_ohne_Fehler_lesbar()
+    {
+        var run = await Preview("vorlage-beispiele.csv");
+        await _service.CommitAsync(run.Id, CancellationToken.None);
+
+        run.Report.Errors.Should().BeEmpty();
+        run.Report.NeedsReview.Should().Be(0);
+        _store.Transactions.Select(t => t.Type).Should().BeEquivalentTo([
+            TransactionType.Buy, TransactionType.Sell, TransactionType.Trade, TransactionType.TransferOut, TransactionType.Staking,
+        ]);
+        var sale = _store.Transactions.Single(t => t.Type == TransactionType.Sell);
+        sale.Legs.Should().Contain(l => l.Direction == LegDirection.In && l.Amount == 3000m);
+        sale.Legs.Should().Contain(l => l.Direction == LegDirection.Out && l.Amount == 0.05m);
+    }
+
     [Fact]
     public async Task Unbekannter_Lauf_und_unbekanntes_Konto_liefern_NotFound()
     {

@@ -1,0 +1,6 @@
+:host { display: block; }
+.search { width: 100%; max-width: 560px; }
+.search mat-icon { margin: 0 4px 0 12px; }
+.option { display: flex; align-items: center; gap: 12px; }
+.name { flex: 1 1 auto; }
+.ability { font: var(--mat-sys-label-small); color: var(--ks-ok); white-space: nowrap; }

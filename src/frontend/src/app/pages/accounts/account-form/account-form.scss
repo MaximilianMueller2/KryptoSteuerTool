@@ -1,13 +1,22 @@
 .form { display: grid; gap: 16px; margin-top: 12px; }
-.providers { display: flex; flex-wrap: wrap; gap: 8px; }
-.provider {
-  display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 12px; cursor: pointer;
-  border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface-container-low); color: inherit;
-  font: var(--mat-sys-label-large);
+.cancel { justify-self: start; }
+.chosen { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.chosen .grow { flex: 1 1 220px; display: grid; gap: 2px; }
+.chosen strong { font: var(--mat-sys-title-medium); }
+.kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 0; padding: 0; border: 0; }
+.kinds legend { padding: 0; margin-bottom: 8px; font: var(--mat-sys-title-small); }
+.kind {
+  display: grid; justify-items: start; align-content: start; gap: 4px; padding: 12px 16px; border-radius: 12px; cursor: pointer; text-align: left;
+  border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface-container-low); color: inherit; font: var(--mat-sys-body-medium);
 }
-.provider:hover { background: var(--mat-sys-surface-container-high); }
-.provider.selected { border-color: var(--mat-sys-primary); background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
-.provider mat-icon { font-size: 20px; width: 20px; height: 20px; }
+.kind:hover { background: var(--mat-sys-surface-container-high); }
+.kind.selected { border-color: var(--mat-sys-primary); background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 24px; align-items: start; }
+.split h3 { margin: 0; font: var(--mat-sys-title-medium); }
+.fields { display: grid; gap: 16px; min-width: 0; }
+.fields .more { margin: 0; }
+.fields .more .fields { margin-top: 12px; }
+.guide { display: grid; gap: 12px; min-width: 0; padding: 16px; border-radius: 12px; background: var(--mat-sys-surface-container); }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; align-items: start; }
 .grid .wide { grid-column: 1 / -1; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

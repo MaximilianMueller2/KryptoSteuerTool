@@ -1,7 +1,7 @@
 @let a = account();
 <section class="card account" data-testid="account" [attr.data-account]="a.name">
   <header>
-    <span class="avatar"><mat-icon>{{ icon() }}</mat-icon></span>
+    <ks-provider-logo size="large" [name]="provider() || a.name" [logo]="providerInfo().logo" />
     <div class="grow">
       <h2>{{ a.name }}@if (a.subAccount) { <span class="muted sub"> · {{ a.subAccount }}</span> }</h2>
       <span class="muted">{{ subtitle() }}</span>
@@ -37,7 +37,12 @@
       <p class="muted small manual" data-testid="manual-hint">{{ hint }}</p>
     }
 
-    @if (stats()?.transactions === 0) {
+    <details class="more" [open]="empty()" data-testid="card-guide">
+      <summary i18n="@@accounts.guide">So kommen deine Buchungen in die App</summary>
+      <ks-provider-guide [provider]="providerInfo()" [name]="provider() || a.name" [showApi]="false" />
+    </details>
+
+    @if (empty()) {
       <button matButton type="button" class="danger" (click)="remove()" [attr.data-testid]="'delete-' + a.name">
         <mat-icon>delete</mat-icon> <ng-container i18n="@@accounts.delete">Leeres Konto löschen</ng-container>
       </button>
@@ -45,6 +50,6 @@
   }
 
   @if (access(); as api) {
-    <ks-api-connection [account]="a" [access]="api" [exchange]="provider()" (changed)="changed.emit()" (failed)="failed.emit($event)" />
+    <ks-api-connection [account]="a" [access]="api" [exchange]="provider()" [expanded]="empty()" (changed)="changed.emit()" (failed)="failed.emit($event)" />
   }
 </section>

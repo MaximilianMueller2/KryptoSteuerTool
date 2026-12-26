@@ -137,6 +137,20 @@ t-2,2026-01-11T10:00:00+01:00,buy,BTC,0.05,EUR,2500,EUR,2.5
 
 Beispieldateien: `tests/fixtures/generic-csv/`.
 
+## Anbieter-Katalog der Oberfläche
+
+`src/frontend/src/app/pages/accounts/provider-list.ts` beschreibt 47 Börsen, Broker und Wallets: Art, Land, Logo, andere Schreibweisen, Fundort der Kennung,
+Weg zum Export, offizielle Hilfeseite und ob die App den Anbieter selbst abrufen (`api`) oder dessen Datei direkt lesen kann (`export.direct`).
+Suche und Zuordnung stehen in `account-catalog.ts`; ein Konto gehört zum Anbieter, wenn Plattform, Name oder eine Schreibweise übereinstimmt („ByBit“ = Bybit).
+
+- **Quellen:** Hilfeseiten der Anbieter und Anleitungen von Steuerprogrammen (Blockpit, CoinTracking, Koinly, Waltio), Stand Dezember 2026, gelesen über Suchergebnisse. Kein Weg wurde in einem echten Konto nachgeklickt.
+  Ist kein Weg belegt, bleibt `steps` leer und die Oberfläche nennt nur Suchbegriffe.
+- **Land:** Sitz der Gesellschaft für Kunden in Deutschland, soweit bekannt; sonst `null`, dann fragt die Oberfläche. Einmal im Jahr prüfen.
+- **Logos:** `public/logos`, mit der App ausgeliefert, damit kein Anbieter und kein Dritter vom Besuch erfährt. Quellen und Lizenzen in `public/logos/LICENSE.txt`. Ohne Logo erscheinen Anfangsbuchstaben.
+- **Vorlage:** `public/vorlagen/buchungen.csv` enthält nur die Kopfzeile von `generic-csv`. Die Beispielzeilen stehen in der Oberfläche und werden in `ImportServiceTests` eingelesen.
+
+Neuer Anbieter: Eintrag in `provider-list.ts`, Logo als quadratisches SVG in `public/logos`. `api` oder `direct` nur setzen, wenn es den Importer wirklich gibt.
+
 ## Wie füge ich einen neuen Broker hinzu?
 
 1. **Fixture anlegen:** echte (anonymisierte) Beispieldatei unter `tests/fixtures/<quelle>/`, auch mit Sonderfällen
