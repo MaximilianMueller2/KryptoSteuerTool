@@ -24,6 +24,9 @@ const plain = [0, 1, 2].map((d) => new Intl.NumberFormat('de-DE', { minimumFract
 
 /** Dollarbetrag mit sinnvoller Genauigkeit: 84.250 $, 12,50 $, 0,08 $. */
 export const formatUsd = (v: number): string => `${plain[Math.abs(v) >= 100 ? 0 : 2].format(v)} $`;
+const tiny = new Intl.NumberFormat('de-DE', { maximumSignificantDigits: 4 });
+/** Coin-Kurs in Dollar; kleine Kurse behalten vier gültige Stellen: 49.907 $, 61,37 $, 0,8009 $, 0,00000385 $. */
+export const formatPrice = (v: number): string => `${Math.abs(v) >= 1 ? formatUsd(v).replace(' $', '') : tiny.format(v)}\u00a0$`;
 /** Eurobetrag wie {@link formatUsd}. */
 export const formatEur = (v: number): string => `${plain[Math.abs(v) >= 100 ? 0 : 2].format(v).replace('-', '−')} €`;
 

@@ -1,0 +1,58 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { chartView, patternOf } from '../testing';
+import { CandleChart, Layer } from './candle-chart';
+
+describe('CandleChart', () => {
+  const create = async (layers: Layer[], change: Parameters<typeof chartView>[0] = {}) => {
+    const fixture = TestBed.createComponent(CandleChart);
+    fixture.componentRef.setInput('view', chartView(change));
+    fixture.componentRef.setInput('label', 'Bitcoin');
+    fixture.componentRef.setInput('layers', new Set(layers));
+    await fixture.whenStable();
+    return fixture;
+  };
+  const count = (f: ComponentFixture<unknown>, id: string) => f.nativeElement.querySelectorAll(`[data-testid="${id}"]`).length;
+  const names = (f: ComponentFixture<unknown>) => [...f.nativeElement.querySelectorAll('text.name')].map((t: Element) => t.textContent!.replace('\u00a0', ' '));
+
+  it('zeichnet nur die gewählten Ebenen', async () => {
+    const f = await create([]);
+    expect(f.nativeElement.querySelector('[data-testid="candles-up"]').getAttribute('d')).toMatch(/^M/);
+    expect(['zone', 'level', 'shape', 'signal'].map((id) => count(f, id))).toEqual([0, 0, 0, 0]);
+
+    f.componentRef.setInput('layers', new Set<Layer>(['zones', 'levels', 'patterns', 'signals', 'structure']));
+    await f.whenStable();
+    expect(['zone', 'level', 'shape', 'signal'].map((id) => count(f, id))).toEqual([1, 1, 1, 1]);
+    expect(names(f)).toContain('Double Bottom');
+    expect(names(f)).toContain('HH');
+  });
+
+  it('zeigt abgeschlossene Muster nur auf Wunsch', async () => {
+    expect(count(await create(['patterns']), 'shape')).toBe(1);
+    expect(count(await create(['patterns', 'past']), 'shape')).toBe(2);
+  });
+
+  it('hebt das gewählte Muster mit Ziel und Stopp hervor', async () => {
+    const f = await create([]);
+    f.componentRef.setInput('selected', patternOf());
+    await f.whenStable();
+    expect(f.nativeElement.querySelectorAll('.shape.strong').length).toBe(1);
+    expect(names(f)).toEqual(expect.arrayContaining(['Ziel 120 $', 'Stopp 105 $']));
+  });
+
+  it('überdeckt keine Beschriftung mit einer anderen', async () => {
+    const swings = Array.from({ length: 3 }, () => ({ index: 23, price: 112, isTop: true, label: 'HH' as const }));
+    expect(names(await create(['structure'], { swings }))).toEqual(['HH']);
+  });
+
+  it('nennt bei der Tastatur Kurse und Fund der Kerze', async () => {
+    const f = await create([]);
+    const svg: SVGElement = f.nativeElement.querySelector('svg');
+    for (let i = 0; i < 9; i++) svg.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+    await f.whenStable();
+    const tip = f.nativeElement.querySelector('[role="status"]').textContent;
+    expect(tip).toContain('Close');
+    svg.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+    await f.whenStable();
+    expect(f.nativeElement.querySelector('[role="status"]').textContent).toContain('Hammer');
+  });
+});

@@ -6,20 +6,20 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { catchError, of, switchMap } from 'rxjs';
 import { BitcoinApi } from '../../../core/api/bitcoin-api';
 import { ForecastApi, ForecastView, ModelId } from '../../../core/api/forecast-api';
+import { ChartOutlook } from '../chart-outlook/chart-outlook';
 import { CycleStages } from '../cycle-stages/cycle-stages';
 import { ForecastRecord } from '../forecast-record/forecast-record';
 import { MODELS } from '../forecast-readings';
 import { LevelChances } from '../level-chances/level-chances';
 import { MarketPush } from '../market-push/market-push';
-import { PatternTable } from '../pattern-table/pattern-table';
 import { PriceOutlook } from '../price-outlook/price-outlook';
 import { PriceRanges } from '../price-ranges/price-ranges';
 import { WaveCount } from '../wave-count/wave-count';
 
-/** Prognose: Hoch und Tief des Zyklus, Kursspannen, Elliott-Wellen und Chartmuster, jeweils mit der bisherigen Trefferquote. */
+/** Prognose: Hoch und Tief des Zyklus, Kursspannen, Boden- und Top-Zonen, Muster und Elliott-Wellen, jeweils mit der bisherigen Trefferquote. */
 @Component({
   selector: 'ks-forecast-page',
-  imports: [CycleStages, ForecastRecord, LevelChances, MarketPush, MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressBarModule, PatternTable, PriceOutlook, PriceRanges, WaveCount],
+  imports: [ChartOutlook, CycleStages, ForecastRecord, LevelChances, MarketPush, MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressBarModule, PriceOutlook, PriceRanges, WaveCount],
   templateUrl: './forecast-page.html',
   styleUrl: './forecast-page.scss',
 })

@@ -11,7 +11,7 @@ Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.
 
 ## Was gesendet wird
 
-„Was wird gesendet?“ zeigt den genauen Text (`GET /api/ai/input`): Auftrag, Kurs, Kursspannen, Elliott-Wellen, Chartmuster mit Trefferquote, geschätzte Liquidationsbereiche und alle Anzeichen aus dem Markt-Bereich
+„Was wird gesendet?“ zeigt den genauen Text (`GET /api/ai/input`): Auftrag, Kurs, Kursspannen, Elliott-Wellen, Trend, Zonen und Muster je Zeitebene mit Trefferquote ([14-chartanalyse.md](14-chartanalyse.md)), geschätzte Liquidationsbereiche und alle Anzeichen aus dem Markt-Bereich
 samt ihrer Rückrechnung. Konten, Bestände, Buchungen und Angaben zur Person fließen nicht ein. Schlagzeilen des Nachrichtendienstes gehen nicht mit, weil sie ungeprüfter Fremdtext sind; die KI sucht selbst.
 Dazu kommt nur die Form, in der die Antwort zurückkommen soll.
 

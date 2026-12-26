@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { BitcoinApi, BitcoinPrice, BitcoinView } from '../../../core/api/bitcoin-api';
 import { poll } from '../../../core/live/poll';
+import { ChartAnalysis } from '../../market/chart-analysis/chart-analysis';
 import { CycleComparison } from '../cycle-comparison/cycle-comparison';
 import { CycleSpiral } from '../cycle-spiral/cycle-spiral';
 import { FearGreed } from '../fear-greed/fear-greed';
@@ -20,7 +21,7 @@ const PRICE_MS = 2_000;
 /** Bitcoin-Bereich: erst der gespeicherte Stand, dann frische Marktdaten. Der Kurs läuft im Sekundentakt, alles Übrige jede Minute. */
 @Component({
   selector: 'ks-bitcoin-page',
-  imports: [CycleComparison, CycleSpiral, FearGreed, FedRate, KeyFigures, LiquidationMap, MatButtonModule, MatIconModule, RainbowChart, TrendCharts],
+  imports: [ChartAnalysis, CycleComparison, CycleSpiral, FearGreed, FedRate, KeyFigures, LiquidationMap, MatButtonModule, MatIconModule, RainbowChart, TrendCharts],
   templateUrl: './bitcoin-page.html',
   styleUrl: './bitcoin-page.scss',
 })

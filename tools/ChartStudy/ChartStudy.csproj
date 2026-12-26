@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>ChartStudyTool</AssemblyName>
+    <RootNamespace>KryptoSteuer.Tools</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/backend/Api/KryptoSteuer.Api.csproj" />
+  </ItemGroup>
+</Project>
