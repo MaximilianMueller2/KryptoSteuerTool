@@ -4,10 +4,12 @@ namespace KryptoSteuer.Application.Bitcoin;
 public sealed record OutlookBands(IReadOnlyList<double> P10, IReadOnlyList<double> P25, IReadOnlyList<double> P50, IReadOnlyList<double> P75, IReadOnlyList<double> P90);
 
 /// <param name="UpShare">Anteil der Verläufe, die am Ende über dem heutigen Kurs liegen.</param>
+/// <param name="RiseShare">Anteil mit mehr als 10 % Plus am Ende.</param>
+/// <param name="FallShare">Anteil mit mehr als 10 % Minus am Ende.</param>
 /// <param name="Inside80">Rückrechnung: So oft lag der Kurs früher tatsächlich im 80-%-Bereich.</param>
 /// <param name="Inside50">Dasselbe für den 50-%-Bereich.</param>
 /// <param name="Checks">Zahl der geprüften Tage in der Rückrechnung.</param>
-public sealed record OutlookHorizon(int Days, double UpShare, double Inside80, double Inside50, int Checks);
+public sealed record OutlookHorizon(int Days, double UpShare, double RiseShare, double FallShare, double Inside80, double Inside50, int Checks);
 
 /// <param name="Reached">Anteil der Verläufe, die den Kurs bis zum Ende des jeweiligen Zeitraums mindestens einmal erreichen; Reihenfolge wie <see cref="PriceOutlook.Horizons"/>.</param>
 public sealed record OutlookLevel(double Price, double Factor, IReadOnlyList<double> Reached);
@@ -23,6 +25,9 @@ public static class PriceOutlook
 {
     public static readonly IReadOnlyList<int> HorizonDays = [30, 90, 365];
     public const int Runs = 4000;
+
+    /// <summary>Ab dieser Veränderung gilt der Kurs als gestiegen oder gefallen statt seitwärts.</summary>
+    public const double Move = 0.1;
 
     private const int LookBack = 4 * 365;
     private const int Block = 20;
@@ -63,7 +68,8 @@ public static class PriceOutlook
         var horizons = HorizonDays.Select(h =>
         {
             var (inside80, inside50, checks) = Check(returns, closes, h, Math.Max(LookBack, CheckFrom.DayNumber - start.DayNumber), random);
-            return new OutlookHorizon(h, paths.Count(p => p[h - 1] > 0) / (double)Runs, inside80, inside50, checks);
+            double Share(Func<double, bool> end) => paths.Count(p => end(p[h - 1])) / (double)Runs;
+            return new OutlookHorizon(h, Share(v => v > 0), Share(v => v > Math.Log(1 + Move)), Share(v => v < Math.Log(1 - Move)), inside80, inside50, checks);
         }).ToArray();
         return new OutlookResult(day, price, new(bands[0], bands[1], bands[2], bands[3], bands[4]), horizons, levels);
     }

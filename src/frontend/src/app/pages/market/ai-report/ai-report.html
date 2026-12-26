@@ -1,0 +1,54 @@
+@let a = analysis();
+<p class="lead" data-testid="ai-summary">{{ a.report.summary }}</p>
+@if (outcome(); as o) { <p class="outcome" data-testid="ai-outcome">{{ o }}</p> }
+
+<h3 i18n="@@ai.scenarios">Die nächsten 90 Tage</h3>
+<p class="muted small" i18n="@@ai.scenariosHelp">Prozentwerte sind Schätzungen der KI. „Statistik“ ist zum Vergleich der Anteil allein aus der bisherigen Kursschwankung.</p>
+<ul class="scenarios">
+  @for (s of scenarios(); track s.direction) {
+    <li [attr.data-testid]="'scenario-' + s.direction">
+      <div class="head">
+        <mat-icon aria-hidden="true">{{ s.icon }}</mat-icon>
+        <span class="grow"><strong>{{ s.name }}</strong>&ngsp;<span class="muted small">{{ s.range }}</span></span>
+        <strong class="share">{{ s.probability }} %</strong>
+      </div>
+      <div class="bar" aria-hidden="true"><span [style.width.%]="s.probability"></span></div>
+      <p class="muted small"><ng-container i18n="@@ai.base">Statistik:</ng-container> {{ s.base }} %@if (s.happened) {<ng-container i18n="@@ai.happened">, so kam es</ng-container>}</p>
+      <p>{{ s.reason }}</p>
+      <p><span class="muted" i18n="@@ai.trigger">Früh erkennbar an:</span> {{ s.trigger }}</p>
+    </li>
+  }
+</ul>
+
+<h3 i18n="@@ai.drivers">Was den Kurs gerade bewegt</h3>
+<ul class="drivers">
+  @for (d of drivers(); track $index) {
+    <li><mat-icon [class]="d.effect" aria-hidden="true">{{ d.icon }}</mat-icon><div><strong>{{ d.topic }}</strong>&ngsp;<span class="small {{ d.effect }}">{{ d.word }}</span><p>{{ d.text }}</p></div></li>
+  }
+</ul>
+
+<h3 i18n="@@ai.chart">Chart und Zyklus</h3>
+<p>{{ a.report.chart }}</p>
+
+<div class="cols">
+  @if (a.report.risks.length) {
+    <div><h3 i18n="@@ai.risks">Was alles umwerfen könnte</h3><ul class="plain">@for (r of a.report.risks; track $index) { <li>{{ r }}</li> }</ul></div>
+  }
+  @if (a.report.events.length) {
+    <div><h3 i18n="@@ai.events">Termine</h3><ul class="plain">@for (e of a.report.events; track $index) { <li><strong>{{ e.when }}</strong>&ngsp;{{ e.what }}</li> }</ul></div>
+  }
+</div>
+
+@if (a.report.news.length) {
+  <h3 i18n="@@ai.news">Meldungen, auf die sich die KI stützt</h3>
+  <ul class="plain" data-testid="ai-news">
+    @for (n of a.report.news; track $index) {
+      <li>{{ n.text }}&ngsp;@if (n.url) { <a [href]="n.url" target="_blank" rel="noopener noreferrer">{{ host(n.url) }}</a> } @else { <span class="muted small" i18n="@@ai.noSource">(ohne geprüfte Quelle)</span> }</li>
+    }
+  </ul>
+}
+
+<div class="row foot">
+  <span class="muted small grow"><ng-container i18n="@@ai.made">Erstellt am</ng-container> {{ a.createdAtUtc | date: 'dd.MM.yyyy, HH:mm' }} <ng-container i18n="@@ai.with">mit</ng-container> {{ a.model }} <ng-container i18n="@@ai.atPrice">bei</ng-container> {{ price() }}. <ng-container i18n="@@ai.cost">Verbrauch laut Preisliste: etwa</ng-container> {{ cost() }}</span>
+  <button matButton class="danger" type="button" (click)="removed.emit()" i18n="@@app.delete">Löschen</button>
+</div>

@@ -1,3 +1,4 @@
+using KryptoSteuer.Api.Ai;
 using KryptoSteuer.Api;
 using KryptoSteuer.Api.Bitcoin;
 using KryptoSteuer.Api.Exchanges;
@@ -20,6 +21,7 @@ builder.Services.AddImporters();
 builder.Services.AddExchanges(builder.Configuration);
 builder.Services.AddBitcoinSources();
 builder.Services.AddMarketSources();
+builder.Services.AddAi();
 builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 
@@ -76,6 +78,7 @@ app.MapReviewEndpoints();
 app.MapReportEndpoints();
 app.MapBitcoinEndpoints();
 app.MapMarketEndpoints();
+app.MapAiEndpoints();
 app.MapWealthEndpoints();
 app.MapGet("/api/overview", async (KryptoSteuer.Application.Overview.OverviewService overview, CancellationToken cancellationToken) =>
         Results.Ok(await overview.GetAsync(cancellationToken)))

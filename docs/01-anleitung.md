@@ -170,6 +170,9 @@ Der Reiter sammelt, was gerade auf Bitcoin wirkt: Käufe großer Anleger, Zinsen
 Unter **Prognose** steht, wie weit der Kurs in 30, 90 und 365 Tagen wahrscheinlich läuft, dazu Elliott-Wellen und Chartmuster. Bei jeder Methode siehst du, wie oft sie bisher richtig lag.
 Niemand kennt den künftigen Kurs; die Seite ersetzt keine eigene Entscheidung. Rechenweg: `docs/12-prognose.md`.
 
+Unter **KI-Analyse** schreibt eine KI auf Knopfdruck eine Einschätzung mit aktuellen Ereignissen aus dem Web. Dafür brauchst du einen eigenen Schlüssel von Anthropic; jede Analyse kostet dort etwas Geld.
+Gesendet werden nur Marktdaten, nie deine Konten oder Bestände. Einzelheiten: `docs/13-ki-analyse.md`.
+
 ## Wenn etwas nicht stimmt
 
 | Beobachtung | Mögliche Ursache |

@@ -46,6 +46,8 @@ erDiagram
 | `MarketSeriesPoint` | Tageswert einer Marktreihe für den Bitcoin-Bereich und eigene Kurse von Wertpapieren im Cockpit; nur Anzeige |
 | `Possession` | von Hand eingetragener Besitz oder Schuld im Cockpit (Bereich, Wert, Tag); nur Anzeige |
 | `WealthSnapshot` | Stand je Bereich und Tag für den Verlauf im Cockpit |
+| `ServiceSecret` | Schlüssel für die KI-Analyse, nur verschlüsselt |
+| `AiAnalysis` | gespeicherte KI-Analyse (Antwort, Modell, Kurs, Verbrauch); nur Anzeige |
 | `ReviewItem` | Eintrag der Review-Queue, z. B. Saldo-Abweichung; Ausbau in P11 (P5) |
 
 `TaxProfile` (Person oder Unternehmen, Stammdaten verschlüsselt) und `TaxReturn` (eine je Profil und Jahr, Angaben verschlüsselt) gehören zur
