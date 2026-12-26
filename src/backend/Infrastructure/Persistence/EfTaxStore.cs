@@ -8,6 +8,9 @@ namespace KryptoSteuer.Infrastructure.Persistence;
 
 public sealed class EfTaxStore(AppDbContext db) : ITaxDataStore, IPriceStore, IReviewStore, IReportStore
 {
+    public Task<Guid> GetStampAsync(CancellationToken cancellationToken) =>
+        db.Database.SqlQueryRaw<Guid>("SELECT \"Stamp\" AS \"Value\" FROM \"TaxDataStamp\"").SingleAsync(cancellationToken);
+
     public async Task<IReadOnlyList<Transaction>> GetTransactionsAsync(CancellationToken cancellationToken) =>
         await db.Transactions.AsNoTracking().Include(t => t.Legs).ToListAsync(cancellationToken);
 
