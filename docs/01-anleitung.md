@@ -168,8 +168,8 @@ Die Seite zeigt, wo Bitcoin im Zyklus steht: oben Kurs und Zyklus-Barometer, dar
 **Zyklen vergleichen:** „Zyklen übereinander“ legt bei jedem Indikator die letzten vier Zyklen übereinander, ab Halving, Tief oder Hoch. Der laufende ist die dicke Linie, „heute“ markiert den Tag.
 In der Spirale hebt ein Klick auf einen Zeitraum diesen Zyklus hervor.
 
-Oben unter **Indikatoren** steht der Kerzenchart. Wähle Coin und Kerzendauer; die App erkennt Muster, Trends (Higher Highs, Lower Lows …), Unterstützungen und mögliche Böden und Hochs selbst und zeichnet sie ein.
-Ein Klick auf ein Muster zeigt es im Chart mit Ziel und Stopp. Daneben steht, wie oft es früher aufging und wie oft es auch ohne Muster geklappt hätte. „Vorteil nicht belegt“ heißt: Verlass dich nicht darauf. Einzelheiten: `docs/14-chartanalyse.md`.
+Oben unter **Indikatoren** steht der Kerzenchart. Wähle Coin und Kerzendauer: Ein Wort sagt dir, ob die Lage eher bullish, eher bearish oder unklar ist, und bis zu welchem Kurs das gilt. Pfeile zeigen bis zu vier mögliche Fortsetzungen, gestrichelt heißt: gilt erst ab einem bestimmten Kurs.
+Ein Klick auf eine Karte darunter zeigt nur diese Theorie, mit Ziel, Stopp und der Quote, mit der sie früher aufging. Alles Weitere steht unter **Details**: jedes Muster, Trends (Higher Highs, Lower Lows …), Unterstützungen, die Anzeichen für Böden und Hochs und die Rückrechnung. „Vorteil nicht belegt“ heißt dort: Verlass dich nicht darauf. Einzelheiten: `docs/14-chartanalyse.md`.
 
 Mit der Steuer hat der Bereich nichts zu tun, und er ist keine Empfehlung. Quellen und Rechenweg: `docs/09-bitcoin.md`.
 

@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- Chartanalyse unter „Indikatoren“ zeigt zuerst einen Überblick: ein Wort zur Lage, den Kurs, bis zu dem es gilt, und bis zu vier mögliche Fortsetzungen als Pfeile und Karten. Alle Muster, Anzeichen, Ebenen und die Rückrechnung stehen unter „Details“.
 - Konto anlegen: Suche mit Logos über 47 Börsen, Broker und Wallets (verzeiht Tippfehler) statt fester Knöpfe. Art und Land folgen aus der Auswahl, der Unterschied zwischen Börse, Broker und Wallet wird erklärt.
   Daneben steht sofort, wo die Kennung zu finden ist, wie man an die CSV kommt und ob ein Abruf per API möglich ist; für Dateien, die die App noch nicht kennt, gibt es eine Vorlage mit Beispielen. Logos auch an den Konten.
 - Navigation neu geordnet: drei Bereiche Steuer, Vermögen und Markt, darunter die Seiten des Bereichs. Die Indikatoren (bisher „Bitcoin“) gehören jetzt zum Markt; alte Adressen leiten weiter. Die Startseite sagt, wofür die App da ist.
