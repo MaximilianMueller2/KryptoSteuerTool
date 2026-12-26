@@ -22,16 +22,16 @@ describe('BitcoinPage', () => {
 
     expect(text(fixture, 'btc-price')).toBe('100.000 $');
     expect(text(fixture, 'btc-price-eur')).toBe('85.000 €');
-    expect(text(fixture, 'btc-gauge')).toContain('34 von 100 · Ruhig');
+    expect(text(fixture, 'btc-gauge')).toContain('34 von 100 · Cool');
     expect(fixture.nativeElement.querySelectorAll('[data-testid="spiral-dot"]').length).toBe(2);
     expect(el(fixture, 'spiral-window')).not.toBeNull();
     expect(text(fixture, 'spiral-now')).toBe('100.000 $');
-    expect(text(fixture, 'cycle-years')).toContain('Jahr des Rückgangs');
+    expect(text(fixture, 'cycle-years')).toContain('Bear Year');
     expect(text(fixture, 'liquidations')).toContain('104.250 $');
     const titles = [...fixture.nativeElement.querySelectorAll('h2')].map((h: Element) => h.textContent);
-    expect(titles).toEqual(['Vierjahreszyklus als Spirale', 'Zyklen im Vergleich', 'Rainbow Chart', 'Gleitende Durchschnitte', 'Bullenmarkt-Band (Bull Market Support Band)',
-      '2-Year MA Multiplier', 'Pi Cycle Top', 'Fear & Greed', 'Zinspolitik der USA', 'Liquidationsbereiche (Schätzung)']);
-    expect(fixture.nativeElement.textContent).toContain('Heute 22 von 100: Extreme Angst.');
+    expect(titles).toEqual(['4-Year Cycle Spiral', 'Cycle Comparison', 'Rainbow Chart', 'Moving Averages', 'Bull Market Support Band',
+      '2-Year MA Multiplier', 'Pi Cycle Top', 'Fear & Greed Index', 'Fed Funds Rate', 'Liquidation Heatmap (Schätzung)']);
+    expect(fixture.nativeElement.textContent).toContain('Heute 22 von 100: Extreme Fear.');
   });
 
   it('holt laufend den Kurs und zeigt ihn oben und in der Spirale', async () => {

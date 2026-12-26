@@ -1,5 +1,8 @@
 ks-wave-count { display: block; margin-top: 20px; }
 .more { margin-top: 12px; }
 .more p { max-width: 80ch; font: var(--mat-sys-body-medium); }
-.links { margin: 0; padding: 0; list-style: none; }
-.links li { padding: 4px 0; }
+.model { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-bottom: 16px; }
+.model p { flex: 1 1 320px; margin: 0; max-width: 80ch; }
+.part { margin: 40px 0 16px; }
+.part h2 { margin: 0; font: var(--mat-sys-headline-small); }
+.part p { margin: 4px 0 0; }

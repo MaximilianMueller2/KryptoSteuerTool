@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { forecastView, waveOf } from '../testing';
+import { forecastView, marketView, signalOf, waveOf } from '../testing';
 import { ForecastPage } from './forecast-page';
 
 describe('ForecastPage', () => {
@@ -18,12 +18,16 @@ describe('ForecastPage', () => {
     fixture.detectChanges();
   });
 
-  it('zeigt sofort den gespeicherten Stand und rechnet nach dem Abruf neu', () => {
-    http.expectOne('/api/bitcoin/forecast').flush(forecastView());
+  const show = (view = forecastView()) => {
+    http.expectOne('/api/bitcoin/forecast').flush(view);
     fixture.detectChanges();
-    expect(at('horizons')).toContain('in 1 Jahr100 $ bis 400 $');
-    expect(at('levels')).toContain('500 $ bisheriges Hochunter 1 %2 %9 %');
-    expect(at('check')).toContain('in 30 Tagen 82 %');
+  };
+
+  it('zeigt sofort den gespeicherten Stand und rechnet nach dem Abruf neu', () => {
+    show();
+    expect(at('ranges')).toMatch(/in 1 Jahr.*unten100 \$ −50 %.*Mitte200 \$.*oben400 \$ \+100 %/);
+    expect(at('levels')).toContain('500 $All-Time High< 1 %9 %30 %');
+    expect(at('check')).toBe('30 Tage82 %1 Jahr82 %');
     expect(at('wave-record')).toContain('17 von 20');
     expect(text()).toContain('läuft gerade');
 
@@ -31,6 +35,42 @@ describe('ForecastPage', () => {
     http.expectOne('/api/bitcoin/forecast').flush(forecastView({ waves: [] }));
     fixture.detectChanges();
     expect(at('no-wave')).toContain('keine Zählung');
+  });
+
+  it('nennt das Tief dieses Zyklus, das nächste Hoch und das Tief danach', () => {
+    show();
+    expect(at('stage-current')).toMatch(/Tief dieses Zyklus.*150 \$.*05\.01\.2024.*62 % Chance, dass es das schon war93 % nur nach dem Zyklus, 31 % ohne Zyklus.*unterboten: 90,00 \$ bis 145 \$/);
+    expect(at('stage-top')).toMatch(/Nächstes Hoch.*um 600 \$.*\+200 % gegenüber heute.*400 \$ bis 900 \$.*30 % Chance binnen 2 Jahren/);
+    expect(at('stage-low')).toMatch(/Tief danach.*um 240 \$.*−60 % nach dem Hoch/);
+    expect(at('turns')).toMatch(/Hoch 2023 ?480 \$500 \$\+4 %.*Tief 2024 \(bisher\)130 \$150 \$\+15 %/);
+    expect(at('gain')).toContain('seit 2018 auf Sicht von ein bis zwei Jahren um 16 % näher');
+  });
+
+  it('rechnet auf Wunsch nur mit oder ganz ohne Zyklus', () => {
+    show();
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="model-cycle"] button')!.click();
+    fixture.detectChanges();
+    expect(at('ranges')).toContain('oben600 $');
+  });
+
+  it('kommt ohne Zyklus aus, solange es zu wenige gibt', () => {
+    const view = forecastView();
+    show({ ...view, outlook: { ...view.outlook, models: [view.outlook.models[2]], cycle: null, comparison: null } });
+    expect(at('stage-current')).toBeUndefined();
+    expect(at('model-walk')).toBeUndefined();
+    expect(at('ranges')).toContain('in 1 Jahr');
+  });
+
+  it('zeigt nur beständige und deutliche Einflüsse des Markts', async () => {
+    show();
+    const evidence = { days: 90, upShare: 0.7, usualShare: 0.55, episodes: 9, stable: true };
+    http.expectOne('/api/market').flush(marketView({ signals: [
+      signalOf({ id: 'a', name: 'Dollar', evidence: { ...evidence, upShare: 0.45 } }), signalOf({ id: 'b', name: 'MVRV', evidence }), signalOf({ id: 'c', name: 'Unstet', evidence: { ...evidence, stable: false } }), signalOf({ id: 'd', name: 'Klein', evidence: { ...evidence, upShare: 0.56 } }),
+    ] }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(at('push')).toMatch(/MVRV\+15.*Dollar−10/);
+    expect(at('push')).not.toMatch(/Unstet|Klein/);
   });
 
   it('sagt, wenn sich Zählungen widersprechen', () => {
@@ -48,14 +88,14 @@ describe('ForecastPage', () => {
     (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.banner button')!.click();
     http.expectOne('/api/bitcoin/forecast').flush(forecastView());
     fixture.detectChanges();
-    expect(at('horizons')).toBeDefined();
+    expect(at('ranges')).toBeDefined();
   });
 
   it('behält den gespeicherten Stand, wenn neue Kurse nicht erreichbar sind', () => {
     http.expectOne('/api/bitcoin/forecast').flush(forecastView());
     http.expectOne('/api/bitcoin/refresh').flush(null, { status: 502, statusText: 'Bad Gateway' });
     fixture.detectChanges();
-    expect(at('horizons')).toBeDefined();
+    expect(at('ranges')).toBeDefined();
     expect(text()).toContain('letzten gespeicherten Stand');
   });
 });

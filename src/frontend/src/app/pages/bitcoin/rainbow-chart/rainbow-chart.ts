@@ -23,7 +23,7 @@ export class RainbowChart {
   protected readonly current = computed(() => rainbowBand(this.view(), lastIndex(this.view())));
   protected readonly reading = computed(() => `Der Kurs liegt im Band „${this.current()}“.`);
   protected readonly overlay = computed(() => ({
-    name: 'Lage im Regenbogen (0 = unterer Rand, 100 = oberer Rand)', values: rainbowPositions(this.view()), start: this.view().start!, marks: this.view(), format: (v: number) => formatNumber(v),
+    name: 'Rainbow Position (0 = unterer Rand, 100 = oberer Rand)', values: rainbowPositions(this.view()), start: this.view().start!, marks: this.view(), format: (v: number) => formatNumber(v),
   }));
   protected readonly lines = computed(() => [{ name: 'Bitcoin', color: 'var(--ks-price)', values: this.view().closes }]);
   protected readonly areas = computed(() => {

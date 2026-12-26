@@ -14,6 +14,9 @@ Zugriffsschutz (VPN, Reverse-Proxy mit Login) ins Netz. Beim ersten Start legt d
 
 ## 2. Start: drei Schritte
 
+Oben stehen drei Bereiche: **Steuer** (dafür ist die App da: vom Börsen-Export zur fertigen Steuererklärung), **Vermögen** und **Markt**. Die beiden letzten zeigen nur an und fließen nie in die Steuer ein.
+Unter jedem Bereich stehen seine Seiten.
+
 Die Startseite führt durch das gewählte Jahr und hebt den nächsten Schritt hervor:
 
 1. **Daten hochladen** (Reiter **Konten**): Exporte deiner Börsen und Broker.
@@ -143,9 +146,9 @@ Quellen für Zeilenangaben und Hintergründe (Stand Recherche 20.10.2026, bitte 
 
 Direkt senden kann die App nicht (siehe `docs/08-steuererklaerung.md`).
 
-## 9. Bitcoin
+## 9. Markt: Indikatoren
 
-Der Reiter zeigt, wo Bitcoin im Zyklus steht: oben Kurs und Zyklus-Barometer, darunter die Spirale und die Schaubilder. Alles aktualisiert sich von selbst, solange die Seite offen ist.
+Die Seite zeigt, wo Bitcoin im Zyklus steht: oben Kurs und Zyklus-Barometer, darunter die Spirale und die Schaubilder. Alles aktualisiert sich von selbst, solange die Seite offen ist.
 „Wie lese ich das?“ erklärt jedes Schaubild. In jedem Schaubild kannst du:
 
 - **filtern:** Klick auf einen Namen in der Legende blendet die Linie aus oder wieder ein.
@@ -158,19 +161,19 @@ In der Spirale hebt ein Klick auf einen Zeitraum diesen Zyklus hervor.
 
 Mit der Steuer hat der Bereich nichts zu tun, und er ist keine Empfehlung. Quellen und Rechenweg: `docs/09-bitcoin.md`.
 
-## 10. Cockpit
+## 10. Vermögen: Cockpit
 
 Der Reiter zeigt dein gesamtes Vermögen. Krypto und Wertpapiere kommen aus deinen Konten. Über „Besitz eintragen“ ergänzt du den Rest, zum Beispiel Tagesgeld, Immobilie, Gold oder einen Kredit.
 Die Kurse deiner Coins laufen mit („Live“). Fonds auf einen Coin folgen geschätzt dessen Kurs. Bei anderen Wertpapieren gilt der Kurs deines letzten Kaufs oder Verkaufs; über den Stift trägst du den heutigen ein. Der Verlauf beginnt mit dem ersten Tag der Nutzung. Mit der Steuer hat das
 Cockpit nichts zu tun. Einzelheiten: `docs/10-cockpit.md`.
 
-## 11. Markt
+## 11. Markt: Lage, Prognose, KI-Analyse
 
-Der Reiter sammelt, was gerade auf Bitcoin wirkt: Käufe großer Anleger, wie viele Bitcoin Wale und Kleinanleger halten, Zinsen und Geldmenge, US-Wirtschaft, Aktienmarkt, Altcoins und Schlagzeilen. Oben steht die Lage in einem Satz.
+**Lage** sammelt, was gerade auf Bitcoin wirkt: Käufe großer Anleger, wie viele Bitcoin Wale und Kleinanleger halten, Zinsen und Geldmenge, US-Wirtschaft, Aktienmarkt, Altcoins und Schlagzeilen. Ein Barometer zeigt die Gesamtlage, darunter hat jede Kennzahl ihren Wert und eine Skala: je weiter rechts der Zeiger, desto besser für Bitcoin.
 „Günstig“ und „ungünstig“ geben wieder, wie ein Wert üblicherweise gelesen wird. „Was bedeutet das?“ erklärt ihn und sagt, wie es Bitcoin früher in ähnlicher Lage erging.
 „Schaubilder anzeigen“ öffnet die Verläufe. Beim ersten Öffnen lädt die App viele Jahre an Daten, das dauert etwa eine Minute. Quellen, Grenzwerte und Rechenweg: `docs/11-markt.md`.
 
-Unter **Prognose** steht, wie weit der Kurs in 30, 90 und 365 Tagen wahrscheinlich läuft, dazu Elliott-Wellen und Chartmuster. Bei jeder Methode siehst du, wie oft sie bisher richtig lag.
+Unter **Prognose** steht, wo Tief und Hoch des Zyklus liegen könnten, mit welcher Wahrscheinlichkeit der Kurs in 30 Tagen bis vier Jahren wo steht und welche Kurse er erreicht. Du kannst mit oder ohne Vierjahreszyklus rechnen lassen. Darunter folgen Elliott-Wellen und Chartmuster. Bei jeder Methode siehst du, wie oft sie bisher richtig lag.
 Niemand kennt den künftigen Kurs; die Seite ersetzt keine eigene Entscheidung. Rechenweg: `docs/12-prognose.md`.
 
 Unter **KI-Analyse** schreibt eine KI auf Knopfdruck eine Einschätzung mit aktuellen Ereignissen aus dem Web. Dafür brauchst du einen eigenen Schlüssel von Anthropic; jede Analyse kostet dort etwas Geld.

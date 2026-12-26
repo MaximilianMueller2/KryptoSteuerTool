@@ -1,13 +1,14 @@
-# 11 – Markt-Bereich (Reiter „Markt“)
+# 11 – Markt-Bereich (Bereich „Markt“, Reiter „Lage“)
 
 Überblick, was von außen auf Bitcoin wirkt: große Anleger, Bewertung, Stimmung, Geldpolitik, US-Wirtschaft, Aktienmarkt, Altcoins und Schlagzeilen.
 **Nichts davon geht in die Steuer ein**, und nichts ist eine Anlageempfehlung.
 
 ## Aufbau
 
-- **Auf einen Blick:** ein Satz zur Lage und je Bereich die Zahl der günstigen, neutralen und ungünstigen Anzeichen.
-- **Je Bereich:** Aussagen mit ihrer üblichen Lesart. „Was bedeutet das?“ erklärt sie und sagt, was Bitcoin früher in ähnlicher Lage tat. Schaubilder öffnen sich auf Knopfdruck
-  und lassen sich wie im Bitcoin-Bereich filtern und zoomen.
+- **Lage für Bitcoin:** Barometer, die drei stärksten Kennzahlen je Richtung und je Bereich eine Skala von ungünstig nach günstig. Jeder Bereich zählt gleich viel, egal wie viele Kennzahlen er hat.
+- **Je Bereich:** Karten mit Wert, Lesart und Skala. Das mittlere Drittel der Skala liegt zwischen den Grenzen aus der Tabelle unten, außerhalb geht es im selben Maßstab weiter bis zum Rand (`SignalScale`).
+  Namen sind die üblichen englischen Begriffe, Erklärungen deutsch. „Was bedeutet das?“ erklärt sie und sagt, was Bitcoin früher in ähnlicher Lage tat. Schaubilder öffnen sich auf Knopfdruck
+  und lassen sich wie bei den Indikatoren filtern und zoomen.
 - **Schlagzeilen** in englischer Sprache.
 
 ## Datenquellen

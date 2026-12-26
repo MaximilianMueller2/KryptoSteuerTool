@@ -1,33 +1,9 @@
 <ks-chart-card heading="Wie weit kann der Kurs laufen?" [reading]="reading()" i18n-heading="@@fc.outlook"
   i18n-help="@@fc.outlookHelp"
-  help="Die App setzt 4.000 mögliche Verläufe aus zufällig gezogenen Abschnitten von je 20 Tagen der letzten vier Jahre zusammen. Im dunklen Bereich liegt die Hälfte davon, im hellen vier von fünf. Einer von fünf Verläufen endet außerhalb. Vom früheren Anstieg wird nur die Hälfte fortgeschrieben, weil Bitcoin mit seiner Größe langsamer wuchs. Aussagen zu Zinsen, Stimmung oder Zyklus fließen nicht ein: In der Rückrechnung war ihr Zusammenhang mit dem Kurs meist nicht beständig oder beruhte auf zu wenigen Fällen. Neue Ereignisse, die es in den vier Jahren nicht gab, kennt die Rechnung nicht.">
+  help="Die App würfelt 3.000 mögliche Verläufe. Ohne Zyklus reiht sie zufällig gezogene Abschnitte von je 20 Tagen aus den letzten vier Jahren aneinander und schreibt vom früheren Anstieg nur die Hälfte fort. Mit Zyklus laufen die Verläufe über die erwarteten Hochs und Tiefs: Deren Abstand zum Halving und zueinander folgt aus den bisherigen Zyklen, und jede Bewegung fällt wie bisher kleiner aus als die vorige. Dazu kommt die übliche tägliche Schwankung. Im dunklen Bereich liegt die Hälfte der Verläufe, im hellen vier von fünf; einer von fünf endet außerhalb. Die Punkte mit Fragezeichen markieren die Mitte des jeweils erwarteten Hochs oder Tiefs. Die Bereiche sind dort flacher, weil nicht alle Verläufe zur selben Zeit drehen. Ereignisse, die es noch nie gab, kennt keine der Rechnungen.">
   <ul class="keys">
     @for (k of keys; track k.name) { <li><span [style.background]="k.color"></span>{{ k.name }}</li> }
   </ul>
-  <ks-time-chart label="Bitcoin-Kurs und mögliche Spannen der nächsten 365 Tage" [lines]="lines()" [areas]="areas()" [events]="events()" [start]="view().start" [last]="last()" [choice]="choice()"
-    [log]="true" [height]="380" [axisFormat]="axis" [note]="note()" />
-
-  <h3 i18n="@@fc.ranges">Spannen und Chancen</h3>
-  <div class="table-wrap">
-    <table class="data narrow" data-testid="horizons">
-      <thead><tr><th scope="col" i18n="@@fc.when">Zeitpunkt</th><th scope="col" class="num" i18n="@@fc.wide">zu 80 % in</th><th scope="col" class="num" i18n="@@fc.narrow">zu 50 % in</th><th scope="col" class="num" i18n="@@fc.up">höher als heute</th></tr></thead>
-      <tbody>
-        @for (h of horizons(); track h.name) { <tr><th scope="row">{{ h.name }}</th><td class="num">{{ h.wide }}</td><td class="num">{{ h.narrow }}</td><td class="num">{{ h.up }}</td></tr> }
-      </tbody>
-    </table>
-  </div>
-
-  <h3 i18n="@@fc.levels">Wird dieser Kurs unterwegs erreicht?</h3>
-  <div class="table-wrap">
-    <table class="data narrow" data-testid="levels">
-      <thead><tr><th scope="col" i18n="@@fc.price">Kurs</th>@for (h of horizons(); track h.name) { <th scope="col" class="num">{{ h.within }}</th> }</tr></thead>
-      <tbody>
-        @for (l of levels(); track l.price) { <tr><th scope="row">{{ l.price }}&ngsp;<span class="muted small name">{{ l.name }}</span></th>@for (r of l.reached; track $index) { <td class="num">{{ r }}</td> }</tr> }
-      </tbody>
-    </table>
-  </div>
-
-  <h3 i18n="@@fc.check">Hat das früher gestimmt?</h3>
-  <p class="check" data-testid="check"><ng-container i18n="@@fc.checkIntro">Die App hat dieselbe Rechnung für jeden zehnten Tag seit 2015 wiederholt, jeweils nur mit den damals bekannten Kursen. So oft lag der Kurs danach wirklich im breiten Bereich, erwartet sind 80 %:</ng-container>&ngsp;
-    @for (h of horizons(); track h.name) { <span class="part">{{ h.name }}&ngsp;<strong>{{ h.inside80 }}</strong>@if (!$last) {,}</span>@if (!$last) { &ngsp; } }.</p>
+  <ks-time-chart label="Bitcoin-Kurs mit möglichen Spannen der nächsten vier Jahre" [lines]="lines()" [areas]="areas()" [events]="events()" [marks]="marks()" [start]="view().start" [last]="last()" [choice]="choice()"
+    [log]="true" [height]="420" [axisFormat]="axis" [note]="note()" />
 </ks-chart-card>

@@ -1,12 +1,13 @@
 import { Component, computed, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MarketSignal } from '../../../core/api/market-api';
+import { ToneScale } from '../tone-scale/tone-scale';
 import { TONES, contradicts, evidenceText, toneOf } from '../market-readings';
 
 /** Aussagen eines Bereichs: übliche Lesart, was gerade gilt, und aufklappbar, warum und was die Geschichte sagt. */
 @Component({
   selector: 'ks-signal-list',
-  imports: [MatIconModule],
+  imports: [MatIconModule, ToneScale],
   templateUrl: './signal-list.html',
   styleUrl: './signal-list.scss',
 })

@@ -8,17 +8,17 @@ describe('Bitcoin in Worten', () => {
   const view = bitcoinView();
 
   it('nennt die Lage zu den Durchschnitten', () => {
-    expect(trendReading(view)).toBe('Der Kurs liegt 25,1 % über dem 200-Tage-Schnitt und 25,1 % über dem 200-Wochen-Schnitt.');
+    expect(trendReading(view)).toBe('Der Kurs liegt 25,1 % über dem 200-Day MA und 25,1 % über dem 200-Week MA.');
     expect(supportReading(view)).toContain('über dem Band');
     expect(multiplierReading(view)).toContain('zwischen beiden Linien');
-    expect(multiplierReading(bitcoinView({ price: { usd: 50000, eur: null, change24h: null, atUtc: '' } }))).toContain('37,4 % unter dem 2-Jahres-Schnitt');
+    expect(multiplierReading(bitcoinView({ price: { usd: 50000, eur: null, change24h: null, atUtc: '' } }))).toContain('37,4 % unter dem 2-Year MA');
   });
 
   it('sagt, ob das Pi-Cycle-Signal aktiv ist', () => {
     expect(piReading(view)).toBe('Kein Signal: Die schnelle Linie liegt 20,0 % unter der langsamen. Zuletzt gekreuzt am 12.04.2025.');
     const crossed = bitcoinView();
     crossed.lines.pi350x2 = crossed.lines.day50.map((v) => (v === null ? null : v * 0.9));
-    expect(piReading(crossed)).toContain('Signal für ein Hoch ist aktiv');
+    expect(piReading(crossed)).toContain('Top-Signal ist aktiv');
   });
 
   it('nennt Zinsband und letzte Änderung', () => {
@@ -26,19 +26,19 @@ describe('Bitcoin in Worten', () => {
   });
 
   it('ordnet den Zeitraum der Zyklustheorie zeitlich ein', () => {
-    expect(theoryReading(view)).toBe('Nach dem Muster bisheriger Zyklen fällt das Tief dieses Zyklus in die Zeit von Okt. 2026 bis Nov. 2026. Dieser Zeitraum ist vorbei.');
+    expect(theoryReading(view)).toBe('Nach dem Muster bisheriger Zyklen fällt das Cycle Low in die Zeit von Okt. 2026 bis Nov. 2026. Dieser Zeitraum ist vorbei.');
     const open = bitcoinView();
     open.extremes[1] = { day: '2026-10-08', price: 55000, isTop: false, confirmed: false };
-    expect(theoryReading(open)).toContain('Das bisherige Tief lag am 08.10.2026 bei 55.000 $.');
+    expect(theoryReading(open)).toContain('Das bisherige Low lag am 08.10.2026 bei 55.000 $.');
   });
 
   it('findet Band, Hoch und Stimmung', () => {
     const i = view.closes.length - 1;
     expect(rainbowEdge(view, 0, i + 1)[i]).toBeLessThan(rainbowEdge(view, 9, i + 1)[i]);
-    expect(rainbowBand(bitcoinView({ closes: [1e-9] }), 0)).toBe('Ausverkauf');
-    expect(rainbowBand(bitcoinView({ closes: [1e9] }), 0)).toBe('Blase');
+    expect(rainbowBand(bitcoinView({ closes: [1e-9] }), 0)).toBe('Fire Sale');
+    expect(rainbowBand(bitcoinView({ closes: [1e9] }), 0)).toBe('Maximum Bubble');
     expect(allTimeHigh(bitcoinView({ closes: [1, 200000, 100000] })).drop).toBe(-50);
-    expect([10, 30, 50, 60, 90].map(fearLabel)).toEqual(['Extreme Angst', 'Angst', 'Neutral', 'Gier', 'Extreme Gier']);
+    expect([10, 30, 50, 60, 90].map(fearLabel)).toEqual(['Extreme Fear', 'Fear', 'Neutral', 'Greed', 'Extreme Greed']);
   });
 
   it('legt Tageswerte auf den gemeinsamen Index', () => {

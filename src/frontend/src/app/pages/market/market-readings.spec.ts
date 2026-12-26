@@ -1,5 +1,6 @@
 import { CHARTS, recessions } from './market-charts';
-import { AREAS, change, contradicts, daily, evidenceText, indexed, summary } from './market-readings';
+import { AREAS, change, contradicts, daily, evidenceText, drivers, indexed, overall, score, verdict } from './market-readings';
+import { MarketSignal } from '../../core/api/market-api';
 import { marketView, signalOf } from './testing';
 
 describe('Aussagen des Markt-Bereichs', () => {
@@ -30,10 +31,18 @@ describe('Aussagen des Markt-Bereichs', () => {
     expect(contradicts(signalOf({ tone: null, evidence }))).toBe(false);
   });
 
-  it('fasst die Lage in einem Satz zusammen und zählt Einordnungen nicht mit', () => {
-    expect(summary(marketView())).toBe('Die Lage für Bitcoin ist gemischt: 1 von 2 Anzeichen gelten als günstig, 1 als ungünstig, 0 als neutral.');
-    expect(summary(marketView({ signals: Array.from({ length: 5 }, () => signalOf()) }))).toContain('überwiegend günstig');
-    expect(summary(marketView({ signals: [] }))).toBe('');
+  it('mittelt die Lage je Bereich, damit viele Kennzahlen eines Bereichs nicht überwiegen', () => {
+    const at = (area: MarketSignal['area'], position: number) => signalOf({ area, scale: { position, bad: null, good: null } });
+    expect(score([at('money', 0.5), at('money', -0.1), signalOf({ scale: null, tone: null })])).toBeCloseTo(0.2);
+    expect(score([signalOf({ scale: null, tone: null })])).toBeNull();
+    expect(overall([at('money', 1), at('money', 1), at('money', 1), at('mood', -1)])).toBe(0);
+    expect(overall([])).toBeNull();
+    expect([0.7, 0.2, 0.1, -0.2, -0.9].map((v) => verdict(v).word)).toEqual(['günstig', 'eher günstig', 'gemischt', 'eher ungünstig', 'ungünstig']);
+  });
+
+  it('nennt die stärksten Kennzahlen je Richtung zuerst', () => {
+    const named = (name: string, tone: -1 | 0 | 1, position: number) => signalOf({ name, tone, scale: { position, bad: null, good: null } });
+    expect(drivers([named('A', 1, 0.4), named('B', 1, 0.9), named('C', -1, -0.5), named('D', 0, 0.1)])).toEqual({ helps: ['B', 'A'], hurts: ['C'] });
   });
 
   it('findet den Beginn einer Rezession', () => {

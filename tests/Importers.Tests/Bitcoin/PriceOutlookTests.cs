@@ -25,13 +25,13 @@ public class PriceOutlookTests
     public void Spannen_beginnen_beim_heutigen_Kurs_und_entsprechen_der_Streuung()
     {
         var closes = Walk(3000, 0.03);
-        var result = PriceOutlook.Calculate(closes, Start)!;
-
-        result.Day.Should().Be(Start.AddDays(2999));
-        result.Price.Should().Be(closes[^1]);
+        var outlook = PriceOutlook.Calculate(closes, Start)!;
+        outlook.Day.Should().Be(Start.AddDays(2999));
+        outlook.Price.Should().Be(closes[^1]);
+        var result = outlook.Walk;
         result.Bands.P10[0].Should().BeApproximately(closes[^1], 1);
         result.Bands.P90[0].Should().BeApproximately(closes[^1], 1);
-        result.Bands.P50.Should().HaveCount(366);
+        result.Bands.P50.Should().HaveCount(PriceOutlook.Length + 1);
         // Außerhalb von ±10 % liegen bei einer Streuung von 0,285 etwa 72,5 %; die Drift verschiebt nur zwischen beiden Seiten.
         var h = result.Horizons.Single(x => x.Days == 90);
         (h.RiseShare + h.FallShare).Should().BeApproximately(0.725, 0.03);
@@ -49,17 +49,17 @@ public class PriceOutlookTests
         var closes = Walk(3000, 0.01, 0.002);
         var history = Math.Log(closes[^1] / closes[^1461]) / 1460;
 
-        var result = PriceOutlook.Calculate(closes, Start)!;
+        var result = PriceOutlook.Calculate(closes, Start)!.Walk;
 
         (Math.Log(result.Bands.P50[365] / closes[^1]) / 365).Should().BeApproximately(history / 2, 0.0001);
-        result.Horizons.Select(h => h.Days).Should().Equal(30, 90, 365);
+        result.Horizons.Select(h => h.Days).Should().Equal(30, 90, 365, 730, 1095, 1460);
         result.Horizons[2].UpShare.Should().BeGreaterThan(0.9);
     }
 
     [Fact]
     public void Rueckrechnung_trifft_bei_echtem_Zufall_etwa_die_genannten_Anteile()
     {
-        var result = PriceOutlook.Calculate(Walk(6000, 0.02), Start)!;
+        var result = PriceOutlook.Calculate(Walk(6000, 0.02), Start)!.Walk;
 
         result.Horizons[0].Checks.Should().Be(((6000 - 30 - 1 - 1460) / 10) + 1);
         result.Horizons[0].Inside80.Should().BeInRange(0.74, 0.86);
@@ -70,7 +70,7 @@ public class PriceOutlookTests
     public void Kursmarken_werden_mit_der_Zeit_wahrscheinlicher_und_liegen_um_den_Kurs()
     {
         var closes = Walk(3000, 0.03);
-        var result = PriceOutlook.Calculate(closes, Start)!;
+        var result = PriceOutlook.Calculate(closes, Start)!.Walk;
 
         result.Levels.Should().BeInDescendingOrder(l => l.Price);
         result.Levels.Should().Contain(l => Math.Abs(l.Price - closes.Max()) < 1, "das bisherige Hoch gehört dazu");

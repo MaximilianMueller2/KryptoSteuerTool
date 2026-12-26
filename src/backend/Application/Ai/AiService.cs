@@ -108,7 +108,7 @@ public sealed class AiService(
         var (input, view) = await CollectAsync(cancellationToken) ?? throw new AiException("Es sind noch nicht genug Kurse gespeichert. Öffne zuerst die Prognose.");
         var reply = await analyst.AskAsync(key, AiPrompt.Instructions, input, AiPrompt.Schema, cancellationToken);
         var report = AiPrompt.Read(reply);
-        var h = view.Outlook.Horizons.Single(x => x.Days == AiPrompt.Days);
+        var h = view.Outlook.Walk.Horizons.Single(x => x.Days == AiPrompt.Days);
         await store.AddAsync(new AiAnalysis
         {
             CreatedAtUtc = clock.GetUtcNow(), Model = reply.Model, Day = view.Outlook.Day, Price = view.Outlook.Price, CostUsd = reply.Usage.CostUsd,

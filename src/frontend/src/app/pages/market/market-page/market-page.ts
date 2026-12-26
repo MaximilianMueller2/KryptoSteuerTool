@@ -7,8 +7,9 @@ import { Observable } from 'rxjs';
 import { MarketApi, MarketView } from '../../../core/api/market-api';
 import { CHARTS } from '../market-charts';
 import { MarketChart } from '../market-chart/market-chart';
-import { MarketTabs } from '../market-tabs/market-tabs';
-import { AREAS, countTones, summary } from '../market-readings';
+import { AREAS, drivers, overall, score, verdict } from '../market-readings';
+import { MarketDial } from '../market-dial/market-dial';
+import { ToneScale } from '../tone-scale/tone-scale';
 import { Holders } from '../holders/holders';
 import { NewsList } from '../news-list/news-list';
 import { SignalList } from '../signal-list/signal-list';
@@ -22,7 +23,7 @@ const LOADING_MS = 4_000;
 /** Markt-Bereich: Lage in einem Satz, danach je Bereich die Aussagen und Schaubilder. */
 @Component({
   selector: 'ks-market-page',
-  imports: [Holders, MarketChart, MarketTabs, MatButtonModule, MatIconModule, MatProgressBarModule, NewsList, RouterLink, SignalList, Treasuries],
+  imports: [Holders, MarketChart, MarketDial, MatButtonModule, MatIconModule, MatProgressBarModule, NewsList, RouterLink, SignalList, ToneScale, Treasuries],
   templateUrl: './market-page.html',
   styleUrl: './market-page.scss',
 })
@@ -34,11 +35,13 @@ export class MarketPage implements OnInit {
   protected readonly view = signal<MarketView | null>(null);
   protected readonly failed = signal(false);
   protected readonly ready = computed(() => (this.view()?.signals.length ?? 0) > 0);
-  protected readonly summary = computed(() => summary(this.view()!));
+  protected readonly score = computed(() => overall(this.view()?.signals ?? []));
+  protected readonly drivers = computed(() => drivers(this.view()?.signals ?? []));
   protected readonly broken = computed(() => (this.view()?.refreshing ? [] : [...new Set((this.view()?.sources ?? []).filter((s) => s.error && s.id !== 'news').map((s) => s.provider))]));
   protected readonly areas = computed(() => AREAS.map((a) => {
     const signals = (this.view()?.signals ?? []).filter((s) => s.area === a.id);
-    return { ...a, signals, count: countTones(signals), charts: CHARTS.filter((c) => c.area === a.id) };
+    const value = score(signals);
+    return { ...a, signals, score: value, verdict: value === null ? null : verdict(value), charts: CHARTS.filter((c) => c.area === a.id) };
   }).filter((a) => a.signals.length > 0));
 
   /** Bereiche, deren Schaubilder gezeigt werden. Zugeklappt bleibt die Seite überschaubar. */
