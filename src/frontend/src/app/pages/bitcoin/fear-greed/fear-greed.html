@@ -5,5 +5,5 @@
       @for (b of before(); track b.name) { <div><dt>{{ b.name }}</dt><dd><strong>{{ b.value }}</strong>&ngsp;{{ label(b.value) }}</dd></div> }
     </dl>
   }
-  <ks-time-chart label="Fear & Greed Index von 0 bis 100" [lines]="lines()" [guides]="guides" [domain]="domain" [start]="view().start" [from]="from()" [to]="to()" [height]="260" [format]="format" />
+  <ks-time-chart label="Fear & Greed Index von 0 bis 100" [lines]="lines()" [guides]="guides" [domain]="domain" [start]="view().start" [first]="first()" [days]="days" [height]="260" [format]="format" />
 </ks-chart-card>

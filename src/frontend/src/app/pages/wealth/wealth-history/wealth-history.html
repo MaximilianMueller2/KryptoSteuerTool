@@ -9,7 +9,7 @@
         </mat-button-toggle-group>
       </div>
     }
-    <ks-time-chart label="Verlauf deines Vermögens" i18n-label="@@wealth.chart" [lines]="lines()" [start]="s.start" [to]="s.values.length - 1" [height]="260" [format]="format" [axisFormat]="axis" />
+    <ks-time-chart label="Verlauf deines Vermögens" i18n-label="@@wealth.chart" [lines]="lines()" [start]="s.start" [height]="260" [format]="format" [axisFormat]="axis" />
     <p class="muted small" i18n="@@wealth.historyNote">Neue Einträge und Einzahlungen erhöhen die Linie ebenfalls; sie zeigt also nicht nur Gewinne.</p>
   } @else {
     <p class="muted" data-testid="history-start" i18n="@@wealth.historyStart">Ab heute hält die App jeden Tag einen Stand fest, solange sie läuft. Morgen beginnt hier die Linie.</p>

@@ -1,7 +1,7 @@
 # 09 – Bitcoin-Bereich (Reiter „Bitcoin“)
 
 Marktüberblick rund um den Vierjahreszyklus. **Nichts davon geht in die Steuer ein**, und nichts ist eine Anlageempfehlung. Zu jedem Schaubild steht ein Satz, was es gerade zeigt,
-dazu „Wie lese ich das?“ und eine Tabelle.
+dazu „Wie lese ich das?“ und eine Tabelle. Linien lassen sich ausblenden, die Zeitspanne wählen und zoomen (`core/charts`, Bedienung in [01-anleitung.md](01-anleitung.md)).
 
 ## Datenquellen
 

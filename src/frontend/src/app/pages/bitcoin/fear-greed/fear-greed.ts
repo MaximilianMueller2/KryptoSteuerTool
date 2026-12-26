@@ -3,7 +3,7 @@ import { BitcoinView } from '../../../core/api/bitcoin-api';
 import { formatNumber } from '../../../core/charts/scales';
 import { TimeChart } from '../../../core/charts/time-chart/time-chart';
 import { ChartCard } from '../chart-card/chart-card';
-import { Range, align, fearLabel, fromIndex, indexOf, lastIndex } from '../bitcoin-readings';
+import { START_DAYS, align, fearLabel, indexOf } from '../bitcoin-readings';
 
 @Component({
   selector: 'ks-fear-greed',
@@ -13,7 +13,6 @@ import { Range, align, fearLabel, fromIndex, indexOf, lastIndex } from '../bitco
 })
 export class FearGreed {
   readonly view = input.required<BitcoinView>();
-  readonly range = input.required<Range>();
 
   protected readonly label = fearLabel;
   protected readonly format = (v: number) => formatNumber(v);
@@ -32,6 +31,6 @@ export class FearGreed {
     }));
   protected readonly lines = computed(() => [{ name: 'Fear & Greed', color: 'var(--ks-c1)', values: align(this.view(), this.values()), width: 1.5 }]);
   // Den Index gibt es erst seit 2018; davor bliebe das Schaubild leer.
-  protected readonly from = computed(() => Math.max(fromIndex(this.view(), this.range()), indexOf(this.view(), this.values()[0].day)));
-  protected readonly to = computed(() => lastIndex(this.view()));
+  protected readonly first = computed(() => Math.max(0, indexOf(this.view(), this.values()[0].day)));
+  protected readonly days = START_DAYS;
 }
