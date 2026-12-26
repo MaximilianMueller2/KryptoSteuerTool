@@ -29,7 +29,7 @@ public sealed partial class ContractPrices(IHttpClientFactory httpClients, TimeP
     private readonly ConcurrentDictionary<string, Known> _prices = new();
     private readonly SemaphoreSlim _gate = new(1, 1);
 
-    [GeneratedRegex("^[A-Z0-9]{1,20}$")]
+    [GeneratedRegex("^[A-Z0-9]{1,20}\\z")]
     private static partial Regex SymbolPattern();
 
     public async Task<decimal?> FindAsync(string symbol, CancellationToken cancellationToken)
@@ -64,7 +64,7 @@ public sealed partial class ContractPrices(IHttpClientFactory httpClients, TimeP
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested && ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
         {
-            logger.LogWarning("Kurs von {Symbol} nicht abrufbar: {Message}", symbol, ex.Message);
+            logger.LogWarning("Kurs über die Vertragsadresse nicht abrufbar: {Message}", ex.Message);
             return null;
         }
     }

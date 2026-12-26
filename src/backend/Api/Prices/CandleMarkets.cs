@@ -29,7 +29,7 @@ public abstract partial class CandleMarket(HttpClient http) : IMarketPriceSource
     /// <summary>Liste der Kerzen in der Antwort: je Kerze ein Feld [Beginn in ms, Eröffnung, Hoch, Tief, Schluss, …].</summary>
     protected virtual JsonElement Rows(JsonElement root) => root;
 
-    [GeneratedRegex("^[A-Z0-9]{1,20}$")]
+    [GeneratedRegex("^[A-Z0-9]{1,20}\\z")]
     private static partial Regex SymbolPattern();
 
     private static TimeSpan LengthOf(Interval interval) => interval switch
