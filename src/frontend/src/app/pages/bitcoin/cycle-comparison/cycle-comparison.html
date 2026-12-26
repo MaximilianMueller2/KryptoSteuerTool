@@ -1,10 +1,6 @@
-<ks-chart-card heading="Zyklen im Vergleich" i18n-heading="@@btc.compare" [reading]="reading()" [help]="help()">
-  <mat-button-toggle-group [value]="anchor()" (change)="anchor.set($event.value)" hideSingleSelectionIndicator aria-label="Startpunkt" i18n-aria-label="@@btc.anchor">
-    <mat-button-toggle value="low" i18n="@@btc.sinceLow">Seit dem Tief</mat-button-toggle>
-    <mat-button-toggle value="halving" i18n="@@btc.sinceHalving">Seit dem Halving</mat-button-toggle>
-    <mat-button-toggle value="top" i18n="@@btc.sinceTop">Seit dem Hoch</mat-button-toggle>
-  </mat-button-toggle-group>
-  <ks-time-chart label="Verlauf der Zyklen seit ihrem Startpunkt, nach Tagen" [lines]="lines()" [log]="true" [height]="340" [format]="format" [axisFormat]="axis" />
+<ks-chart-card heading="Zyklen im Vergleich" i18n-heading="@@btc.compare" i18n-help="@@btc.compareHelp"
+  help="Alle Zyklen starten beim gewählten Ereignis am Tag 0 mit dem Wert 1. Die Höhe zeigt das Vielfache seitdem. So lässt sich vergleichen, wo der laufende Zyklus im Verhältnis zu den früheren steht. Spätere Zyklen fielen bisher schwächer aus. Beim Halving halbiert sich etwa alle vier Jahre die Zahl neu entstehender Bitcoin.">
+  <ks-cycle-overlay [overlay]="overlay()" [height]="340" />
   @if (rows().length > 0) {
     <div class="table-wrap">
       <table class="data" data-testid="cycle-table">

@@ -60,6 +60,9 @@ export class TimeChart implements AfterViewInit {
   /** Zusatz im Hinweisfeld, z. B. der Name des Rainbow-Bands. */
   readonly note = input<((index: number) => string | null) | null>(null);
 
+  /** Tag, dessen Werte in der Legende stehen; ohne Angabe der letzte Wert jeder Linie. */
+  readonly legendAt = input<number | null>(null);
+
   private readonly box = viewChild.required<ElementRef<HTMLElement>>('box');
   private readonly destroyRef = inject(DestroyRef);
   protected readonly width = signal(720);
@@ -305,7 +308,7 @@ export class TimeChart implements AfterViewInit {
   }
 
   private lastValue(values: Values): string {
-    let i = Math.min(this.to(), values.length - 1);
+    let i = Math.min(this.legendAt() ?? this.to(), values.length - 1);
     while (i > 0 && (values[i] === null || values[i] === undefined)) i--;
     const last = values[i];
     return last === null || last === undefined ? '' : this.format()(last);

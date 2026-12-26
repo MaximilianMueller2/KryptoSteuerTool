@@ -1,0 +1,8 @@
+@if (atUtc(); as at) {
+  <span class="badge" [class.live]="live()" data-testid="live">
+    <span class="dot"></span>
+    @if (live()) { <strong i18n="@@live.on">Live</strong>&ngsp;{{ at | date: 'HH:mm:ss' }} }
+    @else { <ng-container i18n="@@live.off">Kurs von</ng-container>&ngsp;{{ at | date: (today() ? 'HH:mm' : 'dd.MM.yyyy HH:mm') }} }
+    &ngsp;<ng-container i18n="@@balance.clock">Uhr</ng-container>
+  </span>
+}

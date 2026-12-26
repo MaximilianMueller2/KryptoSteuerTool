@@ -15,6 +15,12 @@ export const marketView = (change: Partial<MarketView> = {}): MarketView => ({
   news: [{ title: 'Fed holds rates', url: 'https://a.example/1', source: 'a.example', atUtc: '2026-12-26T10:00:00Z' }],
   sources: [{ id: 'btc-onchain', provider: 'Coin Metrics (Community)', website: 'https://coinmetrics.io/', checkedAtUtc: '2026-12-26T12:00:00Z', error: null }],
   refreshing: false,
+  holders: [
+    { from: 10000, to: null, addresses: 93, addressesBefore: 94, bitcoin: 3000000, bitcoinBefore: 2900000 }, { from: 1, to: 10000, addresses: 1000, addressesBefore: 1000, bitcoin: 6000000, bitcoinBefore: 6000000 },
+    { from: 0.01, to: 1, addresses: 9000, addressesBefore: 8900, bitcoin: 1000000, bitcoinBefore: 990000 }, { from: 0, to: 0.01, addresses: 89907, addressesBefore: 90000, bitcoin: null, bitcoinBefore: null },
+  ],
+  extremes: [{ day: '2025-10-06', isTop: true }],
+  halvings: ['2020-05-11', '2024-04-20'],
   ...change,
 });
 

@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- Coin-Kurse laufen überall mit: Bitcoin alle 2 Sekunden (Kurs und Spirale), Cockpit und Konten alle 3 Sekunden, jeweils mit „Live“ und Uhrzeit. Fonds auf einen Coin (z. B. XRP-ETP) folgen dem Kurs des Coins,
+  statt beim Kurs des letzten Kaufs stehen zu bleiben. Coins, die Bitvavo und Bitget nicht mehr handeln, bekommen ihren Kurs von CoinGecko.
+- Zyklus-Spirale überarbeitet: vier verständliche Jahre (Hoch, Rückgang, Erholung, Halving) statt Stimmungswörtern, laufender Zyklus hervorgehoben, frühere auswählbar, Kursveränderung je Jahr.
 - Berechnung stark beschleunigt: Kurse werden je Coin sortiert gesucht statt durchsucht, geladene Daten und Ergebnisse bleiben im Speicher, bis sich etwas ändert.
   Mit gut 5.300 Buchungen: neue Steuererklärung anlegen vorher rund 36 s, jetzt rund 1 s; Startseite vorher rund 19 s, jetzt unter 1 s. Ergebnisse unverändert.
 - Frontend neu geordnet: jede Komponente in einem eigenen Ordner mit `.ts`, `.html` und `.scss`, große Seiten in Teilkomponenten zerlegt (`core/`, `pages/`), siehe `docs/02-architektur.md`.
@@ -28,6 +31,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Hinzugefügt
 
+- Indikatoren in „Bitcoin“ und „Markt“: „Zyklen übereinander“ legt die letzten vier Zyklen übereinander, ab Halving, Tief oder Hoch.
+- „Markt“: Wale und Kleinanleger. Zahl der Bitcoin-Adressen und Bestand je Größenklasse (über 10.000 BTC bis unter 0,01 BTC), Verlauf und Vergleich beider Gruppen (Quelle: Bitview).
 - KI-Analyse (`/markt/ki`, `/api/ai`): Claude liest mit deinem eigenen Schlüssel die Marktdaten der App, sucht im Web nach aktuellen Ereignissen und schätzt drei Szenarien für 90 Tage, neben der reinen Kursstatistik.
   Startet nur auf Knopfdruck, zeigt vorher den gesendeten Text und nachher den Verbrauch, und vergleicht nach 90 Tagen mit dem, was geschah. Siehe `docs/13-ki-analyse.md`.
 - Seite „Prognose“ im Reiter „Markt“: wahrscheinliche Kursspannen für 30, 90 und 365 Tage, Chancen für einzelne Kursmarken, Elliott-Wellen nach festen Regeln und Chartmuster.

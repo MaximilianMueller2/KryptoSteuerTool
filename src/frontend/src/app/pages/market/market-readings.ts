@@ -26,6 +26,9 @@ export function daily(series: SeriesView | undefined, hold = true): (number | nu
 export const change = (values: (number | null)[], days: number): (number | null)[] =>
   values.map((v, i) => (v === null || i < days || values[i - days] === null ? null : v - values[i - days]!));
 
+/** Veränderung in Prozent gegenüber dem Wert vor so vielen Tagen. */
+export const growth = (values: (number | null)[], days: number): (number | null)[] => values.map((v, i) => (v === null || i < days || !values[i - days] ? null : (v / values[i - days]! - 1) * 100));
+
 /** Rechnet so um, dass der Wert am Tag `base` 100 beträgt. */
 export function indexed(values: (number | null)[], base: number): (number | null)[] {
   const from = values[base];

@@ -25,11 +25,46 @@ describe('BitcoinPage', () => {
     expect(text(fixture, 'btc-gauge')).toContain('34 von 100 · Ruhig');
     expect(fixture.nativeElement.querySelectorAll('[data-testid="spiral-dot"]').length).toBe(2);
     expect(el(fixture, 'spiral-window')).not.toBeNull();
+    expect(text(fixture, 'spiral-now')).toBe('100.000 $');
+    expect(text(fixture, 'cycle-years')).toContain('Jahr des Rückgangs');
     expect(text(fixture, 'liquidations')).toContain('104.250 $');
     const titles = [...fixture.nativeElement.querySelectorAll('h2')].map((h: Element) => h.textContent);
     expect(titles).toEqual(['Vierjahreszyklus als Spirale', 'Zyklen im Vergleich', 'Rainbow Chart', 'Gleitende Durchschnitte', 'Bullenmarkt-Band (Bull Market Support Band)',
       '2-Year MA Multiplier', 'Pi Cycle Top', 'Fear & Greed', 'Zinspolitik der USA', 'Liquidationsbereiche (Schätzung)']);
     expect(fixture.nativeElement.textContent).toContain('Heute 22 von 100: Extreme Angst.');
+  });
+
+  it('holt laufend den Kurs und zeigt ihn oben und in der Spirale', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const { http, create } = setup(BitcoinPage);
+      const fixture = create();
+      fixture.detectChanges();
+      http.expectOne('/api/bitcoin').flush(bitcoinView());
+      vi.advanceTimersByTime(2000);
+      const first = http.expectOne('/api/bitcoin/price');
+      vi.advanceTimersByTime(10_000);
+      http.expectNone('/api/bitcoin/price');
+      first.flush({ usd: 101234, eur: 90000, change24h: 2, atUtc: '2026-12-26T12:00:02Z' });
+      fixture.detectChanges();
+      expect(text(fixture, 'btc-price')).toBe('101.234 $');
+      expect(text(fixture, 'spiral-now')).toBe('101.234 $');
+      vi.advanceTimersByTime(2000);
+      http.expectOne('/api/bitcoin/price').error(new ProgressEvent('error'));
+      fixture.destroy();
+      vi.advanceTimersByTime(10_000);
+      http.expectNone('/api/bitcoin/price');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('legt die Zyklen eines Indikators übereinander', async () => {
+    const { fixture } = await open(bitcoinView(), bitcoinView({ halvings: ['2025-01-01', '2026-01-01'] }));
+    const button = el(fixture, 'mode-cycles')!.querySelector('button')!;
+    button.click();
+    await fixture.whenStable();
+    expect(text(fixture, 'overlay-reading')).toContain('Tag 359 seit dem Halving am 01.01.2026');
   });
 
   it('nennt gestörte Quellen und behält den gespeicherten Stand', async () => {

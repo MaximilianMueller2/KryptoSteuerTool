@@ -1,5 +1,5 @@
 @if (lines().length > 0) {
-  <ks-chart-card [plain]="true" [heading]="def().heading" [help]="def().help" [source]="source()">
+  <ks-chart-card [plain]="true" [heading]="def().heading" [help]="def().help" [source]="source()" [overlay]="overlay()">
     <ks-time-chart [label]="def().heading" [lines]="lines()" [start]="view().start" [first]="first()" [days]="def().days ?? null" [events]="events()" [guides]="def().guides ?? []"
       [domain]="def().domain ?? null" [log]="!!def().log" [height]="260" [format]="def().format" [axisFormat]="def().axis ?? null" />
   </ks-chart-card>

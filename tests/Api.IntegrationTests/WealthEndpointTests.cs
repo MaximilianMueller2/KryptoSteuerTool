@@ -106,4 +106,91 @@ public sealed class WealthEndpointTests : IAsyncLifetime
                  })
             (await client.PostAsJsonAsync("/api/wealth/possessions", body)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
+
+    [Fact]
+    public async Task Laufende_Kurse_nur_fuer_die_gefragten_Coins()
+    {
+        await using var app = new ApiFactory(_postgres.GetConnectionString(), migrate: true)
+            .WithWebHostBuilder(b => b.ConfigureServices(s => s.AddSingleton<ILivePriceSource>(_prices)));
+        using var client = app.CreateClient();
+        var live = await client.GetFromJsonAsync<JsonElement>("/api/prices/live?symbols=btc,NIX");
+        live.GetProperty("eurPrices").EnumerateObject().Should().ContainSingle().Which.Value.GetDecimal().Should().Be(80_000m);
+        live.GetProperty("atUtc").ValueKind.Should().Be(JsonValueKind.String);
+    }
+}
+
+/// <summary>Kurslisten der Börsen mit nachgestellten Antworten: Zwischenspeicher, Störung und Coins, die keine Börse mehr handelt.</summary>
+public class ExchangeLivePricesTests
+{
+    private sealed class Clock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = new(2026, 12, 26, 12, 0, 0, TimeSpan.Zero);
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    private sealed class Web : HttpMessageHandler, IHttpClientFactory
+    {
+        public bool Down { get; set; }
+        public decimal Bitcoin { get; set; } = 80_000m;
+        public List<string> Asked { get; } = [];
+
+        public HttpClient CreateClient(string name) => new(this, false) { BaseAddress = new Uri($"https://{name}.test") };
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var path = request.RequestUri!.PathAndQuery;
+            lock (Asked) Asked.Add(path);
+            if (Down) throw new HttpRequestException("gestört");
+            var body = path switch
+            {
+                "/v2/ticker/price" => $"[{{\"market\":\"BTC-EUR\",\"price\":\"{Bitcoin.ToString(System.Globalization.CultureInfo.InvariantCulture)}\"}}]",
+                "/api/v2/spot/market/tickers" => "{\"data\":[{\"symbol\":\"BTCUSDT\",\"lastPr\":\"100000\"}]}",
+                "/api/v2/spot/public/coins?coin=ALT" => "{\"data\":[{\"coin\":\"ALT\",\"chains\":[{\"chain\":\"Neu\",\"contractAddress\":\"a\"},{\"chain\":\"TON\",\"contractAddress\":\"EQ_1\"}]}]}",
+                "/api/v2/spot/public/coins?coin=NIX" => "{\"data\":[]}",
+                "/api/v3/simple/token_price/the-open-network?contract_addresses=EQ_1&vs_currencies=eur" => "{\"EQ_1\":{\"eur\":3.22e-06}}",
+                _ => throw new InvalidOperationException(path),
+            };
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) });
+        }
+    }
+
+    private readonly Clock _clock = new();
+    private readonly Web _web = new();
+
+    private ExchangeLivePrices Create() => new(_web, new ContractPrices(_web, _clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<ContractPrices>.Instance), _clock,
+        Microsoft.Extensions.Logging.Abstractions.NullLogger<ExchangeLivePrices>.Instance);
+
+    [Fact]
+    public async Task Viele_gleichzeitige_Fragen_ergeben_einen_Abruf_und_eine_Stoerung_behaelt_den_letzten_Stand()
+    {
+        var prices = Create();
+        await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => prices.GetAsync(CancellationToken.None)));
+        _web.Asked.Should().HaveCount(2);
+
+        _clock.Now += TimeSpan.FromSeconds(3);
+        _web.Bitcoin = 81_000m;
+        var second = await prices.GetAsync(CancellationToken.None);
+        second.Of("BTC").Should().Be(81_000m);
+        _web.Asked.Should().HaveCount(3, "die große Liste von Bitget wird seltener geladen");
+
+        _web.Down = true;
+        _clock.Now += TimeSpan.FromMinutes(1);
+        var stale = await prices.GetAsync(CancellationToken.None);
+        stale.Should().BeEquivalentTo(new { second.AtUtc });
+        stale.Of("BTC").Should().Be(81_000m);
+        _clock.Now += TimeSpan.FromMinutes(10);
+        (await prices.GetAsync(CancellationToken.None)).AtUtc.Should().BeNull("ein alter Kurs ist kein aktueller");
+    }
+
+    [Fact]
+    public async Task Coin_ohne_Boersenhandel_bekommt_den_Kurs_zu_seiner_Vertragsadresse()
+    {
+        var prices = Create();
+        var list = await prices.GetAsync(["ALT", "NIX", "BTC"], CancellationToken.None);
+        list.Of("ALT").Should().Be(0.00000322m);
+        list.Of("NIX").Should().BeNull();
+        var asked = _web.Asked.Count;
+        await prices.GetAsync(["ALT", "NIX"], CancellationToken.None);
+        _web.Asked.Should().HaveCount(asked, "CoinGecko wird höchstens alle fünf Minuten gefragt");
+    }
 }

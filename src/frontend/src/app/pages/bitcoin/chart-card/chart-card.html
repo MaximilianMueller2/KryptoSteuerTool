@@ -1,7 +1,18 @@
 <section [class.panel]="!plain()">
   @if (plain()) { <h3>{{ heading() }}</h3> } @else { <h2>{{ heading() }}</h2> }
   @if (reading()) { <p class="reading">{{ reading() }}</p> }
-  <ng-content />
+  @if (comparable()) {
+    <mat-button-toggle-group class="mode" [value]="mode()" (change)="mode.set($event.value)" hideSingleSelectionIndicator aria-label="Ansicht" i18n-aria-label="@@chart.mode">
+      <mat-button-toggle value="time" data-testid="mode-time" i18n="@@chart.modeTime">Verlauf</mat-button-toggle>
+      <mat-button-toggle value="cycles" data-testid="mode-cycles" i18n="@@chart.modeCycles">Zyklen übereinander</mat-button-toggle>
+    </mat-button-toggle-group>
+  }
+  @if (comparable() && mode() === 'cycles') {
+    <h3>{{ overlay()!.name }}</h3>
+    <ks-cycle-overlay [overlay]="overlay()!" />
+  } @else {
+    <ng-content />
+  }
   <details class="more">
     <summary i18n="@@btc.howTo">Wie lese ich das?</summary>
     <p class="help">{{ help() }}</p>

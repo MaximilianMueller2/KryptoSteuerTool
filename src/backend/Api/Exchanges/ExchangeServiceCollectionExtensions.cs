@@ -29,6 +29,8 @@ public static class ExchangeServiceCollectionExtensions
         services.AddScoped<BitvavoSyncService>();
         services.AddScoped<IExchangeConnector>(sp => sp.GetRequiredService<BitvavoSyncService>());
 
+        services.AddSingleton<ContractPrices>();
+        services.AddSingleton<Wealth.CoinHistory>();
         services.AddSingleton<ILivePriceSource, ExchangeLivePrices>();
         services.AddSingleton<ExchangeHub>();
         services.AddScoped<Wealth.WealthService>();

@@ -9,9 +9,16 @@ Alle Besitztümer an einer Stelle (Reiter „Cockpit“, `/cockpit`). **Reine An
 | Krypto auf angebundenen Börsen | Kontostand direkt von der Börse (ersetzt den Bestand laut Buchungen) | aktueller Kurs |
 | Krypto auf anderen Konten | offene Lots der Steuer-Engine | aktueller Kurs |
 | Geld auf angebundenen Börsen | EUR-Kontostand der Börse | Betrag |
-| Aktien, Fonds, Derivate | Summe der Buchungen | Kurs des letzten Kaufs oder Verkaufs oder ein neuerer, von Hand eingetragener Kurs, jeweils mit Datum |
+| Fonds auf genau einen Coin (z. B. XRP- oder Bitcoin-ETP) | Summe der Buchungen | geschätzt aus dem aktuellen Kurs des Coins |
+| andere Aktien, Fonds, Derivate | Summe der Buchungen | Kurs des letzten Kaufs oder Verkaufs oder ein neuerer, von Hand eingetragener Kurs, jeweils mit Datum |
 | alles Übrige (Immobilien, Gold, Bargeld, Schulden …) | – | von Hand, mit Datum |
 
+- **Laufend:** Solange die Seite sichtbar ist, holt sie alle 3 Sekunden die Kurse der eigenen Coins (`GET /api/prices/live`) und rechnet Werte und Summen nach; die Seite „Konten“ ebenso. „Live“ steht nur da,
+  wenn der Kurs höchstens 20 Sekunden alt ist, sonst seine Uhrzeit. Der Server fragt Bitvavo höchstens alle 2,5 und Bitget höchstens alle 15 Sekunden; fällt eine Börse aus, gilt ihr letzter Kurs noch fünf Minuten.
+- **Coins, die beide Börsen nicht mehr handeln:** Bitget nennt die Vertragsadresse des Coins, CoinGecko den Kurs dazu (`ContractPrices`). So ist die Zuordnung eindeutig, auch wenn mehrere Coins dasselbe Kürzel
+  tragen. Dieser Kurs wird alle fünf Minuten erneuert.
+- **Fonds auf einen Coin** (`CoinProducts`): Der letzte bekannte Kurs des Anteils geteilt durch den Coin-Kurs von damals ergibt, wie viele Coins ein Anteil vertritt. Das mal dem heutigen Kurs ist der geschätzte Wert; die
+  Jahresgebühr des Fonds bleibt außen vor. Körbe, gehebelte Produkte und Aktien zählen nicht dazu. Fehlt der Kurs von damals, bleibt es beim Kurs mit Datum.
 - **Kurse:** öffentliche Kurslisten von Bitvavo (Euro) und Bitget (USDT) für Coins, die Bitvavo nicht führt. USDT hat bei Bitvavo keinen Euro-Kurs; er ergibt sich aus Bitcoin in Euro geteilt
   durch Bitcoin in USDT. Übertragen werden keine Angaben zur Person oder zum Bestand.
 - **Wertpapiere:** Es gibt keine freie amtliche Kursquelle. Eigene Kurse liegen als Marktreihe `quote:<Asset-ID>` in `MarketSeries`, nicht in `Prices`.
@@ -27,6 +34,6 @@ Kursliste nicht erreichbar, wird nichts gespeichert, damit kein falscher Einbruc
 
 ## API
 
-`GET /api/wealth`, `POST /api/wealth/possessions`, `PUT` und `DELETE /api/wealth/possessions/{id}`, `PUT /api/wealth/quotes/{assetId}`.
+`GET /api/wealth`, `GET /api/prices/live?symbols=BTC,XRP` (Euro-Kurse, Coins ohne Kurs fehlen), `POST /api/wealth/possessions`, `PUT` und `DELETE /api/wealth/possessions/{id}`, `PUT /api/wealth/quotes/{assetId}`.
 
 Code: `Application/Wealth/WealthBuilder` (reine Funktion), `Api/Wealth/WealthService`, `pages/wealth`.

@@ -11,8 +11,8 @@ import { formatDay, formatEur, formatPercent } from '../../../core/charts/scales
 import { parseAmount } from '../amount';
 import { classInfo, mergeCoins } from '../wealth-classes';
 
-const quantityFormat = new Intl.NumberFormat('de-DE', { maximumSignificantDigits: 8 });
-const priceFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumSignificantDigits: 8 });
+const quantityFormat = new Intl.NumberFormat('de-DE', { maximumSignificantDigits: 6 });
+const priceFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumSignificantDigits: 6 });
 
 /** Ein Bereich mit seinen Positionen. Eigene Einträge lassen sich ändern, bei Wertpapieren der Kurs. */
 @Component({
@@ -30,7 +30,7 @@ export class WealthGroup {
 
   protected readonly eur = formatEur;
   protected readonly info = computed(() => classInfo(this.group().class));
-  protected readonly quoting = signal<WealthPosition | null>(null);
+  protected readonly quoting = signal<string | null>(null);
   protected readonly price = signal('');
   protected readonly parsedPrice = computed(() => parseAmount(this.price()));
 
@@ -40,9 +40,12 @@ export class WealthGroup {
   /** Centbeträge und Positionen ohne bekannte Menge, eingeklappt. */
   protected readonly minor = computed(() => this.rows().filter((r) => r.minor));
 
+  /** Die Positionen entstehen mit jedem Kurs neu, das offene Eingabefeld soll stehen bleiben. */
+  protected readonly key = (p: WealthPosition): string => `${p.assetId}/${p.accountId}`;
+
   protected startQuote(p: WealthPosition): void {
     this.price.set('');
-    this.quoting.set(p);
+    this.quoting.set(this.key(p));
   }
 
   protected submitQuote(p: WealthPosition): void {
@@ -66,6 +69,7 @@ function detail(p: WealthPosition): string {
 }
 
 function dateNote(p: WealthPosition): string {
+  if (p.class === 'Securities' && p.coin) return `Kurs geschätzt aus dem aktuellen ${p.coin}-Kurs`;
   if (!p.valuedOn) return '';
   return p.basis === 'Manual' ? `Wert vom ${formatDay(p.valuedOn)}` : `Kurs vom ${formatDay(p.valuedOn)}`;
 }

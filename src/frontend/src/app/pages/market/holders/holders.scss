@@ -1,0 +1,15 @@
+:host { display: block; margin: 24px 0; }
+h3 { margin: 0 0 4px; font: var(--mat-sys-title-medium); }
+p { margin: 0 0 12px; max-width: 80ch; }
+.table-wrap { margin-bottom: 12px; }
+table { max-width: 720px; }
+.name { display: block; }
+.track { display: block; width: 100px; height: 4px; margin: 4px 0 0 auto; border-radius: 2px; background: var(--mat-sys-surface-container-highest); }
+.track span { display: block; height: 100%; border-radius: 2px; background: var(--ks-c1); }
+.up { color: var(--ks-high); }
+.down { color: var(--ks-low); }
+a { color: inherit; }
+@media (max-width: 600px) {
+  .track { width: 60px; }
+  table.data th, table.data td { white-space: normal; }
+}

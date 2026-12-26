@@ -1,0 +1,9 @@
+.badge { display: inline-flex; align-items: center; gap: 6px; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); font-variant-numeric: tabular-nums; white-space: pre; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mat-sys-outline); }
+.live .dot { background: var(--ks-ok); animation: pulse 2s ease-out infinite; }
+.live strong { color: var(--ks-ok); }
+@keyframes pulse {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ks-ok) 60%, transparent); }
+  to { box-shadow: 0 0 0 8px transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .live .dot { animation: none; } }

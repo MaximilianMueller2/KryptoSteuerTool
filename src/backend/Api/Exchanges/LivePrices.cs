@@ -16,41 +16,71 @@ public sealed record LivePriceList(DateTimeOffset? AtUtc, IReadOnlyDictionary<st
 public interface ILivePriceSource
 {
     Task<LivePriceList> GetAsync(CancellationToken cancellationToken);
+
+    /// <summary>Wie oben, sucht aber für diese Coins auch dann einen Kurs, wenn die angebundenen Börsen sie nicht mehr handeln.</summary>
+    Task<LivePriceList> GetAsync(IReadOnlyCollection<string> wanted, CancellationToken cancellationToken) => GetAsync(cancellationToken);
 }
 
 /// <summary>
 /// Aktuelle Kurse aus den öffentlichen Kurslisten von Bitvavo (in Euro) und Bitget (in USDT, für Coins, die Bitvavo nicht führt). Nur für die Anzeige
 /// „ungefährer Wert“; für die Steuer gelten ausschließlich die gespeicherten Kurse mit Quelle. Es werden keine Angaben des Nutzers übertragen.
 /// </summary>
-public sealed class ExchangeLivePrices(IHttpClientFactory httpClients, TimeProvider clock, ILogger<ExchangeLivePrices> logger) : ILivePriceSource
+public sealed class ExchangeLivePrices(IHttpClientFactory httpClients, ContractPrices contracts, TimeProvider clock, ILogger<ExchangeLivePrices> logger) : ILivePriceSource
 {
-    private static readonly TimeSpan CacheTime = TimeSpan.FromMinutes(1);
-    private static readonly IReadOnlyDictionary<string, decimal> None = new Dictionary<string, decimal>();
-    private LivePriceList _last = LivePriceList.Empty;
+    /// <summary>So lange gilt bei einer Störung der letzte Stand weiter.</summary>
+    private static readonly TimeSpan MaxStale = TimeSpan.FromMinutes(5);
 
-    public async Task<LivePriceList> GetAsync(CancellationToken cancellationToken)
+    /// <summary>Kursliste einer Börse; gleichzeitige Anfragen teilen sich einen Abruf.</summary>
+    private sealed class Feed(string client, string url, TimeSpan age, Func<string, IReadOnlyDictionary<string, decimal>> parse)
     {
-        if (_last.AtUtc is { } at && clock.GetUtcNow() - at < CacheTime) return _last;
-        var bitvavo = LoadAsync(BitvavoClientFactory.HttpClientName, "/v2/ticker/price", ParseBitvavo, cancellationToken);
-        var bitget = LoadAsync(BitgetClientFactory.HttpClientName, "/api/v2/spot/market/tickers", ParseBitget, cancellationToken);
-        var (eur, usdt) = (await bitvavo, await bitget);
-        if (eur is null) return LivePriceList.Empty;
-        return _last = new LivePriceList(clock.GetUtcNow(), Merge(eur, usdt ?? None));
+        public string Client => client;
+        public string Url => url;
+        public TimeSpan Age => age;
+        public Func<string, IReadOnlyDictionary<string, decimal>> Parse => parse;
+        public SemaphoreSlim Gate { get; } = new(1, 1);
+        public DateTimeOffset? CheckedAt { get; set; }
+        public DateTimeOffset? At { get; set; }
+        public IReadOnlyDictionary<string, decimal>? Prices { get; set; }
     }
 
-    private async Task<IReadOnlyDictionary<string, decimal>?> LoadAsync(
-        string client, string url, Func<string, IReadOnlyDictionary<string, decimal>> parse, CancellationToken cancellationToken)
+    private readonly Feed _bitvavo = new(BitvavoClientFactory.HttpClientName, "/v2/ticker/price", TimeSpan.FromSeconds(2.5), ParseBitvavo);
+    // Diese Liste ist rund ein Megabyte groß und nur für seltene Coins nötig.
+    private readonly Feed _bitget = new(BitgetClientFactory.HttpClientName, "/api/v2/spot/market/tickers", TimeSpan.FromSeconds(15), ParseBitget);
+
+    public Task<LivePriceList> GetAsync(CancellationToken cancellationToken) => GetAsync([], cancellationToken);
+
+    public async Task<LivePriceList> GetAsync(IReadOnlyCollection<string> wanted, CancellationToken cancellationToken)
     {
+        await Task.WhenAll(UpdateAsync(_bitvavo, cancellationToken), UpdateAsync(_bitget, cancellationToken));
+        if (_bitvavo is not { At: { } at, Prices: { } eur } || clock.GetUtcNow() - at > MaxStale) return LivePriceList.Empty;
+        var merged = Merge(eur, _bitget.At is { } b && clock.GetUtcNow() - b <= MaxStale ? _bitget.Prices! : new Dictionary<string, decimal>());
+        var missing = wanted.Select(w => w.ToUpperInvariant()).Where(w => w != "EUR" && !merged.ContainsKey(w)).Distinct().ToList();
+        if (missing.Count == 0) return new LivePriceList(at, merged);
+        var all = new Dictionary<string, decimal>(merged, StringComparer.OrdinalIgnoreCase);
+        foreach (var symbol in missing)
+            if (await contracts.FindAsync(symbol, cancellationToken) is { } price) all[symbol] = price;
+        return new LivePriceList(at, all);
+    }
+
+    private async Task UpdateAsync(Feed feed, CancellationToken cancellationToken)
+    {
+        await feed.Gate.WaitAsync(cancellationToken);
         try
         {
-            using var http = httpClients.CreateClient(client);
+            if (feed.CheckedAt is { } last && clock.GetUtcNow() - last < feed.Age) return;
+            using var http = httpClients.CreateClient(feed.Client);
             http.Timeout = TimeSpan.FromSeconds(10);
-            return parse(await http.GetStringAsync(url, cancellationToken));
+            feed.Prices = feed.Parse(await http.GetStringAsync(feed.Url, cancellationToken));
+            feed.At = clock.GetUtcNow();
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested && ex is HttpRequestException or TaskCanceledException or JsonException)
         {
-            logger.LogWarning("Aktuelle Kurse von {Client} nicht abrufbar: {Message}", client, ex.Message);
-            return null;
+            logger.LogWarning("Aktuelle Kurse von {Client} nicht abrufbar: {Message}", feed.Client, ex.Message);
+        }
+        finally
+        {
+            if (!cancellationToken.IsCancellationRequested) feed.CheckedAt = clock.GetUtcNow();
+            feed.Gate.Release();
         }
     }
 

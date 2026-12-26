@@ -1,6 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { BitcoinView } from '../../../core/api/bitcoin-api';
 import { formatNumber } from '../../../core/charts/scales';
+import { smooth } from '../../../core/charts/cycles';
 import { TimeChart } from '../../../core/charts/time-chart/time-chart';
 import { ChartCard } from '../chart-card/chart-card';
 import { START_DAYS, align, fearLabel, indexOf } from '../bitcoin-readings';
@@ -30,6 +31,11 @@ export class FearGreed {
       return hit ? [{ name: b.name, value: hit.value }] : [];
     }));
   protected readonly lines = computed(() => [{ name: 'Fear & Greed', color: 'var(--ks-c1)', values: align(this.view(), this.values()), width: 1.5 }]);
+  /** Einzelne Tage springen zu stark, um vier Linien zu vergleichen. */
+  protected readonly overlay = computed(() => ({
+    name: 'Fear & Greed, Durchschnitt über 30 Tage', values: smooth(align(this.view(), this.values()), 30), start: this.view().start!, marks: this.view(), format: this.format, domain: this.domain,
+    guides: this.guides,
+  }));
   // Den Index gibt es erst seit 2018; davor bliebe das Schaubild leer.
   protected readonly first = computed(() => Math.max(0, indexOf(this.view(), this.values()[0].day)));
   protected readonly days = START_DAYS;

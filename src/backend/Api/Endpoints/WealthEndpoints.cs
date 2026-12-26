@@ -1,3 +1,4 @@
+using KryptoSteuer.Api.Exchanges;
 using KryptoSteuer.Api.Wealth;
 using KryptoSteuer.Application.Accounts;
 using KryptoSteuer.Application.Wealth;
@@ -13,6 +14,7 @@ public sealed record SaveQuoteRequest(decimal EurPrice);
 public static class WealthEndpoints
 {
     private const decimal MaxValue = 1_000_000_000_000m;
+    private const int MaxSymbols = 300;
 
     public static IEndpointRouteBuilder MapWealthEndpoints(this IEndpointRouteBuilder app)
     {
@@ -20,6 +22,15 @@ public static class WealthEndpoints
 
         group.MapGet("", async (WealthService wealth, CancellationToken cancellationToken) => Results.Ok(await wealth.GetAsync(cancellationToken)))
             .WithName("Wealth").WithSummary("Alle Besitztümer mit aktuellem Wert und Verlauf; hält den heutigen Stand fest").Produces<WealthView>();
+
+        // Kurse allein, damit die offene Seite im Sekundentakt mitläuft, ohne Kontostände und Steuerlogik neu zu laden.
+        app.MapGet("/api/prices/live", async (string symbols, ILivePriceSource prices, CancellationToken cancellationToken) =>
+            {
+                var wanted = symbols.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxSymbols).ToList();
+                var list = await prices.GetAsync(wanted, cancellationToken);
+                return Results.Ok(new LivePriceList(list.AtUtc, wanted.Where(w => list.Of(w) is not null).ToDictionary(w => w.ToUpperInvariant(), w => list.Of(w)!.Value)));
+            })
+            .WithTags("Kurse").WithName("LivePrices").WithSummary("Aktuelle Euro-Kurse dieser Coins (nur Anzeige); Coins ohne Kurs fehlen in der Antwort").Produces<LivePriceList>();
 
         group.MapPost("/possessions", (SavePossessionRequest request, IWealthStore store, IAccountRepository accounts, TimeProvider clock, CancellationToken cancellationToken) =>
                 SaveAsync(Guid.NewGuid(), request, store, accounts, clock, cancellationToken))

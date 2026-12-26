@@ -9,12 +9,14 @@ export interface CycleExtreme { day: string; price: number; isTop: boolean; conf
 
 export type LineName = 'day50' | 'day200' | 'week200' | 'week20' | 'week21' | 'year2' | 'year2x5' | 'pi111' | 'pi350x2' | 'strength';
 
+export interface BitcoinPrice { usd: number; eur: number | null; change24h: number | null; atUtc: string }
+
 export interface BitcoinView {
   /** Tag des ersten Kurses; danach folgt jeder Kalendertag. */
   start: string | null;
   closes: number[];
   filledDays: number;
-  price: { usd: number; eur: number | null; change24h: number | null; atUtc: string } | null;
+  price: BitcoinPrice | null;
   lines: Record<LineName, (number | null)[]>;
   /** log10(Kurs) = intercept + slope · log10(Tage seit 09.01.2009); edges sind die Bandgrenzen dazu. */
   rainbow: { slope: number; intercept: number; edges: number[] } | null;
@@ -50,6 +52,11 @@ export class BitcoinApi {
   /** Lädt fällige Marktdaten nach und liefert den neuen Stand. */
   refresh(): Observable<BitcoinView> {
     return this.http.post<BitcoinView>('/api/bitcoin/refresh', {});
+  }
+
+  /** Nur der aktuelle Kurs, für die laufende Anzeige. */
+  price(): Observable<BitcoinPrice | null> {
+    return this.http.get<BitcoinPrice | null>('/api/bitcoin/price');
   }
 
   /** `null`, wenn die Börse zu wenig Daten liefert. */

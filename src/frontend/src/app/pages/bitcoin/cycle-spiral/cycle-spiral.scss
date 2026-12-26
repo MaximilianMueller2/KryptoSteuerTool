@@ -1,33 +1,42 @@
 @use 'sass:list';
 
-// Bär (0) über Übergang (4) bis Bulle (8); beide Enden dunkler als die Mitte, damit die Richtung auch ohne Rot-Grün-Unterscheidung erkennbar bleibt.
+// Schwach (0) bis stark (8); beide Enden dunkler als die Mitte, damit die Richtung auch ohne Rot-Grün-Unterscheidung erkennbar bleibt.
 $light: #7d1414, #a8321f, #c95c2c, #dd8b35, #dfb53c, #a9b545, #6aa552, #2b8c5c, #0b6350;
 $dark: #c23a34, #d4553f, #e07a45, #e8a04c, #ecc75a, #bccb5e, #84c06c, #46b98a, #22a98d;
 
 :host { display: block; }
-.wrap { position: relative; max-width: 760px; margin: 0 auto; }
+.wrap { position: relative; max-width: 680px; margin: 0 auto; }
 svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; }
 svg:focus-visible { outline: 2px solid var(--mat-sys-primary); border-radius: 12px; }
 .ring, .spoke { fill: none; stroke: var(--mat-sys-outline-variant); stroke-width: 1.5; }
-.spoke { opacity: 0.6; }
-.spoke.main, .rim { opacity: 1; stroke: var(--mat-sys-outline); fill: none; }
+.rim { stroke: var(--mat-sys-outline); fill: none; }
+.sector { fill: color-mix(in srgb, var(--mat-sys-primary) 9%, transparent); }
 .guide { fill: none; }
 .window { fill: color-mix(in srgb, var(--ks-low) 16%, transparent); }
-.line { fill: none; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+.line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.turn { stroke-width: 6; opacity: 0.6; transition: opacity 0.2s; }
+.turn.current, .turn.on { stroke-width: 11; opacity: 1; }
+.turn.off { stroke-width: 6; opacity: 0.18; }
 .sx { stroke: var(--mat-sys-outline); }
 @for $i from 1 through 9 {
   .s#{$i - 1} { --s: light-dark(#{list.nth($light, $i)}, #{list.nth($dark, $i)}); stroke: var(--s); }
 }
-text { font-family: Roboto, sans-serif; text-anchor: middle; fill: var(--mat-sys-on-surface-variant); }
-.year { font-size: 19px; }
-.phase { font-size: 27px; font-weight: 500; letter-spacing: 0.04em; fill: var(--mat-sys-on-surface); }
-.price, .extreme-label { font-size: 18px; paint-order: stroke; stroke: var(--mat-sys-surface-container); stroke-width: 6px; stroke-linejoin: round; }
+text { font-family: Roboto, sans-serif; fill: var(--mat-sys-on-surface-variant); }
+.year, .quarter, .price { text-anchor: middle; }
+.year { font-size: 20px; }
+.quarter { font-size: 28px; font-weight: 500; fill: var(--mat-sys-on-surface); }
+.quarter.current { font-weight: 700; fill: var(--mat-sys-primary); }
+.price, .extreme-label, .now-label { font-size: 18px; paint-order: stroke; stroke: var(--mat-sys-surface-container); stroke-width: 6px; stroke-linejoin: round; }
 .extreme-label { font-size: 21px; font-weight: 700; fill: var(--mat-sys-on-surface); }
 .extreme { fill: var(--ks-low); stroke: var(--mat-sys-surface-container); stroke-width: 4; }
 .extreme.top { fill: var(--ks-high); }
 .extreme.open { fill: var(--mat-sys-surface-container); stroke: var(--ks-low); stroke-width: 6; }
 .extreme.top.open { stroke: var(--ks-high); }
 .now, .hover { fill: var(--mat-sys-on-surface); stroke: var(--mat-sys-surface-container); stroke-width: 3; }
+.now-label { font-size: 26px; font-weight: 700; fill: var(--mat-sys-on-surface); font-variant-numeric: tabular-nums; }
+.pulse { fill: var(--mat-sys-on-surface); transform-box: fill-box; transform-origin: center; animation: pulse 2s ease-out infinite; pointer-events: none; }
+@keyframes pulse { from { transform: scale(1); opacity: 0.5; } to { transform: scale(3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pulse { display: none; } }
 .tip {
   position: absolute; transform: translate(14px, -50%); pointer-events: none; padding: 8px 12px; border-radius: 8px; white-space: nowrap;
   background: var(--mat-sys-surface-container-highest); box-shadow: var(--mat-sys-level2); font: var(--mat-sys-body-small);
@@ -43,10 +52,13 @@ text { font-family: Roboto, sans-serif; text-anchor: middle; fill: var(--mat-sys
 .dot.open { background: none; border: 3px solid var(--mat-sys-on-surface-variant); }
 .dot.now { background: var(--mat-sys-on-surface); width: 10px; height: 10px; }
 .dot.window { border-radius: 3px; background: color-mix(in srgb, var(--ks-low) 25%, transparent); }
+.turns { display: block; margin-bottom: 8px; }
 @media (max-width: 600px) {
-  .phase { font-size: 34px; }
-  .year { font-size: 25px; }
+  .quarter { font-size: 36px; }
+  .year { font-size: 26px; }
+  .now-label { font-size: 36px; }
   .price { font-size: 24px; }
   .extreme-label { font-size: 28px; }
-  .line { stroke-width: 11; }
+  .turn { stroke-width: 8; }
+  .turn.current, .turn.on { stroke-width: 14; }
 }

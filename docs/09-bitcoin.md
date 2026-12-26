@@ -10,7 +10,7 @@ Alle Quellen sind öffentlich und ohne Anmeldung. Abgefragt werden nur Marktdate
 | Daten | Quelle | Aktualität | Einstellung |
 |---|---|---|---|
 | Tageskurse seit 18.07.2010 (USD) | Coin Metrics Community, `community-api.coinmetrics.io` | bis zum Vortag, alle 3 Stunden | `Bitcoin:CoinMetricsUrl` |
-| laufender Tag, Kurs in USD und EUR, 24 Stunden | Binance Spot, `data-api.binance.vision` (USDT gilt als USD) | jede Minute, solange die Seite offen ist | `Bitcoin:BinanceUrl` |
+| laufender Tag, Kurs in USD und EUR, 24 Stunden | Binance Spot, `data-api.binance.vision` (USDT gilt als USD) | Kurs alle 2 Sekunden, laufender Tag jede Minute, solange die Seite offen und sichtbar ist | `Bitcoin:BinanceUrl` |
 | Fear & Greed seit 01.02.2018 | `api.alternative.me` (Quellenangabe am Schaubild ist Nutzungsbedingung) | alle 30 Minuten, der Index selbst ändert sich täglich | `Bitcoin:FearGreedUrl` |
 | US-Leitzins (Obergrenze, `DFEDTARU`) seit 16.12.2008 | FRED, `fred.stlouisfed.org` | alle 3 Stunden | `Bitcoin:FredUrl` |
 | offene Futures je Stunde, 29 Tage | OKX, `www.okx.com` (BTC-USDT-SWAP) | alle 15 Minuten | `Bitcoin:OkxUrl` |
@@ -24,11 +24,15 @@ Coin Metrics stellt die Community-Daten für die nicht kommerzielle Nutzung bere
 
 Reine Funktionen über Tagesschlusskurse (UTC). Hier wird mit `double` gerechnet, weil es um Logarithmen und Regressionen für Schaubilder geht, nicht um Geldbeträge.
 
-- **Spirale:** Winkel = Zeit seit 01.01.2009, eine Umdrehung = 1.461 Tage; Radius = Logarithmus des Kurses. **Farbe** (Bulle/Bär): Abstand des Kurses zum 155-Tage-Durchschnitt, geteilt durch die
+- **Spirale:** Winkel = Zeit seit 01.01.2009, eine Umdrehung = 1.461 Tage; Radius = Logarithmus des Kurses. Jedes Viertel ist ein Kalenderjahr: Hoch, Rückgang,
+  Erholung, Halving. Darunter steht die Kursveränderung je Jahr. Der laufende Zyklus ist kräftig gezeichnet, jeder andere lässt sich hervorheben. **Farbe** (schwach/stark): Abstand des Kurses zum 155-Tage-Durchschnitt, geteilt durch die
   übliche Schwankung dieses Abstands in den letzten vier Jahren, begrenzt auf ±2. Das nähert den Einstandskurs der Kurzzeithalter an; der echte On-Chain-Wert ist nur kostenpflichtig zu haben.
 - **Hochs und Tiefs:** Ein Hoch ist bestätigt nach einem Rückgang von 75 %, ein Tief nach einem Anstieg auf das 2,5-Fache. Liegt der Kurs mindestens 30 % unter dem letzten Hoch, gelten Hoch
   und tiefster Kurs seitdem als **vorläufig** (offene Punkte).
-- **Zyklustheorie:** kleinster und größter Abstand Halving → Hoch und Hoch → Tief der bestätigten Zyklen ab 2012, fortgeschrieben. Drei Zyklen sind wenig Daten; das Fenster ist keine Prognose.
+- **Zyklustheorie:** kleinster und größter Abstand Halving → Hoch und Hoch → Tief der bestätigten Zyklen ab 2012, fortgeschrieben. Drei Zyklen sind wenig Daten; der Zeitraum ist keine Prognose.
+- **Zyklen übereinander** (`core/charts/cycles.ts`, `cycle-overlay`): Jeder Indikator mit Werten aus mindestens zwei Zyklen lässt sich von „Verlauf“ auf „Zyklen übereinander“ umschalten, ab Halving, Tief
+  oder Hoch. Verglichen werden die letzten vier Zyklen. Schaubilder, in denen Kurse mit einem Durchschnitt verglichen werden, zeigen dann den Abstand, weil Kurse aus verschiedenen Jahren in Dollar
+  nicht vergleichbar sind; Fear & Greed ist über 30 Tage geglättet.
 - **Rainbow:** Regression `log10(Kurs) = a + b · log10(Tage seit 09.01.2009)` über alle Tage, neun gleich hohe Bänder zwischen dem 1. und 99. Perzentil der Abweichung. Die Bänder sind selbst
   berechnet und weichen von anderen Rainbow Charts ab.
 - **Durchschnitte:** 50 und 200 Tage, 200 Wochen (1.400 Tage); Bullenmarkt-Band aus 20 Wochen (einfach, 140 Tage) und 21 Wochen (exponentiell, 147 Tage); 2-Year MA Multiplier (730 Tage, × 5);
@@ -40,7 +44,7 @@ Reine Funktionen über Tagesschlusskurse (UTC). Hier wird mit `double` gerechnet
 
 ## API
 
-`GET /api/bitcoin` (gespeicherter Stand), `POST /api/bitcoin/refresh` (Fälliges nachladen), `GET /api/bitcoin/liquidations`.
+`GET /api/bitcoin` (gespeicherter Stand), `GET /api/bitcoin/price` (nur der laufende Kurs, `204` ohne Kurs), `POST /api/bitcoin/refresh` (Fälliges nachladen), `GET /api/bitcoin/liquidations`.
 
 ## Jährlich prüfen
 
