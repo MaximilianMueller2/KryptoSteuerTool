@@ -7,10 +7,11 @@ import { KsApi, errorMessage } from '../../../../core/api/ks-api';
 import { OverviewStore } from '../../../../core/stores/overview-store';
 import { Account, ReviewItem, ReviewList } from '../../../../core/api/models';
 import { FilingDraft } from '../../filing-draft';
+import { MissingCoins } from './missing-coins/missing-coins';
 import { MissingPrice } from './missing-price/missing-price';
 import { OpeningList } from './opening-list/opening-list';
 import { OpeningQuestion } from './opening-question/opening-question';
-import { BLOCKED, KINDS, OTHER } from './review-kinds';
+import { BLOCKED, KINDS, OPENING_KINDS, OTHER } from './review-kinds';
 import { TransferQuestion } from './transfer-question/transfer-question';
 
 /**
@@ -19,7 +20,7 @@ import { TransferQuestion } from './transfer-question/transfer-question';
  */
 @Component({
   selector: 'ks-review-step',
-  imports: [MatButtonModule, MatIconModule, MatProgressBarModule, MissingPrice, OpeningList, OpeningQuestion, TransferQuestion],
+  imports: [MatButtonModule, MatIconModule, MatProgressBarModule, MissingCoins, MissingPrice, OpeningList, OpeningQuestion, TransferQuestion],
   templateUrl: './review-step.html',
   styleUrl: './review-step.scss',
 })
@@ -76,7 +77,7 @@ export class ReviewStep {
   }
 
   private needsPrices(list: ReviewList | null): boolean {
-    return !!list?.open.some((i) => i.kind === 'MissingPrice' || (i.kind === 'UnknownAcquisition' && !i.estimateEur));
+    return !!list?.open.some((i) => i.kind === 'MissingPrice' || (OPENING_KINDS.includes(i.kind) && !i.estimateEur));
   }
 
   /** Eine Frage ist beantwortet: neu rechnen und die Startseite auffrischen. */
@@ -141,19 +142,24 @@ export class ReviewStep {
   }
 
   protected shortMessage(message: string): string {
-    return message.replace(/^Buchung zur Prüfung: /, '');
+    return message.replace(/^Buchung zur Prüfung: /, '').replace(/ Kaufdatum und Kaufpreis fehlen\. Es wird nie 0 EUR angenommen\.$/, '');
   }
 
   protected accountName(id: string): string {
     return this.accounts().find((a) => a.id === id)?.name ?? id.slice(0, 8);
   }
 
+  /** Der Befund erklärt selbst, was passiert ist; die Erklärung steht dann offen da. */
+  protected explained(item: ReviewItem): boolean {
+    return item.kind === 'UnknownInflow' || item.actions.includes('acknowledge');
+  }
+
   protected estimable(items: ReviewItem[]): ReviewItem[] {
-    return items.filter((i) => i.estimateEur && i.accountId && i.assetId);
+    return items.filter((i) => i.estimateEur && i.accountId && i.assetId && i.atUtc);
   }
 
   protected takeAll(items: ReviewItem[]): void {
-    this.act(forkJoin(this.estimable(items).map((i) => this.api.decideOpening(i.accountId!, i.assetId!, {}))));
+    this.act(forkJoin(this.estimable(items).map((i) => this.api.decideOpening(i.accountId!, i.assetId!, i.atUtc!, {}))));
   }
 
   protected acknowledge(item: ReviewItem): void {

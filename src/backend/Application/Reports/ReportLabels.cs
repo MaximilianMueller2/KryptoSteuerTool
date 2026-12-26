@@ -36,10 +36,20 @@ public static class ReportLabels
         _ => k.ToString(),
     };
 
-    public static string Opening(OpeningRecord o, bool automatic) => o.Purchase switch
+    public static string Opening(OpeningRecord o, bool automatic) => o.Origin switch
+    {
+        OpeningOrigin.MissingRows => "Bestand steigt laut Datei ohne Buchung. ",
+        OpeningOrigin.OtherArea => "Umbuchung aus einem Bereich der Plattform, der nicht im Export steht. ",
+        OpeningOrigin.ReviewedBooking => "Zugang aus einer Buchung ohne Gegenbuchung. ",
+        OpeningOrigin.Unexplained => "Herkunft in den Daten nicht erkennbar. ",
+        _ => "",
+    } + Basis(o, automatic);
+
+    private static string Basis(OpeningRecord o, bool automatic) => o.Purchase switch
     {
         { AcquiredAtUtc: not null, CostEur: not null } => "Kaufdatum und Kaufpreis laut Angabe des Steuerpflichtigen",
         { AcquiredAtUtc: not null } => $"Kaufdatum laut Angabe des Steuerpflichtigen; Kosten: {o.PriceSource}",
+        { CostEur: 0 } => "Kein Kaufbeleg: Anschaffungskosten 0 EUR (ungünstigste Annahme)",
         { CostEur: not null } => "Kaufpreis laut Angabe des Steuerpflichtigen; Kaufdatum unbekannt, angesetzt mit dem ersten Nachweis",
         _ when automatic => $"USD-Stablecoin, Wert am ersten Nachweis: {o.PriceSource}",
         _ => $"Schätzung: Wert am ersten Nachweis; {o.PriceSource}",

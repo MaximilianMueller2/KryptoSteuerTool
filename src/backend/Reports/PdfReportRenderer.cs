@@ -278,7 +278,7 @@ public static class PdfReportRenderer
 
                     if (d.OpeningRows.Count > 0)
                     {
-                        col.Item().PaddingTop(12).Text("Anfangsbestände ohne Kaufbeleg").FontSize(16).Bold();
+                        col.Item().PaddingTop(12).Text("Bestände ohne Kaufbeleg").FontSize(16).Bold();
                         col.Item().Text(ReportFormat.OpeningNote).FontSize(8).Italic();
                         col.Item().Element(e => Table(e, ["Konto", "Asset", "Menge", "Erster Nachweis", "Angesetztes Kaufdatum", "Kosten EUR", "Grundlage"],
                             [1.2f, 0.6f, 1.1f, 0.9f, 1.1f, 0.9f, 4f],
@@ -378,7 +378,7 @@ public static class PdfReportRenderer
         yield return "Bestand zum 31.12.";
         yield return "Transfers zwischen eigenen Konten";
         yield return "Bestandsentwicklung";
-        if (d.OpeningRows.Count > 0) yield return "Anfangsbestände ohne Kaufbeleg";
+        if (d.OpeningRows.Count > 0) yield return "Bestände ohne Kaufbeleg";
         yield return "Nicht-Krypto-Buchungen (getrennt, nicht Teil der Berechnung)";
         if (!scoped) yield return "Kursnachweis";
         yield return "Korrekturen und Entscheidungen";

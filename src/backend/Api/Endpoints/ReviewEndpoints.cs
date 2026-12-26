@@ -55,11 +55,11 @@ public static class ReviewEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
         group.MapPut("/openings/{accountId:guid}/{assetId:guid}", async (
-                Guid accountId, Guid assetId, OpeningRequest request, ReviewService service, CancellationToken cancellationToken) =>
+                Guid accountId, Guid assetId, DateTimeOffset? heldAt, OpeningRequest request, ReviewService service, CancellationToken cancellationToken) =>
             {
                 try
                 {
-                    await service.DecideOpeningAsync(accountId, assetId, request.AcquiredOn, request.CostEur, request.Note, cancellationToken);
+                    await service.DecideOpeningAsync(accountId, assetId, heldAt?.ToUniversalTime(), request.AcquiredOn, request.CostEur, request.Note, cancellationToken);
                     return Results.NoContent();
                 }
                 catch (ReviewException ex)
@@ -68,13 +68,13 @@ public static class ReviewEndpoints
                 }
             })
             .WithName("DecideOpening")
-            .WithSummary("Kaufdatum und Kaufpreis eines Anfangsbestands festlegen; ohne Angaben gilt der Kurs des ersten bekannten Tags")
+            .WithSummary("Kaufdatum und Kaufpreis von Coins ohne Kauf in den Daten festlegen (heldAt: welcher Bestand); ohne Angaben gilt der Kurs des ersten bekannten Tags")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
         group.MapDelete("/openings/{accountId:guid}/{assetId:guid}", async (
-                Guid accountId, Guid assetId, ReviewService service, CancellationToken cancellationToken) =>
-                await service.RevokeOpeningAsync(accountId, assetId, cancellationToken) ? Results.NoContent() : Results.NotFound())
+                Guid accountId, Guid assetId, DateTimeOffset? heldAt, ReviewService service, CancellationToken cancellationToken) =>
+                await service.RevokeOpeningAsync(accountId, assetId, heldAt?.ToUniversalTime(), cancellationToken) ? Results.NoContent() : Results.NotFound())
             .WithName("RevokeOpening")
             .WithSummary("Angabe zu einem Anfangsbestand zurücknehmen (mit Audit-Eintrag)")
             .Produces(StatusCodes.Status204NoContent)

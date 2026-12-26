@@ -35,7 +35,7 @@ export class OpeningList {
   protected revoke(o: Opening): void {
     this.busy.set(true);
     this.error.set(null);
-    this.api.revokeOpening(o.accountId, o.assetId).subscribe({
+    this.api.revokeOpening(o.accountId, o.assetId, o.heldAtUtc).subscribe({
       next: () => {
         this.busy.set(false);
         this.changed.emit();
