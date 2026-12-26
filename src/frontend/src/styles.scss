@@ -258,6 +258,25 @@ table.data {
   }
 }
 
+// Tabellen, die auch auf dem Handy ohne seitliches Schieben passen.
+@media (max-width: 600px) {
+  table.data.narrow {
+    th,
+    td {
+      padding: 8px 4px;
+      white-space: normal;
+    }
+
+    .optional {
+      display: none;
+    }
+
+    .name {
+      display: block;
+    }
+  }
+}
+
 // ---- Schrittleiste (Krypto prüfen, Steuererklärung) ----
 
 .stepper {

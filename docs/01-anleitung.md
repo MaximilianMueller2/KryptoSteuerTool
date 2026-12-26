@@ -167,6 +167,9 @@ Der Reiter sammelt, was gerade auf Bitcoin wirkt: Käufe großer Anleger, Zinsen
 „Günstig“ und „ungünstig“ geben wieder, wie ein Wert üblicherweise gelesen wird. „Was bedeutet das?“ erklärt ihn und sagt, wie es Bitcoin früher in ähnlicher Lage erging.
 „Schaubilder anzeigen“ öffnet die Verläufe. Beim ersten Öffnen lädt die App viele Jahre an Daten, das dauert etwa eine Minute. Quellen, Grenzwerte und Rechenweg: `docs/11-markt.md`.
 
+Unter **Prognose** steht, wie weit der Kurs in 30, 90 und 365 Tagen wahrscheinlich läuft, dazu Elliott-Wellen und Chartmuster. Bei jeder Methode siehst du, wie oft sie bisher richtig lag.
+Niemand kennt den künftigen Kurs; die Seite ersetzt keine eigene Entscheidung. Rechenweg: `docs/12-prognose.md`.
+
 ## Wenn etwas nicht stimmt
 
 | Beobachtung | Mögliche Ursache |

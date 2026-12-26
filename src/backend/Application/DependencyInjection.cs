@@ -29,6 +29,8 @@ public static class DependencyInjection
         services.AddScoped<TaxReturns.TaxReturnService>();
         services.AddSingleton<Bitcoin.BitcoinRefreshState>();
         services.AddScoped<Bitcoin.BitcoinService>();
+        services.AddSingleton<Bitcoin.ForecastCache>();
+        services.AddScoped<Bitcoin.ForecastService>();
         services.AddSingleton<Market.MarketState>();
         services.AddSingleton<Market.MarketRefresher>();
         services.AddScoped<Market.MarketService>();

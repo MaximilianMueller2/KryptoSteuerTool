@@ -1,0 +1,5 @@
+<h3>{{ heading() }}</h3>
+<p>{{ reading() }}</p>
+<p class="muted" data-testid="wave-record">{{ record() }}</p>
+<ks-time-chart [label]="'Elliott-Wellen, ' + heading()" [lines]="lines()" [marks]="marks()" [guides]="guides()" [start]="view().start" [first]="first()" [domain]="domain()" [log]="true" [height]="300"
+  [axisFormat]="axis" />
