@@ -280,7 +280,7 @@ export interface ReviewList {
   openings: Opening[];
 }
 
-/** Bestand, der vor dem ersten Export schon da war, und womit ihn die App ansetzt. */
+/** Coins ohne Kauf in den Daten (schon vor dem Export da oder später ohne Buchung dazugekommen) und womit die App sie ansetzt. */
 export interface Opening {
   accountId: string;
   account: string;
@@ -293,6 +293,7 @@ export interface Opening {
   /** Automatic: Stablecoin zum EZB-Kurs; Estimated: Kurs des ersten bekannten Tags übernommen; Stated: eigene Angabe. */
   basis: 'Automatic' | 'Estimated' | 'Stated';
   priceSource: string | null;
+  origin: 'BeforeExport' | 'MissingRows' | 'OtherArea' | 'ReviewedBooking' | 'Unexplained';
 }
 
 export interface OpeningAnswer {

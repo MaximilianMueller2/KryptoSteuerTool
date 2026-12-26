@@ -406,11 +406,14 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                         .HasPrecision(38, 18)
                         .HasColumnType("numeric(38,18)");
 
+                    b.Property<bool>("Unexplained")
+                        .HasColumnType("boolean");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AssetId");
 
-                    b.HasIndex("AccountId", "AssetId")
+                    b.HasIndex("AccountId", "AssetId", "HeldAtUtc")
                         .IsUnique();
 
                     b.ToTable("OpeningBalanceDecisions");

@@ -133,9 +133,15 @@ public static class TaxCalculator
                 Finding(FindingKind.UnmatchedTransferIn,
                     $"Eingang ohne Gegenstück ({Describe(tx)}): Anschaffungsdatum und -kosten sind unbekannt, es wird kein Lot angelegt (nie mit 0 EUR Kosten).", tx, AssetIdOf(tx));
 
-            foreach (var opening in input.Openings) SeedOpening(opening);
+            // Zugänge ohne Buchung zählen erst ab dem Zeitpunkt, zu dem sie nachweislich da waren.
+            var openings = new Queue<OpeningBalance>(input.Openings.Where(o => o.Origin != OpeningOrigin.Unexplained).OrderBy(o => o.HeldAtUtc));
             foreach (var tx in ordered)
+            {
+                while (openings.TryPeek(out var next) && next.HeldAtUtc <= tx.TimestampUtc) SeedOpening(openings.Dequeue());
                 Process(tx);
+            }
+
+            foreach (var opening in openings) SeedOpening(opening);
 
             foreach (var (asset, range) in _missingFuturesRates)
                 _findings.Add(new ReviewFinding(FindingKind.MissingPrice,
@@ -400,9 +406,10 @@ public static class TaxCalculator
             var asset = main.AssetId;
             var outTotal = match.OutQuantity;
             var inQty = match.InQuantity;
-            if (OpeningUnresolved(tx, asset)) return;
+            if (OpeningUnresolved(tx, asset, outTotal)) return;
             var pool = Pool(tx.AccountId, asset);
             var held = pool.Sum(l => l.Remaining);
+            if (held + Dust < outTotal) held = FillUnexplained(tx, asset, outTotal, held);
             if (held + Dust < outTotal)
             {
                 NegativeHolding(tx, asset, outTotal, held);
@@ -477,7 +484,7 @@ public static class TaxCalculator
         // ---- Anfangsbestand ----
 
         private readonly List<OpeningRecord> _openings = [];
-        private readonly Dictionary<(Guid Account, Guid Asset), OpeningBalance> _unresolvedOpenings = [];
+        private readonly List<OpeningBalance> _unresolvedOpenings = [];
 
         private void SeedOpening(OpeningBalance o)
         {
@@ -487,27 +494,68 @@ public static class TaxCalculator
             if (o.Purchase is null || (o.Purchase.CostEur ?? market?.Value) is not { } cost)
             {
                 // Erst fragen, wenn die Antwort gebraucht wird: beim ersten Abgang dieses Coins.
-                _unresolvedOpenings[(o.AccountId, o.AssetId)] = o;
+                _unresolvedOpenings.Add(o);
                 return;
             }
 
-            _openings.Add(new OpeningRecord(o.AccountId, o.AssetId, o.Quantity, o.HeldAtUtc, at, cost, o.Purchase, market?.Source));
-            AddLot(o.AccountId, o.AssetId, at, o.Quantity, cost, RegimeOf(o.AssetId, at), LotKind.Opening, Id("opening", o.AccountId, o.AssetId),
-                o.Purchase.IsEstimate ? "Anfangsbestand (geschätzt)" : "Anfangsbestand (eigene Angabe)");
+            _openings.Add(new OpeningRecord(o.AccountId, o.AssetId, o.Quantity, o.HeldAtUtc, at, cost, o.Purchase, market?.Source, o.Origin));
+            var first = o.Origin == OpeningOrigin.BeforeExport;
+            AddLot(o.AccountId, o.AssetId, at, o.Quantity, cost, RegimeOf(o.AssetId, at), LotKind.Opening,
+                first ? Id("opening", o.AccountId, o.AssetId) : Id("opening", o.AccountId, o.AssetId, o.HeldAtUtc.UtcTicks),
+                (first ? "Anfangsbestand" : "Zugang ohne Beleg") + (o.Purchase.IsEstimate ? " (geschätzt)" : " (eigene Angabe)"));
         }
 
-        /// <summary>Der Abgang verbraucht zuerst den Anfangsbestand. Ist dessen Kauf noch offen, wird das gemeldet und das Asset gestoppt.</summary>
-        private bool OpeningUnresolved(Transaction tx, Guid asset)
+        /// <summary>
+        /// Braucht der Abgang Coins, deren Kauf noch offen ist, wird das gemeldet und das Asset gestoppt. Ein Anfangsbestand kommt immer zuerst dran,
+        /// ein späterer Zugang erst, wenn die Coins davor nicht reichen.
+        /// </summary>
+        private bool OpeningUnresolved(Transaction tx, Guid asset, decimal quantity)
         {
-            if (!_unresolvedOpenings.Remove((tx.AccountId, asset), out var o)) return false;
+            var o = _unresolvedOpenings.Where(o => o.AccountId == tx.AccountId && o.AssetId == asset).OrderBy(o => o.HeldAtUtc).FirstOrDefault(o =>
+                o.Origin == OpeningOrigin.BeforeExport
+                || Pool(o.AccountId, asset).Where(l => l.AcquiredAtUtc < o.HeldAtUtc).Sum(l => l.Remaining) + Dust < quantity);
+            if (o is null) return false;
+            _unresolvedOpenings.Remove(o);
             if (o.Purchase is null)
-                Finding(FindingKind.UnknownAcquisition,
-                    $"{o.Quantity:0.##########} {Sym(asset)} lagen am {BerlinTime.DateOf(o.HeldAtUtc):yyyy-MM-dd} schon auf dem Konto; Kaufdatum und Kaufpreis fehlen. " +
-                    "Es wird nie 0 EUR angenommen.", tx, asset, o.HeldAtUtc, o.Quantity);
+                Finding(o.Origin == OpeningOrigin.BeforeExport ? FindingKind.UnknownAcquisition : FindingKind.UnknownInflow,
+                    $"{Reason(o)} Kaufdatum und Kaufpreis fehlen. Es wird nie 0 EUR angenommen.", tx, asset, o.HeldAtUtc, o.Quantity);
             else
                 MissingPrice(tx, asset, "Kauf des Anfangsbestands", o.Purchase.AcquiredAtUtc ?? o.HeldAtUtc, o.Quantity);
             Block(asset);
             return true;
+        }
+
+        private string Reason(OpeningBalance o)
+        {
+            var coins = $"{o.Quantity.ToString("0.########", German)} {Sym(o.AssetId)}";
+            var day = Day(o.HeldAtUtc);
+            return o.Origin switch
+            {
+                OpeningOrigin.MissingRows when o.AfterUtc is { } after => Day(after) == day
+                    ? $"Am {day} stieg der Bestand laut Datei um {coins}, ohne dass die Datei einen Kauf oder eine Einzahlung nennt."
+                    : $"Zwischen dem {Day(after)} und dem {day} stieg der Bestand laut Datei um {coins}, ohne dass die Datei einen Kauf oder eine Einzahlung nennt.",
+                OpeningOrigin.OtherArea => $"Am {day} kamen {coins} aus einem anderen Bereich der Plattform (z. B. Funding, Earn, Futures) in den Spot-Bereich. Wie sie dorthin kamen, steht nicht in der Datei.",
+                OpeningOrigin.ReviewedBooking => $"Am {day} kamen {coins} über eine Buchung dazu, die du nur als geprüft bestätigt hast. Ohne Kaufpreis zählen sie nicht mit.",
+                _ => $"{coins} lagen am {day} schon auf dem Konto.",
+            };
+        }
+
+        private static readonly System.Globalization.CultureInfo German = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+
+        private static string Day(DateTimeOffset at) => BerlinTime.DateOf(at).ToString("dd.MM.yyyy", German);
+
+        /// <summary>
+        /// Reicht der Bestand nicht, gilt für den fehlenden Rest die Angabe des Nutzers zu genau diesem Abgang. Taucht der Kauf später doch in einer Datei auf,
+        /// fehlt nichts mehr, und die Angabe bleibt ohne Wirkung.
+        /// </summary>
+        private decimal FillUnexplained(Transaction tx, Guid asset, decimal needed, decimal held)
+        {
+            var missing = needed - held;
+            var stated = input.Openings.FirstOrDefault(o => o.Origin == OpeningOrigin.Unexplained && o.AccountId == tx.AccountId && o.AssetId == asset
+                && o.HeldAtUtc == tx.TimestampUtc && o.Quantity + Dust >= missing);
+            if (stated?.Purchase is not { } purchase) return held;
+            SeedOpening(stated with { Quantity = missing, Purchase = purchase with { CostEur = purchase.CostEur * missing / stated.Quantity } });
+            return Pool(tx.AccountId, asset).Sum(l => l.Remaining);
         }
 
         // ---- Lots ----
@@ -548,9 +596,10 @@ public static class TaxCalculator
         /// <summary>Verbraucht Lots und erzeugt je Lot einen Disposal-Datensatz. Bei fehlendem Bestand wird nichts gebucht und das Asset gestoppt.</summary>
         private bool Dispose(Transaction tx, Guid account, Guid asset, decimal qty, decimal proceedsEur, decimal feeEur, string priceSource, string? note)
         {
-            if (OpeningUnresolved(tx, asset)) return false;
+            if (OpeningUnresolved(tx, asset, qty)) return false;
             var pool = Pool(account, asset);
             var held = pool.Sum(l => l.Remaining);
+            if (held + Dust < qty) held = FillUnexplained(tx, asset, qty, held);
             if (held + Dust < qty)
             {
                 NegativeHolding(tx, asset, qty, held);
@@ -603,9 +652,18 @@ public static class TaxCalculator
 
         private void NegativeHolding(Transaction tx, Guid asset, decimal needed, decimal held)
         {
-            Finding(FindingKind.NegativeHolding,
-                $"Negativer Bestand bei {Sym(asset)}: benötigt {needed:0.##########}, vorhanden {held:0.##########} ({Describe(tx)}). " +
-                "Vermutlich fehlt die Historie (Export, Transfer). Die Berechnung für dieses Asset wird gestoppt, es wird nicht mit 0 EUR Kosten weitergerechnet.", tx, asset);
+            // Fehlt zum angegebenen Kaufdatum nur der Kurs, ist genau das der offene Punkt.
+            if (_unresolvedOpenings.FirstOrDefault(o => o.Origin == OpeningOrigin.Unexplained && o.AccountId == tx.AccountId && o.AssetId == asset) is { } open)
+            {
+                _unresolvedOpenings.Remove(open);
+                MissingPrice(tx, asset, "Kauf der fehlenden Coins", open.Purchase!.AcquiredAtUtc ?? open.HeldAtUtc, open.Quantity);
+            }
+            else
+                Finding(FindingKind.NegativeHolding,
+                    $"Am {Day(tx.TimestampUtc)} gingen {needed.ToString("0.########", German)} {Sym(asset)} ab, in den Daten stehen davor aber nur {held.ToString("0.########", German)}. " +
+                    $"Woher die übrigen {(needed - held).ToString("0.########", German)} kamen, geht aus keiner Datei hervor ({Describe(tx)}). " +
+                    "Die Berechnung für diesen Coin wartet; es wird nie mit 0 EUR Kosten weitergerechnet, ohne dass du es entscheidest.",
+                    tx, asset, tx.TimestampUtc, needed - held);
             Block(asset);
         }
 

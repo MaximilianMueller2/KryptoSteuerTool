@@ -176,7 +176,10 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
             .Where(t => !txById.ContainsKey(t.InTransactionId) && InScope(t.ToAccountId) && txById.ContainsKey(t.OutTransactionId))
             .Select(t => (t.ToAccountId, t.AssetId, t.InQuantity, txById[t.OutTransactionId].TimestampUtc))
             .ToList();
-        var openings = computed.Input.Openings.Where(o => InScope(o.AccountId)).ToList();
+        // Angaben zu einem ungeklärten Rest zählen nur, soweit die Berechnung sie gebraucht hat.
+        var openings = computed.Input.Openings.Where(o => o.Origin != OpeningOrigin.Unexplained).Select(o => (o.AccountId, o.AssetId, o.Quantity, o.HeldAtUtc, o.Origin))
+            .Concat(computed.Result.Openings.Where(o => o.Origin == OpeningOrigin.Unexplained).Select(o => (o.AccountId, o.AssetId, o.Quantity, o.HeldAtUtc, o.Origin)))
+            .Where(o => InScope(o.AccountId)).ToList();
         var movements = Movements(year, scopedTx, decidedInflows, openings, assets, result.Lots, Acc, Sym);
 
         var transfers = computed.Result.Transfers
@@ -236,7 +239,7 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
     /// <summary>Mengenfortschreibung je Konto und Coin aus den Buchungen (ohne Fiat und Wertpapiere); ignorierte und ungeklärte Buchungen zählen nicht.</summary>
     private static List<MovementRow> Movements(
         int year, IReadOnlyList<Transaction> transactions, IReadOnlyList<(Guid Account, Guid Asset, decimal Quantity, DateTimeOffset At)> decidedInflows,
-        IReadOnlyList<OpeningBalance> openings,
+        IReadOnlyList<(Guid AccountId, Guid AssetId, decimal Quantity, DateTimeOffset HeldAtUtc, OpeningOrigin Origin)> openings,
         IReadOnlyDictionary<Guid, Asset> assets, IReadOnlyList<LotRecord> lots, Func<Guid, string> acc, Func<Guid, string> sym)
     {
         const decimal Dust = 0.00000001m;
@@ -268,11 +271,11 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
             }
         }
 
-        // Anfangsbestände lagen schon vor der ersten Buchung auf dem Konto.
+        // Anfangsbestände lagen schon vor der ersten Buchung auf dem Konto; spätere Zugänge ohne Beleg zählen im Jahr, in dem sie auftauchen.
         foreach (var o in openings)
         {
             if (!rows.TryGetValue((o.AccountId, o.AssetId), out var r)) rows[(o.AccountId, o.AssetId)] = r = new decimal[8];
-            r[0] += o.Quantity;
+            r[o.Origin == OpeningOrigin.BeforeExport || BerlinTime.YearOf(o.HeldAtUtc) < year ? 0 : 3] += o.Quantity;
         }
 
         foreach (var (account, assetId, quantity, at) in decidedInflows)

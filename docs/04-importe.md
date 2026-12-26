@@ -341,6 +341,9 @@ synthetisch.
   oder den nächsten Export. Liegt zu Beginn schon Bestand auf dem Konto, nennt der Bericht Coins und Mengen.
 - **Anfangsbestand:** je Coin `Available − Amount − Fee` der ersten Zeile über alle Dateien des Kontos (`BitgetSpotCsv.Openings`). Ein älterer Export ersetzt ihn von selbst;
   die Berechnung steht in [05-steuerregeln.md](05-steuerregeln.md#anfangsbestand).
+- **Zugänge ohne Kauf:** Springt `Available` zwischen zwei Zeilen eines Coins nach oben, fehlen dort Zeilen. Ein `Transfer in` zählt als Zugang ohne Kauf, soweit er die früheren
+  `Transfer out` übersteigt. Beides liefert `Openings` mit eigenem Zeitpunkt.
+- **Teilausführungen:** Haben beide Seiten eines Trades verschieden viele Zeilen, werden sie zu einem Trade zusammengefasst.
 - **Zeitzone aus der Buchungsnummer:** Die oberen Bits (`Nummer >> 22`) sind Millisekunden seit 2015-07-01T04:45:19,678Z. Das ist nicht dokumentiert, sondern an
   5.353 echten Zeilen nachgewiesen (Abweichung unter 5 Sekunden; die absolute Lage stützt sich auf die Funding-Zeitpunkte). Der Import nutzt es, wenn mindestens
   90 % der Zeilen dieselbe Verschiebung ergeben; sonst gelten Funding-Zeiten bzw. die Option `timeZone`. Die Verschiebung ist innerhalb einer Datei

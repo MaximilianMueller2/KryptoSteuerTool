@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using KryptoSteuer.Application.Imports;
 using KryptoSteuer.Domain.Ledger;
+using KryptoSteuer.Application.Tax;
 using KryptoSteuer.Importers.Bitget;
 using Microsoft.Extensions.Time.Testing;
 
@@ -261,5 +262,59 @@ public class BitgetSpotCsvTests
             Row("2026-01-02T10:00:00", 2, "XRP", "Buy", "30", "0", "30")));
 
         reader.Read(_store.RawRecords).Should().BeEmpty("der ältere Export erklärt beide Bestände");
+    }
+
+    private IReadOnlyList<CoinOpening> Openings() => new BitgetOpeningBalances().Read(_store.RawRecords);
+
+    [Fact]
+    public async Task Steigt_der_Bestand_zwischen_zwei_Zeilen_fehlt_dort_ein_Zugang()
+    {
+        await Import(File(
+            Row("2026-01-01T10:00:00", 1, "XRP", "Deposit", "200", "0", "200"),
+            Row("2026-02-01T10:00:00", 1, "XRP", "Sell", "-450", "0", "0"),
+            Row("2026-02-01T10:00:00", 2, "USDT", "Buy", "500", "0", "500")));
+
+        var o = Openings().Should().ContainSingle().Subject;
+        o.Should().BeEquivalentTo(new { Symbol = "XRP", Quantity = 250m, Origin = OpeningOrigin.MissingRows });
+        o.PreviousRawRecordId.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Umbuchung_aus_einem_anderen_Bereich_zaehlt_nur_ueber_das_hinaus_was_vorher_dorthin_ging()
+    {
+        await Import(File(
+            Row("2026-01-01T10:00:00", 1, "XRP", "Deposit", "100", "0", "100"),
+            Row("2026-01-02T10:00:00", 1, "XRP", "Transfer out", "-100", "0", "0"),
+            Row("2026-01-03T10:00:00", 1, "XRP", "Transfer in", "100", "0", "100"),
+            Row("2026-01-04T10:00:00", 1, "XRP", "Transfer in", "250", "0", "350")));
+
+        Openings().Should().ContainSingle().Which.Should().BeEquivalentTo(new { Quantity = 250m, Origin = OpeningOrigin.OtherArea });
+    }
+
+    [Fact]
+    public async Task Verschwundene_Coins_die_spaeter_zurueckkommen_sind_kein_neuer_Zugang()
+    {
+        await Import(File(
+            Row("2026-01-01T10:00:00", 1, "XRP", "Deposit", "100", "0", "100"),
+            Row("2026-01-02T10:00:00", 1, "XRP", "Deposit", "10", "0", "60"),
+            Row("2026-01-03T10:00:00", 1, "XRP", "Deposit", "10", "0", "120")));
+
+        Openings().Should().BeEmpty("50 XRP fehlten zwischendurch und sind wieder da");
+    }
+
+    [Fact]
+    public async Task Verschieden_viele_Teilausfuehrungen_eines_Kaufs_ergeben_einen_Trade()
+    {
+        await Import(File(
+            Row("2026-01-01T10:00:00", 1, "USDT", "Deposit", "500", "0", "500"),
+            Row("2026-02-01T10:00:00", 1, "USDT", "Sell", "-300", "0", "200"),
+            Row("2026-02-01T10:00:00", 2, "XRP", "Buy", "100", "-0.1", "99.9"),
+            Row("2026-02-01T10:00:01", 1, "XRP", "Buy", "50", "-0.05", "149.85")));
+
+        var trade = _store.Transactions.Single(t => t.Type == TransactionType.Buy);
+        trade.Status.Should().Be(TransactionStatus.Ok);
+        trade.Legs.Select(l => (l.Amount, l.Direction, l.IsFee)).Should().BeEquivalentTo(
+            [(150m, LegDirection.In, false), (300m, LegDirection.Out, false), (0.15m, LegDirection.Out, true)]);
+        trade.RawRecordIds.Should().ContainSingle();
     }
 }

@@ -132,7 +132,7 @@ describe('ReviewStep', () => {
     });
     const usdt = {
       accountId: 'w', account: 'Bitget', assetId: 'usdt', symbol: 'USDT', quantity: 200, heldAtUtc: '2025-01-10T10:00:00Z', acquiredAtUtc: '2025-01-10T10:00:00Z',
-      costEur: 194.1, basis: 'Automatic', priceSource: 'EZB',
+      costEur: 194.1, basis: 'Automatic', priceSource: 'EZB', origin: 'BeforeExport',
     };
     review(http).flush({ open: [opening('XRP', 71.5), opening('SHIB', 2)], decisions: [], openings: [usdt] });
     await fixture.whenStable();
@@ -155,14 +155,14 @@ describe('ReviewStep', () => {
     expect((el(fixture, 'opening-save') as HTMLButtonElement).disabled).toBe(true);
     await type('opening-cost', '40,50');
     (el(fixture, 'opening-save') as HTMLButtonElement).click();
-    const put = http.expectOne('/api/review/openings/w/xrp');
+    const put = http.expectOne((r) => r.url === '/api/review/openings/w/xrp');
     expect(put.request.body).toEqual({ acquiredOn: '2023-05-01', costEur: 40.5 });
     put.flush(null);
     review(http).flush({ open: [opening('SHIB', 2)], decisions: [], openings: [usdt, { ...usdt, assetId: 'xrp', symbol: 'XRP', basis: 'Stated' }] });
     await fixture.whenStable();
 
     (el(fixture, 'opening-take') as HTMLButtonElement).click();
-    const take = http.expectOne('/api/review/openings/w/shib');
+    const take = http.expectOne((r) => r.url === '/api/review/openings/w/shib');
     expect(take.request.body).toEqual({});
     take.flush(null);
     review(http).flush({ open: [], decisions: [], openings: [{ ...usdt, assetId: 'xrp', symbol: 'XRP', basis: 'Stated' }] });
@@ -189,9 +189,34 @@ describe('ReviewStep', () => {
 
     expect(text(fixture, 'take-all')).toContain('Für alle 2');
     (el(fixture, 'take-all') as HTMLButtonElement).click();
-    http.expectOne('/api/review/openings/w/a').flush(null);
-    http.expectOne('/api/review/openings/w/b').flush(null);
-    http.expectNone('/api/review/openings/w/c');
+    http.expectOne((r) => r.url === '/api/review/openings/w/a').flush(null);
+    http.expectOne((r) => r.url === '/api/review/openings/w/b').flush(null);
+    http.expectNone((r) => r.url === '/api/review/openings/w/c');
+  });
+
+  it('erklärt später aufgetauchte Coins und verkaufte ohne Herkunft und nimmt dafür eine Antwort an', async () => {
+    const { http, fixture } = create();
+    await fixture.whenStable();
+    http.expectOne('/api/accounts').flush(accounts);
+    const xrp = { accountId: 'w', assetId: 'xrp', symbol: 'XRP', atUtc: '2024-11-19T10:24:02+00:00', account: 'Bitget' };
+    const inflow = { ...item('UnknownInflow', ['opening-balance'], 't1'), ...xrp, quantity: 200, estimateEur: 180,
+      message: 'Am 19.11.2024 stieg der Bestand laut Datei um 200 XRP. Kaufdatum und Kaufpreis fehlen. Es wird nie 0 EUR angenommen.' };
+    const rest = { ...item('NegativeHolding', ['missing-coins'], 't2'), ...xrp, quantity: 40.05 };
+    review(http).flush({ open: [inflow, rest], decisions: [], openings: [] });
+    await fixture.whenStable();
+
+    expect(text(fixture, 'group-UnknownInflow')).toContain('stieg der Bestand laut Datei um 200 XRP.');
+    expect(text(fixture, 'group-UnknownInflow')).not.toContain('Es wird nie');
+    (el(fixture, 'opening-take') as HTMLButtonElement).click();
+    const take = http.expectOne((r) => r.url === '/api/review/openings/w/xrp');
+    expect(take.request.urlWithParams).toContain('heldAt=2024-11-19T10:24:02%2B00:00');
+    take.flush(null);
+    review(http).flush({ open: [rest], decisions: [], openings: [] });
+    await fixture.whenStable();
+
+    (el(fixture, 'missing-zero') as HTMLButtonElement).click();
+    const zero = http.expectOne((r) => r.url === '/api/review/openings/w/xrp');
+    expect(zero.request.body).toEqual({ costEur: 0 });
   });
 
   it('führt bei fehlenden Exporten direkt zum Hochladen', async () => {

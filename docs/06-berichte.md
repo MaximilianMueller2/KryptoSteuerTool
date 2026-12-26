@@ -79,8 +79,8 @@ und **„Verkaufsgebühren“** aus; die Zusammenfassung zeigt beide Summen für
 5b. **Bestandsentwicklung** je Konto und Coin aus den Buchungen: Anfang 01.01. + Käufe/Tausch + Zuflüsse + Einzahlungen − Verkäufe/Tausch − Auszahlungen − Gebühren
    ± Futures = Ende 31.12., daneben der Bestand laut Berechnung (Lots). Abweichungen werden mit Hinweis markiert (z. B. Eingang ohne Gegenstück; Futures-Konten).
    Eingänge aus Entscheidungen „Transfer auf eigenes Konto“ zählen im Zielkonto als Einzahlung. Ohne Fiat und Wertpapiere.
-5b2. **Anfangsbestände:** Coins, die vor dem ersten Export schon da waren, mit Menge, erstem Nachweis, angesetztem Kaufdatum und Betrag und der Grundlage
-   (EZB-Kurs, Schätzung oder eigene Angabe). Sie zählen in der Bestandsentwicklung als eigener Posten.
+5b2. **Bestände ohne Kaufbeleg:** Coins, die vor dem ersten Export schon da waren oder später ohne Kauf auftauchten, mit Menge, Herkunft laut Datei, Zeitpunkt, angesetztem
+   Kaufdatum und Betrag und der Grundlage (EZB-Kurs, Schätzung, eigene Angabe oder 0 € als ungünstigste Annahme). Sie zählen in der Bestandsentwicklung als eigener Posten.
 5c. **Nicht-Krypto-Buchungen (nicht Teil dieser Berechnung):** je Konto und Bereich (Wertpapiere: Käufe und Verkäufe; Wertpapiere: Ein- und
    Ausbuchungen, Prämien; Dividenden; Zinsen; Steuern; Euro-Ein- und Auszahlungen; Gebühren; zur Prüfung; ignoriert, z. B. Kartenzahlungen; Sonstige)
    die Anzahl und die Summen der Euro-Beine (`NonCryptoSummary`). Nicht-Krypto ist eine Buchung ohne Krypto- oder Stablecoin-Bein. Sie dient der
@@ -94,7 +94,7 @@ und **„Verkaufsgebühren“** aus; die Zusammenfassung zeigt beide Summen für
    Einstellungen der Berechnung (`ProcedureDocumentation`). Im Excel als Blatt „Verfahren“.
 
 Excel-Blätter: Deckblatt, Zusammenfassung, Kontenverzeichnis, Konten (nur gesamt), Veräußerungen, Laufende Einkünfte, Futures je Monat, Futures, Transfers,
-Bestandsentwicklung, Anfangsbestände, Bestand 31.12., Nicht-Krypto, Kurse (nur gesamt), Korrekturen, Quellen, Verfahren. Datenblätter sind reine Tabellen ohne Erläuterungszeilen.
+Bestandsentwicklung, Bestände ohne Kaufbeleg, Bestand 31.12., Nicht-Krypto, Kurse (nur gesamt), Korrekturen, Quellen, Verfahren. Datenblätter sind reine Tabellen ohne Erläuterungszeilen.
 Arten (Einkünfte, Futures) und Behandlung stehen auf Deutsch im Klartext.
 
 ## Regeln
