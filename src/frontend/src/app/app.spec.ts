@@ -35,4 +35,25 @@ describe('App', () => {
 
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="offline"]')?.textContent).toContain('docker compose up -d postgres');
   });
+
+  it('ruft beim Öffnen alle angebundenen Konten ab und zeigt das nur, solange es läuft', async () => {
+    vi.useFakeTimers();
+    try {
+      const fixture = TestBed.createComponent(App);
+      flushOverview(http);
+      http.expectOne((r) => r.method === 'POST' && r.url === '/api/connections/refresh').flush({ running: true, accounts: [] });
+      fixture.detectChanges();
+      const pill = () => (fixture.nativeElement as HTMLElement).querySelector('[data-testid="refreshing"]');
+      expect(pill()?.textContent).toContain('Konten werden aktualisiert');
+
+      vi.advanceTimersByTime(2000);
+      http.expectOne('/api/connections').flush({ running: false, accounts: [] });
+      fixture.detectChanges();
+      expect(pill()).toBeNull();
+      // Neue Buchungen ändern die Übersicht.
+      http.expectOne('/api/overview');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

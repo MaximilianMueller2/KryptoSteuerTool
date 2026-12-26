@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- Broker fragen nach der Depotnummer statt nach „Kunden-ID / UID“. Nach dem Speichern eines API-Keys werden die Buchungen sofort abgerufen.
+- Bitvavo-CSV: Zeilen mit noch offenem Status blockieren die spätere Ausführung nicht mehr als vermeintliches Duplikat.
 - Oberfläche überarbeitet, damit man ohne Vorwissen durchkommt:
   - Startseite führt je Jahr durch drei Schritte (Daten hochladen, Krypto prüfen, Steuererklärung ausfüllen) und hebt den nächsten hervor. Navigation in dieser Reihenfolge,
     Systemstatus in der Fußzeile.
@@ -22,6 +24,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Hinzugefügt
 
+- Alle Konten mit API-Key werden beim Start der App, beim Öffnen der Oberfläche und täglich automatisch abgerufen (höchstens alle 15 Minuten). Fehler stehen am jeweiligen Konto.
+  `GET /api/connections`, `POST /api/connections/refresh`; abschaltbar mit `Exchanges:AutoRefresh:Enabled`.
+- Kontostand direkt von der Börse mit ungefährem Euro-Wert je Konto (`GET /api/connections/balances`) und „Wert heute“ in der Bestandstabelle. Nur Anzeige, nicht für die Steuer.
+- Bitvavo-API: Key hinterlegen, gesamte Historie und Kontostand abrufen; Buchungen aus dem CSV-Export werden nicht doppelt gezählt. Noch nicht gegen die echte API ausgeführt.
+- Scalable Capital: Vorlage mit Depotnummer und Import des CSV-Exports (`scalable-csv`, Aufbau noch nicht mit einer echten Datei geprüft). Neue Vorlage „Anderer Broker“.
 - Neuer Reiter „Steuererklärung“: Profile für Personen und Unternehmen als Karten (Steuer-ID, Anschrift, IBAN einmal eintragen, verschlüsselt gespeichert, Konten
   zuordnen) und je Jahr eine Steuererklärung mit Auswahl der Bereiche, Schätzung der Erstattung, genutzten gesetzlichen Möglichkeiten, Zeilen der amtlichen
   Vordrucke 2025 zum Kopieren, Ausfüllhilfe als PDF, Frist und Krypto-Unterlagen. Senden an das Finanzamt erfolgt über Mein ELSTER. Siehe `docs/08-steuererklaerung.md`.

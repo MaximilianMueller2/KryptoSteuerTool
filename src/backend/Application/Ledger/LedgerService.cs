@@ -31,7 +31,7 @@ public sealed record LedgerFile(
 
 /// <summary>Zusammenfassung der API-Abrufe eines Kontos.</summary>
 public sealed record LedgerApi(
-    string Source, int Syncs, DateTimeOffset LastSyncAtUtc, DateTimeOffset? FirstFromUtc, DateTimeOffset? CoveredUntilUtc, int HistoryLimitDays);
+    string Source, int Syncs, DateTimeOffset LastSyncAtUtc, DateTimeOffset? FirstFromUtc, DateTimeOffset? CoveredUntilUtc, int? HistoryLimitDays);
 
 /// <summary>
 /// Datenbestand eines Kontos: alle bisher importierten Buchungen aus Dateien und API-Abrufen, zusammengeführt und ohne Duplikate.
@@ -118,9 +118,9 @@ public sealed class LedgerService(ILedgerStore store, IEnumerable<IImporter> imp
             DateTimeOffset? from = report?.PeriodFromUtc, to = report?.PeriodToUtc;
             var complete = report?.PeriodComplete ?? false;
 
-            if (importer?.HistoryLimitDays is { } days)
+            if (importer is { IsApi: true })
             {
-                historyDays = days;
+                historyDays = importer.HistoryLimitDays;
                 apiSource = run.Source;
                 // Läufe von vor dieser Auswertung: Zeitfenster aus dem gespeicherten Bündel lesen.
                 if (from is null && await store.GetRunContentAsync(run.Id, cancellationToken) is { } content
@@ -164,7 +164,7 @@ public sealed class LedgerService(ILedgerStore store, IEnumerable<IImporter> imp
             : new LedgerApi(apiSource!, apiRuns.Count, apiRuns.Max(r => r.Run.CommittedAtUtc),
                 apiRuns.Where(r => r.Period is not null).Select(r => (DateTimeOffset?)r.Period!.FromUtc).Min(),
                 apiRuns.Where(r => r.Period is not null).Select(r => (DateTimeOffset?)r.Period!.ToUtc).Max(),
-                historyDays!.Value);
+                historyDays);
 
         return new AccountLedgerStatus(
             account.Id, account.Name, account.Platform, account.Identifier,
@@ -191,7 +191,7 @@ public sealed class LedgerService(ILedgerStore store, IEnumerable<IImporter> imp
         {
             var section = report!.Section;
             // Läufe von vor dieser Auswertung nennen keinen Bereich: aus der gespeicherten Datei bestimmen.
-            if (section is null && importers.FirstOrDefault(i => i.Source == run.Source) is { HistoryLimitDays: null } importer
+            if (section is null && importers.FirstOrDefault(i => i.Source == run.Source) is { IsApi: false } importer
                 && await store.GetRunContentAsync(run.Id, cancellationToken) is { } content)
                 section = importer.SectionOf(new ImportInput(run.FileName, content));
             if (section is not null) files.Add((section, report.PeriodFromUtc!.Value, report.HistoryMissing));

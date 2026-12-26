@@ -1,5 +1,5 @@
 using System.Globalization;
-using KryptoSteuer.Application.Bitget;
+using KryptoSteuer.Application.Exchanges;
 using KryptoSteuer.Application.Imports;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.Importers.Bitget;
@@ -13,14 +13,14 @@ public class BitgetSyncServiceTests
 
     private readonly FakeTimeProvider _clock = new(Now);
     private readonly InMemoryImportStore _importStore = new();
-    private readonly InMemoryBitgetSyncStore _syncStore;
+    private readonly InMemoryExchangeSyncStore _syncStore;
     private readonly FakeBitgetClient _client;
     private readonly FakeBitgetClientFactory _factory;
     private readonly BitgetSyncService _service;
 
     public BitgetSyncServiceTests()
     {
-        _syncStore = new InMemoryBitgetSyncStore(_importStore);
+        _syncStore = new InMemoryExchangeSyncStore(_importStore);
         _client = new FakeBitgetClient()
             .Route("/api/v3/account/info", _ => throw new BitgetApiException("40084", "not uta"))
             .Route("/api/v2/spot/account/info", "{\"authorities\":[\"readonly\"]}")
@@ -105,7 +105,7 @@ public class BitgetSyncServiceTests
 
         var act = () => _service.SaveCredentialsAsync(_importStore.AccountId, Key, CancellationToken.None);
 
-        var ex = (await act.Should().ThrowAsync<BitgetSyncException>()).Which;
+        var ex = (await act.Should().ThrowAsync<ExchangeSyncException>()).Which;
         ex.Message.Should().Contain("apikey/password is incorrect").And.NotContain("my-secret").And.NotContain("my-key");
         _syncStore.Credentials.Should().BeEmpty();
     }
@@ -118,7 +118,7 @@ public class BitgetSyncServiceTests
     {
         var act = () => _service.SaveCredentialsAsync(_importStore.AccountId, new BitgetCredentials(key, secret, pass), CancellationToken.None);
 
-        await act.Should().ThrowAsync<BitgetSyncException>();
+        await act.Should().ThrowAsync<ExchangeSyncException>();
     }
 
     [Fact]
@@ -126,12 +126,12 @@ public class BitgetSyncServiceTests
     {
         var act = () => _service.SaveCredentialsAsync(Guid.NewGuid(), Key, CancellationToken.None);
 
-        await act.Should().ThrowAsync<BitgetSyncException>();
+        await act.Should().ThrowAsync<ExchangeSyncException>();
     }
 
     // ---- Sync --------------------------------------------------------------------------------------------
 
-    private async Task<BitgetSyncResult> FirstSync()
+    private async Task<ExchangeSyncResult> FirstSync()
     {
         await _service.SaveCredentialsAsync(_importStore.AccountId, Key, CancellationToken.None);
         return await _service.SyncAsync(_importStore.AccountId, CancellationToken.None);
@@ -142,7 +142,7 @@ public class BitgetSyncServiceTests
     {
         var act = () => _service.SyncAsync(_importStore.AccountId, CancellationToken.None);
 
-        (await act.Should().ThrowAsync<BitgetSyncException>()).Which.Message.Should().Contain("kein Bitget-Key");
+        (await act.Should().ThrowAsync<ExchangeSyncException>()).Which.Message.Should().Contain("kein Bitget-Key");
     }
 
     [Fact]
@@ -220,7 +220,7 @@ public class BitgetSyncServiceTests
 
         var act = () => _service.SyncAsync(_importStore.AccountId, CancellationToken.None);
 
-        (await act.Should().ThrowAsync<BitgetSyncException>()).Which.Message.Should().Contain("rate limited");
+        (await act.Should().ThrowAsync<ExchangeSyncException>()).Which.Message.Should().Contain("rate limited");
         _syncStore.Credentials[_importStore.AccountId].LastSyncSummary.Should().StartWith("Fehlgeschlagen");
         _importStore.Transactions.Should().BeEmpty();
     }

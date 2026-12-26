@@ -26,7 +26,7 @@ const count = (n: number) => n.toLocaleString('de-DE');
             @switch (s.state) {
               @case ('Empty') {
                 @if (hasApi()) {
-                  <ng-container i18n="@@ledger.emptyApi">Noch keine Daten. Lade oben einen Export hoch oder synchronisiere über die API.</ng-container>
+                  <ng-container i18n="@@ledger.emptyApi">Noch keine Daten. Lade oben einen Export hoch oder richte unten den automatischen Abruf ein.</ng-container>
                 } @else {
                   <ng-container i18n="@@ledger.empty">Noch keine Daten. Lade oben einen Export hoch.</ng-container>
                 }
@@ -119,7 +119,7 @@ export class LedgerCard {
   private readonly api = inject(KsApi);
 
   readonly status = input.required<AccountLedgerStatus>();
-  /** Ob das Konto über die API synchronisiert werden kann (Bitget). */
+  /** Ob das Konto über die API synchronisiert werden kann. */
   readonly hasApi = input(false);
 
   protected readonly open = signal(false);

@@ -2,12 +2,12 @@ import { Component, computed, input, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { BitgetSyncResult } from '../api/models';
+import { ExchangeSyncResult } from '../api/models';
 
 /** So viele Coins zeigt die Tabelle, bevor der Rest eingeklappt wird. */
 const VISIBLE = 5;
 
-/** Ergebnis eines Bitget-Abgleichs: was neu ist und ob der Bestand bei der Börse zu den gespeicherten Buchungen passt. */
+/** Ergebnis eines Börsen-Abgleichs: was neu ist und ob der Bestand bei der Börse zu den gespeicherten Buchungen passt. */
 @Component({
   selector: 'ks-sync-result',
   imports: [DecimalPipe, MatButtonModule, MatIconModule],
@@ -28,7 +28,7 @@ const VISIBLE = 5;
       @if (r.failedSections.length > 0) {
         <div class="banner warn" data-testid="failed-sections">
           <mat-icon>sync_problem</mat-icon>
-          <span class="grow"><ng-container i18n="@@sync.failed">Diese Bereiche konnte Bitget nicht liefern:</ng-container> {{ r.failedSections.join(', ') }}</span>
+          <span class="grow"><ng-container i18n="@@sync.failed">Diese Bereiche konnte {{ exchange() }} nicht liefern:</ng-container> {{ r.failedSections.join(', ') }}</span>
         </div>
       }
       @for (w of r.warnings; track $index) {
@@ -40,21 +40,26 @@ const VISIBLE = 5;
       } @else if (rows().length === 0) {
         <p class="summary" data-testid="balanced">
           <mat-icon class="ok">check_circle</mat-icon>
-          <span i18n="@@sync.balanced">Dein Bestand bei Bitget stimmt mit der App überein.</span>
+          <span i18n="@@sync.balanced">Dein Bestand bei {{ exchange() }} stimmt mit der App überein.</span>
         </p>
       } @else {
         <section class="compare">
           <h4 i18n="@@sync.compareTitle">Bestand passt noch nicht ganz</h4>
           <p class="muted" data-testid="balance-reason" i18n="@@sync.compareReason">
-            Bei diesen Coins hast du bei Bitget eine andere Menge, als sich aus den gespeicherten Buchungen ergibt. Meist fehlen ältere Buchungen, weil
-            Bitget über die Anbindung nur die letzten 90 Tage liefert. Lade deine älteren Bitget-Exporte oben hoch und synchronisiere danach erneut.
+            Bei diesen Coins hast du bei {{ exchange() }} eine andere Menge, als sich aus den gespeicherten Buchungen ergibt.
           </p>
+          @if (limited()) {
+            <p class="muted" data-testid="limited-reason" i18n="@@sync.compareLimited">
+              Meist fehlen ältere Buchungen, weil {{ exchange() }} über die Anbindung nur die letzten 90 Tage liefert. Lade deine älteren Exporte oben hoch und
+              rufe danach erneut ab.
+            </p>
+          }
           <div class="table-wrap">
             <table class="data" data-testid="mismatches">
               <thead>
                 <tr>
                   <th i18n="@@sync.coin">Coin</th>
-                  <th class="num" i18n="@@sync.atBitget">Bei Bitget</th>
+                  <th class="num" i18n="@@sync.atBitget">Bei {{ exchange() }}</th>
                   <th class="num" i18n="@@sync.inApp">In der App</th>
                   <th class="num" i18n="@@sync.diff">Unterschied</th>
                 </tr>
@@ -100,13 +105,17 @@ const VISIBLE = 5;
       .compare tr { display: grid; grid-template-columns: 1fr 1fr; padding: 8px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
       .compare td { border: 0; padding: 2px 0; text-align: left; white-space: normal; }
       .compare td:nth-child(1), .compare td:nth-child(4) { grid-column: 1 / -1; }
-      .compare td:nth-child(2)::before { content: 'Bei Bitget '; color: var(--mat-sys-on-surface-variant); display: block; }
+      .compare td:nth-child(2)::before { content: 'Bei der Börse '; color: var(--mat-sys-on-surface-variant); display: block; }
       .compare td:nth-child(3)::before { content: 'In der App '; color: var(--mat-sys-on-surface-variant); display: block; }
     }
   `,
 })
 export class SyncResult {
-  readonly result = input.required<BitgetSyncResult>();
+  readonly result = input.required<ExchangeSyncResult>();
+  /** Anzeigename der Börse. */
+  readonly exchange = input('Bitget');
+  /** Ob die API nur die letzten 90 Tage liefert (Bitget); dann fehlen meist ältere Buchungen. */
+  readonly limited = input(true);
 
   protected readonly all = signal(false);
 
