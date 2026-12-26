@@ -94,11 +94,7 @@ public sealed class FredRate(HttpClient http) : IMarketSeriesSource
     public async Task<IReadOnlyList<SeriesPoint>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken)
     {
         var csv = await http.GetStringAsync("/graph/fredgraph.csv?id=DFEDTARU" + (lastKnown is { } d ? $"&cosd={BitcoinJson.Day(d)}" : ""), cancellationToken);
-        var rows = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (rows.Length == 0 || !rows[0].EndsWith("DFEDTARU", StringComparison.Ordinal)) throw new FormatException("Unerwartete Antwort von FRED.");
-        // Ein Punkt steht für „kein Wert an diesem Tag“.
-        return rows.Skip(1).Select(r => r.Split(',')).Where(r => r.Length == 2 && r[1] is not ("." or ""))
-            .Select(r => new SeriesPoint(DateOnly.ParseExact(r[0], "yyyy-MM-dd", CultureInfo.InvariantCulture), decimal.Parse(r[1], CultureInfo.InvariantCulture))).ToArray();
+        return FredCsv.Parse(csv, "DFEDTARU");
     }
 }
 
@@ -140,6 +136,20 @@ public sealed class OkxOpenInterest(HttpClient okx, HttpClient binance, TimeProv
         }
 
         return hours;
+    }
+}
+
+/// <summary>Antwort von FRED: Kopfzeile mit Datum und Reihennamen, danach ein Tag je Zeile.</summary>
+internal static class FredCsv
+{
+    public static IReadOnlyList<SeriesPoint> Parse(string csv, string code)
+    {
+        var rows = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var column = rows.Length == 0 ? -1 : Array.IndexOf(rows[0].Split(','), code);
+        if (column < 1) throw new FormatException("Unerwartete Antwort von FRED.");
+        // Ein Punkt oder ein leeres Feld steht für „kein Wert an diesem Tag“.
+        return rows.Skip(1).Select(r => r.Split(',')).Where(r => r.Length > column && r[column] is not ("." or ""))
+            .Select(r => new SeriesPoint(DateOnly.ParseExact(r[0], "yyyy-MM-dd", CultureInfo.InvariantCulture), decimal.Parse(r[column], CultureInfo.InvariantCulture))).ToArray();
     }
 }
 

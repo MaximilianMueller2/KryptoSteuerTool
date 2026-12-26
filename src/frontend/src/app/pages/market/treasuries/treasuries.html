@@ -1,0 +1,13 @@
+<section>
+  <h3 i18n="@@market.treasuries">Unternehmen mit Bitcoin</h3>
+  <p><ng-container i18n="@@market.treasuryTotal">Börsennotierte Unternehmen halten zusammen</ng-container>&ngsp;{{ total() }} BTC.&ngsp;<ng-container i18n="@@market.treasuryTop">Die zehn größten:</ng-container></p>
+  <table>
+    <thead><tr><th scope="col" i18n="@@market.company">Unternehmen</th><th scope="col" class="num">BTC</th><th scope="col" class="num" i18n="@@market.share">Anteil</th></tr></thead>
+    <tbody>
+      @for (r of rows(); track r.name) {
+        <tr><th scope="row">{{ r.name }}<span class="bar" [style.width.%]="r.width" aria-hidden="true"></span></th><td class="num">{{ r.bitcoin }}</td><td class="num">{{ r.share }}</td></tr>
+      }
+    </tbody>
+  </table>
+  @if (source(); as s) { <p class="muted small"><ng-container i18n="@@btc.source">Quelle:</ng-container>&ngsp;<a [href]="s.website" target="_blank" rel="noopener noreferrer">{{ s.provider }}</a></p> }
+</section>
