@@ -6,6 +6,7 @@ import { formatNumber, formatPrice, linearTicks } from '../../../core/charts/sca
 import { Span, clampSpan } from '../../../core/charts/span';
 import { SpanGestures } from '../../../core/charts/span-gestures';
 import { PATTERNS, isOpen, patternKey } from '../chart-readings';
+import { Theory } from '../chart-theories';
 
 /** Was sich über den Kerzen einblenden lässt. */
 export type Layer = 'structure' | 'patterns' | 'zones' | 'levels' | 'signals' | 'past';
@@ -14,6 +15,8 @@ const PAD = { top: 16, right: 74, bottom: 26, left: 8 };
 const HEIGHT = 440;
 /** Platz rechts vom letzten Kurs, in Kerzen, für Ziele und laufende Zonen. */
 const AHEAD = 8;
+/** So viel Platz brauchen die Pfeile der Theorien. */
+const AHEAD_THEORIES = 36;
 const SHOWN = 160;
 /** Unter diesem Abstand werden mehrere Kerzen zu einer zusammengefasst. */
 const MIN_STEP = 3;
@@ -40,6 +43,10 @@ export class CandleChart implements AfterViewInit {
   readonly layers = input.required<ReadonlySet<Layer>>();
   /** Hervorgehobenes Muster mit Ziel und Stopp; der Ausschnitt springt dorthin. */
   readonly selected = input<ChartPattern | null>(null);
+  /** Mögliche Fortsetzungen als Pfeile; eine einzelne zusätzlich mit Ziel und Stopp. */
+  readonly theories = input<Theory[]>([]);
+  /** Nur das Schaubild, ohne Auswahl der Kerzenzahl und ohne Tabelle. */
+  readonly compact = input(false);
 
   private readonly box = viewChild.required<ElementRef<HTMLElement>>('box');
   private readonly destroyRef = inject(DestroyRef);
@@ -52,7 +59,8 @@ export class CandleChart implements AfterViewInit {
 
   private readonly last = computed(() => this.view().candles.close.length - 1);
   protected readonly closes = computed(() => this.view().candles.close);
-  protected readonly bounds = computed<Span>(() => ({ from: 0, to: this.last() + AHEAD }));
+  private readonly ahead = computed(() => (this.theories().length ? AHEAD_THEORIES : AHEAD));
+  protected readonly bounds = computed<Span>(() => ({ from: 0, to: this.last() + this.ahead() }));
   /** Eigener Ausschnitt; ein Wechsel von Coin, Zeitebene oder Muster setzt ihn zurück, neue Kurse nicht. */
   private readonly choice = linkedSignal<string, { count: number | null } | { span: Span }>({
     source: () => `${this.view().symbol}|${this.view().timeframe}|${this.key(this.selected())}`,
@@ -60,7 +68,7 @@ export class CandleChart implements AfterViewInit {
       const p = this.selected();
       if (!p) return { count: SHOWN };
       const room = Math.max(20, Math.round((p.known - p.start) * 0.6));
-      return { span: { from: p.start - room, to: (p.exit ?? this.last()) + room } };
+      return { span: { from: p.start - room, to: p.exit === null ? this.last() + Math.max(room, AHEAD_THEORIES) : p.exit + room } };
     },
   });
   protected readonly preset = computed(() => {
@@ -105,17 +113,19 @@ export class CandleChart implements AfterViewInit {
   });
 
   private readonly domain = computed<[number, number]>(() => {
-    let min = Math.min(...this.bars().map((b) => b.low));
-    let max = Math.max(...this.bars().map((b) => b.high));
+    const min = Math.min(...this.bars().map((b) => b.low));
+    const max = Math.max(...this.bars().map((b) => b.high));
     const range = max - min || max * 0.01;
+    let [low, high] = [min, max];
+    const room = this.theories().length > 1 ? 0.5 : 1;
     const p = this.selected();
     // Ziel und Stopp gehören ins Bild, solange die Kerzen dabei lesbar bleiben.
-    for (const v of [p?.target, p?.stop]) {
+    for (const v of [p?.target, p?.stop, ...this.theories().flatMap((t) => [t.via, t.target, this.theories().length === 1 ? t.stop : null])]) {
       if (!v) continue;
-      min = Math.min(min, Math.max(v, min - range));
-      max = Math.max(max, Math.min(v, max + range));
+      low = Math.min(low, Math.max(v, min - range * room));
+      high = Math.max(high, Math.min(v, max + range * room));
     }
-    return [min - range * 0.08, max + range * 0.08];
+    return [low - range * 0.08, high + range * 0.08];
   });
 
   protected x(index: number): number {
@@ -128,7 +138,7 @@ export class CandleChart implements AfterViewInit {
     return this.bottom - ((price - min) / (max - min)) * (this.bottom - PAD.top);
   }
 
-  private readonly step = computed(() => this.plotWidth() / Math.max(1, this.bars().length + AHEAD));
+  private readonly step = computed(() => this.plotWidth() / Math.max(1, this.bars().length + this.ahead()));
 
   /** Je ein Pfad für steigende und fallende Kerzen; steigende sind hohl, damit die Richtung nicht nur an der Farbe hängt. */
   protected readonly bodies = computed(() => {
@@ -202,11 +212,38 @@ export class CandleChart implements AfterViewInit {
     }));
   });
 
-  /** Ziel und Stopp des gewählten Musters. */
+  /** Vom heutigen Kurs zum Ziel, bei wartenden Theorien über den Kurs, ab dem sie gelten. Liegt das Ziel außerhalb, endet der Pfeil am Rand. */
+  protected readonly arrows = computed(() => {
+    const last = this.last();
+    const [ceiling, floor, right] = [PAD.top + 8, this.bottom - 8, this.width() - PAD.right];
+    const list = this.theories().map((t, i) => ({ t, number: i + 1, goal: t.target ?? t.via })).filter((a) => a.goal !== null).map(({ t, number, goal }) => {
+      const points = [[last, this.view().price], ...(t.via === null || t.target === null ? [] : [[last + AHEAD_THEORIES * 0.28, t.via]]), [last + AHEAD_THEORIES * 0.52, goal!]].map(([at, price]) => ({ x: this.x(at), y: this.y(price) }));
+      const [from, to] = points.slice(-2);
+      const y = Math.min(floor, Math.max(ceiling, to.y));
+      if (y !== to.y && to.y !== from.y) {
+        to.x = from.x + (to.x - from.x) * Math.max(0, (y - from.y) / (to.y - from.y));
+        to.y = y;
+      }
+      const angle = (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
+      const label = `${number} · ${formatPrice(goal!)}`;
+      return {
+        key: t.key, up: t.up, running: t.running, path: points.map((p, k) => `${k ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(''), head: `translate(${to.x.toFixed(1)} ${to.y.toFixed(1)}) rotate(${angle.toFixed(0)})`,
+        // Auf schmalen Schirmen reicht die Nummer, der Kurs steht auf der Karte.
+        x: to.x + 12, y: to.y + 4, label: to.x + 12 + label.length * LETTER <= right ? label : `${number}`,
+      };
+    });
+    // Dicht beieinander liegende Ziele bekommen untereinander Platz.
+    const sorted = [...list].sort((a, b) => a.y - b.y);
+    for (let i = 1; i < sorted.length; i++) sorted[i].y = Math.max(sorted[i].y, sorted[i - 1].y + LINE + 1);
+    return list;
+  });
+
+  /** Ziel und Stopp des gewählten Musters oder der einzelnen Theorie. */
   protected readonly plan = computed(() => {
-    const p = this.selected();
+    const [only, chosen] = [this.theories().length === 1 ? this.theories()[0] : null, this.selected()];
+    const p = only ?? chosen;
     if (!p || p.up === null) return [];
-    const x = Math.max(PAD.left, this.x(p.entry ?? p.known));
+    const x = Math.max(PAD.left, chosen ? this.x(chosen.entry ?? chosen.known) : this.x(this.last()));
     return [{ price: p.target, name: 'Ziel', good: true }, { price: p.stop, name: 'Stopp', good: false }].filter((l) => l.price !== null)
       .map((l) => ({ ...l, x, y: this.y(l.price!), label: `${l.name} ${formatPrice(l.price!)}` })).filter((l) => l.y >= PAD.top - 4 && l.y <= this.bottom);
   });
@@ -216,6 +253,7 @@ export class CandleChart implements AfterViewInit {
     const right = this.width() - PAD.right;
     const shapes = [...this.shapes()].reverse();
     const all: Label[] = [
+      ...(this.theories().length > 1 ? this.arrows() : []).map((a) => ({ x: a.x, y: a.y, text: a.label, anchor: 'start' as const, strong: true })),
       ...this.plan().map((p) => ({ x: right - 4, y: p.y - 5, text: p.label, anchor: 'end' as const, strong: true })),
       ...shapes.filter((s) => s.strong).flatMap((s) => s.points.filter((p) => p.label).map((p) => ({ x: p.x, y: p.y - 8, text: p.label!, anchor: 'middle' as const, strong: true }))),
       ...shapes.map((s) => {

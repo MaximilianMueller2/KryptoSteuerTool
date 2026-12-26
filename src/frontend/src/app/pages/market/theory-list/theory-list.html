@@ -1,0 +1,13 @@
+<ul>
+  @for (c of cards(); track c.t.key) {
+    <li [class.on]="selected() === c.t.key" [class.up]="c.t.up">
+      <button type="button" (click)="toggle(c.t.key)" [attr.aria-pressed]="selected() === c.t.key" data-testid="theory">
+        <span class="head"><span class="number">{{ c.number }}</span><strong>{{ c.t.name }}</strong><mat-icon aria-hidden="true">{{ c.t.up ? 'arrow_upward' : 'arrow_downward' }}</mat-icon></span>
+        <span class="state" [class.running]="c.t.running">{{ c.state }}</span>
+        @if (c.target) { <span class="line"><span i18n="@@ct.target">Ziel</span><span><strong>{{ c.target }}</strong>&ngsp;<span class="change">{{ c.change }}</span></span></span> }
+        @if (c.stop) { <span class="line"><span i18n="@@ct.stop">Hinfällig</span><strong>{{ c.stop }}</strong></span> }
+      </button>
+      @if (selected() === c.t.key) { <p class="about" data-testid="theory-about">{{ c.t.about }}&ngsp;{{ c.rate }}</p> }
+    </li>
+  }
+</ul>

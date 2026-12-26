@@ -8,21 +8,22 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { Subscription } from 'rxjs';
 import { ChartApi, ChartCoin, ChartPattern, ChartStudy, ChartView, TimeframeId } from '../../../core/api/chart-api';
-import { formatDay } from '../../../core/charts/scales';
 import { poll } from '../../../core/live/poll';
 import { CandleChart, Layer } from '../candle-chart/candle-chart';
-import { PATTERNS, TIMEFRAMES, TRENDS, VERDICTS, hitRate, patternKey, studyRow, timeframeName, trendReading, zoneRecord } from '../chart-readings';
-import { PatternList } from '../pattern-list/pattern-list';
-import { TurnSigns } from '../turn-signs/turn-signs';
+import { NEEDED, SIGNS, TIMEFRAMES, TRENDS, patternKey, timeframeName } from '../chart-readings';
+import { ChartDetails } from '../chart-details/chart-details';
+import { chartGlance, shortList, theories } from '../chart-theories';
+import { TheoryList } from '../theory-list/theory-list';
 
 const REFRESH_MS = 30_000;
-/** Kerzensignale so vieler letzter Kerzen stehen in der Liste. */
-const RECENT = 10;
+/** Im Überblick sind nur Zonen eingezeichnet, und nur, wenn eine Theorie darauf beruht. */
+const NO_LAYERS: ReadonlySet<Layer> = new Set();
+const ZONES_ONLY: ReadonlySet<Layer> = new Set<Layer>(['zones']);
 
-/** Chartanalyse eines Coins: Kerzen mit Struktur, Mustern und Zonen, dazu die Rückrechnung. */
+/** Chartanalyse eines Coins: im Überblick die Lage und mögliche Fortsetzungen, in den Details alle Funde und die Rückrechnung. */
 @Component({
   selector: 'ks-chart-analysis',
-  imports: [CandleChart, MatButtonModule, MatButtonToggleModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, PatternList, TurnSigns],
+  imports: [CandleChart, ChartDetails, MatButtonModule, MatButtonToggleModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, TheoryList],
   templateUrl: './chart-analysis.html',
   styleUrl: './chart-analysis.scss',
 })
@@ -43,37 +44,30 @@ export class ChartAnalysis implements OnInit {
   protected readonly view = signal<ChartView | null>(null);
   protected readonly study = signal<ChartStudy | null>(null);
   protected readonly selected = signal<ChartPattern | null>(null);
+  protected readonly details = signal(false);
+  /** Schlüssel der gewählten Theorie im Überblick. */
+  protected readonly picked = signal<string | null>(null);
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
 
+  private readonly all = computed(() => theories(this.view()!, this.study()));
+  protected readonly theories = computed(() => shortList(this.all()));
+  protected readonly glance = computed(() => chartGlance(this.view()!, this.all()));
+  private readonly theory = computed(() => this.theories().find((t) => t.key === this.picked()) ?? null);
+  protected readonly drawn = computed(() => {
+    if (this.details()) return { theories: [], selected: this.selected(), layers: this.layers() };
+    const t = this.theory();
+    return { theories: t ? [t] : this.theories(), selected: t?.pattern ?? null, layers: t?.isZone ? ZONES_ONLY : NO_LAYERS };
+  });
+  /** Boden und Top als Punkte: wie viele der sechs Anzeichen gerade erfüllt sind. */
+  protected readonly turns = computed(() => [{ id: 'bottom', name: 'Boden', count: this.view()!.bottom.length }, { id: 'top', name: 'Top', count: this.view()!.top.length }]
+    .map((t) => ({ ...t, reached: t.count >= NEEDED, dots: SIGNS.map((_, i) => i < t.count) })));
+
   protected readonly trend = computed(() => {
-    const t = this.view()!.trend;
-    return { ...TRENDS[t.state], state: t.state, reading: trendReading(t) };
+    const { state, broken } = this.view()!.trend;
+    return { icon: TRENDS[state].icon, name: broken ? `${TRENDS[state].name} gebrochen` : TRENDS[state].name };
   });
   protected readonly label = computed(() => `${this.coins().find((c) => c.symbol === this.symbol())?.name ?? this.symbol()}, Kerzen zu ${timeframeName(this.timeframe())}`);
-  /** Jüngste noch gültige Zone je Seite. */
-  protected readonly bottomZone = computed(() => this.zone(false));
-  protected readonly topZone = computed(() => this.zone(true));
-  protected readonly bottomRecord = computed(() => zoneRecord(this.study(), this.timeframe(), false));
-  protected readonly topRecord = computed(() => zoneRecord(this.study(), this.timeframe(), true));
-
-  protected readonly signals = computed(() => {
-    const v = this.view()!;
-    const last = v.candles.close.length - 2;
-    return v.signals.filter((s) => last - s.at < RECENT).reverse().map((s) => {
-      const record = studyRow(this.study(), v.timeframe, s.id, s.up);
-      const ago = last - s.at;
-      return { name: PATTERNS[s.id].name, about: PATTERNS[s.id].about, up: s.up, when: ago === 0 ? 'letzte Kerze' : ago === 1 ? 'vor 1 Kerze' : `vor ${ago} Kerzen`, rate: hitRate(record), verdict: record ? VERDICTS[record.verdict].name : '' };
-    });
-  });
-
-  /** Alle Muster dieser Zeitebene, beste zuerst. */
-  protected readonly records = computed(() => (this.study()?.rows ?? []).filter((r) => r.timeframe === this.timeframe() && r.cases >= 30)
-    .map((r) => ({
-      id: `${r.id}-${r.up}`, name: PATTERNS[r.id].name, up: r.up, cases: r.cases, edge: r.right / r.cases - r.usual, rate: hitRate(r), verdict: VERDICTS[r.verdict].name,
-      result: `${r.average >= 0 ? '+' : '−'}${Math.abs(Math.round(r.average * 100))}\u00a0€`,
-    })).sort((a, b) => b.edge - a.edge));
-  protected readonly studyUntil = computed(() => (this.study() ? formatDay(this.study()!.until) : ''));
 
   constructor() {
     poll(REFRESH_MS, () => (this.view() && !this.loading() ? this.api.view(this.symbol(), this.timeframe()) : null), (v) => {
@@ -111,6 +105,7 @@ export class ChartAnalysis implements OnInit {
     this.request = this.api.view(this.symbol(), this.timeframe()).subscribe({
       next: (v) => {
         this.selected.set(null);
+        this.picked.set(null);
         this.show(v);
         this.loading.set(false);
       },
@@ -127,10 +122,5 @@ export class ChartAnalysis implements OnInit {
     const chosen = this.selected();
     if (chosen) this.selected.set(v.patterns.find((p) => patternKey(p) === patternKey(chosen)) ?? null);
     this.view.set(v);
-  }
-
-  private zone(isTop: boolean) {
-    const v = this.view()!;
-    return [...v.zones].reverse().find((z) => z.isTop === isTop && z.broken === null && v.candles.close.length - 2 - z.to <= 30) ?? null;
   }
 }

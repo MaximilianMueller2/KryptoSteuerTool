@@ -3,7 +3,7 @@
 Die App sucht selbst nach Chartmustern, Kerzenmustern, Trends (HH, HL, LH, LL), Unterstützungen und möglichen Boden- und Top-Zonen, auf Kerzen zu 1 Stunde, 4 Stunden, 1 Tag und 1 Woche.
 **Nichts davon geht in die Steuer ein**, und nichts ist eine Anlageempfehlung.
 
-- **Indikatoren** (`/markt/indikatoren`, ganz oben): Kerzenchart für 21 Coins mit einblendbaren Ebenen. Ein Klick auf ein Muster zeigt es mit Ziel und Stopp.
+- **Indikatoren** (`/markt/indikatoren`, ganz oben): Kerzenchart für 21 Coins. Der **Überblick** zeigt die Lage in einem Wort und bis zu vier mögliche Fortsetzungen, die **Details** alle Funde mit einblendbaren Ebenen.
 - **Prognose** (`/markt/prognose`, „Boden oder Top?“): alle vier Zeitebenen für Bitcoin auf einen Blick.
 - **Die KI in der Prognose** bekommt dieselben Funde samt Trefferquote ([13-ki-analyse.md](13-ki-analyse.md)).
 
@@ -40,6 +40,18 @@ Gerechnet wird auf logarithmischer Skala mit `double`, Abstände in durchschnitt
 | Bekannter Kurs | an einer Unterstützung mit mindestens drei Berührungen |
 
 Bestätigt ist eine Zone, sobald der Kurs sie binnen 20 Kerzen in die erwartete Richtung verlässt; gebrochen, sobald er klar auf der anderen Seite schließt.
+
+## Überblick und Theorien (`chart-theories.ts`)
+
+Der Überblick fasst die Funde einer Zeitebene zusammen, er rechnet nichts Neues.
+
+- **Theorie:** jedes offene Muster, jede noch gültige Boden- oder Top-Zone der letzten 30 Kerzen und jeder ungebrochene Trend. Kann ein Muster in beide Richtungen ausbrechen, werden es zwei Theorien; das Ziel ist dann die größte Höhe des Musters
+  ab der Linie. Fehlt eine Richtung ganz, steht dort der nächste frühere Wendepunkt als „Support bricht“ oder „Resistance bricht“.
+- **Läuft oder wartet:** Laufende Theorien haben einen durchgezogenen Pfeil, wartende einen gestrichelten über den Kurs, ab dem sie gelten. Für Zonen und Trends ist das Ziel der nächste frühere Wendepunkt. Die Länge eines Pfeils sagt nichts über die Dauer.
+- **Karten:** höchstens vier, laufende zuerst; eine Gegenrichtung fällt nie weg. Alle Muster stehen in den Details.
+- **Das Wort:** Überwiegen laufende Theorien nach oben, heißt es „Eher bullish“, nach unten „Eher bearish“, bei Gleichstand „Unklar“. Jede zählt gleich viel, auch die ohne Karte. Es gibt also die Lage wieder und ist keine Wahrscheinlichkeit; für dieses
+  Abzählen selbst gibt es keine Rückrechnung.
+- **Grenze im Satz:** der nächste Kurs, an dem eine der überwiegenden Theorien hinfällig wird.
 
 ## Abgleich mit dem „Simple Trading Book“
 
