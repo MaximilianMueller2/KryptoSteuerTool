@@ -1,16 +1,20 @@
 import { WealthPage } from './wealth-page/wealth-page';
-import { WealthDay, WealthPosition, WealthView } from '../../core/api/wealth-api';
+import { WealthHistoryView, WealthPosition, WealthView } from '../../core/api/wealth-api';
 import { el, setup, text } from '../../testing';
 import { parseAmount } from './amount';
-import { changes, coinsOf, daily, mergeCoins, withLive } from './wealth-classes';
+import { changeIn, coinsOf, courseOf, mergeCoins, periods, withLive } from './wealth-classes';
 
 const position = (over: Partial<WealthPosition>): WealthPosition => ({
   class: 'Crypto', name: 'Bitcoin', symbol: 'BTC', accountId: 'a1', account: 'Börse', quantity: 0.5, priceEur: 50000, valueEur: 25000, valuedOn: null, costEur: 20000,
   basis: 'Exchange', uncertain: false, assetId: 'x1', possessionId: null, coin: null, coinPerUnit: null, ...over,
 });
-const day = (d: string, totalEur: number, crypto = totalEur): WealthDay => ({ day: d, totalEur, byClass: { Crypto: crypto } });
+/** Zwei Tage: 20.000 € eingezahlt, 4.000 € Gewinn; ein Kredit ab dem zweiten Tag. */
+const past = (over: Partial<WealthHistoryView> = {}): WealthHistoryView => ({
+  start: '2026-12-25', withoutPrice: [], incomplete: false, ...over,
+  classes: over.classes ?? [{ class: 'Crypto', values: [21000, 24000], gain: [1000, 4000] }, { class: 'Debt', values: [null, -1000], gain: null }],
+});
 const view = (over: Partial<WealthView> = {}): WealthView => ({
-  atUtc: '2026-12-26T10:00:00Z', totalEur: 24000, cashHints: [], problems: [], history: [day('2026-12-26', 24000)],
+  atUtc: '2026-12-26T10:00:00Z', totalEur: 24000, cashHints: [], problems: [],
   groups: [
     { class: 'Crypto', valueEur: 25000, positions: [position({}), position({ name: 'ZZZ', symbol: 'ZZZ', priceEur: null, valueEur: null, costEur: null })], withoutValue: ['ZZZ'] },
     { class: 'Debt', valueEur: -1000, withoutValue: [], positions: [position({ class: 'Debt', name: 'Kredit', symbol: null, quantity: null, priceEur: null, valueEur: 1000, valuedOn: '2026-12-01', costEur: null, basis: 'Manual', assetId: null, possessionId: 'p1' })] },
@@ -18,10 +22,11 @@ const view = (over: Partial<WealthView> = {}): WealthView => ({
   ...over,
 });
 
-async function open(v: WealthView) {
+async function open(v: WealthView, history: WealthHistoryView | null = null) {
   const { http, create } = setup(WealthPage);
   const fixture = create();
   http.expectOne('/api/wealth').flush(v);
+  http.expectOne('/api/wealth/history').flush(history);
   await fixture.whenStable();
   const type = (id: string, value: string) => {
     const input = el(fixture, id) as HTMLInputElement;
@@ -47,8 +52,36 @@ describe('Cockpit', () => {
     expect(el(fixture, 'history-start')).not.toBeNull();
   });
 
+  it('trennt im Verlauf Gewinn und Einzahlungen und rechnet mit dem laufenden Wert', async () => {
+    const { fixture } = await open(view(), past({ withoutPrice: ['ZZZ'] }));
+    // Der Wert ist seit der Berechnung auf 25.000 € gestiegen: 1.000 € mehr Gewinn.
+    expect(text(fixture, 'history-result')).toContain('+5.000 € Gewinn');
+    expect(text(fixture, 'history-result')).toContain('25.12.2026 – heute · 19.000 € eingezahlt');
+    expect(text(fixture, 'history-without')).toContain('ZZZ');
+    expect(text(fixture, 'history-later')).toContain('Schulden ab heute');
+    expect([...fixture.nativeElement.querySelectorAll('[data-testid="x-tick"]')].map((t: Element) => t.textContent)).toEqual(['25. Dez.', '26. Dez.']);
+    expect(fixture.nativeElement.querySelector('ks-wealth-summary').textContent).toContain('+4.000 €');
+    (el(fixture, 'pick-Debt')!.querySelector('button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(text(fixture, 'history-new')).toContain('erst seit heute');
+  });
+
+  it('sagt, wenn der Verlauf lädt, scheitert oder Kurse fehlen', async () => {
+    const { http, create } = setup(WealthPage);
+    const fixture = create();
+    http.expectOne('/api/wealth').flush(view());
+    await fixture.whenStable();
+    expect(el(fixture, 'history-loading')).not.toBeNull();
+    http.expectOne('/api/wealth/history').flush('', { status: 500, statusText: 'x' });
+    await fixture.whenStable();
+    (el(fixture, 'history-failed')!.querySelector('button') as HTMLButtonElement).click();
+    http.expectOne('/api/wealth/history').flush(past({ incomplete: true }));
+    await fixture.whenStable();
+    expect(el(fixture, 'history-incomplete')).not.toBeNull();
+  });
+
   it('führt ohne Daten zu den Konten', async () => {
-    const { fixture } = await open(view({ groups: [], history: [], totalEur: 0 }));
+    const { fixture } = await open(view({ groups: [], totalEur: 0 }));
     expect(el(fixture, 'empty')?.querySelector('a')?.getAttribute('href')).toBe('/konten');
   });
 
@@ -65,6 +98,7 @@ describe('Cockpit', () => {
     expect(request.request.body).toEqual({ name: 'Gold', class: 'Metals', valueEur: 3500.5, valuedOn: null, accountId: null });
     request.flush({});
     http.expectOne('/api/wealth').flush(view());
+    http.expectOne('/api/wealth/history').flush(null);
     await fixture.whenStable();
     expect(el(fixture, 'possession-form')).toBeNull();
   });
@@ -100,11 +134,13 @@ describe('Cockpit', () => {
 });
 
 describe('Rechenhelfer des Cockpits', () => {
-  it('vergleicht nur mit Ständen, die zur Beschriftung passen', () => {
-    const history = [day('2026-11-26', 100), day('2026-12-25', 200), day('2026-12-26', 150)];
-    expect(changes(history)).toEqual([{ label: 'seit gestern', eur: -50, percent: -25 }, { label: 'in 30 Tagen', eur: 50, percent: 50 }]);
-    expect(changes([day('2026-12-24', 1), day('2026-12-26', 2)])).toEqual([]);
-    expect(changes([])).toEqual([]);
+  it('nennt den Gewinn ohne Einzahlungen und nur für Zeiträume, die es gibt', () => {
+    const values = [100, 110, 110, 110, 110, 110, 110, 330];
+    const paid = [100, 100, 100, 100, 100, 100, 100, 300];
+    expect(periods({ start: '2026-12-19', values, paid })).toEqual([{ label: 'seit gestern', eur: 20, percent: (20 / 310) * 100 }, { label: 'in 7 Tagen', eur: 30, percent: 10 }]);
+    expect(periods({ start: '2026-12-19', values, paid: null })).toEqual([]);
+    expect(changeIn({ start: '2026-12-19', values, paid }, null, 7)).toEqual({ value: 330, paid: 300, gain: 30 });
+    expect(changeIn({ start: '2026-12-19', values, paid: null }, 1, 7)).toEqual({ value: 220, paid: 0, gain: null });
   });
 
   it('fasst denselben Coin zusammen, ohne einen Kaufpreis zu erfinden', () => {
@@ -114,9 +150,12 @@ describe('Rechenhelfer des Cockpits', () => {
     ]);
   });
 
-  it('füllt Lücken mit dem letzten Stand', () => {
-    expect(daily([day('2026-12-01', 10, 4), day('2026-12-04', 20, 5)], 'all')).toEqual({ start: '2026-12-01', values: [10, 10, 10, 20] });
-    expect(daily([day('2026-12-01', 10, 4), day('2026-12-02', 20, 5)], 'Cash').values).toEqual([0, 0]);
+  it('addiert die Bereiche; ohne Buchungen gibt es kein eingezahltes Geld', () => {
+    expect(courseOf(past(), 'all')).toEqual({ start: '2026-12-25', values: [21000, 23000], paid: [20000, 19000] });
+    expect(courseOf(past(), 'Debt')).toEqual({ start: '2026-12-26', values: [-1000], paid: null });
+    expect(courseOf(past(), 'Crypto', view())).toEqual({ start: '2026-12-25', values: [21000, 25000], paid: [20000, 20000] });
+    // Fehlt heute ein Bereich, bleibt der berechnete Stand.
+    expect(courseOf(past(), 'all', view({ groups: [] })).values).toEqual([21000, 23000]);
   });
 
   it('liest deutsche Beträge', () => {

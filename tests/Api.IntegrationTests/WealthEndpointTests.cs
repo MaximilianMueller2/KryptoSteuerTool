@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using KryptoSteuer.Api.Exchanges;
+using KryptoSteuer.Application.Prices;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
@@ -21,6 +22,21 @@ public sealed class WealthEndpointTests : IAsyncLifetime
             Task.FromResult(Down ? LivePriceList.Empty : new LivePriceList(DateTimeOffset.UtcNow, new Dictionary<string, decimal> { ["BTC"] = 80_000m }));
     }
 
+    /// <summary>Bitcoin kostete an jedem früheren Tag 60.000 €.</summary>
+    private sealed class Market : IMarketPriceSource
+    {
+        public List<(string Symbol, DateOnly From, DateOnly To)> Asked { get; } = [];
+        public string Platform => "Bitvavo";
+        public Task<MarketPrice?> FindAsync(string symbol, DateTimeOffset at, bool nearest, CancellationToken cancellationToken) => Task.FromResult<MarketPrice?>(null);
+
+        public Task<IReadOnlyList<DailyClose>> DailyAsync(string symbol, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+        {
+            Asked.Add((symbol, from, to));
+            return Task.FromResult<IReadOnlyList<DailyClose>>(symbol != "BTC" ? [] : Enumerable.Range(0, to.DayNumber - from.DayNumber + 1).Select(i => new DailyClose(from.AddDays(i), 60_000m)).ToList());
+        }
+    }
+
+    private readonly Market _market = new();
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
     private readonly SwitchablePrices _prices = new();
 
@@ -28,6 +44,12 @@ public sealed class WealthEndpointTests : IAsyncLifetime
     public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
 
     private static async Task<JsonElement> Wealth(HttpClient client) => await client.GetFromJsonAsync<JsonElement>("/api/wealth");
+
+    private static async Task<JsonElement> History(HttpClient client) => await client.GetFromJsonAsync<JsonElement>("/api/wealth/history");
+
+    private static List<decimal?> Values(JsonElement history, string name, string of = "values") =>
+        history.GetProperty("classes").EnumerateArray().Single(c => c.GetProperty("class").GetString() == name).GetProperty(of).EnumerateArray()
+            .Select(v => v.ValueKind == JsonValueKind.Null ? (decimal?)null : v.GetDecimal()).ToList();
 
     private static JsonElement Group(JsonElement view, string name) =>
         view.GetProperty("groups").EnumerateArray().Single(g => g.GetProperty("class").GetString() == name);
@@ -52,12 +74,16 @@ public sealed class WealthEndpointTests : IAsyncLifetime
     [Fact]
     public async Task Alle_Besitztuemer_in_einer_Summe_mit_Verlauf()
     {
-        await using var app = new ApiFactory(_postgres.GetConnectionString(), migrate: true)
-            .WithWebHostBuilder(b => b.ConfigureServices(s => s.AddSingleton<ILivePriceSource>(_prices)));
+        await using var app = new ApiFactory(_postgres.GetConnectionString(), migrate: true).WithWebHostBuilder(b => b.ConfigureServices(s =>
+        {
+            s.AddSingleton<ILivePriceSource>(_prices);
+            foreach (var d in s.Where(d => d.ServiceType == typeof(IMarketPriceSource)).ToList()) s.Remove(d);
+            s.AddSingleton<IMarketPriceSource>(_market);
+        }));
         using var client = app.CreateClient();
         var empty = await Wealth(client);
         empty.GetProperty("groups").GetArrayLength().Should().Be(0);
-        empty.GetProperty("history").GetArrayLength().Should().Be(0);
+        (await client.GetAsync("/api/wealth/history")).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         var (account, etf) = await SeedAsync(app.Services);
         var view = await Wealth(client);
@@ -76,9 +102,22 @@ public sealed class WealthEndpointTests : IAsyncLifetime
         view = await Wealth(client);
         view.GetProperty("totalEur").GetDecimal().Should().Be(8_000m + 1_200m + 300m - 1_500m);
         view.GetProperty("cashHints").GetArrayLength().Should().Be(0);
-        var day = view.GetProperty("history").EnumerateArray().Should().ContainSingle("ein Stand je Tag").Subject;
-        day.GetProperty("totalEur").GetDecimal().Should().Be(8_000m);
-        day.GetProperty("byClass").GetProperty("Debt").GetDecimal().Should().Be(-1_500m);
+
+        // Der Verlauf reicht bis zur ersten Buchung zurück, obwohl die App erst seit heute läuft.
+        var history = await History(client);
+        history.GetProperty("start").GetString().Should().Be("2025-03-03");
+        history.GetProperty("incomplete").GetBoolean().Should().BeFalse();
+        Values(history, "Crypto")[0].Should().Be(6_000m);
+        Values(history, "Crypto")[^1].Should().Be(8_000m);
+        Values(history, "Crypto", "gain")[^1].Should().Be(3_000m);
+        Values(history, "Securities")[^2].Should().Be(1_000m);
+        Values(history, "Securities")[^1].Should().Be(1_200m);
+        Values(history, "Cash").Where(v => v is not null).Should().Equal(300m);
+        Values(history, "Debt")[^1].Should().Be(-1_500m);
+        var asked = _market.Asked.Count;
+        _market.Asked.Should().Contain(a => a.Symbol == "BTC" && a.From == new DateOnly(2025, 3, 3));
+        await History(client);
+        _market.Asked.Should().HaveCount(asked, "frühere Kurse bleiben gespeichert");
         (await client.GetFromJsonAsync<JsonElement>("/api/overview")).GetProperty("prices").GetInt32().Should().Be(0);
 
         // Ohne Kurse kein falscher Einbruch im Verlauf.
@@ -86,12 +125,12 @@ public sealed class WealthEndpointTests : IAsyncLifetime
         view = await Wealth(client);
         view.GetProperty("problems").GetArrayLength().Should().Be(1);
         Group(view, "Crypto").GetProperty("withoutValue")[0].GetString().Should().Be("BTC");
-        view.GetProperty("history")[0].GetProperty("totalEur").GetDecimal().Should().Be(8_000m);
 
         _prices.Down = false;
         (await client.DeleteAsync($"/api/wealth/possessions/{id}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await client.DeleteAsync($"/api/wealth/possessions/{id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await Wealth(client)).GetProperty("history")[0].GetProperty("byClass").TryGetProperty("Debt", out _).Should().BeFalse();
+        await Wealth(client);
+        (await History(client)).GetProperty("classes").EnumerateArray().Select(c => c.GetProperty("class").GetString()).Should().Equal("Crypto", "Securities", "Cash");
     }
 
     [Fact]

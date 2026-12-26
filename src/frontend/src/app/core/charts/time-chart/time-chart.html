@@ -14,12 +14,12 @@
     (pointerdown)="gestures.down($event)" (pointermove)="gestures.move($event)" (pointerup)="gestures.up($event)" (pointercancel)="gestures.release($event)" (pointerleave)="gestures.leave($event)" (dblclick)="choice.set(null)"
     (wheel)="gestures.wheel($event)" (blur)="gestures.hover.set(null)" (keydown)="gestures.key($event)">
     @for (a of areaPaths(); track a.name) { <path class="area" [attr.d]="a.path" [style.fill]="a.color" /> }
-    @for (t of yTicks(); track t.label) {
+    @for (t of yTicks(); track $index) {
       <line class="grid" [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="t.y" [attr.y2]="t.y" />
       <text class="tick" [attr.x]="pad.left - 8" [attr.y]="t.y + 4" text-anchor="end">{{ t.label }}</text>
     }
     <line class="axis" [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="bottom()" [attr.y2]="bottom()" />
-    @for (t of xTicks(); track $index) { <text class="tick" [attr.x]="t.x" [attr.y]="bottom() + 18" text-anchor="middle">{{ t.label }}</text> }
+    @for (t of xTicks(); track $index) { <text class="tick" [attr.x]="t.x" [attr.y]="bottom() + 18" [attr.text-anchor]="t.anchor" data-testid="x-tick">{{ t.label }}</text> }
     @for (e of eventLines(); track $index) {
       <line class="event" [attr.x1]="e.x" [attr.x2]="e.x" [attr.y1]="pad.top" [attr.y2]="bottom()" />
       <text class="tick" [attr.x]="e.x" [attr.y]="pad.top - 6" [attr.text-anchor]="e.anchor">{{ e.label }}</text>

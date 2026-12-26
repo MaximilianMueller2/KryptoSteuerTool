@@ -176,7 +176,7 @@ Mit der Steuer hat der Bereich nichts zu tun, und er ist keine Empfehlung. Quell
 ## 10. Vermögen: Cockpit
 
 Der Reiter zeigt dein gesamtes Vermögen. Krypto und Wertpapiere kommen aus deinen Konten. Über „Besitz eintragen“ ergänzt du den Rest, zum Beispiel Tagesgeld, Immobilie, Gold oder einen Kredit.
-Die Kurse deiner Coins laufen mit („Live“). Fonds auf einen Coin folgen geschätzt dessen Kurs. Bei anderen Wertpapieren gilt der Kurs deines letzten Kaufs oder Verkaufs; über den Stift trägst du den heutigen ein. Der Verlauf beginnt mit dem ersten Tag der Nutzung. Mit der Steuer hat das
+Die Kurse deiner Coins laufen mit („Live“). Fonds auf einen Coin folgen geschätzt dessen Kurs. Bei anderen Wertpapieren gilt der Kurs deines letzten Kaufs oder Verkaufs; über den Stift trägst du den heutigen ein. Der Verlauf reicht bis zu deiner ersten Buchung zurück: Die Linie „Wert“ zeigt, was du hattest, „Eingezahlt“ dein eigenes Geld, dazwischen liegt der Gewinn oder Verlust. Beim ersten Mal lädt die App dafür frühere Kurse, das kann eine Minute dauern. Mit der Steuer hat das
 Cockpit nichts zu tun. Einzelheiten: `docs/10-cockpit.md`.
 
 ## 11. Markt: Lage und Prognose

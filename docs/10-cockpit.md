@@ -7,7 +7,7 @@ Alle Besitztümer an einer Stelle (Reiter „Cockpit“, `/cockpit`). **Reine An
 | Bereich | Menge | Wert |
 |---|---|---|
 | Krypto auf angebundenen Börsen | Kontostand direkt von der Börse (ersetzt den Bestand laut Buchungen) | aktueller Kurs |
-| Krypto auf anderen Konten | offene Lots der Steuer-Engine | aktueller Kurs |
+| Krypto auf anderen Konten | alle Buchungen samt Futures-Ergebnissen und Anfangsbeständen (`StockBook`), unabhängig von Kursen und offenen Prüfpunkten der Steuer | aktueller Kurs |
 | Geld auf angebundenen Börsen | EUR-Kontostand der Börse | Betrag |
 | Fonds auf genau einen Coin (z. B. XRP- oder Bitcoin-ETP) | Summe der Buchungen | geschätzt aus dem aktuellen Kurs des Coins |
 | andere Aktien, Fonds, Derivate | Summe der Buchungen | Kurs des letzten Kaufs oder Verkaufs oder ein neuerer, von Hand eingetragener Kurs, jeweils mit Datum |
@@ -29,11 +29,23 @@ Alle Besitztümer an einer Stelle (Reiter „Cockpit“, `/cockpit`). **Reine An
 
 ## Verlauf
 
-Bei jedem Öffnen und beim täglichen Abruf hält die App den Stand des Tages je Bereich fest (`WealthSnapshots`, deutscher Kalendertag, der letzte Stand des Tages gilt). War eine Börse oder die
-Kursliste nicht erreichbar, wird nichts gespeichert, damit kein falscher Einbruch entsteht. Rückwirkend wird nichts geschätzt; der Verlauf beginnt mit der ersten Nutzung.
+`WealthHistoryBuilder` rechnet Krypto und Wertpapiere für jeden Tag seit der ersten Buchung nach: Bestand laut Buchungen mal Tageskurs. Nach der letzten Buchung eines Kontos gilt der heutige Bestand aus dem Cockpit.
+
+**Wert, Eingezahlt, Gewinn.** Die Fläche zwischen den Linien „Wert“ und „Eingezahlt“ ist der Gewinn oder Verlust; die Zahl darüber gilt für die gezeigte Zeitspanne.
+
+- Eingezahlt ist, was von außen kommt oder hinausgeht: Käufe und Verkäufe gegen Euro samt Gebühren, Ein- und Auszahlungen von Coins zum Kurs des Tages. Transfers zwischen eigenen Konten zählen nicht.
+- Gewinn ist der Rest: Kursänderungen, Tausch, Futures, Erträge, Gebühren. Das ist nicht der steuerliche Gewinn.
+- Bestand ohne Herkunft zählt als Einzahlung, nie als Gewinn. Coins ganz ohne Kurs bleiben außen vor und werden genannt; taucht ein Kurs erst später auf, ist das kein Gewinn.
+
+**Kurse.** `DailyCoinPrices` holt Tagesschlusskurse von den Börsen der eigenen Konten, dann von Bitvavo, Bitget und Binance, und rechnet USDT über `EURUSDT` (Binance) um. Übertragen werden nur Handelspaar und Zeitraum.
+Die Kurse bleiben als Marktreihe `eur-day:<COIN>` gespeichert, gefragt wird nur nach fehlenden Tagen. Ist eine Börse nicht erreichbar, steht das unter dem Schaubild. Für einen Tag ohne Tageskurs gilt der letzte bekannte.
+Wertpapiere folgen den Kursen der eigenen Käufe, Verkäufe und Einträge; Fonds auf einen Coin folgen dazwischen dem Coin.
+
+**Bereiche ohne Buchungen** (Geld, Immobilien, Schulden …) kennt die App nur aus dem täglichen Stand: Bei jedem Öffnen und beim täglichen Abruf hält sie die Summe je Bereich fest (`WealthSnapshots`, deutscher Kalendertag, der letzte Stand des Tages gilt),
+eigene Einträge unter Krypto und Wertpapieren als Reihe `manual:<Bereich>`. War eine Börse oder die Kursliste nicht erreichbar, wird nichts gespeichert, damit kein falscher Einbruch entsteht. Ab wann ein Bereich mitzählt, steht unter dem Schaubild.
 
 ## API
 
-`GET /api/wealth`, `GET /api/prices/live?symbols=BTC,XRP` (Euro-Kurse, Coins ohne Kurs fehlen), `POST /api/wealth/possessions`, `PUT` und `DELETE /api/wealth/possessions/{id}`, `PUT /api/wealth/quotes/{assetId}`.
+`GET /api/wealth`, `GET /api/wealth/history` (Wert und Gewinn je Bereich und Tag; 204, solange es nichts gibt), `GET /api/prices/live?symbols=BTC,XRP` (Euro-Kurse, Coins ohne Kurs fehlen), `POST /api/wealth/possessions`, `PUT` und `DELETE /api/wealth/possessions/{id}`, `PUT /api/wealth/quotes/{assetId}`.
 
 Code: `Application/Wealth/WealthBuilder` (reine Funktion), `Api/Wealth/WealthService`, `pages/wealth`.

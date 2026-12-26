@@ -18,6 +18,12 @@ public class WealthBuilderTests
     private static LotRecord Lot(Account a, Asset asset, decimal quantity, decimal cost) => new(
         Guid.NewGuid(), 1, a.Id, asset.Id, T0, DateOnly.FromDateTime(T0.Date), quantity, quantity, cost, cost, TaxRegime.Alt, new DateOnly(2027, 1, 6), LotKind.Purchase, Guid.NewGuid(), null);
 
+    private static Transaction Coins(Account a, Asset asset, decimal quantity, TransactionType type = TransactionType.Deposit, int day = 0) => new()
+    {
+        Type = type, TimestampUtc = T0.AddDays(day), AccountId = a.Id, Source = "test",
+        Legs = [new() { AssetId = asset.Id, Amount = Math.Abs(quantity), Direction = quantity > 0 ? LegDirection.In : LegDirection.Out }],
+    };
+
     private Transaction Trade(TransactionType type, decimal quantity, decimal eur, int day, decimal fee = 0, TransactionStatus status = TransactionStatus.Ok)
     {
         var buy = type == TransactionType.Buy;
@@ -57,7 +63,7 @@ public class WealthBuilderTests
     [Fact]
     public void Ohne_Boersenabruf_zaehlen_die_Buchungen_und_fehlende_Kurse_sind_nicht_null()
     {
-        var group = WealthBuilder.Build(Input([Lot(_broker, Btc, 0.1m, 3_000m), Lot(_broker, Zzz, 5m, 10m)])).Groups.Should().ContainSingle().Subject;
+        var group = WealthBuilder.Build(Input(transactions: [Coins(_broker, Btc, 0.1m), Coins(_broker, Zzz, 5m)])).Groups.Should().ContainSingle().Subject;
 
         group.ValueEur.Should().Be(5_000m);
         group.WithoutValue.Should().Equal("ZZZ");
@@ -65,8 +71,17 @@ public class WealthBuilderTests
     }
 
     [Fact]
+    public void Verluste_mit_Futures_mindern_den_Bestand_auch_ohne_Ergebnis_der_Steuer()
+    {
+        // Die Lots der Steuer kennen den Verlust nicht; dann passt auch ihr Kaufpreis nicht mehr.
+        var p = Only(Input([Lot(_broker, Btc, 0.5m, 20_000m)], [Coins(_broker, Btc, 0.5m), Coins(_broker, Btc, -0.2m, TransactionType.Liquidation, 3)]), WealthClass.Crypto);
+        (p.Quantity, p.ValueEur, p.CostEur).Should().Be((0.3m, 15_000m, null));
+        WealthBuilder.Build(Input(transactions: [Coins(_broker, Btc, -0.2m), Coins(_broker, Btc, 0.1m, day: 1)])).Groups[0].ValueEur.Should().Be(5_000m, "ein fehlender Zugang ist kein Minusbestand");
+    }
+
+    [Fact]
     public void Offener_Kauf_macht_den_Kaufpreis_unbekannt() =>
-        Only(Input([Lot(_broker, Btc, 0.1m, 0m)], findings: [new ReviewFinding(FindingKind.UnknownAcquisition, "", AssetId: Btc.Id, AccountId: _broker.Id)]), WealthClass.Crypto)
+        Only(Input([Lot(_broker, Btc, 0.1m, 0m)], [Coins(_broker, Btc, 0.1m)], findings: [new ReviewFinding(FindingKind.UnknownAcquisition, "", AssetId: Btc.Id, AccountId: _broker.Id)]), WealthClass.Crypto)
             .CostEur.Should().BeNull();
 
     [Fact]

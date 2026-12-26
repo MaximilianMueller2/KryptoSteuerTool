@@ -41,10 +41,10 @@ public sealed class EfWealthStore(AppDbContext db) : IWealthStore
         await transaction.CommitAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyDictionary<Guid, Quote>> QuotesAsync(CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<Quote>>> QuotesAsync(CancellationToken cancellationToken) =>
         (await db.MarketSeries.AsNoTracking().Where(p => p.Series.StartsWith(QuotePrefix)).ToListAsync(cancellationToken))
             .GroupBy(p => p.Series).ToDictionary(
-                g => Guid.ParseExact(g.Key[QuotePrefix.Length..], "N"), g => g.OrderBy(p => p.Day).Select(p => new Quote(p.Value, p.Day)).Last());
+                g => Guid.ParseExact(g.Key[QuotePrefix.Length..], "N"), g => (IReadOnlyList<Quote>)g.OrderBy(p => p.Day).Select(p => new Quote(p.Value, p.Day)).ToList());
 
     public Task SaveQuoteAsync(Guid assetId, Quote quote, CancellationToken cancellationToken) =>
         new EfMarketSeriesStore(db).SaveAsync(QuotePrefix + assetId.ToString("N", CultureInfo.InvariantCulture), [new(quote.Day, quote.EurPrice)], cancellationToken);
