@@ -1,5 +1,6 @@
 using System.Globalization;
 using KryptoSteuer.Application.Imports;
+using KryptoSteuer.Application.Tax;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.Importers.Common;
 
@@ -12,6 +13,9 @@ namespace KryptoSteuer.Importers.Bitget;
 /// </summary>
 internal static class BitgetSpotCsv
 {
+    /// <summary>Anfang der externen ID aller Buchungen dieses Exports.</summary>
+    public const string IdPrefix = "spot:";
+
     private static readonly string[] Columns = ["order", "Date", "Coin", "Type", "Amount", "Fee", "Available"];
 
     /// <summary>Reihenfolge, in der ein Coin als Quote (Preiswährung) gilt; bestimmt, ob ein Trade Kauf oder Verkauf ist.</summary>
@@ -64,7 +68,7 @@ internal static class BitgetSpotCsv
             yield return new RawRecord
             {
                 Source = source,
-                ExternalId = $"spot:{group[0].Id}",
+                ExternalId = IdPrefix + group[0].Id,
                 Payload = payload,
                 FileHash = context.FileHash,
                 ContentHash = IdempotencyKey.Sha256Hex(payload),
@@ -166,8 +170,7 @@ internal static class BitgetSpotCsv
             decimal? balance = null;
             foreach (var r in coin)
             {
-                var before = r.Available!.Value - r.Amount - r.Fee;
-                var tolerance = 0.000001m * Math.Max(1m, Math.Abs(r.Available.Value));
+                var (before, tolerance) = Before(r);
                 if (balance is null)
                 {
                     if (before > tolerance) opening.Add($"{Number(before)} {coin.Key}");
@@ -188,6 +191,24 @@ internal static class BitgetSpotCsv
             context.AddWarning($"Bestand nicht lückenlos an {gaps.Count} Stellen, es fehlen vermutlich Zeilen im Export: " +
                                string.Join("; ", gaps.Take(5)) + (gaps.Count > 5 ? "; …" : "."));
     }
+
+    /// <summary>Bestand unmittelbar vor der Zeile und die Abweichung, ab der er als Bestand gilt (Rundung im Export).</summary>
+    private static (decimal Before, decimal Tolerance) Before(Row r) =>
+        (r.Available!.Value - r.Amount - r.Fee, 0.000001m * Math.Max(1m, Math.Abs(r.Available.Value)));
+
+    /// <summary>Bestand je Coin vor seiner ersten Zeile, über alle Dateien eines Kontos. Die Nummern steigen mit der Zeit und hängen nicht von der Zeitzone ab.</summary>
+    public static IReadOnlyList<CoinOpening> Openings(IEnumerable<RawRecord> records) =>
+        records.SelectMany(raw => CsvReader.Read(System.Text.Encoding.UTF8.GetBytes(raw.Payload)).Skip(1).Select(csv => (Raw: raw, Row: Read(csv))))
+            .Where(x => x.Row.Available is not null)
+            .GroupBy(x => x.Row.Coin, StringComparer.OrdinalIgnoreCase)
+            .Select(coin =>
+            {
+                var first = coin.OrderBy(x => x.Row.Id.Length).ThenBy(x => x.Row.Id, StringComparer.Ordinal).First();
+                var (before, tolerance) = Before(first.Row);
+                return before > tolerance ? new CoinOpening(first.Raw.Id, coin.Key, before) : null;
+            })
+            .OfType<CoinOpening>()
+            .ToList();
 
     // ---- Normalize ---------------------------------------------------------------------------------------
 

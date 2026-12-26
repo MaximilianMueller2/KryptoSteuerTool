@@ -26,6 +26,7 @@ public static class ImportersAssembly
         services.AddSingleton<IImporter, BitvavoCsvImporter>();
         services.AddSingleton<IImporter, BitvavoApiImporter>();
         services.AddSingleton<IImporter, ScalableCsvImporter>();
+        services.AddSingleton<KryptoSteuer.Application.Tax.IOpeningBalanceReader, BitgetOpeningBalances>();
         return services;
     }
 }

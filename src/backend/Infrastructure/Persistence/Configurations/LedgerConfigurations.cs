@@ -120,7 +120,8 @@ internal sealed class PriceConfiguration : IEntityTypeConfiguration<Price>
     public void Configure(EntityTypeBuilder<Price> b)
     {
         b.HasKey(x => x.Id);
-        b.Property(x => x.EurPrice).HasPrecision(28, 8);
+        // Kurse kleiner Coins (z. B. SHIB) brauchen mehr Nachkommastellen als EUR-Beträge.
+        b.Property(x => x.EurPrice).HasPrecision(38, 18);
         b.Property(x => x.Source).HasMaxLength(100).IsRequired();
         b.HasOne<Asset>().WithMany().HasForeignKey(x => x.AssetId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => new { x.AssetId, x.TimestampUtc, x.Source }).IsUnique();
@@ -236,6 +237,19 @@ internal sealed class ReviewDecisionConfiguration : IEntityTypeConfiguration<Rev
         b.HasOne<Transaction>().WithMany().HasForeignKey(x => x.TransactionId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Account>().WithMany().HasForeignKey(x => x.TargetAccountId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => x.TransactionId).IsUnique();
+    }
+}
+
+internal sealed class OpeningBalanceDecisionConfiguration : IEntityTypeConfiguration<OpeningBalanceDecision>
+{
+    public void Configure(EntityTypeBuilder<OpeningBalanceDecision> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Quantity).HasPrecision(38, 18);
+        b.Property(x => x.CostEur).HasPrecision(28, 8);
+        b.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Asset>().WithMany().HasForeignKey(x => x.AssetId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.AccountId, x.AssetId }).IsUnique();
     }
 }
 

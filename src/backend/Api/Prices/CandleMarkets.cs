@@ -1,0 +1,162 @@
+using System.Globalization;
+using System.Net;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using KryptoSteuer.Application.Prices;
+
+namespace KryptoSteuer.Api.Prices;
+
+/// <summary>Eine Kerze der Kurshistorie (Beginn, erster und letzter Kurs).</summary>
+public readonly record struct Candle(DateTimeOffset Start, decimal Open, decimal Close);
+
+/// <summary>Kurshistorie einer Börse: probiert Minuten-, Stunden- und Tageskerzen. Anfragen enthalten nur Handelspaar und Zeitraum.</summary>
+public abstract partial class CandleMarket(HttpClient http) : IMarketPriceSource
+{
+    protected enum Interval { Minute, Hour, Day }
+
+    private static readonly TimeSpan NearestWindow = TimeSpan.FromDays(3);
+
+    public abstract string Platform { get; }
+
+    protected abstract string Quote { get; }
+
+    /// <summary>Adresse für alle Kerzen, die in [from, to) beginnen.</summary>
+    protected abstract string Url(string symbol, Interval interval, DateTimeOffset from, DateTimeOffset to);
+
+    /// <summary>Liste der Kerzen in der Antwort: je Kerze ein Feld [Beginn in ms, Eröffnung, Hoch, Tief, Schluss, …].</summary>
+    protected virtual JsonElement Rows(JsonElement root) => root;
+
+    [GeneratedRegex("^[A-Z0-9]{1,20}$")]
+    private static partial Regex SymbolPattern();
+
+    private static TimeSpan LengthOf(Interval interval) => interval switch
+    {
+        Interval.Minute => TimeSpan.FromMinutes(1),
+        Interval.Hour => TimeSpan.FromHours(1),
+        _ => TimeSpan.FromDays(1),
+    };
+
+    public async Task<MarketPrice?> FindAsync(string symbol, DateTimeOffset at, bool nearest, CancellationToken cancellationToken)
+    {
+        symbol = symbol.ToUpperInvariant();
+        if (!SymbolPattern().IsMatch(symbol) || symbol == Quote) return null;
+        at = at.ToUniversalTime();
+        return nearest ? await NearestAsync(symbol, at, cancellationToken) : await ExactAsync(symbol, at, cancellationToken);
+    }
+
+    private async Task<MarketPrice?> ExactAsync(string symbol, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        foreach (var interval in new[] { Interval.Minute, Interval.Hour, Interval.Day })
+        {
+            var length = LengthOf(interval);
+            var start = new DateTimeOffset(at.Ticks - at.Ticks % length.Ticks, TimeSpan.Zero);
+            foreach (var c in await LoadAsync(symbol, interval, start, start + length, cancellationToken))
+                if (c.Start == start)
+                    // Der Rand der Kerze, der näher am Zeitpunkt liegt.
+                    return new MarketPrice(at - start <= length / 2 ? c.Open : c.Close, Quote, at, Market(symbol),
+                        interval switch { Interval.Minute => "Minutenkurs", Interval.Hour => "Stundenkurs", _ => "Tageskurs" });
+        }
+
+        return null;
+    }
+
+    private async Task<MarketPrice?> NearestAsync(string symbol, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        MarketPrice? best = null;
+        foreach (var c in await LoadAsync(symbol, Interval.Hour, at - NearestWindow, at + NearestWindow, cancellationToken))
+        {
+            var end = c.Start + LengthOf(Interval.Hour);
+            var (when, price) = c.Start >= at ? (c.Start, c.Open) : (end, c.Close);
+            if (best is null || (when - at).Duration() < (best.QuotedAtUtc - at).Duration())
+                best = new MarketPrice(price, Quote, when, Market(symbol), $"nächster Kurs {when.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture)} UTC");
+        }
+
+        return best;
+    }
+
+    private string Market(string symbol) => $"{Platform} {symbol}/{Quote}";
+
+    private async Task<IReadOnlyList<Candle>> LoadAsync(string symbol, Interval interval, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        using var response = await http.GetAsync(Url(symbol, interval, from, to), cancellationToken);
+        // Unbekanntes Handelspaar oder nicht (mehr) verfügbare Kerzen: kein Kurs, aber auch keine Störung.
+        if (response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.NotFound) return [];
+        response.EnsureSuccessStatusCode();
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+        var rows = Rows(doc.RootElement);
+        if (rows.ValueKind != JsonValueKind.Array) return [];
+        var candles = new List<Candle>();
+        foreach (var row in rows.EnumerateArray())
+        {
+            if (row.ValueKind != JsonValueKind.Array || row.GetArrayLength() < 5) continue;
+            if (Number(row[0]) is { } ms && Number(row[1]) is > 0 and { } open && Number(row[4]) is > 0 and { } close)
+            {
+                var start = DateTimeOffset.FromUnixTimeMilliseconds((long)ms);
+                if (start >= from && start < to) candles.Add(new Candle(start, open, close));
+            }
+        }
+
+        return candles;
+    }
+
+    private static decimal? Number(JsonElement e) =>
+        decimal.TryParse(e.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : null;
+}
+
+/// <summary>Bitget: <c>GET /api/v2/spot/market/history-candles</c>. Der Endpunkt kennt nur ein Ende und eine Anzahl (höchstens 200).</summary>
+public sealed class BitgetCandles(HttpClient http) : CandleMarket(http)
+{
+    public override string Platform => "Bitget";
+    protected override string Quote => "USDT";
+
+    protected override string Url(string symbol, Interval interval, DateTimeOffset from, DateTimeOffset to) =>
+        $"/api/v2/spot/market/history-candles?symbol={symbol}USDT&granularity={interval switch { Interval.Minute => "1min", Interval.Hour => "1h", _ => "1Dutc" }}" +
+        $"&endTime={to.ToUnixTimeMilliseconds()}&limit={(interval == Interval.Hour ? 150 : 3)}";
+
+    protected override JsonElement Rows(JsonElement root) => root.TryGetProperty("data", out var data) ? data : default;
+}
+
+/// <summary>Bitvavo: <c>GET /v2/{market}/candles</c>, Kurse direkt in EUR.</summary>
+public sealed class BitvavoCandles(HttpClient http) : CandleMarket(http)
+{
+    public override string Platform => "Bitvavo";
+    protected override string Quote => "EUR";
+
+    protected override string Url(string symbol, Interval interval, DateTimeOffset from, DateTimeOffset to) =>
+        $"/v2/{symbol}-EUR/candles?interval={interval switch { Interval.Minute => "1m", Interval.Hour => "1h", _ => "1d" }}" +
+        $"&start={from.ToUnixTimeMilliseconds()}&end={to.ToUnixTimeMilliseconds()}&limit=200";
+}
+
+/// <summary>Binance (öffentliche Marktdaten ohne Konto): <c>GET /api/v3/klines</c>; ergänzt Coins, die es bei den anderen nicht (mehr) gibt.</summary>
+public sealed class BinanceCandles(HttpClient http) : CandleMarket(http)
+{
+    public override string Platform => "Binance";
+    protected override string Quote => "USDT";
+
+    protected override string Url(string symbol, Interval interval, DateTimeOffset from, DateTimeOffset to) =>
+        $"/api/v3/klines?symbol={symbol}USDT&interval={interval switch { Interval.Minute => "1m", Interval.Hour => "1h", _ => "1d" }}" +
+        $"&startTime={from.ToUnixTimeMilliseconds()}&endTime={to.ToUnixTimeMilliseconds() - 1}&limit=200";
+}
+
+public static class CandleMarketExtensions
+{
+    /// <summary>Reihenfolge ohne passendes Konto: Bitvavo (direkt in EUR), Bitget, Binance. Adressen lassen sich über <c>Prices:{Börse}Url</c> ändern.</summary>
+    public static IServiceCollection AddMarketPrices(this IServiceCollection services)
+    {
+        void Add(string name, string url, Func<HttpClient, IMarketPriceSource> create)
+        {
+            services.AddHttpClient("candles-" + name, (sp, client) =>
+            {
+                var configured = sp.GetRequiredService<IConfiguration>()[$"Prices:{name}Url"];
+                client.BaseAddress = new Uri(string.IsNullOrWhiteSpace(configured) ? url : configured);
+                client.Timeout = TimeSpan.FromSeconds(15);
+            });
+            services.AddScoped(sp => create(sp.GetRequiredService<IHttpClientFactory>().CreateClient("candles-" + name)));
+        }
+
+        Add("Bitvavo", "https://api.bitvavo.com", http => new BitvavoCandles(http));
+        Add("Bitget", "https://api.bitget.com", http => new BitgetCandles(http));
+        Add("Binance", "https://data-api.binance.vision", http => new BinanceCandles(http));
+        return services;
+    }
+}

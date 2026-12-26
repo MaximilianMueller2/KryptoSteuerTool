@@ -1,7 +1,9 @@
+using System.Globalization;
 using System.Text.Json;
 using KryptoSteuer.Application.Accounts;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.TaxEngine.Model;
+using KryptoSteuer.TaxEngine.Time;
 
 namespace KryptoSteuer.Application.Tax;
 
@@ -14,13 +16,34 @@ public interface IReviewStore
     /// <summary>Speichert die Entscheidung (ersetzt eine vorhandene) zusammen mit dem Audit-Eintrag.</summary>
     Task SaveAsync(ReviewDecision decision, AuditLogEntry audit, CancellationToken cancellationToken);
     Task RemoveAsync(ReviewDecision decision, AuditLogEntry audit, CancellationToken cancellationToken);
+    Task<OpeningBalanceDecision?> GetOpeningDecisionAsync(Guid accountId, Guid assetId, CancellationToken cancellationToken);
+    Task SaveAsync(OpeningBalanceDecision decision, AuditLogEntry audit, CancellationToken cancellationToken);
+    Task RemoveAsync(OpeningBalanceDecision decision, AuditLogEntry audit, CancellationToken cancellationToken);
 }
 
 public sealed record ReviewItemView(
     string Id, FindingKind Kind, string Message, Guid? TransactionId, Guid? AssetId, Guid? AccountId, int? TaxYear, IReadOnlyList<string> Actions,
-    string? Symbol, decimal? Quantity, DateTimeOffset? AtUtc, string? Account);
+    string? Symbol, decimal? Quantity, DateTimeOffset? AtUtc, string? Account,
+    /// <summary>Nur bei einem Anfangsbestand: Wert zum Kurs des ersten bekannten Tags, als Vorschlag.</summary>
+    decimal? EstimateEur = null);
 
-public sealed record ReviewList(IReadOnlyList<ReviewItemView> Open, IReadOnlyList<DecisionView> Decisions);
+/// <summary>Womit ein Anfangsbestand angesetzt ist.</summary>
+public enum OpeningBasis
+{
+    /// <summary>Ohne Rückfrage zum EZB-Kurs (USD-Stablecoin).</summary>
+    Automatic,
+    /// <summary>Der Nutzer hat den Kurs des ersten bekannten Tags übernommen.</summary>
+    Estimated,
+    /// <summary>Kaufdatum oder Kaufpreis stammen vom Nutzer.</summary>
+    Stated,
+}
+
+/// <summary>Angesetzter Anfangsbestand. <c>PriceSource</c> fehlt, wenn der Betrag angegeben wurde.</summary>
+public sealed record OpeningView(
+    Guid AccountId, string Account, Guid AssetId, string Symbol, decimal Quantity, DateTimeOffset HeldAtUtc, DateTimeOffset AcquiredAtUtc, decimal CostEur,
+    OpeningBasis Basis, string? PriceSource);
+
+public sealed record ReviewList(IReadOnlyList<ReviewItemView> Open, IReadOnlyList<DecisionView> Decisions, IReadOnlyList<OpeningView> Openings);
 
 public sealed record DecisionView(Guid TransactionId, ReviewDecisionKind Kind, Guid? TargetAccountId, string? Note, DateTimeOffset CreatedAtUtc);
 
@@ -34,7 +57,9 @@ public sealed class ReviewService(IReviewStore store, TaxRunService taxRuns, IAc
 {
     public const string ActionOwnTransfer = "transfer-to-own-account";
     public const string ActionAcknowledge = "acknowledge";
+    public const string ActionOpening = "opening-balance";
 
+    private static readonly CultureInfo De = CultureInfo.GetCultureInfo("de-DE");
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>Offene Befunde; mit <paramref name="year"/> nur die, die für dieses Steuerjahr zählen (Buchungen bis zum 31.12.).</summary>
@@ -55,17 +80,28 @@ public sealed class ReviewService(IReviewStore store, TaxRunService taxRuns, IAc
             var account = f.AccountId ?? tx?.AccountId;
             return new ReviewItemView($"{f.Kind}:{f.TransactionId?.ToString() ?? f.AssetId?.ToString() ?? "-"}", f.Kind, f.Message,
                 f.TransactionId, f.AssetId, f.AccountId, f.TaxYear, ActionsFor(f.Kind),
-                asset is { } a ? symbols.GetValueOrDefault(a)?.Symbol : null, leg?.Amount, tx?.TimestampUtc, account is { } n ? names.GetValueOrDefault(n) : null);
+                asset is { } a ? symbols.GetValueOrDefault(a)?.Symbol : null, f.Quantity ?? leg?.Amount, f.AtUtc ?? tx?.TimestampUtc,
+                account is { } n ? names.GetValueOrDefault(n) : null,
+                f is { Kind: FindingKind.UnknownAcquisition, AssetId: { } o, AtUtc: { } at } ? computed.Input.Prices.Find(o, at)?.EurPrice * f.Quantity : null);
         }).ToList();
         var decisions = (await store.GetDecisionsAsync(cancellationToken))
             .Select(d => new DecisionView(d.TransactionId, d.Kind, d.TargetAccountId, d.Note, d.CreatedAtUtc)).ToList();
-        return new ReviewList(open, decisions);
+        var openings = Openings(computed.Result, symbols, names);
+        return new ReviewList(open, decisions, openings);
     }
+
+    public static IReadOnlyList<OpeningView> Openings(TaxEngineResult result, IReadOnlyDictionary<Guid, Asset> assets, IReadOnlyDictionary<Guid, string> names) =>
+        result.Openings.Select(o => new OpeningView(o.AccountId, names.GetValueOrDefault(o.AccountId, "?"), o.AssetId, assets[o.AssetId].Symbol, o.Quantity,
+                o.HeldAtUtc, o.AcquiredAtUtc, o.CostEur,
+                !o.Purchase.IsEstimate ? OpeningBasis.Stated : OpeningBalances.IsAutomatic(assets[o.AssetId]) ? OpeningBasis.Automatic : OpeningBasis.Estimated,
+                o.PriceSource))
+            .OrderBy(o => o.Account, StringComparer.Ordinal).ThenBy(o => o.Symbol, StringComparer.Ordinal).ToList();
 
     private static IReadOnlyList<string> ActionsFor(FindingKind kind) => kind switch
     {
         FindingKind.UnmatchedTransferOut => [ActionOwnTransfer],
         FindingKind.TransactionNeedsReview => [ActionAcknowledge],
+        FindingKind.UnknownAcquisition => [ActionOpening],
         _ => [],
     };
 
@@ -110,6 +146,46 @@ public sealed class ReviewService(IReviewStore store, TaxRunService taxRuns, IAc
         return true;
     }
 
+    /// <summary>
+    /// Kauf eines Anfangsbestands festlegen. Ohne <paramref name="acquiredOn"/> und <paramref name="costEur"/> gilt der Kurs des ersten bekannten Tags,
+    /// nur mit Datum der Kurs dieses Tages.
+    /// </summary>
+    public async Task DecideOpeningAsync(Guid accountId, Guid assetId, DateOnly? acquiredOn, decimal? costEur, string? note, CancellationToken cancellationToken)
+    {
+        var data = await taxRuns.DataAsync(cancellationToken);
+        var opening = data.Openings.FirstOrDefault(o => o.AccountId == accountId && o.AssetId == assetId)
+            ?? throw new ReviewException("Für diesen Coin gibt es keinen Anfangsbestand.");
+        if (costEur is <= 0) throw new ReviewException("Der Kaufpreis muss größer als 0 sein.");
+        if (acquiredOn > BerlinTime.DateOf(opening.HeldAtUtc))
+            throw new ReviewException($"Am {BerlinTime.DateOf(opening.HeldAtUtc).ToString("dd.MM.yyyy", De)} waren die Coins schon da. Das Kaufdatum muss davor liegen.");
+        if (acquiredOn < new DateOnly(2009, 1, 3)) throw new ReviewException("Das Kaufdatum liegt vor der Entstehung von Bitcoin.");
+
+        var symbol = data.AssetsById[assetId].Symbol;
+        var before = await store.GetOpeningDecisionAsync(accountId, assetId, cancellationToken);
+        var decision = new OpeningBalanceDecision
+        {
+            Id = before?.Id ?? Guid.NewGuid(), AccountId = accountId, AssetId = assetId, Quantity = opening.Quantity, HeldAtUtc = opening.HeldAtUtc,
+            AcquiredOn = acquiredOn, CostEur = costEur, Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim(), CreatedAtUtc = clock.GetUtcNow(),
+        };
+        var basis = (acquiredOn, costEur) switch
+        {
+            (null, null) => "Kauf unbekannt, angesetzt mit dem Kurs vom " + BerlinTime.DateOf(opening.HeldAtUtc).ToString("dd.MM.yyyy", De),
+            ({ } d, null) => $"gekauft am {d.ToString("dd.MM.yyyy", De)} (eigene Angabe), Kurs dieses Tages",
+            (null, { } c) => $"bezahlt {c.ToString("N2", De)} EUR (eigene Angabe), Kaufdatum unbekannt",
+            ({ } d, { } c) => $"gekauft am {d.ToString("dd.MM.yyyy", De)} für {c.ToString("N2", De)} EUR (eigene Angabe)",
+        };
+        await store.SaveAsync(decision, Audit(decision.Id, before, decision,
+            $"Anfangsbestand {opening.Quantity.ToString("0.########", De)} {symbol}: {basis}" + (decision.Note is null ? "" : $". {decision.Note}"),
+            nameof(OpeningBalanceDecision)), cancellationToken);
+    }
+
+    public async Task<bool> RevokeOpeningAsync(Guid accountId, Guid assetId, CancellationToken cancellationToken)
+    {
+        if (await store.GetOpeningDecisionAsync(accountId, assetId, cancellationToken) is not { } existing) return false;
+        await store.RemoveAsync(existing, Audit(existing.Id, existing, null, "Angabe zum Anfangsbestand zurückgenommen", nameof(OpeningBalanceDecision)), cancellationToken);
+        return true;
+    }
+
     private async Task<DecisionView> SaveAsync(Transaction tx, ReviewDecisionKind kind, Guid? target, string? note, CancellationToken cancellationToken)
     {
         var before = await store.GetDecisionAsync(tx.Id, cancellationToken);
@@ -122,9 +198,9 @@ public sealed class ReviewService(IReviewStore store, TaxRunService taxRuns, IAc
         return new DecisionView(decision.TransactionId, decision.Kind, decision.TargetAccountId, decision.Note, decision.CreatedAtUtc);
     }
 
-    private AuditLogEntry Audit(Guid entityId, ReviewDecision? before, ReviewDecision? after, string reason) => new()
+    private AuditLogEntry Audit<T>(Guid entityId, T? before, T? after, string reason, string entityType = nameof(ReviewDecision)) where T : class => new()
     {
-        TimestampUtc = clock.GetUtcNow(), EntityType = nameof(ReviewDecision), EntityId = entityId,
+        TimestampUtc = clock.GetUtcNow(), EntityType = entityType, EntityId = entityId,
         BeforeJson = before is null ? null : JsonSerializer.Serialize(before, Json),
         AfterJson = after is null ? null : JsonSerializer.Serialize(after, Json),
         Reason = reason,

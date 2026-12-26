@@ -16,6 +16,9 @@ public sealed record TaxEngineInput(
     /// <summary>Entscheidungen des Nutzers aus der Review-Queue.</summary>
     public EngineDecisions Decisions { get; init; } = EngineDecisions.None;
 
+    /// <summary>Bestände, die vor der ersten Buchung eines Coins schon auf dem Konto lagen (je Konto und Coin höchstens einer).</summary>
+    public IReadOnlyList<OpeningBalance> Openings { get; init; } = [];
+
     public static TaxEngineInput Create(
         IReadOnlyList<Transaction> transactions, IReadOnlyCollection<Asset> assets, IPriceBook? prices = null, TaxSettings? settings = null) =>
         new(transactions, assets.ToDictionary(a => a.Id), prices ?? new InMemoryPriceBook(),
@@ -31,7 +34,23 @@ public sealed record EngineDecisions(IReadOnlyDictionary<Guid, Guid> OwnAccountT
     public static readonly EngineDecisions None = new(new Dictionary<Guid, Guid>(), new HashSet<Guid>());
 }
 
-public enum LotKind { Purchase, Swap, Income, Airdrop, Transfer }
+/// <summary>Anfangsbestand: Menge, die laut Quelldatei bei der ersten Buchung (<paramref name="HeldAtUtc"/>) schon auf dem Konto lag, ohne dass der Kauf bekannt ist.</summary>
+/// <param name="Purchase">Womit gerechnet wird; <c>null</c>: noch offen, die Engine meldet einen Befund, sobald der Coin verkauft wird.</param>
+public sealed record OpeningBalance(Guid AccountId, Guid AssetId, decimal Quantity, DateTimeOffset HeldAtUtc, OpeningPurchase? Purchase = null);
+
+/// <summary>Anschaffung eines Anfangsbestands. Ohne Datum gilt der erste bekannte Tag (späteste mögliche Anschaffung), ohne Betrag der Kurs des Anschaffungstags.</summary>
+public sealed record OpeningPurchase(DateTimeOffset? AcquiredAtUtc, decimal? CostEur)
+{
+    public static readonly OpeningPurchase Estimate = new(null, null);
+
+    public bool IsEstimate => AcquiredAtUtc is null && CostEur is null;
+}
+
+/// <summary>Verwendeter Anfangsbestand mit Anschaffungskosten, für den Nachweis im Bericht. <c>PriceSource</c> fehlt, wenn der Betrag angegeben wurde.</summary>
+public sealed record OpeningRecord(
+    Guid AccountId, Guid AssetId, decimal Quantity, DateTimeOffset HeldAtUtc, DateTimeOffset AcquiredAtUtc, decimal CostEur, OpeningPurchase Purchase, string? PriceSource);
+
+public enum LotKind { Purchase, Swap, Income, Airdrop, Transfer, Opening }
 
 /// <summary>Anschaffungslos mit Restmenge. Beträge in EUR, ungerundet.</summary>
 public sealed record LotRecord(
@@ -87,11 +106,15 @@ public enum FindingKind
 {
     MissingPrice, NegativeHolding, UnmatchedTransferOut, UnmatchedTransferIn, TransactionNeedsReview,
     UnsupportedAsset, DonationNeedsData, MiningHint, AssetBlocked, Other,
+    /// <summary>Anfangsbestand ohne bekannten Kauf: Datum und Preis angeben oder den Kurs des ersten bekannten Tags nehmen.</summary>
+    UnknownAcquisition,
 }
 
 /// <summary>Etwas, das die Engine nicht sicher berechnen kann (Review-Queue). Es wird nie stillschweigend 0 EUR angenommen.</summary>
 public sealed record ReviewFinding(
-    FindingKind Kind, string Message, Guid? TransactionId = null, Guid? AssetId = null, Guid? AccountId = null, int? TaxYear = null);
+    FindingKind Kind, string Message, Guid? TransactionId = null, Guid? AssetId = null, Guid? AccountId = null, int? TaxYear = null,
+    /// <summary>Zeitpunkt, für den etwas fehlt (Kurs, Kauf); kann vor der Buchung liegen.</summary>
+    DateTimeOffset? AtUtc = null, decimal? Quantity = null);
 
 public sealed record TaxEngineResult(
     IReadOnlyList<LotRecord> Lots,
@@ -101,4 +124,7 @@ public sealed record TaxEngineResult(
     IReadOnlyList<TransferRecord> Transfers,
     IReadOnlyList<NetworkFeeRecord> NetworkFees,
     IReadOnlyList<ReviewFinding> Findings,
-    IReadOnlyDictionary<(Guid AccountId, Guid AssetId), decimal> Holdings);
+    IReadOnlyDictionary<(Guid AccountId, Guid AssetId), decimal> Holdings)
+{
+    public IReadOnlyList<OpeningRecord> Openings { get; init; } = [];
+}

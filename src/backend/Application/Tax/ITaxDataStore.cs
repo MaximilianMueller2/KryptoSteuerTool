@@ -17,6 +17,11 @@ public interface ITaxDataStore
 
     Task<IReadOnlyList<ReviewDecision>> GetDecisionsAsync(CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<OpeningBalanceDecision>> GetOpeningDecisionsAsync(CancellationToken cancellationToken);
+
+    /// <summary>Rohzeilen einer Quelle, deren externe ID mit <paramref name="externalIdPrefix"/> beginnt, mit ihrem Konto.</summary>
+    Task<IReadOnlyList<AccountRawRecord>> GetRawRecordsAsync(string source, string externalIdPrefix, CancellationToken cancellationToken);
+
     Task AddRunAsync(TaxRun run, CancellationToken cancellationToken);
 
     Task<TaxRun?> GetLatestRunAsync(int year, CancellationToken cancellationToken);
