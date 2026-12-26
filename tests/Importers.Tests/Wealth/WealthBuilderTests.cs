@@ -1,0 +1,116 @@
+using KryptoSteuer.Application.Wealth;
+using KryptoSteuer.Domain.Ledger;
+using KryptoSteuer.TaxEngine.Model;
+
+namespace KryptoSteuer.Importers.Tests.Wealth;
+
+/// <summary>Zusammenstellung des Cockpits; alle Daten sind erfunden.</summary>
+public class WealthBuilderTests
+{
+    private static readonly DateTimeOffset T0 = new(2026, 1, 5, 12, 0, 0, TimeSpan.Zero);
+    private static readonly Asset Btc = new() { Symbol = "BTC", Name = "Bitcoin", Class = AssetClass.Crypto };
+    private static readonly Asset Zzz = new() { Symbol = "ZZZ", Class = AssetClass.Crypto };
+    private static readonly Asset Eur = new() { Symbol = "EUR", Class = AssetClass.Fiat };
+    private static readonly Asset Etf = new() { Symbol = "WELT", Name = "Welt-ETF", Class = AssetClass.Etf, Isin = "IE0000000001" };
+    private readonly Account _exchange = new() { Name = "Börse", Type = AccountType.Exchange, Platform = "Bitget" };
+    private readonly Account _broker = new() { Name = "Broker", Type = AccountType.Broker, Platform = "TradeRepublic" };
+
+    private static LotRecord Lot(Account a, Asset asset, decimal quantity, decimal cost) => new(
+        Guid.NewGuid(), 1, a.Id, asset.Id, T0, DateOnly.FromDateTime(T0.Date), quantity, quantity, cost, cost, TaxRegime.Alt, new DateOnly(2027, 1, 6), LotKind.Purchase, Guid.NewGuid(), null);
+
+    private Transaction Trade(TransactionType type, decimal quantity, decimal eur, int day, decimal fee = 0, TransactionStatus status = TransactionStatus.Ok)
+    {
+        var buy = type == TransactionType.Buy;
+        List<TransactionLeg> legs =
+        [
+            new() { AssetId = Etf.Id, Amount = quantity, Direction = buy ? LegDirection.In : LegDirection.Out },
+            new() { AssetId = Eur.Id, Amount = eur, Direction = buy ? LegDirection.Out : LegDirection.In },
+        ];
+        if (fee > 0) legs.Add(new() { AssetId = Eur.Id, Amount = fee, Direction = LegDirection.Out, IsFee = true });
+        return new Transaction { Type = type, TimestampUtc = T0.AddDays(day), AccountId = _broker.Id, Source = "test", Status = status, Legs = legs };
+    }
+
+    private WealthInput Input(
+        IReadOnlyList<LotRecord>? lots = null, IReadOnlyList<Transaction>? transactions = null, Dictionary<string, decimal>? live = null,
+        IReadOnlyList<ReviewFinding>? findings = null, Dictionary<Guid, Quote>? quotes = null, IReadOnlyList<Possession>? possessions = null) => new(
+        [_exchange, _broker],
+        new TaxEngineResult(lots ?? [], [], [], [], [], [], findings ?? [], new Dictionary<(Guid, Guid), decimal>()),
+        transactions ?? [], new[] { Btc, Zzz, Eur, Etf }.ToDictionary(a => a.Id),
+        live is null ? new Dictionary<Guid, IReadOnlyDictionary<string, decimal>>() : new() { [_exchange.Id] = live },
+        s => s switch { "BTC" => 50_000m, "EUR" => 1m, _ => null }, quotes ?? [], possessions ?? []);
+
+    private static WealthPosition Only(WealthInput input, WealthClass c) => WealthBuilder.Build(input).Groups.Single(g => g.Class == c).Positions.Should().ContainSingle().Subject;
+
+    [Fact]
+    public void Kontostand_der_Boerse_ersetzt_die_Buchungen_und_behaelt_den_Kaufpreis()
+    {
+        var groups = WealthBuilder.Build(Input([Lot(_exchange, Btc, 0.5m, 20_000m)], live: new() { ["BTC"] = 0.501m, ["EUR"] = 100m })).Groups;
+
+        groups.Select(g => (g.Class, g.ValueEur)).Should().Equal((WealthClass.Crypto, 25_050m), (WealthClass.Cash, 100m));
+        groups[0].Positions.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Quantity = 0.501m, CostEur = 20_000m, Basis = WealthBasis.Exchange, Name = "Bitcoin" });
+    }
+
+    [Fact]
+    public void Passt_die_Menge_nicht_zu_den_Buchungen_bleibt_der_Kaufpreis_offen() =>
+        Only(Input([Lot(_exchange, Btc, 0.5m, 20_000m)], live: new() { ["BTC"] = 0.8m }), WealthClass.Crypto).CostEur.Should().BeNull();
+
+    [Fact]
+    public void Ohne_Boersenabruf_zaehlen_die_Buchungen_und_fehlende_Kurse_sind_nicht_null()
+    {
+        var group = WealthBuilder.Build(Input([Lot(_broker, Btc, 0.1m, 3_000m), Lot(_broker, Zzz, 5m, 10m)])).Groups.Should().ContainSingle().Subject;
+
+        group.ValueEur.Should().Be(5_000m);
+        group.WithoutValue.Should().Equal("ZZZ");
+        group.Positions[1].ValueEur.Should().BeNull();
+    }
+
+    [Fact]
+    public void Offener_Kauf_macht_den_Kaufpreis_unbekannt() =>
+        Only(Input([Lot(_broker, Btc, 0.1m, 0m)], findings: [new ReviewFinding(FindingKind.UnknownAcquisition, "", AssetId: Btc.Id, AccountId: _broker.Id)]), WealthClass.Crypto)
+            .CostEur.Should().BeNull();
+
+    [Fact]
+    public void Wertpapier_mit_Durchschnittspreis_und_letztem_gehandelten_Kurs()
+    {
+        var p = Only(Input(transactions: [Trade(TransactionType.Buy, 10m, 1_000m, 0, fee: 1m), Trade(TransactionType.Sell, 4m, 480m, 10)]), WealthClass.Securities);
+
+        p.Should().BeEquivalentTo(new { Name = "Welt-ETF", Symbol = "IE0000000001", Quantity = 6m, PriceEur = 120m, ValueEur = 720m, ValuedOn = new DateOnly(2026, 1, 15), Uncertain = false });
+        p.CostEur.Should().BeApproximately(600.6m, 0.0001m);
+    }
+
+    [Fact]
+    public void Neuerer_eigener_Kurs_geht_vor_und_Kapitalmassnahmen_machen_unsicher()
+    {
+        var split = new Transaction
+        {
+            Type = TransactionType.Unknown, TimestampUtc = T0.AddDays(5), AccountId = _broker.Id, Source = "test", Status = TransactionStatus.NeedsReview,
+            Legs = [new() { AssetId = Etf.Id, Amount = 10m, Direction = LegDirection.In }],
+        };
+        var p = Only(Input(transactions: [Trade(TransactionType.Buy, 10m, 1_000m, 0), split], quotes: new() { [Etf.Id] = new Quote(55m, new DateOnly(2026, 2, 1)) }), WealthClass.Securities);
+
+        p.Should().BeEquivalentTo(new { Quantity = 20m, ValueEur = 1_100m, Uncertain = true, CostEur = (decimal?)null });
+    }
+
+    [Fact]
+    public void Verkauftes_faellt_weg_und_Verkauf_ohne_Kauf_bleibt_sichtbar()
+    {
+        WealthBuilder.Build(Input(transactions: [Trade(TransactionType.Buy, 10m, 1_000m, 0), Trade(TransactionType.Sell, 10m, 1_100m, 1)])).Groups.Should().BeEmpty();
+        Only(Input(transactions: [Trade(TransactionType.Sell, 1m, 100m, 1)]), WealthClass.Securities)
+            .Should().BeEquivalentTo(new { Quantity = (decimal?)null, ValueEur = (decimal?)null, Uncertain = true });
+    }
+
+    [Fact]
+    public void Eigene_Eintraege_Schulden_und_Hinweis_auf_das_Verrechnungskonto()
+    {
+        var day = new DateOnly(2026, 2, 1);
+        Possession P(string name, WealthClass c, decimal value, Guid? account = null) => new() { Name = name, Class = c, ValueEur = value, ValuedOn = day, AccountId = account };
+        var trades = new[] { Trade(TransactionType.Buy, 1m, 100m, 0) };
+
+        var (groups, hints) = WealthBuilder.Build(Input(transactions: trades, possessions: [P("Wohnung", WealthClass.RealEstate, 200_000m), P("Kredit", WealthClass.Debt, 150_000m)]));
+        groups.Sum(g => g.ValueEur).Should().Be(50_100m);
+        groups[^1].ValueEur.Should().Be(-150_000m);
+        hints.Should().ContainSingle().Which.Account.Should().Be("Broker");
+
+        WealthBuilder.Build(Input(transactions: trades, possessions: [P("Guthaben", WealthClass.Cash, 10m, _broker.Id)])).CashHints.Should().BeEmpty();
+    }
+}

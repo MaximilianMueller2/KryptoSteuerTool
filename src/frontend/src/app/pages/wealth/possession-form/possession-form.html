@@ -1,0 +1,33 @@
+<section class="panel">
+  <h2>@if (existing()) { <ng-container i18n="@@possession.edit">Eintrag ändern</ng-container> } @else { <ng-container i18n="@@possession.new">Was möchtest du eintragen?</ng-container> }</h2>
+  <form (ngSubmit)="submit()" autocomplete="off" data-testid="possession-form">
+    <div class="classes" role="group" aria-label="Bereich" i18n-aria-label="@@possession.class">
+      @for (c of classes; track c.id) {
+        <button type="button" [class.on]="picked() === c.id" [attr.aria-pressed]="picked() === c.id" (click)="picked.set(c.id)" [attr.data-testid]="'class-' + c.id">
+          <mat-icon>{{ c.icon }}</mat-icon><span>{{ c.label }}</span>
+        </button>
+      }
+    </div>
+    @if (info(); as i) {
+      @if (i.id === 'Crypto' && !existing()) {
+        <p class="muted small" i18n="@@possession.crypto">Coins auf einer Börse kommen von selbst aus deinen Konten. Trage hier nur ein, was dort fehlt.</p>
+      }
+      <div class="fields">
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label i18n="@@possession.name">Bezeichnung</mat-label>
+          <input matInput name="name" maxlength="200" [placeholder]="i.example" [ngModel]="name()" (ngModelChange)="name.set($event)" data-testid="possession-name" />
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>@if (i.id === 'Debt') { <ng-container i18n="@@possession.debt">Noch offen</ng-container> } @else { <ng-container i18n="@@possession.value">Wert heute</ng-container> }</mat-label>
+          <input matInput name="amount" inputmode="decimal" placeholder="z. B. 12.500" i18n-placeholder="@@possession.valuePh" [ngModel]="amount()" (ngModelChange)="amount.set($event)" data-testid="possession-amount" />
+          <span matTextSuffix>€</span>
+          @if (invalidAmount()) { <mat-hint class="bad" i18n="@@possession.bad">Bitte eine Zahl eingeben, z. B. 12.500 oder 99,90.</mat-hint> }
+        </mat-form-field>
+      </div>
+    }
+    <div class="row">
+      <button matButton="filled" type="submit" [disabled]="busy() || !valid()" data-testid="possession-save" i18n="@@possession.save">Speichern</button>
+      <button matButton type="button" (click)="cancelled.emit()" i18n="@@possession.cancel">Abbrechen</button>
+    </div>
+  </form>
+</section>

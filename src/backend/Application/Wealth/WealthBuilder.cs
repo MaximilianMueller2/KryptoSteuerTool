@@ -1,0 +1,145 @@
+using KryptoSteuer.Domain.Ledger;
+using KryptoSteuer.TaxEngine.Model;
+using KryptoSteuer.TaxEngine.Time;
+
+namespace KryptoSteuer.Application.Wealth;
+
+/// <summary>
+/// Stellt alle Besitztümer zusammen: Krypto von den Börsen oder aus den Buchungen, Wertpapiere aus den Buchungen, dazu eigene Einträge.
+/// Reine Funktion; fehlende Kurse bleiben offen und zählen nicht als 0.
+/// </summary>
+public static class WealthBuilder
+{
+    /// <summary>Kleinste Menge, die als Bestand gilt (Rundungsreste beim Verkauf).</summary>
+    private const decimal Dust = 0.000001m;
+
+    /// <summary>So weit dürfen Börse und Buchungen auseinanderliegen, damit der Kaufpreis laut Buchungen zur Menge passt.</summary>
+    private const decimal QuantityTolerance = 0.01m;
+
+    public static (IReadOnlyList<WealthGroup> Groups, IReadOnlyList<CashHint> CashHints) Build(WealthInput input)
+    {
+        var positions = new List<WealthPosition>();
+        positions.AddRange(LivePositions(input));
+        positions.AddRange(LedgerCrypto(input));
+        positions.AddRange(Securities(input));
+        positions.AddRange(input.Possessions.Select(p => new WealthPosition(
+            p.Class, p.Name, null, p.AccountId, null, null, null, p.ValueEur, p.ValuedOn, null, WealthBasis.Manual, PossessionId: p.Id)));
+
+        var groups = positions.GroupBy(p => p.Class).OrderBy(g => g.Key).Select(g => new WealthGroup(
+            g.Key, (g.Key == WealthClass.Debt ? -1 : 1) * g.Sum(p => p.ValueEur ?? 0m),
+            g.OrderByDescending(p => p.ValueEur ?? -1m).ThenBy(p => p.Name, StringComparer.Ordinal).ToList(),
+            g.Where(p => p.ValueEur is null).Select(p => p.Name).Distinct().ToList())).ToList();
+        return (groups, CashHints(input));
+    }
+
+    private static IEnumerable<WealthPosition> LivePositions(WealthInput input)
+    {
+        var bySymbol = input.Assets.Values.Where(a => a.Class is AssetClass.Crypto or AssetClass.Stablecoin)
+            .GroupBy(a => a.Symbol, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        foreach (var account in input.Accounts)
+        {
+            if (!input.Live.TryGetValue(account.Id, out var balances)) continue;
+            foreach (var (symbol, quantity) in balances)
+            {
+                if (quantity <= 0) continue;
+                var cash = symbol.Equals("EUR", StringComparison.OrdinalIgnoreCase);
+                var asset = bySymbol.GetValueOrDefault(symbol);
+                var price = input.LivePrice(symbol);
+                yield return new WealthPosition(
+                    cash ? WealthClass.Cash : WealthClass.Crypto, asset?.Name ?? symbol, symbol, account.Id, account.Name, quantity, price, price * quantity, null,
+                    asset is null || cash ? null : CostOf(input, account.Id, asset.Id, quantity), WealthBasis.Exchange, AssetId: asset?.Id);
+            }
+        }
+    }
+
+    private static IEnumerable<WealthPosition> LedgerCrypto(WealthInput input)
+    {
+        var names = input.Accounts.ToDictionary(a => a.Id, a => a.Name);
+        foreach (var g in input.Ledger.Lots.Where(l => l.RemainingQuantity > 0 && !input.Live.ContainsKey(l.AccountId)).GroupBy(l => (l.AccountId, l.AssetId)))
+        {
+            var asset = input.Assets[g.Key.AssetId];
+            var quantity = g.Sum(l => l.RemainingQuantity);
+            var price = input.LivePrice(asset.Symbol);
+            yield return new WealthPosition(
+                WealthClass.Crypto, asset.Name ?? asset.Symbol, asset.Symbol, g.Key.AccountId, names.GetValueOrDefault(g.Key.AccountId), quantity, price, price * quantity, null,
+                CostOf(input, g.Key.AccountId, asset.Id, quantity), WealthBasis.Bookings, AssetId: asset.Id);
+        }
+    }
+
+    /// <summary>Kaufpreis laut Buchungen, aber nur, wenn Menge und Anschaffung feststehen.</summary>
+    private static decimal? CostOf(WealthInput input, Guid accountId, Guid assetId, decimal quantity)
+    {
+        var lots = input.Ledger.Lots.Where(l => l.AccountId == accountId && l.AssetId == assetId && l.RemainingQuantity > 0).ToList();
+        if (lots.Count == 0 || Math.Abs(lots.Sum(l => l.RemainingQuantity) - quantity) > quantity * QuantityTolerance) return null;
+        var open = input.Ledger.Findings.Any(f => f.AssetId == assetId && (f.AccountId is null || f.AccountId == accountId)
+            && f.Kind is FindingKind.MissingPrice or FindingKind.UnknownAcquisition or FindingKind.NegativeHolding or FindingKind.UnmatchedTransferIn);
+        return open ? null : lots.Sum(l => l.RemainingCostEur);
+    }
+
+    private static IEnumerable<WealthPosition> Securities(WealthInput input)
+    {
+        var names = input.Accounts.ToDictionary(a => a.Id, a => a.Name);
+        var books = new Dictionary<(Guid Account, Guid Asset), Book>();
+        var traded = new Dictionary<Guid, Quote>();
+        foreach (var t in input.Transactions.Where(t => t.Status != TransactionStatus.Ignored).OrderBy(t => t.TimestampUtc))
+        {
+            var main = t.Legs.Where(l => !l.IsFee).ToList();
+            foreach (var leg in main)
+            {
+                if (!IsSecurity(input.Assets[leg.AssetId].Class)) continue;
+                if (!books.TryGetValue((t.AccountId, leg.AssetId), out var book)) books[(t.AccountId, leg.AssetId)] = book = new Book();
+                decimal? eur = t.Type is TransactionType.Buy or TransactionType.Sell && main.Count == 2
+                    && main.Single(l => l != leg) is var other && input.Assets[other.AssetId] is { Class: AssetClass.Fiat, Symbol: "EUR" } ? other.Amount : null;
+                var fee = t.Legs.Where(l => l.IsFee && input.Assets[l.AssetId].Symbol == "EUR").Sum(l => l.Amount);
+                book.Add(leg, eur + (leg.Direction == LegDirection.In ? fee : 0m), t.Status == TransactionStatus.NeedsReview);
+                if (eur is { } value) traded[leg.AssetId] = new Quote(value / leg.Amount, BerlinTime.DateOf(t.TimestampUtc));
+            }
+        }
+
+        foreach (var ((accountId, assetId), book) in books)
+        {
+            // Negativ heißt: Käufe fehlen im Export. Das ist kein Bestand, aber auch nicht zu verschweigen.
+            if (Math.Abs(book.Quantity) < Dust) continue;
+            var asset = input.Assets[assetId];
+            var quote = new[] { traded.GetValueOrDefault(assetId), input.Quotes.GetValueOrDefault(assetId) }.Where(q => q is not null).MaxBy(q => q!.Day);
+            var known = book.Quantity > 0;
+            yield return new WealthPosition(
+                WealthClass.Securities, asset.Name ?? asset.Symbol, asset.Isin ?? asset.Symbol, accountId, names.GetValueOrDefault(accountId), known ? book.Quantity : null,
+                quote?.EurPrice, known ? quote?.EurPrice * book.Quantity : null, quote?.Day, known ? book.Cost : null, WealthBasis.Bookings, book.Uncertain || !known, assetId);
+        }
+    }
+
+    private static bool IsSecurity(AssetClass c) => c is AssetClass.Stock or AssetClass.Etf or AssetClass.Etn or AssetClass.Derivative;
+
+    private static List<CashHint> CashHints(WealthInput input)
+    {
+        var entered = input.Possessions.Where(p => p.Class == WealthClass.Cash && p.AccountId is not null).Select(p => p.AccountId!.Value).ToHashSet();
+        var used = input.Transactions.Select(t => t.AccountId).ToHashSet();
+        return input.Accounts.Where(a => a.Type == AccountType.Broker && used.Contains(a.Id) && !input.Live.ContainsKey(a.Id) && !entered.Contains(a.Id))
+            .Select(a => new CashHint(a.Id, a.Name)).ToList();
+    }
+
+    /// <summary>Menge und durchschnittlicher Kaufpreis eines Wertpapiers; ohne bekannten Preis eines Zugangs ist der Kaufpreis offen.</summary>
+    private sealed class Book
+    {
+        public decimal Quantity { get; private set; }
+        public decimal? Cost { get; private set; } = 0m;
+        public bool Uncertain { get; private set; }
+
+        public void Add(TransactionLeg leg, decimal? eur, bool needsReview)
+        {
+            Uncertain |= needsReview;
+            if (leg.Direction == LegDirection.In)
+            {
+                Quantity += leg.Amount;
+                Cost += eur;
+                return;
+            }
+
+            Cost = Quantity > 0 ? Cost * Math.Max(0m, 1m - leg.Amount / Quantity) : null;
+            Quantity -= leg.Amount;
+            // Ganz verkauft: Der nächste Kauf beginnt mit einem neuen, bekannten Preis.
+            if (Math.Abs(Quantity) < Dust) (Quantity, Cost) = (0m, 0m);
+        }
+    }
+}

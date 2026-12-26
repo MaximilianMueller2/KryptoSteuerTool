@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.Json;
 
@@ -20,41 +19,80 @@ public interface ILivePriceSource
 }
 
 /// <summary>
-/// Aktuelle Kurse aus dem öffentlichen Bitvavo-Ticker (<c>GET /v2/ticker/price</c>, ohne Anmeldung). Nur für die Anzeige „ungefährer Wert“;
-/// für die Steuer gelten ausschließlich die gespeicherten Kurse mit Quelle. Es werden keine Angaben des Nutzers übertragen.
+/// Aktuelle Kurse aus den öffentlichen Kurslisten von Bitvavo (in Euro) und Bitget (in USDT, für Coins, die Bitvavo nicht führt). Nur für die Anzeige
+/// „ungefährer Wert“; für die Steuer gelten ausschließlich die gespeicherten Kurse mit Quelle. Es werden keine Angaben des Nutzers übertragen.
 /// </summary>
-public sealed class BitvavoLivePrices(IHttpClientFactory httpClients, TimeProvider clock, ILogger<BitvavoLivePrices> logger) : ILivePriceSource
+public sealed class ExchangeLivePrices(IHttpClientFactory httpClients, TimeProvider clock, ILogger<ExchangeLivePrices> logger) : ILivePriceSource
 {
     private static readonly TimeSpan CacheTime = TimeSpan.FromMinutes(1);
+    private static readonly IReadOnlyDictionary<string, decimal> None = new Dictionary<string, decimal>();
     private LivePriceList _last = LivePriceList.Empty;
 
     public async Task<LivePriceList> GetAsync(CancellationToken cancellationToken)
     {
         if (_last.AtUtc is { } at && clock.GetUtcNow() - at < CacheTime) return _last;
+        var bitvavo = LoadAsync(BitvavoClientFactory.HttpClientName, "/v2/ticker/price", ParseBitvavo, cancellationToken);
+        var bitget = LoadAsync(BitgetClientFactory.HttpClientName, "/api/v2/spot/market/tickers", ParseBitget, cancellationToken);
+        var (eur, usdt) = (await bitvavo, await bitget);
+        if (eur is null) return LivePriceList.Empty;
+        return _last = new LivePriceList(clock.GetUtcNow(), Merge(eur, usdt ?? None));
+    }
+
+    private async Task<IReadOnlyDictionary<string, decimal>?> LoadAsync(
+        string client, string url, Func<string, IReadOnlyDictionary<string, decimal>> parse, CancellationToken cancellationToken)
+    {
         try
         {
-            using var http = httpClients.CreateClient(BitvavoClientFactory.HttpClientName);
+            using var http = httpClients.CreateClient(client);
             http.Timeout = TimeSpan.FromSeconds(10);
-            _last = new LivePriceList(clock.GetUtcNow(), Parse(await http.GetStringAsync("/v2/ticker/price", cancellationToken)));
-            return _last;
+            return parse(await http.GetStringAsync(url, cancellationToken));
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested && ex is HttpRequestException or TaskCanceledException or JsonException)
         {
-            logger.LogWarning("Aktuelle Kurse nicht abrufbar: {Message}", ex.Message);
-            return LivePriceList.Empty;
+            logger.LogWarning("Aktuelle Kurse von {Client} nicht abrufbar: {Message}", client, ex.Message);
+            return null;
         }
     }
 
-    public static IReadOnlyDictionary<string, decimal> Parse(string json)
+    /// <summary>
+    /// Bitvavo geht vor. Einen Kurs für USDT gibt es dort nicht: Er ergibt sich aus Bitcoin in Euro und Bitcoin in USDT und rechnet auch die übrigen
+    /// Bitget-Kurse um.
+    /// </summary>
+    public static IReadOnlyDictionary<string, decimal> Merge(IReadOnlyDictionary<string, decimal> eur, IReadOnlyDictionary<string, decimal> usdt)
     {
-        var prices = new ConcurrentDictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        var merged = new Dictionary<string, decimal>(eur, StringComparer.OrdinalIgnoreCase);
+        if (!merged.TryGetValue("USDT", out var rate))
+        {
+            if (!eur.TryGetValue("BTC", out var btcEur) || !usdt.TryGetValue("BTC", out var btcUsdt)) return merged;
+            merged["USDT"] = rate = btcEur / btcUsdt;
+        }
+
+        foreach (var (symbol, price) in usdt) merged.TryAdd(symbol, price * rate);
+        return merged;
+    }
+
+    public static IReadOnlyDictionary<string, decimal> ParseBitvavo(string json)
+    {
         using var doc = JsonDocument.Parse(json);
-        if (doc.RootElement.ValueKind != JsonValueKind.Array) throw new JsonException("Unerwartetes Format der Kursliste.");
-        foreach (var e in doc.RootElement.EnumerateArray())
-            if (e.TryGetProperty("market", out var market) && market.GetString() is { } m && m.EndsWith("-EUR", StringComparison.Ordinal)
-                && e.TryGetProperty("price", out var price)
+        return Read(doc.RootElement, "market", "-EUR", "price");
+    }
+
+    public static IReadOnlyDictionary<string, decimal> ParseBitget(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("data", out var data)) throw new JsonException("Unerwartetes Format der Kursliste.");
+        return Read(data, "symbol", "USDT", "lastPr");
+    }
+
+    private static Dictionary<string, decimal> Read(JsonElement rows, string marketField, string suffix, string priceField)
+    {
+        var prices = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        if (rows.ValueKind != JsonValueKind.Array) throw new JsonException("Unerwartetes Format der Kursliste.");
+        foreach (var e in rows.EnumerateArray())
+            if (e.TryGetProperty(marketField, out var market) && market.GetString() is { } m && m.EndsWith(suffix, StringComparison.Ordinal) && m.Length > suffix.Length
+                && e.TryGetProperty(priceField, out var price)
                 && decimal.TryParse(price.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && value > 0)
-                prices[m[..^4]] = value;
+                prices[m[..^suffix.Length]] = value;
         return prices;
     }
 }

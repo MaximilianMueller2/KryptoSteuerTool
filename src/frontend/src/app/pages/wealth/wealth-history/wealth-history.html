@@ -1,0 +1,17 @@
+<section class="panel">
+  <h2 i18n="@@wealth.history">Verlauf</h2>
+  @if (series(); as s) {
+    @if (choices().length > 1) {
+      <div class="choose">
+        <mat-button-toggle-group [value]="picked()" (change)="picked.set($event.value)" hideSingleSelectionIndicator aria-label="Bereich" i18n-aria-label="@@wealth.pick">
+          <mat-button-toggle value="all" i18n="@@wealth.all">Alles</mat-button-toggle>
+          @for (c of choices(); track c.id) { <mat-button-toggle [value]="c.id" [attr.data-testid]="'pick-' + c.id">{{ c.label }}</mat-button-toggle> }
+        </mat-button-toggle-group>
+      </div>
+    }
+    <ks-time-chart label="Verlauf deines Vermögens" i18n-label="@@wealth.chart" [lines]="lines()" [start]="s.start" [to]="s.values.length - 1" [height]="260" [format]="format" [axisFormat]="axis" />
+    <p class="muted small" i18n="@@wealth.historyNote">Neue Einträge und Einzahlungen erhöhen die Linie ebenfalls; sie zeigt also nicht nur Gewinne.</p>
+  } @else {
+    <p class="muted" data-testid="history-start" i18n="@@wealth.historyStart">Ab heute hält die App jeden Tag einen Stand fest, solange sie läuft. Morgen beginnt hier die Linie.</p>
+  }
+</section>

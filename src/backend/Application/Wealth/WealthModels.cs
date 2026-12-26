@@ -1,0 +1,55 @@
+using KryptoSteuer.Domain.Ledger;
+using KryptoSteuer.TaxEngine.Model;
+
+namespace KryptoSteuer.Application.Wealth;
+
+/// <summary>Woher die Menge stammt: direkt von der Börse, aus den importierten Buchungen oder von Hand eingetragen.</summary>
+public enum WealthBasis { Exchange, Bookings, Manual }
+
+/// <summary>Kurs eines Wertpapiers mit dem Tag, für den er gilt.</summary>
+public sealed record Quote(decimal EurPrice, DateOnly Day);
+
+/// <param name="ValueEur"><c>null</c>, wenn kein Kurs bekannt ist (nie 0).</param>
+/// <param name="ValuedOn">Tag des Werts, wenn er nicht von heute ist.</param>
+/// <param name="CostEur">Gezahlter Betrag für genau diese Menge; <c>null</c>, wenn er nicht sicher bekannt ist.</param>
+/// <param name="Uncertain">Es gibt ungeprüfte Buchungen (z. B. Kapitalmaßnahmen), die Menge kann abweichen.</param>
+public sealed record WealthPosition(
+    WealthClass Class, string Name, string? Symbol, Guid? AccountId, string? Account, decimal? Quantity, decimal? PriceEur, decimal? ValueEur, DateOnly? ValuedOn,
+    decimal? CostEur, WealthBasis Basis, bool Uncertain = false, Guid? AssetId = null, Guid? PossessionId = null);
+
+/// <param name="ValueEur">Summe der Positionen mit bekanntem Wert; bei Schulden negativ.</param>
+/// <param name="WithoutValue">Namen der Positionen ohne bekannten Kurs.</param>
+public sealed record WealthGroup(WealthClass Class, decimal ValueEur, IReadOnlyList<WealthPosition> Positions, IReadOnlyList<string> WithoutValue);
+
+/// <summary>Verrechnungskonto eines Brokers, dessen Guthaben sich aus den Buchungen nicht ergibt (z. B. wegen Kartenzahlungen).</summary>
+public sealed record CashHint(Guid AccountId, string Account);
+
+public sealed record WealthDay(DateOnly Day, decimal TotalEur, IReadOnlyDictionary<WealthClass, decimal> ByClass);
+
+/// <param name="Problems">Verständliche Meldungen, wenn eine Börse oder die Kurse nicht erreichbar waren.</param>
+public sealed record WealthView(
+    DateTimeOffset AtUtc, decimal TotalEur, IReadOnlyList<WealthGroup> Groups, IReadOnlyList<CashHint> CashHints, IReadOnlyList<string> Problems, IReadOnlyList<WealthDay> History);
+
+/// <summary>Alles, was der <see cref="WealthBuilder"/> braucht.</summary>
+/// <param name="Live">Kontostände der erreichbaren Börsen; sie ersetzen den Bestand laut Buchungen.</param>
+/// <param name="LivePrice">Aktueller EUR-Kurs eines Coins oder <c>null</c>.</param>
+/// <param name="Quotes">Von Hand eingetragene Kurse von Wertpapieren.</param>
+public sealed record WealthInput(
+    IReadOnlyList<Account> Accounts, TaxEngineResult Ledger, IReadOnlyList<Transaction> Transactions, IReadOnlyDictionary<Guid, Asset> Assets,
+    IReadOnlyDictionary<Guid, IReadOnlyDictionary<string, decimal>> Live, Func<string, decimal?> LivePrice,
+    IReadOnlyDictionary<Guid, Quote> Quotes, IReadOnlyList<Possession> Possessions);
+
+public interface IWealthStore
+{
+    Task<IReadOnlyList<Possession>> ListAsync(CancellationToken cancellationToken);
+    Task SaveAsync(Possession possession, CancellationToken cancellationToken);
+    Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<WealthSnapshot>> SnapshotsAsync(CancellationToken cancellationToken);
+    /// <summary>Ersetzt den Stand dieses Tages.</summary>
+    Task SaveSnapshotAsync(DateOnly day, IReadOnlyDictionary<WealthClass, decimal> values, CancellationToken cancellationToken);
+
+    /// <summary>Neuester von Hand eingetragener Kurs je Wertpapier.</summary>
+    Task<IReadOnlyDictionary<Guid, Quote>> QuotesAsync(CancellationToken cancellationToken);
+    Task SaveQuoteAsync(Guid assetId, Quote quote, CancellationToken cancellationToken);
+}

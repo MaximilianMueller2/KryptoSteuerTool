@@ -1,0 +1,47 @@
+<header class="page-head head">
+  <div class="grow">
+    <h1 i18n="@@wealth.title">Cockpit</h1>
+    <p i18n="@@wealth.lead">Alles, was dir gehört, an einer Stelle. Krypto und Wertpapiere kommen aus deinen Konten, den Rest trägst du einmal ein.</p>
+  </div>
+  @if (!editing()) {
+    <button matButton="tonal" (click)="add()" data-testid="add"><mat-icon>add</mat-icon><ng-container i18n="@@wealth.add">Besitz eintragen</ng-container></button>
+  }
+</header>
+
+@if (error(); as e) {
+  <div class="banner error" role="alert" data-testid="error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
+}
+
+@if (editing(); as e) {
+  <ks-possession-form [initial]="e.value" [existing]="e.id !== null" [busy]="busy()" (saved)="save($event)" (cancelled)="editing.set(null)" />
+}
+
+@if (view(); as v) {
+  @for (p of v.problems; track p) {
+    <div class="banner warn" role="status" data-testid="problem"><mat-icon>cloud_off</mat-icon><span class="grow">{{ p }}</span></div>
+  }
+  @if (empty()) {
+    <section class="panel" data-testid="empty">
+      <h2 i18n="@@wealth.emptyTitle">Noch nichts da</h2>
+      <p class="muted" i18n="@@wealth.empty">Lade die Exporte deiner Börsen und Broker hoch oder trage oben deinen ersten Besitz ein, zum Beispiel ein Sparkonto.</p>
+      <a matButton="filled" routerLink="/konten" i18n="@@wealth.toAccounts">Zu den Konten</a>
+    </section>
+  } @else {
+    <ks-wealth-summary [view]="v" />
+    @for (h of v.cashHints; track h.accountId) {
+      <div class="banner info" data-testid="cash-hint">
+        <mat-icon>savings</mat-icon>
+        <span class="grow"><ng-container i18n="@@wealth.cashHint">Dein Guthaben auf dem Verrechnungskonto steht nicht vollständig im Export (zum Beispiel fehlen Kartenzahlungen):</ng-container>&ngsp;<strong>{{ h.account }}</strong></span>
+        <button matButton (click)="add(h)" i18n="@@wealth.cashAdd">Betrag eintragen</button>
+      </div>
+    }
+    <ks-wealth-history [history]="v.history" />
+    @for (g of v.groups; track g.class) {
+      <ks-wealth-group [group]="g" [busy]="busy()" (edited)="edit($event)" (removed)="remove($event)" (quoted)="saveQuote($event)" />
+    }
+    <p class="muted small" i18n="@@wealth.note">Richtwerte zu den aktuellen Kursen von Bitvavo und Bitget. Mit der Steuer hat das Cockpit nichts zu tun.</p>
+  }
+} @else if (loading()) {
+  <p class="muted" role="status" i18n="@@wealth.loading">Kontostände und Kurse werden geladen …</p>
+  <mat-progress-bar mode="indeterminate" />
+}
