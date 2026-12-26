@@ -39,6 +39,7 @@
         <h2>{{ a.title }}</h2>
         <p class="sub">{{ a.intro }}</p>
         <ks-signal-list [signals]="a.signals" />
+        @if (a.id === 'investors' && v.holders.length > 0) { <ks-holders [view]="v" /> }
         @if (a.charts.length > 0) {
         <button matButton="outlined" class="toggle" [attr.aria-expanded]="open().has(a.id)" (click)="toggle(a.id)" [attr.data-testid]="'charts-' + a.id">
           <mat-icon>{{ open().has(a.id) ? 'expand_less' : 'show_chart' }}</mat-icon>

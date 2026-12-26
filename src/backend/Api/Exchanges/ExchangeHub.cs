@@ -194,7 +194,23 @@ public sealed class ExchangeHub(
         var targets = await TargetsAsync(cancellationToken);
         var list = await priceTask;
         var accounts = await Task.WhenAll(targets.Select(t => BalanceAsync(t, list, cancellationToken)));
+        if (list.AtUtc is not null && accounts.SelectMany(a => a.WithoutPrice).Distinct().ToList() is { Count: > 0 } missing)
+        {
+            // Coins, die beide Börsen nicht mehr handeln, haben oft noch anderswo einen Kurs.
+            list = await prices.GetAsync(missing, cancellationToken);
+            accounts = [.. accounts.Select(a => a.Error is null ? Valued(a.AccountId, a.AtUtc, a.Items, list) : a)];
+        }
+
         return new BalancesView(list.AtUtc, list.EurPrices, accounts);
+    }
+
+    private static AccountBalance Valued(Guid accountId, DateTimeOffset at, IEnumerable<BalanceItem> balances, LivePriceList list)
+    {
+        var items = balances.Select(b => b with { EurPrice = list.Of(b.Asset), EurValue = b.Amount * list.Of(b.Asset) })
+            .OrderByDescending(i => i.EurValue ?? -1).ThenBy(i => i.Asset, StringComparer.Ordinal).ToList();
+        var valued = items.Where(i => i.EurValue is not null).ToList();
+        return new AccountBalance(accountId, at, null, items, items.Count == 0 ? 0m : valued.Count == 0 ? null : valued.Sum(i => i.EurValue!.Value),
+            items.Where(i => i.EurValue is null).Select(i => i.Asset).ToList());
     }
 
     private async Task<AccountBalance> BalanceAsync(Target target, LivePriceList list, CancellationToken cancellationToken)
@@ -206,13 +222,7 @@ public sealed class ExchangeHub(
             await using var scope = scopes.CreateAsyncScope();
             var connector = Connector(scope, target.Provider);
             var balances = await FriendlyAsync(connector, () => connector.GetBalancesAsync(target.AccountId, timeout.Token), cancellationToken);
-            var items = balances.Where(b => b.Value != 0)
-                .Select(b => new BalanceItem(b.Key.ToUpperInvariant(), b.Value, list.Of(b.Key), list.Of(b.Key) is { } p ? b.Value * p : null))
-                .OrderByDescending(i => i.EurValue ?? -1).ThenBy(i => i.Asset, StringComparer.Ordinal).ToList();
-            var valued = items.Where(i => i.EurValue is not null).ToList();
-            return new AccountBalance(target.AccountId, clock.GetUtcNow(), null, items,
-                items.Count == 0 ? 0m : valued.Count == 0 ? null : valued.Sum(i => i.EurValue!.Value),
-                items.Where(i => i.EurValue is null).Select(i => i.Asset).ToList());
+            return Valued(target.AccountId, clock.GetUtcNow(), balances.Where(b => b.Value != 0).Select(b => new BalanceItem(b.Key.ToUpperInvariant(), b.Value, null, null)), list);
         }
         catch (ExchangeSyncException ex)
         {

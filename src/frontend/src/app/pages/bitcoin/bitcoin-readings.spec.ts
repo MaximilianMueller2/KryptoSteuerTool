@@ -25,8 +25,8 @@ describe('Bitcoin in Worten', () => {
     expect(rateReading(view)).toBe('Aktuell 3,50 % bis 3,75 %. Letzte Änderung am 10.12.2026: gesenkt um 0,25 Prozentpunkte.');
   });
 
-  it('ordnet das Fenster der Zyklustheorie zeitlich ein', () => {
-    expect(theoryReading(view)).toBe('Nach dem Muster bisheriger Zyklen läge das nächste Tief von Okt. 2026 bis Nov. 2026. Das Fenster ist vorbei.');
+  it('ordnet den Zeitraum der Zyklustheorie zeitlich ein', () => {
+    expect(theoryReading(view)).toBe('Nach dem Muster bisheriger Zyklen fällt das Tief dieses Zyklus in die Zeit von Okt. 2026 bis Nov. 2026. Dieser Zeitraum ist vorbei.');
     const open = bitcoinView();
     open.extremes[1] = { day: '2026-10-08', price: 55000, isTop: false, confirmed: false };
     expect(theoryReading(open)).toContain('Das bisherige Tief lag am 08.10.2026 bei 55.000 $.');

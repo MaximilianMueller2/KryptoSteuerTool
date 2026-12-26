@@ -118,6 +118,7 @@ public sealed class MarketService(
     private static readonly string[] Shown =
     [
         MarketIds.WorldEtf, MarketIds.TechEtf, MarketIds.ExchangeSupply, MarketIds.Mvrv, MarketIds.DominanceBitcoin, MarketIds.DominanceEther, MarketIds.DominanceStable, MarketIds.AltcoinSeason,
+        MarketIds.WhaleSupply, MarketIds.SmallSupply, HolderClasses.Count(10_000), HolderClasses.Count(1_000), HolderClasses.Count(1), HolderClasses.Count(0.1m), HolderClasses.Count(0.01m),
         MarketIds.Treasuries, MarketIds.Growth, MarketIds.Debt, MarketIds.Unemployment, MarketIds.RecessionRisk, MarketIds.Leading, MarketIds.Recession, MarketIds.Curve, MarketIds.Yield10,
         MarketIds.RealYield10, MarketIds.Dollar, MarketIds.Vix, MarketIds.Nasdaq100,
     ];
@@ -148,7 +149,8 @@ public sealed class MarketService(
         shown["btc-usd"] = ViewOf([.. btc.Closes.Select((c, i) => new SeriesPoint(data.Start.AddDays(i), Math.Round((decimal)c, 2)))]);
         shown["nasdaq-correlation"] = ViewOf(Correlation(data));
         var view = new MarketView(Start, shown, MarketSignals.Build(data), MarketSignals.Phase(series[MarketIds.Leading]), state.Treasuries, state.News,
-            [.. sources.Select(s => Status(s.Id, s.Provider, s.Website)), Status(NewsId, news.Provider, news.Website), Status(MarketIds.Treasuries, treasuries.Provider, treasuries.Website)], refresher.Running);
+            [.. sources.Select(s => Status(s.Id, s.Provider, s.Website)), Status(NewsId, news.Provider, news.Website), Status(MarketIds.Treasuries, treasuries.Provider, treasuries.Website)], refresher.Running,
+            HolderClasses.Build(series), btc.Extremes, btc.Halvings);
         state.Keep(view, version, clock.GetUtcNow());
         return view;
     }

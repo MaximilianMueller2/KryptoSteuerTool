@@ -1,0 +1,12 @@
+<mat-button-toggle-group [value]="anchor()" (change)="anchor.set($event.value)" hideSingleSelectionIndicator aria-label="Startpunkt" i18n-aria-label="@@btc.anchor">
+  <mat-button-toggle value="halving" data-testid="anchor-halving" i18n="@@btc.sinceHalving">Ab Halving</mat-button-toggle>
+  <mat-button-toggle value="low" data-testid="anchor-low" i18n="@@btc.sinceLow">Ab Tief</mat-button-toggle>
+  <mat-button-toggle value="top" data-testid="anchor-top" i18n="@@btc.sinceTop">Ab Hoch</mat-button-toggle>
+</mat-button-toggle-group>
+@if (lines().length > 0) {
+  <p class="reading" data-testid="overlay-reading">{{ reading() }}</p>
+  <ks-time-chart [label]="overlay().name + ' in den einzelnen Zyklen, nach Tagen'" [lines]="lines()" [legendAt]="now()" [events]="events()" [guides]="overlay().guides ?? []" [domain]="overlay().domain ?? null"
+    [log]="!!overlay().log" [height]="height()" [format]="overlay().format" [axisFormat]="overlay().axis ?? null" />
+} @else {
+  <p class="muted" i18n="@@chart.noCycles">Für diesen Startpunkt gibt es noch keine Werte.</p>
+}

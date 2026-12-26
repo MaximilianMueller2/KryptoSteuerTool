@@ -113,4 +113,41 @@ public class WealthBuilderTests
 
         WealthBuilder.Build(Input(transactions: trades, possessions: [P("Guthaben", WealthClass.Cash, 10m, _broker.Id)])).CashHints.Should().BeEmpty();
     }
+
+    [Fact]
+    public void Fonds_auf_einen_Coin_folgt_dem_heutigen_Kurs_des_Coins()
+    {
+        var fund = new Asset { Symbol = "XBTC", Name = "CoinShares Physical Bitcoin", Class = AssetClass.Etn };
+        Transaction buy = new()
+        {
+            Type = TransactionType.Buy, TimestampUtc = T0, AccountId = _broker.Id, Source = "test",
+            Legs = [new() { AssetId = fund.Id, Amount = 10m, Direction = LegDirection.In }, new() { AssetId = Eur.Id, Amount = 800m, Direction = LegDirection.Out }],
+        };
+        var input = Input(transactions: [buy]);
+        input = input with { Assets = new Dictionary<Guid, Asset>(input.Assets) { [fund.Id] = fund } };
+
+        WealthBuilder.CoinQuotes(input.Transactions, input.Assets, input.Quotes).Should().Equal(new CoinQuote(fund.Id, "BTC", T0));
+        // Damals 80 € je Anteil bei 100.000 € je Bitcoin, heute 50.000 €.
+        Only(input with { CoinThen = new Dictionary<Guid, decimal> { [fund.Id] = 100_000m } }, WealthClass.Securities)
+            .Should().BeEquivalentTo(new { PriceEur = 40m, ValueEur = 400m, ValuedOn = (DateOnly?)null, Coin = "BTC", CoinPerUnit = 0.0008m, CostEur = 800m });
+        // Ohne den damaligen oder den heutigen Kurs bleibt es beim letzten Handelskurs mit Datum.
+        Only(input, WealthClass.Securities).Should().BeEquivalentTo(new { PriceEur = 80m, ValuedOn = DateOnly.FromDateTime(T0.Date), Coin = (string?)null });
+        Only(input with { CoinThen = new Dictionary<Guid, decimal> { [fund.Id] = 100_000m }, LivePrice = _ => null }, WealthClass.Securities).PriceEur.Should().Be(80m);
+    }
+
+    [Theory]
+    [InlineData("CoinShares Physical XRP", "XRP")]
+    [InlineData("21Shares Solana Staking ETP", "SOL")]
+    [InlineData("WisdomTree Physical Ethereum", "ETH")]
+    [InlineData("Valour Bitcoin Cash ETP", "BCH")]
+    [InlineData("VanEck Bitcoin ETN", "BTC")]
+    [InlineData("Bitcoin Group SE", null)]
+    [InlineData("21Shares Short Bitcoin ETP", null)]
+    [InlineData("21Shares 2x Long Ethereum ETP", null)]
+    [InlineData("21Shares Bitcoin & Gold ETP", null)]
+    [InlineData("VanEck Crypto and Blockchain Innovators", null)]
+    [InlineData("CoinShares Physical Top 10 Crypto", null)]
+    [InlineData("iShares MSCI World", null)]
+    [InlineData(null, null)]
+    public void Erkennt_nur_Produkte_auf_genau_einen_Coin(string? name, string? coin) => CoinProducts.CoinOf(name).Should().Be(coin);
 }

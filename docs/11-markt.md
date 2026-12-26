@@ -19,6 +19,7 @@
 | BIP, Schulden, Inflation, Arbeitslosigkeit, Rezessionswahrscheinlichkeit, OECD-Frühindikator, Rezessionen, M2 | FRED, `fred.stlouisfed.org`, zwei Anfragen | 12 Stunden | `Market:FredUrl` |
 | Zinsen, Realzins, Zinskurve, Notenbankbilanz, Dollar, VIX, Nasdaq 100 | FRED, eine Anfrage | 4 Stunden | `Market:FredUrl` |
 | Bitcoin auf Börsen, MVRV | Coin Metrics Community | 3 Stunden | `Market:CoinMetricsUrl` |
+| Bitcoin-Adressen nach Bestand (Anzahl und Bitcoin je Größenklasse) seit 18.07.2010 | Bitview, `bitview.space` (CC BY 4.0, Quellenangabe am Schaubild) | 3 Stunden | `Market:BitviewUrl` |
 | Marktwert und Kurs von rund 190 Coins seit 01.07.2019 | Coin Metrics Community | 6 Stunden | `Market:CoinMetricsUrl` |
 | Bitcoin-Fonds IBIT, MSCI World (URTH), US-Technologie (IYW) | Fondsdatei von iShares, `www.ishares.com` | 6 Stunden | `Market:IsharesUrl` |
 | Unternehmen mit Bitcoin | CoinGecko, `api.coingecko.com` | 6 Stunden | `Market:CoinGeckoUrl` |
@@ -28,6 +29,7 @@
 - Reihen liegen in der Tabelle `MarketSeries`. Fällt eine Quelle aus, bleibt ihr letzter Stand, und die Seite nennt sie. Nach einem Fehler wird frühestens nach fünf Minuten erneut gefragt.
 - **FRED** sperrt viele einzelne Anfragen kurz hintereinander, deshalb stecken mehrere Reihen in einer Anfrage. Bei gemischten Rhythmen kommt ein ZIP zurück.
 - **iShares** liefert eine „XML-Kalkulationstabelle 2003“ mit kleinen Formfehlern (nackte `&`-Zeichen); `IsharesWorkbook` bereinigt sie vor dem Lesen.
+- **Bitview** begrenzt die Größe einer Antwort; der erste Abruf holt die Reihen deshalb in Stücken zu 1.000 Tagen, danach nur die letzten Tage.
 - **GDELT** erlaubt eine Anfrage je fünf Sekunden und Internetanschluss und antwortet zeitweise gar nicht. Dann fehlen die Schlagzeilen; der Rest der Seite ist davon unberührt.
 
 ## Aussagen (`MarketSignals`)
@@ -38,6 +40,7 @@ Die Grenzen sind gängige Faustregeln, keine Ergebnisse einer Optimierung. Fehlt
 |---|---|---|
 | Käufe über den BlackRock-Fonds, 30 Tage | ab +1 % des Bestands | ab −1 % |
 | Bitcoin auf Börsen, 90 Tage | ab −1 % | ab +1 % |
+| Bestand großer Adressen (ab 1.000 BTC), 30 Tage | ab +1 % | ab −1 % |
 | MVRV | bis 1,2 | ab 2,8 |
 | Kurs zum 200-Tage-Schnitt | ab +2 % | ab −2 % |
 | Fear & Greed | bis 25 | ab 75 |
@@ -63,6 +66,10 @@ Verschuldung, Gleichlauf mit dem Nasdaq, Dominanz und Altcoin-Season stehen ohne
 Solche Sprünge entstehen, wenn Börsen Coins auf Adressen verschieben, die Coin Metrics noch nicht zugeordnet hat. Im Dezember 2026 war das der Fall: Der Bestand fiel um rund 300.000 BTC,
 passte aber nicht zu den gemeldeten Zu- und Abflüssen.
 
+**Wale und Kleinanleger** (`HolderClasses`): Die Tabelle zeigt acht Größenklassen von mehr als 10.000 BTC bis unter 0,01 BTC, jeweils mit Zahl der Adressen, Anteil an allen Bitcoin und Veränderung in 30 Tagen. Für die
+kleinste Klasse nennt sie nur die Zahl der Adressen. Schaubilder zeigen die Zahl großer und kleiner Adressen und den Bestand beider Gruppen. Alle Schaubilder außer dem Aktienvergleich lassen sich nach Zyklen
+übereinanderlegen (siehe [09-bitcoin.md](09-bitcoin.md)); verglichen wird die erste Linie.
+
 ## Rückblick („In ähnlicher Lage …“)
 
 `MarketMath.Look` teilt die Werte seit 01.01.2015 in fünf gleich große Stufen und zählt, wie oft Bitcoin nach Tagen in der heutigen Stufe 90 Tage später höher stand.
@@ -81,5 +88,6 @@ passte aber nicht zu den gemeldeten Zu- und Abflüssen.
 
 ## Grenzen
 
-- Wer Großanleger und wer Privatanleger ist, lässt sich auf der Blockchain nicht frei ablesen. Fonds- und Firmenbestände stehen für die einen, der Bestand auf Börsen ist nur eine Näherung für die anderen.
+- Eine Adresse ist kein Mensch. Unter den größten Adressen sind Börsen und Fonds, die das Guthaben vieler Kunden bündeln; umgekehrt kann eine Person viele Adressen haben. Wer dahintersteht, ist nicht öffentlich.
+  Die Größenklassen sind deshalb nur eine Näherung an „Wale“ und „Kleinanleger“.
 - Berücksichtigt ist nur der Fonds von BlackRock, der größte seiner Art, nicht alle Bitcoin-Fonds.
