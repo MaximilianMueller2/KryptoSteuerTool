@@ -7,13 +7,14 @@ import { KsApi, errorMessage } from '../../../../core/api/ks-api';
 import { OverviewStore } from '../../../../core/stores/overview-store';
 import { AccountStats } from '../../../../core/api/models';
 import { BatchImport } from '../../../accounts/batch-import/batch-import';
-import { apiOf, typeIcon } from '../../../accounts/account-catalog';
+import { apiOf, knownProvider } from '../../../accounts/account-catalog';
+import { ProviderLogo } from '../../../accounts/provider-logo/provider-logo';
 import { FilingDraft } from '../../filing-draft';
 
 /** Schritt 1: Jahr wählen und sehen, welche Konten dafür Daten haben; fehlende Exporte lassen sich gleich hier hochladen. */
 @Component({
   selector: 'ks-data-step',
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, BatchImport],
+  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, BatchImport, ProviderLogo],
   templateUrl: './data-step.html',
   styleUrl: './data-step.scss',
 })
@@ -61,8 +62,8 @@ export class DataStep {
     return this.store.overview()?.years.includes(year) ?? false;
   }
 
-  protected icon(a: AccountStats): string {
-    return typeIcon(a.type);
+  protected logo(a: AccountStats): string | undefined {
+    return knownProvider(a.platform)?.logo;
   }
 
   protected sync(a: AccountStats): void {

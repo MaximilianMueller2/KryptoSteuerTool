@@ -17,6 +17,21 @@ function input(fixture: Parameters<typeof el>[0], id: string, value: string): vo
   field.value = value;
   field.dispatchEvent(new Event('input'));
 }
+/** Tippt in die Suche und liefert die Einträge der Liste (sie liegt außerhalb der Seite). */
+async function search(fixture: Parameters<typeof el>[0], query: string): Promise<HTMLElement[]> {
+  el(fixture, 'provider-search')!.dispatchEvent(new Event('focusin'));
+  input(fixture, 'provider-search', query);
+  await fixture.whenStable();
+  return Array.from(document.querySelectorAll<HTMLElement>('mat-option'));
+}
+async function pick(fixture: Parameters<typeof el>[0], query: string, option: string): Promise<void> {
+  (await search(fixture, query)).find((o) => o.dataset['testid'] === option)!.click();
+  await fixture.whenStable();
+}
+async function openForm(fixture: Parameters<typeof el>[0]): Promise<void> {
+  (el(fixture, 'add-account') as HTMLButtonElement).click();
+  await fixture.whenStable();
+}
 const holding = { accountId: 't1', account: 'Trade Republic', asset: 'XRP', quantity: 146.728991, costEur: 70, lots: 1, oldestAcquired: '2024-11-04', nextTaxFreeFrom: '2025-11-05' };
 const status = (configured: boolean) => ({ configured, accountType: configured ? 'uta' : null, warnings: configured ? ['Schreibrecht aktiv'] : [], lastSyncAtUtc: null, lastSyncSummary: null });
 const syncResult = {
@@ -195,10 +210,8 @@ describe('AccountsPage', () => {
 
     expect(text(fixture, 'missing-Scalable')).toBe('Depotnummer ergänzen');
     expect(text(fixture, 'manual-hint')).toContain('Export');
-    (el(fixture, 'add-account') as HTMLButtonElement).click();
-    await fixture.whenStable();
-    (el(fixture, 'provider-Anderer Broker') as HTMLButtonElement).click();
-    await fixture.whenStable();
+    await openForm(fixture);
+    await pick(fixture, 'ing', 'provider-ING');
     expect((el(fixture, 'add-card') as HTMLElement).textContent).toContain('Depotnummer');
     expect((el(fixture, 'add-card') as HTMLElement).textContent).not.toContain('Kunden-ID');
   });
@@ -253,10 +266,8 @@ describe('AccountsPage', () => {
     await fixture.whenStable();
     expect(el(fixture, 'upload-card')).not.toBeNull();
 
-    (el(fixture, 'add-account') as HTMLButtonElement).click();
-    await fixture.whenStable();
-    (el(fixture, 'provider-Bitvavo') as HTMLButtonElement).click();
-    await fixture.whenStable();
+    await openForm(fixture);
+    await pick(fixture, 'bitv', 'provider-Bitvavo');
     expect((el(fixture, 'form-name') as HTMLInputElement).value).toBe('Bitvavo');
     expect(fixture.nativeElement.textContent).toContain('Kunden-ID');
     input(fixture, 'form-identifier', ' 4711 ');
@@ -275,28 +286,100 @@ describe('AccountsPage', () => {
     expect(el(fixture, 'missing-Bitvavo')).toBeNull();
   });
 
-  it('legt eine Wallet mit eigenem Namen an; der Name ist Pflicht', async () => {
+  it('sucht den Anbieter mit Logo, ermittelt Art und Land und zeigt sofort die Anleitung', async () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();
     http.expectOne('/api/accounts').flush([]);
     http.expectOne('/api/tax/holdings').flush([]);
     await fixture.whenStable();
+    await openForm(fixture);
+    expect(el(fixture, 'form-save')).toBeNull();
 
-    (el(fixture, 'add-account') as HTMLButtonElement).click();
+    const options = await search(fixture, 'byb');
+    expect(options.map((o) => o.dataset['testid'])).toEqual(['provider-Bybit', 'provider-custom']);
+    expect(options[0].querySelector('img')?.getAttribute('src')).toBe('logos/bybit.svg');
+
+    await pick(fixture, 'ByBit', 'provider-Bybit');
+    expect(text(fixture, 'chosen-type')).toBe('Börse · Österreich');
+    expect((el(fixture, 'form-name') as HTMLInputElement).value).toBe('Bybit');
+    expect(text(fixture, 'guide-note')).toContain('getrennte Plattformen');
+    expect(text(fixture, 'guide-file')).toContain('Transaction Log');
+    expect(el(fixture, 'guide-help')?.getAttribute('href')).toContain('https://www.bybit.com/');
+    // Ehrlich: Die Datei braucht die Vorlage, und einen Key kann die App nicht verwenden.
+    expect(el(fixture, 'template')?.getAttribute('href')).toBe('vorlagen/buchungen.csv');
+    expect(text(fixture, 'guide-no-api')).toContain('noch nicht nutzen');
+    expect(el(fixture, 'guide-api')).toBeNull();
+
+    (el(fixture, 'change-provider') as HTMLButtonElement).click();
     await fixture.whenStable();
-    (el(fixture, 'provider-Wallet') as HTMLButtonElement).click();
+    await pick(fixture, 'bitget', 'provider-Bitget');
+    expect(text(fixture, 'guide-api')).toContain('nur Leserechte');
+    expect(el(fixture, 'guide-direct')).not.toBeNull();
+    expect(el(fixture, 'template')).toBeNull();
+  });
+
+  it('nimmt mit der Eingabetaste den einzigen Treffer und rät sonst nichts', async () => {
+    const { http, create } = setup(AccountsPage);
+    const fixture = create();
+    http.expectOne('/api/accounts').flush([]);
+    http.expectOne('/api/tax/holdings').flush([]);
     await fixture.whenStable();
-    expect((el(fixture, 'form-save') as HTMLButtonElement).disabled).toBe(true);
+    await openForm(fixture);
+    const enter = async () => {
+      el(fixture, 'provider-search')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+      await fixture.whenStable();
+    };
+
+    await search(fixture, 'bit');
+    await enter();
+    expect(el(fixture, 'chosen')).toBeNull();
+    await search(fixture, 'krak');
+    await enter();
+    expect(text(fixture, 'chosen-type')).toBe('Börse · Irland');
+  });
+
+  it('fragt bei unbekannten Anbietern nach der Art und erklärt den Unterschied', async () => {
+    const { http, create } = setup(AccountsPage);
+    const fixture = create();
+    http.expectOne('/api/accounts').flush([]);
+    http.expectOne('/api/tax/holdings').flush([]);
+    await fixture.whenStable();
+    await openForm(fixture);
+
+    await pick(fixture, 'Meine Paperwallet', 'provider-custom');
+    expect(el(fixture, 'form-save')).toBeNull();
+    expect(text(fixture, 'kind-Exchange')).toContain('kaufst und tauschst du Kryptowerte direkt');
+    expect(text(fixture, 'kind-Broker')).toContain('Aktien und ETFs');
+    (el(fixture, 'kind-Wallet') as HTMLButtonElement).click();
+    await fixture.whenStable();
     expect(fixture.nativeElement.textContent).toContain('niemals Seed-Phrase');
 
-    input(fixture, 'form-name', 'Ledger Nano');
-    input(fixture, 'form-platform', 'Ledger');
+    input(fixture, 'form-name', '');
+    await fixture.whenStable();
+    expect((el(fixture, 'form-save') as HTMLButtonElement).disabled).toBe(true);
+    input(fixture, 'form-name', 'Tresor');
     input(fixture, 'form-identifier', 'bc1qxyz');
     await fixture.whenStable();
     (el(fixture, 'form-save') as HTMLButtonElement).click();
 
     const post = http.expectOne((r) => r.method === 'POST' && r.url === '/api/accounts');
-    expect(post.request.body).toEqual({ name: 'Ledger Nano', type: 'Wallet', platform: 'Ledger', country: null, subAccount: null, identifier: 'bc1qxyz' });
+    expect(post.request.body).toEqual({ name: 'Tresor', type: 'Wallet', platform: 'Meine Paperwallet', country: null, subAccount: null, identifier: 'bc1qxyz' });
+  });
+
+  it('öffnet beim leeren Konto die Anleitung und erkennt den Anbieter trotz anderer Schreibweise', async () => {
+    const { http, create } = setup(AccountsPage);
+    TestBed.inject(OverviewStore).refresh();
+    const fixture = create();
+    http.expectOne('/api/accounts').flush([{ ...bitget, id: 'y1', name: 'ByBit', platform: 'ByBit', country: null }, tr]);
+    http.expectOne('/api/tax/holdings').flush([]);
+    flushOverview(http, { accountStats: [stats('y1', 'ByBit', 0), stats('t1', 'Trade Republic', 91)] });
+    await fixture.whenStable();
+
+    const guides = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLDetailsElement>('[data-testid="card-guide"]'));
+    expect(guides.map((g) => g.open)).toEqual([true, false]);
+    expect(guides[0].textContent).toContain('Transaction Log');
+    expect(text(fixture, 'missing-ByBit')).toBe('UID und Land ergänzen');
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-account="ByBit"] img')?.getAttribute('src')).toBe('logos/bybit.svg');
   });
 
   it('bearbeitet die Angaben eines Kontos und zeigt einen Namenskonflikt', async () => {

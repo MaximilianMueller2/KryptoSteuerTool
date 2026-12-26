@@ -28,6 +28,8 @@ export class ApiConnection {
   readonly access = input.required<ApiAccess>();
   /** Name der Börse für die Texte. */
   readonly exchange = input.required<string>();
+  /** Beim leeren Konto steht das Formular offen, denn der Key ist dort der nächste Schritt. */
+  readonly expanded = input(false);
   readonly changed = output<void>();
   readonly failed = output<string | null>();
 

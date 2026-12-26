@@ -25,6 +25,9 @@
             "polyfills": [
               "@angular/localize/init"
             ],
+            "assets": [
+              { "glob": "**/*", "input": "public" }
+            ],
             "styles": [
               "src/styles.scss"
             ],

@@ -4,16 +4,18 @@ import { MatIconModule } from '@angular/material/icon';
 import { KsApi, errorMessage } from '../../../core/api/ks-api';
 import { Account, AccountBalance, AccountLedgerStatus, AccountStats } from '../../../core/api/models';
 import { ConnectionStore } from '../../../core/stores/connection-store';
-import { apiOf, countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabel } from '../account-catalog';
+import { apiOf, countryName, missingInfo, platformLabel, providerOf, typeLabel } from '../account-catalog';
 import { AccountForm, AccountFormValue } from '../account-form/account-form';
 import { LedgerCard } from '../ledger-card/ledger-card';
 import { LiveBalance } from '../live-balance/live-balance';
+import { ProviderGuide } from '../provider-guide/provider-guide';
+import { ProviderLogo } from '../provider-logo/provider-logo';
 import { ApiConnection } from './api-connection/api-connection';
 
 /** Ein Konto: Angaben fürs Finanzamt (bearbeitbar), Kontostand, Datenbestand und die Anbindung an die Börse. */
 @Component({
   selector: 'ks-account-card',
-  imports: [MatButtonModule, MatIconModule, AccountForm, ApiConnection, LedgerCard, LiveBalance],
+  imports: [MatButtonModule, MatIconModule, AccountForm, ApiConnection, LedgerCard, LiveBalance, ProviderGuide, ProviderLogo],
   templateUrl: './account-card.html',
   styleUrl: './account-card.scss',
 })
@@ -33,11 +35,12 @@ export class AccountCard {
   protected readonly editing = signal(false);
   protected readonly busy = signal(false);
 
-  private readonly providerInfo = computed(() => providerOf(this.account().platform, this.account().type));
+  protected readonly providerInfo = computed(() => providerOf(this.account().platform, this.account().type));
   protected readonly provider = computed(() => platformLabel(this.account().platform));
   protected readonly access = computed(() => apiOf(this.account().platform));
   protected readonly connection = computed(() => this.connections.of(this.account().id));
-  protected readonly icon = computed(() => typeIcon(this.account().type));
+  /** Noch keine Buchungen: Dann steht die Anleitung offen, denn das ist der nächste Schritt. */
+  protected readonly empty = computed(() => this.stats()?.transactions === 0);
   protected readonly identifierLabel = computed(() => this.providerInfo().identifierLabel);
   protected readonly manualHint = computed(() => this.providerInfo().manualHint);
   protected readonly missing = computed(() => missingInfo(this.account()));
