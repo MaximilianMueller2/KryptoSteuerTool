@@ -4,6 +4,7 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule, MatIconRegistry } from '@angular/material/icon';
 import { OverviewStore } from './api/overview-store';
+import { ConnectionStore } from './api/connection-store';
 
 @Component({
   selector: 'ks-root',
@@ -25,6 +26,9 @@ import { OverviewStore } from './api/overview-store';
           <mat-icon>receipt_long</mat-icon><span i18n="@@nav.return">Steuererklärung</span>
         </a>
       </nav>
+      @if (connections.running()) {
+        <span class="refreshing" role="status" data-testid="refreshing"><mat-icon>sync</mat-icon><span i18n="@@app.refreshing">Konten werden aktualisiert …</span></span>
+      }
     </mat-toolbar>
 
     @if (store.unreachable()) {
@@ -93,6 +97,10 @@ import { OverviewStore } from './api/overview-store';
       background: var(--mat-sys-secondary-container);
       color: var(--mat-sys-on-secondary-container);
     }
+    .refreshing { display: flex; align-items: center; gap: 6px; margin-left: auto; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+    .refreshing mat-icon { font-size: 18px; width: 18px; height: 18px; animation: turn 1.5s linear infinite; }
+    @keyframes turn { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @media (prefers-reduced-motion: reduce) { .refreshing mat-icon { animation: none; } }
     .offline {
       max-width: 1100px;
       margin: 16px auto 0;
@@ -117,9 +125,11 @@ import { OverviewStore } from './api/overview-store';
 })
 export class App {
   protected readonly store = inject(OverviewStore);
+  protected readonly connections = inject(ConnectionStore);
 
   constructor() {
     inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-outlined');
     this.store.refresh();
+    this.connections.start();
   }
 }

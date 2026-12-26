@@ -6,12 +6,15 @@ import {
   AccountLedgerStatus,
   BatchCommitResult,
   BatchFileResult,
-  BitgetStatus,
-  BitgetSyncResult,
+  ApiProviderKey,
+  Balances,
+  Connections,
+  ConnectionStatus,
   CreateAccountRequest,
   DecisionView,
   DisposalReport,
   EcbImportResult,
+  ExchangeSyncResult,
   FilingDetail,
   FilingListItem,
   Holding,
@@ -141,20 +144,33 @@ export class KsApi {
     return this.http.get<Holding[]>('/api/tax/holdings');
   }
 
-  bitgetStatus(accountId: string): Observable<BitgetStatus> {
-    return this.http.get<BitgetStatus>(`/api/accounts/${accountId}/bitget`);
+  connectionStatus(accountId: string, provider: ApiProviderKey): Observable<ConnectionStatus> {
+    return this.http.get<ConnectionStatus>(`/api/accounts/${accountId}/${provider}`);
   }
 
-  saveBitgetCredentials(accountId: string, credentials: { apiKey: string; secret: string; passphrase: string }): Observable<BitgetStatus> {
-    return this.http.put<BitgetStatus>(`/api/accounts/${accountId}/bitget`, credentials);
+  saveCredentials(accountId: string, provider: ApiProviderKey, credentials: Record<string, string>): Observable<ConnectionStatus> {
+    return this.http.put<ConnectionStatus>(`/api/accounts/${accountId}/${provider}`, credentials);
   }
 
-  deleteBitgetCredentials(accountId: string): Observable<void> {
-    return this.http.delete<void>(`/api/accounts/${accountId}/bitget`);
+  deleteCredentials(accountId: string, provider: ApiProviderKey): Observable<void> {
+    return this.http.delete<void>(`/api/accounts/${accountId}/${provider}`);
   }
 
-  syncBitget(accountId: string): Observable<BitgetSyncResult> {
-    return this.http.post<BitgetSyncResult>(`/api/accounts/${accountId}/bitget/sync`, {});
+  syncAccount(accountId: string, provider: ApiProviderKey): Observable<ExchangeSyncResult> {
+    return this.http.post<ExchangeSyncResult>(`/api/accounts/${accountId}/${provider}/sync`, {});
+  }
+
+  connections(): Observable<Connections> {
+    return this.http.get<Connections>('/api/connections');
+  }
+
+  /** Startet den Abruf aller angebundenen Konten im Hintergrund; der Server lässt kürzlich abgerufene aus. */
+  refreshConnections(): Observable<Connections> {
+    return this.http.post<Connections>('/api/connections/refresh', {});
+  }
+
+  balances(): Observable<Balances> {
+    return this.http.get<Balances>('/api/connections/balances');
   }
 
   review(year?: number): Observable<ReviewList> {

@@ -63,8 +63,9 @@ public static class LedgerCoverage
                       $"{apiHistoryDays ?? 90} Tage. Falls du in dieser Zeit gehandelt hast, lade einen CSV-Export hoch, der diesen Zeitraum enthält; " +
                       "doppelte Buchungen werden automatisch übersprungen.");
 
-        // Beginnt der Bestand mit einem API-Abruf, fehlt die Historie davor (Dateien liefern immer ein eigenes Intervall).
-        if (ordered[0].FromApi)
+        // Beginnt der Bestand mit einem API-Abruf, fehlt die Historie davor (Dateien liefern immer ein eigenes Intervall);
+        // außer die API reicht unbegrenzt zurück.
+        if (ordered[0].FromApi && apiHistoryDays is not null)
             hints.Add($"Ältere Transaktionen vor dem {Day(ordered[0].FromUtc)} liefert die API nicht. Lade dafür einmal den vollständigen " +
                       "CSV-Export hoch; danach genügt „Jetzt synchronisieren“, neue Buchungen werden angehängt.");
 

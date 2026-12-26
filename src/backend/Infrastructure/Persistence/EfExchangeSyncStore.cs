@@ -1,15 +1,15 @@
 using System.Globalization;
 using System.Text.Json;
-using KryptoSteuer.Application.Bitget;
+using KryptoSteuer.Application.Exchanges;
 using KryptoSteuer.Domain.Ledger;
 using Microsoft.EntityFrameworkCore;
 
 namespace KryptoSteuer.Infrastructure.Persistence;
 
-public sealed class EfBitgetSyncStore(AppDbContext db) : IBitgetSyncStore
+public sealed class EfExchangeSyncStore(AppDbContext db) : IExchangeSyncStore
 {
-    public Task<ExchangeCredential?> GetCredentialAsync(Guid accountId, CancellationToken cancellationToken) =>
-        db.ExchangeCredentials.FirstOrDefaultAsync(c => c.AccountId == accountId && c.Provider == "bitget", cancellationToken);
+    public Task<ExchangeCredential?> GetCredentialAsync(Guid accountId, string provider, CancellationToken cancellationToken) =>
+        db.ExchangeCredentials.FirstOrDefaultAsync(c => c.AccountId == accountId && c.Provider == provider, cancellationToken);
 
     public async Task SaveCredentialAsync(ExchangeCredential credential, CancellationToken cancellationToken)
     {
@@ -18,9 +18,9 @@ public sealed class EfBitgetSyncStore(AppDbContext db) : IBitgetSyncStore
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<bool> DeleteCredentialAsync(Guid accountId, CancellationToken cancellationToken)
+    public async Task<bool> DeleteCredentialAsync(Guid accountId, string provider, CancellationToken cancellationToken)
     {
-        var credential = await GetCredentialAsync(accountId, cancellationToken);
+        var credential = await GetCredentialAsync(accountId, provider, cancellationToken);
         if (credential is null) return false;
         db.ExchangeCredentials.Remove(credential);
         db.SyncStates.RemoveRange(db.SyncStates.Where(s => s.AccountId == accountId));
@@ -79,7 +79,7 @@ public sealed class EfBitgetSyncStore(AppDbContext db) : IBitgetSyncStore
     }
 
     public async Task ApplyBalanceMismatchesAsync(
-        Guid accountId, IReadOnlyList<BalanceMismatch> mismatches, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+        Guid accountId, string exchangeName, IReadOnlyList<BalanceMismatch> mismatches, DateTimeOffset nowUtc, CancellationToken cancellationToken)
     {
         var assets = await db.Assets.AsNoTracking().ToListAsync(cancellationToken);
         var open = await db.ReviewItems
@@ -93,7 +93,7 @@ public sealed class EfBitgetSyncStore(AppDbContext db) : IBitgetSyncStore
             var assetId = asset?.Id;
             stillMismatching.Add(assetId);
 
-            var reason = $"Saldo-Abweichung {m.Symbol}: Bitget {Fmt(m.ExchangeBalance)}, berechnet {Fmt(m.ComputedHolding)}, " +
+            var reason = $"Saldo-Abweichung {m.Symbol}: {exchangeName} {Fmt(m.ExchangeBalance)}, berechnet {Fmt(m.ComputedHolding)}, " +
                          $"Differenz {Fmt(m.Difference)}.";
             var details = JsonSerializer.Serialize(new
             {

@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
-using KryptoSteuer.Application.Bitget;
+using KryptoSteuer.Application.Exchanges;
 
 namespace KryptoSteuer.Importers.Bitget;
 

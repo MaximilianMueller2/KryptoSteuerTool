@@ -83,7 +83,7 @@ Das Upload-Limit ist das Kestrel-Standardlimit (ca. 30 MB).
   fehlt. Bekannte, aber nicht unterstützte Dateien **mit** Zeilen sind Fehler, damit nichts stillschweigend fehlt.
 - Dieselbe Datei zweimal im Upload wird einmal verarbeitet; ein hochgeladener Datenbestand-Export dieser App (erste Zelle `Datenbestand`) wird erkannt
   und übersprungen.
-- **Zuordnung:** Jeder Importer nennt seine Plattform (`IImporter.Preset`: Bitget, Trade Republic, Bitvavo). Gibt es genau ein Konto dieser Plattform,
+- **Zuordnung:** Jeder Importer nennt seine Plattform (`IImporter.Preset`: Bitget, Trade Republic, Scalable Capital, Bitvavo). Gibt es genau ein Konto dieser Plattform,
   landet die Datei dort; gibt es keins, wird es mit Name, Art und Land der Vorgabe angelegt; bei mehreren Konten oder dem allgemeinen CSV muss
   `accountId` gewählt werden.
 - Jede Datei wird wie beim Einzelimport als eigene Vorschau gespeichert. Beim Übernehmen wird jede neu gegen den Bestand geprüft, Überschneidungen
@@ -161,6 +161,24 @@ Beispieldateien: `tests/fixtures/generic-csv/`.
 
 Die Abhängigkeitsregeln prüft der Architekturtest: `Importers` kennt weder `Infrastructure` noch `Api` noch `TaxEngine`.
 
+## Angebundene Börsen: automatischer Abruf und Live-Kontostände
+
+| Anbieter | Automatisch | Warum |
+|---|---|---|
+| Bitget | ja, über die offizielle API | siehe unten |
+| Bitvavo | ja, über die offizielle API | siehe [Bitvavo-API](#bitvavo-api-bitvavo-api) |
+| Scalable Capital | noch nicht | Es gibt ein offizielles Kommandozeilenprogramm (`sc`), dessen Anmeldung spätestens nach 7 Tagen von Hand erneuert werden muss. Die Feldnamen seiner Ausgabe sind nicht dokumentiert; ohne echte Ausgabe wäre die Zuordnung geraten. Bis dahin CSV |
+| Trade Republic | nein | Keine offizielle Schnittstelle für Privatkunden. Inoffizielle Programme geben sich als App von Trade Republic aus und brauchen Telefonnummer und PIN; das baut die App bewusst nicht ein |
+
+- **Wann:** beim Start der App, beim Öffnen der Oberfläche bzw. bei der Rückkehr zu ihr (`POST /api/connections/refresh`) und täglich um 03:30 UTC
+  (`ExchangeRefreshService`). Automatisch wird ein Konto höchstens alle 15 Minuten abgerufen, „Jetzt abrufen“ geht immer. Alle Abrufe laufen nacheinander
+  (`ExchangeHub`), ein Fehler betrifft nur sein Konto und steht dort im Klartext. Abschaltbar mit `Exchanges:AutoRefresh:Enabled=false`.
+- **Stand:** `GET /api/connections` (läuft gerade etwas, letzter Abruf, Fehler).
+- **Kontostand:** `GET /api/connections/balances` fragt die Börsen direkt ab und speichert nichts. Den ungefähren Euro-Wert liefert der öffentliche Ticker von Bitvavo
+  (`GET /v2/ticker/price`, ohne Anmeldung und ohne Angaben zum Nutzer). Er dient nur der Anzeige, **nie der Steuer**. Coins ohne Kurs werden genannt und nicht als 0 gezählt.
+  Gleiche Kürzel für verschiedene Coins sind möglich, deshalb „ca.“. Der offene Gewinn oder Verlust von Futures-Positionen ist nicht enthalten.
+- **Neue Börse:** `IExchangeConnector` umsetzen, in `AddExchanges` registrieren, Endpunkt für die Zugangsdaten ergänzen und im Frontend in `account-catalog.ts` das Feld `api` setzen.
+
 ## Bitget-API (P5)
 
 Code: `Importers/Bitget` (Signatur, HTTP-Client, Abruf, Importer, Salden, Sync-Dienst), `Api/Bitget` (Client-Fabrik, Tagesjob),
@@ -235,8 +253,7 @@ Von Bitget abgelehnte Keys werden nicht gespeichert.
   Ein-/Auszahlungen); Duplikate fängt die Idempotenz des Import-Frameworks ab.
 - Fällt ein Endpunkt aus (z. B. Earn nicht freigeschaltet), läuft der Sync für die anderen weiter. Der Ausfall steht im Ergebnis
   (`failedSections`); der Zeitpunkt dieses Endpunkts wird nicht vorgezogen, der nächste Sync holt wieder 90 Tage.
-- **Hintergrundjob:** täglich um 03:30 UTC (`BitgetDailySyncService`, ein Hosted Service statt Hangfire/Quartz, weil ein
-  einziger täglicher Lauf für eine Person reicht). Abschaltbar mit `Bitget:DailySync:Enabled=false`.
+- **Automatisch:** siehe [Angebundene Börsen](#angebundene-börsen-automatischer-abruf-und-live-kontostände).
 - **Manuell:** `POST /api/accounts/{kontoId}/bitget/sync` („Jetzt synchronisieren“ auf der Seite Konten).
 - Das Bündel enthält `from`, `to` und `failedSections`; daraus berechnet der Datenbestand, bis wann das Konto lückenlos ist.
 
@@ -302,7 +319,7 @@ Die Oberfläche (`accounts/sync-result.ts`) zeigt Abweichungen je Coin als Tabel
 
 **Kontokennung:** Liefert die Kontoabfrage (`/api/v3/account/info` bzw. `/api/v2/spot/account/info`) ein Feld `userId`, setzt die App beim Hinterlegen
 des Keys und bei jedem Sync die Kennung des Kontos auf „UID <userId>“ – nur wenn noch keine eingetragen ist. Die CSV-Exporte (Bitget-Futures,
-Trade Republic, Bitvavo) enthalten keine eigene Konto- oder Kundennummer; dort bleibt die Kennung leer, bis sie von Hand eingetragen wird.
+Trade Republic, Scalable, Bitvavo) enthalten keine eigene Konto- oder Kundennummer; dort bleibt die Kennung leer, bis sie von Hand eingetragen wird.
 
 ## Bitget-CSV: Sammelexport (ZIP) und Spot-Verlauf
 
@@ -508,3 +525,37 @@ ist synthetisch; **mit einem echten Export noch nicht geprüft**.
 - Nur Zeilen mit Status `Completed`, `Distributed` oder `Filled` zählen; andere (z. B. `Canceled`) werden mit Status `Ignored` gespeichert.
 - Doppelte Zeilen erkennt die `Transaction ID` (`bitvavo:<ID>`), ohne ID der Inhalts-Hash.
 
+- Eine Zeile mit noch offenem Status bekommt eine eigene Kennung, damit die spätere Ausführung nicht als Duplikat gilt.
+
+## Bitvavo-API (`bitvavo-api`)
+
+Quelle für Endpunkte, Signatur und Felder sind die npm-Pakete `bitvavo` 1.5.0 und `ccxt` 4.5.99, weil die Bitvavo-Doku in der Entwicklungsumgebung nicht erreichbar war.
+**Nie gegen die echte API ausgeführt**; Testdaten sind synthetisch.
+
+- **Endpunkte (nur lesend):** `GET /v2/time`, `GET /v2/account/history` (Seiten zu 100), `GET /v2/balance`.
+- **Signatur:** HMAC-SHA256 (hex) über Zeitstempel, `GET` und Pfad samt Parametern; Zeitstempel nach der Uhr des Servers.
+- **Zugang:** `PUT /api/accounts/{kontoId}/bitvavo` mit `{ "apiKey": "...", "secret": "..." }`. Bitvavo kennt keine Passphrase. Welche Rechte ein Key hat, lässt sich nicht abfragen;
+  deshalb nur das Leserecht anhaken.
+- **Historie:** Der erste Abruf holt alles seit 2018, weitere beginnen 7 Tage vor dem letzten Erfolg. Eine Frist wie bei Bitget gibt es nicht.
+- **Zuordnung:** `buy`/`sell` → `Buy`/`Sell` (gegen Coins `Trade`), `deposit`, `withdrawal`, `staking` und `fixed_staking` → `Staking`; alles andere kommt zur Prüfung.
+- **Gebühr:** Ob der bezahlte bzw. erhaltene Betrag die Gebühr enthält, ist nicht dokumentiert. Maßgeblich ist, welche Lesart zu Menge mal Kurs passt; passt keine, kommt die Buchung zur Prüfung.
+- **Doppelt mit CSV:** erkannt an derselben Transaktions-ID (`IImporter.SameIdsAs`) oder an Zeitpunkt, Art und Mengen. Dass CSV und API dieselben IDs verwenden, ist eine Annahme.
+
+## Scalable Capital: Transaktionsexport (`scalable-csv`)
+
+**Woher:** Scalable im Webzugang, Transaktionen als CSV exportieren.
+
+Spalten: `date;time;status;reference;description;assetType;type;isin;shares;price;amount;fee;tax;currency` (Semikolon, deutsches Zahlenformat, deutsche Zeit).
+**Der Aufbau ist nicht mit einer echten Datei geprüft.** Fehlt eine Spalte, wird die Datei nicht erkannt statt falsch gelesen.
+
+| Zeile | Buchung |
+|---|---|
+| `Security` + `Buy`, `Savings plan`, `Sell` | `Buy`/`Sell`, Gebühr als eigenes Bein, Steuer als eigene Buchung |
+| `Distribution` | `Dividend` (+ Steuer) |
+| `Cash` + `Deposit`, `Withdrawal`, `Interest`; `Fee` | gleichnamige Buchung |
+| Status storniert, abgelehnt, abgelaufen oder offen | `Ignored`; wird ein offener Auftrag später ausgeführt, gilt er nicht als Duplikat |
+| alles andere, auch direkter Krypto-Handel | zur Prüfung |
+
+- Der Betrag wird gegen Stückzahl mal Kurs gerechnet (mit und ohne Gebühr und Steuer); passt nichts, kommt die Buchung zur Prüfung.
+- ETF und ETC/ETN erkennt die App am Namen, sonst gilt „Aktie“. Wertpapiere fließen nicht in die Krypto-Berechnung ein (P20).
+- Börsengehandelte Krypto-Produkte (ETP) sind Wertpapiere und keine Coins; die Vorschau weist darauf hin.

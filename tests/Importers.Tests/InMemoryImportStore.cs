@@ -38,7 +38,7 @@ internal sealed class InMemoryImportStore : IImportStore
     {
         var stored = RawRecords.Where(r => r.Source == source).Select(r => r.DedupKey).ToHashSet();
         return Task.FromResult<IReadOnlySet<string>>(
-            candidates.Select(c => c.DedupKey).Where(stored.Contains).ToHashSet());
+            candidates.Select(c => IdempotencyKey.FromHash(source, c.ExternalId, c.ContentHash)).Where(stored.Contains).ToHashSet());
     }
 
     public Task<IReadOnlyList<(DateTimeOffset TimestampUtc, string Fingerprint)>> FindOtherSourceFingerprintsAsync(

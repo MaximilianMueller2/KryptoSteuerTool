@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -7,21 +7,23 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { KsApi, errorMessage } from '../api/ks-api';
+import { ConnectionStore } from '../api/connection-store';
 import { OverviewStore } from '../api/overview-store';
-import { Account, AccountLedgerStatus, AccountStats, BitgetStatus, BitgetSyncResult, Holding } from '../api/models';
+import { Account, AccountLedgerStatus, AccountBalance, AccountStats, Balances, Connection, ConnectionStatus, ExchangeSyncResult, Holding } from '../api/models';
 import { AccountForm, AccountFormValue } from './account-form';
 import { BatchImport } from './batch-import';
 import { LedgerCard } from './ledger-card';
+import { LiveBalance } from './live-balance';
 import { SyncResult } from './sync-result';
-import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabel } from './account-catalog';
+import { ApiAccess, apiOf, countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabel } from './account-catalog';
 
 /**
- * Konten mit allen Angaben fürs Finanzamt (Name, Art, Anbieter, Land, Kennung), die Bitget-Anbindung und der heutige Bestand.
+ * Konten mit allen Angaben fürs Finanzamt (Name, Art, Anbieter, Land, Kennung), die Anbindung der Börsen, Kontostände und der heutige Bestand.
  */
 @Component({
   selector: 'ks-accounts-page',
   imports: [
-    DatePipe, DecimalPipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, AccountForm, BatchImport, LedgerCard, SyncResult,
+    DatePipe, DecimalPipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, AccountForm, BatchImport, LedgerCard, LiveBalance, SyncResult,
   ],
   template: `
     <div class="page-head">
@@ -82,8 +84,19 @@ import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabe
               <p class="identifier"><span class="muted">{{ identifierLabel(account) }}:</span>&ngsp;<span class="mono" [attr.data-testid]="'identifier-' + account.name">{{ account.identifier }}</span></p>
             }
 
+            @if (connectionOf(account.id)?.error; as problem) {
+              <div class="banner error" role="alert" data-testid="connection-error"><mat-icon>sync_problem</mat-icon>
+                <span class="grow"><ng-container i18n="@@accounts.syncFailed">Der letzte Abruf hat nicht geklappt:</ng-container>&ngsp;{{ problem }}</span>
+              </div>
+            } @else if (balanceOf(account.id); as balance) {
+              <ks-live-balance [balance]="balance" [exchange]="providerLabel(account)" [futures]="access(account)?.key === 'bitget'" />
+            }
+
             @if (ledgerOf(account.id); as ledger) {
-              <ks-ledger-card [status]="ledger" [hasApi]="isBitget(account)" />
+              <ks-ledger-card [status]="ledger" [hasApi]="!!access(account)" />
+            }
+            @if (manualHint(account); as hint) {
+              <p class="muted small manual" data-testid="manual-hint">{{ hint }}</p>
             }
 
             @if (stats && stats.transactions === 0) {
@@ -93,14 +106,15 @@ import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabe
             }
           }
 
-          @if (isBitget(account)) {
+          @if (access(account); as api) {
             @if (status(account.id); as s) {
-              <details class="more" [open]="s.configured" data-testid="bitget-api">
+              <details class="more" data-testid="api-connection">
                 <summary>{{ s.configured ? 'Automatischer Abruf' : 'Buchungen automatisch abrufen (API)' }}</summary>
                 @if (s.configured) {
                   <p data-testid="configured">
                     <ng-container i18n="@@accounts.connected">Verbunden</ng-container>
-                    ({{ s.accountType === 'uta' ? 'Unified Trading Account' : s.accountType === 'classic' ? 'klassisches Konto' : 'Kontoart unbekannt' }}).
+                    @if (s.accountType) { ({{ s.accountType === 'uta' ? 'Unified Trading Account' : 'klassisches Konto' }}) }.
+                    <ng-container i18n="@@accounts.autoSync">Neue Buchungen kommen beim Start, beim Öffnen der App und einmal täglich von selbst.</ng-container>&ngsp;
                     @if (s.lastSyncAtUtc) {
                       <ng-container i18n="@@accounts.lastSync">Letzter Abgleich:</ng-container> {{ s.lastSyncAtUtc | date: 'dd.MM.yyyy HH:mm' }}.
                     }
@@ -109,18 +123,16 @@ import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabe
                     <div class="banner warn" data-testid="key-warning"><mat-icon>warning</mat-icon><span class="grow">{{ w }}</span></div>
                   }
                   <div class="actions">
-                    <button matButton="filled" type="button" [disabled]="busy()" (click)="sync(account)" data-testid="sync">
+                    <button matButton="filled" type="button" [disabled]="busy()" (click)="sync(account, api)" data-testid="sync">
                       <mat-icon>sync</mat-icon> <ng-container i18n="@@accounts.sync">Jetzt abrufen</ng-container>
                     </button>
-                    <button matButton type="button" [disabled]="busy()" (click)="removeKey(account)" data-testid="remove-key" i18n="@@accounts.removeKey">Key entfernen</button>
+                    <button matButton type="button" [disabled]="busy()" (click)="removeKey(account, api)" data-testid="remove-key" i18n="@@accounts.removeKey">Key entfernen</button>
                   </div>
                 } @else {
                   <ol class="steps muted">
-                    <li i18n="@@accounts.step1">In Bitget unter API-Verwaltung einen neuen API-Key anlegen und <strong>nur Leserechte</strong> anhaken.</li>
-                    <li i18n="@@accounts.step2">Die Passphrase legst du dabei selbst fest; notiere sie.</li>
-                    <li i18n="@@accounts.step3">Key, Secret und Passphrase hier eintragen. Sie werden verschlüsselt gespeichert und nie wieder angezeigt; die UID wird als Kennung übernommen.</li>
+                    @for (step of api.steps; track step) { <li>{{ step }}</li> }
                   </ol>
-                  <form class="creds" (ngSubmit)="saveCredentials(account)" autocomplete="off">
+                  <form class="creds" (ngSubmit)="saveCredentials(account, api)" autocomplete="off">
                     <mat-form-field subscriptSizing="dynamic">
                       <mat-label i18n="@@accounts.apiKey">API-Key</mat-label>
                       <input matInput name="apiKey" [ngModel]="creds().apiKey" (ngModelChange)="setCred('apiKey', $event)" autocomplete="off" data-testid="api-key" />
@@ -129,14 +141,16 @@ import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabe
                       <mat-label i18n="@@accounts.secret">Secret</mat-label>
                       <input matInput type="password" name="secret" [ngModel]="creds().secret" (ngModelChange)="setCred('secret', $event)" autocomplete="off" data-testid="secret" />
                     </mat-form-field>
-                    <mat-form-field subscriptSizing="dynamic">
-                      <mat-label i18n="@@accounts.passphrase">Passphrase</mat-label>
-                      <input matInput type="password" name="passphrase" [ngModel]="creds().passphrase" (ngModelChange)="setCred('passphrase', $event)" autocomplete="off" data-testid="passphrase" />
-                    </mat-form-field>
-                    <button matButton="filled" type="submit" [disabled]="busy() || !credsComplete()" data-testid="save-key" i18n="@@accounts.saveKey">Key speichern und prüfen</button>
+                    @if (api.passphrase) {
+                      <mat-form-field subscriptSizing="dynamic">
+                        <mat-label i18n="@@accounts.passphrase">Passphrase</mat-label>
+                        <input matInput type="password" name="passphrase" [ngModel]="creds().passphrase" (ngModelChange)="setCred('passphrase', $event)" autocomplete="off" data-testid="passphrase" />
+                      </mat-form-field>
+                    }
+                    <button matButton="filled" type="submit" [disabled]="busy() || !credsComplete(api)" data-testid="save-key" i18n="@@accounts.saveKey">Speichern und abrufen</button>
                   </form>
                 }
-                @if (syncResults()[account.id]; as r) { <ks-sync-result [result]="r" /> }
+                @if (syncResults()[account.id]; as r) { <ks-sync-result [result]="r" [exchange]="providerLabel(account)" [limited]="api.key === 'bitget'" /> }
               </details>
             }
           }
@@ -151,19 +165,27 @@ import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabe
     @if (holdings().length > 0) {
       <h2 class="section" i18n="@@holdings.title">Dein Bestand heute</h2>
       <p class="muted" i18n="@@holdings.lead">So viel besitzt du laut deinen Buchungen. Nach einem Jahr Haltedauer ist ein Verkauf steuerfrei.</p>
-      <section class="panel table-wrap">
+      @if (hasPrices()) {
+        <p class="muted small" data-testid="price-note" i18n="@@holdings.priceNote">„Wert heute“ ist ein Richtwert zum aktuellen Kurs von Bitvavo. Für die Steuer verwendet die App ihn nicht.</p>
+      }
+      <section class="panel table-wrap holdings">
         <table class="data" data-testid="holdings">
           <thead>
             <tr>
               <th i18n="@@t.asset">Coin</th><th class="num" i18n="@@t.qty">Menge</th><th class="num" i18n="@@t.costBasis">Gekauft für</th>
+              @if (hasPrices()) { <th class="num" i18n="@@t.valueNow">Wert heute</th> }
               <th i18n="@@t.freeFrom">Steuerfrei verkaufbar</th>
             </tr>
           </thead>
           <tbody>
             @for (h of holdings(); track $index) {
               <tr>
-                <td><strong>{{ h.asset }}</strong><br /><span class="muted small">{{ h.account }}</span></td><td class="num">{{ h.quantity | number: '1.0-8' }}</td>
-                <td class="num">{{ h.costEur | number: '1.2-2' }} €</td><td class="free">{{ freeText(h) }}</td>
+                <td><strong>{{ h.asset }}</strong><br /><span class="muted small">{{ h.account }}</span></td><td class="num" data-label="Menge">{{ h.quantity | number: '1.0-8' }}</td>
+                <td class="num" data-label="Gekauft für">{{ h.costEur | number: '1.2-2' }} €</td>
+                @if (hasPrices()) {
+                  <td class="num" data-label="Wert heute" data-testid="value-now">@if (valueOf(h); as v) { {{ v | number: '1.2-2' }} € } @else { <span class="muted" i18n="@@holdings.noPrice">kein Kurs</span> }</td>
+                }
+                <td class="free" data-label="Steuerfrei verkaufbar">{{ freeText(h) }}</td>
               </tr>
             }
           </tbody>
@@ -190,6 +212,8 @@ import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabe
     }
     .identifier { margin: 12px 0 0; font: var(--mat-sys-body-medium); overflow-wrap: anywhere; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.95em; }
+    .manual { margin: 8px 0 0; }
+    .account > .banner { margin: 12px 0 0; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
     .steps { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 4px; }
     .creds { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: center; }
@@ -197,24 +221,34 @@ import { countryName, missingInfo, platformLabel, providerOf, typeIcon, typeLabe
     .go { display: flex; justify-content: flex-end; margin-top: 16px; }
     .small { font: var(--mat-sys-body-small); }
     .free { white-space: normal; }
+    @media (max-width: 600px) {
+      .holdings thead { display: none; }
+      .holdings tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 10px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+      .holdings td { border: 0; padding: 0; text-align: left; }
+      .holdings td::before { content: attr(data-label); display: block; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+    }
     .section { font: var(--mat-sys-title-large); margin: 32px 0 4px; }
   `,
 })
 export class AccountsPage {
   private readonly api = inject(KsApi);
   private readonly store = inject(OverviewStore);
+  private readonly connections = inject(ConnectionStore);
 
   protected readonly accounts = signal<Account[]>([]);
   protected readonly loaded = signal(false);
   protected readonly holdings = signal<Holding[]>([]);
-  protected readonly statuses = signal<Record<string, BitgetStatus>>({});
-  protected readonly syncResults = signal<Record<string, BitgetSyncResult>>({});
+  protected readonly statuses = signal<Record<string, ConnectionStatus>>({});
+  protected readonly syncResults = signal<Record<string, ExchangeSyncResult>>({});
   protected readonly creds = signal({ apiKey: '', secret: '', passphrase: '' });
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly adding = signal(false);
   protected readonly editing = signal<string | null>(null);
   protected readonly ledger = signal<Map<string, AccountLedgerStatus>>(new Map());
+
+  private readonly balances = signal<Balances | null>(null);
+  protected readonly hasPrices = computed(() => !!this.balances()?.pricesAtUtc);
 
   private readonly stats = computed(() => new Map((this.store.overview()?.accountStats ?? []).map((s) => [s.id, s])));
   protected readonly hasData = computed(() => (this.store.overview()?.transactions ?? 0) > 0);
@@ -223,6 +257,37 @@ export class AccountsPage {
     this.loadAccounts();
     this.loadHoldings();
     this.loadLedger();
+    this.loadBalances();
+    // Der automatische Abruf ist fertig: neue Buchungen und Kontostände anzeigen.
+    let seen = this.connections.finished();
+    effect(() => {
+      const finished = this.connections.finished();
+      if (finished === seen) return;
+      seen = finished;
+      untracked(() => {
+        this.statuses.set({});
+        this.reload();
+      });
+    });
+  }
+
+  protected connectionOf(id: string): Connection | undefined {
+    return this.connections.of(id);
+  }
+
+  protected balanceOf(id: string): AccountBalance | undefined {
+    return this.balances()?.accounts.find((b) => b.accountId === id);
+  }
+
+  /** Ungefährer Wert zum aktuellen Kurs; ohne Kurs kein Wert statt 0. */
+  protected valueOf(h: Holding): number | null {
+    const price = this.balances()?.eurPrices[h.asset.toUpperCase()];
+    return price ? price * h.quantity : null;
+  }
+
+  /** Kontostände sind eine Zugabe: Fällt die Abfrage aus, bleibt die Seite ohne Fehlermeldung benutzbar. */
+  private loadBalances(): void {
+    this.api.balances().subscribe({ next: (b) => this.balances.set(b), error: () => undefined });
   }
 
   protected ledgerOf(id: string): AccountLedgerStatus | undefined {
@@ -273,11 +338,19 @@ export class AccountsPage {
     return providerOf(account.platform, account.type).identifierLabel;
   }
 
-  protected isBitget(account: Account): boolean {
-    return account.platform.toLowerCase() === 'bitget';
+  protected access(account: Account): ApiAccess | undefined {
+    return apiOf(account.platform);
   }
 
-  protected status(id: string): BitgetStatus | undefined {
+  protected providerLabel(account: Account): string {
+    return platformLabel(account.platform);
+  }
+
+  protected manualHint(account: Account): string | undefined {
+    return providerOf(account.platform, account.type).manualHint;
+  }
+
+  protected status(id: string): ConnectionStatus | undefined {
     return this.statuses()[id];
   }
 
@@ -296,7 +369,7 @@ export class AccountsPage {
       next: (accounts) => {
         this.accounts.set(accounts);
         this.loaded.set(true);
-        accounts.filter((a) => this.isBitget(a) && !this.statuses()[a.id]).forEach((a) => this.loadStatus(a.id));
+        accounts.filter((a) => this.access(a) && !this.statuses()[a.id]).forEach((a) => this.loadStatus(a, this.access(a)!));
       },
       error: (e: unknown) => this.error.set(errorMessage(e)),
     });
@@ -307,6 +380,7 @@ export class AccountsPage {
     this.loadAccounts();
     this.loadLedger();
     this.loadHoldings();
+    this.loadBalances();
     this.store.refresh();
   }
 
@@ -354,18 +428,18 @@ export class AccountsPage {
     });
   }
 
-  protected credsComplete(): boolean {
+  protected credsComplete(api: ApiAccess): boolean {
     const c = this.creds();
-    return !!(c.apiKey.trim() && c.secret.trim() && c.passphrase.trim());
+    return !!(c.apiKey.trim() && c.secret.trim() && (!api.passphrase || c.passphrase.trim()));
   }
 
   protected setCred(field: 'apiKey' | 'secret' | 'passphrase', value: string): void {
     this.creds.update((c) => ({ ...c, [field]: value }));
   }
 
-  private loadStatus(id: string): void {
-    this.api.bitgetStatus(id).subscribe({
-      next: (s) => this.statuses.update((all) => ({ ...all, [id]: s })),
+  private loadStatus(account: Account, api: ApiAccess): void {
+    this.api.connectionStatus(account.id, api.key).subscribe({
+      next: (s) => this.statuses.update((all) => ({ ...all, [account.id]: s })),
       error: (e: unknown) => this.error.set(errorMessage(e)),
     });
   }
@@ -377,18 +451,18 @@ export class AccountsPage {
     });
   }
 
-  protected saveCredentials(account: Account): void {
+  protected saveCredentials(account: Account, api: ApiAccess): void {
     this.busy.set(true);
     this.error.set(null);
     const c = this.creds();
-    this.api.saveBitgetCredentials(account.id, { apiKey: c.apiKey.trim(), secret: c.secret.trim(), passphrase: c.passphrase.trim() }).subscribe({
+    const body = { apiKey: c.apiKey.trim(), secret: c.secret.trim(), ...(api.passphrase ? { passphrase: c.passphrase.trim() } : {}) };
+    this.api.saveCredentials(account.id, api.key, body).subscribe({
       next: (s) => {
         // Geheimnisse sofort aus dem Formular entfernen; sie liegen nur noch verschlüsselt auf dem Server.
         this.creds.set({ apiKey: '', secret: '', passphrase: '' });
         this.statuses.update((all) => ({ ...all, [account.id]: s }));
-        this.busy.set(false);
-        // Die Bitget-UID kann jetzt als Kennung eingetragen sein.
-        this.reload();
+        // Gleich die Buchungen holen; niemand soll dafür einen zweiten Knopf suchen müssen.
+        this.sync(account, api);
       },
       error: (e: unknown) => {
         this.error.set(errorMessage(e));
@@ -397,27 +471,35 @@ export class AccountsPage {
     });
   }
 
-  protected sync(account: Account): void {
+  protected sync(account: Account, api: ApiAccess): void {
     this.busy.set(true);
     this.error.set(null);
-    this.api.syncBitget(account.id).subscribe({
+    const done = () => {
+      this.busy.set(false);
+      this.loadStatus(account, api);
+      this.connections.reload();
+      this.reload();
+    };
+    this.api.syncAccount(account.id, api.key).subscribe({
       next: (result) => {
         this.syncResults.update((all) => ({ ...all, [account.id]: result }));
-        this.loadStatus(account.id);
-        this.reload();
-        this.busy.set(false);
+        done();
       },
       error: (e: unknown) => {
         this.error.set(errorMessage(e));
-        this.busy.set(false);
+        done();
       },
     });
   }
 
-  protected removeKey(account: Account): void {
+  protected removeKey(account: Account, api: ApiAccess): void {
     if (!confirm('API-Key entfernen? Für den nächsten Abruf musst du ihn neu eintragen. Deine Buchungen bleiben erhalten.')) return;
-    this.api.deleteBitgetCredentials(account.id).subscribe({
-      next: () => this.loadStatus(account.id),
+    this.api.deleteCredentials(account.id, api.key).subscribe({
+      next: () => {
+        this.loadStatus(account, api);
+        this.connections.reload();
+        this.loadBalances();
+      },
       error: (e: unknown) => this.error.set(errorMessage(e)),
     });
   }
