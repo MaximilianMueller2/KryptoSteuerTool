@@ -147,6 +147,61 @@ public sealed class AutomaticPriceAndOpeningTests : IAsyncLifetime
         Open(await Review()).Should().Contain("UnknownAcquisition XRP");
     }
 
+    /// <summary>XRP: 100 gekauft, 40 tauchen ohne Zeile auf, 25 kamen mit einer Buchung, die nur bestätigt wurde, 200 gehen ab; für 35 gibt es keinen Hinweis.</summary>
+    [Fact]
+    public async Task Spaeter_aufgetauchte_Coins_werden_erklaert_und_einzeln_geklaert()
+    {
+        var account = (await (await _client.PostAsJsonAsync("/api/accounts", new { name = "Bitget", type = "Exchange", platform = "Bitget", country = "SC" }))
+            .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        await Upload(account,
+            Row("2025-01-10T10:00:00", 1, "EUR", "Fiat", "-100", "0", "0"),
+            Row("2025-01-10T10:00:00", 2, "XRP", "Fiat", "100", "0", "100"),
+            Row("2025-01-12T10:00:00", 1, "XRP", "Mystery", "25", "0", "165"),
+            Row("2025-01-20T10:00:00", 1, "XRP", "Sell", "-200", "0", ""),
+            Row("2025-01-20T10:00:00", 2, "USDT", "Buy", "500", "0", "500"));
+
+        var tx = (await Review()).GetProperty("open").EnumerateArray().Single(o => o.GetProperty("kind").GetString() == "TransactionNeedsReview" && o.GetProperty("symbol").GetString() == "XRP");
+        (await _client.PutAsJsonAsync($"/api/review/transactions/{tx.GetProperty("transactionId").GetString()}/acknowledge", new { })).StatusCode.Should().Be(HttpStatusCode.OK);
+        await Fill();
+
+        // 40 fehlende und 25 bestätigte XRP tauchen in derselben Zeile auf: eine Frage.
+        var open = (await Review()).GetProperty("open").EnumerateArray().Single(o => o.GetProperty("kind").GetString() == "UnknownInflow");
+        open.GetProperty("quantity").GetDecimal().Should().Be(65);
+        open.GetProperty("estimateEur").GetDecimal().Should().Be(104);
+        open.GetProperty("message").GetString().Should().Contain("Zwischen dem 10.01.2025 und dem 12.01.2025");
+        var url = $"/api/review/openings/{account}/{open.GetProperty("assetId").GetString()}?heldAt=";
+        var inflow = url + Uri.EscapeDataString(open.GetProperty("atUtc").GetString()!);
+        (await _client.PutAsJsonAsync(inflow, new { })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var rest = (await Review()).GetProperty("open").EnumerateArray().Single(o => o.GetProperty("kind").GetString() == "NegativeHolding");
+        rest.GetProperty("quantity").GetDecimal().Should().Be(35);
+        rest.GetProperty("actions").EnumerateArray().Select(a => a.GetString()).Should().Equal("missing-coins");
+        var unexplained = url + Uri.EscapeDataString(rest.GetProperty("atUtc").GetString()!);
+        (await _client.PutAsJsonAsync(unexplained, new { })).StatusCode.Should().Be(HttpStatusCode.BadRequest, "ohne Angabe wird nichts angenommen");
+        (await _client.PutAsJsonAsync(unexplained, new { costEur = 0 })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var review = await Review();
+        Open(review).Should().BeEmpty();
+        review.GetProperty("openings").EnumerateArray().Where(o => o.GetProperty("symbol").GetString() == "XRP").Select(o => o.GetProperty("origin").GetString())
+            .Should().Equal("MissingRows", "Unexplained");
+        var sold = (await _client.GetFromJsonAsync<JsonElement>("/api/tax/years/2025/disposals")).GetProperty("rows").EnumerateArray()
+            .Where(r => r.GetProperty("asset").GetString() == "XRP").ToList();
+        sold.Sum(r => r.GetProperty("costEur").GetDecimal()).Should().Be(204);
+        (await _client.GetByteArrayAsync("/api/reports/2025/pdf")).Should().NotBeEmpty();
+
+        (await _client.DeleteAsync(unexplained)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        Open(await Review()).Should().Equal("NegativeHolding XRP");
+    }
+
+    private async Task Upload(Guid account, params string[] rows)
+    {
+        using var form = new MultipartFormDataContent();
+        form.Add(new ByteArrayContent(Encoding.UTF8.GetBytes("order,Date,Coin,Type,Amount,Fee,Available\r\n" + string.Join("\r\n", rows.Reverse()) + "\r\n")), "file", "Export spot transactions.csv");
+        form.Add(new StringContent(account.ToString()), "accountId");
+        var id = (await (await _client.PostAsync("/api/imports", form)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        (await _client.PostAsync($"/api/imports/{id}/commit", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
     [Fact]
     public async Task Eingestellter_Coin_bekommt_seinen_Kurs_aus_dem_Tausch()
     {

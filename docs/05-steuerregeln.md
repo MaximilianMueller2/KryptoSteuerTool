@@ -117,9 +117,26 @@ Beginnt der Export erst nach den ersten Käufen, nennt er trotzdem die Menge, di
 - **Andere Coins:** Die App fragt, sobald der Coin das erste Mal verkauft, getauscht oder übertragen wird. Antworten: Kurs des ersten bekannten Tags, Kaufdatum (dann zählt der Kurs
   dieses Tages), Betrag oder beides.
 - Ohne Kaufdatum beginnt die **Haltefrist** erst am ersten bekannten Tag. Das ist die vorsichtige Lesart: Früher gekauft waren die Coins sicher, nachweisen lässt es sich aus den Daten nicht.
-- Der angesetzte Wert ist eine **Schätzung bzw. eigene Angabe** und steht so im Report (Abschnitt „Anfangsbestände“, Einzelaufstellung, Verfahrensdokumentation). Ob das Finanzamt sie
+- Der angesetzte Wert ist eine **Schätzung bzw. eigene Angabe** und steht so im Report (Abschnitt „Bestände ohne Kaufbeleg“, Einzelaufstellung, Verfahrensdokumentation). Ob das Finanzamt sie
   anerkennt, entscheidet es im Einzelfall; ein älterer Export oder Kaufbeleg ist immer besser.
 - Eine Angabe gilt für genau die Menge und den Zeitpunkt, für die sie gemacht wurde. Verschiebt ein älterer Export beides, fragt die App neu.
+
+### Coins, die später ohne Kauf auftauchen
+
+Auch mitten im Export können Coins dazukommen, deren Kauf nicht in der Datei steht. Die App behandelt sie wie einen Anfangsbestand mit eigenem Zeitpunkt (`OpeningBalance.Origin`):
+
+| Herkunft | Woran erkannt | Verhalten |
+|---|---|---|
+| `BeforeExport` | Bestand vor der ersten Zeile | siehe oben |
+| `OtherArea` | „Transfer in“ übersteigt die früheren „Transfer out“ desselben Coins | Frage, sobald die belegten Coins nicht reichen |
+| `MissingRows` | Der Bestand laut Datei steigt zwischen zwei Zeilen ohne passende Buchung | wie oben; der Zeitraum steht in der Frage |
+| `ReviewedBooking` | Buchung unbekannter Art, die als „Geprüft“ bestätigt wurde und Krypto gutschreibt | wie oben |
+| `Unexplained` | Ein Verkauf braucht mehr Coins, als irgendeine Quelle nennt | eigene Angabe (Datum, Betrag) oder ausdrücklich 0 € Kaufpreis |
+
+- Gefragt wird nur, wenn das Ergebnis davon abhängt: Belegte Käufe werden zuerst geprüft; reichen sie, bleibt der spätere Zugang ohne Folgen und ohne Frage.
+- **0 €** setzt die App nie selbst an. Die Person kann es bei `Unexplained` bewusst wählen: Dann gilt der ganze Erlös als Gewinn, die für die Steuer ungünstigste Annahme.
+- Es wird nur die fehlende Menge genau dieses Verkaufs ergänzt. Taucht später ein Export mit dem Kauf auf, entfällt die Annahme oder die Frage stellt sich neu.
+- Bei USD-Stablecoins setzt die App nur `BeforeExport` selbst an.
 
 ## Berechnungslauf und Kurse
 

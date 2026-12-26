@@ -30,13 +30,13 @@ public sealed class EfTaxStore(AppDbContext db) : ITaxDataStore, IPriceStore, IR
         await db.RawRecords.AsNoTracking().Where(r => r.Source == source && r.ExternalId!.StartsWith(externalIdPrefix))
             .Join(db.ImportRuns, r => r.ImportRunId, i => i.Id, (r, i) => new AccountRawRecord(i.AccountId, r)).ToListAsync(cancellationToken);
 
-    public Task<OpeningBalanceDecision?> GetOpeningDecisionAsync(Guid accountId, Guid assetId, CancellationToken cancellationToken) =>
-        db.OpeningBalanceDecisions.AsNoTracking().FirstOrDefaultAsync(d => d.AccountId == accountId && d.AssetId == assetId, cancellationToken);
+    public Task<OpeningBalanceDecision?> GetOpeningDecisionAsync(Guid accountId, Guid assetId, DateTimeOffset heldAtUtc, CancellationToken cancellationToken) =>
+        db.OpeningBalanceDecisions.AsNoTracking().FirstOrDefaultAsync(d => d.AccountId == accountId && d.AssetId == assetId && d.HeldAtUtc == heldAtUtc, cancellationToken);
 
     public async Task SaveAsync(OpeningBalanceDecision decision, AuditLogEntry audit, CancellationToken cancellationToken)
     {
         await using var dbTransaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await db.OpeningBalanceDecisions.Where(d => d.AccountId == decision.AccountId && d.AssetId == decision.AssetId).ExecuteDeleteAsync(cancellationToken);
+        await db.OpeningBalanceDecisions.Where(d => d.AccountId == decision.AccountId && d.AssetId == decision.AssetId && d.HeldAtUtc == decision.HeldAtUtc).ExecuteDeleteAsync(cancellationToken);
         db.OpeningBalanceDecisions.Add(decision);
         db.AuditLog.Add(audit);
         await db.SaveChangesAsync(cancellationToken);

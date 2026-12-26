@@ -36,7 +36,9 @@ public sealed record EngineDecisions(IReadOnlyDictionary<Guid, Guid> OwnAccountT
 
 /// <summary>Anfangsbestand: Menge, die laut Quelldatei bei der ersten Buchung (<paramref name="HeldAtUtc"/>) schon auf dem Konto lag, ohne dass der Kauf bekannt ist.</summary>
 /// <param name="Purchase">Womit gerechnet wird; <c>null</c>: noch offen, die Engine meldet einen Befund, sobald der Coin verkauft wird.</param>
-public sealed record OpeningBalance(Guid AccountId, Guid AssetId, decimal Quantity, DateTimeOffset HeldAtUtc, OpeningPurchase? Purchase = null);
+public sealed record OpeningBalance(
+    Guid AccountId, Guid AssetId, decimal Quantity, DateTimeOffset HeldAtUtc, OpeningPurchase? Purchase = null,
+    OpeningOrigin Origin = OpeningOrigin.BeforeExport, DateTimeOffset? AfterUtc = null);
 
 /// <summary>Anschaffung eines Anfangsbestands. Ohne Datum gilt der erste bekannte Tag (späteste mögliche Anschaffung), ohne Betrag der Kurs des Anschaffungstags.</summary>
 public sealed record OpeningPurchase(DateTimeOffset? AcquiredAtUtc, decimal? CostEur)
@@ -48,7 +50,8 @@ public sealed record OpeningPurchase(DateTimeOffset? AcquiredAtUtc, decimal? Cos
 
 /// <summary>Verwendeter Anfangsbestand mit Anschaffungskosten, für den Nachweis im Bericht. <c>PriceSource</c> fehlt, wenn der Betrag angegeben wurde.</summary>
 public sealed record OpeningRecord(
-    Guid AccountId, Guid AssetId, decimal Quantity, DateTimeOffset HeldAtUtc, DateTimeOffset AcquiredAtUtc, decimal CostEur, OpeningPurchase Purchase, string? PriceSource);
+    Guid AccountId, Guid AssetId, decimal Quantity, DateTimeOffset HeldAtUtc, DateTimeOffset AcquiredAtUtc, decimal CostEur, OpeningPurchase Purchase, string? PriceSource,
+    OpeningOrigin Origin = OpeningOrigin.BeforeExport);
 
 public enum LotKind { Purchase, Swap, Income, Airdrop, Transfer, Opening }
 
@@ -108,6 +111,8 @@ public enum FindingKind
     UnsupportedAsset, DonationNeedsData, MiningHint, AssetBlocked, Other,
     /// <summary>Anfangsbestand ohne bekannten Kauf: Datum und Preis angeben oder den Kurs des ersten bekannten Tags nehmen.</summary>
     UnknownAcquisition,
+    /// <summary>Coins kamen später ohne Kauf in den Daten dazu; Antwort wie bei <see cref="UnknownAcquisition"/>.</summary>
+    UnknownInflow,
 }
 
 /// <summary>Etwas, das die Engine nicht sicher berechnen kann (Review-Queue). Es wird nie stillschweigend 0 EUR angenommen.</summary>

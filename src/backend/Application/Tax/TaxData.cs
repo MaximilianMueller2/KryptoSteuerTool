@@ -102,10 +102,11 @@ public sealed class TaxData
             sb.Append('\n');
         }
 
-        foreach (var o in openings.OrderBy(o => o.AccountId).ThenBy(o => o.AssetId))
+        foreach (var o in openings.OrderBy(o => o.AccountId).ThenBy(o => o.AssetId).ThenBy(o => o.HeldAtUtc).ThenBy(o => o.Origin))
             sb.Append("opening|").Append(o.AccountId).Append('|').Append(o.AssetId).Append('|').Append(o.Quantity.ToString(CultureInfo.InvariantCulture))
               .Append('|').Append(o.HeldAtUtc.UtcTicks).Append('|').Append(o.Purchase is null ? "offen" : "bekannt").Append('|')
-              .Append(o.Purchase?.AcquiredAtUtc?.UtcTicks).Append('|').Append(o.Purchase?.CostEur?.ToString(CultureInfo.InvariantCulture)).Append('\n');
+              .Append(o.Purchase?.AcquiredAtUtc?.UtcTicks).Append('|').Append(o.Purchase?.CostEur?.ToString(CultureInfo.InvariantCulture))
+              .Append(o.Origin == OpeningOrigin.BeforeExport ? "" : "|" + o.Origin).Append('\n');
 
         return Encoding.UTF8.GetBytes(sb.ToString());
     }
@@ -163,8 +164,9 @@ public sealed class TaxDataCache(IEnumerable<IOpeningBalanceReader> readers)
             var assets = await store.GetAssetsAsync(cancellationToken);
             var records = new List<AccountRawRecord>();
             foreach (var reader in _readers) records.AddRange(await store.GetRawRecordsAsync(reader.Source, reader.ExternalIdPrefix, cancellationToken));
-            var openings = OpeningBalances.Build(_readers, records, transactions, assets.ToDictionary(a => a.Id), await store.GetOpeningDecisionsAsync(cancellationToken));
-            var data = new TaxData(transactions, assets, await store.GetPricesAsync(cancellationToken), await store.GetDecisionsAsync(cancellationToken), openings);
+            var decisions = await store.GetDecisionsAsync(cancellationToken);
+            var openings = OpeningBalances.Build(_readers, records, transactions, assets.ToDictionary(a => a.Id), await store.GetOpeningDecisionsAsync(cancellationToken), decisions);
+            var data = new TaxData(transactions, assets, await store.GetPricesAsync(cancellationToken), decisions, openings);
             _last = (stamp, data);
             return data;
         }

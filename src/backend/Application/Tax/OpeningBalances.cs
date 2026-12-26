@@ -5,8 +5,12 @@ using KryptoSteuer.TaxEngine.Time;
 
 namespace KryptoSteuer.Application.Tax;
 
-/// <summary>Bestand eines Coins unmittelbar vor seiner ersten Buchung, gelesen aus der Rohzeile <paramref name="RawRecordId"/>.</summary>
-public sealed record CoinOpening(Guid RawRecordId, string Symbol, decimal Quantity);
+/// <summary>
+/// Coins, die laut Rohzeile <paramref name="RawRecordId"/> da waren, ohne dass die Quelle einen Zugang nennt: vor der ersten Buchung oder später
+/// (dann seit der Zeile <paramref name="PreviousRawRecordId"/>).
+/// </summary>
+public sealed record CoinOpening(
+    Guid RawRecordId, string Symbol, decimal Quantity, OpeningOrigin Origin = OpeningOrigin.BeforeExport, Guid? PreviousRawRecordId = null);
 
 /// <summary>Port: Quelle, deren Rohdaten den Bestand nach jeder Buchung nennen. Neue Quelle: implementieren und in <c>AddImporters</c> registrieren.</summary>
 public interface IOpeningBalanceReader
@@ -16,7 +20,7 @@ public interface IOpeningBalanceReader
     /// <summary>Anfang der externen ID der Zeilen, die einen Bestand nennen.</summary>
     string ExternalIdPrefix { get; }
 
-    /// <summary>Anfangsbestände eines Kontos aus allen seinen Dateien zusammen; ein älterer Export ersetzt so automatisch den späteren Anfangsbestand.</summary>
+    /// <summary>Anfangsbestände und spätere Zugänge ohne Buchung eines Kontos aus allen seinen Dateien zusammen; ein älterer Export ersetzt so automatisch den späteren Anfangsbestand.</summary>
     IReadOnlyList<CoinOpening> Read(IEnumerable<RawRecord> records);
 }
 
@@ -24,18 +28,18 @@ public interface IOpeningBalanceReader
 public sealed record AccountRawRecord(Guid AccountId, RawRecord Record);
 
 /// <summary>
-/// Anfangsbestände für die Steuer-Engine: USD-Stablecoins sind so gut wie Dollar und werden ohne Rückfrage zum EZB-Kurs angesetzt, bei allen anderen Coins
+/// Bestände ohne Kauf in den Daten für die Steuer-Engine (vor der ersten Buchung oder später dazugekommen): USD-Stablecoins sind so gut wie Dollar und werden ohne Rückfrage zum EZB-Kurs angesetzt, bei allen anderen Coins
 /// entscheidet der Nutzer (Kaufdatum, Betrag oder Kurs des ersten bekannten Tags).
 /// </summary>
 public static class OpeningBalances
 {
     public static IReadOnlyList<OpeningBalance> Build(
         IReadOnlyCollection<IOpeningBalanceReader> readers, IReadOnlyCollection<AccountRawRecord> records, IReadOnlyList<Transaction> transactions,
-        IReadOnlyDictionary<Guid, Asset> assets, IReadOnlyCollection<OpeningBalanceDecision> decisions)
+        IReadOnlyDictionary<Guid, Asset> assets, IReadOnlyCollection<OpeningBalanceDecision> decisions, IReadOnlyCollection<ReviewDecision>? reviewed = null)
     {
-        if (records.Count == 0) return [];
         var byRaw = transactions.SelectMany(t => t.RawRecordIds.Select(id => (id, t))).GroupBy(x => x.id).ToDictionary(g => g.Key, g => g.First().t);
-        var decided = decisions.ToDictionary(d => (d.AccountId, d.AssetId));
+        var coins = assets.Values.Where(a => a.Class is AssetClass.Crypto or AssetClass.Stablecoin)
+            .GroupBy(a => a.Symbol, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().Id, StringComparer.OrdinalIgnoreCase);
         var result = new List<OpeningBalance>();
         foreach (var reader in readers)
             foreach (var account in records.Where(r => r.Record.Source == reader.Source).GroupBy(r => r.AccountId))
@@ -43,17 +47,53 @@ public static class OpeningBalances
                 {
                     if (!byRaw.TryGetValue(o.RawRecordId, out var first)) continue;
                     var leg = first.Legs.FirstOrDefault(l => assets.TryGetValue(l.AssetId, out var a) && a.Symbol.Equals(o.Symbol, StringComparison.OrdinalIgnoreCase));
-                    if (leg is null || result.Any(r => r.AccountId == account.Key && r.AssetId == leg.AssetId)) continue;
-                    // Kennt die App ältere Buchungen des Coins aus einer anderen Quelle, erklären sie den Bestand; er käme sonst doppelt vor.
-                    if (transactions.Any(t => t.AccountId == account.Key && t.TimestampUtc < first.TimestampUtc && t.Legs.Any(l => l.AssetId == leg.AssetId))) continue;
-
+                    // Interne Umbuchungen haben keine Beine; dann zählt das Kürzel.
+                    if ((leg?.AssetId ?? (coins.TryGetValue(o.Symbol, out var known) ? known : null)) is not { } asset) continue;
                     var held = first.TimestampUtc;
-                    result.Add(new OpeningBalance(account.Key, leg.AssetId, o.Quantity, held,
-                        decided.TryGetValue((account.Key, leg.AssetId), out var d) && d.Quantity == o.Quantity && d.HeldAtUtc == held ? PurchaseOf(d)
-                        : IsAutomatic(assets[leg.AssetId]) ? OpeningPurchase.Estimate : null));
+                    DateTimeOffset? after = null;
+                    if (o.Origin == OpeningOrigin.BeforeExport)
+                    {
+                        // Kennt die App ältere Buchungen des Coins aus einer anderen Quelle, erklären sie den Bestand; er käme sonst doppelt vor.
+                        if (transactions.Any(t => t.AccountId == account.Key && t.TimestampUtc < held && t.Legs.Any(l => l.AssetId == asset))) continue;
+                    }
+                    else
+                    {
+                        // Dollar-Stablecoins wandern ständig zwischen Spot und Futures, samt Gewinnen: Das ist kein fehlender Kauf.
+                        if (IsAutomatic(assets[asset])) continue;
+                        after = o.PreviousRawRecordId is { } p && byRaw.TryGetValue(p, out var previous) ? previous.TimestampUtc : null;
+                        if (transactions.Any(t => t.AccountId == account.Key && t.Source != reader.Source && t.TimestampUtc <= held && (after is null || t.TimestampUtc >= after)
+                                && t.Legs.Any(l => l.AssetId == asset && l.Direction == LegDirection.In))) continue;
+                    }
+
+                    Add(result, new OpeningBalance(account.Key, asset, o.Quantity, held, null, o.Origin, after));
                 }
 
-        return result;
+        // Bestätigte Buchungen wertet die Engine nicht aus. Brachten sie Coins, dürfen die nicht einfach verschwinden.
+        var acknowledged = (reviewed ?? []).Where(d => d.Kind == ReviewDecisionKind.Acknowledged).Select(d => d.TransactionId).ToHashSet();
+        foreach (var t in transactions.Where(t => t.Status == TransactionStatus.NeedsReview && acknowledged.Contains(t.Id)))
+            foreach (var leg in t.Legs.Where(l => l is { IsFee: false, Direction: LegDirection.In, Amount: > 0 }))
+                if (assets.TryGetValue(leg.AssetId, out var a) && a.Class == AssetClass.Crypto)
+                    Add(result, new OpeningBalance(t.AccountId, leg.AssetId, leg.Amount, t.TimestampUtc, null, OpeningOrigin.ReviewedBooking));
+
+        var decided = decisions.Where(d => !d.Unexplained).ToDictionary(d => (d.AccountId, d.AssetId, d.HeldAtUtc));
+        return
+        [
+            .. result.Select(o => o with
+            {
+                Purchase = decided.TryGetValue((o.AccountId, o.AssetId, o.HeldAtUtc), out var d) && d.Quantity == o.Quantity ? PurchaseOf(d)
+                    : IsAutomatic(assets[o.AssetId]) ? OpeningPurchase.Estimate : null,
+            }),
+            .. decisions.Where(d => d.Unexplained && assets.ContainsKey(d.AssetId))
+                .Select(d => new OpeningBalance(d.AccountId, d.AssetId, d.Quantity, d.HeldAtUtc, PurchaseOf(d), OpeningOrigin.Unexplained)),
+        ];
+    }
+
+    /// <summary>Mehrere Zugänge eines Coins zum selben Zeitpunkt sind eine Frage.</summary>
+    private static void Add(List<OpeningBalance> result, OpeningBalance o)
+    {
+        var i = result.FindIndex(r => r.AccountId == o.AccountId && r.AssetId == o.AssetId && r.HeldAtUtc == o.HeldAtUtc);
+        if (i < 0) result.Add(o);
+        else result[i] = result[i] with { Quantity = result[i].Quantity + o.Quantity };
     }
 
     public static bool IsAutomatic(Asset asset) => asset.Class == AssetClass.Stablecoin && PriceService.UsdPegged.Contains(asset.Symbol);

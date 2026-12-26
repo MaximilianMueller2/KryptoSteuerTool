@@ -1,0 +1,8 @@
+@let i = item();
+<p class="ask" i18n="@@missingCoins.ask">Weißt du ungefähr, wann oder für wie viel du sie gekauft hast?</p>
+<ks-opening-form [accountId]="i.accountId!" [assetId]="i.assetId!" [heldAt]="i.atUtc!" (saved)="saved.emit()" />
+<button matButton type="button" [disabled]="busy()" (click)="zero()" data-testid="missing-zero">
+  <mat-icon>shield</mat-icon> <ng-container i18n="@@missingCoins.zero">Weiß ich nicht: mit 0 € Kaufpreis rechnen</ng-container>
+</button>
+<p class="muted small" i18n="@@missingCoins.zeroHint">Dann gilt der ganze Verkaufserlös als Gewinn. Das kostet eher zu viel als zu wenig Steuer und lässt sich jederzeit zurücknehmen.</p>
+@if (error(); as e) { <p class="bad" role="alert" data-testid="missing-error">{{ e }}</p> }

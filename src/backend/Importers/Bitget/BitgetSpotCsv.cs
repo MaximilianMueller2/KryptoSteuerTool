@@ -84,11 +84,10 @@ internal static class BitgetSpotCsv
         var result = new List<Row[]>();
         var paired = new HashSet<Row>();
 
-        void Add(Row first, Row second)
+        void Add(params Row[] group)
         {
-            result.Add([first, second]);
-            paired.Add(first);
-            paired.Add(second);
+            result.Add(group);
+            paired.UnionWith(group);
         }
 
         PairTrades(rows.Where(IsTrade).ToList(), Add);
@@ -121,7 +120,7 @@ internal static class BitgetSpotCsv
         return result;
     }
 
-    private static void PairTrades(List<Row> trades, Action<Row, Row> add)
+    private static void PairTrades(List<Row> trades, Action<Row[]> add)
     {
         for (var start = 0; start < trades.Count;)
         {
@@ -134,28 +133,32 @@ internal static class BitgetSpotCsv
             var alternating = group.Count % 2 == 0 && Enumerable.Range(0, group.Count / 2).All(i => Opposite(group[2 * i], group[2 * i + 1]));
             if (alternating)
             {
-                for (var i = 0; i < group.Count; i += 2) add(group[i], group[i + 1]);
+                for (var i = 0; i < group.Count; i += 2) add([group[i], group[i + 1]]);
                 continue;
             }
 
             // Sonst bei genau zwei Coins: k-ter Zugang gehört zum k-ten Abgang.
             var ins = group.Where(r => r.Amount > 0).ToList();
             var outs = group.Where(r => r.Amount < 0).ToList();
-            if (ins.Count == outs.Count && ins.Select(r => r.Coin).Distinct().Count() == 1 && outs.Select(r => r.Coin).Distinct().Count() == 1
-                && ins[0].Coin != outs[0].Coin)
-                for (var i = 0; i < ins.Count; i++)
-                    if (string.CompareOrdinal(ins[i].Id, outs[i].Id) < 0) add(ins[i], outs[i]);
-                    else add(outs[i], ins[i]);
+            if (ins.Count > 0 && outs.Count > 0 && ins.Select(r => r.Coin).Distinct().Count() == 1 && outs.Select(r => r.Coin).Distinct().Count() == 1
+                && !string.Equals(ins[0].Coin, outs[0].Coin, StringComparison.OrdinalIgnoreCase))
+            {
+                // Verschieden viele Zeilen (Teilausführungen zusammengefasst): zusammen sind sie ein Trade.
+                if (ins.Count != outs.Count) add([.. group]);
+                else
+                    for (var i = 0; i < ins.Count; i++)
+                        add(string.CompareOrdinal(ins[i].Id, outs[i].Id) < 0 ? [ins[i], outs[i]] : [outs[i], ins[i]]);
+            }
         }
     }
 
-    private static void PairNeighbours(List<Row> rows, TimeSpan window, bool outFirst, Action<Row, Row> add)
+    private static void PairNeighbours(List<Row> rows, TimeSpan window, bool outFirst, Action<Row[]> add)
     {
         for (var i = 0; i + 1 < rows.Count; i++)
         {
             var (a, b) = (rows[i], rows[i + 1]);
             if (!Opposite(a, b) || b.Local - a.Local > window || (outFirst && a.Amount > 0)) continue;
-            add(a, b);
+            add([a, b]);
             i++;
         }
     }
@@ -196,19 +199,43 @@ internal static class BitgetSpotCsv
     private static (decimal Before, decimal Tolerance) Before(Row r) =>
         (r.Available!.Value - r.Amount - r.Fee, 0.000001m * Math.Max(1m, Math.Abs(r.Available.Value)));
 
-    /// <summary>Bestand je Coin vor seiner ersten Zeile, über alle Dateien eines Kontos. Die Nummern steigen mit der Zeit und hängen nicht von der Zeitzone ab.</summary>
+    /// <summary>
+    /// Bestände ohne Zugang in der Datei, je Coin über alle Dateien eines Kontos: vor der ersten Zeile, zwischen zwei Zeilen oder aus einem anderen Bereich von
+    /// Bitget. Was vorher auf demselben Weg verschwand (z. B. in Earn angelegt), wird gegengerechnet. Die Nummern steigen mit der Zeit und hängen nicht von der Zeitzone ab.
+    /// </summary>
     public static IReadOnlyList<CoinOpening> Openings(IEnumerable<RawRecord> records) =>
         records.SelectMany(raw => CsvReader.Read(System.Text.Encoding.UTF8.GetBytes(raw.Payload)).Skip(1).Select(csv => (Raw: raw, Row: Read(csv))))
             .Where(x => x.Row.Available is not null)
             .GroupBy(x => x.Row.Coin, StringComparer.OrdinalIgnoreCase)
-            .Select(coin =>
-            {
-                var first = coin.OrderBy(x => x.Row.Id.Length).ThenBy(x => x.Row.Id, StringComparer.Ordinal).First();
-                var (before, tolerance) = Before(first.Row);
-                return before > tolerance ? new CoinOpening(first.Raw.Id, coin.Key, before) : null;
-            })
-            .OfType<CoinOpening>()
+            .SelectMany(coin => Unexplained(coin.Key, [.. coin.DistinctBy(x => x.Row.Id).OrderBy(x => x.Row.Id.Length).ThenBy(x => x.Row.Id, StringComparer.Ordinal)]))
             .ToList();
+
+    private static IEnumerable<CoinOpening> Unexplained(string coin, List<(RawRecord Raw, Row Row)> rows)
+    {
+        // Menge, die ohne Verkauf verschwunden ist und deshalb ohne Kauf zurückkommen darf.
+        var away = 0m;
+        decimal Unknown(decimal arrived)
+        {
+            var back = Math.Min(away, arrived);
+            away -= back;
+            return arrived - back;
+        }
+
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var (raw, row) = rows[i];
+            var previous = i == 0 ? (Guid?)null : rows[i - 1].Raw.Id;
+            var (before, tolerance) = Before(row);
+            var jump = before - (i == 0 ? 0m : rows[i - 1].Row.Available!.Value);
+            if (jump < -tolerance) away -= jump;
+            else if (jump > tolerance && Unknown(jump) is var gap && gap > tolerance)
+                yield return new CoinOpening(raw.Id, coin, gap, i == 0 ? OpeningOrigin.BeforeExport : OpeningOrigin.MissingRows, previous);
+
+            if (Is(row, "Transfer out")) away += Math.Abs(row.Amount);
+            else if (Is(row, "Transfer in") && Unknown(Math.Abs(row.Amount)) is var arrived && arrived > tolerance)
+                yield return new CoinOpening(raw.Id, coin, arrived, OpeningOrigin.OtherArea, previous);
+        }
+    }
 
     // ---- Normalize ---------------------------------------------------------------------------------------
 
@@ -217,19 +244,19 @@ internal static class BitgetSpotCsv
         var rows = payload.Skip(1).Select(Read).ToList();
         var b = new ImportTxBuilder(record, context);
         var time = new DateTimeOffset(rows[0].Local, offset).ToUniversalTime();
-        return rows.Count == 2 ? Exchange(b, rows, time) : Single(b, rows[0], time);
+        return rows.Count > 1 ? Exchange(b, rows, time) : Single(b, rows[0], time);
     }
 
     private static Transaction Exchange(ImportTxBuilder b, List<Row> rows, DateTimeOffset time)
     {
-        var received = rows.Single(r => r.Amount > 0);
-        var given = rows.Single(r => r.Amount < 0);
+        var received = Total(rows.Where(r => r.Amount > 0));
+        var given = Total(rows.Where(r => r.Amount < 0));
         var legs = new List<TransactionLeg>
         {
             b.Leg(received.Coin, received.Amount, LegDirection.In),
             b.Leg(given.Coin, -given.Amount, LegDirection.Out),
         };
-        var fees = rows.Where(r => r.Fee != 0).ToList();
+        var fees = new[] { received, given }.Where(r => r.Fee != 0).ToList();
         if (fees.Count > 1) throw new ImportRowException("Gebühren in zwei Coins in einem Trade werden nicht unterstützt.");
         if (fees.Count == 1) legs.Add(FeeLeg(b, fees[0]));
 
@@ -243,6 +270,9 @@ internal static class BitgetSpotCsv
             : Is(given, "Fiat") ? "Umtausch über Bitget (Fiat)" : null;
         return b.Build(type, time, legs, note: note);
     }
+
+    /// <summary>Zeilen desselben Coins zu einer Summe.</summary>
+    private static Row Total(IEnumerable<Row> rows) => rows.Aggregate((a, b) => a with { Amount = a.Amount + b.Amount, Fee = a.Fee + b.Fee });
 
     private static Transaction Single(ImportTxBuilder b, Row r, DateTimeOffset time)
     {

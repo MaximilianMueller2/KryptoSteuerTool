@@ -37,7 +37,7 @@ export class OpeningForm {
     this.busy.set(true);
     this.error.set(null);
     const answer = { ...(this.date() ? { acquiredOn: this.date() } : {}), ...(this.value() ? { costEur: this.value()! } : {}) };
-    this.api.decideOpening(this.accountId(), this.assetId(), answer).subscribe({
+    this.api.decideOpening(this.accountId(), this.assetId(), this.heldAt(), answer).subscribe({
       next: () => {
         this.busy.set(false);
         this.saved.emit();

@@ -1,7 +1,7 @@
 namespace KryptoSteuer.Domain.Ledger;
 
 /// <summary>
-/// Entscheidung des Nutzers zu einem Anfangsbestand: Coins, die vor der ersten Buchung schon auf dem Konto lagen. Ohne Datum und ohne Betrag wird mit dem Kurs
+/// Entscheidung des Nutzers zu Coins, deren Kauf in den Daten fehlt: Sie lagen vor der ersten Buchung schon auf dem Konto oder kamen später ohne Buchung dazu. Ohne Datum und ohne Betrag wird mit dem Kurs
 /// des ersten bekannten Tags gerechnet. Menge und Zeitpunkt halten fest, wofür die Entscheidung galt; ändert ein älterer Export den Anfangsbestand, gilt sie nicht mehr.
 /// </summary>
 public sealed class OpeningBalanceDecision
@@ -15,6 +15,8 @@ public sealed class OpeningBalanceDecision
     public DateOnly? AcquiredOn { get; init; }
     /// <summary>Gezahlter Betrag für die gesamte Menge laut Nutzer.</summary>
     public decimal? CostEur { get; init; }
+    /// <summary>Für die Coins gibt es keinen Hinweis in den Daten; die Angabe gilt dem fehlenden Rest des Abgangs zu <see cref="HeldAtUtc"/>.</summary>
+    public bool Unexplained { get; init; }
     public string? Note { get; init; }
     public required DateTimeOffset CreatedAtUtc { get; init; }
 }

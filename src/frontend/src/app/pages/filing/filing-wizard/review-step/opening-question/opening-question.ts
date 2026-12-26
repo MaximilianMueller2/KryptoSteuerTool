@@ -7,7 +7,7 @@ import { ReviewItem } from '../../../../../core/api/models';
 import { germanDay } from '../../../../../core/dates';
 import { OpeningForm } from '../opening-form/opening-form';
 
-/** Coins, die vor dem Export gekauft wurden: Kurs des ersten bekannten Tags übernehmen oder den Kauf selbst angeben. */
+/** Coins ohne Kauf in den Daten: Kurs des ersten bekannten Tags übernehmen oder den Kauf selbst angeben. */
 @Component({
   selector: 'ks-opening-question',
   imports: [DecimalPipe, MatButtonModule, MatIconModule, OpeningForm],
@@ -25,10 +25,10 @@ export class OpeningQuestion {
   protected readonly error = signal<string | null>(null);
 
   protected take(): void {
-    const { accountId, assetId } = this.item();
+    const { accountId, assetId, atUtc } = this.item();
     this.busy.set(true);
     this.error.set(null);
-    this.api.decideOpening(accountId!, assetId!, {}).subscribe({
+    this.api.decideOpening(accountId!, assetId!, atUtc!, {}).subscribe({
       next: () => {
         this.busy.set(false);
         this.saved.emit();

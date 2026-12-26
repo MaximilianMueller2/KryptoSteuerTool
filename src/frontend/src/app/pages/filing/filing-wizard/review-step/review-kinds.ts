@@ -30,20 +30,28 @@ export const KINDS: Record<string, KindInfo> = {
     help: 'Die App kennt Kaufdatum und Kaufpreis dieser Coins nicht. Lade den Export des Kontos hoch, von dem sie kamen.',
     needsData: true,
   },
+  UnknownInflow: {
+    title: 'Coins ohne Kauf in deinen Dateien',
+    icon: 'help_center',
+    help: 'Diese Coins waren laut Datei da, aber wie du sie bekommen hast, steht nicht darin. Du musst das nicht mehr wissen: Nimm den Kurs von damals, dann zählt nur der Gewinn seitdem. Der Report weist das als Schätzung aus.',
+  },
   NegativeHolding: {
     title: 'Mehr verkauft als vorhanden',
     icon: 'remove_circle',
-    help: 'Meist fehlt ein älterer Export oder eine Einzahlung von einem anderen Konto. Lade ihn hoch, dann löst sich der Punkt.',
+    help: 'Für einen Teil dieser Coins findet die App in keiner Datei einen Zugang. Hast du sie von einer anderen Börse oder Wallet geschickt, lade deren Export hoch. Sonst sag der App, was du noch weißt.',
     needsData: true,
   },
   TransactionNeedsReview: {
     title: 'Kurz ansehen',
     icon: 'visibility',
-    help: 'Diese Buchungen wertet die App nicht aus, meist geht es um Aktien oder Optionsscheine. Für Krypto spielen sie dann keine Rolle.',
+    help: 'Diese Buchungen wertet die App nicht aus. Bei Aktien und Optionsscheinen ist das in Ordnung. Kamen dabei Coins dazu, fragt die App später nach dem Kaufpreis, falls sie ihn braucht.',
   },
 };
 
 export const OTHER: KindInfo = { title: 'Weitere Hinweise', icon: 'info', help: 'Bitte ansehen.' };
+
+/** Fragen nach dem Kauf, für die es den Kurs von damals als Vorschlag gibt. */
+export const OPENING_KINDS = ['UnknownAcquisition', 'UnknownInflow'];
 
 /** Folge anderer Punkte: kein eigener Punkt zum Klären, nur ein Hinweis. */
 export const BLOCKED = 'AssetBlocked';
