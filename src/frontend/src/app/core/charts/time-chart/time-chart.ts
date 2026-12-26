@@ -1,5 +1,8 @@
-import { AfterViewInit, Component, DestroyRef, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, computed, inject, input, model, signal, viewChild } from '@angular/core';
+import { ChartNavigator } from '../chart-navigator/chart-navigator';
 import { addDays, dateTicks, formatDay, formatNumber, formatUsd, linearTicks, logTicks, thin } from '../scales';
+import { Span, clampSpan, moveSpan, presetSpan, zoomSpan } from '../span';
+import { SpanPicker } from '../span-picker/span-picker';
 
 type Values = readonly (number | null | undefined)[];
 
@@ -12,13 +15,22 @@ export interface ChartMark { index: number; value: number; label: string; top: b
 export interface ChartEvent { index: number; label: string }
 
 const PAD = { top: 18, right: 14, bottom: 26, left: 62 };
+/** Erst ab dieser Länge lohnt sich eine Auswahl der Zeitspanne. */
+const SPAN_FROM_DAYS = 30;
+/** So weit muss die Maus gezogen werden, damit es als Auswahl gilt. */
+const DRAG_PIXELS = 8;
+
+/** Gewählte Zeitspanne: feste Länge bis heute oder eigener Ausschnitt. */
+export type Choice = { days: number | null } | { span: Span };
 
 /**
- * Linien und Flächen über Tage hinweg, mit Fadenkreuz, Tastaturbedienung und Tabelle. Alle Werte einer Linie gehören zum selben Tagesindex;
+ * Linien und Flächen über Tage hinweg, mit Fadenkreuz, Tastaturbedienung und Tabelle. Linien lassen sich in der Legende ausblenden, die Zeitspanne über Knöpfe, eigene
+ * Daten, die Leiste darunter, Ziehen im Schaubild, zwei Finger oder Strg und Mausrad wählen. Alle Werte einer Linie gehören zum selben Tagesindex;
  * mit `start` steht unten das Datum, ohne die Zahl der Tage.
  */
 @Component({
   selector: 'ks-time-chart',
+  imports: [ChartNavigator, SpanPicker],
   templateUrl: './time-chart.html',
   styleUrl: './time-chart.scss',
 })
@@ -30,9 +42,15 @@ export class TimeChart implements AfterViewInit {
   readonly marks = input<ChartMark[]>([]);
   readonly events = input<ChartEvent[]>([]);
   readonly start = input<string | null>(null);
-  /** Erster und letzter gezeigter Tag. */
-  readonly from = input(0);
-  readonly to = input.required<number>();
+  /** Erster und letzter Tag, der sich zeigen lässt; ohne `last` der letzte Wert der Linien. */
+  readonly first = input(0);
+  readonly last = input<number | null>(null);
+  /** Anfangs gezeigte Zeitspanne in Tagen; `null` zeigt alles. */
+  readonly days = input<number | null>(null);
+  /** Gewählte Zeitspanne; zwei Schaubilder mit demselben Wert zeigen immer denselben Ausschnitt. */
+  readonly choice = model<Choice | null>(null);
+  /** Ohne eigene Auswahl der Zeitspanne, weil das Schaubild einem anderen folgt. */
+  readonly follows = input(false);
   readonly log = input(false);
   readonly height = input(320);
   readonly format = input<(v: number) => string>(formatUsd);
@@ -48,6 +66,36 @@ export class TimeChart implements AfterViewInit {
   protected readonly hover = signal<number | null>(null);
   protected readonly tableOpen = signal(false);
   protected readonly pad = PAD;
+
+  private readonly hidden = signal<ReadonlySet<string>>(new Set());
+  private readonly now = computed(() => Math.max(this.first() + 1, ...this.lines().map((l) => l.values.length - 1)));
+  protected readonly bounds = computed<Span>(() => ({ from: this.first(), to: Math.max(this.first() + 1, this.last() ?? this.now()) }));
+  protected readonly today = computed(() => Math.min(this.now(), this.bounds().to));
+  /** Gezeigter Ausschnitt. Feste Zeiträume wandern mit neuen Daten mit, ein eigener Ausschnitt bleibt stehen. */
+  protected readonly span = computed<Span>(() => {
+    const choice = this.choice() ?? { days: this.days() };
+    return 'span' in choice ? clampSpan(choice.span, this.bounds()) : presetSpan(choice.days, this.bounds(), this.today());
+  });
+  protected readonly preset = computed(() => {
+    const choice = this.choice() ?? { days: this.days() };
+    return 'span' in choice ? undefined : choice.days !== null && choice.days >= this.today() - this.bounds().from ? null : choice.days;
+  });
+  protected readonly long = computed(() => this.bounds().to - this.bounds().from > SPAN_FROM_DAYS);
+  private readonly from = computed(() => this.span().from);
+  private readonly to = computed(() => this.span().to);
+
+  /** Alle Linien und benannten Flächen, die sich aus- und einblenden lassen. */
+  protected readonly entries = computed(() => (this.lines().length > 1 ? [...this.lines(), ...this.areas()] : this.lines())
+    .map((e) => ({ name: e.name, color: e.color, on: !this.hidden().has(e.name), value: 'values' in e ? this.lastValue(e.values) : '' })));
+  protected readonly shownLines = computed(() => this.lines().filter((l) => !this.hidden().has(l.name)));
+  private readonly shownAreas = computed(() => this.areas().filter((a) => !this.hidden().has(a.name)));
+  /** Die Leiste zeigt die erste sichtbare Linie, die bis zum Ende reicht. */
+  protected readonly main = computed(() => (this.shownLines().find((l) => l.values.length - 1 >= this.now()) ?? this.shownLines()[0])?.values ?? []);
+
+  private readonly pointers = new Map<number, number>();
+  private pinch: { distance: number; middle: number; span: Span } | null = null;
+  private dragFrom: number | null = null;
+  protected readonly selection = signal<{ x: number; width: number } | null>(null);
 
   private readonly plotWidth = computed(() => Math.max(50, this.width() - PAD.left - PAD.right));
   protected readonly bottom = computed(() => this.height() - PAD.bottom);
@@ -65,8 +113,8 @@ export class TimeChart implements AfterViewInit {
         if (v > max) max = v;
       }
     };
-    this.lines().forEach((l) => take(l.values));
-    this.areas().forEach((a) => {
+    this.shownLines().forEach((l) => take(l.values));
+    this.shownAreas().forEach((a) => {
       take(a.lower);
       take(a.upper);
     });
@@ -103,10 +151,10 @@ export class TimeChart implements AfterViewInit {
 
   /** Die erste Linie ist die wichtigste und liegt deshalb oben. */
   protected readonly linePaths = computed(() =>
-    this.lines().map((l) => ({ ...l, width: l.width ?? 2, path: this.linePath(l.values, !!l.step) })).reverse());
+    this.shownLines().map((l) => ({ ...l, width: l.width ?? 2, path: this.linePath(l.values, !!l.step) })).reverse());
 
   protected readonly areaPaths = computed(() =>
-    this.areas().map((a) => {
+    this.shownAreas().map((a) => {
       const upper = thin(a.upper, this.from(), this.to(), this.plotWidth()).filter((i) => a.lower[i] !== null && a.lower[i] !== undefined);
       const point = (values: Values) => (i: number) => `${this.x(i).toFixed(1)},${this.y(values[i]!).toFixed(1)}`;
       return { name: a.name, color: a.color, path: upper.length > 1 ? `M${upper.map(point(a.upper)).join('L')}L${[...upper].reverse().map(point(a.lower)).join('L')}Z` : '' };
@@ -126,18 +174,10 @@ export class TimeChart implements AfterViewInit {
 
   protected readonly eventLines = computed(() => this.events().filter((e) => this.shown(e.index)).map((e) => ({ x: this.x(e.index), label: e.label })));
 
-  protected readonly legend = computed(() =>
-    this.lines().map((l) => {
-      let i = Math.min(this.to(), l.values.length - 1);
-      while (i > 0 && (l.values[i] === null || l.values[i] === undefined)) i--;
-      const last = l.values[i];
-      return { name: l.name, color: l.color, value: last === null || last === undefined ? '' : this.format()(last) };
-    }));
-
   protected readonly tip = computed(() => {
     const index = this.hover();
     if (index === null || !this.shown(index)) return null;
-    const rows = this.lines().flatMap((l) => {
+    const rows = this.shownLines().flatMap((l) => {
       const v = l.values[index];
       return v === null || v === undefined ? [] : [{ name: l.name, color: l.color, value: this.format()(v), y: this.y(v) }];
     });
@@ -154,7 +194,7 @@ export class TimeChart implements AfterViewInit {
     for (let i = this.to(); i >= this.from() && rows.length < 120; i--) {
       const key = start ? addDays(start, i).slice(0, 7) : String(Math.floor(i / 30));
       if (key === month) continue;
-      const values = this.lines().map((l) => l.values[i]);
+      const values = this.shownLines().map((l) => l.values[i]);
       if (values.every((v) => v === null || v === undefined)) continue;
       month = key;
       rows.push({ label: this.dayLabel(i), values: values.map((v) => (v === null || v === undefined ? '–' : this.format()(v))) });
@@ -173,29 +213,112 @@ export class TimeChart implements AfterViewInit {
     this.destroyRef.onDestroy(() => observer.disconnect());
   }
 
-  protected point(event: PointerEvent): void {
-    const left = this.box().nativeElement.getBoundingClientRect().left;
-    const share = (event.clientX - left - PAD.left) / this.plotWidth();
-    this.hover.set(Math.round(this.from() + Math.min(1, Math.max(0, share)) * (this.to() - this.from())));
+  protected toggle(name: string): void {
+    const hidden = new Set(this.hidden());
+    if (!hidden.delete(name)) hidden.add(name);
+    // Eine Linie bleibt immer stehen, sonst wäre das Schaubild leer.
+    if (this.lines().some((l) => !hidden.has(l.name))) this.hidden.set(hidden);
+  }
+
+  protected pickPreset(days: number | null): void {
+    this.choice.set({ days });
+  }
+
+  protected pickSpan(span: Span): void {
+    this.choice.set({ span: clampSpan(span, this.bounds()) });
+  }
+
+  protected down(event: PointerEvent): void {
+    this.pointers.set(event.pointerId, event.clientX);
+    if (this.pointers.size === 2) {
+      const [a, b] = this.pointers.values();
+      this.pinch = { distance: Math.max(20, Math.abs(a - b)), middle: this.dayAt((a + b) / 2), span: this.span() };
+      this.dragFrom = null;
+      this.hover.set(null);
+      return;
+    }
+    if (event.pointerType === 'mouse' && event.button === 0 && this.long()) {
+      this.dragFrom = event.clientX;
+      (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
+    }
+    this.hover.set(Math.round(this.dayAt(event.clientX)));
+  }
+
+  protected move(event: PointerEvent): void {
+    if (this.pointers.has(event.pointerId)) this.pointers.set(event.pointerId, event.clientX);
+    if (this.pinch && this.pointers.size === 2) {
+      const [a, b] = this.pointers.values();
+      this.pickSpan(zoomSpan(this.pinch.span, this.bounds(), this.pinch.distance / Math.max(20, Math.abs(a - b)), this.pinch.middle));
+      return;
+    }
+    this.hover.set(Math.round(this.dayAt(event.clientX)));
+    if (this.dragFrom === null) return;
+    const [a, b] = [this.dragFrom, event.clientX].map((x) => this.x(this.dayAt(x))).sort((l, r) => l - r);
+    this.selection.set(b - a >= DRAG_PIXELS ? { x: a, width: b - a } : null);
+  }
+
+  protected up(event: PointerEvent): void {
+    if (this.dragFrom !== null && this.selection()) this.pickSpan({ from: this.dayAt(this.dragFrom), to: this.dayAt(event.clientX) });
+    this.release(event);
+  }
+
+  protected release(event: PointerEvent): void {
+    this.pointers.delete(event.pointerId);
+    if (this.pointers.size < 2) this.pinch = null;
+    this.dragFrom = null;
+    this.selection.set(null);
+  }
+
+  protected leave(event: PointerEvent): void {
+    if (this.dragFrom !== null) return;
+    this.release(event);
+    this.hover.set(null);
+  }
+
+  /** Nur mit gedrückter Strg-Taste (oder ⌘); sonst scrollt das Mausrad weiter die Seite. */
+  protected wheel(event: WheelEvent): void {
+    if (!(event.ctrlKey || event.metaKey) || !this.long()) return;
+    event.preventDefault();
+    this.pickSpan(zoomSpan(this.span(), this.bounds(), event.deltaY > 0 ? 1.25 : 0.8, this.dayAt(event.clientX)));
+  }
+
+  protected reset(): void {
+    this.choice.set(null);
   }
 
   protected key(event: KeyboardEvent): void {
-    const step = Math.max(1, Math.round((this.to() - this.from()) / 100));
-    const move = { ArrowLeft: -step, ArrowRight: step }[event.key];
-    if (move) {
-      event.preventDefault();
-      this.hover.update((h) => Math.min(this.to(), Math.max(this.from(), (h ?? this.to()) + move)));
-    } else if (event.key === 'Escape') this.hover.set(null);
+    const width = this.to() - this.from();
+    const step = Math.max(1, Math.round(width / 100));
+    const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (direction && event.shiftKey) this.pickSpan(moveSpan(this.span(), this.bounds(), direction * width * 0.2));
+    else if (direction) this.hover.update((h) => Math.min(this.to(), Math.max(this.from(), (h ?? this.to()) + direction * step)));
+    else if (event.key === '+' || event.key === '-') this.pickSpan(zoomSpan(this.span(), this.bounds(), event.key === '+' ? 0.7 : 1.4, this.hover() ?? this.to()));
+    else if (event.key === '0') this.reset();
+    else if (event.key === 'Escape') this.hover.set(null);
+    else return;
+    event.preventDefault();
+  }
+
+  private dayAt(clientX: number): number {
+    const left = this.box().nativeElement.getBoundingClientRect().left;
+    return this.from() + Math.min(1, Math.max(0, (clientX - left - PAD.left) / this.plotWidth())) * (this.to() - this.from());
+  }
+
+  private lastValue(values: Values): string {
+    let i = Math.min(this.to(), values.length - 1);
+    while (i > 0 && (values[i] === null || values[i] === undefined)) i--;
+    const last = values[i];
+    return last === null || last === undefined ? '' : this.format()(last);
   }
 
   private shown(index: number): boolean {
     return index >= this.from() && index <= this.to();
   }
 
-  private dayLabel(index: number): string {
+  protected readonly dayLabel = (index: number): string => {
     const start = this.start();
     return start ? formatDay(addDays(start, index)) : `Tag ${formatNumber(index)}`;
-  }
+  };
 
   private linePath(values: Values, step: boolean): string {
     let path = '';

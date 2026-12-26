@@ -4,7 +4,7 @@
     <mat-button-toggle value="halving" i18n="@@btc.sinceHalving">Seit dem Halving</mat-button-toggle>
     <mat-button-toggle value="top" i18n="@@btc.sinceTop">Seit dem Hoch</mat-button-toggle>
   </mat-button-toggle-group>
-  <ks-time-chart label="Verlauf der Zyklen seit ihrem Startpunkt, nach Tagen" [lines]="lines()" [to]="to()" [log]="true" [height]="340" [format]="format" [axisFormat]="axis" />
+  <ks-time-chart label="Verlauf der Zyklen seit ihrem Startpunkt, nach Tagen" [lines]="lines()" [log]="true" [height]="340" [format]="format" [axisFormat]="axis" />
   @if (rows().length > 0) {
     <div class="table-wrap">
       <table class="data" data-testid="cycle-table">

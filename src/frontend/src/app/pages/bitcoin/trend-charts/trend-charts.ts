@@ -3,7 +3,7 @@ import { BitcoinView } from '../../../core/api/bitcoin-api';
 import { formatUsdShort } from '../../../core/charts/scales';
 import { ChartLine, TimeChart } from '../../../core/charts/time-chart/time-chart';
 import { ChartCard } from '../chart-card/chart-card';
-import { Range, fromIndex, indexOf, lastIndex, multiplierReading, piReading, supportReading, trendReading } from '../bitcoin-readings';
+import { START_DAYS, indexOf, multiplierReading, piReading, supportReading, trendReading } from '../bitcoin-readings';
 
 /** Alles, was auf gleitenden Durchschnitten beruht: Trend, Bullenmarkt-Band, 2-Year MA Multiplier und Pi Cycle Top. */
 @Component({
@@ -14,11 +14,9 @@ import { Range, fromIndex, indexOf, lastIndex, multiplierReading, piReading, sup
 })
 export class TrendCharts {
   readonly view = input.required<BitcoinView>();
-  readonly range = input.required<Range>();
 
   protected readonly axis = formatUsdShort;
-  protected readonly from = computed(() => fromIndex(this.view(), this.range()));
-  protected readonly to = computed(() => lastIndex(this.view()));
+  protected readonly days = START_DAYS;
 
   private readonly price = computed<ChartLine>(() => ({ name: 'Bitcoin', color: 'var(--ks-price)', values: this.view().closes, width: 1.5 }));
   protected readonly trend = computed<ChartLine[]>(() => [

@@ -1,0 +1,15 @@
+<div class="row">
+  <mat-button-toggle-group [value]="preset() === null ? 'all' : preset()" (change)="presetChange.emit($event.value === 'all' ? null : $event.value)" hideSingleSelectionIndicator
+    aria-label="Zeitspanne" i18n-aria-label="@@chart.span">
+    @for (p of presets(); track p.days) { <mat-button-toggle [class.wide]="p.days > 3000" [value]="p.days" [aria-label]="p.name" [attr.data-testid]="'span-' + p.days">{{ p.label }}</mat-button-toggle> }
+    <mat-button-toggle value="all" data-testid="span-all" i18n="@@chart.spanAll">Alles</mat-button-toggle>
+  </mat-button-toggle-group>
+  <button matIconButton type="button" (click)="open.set(!open())" [attr.aria-expanded]="open()" aria-label="Von und bis selbst wählen" i18n-aria-label="@@chart.spanOwn"
+    title="Von und bis selbst wählen" i18n-title="@@chart.spanOwn" data-testid="span-own"><mat-icon>date_range</mat-icon></button>
+</div>
+@if (open()) {
+  <div class="row dates">
+    <label><ng-container i18n="@@chart.from">Von</ng-container> <input type="date" [value]="day(span().from)" [min]="day(bounds().from)" [max]="day(span().to)" (change)="pick('from', $any($event.target).value)" data-testid="span-from" /></label>
+    <label><ng-container i18n="@@chart.to">Bis</ng-container> <input type="date" [value]="day(span().to)" [min]="day(span().from)" [max]="day(bounds().to)" (change)="pick('to', $any($event.target).value)" data-testid="span-to" /></label>
+  </div>
+}

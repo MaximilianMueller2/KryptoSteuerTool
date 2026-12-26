@@ -17,6 +17,11 @@ describe('Schaubild-Achsen', () => {
     expect(dateTicks('2026-01-15', 0, 100, 4).map((t) => t.label)).toEqual(['Feb. 2026', 'März 2026', 'Apr. 2026']);
   });
 
+  it('beschriftet wenige Wochen mit Tagen', () => {
+    expect(dateTicks('2026-12-01', 0, 9, 5).map((t) => t.label)).toEqual(['1. Dez.', '3. Dez.', '5. Dez.', '7. Dez.', '9. Dez.']);
+    expect(dateTicks('2026-12-01', 10, 45, 6).map((t) => t.index)).toEqual([14, 21, 28, 35, 42]);
+  });
+
   it('dünnt aus, ohne Spitzen zu verlieren', () => {
     const values = Array.from({ length: 1000 }, (_, i) => (i === 503 ? 99 : i % 7));
     const kept = thin(values, 0, 999, 100);

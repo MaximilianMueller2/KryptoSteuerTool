@@ -16,6 +16,7 @@ export function daysBetween(from: string, to: string): number {
 
 const dateFormat = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
 const monthFormat = new Intl.DateTimeFormat('de-DE', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const shortDay = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 export const formatDay = (day: string): string => dateFormat.format(new Date(dayNumber(day) * DAY_MS));
 export const formatMonth = (day: string): string => monthFormat.format(new Date(dayNumber(day) * DAY_MS));
 
@@ -71,8 +72,13 @@ export function logTicks(min: number, max: number): number[] {
   return fine.length >= 3 ? fine : linearTicks(min, max, 4);
 }
 
-/** Beschriftungen der Zeitachse: Jahre oder, bei kurzen Zeiträumen, Monate. */
+/** Beschriftungen der Zeitachse: Jahre, bei kurzen Zeiträumen Monate, bei wenigen Wochen Tage. */
 export function dateTicks(start: string, from: number, to: number, count: number): { index: number; label: string }[] {
+  if (to - from < 62) {
+    const every = [1, 2, 7, 14, 28].find((s) => (to - from) / s <= count) ?? 28;
+    return Array.from({ length: to - from + 1 }, (_, i) => from + i).filter((i) => i % every === 0)
+      .map((index) => ({ index, label: shortDay.format(new Date((dayNumber(start) + index) * DAY_MS)) }));
+  }
   const first = new Date((dayNumber(start) + from) * DAY_MS);
   const months = (to - from) / 30.44;
   const step = [1, 2, 3, 6, 12, 24, 48].find((s) => months / s <= count) ?? 48;

@@ -3,7 +3,8 @@ import { addDays, dayNumber, daysBetween, formatDay, formatMonth, formatPercent,
 
 /** Was die Schaubilder in einem Satz sagen. Reine Funktionen über den geladenen Daten. */
 
-export type Range = '1' | '4' | 'all';
+/** Anfangs gezeigte Zeitspanne der Schaubilder: ein Zyklus. */
+export const START_DAYS = 4 * 365;
 
 /** Bänder des Rainbow Charts von unten nach oben. */
 export const RAINBOW_BANDS = [
@@ -24,10 +25,6 @@ export const lastIndex = (v: BitcoinView): number => v.closes.length - 1;
 export const lastPrice = (v: BitcoinView): number => v.price?.usd ?? v.closes[lastIndex(v)];
 export const indexOf = (v: BitcoinView, day: string): number => daysBetween(v.start!, day);
 export const today = (v: BitcoinView): string => addDays(v.start!, lastIndex(v));
-
-export function fromIndex(v: BitcoinView, range: Range): number {
-  return range === 'all' ? 0 : Math.max(0, lastIndex(v) - Number(range) * 365);
-}
 
 /** Verteilt Tageswerte mit Datum auf den gemeinsamen Tagesindex; `hold` behält den letzten Wert bis zum nächsten. */
 export function align(v: BitcoinView, values: { day: string; value: number }[], hold = false): (number | null)[] {
