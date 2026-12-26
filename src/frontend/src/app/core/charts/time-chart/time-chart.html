@@ -28,7 +28,7 @@
       <line class="guide" [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="g.y" [attr.y2]="g.y" />
     }
     @for (l of linePaths(); track l.name) { <path class="line" [attr.d]="l.path" [style.stroke]="l.color" [style.stroke-width]="l.width" /> }
-    @for (g of guideLines(); track g.label) { <text class="name" [attr.x]="pad.left + 6" [attr.y]="g.y - 5">{{ g.label }}</text> }
+    @for (g of guideLines(); track g.label) { <text class="name" [attr.x]="g.end ? width() - pad.right - 6 : pad.left + 6" [attr.text-anchor]="g.end ? 'end' : 'start'" [attr.y]="g.y - 5">{{ g.label }}</text> }
     @for (m of markDots(); track $index) {
       <circle class="mark" [class.top]="m.top" [attr.cx]="m.x" [attr.cy]="m.y" r="5" />
       <text class="name" [attr.x]="m.tx" [attr.y]="m.top ? m.y - 10 : m.y + 20" [attr.text-anchor]="m.anchor">{{ m.label }}</text>

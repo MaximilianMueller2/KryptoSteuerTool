@@ -7,6 +7,7 @@ import { Observable } from 'rxjs';
 import { MarketApi, MarketView } from '../../../core/api/market-api';
 import { CHARTS } from '../market-charts';
 import { MarketChart } from '../market-chart/market-chart';
+import { MarketTabs } from '../market-tabs/market-tabs';
 import { AREAS, countTones, summary } from '../market-readings';
 import { NewsList } from '../news-list/news-list';
 import { SignalList } from '../signal-list/signal-list';
@@ -20,7 +21,7 @@ const LOADING_MS = 4_000;
 /** Markt-Bereich: Lage in einem Satz, danach je Bereich die Aussagen und Schaubilder. */
 @Component({
   selector: 'ks-market-page',
-  imports: [MarketChart, MatButtonModule, MatIconModule, MatProgressBarModule, NewsList, RouterLink, SignalList, Treasuries],
+  imports: [MarketChart, MarketTabs, MatButtonModule, MatIconModule, MatProgressBarModule, NewsList, RouterLink, SignalList, Treasuries],
   templateUrl: './market-page.html',
   styleUrl: './market-page.scss',
 })

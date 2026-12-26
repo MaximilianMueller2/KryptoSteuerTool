@@ -28,6 +28,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Hinzugefügt
 
+- Seite „Prognose“ im Reiter „Markt“: wahrscheinliche Kursspannen für 30, 90 und 365 Tage, Chancen für einzelne Kursmarken, Elliott-Wellen nach festen Regeln und Chartmuster.
+  Zu jeder Methode steht, wie oft sie bisher richtig lag; siehe `docs/12-prognose.md`.
 - Reiter „Markt“: Lage für Bitcoin aus Käufen großer Anleger, Bewertung, Stimmung, Geldpolitik, US-Wirtschaft und Konjunkturzyklus, Aktienmarkt, Bitcoin-Dominanz und Altcoin-Season,
   dazu Schlagzeilen. Zu jeder Aussage steht, was Bitcoin früher in ähnlicher Lage tat; siehe `docs/11-markt.md`.
 - Alle Schaubilder mit Tageswerten: Linien über die Legende aus- und einblenden, Zeitspanne wählen (1 Monat bis alles oder eigene Daten), hineinzoomen durch Ziehen, zwei Finger,

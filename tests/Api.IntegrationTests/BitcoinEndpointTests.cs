@@ -153,6 +153,21 @@ public sealed class BitcoinEndpointTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Prognose_rechnet_aus_den_gespeicherten_Kursen()
+    {
+        (await _client.GetAsync("/api/bitcoin/forecast")).StatusCode.Should().Be(HttpStatusCode.NoContent, "noch keine Kurse gespeichert");
+        await Refresh();
+
+        var view = await _client.GetFromJsonAsync<JsonElement>("/api/bitcoin/forecast");
+
+        var closes = view.GetProperty("closes");
+        view.GetProperty("outlook").GetProperty("price").GetDouble().Should().Be(closes[closes.GetArrayLength() - 1].GetDouble());
+        view.GetProperty("outlook").GetProperty("bands").GetProperty("p10").GetArrayLength().Should().Be(366);
+        view.GetProperty("outlook").GetProperty("horizons").GetArrayLength().Should().Be(3);
+        view.GetProperty("waves").GetArrayLength().Should().Be(0, "ein gleichmäßiger Anstieg hat keine Wellen");
+    }
+
+    [Fact]
     public async Task Ein_zweiter_Abruf_kurz_danach_fragt_nur_den_Kurs_nach()
     {
         await Refresh();
