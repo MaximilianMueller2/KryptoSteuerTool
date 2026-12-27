@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Zins- und Notenbankdaten (FRED) wieder zuverlässig:** FRED lässt Programme ohne Anmeldung nach wenigen Anfragen hängen. Mit einem kostenlosen eigenen Schlüssel (Marktlage oder Indikatoren,
+  „Einrichten“) nutzt die App jetzt die offizielle Schnittstelle. Ohne Schlüssel fragt sie nacheinander und macht nach einer Sperre eine Stunde Pause, statt jede Minute neu anzufragen. Neu: `/api/fred`.
+  `Market:FredUrl` entfällt, es gelten `Bitcoin:FredUrl` und `Bitcoin:FredApiUrl`.
 - **„Woher kamen sie?“ bei fehlenden Coins:** Im Schritt „Prüfen“ zeigt die App die Spur des Coins: was laut Datei auf dem Konto lag, welche Buchung zur fehlenden Menge passt und wo du
   selbst nachsehen kannst, samt fertigem Text für ein Bitget-Ticket. Neu: `GET /api/review/trail/{Buchung}/{Coin}`. Behoben: Erklärte eine ältere Quelle nur einen Teil eines Bestands, verschwand der Rest aus der Frage.
 - **Lohn aus deinen Belegen:** Gehaltsabrechnungen und Lohnsteuerbescheinigungen (PDF oder ZIP) in der Steuererklärung hochladen; Lohn, Steuern und Versicherungsbeiträge füllen sich selbst. Zwölf Monate auf einen Blick zeigen, was noch fehlt.

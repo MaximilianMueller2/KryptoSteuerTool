@@ -7,6 +7,7 @@
   @if (v.refreshing) {
     <div class="loading" role="status"><mat-progress-bar mode="indeterminate" /><p class="muted small" i18n="@@market.loading">Marktdaten werden geladen. Beim ersten Mal kommen viele Jahre zusammen, das dauert etwa eine Minute.</p></div>
   }
+  @if (!v.refreshing) { <ks-fred-access [sources]="v.sources" (changed)="refresh()" /> }
   @if (broken().length > 0) {
     <div class="banner warn" role="status" data-testid="market-broken">
       <mat-icon>cloud_off</mat-icon>

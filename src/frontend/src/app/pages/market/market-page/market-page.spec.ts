@@ -61,10 +61,10 @@ describe('MarketPage', () => {
 
   it('nennt gestörte Quellen, aber nicht den begrenzten Nachrichtendienst', () => {
     const source = { website: 'https://x.example', checkedAtUtc: null, error: 'Nicht erreichbar' };
-    http.expectOne('/api/market/refresh').flush(marketView({ news: [], sources: [{ id: 'fred-daily', provider: 'FRED', ...source }, { id: 'news', provider: 'GDELT Project', ...source }] }));
+    http.expectOne('/api/market/refresh').flush(marketView({ news: [], sources: [{ id: 'btc-onchain', provider: 'Coin Metrics', ...source }, { id: 'news', provider: 'GDELT Project', ...source }] }));
     fixture.detectChanges();
 
-    expect(element().querySelector('[data-testid="market-broken"]')?.textContent).toContain('FRED');
+    expect(element().querySelector('[data-testid="market-broken"]')?.textContent).toContain('Coin Metrics');
     expect(element().querySelector('[data-testid="market-broken"]')?.textContent).not.toContain('GDELT');
     expect(element().querySelector('ks-news-list')?.textContent).toContain('begrenzt die Zahl der Abfragen');
   });

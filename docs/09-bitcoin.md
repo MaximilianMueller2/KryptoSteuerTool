@@ -15,10 +15,10 @@ Alle Quellen sind öffentlich und ohne Anmeldung. Abgefragt werden nur Marktdate
 | Tageskurse seit 18.07.2010 (USD) | Coin Metrics Community, `community-api.coinmetrics.io` | bis zum Vortag, alle 3 Stunden | `Bitcoin:CoinMetricsUrl` |
 | laufender Tag, Kurs in USD und EUR, 24 Stunden | Binance Spot, `data-api.binance.vision` (USDT gilt als USD) | Kurs alle 2 Sekunden, laufender Tag jede Minute, solange die Seite offen und sichtbar ist | `Bitcoin:BinanceUrl` |
 | Fear & Greed seit 01.02.2018 | `api.alternative.me` (Quellenangabe am Schaubild ist Nutzungsbedingung) | alle 30 Minuten, der Index selbst ändert sich täglich | `Bitcoin:FearGreedUrl` |
-| US-Leitzins (Obergrenze, `DFEDTARU`) seit 16.12.2008 | FRED, `fred.stlouisfed.org` | alle 3 Stunden | `Bitcoin:FredUrl` |
-| Bilanzsumme der US-Notenbank (`WALCL`, wöchentlich) | FRED | alle 3 Stunden | `Bitcoin:FredUrl` |
+| US-Leitzins (Obergrenze, `DFEDTARU`) seit 16.12.2008 | FRED, `fred.stlouisfed.org` | alle 3 Stunden | `Bitcoin:FredUrl`, `Bitcoin:FredApiUrl` |
+| Bilanzsumme der US-Notenbank (`WALCL`, wöchentlich) | FRED | alle 3 Stunden | `Bitcoin:FredUrl`, `Bitcoin:FredApiUrl` |
 | Balanced Price und Terminal Price je Tag | Bitview, `bitview.space` (CC BY 4.0) | alle 3 Stunden | `Bitcoin:BitviewUrl` |
-| Monatsendkurse Nasdaq 100 seit 1986 | FRED (`NASDAQ100`) | alle 6 Stunden | `Market:FredUrl` |
+| Monatsendkurse Nasdaq 100 seit 1986 | FRED (`NASDAQ100`) | alle 6 Stunden | `Bitcoin:FredUrl`, `Bitcoin:FredApiUrl` |
 | Fondswerte S&P 500 (IVV, seit 2000), MSCI World (URTH, seit 2012), US Tech (IYW, seit 2000) | iShares, `www.ishares.com` | alle 6 Stunden | `Market:IsharesUrl` |
 | offene Futures je Stunde, 29 Tage | OKX, `www.okx.com` (BTC-USDT-SWAP) | alle 15 Minuten | `Bitcoin:OkxUrl` |
 
