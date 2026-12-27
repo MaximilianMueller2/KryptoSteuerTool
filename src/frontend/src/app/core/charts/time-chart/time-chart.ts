@@ -10,8 +10,11 @@ type Values = readonly (number | null | undefined)[];
 
 export interface ChartLine { name: string; color: string; values: Values; width?: number; step?: boolean }
 export interface ChartArea { name: string; color: string; lower: Values; upper: Values }
-/** Waagerechte Bezugslinie; der Name steht links, mit `end` rechts. */
-export interface ChartGuide { name: string; value: number; end?: boolean }
+/** Waagerechte Bezugslinie; der Name steht links, mit `end` rechts. Mit `fit` richtet sich die Achse auch nach ihr. */
+export interface ChartGuide { name: string; value: number; end?: boolean; fit?: boolean }
+/** Pfeil in die Zukunft von einem Kurs zum nächsten; `dashed` für weniger wahrscheinliche. */
+export interface ChartArrow { key: string; from: ChartPoint; to: ChartPoint; color: string; dashed?: boolean }
+export interface ChartPoint { index: number; value: number }
 export interface ChartMark { index: number; value: number; label: string; top: boolean }
 /** Senkrechte Linie, z. B. ein Halving. */
 export interface ChartEvent { index: number; label: string }
@@ -22,7 +25,7 @@ export interface ChartBand { name: string; color: string; from: number; to: numb
 /** Kerzen statt der ersten Linie; jede umfasst `every` Tage, die erste beginnt mit Tag 0. */
 export interface ChartCandles { every: number; open: number[]; high: number[]; low: number[]; close: number[] }
 /** Kursbereich in einem Zeitraum. `soft`: nur zur Einordnung, zurückhaltend gezeichnet, der Name steht oben, mit `below` unten. */
-export interface ChartBox { key: string; label: string; color: string; from: number; to: number; low: number; high: number; soft?: boolean; below?: boolean }
+export interface ChartBox { key: string; label: string; color: string; from: number; to: number; low: number; high: number; soft?: boolean; below?: boolean; /** Steht fett vor dem Namen, beides außerhalb des Kastens: darüber, mit `below` darunter. */ title?: string }
 
 const PAD = { top: 18, right: 14, bottom: 26, left: 62 };
 const CHAR_WIDTH = 6.2;
@@ -32,6 +35,8 @@ const SPAN_FROM_DAYS = 30;
 const LABEL_PIXELS = 48;
 /** Schmalere Kerzen werden zu einer zusammengefasst. */
 const MIN_CANDLE = 4;
+
+let clips = 0;
 
 /** Gewählte Zeitspanne: feste Länge bis heute oder eigener Ausschnitt. */
 export type Choice = { days: number | null } | { span: Span };
@@ -57,6 +62,7 @@ export class TimeChart implements AfterViewInit {
   readonly bands = input<ChartBand[]>([]);
   readonly candles = input<ChartCandles | null>(null);
   readonly boxes = input<ChartBox[]>([]);
+  readonly arrows = input<ChartArrow[]>([]);
   readonly start = input<string | null>(null);
   /** Erster und letzter Tag, der sich zeigen lässt; ohne `last` der letzte Wert der Linien. */
   readonly first = input(0);
@@ -145,17 +151,21 @@ export class TimeChart implements AfterViewInit {
     });
     for (const b of this.bars()) [min, max] = [Math.min(min, b.low), Math.max(max, b.high)];
     for (const b of this.boxes()) if (b.to > this.from() && b.from < this.to()) [min, max] = [Math.min(min, b.low), Math.max(max, b.high)];
+    for (const v of [...this.guides().filter((g) => g.fit).map((g) => g.value), ...this.shownArrows().map((a) => a.to.value)]) [min, max] = [Math.min(min, v), Math.max(max, v)];
     if (min > max) return this.log() ? [1, 10] : [0, 1];
     if (this.log()) {
       // Unter einem Tief steht sein Name; er braucht Platz über der Achse.
-      const lows = this.marks().filter((m) => !m.top && this.shown(m.index)).map((m) => m.value / (max / min) ** 0.07);
-      return [Math.min(min / 1.08, ...lows), max * 1.15];
+      const room = (max / min) ** 0.07;
+      const lows = [...this.marks().filter((m) => !m.top && this.shown(m.index)).map((m) => m.value), ...this.titled(true).map((b) => b.low)].map((v) => v / room);
+      return [Math.min(min / 1.08, ...lows), Math.max(max * 1.15, ...this.titled(false).map((b) => b.high * room))];
     }
     const lack = Math.max(Math.abs(min), Math.abs(max)) * this.spread() - (max - min);
     if (lack > 0) [min, max] = [min - lack / 2, max + lack / 2];
     const room = (max - min || Math.abs(max) || 1) * 0.06;
     return [min >= 0 ? Math.max(0, min - room) : min - room, max + room];
   });
+
+  private readonly titled = (below: boolean): ChartBox[] => this.boxes().filter((b) => b.title && !!b.below === below && b.to > this.from() && b.from < this.to());
 
   protected x(index: number): number {
     return this.pad().left + ((index - this.from()) / Math.max(1, this.to() - this.from())) * this.plotWidth();
@@ -236,8 +246,30 @@ export class TimeChart implements AfterViewInit {
     const [y, low] = [this.y(b.high), this.y(b.low)];
     const width = Math.max(3, end - x);
     const height = Math.max(3, low - y);
-    return { ...b, x, y, width, height, tx: x + width / 2, ty: b.soft ? (b.below ? low - 6 : y + 14) : y + height / 2 + 4, fits: height >= 15 && width >= b.label.length * CHAR_WIDTH + 6 };
+    return { ...b, x, y, width, height, tx: x + width / 2, ty: b.soft ? (b.below ? low - 6 : y + 14) : y + height / 2 + 4, fits: !b.title && height >= 15 && width >= b.label.length * CHAR_WIDTH + 6 };
   }));
+  /** Überschriften der Bereiche, über oder unter dem Kasten, damit sie Pfeile nicht verdecken. */
+  protected readonly boxTitles = computed(() => this.boxRects().flatMap((b) => {
+    if (!b.title) return [];
+    const half = (b.title.length * 9 + b.label.length * CHAR_WIDTH + 8) / 2;
+    return [{ key: b.key, title: b.title, label: b.label, x: Math.max(this.pad().left + half, Math.min(this.width() - half - 2, b.tx)), y: b.below ? b.y + b.height + 18 : b.y - 8 }];
+  }));
+
+  private readonly shownArrows = computed(() => this.arrows().filter((a) => a.to.index > this.from() && a.from.index < this.to()));
+  /** Schaft bis kurz vor die Spitze, damit ihr Ende genau auf dem Kurs liegt. */
+  protected readonly arrowPaths = computed(() => this.shownArrows().map((a) => {
+    const [x1, y1, x2, y2] = [this.x(a.from.index), this.y(a.from.value), this.x(a.to.index), this.y(a.to.value)];
+    const length = Math.hypot(x2 - x1, y2 - y1) || 1;
+    const [dx, dy] = [(x2 - x1) / length, (y2 - y1) / length];
+    const [head, half] = a.dashed ? [9, 4.5] : [13, 6.5];
+    const [bx, by] = [x2 - dx * head, y2 - dy * head];
+    const f = (v: number) => v.toFixed(1);
+    return {
+      ...a, shaft: `M${f(x1)},${f(y1)}L${f(bx)},${f(by)}`, head: `M${f(x2)},${f(y2)}L${f(bx - dy * half)},${f(by + dx * half)}L${f(bx + dy * half)},${f(by - dx * half)}Z`,
+    };
+  }));
+  /** Beim Zoomen ragen Pfeile nicht über die Achsen hinaus. */
+  protected readonly clip = `chart-clip-${++clips}`;
 
   protected readonly bandBoxes = computed(() => this.bands().filter((b) => b.to > this.from() && b.from < this.to()).map((b) => {
     const [x, end] = [this.x(Math.max(b.from, this.from())), this.x(Math.min(b.to, this.to()))];

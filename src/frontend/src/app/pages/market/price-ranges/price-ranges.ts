@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { OutlookHorizon, OutlookModel } from '../../../core/api/forecast-api';
 import { formatUsdShort } from '../../../core/charts/scales';
-import { horizonName, longChance, move, roughUsd } from '../forecast-readings';
+import { horizonName, longChance, move, priceSpan, roughUsd } from '../forecast-readings';
 
 /** Wo der Kurs zu mehreren Zeitpunkten stehen könnte: je Zeitpunkt ein Balken auf gemeinsamer, logarithmischer Skala. */
 @Component({
@@ -18,6 +18,7 @@ export class PriceRanges {
   /** Bis ein Jahr sofort, der Rest auf Wunsch; jeder Teil hat seine eigene Skala, sonst wären die nahen Spannen kaum zu sehen. */
   protected readonly near = computed(() => this.part(this.model().horizons.filter((h) => h.days <= 365)));
   protected readonly long = computed(() => this.part(this.model().horizons.filter((h) => h.days > 365)));
+  protected readonly all = computed(() => [...this.near(), ...this.long()]);
   protected readonly today = computed(() => formatUsdShort(this.price()));
 
   private part(horizons: OutlookHorizon[]) {
@@ -31,7 +32,7 @@ export class PriceRanges {
       return {
         name: `in ${horizonName(h.days)}`, now: at(now), up: longChance(h.upShare), upWidth: h.upShare * 100,
         wide: { left: at(p10), width: at(p90) - at(p10) }, narrow: { left: at(p25), width: at(p75) - at(p25) }, middle: at(p50),
-        likely: `${roughUsd(p25)} bis ${roughUsd(p75)}`, outer: `${roughUsd(p10)} bis ${roughUsd(p90)}`, mid: roughUsd(p50), move: move(p50, now),
+        likely: priceSpan(p25, p75), outer: priceSpan(p10, p90), mid: roughUsd(p50), move: move(p50, now),
       };
     });
   }

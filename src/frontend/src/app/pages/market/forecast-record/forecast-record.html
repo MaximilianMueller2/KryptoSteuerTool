@@ -2,25 +2,42 @@
   <h2 i18n="@@fc.check">Hat das früher gestimmt?</h2>
   <div class="parts">
     <div>
-      <h3 i18n="@@fc.checkInside">Lag der Kurs im 80-%-Bereich?</h3>
-      <p class="muted" i18n="@@fc.checkIntro">Dieselbe Rechnung, wiederholt für frühere Tage und nur mit den damals bekannten Kursen. Ideal wären 80 %, die Linie zeigt das. Darüber war der Bereich eher zu breit.</p>
-      <ul data-testid="check">
-        @for (h of inside(); track h.name) { <li><span>{{ h.name }}</span><span class="track" aria-hidden="true"><span class="bar" [style.width.%]="h.share"></span><span class="goal"></span></span><strong>{{ h.text }}</strong></li> }
+      <h3 i18n="@@fc.checkInside">So oft lag der Kurs im 80-%-Bereich</h3>
+      <ul class="columns" data-testid="check">
+        @for (h of inside(); track h.name) { <li><span class="name muted">{{ h.name }}</span><span class="plot" aria-hidden="true"><span class="bar" [style.height.%]="h.share"></span></span><strong>{{ h.text }}</strong></li> }
       </ul>
-      @if (gain(); as g) { <p data-testid="gain"><ng-container i18n="@@fc.gainA">Verglichen mit einer Rechnung, die nur die bisherige Schwankung kennt, war der Fehler seit</ng-container>&ngsp;{{ g.year }}&ngsp;<ng-container i18n="@@fc.gainB">auf Sicht von ein bis zwei Jahren kleiner: mit Zyklus und Einflüssen um</ng-container>&ngsp;<strong>{{ g.mix }}&nbsp;%</strong><ng-container i18n="@@fc.gainC">, nur mit Einflüssen um</ng-container>&ngsp;<strong>{{ g.walk }}&nbsp;%</strong>.</p> }
-      <p class="muted small" i18n="@@fc.checkLong">Für drei und vier Jahre gibt es zu wenige frühere Fälle, um das zu prüfen.</p>
     </div>
     @if (turns().length > 0) {
       <div>
-        <h3 i18n="@@fc.checkCycle">Traf die Zyklus-Regel Hochs und Tiefs?</h3>
-        <p class="muted" i18n="@@fc.checkCycleIntro">Was die Regel jeweils vor dem Wendepunkt gesagt hätte.</p>
-        <div class="table-wrap">
-          <table class="data narrow" data-testid="turns">
-            <thead><tr><th scope="col" i18n="@@fc.turn">Wendepunkt</th><th scope="col" class="num" i18n="@@fc.expected">Erwartet</th><th scope="col" class="num" i18n="@@fc.actual">Eingetreten</th><th scope="col" class="num" i18n="@@fc.off">Abweichung</th></tr></thead>
-            <tbody>@for (t of turns(); track t.day) { <tr><th scope="row">{{ t.name }}@if (t.open) { &ngsp;<span class="muted small" i18n="@@fc.soFar">(bisher)</span> }</th><td class="num">{{ t.expected }}</td><td class="num">{{ t.actual }}</td><td class="num">{{ t.off }}</td></tr> }</tbody>
-          </table>
-        </div>
+        <h3 i18n="@@fc.checkCycle">So nah lag die Zyklus-Regel an Hochs und Tiefs</h3>
+        <p class="keys small"><span><span class="dot expected"></span><ng-container i18n="@@fc.expected">Erwartet</ng-container></span><span><span class="dot"></span><ng-container i18n="@@fc.actual">Eingetreten</ng-container></span></p>
+        <ul class="turns" data-testid="turns">
+          @for (t of turns(); track t.day) {
+            <li [title]="t.expected + ' erwartet, ' + t.actual + ' eingetreten'"><span>{{ t.name }}@if (t.open) { &ngsp;<span class="muted small" i18n="@@fc.soFar">(bisher)</span> }</span>
+              <span class="line" aria-hidden="true"><span class="gap" [style.left.%]="t.left" [style.width.%]="t.width"></span><span class="dot expected" [style.left.%]="t.from"></span><span class="dot" [style.left.%]="t.to"></span></span><strong>{{ t.off }}</strong></li>
+          }
+        </ul>
+      </div>
+    }
+    @if (gain(); as g) {
+      <div data-testid="gain">
+        <h3><ng-container i18n="@@fc.gain">So viel kleiner war der Fehler seit</ng-container>&ngsp;{{ g.year }}</h3>
+        <ul class="gains">@for (r of g.rows; track r.name) { <li><span>{{ r.name }}</span><span class="track" aria-hidden="true"><span class="fill" [style.width.%]="r.less"></span></span><strong>{{ r.less }}&nbsp;%</strong></li> }</ul>
       </div>
     }
   </div>
+  <details class="more">
+    <summary i18n="@@btc.howTo">Wie lese ich das?</summary>
+    <p i18n="@@fc.checkIntro">Dieselbe Rechnung, wiederholt für frühere Tage und nur mit den damals bekannten Kursen. Ideal wären 80 %, die Linie zeigt das. Darüber war der Bereich eher zu breit. Für drei und vier Jahre gibt es zu wenige frühere Fälle, um das zu prüfen.</p>
+    <p i18n="@@fc.gainHelp">Der Fehler wird verglichen mit einer Rechnung, die nur die bisherige Schwankung kennt, auf Sicht von ein bis zwei Jahren.</p>
+    @if (turns().length > 0) {
+      <p i18n="@@fc.checkCycleIntro">Bei Hochs und Tiefs zählt, was die Regel jeweils vor dem Wendepunkt gesagt hätte.</p>
+      <div class="table-wrap">
+        <table class="data narrow">
+          <thead><tr><th scope="col" i18n="@@fc.turn">Wendepunkt</th><th scope="col" class="num" i18n="@@fc.expected">Erwartet</th><th scope="col" class="num" i18n="@@fc.actual">Eingetreten</th><th scope="col" class="num" i18n="@@fc.off">Abweichung</th></tr></thead>
+          <tbody>@for (t of turns(); track t.day) { <tr><th scope="row">{{ t.name }}</th><td class="num">{{ t.expected }}</td><td class="num">{{ t.actual }}</td><td class="num">{{ t.off }}</td></tr> }</tbody>
+        </table>
+      </div>
+    }
+  </details>
 </section>

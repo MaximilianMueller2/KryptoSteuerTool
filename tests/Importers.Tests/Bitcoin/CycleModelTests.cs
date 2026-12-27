@@ -5,7 +5,7 @@ namespace KryptoSteuer.Importers.Tests.Bitcoin;
 /// <summary>Vierjahreszyklus als Rechenmodell und seine Mischung mit der reinen Schwankung.</summary>
 public class CycleModelTests
 {
-    private static readonly DateOnly Start = new(2011, 6, 8);
+    internal static readonly DateOnly Start = new(2011, 6, 8);
 
     /// <summary>Gerundete Hochs und Tiefs der bisherigen Zyklen, dazwischen gleichmäßig auf logarithmischer Skala.</summary>
     private static readonly (DateOnly Day, double Price)[] Turns =
@@ -15,7 +15,7 @@ public class CycleModelTests
     ];
 
     /// <summary>Der Verlauf bis zu <paramref name="until"/>, zwischen den Wendepunkten mit leichtem Zittern, damit es eine Schwankung gibt.</summary>
-    private static double[] Closes(DateOnly? until = null)
+    internal static double[] Closes(DateOnly? until = null)
     {
         var random = new Random(5);
         var closes = new List<double> { Turns[0].Price };
@@ -73,7 +73,7 @@ public class CycleModelTests
         var holds = Today.Cycle!.Current.Holds;
         holds.Cycle.Should().BeGreaterThan(0.8, "das Zeitfenster für das Tief ist vorbei");
         holds.Walk.Should().BeLessThan(holds.Cycle);
-        holds.Mix.Should().BeInRange(holds.Walk, holds.Cycle);
+        holds.Mix.Should().BeInRange(holds.Walk, holds.Cycle + 0.02, "die Mischung ist enger gezogen und unterschreitet das Tief deshalb seltener");
     }
 
     [Fact]

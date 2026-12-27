@@ -9,23 +9,27 @@
     <ol class="zones" data-testid="buy-zones">
       @for (z of zones(); track z.tone) {
         <li [class]="z.tone" [class.current]="z.today" [attr.aria-current]="z.today ? 'true' : null">
-          <div class="price"><strong>{{ z.price }}</strong><span class="muted small">{{ z.name }}</span>@if (z.today) { <span class="chip" i18n="@@buy.here">heute</span> }</div>
-          <div class="reach">
-            @if (z.reached; as r) {
-              <span class="muted small" i18n="@@buy.reach">Chance binnen 1 Jahr</span><span class="bar"><span class="track" aria-hidden="true"><span [style.width.%]="r.width"></span></span><strong>{{ r.year }}</strong></span><span class="muted small">{{ r.quarter }} <ng-container i18n="@@buy.quarter">binnen 3 Monaten</ng-container></span>
-            } @else { <strong i18n="@@buy.reached">schon erreicht</strong> }
-          </div>
-          <div class="past">
-            @if (z.past; as p) {
-              <span class="muted small" i18n="@@buy.past">Früher 1 Jahr nach dem Kauf</span><strong>{{ p.gain }}</strong><span class="muted small">{{ p.up }}, {{ p.phases }}. <ng-container i18n="@@buy.drop">Zwischendurch im Mittel</ng-container> {{ p.drop }}</span>
-            } @else { <span class="muted small" i18n="@@buy.never">So günstig war der Kurs noch nie lange genug her, um das Jahr danach zu kennen.</span> }
-          </div>
-          @if (z.toHigh) { <div class="high"><span class="muted small" i18n="@@buy.toHigh">Bis zum nächsten Hoch</span><strong>{{ z.toHigh }}</strong></div> }
+          <details>
+            <summary>
+              <span class="price"><strong>{{ z.price }}</strong><span class="muted small">{{ z.name }}@if (z.today) { <span class="chip" i18n="@@buy.here">heute</span> }</span></span>
+              <span class="reach">
+                @if (z.reached; as r) {
+                  <span class="track" aria-hidden="true"><span [style.width.%]="r.width"></span></span><strong>{{ r.year }}</strong><span class="muted small" i18n="@@buy.reach">Chance binnen 1 Jahr</span>
+                } @else { <strong i18n="@@buy.reached">schon erreicht</strong> }
+              </span>
+              <span class="past">@if (z.past; as p) { <strong>{{ p.gain }}</strong><span class="muted small" i18n="@@buy.past">früher nach 1 Jahr</span> } @else { <span class="muted small" i18n="@@buy.neverShort">noch kein früherer Fall</span> }</span>
+              <mat-icon class="open" inline aria-hidden="true">expand_more</mat-icon>
+            </summary>
+            <ul class="small">
+              @if (z.reached; as r) { <li>{{ r.quarter }}&ngsp;<ng-container i18n="@@buy.quarter">Chance binnen 3 Monaten</ng-container></li> }
+              @if (z.past; as p) { <li>{{ p.up }}, {{ p.phases }}. <ng-container i18n="@@buy.drop">Zwischendurch im Mittel</ng-container> {{ p.drop }}</li> } @else { <li i18n="@@buy.never">So günstig war der Kurs noch nie lange genug her, um das Jahr danach zu kennen.</li> }
+              @if (z.toHigh) { <li><ng-container i18n="@@buy.toHigh">Bis zum nächsten Hoch:</ng-container>&ngsp;<strong>{{ z.toHigh }}</strong></li> }
+            </ul>
+          </details>
         </li>
       }
     </ol>
-    <p class="muted small"><ng-container i18n="@@buy.usualA">An einem beliebigen Tag gekauft, stand der Kurs ein Jahr später in</ng-container> {{ usual().up }} <ng-container i18n="@@buy.usualB">der Fälle höher, im Mittel</ng-container> {{ usual().gain }}.@if (highText()) { &ngsp;<ng-container i18n="@@buy.highNote">Das nächste Hoch ist nach dem Vierjahreszyklus geschätzt:</ng-container> {{ highText() }}. }</p>
-    @if (waitingLost()) { <p class="tip" data-testid="buy-tip"><mat-icon inline aria-hidden="true">lightbulb</mat-icon><span i18n="@@buy.tip">Nur auf die Zonen zu warten, brachte früher meist weniger als jede Woche gleich viel zu kaufen, weil der Kurs oft ohne dich stieg. Die Zonen eignen sich für zusätzliches Geld neben einem Sparplan.</span></p> }
+    @if (waitingLost()) { <p class="tip" data-testid="buy-tip"><mat-icon inline aria-hidden="true">lightbulb</mat-icon><span i18n="@@buy.tip">Nur zu warten brachte früher meist weniger als ein Sparplan. Nutze die Zonen für zusätzliches Geld.</span></p> }
   }
 
   @if (lows().length) {
@@ -41,6 +45,9 @@
   }
   <details class="more">
     <summary i18n="@@buy.how">Wie entstehen die Zonen, und hat das früher geholfen?</summary>
+    @if (buy().trust !== 'None') {
+      <p data-testid="buy-usual"><ng-container i18n="@@buy.usualA">An einem beliebigen Tag gekauft, stand der Kurs ein Jahr später in</ng-container> {{ usual().up }} <ng-container i18n="@@buy.usualB">der Fälle höher, im Mittel</ng-container> {{ usual().gain }}.@if (highText()) { &ngsp;<ng-container i18n="@@buy.highNote">Das nächste Hoch ist nach dem Vierjahreszyklus geschätzt:</ng-container> {{ highText() }}. }</p>
+    }
     <p><ng-container i18n="@@buy.howA">Die App vergleicht jeden Tageskurs mit einem langsamen Vergleichswert. In einer Zone liegt ein Kurs nur, wenn er gemessen daran zu den günstigsten 10, 5 oder 2 % aller Tage gehört, seit</ng-container> {{ since() }}. <ng-container i18n="@@buy.howB">Alles darüber ist keine Kaufzone, auch wenn es unter dem letzten Hoch liegt.</ng-container></p>
     <p><strong>{{ mark().name }}: {{ mark().price }}</strong> {{ mark().about }}</p>
     @if (check(); as c) { <p data-testid="buy-check"><ng-container i18n="@@buy.checkA">Gegenprobe, jeweils nur mit den damals bekannten Kursen: Ein Jahr nach dem Kauf stand der Kurs</ng-container> {{ c.up }} <ng-container i18n="@@buy.checkB">höher, im Mittel</ng-container> {{ c.gain }} ({{ c.phases }}).</p> }

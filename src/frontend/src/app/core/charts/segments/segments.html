@@ -1,0 +1,1 @@
+<span class="parts" role="img" [attr.aria-label]="on() + ' von ' + all()" [class.weak]="on() < needed()">@for (p of parts(); track $index) { <span [style.background]="p ? color() : null"></span> }</span>
