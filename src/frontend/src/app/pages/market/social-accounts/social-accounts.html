@@ -1,0 +1,15 @@
+@let id = platform().toLowerCase();
+@if (error(); as e) { <div class="banner error" role="alert" [attr.data-testid]="id + '-account-error'"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div> }
+<ul>
+  @for (a of accounts(); track a.handle) {
+    <li [attr.data-testid]="id + '-account'"><span class="grow"><strong>{{ a.name ?? a.handle }}</strong>&ngsp;<a [href]="texts().site + a.handle" target="_blank" rel="noopener noreferrer">{{ '@' + a.handle }}</a>@if (a.error) { <span class="problem">{{ a.error }}</span> }</span>
+      <button matIconButton type="button" [disabled]="busy()" (click)="remove(a.handle)" [attr.aria-label]="'Entfernen: ' + a.handle"><mat-icon>close</mat-icon></button></li>
+  }
+</ul>
+<form (ngSubmit)="add()">
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label>{{ texts().label }}</mat-label>
+    <input matInput name="handle" [placeholder]="texts().hint" [ngModel]="handle()" (ngModelChange)="handle.set($event)" autocomplete="off" [attr.data-testid]="id + '-handle'" />
+  </mat-form-field>
+  <button matButton="outlined" type="submit" [disabled]="busy() || !handle().trim()" [attr.data-testid]="id + '-add'" i18n="@@x.addButton">Hinzufügen</button>
+</form>

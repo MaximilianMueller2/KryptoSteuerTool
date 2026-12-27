@@ -1,6 +1,7 @@
 import { AfterViewInit, Component, DestroyRef, ElementRef, computed, effect, inject, input, model, output, signal, viewChild } from '@angular/core';
 import { ChartNavigator } from '../chart-navigator/chart-navigator';
-import { addDays, dateTicks, formatDay, formatNumber, formatUsd, linearTicks, logTicks, thin } from '../scales';
+import { LevelLine, levelTag } from '../level-line/level-line';
+import { addDays, dateTicks, formatDay, formatNumber, formatUsd, linearTicks, logTicks, thin, valueAtPixel } from '../scales';
 import { Span, clampSpan, presetSpan } from '../span';
 import { SpanGestures } from '../span-gestures';
 import { SpanPicker } from '../span-picker/span-picker';
@@ -31,7 +32,7 @@ export type Choice = { days: number | null } | { span: Span };
  */
 @Component({
   selector: 'ks-time-chart',
-  imports: [ChartNavigator, SpanPicker],
+  imports: [ChartNavigator, LevelLine, SpanPicker],
   templateUrl: './time-chart.html',
   styleUrl: './time-chart.scss',
 })
@@ -207,6 +208,23 @@ export class TimeChart implements AfterViewInit {
     });
     const x = this.x(index);
     return { x, rows, title: this.dayLabel(index), note: this.note()?.(index) ?? null, flip: x > this.width() / 2 };
+  });
+
+  /** Betrag auf Höhe des Mauszeigers. */
+  protected readonly level = computed(() => {
+    const [index, y] = [this.gestures.hover(), this.gestures.height()];
+    if (index === null || y === null || y < PAD.top || y > this.bottom()) return null;
+    const [min, max] = this.yDomain();
+    const at = (py: number) => {
+      const t = (this.bottom() - py) / (this.bottom() - PAD.top);
+      return this.log() ? min * (max / min) ** t : min + t * (max - min);
+    };
+    return { x: this.x(index), y, text: this.format()(valueAtPixel(at, y)), flip: this.x(index) > this.width() / 2 };
+  });
+  /** Das Hinweisfeld steht oben, außer am rechten Rand, wo es sonst das Schild mit dem Betrag verdeckt. */
+  protected readonly tipBelow = computed(() => {
+    const l = this.level();
+    return !!l && l.y < this.height() / 2 && levelTag(l.x, l.text, l.flip, this.width()).tight;
   });
 
   /** Ein Wert je Monat (der letzte), neueste zuerst; ohne Datum etwa jeder dreißigste Tag. */

@@ -8,9 +8,12 @@ import { SocialApi, SocialView } from '../../../core/api/social-api';
 import { SocialSetup } from '../social-setup/social-setup';
 
 /** So viele Beiträge stehen da, bevor jemand mehr sehen will. */
-const FIRST = 8;
+const FIRST = 5;
 
-/** Neueste Beiträge ausgewählter Konten auf X. */
+/** Ab so vielen Zeichen zeigt die Liste nur den Anfang; der Rest steht hinter dem Verweis. */
+const LONG = 350;
+
+/** Neueste Beiträge ausgewählter Kanäle auf Telegram und Konten auf X. */
 @Component({
   selector: 'ks-social-feed',
   imports: [DatePipe, MatButtonModule, MatIconModule, SocialSetup],
@@ -24,7 +27,7 @@ export class SocialFeed implements OnInit {
   protected readonly error = signal<string | null>(null);
   protected readonly setup = signal(false);
   protected readonly all = signal(false);
-  protected readonly posts = computed(() => (this.all() ? this.view()!.posts : this.view()!.posts.slice(0, FIRST)));
+  protected readonly posts = computed(() => this.view()!.posts.slice(0, this.all() ? undefined : FIRST).map((p) => ({ ...p, text: p.text.replace(/\n\s*\n/g, '\n'), long: p.text.length > LONG })));
 
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

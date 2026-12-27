@@ -14,13 +14,14 @@ using Testcontainers.PostgreSql;
 
 namespace KryptoSteuer.Api.IntegrationTests;
 
-/// <summary>Beiträge von X über nachgestellte Antworten der offiziellen Schnittstelle.</summary>
+/// <summary>Beiträge von X über nachgestellte Antworten der offiziellen Schnittstelle, von Telegram über nachgebaute Seiten der öffentlichen Vorschau.</summary>
 public sealed class SocialEndpointTests : IAsyncLifetime
 {
     private const string Token = "AAAAtest%3Dtoken";
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
     private readonly FakeX _x = new();
+    private readonly FakeTelegram _telegram = new();
     private readonly Clock _clock = new();
     private WebApplicationFactory<Program> _factory = null!;
     private HttpClient _client = null!;
@@ -64,6 +65,36 @@ public sealed class SocialEndpointTests : IAsyncLifetime
         private static HttpResponseMessage Json(HttpStatusCode status, string body) => new(status) { Content = new StringContent(body, null, "application/json") };
     }
 
+    /// <summary>Baut die Seiten so auf wie t.me am 26.12.2026: 20 Beiträge je Seite, <c>?before=</c> für ältere, Weiterleitung bei unbekannten Kanälen.</summary>
+    private sealed class FakeTelegram : HttpMessageHandler
+    {
+        public Dictionary<string, List<(long Id, DateTimeOffset At, string Html)>> Channels { get; } = new(StringComparer.OrdinalIgnoreCase) { ["WatcherGuru"] = [], ["AshCryptoTG"] = [] };
+        public HttpStatusCode? Failure { get; set; }
+        public List<Uri> Requests { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Requests.Add(request.RequestUri!);
+            if (Failure is { } f) return Task.FromResult(new HttpResponseMessage(f));
+            var name = request.RequestUri!.AbsolutePath.Split('/')[2];
+            if (!Channels.TryGetValue(name, out var posts)) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Found) { Headers = { Location = new("https://t.me/" + name) } });
+            var handle = Channels.Keys.Single(k => k.Equals(name, StringComparison.OrdinalIgnoreCase));
+            var before = HttpUtility.ParseQueryString(request.RequestUri.Query)["before"] is { } b ? long.Parse(b) : long.MaxValue;
+            var page = posts.Where(p => p.Id < before).OrderByDescending(p => p.Id).Take(20).Reverse().Select(p => $"""
+                <div class="tgme_widget_message_wrap js-widget_message_wrap"><div class="tgme_widget_message js-widget_message" data-post="{handle}/{p.Id}">
+                {p.Html}
+                <div class="tgme_widget_message_footer"><a class="tgme_widget_message_date" href="https://t.me/{handle}/{p.Id}"><time datetime="{p.At:yyyy-MM-dd'T'HH:mm:sszzz}" class="time">10:00</time></a></div></div></div>
+                """);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($"""
+                <!DOCTYPE html><html><body><div class="tgme_channel_info"><div class="tgme_channel_info_header_title"><span dir="auto">Kanal {handle}</span></div>
+                <div class="tgme_channel_info_header_username"><a href="https://t.me/{handle}">@{handle}</a></div></div>{string.Concat(page)}</body></html>
+                """, null, "text/html") });
+        }
+    }
+
+    private static string Body(string html) => $"""<div class="tgme_widget_message_text js-message_text" dir="auto">{html}</div>""";
+    private void Channel(string name, long id, double hoursAgo, string html) => _telegram.Channels[name].Add((id, _clock.Now.AddHours(-hoursAgo), html));
+
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();
@@ -71,6 +102,7 @@ public sealed class SocialEndpointTests : IAsyncLifetime
         {
             services.AddSingleton<TimeProvider>(_clock);
             services.AddHttpClient(XSource.ClientName).ConfigurePrimaryHttpMessageHandler(() => _x);
+            services.AddHttpClient(TelegramSource.ClientName).ConfigurePrimaryHttpMessageHandler(() => _telegram);
         }));
         _client = _factory.CreateClient();
     }
@@ -84,6 +116,7 @@ public sealed class SocialEndpointTests : IAsyncLifetime
     private async Task<HttpResponseMessage> SaveKey() => await _client.PutAsJsonAsync("/api/social/key", new { key = Token });
     private async Task<JsonElement> Refresh() => await (await _client.PostAsync("/api/social/refresh", null)).Content.ReadFromJsonAsync<JsonElement>();
     private static string?[] Texts(JsonElement view) => [.. view.GetProperty("posts").EnumerateArray().Select(p => p.GetProperty("text").GetString())];
+    private static JsonElement[] Accounts(JsonElement view, string platform) => [.. view.GetProperty("accounts").EnumerateArray().Where(a => a.GetProperty("platform").GetString() == platform)];
     private void Post(string user, long id, double hoursAgo, string text = "x") => _x.Posts.Add((user, id, _clock.Now.AddHours(-hoursAgo), text));
 
     [Fact]
@@ -102,7 +135,7 @@ public sealed class SocialEndpointTests : IAsyncLifetime
         var refused = await SaveKey();
         refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await refused.Content.ReadAsStringAsync()).Should().Contain("Bearer Token").And.NotContain(Token);
-        (await _client.GetFromJsonAsync<JsonElement>("/api/social")).GetProperty("accounts").GetArrayLength().Should().Be(0);
+        Accounts(await _client.GetFromJsonAsync<JsonElement>("/api/social"), "X").Should().BeEmpty();
 
         _x.Failure = null;
         _x.Users.Remove("kryptowolfger");
@@ -111,7 +144,7 @@ public sealed class SocialEndpointTests : IAsyncLifetime
         var view = await _client.GetFromJsonAsync<JsonElement>("/api/social");
         view.GetRawText().Should().NotContain(Token);
         view.GetProperty("hasKey").GetBoolean().Should().BeTrue();
-        var accounts = view.GetProperty("accounts").EnumerateArray().ToDictionary(a => a.GetProperty("handle").GetString()!, a => a.GetProperty("error").GetString());
+        var accounts = Accounts(view, "X").ToDictionary(a => a.GetProperty("handle").GetString()!, a => a.GetProperty("error").GetString());
         accounts["WatcherGuru"].Should().BeNull();
         accounts["KryptoWolfGER"].Should().Contain("nicht");
         await using var scope = _factory.Services.CreateAsyncScope();
@@ -189,7 +222,7 @@ public sealed class SocialEndpointTests : IAsyncLifetime
         await SaveKey();
         async Task<string> Refused(string handle)
         {
-            var response = await _client.PostAsJsonAsync("/api/social/accounts", new { handle });
+            var response = await _client.PostAsJsonAsync("/api/social/accounts", new { platform = "X", handle });
             response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
             return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString()!;
         }
@@ -197,14 +230,107 @@ public sealed class SocialEndpointTests : IAsyncLifetime
         (await Refused("zwei Worte")).Should().Contain("höchstens 15");
         (await Refused("@watcherguru")).Should().Contain("steht schon");
         (await Refused("gibtsnicht")).Should().Contain("gibt es auf X nicht");
-        (await _client.PostAsJsonAsync("/api/social/accounts", new { handle = "https://x.com/third" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _client.PostAsJsonAsync("/api/social/accounts", new { platform = "X", handle = "https://x.com/third" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         Post("33", 5, 1, "von third");
         Texts(await Refresh()).Should().Equal("von third");
-        (await _client.DeleteAsync("/api/social/accounts/third")).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await _client.DeleteAsync("/api/social/accounts/third")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await _client.DeleteAsync("/api/social/accounts/X/third")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _client.DeleteAsync("/api/social/accounts/X/third")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         Texts(await _client.GetFromJsonAsync<JsonElement>("/api/social")).Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task Telegram_liefert_ohne_Schluessel_reinen_Text_und_kostet_nichts()
+    {
+        Channel("WatcherGuru", 10, 80, Body("zu alt"));
+        Channel("WatcherGuru", 11, 3, Body("""<b>JUST IN:</b> <i class="emoji" style="background-image:url('//telegram.org/x.png')"><b>🇷🇺</b></i> Bank &amp; Co.<br/><br/><a href="https://t.me/WatcherGuru">@WatcherGuru</a>"""));
+        // Mit Bild liegt der Text doppelt verschachtelt.
+        Channel("WatcherGuru", 12, 2, Body(Body("Zweite Meldung")));
+        Channel("WatcherGuru", 13, 1.5, """<a class="tgme_widget_message_photo_wrap"></a>""");
+        Channel("WatcherGuru", 14, 1.2, """<div class="tgme_widget_message_forwarded_from">Von Werbung</div>""" + Body("Weitergeleitet"));
+        Channel("AshCryptoTG", 5, 1, """<div class="tgme_widget_message_text js-message_reply_text">Alter Beitrag</div>""" + Body("Antwort &lt;script&gt;"));
+
+        var view = await Refresh();
+
+        Texts(view).Should().Equal("Antwort <script>", "Zweite Meldung", "JUST IN: 🇷🇺 Bank & Co.");
+        var post = view.GetProperty("posts")[0];
+        (post.GetProperty("platform").GetString(), post.GetProperty("name").GetString(), post.GetProperty("url").GetString()).Should().Be(("Telegram", "Kanal AshCryptoTG", "https://t.me/AshCryptoTG/5"));
+        view.GetProperty("readToday").GetInt32().Should().Be(0);
+        view.GetProperty("hasKey").GetBoolean().Should().BeFalse();
+        _x.Requests.Should().BeEmpty();
+
+        var before = _telegram.Requests.Count;
+        Channel("AshCryptoTG", 6, 0, Body("neu"));
+        await Refresh();
+        _telegram.Requests.Count.Should().Be(before, "höchstens alle 5 Minuten");
+        _clock.Now = _clock.Now.AddMinutes(6);
+        Texts(await Refresh()).Should().HaveCount(4).And.StartWith("neu");
+        _telegram.Requests.Count.Should().Be(before + 2, "die erste Seite reicht bis zum letzten bekannten Beitrag");
+    }
+
+    [Fact]
+    public async Task Telegram_blaettert_zurueck_aber_hoechstens_drei_Seiten()
+    {
+        for (var i = 1; i <= 90; i++) Channel("WatcherGuru", i, 60 - i * 0.5, Body($"Nr. {i}"));
+        Texts(await Refresh()).Should().HaveCount(60).And.StartWith("Nr. 90").And.EndWith("Nr. 31");
+        _telegram.Requests.Count(r => r.AbsolutePath.EndsWith("WatcherGuru", StringComparison.Ordinal)).Should().Be(3);
+    }
+
+    [Fact]
+    public async Task Eine_gestoerte_Plattform_haelt_die_andere_nicht_auf()
+    {
+        await SaveKey();
+        Post("11", 101, 2, "von X");
+        _telegram.Failure = HttpStatusCode.BadGateway;
+        var view = await Refresh();
+        view.GetProperty("error").GetString().Should().Contain("Telegram");
+        Texts(view).Should().Equal("von X");
+
+        _telegram.Failure = null;
+        Channel("WatcherGuru", 7, 1, Body("von Telegram"));
+        _telegram.Channels.Remove("AshCryptoTG");
+        view = await Refresh();
+        view.GetProperty("error").ValueKind.Should().Be(JsonValueKind.Null);
+        Texts(view).Should().Equal("von Telegram", "von X");
+        Accounts(view, "Telegram").Single(a => a.GetProperty("handle").GetString() == "AshCryptoTG").GetProperty("error").GetString().Should().Contain("nicht öffentlich");
+    }
+
+    [Fact]
+    public async Task An_die_KI_gehen_nur_Beitraege_von_X()
+    {
+        await SaveKey();
+        Post("11", 101, 2, "von X");
+        Channel("WatcherGuru", 7, 1, Body("von Telegram"));
+        await Refresh();
+        await using var scope = _factory.Services.CreateAsyncScope();
+        (await scope.ServiceProvider.GetRequiredService<SocialService>().ForAiAsync(default)).Select(p => p.Text).Should().Equal("von X");
+    }
+
+    [Fact]
+    public async Task Kanaele_lassen_sich_hinzufuegen_und_bleiben_entfernt()
+    {
+        _telegram.Channels["Neuer_Kanal"] = [(1, _clock.Now, Body("hallo"))];
+        async Task<HttpResponseMessage> Add(string handle) => await _client.PostAsJsonAsync("/api/social/accounts", new { platform = "Telegram", handle });
+        (await (await Add("@gibtesnicht")).Content.ReadAsStringAsync()).Should().Contain("kein öffentlicher Kanal");
+        (await (await Add("t.me/watcherguru")).Content.ReadAsStringAsync()).Should().Contain("steht schon");
+        (await Add("https://t.me/s/neuer_kanal")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var view = await _client.GetFromJsonAsync<JsonElement>("/api/social");
+        Texts(view).Should().Equal("hallo");
+        Accounts(view, "Telegram").Select(a => a.GetProperty("handle").GetString()).Should().BeEquivalentTo("WatcherGuru", "AshCryptoTG", "Neuer_Kanal");
+
+        (await _client.DeleteAsync("/api/social/accounts/Telegram/WatcherGuru")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await SaveKey();
+        Accounts(await Refresh(), "Telegram").Should().HaveCount(2);
+    }
+
+    [Theory]
+    [InlineData("t.me/WatcherGuru", "WatcherGuru")]
+    [InlineData("https://t.me/s/AshCryptoTG", "AshCryptoTG")]
+    [InlineData("https://t.me/AshCryptoTG/8378", "AshCryptoTG")]
+    [InlineData("@abc", null)]
+    [InlineData("https://t.me/+geheim", null)]
+    [InlineData("https://x.com/WatcherGuru", null)]
+    public void Kanal_wird_aus_jeder_ueblichen_Schreibweise_gelesen(string input, string? expected) => SocialService.Normalize(SocialPlatform.Telegram, input).Should().Be(expected);
 
     [Theory]
     [InlineData("@WatcherGuru", "WatcherGuru")]
@@ -214,5 +340,5 @@ public sealed class SocialEndpointTests : IAsyncLifetime
     [InlineData("a,b", null)]
     [InlineData("", null)]
     [InlineData(null, null)]
-    public void Name_wird_aus_jeder_ueblichen_Schreibweise_gelesen(string? input, string? expected) => SocialService.Normalize(input).Should().Be(expected);
+    public void Name_wird_aus_jeder_ueblichen_Schreibweise_gelesen(string? input, string? expected) => SocialService.Normalize(SocialPlatform.X, input).Should().Be(expected);
 }

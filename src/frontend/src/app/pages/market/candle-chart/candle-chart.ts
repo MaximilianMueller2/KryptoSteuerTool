@@ -2,7 +2,8 @@ import { AfterViewInit, Component, DestroyRef, ElementRef, computed, inject, inp
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { ChartPattern, ChartView, TurnZone } from '../../../core/api/chart-api';
 import { ChartNavigator } from '../../../core/charts/chart-navigator/chart-navigator';
-import { formatNumber, formatPrice, linearTicks } from '../../../core/charts/scales';
+import { LevelLine, levelTag } from '../../../core/charts/level-line/level-line';
+import { formatNumber, formatPrice, linearTicks, valueAtPixel } from '../../../core/charts/scales';
 import { Span, clampSpan } from '../../../core/charts/span';
 import { SpanGestures } from '../../../core/charts/span-gestures';
 import { PATTERNS, isOpen, patternKey } from '../chart-readings';
@@ -33,7 +34,7 @@ const daily = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit
 /** Kerzen mit Struktur, Mustern, Zonen und Signalen. Bedienung wie bei den übrigen Schaubildern. */
 @Component({
   selector: 'ks-candle-chart',
-  imports: [ChartNavigator, MatButtonToggleModule],
+  imports: [ChartNavigator, LevelLine, MatButtonToggleModule],
   templateUrl: './candle-chart.html',
   styleUrl: './candle-chart.scss',
 })
@@ -302,6 +303,20 @@ export class CandleChart implements AfterViewInit {
       rows: [['Open', c.open[index]], ['High', c.high[index]], ['Low', c.low[index]], ['Close', c.close[index]]].map(([name, v]) => ({ name: name as string, value: formatPrice(v as number) })),
       change: `${change >= 0 ? '+' : '−'}${formatNumber(Math.abs(change), 2)} %`,
     };
+  });
+
+  /** Betrag auf Höhe des Mauszeigers, auch rechts vom letzten Kurs. */
+  protected readonly level = computed(() => {
+    const [index, y] = [this.gestures.hover(), this.gestures.height()];
+    if (index === null || y === null || y < PAD.top || y > this.bottom) return null;
+    const [min, max] = this.domain();
+    const at = (py: number) => min + ((this.bottom - py) / (this.bottom - PAD.top)) * (max - min);
+    return { x: this.x(index), y, text: formatPrice(valueAtPixel(at, y)), flip: this.x(index) > this.width() / 2 };
+  });
+  /** Das Hinweisfeld steht oben, außer wo es sonst das Schild mit dem Betrag verdeckt. */
+  protected readonly tipBelow = computed(() => {
+    const l = this.level();
+    return !!l && l.y < HEIGHT / 2 && levelTag(l.x, l.text, l.flip, this.width()).tight;
   });
 
   protected readonly table = computed(() => {

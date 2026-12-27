@@ -333,12 +333,13 @@ internal sealed class SocialAccountConfiguration : IEntityTypeConfiguration<Soci
 {
     public void Configure(EntityTypeBuilder<SocialAccount> b)
     {
-        b.Property(x => x.Handle).HasMaxLength(15);
+        b.Property(x => x.Platform).HasConversion<string>().HasMaxLength(20).HasDefaultValue(SocialPlatform.X);
+        b.Property(x => x.Handle).HasMaxLength(32);
         b.Property(x => x.UserId).HasMaxLength(32);
         b.Property(x => x.Name).HasMaxLength(200);
-        b.Property(x => x.LastPostId).HasMaxLength(32);
+        b.Property(x => x.LastPostId).HasMaxLength(64);
         b.Property(x => x.Error).HasMaxLength(200);
-        b.HasIndex(x => x.Handle).IsUnique();
+        b.HasIndex(x => new { x.Platform, x.Handle }).IsUnique();
     }
 }
 
@@ -346,7 +347,7 @@ internal sealed class SocialPostConfiguration : IEntityTypeConfiguration<SocialP
 {
     public void Configure(EntityTypeBuilder<SocialPost> b)
     {
-        b.Property(x => x.Id).HasMaxLength(32);
+        b.Property(x => x.Id).HasMaxLength(64);
         b.HasIndex(x => x.AtUtc);
         b.HasOne<SocialAccount>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Cascade);
     }

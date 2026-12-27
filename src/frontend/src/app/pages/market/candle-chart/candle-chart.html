@@ -38,8 +38,9 @@
     }
     @if (tip(); as t) { <line class="cross" [attr.x1]="t.x" [attr.x2]="t.x" [attr.y1]="pad.top" [attr.y2]="bottom" /> }
   </svg>
+  @if (level(); as l) { <ks-level-line [level]="l" [from]="pad.left" [to]="width() - pad.right" [width]="width()" /> }
   @if (tip(); as t) {
-    <div class="tip" role="status" [style.left.px]="t.flip ? null : t.x + 12" [style.right.px]="t.flip ? width() - t.x + 12 : null">
+    <div class="tip" role="status" [class.below]="tipBelow()" [style.left.px]="t.flip ? null : t.x + 12" [style.right.px]="t.flip ? width() - t.x + 12 : null">
       <p class="muted">{{ t.title }}</p>
       @for (r of t.rows; track r.name) { <p class="row"><span class="muted">{{ r.name }}</span><strong>{{ r.value }}</strong></p> }
       <p class="row"><span class="muted" i18n="@@ca.change">Veränderung</span><strong>{{ t.change }}</strong></p>

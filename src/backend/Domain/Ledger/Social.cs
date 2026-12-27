@@ -1,11 +1,14 @@
 namespace KryptoSteuer.Domain.Ledger;
 
-/// <summary>Konto auf X, dessen Beiträge die App abruft. Nur Anzeige und Marktanalyse, geht nie in die Steuer ein.</summary>
+public enum SocialPlatform { X, Telegram }
+
+/// <summary>Konto auf X oder öffentlicher Kanal auf Telegram, dessen Beiträge die App abruft. Nur Anzeige und Marktanalyse, geht nie in die Steuer ein.</summary>
 public sealed class SocialAccount
 {
-    /// <summary>Name ohne „@“, in der Schreibweise von X, sobald sie bekannt ist.</summary>
+    public SocialPlatform Platform { get; init; }
+    /// <summary>Name ohne „@“, in der Schreibweise der Plattform, sobald sie bekannt ist.</summary>
     public required string Handle { get; set; }
-    /// <summary>Kennung bei X; <c>null</c>, solange sie noch nicht abgefragt ist.</summary>
+    /// <summary>Kennung bei X; <c>null</c>, solange sie noch nicht abgefragt ist, und immer bei Telegram.</summary>
     public string? UserId { get; set; }
     public string? Name { get; set; }
     public string? LastPostId { get; set; }
@@ -18,14 +21,14 @@ public sealed class SocialAccount
 /// <summary>Abgerufener Beitrag; wird nach 30 Tagen gelöscht.</summary>
 public sealed class SocialPost
 {
-    /// <summary>Kennung bei X.</summary>
+    /// <summary>Kennung bei X, bei Telegram Kanal und Nummer: <c>WatcherGuru/16976</c>.</summary>
     public required string Id { get; init; }
     public required Guid AccountId { get; init; }
     public required DateTimeOffset AtUtc { get; init; }
     public required string Text { get; init; }
 }
 
-/// <summary>Gelesene Beiträge je Tag, denn X rechnet jeden einzeln ab.</summary>
+/// <summary>Gelesene Beiträge von X je Tag, denn X rechnet jeden einzeln ab.</summary>
 public sealed class SocialDay
 {
     public required DateOnly Day { get; init; }
