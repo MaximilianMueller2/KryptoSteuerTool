@@ -192,7 +192,7 @@ Die drei Seiten bauen aufeinander auf: **Lage** (was wirkt gerade?), **Indikator
 Das ist die übliche Lesart eines Werts, keine Vorhersage. „Was bedeutet das?“ erklärt ihn und sagt, wie es Bitcoin früher in ähnlicher Lage erging.
 „Schaubilder anzeigen“ öffnet die Verläufe. Beim ersten Öffnen lädt die App viele Jahre an Daten, das dauert etwa eine Minute. Quellen, Grenzwerte und Rechenweg: `docs/11-markt.md`.
 
-Die **Prognose** hat fünf Ansichten: **Überblick**, **Kursspannen**, **Kaufzonen**, **Einflüsse & KI** und **Charttechnik**. Sie zeigen, wo Tief und Hoch des Zyklus liegen könnten, mit welcher Wahrscheinlichkeit der Kurs in einem Monat bis vier Jahren wo steht und welche Kurse er erreicht. Du kannst mit oder ohne Vierjahreszyklus rechnen lassen. Unter „Charttechnik“ zeigt „Boden oder Top?“ für kurze und lange Zeitebenen, ob sich ein Boden oder ein Hoch abzeichnet und welche Muster gerade laufen, dazu Elliott-Wellen. Bei jeder Methode siehst du, wie oft sie bisher richtig lag.
+Die **Prognose** hat sechs Ansichten: **Überblick**, **Kursspannen**, **Signale**, **Kaufzonen**, **Einflüsse & KI** und **Charttechnik**. Sie zeigen, wo Tief und Hoch des Zyklus liegen könnten, mit welcher Wahrscheinlichkeit der Kurs in einem Monat bis vier Jahren wo steht und welche Kurse er erreicht. Du kannst mit oder ohne Vierjahreszyklus rechnen lassen. Unter „Charttechnik“ zeigt „Boden oder Top?“ für kurze und lange Zeitebenen, ob sich ein Boden oder ein Hoch abzeichnet und welche Muster gerade laufen, dazu Elliott-Wellen. Bei jeder Methode siehst du, wie oft sie bisher richtig lag.
 Oben wählst du den **Coin**: Neben Bitcoin gibt es die Prognose für 18 weitere etablierte Coins. Vierjahreszyklus, KI-Prüfung und einzelne Marktkennzahlen gelten nur für Bitcoin.
 
 **„Wann kaufen, wann verkaufen?“** (Überblick) zeigt Bitcoin als Wochenkerzen mit farbigen Kästen am Tief (kaufen) und am Hoch (verkaufen) des Zyklus: Rot wird am ehesten erreicht, Gelb ist besser, Grün ist der Best Case.
@@ -200,6 +200,8 @@ Die Breite ist der Zeitraum, in dem der Zyklus das Tief oder Hoch erwarten läss
 Die blassen Kästen dahinter sind Bärenmarkt, Übergang und Bullenmarkt des Vierjahreszyklus. „Moving Averages“ blendet deine Linien ein.
 
 **„Was schiebt den Kurs?“** (Einflüsse & KI) zeigt, was die Prognose nach oben oder unten zieht: Bewertung, Trend, Geldpolitik der Fed, Aktienmarkt, Wale, öffentliches Interesse, Fear & Greed und Halving. Das ist in den Spannen schon enthalten.
+**Signale** (nur Bitcoin) hakt ab, welche bewährten Kennzahlen gerade auf einen Boden oder ein Top des Zyklus deuten, und sagt, wie oft der Kurs ein Jahr danach höher stand. Darunter steht, ob gerade viel Geld in Altcoins fließt und was das früher für Bitcoin hieß.
+
 **Kaufzonen** nennt nur Kurse, die gemessen an der Geschichte wirklich günstig waren: rot am ehesten erreichbar, gelb sehr günstig, grün der Best Case. Je Zone siehst du die Chance, dass der Kurs dorthin kommt, und was früher ein Jahr nach dem Kauf herauskam.
 Waren günstige Kurse bei einem Coin früher eine Falle, nennt die App keine Zonen. Unter „Wie tief könnte es zwischendurch gehen?“ stehen Kurse für Limit-Käufe.
 Niemand kennt den künftigen Kurs; die Seite ersetzt keine eigene Entscheidung. Rechenweg: `docs/12-prognose.md`.

@@ -19,6 +19,7 @@
 
   @switch (current()) {
     @case ('ueberblick') {
+      @if (v.signals) { <ks-clear-signals [view]="v.signals" brief /> }
       @if (v.outlook.cycle) { <ks-cycle-stages [view]="v" /> }
       @if (v.coin.symbol === 'BTC' && v.boxes.length) { <ks-price-boxes [view]="v" /> }
       <ng-container [ngTemplateOutlet]="choice" />
@@ -29,6 +30,9 @@
       <ks-price-ranges [model]="model()!" [price]="v.outlook.price" />
       <ks-level-chances [model]="model()!" [price]="v.outlook.price" />
       <ks-forecast-record [view]="v" />
+    }
+    @case ('signale') {
+      @if (v.signals) { <ks-clear-signals [view]="v.signals" /> }
     }
     @case ('kaufen') {
       @if (v.buy) { <ks-buy-zones [view]="v" /> }

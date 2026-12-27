@@ -195,6 +195,10 @@ public sealed class BitcoinEndpointTests : IAsyncLifetime
         view.GetProperty("since").GetString().Should().Be("2010-07-18");
         view.GetProperty("boxes").ValueKind.Should().Be(JsonValueKind.Array);
         view.GetProperty("waves").GetArrayLength().Should().Be(0, "ein gleichmäßiger Anstieg hat keine Wellen");
+        var signals = view.GetProperty("signals").GetProperty("signals").EnumerateArray().ToDictionary(s => s.GetProperty("id").GetString()!);
+        signals.Should().HaveCount(9);
+        signals["200-week"].GetProperty("active").GetBoolean().Should().BeFalse();
+        (signals["rhodl"].GetProperty("kind").GetString(), signals["rhodl"].GetProperty("active").ValueKind).Should().Be(("Top", JsonValueKind.Null), "ohne Marktdaten ist der Stand unbekannt");
     }
 
     [Fact]

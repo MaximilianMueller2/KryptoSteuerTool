@@ -1,0 +1,49 @@
+@if (brief()) {
+  <p class="brief" data-testid="signals-brief"><mat-icon aria-hidden="true">{{ summary().icon }}</mat-icon><span><strong>{{ summary().title }}</strong>&ngsp;{{ summary().text }}&ngsp;<a [routerLink]="[]" [queryParams]="{ ansicht: 'signale' }" queryParamsHandling="merge" i18n="@@sig.link">Signale ansehen</a></span></p>
+} @else {
+  <section class="panel">
+    <h2 i18n="@@sig.title">Boden oder Top des Zyklus?</h2>
+    <p class="today" data-testid="signals-today"><strong>{{ summary().title }}</strong><span class="muted">{{ summary().text }}</span></p>
+    <div class="groups">
+      @for (g of groups(); track g.kind) {
+        <div [class]="'group ' + g.kind.toLowerCase()" [attr.data-testid]="'signals-' + g.kind.toLowerCase()">
+          <h3>{{ g.title }}<span class="count" [class.on]="g.active > 0">{{ g.active }}&ngsp;<ng-container i18n="@@sig.of">von</ng-container>&ngsp;{{ g.all }}</span></h3>
+          <ul>
+            @for (r of g.rows; track r.id) {
+              <li [class.on]="r.active" [attr.data-testid]="'signal-' + r.id">
+                <mat-icon aria-hidden="true">{{ r.active ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+                <div>
+                  <span class="name"><strong>{{ r.name }}</strong><span class="state small">{{ r.state }}</span></span>
+                  <span class="small muted">{{ r.about }}</span>
+                  <span class="small">{{ r.record }}</span>
+                </div>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+    <p class="muted small"><ng-container i18n="@@sig.usual">Zum Vergleich: An einem beliebigen Tag gekauft, stand Bitcoin ein Jahr später je nach Zeitabschnitt in</ng-container>&ngsp;{{ usual() }}&ngsp;<ng-container i18n="@@sig.usualEnd">der Fälle höher.</ng-container></p>
+    <p class="note"><mat-icon inline aria-hidden="true">info</mat-icon><span i18n="@@sig.horizon">Die Signale gelten für etwa ein Jahr. In den ersten Monaten danach fiel der Kurs oft noch weiter.</span></p>
+  </section>
+
+  @if (rotation(); as r) {
+    <section class="panel" data-testid="signals-rotation">
+      <h2 i18n="@@sig.rotation">Fließt Geld in Altcoins?</h2>
+      <p class="today"><strong>@if (r.active) { <ng-container i18n="@@sig.rotationOn">Ja, Altcoins laufen heiß</ng-container> } @else { <ng-container i18n="@@sig.rotationOff">Gerade nicht auffällig</ng-container> }</strong><span class="muted">{{ r.last || r.state }}</span></p>
+      <p i18n="@@sig.rotationIntro">Nach üblicher Lesart wandert Geld erst spät im Zyklus von Bitcoin in Altcoins. Laufen sie viel besser, wäre das also ein Warnzeichen für Bitcoin. So stand Bitcoin ein Jahr später:</p>
+      <ul class="eras">@for (e of r.eras; track e) { <li>{{ e }}</li> }</ul>
+      <p>@if (r.holds) { <ng-container i18n="@@sig.rotationHolds">Die Richtung war in beiden Zeitabschnitten dieselbe. In die Prognose geht das Zeichen trotzdem nicht ein, weil sie dadurch bisher nicht genauer wurde.</ng-container> } @else { <strong i18n="@@sig.rotationTurned">Die Wirkung hat sich umgekehrt.</strong>&ngsp;<ng-container i18n="@@sig.rotationOut">Deshalb zählt das Zeichen weder als Top-Signal noch in der Prognose.</ng-container> }</p>
+      <details class="more">
+        <summary i18n="@@sig.altsTitle">Lohnen sich Altcoins, wenn Bitcoin überhitzt ist?</summary>
+        <p i18n="@@sig.altsText">Früher ja, zuletzt nicht. Stand der MVRV von Bitcoin im oberen Fünftel der letzten vier Jahre, lief ein mittlerer großer Altcoin in den 180 Tagen danach bis 2020 um 16 % besser als Bitcoin, seit 2021 um 18 % schlechter (Rückrechnung mit 13 Coins, Stand 27.12.2026). Untersucht sind nur Coins, die es noch gibt; mit den verschwundenen sähe es schlechter aus.</p>
+      </details>
+    </section>
+  }
+
+  <details class="more">
+    <summary i18n="@@sig.how">Wie verlässlich ist das?</summary>
+    <p i18n="@@sig.howText">Gut 60 Kennzahlen wurden an der Vergangenheit geprüft. Hier stehen nur solche, nach denen der Kurs vor und seit 2019 deutlich häufiger als üblich stieg (Boden) oder fiel (Top). „Sehr hoch“ heißt: höher als an 95 % der Tage in den vier Jahren davor.</p>
+    <p i18n="@@sig.howLimits">Bitcoin hatte erst vier Zyklen, und mehrere Signale entstehen aus derselben Lage. Zehn Phasen sind deshalb keine zehn unabhängigen Belege. In der Prognose zählen die Signale mit, der Fehler sank dadurch nur um 1 bis 2 %. Rund um das Hoch im Oktober 2025 schlug keines der drei Top-Signale an. Keine Anlageempfehlung.</p>
+  </details>
+}
