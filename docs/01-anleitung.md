@@ -48,7 +48,7 @@ Vier Schritte; „Weiter“ und „Zurück“ führen durch, jeder Schritt läss
    Maßgeblich bleibt der Feststellungsbescheid des Finanzamts; weicht er ab, trag seinen Betrag ein. Ein von Hand eingetragener Wert wird nicht überschrieben.
    Darunter ergänzt du fehlende **Kennungen** (Kunden-ID/UID, Depotnummer, Wallet-Adresse), damit das Finanzamt die Konten dir zuordnen kann. Der Reform-Entwurf 2027 (nur Vorschau)
    erscheint erst für Jahre ab 2027.
-4. **Ergebnis:** was in die Steuererklärung kommt, bei mehreren Konten auch je Konto. **Nicht-Krypto-Buchungen** (Wertpapiere, Dividenden, Zinsen, Euro-Ein- und Auszahlungen …)
+4. **Ergebnis:** was in die Steuererklärung kommt. Balken zeigen, wie viel von der Freigrenze verbraucht ist; „Je Konto“ und „Deine Zusatzangaben“ klappst du auf. **Nicht-Krypto-Buchungen** (Wertpapiere, Dividenden, Zinsen, Euro-Ein- und Auszahlungen …)
    stehen zugeklappt darunter: importiert, aber nicht Teil der Krypto-Berechnung. Wertpapiere und Kapitalerträge erklärst du über die Jahressteuerbescheinigung deines Brokers
    (Anlage KAP). **Speichern** legt den Report als festen Stand ab; mit offenen Punkten heißt der Knopf „Als Entwurf speichern“.
 
@@ -81,8 +81,8 @@ neue Buchungen; was schon gespeichert ist, wird übersprungen, auch wenn sich Da
 ein zweites Mal) werden nicht gespeichert. Wird etwas falsch oder gar nicht erkannt, legst du unter
 „Falsch erkannt?“ Konto, Dateityp oder Zeitzone selbst fest; für das allgemeine CSV-Format ist das Konto Pflicht.
 
-Jedes Konto zeigt seinen **Datenbestand**: „Bei Bitget hast du jede Transaktion bis zum …“, „Zuletzt aktualisiert am …“, die Quellen (Dateien mit
-Zeitraum, API-Abrufe) und **„Alle Buchungen (CSV)“** zum Herunterladen. Diese fortlaufende CSV enthält jede Buchung des Kontos aus allen Dateien und
+Jedes Konto zeigt als **Zeitstrahl**, bis wann deine Daten reichen: „Jede Transaktion bis zum …“. Wo Buchungen fehlen, hat der Balken eine Lücke. Ein Klick auf „… Buchungen aus … Dateien“ zeigt den Rest:
+letzte Aktualisierung, die Quellen (Dateien mit Zeitraum, API-Abrufe) und **„Alle Buchungen (CSV)“** zum Herunterladen. Diese fortlaufende CSV enthält jede Buchung des Kontos aus allen Dateien und
 API-Abrufen, chronologisch, ohne Duplikate, mit Herkunft je Zeile; sie wird nicht gespeichert, sondern bei jedem Download aus dem aktuellen Stand erzeugt
 und ist damit nach jedem Import und Sync aktuell.
 
@@ -101,7 +101,7 @@ Lücke nur mit einem CSV-Export, der den Zeitraum enthält. Bei Trade Republic u
 „Lückenlos bis“ ist bei Dateien vorsichtig gerechnet: die letzte Buchung der Datei, weil das Exportdatum nicht in der Datei steht.
 
 Bei Bitget, Bitvavo und Bybit verbindest du dort auch die API („Buchungen automatisch abrufen (API)“ im Konto aufklappen); bei Bitget und Bybit wird die UID dabei als Kennung übernommen. Darunter steht dein
-heutiger Bestand mit Kaufkosten und dem Datum, ab dem ein Verkauf steuerfrei ist. **Löschen** gibt es nur für Konten ohne Buchungen, z. B. ein
+heutiger Bestand: je Coin ein Balken, wie viel davon schon steuerfrei verkauft werden kann und ab wann der Rest. Kaufkosten und Konten stehen aufgeklappt darunter. „Noch Punkte offen“ heißt: Die Menge kann falsch sein, bis du die Punkte geklärt hast. **Löschen** gibt es nur für Konten ohne Buchungen, z. B. ein
 versehentlich doppelt angelegtes Konto.
 
 ## 5. Woher kommen die Dateien?
@@ -154,13 +154,13 @@ Quellen für Zeilenangaben und Hintergründe (Stand Recherche 20.10.2026, bitte 
    Steuern und Versicherungen ein und zeigt, welche Monate noch fehlen. Monate ohne Job antippen. Steht an einem Beleg „Prüfen“, die Beträge einmal vergleichen. Fotos und Scans kann
    die App nicht lesen; dort trägst du die Beträge ein. Offen bleibt nur, was kein Beleg weiß, z. B. Arbeitsweg, Homeoffice und private Ausgaben.
 3. Danach aufklappen, was auf dich zutrifft, z. B. die Jahressteuerbescheinigung deines Brokers. Gespeichert wird von selbst; oben steht die Schätzung.
-4. Unter „Ergebnis“ die Hinweise klären („Klären“ führt zu den offenen Krypto-Punkten und danach zurück), unter „Abgabe“ die Werte in Mein ELSTER kopieren, dort prüfen und absenden.
+4. Unter „Ergebnis“ siehst du als Balken, was du schon gezahlt hast und was die Steuer fürs Jahr ist („So gerechnet“ zeigt die Rechnung). Dort die Hinweise klären („Klären“ führt zu den offenen Krypto-Punkten und danach zurück), unter „Abgabe“ die Werte in Mein ELSTER kopieren, dort prüfen und absenden.
 
 Direkt senden kann die App nicht (siehe `docs/08-steuererklaerung.md`).
 
 ## 9. Markt: Indikatoren
 
-Die Seite zeigt, wo Bitcoin im Zyklus steht: oben Kurs und Zyklus-Barometer, darunter immer eine Ansicht: **Cycle** (Spirale, frühere Zyklen, Monate), **Valuation** (teuer oder günstig?), **Trend**, **Sentiment & Fed**, **Patterns & Structure** (Kerzenchart mit Mustern) und **Liquidations**. Das Menü läuft beim Scrollen oben mit. Alles aktualisiert sich von selbst, solange die Seite offen ist.
+Die Seite zeigt, wo Bitcoin im Zyklus steht: oben Kurs und Zyklus-Barometer, darunter immer eine Ansicht. Der **Überblick** zeigt alle Indikatoren mit ihrer Lesart nebeneinander, ein Klick führt zum Schaubild. Die übrigen: **Cycle** (Spirale, frühere Zyklen, Monate), **Valuation** (teuer oder günstig?), **Trend**, **Sentiment & Fed**, **Patterns & Structure** (Kerzenchart mit Mustern) und **Liquidations**. Das Menü läuft beim Scrollen oben mit. Alles aktualisiert sich von selbst, solange die Seite offen ist.
 „Wie lese ich das?“ erklärt jedes Schaubild. In jedem Schaubild kannst du:
 
 - **filtern:** Klick auf einen Namen in der Legende blendet die Linie aus oder wieder ein.
@@ -192,7 +192,7 @@ Cockpit nichts zu tun. Einzelheiten: `docs/10-cockpit.md`.
 Die drei Seiten bauen aufeinander auf: **Lage** (was wirkt gerade?), **Indikatoren** (was sagen die Charts?), **Prognose** (wohin könnte es gehen?). „Weiter“ am Ende jeder Seite führt zur nächsten.
 
 **Lage** sammelt, was gerade auf Bitcoin wirkt: Käufe großer Anleger, wie viele Bitcoin Wale und Kleinanleger halten, Zinsen und Geldmenge, US-Wirtschaft, Aktienmarkt, Altcoins und Schlagzeilen. Ein Barometer zeigt die Gesamtlage, darunter wählst du einen Bereich; der Punkt davor zeigt, ob er hilft (grün) oder bremst (rot). Dort hat jede Kennzahl ihren Wert und eine Skala: von bearish (links, spricht für fallende Kurse) bis bullish (rechts, spricht für steigende).
-Das ist die übliche Lesart eines Werts, keine Vorhersage. „Was bedeutet das?“ erklärt ihn und sagt, wie es Bitcoin früher in ähnlicher Lage erging.
+Das ist die übliche Lesart eines Werts, keine Vorhersage. Ein Klick auf eine Karte erklärt ihn und sagt, wie es Bitcoin früher in ähnlicher Lage erging.
 „Schaubilder anzeigen“ öffnet die Verläufe. Beim ersten Öffnen lädt die App viele Jahre an Daten, das dauert etwa eine Minute. Quellen, Grenzwerte und Rechenweg: `docs/11-markt.md`.
 
 Die **Prognose** hat sechs Ansichten: **Überblick**, **Zyklus** (nur Bitcoin), **Kursspannen**, **Signale**, **Kaufzonen** und **Einflüsse & KI**. Erklärungen klappst du bei Bedarf auf.
@@ -217,7 +217,7 @@ Beide Rechnungen stehen nebeneinander, und später zeigt die App, wer näher lag
 Solange die Analyse aktuell ist, steht bei der Prognose „KI-Korrektur eingerechnet“. Nach spätestens sieben Tagen, nach einem wichtigen Termin oder einem großen Kurssprung zählt sie nicht mehr; dann gilt nur die Rechnung aus Kursen und Indikatoren.
 Unter „Analyse erneuern“ legst du fest, ob die App beim Öffnen der Seite von selbst eine neue startet.
 
-Unter **Lage** ganz unten zeigt „Aktuelle Meldungen“ die neuesten Beiträge der Telegram-Kanäle Watcher Guru und Ash Crypto, kostenlos und ohne Anmeldung. Über „Kanäle verwalten“ fügst du weitere hinzu oder entfernst sie.
+Unter **Lage** zeigt die Ansicht „Meldungen“ Schlagzeilen und die neuesten Beiträge der Telegram-Kanäle Watcher Guru und Ash Crypto, kostenlos und ohne Anmeldung. Über „Kanäle verwalten“ fügst du weitere hinzu oder entfernst sie.
 Beiträge von X sind zusätzlich möglich; X verlangt dafür einen eigenen Schlüssel und etwa einen halben Cent je Beitrag.
 
 ## 12. Markt: Coins unter der Lupe

@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -18,6 +18,14 @@ export class ReturnResult {
   readonly goTo = output<number>();
 
   protected readonly abs = Math.abs;
+  /** Alle Steuern des Jahres zusammen: was gezahlt wurde, minus Erstattung. */
+  protected readonly due = computed(() => (this.view().estimate ? this.view().estimate!.withheld - this.view().estimate!.refund : 0));
+
+  /** Breite im Vergleich zum größeren der beiden Beträge. */
+  protected share(value: number): number {
+    const max = Math.max(this.view().estimate?.withheld ?? 0, this.due());
+    return max > 0 ? (value / max) * 100 : 0;
+  }
 
   protected tone(c: ReturnCheck): string {
     return c.severity === 'Error' ? 'error' : c.severity === 'Warning' ? 'warn' : 'info';

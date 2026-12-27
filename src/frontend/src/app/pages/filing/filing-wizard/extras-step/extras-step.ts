@@ -36,7 +36,20 @@ export class ExtrasStep {
     return a !== null && Math.abs(round(a.carryInEur) - (Number(this.draft.lossCarry()) || 0)) >= 0.005;
   });
 
+  /** Seltenes steht zugeklappt, außer es zählt: ein Verlust, ein Betrag oder ein vom Bescheid abweichender Wert. */
+  private readonly rare = computed(() => {
+    const d = this.draft;
+    return [d.lossCarry(), d.otherSales(), d.section22Expenses(), this.auto()?.carryInEur].some((v) => !!Number(v)) || d.reform();
+  });
+
+  /** Einmal offen bleibt offen, damit sich beim Leeren eines Feldes nichts schließt. */
+  protected readonly opened = signal(false);
+
   constructor() {
+    effect(() => {
+      if (this.rare()) this.opened.set(true);
+    });
+
     // Bei jedem Wechsel von Jahr oder Regelsatz neu berechnen; ein von Hand eingetragener Wert bleibt stehen.
     effect(() => {
       const request = { year: this.draft.year(), applyReform2027: this.draft.request().applyReform2027 };

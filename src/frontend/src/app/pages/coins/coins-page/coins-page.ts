@@ -19,6 +19,8 @@ import { ScoreCell } from '../score-cell/score-cell';
 
 /** In der Liste genügt ein ruhiger Takt. */
 const PRICES_MS = 10_000;
+/** So viele Coins stehen ohne Auswahl zuerst da; der Rest kommt auf Knopfdruck. */
+const FIRST = 15;
 
 /** Alle Coins mit Steckbrief im Vergleich: filtern, nach eigenen Wünschen sortieren und unter die Lupe nehmen. */
 @Component({
@@ -68,6 +70,12 @@ export class CoinsPage implements OnInit {
         if (!this.cards()!.some((c) => c.symbol === symbol) && (!query || has(symbol)))
           rows.push({ symbol, name: symbol, summary: 'Noch kein Steckbrief. Du siehst die Kurzbeschreibung von CoinGecko.', scores: null, group: '', held: true, price: null, change: null, match: wanted.length ? 0 : null, rank: Infinity, value: value ?? 0 });
     return rows.sort((a, b) => (b.match ?? 0) - (a.match ?? 0) || (show === 'held' ? b.value - a.value : 0) || (a.rank === b.rank ? 0 : a.rank - b.rank) || a.name.localeCompare(b.name));
+  });
+  protected readonly all = signal(false);
+  /** Ohne eigene Auswahl nur die größten; wer filtert oder sucht, bekommt alle Treffer. */
+  protected readonly visible = computed(() => {
+    const chosen = this.filter.show() !== 'all' || this.filter.group() || this.filter.search().trim();
+    return this.all() || chosen ? this.rows() : this.rows().slice(0, FIRST);
   });
   protected readonly lookup = computed(() => {
     const s = this.filter.search().trim().toUpperCase();

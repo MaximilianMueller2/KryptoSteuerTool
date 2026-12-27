@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Überblick bei den Indikatoren:** Alle Indikatoren mit Wert, Skala und Lesart auf einer Seite; ein Klick führt zum Schaubild.
 - **Szenarien mit Pfeilen** in der Prognose, für alle 19 Coins: Primär- und Sekundärszenario nach Elliott mit Zielbereich, Zeitraum, Chance und dem Kurs, ab dem sie hinfällig sind, für Wochen, Monate und Jahre. Die Chancen kommen aus den Verläufen der Prognose;
   im Rückblick traf das Primärszenario etwa so oft ein wie genannt (Monate 66 zu 66 %, Wochen 64 zu 62 %). `scenarios` ersetzt `waves` in `GET /api/forecast/{Kürzel}`.
 - **Genauere Prognose:** Andere Coins folgen jetzt der Bitcoin-Prognose, so stark wie bisher („Mit Bitcoin“); der Fehler im Rückblick sank je nach Zeitraum um 5 bis 17 %. Die Spannen für Bitcoin sind ab sechs Monaten enger und trafen trotzdem noch oft genug.
@@ -27,6 +28,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- **Weniger Text, mehr Bild in der ganzen Anwendung:** Konten zeigen einen Zeitstrahl, der Bestand Balken mit dem steuerfreien Anteil, „Krypto prüfen“ und Steuererklärung Balken für Freigrenze und Steuer, das Cockpit den Anteil je Position.
+  Lage, Indikatoren, Coins und Zusatzangaben sind kürzer; Erklärungen, Rechenwege und Details stehen aufgeklappt an derselben Stelle. Meldungen haben in der Lage eine eigene Ansicht (`?ansicht=meldungen`), der 2-Year MA Multiplier steht unter Valuation.
+- **Ruhigere Diagramme:** Legende, Zeitspanne und Tabelle in einer Leiste, Fläche mit Verlauf und Punkt am letzten Wert. Schaubilder ohne Daten sagen jetzt, ob sie noch laden oder die Quelle ausgefallen ist, statt zu fehlen.
+- **Falscher Bestand ohne Hinweis:** „Dein Bestand heute“ zeigte bei Coins mit offenen Punkten eine zu hohe Menge, ohne es zu sagen. Jetzt steht der Hinweis samt Weg zur Klärung am Coin.
 - Lage, Indikatoren und Prognose zeigen statt einer sehr langen Seite immer eine Ansicht, gewählt über ein Menü, das beim Scrollen oben mitläuft. Kein Inhalt entfällt; die Ansicht steht in der Adresse (`?ansicht=`), Verweise führen direkt dorthin.
   „Weiter“ verbindet Lage, Indikatoren, Prognose und Cockpit. Eine neue Seite beginnt immer oben. Ohne Profil steht „Profil anlegen“ direkt im Hinweis der Steuererklärung.
 - Prognose: Eine aktuelle KI-Analyse geht jetzt in die Spannen ein („Mit KI“), höchstens zur Hälfte und jeden Tag weniger. Ist sie überholt, gilt nur die Rechnung aus Kursen und Indikatoren, und die Seite sagt, warum. Auf Wunsch erneuert die App

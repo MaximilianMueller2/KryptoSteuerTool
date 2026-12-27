@@ -21,12 +21,14 @@ import { SignalList } from '../signal-list/signal-list';
 import { SocialFeed } from '../social-feed/social-feed';
 import { Treasuries } from '../treasuries/treasuries';
 
+/** Beiträge und Schlagzeilen; kein Bereich, sie gehen nicht in die Lage ein. */
+const NEWS: PageView = { id: 'meldungen', label: 'Meldungen' };
 /** So oft fragt die geöffnete Seite nach neuen Daten. */
 const REFRESH_MS = 10 * 60_000;
 /** Solange im Hintergrund geladen wird, erscheint neuer Stand in diesem Abstand. */
 const LOADING_MS = 4_000;
 
-/** Markt-Bereich: Lage in einem Satz, darunter der gewählte Bereich mit Aussagen und Schaubildern, zuletzt die Meldungen. */
+/** Markt-Bereich: Lage in einem Satz, darunter der gewählte Bereich mit Aussagen und Schaubildern oder die Meldungen. */
 @Component({
   selector: 'ks-market-page',
   imports: [FredAccess, Holders, MarketChart, MarketDial, MatButtonModule, MatIconModule, MatProgressBarModule, NewsList, NextPage, RouterLink, SignalList, SocialFeed, ToneScale, Treasuries, ViewTabs],
@@ -50,8 +52,9 @@ export class MarketPage implements OnInit {
     return { ...a, signals, score: value, verdict: value === null ? null : verdict(value), charts: CHARTS.filter((c) => c.area === a.id) };
   }).filter((a) => a.signals.length > 0));
 
-  /** Unter dem Überblick steht immer nur ein Bereich. */
-  protected readonly views = computed<PageView[]>(() => this.areas().map((a) => ({ id: a.id, label: a.title, tone: a.verdict?.tone })));
+  protected readonly NEWS = NEWS;
+  /** Unter dem Überblick steht immer nur ein Bereich, zuletzt die Meldungen. */
+  protected readonly views = computed<PageView[]>(() => [...this.areas().map((a) => ({ id: a.id, label: a.title, tone: a.verdict?.tone })), NEWS]);
   protected readonly current = currentView(() => this.views());
   protected readonly shown = computed(() => this.areas().filter((a) => a.id === this.current()));
 

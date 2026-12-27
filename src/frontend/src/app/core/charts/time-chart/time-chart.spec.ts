@@ -26,6 +26,14 @@ describe('TimeChart', () => {
     await f.whenStable();
   };
 
+  it('zeigt die Zahlen als Tabelle erst auf Knopfdruck', async () => {
+    const f = await open();
+    expect(f.nativeElement.querySelector('table')).toBeNull();
+    el(f, 'table-toggle')!.click();
+    await f.whenStable();
+    expect(f.nativeElement.querySelector('table')).not.toBeNull();
+  });
+
   it('blendet Linien über die Legende aus, aber nie die letzte', async () => {
     const f = await open();
     const [price, average] = f.nativeElement.querySelectorAll('[data-testid="line-toggle"]') as NodeListOf<HTMLButtonElement>;

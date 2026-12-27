@@ -14,6 +14,8 @@ export class ChartCard {
   readonly heading = input.required<string>();
   /** Was das Schaubild gerade sagt. */
   readonly reading = input('');
+  /** Weitere Zahlen dazu; stehen aufklappbar vor der Erklärung. */
+  readonly detail = input('');
   /** Wie man es liest. */
   readonly help = input.required<string>();
   /** Ohne eigene Fläche, wenn das Schaubild schon in einer Karte steht. */

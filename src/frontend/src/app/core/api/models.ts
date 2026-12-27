@@ -357,6 +357,12 @@ export interface Holding {
   lots: number;
   oldestAcquired: string;
   nextTaxFreeFrom: string;
+  /** Teil der Menge, dessen Haltefrist schon vorbei ist. */
+  taxFreeQuantity: number;
+  /** Ab diesem Tag ist alles steuerfrei. */
+  allTaxFreeFrom: string;
+  /** Zu diesem Coin sind Punkte ungeklärt: Menge und Kaufpreis können noch falsch sein. */
+  open: boolean;
 }
 
 export interface ConnectionStatus {

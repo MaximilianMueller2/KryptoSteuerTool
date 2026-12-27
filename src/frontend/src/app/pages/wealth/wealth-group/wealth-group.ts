@@ -34,8 +34,13 @@ export class WealthGroup {
   protected readonly price = signal('');
   protected readonly parsedPrice = computed(() => parseAmount(this.price()));
 
-  private readonly rows = computed(() =>
-    mergeCoins(this.group().positions).map((p) => ({ p, detail: detail(p), date: dateNote(p), gain: gain(p), minor: isMinor(p) })));
+  private readonly rows = computed(() => {
+    const positions = mergeCoins(this.group().positions);
+    const values = positions.map((p) => p.valueEur ?? 0).filter((v) => v > 0);
+    // Balken im Vergleich zur größten Position; bei einer einzigen sagt er nichts.
+    const share = (p: WealthPosition) => (values.length > 1 && p.valueEur !== null && p.valueEur > 0 ? (p.valueEur / Math.max(...values)) * 100 : null);
+    return positions.map((p) => ({ p, detail: detail(p), date: dateNote(p), gain: gain(p), minor: isMinor(p), share: share(p) }));
+  });
   protected readonly main = computed(() => this.rows().filter((r) => !r.minor));
   /** Centbeträge und Positionen ohne bekannte Menge, eingeklappt. */
   protected readonly minor = computed(() => this.rows().filter((r) => r.minor));

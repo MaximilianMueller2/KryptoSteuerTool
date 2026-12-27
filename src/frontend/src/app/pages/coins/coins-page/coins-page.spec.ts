@@ -1,7 +1,7 @@
 import { ComponentFixture } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { el, setup, text } from '../../../testing';
-import { cards } from '../testing';
+import { card, cards, facts } from '../testing';
 import { CoinsPage } from './coins-page';
 
 const wealth = { groups: [{ class: 'Crypto', positions: [{ symbol: 'FTM', coin: 'FTM', valueEur: 10, quantity: 3, name: 'Fantom' }, { symbol: 'XYZ', coin: 'XYZ', valueEur: 2, quantity: 3, name: 'Xyz' }] }] };
@@ -28,6 +28,18 @@ describe('CoinsPage', () => {
     expect(order()).toEqual(['BTC', 'NEU', 'S']);
     expect(text(fixture, 'coin-BTC')).toContain('Was BTC ist.');
     expect(el(fixture, 'coin-BTC')!.getAttribute('href')).toBe('/markt/coins/BTC');
+  });
+
+  it('zeigt ohne Auswahl die 15 größten Coins und den Rest auf Knopfdruck', () => {
+    open(false);
+    http.expectOne('/api/coins').flush(Array.from({ length: 17 }, (_, i) => card(`C${i}`, [1, 1, 1, 1, 1, 1, 1], { facts: facts({ rank: i + 1 }) })));
+    http.expectOne('/api/wealth').flush(wealth);
+    fixture.detectChanges();
+    expect(order().length).toBe(15);
+    expect(text(fixture, 'show-rest')).toContain('Alle 17 Coins zeigen');
+    click('show-rest');
+    expect(order().length).toBe(17);
+    expect(el(fixture, 'show-rest')).toBeNull();
   });
 
   it('sortiert nach dem, was wichtig ist', () => {

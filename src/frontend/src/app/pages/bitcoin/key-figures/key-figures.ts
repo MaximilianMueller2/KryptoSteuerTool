@@ -1,10 +1,10 @@
 import { Component, computed, input, linkedSignal } from '@angular/core';
 import { BitcoinView } from '../../../core/api/bitcoin-api';
 import { LiveBadge } from '../../../core/live/live-badge/live-badge';
-import { daysBetween, formatDay, formatNumber, formatPercent, formatUsd } from '../../../core/charts/scales';
-import { allTimeHigh, fearLabel, gaugeLabel, lastIndex, lastPrice, rainbowBand, strengthLabel, today } from '../bitcoin-readings';
+import { formatNumber, formatPercent, formatUsd } from '../../../core/charts/scales';
+import { gaugeLabel, lastPrice } from '../bitcoin-readings';
 
-/** Die wichtigsten Zahlen auf einen Blick; jede Kachel führt zu ihrem Schaubild. */
+/** Der laufende Kurs und die Gesamtlage im Zyklus. */
 @Component({
   selector: 'ks-key-figures',
   imports: [LiveBadge],
@@ -33,26 +33,4 @@ export class KeyFigures {
     const g = this.view().gauge;
     return g ? { value: Math.round(g.value), label: gaugeLabel(g.value) } : null;
   });
-  protected readonly tiles = computed(() => {
-    const v = this.view();
-    const ath = allTimeHigh(v);
-    const fear = v.fearGreed[v.fearGreed.length - 1];
-    const rate = v.fedRate[v.fedRate.length - 1];
-    const strength = v.lines.strength[lastIndex(v)];
-    const band = rainbowBand(v, lastIndex(v));
-    const halving = v.halvings[v.halvings.length - 1];
-    const tiles = [
-      { label: 'Distance to ATH', value: ath.drop > -0.05 ? 'At ATH' : `−${formatPercent(Math.abs(ath.drop))}`, note: `${formatUsd(ath.price)} am ${formatDay(ath.index === lastIndex(v) ? today(v) : this.day(ath.index))}` },
-      { label: 'Days since Halving', value: formatNumber(daysBetween(halving, today(v))), note: `nächstes etwa ${v.theory.nextHalving.slice(0, 4)}` },
-    ];
-    if (strength !== null && strength !== undefined) tiles.push({ label: 'Momentum', value: strengthLabel(strength), note: 'Kurs zum 155-Day MA' });
-    if (band) tiles.push({ label: 'Rainbow Chart', value: band, note: 'Bewertungsband' });
-    if (fear) tiles.push({ label: 'Fear & Greed', value: formatNumber(fear.value), note: `${fearLabel(fear.value)} · ${formatDay(fear.day)}` });
-    if (rate) tiles.push({ label: 'Fed Funds Rate', value: formatPercent(rate.value, 2), note: 'obere Grenze des Zielbands' });
-    return tiles;
-  });
-
-  private day(index: number): string {
-    return new Date(Date.parse(this.view().start!) + index * 86_400_000).toISOString().slice(0, 10);
-  }
 }

@@ -1,8 +1,13 @@
 :host { display: block; min-width: 0; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 4px; }
+header > * { margin: 0; }
+mat-button-toggle-group { --mat-button-toggle-height: 32px; --mat-button-toggle-label-text-size: 13px; max-width: 100%; }
 .reading { margin: 0 0 16px; max-width: 75ch; }
-.help { margin: 0; max-width: 75ch; color: var(--mat-sys-on-surface-variant); }
-.more { margin-top: 8px; }
+.help { margin: 0 0 8px; max-width: 75ch; color: var(--mat-sys-on-surface-variant); }
+.now { color: var(--mat-sys-on-surface); }
+.more { margin-top: 12px; }
+footer { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 24px; }
+footer [open] { flex-basis: 100%; }
 .source { margin: 12px 0 0; }
 .source a { color: inherit; }
 h3 { margin: 0 0 4px; font: var(--mat-sys-title-medium); }
-.mode { margin-bottom: 16px; max-width: 100%; }

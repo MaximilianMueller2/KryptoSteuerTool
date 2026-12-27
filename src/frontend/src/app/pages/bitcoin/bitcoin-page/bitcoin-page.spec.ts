@@ -18,6 +18,9 @@ describe('BitcoinPage', () => {
     expect(text(fixture, 'btc-price')).toBe('100.000 $');
     expect(text(fixture, 'btc-price-eur')).toBe('85.000 €');
     expect(text(fixture, 'btc-gauge')).toContain('34 von 100 · Cool');
+    expect(text(fixture, 'glance-trend')).toContain('200-Day MA');
+    expect(el(fixture, 'glance-hebel')?.getAttribute('href')).toContain('ansicht=hebel');
+    await showView(fixture, 'zyklus');
     expect(fixture.nativeElement.querySelectorAll('[data-testid="spiral-dot"]').length).toBe(2);
     expect(el(fixture, 'spiral-window')).not.toBeNull();
     expect(text(fixture, 'spiral-now')).toBe('100.000 $');
@@ -27,9 +30,9 @@ describe('BitcoinPage', () => {
     http.expectNone('/api/bitcoin/liquidations');
 
     await showView(fixture, 'bewertung');
-    expect(titles()).toEqual(['Rainbow Chart', 'Bitcoin Balanced Price']);
+    expect(titles()).toEqual(['Rainbow Chart', 'Bitcoin Balanced Price', '2-Year MA Multiplier']);
     await showView(fixture, 'trend');
-    expect(titles()).toEqual(['Moving Averages', 'Bull Market Support Band', '2-Year MA Multiplier', 'Pi Cycle Top']);
+    expect(titles()).toEqual(['Moving Averages', 'Bull Market Support Band', 'Pi Cycle Top']);
     await showView(fixture, 'stimmung');
     expect(titles()).toEqual(['Fear & Greed Index', 'Fed Funds Rate', 'ROI After Fed Rate Moves', 'Fed Balance Sheet']);
     expect(fixture.nativeElement.textContent).toContain('Heute 22 von 100: Extreme Fear.');
@@ -41,7 +44,7 @@ describe('BitcoinPage', () => {
       price: 100000, fromUtc: '', toUtc: '', leverages: [], levels: [{ from: 95000, to: 95500, longUsd: 5e6, shortUsd: 0 }, { from: 104000, to: 104500, longUsd: 0, shortUsd: 9e6 }],
     });
     await fixture.whenStable();
-    expect(text(fixture, 'liquidations')).toContain('104.250 $');
+    expect(text(fixture, 'liquidations')).toContain('4–5 %');
     // Kurs und Kennzahlen bleiben in jeder Ansicht stehen.
     expect(text(fixture, 'btc-price')).toBe('100.000 $');
     expect(el(fixture, 'next-page')?.getAttribute('href')).toBe('/markt/prognose');
@@ -54,6 +57,7 @@ describe('BitcoinPage', () => {
       const fixture = create();
       fixture.detectChanges();
       http.expectOne('/api/bitcoin').flush(bitcoinView());
+      await showView(fixture, 'zyklus');
       vi.advanceTimersByTime(2000);
       const first = http.expectOne('/api/bitcoin/price');
       vi.advanceTimersByTime(10_000);
