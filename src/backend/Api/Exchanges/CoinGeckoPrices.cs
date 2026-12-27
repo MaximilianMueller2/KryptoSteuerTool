@@ -52,7 +52,7 @@ public sealed partial class CoinGeckoPrices(IHttpClientFactory httpClients, Time
         try
         {
             var now = clock.GetUtcNow();
-            var unknown = wanted.Where(s => !_ids.TryGetValue(s, out var i) || (i.Id is null && now >= i.RetryAt)).ToList();
+            var unknown = Unknown(wanted, now);
             await IdentifyAsync(unknown, now, cancellationToken);
             if (unknown.Any(s => _ids[s].Id is not null) || (now - _checkedAt >= CacheTime && wanted.Any(s => _ids[s].Id is not null))) await LoadPricesAsync(now, cancellationToken);
             return wanted.Where(s => _ids[s].Id is { } id && _quotes.TryGetValue(id, out var q) && now - q.At <= MaxStale).ToDictionary(s => s, s => _quotes[_ids[s].Id!].Eur);
@@ -62,6 +62,25 @@ public sealed partial class CoinGeckoPrices(IHttpClientFactory httpClients, Time
             _gate.Release();
         }
     }
+
+    /// <returns>Name des Coins bei CoinGecko oder <c>null</c>, wenn er nicht eindeutig ist.</returns>
+    public async Task<string?> IdOfAsync(string symbol, CancellationToken cancellationToken)
+    {
+        if (!SymbolPattern().IsMatch(symbol)) return null;
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            var now = clock.GetUtcNow();
+            await IdentifyAsync(Unknown([symbol], now), now, cancellationToken);
+            return _ids[symbol].Id;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private List<string> Unknown(IEnumerable<string> symbols, DateTimeOffset now) => [.. symbols.Where(s => !_ids.TryGetValue(s, out var i) || (i.Id is null && now >= i.RetryAt))];
 
     private async Task IdentifyAsync(IReadOnlyList<string> symbols, DateTimeOffset now, CancellationToken cancellationToken)
     {

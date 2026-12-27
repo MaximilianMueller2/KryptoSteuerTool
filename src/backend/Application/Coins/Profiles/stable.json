@@ -1,0 +1,224 @@
+[
+  {
+    "symbol": "USDT",
+    "id": "tether",
+    "name": "Tether",
+    "aliases": [],
+    "group": "stable",
+    "since": 2014,
+    "summary": "Digitaler Dollar: ein USDT soll immer einen US-Dollar wert sein.",
+    "what": "Dollar rund um die Uhr weltweit senden und als sicheren Hafen beim Handeln nutzen. Tether hinterlegt dafür vor allem kurzlaufende US-Staatsanleihen.",
+    "who": "Die Firma Tether mit Sitz in El Salvador, geführt von Paolo Ardoino und eng mit der Börse Bitfinex verbunden.",
+    "vision": "Der Dollar für alle, die keinen Zugang zu einem US-Konto haben.",
+    "world": "In Ländern mit schwacher Währung schützt USDT Ersparnisse und macht Überweisungen günstig.",
+    "now": "Größter Stablecoin der Welt, etwa die Hälfte davon auf Tron. In der EU nehmen Börsen USDT nicht mehr für Kunden an, weil die Zulassung (MiCA) fehlt.",
+    "next": "Neue Regeln in den USA und der EU bevorzugen zugelassene Anbieter. Außerhalb davon wächst USDT weiter.",
+    "improve": "Eine vollständige Prüfung durch eine große Prüfungsgesellschaft und eine EU-Zulassung.",
+    "strengths": [
+      "Überall handelbar, größter Umsatz aller Coins",
+      "Lange bewährt, auch in Krisen",
+      "Sehr günstig zu senden"
+    ],
+    "risks": [
+      "In der EU nicht zugelassen",
+      "Man muss einer Firma und ihren Reserven vertrauen",
+      "Tether kann Guthaben einfrieren"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 5,
+        "why": "Meistgehandelter Coin und Alltagsgeld in vielen Ländern."
+      },
+      {
+        "aspect": "economy",
+        "value": 3,
+        "why": "Tether verdient Milliarden an den Zinsen, wer USDT hält, bekommt davon nichts."
+      },
+      {
+        "aspect": "speed",
+        "value": null,
+        "why": "Hängt vom Netz ab, auf dem die Coins gerade liegen."
+      },
+      {
+        "aspect": "security",
+        "value": 2,
+        "why": "Eine Firma verwahrt alles und kann Guthaben sperren; eine volle Prüfung fehlt."
+      },
+      {
+        "aspect": "uptime",
+        "value": 4,
+        "why": "Der Kurs wich 2018 und 2022 kurz ab und fing sich wieder."
+      },
+      {
+        "aspect": "quantum",
+        "value": null,
+        "why": "Hängt vom Netz ab, auf dem die Coins gerade liegen."
+      },
+      {
+        "aspect": "established",
+        "value": 5,
+        "why": "Seit 2014 am Markt, größter Stablecoin."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Warum USDT in der EU eingeschränkt ist",
+        "url": "https://eco.com/support/en/articles/14796311-why-usdt-is-restricted-in-eu"
+      },
+      {
+        "title": "Anteil von Tron an USDT",
+        "url": "https://crypto.news/tron-q3-2026-usdt-ethereum-stablecoin-supply/"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "USDC",
+    "id": "usd-coin",
+    "name": "USDC",
+    "aliases": [],
+    "group": "stable",
+    "since": 2018,
+    "summary": "Digitaler Dollar mit EU-Zulassung und monatlich offengelegten Reserven.",
+    "what": "Dollar senden, sparen und in vielen Anwendungen nutzen. Hinterlegt mit Bargeld und kurzlaufenden US-Staatsanleihen.",
+    "who": "Die börsennotierte US-Firma Circle, geführt von Jeremy Allaire, eng verbunden mit der Börse Coinbase.",
+    "vision": "Geld, das so einfach durchs Internet fließt wie eine E-Mail.",
+    "world": "Schnelle, nachprüfbare Zahlungen für Unternehmen und Privatleute.",
+    "now": "Zweitgrößter Stablecoin und in der EU zugelassen, deshalb bei europäischen Börsen meist die erste Wahl.",
+    "next": "Circle baut mit Arc ein eigenes Netz für Zahlungen. Banken und Zahlungsdienste planen aber eigene Stablecoins.",
+    "improve": "Weniger Abhängigkeit von einzelnen Banken und vom Vertriebspartner Coinbase.",
+    "strengths": [
+      "In der EU zugelassen (MiCA)",
+      "Offengelegte Reserven, börsennotierter Anbieter",
+      "Auf sehr vielen Netzen nutzbar"
+    ],
+    "risks": [
+      "Circle kann Guthaben einfrieren",
+      "Im März 2023 fiel der Kurs wegen einer Bankpleite kurz auf rund 0,88 $",
+      "Kein Schutz vor einem fallenden Dollar"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 5,
+        "why": "Meistgenutzter zugelassener Stablecoin, auch bei Unternehmen."
+      },
+      {
+        "aspect": "economy",
+        "value": 3,
+        "why": "Circle verdient an den Zinsen, wer USDC hält, bekommt davon meist nichts."
+      },
+      {
+        "aspect": "speed",
+        "value": null,
+        "why": "Hängt vom Netz ab, auf dem die Coins gerade liegen."
+      },
+      {
+        "aspect": "security",
+        "value": 3,
+        "why": "Eine beaufsichtigte Firma verwahrt alles und kann Guthaben sperren."
+      },
+      {
+        "aspect": "uptime",
+        "value": 4,
+        "why": "Wich im März 2023 wenige Tage vom Dollar ab, seither stabil."
+      },
+      {
+        "aspect": "quantum",
+        "value": null,
+        "why": "Hängt vom Netz ab, auf dem die Coins gerade liegen."
+      },
+      {
+        "aspect": "established",
+        "value": 5,
+        "why": "Seit 2018 am Markt, zweitgrößter Stablecoin."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Zugelassene Stablecoins in der EU",
+        "url": "https://eco.com/support/en/articles/15192006-mica-compliant-stablecoins-2026-full-list-with-issuers"
+      },
+      {
+        "title": "Circle zu USDC",
+        "url": "https://www.circle.com/usdc"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "EURC",
+    "id": "euro-coin",
+    "name": "EURC",
+    "aliases": [],
+    "group": "stable",
+    "since": 2022,
+    "summary": "Digitaler Euro einer Firma: ein EURC soll immer einen Euro wert sein.",
+    "what": "Euro rund um die Uhr senden und halten, ohne Wechselkurs zum Dollar. Hinterlegt mit Euro-Guthaben bei Banken in der EU.",
+    "who": "Die US-Firma Circle, ausgegeben über ihre zugelassene Tochter in Frankreich.",
+    "vision": "Den Euro ins Internet bringen, so wie USDC den Dollar.",
+    "world": "Für Menschen in Europa entfällt das Risiko des Dollarkurses.",
+    "now": "Größter Stablecoin in Euro, aber mehr als hundertmal kleiner als USDC.",
+    "next": "Mehr Bedarf entsteht durch EU-Regeln und Zahlungen in Euro. Konkurrenz sind Bankprojekte und der geplante digitale Euro der EZB.",
+    "improve": "Mehr Händler und Anwendungen, die Euro statt Dollar annehmen.",
+    "strengths": [
+      "In der EU zugelassen (MiCA)",
+      "Kein Wechselkursrisiko für Menschen mit Ausgaben in Euro",
+      "Bekannter, beaufsichtigter Anbieter"
+    ],
+    "risks": [
+      "Deutlich weniger Handel als bei Dollar-Coins",
+      "Circle kann Guthaben einfrieren",
+      "Banken und EZB planen eigene digitale Euro"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 3,
+        "why": "Führend bei Euro-Stablecoins, der Markt ist aber noch klein."
+      },
+      {
+        "aspect": "economy",
+        "value": 2,
+        "why": "Circle verdient an Zinsen, wer EURC hält, bekommt davon meist nichts."
+      },
+      {
+        "aspect": "speed",
+        "value": null,
+        "why": "Hängt vom Netz ab, auf dem die Coins gerade liegen."
+      },
+      {
+        "aspect": "security",
+        "value": 3,
+        "why": "Eine beaufsichtigte Firma verwahrt alles und kann Guthaben sperren."
+      },
+      {
+        "aspect": "uptime",
+        "value": 4,
+        "why": "Keine längere Abweichung vom Euro bekannt."
+      },
+      {
+        "aspect": "quantum",
+        "value": null,
+        "why": "Hängt vom Netz ab, auf dem die Coins gerade liegen."
+      },
+      {
+        "aspect": "established",
+        "value": 3,
+        "why": "Seit 2022 am Markt, bei wichtigen Börsen in der EU handelbar."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Zugelassene Stablecoins in der EU",
+        "url": "https://eco.com/support/en/articles/15192006-mica-compliant-stablecoins-2026-full-list-with-issuers"
+      },
+      {
+        "title": "Circle zu EURC",
+        "url": "https://www.circle.com/eurc"
+      }
+    ],
+    "asOf": "2026-12-27"
+  }
+]

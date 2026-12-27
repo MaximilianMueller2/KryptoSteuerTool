@@ -212,6 +212,18 @@ Unter „Analyse erneuern“ legst du fest, ob die App beim Öffnen der Seite vo
 Unter **Lage** ganz unten zeigt „Aktuelle Meldungen“ die neuesten Beiträge der Telegram-Kanäle Watcher Guru und Ash Crypto, kostenlos und ohne Anmeldung. Über „Kanäle verwalten“ fügst du weitere hinzu oder entfernst sie.
 Beiträge von X sind zusätzlich möglich; X verlangt dafür einen eigenen Schlüssel und etwa einen halben Cent je Beitrag.
 
+## 12. Markt: Coins unter der Lupe
+
+„Coins“ erklärt 43 Coins so, dass du sie ohne lange Recherche verstehst. In der Übersicht filterst du nach deinem Bestand, nach Art oder Alter. Unter **„Was ist dir wichtig?“** wählst du z. B. Tempo und Quantenschutz; dann stehen die Coins oben, die dort am stärksten sind.
+
+Ein Tipp auf einen Coin öffnet den Steckbrief mit drei Ansichten:
+
+- **Auf einen Blick**: sieben Einstufungen mit Begründung, Stärken, Risiken und aktuelle Zahlen. „Vergleichen mit“ stellt einen zweiten Coin daneben.
+- **Was steckt dahinter?**: was der Coin kann, wer ihn baut, die Vision und was er für die Welt verbessert.
+- **Heute und morgen**: wie etabliert er ist, wie es weitergehen könnte, was besser werden müsste und woran er scheitern könnte.
+
+Für andere Coins suchst du das Kürzel und siehst die Kurzbeschreibung von CoinGecko. Aus dem Cockpit führt ein Tipp auf den Namen eines Coins zum Steckbrief. Die Einstufungen sind eine Einordnung mit Datum, keine Anlageempfehlung. Maßstab: `docs/15-coins.md`.
+
 ## Wenn etwas nicht stimmt
 
 | Beobachtung | Mögliche Ursache |

@@ -39,6 +39,11 @@ describe('ForecastPage', () => {
     expect(at('no-wave')).toContain('keine Zählung');
   });
 
+  it('verweist auf den Steckbrief des Coins', async () => {
+    await show();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="to-coin"]')?.getAttribute('href')).toBe('/markt/coins/BTC');
+  });
+
   it('nennt das Tief dieses Zyklus, das nächste Hoch und das Tief danach', async () => {
     await show('ueberblick');
     expect(at('stage-current')).toMatch(/Tief dieses Zyklus.*150 \$.*05\.01\.2024.*62 % Chance, dass es das schon war93 % nur nach dem Zyklus, 31 % ohne Zyklus.*unterboten: 90,00 \$ bis 145 \$/);

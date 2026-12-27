@@ -1,0 +1,1459 @@
+[
+  {
+    "symbol": "ETH",
+    "id": "ethereum",
+    "name": "Ethereum",
+    "aliases": [],
+    "group": "platform",
+    "since": 2015,
+    "summary": "Das größte Netz für Programme: Hier laufen Kredite, Tauschbörsen, Stablecoins und mehr.",
+    "what": "Programme (Smart Contracts), die niemand abschalten kann. Darauf bauen Tausende Anwendungen auf. Zusatznetze (Layer 2) machen die Nutzung günstig und schnell.",
+    "who": "Erdacht von Vitalik Buterin, mitgegründet unter anderem von Gavin Wood und Joseph Lubin. Die gemeinnützige Ethereum Foundation koordiniert, viele unabhängige Teams entwickeln.",
+    "vision": "Ein Weltcomputer, auf dem Geld und Verträge ohne Mittelsmann funktionieren.",
+    "world": "Finanzdienste stehen jedem mit Internet offen, und jede Regel lässt sich nachlesen.",
+    "now": "Zweitgrößter Coin, Heimat der meisten Stablecoins und abgebildeten Wertpapiere, mit Börsenfonds in den USA und Europa.",
+    "next": "Das Update Glamsterdam ist für den 26. Januar 2027 geplant. Mit Hegotá sollen 2027 quantensichere Konten folgen. Offen bleibt, ob genug Gebühren im Hauptnetz ankommen.",
+    "improve": "Zusatznetze müssten sich wie ein einziges Netz anfühlen, und Zahlungen sollten schneller endgültig sein.",
+    "strengths": [
+      "Größte Auswahl an Anwendungen und Entwicklern",
+      "Stand seit 2015 nie still, mehrere unabhängige Programme sichern das Netz",
+      "Konkreter Fahrplan gegen Quantencomputer"
+    ],
+    "risks": [
+      "Zusatznetze nehmen dem Hauptnetz Gebühren weg",
+      "Schnellere Netze wie Solana gewinnen Nutzer",
+      "Für Einsteiger noch immer kompliziert"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 5,
+        "why": "Meiste Anwendungen, Stablecoins und Entwickler aller Netze."
+      },
+      {
+        "aspect": "economy",
+        "value": 3,
+        "why": "Rund 15 Mio. $ Gebühren in 30 Tagen (Dezember 2026); ein Teil wird vernichtet, es kommen aber mehr ETH dazu."
+      },
+      {
+        "aspect": "speed",
+        "value": 2,
+        "why": "Nach Sekunden im Block, endgültig erst nach rund 13 Minuten. Zusatznetze sind schneller."
+      },
+      {
+        "aspect": "security",
+        "value": 5,
+        "why": "Hunderttausende Prüfer und mehrere unabhängige Programme."
+      },
+      {
+        "aspect": "uptime",
+        "value": 5,
+        "why": "Stand seit 2015 nie still; 2023 wurden Blöcke zweimal kurz verspätet endgültig."
+      },
+      {
+        "aspect": "quantum",
+        "value": 2,
+        "why": "Umstieg der Konten für 2027 geplant, Ziel ist der Abschluss bis Ende 2027."
+      },
+      {
+        "aspect": "established",
+        "value": 5,
+        "why": "Seit Jahren Nummer zwei nach Bitcoin."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Quantensichere Konten mit Hegotá",
+        "url": "https://blockonomi.com/ethereum-hegota-upgrade-adds-post-quantum-account-migration-as-glamsterdam-date-holds/"
+      },
+      {
+        "title": "Quantenschutz von Ethereum",
+        "url": "https://cryptoquantum.info/chain/eth"
+      },
+      {
+        "title": "Gebühren je Netz (DefiLlama)",
+        "url": "https://defillama.com/fees/chains"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "SOL",
+    "id": "solana",
+    "name": "Solana",
+    "aliases": [],
+    "group": "platform",
+    "since": 2020,
+    "summary": "Sehr schnelles und günstiges Netz für Handel, Zahlungen und Apps.",
+    "what": "Tausende Buchungen pro Sekunde für Bruchteile eines Cents, alles in einem einzigen Netz ohne Zusatznetze. Beliebt für Handel, Stablecoins und Spaß-Coins.",
+    "who": "Gegründet von Anatoly Yakovenko und Raj Gokal, früher bei Qualcomm und in der Gesundheitsbranche. Solana Labs, die Solana Foundation und Firmen wie Jump entwickeln.",
+    "vision": "Ein Finanzmarkt fürs Internet, so schnell wie die Börse.",
+    "world": "Zahlungen und Handel werden so günstig, dass sich auch Kleinstbeträge lohnen.",
+    "now": "Eines der meistgenutzten Netze mit rund 14 Mrd. Buchungen im 3. Quartal 2026 und Börsenfonds in den USA.",
+    "next": "Seit Oktober 2026 sind Zahlungen durch Alpenglow nach rund 0,15 Sekunden endgültig. Als Nächstes kommen ein zweites unabhängiges Programm (Firedancer) in der Breite und der Schutz vor Quantencomputern.",
+    "improve": "Weniger Abhängigkeit von einzelnen großen Rechenzentren und ein Termin für den Quantenschutz.",
+    "strengths": [
+      "In Sekundenbruchteilen endgültig und sehr günstig",
+      "Viele echte Nutzer und hohe Einnahmen der Apps",
+      "Zweites unabhängiges Programm im Einsatz"
+    ],
+    "risks": [
+      "Stand schon siebenmal komplett still, zuletzt Februar 2024",
+      "Ein einzelner Anbieter trug zeitweise rund 27 % der Stimmen",
+      "Ein guter Teil der Nutzung hängt an Spekulation"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 5,
+        "why": "Rund 14 Mrd. Buchungen und 299 Mio. $ App-Einnahmen im 3. Quartal 2026."
+      },
+      {
+        "aspect": "economy",
+        "value": 3,
+        "why": "Steigende Einnahmen (75,7 Mio. $ im 3. Quartal 2026), aber weiterhin mehr neue SOL."
+      },
+      {
+        "aspect": "speed",
+        "value": 5,
+        "why": "Seit Alpenglow in rund 0,15 Sekunden endgültig."
+      },
+      {
+        "aspect": "security",
+        "value": 3,
+        "why": "Rund 2.100 Prüfer, aber viel Gewicht bei wenigen Rechenzentren."
+      },
+      {
+        "aspect": "uptime",
+        "value": 2,
+        "why": "Sieben komplette Ausfälle, der letzte am 6. Februar 2024."
+      },
+      {
+        "aspect": "quantum",
+        "value": 2,
+        "why": "Verfahren (Falcon) gewählt, Umstieg in Stufen, noch ohne Termin."
+      },
+      {
+        "aspect": "established",
+        "value": 5,
+        "why": "Seit Jahren unter den größten Netzen, mit Börsenfonds."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Alpenglow (Solana)",
+        "url": "https://solana.com/upgrades/alpenglow"
+      },
+      {
+        "title": "Alle Ausfälle von Solana",
+        "url": "https://blofin.com/en/academy/education/solana/is-solana-reliable-outage-history"
+      },
+      {
+        "title": "Quantenschutz mit Falcon",
+        "url": "https://coinmarketcap.com/academy/article/solana-prepares-quantum-defense-with-phased-falcon-rollout"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "BNB",
+    "id": "binancecoin",
+    "name": "BNB",
+    "aliases": [],
+    "group": "platform",
+    "since": 2017,
+    "summary": "Coin der größten Börse Binance und Antrieb ihres eigenen Netzes.",
+    "what": "Rabatt auf Gebühren bei Binance und Bezahlmittel auf der BNB Chain, die Programme wie Ethereum ausführt, nur günstiger und schneller.",
+    "who": "Gegründet von Changpeng Zhao mit der Börse Binance. Offiziell führt eine Gemeinschaft das Netz, der Einfluss von Binance ist aber groß.",
+    "vision": "Einfacher und günstiger Zugang zu Krypto-Anwendungen für die breite Masse.",
+    "world": "Günstige Anwendungen für Menschen in Ländern, in denen hohe Gebühren ein Hindernis sind.",
+    "now": "Seit Jahren unter den größten Coins, viele Nutzer vor allem in Asien.",
+    "next": "Jedes Quartal werden Coins vernichtet, bis noch 100 Millionen übrig sind. Der Schutz vor Quantencomputern soll in vier Stufen kommen, ein Testnetz ab Januar 2027.",
+    "improve": "Mehr unabhängige Prüfer und weniger Abhängigkeit von Binance.",
+    "strengths": [
+      "Fester Nutzen durch die größte Börse",
+      "Menge sinkt jedes Quartal",
+      "Schnell und günstig"
+    ],
+    "risks": [
+      "Probleme bei Binance treffen auch BNB",
+      "Nur wenige Dutzend Prüfer",
+      "Aufsichtsbehörden haben Binance weltweit im Blick"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 4,
+        "why": "Viele aktive Nutzer und Anwendungen, vor allem in Asien."
+      },
+      {
+        "aspect": "economy",
+        "value": 4,
+        "why": "Vierteljährliche Vernichtung verringert die Menge, dazu rund 10 Mio. $ Gebühren in 30 Tagen."
+      },
+      {
+        "aspect": "speed",
+        "value": 5,
+        "why": "Blöcke in unter einer Sekunde, endgültig kurz danach."
+      },
+      {
+        "aspect": "security",
+        "value": 2,
+        "why": "Wenige Dutzend Prüfer mit großer Nähe zu Binance."
+      },
+      {
+        "aspect": "uptime",
+        "value": 4,
+        "why": "Im Oktober 2022 nach einem Diebstahl für mehrere Stunden angehalten, seither nichts bekannt."
+      },
+      {
+        "aspect": "quantum",
+        "value": 2,
+        "why": "Fahrplan in vier Stufen, Testnetz ab etwa Januar 2027."
+      },
+      {
+        "aspect": "established",
+        "value": 5,
+        "why": "Seit 2017 dabei und seit Jahren unter den größten."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Fahrplan gegen Quantencomputer",
+        "url": "https://cryptobriefing.com/bnb-chain-post-quantum-security-roadmap/"
+      },
+      {
+        "title": "Angehalten nach Diebstahl 2022",
+        "url": "https://www.theblock.co/post/175437/biance-bnb-chain-is-back-up-after-bridge-exploit"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "TRX",
+    "id": "tron",
+    "name": "TRON",
+    "aliases": [],
+    "group": "platform",
+    "since": 2017,
+    "summary": "Das wichtigste Netz, um digitale Dollar (USDT) zu verschicken.",
+    "what": "Vor allem Stablecoins senden, günstig und schnell. Auch Programme laufen hier, spielen aber eine kleinere Rolle.",
+    "who": "Gegründet von Justin Sun, der bis heute das Gesicht und die prägende Person ist. Offiziell führt eine Gemeinschaft (TRON DAO).",
+    "vision": "Ursprünglich ein freies Internet für Medien, heute das Zahlungsnetz für digitale Dollar.",
+    "world": "Millionen Menschen in Asien, Afrika und Lateinamerika senden darüber Geld nach Hause oder sparen in Dollar.",
+    "now": "Rund die Hälfte aller USDT liegt auf TRON. Kein anderes Netz nimmt mehr Gebühren ein.",
+    "next": "Neue Netze nur für Stablecoins (Plasma, Tempo, Arc) greifen genau dieses Geschäft an. Der Quantenschutz soll im 1. Quartal 2027 kommen.",
+    "improve": "Mehr Unabhängigkeit von einer Person und weniger Abhängigkeit von USDT.",
+    "strengths": [
+      "Klarer Nutzen im Alltag vieler Menschen",
+      "Höchste Gebühreneinnahmen aller Netze",
+      "Menge der TRX sinkt eher, als dass sie steigt"
+    ],
+    "risks": [
+      "Hängt fast vollständig an USDT",
+      "Stark geprägt von einer einzelnen Person",
+      "Neue Stablecoin-Netze sind oft kostenlos"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 5,
+        "why": "Rund die Hälfte aller USDT wird hier gehalten und verschickt."
+      },
+      {
+        "aspect": "economy",
+        "value": 4,
+        "why": "Rund 19 Mio. $ Gebühren in 30 Tagen (Dezember 2026), mehr als jedes andere Netz."
+      },
+      {
+        "aspect": "speed",
+        "value": 3,
+        "why": "Blöcke alle 3 Sekunden, endgültig nach rund einer Minute."
+      },
+      {
+        "aspect": "security",
+        "value": 2,
+        "why": "27 gewählte Prüfer, großer Einfluss von Justin Sun."
+      },
+      {
+        "aspect": "uptime",
+        "value": 4,
+        "why": "Ein bekannter Stillstand von einigen Stunden nach einem Angriff im November 2019."
+      },
+      {
+        "aspect": "quantum",
+        "value": 2,
+        "why": "Läuft im Testnetz, angekündigt fürs 1. Quartal 2027."
+      },
+      {
+        "aspect": "established",
+        "value": 4,
+        "why": "Seit 2017 dabei, unter den zehn größten."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Anteil an USDT",
+        "url": "https://crypto.news/tron-q3-2026-usdt-ethereum-stablecoin-supply/"
+      },
+      {
+        "title": "Stillstand 2019",
+        "url": "https://cryptobriefing.com/tron-mainnet-suffers-attack-brings-block-production-halt/"
+      },
+      {
+        "title": "Gebühren je Netz (DefiLlama)",
+        "url": "https://defillama.com/fees/chains"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "ADA",
+    "id": "cardano",
+    "name": "Cardano",
+    "aliases": [],
+    "group": "platform",
+    "since": 2017,
+    "summary": "Wissenschaftlich entwickeltes Netz, gründlich gebaut, aber wenig genutzt.",
+    "what": "Programme und Zahlungen wie bei Ethereum. Neuerungen werden vorher von Forschenden geprüft. Wer ADA hält, kann ohne Sperrfrist Belohnungen bekommen und mitbestimmen.",
+    "who": "Gegründet von Charles Hoskinson, der auch Ethereum mitgründete. Entwickelt vor allem von der Firma Input Output, dazu Cardano Foundation und Emurgo.",
+    "vision": "Ein verlässliches Finanz- und Identitätssystem, gerade für Länder mit schwachen Institutionen.",
+    "world": "Projekte für digitale Zeugnisse und Ausweise, etwa in Äthiopien, sollten Menschen Nachweise geben. Die Wirkung blieb bisher begrenzt.",
+    "now": "Bekannt und mit treuer Gemeinschaft, aber mit wenigen Anwendungen und wenig Geld im Netz.",
+    "next": "Das Update Leios soll das Netz deutlich schneller machen, ein erster Kandidat fürs Hauptnetz liegt seit Dezember 2026 vor. Danach müssten Nutzer kommen.",
+    "improve": "Deutlich mehr Anwendungen und Stablecoins statt immer neuer Technik.",
+    "strengths": [
+      "Gründlich geforscht und breit verteilt",
+      "Mitbestimmung der Halter ist wirklich umgesetzt",
+      "Belohnungen ohne Sperrfrist"
+    ],
+    "risks": [
+      "Zu wenige Anwendungen und Nutzer",
+      "Entwicklung dauert oft Jahre länger als bei anderen",
+      "Im November 2025 spaltete sich das Netz für Stunden"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 2,
+        "why": "Wenige Anwendungen und wenig Geld im Netz."
+      },
+      {
+        "aspect": "economy",
+        "value": 1,
+        "why": "Sehr kleine Gebühren, Belohnungen kommen aus dem Vorrat neuer ADA."
+      },
+      {
+        "aspect": "speed",
+        "value": 2,
+        "why": "Blöcke alle 20 Sekunden, wirklich sicher erst nach vielen Minuten."
+      },
+      {
+        "aspect": "security",
+        "value": 4,
+        "why": "Tausende Betreiber und geprüfte Verfahren, aber fast alle nutzen dasselbe Programm."
+      },
+      {
+        "aspect": "uptime",
+        "value": 3,
+        "why": "Im November 2025 teilte eine fehlerhafte Buchung das Netz für mehrere Stunden."
+      },
+      {
+        "aspect": "quantum",
+        "value": 1,
+        "why": "Noch kein Verfahren gewählt, erste Pläne wurden im Dezember 2026 vorgestellt."
+      },
+      {
+        "aspect": "established",
+        "value": 4,
+        "why": "Seit 2017 unter den bekannten Coins, stark gefallen."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Kandidat für das Update Leios",
+        "url": "https://primexbt.com/news/cardanos-leios-upgrade-reaches-first-mainnet-release-candidate/"
+      },
+      {
+        "title": "Aufspaltung im November 2025",
+        "url": "https://www.theblock.co/news/ecosystems/2025-11-23-hoskinson-involves-fbi-after-developers-careless-experiment-splits-cardano-blockchain-380056"
+      },
+      {
+        "title": "Quantenschutz von Cardano",
+        "url": "https://cryptoquantum.info/chain/ada"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "AVAX",
+    "id": "avalanche-2",
+    "name": "Avalanche",
+    "aliases": [],
+    "group": "platform",
+    "since": 2020,
+    "summary": "Schnelles Netz, auf dem Firmen und Banken eigene Netze aufbauen können.",
+    "what": "Programme wie bei Ethereum, aber in ein bis zwei Sekunden endgültig. Dazu können Unternehmen eigene, angepasste Netze starten.",
+    "who": "Entwickelt von Ava Labs um den Informatikprofessor Emin Gün Sirer von der Cornell University.",
+    "vision": "Alle Vermögenswerte der Welt digital abbilden, jede Branche auf ihrem eigenen Netz.",
+    "world": "Wertpapiere lassen sich ohne lange Abwicklung handeln und auch in kleinen Teilen kaufen.",
+    "now": "Angesehen bei Institutionen, unter anderem mit einem Fonds von BlackRock. Rund 1,2 Mrd. $ an abgebildeten Werten (September 2026).",
+    "next": "Die NYSE will Avalanche für eine geplante Plattform für digitale Wertpapiere nutzen. Unklar ist, ob das AVAX selbst mehr wert macht.",
+    "improve": "Firmennetze müssten spürbar für AVAX bezahlen, und die Zahl normaler Nutzer müsste wieder steigen.",
+    "strengths": [
+      "In ein bis zwei Sekunden endgültig",
+      "Gute Verbindungen zu großen Finanzhäusern",
+      "Obergrenze von 720 Millionen Stück"
+    ],
+    "risks": [
+      "Einnahmen sind 2026 stark gefallen",
+      "Firmen können das Netz nutzen, ohne viele AVAX zu brauchen",
+      "Viele ähnliche Netze als Konkurrenz"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 3,
+        "why": "Rund 1,2 Mrd. $ abgebildete Werte, die normale Nutzung ging 2026 aber zurück."
+      },
+      {
+        "aspect": "economy",
+        "value": 2,
+        "why": "Belohnungen waren im 3. Quartal 2026 rund 44-mal so hoch wie die vernichteten Gebühren."
+      },
+      {
+        "aspect": "speed",
+        "value": 5,
+        "why": "In ein bis zwei Sekunden endgültig."
+      },
+      {
+        "aspect": "security",
+        "value": 3,
+        "why": "Mehrere Hundert Prüfer, Entwicklung stark bei Ava Labs."
+      },
+      {
+        "aspect": "uptime",
+        "value": 3,
+        "why": "Im Februar 2024 rund fünf Stunden Ausfall."
+      },
+      {
+        "aspect": "quantum",
+        "value": 2,
+        "why": "Machbarkeit im Dezember 2026 gezeigt, noch kein Termin."
+      },
+      {
+        "aspect": "established",
+        "value": 4,
+        "why": "Seit 2020 bekannt, mit Börsenfonds in den USA."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Machbarkeitsnachweis zum Quantenschutz",
+        "url": "https://www.avalanche.com/about/blog/avalanche-publishes-working-proof-of-concept-post-quantum-signature-verification"
+      },
+      {
+        "title": "Lohnt sich das Wachstum für AVAX?",
+        "url": "https://www.binance.com/en/square/post/391765501297743"
+      },
+      {
+        "title": "Ausfall im Februar 2024",
+        "url": "https://blockworks.co/news/avalanche-blockchain-downtime"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "DOT",
+    "id": "polkadot",
+    "name": "Polkadot",
+    "aliases": [],
+    "group": "platform",
+    "since": 2020,
+    "summary": "Verbindet viele eigenständige Netze unter einem gemeinsamen Schutz.",
+    "what": "Projekte bauen ihr eigenes Netz und mieten dafür Sicherheit bei Polkadot. Die Netze können direkt miteinander Daten austauschen.",
+    "who": "Entworfen von Gavin Wood, Mitgründer von Ethereum. Entwickelt von Parity Technologies, begleitet von der Web3 Foundation in der Schweiz.",
+    "vision": "Ein Internet, in dem Nutzer ihre Daten selbst besitzen.",
+    "world": "Neue Netze müssen sich nicht selbst um teure Sicherheit kümmern.",
+    "now": "Technisch angesehen, aber Nutzung und Kurs sind stark gefallen. Viele Projekte sind weitergezogen.",
+    "next": "Seit März 2026 kommen gut halb so viele neue DOT hinzu, und es gibt eine Obergrenze von 2,1 Milliarden. Der große Umbau JAM ist noch nicht im Hauptnetz.",
+    "improve": "Eine klare, einfache Anwendung, für die Menschen gezielt zu Polkadot kommen.",
+    "strengths": [
+      "Starke gemeinsame Sicherheit",
+      "Halter bestimmen vollständig mit",
+      "Neuausgabe wurde mehr als halbiert"
+    ],
+    "risks": [
+      "Kaum Nutzer und wenige Anwendungen",
+      "Schwer zu verstehen",
+      "Der Umbau JAM verzögert sich"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 2,
+        "why": "Viele Netze, aber nur wenige aktive Nutzer."
+      },
+      {
+        "aspect": "economy",
+        "value": 1,
+        "why": "Kaum Einnahmen; die Neuausgabe sinkt, bleibt aber höher."
+      },
+      {
+        "aspect": "speed",
+        "value": 3,
+        "why": "Blöcke alle paar Sekunden, endgültig in rund 20 bis 60 Sekunden."
+      },
+      {
+        "aspect": "security",
+        "value": 4,
+        "why": "Mehrere Hundert gewählte Prüfer schützen alle Netze gemeinsam."
+      },
+      {
+        "aspect": "uptime",
+        "value": 4,
+        "why": "Ein bekannter Stillstand von gut einer Stunde im Mai 2021."
+      },
+      {
+        "aspect": "quantum",
+        "value": 1,
+        "why": "Die Stiftung beschreibt einen Weg, ein Termin fehlt."
+      },
+      {
+        "aspect": "established",
+        "value": 3,
+        "why": "Seit 2020 dabei, aber deutlich zurückgefallen."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Test zu Polkadot (Coin Bureau)",
+        "url": "https://coinbureau.com/review/polkadot-dot"
+      },
+      {
+        "title": "Überblick zu Polkadot",
+        "url": "https://www.cache256.com/ecosystem/polkadot-shared-security-infrastructure/"
+      },
+      {
+        "title": "Quantenschutz im Vergleich",
+        "url": "https://guardian.security/blog/quantum-resistant-crypto-list/"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "NEAR",
+    "id": "near",
+    "name": "NEAR",
+    "aliases": [],
+    "group": "platform",
+    "since": 2020,
+    "summary": "Netz, das Tauschen über viele Blockchains hinweg einfach machen will, auch für KI.",
+    "what": "Mit NEAR Intents sagt man nur, was man haben möchte; Dienstleister suchen den besten Weg über mehrere Netze. Das Netz selbst teilt die Arbeit auf und kann so mitwachsen.",
+    "who": "Gegründet von Illia Polosukhin und Alexander Skidanov. Polosukhin schrieb bei Google an dem Forschungspapier mit, auf dem heutige KI-Modelle beruhen.",
+    "vision": "Künstliche Intelligenz, die dem Nutzer gehört und für ihn handelt.",
+    "world": "Nimmt Nutzern die komplizierte Technik ab und hält persönliche KI-Daten in eigener Hand.",
+    "now": "NEAR Intents tauscht mehrere Milliarden Dollar im Monat. 2026 gehörte NEAR zu den wenigen Coins mit Kursplus.",
+    "next": "Ein kombinierter Quantenschutz für das ganze Netz ist für das 1. Quartal 2027 geplant. Einnahmen aus Intents werden für Rückkäufe genutzt.",
+    "improve": "Rückkäufe müssten die neu ausgegebenen Coins übertreffen.",
+    "strengths": [
+      "Quantensichere Konten schon seit Juli 2026 im Hauptnetz",
+      "Stark wachsender Tausch über viele Netze",
+      "In gut einer Sekunde endgültig"
+    ],
+    "risks": [
+      "Neue Coins übersteigen die Rückkäufe deutlich",
+      "Im Dezember 2026 bremsten Angriffe das Netz",
+      "Dienstleister für Tausch über Netze gibt es viele"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 3,
+        "why": "Rund 4,7 Mrd. $ Tausch in 30 Tagen über Intents, sonst wenige bekannte Apps."
+      },
+      {
+        "aspect": "economy",
+        "value": 3,
+        "why": "Echte Einnahmen und Rückkäufe, die aber unter einem Viertel der Neuausgabe liegen."
+      },
+      {
+        "aspect": "speed",
+        "value": 5,
+        "why": "In gut einer Sekunde endgültig."
+      },
+      {
+        "aspect": "security",
+        "value": 3,
+        "why": "Mehrere Hundert Prüfer, ein Dienst rund um Intents hatte 2026 einen Sicherheitsvorfall."
+      },
+      {
+        "aspect": "uptime",
+        "value": 3,
+        "why": "Nach Angriffen am 19. und 20. Dezember 2026 langsamer; ein voller Stillstand ist nicht bekannt."
+      },
+      {
+        "aspect": "quantum",
+        "value": 4,
+        "why": "Konten lassen sich seit 20. Juli 2026 quantensicher machen, die Prüfer folgen."
+      },
+      {
+        "aspect": "established",
+        "value": 3,
+        "why": "Seit 2020 dabei, zuletzt wieder stark gefragt."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Quantensichere Unterschriften im Hauptnetz",
+        "url": "https://www.prnewswire.com/news-releases/near-protocol-brings-quantum-safe-signing-to-mainnet-302829646.html"
+      },
+      {
+        "title": "Angriffe im Dezember 2026",
+        "url": "https://www.cryptotimes.io/2026/12/21/near-network-slows-amid-reported-dos-attack-emergency-patches-released/"
+      },
+      {
+        "title": "Einnahmen und Neuausgabe",
+        "url": "https://www.sagix.io/near-protocol/"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "SUI",
+    "id": "sui",
+    "name": "Sui",
+    "aliases": [],
+    "group": "platform",
+    "since": 2023,
+    "summary": "Junges, sehr schnelles Netz früherer Facebook-Entwickler für Spiele, Handel und Apps.",
+    "what": "Programme in der sicheren Sprache Move. Unabhängige Buchungen laufen gleichzeitig, deshalb ist das Netz schnell und günstig. Anmelden geht auch mit einem Google-Konto.",
+    "who": "Entwickelt von Mysten Labs, gegründet von Evan Cheng, Sam Blackshear und weiteren, die bei Facebook am Projekt Diem arbeiteten.",
+    "vision": "Digitaler Besitz so einfach wie jede andere App.",
+    "world": "Senkt die Hürde für Einsteiger, weil komplizierte Schlüssel wegfallen können.",
+    "now": "Schnell gewachsen und bei großen Börsen handelbar, 2026 aber durch mehrere Ausfälle belastet.",
+    "next": "Bis Februar 2027 sollen auch die Prüfer quantensicher unterschreiben. Mehr als die Hälfte aller Coins kommt erst noch in Umlauf.",
+    "improve": "Verlässlicher Betrieb über lange Zeit und mehr Abstand der Prüfer vom Gründerteam.",
+    "strengths": [
+      "In unter einer Sekunde endgültig",
+      "Quantensichere Konten seit Dezember 2026 möglich",
+      "Einfach für Einsteiger"
+    ],
+    "risks": [
+      "Fünf Ausfälle in zwei Jahren, drei davon im Mai 2026",
+      "Weniger als die Hälfte der Coins ist im Umlauf",
+      "Prüfer froren 2025 nach einem Diebstahl Guthaben ein"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 3,
+        "why": "Lebendiges Ökosystem für Handel und Spiele, aber noch klein gegenüber Solana."
+      },
+      {
+        "aspect": "economy",
+        "value": 2,
+        "why": "Geringe Einnahmen, dazu laufend neue Coins im Umlauf."
+      },
+      {
+        "aspect": "speed",
+        "value": 5,
+        "why": "Meist in unter einer Sekunde endgültig."
+      },
+      {
+        "aspect": "security",
+        "value": 2,
+        "why": "Gut hundert Prüfer, die nach einem Diebstahl 2025 gemeinsam Guthaben einfroren."
+      },
+      {
+        "aspect": "uptime",
+        "value": 1,
+        "why": "Ausfälle im November 2024, Januar 2026 (rund 6 Stunden) und dreimal Ende Mai 2026."
+      },
+      {
+        "aspect": "quantum",
+        "value": 4,
+        "why": "Konten lassen sich seit Dezember 2026 quantensicher machen, Prüfer folgen bis Februar 2027."
+      },
+      {
+        "aspect": "established",
+        "value": 3,
+        "why": "Seit 2023 am Markt und schnell bekannt geworden."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Ausfälle im Mai 2026 (Sui)",
+        "url": "https://www.sui.io/blog/sui-mainnet-halts-resolved-after-major-upgrade"
+      },
+      {
+        "title": "Quantensichere Unterschriften",
+        "url": "https://coinmarketcap.com/academy/article/sui-post-quantum-ml-dsa-65-signatures-mainnet"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "APT",
+    "id": "aptos",
+    "name": "Aptos",
+    "aliases": [],
+    "group": "platform",
+    "since": 2022,
+    "summary": "Schnelles Netz früherer Facebook-Entwickler, das um Banken und Zahlungen wirbt.",
+    "what": "Programme in der Sprache Move, viele Buchungen gleichzeitig, sehr niedrige Gebühren. Geeignet für Stablecoins und abgebildete Wertpapiere.",
+    "who": "Entwickelt von Aptos Labs, gegründet von Mo Shaikh und Avery Ching nach dem Ende von Facebooks Projekt Diem. Shaikh ist inzwischen ausgeschieden.",
+    "vision": "Ein Netz, über das Geld weltweit so schnell fließt wie Nachrichten.",
+    "world": "Günstige Zahlungen und einfach zugängliche Geldanlagen.",
+    "now": "Vorzeigbare Partner bei Fonds und Stablecoins, aber wenige normale Nutzer und ein starker Kursverlust.",
+    "next": "Entscheidend ist, ob das Geld der Institutionen auch genutzt wird statt nur zu liegen. Weitere Coins kommen in Umlauf.",
+    "improve": "Eigene Anwendungen, die Menschen gezielt zu Aptos bringen.",
+    "strengths": [
+      "In unter einer Sekunde endgültig",
+      "Quantensichere Konten seit Dezember 2026 möglich",
+      "Partner bei großen Vermögensverwaltern"
+    ],
+    "risks": [
+      "Wenig genutzt im Vergleich zu Solana und Sui",
+      "Laufend neue Coins drücken auf den Kurs",
+      "Starke Abhängigkeit von Aptos Labs"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 2,
+        "why": "Viele abgebildete Werte, aber wenig Bewegung und wenige Nutzer."
+      },
+      {
+        "aspect": "economy",
+        "value": 1,
+        "why": "Sehr geringe Gebühren bei weiter wachsender Menge."
+      },
+      {
+        "aspect": "speed",
+        "value": 5,
+        "why": "In unter einer Sekunde endgültig."
+      },
+      {
+        "aspect": "security",
+        "value": 2,
+        "why": "Gut hundert Prüfer, großer Einfluss von Aptos Labs und Stiftung."
+      },
+      {
+        "aspect": "uptime",
+        "value": 4,
+        "why": "Ein bekannter Ausfall: rund fünf Stunden im Oktober 2023."
+      },
+      {
+        "aspect": "quantum",
+        "value": 4,
+        "why": "Freiwillige quantensichere Unterschriften seit Dezember 2026 im Hauptnetz."
+      },
+      {
+        "aspect": "established",
+        "value": 2,
+        "why": "Seit 2022 am Markt, deutlich zurückgefallen."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Quantensichere Unterschriften",
+        "url": "https://coinmarketcap.com/academy/article/aptos-governance-post-quantum-signatures-mainnet"
+      },
+      {
+        "title": "Ausfall im Oktober 2023",
+        "url": "https://www.theblock.co/post/258318/aptos-network-issues-five-hours"
+      },
+      {
+        "title": "Institutionen auf Aptos",
+        "url": "https://www.cache256.com/ecosystem/aptos-move-l1-institutional-infrastructure/"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "HBAR",
+    "id": "hedera-hashgraph",
+    "name": "Hedera",
+    "aliases": [],
+    "group": "platform",
+    "since": 2019,
+    "summary": "Netz für Unternehmen, geführt von einem Rat großer Konzerne.",
+    "what": "Schnelle Buchungen zu festen, winzigen Preisen in Dollar. Technisch keine klassische Blockchain, sondern ein Verfahren namens Hashgraph.",
+    "who": "Erfunden von Leemon Baird, gegründet mit Mance Harmon. Ein Rat aus Firmen wie Google, IBM und Boeing entscheidet und betreibt die Knoten.",
+    "vision": "Die verlässliche Grundlage für Unternehmen, die Blockchain nutzen wollen.",
+    "world": "Nachweise für Lieferketten, CO₂-Zertifikate oder Dokumente, die niemand nachträglich fälschen kann.",
+    "now": "Bekannte Namen im Rat, im Alltag aber wenig sichtbare Nutzung. Mehrere US-Fonds auf HBAR gibt es.",
+    "next": "Quantensichere Schlüssel sind für 2027 geplant. Ob aus Pilotprojekten großer Firmen Dauerbetrieb wird, ist offen.",
+    "improve": "Öffnung für unabhängige Betreiber und Projekte, die über Versuche hinausgehen.",
+    "strengths": [
+      "Namhafte Unternehmen tragen Verantwortung",
+      "Feste, sehr niedrige Kosten",
+      "In wenigen Sekunden endgültig"
+    ],
+    "risks": [
+      "Wenige ausgewählte Betreiber entscheiden alles",
+      "Kaum Einnahmen trotz bekannter Partner",
+      "2023 wurde das Netz nach einem Angriff abgeschaltet"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 2,
+        "why": "Viele Pilotprojekte, wenig sichtbarer Dauerbetrieb."
+      },
+      {
+        "aspect": "economy",
+        "value": 2,
+        "why": "Gebühren sind fest und winzig, Einnahmen entsprechend gering."
+      },
+      {
+        "aspect": "speed",
+        "value": 4,
+        "why": "In 3 bis 5 Sekunden endgültig."
+      },
+      {
+        "aspect": "security",
+        "value": 2,
+        "why": "Nur die Mitglieder des Rats betreiben Knoten."
+      },
+      {
+        "aspect": "uptime",
+        "value": 3,
+        "why": "Im März 2023 nach einem Angriff bewusst vom Netz genommen, rund 29 Stunden bis zur Entwarnung."
+      },
+      {
+        "aspect": "quantum",
+        "value": 2,
+        "why": "Quantensichere Schlüssel für 2027 geplant, noch nichts verfügbar."
+      },
+      {
+        "aspect": "established",
+        "value": 3,
+        "why": "Seit 2019 bekannt und breit handelbar."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Abschaltung im März 2023 (Hedera)",
+        "url": "https://status.hedera.com/incidents/j27rmgv4plcl"
+      },
+      {
+        "title": "Neuigkeiten zu Hedera",
+        "url": "https://coinmarketcap.com/cmc-ai/hedera/latest-updates/"
+      },
+      {
+        "title": "Quantenschutz im Vergleich",
+        "url": "https://guardian.security/blog/quantum-resistant-crypto-list/"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "ALGO",
+    "id": "algorand",
+    "name": "Algorand",
+    "aliases": [],
+    "group": "platform",
+    "since": 2019,
+    "summary": "Technisch starkes Netz aus der Kryptografie-Forschung, Vorreiter beim Quantenschutz.",
+    "what": "Zahlungen und Programme, in rund drei Sekunden endgültig und ohne spätere Änderungen. Wer mitprüfen will, braucht nur einen normalen Rechner.",
+    "who": "Gegründet von Silvio Micali, Professor am MIT und Träger des Turing-Preises. Entwickelt von der Algorand Foundation.",
+    "vision": "Ein schnelles, sicheres Netz ohne Abstriche bei der Unabhängigkeit.",
+    "world": "Genutzt für Hilfszahlungen, digitale Nachweise und günstige Überweisungen.",
+    "now": "Technisch hoch angesehen, aber klein. Bekannte Anwendungen sind selten.",
+    "next": "Bis Ende 2027 soll das ganze Netz quantensicher sein. Das könnte Institutionen überzeugen, muss aber erst zu Nutzung führen.",
+    "improve": "Mehr Anwendungen, mehr Bekanntheit und eine tragfähige Finanzierung der Prüfer.",
+    "strengths": [
+      "Quantensichere Konten seit August 2026 im Hauptnetz",
+      "Nach eigenen Angaben seit 2019 ohne Stillstand",
+      "Gegründet von einem führenden Kryptografen"
+    ],
+    "risks": [
+      "Wenig Nutzer und Einnahmen",
+      "Stiftung trägt einen großen Teil der Kosten",
+      "Aufmerksamkeit liegt meist bei anderen Netzen"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 2,
+        "why": "Einzelne Projekte bei Zahlungen und Nachweisen, insgesamt wenig Betrieb."
+      },
+      {
+        "aspect": "economy",
+        "value": 1,
+        "why": "Sehr geringe Einnahmen, die Stiftung bezahlt Prüfer mit."
+      },
+      {
+        "aspect": "speed",
+        "value": 4,
+        "why": "In rund 3 Sekunden endgültig."
+      },
+      {
+        "aspect": "security",
+        "value": 3,
+        "why": "Jeder kann mitprüfen; wichtige Vermittlungsknoten und viele Coins lagen lange bei der Stiftung."
+      },
+      {
+        "aspect": "uptime",
+        "value": 5,
+        "why": "Nach eigenen Angaben seit dem Start 2019 ohne Stillstand."
+      },
+      {
+        "aspect": "quantum",
+        "value": 4,
+        "why": "Quantensichere Konten (Falcon-1024) seit August 2026, das ganze Netz bis Ende 2027."
+      },
+      {
+        "aspect": "established",
+        "value": 3,
+        "why": "Seit 2019 am Markt, bei großen Börsen handelbar."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Fragen zum Quantenschutz (Algorand)",
+        "url": "https://algorand.co/learn/post-quantum-security-frequently-asked-questions"
+      },
+      {
+        "title": "Fahrplan zum Quantenschutz",
+        "url": "https://algorand.co/blog/algorand-post-quantum-cryptography-roadmap"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "ICP",
+    "id": "internet-computer",
+    "name": "Internet Computer",
+    "aliases": [],
+    "group": "platform",
+    "since": 2021,
+    "summary": "Will ganze Webseiten und Apps ohne Amazon oder Google betreiben.",
+    "what": "Anwendungen laufen samt Webseite und Daten vollständig im Netz. Mit Caffeine lassen sich Apps per KI in normaler Sprache bauen. Nutzer zahlen keine Gebühren, das tun die Betreiber der Apps.",
+    "who": "Gegründet von Dominic Williams. Entwickelt von der DFINITY Foundation in Zürich mit vielen Forschenden.",
+    "vision": "Ein Internet, das keinem Konzern gehört und sich nicht abschalten lässt.",
+    "world": "Apps und Daten wären unabhängig von wenigen großen Cloud-Anbietern.",
+    "now": "Technisch einzigartig, aber wenig genutzt. Der Kurs liegt rund 99 % unter dem Höchststand von 2021.",
+    "next": "Die Neuausgabe soll bis Ende 2026 von 9,7 auf 2,9 % im Jahr sinken. Hoffnung liegt auf Apps, die eine KI baut.",
+    "improve": "Bekannte Anwendungen, die zeigen, warum man auf klassische Server verzichten sollte.",
+    "strengths": [
+      "Ganze Apps laufen im Netz, nicht nur die Buchungen",
+      "Großes Forschungsteam",
+      "Erste Teilnetze sind quantensicher verschlüsselt"
+    ],
+    "risks": [
+      "Kaum bekannte Anwendungen",
+      "Geprüfte Betreiber statt offener Teilnahme",
+      "Vertrauen litt unter dem Absturz nach dem Start"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 2,
+        "why": "Einige eigene Apps, insgesamt wenige Nutzer."
+      },
+      {
+        "aspect": "economy",
+        "value": 2,
+        "why": "Für Rechenzeit werden ICP vernichtet, es kommen aber mehr neue hinzu."
+      },
+      {
+        "aspect": "speed",
+        "value": 4,
+        "why": "In ein bis zwei Sekunden endgültig."
+      },
+      {
+        "aspect": "security",
+        "value": 3,
+        "why": "Rund 1.000 Rechner geprüfter Betreiber, starke Stellung der Stiftung."
+      },
+      {
+        "aspect": "uptime",
+        "value": null,
+        "why": "Nicht eingestuft: Dazu liegt keine belastbare Quelle vor."
+      },
+      {
+        "aspect": "quantum",
+        "value": 3,
+        "why": "Zwei Teilnetze nutzen quantensichere Verschlüsselung, normale Konten noch nicht."
+      },
+      {
+        "aspect": "established",
+        "value": 3,
+        "why": "Seit 2021 bekannt, aber stark gefallen."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Teilnetze mit Quantenschutz",
+        "url": "https://cryptobriefing.com/dfinity-icp-subnets-post-quantum-encryption/"
+      },
+      {
+        "title": "Analyse zu Internet Computer",
+        "url": "https://coinstats.app/ai/a/investment-analysis-internet-computer"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "GRAM",
+    "id": "the-open-network",
+    "name": "Gram (früher Toncoin)",
+    "aliases": [
+      "TON"
+    ],
+    "group": "platform",
+    "since": 2021,
+    "summary": "Der Coin im Messenger Telegram, bis Juni 2026 als Toncoin (TON) bekannt.",
+    "what": "Senden, bezahlen und Mini-Apps nutzen direkt in Telegram. Telegram rechnet damit unter anderem Werbung und Zusatzdienste ab.",
+    "who": "Entworfen von Nikolai und Pawel Durow für Telegram, nach einem Verbot in den USA von Freiwilligen fortgeführt. Seit Mai 2026 führt Telegram das Netz wieder selbst an.",
+    "vision": "Krypto für alle, die Telegram ohnehin schon nutzen.",
+    "world": "Hunderte Millionen Menschen könnten Geld so einfach senden wie eine Nachricht.",
+    "now": "Umbenannt im Verhältnis 1:1 am 15. Juni 2026, das Netz heißt weiter TON. Rund 56 Millionen aktivierte Wallets, die Begeisterung für Spiele in Telegram hat aber nachgelassen.",
+    "next": "Telegram kann viele Nutzer bringen. Im Gegenzug hängt alles an einem Unternehmen und seinem Gründer.",
+    "improve": "Mehr dauerhafte Anwendungen statt kurzer Spiele-Wellen und mehr Unabhängigkeit von Telegram.",
+    "strengths": [
+      "Zugang zu einem der größten Messenger",
+      "Einfach zu bedienen",
+      "Technisch auf sehr viele Nutzer ausgelegt"
+    ],
+    "risks": [
+      "Vollständige Abhängigkeit von Telegram",
+      "Seit 2024 laufen in Frankreich Ermittlungen gegen den Gründer",
+      "2024 legte eine einzige Coin-Verteilung das Netz lahm"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 3,
+        "why": "Zahlungen und Mini-Apps in Telegram, Aktivität schwankt stark."
+      },
+      {
+        "aspect": "economy",
+        "value": 2,
+        "why": "Telegram nutzt den Coin für Werbung, die Gebühren im Netz sind klein."
+      },
+      {
+        "aspect": "speed",
+        "value": 4,
+        "why": "In wenigen Sekunden endgültig."
+      },
+      {
+        "aspect": "security",
+        "value": 2,
+        "why": "Fast 400 Prüfer, doch Telegram ist der größte und bestimmt die Richtung."
+      },
+      {
+        "aspect": "uptime",
+        "value": 2,
+        "why": "Zwei Ausfälle von mehreren Stunden Ende August 2024."
+      },
+      {
+        "aspect": "quantum",
+        "value": 2,
+        "why": "Wallets sollen quantensichere Ersatzschlüssel bekommen, das Unterschreiben damit ist ohne Termin."
+      },
+      {
+        "aspect": "established",
+        "value": 3,
+        "why": "Seit 2021 am Markt, breit handelbar, 2026 stark gefallen."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Umbenennung in Gram",
+        "url": "https://crypto.news/what-is-gram-the-complete-guide-to-the-toncoin-rebrand/"
+      },
+      {
+        "title": "Telegram übernimmt die Führung",
+        "url": "https://www.gate.com/blog/ton-governance-restructuring-telegram-validator-control-and-what-it-means-for-the-network"
+      },
+      {
+        "title": "Ausfall im August 2024",
+        "url": "https://www.theblock.co/post/313367/ton-blockchain-now-down-six-hours"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "S",
+    "id": "sonic-3",
+    "name": "Sonic (früher Fantom)",
+    "aliases": [
+      "FTM"
+    ],
+    "group": "platform",
+    "since": 2019,
+    "summary": "Nachfolger von Fantom: sehr schnelles Netz mitten in einer Vertrauenskrise.",
+    "what": "Programme wie bei Ethereum, in unter einer Sekunde endgültig. Entwickler bekommen einen großen Teil der Gebühren ihrer App. Alte FTM wurden 1:1 in S getauscht.",
+    "who": "Aufgebaut von Michael Kong und Andre Cronje. Beide verließen im Juni 2026 den Vorstand, seitdem führt Matt Visser.",
+    "vision": "Das schnellste Netz für Finanzanwendungen, bei dem Entwickler fair mitverdienen.",
+    "world": "Beteiligt Entwickler direkt an den Gebühren statt sie auf Fördergeld warten zu lassen.",
+    "now": "Stark geschrumpft. Eine Prüfung ergab 2026, dass es 48 % mehr Coins gab als angekündigt.",
+    "next": "Neue Coins von Hand wurden gestoppt und im Dezember 2026 rund 92 Millionen S vernichtet. Ob das Vertrauen zurückkommt, ist offen.",
+    "improve": "Dauerhaft offene Zahlen zur Menge und neue Anwendungen mit echten Nutzern.",
+    "strengths": [
+      "Technisch sehr schnell",
+      "Entwickler verdienen an den Gebühren mit",
+      "Neue Führung räumt sichtbar auf"
+    ],
+    "risks": [
+      "Vertrauen beschädigt, weil viel mehr Coins im Umlauf waren als gesagt",
+      "Bekannte Köpfe sind gegangen",
+      "Nutzer und Kapital sind stark geschrumpft"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 2,
+        "why": "Einige Finanz-Apps, Nutzung stark rückläufig."
+      },
+      {
+        "aspect": "economy",
+        "value": 1,
+        "why": "Geringe Einnahmen und zuvor nicht angekündigte neue Coins."
+      },
+      {
+        "aspect": "speed",
+        "value": 5,
+        "why": "In unter einer Sekunde endgültig."
+      },
+      {
+        "aspect": "security",
+        "value": 2,
+        "why": "Wenige Dutzend Prüfer; die Stiftung konnte Coins von Hand erzeugen."
+      },
+      {
+        "aspect": "uptime",
+        "value": null,
+        "why": "Nicht eingestuft: Dazu liegt keine belastbare Quelle vor."
+      },
+      {
+        "aspect": "quantum",
+        "value": null,
+        "why": "Nicht eingestuft: Dazu liegt keine belastbare Quelle vor."
+      },
+      {
+        "aspect": "established",
+        "value": 2,
+        "why": "Als Fantom seit 2019 bekannt, heute klein."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Prüfung der Coin-Menge",
+        "url": "https://insidebitcoins.com/news/sonic-s-token-supply-48-percent-higher-audit"
+      },
+      {
+        "title": "Keine neuen Coins von Hand mehr",
+        "url": "https://www.cryptotimes.io/2026/09/22/sonic-cancels-all-manual-s-token-mints-and-orders-independent-audit/"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "SUPRA",
+    "id": "supra",
+    "name": "Supra",
+    "aliases": [],
+    "group": "platform",
+    "since": 2024,
+    "summary": "Junges Netz, das Kursdaten, Automatik und Programme in einem vereinen will.",
+    "what": "Was anderswo mehrere Projekte liefern, ist hier eingebaut: Kursdaten, Zufallszahlen, Verbindungen zu anderen Netzen und Programme, die von selbst starten. Das nennt Supra AutoFi.",
+    "who": "Gegründet von Joshua Tobkin und Jon Jones, mit einem Forschungsteam um Aniket Kate von der Purdue University.",
+    "vision": "Finanzanwendungen, die ohne Anstoß von außen von selbst arbeiten.",
+    "world": "Eingebaute Daten und Automatik könnten Anwendungen sicherer und günstiger machen.",
+    "now": "Bisher kaum genutzt: Anfang 2026 lagen nur rund 2 Mio. $ im Netz. Der Kurs ist seit dem Start fast vollständig eingebrochen.",
+    "next": "Das Team setzt auf automatische Finanzanwendungen und KI (SupraOS). Laufend kommen viele weitere Coins in Umlauf.",
+    "improve": "Anwendungen mit echten Nutzern und unabhängige Belege für die versprochene Geschwindigkeit.",
+    "strengths": [
+      "Durchdachtes Konzept aus einem Guss",
+      "Forschungsstarkes Team"
+    ],
+    "risks": [
+      "Fast keine Nutzung trotz großer Versprechen",
+      "Noch rund die Hälfte der Coins kommt erst in Umlauf",
+      "Kaum an großen Börsen handelbar"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 1,
+        "why": "Rund 2 Mio. $ eingelegte Werte (Anfang 2026)."
+      },
+      {
+        "aspect": "economy",
+        "value": 1,
+        "why": "Keine nennenswerten Einnahmen, viele neue Coins."
+      },
+      {
+        "aspect": "speed",
+        "value": 4,
+        "why": "Laut Anbieter in rund einer Sekunde endgültig; 500.000 Buchungen pro Sekunde sind nur ein Laborwert."
+      },
+      {
+        "aspect": "security",
+        "value": 2,
+        "why": "Jung und noch stark vom Team abhängig."
+      },
+      {
+        "aspect": "uptime",
+        "value": null,
+        "why": "Nicht eingestuft: Dazu liegt keine belastbare Quelle vor."
+      },
+      {
+        "aspect": "quantum",
+        "value": null,
+        "why": "Nicht eingestuft: Dazu liegt keine belastbare Quelle vor."
+      },
+      {
+        "aspect": "established",
+        "value": 1,
+        "why": "Seit Ende 2024 am Markt und sehr klein."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Konzept AutoFi (Supra)",
+        "url": "https://supra.com/documents/Supra-AutoFi-Whitepaper.pdf"
+      },
+      {
+        "title": "Test zu Supra",
+        "url": "https://ourcryptotalk.com/crypto-review/supra-supra-review"
+      },
+      {
+        "title": "Zeitplan neuer Coins",
+        "url": "https://app.tokenomics.com/tokenomics/supra/unlocks"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "MON",
+    "id": "monad",
+    "name": "Monad",
+    "aliases": [],
+    "group": "platform",
+    "since": 2025,
+    "summary": "Neues Netz: Programme von Ethereum laufen unverändert, nur viel schneller.",
+    "what": "Entwickler übernehmen ihre Ethereum-Anwendungen ohne Änderung. Buchungen laufen gleichzeitig, das Ziel sind 10.000 pro Sekunde.",
+    "who": "Gegründet von Keone Hon, James Hunsaker und Eunice Giarta, früher beim Hochfrequenzhändler Jump Trading. Finanziert mit weit über 200 Mio. $.",
+    "vision": "Die Vielfalt von Ethereum mit der Geschwindigkeit moderner Börsen.",
+    "world": "Günstigere Finanzanwendungen, ohne dass Entwickler alles neu lernen müssen.",
+    "now": "Seit November 2025 in Betrieb, nach einem Jahr rund 0,75 Mrd. $ an eingelegten Werten, überwiegend in bekannten Kredit-Apps.",
+    "next": "Im November 2026 wurden sehr viele Coins von Team und Geldgebern frei, weitere folgen monatlich. Eigene, neue Anwendungen fehlen noch.",
+    "improve": "Eigene Anwendungen, die es nur auf Monad gibt, und spürbare Einnahmen.",
+    "strengths": [
+      "Sehr schnell und zu Ethereum passend",
+      "Erfahrenes Team mit viel Kapital",
+      "Guter Start bei eingelegten Werten"
+    ],
+    "risks": [
+      "Rund drei Viertel der Coins sind noch nicht im Umlauf",
+      "Kaum Einnahmen bisher",
+      "Viele Konkurrenten mit demselben Versprechen"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 3,
+        "why": "Rund 0,75 Mrd. $ eingelegt, vor allem in bekannten Kredit-Apps anderer Netze."
+      },
+      {
+        "aspect": "economy",
+        "value": 1,
+        "why": "Kaum Einnahmen und sehr viele Coins, die noch frei werden."
+      },
+      {
+        "aspect": "speed",
+        "value": 5,
+        "why": "In unter einer Sekunde endgültig."
+      },
+      {
+        "aspect": "security",
+        "value": 3,
+        "why": "Offenes Netz mit vielen Prüfern, 13 % der Stimmen lagen bei einem einzigen Hoster."
+      },
+      {
+        "aspect": "uptime",
+        "value": 4,
+        "why": "Kein Stillstand bekannt, aber erst ein Jahr in Betrieb."
+      },
+      {
+        "aspect": "quantum",
+        "value": null,
+        "why": "Nicht eingestuft: Dazu liegt keine belastbare Quelle vor."
+      },
+      {
+        "aspect": "established",
+        "value": 2,
+        "why": "Erst seit November 2025 am Markt."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Ein Jahr Monad",
+        "url": "https://www.kucoin.com/news/insight/MON/6b0683759f9fb00007f745fb"
+      },
+      {
+        "title": "Menge und Zeitplan (Monad)",
+        "url": "https://www.monad.xyz/announcements/mon-tokenomics-overview"
+      },
+      {
+        "title": "Große Freigabe im November 2026",
+        "url": "https://cryptoticker.io/en/monad-mon-unlock-lock-up-expiry/"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "CC",
+    "id": "canton-network",
+    "name": "Canton",
+    "aliases": [],
+    "group": "platform",
+    "since": 2024,
+    "summary": "Netz für Banken und Börsen, auf dem Geschäfte vertraulich bleiben.",
+    "what": "Finanzhäuser wickeln Wertpapiere, Sicherheiten und Zahlungen direkt miteinander ab. Jeder sieht nur, was ihn betrifft, anders als bei öffentlichen Netzen.",
+    "who": "Entwickelt von Digital Asset, geführt von Yuval Rooz. Beteiligt sind unter anderem Goldman Sachs, BNP Paribas und der US-Verwahrer DTCC.",
+    "vision": "Die gemeinsame Abwicklung für die Finanzmärkte der Welt.",
+    "world": "Wertpapiere und Geld wechseln gleichzeitig und rund um die Uhr den Besitzer, das senkt Kosten und Risiken.",
+    "now": "Im Juli 2026 liefen erste echte Geschäfte der DTCC über Canton. Damit ist es das Netz mit den größten Namen der Finanzwelt.",
+    "next": "Weitere Wertpapiere sollen folgen. Je mehr Betrieb, desto mehr CC werden für Gebühren vernichtet.",
+    "improve": "Mehr Offenheit: Wer das Netz mitbetreiben darf, wird bisher ausgewählt.",
+    "strengths": [
+      "Echter Betrieb mit großen Finanzhäusern",
+      "Gebühren vernichten CC",
+      "Vertraulichkeit ist eingebaut"
+    ],
+    "risks": [
+      "Kein offenes Netz, Zulassung durch wenige",
+      "Banken könnten eigene Lösungen vorziehen",
+      "Für Außenstehende schwer nachprüfbar"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 4,
+        "why": "Erste echte Wertpapiergeschäfte der DTCC seit Juli 2026."
+      },
+      {
+        "aspect": "economy",
+        "value": 4,
+        "why": "Im September 2026 wurden rund 70 % der neu ausgegebenen Coins über Gebühren wieder vernichtet."
+      },
+      {
+        "aspect": "speed",
+        "value": 4,
+        "why": "Geschäfte sind in wenigen Sekunden abgeschlossen."
+      },
+      {
+        "aspect": "security",
+        "value": 2,
+        "why": "Ausgewählte Betreiber, wenig Einblick von außen."
+      },
+      {
+        "aspect": "uptime",
+        "value": null,
+        "why": "Nicht eingestuft: Dazu liegt keine belastbare Quelle vor."
+      },
+      {
+        "aspect": "quantum",
+        "value": null,
+        "why": "Nicht eingestuft: Eine Übersicht nennt freiwilligen Schutz, das ließ sich nicht bestätigen."
+      },
+      {
+        "aspect": "established",
+        "value": 3,
+        "why": "Jung, aber mit sehr großen Partnern."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Erste Geschäfte der DTCC",
+        "url": "https://www.bullrunners.com/blog/dtcc-canton-tokenization-root-wallet/"
+      },
+      {
+        "title": "DTCC setzt auf mehrere Netze",
+        "url": "https://en.coin-turk.com/dtcc-tokenization-excludes-xrp-ledger-focuses-on-solana-stellar-canton/"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "NIGHT",
+    "id": "midnight-3",
+    "name": "Midnight",
+    "aliases": [],
+    "group": "platform",
+    "since": 2025,
+    "summary": "Partnernetz von Cardano für Anwendungen, die Daten geheim halten.",
+    "what": "Etwas beweisen, ohne es zu zeigen: zum Beispiel volljährig zu sein, ohne das Geburtsdatum zu nennen. Wer NIGHT hält, erzeugt laufend DUST, womit Buchungen bezahlt werden.",
+    "who": "Entwickelt von Shielded Technologies, einer Tochter der Firma Input Output um Charles Hoskinson, begleitet von der Midnight Foundation.",
+    "vision": "Datenschutz, der sich mit Gesetzen verträgt.",
+    "world": "Firmen könnten Vorschriften nachweisen, ohne Kundendaten offenzulegen.",
+    "now": "Hauptnetz seit März 2026, anfangs von ausgewählten Partnern betrieben. Seit Oktober 2026 darf jeder Programme veröffentlichen.",
+    "next": "Als Nächstes sollen mehr unabhängige Betreiber dazukommen. Entscheidend sind erste Anwendungen, die wirklich genutzt werden.",
+    "improve": "Anwendungen mit Nutzern und ein offener Betrieb des Netzes.",
+    "strengths": [
+      "Datenschutz und Regeln werden zusammen gedacht",
+      "Gut finanziertes, erfahrenes Team",
+      "Buchungen kosten keine NIGHT"
+    ],
+    "risks": [
+      "Noch kaum Anwendungen",
+      "Betrieb liegt bei wenigen Partnern",
+      "Andere Projekte bieten ähnlichen Datenschutz"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 1,
+        "why": "Nutzung steht noch ganz am Anfang."
+      },
+      {
+        "aspect": "economy",
+        "value": 1,
+        "why": "Noch keine nennenswerten Einnahmen."
+      },
+      {
+        "aspect": "speed",
+        "value": null,
+        "why": "Nicht eingestuft: Dazu liegt keine belastbare Quelle vor."
+      },
+      {
+        "aspect": "security",
+        "value": 2,
+        "why": "Bisher von ausgewählten Partnern betrieben."
+      },
+      {
+        "aspect": "uptime",
+        "value": null,
+        "why": "Nicht eingestuft: Dazu liegt keine belastbare Quelle vor."
+      },
+      {
+        "aspect": "quantum",
+        "value": null,
+        "why": "Nicht eingestuft: Dazu liegt keine belastbare Quelle vor."
+      },
+      {
+        "aspect": "established",
+        "value": 2,
+        "why": "Coin seit Dezember 2025, bekannt durch Cardano."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Offen für eigene Programme",
+        "url": "https://coinalertnews.com/news/2026/10/02/midnight-permissionless-smart-contracts"
+      },
+      {
+        "title": "Was ist Midnight? (Coin Bureau)",
+        "url": "https://coinbureau.com/education/what-is-midnight-network-cardano"
+      }
+    ],
+    "asOf": "2026-12-27"
+  }
+]

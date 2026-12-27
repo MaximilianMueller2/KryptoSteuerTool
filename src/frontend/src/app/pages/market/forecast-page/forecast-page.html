@@ -11,6 +11,7 @@
     </mat-select>
   </mat-form-field>
 </header>
+<a class="to-coin" matButton [routerLink]="['/markt/coins', symbol()]" data-testid="to-coin"><mat-icon>manage_search</mat-icon>Was steckt hinter {{ name() }}?</a>
 
 @if (view(); as v) {
   <ks-view-tabs [views]="views()" [current]="current()" />
@@ -54,7 +55,7 @@
       </section>
     }
   }
-  <ks-next-page link="/cockpit" label="Cockpit" i18n-label="@@next.cockpit" about="Was du selbst besitzt und wie es sich entwickelt" i18n-about="@@next.cockpitAbout" />
+  <ks-next-page link="/markt/coins" label="Coins unter der Lupe" i18n-label="@@next.coinsLabel" about="Was ein Coin kann, wer dahintersteckt und woran er scheitern könnte" i18n-about="@@next.coinsAbout" />
 
   <ng-template #choice>
     @if (models().length > 1) {

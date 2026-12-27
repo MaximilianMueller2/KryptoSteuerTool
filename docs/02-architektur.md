@@ -89,7 +89,7 @@ Aufbau von `src/frontend/src/app`:
 core/api/       HTTP-Dienste und Modelle (KsApi, HealthApi)
 core/stores/    gemeinsamer Zustand (Übersicht, Börsen-Abruf)
 core/navigation/ Bereiche und Seiten (areas.ts), Ansichten einer Seite (current-view.ts, view-tabs), Weiter-Verweis (next-page)
-pages/<bereich>/<seite>/     home, wealth (Cockpit), bitcoin (Indikatoren), market (Lage mit Beiträgen von X, Prognose mit KI), accounts, filing (Krypto prüfen, Krypto-Report), tax-return, health
+pages/<bereich>/<seite>/     home, wealth (Cockpit), bitcoin (Indikatoren), market (Lage mit Beiträgen von X, Prognose mit KI), coins (Steckbriefe), accounts, filing (Krypto prüfen, Krypto-Report), tax-return, health
 ```
 
 - Jede Komponente hat einen eigenen Ordner mit `.ts`, `.html` und `.scss`; Vorlagen und Stile stehen nie im TypeScript. Teile einer Seite liegen als Unterordner bei ihr.

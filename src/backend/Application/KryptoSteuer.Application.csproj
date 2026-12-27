@@ -15,5 +15,6 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Charting/study.json" />
+    <EmbeddedResource Include="Coins/Profiles/*.json" />
   </ItemGroup>
 </Project>
