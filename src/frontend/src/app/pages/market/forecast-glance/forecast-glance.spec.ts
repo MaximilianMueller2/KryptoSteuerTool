@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { el, text } from '../../../testing';
 import { ForecastView } from '../../../core/api/forecast-api';
-import { forecastView } from '../testing';
+import { coinView, forecastView, grindOf } from '../testing';
 import { ForecastGlance } from './forecast-glance';
 
 describe('ForecastGlance', () => {
@@ -32,5 +32,14 @@ describe('ForecastGlance', () => {
     expect(el(f, 'glance-zyklus')).toBeNull();
     expect(el(f, 'glance-signale')).toBeNull();
     expect(text(f, 'glance-kaufen')).toContain('keine verlässliche');
+  });
+
+  it('warnt vor zermürbenden Phasen', async () => {
+    const f = await open(coinView());
+    expect(plain(text(f, 'glance-grind'))).toMatch(/64 % Chance.*Solana fiele dann meist um 28 %/);
+    expect(el(f, 'glance-grind')!.getAttribute('href')).toContain('ansicht=zyklus');
+    f.componentRef.setInput('view', coinView({ grind: grindOf({ phase: 'Correction', fromHigh: -0.21 }) }));
+    await f.whenStable();
+    expect(plain(text(f, 'glance-grind'))).toMatch(/läuft.*21 % unter seinem Hoch/);
   });
 });

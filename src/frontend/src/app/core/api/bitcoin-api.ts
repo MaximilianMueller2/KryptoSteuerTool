@@ -61,11 +61,6 @@ export class BitcoinApi {
     return this.http.get<BitcoinView>('/api/bitcoin');
   }
 
-  /** Wochenkerzen seit 2010; `null`, solange keine Kurse gespeichert sind. */
-  candles(): Observable<WeekCandles | null> {
-    return this.http.get<WeekCandles | null>('/api/bitcoin/candles');
-  }
-
   /** Lädt fällige Marktdaten nach und liefert den neuen Stand. */
   refresh(): Observable<BitcoinView> {
     return this.http.post<BitcoinView>('/api/bitcoin/refresh', {});

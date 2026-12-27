@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import type { AiProviderId } from './ai-api';
+import type { WeekCandles } from './bitcoin-api';
 
 /** Spannen je Tag ab heute (Index 0 = heute), in USD. */
 export interface OutlookBands { p10: number[]; p25: number[]; p50: number[]; p75: number[]; p90: number[] }
@@ -69,9 +70,18 @@ export interface SignalEra { from: number; phases: number; upShare: number; chan
 export interface ClearSignal { id: SignalId; kind: 'Bottom' | 'Top' | 'Watch'; active: boolean | null; since: string | null; last: string | null; eras: SignalEra[]; holds: boolean }
 export interface ClearSignals { signals: ClearSignal[] }
 
+/** Bitcoins großer Trend: Anstieg, Korrektur ab 15 % unter dem Hoch, Bärenmarkt ab 45 %. */
+export type TrendPhase = 'Rise' | 'Correction' | 'Bear';
+/** Korrektur von Bitcoin im Bullenmarkt, bis er sein Hoch wieder überbot. `bitcoin`, `coin`: tiefster Stand, `coinAfter`: Stand des Coins am Ende, alles gegenüber dem Beginn. `open`: läuft noch. */
+export interface GrindSpell { from: string; to: string; open: boolean; bitcoin: number; coin: number; coinAfter: number }
+/** Nächste solche Phase nach den Verläufen: Chance auf einen Beginn binnen `within` Tagen; tiefster Stand des Coins und Dauer in Tagen, je Viertel, Mitte, Dreiviertel. */
+export interface GrindAhead { chance: number; within: number; coin: number[]; days: number[] }
+/** `phase` seit `since`, `fromHigh`: Abstand von Bitcoin zum Hoch. */
+export interface GrindView { phase: TrendPhase; since: string; fromHigh: number; past: GrindSpell[]; next: GrindAhead | null }
+
 export interface ForecastCoin { symbol: string; name: string }
 /** `since`: seit diesem Tag sind Kurse bekannt; `closes` beginnt erst bei `start`. */
-export interface ForecastView { /** Das Backend rechnet gerade mit neuen Kursen; dies ist der letzte Stand. */ refreshing?: boolean; coin: ForecastCoin; start: string; closes: number[]; halvings: string[]; since: string; outlook: Outlook; buy: BuyView | null; boxes: PriceBox[]; /** Nur bei Bitcoin und nur, wenn es eine Analyse gibt. */ ai?: AiBlend | null; /** Nur bei Bitcoin. */ signals?: ClearSignals | null; }
+export interface ForecastView { /** Das Backend rechnet gerade mit neuen Kursen; dies ist der letzte Stand. */ refreshing?: boolean; coin: ForecastCoin; start: string; closes: number[]; halvings: string[]; since: string; outlook: Outlook; buy: BuyView | null; boxes: PriceBox[]; /** Nur bei Bitcoin und nur, wenn es eine Analyse gibt. */ ai?: AiBlend | null; /** Nur bei Bitcoin. */ signals?: ClearSignals | null; /** Zermürbende Phasen; nicht bei Bitcoin. */ grind?: GrindView | null }
 
 @Injectable({ providedIn: 'root' })
 export class ForecastApi {
@@ -84,5 +94,10 @@ export class ForecastApi {
   /** `null`, solange zu wenige Kurse gespeichert sind. */
   view(symbol: string): Observable<ForecastView | null> {
     return this.http.get<ForecastView | null>(`/api/forecast/${symbol}`);
+  }
+
+  /** Wochenkerzen, Bitcoin seit 2010, andere Coins seit 2017; `null`, solange keine Kurse gespeichert sind. */
+  candles(symbol: string): Observable<WeekCandles | null> {
+    return this.http.get<WeekCandles | null>(`/api/forecast/${symbol}/candles`);
   }
 }

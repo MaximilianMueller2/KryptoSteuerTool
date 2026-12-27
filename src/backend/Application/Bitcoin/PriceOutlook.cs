@@ -61,6 +61,10 @@ public sealed record OutlookResult(DateOnly Day, double Price, IReadOnlyList<Out
     /// <summary>Um wie viel der Coin sich bewegt, wenn Bitcoin sich um 1 bewegt; <c>null</c> bei Bitcoin selbst.</summary>
     public double? Beta { get; init; }
 
+    /// <summary>Zermürbende Phasen, in denen Bitcoin im Bullenmarkt korrigiert; nur bei Coins, die Bitcoin folgen.</summary>
+    [JsonIgnore]
+    public GrindView? Grind { get; init; }
+
     /// <summary>Elliott-Zählungen mit den Szenarien danach, für Wochen, Monate und Jahre.</summary>
     public IReadOnlyList<ScenarioView> Scenarios { get; init; } = [];
 
@@ -174,7 +178,8 @@ public static class PriceOutlook
             if (lead?.Follow(logs, start, now, Runs, Length) is not { } follow)
                 return new(day, price, [free], null, null, dips) { Reached = reached, History = history, Scenarios = WaveScenarios.Today(closes, start, walk, history.Scenarios), Corrected = c => Correct(walk, free, c) };
             var led = Model(OutlookModel.Lead, follow.Paths, price, levels, history.Compared.Mix, [new(OutlookModel.Lead, null, [.. HorizonDays.Select(h => Math.Exp(follow.Middle[h - 1]) - 1)])]);
-            return new(day, price, [led, free], null, history.Compared.Comparison, dips) { Reached = reached, History = history, Beta = follow.Beta, Scenarios = WaveScenarios.Today(closes, start, follow.Paths, history.Scenarios) };
+            var cycleOf = LedCycle.Build(closes, logs, start, lead, follow, walk);
+            return new(day, price, [led, free], cycleOf?.View, history.Compared.Comparison, dips) { Reached = reached, History = history, Beta = follow.Beta, Boxes = cycleOf?.Boxes ?? [], Grind = GrindPhases.Build(logs, start, lead, follow), Scenarios = WaveScenarios.Today(closes, start, follow.Paths, history.Scenarios) };
         }
 
         var (cycle, plans) = Cycles(model, logs, now, Runs, Length, random);
@@ -204,13 +209,17 @@ public static class PriceOutlook
         IEnumerable<PriceBox> Boxes(CycleStage s, (DateOnly Start, DateOnly End) window, bool current)
         {
             (double From, double To)[] ranges = s.IsTop ? [(s.P10, s.P25), (s.P25, s.P50), (s.P50, s.P75)] : [(s.P75, s.P90), (s.P50, s.P75), (s.P25, s.P50)];
-            foreach (var (from, to) in ranges.Where(r => r.From < r.To))
-            {
-                var level = s.IsTop ? from : to;
-                var (chance, touched) = Meets(closes, start, mix, level, window, s.IsTop);
-                yield return new(s.IsTop, from, to, chance, window.Start, window.End, touched, current && touched is null ? Share(mix, p => Touches(p, 365, Math.Log(level / price), s.IsTop)) : null);
-            }
+            foreach (var (from, to) in ranges.Where(r => r.From < r.To)) yield return Box(closes, start, mix, s.IsTop, from, to, window, current);
         }
+    }
+
+    /// <summary>Bereich mit der Chance, dass der Kurs seinen näheren Rand im Zeitraum erreicht.</summary>
+    /// <param name="current">Der Zyklus sucht diesen Wendepunkt gerade; er kann auch später kommen als erwartet.</param>
+    internal static PriceBox Box(IReadOnlyList<double> closes, DateOnly start, float[][] paths, bool isTop, double from, double to, (DateOnly Start, DateOnly End) window, bool current)
+    {
+        var level = isTop ? from : to;
+        var (chance, touched) = Meets(closes, start, paths, level, window, isTop);
+        return new(isTop, from, to, chance, window.Start, window.End, touched, current && touched is null ? Share(paths, p => Touches(p, 365, Math.Log(level / closes[^1]), isTop)) : null);
     }
 
     /// <summary>Ob und wann der Kurs ein Niveau in einem Zeitraum erreicht hat, sonst die Chance, dass es bis zu dessen Ende noch geschieht.</summary>
@@ -269,7 +278,7 @@ public static class PriceOutlook
 
     private static double Share(float[][] paths, Func<float[], bool> test) => paths.Count(test) / (double)paths.Length;
 
-    private static bool Touches(float[] path, int days, double level, bool above, int skip = 0)
+    internal static bool Touches(float[] path, int days, double level, bool above, int skip = 0)
     {
         // Verläufe mit Zyklus halten einen Wendepunkt genau ein; Rundungsreste zählen nicht als Überschreiten.
         const double rest = 1e-5;

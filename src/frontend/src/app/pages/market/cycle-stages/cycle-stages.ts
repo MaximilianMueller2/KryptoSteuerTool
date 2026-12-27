@@ -6,7 +6,7 @@ import { chance, horizonName, move, roughUsd } from '../forecast-readings';
 
 const word = (isTop: boolean) => (isTop ? 'Hoch' : 'Tief');
 
-/** Die nächsten drei Wendepunkte des Vierjahreszyklus als Karten: der gerade gesuchte und die beiden danach. */
+/** Die nächsten Wendepunkte des Vierjahreszyklus als Karten: der gerade gesuchte und die danach, bei Bitcoin zwei, bei anderen Coins einer. */
 @Component({
   selector: 'ks-cycle-stages',
   imports: [MatIconModule],
@@ -16,6 +16,7 @@ const word = (isTop: boolean) => (isTop ? 'Hoch' : 'Tief');
 export class CycleStages {
   readonly view = input.required<ForecastView>();
 
+  protected readonly follows = computed(() => this.view().coin.symbol !== 'BTC');
   private readonly cycle = computed(() => this.view().outlook.cycle!);
 
   protected readonly current = computed(() => {
@@ -33,12 +34,12 @@ export class CycleStages {
     const card = (s: CycleStage, title: string, from: number, since: string) => ({
       title, top: s.isTop, price: roughUsd(s.p50), move: `${move(s.p50, from)} ${since}`, range: `${roughUsd(s.p10)} bis ${roughUsd(s.p90)}`, when: `${formatMonth(s.from)} bis ${formatMonth(s.to)}`,
     });
-    return [card(first, `Nächstes ${word(first.isTop)}`, price, 'gegenüber heute'), card(second, `${word(second.isTop)} danach`, first.p50, `nach dem ${word(first.isTop)}`)];
+    return [...(first ? [card(first, `Nächstes ${word(first.isTop)}`, price, 'gegenüber heute')] : []), ...(second ? [card(second, `${word(second.isTop)} danach`, first.p50, `nach dem ${word(first.isTop)}`)] : [])];
   });
 
   /** Chance auf ein neues Allzeithoch im längsten Zeitraum. */
   protected readonly newHigh = computed(() => {
-    const mix = this.view().outlook.models.find((m) => m.id === 'mix')!;
+    const mix = this.view().outlook.models[0];
     const high = mix.levels.find((l) => l.isHigh);
     return high && high.reached.length ? { share: chance(high.reached[high.reached.length - 1]), within: horizonName(mix.horizons[mix.horizons.length - 1].days), price: roughUsd(high.price) } : null;
   });

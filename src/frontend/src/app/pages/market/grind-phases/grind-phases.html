@@ -1,0 +1,39 @@
+<ks-chart-card heading="Zermürbende Phasen" i18n-heading="@@grind.title" [reading]="reading()" i18n-help="@@grind.help"
+  help="Eine zermürbende Phase beginnt, wenn Bitcoin im Bullenmarkt mindestens 15 % unter sein Hoch fällt, und endet, wenn er es wieder überbietet. Gezählt wird ab einem Monat Dauer; fällt Bitcoin um 45 %, gilt das als Bärenmarkt. Altcoins verloren in solchen Phasen meist mehr, als ihr Gleichlauf mit Bitcoin erwarten ließ. Das rechnet die Prognose mit ein: Aus allen Coins zusammen lernt sie, wie viel sie je Woche zusätzlich verloren, und rechnet davon die Hälfte an. Seit 2023 traf sie damit etwas besser, davor etwas schlechter. In der Rückrechnung fielen die Coins so tief wie erwartet, im Mittel um 30 %; die Phasen waren aber oft kürzer als gedacht. Es bleibt eine Regel aus wenigen Fällen: Anfang 2021 stiegen viele Altcoins, während Bitcoin korrigierte.">
+  <div class="cards">
+    <div class="card" [class]="now().tone" data-testid="grind-now">
+      <h3><mat-icon aria-hidden="true">{{ now().icon }}</mat-icon>{{ now().title }}</h3>
+      <p class="muted">{{ now().about }}</p>
+    </div>
+    @if (next(); as n) {
+      <div class="card" data-testid="grind-next">
+        <h3><strong>{{ n.chance }}</strong>&ngsp;<ng-container i18n="@@grind.chance">Chance auf eine neue binnen zwei Jahren</ng-container></h3>
+        <div class="bar" aria-hidden="true"><span [style.width.%]="n.share * 100"></span></div>
+        <dl>
+          <div><dt>{{ name() }}&ngsp;<ng-container i18n="@@grind.drop">fiele dann meist um</ng-container></dt><dd><strong>{{ n.drop }}</strong>&ngsp;<span class="muted">({{ n.range }})</span></dd></div>
+          <div><dt i18n="@@grind.days">Dauer meist</dt><dd>{{ n.days }}</dd></div>
+        </dl>
+      </div>
+    }
+  </div>
+  @if (recent().length) {
+    <h3 class="title"><ng-container i18n="@@grind.past">So tief ging es bisher</ng-container></h3>
+    <p class="keys small"><span><span class="dot bitcoin"></span>Bitcoin</span><span><span class="dot"></span>{{ name() }}</span></p>
+    <ng-container [ngTemplateOutlet]="list" [ngTemplateOutletContext]="{ $implicit: recent() }" />
+    @if (older().length) { <details class="more"><summary><ng-container i18n="@@grind.older">Ältere Phasen</ng-container>&ngsp;({{ older().length }})</summary><ng-container [ngTemplateOutlet]="list" [ngTemplateOutletContext]="{ $implicit: older() }" /></details> }
+  }
+  <ng-template #list let-rows>
+    <ul data-testid="grind-past">
+      @for (r of rows; track r.key) {
+        <li>
+          <span class="when"><strong>{{ r.when }}</strong><span class="muted small">{{ r.length }}</span></span>
+          <span class="bars">
+            <span class="line"><span class="track"><span class="fill bitcoin" [style.width.%]="r.bitcoinWidth"></span></span><span class="value">{{ r.bitcoin }}</span></span>
+            <span class="line"><span class="track"><span class="fill" [style.width.%]="r.coinWidth"></span></span><strong class="value">{{ r.coin }}</strong></span>
+            @if (r.after) { <span class="muted small">{{ r.after }}</span> }
+          </span>
+        </li>
+      }
+    </ul>
+  </ng-template>
+</ks-chart-card>

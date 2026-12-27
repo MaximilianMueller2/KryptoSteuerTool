@@ -2,19 +2,19 @@ import { Component, OnInit, computed, inject, input, signal } from '@angular/cor
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
-import { BitcoinApi, WeekCandles } from '../../../core/api/bitcoin-api';
-import { ForecastView, PriceBox } from '../../../core/api/forecast-api';
+import { WeekCandles } from '../../../core/api/bitcoin-api';
+import { ForecastApi, ForecastView, PriceBox } from '../../../core/api/forecast-api';
 import { maName, movingAverage } from '../../../core/charts/averages';
 import { MA_COLORS, MaPicker } from '../../../core/charts/ma-picker/ma-picker';
 import { MaSettings } from '../../../core/charts/ma-settings';
 import { addDays, daysBetween, formatDay, formatMonth, formatUsdShort, monthSpan } from '../../../core/charts/scales';
 import { Span } from '../../../core/charts/span';
-import { ChartBox, Choice, TimeChart } from '../../../core/charts/time-chart/time-chart';
+import { ChartBand, ChartBox, Choice, TimeChart } from '../../../core/charts/time-chart/time-chart';
 import { ChartCard } from '../../bitcoin/chart-card/chart-card';
 import { PHASES, yearRanges } from '../cycle-years';
 import { chance, roughUsd, zoneName } from '../forecast-readings';
 
-type Extra = 'phases' | 'averages';
+type Extra = 'phases' | 'grind' | 'averages';
 type Range = 'low' | 'high' | 'cycle' | 'all';
 
 /** Rot kommt am ehesten, Grün ist der beste Preis. Gilt für Käufe und Verkäufe. */
@@ -22,8 +22,9 @@ const STEPS = [{ tone: 'likely', name: 'am ehesten', color: 'var(--ks-low)', adj
 const period = (box: PriceBox): string => monthSpan(box.start, box.end);
 /** So viele Tage zeigt „Zyklus“ vor heute. */
 const CYCLE_DAYS = 4.6 * 365;
+const GRIND = 'color-mix(in srgb, var(--mat-sys-on-surface) 18%, transparent)';
 
-/** Wochenkerzen von Bitcoin mit Kaufbereichen am Tief und Verkaufsbereichen am Hoch des Zyklus, dazu dessen Phasen als Kästen. */
+/** Wochenkerzen mit Kaufbereichen am Tief und Verkaufsbereichen am Hoch des Zyklus, dazu dessen Phasen als Kästen. */
 @Component({
   selector: 'ks-price-boxes',
   imports: [ChartCard, MaPicker, MatButtonModule, MatButtonToggleModule, MatIconModule, TimeChart],
@@ -33,26 +34,32 @@ const CYCLE_DAYS = 4.6 * 365;
 export class PriceBoxes implements OnInit {
   readonly view = input.required<ForecastView>();
 
-  private readonly api = inject(BitcoinApi);
+  private readonly api = inject(ForecastApi);
   private readonly settings = inject(MaSettings);
   protected readonly candles = signal<WeekCandles | null>(null);
   protected readonly failed = signal(false);
   protected readonly axis = formatUsdShort;
-  protected readonly extras = signal<Extra[]>(['phases']);
+  protected readonly extras = signal<Extra[]>(['phases', 'grind']);
   protected readonly range = signal<Range>('cycle');
   /** Selbst gewählter Ausschnitt; er geht dem Knopf vor. */
   protected readonly own = signal<Choice | null>(null);
 
+  protected readonly coin = computed(() => this.view().coin);
+  /** Andere Coins folgen Bitcoins Zyklus. */
+  protected readonly follows = computed(() => this.coin().symbol !== 'BTC');
   protected readonly start = computed(() => this.candles()!.start);
   protected readonly series = computed(() => ({ every: 7, ...this.candles()! }));
   protected readonly today = computed(() => this.candles()!.days.length - 1);
   /** Bis kurz nach dem letzten Bereich, höchstens so weit die Prognose reicht. */
   protected readonly last = computed(() => Math.min(this.today() + this.view().outlook.models[0].bands.p50.length - 1, Math.max(this.today() + 90, ...this.view().boxes.map((b) => this.at(b.end) + 150))));
   protected readonly lines = computed(() => [
-    { name: 'Bitcoin', color: 'var(--ks-price)', values: this.candles()!.days },
+    { name: this.coin().name, color: 'var(--ks-price)', values: this.candles()!.days },
     ...(this.extras().includes('averages') ? this.settings.list().map((s, i) => ({ name: maName(s), color: MA_COLORS[i], values: movingAverage(this.candles()!.days, s) })) : []),
   ]);
   protected readonly events = computed(() => [{ index: this.today(), label: 'heute' }]);
+
+  /** Zeiten, in denen Bitcoin im Bullenmarkt korrigierte. */
+  protected readonly bands = computed<ChartBand[]>(() => (this.extras().includes('grind') ? (this.view().grind?.past ?? []) : []).map((g) => ({ name: 'Zermürbende Phase', color: GRIND, from: this.at(g.from), to: this.at(g.to) })).filter((b) => b.from >= 0));
 
   protected readonly boxes = computed<ChartBox[]>(() => [...(this.extras().includes('phases') ? this.years() : []), ...this.steps().map(({ box, step, key }) => ({
     key, label: zoneName(box.from, box.to), color: step.color, from: this.at(box.start), to: this.at(box.end), low: box.from, high: box.to,
@@ -83,7 +90,7 @@ export class PriceBoxes implements OnInit {
     const inside = this.steps().find((s) => price >= s.box.from && price <= s.box.to && day >= s.box.start && day <= s.box.end);
     const name = (b: PriceBox) => (b.isSell ? 'Hoch' : 'Tief');
     return [
-      `Nach dem Vierjahreszyklus ${first.start <= day ? 'liegt' : 'folgt'} das ${name(first)} im Zeitraum ${period(first)}${second ? `, das nächste ${name(second)} ${period(second)}` : ''}.`,
+      `Nach ${this.follows() ? 'Bitcoins' : 'dem'} Vierjahreszyklus ${first.start <= day ? 'liegt' : 'folgt'} das ${name(first)} im Zeitraum ${period(first)}${second ? `, das nächste ${name(second)} ${period(second)}` : ''}.`,
       inside ? `Der Kurs liegt gerade im ${inside.step.adjective} ${inside.box.isSell ? 'Verkaufsbereich' : 'Kaufbereich'}.` : '',
     ].join(' ').trim();
   });
@@ -104,7 +111,7 @@ export class PriceBoxes implements OnInit {
 
   protected load(): void {
     this.failed.set(false);
-    this.api.candles().subscribe({
+    this.api.candles(this.coin().symbol).subscribe({
       next: (c) => {
         this.candles.set(c);
         this.failed.set(!c);

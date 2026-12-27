@@ -9,7 +9,7 @@ import { chance, longChance, move, roughUsd } from '../forecast-readings';
 const GOOD = 'var(--ks-high)';
 const BAD = 'var(--ks-low)';
 
-interface Tile { view: string; title: string; value: string; about: string; bar?: number; rows?: { name: string; on: number; all: number; color: string }[] }
+interface Tile { /** Ohne Angabe die Ansicht. */ id?: string; view: string; title: string; value: string; about: string; bar?: number; rows?: { name: string; on: number; all: number; color: string }[] }
 
 /** Die wichtigsten Antworten der Prognose als Kacheln; jede führt zu ihrer Ansicht. */
 @Component({
@@ -23,12 +23,15 @@ export class ForecastGlance {
   readonly model = input.required<OutlookModel>();
 
   protected readonly tiles = computed<Tile[]>(() => {
-    const { outlook, signals, buy, coin } = this.view();
+    const { outlook, signals, buy, coin, grind } = this.view();
     const year = this.model().horizons.find((h) => h.days === 365);
     const count = (kind: string) => (signals?.signals ?? []).filter((s) => s.kind === kind);
     const tiles: (Tile | null | undefined | false)[] = [
       year && { view: 'spannen', title: 'In einem Jahr', value: longChance(year.upShare), about: `Chance auf mehr als heute, Mitte ${roughUsd(this.model().bands.p50[365])}`, bar: year.upShare },
       outlook.cycle && { view: 'zyklus', title: `${outlook.cycle.current.isTop ? 'Hoch' : 'Tief'} dieses Zyklus`, value: roughUsd(outlook.cycle.current.price), about: `${chance(outlook.cycle.current.holds.mix)} Chance, dass es hält`, bar: outlook.cycle.current.holds.mix },
+      grind?.phase === 'Correction'
+        ? { id: 'grind', view: 'zyklus', title: 'Zermürbende Phase', value: 'läuft', about: `Bitcoin steht ${formatNumber(-grind.fromHigh * 100)} % unter seinem Hoch; Altcoins fielen dabei meist tiefer` }
+        : !!grind?.next && { id: 'grind', view: 'zyklus', title: 'Zermürbende Phase', value: `${chance(grind.next.chance)} Chance`, about: `binnen zwei Jahren; ${coin.name} fiele dann meist um ${formatNumber(-grind.next.coin[1] * 100)} %`, bar: grind.next.chance },
       !!signals && {
         view: 'signale', title: 'Signale', value: '', about: '',
         rows: [['Bottom', 'Boden', GOOD], ['Top', 'Top', BAD]].map(([kind, name, color]) => ({ name, color, all: count(kind).length, on: count(kind).filter((s) => s.active).length })),
