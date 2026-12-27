@@ -14,12 +14,12 @@ Zugriffsschutz (VPN, Reverse-Proxy mit Login) ins Netz. Beim ersten Start legt d
 
 ## 2. Start: drei Schritte
 
-Oben stehen drei Bereiche: **Steuer** (dafür ist die App da: vom Börsen-Export zur fertigen Steuererklärung), **Vermögen** (Cockpit und Konten) und **Markt**. Cockpit und Markt zeigen nur an. Die Konten liefern die Buchungen für beides: Vermögen und Steuer.
-Unter jedem Bereich stehen seine Seiten.
+Oben stehen vier Bereiche: **Steuer** (dafür ist die App da: vom Börsen-Export zur fertigen Steuererklärung), **Konten** (deine Börsen, Broker und Wallets), **Vermögen** (Cockpit) und **Markt**. Cockpit und Markt zeigen nur an. Die Konten liefern die Buchungen für beides: Vermögen und Steuer.
+Fährst du mit der Maus über einen Bereich, klappt ein Menü mit seinen Seiten oder Abschnitten auf. Mit der Tastatur öffnet es Pfeil nach unten, auf dem Handy führt Antippen direkt in den Bereich.
 
 Die Startseite führt durch das gewählte Jahr und hebt den nächsten Schritt hervor:
 
-1. **Daten hochladen** (**Vermögen** → **Konten**): Exporte deiner Börsen und Broker.
+1. **Daten hochladen** (**Konten**): Exporte deiner Börsen und Broker.
 2. **Krypto prüfen**: Die App rechnet und fragt nach, wenn etwas unklar ist. Ergebnis ist der **Krypto-Report** mit den Unterlagen fürs Finanzamt.
 3. **Steuererklärung ausfüllen** (Reiter **Steuererklärung**): Lohn und Ausgaben ergänzen, Erstattung sehen, Werte nach Mein ELSTER übertragen.
 
