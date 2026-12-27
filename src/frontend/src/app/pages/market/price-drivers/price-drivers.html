@@ -1,0 +1,28 @@
+<section class="panel" data-testid="drivers">
+  <h2 i18n="@@fc.drivers">Was schiebt den Kurs?</h2>
+  <p class="muted" i18n="@@fc.driversIntro">So stark verschiebt jeder Einfluss die Mitte der Prognose auf Sicht von einem Jahr. Das ist in den Spannen oben schon enthalten. Wie viel ein Einfluss zählt, lernt die App aus der Vergangenheit.</p>
+  <ul>
+    @for (r of rows(); track r.id) {
+      <li [attr.data-testid]="'driver-' + r.id">
+        <span class="name"><strong>{{ r.name }}</strong>@if (r.state; as s) { <span [class]="'state ' + s.tone">{{ s.name }}</span> }</span>
+        <span class="track" aria-hidden="true"><span [class]="r.up ? 'bar up' : 'bar down'" [style.width.%]="r.width"></span></span>
+        <strong class="value">{{ r.yearText }}</strong>
+        <span class="detail small muted">{{ r.about }}&ngsp;<ng-container i18n="@@fc.driversNear">In 3 Monaten:</ng-container>&ngsp;{{ r.nearText }}</span>
+      </li>
+    }
+  </ul>
+  @if (quiet().length > 0) {
+    <p class="quiet"><span class="muted" i18n="@@fc.driversQuiet">Derzeit ohne messbare Wirkung:</span>&ngsp;@for (q of quiet(); track q.id; let last = $last) { <span>{{ q.text }}{{ last ? '' : ', ' }}</span> }</p>
+  }
+  <details class="more">
+    <summary i18n="@@btc.howTo">Wie lese ich das?</summary>
+    <p i18n="@@fc.driversHelp">„Bullish“ und „bearish“ sagen, wo ein Einfluss heute im Vergleich zu seiner eigenen Vergangenheit steht. Die Prozentzahl sagt, was das früher tatsächlich ausmachte. Beides kann auseinanderfallen: Ob die US-Notenbank Geld in den Markt gab oder abzog, ging zwar oft mit dem Kurs einher, sagte ihn aber kaum voraus. Solche Einflüsse zählen deshalb wenig. Am meisten halfen die Bewertung, der Abstand zum Halving und auf kurze Sicht das öffentliche Interesse. Jeder Einfluss darf nur in seiner üblichen Richtung wirken, damit die App keinen Zufall nachzeichnet.</p>
+    <p i18n="@@fc.driversMissing">Nicht eingerechnet, weil es zu wenige Fälle gibt oder sich in der Prüfung kein Nutzen zeigte: Kriege, US-Wahlen und Gesetze, Death Cross für sich allein und Liquidationsbereiche. Aktuelle Ereignisse beurteilt die KI-Prüfung.</p>
+  </details>
+  @if (details()) {
+    <details class="more">
+      <summary i18n="@@fc.driversSingle">Einzelne Kennzahlen in ähnlicher Lage</summary>
+      <ks-market-push />
+    </details>
+  }
+</section>

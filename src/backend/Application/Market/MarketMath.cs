@@ -51,6 +51,9 @@ public static class MarketMath
         return result;
     }
 
+    /// <summary>Mittel der letzten Tage gegenüber dem längeren Mittel in Prozent.</summary>
+    public static double[] OverAverage(double[] x, int days, int over) => [.. OutlookDrivers.Ratio(x, days, over).Select(v => (Math.Exp(v) - 1) * 100)];
+
     /// <summary>Gleichlauf der Wochenveränderungen über ein Fenster: 1 = gleich, 0 = kein Zusammenhang, -1 = gegenläufig.</summary>
     public static double[] Correlation(double[] a, double[] b, int window)
     {

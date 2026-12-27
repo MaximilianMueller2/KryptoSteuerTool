@@ -23,10 +23,10 @@
   }
   <ks-price-outlook [view]="v" [model]="model()!" />
   <ks-price-ranges [model]="model()!" [price]="v.outlook.price" />
+  @if (model()!.drivers.length) { <ks-price-drivers [model]="model()!" [details]="v.coin.symbol === 'BTC'" /> }
   @if (v.buy) { <ks-buy-zones [view]="v" /> }
   @if (v.coin.symbol === 'BTC') { <ks-ai-forecast /> }
   <ks-level-chances [model]="model()!" [price]="v.outlook.price" />
-  @if (v.coin.symbol === 'BTC') { <ks-market-push /> }
   <ks-forecast-record [view]="v" />
 
   <header class="part">

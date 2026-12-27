@@ -1,5 +1,5 @@
 import { CHARTS, recessions } from './market-charts';
-import { AREAS, change, contradicts, daily, evidenceText, drivers, indexed, overall, score, verdict } from './market-readings';
+import { AREAS, average, change, contradicts, daily, evidenceText, drivers, indexed, overall, score, verdict } from './market-readings';
 import { MarketSignal } from '../../core/api/market-api';
 import { marketView, signalOf } from './testing';
 
@@ -14,6 +14,10 @@ describe('Aussagen des Markt-Bereichs', () => {
     expect(change([null, 5, 6, 8], 2)).toEqual([null, null, null, 3]);
     expect(indexed([null, 50, 75], 1)).toEqual([null, 100, 150]);
     expect(indexed([null, 50], 0)).toEqual([]);
+  });
+
+  it('mittelt über Tage und wartet, bis genug da sind', () => {
+    expect(average([1, 3, null, 5, 7], 2)).toEqual([null, 2, null, 5, 6]);
   });
 
   it('nennt zur Geschichte immer, wie viele Phasen dahinterstehen', () => {

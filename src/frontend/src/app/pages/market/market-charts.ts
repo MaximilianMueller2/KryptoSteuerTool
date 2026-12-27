@@ -1,7 +1,7 @@
 import { MarketArea, MarketView } from '../../core/api/market-api';
 import { ChartEvent, ChartGuide, ChartLine } from '../../core/charts/time-chart/time-chart';
 import { addDays, daysBetween, formatNumber, formatPercent, formatUsdShort } from '../../core/charts/scales';
-import { change, daily, growth, indexed } from './market-readings';
+import { average, change, daily, growth, indexed } from './market-readings';
 
 /** Beschreibung eines Schaubilds; `lines` rechnet die Werte erst aus, wenn es gezeigt wird. */
 export interface ChartDef {
@@ -42,6 +42,14 @@ const line = (name: string, color: string, id: string, step = false) => (v: Mark
 const single = (name: string, id: string, step = false) => (v: MarketView) => [line(name, C1, id, step)(v)];
 
 export const CHARTS: ChartDef[] = [
+  {
+    id: 'attention', area: 'mood', heading: 'Public Attention (Wikipedia)', source: 'wikipedia', format: count, axis: countShort, from: '2015-07-01', days: YEARS(4), log: true, lines: (v) => [{ name: 'Aufrufe je Tag, Mittel über 7 Tage', color: C1, values: average(daily(v.series['wiki-bitcoin']), 7) }],
+    help: 'So oft wurde der englische Wikipedia-Artikel „Bitcoin“ an einem Tag geöffnet. Er steht für das öffentliche Interesse, weil es für Beiträge in sozialen Netzwerken keine kostenlosen Daten mit langer Vergangenheit gibt. War das Interesse höher als im Jahresschnitt, stand Bitcoin drei Monate später meist höher; bei sehr geringem Interesse meist tiefer. Die Spitzen fallen oft auf Hochs, aber auch auf Abstürze.',
+  },
+  {
+    id: 'fed-assets', area: 'money', heading: 'Fed Balance Sheet', source: 'fred-daily', format: billions, from: '2003-01-01', days: YEARS(16), lines: (v) => [{ name: 'Bilanzsumme', color: C1, values: daily(v.series['fred-WALCL']).map((x) => (x === null ? null : x / 1000)) }],
+    help: 'Kauft die US-Notenbank Anleihen, wächst ihre Bilanz, und es kommt neues Geld in den Markt (Quantitative Easing). Lässt sie Anleihen auslaufen, schrumpft die Bilanz (Quantitative Tightening). Seit 2012 stieg Bitcoin in Phasen wachsender Bilanz aufs Jahr gerechnet um rund 120 %, bei gleicher Bilanz um 90 % und bei schrumpfender um 50 %. Zur Vorhersage taugt das nur bedingt: Während des Abbaus von 2022 bis 2025 vervielfachte sich der Kurs, 2026 fiel er trotz neuer Käufe.',
+  },
   {
     id: 'accumulation', area: 'investors', heading: 'ETF vs. Exchange Flows', source: 'ibit', format: btc, axis: btcShort, guides: [{ name: 'unverändert', value: 0 }], from: '2024-02-05', days: YEARS(1),
     help: 'Beide Linien zeigen die Veränderung über 30 Tage in Bitcoin. Steigt der Fonds von BlackRock und fällt der Bestand auf Börsen, wandern Bitcoin von Verkäufern zu langfristigen Käufern. Das gilt als gutes Zeichen. Umgekehrt geben die Fonds ab, und auf den Börsen liegt mehr zum Verkauf. Welche Coins Privatanlegern gehören, lässt sich nicht messen: Der Börsenbestand ist eine Näherung. Sprünge an einzelnen Tagen entstehen, wenn Börsen ihre Coins auf neue Adressen verschieben.',

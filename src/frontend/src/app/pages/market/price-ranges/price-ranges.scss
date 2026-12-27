@@ -13,9 +13,8 @@ h3 { margin: 0; font: var(--mat-sys-title-small); }
 .track span { position: absolute; top: 0; height: 100%; border-radius: 4px; }
 .track .middle { width: 2px; margin-left: -1px; border-radius: 0; background: var(--mat-sys-surface-container); }
 .track .now { top: -4px; width: 3px; height: 26px; margin-left: -1.5px; }
-dl { display: flex; justify-content: space-between; gap: 12px; margin: 8px 0 0; font: var(--mat-sys-body-medium); }
-dl div:nth-child(2) { text-align: center; }
-dl div:last-child { text-align: right; }
+dl { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin: 8px 0 0; font: var(--mat-sys-body-medium); }
+.likely strong { font: var(--mat-sys-title-medium); }
 dt { font: var(--mat-sys-label-small); color: var(--mat-sys-on-surface-variant); }
 dd { margin: 0; }
 .up { display: grid; margin: 0; text-align: right; }

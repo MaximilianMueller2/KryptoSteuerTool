@@ -104,6 +104,8 @@ public static class AiPrompt
         foreach (var r in Ranges(o)) Line($"In {r.Days} Tagen: zu 80 % zwischen {Usd(r.Low)} und {Usd(r.High)}, Mitte {Usd(r.Middle)}.{Checked(r.Days)}");
         string Checked(int days) => model.Horizons.FirstOrDefault(h => h.Days == days) is not { } h ? "" :
             $" Mehr als 10 % höher: {Share(h.RiseShare)}, mehr als 10 % tiefer: {Share(h.FallShare)}, dazwischen: {Share(1 - h.RiseShare - h.FallShare)}.{(h.Checks > 0 ? $" In der Rückrechnung lag der Kurs in {Share(h.Inside80)} der Fälle im 80-%-Bereich." : "")}";
+        if (model.Drivers.Count > 0)
+            Line("Schon eingerechnet, Verschiebung der Mitte auf ein Jahr: " + string.Join(", ", model.Drivers.Select(d => $"{DriverName(d.Id)} {Signed(d.Push[PriceOutlook.HorizonDays.ToList().IndexOf(365)] * 100)}")) + ". Rechne diese Punkte nicht doppelt.");
         if (record is { Checks: > 0 })
             Line($"Deine bisherige Bilanz: Von {record.Checks} abgelaufenen Spannen enthielten deine {record.AiInside} den späteren Kurs, die der App {record.AppInside}. Deine Mitte lag im Schnitt {Share(record.AiError)} daneben, die der App {Share(record.AppError)}.");
 
@@ -247,6 +249,13 @@ public static class AiPrompt
 
     /// <summary>Nahe am oder unter dem Kurs und eng genug, um etwas auszusagen.</summary>
     internal static bool Sensible(AiZone z, double price) => z.Low >= price * ZoneLowest && z.High <= price * ZoneHighest && z.High > z.Low && z.High <= z.Low * ZoneWidth;
+
+    private static string DriverName(string id) => id switch
+    {
+        OutlookDrivers.Valuation => "Bewertung (200-Week MA, MVRV, langfristiges Wachstum)", OutlookDrivers.Trend => "Trend", OutlookDrivers.Money => "Geldpolitik, Fed-Bilanz und Dollar",
+        OutlookDrivers.Risk => "Aktienmarkt und Konjunktur", OutlookDrivers.Investors => "Wale und Kleinanleger", OutlookDrivers.Attention => "öffentliches Interesse",
+        OutlookDrivers.Mood => "Fear & Greed", OutlookDrivers.Halving => "Abstand zum Halving", _ => id,
+    };
 
     public static string DirectionOf(double changePercent) => changePercent > PriceOutlook.Move * 100 ? "up" : changePercent < -PriceOutlook.Move * 100 ? "down" : "sideways";
 

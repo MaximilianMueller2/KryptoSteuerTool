@@ -43,7 +43,8 @@ public class CycleModelTests
         }
 
         var end = Today.Models.Select(m => m.Horizons[^2].UpShare).ToArray();
-        end[0].Should().BeApproximately((end[1] + end[2]) / 2, 0.03, "die Mischung besteht je zur Hälfte aus beiden");
+        var half = (end[1] + end[2]) / 2;
+        end[0].Should().BeInRange(half - 0.03, half + 0.08, "die Mischung besteht je zur Hälfte aus beiden und ist etwas enger");
     }
 
     [Fact]

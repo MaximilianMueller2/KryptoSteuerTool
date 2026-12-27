@@ -8,9 +8,12 @@ export interface OutlookBands { p10: number[]; p25: number[]; p50: number[]; p75
 export interface OutlookHorizon { days: number; upShare: number; riseShare: number; fallShare: number; inside80: number; inside50: number; checks: number }
 /** `reached`: Anteil der Verläufe, die den Kurs bis zum jeweiligen Zeitraum mindestens einmal berühren. `isHigh`: bisheriges Allzeithoch. */
 export interface OutlookLevel { price: number; factor: number; isHigh: boolean; reached: number[] }
+export type DriverId = 'valuation' | 'trend' | 'money' | 'risk' | 'investors' | 'attention' | 'mood' | 'halving' | 'bitcoin';
+/** Einfluss auf die Prognose. `score`: Stand gegenüber der eigenen Vergangenheit von -2 (bearish) bis 2 (bullish); `push`: Verschiebung der Mitte je Zeitraum in `horizons`, als Anteil des Kurses. */
+export interface OutlookDriver { id: DriverId; score: number | null; push: number[] }
 /** Rechnung mit Zyklus, ohne Zyklus oder je zur Hälfte beides. */
 export type ModelId = 'mix' | 'cycle' | 'walk';
-export interface OutlookModel { id: ModelId; bands: OutlookBands; horizons: OutlookHorizon[]; levels: OutlookLevel[] }
+export interface OutlookModel { id: ModelId; bands: OutlookBands; horizons: OutlookHorizon[]; levels: OutlookLevel[]; drivers: OutlookDriver[] }
 
 /** Tiefe Kurse, die bis dahin mit 50, 25 und 10 % Chance mindestens einmal erreicht werden; `hit…`: so oft traf das früher zu. */
 export interface OutlookDip { days: number; half: number; quarter: number; tenth: number; hitHalf: number; hitQuarter: number; hitTenth: number; checks: number }
@@ -21,8 +24,8 @@ export interface CycleStage { isTop: boolean; from: string; middle: string; to: 
 export interface CycleTurn { isTop: boolean; day: string; price: number; holds: Record<ModelId, number>; ahead: CycleStage | null }
 export interface CycleCheck { isTop: boolean; day: string; expected: number; actual: number; open: boolean }
 export interface CycleView { current: CycleTurn; next: CycleStage[]; checks: CycleCheck[] }
-/** Mittlerer Fehler der Spannen je Rechnung, je Zeitraum in `days`; kleiner ist besser. */
-export interface OutlookComparison { from: string; days: number[]; mix: number[]; cycle: number[]; walk: number[] }
+/** Mittlerer Fehler der Spannen je Rechnung, je Zeitraum in `days`; kleiner ist besser. `plain`: nur aus der bisherigen Schwankung. */
+export interface OutlookComparison { from: string; days: number[]; mix: number[]; cycle: number[]; walk: number[]; plain: number[] }
 /** Ohne genügend frühere Zyklen gibt es nur die Rechnung `walk`. */
 export interface Outlook { day: string; price: number; models: OutlookModel[]; cycle: CycleView | null; comparison: OutlookComparison | null; dips: OutlookDip[] }
 

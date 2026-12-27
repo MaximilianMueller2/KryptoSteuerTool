@@ -57,6 +57,26 @@ public class MarketSignalTests
         signal.Reading.Should().Contain(text);
     }
 
+    [Theory]
+    [InlineData(1_020, 1, "kauft also Anleihen")]
+    [InlineData(980, -1, "gibt also Anleihen ab")]
+    [InlineData(1_002, 0, "etwa gleich groß")]
+    public void Bilanz_der_Notenbank_zeigt_ob_sie_Anleihen_kauft_oder_abgibt(int now, int tone, string text)
+    {
+        var signal = Build((MarketIds.FedAssets, [new(Today.AddDays(-200), 1_000), new(Today.AddDays(-10), now)])).Single(s => s.Id == "fed-assets");
+        signal.Tone.Should().Be(tone);
+        signal.Reading.Should().Contain(text);
+    }
+
+    [Fact]
+    public void Oeffentliches_Interesse_vergleicht_den_letzten_Monat_mit_dem_Jahr()
+    {
+        SeriesPoint[] views = [.. Enumerable.Range(0, 400).Select(i => new SeriesPoint(Today.AddDays(i - 401), i >= 370 ? 2_000 : 1_000))];
+        var signal = Build((MarketIds.Attention, views)).Single(s => s.Id == "attention");
+        signal.Tone.Should().Be(1);
+        signal.Value.Should().Be("+85\u00A0%");
+    }
+
     [Fact]
     public void Groessenklassen_nennen_Anzahl_Bestand_und_den_Stand_vor_30_Tagen()
     {
