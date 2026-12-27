@@ -142,6 +142,8 @@ public sealed class BitcoinService(
     /// <summary>Bisheriger Stand; Kurs, Quellen und laufender Abruf sind immer aktuell.</summary>
     public async Task<BitcoinView> GetAsync(CancellationToken cancellationToken)
     {
+        // Endet der Abruf, während hier gerechnet wird, fehlen der Ansicht noch Werte; dann soll die Seite erneut fragen.
+        var running = refresher.Running;
         var (view, version) = state.Known;
         if (view is null)
         {
@@ -151,7 +153,7 @@ public sealed class BitcoinService(
 
         return view with
         {
-            Price = state.Price, Refreshing = refresher.Running,
+            Price = state.Price, Refreshing = running || refresher.Running,
             Sources = [.. sources.Select(s => new SourceStatus(s.Series, s.Provider, s.Website, state.Of(s.Series)?.At, state.Of(s.Series)?.Error))],
         };
     }

@@ -46,10 +46,31 @@ describe('Cockpit', () => {
     expect(text(fixture, 'total')).toBe('24.000 €');
     expect(text(fixture, 'shares')).toContain('100 %');
     expect(text(fixture, 'without-value')).toContain('ZZZ');
+    expect(el(fixture, 'pie-debt')).not.toBeNull();
     expect(text(fixture, 'group-Crypto')).toContain('+5.000 € (+25,0 %)');
     expect(text(fixture, 'group-Crypto')).toContain('kein Kurs');
     expect(text(fixture, 'group-Debt')).toContain('Wert vom 01.12.2026');
     expect(el(fixture, 'history-start')).not.toBeNull();
+  });
+
+  it('zeigt den Anteil jeder Position als Kreis, umschaltbar nach Bereich', async () => {
+    const coins = ['BTC', 'ETH', 'SOL', 'XRP', 'ADA', 'DOT', 'LTC', 'UNI'].map((symbol, i) => position({ name: symbol, symbol, valueEur: 800 - i * 100 }));
+    const etf = position({ class: 'Securities', name: 'Welt-ETF', symbol: 'IE0', valueEur: 400 });
+    const { fixture, click } = await open(view({ groups: [{ class: 'Crypto', valueEur: 3600, positions: coins, withoutValue: ['ZZZ'] }, { class: 'Securities', valueEur: 400, positions: [etf], withoutValue: [] }] }));
+    const rows = () => [...fixture.nativeElement.querySelectorAll('[data-testid="pie-row"]')].map((r: Element) => r.textContent?.replace(/\s+/g, ' ').trim());
+    expect(rows()[0]).toMatch(/^BTC ?20 % ?800 €$/);
+    expect(rows().length).toBe(7);
+    expect(text(fixture, 'pie-rest')).toMatch(/Übrige \(2\).*7,5 %.*300 €.*LTC.*UNI/);
+    expect(text(fixture, 'pie-middle')).toContain('4.000 €');
+    expect(text(fixture, 'pie-without')).toContain('ZZZ');
+    expect(el(fixture, 'pie-debt')).toBeNull();
+    await click('pie-row');
+    expect(text(fixture, 'pie-middle')).toContain('20 %');
+    (el(fixture, 'pie-Securities')!.querySelector('button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(rows()).toEqual([expect.stringMatching(/^Welt-ETF ?100 % ?400 €$/)]);
+    expect(text(fixture, 'pie-middle')).toContain('1 Position');
+    expect(el(fixture, 'pie-without')).toBeNull();
   });
 
   it('trennt im Verlauf Gewinn und Einzahlungen und rechnet mit dem laufenden Wert', async () => {

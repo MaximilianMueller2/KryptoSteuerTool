@@ -7,11 +7,12 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule, MatIconRegistry } from '@angular/material/icon';
 import { OverviewStore } from './core/stores/overview-store';
 import { ConnectionStore } from './core/stores/connection-store';
-import { NAV_AREAS, areaOf, isCurrent } from './core/navigation/areas';
+import { areaOf, isCurrent, linkOf } from './core/navigation/areas';
+import { NavMenu } from './core/navigation/nav-menu/nav-menu';
 
 @Component({
   selector: 'ks-root',
-  imports: [RouterOutlet, RouterLink, MatToolbarModule, MatButtonModule, MatIconModule],
+  imports: [RouterOutlet, RouterLink, MatToolbarModule, MatButtonModule, MatIconModule, NavMenu],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -20,10 +21,9 @@ export class App {
   protected readonly connections = inject(ConnectionStore);
 
   private readonly router = inject(Router);
-  private readonly url = toSignal(this.router.events.pipe(filter((e) => e instanceof NavigationEnd), map((e) => e.urlAfterRedirects)), { initialValue: this.router.url });
-  protected readonly areas = NAV_AREAS;
+  protected readonly url = toSignal(this.router.events.pipe(filter((e) => e instanceof NavigationEnd), map((e) => e.urlAfterRedirects)), { initialValue: this.router.url });
   protected readonly area = computed(() => areaOf(this.url()));
-  protected readonly tabs = computed(() => this.area()?.tabs.map((t) => ({ ...t, link: t.path === '/meldung' ? '/meldung/neu' : t.path, current: isCurrent(t, this.url()) })) ?? []);
+  protected readonly tabs = computed(() => this.area()?.tabs.map((t) => ({ ...t, link: linkOf(t), current: isCurrent(t, this.url()) })) ?? []);
 
   constructor() {
     inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-outlined');
