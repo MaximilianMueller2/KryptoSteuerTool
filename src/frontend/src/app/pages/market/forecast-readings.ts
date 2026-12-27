@@ -32,9 +32,9 @@ export const move = (price: number, from: number): string => `${price >= from ? 
 
 export const MODELS: Record<ModelId, { name: string; about: string }> = {
   ai: { name: 'Mit KI', about: 'Die Rechnung „Beides“, dazu die Korrektur der KI wegen aktueller Ereignisse. Sie zählt höchstens zur Hälfte und jeden Tag weniger.' },
-  mix: { name: 'Beides', about: 'Eine Hälfte der Verläufe folgt dem Vierjahreszyklus, die andere den Einflüssen unten. Diese Mischung lag im Rückblick am nächsten am späteren Kurs.' },
+  mix: { name: 'Beides', about: 'Eine Hälfte der Verläufe folgt dem Vierjahreszyklus, die andere den Einflüssen auf den Kurs. Diese Mischung lag im Rückblick am nächsten am späteren Kurs.' },
   cycle: { name: 'Nur Zyklus', about: 'Alle Verläufe folgen dem Vierjahreszyklus. So sähe es aus, wenn sich das Muster fortsetzt.' },
-  walk: { name: 'Ohne Zyklus', about: 'Nur die übliche Schwankung und die Einflüsse unten, ohne Hoch und Tief zu festen Zeiten.' },
+  walk: { name: 'Ohne Zyklus', about: 'Nur die übliche Schwankung und die Einflüsse auf den Kurs, ohne Hoch und Tief zu festen Zeiten.' },
 };
 
 /** Einflüsse, die in die Spannen eingehen. Fachbegriffe englisch, Erklärung deutsch. */

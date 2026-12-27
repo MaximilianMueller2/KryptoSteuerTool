@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- Lage, Indikatoren und Prognose zeigen statt einer sehr langen Seite immer eine Ansicht, gewählt über ein Menü, das beim Scrollen oben mitläuft. Kein Inhalt entfällt; die Ansicht steht in der Adresse (`?ansicht=`), Verweise führen direkt dorthin.
+  „Weiter“ verbindet Lage, Indikatoren, Prognose und Cockpit. Eine neue Seite beginnt immer oben. Ohne Profil steht „Profil anlegen“ direkt im Hinweis der Steuererklärung.
 - Prognose: Eine aktuelle KI-Analyse geht jetzt in die Spannen ein („Mit KI“), höchstens zur Hälfte und jeden Tag weniger. Ist sie überholt, gilt nur die Rechnung aus Kursen und Indikatoren, und die Seite sagt, warum. Auf Wunsch erneuert die App
   die Analyse beim Öffnen der Seite von selbst. Neu: `PUT /api/ai/renewal`, `POST /api/ai/renew`, `ai` in `GET /api/forecast/BTC`, Migration `AiRenewal`.
 - Prognose: „Wo wird als Nächstes abgeräumt?“ nennt die größten Liquidationsbereiche über und unter dem Kurs mit der Chance, dass der Kurs sie erreicht, je nach Marktphase (Bärenmarkt, Korrektur, Bullenmarkt). Auch die KI bekommt diese Angaben.

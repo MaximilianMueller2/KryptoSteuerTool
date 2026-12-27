@@ -3,12 +3,18 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Provider, Type } from '@angular/core';
 import { ComponentFixture } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { Overview } from './core/api/models';
 
 export function setup<T>(component: Type<T>, providers: Provider[] = []): { http: HttpTestingController; create: () => ComponentFixture<T> } {
   TestBed.configureTestingModule({ imports: [component], providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), ...providers] });
   return { http: TestBed.inject(HttpTestingController), create: () => TestBed.createComponent(component) };
+}
+
+/** Wechselt die Ansicht wie ein Klick im Menü der Seite. */
+export async function showView(fixture: ComponentFixture<unknown>, id: string): Promise<void> {
+  await TestBed.inject(Router).navigate([], { queryParams: { ansicht: id }, queryParamsHandling: 'merge' });
+  fixture.detectChanges();
 }
 
 export function el(fixture: ComponentFixture<unknown>, testId: string): HTMLElement | null {

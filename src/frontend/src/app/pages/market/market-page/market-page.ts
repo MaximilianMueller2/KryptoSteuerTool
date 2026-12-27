@@ -5,6 +5,9 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { MarketApi, MarketView } from '../../../core/api/market-api';
+import { PageView, currentView } from '../../../core/navigation/current-view';
+import { NextPage } from '../../../core/navigation/next-page/next-page';
+import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
 import { CHARTS } from '../market-charts';
 import { MarketChart } from '../market-chart/market-chart';
 import { AREAS, drivers, overall, score, verdict } from '../market-readings';
@@ -21,10 +24,10 @@ const REFRESH_MS = 10 * 60_000;
 /** Solange im Hintergrund geladen wird, erscheint neuer Stand in diesem Abstand. */
 const LOADING_MS = 4_000;
 
-/** Markt-Bereich: Lage in einem Satz, danach je Bereich die Aussagen und Schaubilder. */
+/** Markt-Bereich: Lage in einem Satz, darunter der gewählte Bereich mit Aussagen und Schaubildern, zuletzt die Meldungen. */
 @Component({
   selector: 'ks-market-page',
-  imports: [Holders, MarketChart, MarketDial, MatButtonModule, MatIconModule, MatProgressBarModule, NewsList, RouterLink, SignalList, SocialFeed, ToneScale, Treasuries],
+  imports: [Holders, MarketChart, MarketDial, MatButtonModule, MatIconModule, MatProgressBarModule, NewsList, NextPage, RouterLink, SignalList, SocialFeed, ToneScale, Treasuries, ViewTabs],
   templateUrl: './market-page.html',
   styleUrl: './market-page.scss',
 })
@@ -45,6 +48,11 @@ export class MarketPage implements OnInit {
     return { ...a, signals, score: value, verdict: value === null ? null : verdict(value), charts: CHARTS.filter((c) => c.area === a.id) };
   }).filter((a) => a.signals.length > 0));
 
+  /** Unter dem Überblick steht immer nur ein Bereich. */
+  protected readonly views = computed<PageView[]>(() => this.areas().map((a) => ({ id: a.id, label: a.title, tone: a.verdict?.tone })));
+  protected readonly current = currentView(() => this.views());
+  protected readonly shown = computed(() => this.areas().filter((a) => a.id === this.current()));
+
   /** Bereiche, deren Schaubilder gezeigt werden. Zugeklappt bleibt die Seite überschaubar. */
   protected readonly open = signal<ReadonlySet<string>>(new Set());
 
@@ -60,8 +68,8 @@ export class MarketPage implements OnInit {
     this.load(this.api.refresh());
   }
 
-  protected scrollTo(id: string): void {
-    this.document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  protected scrollToArea(): void {
+    this.document.getElementById('bereich')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   protected toggle(id: string): void {

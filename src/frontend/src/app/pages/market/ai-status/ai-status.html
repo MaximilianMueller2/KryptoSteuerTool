@@ -7,6 +7,6 @@
     } @else {
       <strong i18n="@@ais.off">KI-Analyse zählt nicht mehr.</strong>&ngsp;{{ reason() }}&ngsp;<ng-container i18n="@@ais.plain">Die Prognose beruht nur auf Kursen und Indikatoren.</ng-container>
     }
-    @if (link()) { &ngsp;<button type="button" (click)="jump()" i18n="@@ais.link">Zur Analyse</button> }
+    @if (link()) { &ngsp;<a [routerLink]="[]" [queryParams]="{ ansicht: 'gruende' }" queryParamsHandling="merge" i18n="@@ais.link">Zur Analyse</a> }
   </span>
 </p>
