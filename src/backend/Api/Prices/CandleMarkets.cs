@@ -173,9 +173,39 @@ public sealed class BinanceCandles(HttpClient http) : CandleMarket(http)
         $"&startTime={from.ToUnixTimeMilliseconds()}&endTime={to.ToUnixTimeMilliseconds() - 1}&limit={limit}";
 }
 
+/// <summary>Bybit: <c>GET /v5/market/kline</c>, neueste Kerze zuerst; ein unbekanntes Paar ergibt eine leere Antwort.</summary>
+public sealed class BybitCandles(HttpClient http) : CandleMarket(http)
+{
+    public override string Platform => "Bybit";
+    protected override string Quote => "USDT";
+
+    protected override int PageSize => 1000;
+
+    protected override string Url(string symbol, Interval interval, DateTimeOffset from, DateTimeOffset to, int limit) =>
+        $"/v5/market/kline?category=spot&symbol={symbol}USDT&interval={interval switch { Interval.Minute => "1", Interval.Hour => "60", _ => "D" }}" +
+        $"&start={from.ToUnixTimeMilliseconds()}&end={to.ToUnixTimeMilliseconds() - 1}&limit={limit}";
+
+    protected override JsonElement Rows(JsonElement root) => root.TryGetProperty("result", out var result) && result.TryGetProperty("list", out var list) ? list : default;
+}
+
+/// <summary>OKX: <c>GET /api/v5/market/history-candles</c>. <c>after</c> heißt dort „älter als“, <c>before</c> „neuer als“, beides ohne den Zeitpunkt selbst.</summary>
+public sealed class OkxCandles(HttpClient http) : CandleMarket(http)
+{
+    public override string Platform => "OKX";
+    protected override string Quote => "USDT";
+
+    protected override int PageSize => 300;
+
+    protected override string Url(string symbol, Interval interval, DateTimeOffset from, DateTimeOffset to, int limit) =>
+        $"/api/v5/market/history-candles?instId={symbol}-USDT&bar={interval switch { Interval.Minute => "1m", Interval.Hour => "1H", _ => "1Dutc" }}" +
+        $"&after={to.ToUnixTimeMilliseconds()}&before={from.ToUnixTimeMilliseconds() - 1}&limit={limit}";
+
+    protected override JsonElement Rows(JsonElement root) => root.TryGetProperty("data", out var data) ? data : default;
+}
+
 public static class CandleMarketExtensions
 {
-    /// <summary>Reihenfolge ohne passendes Konto: Bitvavo (direkt in EUR), Bitget, Binance. Adressen lassen sich über <c>Prices:{Börse}Url</c> ändern.</summary>
+    /// <summary>Reihenfolge ohne passendes Konto: Bitvavo (direkt in EUR), Bitget, Binance, Bybit, OKX. Adressen lassen sich über <c>Prices:{Börse}Url</c> ändern.</summary>
     public static IServiceCollection AddMarketPrices(this IServiceCollection services)
     {
         void Add(string name, string url, Func<HttpClient, IMarketPriceSource> create)
@@ -192,6 +222,8 @@ public static class CandleMarketExtensions
         Add("Bitvavo", "https://api.bitvavo.com", http => new BitvavoCandles(http));
         Add("Bitget", "https://api.bitget.com", http => new BitgetCandles(http));
         Add("Binance", "https://data-api.binance.vision", http => new BinanceCandles(http));
+        Add("Bybit", "https://api.bybit.com", http => new BybitCandles(http));
+        Add("Okx", "https://www.okx.com", http => new OkxCandles(http));
         return services;
     }
 }

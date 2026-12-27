@@ -143,7 +143,7 @@ Auch mitten im Export können Coins dazukommen, deren Kauf nicht in der Datei st
 - **Kursquellen** (`PriceFiller`), Quelle und Genauigkeit stehen je Kurs in der Datenbank und im Report:
   1. Handkurse gehen vor.
   2. USD-Stablecoins: EZB-Referenzkurs EUR/USD (Annahme: 1 Stablecoin = 1 USD).
-  3. Andere Coins: Kurshistorie von Bitget, Bitvavo und Binance, zuerst die Börse des Kontos. Minutenkerze, sonst Stunde, sonst Tag; notfalls der nächstliegende Kurs
+  3. Andere Coins: Kurshistorie von Bitvavo, Bitget, Binance, Bybit und OKX, zuerst die Börse des Kontos. Minutenkerze, sonst Stunde, sonst Tag; notfalls der nächstliegende Kurs
      innerhalb von drei Tagen. Der Startpreis einer Börseneinführung zählt nicht als Kurs. Kurse in USDT werden mit dem EZB-Kurs umgerechnet. Bei einem Tausch genügt der Kurs einer Seite.
   4. Hat ein Coin nirgends mehr einen Kurs (z. B. FTM nach der Umstellung auf S), leitet die App ihn aus einem Tausch innerhalb von drei Tagen ab.
 - Ein Coin-Kurs gilt höchstens eine Stunde neben dem Zeitpunkt der Buchung, ein EZB-Kurs fünf Tage (Wochenende, Feiertage). Fehlt ein Kurs, entsteht ein Befund, nie 0 EUR.

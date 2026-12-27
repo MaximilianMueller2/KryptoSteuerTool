@@ -21,108 +21,175 @@ public interface ILivePriceSource
     Task<LivePriceList> GetAsync(IReadOnlyCollection<string> wanted, CancellationToken cancellationToken) => GetAsync(cancellationToken);
 }
 
+/// <summary>Kurslisten der Börsen: Adresse, Abstand der Abrufe und Aufbau der Antwort.</summary>
+/// <param name="InEuro">Kurse in Euro, sonst in USDT.</param>
+/// <param name="Always">Gehört zu jedem Abruf; die übrigen Listen sind groß und nur für fehlende Coins oder bei einer Störung nötig.</param>
+public sealed record LiveFeed(string Client, string Url, double Seconds, bool InEuro, bool Always, Func<string, IReadOnlyDictionary<string, decimal>> Parse);
+
+public static class LiveFeeds
+{
+    /// <summary>Die erste Börse, die einen Coin führt, gibt den Kurs vor.</summary>
+    public static readonly IReadOnlyList<LiveFeed> All =
+    [
+        new("live-Bitvavo", "/v2/ticker/price", 2.5, true, true, Bitvavo),
+        new("live-Binance", "/api/v3/ticker/price", 2.5, false, true, json => Read(json, r => r, "symbol", "USDT", "price")),
+        new("live-Bitget", "/api/v2/spot/market/tickers", 5, false, false, Bitget),
+        new("live-Bybit", "/v5/market/tickers?category=spot", 5, false, false, Bybit),
+        new("live-BybitEu", "/v5/market/tickers?category=spot", 5, false, false, Bybit),
+        new("live-Okx", "/api/v5/market/tickers?instType=SPOT", 5, false, false, json => Read(json, r => r.GetProperty("data"), "instId", "-USDT", "last")),
+    ];
+
+    public static IReadOnlyDictionary<string, decimal> Bitvavo(string json) => Read(json, r => r, "market", "-EUR", "price");
+    public static IReadOnlyDictionary<string, decimal> Bitget(string json) => Read(json, r => r.GetProperty("data"), "symbol", "USDT", "lastPr");
+    private static IReadOnlyDictionary<string, decimal> Bybit(string json) => Read(json, r => r.GetProperty("result").GetProperty("list"), "symbol", "USDT", "lastPrice");
+
+    /// <exception cref="JsonException">Anderer Aufbau als erwartet.</exception>
+    private static Dictionary<string, decimal> Read(string json, Func<JsonElement, JsonElement> list, string marketField, string suffix, string priceField)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var prices = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+            foreach (var e in list(doc.RootElement).EnumerateArray())
+                if (e.TryGetProperty(marketField, out var market) && market.GetString() is { } m && m.EndsWith(suffix, StringComparison.Ordinal) && m.Length > suffix.Length
+                    && e.TryGetProperty(priceField, out var price)
+                    && decimal.TryParse(price.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && value > 0)
+                    prices[m[..^suffix.Length]] = value;
+            return prices;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException)
+        {
+            throw new JsonException("Unerwartetes Format der Kursliste.", ex);
+        }
+    }
+
+    /// <summary>Adressen lassen sich über <c>Prices:{Börse}Url</c> ändern.</summary>
+    public static IServiceCollection AddLiveFeeds(this IServiceCollection services)
+    {
+        foreach (var (name, url) in new[]
+        {
+            ("Bitvavo", "https://api.bitvavo.com"), ("Binance", "https://data-api.binance.vision"), ("Bitget", "https://api.bitget.com"),
+            ("Bybit", "https://api.bybit.com"), ("BybitEu", "https://api.bybit.eu"), ("Okx", "https://www.okx.com"),
+        })
+            services.AddHttpClient("live-" + name, (sp, client) =>
+            {
+                var configured = sp.GetRequiredService<IConfiguration>()[$"Prices:{name}Url"];
+                client.BaseAddress = new Uri(string.IsNullOrWhiteSpace(configured) ? url : configured);
+                client.Timeout = TimeSpan.FromSeconds(8);
+            }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AutomaticDecompression = System.Net.DecompressionMethods.All });
+        return services;
+    }
+}
+
 /// <summary>
-/// Aktuelle Kurse aus den öffentlichen Kurslisten von Bitvavo (in Euro) und Bitget (in USDT, für Coins, die Bitvavo nicht führt). Nur für die Anzeige
+/// Aktuelle Kurse aus den öffentlichen Kurslisten mehrerer Börsen (<see cref="LiveFeeds"/>), für dort nicht gehandelte Coins von CoinGecko. Nur für die Anzeige
 /// „ungefährer Wert“; für die Steuer gelten ausschließlich die gespeicherten Kurse mit Quelle. Es werden keine Angaben des Nutzers übertragen.
 /// </summary>
-public sealed class ExchangeLivePrices(IHttpClientFactory httpClients, ContractPrices contracts, TimeProvider clock, ILogger<ExchangeLivePrices> logger) : ILivePriceSource
+public sealed class ExchangeLivePrices(IHttpClientFactory httpClients, CoinGeckoPrices gecko, TimeProvider clock, ILogger<ExchangeLivePrices> logger) : ILivePriceSource
 {
     /// <summary>So lange gilt bei einer Störung der letzte Stand weiter.</summary>
     private static readonly TimeSpan MaxStale = TimeSpan.FromMinutes(5);
 
-    /// <summary>Kursliste einer Börse; gleichzeitige Anfragen teilen sich einen Abruf.</summary>
-    private sealed class Feed(string client, string url, TimeSpan age, Func<string, IReadOnlyDictionary<string, decimal>> parse)
+    /// <summary>Stand einer Kursliste; gleichzeitige Anfragen teilen sich einen Abruf.</summary>
+    private sealed class State(LiveFeed feed)
     {
-        public string Client => client;
-        public string Url => url;
-        public TimeSpan Age => age;
-        public Func<string, IReadOnlyDictionary<string, decimal>> Parse => parse;
+        public LiveFeed Feed => feed;
         public SemaphoreSlim Gate { get; } = new(1, 1);
         public DateTimeOffset? CheckedAt { get; set; }
         public DateTimeOffset? At { get; set; }
-        public IReadOnlyDictionary<string, decimal>? Prices { get; set; }
+        public bool Failed { get; set; }
+        public IReadOnlyDictionary<string, decimal> Prices { get; set; } = new Dictionary<string, decimal>();
     }
 
-    private readonly Feed _bitvavo = new(BitvavoClientFactory.HttpClientName, "/v2/ticker/price", TimeSpan.FromSeconds(2.5), ParseBitvavo);
-    // Diese Liste ist rund ein Megabyte groß und nur für seltene Coins nötig.
-    private readonly Feed _bitget = new(BitgetClientFactory.HttpClientName, "/api/v2/spot/market/tickers", TimeSpan.FromSeconds(15), ParseBitget);
+    private readonly State[] _states = [.. LiveFeeds.All.Select(f => new State(f))];
 
     public Task<LivePriceList> GetAsync(CancellationToken cancellationToken) => GetAsync([], cancellationToken);
 
     public async Task<LivePriceList> GetAsync(IReadOnlyCollection<string> wanted, CancellationToken cancellationToken)
     {
-        await Task.WhenAll(UpdateAsync(_bitvavo, cancellationToken), UpdateAsync(_bitget, cancellationToken));
-        if (_bitvavo is not { At: { } at, Prices: { } eur } || clock.GetUtcNow() - at > MaxStale) return LivePriceList.Empty;
-        var merged = Merge(eur, _bitget.At is { } b && clock.GetUtcNow() - b <= MaxStale ? _bitget.Prices! : new Dictionary<string, decimal>());
-        var missing = wanted.Select(w => w.ToUpperInvariant()).Where(w => w != "EUR" && !merged.ContainsKey(w)).Distinct().ToList();
-        if (missing.Count == 0) return new LivePriceList(at, merged);
-        var all = new Dictionary<string, decimal>(merged, StringComparer.OrdinalIgnoreCase);
-        foreach (var symbol in missing)
-            if (await contracts.FindAsync(symbol, cancellationToken) is { } price) all[symbol] = price;
-        return new LivePriceList(at, all);
+        await UpdateAsync(_states.Where(s => s.Feed.Always), cancellationToken);
+        var list = Collect(_states.Where(s => s.Feed.Always));
+        var missing = Missing(list);
+        if (missing.Count > 0 || _states.Any(s => s.Feed.Always && s.Failed))
+        {
+            await UpdateAsync(_states.Where(s => !s.Feed.Always), cancellationToken);
+            list = Collect(_states);
+            missing = Missing(list);
+        }
+
+        if (missing.Count == 0) return list;
+        var found = await gecko.FindAsync(missing, cancellationToken);
+        if (found.Count == 0) return list;
+        var all = new Dictionary<string, decimal>(list.EurPrices, StringComparer.OrdinalIgnoreCase);
+        foreach (var (symbol, price) in found) all[symbol] = price;
+        return new LivePriceList(list.AtUtc ?? clock.GetUtcNow(), all);
+
+        List<string> Missing(LivePriceList known) => [.. wanted.Select(w => w.ToUpperInvariant()).Where(w => known.Of(w) is null).Distinct()];
     }
 
-    private async Task UpdateAsync(Feed feed, CancellationToken cancellationToken)
+    /// <summary>Gestörte Börsen kommen zuletzt: Ein frischer Kurs geht einem alten vor.</summary>
+    private LivePriceList Collect(IEnumerable<State> states)
     {
-        await feed.Gate.WaitAsync(cancellationToken);
+        var now = clock.GetUtcNow();
+        var usable = states.Where(s => s.At is { } at && now - at <= MaxStale).OrderBy(s => s.Failed).ToList();
+        if (usable.Count == 0) return LivePriceList.Empty;
+        var allFailed = usable[0].Failed;
+        var merged = Merge(Join(usable.Where(s => s.Feed.InEuro && s.Failed == allFailed)), Join(usable.Where(s => !s.Feed.InEuro)));
+        foreach (var (symbol, price) in Join(usable.Where(s => s.Feed.InEuro))) merged.TryAdd(symbol, price);
+        return merged.Count == 0 ? LivePriceList.Empty : new LivePriceList(usable[0].At, merged);
+    }
+
+    private static Dictionary<string, decimal> Join(IEnumerable<State> states)
+    {
+        var joined = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (symbol, price) in states.SelectMany(s => s.Prices)) joined.TryAdd(symbol, price);
+        return joined;
+    }
+
+    private Task UpdateAsync(IEnumerable<State> states, CancellationToken cancellationToken) => Task.WhenAll(states.Select(s => UpdateAsync(s, cancellationToken)));
+
+    private async Task UpdateAsync(State state, CancellationToken cancellationToken)
+    {
+        var feed = state.Feed;
+        await state.Gate.WaitAsync(cancellationToken);
         try
         {
-            if (feed.CheckedAt is { } last && clock.GetUtcNow() - last < feed.Age) return;
+            // Eine gestörte Börse hält die übrigen Kurse nicht bei jeder Abfrage auf.
+            if (state.CheckedAt is { } last && clock.GetUtcNow() - last < TimeSpan.FromSeconds(state.Failed ? Math.Max(30, feed.Seconds) : feed.Seconds)) return;
             using var http = httpClients.CreateClient(feed.Client);
-            http.Timeout = TimeSpan.FromSeconds(10);
-            feed.Prices = feed.Parse(await http.GetStringAsync(feed.Url, cancellationToken));
-            feed.At = clock.GetUtcNow();
+            state.Prices = feed.Parse(await http.GetStringAsync(feed.Url, cancellationToken));
+            state.At = clock.GetUtcNow();
+            state.Failed = false;
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested && ex is HttpRequestException or TaskCanceledException or JsonException)
         {
+            state.Failed = true;
             logger.LogWarning("Aktuelle Kurse von {Client} nicht abrufbar: {Message}", feed.Client, ex.Message);
         }
         finally
         {
-            if (!cancellationToken.IsCancellationRequested) feed.CheckedAt = clock.GetUtcNow();
-            feed.Gate.Release();
+            if (!cancellationToken.IsCancellationRequested) state.CheckedAt = clock.GetUtcNow();
+            state.Gate.Release();
         }
     }
 
     /// <summary>
-    /// Bitvavo geht vor. Einen Kurs für USDT gibt es dort nicht: Er ergibt sich aus Bitcoin in Euro und Bitcoin in USDT und rechnet auch die übrigen
-    /// Bitget-Kurse um.
+    /// Kurse in Euro gehen vor. USDT hat dort oft keinen: Er ergibt sich aus Bitcoin in Euro und Bitcoin in USDT, notfalls aus dem Kurs des Euro in USDT, und rechnet
+    /// die übrigen Kurse um.
     /// </summary>
-    public static IReadOnlyDictionary<string, decimal> Merge(IReadOnlyDictionary<string, decimal> eur, IReadOnlyDictionary<string, decimal> usdt)
+    public static Dictionary<string, decimal> Merge(IReadOnlyDictionary<string, decimal> eur, IReadOnlyDictionary<string, decimal> usdt)
     {
         var merged = new Dictionary<string, decimal>(eur, StringComparer.OrdinalIgnoreCase);
         if (!merged.TryGetValue("USDT", out var rate))
         {
-            if (!eur.TryGetValue("BTC", out var btcEur) || !usdt.TryGetValue("BTC", out var btcUsdt)) return merged;
-            merged["USDT"] = rate = btcEur / btcUsdt;
+            if (eur.TryGetValue("BTC", out var btcEur) && usdt.TryGetValue("BTC", out var btcUsdt)) rate = btcEur / btcUsdt;
+            else if (usdt.TryGetValue("EUR", out var euro)) rate = 1 / euro;
+            else return merged;
+            merged["USDT"] = rate;
         }
 
-        foreach (var (symbol, price) in usdt) merged.TryAdd(symbol, price * rate);
+        foreach (var (symbol, price) in usdt)
+            if (!symbol.Equals("EUR", StringComparison.OrdinalIgnoreCase)) merged.TryAdd(symbol, price * rate);
         return merged;
-    }
-
-    public static IReadOnlyDictionary<string, decimal> ParseBitvavo(string json)
-    {
-        using var doc = JsonDocument.Parse(json);
-        return Read(doc.RootElement, "market", "-EUR", "price");
-    }
-
-    public static IReadOnlyDictionary<string, decimal> ParseBitget(string json)
-    {
-        using var doc = JsonDocument.Parse(json);
-        if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("data", out var data)) throw new JsonException("Unerwartetes Format der Kursliste.");
-        return Read(data, "symbol", "USDT", "lastPr");
-    }
-
-    private static Dictionary<string, decimal> Read(JsonElement rows, string marketField, string suffix, string priceField)
-    {
-        var prices = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
-        if (rows.ValueKind != JsonValueKind.Array) throw new JsonException("Unerwartetes Format der Kursliste.");
-        foreach (var e in rows.EnumerateArray())
-            if (e.TryGetProperty(marketField, out var market) && market.GetString() is { } m && m.EndsWith(suffix, StringComparison.Ordinal) && m.Length > suffix.Length
-                && e.TryGetProperty(priceField, out var price)
-                && decimal.TryParse(price.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && value > 0)
-                prices[m[..^suffix.Length]] = value;
-        return prices;
     }
 }

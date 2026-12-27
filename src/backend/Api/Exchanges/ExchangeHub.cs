@@ -196,7 +196,7 @@ public sealed class ExchangeHub(
         var accounts = await Task.WhenAll(targets.Select(t => BalanceAsync(t, list, cancellationToken)));
         if (list.AtUtc is not null && accounts.SelectMany(a => a.WithoutPrice).Distinct().ToList() is { Count: > 0 } missing)
         {
-            // Coins, die beide Börsen nicht mehr handeln, haben oft noch anderswo einen Kurs.
+            // Coins, die die beiden schnellen Kurslisten nicht führen, haben oft noch anderswo einen Kurs.
             list = await prices.GetAsync(missing, cancellationToken);
             accounts = [.. accounts.Select(a => a.Error is null ? Valued(a.AccountId, a.AtUtc, a.Items, list) : a)];
         }
