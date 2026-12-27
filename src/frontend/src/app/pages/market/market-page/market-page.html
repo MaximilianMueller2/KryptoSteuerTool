@@ -43,14 +43,11 @@
         <p class="sub">{{ a.intro }}</p>
         <ks-signal-list [signals]="a.signals" />
         @if (a.id === 'investors' && v.holders.length > 0) { <ks-holders [view]="v" /> }
-        @if (a.charts.length > 0) {
         <button matButton="outlined" class="toggle" [attr.aria-expanded]="open().has(a.id)" (click)="toggle(a.id)" [attr.data-testid]="'charts-' + a.id">
           <mat-icon>{{ open().has(a.id) ? 'expand_less' : 'show_chart' }}</mat-icon>
           @if (open().has(a.id)) { <ng-container i18n="@@market.hideCharts">Schaubilder ausblenden</ng-container> } @else if (a.charts.length === 1) { <ng-container i18n="@@market.showChart">Schaubild anzeigen</ng-container> } @else { <ng-container i18n="@@market.showCharts">Schaubilder anzeigen</ng-container>&ngsp;({{ a.charts.length }}) }
         </button>
-        } @else {
-          <a matButton="outlined" class="toggle" routerLink="/markt/indikatoren"><mat-icon>show_chart</mat-icon><ng-container i18n="@@market.toBitcoin">Verlauf unter Indikatoren</ng-container></a>
-        }
+        @if (a.id === 'mood') { &ngsp;<a matButton class="toggle" routerLink="/markt/indikatoren" i18n="@@market.toFearGreed">Verlauf von Fear &amp; Greed unter Indikatoren</a> }
         @if (open().has(a.id)) {
           <div class="charts">
             @for (c of a.charts; track c.id) { <ks-market-chart [view]="v" [def]="c" /> }

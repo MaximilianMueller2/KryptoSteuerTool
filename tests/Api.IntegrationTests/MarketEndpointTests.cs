@@ -42,6 +42,7 @@ public sealed class MarketEndpointTests : IAsyncLifetime
                 "fred.stlouisfed.org" => Text(Csv(query["id"]!.Split(','))),
                 "community-api.coinmetrics.io" => Text("{\"data\":[" + string.Join(',', query["assets"]!.Split(',').SelectMany(a => Enumerable.Range(1, 5).Reverse().Select(i => CoinRow(a, i)))) + "]}"),
                 "bitview.space" => Text(Addresses(query["series"]!.Split(','), int.Parse(query["start"]!, CultureInfo.InvariantCulture), int.Parse(query["end"]!, CultureInfo.InvariantCulture))),
+                "wikimedia.org" => Text("{\"items\":[" + string.Join(',', Enumerable.Range(2, 3).Reverse().Select(i => $"{{\"timestamp\":\"{Today.AddDays(-i):yyyyMMdd}00\",\"views\":{1000 + i}}}")) + "]}"),
                 "www.ishares.com" => Text(Fund()),
                 "api.coingecko.com" => Text("""{"total_holdings":500.5,"companies":[{"name":"Klein","country":"US","total_holdings":10},{"name":"Groß","country":"DE","total_holdings":400}]}"""),
                 "api.gdeltproject.org" => Text($$"""
@@ -140,6 +141,7 @@ public sealed class MarketEndpointTests : IAsyncLifetime
         holders[0].GetProperty("addresses").GetInt32().Should().Be(10);
         holders[0].GetProperty("to").ValueKind.Should().Be(JsonValueKind.Null);
         view.GetProperty("halvings").GetArrayLength().Should().BeGreaterThan(3);
+        Values("wiki-bitcoin").Should().Equal(1004, 1003, 1002);
         Values("dominance-btc").Should().OnlyContain(v => v > 80);
         Values("treasuries-btc").Should().Equal(500.5);
         view.GetProperty("treasuries").GetProperty("holders")[0].GetProperty("name").GetString().Should().Be("Groß");

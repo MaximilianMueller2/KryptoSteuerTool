@@ -21,7 +21,7 @@ public class AiPromptTests
     {
         double[] band = [.. Enumerable.Repeat(100_000d, 366)];
         return new(new("BTC", "Bitcoin"), Start, [.. Enumerable.Range(0, 100).Select(i => i == 50 ? 120_000d : 100_000d)], [], Start,
-            new(Start.AddDays(99), 100_000, [new(OutlookModel.Walk, new(band, band, band, band, band), [new(30, 0.5, 0.2, 0.15, 0.82, 0.55, 400), new(90, 0.55, 0.36, 0.24, 0.8, 0.5, 400), new(365, 0.6, 0.5, 0.3, 0.8, 0.5, 300)], [])],
+            new(Start.AddDays(99), 100_000, [new(OutlookModel.Walk, new(band, band, band, band, band), [new(30, 0.5, 0.2, 0.15, 0.82, 0.55, 400), new(90, 0.55, 0.36, 0.24, 0.8, 0.5, 400), new(365, 0.6, 0.5, 0.3, 0.8, 0.5, 300)], [], [new("money", -0.5, [-0.01, -0.01, -0.01, -0.02, -0.02, -0.03, 0, 0, 0])])],
                 new(new(false, Start.AddDays(50), 80_000, new(0.6, 0.9, 0.3), null), [new(true, new(2029, 3, 1), new(2029, 8, 1), new(2030, 1, 1), 110_000, 140_000, 170_000, 210_000, 290_000)], []), null, [new(30, 95_000, 90_000, 80_000, 0.5, 0.25, 0.1, 300)]),
             [new(0.3, WaveSetup.Third, false, [], 40_600, 125_000, 17, 20, 0.6)]);
     }

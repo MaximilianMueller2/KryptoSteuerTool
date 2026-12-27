@@ -20,6 +20,8 @@ export class ForecastRecord {
     })));
   protected readonly gain = computed(() => {
     const c = this.view().outlook.comparison;
-    return c && gain(c) > 0 ? { percent: formatNumber(gain(c) * 100), year: c.from.slice(0, 4) } : null;
+    if (!c) return null;
+    const [mix, walk] = [gain(c, 'mix'), gain(c, 'walk')].map((g) => formatNumber(Math.max(0, g) * 100));
+    return { mix, walk, year: c.from.slice(0, 4) };
   });
 }

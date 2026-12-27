@@ -20,6 +20,7 @@
 | BIP, Schulden, Inflation, Arbeitslosigkeit, Rezessionswahrscheinlichkeit, OECD-Frühindikator, Rezessionen, M2 | FRED, `fred.stlouisfed.org`, zwei Anfragen | 12 Stunden | `Market:FredUrl` |
 | Zinsen, Realzins, Zinskurve, Notenbankbilanz, Dollar, VIX, Nasdaq 100 | FRED, eine Anfrage | 4 Stunden | `Market:FredUrl` |
 | Bitcoin auf Börsen, MVRV | Coin Metrics Community | 3 Stunden | `Market:CoinMetricsUrl` |
+| Aufrufe des englischen Wikipedia-Artikels „Bitcoin“ je Tag seit 01.07.2015 (öffentliches Interesse) | Wikimedia, `wikimedia.org` (CC0) | 6 Stunden | `Market:WikimediaUrl` |
 | Bitcoin-Adressen nach Bestand (Anzahl und Bitcoin je Größenklasse) seit 18.07.2010 | Bitview, `bitview.space` (CC BY 4.0, Quellenangabe am Schaubild) | 3 Stunden | `Market:BitviewUrl` |
 | Marktwert und Kurs von rund 190 Coins seit 01.07.2019 | Coin Metrics Community | 6 Stunden | `Market:CoinMetricsUrl` |
 | Bitcoin-Fonds IBIT, MSCI World (URTH), US-Technologie (IYW) | Fondsdatei von iShares, `www.ishares.com` | 6 Stunden | `Market:IsharesUrl` |
@@ -33,6 +34,8 @@
 - **FRED** sperrt viele einzelne Anfragen kurz hintereinander, deshalb stecken mehrere Reihen in einer Anfrage. Bei gemischten Rhythmen kommt ein ZIP zurück.
 - **iShares** liefert eine „XML-Kalkulationstabelle 2003“ mit kleinen Formfehlern (nackte `&`-Zeichen); `IsharesWorkbook` bereinigt sie vor dem Lesen.
 - **Bitview** begrenzt die Größe einer Antwort; der erste Abruf holt die Reihen deshalb in Stücken zu 1.000 Tagen, danach nur die letzten Tage.
+- **Öffentliches Interesse:** Beiträge und Suchanfragen in sozialen Netzwerken mit langer Vergangenheit gibt es nicht kostenlos und amtlich (Google Trends hat keine offene Schnittstelle, X und Telegram liefern nur Aktuelles). Die Aufrufe bei
+  Wikipedia sind der beste freie Ersatz. Wikimedia sperrt viele schnelle Anfragen, deshalb wird nur ein Artikel geladen.
 - **GDELT** erlaubt eine Anfrage je fünf Sekunden und Internetanschluss und antwortet zeitweise gar nicht. Dann fehlen die Schlagzeilen; der Rest der Seite ist davon unberührt.
 
 ## Beiträge von Telegram (`TelegramSource`, `/api/social`)
@@ -65,6 +68,8 @@ Die Grenzen sind gängige Faustregeln, keine Ergebnisse einer Optimierung. Fehlt
 | MVRV | bis 1,2 | ab 2,8 |
 | Kurs zum 200-Tage-Schnitt | ab +2 % | ab −2 % |
 | Fear & Greed | bis 25 | ab 75 |
+| Öffentliches Interesse (Wikipedia), 30 Tage zum Jahresschnitt | ab +10 % | ab −25 % |
+| Bilanz der US-Notenbank, 3 Monate | ab +0,75 % (kauft Anleihen) | ab −0,75 % (baut ab) |
 | Netto-Liquidität, 180 Tage | ab +1 % | ab −1 % |
 | Geldmenge M2 zum Vorjahr | ab 5 % | bis 2 % |
 | Leitzins, 180 Tage | gesenkt | erhöht |

@@ -80,6 +80,33 @@ public sealed class CoinMetricsOnChain(HttpClient http) : IMarketSource
 }
 
 /// <summary>
+/// Aufrufe des englischen Wikipedia-Artikels „Bitcoin“ je Tag (Wikimedia, ohne Anmeldung, Daten unter CC0). Sie stehen für das öffentliche Interesse: Für Beiträge in sozialen Netzwerken gibt es keine
+/// kostenlose Quelle mit langer Vergangenheit.
+/// </summary>
+public sealed class WikipediaAttention(HttpClient http, TimeProvider clock) : IMarketSource
+{
+    private static readonly DateOnly FirstDay = new(2015, 7, 1);
+
+    public string Id => "wikipedia";
+    public string Provider => "Wikimedia (CC0)";
+    public string Website => "https://pageviews.wmcloud.org/?project=en.wikipedia.org&pages=Bitcoin";
+    public IReadOnlyList<string> Series => [MarketIds.Attention];
+    public TimeSpan MaxAge => TimeSpan.FromHours(6);
+
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken)
+    {
+        static string Stamp(DateOnly day) => day.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+        var url = $"/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/Bitcoin/daily/{Stamp(lastKnown?.AddDays(-7) ?? FirstDay)}/{Stamp(DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime))}";
+        using var doc = JsonDocument.Parse(await http.GetStringAsync(url, cancellationToken));
+        return new Dictionary<string, IReadOnlyList<SeriesPoint>>
+        {
+            [MarketIds.Attention] = [.. doc.RootElement.GetProperty("items").EnumerateArray().Select(i =>
+                new SeriesPoint(DateOnly.ParseExact(i.GetProperty("timestamp").GetString()![..8], "yyyyMMdd", CultureInfo.InvariantCulture), i.GetProperty("views").GetDecimal()))],
+        };
+    }
+}
+
+/// <summary>
 /// Zahl der Bitcoin-Adressen je Größenklasse und ihr Bestand von Bitview, einem offenen Projekt, das die ganze Blockchain auswertet (ohne Anmeldung, Daten unter CC BY 4.0).
 /// </summary>
 public sealed class BitviewAddresses(HttpClient http) : IMarketSource
@@ -307,6 +334,7 @@ public static class MarketSourceExtensions
         ("market-bitview", "BitviewUrl", "https://bitview.space", 60),
         ("market-ishares", "IsharesUrl", "https://www.ishares.com", 60),
         ("market-coingecko", "CoinGeckoUrl", "https://api.coingecko.com", 20),
+        ("market-wikimedia", "WikimediaUrl", "https://wikimedia.org", 30),
         ("market-gdelt", "GdeltUrl", "https://api.gdeltproject.org", 60),
     ];
 
@@ -328,14 +356,15 @@ public static class MarketSourceExtensions
                 var configured = sp.GetRequiredService<IConfiguration>()[$"Market:{setting}"];
                 client.BaseAddress = new Uri(string.IsNullOrWhiteSpace(configured) ? url : configured);
                 client.Timeout = TimeSpan.FromSeconds(seconds);
-                // CoinGecko lehnt Anfragen ohne Programmkennung ab.
-                if (name == "market-coingecko") client.DefaultRequestHeaders.UserAgent.ParseAdd("KryptoSteuerTool");
+                // CoinGecko und Wikimedia verlangen eine Programmkennung.
+                if (name is "market-coingecko" or "market-wikimedia") client.DefaultRequestHeaders.UserAgent.ParseAdd("KryptoSteuerTool");
             });
 
         static HttpClient Client(IServiceProvider sp, string name) => sp.GetRequiredService<IHttpClientFactory>().CreateClient(name);
         foreach (var (id, codes, revised) in Fred) services.AddScoped<IMarketSource>(sp => new FredBundle(Client(sp, "market-fred"), id, codes, revised));
         services.AddScoped<IMarketSource>(sp => new CoinMetricsOnChain(Client(sp, "market-coinmetrics")));
         services.AddScoped<IMarketSource>(sp => new BitviewAddresses(Client(sp, "market-bitview")));
+        services.AddScoped<IMarketSource>(sp => new WikipediaAttention(Client(sp, "market-wikimedia"), sp.GetRequiredService<TimeProvider>()));
         services.AddScoped<IMarketSource>(sp => new CoinMetricsAltcoins(Client(sp, "market-coinmetrics")));
         services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), "ibit", 333011, "https://www.ishares.com/us/products/333011/", MarketIds.IbitNav, MarketIds.IbitShares, MarketIds.IbitBitcoin));
         services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), "urth", 239696, "https://www.ishares.com/us/products/239696/", MarketIds.WorldEtf));

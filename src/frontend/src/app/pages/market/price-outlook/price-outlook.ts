@@ -53,7 +53,7 @@ export class PriceOutlook {
   protected readonly reading = computed(() => {
     const { bands: b, horizons } = this.model();
     const year = horizons.find((h) => h.days === 365)!;
-    return rangeReading(year, b.p10[year.days], b.p90[year.days]);
+    return rangeReading(year, [b.p25[year.days], b.p75[year.days]], [b.p10[year.days], b.p90[year.days]]);
   });
 
   private readonly at = (day: string): number => daysBetween(this.view().start, day);

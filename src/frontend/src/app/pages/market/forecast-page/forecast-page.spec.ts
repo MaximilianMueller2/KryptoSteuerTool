@@ -25,7 +25,7 @@ describe('ForecastPage', () => {
 
   it('zeigt sofort den gespeicherten Stand und rechnet nach dem Abruf neu', () => {
     show();
-    expect(at('ranges')).toMatch(/in 1 Jahr.*unten100 \$ −50 %.*Mitte200 \$.*oben400 \$ \+100 %/);
+    expect(at('ranges')).toMatch(/in 1 Jahr.*am ehesten \(50 %\)150 \$ bis 300 \$.*Mitte200 \$.*weiter Bereich \(80 %\)100 \$ bis 400 \$/);
     expect(at('levels')).toContain('500 $All-Time High< 1 %9 %30 %');
     expect(at('check')).toBe('1 Monat82 %1 Jahr82 %');
     expect(at('wave-record')).toContain('17 von 20');
@@ -43,14 +43,21 @@ describe('ForecastPage', () => {
     expect(at('stage-top')).toMatch(/Nächstes Hoch.*um 600 \$.*\+200 % gegenüber heute.*400 \$ bis 900 \$.*30 % Chance binnen 2 Jahren/);
     expect(at('stage-low')).toMatch(/Tief danach.*um 240 \$.*−60 % nach dem Hoch/);
     expect(at('turns')).toMatch(/Hoch 2023 ?480 \$500 \$\+4 %.*Tief 2024 \(bisher\)130 \$150 \$\+15 %/);
-    expect(at('gain')).toContain('seit 2018 auf Sicht von ein bis zwei Jahren um 16 % näher');
+    expect(at('gain')).toMatch(/seit 2018 .*um 29 %, nur mit Einflüssen um 15 %/);
+  });
+
+  it('zeigt, was die Prognose schiebt, und fasst Wirkungsloses zusammen', () => {
+    show();
+    expect(at('driver-valuation')).toMatch(/Valuationbullish\+14 %.*200-Week MA/);
+    expect(at('driver-money')).toMatch(/bearish−2,1 %/);
+    expect(at('drivers')).toContain('ohne messbare Wirkung: Stocks & Economy (neutral)');
   });
 
   it('rechnet auf Wunsch nur mit oder ganz ohne Zyklus', () => {
     show();
     (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="model-cycle"] button')!.click();
     fixture.detectChanges();
-    expect(at('ranges')).toContain('oben600 $');
+    expect(at('ranges')).toContain('66,70 $ bis 600 $');
   });
 
   it('nennt nur günstige Kurse als Kaufzone, mit Chance, früherem Ergebnis und Abstand', () => {
