@@ -35,6 +35,7 @@
         <button matButton (click)="add(h)" i18n="@@wealth.cashAdd">Betrag eintragen</button>
       </div>
     }
+    <ks-wealth-pie [view]="v" />
     <ks-wealth-history [view]="v" [history]="history()" [state]="historyState()" (retry)="loadHistory()" />
     @for (g of v.groups; track g.class) {
       <ks-wealth-group [group]="g" [busy]="busy()" (edited)="edit($event)" (removed)="remove($event)" (quoted)="saveQuote($event)" />

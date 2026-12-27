@@ -1,0 +1,37 @@
+/* Geprüfte Reihenfolge: Nachbarn bleiben auch bei Farbfehlsichtigkeit unterscheidbar. */
+:host {
+  --p1: light-dark(#257de0, #338ced);
+  --p2: light-dark(#f47230, #e76624);
+  --p3: light-dark(#00b894, #00a888);
+  --p4: light-dark(#f2a600, #d28e05);
+  --p5: light-dark(#ee7fac, #e24d8b);
+  --p6: light-dark(#008a17, #0aac23);
+  --p7: light-dark(#6a4ce2, #9887ef);
+  --rest: light-dark(#8f9296, #7d8085);
+}
+.choose { overflow-x: auto; margin: 4px 0 12px; }
+mat-button-toggle { white-space: nowrap; }
+.split { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(300px, 1.1fr); gap: 16px 40px; align-items: center; }
+.ring { position: relative; width: 100%; max-width: 460px; margin: 0 auto; }
+svg { display: block; width: 100%; overflow: visible; }
+circle { fill: none; stroke-width: 34; pointer-events: stroke; cursor: pointer; transition: opacity 0.15s; }
+text { font-size: 12px; font-variant-numeric: tabular-nums; fill: var(--mat-sys-on-surface-variant); pointer-events: none; transition: opacity 0.15s; }
+.tag { font-weight: 600; fill: var(--mat-sys-on-surface); }
+.dim { opacity: 0.3; }
+.middle { position: absolute; inset: 0; margin: auto; width: 34%; height: fit-content; display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: none; }
+.middle strong { font: var(--mat-sys-title-large); font-variant-numeric: tabular-nums; }
+.who { font: var(--mat-sys-label-large); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.row {
+  display: grid; grid-template-columns: 12px minmax(0, 1fr) auto 84px; gap: 12px; align-items: center; width: 100%; box-sizing: border-box; padding: 7px 8px; border: 0; border-radius: 10px;
+  background: none; color: inherit; font: var(--mat-sys-body-medium); font-variant-numeric: tabular-nums; text-align: left; cursor: pointer;
+}
+.row:hover, .row.on { background: var(--mat-sys-surface-container-high); }
+.sub { cursor: default; padding-block: 4px; }
+.sub:hover { background: none; }
+.dot { width: 12px; height: 12px; border-radius: 4px; }
+.value { text-align: right; color: var(--mat-sys-on-surface-variant); }
+summary { list-style: none; }
+summary::-webkit-details-marker { display: none; }
+.caret { display: inline-block; margin-left: 6px; transition: transform 0.15s; }
+details[open] .caret { transform: rotate(90deg); }
+@media (max-width: 800px) { .split { grid-template-columns: minmax(0, 1fr); } }

@@ -1,0 +1,51 @@
+@if (count() > 0) {
+  <section class="panel" data-testid="pie">
+    <h2 i18n="@@wealth.pie">Woraus besteht dein Portfolio?</h2>
+    @if (choices().length > 1) {
+      <div class="choose">
+        <mat-button-toggle-group [value]="picked()" (change)="chosen.set($event.value)" hideSingleSelectionIndicator aria-label="Bereich" i18n-aria-label="@@wealth.pick">
+          <mat-button-toggle value="all" i18n="@@wealth.all">Alles</mat-button-toggle>
+          @for (c of choices(); track c.id) { <mat-button-toggle [value]="c.id" [attr.data-testid]="'pie-' + c.id">{{ c.label }}</mat-button-toggle> }
+        </mat-button-toggle-group>
+      </div>
+    }
+    <div class="split">
+      <div class="ring">
+        <svg viewBox="0 0 360 288" aria-hidden="true">
+          @for (a of arcs(); track a.key) {
+            <circle data-testid="arc" [attr.cx]="center.x" [attr.cy]="center.y" [attr.r]="radius" pathLength="100" [attr.stroke-dasharray]="a.length + ' ' + (100 - a.length)" [attr.stroke-dashoffset]="-a.from"
+              [attr.transform]="'rotate(-90 ' + center.x + ' ' + center.y + ')'" [style.stroke]="a.color" [class.dim]="active() && active()!.key !== a.key"
+              (pointerenter)="hover(a.key)" (pointerleave)="hover(null)" (click)="pin(a.key)" />
+          }
+          @for (l of labels(); track l.key) {
+            <text [attr.x]="l.x" [attr.y]="l.y - 2" [attr.text-anchor]="l.anchor" [class.dim]="active() && active()!.key !== l.key"><tspan class="tag">{{ l.name }}</tspan><tspan [attr.x]="l.x" dy="14">{{ l.share }}</tspan></text>
+          }
+        </svg>
+        <div class="middle" data-testid="pie-middle">
+          @if (active(); as a) {
+            <span class="who">{{ a.name }}</span><strong>{{ a.shareText }}</strong><span class="muted small">{{ eur(a.value) }}</span>
+          } @else {
+            <strong>{{ eur(total()) }}</strong><span class="muted small">{{ count() }} {{ count() === 1 ? 'Position' : 'Positionen' }}</span>
+          }
+        </div>
+      </div>
+      <div class="list" data-testid="pie-list">
+        @for (r of listed(); track r.key) {
+          <button type="button" class="row" [class.on]="active()?.key === r.key" (pointerenter)="hover(r.key)" (pointerleave)="hover(null)" (click)="pin(r.key)" data-testid="pie-row">
+            <span class="dot" [style.background]="r.color"></span><span class="name">{{ r.name }}</span><strong>{{ r.shareText }}</strong><span class="value">{{ eur(r.value) }}</span>
+          </button>
+        }
+        @if (restRow(); as r) {
+          <details data-testid="pie-rest">
+            <summary class="row" [class.on]="active()?.key === restKey" (pointerenter)="hover(restKey)" (pointerleave)="hover(null)">
+              <span class="dot" [style.background]="r.color"></span><span class="name">{{ r.name }}<span class="caret" aria-hidden="true">▸</span></span><strong>{{ r.shareText }}</strong><span class="value">{{ eur(r.value) }}</span>
+            </summary>
+            @for (s of rest(); track s.key) { <div class="row sub"><span></span><span class="name">{{ s.name }}</span><span>{{ s.shareText }}</span><span class="value">{{ eur(s.value) }}</span></div> }
+          </details>
+        }
+      </div>
+    </div>
+    @if (debt()) { <p class="muted small" data-testid="pie-debt" i18n="@@wealth.pieDebt">Schulden sind hier nicht abgezogen.</p> }
+    @if (without().length > 0) { <p class="muted small" data-testid="pie-without"><ng-container i18n="@@wealth.pieWithout">Ohne bekannten Wert, nicht im Kreis:</ng-container>&ngsp;{{ without().join(', ') }}</p> }
+  </section>
+}
