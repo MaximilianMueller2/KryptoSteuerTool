@@ -1,0 +1,2 @@
+<div class="bar" [class.over]="!free()" role="img" [attr.aria-label]="(value() | number: '1.0-0') + ' € von ' + (limit() | number: '1.0-0') + ' € Freigrenze'"><span [style.width.%]="percent()"></span></div>
+<div class="ends"><span><strong>{{ value() | number: '1.0-0' }} €</strong></span><span data-testid="limit">steuerfrei unter {{ limit() | number: '1.0-0' }} €</span></div>

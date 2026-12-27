@@ -2,6 +2,7 @@ import { Component, computed, input, output } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { LimitMeter } from '../../../core/charts/limit-meter/limit-meter';
 import { AccountBreakdown, NonCryptoRow, TaxRunRequest, YearSummary } from '../../../core/api/models';
 
 export interface SummaryData {
@@ -20,7 +21,7 @@ export interface SummaryData {
 /** Ergebnis und Angaben eines Krypto-Reports: zuerst die Zahlen für die Steuererklärung, dann die Aufteilung je Konto. */
 @Component({
   selector: 'ks-tax-summary',
-  imports: [DecimalPipe, MatButtonModule, MatIconModule],
+  imports: [DecimalPipe, LimitMeter, MatButtonModule, MatIconModule],
   templateUrl: './tax-summary.html',
   styleUrl: './tax-summary.scss',
 })

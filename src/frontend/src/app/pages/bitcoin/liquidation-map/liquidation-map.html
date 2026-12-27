@@ -9,11 +9,15 @@
     @case ('ready') {
       <div class="map" data-testid="liquidations">
         <h3><span class="key short"></span><ng-container i18n="@@btc.shorts">Steigt der Kurs: Wetten auf fallende Kurse (Shorts) werden geschlossen</ng-container></h3>
-        @for (r of rows().above; track r.price) { <div class="row" tabindex="0"><span class="at">{{ r.price }}</span><span class="away muted">{{ r.away }}</span><span class="track"><span class="bar short" [style.width.%]="r.width"></span></span><span class="usd">{{ r.usd }}</span></div> }
+        @for (r of steps().above; track r.away) { <div class="row" tabindex="0" [title]="r.usd"><span class="at">{{ r.price }}</span><span class="away muted">{{ r.away }}</span><span class="track"><span class="bar short" [class.top]="r.top" [style.width.%]="r.width"></span></span>@if (r.top) { <strong class="usd">{{ r.usd }}</strong> } @else { <span class="usd muted">{{ r.usd }}</span> }</div> }
         <p class="now"><strong>{{ price() }}</strong>&ngsp;<ng-container i18n="@@btc.priceNow">aktueller Kurs</ng-container></p>
-        @for (r of rows().below; track r.price) { <div class="row" tabindex="0"><span class="at">{{ r.price }}</span><span class="away muted">{{ r.away }}</span><span class="track"><span class="bar long" [style.width.%]="r.width"></span></span><span class="usd">{{ r.usd }}</span></div> }
+        @for (r of steps().below; track r.away) { <div class="row" tabindex="0" [title]="r.usd"><span class="at">{{ r.price }}</span><span class="away muted">{{ r.away }}</span><span class="track"><span class="bar long" [class.top]="r.top" [style.width.%]="r.width"></span></span>@if (r.top) { <strong class="usd">{{ r.usd }}</strong> } @else { <span class="usd muted">{{ r.usd }}</span> }</div> }
         <h3><span class="key long"></span><ng-container i18n="@@btc.longs">Fällt der Kurs: Wetten auf steigende Kurse (Longs) werden geschlossen</ng-container></h3>
       </div>
+      <details class="more">
+        <summary i18n="@@btc.liqAll">Alle Stufen</summary>
+        <div class="table-wrap"><table class="data narrow"><tbody>@for (r of rows(); track r.key) { <tr><td>{{ r.price }}</td><td class="num">{{ r.away }}</td><td class="num">{{ r.usd }}</td></tr> }</tbody></table></div>
+      </details>
     }
   }
 </ks-chart-card>

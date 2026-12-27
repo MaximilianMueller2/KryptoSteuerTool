@@ -3,8 +3,10 @@
     <li data-testid="ma-chip"><span class="key" [style.background]="c.color"></span>{{ c.name }}
       <button matIconButton type="button" [attr.aria-label]="c.name + ' entfernen'" (click)="store.remove(c.setting)"><mat-icon>close</mat-icon></button></li>
   }
+  <li class="plain"><button matButton type="button" (click)="open.set(!open())" [attr.aria-expanded]="open()" data-testid="ma-open"><mat-icon>{{ open() ? 'close' : 'add' }}</mat-icon>@if (open()) { <ng-container i18n="@@ma.close">Schließen</ng-container> } @else { <ng-container i18n="@@ma.new">Linie</ng-container> }</button></li>
   @if (store.changed()) { <li class="plain"><button matButton type="button" data-testid="ma-reset" (click)="store.reset()" i18n="@@ma.reset">Zurücksetzen</button></li> }
 </ul>
+@if (open()) {
 <form (submit)="add($event)">
   <label><span i18n="@@ma.length">Länge</span><input type="number" min="2" max="1500" [value]="length()" (input)="length.set($any($event.target).valueAsNumber)" data-testid="ma-length" /></label>
   <label><span i18n="@@ma.unit">Einheit</span><select [value]="unit()" (change)="unit.set($any($event.target).value)" data-testid="ma-unit"><option value="D" i18n="@@ma.days">Tage</option><option value="W" selected i18n="@@ma.weeks">Wochen</option></select></label>
@@ -12,3 +14,4 @@
   <button matButton="tonal" type="submit" [disabled]="!!problem()" data-testid="ma-add"><mat-icon>add</mat-icon><ng-container i18n="@@ma.add">Hinzufügen</ng-container></button>
   @if (problem(); as p) { <p class="muted small" role="status">{{ p }}</p> }
 </form>
+}

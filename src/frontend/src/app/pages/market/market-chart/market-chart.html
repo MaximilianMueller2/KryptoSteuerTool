@@ -3,4 +3,6 @@
     <ks-time-chart [label]="def().heading" [lines]="lines()" [start]="view().start" [first]="first()" [days]="def().days ?? null" [events]="events()" [guides]="def().guides ?? []"
       [domain]="def().domain ?? null" [log]="!!def().log" [height]="260" [format]="def().format" [axisFormat]="def().axis ?? null" />
   </ks-chart-card>
+} @else {
+  <p class="missing muted" data-testid="chart-missing"><mat-icon>{{ view().refreshing ? 'hourglass_top' : 'cloud_off' }}</mat-icon><span><strong>{{ def().heading }}</strong><br />@if (view().refreshing) { <ng-container i18n="@@market.chartLoading">Wird noch geladen</ng-container> } @else { <ng-container i18n="@@market.chartMissing">Quelle gerade nicht erreichbar</ng-container> }</span></p>
 }

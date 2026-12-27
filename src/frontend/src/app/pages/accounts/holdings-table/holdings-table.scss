@@ -1,8 +1,21 @@
-.section { font: var(--mat-sys-title-large); margin: 32px 0 4px; }
-.free { white-space: normal; }
+.section { font: var(--mat-sys-title-large); margin: 32px 0 12px; }
+.holdings { padding: 4px 20px; }
+.holdings > details + details { border-top: 1px solid var(--mat-sys-outline-variant); }
+.holdings summary { list-style: none; cursor: pointer; }
+.holdings summary { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(160px, 1.4fr) auto 24px; gap: 4px 20px; align-items: center; padding: 12px 0; }
+.holdings summary::-webkit-details-marker { display: none; }
+.coin, .money, .free { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.money { text-align: right; font-variant-numeric: tabular-nums; }
+.meter { height: 8px; border-radius: 4px; overflow: hidden; background: var(--mat-sys-surface-container-highest); }
+.meter span { display: block; height: 100%; border-radius: 4px; background: var(--ks-ok); }
+.todo { display: flex; gap: 6px; align-items: center; font: var(--mat-sys-body-small); }
+.todo mat-icon { flex: none; color: var(--ks-warn); font-size: 20px; width: 20px; height: 20px; }
+mat-icon.open { color: var(--mat-sys-on-surface-variant); transition: transform 0.15s; }
+details[open] > summary mat-icon.open { transform: rotate(180deg); }
+table { margin-bottom: 12px; }
+.more { margin-bottom: 8px; }
 @media (max-width: 600px) {
-  .holdings thead { display: none; }
-  .holdings tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 10px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
-  .holdings td { border: 0; padding: 0; text-align: left; }
-  .holdings td::before { content: attr(data-label); display: block; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+  .holdings { padding: 4px 16px; }
+  .holdings summary { grid-template-columns: 1fr auto 24px; }
+  .free { grid-column: 1 / -1; grid-row: 2; }
 }

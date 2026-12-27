@@ -2,10 +2,6 @@
   help="Das Band liegt zwischen dem 20-Week SMA (einfacher Durchschnitt) und dem 21-Week EMA (gewichtet neuere Kurse stärker). In Aufwärtsphasen prallte der Kurs oft daran nach oben ab, in Abwärtsphasen wirkte es als Deckel. Am besten in einer Zeitspanne von einem bis vier Jahren zu sehen.">
   <ks-time-chart label="Bitcoin-Kurs mit dem Band aus 20-Week SMA und 21-Week EMA" [lines]="support()" [areas]="supportBand()" [start]="view().start" [days]="days" [log]="true" [height]="320" [axisFormat]="axis" />
 </ks-chart-card>
-<ks-chart-card heading="2-Year MA Multiplier" i18n-heading="@@btc.multiplier" [reading]="multiplierText()" [overlay]="multiplierCycles()" i18n-help="@@btc.multiplierHelp"
-  help="Verglichen wird der Kurs mit seinem Durchschnitt der letzten zwei Jahre (2-Year MA). Unter der unteren Linie lagen frühere Tiefs, über der oberen (dem Fünffachen) die Hochs bis 2017. Die Ausschläge werden mit jedem Zyklus kleiner: 2021 und danach wurde die obere Linie nicht mehr deutlich überschritten.">
-  <ks-time-chart label="Bitcoin-Kurs mit 2-Year MA und dessen Fünffachem" [lines]="multiplier()" [start]="view().start" [days]="days" [log]="true" [height]="340" [axisFormat]="axis" />
-</ks-chart-card>
 <ks-chart-card heading="Pi Cycle Top" i18n-heading="@@btc.pi" [reading]="piText()" [overlay]="piCycles()" i18n-help="@@btc.piHelp"
   help="Steigt der 111-Day MA über das Doppelte des 350-Day MA, ist der Kurs sehr schnell gestiegen. Die Signale 2013, 2017 und im April 2021 lagen nur Tage neben einem Hoch. Beim höheren Hoch im November 2021 blieb das Signal aus: Es warnt also nicht vor jedem Hoch.">
   <ks-time-chart label="Bitcoin-Kurs mit 111-Day MA und doppeltem 350-Day MA" [lines]="pi()" [marks]="piMarks()" [start]="view().start" [days]="days" [log]="true" [height]="340" [axisFormat]="axis" />

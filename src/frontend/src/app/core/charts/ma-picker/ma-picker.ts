@@ -16,6 +16,7 @@ export const MA_COLORS = ['var(--ks-c1)', 'var(--ks-c2)', 'var(--ks-c3)', 'var(-
 })
 export class MaPicker {
   protected readonly store = inject(MaSettings);
+  protected readonly open = signal(false);
   protected readonly length = signal(20);
   protected readonly unit = signal<MaUnit>('W');
   protected readonly kind = signal<MaKind>('SMA');

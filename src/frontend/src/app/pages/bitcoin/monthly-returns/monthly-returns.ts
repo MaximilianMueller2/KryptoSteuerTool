@@ -1,10 +1,13 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MarketApi, ReturnTable } from '../../../core/api/market-api';
 import { formatNumber } from '../../../core/charts/scales';
 import { MonthStat, YearFilter, monthStats, yearRows, yearStats } from '../returns';
 import { ChartCard } from '../chart-card/chart-card';
 
+/** So viele Jahre stehen zuerst da; Durchschnitt und Win Rate zählen immer alle. */
+const YEARS = 8;
 const RETRY_MS = 5000;
 /** So oft wird nachgefragt, während der Server fehlende Reihen lädt. */
 const RETRIES = 24;
@@ -16,7 +19,7 @@ const signed = (v: number): string => `${v < 0 ? '−' : '+'}${formatNumber(Math
 /** Monatsrenditen als Tabelle: Jahre in Zeilen, Monate in Spalten, wahlweise nur bestimmte Jahre des US-Wahlzyklus. */
 @Component({
   selector: 'ks-monthly-returns',
-  imports: [ChartCard, MatButtonToggleModule],
+  imports: [ChartCard, MatButtonModule, MatButtonToggleModule],
   templateUrl: './monthly-returns.html',
   styleUrl: './monthly-returns.scss',
 })
@@ -49,6 +52,8 @@ export class MonthlyReturns implements OnInit {
     year: r.year, total: { text: signed(r.total), up: r.total >= 0, running: r.running },
     cells: r.months.map((m) => (m ? { text: signed(m.change), up: m.change >= 0, running: m.running, strength: this.look() === 'heat' ? Math.round(12 + 58 * Math.min(1, Math.abs(m.change) / this.full())) : 38 } : null)),
   })));
+  protected readonly all = signal(false);
+  protected readonly shown = computed(() => (this.all() ? this.rows() : this.rows().slice(0, YEARS)));
   protected readonly footer = computed(() => {
     const all = [...this.stats(), yearStats(this.data())];
     const row = (name: string, text: (s: MonthStat) => string) => ({ name, cells: all.map((s) => (s ? { text: text(s), up: s.mean >= 0 } : null)) });

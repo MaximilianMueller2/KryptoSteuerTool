@@ -1,18 +1,19 @@
 <ul>
   @for (s of rows(); track s.id) {
     <li [attr.data-testid]="'signal-' + s.id">
-      <h3>{{ s.name }}</h3>
-      <p class="figure">
-        @if (s.value) { <strong>{{ s.value }}</strong> }
-        <span class="tone {{ s.toneName }}"><mat-icon aria-hidden="true">{{ s.icon }}</mat-icon>{{ s.word }}</span>
-      </p>
-      @if (s.scale; as g) { <ks-tone-scale [position]="g.position" [bad]="g.bad" [good]="g.good" [label]="s.name + ': ' + s.word" /> }
-      <p class="reading">{{ s.reading }}</p>
-      @if (s.against) { <p class="against"><mat-icon aria-hidden="true">history</mat-icon><span i18n="@@market.against">In der Vergangenheit war es bei Bitcoin eher umgekehrt.</span></p> }
       <details>
-        <summary i18n="@@market.why">Was bedeutet das?</summary>
-        <p>{{ s.why }}</p>
-        @if (s.history) { <p>{{ s.history }}</p> }
+        <summary>
+          <span class="name">{{ s.name }}<mat-icon class="open" aria-hidden="true">expand_more</mat-icon></span>
+          <span class="figure">
+            @if (s.value) { <strong>{{ s.value }}</strong> }
+            <span class="tone {{ s.toneName }}"><mat-icon aria-hidden="true">{{ s.icon }}</mat-icon>{{ s.word }}</span>
+          </span>
+          @if (s.scale; as g) { <ks-tone-scale [position]="g.position" [bad]="g.bad" [good]="g.good" [label]="s.name + ': ' + s.word" /> } @else { <span class="reading">{{ s.reading }}</span> }
+        </summary>
+        @if (s.scale) { <p>{{ s.reading }}</p> }
+        @if (s.against) { <p class="against"><mat-icon aria-hidden="true">history</mat-icon><span i18n="@@market.against">In der Vergangenheit war es bei Bitcoin eher umgekehrt.</span></p> }
+        <p class="muted">{{ s.why }}</p>
+        @if (s.history) { <p class="muted">{{ s.history }}</p> }
       </details>
     </li>
   }

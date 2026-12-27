@@ -133,13 +133,23 @@ export function averagesReading(v: BitcoinView, averages: { name: string; values
 /** Kurs als Vielfaches einer Linie. */
 export const ratioTo = (v: BitcoinView, line: (number | null)[]): (number | null)[] => v.closes.map((c, i) => (line[i] ? c / line[i] : null));
 
-export function balancedReading(v: BitcoinView, ratio: (number | null)[]): string {
+/** Das Wievielfache des Balanced Price Bitcoin kostet und an wie viel Prozent aller Tage es günstiger war. */
+export function balancedPosition(v: BitcoinView, ratio = ratioTo(v, v.lines.balanced)): { times: number; cheaper: number } | null {
   const [balanced, known] = [last(v.lines.balanced), ratio.filter((r) => r !== null)];
-  if (!balanced) return 'Noch zu wenig Daten.';
-  const now = lastPrice(v) / balanced;
-  const cheaper = (known.filter((r) => r < now).length / known.length) * 100;
+  if (!balanced) return null;
+  const times = lastPrice(v) / balanced;
+  return { times, cheaper: (known.filter((r) => r < times).length / known.length) * 100 };
+}
+
+export function balancedReading(v: BitcoinView, ratio: (number | null)[]): string {
+  const now = balancedPosition(v, ratio);
+  return now ? `Bitcoin kostet das ${formatNumber(now.times, 2)}-Fache des Balanced Price. Günstiger war es an ${formatPercent(now.cheaper, 0)} aller Tage.` : 'Noch zu wenig Daten.';
+}
+
+/** Wie weit die letzten Tiefs vom Balanced Price entfernt lagen. */
+export function balancedLows(v: BitcoinView, ratio: (number | null)[]): string {
   const lows = v.extremes.filter((e) => !e.isTop && e.confirmed).slice(-3).flatMap((e) => (ratio[indexOf(v, e.day)] ? [`${e.day.slice(0, 4)} beim ${formatNumber(ratio[indexOf(v, e.day)]!, 2)}-fachen`] : []));
-  return `Bitcoin kostet das ${formatNumber(now, 2)}-Fache des Balanced Price (${formatUsd(balanced)}). Günstiger war es an ${formatPercent(cheaper, 0)} aller Tage.${lows.length ? ` Die letzten Tiefs lagen ${lows.join(', ')}.` : ''}`;
+  return lows.length ? `Die letzten Tiefs lagen ${lows.join(', ')}.` : '';
 }
 
 export function supportReading(v: BitcoinView): string {

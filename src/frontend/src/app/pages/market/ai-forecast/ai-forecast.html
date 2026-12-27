@@ -33,7 +33,7 @@
         @if (v.posts !== null) {
           <mat-checkbox [checked]="posts()" (change)="setPosts($event.checked)" data-testid="ai-posts"><ng-container i18n="@@ai.posts">Beiträge von X der letzten drei Tage mitgeben</ng-container> ({{ v.posts }})</mat-checkbox>
         } @else {
-          <p class="muted small"><ng-container i18n="@@ai.connectX">Die KI kann auch Beiträge von X lesen, zum Beispiel von Watcher Guru.</ng-container>&ngsp;<a routerLink="/markt" fragment="x" i18n="@@ai.toX">X verbinden</a></p>
+          <p class="muted small"><ng-container i18n="@@ai.connectX">Die KI kann auch Beiträge von X lesen, zum Beispiel von Watcher Guru.</ng-container>&ngsp;<a routerLink="/markt" [queryParams]="{ ansicht: 'meldungen' }" i18n="@@ai.toX">X verbinden</a></p>
         }
         <div class="row">
           <button matButton="filled" type="button" (click)="start()" data-testid="ai-start"><mat-icon>auto_awesome</mat-icon> <ng-container i18n="@@ai.start">Prognose prüfen lassen</ng-container></button>

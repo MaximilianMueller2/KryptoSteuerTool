@@ -1,6 +1,6 @@
 <header class="page-head">
   <h1 i18n="@@coins.title">Coins unter der Lupe</h1>
-  <p i18n="@@coins.intro">Was ein Coin kann, wer dahintersteckt und woran er scheitern könnte. Tippe auf einen Coin für den ganzen Steckbrief. Das ist eine Einordnung, keine Anlageempfehlung.</p>
+  <p i18n="@@coins.intro">Tippe an, was dir wichtig ist, und dann auf einen Coin für den ganzen Steckbrief. Keine Anlageempfehlung.</p>
 </header>
 
 @if (failed()) {
@@ -41,13 +41,13 @@
         <span class="price small" i18n="@@coins.price">Kurs, 24 Std.</span>
         <span class="cells">@for (a of aspects; track a.id) { <span class="col" [class.on]="wants(a.id)"><mat-icon>{{ a.icon }}</mat-icon>{{ a.label }}</span> }</span>
       </div>
-      @for (r of rows(); track r.symbol) {
+      @for (r of visible(); track r.symbol) {
         <a class="row" [routerLink]="['/markt/coins', r.symbol]" [attr.data-testid]="'coin-' + r.symbol">
           <span class="who">
             <ks-provider-logo [name]="r.symbol" />
             <span class="text">
               <span class="name"><strong>{{ r.name }}</strong><span class="muted">{{ r.symbol }}</span>@if (r.held) { <mat-icon class="held" title="In deinem Bestand" i18n-title="@@coins.heldTitle" aria-label="In deinem Bestand" i18n-aria-label="@@coins.heldTitle">account_balance_wallet</mat-icon> }@if (r.match !== null && r.scores) { <span class="match" [attr.data-testid]="'match-' + r.symbol">passt&ngsp;{{ score(r.match) }}&ngsp;von 5</span> }</span>
-              <span class="summary">{{ r.summary }}</span>
+              <span class="summary" [title]="r.summary">{{ r.summary }}</span>
             </span>
           </span>
           <span class="price">@if (r.price) { <span>{{ r.price }}</span> }@if (r.change; as c) { <span class="small" [class]="c.up ? 'small up' : 'small down'">{{ c.text }}</span> }</span>
@@ -55,6 +55,9 @@
             @for (s of r.scores; track s.aspect) { <span class="cell" [class.on]="wants(s.aspect)"><mat-icon class="mini" aria-hidden="true">{{ aspects[$index].icon }}</mat-icon><ks-score-cell [aspect]="s.aspect" [value]="s.value" /></span> }
           </span>
         </a>
+      }
+      @if (rows().length > visible().length) {
+        <button type="button" class="row all" (click)="all.set(true)" data-testid="show-rest"><mat-icon>expand_more</mat-icon><span>Alle {{ rows().length }} Coins zeigen</span></button>
       }
     </section>
     <p class="small muted" i18n="@@coins.legend">1 = schwach, 5 = sehr stark, ? = dazu fehlt eine belastbare Quelle. Der Maßstab steht in jedem Steckbrief. Die Reihenfolge folgt der Größe, bis du oben auswählst, was dir wichtig ist. Zahlen: CoinGecko.</p>

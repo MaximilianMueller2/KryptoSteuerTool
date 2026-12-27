@@ -2,7 +2,7 @@ import { Evidence, MarketArea, MarketSignal, SeriesView } from '../../core/api/m
 import { formatPercent } from '../../core/charts/scales';
 
 export const AREAS: { id: MarketArea; title: string; intro: string }[] = [
-  { id: 'investors', title: 'Große Anleger', intro: 'Kaufen Fonds und Unternehmen, während andere verkaufen? Fonds und Firmen melden ihre Bestände. Wer auf den Börsen handelt, ist nicht öffentlich.' },
+  { id: 'investors', title: 'Große Anleger', intro: 'Kaufen Fonds, Firmen und Wale, während andere verkaufen?' },
   { id: 'valuation', title: 'Bewertung und Zyklus', intro: 'Ist Bitcoin gemessen an seiner Geschichte teuer oder günstig?' },
   { id: 'mood', title: 'Stimmung', intro: 'Wie ängstlich oder gierig sind die Anleger?' },
   { id: 'money', title: 'Geld und Zinsen', intro: 'Wie viel Geld ist im Umlauf, und was kostet es? Entscheidend sind die USA.' },

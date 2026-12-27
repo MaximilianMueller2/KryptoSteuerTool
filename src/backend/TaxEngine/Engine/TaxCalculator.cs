@@ -155,7 +155,7 @@ public static class TaxCalculator
 
             var lots = _lots.Values.SelectMany(x => x).OrderBy(l => l.Sequence).Select(ToRecord).ToList();
             var holdings = _lots.ToDictionary(kv => (kv.Key.Account, kv.Key.Asset), kv => kv.Value.Sum(l => l.Remaining));
-            return new TaxEngineResult(lots, _disposals, _incomes, _futures, _transfers, _networkFees, _findings, holdings) { Openings = _openings };
+            return new TaxEngineResult(lots, _disposals, _incomes, _futures, _transfers, _networkFees, _findings, holdings) { Openings = _openings, BlockedAssets = _blocked };
         }
 
         private static string Describe(Transaction tx) =>

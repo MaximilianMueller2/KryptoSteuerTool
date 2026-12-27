@@ -20,12 +20,11 @@
       <div class="muted small">Anlage SO · § 23 EStG</div>
       <div class="big" data-testid="taxable">{{ d.summary.section23.taxableEur | number: '1.2-2' }} €</div>
       <div class="muted small" i18n="@@summary.taxable">zu versteuern</div>
+      <ks-limit-meter [value]="d.summary.section23.netEur + (d.request.otherPrivateSalesGainEur ?? 0)" [limit]="d.summary.section23.freigrenzeEur" [free]="d.summary.section23.belowFreigrenze" />
       <p class="explain">
-        <ng-container i18n="@@summary.gain">Gewinn/Verlust:</ng-container>&nbsp;<strong data-testid="net">{{ d.summary.section23.netEur | number: '1.2-2' }} €</strong>.
-        @if (d.summary.section23.belowFreigrenze) {
-          <ng-container i18n="@@summary.below">Unter {{ d.summary.section23.freigrenzeEur | number: '1.0-0' }} € im Jahr bleibt der Gewinn steuerfrei.</ng-container>
-        } @else {
-          <ng-container i18n="@@summary.above">Ab {{ d.summary.section23.freigrenzeEur | number: '1.0-0' }} € im Jahr ist der ganze Gewinn zu versteuern.</ng-container>
+        <ng-container i18n="@@summary.gain">Gewinn/Verlust:</ng-container>&nbsp;<strong data-testid="net">{{ d.summary.section23.netEur | number: '1.2-2' }} €</strong>
+        @if (!d.summary.section23.belowFreigrenze) {
+          <br /><ng-container i18n="@@summary.above">Ab {{ d.summary.section23.freigrenzeEur | number: '1.0-0' }} € im Jahr zählt der ganze Gewinn.</ng-container>
         }
       </p>
     </div>
@@ -34,22 +33,22 @@
       <div class="muted small">Anlage SO · § 22 Nr. 3 EStG</div>
       <div class="big">{{ d.summary.section22.taxableEur | number: '1.2-2' }} €</div>
       <div class="muted small" i18n="@@summary.taxable2">zu versteuern</div>
-      <p class="explain"><ng-container i18n="@@summary.income">Einnahmen</ng-container> {{ d.summary.section22.incomeEur | number: '1.2-2' }} €,
-        <ng-container i18n="@@summary.freigrenze22">steuerfrei unter {{ d.summary.section22.freigrenzeEur | number: '1.0-0' }} € im Jahr.</ng-container></p>
+      <ks-limit-meter [value]="d.summary.section22.netEur" [limit]="d.summary.section22.freigrenzeEur" [free]="d.summary.section22.belowFreigrenze" />
+      <p class="explain"><ng-container i18n="@@summary.income">Einnahmen:</ng-container>&nbsp;<strong>{{ d.summary.section22.incomeEur | number: '1.2-2' }} €</strong></p>
     </div>
     <div class="tile" data-testid="tile-futures">
       <div class="title" i18n="@@summary.futures">Futures</div>
       <div class="muted small" i18n="@@summary.futuresLaw">Anlage KAP · Termingeschäfte</div>
       <div class="big" data-testid="futures-net">{{ d.summary.futures.netEur | number: '1.2-2' }} €</div>
       <div class="muted small" i18n="@@summary.futuresResult">Ergebnis</div>
-      <p class="explain">{{ d.summary.futures.records }} <ng-container i18n="@@summary.futuresRecords">Buchungen. Eine Haltefrist gibt es hier nicht.</ng-container></p>
+      <p class="explain">{{ d.summary.futures.records }} <ng-container i18n="@@summary.futuresRecords">Buchungen, ohne Haltefrist</ng-container></p>
     </div>
   </div>
 </section>
 
 @if (d.byAccount.length > 1) {
-  <section class="block">
-    <h3 i18n="@@summary.byAccount">Je Konto</h3>
+  <details class="more">
+    <summary i18n="@@summary.byAccount">Je Konto</summary>
     <div class="table-wrap">
       <table class="data" data-testid="by-account">
         <thead>
@@ -77,16 +76,16 @@
         </tfoot>
       </table>
     </div>
-  </section>
+  </details>
 }
 
 @if (inputs().length > 0) {
-  <section class="block">
-    <h3 i18n="@@summary.inputs">Deine Zusatzangaben</h3>
+  <details class="more">
+    <summary i18n="@@summary.inputs">Deine Zusatzangaben</summary>
     <dl class="inputs" data-testid="inputs">
       @for (i of inputs(); track i.label) { <div><dt>{{ i.label }}</dt><dd>{{ i.value }}</dd></div> }
     </dl>
-  </section>
+  </details>
 }
 
 @if (d.nonCrypto?.length) {

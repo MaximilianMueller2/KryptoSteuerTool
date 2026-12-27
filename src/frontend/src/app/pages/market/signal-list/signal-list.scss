@@ -1,15 +1,19 @@
-ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 16px; }
-li { min-width: 0; padding: 16px; border-radius: 12px; background: var(--mat-sys-surface-container-high); }
-h3 { margin: 0; font: var(--mat-sys-title-small); color: var(--mat-sys-on-surface-variant); }
-p { margin: 4px 0 0; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); align-items: start; gap: 16px; }
+li { min-width: 0; border-radius: 12px; background: var(--mat-sys-surface-container-high); }
+summary { display: block; padding: 16px; border-radius: 12px; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary:hover { background: var(--mat-sys-surface-container-highest); }
+summary:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
+.name { display: flex; align-items: center; justify-content: space-between; font: var(--mat-sys-title-small); color: var(--mat-sys-on-surface-variant); }
+.open { transition: transform 150ms; }
+[open] .open { transform: rotate(180deg); }
 .figure { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin: 2px 0 12px; }
 .figure strong { font: var(--mat-sys-headline-small); }
 .tone { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font: var(--mat-sys-label-large); }
 mat-icon { flex: none; width: 18px; height: 18px; font-size: 18px; }
 .good { color: var(--ks-ok); }
 .bad { color: var(--ks-low); }
-.neutral, .info, .against, details p { color: var(--mat-sys-on-surface-variant); }
-.reading { margin-top: 8px; font: var(--mat-sys-body-medium); }
-.against { display: flex; gap: 6px; font: var(--mat-sys-body-small); }
-details { margin-top: 8px; font: var(--mat-sys-body-medium); }
-summary { cursor: pointer; color: var(--mat-sys-primary); font: var(--mat-sys-label-large); }
+.neutral, .info, .against, .muted { color: var(--mat-sys-on-surface-variant); }
+.reading, p { font: var(--mat-sys-body-medium); }
+p { margin: 0 16px 12px; }
+.against { display: flex; gap: 6px; }
