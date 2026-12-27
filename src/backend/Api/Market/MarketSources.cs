@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.IO.Compression;
-using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml;
@@ -10,70 +8,37 @@ using KryptoSteuer.Application.Market;
 
 namespace KryptoSteuer.Api.Market;
 
-/// <summary>
-/// Mehrere Reihen aus der Datenbank FRED der Federal Reserve Bank of St. Louis in einer Anfrage (ohne Anmeldung). Viele einzelne Anfragen sperrt der Dienst.
-/// Je nach Reihen antwortet er mit einer CSV-Datei oder mit einem ZIP, das je Rhythmus eine CSV enthält.
-/// </summary>
+/// <summary>Mehrere Reihen aus der Datenbank FRED der Federal Reserve Bank of St. Louis.</summary>
 /// <param name="revised">Monats- und Quartalswerte werden nachträglich korrigiert und deshalb immer ganz geladen.</param>
-public sealed class FredBundle(HttpClient http, string id, IReadOnlyList<string> codes, bool revised) : IMarketSource
+public sealed class FredBundle(FredClient fred, string id, IReadOnlyList<string> codes, bool revised) : IMarketSource
 {
-    private const string FirstDay = "1999-01-01";
+    private static readonly DateOnly FirstDay = new(1999, 1, 1);
 
     public string Id => id;
-    public string Provider => "FRED, Federal Reserve Bank of St. Louis";
+    public string Provider => FredClient.Provider;
     public string Website => "https://fred.stlouisfed.org/";
     public IReadOnlyList<string> Series => [.. codes.Select(c => "fred-" + c)];
     public TimeSpan MaxAge => TimeSpan.FromHours(revised ? 12 : 4);
 
-    public async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken)
-    {
-        // Auch Tageswerte werden gelegentlich nachgetragen, deshalb zwei Wochen Überschneidung. Der Beginn steht je Reihe.
-        var from = lastKnown is { } d && !revised ? BitcoinJson.Day(d.AddDays(-14)) : FirstDay;
-        var bytes = await http.GetByteArrayAsync($"/graph/fredgraph.csv?id={string.Join(',', codes)}&cosd={string.Join(',', codes.Select(_ => from))}", cancellationToken);
-        var result = new Dictionary<string, IReadOnlyList<SeriesPoint>>();
-        foreach (var file in Files(bytes))
-        {
-            var header = file[..file.IndexOf('\n')].Trim().Split(',');
-            foreach (var code in header.Skip(1).Intersect(codes)) result["fred-" + code] = FredCsv.Parse(file, code);
-        }
-
-        return result.Count == codes.Count ? result : throw new FormatException("In der Antwort von FRED fehlen Reihen.");
-    }
-
-    private static IEnumerable<string> Files(byte[] bytes)
-    {
-        if (bytes is not [(byte)'P', (byte)'K', ..])
-        {
-            yield return Encoding.UTF8.GetString(bytes);
-            yield break;
-        }
-
-        using var zip = new ZipArchive(new MemoryStream(bytes));
-        foreach (var entry in zip.Entries.Where(e => e.Name.EndsWith(".csv", StringComparison.OrdinalIgnoreCase)))
-        {
-            using var reader = new StreamReader(entry.Open());
-            yield return reader.ReadToEnd();
-        }
-    }
+    // Auch Tageswerte werden gelegentlich nachgetragen, deshalb zwei Wochen Überschneidung.
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken) =>
+        (await fred.GetAsync(codes, lastKnown is { } d && !revised ? d.AddDays(-14) : FirstDay, false, cancellationToken)).ToDictionary(s => "fred-" + s.Key, s => s.Value);
 }
 
 /// <summary>Nasdaq 100 am Monatsende seit 1986 aus FRED. Als Monatswerte, weil die Tagesreihe der App erst 1999 beginnt.</summary>
-public sealed class FredNasdaqMonthly(HttpClient http) : IMarketSource
+public sealed class FredNasdaqMonthly(FredClient fred) : IMarketSource
 {
     private const string Code = "NASDAQ100";
 
     public string Id => MarketIds.Nasdaq100Monthly;
-    public string Provider => "FRED, Federal Reserve Bank of St. Louis";
+    public string Provider => FredClient.Provider;
     public string Website => "https://fred.stlouisfed.org/series/NASDAQ100";
     public IReadOnlyList<string> Series => [MarketIds.Nasdaq100Monthly];
     public TimeSpan MaxAge => TimeSpan.FromHours(6);
 
-    public async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken)
-    {
-        // Der letzte Monat läuft beim Speichern oft noch.
-        var from = BitcoinJson.Day(lastKnown?.AddMonths(-1) ?? new(1986, 1, 1));
-        return new Dictionary<string, IReadOnlyList<SeriesPoint>> { [MarketIds.Nasdaq100Monthly] = FredCsv.Parse(await http.GetStringAsync($"/graph/fredgraph.csv?id={Code}&cosd={from}&fq=Monthly&fam=eop", cancellationToken), Code) };
-    }
+    // Der letzte Monat läuft beim Speichern oft noch.
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken) =>
+        new Dictionary<string, IReadOnlyList<SeriesPoint>> { [MarketIds.Nasdaq100Monthly] = (await fred.GetAsync([Code], lastKnown?.AddMonths(-1) ?? new(1986, 1, 1), true, cancellationToken))[Code] };
 }
 
 /// <summary>On-Chain-Werte von Coin Metrics Community: Bestand auf Börsen und MVRV.</summary>
@@ -397,7 +362,6 @@ public static class MarketSourceExtensions
 {
     private static readonly (string Name, string Setting, string Url, int Seconds)[] Hosts =
     [
-        ("market-fred", "FredUrl", "https://fred.stlouisfed.org", 30),
         ("market-coinmetrics", "CoinMetricsUrl", "https://community-api.coinmetrics.io", 60),
         ("market-bitview", "BitviewUrl", "https://bitview.space", 60),
         ("market-ishares", "IsharesUrl", "https://www.ishares.com", 60),
@@ -429,7 +393,7 @@ public static class MarketSourceExtensions
             });
 
         static HttpClient Client(IServiceProvider sp, string name) => sp.GetRequiredService<IHttpClientFactory>().CreateClient(name);
-        foreach (var (id, codes, revised) in Fred) services.AddScoped<IMarketSource>(sp => new FredBundle(Client(sp, "market-fred"), id, codes, revised));
+        foreach (var (id, codes, revised) in Fred) services.AddScoped<IMarketSource>(sp => new FredBundle(sp.GetRequiredService<FredClient>(), id, codes, revised));
         services.AddScoped<IMarketSource>(sp => new CoinMetricsOnChain(Client(sp, "market-coinmetrics")));
         services.AddScoped<IMarketSource>(sp => new BitviewAddresses(Client(sp, "market-bitview")));
         services.AddScoped<IMarketSource>(sp => new BitviewSignals(Client(sp, "market-bitview")));
@@ -440,7 +404,7 @@ public static class MarketSourceExtensions
         services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), "urth", 239696, "https://www.ishares.com/us/products/239696/", MarketIds.WorldEtf));
         services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), "iyw", 239522, "https://www.ishares.com/us/products/239522/", MarketIds.TechEtf));
         services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), "ivv", 239726, "https://www.ishares.com/us/products/239726/", MarketIds.LargeCapEtf));
-        services.AddScoped<IMarketSource>(sp => new FredNasdaqMonthly(Client(sp, "market-fred")));
+        services.AddScoped<IMarketSource>(sp => new FredNasdaqMonthly(sp.GetRequiredService<FredClient>()));
         services.AddScoped<ITreasurySource>(sp => new CoinGeckoTreasuries(Client(sp, "market-coingecko")));
         services.AddSingleton<KryptoSteuer.Application.Coins.ICoinFactSource, CoinGeckoFacts>();
         services.AddScoped<INewsSource>(sp => new GdeltNews(Client(sp, "market-gdelt")));

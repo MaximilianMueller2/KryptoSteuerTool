@@ -32,6 +32,16 @@ public sealed class MarketState
         }
     }
 
+    /// <summary>Quelle beim nächsten Aktualisieren sofort wieder fragen.</summary>
+    public void Remove(string id)
+    {
+        lock (_lock)
+        {
+            _checked.Remove(id);
+            Drop();
+        }
+    }
+
     /// <summary>Neue Werte sind gespeichert: Die Ansicht wird beim nächsten Aufruf neu berechnet.</summary>
     internal void Touch()
     {

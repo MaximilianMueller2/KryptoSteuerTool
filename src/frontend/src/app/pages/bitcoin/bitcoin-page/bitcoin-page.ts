@@ -6,6 +6,8 @@ import { NextPage } from '../../../core/navigation/next-page/next-page';
 import { PageView, currentView } from '../../../core/navigation/current-view';
 import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
 import { poll } from '../../../core/live/poll';
+import { FredAccess } from '../../market/fred-access/fred-access';
+import { FRED } from '../../../core/api/fred-api';
 import { ChartAnalysis } from '../../market/chart-analysis/chart-analysis';
 import { BalancedPrice } from '../balanced-price/balanced-price';
 import { FedBalance } from '../fed-balance/fed-balance';
@@ -39,7 +41,7 @@ const VIEWS: PageView[] = [
 /** Bitcoin-Bereich: erst der gespeicherte Stand, dann frische Marktdaten. Der Kurs läuft im Sekundentakt, alles Übrige jede Minute. */
 @Component({
   selector: 'ks-bitcoin-page',
-  imports: [BalancedPrice, FedBalance, HikeRoi, MonthlyReturns, MovingAverages, ChartAnalysis, CycleComparison, CycleSpiral, FearGreed, FedRate, KeyFigures, LiquidationMap, MatButtonModule, MatIconModule, NextPage, RainbowChart, TrendCharts, ViewTabs],
+  imports: [FredAccess, BalancedPrice, FedBalance, HikeRoi, MonthlyReturns, MovingAverages, ChartAnalysis, CycleComparison, CycleSpiral, FearGreed, FedRate, KeyFigures, LiquidationMap, MatButtonModule, MatIconModule, NextPage, RainbowChart, TrendCharts, ViewTabs],
   templateUrl: './bitcoin-page.html',
 })
 export class BitcoinPage implements OnInit {
@@ -59,8 +61,8 @@ export class BitcoinPage implements OnInit {
   protected readonly failed = signal(false);
   protected readonly ready = computed(() => !!this.view()?.start);
   protected readonly hasBalanced = computed(() => !!this.view()?.lines.balanced.some((v) => v !== null));
-  /** Quellen, die beim letzten Abruf nicht geantwortet haben. */
-  protected readonly broken = computed(() => [...new Set((this.view()?.sources ?? []).filter((s) => s.error).map((s) => s.provider))]);
+  /** Quellen, die beim letzten Abruf nicht geantwortet haben. FRED hat einen eigenen Hinweis. */
+  protected readonly broken = computed(() => [...new Set((this.view()?.sources ?? []).filter((s) => s.error && s.provider !== FRED).map((s) => s.provider))]);
 
   constructor() {
     poll(PRICE_MS, () => (this.ready() ? this.api.price() : null), (p) => this.price.set(p));

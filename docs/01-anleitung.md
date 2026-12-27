@@ -240,4 +240,5 @@ Für andere Coins suchst du das Kürzel und siehst die Kurzbeschreibung von Coin
 | „Mehr verkauft als vorhanden“ | Keine Datei erklärt diese Coins. „Woher kamen sie?“ zeigt, was die Dateien wissen und wo du nachsehen kannst. Älteren Export hochladen, Kaufdatum oder Betrag angeben oder bewusst mit 0 € Kaufpreis rechnen (ergibt eher zu viel Steuer) |
 | „Nicht erreichbar: …“ beim Prüfen | Keine Verbindung zu dieser Kursquelle; Internet prüfen und „Erneut versuchen“ |
 | Ein Konto ist doppelt da | Im Reiter **Konten** das leere Konto löschen |
+| „Zins- und Notenbankdaten werden gerade nicht aktualisiert“ | FRED bremst Programme ohne Anmeldung aus. „Einrichten“ öffnen und den kostenlosen Schlüssel hinterlegen; bis dahin gilt der letzte gespeicherte Stand |
 | Futures-Summe 0 € | EUR-Kurse fehlen: „Krypto prüfen“, Schritt „Prüfen“ |
