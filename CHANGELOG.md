@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- Prognose rechnet jetzt mit acht Einflüssen: Bewertung, Trend, Geldpolitik samt Fed-Bilanz, Aktienmarkt und Konjunktur, Wale und Kleinanleger, öffentliches Interesse, Fear & Greed und Abstand zum Halving. „Was schiebt den Kurs?“ zeigt ihre Wirkung.
+  Die Spannen sind enger; der Fehler im Rückblick sank um rund ein Viertel. Zuerst steht der wahrscheinlichste Bereich (50 %).
+- Marktlage: neu „Public Attention“ (Aufrufe bei Wikipedia, neue Quelle `wikimedia.org`) und „Fed Balance Sheet“, je mit Schaubild.
 - Prognose gibt es jetzt auch für 18 weitere Coins, z. B. Ethereum, Solana und XRP. „Kaufzonen“ nennt nur noch Kurse, die gemessen an der Geschichte selten so günstig waren, je mit Chance, früherem Ergebnis und Gegenprobe;
   wo günstige Kurse früher eine Falle waren, nennt sie keine. Neu: `GET /api/forecast/{Kürzel}` und `/api/forecast/coins` statt `/api/bitcoin/forecast`, Migration `MarketSeriesPrecision`.
 - Kurse kommen aus mehr Quellen: laufend von Bitvavo, Binance, Bitget, Bybit und OKX, sonst von CoinGecko, auch für Coins, die nur wenige Börsen führen (z. B. SUPRA). Fällt eine Börse aus, übernehmen die anderen. Frühere Kurse, auch für die

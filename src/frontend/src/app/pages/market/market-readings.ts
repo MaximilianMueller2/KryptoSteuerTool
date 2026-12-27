@@ -26,6 +26,17 @@ export function daily(series: SeriesView | undefined, hold = true): (number | nu
 export const change = (values: (number | null)[], days: number): (number | null)[] =>
   values.map((v, i) => (v === null || i < days || values[i - days] === null ? null : v - values[i - days]!));
 
+/** Mittel über so viele Tage; Lücken zählen nicht mit. */
+export function average(values: (number | null)[], days: number): (number | null)[] {
+  let [sum, count] = [0, 0];
+  return values.map((v, i) => {
+    if (v !== null) { sum += v; count++; }
+    const old = i >= days ? values[i - days] : null;
+    if (old !== null) { sum -= old; count--; }
+    return v === null || i < days - 1 || count === 0 ? null : sum / count;
+  });
+}
+
 /** Veränderung in Prozent gegenüber dem Wert vor so vielen Tagen. */
 export const growth = (values: (number | null)[], days: number): (number | null)[] => values.map((v, i) => (v === null || i < days || !values[i - days] ? null : (v / values[i - days]! - 1) * 100));
 

@@ -14,6 +14,8 @@ public static class MarketIds
     /// <summary>Alle Adressen mit Guthaben.</summary>
     public const string Addresses = "btc-addresses";
     public const string Treasuries = "treasuries-btc";
+    /// <summary>Tägliche Aufrufe des englischen Wikipedia-Artikels „Bitcoin“.</summary>
+    public const string Attention = "wiki-bitcoin";
 
     public const string Growth = "fred-A191RL1Q225SBEA", Debt = "fred-GFDEGDQ188S", Cpi = "fred-CPIAUCSL", Unemployment = "fred-UNRATE", RecessionRisk = "fred-RECPROUSM156N",
         Leading = "fred-USALOLITOAASTSAM", Recession = "fred-USREC", MoneySupply = "fred-M2SL", Curve = "fred-T10Y2Y", Yield10 = "fred-DGS10", RealYield10 = "fred-DFII10",
