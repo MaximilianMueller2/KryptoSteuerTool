@@ -7,7 +7,7 @@ import { ForecastView, PriceBox } from '../../../core/api/forecast-api';
 import { maName, movingAverage } from '../../../core/charts/averages';
 import { MA_COLORS, MaPicker } from '../../../core/charts/ma-picker/ma-picker';
 import { MaSettings } from '../../../core/charts/ma-settings';
-import { addDays, daysBetween, formatDay, formatMonth, formatUsdShort } from '../../../core/charts/scales';
+import { addDays, daysBetween, formatDay, formatMonth, formatUsdShort, monthSpan } from '../../../core/charts/scales';
 import { Span } from '../../../core/charts/span';
 import { ChartBox, Choice, TimeChart } from '../../../core/charts/time-chart/time-chart';
 import { ChartCard } from '../../bitcoin/chart-card/chart-card';
@@ -19,11 +19,7 @@ type Range = 'low' | 'high' | 'cycle' | 'all';
 
 /** Rot kommt am ehesten, Grün ist der beste Preis. Gilt für Käufe und Verkäufe. */
 const STEPS = [{ tone: 'likely', name: 'am ehesten', color: 'var(--ks-low)', adjective: 'roten' }, { tone: 'middle', name: 'besser', color: 'var(--ks-mid)', adjective: 'gelben' }, { tone: 'best', name: 'Best Case', color: 'var(--ks-high)', adjective: 'grünen' }];
-/** „Sept. bis Dez. 2026“ oder „Apr. 2029 bis Jan. 2030“. */
-const period = (box: PriceBox): string => {
-  const [from, to] = [formatMonth(box.start), formatMonth(box.end)];
-  return from === to ? to : `${box.start.slice(0, 4) === box.end.slice(0, 4) ? from.replace(` ${box.start.slice(0, 4)}`, '') : from} bis ${to}`;
-};
+const period = (box: PriceBox): string => monthSpan(box.start, box.end);
 /** So viele Tage zeigt „Zyklus“ vor heute. */
 const CYCLE_DAYS = 4.6 * 365;
 

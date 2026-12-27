@@ -9,11 +9,11 @@ export interface OutlookBands { p10: number[]; p25: number[]; p50: number[]; p75
 export interface OutlookHorizon { days: number; upShare: number; riseShare: number; fallShare: number; inside80: number; inside50: number; checks: number }
 /** `reached`: Anteil der Verläufe, die den Kurs bis zum jeweiligen Zeitraum mindestens einmal berühren. `isHigh`: bisheriges Allzeithoch. */
 export interface OutlookLevel { price: number; factor: number; isHigh: boolean; reached: number[] }
-export type DriverId = 'valuation' | 'trend' | 'money' | 'risk' | 'investors' | 'attention' | 'mood' | 'halving' | 'signals' | 'bitcoin' | 'ai';
+export type DriverId = 'valuation' | 'trend' | 'money' | 'risk' | 'investors' | 'attention' | 'mood' | 'halving' | 'signals' | 'bitcoin' | 'lead' | 'ai';
 /** Einfluss auf die Prognose. `score`: Stand gegenüber der eigenen Vergangenheit von -2 (bearish) bis 2 (bullish); `push`: Verschiebung der Mitte je Zeitraum in `horizons`, als Anteil des Kurses. */
 export interface OutlookDriver { id: DriverId; score: number | null; push: number[] }
-/** Rechnung mit Zyklus, ohne Zyklus oder je zur Hälfte beides. */
-export type AppModelId = 'mix' | 'cycle' | 'walk';
+/** Rechnung mit Zyklus, ohne Zyklus oder je zur Hälfte beides; `lead`: ein anderer Coin folgt der Bitcoin-Prognose. */
+export type AppModelId = 'mix' | 'cycle' | 'walk' | 'lead';
 /** `ai`: die Mischung mit eingerechneter Korrektur der KI. */
 export type ModelId = AppModelId | 'ai';
 export interface OutlookModel { id: ModelId; bands: OutlookBands; horizons: OutlookHorizon[]; levels: OutlookLevel[]; drivers: OutlookDriver[] }
@@ -24,21 +24,30 @@ export interface OutlookDip { days: number; half: number; quarter: number; tenth
 /** Erwartetes Hoch oder Tief: Zeitraum und Kurse, je 80 % der Verläufe zwischen den äußeren Werten. */
 export interface CycleStage { isTop: boolean; from: string; middle: string; to: string; p10: number; p25: number; p50: number; p75: number; p90: number }
 /** Der gerade gesuchte Wendepunkt mit dem bisher äußersten Kurs; `holds`: Chance, dass er ein Jahr lang hält. */
-export interface CycleTurn { isTop: boolean; day: string; price: number; holds: Record<AppModelId, number>; ahead: CycleStage | null }
+export interface CycleTurn { isTop: boolean; day: string; price: number; holds: Record<'mix' | 'cycle' | 'walk', number>; ahead: CycleStage | null }
 export interface CycleCheck { isTop: boolean; day: string; expected: number; actual: number; open: boolean }
 export interface CycleView { current: CycleTurn; next: CycleStage[]; checks: CycleCheck[] }
-/** Mittlerer Fehler der Spannen je Rechnung, je Zeitraum in `days`; kleiner ist besser. `plain`: nur aus der bisherigen Schwankung. */
+/** Mittlerer Fehler der Spannen je Rechnung, je Zeitraum in `days`; kleiner ist besser. `mix`: die erste Rechnung, `cycle` ist bei anderen Coins leer. `plain`: nur aus der bisherigen Schwankung. */
 export interface OutlookComparison { from: string; days: number[]; mix: number[]; cycle: number[]; walk: number[]; plain: number[] }
 /** Ob die jüngste KI-Analyse noch zählt; sonst der Grund: zu alt, Termin vorbei, Kurs weggelaufen oder bisher schlechter als die App. */
 export type AiFreshness = 'Active' | 'Old' | 'Event' | 'Moved' | 'Worse';
 /** `weight`: Anteil, mit dem die Korrektur eingeht. `event`: Termin, der sie überholt. `model` fehlt, wenn sie nicht mehr zählt. */
 export interface AiBlend { analysisId: string; provider: AiProviderId; createdAtUtc: string; state: AiFreshness; weight: number; endsAtUtc: string; event: string | null; model: OutlookModel | null }
-/** Ohne genügend frühere Zyklen gibt es nur die Rechnung `walk`. */
-export interface Outlook { day: string; price: number; models: OutlookModel[]; cycle: CycleView | null; comparison: OutlookComparison | null; dips: OutlookDip[] }
+/** Ohne genügend frühere Zyklen gibt es nur die Rechnung `walk`. `beta`: um wie viel sich ein anderer Coin bewegt, wenn Bitcoin sich um 1 bewegt. */
+export interface Outlook { day: string; price: number; models: OutlookModel[]; cycle: CycleView | null; comparison: OutlookComparison | null; dips: OutlookDip[]; scenarios: ScenarioView[]; beta?: number | null }
 
-export type WaveSetup = 'Third' | 'Fifth' | 'Correction';
 export interface WavePoint { day: string; price: number; isTop: boolean; label: string }
-export interface WaveCount { swing: number; setup: WaveSetup; up: boolean; points: WavePoint[]; target: number; limit: number; hits: number; cases: number; chance: number }
+/** Pfeil eines Szenarios zum Bereich zwischen `from` (zuerst erreicht) und `to`. `chance`: Anteil aller Verläufe, die bis hierhin so laufen; `early` bis `late`: wann die mittlere Hälfte davon ankam. */
+export interface ScenarioStep { label: string; up: boolean; from: number; to: number; chance: number; early: string; middle: string; late: string }
+/** `Count`: die Zählung läuft weiter, `Turn`: erst Gegenbewegung, dann Wende, `Straight`: ohne Gegenbewegung weiter, `Broken`: die Zählung war falsch. */
+export type ScenarioKind = 'Count' | 'Turn' | 'Straight' | 'Broken';
+/** Hinter `limit` ist das Szenario hinfällig. */
+export interface Scenario { kind: ScenarioKind; chance: number; limit: number; steps: ScenarioStep[] }
+/** Rückrechnung des wahrscheinlichsten Szenarios: im Schnitt genannte Chance und wie oft es eintrat. */
+export interface ScenarioRecord { cases: number; named: number; happened: number }
+export type ScaleId = 'weeks' | 'months' | 'years';
+/** Elliott-Zählung bis heute und die Szenarien danach, das wahrscheinlichste zuerst; `open`: Anteil ohne eines davon. */
+export interface ScenarioView { id: ScaleId; days: number; swing: number; running: string; up: boolean; points: WavePoint[]; scenarios: Scenario[]; open: number; record: ScenarioRecord | null }
 
 /** Kursbereich, der gemessen am Vergleichswert selten so günstig war. `gain` und `drop`: mittlere Veränderung nach einem Jahr und tiefster Stand dazwischen. `reached`: Chance binnen 90 und 365 Tagen. */
 export interface BuyZone { from: number | null; to: number; rarity: number; days: number; phases: number; upShare: number; gain: number; drop: number; reached: number[] }
@@ -62,7 +71,7 @@ export interface ClearSignals { signals: ClearSignal[] }
 
 export interface ForecastCoin { symbol: string; name: string }
 /** `since`: seit diesem Tag sind Kurse bekannt; `closes` beginnt erst bei `start`. */
-export interface ForecastView { coin: ForecastCoin; start: string; closes: number[]; halvings: string[]; since: string; outlook: Outlook; waves: WaveCount[]; buy: BuyView | null; boxes: PriceBox[]; /** Nur bei Bitcoin und nur, wenn es eine Analyse gibt. */ ai?: AiBlend | null; /** Nur bei Bitcoin. */ signals?: ClearSignals | null; }
+export interface ForecastView { coin: ForecastCoin; start: string; closes: number[]; halvings: string[]; since: string; outlook: Outlook; buy: BuyView | null; boxes: PriceBox[]; /** Nur bei Bitcoin und nur, wenn es eine Analyse gibt. */ ai?: AiBlend | null; /** Nur bei Bitcoin. */ signals?: ClearSignals | null; }
 
 @Injectable({ providedIn: 'root' })
 export class ForecastApi {

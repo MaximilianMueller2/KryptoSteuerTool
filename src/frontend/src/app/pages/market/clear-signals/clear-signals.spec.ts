@@ -15,9 +15,9 @@ describe('ClearSignals', () => {
 
   it('trennt Boden und Top und hebt aktive Signale hervor', () => {
     const { host, at } = render();
-    expect(at('signals-today')).toContain('2 von 3 Boden-Signalen, 0 von 1 Top-Signalen aktiv.');
+    expect(at('signals-today')).toContain('eher für einen Boden');
     expect(at('signals-bottom')).toContain('Boden2 von 3');
-    expect(at('signal-realized-price')).toMatch(/aktiv seit 20\.01\.2024.*94 bis 100 % der Fälle \(6 Phasen\)/);
+    expect(at('signal-realized-price')).toMatch(/seit 20\.01\.2024.*94 bis 100 % der Fälle \(6 Phasen\)/);
     expect(at('signal-puell-low')).toContain('zuletzt 28.12.2022');
     expect(at('signal-rhodl')).toContain('noch nie');
     expect(host.querySelectorAll('li.on')).toHaveLength(2);
@@ -28,13 +28,6 @@ describe('ClearSignals', () => {
   });
 
   it('nennt fehlende Daten statt eines Neins', () => {
-    expect(render({ view: { signals: [clearSignalOf({ active: null, since: null })] } }).at('signal-realized-price')).toContain('gerade keine Daten');
-  });
-
-  it('passt für den Überblick in eine Zeile mit Verweis', () => {
-    const { host, at } = render({ brief: true });
-    expect(at('signals-brief')).toContain('eher für einen Boden');
-    expect(host.querySelector('a')?.getAttribute('href')).toContain('ansicht=signale');
-    expect(host.querySelector('.panel')).toBeNull();
+    expect(render({ view: { signals: [clearSignalOf({ active: null, since: null })] } }).at('signal-realized-price')).toContain('keine Daten');
   });
 });

@@ -1,0 +1,4 @@
+:host { display: block; }
+.parts { display: flex; gap: 3px; }
+.parts span { flex: 1; height: 10px; border-radius: 3px; background: var(--mat-sys-surface-container-highest); }
+.weak span { opacity: 0.6; }

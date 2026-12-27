@@ -38,6 +38,13 @@
     @for (l of linePaths(); track l.name) { <path class="line" [attr.d]="l.path" [style.stroke]="l.color" [style.stroke-width]="l.width" /> }
     @for (g of guideLines(); track g.label) { <text class="name" [attr.x]="g.end ? width() - pad().right - 6 : pad().left + 6" [attr.text-anchor]="g.end ? 'end' : 'start'" [attr.y]="g.y - 5">{{ g.label }}</text> }
     @for (b of boxRects(); track b.key) { @if (b.fits) { <text class="name" [attr.x]="b.tx" [attr.y]="b.ty" text-anchor="middle">{{ b.label }}</text> } }
+    @if (arrowPaths().length) {
+      <clipPath [attr.id]="clip"><rect [attr.x]="pad().left" y="0" [attr.width]="width() - pad().left" [attr.height]="bottom()" /></clipPath>
+      <g [attr.clip-path]="'url(#' + clip + ')'">
+        @for (a of arrowPaths(); track a.key) { <path class="arrow" data-testid="arrow" [class.dashed]="a.dashed" [attr.d]="a.shaft" [style.stroke]="a.color" /><path class="arrow-head" [class.dashed]="a.dashed" [attr.d]="a.head" [style.fill]="a.color" /> }
+      </g>
+    }
+    @for (b of boxTitles(); track b.key) { <text class="name" data-testid="box-title" [attr.x]="b.x" [attr.y]="b.y" text-anchor="middle"><tspan class="box-title">{{ b.title }}</tspan>&ngsp;{{ b.label }}</text> }
     @for (m of markDots(); track $index) {
       <circle class="mark" [class.top]="m.top" [attr.cx]="m.x" [attr.cy]="m.y" r="5" />
       <text class="name" [attr.x]="m.tx" [attr.y]="m.top ? m.y - 10 : m.y + 20" [attr.text-anchor]="m.anchor">{{ m.label }}</text>
