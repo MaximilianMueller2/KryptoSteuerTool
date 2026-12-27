@@ -1,7 +1,7 @@
 <header class="page-head head">
   <div>
     <h1 i18n="@@fc.title">Prognose</h1>
-    <p i18n="@@fc.intro">Wo der Kurs in den nächsten Wochen und Jahren stehen könnte, mit Wahrscheinlichkeiten aus der Vergangenheit. Niemand kennt den künftigen Kurs; das ist keine Anlageempfehlung.</p>
+    <p i18n="@@fc.intro">Wahrscheinlichkeiten aus der Vergangenheit, keine Anlageempfehlung.</p>
   </div>
   <mat-form-field class="coin" appearance="outline" subscriptSizing="dynamic">
     <mat-label>Coin</mat-label>
@@ -19,20 +19,24 @@
 
   @switch (current()) {
     @case ('ueberblick') {
-      @if (v.signals) { <ks-clear-signals [view]="v.signals" brief /> }
+      <ks-forecast-glance [view]="v" [model]="model()!" />
+      @if (v.ai; as a) { <ks-ai-status class="ai" [blend]="a" link /> }
+      @if (v.outlook.scenarios.length) { <ks-wave-scenarios [view]="v" /> }
+    }
+    @case ('zyklus') {
       @if (v.outlook.cycle) { <ks-cycle-stages [view]="v" /> }
-      @if (v.coin.symbol === 'BTC' && v.boxes.length) { <ks-price-boxes [view]="v" /> }
-      <ng-container [ngTemplateOutlet]="choice" />
-      <ks-price-outlook [view]="v" [model]="model()!" />
+      @if (v.boxes.length) { <ks-price-boxes [view]="v" /> }
     }
     @case ('spannen') {
       <ng-container [ngTemplateOutlet]="choice" />
       <ks-price-ranges [model]="model()!" [price]="v.outlook.price" />
+      <ks-price-outlook [view]="v" [model]="model()!" />
       <ks-level-chances [model]="model()!" [price]="v.outlook.price" />
       <ks-forecast-record [view]="v" />
     }
     @case ('signale') {
       @if (v.signals) { <ks-clear-signals [view]="v.signals" /> }
+      <ks-chart-outlook [symbol]="v.coin.symbol" />
     }
     @case ('kaufen') {
       @if (v.buy) { <ks-buy-zones [view]="v" /> }
@@ -42,21 +46,6 @@
       <ng-container [ngTemplateOutlet]="choice" />
       @if (model()!.drivers.length) { <ks-price-drivers [model]="model()!" [details]="v.coin.symbol === 'BTC'" /> }
       @if (v.coin.symbol === 'BTC') { <ks-ai-forecast [blend]="v.ai ?? null" [renewing]="renewing()" (changed)="reload()" /> }
-    }
-    @case ('technik') {
-      <ks-chart-outlook [symbol]="v.coin.symbol" />
-      <section class="panel">
-        <h2 i18n="@@fc.waves">Elliott-Wellen</h2>
-        @if (v.waves.length === 0) {
-          <p i18n="@@fc.noWave" data-testid="no-wave">Gerade gibt es keine Zählung, die alle Regeln einhält. Das ist häufig so, dann sagt die Methode nichts aus.</p>
-        }
-        @if (contradicting()) { <p i18n="@@fc.waveConflict">Die Zählungen widersprechen sich, je nachdem, wie kleine Bewegungen man mitzählt. Eine klare Richtung ergibt sich daraus nicht.</p> }
-        @for (w of v.waves; track w.swing + w.setup + w.up) { <ks-wave-count [view]="v" [wave]="w" /> }
-        <details class="more">
-          <summary i18n="@@btc.howTo">Wie lese ich das?</summary>
-          <p i18n="@@fc.waveHelp">Nach Ralph Elliott laufen Trends in fünf Wellen: 1, 3 und 5 mit dem Trend, 2 und 4 dagegen. Von Hand gezählt sieht jeder etwas anderes. Die App zählt deshalb nur, was drei Regeln erfüllt: Welle 2 läuft nicht hinter den Beginn von Welle 1 zurück, Welle 3 ist nicht die kürzeste, Welle 4 überschneidet Welle 1 nicht. Ziel und Grenze stehen vorher fest, und jede frühere Lage dieser Art zählt mit, vom Tag an, an dem sie erkennbar war. Die App prüft vier Größen von Bewegungen und drei Lagen; dass eine davon gut aussieht, kann auch daran liegen.</p>
-        </details>
-      </section>
     }
   }
   <ks-next-page link="/markt/coins" label="Coins unter der Lupe" i18n-label="@@next.coinsLabel" about="Was ein Coin kann, wer dahintersteckt und woran er scheitern könnte" i18n-about="@@next.coinsAbout" />

@@ -20,6 +20,7 @@ import { BuyZones } from '../buy-zones/buy-zones';
 import { ChartOutlook } from '../chart-outlook/chart-outlook';
 import { ClearSignals } from '../clear-signals/clear-signals';
 import { CycleStages } from '../cycle-stages/cycle-stages';
+import { ForecastGlance } from '../forecast-glance/forecast-glance';
 import { ForecastRecord } from '../forecast-record/forecast-record';
 import { MODELS } from '../forecast-readings';
 import { LevelChances } from '../level-chances/level-chances';
@@ -28,15 +29,15 @@ import { PriceBoxes } from '../price-boxes/price-boxes';
 import { PriceDrivers } from '../price-drivers/price-drivers';
 import { PriceOutlook } from '../price-outlook/price-outlook';
 import { PriceRanges } from '../price-ranges/price-ranges';
-import { WaveCount } from '../wave-count/wave-count';
+import { WaveScenarios } from '../wave-scenarios/wave-scenarios';
 
 /** So oft fragt die Seite nach, solange die KI ihre Analyse von selbst erneuert. */
 const RENEW_MS = 5_000;
 
-/** Prognose: Hoch und Tief des Zyklus, Kursspannen, Boden- und Top-Zonen, Muster und Elliott-Wellen, jeweils mit der bisherigen Trefferquote; auf Wunsch prüft und korrigiert eine KI die Spannen. */
+/** Prognose: Szenarien nach Elliott, Hoch und Tief des Zyklus, Kursspannen, Boden- und Top-Zonen und Muster, jeweils mit der bisherigen Trefferquote; auf Wunsch prüft und korrigiert eine KI die Spannen. */
 @Component({
   selector: 'ks-forecast-page',
-  imports: [AiForecast, AiStatus, BuyZones, ChartOutlook, ClearSignals, CycleStages, ForecastRecord, LevelChances, LiquidationTargets, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, NextPage, NgTemplateOutlet, PriceBoxes, PriceDrivers, PriceOutlook, PriceRanges, RouterLink, ViewTabs, WaveCount],
+  imports: [AiForecast, AiStatus, BuyZones, ChartOutlook, ClearSignals, CycleStages, ForecastGlance, ForecastRecord, LevelChances, LiquidationTargets, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, NextPage, NgTemplateOutlet, PriceBoxes, PriceDrivers, PriceOutlook, PriceRanges, RouterLink, ViewTabs, WaveScenarios],
   templateUrl: './forecast-page.html',
   styleUrl: './forecast-page.scss',
 })
@@ -68,18 +69,17 @@ export class ForecastPage implements OnInit {
   protected readonly views = computed<PageView[]>(() => {
     const [v, bitcoin] = [this.view(), this.symbol() === 'BTC'];
     return [
-      { id: 'ueberblick', label: 'Überblick', question: bitcoin ? 'Wohin geht es, und wann wären Kauf oder Verkauf nach dem Zyklus günstig?' : 'Wohin könnte es gehen?' },
+      { id: 'ueberblick', label: 'Überblick' },
+      ...(v?.outlook.cycle || (!v && bitcoin) ? [{ id: 'zyklus', label: 'Zyklus', question: 'Wann wären Kauf oder Verkauf nach dem Vierjahreszyklus günstig?' }] : []),
       { id: 'spannen', label: 'Kursspannen', question: 'Wo könnte der Kurs wann stehen, und wie oft stimmte das früher?' },
-      ...(v?.signals ? [{ id: 'signale', label: 'Signale', question: 'Deuten Kennzahlen, die sich früher bewährt haben, auf einen Boden oder ein Top?' }] : []),
-      ...(v?.buy || bitcoin ? [{ id: 'kaufen', label: 'Kaufzonen', question: `Welche Kurse waren gemessen an der bisherigen Geschichte selten so günstig?${bitcoin ? ' Das ist strenger als die Kaufbereiche im Überblick, die nur dem Zyklus folgen: Beides kann sich unterscheiden.' : ''}` }] : []),
-      { id: 'gruende', label: bitcoin ? 'Einflüsse & KI' : 'Einflüsse', question: bitcoin ? 'Was schiebt den Kurs, und was sagt eine KI zu aktuellen Ereignissen?' : 'Was schiebt den Kurs?' },
-      { id: 'technik', label: 'Charttechnik', question: 'Muster im Kursverlauf, auf die viele Anleger schauen, und wie oft sie bisher stimmten.' },
+      { id: 'signale', label: 'Signale', question: 'Deutet etwas auf einen Boden oder ein Top?' },
+      ...(v?.buy || bitcoin ? [{ id: 'kaufen', label: 'Kaufzonen', question: 'Welche Kurse waren gemessen an der Geschichte selten so günstig?' }] : []),
+      { id: 'gruende', label: bitcoin ? 'Einflüsse & KI' : 'Einflüsse', question: bitcoin ? 'Was schiebt den Kurs, und was sagt eine KI dazu?' : 'Was schiebt den Kurs?' },
     ];
   });
   protected readonly current = currentView(() => this.views());
   /** Die KI erneuert ihre Analyse gerade von selbst. */
   protected readonly renewing = signal(false);
-  protected readonly contradicting = computed(() => new Set(this.view()?.waves.map((w) => w.up)).size > 1);
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
 

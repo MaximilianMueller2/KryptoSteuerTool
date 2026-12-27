@@ -1,15 +1,37 @@
-.reading { margin: 0 0 12px; }
-th[scope='row'] { color: inherit; }
-.zone { display: block; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
-.trend { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.reading { margin: 0 0 16px; }
+ul { margin: 0; padding: 0; list-style: none; }
+.frames { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; }
+.frames li { padding: 14px 16px; border-radius: 12px; background: var(--mat-sys-surface-container-low); }
+.frames p { margin: 0; }
+h3 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; margin: 0 0 10px; font: var(--mat-sys-title-medium); }
+.trend { display: inline-flex; align-items: center; gap: 6px; font: var(--mat-sys-label-large); }
 .trend.Up mat-icon, .up { color: var(--ks-high); }
 .trend.Down mat-icon, .down { color: var(--ks-low); }
-.count { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.count.reached { padding: 2px 8px; border-radius: 8px; background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
-h3 { margin: 20px 0 8px; font: var(--mat-sys-title-medium); }
-ul { display: grid; gap: 10px; margin: 0 0 16px; padding: 0; list-style: none; font: var(--mat-sys-body-medium); }
-li { display: flex; align-items: flex-start; gap: 10px; }
-li mat-icon { flex: none; margin-top: 3px; }
-.grow { flex: 1; }
-.about { display: block; }
-.rate { text-align: end; font: var(--mat-sys-body-small); font-variant-numeric: tabular-nums; }
+.signs { display: grid; grid-template-columns: 48px 1fr 28px; align-items: center; gap: 8px; padding: 3px 0; font: var(--mat-sys-body-medium); }
+.count { text-align: end; font-variant-numeric: tabular-nums; }
+.count.reached { font-weight: 700; }
+.range, .line { position: relative; display: block; height: 6px; border-radius: 3px; background: var(--mat-sys-surface-container-highest); }
+.range { margin: 14px 0 6px; background: linear-gradient(90deg, color-mix(in srgb, var(--ks-high) 55%, transparent), var(--mat-sys-surface-container-highest) 35% 65%, color-mix(in srgb, var(--ks-low) 55%, transparent)); }
+.now { position: absolute; top: -4px; width: 3px; height: 14px; margin-left: -1.5px; border-radius: 1px; background: var(--ks-price); }
+.ends { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
+.frames .ends > span { display: grid; }
+.frames .ends > span:last-child { text-align: end; }
+.frames .range + .ends { margin-top: 0; }
+.zone { margin-top: 8px !important; padding: 4px 8px; border-radius: 8px; background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+.patterns-title { margin: 24px 0 8px; }
+.patterns { display: grid; gap: 6px; margin-bottom: 16px; }
+.patterns li { border-radius: 12px; background: var(--mat-sys-surface-container-low); }
+.patterns summary { display: grid; grid-template-columns: 24px minmax(150px, 1fr) minmax(160px, 2fr) 130px; align-items: center; gap: 12px 16px; padding: 10px 14px; border-radius: 12px; cursor: pointer; list-style: none; }
+.patterns summary::-webkit-details-marker { display: none; }
+.patterns summary:hover { background: var(--mat-sys-surface-container-high); }
+.patterns details p { margin: 0; padding: 0 14px 10px 54px; }
+.title { display: grid; }
+.line { margin: 4px 0 6px; background: linear-gradient(90deg, color-mix(in srgb, var(--ks-low) 60%, transparent), var(--mat-sys-surface-container-highest) 40%, color-mix(in srgb, var(--ks-high) 60%, transparent)); }
+.line .trigger { position: absolute; top: -2px; width: 10px; height: 10px; box-sizing: border-box; margin-left: -5px; border: 2px solid var(--mat-sys-on-surface-variant); border-radius: 50%; background: var(--mat-sys-surface-container-low); }
+.way .ends > span { display: inline-flex; align-items: center; gap: 3px; }
+.rate { text-align: end; font-variant-numeric: tabular-nums; }
+.more p { max-width: 80ch; font: var(--mat-sys-body-medium); }
+@media (max-width: 700px) {
+  .patterns summary { grid-template-columns: 24px 1fr auto; }
+  .way { grid-column: 1 / -1; grid-row: 2; }
+}

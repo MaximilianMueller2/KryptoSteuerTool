@@ -1,4 +1,5 @@
 import { Component, computed, input } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
 import { OutlookModel } from '../../../core/api/forecast-api';
 import { formatNumber } from '../../../core/charts/scales';
 import { DRIVERS, driverState } from '../forecast-readings';
@@ -12,7 +13,7 @@ const signed = (share: number): string => Math.abs(share) < 0.0005 ? '0\u00a0%' 
 /** Welche Einflüsse die Mitte der Prognose nach oben oder unten schieben; sie stecken schon in den Spannen. */
 @Component({
   selector: 'ks-price-drivers',
-  imports: [MarketPush],
+  imports: [MarketPush, MatIconModule],
   templateUrl: './price-drivers.html',
   styleUrl: './price-drivers.scss',
 })

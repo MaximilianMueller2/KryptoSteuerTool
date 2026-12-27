@@ -6,6 +6,15 @@
     <li><span class="now"></span><ng-container i18n="@@fc.keyNow">heute</ng-container>&ngsp;({{ today() }})</li>
   </ul>
   <ng-container [ngTemplateOutlet]="part" [ngTemplateOutletContext]="{ $implicit: near(), id: 'ranges-near' }" />
+  <details class="more" data-testid="ranges-values">
+    <summary i18n="@@fc.rangesValues">Alle Werte</summary>
+    <div class="table-wrap">
+      <table class="data narrow">
+        <thead><tr><th scope="col" i18n="@@fc.when">Wann</th><th scope="col" class="num" i18n="@@fc.rowLikely">am ehesten (50 %)</th><th scope="col" class="num" i18n="@@fc.rowMid">Mitte</th><th scope="col" class="num" i18n="@@fc.rowOuter">weiter Bereich (80 %)</th></tr></thead>
+        <tbody>@for (r of all(); track r.name) { <tr><th scope="row">{{ r.name }}</th><td class="num">{{ r.likely }}</td><td class="num">{{ r.mid }}</td><td class="num">{{ r.outer }}</td></tr> }</tbody>
+      </table>
+    </div>
+  </details>
   @if (long().length) {
     <details class="more">
       <summary i18n="@@fc.rangesLong">Weiter voraus: bis vier Jahre</summary>
@@ -24,12 +33,8 @@
             <span class="wide" [style.left.%]="r.wide.left" [style.width.%]="r.wide.width"></span><span class="narrow" [style.left.%]="r.narrow.left" [style.width.%]="r.narrow.width"></span>
             <span class="middle" [style.left.%]="r.middle"></span><span class="now" [style.left.%]="r.now"></span>
           </div>
-          <dl>
-            <div class="likely"><dt i18n="@@fc.rowLikely">am ehesten (50 %)</dt><dd><strong>{{ r.likely }}</strong></dd></div>
-            <div><dt i18n="@@fc.rowMid">Mitte</dt><dd>{{ r.mid }}&ngsp;<span class="muted">{{ r.move }}</span></dd></div>
-            <div><dt i18n="@@fc.rowOuter">weiter Bereich (80 %)</dt><dd>{{ r.outer }}</dd></div>
-          </dl>
         </div>
+        <p class="likely"><strong>{{ r.likely }}</strong><span class="muted small"><ng-container i18n="@@fc.rowMid">Mitte</ng-container>&ngsp;{{ r.move }}</span></p>
         <p class="up"><strong>{{ r.up }}</strong><span class="muted small" i18n="@@fc.up">höher als heute</span></p>
       </li>
     }
