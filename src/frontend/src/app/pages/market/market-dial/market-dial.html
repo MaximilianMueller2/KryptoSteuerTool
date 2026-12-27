@@ -1,4 +1,4 @@
-<svg viewBox="0 0 220 124" role="img" [attr.aria-label]="'Lage für Bitcoin: ' + verdict().word">
+<svg viewBox="0 0 220 124" role="img" [attr.aria-label]="name() + ': ' + verdict().word">
   @for (z of zones; track z.name) { <path [class]="z.name" [attr.d]="z.path" /> }
   <path class="needle" [attr.d]="'M' + center.x + ' ' + center.y + 'L' + needle()" />
   <circle [attr.cx]="center.x" [attr.cy]="center.y" r="8" />

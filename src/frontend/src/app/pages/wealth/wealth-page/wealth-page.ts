@@ -123,7 +123,7 @@ export class WealthPage {
   }
 
   protected remove(p: WealthPosition): void {
-    if (confirm(`„${p.name}“ aus dem Cockpit entfernen? Der bisherige Verlauf bleibt.`)) this.run(this.api.remove(p.possessionId!));
+    if (confirm(`„${p.name}“ aus dem Vermögen entfernen? Der bisherige Verlauf bleibt.`)) this.run(this.api.remove(p.possessionId!));
   }
 
   protected saveQuote(q: { assetId: string; eurPrice: number }): void {

@@ -1,4 +1,4 @@
-# 12 – Prognose (Bereich „Markt“, Reiter „Prognose“)
+# 12 – Kursprognose (Bereich „Markt“, Reiter „Kursprognose“)
 
 Was hält die Vergangenheit für wahrscheinlich, und wie oft lag jede Methode bisher richtig? Grundlage sind die Tagesschlusskurse der Indikatoren (`docs/09-bitcoin.md`), für „Was zeigt der Kerzenchart?“ zusätzlich Kerzen von Binance.
 **Nichts davon geht in die Steuer ein**, und nichts ist eine Anlageempfehlung.

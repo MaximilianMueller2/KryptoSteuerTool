@@ -1,0 +1,5 @@
+:host { display: block; }
+/* Feste Höhe, freie Breite: Linie und Endpunkt behalten dabei ihre Stärke. */
+svg { display: block; width: 100%; height: var(--spark-height, 32px); overflow: visible; }
+polyline { fill: none; stroke: var(--ks-c1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.end { fill: none; stroke: var(--ks-c1); stroke-width: 8; stroke-linecap: round; vector-effect: non-scaling-stroke; }

@@ -27,7 +27,7 @@ describe('CoinsPage', () => {
     open();
     expect(order()).toEqual(['BTC', 'NEU', 'S']);
     expect(text(fixture, 'coin-BTC')).toContain('Was BTC ist.');
-    expect(el(fixture, 'coin-BTC')!.getAttribute('href')).toBe('/markt/coins/BTC');
+    expect(el(fixture, 'coin-BTC')!.getAttribute('href')).toBe('/coins/BTC');
   });
 
   it('zeigt ohne Auswahl die 15 größten Coins und den Rest auf Knopfdruck', () => {
@@ -74,7 +74,7 @@ describe('CoinsPage', () => {
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     expect(text(fixture, 'none')).toContain('Kein Coin');
-    expect(el(fixture, 'lookup')!.getAttribute('href')).toBe('/markt/coins/GIBTESNICHT');
+    expect(el(fixture, 'lookup')!.getAttribute('href')).toBe('/coins/GIBTESNICHT');
   });
 
   it('bleibt ohne Cockpit nutzbar und meldet eine Störung', () => {

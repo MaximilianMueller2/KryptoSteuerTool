@@ -216,7 +216,7 @@ public static class MarketSignals
     }
 
     /// <summary>Grenzen einer Aussage; bei manchen Werten ist ein kleiner Wert bullish, dann liegt <paramref name="Good"/> unter <paramref name="Bad"/>.</summary>
-    private sealed record Limits(double Good, double Bad)
+    internal sealed record Limits(double Good, double Bad)
     {
         private double Share(double value) => (value - Bad) / (Good - Bad);
 
@@ -229,9 +229,9 @@ public static class MarketSignals
     /// <summary>Skala für Aussagen ohne Zahl: mitten im jeweiligen Feld.</summary>
     private static SignalScale Word(int tone) => new(tone * 2 / 3d, null, null);
 
-    private static string N(double value, int digits = 0) => value.ToString("N" + digits, German);
+    internal static string N(double value, int digits = 0) => value.ToString("N" + digits, German);
     private static string Signed(double value, int digits = 0) => value.ToString($"+#,##0{(digits > 0 ? "." + new string('0', digits) : "")};−#,##0{(digits > 0 ? "." + new string('0', digits) : "")};0", German);
-    private static string SignedP(double value) => Signed(value, 1) + "\u00A0%";
-    private static string Points2(double value) => Signed(value, 2) + "\u00A0Pkt.";
-    private static string P(double value, int digits = 1) => value.ToString("N" + digits, German) + "\u00A0%";
+    internal static string SignedP(double value) => Signed(value, 1) + "\u00A0%";
+    internal static string Points2(double value) => Signed(value, 2) + "\u00A0Pkt.";
+    internal static string P(double value, int digits = 1) => value.ToString("N" + digits, German) + "\u00A0%";
 }

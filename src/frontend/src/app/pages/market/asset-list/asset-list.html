@@ -1,0 +1,11 @@
+<ul>
+  @for (r of rows(); track r.id) {
+    <li [attr.data-testid]="'asset-' + r.id" [title]="'Stand ' + r.asOf">
+      <span class="name">@if (r.symbol) { <a [routerLink]="['/coins', r.symbol]">{{ r.name }}</a> } @else { <strong>{{ r.name }}</strong> }<span class="muted small">{{ r.symbol ?? r.note }}</span></span>
+      <ks-sparkline [values]="r.spark" [label]="r.name + ', letztes Jahr'" />
+      @for (c of r.changes; track c.name) { <span class="change"><span class="muted small">{{ c.name }}</span><span [class]="c.css">{{ c.text }}</span></span> }
+      <span class="scale"><ks-tone-scale [position]="r.scale.position" [label]="r.name + ' ' + r.trend" /></span>
+      <span class="word" [class]="r.css">{{ r.trend }}</span>
+    </li>
+  }
+</ul>

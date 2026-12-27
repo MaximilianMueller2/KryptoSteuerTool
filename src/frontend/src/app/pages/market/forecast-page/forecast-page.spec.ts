@@ -39,7 +39,7 @@ describe('ForecastPage', () => {
 
   it('verweist auf den Steckbrief des Coins', async () => {
     await show();
-    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="to-coin"]')?.getAttribute('href')).toBe('/markt/coins/BTC');
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="to-coin"]')?.getAttribute('href')).toBe('/coins/BTC');
   });
 
   it('nennt das Tief dieses Zyklus, das nächste Hoch und das Tief danach', async () => {

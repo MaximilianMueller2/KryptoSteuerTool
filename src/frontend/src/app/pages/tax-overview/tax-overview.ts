@@ -6,23 +6,20 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { KsApi, errorMessage } from '../../core/api/ks-api';
 import { OverviewStore } from '../../core/stores/overview-store';
 import { FilingListItem, ProfileOverview } from '../../core/api/models';
-import { NAV_AREAS } from '../../core/navigation/areas';
 import { FilingCard } from './filing-card/filing-card';
-import { HomeStep, homeSteps } from './home-steps';
+import { TaxStep, taxSteps } from './tax-steps';
 
-/** Startseite: führt für ein Steuerjahr durch die drei Schritte und hebt den nächsten hervor; darunter die gespeicherten Krypto-Reports. */
+/** Steuer-Übersicht: führt für ein Steuerjahr durch die drei Schritte und hebt den nächsten hervor; darunter die gespeicherten Krypto-Reports. */
 @Component({
-  selector: 'ks-home-page',
+  selector: 'ks-tax-overview',
   imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, FilingCard],
-  templateUrl: './home-page.html',
-  styleUrl: './home-page.scss',
+  templateUrl: './tax-overview.html',
+  styleUrl: './tax-overview.scss',
 })
-export class HomePage {
+export class TaxOverview {
   private readonly api = inject(KsApi);
   private readonly store = inject(OverviewStore);
 
-  /** Bereiche neben der Steuer. */
-  protected readonly extras = NAV_AREAS.filter((a) => a.id === 'wealth' || a.id === 'market').map((a) => ({ ...a, about: a.id === 'wealth' ? 'Alles, was du besitzt, mit aktuellen Kursen' : 'Lage, Indikatoren und Prognose zu Bitcoin' }));
   protected readonly filings = signal<FilingListItem[] | null>(null);
   private readonly profiles = signal<ProfileOverview | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -35,12 +32,12 @@ export class HomePage {
     return [...new Set([...(this.store.overview()?.years ?? []), last])].sort((a, b) => b - a);
   });
 
-  protected readonly steps = computed<HomeStep[] | null>(() => {
+  protected readonly steps = computed<TaxStep[] | null>(() => {
     const overview = this.store.overview();
     const filings = this.filings();
     const profiles = this.profiles();
     if (!overview || !filings || !profiles) return null;
-    return homeSteps(this.year(), overview, filings, profiles);
+    return taxSteps(this.year(), overview, filings, profiles);
   });
 
   /** Der erste Schritt, der noch nicht erledigt ist. */

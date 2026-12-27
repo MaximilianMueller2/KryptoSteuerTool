@@ -28,7 +28,7 @@ describe('Hauptnavigation', () => {
     expect(el(f, 'menu-market')).toBeNull();
     vi.advanceTimersByTime(1);
     f.detectChanges();
-    expect(text(f, 'menu-market')).toMatch(/Lage.*Indikatoren.*Prognose.*Coins/);
+    expect(text(f, 'menu-market')).toMatch(/Marktlage.*Bitcoin-Indikatoren.*Kursprognose/);
     expect(el(f, 'menu-market-forecast')?.getAttribute('aria-current')).toBe('page');
     expect(el(f, 'nav-market')?.getAttribute('aria-expanded')).toBe('true');
     pointer(f, 'market', 'pointerleave', 10);

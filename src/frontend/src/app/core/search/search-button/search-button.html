@@ -1,0 +1,4 @@
+<button type="button" (click)="open()" aria-label="Suchen" i18n-aria-label="@@search.open" title="Suchen (Strg+K)" i18n-title="@@search.title" aria-haspopup="dialog" [attr.data-testid]="wide() ? 'search-wide' : 'search-open'">
+  <mat-icon aria-hidden="true">search</mat-icon>
+  @if (wide()) { <span class="hint" i18n="@@search.wide">Was suchst du? Zum Beispiel „Haltefrist“, „Gold“ oder „Solana“</span> } @else { <span class="hint" i18n="@@search.short">Suchen</span> }
+</button>

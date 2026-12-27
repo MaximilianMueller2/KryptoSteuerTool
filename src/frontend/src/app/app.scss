@@ -1,9 +1,11 @@
+/* Kopfzeilen beginnen am selben Rand wie der Inhalt, auch auf breiten Bildschirmen. */
+:host { --edge: max(16px, calc((100% - 1168px) / 2)); }
 .bar {
   gap: 8px;
   flex-wrap: wrap;
   height: auto;
   min-height: 64px;
-  padding: 8px 16px;
+  padding: 8px var(--edge);
   background: var(--mat-sys-surface-container);
 }
 .brand {
@@ -18,8 +20,9 @@
 .brand mat-icon {
   color: var(--mat-sys-primary);
 }
-.refreshing { display: flex; align-items: center; gap: 6px; margin-left: auto; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
-.live { display: flex; align-items: center; gap: 6px; margin-left: auto; padding: 4px 10px; border-radius: 999px; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-medium); text-decoration: none; }
+.refreshing { display: flex; align-items: center; gap: 6px; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+.live { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-medium); text-decoration: none; }
+.search { margin-left: auto; }
 .live:hover { background: var(--mat-sys-surface-container-high); }
 .live .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ks-ok); }
 .live.failed .dot { background: var(--mat-sys-error); }
@@ -27,7 +30,7 @@
 @keyframes turn { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
 @media (prefers-reduced-motion: reduce) { .refreshing mat-icon { animation: none; } }
 .offline {
-  max-width: 1100px;
+  max-width: 1168px;
   margin: 16px auto 0;
 }
 .sub {
@@ -36,7 +39,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0 24px;
-  padding: 0 16px;
+  padding: 0 var(--edge);
   background: var(--mat-sys-surface-container);
   border-top: 1px solid var(--mat-sys-outline-variant);
 }
@@ -48,14 +51,14 @@
 @media (max-width: 600px) {
   .tabs + .purpose { display: none; }
   .brand { order: -2; }
-  .live, .refreshing { order: -1; }
+  .live, .refreshing, .search { order: -1; }
   ks-nav-menu { flex-basis: 100%; }
   .tabs { gap: 0; }
   .tabs a { padding-inline: 8px; }
 }
 main {
   padding: 24px 16px;
-  max-width: 1100px;
+  max-width: 1168px;
   margin: 0 auto;
 }
 footer {

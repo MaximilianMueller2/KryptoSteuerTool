@@ -7,6 +7,12 @@ public static class MarketIds
 {
     public const string IbitNav = "ibit-nav", IbitShares = "ibit-shares", IbitBitcoin = "ibit-btc";
     public const string WorldEtf = "urth-nav", TechEtf = "iyw-nav", LargeCapEtf = "ivv-nav";
+    /// <summary>Europa, Deutschland, Schwellenländer; Gold, Silber und ein breiter Rohstoffkorb als Fonds.</summary>
+    public const string EuropeEtf = "iev-nav", GermanyEtf = "ewg-nav", EmergingEtf = "eem-nav", GoldTrust = "iau-nav", SilverTrust = "slv-nav", GoodsTrust = "gsg-nav";
+    /// <summary>Tägliche Veränderung in Prozent der OG-Coins und der übrigen großen Altcoins, nach Marktwert gewichtet.</summary>
+    public const string OgReturn = "og-return", AltReturn = "alt-return";
+    /// <summary>Tageskurs eines Coins in USD von Coin Metrics.</summary>
+    public static string CoinPrice(string asset) => "coin-usd-" + asset;
     /// <summary>Nasdaq 100 am Monatsende seit 1986; der Tag ist der Monatserste.</summary>
     public const string Nasdaq100Monthly = "month-nasdaq100";
     public const string ExchangeSupply = "btc-exchange-supply", Mvrv = "btc-mvrv";
@@ -25,7 +31,7 @@ public static class MarketIds
 
     public const string Growth = "fred-A191RL1Q225SBEA", Debt = "fred-GFDEGDQ188S", Cpi = "fred-CPIAUCSL", Unemployment = "fred-UNRATE", RecessionRisk = "fred-RECPROUSM156N",
         Leading = "fred-USALOLITOAASTSAM", Recession = "fred-USREC", MoneySupply = "fred-M2SL", Curve = "fred-T10Y2Y", Yield10 = "fred-DGS10", RealYield10 = "fred-DFII10",
-        FedAssets = "fred-WALCL", FedTreasury = "fred-WTREGEN", FedReverseRepo = "fred-RRPONTSYD", Dollar = "fred-DTWEXBGS", Vix = "fred-VIXCLS", Nasdaq100 = "fred-NASDAQ100";
+        FedAssets = "fred-WALCL", FedTreasury = "fred-WTREGEN", FedReverseRepo = "fred-RRPONTSYD", Dollar = "fred-DTWEXBGS", Vix = "fred-VIXCLS", Nasdaq100 = "fred-NASDAQ100", Oil = "fred-DCOILBRENTEU";
 }
 
 /// <summary>Port: öffentliche Quelle für eine oder mehrere Tagesreihen. Anfragen enthalten keine Angaben des Nutzers.</summary>
@@ -91,10 +97,27 @@ public sealed record MarketSignal(string Id, string Area, string Name, string? V
 /// <param name="Bitcoin"><c>null</c>, wenn der Bestand nicht bekannt ist.</param>
 public sealed record HolderClass(decimal From, decimal? To, int Addresses, int AddressesBefore, decimal? Bitcoin, decimal? BitcoinBefore);
 
+/// <summary>Kurs eines Markts, Fonds, Rohstoffs oder Coins mit Trend und Veränderung in Prozent.</summary>
+/// <param name="Note">Woran gemessen wird, etwa der Name des Fonds.</param>
+/// <param name="Symbol">Kürzel, wenn es ein Coin ist.</param>
+/// <param name="Series">Reihe in <see cref="MarketView.Series"/>, wenn sie mitgeliefert wird.</param>
+/// <param name="Average">Abstand zum Durchschnitt der letzten 200 Tage.</param>
+/// <param name="Spark">Ein Wert je Woche des letzten Jahres.</param>
+public sealed record MarketAsset(
+    string Id, string Name, string Note, string? Symbol, string? Series, DateOnly Day, double? Month, double? Quarter, double? Year, double Average, int Tone, SignalScale Scale, IReadOnlyList<double> Spark);
+
+/// <summary>Ein Markt der Übersicht: Bitcoin, OG-Coins, Altcoins, Aktien oder Rohstoffe.</summary>
+/// <param name="Score">Lage von -1 bis 1; <c>null</c> ohne Kurse.</param>
+/// <param name="Index">Der Markt in einer Kurve.</param>
+/// <param name="Signals">Was von außen auf den Markt wirkt; bei Bitcoin leer, dessen Aussagen stehen in <see cref="MarketView.Signals"/>.</param>
+public sealed record MarketWorld(string Id, double? Score, MarketAsset? Index, IReadOnlyList<MarketAsset> Assets, IReadOnlyList<MarketSignal> Signals);
+
+public sealed record WorldsView(IReadOnlyList<MarketWorld> Worlds, bool Refreshing);
+
 public enum CyclePhase { Recovery, Expansion, Slowdown, Contraction }
 
 /// <param name="Phase">Konjunkturphase der USA nach dem OECD-Frühindikator; <c>null</c> ohne Daten.</param>
 public sealed record MarketView(
     DateOnly Start, IReadOnlyDictionary<string, SeriesView> Series, IReadOnlyList<MarketSignal> Signals, CyclePhase? Phase,
     TreasuryList? Treasuries, IReadOnlyList<NewsItem> News, IReadOnlyList<SourceStatus> Sources, bool Refreshing,
-    IReadOnlyList<HolderClass> Holders, IReadOnlyList<CycleExtreme> Extremes, IReadOnlyList<DateOnly> Halvings);
+    IReadOnlyList<HolderClass> Holders, IReadOnlyList<CycleExtreme> Extremes, IReadOnlyList<DateOnly> Halvings, IReadOnlyList<MarketWorld> Worlds);

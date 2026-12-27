@@ -1,0 +1,14 @@
+<label class="field">
+  <mat-icon aria-hidden="true">search</mat-icon>
+  <input type="text" autocomplete="off" spellcheck="false" placeholder="Seite, Thema oder Coin" i18n-placeholder="@@search.placeholder" aria-label="Suchen" i18n-aria-label="@@search.open"
+    role="combobox" aria-expanded="true" aria-controls="treffer" [attr.aria-activedescendant]="results().length ? 'treffer-' + at() : null"
+    [value]="query()" (input)="type($any($event.target).value)" (keydown.arrowDown)="move($event, 1)" (keydown.arrowUp)="move($event, -1)" (keydown.enter)="enter()" data-testid="search-input" />
+</label>
+<div id="treffer" class="list" role="listbox" aria-label="Treffer" i18n-aria-label="@@search.results">
+  @for (r of results(); track r.link + r.title; let i = $index) {
+    <a role="option" [id]="'treffer-' + i" tabindex="-1" [attr.aria-selected]="i === at()" [class.on]="i === at()" [routerLink]="r.link" [queryParams]="r.query" [fragment]="r.fragment" (click)="click($event, r)" (pointermove)="at.set(i)" data-testid="search-hit">
+      <mat-icon aria-hidden="true">{{ r.icon }}</mat-icon><span><strong>{{ r.title }}</strong><span class="about">{{ r.about }}</span></span>
+    </a>
+  }
+</div>
+@if (!results().length) { <p class="muted none" role="status" i18n="@@search.none">Nichts gefunden. Versuche ein anderes Wort oder das Kürzel eines Coins.</p> }

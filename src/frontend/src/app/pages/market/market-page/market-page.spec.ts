@@ -22,7 +22,7 @@ describe('MarketPage', () => {
 
   afterEach(() => vi.useRealTimers());
 
-  it('zeigt die Lage, darunter den gewählten Bereich und die Schlagzeilen', async () => {
+  it('zeigt die Lage, darunter den gewählten Bereich', async () => {
     http.expectOne('/api/market/refresh').flush(marketView());
     fixture.detectChanges();
 
@@ -31,9 +31,8 @@ describe('MarketPage', () => {
     expect(element().querySelector('[data-testid="area-valuation"]')?.textContent).toContain('eher bullish');
     expect(element().querySelector('[data-testid="area-economy"]')).toBeNull();
     const shown = () => [...element().querySelectorAll('.area h2')].map((h) => h.textContent?.replace(/\s+/g, ' ').trim());
-    expect([...element().querySelectorAll('ks-view-tabs a')].map((a) => a.textContent)).toEqual(['Bewertung und Zyklus', 'Wirtschaft', 'Aktienmarkt', 'Meldungen']);
+    expect([...element().querySelectorAll('ks-view-tabs a')].map((a) => a.textContent)).toEqual(['Bewertung und Zyklus', 'Wirtschaft', 'Aktienmarkt']);
     expect(shown()).toEqual(['Bewertung und Zyklus eher bullish']);
-    expect(element().querySelector('ks-news-list')).toBeNull();
 
     expect(element().querySelector('ks-market-chart')).toBeNull();
     element().querySelector<HTMLButtonElement>('[data-testid="charts-valuation"]')!.click();
@@ -44,10 +43,6 @@ describe('MarketPage', () => {
     expect(shown()).toEqual(['Wirtschaft']);
     expect(element().querySelector('[data-testid="signal-debt"]')?.textContent).toContain('zur Einordnung');
 
-    await showView(fixture, 'meldungen');
-    expect(shown()).toEqual([]);
-    expect(element().querySelector('ks-news-list a')?.getAttribute('rel')).toBe('noopener noreferrer');
-    expect(element().querySelector('ks-social-feed')).not.toBeNull();
   });
 
   it('holt den neuen Stand, solange im Hintergrund geladen wird, und stößt nicht jedes Mal neue Abrufe an', () => {
@@ -64,15 +59,13 @@ describe('MarketPage', () => {
     http.expectNone('/api/market');
   });
 
-  it('nennt gestörte Quellen, aber nicht den begrenzten Nachrichtendienst', async () => {
+  it('nennt gestörte Quellen, aber nicht den begrenzten Nachrichtendienst', () => {
     const source = { website: 'https://x.example', checkedAtUtc: null, error: 'Nicht erreichbar' };
     http.expectOne('/api/market/refresh').flush(marketView({ news: [], sources: [{ id: 'btc-onchain', provider: 'Coin Metrics', ...source }, { id: 'news', provider: 'GDELT Project', ...source }] }));
     fixture.detectChanges();
 
     expect(element().querySelector('[data-testid="market-broken"]')?.textContent).toContain('Coin Metrics');
     expect(element().querySelector('[data-testid="market-broken"]')?.textContent).not.toContain('GDELT');
-    await showView(fixture, 'meldungen');
-    expect(element().querySelector('ks-news-list')?.textContent).toContain('begrenzt die Zahl der Abfragen');
   });
 
   it('hat in jedem Bereich ein eigenes Schaubild', async () => {
