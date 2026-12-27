@@ -45,6 +45,8 @@ public sealed record WealthInput(
     IReadOnlyDictionary<Guid, Quote> Quotes, IReadOnlyList<Possession> Possessions,
     IReadOnlyDictionary<Guid, decimal>? CoinThen = null)
 {
+    /// <summary>Konten, deren Kontostand nur das Geld nennt: Coins und Wertpapiere kommen dort weiter aus den Buchungen.</summary>
+    public IReadOnlySet<Guid> CashOnly { get; init; } = new HashSet<Guid>();
     public IReadOnlyList<OpeningBalance> Openings { get; init; } = [];
     /// <summary>Abgänge, die laut Nutzer auf ein eigenes Konto gingen: Buchung und Zielkonto.</summary>
     public IReadOnlyDictionary<Guid, Guid>? OwnTransfers { get; init; }

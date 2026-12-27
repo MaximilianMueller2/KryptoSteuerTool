@@ -60,6 +60,9 @@ public sealed class EfExchangeSyncStore(AppDbContext db) : IExchangeSyncStore
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    public Task<DateTimeOffset?> LastBookingAsync(Guid accountId, CancellationToken cancellationToken) =>
+        db.Transactions.Where(t => t.AccountId == accountId).MaxAsync(t => (DateTimeOffset?)t.TimestampUtc, cancellationToken);
+
     public async Task<IReadOnlyDictionary<string, decimal>> GetHoldingsAsync(Guid accountId, CancellationToken cancellationToken)
     {
         var rows = await (

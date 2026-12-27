@@ -1,0 +1,50 @@
+@let f = folder;
+<div class="watch" [class.on]="f.mode() === 'on'" data-testid="folder-watch">
+  <mat-icon>{{ f.mode() === 'on' ? 'folder_eye' : 'folder' }}</mat-icon>
+  <div class="grow">
+    @switch (f.mode()) {
+      @case ('on') {
+        <strong i18n="@@folder.on">Ordner „{{ f.name() }}“ wird beobachtet</strong>
+        <span class="muted small" data-testid="folder-checked"><ng-container i18n="@@folder.onHint">Neue Exporte liest die App selbst ein, solange sie offen ist.</ng-container>&ngsp;
+          @if (f.checkedAt(); as at) { <ng-container i18n="@@folder.checked">Zuletzt geprüft um {{ at | date: 'HH:mm' }} Uhr.</ng-container> }</span>
+      }
+      @case ('ask') {
+        <strong i18n="@@folder.ask">Ordner „{{ f.name() }}“ wieder freigeben</strong>
+        <span class="muted small" i18n="@@folder.askHint">Dein Browser fragt nach einem Neustart noch einmal nach. Wähle dort „Bei jedem Besuch zulassen“.</span>
+      }
+      @case ('off') {
+        <strong i18n="@@folder.off">Exporte von selbst einlesen</strong>
+        <span class="muted small" i18n="@@folder.offHint">Wähle einmal einen Ordner. Was du dort speicherst, landet ohne weiteren Klick in der App.</span>
+      }
+      @default {
+        <strong i18n="@@folder.none">Exporte von selbst einlesen</strong>
+        <span class="muted small" data-testid="folder-unsupported" i18n="@@folder.noneHint">Das kann nur Chrome oder Edge am Rechner. Öffne die App dort, um einen Ordner zu wählen.</span>
+      }
+    }
+  </div>
+  @switch (f.mode()) {
+    @case ('on') { <button matButton type="button" (click)="f.forget()" data-testid="folder-forget" i18n="@@folder.stop">Beenden</button> }
+    @case ('ask') { <button matButton="filled" type="button" (click)="f.allow()" data-testid="folder-allow" i18n="@@folder.allow">Freigeben</button> }
+    @case ('off') { <button matButton="outlined" type="button" (click)="f.choose()" data-testid="folder-choose" i18n="@@folder.choose">Ordner wählen</button> }
+  }
+</div>
+@if (f.added(); as a) {
+  <div class="banner ok" data-testid="folder-added"><mat-icon>check_circle</mat-icon><span class="grow">{{ a.bookings | number }} {{ a.bookings === 1 ? 'neue Buchung' : 'neue Buchungen' }} aus {{ a.files.join(', ') }} übernommen.</span></div>
+}
+@if (f.open().length > 0) {
+  <div class="banner warn" data-testid="folder-open"><mat-icon>rule</mat-icon><span class="grow"><ng-container i18n="@@folder.open">Nicht übernommen, weil die App hier nachfragen muss:</ng-container>&ngsp;{{ f.open().join(', ') }}. <ng-container i18n="@@folder.openHow">Wenn es Exporte sind, ziehe sie oben hinein.</ng-container></span></div>
+}
+@if (f.error(); as e) {
+  <div class="banner error" role="alert" data-testid="folder-error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
+}
+@if (f.mode() !== 'unsupported') {
+  <details class="more">
+    <summary i18n="@@folder.phone">So kommt der Export vom Handy an den Rechner</summary>
+    <ol>
+      <li i18n="@@folder.p1">Lege in OneDrive, Google Drive oder iCloud einen Ordner für Exporte an und wähle ihn hier aus.</li>
+      <li i18n="@@folder.p2">Erstelle in der App deines Brokers einen Export und speichere ihn über „Teilen“ in diesem Ordner.</li>
+      <li i18n="@@folder.p3">Der Cloud-Dienst gleicht ihn mit dem Rechner ab, der Rest passiert von selbst. Doppelte Buchungen erkennt die App.</li>
+    </ol>
+    <p class="muted small" i18n="@@folder.privacy">Gelesen werden nur CSV-Dateien und ZIP-Dateien mit Export-Namen direkt in diesem Ordner. Sie gehen nur an deine eigene App. Beim Cloud-Dienst liegen sie, bis du sie dort löschst.</p>
+  </details>
+}

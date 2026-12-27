@@ -1,6 +1,7 @@
 using KryptoSteuer.Api.Prices;
 using KryptoSteuer.Application.Prices;
 using KryptoSteuer.Application.Exchanges;
+using KryptoSteuer.Importers.Banking;
 using KryptoSteuer.Importers.Bitget;
 using KryptoSteuer.Importers.Bitvavo;
 using KryptoSteuer.Importers.Bybit;
@@ -34,6 +35,15 @@ public static class ExchangeServiceCollectionExtensions
         services.AddSingleton<IBybitClientFactory, BybitClientFactory>();
         services.AddScoped<BybitSyncService>();
         services.AddScoped<IExchangeConnector>(sp => sp.GetRequiredService<BybitSyncService>());
+
+        services.AddHttpClient(BankClientFactory.HttpClientName, client =>
+        {
+            client.BaseAddress = new Uri("https://api.enablebanking.com");
+            client.Timeout = TimeSpan.FromSeconds(60);
+        });
+        services.AddSingleton<IBankClientFactory, BankClientFactory>();
+        services.AddScoped<BankSyncService>();
+        services.AddScoped<IExchangeConnector>(sp => sp.GetRequiredService<BankSyncService>());
 
         services.AddLiveFeeds();
         services.AddSingleton<CoinGeckoPrices>();

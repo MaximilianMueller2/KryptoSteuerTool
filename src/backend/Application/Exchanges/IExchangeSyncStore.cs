@@ -20,6 +20,9 @@ public interface IExchangeSyncStore
 
     Task SetSyncStatesAsync(Guid accountId, IReadOnlyDictionary<string, DateTimeOffset> states, CancellationToken cancellationToken);
 
+    /// <summary>Zeitpunkt der jüngsten Buchung des Kontos; <c>null</c> ohne Buchungen.</summary>
+    Task<DateTimeOffset?> LastBookingAsync(Guid accountId, CancellationToken cancellationToken);
+
     /// <summary>Bestand je Symbol aus den Buchungen des Kontos (In minus Out, ohne Ignored).</summary>
     Task<IReadOnlyDictionary<string, decimal>> GetHoldingsAsync(Guid accountId, CancellationToken cancellationToken);
 

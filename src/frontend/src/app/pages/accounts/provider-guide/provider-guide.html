@@ -39,7 +39,12 @@
   }
 </section>
 
-@if (!p.api) {
+@if (p.bank && showApi()) {
+  <section data-testid="guide-bank">
+    <h4><mat-icon>account_balance</mat-icon> <ng-container i18n="@@guide.bank">Guthaben per Anmeldung</ng-container></h4>
+    <p i18n="@@guide.bankHow">Dein Guthaben kommt auf Wunsch von selbst, dafür meldest du dich auf der Seite von Trade Republic an. Den Knopf „Verbinden“ findest du beim fertigen Konto.</p>
+  </section>
+} @else if (!p.api && !p.bank) {
   <section data-testid="guide-no-api">
     <h4><mat-icon>cloud_off</mat-icon> <ng-container i18n="@@guide.noAuto">Kein automatischer Abruf</ng-container></h4>
     @if (p.foreignApi) {

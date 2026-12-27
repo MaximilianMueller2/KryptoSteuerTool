@@ -62,6 +62,12 @@ export class ConnectionStore {
     this.api.connections().subscribe({ next: (v) => this.take(v), error: () => this.stop() });
   }
 
+  /** Es kamen Buchungen auf anderem Weg dazu, z. B. aus dem Export-Ordner: Alle Seiten laden neu. */
+  arrived(): void {
+    this.finished.update((n) => n + 1);
+    this.overview.refresh();
+  }
+
   private take(next: Connections): void {
     const wasRunning = this.running();
     this.view.set(next);
@@ -69,8 +75,7 @@ export class ConnectionStore {
     if (next.running) {
       this.timer = setTimeout(() => this.reload(), POLL_MS);
     } else if (wasRunning) {
-      this.finished.update((n) => n + 1);
-      this.overview.refresh();
+      this.arrived();
     }
   }
 
