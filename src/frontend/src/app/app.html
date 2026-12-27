@@ -4,20 +4,19 @@
     <span i18n="@@app.title">Krypto-Steuer</span>
   </a>
   <ks-nav-menu [url]="url()" />
+  <ks-search-button class="search" />
   @if (connections.running()) {
     <span class="refreshing" role="status" data-testid="refreshing"><mat-icon>sync</mat-icon><span i18n="@@app.refreshing">Konten werden aktualisiert …</span></span>
   } @else if (connections.live(); as l) {
     <a class="live" routerLink="/konten" [class.failed]="l.failed" data-testid="live-accounts"><span class="dot"></span>{{ l.failed ? 'Abruf gestört' : l.count === 1 ? '1 Konto live' : l.count + ' Konten live' }}</a>
   }
 </mat-toolbar>
-@if (area(); as a) {
+@if (tabs().length > 1) {
   <div class="sub">
-    @if (tabs().length > 1) {
-      <nav class="tabs" [attr.aria-label]="a.label">
-        @for (t of tabs(); track t.id) { <a [routerLink]="t.link" [class.active]="t.current" [attr.aria-current]="t.current ? 'page' : null" [attr.data-testid]="'tab-' + t.id">{{ t.label }}</a> }
-      </nav>
-    }
-    <p class="purpose" data-testid="purpose">{{ a.purpose }}</p>
+    <nav class="tabs" [attr.aria-label]="area()!.label">
+      @for (t of tabs(); track t.id) { <a [routerLink]="t.link" [class.active]="t.current" [attr.aria-current]="t.current ? 'page' : null" [attr.data-testid]="'tab-' + t.id">{{ t.label }}</a> }
+    </nav>
+    <p class="purpose" data-testid="purpose">{{ area()!.purpose }}</p>
   </div>
 }
 

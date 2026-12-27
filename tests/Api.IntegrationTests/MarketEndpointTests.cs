@@ -146,6 +146,12 @@ public sealed class MarketEndpointTests : IAsyncLifetime
         Values("wiki-bitcoin").Should().Equal(1004, 1003, 1002);
         Values("dominance-btc").Should().OnlyContain(v => v > 80);
         Values("treasuries-btc").Should().Equal(500.5);
+        Values("iau-nav").Should().Equal(20, 20.5);
+        Values("fred-DCOILBRENTEU").Should().HaveCount(1);
+        Values("og-index").Should().HaveCount(5).And.OnlyContain(v => v == 100, "vier Tage ohne Veränderung und der Beginn");
+        var worlds = await _client.GetFromJsonAsync<JsonElement>("/api/market/worlds");
+        worlds.GetProperty("worlds").EnumerateArray().Select(w => w.GetProperty("id").GetString()).Should().Equal("bitcoin", "og", "alts", "stocks", "commodities");
+        worlds.GetProperty("worlds")[3].GetProperty("score").ValueKind.Should().Be(JsonValueKind.Null, "zwei Tage reichen für keinen Trend");
         view.GetProperty("treasuries").GetProperty("holders")[0].GetProperty("name").GetString().Should().Be("Groß");
         view.GetProperty("news").EnumerateArray().Select(n => n.GetProperty("title").GetString()).Should().Equal("Fed hebt Zinsen");
         view.GetProperty("signals").EnumerateArray().Select(s => s.GetProperty("id").GetString()).Should().Contain(["mvrv", "curve", "vix"]);
@@ -179,7 +185,7 @@ public sealed class MarketEndpointTests : IAsyncLifetime
         var view = await Loaded();
 
         view.GetProperty("sources").EnumerateArray().Where(s => s.GetProperty("error").ValueKind == JsonValueKind.String).Select(s => s.GetProperty("id").GetString())
-            .Should().BeEquivalentTo("ibit", "urth", "iyw", "ivv", "news");
+            .Should().BeEquivalentTo("ibit", "urth", "iyw", "ivv", "iev", "ewg", "eem", "iau", "slv", "gsg", "news");
         view.GetProperty("series").GetProperty("fred-VIXCLS").GetProperty("values").GetArrayLength().Should().Be(1);
         view.GetProperty("series").GetProperty("ibit-holdings").GetProperty("values").GetArrayLength().Should().Be(0);
     }

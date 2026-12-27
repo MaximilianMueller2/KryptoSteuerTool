@@ -14,13 +14,25 @@ export interface Evidence { days: number; upShare: number; usualShare: number; e
 export interface SignalScale { position: number; bad: string | null; good: string | null }
 
 /** `value`: heutiger Wert in Kurzform. `tone`: übliche Lesart für Bitcoin, `null` nur zur Einordnung; `scale` gibt es nur mit `tone`. */
-export interface MarketSignal { id: string; area: MarketArea; name: string; value: string | null; reading: string; tone: -1 | 0 | 1 | null; scale: SignalScale | null; why: string; evidence: Evidence | null }
+export interface MarketSignal { id: string; area: MarketArea | WorldId; name: string; value: string | null; reading: string; tone: -1 | 0 | 1 | null; scale: SignalScale | null; why: string; evidence: Evidence | null }
 export interface NewsItem { title: string; url: string; source: string; atUtc: string }
 export interface TreasuryList { total: number; holders: { name: string; country: string; bitcoin: number }[] }
 export interface MarketSource { id: string; provider: string; website: string; checkedAtUtc: string | null; error: string | null }
 
 /** Adressen einer Größenklasse heute und vor 30 Tagen; `to` ist `null` nach oben offen, `bitcoin` `null` ohne bekannten Bestand. */
 export interface HolderClass { from: number; to: number | null; addresses: number; addressesBefore: number; bitcoin: number | null; bitcoinBefore: number | null }
+
+export type WorldId = 'bitcoin' | 'og' | 'alts' | 'stocks' | 'commodities';
+
+/** Kurs mit Trend. `month`, `quarter`, `year` und `average` (Abstand zum 200-Tage-Schnitt) in Prozent; `spark`: ein Wert je Woche des letzten Jahres. */
+export interface MarketAsset {
+  id: string; name: string; note: string; symbol: string | null; series: string | null; day: string;
+  month: number | null; quarter: number | null; year: number | null; average: number; tone: -1 | 0 | 1; scale: SignalScale; spark: number[];
+}
+
+/** Ein Markt der Übersicht. `score` von -1 bis 1, `null` ohne Kurse; `signals` wirken von außen auf ihn. */
+export interface MarketWorld { id: WorldId; score: number | null; index: MarketAsset | null; assets: MarketAsset[]; signals: MarketSignal[] }
+export interface WorldsView { worlds: MarketWorld[]; refreshing: boolean }
 
 export interface MarketView {
   start: string;
@@ -34,6 +46,7 @@ export interface MarketView {
   holders: HolderClass[];
   extremes: { day: string; isTop: boolean }[];
   halvings: string[];
+  worlds: MarketWorld[];
 }
 
 /** `change` zum Ende des Vormonats, 0,1 = 10 %. */
@@ -47,6 +60,11 @@ export class MarketApi {
 
   view(): Observable<MarketView> {
     return this.http.get<MarketView>('/api/market');
+  }
+
+  /** Nur die Lage je Markt, ohne Reihen. */
+  worlds(): Observable<WorldsView> {
+    return this.http.get<WorldsView>('/api/market/worlds');
   }
 
   /** Monatsrenditen; fehlende Reihen lädt der Server im Hintergrund nach. */

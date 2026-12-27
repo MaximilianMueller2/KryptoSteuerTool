@@ -1,0 +1,6 @@
+<nav aria-label="Markt wählen" i18n-aria-label="@@world.switch">
+  <a class="all" routerLink="/markt" data-testid="world-all"><mat-icon aria-hidden="true">arrow_back</mat-icon><ng-container i18n="@@world.all">Alle Märkte</ng-container></a>
+  @for (l of links(); track l.id) {
+    <a [routerLink]="l.path" [class.on]="l.active" [attr.aria-current]="l.active ? 'page' : null" [attr.data-testid]="'world-' + l.id">@if (l.verdict; as v) { <span class="dot" [class]="v.tone" [title]="v.word"></span> }{{ l.title }}</a>
+  }
+</nav>

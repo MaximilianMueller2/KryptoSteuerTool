@@ -2,7 +2,7 @@
   @if (returnTo) {
     <a matButton [routerLink]="['/steuererklaerung', returnTo]" class="back" data-testid="back-to-return"><mat-icon>arrow_back</mat-icon> <ng-container i18n="@@wizard.backReturn">Zurück zur Steuererklärung</ng-container></a>
   } @else {
-    <a matButton routerLink="/" class="back"><mat-icon>arrow_back</mat-icon> <ng-container i18n="@@wizard.back">Übersicht</ng-container></a>
+    <a matButton routerLink="/steuer" class="back"><mat-icon>arrow_back</mat-icon> <ng-container i18n="@@wizard.back">Übersicht</ng-container></a>
   }
   <h1><ng-container i18n="@@wizard.title">Krypto prüfen</ng-container> {{ draft.year() }}</h1>
 </div>

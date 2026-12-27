@@ -55,7 +55,7 @@ export class FilingPage {
     this.api.deleteFiling(f.id).subscribe({
       next: () => {
         this.store.refresh();
-        void this.router.navigate(['/']);
+        void this.router.navigate(['/steuer']);
       },
       error: (e: unknown) => this.error.set(errorMessage(e)),
     });

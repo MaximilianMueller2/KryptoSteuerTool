@@ -12,12 +12,17 @@ docker compose up --build
 Oberfläche: <http://localhost:4200>. Alle Ports sind nur auf deinem Rechner erreichbar (`127.0.0.1`). Es gibt **keine Anmeldung**: Stelle die App nicht ohne
 Zugriffsschutz (VPN, Reverse-Proxy mit Login) ins Netz. Beim ersten Start legt die API die Datenbank selbst an.
 
-## 2. Start: drei Schritte
+## 2. Start: Was möchtest du wissen?
 
-Oben stehen vier Bereiche: **Steuer** (dafür ist die App da: vom Börsen-Export zur fertigen Steuererklärung), **Konten** (deine Börsen, Broker und Wallets), **Vermögen** (Cockpit) und **Markt**. Cockpit und Markt zeigen nur an. Die Konten liefern die Buchungen für beides: Vermögen und Steuer.
+Die Startseite stellt zu jedem Bereich die Frage, die er beantwortet, und zeigt deinen Stand. Ganz oben steht dein nächster sinnvoller Schritt; ohne Daten ist das der Upload.
+
+- **Deine Daten:** **Konten** (Was habe ich bei welcher Börse?), **Steuer** (Was muss ich versteuern?), **Vermögen** (Wie viel ist alles zusammen wert?). Aus den Konten entstehen Steuer und Vermögen von selbst.
+- **Der Markt:** **Marktlage**, **Bitcoin-Indikatoren**, **Kursprognose** und **Coin-Check**. Dafür brauchst du keine eigenen Daten, und nichts davon fließt in die Steuer ein.
+
+**Suchen** (oben rechts oder Strg+K) findet Seiten, Themen und Coins, auch über andere Begriffe: „Haltefrist“, „Gold“, „DAX“ oder „SOL“.
 Fährst du mit der Maus über einen Bereich, klappt ein Menü mit seinen Seiten oder Abschnitten auf. Mit der Tastatur öffnet es Pfeil nach unten, auf dem Handy führt Antippen direkt in den Bereich.
 
-Die Startseite führt durch das gewählte Jahr und hebt den nächsten Schritt hervor:
+Unter **Steuer** führt die Übersicht durch das gewählte Jahr und hebt den nächsten Schritt hervor:
 
 1. **Daten hochladen** (**Konten**): Exporte deiner Börsen und Broker.
 2. **Krypto prüfen**: Die App rechnet und fragt nach, wenn etwas unklar ist. Ergebnis ist der **Krypto-Report** mit den Unterlagen fürs Finanzamt.
@@ -159,7 +164,7 @@ Quellen für Zeilenangaben und Hintergründe (Stand Recherche 20.10.2026, bitte 
 
 Direkt senden kann die App nicht (siehe `docs/08-steuererklaerung.md`).
 
-## 9. Markt: Indikatoren
+## 9. Markt: Bitcoin-Indikatoren
 
 Die Seite zeigt, wo Bitcoin im Zyklus steht: oben Kurs und Zyklus-Barometer, darunter immer eine Ansicht. Der **Überblick** zeigt alle Indikatoren mit ihrer Lesart nebeneinander, ein Klick führt zum Schaubild. Die übrigen: **Cycle** (Spirale, frühere Zyklen, Monate), **Valuation** (teuer oder günstig?), **Trend**, **Sentiment & Fed**, **Patterns & Structure** (Kerzenchart mit Mustern) und **Liquidations**. Das Menü läuft beim Scrollen oben mit. Alles aktualisiert sich von selbst, solange die Seite offen ist.
 „Wie lese ich das?“ erklärt jedes Schaubild. In jedem Schaubild kannst du:
@@ -182,21 +187,24 @@ Ein Klick auf eine Karte darunter zeigt nur diese Theorie, mit Ziel, Stopp und d
 
 Mit der Steuer hat der Bereich nichts zu tun, und er ist keine Empfehlung. Quellen und Rechenweg: `docs/09-bitcoin.md`.
 
-## 10. Vermögen: Cockpit
+## 10. Vermögen
 
-Der Reiter zeigt dein gesamtes Vermögen. Krypto und Wertpapiere kommen aus deinen Konten. Über „Besitz eintragen“ ergänzt du den Rest, zum Beispiel Tagesgeld, Immobilie, Gold oder einen Kredit.
+Die Seite zeigt dein gesamtes Vermögen. Krypto und Wertpapiere kommen aus deinen Konten. Über „Besitz eintragen“ ergänzt du den Rest, zum Beispiel Tagesgeld, Immobilie, Gold oder einen Kredit.
 Die Kurse deiner Coins laufen mit („Live“). Fonds auf einen Coin folgen geschätzt dessen Kurs. Bei anderen Wertpapieren gilt der Kurs deines letzten Kaufs oder Verkaufs; über den Stift trägst du den heutigen ein. Der Verlauf reicht bis zu deiner ersten Buchung zurück: Die Linie „Wert“ zeigt, was du hattest, „Eingezahlt“ dein eigenes Geld, dazwischen liegt der Gewinn oder Verlust. Beim ersten Mal lädt die App dafür frühere Kurse, das kann eine Minute dauern. Mit der Steuer hat das
-Cockpit nichts zu tun. Einzelheiten: `docs/10-cockpit.md`.
+Vermögen nichts zu tun. Einzelheiten: `docs/10-cockpit.md`.
 
-## 11. Markt: Lage und Prognose
+## 11. Markt: Marktlage und Kursprognose
 
-Die drei Seiten bauen aufeinander auf: **Lage** (was wirkt gerade?), **Indikatoren** (was sagen die Charts?), **Prognose** (wohin könnte es gehen?). „Weiter“ am Ende jeder Seite führt zur nächsten.
+Die drei Seiten bauen aufeinander auf: **Marktlage** (steigen oder fallen die Märkte?), **Bitcoin-Indikatoren** (teuer oder günstig?), **Kursprognose** (wohin könnte es gehen?). „Weiter“ am Ende jeder Seite führt zur nächsten.
 
-**Lage** sammelt, was gerade auf Bitcoin wirkt: Käufe großer Anleger, wie viele Bitcoin Wale und Kleinanleger halten, Zinsen und Geldmenge, US-Wirtschaft, Aktienmarkt, Altcoins und Schlagzeilen. Ein Barometer zeigt die Gesamtlage, darunter wählst du einen Bereich; der Punkt davor zeigt, ob er hilft (grün) oder bremst (rot). Dort hat jede Kennzahl ihren Wert und eine Skala: von bearish (links, spricht für fallende Kurse) bis bullish (rechts, spricht für steigende).
+**Marktlage** zeigt fünf Märkte nebeneinander: **Bitcoin**, **OG-Coins** (die ersten nach Bitcoin, wie Ethereum), **Altcoins** (die neueren großen), **Aktien** und **Rohstoffe**. Ganz oben steht, wo die Lage gut und wo sie schlecht ist, darunter „Was lief zuletzt am besten?“.
+Ein Tipp auf einen Markt öffnet seine Seite: Barometer, was hilft und was bremst, die einzelnen Coins, Länder oder Rohstoffe mit ihrem Trend und der Verlauf im Vergleich.
+
+Die Seite **Bitcoin** sammelt, was gerade auf Bitcoin wirkt: Käufe großer Anleger, wie viele Bitcoin Wale und Kleinanleger halten, Zinsen und Geldmenge, US-Wirtschaft, Aktienmarkt, und Altcoins. Ein Barometer zeigt die Gesamtlage, darunter wählst du einen Bereich; der Punkt davor zeigt, ob er hilft (grün) oder bremst (rot). Dort hat jede Kennzahl ihren Wert und eine Skala: von bearish (links, spricht für fallende Kurse) bis bullish (rechts, spricht für steigende).
 Das ist die übliche Lesart eines Werts, keine Vorhersage. Ein Klick auf eine Karte erklärt ihn und sagt, wie es Bitcoin früher in ähnlicher Lage erging.
 „Schaubilder anzeigen“ öffnet die Verläufe. Beim ersten Öffnen lädt die App viele Jahre an Daten, das dauert etwa eine Minute. Quellen, Grenzwerte und Rechenweg: `docs/11-markt.md`.
 
-Die **Prognose** hat sechs Ansichten: **Überblick**, **Zyklus** (nur Bitcoin), **Kursspannen**, **Signale**, **Kaufzonen** und **Einflüsse & KI**. Erklärungen klappst du bei Bedarf auf.
+Die **Kursprognose** hat sechs Ansichten: **Überblick**, **Zyklus** (nur Bitcoin), **Kursspannen**, **Signale**, **Kaufzonen** und **Einflüsse & KI**. Erklärungen klappst du bei Bedarf auf.
 
 **„Wohin könnte es laufen?“** (Überblick) zeigt mögliche Wege als Pfeile. Der dicke Pfeil ist das **Primärszenario**, gestrichelt sind die anderen. Am Zielkasten stehen Chance und Kursbereich, seine Breite ist der Zeitraum. Oben wechselst du zwischen Wochen, Monaten und Jahren.
 Kreuzt der Kurs die Linie „Hinfällig“, gilt das Primärszenario nicht mehr. „Rückblick“ sagt, wie oft solche Szenarien früher eintraten.
@@ -218,12 +226,12 @@ Beide Rechnungen stehen nebeneinander, und später zeigt die App, wer näher lag
 Solange die Analyse aktuell ist, steht bei der Prognose „KI-Korrektur eingerechnet“. Nach spätestens sieben Tagen, nach einem wichtigen Termin oder einem großen Kurssprung zählt sie nicht mehr; dann gilt nur die Rechnung aus Kursen und Indikatoren.
 Unter „Analyse erneuern“ legst du fest, ob die App beim Öffnen der Seite von selbst eine neue startet.
 
-Unter **Lage** zeigt die Ansicht „Meldungen“ Schlagzeilen und die neuesten Beiträge der Telegram-Kanäle Watcher Guru und Ash Crypto, kostenlos und ohne Anmeldung. Über „Kanäle verwalten“ fügst du weitere hinzu oder entfernst sie.
+Unter **Marktlage** zeigt die Ansicht „Meldungen“ Schlagzeilen und die neuesten Beiträge der Telegram-Kanäle Watcher Guru und Ash Crypto, kostenlos und ohne Anmeldung. Über „Kanäle verwalten“ fügst du weitere hinzu oder entfernst sie.
 Beiträge von X sind zusätzlich möglich; X verlangt dafür einen eigenen Schlüssel und etwa einen halben Cent je Beitrag.
 
-## 12. Markt: Coins unter der Lupe
+## 12. Coin-Check
 
-„Coins“ erklärt 43 Coins so, dass du sie ohne lange Recherche verstehst. In der Übersicht filterst du nach deinem Bestand, nach Art oder Alter. Unter **„Was ist dir wichtig?“** wählst du z. B. Tempo und Quantenschutz; dann stehen die Coins oben, die dort am stärksten sind.
+Der Coin-Check erklärt 43 Coins so, dass du sie ohne lange Recherche verstehst. In der Übersicht filterst du nach deinem Bestand, nach Art oder Alter. Unter **„Was ist dir wichtig?“** wählst du z. B. Tempo und Quantenschutz; dann stehen die Coins oben, die dort am stärksten sind.
 
 Ein Tipp auf einen Coin öffnet den Steckbrief mit drei Ansichten:
 
@@ -231,7 +239,7 @@ Ein Tipp auf einen Coin öffnet den Steckbrief mit drei Ansichten:
 - **Was steckt dahinter?**: was der Coin kann, wer ihn baut, die Vision und was er für die Welt verbessert.
 - **Heute und morgen**: wie etabliert er ist, wie es weitergehen könnte, was besser werden müsste und woran er scheitern könnte.
 
-Für andere Coins suchst du das Kürzel und siehst die Kurzbeschreibung von CoinGecko. Aus dem Cockpit führt ein Tipp auf den Namen eines Coins zum Steckbrief. Die Einstufungen sind eine Einordnung mit Datum, keine Anlageempfehlung. Maßstab: `docs/15-coins.md`.
+Für andere Coins suchst du das Kürzel und siehst die Kurzbeschreibung von CoinGecko. Aus dem Vermögen und der Marktlage führt ein Tipp auf den Namen eines Coins zum Steckbrief. Die Einstufungen sind eine Einordnung mit Datum, keine Anlageempfehlung. Maßstab: `docs/15-coins.md`.
 
 ## Wenn etwas nicht stimmt
 

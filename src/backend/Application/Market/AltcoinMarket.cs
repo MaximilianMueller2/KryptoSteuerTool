@@ -22,9 +22,15 @@ public static class AltcoinMarket
     /// <summary>An den Dollar oder andere Werte gebundene Coins: zählen zum Gesamtmarkt, sind aber keine Altcoins.</summary>
     public static readonly IReadOnlyList<string> Stable = ["usdt", "usdc", "dai", "usds", "usde", "usd1", "usdg", "rlusd", "pyusd", "tusd", "busd", "usdd", "fdusd", "gusd", "pax", "husd", "ust", "frax", "xaut", "paxg"];
 
-    /// <summary>Große Coins mit Marktwerten seit 2013 bis 2017, damit der Vergleich mehrere Zyklen umfasst. Neuere wie Solana fehlen deshalb.</summary>
-    public static readonly IReadOnlyList<string> Established = ["eth", "ltc", "xrp", "doge", "dash", "xlm", "bch", "etc", "ada", "xmr", "zec", "link"];
+    /// <summary>OG-Coins: die ersten großen Coins nach Bitcoin mit Marktwerten seit 2013 bis 2017, damit Vergleiche mehrere Zyklen umfassen. Neuere wie Solana fehlen deshalb.</summary>
+    public static readonly IReadOnlyList<string> Established = ["eth", "xrp", "doge", "ada", "zec", "xmr", "link", "bch", "xlm", "ltc", "etc", "dash"];
     private const int LeastEstablished = 3;
+
+    /// <summary>Große neuere Coins, deren Kurs die App einzeln zeigt; einmal im Jahr mit der Rangliste abgleichen.</summary>
+    public static readonly IReadOnlyList<string> Newer = ["bnb", "sol", "trx", "hype", "avax", "sui", "near", "uni", "hbar", "tao_bittensor", "shib", "aave"];
+
+    /// <summary>Verdreifacht sich ein Kurs an einem Tag, ist das bei großen Coins fast immer ein Fehler der Quelle.</summary>
+    private const double Glitch = 3;
 
     /// <summary>
     /// Um wie viel Prozent der gemeinsame Marktwert der <see cref="Established"/> in 90 Tagen stärker stieg als der von Bitcoin. Je Tag zählen nur Coins, die auch am Vortag einen Wert hatten; neue Coins sehen so nicht wie ein Anstieg aus.
@@ -60,9 +66,29 @@ public static class AltcoinMarket
             day[row.Asset] = row;
         }
 
-        List<SeriesPoint> bitcoin = [], ether = [], pegged = [], season = [];
+        List<SeriesPoint> bitcoin = [], ether = [], pegged = [], season = [], og = [], alts = [];
+        var doubtful = new HashSet<string>();
         foreach (var (date, day) in days)
         {
+            if (days.TryGetValue(date.AddDays(-1), out var yesterday))
+            {
+                var moves = new Dictionary<string, (double Cap, double Move)>();
+                var jumped = new HashSet<string>();
+                foreach (var a in day.Values)
+                {
+                    if (a.Asset == "btc" || stable.Contains(a.Asset) || a.Price is not > 0 || !yesterday.TryGetValue(a.Asset, out var b) || b.Price is not > 0) continue;
+                    var move = a.Price.Value / b.Price.Value;
+                    if (move > Glitch) jumped.Add(a.Asset);
+                    else if (move > 1 / Glitch || !doubtful.Contains(a.Asset)) moves[a.Asset] = (b.Cap, move - 1);
+                }
+
+                doubtful = jumped;
+                var old = moves.Where(m => Established.Contains(m.Key)).Select(m => m.Value).ToArray();
+                var rest = moves.Where(m => !Established.Contains(m.Key)).Select(m => m.Value).OrderByDescending(m => m.Cap).Take(Top).ToArray();
+                if (date >= from && Weighted(old) is { } o) og.Add(new(date, o));
+                if (date >= from && Weighted(rest) is { } r) alts.Add(new(date, r));
+            }
+
             if (date < from || !day.TryGetValue("btc", out var btc)) continue;
             var total = day.Values.Sum(a => a.Cap);
             void Add(List<SeriesPoint> list, double cap) => list.Add(new(date, Math.Round((decimal)(cap / total * 100), 3)));
@@ -80,6 +106,10 @@ public static class AltcoinMarket
         return new Dictionary<string, IReadOnlyList<SeriesPoint>>
         {
             [MarketIds.DominanceBitcoin] = bitcoin, [MarketIds.DominanceEther] = ether, [MarketIds.DominanceStable] = pegged, [MarketIds.AltcoinSeason] = season,
+            [MarketIds.OgReturn] = og, [MarketIds.AltReturn] = alts,
         };
     }
+
+    /// <summary>Mittlere Veränderung in Prozent; große Coins zählen stärker.</summary>
+    private static decimal? Weighted((double Cap, double Move)[] coins) => coins.Sum(c => c.Cap) is > 0 and var total ? Math.Round((decimal)(coins.Sum(c => c.Cap * c.Move) / total * 100), 5) : null;
 }

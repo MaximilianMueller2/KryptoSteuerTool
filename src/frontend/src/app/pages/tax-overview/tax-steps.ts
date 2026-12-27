@@ -2,7 +2,7 @@ import { Params } from '@angular/router';
 import { FilingListItem, Overview, ProfileOverview } from '../../core/api/models';
 
 /** Ein Schritt auf dem Weg zur Steuererklärung mit seinem Stand und dem Knopf dahin. */
-export interface HomeStep {
+export interface TaxStep {
   id: 'data' | 'crypto' | 'return';
   title: string;
   text: string;
@@ -17,11 +17,11 @@ export interface HomeStep {
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString('de-DE')} ${n === 1 ? one : many}`;
 
 /** Die drei Schritte eines Steuerjahres: Daten hochladen, Krypto prüfen, Steuererklärung ausfüllen. */
-export function homeSteps(year: number, overview: Overview, filings: FilingListItem[], profiles: ProfileOverview): HomeStep[] {
+export function taxSteps(year: number, overview: Overview, filings: FilingListItem[], profiles: ProfileOverview): TaxStep[] {
   return [dataStep(year, overview.years, overview.accounts, overview.transactions), cryptoStep(year, filings), returnStep(year, profiles)];
 }
 
-function dataStep(year: number, years: number[], accounts: number, transactions: number): HomeStep {
+function dataStep(year: number, years: number[], accounts: number, transactions: number): TaxStep {
   const done = years.includes(year);
   return {
     id: 'data', title: 'Daten hochladen', text: 'Exporte deiner Börsen und Broker. Die App ordnet sie von selbst zu.', done,
@@ -32,7 +32,7 @@ function dataStep(year: number, years: number[], accounts: number, transactions:
   };
 }
 
-function cryptoStep(year: number, filings: FilingListItem[]): HomeStep {
+function cryptoStep(year: number, filings: FilingListItem[]): TaxStep {
   // Die Liste ist nach Speicherzeit sortiert; für den Stand des Jahres zählt der neueste Report.
   const latest = filings.filter((f) => f.year === year).sort((a, b) => b.createdAtUtc.localeCompare(a.createdAtUtc))[0];
   const base = { id: 'crypto' as const, title: 'Krypto prüfen', text: 'Die App rechnet Gewinne und Haltefristen aus und fragt nach, wenn etwas unklar ist.' };
@@ -47,7 +47,7 @@ function cryptoStep(year: number, filings: FilingListItem[]): HomeStep {
   return { ...base, done: true, tone: 'ok', state: 'Fertig, Krypto-Report gespeichert', action: 'Report ansehen', link: ['/meldung', latest.id] };
 }
 
-function returnStep(year: number, overview: ProfileOverview): HomeStep {
+function returnStep(year: number, overview: ProfileOverview): TaxStep {
   const persons = overview.profiles.filter((p) => p.kind === 'Person');
   const returns = persons.flatMap((p) => p.returns.filter((r) => r.year === year));
   const base = { id: 'return' as const, title: 'Steuererklärung ausfüllen', text: 'Lohn und Ausgaben ergänzen, Erstattung sehen, Werte nach Mein ELSTER übertragen.' };

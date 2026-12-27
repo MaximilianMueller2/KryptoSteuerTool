@@ -79,7 +79,7 @@ Der Connection-String kommt aus `ConnectionStrings:Postgres` (Umgebungsvariable
 ## Frontend
 
 Angular mit Standalone Components, Signals, Angular Material (Material 3, Dark Mode folgt dem
-System), Routing und deutscher Locale (`sourceLocale: de`). Die Startseite (`HomePage`) führt je Jahr durch
+System), Routing und deutscher Locale (`sourceLocale: de`). Die Startseite (`StartPage`) stellt je Bereich eine Frage und nennt den nächsten Schritt, die Steuer-Übersicht (`TaxOverview`) führt je Jahr durch
 drei Schritte; der Systemstatus (`HealthPage`, Link in der Fußzeile) ruft `/api/health` auf. Im Container leitet nginx `/api/` und `/openapi/` an den `api`-Dienst weiter;
 in der Entwicklung übernimmt das `proxy.conf.json`.
 
@@ -90,9 +90,11 @@ core/api/       HTTP-Dienste und Modelle (KsApi, HealthApi)
 core/stores/    gemeinsamer Zustand (Übersicht, Börsen-Abruf)
 core/live/       laufende Abfragen (poll), letzter Stand je Seite nur im Arbeitsspeicher (remembered)
 core/navigation/ Bereiche und Seiten (areas.ts), Hauptmenü mit Aufklappmenüs (nav-menu), Sprung zu Abschnitten (scroll-to.ts), Ansichten einer Seite (current-view.ts, view-tabs), Weiter-Verweis (next-page)
-pages/<bereich>/<seite>/     home, wealth (Cockpit), bitcoin (Indikatoren), market (Lage mit Beiträgen von X, Prognose mit KI), coins (Steckbriefe), accounts, filing (Krypto prüfen, Krypto-Report), tax-return, health
+core/search/     Suche über Seiten, Themen und Coins (search-index.ts mit Suchwörtern, Knopf, Fenster; Strg+K)
+pages/<bereich>/<seite>/     start, tax-overview, wealth (Vermögen), bitcoin (Bitcoin-Indikatoren), market (Marktlage je Markt, Meldungen, Kursprognose mit KI), coins (Coin-Check), accounts, filing (Krypto prüfen, Krypto-Report), tax-return, health
 ```
 
+- Namen: Eine Seite heißt in Menü, Überschrift, Suche und Weiter-Verweis gleich. Jeder Eintrag in `areas.ts` trägt die Frage, die seine Seite beantwortet (ein Test prüft das). Neue Seiten und Ansichten auch in `search-index.ts` eintragen.
 - Jede Komponente hat einen eigenen Ordner mit `.ts`, `.html` und `.scss`; Vorlagen und Stile stehen nie im TypeScript. Teile einer Seite liegen als Unterordner bei ihr.
 - Alle Komponenten sind **standalone**: Was sie brauchen, steht in ihrem `imports`. `*.module.ts` gibt es deshalb nicht; ein NgModule und eine Standalone-Komponente schließen sich
   gegenseitig aus. Die Seiten werden über `app.routes.ts` einzeln nachgeladen.
