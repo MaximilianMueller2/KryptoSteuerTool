@@ -1,0 +1,5 @@
+p { display: flex; align-items: flex-start; gap: 8px; margin: 0; font: var(--mat-sys-body-medium); }
+mat-icon { flex: none; width: 20px; height: 20px; font-size: 20px; }
+.on mat-icon { color: var(--ks-ok); }
+.off { color: var(--mat-sys-on-surface-variant); }
+button { padding: 0; border: 0; background: none; color: var(--mat-sys-primary); font: inherit; text-decoration: underline; cursor: pointer; }

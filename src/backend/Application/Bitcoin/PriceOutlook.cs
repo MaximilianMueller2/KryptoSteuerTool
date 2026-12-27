@@ -30,7 +30,7 @@ public sealed record OutlookDriver(string Id, double? Score, IReadOnlyList<doubl
 /// <param name="Drivers">Einflüsse, die Spannen verschieben und enger machen; leer, wenn nur die Schwankung zählt.</param>
 public sealed record OutlookModel(string Id, OutlookBands Bands, IReadOnlyList<OutlookHorizon> Horizons, IReadOnlyList<OutlookLevel> Levels, IReadOnlyList<OutlookDriver> Drivers)
 {
-    public const string Mix = "mix", Cycle = "cycle", Walk = "walk";
+    public const string Mix = "mix", Cycle = "cycle", Walk = "walk", Ai = "ai";
 }
 
 /// <summary>Mittlerer Fehler der Spannen (Quantilsverlust, logarithmisch) an denselben früheren Tagen, je Zeitraum in <paramref name="Days"/>. Kleiner ist besser.</summary>
@@ -55,6 +55,10 @@ public sealed record OutlookResult(DateOnly Day, double Price, IReadOnlyList<Out
     /// <summary>Bereiche um das gesuchte und das folgende Tief und Hoch des Zyklus, Käufe vor Verkäufen und je Seite der am ehesten erreichbare zuerst; leer ohne Zyklus.</summary>
     [JsonIgnore]
     public IReadOnlyList<PriceBox> Boxes { get; init; } = [];
+
+    /// <summary>Rechnet die erste Rechnung mit verschobener Mitte (logarithmisch) und veränderter Breite je Tag noch einmal.</summary>
+    [JsonIgnore]
+    public Func<Func<int, (double Shift, double Scale)>, OutlookModel>? Corrected { get; init; }
 
     /// <summary>Ohne Zyklus.</summary>
     [JsonIgnore]
@@ -150,7 +154,7 @@ public static class PriceOutlook
         var dips = Dips(history.Dips, walk, price);
         IReadOnlyList<IReadOnlyList<double>> reached = [.. (asked ?? []).Select(a => Reach(walk, a, price))];
         var free = Model(OutlookModel.Walk, walk, price, levels, history.Walk, Pushes(tilts, now));
-        if (cycleModel is not { } model) return new(day, price, [free], null, null, dips) { Reached = reached, History = history };
+        if (cycleModel is not { } model) return new(day, price, [free], null, null, dips) { Reached = reached, History = history, Corrected = c => Correct(walk, free, c) };
 
         var (cycle, plans) = Cycles(model, logs, now, Runs, Length, random);
         var mix = Squeezed(Mixed(cycle, Tilted(plain, rhythm.At(now), Drift(logs, now))));
@@ -158,13 +162,22 @@ public static class PriceOutlook
         var bound = Math.Log(Math.Exp(model.Seen.Price) / price);
         double Holds(float[][] paths) => 1 - Share(paths, p => Touches(p, 365, bound, model.SeeksTop));
         var view = model.View(plans, new(Holds(mix), Holds(cycle), Holds(walk)), BitcoinCycles.Extremes(closes, start));
+        var first = Model(OutlookModel.Mix, mix, price, levels, mixChecks, Pushes(rhythm, now));
         return new(day, price,
-            [Model(OutlookModel.Mix, mix, price, levels, mixChecks, Pushes(rhythm, now)), Model(OutlookModel.Cycle, cycle, price, levels, cycleChecks, []), free],
+            [first, Model(OutlookModel.Cycle, cycle, price, levels, cycleChecks, []), free],
             view, comparison, dips)
         {
-            Reached = reached, History = history,
+            Reached = reached, History = history, Corrected = c => Correct(mix, first, c),
             Boxes = [.. Boxes(view.Current.Due, view.Current.Window, current: true).Concat(Boxes(view.Next[0], view.Next[0].Window, current: false)).OrderBy(b => b.IsSell)],
         };
+
+        OutlookModel Correct(float[][] paths, OutlookModel from, Func<int, (double Shift, double Scale)> correction)
+        {
+            var at = Enumerable.Range(1, Length).Select(correction).ToArray();
+            var middle = from.Bands.P50.Skip(1).Select(m => Math.Log(m / price)).ToArray();
+            float[][] corrected = [.. paths.Select(p => p.Select((v, d) => (float)(middle[d] + at[d].Shift + (v - middle[d]) * at[d].Scale)).ToArray())];
+            return Model(OutlookModel.Ai, corrected, price, levels, [], [.. from.Drivers, new(OutlookModel.Ai, null, [.. HorizonDays.Select(h => Math.Exp(at[h - 1].Shift) - 1)])]);
+        }
 
         // Die Grenzen und der Zeitraum folgen aus dem Zyklus, die Chance aus der Mischung, weil sie früher besser traf.
         IEnumerable<PriceBox> Boxes(CycleStage s, (DateOnly Start, DateOnly End) window, bool current)

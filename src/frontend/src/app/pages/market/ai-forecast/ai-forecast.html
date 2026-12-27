@@ -1,6 +1,6 @@
 <section class="panel" id="ki" data-testid="ai">
   <h2 i18n="@@ai.title">Prognose mit KI prüfen</h2>
-  <p class="sub" i18n="@@ai.intro">Die Rechnung der App kennt nur Zahlen aus der Vergangenheit. Eine KI liest sie, sucht im Web nach aktuellen Ereignissen und korrigiert die Spannen, wo sie Gründe dafür findet. Auch sie kann sich irren.</p>
+  <p class="sub" i18n="@@ai.intro">Die Rechnung der App kennt nur Zahlen aus der Vergangenheit. Eine KI liest sie, sucht im Web nach aktuellen Ereignissen und korrigiert die Spannen, wo sie Gründe dafür findet. Solange die Analyse aktuell ist, rechnet die App sie zum Teil ein. Auch eine KI kann sich irren.</p>
 
   @if (error(); as e) {
     <div class="banner error" role="alert"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span><button matButton type="button" (click)="load()" i18n="@@app.retry">Erneut versuchen</button></div>
@@ -42,6 +42,15 @@
             @else { <ng-container i18n="@@ai.priceGoogle">Je nach Modell und Schlüssel kostenlos oder mit Kosten bei Google. Größere Modelle denken gründlicher und kosten mehr.</ng-container> }
           </span>
         </div>
+        <div class="row renewal">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label i18n="@@ai.renewal">Analyse erneuern</mat-label>
+            <mat-select [value]="v.renewal" (valueChange)="setRenewal($event)" data-testid="ai-renewal">
+              @for (r of renewals; track r.id) { <mat-option [value]="r.id">{{ r.name }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <span class="muted small grow" i18n="@@ai.renewalHelp">Eine Analyse zählt höchstens sieben Tage und nur bis zum nächsten wichtigen Termin. Von selbst erneuert die App sie nur, wenn du diese Seite öffnest. Jede Analyse kann beim Anbieter Geld kosten.</span>
+        </div>
         <details class="more" (toggle)="showInput($any($event.target).open)" data-testid="ai-input">
           <summary i18n="@@ai.what">Was wird gesendet?</summary>
           <p i18n="@@ai.whatText">Nur der Text unten: der Auftrag, öffentliche Marktdaten, die Rechnung der App und auf Wunsch Beiträge von X. Deine Konten, Bestände, Buchungen und dein Name gehören nicht dazu.</p>
@@ -60,7 +69,7 @@
 
     @if (latest(); as a) {
       <div class="latest" data-testid="ai-latest">
-        @if (age(); as days) { <p class="banner info"><mat-icon>history</mat-icon><span class="grow"><ng-container i18n="@@ai.old">Diese Einschätzung ist</ng-container> {{ days }} <ng-container i18n="@@ai.oldDays">Tage alt. Seitdem kann viel passiert sein.</ng-container></span></p> }
+        @if (blend()?.analysisId === a.id) { <ks-ai-status [blend]="blend()!" /> }
         <ks-ai-report [analysis]="a" (removed)="remove(a)" />
       </div>
     }

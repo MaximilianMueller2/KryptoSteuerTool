@@ -97,6 +97,8 @@ public class PriceOutlookTests
     public void Derselbe_Tag_ergibt_dasselbe_Ergebnis()
     {
         var closes = Walk(2000, 0.03);
-        PriceOutlook.Calculate(closes, Start).Should().BeEquivalentTo(PriceOutlook.Calculate(closes, Start));
+        var (one, two) = (PriceOutlook.Calculate(closes, Start)!, PriceOutlook.Calculate(closes, Start)!);
+        one.Should().BeEquivalentTo(two, o => o.Excluding(x => x.Corrected));
+        one.Corrected!(d => (0.0001 * d, 0.9)).Should().BeEquivalentTo(two.Corrected!(d => (0.0001 * d, 0.9)));
     }
 }

@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- Prognose: Eine aktuelle KI-Analyse geht jetzt in die Spannen ein („Mit KI“), höchstens zur Hälfte und jeden Tag weniger. Ist sie überholt, gilt nur die Rechnung aus Kursen und Indikatoren, und die Seite sagt, warum. Auf Wunsch erneuert die App
+  die Analyse beim Öffnen der Seite von selbst. Neu: `PUT /api/ai/renewal`, `POST /api/ai/renew`, `ai` in `GET /api/forecast/BTC`, Migration `AiRenewal`.
 - Prognose: „Wo wird als Nächstes abgeräumt?“ nennt die größten Liquidationsbereiche über und unter dem Kurs mit der Chance, dass der Kurs sie erreicht, je nach Marktphase (Bärenmarkt, Korrektur, Bullenmarkt). Auch die KI bekommt diese Angaben.
 - Prognose rechnet jetzt mit acht Einflüssen: Bewertung, Trend, Geldpolitik samt Fed-Bilanz, Aktienmarkt und Konjunktur, Wale und Kleinanleger, öffentliches Interesse, Fear & Greed und Abstand zum Halving. „Was schiebt den Kurs?“ zeigt ihre Wirkung.
   Die Spannen sind enger; der Fehler im Rückblick sank um rund ein Viertel. Zuerst steht der wahrscheinlichste Bereich (50 %).
