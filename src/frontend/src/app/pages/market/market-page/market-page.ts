@@ -9,6 +9,8 @@ import { PageView, currentView } from '../../../core/navigation/current-view';
 import { NextPage } from '../../../core/navigation/next-page/next-page';
 import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
 import { CHARTS } from '../market-charts';
+import { FRED } from '../../../core/api/fred-api';
+import { FredAccess } from '../fred-access/fred-access';
 import { MarketChart } from '../market-chart/market-chart';
 import { AREAS, drivers, overall, score, verdict } from '../market-readings';
 import { MarketDial } from '../market-dial/market-dial';
@@ -27,7 +29,7 @@ const LOADING_MS = 4_000;
 /** Markt-Bereich: Lage in einem Satz, darunter der gewählte Bereich mit Aussagen und Schaubildern, zuletzt die Meldungen. */
 @Component({
   selector: 'ks-market-page',
-  imports: [Holders, MarketChart, MarketDial, MatButtonModule, MatIconModule, MatProgressBarModule, NewsList, NextPage, RouterLink, SignalList, SocialFeed, ToneScale, Treasuries, ViewTabs],
+  imports: [FredAccess, Holders, MarketChart, MarketDial, MatButtonModule, MatIconModule, MatProgressBarModule, NewsList, NextPage, RouterLink, SignalList, SocialFeed, ToneScale, Treasuries, ViewTabs],
   templateUrl: './market-page.html',
   styleUrl: './market-page.scss',
 })
@@ -41,7 +43,7 @@ export class MarketPage implements OnInit {
   protected readonly ready = computed(() => (this.view()?.signals.length ?? 0) > 0);
   protected readonly score = computed(() => overall(this.view()?.signals ?? []));
   protected readonly drivers = computed(() => drivers(this.view()?.signals ?? []));
-  protected readonly broken = computed(() => (this.view()?.refreshing ? [] : [...new Set((this.view()?.sources ?? []).filter((s) => s.error && s.id !== 'news').map((s) => s.provider))]));
+  protected readonly broken = computed(() => (this.view()?.refreshing ? [] : [...new Set((this.view()?.sources ?? []).filter((s) => s.error && s.id !== 'news' && s.provider !== FRED).map((s) => s.provider))]));
   protected readonly areas = computed(() => AREAS.map((a) => {
     const signals = (this.view()?.signals ?? []).filter((s) => s.area === a.id);
     const value = score(signals);

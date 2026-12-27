@@ -18,8 +18,8 @@
 
 | Daten | Quelle | Abstand | Einstellung |
 |---|---|---|---|
-| BIP, Schulden, Inflation, Arbeitslosigkeit, Rezessionswahrscheinlichkeit, OECD-Frühindikator, Rezessionen, M2 | FRED, `fred.stlouisfed.org`, zwei Anfragen | 12 Stunden | `Market:FredUrl` |
-| Zinsen, Realzins, Zinskurve, Notenbankbilanz, Dollar, VIX, Nasdaq 100 | FRED, eine Anfrage | 4 Stunden | `Market:FredUrl` |
+| BIP, Schulden, Inflation, Arbeitslosigkeit, Rezessionswahrscheinlichkeit, OECD-Frühindikator, Rezessionen, M2 | FRED, `fred.stlouisfed.org`, zwei Anfragen | 12 Stunden | `Bitcoin:FredUrl`, `Bitcoin:FredApiUrl` |
+| Zinsen, Realzins, Zinskurve, Notenbankbilanz, Dollar, VIX, Nasdaq 100 | FRED, eine Anfrage | 4 Stunden | `Bitcoin:FredUrl`, `Bitcoin:FredApiUrl` |
 | Bitcoin auf Börsen, MVRV | Coin Metrics Community | 3 Stunden | `Market:CoinMetricsUrl` |
 | Aufrufe des englischen Wikipedia-Artikels „Bitcoin“ je Tag seit 01.07.2015 (öffentliches Interesse) | Wikimedia, `wikimedia.org` (CC0) | 6 Stunden | `Market:WikimediaUrl` |
 | Puell Multiple, LTH-SOPR, Seller Exhaustion, RHODL Ratio seit 2010/2011 (klare Signale der Prognose) | Bitview, `bitview.space` (CC BY 4.0) | 3 Stunden | `Market:BitviewUrl` |
@@ -34,7 +34,11 @@
 
 - Der Abruf läuft im Hintergrund (`MarketRefresher`). `POST /api/market/refresh` antwortet sofort mit dem bisherigen Stand und `refreshing: true`; die Seite fragt dann alle vier Sekunden nach.
 - Reihen liegen in der Tabelle `MarketSeries`. Fällt eine Quelle aus, bleibt ihr letzter Stand, und die Seite nennt sie. Nach einem Fehler wird frühestens nach fünf Minuten erneut gefragt.
-- **FRED** sperrt viele einzelne Anfragen kurz hintereinander, deshalb stecken mehrere Reihen in einer Anfrage. Bei gemischten Rhythmen kommt ein ZIP zurück.
+- **FRED** lässt Programme beim CSV-Abruf der Website nach wenigen Anfragen ohne Antwort hängen (gemessen am 27.12.2026: Die erste Anfrage kam durch, die folgenden nicht). Der dafür
+  vorgesehene Weg ist die offizielle Schnittstelle `api.stlouisfed.org` mit kostenlosem, eigenem Schlüssel (höchstens 120 Anfragen je Minute). `FredClient` nutzt sie, sobald ein Schlüssel hinterlegt
+  ist (`/api/fred`, verschlüsselt gespeichert, nie im Protokoll). Ohne Schlüssel bleibt der CSV-Abruf: mehrere Reihen je Anfrage, immer nur eine Anfrage zugleich, nach einer Störung eine Stunde Pause.
+  Die App gibt sich nicht als Browser aus, um die Sperre zu umgehen. FRED verlangt mit Schlüssel einen festen englischen Hinweis (`fred-access`) und erlaubt private Nutzung; untersagt ist, die Daten
+  zum Entwickeln oder Trainieren von KI und maschinellem Lernen zu verwenden (Nutzungsbedingungen, Stand Dezember 2026).
 - **iShares** liefert eine „XML-Kalkulationstabelle 2003“ mit kleinen Formfehlern (nackte `&`-Zeichen); `IsharesWorkbook` bereinigt sie vor dem Lesen.
 - **Bitview** begrenzt die Größe einer Antwort; der erste Abruf holt die Reihen deshalb in Stücken zu 1.000 Tagen, danach nur die letzten Tage.
 - **Öffentliches Interesse:** Beiträge und Suchanfragen in sozialen Netzwerken mit langer Vergangenheit gibt es nicht kostenlos und amtlich (Google Trends hat keine offene Schnittstelle, X und Telegram liefern nur Aktuelles). Die Aufrufe bei

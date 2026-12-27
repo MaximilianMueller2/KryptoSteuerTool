@@ -82,6 +82,7 @@ app.MapBitcoinEndpoints();
 app.MapForecastEndpoints();
 app.MapChartEndpoints();
 app.MapMarketEndpoints();
+app.MapFredEndpoints();
 app.MapAiEndpoints();
 app.MapSocialEndpoints();
 app.MapWealthEndpoints();

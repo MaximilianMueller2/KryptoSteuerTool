@@ -2,10 +2,12 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using KryptoSteuer.Api.Market;
 using KryptoSteuer.Application.Bitcoin;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Testcontainers.PostgreSql;
 
 namespace KryptoSteuer.Api.IntegrationTests;
@@ -18,14 +20,28 @@ public sealed class BitcoinEndpointTests : IAsyncLifetime
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
     private readonly FakeWeb _web = new();
+    private readonly LogLines _logs = new();
     private WebApplicationFactory<Program> _factory = null!;
     private HttpClient _client = null!;
+
+    /// <summary>Alles, was die App protokolliert.</summary>
+    private sealed class LogLines : ILoggerProvider, ILogger
+    {
+        public System.Collections.Concurrent.ConcurrentQueue<string> Lines { get; } = [];
+        public ILogger CreateLogger(string categoryName) => this;
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) => Lines.Enqueue(formatter(state, exception) + exception);
+        public void Dispose() { }
+    }
 
     /// <summary>Beantwortet alle Adressen der Quellen; <see cref="Down"/> lässt einzelne ausfallen.</summary>
     private sealed class FakeWeb : HttpMessageHandler
     {
         public HashSet<string> Down { get; } = [];
         public List<Uri> Requests { get; } = [];
+        /// <summary>Schlüssel, die FRED kennt.</summary>
+        public HashSet<string> FredKeys { get; } = [];
 
         private static string D(DateOnly d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         private static long Ms(DateOnly d) => new DateTimeOffset(d.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).ToUnixTimeMilliseconds();
@@ -38,6 +54,8 @@ public sealed class BitcoinEndpointTests : IAsyncLifetime
             lock (Requests) Requests.Add(url);
             if (Down.Contains(url.Host)) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
             var query = System.Web.HttpUtility.ParseQueryString(url.Query);
+            if (url.Host == "api.stlouisfed.org" && !FredKeys.Contains(query["api_key"]!))
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent("{\"error_code\":400,\"error_message\":\"Bad Request.  The value for variable api_key is not registered.\"}") });
             string Days(DateOnly from, DateOnly to, Func<DateOnly, string> row) =>
                 string.Join(",", Enumerable.Range(0, Math.Max(0, to.DayNumber - from.DayNumber + 1)).Select(i => row(from.AddDays(i))));
             var body = (url.Host, url.AbsolutePath) switch
@@ -54,6 +72,7 @@ public sealed class BitcoinEndpointTests : IAsyncLifetime
                 ("bitview.space", _) when query["index"] == "week1" => $"{query["series"]}\n2009-01-05,,,,\n" + string.Join("\n", Enumerable.Range(0, 900).Select(i => new DateOnly(2010, 7, 12).AddDays(i * 7)).Where(d => d <= Today).Select(d => $"{D(d)},100,99999,50,110")) + "\n",
                 ("bitview.space", _) => $"{query["series"]}\n{D(Today.AddDays(-2))},\n{D(Today.AddDays(-1))},{(query["series"]!.Contains("terminal", StringComparison.Ordinal) ? "9000" : "500.123")}\n",
                 ("fred.stlouisfed.org", _) => $"observation_date,DFEDTARU\n2008-12-16,0.25\n2008-12-17,.\n2015-12-17,0.50\n{D(Today)},3.75\n",
+                ("api.stlouisfed.org", "/fred/series/observations") => $"{{\"observations\":[{{\"date\":\"2015-12-17\",\"value\":\"0.50\"}},{{\"date\":\"2015-12-18\",\"value\":\".\"}},{{\"date\":\"{D(Today)}\",\"value\":\"3.75\"}}]}}",
                 ("www.okx.com", _) => OpenInterest(query["end"] is { } e ? long.Parse(e, CultureInfo.InvariantCulture) : long.MaxValue),
                 _ => throw new InvalidOperationException($"Unerwartete Adresse {url}"),
             };
@@ -80,6 +99,7 @@ public sealed class BitcoinEndpointTests : IAsyncLifetime
         await _postgres.StartAsync();
         _factory = new ApiFactory(_postgres.GetConnectionString(), migrate: true).WithWebHostBuilder(b => b.ConfigureTestServices(services =>
         {
+            services.AddSingleton<ILoggerProvider>(_logs);
             foreach (var name in KryptoSteuer.Api.Bitcoin.BitcoinSourceExtensions.ClientNames)
                 services.AddHttpClient(name).ConfigurePrimaryHttpMessageHandler(() => _web);
         }));
@@ -162,6 +182,58 @@ public sealed class BitcoinEndpointTests : IAsyncLifetime
         view.GetProperty("fedRate").GetArrayLength().Should().Be(3);
         view.GetProperty("sources").EnumerateArray().Where(s => s.GetProperty("error").ValueKind == JsonValueKind.String)
             .Select(s => s.GetProperty("id").GetString()).Should().BeEquivalentTo("btc-usd-history", "fear-greed");
+    }
+
+    [Fact]
+    public async Task Ohne_Schluessel_fragt_die_App_FRED_nach_einer_Sperre_nicht_weiter()
+    {
+        _web.Down.Add("fred.stlouisfed.org");
+        var view = await Refresh();
+        view.GetProperty("sources").EnumerateArray().Where(s => s.GetProperty("error").ValueKind == JsonValueKind.String).Select(s => s.GetProperty("id").GetString()).Should().BeEquivalentTo(MarketSeries.FedRate, MarketSeries.FedBalance);
+
+        _factory.Services.GetRequiredService<BitcoinRefreshState>().Forget();
+        await Refresh();
+        _web.Requests.Count(u => u.Host == "fred.stlouisfed.org").Should().Be(1, "nach der ersten Störung ist Pause");
+        var status = await _client.GetFromJsonAsync<JsonElement>("/api/fred");
+        status.GetProperty("hasKey").GetBoolean().Should().BeFalse();
+        status.GetProperty("retryAtUtc").GetDateTimeOffset().Should().BeCloseTo(DateTimeOffset.UtcNow.AddHours(1), TimeSpan.FromMinutes(2));
+    }
+
+    [Fact]
+    public async Task Mit_Schluessel_kommen_die_Reihen_von_der_offiziellen_Schnittstelle()
+    {
+        const string key = "abcdefghijklmnopqrstuvwxyz123456";
+        _web.Down.Add("fred.stlouisfed.org");
+        await Refresh();
+
+        (await _client.PutAsJsonAsync("/api/fred/key", new { key = "zu kurz" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var unknown = await _client.PutAsJsonAsync("/api/fred/key", new { key });
+        unknown.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await unknown.Content.ReadAsStringAsync()).Should().Contain("kennt diesen Schlüssel nicht").And.NotContain(key);
+
+        _web.FredKeys.Add(key);
+        (await _client.PutAsJsonAsync("/api/fred/key", new { key = $" {key} " })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _client.GetStringAsync("/api/fred")).Should().Contain("\"hasKey\":true").And.NotContain(key);
+
+        var view = await Refresh();
+        view.GetProperty("sources").EnumerateArray().Should().OnlyContain(s => s.GetProperty("error").ValueKind == JsonValueKind.Null);
+        view.GetProperty("fedRate").EnumerateArray().Select(p => p.GetProperty("value").GetDouble()).Should().Equal(0.5, 3.75);
+
+        var fred = _factory.Services.GetRequiredService<FredClient>();
+        await fred.GetAsync(["NASDAQ100"], new(1986, 1, 1), true, CancellationToken.None);
+        _web.Requests[^1].Query.Should().Contain("observation_start=1986-01-01").And.Contain("frequency=m").And.Contain("aggregation_method=eop");
+
+        // Bei FRED gelöscht: Die App merkt sich das und fragt nicht weiter.
+        _web.FredKeys.Clear();
+        await fred.Invoking(f => f.GetAsync(["WALCL"], null, false, CancellationToken.None)).Should().ThrowAsync<HttpRequestException>();
+        var before = _web.Requests.Count;
+        await fred.Invoking(f => f.GetAsync(["WALCL"], null, false, CancellationToken.None)).Should().ThrowAsync<HttpRequestException>();
+        _web.Requests.Count.Should().Be(before);
+        (await _client.GetFromJsonAsync<JsonElement>("/api/fred")).GetProperty("rejected").GetBoolean().Should().BeTrue();
+
+        (await _client.DeleteAsync("/api/fred/key")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _client.GetFromJsonAsync<JsonElement>("/api/fred")).GetProperty("hasKey").GetBoolean().Should().BeFalse();
+        _logs.Lines.Should().NotBeEmpty().And.NotContain(l => l.Contains(key));
     }
 
     [Fact]
