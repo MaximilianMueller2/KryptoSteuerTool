@@ -48,8 +48,8 @@ erDiagram
 | `WealthSnapshot` | Stand je Bereich und Tag für den Verlauf im Cockpit |
 | `ServiceSecret` | Schlüssel für Claude (`anthropic`), Gemini (`gemini`) und X (`x`), nur verschlüsselt |
 | `AiAnalysis` | gespeicherte Prüfung der Prognose durch eine KI (Antwort, damalige Rechnung der App, Modell, Kurs, Kosten; `CostUsd` leer, wenn unbekannt); nur Anzeige |
-| `SocialAccount`, `SocialPost` | verfolgte Konten auf X und ihre Beiträge (30 Tage); nur Anzeige |
-| `SocialDay`, `SocialSettings` | gelesene Beiträge je Tag und Tagesgrenze, weil X jeden Beitrag abrechnet |
+| `SocialAccount`, `SocialPost` | verfolgte Konten auf X und Kanäle auf Telegram (`Platform`) und ihre Beiträge (30 Tage); nur Anzeige |
+| `SocialDay`, `SocialSettings` | gelesene Beiträge von X je Tag und Tagesgrenze, weil X jeden Beitrag abrechnet |
 | `ReviewItem` | Eintrag der Review-Queue, z. B. Saldo-Abweichung; Ausbau in P11 (P5) |
 
 `TaxProfile` (Person oder Unternehmen, Stammdaten verschlüsselt) und `TaxReturn` (eine je Profil und Jahr, Angaben verschlüsselt) gehören zur

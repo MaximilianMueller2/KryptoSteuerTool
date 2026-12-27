@@ -1,0 +1,6 @@
+:host { position: absolute; inset: 0; pointer-events: none; }
+.line { position: absolute; border-top: 1px dashed var(--mat-sys-on-surface-variant); }
+.value {
+  position: absolute; border-radius: 4px; text-align: center; white-space: nowrap; font: 500 13px/22px Roboto, sans-serif; font-variant-numeric: tabular-nums;
+  background: var(--mat-sys-inverse-surface); color: var(--mat-sys-inverse-on-surface);
+}

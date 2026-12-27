@@ -41,6 +41,28 @@ describe('TimeChart', () => {
     expect(f.nativeElement.querySelectorAll('path.line').length).toBe(2);
   });
 
+  it('nennt den Betrag auf Höhe des Mauszeigers', async () => {
+    const f = await open();
+    const svg = f.nativeElement.querySelector('.box svg') as SVGElement;
+    const tick = [...svg.querySelectorAll('.tick')].find((t) => t.textContent === '600 $')!;
+    const y = Number(tick.getAttribute('y')) - 4;
+    const move = async (clientX: number, clientY: number) => {
+      svg.dispatchEvent(new MouseEvent('pointermove', { clientX, clientY, bubbles: true }));
+      await f.whenStable();
+      return el(f, 'level-value');
+    };
+    const shown = async (x: number) => Number((await move(x, y))!.textContent!.replace(/\D/g, ''));
+    expect(Math.abs((await shown(200)) - 600)).toBeLessThanOrEqual(1);
+    expect(f.nativeElement.querySelector('.tip')).not.toBeNull();
+    // Am rechten Rand weicht das Hinweisfeld dem Schild aus.
+    await move(715, 40);
+    expect(f.nativeElement.querySelector('.tip.below')).not.toBeNull();
+    expect(await move(300, 318)).toBeNull();
+    await move(300, y);
+    await press(f, svg, 'ArrowLeft');
+    expect(el(f, 'level-value')).toBeNull();
+  });
+
   it('wechselt zwischen festen Zeiträumen und eigenen Daten', async () => {
     const f = await open();
     expect(span(f)).toEqual([634, 999]);

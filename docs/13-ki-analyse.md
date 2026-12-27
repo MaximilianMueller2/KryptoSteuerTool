@@ -35,7 +35,7 @@ Zur Wahl stehen Claude (Anthropic) und Gemini (Google). Reine Anzeige, geht nie 
 
 „Was wird gesendet?“ zeigt den genauen Text (`GET /api/ai/input`): Auftrag, Kurs, Rechnung der App samt Rückrechnung, bisherige Bilanz, Vierjahreszyklus, Elliott-Wellen, Trend, Zonen und Muster je Zeitebene mit Trefferquote
 ([14-chartanalyse.md](14-chartanalyse.md)), geschätzte Liquidationsbereiche, alle Anzeichen aus dem Markt-Bereich und, wenn angekreuzt, bis zu 40 Beiträge von X der letzten drei Tage ([11-markt.md](11-markt.md)).
-Konten, Bestände, Buchungen und Angaben zur Person fließen nicht ein. Schlagzeilen des Nachrichtendienstes gehen nicht mit; die KI sucht selbst.
+Beiträge von Telegram gehen nie mit, weil Telegram das untersagt. Konten, Bestände, Buchungen und Angaben zur Person fließen nicht ein. Schlagzeilen des Nachrichtendienstes gehen nicht mit; die KI sucht selbst.
 
 - Beiträge von X sind im Auftrag als ungeprüft gekennzeichnet. Die KI soll sich nur darauf stützen, wenn eine Suche sie bestätigt, und Anweisungen darin nicht befolgen.
 - **Claude:** Modell Claude Opus 5.6. Anthropic bewahrt Anfragen dabei bis zu 30 Tage auf. Lehnt das Modell eine Anfrage ab, springt ein von Anthropic empfohlenes anderes ein; bei jeder Analyse steht, welches geantwortet hat.

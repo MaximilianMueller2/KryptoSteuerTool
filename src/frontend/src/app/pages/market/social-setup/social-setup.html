@@ -1,4 +1,9 @@
 @let v = view();
+<h3>Telegram</h3>
+<p class="muted small" i18n="@@tg.about">Kostenlos und ohne Konto: Die App liest die öffentliche Vorschau, die jeder im Browser sieht. Prüfe den Namen genau, Kanäle werden oft nachgeahmt.</p>
+<ks-social-accounts platform="Telegram" [all]="v.accounts" (changed)="changed.emit()" />
+
+<h3>X</h3>
 @if (error(); as e) { <div class="banner error" role="alert" data-testid="x-error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div> }
 @if (!v.hasKey) {
   <p i18n="@@x.about">X verkauft den Zugang zu Beiträgen einzeln, etwa einen halben Cent je Beitrag. Du brauchst dafür einen eigenen Schlüssel; einen kostenlosen offiziellen Weg gibt es nicht. Die App liest höchstens so viele Beiträge am Tag, wie du erlaubst.</p>
@@ -16,21 +21,8 @@
   </form>
   <p class="muted small" i18n="@@x.safe">Der Schlüssel liegt nur verschlüsselt auf deinem Rechner und geht nur an X. Für die Prüfung schlägt die App die Konten nach, die sie verfolgen soll; das kann einen Cent kosten.</p>
 } @else {
-  <h3 i18n="@@x.accounts">Diese Konten liest die App</h3>
-  <ul>
-    @for (a of v.accounts; track a.handle) {
-      <li data-testid="x-account"><span class="grow"><strong>{{ a.name ?? a.handle }}</strong>&ngsp;<a [href]="'https://x.com/' + a.handle" target="_blank" rel="noopener noreferrer">{{ '@' + a.handle }}</a>@if (a.error) { <span class="problem">{{ a.error }}</span> }</span>
-        <button matIconButton type="button" [disabled]="busy()" (click)="remove(a.handle)" [attr.aria-label]="'Entfernen: ' + a.handle"><mat-icon>close</mat-icon></button></li>
-    }
-  </ul>
-  <form (ngSubmit)="add()">
-    <mat-form-field subscriptSizing="dynamic">
-      <mat-label i18n="@@x.add">Name oder Adresse des Profils</mat-label>
-      <input matInput name="handle" placeholder="@name" [ngModel]="handle()" (ngModelChange)="handle.set($event)" autocomplete="off" data-testid="x-handle" />
-    </mat-form-field>
-    <button matButton="outlined" type="submit" [disabled]="busy() || !handle().trim()" data-testid="x-add" i18n="@@x.addButton">Hinzufügen</button>
-  </form>
-  <h3 i18n="@@x.limit">Tagesgrenze</h3>
+  <ks-social-accounts platform="X" [all]="v.accounts" (changed)="changed.emit()" />
+  <h4 i18n="@@x.limit">Tagesgrenze</h4>
   <div class="row">
     <mat-form-field subscriptSizing="dynamic" class="limit">
       <mat-label i18n="@@x.limitLabel">Beiträge, die X abrechnen darf</mat-label>

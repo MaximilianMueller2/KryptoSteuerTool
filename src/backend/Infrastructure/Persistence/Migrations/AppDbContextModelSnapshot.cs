@@ -679,16 +679,23 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Handle")
                         .IsRequired()
-                        .HasMaxLength(15)
-                        .HasColumnType("character varying(15)");
-
-                    b.Property<string>("LastPostId")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
+
+                    b.Property<string>("LastPostId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<string>("Name")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("X");
 
                     b.Property<string>("UserId")
                         .HasMaxLength(32)
@@ -696,7 +703,7 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Handle")
+                    b.HasIndex("Platform", "Handle")
                         .IsUnique();
 
                     b.ToTable("SocialAccounts");
@@ -718,8 +725,8 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("KryptoSteuer.Domain.Ledger.SocialPost", b =>
                 {
                     b.Property<string>("Id")
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<Guid>("AccountId")
                         .HasColumnType("uuid");

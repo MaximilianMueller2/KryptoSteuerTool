@@ -1,0 +1,5 @@
+ul { margin: 0 0 12px; padding: 0; list-style: none; max-width: 640px; }
+li { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.problem { display: block; color: var(--ks-low); font: var(--mat-sys-body-small); }
+form { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+mat-form-field { flex: 1 1 260px; max-width: 460px; }
