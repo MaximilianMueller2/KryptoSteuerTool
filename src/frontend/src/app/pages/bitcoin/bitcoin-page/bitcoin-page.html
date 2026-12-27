@@ -12,6 +12,7 @@
 }
 
 @if (view(); as v) {
+  <ks-fred-access [sources]="v.sources" (changed)="refresh()" />
   @if (ready()) {
     <ks-key-figures [view]="live()!" />
     <ks-view-tabs [views]="views" [current]="current()" />

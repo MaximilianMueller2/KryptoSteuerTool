@@ -1,0 +1,38 @@
+@if (status(); as s) {
+  @if (s.hasKey && !s.rejected) {
+    @if (failing() && !saved()) {
+      <div class="banner warn" role="status" data-testid="fred-down"><mat-icon>cloud_off</mat-icon><span class="grow" i18n="@@fred.down">Die Daten der US-Notenbank (FRED) sind gerade nicht erreichbar. Du siehst den letzten gespeicherten Stand, die App versucht es von selbst weiter.</span></div>
+    }
+    <p class="muted small" data-testid="fred-notice">This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.
+      <button matButton type="button" [disabled]="busy()" (click)="remove()" data-testid="fred-remove" i18n="@@fred.remove">FRED-Schlüssel entfernen</button></p>
+  } @else if (failing() || s.rejected) {
+    <details class="panel" [open]="s.rejected" data-testid="fred-setup">
+      <summary>
+        <mat-icon aria-hidden="true">key</mat-icon>
+        <span class="grow">
+          @if (s.rejected) { <strong i18n="@@fred.rejected">FRED nimmt deinen Schlüssel nicht mehr an.</strong> }
+          @else { <strong i18n="@@fred.blocked">Zins- und Notenbankdaten werden gerade nicht aktualisiert.</strong> }
+          &ngsp;<span class="muted" i18n="@@fred.cure">Ein kostenloser Schlüssel behebt das.</span>
+        </span>
+        <span class="action" i18n="@@fred.setup">Einrichten</span>
+      </summary>
+      <p i18n="@@fred.why">Die Daten kommen von FRED, der Datenbank der US-Notenbank in St. Louis. Ohne Anmeldung bremst FRED Programme aus. Für Programme gibt es eine offizielle Schnittstelle mit eigenem Schlüssel.</p>
+      <ol>
+        <li><ng-container i18n="@@fred.step1">Lege ein kostenloses Konto an oder melde dich an auf</ng-container>&ngsp;<a href="https://fredaccount.stlouisfed.org/apikeys" target="_blank" rel="noopener noreferrer">fredaccount.stlouisfed.org</a>.</li>
+        <li i18n="@@fred.step2">Fordere unter „API Keys“ einen Schlüssel an. Als Zweck genügt ein Satz, zum Beispiel „Personal charts at home“.</li>
+        <li i18n="@@fred.step3">Füge ihn hier ein.</li>
+      </ol>
+      @if (error(); as e) { <div class="banner error" role="alert" data-testid="fred-error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div> }
+      <form (ngSubmit)="save()" autocomplete="off">
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label i18n="@@ai.key">Schlüssel</mat-label>
+          <input matInput type="password" name="fred-key" [ngModel]="key()" (ngModelChange)="key.set($event)" autocomplete="off" data-testid="fred-key" />
+        </mat-form-field>
+        <button matButton="filled" type="submit" [disabled]="busy() || !key().trim()" data-testid="fred-save">{{ busy() ? 'Wird geprüft …' : 'Prüfen und speichern' }}</button>
+      </form>
+      <p class="muted small"><ng-container i18n="@@fred.safe">Der Schlüssel liegt nur verschlüsselt auf deinem Rechner und geht nur an FRED.</ng-container>
+        @if (s.retryAtUtc) { &ngsp;<span data-testid="fred-retry">Ohne Schlüssel versucht es die App ab {{ s.retryAtUtc | date: 'HH:mm' }} Uhr wieder.</span> }
+      </p>
+    </details>
+  }
+}
