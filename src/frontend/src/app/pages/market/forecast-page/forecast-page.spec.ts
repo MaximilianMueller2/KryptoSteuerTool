@@ -25,15 +25,14 @@ describe('ForecastPage', () => {
   };
 
   it('zeigt sofort den gespeicherten Stand und rechnet nach dem Abruf neu', async () => {
-    await show('spannen');
+    await show('spannen', { ...forecastView(), refreshing: true });
     expect(at('ranges')).toMatch(/in 1 Jahr.*150 – 300 \$.*Mitte.*in 1 Jahr150 – 300 \$200 \$100 – 400 \$/);
     expect(at('levels')).toContain('500 $All-Time High< 1 %9 %30 %');
     expect(at('check')).toBe('1 Monat82 %1 Jahr82 %');
     await showView(fixture, 'ueberblick');
     expect(at('scenario-0')).toContain('62 %');
 
-    http.expectOne('/api/bitcoin/refresh').flush({});
-    http.expectOne('/api/forecast/BTC').flush({ ...forecastView(), outlook: { ...forecastView().outlook, scenarios: [scenarioOf({ scenarios: [] })] } });
+    await vi.waitFor(() => expect(http.match((r) => r.url === '/api/forecast/BTC').map((r) => r.flush({ ...forecastView(), outlook: { ...forecastView().outlook, scenarios: [scenarioOf({ scenarios: [] })] } })).length).toBe(1), 4000);
     fixture.detectChanges();
     expect(text()).toContain('kein klarer Weg');
   });
@@ -110,14 +109,12 @@ describe('ForecastPage', () => {
 
   it('wechselt den Coin, ohne den Bitcoin-Bereich zu laden', async () => {
     await show('spannen');
-    http.match('/api/bitcoin/refresh');
     (fixture.componentInstance as unknown as { pick(s: string): void }).pick('ETH');
     fixture.detectChanges();
     expect(at('ranges')).toBeUndefined();
     const view = forecastView({ coin: { symbol: 'ETH', name: 'Ethereum' }, halvings: [], since: '2015-08-08' });
     http.expectOne('/api/forecast/ETH').flush({ ...view, outlook: { ...view.outlook, models: [view.outlook.models[2]], cycle: null, comparison: null } });
     fixture.detectChanges();
-    http.expectNone('/api/bitcoin/refresh');
     await showView(fixture, 'signale');
     http.expectOne('/api/charts/ETH');
     await showView(fixture, 'gruende');
@@ -173,7 +170,6 @@ describe('ForecastPage', () => {
 
   it('meldet fehlende Kurse und bietet einen neuen Versuch an', () => {
     http.expectOne('/api/forecast/BTC').flush(null, { status: 204, statusText: 'No Content' });
-    http.expectOne('/api/bitcoin/refresh').flush(null, { status: 502, statusText: 'Bad Gateway' });
     fixture.detectChanges();
     expect(text()).toContain('fehlen Kurse aus mehr als vier Jahren');
 
@@ -183,9 +179,13 @@ describe('ForecastPage', () => {
     expect(at('glance')).toBeDefined();
   });
 
-  it('behält den gespeicherten Stand, wenn neue Kurse nicht erreichbar sind', () => {
+  it('zeigt beim nächsten Besuch sofort den letzten Stand und behält ihn, wenn neue Kurse nicht erreichbar sind', () => {
     http.expectOne('/api/forecast/BTC').flush(forecastView());
-    http.expectOne('/api/bitcoin/refresh').flush(null, { status: 502, statusText: 'Bad Gateway' });
+    fixture.destroy();
+    fixture = TestBed.createComponent(ForecastPage);
+    fixture.detectChanges();
+    expect(at('glance')).toBeDefined();
+    http.expectOne('/api/forecast/BTC').flush(null, { status: 502, statusText: 'Bad Gateway' });
     fixture.detectChanges();
     expect(at('glance')).toBeDefined();
     expect(text()).toContain('letzten gespeicherten Stand');
@@ -194,9 +194,9 @@ describe('ForecastPage', () => {
   it('erneuert die Analyse der KI beim Öffnen, wenn sie fällig ist, und lädt danach neu', () => {
     vi.useFakeTimers();
     try {
-      http.expectOne('/api/forecast/BTC').flush(forecastView());
+      http.expectOne('/api/forecast/BTC').flush(forecastView({ refreshing: true }));
       http.expectNone('/api/ai/renew');
-      http.expectOne('/api/bitcoin/refresh').flush({});
+      vi.advanceTimersByTime(1_500);
       http.expectOne('/api/forecast/BTC').flush(forecastView());
       http.expectOne('/api/ai/renew').flush({ started: true });
       fixture.detectChanges();

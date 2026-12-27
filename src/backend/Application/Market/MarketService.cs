@@ -112,7 +112,7 @@ public sealed class MarketRefresher(IServiceScopeFactory scopes, ILogger<MarketR
 
 /// <summary>Markt-Bereich: Reihen aktuell halten und daraus die Lage beschreiben. Nur Anzeige, nichts davon geht in die Steuer ein.</summary>
 public sealed class MarketService(
-    IEnumerable<IMarketSource> sources, INewsSource news, ITreasurySource treasuries, IMarketSeriesStore store, BitcoinService bitcoin,
+    IEnumerable<IMarketSource> sources, INewsSource news, ITreasurySource treasuries, IMarketSeriesStore store, BitcoinService bitcoin, BitcoinRefresher bitcoinRefresher,
     MarketState state, MarketRefresher refresher, TimeProvider clock, ILogger<MarketService> logger)
 {
     /// <summary>Tag 0 der ausgelieferten Reihen.</summary>
@@ -183,7 +183,7 @@ public sealed class MarketService(
     /// <summary>Fragt alle fälligen Quellen ab und speichert jede Antwort sofort. Eine gestörte Quelle hält die anderen nicht auf.</summary>
     internal async Task LoadAsync(CancellationToken cancellationToken)
     {
-        await bitcoin.RefreshAsync(cancellationToken);
+        await bitcoinRefresher.Start();
         var due = new List<(IMarketSource Source, DateOnly? Last)>();
         foreach (var source in sources.Where(s => IsDue(s.Id, s.MaxAge))) due.Add((source, await LastKnownAsync(source, cancellationToken)));
 

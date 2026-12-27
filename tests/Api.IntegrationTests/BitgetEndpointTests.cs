@@ -18,6 +18,7 @@ namespace KryptoSteuer.Api.IntegrationTests;
 /// <summary>Bitget-Anbindung über HTTP und PostgreSQL; die Börse wird durch einen skriptbaren Client ersetzt (keine echten Keys).</summary>
 public sealed class BitgetEndpointTests : IAsyncLifetime
 {
+    private readonly FakeTimeProvider _clock = new(new DateTimeOffset(2026, 10, 20, 12, 0, 0, TimeSpan.Zero));
     private sealed class ScriptedBitgetClient : IBitgetClient
     {
         public Dictionary<string, string> Routes { get; } = new()
@@ -87,7 +88,7 @@ public sealed class BitgetEndpointTests : IAsyncLifetime
             builder.ConfigureServices(services =>
             {
                 services.AddSingleton<IBitgetClientFactory>(_factory);
-                services.AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2026, 10, 20, 12, 0, 0, TimeSpan.Zero)));
+                services.AddSingleton<TimeProvider>(_clock);
             });
         });
         _client = _app.CreateClient();
@@ -233,11 +234,17 @@ public sealed class BitgetEndpointTests : IAsyncLifetime
         await PutKey(accountId);
         var now = new DateTimeOffset(2026, 10, 20, 12, 0, 0, TimeSpan.Zero);
         await _client.PostAsync($"/api/accounts/{accountId}/bitget/sync", null);
+        // Der zweite Abruf bringt nichts Neues: kein weiterer Beleg, aber der Datenbestand reicht weiter.
+        _clock.Advance(TimeSpan.FromMinutes(30));
+        now = _clock.GetUtcNow();
         await _client.PostAsync($"/api/accounts/{accountId}/bitget/sync", null);
 
         var ledger = await _client.GetFromJsonAsync<JsonElement>($"/api/ledger/{accountId}");
 
-        ledger.GetProperty("api").GetProperty("syncs").GetInt32().Should().Be(2);
+        ledger.GetProperty("api").GetProperty("syncs").GetInt32().Should().Be(1);
+        ledger.GetProperty("api").GetProperty("lastSyncAtUtc").GetDateTimeOffset().Should().Be(now);
+        ledger.GetProperty("lastUpdatedUtc").GetDateTimeOffset().Should().Be(now);
+        ledger.GetProperty("gaps").GetArrayLength().Should().Be(0);
         ledger.GetProperty("api").GetProperty("historyLimitDays").GetInt32().Should().Be(90);
         ledger.GetProperty("basis").GetString().Should().Be("Api");
         ledger.GetProperty("completeUntilUtc").GetDateTimeOffset().Should().Be(now);

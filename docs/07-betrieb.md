@@ -48,9 +48,14 @@ Data Protection verschlüsselt mit Schlüsseln, die **nicht** in der Datenbank l
   Backups des Schlüsselrings entsprechend schützen.
 - Die Schlüssel rotieren automatisch (Standard 90 Tage); alte Schlüssel bleiben zum Entschlüsseln erhalten.
 
+### Vorwärmen nach dem Start
+
+Nach dem Start lädt die App Marktdaten und rechnet die Prognosen aller Coins nacheinander im Hintergrund (`WarmUp`), damit die Seiten gleich da sind. Das lastet den Rechner etwa eine Minute lang teilweise aus; abschaltbar mit
+`WarmUp__Enabled=false`. nginx liefert Skripte und Daten gepackt aus (`gzip`); Dateien mit Prüfsumme im Namen behält der Browser.
+
 ### Automatischer Abruf der Börsen
 
-Alle Konten mit hinterlegtem API-Key werden beim Start, beim Öffnen der Oberfläche und täglich um 03:30 UTC abgerufen; abschaltbar mit
+Alle Konten mit hinterlegtem API-Key werden beim Start, beim Öffnen der Oberfläche und täglich um 03:30 UTC abgerufen, dazu alle 5 Minuten auf einen geänderten Kontostand geprüft; abschaltbar mit
 `Exchanges__AutoRefresh__Enabled=false` (Umgebungsvariable; das frühere `Bitget__DailySync__Enabled=false` gilt weiter). Fehler eines Kontos stoppen
 die anderen nicht und stehen ohne Zugangsdaten im Log. Der Container braucht ausgehenden Zugriff auf `api.bitget.com:443` und `api.bitvavo.com:443`
 (Bitvavo auch ohne Konto dort: für den ungefähren Euro-Wert in der Anzeige), für Kurse außerdem auf `data-api.binance.vision:443`, `api.bybit.com:443`, `api.bybit.eu:443`, `www.okx.com:443`, `api.coingecko.com:443` und

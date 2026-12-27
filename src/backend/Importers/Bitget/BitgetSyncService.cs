@@ -112,10 +112,9 @@ public sealed class BitgetSyncService(
             throw new ExchangeSyncException($"Bitget-Abruf fehlgeschlagen: {ex.Message}");
         }
 
-        var run = await imports.PreviewAsync(
+        var committed = await imports.SyncAsync(
             new ImportInput($"bitget-sync-{to:yyyyMMddTHHmmss}.json", Encoding.UTF8.GetBytes(fetched.BundleJson)),
             accountId, BitgetApiImporter.SourceName, cancellationToken);
-        var committed = await imports.CommitAsync(run.Id, cancellationToken);
 
         // Zeitpunkt nur für Endpunkte nachziehen, die vollständig abgerufen wurden.
         var newStates = fetched.SucceededSections.ToDictionary(kind => kind, _ => to);

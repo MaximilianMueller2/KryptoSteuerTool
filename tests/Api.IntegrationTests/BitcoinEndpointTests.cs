@@ -40,6 +40,8 @@ public sealed class BitcoinEndpointTests : IAsyncLifetime
     {
         public HashSet<string> Down { get; } = [];
         public List<Uri> Requests { get; } = [];
+        /// <summary>Diese Quellen antworten erst nach einem Zeichen.</summary>
+        public System.Collections.Concurrent.ConcurrentDictionary<string, TaskCompletionSource> Slow { get; } = [];
         /// <summary>Schlüssel, die FRED kennt.</summary>
         public HashSet<string> FredKeys { get; } = [];
 
@@ -48,7 +50,13 @@ public sealed class BitcoinEndpointTests : IAsyncLifetime
         private static int N(Uri u, string name) => int.Parse(System.Web.HttpUtility.ParseQueryString(u.Query)[name]!, CultureInfo.InvariantCulture);
         public static double Price(DateOnly d) => 1000 + d.DayNumber - First.DayNumber;
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (Slow.TryGetValue(request.RequestUri!.Host, out var sign)) await sign.Task.WaitAsync(cancellationToken);
+            return await AnswerAsync(request);
+        }
+
+        private Task<HttpResponseMessage> AnswerAsync(HttpRequestMessage request)
         {
             var url = request.RequestUri!;
             lock (Requests) Requests.Add(url);
@@ -112,7 +120,51 @@ public sealed class BitcoinEndpointTests : IAsyncLifetime
         await _postgres.DisposeAsync();
     }
 
-    private async Task<JsonElement> Refresh() => await (await _client.PostAsync("/api/bitcoin/refresh", null)).EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JsonElement>();
+    private async Task<JsonElement> Refresh()
+    {
+        for (var i = 0; i < 300; i++)
+        {
+            var view = await (await _client.PostAsync("/api/bitcoin/refresh", null)).EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JsonElement>();
+            if (!view.GetProperty("refreshing").GetBoolean()) return view;
+            await Task.Delay(100);
+        }
+
+        throw new TimeoutException("Der Abruf ist nicht fertig geworden.");
+    }
+
+    [Fact]
+    public async Task Eine_langsame_Quelle_haelt_die_Seite_nicht_auf()
+    {
+        await Refresh();
+        _factory.Services.GetRequiredService<BitcoinRefreshState>().Forget();
+        _web.Slow["fred.stlouisfed.org"] = new();
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var view = await (await _client.PostAsync("/api/bitcoin/refresh", null)).Content.ReadFromJsonAsync<JsonElement>();
+        watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(10));
+        view.GetProperty("refreshing").GetBoolean().Should().BeTrue();
+        view.GetProperty("closes").GetArrayLength().Should().BeGreaterThan(1000, "der gespeicherte Stand steht schon da");
+        (await _client.GetAsync("/api/bitcoin/liquidations")).EnsureSuccessStatusCode();
+
+        _web.Slow["fred.stlouisfed.org"].SetResult();
+        (await Refresh()).GetProperty("refreshing").GetBoolean().Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Die_Prognose_zeigt_sofort_den_letzten_Stand_und_rechnet_dahinter_neu()
+    {
+        await Refresh();
+        var first = await _client.GetFromJsonAsync<JsonElement>("/api/forecast/BTC");
+        first.GetProperty("refreshing").GetBoolean().Should().BeFalse();
+
+        _factory.Services.GetRequiredService<ForecastCache>().Expire("BTC");
+        _factory.Services.GetRequiredService<BitcoinRefreshState>().Forget();
+        _web.Slow["data-api.binance.vision"] = new();
+        var second = await _client.GetFromJsonAsync<JsonElement>("/api/forecast/BTC");
+        second.GetProperty("refreshing").GetBoolean().Should().BeTrue();
+        second.GetProperty("outlook").GetProperty("price").GetDouble().Should().Be(first.GetProperty("outlook").GetProperty("price").GetDouble());
+        _web.Slow["data-api.binance.vision"].SetResult();
+    }
 
     [Fact]
     public async Task Aktualisieren_fuehrt_Historie_und_laufenden_Tag_zusammen_und_speichert_beides()
@@ -252,9 +304,7 @@ public sealed class BitcoinEndpointTests : IAsyncLifetime
     [Fact]
     public async Task Prognose_rechnet_aus_den_gespeicherten_Kursen()
     {
-        (await _client.GetAsync("/api/forecast/BTC")).StatusCode.Should().Be(HttpStatusCode.NoContent, "noch keine Kurse gespeichert");
-        await Refresh();
-
+        // Ohne gespeicherte Kurse holt sie die App zuerst selbst.
         var view = await _client.GetFromJsonAsync<JsonElement>("/api/forecast/BTC");
 
         var closes = view.GetProperty("closes");
@@ -321,7 +371,7 @@ public sealed class BitcoinEndpointTests : IAsyncLifetime
     public async Task Ein_zweiter_Abruf_kurz_danach_fragt_nur_den_Kurs_nach()
     {
         await Refresh();
-        await _factory.Services.GetRequiredService<BitcoinRefreshState>().RunAsync(s => { s.Remove(MarketSeries.Recent); return Task.CompletedTask; }, CancellationToken.None);
+        _factory.Services.GetRequiredService<BitcoinRefreshState>().Remove(MarketSeries.Recent);
         _web.Requests.Clear();
         await Refresh();
         _web.Requests.Select(u => u.Host).Distinct().Should().Equal("data-api.binance.vision");

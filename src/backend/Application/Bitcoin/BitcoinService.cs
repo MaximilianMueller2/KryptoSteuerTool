@@ -1,31 +1,41 @@
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace KryptoSteuer.Application.Bitcoin;
 
-/// <summary>Wann welche Quelle zuletzt gefragt wurde, samt Fehler und Kurzzeitwerten. Ein Abruf zur Zeit.</summary>
+/// <summary>Wann welche Quelle zuletzt gefragt wurde, samt Fehler, Kurzzeitwerten und zuletzt berechneter Ansicht.</summary>
 public sealed class BitcoinRefreshState
 {
-    private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Dictionary<string, (DateTimeOffset At, string? Error)> _checked = [];
 
     /// <summary>Eigene Sperre für den Kurs, damit er weiterläuft, während lange Reihen laden.</summary>
     internal SemaphoreSlim PriceGate { get; } = new(1, 1);
+    internal SemaphoreSlim LiquidationGate { get; } = new(1, 1);
 
     public BitcoinPrice? Price { get; internal set; }
     internal (DateTimeOffset At, LiquidationView? View)? Liquidations { get; set; }
 
-    public async Task RunAsync(Func<BitcoinRefreshState, Task> action, CancellationToken cancellationToken)
+    private readonly Lock _viewLock = new();
+    private BitcoinView? _view;
+    private int _version;
+
+    /// <summary>Zuletzt berechnete Ansicht; sie gilt, bis neue Werte gespeichert sind.</summary>
+    internal (BitcoinView? View, int Version) Known
     {
-        await _gate.WaitAsync(cancellationToken);
-        try
-        {
-            await action(this);
-        }
-        finally
-        {
-            _gate.Release();
-        }
+        get { lock (_viewLock) return (_view, _version); }
+    }
+
+    /// <param name="version">Stand beim Beginn der Berechnung; kamen währenddessen neue Werte, wird die Ansicht nicht behalten.</param>
+    internal void Keep(BitcoinView view, int version)
+    {
+        lock (_viewLock)
+            if (version == _version) _view = view;
+    }
+
+    internal void Touch()
+    {
+        lock (_viewLock) (_view, _version) = (null, _version + 1);
     }
 
     public (DateTimeOffset At, string? Error)? Of(string id)
@@ -50,11 +60,35 @@ public sealed class BitcoinRefreshState
     }
 }
 
+/// <summary>Lädt fällige Reihen im Hintergrund, damit keine Seite auf eine langsame Quelle wartet. Es läuft immer nur ein Abruf.</summary>
+public sealed class BitcoinRefresher(IServiceScopeFactory scopes, ILogger<BitcoinRefresher> logger)
+{
+    private readonly SingleRun _run = new();
+
+    public bool Running => _run.Running;
+
+    public Task Start() => _run.Start(async () =>
+    {
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<BitcoinService>().LoadAsync(CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Bitcoin-Daten nicht geladen");
+        }
+    });
+}
+
 /// <summary>Bitcoin-Bereich: hält die Tagesreihen aktuell und rechnet daraus die Kennzahlen. Nur Anzeige, nichts davon geht in die Steuer ein.</summary>
 public sealed class BitcoinService(
     IEnumerable<IMarketSeriesSource> sources, IBitcoinTicker ticker, IOpenInterestSource openInterest, IMarketSeriesStore store,
-    BitcoinRefreshState state, TimeProvider clock, ILogger<BitcoinService> logger)
+    BitcoinRefreshState state, BitcoinRefresher refresher, TimeProvider clock, ILogger<BitcoinService> logger)
 {
+    /// <summary>So lange wartet eine Seite höchstens auf neue Werte, bevor sie den bisherigen Stand zeigt.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromMilliseconds(300);
+
     private const string TickerId = "ticker";
     private static readonly TimeSpan TickerAge = TimeSpan.FromSeconds(1.5);
     /// <summary>Ältere Bilanzen der Notenbank liegen vor dem ersten Bitcoin-Kurs.</summary>
@@ -64,22 +98,30 @@ public sealed class BitcoinService(
     /// <summary>Nach einem Fehler wird schneller erneut gefragt als nach einem Erfolg.</summary>
     private static readonly TimeSpan RetryAfter = TimeSpan.FromMinutes(1);
 
-    /// <summary>Holt fällige Daten nach und gibt den neuen Stand zurück. Eine gestörte Quelle hält die anderen nicht auf.</summary>
+    /// <summary>Stößt fällige Abrufe an und liefert den Stand. Antworten alle Quellen schnell, ist es schon der neue, sonst läuft der Abruf weiter (<see cref="BitcoinView.Refreshing"/>).</summary>
     public async Task<BitcoinView> RefreshAsync(CancellationToken cancellationToken)
     {
-        await state.RunAsync(async _ =>
-        {
-            var due = new List<(IMarketSeriesSource Source, DateOnly? Last)>();
-            foreach (var source in sources)
-                if (IsDue(source.Series, source.MaxAge)) due.Add((source, await store.LastDayAsync(source.Series, cancellationToken)));
-            var price = GetPriceAsync(cancellationToken);
-            // Abrufen gleichzeitig, speichern nacheinander (ein Datenbankkontext).
-            var fetched = await Task.WhenAll(due.Select(async d => (d.Source, Points: await TryAsync(d.Source.Series, () => d.Source.FetchAsync(d.Last, cancellationToken), cancellationToken))));
-            foreach (var (source, points) in fetched)
-                if (points is { Count: > 0 }) await store.SaveAsync(source.Series, points, cancellationToken);
-            await price;
-        }, cancellationToken);
+        await SingleRun.WithinAsync(refresher.Start(), Patience, cancellationToken);
         return await GetAsync(cancellationToken);
+    }
+
+    /// <summary>Holt fällige Daten nach und speichert jede Antwort sofort. Eine gestörte Quelle hält die anderen nicht auf.</summary>
+    internal async Task LoadAsync(CancellationToken cancellationToken)
+    {
+        var due = new List<(IMarketSeriesSource Source, DateOnly? Last)>();
+        foreach (var source in sources)
+            if (IsDue(source.Series, source.MaxAge)) due.Add((source, await store.LastDayAsync(source.Series, cancellationToken)));
+        var price = GetPriceAsync(cancellationToken);
+        // Abrufen gleichzeitig, speichern nacheinander (ein Datenbankkontext).
+        var open = due.Select(async d => (d.Source, Points: await TryAsync(d.Source.Series, () => d.Source.FetchAsync(d.Last, cancellationToken), cancellationToken))).ToList();
+        await foreach (var done in Task.WhenEach(open).WithCancellation(cancellationToken))
+            if (await done is (var source, { Count: > 0 } points))
+            {
+                await store.SaveAsync(source.Series, points, cancellationToken);
+                state.Touch();
+            }
+
+        await price;
     }
 
     /// <summary>Aktueller Kurs, höchstens alle anderthalb Sekunden neu geholt; bei einer Störung der letzte bekannte mit seinem Zeitpunkt.</summary>
@@ -97,7 +139,24 @@ public sealed class BitcoinService(
         }
     }
 
+    /// <summary>Bisheriger Stand; Kurs, Quellen und laufender Abruf sind immer aktuell.</summary>
     public async Task<BitcoinView> GetAsync(CancellationToken cancellationToken)
+    {
+        var (view, version) = state.Known;
+        if (view is null)
+        {
+            view = await CalculateAsync(cancellationToken);
+            if (view.Start is not null) state.Keep(view, version);
+        }
+
+        return view with
+        {
+            Price = state.Price, Refreshing = refresher.Running,
+            Sources = [.. sources.Select(s => new SourceStatus(s.Series, s.Provider, s.Website, state.Of(s.Series)?.At, state.Of(s.Series)?.Error))],
+        };
+    }
+
+    private async Task<BitcoinView> CalculateAsync(CancellationToken cancellationToken)
     {
         var history = await store.LoadAsync(MarketSeries.History, cancellationToken);
         var recent = await store.LoadAsync(MarketSeries.Recent, cancellationToken);
@@ -122,32 +181,30 @@ public sealed class BitcoinService(
         var extremes = BitcoinCycles.Extremes(closes, start);
 
         return new BitcoinView(
-            closes.Length > 0 ? start : null, closes, filled, state.Price, lines, rainbow, position, extremes, BitcoinCycles.Halvings, BitcoinCycles.Theory(extremes),
+            closes.Length > 0 ? start : null, closes, filled, null, lines, rainbow, position, extremes, BitcoinCycles.Halvings, BitcoinCycles.Theory(extremes),
             BitcoinIndicators.CrossesAbove(pi111, pi350).Select(i => start.AddDays(i)).ToArray(), fear, fed, balance,
-            Gauge(position, closes.Length > 0 ? closes[^1] : null, year2.LastOrDefault(), fear.Count > 0 ? (double)fear[^1].Value : null),
-            sources.Select(s => new SourceStatus(s.Series, s.Provider, s.Website, state.Of(s.Series)?.At, state.Of(s.Series)?.Error)).ToArray());
+            Gauge(position, closes.Length > 0 ? closes[^1] : null, year2.LastOrDefault(), fear.Count > 0 ? (double)fear[^1].Value : null), []);
     }
 
     /// <summary>Schätzung der Liquidationsbereiche; <c>null</c>, wenn die Quelle zu wenig liefert.</summary>
     /// <exception cref="HttpRequestException">Quelle nicht erreichbar.</exception>
     public async Task<LiquidationView?> GetLiquidationsAsync(CancellationToken cancellationToken)
     {
-        LiquidationView? view = null;
-        await state.RunAsync(async s =>
+        await state.LiquidationGate.WaitAsync(cancellationToken);
+        try
         {
-            if (s.Liquidations is { } cached && clock.GetUtcNow() - cached.At < LiquidationAge)
-            {
-                view = cached.View;
-                return;
-            }
-
+            if (state.Liquidations is { } cached && clock.GetUtcNow() - cached.At < LiquidationAge) return cached.View;
             var hours = await openInterest.GetAsync(cancellationToken);
-            view = LiquidationEstimate.Calculate(hours);
+            var view = LiquidationEstimate.Calculate(hours);
             var (_, closes, _) = Combine(await store.LoadAsync(MarketSeries.History, cancellationToken), await store.LoadAsync(MarketSeries.Recent, cancellationToken));
             if (view is not null && LiquidationTargets.PhaseOf(closes) is { } phase) view = view with { Phase = phase, Targets = LiquidationTargets.Calculate(view, hours, phase) };
-            s.Liquidations = (clock.GetUtcNow(), view);
-        }, cancellationToken);
-        return view;
+            state.Liquidations = (clock.GetUtcNow(), view);
+            return view;
+        }
+        finally
+        {
+            state.LiquidationGate.Release();
+        }
     }
 
     private bool IsDue(string id, TimeSpan maxAge) =>

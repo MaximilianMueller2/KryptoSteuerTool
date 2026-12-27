@@ -45,6 +45,10 @@
   color: var(--mat-sys-on-secondary-container);
 }
 .refreshing { display: flex; align-items: center; gap: 6px; margin-left: auto; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+.live { display: flex; align-items: center; gap: 6px; margin-left: auto; padding: 4px 10px; border-radius: 999px; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-medium); text-decoration: none; }
+.live:hover { background: var(--mat-sys-surface-container-high); }
+.live .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ks-ok); }
+.live.failed .dot { background: var(--mat-sys-error); }
 .refreshing mat-icon { font-size: 18px; width: 18px; height: 18px; animation: turn 1.5s linear infinite; }
 @keyframes turn { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
 @media (prefers-reduced-motion: reduce) { .refreshing mat-icon { animation: none; } }
@@ -69,6 +73,8 @@
 .purpose { margin: 0; padding: 8px 0; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
 @media (max-width: 600px) {
   .tabs + .purpose { display: none; }
+  .brand { order: -2; }
+  .live, .refreshing { order: -1; }
   .areas { flex-basis: 100%; }
   .tabs { gap: 0; }
   .tabs a { padding-inline: 8px; }

@@ -1,0 +1,15 @@
+@if (state() === 'possible') {
+  <button type="button" class="badge possible" (click)="connect.emit()" data-testid="connection-badge" data-state="possible"><mat-icon>bolt</mat-icon><ng-container i18n="@@conn.possible">Live möglich</ng-container></button>
+} @else {
+<span class="badge" [class]="state()" data-testid="connection-badge" [attr.data-state]="state()">
+  @switch (state()) {
+    @case ('live') {
+      <span class="dot"></span><strong i18n="@@conn.live">Live</strong>
+      @if (connection()?.balanceAtUtc; as at) { <span class="time">{{ at | date: 'HH:mm:ss' }}</span> }
+    }
+    @case ('running') { <mat-icon>sync</mat-icon><ng-container i18n="@@conn.running">holt Buchungen</ng-container> }
+    @case ('failed') { <mat-icon>sync_problem</mat-icon><ng-container i18n="@@conn.failed">Abruf gestört</ng-container> }
+    @default { <mat-icon>description</mat-icon><ng-container i18n="@@conn.file">Nur per Datei</ng-container> }
+  }
+</span>
+}

@@ -88,6 +88,7 @@ Aufbau von `src/frontend/src/app`:
 ```
 core/api/       HTTP-Dienste und Modelle (KsApi, HealthApi)
 core/stores/    gemeinsamer Zustand (Übersicht, Börsen-Abruf)
+core/live/       laufende Abfragen (poll), letzter Stand je Seite nur im Arbeitsspeicher (remembered)
 core/navigation/ Bereiche und Seiten (areas.ts), Ansichten einer Seite (current-view.ts, view-tabs), Weiter-Verweis (next-page)
 pages/<bereich>/<seite>/     home, wealth (Cockpit), bitcoin (Indikatoren), market (Lage mit Beiträgen von X, Prognose mit KI), coins (Steckbriefe), accounts, filing (Krypto prüfen, Krypto-Report), tax-return, health
 ```

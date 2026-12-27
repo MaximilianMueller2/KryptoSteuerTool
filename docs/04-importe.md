@@ -190,8 +190,14 @@ Die Abhängigkeitsregeln prüft der Architekturtest: `Importers` kennt weder `In
 - **Wann:** beim Start der App, beim Öffnen der Oberfläche bzw. bei der Rückkehr zu ihr (`POST /api/connections/refresh`) und täglich um 03:30 UTC
   (`ExchangeRefreshService`). Automatisch wird ein Konto höchstens alle 15 Minuten abgerufen, „Jetzt abrufen“ geht immer. Alle Abrufe laufen nacheinander
   (`ExchangeHub`), ein Fehler betrifft nur sein Konto und steht dort im Klartext. Abschaltbar mit `Exchanges:AutoRefresh:Enabled=false`.
+- **Laufend:** Die geöffnete App prüft alle 10 Sekunden die Kontostände (`POST /api/connections/watch`, antwortet sofort), im Hintergrund prüft sie der Server alle 5 Minuten. Ändert sich
+  einer, holt die App gleich die Buchungen dazu, höchstens einmal je Minute und bis zu dreimal, weil manche Börse eine Buchung etwas später nennt als den neuen Kontostand. Ein Handel, der den
+  Kontostand nicht ändert, kommt mit dem nächsten regulären Abruf. „Live“ heißt also: Sekunden, nicht Echtzeit.
+- **Belege:** Ein Abruf ohne eine einzige neue Buchung bleibt höchstens alle 20 Stunden als Beleg gespeichert (`ImportService.SyncAsync`), sonst füllten Tausende gleiche Dateien das Unterlagenpaket. Jeder Abruf mit neuen
+  Buchungen bleibt immer.
+- **Kein Passwort:** Die App fragt nie nach Benutzername, Passwort, PIN oder Bestätigungscode einer Börse. Ein Key mit Leserecht genügt; er kann weder handeln noch auszahlen und lässt sich jederzeit löschen.
 - **Stand:** `GET /api/connections` (läuft gerade etwas, letzter Abruf, Fehler).
-- **Kontostand:** `GET /api/connections/balances` fragt die Börsen direkt ab und speichert nichts. Den ungefähren Euro-Wert liefert der öffentliche Ticker von Bitvavo
+- **Kontostand:** `GET /api/connections/balances` fragt die Börsen direkt ab und speichert nichts in der Datenbank. Antwortet eine langsam, steht der letzte Kontostand mit seiner Uhrzeit da und der neue folgt. Den ungefähren Euro-Wert liefert der öffentliche Ticker von Bitvavo
   (`GET /v2/ticker/price`, ohne Anmeldung und ohne Angaben zum Nutzer). Er dient nur der Anzeige, **nie der Steuer**. Coins ohne Kurs werden genannt und nicht als 0 gezählt.
   Gleiche Kürzel für verschiedene Coins sind möglich, deshalb „ca.“. Der offene Gewinn oder Verlust von Futures-Positionen ist nicht enthalten.
 - **Neue Börse:** `IExchangeConnector` umsetzen, in `AddExchanges` registrieren, Endpunkt für die Zugangsdaten ergänzen und im Frontend in `account-catalog.ts` das Feld `api` setzen.

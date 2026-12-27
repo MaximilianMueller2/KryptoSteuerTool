@@ -17,5 +17,6 @@ describe('Bereiche der Navigation', () => {
   it('stellt die Steuer voran und lässt Technisches draußen', () => {
     expect(NAV_AREAS.map((a) => a.id)).toEqual(['tax', 'wealth', 'market']);
     expect(areaOf('/status')).toBeNull();
+    expect(areaOf('/konten')?.id).toBe('wealth');
   });
 });

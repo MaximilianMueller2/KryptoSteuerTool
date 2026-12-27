@@ -1,0 +1,66 @@
+using System.Collections.Concurrent;
+using KryptoSteuer.Application.Charting;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace KryptoSteuer.Application.Bitcoin;
+
+/// <summary>
+/// Prognose ohne Wartezeit: Ist schon einmal gerechnet worden, kommt dieser Stand sofort und der neue entsteht im Hintergrund (<see cref="ForecastView.Refreshing"/>). Nur die allererste Rechnung eines Coins lässt warten.
+/// </summary>
+public sealed class ForecastRefresher(IServiceScopeFactory scopes, BitcoinRefresher bitcoin, ForecastCache cache, TimeProvider clock)
+{
+    /// <summary>So lange gilt ein Stand ohne neue Prüfung.</summary>
+    private static readonly TimeSpan Age = TimeSpan.FromSeconds(20);
+
+    /// <summary>Hat sich nichts geändert, ist die Prüfung in dieser Zeit fertig.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>So lange wartet die Bitcoin-Rechnung auf neue Kurse, bevor sie mit den gespeicherten beginnt.</summary>
+    private static readonly TimeSpan PricePatience = TimeSpan.FromSeconds(4);
+
+    private readonly ConcurrentDictionary<string, SingleRun> _runs = new();
+
+    /// <summary><c>null</c>, solange nicht mehr als vier Jahre Kurse vorliegen.</summary>
+    /// <exception cref="HttpRequestException">Noch nie gerechnet und keine Quelle erreichbar.</exception>
+    public async Task<ForecastView?> GetAsync(ChartCoin coin, CancellationToken cancellationToken)
+    {
+        var entry = cache.Of(coin.Symbol);
+        var last = entry.Last;
+        if (last is not null && clock.GetUtcNow() - entry.CheckedAt < Age) return last;
+        var run = _runs.GetOrAdd(coin.Symbol, _ => new()).Start(() => UpdateAsync(coin, entry));
+        if (last is null)
+        {
+            await run.WaitAsync(cancellationToken);
+            return entry.Last;
+        }
+
+        try
+        {
+            return await SingleRun.WithinAsync(run, Patience, cancellationToken) ? entry.Last : last with { Refreshing = true };
+        }
+        catch (HttpRequestException)
+        {
+            // Der letzte Stand trägt sein Datum und ist besser als eine Fehlermeldung.
+            return last;
+        }
+    }
+
+    private async Task UpdateAsync(ChartCoin coin, ForecastCache.Entry entry)
+    {
+        try
+        {
+            var prices = coin == ForecastService.Coins[0] ? bitcoin.Start() : Task.CompletedTask;
+            var ready = await SingleRun.WithinAsync(prices, PricePatience, CancellationToken.None);
+            await using var scope = scopes.CreateAsyncScope();
+            var forecast = scope.ServiceProvider.GetRequiredService<ForecastService>();
+            if (await forecast.GetAsync(coin, CancellationToken.None) is not null || ready) return;
+            // Noch nichts gespeichert: Dann lohnt sich das Warten.
+            await prices;
+            await forecast.GetAsync(coin, CancellationToken.None);
+        }
+        finally
+        {
+            entry.CheckedAt = clock.GetUtcNow();
+        }
+    }
+}

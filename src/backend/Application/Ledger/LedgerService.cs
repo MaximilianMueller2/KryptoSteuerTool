@@ -22,6 +22,8 @@ public interface ILedgerStore
     /// <summary>Rohdatensatz → Importlauf, für die Spalte „Herkunft“.</summary>
     Task<IReadOnlyDictionary<Guid, Guid>> GetRawRecordRunsAsync(Guid accountId, CancellationToken cancellationToken);
     Task<IReadOnlyList<Asset>> GetAssetsAsync(CancellationToken cancellationToken);
+    /// <summary>Je Konto mit API, bis wann alle seine Bereiche erfolgreich abgerufen sind. Abrufe ohne neue Buchung hinterlassen oft nur diesen Zeitpunkt.</summary>
+    Task<IReadOnlyDictionary<Guid, DateTimeOffset>> GetSyncedUntilAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>Hochgeladene Datei im Datenbestand mit ihrem Zeitraum (erste bis letzte Buchung).</summary>
@@ -68,10 +70,11 @@ public sealed class LedgerService(ILedgerStore store, IEnumerable<IImporter> imp
         var accounts = await store.GetAccountsAsync(cancellationToken);
         var runs = await store.GetCommittedRunsAsync(cancellationToken);
         var stats = await store.GetSourceStatsAsync(cancellationToken);
+        var synced = await store.GetSyncedUntilAsync(cancellationToken);
         var result = new List<AccountLedgerStatus>();
         foreach (var account in accounts.OrderBy(a => a.Name, StringComparer.CurrentCulture))
             result.Add(await BuildAsync(account, runs.Where(r => r.AccountId == account.Id).ToList(),
-                stats.Where(s => s.AccountId == account.Id).ToList(), cancellationToken));
+                stats.Where(s => s.AccountId == account.Id).ToList(), synced.TryGetValue(account.Id, out var until) ? until : null, cancellationToken));
         return result;
     }
 
@@ -102,7 +105,7 @@ public sealed class LedgerService(ILedgerStore store, IEnumerable<IImporter> imp
     }
 
     private async Task<AccountLedgerStatus> BuildAsync(
-        Account account, List<LedgerRun> runs, List<LedgerSourceStats> stats, CancellationToken cancellationToken)
+        Account account, List<LedgerRun> runs, List<LedgerSourceStats> stats, DateTimeOffset? synced, CancellationToken cancellationToken)
     {
         var intervals = new List<CoverageInterval>();
         var files = new List<LedgerFile>();
@@ -138,6 +141,11 @@ public sealed class LedgerService(ILedgerStore store, IEnumerable<IImporter> imp
                 intervals.Add(new CoverageInterval(a, b, FromApi: complete));
         }
 
+        // Spätere Abrufe ohne neue Buchung schließen an den letzten gespeicherten an.
+        var covered = apiRuns.Where(r => r.Period is not null).Select(r => (DateTimeOffset?)r.Period!.ToUtc).Max();
+        if (covered is { } end && synced > end) intervals.Add(new CoverageInterval(end, (covered = synced).Value, FromApi: true));
+        var lastSync = apiRuns.Count == 0 ? null : new[] { apiRuns.Max(r => r.Run.CommittedAtUtc), covered ?? default }.Max() as DateTimeOffset?;
+
         // Ältere Dateiläufe ohne Zeitraum im Bericht: Zeitraum aus den gespeicherten Buchungen dieser Quelle;
         // gibt es nur eine Datei dieser Quelle, gilt er auch für ihre Anzeige.
         foreach (var source in filesWithoutPeriod)
@@ -161,17 +169,16 @@ public sealed class LedgerService(ILedgerStore store, IEnumerable<IImporter> imp
             .Concat(coverage.Hints).ToList();
         var api = apiRuns.Count == 0
             ? null
-            : new LedgerApi(apiSource!, apiRuns.Count, apiRuns.Max(r => r.Run.CommittedAtUtc),
+            : new LedgerApi(apiSource!, apiRuns.Count, lastSync!.Value,
                 apiRuns.Where(r => r.Period is not null).Select(r => (DateTimeOffset?)r.Period!.FromUtc).Min(),
-                apiRuns.Where(r => r.Period is not null).Select(r => (DateTimeOffset?)r.Period!.ToUtc).Max(),
-                historyDays);
+                covered, historyDays);
 
         return new AccountLedgerStatus(
             account.Id, account.Name, account.Platform, account.Identifier,
             stats.Sum(s => s.Count),
             first,
             stats.Count > 0 ? stats.Max(s => s.LastUtc) : null,
-            runs.Count > 0 ? runs.Max(r => r.CommittedAtUtc) : null,
+            runs.Count > 0 ? runs.Select(r => r.CommittedAtUtc).Append(lastSync ?? default).Max() : null,
             state, coverage.CompleteUntilUtc, coverage.Basis, coverage.Gaps, coverage.NextSyncDeadlineUtc, hints,
             files.OrderByDescending(f => f.CommittedAtUtc).ToList(), api,
             missing.Count > 0 ? missing.Max(m => m.FromUtc) : null);

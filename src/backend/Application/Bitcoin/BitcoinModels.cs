@@ -77,4 +77,8 @@ public sealed record CycleGauge(double Value, double? Rainbow, double? TwoYear, 
 public sealed record BitcoinView(
     DateOnly? Start, IReadOnlyList<double> Closes, int FilledDays, BitcoinPrice? Price, BitcoinLines Lines, Rainbow? Rainbow, double? RainbowPosition,
     IReadOnlyList<CycleExtreme> Extremes, IReadOnlyList<DateOnly> Halvings, CycleTheory Theory, IReadOnlyList<DateOnly> PiCrosses,
-    IReadOnlyList<SeriesPoint> FearGreed, IReadOnlyList<SeriesPoint> FedRate, IReadOnlyList<SeriesPoint> FedBalance, CycleGauge? Gauge, IReadOnlyList<SourceStatus> Sources);
+    IReadOnlyList<SeriesPoint> FearGreed, IReadOnlyList<SeriesPoint> FedRate, IReadOnlyList<SeriesPoint> FedBalance, CycleGauge? Gauge, IReadOnlyList<SourceStatus> Sources)
+{
+    /// <summary>Im Hintergrund laden noch Quellen; gleich gibt es einen neueren Stand.</summary>
+    public bool Refreshing { get; init; }
+}

@@ -1,11 +1,11 @@
 @if (status(); as s) {
   <details class="more" [open]="expanded() && !s.configured" data-testid="api-connection">
-    <summary>{{ s.configured ? 'Automatischer Abruf' : 'Buchungen automatisch abrufen (API)' }}</summary>
+    <summary>{{ s.configured ? 'Automatischer Abruf' : 'Live verbinden' }}</summary>
     @if (s.configured) {
       <p data-testid="configured">
         <ng-container i18n="@@accounts.connected">Verbunden</ng-container>
         @if (s.accountType) { ({{ accountLabel(s.accountType) }}) }.
-        <ng-container i18n="@@accounts.autoSync">Neue Buchungen kommen beim Start, beim Öffnen der App und einmal täglich von selbst.</ng-container>&ngsp;
+        <ng-container i18n="@@accounts.autoSync">Solange die App offen ist, prüft sie alle zehn Sekunden den Kontostand und holt bei einer Änderung sofort die Buchungen, sonst alle fünf Minuten.</ng-container>&ngsp;
         @if (s.lastSyncAtUtc) {
           <ng-container i18n="@@accounts.lastSync">Letzter Abgleich:</ng-container> {{ s.lastSyncAtUtc | date: 'dd.MM.yyyy HH:mm' }}.
         }
@@ -20,6 +20,7 @@
         <button matButton type="button" [disabled]="busy()" (click)="removeKey()" data-testid="remove-key" i18n="@@accounts.removeKey">Key entfernen</button>
       </div>
     } @else {
+      <p class="banner info" data-testid="no-login"><mat-icon>shield</mat-icon><span class="grow" i18n="@@accounts.noLogin">Dein Passwort braucht die App nie. Ein eigener Key mit Leserecht genügt; damit kann niemand handeln oder Geld abheben, und du kannst ihn jederzeit löschen.</span></p>
       <ol class="steps muted">
         @for (step of access().steps; track step) { <li>{{ step }}</li> }
       </ol>

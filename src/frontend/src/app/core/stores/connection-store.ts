@@ -1,14 +1,18 @@
 import { DOCUMENT, DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { KsApi } from '../api/ks-api';
 import { Connection, Connections } from '../api/models';
+import { poll } from '../live/poll';
 import { OverviewStore } from './overview-store';
 
 /** So oft fragt die Oberfläche nach, solange ein Abruf läuft. */
 const POLL_MS = 2000;
+/** So oft prüft die geöffnete App die Kontostände der angebundenen Börsen. */
+export const WATCH_MS = 10_000;
 
 /**
  * Hält alle angebundenen Konten aktuell: beim Öffnen der App und wenn man zu ihr zurückkehrt. Der Server lässt Konten aus, die er in den
- * letzten 15 Minuten schon abgerufen hat. Seiten laden ihre Daten neu, sobald sich `finished` ändert.
+ * letzten 15 Minuten schon abgerufen hat. Danach prüft sie laufend die Kontostände; ändert sich einer, holt der Server die Buchungen dazu.
+ * Seiten laden ihre Daten neu, sobald sich `finished` ändert, und Kontostände, sobald sich `balancesAt` ändert.
  */
 @Injectable({ providedIn: 'root' })
 export class ConnectionStore {
@@ -21,6 +25,17 @@ export class ConnectionStore {
   private readonly view = signal<Connections | null>(null);
   readonly running = computed(() => !!this.view()?.running);
   readonly finished = signal(0);
+  /** Zeitpunkt des neuesten Kontostands. */
+  readonly balancesAt = computed(() => this.view()?.accounts.map((a) => a.balanceAtUtc ?? '').sort().at(-1) || null);
+  /** Angebundene Konten für die Anzeige oben; `null` ohne Anbindung. */
+  readonly live = computed(() => {
+    const accounts = this.view()?.accounts ?? [];
+    return accounts.length ? { count: accounts.length, failed: accounts.some((a) => a.error) } : null;
+  });
+
+  constructor() {
+    poll(WATCH_MS, () => (this.live() && !this.running() ? this.api.watchConnections() : null), (v) => this.take(v));
+  }
 
   start(): void {
     const onVisible = () => {
