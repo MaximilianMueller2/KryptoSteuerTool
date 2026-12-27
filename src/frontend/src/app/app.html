@@ -10,6 +10,8 @@
   </nav>
   @if (connections.running()) {
     <span class="refreshing" role="status" data-testid="refreshing"><mat-icon>sync</mat-icon><span i18n="@@app.refreshing">Konten werden aktualisiert …</span></span>
+  } @else if (connections.live(); as l) {
+    <a class="live" routerLink="/konten" [class.failed]="l.failed" data-testid="live-accounts"><span class="dot"></span>{{ l.failed ? 'Abruf gestört' : l.count === 1 ? '1 Konto live' : l.count + ' Konten live' }}</a>
   }
 </mat-toolbar>
 @if (area(); as a) {

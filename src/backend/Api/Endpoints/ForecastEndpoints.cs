@@ -10,7 +10,7 @@ public static class ForecastEndpoints
     {
         var group = app.MapGroup("/api/forecast").WithTags("Prognose");
         group.MapGet("/coins", () => Results.Ok(ForecastService.Coins)).WithName("ForecastCoins").WithSummary("Coins mit genug Vorgeschichte für eine Prognose").Produces<IReadOnlyList<ChartCoin>>();
-        group.MapGet("/{symbol}", async (string symbol, ForecastService forecast, AiService ai, ILogger<ForecastService> logger, CancellationToken cancellationToken) =>
+        group.MapGet("/{symbol}", async (string symbol, ForecastRefresher forecast, AiService ai, ILogger<ForecastService> logger, CancellationToken cancellationToken) =>
             {
                 if (ForecastService.CoinOf(symbol) is not { } coin) return Results.NotFound();
                 try
@@ -23,7 +23,7 @@ public static class ForecastEndpoints
                     return Results.Problem("Die Kurse dieses Coins sind gerade nicht erreichbar.", statusCode: StatusCodes.Status502BadGateway);
                 }
             })
-            .WithName("Forecast").WithSummary("Wahrscheinliche Kursspannen, Szenarien nach Elliott und Kaufzonen mit ihrer bisherigen Trefferquote")
+            .WithName("Forecast").WithSummary("Wahrscheinliche Kursspannen, Szenarien nach Elliott und Kaufzonen mit ihrer bisherigen Trefferquote; ein neuerer Stand entsteht im Hintergrund (Feld refreshing)")
             .Produces<ForecastView>().Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status502BadGateway);
     }
 }

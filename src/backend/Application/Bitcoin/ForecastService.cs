@@ -12,7 +12,11 @@ namespace KryptoSteuer.Application.Bitcoin;
 /// <param name="Signals">Klare Signale für Boden und Top; nur bei Bitcoin.</param>
 /// <param name="Buy">Kaufzonen; <c>null</c>, solange Vorgeschichte fehlt oder der Kurs kaum schwankt.</param>
 public sealed record ForecastView(
-    ChartCoin Coin, DateOnly Start, IReadOnlyList<double> Closes, IReadOnlyList<DateOnly> Halvings, DateOnly Since, OutlookResult Outlook, IReadOnlyList<PriceBox> Boxes, BuyView? Buy = null, AiBlendView? Ai = null, SignalsView? Signals = null);
+    ChartCoin Coin, DateOnly Start, IReadOnlyList<double> Closes, IReadOnlyList<DateOnly> Halvings, DateOnly Since, OutlookResult Outlook, IReadOnlyList<PriceBox> Boxes, BuyView? Buy = null, AiBlendView? Ai = null, SignalsView? Signals = null)
+{
+    /// <summary>Im Hintergrund entsteht schon ein neuerer Stand.</summary>
+    public bool Refreshing { get; init; }
+}
 
 /// <summary>Tagesschlusskurse eines Coins in USD, so weit zurück wie möglich.</summary>
 public interface ICoinCloseSource
@@ -40,18 +44,27 @@ public sealed class ForecastCache
         public DateTimeOffset HistoryAt { get; set; }
         public DateTimeOffset RecentAt { get; set; }
         public IReadOnlyList<SeriesPoint> Recent { get; set; } = [];
-        private ((DateOnly Start, int Count, double Last, string Stamp) Key, ForecastView? View)? _result;
+        /// <summary>Wann zuletzt nach neuen Kursen gesehen wurde.</summary>
+        public DateTimeOffset CheckedAt { get; set; }
+
+        /// <summary>Zuletzt gerechneter Stand, auch wenn es inzwischen neuere Kurse gibt.</summary>
+        public ForecastView? Last => _result?.View;
+        private sealed record Result((DateOnly Start, int Count, double Last, string Stamp) Key, ForecastView? View);
+        private volatile Result? _result;
 
         public ForecastView? Get(DateOnly start, double[] closes, string stamp, Func<OutlookHistory?, ForecastView?> calculate)
         {
             var key = (start, closes.Length, closes.LastOrDefault(), stamp);
-            if (_result is not { } known || known.Key != key) _result = known = (key, calculate(_result is { } r && (r.Key.Start, r.Key.Count, r.Key.Stamp) == (start, closes.Length, stamp) ? r.View?.Outlook.History : null));
+            if (_result is not { } known || known.Key != key) _result = known = new(key, calculate(_result is { } r && (r.Key.Start, r.Key.Count, r.Key.Stamp) == (start, closes.Length, stamp) ? r.View?.Outlook.History : null));
             return known.View;
         }
     }
 
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, Entry> _entries = new();
     internal Entry Of(string symbol) => _entries.GetOrAdd(symbol, _ => new());
+
+    /// <summary>Beim nächsten Aufruf nach neuen Kursen sehen.</summary>
+    public void Expire(string symbol) => Of(symbol).CheckedAt = default;
 }
 
 /// <summary>Kursspannen, Szenarien und Kaufzonen aus Tageskursen. Nur Anzeige, keine Empfehlung.</summary>

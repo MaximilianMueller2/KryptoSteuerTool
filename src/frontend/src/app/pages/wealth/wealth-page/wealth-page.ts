@@ -8,6 +8,7 @@ import { errorMessage } from '../../../core/api/ks-api';
 import { CashHint, PossessionValue, WealthApi, WealthHistoryView, WealthPosition, WealthView } from '../../../core/api/wealth-api';
 import { LIVE_MS, LivePrices, LivePricesApi } from '../../../core/live/live-prices';
 import { poll } from '../../../core/live/poll';
+import { remembered } from '../../../core/live/remembered';
 import { ConnectionStore } from '../../../core/stores/connection-store';
 import { PossessionForm } from '../possession-form/possession-form';
 import { WealthGroup } from '../wealth-group/wealth-group';
@@ -15,7 +16,7 @@ import { WealthHistory } from '../wealth-history/wealth-history';
 import { WealthSummary } from '../wealth-summary/wealth-summary';
 import { coinsOf, withLive } from '../wealth-classes';
 
-/** So oft lädt die geöffnete Seite Kontostände und Buchungen nach; die Kurse laufen dazwischen weiter. */
+/** So oft lädt die geöffnete Seite von selbst nach. Neue Kontostände angebundener Börsen erscheinen sofort, die Kurse laufen dazwischen weiter. */
 const REFRESH_MS = 120_000;
 
 /** Offenes Formular: neuer Eintrag (mit Vorgaben) oder ein bestehender. */
@@ -33,12 +34,12 @@ export class WealthPage {
   private readonly document = inject(DOCUMENT);
   private readonly connections = inject(ConnectionStore);
 
-  private readonly stored = signal<WealthView | null>(null);
+  private readonly stored = remembered<WealthView>('wealth');
   private historyRequest?: Subscription;
   private readonly live = signal<LivePrices | null>(null);
   protected readonly view = computed(() => (this.stored() ? withLive(this.stored()!, this.live()) : null));
-  protected readonly history = signal<WealthHistoryView | null>(null);
-  protected readonly historyState = signal<'loading' | 'ready' | 'failed'>('loading');
+  protected readonly history = remembered<WealthHistoryView>('wealth-history');
+  protected readonly historyState = signal<'loading' | 'ready' | 'failed'>(this.history() ? 'ready' : 'loading');
   protected readonly loading = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -63,6 +64,13 @@ export class WealthPage {
       if (finished === seen) return;
       seen = finished;
       untracked(() => this.reload());
+    });
+    let at = this.connections.balancesAt();
+    effect(() => {
+      const next = this.connections.balancesAt();
+      if (next === at) return;
+      at = next;
+      untracked(() => this.load());
     });
   }
 

@@ -14,6 +14,7 @@ public sealed class ApiFactory(string connectionString, bool migrate = false) : 
                 ["ConnectionStrings:Postgres"] = connectionString,
                 ["Database:MigrateOnStartup"] = migrate.ToString(),
                 ["Exchanges:AutoRefresh:Enabled"] = "false",
+                ["WarmUp:Enabled"] = "false",
                 // Die ersten Kanäle sind vorgegeben; Tests ohne eigene Antworten sollen Telegram nicht anfragen.
                 ["Social:TelegramUrl"] = "http://127.0.0.1:9",
             }));

@@ -386,6 +386,8 @@ export interface Connection {
   lastSyncAtUtc: string | null;
   error: string | null;
   newTransactions: number | null;
+  /** Von wann der Kontostand ist; fehlt, solange noch keiner geladen ist. */
+  balanceAtUtc?: string | null;
 }
 
 export interface Connections {

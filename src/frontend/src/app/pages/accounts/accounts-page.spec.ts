@@ -67,7 +67,13 @@ describe('AccountsPage', () => {
     expect(text(fixture, 'holdings')).toContain('alles steuerfrei');
     expect(text(fixture, 'holdings')).not.toContain('Lots');
     // Zugeklappt, bis man die Anbindung will.
-    expect((el(fixture, 'api-connection') as HTMLDetailsElement).open).toBe(false);
+    const connection = el(fixture, 'api-connection') as HTMLDetailsElement;
+    expect(connection.open).toBe(false);
+    expect([...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="connection-badge"]')].map((b) => b.getAttribute('data-state'))).toEqual(['file', 'possible']);
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-state="possible"]')!.click();
+    await fixture.whenStable();
+    expect(connection.open).toBe(true);
+    expect(text(fixture, 'no-login')).toContain('Passwort braucht die App nie');
   });
 
   it('speichert den Key, leert danach das Formular und zeigt Rechte-Warnungen', async () => {

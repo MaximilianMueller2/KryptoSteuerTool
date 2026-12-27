@@ -57,7 +57,7 @@ export class LedgerCard {
     const deadline = s.nextSyncDeadlineUtc
       ? ` · nächster Abruf spätestens am ${day(s.nextSyncDeadlineUtc)} (die API reicht ${s.api.historyLimitDays} Tage zurück)`
       : '';
-    return `API-Abrufe: ${s.api.syncs}, zuletzt am ${dayTime(s.api.lastSyncAtUtc)} Uhr${deadline}`;
+    return `Gespeicherte API-Abrufe: ${s.api.syncs}, zuletzt am ${dayTime(s.api.lastSyncAtUtc)} Uhr${deadline}`;
   });
 
   protected fileText(f: LedgerFile): string {

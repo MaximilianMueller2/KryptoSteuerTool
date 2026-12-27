@@ -7,10 +7,10 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Subscription, catchError, of, switchMap } from 'rxjs';
-import { BitcoinApi } from '../../../core/api/bitcoin-api';
+import { EMPTY, Subscription, expand, switchMap, timer } from 'rxjs';
 import { ForecastApi, ForecastCoin, ForecastView, ModelId } from '../../../core/api/forecast-api';
 import { AiApi } from '../../../core/api/ai-api';
+import { LastSeen } from '../../../core/live/remembered';
 import { PageView, currentView } from '../../../core/navigation/current-view';
 import { NextPage } from '../../../core/navigation/next-page/next-page';
 import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
@@ -33,6 +33,8 @@ import { WaveScenarios } from '../wave-scenarios/wave-scenarios';
 
 /** So oft fragt die Seite nach, solange die KI ihre Analyse von selbst erneuert. */
 const RENEW_MS = 5_000;
+/** Abstand der Nachfragen, solange das Backend noch mit neuen Kursen rechnet. */
+const FOLLOW_MS = 1_500;
 
 /** Prognose: Szenarien nach Elliott, Hoch und Tief des Zyklus, Kursspannen, Boden- und Top-Zonen und Muster, jeweils mit der bisherigen Trefferquote; auf Wunsch prüft und korrigiert eine KI die Spannen. */
 @Component({
@@ -43,10 +45,10 @@ const RENEW_MS = 5_000;
 })
 export class ForecastPage implements OnInit {
   private readonly forecast = inject(ForecastApi);
-  private readonly bitcoin = inject(BitcoinApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly ai = inject(AiApi);
+  private readonly seen = inject(LastSeen).values;
   private request?: Subscription;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private asked = false;
@@ -55,7 +57,7 @@ export class ForecastPage implements OnInit {
   protected readonly symbol = signal(this.route.snapshot.queryParamMap.get('coin')?.toUpperCase() ?? 'BTC');
   protected readonly name = computed(() => this.coins().find((c) => c.symbol === this.symbol())?.name ?? this.symbol());
 
-  protected readonly view = signal<ForecastView | null>(null);
+  protected readonly view = signal(this.known());
   protected readonly names = MODELS;
   protected readonly picked = signal<ModelId | null>(null);
   /** Eine frische Korrektur der KI steht vorn, danach die Rechnungen der App. */
@@ -84,7 +86,10 @@ export class ForecastPage implements OnInit {
   protected readonly failed = signal(false);
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(this.timer);
+      this.request?.unsubscribe();
+    });
   }
 
   ngOnInit(): void {
@@ -92,16 +97,20 @@ export class ForecastPage implements OnInit {
     this.load();
   }
 
+  private known(): ForecastView | null {
+    return (this.seen.get(key(this.symbol())) as ForecastView | undefined) ?? null;
+  }
+
   protected pick(symbol: string): void {
     this.symbol.set(symbol);
-    this.view.set(null);
+    this.view.set(this.known());
     this.load();
     void this.router.navigate([], { relativeTo: this.route, queryParams: { coin: symbol === 'BTC' ? null : symbol }, replaceUrl: true });
   }
 
   /** Nach einer neuen oder gelöschten Analyse; die Seite bleibt dabei stehen. */
   protected reload(): void {
-    this.forecast.view(this.symbol()).subscribe({ next: (v) => this.view.set(v ?? this.view()), error: () => undefined });
+    this.forecast.view(this.symbol()).subscribe({ next: (v) => v && this.show(v), error: () => undefined });
   }
 
   /** Einmal je Besuch; ob eine Analyse erlaubt und fällig ist, entscheidet das Backend. */
@@ -123,29 +132,29 @@ export class ForecastPage implements OnInit {
     }), RENEW_MS);
   }
 
-  /** Bitcoin zeigt erst den gespeicherten Stand und rechnet nach, sobald neue Kurse da sind; die übrigen Coins lädt das Backend selbst nach. */
+  /** Zeigt sofort den letzten Stand; rechnet das Backend noch mit neuen Kursen, folgt das Ergebnis von selbst. */
   protected load(): void {
     this.loading.set(true);
     this.failed.set(false);
     this.request?.unsubscribe();
-    const view = this.forecast.view(this.symbol());
-    this.request = (this.symbol() !== 'BTC' ? view : view.pipe(
-      catchError(() => of(null)),
-      switchMap((v) => {
-        this.view.set(v ?? this.view());
-        return this.bitcoin.refresh();
-      }),
-      switchMap(() => view),
-    )).subscribe({
+    const symbol = this.symbol();
+    this.request = this.forecast.view(symbol).pipe(expand((v) => (v?.refreshing ? timer(FOLLOW_MS).pipe(switchMap(() => this.forecast.view(symbol))) : EMPTY))).subscribe({
       next: (v) => {
-        this.view.set(v ?? this.view());
-        this.loading.set(false);
-        if (v) this.renew();
+        if (v) this.show(v);
+        if (!v?.refreshing) this.loading.set(false);
       },
       error: () => {
         this.failed.set(true);
         this.loading.set(false);
       },
+      complete: () => this.view() && this.renew(),
     });
   }
+
+  private show(v: ForecastView): void {
+    this.view.set(v);
+    this.seen.set(key(v.coin.symbol), v);
+  }
 }
+
+const key = (symbol: string) => `forecast-${symbol}`;

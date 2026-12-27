@@ -33,6 +33,9 @@ internal sealed class InMemoryImportStore : IImportStore
         return Task.CompletedTask;
     }
 
+    public Task<bool> CommittedSinceAsync(Guid accountId, string source, DateTimeOffset since, CancellationToken cancellationToken) =>
+        Task.FromResult(Runs.Values.Any(r => r.AccountId == accountId && r.Source == source && r.Status == ImportRunStatus.Committed && r.CommittedAtUtc >= since));
+
     public Task<IReadOnlySet<string>> FindExistingDedupKeysAsync(
         string source, IReadOnlyCollection<RawRecord> candidates, CancellationToken cancellationToken)
     {

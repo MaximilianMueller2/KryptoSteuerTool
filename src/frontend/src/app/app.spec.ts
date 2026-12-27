@@ -25,7 +25,7 @@ describe('App', () => {
     expect(bar.textContent).toContain('Krypto-Steuer');
     expect([...bar.querySelectorAll('nav a')].map((a) => a.getAttribute('href'))).toEqual(['/', '/cockpit', '/markt']);
     const tabs = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.tabs a')];
-    expect(tabs.map((a) => a.getAttribute('href'))).toEqual(['/', '/konten', '/meldung/neu', '/steuererklaerung']);
+    expect(tabs.map((a) => a.getAttribute('href'))).toEqual(['/', '/meldung/neu', '/steuererklaerung']);
     expect(tabs.find((a) => a.getAttribute('aria-current') === 'page')?.textContent).toBe('Übersicht');
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="purpose"]')?.textContent).toContain('Steuererklärung');
     // Technisches steht in der Fußzeile, nicht neben den Aufgaben.
@@ -46,6 +46,27 @@ describe('App', () => {
       expect(scroll).not.toHaveBeenCalled();
     } finally {
       scroll.mockRestore();
+    }
+  });
+
+  it('zeigt oben, dass die angebundenen Konten live sind, und prüft sie laufend', async () => {
+    vi.useFakeTimers();
+    try {
+      const fixture = TestBed.createComponent(App);
+      flushOverview(http);
+      const account = { accountId: 'b1', account: 'Bitget', provider: 'bitget', providerName: 'Bitget', running: false, lastSyncAtUtc: '', error: null, newTransactions: 0, balanceAtUtc: '2026-12-27T20:00:00Z' };
+      http.expectOne('/api/connections/refresh').flush({ running: false, accounts: [account] });
+      fixture.detectChanges();
+      const live = () => (fixture.nativeElement as HTMLElement).querySelector('[data-testid="live-accounts"]');
+      expect(live()?.textContent).toContain('1 Konto live');
+      expect(live()?.getAttribute('href')).toBe('/konten');
+
+      vi.advanceTimersByTime(10_000);
+      http.expectOne('/api/connections/watch').flush({ running: false, accounts: [{ ...account, error: 'Key abgelaufen' }] });
+      fixture.detectChanges();
+      expect(live()?.textContent).toContain('Abruf gestört');
+    } finally {
+      vi.useRealTimers();
     }
   });
 

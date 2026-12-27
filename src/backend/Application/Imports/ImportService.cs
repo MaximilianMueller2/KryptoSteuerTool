@@ -21,6 +21,8 @@ public sealed record ImportRunInfo(
 /// </summary>
 public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore store, TimeProvider clock)
 {
+    private static readonly TimeSpan EmptyRunEvery = TimeSpan.FromHours(20);
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     private sealed record Analysis(
@@ -88,6 +90,19 @@ public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore
         run.ReportJson = JsonSerializer.Serialize(analysis.Report, Json);
         await store.CommitAsync(run, analysis.NewAssets, analysis.Raws, analysis.Transactions, cancellationToken);
         return ToInfo(run, analysis.Report);
+    }
+
+    /// <summary>
+    /// Schreibt die Antwort einer Börse fest. Abrufe laufen oft; einer ohne eine einzige neue Buchung bleibt nur einmal am Tag als Nachweis stehen, damit sich keine
+    /// Tausende gleichen Belege ansammeln.
+    /// </summary>
+    public async Task<ImportRunInfo> SyncAsync(ImportInput input, Guid accountId, string source, CancellationToken cancellationToken)
+    {
+        var run = await PreviewAsync(input, accountId, source, cancellationToken);
+        var nothingNew = run.Report is { New: 0, NeedsReview: 0, Errors.Count: 0, UnknownTypes.Count: 0 };
+        if (!nothingNew || !await store.CommittedSinceAsync(accountId, source, clock.GetUtcNow() - EmptyRunEvery, cancellationToken)) return await CommitAsync(run.Id, cancellationToken);
+        await DeleteAsync(run.Id, cancellationToken);
+        return run;
     }
 
     /// <summary>Löscht einen unbestätigten Lauf; bestätigte Läufe bleiben (Rohdaten sind unveränderlich).</summary>

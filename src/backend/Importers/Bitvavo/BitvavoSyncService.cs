@@ -75,10 +75,9 @@ public sealed class BitvavoSyncService(
             throw new ExchangeSyncException($"Bitvavo-Abruf fehlgeschlagen: {ex.Message}");
         }
 
-        var run = await imports.PreviewAsync(
+        var committed = await imports.SyncAsync(
             new ImportInput($"bitvavo-sync-{to:yyyyMMddTHHmmss}.json", Encoding.UTF8.GetBytes(BitvavoApiImporter.BuildBundle(from, to, items))),
             accountId, BitvavoApiImporter.SourceName, cancellationToken);
-        var committed = await imports.CommitAsync(run.Id, cancellationToken);
         await store.SetSyncStatesAsync(accountId, new Dictionary<string, DateTimeOffset> { [HistorySection] = to }, cancellationToken);
 
         IReadOnlyList<BalanceMismatch> mismatches = [];
