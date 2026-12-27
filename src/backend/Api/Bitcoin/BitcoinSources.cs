@@ -124,6 +124,25 @@ public sealed class BitviewPrice(HttpClient http, string series, string column) 
     }
 }
 
+/// <summary>Bitcoin-Wochenkerzen von Bitview, seit 2010; Wochen beginnen am Montag.</summary>
+public sealed class BitviewWeeks(HttpClient http) : IWeekCandleSource
+{
+    private static readonly string[] Header = ["date", "price_open", "price_high", "price_low", "price_close"];
+
+    public string Provider => "Bitview (CC BY 4.0)";
+    public string Website => "https://bitview.space/";
+
+    public async Task<IReadOnlyList<Candle>> GetAsync(CancellationToken cancellationToken)
+    {
+        var rows = (await http.GetStringAsync($"/api/series/bulk?series={string.Join(',', Header)}&index=week1&start=0&format=csv", cancellationToken))
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(r => r.Split(',')).ToArray();
+        if (rows.Length < 2 || !rows[0].SequenceEqual(Header)) throw new FormatException("Unerwartete Antwort von Bitview.");
+        static double N(string v) => double.Parse(v, NumberStyles.Float, CultureInfo.InvariantCulture);
+        return [.. rows.Skip(1).Where(r => r.Length == Header.Length && r.All(v => v.Length > 0) && N(r[3]) > 0).Select(r =>
+            new Candle(new(DateOnly.ParseExact(r[0], "yyyy-MM-dd", CultureInfo.InvariantCulture).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero), N(r[1]), N(r[2]), N(r[3]), N(r[4]), 0))];
+    }
+}
+
 /// <summary>
 /// Offenes Interesse je Stunde am Terminmarkt von OKX (BTC/USDT, unbefristet) und Stundenkerzen vom Binance-Spotmarkt.
 /// Binance-Futures scheiden aus: Die Schnittstelle ist je nach Land gesperrt.
@@ -222,6 +241,7 @@ public static class BitcoinSourceExtensions
         services.AddScoped<IMarketSeriesSource>(sp => new FredSeries(Client(sp, "btc-fred"), MarketSeries.FedBalance, "WALCL"));
         services.AddScoped<IMarketSeriesSource>(sp => new BitviewPrice(Client(sp, "btc-bitview"), MarketSeries.Balanced, "balanced_price"));
         services.AddScoped<IMarketSeriesSource>(sp => new BitviewPrice(Client(sp, "btc-bitview"), MarketSeries.Terminal, "terminal_price"));
+        services.AddScoped<IWeekCandleSource>(sp => new BitviewWeeks(Client(sp, "btc-bitview")));
         services.AddScoped<IOpenInterestSource>(sp => new OkxOpenInterest(Client(sp, "btc-okx"), Client(sp, "btc-binance"), sp.GetRequiredService<TimeProvider>()));
         return services;
     }

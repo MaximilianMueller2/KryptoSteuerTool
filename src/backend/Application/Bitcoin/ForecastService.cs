@@ -6,9 +6,10 @@ namespace KryptoSteuer.Application.Bitcoin;
 /// <param name="Start">Erster Tag von <paramref name="Closes"/>; der letzte ist der heutige.</param>
 /// <param name="Halvings">Bisherige Halvings und das nächste erwartete; leer bei anderen Coins.</param>
 /// <param name="Since">Seit diesem Tag sind Kurse bekannt.</param>
+/// <param name="Boxes">Kauf- und Verkaufsbereiche mit Chance und Zeitraum, je der am ehesten erreichbare zuerst.</param>
 /// <param name="Buy">Kaufzonen; <c>null</c>, solange Vorgeschichte fehlt oder der Kurs kaum schwankt.</param>
 public sealed record ForecastView(
-    ChartCoin Coin, DateOnly Start, IReadOnlyList<double> Closes, IReadOnlyList<DateOnly> Halvings, DateOnly Since, OutlookResult Outlook, IReadOnlyList<WaveCount> Waves, BuyView? Buy = null);
+    ChartCoin Coin, DateOnly Start, IReadOnlyList<double> Closes, IReadOnlyList<DateOnly> Halvings, DateOnly Since, OutlookResult Outlook, IReadOnlyList<WaveCount> Waves, IReadOnlyList<PriceBox> Boxes, BuyView? Buy = null);
 
 /// <summary>Tagesschlusskurse eines Coins in USD, so weit zurück wie möglich.</summary>
 public interface ICoinCloseSource
@@ -118,7 +119,7 @@ public sealed class ForecastService(IMarketSeriesStore store, ForecastCache cach
 
         var waves = ElliottWaves.Open(closes, start);
         var from = Math.Max(0, waves.Select(w => w.Points[0].Day.DayNumber - start.DayNumber - 30).Append(closes.Length - 1 - ShownDays).Min());
-        return new ForecastView(coin, start.AddDays(from), closes[from..], bitcoin ? [.. BitcoinCycles.Halvings, BitcoinCycles.NextHalving] : [], start, outlook, waves, buy);
+        return new ForecastView(coin, start.AddDays(from), closes[from..], bitcoin ? [.. BitcoinCycles.Halvings, BitcoinCycles.NextHalving] : [], start, outlook, waves, outlook.Boxes, buy);
     }
 
     private async Task<(DateOnly Start, double[] Closes, int Filled)> LoadAsync(string symbol, ForecastCache.Entry entry, CancellationToken cancellationToken)

@@ -8,16 +8,17 @@ Was hält die Vergangenheit für wahrscheinlich, und wie oft lag jede Methode bi
 ## Aufbau der Seite
 
 1. **Drei Karten:** Tief (oder Hoch) dieses Zyklus mit der Chance, dass es das schon war, das nächste Hoch, das Tief danach. Jeweils mit Zeitraum und Spanne.
-2. **Rechnung wählen:** „Beides“ (Vorgabe), „Nur Zyklus“, „Ohne Zyklus“. Die Wahl gilt für Schaubild, Spannen und erreichte Kurse.
-3. **Schaubild** ab 2017 bis über das übernächste Tief hinaus, mit Hochs, Tiefs und Halvings.
-4. **Wo könnte der Kurs stehen?** Balken für 1, 2, 3, 6 und 9 Monate und 1 Jahr, auf Wunsch bis 4 Jahre, dazu die Chance auf einen höheren Kurs. Zuerst steht der Bereich mit 50 %, darunter der weite mit 80 %. Chancen über 95 % nennt die Seite nur „über 95 %“, denn mehr Gewissheit geben vier Zyklen nicht her.
-5. **Was schiebt den Kurs?** Wirkung jedes Einflusses auf die Mitte nach einem Jahr und nach drei Monaten, auf Wunsch die einzelnen Kennzahlen in ähnlicher Lage (`docs/11-markt.md`).
-6. **Wo wird als Nächstes abgeräumt?** Liquidationsbereiche je Marktphase (nur Bitcoin).
-7. **Kaufzonen:** selten günstige Kurse mit Chance und früherem Ergebnis, dazu tiefe Kurse für Limit-Käufe.
-8. **Prognose mit KI prüfen** (`docs/13-ki-analyse.md`).
-9. **Welche Kurse werden erreicht?** Chance je rundem Kurs und Zeitraum.
-10. **Hat das früher gestimmt?**
-11. **Boden oder Top?** und Elliott-Wellen.
+2. **Wann kaufen, wann verkaufen?** Wochenkerzen mit Kaufbereichen am Tief und Verkaufsbereichen am Hoch des Zyklus, dazu dessen Phasen (nur Bitcoin).
+3. **Rechnung wählen:** „Beides“ (Vorgabe), „Nur Zyklus“, „Ohne Zyklus“. Die Wahl gilt für Schaubild, Spannen und erreichte Kurse.
+4. **Schaubild** ab 2017 bis über das übernächste Tief hinaus, mit Hochs, Tiefs und Halvings.
+5. **Wo könnte der Kurs stehen?** Balken für 1, 2, 3, 6 und 9 Monate und 1 Jahr, auf Wunsch bis 4 Jahre, dazu die Chance auf einen höheren Kurs. Zuerst steht der Bereich mit 50 %, darunter der weite mit 80 %. Chancen über 95 % nennt die Seite nur „über 95 %“, denn mehr Gewissheit geben vier Zyklen nicht her.
+6. **Was schiebt den Kurs?** Wirkung jedes Einflusses auf die Mitte nach einem Jahr und nach drei Monaten, auf Wunsch die einzelnen Kennzahlen in ähnlicher Lage (`docs/11-markt.md`).
+7. **Wo wird als Nächstes abgeräumt?** Liquidationsbereiche je Marktphase (nur Bitcoin).
+8. **Kaufzonen:** selten günstige Kurse mit Chance und früherem Ergebnis, dazu tiefe Kurse für Limit-Käufe.
+9. **Prognose mit KI prüfen** (`docs/13-ki-analyse.md`).
+10. **Welche Kurse werden erreicht?** Chance je rundem Kurs und Zeitraum.
+11. **Hat das früher gestimmt?**
+12. **Boden oder Top?** und Elliott-Wellen.
 
 ## Coins
 
@@ -74,6 +75,30 @@ Die Zyklus-Regel für sich, jeweils aus Sicht vor dem Wendepunkt:
 
 **Einordnung:** Seit 2011 gab es nur vier Zyklen; aus so wenigen Fällen folgt keine verlässliche Regel. Die geprüften Zeiträume überlappen sich stark, und Blocklänge, Rückblick, Anteil des Anstiegs und die
 hälftige Mischung, ihre Verengung und die Auswahl der Einflüsse stammen aus denselben Jahren; künftig wird der Vorsprung deshalb eher kleiner sein. Für drei und vier Jahre fehlen unabhängige Fälle, deshalb steht dort keine Trefferquote.
+
+## Kauf- und Verkaufsbereiche (`PriceBox`, `price-boxes`)
+
+Wochenkerzen seit 2010 von Bitview (`GET /api/bitcoin/candles`, höchstens alle zehn Minuten geladen; fällt Bitview aus, Binance seit 2017). Die Kästen stehen am Tief (Kaufen) und am Hoch (Verkaufen) des Zyklus, auch wenn dieser Zeitraum schon läuft
+und über bereits gezeichneten Kerzen liegt. Rot wird am ehesten erreicht, Grün ist der Best Case.
+
+- **Welche:** der Wendepunkt, der gerade gesucht wird, und der folgende. Das laufende Tief bleibt stehen, bis ein neuer Anstieg es bestätigt.
+- **Zeitraum:** vom 10. bis zum 90. Perzentil der gezogenen Wendetage, gerundet auf ganze Monate. Beim gesuchten Wendepunkt (`CycleTurn.Due`) zählt nur, was am vorigen bekannt war; deshalb wandern Zeitraum und Preise nicht mit dem Kurs.
+  Fällt der Kurs nach dem Zeitraum noch tiefer, reicht er bis zum Ende dieses Monats.
+- **Preise:** beim Hoch zwischen dem 10., 25., 50. und 75. Perzentil, beim Tief zwischen dem 90., 75., 50. und 25.
+- **Chance:** Anteil der Verläufe aus „Beides“, die den Bereich bis zum Ende des Zeitraums erreichen. Wurde er darin schon erreicht, nennt die App den Tag. Beim gesuchten Wendepunkt steht zusätzlich die Chance binnen eines Jahres, falls der Zyklus später dreht.
+- **Zyklusphasen** (`cycle-years.ts`): nach Kalenderjahren, Jahreszahl geteilt durch vier mit Rest 2 Bärenmarkt, Rest 3 Übergang, sonst Bullenmarkt. Künftige Jahre zeigen die Spanne, in der die Hälfte der Verläufe liegt.
+
+Rückrechnung (27.12.2026), nur mit damals bekannten Kursen, für die Tiefs 2018, 2022 und 2026 (30 bis 330 Tage vorher) und die Hochs 2021 und 2025 (90 bis 1.050 Tage vorher). An 58 von 59 Tagen lag der spätere Wendepunkt im genannten Zeitraum.
+Gezählt sind nur Bereiche, die der Kurs damals noch nicht erreicht hatte:
+
+| Bereich | Tiefs: genannt | erreicht | Hochs: genannt | erreicht |
+|---|---|---|---|---|
+| Rot | 64 % | 22 von 22 | 75 % | 17 von 17 |
+| Gelb | 54 % | 30 von 30 | 57 % | 20 von 20 |
+| Grün | 29 % | 11 von 33 (nur 2018) | 33 % | 2 von 24 |
+
+Dahinter stehen nur fünf Wendepunkte, viele Tage gehören zum selben. Deshalb hebt die App die Chancen nicht an, sondern nennt den Befund daneben.
+Die Kaufzonen (unten) entstehen unabhängig davon aus der Bewertung.
 
 ## Einflüsse (`DriverModel`, `OutlookDrivers`)
 

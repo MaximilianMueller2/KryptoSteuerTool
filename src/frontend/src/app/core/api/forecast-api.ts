@@ -43,9 +43,12 @@ export interface BuyView {
   mark: 'realized' | '200-week'; markPrice: number; trust: 'Good' | 'Thin' | 'None'; zone: number; zones: BuyZone[]; past: BuyCheck; check: BuyCheck | null; usualUp: number; usualGain: number; waiting: BuyWaiting[]; since: string;
 }
 
+/** Bereich um ein Tief (Kauf) oder Hoch (Verkauf) des Zyklus. `start` bis `end`: wann der Zyklus es erwarten lässt; `chance`: bis dahin erreicht, `touched`: erster Tag; `year`: Chance binnen eines Jahres, falls der Zyklus später dreht. */
+export interface PriceBox { isSell: boolean; from: number; to: number; chance: number; start: string; end: string; touched: string | null; year: number | null }
+
 export interface ForecastCoin { symbol: string; name: string }
 /** `since`: seit diesem Tag sind Kurse bekannt; `closes` beginnt erst bei `start`. */
-export interface ForecastView { coin: ForecastCoin; start: string; closes: number[]; halvings: string[]; since: string; outlook: Outlook; waves: WaveCount[]; buy: BuyView | null }
+export interface ForecastView { coin: ForecastCoin; start: string; closes: number[]; halvings: string[]; since: string; outlook: Outlook; waves: WaveCount[]; buy: BuyView | null; boxes: PriceBox[] }
 
 @Injectable({ providedIn: 'root' })
 export class ForecastApi {

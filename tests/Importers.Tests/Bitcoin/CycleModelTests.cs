@@ -77,6 +77,63 @@ public class CycleModelTests
     }
 
     [Fact]
+    public void Verkaufsbereiche_liegen_im_Zeitraum_des_naechsten_Hochs_und_werden_nach_oben_unwahrscheinlicher()
+    {
+        var top = Today.Cycle!.Next.Single(s => s.IsTop);
+        var sells = Today.Boxes.Where(b => b.IsSell).ToArray();
+        sells.Select(b => (b.From, b.To)).Should().Equal((top.P10, top.P25), (top.P25, top.P50), (top.P50, top.P75));
+        sells.Should().OnlyContain(b => b.Chance > 0 && b.Chance < 1 && b.Touched == null && b.Start == top.Window.Start && b.End == top.Window.End);
+        sells.Select(b => b.Chance).Should().BeInDescendingOrder();
+        top.Window.Start.Day.Should().Be(1);
+        top.Window.End.AddDays(1).Day.Should().Be(1);
+        top.Middle.Should().BeAfter(top.Window.Start).And.BeBefore(top.Window.End);
+    }
+
+    [Fact]
+    public void Das_Zeitfenster_des_laufenden_Tiefs_haengt_nur_am_vorigen_Hoch()
+    {
+        var closes = Closes();
+        var current = Today.Cycle!.Current;
+        current.Window.Start.Should().BeAfter(new(2026, 7, 1)).And.BeBefore(new(2026, 10, 15));
+        current.Window.End.Should().Be(new(2026, 12, 31), "das Tief liegt etwa ein Jahr nach dem Hoch vom Oktober 2025");
+        PriceOutlook.Calculate(closes[..^60], Start)!.Cycle!.Current.Due.Should().Be(current.Due, "der Verlauf seit dem Hoch ändert die Erwartung nicht");
+    }
+
+    [Fact]
+    public void Vor_einem_Hoch_liegen_die_Kaufbereiche_im_Zeitraum_des_folgenden_Tiefs()
+    {
+        var closes = Closes();
+        var outlook = PriceOutlook.Calculate(closes[..(new DateOnly(2025, 3, 1).DayNumber - Start.DayNumber)], Start)!;
+        outlook.Cycle!.Current.IsTop.Should().BeTrue();
+        var boxes = outlook.Boxes;
+        boxes.Select(b => b.IsSell).Should().Equal(false, false, false, true, true, true);
+        boxes.Take(3).Should().OnlyContain(b => b.Start > boxes[3].Start && b.Year == null && b.Touched == null);
+        boxes.Take(3).Select(b => b.To).Should().BeInDescendingOrder();
+        boxes[0].Chance.Should().BeGreaterThan(boxes[2].Chance);
+        outlook.Cycle.Current.Window.Start.Should().BeBefore(new(2025, 10, 6));
+        outlook.Cycle.Current.Window.End.Should().BeAfter(new(2025, 10, 6), "dort lag das Hoch");
+    }
+
+    [Fact]
+    public void Kaufbereiche_liegen_im_Zeitraum_des_laufenden_Tiefs_auch_wenn_er_schon_begonnen_hat()
+    {
+        var closes = Closes();
+        var (due, window) = (Today.Cycle!.Current.Due, Today.Cycle.Current.Window);
+        var buys = Today.Boxes.Take(3).ToArray();
+        buys.Select(b => (b.From, b.To)).Should().Equal((due.P75, due.P90), (due.P50, due.P75), (due.P25, due.P50));
+        buys.Should().OnlyContain(b => !b.IsSell && b.Start == window.Start && b.End == window.End && b.Start < Today.Day);
+
+        var reached = buys.Where(b => b.To >= 42_835).ToArray();
+        reached.Should().NotBeEmpty().And.OnlyContain(b => b.Chance == 1 && b.Year == null && b.Touched >= window.Start && b.Touched <= new DateOnly(2026, 12, 5));
+        var first = reached[^1].Touched!.Value.DayNumber - Start.DayNumber;
+        closes[first].Should().BeLessThanOrEqualTo(reached[^1].To);
+        closes[first - 1].Should().BeGreaterThan(reached[^1].To);
+
+        buys[2].Touched.Should().BeNull("so tief war der Kurs nicht");
+        buys[2].Chance.Should().BeLessThan(buys[2].Year!.Value, "bis zum Ende des Zeitraums bleiben nur Tage");
+    }
+
+    [Fact]
     public void Mitten_im_Aufschwung_steht_das_Hoch_noch_bevor()
     {
         var result = PriceOutlook.Calculate(Closes(new(2024, 6, 1)), Start)!;

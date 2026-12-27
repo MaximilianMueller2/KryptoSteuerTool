@@ -1,0 +1,36 @@
+<ks-chart-card heading="Wann kaufen, wann verkaufen?" i18n-heading="@@box.title" [reading]="reading()" [source]="candles() ?? undefined" i18n-help="@@box.help"
+  help="Die farbigen Kästen stehen dort, wo der Vierjahreszyklus das Tief (Kaufen) und das Hoch (Verkaufen) erwarten lässt, auch wenn dieser Zeitraum schon läuft. Rot wird am ehesten erreicht, Grün ist der Best Case mit dem besten Preis. Zeitraum und Preise folgen aus den früheren Zyklen: Hochs liegen etwa gleich lange nach dem Halving, Tiefs etwa ein Jahr nach dem Hoch, und jede Bewegung fiel kleiner aus als die vorige. Die Chance zählt alle Verläufe der Rechnung „Beides“. Die Kaufzonen weiter unten kommen auf anderem Weg zustande, nämlich aus der Bewertung. Die blassen Kästen sind die Phasen nach Kalenderjahren: ein Jahr Bärenmarkt, ein Jahr Übergang, zwei Jahre Bullenmarkt. Bei künftigen Jahren zeigen sie, wo die Hälfte der Verläufe liegt. Das ist keine Anlageempfehlung.">
+  @if (candles()) {
+    <div class="controls">
+      <mat-button-toggle-group [value]="own() ? undefined : range()" (change)="show($event.value)" hideSingleSelectionIndicator aria-label="Ausschnitt" i18n-aria-label="@@box.range">
+        <mat-button-toggle value="low" data-testid="box-low" i18n="@@box.low">Tief</mat-button-toggle>
+        <mat-button-toggle value="high" i18n="@@box.high">Hoch</mat-button-toggle>
+        <mat-button-toggle value="cycle" i18n="@@box.cycle">Zyklus</mat-button-toggle>
+        <mat-button-toggle value="all" i18n="@@box.all">Seit 2010</mat-button-toggle>
+      </mat-button-toggle-group>
+      <mat-button-toggle-group multiple [value]="extras()" (change)="extras.set($event.value)" aria-label="Einblenden" i18n-aria-label="@@box.extras">
+        <mat-button-toggle value="phases" data-testid="box-phases" i18n="@@box.phases">Zyklusphasen</mat-button-toggle>
+        <mat-button-toggle value="averages" data-testid="box-averages">Moving Averages</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+    @if (extras().includes('averages')) { <ks-ma-picker /> }
+    <ks-time-chart label="Wochenkerzen von Bitcoin mit Kauf- und Verkaufsbereichen" [lines]="lines()" [candles]="series()" [boxes]="boxes()" [events]="events()" [start]="start()" [last]="last()" [choice]="choice()" (choiceChange)="own.set($event)" [presets]="false" [log]="true"
+      [height]="480" [axisFormat]="axis" />
+    <div class="groups">
+      @for (g of groups(); track g.id) {
+        <section [attr.data-testid]="'boxes-' + g.id">
+          <h3><mat-icon aria-hidden="true">{{ g.icon }}</mat-icon>{{ g.name }}<span class="muted small">{{ g.when }}</span></h3>
+          <ul>
+            @for (r of g.rows; track r.tone) {
+              <li [class]="r.tone"><span class="price"><strong>{{ r.price }}</strong><span class="muted small">{{ r.name }}</span></span><strong class="chance">{{ r.status }}</strong><span class="muted small about">{{ r.about }}</span></li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+    <p class="tip" data-testid="box-tip"><mat-icon inline aria-hidden="true">lightbulb</mat-icon><span i18n="@@box.tip">Warte nicht nur auf Grün: In der Rückrechnung für die drei Tiefs und zwei Hochs seit 2018 wurden Rot und Gelb jedes Mal erreicht, Grün selten.</span></p>
+    @if (tops(); as t) { <p class="muted small" data-testid="box-tops"><ng-container i18n="@@box.tops">So lag der Zyklus bei früheren Hochs:</ng-container> {{ t }}. <ng-container i18n="@@box.few">Aus so wenigen Fällen folgt keine sichere Regel.</ng-container></p> }
+  } @else if (failed()) {
+    <p role="alert" data-testid="box-failed"><ng-container i18n="@@box.failed">Die Wochenkerzen sind gerade nicht erreichbar.</ng-container>&ngsp;<button matButton (click)="load()" i18n="@@app.retry">Erneut versuchen</button></p>
+  }
+</ks-chart-card>

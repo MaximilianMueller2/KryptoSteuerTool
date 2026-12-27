@@ -11,6 +11,10 @@ button {
 .bands { gap: 2px 16px; padding-left: 8px; }
 .swatch { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; opacity: 0.5; vertical-align: -1px; }
 .band { opacity: 0.18; }
+.box-area { fill-opacity: 0.28; stroke-width: 1.5; }
+.box-area.soft { fill-opacity: 0.1; stroke-width: 1; stroke-opacity: 0.55; }
+.candle { stroke-width: 1; stroke: var(--ks-low); fill: var(--ks-low); }
+.candle.up { stroke: var(--ks-high); fill: var(--ks-high); }
 .span { margin-bottom: 8px; }
 .box { position: relative; width: 100%; }
 .navigator { margin: 4px 14px 0 62px; }

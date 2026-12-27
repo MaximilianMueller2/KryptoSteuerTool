@@ -17,6 +17,7 @@ import { ForecastRecord } from '../forecast-record/forecast-record';
 import { MODELS } from '../forecast-readings';
 import { LevelChances } from '../level-chances/level-chances';
 import { LiquidationTargets } from '../liquidation-targets/liquidation-targets';
+import { PriceBoxes } from '../price-boxes/price-boxes';
 import { PriceDrivers } from '../price-drivers/price-drivers';
 import { PriceOutlook } from '../price-outlook/price-outlook';
 import { PriceRanges } from '../price-ranges/price-ranges';
@@ -25,7 +26,7 @@ import { WaveCount } from '../wave-count/wave-count';
 /** Prognose: Hoch und Tief des Zyklus, Kursspannen, Boden- und Top-Zonen, Muster und Elliott-Wellen, jeweils mit der bisherigen Trefferquote; auf Wunsch prüft und korrigiert eine KI die Spannen. */
 @Component({
   selector: 'ks-forecast-page',
-  imports: [AiForecast, BuyZones, ChartOutlook, CycleStages, ForecastRecord, LevelChances, LiquidationTargets, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, PriceDrivers, PriceOutlook, PriceRanges, WaveCount],
+  imports: [AiForecast, BuyZones, ChartOutlook, CycleStages, ForecastRecord, LevelChances, LiquidationTargets, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, PriceBoxes, PriceDrivers, PriceOutlook, PriceRanges, WaveCount],
   templateUrl: './forecast-page.html',
   styleUrl: './forecast-page.scss',
 })

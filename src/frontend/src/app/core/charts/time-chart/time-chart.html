@@ -11,7 +11,7 @@
     @for (b of bandNames(); track b.name) { <li><span class="swatch" [style.background]="b.color"></span>{{ b.name }}</li> }
   </ul>
 }
-@if (!follows() && long() && start(); as s) {
+@if (!follows() && presets() && long() && start(); as s) {
   <ks-span-picker class="span" [start]="s" [bounds]="bounds()" [now]="today()" [span]="span()" [preset]="preset()" (presetChange)="pickPreset($event)" (spanChange)="pickSpan($event)" />
 }
 <div class="box" #box>
@@ -20,6 +20,7 @@
     (wheel)="gestures.wheel($event)" (blur)="gestures.hover.set(null)" (keydown)="gestures.key($event)">
     @for (b of bandBoxes(); track b.x) { <rect class="band" data-testid="band" [attr.x]="b.x" [attr.y]="pad().top" [attr.width]="b.width" [attr.height]="bottom() - pad().top" [style.fill]="b.color" /> }
     @for (a of areaPaths(); track a.name) { <path class="area" [attr.d]="a.path" [style.fill]="a.color" /> }
+    @for (b of boxRects(); track b.key) { <rect class="box-area" data-testid="box" [class.soft]="b.soft" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.width" [attr.height]="b.height" [style.fill]="b.color" [style.stroke]="b.color" rx="2" /> }
     @for (t of yTicks(); track $index) {
       <line class="grid" [attr.x1]="pad().left" [attr.x2]="width() - pad().right" [attr.y1]="t.y" [attr.y2]="t.y" />
       <text class="tick" [attr.x]="pad().left - 8" [attr.y]="t.y + 4" text-anchor="end">{{ t.label }}</text>
@@ -33,8 +34,10 @@
     @for (g of guideLines(); track g.label) {
       <line class="guide" [attr.x1]="pad().left" [attr.x2]="width() - pad().right" [attr.y1]="g.y" [attr.y2]="g.y" />
     }
+    @if (candles()) { <path class="candle up" [attr.d]="candlePaths().up" data-testid="candles" /><path class="candle down" [attr.d]="candlePaths().down" /> }
     @for (l of linePaths(); track l.name) { <path class="line" [attr.d]="l.path" [style.stroke]="l.color" [style.stroke-width]="l.width" /> }
     @for (g of guideLines(); track g.label) { <text class="name" [attr.x]="g.end ? width() - pad().right - 6 : pad().left + 6" [attr.text-anchor]="g.end ? 'end' : 'start'" [attr.y]="g.y - 5">{{ g.label }}</text> }
+    @for (b of boxRects(); track b.key) { @if (b.fits) { <text class="name" [attr.x]="b.tx" [attr.y]="b.ty" text-anchor="middle">{{ b.label }}</text> } }
     @for (m of markDots(); track $index) {
       <circle class="mark" [class.top]="m.top" [attr.cx]="m.x" [attr.cy]="m.y" r="5" />
       <text class="name" [attr.x]="m.tx" [attr.y]="m.top ? m.y - 10 : m.y + 20" [attr.text-anchor]="m.anchor">{{ m.label }}</text>
