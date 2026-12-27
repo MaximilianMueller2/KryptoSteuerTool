@@ -6,7 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription, catchError, of, switchMap } from 'rxjs';
 import { BitcoinApi } from '../../../core/api/bitcoin-api';
 import { ForecastApi, ForecastCoin, ForecastView, ModelId } from '../../../core/api/forecast-api';
@@ -35,7 +35,7 @@ const RENEW_MS = 5_000;
 /** Prognose: Hoch und Tief des Zyklus, Kursspannen, Boden- und Top-Zonen, Muster und Elliott-Wellen, jeweils mit der bisherigen Trefferquote; auf Wunsch prüft und korrigiert eine KI die Spannen. */
 @Component({
   selector: 'ks-forecast-page',
-  imports: [AiForecast, AiStatus, BuyZones, ChartOutlook, CycleStages, ForecastRecord, LevelChances, LiquidationTargets, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, NextPage, NgTemplateOutlet, PriceBoxes, PriceDrivers, PriceOutlook, PriceRanges, ViewTabs, WaveCount],
+  imports: [AiForecast, AiStatus, BuyZones, ChartOutlook, CycleStages, ForecastRecord, LevelChances, LiquidationTargets, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, NextPage, NgTemplateOutlet, PriceBoxes, PriceDrivers, PriceOutlook, PriceRanges, RouterLink, ViewTabs, WaveCount],
   templateUrl: './forecast-page.html',
   styleUrl: './forecast-page.scss',
 })

@@ -1,0 +1,8 @@
+/* Eine Farbe von zart bis kräftig; die Zahl steht immer dabei. */
+span { display: grid; place-items: center; min-width: 30px; height: 30px; border-radius: 8px; font: var(--mat-sys-label-large); font-variant-numeric: tabular-nums; background: color-mix(in oklab, var(--mat-sys-primary) var(--part), var(--mat-sys-surface-container)); }
+.v0 { --part: 0%; border: 1px dashed var(--mat-sys-outline); box-sizing: border-box; color: var(--mat-sys-on-surface-variant); }
+.v1 { --part: 7%; }
+.v2 { --part: 20%; }
+.v3 { --part: 40%; }
+.v4 { --part: 80%; color: var(--mat-sys-on-primary); }
+.v5 { --part: 100%; color: var(--mat-sys-on-primary); }

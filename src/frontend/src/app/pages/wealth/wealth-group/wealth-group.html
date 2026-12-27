@@ -20,7 +20,7 @@
 <ng-template #row let-r>
   <li data-testid="position">
   <div class="grow">
-    <span class="name">{{ r.p.name }}</span>
+    @if (r.p.class === 'Crypto' && r.p.symbol; as s) { <a class="name" [routerLink]="['/markt/coins', s]" title="Steckbrief ansehen" i18n-title="@@wealth.toCoin" data-testid="to-coin">{{ r.p.name }}</a> } @else { <span class="name">{{ r.p.name }}</span> }
     @if (r.detail) { <span class="muted small">{{ r.detail }}</span> }
     @if (r.date) { <span class="muted small">{{ r.date }}</span> }
     @if (r.p.uncertain) { <span class="warn small" data-testid="uncertain" i18n="@@wealth.uncertain">Stückzahl unsicher: Käufe fehlen im Export oder eine Kapitalmaßnahme ist ungeprüft.</span> }

@@ -1,0 +1,379 @@
+[
+  {
+    "symbol": "HYPE",
+    "id": "hyperliquid",
+    "name": "Hyperliquid",
+    "aliases": [],
+    "group": "finance",
+    "since": 2024,
+    "summary": "Börse für gehebelten Handel, die vollständig auf einem eigenen Netz läuft.",
+    "what": "Handel mit Futures auf Coins, Aktien und Rohstoffe, so schnell wie bei einer normalen Börse, aber ohne Konto und mit den Coins in der eigenen Wallet.",
+    "who": "Gegründet von Jeff Yan, früher im Hochfrequenzhandel. Das kleine Team nahm kein Geld von Wagniskapital und verteilte einen großen Teil der Coins an Nutzer.",
+    "vision": "Der gesamte Finanzhandel auf einem offenen Netz.",
+    "world": "Nachprüfbarer Handel ohne Börse, die Kundengelder verwahrt. Gehebelter Handel kostet allerdings die meisten Privatanleger Geld.",
+    "now": "Marktführer bei dezentralen Futures mit rund einem Drittel des Volumens. Kaum ein anderes Projekt nimmt so viel ein.",
+    "next": "Neue Märkte wie Aktien und Rohstoffe wachsen. Gleichzeitig fiel der Umsatz von 357 Mio. $ (3. Quartal 2025) auf 202 Mio. $ (2. Quartal 2026), und die Konkurrenz ist groß.",
+    "improve": "Mehr unabhängige Prüfer und Klarheit bei den Aufsichtsbehörden.",
+    "strengths": [
+      "Hohe Einnahmen, mit denen Coins zurückgekauft und vernichtet werden",
+      "Sehr schnell und einfach zu bedienen",
+      "Kein Wagniskapital, das Coins verkaufen will"
+    ],
+    "risks": [
+      "Gehebelter Handel ist streng reguliert",
+      "Zehn Prüfer halten rund drei Viertel der Stimmen",
+      "Umsatz hängt stark an der Marktstimmung"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 5,
+        "why": "Rund ein Drittel des Handels mit dezentralen Futures (Oktober 2026)."
+      },
+      {
+        "aspect": "economy",
+        "value": 5,
+        "why": "Rund 92 Mio. $ Einnahmen in 30 Tagen (Dezember 2026), fast alles fließt in Rückkäufe."
+      },
+      {
+        "aspect": "speed",
+        "value": 5,
+        "why": "Aufträge sind in deutlich unter einer Sekunde endgültig."
+      },
+      {
+        "aspect": "security",
+        "value": 2,
+        "why": "Nur rund 27 aktive Prüfer; das Team hat bei Problemen schon in Märkte eingegriffen."
+      },
+      {
+        "aspect": "uptime",
+        "value": 2,
+        "why": "37 Minuten Ausfall im Juli 2026, dazu kurze geplante Pausen bei Updates."
+      },
+      {
+        "aspect": "quantum",
+        "value": 2,
+        "why": "Quantensichere Schlüssel seit Dezember 2026 im Testnetz, noch ohne Termin fürs Hauptnetz."
+      },
+      {
+        "aspect": "established",
+        "value": 4,
+        "why": "Erst seit 2024 mit eigenem Coin, aber schon unter den größten."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Analyse zu Hyperliquid",
+        "url": "https://castlelabs.io/research/hyperliquid"
+      },
+      {
+        "title": "Rückgang der Rückkäufe 2026",
+        "url": "https://www.spotedcrypto.com/hyperliquid-rwa-perps-buyback-decline-2026/"
+      },
+      {
+        "title": "Quantensichere Schlüssel im Testnetz",
+        "url": "https://thecryptobasic.com/2026/12/21/hyperliquid-activates-quantum-resistant-signatures-on-hypercore-testnet/"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "UNI",
+    "id": "uniswap",
+    "name": "Uniswap",
+    "aliases": [],
+    "group": "finance",
+    "since": 2020,
+    "summary": "Größte dezentrale Tauschbörse: Coins wechseln ohne Konto und ohne Mittelsmann.",
+    "what": "Tauscht Coins direkt aus der eigenen Wallet. Statt Käufern und Verkäufern gibt es Töpfe, in die jeder Coins einlegen und dafür Gebühren verdienen kann.",
+    "who": "Entwickelt von Hayden Adams und der Firma Uniswap Labs in New York. Über Änderungen stimmen die Halter von UNI ab.",
+    "vision": "Ein offener Marktplatz für alles, was sich als Token abbilden lässt.",
+    "world": "Jeder kann handeln oder einen Markt eröffnen, ohne dass eine Firma zustimmen muss.",
+    "now": "Seit Jahren Marktführer; von Januar bis Juli 2026 liefen rund 358 Mrd. $ über Uniswap.",
+    "next": "Seit Kurzem fließt ein Teil der Gebühren in den Rückkauf und die Vernichtung von UNI. Offen ist, ob das Geldgeber der Töpfe vertreibt.",
+    "improve": "Schutz der Geldgeber vor Verlusten und eine klarere Aufgabenteilung zwischen Firma und Haltern.",
+    "strengths": [
+      "Marktführer mit bekanntem Namen",
+      "Halter profitieren inzwischen von den Gebühren",
+      "Läuft auf vielen Netzen"
+    ],
+    "risks": [
+      "Konkurrenz durch günstigere Börsen",
+      "Regeln für dezentralen Handel sind noch offen",
+      "Betrugs-Coins lassen sich hier ebenso handeln"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 5,
+        "why": "Meistgenutzte dezentrale Tauschbörse."
+      },
+      {
+        "aspect": "economy",
+        "value": 4,
+        "why": "14,8 Mio. $ Einnahmen im September 2026, damit wird UNI zurückgekauft und vernichtet."
+      },
+      {
+        "aspect": "speed",
+        "value": 3,
+        "why": "So schnell wie das Netz darunter: Sekunden auf Zusatznetzen, länger auf Ethereum."
+      },
+      {
+        "aspect": "security",
+        "value": 4,
+        "why": "Der Kern läuft seit Jahren ohne schweren Fehler und lässt sich nicht nachträglich ändern."
+      },
+      {
+        "aspect": "uptime",
+        "value": 5,
+        "why": "Läuft als Programm auf Ethereum, das nie stillstand."
+      },
+      {
+        "aspect": "quantum",
+        "value": 2,
+        "why": "Hängt an Ethereum, das den Umstieg bis Ende 2027 plant."
+      },
+      {
+        "aspect": "established",
+        "value": 4,
+        "why": "Seit 2018 in Betrieb, eines der bekanntesten Projekte überhaupt."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Zahlen zu Uniswap",
+        "url": "https://coinlaw.io/uniswap-statistics/"
+      },
+      {
+        "title": "Gebühren für UNI-Halter",
+        "url": "https://phemex.com/blogs/uniswap-fee-switch-revenue"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "AAVE",
+    "id": "aave",
+    "name": "Aave",
+    "aliases": [],
+    "group": "finance",
+    "since": 2020,
+    "summary": "Größter Kreditmarkt im Netz: Coins verleihen und Zinsen bekommen oder leihen.",
+    "what": "Wer Coins einlegt, bekommt Zinsen. Wer leiht, hinterlegt mehr Sicherheiten, als er bekommt; fällt deren Wert zu stark, verkauft das Programm sie automatisch.",
+    "who": "Gegründet von Stani Kulechov 2017 als ETHLend. Die Firma Aave Labs entwickelt, über Regeln und Einnahmen stimmen die Halter ab.",
+    "vision": "Ein weltweiter Kreditmarkt, der ohne Bank auskommt.",
+    "world": "Zinsen und Kredite rund um die Uhr nach offenen Regeln, die für alle gleich sind.",
+    "now": "Marktführer bei Krediten im Netz. Im April 2026 führte der Diebstahl bei einem fremden Projekt zu faulen Krediten und einem Abzug von Milliarden.",
+    "next": "Version 4 läuft seit März 2026 auf Ethereum. Ein Streit über die Führung führte zum Abschied mehrerer wichtiger Dienstleister.",
+    "improve": "Ruhe bei der Führung und strengere Regeln, welche Sicherheiten angenommen werden.",
+    "strengths": [
+      "Mit Abstand größter Kreditmarkt im Netz",
+      "Verlässliche Einnahmen, Rückkäufe von AAVE",
+      "Lange bewährte Programme"
+    ],
+    "risks": [
+      "Schlechte Sicherheiten können Verluste auslösen, wie im April 2026",
+      "Wichtige Partner haben das Projekt verlassen",
+      "Aufsicht über Kredite ohne Bank ist offen"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 5,
+        "why": "Meistgenutzter Kreditmarkt im Netz mit Einlagen in Milliardenhöhe."
+      },
+      {
+        "aspect": "economy",
+        "value": 4,
+        "why": "Zinsanteile bringen laufend Einnahmen, von denen AAVE zurückgekauft wird."
+      },
+      {
+        "aspect": "speed",
+        "value": 3,
+        "why": "So schnell wie das jeweilige Netz darunter."
+      },
+      {
+        "aspect": "security",
+        "value": 3,
+        "why": "Eigene Programme hielten, aber eine fremde Sicherheit hinterließ 2026 über 100 Mio. $ mögliche Ausfälle."
+      },
+      {
+        "aspect": "uptime",
+        "value": 5,
+        "why": "Läuft als Programm auf Ethereum, das nie stillstand."
+      },
+      {
+        "aspect": "quantum",
+        "value": 2,
+        "why": "Hängt an Ethereum, das den Umstieg bis Ende 2027 plant."
+      },
+      {
+        "aspect": "established",
+        "value": 4,
+        "why": "Seit 2020 führend und auch bei Institutionen bekannt."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Abzug nach dem Diebstahl bei Kelp DAO",
+        "url": "https://bitquery.io/investigations/aave-rseth-exploit-run"
+      },
+      {
+        "title": "Streit über die Führung (The Block)",
+        "url": "https://www.theblock.co/news/defi/2026-04-06-top-aave-risk-manager-chaos-labs-exits-amid-governance-dispute-396458"
+      },
+      {
+        "title": "Start von Version 4",
+        "url": "https://bex.co/blog/2026/04/03/aave-v4-mainnet-hub-spoke-defi-governance-engineering-tension"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "ONDO",
+    "id": "ondo-finance",
+    "name": "Ondo",
+    "aliases": [],
+    "group": "finance",
+    "since": 2024,
+    "summary": "Bringt Staatsanleihen und Aktien als Token ins Netz.",
+    "what": "Verkauft Anteile an US-Staatsanleihen (USDY, OUSG) und Abbilder von US-Aktien und Fonds, die rund um die Uhr übertragbar sind.",
+    "who": "Gegründet von Nathan Allman, früher bei Goldman Sachs. Dahinter steht die Firma Ondo Finance in New York.",
+    "vision": "Klassische Geldanlagen für alle Welt, so leicht übertragbar wie eine Nachricht.",
+    "world": "Menschen außerhalb der USA kommen leichter an sichere Dollar-Zinsen.",
+    "now": "Führend bei abgebildeten Aktien und Staatsanleihen mit rund 3,6 Mrd. $ (November 2026). Der Coin ONDO selbst dient bisher nur zum Abstimmen.",
+    "next": "Der Markt für abgebildete Wertpapiere wächst stark, aber große Häuser wie BlackRock bieten Ähnliches selbst an.",
+    "improve": "Eine echte Beteiligung der ONDO-Halter am Erfolg der Firma.",
+    "strengths": [
+      "Führende Stellung in einem stark wachsenden Markt",
+      "Produkte mit echtem Gegenwert",
+      "Gute Verbindungen zu klassischen Finanzhäusern"
+    ],
+    "risks": [
+      "ONDO gibt keinen Anspruch auf die Einnahmen",
+      "Rund die Hälfte aller ONDO liegt bei einer Adresse mit wenigen Verwaltern",
+      "Große Banken als Konkurrenz"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 4,
+        "why": "Rund 3,6 Mrd. $ in Anleihen und Aktien, davon 1,3 Mrd. $ Aktien."
+      },
+      {
+        "aspect": "economy",
+        "value": 2,
+        "why": "Die Firma verdient, Halter von ONDO haben davon bisher nichts."
+      },
+      {
+        "aspect": "speed",
+        "value": 3,
+        "why": "So schnell wie das jeweilige Netz darunter."
+      },
+      {
+        "aspect": "security",
+        "value": 2,
+        "why": "Zentral geführt; Vertrauen in die Firma und ihre Verwahrer ist nötig."
+      },
+      {
+        "aspect": "uptime",
+        "value": 5,
+        "why": "Läuft vor allem auf Ethereum, das nie stillstand."
+      },
+      {
+        "aspect": "quantum",
+        "value": 2,
+        "why": "Hängt an Ethereum, das den Umstieg bis Ende 2027 plant."
+      },
+      {
+        "aspect": "established",
+        "value": 3,
+        "why": "Junger Coin, aber in seinem Bereich führend."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Woher die Werte stammen (Bitquery)",
+        "url": "https://bitquery.io/investigations/ondo-finance-tokens-onchain"
+      },
+      {
+        "title": "Rekord bei abgebildeten Aktien",
+        "url": "https://cryptobriefing.com/ondo-finance-tokenized-stocks-record-tvl/"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "ZRC",
+    "id": "zircuit",
+    "name": "Zircuit",
+    "aliases": [],
+    "group": "finance",
+    "since": 2024,
+    "summary": "Startete als sicheres Zusatznetz für Ethereum und ist heute eine App für Zinserträge.",
+    "what": "Zircuit Finance soll Coins automatisch in Strategien mit Zinserträgen anlegen. Das frühere Netz mit eingebauter Betrugserkennung läuft nur noch nebenher.",
+    "who": "Ein Team aus der Sicherheitsforschung (Quantstamp), unterstützt von bekannten Geldgebern wie Pantera und Dragonfly.",
+    "vision": "Zunächst das sicherste Zusatznetz, inzwischen einfache Zinserträge für alle.",
+    "world": "Der Ansatz, verdächtige Zahlungen schon vor der Ausführung zu stoppen, könnte Diebstähle verhindern.",
+    "now": "Stark geschrumpft: Von einst 3,6 Mrd. $ eingelegter Werte sind unter 0,1 Mio. $ im Netz übrig.",
+    "next": "Alles hängt davon ab, ob die neue App Nutzer findet. Das alte Netz wird nur noch „nach besten Kräften“ betrieben.",
+    "improve": "Ein klarer Nutzen für den Coin und ein Grund zu bleiben, wenn es keine Belohnungen mehr gibt.",
+    "strengths": [
+      "Erfahrenes Team in der Sicherheit von Programmen",
+      "Idee der eingebauten Betrugserkennung"
+    ],
+    "risks": [
+      "Fast alle Nutzer sind nach dem Ende der Belohnungen gegangen",
+      "Geschäftsmodell wurde komplett gewechselt",
+      "Nur gut ein Drittel der Coins ist im Umlauf, weitere kommen"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 1,
+        "why": "Unter 0,1 Mio. $ eingelegte Werte im Netz (November 2026)."
+      },
+      {
+        "aspect": "economy",
+        "value": 1,
+        "why": "Keine nennenswerten Einnahmen bekannt."
+      },
+      {
+        "aspect": "speed",
+        "value": 3,
+        "why": "Blöcke alle paar Sekunden, endgültig erst über Ethereum."
+      },
+      {
+        "aspect": "security",
+        "value": 1,
+        "why": "Wird allein vom Team betrieben."
+      },
+      {
+        "aspect": "uptime",
+        "value": 2,
+        "why": "Das Netz läuft laut Team nur noch „nach besten Kräften“."
+      },
+      {
+        "aspect": "quantum",
+        "value": 1,
+        "why": "Kein Plan gefunden."
+      },
+      {
+        "aspect": "established",
+        "value": 1,
+        "why": "Sehr klein und mit starkem Nutzerschwund."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Neuausrichtung von Zircuit",
+        "url": "https://www.zircuit.com/en/blog/a-new-chapter-for-zircuit-from-l2-to-defi"
+      },
+      {
+        "title": "Eingelegte Werte (DefiLlama)",
+        "url": "https://defillama.com/chain/zircuit"
+      }
+    ],
+    "asOf": "2026-12-27"
+  }
+]

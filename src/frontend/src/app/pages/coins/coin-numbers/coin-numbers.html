@@ -1,0 +1,17 @@
+<div data-testid="numbers">
+  @if (facts()) {
+    <dl>
+      @for (t of tiles(); track t.label) { <div><dt>{{ t.label }}</dt><dd>{{ t.value }}</dd><span class="small muted">{{ t.about }}</span></div> }
+      @if (supply(); as s) {
+        <div>
+          <dt i18n="@@coin.supply">Coins im Umlauf</dt>
+          <dd>{{ circulating() }}@if (share(); as p) { <span class="part">{{ p }} %</span> }</dd>
+          @if (share(); as p) { <span class="bar" aria-hidden="true"><i [style.width.%]="p"></i></span> }
+          <span class="small muted">{{ s.text }}</span>
+        </div>
+      }
+    </dl>
+  } @else {
+    <p class="muted" i18n="@@coin.noFacts">Kurs, Größe und Menge sind gerade nicht abrufbar. Der Steckbrief gilt trotzdem.</p>
+  }
+</div>
