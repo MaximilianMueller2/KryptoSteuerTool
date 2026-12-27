@@ -198,7 +198,7 @@ describe('ReviewStep', () => {
     const { http, fixture } = create();
     await fixture.whenStable();
     http.expectOne('/api/accounts').flush(accounts);
-    const xrp = { accountId: 'w', assetId: 'xrp', symbol: 'XRP', atUtc: '2024-11-19T10:24:02+00:00', account: 'Bitget' };
+    const xrp = { accountId: 'w', assetId: 'xrp', symbol: 'XRP', atUtc: '2024-11-19T10:00:00+00:00', account: 'Bitget' };
     const inflow = { ...item('UnknownInflow', ['opening-balance'], 't1'), ...xrp, quantity: 200, estimateEur: 180,
       message: 'Am 19.11.2024 stieg der Bestand laut Datei um 200 XRP. Kaufdatum und Kaufpreis fehlen. Es wird nie 0 EUR angenommen.' };
     const rest = { ...item('NegativeHolding', ['missing-coins'], 't2'), ...xrp, quantity: 40.05 };
@@ -209,10 +209,28 @@ describe('ReviewStep', () => {
     expect(text(fixture, 'group-UnknownInflow')).not.toContain('Es wird nie');
     (el(fixture, 'opening-take') as HTMLButtonElement).click();
     const take = http.expectOne((r) => r.url === '/api/review/openings/w/xrp');
-    expect(take.request.urlWithParams).toContain('heldAt=2024-11-19T10:24:02%2B00:00');
+    expect(take.request.urlWithParams).toContain('heldAt=2024-11-19T10:00:00%2B00:00');
     take.flush(null);
     review(http).flush({ open: [rest], decisions: [], openings: [] });
     await fixture.whenStable();
+
+    // Die Spur lädt erst auf Klick und nennt Fund, Bestand laut Datei und die nächsten Schritte.
+    (el(fixture, 'trail-open') as HTMLButtonElement).click();
+    http.expectOne('/api/review/trail/t2/xrp').flush({
+      symbol: 'XRP', account: 'Bitget', platform: 'Bitget', atUtc: xrp.atUtc, needed: 500, known: 459.95, missing: 40.05, sourceBefore: 500,
+      clues: [{ kind: 'Deposit', atUtc: '2024-10-05T10:00:00Z', quantity: 40.05, text: 'Am 05.10.2024 wurden 40,05 XRP eingezahlt.', fits: true }],
+      entries: [
+        { atUtc: '2024-10-05T10:00:00Z', what: 'Einzahlung', change: 40.05, known: 459.95, atSource: 500, state: 'Open' },
+        { atUtc: xrp.atUtc, what: 'Verkauf', change: -500, known: 459.95, atSource: null, state: 'Open' },
+      ],
+    });
+    await fixture.whenStable();
+    expect(text(fixture, 'trail-missing')).toContain('40,05 XRP');
+    expect(text(fixture, 'trail-proof')).toContain('wirklich da');
+    expect(text(fixture, 'trail-clue')).toContain('Die Menge passt.');
+    expect(text(fixture, 'trail-steps')).toContain('rund um den 05.10.2024');
+    expect(text(fixture, 'trail-steps')).toContain('Support-Ticket');
+    expect((el(fixture, 'trail-table') as HTMLTableElement).tBodies[0].rows.length).toBe(2);
 
     (el(fixture, 'missing-zero') as HTMLButtonElement).click();
     const zero = http.expectOne((r) => r.url === '/api/review/openings/w/xrp');

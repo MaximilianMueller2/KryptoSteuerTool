@@ -176,6 +176,11 @@ public sealed class AutomaticPriceAndOpeningTests : IAsyncLifetime
         var rest = (await Review()).GetProperty("open").EnumerateArray().Single(o => o.GetProperty("kind").GetString() == "NegativeHolding");
         rest.GetProperty("quantity").GetDecimal().Should().Be(35);
         rest.GetProperty("actions").EnumerateArray().Select(a => a.GetString()).Should().Equal("missing-coins");
+        var trail = await _client.GetFromJsonAsync<JsonElement>($"/api/review/trail/{rest.GetProperty("transactionId").GetString()}/{rest.GetProperty("assetId").GetString()}");
+        trail.GetProperty("missing").GetDecimal().Should().Be(35);
+        trail.GetProperty("sourceBefore").GetDecimal().Should().Be(165, "laut Datei lagen vor dem Verkauf 165 XRP auf dem Konto");
+        trail.GetProperty("clues").GetArrayLength().Should().Be(0, "alle belegten Zugänge sind schon geklärt");
+        trail.GetProperty("entries").EnumerateArray().Select(e => e.GetProperty("state").GetString()).Should().Equal("Counted", "Counted", "Reviewed", "Open");
         var unexplained = url + Uri.EscapeDataString(rest.GetProperty("atUtc").GetString()!);
         (await _client.PutAsJsonAsync(unexplained, new { })).StatusCode.Should().Be(HttpStatusCode.BadRequest, "ohne Angabe wird nichts angenommen");
         (await _client.PutAsJsonAsync(unexplained, new { costEur = 0 })).StatusCode.Should().Be(HttpStatusCode.NoContent);
