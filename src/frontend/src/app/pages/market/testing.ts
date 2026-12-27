@@ -1,6 +1,6 @@
 import { AiAnalysis } from '../../core/api/ai-api';
 import { ChartPattern, ChartStudy, ChartSummary, ChartView, StudyRow, TurnZone } from '../../core/api/chart-api';
-import { AiBlend, ForecastView, ModelId, OutlookModel, PriceBox, WaveCount } from '../../core/api/forecast-api';
+import { AiBlend, ClearSignal, ForecastView, ModelId, OutlookModel, PriceBox, WaveCount } from '../../core/api/forecast-api';
 import { MarketSignal, MarketView } from '../../core/api/market-api';
 
 export const signalOf = (change: Partial<MarketSignal> = {}): MarketSignal => ({
@@ -46,6 +46,11 @@ export const blendOf = (change: Partial<AiBlend> = {}): AiBlend => ({
   analysisId: 'a1', provider: 'claude', createdAtUtc: '2027-01-20T09:00:00Z', state: 'Active', weight: 0.42, endsAtUtc: '2027-01-27T00:00:00Z', event: 'Fed-Sitzung', model: { ...modelOf('ai', 2.5), drivers: [{ id: 'ai', score: null, push: [0.02, 0.05, 0] }] }, ...change,
 });
 
+export const clearSignalOf = (change: Partial<ClearSignal> = {}): ClearSignal => ({
+  id: 'realized-price', kind: 'Bottom', active: true, since: '2024-01-20', last: null, holds: true,
+  eras: [{ from: 2012, phases: 3, upShare: 0.94, change: 1, usualUp: 0.77 }, { from: 2019, phases: 3, upShare: 1, change: 0.93, usualUp: 0.63 }], ...change,
+});
+
 export const forecastView = (change: Partial<ForecastView> = {}): ForecastView => ({
   coin: { symbol: 'BTC', name: 'Bitcoin' },
   since: '2010-07-18',
@@ -65,6 +70,11 @@ export const forecastView = (change: Partial<ForecastView> = {}): ForecastView =
     comparison: { from: '2018-01-17', days: [365, 730], mix: [0.17, 0.21], cycle: [0.19, 0.24], walk: [0.2, 0.25], plain: [0.25, 0.28] },
     dips: [{ days: 30, half: 190, quarter: 170, tenth: 150, hitHalf: 0.45, hitQuarter: 0.2, hitTenth: 0.08, checks: 160 }, { days: 90, half: 180, quarter: 150, tenth: 120, hitHalf: 0.41, hitQuarter: 0.24, hitTenth: 0.1, checks: 158 }],
   },
+  signals: { signals: [
+    clearSignalOf(), clearSignalOf({ id: 'puell-low', active: false, since: null, last: '2022-12-28' }), clearSignalOf({ id: 'lth-sopr' }),
+    clearSignalOf({ id: 'rhodl', kind: 'Top', active: false, since: null, last: null, eras: [{ from: 2012, phases: 2, upShare: 0, change: -0.73, usualUp: 0.77 }, { from: 2019, phases: 1, upShare: 0.11, change: -0.08, usualUp: 0.63 }] }),
+    clearSignalOf({ id: 'rotation', kind: 'Watch', active: false, since: null, last: '2023-10-09', holds: false, eras: [{ from: 2012, phases: 2, upShare: 0.98, change: 4.47, usualUp: 0.77 }, { from: 2019, phases: 4, upShare: 0.08, change: -0.28, usualUp: 0.63 }] }),
+  ] },
   waves: [waveOf()],
   boxes: [
     ...[[190, 210, 1, '2024-01-03', null], [160, 190, 1, '2024-01-20', null], [120, 160, 0.21, null, 0.55]].map(([from, to, chance, touched, year]) => ({ isSell: false, from, to, chance, touched, year, start: '2023-12-01', end: '2024-03-31' }) as PriceBox),

@@ -127,6 +127,7 @@ public sealed class MarketEndpointTests : IAsyncLifetime
 
         view.GetProperty("refreshing").GetBoolean().Should().BeFalse();
         view.GetProperty("sources").EnumerateArray().Where(s => s.GetProperty("error").ValueKind != JsonValueKind.Null).Select(s => s.GetProperty("id").GetString()).Should().BeEmpty();
+        view.GetProperty("sources").EnumerateArray().Select(s => s.GetProperty("id").GetString()).Should().Contain(["btc-signals", "altcoin-rotation"]);
         double[] Values(string id) => [.. view.GetProperty("series").GetProperty(id).GetProperty("values").EnumerateArray().Select(v => v.GetDouble())];
         Values("fred-GFDEGDQ188S").Should().Equal([2.5], "leere Felder und Punkte sind keine Werte");
         Values("fred-NASDAQ100").Should().HaveCount(1, "aus der zweiten Datei im ZIP");

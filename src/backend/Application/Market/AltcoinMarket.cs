@@ -22,6 +22,33 @@ public static class AltcoinMarket
     /// <summary>An den Dollar oder andere Werte gebundene Coins: zählen zum Gesamtmarkt, sind aber keine Altcoins.</summary>
     public static readonly IReadOnlyList<string> Stable = ["usdt", "usdc", "dai", "usds", "usde", "usd1", "usdg", "rlusd", "pyusd", "tusd", "busd", "usdd", "fdusd", "gusd", "pax", "husd", "ust", "frax", "xaut", "paxg"];
 
+    /// <summary>Große Coins mit Marktwerten seit 2013 bis 2017, damit der Vergleich mehrere Zyklen umfasst. Neuere wie Solana fehlen deshalb.</summary>
+    public static readonly IReadOnlyList<string> Established = ["eth", "ltc", "xrp", "doge", "dash", "xlm", "bch", "etc", "ada", "xmr", "zec", "link"];
+    private const int LeastEstablished = 3;
+
+    /// <summary>
+    /// Um wie viel Prozent der gemeinsame Marktwert der <see cref="Established"/> in 90 Tagen stärker stieg als der von Bitcoin. Je Tag zählen nur Coins, die auch am Vortag einen Wert hatten; neue Coins sehen so nicht wie ein Anstieg aus.
+    /// </summary>
+    /// <param name="from">Erster gewünschter Tag; die 90 Tage davor müssen enthalten sein.</param>
+    public static IReadOnlyList<SeriesPoint> Rotation(IEnumerable<AssetDay> rows, DateOnly from)
+    {
+        var days = rows.GroupBy(r => r.Day).ToDictionary(g => g.Key, g => g.ToDictionary(r => r.Asset, r => r.Cap));
+        var level = new Dictionary<DateOnly, double>();
+        var result = new List<SeriesPoint>();
+        double sum = 0;
+        foreach (var day in days.Keys.Order())
+        {
+            if (!days.TryGetValue(day.AddDays(-1), out var before) || !days[day].TryGetValue("btc", out var bitcoin) || !before.TryGetValue("btc", out var bitcoinBefore)) continue;
+            var coins = days[day].Keys.Where(a => a != "btc" && before.ContainsKey(a)).ToArray();
+            if (coins.Length < LeastEstablished) continue;
+            level[day.AddDays(-1)] = sum;
+            level[day] = sum += Math.Log(coins.Sum(a => days[day][a]) / coins.Sum(a => before[a])) - Math.Log(bitcoin / bitcoinBefore);
+            if (day >= from && level.TryGetValue(day.AddDays(-Window), out var then)) result.Add(new(day, Math.Round((decimal)((Math.Exp(sum - then) - 1) * 100), 2)));
+        }
+
+        return result;
+    }
+
     /// <param name="from">Erster gewünschter Tag; für den Vergleich müssen die 90 Tage davor enthalten sein.</param>
     public static IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>> Calculate(IEnumerable<AssetDay> rows, DateOnly from)
     {
