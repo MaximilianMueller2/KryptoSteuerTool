@@ -16,11 +16,12 @@ export const NAV_AREAS: NavArea[] = [
   },
   { id: 'wealth', label: 'Vermögen', icon: 'account_balance_wallet', purpose: 'Alles, was du besitzt, mit aktuellen Kursen. Zählt nicht für die Steuer.', paths: ['cockpit'], tabs: [{ path: '/cockpit', label: 'Cockpit', id: 'cockpit' }] },
   {
-    id: 'market', label: 'Markt', icon: 'monitoring', purpose: 'Wo steht Bitcoin, und wohin kann es gehen? Zählt nicht für die Steuer.', paths: ['markt'],
+    id: 'market', label: 'Markt', icon: 'monitoring', purpose: 'Wo steht der Markt, wohin kann es gehen, und was steckt hinter den Coins? Zählt nicht für die Steuer.', paths: ['markt'],
     tabs: [
       { path: '/markt', label: 'Lage', id: 'now', exact: true },
       { path: '/markt/indikatoren', label: 'Indikatoren', id: 'indicators' },
       { path: '/markt/prognose', label: 'Prognose', id: 'forecast' },
+      { path: '/markt/coins', label: 'Coins', id: 'coins' },
     ],
   },
 ];

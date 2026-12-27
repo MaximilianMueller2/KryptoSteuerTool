@@ -1,0 +1,688 @@
+[
+  {
+    "symbol": "BTC",
+    "id": "bitcoin",
+    "name": "Bitcoin",
+    "aliases": [],
+    "group": "money",
+    "since": 2009,
+    "summary": "Das erste digitale Geld ohne Bank und Staat, knapp auf 21 Millionen Stück begrenzt.",
+    "what": "Werte weltweit senden und aufbewahren, ohne jemanden um Erlaubnis zu fragen. Die Menge ist fest begrenzt, alle vier Jahre entstehen nur noch halb so viele neue Coins. Programme wie auf Ethereum kann Bitcoin absichtlich kaum.",
+    "who": "Erfunden unter dem Namen Satoshi Nakamoto, bis heute unbekannt. Kein Unternehmen steht dahinter: Freiwillige entwickeln das Programm, Miner sichern das Netz, und jeder kann eine eigene Kopie betreiben.",
+    "vision": "Geld, dessen Regeln niemand heimlich ändern kann. Viele sehen darin heute eher digitales Gold als ein Zahlungsmittel für den Alltag.",
+    "world": "Menschen in Ländern mit hoher Inflation oder ohne sicheres Bankkonto können sparen und Geld senden. Dagegen stehen der hohe Stromverbrauch und starke Kursschwankungen.",
+    "now": "Mit Abstand der größte Coin, seit 2024 in den USA auch als Börsenfonds zu kaufen. Unternehmen und einzelne Staaten halten Bestände.",
+    "next": "Entscheidend werden die Rolle als Wertspeicher neben Gold, der Schutz vor Quantencomputern und ob Gebühren die sinkende Belohnung der Miner ersetzen.",
+    "improve": "Ein beschlossener Fahrplan gegen Quantencomputer und mehr Unabhängigkeit von wenigen großen Mining-Pools.",
+    "strengths": [
+      "Kein Betreiber, der Regeln ändern oder Konten sperren kann",
+      "Feste Obergrenze von 21 Millionen Stück",
+      "Seit 2013 ohne größere Unterbrechung"
+    ],
+    "risks": [
+      "Kein beschlossener Umstieg auf quantensichere Verfahren",
+      "Zwei Mining-Pools stellen zusammen rund 45 % der Rechenleistung",
+      "Wenn die Gebühren nicht steigen, lohnt sich das Absichern langfristig weniger"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 5,
+        "why": "Weltweit als Wertspeicher und zum Senden genutzt, auch von Fonds und Unternehmen."
+      },
+      {
+        "aspect": "economy",
+        "value": 3,
+        "why": "Keine Einnahmen für Halter; der Wert beruht auf Knappheit. Miner leben fast nur von neuen Coins."
+      },
+      {
+        "aspect": "speed",
+        "value": 1,
+        "why": "Ein Block etwa alle 10 Minuten; als endgültig gilt eine Zahlung oft erst nach rund einer Stunde."
+      },
+      {
+        "aspect": "security",
+        "value": 5,
+        "why": "Größte Rechenleistung aller Netze, seit 2009 kein erfolgreicher Angriff auf das Protokoll."
+      },
+      {
+        "aspect": "uptime",
+        "value": 5,
+        "why": "Seit 2013 kein nennenswerter Ausfall."
+      },
+      {
+        "aspect": "quantum",
+        "value": 1,
+        "why": "Es gibt Entwürfe (BIP-360, BIP-361), aber kein beschlossenes Verfahren und keinen Termin."
+      },
+      {
+        "aspect": "established",
+        "value": 5,
+        "why": "Ältester und größter Coin, bei praktisch jeder Börse zu haben."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Was BIP-360 ändert und was nicht",
+        "url": "https://www.tradingview.com/news/cointelegraph:01f09357a094b:0-bitcoin-s-quantum-upgrade-path-what-bip-360-changes-and-what-it-does-not/"
+      },
+      {
+        "title": "Mining-Pools und ihre Anteile",
+        "url": "https://www.spark.money/research/bitcoin-mining-centralization-pool-risks"
+      },
+      {
+        "title": "Bitcoin.org",
+        "url": "https://bitcoin.org/de/"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "XRP",
+    "id": "ripple",
+    "name": "XRP",
+    "aliases": [],
+    "group": "money",
+    "since": 2012,
+    "summary": "Schnelle, günstige Zahlungen zwischen Währungen, vorangetrieben von der Firma Ripple.",
+    "what": "Überweisungen in wenigen Sekunden für Bruchteile eines Cents. Eine Handelsbörse ist direkt eingebaut, dazu kommen Stablecoins wie RLUSD und eigene Token.",
+    "who": "Gegründet von Jed McCaleb, Chris Larsen und David Schwartz. Die Firma Ripple entwickelt mit und hält rund 31 % aller XRP in einem Treuhandkonto, aus dem sie monatlich verkauft oder wieder einsperrt.",
+    "vision": "Ein gemeinsames Netz für Banken und Zahlungsdienste, in dem XRP als Brücke zwischen zwei Währungen dient.",
+    "world": "Auslandsüberweisungen könnten Sekunden statt Tage dauern und fast nichts kosten.",
+    "now": "Seit über zehn Jahren unter den größten Coins, mit Börsenfonds in den USA. Der Stablecoin RLUSD liegt aber überwiegend auf Ethereum, nur rund ein Fünftel auf dem XRP Ledger.",
+    "next": "Ripple will das Netz 2027 quantensicher machen und Kredite direkt im Netz anbieten. Offen ist, ob Banken dafür wirklich XRP brauchen oder nur Stablecoins.",
+    "improve": "Mehr unabhängige Betreiber und ein klarer Grund, warum wachsender Zahlungsverkehr auch XRP mehr wert macht.",
+    "strengths": [
+      "Endgültig in 3 bis 5 Sekunden, kaum Gebühren",
+      "Seit 2012 in Betrieb und breit handelbar",
+      "Ripple baut mit viel Geld Partnerschaften auf"
+    ],
+    "risks": [
+      "Ripple hält einen sehr großen Teil aller XRP",
+      "Banken können Ripples Dienste auch ohne XRP nutzen",
+      "Der US-Verwahrer DTCC setzt bei Wertpapieren auf andere Netze"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 3,
+        "why": "Wird für Zahlungen und Handel genutzt; wie viel davon echte Bankzahlungen sind, ist schwer zu belegen."
+      },
+      {
+        "aspect": "economy",
+        "value": 2,
+        "why": "Gebühren werden vernichtet, sind aber winzig. Ripple gibt monatlich weitere XRP frei."
+      },
+      {
+        "aspect": "speed",
+        "value": 4,
+        "why": "Zahlungen sind nach 3 bis 5 Sekunden endgültig."
+      },
+      {
+        "aspect": "security",
+        "value": 3,
+        "why": "Die meisten Betreiber folgen einer empfohlenen Liste von wenigen Dutzend Prüfern."
+      },
+      {
+        "aspect": "uptime",
+        "value": 3,
+        "why": "Im Februar 2025 stand das Netz rund eine Stunde, Guthaben gingen nicht verloren."
+      },
+      {
+        "aspect": "quantum",
+        "value": 2,
+        "why": "Umstieg von 2028 auf 2027 vorgezogen, erster Code bis Ende März 2027 angekündigt."
+      },
+      {
+        "aspect": "established",
+        "value": 5,
+        "why": "Seit über zehn Jahren unter den größten Coins, mit Börsenfonds in den USA."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Ripple zieht den Quantenschutz vor",
+        "url": "https://cryptoslate.com/ripple-brings-forward-xrps-quantum-security-plans-by-a-year/"
+      },
+      {
+        "title": "Stillstand im Februar 2025",
+        "url": "https://www.theblock.co/post/338980/xrp-ledger-halt"
+      },
+      {
+        "title": "Bestände bei Ripple, Börsen und Fonds",
+        "url": "https://xrp-insights.com/news/xrp-supply-report-2026-12-26"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "XLM",
+    "id": "stellar",
+    "name": "Stellar",
+    "aliases": [],
+    "group": "money",
+    "since": 2014,
+    "summary": "Netz für günstige Auslandszahlungen und digitale Abbilder von Dollar, Euro und Wertpapieren.",
+    "what": "Geld in Sekunden in eine andere Währung senden; Guthaben in Dollar oder Euro werden dabei als Token abgebildet. Seit 2024 laufen auch Programme (Soroban).",
+    "who": "Mitgegründet von Jed McCaleb nach dem Abschied von Ripple. Die gemeinnützige Stellar Development Foundation entwickelt das Netz und hält einen großen Bestand XLM.",
+    "vision": "Gleicher Zugang zu Finanzdiensten für alle, auch ohne Bankkonto.",
+    "world": "Hilfsorganisationen und Zahlungsdienste können Geld direkt auszahlen, auch dort, wo es kaum Banken gibt.",
+    "now": "Partner wie MoneyGram, dazu rund 4 bis 5 Mrd. $ an digital abgebildeten Vermögenswerten. Der US-Verwahrer DTCC plant Wertpapiere auf Stellar.",
+    "next": "Die ersten DTCC-Wertpapiere sollen in der ersten Hälfte 2027 kommen. Wichtig wird, ob davon auch XLM selbst etwas hat.",
+    "improve": "Eine stärkere Verbindung zwischen der Nutzung des Netzes und dem Wert von XLM.",
+    "strengths": [
+      "Günstig und nach rund 5 Sekunden endgültig",
+      "Echte Partner bei Zahlungen und Wertpapieren",
+      "Quantensichere Konten sind terminiert"
+    ],
+    "risks": [
+      "Für die Nutzung braucht man nur winzige Mengen XLM",
+      "Starke Abhängigkeit von der Stiftung",
+      "Viele Konkurrenten bei Wertpapieren und Stablecoins"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 3,
+        "why": "Zahlungen, Stablecoins und 4 bis 5 Mrd. $ an abgebildeten Vermögenswerten."
+      },
+      {
+        "aspect": "economy",
+        "value": 2,
+        "why": "Gebühren sind verschwindend klein; wachsende Nutzung schafft kaum Nachfrage nach XLM."
+      },
+      {
+        "aspect": "speed",
+        "value": 4,
+        "why": "Zahlungen sind nach rund 5 Sekunden endgültig."
+      },
+      {
+        "aspect": "security",
+        "value": 3,
+        "why": "Wenige Dutzend wichtige Prüfer, ein Teil davon von der Stiftung."
+      },
+      {
+        "aspect": "uptime",
+        "value": 4,
+        "why": "Ein bekannter Stillstand: 67 Minuten im Mai 2019."
+      },
+      {
+        "aspect": "quantum",
+        "value": 3,
+        "why": "Programme können quantensichere Unterschriften schon prüfen; normale Konten folgen im 1. Quartal 2027."
+      },
+      {
+        "aspect": "established",
+        "value": 4,
+        "why": "Seit 2014 am Markt, bei allen großen Börsen handelbar."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Stillstand vom Mai 2019 (Stellar)",
+        "url": "https://stellar.org/blog/developers/may-15th-network-halt"
+      },
+      {
+        "title": "Wachstum der abgebildeten Vermögenswerte",
+        "url": "https://247wallst.com/investing/cryptocurrency/2026/11/12/stellars-tokenized-assets-grew-6-times-to-5-billion-could-xlm-outperform-xrp-by-2028/"
+      },
+      {
+        "title": "Quantenschutz der Netze im Vergleich",
+        "url": "https://www.kaupr.io/en/news/where-blockchains-stand-in-the-quantum-race"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "LTC",
+    "id": "litecoin",
+    "name": "Litecoin",
+    "aliases": [],
+    "group": "money",
+    "since": 2011,
+    "summary": "Eine schnellere, günstigere Schwester von Bitcoin für alltägliche Zahlungen.",
+    "what": "Senden und Bezahlen wie bei Bitcoin, aber mit Blöcken alle 2,5 Minuten. Auf Wunsch verbirgt eine Zusatzfunktion (MWEB) die Beträge.",
+    "who": "Gestartet von Charlie Lee, früher bei Google und Coinbase. Heute kümmern sich die Litecoin Foundation und wenige Freiwillige.",
+    "vision": "Das „Silber“ neben Bitcoins Gold: digitales Geld zum Ausgeben.",
+    "world": "Günstige Zahlungen ohne Bank, bei vielen Bezahldiensten bereits eingebaut.",
+    "now": "Eines der ältesten Netze, bei Bezahldiensten häufig genutzt und mit Börsenfonds in den USA.",
+    "next": "Ein Zusatznetz für Programme (LitVM) ist in Arbeit, aber noch nicht im Hauptnetz. Stablecoins nehmen Litecoin die Rolle beim Bezahlen zunehmend ab.",
+    "improve": "Mehr Entwickler und ein eigener Grund, Litecoin statt Bitcoin oder Stablecoins zu nehmen.",
+    "strengths": [
+      "Seit 2011 zuverlässig in Betrieb",
+      "Niedrige Gebühren, breite Annahme",
+      "Begrenzt auf 84 Millionen Stück"
+    ],
+    "risks": [
+      "Kaum eigene Weiterentwicklung",
+      "Stablecoins und schnellere Netze übernehmen das Bezahlen",
+      "Kein Plan gegen Quantencomputer"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 3,
+        "why": "Wird bei Bezahldiensten oft genutzt, hat sonst aber wenige Anwendungen."
+      },
+      {
+        "aspect": "economy",
+        "value": 2,
+        "why": "Keine Einnahmen; Wert nur aus Knappheit und Nachfrage."
+      },
+      {
+        "aspect": "speed",
+        "value": 2,
+        "why": "Blöcke alle 2,5 Minuten; als sicher gilt eine Zahlung meist nach rund 15 Minuten."
+      },
+      {
+        "aspect": "security",
+        "value": 4,
+        "why": "Lange bewährt, wird zusammen mit Dogecoin gesichert. Ein Fehler bei MWEB wurde 2026 behoben."
+      },
+      {
+        "aspect": "uptime",
+        "value": 5,
+        "why": "Seit 2011 kein Stillstand bekannt."
+      },
+      {
+        "aspect": "quantum",
+        "value": 1,
+        "why": "Kein Vorschlag, kein Testnetz und kein Termin (Stand November 2026)."
+      },
+      {
+        "aspect": "established",
+        "value": 4,
+        "why": "Einer der ältesten Coins, fast überall handelbar."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Quantenschutz von Litecoin",
+        "url": "https://cryptoquantum.info/chain/ltc"
+      },
+      {
+        "title": "Neuigkeiten zu Litecoin",
+        "url": "https://coinmarketcap.com/cmc-ai/litecoin/latest-updates/"
+      },
+      {
+        "title": "Litecoin (Wikipedia)",
+        "url": "https://en.wikipedia.org/wiki/Litecoin"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "BCH",
+    "id": "bitcoin-cash",
+    "name": "Bitcoin Cash",
+    "aliases": [],
+    "group": "money",
+    "since": 2017,
+    "summary": "Abspaltung von Bitcoin mit größeren Blöcken, damit Zahlungen günstig bleiben.",
+    "what": "Funktioniert wie Bitcoin, verarbeitet aber mehr Zahlungen je Block. Seit 2026 sind auch einfache Programme und quantensichere Tresore möglich.",
+    "who": "Entstanden im Streit um die Zukunft von Bitcoin. Keine Firma dahinter, sondern mehrere kleine Entwicklergruppen.",
+    "vision": "Elektronisches Bargeld für jeden Tag, so wie es im ersten Bitcoin-Papier stand.",
+    "world": "Zahlungen für Bruchteile eines Cents, auch bei kleinen Beträgen.",
+    "now": "Lange am Markt und gut handelbar, die tatsächliche Nutzung ist aber viel kleiner als bei Bitcoin.",
+    "next": "Das Netz bekommt jedes Jahr im Mai ein geplantes Update. Quantensichere Unterschriften sind vorgeschlagen, der Termin ist unklar.",
+    "improve": "Deutlich mehr Händler und Nutzer, die Bitcoin Cash wirklich zum Bezahlen nehmen.",
+    "strengths": [
+      "Sehr niedrige Gebühren",
+      "Geplante Updates jedes Jahr",
+      "Quantensichere Tresore sind bereits möglich"
+    ],
+    "risks": [
+      "Wenig genutzt im Vergleich zu Stablecoins",
+      "Viel weniger Rechenleistung als Bitcoin beim selben Verfahren",
+      "Verwechslung mit Bitcoin"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 2,
+        "why": "Einzelne Händler und Fans, insgesamt wenig Zahlungen."
+      },
+      {
+        "aspect": "economy",
+        "value": 2,
+        "why": "Keine Einnahmen; Wert aus Knappheit und Nachfrage."
+      },
+      {
+        "aspect": "speed",
+        "value": 1,
+        "why": "Ein Block etwa alle 10 Minuten wie bei Bitcoin."
+      },
+      {
+        "aspect": "security",
+        "value": 3,
+        "why": "Nur ein kleiner Teil der Rechenleistung von Bitcoin; Angriffe wären entsprechend günstiger."
+      },
+      {
+        "aspect": "uptime",
+        "value": 5,
+        "why": "Kein Stillstand bekannt."
+      },
+      {
+        "aspect": "quantum",
+        "value": 3,
+        "why": "Seit Mai 2026 freiwillige quantensichere Tresore (Quantumroot), kaum genutzt und nicht extern geprüft."
+      },
+      {
+        "aspect": "established",
+        "value": 4,
+        "why": "Seit 2017 dabei und bei allen großen Börsen handelbar."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Quantenschutz von Bitcoin Cash",
+        "url": "https://cryptoquantum.info/chain/bch"
+      },
+      {
+        "title": "Bewertung Bitcoin Cash (QRI)",
+        "url": "https://qrindex.org/projects/bitcoin-cash/"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "XMR",
+    "id": "monero",
+    "name": "Monero",
+    "aliases": [],
+    "group": "money",
+    "since": 2014,
+    "summary": "Digitales Bargeld, bei dem Absender, Empfänger und Betrag verborgen bleiben.",
+    "what": "Zahlungen, die Fremde nicht nachverfolgen können. Der Schutz ist immer an und nicht nur eine Option.",
+    "who": "Eine offene Gemeinschaft, viele davon ohne Klarnamen. Es gab keinen Vorverkauf und es gibt keine Firma, bezahlt wird aus Spenden.",
+    "vision": "Privatsphäre beim Bezahlen als Normalfall, so wie bei Bargeld.",
+    "world": "Schützt Menschen, deren Zahlungen niemanden etwas angehen, etwa vor Überwachung. Dieselbe Eigenschaft nutzen auch Kriminelle.",
+    "now": "Der bekannteste Coin für Privatsphäre mit treuer Gemeinschaft, aber von vielen Börsen in der EU entfernt.",
+    "next": "Ein großes Update (FCMP++) soll den Schutz deutlich verbessern, läuft bisher aber nur in einem Testnetz. In der EU sind ab Juli 2027 anonyme Coins bei Anbietern nicht mehr erlaubt.",
+    "improve": "Besserer Schutz vor Angriffen einzelner großer Miner und verlässliche Wege, Monero legal zu tauschen.",
+    "strengths": [
+      "Privatsphäre ist immer an",
+      "Keine Firma, kein Vorverkauf",
+      "Wird wirklich zum Bezahlen benutzt"
+    ],
+    "risks": [
+      "Regeln in der EU und Rückzug vieler Börsen",
+      "2025 schrieb ein einzelner Pool 18 Blöcke nachträglich um",
+      "Wenig Geld für die Entwicklung"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 3,
+        "why": "Echte Nutzung als privates Zahlungsmittel, aber in einer Nische."
+      },
+      {
+        "aspect": "economy",
+        "value": 2,
+        "why": "Keine Einnahmen; dauerhaft kommen kleine Mengen neuer Coins dazu."
+      },
+      {
+        "aspect": "speed",
+        "value": 2,
+        "why": "Blöcke alle 2 Minuten, Guthaben sind nach rund 20 Minuten wieder nutzbar."
+      },
+      {
+        "aspect": "security",
+        "value": 3,
+        "why": "Im September 2025 machte der Pool Qubic 18 Blöcke rückgängig, rund 118 Zahlungen wurden ungültig."
+      },
+      {
+        "aspect": "uptime",
+        "value": 4,
+        "why": "Kein Stillstand bekannt, aber 2025 nachträglich geänderte Blöcke."
+      },
+      {
+        "aspect": "quantum",
+        "value": null,
+        "why": "Nicht eingestuft: Dazu liegt keine belastbare Quelle vor."
+      },
+      {
+        "aspect": "established",
+        "value": 4,
+        "why": "Seit 2014 führend bei Privatsphäre, doch immer schwerer zu kaufen."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Umschreiben von 18 Blöcken (CoinDesk)",
+        "url": "https://www.coindesk.com/web3/2025/09/15/monero-suffers-deepest-ever-blockchain-reorganization-invalidating-118-transactions"
+      },
+      {
+        "title": "Stand des Updates FCMP++",
+        "url": "https://hiddenswap.com/monero-fcmp-upgrade"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "ZEC",
+    "id": "zcash",
+    "name": "Zcash",
+    "aliases": [],
+    "group": "money",
+    "since": 2016,
+    "summary": "Knapp wie Bitcoin, mit der Möglichkeit, Zahlungen vollständig zu verbergen.",
+    "what": "Wer möchte, sendet verschlüsselt: Das Netz prüft die Zahlung, ohne Betrag und Beteiligte zu sehen (Zero-Knowledge-Beweise). Offene Zahlungen gehen auch.",
+    "who": "Entwickelt von Kryptografen um Zooko Wilcox, heute von mehreren Teams und der Zcash Foundation gepflegt.",
+    "vision": "Finanzielle Privatsphäre für alle, mit der Möglichkeit, bei Bedarf Einblick zu geben.",
+    "world": "Privatsphäre, die sich mit Prüfungen verträgt: Wer will, kann einem Prüfer gezielt Einsicht geben.",
+    "now": "Nach Jahren im Schatten 2025 und 2026 stark gefragt. Rund ein Viertel bis ein Drittel aller Coins liegt im verschlüsselten Bereich.",
+    "next": "Geplant sind mehr Zahlungen je Sekunde (Projekt Tachyon) und ein Rettungsweg gegen Quantencomputer. Offen ist, wie Behörden mit Privatsphäre umgehen.",
+    "improve": "Verschlüsselung sollte der Normalfall sein, und die Entwicklung sollte nicht an wenigen Teams hängen.",
+    "strengths": [
+      "Technisch sehr starke Privatsphäre",
+      "Obergrenze von 21 Millionen wie bei Bitcoin",
+      "Einsicht für Prüfer möglich"
+    ],
+    "risks": [
+      "Strengere Regeln für private Coins, besonders in der EU",
+      "Fehler in der Kryptografie wären schwer zu bemerken; 2026 wurde einer behoben",
+      "Kurs schwankt extrem"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 3,
+        "why": "Ein wachsender Teil der Coins liegt verschlüsselt, der Rest wird vor allem gehandelt."
+      },
+      {
+        "aspect": "economy",
+        "value": 2,
+        "why": "Keine Einnahmen für Halter; Wert aus Knappheit und Nachfrage."
+      },
+      {
+        "aspect": "speed",
+        "value": 2,
+        "why": "Blöcke alle 75 Sekunden, sicher nach einigen Minuten."
+      },
+      {
+        "aspect": "security",
+        "value": 3,
+        "why": "Hochmoderne, aber sehr komplexe Kryptografie. 2026 musste ein Fehler im Bereich Orchard behoben werden."
+      },
+      {
+        "aspect": "uptime",
+        "value": 5,
+        "why": "Seit 2016 kein Stillstand bekannt."
+      },
+      {
+        "aspect": "quantum",
+        "value": 2,
+        "why": "Ein Rettungsweg für Guthaben ist vorbereitet; quantensicher ist das Netz damit noch nicht."
+      },
+      {
+        "aspect": "established",
+        "value": 4,
+        "why": "Seit 2016 am Markt und wieder unter den größeren Coins."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Update Ironwood nach dem Orchard-Fehler",
+        "url": "https://crypto.news/zcash-sets-ironwood-upgrade-for-july-28-after-orchard-bug/"
+      },
+      {
+        "title": "Tachyon und Quantenschutz (CoinDesk)",
+        "url": "https://www.coindesk.com/research/building-the-zcash-machine-tachyon-and-quantum-readiness"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "KAS",
+    "id": "kaspa",
+    "name": "Kaspa",
+    "aliases": [],
+    "group": "money",
+    "since": 2021,
+    "summary": "Will so sicher wie Bitcoin sein, aber mit zehn Blöcken pro Sekunde.",
+    "what": "Zahlungen, die nach etwa zehn Sekunden als sicher gelten, obwohl das Netz wie Bitcoin über Rechenleistung gesichert wird. Möglich macht das eine neue Anordnung der Blöcke.",
+    "who": "Entstanden aus der Forschung von Yonatan Sompolinsky, gestartet von der Firma DAGLabs. Heute trägt eine Gemeinschaft die Entwicklung, es gab keinen Vorverkauf.",
+    "vision": "Digitales Geld, das schnell und zugleich so unabhängig ist wie Bitcoin.",
+    "world": "Zeigt, dass sich ein Netz auf Basis von Rechenleistung auch für schnelle Zahlungen eignet.",
+    "now": "Technisch angesehen und mit engagierter Gemeinschaft, aber mit wenigen Anwendungen. An den größten Börsen teils nicht handelbar.",
+    "next": "Seit Mitte 2026 sind einfache Programme möglich (Update Toccata). Jetzt müsste daraus echte Nutzung entstehen.",
+    "improve": "Mehr Anwendungen, mehr Börsen und ein Plan gegen Quantencomputer.",
+    "strengths": [
+      "Zehn Blöcke pro Sekunde trotz Mining",
+      "Fairer Start ohne Vorverkauf",
+      "Fast alle Coins sind schon im Umlauf"
+    ],
+    "risks": [
+      "Kaum Anwendungen außer Senden und Handeln",
+      "Die Belohnung der Miner sinkt schnell",
+      "Adressen zeigen den Schlüssel und sind damit für Quantencomputer angreifbar"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 2,
+        "why": "Wird vor allem gehandelt und geschürft; wenige Anwendungen."
+      },
+      {
+        "aspect": "economy",
+        "value": 2,
+        "why": "Keine nennenswerten Einnahmen; dafür kommen kaum noch neue Coins hinzu."
+      },
+      {
+        "aspect": "speed",
+        "value": 4,
+        "why": "Zehn Blöcke pro Sekunde, als sicher gilt eine Zahlung nach rund 10 Sekunden."
+      },
+      {
+        "aspect": "security",
+        "value": 3,
+        "why": "Durch Rechenleistung gesichert, aber jung und mit viel weniger Leistung als Bitcoin."
+      },
+      {
+        "aspect": "uptime",
+        "value": 4,
+        "why": "Kein Stillstand wegen Überlastung bekannt (Angabe der Gemeinschaft)."
+      },
+      {
+        "aspect": "quantum",
+        "value": 1,
+        "why": "Nur ein offener Vorschlag (KIP-22), nichts beschlossen."
+      },
+      {
+        "aspect": "established",
+        "value": 2,
+        "why": "Mittelgroß und noch jung."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Update auf zehn Blöcke pro Sekunde",
+        "url": "https://www.kaspalytics.com/learn/upgrades/crescendo"
+      },
+      {
+        "title": "Ist Kaspa quantensicher?",
+        "url": "https://qdaycountdown.com/crypto/is-kaspa-quantum-safe/"
+      },
+      {
+        "title": "Überblick zu Kaspa",
+        "url": "https://yifi.io/blog/crypto-guide/kaspa-kas-fast-proof-of-work"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "QRL",
+    "id": "quantum-resistant-ledger",
+    "name": "Quantum Resistant Ledger",
+    "aliases": [],
+    "group": "money",
+    "since": 2018,
+    "summary": "Von Beginn an gegen Quantencomputer gebaut, dafür klein und wenig genutzt.",
+    "what": "Senden und Aufbewahren mit Unterschriften (XMSS), die nach heutigem Wissen auch Quantencomputer nicht fälschen können. Programme sollen erst mit Version 2 kommen.",
+    "who": "Gegründet von Peter Waterland, weitergeführt von der QRL Foundation in der Schweiz mit einem kleinen Team.",
+    "vision": "Eine sichere Zuflucht für den Tag, an dem Quantencomputer heutige Verschlüsselung brechen.",
+    "world": "Beweist seit Jahren im echten Betrieb, dass quantensichere Zahlungen möglich sind.",
+    "now": "Klein und nur an wenigen Börsen handelbar. Bekannt vor allem unter Menschen, die sich mit dem Thema beschäftigen.",
+    "next": "QRL 2.0 soll Staking und Programme bringen und läuft im Testnetz, ein Termin fehlt. Rüsten die großen Netze rechtzeitig nach, schwindet der Vorsprung.",
+    "improve": "Echte Anwendungen, mehr Börsen und ein fester Termin für Version 2.",
+    "strengths": [
+      "Seit 2018 quantensicher im Hauptnetz",
+      "Verfahren von der US-Behörde NIST anerkannt",
+      "Klares Alleinstellungsmerkmal"
+    ],
+    "risks": [
+      "Große Netze ziehen beim Quantenschutz nach",
+      "Sehr kleines Netz und wenig Handel",
+      "Adressen lassen sich nur begrenzt oft verwenden"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 1,
+        "why": "Kaum Anwendungen außer Halten und Senden."
+      },
+      {
+        "aspect": "economy",
+        "value": 1,
+        "why": "Keine nennenswerten Einnahmen."
+      },
+      {
+        "aspect": "speed",
+        "value": 2,
+        "why": "Ein Block pro Minute."
+      },
+      {
+        "aspect": "security",
+        "value": 2,
+        "why": "Bewährtes Verfahren, aber ein kleines Netz mit wenig Rechenleistung."
+      },
+      {
+        "aspect": "uptime",
+        "value": null,
+        "why": "Nicht eingestuft: Dazu liegt keine belastbare Quelle vor."
+      },
+      {
+        "aspect": "quantum",
+        "value": 5,
+        "why": "Seit dem Start 2018 mit quantensicheren Unterschriften (XMSS)."
+      },
+      {
+        "aspect": "established",
+        "value": 2,
+        "why": "Lange dabei, aber klein geblieben."
+      }
+    ],
+    "sources": [
+      {
+        "title": "QRL 2.0",
+        "url": "https://www.theqrl.org/2/"
+      },
+      {
+        "title": "Acht Jahre QRL",
+        "url": "https://www.theqrl.org/blog/celebrating-8-years/"
+      }
+    ],
+    "asOf": "2026-12-27"
+  }
+]

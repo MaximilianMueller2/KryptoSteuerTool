@@ -63,6 +63,16 @@ export const routes: Routes = [
     title: 'Prognose – Krypto-Steuer',
   },
   {
+    path: 'markt/coins',
+    loadComponent: () => import('./pages/coins/coins-page/coins-page').then((m) => m.CoinsPage),
+    title: 'Coins – Krypto-Steuer',
+  },
+  {
+    path: 'markt/coins/:symbol',
+    loadComponent: () => import('./pages/coins/coin-page/coin-page').then((m) => m.CoinPage),
+    title: 'Coin-Steckbrief – Krypto-Steuer',
+  },
+  {
     path: 'status',
     loadComponent: () => import('./pages/health/health-page').then((m) => m.HealthPage),
     title: 'Status – Krypto-Steuer',

@@ -391,6 +391,7 @@ public static class MarketSourceExtensions
         services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), "ivv", 239726, "https://www.ishares.com/us/products/239726/", MarketIds.LargeCapEtf));
         services.AddScoped<IMarketSource>(sp => new FredNasdaqMonthly(Client(sp, "market-fred")));
         services.AddScoped<ITreasurySource>(sp => new CoinGeckoTreasuries(Client(sp, "market-coingecko")));
+        services.AddSingleton<KryptoSteuer.Application.Coins.ICoinFactSource, CoinGeckoFacts>();
         services.AddScoped<INewsSource>(sp => new GdeltNews(Client(sp, "market-gdelt")));
         return services;
     }
