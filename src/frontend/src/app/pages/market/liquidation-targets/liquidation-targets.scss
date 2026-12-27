@@ -1,0 +1,16 @@
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 12px 0; }
+article { padding: 14px 16px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 12px; }
+article.first { border: 2px solid var(--mat-sys-primary); padding: 13px 15px; }
+h3 { margin: 0; font: var(--mat-sys-title-small); }
+.key { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 3px; }
+.short { background: var(--ks-high); }
+.long { background: var(--ks-low); }
+.price { margin: 4px 0 8px; }
+.price strong { font: var(--mat-sys-title-large); }
+ul { list-style: none; margin: 0; padding: 0; }
+li { display: grid; grid-template-columns: 58px 1fr 48px; align-items: center; gap: 10px; padding: 5px 0; }
+li strong { text-align: right; font-variant-numeric: tabular-nums; }
+.track { position: relative; height: 12px; border-radius: 4px; background: var(--mat-sys-surface-container-highest); }
+.bar { position: absolute; inset: 0 auto 0 0; border-radius: 4px; }
+.usual { position: absolute; top: -3px; width: 2px; height: 18px; background: var(--mat-sys-on-surface); }
+.more p { max-width: 90ch; }
