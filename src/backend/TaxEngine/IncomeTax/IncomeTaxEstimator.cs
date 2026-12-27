@@ -40,6 +40,13 @@ public sealed record IncomeTaxInput
     public decimal HealthEmployee { get; init; }
     public decimal CareEmployee { get; init; }
     public decimal UnemploymentEmployee { get; init; }
+    /// <summary>Arbeitgeberanteil zur Rentenversicherung; <c>null</c> = gleich hoch wie der eigene.</summary>
+    public decimal? PensionEmployer { get; init; }
+    /// <summary>Steuerfreie Zuschüsse des Arbeitgebers zur gesetzlichen Kranken- und Pflegeversicherung freiwillig Versicherter.</summary>
+    public decimal HealthSubsidy { get; init; }
+    public decimal CareSubsidy { get; init; }
+    /// <summary>Steuerfreie Lohnersatzleistungen mit Progressionsvorbehalt (§ 32b EStG), z. B. Kurzarbeitergeld.</summary>
+    public decimal WageReplacement { get; init; }
 
     /// <summary>Tatsächliche Werbungskosten aus dem Job ohne Gewerkschaftsbeiträge.</summary>
     public decimal WorkExpenses { get; init; }
@@ -69,7 +76,7 @@ public sealed record IncomeTaxEstimate(
     decimal IncomeTax, decimal CapitalTax, decimal Solidarity, decimal ChurchTax, decimal Withheld, decimal Refund, decimal RefundWithoutTariff);
 
 /// <summary>
-/// Schätzt Einkommensteuer, Soli und Kirchensteuer einer einzeln veranlagten Person. Nicht enthalten: Kinder, Ehegattensplitting, Progressionsvorbehalt,
+/// Schätzt Einkommensteuer, Soli und Kirchensteuer einer einzeln veranlagten Person. Nicht enthalten: Kinder, Ehegattensplitting,
 /// weitere Einkunftsarten und Verlustvorträge bei Kapitalerträgen. Maßgeblich ist allein der Steuerbescheid.
 /// </summary>
 public static class IncomeTaxEstimator
@@ -85,9 +92,11 @@ public static class IncomeTaxEstimator
         var employment = i.GrossWage - work;
 
         // Vorsorge (§ 10 EStG): Rente voll bis zum Höchstbetrag, Krankenversicherung ohne 4 % für das Krankengeld, übrige nur bis 1.900 EUR.
-        var pension = Math.Max(0m, Math.Min(2m * i.PensionEmployee, rules.PensionCap) - i.PensionEmployee);
-        var basicHealth = (i.HealthEmployee * 0.96m) + i.CareEmployee;
-        var health = Math.Max(basicHealth, Math.Min(rules.OtherProvisionsCap, basicHealth + (i.HealthEmployee * 0.04m) + i.UnemploymentEmployee));
+        var employer = i.PensionEmployer ?? i.PensionEmployee;
+        var pension = Math.Max(0m, Math.Min(i.PensionEmployee + employer, rules.PensionCap) - employer);
+        var ownHealth = Math.Max(0m, i.HealthEmployee - i.HealthSubsidy);
+        var basicHealth = (ownHealth * 0.96m) + Math.Max(0m, i.CareEmployee - i.CareSubsidy);
+        var health = Math.Max(basicHealth, Math.Min(rules.OtherProvisionsCap, basicHealth + (ownHealth * 0.04m) + i.UnemploymentEmployee));
         var provisions = pension + health;
 
         // Härteausgleich (§ 46 Abs. 3 und 5 EStG, § 70 EStDV): Nebeneinkünfte bis 410 EUR frei, bis 820 EUR gemildert.
@@ -114,10 +123,15 @@ public static class IncomeTaxEstimator
 
         var reliefs = Math.Min(i.CraftsmenLabour * 0.20m, 1200m) + Math.Min(i.HouseholdServices * 0.20m, 4000m);
 
+        // Progressionsvorbehalt (§ 32b EStG): Steuersatz aus Einkommen samt Lohnersatz, angewendet nur auf das Einkommen. Der Pauschbetrag mindert die
+        // Leistung, soweit ihn der Lohn nicht ausgeschöpft hat.
+        var replacement = Math.Max(0m, i.WageReplacement - (usesAllowance ? rules.WorkAllowance - Math.Min(rules.WorkAllowance, Math.Max(0m, i.GrossWage)) : 0m));
+        decimal Tariff(decimal income) => rules.Tax(income, replacement);
+
         // Variante 1: Abgeltungsteuer (§ 32d Abs. 1 EStG, mit Ermäßigung bei Kirchensteuer). Variante 2: Günstigerprüfung zum Tarif.
         var flat = IncomeTaxRules.Cent(Math.Max(0m, (capital - (4m * c.CreditableForeignTax)) / (4m + i.ChurchTaxRate)));
-        var separate = Assess(rules, i.ChurchTaxRate, Math.Max(0m, Math.Floor(rules.Tax(taxable) - reliefs)), flat);
-        var together = Assess(rules, i.ChurchTaxRate, Math.Max(0m, Math.Floor(rules.Tax(taxable + capital) - c.CreditableForeignTax - reliefs)), 0m);
+        var separate = Assess(rules, i.ChurchTaxRate, Math.Max(0m, Math.Floor(Tariff(taxable) - reliefs)), flat);
+        var together = Assess(rules, i.ChurchTaxRate, Math.Max(0m, Math.Floor(Tariff(taxable + capital) - c.CreditableForeignTax - reliefs)), 0m);
         var useTariff = capital > 0m && together.Total < separate.Total;
         var best = useTariff ? together : separate;
 

@@ -1,6 +1,6 @@
-import { ReturnArea, ReturnInputs } from '../../core/api/models';
+import { ReturnArea, ReturnInputs, WageField } from '../../core/api/models';
 
-export type InputKey = Exclude<keyof ReturnInputs, 'commuteByCar'>;
+export type InputKey = Exclude<keyof ReturnInputs, 'commuteByCar' | 'monthsWithoutJob'>;
 
 export interface InputField {
   key: InputKey;
@@ -33,8 +33,8 @@ export const AREA_ORDER = Object.keys(AREAS) as ReturnArea[];
 export const GROUPS: InputGroup[] = [
   {
     area: 'Employment',
-    title: 'Lohnsteuerbescheinigung',
-    lead: 'Dein Arbeitgeber schickt sie dir zum Jahreswechsel. Die Nummern stehen links auf dem Ausdruck.',
+    title: 'Lohn, Steuern und Versicherungen',
+    lead: 'Füllt sich aus deinen Belegen. Ohne Upload: Die Nummern stehen links auf der Lohnsteuerbescheinigung.',
     fields: [
       { key: 'grossWage', label: 'Bruttolohn', hint: 'Nr. 3' },
       { key: 'wageTax', label: 'Lohnsteuer', hint: 'Nr. 4' },
@@ -58,6 +58,19 @@ export const GROUPS: InputGroup[] = [
       { key: 'training', label: 'Fortbildung' },
       { key: 'unionFees', label: 'Gewerkschaftsbeitrag' },
       { key: 'otherWorkExpenses', label: 'Weitere Kosten', hint: 'Bewerbungen, Dienstreisen, beruflicher Umzug' },
+    ],
+  },
+  {
+    area: 'Employment',
+    title: 'Seltene Beträge auf der Lohnsteuerbescheinigung',
+    lead: 'Nur, wenn dort etwas steht.',
+    fields: [
+      { key: 'pensionEmployer', label: 'Rente, Arbeitgeberanteil', hint: 'Nr. 22; leer heißt: so viel wie dein Anteil' },
+      { key: 'wageReplacement', label: 'Kurzarbeitergeld', hint: 'Nr. 15, auch Zuschuss zum Mutterschaftsgeld' },
+      { key: 'commuteTaxFree', label: 'Fahrtkostenzuschuss, steuerfrei', hint: 'Nr. 17' },
+      { key: 'commuteFlatTaxed', label: 'Fahrtkostenzuschuss, pauschal', hint: 'Nr. 18' },
+      { key: 'healthSubsidy', label: 'Zuschuss Krankenversicherung', hint: 'Nr. 24 a' },
+      { key: 'careSubsidy', label: 'Zuschuss Pflegeversicherung', hint: 'Nr. 24 c' },
     ],
   },
   {
@@ -135,3 +148,23 @@ export const RELIGIONS: [string, string][] = [
 export const MARITAL: [string, string][] = [
   ['single', 'Ledig'], ['married', 'Verheiratet oder verpartnert'], ['separated', 'Dauernd getrennt lebend'], ['divorced', 'Geschieden'], ['widowed', 'Verwitwet'],
 ];
+
+export const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+
+/** „Januar bis März und Mai“. */
+export function monthList(months: readonly number[]): string {
+  const spans: [number, number][] = [];
+  for (const m of months) {
+    const last = spans.at(-1);
+    if (last && last[1] === m - 1) last[1] = m;
+    else spans.push([m, m]);
+  }
+  const names = spans.flatMap(([a, b]) => (b - a >= 2 ? [`${MONTHS[a - 1]} bis ${MONTHS[b - 1]}`] : a === b ? [MONTHS[a - 1]] : [MONTHS[a - 1], MONTHS[b - 1]]));
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} und ${names.at(-1)}`;
+}
+
+/** Felder der Lohnbelege heißen wie die Angaben, nur mit großem Anfangsbuchstaben. */
+export const wageField = (key: InputKey): WageField => (key[0].toUpperCase() + key.slice(1)) as WageField;
+
+/** Beträge, die auf jeder Abrechnung und Bescheinigung stehen. */
+export const WAGE_FIELDS: InputField[] = GROUPS[0].fields.map(({ key, label }) => ({ key, label, signed: true }));

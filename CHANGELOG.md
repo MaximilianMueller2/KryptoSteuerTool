@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Lohn aus deinen Belegen:** Gehaltsabrechnungen und Lohnsteuerbescheinigungen (PDF oder ZIP) in der Steuererklärung hochladen; Lohn, Steuern und Versicherungsbeiträge füllen sich selbst. Zwölf Monate auf einen Blick zeigen, was noch fehlt.
+  Gelesen wird auf dem eigenen Rechner, gespeichert verschlüsselt. Jede Abrechnung wird gegengerechnet (Brutto minus Abzüge gleich Netto), Unklares wird gemeldet statt geraten, jeder Betrag lässt sich berichtigen. Kurzarbeitergeld,
+  Fahrtkostenzuschüsse und Zuschüsse zur Versicherung gehen in Schätzung und ELSTER-Zeilen ein. Neu: `/api/tax-returns/{id}/wage-documents`, `wages` in `GET /api/tax-returns/{id}`, Migration `WageDocuments`.
 - **Signale** in der Prognose (nur Bitcoin): fünf Boden- und drei Top-Signale als Checkliste, je mit dem früheren Ergebnis nach einem Jahr, dazu „Fließt Geld in Altcoins?“. Der Überblick nennt den Stand in einer Zeile. Gut 60 Kennzahlen wurden dafür
   zurückgerechnet; die Signale gehen als neunter Einfluss in die Spannen ein, die Altcoin Rotation nicht, weil sich ihre Wirkung umgekehrt hat. Neu: `signals` in `GET /api/forecast/BTC`.
 - **Coins unter der Lupe** (Markt → „Coins“): Steckbriefe zu 43 Coins, von Bitcoin bis zu jungen Projekten. Je Coin auf einen Blick: Einstufung in sieben Punkten mit Begründung, Stärken, Risiken und aktuelle Zahlen; dazu was er kann, wer dahintersteckt,

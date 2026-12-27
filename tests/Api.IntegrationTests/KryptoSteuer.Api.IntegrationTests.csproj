@@ -15,6 +15,7 @@
 
   <!-- Gemeinsame Beispieldateien aus tests/fixtures. -->
   <ItemGroup>
+    <Compile Include="..\Importers.Tests\TaxReturns\Wages\WagePdf.cs" Link="WagePdf.cs" />
     <None Include="..\fixtures\**\*" Link="fixtures\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -11,11 +11,12 @@
 }
 
 @if (view(); as v) {
-  <section class="result" [class.pay]="(v.estimate?.refund ?? 0) < 0" [class.none]="!v.estimate" data-testid="estimate" aria-live="polite">
+  <section class="result" [class.pay]="(v.estimate?.refund ?? 0) < 0" [class.none]="!v.estimate || preliminary()" data-testid="estimate" aria-live="polite">
     @if (v.estimate; as e) {
       <div class="grow">
         <span>{{ e.refund < 0 ? 'Voraussichtliche Nachzahlung' : 'Voraussichtliche Erstattung' }}</span>
         <strong>{{ abs(e.refund) | number: '1.0-0' }} €</strong>
+        @if (preliminary()) { <span class="muted" data-testid="preliminary" i18n="@@return.preliminary">Zwischenstand, es fehlen noch Monate</span> }
       </div>
     } @else {
       <span class="grow">{{ v.estimateNote }}</span>
@@ -33,7 +34,10 @@
     </mat-step>
 
     <mat-step i18n-label="@@return.s2" label="Angaben">
-      <ks-return-inputs [groups]="groups()" [values]="inputs()" (changed)="change($event)" />
+      @if (hasJob()) {
+        <ks-wage-documents [returnId]="v.id" [year]="v.year" [wages]="v.wages" [without]="inputs().monthsWithoutJob ?? []" (withoutChange)="change({ monthsWithoutJob: $event })" (updated)="view.set($event)" />
+      }
+      <ks-return-inputs [groups]="groups()" [values]="inputs()" [wages]="v.wages" (changed)="change($event)" />
       <div class="nav">
         <button matButton matStepperPrevious i18n="@@return.prev">Zurück</button>
         <button matButton="filled" matStepperNext data-testid="next-2" i18n="@@return.next2">Weiter</button>

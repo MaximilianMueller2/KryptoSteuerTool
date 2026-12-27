@@ -60,6 +60,7 @@ public static class ElsterForms
         f.Cents("6", "Lohnsteuer", i.WageTax, Known);
         f.Cents("7", "Solidaritätszuschlag", i.WageSoli, Known);
         f.Cents("8", "Kirchensteuer", i.WageChurchTax, Known);
+        f.Down("20", "Kurzarbeitergeld und ähnliche Leistungen", i.WageReplacement, "Nr. 15 der Lohnsteuerbescheinigung. " + Known);
 
         var e = ReturnEstimate.WorkExpenses(year, i);
         var rules = IncomeTaxRules.For(year);
@@ -70,6 +71,12 @@ public static class ElsterForms
             f.Number("27", "Weg zur Arbeit: Arbeitstage", i.CommuteDays, "Adresse der Arbeitsstätte dort eintragen; das Finanzamt berechnet die Pauschale.");
             f.Number("27", "Weg zur Arbeit: Entfernung in km (einfach)", i.CommuteKilometres);
             f.Number("27", i.CommuteByCar ? "davon mit eigenem oder überlassenem Pkw (km)" : "davon mit Bus, Bahn, Fahrrad oder zu Fuß (km)", i.CommuteKilometres);
+        }
+
+        if (needed)
+        {
+            f.Up("51", "Fahrtkostenzuschuss, steuerfrei ersetzt", i.CommuteTaxFree, "Nr. 17 der Lohnsteuerbescheinigung, linkes Feld. " + Known);
+            f.Up("51", "Fahrtkostenzuschuss, pauschal besteuert", i.CommuteFlatTaxed, "Nr. 18 der Lohnsteuerbescheinigung, rechtes Feld. " + Known);
         }
 
         if (needed || unionOnTop) f.Up("53", "Beiträge zu Berufsverbänden (Gewerkschaft)", i.UnionFees);
@@ -90,9 +97,12 @@ public static class ElsterForms
         const string Known = "Aus der Lohnsteuerbescheinigung; steht meist schon beim Finanzamt.";
         var f = new Lines();
         f.Up("4", "Rentenversicherung, Arbeitnehmeranteil", i.PensionEmployee, Known);
-        f.Up("9", "Rentenversicherung, Arbeitgeberanteil", i.PensionEmployee, "Nr. 22 der Lohnsteuerbescheinigung, in der Regel gleich hoch wie dein Anteil. " + Known);
+        f.Up("9", "Rentenversicherung, Arbeitgeberanteil", i.PensionEmployer ?? i.PensionEmployee,
+            i.PensionEmployer is null ? "Nr. 22 der Lohnsteuerbescheinigung, in der Regel gleich hoch wie dein Anteil. " + Known : Known);
         f.Up("11", "Gesetzliche Krankenversicherung", i.HealthEmployee, Known);
         f.Up("13", "Pflegeversicherung", i.CareEmployee, Known);
+        f.Down("34", "Steuerfreier Zuschuss zur gesetzlichen Krankenversicherung", i.HealthSubsidy, "Nr. 24 a der Lohnsteuerbescheinigung. " + Known);
+        f.Down("36", "Steuerfreier Zuschuss zur Pflegeversicherung", i.CareSubsidy, "Nr. 24 c der Lohnsteuerbescheinigung. " + Known);
         f.Up("43", "Arbeitslosenversicherung", i.UnemploymentEmployee, Known);
         return f.Form("Anlage Vorsorgeaufwand", "Versicherungen");
     }

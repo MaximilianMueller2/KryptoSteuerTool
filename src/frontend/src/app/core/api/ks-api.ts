@@ -27,7 +27,7 @@ import {
   ReturnArea,
   ReturnInputs,
   SaveProfileRequest,
-  TaxReturnView,
+  TaxReturnView, WageEntryEdit, WageUploadResult,
   LossCarryResult,
   ReviewList,
   TaxRunRequest,
@@ -245,6 +245,22 @@ export class KsApi {
   /** Speichert Bereiche und Angaben; die Antwort ist frisch gerechnet. */
   saveTaxReturn(id: string, areas: ReturnArea[], inputs: ReturnInputs): Observable<TaxReturnView> {
     return this.http.put<TaxReturnView>(`/api/tax-returns/${id}`, { areas, inputs });
+  }
+
+  /** Gehaltsabrechnungen und Lohnsteuerbescheinigungen (PDF oder ZIP). Das Passwort wird nur zum Öffnen benutzt. */
+  uploadWageDocuments(id: string, files: File[], password = ''): Observable<WageUploadResult> {
+    const form = new FormData();
+    for (const f of files) form.append('files', f, f.name);
+    if (password) form.append('password', password);
+    return this.http.post<WageUploadResult>(`/api/tax-returns/${id}/wage-documents`, form);
+  }
+
+  saveWageDocument(id: string, documentId: string, entries: WageEntryEdit[]): Observable<TaxReturnView> {
+    return this.http.put<TaxReturnView>(`/api/tax-returns/${id}/wage-documents/${documentId}`, { entries });
+  }
+
+  deleteWageDocument(id: string, documentId: string): Observable<TaxReturnView> {
+    return this.http.delete<TaxReturnView>(`/api/tax-returns/${id}/wage-documents/${documentId}`);
   }
 
   markTaxReturnSubmitted(id: string, submitted: boolean): Observable<TaxReturnView> {

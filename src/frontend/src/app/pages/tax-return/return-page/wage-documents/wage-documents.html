@@ -1,0 +1,107 @@
+<section class="wages" data-testid="wages">
+  <div class="head">
+    <div class="grow">
+      <h3 i18n="@@wages.title">Dein Lohn</h3>
+      @if (empty()) {
+        <p class="muted" i18n="@@wages.lead">Lade deine Gehaltsabrechnungen hoch. Lohn, Steuern und Versicherungen trägt die App dann selbst ein.</p>
+      } @else if (missing()) {
+        <p data-testid="missing"><strong i18n="@@wages.missing">Es fehlt noch:</strong>&ngsp;{{ missing() }}</p>
+      } @else {
+        <p class="complete" data-testid="complete"><mat-icon>check_circle</mat-icon><ng-container i18n="@@wages.complete">Alle Monate sind da.</ng-container></p>
+      }
+    </div>
+    @if (!empty()) {
+      <button matButton="tonal" type="button" (click)="picker.click()" [disabled]="busy()" data-testid="wage-more"><mat-icon>upload</mat-icon><ng-container i18n="@@wages.more">Hochladen</ng-container></button>
+    }
+  </div>
+
+  <ol class="months" data-testid="months">
+    @for (m of months(); track m.month) {
+      <li>
+        @if (m.state === 'Missing' || m.state === 'NoJob') {
+          <button type="button" class="month" [class]="m.state" (click)="toggleMonth(m.month)" [attr.aria-pressed]="m.state === 'NoJob'"
+            [attr.aria-label]="m.name + ': ' + m.text + '. Als Monat ohne Job markieren'" [attr.data-testid]="'month-' + m.month">
+            <span>{{ m.name.slice(0, 3) }}</span><mat-icon>{{ m.icon }}</mat-icon><small>{{ m.text }}</small>
+          </button>
+        } @else {
+          <div class="month" [class]="m.state" [attr.data-testid]="'month-' + m.month"><span>{{ m.name.slice(0, 3) }}</span><mat-icon>{{ m.icon }}</mat-icon><small>{{ m.text }}</small></div>
+        }
+      </li>
+    }
+  </ol>
+  @if (missing()) {
+    <p class="muted small">
+      @if (yearOver()) { <ng-container i18n="@@wages.tip">Am schnellsten: Lohnsteuerbescheinigung oder Dezember-Abrechnung, sie enthalten meist das ganze Jahr.</ng-container>&ngsp; }
+      <ng-container i18n="@@wages.noJob">Monat ohne Job? Tippe ihn an.</ng-container>
+    </p>
+  }
+
+  @if (empty()) {
+    <div class="drop" role="group" aria-label="Gehaltsabrechnungen hochladen" i18n-aria-label="@@wages.region" [class.over]="dragOver()"
+      (dragover)="$event.preventDefault(); dragOver.set(true)" (dragleave)="dragOver.set(false)" (drop)="drop($event)" data-testid="wage-drop">
+      <mat-icon>upload_file</mat-icon>
+      <strong i18n="@@wages.drop">PDF-Dateien hierher ziehen</strong>
+      <span class="muted" i18n="@@wages.dropHint">Monatsabrechnungen, Lohnsteuerbescheinigung oder alles zusammen als ZIP</span>
+      <button matButton="filled" type="button" (click)="picker.click()" [disabled]="busy()" data-testid="wage-pick" i18n="@@wages.pick">Dateien wählen</button>
+      <span class="muted small lock"><mat-icon>lock</mat-icon><ng-container i18n="@@wages.local">Bleibt auf deinem Rechner und wird verschlüsselt gespeichert.</ng-container></span>
+    </div>
+  }
+  <input #picker type="file" multiple accept=".pdf,.zip" hidden (change)="pick($event)" data-testid="wage-files" />
+
+  @if (busy()) { <mat-progress-bar mode="indeterminate" /> }
+  @if (error(); as e) {
+    <div class="banner error" role="alert" data-testid="wage-error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
+  }
+
+  @if (result(); as r) {
+    <div aria-live="polite" data-testid="wage-result">
+      @if (added().length > 0) {
+        <div class="banner ok"><mat-icon>check_circle</mat-icon><span class="grow">{{ added().length === 1 ? added()[0].text : added().length + ' Belege gelesen.' }}
+          @if (r.profile.length > 0) { <span class="muted">Im Steuerprofil ergänzt: {{ r.profile.join(', ') }}.</span> }</span></div>
+      } @else if (known() > 0 && problems().length === 0) {
+        <p class="muted" i18n="@@wages.known">Diese Belege sind schon da.</p>
+      }
+      @for (p of problems(); track $index) {
+        <div class="banner warn"><mat-icon>warning</mat-icon><span class="grow"><strong>{{ p.fileName }}</strong><br />{{ p.text }}</span></div>
+      }
+      @if (locked()) {
+        <form class="password" (submit)="$event.preventDefault(); send(secret.value)">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label i18n="@@wages.password">Passwort der PDF-Datei</mat-label>
+            <input matInput #secret type="password" autocomplete="off" data-testid="wage-password" />
+            <mat-hint i18n="@@wages.passwordHint">Oft das Geburtsdatum. Wird nicht gespeichert.</mat-hint>
+          </mat-form-field>
+          <button matButton="outlined" [disabled]="busy()" data-testid="wage-unlock" i18n="@@wages.unlock">Öffnen</button>
+        </form>
+      }
+    </div>
+  }
+
+  @if (!empty()) {
+    <details class="documents" [open]="attention() > 0" data-testid="wage-documents">
+      <summary><span class="grow"><strong i18n="@@wages.documents">Deine Belege</strong>&ngsp;<span class="muted">{{ documents().length }}</span></span>
+        @if (attention(); as n) { <span class="chip warn" data-testid="attention">{{ n }} prüfen</span> }
+        <mat-icon>expand_more</mat-icon></summary>
+      @for (d of documents(); track d.id) {
+        <div class="document" [attr.data-testid]="'doc-' + d.id">
+          <div class="line">
+            <mat-icon [class]="d.state">{{ d.state === 'ok' ? 'check_circle' : d.state === 'spare' ? 'remove_circle_outline' : 'error' }}</mat-icon>
+            <span class="grow name"><strong>{{ d.title }}</strong><span class="muted small">{{ d.fileName }}{{ d.state === 'spare' ? ' · nicht mehr nötig' : '' }}</span></span>
+            <span class="tools">
+            <button matButton type="button" (click)="editing.set(editing() === d.id ? null : d.id)" [attr.aria-expanded]="editing() === d.id" [attr.data-testid]="'edit-' + d.id">
+              {{ editing() === d.id ? 'Schließen' : d.entries.length === 0 ? 'Eintragen' : d.state === 'review' ? 'Prüfen' : 'Beträge' }}</button>
+            <a matIconButton [href]="fileUrl(d)" [attr.aria-label]="d.fileName + ' herunterladen'"><mat-icon>download</mat-icon></a>
+            <button matIconButton type="button" (click)="remove(d)" [disabled]="busy()" [attr.aria-label]="d.fileName + ' entfernen'" [attr.data-testid]="'remove-' + d.id"><mat-icon>delete</mat-icon></button>
+            </span>
+          </div>
+          @for (e of d.entries; track $index) {
+            @for (n of d.used ? e.notes : []; track n) { <p class="note small">{{ n }}</p> }
+          }
+          @if (editing() === d.id) {
+            <ks-wage-entry-form [entries]="d.entries" [year]="year()" [busy]="busy()" (save)="save(d, $event)" />
+          }
+        </div>
+      }
+    </details>
+  }
+</section>

@@ -32,3 +32,19 @@ public sealed class TaxReturn
     public required DateTimeOffset CreatedAtUtc { get; init; }
     public required DateTimeOffset UpdatedAtUtc { get; set; }
 }
+
+/// <summary>
+/// Hochgeladene Gehaltsabrechnung oder Lohnsteuerbescheinigung eines Profils. Datei, Dateiname und gelesene Beträge liegen nur verschlüsselt vor;
+/// gelesene Beträge darf der Nutzer berichtigen, die Datei bleibt unverändert.
+/// </summary>
+public sealed class WageDocument
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+    public required Guid ProfileId { get; init; }
+    /// <summary>SHA-256 der Datei; erkennt denselben Beleg beim zweiten Hochladen.</summary>
+    public required string ContentHash { get; init; }
+    public required string EncryptedFile { get; init; }
+    /// <summary>Dateiname, Jahr und gelesene Beträge als JSON, verschlüsselt.</summary>
+    public required string EncryptedData { get; set; }
+    public required DateTimeOffset CreatedAtUtc { get; init; }
+}

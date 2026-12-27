@@ -1,3 +1,4 @@
+using KryptoSteuer.Application.TaxReturns.Wages;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.TaxEngine.IncomeTax;
 
@@ -66,6 +67,18 @@ public sealed record ReturnInputs
     public decimal? HealthEmployee { get; init; }       // Nr. 25
     public decimal? CareEmployee { get; init; }         // Nr. 26
     public decimal? UnemploymentEmployee { get; init; } // Nr. 27
+    /// <summary>Arbeitgeberanteil zur Rentenversicherung; ohne Angabe gleich hoch wie der eigene.</summary>
+    public decimal? PensionEmployer { get; init; }      // Nr. 22 a
+    /// <summary>Kurzarbeitergeld und ähnliche steuerfreie Leistungen, die den Steuersatz erhöhen (§ 32b EStG).</summary>
+    public decimal? WageReplacement { get; init; }      // Nr. 15
+    /// <summary>Zuschüsse zum Arbeitsweg; sie mindern die Entfernungspauschale.</summary>
+    public decimal? CommuteTaxFree { get; init; }       // Nr. 17
+    public decimal? CommuteFlatTaxed { get; init; }     // Nr. 18
+    /// <summary>Steuerfreie Zuschüsse des Arbeitgebers bei freiwilliger Versicherung; sie mindern die eigenen Beiträge.</summary>
+    public decimal? HealthSubsidy { get; init; }        // Nr. 24 a
+    public decimal? CareSubsidy { get; init; }          // Nr. 24 c
+    /// <summary>Monate, in denen es keinen Arbeitslohn gab; für sie fehlt keine Abrechnung.</summary>
+    public IReadOnlyList<int>? MonthsWithoutJob { get; init; }
     public int? CommuteKilometres { get; init; }
     public int? CommuteDays { get; init; }
     public bool CommuteByCar { get; init; } = true;
@@ -157,7 +170,7 @@ public sealed record TaxReturnView(
     Guid Id, Guid ProfileId, string ProfileName, int Year, IReadOnlyList<AreaInfo> Areas, ReturnInputs Inputs,
     IReadOnlyList<ReturnCheck> Checks, IncomeTaxEstimate? Estimate, string? EstimateNote,
     IReadOnlyList<ReturnBenefit> Benefits, IReadOnlyList<string> Ideas, IReadOnlyList<ElsterForm> Forms, bool LinesVerified,
-    ReturnDeadline Deadline, Guid? FilingId, DateTimeOffset? SubmittedAtUtc, DateTimeOffset UpdatedAtUtc);
+    WageView Wages, ReturnDeadline Deadline, Guid? FilingId, DateTimeOffset? SubmittedAtUtc, DateTimeOffset UpdatedAtUtc);
 
 /// <summary>Fachlicher Fehler mit Klartext für die Oberfläche.</summary>
 public sealed class TaxReturnException(string message, bool conflict = false) : Exception(message)

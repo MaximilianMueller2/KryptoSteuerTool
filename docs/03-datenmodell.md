@@ -54,7 +54,7 @@ erDiagram
 | `ReviewItem` | Eintrag der Review-Queue, z. B. Saldo-Abweichung; Ausbau in P11 (P5) |
 
 `TaxProfile` (Person oder Unternehmen, Stammdaten verschlüsselt) und `TaxReturn` (eine je Profil und Jahr, Angaben verschlüsselt) gehören zur
-Steuererklärung, siehe `docs/08-steuererklaerung.md`. `Account.TaxProfileId` ordnet ein Konto einem Profil zu; beim Löschen des Profils wird nur die Zuordnung gelöst.
+Steuererklärung, siehe `docs/08-steuererklaerung.md`. `WageDocument` hält Gehaltsabrechnungen und Lohnsteuerbescheinigungen eines Profils (Datei, Name und Beträge verschlüsselt). `Account.TaxProfileId` ordnet ein Konto einem Profil zu; beim Löschen des Profils wird nur die Zuordnung gelöst.
 
 ## Regeln
 

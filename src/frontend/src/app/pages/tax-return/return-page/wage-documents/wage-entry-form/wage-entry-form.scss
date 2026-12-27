@@ -1,0 +1,7 @@
+.entry { display: grid; gap: 12px; padding: 12px 0; }
+h4 { margin: 0; font: var(--mat-sys-title-small); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+.period { display: flex; flex-wrap: wrap; gap: 12px; }
+summary { cursor: pointer; padding: 4px 0 12px; }
+.actions { display: flex; justify-content: flex-end; padding-bottom: 8px; }
+mat-button-toggle-group { justify-self: start; max-width: 100%; }

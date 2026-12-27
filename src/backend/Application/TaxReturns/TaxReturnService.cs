@@ -1,10 +1,7 @@
 using System.Globalization;
-using System.Security.Cryptography;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using KryptoSteuer.Application.Accounts;
-using KryptoSteuer.Application.Secrets;
 using KryptoSteuer.Application.Tax;
+using KryptoSteuer.Application.TaxReturns.Wages;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.TaxEngine.IncomeTax;
 using KryptoSteuer.TaxEngine.Model;
@@ -32,10 +29,9 @@ public interface ITaxReturnStore
 /// Ergebnis, Hinweise und Formularzeilen werden bei jedem Aufruf frisch gerechnet.
 /// </summary>
 public sealed class TaxReturnService(
-    ITaxReturnStore store, IAccountRepository accounts, TaxRunService taxRuns, ISecretProtector protector, TimeProvider clock)
+    ITaxReturnStore store, IAccountRepository accounts, TaxRunService taxRuns, WageDocumentService wageDocuments, ProtectedJson json, TimeProvider clock)
 {
     private static readonly CultureInfo De = CultureInfo.GetCultureInfo("de-DE");
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     private sealed record StoredInputs(IReadOnlyList<ReturnArea> Areas, ReturnInputs Inputs);
 
@@ -53,7 +49,7 @@ public sealed class TaxReturnService(
 
         var cards = profiles.Select(p =>
         {
-            var data = TryRead<ProfileData>(p.EncryptedData);
+            var data = json.TryRead<ProfileData>(p.EncryptedData);
             return new ProfileCard(p.Id, p.Kind, p.DisplayName, data is not null, TaxIdentifiers.Mask(data?.TaxId), TaxIdentifiers.Mask(data?.TaxNumber),
                 data?.TaxOffice, data?.LegalForm, data is null ? [] : Missing(p.Kind, data),
                 all.Where(a => a.TaxProfileId == p.Id || (single && a.TaxProfileId is null)).Select(Ref).ToList(),
@@ -68,7 +64,7 @@ public sealed class TaxReturnService(
     {
         if (await store.GetProfileAsync(id, cancellationToken) is not { } p) return null;
         var own = await OwnAccountsAsync(p.Id, cancellationToken);
-        return new ProfileDetail(p.Id, p.Kind, p.DisplayName, Read<ProfileData>(p.EncryptedData), own.Select(a => a.Id).ToList());
+        return new ProfileDetail(p.Id, p.Kind, p.DisplayName, json.Read<ProfileData>(p.EncryptedData), own.Select(a => a.Id).ToList());
     }
 
     public async Task<Guid> SaveProfileAsync(Guid? id, SaveProfileRequest request, CancellationToken cancellationToken)
@@ -85,7 +81,7 @@ public sealed class TaxReturnService(
         if (request.AccountIds?.Any(a => !known.Contains(a)) == true) throw new TaxReturnException("Ein ausgewähltes Konto gibt es nicht mehr. Bitte neu laden.");
 
         var now = clock.GetUtcNow();
-        var encrypted = protector.Protect(JsonSerializer.Serialize(data, Json));
+        var encrypted = json.Write(data);
         var profile = id is { } existing ? await store.GetProfileAsync(existing, cancellationToken) ?? throw new KeyNotFoundException() : null;
         if (profile is null)
         {
@@ -124,7 +120,7 @@ public sealed class TaxReturnService(
         var entity = new TaxReturn
         {
             ProfileId = profileId, TaxYear = year, CreatedAtUtc = now, UpdatedAtUtc = now,
-            EncryptedInputs = protector.Protect(JsonSerializer.Serialize(new StoredInputs(areas, new ReturnInputs()), Json)),
+            EncryptedInputs = json.Write(new StoredInputs(areas, new ReturnInputs())),
         };
         await store.SaveReturnAsync(entity, cancellationToken);
         return entity.Id;
@@ -135,7 +131,7 @@ public sealed class TaxReturnService(
         if (await store.GetReturnAsync(id, cancellationToken) is not { } r) return false;
         if (request.Areas.Count == 0) throw new TaxReturnException("Bitte mindestens einen Bereich auswählen.");
         ValidateInputs(request.Inputs);
-        r.EncryptedInputs = protector.Protect(JsonSerializer.Serialize(new StoredInputs(request.Areas.Distinct().Order().ToList(), request.Inputs), Json));
+        r.EncryptedInputs = json.Write(new StoredInputs(request.Areas.Distinct().Order().ToList(), request.Inputs));
         r.UpdatedAtUtc = clock.GetUtcNow();
         // Unterlagen gehören zum Stand vor der Änderung.
         r.FilingId = null;
@@ -158,8 +154,8 @@ public sealed class TaxReturnService(
     {
         if (await store.GetReturnAsync(id, cancellationToken) is not { } r) return null;
         var profile = await store.GetProfileAsync(r.ProfileId, cancellationToken) ?? throw new KeyNotFoundException();
-        var data = Read<ProfileData>(profile.EncryptedData);
-        var stored = Read<StoredInputs>(r.EncryptedInputs);
+        var data = json.Read<ProfileData>(profile.EncryptedData);
+        var stored = json.Read<StoredInputs>(r.EncryptedInputs);
         var request = await RequestAsync(r.ProfileId, r.TaxYear, stored.Inputs, cancellationToken);
         var name = $"{data.FirstName} {data.LastName}".Trim();
         if (name.Length == 0) name = profile.DisplayName;
@@ -174,10 +170,13 @@ public sealed class TaxReturnService(
     {
         if (await store.GetReturnAsync(id, cancellationToken) is not { } r) return null;
         var profile = await store.GetProfileAsync(r.ProfileId, cancellationToken) ?? throw new KeyNotFoundException();
-        var data = Read<ProfileData>(profile.EncryptedData);
-        var (selected, inputs) = Read<StoredInputs>(r.EncryptedInputs);
+        var data = json.Read<ProfileData>(profile.EncryptedData);
+        var (selected, own) = json.Read<StoredInputs>(r.EncryptedInputs);
         var areas = selected.ToHashSet();
         var year = r.TaxYear;
+        // Eigene Eintragungen gehen vor, sonst gelten die Werte aus den Lohnbelegen.
+        var wages = await wageDocuments.YearAsync(profile.Id, year, own.MonthsWithoutJob ?? [], cancellationToken);
+        var inputs = WageInputs.Fill(own, wages.Values);
 
         var request = await RequestAsync(profile.Id, year, inputs, cancellationToken);
         var preview = await taxRuns.PreviewAsync(request, cancellationToken);
@@ -191,18 +190,20 @@ public sealed class TaxReturnService(
         var missingWage = areas.Contains(ReturnArea.Employment) && inputs.GrossWage is null;
         var estimate = single && !missingWage ? IncomeTaxEstimator.Estimate(input) : null;
         var note = !single ? "Für verheiratete Paare rechnet die App keine Schätzung, weil die Einkünfte beider Personen zählen. Mein ELSTER zeigt sie dir vor dem Absenden."
-            : missingWage ? "Trage Bruttolohn und Lohnsteuer ein, dann siehst du hier deine voraussichtliche Erstattung."
+            : missingWage ? "Lade deine Gehaltsabrechnungen hoch oder trage Bruttolohn und Lohnsteuer ein, dann siehst du hier deine voraussichtliche Erstattung."
             : estimate is null ? $"Für {year} sind die Tarifwerte noch nicht hinterlegt."
-            : "Schätzung ohne Gewähr. Nicht berücksichtigt: Kinder, weitere Einkünfte, Elterngeld oder andere Lohnersatzleistungen und Verlustvorträge bei Kapitalerträgen.";
+            : areas.Contains(ReturnArea.Employment) && own.GrossWage is null && wages.Missing.Count > 0 ? $"Vorläufig: Für {WageYear.MonthList(wages.Missing)} fehlt noch die Gehaltsabrechnung."
+            : "Schätzung ohne Gewähr. Nicht berücksichtigt: Kinder, weitere Einkünfte, Elterngeld, Krankengeld und Verlustvorträge bei Kapitalerträgen.";
 
         // Die Unterlagen können inzwischen als Krypto-Report gelöscht oder ersetzt worden sein.
         var filingId = r.FilingId is { } f && await taxRuns.FilingExistsAsync(f, cancellationToken) ? r.FilingId : null;
-        var infos = Enum.GetValues<ReturnArea>().Select(a => Detect(a, preview) with { Selected = areas.Contains(a) }).ToList();
-        return new TaxReturnView(r.Id, profile.Id, profile.DisplayName, year, infos, inputs,
-            await ChecksAsync(profile, data, year, areas, inputs, infos, preview, facts, estimate, cancellationToken),
+        var infos = Enum.GetValues<ReturnArea>().Select(a => (a == ReturnArea.Employment ? WageInfo(wages) : Detect(a, preview)) with { Selected = areas.Contains(a) }).ToList();
+        var checks = await ChecksAsync(profile, data, year, areas, inputs, infos, preview, facts, estimate, cancellationToken);
+        if (areas.Contains(ReturnArea.Employment)) checks = checks.Concat(WageInputs.Checks(year, own, wages, Today)).OrderBy(c => c.Severity).ToList();
+        return new TaxReturnView(r.Id, profile.Id, profile.DisplayName, year, infos, own, checks,
             estimate, note, ReturnEstimate.Benefits(input, estimate, areas, inputs, facts), ReturnEstimate.Ideas(areas, inputs, facts),
             ElsterForms.Build(year, data, areas, inputs, facts, estimate), ElsterForms.LinesVerified(year),
-            Deadline(year, facts, inputs), filingId, r.SubmittedAtUtc, r.UpdatedAtUtc);
+            wages, Deadline(year, facts, inputs, areas.Contains(ReturnArea.Employment) && wages.ParallelJobs), filingId, r.SubmittedAtUtc, r.UpdatedAtUtc);
     }
 
     // ---- Bausteine ----
@@ -262,7 +263,6 @@ public sealed class TaxReturnService(
                 run.Summary.Futures.Records == 0 ? "Keine Futures im Jahr" : $"Ergebnis {E(run.Summary.Futures.NetEur)}"),
             ReturnArea.Securities => new AreaInfo(area, false, securities.Count > 0,
                 securities.Count == 0 ? "Keine Buchungen importiert" : $"{securities.Sum(s => s.Count).ToString("N0", De)} Buchungen bei {string.Join(", ", securities.Select(s => s.Account).Distinct())}"),
-            ReturnArea.Employment => new AreaInfo(area, false, false, "Werte aus der Lohnsteuerbescheinigung"),
             _ => new AreaInfo(area, false, false, "Handwerker, Spenden, Krankheitskosten"),
         };
     }
@@ -293,7 +293,7 @@ public sealed class TaxReturnService(
 
         if (areas.Contains(ReturnArea.Employment))
         {
-            if (i.GrossWage is null) Info("Bruttolohn und Lohnsteuer fehlen noch.", "inputs");
+            if (i.GrossWage is null) Info("Bruttolohn und Lohnsteuer fehlen noch. Am einfachsten lädst du deine Gehaltsabrechnungen hoch.", "inputs");
             if (i.WageTax > i.GrossWage) Error("Die Lohnsteuer ist höher als der Bruttolohn. Bitte prüfen.", "inputs");
             if (i is { CommuteKilometres: > 0 } != i is { CommuteDays: > 0 }) Warn("Für den Arbeitsweg braucht es Kilometer und Tage.", "inputs");
             if ((i.CommuteDays ?? 0) + (i.HomeOfficeDays ?? 0) > 260) Warn("Arbeitsweg und Homeoffice ergeben zusammen mehr als 260 Tage. Bitte prüfen.", "inputs");
@@ -318,11 +318,17 @@ public sealed class TaxReturnService(
         return list.OrderBy(c => c.Severity).ToList();
     }
 
-    private ReturnDeadline Deadline(int year, CryptoFacts c, ReturnInputs i)
+    private static AreaInfo WageInfo(WageView wages) => new(ReturnArea.Employment, false, wages.Values.Count > 0,
+        wages.Values.Count == 0 ? "Aus deinen Gehaltsabrechnungen"
+            : wages.Missing.Count == 0 ? $"Lohn {wages.Values.GetValueOrDefault(WageField.GrossWage).ToString("N2", De)} €, nichts fehlt" : $"Es fehlt noch: {WageYear.MonthList(wages.Missing)}");
+
+    private ReturnDeadline Deadline(int year, CryptoFacts c, ReturnInputs i, bool parallelJobs)
     {
         var other = c.Section23Taxable + c.Section22Taxable;
         var untaxedCapital = c.FuturesNet + (i.ForeignIncome ?? 0m) + (i.ForeignStockGains ?? 0m) - (i.ForeignStockLosses ?? 0m) + (i.ForeignFundDistributions ?? 0m) + (i.ForeignFundGains ?? 0m);
         var (mandatory, reason) = untaxedCapital > 1000m ? (true, "Du hast Kapitalerträge ohne deutschen Steuerabzug (z. B. Futures).")
+            : i.WageReplacement > 410m ? (true, "Du hast mehr als 410 € Kurzarbeitergeld oder ähnliche Leistungen bekommen.")
+            : parallelJobs ? (true, "Du hattest mehrere Jobs zur selben Zeit.")
             : other > 410m ? (true, "Du hast mehr als 410 € steuerpflichtige Einkünfte neben dem Lohn.")
             : i.AssessedLossCarry > 0m ? (true, "Für dich wurde ein Verlustvortrag festgestellt.")
             : (false, "Nach deinen Angaben ist die Abgabe voraussichtlich freiwillig.");
@@ -374,23 +380,8 @@ public sealed class TaxReturnService(
             if (Math.Abs(value.Value) > 1_000_000_000m) throw new TaxReturnException("Ein Betrag ist zu groß.");
         }
 
+        if (inputs.MonthsWithoutJob?.Any(m => m is < 1 or > 12) == true) throw new TaxReturnException("Ein Monat liegt zwischen 1 und 12.");
         if (inputs.CommuteDays > 366 || inputs.HomeOfficeDays > 366) throw new TaxReturnException("Ein Jahr hat höchstens 366 Tage.");
         if (inputs.CommuteKilometres > 2000) throw new TaxReturnException("Bitte die einfache Entfernung zur Arbeit in Kilometern eintragen.");
-    }
-
-    private T Read<T>(string encrypted) where T : class =>
-        TryRead<T>(encrypted) ?? throw new TaxReturnException(
-            "Die gespeicherten Angaben lassen sich nicht entschlüsseln. Der Schlüsselring fehlt oder wurde ersetzt (siehe docs/07-betrieb.md).", conflict: true);
-
-    private T? TryRead<T>(string encrypted) where T : class
-    {
-        try
-        {
-            return JsonSerializer.Deserialize<T>(protector.Unprotect(encrypted), Json);
-        }
-        catch (CryptographicException)
-        {
-            return null;
-        }
     }
 }

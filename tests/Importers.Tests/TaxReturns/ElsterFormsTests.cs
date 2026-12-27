@@ -49,6 +49,21 @@ public sealed class ElsterFormsTests
     }
 
     [Fact]
+    public void Werte_der_Lohnbelege_landen_in_ihren_Zeilen()
+    {
+        var f = Build(new CryptoFacts(), new ReturnInputs
+        {
+            GrossWage = 42000m, PensionEmployee = 3906m, PensionEmployer = 3700m, WageReplacement = 812.90m, CommuteKilometres = 40, CommuteDays = 220, CommuteByCar = true,
+            CommuteTaxFree = 120m, CommuteFlatTaxed = 60m, HealthSubsidy = 4500m, CareSubsidy = 900m,
+        });
+        Value(f, "Anlage N", "20").Should().Be("812");
+        f.Single(x => x.Name == "Anlage N").Lines.Where(l => l.Line == "51").Select(l => l.Copy).Should().Equal("120", "60");
+        Value(f, "Anlage Vorsorgeaufwand", "9").Should().Be("3700");
+        Value(f, "Anlage Vorsorgeaufwand", "34").Should().Be("4500");
+        Value(f, "Anlage Vorsorgeaufwand", "36").Should().Be("900");
+    }
+
+    [Fact]
     public void Unter_der_Freigrenze_ist_nichts_einzutragen_Verluste_immer()
     {
         var below = Build(new CryptoFacts { Disposals = [Sale("BTC", 1500m, 1000m)], Section23BelowLimit = true, Section22Income = 100m, Section22BelowLimit = true });
