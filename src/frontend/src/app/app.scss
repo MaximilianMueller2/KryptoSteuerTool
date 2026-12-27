@@ -68,6 +68,7 @@
 .tabs .active { color: var(--mat-sys-primary); border-bottom-color: var(--mat-sys-primary); }
 .purpose { margin: 0; padding: 8px 0; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
 @media (max-width: 600px) {
+  .tabs + .purpose { display: none; }
   .areas { flex-basis: 100%; }
   .tabs { gap: 0; }
   .tabs a { padding-inline: 8px; }

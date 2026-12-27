@@ -14,31 +14,27 @@
 @if (view(); as v) {
   @if (ready()) {
     <ks-key-figures [view]="live()!" />
-    <nav class="jump" aria-label="Schaubilder" i18n-aria-label="@@btc.jump">
-      <button matButton (click)="scrollTo('chart')" i18n="@@btc.navChart">Patterns &amp; Structure</button>
-      <button matButton (click)="scrollTo('zyklus')" i18n="@@btc.navCycle">Cycle</button>
-      <button matButton (click)="scrollTo('bewertung')" i18n="@@btc.navValue">Valuation &amp; Trend</button>
-      <button matButton (click)="scrollTo('stimmung')" i18n="@@btc.navMood">Sentiment &amp; Fed</button>
-      <button matButton (click)="scrollTo('hebel')" i18n="@@btc.navLeverage">Liquidations</button>
-    </nav>
+    <ks-view-tabs [views]="views" [current]="current()" />
 
-    <div id="chart" class="group"><ks-chart-analysis /></div>
-    <div id="zyklus" class="group"><ks-cycle-spiral [view]="v" [price]="live()!.price" /><ks-cycle-comparison [view]="v" /><ks-monthly-returns /></div>
-
-    <div id="bewertung" class="group">
+    @if (current() === 'bewertung' || current() === 'trend') {
       <p class="muted small" i18n="@@btc.zoomHint">Tipp: Im Schaubild ziehen oder die Griffe darunter verschieben, um hineinzuzoomen. Ein Klick auf einen Namen in der Legende blendet die Linie aus, ein Doppelklick ins Schaubild stellt alles zurück.</p>
-      @if (v.rainbow) { <ks-rainbow-chart [view]="v" /> }
-      <ks-moving-averages [view]="v" />
-      @if (hasBalanced()) { <ks-balanced-price [view]="v" /> }
-      <ks-trend-charts [view]="v" />
-    </div>
-
-    <div id="stimmung" class="group">
-      @if (v.fearGreed.length > 0) { <ks-fear-greed [view]="v" /> }
-      @if (v.fedRate.length > 0) { <ks-fed-rate [view]="v" /><ks-hike-roi [view]="v" /> }
-      @if (v.fedBalance.length > 0) { <ks-fed-balance [view]="v" /> }
-    </div>
-    <div id="hebel" class="group"><ks-liquidation-map /></div>
+    }
+    @switch (current()) {
+      @case ('zyklus') { <ks-cycle-spiral [view]="v" [price]="live()!.price" /><ks-cycle-comparison [view]="v" /><ks-monthly-returns /> }
+      @case ('bewertung') {
+        @if (v.rainbow) { <ks-rainbow-chart [view]="v" /> }
+        @if (hasBalanced()) { <ks-balanced-price [view]="v" /> }
+      }
+      @case ('trend') { <ks-moving-averages [view]="v" /><ks-trend-charts [view]="v" /> }
+      @case ('stimmung') {
+        @if (v.fearGreed.length > 0) { <ks-fear-greed [view]="v" /> }
+        @if (v.fedRate.length > 0) { <ks-fed-rate [view]="v" /><ks-hike-roi [view]="v" /> }
+        @if (v.fedBalance.length > 0) { <ks-fed-balance [view]="v" /> }
+      }
+      @case ('muster') { <ks-chart-analysis /> }
+      @case ('hebel') { <ks-liquidation-map /> }
+    }
+    <ks-next-page link="/markt/prognose" label="Prognose" i18n-label="@@next.forecast" about="Wohin der Kurs mit welcher Chance laufen könnte" i18n-about="@@next.forecastAbout" />
 
     <p class="muted small"><ng-container i18n="@@btc.sources">Kursdaten:</ng-container>&ngsp;
       @for (s of v.sources; track s.id) { @if (s.id.startsWith('btc')) { <a [href]="s.website" target="_blank" rel="noopener noreferrer">{{ s.provider }}</a>&ngsp; } }

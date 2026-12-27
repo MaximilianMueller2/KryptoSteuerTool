@@ -3,8 +3,7 @@ ks-wave-count { display: block; margin-top: 20px; }
 .more p { max-width: 80ch; font: var(--mat-sys-body-medium); }
 .model { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-bottom: 16px; }
 .model p { flex: 1 1 320px; margin: 0; max-width: 80ch; }
-.part { margin: 40px 0 16px; }
-.part h2 { margin: 0; font: var(--mat-sys-headline-small); }
-.part p { margin: 4px 0 0; }
-.coin { margin-top: 12px; width: min(280px, 100%); }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 12px; }
+.head > div { flex: 1 1 400px; }
+.coin { width: min(280px, 100%); }
 .ai { flex: 1 1 100%; }

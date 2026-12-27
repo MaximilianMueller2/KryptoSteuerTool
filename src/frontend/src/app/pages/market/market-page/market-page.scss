@@ -5,19 +5,18 @@
 .drivers li { display: flex; gap: 8px; }
 .drivers mat-icon { flex: none; }
 .areas { list-style: none; margin: 0; padding: 0; }
-.areas button {
-  display: grid; grid-template-columns: 160px 1fr 120px; align-items: center; gap: 4px 16px; width: 100%; padding: 12px 8px; border: 0; border-radius: 8px; background: none; color: inherit;
-  font: var(--mat-sys-body-large); text-align: left; cursor: pointer;
+.areas a {
+  display: grid; grid-template-columns: 160px 1fr 120px; align-items: center; gap: 4px 16px; width: 100%; padding: 12px 8px; border-radius: 8px; color: inherit; text-decoration: none; box-sizing: border-box;
+  font: var(--mat-sys-body-large);
 }
-.areas button:hover { background: var(--mat-sys-surface-container-high); }
+.areas a:hover { background: var(--mat-sys-surface-container-high); }
 .word { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-large); }
 .good { color: var(--ks-ok); }
 .bad { color: var(--ks-low); }
-.area { scroll-margin-top: 16px; }
 .toggle { margin-top: 20px; }
 .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 24px 48px; margin-top: 16px; }
 @media (max-width: 760px) {
   .glance { grid-template-columns: 1fr; }
-  .areas button { grid-template-columns: 1fr auto; padding: 10px 0; }
+  .areas a { grid-template-columns: 1fr auto; padding: 10px 0; }
   .areas ks-tone-scale { grid-row: 2; grid-column: 1 / -1; }
 }

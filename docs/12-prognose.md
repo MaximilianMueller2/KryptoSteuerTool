@@ -7,18 +7,35 @@ Was hält die Vergangenheit für wahrscheinlich, und wie oft lag jede Methode bi
 
 ## Aufbau der Seite
 
-1. **Drei Karten:** Tief (oder Hoch) dieses Zyklus mit der Chance, dass es das schon war, das nächste Hoch, das Tief danach. Jeweils mit Zeitraum und Spanne.
-2. **Wann kaufen, wann verkaufen?** Wochenkerzen mit Kaufbereichen am Tief und Verkaufsbereichen am Hoch des Zyklus, dazu dessen Phasen (nur Bitcoin).
-3. **Rechnung wählen:** „Beides“ (Vorgabe), „Nur Zyklus“, „Ohne Zyklus“. Die Wahl gilt für Schaubild, Spannen und erreichte Kurse.
-4. **Schaubild** ab 2017 bis über das übernächste Tief hinaus, mit Hochs, Tiefs und Halvings.
-5. **Wo könnte der Kurs stehen?** Balken für 1, 2, 3, 6 und 9 Monate und 1 Jahr, auf Wunsch bis 4 Jahre, dazu die Chance auf einen höheren Kurs. Zuerst steht der Bereich mit 50 %, darunter der weite mit 80 %. Chancen über 95 % nennt die Seite nur „über 95 %“, denn mehr Gewissheit geben vier Zyklen nicht her.
-6. **Was schiebt den Kurs?** Wirkung jedes Einflusses auf die Mitte nach einem Jahr und nach drei Monaten, auf Wunsch die einzelnen Kennzahlen in ähnlicher Lage (`docs/11-markt.md`).
-7. **Wo wird als Nächstes abgeräumt?** Liquidationsbereiche je Marktphase (nur Bitcoin).
-8. **Kaufzonen:** selten günstige Kurse mit Chance und früherem Ergebnis, dazu tiefe Kurse für Limit-Käufe.
-9. **Prognose mit KI prüfen** (`docs/13-ki-analyse.md`).
-10. **Welche Kurse werden erreicht?** Chance je rundem Kurs und Zeitraum.
-11. **Hat das früher gestimmt?**
-12. **Boden oder Top?** und Elliott-Wellen.
+Oben stehen der Coin und die Ansichten, darunter immer nur eine davon (`?ansicht=` in der Adresse, `core/navigation/current-view.ts`). Ansichten ohne Inhalt für einen Coin fehlen.
+
+**Überblick**
+
+- **Drei Karten:** Tief (oder Hoch) dieses Zyklus mit der Chance, dass es das schon war, das nächste Hoch, das Tief danach. Jeweils mit Zeitraum und Spanne.
+- **Wann kaufen, wann verkaufen?** Wochenkerzen mit Kaufbereichen am Tief und Verkaufsbereichen am Hoch des Zyklus, dazu dessen Phasen (nur Bitcoin).
+- **Schaubild** ab 2017 bis über das übernächste Tief hinaus, mit Hochs, Tiefs und Halvings.
+
+**Kursspannen**
+
+- **Wo könnte der Kurs stehen?** Balken für 1, 2, 3, 6 und 9 Monate und 1 Jahr, auf Wunsch bis 4 Jahre, dazu die Chance auf einen höheren Kurs. Zuerst steht der Bereich mit 50 %, darunter der weite mit 80 %. Chancen über 95 % nennt die Seite nur „über 95 %“, denn mehr Gewissheit geben vier Zyklen nicht her.
+- **Welche Kurse werden erreicht?** Chance je rundem Kurs und Zeitraum.
+- **Hat das früher gestimmt?**
+
+**Kaufzonen**
+
+- **Kaufzonen:** selten günstige Kurse mit Chance und früherem Ergebnis, dazu tiefe Kurse für Limit-Käufe.
+- **Wo wird als Nächstes abgeräumt?** Liquidationsbereiche je Marktphase (nur Bitcoin).
+
+**Einflüsse & KI**
+
+- **Was schiebt den Kurs?** Wirkung jedes Einflusses auf die Mitte nach einem Jahr und nach drei Monaten, auf Wunsch die einzelnen Kennzahlen in ähnlicher Lage (`docs/11-markt.md`).
+- **Prognose mit KI prüfen** (`docs/13-ki-analyse.md`).
+
+**Charttechnik**
+
+- **Boden oder Top?** und Elliott-Wellen.
+
+**Rechnung wählen** („Mit KI“, solange eine Analyse aktuell ist, sonst „Beides“ als Vorgabe, „Nur Zyklus“, „Ohne Zyklus“) steht bei Überblick, Kursspannen und Einflüsse & KI. Die Wahl gilt für alle Ansichten.
 
 ## Coins
 

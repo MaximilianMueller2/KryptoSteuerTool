@@ -1,6 +1,7 @@
-import { DOCUMENT, DatePipe } from '@angular/common';
-import { Component, booleanAttribute, computed, inject, input } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, booleanAttribute, computed, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
 import { AiBlend, AiFreshness } from '../../../core/api/forecast-api';
 import { formatNumber } from '../../../core/charts/scales';
 
@@ -14,15 +15,13 @@ const REASONS: Record<Exclude<AiFreshness, 'Active'>, string> = {
 /** Eine Zeile: Steckt die Korrektur der KI in der Prognose, und wenn nicht, warum? */
 @Component({
   selector: 'ks-ai-status',
-  imports: [DatePipe, MatIconModule],
+  imports: [DatePipe, MatIconModule, RouterLink],
   templateUrl: './ai-status.html',
   styleUrl: './ai-status.scss',
 })
 export class AiStatus {
-  private readonly document = inject(DOCUMENT);
-
   readonly blend = input.required<AiBlend>();
-  /** Verweis zum Abschnitt mit der Analyse. */
+  /** Verweis zur Ansicht mit der Analyse. */
   readonly link = input(false, { transform: booleanAttribute });
 
   protected readonly active = computed(() => this.blend().state === 'Active');
@@ -34,8 +33,4 @@ export class AiStatus {
     if (state === 'Active') return '';
     return state === 'Event' ? `${REASONS.Event}${event ? `: ${event}` : ''}.` : REASONS[state];
   });
-
-  protected jump(): void {
-    this.document.getElementById('ki')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
 }

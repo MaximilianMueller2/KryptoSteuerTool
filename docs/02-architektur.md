@@ -88,6 +88,7 @@ Aufbau von `src/frontend/src/app`:
 ```
 core/api/       HTTP-Dienste und Modelle (KsApi, HealthApi)
 core/stores/    gemeinsamer Zustand (Übersicht, Börsen-Abruf)
+core/navigation/ Bereiche und Seiten (areas.ts), Ansichten einer Seite (current-view.ts, view-tabs), Weiter-Verweis (next-page)
 pages/<bereich>/<seite>/     home, wealth (Cockpit), bitcoin (Indikatoren), market (Lage mit Beiträgen von X, Prognose mit KI), accounts, filing (Krypto prüfen, Krypto-Report), tax-return, health
 ```
 
@@ -96,6 +97,8 @@ pages/<bereich>/<seite>/     home, wealth (Cockpit), bitcoin (Indikatoren), mark
   gegenseitig aus. Die Seiten werden über `app.routes.ts` einzeln nachgeladen.
 - Seiten laden Daten und kennen die Adressen; Teilkomponenten bekommen sie per `input()` und melden Änderungen per `output()`. Reine Logik steht in Dateien ohne Komponente
   (`home-steps.ts`, `review-kinds.ts`, `account-catalog.ts`).
+- **Ansichten:** Seiten mit viel Inhalt zeigen immer nur eine Ansicht. `currentView` liest sie aus `?ansicht=`, `ks-view-tabs` ist das mitlaufende Menü. Verweise von anderen Seiten nennen die Ansicht mit, „Zurück“ funktioniert.
+  Unbekannte Werte führen zur ersten Ansicht. Eine andere Seite beginnt immer oben (`App.startAtTop`).
 - Gemeinsame Bausteine (Panel, Banner, Chip, Tabelle, Schrittleiste) stehen in `src/styles.scss`.
 
 ## Docker Compose

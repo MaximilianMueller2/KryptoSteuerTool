@@ -1,0 +1,5 @@
+a { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 24px 0 8px; padding: 16px 24px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 16px; color: inherit; text-decoration: none; }
+a:hover { background: var(--mat-sys-surface-container); }
+span span { display: block; }
+strong { font: var(--mat-sys-title-medium); }
+mat-icon { flex: none; color: var(--mat-sys-primary); }

@@ -1,4 +1,4 @@
-import { el, setup, text } from '../../../testing';
+import { el, setup, showView, text } from '../../../testing';
 import { bitcoinView } from '../testing';
 import { BitcoinPage } from './bitcoin-page';
 
@@ -13,13 +13,8 @@ describe('BitcoinPage', () => {
     return { http, fixture };
   };
 
-  it('zeigt Kurs, Barometer, Spirale und alle Schaubilder', async () => {
+  it('zeigt Kurs und Barometer immer und die Schaubilder nach Ansichten', async () => {
     const { http, fixture } = await open();
-    http.expectOne('/api/bitcoin/liquidations').flush({
-      price: 100000, fromUtc: '', toUtc: '', leverages: [], levels: [{ from: 95000, to: 95500, longUsd: 5e6, shortUsd: 0 }, { from: 104000, to: 104500, longUsd: 0, shortUsd: 9e6 }],
-    });
-    await fixture.whenStable();
-
     expect(text(fixture, 'btc-price')).toBe('100.000 $');
     expect(text(fixture, 'btc-price-eur')).toBe('85.000 €');
     expect(text(fixture, 'btc-gauge')).toContain('34 von 100 · Cool');
@@ -27,11 +22,29 @@ describe('BitcoinPage', () => {
     expect(el(fixture, 'spiral-window')).not.toBeNull();
     expect(text(fixture, 'spiral-now')).toBe('100.000 $');
     expect(text(fixture, 'cycle-years')).toContain('Bear Year');
-    expect(text(fixture, 'liquidations')).toContain('104.250 $');
-    const titles = [...fixture.nativeElement.querySelectorAll('h2')].map((h: Element) => h.textContent);
-    expect(titles).toEqual(['Chart Patterns & Market Structure', '4-Year Cycle Spiral', 'Cycle Comparison', 'Monthly Returns', 'Rainbow Chart', 'Moving Averages', 'Bitcoin Balanced Price', 'Bull Market Support Band',
-      '2-Year MA Multiplier', 'Pi Cycle Top', 'Fear & Greed Index', 'Fed Funds Rate', 'ROI After Fed Rate Moves', 'Fed Balance Sheet', 'Liquidation Heatmap (Schätzung)']);
+    const titles = () => [...fixture.nativeElement.querySelectorAll('h2')].map((h: Element) => h.textContent);
+    expect(titles()).toEqual(['4-Year Cycle Spiral', 'Cycle Comparison', 'Monthly Returns']);
+    http.expectNone('/api/bitcoin/liquidations');
+
+    await showView(fixture, 'bewertung');
+    expect(titles()).toEqual(['Rainbow Chart', 'Bitcoin Balanced Price']);
+    await showView(fixture, 'trend');
+    expect(titles()).toEqual(['Moving Averages', 'Bull Market Support Band', '2-Year MA Multiplier', 'Pi Cycle Top']);
+    await showView(fixture, 'stimmung');
+    expect(titles()).toEqual(['Fear & Greed Index', 'Fed Funds Rate', 'ROI After Fed Rate Moves', 'Fed Balance Sheet']);
     expect(fixture.nativeElement.textContent).toContain('Heute 22 von 100: Extreme Fear.');
+    await showView(fixture, 'muster');
+    expect(titles()).toEqual(['Chart Patterns & Market Structure']);
+    await showView(fixture, 'hebel');
+    expect(titles()).toEqual(['Liquidation Heatmap (Schätzung)']);
+    http.expectOne('/api/bitcoin/liquidations').flush({
+      price: 100000, fromUtc: '', toUtc: '', leverages: [], levels: [{ from: 95000, to: 95500, longUsd: 5e6, shortUsd: 0 }, { from: 104000, to: 104500, longUsd: 0, shortUsd: 9e6 }],
+    });
+    await fixture.whenStable();
+    expect(text(fixture, 'liquidations')).toContain('104.250 $');
+    // Kurs und Kennzahlen bleiben in jeder Ansicht stehen.
+    expect(text(fixture, 'btc-price')).toBe('100.000 $');
+    expect(el(fixture, 'next-page')?.getAttribute('href')).toBe('/markt/prognose');
   });
 
   it('holt laufend den Kurs und zeigt ihn oben und in der Spirale', async () => {
@@ -61,6 +74,7 @@ describe('BitcoinPage', () => {
 
   it('legt die Zyklen eines Indikators übereinander', async () => {
     const { fixture } = await open(bitcoinView(), bitcoinView({ halvings: ['2025-01-01', '2026-01-01'] }));
+    await showView(fixture, 'bewertung');
     const button = el(fixture, 'mode-cycles')!.querySelector('button')!;
     button.click();
     await fixture.whenStable();
