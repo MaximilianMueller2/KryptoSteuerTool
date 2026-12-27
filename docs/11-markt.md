@@ -22,6 +22,8 @@
 | Zinsen, Realzins, Zinskurve, Notenbankbilanz, Dollar, VIX, Nasdaq 100 | FRED, eine Anfrage | 4 Stunden | `Market:FredUrl` |
 | Bitcoin auf Börsen, MVRV | Coin Metrics Community | 3 Stunden | `Market:CoinMetricsUrl` |
 | Aufrufe des englischen Wikipedia-Artikels „Bitcoin“ je Tag seit 01.07.2015 (öffentliches Interesse) | Wikimedia, `wikimedia.org` (CC0) | 6 Stunden | `Market:WikimediaUrl` |
+| Puell Multiple, LTH-SOPR, Seller Exhaustion, RHODL Ratio seit 2010/2011 (klare Signale der Prognose) | Bitview, `bitview.space` (CC BY 4.0) | 3 Stunden | `Market:BitviewUrl` |
+| Vorsprung zwölf großer Altcoins vor Bitcoin in 90 Tagen seit 2014 (Altcoin Rotation) | Coin Metrics Community | 6 Stunden | `Market:CoinMetricsUrl` |
 | Bitcoin-Adressen nach Bestand (Anzahl und Bitcoin je Größenklasse) seit 18.07.2010 | Bitview, `bitview.space` (CC BY 4.0, Quellenangabe am Schaubild) | 3 Stunden | `Market:BitviewUrl` |
 | Marktwert und Kurs von rund 190 Coins seit 01.07.2019 | Coin Metrics Community | 6 Stunden | `Market:CoinMetricsUrl` |
 | Bitcoin-Fonds IBIT, MSCI World (URTH), US-Technologie (IYW) | Fondsdatei von iShares, `www.ishares.com` | 6 Stunden | `Market:IsharesUrl` |

@@ -1,0 +1,26 @@
+.brief { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 16px; padding: 12px 16px; border-radius: 12px; background: var(--mat-sys-surface-container-high); }
+.brief mat-icon { flex: none; color: var(--mat-sys-primary); }
+.today { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 8px 0 16px; }
+.today strong { font: var(--mat-sys-headline-small); }
+.groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px; }
+.group { --tone: var(--ks-ok); padding: 16px; border-radius: 12px; background: var(--mat-sys-surface-container-low); }
+.group.top { --tone: var(--ks-high); }
+h3 { display: flex; justify-content: space-between; align-items: center; margin: 0 0 8px; font: var(--mat-sys-title-medium); }
+.count { padding: 2px 10px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; font: var(--mat-sys-label-large); }
+.count.on { border-color: var(--tone); background: color-mix(in srgb, var(--tone) 18%, transparent); }
+.group ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.group li { display: flex; gap: 12px; padding: 10px 12px; border-radius: 8px; }
+.group li.on { background: color-mix(in srgb, var(--tone) 12%, transparent); }
+.group li mat-icon { flex: none; color: var(--mat-sys-outline); }
+.group li.on mat-icon { color: var(--tone); }
+.group li > div { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.name { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
+.name strong { font: var(--mat-sys-title-small); }
+.state { color: var(--mat-sys-on-surface-variant); }
+li.on .state { color: var(--mat-sys-on-surface); font-weight: 500; }
+.note { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 0; }
+.note mat-icon { flex: none; margin-top: 2px; font-size: 20px; }
+.panel > p { max-width: 90ch; }
+.eras { margin: 0 0 12px; padding-left: 20px; }
+.more { margin-top: 12px; }
+.more p { max-width: 80ch; font: var(--mat-sys-body-medium); }

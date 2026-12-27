@@ -21,6 +21,11 @@ Oben stehen der Coin und die Ansichten, darunter immer nur eine davon (`?ansicht
 - **Welche Kurse werden erreicht?** Chance je rundem Kurs und Zeitraum.
 - **Hat das früher gestimmt?**
 
+**Signale** (nur Bitcoin)
+
+- **Boden oder Top des Zyklus?** Welche klaren Signale gerade anliegen und was früher ein Jahr danach geschah. Der Überblick nennt den Stand in einer Zeile.
+- **Fließt Geld in Altcoins?** Stand und Bilanz der Altcoin Rotation.
+
 **Kaufzonen**
 
 - **Kaufzonen:** selten günstige Kurse mit Chance und früherem Ergebnis, dazu tiefe Kurse für Limit-Käufe.
@@ -65,20 +70,20 @@ Jeweils nur mit den damals bekannten Kursen.
 
 | Zeitraum | im 80-%-Bereich, Beides | im 80-%-Bereich, ohne Zyklus |
 |---|---|---|
-| 1 Monat | 79 % | 81 % |
-| 2 Monate | 80 % | 80 % |
+| 1 Monat | 80 % | 81 % |
+| 2 Monate | 81 % | 81 % |
 | 3 Monate | 84 % | 80 % |
-| 6 Monate | 89 % | 80 % |
+| 6 Monate | 87 % | 80 % |
 | 9 Monate | 93 % | 79 % |
-| 1 Jahr | 90 % | 80 % |
-| 2 Jahre | 95 % | 91 % |
+| 1 Jahr | 91 % | 79 % |
+| 2 Jahre | 95 % | 90 % |
 
 Ab sechs Monaten sind die Spannen der Mischung also eher zu breit als zu eng. Verglichen wird sie über den mittleren Fehler der Spannen (Quantilsverlust, logarithmisch, kleiner ist besser) an denselben Tagen seit 17.01.2018:
 
 | Zeitraum | Beides | Nur Zyklus | Ohne Zyklus | nur Schwankung, ohne Einflüsse | zum Vergleich: Beides bis 26.12.2026 |
 |---|---|---|---|---|---|
-| 1 Jahr | 0,129 | 0,188 | 0,184 | 0,197 | 0,167 |
-| 2 Jahre | 0,156 | 0,243 | 0,208 | 0,250 | 0,214 |
+| 1 Jahr | 0,127 | 0,188 | 0,183 | 0,197 | 0,167 |
+| 2 Jahre | 0,155 | 0,243 | 0,203 | 0,250 | 0,214 |
 
 Die Zyklus-Regel für sich, jeweils aus Sicht vor dem Wendepunkt:
 
@@ -119,7 +124,7 @@ Die Kaufzonen (unten) entstehen unabhängig davon aus der Bewertung.
 
 ## Einflüsse (`DriverModel`, `OutlookDrivers`)
 
-Gut 25 Kennzahlen gehen zusammengefasst als acht Einflüsse ein. Sie verschieben die Mitte der Spannen und machen sie enger, so weit sie sich früher bewährt haben.
+Gut 30 Kennzahlen gehen zusammengefasst als neun Einflüsse ein. Sie verschieben die Mitte der Spannen und machen sie enger, so weit sie sich früher bewährt haben.
 
 | Einfluss | Kennzahlen (Vorzeichen: üblich bullish) |
 |---|---|
@@ -130,6 +135,7 @@ Gut 25 Kennzahlen gehen zusammengefasst als acht Einflüsse ein. Sie verschieben
 | Whales & Retail | + Bestand ab 1.000 BTC, + Bestand kleiner Adressen, + Zahl der Adressen |
 | Public Attention | + Aufrufe bei Wikipedia, 7 zu 90 und 30 zu 365 Tagen |
 | Fear & Greed | − Index: große Angst zählt für steigende, große Gier für fallende Kurse |
+| Bottom & Top Signals | halbe Zahl der Boden-Signale − Zahl der Top-Signale (`ClearSignals`, siehe unten), höchstens ±2 |
 | Halving Cycle | Abstand zum letzten Halving, Richtung wird gelernt; nur in „Beides“ |
 
 - **Je Kennzahl:** Abstand vom Mittel der bisherigen Werte in Standardabweichungen, höchstens 2, je Tag nur aus damals veröffentlichten Werten.
@@ -148,6 +154,53 @@ Gut 25 Kennzahlen gehen zusammengefasst als acht Einflüsse ein. Sie verschieben
 **Geprüft und nicht eingerechnet:**
 
 - **US-Wahlen** liegen im selben Vierjahrestakt wie die Halvings und lassen sich davon nicht trennen. Kriege und Gesetze: zu wenige, zu verschiedene Fälle. Dafür gibt es die KI-Prüfung.
+- **Altcoin Rotation** und rund 60 weitere Kennzahlen, siehe „Klare Signale“.
+
+## Klare Signale (`ClearSignals`, `clear-signals`)
+
+Ja/Nein-Signale mit festen Grenzen, nur für Bitcoin. „Sehr hoch“ und „sehr niedrig“ messen sich an den vier Jahren davor (über 95 % oder unter 5 % der Tage), weil die Ausschläge von Zyklus zu Zyklus kleiner wurden. Werte aus der Blockchain gelten ab dem Tag danach.
+
+Ein Jahr nach dem Signal stand der Kurs in so vielen Fällen höher (in Klammern getrennte Phasen, mindestens 90 Tage Abstand; üblich waren 77 % bis 2018 und 63 % seit 2019, Stand 27.12.2026):
+
+| Signal | | bis 2018 | seit 2019 |
+|---|---|---|---|
+| Kurs unter 200-Week MA | Boden | 100 % (2) | 100 % (2) |
+| Kurs unter Realized Price (MVRV unter 1) | Boden | 99 % (3) | 100 % (3) |
+| Puell Multiple unter 0,5 | Boden | 95 % (3) | 100 % (3) |
+| LTH-SOPR unter 1 (Monatsmittel) | Boden | 92 % (4) | 96 % (4) |
+| Seller Exhaustion sehr niedrig | Boden | 90 % (7) | 100 % (3) |
+| Kurs unter 20-Week MA, MVRV höchstens 120 Tage vorher über 90 % der Tage | Top | 26 % (3) | 17 % (2) |
+| Puell Multiple sehr hoch | Top | 11 % (2) | 0 % (1) |
+| RHODL Ratio sehr hoch | Top | 0 % (2) | 11 % (1) |
+| Altcoin Rotation: Vorsprung großer Altcoins in 90 Tagen über 90 % der Tage | nur Anzeige | 98 % (2) | 8 % (4) |
+
+- **Andere Grenzen:** Bei den Boden-Signalen blieb das Bild gleich (z. B. Puell 0,4 bis 0,6: 85 bis 100 %, MVRV 0,95 bis 1,1: 94 bis 100 %), ebenso beim RHODL. Der hohe Puell Multiple ist empfindlicher: Ab 90 statt 95 % der Tage waren es 40 und 48 %. Die Bilanz rechnet die App selbst mit jedem neuen Tag nach.
+- **Nur auf Sicht von etwa einem Jahr:** Nach 90 Tagen stand der Kurs nach Boden-Signalen je nach Signal nur in 52 bis 100 % der Fälle höher.
+- **In der Prognose** sank der Fehler von „Beides“ um 1,8 % (1 Jahr) und 1,0 % (2 Jahre). Von 100 zeitlich verschobenen Reihen waren 9 in „Beides“ und 25 in „Ohne Zyklus“ mindestens so gut. Das ist ein Hinweis, kein Beweis.
+- **Grenzen:** vier Zyklen; mehrere Signale entstehen aus derselben Lage; Signale und Grenzen wurden im Nachhinein ausgewählt. Rund um das Hoch im Oktober 2025 schlug kein Top-Signal an.
+- **Andere Coins:** Bei 11 von 14 wurde die Prognose mit den Signalen schlechter. Sie zählen dort nicht.
+
+**Altcoin Rotation.** These: Ist Bitcoin überhitzt, fließt das Geld in Altcoins, danach endet der Zyklus. Geprüft mit bis zu 29 Altcoins; die App nutzt zwölf große mit langer Geschichte (`AltcoinMarket.Established`) und kam zum selben Bild.
+
+- Stand der MVRV im oberen Fünftel der vier Jahre davor, lief der mittlere von 13 Altcoins 180 Tage lang bis 2020 um 16 % besser als Bitcoin, seit 2021 um 18 % schlechter. Untersucht sind nur Coins, die es noch gibt.
+- Auf Bitcoin wirkte eine starke Rotation bis 2018 und seit 2019 entgegengesetzt (Tabelle). In der Prognose brachte sie über 30 bis 365 Tage, als Altcoin-Season-Index, Dominanz, ETH/BTC, DOGE/BTC oder zusammen mit einer Überhitzung höchstens 1 %, zusammen mit dem Halving höchstens 0,4 %, teils wurde sie schlechter. Auch Prognosen für Altcoins wurden damit nicht verlässlich besser.
+
+**Weitere geprüfte Kennzahlen (nicht eingerechnet):**
+
+| Kennzahl | Ergebnis |
+|---|---|
+| Reserve Risk, LTH-SOPR und RHODL als Zahl | sagen zu 90 bis 95 % dasselbe wie die Bewertung |
+| Wachstum der Stablecoins, Stablecoin Supply Ratio | Prognose schlechter |
+| Zuflüsse zu Börsen, Börsenbestand | Richtung seit 2021 umgekehrt |
+| Zinskurve (180 Tage) | half bis 2020, seither nicht |
+| National Financial Conditions Index (90 Tage) | half in beiden Hälften ein wenig (0,5 bis 0,7 %). Der Index wird nachträglich geändert; mit den damals veröffentlichten Ständen ist das noch nicht geprüft |
+| Pi Cycle Top | als Signal seit 2019 kein Fall; als Zahl kleiner Gewinn, der Zufall sein kann (44 bzw. 20 von 100 verschobenen Reihen waren ebenso gut) |
+| NUPL unter 0,1 und Kurs 70 % unter dem Hoch | als Boden-Signal ähnlich klar, aber dieselbe Lage wie Realized Price; deshalb nicht doppelt gezählt |
+| Hash Ribbons, Hashrate, Fear & Greed unter 15 | seit 2019 kaum besser als ein beliebiger Tag |
+| NVT Signal, Dormancy, Liveliness, alte Coins | Prognose schlechter |
+| Bilanzen von Fed, EZB und Bank of Japan zusammen, Inflationserwartung, Kreditaufschläge, Erstanträge, Verbraucherstimmung | kein Nutzen |
+| RSI, Schwankung, Abstand vom Hoch, Handelsvolumen, Gebühren als Zahl | kein Nutzen |
+| Funding Rates | nicht geprüft, keine lange Reihe frei erreichbar |
 
 ## Liquidationsbereiche (`LiquidationTargets`)
 

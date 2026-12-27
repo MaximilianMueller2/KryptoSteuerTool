@@ -18,6 +18,7 @@ import { AiForecast } from '../ai-forecast/ai-forecast';
 import { AiStatus } from '../ai-status/ai-status';
 import { BuyZones } from '../buy-zones/buy-zones';
 import { ChartOutlook } from '../chart-outlook/chart-outlook';
+import { ClearSignals } from '../clear-signals/clear-signals';
 import { CycleStages } from '../cycle-stages/cycle-stages';
 import { ForecastRecord } from '../forecast-record/forecast-record';
 import { MODELS } from '../forecast-readings';
@@ -35,7 +36,7 @@ const RENEW_MS = 5_000;
 /** Prognose: Hoch und Tief des Zyklus, Kursspannen, Boden- und Top-Zonen, Muster und Elliott-Wellen, jeweils mit der bisherigen Trefferquote; auf Wunsch prüft und korrigiert eine KI die Spannen. */
 @Component({
   selector: 'ks-forecast-page',
-  imports: [AiForecast, AiStatus, BuyZones, ChartOutlook, CycleStages, ForecastRecord, LevelChances, LiquidationTargets, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, NextPage, NgTemplateOutlet, PriceBoxes, PriceDrivers, PriceOutlook, PriceRanges, RouterLink, ViewTabs, WaveCount],
+  imports: [AiForecast, AiStatus, BuyZones, ChartOutlook, ClearSignals, CycleStages, ForecastRecord, LevelChances, LiquidationTargets, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, NextPage, NgTemplateOutlet, PriceBoxes, PriceDrivers, PriceOutlook, PriceRanges, RouterLink, ViewTabs, WaveCount],
   templateUrl: './forecast-page.html',
   styleUrl: './forecast-page.scss',
 })
@@ -69,6 +70,7 @@ export class ForecastPage implements OnInit {
     return [
       { id: 'ueberblick', label: 'Überblick', question: bitcoin ? 'Wohin geht es, und wann wären Kauf oder Verkauf nach dem Zyklus günstig?' : 'Wohin könnte es gehen?' },
       { id: 'spannen', label: 'Kursspannen', question: 'Wo könnte der Kurs wann stehen, und wie oft stimmte das früher?' },
+      ...(v?.signals ? [{ id: 'signale', label: 'Signale', question: 'Deuten Kennzahlen, die sich früher bewährt haben, auf einen Boden oder ein Top?' }] : []),
       ...(v?.buy || bitcoin ? [{ id: 'kaufen', label: 'Kaufzonen', question: `Welche Kurse waren gemessen an der bisherigen Geschichte selten so günstig?${bitcoin ? ' Das ist strenger als die Kaufbereiche im Überblick, die nur dem Zyklus folgen: Beides kann sich unterscheiden.' : ''}` }] : []),
       { id: 'gruende', label: bitcoin ? 'Einflüsse & KI' : 'Einflüsse', question: bitcoin ? 'Was schiebt den Kurs, und was sagt eine KI zu aktuellen Ereignissen?' : 'Was schiebt den Kurs?' },
       { id: 'technik', label: 'Charttechnik', question: 'Muster im Kursverlauf, auf die viele Anleger schauen, und wie oft sie bisher stimmten.' },
