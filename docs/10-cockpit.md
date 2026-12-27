@@ -14,13 +14,15 @@ Alle Besitztümer an einer Stelle (Reiter „Cockpit“, `/cockpit`). **Reine An
 | alles Übrige (Immobilien, Gold, Bargeld, Schulden …) | – | von Hand, mit Datum |
 
 - **Laufend:** Solange die Seite sichtbar ist, holt sie alle 3 Sekunden die Kurse der eigenen Coins (`GET /api/prices/live`) und rechnet Werte und Summen nach; die Seite „Konten“ ebenso. „Live“ steht nur da,
-  wenn der Kurs höchstens 20 Sekunden alt ist, sonst seine Uhrzeit. Der Server fragt Bitvavo höchstens alle 2,5 und Bitget höchstens alle 15 Sekunden; fällt eine Börse aus, gilt ihr letzter Kurs noch fünf Minuten.
-- **Coins, die beide Börsen nicht mehr handeln:** Bitget nennt die Vertragsadresse des Coins, CoinGecko den Kurs dazu (`ContractPrices`). So ist die Zuordnung eindeutig, auch wenn mehrere Coins dasselbe Kürzel
-  tragen. Dieser Kurs wird alle fünf Minuten erneuert.
+  wenn der Kurs höchstens 20 Sekunden alt ist, sonst seine Uhrzeit. Der Server fragt Bitvavo und Binance höchstens alle 2,5 Sekunden, die übrigen Börsen höchstens alle 5.
+- **Coins, die keine dieser Börsen handelt** (`CoinGeckoPrices`): Der Kurs kommt von CoinGecko und wird höchstens alle 45 Sekunden erneuert, weil dort ohne Anmeldung nur wenige Anfragen erlaubt sind. Welcher Coin gemeint ist, sagt die
+  Vertragsadresse, die Bitget nennt. Fehlt sie, gilt der größte Coin mit diesem Kürzel, aber nur, wenn er mindestens zehnmal so groß ist wie der nächste. Sonst steht dort „kein Kurs“: Ein falscher wäre schlechter. Kurse, zu denen es seit
+  einem Tag keinen Handel gab, zählen nicht.
 - **Fonds auf einen Coin** (`CoinProducts`): Der letzte bekannte Kurs des Anteils geteilt durch den Coin-Kurs von damals ergibt, wie viele Coins ein Anteil vertritt. Das mal dem heutigen Kurs ist der geschätzte Wert; die
   Jahresgebühr des Fonds bleibt außen vor. Körbe, gehebelte Produkte und Aktien zählen nicht dazu. Fehlt der Kurs von damals, bleibt es beim Kurs mit Datum.
-- **Kurse:** öffentliche Kurslisten von Bitvavo (Euro) und Bitget (USDT) für Coins, die Bitvavo nicht führt. USDT hat bei Bitvavo keinen Euro-Kurs; er ergibt sich aus Bitcoin in Euro geteilt
-  durch Bitcoin in USDT. Übertragen werden keine Angaben zur Person oder zum Bestand.
+- **Kurse** (`ExchangeLivePrices`, `LiveFeeds`): öffentliche Kurslisten von Bitvavo (Euro), Binance, Bitget, Bybit (bybit.com und bybit.eu) und OKX (USDT). Die erste Börse, die einen Coin führt, gibt den Kurs vor. Die letzten vier fragt die App
+  nur, wenn ein Coin sonst fehlt oder eine der ersten beiden gestört ist. Eine gestörte Börse rückt ans Ende, ihr letzter Kurs gilt höchstens fünf Minuten. USDT rechnet die App über Bitcoin in Euro geteilt durch Bitcoin in USDT um, notfalls
+  über `EURUSDT`. Übertragen werden keine Angaben zur Person oder zum Bestand.
 - **Wertpapiere:** Es gibt keine freie amtliche Kursquelle. Eigene Kurse liegen als Marktreihe `quote:<Asset-ID>` in `MarketSeries`, nicht in `Prices`.
 - **Fehlende Werte** zählen nie als 0: Die Position bleibt sichtbar („kein Kurs“, „Menge unklar“) und wird unter der Summe genannt.
 - **Kaufpreis und Gewinn** erscheinen nur, wenn sie feststehen: Menge der Börse und der Buchungen weichen höchstens 1 % ab, und zu dem Coin ist kein Punkt offen. Bei Wertpapieren gilt der
@@ -37,7 +39,7 @@ Alle Besitztümer an einer Stelle (Reiter „Cockpit“, `/cockpit`). **Reine An
 - Gewinn ist der Rest: Kursänderungen, Tausch, Futures, Erträge, Gebühren. Das ist nicht der steuerliche Gewinn.
 - Bestand ohne Herkunft zählt als Einzahlung, nie als Gewinn. Coins ganz ohne Kurs bleiben außen vor und werden genannt; taucht ein Kurs erst später auf, ist das kein Gewinn.
 
-**Kurse.** `DailyCoinPrices` holt Tagesschlusskurse von den Börsen der eigenen Konten, dann von Bitvavo, Bitget und Binance, und rechnet USDT über `EURUSDT` (Binance) um. Übertragen werden nur Handelspaar und Zeitraum.
+**Kurse.** `DailyCoinPrices` holt Tagesschlusskurse von den Börsen der eigenen Konten, dann von Bitvavo, Bitget, Binance, Bybit und OKX, und rechnet USDT über `EURUSDT` (Binance) um. Übertragen werden nur Handelspaar und Zeitraum.
 Die Kurse bleiben als Marktreihe `eur-day:<COIN>` gespeichert, gefragt wird nur nach fehlenden Tagen. Ist eine Börse nicht erreichbar, steht das unter dem Schaubild. Für einen Tag ohne Tageskurs gilt der letzte bekannte.
 Wertpapiere folgen den Kursen der eigenen Käufe, Verkäufe und Einträge; Fonds auf einen Coin folgen dazwischen dem Coin.
 

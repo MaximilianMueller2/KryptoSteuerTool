@@ -33,8 +33,8 @@ Vier Schritte; „Weiter“ und „Zurück“ führen durch, jeder Schritt läss
 1. **Jahr und Daten:** Jahr wählen und nachsehen, ob jedes Konto Daten für das Jahr hat. Fehlt etwas, lädst du es hier direkt hoch; bei Bitget mit hinterlegtem
    API-Key genügt „Neue Buchungen abrufen“.
 2. **Prüfen:** nur die Punkte, die die App nicht allein entscheiden kann, mit Coin, Menge, Zeitpunkt und Konto.
-   - **Euro-Kurs fehlt:** Die App ermittelt Kurse selbst, bei der Europäischen Zentralbank (USDT und andere Dollar-Coins) und in der Kurshistorie von Bitget, Bitvavo und
-     Binance. Findet sie nirgends einen, trägst du ihn direkt an der Buchung ein (mit Quelle). Ohne Internet: EZB-Datei auswählen. Fehlende Kurse werden **nie als 0 €
+   - **Euro-Kurs fehlt:** Die App ermittelt Kurse selbst, bei der Europäischen Zentralbank (USDT und andere Dollar-Coins) und in der Kurshistorie von Bitget, Bitvavo,
+     Binance, Bybit und OKX. Findet sie nirgends einen, trägst du ihn direkt an der Buchung ein (mit Quelle). Ohne Internet: EZB-Datei auswählen. Fehlende Kurse werden **nie als 0 €
      angenommen**.
    - **Vor deinem Export gekauft:** Coins, die schon auf dem Konto lagen, als der Export beginnt. Am besten ist ein älterer Export. Sonst genügt ein Klick auf „Kurs vom … nehmen“
      (die Haltefrist beginnt dann auch erst an diesem Tag), oder du trägst Kaufdatum und Betrag ein und hebst den Beleg auf. USDT und andere Dollar-Coins setzt die App ohne

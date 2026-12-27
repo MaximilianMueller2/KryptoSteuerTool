@@ -17,7 +17,7 @@ export const KINDS: Record<string, KindInfo> = {
   MissingPrice: {
     title: 'Euro-Kurs fehlt',
     icon: 'euro',
-    help: 'Die App hat bei Bitget, Bitvavo und Binance keinen Kurs gefunden. Schlage ihn zu diesem Zeitpunkt nach (z. B. bei CoinGecko) und trage ihn ein.',
+    help: 'Die App hat bei Bitvavo, Bitget, Binance, Bybit und OKX keinen Kurs gefunden. Schlage ihn zu diesem Zeitpunkt nach (z. B. bei CoinGecko) und trage ihn ein.',
   },
   UnmatchedTransferOut: {
     title: 'Wohin ging diese Auszahlung?',

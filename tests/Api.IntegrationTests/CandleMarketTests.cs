@@ -97,4 +97,21 @@ public class CandleMarketTests
         var down = new BinanceCandles(Client(new Handler(_ => (HttpStatusCode.ServiceUnavailable, ""))));
         await down.Invoking(d => d.FindAsync("BTC", At, false, CancellationToken.None)).Should().ThrowAsync<HttpRequestException>();
     }
+
+    [Fact]
+    public async Task Bybit_und_OKX_liefern_Kurse_im_eigenen_Format()
+    {
+        var bybit = new Handler(_ => (HttpStatusCode.OK, $"{{\"retCode\":0,\"result\":{{\"symbol\":\"NEUUSDT\",\"list\":[[\"{Ms(10, 30)}\",\"3\",\"9\",\"1\",\"4\",\"5\",\"5\"]]}}}}"));
+        (await new BybitCandles(Client(bybit)).FindAsync("NEU", At, nearest: false, CancellationToken.None)).Should().BeEquivalentTo(new { Price = 4m, Quote = "USDT", Market = "Bybit NEU/USDT" });
+        bybit.Requests.Should().ContainSingle().Which.Should().Contain("category=spot&symbol=NEUUSDT&interval=1&").And.Contain($"start={Ms(10, 30)}&end={Ms(10, 31) - 1}");
+
+        var okx = new Handler(_ => (HttpStatusCode.OK, $"{{\"code\":\"0\",\"data\":[[\"{Ms(10, 30)}\",\"3\",\"9\",\"1\",\"4\",\"5\",\"5\",\"5\",\"1\"]]}}"));
+        (await new OkxCandles(Client(okx)).FindAsync("NEU", At, nearest: false, CancellationToken.None)).Should().BeEquivalentTo(new { Price = 4m, Quote = "USDT", Market = "OKX NEU/USDT" });
+        okx.Requests.Should().ContainSingle().Which.Should().Contain("instId=NEU-USDT&bar=1m&").And.Contain($"after={Ms(10, 31)}&before={Ms(10, 30) - 1}");
+
+        // Unbekanntes Paar: Beide antworten mit einer Fehlernummer ohne Kerzen.
+        var none = new Handler(_ => (HttpStatusCode.OK, "{\"retCode\":10001,\"code\":\"51001\",\"result\":{},\"data\":[]}"));
+        (await new BybitCandles(Client(none)).DailyAsync("X", new(2025, 1, 1), new(2025, 1, 5), CancellationToken.None)).Should().BeEmpty();
+        (await new OkxCandles(Client(none)).DailyAsync("X", new(2025, 1, 1), new(2025, 1, 5), CancellationToken.None)).Should().BeEmpty();
+    }
 }

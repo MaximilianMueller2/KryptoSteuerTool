@@ -206,7 +206,7 @@ public class LivePriceParserTests
     [Fact]
     public void Liest_nur_EUR_Maerkte_mit_gueltigem_Kurs()
     {
-        var prices = ExchangeLivePrices.ParseBitvavo(
+        var prices = LiveFeeds.Bitvavo(
             "[{\"market\":\"BTC-EUR\",\"price\":\"80000.5\"},{\"market\":\"ETH-BTC\",\"price\":\"0.03\"},{\"market\":\"X-EUR\",\"price\":\"0\"},{\"market\":\"Y-EUR\"}]");
 
         prices.Should().ContainSingle().Which.Should().Be(new KeyValuePair<string, decimal>("BTC", 80000.5m));
@@ -217,11 +217,14 @@ public class LivePriceParserTests
     [Fact]
     public void Bitget_ergaenzt_fehlende_Coins_und_USDT_wird_ueber_Bitcoin_umgerechnet()
     {
-        var usdt = ExchangeLivePrices.ParseBitget("{\"code\":\"00000\",\"data\":[{\"symbol\":\"BTCUSDT\",\"lastPr\":\"100000\"},{\"symbol\":\"NEUUSDT\",\"lastPr\":\"2\"},{\"symbol\":\"ETHBTC\",\"lastPr\":\"0.03\"}]}");
+        var usdt = LiveFeeds.Bitget("{\"code\":\"00000\",\"data\":[{\"symbol\":\"BTCUSDT\",\"lastPr\":\"100000\"},{\"symbol\":\"NEUUSDT\",\"lastPr\":\"2\"},{\"symbol\":\"ETHBTC\",\"lastPr\":\"0.03\"}]}");
         var prices = ExchangeLivePrices.Merge(new Dictionary<string, decimal> { ["BTC"] = 90000m }, usdt);
 
         prices.Should().BeEquivalentTo(new Dictionary<string, decimal> { ["BTC"] = 90000m, ["USDT"] = 0.9m, ["NEU"] = 1.8m });
         // Ohne Bitcoin-Kurs gibt es keine Umrechnung, also auch keinen erfundenen Wert.
         ExchangeLivePrices.Merge(new Dictionary<string, decimal>(), usdt).Should().BeEmpty();
+        // Notfalls genügt der Kurs des Euro selbst.
+        ExchangeLivePrices.Merge(new Dictionary<string, decimal>(), new Dictionary<string, decimal> { ["EUR"] = 1.25m, ["NEU"] = 2m })
+            .Should().BeEquivalentTo(new Dictionary<string, decimal> { ["USDT"] = 0.8m, ["NEU"] = 1.6m });
     }
 }
