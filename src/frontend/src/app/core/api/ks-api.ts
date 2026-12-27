@@ -7,7 +7,7 @@ import {
   AccountLedgerStatus,
   BatchCommitResult,
   BatchFileResult,
-  ApiProviderKey,
+  ApiProviderKey, BankStatus,
   Balances,
   Connections,
   ConnectionStatus,
@@ -155,12 +155,25 @@ export class KsApi {
     return this.http.put<ConnectionStatus>(`/api/accounts/${accountId}/${provider}`, credentials);
   }
 
-  deleteCredentials(accountId: string, provider: ApiProviderKey): Observable<void> {
+  deleteCredentials(accountId: string, provider: ApiProviderKey | 'bank'): Observable<void> {
     return this.http.delete<void>(`/api/accounts/${accountId}/${provider}`);
   }
 
-  syncAccount(accountId: string, provider: ApiProviderKey): Observable<ExchangeSyncResult> {
+  syncAccount(accountId: string, provider: ApiProviderKey | 'bank'): Observable<ExchangeSyncResult> {
     return this.http.post<ExchangeSyncResult>(`/api/accounts/${accountId}/${provider}/sync`, {});
+  }
+
+  bankStatus(accountId: string): Observable<BankStatus> {
+    return this.http.get<BankStatus>(`/api/accounts/${accountId}/bank`);
+  }
+
+  /** Nennt die Anmeldeseite der Bank; ohne Schlüssel gilt der gespeicherte. */
+  startBank(accountId: string, key?: { applicationId: string; privateKey: string }): Observable<{ url: string }> {
+    return this.http.post<{ url: string }>(`/api/accounts/${accountId}/bank/start`, key ?? {});
+  }
+
+  confirmBank(accountId: string, address: string): Observable<BankStatus> {
+    return this.http.post<BankStatus>(`/api/accounts/${accountId}/bank/confirm`, { address });
   }
 
   connections(): Observable<Connections> {

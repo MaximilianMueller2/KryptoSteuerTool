@@ -19,6 +19,6 @@ export class ConnectionBadge {
   protected readonly state = computed(() => {
     const c = this.connection();
     if (!c) return this.possible() ? 'possible' : 'file';
-    return c.error ? 'failed' : c.running ? 'running' : 'live';
+    return c.error ? 'failed' : c.running ? 'running' : c.provider === 'bank' ? 'bank' : 'live';
   });
 }

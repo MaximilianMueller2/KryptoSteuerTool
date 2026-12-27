@@ -69,8 +69,8 @@ describe('AccountsPage', () => {
     // Zugeklappt, bis man die Anbindung will.
     const connection = el(fixture, 'api-connection') as HTMLDetailsElement;
     expect(connection.open).toBe(false);
-    expect([...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="connection-badge"]')].map((b) => b.getAttribute('data-state'))).toEqual(['file', 'possible']);
-    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-state="possible"]')!.click();
+    expect([...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="connection-badge"]')].map((b) => b.getAttribute('data-state'))).toEqual(['possible', 'possible']);
+    (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('[data-state="possible"]')[1].click();
     await fixture.whenStable();
     expect(connection.open).toBe(true);
     expect(text(fixture, 'no-login')).toContain('Passwort braucht die App nie');

@@ -1,0 +1,73 @@
+@let s = status();
+@if (s && s.newerCount > 0) {
+  <div class="banner warn" data-testid="bank-newer"><mat-icon>upload_file</mat-icon>
+    <span class="grow"><strong>{{ s.newerCount === 1 ? '1 Bewegung' : s.newerCount + ' Bewegungen' }}</strong>&ngsp;<ng-container i18n="@@bank.newer">seit deinem letzten Export, zuletzt am</ng-container>&ngsp;{{ s.newestOn | date: 'dd.MM.yyyy' }}. <ng-container i18n="@@bank.newerHow">Hole einen neuen Export, dann sind auch deine Investments wieder aktuell.</ng-container></span>
+  </div>
+}
+<details class="more" [open]="expanded()" (toggle)="opened.set($any($event.target).open)" data-testid="bank-connection">
+  <summary>{{ connected() || s?.configured ? 'Verbindung zu Trade Republic' : 'Mit Trade Republic verbinden' }}</summary>
+
+  @if (s?.configured) {
+    <p data-testid="bank-connected"><ng-container i18n="@@bank.until">Verbunden, Freigabe gültig bis</ng-container>&ngsp;<strong>{{ s!.validUntil | date: 'dd.MM.yyyy' }}</strong>.
+      @if (s!.lastSyncAtUtc) { <ng-container i18n="@@bank.last">Letzter Abruf:</ng-container>&ngsp;{{ s!.lastSyncAtUtc | date: 'dd.MM.yyyy HH:mm' }}. }
+      <ng-container i18n="@@bank.often">Trade Republic erlaubt nur wenige Abrufe am Tag, deshalb fragt die App alle sechs Stunden nach.</ng-container></p>
+    @if (!confirming()) {
+      <div class="actions">
+        <button [matButton]="endsSoon() || s!.error ? 'outlined' : 'filled'" type="button" [disabled]="busy()" (click)="sync()" data-testid="bank-sync"><mat-icon>sync</mat-icon> <ng-container i18n="@@bank.sync">Jetzt abrufen</ng-container></button>
+        <button [matButton]="endsSoon() || s!.error ? 'filled' : 'text'" type="button" [disabled]="busy()" (click)="start()" data-testid="bank-renew" i18n="@@bank.renew">Verbindung erneuern</button>
+        <button matButton type="button" [disabled]="busy()" (click)="remove()" data-testid="bank-remove" i18n="@@bank.remove">Trennen</button>
+      </div>
+    }
+  } @else {
+    <p class="banner info" data-testid="bank-safe"><mat-icon>shield</mat-icon><span class="grow" i18n="@@bank.safe">Du meldest dich auf der Seite von Trade Republic an, nicht hier. Telefonnummer und PIN sieht die App nie, und mit der Freigabe kann niemand handeln oder Geld überweisen.</span></p>
+    <ul class="gets">
+      <li><mat-icon class="yes">check</mat-icon><span i18n="@@bank.gets1">Dein Guthaben, mehrmals am Tag aktuell</span></li>
+      <li><mat-icon class="yes">check</mat-icon><span i18n="@@bank.gets2">Ein Hinweis, sobald es Bewegungen gibt, die in der App noch fehlen</span></li>
+      <li><mat-icon class="no">close</mat-icon><span i18n="@@bank.gets3">Welche Aktien, ETFs und Coins du hast, gibt Trade Republic nicht heraus. Das kommt aus dem Export. Am bequemsten ist der Ordner oben, aus dem die App neue Exporte selbst einliest.</span></li>
+    </ul>
+  }
+
+  @if (confirming()) {
+    <ol class="steps" data-testid="bank-confirm">
+      <li>
+        @if (loginUrl(); as url) {
+          <a matButton="filled" [href]="url" target="_blank" rel="noopener noreferrer" data-testid="bank-login"><mat-icon>login</mat-icon> <ng-container i18n="@@bank.login">Bei Trade Republic anmelden</ng-container></a>
+        } @else {
+          <button matButton="outlined" type="button" [disabled]="busy()" (click)="start()" data-testid="bank-restart" i18n="@@bank.restart">Anmeldung neu starten</button>
+        }
+      </li>
+      <li i18n="@@bank.back">Danach zeigt der Browser eine Fehlerseite („localhost“ nicht erreichbar). Das ist richtig so: Kopiere die ganze Adresse aus der Adresszeile.</li>
+      <li>
+        <form class="address" (ngSubmit)="confirm()" autocomplete="off">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label i18n="@@bank.address">Adresse einfügen</mat-label>
+            <input matInput name="address" [placeholder]="returnUrl + '?code=…'" [ngModel]="address()" (ngModelChange)="address.set($event)" data-testid="bank-address" />
+          </mat-form-field>
+          <button matButton="filled" type="submit" [disabled]="busy() || !address().trim()" data-testid="bank-finish" i18n="@@bank.finish">Verbinden</button>
+        </form>
+      </li>
+    </ol>
+    <button matButton type="button" [disabled]="busy()" (click)="remove()" data-testid="bank-cancel" i18n="@@bank.cancel">Abbrechen und Schlüssel löschen</button>
+  } @else if (s && !s.configured) {
+    <ol class="steps" data-testid="bank-setup">
+      <li>
+        <ng-container i18n="@@bank.s1">Beim Bankdienst Enable Banking anmelden; du bekommst nur einen Link per E-Mail.</ng-container>&ngsp;
+        <a href="https://enablebanking.com/sign-in/" target="_blank" rel="noopener noreferrer"><ng-container i18n="@@bank.s1link">Enable Banking öffnen</ng-container> <mat-icon class="inline">open_in_new</mat-icon></a>
+      </li>
+      <li>
+        <ng-container i18n="@@bank.s2">Unter „API applications“ eine Anwendung mit „Production“ anlegen. Als Redirect URL eintragen:</ng-container>
+        <span class="copy"><code>{{ returnUrl }}</code><button matIconButton type="button" (click)="copy()" aria-label="Adresse kopieren" data-testid="bank-copy"><mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon></button></span>
+        <span class="muted small" i18n="@@bank.s2note">Name und Beschreibung sind frei. Gefragt sind auch deine E-Mail-Adresse und zwei Links (Datenschutz, Nutzungsbedingungen); die Anwendung nutzt nur du selbst. Beim Speichern lädt der Browser eine Schlüsseldatei herunter.</span>
+      </li>
+      <li i18n="@@bank.s3">Dort „Activate by linking accounts“ anklicken und Trade Republic auswählen. Damit gibst du nur dein eigenes Konto frei.</li>
+      <li>
+        <button matButton="filled" type="button" [disabled]="busy()" (click)="picker.click()" data-testid="bank-pick"><mat-icon>key</mat-icon> <ng-container i18n="@@bank.pick">Schlüsseldatei (.pem) auswählen</ng-container></button>
+        <input #picker type="file" accept=".pem" hidden (change)="pick($event)" data-testid="bank-file" />
+      </li>
+    </ol>
+    <details class="more">
+      <summary i18n="@@bank.whyHead">Warum so und nicht mit Telefonnummer und PIN?</summary>
+      <p class="muted" i18n="@@bank.why">Trade Republic verbietet in der Kundenvereinbarung Zugänge außerhalb der eigenen App und kann das Konto dann kündigen. Erlaubt sind Dienste, die die gesetzliche Kontoschnittstelle nutzen, so wie Enable Banking. Für private Zwecke und eigene Konten erlaubt Enable Banking die Nutzung ohne Vertrag. Der Schlüssel liegt verschlüsselt auf deinem Rechner. Dein Guthaben und deine Bewegungen laufen auf dem Weg zu dir über die Server von Enable Banking.</p>
+    </details>
+  }
+</details>

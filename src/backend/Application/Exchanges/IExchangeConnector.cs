@@ -19,6 +19,15 @@ public interface IExchangeConnector
 
     /// <summary>Aktueller Kontostand je Coin direkt von der Börse (nur gelesen, nicht gespeichert).</summary>
     Task<IReadOnlyDictionary<string, decimal>> GetBalancesAsync(Guid accountId, CancellationToken cancellationToken);
+
+    /// <summary>So oft darf die App von selbst abrufen; Banken erlauben nur wenige Abrufe am Tag.</summary>
+    TimeSpan RefreshEvery => TimeSpan.FromMinutes(15);
+
+    /// <summary>Der Kontostand nennt nur das Geld auf dem Verrechnungskonto, nicht Coins und Wertpapiere daneben.</summary>
+    bool OnlyCash => false;
+
+    /// <summary>Von wann der Kontostand ist, wenn er vom letzten Abruf stammt; <c>null</c>, wenn die Börse ihn bei jeder Nachfrage frisch nennt.</summary>
+    Task<DateTimeOffset?> BalancesStoredAtAsync(Guid accountId, CancellationToken cancellationToken) => Task.FromResult<DateTimeOffset?>(null);
 }
 
 public sealed record ExchangeSyncResult(

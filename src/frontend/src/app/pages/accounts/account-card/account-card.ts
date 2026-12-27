@@ -11,12 +11,13 @@ import { LiveBalance } from '../live-balance/live-balance';
 import { ProviderGuide } from '../provider-guide/provider-guide';
 import { ProviderLogo } from '../provider-logo/provider-logo';
 import { ApiConnection } from './api-connection/api-connection';
+import { BankConnection } from './bank-connection/bank-connection';
 import { ConnectionBadge } from './connection-badge/connection-badge';
 
 /** Ein Konto: Angaben fürs Finanzamt (bearbeitbar), Kontostand, Datenbestand und die Anbindung an die Börse. */
 @Component({
   selector: 'ks-account-card',
-  imports: [MatButtonModule, MatIconModule, AccountForm, ApiConnection, ConnectionBadge, LedgerCard, LiveBalance, ProviderGuide, ProviderLogo],
+  imports: [MatButtonModule, MatIconModule, AccountForm, ApiConnection, BankConnection, ConnectionBadge, LedgerCard, LiveBalance, ProviderGuide, ProviderLogo],
   templateUrl: './account-card.html',
   styleUrl: './account-card.scss',
 })
@@ -40,6 +41,8 @@ export class AccountCard {
   protected readonly providerInfo = computed(() => providerOf(this.account().platform, this.account().type));
   protected readonly provider = computed(() => platformLabel(this.account().platform));
   protected readonly access = computed(() => apiOf(this.account().platform));
+  /** Verbindung per Anmeldung bei der Bank statt per API-Key. */
+  protected readonly bank = computed(() => !!this.providerInfo().bank);
   protected readonly connection = computed(() => this.connections.of(this.account().id));
   /** Noch keine Buchungen: Dann steht die Anleitung offen, denn das ist der nächste Schritt. */
   protected readonly empty = computed(() => this.stats()?.transactions === 0);

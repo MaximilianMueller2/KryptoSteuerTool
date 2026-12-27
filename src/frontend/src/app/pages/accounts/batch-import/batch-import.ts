@@ -7,6 +7,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { KsApi, UploadFile, errorMessage, relativePath } from '../../../core/api/ks-api';
 import { BatchFileResult } from '../../../core/api/models';
+import { FolderWatch } from './folder-watch/folder-watch';
 import { ImportResults } from './import-results/import-results';
 
 const SOURCES = [
@@ -42,7 +43,7 @@ async function readEntry(entry: FileSystemEntry, prefix = ''): Promise<UploadFil
  */
 @Component({
   selector: 'ks-batch-import',
-  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, MatSelectModule, ImportResults],
+  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, MatSelectModule, FolderWatch, ImportResults],
   templateUrl: './batch-import.html',
   styleUrl: './batch-import.scss',
 })

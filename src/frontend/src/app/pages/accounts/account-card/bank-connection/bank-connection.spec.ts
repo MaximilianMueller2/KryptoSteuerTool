@@ -1,0 +1,108 @@
+import { TestBed } from '@angular/core/testing';
+import { AccountsPage } from '../../accounts-page';
+import { ConnectionStore } from '../../../../core/stores/connection-store';
+import { BankStatus } from '../../../../core/api/models';
+import { el, setup, text } from '../../../../testing';
+import { RETURN_URL } from './bank-connection';
+
+const tr = { id: 't1', name: 'Trade Republic', type: 'Broker', platform: 'TradeRepublic', country: 'DE', subAccount: null, identifier: 'Depot 123' };
+const status = (o: Partial<BankStatus> = {}): BankStatus => ({ configured: false, waiting: false, validUntil: null, lastSyncAtUtc: null, error: null, newerCount: 0, newestOn: null, ...o });
+const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+const APP = '7b0f4a52-6b1e-4a6e-9f0c-1f2e3d4c5b6a';
+
+async function page(connected: boolean) {
+  const { http, create } = setup(AccountsPage);
+  if (connected) {
+    TestBed.inject(ConnectionStore).reload();
+    http.expectOne('/api/connections').flush({
+      running: false,
+      accounts: [{ accountId: 't1', account: 'Trade Republic', provider: 'bank', providerName: 'Trade Republic', running: false, lastSyncAtUtc: '2026-12-27T10:00:00Z', error: null, newTransactions: 0 }],
+    });
+  }
+  const fixture = create();
+  http.expectOne('/api/accounts').flush([tr]);
+  http.expectOne('/api/tax/holdings').flush([]);
+  await fixture.whenStable();
+  const click = async (id: string) => {
+    (el(fixture, id) as HTMLElement).click();
+    await fixture.whenStable();
+  };
+  return { http, fixture, click };
+}
+
+async function choose(fixture: Awaited<ReturnType<typeof page>>['fixture'], name: string): Promise<void> {
+  const picker = el(fixture, 'bank-file') as HTMLInputElement;
+  Object.defineProperty(picker, 'files', { value: [{ name, text: () => Promise.resolve('PEM') }], configurable: true });
+  Object.defineProperty(picker, 'value', { value: '', writable: true, configurable: true });
+  picker.dispatchEvent(new Event('change'));
+  await new Promise((r) => setTimeout(r));
+  await fixture.whenStable();
+}
+
+describe('BankConnection', () => {
+  it('führt vom Schlüssel über die Anmeldung bei der Bank bis zum ersten Abruf', async () => {
+    const { http, fixture, click } = await page(false);
+    http.expectNone('/api/accounts/t1/bank');
+    expect(text(fixture, 'connection-badge')).toContain('Verbinden');
+    await click('connection-badge');
+    http.expectOne('/api/accounts/t1/bank').flush(status());
+    await fixture.whenStable();
+    expect(text(fixture, 'bank-safe')).toContain('PIN');
+    expect(text(fixture, 'bank-setup')).toContain(RETURN_URL);
+
+    await choose(fixture, 'urlaub.pem');
+    http.expectNone('/api/accounts/t1/bank/start');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Diese Datei passt nicht');
+
+    await choose(fixture, `${APP} (1).pem`);
+    const start = http.expectOne('/api/accounts/t1/bank/start');
+    expect(start.request.body).toEqual({ applicationId: APP, privateKey: 'PEM' });
+    start.flush({ url: 'https://auth.example/start' });
+    await fixture.whenStable();
+    expect(el(fixture, 'bank-login')!.getAttribute('href')).toBe('https://auth.example/start');
+    expect(text(fixture, 'bank-confirm')).toContain('Das ist richtig so');
+
+    const address = el(fixture, 'bank-address') as HTMLInputElement;
+    address.value = ` ${RETURN_URL}?code=1&state=2 `;
+    address.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    await click('bank-finish');
+    const confirm = http.expectOne('/api/accounts/t1/bank/confirm');
+    expect(confirm.request.body).toEqual({ address: `${RETURN_URL}?code=1&state=2` });
+    confirm.flush(status({ configured: true, validUntil: inDays(89) }));
+    http.expectOne('/api/accounts/t1/bank/sync').flush({});
+    await fixture.whenStable();
+    expect(text(fixture, 'bank-connected')).toContain('gültig bis');
+    expect(el(fixture, 'bank-setup')).toBeNull();
+  });
+
+  it('sagt, wenn im Export Bewegungen fehlen, und zeigt das Guthaben mit seinem Datum', async () => {
+    const { http, fixture } = await page(true);
+    http.expectOne('/api/accounts/t1/bank').flush(status({ configured: true, validUntil: inDays(60), newerCount: 3, newestOn: '2026-12-24' }));
+    http.expectOne('/api/connections/balances').flush({
+      pricesAtUtc: null, eurPrices: {},
+      accounts: [{ accountId: 't1', atUtc: '2026-12-27T10:00:00Z', error: null, totalEur: 250.5, withoutPrice: [], onlyCash: true, items: [{ asset: 'EUR', amount: 250.5, eurPrice: 1, eurValue: 250.5 }] }],
+    });
+    await fixture.whenStable();
+
+    expect(text(fixture, 'bank-newer')).toContain('3 Bewegungen');
+    expect(text(fixture, 'bank-newer')).toContain('24.12.2026');
+    expect(text(fixture, 'balance-total')).toBe('250,50 €');
+    expect(text(fixture, 'live-balance')).toContain('Guthaben');
+    expect(text(fixture, 'live-balance')).toContain('27.12.');
+    expect(text(fixture, 'connection-badge')).toContain('Verbunden');
+  });
+
+  it('bietet kurz vor Ablauf das Erneuern an und macht nach einem Neuladen dort weiter', async () => {
+    const { http, fixture, click } = await page(true);
+    http.expectOne('/api/accounts/t1/bank').flush(status({ configured: true, validUntil: inDays(5), waiting: false }));
+    await fixture.whenStable();
+    await click('bank-renew');
+    const start = http.expectOne('/api/accounts/t1/bank/start');
+    expect(start.request.body).toEqual({});
+    start.flush({ url: 'https://auth.example/neu' });
+    await fixture.whenStable();
+    expect(el(fixture, 'bank-login')).not.toBeNull();
+    expect(el(fixture, 'bank-sync')).toBeNull();
+  });
+});
