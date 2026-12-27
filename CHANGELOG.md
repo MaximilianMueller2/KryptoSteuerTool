@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- Kurse kommen aus mehr Quellen: laufend von Bitvavo, Binance, Bitget, Bybit und OKX, sonst von CoinGecko, auch für Coins, die nur wenige Börsen führen (z. B. SUPRA). Fällt eine Börse aus, übernehmen die anderen. Frühere Kurse, auch für die
+  Steuer, sucht die App zusätzlich bei Bybit und OKX. Mehrdeutige Kürzel bekommen weiterhin keinen geratenen Kurs.
 - Schaubilder: Beim Zeigen mit der Maus zeigt eine waagerechte Linie den Betrag genau auf dieser Höhe, auch in der Prognose und in den Kerzen der Chartanalyse.
 - „Aktuelle Meldungen“ unter „Lage“ liest jetzt Telegram-Kanäle, kostenlos und ohne Schlüssel; Watcher Guru und Ash Crypto sind voreingestellt. X bleibt als Zusatz. An die KI gehen Beiträge von Telegram nicht, weil Telegram das untersagt.
   `/api/social/accounts` unterscheidet dafür `platform` (`X`, `Telegram`); neue Migration `TelegramChannels`.
