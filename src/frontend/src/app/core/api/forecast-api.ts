@@ -30,23 +30,30 @@ export type WaveSetup = 'Third' | 'Fifth' | 'Correction';
 export interface WavePoint { day: string; price: number; isTop: boolean; label: string }
 export interface WaveCount { swing: number; setup: WaveSetup; up: boolean; points: WavePoint[]; target: number; limit: number; hits: number; cases: number; chance: number }
 
-/** Trendlinie, die eine Stufe begrenzt. */
-export interface DcaMark { id: 'two-year' | '200-week' | 'realized'; price: number }
-/** Kursbereich mit der Rate darin; `upShare`: Anteil der früheren Tage, nach denen der Kurs ein Jahr später höher stand. */
-export interface DcaStage { from: number | null; to: number | null; factor: number; days: number; phases: number; upShare: number }
-/** Gestaffelte gegen gleich große Käufe: in welchem Anteil der Zeiträume billiger, und um wie viel im Mittel (negativ heißt billiger). */
-export interface DcaRecord { years: number; windows: number; cheaper: number; median: number }
-/** `stage`: Index der heutigen Stufe, teuerste zuerst. */
-export interface DcaView { stage: number; marks: DcaMark[]; stages: DcaStage[]; usualUp: number; since: string; records: DcaRecord[] }
+/** Kursbereich, der gemessen am Vergleichswert selten so günstig war. `gain` und `drop`: mittlere Veränderung nach einem Jahr und tiefster Stand dazwischen. `reached`: Chance binnen 90 und 365 Tagen. */
+export interface BuyZone { from: number | null; to: number; rarity: number; days: number; phases: number; upShare: number; gain: number; drop: number; reached: number[] }
+export interface BuyCheck { days: number; phases: number; upShare: number; gain: number }
+/** Nur in den Zonen kaufen gegen wöchentlich gleich viel: Anteil der Zeiträume mit mehr Vermögen und mittlerer Unterschied. */
+export interface BuyWaiting { years: number; windows: number; better: number; median: number }
+/** Kaufzonen, höchste zuerst; `zone` ist −1, wenn der Kurs über allen liegt. `trust`: wie gut frühere Fälle die Zonen belegen. */
+export interface BuyView {
+  mark: 'realized' | '200-week'; markPrice: number; trust: 'Good' | 'Thin' | 'None'; zone: number; zones: BuyZone[]; past: BuyCheck; check: BuyCheck | null; usualUp: number; usualGain: number; waiting: BuyWaiting[]; since: string;
+}
 
-export interface ForecastView { start: string; closes: number[]; halvings: string[]; outlook: Outlook; waves: WaveCount[]; dca: DcaView | null }
+export interface ForecastCoin { symbol: string; name: string }
+/** `since`: seit diesem Tag sind Kurse bekannt; `closes` beginnt erst bei `start`. */
+export interface ForecastView { coin: ForecastCoin; start: string; closes: number[]; halvings: string[]; since: string; outlook: Outlook; waves: WaveCount[]; buy: BuyView | null }
 
 @Injectable({ providedIn: 'root' })
 export class ForecastApi {
   private readonly http = inject(HttpClient);
 
+  coins(): Observable<ForecastCoin[]> {
+    return this.http.get<ForecastCoin[]>('/api/forecast/coins');
+  }
+
   /** `null`, solange zu wenige Kurse gespeichert sind. */
-  view(): Observable<ForecastView | null> {
-    return this.http.get<ForecastView | null>('/api/bitcoin/forecast');
+  view(symbol: string): Observable<ForecastView | null> {
+    return this.http.get<ForecastView | null>(`/api/forecast/${symbol}`);
   }
 }

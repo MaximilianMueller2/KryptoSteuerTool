@@ -173,10 +173,10 @@ public sealed class BitcoinEndpointTests : IAsyncLifetime
     [Fact]
     public async Task Prognose_rechnet_aus_den_gespeicherten_Kursen()
     {
-        (await _client.GetAsync("/api/bitcoin/forecast")).StatusCode.Should().Be(HttpStatusCode.NoContent, "noch keine Kurse gespeichert");
+        (await _client.GetAsync("/api/forecast/BTC")).StatusCode.Should().Be(HttpStatusCode.NoContent, "noch keine Kurse gespeichert");
         await Refresh();
 
-        var view = await _client.GetFromJsonAsync<JsonElement>("/api/bitcoin/forecast");
+        var view = await _client.GetFromJsonAsync<JsonElement>("/api/forecast/BTC");
 
         var closes = view.GetProperty("closes");
         view.GetProperty("outlook").GetProperty("price").GetDouble().Should().Be(closes[closes.GetArrayLength() - 1].GetDouble());
@@ -184,10 +184,30 @@ public sealed class BitcoinEndpointTests : IAsyncLifetime
         walk.GetProperty("bands").GetProperty("p10").GetArrayLength().Should().Be(PriceOutlook.Length + 1);
         walk.GetProperty("horizons").GetArrayLength().Should().Be(PriceOutlook.HorizonDays.Count);
         view.GetProperty("outlook").GetProperty("dips").GetArrayLength().Should().Be(6);
-        var dca = view.GetProperty("dca");
-        dca.GetProperty("stage").GetInt32().Should().Be(0, "bei gleichmäßigem Anstieg liegt der Kurs über allen Durchschnitten");
-        dca.GetProperty("stages")[0].GetProperty("to").ValueKind.Should().Be(JsonValueKind.Null);
+        view.GetProperty("coin").GetProperty("symbol").GetString().Should().Be("BTC");
+        view.GetProperty("since").GetString().Should().Be("2010-07-18");
         view.GetProperty("waves").GetArrayLength().Should().Be(0, "ein gleichmäßiger Anstieg hat keine Wellen");
+    }
+
+    [Fact]
+    public async Task Prognose_laedt_andere_Coins_selbst_und_uebersteht_Ausfaelle()
+    {
+        (await _client.GetFromJsonAsync<JsonElement>("/api/forecast/coins")).EnumerateArray().Select(c => c.GetProperty("symbol").GetString()).Should().Contain(["BTC", "ETH", "SOL"]).And.NotContain("PEPE", "der Coin ist zu jung");
+        (await _client.GetAsync("/api/forecast/PEPE")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        _web.Down.UnionWith(["community-api.coinmetrics.io", "data-api.binance.vision"]);
+        (await _client.GetAsync("/api/forecast/ETH")).StatusCode.Should().Be(HttpStatusCode.BadGateway);
+
+        _web.Down.Clear();
+        var view = await _client.GetFromJsonAsync<JsonElement>("/api/forecast/eth");
+        view.GetProperty("coin").GetProperty("name").GetString().Should().Be("Ethereum");
+        view.GetProperty("outlook").GetProperty("day").GetString().Should().Be(Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "die Tage nach der Historie kommen von Binance");
+        view.GetProperty("outlook").GetProperty("models").EnumerateArray().Should().ContainSingle().Which.GetProperty("id").GetString().Should().Be("walk");
+        view.GetProperty("halvings").GetArrayLength().Should().Be(0);
+        _web.Requests.Should().Contain(u => u.Query.Contains("assets=eth")).And.Contain(u => u.Query.Contains("symbol=ETHUSDT"));
+
+        _web.Requests.Clear();
+        (await _client.GetAsync("/api/forecast/ETH")).EnsureSuccessStatusCode();
+        _web.Requests.Should().BeEmpty("der Stand ist frisch");
     }
 
     [Fact]

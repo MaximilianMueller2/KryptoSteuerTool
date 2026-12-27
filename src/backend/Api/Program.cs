@@ -79,6 +79,7 @@ app.MapTaxReturnEndpoints();
 app.MapReviewEndpoints();
 app.MapReportEndpoints();
 app.MapBitcoinEndpoints();
+app.MapForecastEndpoints();
 app.MapChartEndpoints();
 app.MapMarketEndpoints();
 app.MapAiEndpoints();

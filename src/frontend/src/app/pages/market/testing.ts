@@ -41,6 +41,8 @@ const modelOf = (id: ModelId, spread: number): OutlookModel => {
 };
 
 export const forecastView = (change: Partial<ForecastView> = {}): ForecastView => ({
+  coin: { symbol: 'BTC', name: 'Bitcoin' },
+  since: '2010-07-18',
   start: '2023-01-01',
   closes: Array.from({ length: 400 }, () => 200),
   halvings: ['2020-05-11', '2024-04-20', '2028-04-20'],
@@ -58,10 +60,13 @@ export const forecastView = (change: Partial<ForecastView> = {}): ForecastView =
     dips: [{ days: 30, half: 190, quarter: 170, tenth: 150, hitHalf: 0.45, hitQuarter: 0.2, hitTenth: 0.08, checks: 160 }, { days: 90, half: 180, quarter: 150, tenth: 120, hitHalf: 0.41, hitQuarter: 0.24, hitTenth: 0.1, checks: 158 }],
   },
   waves: [waveOf()],
-  dca: {
-    stage: 2, marks: [{ id: 'two-year', price: 260 }, { id: '200-week', price: 210 }, { id: 'realized', price: 140 }], usualUp: 0.71, since: '2015-01-01',
-    stages: [{ from: 260, to: null, factor: 0.5, days: 2800, phases: 2, upShare: 0.61 }, { from: 210, to: 260, factor: 1, days: 400, phases: 4, upShare: 0.91 }, { from: 140, to: 210, factor: 1.5, days: 530, phases: 3, upShare: 1 }, { from: null, to: 140, factor: 2, days: 0, phases: 0, upShare: 0 }],
-    records: [{ years: 1, windows: 134, cheaper: 0.63, median: -0.047 }, { years: 2, windows: 122, cheaper: 0.85, median: -0.12 }],
+  buy: {
+    mark: 'realized', markPrice: 190, trust: 'Good', zone: -1, since: '2014-01-01', usualUp: 0.66, usualGain: 0.58, past: { days: 466, phases: 4, upShare: 1, gain: 1.03 }, check: { days: 142, phases: 2, upShare: 1, gain: 1.31 },
+    zones: [
+      { from: 170, to: 180, rarity: 0.1, days: 229, phases: 4, upShare: 0.98, gain: 1.03, drop: -0.13, reached: [0.62, 0.79] }, { from: 160, to: 170, rarity: 0.05, days: 141, phases: 1, upShare: 1, gain: 1.24, drop: -0.08, reached: [0.37, 0.63] },
+      { from: null, to: 160, rarity: 0.02, days: 0, phases: 0, upShare: 0, gain: 0, drop: 0, reached: [0.27, 0.55] },
+    ],
+    waiting: [{ years: 2, windows: 134, better: 0.37, median: -0.17 }, { years: 4, windows: 110, better: 0.03, median: -0.23 }],
   },
   ...change,
 });

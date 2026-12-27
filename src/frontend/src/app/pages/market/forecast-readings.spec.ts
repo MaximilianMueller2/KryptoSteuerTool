@@ -1,4 +1,4 @@
-import { chance, gain, horizonName, move, rangeReading, rateName, roughUsd, waveReading, waveRecord, zoneName } from './forecast-readings';
+import { chance, gain, horizonName, move, rangeReading, roughUsd, waveReading, waveRecord, zoneName } from './forecast-readings';
 import { forecastView, waveOf } from './testing';
 
 const plain = (text: string) => text.replaceAll('\u00a0', ' ');
@@ -9,7 +9,7 @@ describe('Deutungen der Prognose', () => {
   });
 
   it('rundet Kurse auf drei Stellen', () => {
-    expect([49428.11, 124824, 612.4].map((v) => plain(roughUsd(v)))).toEqual(['49.400 $', '125.000 $', '612 $']);
+    expect([49428.11, 124824, 612.4, 0.80531, 0.0000031823].map((v) => plain(roughUsd(v)))).toEqual(['49.400 $', '125.000 $', '612 $', '0,805 $', '0,00000318 $']);
   });
 
   it('benennt Zeiträume, Veränderungen und Spannen', () => {
@@ -20,8 +20,7 @@ describe('Deutungen der Prognose', () => {
   });
 
   it('benennt Kaufstufen und ihre Rate', () => {
-    expect([0.5, 1, 1.25, 1.5, 2].map(rateName)).toEqual(['halbe Rate', 'übliche Rate', '1,25-fache Rate', '1,5-fache Rate', 'doppelte Rate']);
-    expect([zoneName(86760, null), zoneName(49442, 68811), zoneName(null, 49442)].map(plain)).toEqual(['über 86.800 $', '49.400 $ bis 68.800 $', 'unter 49.400 $']);
+    expect([zoneName(49442, 68811), zoneName(null, 49442)].map(plain)).toEqual(['49.400 $ bis 68.800 $', 'unter 49.400 $']);
   });
 
   it('vergleicht den Fehler der Mischung mit der Rechnung ohne Zyklus', () => {
@@ -30,7 +29,7 @@ describe('Deutungen der Prognose', () => {
 
   it('sagt bei Wellen Ziel, Grenze und Trefferquote im Vergleich zum Zufall', () => {
     expect(plain(waveReading(waveOf({ up: false, target: 40566, limit: 124824 })))).toBe('Nach dieser Zählung läuft gerade Welle 3 abwärts, mit 40.600 $ als Ziel. Steigt der Kurs über 125.000 $, war die Zählung falsch.');
-    expect(waveRecord(waveOf())).toBe('Seit 2013 erreichte der Kurs in 17 von 20 solchen Lagen zuerst das Ziel. Bei reinem Zufall wären es etwa 12 gewesen. Bei so wenigen Fällen kann das auch Glück gewesen sein.');
-    expect(waveRecord(waveOf({ cases: 0, hits: 0 }))).toContain('gab es seit 2013 noch nicht');
+    expect(waveRecord(waveOf(), 2013)).toBe('Seit 2013 erreichte der Kurs in 17 von 20 solchen Lagen zuerst das Ziel. Bei reinem Zufall wären es etwa 12 gewesen. Bei so wenigen Fällen kann das auch Glück gewesen sein.');
+    expect(waveRecord(waveOf({ cases: 0, hits: 0 }), 2013)).toContain('gab es seit 2013 noch nicht');
   });
 });

@@ -20,7 +20,7 @@ public class AiPromptTests
     private static ForecastView Forecast()
     {
         double[] band = [.. Enumerable.Repeat(100_000d, 366)];
-        return new(Start, [.. Enumerable.Range(0, 100).Select(i => i == 50 ? 120_000d : 100_000d)], [],
+        return new(new("BTC", "Bitcoin"), Start, [.. Enumerable.Range(0, 100).Select(i => i == 50 ? 120_000d : 100_000d)], [], Start,
             new(Start.AddDays(99), 100_000, [new(OutlookModel.Walk, new(band, band, band, band, band), [new(30, 0.5, 0.2, 0.15, 0.82, 0.55, 400), new(90, 0.55, 0.36, 0.24, 0.8, 0.5, 400), new(365, 0.6, 0.5, 0.3, 0.8, 0.5, 300)], [])],
                 new(new(false, Start.AddDays(50), 80_000, new(0.6, 0.9, 0.3), null), [new(true, new(2029, 3, 1), new(2029, 8, 1), new(2030, 1, 1), 110_000, 140_000, 170_000, 210_000, 290_000)], []), null, [new(30, 95_000, 90_000, 80_000, 0.5, 0.25, 0.1, 300)]),
             [new(0.3, WaveSetup.Third, false, [], 40_600, 125_000, 17, 20, 0.6)]);
@@ -127,13 +127,13 @@ public class AiPromptTests
     }
 
     [Fact]
-    public void Eingabe_nennt_Kaufstufen_und_tiefe_Kurse_mit_ihrer_Chance()
+    public void Eingabe_nennt_Kaufzonen_und_tiefe_Kurse_mit_ihrer_Chance()
     {
-        var dca = new DcaView(1, [new("200-week", 110_000), new("realized", 70_000)],
-            [new(110_000, null, 0.5, 900, 3, 0.6), new(70_000, 110_000, 1.25, 400, 2, 0.8), new(null, 70_000, 2, 0, 0, 0)], 0.7, new(2015, 1, 1), []);
-        var text = AiPrompt.Input(Forecast() with { Dca = dca }, Market(), null, Charts, [], null);
-        text.Should().Contain("Marken: 200-Week MA 110.000 $, Realized Price 70.000 $.").And.Contain("Heute Stufe 1 von 2.");
-        text.Should().Contain("Stufe 1, 70.000 $ bis 110.000 $: ein Jahr später höher an 80 % der Tage, sonst 70 % (2 getrennte Phasen).").And.Contain("Stufe 2, unter 70.000 $: gab es seit 2015 nicht.");
+        var buy = new BuyView("realized", 80_000, BuyTrust.Good, -1, [new(70_000, 82_000, 0.1, 300, 4, 0.98, 0.9, -0.1, [0.2, 0.45]), new(null, 70_000, 0.05, 0, 0, 0, 0, 0, [0.05, 0.2])], new(300, 4, 0.98, 0.9), null, 0.7, 0.5, [], Start);
+        var text = AiPrompt.Input(Forecast() with { Buy = buy }, Market(), null, Charts, [], null);
+        text.Should().Contain("Vergleichswert: Realized Price 80.000 $. Über 82.000 $ beginnt keine Kaufzone. Heute in keiner Zone.");
+        text.Should().Contain("Zone 1, 70.000 $ bis 82.000 $, so günstig war höchstens 10 % der Tage: ein Jahr später höher an 98 % der Tage, Mitte +90,0 %, sonst 70 % und +50,0 % (4 getrennte Phasen). Erreicht in 90 Tagen mit 20 %, 365 Tagen mit 45 %.");
+        text.Should().Contain("Zone 2, unter 70.000 $, so günstig war höchstens 5 % der Tage: ohne frühere Fälle.");
         text.Should().Contain("Bis in 30 Tagen mindestens einmal erreicht: 95.000 $ mit 50 %, 90.000 $ mit 25 %, 80.000 $ mit 10 % Chance.");
     }
 

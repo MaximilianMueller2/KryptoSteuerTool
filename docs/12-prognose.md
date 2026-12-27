@@ -3,7 +3,7 @@
 Was hält die Vergangenheit für wahrscheinlich, und wie oft lag jede Methode bisher richtig? Grundlage sind die Tagesschlusskurse der Indikatoren (`docs/09-bitcoin.md`), für „Boden oder Top?“ zusätzlich Kerzen von Binance.
 **Nichts davon geht in die Steuer ein**, und nichts ist eine Anlageempfehlung.
 
-`GET /api/bitcoin/forecast` liefert alles zusammen (`ForecastService`); ohne mindestens vier Jahre Kurse kommt 204. Neu gerechnet wird nur, wenn sich die Kursreihe geändert hat.
+`GET /api/forecast/{Kürzel}` liefert alles zusammen (`ForecastService`), `GET /api/forecast/coins` die wählbaren Coins; ohne mehr als vier Jahre Kurse kommt 204. Neu gerechnet wird nur, wenn sich die Kursreihe geändert hat.
 
 ## Aufbau der Seite
 
@@ -11,12 +11,19 @@ Was hält die Vergangenheit für wahrscheinlich, und wie oft lag jede Methode bi
 2. **Rechnung wählen:** „Beides“ (Vorgabe), „Nur Zyklus“, „Ohne Zyklus“. Die Wahl gilt für Schaubild, Spannen und erreichte Kurse.
 3. **Schaubild** ab 2017 bis über das übernächste Tief hinaus, mit Hochs, Tiefs und Halvings.
 4. **Wo könnte der Kurs stehen?** Balken für 1, 2, 3, 6 und 9 Monate und 1 Jahr, auf Wunsch bis 4 Jahre, dazu die Chance auf einen höheren Kurs.
-5. **Kaufzonen für DCA:** Rate je Kursbereich und tiefe Kurse für Limit-Käufe.
+5. **Kaufzonen:** selten günstige Kurse mit Chance und früherem Ergebnis, dazu tiefe Kurse für Limit-Käufe.
 6. **Prognose mit KI prüfen** (`docs/13-ki-analyse.md`).
 7. **Welche Kurse werden erreicht?** Chance je rundem Kurs und Zeitraum.
 8. **Was spricht dafür, was dagegen?** Beständige Zusammenhänge der Marktkennzahlen (`docs/11-markt.md`), nur zur Einordnung.
 9. **Hat das früher gestimmt?**
 10. **Boden oder Top?** und Elliott-Wellen.
+
+## Coins
+
+Zur Wahl stehen die Coins der Chartanalyse mit mehr als vier Jahren Kursen, also alle außer SUI und PEPE. Bitcoin nutzt die Reihen der Indikatoren. Für die übrigen lädt `ForecastService` Tageskurse von Coin Metrics
+(höchstens alle drei Stunden, gespeichert als `usd-day:{Kürzel}`) und die letzten Tage von Binance (höchstens alle zwei Minuten). Fällt eine Quelle aus, gilt der gespeicherte Stand.
+
+Der Vierjahreszyklus gehört zu Bitcoin, deshalb rechnen andere Coins nur ohne ihn. KI-Prüfung und Marktkennzahlen gibt es ebenfalls nur für Bitcoin.
 
 ## Kursspannen (`PriceOutlook`)
 
@@ -69,33 +76,34 @@ hälftige Mischung wurden an denselben Jahren ausgewählt. Für drei und vier Ja
 **Warum Marktkennzahlen die Spannen nicht verschieben:** Bei den meisten zeigten die beiden Hälften der Geschichte in verschiedene Richtungen. Beständig waren vor allem Bewertungsmaße wie MVRV, aber aus nur
 drei bis vier Bärenmärkten. Sie stehen deshalb getrennt darunter, als Abweichung in Prozentpunkten von der sonst üblichen Häufigkeit steigender Kurse nach 90 Tagen.
 
-## Kaufzonen für DCA (`DcaPlan`)
+## Kaufzonen (`BuyZones`)
 
-Für alle, die regelmäßig kleine Beträge kaufen: Bei welchen Kursen brachten größere Raten früher mehr?
+Wo lohnte sich ein Kauf wirklich? Bis Dezember 2026 teilte die Seite den ganzen Kursbereich in Raten; dabei galt auch ein Kurs über dem 200-Week MA als Zone, obwohl er im Rückblick kaum besser war als ein beliebiger Tag.
 
-Drei Linien teilen den Kurs in vier Zonen. Je mehr davon über dem Kurs liegen, desto größer die Rate, von der halben bis zur doppelten in gleichen Schritten:
+- **Vergleichswert:** Bitcoin gegen den Realized Price (Kurs geteilt durch MVRV, Coin Metrics; höchstens 30 Tage alt), alle anderen gegen den 200-Week MA (bei jüngeren Coins der Durchschnitt seit Beginn, ab zwei Jahren).
+- **Zonen:** Kurse, die gemessen am Vergleichswert zu den günstigsten 10, 5 und 2 % aller Tage seit 2014 gehören. Alles darüber ist ausdrücklich keine Kaufzone. Schwankt ein Coin zu wenig, gibt es keine Zonen.
+- **Chance:** Anteil der Verläufe ohne Zyklus, die die obere Grenze in 3 Monaten oder 1 Jahr berühren.
+- **Verlässlichkeit (`BuyTrust`):** gut ab drei getrennten Phasen und bestandener Gegenprobe; dünn bei weniger Phasen; keine Zonen, wenn der Kurs ein Jahr später in weniger als 75 % der Fälle höher stand, auch in der Gegenprobe
+  mit den jeweils damals bekannten Kursen. Phasen gelten als getrennt, wenn mehr als 180 Tage dazwischen liegen.
 
-- **2-Year MA** (730 Tage) und **200-Week MA** (1.400 Tage) aus den Tagesschlusskursen,
-- **Realized Price** = Kurs geteilt durch MVRV (Coin Metrics). Ist der Wert älter als 30 Tage oder fehlt er, bleiben zwei Linien und drei Zonen.
+Rückrechnung für Bitcoin (Stand 27.12.2026, Realized Price 49.400 $):
 
-Rückrechnung (Stand 26.12.2026), jeweils nur mit den damals bekannten Kursen, ab 2015:
-
-| Linien über dem Kurs | Rate | ein Jahr später höher | getrennte Phasen |
+| Zone | ein Jahr später höher | Mitte | Phasen |
 |---|---|---|---|
-| keine | halb | 61 % | 2 |
-| eine | üblich | 91 % | 4 |
-| zwei | 1,5-fach | 100 % | 3 |
-| drei | doppelt | 100 % | 4 |
+| 41.400 bis 45.300 $ | immer | +103 % | 4 |
+| 39.300 bis 41.400 $ | immer | +124 % | 3 |
+| unter 39.300 $ | immer | +99 % | 3 |
+| beliebiger Tag | 66 % | +58 % | |
 
-Über alle Tage waren es 71 %. Zwei Abschnitte gelten als getrennt, wenn mehr als 180 Tage dazwischen liegen. Die Seite schreibt deshalb „bisher immer“ und nennt die Phasen, nicht „sicher“.
+Gegenprobe mit den damals bekannten Kursen: immer höher, Mitte +131 % (142 Tage, 2 Phasen). Keine Zonen bekommen derzeit DOT, LINK und SHIB: Dort wurde Günstiges oft noch günstiger.
 
-Wöchentliche Käufe mit gestaffelter gegen immer gleiche Rate, Beginn alle 30 Tage: Der Durchschnittspreis war über ein Jahr in 63 % der Zeiträume niedriger (Mittel 5 %), über zwei Jahre in 85 % (Mittel 12 %).
-Verglichen wird der Preis je Bitcoin, nicht der Gewinn; wer gestaffelt kauft, setzt bei fallenden Kursen mehr Geld ein.
+**Nur auf die Zonen zu warten, lohnte sich nicht:** Wer nur in ihnen kaufte und sonst sparte (in einer Zone je Woche ein Zehntel des Ersparten), hatte nach zwei Jahren in 37 % und nach vier Jahren in 3 % der Zeiträume mehr als bei gleichen
+wöchentlichen Käufen, im Mittel 17 und 23 % weniger. Die Seite rät deshalb, die Zonen für zusätzliches Geld zu nutzen.
 
 **Tiefe Kurse für Limit-Käufe:** Kurs, den 50, 25 und 10 % der Verläufe bis dahin mindestens einmal erreichen, für 1 Monat bis 1 Jahr. Sie kommen immer aus der Rechnung ohne Zyklus, unabhängig von der gewählten: An denselben Tagen
 seit 2018 wurden ihre Kurse in 43, 23 und 9 % der Fälle erreicht, die der Mischung nur in 38, 14 und 3 %. Seit 2015 sind es 38, 21 und 7 %, also etwas seltener als genannt; das steht unter der Tabelle.
 
-**Einordnung:** Die Linien sind bekannt, weil sie früher passten, und die Abstufung der Rate ist eine einfache Setzung. Es gab nur wenige Bärenmärkte. Eine Garantie oder Anlageempfehlung ist das nicht.
+**Einordnung:** Es gab nur wenige Bärenmärkte, und untersucht sind nur Coins, die es heute noch gibt; das lässt Käufe in Schwächephasen besser aussehen, als sie waren. Eine Garantie oder Anlageempfehlung ist das nicht.
 
 ## Elliott-Wellen (`ElliottWaves`, `ZigZag`)
 

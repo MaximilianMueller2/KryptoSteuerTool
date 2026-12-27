@@ -1,0 +1,28 @@
+.today { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 8px 0 16px; }
+.today strong { font: var(--mat-sys-headline-small); }
+.zones { display: grid; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+.zones li { --tone: var(--ks-low); display: grid; grid-template-columns: minmax(190px, 1.2fr) minmax(170px, 1fr) minmax(200px, 1.3fr) auto; gap: 8px 24px; align-items: center; padding: 14px 16px; border-left: 6px solid var(--tone); border-radius: 8px; background: color-mix(in srgb, var(--tone) 10%, var(--mat-sys-surface-container-low)); }
+.zones .middle { --tone: var(--ks-warn); }
+.zones .best { --tone: var(--ks-ok); }
+.zones .current { outline: 2px solid var(--tone); }
+.zones li > div { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.price strong { font: var(--mat-sys-title-large); }
+.high { text-align: right; }
+.zones .high { align-items: flex-end; }
+.chip { padding: 2px 8px; border-radius: 8px; background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); font: var(--mat-sys-label-small); }
+.bar { display: flex; align-items: center; gap: 10px; width: 100%; }
+.track { flex: 1; max-width: 140px; height: 8px; border-radius: 4px; background: var(--mat-sys-surface-container-highest); overflow: hidden; }
+.track span { display: block; height: 100%; border-radius: 4px; background: var(--tone); }
+.tip, .thin { display: flex; gap: 10px; align-items: flex-start; max-width: 90ch; margin: 12px 0; }
+.tip mat-icon, .thin mat-icon { flex: none; margin-top: 2px; font-size: 20px; }
+.more { margin-top: 12px; }
+.more p, .more ul { max-width: 80ch; font: var(--mat-sys-body-medium); }
+.more ul { padding-left: 20px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { padding: 10px 8px 10px 0; text-align: left; font: var(--mat-sys-title-small); }
+thead th { padding: 4px 8px 4px 0; font: var(--mat-sys-label-medium); color: var(--mat-sys-on-surface-variant); }
+tbody tr { border-top: 1px solid var(--mat-sys-outline-variant); }
+td, thead th:not(:first-child) { text-align: right; }
+td span { margin-left: 8px; }
+@media (max-width: 900px) { .zones li { grid-template-columns: 1fr 1fr; } .zones .high { align-items: flex-start; text-align: left; } }
+@media (max-width: 480px) { .zones li { grid-template-columns: 1fr; } td span { display: block; margin: 0; } }
