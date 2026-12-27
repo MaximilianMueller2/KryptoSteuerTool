@@ -1043,6 +1043,39 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                     b.ToTable("TransferLinks");
                 });
 
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.WageDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EncryptedData")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("EncryptedFile")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ProfileId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProfileId", "ContentHash")
+                        .IsUnique();
+
+                    b.ToTable("WageDocuments");
+                });
+
             modelBuilder.Entity("KryptoSteuer.Domain.Ledger.WealthSnapshot", b =>
                 {
                     b.Property<DateOnly>("Day")
@@ -1238,6 +1271,15 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("TransferOutTransactionId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.WageDocument", b =>
+                {
+                    b.HasOne("KryptoSteuer.Domain.Ledger.TaxProfile", null)
+                        .WithMany()
+                        .HasForeignKey("ProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

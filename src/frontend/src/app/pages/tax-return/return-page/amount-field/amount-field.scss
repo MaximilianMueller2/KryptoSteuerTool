@@ -1,3 +1,4 @@
 mat-form-field { width: 100%; }
 [matTextSuffix] { padding-left: 6px; }
 .bad { color: var(--mat-sys-error); }
+.found { --mat-form-field-filled-active-indicator-color: var(--ks-ok); }

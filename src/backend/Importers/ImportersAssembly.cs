@@ -29,6 +29,7 @@ public static class ImportersAssembly
         services.AddSingleton<IImporter, BybitApiImporter>();
         services.AddSingleton<IImporter, ScalableCsvImporter>();
         services.AddSingleton<KryptoSteuer.Application.Tax.IOpeningBalanceReader, BitgetOpeningBalances>();
+        services.AddSingleton<KryptoSteuer.Application.TaxReturns.Wages.IPdfTextReader, Wages.PdfPigTextReader>();
         return services;
     }
 }

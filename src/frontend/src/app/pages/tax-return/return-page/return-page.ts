@@ -15,13 +15,14 @@ import { AreaChoice, ReturnAreas } from './return-areas/return-areas';
 import { ReturnHandover } from './return-handover/return-handover';
 import { ReturnInputsForm } from './return-inputs/return-inputs';
 import { ReturnResult } from './return-result/return-result';
+import { WageDocuments } from './wage-documents/wage-documents';
 
 /** Eine Steuererklärung: Bereiche wählen, wenige Zahlen eintragen, Ergebnis ansehen, Werte nach Mein ELSTER übertragen. Speichert von selbst. */
 @Component({
   selector: 'ks-return-page',
   imports: [
     DecimalPipe, RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, MatStepperModule,
-    ReturnAreas, ReturnInputsForm, ReturnResult, ReturnHandover,
+    ReturnAreas, WageDocuments, ReturnInputsForm, ReturnResult, ReturnHandover,
   ],
   templateUrl: './return-page.html',
   styleUrl: './return-page.scss',
@@ -45,6 +46,12 @@ export class ReturnPage {
   protected readonly areas = computed<AreaChoice[]>(() =>
     AREA_ORDER.map((area) => ({ area, ...AREAS[area], selected: this.chosen().has(area), summary: this.view()?.areas.find((a) => a.area === area)?.summary ?? '' })));
   protected readonly groups = computed(() => GROUPS.filter((g) => this.chosen().has(g.area)));
+  protected readonly hasJob = computed(() => this.chosen().has('Employment'));
+  /** Solange Abrechnungen fehlen, ist auch die Schätzung nur ein Zwischenstand. */
+  protected readonly preliminary = computed(() => {
+    const wages = this.view()?.wages;
+    return this.hasJob() && !!wages?.documents.length && wages.missing.length > 0 && (this.inputs().grossWage ?? null) === null;
+  });
   protected readonly hasCrypto = computed(() => (['CryptoSpot', 'CryptoIncome', 'Futures'] as ReturnArea[]).some((a) => this.chosen().has(a)));
 
   constructor() {
@@ -121,7 +128,7 @@ export class ReturnPage {
   }
 
   protected remove(): void {
-    if (!confirm('Diese Steuererklärung mit allen Angaben löschen? Profil, Konten und Buchungen bleiben erhalten.')) return;
+    if (!confirm('Diese Steuererklärung mit allen Angaben löschen? Profil, Lohnbelege, Konten und Buchungen bleiben erhalten.')) return;
     this.api.deleteTaxReturn(this.id).subscribe({ next: () => void this.router.navigate(['/steuererklaerung']), error: (e: unknown) => this.error.set(errorMessage(e)) });
   }
 }

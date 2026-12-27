@@ -1,0 +1,45 @@
+@for (d of drafts(); track $index; let i = $index) {
+  <div class="entry">
+    @if (unread()) {
+      <mat-button-toggle-group [value]="d.kind" (change)="kind(i, $event.value)" aria-label="Art des Belegs" i18n-aria-label="@@wage.kind" hideSingleSelectionIndicator data-testid="wage-kind">
+        <mat-button-toggle value="Payslip" i18n="@@wage.payslip">Monatsabrechnung</mat-button-toggle>
+        <mat-button-toggle value="Certificate" i18n="@@wage.certificate">Lohnsteuerbescheinigung</mat-button-toggle>
+      </mat-button-toggle-group>
+      <div class="period">
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>{{ d.kind === 'Payslip' ? 'Monat' : 'Von' }}</mat-label>
+          <mat-select [value]="d.fromMonth" (valueChange)="from(i, $event)" data-testid="wage-from">
+            @for (m of months; track m) { <mat-option [value]="$index + 1">{{ m }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        @if (d.kind === 'Certificate') {
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label i18n="@@wage.to">Bis</mat-label>
+            <mat-select [value]="d.toMonth" (valueChange)="to(i, $event)">
+              @for (m of months; track m) { <mat-option [value]="$index + 1">{{ m }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+        }
+      </div>
+    }
+    <h4>{{ d.kind === 'Payslip' ? months[d.fromMonth - 1] + ' ' + d.year : 'Bescheinigte Beträge' }}</h4>
+    <div class="grid">
+      @for (f of fields; track f.key) {
+        <ks-amount-field [field]="f" [value]="value(d.figures, f.key)" [prefix]="'wage-' + i + '-'" (changed)="set(i, 'figures', f.key, $event)" />
+      }
+    </div>
+    @if (d.kind === 'Payslip') {
+      <details [open]="!!d.yearFigures">
+        <summary>Jahreswerte bis {{ months[d.fromMonth - 1] }} <span class="muted">(decken auch die Monate davor ab)</span></summary>
+        <div class="grid">
+          @for (f of fields; track f.key) {
+            <ks-amount-field [field]="f" [value]="value(d.yearFigures, f.key)" [prefix]="'wage-year-' + i + '-'" (changed)="set(i, 'yearFigures', f.key, $event)" />
+          }
+        </div>
+      </details>
+    }
+  </div>
+}
+<div class="actions">
+  <button matButton="filled" type="button" [disabled]="!ready() || busy()" (click)="save.emit(drafts())" data-testid="wage-save" i18n="@@wage.save">Beträge stimmen</button>
+</div>

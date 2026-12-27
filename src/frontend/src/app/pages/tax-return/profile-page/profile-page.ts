@@ -143,7 +143,7 @@ export class ProfilePage {
   }
 
   protected remove(): void {
-    if (!this.id || !confirm('Profil mit allen Steuererklärungen darin löschen? Deine Konten und Buchungen bleiben erhalten.')) return;
+    if (!this.id || !confirm('Profil mit allen Steuererklärungen und Lohnbelegen darin löschen? Deine Konten und Buchungen bleiben erhalten.')) return;
     this.api.deleteTaxProfile(this.id).subscribe({ next: () => void this.router.navigate(['/steuererklaerung']), error: (e: unknown) => this.error.set(errorMessage(e)) });
   }
 }

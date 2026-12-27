@@ -219,7 +219,7 @@ public sealed class BatchImportService(ImportService imports, IEnumerable<IImpor
         }
     }
 
-    private static bool CopyBounded(Stream source, MemoryStream target, long limit)
+    internal static bool CopyBounded(Stream source, MemoryStream target, long limit)
     {
         var chunk = new byte[81920];
         int read;
@@ -232,8 +232,10 @@ public sealed class BatchImportService(ImportService imports, IEnumerable<IImpor
         return true;
     }
 
-    private static bool IsZip(ImportInput input) =>
-        input.Content.Length >= 4 && input.Content[0] == 'P' && input.Content[1] == 'K' && input.Content[2] == 3 && input.Content[3] == 4;
+    private static bool IsZip(ImportInput input) => IsZip(input.Content);
+
+    internal static bool IsZip(byte[] content) =>
+        content.Length >= 4 && content[0] == 'P' && content[1] == 'K' && content[2] == 3 && content[3] == 4;
 
     /// <summary>CSV, die nur aus der Kopfzeile besteht (Bitget liefert für jeden ungenutzten Bereich eine solche Datei).</summary>
     private static bool HasOnlyHeader(ImportInput file)
