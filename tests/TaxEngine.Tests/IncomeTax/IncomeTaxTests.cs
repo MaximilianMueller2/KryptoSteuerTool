@@ -148,5 +148,28 @@ public sealed class IncomeTaxTests
     }
 
     [Fact]
+    public void Kurzarbeitergeld_erhoeht_nur_den_Steuersatz()
+    {
+        // Steuer auf 34.770 = 5.698, das sind 16,3876 %; davon 30.770 = 5.042,46
+        var e = IncomeTaxEstimator.Estimate(Employee with { WageReplacement = 4000m })!;
+        e.TaxableIncome.Should().Be(30770m);
+        e.IncomeTax.Should().Be(5042m);
+        // Der nicht verbrauchte Pauschbetrag mindert die Leistung: 1.000 Lohn lassen 230 übrig.
+        IncomeTaxRules.For(2025)!.Tax(0m, 20000m).Should().Be(0m);
+    }
+
+    [Fact]
+    public void Arbeitgeberanteil_und_Zuschuesse_mindern_den_Abzug()
+    {
+        var high = Employee with { GrossWage = 160000m, PensionEmployee = 15000m };
+        var same = IncomeTaxEstimator.Estimate(high)!;
+        IncomeTaxEstimator.Estimate(high with { PensionEmployer = 14000m })!.Provisions.Should().BeGreaterThan(same.Provisions);
+        // Freiwillig versichert: Nur der eigene Teil zählt, 96 % von 4.500 Zuschuss und die ganzen 900.
+        var voluntary = Employee with { HealthEmployee = 9000m, CareEmployee = 1800m };
+        var without = IncomeTaxEstimator.Estimate(voluntary)!;
+        IncomeTaxEstimator.Estimate(voluntary with { HealthSubsidy = 4500m, CareSubsidy = 900m })!.Provisions.Should().Be(without.Provisions - 4320m - 900m);
+    }
+
+    [Fact]
     public void Ohne_Regelsatz_keine_Schaetzung() => IncomeTaxEstimator.Estimate(Employee with { Year = 2031 }).Should().BeNull();
 }
