@@ -138,7 +138,7 @@ Gut 30 Kennzahlen gehen zusammengefasst als neun Einflüsse ein. Sie verschieben
 | Bottom & Top Signals | halbe Zahl der Boden-Signale − Zahl der Top-Signale (`ClearSignals`, siehe unten), höchstens ±2 |
 | Halving Cycle | Abstand zum letzten Halving, Richtung wird gelernt; nur in „Beides“ |
 
-- **Je Kennzahl:** Abstand vom Mittel der bisherigen Werte in Standardabweichungen, höchstens 2, je Tag nur aus damals veröffentlichten Werten.
+- **Je Kennzahl:** Abstand vom Mittel der bisherigen Werte in Standardabweichungen, höchstens 2, je Tag nur aus Werten, die damals schon veröffentlicht waren. Spätere Korrekturen der Quellen (z. B. M2, Rezessionswahrscheinlichkeit) stecken in der Vergangenheit mit drin.
 - **Gelernt** wird je Zeitraum (30 bis 730 Tage) eine lineare Gleichung für den Kursverlauf danach, geteilt durch die Schwankung. Für jeden früheren Tag zählen nur Fälle, deren Ausgang damals feststand.
 - **Bremsen gegen Zufallstreffer:** Ein Einfluss darf nur in seiner üblichen Richtung wirken, sonst zählt er 0. Alle Gewichte sind stark gedämpft (Ridge). Ohne diese Bremsen wurde die Rechnung mit allen Kennzahlen deutlich schlechter als ohne.
 - **Andere Coins** folgten eher der Bewertung von Bitcoin als ihrer eigenen. Bei ihnen zählen nur diese und das öffentliche Interesse. Der Fehler sank nach einem Jahr im Schnitt um 7 %; bei NEAR stieg er um 13 %.
@@ -176,7 +176,7 @@ Ein Jahr nach dem Signal stand der Kurs in so vielen Fällen höher (in Klammern
 
 - **Andere Grenzen:** Bei den Boden-Signalen blieb das Bild gleich (z. B. Puell 0,4 bis 0,6: 85 bis 100 %, MVRV 0,95 bis 1,1: 94 bis 100 %), ebenso beim RHODL. Der hohe Puell Multiple ist empfindlicher: Ab 90 statt 95 % der Tage waren es 40 und 48 %. Die Bilanz rechnet die App selbst mit jedem neuen Tag nach.
 - **Nur auf Sicht von etwa einem Jahr:** Nach 90 Tagen stand der Kurs nach Boden-Signalen je nach Signal nur in 52 bis 100 % der Fälle höher.
-- **In der Prognose** sank der Fehler von „Beides“ um 1,8 % (1 Jahr) und 1,0 % (2 Jahre). Von 100 zeitlich verschobenen Reihen waren 9 in „Beides“ und 25 in „Ohne Zyklus“ mindestens so gut. Das ist ein Hinweis, kein Beweis.
+- **In der Prognose** sank der Fehler von „Beides“ um 1,8 % (1 Jahr) und 1,0 % (2 Jahre). Mit sechs verschiedenen Zufallsreihen gerechnet war er in jedem Zeitraum von 30 Tagen bis 2 Jahren kleiner, um 0,2 bis 1,9 %, „Ohne Zyklus“ um 0,3 bis 2,7 %. Von 100 zeitlich verschobenen Reihen waren 9 in „Beides“ und 25 in „Ohne Zyklus“ mindestens so gut. Das ist ein Hinweis, kein Beweis.
 - **Grenzen:** vier Zyklen; mehrere Signale entstehen aus derselben Lage; Signale und Grenzen wurden im Nachhinein ausgewählt. Rund um das Hoch im Oktober 2025 schlug kein Top-Signal an.
 - **Andere Coins:** Bei 11 von 14 wurde die Prognose mit den Signalen schlechter. Sie zählen dort nicht.
 
@@ -193,7 +193,7 @@ Ein Jahr nach dem Signal stand der Kurs in so vielen Fällen höher (in Klammern
 | Wachstum der Stablecoins, Stablecoin Supply Ratio | Prognose schlechter |
 | Zuflüsse zu Börsen, Börsenbestand | Richtung seit 2021 umgekehrt |
 | Zinskurve (180 Tage) | half bis 2020, seither nicht |
-| National Financial Conditions Index (90 Tage) | half in beiden Hälften ein wenig (0,5 bis 0,7 %). Der Index wird nachträglich geändert; mit den damals veröffentlichten Ständen ist das noch nicht geprüft |
+| National Financial Conditions Index (Veränderung in 90 Tagen) | half „Ohne Zyklus“ bis 9 Monate (1 bis 3 %), brachte „Beides“ bis 9 Monate fast nichts (0 bis 0,6 %) und machte es auf 1 und 2 Jahre um 1,0 und 1,3 % schlechter. Mit den damals veröffentlichten Ständen (ALFRED, 406 Stände seit 2011) war es etwas besser (1 Jahr +0,2 %, 2 Jahre −1,0 %), aber nicht eindeutig |
 | Pi Cycle Top | als Signal seit 2019 kein Fall; als Zahl kleiner Gewinn, der Zufall sein kann (44 bzw. 20 von 100 verschobenen Reihen waren ebenso gut) |
 | NUPL unter 0,1 und Kurs 70 % unter dem Hoch | als Boden-Signal ähnlich klar, aber dieselbe Lage wie Realized Price; deshalb nicht doppelt gezählt |
 | Hash Ribbons, Hashrate, Fear & Greed unter 15 | seit 2019 kaum besser als ein beliebiger Tag |
