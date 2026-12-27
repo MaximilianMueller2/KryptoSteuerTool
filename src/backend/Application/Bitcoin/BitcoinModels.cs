@@ -15,6 +15,12 @@ public static class MarketSeries
 
     /// <summary>Obere Grenze des Zielbands der US-Notenbank in Prozent.</summary>
     public const string FedRate = "fed-rate-upper";
+
+    /// <summary>Bilanzsumme der US-Notenbank in Mio. USD, ein Wert je Woche.</summary>
+    public const string FedBalance = "fed-balance";
+
+    /// <summary>Balanced Price und Terminal Price in USD, aus der Blockchain berechnet.</summary>
+    public const string Balanced = "btc-balanced-price", Terminal = "btc-terminal-price";
 }
 
 /// <summary>Port: öffentliche Quelle einer Tagesreihe. Anfragen enthalten keine Angaben des Nutzers.</summary>
@@ -60,7 +66,8 @@ public sealed record SourceStatus(string Id, string Provider, string Website, Da
 /// <summary>Tageswerte passend zu <see cref="BitcoinView.Closes"/>; <c>null</c>, solange das Fenster noch nicht gefüllt ist.</summary>
 public sealed record BitcoinLines(
     IReadOnlyList<double?> Day50, IReadOnlyList<double?> Day200, IReadOnlyList<double?> Week200, IReadOnlyList<double?> Week20, IReadOnlyList<double?> Week21,
-    IReadOnlyList<double?> Year2, IReadOnlyList<double?> Year2x5, IReadOnlyList<double?> Pi111, IReadOnlyList<double?> Pi350x2, IReadOnlyList<double?> Strength);
+    IReadOnlyList<double?> Year2, IReadOnlyList<double?> Year2x5, IReadOnlyList<double?> Pi111, IReadOnlyList<double?> Pi350x2, IReadOnlyList<double?> Strength,
+    IReadOnlyList<double?> Balanced, IReadOnlyList<double?> Terminal);
 
 /// <summary>Lage auf einer Skala von 0 (niedrig, ruhig) bis 100 (überhitzt); Mittel der drei Teile, soweit vorhanden.</summary>
 public sealed record CycleGauge(double Value, double? Rainbow, double? TwoYear, double? FearGreed);
@@ -70,4 +77,4 @@ public sealed record CycleGauge(double Value, double? Rainbow, double? TwoYear, 
 public sealed record BitcoinView(
     DateOnly? Start, IReadOnlyList<double> Closes, int FilledDays, BitcoinPrice? Price, BitcoinLines Lines, Rainbow? Rainbow, double? RainbowPosition,
     IReadOnlyList<CycleExtreme> Extremes, IReadOnlyList<DateOnly> Halvings, CycleTheory Theory, IReadOnlyList<DateOnly> PiCrosses,
-    IReadOnlyList<SeriesPoint> FearGreed, IReadOnlyList<SeriesPoint> FedRate, CycleGauge? Gauge, IReadOnlyList<SourceStatus> Sources);
+    IReadOnlyList<SeriesPoint> FearGreed, IReadOnlyList<SeriesPoint> FedRate, IReadOnlyList<SeriesPoint> FedBalance, CycleGauge? Gauge, IReadOnlyList<SourceStatus> Sources);

@@ -155,6 +155,21 @@ public sealed class MarketService(
         return view;
     }
 
+    /// <summary>Monatsrenditen von Bitcoin, Aktienindizes und großen ETFs. Fehlende Reihen lädt die App im Hintergrund nach (<see cref="ReturnsView.Refreshing"/>).</summary>
+    public async Task<ReturnsView> GetReturnsAsync(CancellationToken cancellationToken)
+    {
+        if (sources.Where(s => s.Series.Any(id => MonthlyReturns.Assets.Any(a => a.Id == id))).Any(s => IsDue(s.Id, s.MaxAge))) _ = refresher.Start();
+        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var btc = await bitcoin.GetAsync(cancellationToken);
+        var tables = new List<ReturnTable>();
+        if (btc.Start is { } start)
+            tables.Add(new("btc", "Bitcoin", "Coin Metrics, Binance", "https://coinmetrics.io/community-network-data/", MonthlyReturns.Calculate([.. btc.Closes.Select((c, i) => new SeriesPoint(start.AddDays(i), (decimal)c))], today)));
+        foreach (var (id, name) in MonthlyReturns.Assets)
+            if (sources.FirstOrDefault(s => s.Series.Contains(id)) is { } source && MonthlyReturns.Calculate(await store.LoadAsync(id, cancellationToken), today) is { Count: > 0 } months)
+                tables.Add(new(id, name, source.Provider, source.Website, months));
+        return new(tables, refresher.Running);
+    }
+
     /// <summary>Fragt alle fälligen Quellen ab und speichert jede Antwort sofort. Eine gestörte Quelle hält die anderen nicht auf.</summary>
     internal async Task LoadAsync(CancellationToken cancellationToken)
     {

@@ -7,7 +7,7 @@ export interface DateRange { from: string; to: string }
 export interface DayRange { min: number; max: number }
 export interface CycleExtreme { day: string; price: number; isTop: boolean; confirmed: boolean }
 
-export type LineName = 'day50' | 'day200' | 'week200' | 'week20' | 'week21' | 'year2' | 'year2x5' | 'pi111' | 'pi350x2' | 'strength';
+export type LineName = 'day50' | 'day200' | 'week200' | 'week20' | 'week21' | 'year2' | 'year2x5' | 'pi111' | 'pi350x2' | 'strength' | 'balanced' | 'terminal';
 
 export interface BitcoinPrice { usd: number; eur: number | null; change24h: number | null; atUtc: string }
 
@@ -27,6 +27,8 @@ export interface BitcoinView {
   piCrosses: string[];
   fearGreed: DayValue[];
   fedRate: DayValue[];
+  /** Bilanzsumme der US-Notenbank in Mio. $, ein Wert je Woche. */
+  fedBalance: DayValue[];
   gauge: { value: number; rainbow: number | null; twoYear: number | null; fearGreed: number | null } | null;
   sources: { id: string; provider: string; website: string; checkedAtUtc: string | null; error: string | null }[];
 }

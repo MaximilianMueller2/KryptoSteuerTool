@@ -1,0 +1,20 @@
+<ks-chart-card heading="ROI After Fed Rate Moves" i18n-heading="@@roi.title" [reading]="reading()" i18n-help="@@roi.help"
+  help="Jede Linie beginnt am Tag eines Zinsschritts der US-Notenbank mit dem Wert 1 und zeigt, das Wievielfache Bitcoin danach wert war. „Sep Midterm“ vergleicht die Erhöhungen im September eines Jahres mit Kongresswahl (2018, 2022, 2026); beide früheren fielen in einen Bear Market. „First Hike“ und „First Cut“ sind die Wendepunkte der Zinspolitik: die erste Erhöhung nach Senkungen und die erste Senkung nach Erhöhungen. Es gibt nur zwei bis drei Fälle je Art: Das ist ein Vergleich, keine Vorhersage.">
+  <div class="controls">
+    <mat-button-toggle-group [value]="kind()" (change)="kind.set($event.value)" hideSingleSelectionIndicator aria-label="Zinsschritt" i18n-aria-label="@@roi.kind">
+      <mat-button-toggle value="midterm" data-testid="roi-midterm" i18n="@@roi.midterm">Sep Midterm</mat-button-toggle>
+      <mat-button-toggle value="firstHike" data-testid="roi-hike" i18n="@@roi.hike">First Hike</mat-button-toggle>
+      <mat-button-toggle value="firstCut" data-testid="roi-cut" i18n="@@roi.cut">First Cut</mat-button-toggle>
+    </mat-button-toggle-group>
+    <mat-button-toggle-group [value]="length()" (change)="length.set($event.value)" hideSingleSelectionIndicator aria-label="Länge" i18n-aria-label="@@roi.length">
+      @for (l of lengths; track l.days) { <mat-button-toggle [value]="l.days">{{ l.name }}</mat-button-toggle> }
+    </mat-button-toggle-group>
+    <label><span i18n="@@roi.smooth">Moving Average</span><select (change)="smooth.set(+$any($event.target).value)"><option value="1" i18n="@@roi.none">Ohne</option><option value="7">7-Day</option><option value="30">30-Day</option></select></label>
+    <label><span i18n="@@roi.scale">Skala</span><select (change)="log.set($any($event.target).value === 'log')"><option value="log" i18n="@@roi.log">Logarithmisch</option><option value="linear" i18n="@@roi.linear">Linear</option></select></label>
+  </div>
+  @if (lines().length > 0) {
+    <ks-time-chart label="Bitcoin als Vielfaches des Kurses am Tag des Zinsschritts" [lines]="lines()" [legendAt]="now()" [events]="events()" [guides]="guides" [log]="log()" [height]="340" [format]="times" />
+  } @else {
+    <p class="muted" i18n="@@roi.empty">Für diese Auswahl gibt es noch keine Kurse.</p>
+  }
+</ks-chart-card>
