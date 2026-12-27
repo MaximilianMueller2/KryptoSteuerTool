@@ -282,7 +282,8 @@ internal sealed class MarketSeriesPointConfiguration : IEntityTypeConfiguration<
         b.ToTable("MarketSeries");
         b.HasKey(x => new { x.Series, x.Day });
         b.Property(x => x.Series).HasMaxLength(40);
-        b.Property(x => x.Value).HasPrecision(28, 8);
+        // Zwölf Stellen, weil manche Coins Bruchteile eines Tausendstelcents kosten.
+        b.Property(x => x.Value).HasPrecision(28, 12);
     }
 }
 

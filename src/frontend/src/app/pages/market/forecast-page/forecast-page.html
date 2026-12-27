@@ -1,6 +1,13 @@
 <header class="page-head">
   <h1 i18n="@@fc.title">Prognose</h1>
-  <p i18n="@@fc.intro">Wo Bitcoin in den nächsten Wochen und Jahren stehen könnte, mit Wahrscheinlichkeiten aus der Vergangenheit. Niemand kennt den künftigen Kurs; das ist keine Anlageempfehlung.</p>
+  <p i18n="@@fc.intro">Wo der Kurs in den nächsten Wochen und Jahren stehen könnte, mit Wahrscheinlichkeiten aus der Vergangenheit. Niemand kennt den künftigen Kurs; das ist keine Anlageempfehlung.</p>
+  <mat-form-field class="coin" appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Coin</mat-label>
+    <mat-select [value]="symbol()" (valueChange)="pick($event)" data-testid="forecast-coin">
+      <mat-select-trigger>{{ name() }}</mat-select-trigger>
+      @for (c of coins(); track c.symbol) { <mat-option [value]="c.symbol">{{ c.name }}&ngsp;<span class="muted">{{ c.symbol }}</span></mat-option> }
+    </mat-select>
+  </mat-form-field>
 </header>
 
 @if (view(); as v) {
@@ -16,17 +23,17 @@
   }
   <ks-price-outlook [view]="v" [model]="model()!" />
   <ks-price-ranges [model]="model()!" [price]="v.outlook.price" />
-  @if (v.dca; as dca) { <ks-dca-plan [plan]="dca" [dips]="v.outlook.dips" [price]="v.outlook.price" /> }
-  <ks-ai-forecast />
+  @if (v.buy) { <ks-buy-zones [view]="v" /> }
+  @if (v.coin.symbol === 'BTC') { <ks-ai-forecast /> }
   <ks-level-chances [model]="model()!" [price]="v.outlook.price" />
-  <ks-market-push />
+  @if (v.coin.symbol === 'BTC') { <ks-market-push /> }
   <ks-forecast-record [view]="v" />
 
   <header class="part">
     <h2 i18n="@@fc.charting">Charttechnik</h2>
     <p class="muted" i18n="@@fc.chartingIntro">Muster im Kursverlauf, auf die viele Anleger schauen. Auch hier steht dabei, wie oft sie bisher stimmten.</p>
   </header>
-  <ks-chart-outlook />
+  <ks-chart-outlook [symbol]="v.coin.symbol" />
   <section class="panel">
     <h2 i18n="@@fc.waves">Elliott-Wellen</h2>
     @if (v.waves.length === 0) {
@@ -40,7 +47,7 @@
     </details>
   </section>
 } @else if (!loading()) {
-  <div class="banner error" role="alert"><mat-icon>cloud_off</mat-icon><span class="grow" i18n="@@fc.empty">Für eine Prognose fehlen die Kurse der letzten vier Jahre, und die Quelle ist gerade nicht erreichbar.</span><button matButton (click)="load()" i18n="@@app.retry">Erneut versuchen</button></div>
+  <div class="banner error" role="alert"><mat-icon>cloud_off</mat-icon><span class="grow" i18n="@@fc.empty">Für eine Prognose fehlen Kurse aus mehr als vier Jahren, oder die Quelle ist gerade nicht erreichbar.</span><button matButton (click)="load()" i18n="@@app.retry">Erneut versuchen</button></div>
 }
 @if (loading() && !view()) { <mat-progress-bar mode="indeterminate" aria-label="Prognose wird berechnet" i18n-aria-label="@@fc.loading" /> }
 @if (failed() && view()) { <p class="muted small" role="status" i18n="@@fc.stale">Neue Kurse sind gerade nicht erreichbar. Du siehst den letzten gespeicherten Stand.</p> }

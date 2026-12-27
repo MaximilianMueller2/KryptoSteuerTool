@@ -1,6 +1,6 @@
 <section class="panel">
   <h2 i18n="@@fc.levels">Welche Kurse werden erreicht?</h2>
-  <p class="muted" i18n="@@fc.levelsIntro">Chance, dass Bitcoin den Kurs in diesem Zeitraum mindestens einmal berührt. Je kräftiger das Feld, desto wahrscheinlicher.</p>
+  <p class="muted" i18n="@@fc.levelsIntro">Chance, dass der Coin den Kurs in diesem Zeitraum mindestens einmal berührt. Je kräftiger das Feld, desto wahrscheinlicher.</p>
   <ng-template #row let-l>
     <tr><th scope="row">{{ l.price }}<span class="muted small">{{ l.name }}</span></th>@for (c of l.cells; track $index) { <td><span [class]="l.up ? 'cell up' : 'cell down'" [style.--fill.%]="c.fill">{{ c.text }}</span></td> }</tr>
   </ng-template>

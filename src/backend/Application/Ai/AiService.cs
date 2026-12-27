@@ -144,7 +144,7 @@ public sealed class AiService(
 
     private async Task<Collected?> CollectAsync(string provider, bool withPosts, CancellationToken cancellationToken)
     {
-        if (await forecast.GetAsync(cancellationToken) is not { } view) return null;
+        if (await forecast.GetAsync(ForecastService.Coins[0], cancellationToken) is not { } view) return null;
         var liquidations = await OrNothingAsync<LiquidationView?>(() => bitcoin.GetLiquidationsAsync(cancellationToken), null, "Liquidationsbereiche", cancellationToken);
         var chart = await OrNothingAsync(() => charts.SummaryAsync("BTC", cancellationToken), [], "Chartanalyse", cancellationToken);
         var posts = withPosts ? await social.ForAiAsync(cancellationToken) : [];
@@ -168,7 +168,7 @@ public sealed class AiService(
     private async Task<IReadOnlyList<AiAnalysisView>> AnalysesAsync(CancellationToken cancellationToken)
     {
         var list = await store.ListAsync(cancellationToken);
-        var view = list.Count == 0 ? null : await forecast.GetAsync(cancellationToken);
+        var view = list.Count == 0 ? null : await forecast.GetAsync(ForecastService.Coins[0], cancellationToken);
         return [.. list.Select(a => View(a, view))];
     }
 

@@ -17,6 +17,7 @@ export interface ChartMark { index: number; value: number; label: string; top: b
 export interface ChartEvent { index: number; label: string }
 
 const PAD = { top: 18, right: 14, bottom: 26, left: 62 };
+const CHAR_WIDTH = 6.2;
 /** Erst ab dieser Länge lohnt sich eine Auswahl der Zeitspanne. */
 const SPAN_FROM_DAYS = 30;
 /** Platzbedarf des Namens einer senkrechten Linie. */
@@ -74,7 +75,8 @@ export class TimeChart implements AfterViewInit {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly width = signal(720);
   protected readonly tableOpen = signal(false);
-  protected readonly pad = PAD;
+  /** Lange Beschriftungen, etwa bei winzigen Kursen, bekommen links mehr Platz. */
+  protected readonly pad = computed(() => ({ ...PAD, left: Math.max(PAD.left, 10 + CHAR_WIDTH * Math.max(0, ...this.yLabels().map((t) => t.label.length))) }));
 
   private readonly hidden = signal<ReadonlySet<string>>(new Set());
   private readonly now = computed(() => Math.max(this.first() + 1, ...this.lines().map((l) => l.values.length - 1)));
@@ -105,8 +107,8 @@ export class TimeChart implements AfterViewInit {
     span: () => this.span(), bounds: () => this.bounds(), enabled: () => this.long(), indexAt: (x) => this.dayAt(x), x: (i) => this.x(i), pick: (s) => this.pickSpan(s), reset: () => this.choice.set(null),
   });
 
-  private readonly plotWidth = computed(() => Math.max(50, this.width() - PAD.left - PAD.right));
-  protected readonly bottom = computed(() => this.height() - PAD.bottom);
+  private readonly plotWidth = computed(() => Math.max(50, this.width() - this.pad().left - this.pad().right));
+  protected readonly bottom = computed(() => this.height() - this.pad().bottom);
 
   private readonly yDomain = computed<[number, number]>(() => {
     const fixed = this.domain();
@@ -139,23 +141,24 @@ export class TimeChart implements AfterViewInit {
   });
 
   protected x(index: number): number {
-    return PAD.left + ((index - this.from()) / Math.max(1, this.to() - this.from())) * this.plotWidth();
+    return this.pad().left + ((index - this.from()) / Math.max(1, this.to() - this.from())) * this.plotWidth();
   }
 
   protected y(value: number): number {
     const [min, max] = this.yDomain();
     const t = this.log() ? Math.log(value / min) / Math.log(max / min) : (value - min) / (max - min);
-    return this.bottom() - t * (this.bottom() - PAD.top);
+    return this.bottom() - t * (this.bottom() - this.pad().top);
   }
 
-  protected readonly yTicks = computed(() => {
+  private readonly yLabels = computed(() => {
     const [min, max] = this.yDomain();
     const format = this.axisFormat() ?? this.format();
     const values = this.log() ? logTicks(min, max) : linearTicks(min, max, 5);
     // Liegen die Werte dicht beieinander, wären gerundete Beschriftungen gleich.
     const exact = new Set(values.map(format)).size < values.length ? this.format() : format;
-    return values.map((v) => ({ y: this.y(v), label: exact(v) }));
+    return values.map((v) => ({ value: v, label: exact(v) }));
   });
+  protected readonly yTicks = computed(() => this.yLabels().map((t) => ({ y: this.y(t.value), label: t.label })));
 
   protected readonly xTicks = computed(() => {
     const count = Math.max(2, Math.floor(this.plotWidth() / 90));
@@ -164,7 +167,7 @@ export class TimeChart implements AfterViewInit {
       ? dateTicks(start, this.from(), this.to(), count)
       : linearTicks(this.from(), this.to(), count).map((v) => ({ index: v, label: formatNumber(v) }));
     const placed = ticks.map((t) => ({ x: this.x(t.index), label: t.label, anchor: 'middle' }));
-    const inside = placed.filter((t) => t.x > PAD.left + 14 && t.x < this.width() - PAD.right - 14);
+    const inside = placed.filter((t) => t.x > this.pad().left + 14 && t.x < this.width() - this.pad().right - 14);
     // Bei zwei Tagen stehen Anfang und Ende da, zum Schaubild hin gerückt.
     return inside.length > 0 || placed.length < 2 ? inside : [{ ...placed[0], anchor: 'start' }, { ...placed[placed.length - 1], anchor: 'end' }];
   });
@@ -189,7 +192,7 @@ export class TimeChart implements AfterViewInit {
     this.marks().filter((m) => this.shown(m.index)).map((m) => {
       const x = this.x(m.index);
       const left = x > this.width() - 70;
-      return { ...m, x, y: this.y(m.value), tx: left ? x - 8 : x < PAD.left + 40 ? x + 8 : x, anchor: left ? 'end' : x < PAD.left + 40 ? 'start' : 'middle' };
+      return { ...m, x, y: this.y(m.value), tx: left ? x - 8 : x < this.pad().left + 40 ? x + 8 : x, anchor: left ? 'end' : x < this.pad().left + 40 ? 'start' : 'middle' };
     }));
 
   /** Liegen zwei Linien dicht beieinander, stehen ihre Namen links und rechts davon statt übereinander. */
@@ -213,10 +216,10 @@ export class TimeChart implements AfterViewInit {
   /** Betrag auf Höhe des Mauszeigers. */
   protected readonly level = computed(() => {
     const [index, y] = [this.gestures.hover(), this.gestures.height()];
-    if (index === null || y === null || y < PAD.top || y > this.bottom()) return null;
+    if (index === null || y === null || y < this.pad().top || y > this.bottom()) return null;
     const [min, max] = this.yDomain();
     const at = (py: number) => {
-      const t = (this.bottom() - py) / (this.bottom() - PAD.top);
+      const t = (this.bottom() - py) / (this.bottom() - this.pad().top);
       return this.log() ? min * (max / min) ** t : min + t * (max - min);
     };
     return { x: this.x(index), y, text: this.format()(valueAtPixel(at, y)), flip: this.x(index) > this.width() / 2 };
@@ -276,7 +279,7 @@ export class TimeChart implements AfterViewInit {
 
   private dayAt(clientX: number): number {
     const left = this.box().nativeElement.getBoundingClientRect().left;
-    return this.from() + Math.min(1, Math.max(0, (clientX - left - PAD.left) / this.plotWidth())) * (this.to() - this.from());
+    return this.from() + Math.min(1, Math.max(0, (clientX - left - this.pad().left) / this.plotWidth())) * (this.to() - this.from());
   }
 
   private lastValue(values: Values): string {

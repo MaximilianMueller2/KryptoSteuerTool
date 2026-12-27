@@ -7,13 +7,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- Prognose gibt es jetzt auch für 18 weitere Coins, z. B. Ethereum, Solana und XRP. „Kaufzonen“ nennt nur noch Kurse, die gemessen an der Geschichte selten so günstig waren, je mit Chance, früherem Ergebnis und Gegenprobe;
+  wo günstige Kurse früher eine Falle waren, nennt sie keine. Neu: `GET /api/forecast/{Kürzel}` und `/api/forecast/coins` statt `/api/bitcoin/forecast`, Migration `MarketSeriesPrecision`.
 - Kurse kommen aus mehr Quellen: laufend von Bitvavo, Binance, Bitget, Bybit und OKX, sonst von CoinGecko, auch für Coins, die nur wenige Börsen führen (z. B. SUPRA). Fällt eine Börse aus, übernehmen die anderen. Frühere Kurse, auch für die
   Steuer, sucht die App zusätzlich bei Bybit und OKX. Mehrdeutige Kürzel bekommen weiterhin keinen geratenen Kurs.
 - Schaubilder: Beim Zeigen mit der Maus zeigt eine waagerechte Linie den Betrag genau auf dieser Höhe, auch in der Prognose und in den Kerzen der Chartanalyse.
 - „Aktuelle Meldungen“ unter „Lage“ liest jetzt Telegram-Kanäle, kostenlos und ohne Schlüssel; Watcher Guru und Ash Crypto sind voreingestellt. X bleibt als Zusatz. An die KI gehen Beiträge von Telegram nicht, weil Telegram das untersagt.
   `/api/social/accounts` unterscheidet dafür `platform` (`X`, `Telegram`); neue Migration `TelegramChannels`.
-- Prognose: Zwischen einem Monat und einem Jahr gibt es jetzt auch 2, 3, 6 und 9 Monate. Neu sind „Kaufzonen für DCA“: Rate je Kursbereich nach 2-Year MA, 200-Week MA und Realized Price, mit Rückrechnung, dazu tiefe Kurse für Limit-Käufe.
-  Die KI nennt Spannen für 7 Tage bis ein Jahr und eigene Kaufzonen. `GET /api/bitcoin/forecast` liefert dafür `dca` und `outlook.dips`.
+- Prognose: Zwischen einem Monat und einem Jahr gibt es jetzt auch 2, 3, 6 und 9 Monate. Dazu kommen tiefe Kurse für Limit-Käufe.
+  Die KI nennt Spannen für 7 Tage bis ein Jahr und eigene Kaufzonen.
 - Cockpit: Der Verlauf reicht bis zur ersten Buchung zurück, statt mit der ersten Nutzung zu beginnen. Er trennt eingezahltes Geld von Gewinn und Verlust, auch für einzelne Zeitspannen, und hat lesbare Achsen.
   Neu: `GET /api/wealth/history`; `history` entfällt in `GET /api/wealth`.
 - Chartanalyse unter „Indikatoren“ zeigt zuerst einen Überblick: ein Wort zur Lage, den Kurs, bis zu dem es gilt, und bis zu vier mögliche Fortsetzungen als Pfeile und Karten. Alle Muster, Anzeichen, Ebenen und die Rückrechnung stehen unter „Details“.
