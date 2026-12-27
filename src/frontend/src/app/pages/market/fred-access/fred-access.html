@@ -12,7 +12,7 @@
         <span class="grow">
           @if (s.rejected) { <strong i18n="@@fred.rejected">FRED nimmt deinen Schlüssel nicht mehr an.</strong> }
           @else { <strong i18n="@@fred.blocked">Zins- und Notenbankdaten werden gerade nicht aktualisiert.</strong> }
-          &ngsp;<span class="muted" i18n="@@fred.cure">Ein kostenloser Schlüssel behebt das.</span>
+          {{ ' ' }}<span class="muted" i18n="@@fred.cure">Ein kostenloser Schlüssel behebt das.</span>
         </span>
         <span class="action" i18n="@@fred.setup">Einrichten</span>
       </summary>

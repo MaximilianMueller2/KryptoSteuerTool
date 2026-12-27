@@ -29,7 +29,7 @@ describe('FredAccess', () => {
     let changed = 0;
     fixture.componentInstance.changed.subscribe(() => changed++);
     await open({ retryAtUtc: '2026-12-27T19:00:00Z' });
-    expect(el('fred-setup')?.textContent).toContain('Ein kostenloser Schlüssel behebt das.');
+    expect(el('fred-setup')?.textContent).toMatch(/aktualisiert\.\s+Ein kostenloser Schlüssel behebt das\./);
     expect(el('fred-retry')).not.toBeNull();
 
     const input = el('fred-key') as HTMLInputElement;
