@@ -47,7 +47,7 @@ export class PriceOutlook {
     const b = this.model().bands;
     return (index: number) => {
       const day = index - this.today();
-      return day > 0 ? `80 %: ${roughUsd(b.p10[day])} bis ${roughUsd(b.p90[day])}, 50 %: ${roughUsd(b.p25[day])} bis ${roughUsd(b.p75[day])}` : null;
+      return day > 0 ? `80 %: ${roughUsd(b.p10[day])} bis ${roughUsd(b.p90[day])}\n50 %: ${roughUsd(b.p25[day])} bis ${roughUsd(b.p75[day])}` : null;
     };
   });
   protected readonly reading = computed(() => {

@@ -2,10 +2,11 @@ using KryptoSteuer.Domain.Ledger;
 
 namespace KryptoSteuer.Application.Social;
 
-public sealed record PostView(string Handle, string Name, DateTimeOffset AtUtc, string Text, string Url);
-public sealed record SocialAccountView(string Handle, string? Name, DateTimeOffset? CheckedAtUtc, string? Error);
+public sealed record PostView(string Handle, string Name, DateTimeOffset AtUtc, string Text, string Url, SocialPlatform Platform = SocialPlatform.X);
+public sealed record SocialAccountView(SocialPlatform Platform, string Handle, string? Name, DateTimeOffset? CheckedAtUtc, string? Error);
 
-/// <param name="DailyPosts">Höchstzahl gelesener Beiträge je Tag.</param>
+/// <param name="HasKey">Schlüssel für X gespeichert; Telegram braucht keinen.</param>
+/// <param name="DailyPosts">Höchstzahl gelesener Beiträge von X je Tag.</param>
 /// <param name="CostUsd">Geschätzte Kosten der letzten 30 Tage.</param>
 /// <param name="PostUsd">Angenommener Preis je Beitrag.</param>
 public sealed record SocialView(
@@ -13,6 +14,10 @@ public sealed record SocialView(
 
 public sealed record SocialUser(string Id, string Handle, string Name);
 public sealed record SocialItem(string Id, DateTimeOffset AtUtc, string Text);
+
+/// <param name="Handle">Name in der Schreibweise von Telegram.</param>
+/// <param name="Items">Beiträge mit Text, neueste zuerst; Kennung mit Kanal: <c>WatcherGuru/16976</c>.</param>
+public sealed record ChannelPage(string Handle, string Name, IReadOnlyList<SocialItem> Items);
 
 /// <summary>Verständliche Meldung für die Oberfläche, nie mit Schlüssel.</summary>
 public sealed class SocialException(string message, Exception? inner = null) : Exception(message, inner);
@@ -30,6 +35,15 @@ public interface ISocialSource
     Task<IReadOnlyList<SocialItem>> PostsAsync(string token, string userId, string? sinceId, DateTimeOffset from, int max, CancellationToken cancellationToken);
 }
 
+/// <summary>Port: öffentliche Vorschau von Telegram-Kanälen, ohne Konto und ohne Kosten.</summary>
+public interface IChannelSource
+{
+    /// <summary>Beiträge ab <paramref name="from"/>, höchstens wenige Seiten zurück; <c>null</c>, wenn es den Kanal nicht gibt oder er keine öffentliche Vorschau hat.</summary>
+    /// <param name="knownId">Ab diesem Beitrag ist alles schon gelesen.</param>
+    /// <exception cref="SocialException">Telegram nicht erreichbar oder Seite nicht lesbar.</exception>
+    Task<ChannelPage?> ReadAsync(string handle, string? knownId, DateTimeOffset from, CancellationToken cancellationToken);
+}
+
 public interface ISocialStore
 {
     /// <summary>Verfolgte Konten; Änderungen daran speichert <see cref="SaveAsync"/>.</summary>
@@ -37,9 +51,10 @@ public interface ISocialStore
     void Add(SocialAccount account);
     /// <summary>Entfernt das Konto samt seinen Beiträgen.</summary>
     void Remove(SocialAccount account);
-    Task<IReadOnlyList<SocialPost>> PostsAsync(DateTimeOffset from, int max, CancellationToken cancellationToken);
-    /// <summary>Speichert Beiträge, die es noch nicht gibt, zählt alle gelesenen und schreibt Änderungen an Konten.</summary>
-    Task SaveAsync(IReadOnlyList<SocialPost> read, DateOnly day, CancellationToken cancellationToken);
+    Task<IReadOnlyList<SocialPost>> PostsAsync(DateTimeOffset from, int max, bool onlyX, CancellationToken cancellationToken);
+    /// <summary>Speichert Beiträge, die es noch nicht gibt, und schreibt Änderungen an Konten.</summary>
+    /// <param name="paidOn">Tag, an dem X die gelesenen Beiträge abrechnet; <c>null</c> bei Telegram.</param>
+    Task SaveAsync(IReadOnlyList<SocialPost> read, DateOnly? paidOn, CancellationToken cancellationToken);
     Task DeleteOlderAsync(DateTimeOffset before, CancellationToken cancellationToken);
     Task<int> ReadSinceAsync(DateOnly from, CancellationToken cancellationToken);
     Task<int?> DailyPostsAsync(CancellationToken cancellationToken);

@@ -19,6 +19,8 @@ export interface GestureTarget {
 /** Bedienung eines Schaubilds mit Maus, zwei Fingern, Mausrad und Tastatur: Fadenkreuz, Ausschnitt ziehen, zoomen, verschieben. */
 export class SpanGestures {
   readonly hover = signal<number | null>(null);
+  /** Höhe des Zeigers im Schaubild; `null` bei Bedienung mit der Tastatur. */
+  readonly height = signal<number | null>(null);
   readonly selection = signal<{ x: number; width: number } | null>(null);
 
   private readonly pointers = new Map<number, number>();
@@ -41,7 +43,7 @@ export class SpanGestures {
       this.dragFrom = event.clientX;
       (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
     }
-    this.hover.set(Math.round(t.indexAt(event.clientX)));
+    this.point(event);
   }
 
   move(event: PointerEvent): void {
@@ -52,7 +54,7 @@ export class SpanGestures {
       t.pick(zoomSpan(this.pinch.span, t.bounds(), this.pinch.distance / Math.max(20, Math.abs(a - b)), this.pinch.middle));
       return;
     }
-    this.hover.set(Math.round(t.indexAt(event.clientX)));
+    this.point(event);
     if (this.dragFrom === null) return;
     const [a, b] = [this.dragFrom, event.clientX].map((x) => t.x(t.indexAt(x))).sort((l, r) => l - r);
     this.selection.set(b - a >= DRAG_PIXELS ? { x: a, width: b - a } : null);
@@ -77,6 +79,11 @@ export class SpanGestures {
     this.hover.set(null);
   }
 
+  private point(event: PointerEvent): void {
+    this.hover.set(Math.round(this.target.indexAt(event.clientX)));
+    this.height.set(event.clientY - (event.currentTarget as Element).getBoundingClientRect().top);
+  }
+
   /** Nur mit gedrückter Strg-Taste (oder ⌘); sonst scrollt das Mausrad weiter die Seite. */
   wheel(event: WheelEvent): void {
     const t = this.target;
@@ -97,6 +104,7 @@ export class SpanGestures {
     else if (event.key === '0') t.reset();
     else if (event.key === 'Escape') this.hover.set(null);
     else return;
+    this.height.set(null);
     event.preventDefault();
   }
 }

@@ -25,6 +25,7 @@
 | Bitcoin-Fonds IBIT, MSCI World (URTH), US-Technologie (IYW) | Fondsdatei von iShares, `www.ishares.com` | 6 Stunden | `Market:IsharesUrl` |
 | Unternehmen mit Bitcoin | CoinGecko, `api.coingecko.com` | 6 Stunden | `Market:CoinGeckoUrl` |
 | Schlagzeilen | GDELT, `api.gdeltproject.org` | 1 Stunde | `Market:GdeltUrl` |
+| Beiträge öffentlicher Telegram-Kanäle | öffentliche Vorschau, `t.me/s/…` | 5 Minuten je Kanal | `Social:TelegramUrl` |
 | Beiträge von X (nur mit eigenem Schlüssel) | offizielle Schnittstelle, `api.x.com` | 30 Minuten je Konto | `Social:XUrl` |
 
 - Der Abruf läuft im Hintergrund (`MarketRefresher`). `POST /api/market/refresh` antwortet sofort mit dem bisherigen Stand und `refreshing: true`; die Seite fragt dann alle vier Sekunden nach.
@@ -34,6 +35,14 @@
 - **Bitview** begrenzt die Größe einer Antwort; der erste Abruf holt die Reihen deshalb in Stücken zu 1.000 Tagen, danach nur die letzten Tage.
 - **GDELT** erlaubt eine Anfrage je fünf Sekunden und Internetanschluss und antwortet zeitweise gar nicht. Dann fehlen die Schlagzeilen; der Rest der Seite ist davon unberührt.
 
+## Beiträge von Telegram (`TelegramSource`, `/api/social`)
+
+- **Weg:** die öffentliche Vorschau eines Kanals (`t.me/s/name`), wie sie jeder Browser ohne Konto zeigt. Kein Schlüssel, keine Kosten. Kanäle ohne Vorschau und geschlossene Gruppen lassen sich nicht lesen. Ändert Telegram den Aufbau der Seite, muss `TelegramSource` angepasst werden.
+- **Kanäle:** Beim ersten Start stehen `@WatcherGuru` (von Telegram bestätigt) und `@AshCryptoTG` bereit. Letzterer nennt sich selbst den einzigen offiziellen Kanal, ist von Telegram aber nicht bestätigt; es gibt mehrere Kanäle ähnlichen Namens. Bis zu zehn sind möglich.
+- **Abruf:** beim Öffnen der Seite „Lage“, je Kanal höchstens alle 5 Minuten, beim ersten Mal drei Tage zurück und höchstens drei Seiten. Weitergeleitete Beiträge und Bilder ohne Text fehlen. Mit den echten Kanälen geprüft am 27.12.2026.
+- **Nicht für die KI:** Die [Bedingungen von Telegram](https://telegram.org/tos/content-licensing) untersagen, Inhalte für KI auszulesen oder zu verwenden. Beiträge von Telegram gehen deshalb nie an Claude oder Gemini; `SocialService.ForAiAsync` liefert nur X, ein Test sichert das ab.
+  Gelesen wurden die Bedingungen nur in Auszügen, weil `telegram.org` aus der Entwicklungsumgebung gesperrt ist. Sie wenden sich auch allgemein gegen massenhaftes Auslesen; die App ruft nur wenige Seiten für die eigene Anzeige ab.
+
 ## Beiträge von X (`Application/Social`, `/api/social`)
 
 - **Weg:** nur die offizielle Schnittstelle (Version 2) mit deinem eigenen Bearer Token; die Seiten von X auszulesen verbieten deren Bedingungen. Vorgeschlagen sind `@WatcherGuru` und `@KryptoWolfGER`; bis zu zehn Konten sind möglich.
@@ -41,7 +50,7 @@
 - **Kosten:** X rechnet jeden gelesenen Beitrag ab, laut mehreren Übersichten vom Dezember 2026 etwa 0,005 $ (`SocialService.PostUsd`, jährlich prüfen). Die Tagesgrenze gilt für alle Konten zusammen, Standard 50.
   Die App zählt jeden gelesenen Beitrag (`SocialDays`), auch wenn das Konto später entfernt wird.
 - **Abruf:** beim Öffnen der Seite „Lage“ und vor einer Prüfung durch die KI, je Konto höchstens alle 30 Minuten, nur Neues, ohne Antworten und Weiterleitungen, beim ersten Mal drei Tage zurück. Reicht die Grenze nicht für alles, kommen die neuesten.
-- **Speicherung:** Text, Zeitpunkt und Kennung, nach 30 Tagen gelöscht. Beiträge erscheinen als reiner Text mit Verweis auf X. Das Barometer beeinflussen sie nicht.
+- **Speicherung:** Text, Zeitpunkt und Kennung, nach 30 Tagen gelöscht (auch bei Telegram). Beiträge erscheinen als reiner Text mit Verweis auf das Original. Das Barometer beeinflussen sie nicht.
 - Mit einem echten Schlüssel wurde der Abruf noch nicht ausgeführt. Aufrufe und Felder stammen aus dem amtlichen Paket `@xdevplatform/xdk` 0.15.0.
 
 ## Aussagen (`MarketSignals`)

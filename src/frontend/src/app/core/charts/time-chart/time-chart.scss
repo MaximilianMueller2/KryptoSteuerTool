@@ -31,6 +31,8 @@ svg:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2
   position: absolute; top: 24px; pointer-events: none; z-index: 1; max-width: 240px; padding: 8px 12px; border-radius: 8px;
   background: var(--mat-sys-surface-container-highest); box-shadow: var(--mat-sys-level2); font: var(--mat-sys-body-small);
 }
+.tip.below { top: auto; bottom: 40px; }
 .tip p { margin: 2px 0; }
+.tip .note { white-space: pre-line; }
 .more { margin-top: 8px; }
 .table-wrap { max-height: 320px; overflow-y: auto; }

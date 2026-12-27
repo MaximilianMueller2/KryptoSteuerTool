@@ -64,6 +64,15 @@ describe('CandleChart', () => {
     expect(names(await create(['structure'], { swings }))).toEqual(['HH']);
   });
 
+  it('nennt den Kurs auf Höhe des Mauszeigers, auch rechts vom letzten Kurs', async () => {
+    const f = await create([]);
+    const svg = f.nativeElement.querySelector('.box svg') as SVGElement;
+    svg.dispatchEvent(new MouseEvent('pointermove', { clientX: 645, clientY: 200, bubbles: true }));
+    await f.whenStable();
+    expect(f.nativeElement.querySelector('.tip')).toBeNull();
+    expect(f.nativeElement.querySelector('[data-testid="level-value"]').textContent).toMatch(/\d\s\$/);
+  });
+
   it('nennt bei der Tastatur Kurse und Fund der Kerze', async () => {
     const f = await create([]);
     const svg: SVGElement = f.nativeElement.querySelector('svg');

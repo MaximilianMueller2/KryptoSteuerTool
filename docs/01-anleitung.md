@@ -162,6 +162,7 @@ Die Seite zeigt, wo Bitcoin im Zyklus steht: oben Kurs und Zyklus-Barometer, dar
 
 - **filtern:** Klick auf einen Namen in der Legende blendet die Linie aus oder wieder ein.
 - **die Zeitspanne wählen:** Knöpfe von einem Monat bis „Alles“, das Kalendersymbol für eigene Daten.
+- **Betrag ablesen:** mit der Maus auf eine Stelle zeigen; eine waagerechte Linie zeigt den Betrag genau auf dieser Höhe, das Feld daneben Tag und Werte
 - **zoomen:** mit der Maus im Schaubild ziehen, die Griffe der Leiste darunter verschieben, zwei Finger auf dem Handy oder Strg und Mausrad. Mit der Tastatur `+`, `−`, `0`
   (zurück) und Umschalt + Pfeiltasten. Doppelklick stellt den Anfang wieder her.
 
@@ -192,7 +193,8 @@ Niemand kennt den künftigen Kurs; die Seite ersetzt keine eigene Entscheidung. 
 Auf derselben Seite kann eine **KI die Prognose prüfen** und die Kursspannen korrigieren, weil sie aktuelle Ereignisse aus dem Web kennt. Du wählst zwischen Claude und Gemini und brauchst dafür einen eigenen Schlüssel des Anbieters; das kann dort Geld kosten.
 Beide Rechnungen stehen nebeneinander, und später zeigt die App, wer näher lag. Gesendet werden nur öffentliche Daten, nie deine Konten oder Bestände. Einzelheiten: `docs/13-ki-analyse.md`.
 
-Unter **Lage** ganz unten zeigt „Aktuell auf X“ die neuesten Beiträge von Konten wie Watcher Guru. X verlangt dafür einen eigenen Schlüssel und etwa einen halben Cent je Beitrag. Welche Konten die App liest und wie viele Beiträge am Tag, legst du dort fest.
+Unter **Lage** ganz unten zeigt „Aktuelle Meldungen“ die neuesten Beiträge der Telegram-Kanäle Watcher Guru und Ash Crypto, kostenlos und ohne Anmeldung. Über „Kanäle verwalten“ fügst du weitere hinzu oder entfernst sie.
+Beiträge von X sind zusätzlich möglich; X verlangt dafür einen eigenen Schlüssel und etwa einen halben Cent je Beitrag.
 
 ## Wenn etwas nicht stimmt
 
