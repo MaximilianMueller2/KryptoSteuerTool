@@ -18,22 +18,25 @@
       <button matButton (click)="scrollTo('chart')" i18n="@@btc.navChart">Patterns &amp; Structure</button>
       <button matButton (click)="scrollTo('zyklus')" i18n="@@btc.navCycle">Cycle</button>
       <button matButton (click)="scrollTo('bewertung')" i18n="@@btc.navValue">Valuation &amp; Trend</button>
-      <button matButton (click)="scrollTo('stimmung')" i18n="@@btc.navMood">Sentiment &amp; Rates</button>
+      <button matButton (click)="scrollTo('stimmung')" i18n="@@btc.navMood">Sentiment &amp; Fed</button>
       <button matButton (click)="scrollTo('hebel')" i18n="@@btc.navLeverage">Liquidations</button>
     </nav>
 
     <div id="chart" class="group"><ks-chart-analysis /></div>
-    <div id="zyklus" class="group"><ks-cycle-spiral [view]="v" [price]="live()!.price" /><ks-cycle-comparison [view]="v" /></div>
+    <div id="zyklus" class="group"><ks-cycle-spiral [view]="v" [price]="live()!.price" /><ks-cycle-comparison [view]="v" /><ks-monthly-returns /></div>
 
     <div id="bewertung" class="group">
       <p class="muted small" i18n="@@btc.zoomHint">Tipp: Im Schaubild ziehen oder die Griffe darunter verschieben, um hineinzuzoomen. Ein Klick auf einen Namen in der Legende blendet die Linie aus, ein Doppelklick ins Schaubild stellt alles zurück.</p>
       @if (v.rainbow) { <ks-rainbow-chart [view]="v" /> }
+      <ks-moving-averages [view]="v" />
+      @if (hasBalanced()) { <ks-balanced-price [view]="v" /> }
       <ks-trend-charts [view]="v" />
     </div>
 
     <div id="stimmung" class="group">
       @if (v.fearGreed.length > 0) { <ks-fear-greed [view]="v" /> }
-      @if (v.fedRate.length > 0) { <ks-fed-rate [view]="v" /> }
+      @if (v.fedRate.length > 0) { <ks-fed-rate [view]="v" /><ks-hike-roi [view]="v" /> }
+      @if (v.fedBalance.length > 0) { <ks-fed-balance [view]="v" /> }
     </div>
     <div id="hebel" class="group"><ks-liquidation-map /></div>
 

@@ -1,5 +1,5 @@
 import { BitcoinView, CycleExtreme, DateRange, LiquidationLevel, LiquidationView } from '../../core/api/bitcoin-api';
-import { addDays, dayNumber, daysBetween, formatDay, formatMonth, formatPercent, formatUsd, formatUsdShort } from '../../core/charts/scales';
+import { addDays, dayNumber, daysBetween, formatDay, formatMonth, formatNumber, formatPercent, formatUsd, formatUsdShort } from '../../core/charts/scales';
 
 /** Was die Schaubilder in einem Satz sagen. Reine Funktionen über den geladenen Daten. */
 
@@ -121,12 +121,25 @@ export function distance(price: number, line: number): string {
 
 const last = (values: (number | null)[]): number | null => values[values.length - 1] ?? null;
 
-export function trendReading(v: BitcoinView): string {
-  const [d200, w200] = [last(v.lines.day200), last(v.lines.week200)];
-  if (!d200) return 'Noch zu wenig Daten.';
+/** Zu welchen der gewählten Durchschnitte der Kurs über oder unter liegt. */
+export function averagesReading(v: BitcoinView, averages: { name: string; values: (number | null)[] }[]): string {
   const price = lastPrice(v);
-  const long = w200 ? ` und ${distance(price, w200)} dem 200-Week MA` : '';
-  return `Der Kurs liegt ${distance(price, d200)} dem 200-Day MA${long}.`;
+  const known = averages.flatMap((a) => (last(a.values) ? [{ name: a.name, away: (price / last(a.values)! - 1) * 100 }] : []));
+  if (known.length === 0) return averages.length ? 'Noch zu wenig Daten.' : 'Wähle unten einen Moving Average.';
+  const list = (above: boolean) => known.filter((a) => a.away >= 0 === above).map((a) => `${a.name} (${above ? '+' : '−'}${formatPercent(Math.abs(a.away))})`).join(', ');
+  return `Der Kurs liegt ${[['über', list(true)], ['unter', list(false)]].filter(([, names]) => names).map((p) => p.join(' ')).join(' und ')}.`;
+}
+
+/** Kurs als Vielfaches einer Linie. */
+export const ratioTo = (v: BitcoinView, line: (number | null)[]): (number | null)[] => v.closes.map((c, i) => (line[i] ? c / line[i] : null));
+
+export function balancedReading(v: BitcoinView, ratio: (number | null)[]): string {
+  const [balanced, known] = [last(v.lines.balanced), ratio.filter((r) => r !== null)];
+  if (!balanced) return 'Noch zu wenig Daten.';
+  const now = lastPrice(v) / balanced;
+  const cheaper = (known.filter((r) => r < now).length / known.length) * 100;
+  const lows = v.extremes.filter((e) => !e.isTop && e.confirmed).slice(-3).flatMap((e) => (ratio[indexOf(v, e.day)] ? [`${e.day.slice(0, 4)} beim ${formatNumber(ratio[indexOf(v, e.day)]!, 2)}-fachen`] : []));
+  return `Bitcoin kostet das ${formatNumber(now, 2)}-Fache des Balanced Price (${formatUsd(balanced)}). Günstiger war es an ${formatPercent(cheaper, 0)} aller Tage.${lows.length ? ` Die letzten Tiefs lagen ${lows.join(', ')}.` : ''}`;
 }
 
 export function supportReading(v: BitcoinView): string {

@@ -50,6 +50,8 @@ public sealed class BitcoinEndpointTests : IAsyncLifetime
                 ("data-api.binance.vision", "/api/v3/klines") => Klines(url, query),
                 ("data-api.binance.vision", _) => "[{\"symbol\":\"BTCUSDT\",\"lastPrice\":\"8000.5\",\"priceChangePercent\":\"-1.25\"},{\"symbol\":\"BTCEUR\",\"lastPrice\":\"7000.25\",\"priceChangePercent\":\"-1.2\"}]",
                 ("api.alternative.me", _) => "{\"data\":[" + string.Join(",", Enumerable.Range(0, 3).Select(i => $"{{\"value\":\"{20 + i}\",\"timestamp\":\"{Ms(Today.AddDays(-i)) / 1000}\"}}")) + "]}",
+                ("fred.stlouisfed.org", _) when query["id"] == "WALCL" => $"observation_date,WALCL\n2003-01-01,700000\n{D(Today.AddDays(-7))},6500000\n{D(Today)},6600000\n",
+                ("bitview.space", _) => $"{query["series"]}\n{D(Today.AddDays(-2))},\n{D(Today.AddDays(-1))},{(query["series"]!.Contains("terminal", StringComparison.Ordinal) ? "9000" : "500.123")}\n",
                 ("fred.stlouisfed.org", _) => $"observation_date,DFEDTARU\n2008-12-16,0.25\n2008-12-17,.\n2015-12-17,0.50\n{D(Today)},3.75\n",
                 ("www.okx.com", _) => OpenInterest(query["end"] is { } e ? long.Parse(e, CultureInfo.InvariantCulture) : long.MaxValue),
                 _ => throw new InvalidOperationException($"Unerwartete Adresse {url}"),
@@ -110,8 +112,12 @@ public sealed class BitcoinEndpointTests : IAsyncLifetime
         view.GetProperty("price").GetProperty("change24h").GetDouble().Should().Be(-1.25);
 
         var lines = view.GetProperty("lines");
-        foreach (var name in new[] { "day50", "day200", "week200", "week20", "week21", "year2", "year2x5", "pi111", "pi350x2", "strength" })
+        foreach (var name in new[] { "day50", "day200", "week200", "week20", "week21", "year2", "year2x5", "pi111", "pi350x2", "strength", "balanced", "terminal" })
             lines.GetProperty(name).GetArrayLength().Should().Be(closes.GetArrayLength(), name);
+        // Heute fehlt noch, der leere Tag davor bleibt leer.
+        lines.GetProperty("balanced").EnumerateArray().TakeLast(3).Select(v => v.ValueKind == JsonValueKind.Null ? (double?)null : v.GetDouble()).Should().Equal(null, 500.12, null);
+        lines.GetProperty("terminal").EnumerateArray().SkipLast(1).Last().GetDouble().Should().Be(9000);
+        view.GetProperty("fedBalance").EnumerateArray().Select(p => p.GetProperty("value").GetDouble()).Should().Equal([6_500_000, 6_600_000], "ältere Bilanzen liegen vor dem ersten Kurs");
         view.GetProperty("rainbow").GetProperty("edges").GetArrayLength().Should().Be(10);
         view.GetProperty("fearGreed").EnumerateArray().Select(p => p.GetProperty("value").GetDouble()).Should().Equal(22, 21, 20);
         // Nur Änderungen und der letzte Stand.

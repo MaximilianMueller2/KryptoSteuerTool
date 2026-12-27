@@ -54,6 +54,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Hinzugefügt
 
+- Indikatoren: „Monthly Returns“ für Bitcoin, Nasdaq 100 (seit 1986), S&P 500, MSCI World und US Tech mit Auswahl der Jahre im US-Wahlzyklus, „ROI After Fed Rate Moves“, „Bitcoin Balanced Price“ und „Fed Balance Sheet“ mit den Phasen, in denen
+  die US-Notenbank ihre Bilanz vergrößert oder verkleinert. Neu: `GET /api/market/returns`.
+- Moving Averages sind einstellbar: bis zu fünf Linien mit eigener Länge in Tagen oder Wochen, einfach oder exponentiell.
 - Chartanalyse (Indikatoren und Prognose, `/api/charts`): Kerzenchart für 21 Coins auf 1 Stunde bis 1 Woche mit automatisch erkannten Chart- und Kerzenmustern, Trends (HH, HL, LH, LL), Support und Resistance sowie möglichen Boden- und Top-Zonen.
   Neben jedem Muster stehen Ziel, Stopp und die Trefferquote aus einer Rückrechnung über zehn Coins, verglichen mit beliebigen Einstiegen. Ersetzt die bisherige Tabelle „Chartmuster“ der Prognose; siehe `docs/14-chartanalyse.md`.
 - Bybit: automatischer Abruf über die offizielle API (Spot, Futures, Ein- und Auszahlungen, Umtausch, Zinsen, Live-Kontostand). Ob ein Key zu bybit.eu oder bybit.com gehört, erkennt die App selbst; sie warnt vor Schreibrechten und nennt das Ablaufdatum.

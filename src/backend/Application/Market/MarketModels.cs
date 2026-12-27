@@ -6,7 +6,9 @@ namespace KryptoSteuer.Application.Market;
 public static class MarketIds
 {
     public const string IbitNav = "ibit-nav", IbitShares = "ibit-shares", IbitBitcoin = "ibit-btc";
-    public const string WorldEtf = "urth-nav", TechEtf = "iyw-nav";
+    public const string WorldEtf = "urth-nav", TechEtf = "iyw-nav", LargeCapEtf = "ivv-nav";
+    /// <summary>Nasdaq 100 am Monatsende seit 1986; der Tag ist der Monatserste.</summary>
+    public const string Nasdaq100Monthly = "month-nasdaq100";
     public const string ExchangeSupply = "btc-exchange-supply", Mvrv = "btc-mvrv";
     public const string DominanceBitcoin = "dominance-btc", DominanceEther = "dominance-eth", DominanceStable = "dominance-stable", AltcoinSeason = "altcoin-season";
     /// <summary>Alle Bitcoin auf Adressen ab 1.000 BTC und auf Adressen unter 1 BTC.</summary>

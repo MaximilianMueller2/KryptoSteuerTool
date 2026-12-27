@@ -38,10 +38,11 @@ public sealed class MarketEndpointTests : IAsyncLifetime
             if (Down.Contains(url.Host)) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
             HttpContent? body = url.Host switch
             {
+                "fred.stlouisfed.org" when query["fq"] == "Monthly" => Text($"observation_date,NASDAQ100\n{Today.AddMonths(-2):yyyy-MM}-01,100\n{Today.AddMonths(-1):yyyy-MM}-01,110\n{Today:yyyy-MM}-01,99\n"),
                 "fred.stlouisfed.org" when query["id"]!.Contains("NASDAQ100", StringComparison.Ordinal) => Zip(query["id"]!.Split(',')),
                 "fred.stlouisfed.org" => Text(Csv(query["id"]!.Split(','))),
                 "community-api.coinmetrics.io" => Text("{\"data\":[" + string.Join(',', query["assets"]!.Split(',').SelectMany(a => Enumerable.Range(1, 5).Reverse().Select(i => CoinRow(a, i)))) + "]}"),
-                "bitview.space" => Text(Addresses(query["series"]!.Split(','), int.Parse(query["start"]!, CultureInfo.InvariantCulture), int.Parse(query["end"]!, CultureInfo.InvariantCulture))),
+                "bitview.space" => Text(Addresses(query["series"]!.Split(','), int.Parse(query["start"]!, CultureInfo.InvariantCulture), int.Parse(query["end"] ?? "9999", CultureInfo.InvariantCulture))),
                 "wikimedia.org" => Text("{\"items\":[" + string.Join(',', Enumerable.Range(2, 3).Reverse().Select(i => $"{{\"timestamp\":\"{Today.AddDays(-i):yyyyMMdd}00\",\"views\":{1000 + i}}}")) + "]}"),
                 "www.ishares.com" => Text(Fund()),
                 "api.coingecko.com" => Text("""{"total_holdings":500.5,"companies":[{"name":"Klein","country":"US","total_holdings":10},{"name":"Groß","country":"DE","total_holdings":400}]}"""),
@@ -156,6 +157,19 @@ public sealed class MarketEndpointTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Monatsrenditen_kommen_je_Wert_und_laden_fehlende_Reihen_nach()
+    {
+        (await _client.GetFromJsonAsync<JsonElement>("/api/market/returns")).GetProperty("refreshing").GetBoolean().Should().BeTrue();
+        await _factory.Services.GetRequiredService<MarketRefresher>().Start();
+
+        var view = await _client.GetFromJsonAsync<JsonElement>("/api/market/returns");
+        view.GetProperty("refreshing").GetBoolean().Should().BeFalse();
+        var nasdaq = view.GetProperty("tables").EnumerateArray().Single(t => t.GetProperty("name").GetString() == "Nasdaq 100").GetProperty("months").EnumerateArray().ToArray();
+        nasdaq.Select(m => m.GetProperty("change").GetDouble()).Should().Equal(0.1, -0.1);
+        nasdaq.Select(m => m.GetProperty("running").GetBoolean()).Should().Equal(false, true);
+    }
+
+    [Fact]
     public async Task Faellt_eine_Quelle_aus_bleiben_die_anderen_und_die_Stoerung_wird_genannt()
     {
         _web.Down.Add("www.ishares.com");
@@ -164,7 +178,7 @@ public sealed class MarketEndpointTests : IAsyncLifetime
         var view = await Loaded();
 
         view.GetProperty("sources").EnumerateArray().Where(s => s.GetProperty("error").ValueKind == JsonValueKind.String).Select(s => s.GetProperty("id").GetString())
-            .Should().BeEquivalentTo("ibit", "urth", "iyw", "news");
+            .Should().BeEquivalentTo("ibit", "urth", "iyw", "ivv", "news");
         view.GetProperty("series").GetProperty("fred-VIXCLS").GetProperty("values").GetArrayLength().Should().Be(1);
         view.GetProperty("series").GetProperty("ibit-holdings").GetProperty("values").GetArrayLength().Should().Be(0);
     }

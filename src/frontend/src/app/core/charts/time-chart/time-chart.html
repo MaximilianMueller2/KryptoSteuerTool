@@ -6,6 +6,11 @@
     }
   </ul>
 }
+@if (bandNames().length > 0) {
+  <ul class="legend bands">
+    @for (b of bandNames(); track b.name) { <li><span class="swatch" [style.background]="b.color"></span>{{ b.name }}</li> }
+  </ul>
+}
 @if (!follows() && long() && start(); as s) {
   <ks-span-picker class="span" [start]="s" [bounds]="bounds()" [now]="today()" [span]="span()" [preset]="preset()" (presetChange)="pickPreset($event)" (spanChange)="pickSpan($event)" />
 }
@@ -13,6 +18,7 @@
   <svg [attr.width]="width()" [attr.height]="height()" [attr.viewBox]="'0 0 ' + width() + ' ' + height()" role="img" [attr.aria-label]="label()" tabindex="0"
     (pointerdown)="gestures.down($event)" (pointermove)="gestures.move($event)" (pointerup)="gestures.up($event)" (pointercancel)="gestures.release($event)" (pointerleave)="gestures.leave($event)" (dblclick)="choice.set(null)"
     (wheel)="gestures.wheel($event)" (blur)="gestures.hover.set(null)" (keydown)="gestures.key($event)">
+    @for (b of bandBoxes(); track b.x) { <rect class="band" data-testid="band" [attr.x]="b.x" [attr.y]="pad().top" [attr.width]="b.width" [attr.height]="bottom() - pad().top" [style.fill]="b.color" /> }
     @for (a of areaPaths(); track a.name) { <path class="area" [attr.d]="a.path" [style.fill]="a.color" /> }
     @for (t of yTicks(); track $index) {
       <line class="grid" [attr.x1]="pad().left" [attr.x2]="width() - pad().right" [attr.y1]="t.y" [attr.y2]="t.y" />

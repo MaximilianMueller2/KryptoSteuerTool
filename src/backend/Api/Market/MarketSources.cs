@@ -57,6 +57,25 @@ public sealed class FredBundle(HttpClient http, string id, IReadOnlyList<string>
     }
 }
 
+/// <summary>Nasdaq 100 am Monatsende seit 1986 aus FRED. Als Monatswerte, weil die Tagesreihe der App erst 1999 beginnt.</summary>
+public sealed class FredNasdaqMonthly(HttpClient http) : IMarketSource
+{
+    private const string Code = "NASDAQ100";
+
+    public string Id => MarketIds.Nasdaq100Monthly;
+    public string Provider => "FRED, Federal Reserve Bank of St. Louis";
+    public string Website => "https://fred.stlouisfed.org/series/NASDAQ100";
+    public IReadOnlyList<string> Series => [MarketIds.Nasdaq100Monthly];
+    public TimeSpan MaxAge => TimeSpan.FromHours(6);
+
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken)
+    {
+        // Der letzte Monat läuft beim Speichern oft noch.
+        var from = BitcoinJson.Day(lastKnown?.AddMonths(-1) ?? new(1986, 1, 1));
+        return new Dictionary<string, IReadOnlyList<SeriesPoint>> { [MarketIds.Nasdaq100Monthly] = FredCsv.Parse(await http.GetStringAsync($"/graph/fredgraph.csv?id={Code}&cosd={from}&fq=Monthly&fam=eop", cancellationToken), Code) };
+    }
+}
+
 /// <summary>On-Chain-Werte von Coin Metrics Community: Bestand auf Börsen und MVRV.</summary>
 public sealed class CoinMetricsOnChain(HttpClient http) : IMarketSource
 {
@@ -369,6 +388,8 @@ public static class MarketSourceExtensions
         services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), "ibit", 333011, "https://www.ishares.com/us/products/333011/", MarketIds.IbitNav, MarketIds.IbitShares, MarketIds.IbitBitcoin));
         services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), "urth", 239696, "https://www.ishares.com/us/products/239696/", MarketIds.WorldEtf));
         services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), "iyw", 239522, "https://www.ishares.com/us/products/239522/", MarketIds.TechEtf));
+        services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), "ivv", 239726, "https://www.ishares.com/us/products/239726/", MarketIds.LargeCapEtf));
+        services.AddScoped<IMarketSource>(sp => new FredNasdaqMonthly(Client(sp, "market-fred")));
         services.AddScoped<ITreasurySource>(sp => new CoinGeckoTreasuries(Client(sp, "market-coingecko")));
         services.AddScoped<INewsSource>(sp => new GdeltNews(Client(sp, "market-gdelt")));
         return services;
