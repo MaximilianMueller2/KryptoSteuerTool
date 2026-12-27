@@ -16,7 +16,7 @@
         </article>
       }
     </div>
-    <p class="muted small"><ng-container i18n="@@fc.liqKey">Balken: Chance, dass der Kurs dorthin läuft. Strich: üblich für irgendeinen Kurs in diesem Abstand.</ng-container>&ngsp;<a routerLink="/markt/indikatoren" i18n="@@fc.liqMore">Alle Bereiche als Heatmap</a></p>
+    <p class="muted small"><ng-container i18n="@@fc.liqKey">Balken: Chance, dass der Kurs dorthin läuft. Strich: üblich für irgendeinen Kurs in diesem Abstand.</ng-container>&ngsp;<a routerLink="/markt/indikatoren" [queryParams]="{ ansicht: 'hebel' }" i18n="@@fc.liqMore">Alle Bereiche als Heatmap</a></p>
     <details class="more">
       <summary i18n="@@btc.howTo">Wie lese ich das?</summary>
       <p i18n="@@fc.liqHelp">Wer mit Hebel handelt, verliert seine Position, sobald der Kurs weit genug gegen sie läuft. Gezeigt wird je Seite der größte geschätzte Bereich in 2 bis 15 % Abstand. Geprüft wurde das an 2.013 Tagen seit Ende 2020: Der größte Bereich wurde je nach Marktphase öfter oder seltener erreicht als andere Kurse in gleichem Abstand. Binnen 30 Tagen waren es im Bärenmarkt bei den Shorts 62 statt 54 %, in einer Korrektur bei den Longs 68 statt 56 %, im Bullenmarkt bei den Shorts 69 statt 60 %. Ein Teil davon ist im Bullenmarkt einfach der Aufwärtstrend.</p>

@@ -157,7 +157,7 @@ Direkt senden kann die App nicht (siehe `docs/08-steuererklaerung.md`).
 
 ## 9. Markt: Indikatoren
 
-Die Seite zeigt, wo Bitcoin im Zyklus steht: oben Kurs und Zyklus-Barometer, darunter die Spirale und die Schaubilder. Alles aktualisiert sich von selbst, solange die Seite offen ist.
+Die Seite zeigt, wo Bitcoin im Zyklus steht: oben Kurs und Zyklus-Barometer, darunter immer eine Ansicht: **Cycle** (Spirale, frühere Zyklen, Monate), **Valuation** (teuer oder günstig?), **Trend**, **Sentiment & Fed**, **Patterns & Structure** (Kerzenchart mit Mustern) und **Liquidations**. Das Menü läuft beim Scrollen oben mit. Alles aktualisiert sich von selbst, solange die Seite offen ist.
 „Wie lese ich das?“ erklärt jedes Schaubild. In jedem Schaubild kannst du:
 
 - **filtern:** Klick auf einen Namen in der Legende blendet die Linie aus oder wieder ein.
@@ -173,7 +173,7 @@ In der Spirale hebt ein Klick auf einen Zeitraum diesen Zyklus hervor.
 
 **Monthly Returns:** Die Tabelle zeigt je Jahr und Monat, wie viel Prozent Bitcoin, der Nasdaq 100 oder ein großer ETF gewann oder verlor. Unter „Jahre“ wählst du zum Beispiel nur „Midterm Years“.
 
-Oben unter **Indikatoren** steht der Kerzenchart. Wähle Coin und Kerzendauer: Ein Wort sagt dir, ob die Lage eher bullish, eher bearish oder unklar ist, und bis zu welchem Kurs das gilt. Pfeile zeigen bis zu vier mögliche Fortsetzungen, gestrichelt heißt: gilt erst ab einem bestimmten Kurs.
+Unter **Patterns & Structure** steht der Kerzenchart. Wähle Coin und Kerzendauer: Ein Wort sagt dir, ob die Lage eher bullish, eher bearish oder unklar ist, und bis zu welchem Kurs das gilt. Pfeile zeigen bis zu vier mögliche Fortsetzungen, gestrichelt heißt: gilt erst ab einem bestimmten Kurs.
 Ein Klick auf eine Karte darunter zeigt nur diese Theorie, mit Ziel, Stopp und der Quote, mit der sie früher aufging. Alles Weitere steht unter **Details**: jedes Muster, Trends (Higher Highs, Lower Lows …), Unterstützungen, die Anzeichen für Böden und Hochs und die Rückrechnung. „Vorteil nicht belegt“ heißt dort: Verlass dich nicht darauf. Einzelheiten: `docs/14-chartanalyse.md`.
 
 Mit der Steuer hat der Bereich nichts zu tun, und er ist keine Empfehlung. Quellen und Rechenweg: `docs/09-bitcoin.md`.
@@ -186,25 +186,27 @@ Cockpit nichts zu tun. Einzelheiten: `docs/10-cockpit.md`.
 
 ## 11. Markt: Lage und Prognose
 
-**Lage** sammelt, was gerade auf Bitcoin wirkt: Käufe großer Anleger, wie viele Bitcoin Wale und Kleinanleger halten, Zinsen und Geldmenge, US-Wirtschaft, Aktienmarkt, Altcoins und Schlagzeilen. Ein Barometer zeigt die Gesamtlage, darunter hat jede Kennzahl ihren Wert und eine Skala: von bearish (links, spricht für fallende Kurse) bis bullish (rechts, spricht für steigende).
+Die drei Seiten bauen aufeinander auf: **Lage** (was wirkt gerade?), **Indikatoren** (was sagen die Charts?), **Prognose** (wohin könnte es gehen?). „Weiter“ am Ende jeder Seite führt zur nächsten.
+
+**Lage** sammelt, was gerade auf Bitcoin wirkt: Käufe großer Anleger, wie viele Bitcoin Wale und Kleinanleger halten, Zinsen und Geldmenge, US-Wirtschaft, Aktienmarkt, Altcoins und Schlagzeilen. Ein Barometer zeigt die Gesamtlage, darunter wählst du einen Bereich; der Punkt davor zeigt, ob er hilft (grün) oder bremst (rot). Dort hat jede Kennzahl ihren Wert und eine Skala: von bearish (links, spricht für fallende Kurse) bis bullish (rechts, spricht für steigende).
 Das ist die übliche Lesart eines Werts, keine Vorhersage. „Was bedeutet das?“ erklärt ihn und sagt, wie es Bitcoin früher in ähnlicher Lage erging.
 „Schaubilder anzeigen“ öffnet die Verläufe. Beim ersten Öffnen lädt die App viele Jahre an Daten, das dauert etwa eine Minute. Quellen, Grenzwerte und Rechenweg: `docs/11-markt.md`.
 
-Unter **Prognose** steht, wo Tief und Hoch des Zyklus liegen könnten, mit welcher Wahrscheinlichkeit der Kurs in einem Monat bis vier Jahren wo steht und welche Kurse er erreicht. Du kannst mit oder ohne Vierjahreszyklus rechnen lassen. Darunter zeigt „Boden oder Top?“ für kurze und lange Zeitebenen, ob sich ein Boden oder ein Hoch abzeichnet und welche Muster gerade laufen, dazu Elliott-Wellen. Bei jeder Methode siehst du, wie oft sie bisher richtig lag.
+Die **Prognose** hat fünf Ansichten: **Überblick**, **Kursspannen**, **Kaufzonen**, **Einflüsse & KI** und **Charttechnik**. Sie zeigen, wo Tief und Hoch des Zyklus liegen könnten, mit welcher Wahrscheinlichkeit der Kurs in einem Monat bis vier Jahren wo steht und welche Kurse er erreicht. Du kannst mit oder ohne Vierjahreszyklus rechnen lassen. Unter „Charttechnik“ zeigt „Boden oder Top?“ für kurze und lange Zeitebenen, ob sich ein Boden oder ein Hoch abzeichnet und welche Muster gerade laufen, dazu Elliott-Wellen. Bei jeder Methode siehst du, wie oft sie bisher richtig lag.
 Oben wählst du den **Coin**: Neben Bitcoin gibt es die Prognose für 18 weitere etablierte Coins. Vierjahreszyklus, KI-Prüfung und einzelne Marktkennzahlen gelten nur für Bitcoin.
 
-**„Wann kaufen, wann verkaufen?“** zeigt Bitcoin als Wochenkerzen mit farbigen Kästen am Tief (kaufen) und am Hoch (verkaufen) des Zyklus: Rot wird am ehesten erreicht, Gelb ist besser, Grün ist der Best Case.
+**„Wann kaufen, wann verkaufen?“** (Überblick) zeigt Bitcoin als Wochenkerzen mit farbigen Kästen am Tief (kaufen) und am Hoch (verkaufen) des Zyklus: Rot wird am ehesten erreicht, Gelb ist besser, Grün ist der Best Case.
 Die Breite ist der Zeitraum, in dem der Zyklus das Tief oder Hoch erwarten lässt. Die Liste darunter nennt die Chance oder den Tag, an dem der Kurs dort war.
 Die blassen Kästen dahinter sind Bärenmarkt, Übergang und Bullenmarkt des Vierjahreszyklus. „Moving Averages“ blendet deine Linien ein.
 
-**„Was schiebt den Kurs?“** zeigt, was die Prognose nach oben oder unten zieht: Bewertung, Trend, Geldpolitik der Fed, Aktienmarkt, Wale, öffentliches Interesse, Fear & Greed und Halving. Das ist in den Spannen schon enthalten.
+**„Was schiebt den Kurs?“** (Einflüsse & KI) zeigt, was die Prognose nach oben oder unten zieht: Bewertung, Trend, Geldpolitik der Fed, Aktienmarkt, Wale, öffentliches Interesse, Fear & Greed und Halving. Das ist in den Spannen schon enthalten.
 **Kaufzonen** nennt nur Kurse, die gemessen an der Geschichte wirklich günstig waren: rot am ehesten erreichbar, gelb sehr günstig, grün der Best Case. Je Zone siehst du die Chance, dass der Kurs dorthin kommt, und was früher ein Jahr nach dem Kauf herauskam.
 Waren günstige Kurse bei einem Coin früher eine Falle, nennt die App keine Zonen. Unter „Wie tief könnte es zwischendurch gehen?“ stehen Kurse für Limit-Käufe.
 Niemand kennt den künftigen Kurs; die Seite ersetzt keine eigene Entscheidung. Rechenweg: `docs/12-prognose.md`.
 
-Auf derselben Seite kann eine **KI die Prognose prüfen** und die Kursspannen korrigieren, weil sie aktuelle Ereignisse aus dem Web kennt. Du wählst zwischen Claude und Gemini und brauchst dafür einen eigenen Schlüssel des Anbieters; das kann dort Geld kosten.
+Unter „Einflüsse & KI“ kann eine **KI die Prognose prüfen** und die Kursspannen korrigieren, weil sie aktuelle Ereignisse aus dem Web kennt. Du wählst zwischen Claude und Gemini und brauchst dafür einen eigenen Schlüssel des Anbieters; das kann dort Geld kosten.
 Beide Rechnungen stehen nebeneinander, und später zeigt die App, wer näher lag. Gesendet werden nur öffentliche Daten, nie deine Konten oder Bestände. Einzelheiten: `docs/13-ki-analyse.md`.
-Solange die Analyse aktuell ist, steht oben „KI-Korrektur eingerechnet“. Nach spätestens sieben Tagen, nach einem wichtigen Termin oder einem großen Kurssprung zählt sie nicht mehr; dann gilt nur die Rechnung aus Kursen und Indikatoren.
+Solange die Analyse aktuell ist, steht bei der Prognose „KI-Korrektur eingerechnet“. Nach spätestens sieben Tagen, nach einem wichtigen Termin oder einem großen Kurssprung zählt sie nicht mehr; dann gilt nur die Rechnung aus Kursen und Indikatoren.
 Unter „Analyse erneuern“ legst du fest, ob die App beim Öffnen der Seite von selbst eine neue startet.
 
 Unter **Lage** ganz unten zeigt „Aktuelle Meldungen“ die neuesten Beiträge der Telegram-Kanäle Watcher Guru und Ash Crypto, kostenlos und ohne Anmeldung. Über „Kanäle verwalten“ fügst du weitere hinzu oder entfernst sie.

@@ -1,7 +1,7 @@
-import { Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, DOCUMENT, computed, inject } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
-import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { NavigationEnd, NavigationStart, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule, MatIconRegistry } from '@angular/material/icon';
@@ -29,5 +29,21 @@ export class App {
     inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-outlined');
     this.store.refresh();
     this.connections.start();
+    this.startAtTop();
+  }
+
+  /** Eine andere Seite beginnt oben; ein Wechsel der Ansicht, ein Anker und „Zurück“ behalten die Stelle. */
+  private startAtTop(): void {
+    const window = inject(DOCUMENT).defaultView;
+    const pathOf = (url: string) => url.split(/[?#]/)[0];
+    let path = pathOf(this.router.url);
+    let back = false;
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((e) => {
+      if (e instanceof NavigationStart) back = e.navigationTrigger === 'popstate';
+      if (!(e instanceof NavigationEnd)) return;
+      const next = pathOf(e.urlAfterRedirects);
+      if (next !== path && !back && !e.urlAfterRedirects.includes('#')) window?.scrollTo(0, 0);
+      path = next;
+    });
   }
 }

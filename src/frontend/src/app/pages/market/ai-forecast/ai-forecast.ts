@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -8,7 +8,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
-import { Observable } from 'rxjs';
+import { Observable, of, switchMap } from 'rxjs';
 import { AiAnalysis, AiApi, AiInput, AiModel, AiProviderId, AiRenewal, AiView } from '../../../core/api/ai-api';
 import { AiBlend } from '../../../core/api/forecast-api';
 import { errorMessage } from '../../../core/api/ks-api';
@@ -33,15 +33,16 @@ const RENEWALS: { id: AiRenewal; name: string }[] = [
   templateUrl: './ai-forecast.html',
   styleUrl: './ai-forecast.scss',
 })
-export class AiForecast implements OnInit {
+export class AiForecast {
   private readonly api = inject(AiApi);
   /** Ob die jüngste Analyse noch in der Prognose steckt. */
   readonly blend = input<AiBlend | null>(null);
+  /** Die Seite hat eine Analyse angestoßen, die gerade läuft. */
+  readonly renewing = input(false);
   /** Eine Analyse kam hinzu oder wurde gelöscht. */
   readonly changed = output();
   protected readonly renewals = RENEWALS;
 
-  private asked = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly view = signal<AiView | null>(null);
@@ -68,11 +69,13 @@ export class AiForecast implements OnInit {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
+    // Beim Öffnen, und erneut, sobald die Seite eine Analyse anstößt oder diese fertig ist.
+    effect(() => {
+      this.renewing();
+      untracked(() => this.load());
+    });
   }
 
-  ngOnInit(): void {
-    this.load();
-  }
 
   protected load(): void {
     clearTimeout(this.timer);
@@ -84,7 +87,6 @@ export class AiForecast implements OnInit {
         this.error.set(null);
         if (!isFirst && v.analyses[0]?.id !== before) this.changed.emit();
         if (v.running) this.timer = setTimeout(() => this.load(), POLL_MS);
-        else if (v.renewal !== 'Off' && !this.asked) this.renew();
       },
       error: (e: unknown) => {
         this.error.set(errorMessage(e));
@@ -117,8 +119,7 @@ export class AiForecast implements OnInit {
 
   /** Gilt für die gerade gewählte KI. */
   protected setRenewal(renewal: AiRenewal): void {
-    this.asked = false;
-    this.run(this.api.saveRenewal(renewal, this.provider().id, this.model(), this.sendsPosts()));
+    this.run(this.api.saveRenewal(renewal, this.provider().id, this.model(), this.sendsPosts()).pipe(switchMap(() => (renewal === 'Off' ? of(null) : this.api.renew()))));
   }
 
   protected showInput(open: boolean): void {
@@ -133,12 +134,6 @@ export class AiForecast implements OnInit {
 
   protected remove(analysis: AiAnalysis): void {
     if (confirm('Diese Analyse löschen? Sie zählt dann auch nicht mehr in der Bilanz.')) this.run(this.api.remove(analysis.id));
-  }
-
-  /** Einmal je Besuch; ob wirklich eine Analyse fällig ist, entscheidet das Backend. */
-  private renew(): void {
-    this.asked = true;
-    this.api.renew().subscribe({ next: ({ started }) => started && this.load(), error: () => undefined });
   }
 
   private sendsPosts(): boolean {

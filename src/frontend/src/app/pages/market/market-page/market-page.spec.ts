@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { showView } from '../../../testing';
 import { AREAS } from '../market-readings';
 import { marketView, signalOf } from '../testing';
 import { MarketPage } from './market-page';
@@ -21,7 +22,7 @@ describe('MarketPage', () => {
 
   afterEach(() => vi.useRealTimers());
 
-  it('zeigt die Lage, die Bereiche mit Daten und die Schlagzeilen', () => {
+  it('zeigt die Lage, darunter den gewählten Bereich und die Schlagzeilen', async () => {
     http.expectOne('/api/market/refresh').flush(marketView());
     fixture.detectChanges();
 
@@ -29,14 +30,19 @@ describe('MarketPage', () => {
     expect(element().querySelector('.drivers')?.textContent?.replace(/\s+/g, ' ')).toMatch(/Hilft: MVRV.*Bremst: VIX/);
     expect(element().querySelector('[data-testid="area-valuation"]')?.textContent).toContain('eher bullish');
     expect(element().querySelector('[data-testid="area-economy"]')).toBeNull();
-    expect([...element().querySelectorAll('.area h2')].map((h) => h.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Bewertung und Zyklus eher bullish', 'Wirtschaft', 'Aktienmarkt bearish']);
-    expect(element().querySelector('[data-testid="signal-debt"]')?.textContent).toContain('zur Einordnung');
+    const shown = () => [...element().querySelectorAll('.area h2')].map((h) => h.textContent?.replace(/\s+/g, ' ').trim());
+    expect([...element().querySelectorAll('ks-view-tabs a')].map((a) => a.textContent)).toEqual(['Bewertung und Zyklus', 'Wirtschaft', 'Aktienmarkt']);
+    expect(shown()).toEqual(['Bewertung und Zyklus eher bullish']);
     expect(element().querySelector('ks-news-list a')?.getAttribute('rel')).toBe('noopener noreferrer');
 
     expect(element().querySelector('ks-market-chart')).toBeNull();
     element().querySelector<HTMLButtonElement>('[data-testid="charts-valuation"]')!.click();
     fixture.detectChanges();
     expect(element().querySelector('ks-market-chart h3')?.textContent).toBe('MVRV Ratio');
+
+    await showView(fixture, 'economy');
+    expect(shown()).toEqual(['Wirtschaft']);
+    expect(element().querySelector('[data-testid="signal-debt"]')?.textContent).toContain('zur Einordnung');
   });
 
   it('holt den neuen Stand, solange im Hintergrund geladen wird, und stößt nicht jedes Mal neue Abrufe an', () => {
@@ -63,11 +69,14 @@ describe('MarketPage', () => {
     expect(element().querySelector('ks-news-list')?.textContent).toContain('begrenzt die Zahl der Abfragen');
   });
 
-  it('hat in jedem Bereich ein eigenes Schaubild', () => {
+  it('hat in jedem Bereich ein eigenes Schaubild', async () => {
     http.expectOne('/api/market/refresh').flush(marketView({ signals: AREAS.map((a) => signalOf({ id: a.id, area: a.id })) }));
     fixture.detectChanges();
-    for (const a of AREAS) expect(element().querySelector(`#${a.id} .toggle`)?.textContent, a.id).toContain('anzeigen');
-    expect(element().querySelector('#mood a')?.getAttribute('href')).toBe('/markt/indikatoren');
+    for (const a of AREAS) {
+      await showView(fixture, a.id);
+      expect(element().querySelector(`#${a.id} .toggle`)?.textContent, a.id).toContain('anzeigen');
+      if (a.id === 'mood') expect(element().querySelector('#mood a')?.getAttribute('href')).toBe('/markt/indikatoren?ansicht=stimmung');
+    }
   });
 
   it('sagt dazu, wenn die Geschichte der üblichen Lesart widerspricht', () => {

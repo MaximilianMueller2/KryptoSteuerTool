@@ -29,8 +29,8 @@
           <span class="rate muted">{{ p.verdict }}@if (p.rate) { <br />{{ p.rate }} }</span></li>
       }
     </ul>
-    <p class="muted" i18n="@@co.effect">Die Kursspannen oben verschiebt das nicht: In der Rückrechnung ließ sich für fast kein Muster ein Vorteil gegenüber dem Zufall belegen. Sie helfen eher, sinnvolle Kurse für Ziel und Stopp zu finden.</p>
-    <a routerLink="/markt/indikatoren" class="to-chart"><ng-container i18n="@@co.open">Im Kerzenchart ansehen</ng-container></a>
+    <p class="muted" i18n="@@co.effect">Die Kursspannen verschiebt das nicht: In der Rückrechnung ließ sich für fast kein Muster ein Vorteil gegenüber dem Zufall belegen. Sie helfen eher, sinnvolle Kurse für Ziel und Stopp zu finden.</p>
+    <a routerLink="/markt/indikatoren" [queryParams]="{ ansicht: 'muster' }" class="to-chart"><ng-container i18n="@@co.open">Im Kerzenchart ansehen</ng-container></a>
   } @else if (failed()) {
     <p i18n="@@co.failed" data-testid="chart-failed">Die Kerzen von Binance sind gerade nicht erreichbar. Die übrige Prognose ist davon nicht betroffen.</p>
   } @else {

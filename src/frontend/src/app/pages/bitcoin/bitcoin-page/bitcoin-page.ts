@@ -2,6 +2,9 @@ import { Component, DOCUMENT, DestroyRef, OnInit, computed, inject, signal } fro
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { BitcoinApi, BitcoinPrice, BitcoinView } from '../../../core/api/bitcoin-api';
+import { NextPage } from '../../../core/navigation/next-page/next-page';
+import { PageView, currentView } from '../../../core/navigation/current-view';
+import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
 import { poll } from '../../../core/live/poll';
 import { ChartAnalysis } from '../../market/chart-analysis/chart-analysis';
 import { BalancedPrice } from '../balanced-price/balanced-price';
@@ -23,12 +26,21 @@ const REFRESH_MS = 60_000;
 /** Abstand der Kursabfragen. */
 const PRICE_MS = 2_000;
 
+/** Vom großen Bild zu den kurzfristigen Bewegungen. */
+const VIEWS: PageView[] = [
+  { id: 'zyklus', label: 'Cycle', question: 'Wo steht Bitcoin in seinem Vierjahreszyklus, und wie liefen die früheren?' },
+  { id: 'bewertung', label: 'Valuation', question: 'Ist Bitcoin gemessen an seiner Geschichte teuer oder günstig?' },
+  { id: 'trend', label: 'Trend', question: 'Zeigt die Richtung nach oben oder unten, und dreht sie gerade?' },
+  { id: 'stimmung', label: 'Sentiment & Fed', question: 'Wie gierig sind die Anleger, und was macht die US-Notenbank?' },
+  { id: 'muster', label: 'Patterns & Structure', question: 'Welche Muster erkennt die App gerade in den Kerzen? Auch für andere Coins.' },
+  { id: 'hebel', label: 'Liquidations', question: 'Bei welchen Kursen würden viele gehebelte Wetten zwangsweise geschlossen?' },
+];
+
 /** Bitcoin-Bereich: erst der gespeicherte Stand, dann frische Marktdaten. Der Kurs läuft im Sekundentakt, alles Übrige jede Minute. */
 @Component({
   selector: 'ks-bitcoin-page',
-  imports: [BalancedPrice, FedBalance, HikeRoi, MonthlyReturns, MovingAverages, ChartAnalysis, CycleComparison, CycleSpiral, FearGreed, FedRate, KeyFigures, LiquidationMap, MatButtonModule, MatIconModule, RainbowChart, TrendCharts],
+  imports: [BalancedPrice, FedBalance, HikeRoi, MonthlyReturns, MovingAverages, ChartAnalysis, CycleComparison, CycleSpiral, FearGreed, FedRate, KeyFigures, LiquidationMap, MatButtonModule, MatIconModule, NextPage, RainbowChart, TrendCharts, ViewTabs],
   templateUrl: './bitcoin-page.html',
-  styleUrl: './bitcoin-page.scss',
 })
 export class BitcoinPage implements OnInit {
   private readonly api = inject(BitcoinApi);
@@ -41,6 +53,8 @@ export class BitcoinPage implements OnInit {
     const [v, price] = [this.view(), this.price()];
     return v && price && (!v.price || price.atUtc > v.price.atUtc) ? { ...v, price } : v;
   });
+  protected readonly views = VIEWS;
+  protected readonly current = currentView(() => VIEWS);
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
   protected readonly ready = computed(() => !!this.view()?.start);
@@ -80,9 +94,5 @@ export class BitcoinPage implements OnInit {
         this.loading.set(false);
       },
     });
-  }
-
-  protected scrollTo(id: string): void {
-    this.document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }

@@ -5,9 +5,9 @@
       Trage pro Jahr ein paar Zahlen ein und sieh sofort deine Erstattung. Krypto übernimmt die App aus deinen Konten.
     </p>
   </div>
-  <a [matButton]="data()?.profiles?.length ? 'text' : 'filled'" routerLink="/steuererklaerung/profil/neu" class="new" data-testid="new-profile">
-    <mat-icon>add</mat-icon> <ng-container i18n="@@profiles.new">Neues Profil</ng-container>
-  </a>
+  @if (data()?.profiles?.length) {
+    <a matButton routerLink="/steuererklaerung/profil/neu" class="new" data-testid="new-profile"><mat-icon>add</mat-icon> <ng-container i18n="@@profiles.new">Neues Profil</ng-container></a>
+  }
 </div>
 
 @if (error(); as e) {
@@ -26,6 +26,7 @@
       <mat-icon>badge</mat-icon>
       <h2 i18n="@@profiles.emptyTitle">Lege zuerst dein Profil an</h2>
       <p class="muted" i18n="@@profiles.emptyText">Name, Anschrift, Steuer-ID und IBAN. Das dauert etwa 3 Minuten und muss nur einmal sein.</p>
+      <a matButton="filled" routerLink="/steuererklaerung/profil/neu" data-testid="new-profile"><mat-icon>add</mat-icon> <ng-container i18n="@@profiles.first">Profil anlegen</ng-container></a>
     </section>
   }
   <div class="cards">

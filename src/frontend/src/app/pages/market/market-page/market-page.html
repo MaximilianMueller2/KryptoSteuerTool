@@ -30,14 +30,16 @@
         <ul class="areas">
           @for (a of areas(); track a.id) {
             @if (a.verdict; as v) {
-              <li><button type="button" (click)="scrollTo(a.id)" [attr.data-testid]="'area-' + a.id"><span>{{ a.title }}</span><ks-tone-scale [position]="a.score!" [average]="true" /><span class="word" [class]="v.tone">{{ v.word }}</span></button></li>
+              <li><a [routerLink]="[]" [queryParams]="{ ansicht: a.id }" queryParamsHandling="merge" (click)="scrollToArea()" [attr.data-testid]="'area-' + a.id"><span>{{ a.title }}</span><ks-tone-scale [position]="a.score!" [average]="true" /><span class="word" [class]="v.tone">{{ v.word }}</span></a></li>
             }
           }
         </ul>
       </div>
     </section>
 
-    @for (a of areas(); track a.id) {
+    <div id="bereich"></div>
+    <ks-view-tabs [views]="views()" [current]="current()" />
+    @for (a of shown(); track a.id) {
       <section class="panel area" [id]="a.id">
         <h2>{{ a.title }}@if (a.verdict; as v) { &ngsp;<span class="word" [class]="v.tone">{{ v.word }}</span> }</h2>
         <p class="sub">{{ a.intro }}</p>
@@ -47,7 +49,7 @@
           <mat-icon>{{ open().has(a.id) ? 'expand_less' : 'show_chart' }}</mat-icon>
           @if (open().has(a.id)) { <ng-container i18n="@@market.hideCharts">Schaubilder ausblenden</ng-container> } @else if (a.charts.length === 1) { <ng-container i18n="@@market.showChart">Schaubild anzeigen</ng-container> } @else { <ng-container i18n="@@market.showCharts">Schaubilder anzeigen</ng-container>&ngsp;({{ a.charts.length }}) }
         </button>
-        @if (a.id === 'mood') { &ngsp;<a matButton class="toggle" routerLink="/markt/indikatoren" i18n="@@market.toFearGreed">Verlauf von Fear &amp; Greed unter Indikatoren</a> }
+        @if (a.id === 'mood') { &ngsp;<a matButton class="toggle" routerLink="/markt/indikatoren" [queryParams]="{ ansicht: 'stimmung' }" i18n="@@market.toFearGreed">Verlauf von Fear &amp; Greed unter Indikatoren</a> }
         @if (open().has(a.id)) {
           <div class="charts">
             @for (c of a.charts; track c.id) { <ks-market-chart [view]="v" [def]="c" /> }
@@ -58,6 +60,7 @@
     }
     <ks-news-list [view]="v" />
     <ks-social-feed />
+    <ks-next-page link="/markt/indikatoren" label="Indikatoren" i18n-label="@@next.indicators" about="Die bekannten Bitcoin-Charts und was sie gerade sagen" i18n-about="@@next.indicatorsAbout" />
   } @else if (!v.refreshing) {
     <div class="banner error" role="alert"><mat-icon>cloud_off</mat-icon><span class="grow" i18n="@@market.empty">Es gibt noch keine Marktdaten, und die Quellen sind gerade nicht erreichbar. Besteht eine Internetverbindung?</span><button matButton (click)="refresh()" i18n="@@app.retry">Erneut versuchen</button></div>
   }
