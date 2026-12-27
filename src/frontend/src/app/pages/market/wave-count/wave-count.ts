@@ -18,8 +18,8 @@ export class WaveCount {
   protected readonly axis = formatUsdShort;
   protected readonly heading = computed(() => `Bewegungen ab ${formatPercent(this.wave().swing * 100, 0)}`);
   protected readonly reading = computed(() => waveReading(this.wave()));
-  protected readonly record = computed(() => waveRecord(this.wave()));
-  protected readonly lines = computed(() => [{ name: 'Bitcoin', color: 'var(--ks-price)', values: this.view().closes }]);
+  protected readonly record = computed(() => waveRecord(this.wave(), Math.max(2013, +this.view().since.slice(0, 4))));
+  protected readonly lines = computed(() => [{ name: this.view().coin.name, color: 'var(--ks-price)', values: this.view().closes }]);
   protected readonly marks = computed(() => this.wave().points.map((p) => ({ index: daysBetween(this.view().start, p.day), value: p.price, label: p.label, top: p.isTop })));
   protected readonly first = computed(() => Math.max(0, this.marks()[0].index - 30));
   protected readonly guides = computed(() => [{ name: 'Ziel', value: this.wave().target }, { name: 'Zählung falsch', value: this.wave().limit, end: this.wave().setup !== 'Correction' }]);

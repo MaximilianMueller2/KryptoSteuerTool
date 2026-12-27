@@ -34,6 +34,10 @@ public sealed record OutlookComparison(DateOnly From, IReadOnlyList<int> Days, I
 /// <param name="Cycle"><c>null</c>, solange zu wenige Zyklen bekannt sind; dann gibt es nur die Rechnung ohne Zyklus.</param>
 public sealed record OutlookResult(DateOnly Day, double Price, IReadOnlyList<OutlookModel> Models, CycleView? Cycle, OutlookComparison? Comparison, IReadOnlyList<OutlookDip> Dips)
 {
+    /// <summary>Je gefragtem Kurs die Chance, dass er bis zum Ende der Zeiträume in <see cref="PriceOutlook.HorizonDays"/> mindestens einmal erreicht wird, ohne Zyklus gerechnet.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<IReadOnlyList<double>> Reached { get; init; } = [];
+
     /// <summary>Nur aus der Schwankung.</summary>
     [JsonIgnore]
     public OutlookModel Walk => Models.Single(m => m.Id == OutlookModel.Walk);
@@ -78,7 +82,9 @@ public static class PriceOutlook
     private static readonly double[] Quantiles = [0.1, 0.25, 0.5, 0.75, 0.9];
     private static readonly DateOnly CheckFrom = new(2015, 1, 1);
 
-    public static OutlookResult? Calculate(IReadOnlyList<double> closes, DateOnly start)
+    /// <param name="asked">Kurse, für die <see cref="OutlookResult.Reached"/> gefragt ist.</param>
+    /// <param name="halvings">Der Vierjahreszyklus gehört zu Bitcoin; andere Coins bekommen nur die Rechnung ohne ihn.</param>
+    public static OutlookResult? Calculate(IReadOnlyList<double> closes, DateOnly start, IReadOnlyList<double>? asked = null, bool halvings = true)
     {
         if (closes.Count <= LookBack) return null;
         var logs = closes.Select(c => Math.Log(c)).ToArray();
@@ -92,7 +98,8 @@ public static class PriceOutlook
         var checkFrom = Math.Max(LookBack, CheckFrom.DayNumber - start.DayNumber);
         var walkChecks = HorizonDays.Take(CheckedHorizons).Select(h => Check(logs, h, checkFrom, random)).ToArray();
         var dips = Dips(logs, walk, price, checkFrom, random);
-        if (CycleModel.Learn(closes, start) is not { } model) return new(day, price, [Model(OutlookModel.Walk, walk, price, levels, walkChecks)], null, null, dips);
+        IReadOnlyList<IReadOnlyList<double>> reached = [.. (asked ?? []).Select(a => Reach(walk, a, price))];
+        if (!halvings || CycleModel.Learn(closes, start) is not { } model) return new(day, price, [Model(OutlookModel.Walk, walk, price, levels, walkChecks)], null, null, dips) { Reached = reached };
 
         var (cycle, plans) = Cycles(model, logs, closes.Count - 1, Runs, Length, random);
         var mix = Mixed(cycle, walk);
@@ -101,7 +108,7 @@ public static class PriceOutlook
         double Holds(float[][] paths) => 1 - Share(paths, p => Touches(p, 365, bound, model.SeeksTop));
         return new(day, price,
             [Model(OutlookModel.Mix, mix, price, levels, mixChecks), Model(OutlookModel.Cycle, cycle, price, levels, cycleChecks), Model(OutlookModel.Walk, walk, price, levels, walkChecks)],
-            model.View(plans, new(Holds(mix), Holds(cycle), Holds(walk)), BitcoinCycles.Extremes(closes, start)), comparison, dips);
+            model.View(plans, new(Holds(mix), Holds(cycle), Holds(walk)), BitcoinCycles.Extremes(closes, start)), comparison, dips) { Reached = reached };
     }
 
     private static OutlookModel Model(string id, float[][] paths, double price, (double Price, bool IsHigh)[] levels, IReadOnlyList<Checked> checks)
@@ -126,8 +133,10 @@ public static class PriceOutlook
             return new OutlookHorizon(h, Share(paths, p => p[h - 1] > 0), Share(paths, p => p[h - 1] > Math.Log(1 + Move)), Share(paths, p => p[h - 1] < Math.Log(1 - Move)), check.Inside80, check.Inside50, check.Count);
         }).ToArray();
         return new(id, new(bands[0], bands[1], bands[2], bands[3], bands[4]), horizons,
-            [.. levels.Select(l => new OutlookLevel(l.Price, l.Price / price, l.IsHigh, [.. HorizonDays.Select(h => Share(paths, p => Touches(p, h, Math.Log(l.Price / price), l.Price > price)))]))]);
+            [.. levels.Select(l => new OutlookLevel(l.Price, l.Price / price, l.IsHigh, Reach(paths, l.Price, price)))]);
     }
+
+    private static double[] Reach(float[][] paths, double level, double price) => [.. HorizonDays.Select(h => Share(paths, p => Touches(p, h, Math.Log(level / price), level > price)))];
 
     /// <summary>Runde Kurse vom 0,4- bis zum 6,5-Fachen des heutigen und das bisherige Hoch, höchster zuerst.</summary>
     private static (double Price, bool IsHigh)[] Levels(double price, double high)
@@ -293,5 +302,6 @@ public static class PriceOutlook
 
     internal static double Quantile(double[] sorted, double q) => sorted[(int)Math.Round((sorted.Length - 1) * q)];
 
-    internal static double Rounded(double v) => Math.Round(v, v >= 1000 ? 0 : 2);
+    /// <summary>Ganze Dollar ab 1.000, sonst mindestens zwei Stellen und vier gültige Ziffern.</summary>
+    internal static double Rounded(double v) => v >= 1000 || v <= 0 ? Math.Round(v) : Math.Round(v, Math.Clamp(3 - (int)Math.Floor(Math.Log10(v)), 2, 15));
 }

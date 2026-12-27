@@ -74,7 +74,7 @@ public sealed class AiEndpointTests : IAsyncLifetime
     /// <summary>Antwort, deren Spannen von der Rechnung der App ausgehen: 7 Tage übernommen, 30 Tage leicht verschoben, 90 Tage unplausibel.</summary>
     private async Task<string> Report()
     {
-        var bands = (await _client.GetFromJsonAsync<JsonElement>("/api/bitcoin/forecast")).GetProperty("outlook").GetProperty("models")[0].GetProperty("bands");
+        var bands = (await _client.GetFromJsonAsync<JsonElement>("/api/forecast/BTC")).GetProperty("outlook").GetProperty("models")[0].GetProperty("bands");
         double At(string band, int day) => bands.GetProperty(band)[day].GetDouble();
         object Range(int day, double factor) => new { days = day, low = At("p10", day) * factor, middle = At("p50", day) * factor, high = At("p90", day) * factor, reason = "r" };
         return Template.Replace("RANGES", JsonSerializer.Serialize(new[] { Range(7, 1), Range(30, 1.001), Range(90, 10) }), StringComparison.Ordinal);

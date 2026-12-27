@@ -21,7 +21,7 @@ public static class AiPrompt
 
     /// <summary>Höchstens so viele Kursbereiche für gestaffelte Käufe, je höchstens so breit und so weit unter dem Kurs.</summary>
     private const int MaxZones = 3;
-    private const double ZoneWidth = 1.35, ZoneLowest = 0.4, ZoneHighest = 1.1;
+    private const double ZoneWidth = 1.35, ZoneLowest = 0.4, ZoneHighest = 1.02;
     private static readonly string[] Verdicts = ["supports", "open", "doubts"];
 
     public const string Instructions = """
@@ -44,8 +44,9 @@ public static class AiPrompt
         - summary: die Lage in drei bis fünf Sätzen, das Wichtigste zuerst.
         - ranges: genau sechs, für days 7, 30, 60, 90, 180 und 365. Der Kurs liegt deiner Einschätzung nach zu 80 % zwischen low und high, middle ist die Mitte, alles in US-Dollar.
           reason: warum du die Spanne der App verschiebst, verengst oder verbreiterst, oder warum du sie übernimmst.
-        - zones: ein bis drei Kursbereiche nahe oder unter dem heutigen Kurs, in denen mehrere Stützen zusammenfallen, etwa Kaufstufen, Unterstützungen, Boden-Zonen, Zyklus und aktuelle Lage. Die Person kauft
-          regelmäßig kleine Beträge und will planen, wo größere Raten Sinn ergeben könnten. Je Bereich low und high in US-Dollar, high höchstens 35 % über low, der höchste zuerst.
+        - zones: ein bis drei Kursbereiche für Käufe mit hoher Gewinnchance, alle nahe oder unter dem heutigen Kurs. Die Person will nur zu Kursen kaufen, die gemessen an der Geschichte wirklich günstig sind;
+          Bereiche, die bloß unter einem Durchschnitt oder einem früheren Hoch liegen, gehören nicht hierher. Gehe von den Kaufzonen der App aus und prüfe sie an Unterstützungen, Zyklus und aktueller Lage.
+          Je Bereich low und high in US-Dollar, high höchstens 35 % über low, der höchste zuerst.
           reason: was dort zusammenkommt, wie wahrscheinlich der Kurs den Bereich in den nächsten Monaten erreicht und was dagegen spricht. Beschreibe, empfiehl nicht.
         - corrections: null bis fünf Punkte, an denen die Rechnung der App in die Irre führt. app: was die App sagt. ai: was du stattdessen annimmst. reason: Beleg.
         - signals: dein Urteil zu den wichtigsten Boden- und Top-Zonen und Mustern aus der Chartanalyse, höchstens acht. name und timeframe wie in den Daten, name aber als üblicher englischer Name.
@@ -106,13 +107,14 @@ public static class AiPrompt
         if (record is { Checks: > 0 })
             Line($"Deine bisherige Bilanz: Von {record.Checks} abgelaufenen Spannen enthielten deine {record.AiInside} den späteren Kurs, die der App {record.AppInside}. Deine Mitte lag im Schnitt {Share(record.AiError)} daneben, die der App {Share(record.AppError)}.");
 
-        if (forecast.Dca is { } dca)
+        if (forecast.Buy is { } buy)
         {
-            Head("Kaufstufen für regelmäßige Käufe");
-            Line($"Marken: {string.Join(", ", dca.Marks.Select(m => $"{MarkName(m.Id)} {Usd(m.Price)}"))}. Je mehr davon über dem Kurs liegen, desto höher die Stufe. Heute Stufe {dca.Stage} von {dca.Marks.Count}.");
-            foreach (var (s, i) in dca.Stages.Select((s, i) => (s, i)))
-                Line($"Stufe {i}, {(s.From, s.To) switch { ({ } from, null) => $"ab {Usd(from)}", (null, { } to) => $"unter {Usd(to)}", var (from, to) => $"{Usd(from ?? 0)} bis {Usd(to ?? 0)}" }}: "
-                    + (s.Days == 0 ? "gab es seit 2015 nicht." : $"ein Jahr später höher an {Share(s.UpShare)} der Tage, sonst {Share(dca.UsualUp)} ({s.Phases} getrennte Phasen)."));
+            Head("Kaufzonen: gemessen an der Geschichte selten günstige Kurse");
+            Line($"Vergleichswert: {(buy.Mark == "realized" ? "Realized Price" : "200-Week MA")} {Usd(buy.MarkPrice)}. Über {Usd(buy.Zones[0].To)} beginnt keine Kaufzone. Heute {(buy.Zone < 0 ? "in keiner Zone" : $"in Zone {buy.Zone + 1} von {buy.Zones.Count}")}.{(buy.Trust == BuyTrust.Good ? "" : " Für diese Zonen gibt es wenige oder keine guten früheren Fälle.")}");
+            foreach (var (z, i) in buy.Zones.Select((z, i) => (z, i)))
+                Line($"Zone {i + 1}, {(z.From is { } from ? $"{Usd(from)} bis {Usd(z.To)}" : $"unter {Usd(z.To)}")}, so günstig war höchstens {Share(z.Rarity)} der Tage: "
+                    + (z.Days == 0 ? "ohne frühere Fälle." : $"ein Jahr später höher an {Share(z.UpShare)} der Tage, Mitte {Signed(z.Gain * 100)}, sonst {Share(buy.UsualUp)} und {Signed(buy.UsualGain * 100)} ({z.Phases} getrennte Phasen).")
+                    + $" Erreicht in {string.Join(", ", z.Reached.Select((r, k) => $"{BuyZones.ReachDays[k]} Tagen mit {Share(r)}"))}.");
             foreach (var d in o.Dips)
                 Line($"Bis in {d.Days} Tagen mindestens einmal erreicht: {Usd(d.Half)} mit 50 %, {Usd(d.Quarter)} mit 25 %, {Usd(d.Tenth)} mit 10 % Chance.");
         }
@@ -176,8 +178,6 @@ public static class AiPrompt
         var bands = o.Models[0].Bands;
         return [.. RangeDays.Select(d => new AiRange(d, bands.P10[d], bands.P50[d], bands.P90[d], null))];
     }
-
-    private static string MarkName(string id) => id switch { "two-year" => "2-Year MA", "200-week" => "200-Week MA", _ => "Realized Price" };
 
     private static string Shorten(string text)
     {
