@@ -39,11 +39,12 @@
       @for (r of t.rows; track r.name) { <circle class="dot" [attr.cx]="t.x" [attr.cy]="r.y" r="4" [style.fill]="r.color" /> }
     }
   </svg>
+  @if (level(); as l) { <ks-level-line [level]="l" [from]="pad.left" [to]="width() - pad.right" [width]="width()" /> }
   @if (tip(); as t) {
-    <div class="tip" role="status" [style.left.px]="t.flip ? null : t.x + 12" [style.right.px]="t.flip ? width() - t.x + 12 : null">
+    <div class="tip" role="status" [class.below]="tipBelow()" [style.left.px]="t.flip ? null : t.x + 12" [style.right.px]="t.flip ? width() - t.x + 12 : null">
       <p class="muted">{{ t.title }}</p>
       @for (r of t.rows; track r.name) { <p><span class="key" [style.background]="r.color"></span><strong>{{ r.value }}</strong>&ngsp;<span class="muted">{{ r.name }}</span></p> }
-      @if (t.note) { <p>{{ t.note }}</p> }
+      @if (t.note) { <p class="note">{{ t.note }}</p> }
     </div>
   }
 </div>

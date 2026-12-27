@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- Schaubilder: Beim Zeigen mit der Maus zeigt eine waagerechte Linie den Betrag genau auf dieser Höhe, auch in der Prognose und in den Kerzen der Chartanalyse.
+- „Aktuelle Meldungen“ unter „Lage“ liest jetzt Telegram-Kanäle, kostenlos und ohne Schlüssel; Watcher Guru und Ash Crypto sind voreingestellt. X bleibt als Zusatz. An die KI gehen Beiträge von Telegram nicht, weil Telegram das untersagt.
+  `/api/social/accounts` unterscheidet dafür `platform` (`X`, `Telegram`); neue Migration `TelegramChannels`.
 - Prognose: Zwischen einem Monat und einem Jahr gibt es jetzt auch 2, 3, 6 und 9 Monate. Neu sind „Kaufzonen für DCA“: Rate je Kursbereich nach 2-Year MA, 200-Week MA und Realized Price, mit Rückrechnung, dazu tiefe Kurse für Limit-Käufe.
   Die KI nennt Spannen für 7 Tage bis ein Jahr und eigene Kaufzonen. `GET /api/bitcoin/forecast` liefert dafür `dca` und `outlook.dips`.
 - Cockpit: Der Verlauf reicht bis zur ersten Buchung zurück, statt mit der ersten Nutzung zu beginnen. Er trennt eingezahltes Geld von Gewinn und Verlust, auch für einzelne Zeitspannen, und hat lesbare Achsen.

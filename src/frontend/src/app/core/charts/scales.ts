@@ -116,3 +116,10 @@ export function thin(values: readonly (number | null | undefined)[], from: numbe
   if (values[to] !== null && values[to] !== undefined && keep[keep.length - 1] !== to) keep.push(to);
   return keep;
 }
+
+/** Wert auf der Höhe `y`, gerundet auf das, was ein Bildpunkt überhaupt auflöst: 183.000 $ statt 183.412 $. */
+export function valueAtPixel(at: (y: number) => number, y: number): number {
+  const value = at(y);
+  const step = 10 ** Math.floor(Math.log10(Math.abs(at(y - 1) - value) || 1));
+  return Number((Math.round(value / step) * step).toPrecision(12));
+}

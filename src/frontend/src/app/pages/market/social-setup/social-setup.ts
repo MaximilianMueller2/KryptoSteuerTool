@@ -9,11 +9,12 @@ import { Observable } from 'rxjs';
 import { errorMessage } from '../../../core/api/ks-api';
 import { SocialApi, SocialView } from '../../../core/api/social-api';
 import { formatUsd } from '../../../core/charts/scales';
+import { SocialAccounts } from '../social-accounts/social-accounts';
 
-/** Schlüssel, verfolgte Konten und Tagesgrenze für X. */
+/** Kanäle auf Telegram; für X Schlüssel, Konten und Tagesgrenze. */
 @Component({
   selector: 'ks-social-setup',
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
+  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, SocialAccounts],
   templateUrl: './social-setup.html',
   styleUrl: './social-setup.scss',
 })
@@ -24,7 +25,6 @@ export class SocialSetup {
   readonly changed = output<void>();
 
   protected readonly key = signal('');
-  protected readonly handle = signal('');
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly limits = computed(() => [20, 50, 100, 200].map((posts) => ({ posts, text: `${posts} am Tag, bis ${formatUsd(posts * this.view().postUsd * 30)} im Monat` })));
@@ -36,14 +36,6 @@ export class SocialSetup {
 
   protected removeKey(): void {
     if (confirm('Schlüssel für X entfernen? Bei X bleibt er gültig, bis du ihn dort löschst.')) this.run(this.api.removeKey());
-  }
-
-  protected add(): void {
-    this.run(this.api.addAccount(this.handle()), () => this.handle.set(''));
-  }
-
-  protected remove(handle: string): void {
-    this.run(this.api.removeAccount(handle));
   }
 
   protected limit(posts: number): void {

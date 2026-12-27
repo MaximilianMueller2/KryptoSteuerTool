@@ -68,7 +68,7 @@ public sealed class XSource(IHttpClientFactory http) : ISocialSource
 
 public static class SocialExtensions
 {
-    /// <summary>Die Adresse lässt sich über <c>Social:XUrl</c> ändern.</summary>
+    /// <summary>Die Adressen lassen sich über <c>Social:XUrl</c> und <c>Social:TelegramUrl</c> ändern.</summary>
     public static IServiceCollection AddSocial(this IServiceCollection services)
     {
         services.AddHttpClient(XSource.ClientName, (sp, c) =>
@@ -78,6 +78,14 @@ public static class SocialExtensions
             c.Timeout = TimeSpan.FromSeconds(20);
         });
         services.AddSingleton<ISocialSource, XSource>();
+        services.AddHttpClient(TelegramSource.ClientName, (sp, c) =>
+        {
+            var url = sp.GetRequiredService<IConfiguration>()["Social:TelegramUrl"];
+            c.BaseAddress = new Uri(string.IsNullOrWhiteSpace(url) ? "https://t.me" : url);
+            c.Timeout = TimeSpan.FromSeconds(20);
+            c.MaxResponseContentBufferSize = 5_000_000;
+        }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, AutomaticDecompression = System.Net.DecompressionMethods.All });
+        services.AddSingleton<IChannelSource, TelegramSource>();
         return services;
     }
 }
