@@ -13,13 +13,14 @@ Jede Ansicht zeigt zuerst Bilder und Zahlen. Erklärungen, Grenzen und Bilanzen 
 
 **Überblick**
 
-- **Kacheln** (`forecast-glance`): Chance auf einen höheren Kurs in einem Jahr, Hoch oder Tief dieses Zyklus, Signale, nächste Kaufzone; bei anderen Coins, wie stark sie Bitcoin folgen. Jede führt zu ihrer Ansicht.
+- **Kacheln** (`forecast-glance`): Chance auf einen höheren Kurs in einem Jahr, Hoch oder Tief dieses Zyklus, Signale, nächste Kaufzone; bei anderen Coins, wie stark sie Bitcoin folgen und ob eine zermürbende Phase läuft oder droht. Jede führt zu ihrer Ansicht.
 - **Wohin könnte es laufen?** (`wave-scenarios`): Primär- und Sekundärszenario als Pfeile mit Kursbereich, Zeitraum und Chance, für Wochen, Monate und Jahre.
 
-**Zyklus** (nur Bitcoin)
+**Zyklus**
 
-- **Drei Karten:** Tief (oder Hoch) dieses Zyklus mit der Chance, dass es das schon war, das nächste Hoch, das Tief danach. Jeweils mit Zeitraum und Spanne.
-- **Wann kaufen, wann verkaufen?** Wochenkerzen mit Kaufbereichen am Tief und Verkaufsbereichen am Hoch des Zyklus, dazu dessen Phasen.
+- **Karten:** Tief (oder Hoch) dieses Zyklus mit der Chance, dass es das schon war, das nächste Hoch, bei Bitcoin auch das Tief danach. Jeweils mit Zeitraum und Spanne.
+- **Wann kaufen, wann verkaufen?** Wochenkerzen mit Kaufbereichen am Tief und Verkaufsbereichen am Hoch des Zyklus, dazu dessen Phasen; bei anderen Coins sind auch die zermürbenden Phasen markiert.
+- **Zermürbende Phasen** (`grind-phases`, nicht bei Bitcoin): Bitcoins heutige Phase, die Chance auf die nächste und alle bisherigen, Bitcoin und Coin nebeneinander.
 
 **Kursspannen**
 
@@ -67,6 +68,7 @@ Andere Coins haben zwei Rechnungen: **„Mit Bitcoin“** (Vorgabe, `BitcoinLead
   ab 30 Tagen um ein Fünftel enger gezogen, ab neun Monaten um gut ein Drittel (`MixWidths`).
 - **Mit Bitcoin (`lead`, `BitcoinLead`, andere Coins):** Die Verläufe folgen denen von Bitcoin aus „Beides“, so stark wie der Coin in den vier Jahren davor in Wochenrenditen mitging. Dazu kommen Blöcke seiner eigenen Schwankung,
   ohne eigenen Trend, denn der frühere setzte sich im Rückblick nicht fort. Ab 30 Tagen ist auch diese Spanne um ein Fünftel enger.
+  Korrigiert Bitcoin in einem Verlauf im Bullenmarkt, fällt der Coin zusätzlich (zermürbende Phasen, siehe unten).
 - „Schon das Tief“ heißt: Der bisher tiefste Tagesschluss wird ein Jahr lang nicht unterboten. „Erreicht“ zählt Verläufe, die einen Kurs an mindestens einem Tagesschluss berühren.
 
 ### Rückrechnung (Stand 27.12.2026)
@@ -103,6 +105,7 @@ Auch „höher als heute“ wurde geprüft (Bitcoin, alle 20 Tage): Nannte die R
 | 2 Jahre | −14 % | −12 % | −18 % | 91 % |
 
 Bei TRX brachte es nichts, bei UNI, NEAR, DOT und ETH war es auf lange Sicht teils schlechter. Die Chance auf einen höheren Kurs in 30 Tagen war auch hier nicht besser als ein Münzwurf.
+Die Tabelle stammt aus der Zeit vor den zermürbenden Phasen; diese ändern den Fehler im Schnitt nur um gut 1 %.
 
 Die Zyklus-Regel für sich, jeweils aus Sicht vor dem Wendepunkt:
 
@@ -119,7 +122,7 @@ hälftige Mischung, ihre Verengung und die Auswahl der Einflüsse stammen aus de
 
 ## Kauf- und Verkaufsbereiche (`PriceBox`, `price-boxes`)
 
-Wochenkerzen seit 2010 von Bitview (`GET /api/bitcoin/candles`, höchstens alle zehn Minuten geladen; fällt Bitview aus, Binance seit 2017). Die Kästen stehen am Tief (Kaufen) und am Hoch (Verkaufen) des Zyklus, auch wenn dieser Zeitraum schon läuft
+Wochenkerzen (`GET /api/forecast/{Kürzel}/candles`, höchstens alle zehn Minuten geladen): Bitcoin seit 2010 von Bitview, andere Coins und bei einem Ausfall auch Bitcoin von Binance seit 2017. Die Kästen stehen am Tief (Kaufen) und am Hoch (Verkaufen) des Zyklus, auch wenn dieser Zeitraum schon läuft
 und über bereits gezeichneten Kerzen liegt. Rot wird am ehesten erreicht, Grün ist der Best Case.
 
 - **Welche:** der Wendepunkt, der gerade gesucht wird, und der folgende. Das laufende Tief bleibt stehen, bis ein neuer Anstieg es bestätigt.
@@ -140,6 +143,44 @@ Gezählt sind nur Bereiche, die der Kurs damals noch nicht erreicht hatte:
 
 Dahinter stehen nur fünf Wendepunkte, viele Tage gehören zum selben. Deshalb hebt die App die Chancen nicht an, sondern nennt den Befund daneben.
 Die Kaufzonen (unten) entstehen unabhängig davon aus der Bewertung.
+
+## Zyklus und zermürbende Phasen anderer Coins (`LedCycle`, `GrindPhases`, `BitcoinPhase`)
+
+**Zyklus:** Eigene Zyklen haben Altcoins zu wenige, sie drehen aber meist mit Bitcoin. Deshalb gibt Bitcoins Zyklus die Zeiträume vor. Preise und Chancen folgen aus den Verläufen des Coins („Mit Bitcoin“): der tiefste oder höchste Kurs je Verlauf in diesem Zeitraum.
+Läuft der Zeitraum schon, stehen die Bereiche so, wie sie an seinem Beginn ausgesehen hätten; sonst wanderten sie dem Kurs hinterher.
+
+Rückrechnung für 18 Coins, alle 60 Tage seit 2018, je Zeitraum bis zu dessen Ende (genannte Chance → so oft erreicht, 154 bis 393 überlappende Fälle aus zwei bis drei Zyklen):
+
+| | Rot | Gelb | Grün |
+|---|---|---|---|
+| Hoch | 72 % → 81 % | 43 % → 37 % | 20 % → 12 % |
+| Tief | 77 % → 67 % | 50 % → 35 % | 25 % → 11 % |
+
+Die Tiefs setzt die Rechnung also eher zu tief an, vor allem Jahre im Voraus (2020: Rot 76 % genannt, 43 % erreicht). Im Jahr davor und währenddessen passte es besser (2021: 84 → 87 %, 2022: 71 → 65 %). Dasselbe steht auf der Seite unter „Hat das früher gestimmt?“.
+
+**Zermürbende Phasen:** Zeiten, in denen Bitcoin im Bullenmarkt korrigiert und Altcoins tiefer fallen und länger brauchen. Bitcoins Phase folgt Tag für Tag nur aus früheren Kursen:
+
+- **Anstieg:** am Hoch oder weniger als 15 % darunter.
+- **Korrektur:** mindestens 15 % unter dem Hoch, bis es überboten ist. Ab 30 Tagen Dauer zählt sie als zermürbende Phase; kürzere steckten Altcoins meist weg.
+- **Bärenmarkt:** einmal mindestens 45 % unter dem Hoch, bis der Kurs vom Tief um die Hälfte gestiegen ist.
+
+So verliefen vier dieser Phasen (Median der Altcoins mit Kursen, tiefster Stand und Stand, als Bitcoin sein Hoch wieder erreichte):
+
+| Beginn | Dauer | Bitcoin | Altcoins tief | am Ende |
+|---|---|---|---|---|
+| Juni 2017 | 55 Tage | −36 % | −50 % | −30 % |
+| Juli 2023 | 102 Tage | −20 % | −32 % | −15 % |
+| März 2024 | 238 Tage | −26 % | −49 % | −35 % |
+| Dez. 2024 | 154 Tage | −28 % | −57 % | −34 % |
+
+Gegenüber ihrem Gleichlauf mit Bitcoin verloren sie in Korrekturen je Woche zusätzlich 1,7 % (2023 bis 2024, 17 von 18 Coins) und 1,1 % (2025 bis 2026, 16 von 18). **Ausnahme:** Anfang 2021 stiegen viele Altcoins, während Bitcoin korrigierte.
+
+In den Verläufen läuft Bitcoins Phase mit; jeder Tag bekommt den Durchschnitt aller Coins für diese Phase aus den vier Jahren davor (mindestens fünf Coins und 200 Tage, Ausreißer auf 20 % je Tag begrenzt), **zur Hälfte**. Voll angerechnet wurde es auf lange Sicht schlechter,
+ebenso Schwankungsblöcke nur aus der gleichen Phase (bis zu 7 %). Der Gewinn an Genauigkeit ist klein: Der Fehler der Spannen sank über alle Coins nach einem Jahr um 1,2 % (besser bei 10 von 17 Coins) und blieb nach zwei Jahren praktisch gleich (+0,3 %, besser bei 5 von 11). Nach Jahren getrennt
+(gröbere Rechnung mit 300 Verläufen) sank er seit 2023 um 1,8 % und 4,0 %, davor stieg er um 0,5 bis 1,4 %. Eingebaut ist es, weil es die Form der Verläufe richtiger macht, nicht wegen einer viel besseren Trefferquote.
+
+**Nächste Phase:** Anteil der Verläufe, in denen binnen zwei Jahren eine neue beginnt, mit Tiefe und Dauer der mittleren Hälfte. Rückrechnung an denselben Tagen: Tiefe im Mittel −30 % erwartet und −30 % eingetreten, in 59 % der Fälle im genannten Bereich (ideal 50 %). Dauer 102 Tage erwartet, 70 eingetreten, also eher zu lang.
+Die Chance war meist zu vorsichtig: Seit 2019 kam binnen zwei Jahren fast immer eine, genannt waren 72 bis 94 %; 2018 dagegen 82 % genannt und nur 40 % eingetreten.
 
 ## Einflüsse (`DriverModel`, `OutlookDrivers`)
 

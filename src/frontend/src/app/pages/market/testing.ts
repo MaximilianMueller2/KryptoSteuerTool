@@ -1,6 +1,6 @@
 import { AiAnalysis } from '../../core/api/ai-api';
 import { ChartPattern, ChartStudy, ChartSummary, ChartView, StudyRow, TurnZone } from '../../core/api/chart-api';
-import { AiBlend, ClearSignal, ForecastView, ModelId, OutlookModel, PriceBox, ScenarioStep, ScenarioView } from '../../core/api/forecast-api';
+import { AiBlend, ClearSignal, ForecastView, GrindView, ModelId, OutlookModel, PriceBox, ScenarioStep, ScenarioView } from '../../core/api/forecast-api';
 import { MarketSignal, MarketView } from '../../core/api/market-api';
 
 export const signalOf = (change: Partial<MarketSignal> = {}): MarketSignal => ({
@@ -55,6 +55,21 @@ export const clearSignalOf = (change: Partial<ClearSignal> = {}): ClearSignal =>
   id: 'realized-price', kind: 'Bottom', active: true, since: '2024-01-20', last: null, holds: true,
   eras: [{ from: 2012, phases: 3, upShare: 0.94, change: 1, usualUp: 0.77 }, { from: 2019, phases: 3, upShare: 1, change: 0.93, usualUp: 0.63 }], ...change,
 });
+
+export const grindOf = (change: Partial<GrindView> = {}): GrindView => ({
+  phase: 'Bear', since: '2023-10-05', fromHigh: -0.52, next: { chance: 0.64, within: 730, coin: [-0.38, -0.28, -0.19], days: [50, 151, 238] },
+  past: [
+    { from: '2020-08-17', to: '2020-10-21', open: false, bitcoin: -0.18, coin: -0.4, coinAfter: -0.4 }, { from: '2021-01-08', to: '2021-02-08', open: false, bitcoin: -0.26, coin: -0.06, coinAfter: 1.47 },
+    { from: '2023-04-14', to: '2023-06-23', open: false, bitcoin: -0.18, coin: -0.42, coinAfter: -0.31 },
+  ], ...change,
+});
+
+/** Ein anderer Coin, der Bitcoins Zyklus folgt. */
+export const coinView = (change: Partial<ForecastView> = {}): ForecastView => {
+  const view = forecastView();
+  const { cycle } = view.outlook;
+  return { ...view, coin: { symbol: 'SOL', name: 'Solana' }, halvings: [], signals: null, grind: grindOf(), outlook: { ...view.outlook, beta: 1.4, models: [modelOf('lead', 2), modelOf('walk', 1.8)], cycle: { ...cycle!, next: cycle!.next.slice(0, 1), checks: [] } }, ...change };
+};
 
 export const forecastView = (change: Partial<ForecastView> = {}): ForecastView => ({
   coin: { symbol: 'BTC', name: 'Bitcoin' },

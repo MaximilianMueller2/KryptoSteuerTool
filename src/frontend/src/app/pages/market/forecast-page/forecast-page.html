@@ -26,6 +26,7 @@
     @case ('zyklus') {
       @if (v.outlook.cycle) { <ks-cycle-stages [view]="v" /> }
       @if (v.boxes.length) { <ks-price-boxes [view]="v" /> }
+      @if (v.grind; as g) { <ks-grind-phases [grind]="g" [name]="v.coin.name" /> }
     }
     @case ('spannen') {
       <ng-container [ngTemplateOutlet]="choice" />

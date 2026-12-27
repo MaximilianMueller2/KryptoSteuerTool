@@ -21,6 +21,7 @@ import { ChartOutlook } from '../chart-outlook/chart-outlook';
 import { ClearSignals } from '../clear-signals/clear-signals';
 import { CycleStages } from '../cycle-stages/cycle-stages';
 import { ForecastGlance } from '../forecast-glance/forecast-glance';
+import { GrindPhases } from '../grind-phases/grind-phases';
 import { ForecastRecord } from '../forecast-record/forecast-record';
 import { MODELS } from '../forecast-readings';
 import { LevelChances } from '../level-chances/level-chances';
@@ -39,7 +40,7 @@ const FOLLOW_MS = 1_500;
 /** Prognose: Szenarien nach Elliott, Hoch und Tief des Zyklus, Kursspannen, Boden- und Top-Zonen und Muster, jeweils mit der bisherigen Trefferquote; auf Wunsch prüft und korrigiert eine KI die Spannen. */
 @Component({
   selector: 'ks-forecast-page',
-  imports: [AiForecast, AiStatus, BuyZones, ChartOutlook, ClearSignals, CycleStages, ForecastGlance, ForecastRecord, LevelChances, LiquidationTargets, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, NextPage, NgTemplateOutlet, PriceBoxes, PriceDrivers, PriceOutlook, PriceRanges, RouterLink, ViewTabs, WaveScenarios],
+  imports: [AiForecast, AiStatus, BuyZones, ChartOutlook, ClearSignals, CycleStages, ForecastGlance, ForecastRecord, GrindPhases, LevelChances, LiquidationTargets, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, NextPage, NgTemplateOutlet, PriceBoxes, PriceDrivers, PriceOutlook, PriceRanges, RouterLink, ViewTabs, WaveScenarios],
   templateUrl: './forecast-page.html',
   styleUrl: './forecast-page.scss',
 })
@@ -72,7 +73,7 @@ export class ForecastPage implements OnInit {
     const [v, bitcoin] = [this.view(), this.symbol() === 'BTC'];
     return [
       { id: 'ueberblick', label: 'Überblick' },
-      ...(v?.outlook.cycle || (!v && bitcoin) ? [{ id: 'zyklus', label: 'Zyklus', question: 'Wann wären Kauf oder Verkauf nach dem Vierjahreszyklus günstig?' }] : []),
+      ...(v?.outlook.cycle || (!v && bitcoin) ? [{ id: 'zyklus', label: 'Zyklus', question: bitcoin ? 'Wann wären Kauf oder Verkauf nach dem Vierjahreszyklus günstig?' : 'Wann wären Kauf oder Verkauf günstig, und was, wenn Bitcoin korrigiert?' }] : []),
       { id: 'spannen', label: 'Kursspannen', question: 'Wo könnte der Kurs wann stehen, und wie oft stimmte das früher?' },
       { id: 'signale', label: 'Signale', question: 'Deutet etwas auf einen Boden oder ein Top?' },
       ...(v?.buy || bitcoin ? [{ id: 'kaufen', label: 'Kaufzonen', question: 'Welche Kurse waren gemessen an der Geschichte selten so günstig?' }] : []),
