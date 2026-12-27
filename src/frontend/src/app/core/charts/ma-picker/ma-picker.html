@@ -1,0 +1,14 @@
+<ul class="chips" aria-label="Gewählte Moving Averages" i18n-aria-label="@@ma.chosen">
+  @for (c of chips(); track c.name) {
+    <li data-testid="ma-chip"><span class="key" [style.background]="c.color"></span>{{ c.name }}
+      <button matIconButton type="button" [attr.aria-label]="c.name + ' entfernen'" (click)="store.remove(c.setting)"><mat-icon>close</mat-icon></button></li>
+  }
+  @if (store.changed()) { <li class="plain"><button matButton type="button" data-testid="ma-reset" (click)="store.reset()" i18n="@@ma.reset">Zurücksetzen</button></li> }
+</ul>
+<form (submit)="add($event)">
+  <label><span i18n="@@ma.length">Länge</span><input type="number" min="2" max="1500" [value]="length()" (input)="length.set($any($event.target).valueAsNumber)" data-testid="ma-length" /></label>
+  <label><span i18n="@@ma.unit">Einheit</span><select [value]="unit()" (change)="unit.set($any($event.target).value)" data-testid="ma-unit"><option value="D" i18n="@@ma.days">Tage</option><option value="W" selected i18n="@@ma.weeks">Wochen</option></select></label>
+  <label><span i18n="@@ma.kind">Art</span><select [value]="kind()" (change)="kind.set($any($event.target).value)" data-testid="ma-kind"><option value="SMA" selected i18n="@@ma.sma">Einfach (SMA)</option><option value="EMA" i18n="@@ma.ema">Exponentiell (EMA)</option></select></label>
+  <button matButton="tonal" type="submit" [disabled]="!!problem()" data-testid="ma-add"><mat-icon>add</mat-icon><ng-container i18n="@@ma.add">Hinzufügen</ng-container></button>
+  @if (problem(); as p) { <p class="muted small" role="status">{{ p }}</p> }
+</form>

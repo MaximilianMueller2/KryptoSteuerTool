@@ -36,12 +36,22 @@ export interface MarketView {
   halvings: string[];
 }
 
+/** `change` zum Ende des Vormonats, 0,1 = 10 %. */
+export interface MonthReturn { year: number; month: number; change: number; running: boolean }
+export interface ReturnTable { id: string; name: string; provider: string; website: string; months: MonthReturn[] }
+export interface ReturnsView { tables: ReturnTable[]; refreshing: boolean }
+
 @Injectable({ providedIn: 'root' })
 export class MarketApi {
   private readonly http = inject(HttpClient);
 
   view(): Observable<MarketView> {
     return this.http.get<MarketView>('/api/market');
+  }
+
+  /** Monatsrenditen; fehlende Reihen lädt der Server im Hintergrund nach. */
+  returns(): Observable<ReturnsView> {
+    return this.http.get<ReturnsView>('/api/market/returns');
   }
 
   /** Stößt fällige Abrufe an und liefert sofort den bisherigen Stand. */

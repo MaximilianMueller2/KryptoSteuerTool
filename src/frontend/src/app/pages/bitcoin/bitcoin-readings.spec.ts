@@ -1,6 +1,6 @@
 import {
   align, allTimeHigh, biggestCluster, fearLabel, liquidationReading, multiplierReading, piReading, rainbowBand, rainbowEdge, rateReading, supportReading,
-  theoryReading, trendReading,
+  theoryReading, averagesReading, balancedReading, ratioTo,
 } from './bitcoin-readings';
 import { bitcoinView } from './testing';
 
@@ -8,7 +8,9 @@ describe('Bitcoin in Worten', () => {
   const view = bitcoinView();
 
   it('nennt die Lage zu den Durchschnitten', () => {
-    expect(trendReading(view)).toBe('Der Kurs liegt 25,1 % über dem 200-Day MA und 25,1 % über dem 200-Week MA.');
+    expect(averagesReading(view, [{ name: '50-Day MA', values: [80000] }, { name: '200-Day MA', values: [125000] }, { name: '200-Week MA', values: [null] }])).toBe('Der Kurs liegt über 50-Day MA (+25,0 %) und unter 200-Day MA (−20,0 %).');
+    expect(averagesReading(view, [])).toContain('Wähle');
+    expect(balancedReading(view, ratioTo(view, view.lines.balanced))).toMatch(/^Bitcoin kostet das 1,25-Fache des Balanced Price .* Die letzten Tiefs lagen 2025 beim 1,25-fachen\.$/);
     expect(supportReading(view)).toContain('über dem Band');
     expect(multiplierReading(view)).toContain('zwischen beiden Linien');
     expect(multiplierReading(bitcoinView({ price: { usd: 50000, eur: null, change24h: null, atUtc: '' } }))).toContain('37,4 % unter dem 2-Year MA');

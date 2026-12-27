@@ -1,0 +1,16 @@
+<ks-chart-card heading="Fed Balance Sheet" i18n-heading="@@fedb.title" [reading]="reading()" [source]="source()" i18n-help="@@fedb.help"
+  help="Kauft die US-Notenbank Anleihen, wächst ihre Bilanz, und neues Geld kommt in den Markt (Quantitative Easing, QE). Lässt sie Anleihen auslaufen, zieht sie Geld ab (Quantitative Tightening, QT). Eine Phase wechselt, wenn die Bilanz binnen eines Vierteljahrs aufs Jahr gerechnet um mehr als 3 % wächst oder schrumpft; im Frühjahr 2023 wuchs sie durch Notkredite an Banken, nicht durch Käufe. Bitcoin stieg in Phasen mit Käufen im Schnitt schneller. Als Signal für sich allein taugt das nicht: Während des Abbaus von 2022 bis 2025 vervielfachte sich der Kurs, 2026 fiel er trotz neuer Käufe.">
+  <ks-time-chart label="Bitcoin-Kurs in den Phasen der Bilanz der US-Notenbank" [lines]="price()" [bands]="bands()" [start]="view().start" [days]="days" [(choice)]="choice" [log]="true" [height]="320" [axisFormat]="axis" />
+  <h3 i18n="@@fedb.balance">Bilanzsumme der US-Notenbank</h3>
+  <ks-time-chart label="Bilanzsumme der US-Notenbank in Dollar" [lines]="balance()" [start]="view().start" [days]="days" [(choice)]="choice" [follows]="true" [height]="180" [format]="axis" />
+  <div class="table-wrap">
+    <table class="data narrow" data-testid="fed-phases">
+      <thead><tr><th i18n="@@fedb.phase">Phase</th><th i18n="@@fedb.span">Zeitraum</th><th class="num">Bitcoin</th></tr></thead>
+      <tbody>
+        @for (r of rows(); track r.from) {
+          <tr><td><span class="key" [style.background]="r.color"></span>{{ r.name }}</td><td>{{ r.span }}</td><td class="num"><strong [class.down]="r.change !== null && r.change < 0">{{ r.text }}</strong></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</ks-chart-card>
