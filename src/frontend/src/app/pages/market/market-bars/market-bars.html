@@ -1,0 +1,20 @@
+@if (rows().length || period() !== 'quarter') {
+  <section class="panel" data-testid="ranking">
+    <div class="head">
+      <h2 i18n="@@bars.title">Was lief zuletzt am besten?</h2>
+      <div class="periods" role="group" aria-label="Zeitraum" i18n-aria-label="@@bars.period">
+        @for (p of periods; track p.id) { <button type="button" [class.on]="p.id === period()" [attr.aria-pressed]="p.id === period()" (click)="period.set(p.id)" [attr.data-testid]="'period-' + p.id">{{ p.label }}</button> }
+      </div>
+    </div>
+    <ul>
+      @for (r of rows(); track r.id) {
+        <li><a [routerLink]="r.path" [title]="r.name + ': ' + r.text" [attr.data-testid]="'bar-' + r.id">
+          <span class="name">{{ r.name }}</span>
+          <span class="track" aria-hidden="true"><span class="bar" [class]="r.up ? 'bar up' : 'bar down'" [style.left.%]="r.left" [style.width.%]="r.width"></span><span class="zero" [style.left.%]="r.zero"></span></span>
+          <span class="value">{{ r.text }}</span>
+        </a></li>
+      }
+    </ul>
+    <p class="muted small" i18n="@@bars.note">Veränderung in US-Dollar. Aktien und Rohstoffe sind über Fonds gemessen, Ausschüttungen fehlen; Öl über den Tagespreis der Sorte Brent.</p>
+  </section>
+}

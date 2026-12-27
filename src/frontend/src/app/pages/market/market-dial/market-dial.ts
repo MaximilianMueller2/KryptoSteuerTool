@@ -20,6 +20,8 @@ const arc = (from: number, to: number): string => `M${at(from, R)}A${R} ${R} 0 0
 export class MarketDial {
   /** -1 (alles bearish) bis 1 (alles bullish). */
   readonly score = input.required<number>();
+  /** Wovon die Lage gezeigt wird, für Vorleseprogramme. */
+  readonly name = input.required<string>();
 
   protected readonly center = CENTER;
   protected readonly verdict = computed(() => verdict(this.score()));

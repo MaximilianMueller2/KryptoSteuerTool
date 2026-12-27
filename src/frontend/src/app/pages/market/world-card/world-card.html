@@ -1,0 +1,7 @@
+<a [routerLink]="def().path" [attr.data-testid]="'card-' + world().id">
+  <span class="head"><mat-icon aria-hidden="true">{{ def().icon }}</mat-icon><strong>{{ def().title }}</strong>@if (verdict(); as v) { <span class="word" [class]="v.tone"><mat-icon aria-hidden="true">{{ v.icon }}</mat-icon>{{ v.word }}</span> }</span>
+  @if (world().index; as i) { <ks-sparkline [values]="i.spark" [label]="def().title + ', letztes Jahr'" /> }
+  @if (verdict(); as v) { <ks-tone-scale [position]="v.position" [average]="true" [label]="def().title + ': ' + v.word" /> }
+  @if (changes().length) { <span class="changes">@for (c of changes(); track c.name) { <span><span class="muted small">{{ c.name }}</span><span class="value" [class]="c.up ? 'up' : 'down'">{{ c.value }}</span></span> }</span> }
+  <span class="muted small line">{{ headline() }}</span>
+</a>

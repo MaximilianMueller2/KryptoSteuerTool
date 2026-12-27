@@ -1,29 +1,34 @@
-import { NAV_AREAS, areaOf, isCurrent, targetsOf } from './areas';
+import { NAV_AREAS, areaOf, currentTab, targetsOf } from './areas';
 
 describe('Bereiche der Navigation', () => {
-  const current = (url: string) => areaOf(url)?.tabs.filter((t) => isCurrent(t, url)).map((t) => t.label);
+  const current = (url: string) => { const a = areaOf(url); return a && currentTab(a, url)?.label; };
 
   it('ordnet jede Seite genau einem Bereich und einem Reiter zu', () => {
-    expect(current('/')).toEqual(['Übersicht']);
-    expect(current('/konten')).toEqual(['Konten']);
-    expect(current('/meldung/neu?jahr=2025')).toEqual(['Krypto prüfen']);
-    expect(current('/steuererklaerung/profil/neu')).toEqual(['Steuererklärung']);
-    expect(current('/cockpit')).toEqual(['Cockpit']);
-    expect(current('/markt')).toEqual(['Lage']);
-    expect(current('/markt/indikatoren#zyklus')).toEqual(['Indikatoren']);
-    expect(current('/markt/coins/BTC')).toEqual(['Coins']);
+    expect(current('/steuer')).toBe('Steuer-Übersicht');
+    expect(current('/konten')).toBe('Konten');
+    expect(current('/meldung/neu?jahr=2025')).toBe('Krypto prüfen');
+    expect(current('/steuererklaerung/profil/neu')).toBe('Steuererklärung');
+    expect(current('/cockpit')).toBe('Vermögen');
+    expect(current('/markt')).toBe('Marktlage');
+    expect(current('/markt/rohstoffe')).toBe('Marktlage');
+    expect(current('/markt/indikatoren#zyklus')).toBe('Bitcoin-Indikatoren');
+    expect(current('/coins/BTC')).toBe('Coin-Check');
   });
 
-  it('stellt die Steuer voran und lässt Technisches draußen', () => {
-    expect(NAV_AREAS.map((a) => a.id)).toEqual(['tax', 'accounts', 'wealth', 'market']);
+  it('beginnt mit den Konten, trennt eigene Daten vom Markt und lässt Start und Technisches draußen', () => {
+    expect(NAV_AREAS.map((a) => `${a.group}:${a.id}`)).toEqual(['own:accounts', 'own:tax', 'own:wealth', 'market:market', 'market:coins']);
+    expect(areaOf('/')).toBeNull();
     expect(areaOf('/status')).toBeNull();
     expect(areaOf('/konten#hochladen')?.id).toBe('accounts');
   });
 
-  it('nennt im Menü die Seiten eines Bereichs oder die Abschnitte seiner einzigen Seite', () => {
+  it('nennt im Menü die Seiten eines Bereichs oder die Abschnitte seiner einzigen Seite, jeweils mit der Frage dazu', () => {
     const targets = (id: string, url: string) => targetsOf(NAV_AREAS.find((a) => a.id === id)!, url);
-    expect(targets('tax', '/meldung/neu').map((t) => [t.link, t.current])).toEqual([['/', false], ['/meldung/neu', true], ['/steuererklaerung', false]]);
+    expect(targets('tax', '/meldung/neu').map((t) => [t.link, t.current])).toEqual([['/steuer', false], ['/meldung/neu', true], ['/steuererklaerung', false]]);
     expect(targets('accounts', '/konten').map((t) => `${t.link}#${t.fragment}`)).toEqual(['/konten#hochladen', '/konten#konten', '/konten#bestand']);
-    for (const a of NAV_AREAS) expect(targets(a.id, '/').length).toBeGreaterThan(1);
+    for (const a of NAV_AREAS) {
+      expect(targets(a.id, '/').length).toBeGreaterThan(1);
+      for (const t of targets(a.id, '/')) expect(t.about, t.label).toMatch(/\?$/);
+    }
   });
 });

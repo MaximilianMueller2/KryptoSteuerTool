@@ -131,6 +131,7 @@ public sealed class MarketService(
         MarketIds.WhaleSupply, MarketIds.SmallSupply, HolderClasses.Count(10_000), HolderClasses.Count(1_000), HolderClasses.Count(1), HolderClasses.Count(0.1m), HolderClasses.Count(0.01m),
         MarketIds.Treasuries, MarketIds.Growth, MarketIds.Debt, MarketIds.Unemployment, MarketIds.RecessionRisk, MarketIds.Leading, MarketIds.Recession, MarketIds.Curve, MarketIds.Yield10,
         MarketIds.RealYield10, MarketIds.Dollar, MarketIds.Vix, MarketIds.Nasdaq100, MarketIds.FedAssets, MarketIds.Attention,
+        MarketIds.LargeCapEtf, MarketIds.EuropeEtf, MarketIds.GermanyEtf, MarketIds.EmergingEtf, MarketIds.GoldTrust, MarketIds.SilverTrust, MarketIds.GoodsTrust, MarketIds.Oil,
     ];
 
     /// <summary>Stößt fällige Abrufe an, ohne auf sie zu warten, und liefert den bisherigen Stand.</summary>
@@ -138,6 +139,13 @@ public sealed class MarketService(
     {
         if (sources.Any(s => IsDue(s.Id, s.MaxAge)) || IsDue(NewsId, NewsAge) || IsDue(MarketIds.Treasuries, TreasuryAge)) _ = refresher.Start();
         return await GetAsync(cancellationToken);
+    }
+
+    /// <summary>Nur die Lage je Markt, für die Startseite. Stößt fällige Abrufe ebenfalls an.</summary>
+    public async Task<WorldsView> GetWorldsAsync(CancellationToken cancellationToken)
+    {
+        var view = await RefreshAsync(cancellationToken);
+        return new(view.Worlds, view.Refreshing);
     }
 
     public async Task<MarketView> GetAsync(CancellationToken cancellationToken)
@@ -159,10 +167,13 @@ public sealed class MarketService(
         shown["m2-growth"] = ViewOf(MarketMath.YearOverYear(series[MarketIds.MoneySupply]));
         shown["net-liquidity"] = ViewOf(NetLiquidity(series));
         shown["btc-usd"] = ViewOf([.. btc.Closes.Select((c, i) => new SeriesPoint(data.Start.AddDays(i), Math.Round((decimal)c, 2)))]);
+        shown[MarketWorlds.OgIndex] = ViewOf(MarketWorlds.Chain(series[MarketIds.OgReturn]));
+        shown[MarketWorlds.AltIndex] = ViewOf(MarketWorlds.Chain(series[MarketIds.AltReturn]));
         shown["nasdaq-correlation"] = ViewOf(Correlation(data));
-        var view = new MarketView(Start, shown, MarketSignals.Build(data), MarketSignals.Phase(series[MarketIds.Leading]), state.Treasuries, state.News,
+        var signals = MarketSignals.Build(data);
+        var view = new MarketView(Start, shown, signals, MarketSignals.Phase(series[MarketIds.Leading]), state.Treasuries, state.News,
             [.. sources.Select(s => Status(s.Id, s.Provider, s.Website)), Status(NewsId, news.Provider, news.Website), Status(MarketIds.Treasuries, treasuries.Provider, treasuries.Website)], running || refresher.Running,
-            HolderClasses.Build(series), btc.Extremes, btc.Halvings);
+            HolderClasses.Build(series), btc.Extremes, btc.Halvings, MarketWorlds.Build(data, signals));
         state.Keep(view, version, clock.GetUtcNow());
         return view;
     }

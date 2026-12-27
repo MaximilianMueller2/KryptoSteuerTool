@@ -1,4 +1,4 @@
-import { HomePage } from './home-page';
+import { TaxOverview } from './tax-overview';
 import { el, flushOverview, setup, text } from '../../testing';
 import { FilingListItem, Overview, ProfileCard } from '../../core/api/models';
 
@@ -13,7 +13,7 @@ const person = (returns: ProfileCard['returns'] = []): ProfileCard => ({
 });
 
 async function open(overview: Partial<Overview>, filings: FilingListItem[], profiles: ProfileCard[]) {
-  const { http, create } = setup(HomePage);
+  const { http, create } = setup(TaxOverview);
   const fixture = create();
   flushOverview(http, overview);
   http.expectOne('/api/tax/filings').flush(filings);
@@ -24,7 +24,7 @@ async function open(overview: Partial<Overview>, filings: FilingListItem[], prof
 }
 const withData = { years: [last - 1, last], accounts: 1, transactions: 1234 };
 
-describe('HomePage', () => {
+describe('TaxOverview', () => {
   it('führt am Anfang zum Hochladen und zeigt keine leere Liste', async () => {
     const { fixture, step, href } = await open({}, [], []);
     expect(step('data').classList).toContain('next');

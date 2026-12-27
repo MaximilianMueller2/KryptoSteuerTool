@@ -1,27 +1,18 @@
+<ks-world-switch current="bitcoin" [worlds]="view()?.worlds ?? []" />
 <header class="page-head">
-  <h1 i18n="@@market.title">Marktlage</h1>
+  <h1 i18n="@@market.title">Bitcoin</h1>
   <p i18n="@@market.intro">Was hilft Bitcoin gerade, was bremst? Die übliche Lesart, keine Anlageempfehlung.</p>
 </header>
 
+<ks-market-status [view]="view()" [failed]="failed()" (retry)="refresh()" />
 @if (view(); as v) {
-  @if (v.refreshing) {
-    <div class="loading" role="status"><mat-progress-bar mode="indeterminate" /><p class="muted small" i18n="@@market.loading">Marktdaten werden geladen. Beim ersten Mal kommen viele Jahre zusammen, das dauert etwa eine Minute.</p></div>
-  }
-  @if (!v.refreshing) { <ks-fred-access [sources]="v.sources" (changed)="refresh()" /> }
-  @if (broken().length > 0) {
-    <div class="banner warn" role="status" data-testid="market-broken">
-      <mat-icon>cloud_off</mat-icon>
-      <span class="grow"><ng-container i18n="@@btc.broken">Gerade nicht erreichbar:</ng-container>&ngsp;{{ broken().join(', ') }}.&ngsp;<ng-container i18n="@@btc.stale">Du siehst dort den letzten gespeicherten Stand.</ng-container></span>
-      <button matButton (click)="refresh()" i18n="@@app.retry">Erneut versuchen</button>
-    </div>
-  }
   @if (ready()) {
     <section class="panel" data-testid="market-summary">
-      <h2 i18n="@@market.overview">Lage für Bitcoin</h2>
+      <h2 i18n="@@market.overview">Lage auf einen Blick</h2>
       <div class="glance">
         @if (score() !== null) {
           <div>
-            <ks-market-dial [score]="score()!" />
+            <ks-market-dial [score]="score()!" name="Lage für Bitcoin" />
             <ul class="drivers">
               @if (drivers().helps.length) { <li><mat-icon class="good" aria-hidden="true">arrow_upward</mat-icon><span><strong i18n="@@market.helps">Hilft:</strong>&ngsp;{{ drivers().helps.join(', ') }}</span></li> }
               @if (drivers().hurts.length) { <li><mat-icon class="bad" aria-hidden="true">arrow_downward</mat-icon><span><strong i18n="@@market.hurts">Bremst:</strong>&ngsp;{{ drivers().hurts.join(', ') }}</span></li> }
@@ -59,11 +50,6 @@
         }
       </section>
     }
-    @if (current() === NEWS.id) { <ks-social-feed /><ks-news-list [view]="v" /> }
-    <ks-next-page link="/markt/indikatoren" label="Indikatoren" i18n-label="@@next.indicators" about="Die bekannten Bitcoin-Charts und was sie gerade sagen" i18n-about="@@next.indicatorsAbout" />
-  } @else if (!v.refreshing) {
-    <div class="banner error" role="alert"><mat-icon>cloud_off</mat-icon><span class="grow" i18n="@@market.empty">Es gibt noch keine Marktdaten, und die Quellen sind gerade nicht erreichbar. Besteht eine Internetverbindung?</span><button matButton (click)="refresh()" i18n="@@app.retry">Erneut versuchen</button></div>
+    <ks-next-page link="/markt/indikatoren" label="Bitcoin-Indikatoren" i18n-label="@@next.indicators" about="Die bekannten Bitcoin-Charts und was sie gerade sagen" i18n-about="@@next.indicatorsAbout" />
   }
-} @else if (failed()) {
-  <div class="banner error" role="alert"><mat-icon>cloud_off</mat-icon><span class="grow" i18n="@@btc.failed">Die Daten konnten nicht geladen werden.</span><button matButton (click)="refresh()" i18n="@@app.retry">Erneut versuchen</button></div>
 }

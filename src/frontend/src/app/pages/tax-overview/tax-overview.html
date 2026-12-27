@@ -40,11 +40,3 @@
     }
   </div>
 }
-
-<h2 class="section" i18n="@@home.extras">Außerdem dabei</h2>
-<p class="muted" i18n="@@home.extrasLead">Nur zur Ansicht. Nichts davon fließt in deine Steuer ein.</p>
-<div class="extras">
-  @for (a of extras; track a.id) {
-    <a [routerLink]="a.tabs[0].path" [attr.data-testid]="'extra-' + a.id"><mat-icon aria-hidden="true">{{ a.icon }}</mat-icon><span><strong>{{ a.label }}</strong><span class="muted">{{ a.about }}</span></span></a>
-  }
-</div>

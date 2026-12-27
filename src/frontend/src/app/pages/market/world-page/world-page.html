@@ -1,0 +1,50 @@
+<ks-world-switch [current]="id" [worlds]="view()?.worlds ?? []" />
+<header class="page-head">
+  <h1>{{ def.title }}</h1>
+  <p>{{ def.what }} <ng-container i18n="@@world.noAdvice">Keine Anlageempfehlung.</ng-container></p>
+</header>
+
+<ks-market-status [view]="view()" [failed]="failed()" (retry)="refresh()" />
+@if (world(); as w) {
+  @if (w.score !== null) {
+    <section class="panel glance" data-testid="world-summary">
+      <ks-market-dial [score]="w.score" [name]="'Lage für ' + def.title" />
+      <div class="facts">
+        <p class="headline" data-testid="headline">{{ headline() }}</p>
+        @if (w.index; as i) {
+          <div class="changes">@for (c of changes(); track c.name) { <span><span class="muted small">{{ c.name }}</span><strong [class]="c.css">{{ c.value }}</strong></span> }</div>
+          <p class="muted small">{{ i.name }}: {{ i.note }}</p>
+        }
+        <ul class="drivers">
+          @if (drivers().helps.length) { <li><mat-icon class="good" aria-hidden="true">arrow_upward</mat-icon><span><strong i18n="@@market.helps">Hilft:</strong>&ngsp;{{ drivers().helps.join(', ') }}</span></li> }
+          @if (drivers().hurts.length) { <li><mat-icon class="bad" aria-hidden="true">arrow_downward</mat-icon><span><strong i18n="@@market.hurts">Bremst:</strong>&ngsp;{{ drivers().hurts.join(', ') }}</span></li> }
+        </ul>
+        @if (gaps(); as g) { <p class="muted small gaps" data-testid="world-gaps"><mat-icon aria-hidden="true">info</mat-icon><span i18n="@@world.gaps">Gerade ohne {{ g }}. Die Lage ist deshalb nur ein Teilbild.</span></p> }
+      </div>
+    </section>
+  } @else if (!view()!.refreshing) {
+    <p class="banner info" data-testid="world-missing"><mat-icon>hourglass_empty</mat-icon><span class="grow" i18n="@@world.missing">Zu diesem Markt fehlen gerade Daten. Sobald die Quellen wieder antworten, erscheint hier die Lage.</span></p>
+  }
+
+  @if (w.assets.length) {
+    <section class="panel">
+      <h2>{{ def.list }}</h2>
+      <p class="sub" i18n="@@world.listAbout">Die stärksten zuerst. Die Skala zeigt, wie weit der Kurs über (rechts) oder unter (links) dem Durchschnitt der letzten 200 Tage liegt.</p>
+      <ks-asset-list [assets]="w.assets" />
+    </section>
+  }
+  @if (w.signals.length || context().length) {
+    <section class="panel">
+      <h2 i18n="@@world.around">Was wirkt darauf?</h2>
+      <p class="sub" i18n="@@world.aroundAbout">Antippen erklärt, warum es wichtig ist.</p>
+      <ks-signal-list [signals]="w.signals" />
+      @if (context().length) {
+        <h3 i18n="@@world.context">Bitcoin oder Altcoins?</h3>
+        <p class="muted small" i18n="@@world.contextAbout">Nur zur Einordnung, geht nicht in die Lage ein.</p>
+        <ks-signal-list [signals]="context()" />
+      }
+    </section>
+  }
+  @if (chart(); as c) { <section class="panel"><ks-market-chart [view]="view()!" [def]="c" /></section> }
+  <ks-next-page [link]="next().path" [label]="next().title" [about]="next().about" />
+}

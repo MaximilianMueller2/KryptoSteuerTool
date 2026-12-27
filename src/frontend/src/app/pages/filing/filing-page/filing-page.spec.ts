@@ -85,7 +85,7 @@ describe('FilingPage', () => {
     flushOverview(http);
     await fixture.whenStable();
 
-    expect(navigate).toHaveBeenCalledWith(['/']);
+    expect(navigate).toHaveBeenCalledWith(['/steuer']);
     confirm.mockRestore();
   });
 });

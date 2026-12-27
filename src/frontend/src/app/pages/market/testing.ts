@@ -1,11 +1,24 @@
 import { AiAnalysis } from '../../core/api/ai-api';
 import { ChartPattern, ChartStudy, ChartSummary, ChartView, StudyRow, TurnZone } from '../../core/api/chart-api';
 import { AiBlend, ClearSignal, ForecastView, GrindView, ModelId, OutlookModel, PriceBox, ScenarioStep, ScenarioView } from '../../core/api/forecast-api';
-import { MarketSignal, MarketView } from '../../core/api/market-api';
+import { MarketAsset, MarketSignal, MarketView, MarketWorld } from '../../core/api/market-api';
 
 export const signalOf = (change: Partial<MarketSignal> = {}): MarketSignal => ({
   id: 'mvrv', area: 'valuation', name: 'MVRV', value: '1,05', scale: { position: 0.4, bad: '2,80', good: '1,20' }, reading: 'Der Kurs liegt nahe am Einstand.', tone: 1, why: 'Erklärung', evidence: { days: 90, upShare: 0.7, usualShare: 0.6, episodes: 9, stable: true }, ...change,
 });
+
+export const assetOf = (change: Partial<MarketAsset> = {}): MarketAsset => ({
+  id: 'gold', name: 'Gold', note: 'Fonds mit Goldbarren', symbol: null, series: 'iau-nav', day: '2026-12-26', month: 5.1, quarter: -14.5, year: -18.9, average: -11, tone: -1, scale: { position: -1, bad: '−2,0 %', good: '+2,0 %' }, spark: [100, 90, 80], ...change,
+});
+const worldSignal = (id: string, position: number, name: string) => signalOf({ id, area: 'og', name, tone: Math.sign(position) as -1 | 0 | 1, scale: { position, bad: '1', good: '2' }, evidence: null });
+/** Bitcoin gemischt, OG-Coins fallen, Altcoins ohne Daten, Aktien steigen, Rohstoffe fallen. */
+export const worldsOf = (): MarketWorld[] => [
+  { id: 'bitcoin', score: 0.05, index: assetOf({ id: 'bitcoin', name: 'Bitcoin', symbol: 'BTC', series: 'btc-usd', month: -16.7, tone: -1 }), assets: [], signals: [] },
+  { id: 'og', score: -0.9, index: assetOf({ id: 'og', name: 'OG-Coins', series: 'og-index', month: -7.2 }), assets: [assetOf({ id: 'eth', name: 'Ethereum', symbol: 'ETH', series: null }), assetOf({ id: 'xrp', name: 'XRP', symbol: 'XRP', series: null, average: 3, tone: 0 })], signals: [worldSignal('ahead', -0.3, 'Vorsprung vor Bitcoin'), worldSignal('parked', -1, 'Geparktes Geld')] },
+  { id: 'alts', score: null, index: null, assets: [], signals: [] },
+  { id: 'stocks', score: 0.6, index: assetOf({ id: 'world', name: 'Aktien weltweit', series: 'urth-nav', month: 2.7, average: 4, tone: 1 }), assets: [assetOf({ id: 'world', name: 'Aktien weltweit', series: 'urth-nav', month: 2.7, average: 4, tone: 1 })], signals: [] },
+  { id: 'commodities', score: -0.4, index: assetOf({ id: 'goods', name: 'Rohstoffe gesamt', series: 'gsg-nav', month: -1.2 }), assets: [assetOf(), assetOf({ id: 'goods', name: 'Rohstoffe gesamt', series: 'gsg-nav', month: -1.2 })], signals: [] },
+];
 
 /** Kleiner, vollständiger Stand für Tests. */
 export const marketView = (change: Partial<MarketView> = {}): MarketView => ({
@@ -22,6 +35,7 @@ export const marketView = (change: Partial<MarketView> = {}): MarketView => ({
   ],
   extremes: [{ day: '2025-10-06', isTop: true }],
   halvings: ['2020-05-11', '2024-04-20'],
+  worlds: worldsOf(),
   ...change,
 });
 

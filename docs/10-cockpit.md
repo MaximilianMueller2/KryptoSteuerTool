@@ -1,6 +1,6 @@
-# 10 – Cockpit
+# 10 – Vermögen (im Code: Cockpit)
 
-Alle Besitztümer an einer Stelle (Reiter „Cockpit“, `/cockpit`). **Reine Anzeige**: Nichts davon geht in die Steuerberechnung ein, und eigene Einträge ändern weder Buchungen noch Kurse der Steuer.
+Alle Besitztümer an einer Stelle (Bereich „Vermögen“, `/cockpit`). **Reine Anzeige**: Nichts davon geht in die Steuerberechnung ein, und eigene Einträge ändern weder Buchungen noch Kurse der Steuer.
 
 ## Woher die Werte kommen
 
