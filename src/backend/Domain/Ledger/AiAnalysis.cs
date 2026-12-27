@@ -23,3 +23,28 @@ public sealed class AiAnalysis
     /// <summary>Verbrauch laut Preisliste in USD; <c>null</c>, wenn der Preis nicht bekannt ist.</summary>
     public required decimal? CostUsd { get; init; }
 }
+
+/// <summary>Wann die App von selbst eine neue Analyse startet. Jede kann beim Anbieter Geld kosten.</summary>
+public enum AiRenewal
+{
+    /// <summary>Nur auf Knopfdruck.</summary>
+    Off,
+    /// <summary>Beim Öffnen der Prognose, wenn die letzte nicht mehr zählt.</summary>
+    Stale,
+    /// <summary>Beim Öffnen der Prognose, höchstens einmal am Tag.</summary>
+    Daily,
+}
+
+/// <summary>Eine Zeile mit den Einstellungen für die KI in der Prognose.</summary>
+public sealed class AiSettings
+{
+    public int Id { get; init; } = 1;
+    public required AiRenewal Renewal { get; set; }
+    public required string Provider { get; set; }
+    /// <summary>Leer: das empfohlene Modell des Anbieters.</summary>
+    public string? Model { get; set; }
+    /// <summary>Beiträge von X mitgeben.</summary>
+    public required bool Posts { get; set; }
+    /// <summary>Letzter Versuch, von selbst zu erneuern.</summary>
+    public DateTimeOffset? TriedAtUtc { get; set; }
+}

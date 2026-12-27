@@ -3,6 +3,8 @@
 pre { max-height: 360px; overflow: auto; margin: 0; padding: 16px; border-radius: 12px; background: var(--mat-sys-surface-container-high); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 details { margin-top: 12px; }
 details p, h3 + p { max-width: 80ch; }
+.renewal { margin-top: 16px; }
+.renewal mat-form-field { flex: 0 1 300px; }
 .remove { margin: 8px 0 0 -12px; }
 .row .grow { flex: 1 1 260px; }
 .latest { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--mat-sys-outline-variant); }

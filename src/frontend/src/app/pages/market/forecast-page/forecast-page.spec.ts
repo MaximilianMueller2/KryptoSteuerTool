@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { forecastView, marketView, signalOf, waveOf } from '../testing';
+import { blendOf, forecastView, marketView, signalOf, waveOf } from '../testing';
 import { ForecastPage } from './forecast-page';
 
 describe('ForecastPage', () => {
@@ -58,6 +58,23 @@ describe('ForecastPage', () => {
     (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="model-cycle"] button')!.click();
     fixture.detectChanges();
     expect(at('ranges')).toContain('66,70 $ bis 600 $');
+  });
+
+  it('rechnet mit der KI, solange ihre Analyse aktuell ist, und lässt die Wahl', () => {
+    show(forecastView({ ai: blendOf() }));
+    expect(at('ai-status')).toMatch(/KI-Korrektur eingerechnet vom 20\.01\., \d\d:00, Gewicht 42 %\. Sie zählt bis 26\.01\. \(Fed-Sitzung\)\./);
+    expect(at('ranges')).toContain('80,00 $ bis 500 $');
+    expect(at('driver-ai')).toContain('AI Correction');
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="model-mix"] button')!.click();
+    fixture.detectChanges();
+    expect(at('ranges')).toContain('100 $ bis 400 $');
+  });
+
+  it('verlässt sich bei einer überholten Analyse auf die Rechnung der App und nennt den Grund', () => {
+    show(forecastView({ ai: blendOf({ state: 'Event', weight: 0, model: null }) }));
+    expect(at('ai-status')).toContain('zählt nicht mehr. Ein wichtiger Termin ist seitdem vorbei: Fed-Sitzung. Die Prognose beruht nur auf Kursen und Indikatoren.');
+    expect(at('model-ai')).toBeUndefined();
+    expect(at('ranges')).toContain('100 $ bis 400 $');
   });
 
   it('nennt nur günstige Kurse als Kaufzone, mit Chance, früherem Ergebnis und Abstand', () => {

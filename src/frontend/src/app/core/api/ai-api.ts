@@ -60,8 +60,10 @@ export interface AiAnalysis {
 }
 /** Bilanz über alle abgelaufenen Spannen eines Anbieters, neben der Rechnung der App; Fehler als Anteil. */
 export interface AiRecord { provider: AiProviderId; checks: number; aiInside: number; appInside: number; aiError: number; appError: number }
+/** Von selbst erneuern: nie, wenn die letzte Analyse überholt ist, oder täglich; jeweils nur beim Öffnen der Prognose. */
+export type AiRenewal = 'Off' | 'Stale' | 'Daily';
 /** `posts`: So viele Beiträge von X könnten mitgehen; `null`, wenn X nicht verbunden ist. */
-export interface AiView { providers: AiProvider[]; posts: number | null; running: boolean; error: string | null; analyses: AiAnalysis[]; records: AiRecord[] }
+export interface AiView { providers: AiProvider[]; posts: number | null; running: boolean; error: string | null; analyses: AiAnalysis[]; records: AiRecord[]; renewal: AiRenewal }
 export interface AiInput { instructions: string; input: string }
 
 @Injectable({ providedIn: 'root' })
@@ -93,6 +95,15 @@ export class AiApi {
   /** `model` ist leer für das empfohlene. */
   start(provider: AiProviderId, model: string, posts: boolean): Observable<unknown> {
     return this.http.post('/api/ai/analyses', { provider, model, posts });
+  }
+
+  saveRenewal(renewal: AiRenewal, provider: AiProviderId, model: string, posts: boolean): Observable<unknown> {
+    return this.http.put('/api/ai/renewal', { renewal, provider, model, posts });
+  }
+
+  /** Startet eine Analyse, falls die Einstellung es erlaubt und eine fällig ist. */
+  renew(): Observable<{ started: boolean }> {
+    return this.http.post<{ started: boolean }>('/api/ai/renew', null);
   }
 
   remove(id: string): Observable<unknown> {

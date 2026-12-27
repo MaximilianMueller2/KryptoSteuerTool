@@ -330,6 +330,17 @@ internal sealed class AiAnalysisConfiguration : IEntityTypeConfiguration<AiAnaly
     }
 }
 
+internal sealed class AiSettingsConfiguration : IEntityTypeConfiguration<AiSettings>
+{
+    public void Configure(EntityTypeBuilder<AiSettings> b)
+    {
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Renewal).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Provider).HasMaxLength(20);
+        b.Property(x => x.Model).HasMaxLength(100);
+    }
+}
+
 internal sealed class SocialAccountConfiguration : IEntityTypeConfiguration<SocialAccount>
 {
     public void Configure(EntityTypeBuilder<SocialAccount> b)

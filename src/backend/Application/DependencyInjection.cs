@@ -38,6 +38,7 @@ public static class DependencyInjection
         services.AddSingleton<Social.SocialGate>();
         services.AddScoped<Social.SocialService>();
         services.AddSingleton<Ai.AiRunner>();
+        services.AddSingleton<Ai.AiBlendCache>();
         services.AddScoped<Ai.AiService>();
         services.AddSingleton<Market.MarketState>();
         services.AddSingleton<Market.MarketRefresher>();
