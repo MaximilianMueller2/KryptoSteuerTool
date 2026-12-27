@@ -1,0 +1,45 @@
+import { Component, computed, input } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
+import { ForecastView, OutlookModel } from '../../../core/api/forecast-api';
+import { formatNumber } from '../../../core/charts/scales';
+import { Segments } from '../../../core/charts/segments/segments';
+import { chance, longChance, move, roughUsd } from '../forecast-readings';
+
+const GOOD = 'var(--ks-high)';
+const BAD = 'var(--ks-low)';
+
+interface Tile { view: string; title: string; value: string; about: string; bar?: number; rows?: { name: string; on: number; all: number; color: string }[] }
+
+/** Die wichtigsten Antworten der Prognose als Kacheln; jede führt zu ihrer Ansicht. */
+@Component({
+  selector: 'ks-forecast-glance',
+  imports: [MatIconModule, RouterLink, Segments],
+  templateUrl: './forecast-glance.html',
+  styleUrl: './forecast-glance.scss',
+})
+export class ForecastGlance {
+  readonly view = input.required<ForecastView>();
+  readonly model = input.required<OutlookModel>();
+
+  protected readonly tiles = computed<Tile[]>(() => {
+    const { outlook, signals, buy, coin } = this.view();
+    const year = this.model().horizons.find((h) => h.days === 365);
+    const count = (kind: string) => (signals?.signals ?? []).filter((s) => s.kind === kind);
+    const tiles: (Tile | null | undefined | false)[] = [
+      year && { view: 'spannen', title: 'In einem Jahr', value: longChance(year.upShare), about: `Chance auf mehr als heute, Mitte ${roughUsd(this.model().bands.p50[365])}`, bar: year.upShare },
+      outlook.cycle && { view: 'zyklus', title: `${outlook.cycle.current.isTop ? 'Hoch' : 'Tief'} dieses Zyklus`, value: roughUsd(outlook.cycle.current.price), about: `${chance(outlook.cycle.current.holds.mix)} Chance, dass es hält`, bar: outlook.cycle.current.holds.mix },
+      !!signals && {
+        view: 'signale', title: 'Signale', value: '', about: '',
+        rows: [['Bottom', 'Boden', GOOD], ['Top', 'Top', BAD]].map(([kind, name, color]) => ({ name, color, all: count(kind).length, on: count(kind).filter((s) => s.active).length })),
+      },
+      typeof outlook.beta === 'number' && { view: 'gruende', title: 'Folgt Bitcoin', value: `× ${formatNumber(outlook.beta, 1)}`, about: `Steigt Bitcoin um 10 %, bewegt sich ${coin.name} meist um ${formatNumber(outlook.beta * 10)} %` },
+      !!buy && (buy.trust === 'None'
+        ? { view: 'kaufen', title: 'Kaufzone', value: 'keine verlässliche', about: 'Günstige Kurse fielen früher weiter' }
+        : buy.zone >= 0
+          ? { view: 'kaufen', title: 'Kaufzone', value: `Zone ${buy.zone + 1} von ${buy.zones.length}`, about: 'Der Kurs ist gerade selten günstig' }
+          : { view: 'kaufen', title: 'Nächste Kaufzone', value: `ab ${roughUsd(buy.zones[0].to)}`, about: `${move(buy.zones[0].to, outlook.price)} bis dahin` }),
+    ];
+    return tiles.filter((t) => !!t);
+  });
+}

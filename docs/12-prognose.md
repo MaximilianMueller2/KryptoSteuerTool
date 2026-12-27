@@ -1,6 +1,6 @@
 # 12 – Prognose (Bereich „Markt“, Reiter „Prognose“)
 
-Was hält die Vergangenheit für wahrscheinlich, und wie oft lag jede Methode bisher richtig? Grundlage sind die Tagesschlusskurse der Indikatoren (`docs/09-bitcoin.md`), für „Boden oder Top?“ zusätzlich Kerzen von Binance.
+Was hält die Vergangenheit für wahrscheinlich, und wie oft lag jede Methode bisher richtig? Grundlage sind die Tagesschlusskurse der Indikatoren (`docs/09-bitcoin.md`), für „Was zeigt der Kerzenchart?“ zusätzlich Kerzen von Binance.
 **Nichts davon geht in die Steuer ein**, und nichts ist eine Anlageempfehlung.
 
 `GET /api/forecast/{Kürzel}` liefert alles zusammen (`ForecastService`), `GET /api/forecast/coins` die wählbaren Coins; ohne mehr als vier Jahre Kurse kommt 204. Neu gerechnet wird nur, wenn sich die Kursreihe geändert hat.
@@ -9,22 +9,29 @@ Was hält die Vergangenheit für wahrscheinlich, und wie oft lag jede Methode bi
 
 Oben stehen der Coin und die Ansichten, darunter immer nur eine davon (`?ansicht=` in der Adresse, `core/navigation/current-view.ts`). Ansichten ohne Inhalt für einen Coin fehlen.
 
+Jede Ansicht zeigt zuerst Bilder und Zahlen. Erklärungen, Grenzen und Bilanzen stehen darunter zum Aufklappen, auch je Signal, Kaufzone, Einfluss und Muster.
+
 **Überblick**
 
+- **Kacheln** (`forecast-glance`): Chance auf einen höheren Kurs in einem Jahr, Hoch oder Tief dieses Zyklus, Signale, nächste Kaufzone; bei anderen Coins, wie stark sie Bitcoin folgen. Jede führt zu ihrer Ansicht.
+- **Wohin könnte es laufen?** (`wave-scenarios`): Primär- und Sekundärszenario als Pfeile mit Kursbereich, Zeitraum und Chance, für Wochen, Monate und Jahre.
+
+**Zyklus** (nur Bitcoin)
+
 - **Drei Karten:** Tief (oder Hoch) dieses Zyklus mit der Chance, dass es das schon war, das nächste Hoch, das Tief danach. Jeweils mit Zeitraum und Spanne.
-- **Wann kaufen, wann verkaufen?** Wochenkerzen mit Kaufbereichen am Tief und Verkaufsbereichen am Hoch des Zyklus, dazu dessen Phasen (nur Bitcoin).
-- **Schaubild** ab 2017 bis über das übernächste Tief hinaus, mit Hochs, Tiefs und Halvings.
+- **Wann kaufen, wann verkaufen?** Wochenkerzen mit Kaufbereichen am Tief und Verkaufsbereichen am Hoch des Zyklus, dazu dessen Phasen.
 
 **Kursspannen**
 
-- **Wo könnte der Kurs stehen?** Balken für 1, 2, 3, 6 und 9 Monate und 1 Jahr, auf Wunsch bis 4 Jahre, dazu die Chance auf einen höheren Kurs. Zuerst steht der Bereich mit 50 %, darunter der weite mit 80 %. Chancen über 95 % nennt die Seite nur „über 95 %“, denn mehr Gewissheit geben vier Zyklen nicht her.
+- **Wo könnte der Kurs stehen?** Balken für 1, 2, 3, 6 und 9 Monate und 1 Jahr, auf Wunsch bis 4 Jahre, dazu die Chance auf einen höheren Kurs. „Alle Werte“ öffnet die Tabelle. Chancen über 95 % nennt die Seite nur „über 95 %“, denn mehr Gewissheit geben vier Zyklen nicht her.
+- **Wie weit kann der Kurs laufen?** Schaubild ab 2017 bis über das übernächste Tief hinaus, mit Hochs, Tiefs und Halvings.
 - **Welche Kurse werden erreicht?** Chance je rundem Kurs und Zeitraum.
 - **Hat das früher gestimmt?**
 
-**Signale** (nur Bitcoin)
+**Signale**
 
-- **Boden oder Top des Zyklus?** Welche klaren Signale gerade anliegen und was früher ein Jahr danach geschah. Der Überblick nennt den Stand in einer Zeile.
-- **Fließt Geld in Altcoins?** Stand und Bilanz der Altcoin Rotation.
+- **Boden oder Top des Zyklus?** (nur Bitcoin) Welche klaren Signale gerade anliegen und was früher ein Jahr danach geschah, dazu die Altcoin Rotation.
+- **Was zeigt der Kerzenchart?** Trend, Anzeichen, Support und Resistance je Zeitebene und laufende Muster.
 
 **Kaufzonen**
 
@@ -36,18 +43,14 @@ Oben stehen der Coin und die Ansichten, darunter immer nur eine davon (`?ansicht
 - **Was schiebt den Kurs?** Wirkung jedes Einflusses auf die Mitte nach einem Jahr und nach drei Monaten, auf Wunsch die einzelnen Kennzahlen in ähnlicher Lage (`docs/11-markt.md`).
 - **Prognose mit KI prüfen** (`docs/13-ki-analyse.md`).
 
-**Charttechnik**
-
-- **Boden oder Top?** und Elliott-Wellen.
-
-**Rechnung wählen** („Mit KI“, solange eine Analyse aktuell ist, sonst „Beides“ als Vorgabe, „Nur Zyklus“, „Ohne Zyklus“) steht bei Überblick, Kursspannen und Einflüsse & KI. Die Wahl gilt für alle Ansichten.
+**Rechnung wählen** („Mit KI“, solange eine Analyse aktuell ist, sonst „Beides“ als Vorgabe, „Nur Zyklus“, „Ohne Zyklus“) steht bei Kursspannen und Einflüsse & KI. Die Wahl gilt für alle Ansichten außer den Szenarien; sie nutzen immer „Beides“.
 
 ## Coins
 
 Zur Wahl stehen die Coins der Chartanalyse mit mehr als vier Jahren Kursen, also alle außer SUI und PEPE. Bitcoin nutzt die Reihen der Indikatoren. Für die übrigen lädt `ForecastService` Tageskurse von Coin Metrics
 (höchstens alle drei Stunden, gespeichert als `usd-day:{Kürzel}`) und die letzten Tage von Binance (höchstens alle zwei Minuten). Fällt eine Quelle aus, gilt der gespeicherte Stand.
 
-Der Vierjahreszyklus gehört zu Bitcoin, deshalb rechnen andere Coins nur ohne ihn. KI-Prüfung und einzelne Marktkennzahlen gibt es ebenfalls nur für Bitcoin.
+Andere Coins haben zwei Rechnungen: **„Mit Bitcoin“** (Vorgabe, `BitcoinLead`) und „Ohne Zyklus“. KI-Prüfung und einzelne Marktkennzahlen gibt es ebenfalls nur für Bitcoin.
 
 ## Kursspannen (`PriceOutlook`)
 
@@ -61,7 +64,9 @@ Der Vierjahreszyklus gehört zu Bitcoin, deshalb rechnen andere Coins nur ohne i
   - Streuung: aus den bisherigen Abweichungen, mindestens 0,15 (Verhältnis) und 30 Tage, mit breiten Rändern (Student-t), weil es nur wenige Zyklen gibt.
   - Ist das Zeitfenster vorbei oder die erwartete Größe erreicht, gilt der bisher äußerste Kurs als Wendepunkt; sonst kann er noch über- oder unterboten werden.
 - **Beides (`mix`):** je zur Hälfte Verläufe aus beiden Rechnungen, dazu der Abstand zum Halving als Einfluss. Zwei verschiedene Rechnungen zusammen streuen zu breit (90 bis 99 % der früheren Kurse lagen im 80-%-Bereich), deshalb ist die Mischung
-  ab 30 Tagen um ein Fünftel enger gezogen.
+  ab 30 Tagen um ein Fünftel enger gezogen, ab neun Monaten um gut ein Drittel (`MixWidths`).
+- **Mit Bitcoin (`lead`, `BitcoinLead`, andere Coins):** Die Verläufe folgen denen von Bitcoin aus „Beides“, so stark wie der Coin in den vier Jahren davor in Wochenrenditen mitging. Dazu kommen Blöcke seiner eigenen Schwankung,
+  ohne eigenen Trend, denn der frühere setzte sich im Rückblick nicht fort. Ab 30 Tagen ist auch diese Spanne um ein Fünftel enger.
 - „Schon das Tief“ heißt: Der bisher tiefste Tagesschluss wird ein Jahr lang nicht unterboten. „Erreicht“ zählt Verläufe, die einen Kurs an mindestens einem Tagesschluss berühren.
 
 ### Rückrechnung (Stand 27.12.2026)
@@ -70,20 +75,34 @@ Jeweils nur mit den damals bekannten Kursen.
 
 | Zeitraum | im 80-%-Bereich, Beides | im 80-%-Bereich, ohne Zyklus |
 |---|---|---|
-| 1 Monat | 80 % | 81 % |
+| 1 Monat | 80 % | 82 % |
 | 2 Monate | 81 % | 81 % |
-| 3 Monate | 84 % | 80 % |
-| 6 Monate | 87 % | 80 % |
-| 9 Monate | 93 % | 79 % |
-| 1 Jahr | 91 % | 79 % |
-| 2 Jahre | 95 % | 90 % |
+| 3 Monate | 84 % | 81 % |
+| 6 Monate | 83 % | 81 % |
+| 9 Monate | 86 % | 81 % |
+| 1 Jahr | 88 % | 80 % |
+| 2 Jahre | 91 % | 90 % |
 
-Ab sechs Monaten sind die Spannen der Mischung also eher zu breit als zu eng. Verglichen wird sie über den mittleren Fehler der Spannen (Quantilsverlust, logarithmisch, kleiner ist besser) an denselben Tagen seit 17.01.2018:
+Ab neun Monaten sind die Spannen der Mischung also weiter eher zu breit als zu eng. Verglichen wird sie über den mittleren Fehler der Spannen (Quantilsverlust, logarithmisch, kleiner ist besser) an denselben Tagen seit 17.01.2018:
 
 | Zeitraum | Beides | Nur Zyklus | Ohne Zyklus | nur Schwankung, ohne Einflüsse | zum Vergleich: Beides bis 26.12.2026 |
 |---|---|---|---|---|---|
-| 1 Jahr | 0,127 | 0,188 | 0,183 | 0,197 | 0,167 |
-| 2 Jahre | 0,155 | 0,243 | 0,203 | 0,250 | 0,214 |
+| 1 Jahr | 0,122 | 0,188 | 0,181 | 0,197 | 0,167 |
+| 2 Jahre | 0,150 | 0,243 | 0,203 | 0,250 | 0,214 |
+
+Auch „höher als heute“ wurde geprüft (Bitcoin, alle 20 Tage): Nannte die Rechnung auf ein Jahr 90 % oder mehr, stand der Kurs in 94 % von 53 Fällen höher, bei unter 30 % nie (36 Fälle). Auf 30 Tage ist sie kaum besser als ein Münzwurf. Die Fälle überlappen stark und stammen aus wenigen Zyklen.
+
+**Andere Coins** (18 Coins, Fehler von „Mit Bitcoin“ gegenüber „Ohne Zyklus“):
+
+| Zeitraum | Fehler | bis 2022 | seit 2023 | im 80-%-Bereich |
+|---|---|---|---|---|
+| 1 Monat | −5 % | −7 % | −3 % | 83 % |
+| 3 Monate | −8 % | −11 % | −5 % | 85 % |
+| 6 Monate | −16 % | −20 % | −12 % | 87 % |
+| 1 Jahr | −17 % | −16 % | −18 % | 90 % |
+| 2 Jahre | −14 % | −12 % | −18 % | 91 % |
+
+Bei TRX brachte es nichts, bei UNI, NEAR, DOT und ETH war es auf lange Sicht teils schlechter. Die Chance auf einen höheren Kurs in 30 Tagen war auch hier nicht besser als ein Münzwurf.
 
 Die Zyklus-Regel für sich, jeweils aus Sicht vor dem Wendepunkt:
 
@@ -237,8 +256,8 @@ Rückrechnung für Bitcoin (Stand 27.12.2026, Realized Price 49.400 $):
 
 | Zone | ein Jahr später höher | Mitte | Phasen |
 |---|---|---|---|
-| 41.400 bis 45.300 $ | immer | +103 % | 4 |
-| 39.300 bis 41.400 $ | immer | +124 % | 3 |
+| 41.400 – 45.300 $ | immer | +103 % | 4 |
+| 39.300 – 41.400 $ | immer | +124 % | 3 |
 | unter 39.300 $ | immer | +99 % | 3 |
 | beliebiger Tag | 66 % | +58 % | |
 
@@ -252,25 +271,37 @@ ihre Kurse je nach Zeitraum in 36 bis 41, 19 bis 27 und 3 bis 9 % der Fälle err
 
 **Einordnung:** Es gab nur wenige Bärenmärkte, und untersucht sind nur Coins, die es heute noch gibt; das lässt Käufe in Schwächephasen besser aussehen, als sie waren. Eine Garantie oder Anlageempfehlung ist das nicht.
 
-## Elliott-Wellen (`ElliottWaves`, `ZigZag`)
+## Szenarien (`WaveScenarios`, `ZigZag`)
 
-Von Hand gezählt sieht jeder etwas anderes. Deshalb gelten feste Regeln:
+„Wohin könnte es laufen?“ setzt die Elliott-Zählung in die Zukunft fort. **Die Kurse kommen von Elliott, die Chancen und Zeiträume aus den 3.000 Verläufen der Prognose.**
 
-1. `ZigZag` zerlegt den Kurs in Wendepunkte, mit Bewegungen ab 10, 15, 20 und 30 %. Ein Wendepunkt zählt erst ab dem Tag, an dem die Gegenbewegung groß genug war.
-2. Welle 2 läuft nicht hinter den Beginn von Welle 1 zurück, Welle 3 ist nicht die kürzeste, Welle 4 überschneidet Welle 1 nicht. Gemessen wird auf logarithmischer Skala.
+1. **Zählen:** `ZigZag` zerlegt den Kurs in Wendepunkte. Die kleinste gezählte Bewegung richtet sich nach der Schwankung des Coins: 3, 6 und 12 übliche Tagesschwankungen für Wochen (120 Tage), Monate (1 Jahr) und Jahre (4 Jahre).
+   Es gelten die üblichen Regeln: Welle 2 läuft nicht hinter den Beginn von Welle 1 zurück, Welle 3 ist nicht die kürzeste, Welle 4 überschneidet Welle 1 nicht.
+2. **Auswählen:** Von mehreren möglichen Zählungen gilt die mit den meisten abgeschlossenen Wellen, bei der höchstens 35 % der Verläufe bis zum Ende des Zeitraums unentschieden bleiben.
+3. **Fortsetzen** in vier Wegen, die sich ausschließen: Die Zählung läuft weiter (`Count`), der Kurs dreht (`Turn`), er läuft ohne Gegenbewegung weiter (`Straight`), oder die Zählung ist falsch (`Broken`). Zielbereiche folgen aus Fibonacci-Verhältnissen auf logarithmischer Skala.
+4. **Auszählen:** Die Chance ist der Anteil der Verläufe, die genau diesen Weg nehmen. Der Zeitraum nennt, wann die mittlere Hälfte davon ankam. „Hinfällig“ ist ein Szenario hinter dem Beginn der Welle.
 
-| Lage | Bedingung | Ziel | Grenze |
+Das häufigste Szenario ist das Primärszenario, dann folgen Sekundär und Alternative. Unter 5 % zählt es zu „Offen“. Folgeschritte unter 10 % zeigt nur die Karte.
+
+**Rückrechnung** (27.12.2026, 19 Coins, alle 40 Tage, nur mit damals bekannten Kursen, Primärszenario):
+
+| | Fälle | genannt | eingetreten |
 |---|---|---|---|
-| Welle 3 | Welle 2 gibt 38,2 bis 78,6 % von Welle 1 ab | Länge von Welle 1 ab dem Ende von Welle 2 | Beginn von Welle 1 |
-| Welle 5 | Wellen 1 bis 4 regelgerecht | Ende von Welle 3 | Ende von Welle 1 |
-| Gegenbewegung | fünf Wellen abgeschlossen | 38,2 % der gesamten Bewegung | Ende von Welle 5 |
+| Wochen | 781 | 64 % | 62 % |
+| Monate | 684 | 66 % | 66 % |
+| Monate, genannt 80 bis 90 % | 109 | 85 % | 85 % |
+| Monate, genannt 50 bis 60 % | 144 | 55 % | 53 % |
+| Monate, bis 2022 | | 69 % | 65 % |
+| Monate, seit 2023 | | 65 % | 66 % |
+| Bitcoin, Monate | 70 | 73 % | 81 % |
+| Bitcoin, Wochen | 75 | 67 % | 63 % |
 
-Gezeigt werden nur Zählungen, die am letzten Wendepunkt enden und weder Ziel noch Grenze erreicht haben. Die Trefferquote zählt alle abgeschlossenen gleichartigen Lagen seit 2013, auf- und abwärts zusammen.
-„Bei reinem Zufall“ folgt aus den Abständen zu Ziel und Grenze: Ein Ziel in der Nähe wird auch ohne jede Regel oft zuerst erreicht. Weil vier Größen und drei Lagen geprüft werden, kann eine gute Quote Zufall sein.
+Im Schnitt stimmen die Chancen also. Bei einzelnen Coins weichen sie ab, zum Beispiel XRP in Wochen (genannt 63, eingetreten 48 %) und BNB in Monaten (64 zu 49 %). Für Jahre gibt es zu wenige Fälle. Die Fälle überlappen, und die Auswahl der Zählung wurde an
+derselben Geschichte festgelegt. Dass Elliott-Wellen selbst etwas vorhersagen, ist damit nicht belegt.
 
 ## Boden oder Top, Chartmuster
 
-„Boden oder Top?“ zeigt für Kerzen zu 1 Stunde, 4 Stunden, 1 Tag und 1 Woche den Trend, mögliche Boden- und Top-Zonen und laufende Muster (`ChartOutlook`, `GET /api/charts/BTC`). Regeln und Rückrechnung stehen in
+„Was zeigt der Kerzenchart?“ zeigt für Kerzen zu 1 Stunde, 4 Stunden, 1 Tag und 1 Woche den Trend, mögliche Boden- und Top-Zonen und laufende Muster (`ChartOutlook`, `GET /api/charts/{Kürzel}`). Regeln und Rückrechnung stehen in
 [14-chartanalyse.md](14-chartanalyse.md). Die Kursspannen verschiebt das nicht, weil sich für fast kein Muster ein Vorteil gegenüber dem Zufall belegen ließ.
 
 ## Grenzen

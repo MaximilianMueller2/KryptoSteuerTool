@@ -1,6 +1,6 @@
 import { AiAnalysis } from '../../core/api/ai-api';
 import { ChartPattern, ChartStudy, ChartSummary, ChartView, StudyRow, TurnZone } from '../../core/api/chart-api';
-import { AiBlend, ClearSignal, ForecastView, ModelId, OutlookModel, PriceBox, WaveCount } from '../../core/api/forecast-api';
+import { AiBlend, ClearSignal, ForecastView, ModelId, OutlookModel, PriceBox, ScenarioStep, ScenarioView } from '../../core/api/forecast-api';
 import { MarketSignal, MarketView } from '../../core/api/market-api';
 
 export const signalOf = (change: Partial<MarketSignal> = {}): MarketSignal => ({
@@ -25,9 +25,14 @@ export const marketView = (change: Partial<MarketView> = {}): MarketView => ({
   ...change,
 });
 
-export const waveOf = (change: Partial<WaveCount> = {}): WaveCount => ({
-  swing: 0.2, setup: 'Third', up: true, target: 280, limit: 100, hits: 17, cases: 20, chance: 0.62,
-  points: [{ day: '2023-01-10', price: 100, isTop: false, label: '0' }, { day: '2023-02-10', price: 200, isTop: true, label: '1' }, { day: '2023-03-10', price: 140, isTop: false, label: '2' }], ...change,
+const stepOf = (up: boolean, from: number, to: number, chance: number, label = '3'): ScenarioStep => ({ label, up, from, to, chance, early: '2024-03-01', middle: '2024-04-01', late: '2024-06-01' });
+export const scenarioOf = (change: Partial<ScenarioView> = {}): ScenarioView => ({
+  id: 'months', days: 365, swing: 0.2, running: '3', up: true, open: 0.1, record: { cases: 70, named: 0.66, happened: 0.63 },
+  points: [{ day: '2023-01-10', price: 100, isTop: false, label: '0' }, { day: '2023-02-10', price: 200, isTop: true, label: '1' }, { day: '2023-03-10', price: 140, isTop: false, label: '2' }],
+  scenarios: [
+    { kind: 'Count', chance: 0.62, limit: 140, steps: [stepOf(true, 240, 300, 0.62), { ...stepOf(false, 220, 200, 0.4, '4'), early: '2024-06-01', middle: '2024-07-01', late: '2024-08-01' }] },
+    { kind: 'Broken', chance: 0.28, limit: 240, steps: [stepOf(false, 140, 120, 0.28, '')] },
+  ], ...change,
 });
 
 /** Zwei Zeiträume reichen, um die Zuordnung zu prüfen. */
@@ -68,6 +73,7 @@ export const forecastView = (change: Partial<ForecastView> = {}): ForecastView =
       checks: [{ isTop: true, day: '2023-06-08', expected: 480, actual: 500, open: false }, { isTop: false, day: '2024-01-05', expected: 130, actual: 150, open: true }],
     },
     comparison: { from: '2018-01-17', days: [365, 730], mix: [0.17, 0.21], cycle: [0.19, 0.24], walk: [0.2, 0.25], plain: [0.25, 0.28] },
+    scenarios: [scenarioOf({ id: 'weeks', days: 120 }), scenarioOf()],
     dips: [{ days: 30, half: 190, quarter: 170, tenth: 150, hitHalf: 0.45, hitQuarter: 0.2, hitTenth: 0.08, checks: 160 }, { days: 90, half: 180, quarter: 150, tenth: 120, hitHalf: 0.41, hitQuarter: 0.24, hitTenth: 0.1, checks: 158 }],
   },
   signals: { signals: [
@@ -75,7 +81,6 @@ export const forecastView = (change: Partial<ForecastView> = {}): ForecastView =
     clearSignalOf({ id: 'rhodl', kind: 'Top', active: false, since: null, last: null, eras: [{ from: 2012, phases: 2, upShare: 0, change: -0.73, usualUp: 0.77 }, { from: 2019, phases: 1, upShare: 0.11, change: -0.08, usualUp: 0.63 }] }),
     clearSignalOf({ id: 'rotation', kind: 'Watch', active: false, since: null, last: '2023-10-09', holds: false, eras: [{ from: 2012, phases: 2, upShare: 0.98, change: 4.47, usualUp: 0.77 }, { from: 2019, phases: 4, upShare: 0.08, change: -0.28, usualUp: 0.63 }] }),
   ] },
-  waves: [waveOf()],
   boxes: [
     ...[[190, 210, 1, '2024-01-03', null], [160, 190, 1, '2024-01-20', null], [120, 160, 0.21, null, 0.55]].map(([from, to, chance, touched, year]) => ({ isSell: false, from, to, chance, touched, year, start: '2023-12-01', end: '2024-03-31' }) as PriceBox),
     ...[[400, 500, 0.78], [500, 600, 0.59], [600, 700, 0.34]].map(([from, to, chance]) => ({ isSell: true, from, to, chance, touched: null, year: null, start: '2025-04-01', end: '2026-01-31' }) as PriceBox),

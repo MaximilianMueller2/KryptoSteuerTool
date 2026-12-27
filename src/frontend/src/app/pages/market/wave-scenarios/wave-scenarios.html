@@ -1,0 +1,34 @@
+<ks-chart-card heading="Wohin könnte es laufen?" i18n-heading="@@sc.title" [reading]="reading()" i18n-help="@@sc.help"
+  help="Nach Ralph Elliott laufen Trends in fünf Wellen: 1, 3 und 5 mit dem Trend, 2 und 4 dagegen, danach folgt eine Korrektur A, B, C. Die Zahlen und Buchstaben im Schaubild sind die Zählung bis heute, die Pfeile die möglichen Wellen danach. Die Kursbereiche folgen aus festen Verhältnissen der Wellen (Fibonacci). Die Chancen kommen nicht von Elliott, sondern aus 3.000 Verläufen der Prognose: So viele davon laufen genau diesen Weg. Der Zeitraum nennt, wann die mittlere Hälfte davon ankam. Die Szenarien schließen sich aus; „offen“ heißt, dass bis zum Ende keines eintritt. Elliott-Wellen lassen sich verschieden zählen, die App nimmt die Zählung mit den meisten abgeschlossenen Wellen. Das ist keine Anlageempfehlung.">
+  <mat-button-toggle-group class="scales" [value]="current().id" (change)="scale.set($event.value)" hideSingleSelectionIndicator aria-label="Zeitraum" i18n-aria-label="@@sc.scale">
+    @for (s of scales(); track s.id) {
+      <mat-button-toggle [value]="s.id" [attr.data-testid]="'scale-' + s.id"><span class="scale">{{ s.name }}@if (s.chance) { <mat-icon inline [class]="s.up ? 'up' : 'down'" [attr.aria-label]="s.up ? 'aufwärts' : 'abwärts'">{{ s.up ? 'north_east' : 'south_east' }}</mat-icon><strong>{{ s.chance }}</strong> }</span></mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+  <ks-time-chart [label]="'Szenarien nach Elliott, ' + reading()" [lines]="lines()" [marks]="marks()" [arrows]="arrows()" [boxes]="boxes()" [guides]="guides()" [events]="events()" [start]="view().start" [last]="last()" [(choice)]="choice"
+    [presets]="false" [log]="true" [height]="440" [axisFormat]="axis" />
+  <ol class="cards">
+    @for (c of cards(); track c.rank) {
+      <li [class]="c.up ? 'up' : 'down'" [class.first]="$first" [attr.data-testid]="'scenario-' + $index">
+        <p class="rank"><span>{{ c.rank }}</span><strong>{{ c.chance }}</strong></p>
+        <div class="bar" aria-hidden="true"><span [style.width.%]="c.share * 100"></span></div>
+        <h3 [title]="c.reason">{{ c.title }}</h3>
+        <ol class="steps">
+          @for (s of c.steps; track $index) {
+            <li [class.later]="s.later"><mat-icon inline [class]="s.up ? 'up' : 'down'" [attr.aria-label]="s.up ? 'steigt auf' : 'fällt auf'">{{ s.up ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
+              <span class="goal"><strong>{{ s.range }}</strong><span class="muted small">{{ s.when }}@if (s.wave) { &ngsp;· {{ s.wave }} }</span></span><span class="muted small">{{ s.chance }}</span></li>
+          }
+        </ol>
+        <p class="muted small">{{ c.limit }}</p>
+      </li>
+    }
+    @if (open(); as o) {
+      <li class="open" data-testid="scenario-open">
+        <p class="rank"><span i18n="@@sc.open">Offen</span><strong>{{ o.text }}</strong></p>
+        <div class="bar" aria-hidden="true"><span [style.width.%]="o.share * 100"></span></div>
+        <p class="muted small"><ng-container i18n="@@sc.openText">Keiner dieser Wege ist</ng-container>&ngsp;{{ o.until }}&ngsp;<ng-container i18n="@@sc.openEnd">abgeschlossen.</ng-container></p>
+      </li>
+    }
+  </ol>
+  <p class="muted small record" data-testid="scenario-record">{{ record() }}</p>
+</ks-chart-card>

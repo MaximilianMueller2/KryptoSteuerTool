@@ -23,6 +23,18 @@ describe('ChartOutlook', () => {
     expect(text(fixture, 'open-pattern')).toContain('Double Bottom');
   });
 
+  it('zeigt zuerst vier Muster, die langen Zeitebenen voran', async () => {
+    const { http, fixture } = open();
+    http.expectOne('/api/charts/BTC').flush([summaryOf({ patterns: Array.from({ length: 5 }, () => patternOf()) }), summaryOf({ timeframe: '1w', patterns: [patternOf()] })]);
+    await fixture.whenStable();
+    const rows = () => [...fixture.nativeElement.querySelectorAll('[data-testid="open-pattern"]')].map((r: Element) => r.textContent);
+    expect(rows()).toHaveLength(4);
+    expect(rows()[0]).toContain('1 Woche');
+    el(fixture, 'patterns-all')!.click();
+    await fixture.whenStable();
+    expect(rows()).toHaveLength(6);
+  });
+
   it('lässt die übrige Prognose bei einer Störung unberührt', async () => {
     const { http, fixture } = open();
     http.expectOne('/api/charts/BTC').flush(null, { status: 502, statusText: 'Bad Gateway' });

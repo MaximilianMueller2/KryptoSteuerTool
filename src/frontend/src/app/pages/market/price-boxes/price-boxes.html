@@ -28,8 +28,8 @@
         </section>
       }
     </div>
-    <p class="tip" data-testid="box-tip"><mat-icon inline aria-hidden="true">lightbulb</mat-icon><span i18n="@@box.tip">Warte nicht nur auf Grün: In der Rückrechnung für die drei Tiefs und zwei Hochs seit 2018 wurden Rot und Gelb jedes Mal erreicht, Grün selten.</span></p>
-    @if (tops(); as t) { <p class="muted small" data-testid="box-tops"><ng-container i18n="@@box.tops">So lag der Zyklus bei früheren Hochs:</ng-container> {{ t }}. <ng-container i18n="@@box.few">Aus so wenigen Fällen folgt keine sichere Regel.</ng-container></p> }
+    <p class="tip" data-testid="box-tip"><mat-icon inline aria-hidden="true">lightbulb</mat-icon><span i18n="@@box.tip">Warte nicht nur auf Grün: Rot und Gelb wurden seit 2018 jedes Mal erreicht, Grün selten.</span></p>
+    @if (tops(); as t) { <details class="more"><summary i18n="@@box.past">Hat das früher gestimmt?</summary><p class="muted small" data-testid="box-tops"><ng-container i18n="@@box.tops">So lag der Zyklus bei früheren Hochs:</ng-container> {{ t }}. <ng-container i18n="@@box.few">Aus so wenigen Fällen (drei Tiefs, zwei Hochs) folgt keine sichere Regel.</ng-container></p></details> }
   } @else if (failed()) {
     <p role="alert" data-testid="box-failed"><ng-container i18n="@@box.failed">Die Wochenkerzen sind gerade nicht erreichbar.</ng-container>&ngsp;<button matButton (click)="load()" i18n="@@app.retry">Erneut versuchen</button></p>
   }

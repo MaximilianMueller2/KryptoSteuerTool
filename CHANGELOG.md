@@ -7,6 +7,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Szenarien mit Pfeilen** in der Prognose, für alle 19 Coins: Primär- und Sekundärszenario nach Elliott mit Zielbereich, Zeitraum, Chance und dem Kurs, ab dem sie hinfällig sind, für Wochen, Monate und Jahre. Die Chancen kommen aus den Verläufen der Prognose;
+  im Rückblick traf das Primärszenario etwa so oft ein wie genannt (Monate 66 zu 66 %, Wochen 64 zu 62 %). `scenarios` ersetzt `waves` in `GET /api/forecast/{Kürzel}`.
+- **Genauere Prognose:** Andere Coins folgen jetzt der Bitcoin-Prognose, so stark wie bisher („Mit Bitcoin“); der Fehler im Rückblick sank je nach Zeitraum um 5 bis 17 %. Die Spannen für Bitcoin sind ab sechs Monaten enger und trafen trotzdem noch oft genug.
+- **Prognose auf einen Blick:** Kacheln statt Text im Überblick, neue Ansicht „Zyklus“, Balken und Leisten statt Tabellen, Erklärungen zum Aufklappen. „Charttechnik“ steht jetzt unter „Signale“.
 - **Zins- und Notenbankdaten (FRED) wieder zuverlässig:** FRED lässt Programme ohne Anmeldung nach wenigen Anfragen hängen. Mit einem kostenlosen eigenen Schlüssel (Marktlage oder Indikatoren,
   „Einrichten“) nutzt die App jetzt die offizielle Schnittstelle. Ohne Schlüssel fragt sie nacheinander und macht nach einer Sperre eine Stunde Pause, statt jede Minute neu anzufragen. Neu: `/api/fred`.
   `Market:FredUrl` entfällt, es gelten `Bitcoin:FredUrl` und `Bitcoin:FredApiUrl`.

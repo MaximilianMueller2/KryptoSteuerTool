@@ -1,4 +1,4 @@
-import { AppModelId, DriverId, ModelId, OutlookComparison, OutlookHorizon, WaveCount } from '../../core/api/forecast-api';
+import { DriverId, ModelId, OutlookComparison, OutlookHorizon } from '../../core/api/forecast-api';
 import { formatNumber, formatPrice } from '../../core/charts/scales';
 
 /** Deutungen der Prognose-Seite in Worten. Reine Funktionen. */
@@ -31,10 +31,11 @@ export function horizonName(days: number, dative = true): string {
 export const move = (price: number, from: number): string => `${price >= from ? '+' : '−'}${formatNumber(Math.abs(price / from - 1) * 100)}\u00a0%`;
 
 export const MODELS: Record<ModelId, { name: string; about: string }> = {
-  ai: { name: 'Mit KI', about: 'Die Rechnung „Beides“, dazu die Korrektur der KI wegen aktueller Ereignisse. Sie zählt höchstens zur Hälfte und jeden Tag weniger.' },
-  mix: { name: 'Beides', about: 'Eine Hälfte der Verläufe folgt dem Vierjahreszyklus, die andere den Einflüssen auf den Kurs. Diese Mischung lag im Rückblick am nächsten am späteren Kurs.' },
-  cycle: { name: 'Nur Zyklus', about: 'Alle Verläufe folgen dem Vierjahreszyklus. So sähe es aus, wenn sich das Muster fortsetzt.' },
-  walk: { name: 'Ohne Zyklus', about: 'Nur die übliche Schwankung und die Einflüsse auf den Kurs, ohne Hoch und Tief zu festen Zeiten.' },
+  ai: { name: 'Mit KI', about: '„Beides“ plus Korrektur der KI; sie zählt höchstens zur Hälfte und jeden Tag weniger.' },
+  mix: { name: 'Beides', about: 'Halb Vierjahreszyklus, halb Einflüsse. Traf im Rückblick am besten.' },
+  cycle: { name: 'Nur Zyklus', about: 'So sähe es aus, wenn sich der Vierjahreszyklus fortsetzt.' },
+  lead: { name: 'Mit Bitcoin', about: 'Folgt der Bitcoin-Prognose samt Zyklus, so stark wie bisher. Traf im Rückblick am besten.' },
+  walk: { name: 'Ohne Zyklus', about: 'Nur übliche Schwankung und Einflüsse, ohne feste Zeiten für Hoch und Tief.' },
 };
 
 /** Einflüsse, die in die Spannen eingehen. Fachbegriffe englisch, Erklärung deutsch. */
@@ -49,6 +50,7 @@ export const DRIVERS: Record<DriverId, { name: string; about: string }> = {
   signals: { name: 'Bottom & Top Signals', about: 'Wie viele der klaren Boden- und Top-Signale gerade anliegen.' },
   halving: { name: 'Halving Cycle', about: 'Wie viel Zeit seit dem letzten Halving vergangen ist.' },
   ai: { name: 'AI Correction', about: 'Was die KI wegen aktueller Ereignisse verändert hat.' },
+  lead: { name: 'Bitcoin Forecast', about: 'Die Prognose für Bitcoin samt Vierjahreszyklus. Die meisten Coins steigen und fallen mit ihm.' },
   bitcoin: { name: 'Bitcoin Valuation', about: 'Wie günstig Bitcoin ist. Andere Coins folgten dem meist.' },
 };
 
@@ -58,30 +60,17 @@ export function driverState(score: number | null): { name: string; tone: 'good' 
   return score >= 0.5 ? { name: 'bullish', tone: 'good' } : score <= -0.5 ? { name: 'bearish', tone: 'bad' } : { name: 'neutral', tone: 'neutral' };
 }
 
+/** „47.300 – 54.400 $“; die Einheit steht nur einmal. */
+export const priceSpan = (low: number, high: number): string => `${roughUsd(low).replace(/\s\$$/, '')} – ${roughUsd(high)}`;
+
 /** Zusammenfassung einer Spanne in einem Satz. */
-export function rangeReading(h: OutlookHorizon, inner: [number, number], outer: [number, number]): string {
-  const span = ([low, high]: [number, number]) => `zwischen ${roughUsd(low)} und ${roughUsd(high)}`;
-  return `In ${horizonName(h.days)} steht der Kurs am ehesten ${span(inner)} (50\u00a0%), mit 80\u00a0% Wahrscheinlichkeit ${span(outer)}. Die Chance auf einen höheren Kurs als heute beträgt ${longChance(h.upShare)}.`;
-}
+export const rangeReading = (h: OutlookHorizon, inner: [number, number]): string => `In ${horizonName(h.days)} am ehesten ${priceSpan(...inner)}. Chance auf mehr als heute: ${longChance(h.upShare)}.`;
 
 /** Um wie viel kleiner der Fehler einer Rechnung war als der einer Rechnung nur aus der bisherigen Schwankung, im Mittel der geprüften Zeiträume. */
-export const gain = (c: OutlookComparison, id: AppModelId): number => 1 - c[id].reduce((sum, v, i) => sum + v / c.plain[i], 0) / c.plain.length;
+export const gain = (c: OutlookComparison, id: 'mix' | 'walk'): number => 1 - c[id].reduce((sum, v, i) => sum + v / c.plain[i], 0) / c.plain.length;
 
 /** „1 Phase“, „3 Phasen“. */
 export const phases = (count: number): string => (count === 1 ? '1 Phase' : `${count} Phasen`);
 
 /** Kursbereich einer Zone: „unter 39.300 $“, „41.400 $ bis 45.300 $“. */
-export const zoneName = (from: number | null, to: number): string => (from === null ? `unter ${roughUsd(to)}` : `${roughUsd(from)} bis ${roughUsd(to)}`);
-
-const WAVES = { Third: 'Welle 3', Fifth: 'Welle 5', Correction: 'die Gegenbewegung nach fünf Wellen' } as const;
-
-export function waveReading(wave: WaveCount): string {
-  return `Nach dieser Zählung läuft gerade ${WAVES[wave.setup]} ${wave.up ? 'aufwärts' : 'abwärts'}, mit ${roughUsd(wave.target)} als Ziel. ${wave.up ? 'Fällt der Kurs unter' : 'Steigt der Kurs über'} ${roughUsd(wave.limit)}, war die Zählung falsch.`;
-}
-
-/** @param since Erstes Jahr, das in die Zählung eingeht. */
-export function waveRecord(wave: WaveCount, since: number): string {
-  if (wave.cases === 0) return `Eine solche Lage gab es seit ${since} noch nicht. Wie verlässlich sie ist, lässt sich deshalb nicht sagen.`;
-  const few = wave.cases < 30 ? ' Bei so wenigen Fällen kann das auch Glück gewesen sein.' : '';
-  return `Seit ${since} erreichte der Kurs in ${wave.hits} von ${wave.cases} solchen Lagen zuerst das Ziel. Bei reinem Zufall wären es etwa ${formatNumber(wave.chance * wave.cases)} gewesen.${few}`;
-}
+export const zoneName = (from: number | null, to: number): string => (from === null ? `unter ${roughUsd(to)}` : priceSpan(from, to));

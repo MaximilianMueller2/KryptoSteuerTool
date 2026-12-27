@@ -98,7 +98,7 @@ describe('AiForecast', () => {
     expect(rows[2]).toContain('keine glaubwürdige Spanne');
     expect(at('ai-corrections')).toMatch(/Zinsen.*App: kennt nur.*KI: rechnet mit/);
     expect(at('ai-signals')).toMatch(/Falling Wedge.*4h.*Spricht dagegen/);
-    expect(at('ai-zones')).toMatch(/70\.000 \$ bis 76\.000 \$.*Unterstützung und Realized Price/);
+    expect(at('ai-zones')).toMatch(/70\.000 – 76\.000 \$.*Unterstützung und Realized Price/);
     expect(at('ai-sources')).toContain('Fed');
   });
 

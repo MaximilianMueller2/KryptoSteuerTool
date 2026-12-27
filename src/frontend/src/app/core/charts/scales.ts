@@ -19,6 +19,13 @@ const monthFormat = new Intl.DateTimeFormat('de-DE', { month: 'short', year: 'nu
 const shortDay = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 export const formatDay = (day: string): string => dateFormat.format(new Date(dayNumber(day) * DAY_MS));
 export const formatMonth = (day: string): string => monthFormat.format(new Date(dayNumber(day) * DAY_MS));
+/** „Sept. bis Dez. 2026“ oder „Apr. 2029 bis Jan. 2030“. */
+export const monthSpan = (start: string, end: string): string => {
+  const [from, to, year] = [formatMonth(start), formatMonth(end), end.slice(0, 4)];
+  return from === to ? to : `${start.slice(0, 4) === year ? from.replace(` ${year}`, '') : from} bis ${to}`;
+};
+/** „28. Dez. bis 14. Jan.“ */
+export const daySpan = (start: string, end: string): string => [...new Set([start, end].map((d) => shortDay.format(new Date(dayNumber(d) * DAY_MS))))].join(' bis ');
 
 const plain = [0, 1, 2].map((d) => new Intl.NumberFormat('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }));
 

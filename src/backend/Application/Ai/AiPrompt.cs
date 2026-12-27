@@ -138,10 +138,14 @@ public static class AiPrompt
                 Line($"Danach {(s.IsTop ? "Hoch" : "Tief")} zwischen {Day(s.From)} und {Day(s.To)}, zu 80 % bei {Usd(s.P10)} bis {Usd(s.P90)}, Mitte {Usd(s.P50)}.");
         }
 
-        Head("Elliott-Wellen nach festen Regeln");
-        if (forecast.Waves.Count == 0) Line("Keine gültige offene Zählung.");
-        foreach (var w in forecast.Waves)
-            Line($"Bewegungen ab {w.Swing * 100:0} %: erwartet {(w.Setup switch { WaveSetup.Third => "Welle 3", WaveSetup.Fifth => "Welle 5", _ => "Gegenbewegung nach fünf Wellen" })} {(w.Up ? "aufwärts" : "abwärts")}, Ziel {Usd(w.Target)}, ungültig ab {Usd(w.Limit)}. Früher Ziel zuerst erreicht: {w.Hits} von {w.Cases}, bei Zufall {Share(w.Chance)}.");
+        if (o.Scenarios.Count > 0)
+        {
+            Head("Szenarien nach Elliott; die Kurse folgen aus festen Verhältnissen, die Chancen aus der Rechnung der App");
+            foreach (var view in o.Scenarios)
+                foreach (var scenario in view.Scenarios)
+                    Line($"Bis in {view.Days} Tagen, es läuft Welle {view.Running} {(view.Up ? "aufwärts" : "abwärts")}: {Share(scenario.Chance)} für "
+                        + string.Join(", dann ", scenario.Steps.Select(w => $"{(w.Label.Length > 0 ? $"Welle {w.Label} " : "")}{(w.Up ? "steigt auf" : "fällt auf")} {Usd(w.From)} bis {Usd(w.To)} (etwa {Day(w.Middle)})")) + $". Hinfällig ab {Usd(scenario.Limit)}.");
+        }
 
         if (charts.Count > 0)
         {
