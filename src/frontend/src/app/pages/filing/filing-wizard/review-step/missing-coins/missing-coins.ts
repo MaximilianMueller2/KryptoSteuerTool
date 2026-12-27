@@ -3,12 +3,13 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { KsApi, errorMessage } from '../../../../../core/api/ks-api';
 import { ReviewItem } from '../../../../../core/api/models';
+import { CoinTrailView } from '../coin-trail/coin-trail';
 import { OpeningForm } from '../opening-form/opening-form';
 
 /** Verkaufte Coins ohne erkennbare Herkunft: eigene Angabe oder bewusst die ungünstigste Annahme (0 € Kaufpreis). */
 @Component({
   selector: 'ks-missing-coins',
-  imports: [MatButtonModule, MatIconModule, OpeningForm],
+  imports: [CoinTrailView, MatButtonModule, MatIconModule, OpeningForm],
   templateUrl: './missing-coins.html',
   styleUrl: './missing-coins.scss',
 })

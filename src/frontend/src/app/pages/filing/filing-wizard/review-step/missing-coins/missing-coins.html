@@ -1,4 +1,5 @@
 @let i = item();
+@if (i.transactionId && i.assetId) { <ks-coin-trail [transactionId]="i.transactionId" [assetId]="i.assetId" /> }
 <p class="ask" i18n="@@missingCoins.ask">Weißt du ungefähr, wann oder für wie viel du sie gekauft hast?</p>
 <ks-opening-form [accountId]="i.accountId!" [assetId]="i.assetId!" [heldAt]="i.atUtc!" (saved)="saved.emit()" />
 <button matButton type="button" [disabled]="busy()" (click)="zero()" data-testid="missing-zero">

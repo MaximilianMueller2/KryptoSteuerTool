@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **„Woher kamen sie?“ bei fehlenden Coins:** Im Schritt „Prüfen“ zeigt die App die Spur des Coins: was laut Datei auf dem Konto lag, welche Buchung zur fehlenden Menge passt und wo du
+  selbst nachsehen kannst, samt fertigem Text für ein Bitget-Ticket. Neu: `GET /api/review/trail/{Buchung}/{Coin}`. Behoben: Erklärte eine ältere Quelle nur einen Teil eines Bestands, verschwand der Rest aus der Frage.
 - **Lohn aus deinen Belegen:** Gehaltsabrechnungen und Lohnsteuerbescheinigungen (PDF oder ZIP) in der Steuererklärung hochladen; Lohn, Steuern und Versicherungsbeiträge füllen sich selbst. Zwölf Monate auf einen Blick zeigen, was noch fehlt.
   Gelesen wird auf dem eigenen Rechner, gespeichert verschlüsselt. Jede Abrechnung wird gegengerechnet (Brutto minus Abzüge gleich Netto), Unklares wird gemeldet statt geraten, jeder Betrag lässt sich berichtigen. Kurzarbeitergeld,
   Fahrtkostenzuschüsse und Zuschüsse zur Versicherung gehen in Schätzung und ELSTER-Zeilen ein. Neu: `/api/tax-returns/{id}/wage-documents`, `wages` in `GET /api/tax-returns/{id}`, Migration `WageDocuments`.

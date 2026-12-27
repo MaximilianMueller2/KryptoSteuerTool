@@ -266,6 +266,40 @@ export interface ReviewItem {
   estimateEur?: number | null;
 }
 
+/** Eine Bewegung in der Spur eines Coins; `known` ist der Bestand, mit dem die Berechnung danach arbeitet. */
+export interface TrailEntry {
+  atUtc: string;
+  what: string;
+  change: number;
+  known: number;
+  atSource: number | null;
+  state: 'Counted' | 'Open' | 'Internal' | 'Reviewed';
+}
+
+export interface TrailClue {
+  kind: 'BeforeExport' | 'Inflow' | 'Deposit' | 'Booking' | 'OtherAccountOut' | 'OtherAccountHeld';
+  atUtc: string;
+  quantity: number;
+  text: string;
+  /** Die Menge passt zur fehlenden. */
+  fits: boolean;
+}
+
+/** Weg eines Coins bis zu einem Abgang, für den Coins fehlen. */
+export interface CoinTrail {
+  symbol: string;
+  account: string;
+  platform: string;
+  atUtc: string;
+  needed: number;
+  known: number;
+  missing: number;
+  /** Bestand laut Datei unmittelbar vor dem Abgang. */
+  sourceBefore: number | null;
+  clues: TrailClue[];
+  entries: TrailEntry[];
+}
+
 export interface DecisionView {
   transactionId: string;
   kind: 'TransferToOwnAccount' | 'Acknowledged';

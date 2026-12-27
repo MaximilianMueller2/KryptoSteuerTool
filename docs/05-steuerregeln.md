@@ -138,6 +138,17 @@ Auch mitten im Export können Coins dazukommen, deren Kauf nicht in der Datei st
 - Es wird nur die fehlende Menge genau dieses Verkaufs ergänzt. Taucht später ein Export mit dem Kauf auf, entfällt die Annahme oder die Frage stellt sich neu.
 - Bei USD-Stablecoins setzt die App nur `BeforeExport` selbst an.
 
+- Nennt eine ältere Quelle desselben Kontos nur einen Teil des Bestands, bleibt der Rest als Zugang ohne Kauf stehen; früher galt dann alles als erklärt.
+
+### Spur eines Coins
+
+`GET /api/review/trail/{Buchung}/{Coin}` (`CoinTrailBuilder`) zeigt zu einem Abgang, für den Coins fehlen, jede Bewegung des Coins auf dem Konto: Menge, Bestand der Berechnung,
+Bestand laut Datei und ob die Zeile mitzählt. Daraus nennt die App mögliche Herkünfte, passende Mengen (Abweichung bis 1 %) zuerst: Bestand vor dem Export, Zugang ohne Buchung oder aus
+einem anderen Bereich, Einzahlung ohne Absender, nicht deutbare oder nur bestätigte Buchung, Abgang bzw. ausreichender Bestand auf einem anderen eigenen Konto. Die Spur ist reine
+Anzeige: Sie ändert keine Buchung und rät keinen Kaufpreis. Auf der Seite „Prüfen“ öffnet sie „Woher kamen sie?“, samt Schritten zum Nachsehen.
+
+Bitget gibt online nur 24 Monate heraus, Älteres nur über ein Support-Ticket (laut Hilfeseite, Stand Dezember 2026, aus Suchergebnissen übernommen; jährlich prüfen).
+
 ## Berechnungslauf und Kurse
 
 - **Kursquellen** (`PriceFiller`), Quelle und Genauigkeit stehen je Kurs in der Datenbank und im Report:

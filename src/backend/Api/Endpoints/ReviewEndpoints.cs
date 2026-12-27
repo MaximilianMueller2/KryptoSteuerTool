@@ -20,6 +20,13 @@ public static class ReviewEndpoints
             .WithSummary("Offene Befunde der Steuerberechnung mit möglichen Aktionen und bereits getroffene Entscheidungen")
             .Produces<ReviewList>();
 
+        group.MapGet("/trail/{transactionId:guid}/{assetId:guid}", async (Guid transactionId, Guid assetId, CoinTrailService service, CancellationToken cancellationToken) =>
+                await service.GetAsync(transactionId, assetId, cancellationToken) is { } trail ? Results.Ok(trail) : Results.NotFound())
+            .WithName("GetCoinTrail")
+            .WithSummary("Spur eines Coins bis zu einem Abgang, für den Coins fehlen: alle Bewegungen, Bestand laut Datei und mögliche Herkunft")
+            .Produces<CoinTrail>()
+            .Produces(StatusCodes.Status404NotFound);
+
         group.MapPut("/transfers/{transactionId:guid}/own-account", async (
                 Guid transactionId, OwnTransferRequest request, ReviewService service, CancellationToken cancellationToken) =>
             {
