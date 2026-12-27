@@ -1,7 +1,7 @@
 <ul data-testid="glance">
-  @for (t of tiles(); track t.view) {
+  @for (t of tiles(); track t.id ?? t.view) {
     <li>
-      <a [routerLink]="[]" [queryParams]="{ ansicht: t.view }" queryParamsHandling="merge" [attr.data-testid]="'glance-' + t.view">
+      <a [routerLink]="[]" [queryParams]="{ ansicht: t.view }" queryParamsHandling="merge" [attr.data-testid]="'glance-' + (t.id ?? t.view)">
         <span class="title">{{ t.title }}<mat-icon inline aria-hidden="true">chevron_right</mat-icon></span>
         @if (t.value) { <strong>{{ t.value }}</strong> }
         @if (t.bar !== undefined) { <span class="bar" aria-hidden="true"><span [style.width.%]="t.bar * 100"></span></span> }

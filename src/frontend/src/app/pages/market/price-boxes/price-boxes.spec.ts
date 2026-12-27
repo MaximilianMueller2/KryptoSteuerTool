@@ -1,7 +1,7 @@
 import { ComponentFixture } from '@angular/core/testing';
 import { WeekCandles } from '../../../core/api/bitcoin-api';
 import { el, setup, text } from '../../../testing';
-import { forecastView } from '../testing';
+import { coinView, forecastView } from '../testing';
 import { PriceBoxes } from './price-boxes';
 
 describe('PriceBoxes', () => {
@@ -21,7 +21,7 @@ describe('PriceBoxes', () => {
 
   it('zeichnet Kerzen, Bereiche und Zyklusphasen und nennt Chance und Zeitraum', async () => {
     const { http, fixture } = show();
-    http.expectOne('/api/bitcoin/candles').flush(weeks());
+    http.expectOne('/api/forecast/BTC/candles').flush(weeks());
     fixture.detectChanges();
     expect(plain(fixture)).toContain('Nach dem Vierjahreszyklus liegt das Tief im Zeitraum Dez. 2023 bis März 2024, das nächste Hoch Apr. 2025 bis Jan. 2026. Der Kurs liegt gerade im roten Kaufbereich.');
     expect(text(fixture, 'boxes-buy')).toMatch(/Dez\. 2023 bis März 2024.*190 – 210 \$ ?am ehesten ?erreicht ?am 03\.01\.2024.*Best Case ?55 % Chance ?binnen eines Jahres; bis März 2024 21 %/);
@@ -46,10 +46,25 @@ describe('PriceBoxes', () => {
     expect(fixture.nativeElement.querySelector('ks-ma-picker')).not.toBeNull();
   });
 
+  it('folgt bei anderen Coins Bitcoins Zeiträumen und markiert zermürbende Phasen', () => {
+    const { http, fixture } = show(coinView());
+    http.expectOne('/api/forecast/SOL/candles').flush(weeks());
+    fixture.detectChanges();
+    expect(plain(fixture)).toContain('Nach Bitcoins Vierjahreszyklus');
+    expect(text(fixture, 'box-follows')).toContain('Solana');
+    expect(text(fixture, 'box-record')).toContain('eher zu tief');
+    expect(el(fixture, 'box-tip')).toBeNull();
+    expect(plain(fixture)).toContain('Seit 2023');
+    expect(plain(fixture).match(/Zermürbende Phase(?!n)/g)).toHaveLength(1);
+    el(fixture, 'box-grind')!.querySelector('button')!.click();
+    fixture.detectChanges();
+    expect(plain(fixture)).not.toMatch(/Zermürbende Phase(?!n)/);
+  });
+
   it('sagt, wenn der Zeitraum vorbei ist und der Bereich nicht erreicht wurde', () => {
     const [, , low, ...sells] = forecastView().boxes;
     const { http, fixture } = show(forecastView({ boxes: [{ ...low, end: '2024-01-31', chance: 0 }, ...sells] }));
-    http.expectOne('/api/bitcoin/candles').flush(weeks());
+    http.expectOne('/api/forecast/BTC/candles').flush(weeks());
     fixture.detectChanges();
     expect(text(fixture, 'boxes-buy')).toContain('binnen eines Jahres; bis Jan. 2024 nicht erreicht');
     expect(plain(fixture)).not.toContain('Der Kurs liegt gerade');
@@ -57,10 +72,10 @@ describe('PriceBoxes', () => {
 
   it('lässt sich nach einem Ausfall erneut laden', () => {
     const { http, fixture } = show();
-    http.expectOne('/api/bitcoin/candles').flush(null, { status: 502, statusText: 'Bad Gateway' });
+    http.expectOne('/api/forecast/BTC/candles').flush(null, { status: 502, statusText: 'Bad Gateway' });
     fixture.detectChanges();
     el(fixture, 'box-failed')!.querySelector('button')!.click();
-    http.expectOne('/api/bitcoin/candles').flush(weeks());
+    http.expectOne('/api/forecast/BTC/candles').flush(weeks());
     fixture.detectChanges();
     expect(el(fixture, 'candles')).not.toBeNull();
   });
