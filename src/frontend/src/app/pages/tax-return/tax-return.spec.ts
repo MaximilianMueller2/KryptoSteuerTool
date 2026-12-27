@@ -3,7 +3,7 @@ import { ProfilesPage } from './profiles-page/profiles-page';
 import { ProfilePage } from './profile-page/profile-page';
 import { ReturnPage } from './return-page/return-page';
 import { el, setup, text } from '../../testing';
-import { ProfileCard, ProfileOverview, TaxReturnView } from '../../core/api/models';
+import { ProfileCard, ProfileOverview, TaxReturnView, WageDocument, WageMonthState, WageView } from '../../core/api/models';
 
 const card = (over: Partial<ProfileCard> = {}): ProfileCard => ({
   id: 'p1', kind: 'Person', displayName: 'Alex Muster', readable: true, maskedTaxId: '•••• 719', maskedTaxNumber: null, taxOffice: 'Musterstadt', legalForm: null,
@@ -12,6 +12,17 @@ const card = (over: Partial<ProfileCard> = {}): ProfileCard => ({
 const overview = (profiles: ProfileCard[], over: Partial<ProfileOverview> = {}): ProfileOverview => ({ profiles, unassignedAccounts: [], years: [2026, 2025, 2024], ...over });
 
 const route = (id: string | null) => [{ provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(id ? { id } : {}) } } }];
+
+/** Zwölf Monate als Kürzel: d = da, i = enthalten, f = fehlt, k = kein Job, s = später. */
+const wages = (over: Partial<WageView> = {}, months = 'ffffffffffff'): WageView => {
+  const states: Record<string, WageMonthState> = { d: 'Payslip', i: 'Included', f: 'Missing', k: 'NoJob', s: 'Later' };
+  const list = [...months].map((c, i) => ({ month: i + 1, state: states[c] }));
+  return { months: list, missing: list.filter((m) => m.state === 'Missing').map((m) => m.month), values: {}, unrecognised: [], source: null, parallelJobs: false, notes: [], documents: [], ...over };
+};
+const slip = (over: Partial<WageDocument> = {}): WageDocument => ({
+  id: 'd1', fileName: 'maerz.pdf', uploadedAtUtc: '2026-01-10T10:00:00Z',
+  entries: [{ kind: 'Payslip', year: 2025, fromMonth: 3, toMonth: 3, figures: { GrossWage: 3000, WageTax: 160 }, yearFigures: { GrossWage: 9000, WageTax: 480 }, notes: [], needsReview: false, corrected: false }], used: true, ...over,
+});
 
 const view = (over: Partial<TaxReturnView> = {}): TaxReturnView => ({
   id: 'r1', profileId: 'p1', profileName: 'Alex Muster', year: 2025,
@@ -22,7 +33,7 @@ const view = (over: Partial<TaxReturnView> = {}): TaxReturnView => ({
   inputs: { commuteByCar: true }, checks: [{ severity: 'Error', text: 'Im Profil fehlt noch: IBAN.', target: 'profile' }],
   estimate: null, estimateNote: 'Trage Bruttolohn und Lohnsteuer ein.', benefits: [], ideas: [],
   forms: [{ name: 'Anlage SO', title: 'Krypto', note: null, lines: [{ line: '58', label: 'Zurechnung', value: '1.990', copy: '1990', hint: null }] }],
-  linesVerified: true, deadline: { mandatory: '2026-07-31', voluntary: '2029-12-31', likelyMandatory: true, mandatoryPassed: true, reason: 'Grund.' },
+  linesVerified: true, wages: wages(), deadline: { mandatory: '2026-07-31', voluntary: '2029-12-31', likelyMandatory: true, mandatoryPassed: true, reason: 'Grund.' },
   filingId: null, submittedAtUtc: null, updatedAtUtc: '2026-12-25T10:00:00Z', ...over,
 });
 
@@ -119,12 +130,102 @@ describe('ReturnPage', () => {
     expect(text(fixture, 'estimate')).toMatch(/Voraussichtliche Erstattung\s*1\.000 €/);
   });
 
-  it('öffnet nur die erste Gruppe und zeigt bei den anderen, was ausgefüllt ist', async () => {
+  it('öffnet nur die Gruppe, die Belege nicht füllen, und zeigt bei den anderen, was ausgefüllt ist', async () => {
     const { fixture } = await open(view({ inputs: { commuteByCar: true, commuteDays: 200, homeOfficeDays: 10 } }));
     const groups = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLDetailsElement>('details.group')];
-    expect(groups.map((g) => g.open)).toEqual([true, false, false]);
+    expect(groups.map((g) => g.open)).toEqual([false, true, false, false]);
     expect(groups[1].querySelector('[data-testid="filled"]')?.textContent).toContain('2 ausgefüllt');
     expect(groups[0].querySelector('[data-testid="filled"]')).toBeNull();
+  });
+
+  it('zeigt Beträge aus den Belegen, lässt sie überschreiben und wieder übernehmen', async () => {
+    const { http, fixture } = await open(view({ wages: wages({ values: { GrossWage: 9000, WageTax: 480.5 }, documents: [slip()] }, 'iidfffffffff') }));
+    expect((el(fixture, 'in-grossWage') as HTMLInputElement).value).toBe('9.000');
+    expect(text(fixture, 'missing')).toContain('April bis Dezember');
+    expect(el(fixture, 'preliminary')).toBeNull();
+    expect(text(fixture, 'filled')).toContain('2 ausgefüllt');
+
+    type(fixture, 'grossWage', '9.100');
+    const put = http.expectOne({ method: 'PUT', url: '/api/tax-returns/r1' });
+    expect(put.request.body.inputs).toEqual({ commuteByCar: true, grossWage: 9100 });
+    put.flush(view({ inputs: { commuteByCar: true, grossWage: 9100 }, wages: wages({ values: { GrossWage: 9000, WageTax: 480.5 }, documents: [slip()] }) }));
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Laut Beleg 9.000 €');
+    el(fixture, 'use-found')!.click();
+    const reset = http.expectOne({ method: 'PUT', url: '/api/tax-returns/r1' });
+    expect(reset.request.body.inputs.grossWage).toBeNull();
+    reset.flush(view());
+  });
+
+  it('stellt nach dem Leeren den Betrag aus dem Beleg wieder her', async () => {
+    const { http, fixture } = await open(view({ wages: wages({ values: { GrossWage: 9000 }, documents: [slip()] }) }));
+    type(fixture, 'grossWage', '');
+    expect((el(fixture, 'in-grossWage') as HTMLInputElement).value).toBe('9.000');
+    http.expectOne({ method: 'PUT', url: '/api/tax-returns/r1' }).flush(view());
+  });
+
+  function choose(fixture: Awaited<ReturnType<typeof open>>['fixture'], ...names: string[]): void {
+    const input = el(fixture, 'wage-files') as HTMLInputElement;
+    Object.defineProperty(input, 'files', { configurable: true, value: names.map((n) => new File(['%PDF-'], n)) });
+    input.dispatchEvent(new Event('change'));
+  }
+
+  it('lädt Belege hoch, meldet Probleme und fragt nach dem Passwort', async () => {
+    const { http, fixture } = await open();
+    choose(fixture, 'maerz.pdf', 'april.pdf');
+    http.expectOne('/api/tax-returns/r1/wage-documents').flush({
+      files: [{ fileName: 'maerz.pdf', status: 'Added', text: 'März 2025 gelesen.' }, { fileName: 'april.pdf', status: 'PasswordNeeded', text: 'Diese Datei ist mit einem Passwort geschützt.' }],
+      profile: ['Steuer-ID'],
+    });
+    http.expectOne('/api/tax-returns/r1').flush(view({ wages: wages({ values: { GrossWage: 9000 }, documents: [slip()] }, 'iidfffffffff') }));
+    await fixture.whenStable();
+    expect(text(fixture, 'wage-result')).toContain('März 2025 gelesen.');
+    expect(text(fixture, 'wage-result')).toContain('Im Steuerprofil ergänzt: Steuer-ID.');
+    expect(text(fixture, 'month-1')).toContain('enthalten');
+
+    (el(fixture, 'wage-password') as HTMLInputElement).value = '17051990';
+    el(fixture, 'wage-unlock')!.click();
+    const again = http.expectOne('/api/tax-returns/r1/wage-documents');
+    expect((again.request.body as FormData).get('password')).toBe('17051990');
+    expect((again.request.body as FormData).getAll('files')).toHaveLength(2);
+    again.flush({ files: [], profile: [] });
+    http.expectOne('/api/tax-returns/r1').flush(view());
+  });
+
+  it('nennt die Schätzung einen Zwischenstand, solange Monate fehlen, und lässt entbehrliche Belege ruhen', async () => {
+    const estimate = { taxableIncome: 0, incomeTax: 4000, capitalTax: 0, solidarity: 0, churchTax: 0, withheld: 5000, refund: 1000 };
+    const { fixture } = await open(view({ estimate, wages: wages({ values: { GrossWage: 9000, WageReplacement: 0 }, documents: [slip({ entries: [], used: false })] }) }));
+    expect(text(fixture, 'preliminary')).toContain('Zwischenstand');
+    expect(el(fixture, 'attention')).toBeNull();
+    expect(text(fixture, 'doc-d1')).toContain('nicht mehr nötig');
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="filled"]')).toHaveLength(1);
+  });
+
+  it('merkt sich Monate ohne Job', async () => {
+    const { http, fixture } = await open(view({ inputs: { monthsWithoutJob: [2] }, wages: wages({}, 'fkffffffffff') }));
+    el(fixture, 'month-1')!.click();
+    const put = http.expectOne({ method: 'PUT', url: '/api/tax-returns/r1' });
+    expect(put.request.body.inputs.monthsWithoutJob).toEqual([1, 2]);
+    put.flush(view());
+  });
+
+  it('lässt nicht lesbare Belege selbst ausfüllen', async () => {
+    const { http, fixture } = await open(view({ wages: wages({ documents: [slip({ entries: [] })] }) }));
+    expect(text(fixture, 'attention')).toContain('1 prüfen');
+    el(fixture, 'edit-d1')!.click();
+    await fixture.whenStable();
+    expect((el(fixture, 'wage-save') as HTMLButtonElement).disabled).toBe(true);
+    const gross = el(fixture, 'wage-0-grossWage') as HTMLInputElement;
+    gross.value = '3.000';
+    gross.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    el(fixture, 'wage-save')!.click();
+    const put = http.expectOne({ method: 'PUT', url: '/api/tax-returns/r1/wage-documents/d1' });
+    expect(put.request.body).toEqual({ entries: [{ kind: 'Payslip', year: 2025, fromMonth: 1, toMonth: 1, figures: { GrossWage: 3000 }, yearFigures: null }] });
+    put.flush(view({ wages: wages({ documents: [slip()] }) }));
+    await fixture.whenStable();
+    expect(el(fixture, 'wage-save')).toBeNull();
+    expect(text(fixture, 'doc-d1')).toContain('Abrechnung März');
   });
 
   it('führt zum Klären der Krypto-Punkte und merkt sich den Rückweg', async () => {

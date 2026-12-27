@@ -65,6 +65,16 @@ public sealed record IncomeTaxRules
     /// <summary>Tarifliche Einkommensteuer: Einkommen und Ergebnis auf volle Euro abgerundet (§ 32a Abs. 1 Satz 6 EStG).</summary>
     public decimal Tax(decimal taxableIncome) => Math.Floor(Exact(Math.Floor(Math.Max(0m, taxableIncome))));
 
+    /// <summary>Tarif mit Progressionsvorbehalt (§ 32b EStG); der besondere Steuersatz wird auf vier Dezimalstellen abgerundet.</summary>
+    public decimal Tax(decimal taxableIncome, decimal progression)
+    {
+        var income = Math.Floor(Math.Max(0m, taxableIncome));
+        if (progression <= 0m || income == 0m) return Tax(income);
+        var total = Math.Floor(income + progression);
+        var percent = Math.Floor(Tax(total) / total * 1_000_000m) / 10_000m;
+        return Math.Floor(income * percent / 100m);
+    }
+
     /// <summary>Formelwert ohne Rundung des Ergebnisses.</summary>
     public decimal Exact(decimal x)
     {

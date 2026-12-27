@@ -275,6 +275,19 @@ internal sealed class TaxReturnConfiguration : IEntityTypeConfiguration<TaxRetur
     }
 }
 
+internal sealed class WageDocumentConfiguration : IEntityTypeConfiguration<WageDocument>
+{
+    public void Configure(EntityTypeBuilder<WageDocument> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.ContentHash).HasMaxLength(64).IsRequired();
+        b.Property(x => x.EncryptedFile).IsRequired();
+        b.Property(x => x.EncryptedData).IsRequired();
+        b.HasOne<TaxProfile>().WithMany().HasForeignKey(x => x.ProfileId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.ProfileId, x.ContentHash }).IsUnique();
+    }
+}
+
 internal sealed class MarketSeriesPointConfiguration : IEntityTypeConfiguration<MarketSeriesPoint>
 {
     public void Configure(EntityTypeBuilder<MarketSeriesPoint> b)

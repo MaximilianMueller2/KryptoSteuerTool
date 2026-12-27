@@ -1,5 +1,7 @@
 using KryptoSteuer.Application.TaxReturns;
+using KryptoSteuer.Application.TaxReturns.Wages;
 using KryptoSteuer.Reports;
+using Microsoft.AspNetCore.Mvc;
 
 namespace KryptoSteuer.Api.Endpoints;
 
@@ -66,6 +68,38 @@ public static class TaxReturnEndpoints
         returns.MapDelete("/{id:guid}", async (Guid id, TaxReturnService s, CancellationToken ct) =>
                 await s.DeleteReturnAsync(id, ct) ? Results.NoContent() : Results.NotFound())
             .WithName("DeleteTaxReturn").WithSummary("Steuererklärung löschen").Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound);
+
+        // Lohnbelege: gehören zum Steuerprofil, hochgeladen wird aus der Steuererklärung des Jahres.
+        returns.MapPost("/{id:guid}/wage-documents", async (Guid id, HttpRequest request, WageDocumentService s, CancellationToken ct) =>
+            {
+                if (!request.HasFormContentType) return Results.Problem(detail: "Bitte Dateien als multipart/form-data senden.", statusCode: StatusCodes.Status400BadRequest);
+                var form = await request.ReadFormAsync(ct);
+                if (form.Files.Count == 0) return Results.Problem(detail: "Keine Datei ausgewählt.", statusCode: StatusCodes.Status400BadRequest);
+                var uploads = new List<WageUpload>();
+                foreach (var file in form.Files)
+                {
+                    await using var stream = file.OpenReadStream();
+                    using var buffer = new MemoryStream();
+                    await stream.CopyToAsync(buffer, ct);
+                    var name = Path.GetFileName(file.FileName.Replace('\\', '/'));
+                    uploads.Add(new WageUpload(string.IsNullOrWhiteSpace(name) ? "abrechnung.pdf" : name, buffer.ToArray()));
+                }
+
+                return await s.UploadAsync(id, uploads, form["password"], ct) is { } r ? Results.Ok(r) : Results.NotFound();
+            })
+            .WithName("UploadWageDocuments").WithSummary("Gehaltsabrechnungen und Lohnsteuerbescheinigungen als PDF oder ZIP lesen und verschlüsselt speichern")
+            .DisableAntiforgery().WithMetadata(new RequestSizeLimitAttribute(WageDocumentService.MaxTotalBytes))
+            .Produces<WageUploadResult>().ProducesProblem(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound);
+        returns.MapPut("/{id:guid}/wage-documents/{documentId:guid}", async (Guid id, Guid documentId, SaveWageDocumentRequest r, WageDocumentService w, TaxReturnService s, CancellationToken ct) =>
+                await w.SaveAsync(id, documentId, r, ct) ? await View(id, s, ct) : Results.NotFound())
+            .WithName("SaveWageDocument").WithSummary("Beträge eines Lohnbelegs berichtigen oder eintragen")
+            .Produces<TaxReturnView>().ProducesProblem(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound);
+        returns.MapGet("/{id:guid}/wage-documents/{documentId:guid}/file", async (Guid id, Guid documentId, WageDocumentService s, CancellationToken ct) =>
+                await s.FileAsync(id, documentId, ct) is { } f ? Results.File(f.Content, "application/pdf", f.FileName) : Results.NotFound())
+            .WithName("WageDocumentFile").WithSummary("Hochgeladenen Lohnbeleg unverändert herunterladen");
+        returns.MapDelete("/{id:guid}/wage-documents/{documentId:guid}", async (Guid id, Guid documentId, WageDocumentService w, TaxReturnService s, CancellationToken ct) =>
+                await w.DeleteAsync(id, documentId, ct) ? await View(id, s, ct) : Results.NotFound())
+            .WithName("DeleteWageDocument").WithSummary("Lohnbeleg entfernen").Produces<TaxReturnView>().Produces(StatusCodes.Status404NotFound);
         return app;
     }
 

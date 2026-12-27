@@ -14,6 +14,7 @@ public static class ReturnEstimate
     public static WorkCosts WorkExpenses(int year, ReturnInputs i)
     {
         var commute = IncomeTaxRules.For(year)?.Commute(i.CommuteKilometres ?? 0, i.CommuteDays ?? 0, i.CommuteByCar) ?? 0m;
+        commute = Math.Max(0m, commute - (i.CommuteTaxFree ?? 0m) - (i.CommuteFlatTaxed ?? 0m));
         var homeOffice = IncomeTaxRules.HomeOffice(i.HomeOfficeDays ?? 0);
         return new WorkCosts(commute, homeOffice, commute + homeOffice + (i.WorkEquipment ?? 0m) + (i.Training ?? 0m) + (i.OtherWorkExpenses ?? 0m));
     }
@@ -33,7 +34,8 @@ public static class ReturnEstimate
             Year = year,
             GrossWage = If(job, i.GrossWage), WageTax = If(job, i.WageTax), WageSoli = If(job, i.WageSoli), WageChurchTax = If(job, i.WageChurchTax),
             PensionEmployee = If(job, i.PensionEmployee), HealthEmployee = If(job, i.HealthEmployee), CareEmployee = If(job, i.CareEmployee),
-            UnemploymentEmployee = If(job, i.UnemploymentEmployee),
+            UnemploymentEmployee = If(job, i.UnemploymentEmployee), PensionEmployer = job ? i.PensionEmployer : null,
+            HealthSubsidy = If(job, i.HealthSubsidy), CareSubsidy = If(job, i.CareSubsidy), WageReplacement = If(job, i.WageReplacement),
             WorkExpenses = job ? WorkExpenses(year, i).Total : 0m, UnionFees = If(job, i.UnionFees),
             ChurchTaxRate = ChurchRate(p),
             ChurchTaxPaidExtra = If(expenses, i.ChurchTaxPaid) - If(expenses, i.ChurchTaxRefunded),

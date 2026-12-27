@@ -584,6 +584,14 @@ export interface ReturnInputs {
   healthEmployee?: number | null;
   careEmployee?: number | null;
   unemploymentEmployee?: number | null;
+  pensionEmployer?: number | null;
+  wageReplacement?: number | null;
+  commuteTaxFree?: number | null;
+  commuteFlatTaxed?: number | null;
+  healthSubsidy?: number | null;
+  careSubsidy?: number | null;
+  /** Monate ohne Arbeitslohn (1 bis 12); für sie fehlt keine Abrechnung. */
+  monthsWithoutJob?: number[] | null;
   commuteKilometres?: number | null;
   commuteDays?: number | null;
   commuteByCar?: boolean;
@@ -666,6 +674,56 @@ export interface IncomeTaxEstimate {
   refund: number;
 }
 
+export type WageField =
+  | 'GrossWage' | 'WageTax' | 'WageSoli' | 'WageChurchTax' | 'PensionEmployee' | 'HealthEmployee' | 'CareEmployee' | 'UnemploymentEmployee'
+  | 'PensionEmployer' | 'WageReplacement' | 'CommuteTaxFree' | 'CommuteFlatTaxed' | 'HealthSubsidy' | 'CareSubsidy';
+export type WageFigures = Partial<Record<WageField, number>>;
+export type WageDocumentKind = 'Payslip' | 'Certificate';
+export type WageMonthState = 'Certificate' | 'Payslip' | 'Included' | 'NoJob' | 'Later' | 'Missing';
+
+/** Eine Monatsabrechnung oder Lohnsteuerbescheinigung. Fehlt ein Betrag, wurde er nicht erkannt. */
+export interface WageEntry {
+  kind: WageDocumentKind;
+  year: number;
+  fromMonth: number;
+  toMonth: number;
+  figures: WageFigures;
+  /** Jahreswerte bis einschließlich dieses Monats. */
+  yearFigures: WageFigures | null;
+  notes: string[];
+  needsReview: boolean;
+  corrected: boolean;
+}
+
+export type WageEntryEdit = Pick<WageEntry, 'kind' | 'year' | 'fromMonth' | 'toMonth' | 'figures' | 'yearFigures'>;
+
+export interface WageDocument {
+  id: string;
+  fileName: string;
+  uploadedAtUtc: string;
+  entries: WageEntry[];
+  /** Geht in die Summen ein; sonst decken andere Belege den Zeitraum ab. */
+  used: boolean;
+}
+
+/** Lohnbelege eines Jahres und ihre Summen. */
+export interface WageView {
+  months: { month: number; state: WageMonthState }[];
+  missing: number[];
+  values: WageFigures;
+  unrecognised: WageField[];
+  source: string | null;
+  parallelJobs: boolean;
+  notes: string[];
+  documents: WageDocument[];
+}
+
+export interface WageUploadResult {
+  files: { fileName: string; status: 'Added' | 'Duplicate' | 'NotRead' | 'PasswordNeeded' | 'Rejected'; text: string }[];
+  /** Im Steuerprofil ergänzte Angaben. */
+  profile: string[];
+}
+
 export interface TaxReturnView {
   id: string;
   profileId: string;
@@ -680,6 +738,7 @@ export interface TaxReturnView {
   ideas: string[];
   forms: ElsterForm[];
   linesVerified: boolean;
+  wages: WageView;
   deadline: { mandatory: string; voluntary: string; likelyMandatory: boolean; mandatoryPassed: boolean; reason: string };
   filingId: string | null;
   submittedAtUtc: string | null;

@@ -25,7 +25,35 @@ Aufruf neu gerechnet und nicht gespeichert.
 | `POST /api/tax-returns`, `GET/PUT/DELETE /api/tax-returns/{id}` | Steuererklärung mit Schätzung, Hinweisen und Zeilen |
 | `GET /api/tax-returns/{id}/pdf` | Ausfüllhilfe |
 | `POST /api/tax-returns/{id}/documents` | Krypto-Unterlagen als Krypto-Report (ZIP über `/api/tax/filings/{id}/zip`) |
+| `POST /api/tax-returns/{id}/wage-documents` | Lohnbelege als PDF oder ZIP hochladen (`files`, optional `password`) |
+| `PUT/DELETE /api/tax-returns/{id}/wage-documents/{beleg}`, `GET …/file` | Beträge berichtigen, Beleg entfernen, Datei unverändert herunterladen |
 | `POST /api/tax-returns/{id}/submitted` | als abgegeben markieren |
+
+## Lohnbelege (`Application/TaxReturns/Wages`)
+
+Aus Gehaltsabrechnungen und Lohnsteuerbescheinigungen kommen Bruttolohn, Lohnsteuer, Soli, Kirchensteuer und die eigenen Beiträge zu Renten-, Kranken-,
+Pflege- und Arbeitslosenversicherung, von der Bescheinigung zusätzlich Nr. 15, 17, 18, 22 a, 24 a und 24 c. Der Text wird im eigenen Prozess gelesen
+(PdfPig, Apache-2.0, `PdfPigTextReader`); nichts verlässt den Rechner.
+
+- **Speicherung:** `WageDocument` am Steuerprofil. Datei, Dateiname und Beträge liegen verschlüsselt über `ISecretProtector`, im Klartext nur der SHA-256 der
+  Datei (gegen doppeltes Hochladen) und der Zeitpunkt. Ein Passwort öffnet die PDF-Datei und wird nicht gespeichert. Mit dem Profil verschwinden die Belege,
+  mit der Steuererklärung nicht.
+- **Monatsabrechnung (`PayslipParser`):** eigenes Verfahren für das DATEV-Formular (Beträge ohne Komma, Jahreswerte im Block „Verdienstbescheinigung“), sonst
+  ein allgemeines: Bezeichnung und Betrag in einer Zeile oder untereinander, Spalten für Jahreswerte und Arbeitgeberanteile am Kopf erkannt.
+- **Lohnsteuerbescheinigung (`CertificateParser`):** über die amtlichen Nummern; ein Betrag zählt nur, wenn auch die Bezeichnung passt. Beträge, die die App nicht
+  verrechnet (z. B. Nr. 10 Abfindung, Nr. 20 Verpflegung), nennt sie als Hinweis.
+- **Gegenprobe:** Gesamtbrutto minus Abzüge muss das Netto ergeben. Sonst, oder bei unmöglichen Verhältnissen, steht am Beleg „Prüfen“. Mehrdeutiges wird nicht
+  geraten, sondern als „Nicht erkannt“ gemeldet; es zählt nie als 0. Fehlen Soli oder Kirchensteuer auf einer Abrechnung mit erkannter Lohnsteuer, gelten sie als 0,
+  weil dort jeder Abzug stehen muss.
+- **Zusammenführung (`WageYear`):** Die Bescheinigung geht vor. Sonst zählen die Jahreswerte der neuesten Abrechnung je Personalnummer und die Monate danach
+  einzeln. Kein Monat zählt doppelt. Fehlende Monate eines abgelaufenen Jahres sind ein Fehler, bis ein Beleg da ist oder der Monat als „kein Job“ markiert wird;
+  im laufenden Jahr fehlen nur vergangene Monate.
+- **Vorrang:** Eigene Eintragungen gehen vor und bleiben getrennt gespeichert (`inputs`), die Werte der Belege stehen in `wages`. Leere Angaben im Profil
+  (Steuer-ID, Geburtsdatum, Konfession) werden ergänzt; ein Beleg mit einer anderen Steuer-ID wird abgelehnt.
+
+Prüfstand: gegen eine veröffentlichte DATEV-Probeabrechnung mit fünf Blättern (alle gelesen, Gegenprobe geht jedes Mal auf). Der Aufbau „Monat/Jahressumme“ ist einem veröffentlichten
+Entgeltnachweis nachgebaut, dessen Text selbst nicht lesbar ist; die Lohnsteuerbescheinigung ist dem amtlichen Muster nachgebaut. Andere Programme können anders
+aussehen. Fotos und Scans ohne Text liest die App nicht (keine Texterkennung); ihre Beträge trägt man am Beleg selbst ein.
 
 ## Zeilen der Vordrucke (`ElsterForms`)
 
@@ -36,16 +64,17 @@ App nur Feldnamen, bis `ElsterForms.LinesVerified` nach einem Abgleich erweitert
   Unter der Freigrenze (§ 23: unter 1.000 EUR, § 22 Nr. 3: unter 256 EUR) entfällt die Eintragung, Verluste werden immer eingetragen.
 - Anlage KAP: Futures netto in Z. 19, Verlust-Positionen zusätzlich in Z. 22; Steuerbescheinigung Z. 7–17 und 37–41; Z. 4 nur, wenn die
   Günstigerprüfung laut Schätzung etwas bringt, sonst Z. 5. Fonds im Auslandsdepot in Anlage KAP-INV vor Teilfreistellung.
+- Lohn: Anlage N Z. 5–8, 20 (Kurzarbeitergeld), 51 (Fahrtkostenzuschüsse); Anlage Vorsorgeaufwand Z. 4, 9 (Arbeitgeberanteil), 11, 13, 34, 36 (Zuschüsse), 43.
 - Volle Euro werden zugunsten gerundet (Einnahmen ab, Kosten auf), Steuerbeträge behalten Cent.
 - Werbungskosten erscheinen nur, wenn sie über dem Pauschbetrag von 1.230 EUR liegen.
 
 ## Schätzung (`TaxEngine/IncomeTax`)
 
 Reine Funktion mit Jahreswerten für 2024 bis 2026: Tarif § 32a EStG, Soli mit Milderungszone, Kirchensteuer, Vorsorge, Sonderausgaben,
-Krankheitskosten, § 35a, Härteausgleich, Verlustverrechnung bei Kapitalerträgen (Aktienverluste nur mit Aktiengewinnen) und Günstigerprüfung.
+Krankheitskosten, § 35a, Progressionsvorbehalt für Kurzarbeitergeld (§ 32b EStG, Steuersatz auf vier Dezimalstellen), Härteausgleich, Verlustverrechnung bei Kapitalerträgen (Aktienverluste nur mit Aktiengewinnen) und Günstigerprüfung.
 „Das nutzt die App für dich“ ist jeweils der Unterschied zur selben Rechnung ohne den Punkt.
 
-Nicht enthalten: Zusammenveranlagung (dann keine Schätzung), Kinder, Progressionsvorbehalt, weitere Einkunftsarten, Verlustvorträge bei Kapitalerträgen.
+Nicht enthalten: Zusammenveranlagung (dann keine Schätzung), Kinder, Elterngeld und andere Leistungen außerhalb der Lohnsteuerbescheinigung, weitere Einkunftsarten, Verlustvorträge bei Kapitalerträgen.
 Prüfstand: Tarif 2025 und 2026 gegen Sekundärquellen (NWB, buzer.de, finanz-tools.de); 2024 sowie die Höchstbeträge der Altersvorsorge sind nicht
 gegen eine Quelle geprüft. Ein Test prüft für alle Jahre, dass die Tarifzonen ohne Sprung ineinander übergehen.
 
@@ -58,5 +87,5 @@ und eine Hersteller-ID (<https://www.elster.de/eportal/infoseite/entwickler>), d
 ## Fristen
 
 Pflichtabgabe bis 31. Juli des Folgejahres (am Wochenende der nächste Werktag; bis 2023 verlängert), freiwillig bis 31.12. des vierten Folgejahres.
-Als Pflicht gewertet: mehr als 410 EUR Einkünfte neben dem Lohn, Kapitalerträge ohne Steuerabzug über dem Pauschbetrag, festgestellter Verlustvortrag.
-Andere Gründe (z. B. zwei Arbeitgeber, Elterngeld) kennt die App nicht.
+Als Pflicht gewertet: mehr als 410 EUR Einkünfte neben dem Lohn, Kapitalerträge ohne Steuerabzug über dem Pauschbetrag, festgestellter Verlustvortrag,
+mehr als 410 EUR Kurzarbeitergeld u. Ä., laut Belegen zwei Jobs zur selben Zeit. Andere Gründe (z. B. Elterngeld) kennt die App nicht.
