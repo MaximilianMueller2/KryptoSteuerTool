@@ -47,6 +47,9 @@ export interface LiquidationView {
   leverages: { factor: number; share: number }[];
 }
 
+/** Wochenkerzen in USD ab `start`, einem Montag; die letzte läuft noch. `days`: Schlusskurs je Tag ab demselben Tag. */
+export interface WeekCandles { start: string; open: number[]; high: number[]; low: number[]; close: number[]; days: number[]; provider: string; website: string }
+
 @Injectable({ providedIn: 'root' })
 export class BitcoinApi {
   private readonly http = inject(HttpClient);
@@ -54,6 +57,11 @@ export class BitcoinApi {
   /** Gespeicherter Stand, ohne Internet. */
   view(): Observable<BitcoinView> {
     return this.http.get<BitcoinView>('/api/bitcoin');
+  }
+
+  /** Wochenkerzen seit 2010; `null`, solange keine Kurse gespeichert sind. */
+  candles(): Observable<WeekCandles | null> {
+    return this.http.get<WeekCandles | null>('/api/bitcoin/candles');
   }
 
   /** Lädt fällige Marktdaten nach und liefert den neuen Stand. */

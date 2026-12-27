@@ -147,4 +147,23 @@ describe('TimeChart', () => {
     await f.whenStable();
     expect(Math.max(...euros()) - Math.min(...euros())).toBeGreaterThan(300);
   });
+
+  it('zeichnet Kerzen statt der ersten Linie und Kursbereiche mit Namen, die Achse umfasst beides', () => {
+    const fixture = setup(TimeChart).create();
+    const set = (name: string, value: unknown) => fixture.componentRef.setInput(name, value);
+    set('label', 'Kerzen');
+    set('lines', [{ name: 'Kurs', color: 'red', values: Array(28).fill(100) }]);
+    set('candles', { every: 7, open: [100, 110, 120, 90], high: [130, 130, 130, 130], low: [80, 80, 80, 80], close: [110, 120, 90, 100] });
+    set('boxes', [{ key: 'a', label: 'Tief', color: 'red', from: 10, to: 40, low: 20, high: 60 }, { key: 'b', label: 'Weit weg', color: 'red', from: 90, to: 99, low: 1, high: 2 }]);
+    set('last', 50);
+    set('log', true);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelectorAll('.line').length).toBe(0);
+    expect(host.querySelector('.candle.up')!.getAttribute('d')!.match(/Z/g)!.length).toBe(3);
+    expect(host.querySelector('.candle.down')!.getAttribute('d')!.match(/Z/g)!.length).toBe(1);
+    expect(host.querySelectorAll('[data-testid="box"]').length).toBe(1);
+    expect([...host.querySelectorAll('.name')].map((n) => n.textContent)).toEqual(['Tief']);
+    expect([...host.querySelectorAll('.tick')].map((n) => n.textContent)).toContain('20,00 $');
+  });
 });

@@ -30,6 +30,8 @@ public static class DependencyInjection
         services.AddSingleton<Bitcoin.BitcoinRefreshState>();
         services.AddScoped<Bitcoin.BitcoinService>();
         services.AddSingleton<Bitcoin.ForecastCache>();
+        services.AddSingleton<Bitcoin.WeekCandleCache>();
+        services.AddScoped<Bitcoin.WeekCandles>();
         services.AddScoped<Bitcoin.ForecastService>();
         services.AddSingleton<Charting.ChartCache>();
         services.AddScoped<Charting.ChartService>();
