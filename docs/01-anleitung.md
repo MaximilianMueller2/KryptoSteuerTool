@@ -237,7 +237,7 @@ Für andere Coins suchst du das Kürzel und siehst die Kurzbeschreibung von Coin
 | Datei wird nicht erkannt | Unter „Falsch erkannt?“ den Dateityp wählen; Datei unverändert exportieren (kein Excel-Speichern) |
 | Bitget-Zeitzone falsch | Unter „Falsch erkannt?“ die Zeitzone angeben (z. B. `UTC+2`); die App leitet sie sonst aus den Funding-Zeiten ab |
 | „Coins ohne Kauf in deinen Dateien“ | Die Coins waren laut Datei da, der Kauf steht nicht darin (Übertrag aus Funding/Earn, fehlende Zeilen). „Kurs von damals nehmen“ genügt; ein älterer Export ist noch besser |
-| „Mehr verkauft als vorhanden“ | Keine Datei erklärt diese Coins. Älteren Export hochladen, Kaufdatum oder Betrag angeben oder bewusst mit 0 € Kaufpreis rechnen (ergibt eher zu viel Steuer) |
+| „Mehr verkauft als vorhanden“ | Keine Datei erklärt diese Coins. „Woher kamen sie?“ zeigt, was die Dateien wissen und wo du nachsehen kannst. Älteren Export hochladen, Kaufdatum oder Betrag angeben oder bewusst mit 0 € Kaufpreis rechnen (ergibt eher zu viel Steuer) |
 | „Nicht erreichbar: …“ beim Prüfen | Keine Verbindung zu dieser Kursquelle; Internet prüfen und „Erneut versuchen“ |
 | Ein Konto ist doppelt da | Im Reiter **Konten** das leere Konto löschen |
 | Futures-Summe 0 € | EUR-Kurse fehlen: „Krypto prüfen“, Schritt „Prüfen“ |

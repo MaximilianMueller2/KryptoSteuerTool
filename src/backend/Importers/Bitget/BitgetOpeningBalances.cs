@@ -11,4 +11,6 @@ public sealed class BitgetOpeningBalances : IOpeningBalanceReader
     public string ExternalIdPrefix => BitgetSpotCsv.IdPrefix;
 
     public IReadOnlyList<CoinOpening> Read(IEnumerable<RawRecord> records) => BitgetSpotCsv.Openings(records);
+
+    public IReadOnlyList<SourceRow> Rows(IEnumerable<RawRecord> records) => BitgetSpotCsv.SourceRows(records);
 }
