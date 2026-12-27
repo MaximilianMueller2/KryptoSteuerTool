@@ -27,7 +27,7 @@
       <a matButton="filled" routerLink="/konten" i18n="@@wealth.toAccounts">Zu den Konten</a>
     </section>
   } @else {
-    <ks-wealth-summary [view]="v" [history]="history()" />
+    <ks-wealth-summary id="gesamt" [view]="v" [history]="history()" />
     @for (h of v.cashHints; track h.accountId) {
       <div class="banner info" data-testid="cash-hint">
         <mat-icon>savings</mat-icon>
@@ -35,8 +35,8 @@
         <button matButton (click)="add(h)" i18n="@@wealth.cashAdd">Betrag eintragen</button>
       </div>
     }
-    <ks-wealth-pie [view]="v" />
-    <ks-wealth-history [view]="v" [history]="history()" [state]="historyState()" (retry)="loadHistory()" />
+    <ks-wealth-pie id="anteile" [view]="v" />
+    <ks-wealth-history id="verlauf" [view]="v" [history]="history()" [state]="historyState()" (retry)="loadHistory()" />
     @for (g of v.groups; track g.class) {
       <ks-wealth-group [group]="g" [busy]="busy()" (edited)="edit($event)" (removed)="remove($event)" (quoted)="saveQuote($event)" />
     }
