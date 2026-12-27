@@ -376,6 +376,19 @@ export interface ConnectionStatus {
 /** Börsen, die sich über eine API abrufen lassen. */
 export type ApiProviderKey = 'bitget' | 'bitvavo' | 'bybit';
 
+/** Verbindung zu Trade Republic über die gesetzliche Kontoschnittstelle. */
+export interface BankStatus {
+  configured: boolean;
+  /** Der Schlüssel ist gespeichert, die Anmeldung bei der Bank steht noch aus. */
+  waiting: boolean;
+  validUntil: string | null;
+  lastSyncAtUtc: string | null;
+  error: string | null;
+  /** Bewegungen, die jünger sind als die letzte Buchung in der App. */
+  newerCount: number;
+  newestOn: string | null;
+}
+
 /** Stand einer angebundenen Börse; `error` nennt den Grund, wenn der letzte Abruf gescheitert ist. */
 export interface Connection {
   accountId: string;
@@ -410,6 +423,8 @@ export interface AccountBalance {
   items: BalanceItem[];
   totalEur: number | null;
   withoutPrice: string[];
+  /** Nur das Geld auf dem Verrechnungskonto; Coins und Wertpapiere daneben nennt die Schnittstelle nicht. */
+  onlyCash?: boolean;
 }
 
 export interface Balances {

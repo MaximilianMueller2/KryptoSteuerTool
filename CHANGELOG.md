@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Trade Republic verbinden:** Per Anmeldung auf der Seite der Bank kommt dein Guthaben von selbst in „Konten“ und „Vermögen“, und die App meldet Bewegungen, die im letzten Export noch fehlen. Der Weg läuft über die gesetzliche Kontoschnittstelle (Enable Banking); Telefonnummer und PIN sieht die App nie. Den Depotbestand gibt Trade Republic dort nicht heraus. Neu: `/api/accounts/{id}/bank`.
+- **Export-Ordner:** Einmal einen Ordner wählen (z. B. OneDrive), danach liest die offene App neue Exporte selbst ein. So reicht am Handy „Export teilen“, damit Käufe und Depotbestand aktuell sind.
 - **Startseite „Was möchtest du wissen?“:** Jeder Bereich steht dort mit der Frage, die er beantwortet, und deinem Stand; oben dein nächster Schritt. Die drei Schritte zur Steuererklärung stehen jetzt unter „Steuer“ (`/steuer`).
 - **Marktlage für fünf Märkte:** Neben Bitcoin auch OG-Coins (Ethereum und die anderen frühen Coins), Altcoins, Aktien und Rohstoffe, je mit Barometer, Bestandteilen, Umfeld und Verlauf, dazu ein Vergleich „Was lief zuletzt am besten?“. Neu: `worlds` in `GET /api/market`, `GET /api/market/worlds`, Kurse weiterer iShares-Fonds, Ölpreis und 24 Coins.
 - **Suche** (Strg+K) über alle Seiten, Themen und Coins, auch mit Begriffen wie „Haltefrist“ oder „DAX“.

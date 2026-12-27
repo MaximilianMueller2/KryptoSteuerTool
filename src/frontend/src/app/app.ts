@@ -7,6 +7,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule, MatIconRegistry } from '@angular/material/icon';
 import { OverviewStore } from './core/stores/overview-store';
 import { ConnectionStore } from './core/stores/connection-store';
+import { ExportFolder } from './core/inbox/export-folder';
 import { areaOf, tabTargets } from './core/navigation/areas';
 import { NavMenu } from './core/navigation/nav-menu/nav-menu';
 import { SearchButton } from './core/search/search-button/search-button';
@@ -30,6 +31,7 @@ export class App {
     inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-outlined');
     this.store.refresh();
     this.connections.start();
+    void inject(ExportFolder).start();
     this.startAtTop();
   }
 

@@ -1,3 +1,4 @@
+using KryptoSteuer.Importers.Banking;
 using KryptoSteuer.Importers.Bitget;
 using KryptoSteuer.Importers.Bitvavo;
 using KryptoSteuer.Importers.Bybit;
@@ -33,4 +34,12 @@ public sealed class BybitClientFactory(IHttpClientFactory httpClients, TimeProvi
         http.BaseAddress = site.BaseAddress;
         return new BybitHttpClient(http, credentials, clock);
     }
+}
+
+/// <summary>Baut Clients für Enable Banking über <see cref="IHttpClientFactory"/>.</summary>
+public sealed class BankClientFactory(IHttpClientFactory httpClients, TimeProvider clock) : IBankClientFactory
+{
+    public const string HttpClientName = "enablebanking";
+
+    public IBankClient Create(BankKey key) => new BankHttpClient(httpClients.CreateClient(HttpClientName), key, clock);
 }

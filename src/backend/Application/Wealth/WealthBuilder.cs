@@ -22,7 +22,8 @@ public static class WealthBuilder
         positions.AddRange(LivePositions(input));
         positions.AddRange(LedgerCrypto(input));
         positions.AddRange(Securities(input));
-        positions.AddRange(input.Possessions.Select(p => new WealthPosition(
+        // Nennt die Bank das Guthaben selbst, ersetzt es den von Hand eingetragenen Betrag desselben Kontos; beides zusammen zählte doppelt.
+        positions.AddRange(input.Possessions.Where(p => p.Class != WealthClass.Cash || p.AccountId is not { } id || !input.CashOnly.Contains(id) || !input.Live.ContainsKey(id)).Select(p => new WealthPosition(
             p.Class, p.Name, null, p.AccountId, null, null, null, p.ValueEur, p.ValuedOn, null, WealthBasis.Manual, PossessionId: p.Id)));
 
         var groups = positions.GroupBy(p => p.Class).OrderBy(g => g.Key).Select(g => new WealthGroup(
@@ -58,7 +59,7 @@ public static class WealthBuilder
         var names = input.Accounts.ToDictionary(a => a.Id, a => a.Name);
         foreach (var ((accountId, assetId), quantity) in CoinStock(input.Transactions, input.Assets, input.Openings, input.OwnTransfers))
         {
-            if (input.Live.ContainsKey(accountId)) continue;
+            if (input.Live.ContainsKey(accountId) && !input.CashOnly.Contains(accountId)) continue;
             var asset = input.Assets[assetId];
             var price = input.LivePrice(asset.Symbol);
             yield return new WealthPosition(

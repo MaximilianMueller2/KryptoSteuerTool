@@ -6,7 +6,7 @@
       <h2>{{ a.name }}@if (a.subAccount) { <span class="muted sub"> · {{ a.subAccount }}</span> }</h2>
       <span class="muted">{{ subtitle() }}</span>
     </div>
-    <ks-connection-badge [connection]="connection()" [possible]="!!access()" (connect)="connecting.set(true)" />
+    <ks-connection-badge [connection]="connection()" [possible]="!!access() || bank()" (connect)="connecting.set(true)" />
     @if (missing().length === 0 && !editing()) {
       <button matIconButton type="button" (click)="editing.set(true)" [attr.data-testid]="'edit-' + a.name" [attr.aria-label]="a.name + ' bearbeiten'"><mat-icon>edit</mat-icon></button>
     } @else if (!editing()) {
@@ -49,6 +49,9 @@
     }
   }
 
+  @if (bank()) {
+    <ks-bank-connection [account]="a" [expanded]="connecting()" (changed)="changed.emit()" (failed)="failed.emit($event)" />
+  }
   @if (access(); as api) {
     <ks-api-connection [account]="a" [access]="api" [exchange]="provider()" [expanded]="empty() || connecting()" (changed)="changed.emit()" (failed)="failed.emit($event)" />
   }

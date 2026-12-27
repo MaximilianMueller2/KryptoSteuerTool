@@ -185,7 +185,7 @@ Die Abhängigkeitsregeln prüft der Architekturtest: `Importers` kennt weder `In
 | Bitvavo | ja, über die offizielle API | siehe [Bitvavo-API](#bitvavo-api-bitvavo-api) |
 | Bybit | ja, über die offizielle API | siehe [Bybit-API](#bybit-api-bybit-api) |
 | Scalable Capital | noch nicht | Es gibt ein offizielles Kommandozeilenprogramm (`sc`), dessen Anmeldung spätestens nach 7 Tagen von Hand erneuert werden muss. Die Feldnamen seiner Ausgabe sind nicht dokumentiert; ohne echte Ausgabe wäre die Zuordnung geraten. Bis dahin CSV |
-| Trade Republic | nein | Keine offizielle Schnittstelle für Privatkunden. Inoffizielle Programme geben sich als App von Trade Republic aus und brauchen Telefonnummer und PIN; das baut die App bewusst nicht ein |
+| Trade Republic | Guthaben ja, Depot nein | Über die gesetzliche Kontoschnittstelle, siehe [unten](#trade-republic-verbinden-bank). Käufe, Verkäufe und Depotbestand gibt es dort nicht, sie kommen aus dem Export. Inoffizielle Programme geben sich als App von Trade Republic aus und brauchen Telefonnummer und PIN; das verbietet die Kundenvereinbarung, die App baut es nicht ein |
 
 - **Wann:** beim Start der App, beim Öffnen der Oberfläche bzw. bei der Rückkehr zu ihr (`POST /api/connections/refresh`) und täglich um 03:30 UTC
   (`ExchangeRefreshService`). Automatisch wird ein Konto höchstens alle 15 Minuten abgerufen, „Jetzt abrufen“ geht immer. Alle Abrufe laufen nacheinander
@@ -201,6 +201,30 @@ Die Abhängigkeitsregeln prüft der Architekturtest: `Importers` kennt weder `In
   (`GET /v2/ticker/price`, ohne Anmeldung und ohne Angaben zum Nutzer). Er dient nur der Anzeige, **nie der Steuer**. Coins ohne Kurs werden genannt und nicht als 0 gezählt.
   Gleiche Kürzel für verschiedene Coins sind möglich, deshalb „ca.“. Der offene Gewinn oder Verlust von Futures-Positionen ist nicht enthalten.
 - **Neue Börse:** `IExchangeConnector` umsetzen, in `AddExchanges` registrieren, Endpunkt für die Zugangsdaten ergänzen und im Frontend in `account-catalog.ts` das Feld `api` setzen.
+
+### Trade Republic verbinden (`bank`)
+
+Code: `Importers/Banking` (`BankClient`, `BankSyncService`), Endpunkte `/api/accounts/{id}/bank` (Stand, `start`, `confirm`, `sync`, Trennen), Oberfläche `account-card/bank-connection`.
+
+- **Weg:** Trade Republic ist eine Bank und muss zugelassenen Diensten Konto und Umsätze zeigen (PSD2). Den Zugang vermittelt [Enable Banking](https://enablebanking.com/docs/); für eigene Konten und private Zwecke geht das
+  [ohne Vertrag](https://enablebanking.com/docs/api/linked-accounts/). Die Anmeldung läuft auf der Seite der Bank, die App sieht weder Telefonnummer noch PIN. Es sind nur Leserechte angefragt.
+- **Warum nicht direkt:** Die [Kundenvereinbarung](https://assets.traderepublic.com/assets/files/CA_DE-de.pdf) (Ziffer 1.3) untersagt Zugänge über fremde Programme und droht mit Kündigung; ausgenommen sind Dritte über die dafür vorgesehene Schnittstelle.
+- **Was ankommt:** Guthaben, dazu Betrag und Tag der Umsätze ([Stand August 2026](https://enablebanking.com/docs/markets/de/)). Ohne Art, Papier und Stückzahl lässt sich daraus keine Buchung machen, deshalb **importiert die App nichts**. Sie zeigt das Guthaben (Konten, Vermögen) und zählt
+  Umsätze, die mehr als drei Tage nach der letzten Buchung liegen: „seit deinem letzten Export“. Bis zu drei Tage Abstand können dieselbe Buchung sein (Handelstag und Wertstellung).
+- **Takt:** alle sechs Stunden. Banken müssen ohne Beisein des Kunden nur wenige Abrufe am Tag zulassen. Die Freigabe gilt höchstens 90 Tage; ab 14 Tagen vorher steht „Verbindung erneuern“ vorn.
+- **Rücksprung:** Enable Banking verlangt eine https-Adresse. Die App hat keine, deshalb springt der Browser auf `https://localhost/zurueck` (Fehlerseite), und die Adresse wird eingefügt. `state` muss zur eigenen Anmeldung passen.
+- **Schlüssel:** Kennung, privater Schlüssel, Sitzung und letzter Stand liegen nur verschlüsselt (`ISecretProtector`) in der Datenbank. „Trennen“ beendet die Freigabe und löscht sie. Meldungen des Dienstes werden nie angezeigt, weil Kontodaten darin stehen können.
+- **Im Vermögen:** Ein von Hand eingetragenes Bargeld desselben Kontos wird durch das Guthaben ersetzt. Coins und Wertpapiere kommen weiter aus den Buchungen (`CashOnly`).
+- **Geprüft** nur mit nachgestellten Antworten nach der Doku; nie mit einem echten Konto.
+
+### Export-Ordner
+
+`core/inbox/export-folder.ts`, Oberfläche `batch-import/folder-watch`. Einmal einen Ordner wählen, z. B. einen, den OneDrive mit dem Handy abgleicht; danach liest die offene App neue Exporte selbst ein (beim Start und alle 30 Sekunden).
+
+- Gelesen werden CSV-Dateien und ZIP-Dateien, deren Name nach einem Export klingt, nur direkt im Ordner, bis 100 MB. Sie laufen durch denselben Sammel-Upload (`/api/imports/batch`), Duplikate erkennt der Server.
+- **Ohne Rückfrage** übernimmt die App nur fehlerfrei gelesene Dateien. Fehlerhafte Zeilen, unbekannte Buchungsarten und fremde Formate werden verworfen und mit Namen genannt.
+- Welche Dateien schon gelesen sind, merkt sich der Browser (IndexedDB) an Name, Größe und Änderungszeit, und erst, wenn der Server sie angenommen hat.
+- Nur Chrome und Edge am Rechner können das. Nach einem Neustart fragt der Browser je nach Einstellung einmal nach.
 
 ## Bitget-API (P5)
 
