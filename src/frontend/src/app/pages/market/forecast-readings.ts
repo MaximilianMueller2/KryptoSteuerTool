@@ -34,7 +34,7 @@ export const MODELS: Record<ModelId, { name: string; about: string }> = {
   ai: { name: 'Mit KI', about: '„Beides“ plus Korrektur der KI; sie zählt höchstens zur Hälfte und jeden Tag weniger.' },
   mix: { name: 'Beides', about: 'Halb Vierjahreszyklus, halb Einflüsse. Traf im Rückblick am besten.' },
   cycle: { name: 'Nur Zyklus', about: 'So sähe es aus, wenn sich der Vierjahreszyklus fortsetzt.' },
-  lead: { name: 'Mit Bitcoin', about: 'Folgt der Bitcoin-Prognose samt Zyklus, so stark wie bisher. Traf im Rückblick am besten.' },
+  lead: { name: 'Mit Bitcoin', about: 'Folgt der Bitcoin-Prognose samt Zyklus und zermürbenden Phasen, so stark wie bisher. Traf im Rückblick am besten.' },
   walk: { name: 'Ohne Zyklus', about: 'Nur übliche Schwankung und Einflüsse, ohne feste Zeiten für Hoch und Tief.' },
 };
 

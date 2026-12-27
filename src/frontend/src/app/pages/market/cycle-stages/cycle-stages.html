@@ -6,7 +6,7 @@
     <div class="share">
       <div class="bar" aria-hidden="true"><span [style.width.%]="current().share * 100"></span></div>
       <p><strong>{{ current().mix }}</strong>&ngsp;<ng-container i18n="@@fc.holds">Chance, dass es das schon war</ng-container></p>
-      <p class="muted small">{{ current().cycle }}&ngsp;<ng-container i18n="@@fc.byCycle">nur nach dem Zyklus</ng-container>,&ngsp;{{ current().walk }}&ngsp;<ng-container i18n="@@fc.byWalk">ohne Zyklus</ng-container></p>
+      <p class="muted small">{{ current().cycle }}&ngsp;<ng-container i18n="@@fc.byCycle">nur nach dem Zyklus</ng-container>,&ngsp;{{ current().walk }}&ngsp;@if (follows()) { <ng-container i18n="@@fc.byOwn">ohne Bitcoin</ng-container> } @else { <ng-container i18n="@@fc.byWalk">ohne Zyklus</ng-container> }</p>
     </div>
     @if (current().ahead; as a) { <p class="small"><ng-container i18n="@@fc.ifNot">Wird es doch</ng-container>&ngsp;{{ current().beaten }}:&ngsp;<strong>{{ a }}</strong></p> }
   </li>
@@ -23,4 +23,4 @@
     </li>
   }
 </ol>
-<details class="more"><summary i18n="@@fc.stageHow">Woher kommen die Zahlen?</summary><p class="muted small note" i18n="@@fc.stageNote">Fortgeschrieben aus den bisherigen Zyklen seit 2011: Jeder Anstieg und jeder Rückgang fiel kleiner aus als der vorige, und die Hochs kamen etwa gleich lange nach dem Halving. Das sind nur wenige Fälle, deshalb sind die Spannen breit.</p></details>
+<details class="more"><summary i18n="@@fc.stageHow">Woher kommen die Zahlen?</summary>@if (follows()) { <p class="muted small note" i18n="@@fc.stageLed">Wann Tief und Hoch kommen, folgt aus Bitcoins Zyklus: Altcoins drehen meist mit ihm. Wie weit der Coin dabei läuft, folgt daraus, wie stark er Bitcoin bisher folgte, wie er selbst schwankt und wie viel Altcoins in Korrekturen zusätzlich verloren. Das sind nur wenige Fälle, deshalb sind die Spannen breit.</p> } @else { <p class="muted small note" i18n="@@fc.stageNote">Fortgeschrieben aus den bisherigen Zyklen seit 2011: Jeder Anstieg und jeder Rückgang fiel kleiner aus als der vorige, und die Hochs kamen etwa gleich lange nach dem Halving. Das sind nur wenige Fälle, deshalb sind die Spannen breit.</p> }</details>

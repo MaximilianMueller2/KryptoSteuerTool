@@ -18,49 +18,65 @@ public interface IWeekCandleSource
 
 public sealed class WeekCandleCache
 {
-    internal SemaphoreSlim Gate { get; } = new(1, 1);
-    internal (DateTimeOffset At, IReadOnlyList<Candle> Candles, string Provider, string Website)? Known { get; set; }
+    internal sealed class Entry
+    {
+        public SemaphoreSlim Gate { get; } = new(1, 1);
+        public (DateTimeOffset At, IReadOnlyList<Candle> Candles, string Provider, string Website)? Known { get; set; }
+    }
 
-    public void Forget() => Known = null;
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, Entry> _entries = new();
+    internal Entry Of(string symbol) => _entries.GetOrAdd(symbol, _ => new());
+
+    public void Forget() => _entries.Clear();
 }
 
-/// <summary>Wochenkerzen für den Chart der Kauf- und Verkaufsbereiche. Fällt die Quelle aus, springt Binance mit Kursen seit 2017 ein.</summary>
-public sealed class WeekCandles(IWeekCandleSource source, ICandleSource binance, IMarketSeriesStore store, WeekCandleCache cache, TimeProvider clock)
+/// <summary>Wochenkerzen für den Chart der Kauf- und Verkaufsbereiche. Bitcoin kommt aus einer Quelle seit 2010; fällt sie aus und für alle anderen Coins springt Binance mit Kursen seit 2017 ein.</summary>
+public sealed class WeekCandles(IWeekCandleSource source, ICandleSource binance, IMarketSeriesStore store, WeekCandleCache cache, ForecastCache forecasts, TimeProvider clock)
 {
+    private const string Bitcoin = "BTC";
     private static readonly TimeSpan MaxAge = TimeSpan.FromMinutes(10);
     private static readonly DateTimeOffset BinanceFrom = new(2017, 8, 14, 0, 0, 0, TimeSpan.Zero);
 
     /// <summary><c>null</c>, solange keine Tageskurse gespeichert sind.</summary>
     /// <exception cref="HttpRequestException">Keine Quelle erreichbar und nichts zwischengespeichert.</exception>
-    public async Task<WeekCandleView?> GetAsync(CancellationToken cancellationToken)
+    public async Task<WeekCandleView?> GetAsync(CancellationToken cancellationToken, string symbol = Bitcoin)
     {
-        var (candles, provider, website) = await LoadAsync(cancellationToken);
-        var (first, closes, _) = BitcoinService.Combine(await store.LoadAsync(MarketSeries.History, cancellationToken), await store.LoadAsync(MarketSeries.Recent, cancellationToken));
+        var (candles, provider, website) = await LoadAsync(symbol, cancellationToken);
+        var (first, closes, _) = symbol == Bitcoin
+            ? BitcoinService.Combine(await store.LoadAsync(MarketSeries.History, cancellationToken), await store.LoadAsync(MarketSeries.Recent, cancellationToken))
+            : BitcoinService.Combine(await store.LoadAsync(ForecastService.Prefix + symbol, cancellationToken), forecasts.Of(symbol).Recent);
         return closes.Length == 0 ? null : View(candles, first, closes, provider, website);
     }
 
-    private async Task<(IReadOnlyList<Candle> Candles, string Provider, string Website)> LoadAsync(CancellationToken cancellationToken)
+    private async Task<(IReadOnlyList<Candle> Candles, string Provider, string Website)> LoadAsync(string symbol, CancellationToken cancellationToken)
     {
-        await cache.Gate.WaitAsync(cancellationToken);
+        var entry = cache.Of(symbol);
+        await entry.Gate.WaitAsync(cancellationToken);
         try
         {
             var now = clock.GetUtcNow();
-            if (cache.Known is { } known && now - known.At < MaxAge) return (known.Candles, known.Provider, known.Website);
+            if (entry.Known is { } known && now - known.At < MaxAge) return (known.Candles, known.Provider, known.Website);
             try
             {
-                cache.Known = (now, await source.GetAsync(cancellationToken), source.Provider, source.Website);
+                entry.Known = symbol == Bitcoin ? (now, await source.GetAsync(cancellationToken), source.Provider, source.Website) : await FromBinance();
             }
             catch (Exception ex) when (!cancellationToken.IsCancellationRequested && ex is HttpRequestException or TaskCanceledException or FormatException)
             {
                 // Der letzte Stand reicht weiter zurück als die Ersatzquelle.
-                if (cache.Known is null) cache.Known = (now, await binance.GetAsync("BTC", Timeframe.Of("1w")!, BinanceFrom, cancellationToken), "Binance", "https://www.binance.com/");
+                if (entry.Known is null)
+                {
+                    if (symbol != Bitcoin) throw;
+                    entry.Known = await FromBinance();
+                }
             }
 
-            return (cache.Known!.Value.Candles, cache.Known.Value.Provider, cache.Known.Value.Website);
+            return (entry.Known!.Value.Candles, entry.Known.Value.Provider, entry.Known.Value.Website);
+
+            async Task<(DateTimeOffset, IReadOnlyList<Candle>, string, string)> FromBinance() => (now, await binance.GetAsync(symbol, Timeframe.Of("1w")!, BinanceFrom, cancellationToken), "Binance", "https://www.binance.com/");
         }
         finally
         {
-            cache.Gate.Release();
+            entry.Gate.Release();
         }
     }
 

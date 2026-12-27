@@ -10,9 +10,10 @@ namespace KryptoSteuer.Application.Bitcoin;
 /// <param name="Boxes">Kauf- und Verkaufsbereiche mit Chance und Zeitraum, je der am ehesten erreichbare zuerst.</param>
 /// <param name="Ai">Stand der jüngsten KI-Analyse und die Rechnung mit ihrer Korrektur; <c>null</c> ohne Analyse. Die übrigen Rechnungen bleiben davon unberührt.</param>
 /// <param name="Signals">Klare Signale für Boden und Top; nur bei Bitcoin.</param>
+/// <param name="Grind">Zermürbende Phasen, wenn Bitcoin korrigiert; nur bei anderen Coins.</param>
 /// <param name="Buy">Kaufzonen; <c>null</c>, solange Vorgeschichte fehlt oder der Kurs kaum schwankt.</param>
 public sealed record ForecastView(
-    ChartCoin Coin, DateOnly Start, IReadOnlyList<double> Closes, IReadOnlyList<DateOnly> Halvings, DateOnly Since, OutlookResult Outlook, IReadOnlyList<PriceBox> Boxes, BuyView? Buy = null, AiBlendView? Ai = null, SignalsView? Signals = null)
+    ChartCoin Coin, DateOnly Start, IReadOnlyList<double> Closes, IReadOnlyList<DateOnly> Halvings, DateOnly Since, OutlookResult Outlook, IReadOnlyList<PriceBox> Boxes, BuyView? Buy = null, AiBlendView? Ai = null, SignalsView? Signals = null, GrindView? Grind = null)
 {
     /// <summary>Im Hintergrund entsteht schon ein neuerer Stand.</summary>
     public bool Refreshing { get; init; }
@@ -29,10 +30,10 @@ public interface ICoinCloseSource
 public sealed class ForecastCache
 {
     /// <summary>Marktreihen und Bitcoin-Kurse für alle Coins; <see cref="Stamp"/> ändert sich mit jedem neuen Wert.</summary>
-    internal sealed record Shared(IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>> Series, DateOnly Start, double[] Bitcoin, string Stamp)
+    internal sealed record Shared(IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>> Series, DateOnly Start, double[] Bitcoin, IReadOnlyList<PeerSeries> Peers, string Stamp)
     {
         /// <summary>Bitcoin-Prognose, der die übrigen Coins folgen; <c>null</c> ohne genug Kurse.</summary>
-        public Lazy<BitcoinLead?> Lead { get; } = new(() => Bitcoin.Length == 0 ? null : new([.. Bitcoin], Start, [.. OutlookDrivers.ForBitcoin(Bitcoin, Start, Series), OutlookDrivers.HalvingRhythm(Start, Bitcoin.Length)]));
+        public Lazy<BitcoinLead?> Lead { get; } = new(() => Bitcoin.Length == 0 ? null : new([.. Bitcoin], Start, [.. OutlookDrivers.ForBitcoin(Bitcoin, Start, Series), OutlookDrivers.HalvingRhythm(Start, Bitcoin.Length)], Peers));
     }
 
     internal SemaphoreSlim SharedGate { get; } = new(1, 1);
@@ -70,7 +71,8 @@ public sealed class ForecastCache
 /// <summary>Kursspannen, Szenarien und Kaufzonen aus Tageskursen. Nur Anzeige, keine Empfehlung.</summary>
 public sealed class ForecastService(IMarketSeriesStore store, ForecastCache cache, ICoinCloseSource history, ICandleSource candles, MarketState market, TimeProvider clock)
 {
-    private const string Prefix = "usd-day:", Bitcoin = "BTC";
+    internal const string Prefix = "usd-day:";
+    private const string Bitcoin = "BTC";
 
     /// <summary>So viele Tage Vorgeschichte zeigen die Schaubilder mindestens: gut zwei Zyklen, damit sich der nächste daneben einordnen lässt.</summary>
     private const int ShownDays = 3400;
@@ -114,7 +116,12 @@ public sealed class ForecastService(IMarketSeriesStore store, ForecastCache cach
             var series = new Dictionary<string, IReadOnlyList<SeriesPoint>>();
             foreach (var id in OutlookDrivers.Series) series[id] = await store.LoadAsync(id, cancellationToken);
             var (start, closes, _) = await BitcoinAsync(cancellationToken);
-            var data = new ForecastCache.Shared(series, start, closes, string.Join('|', series.Values.Select(p => p.Count == 0 ? "" : $"{p.Count}:{p[^1].Value}")));
+            var peers = new List<PeerSeries>();
+            foreach (var coin in Coins.Where(c => c.Symbol != Bitcoin))
+                if (BitcoinService.Combine(await store.LoadAsync(Prefix + coin.Symbol, cancellationToken), []) is { Closes.Length: > 0 } peer) peers.Add(new(peer.Start, [.. peer.Closes.Select(c => Math.Log(c))]));
+            // Neue Tage der übrigen Coins ändern den Durchschnitt kaum; nur zusätzliche Coins sind eine neue Rechnung wert.
+            var group = peers.Count == Coins.Count - 1 ? "all" : peers.Count < BitcoinLead.MinPeers ? "none" : "some";
+            var data = new ForecastCache.Shared(series, start, closes, peers, string.Join('|', series.Values.Select(p => p.Count == 0 ? "" : $"{p.Count}:{p[^1].Value}").Append(group)));
             cache.Known = (now, version, data);
             return data;
         }
@@ -140,7 +147,7 @@ public sealed class ForecastService(IMarketSeriesStore store, ForecastCache cach
         }
 
         var from = Math.Max(0, outlook.Scenarios.Select(s => s.Points[0].Day.DayNumber - start.DayNumber - 30).Append(closes.Length - 1 - ShownDays).Min());
-        return new ForecastView(coin, start.AddDays(from), closes[from..], bitcoin ? [.. BitcoinCycles.Halvings, BitcoinCycles.NextHalving] : [], start, outlook, outlook.Boxes, buy, Signals: bitcoin ? ClearSignals.Calculate(closes, start, market.Series) : null);
+        return new ForecastView(coin, start.AddDays(from), closes[from..], bitcoin ? [.. BitcoinCycles.Halvings, BitcoinCycles.NextHalving] : [], start, outlook, outlook.Boxes, buy, Signals: bitcoin ? ClearSignals.Calculate(closes, start, market.Series) : null, Grind: outlook.Grind);
     }
 
     private async Task<(DateOnly Start, double[] Closes, int Filled)> LoadAsync(string symbol, ForecastCache.Entry entry, CancellationToken cancellationToken)
