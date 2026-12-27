@@ -1,0 +1,222 @@
+[
+  {
+    "symbol": "DOGE",
+    "id": "dogecoin",
+    "name": "Dogecoin",
+    "aliases": [],
+    "group": "meme",
+    "since": 2013,
+    "summary": "Als Witz gestartet und heute der bekannteste Spaß-Coin der Welt.",
+    "what": "Günstig senden und Trinkgeld geben. Mehr Funktionen hat Dogecoin nicht.",
+    "who": "Erfunden von Billy Markus und Jackson Palmer, beide nicht mehr dabei. Wenige Freiwillige pflegen das Programm, viel Aufmerksamkeit kommt von Elon Musk.",
+    "vision": "Das freundliche Geld des Internets, ohne sich selbst ernst zu nehmen.",
+    "world": "Hat vielen Menschen den Einstieg erleichtert und einige Spendenaktionen ermöglicht.",
+    "now": "Seit Jahren unter den größten Coins und inzwischen mit Börsenfonds in den USA, die Nachfrage danach ist aber gering.",
+    "next": "Der Kurs hängt vor allem an Stimmung und prominenten Fürsprechern. Eine Nutzung als Zahlungsmittel bei X wird seit Jahren erwartet, ist aber nicht da.",
+    "improve": "Mehr Entwickler und ein Nutzen, der auch ohne Hype bleibt.",
+    "strengths": [
+      "Weltweit einer der bekanntesten Coins",
+      "Einfach und günstig zu senden",
+      "Wird zusammen mit Litecoin gesichert"
+    ],
+    "risks": [
+      "Kein fester Nutzen, der Wert ist Stimmungssache",
+      "Jedes Jahr kommen 5 Milliarden Stück dazu, ohne Obergrenze",
+      "Wenige Adressen halten sehr viel"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 3,
+        "why": "Wird als Trinkgeld und bei einigen Händlern angenommen."
+      },
+      {
+        "aspect": "economy",
+        "value": 1,
+        "why": "Keine Einnahmen und jedes Jahr 5 Milliarden neue Stück."
+      },
+      {
+        "aspect": "speed",
+        "value": 2,
+        "why": "Ein Block pro Minute, sicher nach einigen Minuten."
+      },
+      {
+        "aspect": "security",
+        "value": 4,
+        "why": "Teilt sich die Rechenleistung mit Litecoin und läuft seit 2013."
+      },
+      {
+        "aspect": "uptime",
+        "value": 5,
+        "why": "Kein Stillstand bekannt."
+      },
+      {
+        "aspect": "quantum",
+        "value": 1,
+        "why": "Nur ein Versuch im Dezember 2026, kein Plan."
+      },
+      {
+        "aspect": "established",
+        "value": 4,
+        "why": "Seit 2013 dabei und überall handelbar."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Schwache Nachfrage trotz Börsenfonds",
+        "url": "https://cryptobriefing.com/dogecoin-etf-commodity-label-weak-demand-2026/"
+      },
+      {
+        "title": "Dogecoin.com",
+        "url": "https://dogecoin.com/"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "SHIB",
+    "id": "shiba-inu",
+    "name": "Shiba Inu",
+    "aliases": [],
+    "group": "meme",
+    "since": 2020,
+    "summary": "Spaß-Coin mit eigenem Zusatznetz, das kaum jemand nutzt.",
+    "what": "Vor allem gehandelt. Dazu gehören eine kleine Tauschbörse und das Zusatznetz Shibarium.",
+    "who": "Gestartet unter dem Decknamen Ryoshi, längst verschwunden. Das Team tritt überwiegend unter Decknamen auf; vom leitenden Entwickler kam seit Mai 2026 nichts mehr.",
+    "vision": "Aus einem Spaß-Coin sollte ein ganzes Ökosystem werden.",
+    "world": "Große Spenden in Indien 2021. Ein dauerhafter Nutzen ist kaum erkennbar.",
+    "now": "Weiter bekannt und breit handelbar, aber Shibarium verarbeitet weniger als 1.000 Buchungen am Tag (November 2026).",
+    "next": "Ohne neues Interesse und aktive Entwicklung bleibt nur die Hoffnung auf die nächste Welle bei Spaß-Coins.",
+    "improve": "Ein Team, das sich zeigt, und Anwendungen, die jemand braucht.",
+    "strengths": [
+      "Sehr bekannt und an fast allen Börsen handelbar",
+      "Große Gemeinschaft"
+    ],
+    "risks": [
+      "Entwicklung scheint weitgehend zu ruhen",
+      "Die Brücke zu Shibarium wurde im September 2025 ausgeraubt",
+      "Riesige Stückzahl, Verbrennungen ändern daran wenig"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 1,
+        "why": "Shibarium hat unter 1.000 Buchungen am Tag."
+      },
+      {
+        "aspect": "economy",
+        "value": 1,
+        "why": "Kaum Einnahmen, der Wert ist Stimmungssache."
+      },
+      {
+        "aspect": "speed",
+        "value": 2,
+        "why": "Läuft auf Ethereum: nach Sekunden im Block, endgültig nach rund 13 Minuten."
+      },
+      {
+        "aspect": "security",
+        "value": 2,
+        "why": "Der Coin selbst ist einfach und sicher, das eigene Zusatznetz wurde aber angegriffen."
+      },
+      {
+        "aspect": "uptime",
+        "value": 5,
+        "why": "Der Coin läuft auf Ethereum, das nie stillstand."
+      },
+      {
+        "aspect": "quantum",
+        "value": 2,
+        "why": "Hängt an Ethereum, das den Umstieg bis Ende 2027 plant."
+      },
+      {
+        "aspect": "established",
+        "value": 3,
+        "why": "Seit 2020 bekannt, Interesse stark gesunken."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Shibarium und das Team",
+        "url": "https://cryptonews.net/news/altcoins/33784728/"
+      },
+      {
+        "title": "Neuigkeiten zu Shiba Inu",
+        "url": "https://coinmarketcap.com/cmc-ai/shiba-inu/latest-updates/"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "PEPE",
+    "id": "pepe",
+    "name": "Pepe",
+    "aliases": [],
+    "group": "meme",
+    "since": 2023,
+    "summary": "Reiner Spaß-Coin um den Frosch Pepe, ohne Funktion und ohne Versprechen.",
+    "what": "Nichts außer Kaufen, Verkaufen und Senden. Das sagt das Projekt auch selbst.",
+    "who": "Gestartet von Unbekannten. 2023 verkauften frühere Mitglieder des Teams eigenmächtig einen Teil des gemeinsamen Bestands. Mit dem Zeichner der Figur, Matt Furie, hat der Coin nichts zu tun.",
+    "vision": "Der bekannteste Meme-Coin sein. Einen weiteren Plan gibt es nicht.",
+    "world": "Unterhaltung und Gemeinschaft, darüber hinaus kein Nutzen.",
+    "now": "Einer der größten Spaß-Coins, an fast allen Börsen handelbar.",
+    "next": "Der Kurs folgt allein der Aufmerksamkeit. Neue Memes können ihn jederzeit ablösen.",
+    "improve": "Für einen Nutzen über das Handeln hinaus müsste es überhaupt erst ein Projekt geben.",
+    "strengths": [
+      "Feste Menge, alle Coins im Umlauf",
+      "Sehr hoher Handel"
+    ],
+    "risks": [
+      "Kein Nutzen, der einen Kurs stützen könnte",
+      "Das Team ist unbekannt",
+      "Aufmerksamkeit kann jederzeit weiterziehen"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 1,
+        "why": "Wird nur gehandelt."
+      },
+      {
+        "aspect": "economy",
+        "value": 1,
+        "why": "Keine Einnahmen."
+      },
+      {
+        "aspect": "speed",
+        "value": 2,
+        "why": "Läuft auf Ethereum: nach Sekunden im Block, endgültig nach rund 13 Minuten."
+      },
+      {
+        "aspect": "security",
+        "value": 3,
+        "why": "Einfacher Coin auf Ethereum ohne Zugriff des Teams auf fremde Bestände."
+      },
+      {
+        "aspect": "uptime",
+        "value": 5,
+        "why": "Läuft auf Ethereum, das nie stillstand."
+      },
+      {
+        "aspect": "quantum",
+        "value": 2,
+        "why": "Hängt an Ethereum, das den Umstieg bis Ende 2027 plant."
+      },
+      {
+        "aspect": "established",
+        "value": 2,
+        "why": "Seit 2023 am Markt, abhängig von Aufmerksamkeit."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Pepe bei CoinGecko",
+        "url": "https://www.coingecko.com/en/coins/pepe"
+      },
+      {
+        "title": "Webseite des Coins",
+        "url": "https://www.pepe.vip/"
+      }
+    ],
+    "asOf": "2026-12-27"
+  }
+]

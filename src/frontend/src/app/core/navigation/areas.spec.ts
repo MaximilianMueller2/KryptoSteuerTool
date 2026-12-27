@@ -11,6 +11,7 @@ describe('Bereiche der Navigation', () => {
     expect(current('/cockpit')).toEqual(['Cockpit']);
     expect(current('/markt')).toEqual(['Lage']);
     expect(current('/markt/indikatoren#zyklus')).toEqual(['Indikatoren']);
+    expect(current('/markt/coins/BTC')).toEqual(['Coins']);
   });
 
   it('stellt die Steuer voran und lässt Technisches draußen', () => {

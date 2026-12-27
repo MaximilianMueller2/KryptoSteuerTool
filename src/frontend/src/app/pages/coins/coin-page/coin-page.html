@@ -1,0 +1,92 @@
+<a matButton routerLink="/markt/coins" class="back"><mat-icon>arrow_back</mat-icon><ng-container i18n="@@coin.back">Alle Coins</ng-container></a>
+
+@if (sheet(); as s) {
+  <header>
+    <ks-provider-logo [name]="s.symbol" size="large" />
+    <div class="title">
+      <h1 data-testid="title">{{ name() }}&ngsp;<span class="muted">{{ s.symbol }}</span></h1>
+      <p class="muted small">@if (group(); as g) { <span>{{ g }}</span> }@if (since(); as y) { <span>seit {{ y }}</span> }@if (s.profile?.aliases?.length) { <span>früher {{ s.profile!.aliases.join(', ') }}</span> }</p>
+    </div>
+    @if (price(); as p) {
+      <div class="price">
+        <strong>{{ p.text }}</strong>
+        <span class="small">@if (change(); as c) { <span [class]="c.up ? 'up' : 'down'">{{ c.text }}</span>&ngsp;<span class="muted" i18n="@@coin.day">in 24 Std.</span> }<ks-live-badge [atUtc]="p.at" /></span>
+      </div>
+    }
+  </header>
+
+  @if (s.profile; as p) {
+    <p class="lead" data-testid="summary">{{ p.summary }}</p>
+    <ks-view-tabs [views]="views()" [current]="current()" />
+
+    @if (current() === 'ueberblick') {
+      <section class="panel">
+        <div class="head">
+          <h2 i18n="@@coin.strengths">Stärken und Schwächen</h2>
+          @if (choices().length) {
+            <mat-form-field class="compare" appearance="outline" subscriptSizing="dynamic">
+              <mat-label i18n="@@coin.compare">Vergleichen mit</mat-label>
+              <mat-select [value]="otherSymbol()" (valueChange)="compare($event)" data-testid="compare">
+                <mat-option [value]="null" i18n="@@coin.noCompare">Keinem</mat-option>
+                @for (c of choices(); track c.symbol) { <mat-option [value]="c.symbol">{{ c.name }}&ngsp;<span class="muted">{{ c.symbol }}</span></mat-option> }
+              </mat-select>
+            </mat-form-field>
+          }
+        </div>
+        <ks-coin-strengths [profile]="p" [other]="other()" />
+      </section>
+      <div class="two">
+        <section class="panel" data-testid="pro">
+          <h2 i18n="@@coin.pro">Das kann er besser als andere</h2>
+          <ul>@for (t of p.strengths; track t) { <li><mat-icon class="yes" aria-hidden="true">check_circle</mat-icon>{{ t }}</li> }</ul>
+        </section>
+        <section class="panel" data-testid="contra">
+          <h2 i18n="@@coin.contra">Daran könnte er scheitern</h2>
+          <ul>@for (t of p.risks; track t) { <li><mat-icon class="no" aria-hidden="true">warning</mat-icon>{{ t }}</li> }</ul>
+        </section>
+      </div>
+      <section class="panel">
+        <h2 i18n="@@coin.numbers">In Zahlen</h2>
+        <ks-coin-numbers [facts]="s.facts" />
+      </section>
+    } @else {
+      <div class="answers" data-testid="answers">
+        @for (a of answers(); track a.title) {
+          <section class="panel">
+            <mat-icon aria-hidden="true">{{ a.icon }}</mat-icon>
+            <h2>{{ a.title }}</h2>
+            @if (a.text) { <p>{{ a.text }}</p> }
+            @if (a.list) { <ul>@for (t of a.list; track t) { <li><mat-icon class="no" aria-hidden="true">warning</mat-icon>{{ t }}</li> }</ul> }
+          </section>
+        }
+      </div>
+    }
+
+    <div class="links">
+      @if (canForecast()) { <a matButton="tonal" routerLink="/markt/prognose" [queryParams]="{ coin: s.symbol }" data-testid="to-forecast"><mat-icon>query_stats</mat-icon>Prognose für {{ p.name }}</a> }
+    </div>
+    <p class="small muted" data-testid="sources">
+      <ng-container i18n="@@coin.asOf">Recherche vom</ng-container>&ngsp;{{ day(p.asOf) }}, <ng-container i18n="@@coin.asOfNote">seitdem kann sich etwas geändert haben. Keine Anlageempfehlung. Quellen:</ng-container>&ngsp;@for (q of p.sources; track q.url; let last = $last) { <a [href]="q.url" target="_blank" rel="noopener noreferrer">{{ q.title }}</a>{{ last ? '; Zahlen: CoinGecko.' : '; ' }} }
+    </p>
+  } @else if (s.brief; as b) {
+    <section class="panel" data-testid="brief">
+      <h2 i18n="@@coin.briefTitle">Kurzbeschreibung</h2>
+      <p class="muted" i18n="@@coin.briefNote">Für diesen Coin gibt es noch keinen eigenen Steckbrief. Der Text stammt unverändert von CoinGecko, ist meist englisch und oft vom Projekt selbst geschrieben.</p>
+      @if (b.categories.length) { <p class="chips">@for (c of b.categories; track c) { <span class="chip">{{ c }}</span> }</p> }
+      @if (b.about) { <p class="about">{{ b.about }}</p> } @else { <p i18n="@@coin.noAbout">CoinGecko hat zu diesem Coin keine Beschreibung.</p> }
+      @if (b.website) { <a [href]="b.website" target="_blank" rel="noopener noreferrer" i18n="@@coin.website">Webseite des Projekts</a> }
+    </section>
+    <section class="panel">
+      <h2 i18n="@@coin.numbers">In Zahlen</h2>
+      <ks-coin-numbers [facts]="s.facts" />
+    </section>
+  }
+  <ks-next-page link="/markt/coins" label="Alle Coins vergleichen" i18n-label="@@next.coins" about="Finde Coins, die dort stark sind, wo es dir wichtig ist" i18n-about="@@next.coinsAllAbout" />
+} @else if (state() === 'loading') {
+  <mat-progress-bar mode="indeterminate" aria-label="Steckbrief wird geladen" i18n-aria-label="@@coin.loading" />
+} @else {
+  <div class="banner warn" role="alert" data-testid="missing">
+    <mat-icon>search_off</mat-icon>
+    <span class="grow">@if (state() === 'missing') { Zu „{{ symbol() }}“ gibt es keinen Steckbrief, und auch bei CoinGecko ist der Coin gerade nicht eindeutig zu finden. } @else { Der Steckbrief zu „{{ symbol() }}“ wurde nicht geladen. }</span>
+  </div>
+}

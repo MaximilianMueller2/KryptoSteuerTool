@@ -43,6 +43,7 @@ public static class DependencyInjection
         services.AddSingleton<Market.MarketState>();
         services.AddSingleton<Market.MarketRefresher>();
         services.AddScoped<Market.MarketService>();
+        services.AddScoped<Coins.CoinService>();
         return services;
     }
 }

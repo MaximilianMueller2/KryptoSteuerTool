@@ -1,0 +1,25 @@
+<ul data-testid="strengths">
+  @for (r of rows(); track r.id) {
+    <li [attr.data-testid]="'score-' + r.id">
+      <mat-icon aria-hidden="true">{{ r.icon }}</mat-icon>
+      <strong class="name">{{ r.label }}</strong>
+      <span class="meters">
+        @for (m of r.coins; track m.own) {
+          <span class="line">
+            @if (r.coins.length > 1) { <span class="who small">{{ m.symbol }}</span> }
+            <span [class]="m.own ? 'meter' : 'meter other'" role="img" [attr.aria-label]="m.label" [attr.data-testid]="m.own ? 'own' : 'other'">@for (s of steps; track s) { <i [class.on]="m.value !== null && s <= m.value"></i> }</span>
+            <span class="word small">{{ m.word }}</span>
+          </span>
+        }
+      </span>
+      <span class="why">@for (m of r.coins; track m.own) { <span>@if (r.coins.length > 1) { <strong class="small">{{ m.symbol }}</strong>&ngsp; }{{ m.why }}</span> }</span>
+    </li>
+  }
+</ul>
+<details class="more">
+  <summary i18n="@@coin.scaleTitle">Was bedeuten die Stufen?</summary>
+  <p i18n="@@coin.scaleIntro">Jeder Punkt hat fünf Stufen mit einem festen Maßstab, damit sich Coins vergleichen lassen. „Offen“ heißt: Dazu fehlt eine belastbare Quelle. Es ist eine Einordnung der Recherche, kein Urteil darüber, ob der Kurs steigt.</p>
+  <dl>
+    @for (a of aspects; track a.id) { <div><dt>{{ a.question }}</dt><dd><span class="muted">1:</span>&ngsp;{{ a.scale[0] }}&ngsp;<span class="muted">· 5:</span>&ngsp;{{ a.scale[1] }}</dd></div> }
+  </dl>
+</details>

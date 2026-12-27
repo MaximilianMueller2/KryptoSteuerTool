@@ -1,0 +1,304 @@
+[
+  {
+    "symbol": "LINK",
+    "id": "chainlink",
+    "name": "Chainlink",
+    "aliases": [],
+    "group": "infrastructure",
+    "since": 2017,
+    "summary": "Liefert Programmen auf Blockchains geprüfte Daten von außen, etwa Kurse.",
+    "what": "Blockchains wissen von sich aus nichts über die Außenwelt. Chainlink sammelt Kurse und andere Daten aus vielen Quellen und verbindet Netze untereinander (CCIP).",
+    "who": "Gegründet von Sergey Nazarov und Steve Ellis. Die Firma Chainlink Labs entwickelt, unabhängige Betreiber liefern die Daten.",
+    "vision": "Der Standard, über den Banken und Blockchains Daten und Werte austauschen.",
+    "world": "Ohne verlässliche Daten gäbe es weder Kredite noch Versicherungen im Netz; Chainlink macht sie überhaupt erst möglich.",
+    "now": "Klarer Marktführer: rund 60 bis 70 % der abgesicherten Werte. Versuche mit Swift und großen Banken laufen.",
+    "next": "Einnahmen aus Verträgen mit Unternehmen fließen in eine LINK-Reserve. Entscheidend ist, ob diese Verträge groß genug werden.",
+    "improve": "Mehr nachweisbare Einnahmen und weniger Verkäufe aus dem Bestand der Firma.",
+    "strengths": [
+      "Kaum zu ersetzen für viele Kreditmärkte",
+      "Partner bei Banken und Swift",
+      "Eine Reserve kauft laufend LINK"
+    ],
+    "risks": [
+      "Gebühren im Netz sind klein gemessen an der Größe",
+      "Chainlink Labs hält viele LINK und gibt sie nach und nach aus",
+      "Konkurrenten wie Pyth sind schneller und günstiger"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 5,
+        "why": "Rund 60 bis 70 % der von Datendiensten abgesicherten Werte."
+      },
+      {
+        "aspect": "economy",
+        "value": 3,
+        "why": "Reserve von 6,5 Mio. LINK aus Einnahmen (November 2026), die Gebühren im Netz sind aber klein."
+      },
+      {
+        "aspect": "speed",
+        "value": 3,
+        "why": "So schnell wie das jeweilige Netz; besonders schnelle Kursdaten gibt es zusätzlich."
+      },
+      {
+        "aspect": "security",
+        "value": 3,
+        "why": "Ausgewählte Betreiber statt offener Zugang; bisher sehr zuverlässig."
+      },
+      {
+        "aspect": "uptime",
+        "value": null,
+        "why": "Nicht eingestuft: Dazu liegt keine belastbare Quelle vor."
+      },
+      {
+        "aspect": "quantum",
+        "value": 2,
+        "why": "Umstieg auf ein kombiniertes Verfahren für 2027 angekündigt, noch nichts aktiv."
+      },
+      {
+        "aspect": "established",
+        "value": 4,
+        "why": "Seit Jahren führend und breit handelbar."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Chainlink im Überblick",
+        "url": "https://en.wikipedia.org/wiki/Chainlink_(blockchain_oracle)"
+      },
+      {
+        "title": "Test und Marktanteil",
+        "url": "https://blockchainreporter.net/web3/chainlink-review/"
+      },
+      {
+        "title": "Quantenschutz bis 2027",
+        "url": "https://coincentral.com/chainlink-taps-top-cryptographers-to-build-quantum-resistant-security-for-defi-by-2027/"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "QNT",
+    "id": "quant-network",
+    "name": "Quant",
+    "aliases": [],
+    "group": "infrastructure",
+    "since": 2018,
+    "summary": "Software, mit der Banken ihre Systeme an Blockchains anbinden.",
+    "what": "Overledger verbindet bestehende Banksysteme mit verschiedenen Blockchains, ohne dass die Bank alles neu bauen muss.",
+    "who": "Gegründet von Gilbert Verdian, früher unter anderem im britischen Finanzministerium. Dahinter steht die Firma Quant Network in London.",
+    "vision": "Digitales Geld von Banken, das über Ländergrenzen und Netze hinweg funktioniert.",
+    "world": "Überweisungen und Wertpapiergeschäfte könnten sofort und automatisch abgewickelt werden.",
+    "now": "Namhafte Aufträge: eine Plattform für digitale Pfund-Einlagen mit sechs britischen Banken und seit September 2026 The Clearing House in den USA.",
+    "next": "Der Start in den USA ist für 2027 geplant. Unklar bleibt, wie viel davon beim Coin QNT ankommt.",
+    "improve": "Offenlegen, wie viele QNT Kunden tatsächlich brauchen.",
+    "strengths": [
+      "Echte Kunden unter großen Banken",
+      "Nur rund 14,6 Millionen Stück, alle im Umlauf",
+      "Passt zu bestehenden Banksystemen"
+    ],
+    "risks": [
+      "Rolle des Coins ist unklar",
+      "Alles hängt an einer einzigen Firma",
+      "Programm ist nicht offen einsehbar"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 3,
+        "why": "Pilotprojekte und Aufträge von Großbanken, öffentliche Nutzung kaum messbar."
+      },
+      {
+        "aspect": "economy",
+        "value": 2,
+        "why": "Die Firma verdient an Lizenzen; der Vorteil für QNT-Halter ist nicht belegt."
+      },
+      {
+        "aspect": "speed",
+        "value": 3,
+        "why": "Der Coin läuft auf Ethereum, die Software arbeitet unabhängig davon."
+      },
+      {
+        "aspect": "security",
+        "value": 2,
+        "why": "Eine Firma steuert alles."
+      },
+      {
+        "aspect": "uptime",
+        "value": 5,
+        "why": "Der Coin läuft auf Ethereum, das nie stillstand."
+      },
+      {
+        "aspect": "quantum",
+        "value": 2,
+        "why": "Hängt an Ethereum, das den Umstieg bis Ende 2027 plant."
+      },
+      {
+        "aspect": "established",
+        "value": 3,
+        "why": "Seit 2018 am Markt, in der Bankenwelt bekannt."
+      }
+    ],
+    "sources": [
+      {
+        "title": "The Clearing House wählt Quant",
+        "url": "https://cryptonews.net/news/altcoins/33511537/"
+      },
+      {
+        "title": "Was ist Quant? (Kraken)",
+        "url": "https://www.kraken.com/learn/what-is-quant-qnt"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "RENDER",
+    "id": "render-token",
+    "name": "Render",
+    "aliases": [
+      "RNDR"
+    ],
+    "group": "infrastructure",
+    "since": 2017,
+    "summary": "Vermietet ungenutzte Grafikkarten für 3D-Bilder und künstliche Intelligenz.",
+    "what": "Künstler und Firmen lassen Bilder, Filme oder KI-Aufgaben auf fremden Grafikkarten berechnen und bezahlen mit RENDER. Wer Rechenleistung gibt, wird in RENDER bezahlt.",
+    "who": "Gegründet von Jules Urbach, zugleich Chef der Firma OTOY, deren Programm OctaneRender in Hollywood genutzt wird. Heute betreut von der Render Network Foundation.",
+    "vision": "Rechenleistung für alle statt nur bei wenigen großen Anbietern.",
+    "world": "Nutzt Grafikkarten, die sonst stillstehen, und macht aufwendige Bilder günstiger.",
+    "now": "Über 82 Millionen berechnete Bilder (Dezember 2026). Der Umsatz ist mit unter 1 Mio. $ im Quartal aber noch klein.",
+    "next": "KI-Aufgaben sollen das Geschäft vergrößern. Dort sind große Rechenzentren jedoch günstiger und verlässlicher.",
+    "improve": "Deutlich mehr zahlende Kunden, damit mehr RENDER vernichtet als neu ausgegeben werden.",
+    "strengths": [
+      "Echtes Produkt mit zahlenden Kunden",
+      "Verbindung zu einem etablierten 3D-Programm",
+      "Bezahlte Aufträge vernichten RENDER"
+    ],
+    "risks": [
+      "Umsatz ist winzig gemessen an der Größe des Coins",
+      "Starke Abhängigkeit von der Firma OTOY",
+      "Konkurrenz durch große Rechenzentren und andere Netze"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 3,
+        "why": "Über 82 Mio. berechnete Bilder, vor allem für 3D-Künstler."
+      },
+      {
+        "aspect": "economy",
+        "value": 2,
+        "why": "Nur rund 0,35 bis 0,5 Mio. $ Umsatz im 3. Quartal 2026; es kommen mehr Coins dazu, als verschwinden."
+      },
+      {
+        "aspect": "speed",
+        "value": 5,
+        "why": "Der Coin läuft auf Solana und ist in unter einer Sekunde endgültig."
+      },
+      {
+        "aspect": "security",
+        "value": 2,
+        "why": "Vermittlung der Aufträge und Programm hängen an OTOY und der Stiftung."
+      },
+      {
+        "aspect": "uptime",
+        "value": 2,
+        "why": "Der Coin hängt an Solana, das zuletzt im Februar 2024 stillstand."
+      },
+      {
+        "aspect": "quantum",
+        "value": 2,
+        "why": "Hängt an Solana, das ein Verfahren gewählt, aber keinen Termin genannt hat."
+      },
+      {
+        "aspect": "established",
+        "value": 3,
+        "why": "Seit 2017 bekannt, bei großen Börsen handelbar."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Vernichtung und Neuausgabe im Vergleich",
+        "url": "https://www.bullrunners.com/blog/render-token-down-80-burn-mint-math/"
+      },
+      {
+        "title": "Überblick zum Render Network",
+        "url": "https://www.cache256.com/ecosystem/render-network-decentralized-gpu-rendering-vfx/"
+      }
+    ],
+    "asOf": "2026-12-27"
+  },
+  {
+    "symbol": "TAO",
+    "id": "bittensor",
+    "name": "Bittensor",
+    "aliases": [],
+    "group": "infrastructure",
+    "since": 2021,
+    "summary": "Marktplatz, auf dem KI-Modelle um Belohnungen konkurrieren.",
+    "what": "Über hundert Teilnetze lösen je eine Aufgabe, etwa Texte schreiben, Vorhersagen oder Rechenleistung. Wer die besten Ergebnisse liefert, bekommt neue TAO.",
+    "who": "Gegründet von Jacob Steeves und Ala Shaabana. Die Opentensor Foundation entwickelt das Netz.",
+    "vision": "Künstliche Intelligenz, die niemandem allein gehört.",
+    "world": "Ein Gegengewicht zu den wenigen Konzernen, die heute KI bestimmen.",
+    "now": "Bekanntestes Projekt für KI im Netz. Einnahmen der Teilnetze lagen im November 2026 bei rund 5,8 Mio. $, neue Coins kosteten rund 21,8 Mio. $.",
+    "next": "Die Ausgabe neuer Coins halbiert sich in Abständen. Bis dahin müssen die Teilnetze lernen, von echten Kunden zu leben.",
+    "improve": "Mehr zahlende Kunden und eine Führung, die nicht an wenigen Personen hängt.",
+    "strengths": [
+      "Führend in der Verbindung von KI und Blockchain",
+      "Obergrenze von 21 Millionen Stück",
+      "Freiwillige quantensichere Schlüssel seit November 2026"
+    ],
+    "risks": [
+      "Lebt bisher vor allem von neu ausgegebenen Coins",
+      "Ein wichtiges Team ging 2026 und sprach von „Dezentralisierungstheater“",
+      "Ob die KI-Ergebnisse mithalten, ist schwer zu prüfen"
+    ],
+    "scores": [
+      {
+        "aspect": "use",
+        "value": 3,
+        "why": "Über hundert Teilnetze, einige mit zahlenden Kunden."
+      },
+      {
+        "aspect": "economy",
+        "value": 2,
+        "why": "Teilnetze nahmen rund ein Viertel dessen ein, was an neuen Coins ausgegeben wurde (November 2026)."
+      },
+      {
+        "aspect": "speed",
+        "value": 3,
+        "why": "Blöcke alle 12 Sekunden, endgültig kurz danach."
+      },
+      {
+        "aspect": "security",
+        "value": 2,
+        "why": "Die Stiftung und wenige Prüfer haben großen Einfluss."
+      },
+      {
+        "aspect": "uptime",
+        "value": 3,
+        "why": "Nach einem Diebstahl im Juli 2024 schränkte die Stiftung das Netz zeitweise ein."
+      },
+      {
+        "aspect": "quantum",
+        "value": 4,
+        "why": "Freiwillige quantensichere Unterschriften im Hauptnetz, laut Khala Research."
+      },
+      {
+        "aspect": "established",
+        "value": 3,
+        "why": "Größtes KI-Projekt, seit 2021 in Betrieb."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Stand des Netzes 2026 (Khala Research)",
+        "url": "https://www.khala.io/state-of-bittensor-2026-carbon-nova-404gen-reax-targon-vanta-engy"
+      },
+      {
+        "title": "Teilnetze und der Abschied von Covenant (FalconX)",
+        "url": "https://www.falconx.io/newsroom/state-of-bittensor-subnet-adoption-trends-network-mechanics-and-covenants-departure"
+      }
+    ],
+    "asOf": "2026-12-27"
+  }
+]

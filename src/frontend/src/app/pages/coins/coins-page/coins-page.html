@@ -1,0 +1,71 @@
+<header class="page-head">
+  <h1 i18n="@@coins.title">Coins unter der Lupe</h1>
+  <p i18n="@@coins.intro">Was ein Coin kann, wer dahintersteckt und woran er scheitern könnte. Tippe auf einen Coin für den ganzen Steckbrief. Das ist eine Einordnung, keine Anlageempfehlung.</p>
+</header>
+
+@if (failed()) {
+  <div class="banner error" role="alert" data-testid="error"><mat-icon>cloud_off</mat-icon><span class="grow" i18n="@@coins.failed">Die Coins wurden nicht geladen.</span><button matButton (click)="load()" i18n="@@app.retry">Erneut versuchen</button></div>
+} @else if (!cards()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Coins werden geladen" i18n-aria-label="@@coins.loading" />
+} @else {
+  <section class="tools">
+    <div class="find">
+      <mat-form-field class="search" appearance="outline" subscriptSizing="dynamic">
+        <mat-icon matPrefix>search</mat-icon>
+        <mat-label i18n="@@coins.search">Coin suchen</mat-label>
+        <input matInput type="search" autocomplete="off" [value]="filter.search()" (input)="filter.search.set($any($event.target).value)" data-testid="search" />
+      </mat-form-field>
+      <mat-form-field class="group" appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n="@@coins.group">Art</mat-label>
+        <mat-select [value]="filter.group()" (valueChange)="filter.group.set($event)" placeholder="Alle Arten" data-testid="group">
+          <mat-option [value]="null" i18n="@@coins.allGroups">Alle Arten</mat-option>
+          @for (g of groups; track g.id) { <mat-option [value]="g.id">{{ g.plural }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <div class="pills" role="group" aria-label="Welche Coins zeigen" i18n-aria-label="@@coins.show">
+        @for (s of shows(); track s.id) { <button type="button" [class.on]="filter.show() === s.id" [attr.aria-pressed]="filter.show() === s.id" (click)="filter.show.set(s.id)" [attr.data-testid]="'show-' + s.id">{{ s.label }}</button> }
+      </div>
+    </div>
+    <div class="want">
+      <strong id="want" i18n="@@coins.want">Was ist dir wichtig?</strong>
+      <div class="pills" role="group" aria-labelledby="want">
+        @for (a of aspects; track a.id) { <button type="button" [class.on]="wants(a.id)" [attr.aria-pressed]="wants(a.id)" (click)="toggle(a.id)" [title]="a.question" [attr.data-testid]="'want-' + a.id"><mat-icon aria-hidden="true">{{ a.icon }}</mat-icon>{{ a.label }}</button> }
+      </div>
+    </div>
+  </section>
+
+  @if (rows().length) {
+    <section class="list" aria-label="Coins" i18n-aria-label="@@coins.list">
+      <div class="row top" aria-hidden="true">
+        <span></span>
+        <span class="price small" i18n="@@coins.price">Kurs, 24 Std.</span>
+        <span class="cells">@for (a of aspects; track a.id) { <span class="col" [class.on]="wants(a.id)"><mat-icon>{{ a.icon }}</mat-icon>{{ a.label }}</span> }</span>
+      </div>
+      @for (r of rows(); track r.symbol) {
+        <a class="row" [routerLink]="['/markt/coins', r.symbol]" [attr.data-testid]="'coin-' + r.symbol">
+          <span class="who">
+            <ks-provider-logo [name]="r.symbol" />
+            <span class="text">
+              <span class="name"><strong>{{ r.name }}</strong><span class="muted">{{ r.symbol }}</span>@if (r.held) { <mat-icon class="held" title="In deinem Bestand" i18n-title="@@coins.heldTitle" aria-label="In deinem Bestand" i18n-aria-label="@@coins.heldTitle">account_balance_wallet</mat-icon> }@if (r.match !== null && r.scores) { <span class="match" [attr.data-testid]="'match-' + r.symbol">passt&ngsp;{{ score(r.match) }}&ngsp;von 5</span> }</span>
+              <span class="summary">{{ r.summary }}</span>
+            </span>
+          </span>
+          <span class="price">@if (r.price) { <span>{{ r.price }}</span> }@if (r.change; as c) { <span class="small" [class]="c.up ? 'small up' : 'small down'">{{ c.text }}</span> }</span>
+          <span class="cells">
+            @for (s of r.scores; track s.aspect) { <span class="cell" [class.on]="wants(s.aspect)"><mat-icon class="mini" aria-hidden="true">{{ aspects[$index].icon }}</mat-icon><ks-score-cell [aspect]="s.aspect" [value]="s.value" /></span> }
+          </span>
+        </a>
+      }
+    </section>
+    <p class="small muted" i18n="@@coins.legend">1 = schwach, 5 = sehr stark, ? = dazu fehlt eine belastbare Quelle. Der Maßstab steht in jedem Steckbrief. Die Reihenfolge folgt der Größe, bis du oben auswählst, was dir wichtig ist. Zahlen: CoinGecko.</p>
+  } @else {
+    <section class="panel" data-testid="none">
+      <p i18n="@@coins.none">Kein Coin mit Steckbrief passt zu dieser Auswahl.</p>
+      <div class="row-actions">
+        @if (lookup(); as s) { <a matButton="filled" [routerLink]="['/markt/coins', s]" data-testid="lookup">{{ s }}&ngsp;<ng-container i18n="@@coins.lookup">bei CoinGecko nachschlagen</ng-container></a> }
+        <button matButton (click)="reset()" i18n="@@coins.reset">Alle Coins zeigen</button>
+      </div>
+    </section>
+  }
+  <ks-next-page link="/cockpit" label="Cockpit" i18n-label="@@next.cockpit" about="Was du selbst besitzt und wie es sich entwickelt" i18n-about="@@next.cockpitAbout" />
+}
