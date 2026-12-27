@@ -1,28 +1,32 @@
 :host { display: block; }
-.legend { display: flex; flex-wrap: wrap; gap: 2px 6px; margin: 0 0 8px; padding: 0; list-style: none; font: var(--mat-sys-body-small); }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-bottom: 8px; }
+/* Neben der Überschrift, die über einem mitlaufenden Schaubild steht. */
+.bar.alone { margin-top: -38px; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; margin-left: auto; }
+@media (max-width: 480px) { .controls { flex-wrap: nowrap; } }
+.legend { display: flex; flex-wrap: wrap; gap: 2px 6px; margin: 0 0 0 -8px; padding: 0; list-style: none; font: var(--mat-sys-body-small); }
 .legend strong { font-variant-numeric: tabular-nums; }
-button {
+.legend button {
   padding: 4px 8px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; cursor: pointer;
   &:hover { background: var(--mat-sys-surface-container-high); }
   &.off { opacity: 0.55; text-decoration: line-through; }
   &.off .key { background: var(--mat-sys-outline) !important; }
 }
 .key { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
-.bands { gap: 2px 16px; padding-left: 8px; }
+.bands { gap: 2px 16px; margin: 0 0 8px; }
 .swatch { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; opacity: 0.5; vertical-align: -1px; }
 .band { opacity: 0.18; }
 .box-area { fill-opacity: 0.28; stroke-width: 1.5; }
 .box-area.soft { fill-opacity: 0.1; stroke-width: 1; stroke-opacity: 0.55; }
 .candle { stroke-width: 1; stroke: var(--ks-low); fill: var(--ks-low); }
 .candle.up { stroke: var(--ks-high); fill: var(--ks-high); }
-.span { margin-bottom: 8px; }
 .box { position: relative; width: 100%; }
 .navigator { margin: 4px 14px 0 62px; }
 svg { display: block; width: 100%; touch-action: pan-y; user-select: none; }
 .selection { fill: var(--mat-sys-primary); opacity: 0.18; }
 svg:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; border-radius: 8px; }
 .area { opacity: 0.55; }
-.grid { stroke: var(--mat-sys-outline-variant); stroke-width: 1; opacity: 0.6; }
+.grid { stroke: var(--mat-sys-outline-variant); stroke-width: 1; opacity: 0.4; }
 .axis { stroke: var(--mat-sys-outline); stroke-width: 1; }
 .event { stroke: var(--mat-sys-outline); stroke-width: 1; }
 .guide { stroke: var(--mat-sys-on-surface-variant); stroke-width: 1.5; stroke-dasharray: 6 4; }
@@ -44,5 +48,4 @@ svg:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2
 .tip.below { top: auto; bottom: 40px; }
 .tip p { margin: 2px 0; }
 .tip .note { white-space: pre-line; }
-.more { margin-top: 8px; }
-.table-wrap { max-height: 320px; overflow-y: auto; }
+.table-wrap { margin-top: 12px; max-height: 320px; overflow-y: auto; }

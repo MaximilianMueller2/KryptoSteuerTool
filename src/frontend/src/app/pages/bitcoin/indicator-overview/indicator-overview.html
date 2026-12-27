@@ -1,0 +1,18 @@
+<div class="cards" data-testid="indicator-overview">
+  @for (c of cards(); track c.id) {
+    <a class="panel" [routerLink]="[]" [queryParams]="c.params" queryParamsHandling="merge" [attr.data-testid]="'glance-' + c.id">
+      <h2>{{ c.label }}<mat-icon aria-hidden="true">arrow_forward</mat-icon></h2>
+      @if (c.id === 'zyklus') {
+        <ol class="phases" aria-label="Jahr im Zyklus" i18n-aria-label="@@ind.phases">@for (p of phases(); track p.name) { <li [class.on]="p.current" [attr.aria-current]="p.current ? 'step' : null">{{ p.name }}</li> }</ol>
+      }
+      @for (r of c.rows; track r.name) {
+        <p class="line">
+          <span class="name">{{ r.name }}@if (r.note) { <span class="muted small">{{ r.note }}</span> }</span>
+          @if (r.meter !== undefined) { <span class="meter" aria-hidden="true"><span class="pin" [style.left.%]="r.meter"></span></span> }
+          <strong [class]="r.tone ?? ''">@if (r.arrow) { <mat-icon aria-hidden="true">{{ arrows[r.arrow] }}</mat-icon> }{{ r.value }}</strong>
+        </p>
+      } @empty { <p class="muted">{{ c.question }}</p> }
+    </a>
+  }
+</div>
+<p class="muted small" i18n="@@ind.key">Farbskala: links günstig oder ruhig (Cold), rechts teuer oder überhitzt (Overheated). Pfeile: Kurs über oder unter der Linie; bei der Fed grün, wenn es Bitcoin meist hilft.</p>

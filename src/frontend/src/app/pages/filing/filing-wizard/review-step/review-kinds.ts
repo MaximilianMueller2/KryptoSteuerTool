@@ -22,7 +22,7 @@ export const KINDS: Record<string, KindInfo> = {
   UnmatchedTransferOut: {
     title: 'Wohin ging diese Auszahlung?',
     icon: 'call_made',
-    help: 'Coins haben ein Konto verlassen, aber bei keinem anderen Konto kommen sie an. Gingen sie an dich selbst, ist das steuerfrei.',
+    help: 'Gingen die Coins an dich selbst, ist das steuerfrei: Tippe das Ziel an. Verkauft, verschenkt oder verloren? Dann lass den Punkt offen und frage eine Steuerberatung.',
   },
   UnmatchedTransferIn: {
     title: 'Woher kam diese Einzahlung?',

@@ -16,12 +16,15 @@
       </p>
     }
     <ks-time-chart label="Verlauf deines Vermögens" i18n-label="@@wealth.chart" [lines]="lines()" [areas]="areas()" [start]="c.start" [height]="300" [spread]="0.1" [format]="format" [axisFormat]="axis()" [note]="note()" (shownSpan)="span.set($event)" />
+    <details class="more">
+    <summary data-testid="history-what">{{ later().length + history()!.withoutPrice.length > 0 ? 'Nicht alles ist enthalten' : 'So gerechnet' }}</summary>
     <p class="muted small">
       <ng-container i18n="@@wealth.historyNote">Zurückgerechnet aus deinen Buchungen und den Tageskursen von damals; nicht der steuerliche Gewinn.</ng-container>
       @if (securities()) { &ngsp;<ng-container i18n="@@wealth.historySecurities">Aktien und Fonds folgen den Kursen deiner eigenen Käufe und Verkäufe.</ng-container> }
       @if (later().length > 0) { <span data-testid="history-later">&ngsp;<ng-container i18n="@@wealth.historyLater">Erst später dabei, weil die App nur eingetragene Werte kennt:</ng-container>&ngsp;{{ later().join(', ') }}.</span> }
       @if (history()!.withoutPrice.length > 0) { <span data-testid="history-without">&ngsp;<ng-container i18n="@@wealth.historyWithout">Ohne frühere Kurse, nicht enthalten:</ng-container>&ngsp;{{ history()!.withoutPrice.join(', ') }}.</span> }
     </p>
+    </details>
     @if (history()!.incomplete) {
       <p class="muted small" data-testid="history-incomplete"><ng-container i18n="@@wealth.historyIncomplete">Einige frühere Kurse waren gerade nicht abrufbar, der Verlauf kann Lücken haben.</ng-container>&ngsp;<button matButton (click)="retry.emit()" i18n="@@wealth.retry">Erneut versuchen</button></p>
     }

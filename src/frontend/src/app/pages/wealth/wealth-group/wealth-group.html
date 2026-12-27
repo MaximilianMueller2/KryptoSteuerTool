@@ -12,8 +12,8 @@
     </details>
   }
   @switch (group().class) {
-    @case ('Crypto') { <p class="links small"><a routerLink="/konten" i18n="@@wealth.toHoldings">Wann ist was steuerfrei?</a> <a routerLink="/markt/indikatoren" i18n="@@wealth.toBitcoin">Wo steht Bitcoin im Zyklus?</a></p> }
-    @case ('Securities') { <p class="muted small" i18n="@@wealth.securitiesNote">Fonds auf einen Coin folgen dem aktuellen Kurs dieses Coins. Für andere Wertpapiere gibt es keine freie amtliche Kursquelle: Dort gilt der Kurs deines letzten Kaufs oder Verkaufs, über den Stift trägst du den heutigen ein.</p> }
+    @case ('Crypto') { <p class="links small"><a routerLink="/konten" i18n="@@wealth.toHoldings">Wann ist was steuerfrei?</a> <a routerLink="/markt/indikatoren" [queryParams]="{ ansicht: 'zyklus' }" i18n="@@wealth.toBitcoin">Wo steht Bitcoin im Zyklus?</a></p> }
+    @case ('Securities') { <details class="more"><summary i18n="@@wealth.securitiesWhy">Woher kommen die Kurse?</summary><p class="muted small" i18n="@@wealth.securitiesNote">Fonds auf einen Coin folgen dem aktuellen Kurs dieses Coins. Für andere Wertpapiere gibt es keine freie amtliche Kursquelle: Dort gilt der Kurs deines letzten Kaufs oder Verkaufs, über den Stift trägst du den heutigen ein.</p></details> }
   }
 </section>
 
@@ -37,6 +37,7 @@
   } @else if (r.p.class === 'Securities' && r.p.quantity !== null) {
     <div class="actions"><button matIconButton (click)="startQuote(r.p)" [attr.aria-label]="'Kurs von ' + r.p.name + ' eintragen'" data-testid="quote"><mat-icon>edit</mat-icon></button></div>
   }
+  @if (r.share !== null) { <span class="track" aria-hidden="true"><span [style.width.%]="r.share"></span></span> }
   @if (quoting() === key(r.p)) {
     <form class="quote" (ngSubmit)="submitQuote(r.p)" autocomplete="off">
       <mat-form-field subscriptSizing="dynamic">

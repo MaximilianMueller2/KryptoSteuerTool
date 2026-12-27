@@ -1,21 +1,26 @@
 <section [class.panel]="!plain()">
-  @if (plain()) { <h3>{{ heading() }}</h3> } @else { <h2>{{ heading() }}</h2> }
+  <header>
+    @if (plain()) { <h3>{{ heading() }}</h3> } @else { <h2>{{ heading() }}</h2> }
+    @if (comparable()) {
+      <mat-button-toggle-group [value]="mode()" (change)="mode.set($event.value)" hideSingleSelectionIndicator aria-label="Ansicht" i18n-aria-label="@@chart.mode">
+        <mat-button-toggle value="time" data-testid="mode-time" i18n="@@chart.modeTime">Chart</mat-button-toggle>
+        <mat-button-toggle value="cycles" data-testid="mode-cycles" i18n="@@chart.modeCycles">Cycle Overlay</mat-button-toggle>
+      </mat-button-toggle-group>
+    }
+  </header>
   @if (reading()) { <p class="reading">{{ reading() }}</p> }
-  @if (comparable()) {
-    <mat-button-toggle-group class="mode" [value]="mode()" (change)="mode.set($event.value)" hideSingleSelectionIndicator aria-label="Ansicht" i18n-aria-label="@@chart.mode">
-      <mat-button-toggle value="time" data-testid="mode-time" i18n="@@chart.modeTime">Chart</mat-button-toggle>
-      <mat-button-toggle value="cycles" data-testid="mode-cycles" i18n="@@chart.modeCycles">Cycle Overlay</mat-button-toggle>
-    </mat-button-toggle-group>
-  }
   @if (comparable() && mode() === 'cycles') {
     <h3>{{ overlay()!.name }}</h3>
     <ks-cycle-overlay [overlay]="overlay()!" />
   } @else {
     <ng-content />
   }
-  <details class="more">
-    <summary i18n="@@btc.howTo">Wie lese ich das?</summary>
-    <p class="help">{{ help() }}</p>
-  </details>
-  @if (source(); as s) { <p class="source muted small"><ng-container i18n="@@btc.source">Quelle:</ng-container>&ngsp;<a [href]="s.website" target="_blank" rel="noopener noreferrer">{{ s.provider }}</a></p> }
+  <footer>
+    <details class="more">
+      <summary i18n="@@btc.howTo">Wie lese ich das?</summary>
+      @if (detail()) { <p class="help now">{{ detail() }}</p> }
+      <p class="help">{{ help() }}</p>
+    </details>
+    @if (source(); as s) { <p class="source muted small"><ng-container i18n="@@btc.source">Quelle:</ng-container>&ngsp;<a [href]="s.website" target="_blank" rel="noopener noreferrer">{{ s.provider }}</a></p> }
+  </footer>
 </section>

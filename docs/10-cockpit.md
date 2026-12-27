@@ -13,6 +13,7 @@ Alle Besitztümer an einer Stelle (Reiter „Cockpit“, `/cockpit`). **Reine An
 | andere Aktien, Fonds, Derivate | Summe der Buchungen | Kurs des letzten Kaufs oder Verkaufs oder ein neuerer, von Hand eingetragener Kurs, jeweils mit Datum |
 | alles Übrige (Immobilien, Gold, Bargeld, Schulden …) | – | von Hand, mit Datum |
 
+- **Aufbau:** Je Position ein Balken mit ihrem Anteil. Woher die Kurse kommen und was im Verlauf fehlt, steht aufgeklappt darunter.
 - **Laufend:** Solange die Seite sichtbar ist, holt sie alle 3 Sekunden die Kurse der eigenen Coins (`GET /api/prices/live`) und rechnet Werte und Summen nach; die Seite „Konten“ ebenso. „Live“ steht nur da,
   wenn der Kurs höchstens 20 Sekunden alt ist, sonst seine Uhrzeit. Der Server fragt Bitvavo und Binance höchstens alle 2,5 Sekunden, die übrigen Börsen höchstens alle 5.
 - **Coins, die keine dieser Börsen handelt** (`CoinGeckoPrices`): Der Kurs kommt von CoinGecko und wird höchstens alle 45 Sekunden erneuert, weil dort ohne Anmeldung nur wenige Anfragen erlaubt sind. Welcher Coin gemeint ist, sagt die

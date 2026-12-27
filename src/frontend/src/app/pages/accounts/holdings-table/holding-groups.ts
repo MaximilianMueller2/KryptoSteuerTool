@@ -1,0 +1,39 @@
+import { Holding } from '../../../core/api/models';
+
+/** Ein Coin über alle Konten: Mengen und Kaufpreise zusammengezählt, dazu der steuerfreie Anteil. */
+export interface HoldingGroup {
+  asset: string;
+  quantity: number;
+  costEur: number;
+  /** Wert zum aktuellen Kurs; `null` ohne Kurs, nie 0. */
+  valueEur: number | null;
+  /** Anteil (0 bis 100), dessen Haltefrist schon vorbei ist. */
+  freePercent: number;
+  /** „alles steuerfrei“, „alles ab 11.06.2026“; leer, solange Punkte offen sind. */
+  freeText: string;
+  /** Zu diesem Coin sind Punkte ungeklärt: Menge und Kaufpreis können noch falsch sein. */
+  open: boolean;
+  parts: Holding[];
+}
+
+const day = (iso: string) => new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const sum = (parts: Holding[], of: (h: Holding) => number) => parts.reduce((a, h) => a + of(h), 0);
+
+export function holdingGroups(holdings: Holding[], prices: Record<string, number> | null): HoldingGroup[] {
+  const byAsset = new Map<string, Holding[]>();
+  for (const h of holdings) byAsset.set(h.asset, [...(byAsset.get(h.asset) ?? []), h]);
+  return [...byAsset].map(([asset, parts]) => {
+    const quantity = sum(parts, (h) => h.quantity);
+    const price = prices?.[asset.toUpperCase()];
+    const free = quantity > 0 ? (sum(parts, (h) => h.taxFreeQuantity) / quantity) * 100 : 0;
+    const open = parts.some((h) => h.open);
+    const last = parts.map((h) => h.allTaxFreeFrom).sort().at(-1)!;
+    return {
+      asset, quantity, parts, open,
+      costEur: sum(parts, (h) => h.costEur),
+      valueEur: price ? price * quantity : null,
+      freePercent: Math.min(100, free),
+      freeText: open ? '' : free >= 99.9999 ? 'alles steuerfrei' : `alles ab ${day(last)}`,
+    };
+  }).sort((a, b) => (b.valueEur ?? -1) - (a.valueEur ?? -1) || a.asset.localeCompare(b.asset));
+}

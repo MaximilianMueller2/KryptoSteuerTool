@@ -32,7 +32,7 @@ async function openForm(fixture: Parameters<typeof el>[0]): Promise<void> {
   (el(fixture, 'add-account') as HTMLButtonElement).click();
   await fixture.whenStable();
 }
-const holding = { accountId: 't1', account: 'Trade Republic', asset: 'XRP', quantity: 146.728991, costEur: 70, lots: 1, oldestAcquired: '2024-11-04', nextTaxFreeFrom: '2025-11-05' };
+const holding = { accountId: 't1', account: 'Trade Republic', asset: 'XRP', quantity: 146.728991, costEur: 70, lots: 1, oldestAcquired: '2024-11-04', nextTaxFreeFrom: '2025-11-05', taxFreeQuantity: 146.728991, allTaxFreeFrom: '2025-11-05', open: false };
 const status = (configured: boolean) => ({ configured, accountType: configured ? 'uta' : null, warnings: configured ? ['Schreibrecht aktiv'] : [], lastSyncAtUtc: null, lastSyncSummary: null });
 const syncResult = {
   import: { rowsRead: 10, new: 8, duplicates: 2, needsReview: 0, errors: [], unknownTypes: [], warnings: [] },
@@ -64,7 +64,7 @@ describe('AccountsPage', () => {
     expect(text(fixture, 'holdings')).toContain('XRP');
     expect(text(fixture, 'holdings')).toContain('146,728991');
     // Der einzige Kauf liegt über ein Jahr zurück.
-    expect(text(fixture, 'holdings')).toContain('jetzt');
+    expect(text(fixture, 'holdings')).toContain('alles steuerfrei');
     expect(text(fixture, 'holdings')).not.toContain('Lots');
     // Zugeklappt, bis man die Anbindung will.
     expect((el(fixture, 'api-connection') as HTMLDetailsElement).open).toBe(false);
@@ -148,7 +148,7 @@ describe('AccountsPage', () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();
     http.expectOne('/api/accounts').flush([bitvavo]);
-    http.expectOne('/api/tax/holdings').flush([{ ...holding, quantity: 10 }, { ...holding, asset: 'NEUCOIN' }]);
+    http.expectOne('/api/tax/holdings').flush([{ ...holding, quantity: 10, taxFreeQuantity: 10 }, { ...holding, asset: 'NEUCOIN' }]);
     await fixture.whenStable();
     http.expectOne('/api/accounts/v1/bitvavo').flush(status(true));
     http.expectOne('/api/connections/balances').flush(balances);
@@ -431,7 +431,7 @@ describe('AccountsPage', () => {
 
     const cards = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="ledger"]')) as HTMLElement[];
     expect(cards.map((c) => c.dataset['state'])).toEqual(['Complete', 'Gap']);
-    expect(cards[0].textContent).toContain('Bei Bitget hast du jede Transaktion bis zum');
+    expect(cards[0].textContent).toContain('Jede Transaktion bis zum');
     expect(cards[0].textContent).toContain('24.12.2026');
     expect(cards[0].querySelector('[data-testid="ledger-updated"]')?.textContent).toContain('Zuletzt aktualisiert am 24.12.2026');
     expect((cards[0].querySelector('[data-testid="ledger-download"]') as HTMLAnchorElement).getAttribute('href')).toBe('/api/ledger/b1/csv');
@@ -454,7 +454,7 @@ describe('AccountsPage', () => {
     http.expectOne('/api/ledger').flush([ledger('t1', 'Bitget', { state: 'Warning', historyMissingBeforeUtc: '2024-12-25T10:00:00Z', hints: ['Vor dem 25.12.2024 fehlen Transaktionen (Spot)'] })]);
     await fixture.whenStable();
 
-    expect(text(fixture, 'ledger-headline')).toContain('jede Transaktion vom 25.12.2024 bis zum 24.12.2026');
+    expect(text(fixture, 'ledger-headline')).toContain('Jede Transaktion vom 25.12.2024 bis zum 24.12.2026');
     expect(text(fixture, 'ledger-hint')).toContain('fehlen Transaktionen');
   });
 
@@ -525,7 +525,7 @@ describe('AccountsPage', () => {
 
     expect(text(fixture, 'batch-done')).toContain('8 neue Buchungen übernommen');
     expect(text(fixture, 'batch-done')).toContain('1 Datei enthielt nichts Neues');
-    expect(text(fixture, 'ledger-headline')).toContain('Bei Bitget hast du jede Transaktion bis zum');
+    expect(text(fixture, 'ledger-headline')).toContain('Jede Transaktion bis zum');
   });
 
   it('prüft dieselben Dateien mit selbst gewähltem Dateityp neu und verwirft die alte Vorschau', async () => {

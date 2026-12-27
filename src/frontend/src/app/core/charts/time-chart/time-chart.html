@@ -1,18 +1,23 @@
-@if (entries().length > 1) {
-  <ul class="legend">
-    @for (e of entries(); track e.name) {
-      <li><button type="button" [attr.aria-pressed]="e.on" [class.off]="!e.on" (click)="toggle(e.name)" title="Ein- oder ausblenden" i18n-title="@@chart.toggle" data-testid="line-toggle">
-        <span class="key" [style.background]="e.color"></span>{{ e.name }}@if (e.value) { &ngsp;<strong>{{ e.value }}</strong> }</button></li>
+<div class="bar" [class.alone]="follows() && entries().length === 1">
+  @if (entries().length > 1) {
+    <ul class="legend">
+      @for (e of entries(); track e.name) {
+        <li><button type="button" [attr.aria-pressed]="e.on" [class.off]="!e.on" (click)="toggle(e.name)" title="Ein- oder ausblenden" i18n-title="@@chart.toggle" data-testid="line-toggle">
+          <span class="key" [style.background]="e.color"></span>{{ e.name }}@if (e.value) { &ngsp;<strong>{{ e.value }}</strong> }</button></li>
+      }
+    </ul>
+  }
+  <div class="controls">
+    @if (!follows() && presets() && long() && start(); as s) {
+      <ks-span-picker [start]="s" [bounds]="bounds()" [now]="today()" [span]="span()" [preset]="preset()" (presetChange)="pickPreset($event)" (spanChange)="pickSpan($event)" />
     }
-  </ul>
-}
+    <button matIconButton type="button" (click)="tableOpen.set(!tableOpen())" [attr.aria-expanded]="tableOpen()" aria-label="Als Tabelle" i18n-aria-label="@@chart.table" title="Als Tabelle" i18n-title="@@chart.table" data-testid="table-toggle"><mat-icon>{{ tableOpen() ? 'close' : 'table_rows' }}</mat-icon></button>
+  </div>
+</div>
 @if (bandNames().length > 0) {
   <ul class="legend bands">
     @for (b of bandNames(); track b.name) { <li><span class="swatch" [style.background]="b.color"></span>{{ b.name }}</li> }
   </ul>
-}
-@if (!follows() && presets() && long() && start(); as s) {
-  <ks-span-picker class="span" [start]="s" [bounds]="bounds()" [now]="today()" [span]="span()" [preset]="preset()" (presetChange)="pickPreset($event)" (spanChange)="pickSpan($event)" />
 }
 <div class="box" #box>
   <svg [attr.width]="width()" [attr.height]="height()" [attr.viewBox]="'0 0 ' + width() + ' ' + height()" role="img" [attr.aria-label]="label()" tabindex="0"
@@ -35,7 +40,12 @@
       <line class="guide" [attr.x1]="pad().left" [attr.x2]="width() - pad().right" [attr.y1]="g.y" [attr.y2]="g.y" />
     }
     @if (candles()) { <path class="candle up" [attr.d]="candlePaths().up" data-testid="candles" /><path class="candle down" [attr.d]="candlePaths().down" /> }
+    @if (fill(); as f) {
+      <linearGradient [attr.id]="clip + '-fill'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-opacity="0.28" [style.stop-color]="f.color" /><stop offset="1" stop-opacity="0.02" [style.stop-color]="f.color" /></linearGradient>
+      <path data-testid="fill" [attr.d]="f.path" [attr.fill]="'url(#' + clip + '-fill)'" />
+    }
     @for (l of linePaths(); track l.name) { <path class="line" [attr.d]="l.path" [style.stroke]="l.color" [style.stroke-width]="l.width" /> }
+    @if (end(); as e) { <circle class="dot" data-testid="end" [attr.cx]="e.x" [attr.cy]="e.y" r="4.5" [style.fill]="e.color" /> }
     @for (g of guideLines(); track g.label) { <text class="name" [attr.x]="g.end ? width() - pad().right - 6 : pad().left + 6" [attr.text-anchor]="g.end ? 'end' : 'start'" [attr.y]="g.y - 5">{{ g.label }}</text> }
     @for (b of boxRects(); track b.key) { @if (b.fits) { <text class="name" [attr.x]="b.tx" [attr.y]="b.ty" text-anchor="middle">{{ b.label }}</text> } }
     @if (arrowPaths().length) {
@@ -67,8 +77,7 @@
 @if (!follows() && long()) {
   <ks-chart-navigator class="navigator" [values]="main()" [bounds]="bounds()" [span]="span()" [log]="log()" [dayLabel]="dayLabel" (spanChange)="pickSpan($event)" />
 }
-<details class="more" (toggle)="tableOpen.set($any($event.target).open)">
-  <summary i18n="@@chart.table">Als Tabelle</summary>
+@if (tableOpen()) {
   <div class="table-wrap">
     <table class="data">
       <thead><tr><th i18n="@@chart.day">Tag</th>@for (l of shownLines(); track l.name) { <th class="num">{{ l.name }}</th> }</tr></thead>
@@ -77,4 +86,4 @@
       </tbody>
     </table>
   </div>
-</details>
+}

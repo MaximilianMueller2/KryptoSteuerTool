@@ -99,6 +99,7 @@ pages/<bereich>/<seite>/     home, wealth (Cockpit), bitcoin (Indikatoren), mark
   (`home-steps.ts`, `review-kinds.ts`, `account-catalog.ts`).
 - **Ansichten:** Seiten mit viel Inhalt zeigen immer nur eine Ansicht. `currentView` liest sie aus `?ansicht=`, `ks-view-tabs` ist das mitlaufende Menü. Verweise von anderen Seiten nennen die Ansicht mit, „Zurück“ funktioniert.
   Unbekannte Werte führen zur ersten Ansicht. Eine andere Seite beginnt immer oben (`App.startAtTop`).
+- **Erst Bild und Zahl, dann Text:** Eine Seite zeigt Wert und Balken (`ks-segments`, `ks-limit-meter`, `ks-tone-scale`). Erklärungen, Rechenwege und Grenzen stehen in `<details>`: nichts weglassen, sondern einklappen. Hinweise, die ein Ergebnis in Frage stellen, bleiben sichtbar.
 - Gemeinsame Bausteine (Panel, Banner, Chip, Tabelle, Schrittleiste) stehen in `src/styles.scss`.
 
 ## Docker Compose

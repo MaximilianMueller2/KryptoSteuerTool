@@ -1,7 +1,7 @@
 <header class="page-head head">
   <div class="grow">
     <h1 i18n="@@wealth.title">Cockpit</h1>
-    <p i18n="@@wealth.lead">Alles, was dir gehört, an einer Stelle. Krypto und Wertpapiere kommen aus deinen Konten, den Rest trägst du einmal ein.</p>
+    <p i18n="@@wealth.lead">Alles, was dir gehört, an einer Stelle.</p>
   </div>
   @if (!editing()) {
     <button matButton="tonal" (click)="add()" data-testid="add"><mat-icon>add</mat-icon><ng-container i18n="@@wealth.add">Besitz eintragen</ng-container></button>
@@ -31,7 +31,7 @@
     @for (h of v.cashHints; track h.accountId) {
       <div class="banner info" data-testid="cash-hint">
         <mat-icon>savings</mat-icon>
-        <span class="grow"><ng-container i18n="@@wealth.cashHint">Dein Guthaben auf dem Verrechnungskonto steht nicht vollständig im Export (zum Beispiel fehlen Kartenzahlungen):</ng-container>&ngsp;<strong>{{ h.account }}</strong></span>
+        <span class="grow"><ng-container i18n="@@wealth.cashHint">Guthaben auf dem Verrechnungskonto fehlt, der Export enthält es nicht vollständig:</ng-container>&ngsp;<strong>{{ h.account }}</strong></span>
         <button matButton (click)="add(h)" i18n="@@wealth.cashAdd">Betrag eintragen</button>
       </div>
     }

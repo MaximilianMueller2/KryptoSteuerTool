@@ -81,6 +81,7 @@ describe('ExtrasStep', () => {
     await fixture.whenStable();
 
     expect(draft.lossCarry()).toBe(1000);
+    expect((el(fixture, 'extras-rare') as HTMLDetailsElement).open).toBe(true);
     expect(text(fixture, 'loss-auto-value')).toContain('1.000,00');
     expect(text(fixture, 'loss-year-2023')).toContain('-1.000,00');
     expect(el(fixture, 'loss-apply')).toBeNull();
@@ -118,6 +119,7 @@ describe('ExtrasStep', () => {
     http.expectOne('/api/tax/loss-carry').flush({ year: 2024, carryInEur: 0, firstDataYear: 2024, openFindings: 0, years: [] });
     await fixture.whenStable();
 
+    expect((el(fixture, 'extras-rare') as HTMLDetailsElement).open).toBe(false);
     expect(text(fixture, 'loss-auto')).toContain('Aus früheren Jahren sind keine Daten da');
   });
 });

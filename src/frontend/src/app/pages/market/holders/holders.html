@@ -1,20 +1,25 @@
 <h3 i18n="@@holders.title">Wale und Kleinanleger</h3>
 <p>{{ reading() }}</p>
-<div class="table-wrap">
-  <table class="data narrow" data-testid="holders">
-    <thead><tr>
-      <th i18n="@@holders.range">Bestand je Adresse</th><th class="num" i18n="@@holders.count">Adressen</th><th class="num" i18n="@@holders.share">Anteil an allen BTC</th>
-    </tr></thead>
-    <tbody>
-      @for (r of rows(); track r.from) {
-        <tr>
-          <td>{{ r.range }}@if (r.name) { <span class="muted small name">{{ r.name }}</span> }</td><td class="num"><strong>{{ r.addresses }}</strong><span class="muted small name">{{ r.change }}</span></td>
-          <td class="num">{{ r.shareText }}<span class="track">@if (r.share !== null) { <span [style.width.%]="r.share * 2"></span> }</span>
-            <span class="small name" [class.up]="r.up" [class.down]="r.down">{{ r.flow }}</span></td>
-        </tr>
-      }
-    </tbody>
-  </table>
-</div>
-<p class="muted small"><ng-container i18n="@@holders.note">Die kleinen Zahlen zeigen die Veränderung in 30 Tagen, rechts die des gesamten Bestands der Gruppe. Eine Adresse ist kein Mensch: Börsen und Fonds sammeln das Guthaben vieler Kunden auf wenigen Adressen, und eine Person kann viele Adressen haben. Wer dahintersteht, ist nicht öffentlich.</ng-container>
-  @if (source(); as s) { &ngsp;<ng-container i18n="@@btc.source">Quelle:</ng-container>&ngsp;<a [href]="s.website" target="_blank" rel="noopener noreferrer">{{ s.provider }}</a> }</p>
+<div class="head muted small" aria-hidden="true"><span i18n="@@holders.range">Bestand je Adresse</span><span i18n="@@holders.share">Anteil an allen BTC</span><span i18n="@@holders.flow">in 30 Tagen</span></div>
+<ul data-testid="holders">
+  @for (r of rows(); track r.from) {
+    @if (r.share !== null) {
+      <li>
+        <span class="who"><strong>{{ r.name }}</strong><span class="muted small">{{ r.range }}</span></span>
+        <span class="track"><span [style.width.%]="r.width"></span></span><span class="share">{{ r.shareText }}</span>
+        <span class="flow" [class.up]="r.up" [class.down]="r.down"><mat-icon aria-hidden="true">{{ r.up ? 'arrow_upward' : r.down ? 'arrow_downward' : 'remove' }}</mat-icon>{{ r.flow }}</span>
+      </li>
+    }
+  }
+</ul>
+<details class="more">
+  <summary i18n="@@holders.more">Zahl der Adressen und was dahintersteckt</summary>
+  <p class="muted"><ng-container i18n="@@holders.note">Eine Adresse ist kein Mensch: Börsen und Fonds sammeln das Guthaben vieler Kunden auf wenigen Adressen, und eine Person kann viele Adressen haben. Wer dahintersteht, ist nicht öffentlich.</ng-container></p>
+  <div class="table-wrap">
+    <table class="data narrow" data-testid="holder-addresses">
+      <thead><tr><th i18n="@@holders.range">Bestand je Adresse</th><th class="num" i18n="@@holders.count">Adressen</th><th class="num" i18n="@@holders.flow">in 30 Tagen</th></tr></thead>
+      <tbody>@for (r of rows(); track r.from) { <tr><td>{{ r.range }}</td><td class="num">{{ r.addresses }}</td><td class="num">{{ r.change }}</td></tr> }</tbody>
+    </table>
+  </div>
+</details>
+@if (source(); as s) { <p class="muted small"><ng-container i18n="@@btc.source">Quelle:</ng-container>&ngsp;<a [href]="s.website" target="_blank" rel="noopener noreferrer">{{ s.provider }}</a></p> }

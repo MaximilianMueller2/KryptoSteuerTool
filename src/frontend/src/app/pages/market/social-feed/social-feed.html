@@ -1,6 +1,6 @@
 <section class="panel" id="x" data-testid="x">
   <h2 i18n="@@x.title">Aktuelle Meldungen</h2>
-  <p class="sub" i18n="@@x.intro">Beiträge von Telegram und X, die gerade viele Anleger lesen. Sie sind ungeprüft, oft werblich und manchmal falsch.</p>
+  <p class="sub" i18n="@@x.intro">Von Telegram und X. Ungeprüft, oft werblich, manchmal falsch.</p>
   @if (error() ?? view()?.error; as e) {
     <div class="banner warn" role="status" data-testid="x-failed"><mat-icon>cloud_off</mat-icon><span class="grow">{{ e }}</span><button matButton type="button" (click)="load()" i18n="@@app.retry">Erneut versuchen</button></div>
   }

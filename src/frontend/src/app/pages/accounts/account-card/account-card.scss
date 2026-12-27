@@ -5,6 +5,6 @@ header h2 { font: var(--mat-sys-title-medium); margin: 0; }
 .sub { font: var(--mat-sys-body-medium); }
 .identifier { margin: 12px 0 0; font: var(--mat-sys-body-medium); overflow-wrap: anywhere; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.95em; }
-.manual { margin: 8px 0 0; }
+.manual { margin: 0 0 12px; }
 .account > .banner { margin: 12px 0 0; }
-details.more ks-provider-guide { margin-top: 12px; }
+details.more { margin-top: 8px; }

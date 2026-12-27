@@ -12,7 +12,7 @@
       <table data-testid="returns">
         <thead><tr><th scope="col" i18n="@@ret.year">Jahr</th>@for (m of months; track m) { <th scope="col">{{ m }}</th> }<th scope="col" i18n="@@ret.total">Gesamt</th></tr></thead>
         <tbody>
-          @for (r of rows(); track r.year) {
+          @for (r of shown(); track r.year) {
             <tr><th scope="row">{{ r.year }}</th>
               @for (c of r.cells; track $index) { @if (c) { <td [class.down]="!c.up" [class.running]="c.running" [style.--strength]="c.strength + '%'">{{ c.text }}</td> } @else { <td class="none"></td> } }
               <td class="total" [class.running]="r.total.running">{{ r.total.text }}</td></tr>
@@ -25,6 +25,7 @@
         </tfoot>
       </table>
     </div>
+    @if (rows().length > shown().length) { <button matButton type="button" (click)="all.set(true)" data-testid="ret-all"><ng-container i18n="@@ret.all">Alle Jahre zeigen</ng-container> ({{ rows().length }})</button> }
     <p class="muted small" i18n="@@ret.unit">Alle Angaben in Prozent. Umrandet: läuft noch.</p>
   }
   @if (loading()) { <p class="muted small" role="status" i18n="@@ret.loading">Weitere Werte werden geladen.</p> }

@@ -33,12 +33,11 @@
     @if (ledger(); as l) {
       <ks-ledger-card [status]="l" [hasApi]="!!access()" />
     }
-    @if (manualHint(); as hint) {
-      <p class="muted small manual" data-testid="manual-hint">{{ hint }}</p>
-    }
-
     <details class="more" [open]="empty()" data-testid="card-guide">
       <summary i18n="@@accounts.guide">So kommen deine Buchungen in die App</summary>
+      @if (manualHint(); as hint) {
+        <p class="muted small manual" data-testid="manual-hint">{{ hint }}</p>
+      }
       <ks-provider-guide [provider]="providerInfo()" [name]="provider() || a.name" [showApi]="false" />
     </details>
 
