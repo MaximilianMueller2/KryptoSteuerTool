@@ -8,13 +8,10 @@ namespace KryptoSteuer.Importers.Tests;
 public class ImportServiceTests
 {
     private readonly InMemoryImportStore _store = new();
+    private readonly FakeTimeProvider _clock = new(new DateTimeOffset(2026, 10, 20, 12, 0, 0, TimeSpan.Zero));
     private readonly ImportService _service;
 
-    public ImportServiceTests()
-    {
-        _service = new ImportService([new GenericCsvImporter()], _store,
-            new FakeTimeProvider(new DateTimeOffset(2026, 10, 20, 12, 0, 0, TimeSpan.Zero)));
-    }
+    public ImportServiceTests() => _service = new ImportService([new GenericCsvImporter()], _store, _clock);
 
     private Task<ImportRunInfo> Preview(string fixture, string? source = null) =>
         _service.PreviewAsync(new ImportInput(fixture, Fixtures.Read($"generic-csv/{fixture}")),
@@ -33,6 +30,22 @@ public class ImportServiceTests
         _store.RawRecords.Should().BeEmpty();
         _store.Assets.Should().BeEmpty();
         _store.Runs.Should().ContainKey(run.Id);
+    }
+
+    [Fact]
+    public async Task Haeufige_Abrufe_ohne_neue_Buchung_bleiben_nur_einmal_am_Tag_als_Beleg()
+    {
+        Task<ImportRunInfo> Sync() => _service.SyncAsync(new ImportInput("abruf", Fixtures.Read("generic-csv/valid.csv")), _store.AccountId, "generic-csv", CancellationToken.None);
+
+        (await Sync()).Status.Should().Be(ImportRunStatus.Committed);
+        _clock.Advance(TimeSpan.FromMinutes(5));
+        var again = await Sync();
+        (again.Report.New, again.Report.Duplicates).Should().Be((0, 6));
+        _store.Runs.Should().ContainSingle();
+
+        _clock.Advance(TimeSpan.FromDays(1));
+        await Sync();
+        _store.Runs.Should().HaveCount(2).And.OnlyContain(r => r.Value.Status == ImportRunStatus.Committed);
     }
 
     [Fact]

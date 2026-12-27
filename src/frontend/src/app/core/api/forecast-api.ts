@@ -71,7 +71,7 @@ export interface ClearSignals { signals: ClearSignal[] }
 
 export interface ForecastCoin { symbol: string; name: string }
 /** `since`: seit diesem Tag sind Kurse bekannt; `closes` beginnt erst bei `start`. */
-export interface ForecastView { coin: ForecastCoin; start: string; closes: number[]; halvings: string[]; since: string; outlook: Outlook; buy: BuyView | null; boxes: PriceBox[]; /** Nur bei Bitcoin und nur, wenn es eine Analyse gibt. */ ai?: AiBlend | null; /** Nur bei Bitcoin. */ signals?: ClearSignals | null; }
+export interface ForecastView { /** Das Backend rechnet gerade mit neuen Kursen; dies ist der letzte Stand. */ refreshing?: boolean; coin: ForecastCoin; start: string; closes: number[]; halvings: string[]; since: string; outlook: Outlook; buy: BuyView | null; boxes: PriceBox[]; /** Nur bei Bitcoin und nur, wenn es eine Analyse gibt. */ ai?: AiBlend | null; /** Nur bei Bitcoin. */ signals?: ClearSignals | null; }
 
 @Injectable({ providedIn: 'root' })
 export class ForecastApi {

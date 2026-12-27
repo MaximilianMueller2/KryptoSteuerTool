@@ -172,6 +172,11 @@ export class KsApi {
     return this.http.post<Connections>('/api/connections/refresh', {});
   }
 
+  /** Prüft im Hintergrund alle Kontostände; ändert sich einer, holt der Server gleich die Buchungen dazu. */
+  watchConnections(): Observable<Connections> {
+    return this.http.post<Connections>('/api/connections/watch', {});
+  }
+
   balances(): Observable<Balances> {
     return this.http.get<Balances>('/api/connections/balances');
   }

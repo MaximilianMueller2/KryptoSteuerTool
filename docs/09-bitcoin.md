@@ -57,7 +57,7 @@ Reine Funktionen über Tagesschlusskurse (UTC). Hier wird mit `double` gerechnet
 
 ## API
 
-`GET /api/bitcoin` (gespeicherter Stand), `GET /api/bitcoin/price` (nur der laufende Kurs, `204` ohne Kurs), `POST /api/bitcoin/refresh` (Fälliges nachladen), `GET /api/bitcoin/liquidations`. Monatsrenditen: `GET /api/market/returns`; `refreshing` heißt, dass fehlende Reihen noch laden.
+`GET /api/bitcoin` (gespeicherter Stand), `GET /api/bitcoin/price` (nur der laufende Kurs, `204` ohne Kurs), `POST /api/bitcoin/refresh` (Fälliges im Hintergrund nachladen; antwortet nach höchstens 0,3 Sekunden mit dem bisherigen Stand und `refreshing: true`), `GET /api/bitcoin/liquidations`. Monatsrenditen: `GET /api/market/returns`; `refreshing` heißt, dass fehlende Reihen noch laden.
 
 ## Jährlich prüfen
 

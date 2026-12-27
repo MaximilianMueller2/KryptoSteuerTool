@@ -1,0 +1,8 @@
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-medium); white-space: nowrap; }
+.badge mat-icon { font-size: 16px; width: 16px; height: 16px; }
+.live strong { color: var(--mat-sys-on-surface); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ks-ok); }
+.time { font-variant-numeric: tabular-nums; }
+button { border: 0; cursor: pointer; }
+.possible { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+.failed { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }

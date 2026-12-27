@@ -6,6 +6,7 @@ import { KsApi, errorMessage } from '../../core/api/ks-api';
 import { Account, AccountBalance, AccountLedgerStatus, AccountStats, Balances, Holding } from '../../core/api/models';
 import { LIVE_MS, LivePrices, LivePricesApi } from '../../core/live/live-prices';
 import { poll } from '../../core/live/poll';
+import { remembered } from '../../core/live/remembered';
 import { ConnectionStore } from '../../core/stores/connection-store';
 import { OverviewStore } from '../../core/stores/overview-store';
 import { AccountCard } from './account-card/account-card';
@@ -26,10 +27,12 @@ export class AccountsPage {
   private readonly store = inject(OverviewStore);
   private readonly connections = inject(ConnectionStore);
 
-  protected readonly accounts = signal<Account[]>([]);
-  protected readonly holdings = signal<Holding[]>([]);
-  private readonly ledger = signal<AccountLedgerStatus[]>([]);
-  private readonly stored = signal<Balances | null>(null);
+  private readonly known = remembered<Account[]>('accounts');
+  protected readonly accounts = computed(() => this.known() ?? []);
+  private readonly knownHoldings = remembered<Holding[]>('holdings');
+  protected readonly holdings = computed(() => this.knownHoldings() ?? []);
+  private readonly ledger = remembered<AccountLedgerStatus[]>('ledger');
+  private readonly stored = remembered<Balances>('balances');
   private readonly live = signal<LivePrices | null>(null);
   private readonly balances = computed(() => (this.stored() ? withLive(this.stored()!, this.live()) : null));
   protected readonly busy = signal(false);
@@ -51,6 +54,13 @@ export class AccountsPage {
       seen = finished;
       untracked(() => this.reload());
     });
+    let at = this.connections.balancesAt();
+    effect(() => {
+      const next = this.connections.balancesAt();
+      if (next === at) return;
+      at = next;
+      untracked(() => this.loadBalances());
+    });
   }
 
   protected statsOf(id: string): AccountStats | undefined {
@@ -58,7 +68,7 @@ export class AccountsPage {
   }
 
   protected ledgerOf(id: string): AccountLedgerStatus | undefined {
-    return this.ledger().find((l) => l.accountId === id);
+    return this.ledger()?.find((l) => l.accountId === id);
   }
 
   protected balanceOf(id: string): AccountBalance | undefined {
@@ -67,10 +77,14 @@ export class AccountsPage {
 
   private load(): void {
     const error = (e: unknown) => this.error.set(errorMessage(e));
-    this.api.listAccounts().subscribe({ next: (a) => this.accounts.set(a), error });
+    this.api.listAccounts().subscribe({ next: (a) => this.known.set(a), error });
     this.api.ledger().subscribe({ next: (l) => this.ledger.set(l), error });
-    this.api.holdings().subscribe({ next: (h) => this.holdings.set(h), error });
-    // Kontostände sind eine Zugabe: Fällt die Abfrage aus, bleibt die Seite ohne Fehlermeldung benutzbar.
+    this.api.holdings().subscribe({ next: (h) => this.knownHoldings.set(h), error });
+    this.loadBalances();
+  }
+
+  /** Kontostände sind eine Zugabe: Fällt die Abfrage aus, bleibt die Seite ohne Fehlermeldung benutzbar. */
+  private loadBalances(): void {
     this.api.balances().subscribe({ next: (b) => this.stored.set(b), error: () => undefined });
   }
 

@@ -10,6 +10,7 @@ import { CoinAspect, CoinCard, CoinsApi } from '../../../core/api/coins-api';
 import { WealthApi, WealthView } from '../../../core/api/wealth-api';
 import { formatNumber } from '../../../core/charts/scales';
 import { LivePricesApi } from '../../../core/live/live-prices';
+import { remembered } from '../../../core/live/remembered';
 import { poll } from '../../../core/live/poll';
 import { NextPage } from '../../../core/navigation/next-page/next-page';
 import { ProviderLogo } from '../../accounts/provider-logo/provider-logo';
@@ -37,9 +38,9 @@ export class CoinsPage implements OnInit {
 
   protected readonly aspects = ASPECTS;
   protected readonly groups = GROUPS;
-  protected readonly cards = signal<CoinCard[] | null>(null);
+  protected readonly cards = remembered<CoinCard[]>('coins');
   protected readonly failed = signal(false);
-  private readonly wealth = signal<WealthView | null>(null);
+  private readonly wealth = remembered<WealthView>('wealth');
   private readonly live = signal<Record<string, number>>({});
 
   private readonly held = computed(() => (this.wealth() ? holdings(this.wealth()!, this.cards() ?? []) : new Map<string, number | null>()));

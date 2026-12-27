@@ -19,17 +19,21 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
     {
         public Exception? Error { get; set; }
         public int HistoryCalls;
+        public string Btc { get; set; } = "0.5";
+        /// <summary>Solange gesetzt, antwortet die Börse nicht.</summary>
+        public TaskCompletionSource? Wait { get; set; }
 
         public IBitvavoClient Create(BitvavoCredentials credentials) => this;
 
-        public Task<JsonElement> GetAsync(string path, IReadOnlyList<KeyValuePair<string, string>> query, CancellationToken cancellationToken)
+        public async Task<JsonElement> GetAsync(string path, IReadOnlyList<KeyValuePair<string, string>> query, CancellationToken cancellationToken)
         {
+            if (Wait is not null) await Wait.Task.WaitAsync(cancellationToken);
             if (Error is not null) throw Error;
             if (path != "/balance") Interlocked.Increment(ref HistoryCalls);
             var body = path == "/balance"
-                ? "[{\"symbol\":\"BTC\",\"available\":\"0.5\",\"inOrder\":\"0\"},{\"symbol\":\"EUR\",\"available\":\"100\",\"inOrder\":\"0\"},{\"symbol\":\"NEUCOIN\",\"available\":\"7\",\"inOrder\":\"0\"}]"
+                ? "[{\"symbol\":\"BTC\",\"available\":\"" + Btc + "\",\"inOrder\":\"0\"},{\"symbol\":\"EUR\",\"available\":\"100\",\"inOrder\":\"0\"},{\"symbol\":\"NEUCOIN\",\"available\":\"7\",\"inOrder\":\"0\"}]"
                 : "{\"items\":[{\"transactionId\":\"d1\",\"executedAt\":\"2026-02-01T08:00:00Z\",\"type\":\"deposit\",\"receivedCurrency\":\"BTC\",\"receivedAmount\":\"0.5\"}],\"currentPage\":1,\"totalPages\":1,\"maxItems\":100}";
-            return Task.FromResult(JsonDocument.Parse(body).RootElement.Clone());
+            return JsonDocument.Parse(body).RootElement.Clone();
         }
     }
 
@@ -66,6 +70,14 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
     private readonly ScriptedBitvavo _bitvavo = new();
+    private readonly ShiftedClock _clock = new();
+
+    private sealed class ShiftedClock : TimeProvider
+    {
+        public TimeSpan Offset { get; set; }
+        public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + Offset;
+    }
+
     private readonly string _keysPath = Path.Combine(Path.GetTempPath(), "ks-keys-" + Guid.NewGuid());
 
     public Task InitializeAsync() => _postgres.StartAsync();
@@ -88,6 +100,7 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
                 services.AddSingleton<IBitvavoClientFactory>(_bitvavo);
                 services.AddSingleton<IBybitClientFactory>(new ScriptedBybit());
                 services.AddSingleton<ILivePriceSource>(new FixedPrices());
+                services.AddSingleton<TimeProvider>(_clock);
             });
         });
 
@@ -155,6 +168,53 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
         account.GetProperty("withoutPrice").EnumerateArray().Select(e => e.GetString()).Should().Equal("NEUCOIN");
         account.GetProperty("items").EnumerateArray().Select(e => e.GetProperty("asset").GetString()).Should().Equal("BTC", "EUR", "NEUCOIN");
         view.GetProperty("eurPrices").GetProperty("BTC").GetDecimal().Should().Be(80000m);
+    }
+
+    [Fact]
+    public async Task Eine_langsame_Boerse_haelt_die_Seite_nicht_auf()
+    {
+        await using var app = App(autoRefresh: false);
+        using var client = app.CreateClient();
+        await CreateWithKey(client);
+        await client.GetFromJsonAsync<JsonElement>("/api/connections/balances");
+        _clock.Offset = TimeSpan.FromMinutes(1);
+        _bitvavo.Wait = new();
+
+        var view = await client.GetFromJsonAsync<JsonElement>("/api/connections/balances");
+        var account = view.GetProperty("accounts")[0];
+        account.GetProperty("totalEur").GetDecimal().Should().Be(40100m, "der vorige Stand gilt weiter");
+        account.GetProperty("atUtc").GetDateTimeOffset().Should().BeBefore(_clock.GetUtcNow().AddSeconds(-50), "die Uhrzeit zeigt, wie alt er ist");
+        _bitvavo.Wait.SetResult();
+    }
+
+    [Fact]
+    public async Task Aendert_sich_der_Kontostand_holt_die_App_sofort_die_Buchungen()
+    {
+        await using var app = App(autoRefresh: true);
+        using var client = app.CreateClient();
+        await CreateWithKey(client);
+        await client.PostAsync("/api/connections/refresh", null);
+        await WaitForSync(client);
+        async Task<int> CallsAfterWatch()
+        {
+            _clock.Offset += TimeSpan.FromMinutes(2);
+            for (var i = 0; i < 10; i++)
+            {
+                (await client.PostAsync("/api/connections/watch", null)).EnsureSuccessStatusCode();
+                await Task.Delay(100);
+            }
+
+            await WaitForSync(client);
+            return _bitvavo.HistoryCalls;
+        }
+
+        var calls = await CallsAfterWatch();
+        (await CallsAfterWatch()).Should().Be(calls, "ohne Änderung genügt der Kontostand");
+
+        _bitvavo.Btc = "0.75";
+        (await CallsAfterWatch()).Should().BeGreaterThan(calls);
+        var view = await client.GetFromJsonAsync<JsonElement>("/api/connections");
+        view.GetProperty("accounts")[0].GetProperty("balanceAtUtc").ValueKind.Should().Be(JsonValueKind.String);
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using KryptoSteuer.Application;
 
 namespace KryptoSteuer.Api.Exchanges;
 
@@ -90,11 +91,15 @@ public sealed class ExchangeLivePrices(IHttpClientFactory httpClients, CoinGecko
     /// <summary>So lange gilt bei einer Störung der letzte Stand weiter.</summary>
     private static readonly TimeSpan MaxStale = TimeSpan.FromMinutes(5);
 
+    /// <summary>So lange wartet eine Anfrage auf neue Kurse, wenn es schon welche gibt; eine langsame Börse liefert ihre Liste dann für die nächste nach.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan FirstPatience = TimeSpan.FromSeconds(2.5);
+
     /// <summary>Stand einer Kursliste; gleichzeitige Anfragen teilen sich einen Abruf.</summary>
     private sealed class State(LiveFeed feed)
     {
         public LiveFeed Feed => feed;
-        public SemaphoreSlim Gate { get; } = new(1, 1);
+        public SingleRun Run { get; } = new();
         public DateTimeOffset? CheckedAt { get; set; }
         public DateTimeOffset? At { get; set; }
         public bool Failed { get; set; }
@@ -146,30 +151,37 @@ public sealed class ExchangeLivePrices(IHttpClientFactory httpClients, CoinGecko
         return joined;
     }
 
-    private Task UpdateAsync(IEnumerable<State> states, CancellationToken cancellationToken) => Task.WhenAll(states.Select(s => UpdateAsync(s, cancellationToken)));
+    private async Task UpdateAsync(IEnumerable<State> states, CancellationToken cancellationToken)
+    {
+        var due = states.ToList();
+        var work = Task.WhenAll(due.Where(Due).Select(s => s.Run.Start(() => UpdateAsync(s))));
+        if (await SingleRun.WithinAsync(work, Collect(due).EurPrices.Count > 0 ? Patience : FirstPatience, cancellationToken) || Collect(due).EurPrices.Count > 0) return;
+        await work.WaitAsync(cancellationToken);
+    }
 
-    private async Task UpdateAsync(State state, CancellationToken cancellationToken)
+    /// <summary>Eine gestörte Börse wird seltener gefragt.</summary>
+    private bool Due(State state) =>
+        state.CheckedAt is not { } last || clock.GetUtcNow() - last >= TimeSpan.FromSeconds(state.Failed ? Math.Max(30, state.Feed.Seconds) : state.Feed.Seconds);
+
+    private async Task UpdateAsync(State state)
     {
         var feed = state.Feed;
-        await state.Gate.WaitAsync(cancellationToken);
+        if (!Due(state)) return;
         try
         {
-            // Eine gestörte Börse hält die übrigen Kurse nicht bei jeder Abfrage auf.
-            if (state.CheckedAt is { } last && clock.GetUtcNow() - last < TimeSpan.FromSeconds(state.Failed ? Math.Max(30, feed.Seconds) : feed.Seconds)) return;
             using var http = httpClients.CreateClient(feed.Client);
-            state.Prices = feed.Parse(await http.GetStringAsync(feed.Url, cancellationToken));
+            state.Prices = feed.Parse(await http.GetStringAsync(feed.Url));
             state.At = clock.GetUtcNow();
             state.Failed = false;
         }
-        catch (Exception ex) when (!cancellationToken.IsCancellationRequested && ex is HttpRequestException or TaskCanceledException or JsonException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
             state.Failed = true;
             logger.LogWarning("Aktuelle Kurse von {Client} nicht abrufbar: {Message}", feed.Client, ex.Message);
         }
         finally
         {
-            if (!cancellationToken.IsCancellationRequested) state.CheckedAt = clock.GetUtcNow();
-            state.Gate.Release();
+            state.CheckedAt = clock.GetUtcNow();
         }
     }
 

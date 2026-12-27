@@ -15,6 +15,9 @@ public interface IImportStore
 
     Task DeleteRunAsync(ImportRun run, CancellationToken cancellationToken);
 
+    /// <summary>Ob es seit <paramref name="since"/> schon einen festgeschriebenen Lauf dieser Quelle für das Konto gibt.</summary>
+    Task<bool> CommittedSinceAsync(Guid accountId, string source, DateTimeOffset since, CancellationToken cancellationToken);
+
     /// <summary>Liefert die Dedup-Schlüssel (siehe <see cref="RawRecord.DedupKey"/>) der Kandidaten, die schon gespeichert sind.</summary>
     Task<IReadOnlySet<string>> FindExistingDedupKeysAsync(
         string source, IReadOnlyCollection<RawRecord> candidates, CancellationToken cancellationToken);

@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Konten nahezu live:** Die geöffnete App prüft alle zehn Sekunden die Kontostände von Bitget, Bitvavo und Bybit und holt bei einer Änderung sofort die Buchungen dazu, im Hintergrund alle fünf Minuten. Oben steht „Konten live“, am Konto
+  „Live“, „Live möglich“ oder „Nur per Datei“. Es genügt ein Key mit Leserecht, nie ein Passwort. Neu: `POST /api/connections/watch`, `balanceAtUtc`.
 - **Überblick bei den Indikatoren:** Alle Indikatoren mit Wert, Skala und Lesart auf einer Seite; ein Klick führt zum Schaubild.
 - **Szenarien mit Pfeilen** in der Prognose, für alle 19 Coins: Primär- und Sekundärszenario nach Elliott mit Zielbereich, Zeitraum, Chance und dem Kurs, ab dem sie hinfällig sind, für Wochen, Monate und Jahre. Die Chancen kommen aus den Verläufen der Prognose;
   im Rückblick traf das Primärszenario etwa so oft ein wie genannt (Monate 66 zu 66 %, Wochen 64 zu 62 %). `scenarios` ersetzt `waves` in `GET /api/forecast/{Kürzel}`.
@@ -28,6 +30,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- **„Konten“ steht jetzt unter „Vermögen“**, neben dem Cockpit. Die Schritte zur Steuererklärung führen weiterhin direkt dorthin.
+- **Schnellere Seiten:** Jede Seite in Vermögen und Markt zeigt sofort den letzten Stand und lädt den neuen dahinter; langsame Börsen und Quellen halten nichts mehr auf. Prognosen rechnet die App nach dem Start vor
+  (`WarmUp:Enabled`), ihre Rückrechnungen laufen auf allen Kernen. Beim ersten Öffnen nach dem Start gemessen: Prognose höchstens 2,9 statt 10,9 Sekunden, nach dem Vorrechnen 0,4; Cockpit 0,3 statt 1,8.
+- Abrufe ohne neue Buchung bleiben höchstens alle 20 Stunden als Beleg gespeichert.
 - **Weniger Text, mehr Bild in der ganzen Anwendung:** Konten zeigen einen Zeitstrahl, der Bestand Balken mit dem steuerfreien Anteil, „Krypto prüfen“ und Steuererklärung Balken für Freigrenze und Steuer, das Cockpit den Anteil je Position.
   Lage, Indikatoren, Coins und Zusatzangaben sind kürzer; Erklärungen, Rechenwege und Details stehen aufgeklappt an derselben Stelle. Meldungen haben in der Lage eine eigene Ansicht (`?ansicht=meldungen`), der 2-Year MA Multiplier steht unter Valuation.
 - **Ruhigere Diagramme:** Legende, Zeitspanne und Tabelle in einer Leiste, Fläche mit Verlauf und Punkt am letzten Wert. Schaubilder ohne Daten sagen jetzt, ob sie noch laden oder die Quelle ausgefallen ist, statt zu fehlen.

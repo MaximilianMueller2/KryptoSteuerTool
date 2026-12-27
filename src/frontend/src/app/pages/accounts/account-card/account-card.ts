@@ -11,11 +11,12 @@ import { LiveBalance } from '../live-balance/live-balance';
 import { ProviderGuide } from '../provider-guide/provider-guide';
 import { ProviderLogo } from '../provider-logo/provider-logo';
 import { ApiConnection } from './api-connection/api-connection';
+import { ConnectionBadge } from './connection-badge/connection-badge';
 
 /** Ein Konto: Angaben fürs Finanzamt (bearbeitbar), Kontostand, Datenbestand und die Anbindung an die Börse. */
 @Component({
   selector: 'ks-account-card',
-  imports: [MatButtonModule, MatIconModule, AccountForm, ApiConnection, LedgerCard, LiveBalance, ProviderGuide, ProviderLogo],
+  imports: [MatButtonModule, MatIconModule, AccountForm, ApiConnection, ConnectionBadge, LedgerCard, LiveBalance, ProviderGuide, ProviderLogo],
   templateUrl: './account-card.html',
   styleUrl: './account-card.scss',
 })
@@ -32,6 +33,7 @@ export class AccountCard {
   /** Fehlermeldung für die Seite; `null` räumt eine alte weg. */
   readonly failed = output<string | null>();
 
+  protected readonly connecting = signal(false);
   protected readonly editing = signal(false);
   protected readonly busy = signal(false);
 

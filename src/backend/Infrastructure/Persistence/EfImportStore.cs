@@ -22,6 +22,9 @@ public sealed class EfImportStore(AppDbContext db) : IImportStore, IAccountRepos
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    public Task<bool> CommittedSinceAsync(Guid accountId, string source, DateTimeOffset since, CancellationToken cancellationToken) =>
+        db.ImportRuns.AnyAsync(r => r.AccountId == accountId && r.Source == source && r.Status == ImportRunStatus.Committed && r.CommittedAtUtc >= since, cancellationToken);
+
     public async Task DeleteRunAsync(ImportRun run, CancellationToken cancellationToken)
     {
         db.ImportRuns.Remove(run);

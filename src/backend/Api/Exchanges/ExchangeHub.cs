@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
+using KryptoSteuer.Application;
 using KryptoSteuer.Application.Accounts;
 using KryptoSteuer.Application.Exchanges;
 using KryptoSteuer.Application.Prices;
@@ -9,8 +10,9 @@ namespace KryptoSteuer.Api.Exchanges;
 /// <summary>Stand der Anbindung eines Kontos.</summary>
 /// <param name="Error">Grund, wenn der letzte Abruf gescheitert ist.</param>
 /// <param name="NewTransactions">Neue Buchungen des letzten Abrufs seit dem Start der App.</param>
+/// <param name="BalanceAtUtc">Von wann der angezeigte Kontostand ist.</param>
 public sealed record ConnectionView(
-    Guid AccountId, string Account, string Provider, string ProviderName, bool Running, DateTimeOffset? LastSyncAtUtc, string? Error, int? NewTransactions);
+    Guid AccountId, string Account, string Provider, string ProviderName, bool Running, DateTimeOffset? LastSyncAtUtc, string? Error, int? NewTransactions, DateTimeOffset? BalanceAtUtc = null);
 
 public sealed record ConnectionsView(bool Running, IReadOnlyList<ConnectionView> Accounts);
 
@@ -24,22 +26,40 @@ public sealed record BalancesView(DateTimeOffset? PricesAtUtc, IReadOnlyDictiona
 
 /// <summary>
 /// Zentrale Stelle für alle angebundenen Börsen: automatische und von Hand gestartete Abrufe laufen nacheinander (gleichzeitige Importe
-/// könnten Buchungen oder Assets doppelt anlegen), ein Fehler betrifft nur sein Konto.
+/// könnten Buchungen oder Assets doppelt anlegen), ein Fehler betrifft nur sein Konto. Solange die App offen ist, prüft sie laufend die Kontostände und
+/// holt die Buchungen, sobald sich einer ändert.
 /// </summary>
 public sealed class ExchangeHub(
-    IServiceScopeFactory scopes, ILivePriceSource prices, TimeProvider clock, IHostApplicationLifetime lifetime, ILogger<ExchangeHub> logger)
+    IServiceScopeFactory scopes, ILivePriceSource prices, IConfiguration configuration, TimeProvider clock, IHostApplicationLifetime lifetime, ILogger<ExchangeHub> logger)
 {
     /// <summary>Automatisch wird ein Konto höchstens so oft abgerufen; „Jetzt abrufen“ geht immer.</summary>
     public static readonly TimeSpan MinAge = TimeSpan.FromMinutes(15);
 
+    /// <summary>So lange gilt ein Kontostand, bevor die Börse erneut gefragt wird.</summary>
+    public static readonly TimeSpan BalanceAge = TimeSpan.FromSeconds(8);
+
+    /// <summary>Nach einer Änderung des Kontostands folgen die Buchungen, je Konto höchstens in diesem Abstand.</summary>
+    public static readonly TimeSpan ChangeAge = TimeSpan.FromMinutes(1);
+
+    /// <summary>So lange wartet eine Seite auf den neuen Kontostand, bevor sie den vorigen mit seiner Uhrzeit zeigt.</summary>
+    private static readonly TimeSpan BalancePatience = TimeSpan.FromMilliseconds(300);
+    private const int Tries = 3;
     private static readonly TimeSpan BalanceTimeout = TimeSpan.FromSeconds(30);
 
     private sealed class State
     {
+        public SingleRun Asking { get; } = new();
+        public volatile Balance? Balance;
+        /// <summary>So oft ist nach einer Änderung noch nach den Buchungen zu sehen; manche Börse nennt sie erst etwas später.</summary>
+        public volatile int Pending;
+        public DateTimeOffset SyncedAt;
+
         public volatile bool Running;
         public volatile string? Error;
         public int? NewTransactions;
     }
+
+    private sealed record Balance(DateTimeOffset AtUtc, string? Error, IReadOnlyDictionary<string, decimal> Amounts);
 
     private readonly ConcurrentDictionary<Guid, State> _states = new();
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -53,7 +73,7 @@ public sealed class ExchangeHub(
         {
             var state = _states.GetValueOrDefault(t.AccountId);
             return new ConnectionView(t.AccountId, t.Account, t.Provider, t.ProviderName, state?.Running ?? false, t.LastSyncAtUtc,
-                state?.Error ?? t.StoredError, state?.NewTransactions);
+                state?.Error ?? t.StoredError, state?.NewTransactions, state?.Balance is { Error: null } b ? b.AtUtc : null);
         }).ToList();
         return new ConnectionsView(Volatile.Read(ref _refreshing) == 1 || views.Any(v => v.Running), views);
     }
@@ -159,6 +179,7 @@ public sealed class ExchangeHub(
         var state = _states.GetOrAdd(accountId, _ => new State());
         await _gate.WaitAsync(cancellationToken);
         state.Running = true;
+        state.SyncedAt = clock.GetUtcNow();
         try
         {
             // Eigener Scope: ein Fehler (oder ein verworfener DbContext) betrifft nur dieses Konto.
@@ -167,6 +188,7 @@ public sealed class ExchangeHub(
             var result = await FriendlyAsync(connector, () => connector.SyncAsync(accountId, cancellationToken), cancellationToken);
             state.Error = null;
             state.NewTransactions = result.Import.New;
+            state.Pending = result.Import.New > 0 ? 0 : Math.Max(0, state.Pending - 1);
             return result;
         }
         catch (ExchangeSyncException ex)
@@ -184,49 +206,110 @@ public sealed class ExchangeHub(
     /// <summary>Fehlerstand vergessen, z. B. nachdem ein neuer Key gespeichert oder der alte entfernt wurde.</summary>
     public void Forget(Guid accountId)
     {
-        if (_states.TryGetValue(accountId, out var state)) (state.Error, state.NewTransactions) = (null, null);
+        if (_states.TryGetValue(accountId, out var state)) (state.Error, state.NewTransactions, state.Balance) = (null, null, null);
     }
 
-    /// <summary>Kontostände direkt von den Börsen, mit ungefährem EUR-Wert.</summary>
+    /// <summary>Prüft alle Kontostände im Hintergrund, ohne auf die Börsen zu warten, und nennt den Stand der Anbindungen.</summary>
+    public async Task<ConnectionsView> WatchAsync(CancellationToken cancellationToken)
+    {
+        if (ExchangeServiceCollectionExtensions.AutoRefreshEnabled(configuration))
+            foreach (var target in await TargetsAsync(cancellationToken)) _ = Ask(target);
+        return await StatusAsync(cancellationToken);
+    }
+
+    /// <summary>Kontostände direkt von den Börsen, mit ungefährem EUR-Wert. Antwortet eine Börse langsam, gilt so lange ihr voriger Stand mit seiner Uhrzeit.</summary>
     public async Task<BalancesView> BalancesAsync(CancellationToken cancellationToken)
     {
         var priceTask = prices.GetAsync(cancellationToken);
         var targets = await TargetsAsync(cancellationToken);
+        var known = await Task.WhenAll(targets.Select(t => BalanceAsync(t, cancellationToken)));
         var list = await priceTask;
-        var accounts = await Task.WhenAll(targets.Select(t => BalanceAsync(t, list, cancellationToken)));
+        AccountBalance[] accounts = [.. targets.Select((t, i) => Valued(t.AccountId, known[i], list))];
         if (list.AtUtc is not null && accounts.SelectMany(a => a.WithoutPrice).Distinct().ToList() is { Count: > 0 } missing)
         {
             // Coins, die die beiden schnellen Kurslisten nicht führen, haben oft noch anderswo einen Kurs.
             list = await prices.GetAsync(missing, cancellationToken);
-            accounts = [.. accounts.Select(a => a.Error is null ? Valued(a.AccountId, a.AtUtc, a.Items, list) : a)];
+            accounts = [.. targets.Select((t, i) => Valued(t.AccountId, known[i], list))];
         }
 
         return new BalancesView(list.AtUtc, list.EurPrices, accounts);
     }
 
-    private static AccountBalance Valued(Guid accountId, DateTimeOffset at, IEnumerable<BalanceItem> balances, LivePriceList list)
+    private static AccountBalance Valued(Guid accountId, Balance balance, LivePriceList list)
     {
-        var items = balances.Select(b => b with { EurPrice = list.Of(b.Asset), EurValue = b.Amount * list.Of(b.Asset) })
+        if (balance.Error is not null) return new AccountBalance(accountId, balance.AtUtc, balance.Error, [], null, []);
+        var items = balance.Amounts.Select(b => new BalanceItem(b.Key, b.Value, list.Of(b.Key), b.Value * list.Of(b.Key)))
             .OrderByDescending(i => i.EurValue ?? -1).ThenBy(i => i.Asset, StringComparer.Ordinal).ToList();
         var valued = items.Where(i => i.EurValue is not null).ToList();
-        return new AccountBalance(accountId, at, null, items, items.Count == 0 ? 0m : valued.Count == 0 ? null : valued.Sum(i => i.EurValue!.Value),
+        return new AccountBalance(accountId, balance.AtUtc, null, items, items.Count == 0 ? 0m : valued.Count == 0 ? null : valued.Sum(i => i.EurValue!.Value),
             items.Where(i => i.EurValue is null).Select(i => i.Asset).ToList());
     }
 
-    private async Task<AccountBalance> BalanceAsync(Target target, LivePriceList list, CancellationToken cancellationToken)
+    private async Task<Balance> BalanceAsync(Target target, CancellationToken cancellationToken)
     {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var state = _states.GetOrAdd(target.AccountId, _ => new State());
+        var asked = Ask(target);
+        if (state.Balance is null) await asked.WaitAsync(cancellationToken);
+        else await SingleRun.WithinAsync(asked, BalancePatience, cancellationToken);
+        // Wird der Key währenddessen getauscht, ist der Stand vergessen.
+        return state.Balance ?? new(clock.GetUtcNow(), "Der Kontostand wird gerade neu geladen.", new Dictionary<string, decimal>());
+    }
+
+    /// <summary>Fragt die Börse, wenn der letzte Stand alt genug ist. Hat er sich geändert, folgen die Buchungen im Hintergrund.</summary>
+    private Task Ask(Target target)
+    {
+        var state = _states.GetOrAdd(target.AccountId, _ => new State());
+        if (state.Balance is { } last && clock.GetUtcNow() - last.AtUtc < BalanceAge) return Task.CompletedTask;
+        return state.Asking.Start(async () =>
+        {
+            var next = await FetchAsync(target);
+            var before = Interlocked.Exchange(ref state.Balance, next);
+            if (before is { Error: null } && next.Error is null && !Same(before.Amounts, next.Amounts)) state.Pending = Tries;
+            if (state.Pending > 0 && clock.GetUtcNow() - state.SyncedAt >= ChangeAge && ExchangeServiceCollectionExtensions.AutoRefreshEnabled(configuration))
+                _ = Task.Run(() => FollowAsync(target));
+        });
+    }
+
+    private static bool Same(IReadOnlyDictionary<string, decimal> a, IReadOnlyDictionary<string, decimal> b) =>
+        a.Count == b.Count && a.All(x => b.TryGetValue(x.Key, out var amount) && amount == x.Value);
+
+    /// <summary>Holt nach einer Änderung des Kontostands die Buchungen dazu.</summary>
+    private async Task FollowAsync(Target target)
+    {
+        if (Interlocked.CompareExchange(ref _refreshing, 1, 0) != 0) return;
+        try
+        {
+            await SyncAsync(target.Provider, target.AccountId, lifetime.ApplicationStopping);
+            await FillPricesAsync(lifetime.ApplicationStopping);
+        }
+        catch (Exception ex) when (ex is ExchangeSyncException or OperationCanceledException)
+        {
+            // Die Meldung steht am Konto.
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Buchungen nach geändertem Kontostand nicht geholt");
+        }
+        finally
+        {
+            Volatile.Write(ref _refreshing, 0);
+        }
+    }
+
+    private async Task<Balance> FetchAsync(Target target)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime.ApplicationStopping);
         timeout.CancelAfter(BalanceTimeout);
         try
         {
             await using var scope = scopes.CreateAsyncScope();
             var connector = Connector(scope, target.Provider);
-            var balances = await FriendlyAsync(connector, () => connector.GetBalancesAsync(target.AccountId, timeout.Token), cancellationToken);
-            return Valued(target.AccountId, clock.GetUtcNow(), balances.Where(b => b.Value != 0).Select(b => new BalanceItem(b.Key.ToUpperInvariant(), b.Value, null, null)), list);
+            var balances = await FriendlyAsync(connector, () => connector.GetBalancesAsync(target.AccountId, timeout.Token), CancellationToken.None);
+            return new(clock.GetUtcNow(), null, balances.Where(b => b.Value != 0).GroupBy(b => b.Key.ToUpperInvariant()).ToDictionary(g => g.Key, g => g.Sum(b => b.Value)));
         }
         catch (ExchangeSyncException ex)
         {
-            return new AccountBalance(target.AccountId, clock.GetUtcNow(), ex.Message, [], null, []);
+            return new(clock.GetUtcNow(), ex.Message, new Dictionary<string, decimal>());
         }
     }
 
