@@ -51,6 +51,7 @@ public sealed class BitcoinEndpointTests : IAsyncLifetime
                 ("data-api.binance.vision", _) => "[{\"symbol\":\"BTCUSDT\",\"lastPrice\":\"8000.5\",\"priceChangePercent\":\"-1.25\"},{\"symbol\":\"BTCEUR\",\"lastPrice\":\"7000.25\",\"priceChangePercent\":\"-1.2\"}]",
                 ("api.alternative.me", _) => "{\"data\":[" + string.Join(",", Enumerable.Range(0, 3).Select(i => $"{{\"value\":\"{20 + i}\",\"timestamp\":\"{Ms(Today.AddDays(-i)) / 1000}\"}}")) + "]}",
                 ("fred.stlouisfed.org", _) when query["id"] == "WALCL" => $"observation_date,WALCL\n2003-01-01,700000\n{D(Today.AddDays(-7))},6500000\n{D(Today)},6600000\n",
+                ("bitview.space", _) when query["index"] == "week1" => $"{query["series"]}\n2009-01-05,,,,\n" + string.Join("\n", Enumerable.Range(0, 900).Select(i => new DateOnly(2010, 7, 12).AddDays(i * 7)).Where(d => d <= Today).Select(d => $"{D(d)},100,99999,50,110")) + "\n",
                 ("bitview.space", _) => $"{query["series"]}\n{D(Today.AddDays(-2))},\n{D(Today.AddDays(-1))},{(query["series"]!.Contains("terminal", StringComparison.Ordinal) ? "9000" : "500.123")}\n",
                 ("fred.stlouisfed.org", _) => $"observation_date,DFEDTARU\n2008-12-16,0.25\n2008-12-17,.\n2015-12-17,0.50\n{D(Today)},3.75\n",
                 ("www.okx.com", _) => OpenInterest(query["end"] is { } e ? long.Parse(e, CultureInfo.InvariantCulture) : long.MaxValue),
@@ -192,7 +193,31 @@ public sealed class BitcoinEndpointTests : IAsyncLifetime
         view.GetProperty("outlook").GetProperty("dips").GetArrayLength().Should().Be(6);
         view.GetProperty("coin").GetProperty("symbol").GetString().Should().Be("BTC");
         view.GetProperty("since").GetString().Should().Be("2010-07-18");
+        view.GetProperty("boxes").ValueKind.Should().Be(JsonValueKind.Array);
         view.GetProperty("waves").GetArrayLength().Should().Be(0, "ein gleichmäßiger Anstieg hat keine Wellen");
+    }
+
+    [Fact]
+    public async Task Wochenkerzen_beginnen_mit_der_ersten_vollen_Woche_und_kommen_sonst_von_Binance()
+    {
+        await Refresh();
+        _web.Down.Add("bitview.space");
+        (await _client.GetFromJsonAsync<JsonElement>("/api/bitcoin/candles")).GetProperty("provider").GetString().Should().Be("Binance");
+
+        _web.Down.Clear();
+        _factory.Services.GetRequiredService<WeekCandleCache>().Forget();
+        var view = await _client.GetFromJsonAsync<JsonElement>("/api/bitcoin/candles");
+        view.GetProperty("provider").GetString().Should().StartWith("Bitview");
+        view.GetProperty("start").GetString().Should().Be("2010-07-19");
+        view.GetProperty("days").GetArrayLength().Should().Be(Today.DayNumber - new DateOnly(2010, 7, 19).DayNumber + 1);
+        view.GetProperty("open")[0].GetDouble().Should().Be(100);
+        view.GetProperty("high")[0].GetDouble().Should().Be(99999);
+        var last = view.GetProperty("close").GetArrayLength() - 1;
+        last.Should().Be((Today.DayNumber - new DateOnly(2010, 7, 19).DayNumber) / 7);
+        view.GetProperty("close")[last].GetDouble().Should().Be(view.GetProperty("days")[view.GetProperty("days").GetArrayLength() - 1].GetDouble(), "die laufende Kerze folgt dem Kurs");
+        _web.Requests.Clear();
+        await _client.GetAsync("/api/bitcoin/candles");
+        _web.Requests.Should().BeEmpty("der Stand ist frisch");
     }
 
     [Fact]

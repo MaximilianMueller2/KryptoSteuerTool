@@ -37,12 +37,24 @@ public sealed record OutlookModel(string Id, OutlookBands Bands, IReadOnlyList<O
 /// <param name="Plain">Nur aus der bisherigen Schwankung, ohne Einflüsse; der Maßstab für alle anderen.</param>
 public sealed record OutlookComparison(DateOnly From, IReadOnlyList<int> Days, IReadOnlyList<double> Mix, IReadOnlyList<double> Cycle, IReadOnlyList<double> Walk, IReadOnlyList<double> Plain);
 
+/// <summary>Kursbereich zum Kaufen oder Verkaufen rund um ein Tief oder Hoch des Zyklus. Nur Anzeige, keine Empfehlung.</summary>
+/// <param name="From">Untere, <paramref name="To"/> obere Grenze.</param>
+/// <param name="Chance">Anteil der Verläufe, die den Bereich bis <paramref name="End"/> erreichen; 1, wenn er in dem Zeitraum schon erreicht wurde.</param>
+/// <param name="Start">Zeitraum, in dem der Zyklus das Tief oder Hoch erwarten lässt. Er kann schon laufen.</param>
+/// <param name="Touched">Erster Tag des Zeitraums, an dem der Kurs den Bereich erreicht hat.</param>
+/// <param name="Year">Chance binnen eines Jahres, falls der Zyklus später dreht als erwartet; nur solange der Zeitraum läuft oder ansteht und der Bereich noch nicht erreicht ist.</param>
+public sealed record PriceBox(bool IsSell, double From, double To, double Chance, DateOnly Start, DateOnly End, DateOnly? Touched = null, double? Year = null);
+
 /// <param name="Cycle"><c>null</c>, solange zu wenige Zyklen bekannt sind; dann gibt es nur die Rechnung ohne Zyklus.</param>
 public sealed record OutlookResult(DateOnly Day, double Price, IReadOnlyList<OutlookModel> Models, CycleView? Cycle, OutlookComparison? Comparison, IReadOnlyList<OutlookDip> Dips)
 {
     /// <summary>Je gefragtem Kurs die Chance, dass er bis zum Ende der Zeiträume in <see cref="PriceOutlook.HorizonDays"/> mindestens einmal erreicht wird, ohne Zyklus gerechnet.</summary>
     [JsonIgnore]
     public IReadOnlyList<IReadOnlyList<double>> Reached { get; init; } = [];
+
+    /// <summary>Bereiche um das gesuchte und das folgende Tief und Hoch des Zyklus, Käufe vor Verkäufen und je Seite der am ehesten erreichbare zuerst; leer ohne Zyklus.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<PriceBox> Boxes { get; init; } = [];
 
     /// <summary>Ohne Zyklus.</summary>
     [JsonIgnore]
@@ -145,9 +157,39 @@ public static class PriceOutlook
         var (comparison, mixChecks, cycleChecks) = history.Compared;
         var bound = Math.Log(Math.Exp(model.Seen.Price) / price);
         double Holds(float[][] paths) => 1 - Share(paths, p => Touches(p, 365, bound, model.SeeksTop));
+        var view = model.View(plans, new(Holds(mix), Holds(cycle), Holds(walk)), BitcoinCycles.Extremes(closes, start));
         return new(day, price,
             [Model(OutlookModel.Mix, mix, price, levels, mixChecks, Pushes(rhythm, now)), Model(OutlookModel.Cycle, cycle, price, levels, cycleChecks, []), free],
-            model.View(plans, new(Holds(mix), Holds(cycle), Holds(walk)), BitcoinCycles.Extremes(closes, start)), comparison, dips) { Reached = reached, History = history };
+            view, comparison, dips)
+        {
+            Reached = reached, History = history,
+            Boxes = [.. Boxes(view.Current.Due, view.Current.Window, current: true).Concat(Boxes(view.Next[0], view.Next[0].Window, current: false)).OrderBy(b => b.IsSell)],
+        };
+
+        // Die Grenzen und der Zeitraum folgen aus dem Zyklus, die Chance aus der Mischung, weil sie früher besser traf.
+        IEnumerable<PriceBox> Boxes(CycleStage s, (DateOnly Start, DateOnly End) window, bool current)
+        {
+            (double From, double To)[] ranges = s.IsTop ? [(s.P10, s.P25), (s.P25, s.P50), (s.P50, s.P75)] : [(s.P75, s.P90), (s.P50, s.P75), (s.P25, s.P50)];
+            foreach (var (from, to) in ranges.Where(r => r.From < r.To))
+            {
+                var level = s.IsTop ? from : to;
+                var (chance, touched) = Meets(closes, start, mix, level, window, s.IsTop);
+                yield return new(s.IsTop, from, to, chance, window.Start, window.End, touched, current && touched is null ? Share(mix, p => Touches(p, 365, Math.Log(level / price), s.IsTop)) : null);
+            }
+        }
+    }
+
+    /// <summary>Ob und wann der Kurs ein Niveau in einem Zeitraum erreicht hat, sonst die Chance, dass es bis zu dessen Ende noch geschieht.</summary>
+    private static (double Chance, DateOnly? Touched) Meets(IReadOnlyList<double> closes, DateOnly start, float[][] paths, double level, (DateOnly Start, DateOnly End) window, bool above)
+    {
+        var now = closes.Count - 1;
+        for (var i = Math.Max(0, window.Start.DayNumber - start.DayNumber); i <= Math.Min(now, window.End.DayNumber - start.DayNumber); i++)
+            if (above ? closes[i] >= level : closes[i] <= level) return (1, start.AddDays(i));
+        var days = Math.Min(Length, window.End.DayNumber - start.DayNumber - now);
+        var distance = Math.Log(level / closes[now]);
+        // Steht der Kurs vor Beginn des Zeitraums schon jenseits des Niveaus, zählt, ob er darin noch einmal dort steht.
+        var skip = (above ? distance <= 0 : distance >= 0) ? Math.Clamp(window.Start.DayNumber - start.DayNumber - now - 1, 0, Length) : 0;
+        return (days <= skip ? 0 : Share(paths, p => Touches(p, days, distance, above, skip)), null);
     }
 
     private static OutlookModel Model(string id, float[][] paths, double price, (double Price, bool IsHigh)[] levels, IReadOnlyList<Checked> checks, IReadOnlyList<OutlookDriver> drivers)
@@ -193,11 +235,11 @@ public static class PriceOutlook
 
     private static double Share(float[][] paths, Func<float[], bool> test) => paths.Count(test) / (double)paths.Length;
 
-    private static bool Touches(float[] path, int days, double level, bool above)
+    private static bool Touches(float[] path, int days, double level, bool above, int skip = 0)
     {
         // Verläufe mit Zyklus halten einen Wendepunkt genau ein; Rundungsreste zählen nicht als Überschreiten.
         const double rest = 1e-5;
-        for (var d = 0; d < days; d++) if (above ? path[d] > level + rest : path[d] < level - rest) return true;
+        for (var d = skip; d < days; d++) if (above ? path[d] > level + rest : path[d] < level - rest) return true;
         return false;
     }
 

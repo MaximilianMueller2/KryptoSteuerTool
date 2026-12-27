@@ -54,6 +54,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Hinzugefügt
 
+- Prognose: „Wann kaufen, wann verkaufen?“ zeigt Bitcoin-Wochenkerzen mit Kaufbereichen am Tief und Verkaufsbereichen am Hoch des Zyklus in Rot (am ehesten), Gelb und Grün (Best Case), je mit Zeitraum und Chance oder dem Tag, an dem sie erreicht wurden. Dahinter liegen Bärenmarkt, Übergang und Bullenmarkt als Kästen; Moving Averages
+  lassen sich einblenden. Neu: `GET /api/bitcoin/candles` und `boxes` in `GET /api/forecast/{Kürzel}`.
 - Indikatoren: „Monthly Returns“ für Bitcoin, Nasdaq 100 (seit 1986), S&P 500, MSCI World und US Tech mit Auswahl der Jahre im US-Wahlzyklus, „ROI After Fed Rate Moves“, „Bitcoin Balanced Price“ und „Fed Balance Sheet“ mit den Phasen, in denen
   die US-Notenbank ihre Bilanz vergrößert oder verkleinert. Neu: `GET /api/market/returns`.
 - Moving Averages sind einstellbar: bis zu fünf Linien mit eigener Länge in Tagen oder Wochen, einfach oder exponentiell.

@@ -1,7 +1,16 @@
+using System.Text.Json.Serialization;
+
 namespace KryptoSteuer.Application.Bitcoin;
 
 /// <summary>Erwartetes Hoch oder Tief: Zeitraum und Kurse, jeweils mit 80 % der Verläufe zwischen den äußeren Werten.</summary>
-public sealed record CycleStage(bool IsTop, DateOnly From, DateOnly Middle, DateOnly To, double P10, double P25, double P50, double P75, double P90);
+public sealed record CycleStage(bool IsTop, DateOnly From, DateOnly Middle, DateOnly To, double P10, double P25, double P50, double P75, double P90)
+{
+    /// <summary><see cref="From"/> bis <see cref="To"/>, gerundet auf ganze Monate.</summary>
+    [JsonIgnore]
+    public (DateOnly Start, DateOnly End) Window => (MonthEdge(From), MonthEdge(To).AddDays(-1));
+
+    private static DateOnly MonthEdge(DateOnly day) => new DateOnly(day.Year, day.Month, 1).AddMonths(day.Day > 15 ? 1 : 0);
+}
 
 /// <summary>Anteile von 0 bis 1 je Rechnung.</summary>
 public sealed record ModelShares(double Mix, double Cycle, double Walk);
@@ -9,7 +18,13 @@ public sealed record ModelShares(double Mix, double Cycle, double Walk);
 /// <summary>Das Hoch oder Tief, das gerade gesucht wird, mit dem bisher äußersten Kurs.</summary>
 /// <param name="Holds">Anteil der Verläufe, in denen dieser Kurs ein Jahr lang nicht über- oder unterboten wird.</param>
 /// <param name="Ahead">Wo der Wendepunkt läge, wenn er noch kommt; <c>null</c>, wenn das nach dem Zyklus kaum noch vorkommt.</param>
-public sealed record CycleTurn(bool IsTop, DateOnly Day, double Price, ModelShares Holds, CycleStage? Ahead);
+/// <param name="Due">Wann und wo der Wendepunkt nach der Regel liegen sollte, gerechnet vom vorigen aus und ohne Rücksicht auf den Verlauf seitdem. Deshalb wandert er nicht mit dem Kurs.</param>
+public sealed record CycleTurn(bool IsTop, DateOnly Day, double Price, ModelShares Holds, CycleStage? Ahead, CycleStage Due)
+{
+    /// <summary>Zeitraum um den Wendepunkt in ganzen Monaten, mindestens bis zum bisher äußersten Kurs.</summary>
+    [JsonIgnore]
+    public (DateOnly Start, DateOnly End) Window => Due.Window is var (start, end) && Day <= end ? (start, end) : (Due.Window.Start, new DateOnly(Day.Year, Day.Month, 1).AddMonths(1).AddDays(-1));
+}
 
 /// <summary>Was die Regel „jede Bewegung wird kleiner“ vorher gesagt hätte und was kam.</summary>
 /// <param name="Open">Der Wendepunkt ist noch nicht bestätigt.</param>
@@ -164,6 +179,17 @@ internal sealed class CycleModel
         return new(done, [.. turns]);
     }
 
+    /// <summary>Mögliche Lagen des gesuchten Wendepunkts, als wäre seit dem vorigen noch nichts bekannt.</summary>
+    private IEnumerable<Turn> Due(int count)
+    {
+        var random = new Random(_start.AddDays((int)_anchor.Day).DayNumber);
+        for (var i = 0; i < count; i++)
+        {
+            var size = SeeksTop ? _lastUp * Math.Exp(_up.Draw(random)) : _lastDown * Math.Exp(_down.Draw(random));
+            yield return new(SeeksTop ? HalvingAfter(_anchor.Day) + _toTop.Draw(random) : _anchor.Day + Math.Max(MinLeg, _toLow.Draw(random)), _anchor.Price + (SeeksTop ? size : -size));
+        }
+    }
+
     /// <summary>Verlauf durch die Wendepunkte, dazwischen schwankt der Kurs wie in den letzten vier Jahren. Ergebnis: Veränderung zu heute, logarithmisch.</summary>
     /// <param name="noise">Summierte Schwankung ohne Trend ab heute, so lang wie nötig.</param>
     public void Fill(Plan plan, float[] path, Func<int, double[]> noise)
@@ -203,7 +229,7 @@ internal sealed class CycleModel
 
         var ahead = plans.Where(p => !p.Done).ToArray();
         return new(
-            new(SeeksTop, _start.AddDays((int)Seen.Day), PriceOutlook.Rounded(Math.Exp(Seen.Price)), holds, ahead.Length >= plans.Count / 100 ? Stage(SeeksTop, ahead.Select(p => p.Turns[0])) : null),
+            new(SeeksTop, _start.AddDays((int)Seen.Day), PriceOutlook.Rounded(Math.Exp(Seen.Price)), holds, ahead.Length >= plans.Count / 100 ? Stage(SeeksTop, ahead.Select(p => p.Turns[0])) : null, Stage(SeeksTop, Due(plans.Count))),
             [Stage(!SeeksTop, plans.Select(p => p.Turns[p.Done ? 0 : 1])), Stage(SeeksTop, plans.Select(p => p.Turns[p.Done ? 1 : 2]))],
             Check(extremes));
     }

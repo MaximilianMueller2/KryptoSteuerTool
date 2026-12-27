@@ -19,12 +19,19 @@ export interface ChartEvent { index: number; label: string }
 /** Farbig hinterlegter Zeitraum. */
 export interface ChartBand { name: string; color: string; from: number; to: number }
 
+/** Kerzen statt der ersten Linie; jede umfasst `every` Tage, die erste beginnt mit Tag 0. */
+export interface ChartCandles { every: number; open: number[]; high: number[]; low: number[]; close: number[] }
+/** Kursbereich in einem Zeitraum. `soft`: nur zur Einordnung, zurückhaltend gezeichnet, der Name steht oben, mit `below` unten. */
+export interface ChartBox { key: string; label: string; color: string; from: number; to: number; low: number; high: number; soft?: boolean; below?: boolean }
+
 const PAD = { top: 18, right: 14, bottom: 26, left: 62 };
 const CHAR_WIDTH = 6.2;
 /** Erst ab dieser Länge lohnt sich eine Auswahl der Zeitspanne. */
 const SPAN_FROM_DAYS = 30;
 /** Platzbedarf des Namens einer senkrechten Linie. */
 const LABEL_PIXELS = 48;
+/** Schmalere Kerzen werden zu einer zusammengefasst. */
+const MIN_CANDLE = 4;
 
 /** Gewählte Zeitspanne: feste Länge bis heute oder eigener Ausschnitt. */
 export type Choice = { days: number | null } | { span: Span };
@@ -48,6 +55,8 @@ export class TimeChart implements AfterViewInit {
   readonly marks = input<ChartMark[]>([]);
   readonly events = input<ChartEvent[]>([]);
   readonly bands = input<ChartBand[]>([]);
+  readonly candles = input<ChartCandles | null>(null);
+  readonly boxes = input<ChartBox[]>([]);
   readonly start = input<string | null>(null);
   /** Erster und letzter Tag, der sich zeigen lässt; ohne `last` der letzte Wert der Linien. */
   readonly first = input(0);
@@ -58,6 +67,8 @@ export class TimeChart implements AfterViewInit {
   readonly choice = model<Choice | null>(null);
   /** Ohne eigene Auswahl der Zeitspanne, weil das Schaubild einem anderen folgt. */
   readonly follows = input(false);
+  /** Ohne die Knöpfe für feste Zeiträume, wenn das Schaubild eigene bekommt. */
+  readonly presets = input(true);
   readonly log = input(false);
   readonly height = input(320);
   readonly format = input<(v: number) => string>(formatUsd);
@@ -132,6 +143,8 @@ export class TimeChart implements AfterViewInit {
       take(a.lower);
       take(a.upper);
     });
+    for (const b of this.bars()) [min, max] = [Math.min(min, b.low), Math.max(max, b.high)];
+    for (const b of this.boxes()) if (b.to > this.from() && b.from < this.to()) [min, max] = [Math.min(min, b.low), Math.max(max, b.high)];
     if (min > max) return this.log() ? [1, 10] : [0, 1];
     if (this.log()) {
       // Unter einem Tief steht sein Name; er braucht Platz über der Achse.
@@ -178,7 +191,7 @@ export class TimeChart implements AfterViewInit {
 
   /** Die erste Linie ist die wichtigste und liegt deshalb oben. */
   protected readonly linePaths = computed(() =>
-    this.shownLines().map((l) => ({ ...l, width: l.width ?? 2, path: this.linePath(l.values, !!l.step) })).reverse());
+    this.shownLines().filter((l) => !this.candles() || l !== this.lines()[0]).map((l) => ({ ...l, width: l.width ?? 2, path: this.linePath(l.values, !!l.step) })).reverse());
 
   protected readonly areaPaths = computed(() =>
     this.shownAreas().map((a) => {
@@ -186,6 +199,45 @@ export class TimeChart implements AfterViewInit {
       const point = (values: Values) => (i: number) => `${this.x(i).toFixed(1)},${this.y(values[i]!).toFixed(1)}`;
       return { name: a.name, color: a.color, path: upper.length > 1 ? `M${upper.map(point(a.upper)).join('L')}L${[...upper].reverse().map(point(a.lower)).join('L')}Z` : '' };
     }));
+
+  /** Kerzen im Ausschnitt; bei Platzmangel fassen sie mehrere zusammen. Ausgeblendet mit der ersten Linie, für die sie stehen. */
+  private readonly bars = computed(() => {
+    const c = this.candles();
+    if (!c || this.hidden().has(this.lines()[0]?.name)) return [];
+    const first = Math.max(0, Math.floor(this.from() / c.every));
+    const last = Math.min(c.close.length - 1, Math.floor(this.to() / c.every));
+    // Die genaue Breite hängt über die Beschriftung der Achse von den Kerzen ab, deshalb zählt hier die ungefähre.
+    const size = Math.max(1, Math.ceil((MIN_CANDLE * (this.to() - this.from())) / c.every / Math.max(50, this.width() - PAD.left - PAD.right)));
+    const bars: { from: number; to: number; open: number; high: number; low: number; close: number }[] = [];
+    // Feste Gruppen, damit Kerzen beim Verschieben nicht springen.
+    for (let i = Math.floor(first / size) * size; i <= last; i += size) {
+      if (i * c.every < this.from()) continue;
+      const end = Math.min(i + size, c.close.length);
+      bars.push({ from: i * c.every, to: (i + size) * c.every, open: c.open[i], high: Math.max(...c.high.slice(i, end)), low: Math.min(...c.low.slice(i, end)), close: c.close[end - 1] });
+    }
+    return bars;
+  });
+  /** Je ein Pfad für steigende und fallende Kerzen. */
+  protected readonly candlePaths = computed(() => {
+    const paths = { up: '', down: '' };
+    const f = (v: number) => v.toFixed(1);
+    for (const b of this.bars()) {
+      const middle = this.x((b.from + b.to) / 2);
+      const half = Math.max(0.8, ((this.x(b.to) - this.x(b.from)) / 2) * 0.65);
+      const [top, low] = [this.y(Math.max(b.open, b.close)), this.y(Math.min(b.open, b.close))];
+      paths[b.close >= b.open ? 'up' : 'down'] += `M${f(middle)},${f(this.y(b.high))}V${f(this.y(b.low))}M${f(middle - half)},${f(top)}H${f(middle + half)}V${f(Math.max(low, top + 1))}H${f(middle - half)}Z`;
+    }
+    return paths;
+  });
+
+  /** Kursbereiche; ihr Name steht darin, wenn er hineinpasst. */
+  protected readonly boxRects = computed(() => this.boxes().filter((b) => b.to > this.from() && b.from < this.to()).map((b) => {
+    const [x, end] = [this.x(Math.max(b.from, this.from())), this.x(Math.min(b.to, this.to()))];
+    const [y, low] = [this.y(b.high), this.y(b.low)];
+    const width = Math.max(3, end - x);
+    const height = Math.max(3, low - y);
+    return { ...b, x, y, width, height, tx: x + width / 2, ty: b.soft ? (b.below ? low - 6 : y + 14) : y + height / 2 + 4, fits: height >= 15 && width >= b.label.length * CHAR_WIDTH + 6 };
+  }));
 
   protected readonly bandBoxes = computed(() => this.bands().filter((b) => b.to > this.from() && b.from < this.to()).map((b) => {
     const [x, end] = [this.x(Math.max(b.from, this.from())), this.x(Math.min(b.to, this.to()))];
