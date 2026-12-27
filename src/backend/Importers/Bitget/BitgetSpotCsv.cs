@@ -204,11 +204,17 @@ internal static class BitgetSpotCsv
     /// Bitget. Was vorher auf demselben Weg verschwand (z. B. in Earn angelegt), wird gegengerechnet. Die Nummern steigen mit der Zeit und hängen nicht von der Zeitzone ab.
     /// </summary>
     public static IReadOnlyList<CoinOpening> Openings(IEnumerable<RawRecord> records) =>
-        records.SelectMany(raw => CsvReader.Read(System.Text.Encoding.UTF8.GetBytes(raw.Payload)).Skip(1).Select(csv => (Raw: raw, Row: Read(csv))))
-            .Where(x => x.Row.Available is not null)
+        InOrder(records).Where(x => x.Row.Available is not null)
             .GroupBy(x => x.Row.Coin, StringComparer.OrdinalIgnoreCase)
-            .SelectMany(coin => Unexplained(coin.Key, [.. coin.DistinctBy(x => x.Row.Id).OrderBy(x => x.Row.Id.Length).ThenBy(x => x.Row.Id, StringComparer.Ordinal)]))
+            .SelectMany(coin => Unexplained(coin.Key, [.. coin]))
             .ToList();
+
+    public static IReadOnlyList<SourceRow> SourceRows(IEnumerable<RawRecord> records) =>
+        InOrder(records).Select(x => new SourceRow(x.Raw.Id, x.Row.Coin, x.Row.Type, x.Row.Amount + x.Row.Fee, x.Row.Available)).ToList();
+
+    private static IEnumerable<(RawRecord Raw, Row Row)> InOrder(IEnumerable<RawRecord> records) =>
+        records.SelectMany(raw => CsvReader.Read(System.Text.Encoding.UTF8.GetBytes(raw.Payload)).Skip(1).Select(csv => (Raw: raw, Row: Read(csv))))
+            .DistinctBy(x => (x.Row.Id, x.Row.Coin)).OrderBy(x => x.Row.Id.Length).ThenBy(x => x.Row.Id, StringComparer.Ordinal);
 
     private static IEnumerable<CoinOpening> Unexplained(string coin, List<(RawRecord Raw, Row Row)> rows)
     {

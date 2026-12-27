@@ -1,4 +1,5 @@
 @let i = item();
+@if (i.transactionId && i.assetId) { <ks-coin-trail [transactionId]="i.transactionId" [assetId]="i.assetId" /> }
 @if (i.estimateEur; as value) {
   <button matButton="tonal" type="button" [disabled]="busy()" (click)="take()" data-testid="opening-take">
     <mat-icon>check</mat-icon> Kurs vom {{ day(i.atUtc!) }} nehmen ({{ value | number: '1.2-2' }} €)

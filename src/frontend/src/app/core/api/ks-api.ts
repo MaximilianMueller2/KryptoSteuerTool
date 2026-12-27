@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
+  CoinTrail,
   Account,
   AccountLedgerStatus,
   BatchCommitResult,
@@ -177,6 +178,10 @@ export class KsApi {
 
   review(year?: number): Observable<ReviewList> {
     return this.http.get<ReviewList>('/api/review', year ? { params: { year } } : {});
+  }
+
+  coinTrail(transactionId: string, assetId: string): Observable<CoinTrail> {
+    return this.http.get<CoinTrail>(`/api/review/trail/${transactionId}/${assetId}`);
   }
 
   decideOwnTransfer(transactionId: string, body: { targetAccountId?: string; newAccountName?: string; note?: string }): Observable<DecisionView> {

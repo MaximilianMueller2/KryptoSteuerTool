@@ -22,6 +22,9 @@ public interface IOpeningBalanceReader
 
     /// <summary>Anfangsbestände und spätere Zugänge ohne Buchung eines Kontos aus allen seinen Dateien zusammen; ein älterer Export ersetzt so automatisch den späteren Anfangsbestand.</summary>
     IReadOnlyList<CoinOpening> Read(IEnumerable<RawRecord> records);
+
+    /// <summary>Alle Zeilen eines Kontos aus allen seinen Dateien, älteste zuerst, mit dem genannten Bestand (für die Spur eines Coins).</summary>
+    IReadOnlyList<SourceRow> Rows(IEnumerable<RawRecord> records);
 }
 
 /// <summary>Rohzeile mit dem Konto, zu dem sie gehört.</summary>
@@ -50,22 +53,27 @@ public static class OpeningBalances
                     // Interne Umbuchungen haben keine Beine; dann zählt das Kürzel.
                     if ((leg?.AssetId ?? (coins.TryGetValue(o.Symbol, out var known) ? known : null)) is not { } asset) continue;
                     var held = first.TimestampUtc;
+                    var quantity = o.Quantity;
                     DateTimeOffset? after = null;
                     if (o.Origin == OpeningOrigin.BeforeExport)
                     {
                         // Kennt die App ältere Buchungen des Coins aus einer anderen Quelle, erklären sie den Bestand; er käme sonst doppelt vor.
-                        if (transactions.Any(t => t.AccountId == account.Key && t.TimestampUtc < held && t.Legs.Any(l => l.AssetId == asset))) continue;
+                        var older = transactions.Where(t => t.AccountId == account.Key && t.TimestampUtc < held && t.Legs.Any(l => l.AssetId == asset)).ToList();
+                        // Bei Dollar-Stablecoins gehören ältere Buchungen meist zu Futures: Ihr Saldo sagt nichts über den Bestand im Spot-Bereich.
+                        if (older.Count > 0 && IsAutomatic(assets[asset])) continue;
+                        quantity = Rest(quantity, older, asset);
                     }
                     else
                     {
                         // Dollar-Stablecoins wandern ständig zwischen Spot und Futures, samt Gewinnen: Das ist kein fehlender Kauf.
                         if (IsAutomatic(assets[asset])) continue;
                         after = o.PreviousRawRecordId is { } p && byRaw.TryGetValue(p, out var previous) ? previous.TimestampUtc : null;
-                        if (transactions.Any(t => t.AccountId == account.Key && t.Source != reader.Source && t.TimestampUtc <= held && (after is null || t.TimestampUtc >= after)
-                                && t.Legs.Any(l => l.AssetId == asset && l.Direction == LegDirection.In))) continue;
+                        quantity = Rest(quantity, transactions.Where(t => t.AccountId == account.Key && t.Source != reader.Source && t.TimestampUtc <= held
+                            && (after is null || t.TimestampUtc >= after)), asset);
                     }
 
-                    Add(result, new OpeningBalance(account.Key, asset, o.Quantity, held, null, o.Origin, after));
+                    if (quantity <= 0) continue;
+                    Add(result, new OpeningBalance(account.Key, asset, quantity, held, null, o.Origin, after));
                 }
 
         // Bestätigte Buchungen wertet die Engine nicht aus. Brachten sie Coins, dürfen die nicht einfach verschwinden.
@@ -86,6 +94,14 @@ public static class OpeningBalances
             .. decisions.Where(d => d.Unexplained && assets.ContainsKey(d.AssetId))
                 .Select(d => new OpeningBalance(d.AccountId, d.AssetId, d.Quantity, d.HeldAtUtc, PurchaseOf(d), OpeningOrigin.Unexplained)),
         ];
+    }
+
+    /// <summary>Was nach den bekannten Buchungen von der Menge unerklärt bleibt; Rundungsreste zählen nicht.</summary>
+    private static decimal Rest(decimal quantity, IEnumerable<Transaction> known, Guid asset)
+    {
+        var explained = known.SelectMany(t => t.Legs).Where(l => l.AssetId == asset).Sum(l => l.Direction == LegDirection.In ? l.Amount : -l.Amount);
+        var rest = quantity - Math.Max(0m, explained);
+        return rest > quantity * 0.000001m ? rest : 0m;
     }
 
     /// <summary>Mehrere Zugänge eines Coins zum selben Zeitpunkt sind eine Frage.</summary>

@@ -1,0 +1,77 @@
+<button matButton="outlined" type="button" [attr.aria-expanded]="open()" (click)="toggle()" data-testid="trail-open">
+  <mat-icon>{{ open() ? 'expand_less' : 'travel_explore' }}</mat-icon> <ng-container i18n="@@trail.open">Woher kamen sie?</ng-container>
+</button>
+
+@if (open()) {
+  @if (error(); as e) {
+    <p class="bad" role="alert" data-testid="trail-error">{{ e }}</p>
+  } @else if (trail(); as t) {
+    <div class="trail" data-testid="trail">
+      <dl class="sum">
+        <div><dt>Abgegangen am {{ day(t.atUtc) }}</dt><dd>{{ t.needed | number: '1.0-4' }}</dd></div>
+        <div><dt i18n="@@trail.known">Zugang bekannt</dt><dd>{{ t.known | number: '1.0-4' }}</dd></div>
+        <div class="gap"><dt i18n="@@trail.missing">Fehlt</dt><dd data-testid="trail-missing">{{ t.missing | number: '1.0-4' }} {{ t.symbol }}</dd></div>
+      </dl>
+
+      @if (t.sourceBefore !== null) {
+        <p class="line" data-testid="trail-proof">
+          <mat-icon [class.good]="proven()">{{ proven() ? 'verified' : 'info' }}</mat-icon>
+          <span>Laut Datei lagen direkt davor {{ t.sourceBefore | number: '1.0-8' }} {{ t.symbol }} auf {{ t.account }}.
+            @if (proven()) { <ng-container i18n="@@trail.proven">Sie waren also wirklich da, nur der Beleg für den Kauf fehlt.</ng-container> }</span>
+        </p>
+      }
+
+      <h4 i18n="@@trail.clues">Das sagen deine Dateien</h4>
+      @for (c of t.clues; track c.kind + c.atUtc + c.quantity) {
+        <p class="line" data-testid="trail-clue">
+          <mat-icon [class.good]="c.fits">{{ c.fits ? 'target' : 'arrow_forward' }}</mat-icon>
+          <span>{{ c.text }} @if (c.fits) { <strong i18n="@@trail.fits">Die Menge passt.</strong> }</span>
+        </p>
+      } @empty {
+        <p class="line" data-testid="trail-none"><mat-icon>search_off</mat-icon>
+          <span i18n="@@trail.none">Keine Spur: Keine deiner Dateien zeigt, wie die Coins auf das Konto kamen.</span></p>
+      }
+
+      <h4 i18n="@@trail.steps">So findest du es heraus</h4>
+      <ol class="steps" data-testid="trail-steps">
+        <li>Durchsuche deine E-Mails nach „{{ t.account }}“ und „{{ t.symbol }}“, {{ period() }}. Börsen bestätigen Käufe und Einzahlungen meist per Mail.</li>
+        <li>Sieh in Kontoauszug und Kreditkarte nach Zahlungen {{ period() }}. Käufe per Karte oder P2P stehen oft nicht im Spot-Export.</li>
+        @if (bitget() && tooOld()) {
+          <li>Bitget gibt online nur die letzten 24 Monate heraus. Ältere Daten bekommst du über ein Support-Ticket:
+            „Account Matters“ → „Data Export“ → „Transaction history“.
+            <button matButton type="button" (click)="copyRequest()" data-testid="trail-copy">
+              <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon> {{ copied() ? 'Kopiert' : 'Text für das Ticket kopieren' }}
+            </button></li>
+        } @else {
+          <li>Lade bei {{ t.account }} auch die Exporte für Funding (P2P, Kartenkauf), Convert und Earn herunter und lade sie hier hoch.</li>
+        }
+        <li i18n="@@trail.lastStep">Nichts gefunden? Antworte hier, so gut du es weißt. Im Report steht offen, dass es deine Angabe oder eine Schätzung ist.</li>
+      </ol>
+
+      <details class="more">
+        <summary>Alle Bewegungen von {{ t.symbol }} ({{ t.entries.length }})</summary>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Bewegungen">
+          <table class="data" data-testid="trail-table">
+            <thead><tr><th>Datum</th><th>Was</th><th class="num">Menge</th><th class="num">Bekannt</th><th class="num">Laut Datei</th><th>Berechnung</th></tr></thead>
+            <tbody>
+              @for (e of entries(); track $index) {
+                <tr [class.flag]="e.change > 0 && (e.state === 'Open' || e.state === 'Reviewed')">
+                  <td>{{ day(e.atUtc) }}</td><td>{{ e.what }}</td>
+                  <td class="num">{{ e.change > 0 ? '+' : '' }}{{ e.change | number: '1.0-4' }}</td>
+                  <td class="num">{{ e.known | number: '1.0-4' }}</td>
+                  <td class="num">{{ e.atSource === null ? '–' : (e.atSource | number: '1.0-4') }}</td>
+                  <td>{{ states[e.state] }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (t.entries.length > entries().length) {
+          <button matButton type="button" (click)="all.set(true)" data-testid="trail-all">Alle {{ t.entries.length }} anzeigen</button>
+        }
+      </details>
+    </div>
+  } @else {
+    <mat-progress-bar mode="indeterminate" />
+  }
+}
