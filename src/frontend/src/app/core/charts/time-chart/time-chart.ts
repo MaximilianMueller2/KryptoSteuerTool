@@ -16,6 +16,9 @@ export interface ChartMark { index: number; value: number; label: string; top: b
 /** Senkrechte Linie, z. B. ein Halving. */
 export interface ChartEvent { index: number; label: string }
 
+/** Farbig hinterlegter Zeitraum. */
+export interface ChartBand { name: string; color: string; from: number; to: number }
+
 const PAD = { top: 18, right: 14, bottom: 26, left: 62 };
 const CHAR_WIDTH = 6.2;
 /** Erst ab dieser Länge lohnt sich eine Auswahl der Zeitspanne. */
@@ -44,6 +47,7 @@ export class TimeChart implements AfterViewInit {
   readonly guides = input<ChartGuide[]>([]);
   readonly marks = input<ChartMark[]>([]);
   readonly events = input<ChartEvent[]>([]);
+  readonly bands = input<ChartBand[]>([]);
   readonly start = input<string | null>(null);
   /** Erster und letzter Tag, der sich zeigen lässt; ohne `last` der letzte Wert der Linien. */
   readonly first = input(0);
@@ -182,6 +186,13 @@ export class TimeChart implements AfterViewInit {
       const point = (values: Values) => (i: number) => `${this.x(i).toFixed(1)},${this.y(values[i]!).toFixed(1)}`;
       return { name: a.name, color: a.color, path: upper.length > 1 ? `M${upper.map(point(a.upper)).join('L')}L${[...upper].reverse().map(point(a.lower)).join('L')}Z` : '' };
     }));
+
+  protected readonly bandBoxes = computed(() => this.bands().filter((b) => b.to > this.from() && b.from < this.to()).map((b) => {
+    const [x, end] = [this.x(Math.max(b.from, this.from())), this.x(Math.min(b.to, this.to()))];
+    return { x, width: end - x, color: b.color };
+  }));
+  /** Jeder Name einmal, als Legende. */
+  protected readonly bandNames = computed(() => [...new Map(this.bands().map((b) => [b.name, b.color]))].map(([name, color]) => ({ name, color })));
 
   protected readonly guideLines = computed(() => {
     const [min, max] = this.yDomain();

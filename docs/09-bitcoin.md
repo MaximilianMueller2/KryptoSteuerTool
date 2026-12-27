@@ -15,6 +15,10 @@ Alle Quellen sind öffentlich und ohne Anmeldung. Abgefragt werden nur Marktdate
 | laufender Tag, Kurs in USD und EUR, 24 Stunden | Binance Spot, `data-api.binance.vision` (USDT gilt als USD) | Kurs alle 2 Sekunden, laufender Tag jede Minute, solange die Seite offen und sichtbar ist | `Bitcoin:BinanceUrl` |
 | Fear & Greed seit 01.02.2018 | `api.alternative.me` (Quellenangabe am Schaubild ist Nutzungsbedingung) | alle 30 Minuten, der Index selbst ändert sich täglich | `Bitcoin:FearGreedUrl` |
 | US-Leitzins (Obergrenze, `DFEDTARU`) seit 16.12.2008 | FRED, `fred.stlouisfed.org` | alle 3 Stunden | `Bitcoin:FredUrl` |
+| Bilanzsumme der US-Notenbank (`WALCL`, wöchentlich) | FRED | alle 3 Stunden | `Bitcoin:FredUrl` |
+| Balanced Price und Terminal Price je Tag | Bitview, `bitview.space` (CC BY 4.0) | alle 3 Stunden | `Bitcoin:BitviewUrl` |
+| Monatsendkurse Nasdaq 100 seit 1986 | FRED (`NASDAQ100`) | alle 6 Stunden | `Market:FredUrl` |
+| Fondswerte S&P 500 (IVV, seit 2000), MSCI World (URTH, seit 2012), US Tech (IYW, seit 2000) | iShares, `www.ishares.com` | alle 6 Stunden | `Market:IsharesUrl` |
 | offene Futures je Stunde, 29 Tage | OKX, `www.okx.com` (BTC-USDT-SWAP) | alle 15 Minuten | `Bitcoin:OkxUrl` |
 
 Die Tagesreihen liegen in der Tabelle `MarketSeries`; die Seite zeigt sofort den gespeicherten Stand und lädt danach nur die fehlenden Tage nach. Fällt eine Quelle aus, bleiben die anderen
@@ -37,8 +41,14 @@ Reine Funktionen über Tagesschlusskurse (UTC). Hier wird mit `double` gerechnet
   nicht vergleichbar sind; Fear & Greed ist über 30 Tage geglättet.
 - **Rainbow:** Regression `log10(Kurs) = a + b · log10(Tage seit 09.01.2009)` über alle Tage, neun gleich hohe Bänder zwischen dem 1. und 99. Perzentil der Abweichung. Die Bänder sind selbst
   berechnet und weichen von anderen Rainbow Charts ab.
-- **Durchschnitte:** 50 und 200 Tage, 200 Wochen (1.400 Tage); Bullenmarkt-Band aus 20 Wochen (einfach, 140 Tage) und 21 Wochen (exponentiell, 147 Tage); 2-Year MA Multiplier (730 Tage, × 5);
+- **Moving Averages:** bis zu fünf Linien nach Wahl, 2 bis 1.500 Tage oder bis 210 Wochen, einfach (SMA) oder exponentiell (EMA), gerechnet im Browser (`core/charts/averages.ts`) und dort gemerkt (`MaSettings`). Vorgabe: 50 und 200 Tage, 200 Wochen.
+- **Feste Durchschnitte:** Bullenmarkt-Band aus 20 Wochen (einfach, 140 Tage) und 21 Wochen (exponentiell, 147 Tage); 2-Year MA Multiplier (730 Tage, × 5);
   Pi Cycle Top (111 Tage gegen das Doppelte von 350 Tagen).
+- **Balanced Price:** Realized Price abzüglich Transferred Price, von Bitview berechnet. Verhältnis des Tagesschlusses dazu an den Tiefs: 2015 0,72, 2018 0,88, 2022 0,97. Terminal Price (21 × Transferred Price) an den Hochs:
+  2013 2,07, 2017 1,69, 2021 0,86, 2025 0,50. Beide Abstände schrumpfen also von Zyklus zu Zyklus.
+- **Monthly Returns** (`MonthlyReturns`, `returns.ts`): Veränderung von Monatsende zu Monatsende. Durchschnitt, Standardabweichung (Stichprobe) und Win Rate ohne den laufenden Monat, beim Gesamtjahr nur ganze Jahre. Midterm Years sind 2022, 2026 usw. Fonds ohne Ausschüttungen.
+- **ROI After Fed Rate Moves** (`fed-readings.ts`): Kurs geteilt durch den Kurs am Tag, an dem der Zinsschritt gilt (ein Tag nach der Entscheidung). „Sep Midterm“ sind Erhöhungen im September eines Midterm Year, „First Hike“ und „First Cut“ Wendepunkte. Der Durchschnitt enthält nur abgeschlossene Verläufe.
+- **Fed Balance Sheet:** Phase nach der Veränderung der Bilanz über 91 Tage, aufs Jahr gerechnet: über 3 % wächst sie, unter −3 % schrumpft sie. Phasen unter 60 Tagen zählen zur vorigen.
 - **Zyklus-Barometer (0–100):** Mittel aus der Lage im Rainbow, der Lage zwischen den Linien des 2-Year MA Multipliers (logarithmisch) und Fear & Greed.
 - **Liquidationsbereiche:** Schätzung (`LiquidationEstimate`). Steigt das offene Interesse in einer Stunde, wurden zum mittleren Kurs Positionen eröffnet, je Kontrakt eine Long- und eine
   Short-Seite, verteilt auf 10-, 25-, 50- und 100-fachen Hebel (40, 30, 20, 10 %), Erhaltungsmarge 0,4 %. Sinkt es, schließen alle anteilig; berührte Schwellen fallen weg. Die Hebelverteilung
@@ -46,7 +56,7 @@ Reine Funktionen über Tagesschlusskurse (UTC). Hier wird mit `double` gerechnet
 
 ## API
 
-`GET /api/bitcoin` (gespeicherter Stand), `GET /api/bitcoin/price` (nur der laufende Kurs, `204` ohne Kurs), `POST /api/bitcoin/refresh` (Fälliges nachladen), `GET /api/bitcoin/liquidations`.
+`GET /api/bitcoin` (gespeicherter Stand), `GET /api/bitcoin/price` (nur der laufende Kurs, `204` ohne Kurs), `POST /api/bitcoin/refresh` (Fälliges nachladen), `GET /api/bitcoin/liquidations`. Monatsrenditen: `GET /api/market/returns`; `refreshing` heißt, dass fehlende Reihen noch laden.
 
 ## Jährlich prüfen
 

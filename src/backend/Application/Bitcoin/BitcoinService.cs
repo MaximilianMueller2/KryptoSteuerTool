@@ -57,6 +57,8 @@ public sealed class BitcoinService(
 {
     private const string TickerId = "ticker";
     private static readonly TimeSpan TickerAge = TimeSpan.FromSeconds(1.5);
+    /// <summary>Ältere Bilanzen der Notenbank liegen vor dem ersten Bitcoin-Kurs.</summary>
+    private static readonly DateOnly FirstBalance = new(2010, 1, 1);
     private static readonly TimeSpan LiquidationAge = TimeSpan.FromMinutes(15);
 
     /// <summary>Nach einem Fehler wird schneller erneut gefragt als nach einem Erfolg.</summary>
@@ -103,6 +105,10 @@ public sealed class BitcoinService(
         var fear = await store.LoadAsync(MarketSeries.FearGreed, cancellationToken);
         var fed = Changes(await store.LoadAsync(MarketSeries.FedRate, cancellationToken));
 
+        var balance = (await store.LoadAsync(MarketSeries.FedBalance, cancellationToken)).Where(p => p.Day >= FirstBalance).ToArray();
+        var balanced = Aligned(await store.LoadAsync(MarketSeries.Balanced, cancellationToken), start, closes.Length);
+        var terminal = Aligned(await store.LoadAsync(MarketSeries.Terminal, cancellationToken), start, closes.Length);
+
         var year2 = BitcoinIndicators.Sma(closes, 730);
         var year2x5 = Times(year2, 5);
         var pi111 = BitcoinIndicators.Sma(closes, 111);
@@ -110,14 +116,14 @@ public sealed class BitcoinService(
         var lines = new BitcoinLines(
             Rounded(BitcoinIndicators.Sma(closes, 50)), Rounded(BitcoinIndicators.Sma(closes, 200)), Rounded(BitcoinIndicators.Sma(closes, 1400)),
             Rounded(BitcoinIndicators.Sma(closes, 140)), Rounded(BitcoinIndicators.Ema(closes, 147)), Rounded(year2), Rounded(year2x5), Rounded(pi111), Rounded(pi350),
-            Rounded(BitcoinIndicators.Strength(closes)));
+            Rounded(BitcoinIndicators.Strength(closes)), Rounded(balanced), Rounded(terminal));
         var rainbow = BitcoinIndicators.FitRainbow(closes, start);
         var position = rainbow is not null ? rainbow.PositionOf(closes[^1], start.AddDays(closes.Length - 1)) : (double?)null;
         var extremes = BitcoinCycles.Extremes(closes, start);
 
         return new BitcoinView(
             closes.Length > 0 ? start : null, closes, filled, state.Price, lines, rainbow, position, extremes, BitcoinCycles.Halvings, BitcoinCycles.Theory(extremes),
-            BitcoinIndicators.CrossesAbove(pi111, pi350).Select(i => start.AddDays(i)).ToArray(), fear, fed,
+            BitcoinIndicators.CrossesAbove(pi111, pi350).Select(i => start.AddDays(i)).ToArray(), fear, fed, balance,
             Gauge(position, closes.Length > 0 ? closes[^1] : null, year2.LastOrDefault(), fear.Count > 0 ? (double)fear[^1].Value : null),
             sources.Select(s => new SourceStatus(s.Series, s.Provider, s.Website, state.Of(s.Series)?.At, state.Of(s.Series)?.Error)).ToArray());
     }
@@ -178,6 +184,15 @@ public sealed class BitcoinService(
         }
 
         return (points[0].Day, closes.ToArray(), closes.Count - points.Length);
+    }
+
+    /// <summary>Werte je Kurstag; an Tagen ohne Wert bleibt die Stelle leer.</summary>
+    private static double?[] Aligned(IReadOnlyList<SeriesPoint> points, DateOnly start, int count)
+    {
+        var values = new double?[count];
+        foreach (var p in points)
+            if (p.Day.DayNumber - start.DayNumber is >= 0 and var i && i < count && p.Value > 0) values[i] = (double)p.Value;
+        return values;
     }
 
     /// <summary>Nur Tage mit neuem Wert, dazu der letzte Stand.</summary>

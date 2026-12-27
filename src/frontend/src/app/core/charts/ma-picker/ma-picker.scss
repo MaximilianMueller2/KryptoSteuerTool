@@ -1,0 +1,15 @@
+:host { display: block; margin: 8px 0 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+.chips li { display: flex; align-items: center; padding-left: 12px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; font: var(--mat-sys-label-large); }
+.chips li.plain { padding: 0; border: 0; }
+.chips button[matIconButton] { --mat-icon-button-state-layer-size: 36px; width: 36px; height: 36px; padding: 6px; }
+.chips mat-icon { font-size: 18px; width: 18px; height: 18px; line-height: 18px; }
+.key { width: 14px; height: 3px; margin-right: 8px; border-radius: 2px; }
+form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
+form p { flex-basis: 100%; margin: 0; }
+label { display: grid; gap: 4px; font: var(--mat-sys-label-medium); color: var(--mat-sys-on-surface-variant); }
+input, select {
+  height: 40px; padding: 0 10px; border: 1px solid var(--mat-sys-outline); border-radius: 8px;
+  background: var(--mat-sys-surface-container); color: var(--mat-sys-on-surface); font: var(--mat-sys-body-large);
+}
+input { width: 84px; }

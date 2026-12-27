@@ -1,0 +1,85 @@
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MarketApi, ReturnTable } from '../../../core/api/market-api';
+import { formatNumber } from '../../../core/charts/scales';
+import { MonthStat, YearFilter, monthStats, yearRows, yearStats } from '../returns';
+import { ChartCard } from '../chart-card/chart-card';
+
+const RETRY_MS = 5000;
+/** So oft wird nachgefragt, während der Server fehlende Reihen lädt. */
+const RETRIES = 24;
+const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+const LONG = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+
+const signed = (v: number): string => `${v < 0 ? '−' : '+'}${formatNumber(Math.abs(v) * 100, Math.abs(v) < 1 ? 1 : 0)}`;
+
+/** Monatsrenditen als Tabelle: Jahre in Zeilen, Monate in Spalten, wahlweise nur bestimmte Jahre des US-Wahlzyklus. */
+@Component({
+  selector: 'ks-monthly-returns',
+  imports: [ChartCard, MatButtonToggleModule],
+  templateUrl: './monthly-returns.html',
+  styleUrl: './monthly-returns.scss',
+})
+export class MonthlyReturns implements OnInit {
+  private readonly api = inject(MarketApi);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly months = MONTHS;
+  protected readonly filters: { id: YearFilter; name: string }[] = [
+    { id: 'all', name: 'Alle Jahre' }, { id: 'midterm', name: 'Midterm Years (2026, 2022, …)' }, { id: 'preElection', name: 'Pre-Election Years (2027, 2023, …)' },
+    { id: 'election', name: 'Election Years (2028, 2024, …)' }, { id: 'postElection', name: 'Post-Election Years (2025, 2021, …)' },
+  ];
+  protected readonly tables = signal<ReturnTable[]>([]);
+  protected readonly loading = signal(true);
+  protected readonly chosen = signal('btc');
+  protected readonly filter = signal<YearFilter>('all');
+  protected readonly look = signal<'sign' | 'heat'>('heat');
+
+  private readonly table = computed(() => this.tables().find((t) => t.id === this.chosen()) ?? this.tables()[0]);
+  protected readonly source = computed(() => this.table());
+  private readonly data = computed(() => yearRows(this.table()?.months ?? [], this.filter()));
+  private readonly stats = computed(() => monthStats(this.data()));
+  /** Ab dieser Veränderung ist die Farbe voll: die doppelte übliche Schwankung eines Monats. */
+  private readonly full = computed(() => {
+    const all = (this.table()?.months ?? []).map((m) => Math.abs(m.change)).sort((a, b) => a - b);
+    return (all[Math.floor(all.length * 0.8)] ?? 0.1) || 0.1;
+  });
+
+  protected readonly rows = computed(() => this.data().map((r) => ({
+    year: r.year, total: { text: signed(r.total), up: r.total >= 0, running: r.running },
+    cells: r.months.map((m) => (m ? { text: signed(m.change), up: m.change >= 0, running: m.running, strength: this.look() === 'heat' ? Math.round(12 + 58 * Math.min(1, Math.abs(m.change) / this.full())) : 38 } : null)),
+  })));
+  protected readonly footer = computed(() => {
+    const all = [...this.stats(), yearStats(this.data())];
+    const row = (name: string, text: (s: MonthStat) => string) => ({ name, cells: all.map((s) => (s ? { text: text(s), up: s.mean >= 0 } : null)) });
+    return [row('Avg', (s) => signed(s.mean)), row('± Sd', (s) => (s.deviation === null ? '–' : formatNumber(s.deviation * 100, s.deviation < 1 ? 1 : 0))), row('Win Rate', (s) => `${s.up}/${s.count}`)];
+  });
+  /** Der laufende Monat und was er sonst brachte. */
+  protected readonly reading = computed(() => {
+    const [table, now] = [this.table(), this.table()?.months.at(-1)];
+    const stat = now && this.stats()[now.month - 1];
+    if (!table || !now || !stat) return '';
+    const years = this.filter() === 'all' ? 'Jahren' : 'Jahren dieser Art';
+    return `${table.name} im ${LONG[now.month - 1]}: im Schnitt ${signed(stat.mean)} %, im Plus in ${stat.up} von ${stat.count} ${years}.${now.running ? ` In diesem Monat bisher ${signed(now.change)} %.` : ''}`;
+  });
+
+  ngOnInit(): void {
+    this.load(RETRIES);
+  }
+
+  private load(left: number): void {
+    const again = (refreshing: boolean) => {
+      this.loading.set(refreshing && left > 0);
+      if (!refreshing || left === 0) return;
+      const timer = setTimeout(() => this.load(left - 1), RETRY_MS);
+      this.destroyRef.onDestroy(() => clearTimeout(timer));
+    };
+    this.api.returns().subscribe({
+      next: (v) => {
+        this.tables.set(v.tables);
+        again(v.refreshing);
+      },
+      error: () => this.loading.set(false),
+    });
+  }
+}

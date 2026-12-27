@@ -87,18 +87,40 @@ public sealed class FearGreedIndex(HttpClient http, TimeProvider clock) : IMarke
     }
 }
 
-/// <summary>Leitzins der US-Notenbank (obere Grenze des Zielbands) aus der Datenbank FRED, täglich seit Dezember 2008.</summary>
-public sealed class FredRate(HttpClient http) : IMarketSeriesSource
+/// <summary>Eine Reihe der US-Notenbank aus der Datenbank FRED, z. B. der Leitzins (DFEDTARU, täglich seit Dezember 2008) oder die Bilanzsumme (WALCL, wöchentlich seit Dezember 2002).</summary>
+public sealed class FredSeries(HttpClient http, string series, string code) : IMarketSeriesSource
 {
-    public string Series => MarketSeries.FedRate;
+    public string Series => series;
     public string Provider => "FRED, Federal Reserve Bank of St. Louis";
-    public string Website => "https://fred.stlouisfed.org/series/DFEDTARU";
+    public string Website => $"https://fred.stlouisfed.org/series/{code}";
     public TimeSpan MaxAge => TimeSpan.FromHours(3);
 
     public async Task<IReadOnlyList<SeriesPoint>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken)
     {
-        var csv = await http.GetStringAsync("/graph/fredgraph.csv?id=DFEDTARU" + (lastKnown is { } d ? $"&cosd={BitcoinJson.Day(d)}" : ""), cancellationToken);
-        return FredCsv.Parse(csv, "DFEDTARU");
+        var csv = await http.GetStringAsync($"/graph/fredgraph.csv?id={code}" + (lastKnown is { } d ? $"&cosd={BitcoinJson.Day(d)}" : ""), cancellationToken);
+        return FredCsv.Parse(csv, code);
+    }
+}
+
+/// <summary>Kurs in USD, den Bitview (offenes Projekt, ohne Anmeldung, Daten unter CC BY 4.0) aus der Blockchain berechnet, je Tag seit August 2010.</summary>
+public sealed class BitviewPrice(HttpClient http, string series, string column) : IMarketSeriesSource
+{
+    private static readonly DateOnly Zero = new(2009, 1, 1), FirstDay = new(2010, 7, 18);
+
+    public string Series => series;
+    public string Provider => "Bitview (CC BY 4.0)";
+    public string Website => "https://bitview.space/";
+    public TimeSpan MaxAge => TimeSpan.FromHours(3);
+
+    public async Task<IReadOnlyList<SeriesPoint>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken)
+    {
+        // Die letzten Tage gelten als vorläufig.
+        var start = (lastKnown?.AddDays(-7) ?? FirstDay).DayNumber - Zero.DayNumber;
+        var rows = (await http.GetStringAsync($"/api/series/bulk?series=date,{column}&index=day1&start={start}&format=csv", cancellationToken))
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(r => r.Split(',')).ToArray();
+        if (rows is not [["date", var name], ..] || name != column) throw new FormatException("Unerwartete Antwort von Bitview.");
+        return [.. rows.Skip(1).Where(r => r is [_, not ""]).Select(r => new SeriesPoint(
+            DateOnly.ParseExact(r[0], "yyyy-MM-dd", CultureInfo.InvariantCulture), Math.Round(decimal.Parse(r[1], NumberStyles.Float, CultureInfo.InvariantCulture), 2)))];
     }
 }
 
@@ -171,6 +193,7 @@ public static class BitcoinSourceExtensions
         ("btc-binance", "BinanceUrl", "https://data-api.binance.vision"),
         ("btc-fear-greed", "FearGreedUrl", "https://api.alternative.me"),
         ("btc-fred", "FredUrl", "https://fred.stlouisfed.org"),
+        ("btc-bitview", "BitviewUrl", "https://bitview.space"),
         ("btc-okx", "OkxUrl", "https://www.okx.com"),
     ];
 
@@ -195,7 +218,10 @@ public static class BitcoinSourceExtensions
         services.AddScoped<IBitcoinTicker>(sp => sp.GetRequiredService<BinanceBitcoin>());
         services.AddScoped<ICandleSource>(sp => new BinanceCandles(Client(sp, "btc-binance"), sp.GetRequiredService<TimeProvider>()));
         services.AddScoped<IMarketSeriesSource>(sp => new FearGreedIndex(Client(sp, "btc-fear-greed"), sp.GetRequiredService<TimeProvider>()));
-        services.AddScoped<IMarketSeriesSource>(sp => new FredRate(Client(sp, "btc-fred")));
+        services.AddScoped<IMarketSeriesSource>(sp => new FredSeries(Client(sp, "btc-fred"), MarketSeries.FedRate, "DFEDTARU"));
+        services.AddScoped<IMarketSeriesSource>(sp => new FredSeries(Client(sp, "btc-fred"), MarketSeries.FedBalance, "WALCL"));
+        services.AddScoped<IMarketSeriesSource>(sp => new BitviewPrice(Client(sp, "btc-bitview"), MarketSeries.Balanced, "balanced_price"));
+        services.AddScoped<IMarketSeriesSource>(sp => new BitviewPrice(Client(sp, "btc-bitview"), MarketSeries.Terminal, "terminal_price"));
         services.AddScoped<IOpenInterestSource>(sp => new OkxOpenInterest(Client(sp, "btc-okx"), Client(sp, "btc-binance"), sp.GetRequiredService<TimeProvider>()));
         return services;
     }

@@ -169,6 +169,10 @@ Die Seite zeigt, wo Bitcoin im Zyklus steht: oben Kurs und Zyklus-Barometer, dar
 **Zyklen vergleichen:** „Zyklen übereinander“ legt bei jedem Indikator die letzten vier Zyklen übereinander, ab Halving, Tief oder Hoch. Der laufende ist die dicke Linie, „heute“ markiert den Tag.
 In der Spirale hebt ein Klick auf einen Zeitraum diesen Zyklus hervor.
 
+**Moving Averages einstellen:** Unter „Moving Averages“ entfernst du Linien mit dem Kreuz und fügst eigene hinzu: Länge, Tage oder Wochen, einfach oder exponentiell. Die App merkt sich deine Auswahl in diesem Browser.
+
+**Monthly Returns:** Die Tabelle zeigt je Jahr und Monat, wie viel Prozent Bitcoin, der Nasdaq 100 oder ein großer ETF gewann oder verlor. Unter „Jahre“ wählst du zum Beispiel nur „Midterm Years“.
+
 Oben unter **Indikatoren** steht der Kerzenchart. Wähle Coin und Kerzendauer: Ein Wort sagt dir, ob die Lage eher bullish, eher bearish oder unklar ist, und bis zu welchem Kurs das gilt. Pfeile zeigen bis zu vier mögliche Fortsetzungen, gestrichelt heißt: gilt erst ab einem bestimmten Kurs.
 Ein Klick auf eine Karte darunter zeigt nur diese Theorie, mit Ziel, Stopp und der Quote, mit der sie früher aufging. Alles Weitere steht unter **Details**: jedes Muster, Trends (Higher Highs, Lower Lows …), Unterstützungen, die Anzeichen für Böden und Hochs und die Rückrechnung. „Vorteil nicht belegt“ heißt dort: Verlass dich nicht darauf. Einzelheiten: `docs/14-chartanalyse.md`.
 
