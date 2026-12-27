@@ -1,6 +1,6 @@
 import { AiAnalysis } from '../../core/api/ai-api';
 import { ChartPattern, ChartStudy, ChartSummary, ChartView, StudyRow, TurnZone } from '../../core/api/chart-api';
-import { ForecastView, ModelId, OutlookModel, PriceBox, WaveCount } from '../../core/api/forecast-api';
+import { AiBlend, ForecastView, ModelId, OutlookModel, PriceBox, WaveCount } from '../../core/api/forecast-api';
 import { MarketSignal, MarketView } from '../../core/api/market-api';
 
 export const signalOf = (change: Partial<MarketSignal> = {}): MarketSignal => ({
@@ -40,6 +40,11 @@ const modelOf = (id: ModelId, spread: number): OutlookModel => {
     drivers: id === 'cycle' ? [] : [{ id: 'valuation', score: 1.5, push: [0.002, 0.144, 0.2] }, { id: 'money', score: -0.6, push: [-0.01, -0.021, 0] }, { id: 'risk', score: 0, push: [0, 0, 0] }],
   };
 };
+
+/** Stand der KI-Korrektur, solange sie zählt. */
+export const blendOf = (change: Partial<AiBlend> = {}): AiBlend => ({
+  analysisId: 'a1', provider: 'claude', createdAtUtc: '2027-01-20T09:00:00Z', state: 'Active', weight: 0.42, endsAtUtc: '2027-01-27T00:00:00Z', event: 'Fed-Sitzung', model: { ...modelOf('ai', 2.5), drivers: [{ id: 'ai', score: null, push: [0.02, 0.05, 0] }] }, ...change,
+});
 
 export const forecastView = (change: Partial<ForecastView> = {}): ForecastView => ({
   coin: { symbol: 'BTC', name: 'Bitcoin' },

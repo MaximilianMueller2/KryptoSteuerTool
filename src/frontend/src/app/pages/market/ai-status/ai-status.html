@@ -1,0 +1,12 @@
+<p [class]="active() ? 'on' : 'off'" data-testid="ai-status">
+  <mat-icon aria-hidden="true">{{ active() ? 'auto_awesome' : 'history' }}</mat-icon>
+  <span>
+    @if (active()) {
+      <strong i18n="@@ais.active">KI-Korrektur eingerechnet</strong>&ngsp;<ng-container i18n="@@ais.from">vom</ng-container>&ngsp;{{ blend().createdAtUtc | date: 'dd.MM., HH:mm' }}, <ng-container i18n="@@ais.weight">Gewicht</ng-container>&ngsp;{{ weight() }}&nbsp;%.
+      <ng-container i18n="@@ais.ends">Sie zählt bis</ng-container>&ngsp;{{ until() | date: 'dd.MM.' }}@if (blend().event; as e) {&ngsp;({{ e }})}.
+    } @else {
+      <strong i18n="@@ais.off">KI-Analyse zählt nicht mehr.</strong>&ngsp;{{ reason() }}&ngsp;<ng-container i18n="@@ais.plain">Die Prognose beruht nur auf Kursen und Indikatoren.</ng-container>
+    }
+    @if (link()) { &ngsp;<button type="button" (click)="jump()" i18n="@@ais.link">Zur Analyse</button> }
+  </span>
+</p>

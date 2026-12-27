@@ -1,3 +1,4 @@
+using KryptoSteuer.Application.Ai;
 using KryptoSteuer.Application.Charting;
 using KryptoSteuer.Application.Market;
 
@@ -7,9 +8,10 @@ namespace KryptoSteuer.Application.Bitcoin;
 /// <param name="Halvings">Bisherige Halvings und das nächste erwartete; leer bei anderen Coins.</param>
 /// <param name="Since">Seit diesem Tag sind Kurse bekannt.</param>
 /// <param name="Boxes">Kauf- und Verkaufsbereiche mit Chance und Zeitraum, je der am ehesten erreichbare zuerst.</param>
+/// <param name="Ai">Stand der jüngsten KI-Analyse und die Rechnung mit ihrer Korrektur; <c>null</c> ohne Analyse. Die übrigen Rechnungen bleiben davon unberührt.</param>
 /// <param name="Buy">Kaufzonen; <c>null</c>, solange Vorgeschichte fehlt oder der Kurs kaum schwankt.</param>
 public sealed record ForecastView(
-    ChartCoin Coin, DateOnly Start, IReadOnlyList<double> Closes, IReadOnlyList<DateOnly> Halvings, DateOnly Since, OutlookResult Outlook, IReadOnlyList<WaveCount> Waves, IReadOnlyList<PriceBox> Boxes, BuyView? Buy = null);
+    ChartCoin Coin, DateOnly Start, IReadOnlyList<double> Closes, IReadOnlyList<DateOnly> Halvings, DateOnly Since, OutlookResult Outlook, IReadOnlyList<WaveCount> Waves, IReadOnlyList<PriceBox> Boxes, BuyView? Buy = null, AiBlendView? Ai = null);
 
 /// <summary>Tagesschlusskurse eines Coins in USD, so weit zurück wie möglich.</summary>
 public interface ICoinCloseSource
@@ -111,6 +113,8 @@ public sealed class ForecastService(IMarketSeriesStore store, ForecastCache cach
         var buy = BuyZones.Calculate(closes, start, bitcoin ? market.Series[MarketIds.Mvrv] : []);
         var drivers = bitcoin ? OutlookDrivers.ForBitcoin(closes, start, market.Series) : OutlookDrivers.ForCoin(start, closes.Length, market.Bitcoin, market.Start, market.Series);
         if (PriceOutlook.Calculate(closes, start, buy?.Zones.Select(z => z.To).ToArray(), bitcoin, drivers, history) is not { } outlook) return null;
+        // Die Verläufe dafür belegen je Coin knapp 20 MB, und nur Bitcoin prüft die KI.
+        if (!bitcoin) outlook = outlook with { Corrected = null };
         if (buy is not null)
         {
             var at = BuyZones.ReachDays.Select(d => PriceOutlook.HorizonDays.ToList().IndexOf(d)).ToArray();

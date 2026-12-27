@@ -97,7 +97,7 @@ public class DriverModelTests
         Driver[] drivers = [new("a", [useful])];
         var first = PriceOutlook.Calculate(closes, Start, halvings: false, drivers: drivers)!;
 
-        PriceOutlook.Calculate(closes, Start, halvings: false, drivers: drivers, history: first.History).Should().BeEquivalentTo(first);
+        PriceOutlook.Calculate(closes, Start, halvings: false, drivers: drivers, history: first.History).Should().BeEquivalentTo(first, o => o.Excluding(x => x.Corrected));
     }
 
     [Fact]

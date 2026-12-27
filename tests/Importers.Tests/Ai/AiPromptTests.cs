@@ -87,7 +87,7 @@ public class AiPromptTests
     {
         var schema = JsonDocument.Parse(AiPrompt.Schema).RootElement;
         schema.GetProperty("additionalProperties").GetBoolean().Should().BeFalse();
-        schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()).Should().Equal("summary", "ranges", "zones", "corrections", "signals", "scenarios", "drivers", "chart", "risks", "events", "news");
+        schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()).Should().Equal("summary", "ranges", "zones", "corrections", "signals", "scenarios", "drivers", "chart", "risks", "events", "news", "validUntil", "validReason");
         schema.GetProperty("properties").GetProperty("scenarios").GetProperty("items").GetProperty("properties").GetProperty("direction").GetProperty("enum").GetArrayLength().Should().Be(3);
     }
 
@@ -162,4 +162,15 @@ public class AiPromptTests
     [InlineData(-10, "sideways")]
     [InlineData(-10.1, "down")]
     public void Richtung_ab_zehn_Prozent(double change, string expected) => AiPrompt.DirectionOf(change).Should().Be(expected);
+
+    [Fact]
+    public void Der_naechste_Termin_gilt_nur_als_echtes_Datum()
+    {
+        string With(string until) => Answer().Replace("\"chart\":\"c\"", $"\"chart\":\"c\",\"validUntil\":\"{until}\",\"validReason\":\"Fed-Sitzung\"", StringComparison.Ordinal);
+        var report = Read(With("2027-01-27"));
+        (report.ValidUntil, report.ValidReason).Should().Be(("2027-01-27", "Fed-Sitzung"));
+        (Read(With("bald")).ValidUntil, Read(With("")).ValidReason).Should().Be((null, null));
+        AiPrompt.Schema.Should().Contain("validUntil");
+        AiPrompt.Instructions.Should().Contain("Momentane Unsicherheit");
+    }
 }

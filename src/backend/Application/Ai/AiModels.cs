@@ -25,10 +25,11 @@ public sealed record AiSignal(string Name, string Timeframe, string Verdict, str
 public sealed record AiZone(double Low, double High, string Reason);
 
 /// <param name="Zones">Kursbereiche für gestaffelte Käufe; bei älteren Analysen <c>null</c>.</param>
+/// <param name="ValidUntil">Tag des nächsten Termins, der die Einschätzung überholt (JJJJ-MM-TT); <paramref name="ValidReason"/> nennt ihn. Fehlt bei älteren Analysen.</param>
 /// <param name="Ranges">Von der KI korrigierte Spannen; unplausible fehlen. Bei Analysen vor Dezember 2026 <c>null</c>, ebenso die beiden folgenden.</param>
 public sealed record AiReport(
     string Summary, IReadOnlyList<AiScenario> Scenarios, IReadOnlyList<AiDriver> Drivers, string Chart, IReadOnlyList<string> Risks, IReadOnlyList<AiEvent> Events, IReadOnlyList<AiNews> News,
-    IReadOnlyList<AiRange>? Ranges = null, IReadOnlyList<AiCorrection>? Corrections = null, IReadOnlyList<AiSignal>? Signals = null, IReadOnlyList<AiZone>? Zones = null);
+    IReadOnlyList<AiRange>? Ranges = null, IReadOnlyList<AiCorrection>? Corrections = null, IReadOnlyList<AiSignal>? Signals = null, IReadOnlyList<AiZone>? Zones = null, string? ValidUntil = null, string? ValidReason = null);
 
 /// <summary>Verbrauch in Token, samt Zwischenspeicher und Denken, und Zahl der Websuchen.</summary>
 public sealed record AiUsage(long Input, long Output, long Searches);
@@ -72,6 +73,8 @@ public interface IAiStore
     Task<IReadOnlyList<AiAnalysis>> ListAsync(CancellationToken cancellationToken);
     Task AddAsync(AiAnalysis analysis, CancellationToken cancellationToken);
     Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken);
+    Task<AiSettings?> SettingsAsync(CancellationToken cancellationToken);
+    Task SaveSettingsAsync(AiSettings settings, CancellationToken cancellationToken);
 }
 
 /// <param name="Change">Veränderung des Kurses nach 90 Tagen in Prozent.</param>
@@ -96,4 +99,4 @@ public sealed record AiAnalysisView(
 
 public sealed record AiProviderView(string Id, string Name, bool HasKey);
 /// <param name="Posts">So viele Beiträge von X könnten gerade mitgehen; <c>null</c>, wenn X nicht verbunden ist.</param>
-public sealed record AiView(IReadOnlyList<AiProviderView> Providers, int? Posts, bool Running, string? Error, IReadOnlyList<AiAnalysisView> Analyses, IReadOnlyList<AiRecord> Records);
+public sealed record AiView(IReadOnlyList<AiProviderView> Providers, int? Posts, bool Running, string? Error, IReadOnlyList<AiAnalysisView> Analyses, IReadOnlyList<AiRecord> Records, AiRenewal Renewal);

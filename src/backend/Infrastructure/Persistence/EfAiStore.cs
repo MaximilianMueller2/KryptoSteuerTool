@@ -17,6 +17,15 @@ public sealed class EfAiStore(AppDbContext db) : IAiStore
     }
 
     public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken) => await db.AiAnalyses.Where(a => a.Id == id).ExecuteDeleteAsync(cancellationToken) > 0;
+
+    public Task<AiSettings?> SettingsAsync(CancellationToken cancellationToken) => db.AiSettings.AsNoTracking().SingleOrDefaultAsync(cancellationToken);
+
+    public async Task SaveSettingsAsync(AiSettings settings, CancellationToken cancellationToken)
+    {
+        if (await db.AiSettings.SingleOrDefaultAsync(cancellationToken) is { } known) db.Entry(known).CurrentValues.SetValues(settings);
+        else db.AiSettings.Add(settings);
+        await db.SaveChangesAsync(cancellationToken);
+    }
 }
 
 public sealed class EfServiceKeyStore(AppDbContext db) : IServiceKeyStore

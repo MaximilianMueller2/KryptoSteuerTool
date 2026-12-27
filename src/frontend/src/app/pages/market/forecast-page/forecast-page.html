@@ -14,12 +14,13 @@
   @if (v.outlook.cycle) { <ks-cycle-stages [view]="v" /> }
   @if (v.coin.symbol === 'BTC' && v.boxes.length) { <ks-price-boxes [view]="v" /> }
 
-  @if (v.outlook.models.length > 1) {
+  @if (models().length > 1) {
     <div class="model">
       <mat-button-toggle-group [value]="model()!.id" (change)="picked.set($event.value)" hideSingleSelectionIndicator aria-label="Rechnung wählen" i18n-aria-label="@@fc.model">
-        @for (m of v.outlook.models; track m.id) { <mat-button-toggle [value]="m.id" [attr.data-testid]="'model-' + m.id">{{ names[m.id].name }}</mat-button-toggle> }
+        @for (m of models(); track m.id) { <mat-button-toggle [value]="m.id" [attr.data-testid]="'model-' + m.id">{{ names[m.id].name }}</mat-button-toggle> }
       </mat-button-toggle-group>
       <p class="muted">{{ names[model()!.id].about }}</p>
+      @if (v.ai; as a) { <ks-ai-status class="ai" [blend]="a" link /> }
     </div>
   }
   <ks-price-outlook [view]="v" [model]="model()!" />
@@ -27,7 +28,7 @@
   @if (model()!.drivers.length) { <ks-price-drivers [model]="model()!" [details]="v.coin.symbol === 'BTC'" /> }
   @if (v.coin.symbol === 'BTC') { <ks-liquidation-targets /> }
   @if (v.buy) { <ks-buy-zones [view]="v" /> }
-  @if (v.coin.symbol === 'BTC') { <ks-ai-forecast /> }
+  @if (v.coin.symbol === 'BTC') { <ks-ai-forecast [blend]="v.ai ?? null" (changed)="reload()" /> }
   <ks-level-chances [model]="model()!" [price]="v.outlook.price" />
   <ks-forecast-record [view]="v" />
 

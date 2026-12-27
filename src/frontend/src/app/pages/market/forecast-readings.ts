@@ -1,4 +1,4 @@
-import { DriverId, ModelId, OutlookComparison, OutlookHorizon, WaveCount } from '../../core/api/forecast-api';
+import { AppModelId, DriverId, ModelId, OutlookComparison, OutlookHorizon, WaveCount } from '../../core/api/forecast-api';
 import { formatNumber, formatPrice } from '../../core/charts/scales';
 
 /** Deutungen der Prognose-Seite in Worten. Reine Funktionen. */
@@ -31,6 +31,7 @@ export function horizonName(days: number, dative = true): string {
 export const move = (price: number, from: number): string => `${price >= from ? '+' : '−'}${formatNumber(Math.abs(price / from - 1) * 100)}\u00a0%`;
 
 export const MODELS: Record<ModelId, { name: string; about: string }> = {
+  ai: { name: 'Mit KI', about: 'Die Rechnung „Beides“, dazu die Korrektur der KI wegen aktueller Ereignisse. Sie zählt höchstens zur Hälfte und jeden Tag weniger.' },
   mix: { name: 'Beides', about: 'Eine Hälfte der Verläufe folgt dem Vierjahreszyklus, die andere den Einflüssen unten. Diese Mischung lag im Rückblick am nächsten am späteren Kurs.' },
   cycle: { name: 'Nur Zyklus', about: 'Alle Verläufe folgen dem Vierjahreszyklus. So sähe es aus, wenn sich das Muster fortsetzt.' },
   walk: { name: 'Ohne Zyklus', about: 'Nur die übliche Schwankung und die Einflüsse unten, ohne Hoch und Tief zu festen Zeiten.' },
@@ -46,6 +47,7 @@ export const DRIVERS: Record<DriverId, { name: string; about: string }> = {
   attention: { name: 'Public Attention', about: 'Wie viele Menschen sich gerade über Bitcoin informieren.' },
   mood: { name: 'Fear & Greed', about: 'Große Angst gilt als Kaufgelegenheit, große Gier als Warnzeichen.' },
   halving: { name: 'Halving Cycle', about: 'Wie viel Zeit seit dem letzten Halving vergangen ist.' },
+  ai: { name: 'AI Correction', about: 'Was die KI wegen aktueller Ereignisse verändert hat.' },
   bitcoin: { name: 'Bitcoin Valuation', about: 'Wie günstig Bitcoin ist. Andere Coins folgten dem meist.' },
 };
 
@@ -62,7 +64,7 @@ export function rangeReading(h: OutlookHorizon, inner: [number, number], outer: 
 }
 
 /** Um wie viel kleiner der Fehler einer Rechnung war als der einer Rechnung nur aus der bisherigen Schwankung, im Mittel der geprüften Zeiträume. */
-export const gain = (c: OutlookComparison, id: ModelId): number => 1 - c[id].reduce((sum, v, i) => sum + v / c.plain[i], 0) / c.plain.length;
+export const gain = (c: OutlookComparison, id: AppModelId): number => 1 - c[id].reduce((sum, v, i) => sum + v / c.plain[i], 0) / c.plain.length;
 
 /** „1 Phase“, „3 Phasen“. */
 export const phases = (count: number): string => (count === 1 ? '1 Phase' : `${count} Phasen`);

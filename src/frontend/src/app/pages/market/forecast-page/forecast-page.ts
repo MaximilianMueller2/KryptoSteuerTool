@@ -10,6 +10,7 @@ import { Subscription, catchError, of, switchMap } from 'rxjs';
 import { BitcoinApi } from '../../../core/api/bitcoin-api';
 import { ForecastApi, ForecastCoin, ForecastView, ModelId } from '../../../core/api/forecast-api';
 import { AiForecast } from '../ai-forecast/ai-forecast';
+import { AiStatus } from '../ai-status/ai-status';
 import { BuyZones } from '../buy-zones/buy-zones';
 import { ChartOutlook } from '../chart-outlook/chart-outlook';
 import { CycleStages } from '../cycle-stages/cycle-stages';
@@ -26,7 +27,7 @@ import { WaveCount } from '../wave-count/wave-count';
 /** Prognose: Hoch und Tief des Zyklus, Kursspannen, Boden- und Top-Zonen, Muster und Elliott-Wellen, jeweils mit der bisherigen Trefferquote; auf Wunsch prüft und korrigiert eine KI die Spannen. */
 @Component({
   selector: 'ks-forecast-page',
-  imports: [AiForecast, BuyZones, ChartOutlook, CycleStages, ForecastRecord, LevelChances, LiquidationTargets, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, PriceBoxes, PriceDrivers, PriceOutlook, PriceRanges, WaveCount],
+  imports: [AiForecast, AiStatus, BuyZones, ChartOutlook, CycleStages, ForecastRecord, LevelChances, LiquidationTargets, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, PriceBoxes, PriceDrivers, PriceOutlook, PriceRanges, WaveCount],
   templateUrl: './forecast-page.html',
   styleUrl: './forecast-page.scss',
 })
@@ -44,11 +45,13 @@ export class ForecastPage implements OnInit {
   protected readonly view = signal<ForecastView | null>(null);
   protected readonly names = MODELS;
   protected readonly picked = signal<ModelId | null>(null);
-  /** Gewählte Rechnung; vorgegeben ist die Mischung, sie steht in der Antwort vorn. */
-  protected readonly model = computed(() => {
-    const models = this.view()?.outlook.models;
-    return models?.find((m) => m.id === this.picked()) ?? models?.[0];
+  /** Eine frische Korrektur der KI steht vorn, danach die Rechnungen der App. */
+  protected readonly models = computed(() => {
+    const v = this.view();
+    return v ? [...(v.ai?.model ? [v.ai.model] : []), ...v.outlook.models] : [];
   });
+  /** Gewählte Rechnung; vorgegeben ist die erste. */
+  protected readonly model = computed(() => this.models().find((m) => m.id === this.picked()) ?? this.models()[0]);
   protected readonly contradicting = computed(() => new Set(this.view()?.waves.map((w) => w.up)).size > 1);
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
@@ -63,6 +66,11 @@ export class ForecastPage implements OnInit {
     this.view.set(null);
     this.load();
     void this.router.navigate([], { relativeTo: this.route, queryParams: { coin: symbol === 'BTC' ? null : symbol }, replaceUrl: true });
+  }
+
+  /** Nach einer neuen oder gelöschten Analyse; die Seite bleibt dabei stehen. */
+  protected reload(): void {
+    this.forecast.view(this.symbol()).subscribe({ next: (v) => this.view.set(v ?? this.view()), error: () => undefined });
   }
 
   /** Bitcoin zeigt erst den gespeicherten Stand und rechnet nach, sobald neue Kurse da sind; die übrigen Coins lädt das Backend selbst nach. */
