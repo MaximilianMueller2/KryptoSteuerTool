@@ -9,7 +9,7 @@ export interface OutlookBands { p10: number[]; p25: number[]; p50: number[]; p75
 export interface OutlookHorizon { days: number; upShare: number; riseShare: number; fallShare: number; inside80: number; inside50: number; checks: number }
 /** `reached`: Anteil der Verläufe, die den Kurs bis zum jeweiligen Zeitraum mindestens einmal berühren. `isHigh`: bisheriges Allzeithoch. */
 export interface OutlookLevel { price: number; factor: number; isHigh: boolean; reached: number[] }
-export type DriverId = 'valuation' | 'trend' | 'money' | 'risk' | 'investors' | 'attention' | 'mood' | 'halving' | 'bitcoin' | 'ai';
+export type DriverId = 'valuation' | 'trend' | 'money' | 'risk' | 'investors' | 'attention' | 'mood' | 'halving' | 'signals' | 'bitcoin' | 'ai';
 /** Einfluss auf die Prognose. `score`: Stand gegenüber der eigenen Vergangenheit von -2 (bearish) bis 2 (bullish); `push`: Verschiebung der Mitte je Zeitraum in `horizons`, als Anteil des Kurses. */
 export interface OutlookDriver { id: DriverId; score: number | null; push: number[] }
 /** Rechnung mit Zyklus, ohne Zyklus oder je zur Hälfte beides. */
@@ -53,9 +53,16 @@ export interface BuyView {
 /** Bereich um ein Tief (Kauf) oder Hoch (Verkauf) des Zyklus. `start` bis `end`: wann der Zyklus es erwarten lässt; `chance`: bis dahin erreicht, `touched`: erster Tag; `year`: Chance binnen eines Jahres, falls der Zyklus später dreht. */
 export interface PriceBox { isSell: boolean; from: number; to: number; chance: number; start: string; end: string; touched: string | null; year: number | null }
 
+export type SignalId = '200-week' | 'realized-price' | 'puell-low' | 'lth-sopr' | 'seller-exhaustion' | 'trend-break' | 'puell-high' | 'rhodl' | 'rotation';
+/** Ein Jahr nach dem Signal, je Zeitabschnitt ab `from`: Anteil höherer Kurse, mittlere Veränderung und der übliche Anteil. */
+export interface SignalEra { from: number; phases: number; upShare: number; change: number; usualUp: number }
+/** `active` ist `null`, wenn heute Daten fehlen; `since`: Beginn der laufenden Phase, `last`: letzter Tag, falls es nicht anliegt. `holds`: wirkte in allen Zeitabschnitten gleich. */
+export interface ClearSignal { id: SignalId; kind: 'Bottom' | 'Top' | 'Watch'; active: boolean | null; since: string | null; last: string | null; eras: SignalEra[]; holds: boolean }
+export interface ClearSignals { signals: ClearSignal[] }
+
 export interface ForecastCoin { symbol: string; name: string }
 /** `since`: seit diesem Tag sind Kurse bekannt; `closes` beginnt erst bei `start`. */
-export interface ForecastView { coin: ForecastCoin; start: string; closes: number[]; halvings: string[]; since: string; outlook: Outlook; waves: WaveCount[]; buy: BuyView | null; boxes: PriceBox[]; /** Nur bei Bitcoin und nur, wenn es eine Analyse gibt. */ ai?: AiBlend | null; }
+export interface ForecastView { coin: ForecastCoin; start: string; closes: number[]; halvings: string[]; since: string; outlook: Outlook; waves: WaveCount[]; buy: BuyView | null; boxes: PriceBox[]; /** Nur bei Bitcoin und nur, wenn es eine Analyse gibt. */ ai?: AiBlend | null; /** Nur bei Bitcoin. */ signals?: ClearSignals | null; }
 
 @Injectable({ providedIn: 'root' })
 export class ForecastApi {

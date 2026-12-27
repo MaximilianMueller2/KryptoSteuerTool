@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Signale** in der Prognose (nur Bitcoin): fünf Boden- und drei Top-Signale als Checkliste, je mit dem früheren Ergebnis nach einem Jahr, dazu „Fließt Geld in Altcoins?“. Der Überblick nennt den Stand in einer Zeile. Gut 60 Kennzahlen wurden dafür
+  zurückgerechnet; die Signale gehen als neunter Einfluss in die Spannen ein, die Altcoin Rotation nicht, weil sich ihre Wirkung umgekehrt hat. Neu: `signals` in `GET /api/forecast/BTC`.
 - **Coins unter der Lupe** (Markt → „Coins“): Steckbriefe zu 43 Coins, von Bitcoin bis zu jungen Projekten. Je Coin auf einen Blick: Einstufung in sieben Punkten mit Begründung, Stärken, Risiken und aktuelle Zahlen; dazu was er kann, wer dahintersteckt,
   Vision, Nutzen für die Welt, Stand heute, Ausblick und was besser werden müsste, jeweils mit Quellen und Stand. Die Übersicht filtert (Bestand, Art, Alter) und sortiert nach dem, was dir wichtig ist; zwei Coins lassen sich nebeneinanderstellen.
   Coins ohne Steckbrief zeigen die Kurzbeschreibung von CoinGecko. Verweise aus Cockpit und Prognose. Neu: `GET /api/coins`, `GET /api/coins/{Kürzel}`.

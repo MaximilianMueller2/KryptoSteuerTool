@@ -18,6 +18,10 @@ public static class MarketIds
     public const string Treasuries = "treasuries-btc";
     /// <summary>Tägliche Aufrufe des englischen Wikipedia-Artikels „Bitcoin“.</summary>
     public const string Attention = "wiki-bitcoin";
+    /// <summary>Aus der Blockchain: Einnahmen der Miner zum Jahresschnitt, Gewinn langjähriger Halter beim Verkauf, Erschöpfung der Verkäufer, Vermögen in jungen zu alten Coins.</summary>
+    public const string Puell = "btc-puell", HolderSopr = "btc-lth-sopr", SellerExhaustion = "btc-seller-exhaustion", Rhodl = "btc-rhodl";
+    /// <summary>Um wie viel Prozent große Altcoins in 90 Tagen besser liefen als Bitcoin.</summary>
+    public const string Rotation = "altcoin-rotation";
 
     public const string Growth = "fred-A191RL1Q225SBEA", Debt = "fred-GFDEGDQ188S", Cpi = "fred-CPIAUCSL", Unemployment = "fred-UNRATE", RecessionRisk = "fred-RECPROUSM156N",
         Leading = "fred-USALOLITOAASTSAM", Recession = "fred-USREC", MoneySupply = "fred-M2SL", Curve = "fred-T10Y2Y", Yield10 = "fred-DGS10", RealYield10 = "fred-DFII10",

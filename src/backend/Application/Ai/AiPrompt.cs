@@ -267,7 +267,7 @@ public static class AiPrompt
     {
         OutlookDrivers.Valuation => "Bewertung (200-Week MA, MVRV, langfristiges Wachstum)", OutlookDrivers.Trend => "Trend", OutlookDrivers.Money => "Geldpolitik, Fed-Bilanz und Dollar",
         OutlookDrivers.Risk => "Aktienmarkt und Konjunktur", OutlookDrivers.Investors => "Wale und Kleinanleger", OutlookDrivers.Attention => "öffentliches Interesse",
-        OutlookDrivers.Mood => "Fear & Greed", OutlookDrivers.Halving => "Abstand zum Halving", _ => id,
+        OutlookDrivers.Mood => "Fear & Greed", OutlookDrivers.Halving => "Abstand zum Halving", OutlookDrivers.Signals => "klare Boden- und Top-Signale (Realized Price, 200-Week MA, Puell, LTH-SOPR, RHODL)", _ => id,
     };
 
     public static string DirectionOf(double changePercent) => changePercent > PriceOutlook.Move * 100 ? "up" : changePercent < -PriceOutlook.Move * 100 ? "down" : "sideways";

@@ -184,6 +184,55 @@ public sealed class BitviewAddresses(HttpClient http) : IMarketSource
     }
 }
 
+/// <summary>Kennzahlen zum Verhalten von Minern und langjährigen Haltern, von Bitview aus der Blockchain berechnet; Grundlage der klaren Signale (<see cref="ClearSignals"/>).</summary>
+public sealed class BitviewSignals(HttpClient http) : IMarketSource
+{
+    private static readonly DateOnly Zero = new(2009, 1, 1), FirstDay = new(2010, 7, 18);
+    private static readonly (string Series, string Column)[] Columns =
+        [(MarketIds.Puell, "puell_multiple"), (MarketIds.HolderSopr, "lth_sopr_1m"), (MarketIds.SellerExhaustion, "seller_exhaustion"), (MarketIds.Rhodl, "rhodl_ratio")];
+
+    public string Id => "btc-signals";
+    public string Provider => "Bitview (CC BY 4.0)";
+    public string Website => "https://bitview.space/";
+    public IReadOnlyList<string> Series => [.. Columns.Select(c => c.Series)];
+    public TimeSpan MaxAge => TimeSpan.FromHours(3);
+
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken)
+    {
+        var names = Columns.Select(c => c.Column).Prepend("date").ToArray();
+        var start = (lastKnown?.AddDays(-7) ?? FirstDay).DayNumber - Zero.DayNumber;
+        var rows = (await http.GetStringAsync($"/api/series/bulk?series={string.Join(',', names)}&index=day1&start={start}&format=csv", cancellationToken))
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(r => r.Split(',')).ToArray();
+        if (rows.Length == 0 || !rows[0].SequenceEqual(names)) throw new FormatException("Unerwartete Antwort von Bitview.");
+        // Die Reihen beginnen verschieden früh; leere Felder zählen nicht als 0.
+        return Columns.Select((c, i) => (c.Series, Points: rows.Skip(1).Where(r => r.Length == names.Length && r[i + 1] != "")
+            .Select(r => new SeriesPoint(DateOnly.ParseExact(r[0], "yyyy-MM-dd", CultureInfo.InvariantCulture), decimal.Parse(r[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture))).ToArray()))
+            .ToDictionary(c => c.Series, c => (IReadOnlyList<SeriesPoint>)c.Points);
+    }
+}
+
+/// <summary>Marktwerte großer Altcoins und von Bitcoin seit 2014, verdichtet zum Vorsprung der Altcoins in 90 Tagen (<see cref="AltcoinMarket.Rotation"/>).</summary>
+public sealed class CoinMetricsRotation(HttpClient http) : IMarketSource
+{
+    private static readonly DateOnly FirstDay = new(2014, 1, 1);
+
+    public string Id => "altcoin-rotation";
+    public string Provider => "Coin Metrics (Community)";
+    public string Website => "https://coinmetrics.io/community-network-data/";
+    public IReadOnlyList<string> Series => [MarketIds.Rotation];
+    public TimeSpan MaxAge => TimeSpan.FromHours(6);
+
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken)
+    {
+        var from = lastKnown?.AddDays(-7) ?? FirstDay;
+        var rows = new List<AssetDay>();
+        await foreach (var row in CoinMetricsPages.ReadAsync(http,
+            $"assets=btc,{string.Join(',', AltcoinMarket.Established)}&metrics=CapMrktCurUSD&ignore_unsupported_errors=true&ignore_forbidden_errors=true&start_time={BitcoinJson.Day(from.AddDays(-AltcoinMarket.Window - 1))}", cancellationToken))
+            if (CoinMetricsPages.Number(row, "CapMrktCurUSD") is > 0 and var cap) rows.Add(new(row.GetProperty("asset").GetString()!, CoinMetricsPages.Day(row), cap, null));
+        return new Dictionary<string, IReadOnlyList<SeriesPoint>> { [MarketIds.Rotation] = AltcoinMarket.Rotation(rows, from) };
+    }
+}
+
 /// <summary>Marktwerte und Kurse der größten Coins von Coin Metrics, verdichtet zu Dominanz und Altcoin-Season-Index. Einzelne Coins werden nicht gespeichert.</summary>
 public sealed class CoinMetricsAltcoins(HttpClient http) : IMarketSource
 {
@@ -383,6 +432,8 @@ public static class MarketSourceExtensions
         foreach (var (id, codes, revised) in Fred) services.AddScoped<IMarketSource>(sp => new FredBundle(Client(sp, "market-fred"), id, codes, revised));
         services.AddScoped<IMarketSource>(sp => new CoinMetricsOnChain(Client(sp, "market-coinmetrics")));
         services.AddScoped<IMarketSource>(sp => new BitviewAddresses(Client(sp, "market-bitview")));
+        services.AddScoped<IMarketSource>(sp => new BitviewSignals(Client(sp, "market-bitview")));
+        services.AddScoped<IMarketSource>(sp => new CoinMetricsRotation(Client(sp, "market-coinmetrics")));
         services.AddScoped<IMarketSource>(sp => new WikipediaAttention(Client(sp, "market-wikimedia"), sp.GetRequiredService<TimeProvider>()));
         services.AddScoped<IMarketSource>(sp => new CoinMetricsAltcoins(Client(sp, "market-coinmetrics")));
         services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), "ibit", 333011, "https://www.ishares.com/us/products/333011/", MarketIds.IbitNav, MarketIds.IbitShares, MarketIds.IbitBitcoin));

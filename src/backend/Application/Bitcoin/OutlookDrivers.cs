@@ -8,13 +8,14 @@ namespace KryptoSteuer.Application.Bitcoin;
 /// </summary>
 public static class OutlookDrivers
 {
-    public const string Valuation = "valuation", Trend = "trend", Money = "money", Risk = "risk", Investors = "investors", Attention = "attention", Mood = "mood", Halving = "halving", Bitcoin = "bitcoin";
+    public const string Valuation = "valuation", Trend = "trend", Money = "money", Risk = "risk", Investors = "investors", Attention = "attention", Mood = "mood", Halving = "halving", Signals = "signals", Bitcoin = "bitcoin";
 
     /// <summary>Reihen aus dem Markt-Bereich, die in die Rechnung eingehen.</summary>
     public static readonly IReadOnlyList<string> Series =
     [
         MarketIds.Mvrv, MarketIds.FedAssets, MarketIds.FedTreasury, MarketIds.FedReverseRepo, MarketIds.Dollar, MarketIds.RealYield10, MarketSeries.FedRate, MarketIds.Cpi, MarketIds.MoneySupply,
         MarketIds.Nasdaq100, MarketIds.Vix, MarketIds.Leading, MarketIds.Unemployment, MarketIds.RecessionRisk, MarketIds.WhaleSupply, MarketIds.SmallSupply, MarketIds.Addresses, MarketIds.Attention, MarketSeries.FearGreed,
+        .. ClearSignals.Series.Where(s => s != MarketIds.Mvrv),
     ];
 
     private const int Warmup = 365;
@@ -44,6 +45,7 @@ public static class OutlookDrivers
             (Investors, Mean(Score(MarketMath.PercentChange(Daily(MarketIds.WhaleSupply), 90), 1), Score(MarketMath.PercentChange(Daily(MarketIds.SmallSupply), 90), 1), Score(MarketMath.PercentChange(Daily(MarketIds.Addresses), 90), 1))),
             (Attention, Mean(Score(Ratio(Daily(MarketIds.Attention), 7, 90), 1), Score(Ratio(Daily(MarketIds.Attention), 30, 365), 1))),
             (Mood, Score(Daily(MarketSeries.FearGreed), -1)),
+            (Signals, ClearSignals.Score(price, start, series)),
         };
         return [.. values.Select(v => new Driver(v.Id, [v.Values]))];
     }
