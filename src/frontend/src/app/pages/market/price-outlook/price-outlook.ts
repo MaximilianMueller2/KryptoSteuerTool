@@ -24,7 +24,7 @@ export class PriceOutlook {
   protected readonly today = computed(() => this.view().closes.length - 1);
   protected readonly last = computed(() => this.today() + this.model().bands.p50.length - 1);
   protected readonly choice = computed<Choice>(() => ({ span: { from: 0, to: this.last() } }));
-  protected readonly lines = computed(() => [{ name: 'Bitcoin', color: 'var(--ks-price)', values: this.view().closes }]);
+  protected readonly lines = computed(() => [{ name: this.view().coin.name, color: 'var(--ks-price)', values: this.view().closes }]);
   protected readonly events = computed(() => {
     const halvings = this.view().halvings.map((day) => ({ index: this.at(day), label: 'Halving' })).filter((e) => e.index > 0 && e.index < this.last());
     return [...halvings, { index: this.today(), label: 'heute' }];

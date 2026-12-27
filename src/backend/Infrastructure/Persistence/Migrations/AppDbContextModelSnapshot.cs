@@ -401,8 +401,8 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                         .HasColumnType("date");
 
                     b.Property<decimal>("Value")
-                        .HasPrecision(28, 8)
-                        .HasColumnType("numeric(28,8)");
+                        .HasPrecision(28, 12)
+                        .HasColumnType("numeric(28,12)");
 
                     b.HasKey("Series", "Day");
 

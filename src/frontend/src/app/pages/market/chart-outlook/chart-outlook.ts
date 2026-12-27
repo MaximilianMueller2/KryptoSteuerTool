@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { ChartApi, ChartStudy, ChartSummary } from '../../../core/api/chart-api';
@@ -8,7 +8,7 @@ import { NEEDED, PATTERNS, TRENDS, VERDICTS, hitRate, patternReading, studyRow, 
 
 const REFRESH_MS = 60_000;
 
-/** Boden oder Top? Der Bitcoin-Chart auf kurzen und langen Zeitebenen, samt der Muster, die gerade laufen. */
+/** Boden oder Top? Der Chart eines Coins auf kurzen und langen Zeitebenen, samt der Muster, die gerade laufen. */
 @Component({
   selector: 'ks-chart-outlook',
   imports: [MatIconModule, RouterLink],
@@ -17,6 +17,9 @@ const REFRESH_MS = 60_000;
 })
 export class ChartOutlook implements OnInit {
   private readonly api = inject(ChartApi);
+
+  /** Steht je Coin fest; die Seite baut den Baustein beim Wechsel neu auf. */
+  readonly symbol = input('BTC');
 
   protected readonly needed = NEEDED;
   protected readonly list = signal<ChartSummary[] | null>(null);
@@ -35,11 +38,11 @@ export class ChartOutlook implements OnInit {
   })));
 
   constructor() {
-    poll(REFRESH_MS, () => this.api.summary('BTC'), (s) => this.list.set(s));
+    poll(REFRESH_MS, () => this.api.summary(this.symbol()), (s) => this.list.set(s));
   }
 
   ngOnInit(): void {
     this.api.study().subscribe({ next: (s) => this.study.set(s), error: () => undefined });
-    this.api.summary('BTC').subscribe({ next: (s) => this.list.set(s), error: () => this.failed.set(true) });
+    this.api.summary(this.symbol()).subscribe({ next: (s) => this.list.set(s), error: () => this.failed.set(true) });
   }
 }

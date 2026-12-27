@@ -15,31 +15,31 @@
     (wheel)="gestures.wheel($event)" (blur)="gestures.hover.set(null)" (keydown)="gestures.key($event)">
     @for (a of areaPaths(); track a.name) { <path class="area" [attr.d]="a.path" [style.fill]="a.color" /> }
     @for (t of yTicks(); track $index) {
-      <line class="grid" [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="t.y" [attr.y2]="t.y" />
-      <text class="tick" [attr.x]="pad.left - 8" [attr.y]="t.y + 4" text-anchor="end">{{ t.label }}</text>
+      <line class="grid" [attr.x1]="pad().left" [attr.x2]="width() - pad().right" [attr.y1]="t.y" [attr.y2]="t.y" />
+      <text class="tick" [attr.x]="pad().left - 8" [attr.y]="t.y + 4" text-anchor="end">{{ t.label }}</text>
     }
-    <line class="axis" [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="bottom()" [attr.y2]="bottom()" />
+    <line class="axis" [attr.x1]="pad().left" [attr.x2]="width() - pad().right" [attr.y1]="bottom()" [attr.y2]="bottom()" />
     @for (t of xTicks(); track $index) { <text class="tick" [attr.x]="t.x" [attr.y]="bottom() + 18" [attr.text-anchor]="t.anchor" data-testid="x-tick">{{ t.label }}</text> }
     @for (e of eventLines(); track $index) {
-      <line class="event" [attr.x1]="e.x" [attr.x2]="e.x" [attr.y1]="pad.top" [attr.y2]="bottom()" />
-      <text class="tick" [attr.x]="e.x" [attr.y]="pad.top - 6" [attr.text-anchor]="e.anchor">{{ e.label }}</text>
+      <line class="event" [attr.x1]="e.x" [attr.x2]="e.x" [attr.y1]="pad().top" [attr.y2]="bottom()" />
+      <text class="tick" [attr.x]="e.x" [attr.y]="pad().top - 6" [attr.text-anchor]="e.anchor">{{ e.label }}</text>
     }
     @for (g of guideLines(); track g.label) {
-      <line class="guide" [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="g.y" [attr.y2]="g.y" />
+      <line class="guide" [attr.x1]="pad().left" [attr.x2]="width() - pad().right" [attr.y1]="g.y" [attr.y2]="g.y" />
     }
     @for (l of linePaths(); track l.name) { <path class="line" [attr.d]="l.path" [style.stroke]="l.color" [style.stroke-width]="l.width" /> }
-    @for (g of guideLines(); track g.label) { <text class="name" [attr.x]="g.end ? width() - pad.right - 6 : pad.left + 6" [attr.text-anchor]="g.end ? 'end' : 'start'" [attr.y]="g.y - 5">{{ g.label }}</text> }
+    @for (g of guideLines(); track g.label) { <text class="name" [attr.x]="g.end ? width() - pad().right - 6 : pad().left + 6" [attr.text-anchor]="g.end ? 'end' : 'start'" [attr.y]="g.y - 5">{{ g.label }}</text> }
     @for (m of markDots(); track $index) {
       <circle class="mark" [class.top]="m.top" [attr.cx]="m.x" [attr.cy]="m.y" r="5" />
       <text class="name" [attr.x]="m.tx" [attr.y]="m.top ? m.y - 10 : m.y + 20" [attr.text-anchor]="m.anchor">{{ m.label }}</text>
     }
-    @if (gestures.selection(); as s) { <rect class="selection" [attr.x]="s.x" [attr.y]="pad.top" [attr.width]="s.width" [attr.height]="bottom() - pad.top" /> }
+    @if (gestures.selection(); as s) { <rect class="selection" [attr.x]="s.x" [attr.y]="pad().top" [attr.width]="s.width" [attr.height]="bottom() - pad().top" /> }
     @if (tip(); as t) {
-      <line class="cross" [attr.x1]="t.x" [attr.x2]="t.x" [attr.y1]="pad.top" [attr.y2]="bottom()" />
+      <line class="cross" [attr.x1]="t.x" [attr.x2]="t.x" [attr.y1]="pad().top" [attr.y2]="bottom()" />
       @for (r of t.rows; track r.name) { <circle class="dot" [attr.cx]="t.x" [attr.cy]="r.y" r="4" [style.fill]="r.color" /> }
     }
   </svg>
-  @if (level(); as l) { <ks-level-line [level]="l" [from]="pad.left" [to]="width() - pad.right" [width]="width()" /> }
+  @if (level(); as l) { <ks-level-line [level]="l" [from]="pad().left" [to]="width() - pad().right" [width]="width()" /> }
   @if (tip(); as t) {
     <div class="tip" role="status" [class.below]="tipBelow()" [style.left.px]="t.flip ? null : t.x + 12" [style.right.px]="t.flip ? width() - t.x + 12 : null">
       <p class="muted">{{ t.title }}</p>

@@ -8,10 +8,10 @@ td { padding: 0; }
 .up { background: color-mix(in srgb, var(--ks-high) var(--fill), var(--mat-sys-surface-container-high)); }
 .down { background: color-mix(in srgb, var(--ks-low) var(--fill), var(--mat-sys-surface-container-high)); }
 .now th { padding: 8px 0; text-align: center; border-block: 1px solid var(--mat-sys-outline-variant); }
-.short { display: none; }
+th .short { display: none; }
 @media (max-width: 600px) {
   .long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .short { display: block; }
+  th .short { display: block; }
   th { font: var(--mat-sys-label-medium); padding-right: 4px; }
   .cell { padding: 10px 1px; font: var(--mat-sys-label-small); letter-spacing: 0; }
 }

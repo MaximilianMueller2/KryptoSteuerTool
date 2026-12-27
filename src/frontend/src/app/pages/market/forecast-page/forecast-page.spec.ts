@@ -19,7 +19,7 @@ describe('ForecastPage', () => {
   });
 
   const show = (view = forecastView()) => {
-    http.expectOne('/api/bitcoin/forecast').flush(view);
+    http.expectOne('/api/forecast/BTC').flush(view);
     fixture.detectChanges();
   };
 
@@ -32,7 +32,7 @@ describe('ForecastPage', () => {
     expect(text()).toContain('läuft gerade');
 
     http.expectOne('/api/bitcoin/refresh').flush({});
-    http.expectOne('/api/bitcoin/forecast').flush(forecastView({ waves: [] }));
+    http.expectOne('/api/forecast/BTC').flush(forecastView({ waves: [] }));
     fixture.detectChanges();
     expect(at('no-wave')).toContain('keine Zählung');
   });
@@ -53,17 +53,41 @@ describe('ForecastPage', () => {
     expect(at('ranges')).toContain('oben600 $');
   });
 
-  it('zeigt Kaufzonen mit der heutigen Rate, tiefe Kurse und die Rückrechnung', () => {
+  it('nennt nur günstige Kurse als Kaufzone, mit Chance, früherem Ergebnis und Abstand', () => {
     show();
-    expect(at('dca-today')).toMatch(/1,5-fache Rate.*140 \$ bis 210 \$/);
-    expect(at('dca-zones')).toMatch(/über 260 \$.*halbe Rate.*61 %.*140 \$ bis 210 \$.*heute.*1,5-fache Rate.*bisher immer.*3 Phasen.*unter 140 \$.*doppelte Rate.*gab es noch nicht/);
-    expect(at('dca-dips')).toMatch(/1 Monat.*190 \$.*−5 %.*170 \$.*150 \$.*3 Monate.*120 \$/);
-    expect(at('dca-record')).toMatch(/63 %.*5 %.*85 %.*12 %/);
+    expect(at('buy-today')).toMatch(/Gerade keine Kaufzone.*200 \$.*10 % tiefer/);
+    expect(at('buy-zones')).toMatch(/170 \$ bis 180 \$.*79 %.*62 % binnen 3 Monaten.*\+103 %.*98 % gestiegen, 4 Phasen.*−13 %.*Hoch\+233 %.*immer gestiegen, 1 Phase.*unter 160 \$.*Best Case.*noch nie lange genug her/);
+    expect(at('buy-tip')).toContain('neben einem Sparplan');
+    expect(at('buy-dips')).toMatch(/1 Monat.*190 \$.*−5 %.*3 Monate.*120 \$/);
+    expect(at('buy-check')).toMatch(/immer höher, im Mittel \+131 % \(2 Phasen\)/);
+    expect(at('buy-waiting')).toMatch(/2 Jahren in 37 %.*−17 %.*4 Jahren in 3 %/);
+  });
+
+  it('nennt keine Kaufzonen, wenn günstige Kurse früher weiter fielen', () => {
+    const view = forecastView();
+    show({ ...view, buy: { ...view.buy!, trust: 'None' } });
+    expect(at('buy-none')).toContain('kein verlässlicher Einstieg');
+    expect(at('buy-zones')).toBeUndefined();
   });
 
   it('lässt die Kaufzonen weg, solange Vorgeschichte fehlt', () => {
-    show(forecastView({ dca: null }));
-    expect(at('dca-today')).toBeUndefined();
+    show(forecastView({ buy: null }));
+    expect(at('buy-today')).toBeUndefined();
+  });
+
+  it('wechselt den Coin, ohne den Bitcoin-Bereich zu laden', () => {
+    show();
+    http.match('/api/bitcoin/refresh');
+    (fixture.componentInstance as unknown as { pick(s: string): void }).pick('ETH');
+    fixture.detectChanges();
+    expect(at('ranges')).toBeUndefined();
+    const view = forecastView({ coin: { symbol: 'ETH', name: 'Ethereum' }, halvings: [], since: '2015-08-08' });
+    http.expectOne('/api/forecast/ETH').flush({ ...view, outlook: { ...view.outlook, models: [view.outlook.models[2]], cycle: null, comparison: null } });
+    fixture.detectChanges();
+    http.expectNone('/api/bitcoin/refresh');
+    http.expectOne('/api/charts/ETH');
+    expect(at('wave-record')).toContain('Seit 2015');
+    expect(at('push')).toBeUndefined();
   });
 
   it('zeigt lange Zeiträume erst auf Wunsch und mit eigener Skala', () => {
@@ -93,25 +117,25 @@ describe('ForecastPage', () => {
   });
 
   it('sagt, wenn sich Zählungen widersprechen', () => {
-    http.expectOne('/api/bitcoin/forecast').flush(forecastView({ waves: [waveOf(), waveOf({ swing: 0.1, up: false })] }));
+    http.expectOne('/api/forecast/BTC').flush(forecastView({ waves: [waveOf(), waveOf({ swing: 0.1, up: false })] }));
     fixture.detectChanges();
     expect(text()).toContain('widersprechen sich');
   });
 
   it('meldet fehlende Kurse und bietet einen neuen Versuch an', () => {
-    http.expectOne('/api/bitcoin/forecast').flush(null, { status: 204, statusText: 'No Content' });
+    http.expectOne('/api/forecast/BTC').flush(null, { status: 204, statusText: 'No Content' });
     http.expectOne('/api/bitcoin/refresh').flush(null, { status: 502, statusText: 'Bad Gateway' });
     fixture.detectChanges();
-    expect(text()).toContain('fehlen die Kurse');
+    expect(text()).toContain('fehlen Kurse aus mehr als vier Jahren');
 
     (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.banner button')!.click();
-    http.expectOne('/api/bitcoin/forecast').flush(forecastView());
+    http.expectOne('/api/forecast/BTC').flush(forecastView());
     fixture.detectChanges();
     expect(at('ranges')).toBeDefined();
   });
 
   it('behält den gespeicherten Stand, wenn neue Kurse nicht erreichbar sind', () => {
-    http.expectOne('/api/bitcoin/forecast').flush(forecastView());
+    http.expectOne('/api/forecast/BTC').flush(forecastView());
     http.expectOne('/api/bitcoin/refresh').flush(null, { status: 502, statusText: 'Bad Gateway' });
     fixture.detectChanges();
     expect(at('ranges')).toBeDefined();

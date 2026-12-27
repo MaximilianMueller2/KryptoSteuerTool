@@ -2,14 +2,17 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { catchError, of, switchMap } from 'rxjs';
+import { MatSelectModule } from '@angular/material/select';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription, catchError, of, switchMap } from 'rxjs';
 import { BitcoinApi } from '../../../core/api/bitcoin-api';
-import { ForecastApi, ForecastView, ModelId } from '../../../core/api/forecast-api';
+import { ForecastApi, ForecastCoin, ForecastView, ModelId } from '../../../core/api/forecast-api';
 import { AiForecast } from '../ai-forecast/ai-forecast';
+import { BuyZones } from '../buy-zones/buy-zones';
 import { ChartOutlook } from '../chart-outlook/chart-outlook';
 import { CycleStages } from '../cycle-stages/cycle-stages';
-import { DcaPlan } from '../dca-plan/dca-plan';
 import { ForecastRecord } from '../forecast-record/forecast-record';
 import { MODELS } from '../forecast-readings';
 import { LevelChances } from '../level-chances/level-chances';
@@ -21,13 +24,20 @@ import { WaveCount } from '../wave-count/wave-count';
 /** Prognose: Hoch und Tief des Zyklus, Kursspannen, Boden- und Top-Zonen, Muster und Elliott-Wellen, jeweils mit der bisherigen Trefferquote; auf Wunsch prüft und korrigiert eine KI die Spannen. */
 @Component({
   selector: 'ks-forecast-page',
-  imports: [AiForecast, ChartOutlook, CycleStages, DcaPlan, ForecastRecord, LevelChances, MarketPush, MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressBarModule, PriceOutlook, PriceRanges, WaveCount],
+  imports: [AiForecast, BuyZones, ChartOutlook, CycleStages, ForecastRecord, LevelChances, MarketPush, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, PriceOutlook, PriceRanges, WaveCount],
   templateUrl: './forecast-page.html',
   styleUrl: './forecast-page.scss',
 })
 export class ForecastPage implements OnInit {
   private readonly forecast = inject(ForecastApi);
   private readonly bitcoin = inject(BitcoinApi);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private request?: Subscription;
+
+  protected readonly coins = signal<ForecastCoin[]>([{ symbol: 'BTC', name: 'Bitcoin' }]);
+  protected readonly symbol = signal(this.route.snapshot.queryParamMap.get('coin')?.toUpperCase() ?? 'BTC');
+  protected readonly name = computed(() => this.coins().find((c) => c.symbol === this.symbol())?.name ?? this.symbol());
 
   protected readonly view = signal<ForecastView | null>(null);
   protected readonly names = MODELS;
@@ -42,21 +52,31 @@ export class ForecastPage implements OnInit {
   protected readonly failed = signal(false);
 
   ngOnInit(): void {
+    this.forecast.coins().subscribe({ next: (c) => this.coins.set(c), error: () => undefined });
     this.load();
   }
 
-  /** Zeigt erst den gespeicherten Stand und rechnet nach, sobald neue Kurse da sind. */
+  protected pick(symbol: string): void {
+    this.symbol.set(symbol);
+    this.view.set(null);
+    this.load();
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { coin: symbol === 'BTC' ? null : symbol }, replaceUrl: true });
+  }
+
+  /** Bitcoin zeigt erst den gespeicherten Stand und rechnet nach, sobald neue Kurse da sind; die übrigen Coins lädt das Backend selbst nach. */
   protected load(): void {
     this.loading.set(true);
     this.failed.set(false);
-    this.forecast.view().pipe(
+    this.request?.unsubscribe();
+    const view = this.forecast.view(this.symbol());
+    this.request = (this.symbol() !== 'BTC' ? view : view.pipe(
       catchError(() => of(null)),
       switchMap((v) => {
         this.view.set(v ?? this.view());
         return this.bitcoin.refresh();
       }),
-      switchMap(() => this.forecast.view()),
-    ).subscribe({
+      switchMap(() => view),
+    )).subscribe({
       next: (v) => {
         this.view.set(v ?? this.view());
         this.loading.set(false);

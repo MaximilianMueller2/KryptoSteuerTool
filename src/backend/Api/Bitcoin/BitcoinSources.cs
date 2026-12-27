@@ -6,18 +6,20 @@ using KryptoSteuer.Application.Charting;
 
 namespace KryptoSteuer.Api.Bitcoin;
 
-/// <summary>Coin Metrics Community (ohne Anmeldung): Tageskurse in USD seit Juli 2010, <c>GET /v4/timeseries/asset-metrics</c>.</summary>
-public sealed class CoinMetricsHistory(HttpClient http) : IMarketSeriesSource
+/// <summary>Coin Metrics Community (ohne Anmeldung): Tageskurse in USD, für Bitcoin seit Juli 2010, <c>GET /v4/timeseries/asset-metrics</c>.</summary>
+public sealed class CoinMetricsHistory(HttpClient http) : IMarketSeriesSource, ICoinCloseSource
 {
     public string Series => MarketSeries.History;
     public string Provider => "Coin Metrics (Community)";
     public string Website => "https://coinmetrics.io/community-network-data/";
     public TimeSpan MaxAge => TimeSpan.FromHours(3);
 
-    public async Task<IReadOnlyList<SeriesPoint>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<SeriesPoint>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken) => GetAsync("btc", lastKnown, cancellationToken);
+
+    public async Task<IReadOnlyList<SeriesPoint>> GetAsync(string symbol, DateOnly? from, CancellationToken cancellationToken)
     {
         var points = new List<SeriesPoint>();
-        var url = "/v4/timeseries/asset-metrics?assets=btc&metrics=PriceUSD&frequency=1d&page_size=10000" + (lastKnown is { } d ? $"&start_time={BitcoinJson.Day(d)}" : "");
+        var url = $"/v4/timeseries/asset-metrics?assets={symbol.ToLowerInvariant()}&metrics=PriceUSD&frequency=1d&page_size=10000" + (from is { } d ? $"&start_time={BitcoinJson.Day(d)}" : "");
         for (string? token = null, next = url; next is not null; next = token is null ? null : $"{url}&next_page_token={Uri.EscapeDataString(token)}")
         {
             using var doc = JsonDocument.Parse(await http.GetStringAsync(next, cancellationToken));
@@ -187,6 +189,7 @@ public static class BitcoinSourceExtensions
 
         static HttpClient Client(IServiceProvider sp, string name) => sp.GetRequiredService<IHttpClientFactory>().CreateClient(name);
         services.AddScoped<IMarketSeriesSource>(sp => new CoinMetricsHistory(Client(sp, "btc-coinmetrics")));
+        services.AddScoped<ICoinCloseSource>(sp => new CoinMetricsHistory(Client(sp, "btc-coinmetrics")));
         services.AddScoped(sp => new BinanceBitcoin(Client(sp, "btc-binance"), sp.GetRequiredService<TimeProvider>()));
         services.AddScoped<IMarketSeriesSource>(sp => sp.GetRequiredService<BinanceBitcoin>());
         services.AddScoped<IBitcoinTicker>(sp => sp.GetRequiredService<BinanceBitcoin>());
