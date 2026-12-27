@@ -142,7 +142,9 @@ public sealed class MarketService(
 
     public async Task<MarketView> GetAsync(CancellationToken cancellationToken)
     {
-        if (state.View(clock.GetUtcNow()) is { } cached) return cached with { Refreshing = refresher.Running };
+        // Endet der Abruf, während hier gerechnet wird, fehlen der Ansicht noch Werte; dann soll die Seite erneut fragen.
+        var running = refresher.Running;
+        if (state.View(clock.GetUtcNow()) is { } cached) return cached with { Refreshing = running || refresher.Running };
         var version = state.Version;
         var series = new Dictionary<string, IReadOnlyList<SeriesPoint>>();
         foreach (var id in sources.SelectMany(s => s.Series).Append(MarketIds.Treasuries).Append(MarketSeries.FearGreed).Append(MarketSeries.FedRate))
@@ -159,7 +161,7 @@ public sealed class MarketService(
         shown["btc-usd"] = ViewOf([.. btc.Closes.Select((c, i) => new SeriesPoint(data.Start.AddDays(i), Math.Round((decimal)c, 2)))]);
         shown["nasdaq-correlation"] = ViewOf(Correlation(data));
         var view = new MarketView(Start, shown, MarketSignals.Build(data), MarketSignals.Phase(series[MarketIds.Leading]), state.Treasuries, state.News,
-            [.. sources.Select(s => Status(s.Id, s.Provider, s.Website)), Status(NewsId, news.Provider, news.Website), Status(MarketIds.Treasuries, treasuries.Provider, treasuries.Website)], refresher.Running,
+            [.. sources.Select(s => Status(s.Id, s.Provider, s.Website)), Status(NewsId, news.Provider, news.Website), Status(MarketIds.Treasuries, treasuries.Provider, treasuries.Website)], running || refresher.Running,
             HolderClasses.Build(series), btc.Extremes, btc.Halvings);
         state.Keep(view, version, clock.GetUtcNow());
         return view;
@@ -169,6 +171,7 @@ public sealed class MarketService(
     public async Task<ReturnsView> GetReturnsAsync(CancellationToken cancellationToken)
     {
         if (sources.Where(s => s.Series.Any(id => MonthlyReturns.Assets.Any(a => a.Id == id))).Any(s => IsDue(s.Id, s.MaxAge))) _ = refresher.Start();
+        var running = refresher.Running;
         var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
         var btc = await bitcoin.GetAsync(cancellationToken);
         var tables = new List<ReturnTable>();
@@ -177,7 +180,7 @@ public sealed class MarketService(
         foreach (var (id, name) in MonthlyReturns.Assets)
             if (sources.FirstOrDefault(s => s.Series.Contains(id)) is { } source && MonthlyReturns.Calculate(await store.LoadAsync(id, cancellationToken), today) is { Count: > 0 } months)
                 tables.Add(new(id, name, source.Provider, source.Website, months));
-        return new(tables, refresher.Running);
+        return new(tables, running || refresher.Running);
     }
 
     /// <summary>Fragt alle fälligen Quellen ab und speichert jede Antwort sofort. Eine gestörte Quelle hält die anderen nicht auf.</summary>
