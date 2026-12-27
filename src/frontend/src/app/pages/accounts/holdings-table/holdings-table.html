@@ -1,28 +1,42 @@
 <h2 class="section" i18n="@@holdings.title">Dein Bestand heute</h2>
-<p class="muted" i18n="@@holdings.lead">So viel besitzt du laut deinen Buchungen. Nach einem Jahr Haltedauer ist ein Verkauf steuerfrei.</p>
-@if (hasPrices()) {
-  <p class="muted small" data-testid="price-note" i18n="@@holdings.priceNote">„Wert heute“ ist ein Richtwert zum aktuellen Kurs großer Börsen. Für die Steuer verwendet die App ihn nicht.</p>
-}
-<section class="panel table-wrap holdings">
-  <table class="data" data-testid="holdings">
-    <thead>
-      <tr>
-        <th i18n="@@t.asset">Coin</th><th class="num" i18n="@@t.qty">Menge</th><th class="num" i18n="@@t.costBasis">Gekauft für</th>
-        @if (hasPrices()) { <th class="num" i18n="@@t.valueNow">Wert heute</th> }
-        <th i18n="@@t.freeFrom">Steuerfrei verkaufbar</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (h of holdings(); track $index) {
-        <tr>
-          <td><strong>{{ h.asset }}</strong><br /><span class="muted small">{{ h.account }}</span></td><td class="num" data-label="Menge">{{ h.quantity | number: '1.0-8' }}</td>
-          <td class="num" data-label="Gekauft für">{{ h.costEur | number: '1.2-2' }} €</td>
-          @if (hasPrices()) {
-            <td class="num" data-label="Wert heute" data-testid="value-now">@if (valueOf(h); as v) { {{ v | number: '1.2-2' }} € } @else { <span class="muted" i18n="@@holdings.noPrice">kein Kurs</span> }</td>
+<section class="panel holdings" data-testid="holdings">
+  @for (g of groups(); track g.asset) {
+    <details [class.single]="g.parts.length === 1">
+      <summary [attr.data-testid]="'holding-' + g.asset">
+        <span class="coin"><strong>{{ g.asset }}</strong><span class="muted small">{{ g.quantity | number: '1.0-8' }} · {{ g.parts.length === 1 ? g.parts[0].account : g.parts.length + ' Konten' }}</span></span>
+        <span class="free">
+          @if (g.open) {
+            <span class="todo" data-testid="holding-open"><mat-icon>help</mat-icon><ng-container i18n="@@holdings.open">Noch Punkte offen, Menge kann falsch sein</ng-container></span>
+          } @else {
+            <span class="meter" role="img" [attr.aria-label]="(g.freePercent | number: '1.0-0') + ' % steuerfrei verkaufbar'"><span [style.width.%]="g.freePercent"></span></span>
+            <span class="small">@if (g.freePercent > 0 && g.freePercent < 100) { {{ g.freePercent | number: '1.0-0' }} % steuerfrei, }{{ g.freeText }}</span>
           }
-          <td class="free" data-label="Steuerfrei verkaufbar">{{ freeText(h) }}</td>
-        </tr>
-      }
-    </tbody>
-  </table>
+        </span>
+        <span class="money">
+          @if (hasPrices()) {
+            <strong data-testid="value-now">@if (g.valueEur !== null) { {{ g.valueEur | number: '1.2-2' }} € } @else { <span class="muted" i18n="@@holdings.noPrice">kein Kurs</span> }</strong>
+          }
+          <span class="muted small"><ng-container i18n="@@holdings.boughtFor">gekauft für</ng-container>&ngsp;{{ g.costEur | number: '1.2-2' }} €</span>
+        </span>
+        <mat-icon class="open">expand_more</mat-icon>
+      </summary>
+      <table class="data">
+        <tbody>
+          @for (h of g.parts; track h.accountId) {
+            <tr><td>{{ h.account }}</td><td class="num">{{ h.quantity | number: '1.0-8' }}</td><td class="num">{{ h.costEur | number: '1.2-2' }} €</td><td>{{ freeText(h) }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </details>
+  }
 </section>
+@if (anyOpen()) {
+  <a matButton routerLink="/meldung/neu" data-testid="holdings-fix"><ng-container i18n="@@holdings.fix">Offene Punkte klären</ng-container> <mat-icon iconPositionEnd>arrow_forward</mat-icon></a>
+}
+<details class="more">
+  <summary i18n="@@holdings.how">Was heißt das?</summary>
+  <p class="muted small" i18n="@@holdings.lead">So viel besitzt du laut deinen Buchungen. Nach einem Jahr Haltedauer ist ein Verkauf steuerfrei; der grüne Balken zeigt, welcher Teil das schon ist. Gerechnet wird je Konto: Was du dort zuerst gekauft hast, gilt als zuerst verkauft.</p>
+  @if (hasPrices()) {
+    <p class="muted small" data-testid="price-note" i18n="@@holdings.priceNote">Der Wert ist ein Richtwert zum aktuellen Kurs großer Börsen. Für die Steuer verwendet die App ihn nicht.</p>
+  }
+</details>

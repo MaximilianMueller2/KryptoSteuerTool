@@ -1,4 +1,4 @@
-:host { display: block; margin: 8px 0 12px; }
+:host { display: block; margin: 0 0 8px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
 .chips li { display: flex; align-items: center; padding-left: 12px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; font: var(--mat-sys-label-large); }
 .chips li.plain { padding: 0; border: 0; }

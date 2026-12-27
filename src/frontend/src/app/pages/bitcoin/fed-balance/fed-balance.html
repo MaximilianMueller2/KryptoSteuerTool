@@ -3,7 +3,7 @@
   <ks-time-chart label="Bitcoin-Kurs in den Phasen der Bilanz der US-Notenbank" [lines]="price()" [bands]="bands()" [start]="view().start" [days]="days" [(choice)]="choice" [log]="true" [height]="320" [axisFormat]="axis" />
   <h3 i18n="@@fedb.balance">Bilanzsumme der US-Notenbank</h3>
   <ks-time-chart label="Bilanzsumme der US-Notenbank in Dollar" [lines]="balance()" [start]="view().start" [days]="days" [(choice)]="choice" [follows]="true" [height]="180" [format]="axis" />
-  <div class="table-wrap">
+  <details class="more"><summary i18n="@@fedb.all">Alle Phasen und was Bitcoin darin tat</summary><div class="table-wrap">
     <table class="data narrow" data-testid="fed-phases">
       <thead><tr><th i18n="@@fedb.phase">Phase</th><th i18n="@@fedb.span">Zeitraum</th><th class="num">Bitcoin</th></tr></thead>
       <tbody>
@@ -12,5 +12,5 @@
         }
       </tbody>
     </table>
-  </div>
+  </div></details>
 </ks-chart-card>

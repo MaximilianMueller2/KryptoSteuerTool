@@ -1,21 +1,22 @@
 :host { display: block; }
-.ledger { margin-top: 12px; padding: 12px 16px; border-radius: 12px; background: var(--mat-sys-surface-container); border-left: 4px solid var(--mat-sys-outline-variant); }
-.ledger.state-Complete { border-left-color: #43a047; }
-.ledger.state-Warning { border-left-color: #f9a825; }
-.ledger.state-Gap { border-left-color: var(--mat-sys-error); }
-.head { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
-.head .grow { flex: 1 1 200px; }
-mat-icon.state { flex: none; margin-top: 2px; }
+.ledger { margin-top: 16px; }
+.headline { display: flex; gap: 8px; align-items: center; margin: 0; font: var(--mat-sys-body-large); }
+mat-icon.state { flex: none; }
 .state-Complete mat-icon.state { color: var(--ks-ok); }
 .state-Warning mat-icon.state { color: var(--ks-warn); }
 .state-Gap mat-icon.state { color: var(--mat-sys-error); }
 .state-Empty mat-icon.state { color: var(--mat-sys-on-surface-variant); }
-.headline { margin: 0; font: var(--mat-sys-body-large); }
-.meta, .updated { margin: 4px 0 0; font: var(--mat-sys-body-small); }
-.updated { color: var(--mat-sys-on-surface-variant); }
+// Zeitstrahl: grün belegt, rot fehlt, grau seit der letzten Datei noch nichts geladen.
+.bar { display: flex; gap: 2px; margin-top: 10px; height: 10px; }
+.bar span { flex: 0 1 auto; min-width: 3px; border-radius: 3px; }
+.bar .covered { background: var(--ks-ok); }
+.bar .gap { background: var(--mat-sys-error); }
+.bar .open { background: var(--mat-sys-surface-container-highest); }
+.ends { display: flex; justify-content: space-between; margin: 4px 0 0; }
 .banner { margin: 8px 0 0; }
-.toggle { margin-top: 4px; }
-.sources { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; font: var(--mat-sys-body-small); }
+.meta { margin: 0 0 4px; font: var(--mat-sys-body-medium); }
+.more { margin-top: 8px; }
+.sources { list-style: none; margin: 8px 0 4px; padding: 0; display: grid; gap: 6px; font: var(--mat-sys-body-small); }
 .sources li { display: flex; gap: 8px; align-items: flex-start; }
 .sources mat-icon { font-size: 18px; width: 18px; height: 18px; flex: none; color: var(--mat-sys-primary); }
 .file { overflow-wrap: anywhere; }

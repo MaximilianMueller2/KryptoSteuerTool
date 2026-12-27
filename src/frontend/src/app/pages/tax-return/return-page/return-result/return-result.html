@@ -13,7 +13,13 @@
 }
 
 @if (v.estimate; as e) {
-  <h2 i18n="@@return.calc">So setzt sich die Schätzung zusammen</h2>
+  <h2 i18n="@@return.calc">Gezahlt und fällig</h2>
+  <div class="bars" data-testid="bars">
+    <span i18n="@@return.barPaid">Schon gezahlt</span><span class="bar"><span class="paid" [style.width.%]="share(e.withheld)"></span></span><strong>{{ e.withheld | number: '1.0-0' }} €</strong>
+    <span i18n="@@return.barDue">Steuer fürs Jahr</span><span class="bar"><span class="due" [style.width.%]="share(due())"></span></span><strong>{{ due() | number: '1.0-0' }} €</strong>
+  </div>
+  <details class="more">
+  <summary i18n="@@return.calcDetails">So gerechnet</summary>
   <table class="data" data-testid="breakdown">
     <tbody>
       <tr><td i18n="@@return.withheld">Schon gezahlte Steuern</td><td class="num">{{ e.withheld | number: '1.2-2' }} €</td></tr>
@@ -25,6 +31,7 @@
     </tbody>
   </table>
   <p class="muted small">{{ v.estimateNote }}</p>
+  </details>
 }
 
 @if (v.benefits.length) {

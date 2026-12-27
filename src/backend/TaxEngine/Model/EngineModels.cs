@@ -132,4 +132,7 @@ public sealed record TaxEngineResult(
     IReadOnlyDictionary<(Guid AccountId, Guid AssetId), decimal> Holdings)
 {
     public IReadOnlyList<OpeningRecord> Openings { get; init; } = [];
+
+    /// <summary>Coins, deren Berechnung an einer offenen Stelle stehen blieb: Bestand und Kosten sind nur bis dahin richtig.</summary>
+    public IReadOnlySet<Guid> BlockedAssets { get; init; } = new HashSet<Guid>();
 }

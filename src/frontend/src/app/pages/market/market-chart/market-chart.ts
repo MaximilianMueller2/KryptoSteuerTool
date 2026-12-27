@@ -1,4 +1,5 @@
 import { Component, computed, input } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
 import { MarketView } from '../../../core/api/market-api';
 import { daysBetween } from '../../../core/charts/scales';
 import { TimeChart } from '../../../core/charts/time-chart/time-chart';
@@ -8,7 +9,7 @@ import { ChartDef, recessions } from '../market-charts';
 /** Ein Schaubild des Markt-Bereichs nach seiner Beschreibung in `market-charts.ts`. */
 @Component({
   selector: 'ks-market-chart',
-  imports: [ChartCard, TimeChart],
+  imports: [ChartCard, MatIconModule, TimeChart],
   templateUrl: './market-chart.html',
   styleUrl: './market-chart.scss',
 })

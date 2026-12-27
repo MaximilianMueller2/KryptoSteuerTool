@@ -4,7 +4,8 @@
   background: color-mix(in srgb, #2e7d32 30%, var(--mat-sys-surface-container));
 }
 .result.pay { background: color-mix(in srgb, #f9a825 26%, var(--mat-sys-surface-container)); }
-.result.none { background: var(--mat-sys-surface-container-high); }
+// Ohne Betrag gibt es nichts im Blick zu behalten, der lange Hinweis würde auf dem Handy nur verdecken.
+.result.none { position: static; background: var(--mat-sys-surface-container-high); }
 .result div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
 .result strong { font: var(--mat-sys-headline-small); font-variant-numeric: tabular-nums; }
 .state { font: var(--mat-sys-body-small); white-space: nowrap; }

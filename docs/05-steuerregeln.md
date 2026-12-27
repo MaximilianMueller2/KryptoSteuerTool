@@ -179,3 +179,8 @@ Bitget gibt online nur 24 Monate heraus, Älteres nur über ein Support-Ticket (
 - EUR-Kurse sind Eingabe der Engine. Buchungen aus Trade Republic tragen ihren EUR-Betrag selbst.
 - Wertpapiere (Aktien, ETFs, Derivate) werden von der Krypto-Engine bewusst ignoriert (P20).
 - Schenkungen/Erbschaften von Krypto, Wrapping-Ausnahmen je Paar, Claiming-Bewertung, Kirchensteuer: nicht umgesetzt.
+
+## Anzeige „Dein Bestand heute“
+
+`HoldingsReport` fasst die offenen Lots je Konto und Coin zusammen: Menge, Kaufkosten, `TaxFreeQuantity` (heute ohne Haltefrist verkaufbar) und `AllTaxFreeFrom` (ab dann alles). Stichtag ist der heutige Tag in `Europe/Berlin`.
+Bricht die Berechnung bei einem Coin ab, z. B. wegen eines fehlenden Kurses, fehlen spätere Verkäufe in seinen Lots. Die Engine nennt solche Coins in `TaxEngineResult.BlockedAssets`; der Bestand trägt dann `Open`, und die Oberfläche sagt, dass die Menge falsch sein kann.

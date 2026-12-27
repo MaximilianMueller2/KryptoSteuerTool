@@ -5,8 +5,8 @@ import { formatPercent, formatUsd, formatUsdShort } from '../../../core/charts/s
 import { ChartCard } from '../chart-card/chart-card';
 import { liquidationReading } from '../bitcoin-readings';
 
-/** Gezeigter Abstand zum Kurs; weiter weg liegt bei üblichen Hebeln fast nichts. */
-const REACH = 0.15;
+/** Gezeigter Abstand zum Kurs in Prozent; weiter weg liegt bei üblichen Hebeln fast nichts. */
+const REACH = 15;
 
 /** Geschätzte Schwellen stehen gerundet da, damit sie nicht genauer wirken, als sie sind. */
 const about = (price: number): string => formatUsd(price >= 1000 ? Math.round(price / 10) * 10 : price);
@@ -25,19 +25,31 @@ export class LiquidationMap implements OnInit {
 
   protected readonly reading = computed(() => (this.data() ? liquidationReading(this.data()!) : ''));
   protected readonly price = computed(() => formatUsd(this.data()?.price ?? 0));
-  /** Von hohen zu niedrigen Kursen, wie auf einer Kursachse. */
-  protected readonly rows = computed(() => {
+  private readonly near = computed(() => {
     const d = this.data();
-    if (!d) return { above: [], below: [] };
-    const near = d.levels.filter((l) => Math.abs((l.from + l.to) / 2 / d.price - 1) <= REACH);
-    const max = Math.max(1, ...near.map((l) => Math.max(l.longUsd, l.shortUsd)));
-    const side = (key: 'longUsd' | 'shortUsd') => near.filter((l) => l[key] > 0).sort((a, b) => b.from - a.from).map((l) => {
-      const middle = (l.from + l.to) / 2;
-      const away = (middle / d.price - 1) * 100;
-      return { price: about(middle), away: `${away > 0 ? '+' : '−'}${formatPercent(Math.abs(away))}`, usd: formatUsdShort(l[key]), width: (l[key] / max) * 100 };
-    });
-    return { above: side('shortUsd'), below: side('longUsd') };
+    return d ? d.levels.map((l) => ({ ...l, away: ((l.from + l.to) / 2 / d.price - 1) * 100 })).filter((l) => Math.abs(l.away) <= REACH).sort((a, b) => b.from - a.from) : [];
   });
+  /** Zusammengefasst in Schritten von einem Prozent, von hohen zu niedrigen Kursen wie auf einer Kursachse. Fett: die größten je Seite. */
+  protected readonly steps = computed(() => {
+    const sums = { above: new Map<number, number>(), below: new Map<number, number>() };
+    for (const l of this.near()) {
+      const step = Math.min(REACH - 1, Math.floor(Math.abs(l.away)));
+      if (l.shortUsd > 0) sums.above.set(step, (sums.above.get(step) ?? 0) + l.shortUsd);
+      if (l.longUsd > 0) sums.below.set(step, (sums.below.get(step) ?? 0) + l.longUsd);
+    }
+    const max = Math.max(1, ...sums.above.values(), ...sums.below.values());
+    const side = (values: Map<number, number>, sign: 1 | -1) => {
+      const third = [...values.values()].sort((a, b) => b - a)[Math.min(2, values.size - 1)] ?? 0;
+      return [...values].sort(([a], [b]) => (b - a) * sign).map(([step, usd]) => ({
+        price: about(this.data()!.price * (1 + (sign * (step + 0.5)) / 100)), away: `${sign > 0 ? '+' : '−'}${step}–${step + 1} %`, usd: formatUsdShort(usd), width: (usd / max) * 100, top: usd >= third,
+      }));
+    };
+    return { above: side(sums.above, 1), below: side(sums.below, -1) };
+  });
+  /** Jede geschätzte Stufe einzeln. */
+  protected readonly rows = computed(() => this.near().flatMap((l) => ([['short', l.shortUsd], ['long', l.longUsd]] as const).filter(([, usd]) => usd > 0).map(([side, usd]) => ({
+    key: side + l.from, price: about((l.from + l.to) / 2), away: `${l.away > 0 ? '+' : '−'}${formatPercent(Math.abs(l.away))}`, usd: formatUsdShort(usd),
+  }))));
 
   ngOnInit(): void {
     this.load();

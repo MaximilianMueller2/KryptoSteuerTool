@@ -1,5 +1,11 @@
 h2:first-child { margin-top: 0; }
 .data td { white-space: normal; }
+.bars { display: grid; grid-template-columns: auto 1fr auto; gap: 10px 16px; align-items: center; font-variant-numeric: tabular-nums; }
+.bars strong { text-align: right; }
+.bar { height: 16px; border-radius: 4px; background: var(--mat-sys-surface-container-highest); }
+.bar span { display: block; height: 100%; border-radius: 4px; }
+.bar .paid { background: var(--ks-c1); }
+.bar .due { background: var(--ks-c2); }
 .sum td { font-weight: 700; border-bottom: 0; }
 .benefits { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .benefits li { display: flex; gap: 12px; align-items: flex-start; }

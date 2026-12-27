@@ -1,4 +1,6 @@
 import { AfterViewInit, Component, DestroyRef, ElementRef, computed, effect, inject, input, model, output, signal, viewChild } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { ChartNavigator } from '../chart-navigator/chart-navigator';
 import { LevelLine, levelTag } from '../level-line/level-line';
 import { addDays, dateTicks, formatDay, formatNumber, formatUsd, linearTicks, logTicks, thin, valueAtPixel } from '../scales';
@@ -48,7 +50,7 @@ export type Choice = { days: number | null } | { span: Span };
  */
 @Component({
   selector: 'ks-time-chart',
-  imports: [ChartNavigator, LevelLine, SpanPicker],
+  imports: [ChartNavigator, LevelLine, MatButtonModule, MatIconModule, SpanPicker],
   templateUrl: './time-chart.html',
   styleUrl: './time-chart.scss',
 })
@@ -202,6 +204,23 @@ export class TimeChart implements AfterViewInit {
   /** Die erste Linie ist die wichtigste und liegt deshalb oben. */
   protected readonly linePaths = computed(() =>
     this.shownLines().filter((l) => !this.candles() || l !== this.lines()[0]).map((l) => ({ ...l, width: l.width ?? 2, path: this.linePath(l.values, !!l.step) })).reverse());
+
+  /** Steht eine Linie allein, füllt ein Verlauf die Fläche darunter; über eine Lücke hinweg nicht. */
+  protected readonly fill = computed(() => {
+    const [only, second] = this.shownLines();
+    if (!only || second || this.lines().length > 1 || this.areas().length || this.bands().length || this.boxes().length || this.candles()) return null;
+    const [path, days] = [this.linePath(only.values, !!only.step), thin(only.values, this.from(), this.to(), this.plotWidth())];
+    return days.length > 1 && path.lastIndexOf('M') === 0 ? { color: only.color, path: `${path}V${this.bottom()}H${this.x(days[0]).toFixed(1)}Z` } : null;
+  });
+  /** Letzter Wert der wichtigsten Linie, damit man den heutigen Stand sofort sieht. */
+  protected readonly end = computed(() => {
+    const main = this.lines()[0];
+    if (!main || this.candles() || this.hidden().has(main.name)) return null;
+    let i = main.values.length - 1;
+    while (i > 0 && (main.values[i] === null || main.values[i] === undefined)) i--;
+    const value = main.values[i];
+    return value === null || value === undefined || !this.shown(i) || (this.log() && value <= 0) ? null : { x: this.x(i), y: this.y(value), color: main.color };
+  });
 
   protected readonly areaPaths = computed(() =>
     this.shownAreas().map((a) => {

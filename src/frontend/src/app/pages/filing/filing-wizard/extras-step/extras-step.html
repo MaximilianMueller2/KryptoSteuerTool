@@ -5,6 +5,34 @@
     <input matInput name="taxpayer" autocomplete="name" [ngModel]="draft.taxpayerName()" (ngModelChange)="draft.taxpayerName.set($event)" data-testid="name" />
     <mat-hint i18n="@@extrasStep.nameHint">Steht auf dem Deckblatt für das Finanzamt.</mat-hint>
   </mat-form-field>
+</div>
+
+@if (accounts().length) {
+  <section class="ids">
+    <h2 i18n="@@extrasStep.idsTitle">Welche Konten gehören dir?</h2>
+    <p class="muted" data-testid="identifier-missing" i18n="@@extrasStep.idsLead">Mit Kundennummer oder Wallet-Adresse kann das Finanzamt diese Konten dir zuordnen.</p>
+    @if (error(); as e) {
+      <div class="banner error" role="alert" data-testid="identifier-error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
+    }
+    <div class="fields">
+      @for (a of accounts(); track a.id) {
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>{{ a.name }}</mat-label>
+          <input matInput [name]="'id-' + a.id" [ngModel]="a.identifier ?? ''" #field (blur)="saveIdentifier(a, field.value)"
+            [attr.data-testid]="'identifier-' + a.name" />
+          <mat-hint>{{ identifierLabel(a) }}</mat-hint>
+          @if (saved().includes(a.id)) {
+            <mat-icon matSuffix class="ok" [attr.data-testid]="'identifier-saved-' + a.name">check_circle</mat-icon>
+          }
+        </mat-form-field>
+      }
+    </div>
+  </section>
+}
+
+<details class="more" [open]="opened()" data-testid="extras-rare">
+  <summary i18n="@@extrasStep.rare">Verluste aus Vorjahren, andere Verkäufe, Kosten</summary>
+<div class="fields">
   <mat-form-field subscriptSizing="dynamic">
     <mat-label i18n="@@extrasStep.loss">Krypto-Verluste aus Vorjahren (€)</mat-label>
     <input matInput type="number" min="0" step="0.01" name="loss" [ngModel]="draft.lossCarry()" (ngModelChange)="editLoss($event)" data-testid="loss" />
@@ -65,26 +93,4 @@
     </mat-checkbox>
   }
 </div>
-
-@if (accounts().length) {
-  <section class="ids">
-    <h2 i18n="@@extrasStep.idsTitle">Welche Konten gehören dir?</h2>
-    <p class="muted" data-testid="identifier-missing" i18n="@@extrasStep.idsLead">Mit Kundennummer oder Wallet-Adresse kann das Finanzamt diese Konten dir zuordnen.</p>
-    @if (error(); as e) {
-      <div class="banner error" role="alert" data-testid="identifier-error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
-    }
-    <div class="fields">
-      @for (a of accounts(); track a.id) {
-        <mat-form-field subscriptSizing="dynamic">
-          <mat-label>{{ a.name }}</mat-label>
-          <input matInput [name]="'id-' + a.id" [ngModel]="a.identifier ?? ''" #field (blur)="saveIdentifier(a, field.value)"
-            [attr.data-testid]="'identifier-' + a.name" />
-          <mat-hint>{{ identifierLabel(a) }}</mat-hint>
-          @if (saved().includes(a.id)) {
-            <mat-icon matSuffix class="ok" [attr.data-testid]="'identifier-saved-' + a.name">check_circle</mat-icon>
-          }
-        </mat-form-field>
-      }
-    </div>
-  </section>
-}
+</details>

@@ -1,0 +1,4 @@
+<ks-chart-card heading="2-Year MA Multiplier" i18n-heading="@@btc.multiplier" [reading]="reading()" [overlay]="overlay()" i18n-help="@@btc.multiplierHelp"
+  help="Verglichen wird der Kurs mit seinem Durchschnitt der letzten zwei Jahre (2-Year MA). Unter der unteren Linie lagen frühere Tiefs, über der oberen (dem Fünffachen) die Hochs bis 2017. Die Ausschläge werden mit jedem Zyklus kleiner: 2021 und danach wurde die obere Linie nicht mehr deutlich überschritten.">
+  <ks-time-chart label="Bitcoin-Kurs mit 2-Year MA und dessen Fünffachem" [lines]="lines()" [start]="view().start" [days]="days" [log]="true" [height]="340" [axisFormat]="axis" />
+</ks-chart-card>

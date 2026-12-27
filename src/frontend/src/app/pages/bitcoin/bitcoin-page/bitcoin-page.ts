@@ -18,18 +18,21 @@ import { CycleComparison } from '../cycle-comparison/cycle-comparison';
 import { CycleSpiral } from '../cycle-spiral/cycle-spiral';
 import { FearGreed } from '../fear-greed/fear-greed';
 import { FedRate } from '../fed-rate/fed-rate';
+import { IndicatorOverview } from '../indicator-overview/indicator-overview';
 import { KeyFigures } from '../key-figures/key-figures';
 import { LiquidationMap } from '../liquidation-map/liquidation-map';
 import { RainbowChart } from '../rainbow-chart/rainbow-chart';
 import { TrendCharts } from '../trend-charts/trend-charts';
+import { YearMultiplier } from '../year-multiplier/year-multiplier';
 
 /** So oft lädt die geöffnete Seite alle Schaubilder nach. */
 const REFRESH_MS = 60_000;
 /** Abstand der Kursabfragen. */
 const PRICE_MS = 2_000;
 
-/** Vom großen Bild zu den kurzfristigen Bewegungen. */
+/** Erst alles auf einen Blick, dann vom großen Bild zu den kurzfristigen Bewegungen. */
 const VIEWS: PageView[] = [
+  { id: 'ueberblick', label: 'Überblick' },
   { id: 'zyklus', label: 'Cycle', question: 'Wo steht Bitcoin in seinem Vierjahreszyklus, und wie liefen die früheren?' },
   { id: 'bewertung', label: 'Valuation', question: 'Ist Bitcoin gemessen an seiner Geschichte teuer oder günstig?' },
   { id: 'trend', label: 'Trend', question: 'Zeigt die Richtung nach oben oder unten, und dreht sie gerade?' },
@@ -41,7 +44,7 @@ const VIEWS: PageView[] = [
 /** Bitcoin-Bereich: erst der gespeicherte Stand, dann frische Marktdaten. Der Kurs läuft im Sekundentakt, alles Übrige jede Minute. */
 @Component({
   selector: 'ks-bitcoin-page',
-  imports: [FredAccess, BalancedPrice, FedBalance, HikeRoi, MonthlyReturns, MovingAverages, ChartAnalysis, CycleComparison, CycleSpiral, FearGreed, FedRate, KeyFigures, LiquidationMap, MatButtonModule, MatIconModule, NextPage, RainbowChart, TrendCharts, ViewTabs],
+  imports: [FredAccess, BalancedPrice, FedBalance, HikeRoi, MonthlyReturns, MovingAverages, ChartAnalysis, CycleComparison, CycleSpiral, FearGreed, FedRate, IndicatorOverview, KeyFigures, LiquidationMap, MatButtonModule, MatIconModule, NextPage, RainbowChart, TrendCharts, ViewTabs, YearMultiplier],
   templateUrl: './bitcoin-page.html',
 })
 export class BitcoinPage implements OnInit {
@@ -56,12 +59,15 @@ export class BitcoinPage implements OnInit {
     return v && price && (!v.price || price.atUtc > v.price.atUtc) ? { ...v, price } : v;
   });
   protected readonly views = VIEWS;
+  protected readonly topics = VIEWS.slice(1);
   protected readonly current = currentView(() => VIEWS);
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
   protected readonly ready = computed(() => !!this.view()?.start);
   protected readonly hasBalanced = computed(() => !!this.view()?.lines.balanced.some((v) => v !== null));
   /** Quellen, die beim letzten Abruf nicht geantwortet haben. FRED hat einen eigenen Hinweis. */
+  /** Jede Quelle einmal, auch wenn sie mehrere Reihen liefert. */
+  protected readonly priceSources = computed(() => [...new Map((this.view()?.sources ?? []).filter((s) => s.id.startsWith('btc')).map((s) => [s.provider, s])).values()]);
   protected readonly broken = computed(() => [...new Set((this.view()?.sources ?? []).filter((s) => s.error && s.provider !== FRED).map((s) => s.provider))]);
 
   constructor() {

@@ -140,7 +140,8 @@ public sealed class AiEndpointTests : IAsyncLifetime
 
     private async Task<JsonElement> Finished()
     {
-        for (var i = 0; i < 100; i++)
+        // Die erste Analyse rechnet vorher die ganze Prognose; auf einem ausgelasteten Rechner dauert das länger als zehn Sekunden.
+        for (var i = 0; i < 600; i++)
         {
             var view = await View();
             if (!view.GetProperty("running").GetBoolean()) return view;

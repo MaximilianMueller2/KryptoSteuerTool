@@ -2,7 +2,7 @@
   help="Alle Zyklen starten beim gewählten Ereignis am Tag 0 mit dem Wert 1. Die Höhe zeigt das Vielfache seitdem. So lässt sich vergleichen, wo der laufende Zyklus im Verhältnis zu den früheren steht. Spätere Zyklen fielen bisher schwächer aus. Beim Halving halbiert sich etwa alle vier Jahre die Zahl neu entstehender Bitcoin.">
   <ks-cycle-overlay [overlay]="overlay()" [height]="340" />
   @if (rows().length > 0) {
-    <div class="table-wrap">
+    <details class="more"><summary i18n="@@btc.cycleTable">Dauer und Rückgang je Zyklus</summary><div class="table-wrap">
       <table class="data" data-testid="cycle-table">
         <thead><tr>
           <th i18n="@@btc.colTop">Cycle Top</th><th class="num" i18n="@@btc.colHalving">Days after Halving</th><th class="num" i18n="@@btc.colLow">Days to Low</th><th class="num" i18n="@@btc.colDrop">Drawdown</th>
@@ -14,6 +14,6 @@
           }
         </tbody>
       </table>
-    </div>
+    </div></details>
   }
 </ks-chart-card>
