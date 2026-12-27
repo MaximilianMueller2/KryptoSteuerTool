@@ -1,0 +1,21 @@
+@if (view(); as v) {
+  @if (v.refreshing) {
+    <div class="loading" role="status"><mat-progress-bar mode="indeterminate" /><p class="muted small" i18n="@@market.loading">Marktdaten werden geladen. Beim ersten Mal kommen viele Jahre zusammen, das dauert etwa eine Minute.</p></div>
+  } @else {
+    <ks-fred-access [sources]="v.sources" (changed)="retry.emit()" />
+    @if (broken().length > 0) {
+      <div class="banner warn" role="status" data-testid="market-broken">
+        <mat-icon>cloud_off</mat-icon>
+        <span class="grow"><ng-container i18n="@@btc.broken">Gerade nicht erreichbar:</ng-container>&ngsp;{{ broken().join(', ') }}.&ngsp;<ng-container i18n="@@btc.stale">Du siehst dort den letzten gespeicherten Stand.</ng-container></span>
+        <button matButton (click)="retry.emit()" i18n="@@app.retry">Erneut versuchen</button>
+      </div>
+    }
+    @if (empty()) {
+      <div class="banner error" role="alert"><mat-icon>cloud_off</mat-icon><span class="grow" i18n="@@market.empty">Es gibt noch keine Marktdaten, und die Quellen sind gerade nicht erreichbar. Besteht eine Internetverbindung?</span><button matButton (click)="retry.emit()" i18n="@@app.retry">Erneut versuchen</button></div>
+    }
+  }
+} @else if (failed()) {
+  <div class="banner error" role="alert"><mat-icon>cloud_off</mat-icon><span class="grow" i18n="@@btc.failed">Die Daten konnten nicht geladen werden.</span><button matButton (click)="retry.emit()" i18n="@@app.retry">Erneut versuchen</button></div>
+} @else {
+  <div class="loading" role="status" data-testid="market-first"><mat-progress-bar mode="indeterminate" /><p class="muted small" i18n="@@market.first">Marktdaten werden geladen …</p></div>
+}

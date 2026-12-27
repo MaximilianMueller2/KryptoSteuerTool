@@ -7,6 +7,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Startseite „Was möchtest du wissen?“:** Jeder Bereich steht dort mit der Frage, die er beantwortet, und deinem Stand; oben dein nächster Schritt. Die drei Schritte zur Steuererklärung stehen jetzt unter „Steuer“ (`/steuer`).
+- **Marktlage für fünf Märkte:** Neben Bitcoin auch OG-Coins (Ethereum und die anderen frühen Coins), Altcoins, Aktien und Rohstoffe, je mit Barometer, Bestandteilen, Umfeld und Verlauf, dazu ein Vergleich „Was lief zuletzt am besten?“. Neu: `worlds` in `GET /api/market`, `GET /api/market/worlds`, Kurse weiterer iShares-Fonds, Ölpreis und 24 Coins.
+- **Suche** (Strg+K) über alle Seiten, Themen und Coins, auch mit Begriffen wie „Haltefrist“ oder „DAX“.
+- **Klare Namen:** „Marktlage“, „Bitcoin-Indikatoren“, „Kursprognose“, „Vermögen“ (bisher Cockpit); Menü und Überschrift heißen gleich, jeder Menüpunkt nennt seine Frage. „Coins“ ist jetzt der eigene Bereich **„Coin-Check“** (`/coins`), alte Adressen leiten weiter.
 - **Menü:** „Konten“ ist ein eigener Hauptpunkt. Fährt man mit der Maus über einen Hauptpunkt, klappt ein Menü mit seinen Seiten oder Abschnitten auf, jeweils mit kurzer Erklärung.
 - **Behoben:** Endete ein Abruf genau in dem Moment, in dem eine Markt-Seite rechnete, zeigte sie einen halben Stand als fertig und fragte erst Minuten später erneut. Jetzt holt sie den Rest sofort nach.
 - **Kreisdiagramm im Cockpit:** zeigt, wie viel Prozent jeder Coin, jede Aktie, jeder ETF und jeder eigene Eintrag ausmacht, für alles oder je Bereich und mit laufenden Kursen.

@@ -1,6 +1,6 @@
 <header class="page-head">
-  <h1 i18n="@@coins.title">Coins unter der Lupe</h1>
-  <p i18n="@@coins.intro">Tippe an, was dir wichtig ist, und dann auf einen Coin für den ganzen Steckbrief. Keine Anlageempfehlung.</p>
+  <h1 i18n="@@coins.title">Coin-Check</h1>
+  <p i18n="@@coins.intro">Was steckt hinter einem Coin, und welcher passt zu dir? Tippe an, was dir wichtig ist, und dann auf einen Coin für den ganzen Steckbrief. Keine Anlageempfehlung.</p>
 </header>
 
 @if (failed()) {
@@ -8,7 +8,7 @@
 } @else if (!cards()) {
   <mat-progress-bar mode="indeterminate" aria-label="Coins werden geladen" i18n-aria-label="@@coins.loading" />
 } @else {
-  <section class="tools">
+  <section class="tools" id="wunsch">
     <div class="find">
       <mat-form-field class="search" appearance="outline" subscriptSizing="dynamic">
         <mat-icon matPrefix>search</mat-icon>
@@ -35,14 +35,14 @@
   </section>
 
   @if (rows().length) {
-    <section class="list" aria-label="Coins" i18n-aria-label="@@coins.list">
+    <section class="list" id="liste" aria-label="Coins" i18n-aria-label="@@coins.list">
       <div class="row top" aria-hidden="true">
         <span></span>
         <span class="price small" i18n="@@coins.price">Kurs, 24 Std.</span>
         <span class="cells">@for (a of aspects; track a.id) { <span class="col" [class.on]="wants(a.id)"><mat-icon>{{ a.icon }}</mat-icon>{{ a.label }}</span> }</span>
       </div>
       @for (r of visible(); track r.symbol) {
-        <a class="row" [routerLink]="['/markt/coins', r.symbol]" [attr.data-testid]="'coin-' + r.symbol">
+        <a class="row" [routerLink]="['/coins', r.symbol]" [attr.data-testid]="'coin-' + r.symbol">
           <span class="who">
             <ks-provider-logo [name]="r.symbol" />
             <span class="text">
@@ -65,10 +65,10 @@
     <section class="panel" data-testid="none">
       <p i18n="@@coins.none">Kein Coin mit Steckbrief passt zu dieser Auswahl.</p>
       <div class="row-actions">
-        @if (lookup(); as s) { <a matButton="filled" [routerLink]="['/markt/coins', s]" data-testid="lookup">{{ s }}&ngsp;<ng-container i18n="@@coins.lookup">bei CoinGecko nachschlagen</ng-container></a> }
+        @if (lookup(); as s) { <a matButton="filled" [routerLink]="['/coins', s]" data-testid="lookup">{{ s }}&ngsp;<ng-container i18n="@@coins.lookup">bei CoinGecko nachschlagen</ng-container></a> }
         <button matButton (click)="reset()" i18n="@@coins.reset">Alle Coins zeigen</button>
       </div>
     </section>
   }
-  <ks-next-page link="/cockpit" label="Cockpit" i18n-label="@@next.cockpit" about="Was du selbst besitzt und wie es sich entwickelt" i18n-about="@@next.cockpitAbout" />
+  <ks-next-page link="/cockpit" label="Vermögen" i18n-label="@@next.cockpit" about="Was du selbst besitzt und wie es sich entwickelt" i18n-about="@@next.cockpitAbout" />
 }

@@ -1,7 +1,7 @@
 <header class="page-head head">
   <div>
-    <h1 i18n="@@fc.title">Prognose</h1>
-    <p i18n="@@fc.intro">Wahrscheinlichkeiten aus der Vergangenheit, keine Anlageempfehlung.</p>
+    <h1 i18n="@@fc.title">Kursprognose</h1>
+    <p i18n="@@fc.intro">Wohin könnte der Kurs laufen? Wahrscheinlichkeiten aus der Vergangenheit, keine Anlageempfehlung.</p>
   </div>
   <mat-form-field class="coin" appearance="outline" subscriptSizing="dynamic">
     <mat-label>Coin</mat-label>
@@ -11,7 +11,7 @@
     </mat-select>
   </mat-form-field>
 </header>
-<a class="to-coin" matButton [routerLink]="['/markt/coins', symbol()]" data-testid="to-coin"><mat-icon>manage_search</mat-icon>Was steckt hinter {{ name() }}?</a>
+<a class="to-coin" matButton [routerLink]="['/coins', symbol()]" data-testid="to-coin"><mat-icon>manage_search</mat-icon>Was steckt hinter {{ name() }}?</a>
 
 @if (view(); as v) {
   <ks-view-tabs [views]="views()" [current]="current()" />
@@ -49,7 +49,7 @@
       @if (v.coin.symbol === 'BTC') { <ks-ai-forecast [blend]="v.ai ?? null" [renewing]="renewing()" (changed)="reload()" /> }
     }
   }
-  <ks-next-page link="/markt/coins" label="Coins unter der Lupe" i18n-label="@@next.coinsLabel" about="Was ein Coin kann, wer dahintersteckt und woran er scheitern könnte" i18n-about="@@next.coinsAbout" />
+  <ks-next-page link="/coins" label="Coin-Check" i18n-label="@@next.coinsLabel" about="Was ein Coin kann, wer dahintersteckt und woran er scheitern könnte" i18n-about="@@next.coinsAbout" />
 
   <ng-template #choice>
     @if (models().length > 1) {

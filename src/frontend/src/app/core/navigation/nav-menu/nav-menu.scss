@@ -1,5 +1,8 @@
 .areas { display: flex; gap: 4px; }
 .area { position: relative; }
+/* Trennt die eigenen Daten vom Markt. */
+.first { margin-left: 9px; }
+.first::before { content: ''; position: absolute; left: -7px; top: 25%; bottom: 25%; width: 1px; background: var(--mat-sys-outline-variant); }
 .nav-link {
   display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; border-radius: 999px; color: var(--mat-sys-on-surface-variant); text-decoration: none; font: var(--mat-sys-title-small);
   transition: background 0.15s;
@@ -31,7 +34,8 @@ ul {
 /* Ohne Maus gibt es kein Aufklappen: Antippen führt direkt in den Bereich. */
 @media (hover: none) { .caret { display: none; } .nav-link { padding-right: 14px; } }
 @media (max-width: 600px) {
-  .area { flex: 1 1 0; }
+  .areas { gap: 0; }
+  .area { flex: 1 1 auto; min-width: 0; }
   .caret { display: none; }
-  .nav-link { flex-direction: column; gap: 2px; padding: 6px 4px; border-radius: 12px; font: var(--mat-sys-label-small); }
+  .nav-link { flex-direction: column; gap: 2px; padding: 6px 2px; border-radius: 12px; font: var(--mat-sys-label-small); }
 }

@@ -209,7 +209,7 @@ public sealed class CoinMetricsAltcoins(HttpClient http) : IMarketSource
     public string Id => "altcoins";
     public string Provider => "Coin Metrics (Community)";
     public string Website => "https://coinmetrics.io/community-network-data/";
-    public IReadOnlyList<string> Series => [MarketIds.DominanceBitcoin, MarketIds.DominanceEther, MarketIds.DominanceStable, MarketIds.AltcoinSeason];
+    public IReadOnlyList<string> Series => [MarketIds.DominanceBitcoin, MarketIds.DominanceEther, MarketIds.DominanceStable, MarketIds.AltcoinSeason, MarketIds.OgReturn, MarketIds.AltReturn];
     public TimeSpan MaxAge => TimeSpan.FromHours(6);
 
     public async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken)
@@ -222,6 +222,28 @@ public sealed class CoinMetricsAltcoins(HttpClient http) : IMarketSource
                 $"assets={string.Join(',', chunk)}&metrics=CapMrktEstUSD,PriceUSD&ignore_unsupported_errors=true&ignore_forbidden_errors=true&start_time={BitcoinJson.Day(from.AddDays(-AltcoinMarket.Window))}", cancellationToken))
                 if (CoinMetricsPages.Number(row, "CapMrktEstUSD") is > 0 and var cap) rows.Add(new(row.GetProperty("asset").GetString()!, CoinMetricsPages.Day(row), cap, CoinMetricsPages.Number(row, "PriceUSD")));
         return AltcoinMarket.Calculate(rows, from);
+    }
+}
+
+/// <summary>Tageskurse der OG-Coins und der großen neueren Coins, damit jeder einzeln neben seinem Markt steht.</summary>
+public sealed class CoinMetricsCoins(HttpClient http) : IMarketSource
+{
+    private static readonly DateOnly FirstDay = new(2019, 7, 1);
+    private static readonly string[] Assets = [.. AltcoinMarket.Established, .. AltcoinMarket.Newer];
+
+    public string Id => "coin-prices";
+    public string Provider => "Coin Metrics (Community)";
+    public string Website => "https://coinmetrics.io/community-network-data/";
+    public IReadOnlyList<string> Series => [.. Assets.Select(MarketIds.CoinPrice)];
+    public TimeSpan MaxAge => TimeSpan.FromHours(6);
+
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken)
+    {
+        var result = Assets.ToDictionary(a => a, _ => new List<SeriesPoint>());
+        await foreach (var row in CoinMetricsPages.ReadAsync(http,
+            $"assets={string.Join(',', Assets)}&metrics=PriceUSD&ignore_unsupported_errors=true&ignore_forbidden_errors=true&start_time={BitcoinJson.Day(lastKnown?.AddDays(-7) ?? FirstDay)}", cancellationToken))
+            if (CoinMetricsPages.Number(row, "PriceUSD") is > 0 and var price) result[row.GetProperty("asset").GetString()!].Add(new(CoinMetricsPages.Day(row), (decimal)price));
+        return result.ToDictionary(r => MarketIds.CoinPrice(r.Key), r => (IReadOnlyList<SeriesPoint>)r.Value);
     }
 }
 
@@ -374,7 +396,14 @@ public static class MarketSourceExtensions
     [
         ("fred-quarterly", ["A191RL1Q225SBEA", "GFDEGDQ188S"], true),
         ("fred-monthly", ["CPIAUCSL", "UNRATE", "RECPROUSM156N", "USALOLITOAASTSAM", "USREC", "M2SL"], true),
-        ("fred-daily", ["T10Y2Y", "DGS10", "DFII10", "WALCL", "WTREGEN", "RRPONTSYD", "DTWEXBGS", "VIXCLS", "NASDAQ100"], false),
+        ("fred-daily", ["T10Y2Y", "DGS10", "DFII10", "WALCL", "WTREGEN", "RRPONTSYD", "DTWEXBGS", "VIXCLS", "NASDAQ100", "DCOILBRENTEU"], false),
+    ];
+
+    /// <summary>Fonds, die für einen ganzen Markt oder Rohstoff stehen.</summary>
+    private static readonly (string Id, int Portfolio, string Series)[] Funds =
+    [
+        ("iev", 239736, MarketIds.EuropeEtf), ("ewg", 239650, MarketIds.GermanyEtf), ("eem", 239637, MarketIds.EmergingEtf), ("iau", 239561, MarketIds.GoldTrust), ("slv", 239855, MarketIds.SilverTrust),
+        ("gsg", 239757, MarketIds.GoodsTrust),
     ];
 
     public static IEnumerable<string> ClientNames => Hosts.Select(h => h.Name);
@@ -404,6 +433,9 @@ public static class MarketSourceExtensions
         services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), "urth", 239696, "https://www.ishares.com/us/products/239696/", MarketIds.WorldEtf));
         services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), "iyw", 239522, "https://www.ishares.com/us/products/239522/", MarketIds.TechEtf));
         services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), "ivv", 239726, "https://www.ishares.com/us/products/239726/", MarketIds.LargeCapEtf));
+        foreach (var (id, portfolio, series) in Funds)
+            services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), id, portfolio, $"https://www.ishares.com/us/products/{portfolio}/", series));
+        services.AddScoped<IMarketSource>(sp => new CoinMetricsCoins(Client(sp, "market-coinmetrics")));
         services.AddScoped<IMarketSource>(sp => new FredNasdaqMonthly(sp.GetRequiredService<FredClient>()));
         services.AddScoped<ITreasurySource>(sp => new CoinGeckoTreasuries(Client(sp, "market-coingecko")));
         services.AddSingleton<KryptoSteuer.Application.Coins.ICoinFactSource, CoinGeckoFacts>();

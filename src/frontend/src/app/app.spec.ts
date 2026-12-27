@@ -16,17 +16,23 @@ describe('App', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  it('zeigt vier Bereiche und darunter die Schritte zur Steuererklärung in ihrer Reihenfolge', async () => {
+  it('zeigt fünf Bereiche und darunter die Schritte zur Steuererklärung in ihrer Reihenfolge', async () => {
+    const router = TestBed.inject(Router);
+    router.resetConfig([{ path: '**', children: [] }]);
     const fixture = TestBed.createComponent(App);
     flushOverview(http);
     await fixture.whenStable();
+    // Die Startseite gehört zu keinem Bereich.
+    expect((fixture.nativeElement as HTMLElement).querySelector('.sub')).toBeNull();
+    await router.navigateByUrl('/steuer');
+    fixture.detectChanges();
 
     const bar = (fixture.nativeElement as HTMLElement).querySelector('mat-toolbar')!;
     expect(bar.textContent).toContain('Krypto-Steuer');
-    expect([...bar.querySelectorAll('nav a')].map((a) => a.getAttribute('href'))).toEqual(['/', '/konten', '/cockpit', '/markt']);
+    expect([...bar.querySelectorAll('nav a')].map((a) => a.getAttribute('href'))).toEqual(['/konten', '/steuer', '/cockpit', '/markt', '/coins']);
     const tabs = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.tabs a')];
-    expect(tabs.map((a) => a.getAttribute('href'))).toEqual(['/', '/meldung/neu', '/steuererklaerung']);
-    expect(tabs.find((a) => a.getAttribute('aria-current') === 'page')?.textContent).toBe('Übersicht');
+    expect(tabs.map((a) => a.getAttribute('href'))).toEqual(['/steuer', '/meldung/neu', '/steuererklaerung']);
+    expect(tabs.find((a) => a.getAttribute('aria-current') === 'page')?.textContent).toBe('Steuer-Übersicht');
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="purpose"]')?.textContent).toContain('Steuererklärung');
     // Technisches steht in der Fußzeile, nicht neben den Aufgaben.
     expect((fixture.nativeElement as HTMLElement).querySelector('footer [data-testid="nav-status"]')?.getAttribute('href')).toBe('/status');
