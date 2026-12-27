@@ -123,6 +123,25 @@ describe('ForecastPage', () => {
     expect(at('push')).not.toMatch(/Unstet|Klein/);
   });
 
+  it('zeigt je Marktphase, welcher Liquidationsbereich eher dran ist', () => {
+    show();
+    http.expectOne('/api/bitcoin/liquidations').flush({
+      phase: 'Bear', price: 200, fromUtc: '', toUtc: '', levels: [], leverages: [],
+      targets: [{ shorts: true, from: 211, to: 213, usd: 1e6, chance: [0.2, 0.4, 0.62], usual: [0.25, 0.39, 0.54] }, { shorts: false, from: 187, to: 189, usd: 2e6, chance: [0.2, 0.3, 0.47], usual: [0.25, 0.39, 0.54] }],
+    });
+    fixture.detectChanges();
+    expect(at('liquidation-targets')).toMatch(/Marktphase: Bärenmarkt.*eher die Shorts/);
+    expect(at('liq-shorts')).toMatch(/um 212 \$ \+6 %.*7 Tage20 %.*30 Tage62 %/);
+    expect((fixture.nativeElement as HTMLElement).querySelector('.first')?.getAttribute('data-testid')).toBe('liq-shorts');
+  });
+
+  it('lässt den Abschnitt weg, wenn der Terminmarkt nicht erreichbar ist', () => {
+    show();
+    http.expectOne('/api/bitcoin/liquidations').flush(null, { status: 502, statusText: 'Bad Gateway' });
+    fixture.detectChanges();
+    expect(at('liquidation-targets')).toBeUndefined();
+  });
+
   it('sagt, wenn sich Zählungen widersprechen', () => {
     http.expectOne('/api/forecast/BTC').flush(forecastView({ waves: [waveOf(), waveOf({ swing: 0.1, up: false })] }));
     fixture.detectChanges();

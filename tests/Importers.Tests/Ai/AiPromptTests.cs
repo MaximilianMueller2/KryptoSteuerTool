@@ -58,7 +58,7 @@ public class AiPromptTests
     [Fact]
     public void Eingabe_nennt_Kurs_Grundwahrscheinlichkeit_Signale_und_ihre_Verlaesslichkeit()
     {
-        var text = AiPrompt.Input(Forecast(), Market(), new(100_000, default, default, [new(90_000, 90_500, 25_000_000, 0)], []), Charts,
+        var text = AiPrompt.Input(Forecast(), Market(), new(100_000, default, default, [new(90_000, 90_500, 25_000_000, 0)], []) { Phase = MarketPhase.Bear, Targets = [new(true, 105_000, 105_500, 1, [0.3, 0.45, 0.62], [0.3, 0.4, 0.5])] }, Charts,
             [new("WatcherGuru", "Watcher.Guru", new(2026, 4, 9, 12, 30, 0, TimeSpan.Zero), "JUST IN:\n\n Meldung " + new string('x', 500), Post)], new("claude", 4, 3, 2, 0.05, 0.08));
 
         text.Should().Contain("Stand 10.04.2026").And.Contain("Aktuell 100.000 $").And.Contain("120.000 $ am 20.02.2026, Abstand -16,7 %");
@@ -73,6 +73,8 @@ public class AiPromptTests
         text.Should().Contain("4h: Boden-Zone 96.000 $ bis 98.000 $, bestätigt.");
         text.Should().Contain("4h: FallingWedge steigend, noch kein Ausbruch, Auslöser 101.000 $, Ziel 110.000 $, ungültig ab 95.000 $. Früher Ziel erreicht:");
         text.Should().Contain("4h: Signal ResistanceTest (fallend). Früher Ziel erreicht:").And.Contain("(gesichert)");
+        text.Should().Contain("Marktphase: Bärenmarkt.").And.Contain("über dem Kurs (Shorts): 105.000 $ bis 105.500 $. Chance, erreicht zu werden: 7 Tage 30 %, 14 Tage 45 %, 30 Tage 62 %.");
+        text.Should().Contain("Schon eingerechnet, Verschiebung der Mitte auf ein Jahr: Geldpolitik, Fed-Bilanz und Dollar -3,0 %.");
         text.Should().Contain("90.000 $ bis 90.500 $: Long-Positionen über etwa 25 Mio. $");
         text.Should().Contain("VIX: Ruhig, bei 15 (üblich als bullish gelesen) In ähnlicher Lage stand Bitcoin 90 Tage später in 70 % der Fälle höher, sonst in 60 % (9 Phasen, nicht beständig).");
         text.Should().Contain("Schulden: 36 Bio. $ (nur zur Einordnung)").And.Contain("Groß (500)");
