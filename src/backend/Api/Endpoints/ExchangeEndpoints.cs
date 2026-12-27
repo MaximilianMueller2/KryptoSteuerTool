@@ -1,5 +1,6 @@
 using KryptoSteuer.Api.Exchanges;
 using KryptoSteuer.Application.Exchanges;
+using KryptoSteuer.Importers.Banking;
 using KryptoSteuer.Importers.Bitget;
 using KryptoSteuer.Importers.Bitvavo;
 using KryptoSteuer.Importers.Bybit;
@@ -11,6 +12,13 @@ public sealed record BitgetCredentialsRequest(string ApiKey, string Secret, stri
 public sealed record BitvavoCredentialsRequest(string ApiKey, string Secret);
 
 public sealed record BybitCredentialsRequest(string ApiKey, string Secret);
+
+/// <summary>Ohne Angaben gilt der schon gespeicherte Schlüssel (Verbindung erneuern).</summary>
+public sealed record BankStartRequest(string? ApplicationId, string? PrivateKey);
+
+public sealed record BankStartResponse(string Url);
+
+public sealed record BankConfirmRequest(string Address);
 
 public sealed record ConnectionStatusResponse(
     bool Configured, string? AccountType, IReadOnlyList<string> Warnings, DateTimeOffset? LastSyncAtUtc, string? LastSyncSummary);
@@ -60,6 +68,8 @@ public static class ExchangeEndpoints
             .Produces<ConnectionStatusResponse>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
+        MapBank(app);
+
         var connections = app.MapGroup("/api/connections").WithTags("Anbindungen");
 
         connections.MapGet("/", async (ExchangeHub hub, CancellationToken cancellationToken) => Results.Ok(await hub.StatusAsync(cancellationToken)))
@@ -96,6 +106,51 @@ public static class ExchangeEndpoints
         return app;
     }
 
+    /// <summary>Trade Republic über Enable Banking: statt eines Keys mit Leserecht gibt es eine Anmeldung bei der Bank mit begrenzter Dauer.</summary>
+    private static void MapBank(IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup($"/api/accounts/{{accountId:guid}}/{BankSyncService.ProviderKey}").WithTags("Trade Republic");
+
+        group.MapGet("/", async (Guid accountId, BankSyncService bank, CancellationToken cancellationToken) => Results.Ok(await bank.StatusAsync(accountId, cancellationToken)))
+            .WithName("GetBankStatus")
+            .WithSummary("Stand der Verbindung: Freigabe gültig bis, letzter Abruf, Bewegungen seit dem letzten Export")
+            .Produces<BankStatus>();
+
+        group.MapPost("/start", (Guid accountId, BankStartRequest request, BankSyncService bank, CancellationToken cancellationToken) => ProblemAsync(async () =>
+            {
+                var key = string.IsNullOrWhiteSpace(request.ApplicationId) || string.IsNullOrWhiteSpace(request.PrivateKey) ? null : new BankKey(request.ApplicationId, request.PrivateKey);
+                return Results.Ok(new BankStartResponse(await bank.StartAsync(accountId, key, cancellationToken)));
+            }))
+            .WithName("StartBankLogin")
+            .WithSummary("Schlüssel prüfen, verschlüsselt speichern und die Anmeldeseite der Bank nennen")
+            .Produces<BankStartResponse>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        group.MapPost("/confirm", (Guid accountId, BankConfirmRequest request, BankSyncService bank, ExchangeHub hub, CancellationToken cancellationToken) => ProblemAsync(async () =>
+            {
+                await bank.ConfirmAsync(accountId, request.Address, cancellationToken);
+                hub.Forget(accountId);
+                return Results.Ok(await bank.StatusAsync(accountId, cancellationToken));
+            }))
+            .WithName("ConfirmBankLogin")
+            .WithSummary("Anmeldung abschließen mit der Adresse, auf der der Browser danach gelandet ist")
+            .Produces<BankStatus>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        group.MapDelete("/", async (Guid accountId, BankSyncService bank, ExchangeHub hub, CancellationToken cancellationToken) =>
+            {
+                if (!await bank.RemoveAsync(accountId, cancellationToken)) return Results.NotFound();
+                hub.Forget(accountId);
+                return Results.NoContent();
+            })
+            .WithName("DeleteBankAccess")
+            .WithSummary("Freigabe beenden und Schlüssel löschen")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status404NotFound);
+
+        MapSync(group, BankSyncService.ProviderKey, "Bank");
+    }
+
     /// <summary>Status, Entfernen und „Jetzt abrufen“ sind für alle Börsen gleich.</summary>
     private static RouteGroupBuilder MapProvider(IEndpointRouteBuilder app, string provider, string name)
     {
@@ -123,6 +178,11 @@ public static class ExchangeEndpoints
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status404NotFound);
 
+        MapSync(group, provider, name);
+        return group;
+    }
+
+    private static void MapSync(RouteGroupBuilder group, string provider, string name) =>
         group.MapPost("/sync", async (Guid accountId, ExchangeHub hub, CancellationToken cancellationToken) =>
             {
                 try
@@ -139,7 +199,20 @@ public static class ExchangeEndpoints
             .Produces<ExchangeSyncResult>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
-        return group;
+    private static async Task<IResult> ProblemAsync(Func<Task<IResult>> action)
+    {
+        try
+        {
+            return await action();
+        }
+        catch (ExchangeSyncException ex)
+        {
+            return Results.Problem(detail: ex.Message, statusCode: StatusCodes.Status400BadRequest);
+        }
+        catch (HttpRequestException)
+        {
+            return Results.Problem(detail: "Enable Banking ist gerade nicht erreichbar. Prüfe deine Internetverbindung.", statusCode: StatusCodes.Status400BadRequest);
+        }
     }
 
     private static async Task<IResult> SaveAsync(Guid accountId, ExchangeHub hub, Func<Task<ConnectionStatusResponse>> save)

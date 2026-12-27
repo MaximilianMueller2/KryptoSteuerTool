@@ -49,7 +49,7 @@ public sealed class WealthService(
         var (groups, hints) = WealthBuilder.Build(new WealthInput(
             accountList, computed.Result, transactions, assets, live, prices.Of, quotes, possessions, then)
         {
-            Openings = taxData.Openings, OwnTransfers = taxData.EngineDecisions.OwnAccountTransfers,
+            Openings = taxData.Openings, OwnTransfers = taxData.EngineDecisions.OwnAccountTransfers, CashOnly = balances.Accounts.Where(a => a.OnlyCash).Select(a => a.AccountId).ToHashSet(),
         });
 
         var problems = balances.Accounts.Where(a => a.Error is not null)

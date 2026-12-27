@@ -9,7 +9,7 @@ const [INDICATORS, FORECAST] = ['/markt/indikatoren', '/markt/prognose'];
 
 /** Suchwörter zu den Seiten des Menüs, nach der Kennung ihres Eintrags. */
 const WORDS: Record<string, string> = {
-  accounts: 'Börse Broker Wallet Bitget Bitvavo Bybit Trade Republic Scalable API Key verbinden Kontostand', 'accounts-upload': 'CSV Export Datei ZIP Import Transaktionen Buchungen', 'accounts-holdings': 'Haltefrist steuerfrei ein Jahr FIFO',
+  accounts: 'Börse Broker Wallet Bitget Bitvavo Bybit Trade Republic Scalable API Key verbinden Anmeldung Guthaben Kontostand', 'accounts-upload': 'CSV Export Datei ZIP Import Transaktionen Buchungen Ordner Depot Handy OneDrive', 'accounts-holdings': 'Haltefrist steuerfrei ein Jahr FIFO',
   'tax-overview': 'Schritte Steuerjahr Report Finanzamt', 'tax-check': 'Gewinn Verlust FIFO Kurse fehlen Krypto-Report PDF Verlustvortrag Staking', 'tax-return': 'ELSTER Erstattung Lohn Gehaltsabrechnung Lohnsteuerbescheinigung Werbungskosten Profil Steuer-ID',
   wealth: 'Cockpit Portfolio Depot Besitz', 'wealth-shares': 'Kreisdiagramm Prozent Aufteilung Portfolio', 'wealth-history': 'Rendite Gewinn Entwicklung',
   'market-now': 'Übersicht Stimmung Börse', 'market-indicators': 'Charts Kennzahlen', 'market-forecast': 'Vorhersage Kursziel Wahrscheinlichkeit', coins: 'Steckbrief Research Projekt',

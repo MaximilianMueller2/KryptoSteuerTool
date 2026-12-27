@@ -34,6 +34,8 @@ export interface Provider {
   identifierHint: string;
   /** Zugang für den automatischen Abruf; fehlt er, erklärt `manualHint`, wie die Daten aktuell bleiben. */
   api?: ApiAccess;
+  /** Verbindung über die gesetzliche Kontoschnittstelle: Guthaben und Bewegungen, aber kein Depot. */
+  bank?: boolean;
   /** Der Anbieter hat eine Schnittstelle, die App kann sie aber noch nicht abrufen. */
   foreignApi?: boolean;
   export: ExportGuide;
@@ -67,7 +69,8 @@ export const PROVIDERS: Provider[] = [
     name: 'Trade Republic', platform: 'TradeRepublic', country: 'DE', logo: 'trade-republic', aliases: ['TR'],
     identifierLabel: 'Depot- oder Kundennummer',
     identifierHint: 'Steht auf der Jahressteuerbescheinigung und den Abrechnungen (PDF) von Trade Republic.',
-    manualHint: 'Trade Republic erlaubt keinen automatischen Abruf. Lade ab und zu einen neuen Export hoch, spätestens vor der Steuererklärung.',
+    bank: true,
+    manualHint: 'Käufe und Verkäufe gibt Trade Republic nur als Datei heraus. Lade ab und zu einen neuen Export hoch, spätestens vor der Steuererklärung; dein Guthaben kommt auf Wunsch von selbst.',
     direct: true,
     steps: ['In der App auf dein Profil tippen, dann „Kontoauszüge“ und „Transaktionsexport“.', '„Alle Transaktionen“ wählen, die Datei erstellen und unverändert hier hochladen.'],
   }),

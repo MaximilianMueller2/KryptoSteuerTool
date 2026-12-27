@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using KryptoSteuer.Api.Exchanges;
+using KryptoSteuer.Importers.Banking;
 using KryptoSteuer.Importers.Bitvavo;
 using KryptoSteuer.Importers.Bybit;
 using Microsoft.AspNetCore.Hosting;
@@ -62,6 +63,38 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
         }
     }
 
+    /// <summary>Antwortet wie Enable Banking mit einem Konto bei Trade Republic.</summary>
+    private sealed class ScriptedBank : IBankClient, IBankClientFactory
+    {
+        public string State = "";
+        public int BalanceCalls;
+
+        public IBankClient Create(BankKey key) => this;
+
+        public Task<JsonElement> GetAsync(string path, CancellationToken cancellationToken)
+        {
+            if (path.EndsWith("/balances")) Interlocked.Increment(ref BalanceCalls);
+            return Json(path.Split('?')[0] switch
+            {
+                "/application" => "{\"environment\":\"PRODUCTION\",\"active\":true,\"redirect_urls\":[\"https://localhost/zurueck\"]}",
+                "/aspsps" => "{\"aspsps\":[{\"name\":\"Trade Republic\",\"country\":\"DE\"}]}",
+                "/accounts/u/balances" => "{\"balances\":[{\"balance_type\":\"ITBD\",\"balance_amount\":{\"currency\":\"EUR\",\"amount\":\"250.50\"}}]}",
+                _ => "{\"transactions\":[]}",
+            });
+        }
+
+        public Task<JsonElement> PostAsync(string path, object body, CancellationToken cancellationToken)
+        {
+            if (path != "/auth") return Json("{\"session_id\":\"s\",\"accounts\":[{\"uid\":\"u\"}]}");
+            State = JsonSerializer.SerializeToElement(body).GetProperty("state").GetString()!;
+            return Json("{\"url\":\"https://auth.example/start\"}");
+        }
+
+        public Task DeleteAsync(string path, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        private static Task<JsonElement> Json(string text) => Task.FromResult(JsonDocument.Parse(text).RootElement.Clone());
+    }
+
     private sealed class FixedPrices : ILivePriceSource
     {
         public Task<LivePriceList> GetAsync(CancellationToken cancellationToken) =>
@@ -70,6 +103,7 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
     private readonly ScriptedBitvavo _bitvavo = new();
+    private readonly ScriptedBank _bank = new();
     private readonly ShiftedClock _clock = new();
 
     private sealed class ShiftedClock : TimeProvider
@@ -99,6 +133,7 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
             {
                 services.AddSingleton<IBitvavoClientFactory>(_bitvavo);
                 services.AddSingleton<IBybitClientFactory>(new ScriptedBybit());
+                services.AddSingleton<IBankClientFactory>(_bank);
                 services.AddSingleton<ILivePriceSource>(new FixedPrices());
                 services.AddSingleton<TimeProvider>(_clock);
             });
@@ -235,6 +270,42 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
         sync.GetProperty("import").GetProperty("new").GetInt32().Should().Be(1);
         sync.GetProperty("balanceMismatches").EnumerateArray().Select(m => m.GetProperty("symbol").GetString()).Should().Equal("EUR");
         (await client.GetFromJsonAsync<JsonElement>("/api/ledger"))[0].GetProperty("hints")[0].GetString().Should().Contain("liefert die API nicht", "bybit.com reicht nur zwei Jahre zurück");
+    }
+
+    [Fact]
+    public async Task Trade_Republic_wird_per_Anmeldung_verbunden_und_nur_selten_gefragt()
+    {
+        await using var app = App(autoRefresh: true);
+        using var client = app.CreateClient();
+        var created = await client.PostAsJsonAsync("/api/accounts", new { name = "TR", type = "Broker", platform = "TradeRepublic", country = "DE" });
+        var url = $"/api/accounts/{(await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid()}/bank";
+        var start = await client.PostAsJsonAsync($"{url}/start", new { applicationId = Guid.NewGuid().ToString(), privateKey = "SCHLUESSEL-1" });
+        (await start.Content.ReadAsStringAsync()).Should().Contain("https://auth.example/start").And.NotContain("SCHLUESSEL-1");
+        (await client.GetFromJsonAsync<JsonElement>("/api/connections")).GetProperty("accounts").GetArrayLength().Should().Be(0, "ohne Bestätigung gibt es nichts abzurufen");
+        (await client.PostAsJsonAsync($"{url}/confirm", new { address = "https://localhost/zurueck" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        (await client.PostAsJsonAsync($"{url}/confirm", new { address = $"https://localhost/zurueck?code=c&state={_bank.State}" })).EnsureSuccessStatusCode();
+        (await client.PostAsync($"{url}/sync", null)).EnsureSuccessStatusCode();
+
+        for (var i = 0; i < 5; i++)
+        {
+            _clock.Offset += TimeSpan.FromMinutes(20);
+            (await client.PostAsync("/api/connections/watch", null)).EnsureSuccessStatusCode();
+            (await client.PostAsync("/api/connections/refresh", null)).EnsureSuccessStatusCode();
+            await Task.Delay(50);
+        }
+
+        _bank.BalanceCalls.Should().Be(1, "Banken erlauben nur wenige Abrufe am Tag");
+        var balance = (await client.GetFromJsonAsync<JsonElement>("/api/connections/balances")).GetProperty("accounts")[0];
+        balance.GetProperty("totalEur").GetDecimal().Should().Be(250.50m);
+        balance.GetProperty("onlyCash").GetBoolean().Should().BeTrue();
+        balance.GetProperty("atUtc").GetDateTimeOffset().Should().BeBefore(_clock.GetUtcNow().AddMinutes(-90), "genannt wird die Zeit des Abrufs");
+
+        _clock.Offset += TimeSpan.FromHours(6);
+        (await client.PostAsync("/api/connections/watch", null)).EnsureSuccessStatusCode();
+        for (var i = 0; i < 50 && _bank.BalanceCalls < 2; i++) await Task.Delay(100);
+        _bank.BalanceCalls.Should().Be(2);
+        (await client.DeleteAsync(url)).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
     [Fact]

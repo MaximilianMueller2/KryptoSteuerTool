@@ -98,7 +98,12 @@ Transaktionen“: Lade dann zusätzlich einen älteren Export hoch, sonst fehlen
 So genügt bei Bitget **ein** vollständiger CSV-Export (Bitget erlaubt nur wenige kostenlose Exporte): einmal hochladen, danach regelmäßig
 „Jetzt abrufen“ (oder der tägliche Abruf) hängt neue Buchungen an. Die Bitget-API reicht nur **90 Tage** zurück. Die App zeigt deshalb, bis
 wann spätestens du wieder abrufen musst, und warnt rot, wenn zwischen zwei Abrufen eine Lücke entstanden ist; schließen lässt sich eine solche
-Lücke nur mit einem CSV-Export, der den Zeitraum enthält. Bei Trade Republic und Scalable (ohne automatischen Abruf) lädst du einfach immer den neuesten Export hoch.
+Lücke nur mit einem CSV-Export, der den Zeitraum enthält. Bei Trade Republic und Scalable lädst du einfach immer den neuesten Export hoch.
+
+**Exporte von selbst einlesen:** Unter dem Upload auf „Ordner wählen“ klicken und z. B. einen OneDrive-Ordner aussuchen. Speicherst du dort vom Handy aus einen Export („Teilen“), liest ihn die offene App selbst ein. Das geht in Chrome und Edge.
+
+**Trade Republic verbinden:** Am Konto auf „Verbinden“ klicken und den Schritten folgen (einmalig etwa zehn Minuten, dann alle 90 Tage kurz erneuern). Danach kommt dein Guthaben von selbst, und die App sagt dir, wenn es Bewegungen gibt, die im letzten Export noch fehlen.
+Was in deinem Depot liegt, gibt Trade Republic auf diesem Weg nicht heraus; das kommt aus dem Export.
 
 **Von selbst aktuell:** Ist bei Bitget, Bitvavo oder Bybit ein API-Key hinterlegt, holt die App neue Buchungen beim Start und beim Öffnen. Danach prüft sie alle zehn Sekunden den
 Kontostand und holt bei einer Änderung sofort die Buchungen dazu. Oben steht, wie viele Konten live sind; ein Klick führt zu den Konten. Am Konto steht **Live**, **Live möglich** (es fehlt nur der Key) oder **Nur per Datei**.

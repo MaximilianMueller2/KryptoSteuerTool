@@ -28,6 +28,9 @@ internal sealed class FakeBitgetClientFactory(FakeBitgetClient client) : IBitget
 internal sealed class InMemoryExchangeSyncStore(InMemoryImportStore importStore) : IExchangeSyncStore
 {
     public Dictionary<Guid, ExchangeCredential> Credentials { get; } = [];
+    /// <summary>Noch nicht bestätigte Zugänge liegen getrennt.</summary>
+    public Dictionary<Guid, ExchangeCredential> Setups { get; } = [];
+    private Dictionary<Guid, ExchangeCredential> Of(string provider) => provider.EndsWith("-setup", StringComparison.Ordinal) ? Setups : Credentials;
     public Dictionary<Guid, Dictionary<string, DateTimeOffset>> States { get; } = [];
     public List<(Guid AccountId, IReadOnlyList<BalanceMismatch> Mismatches)> AppliedMismatches { get; } = [];
     public Dictionary<Guid, string> Identifiers { get; } = [];
@@ -40,19 +43,22 @@ internal sealed class InMemoryExchangeSyncStore(InMemoryImportStore importStore)
     }
 
     public Task<ExchangeCredential?> GetCredentialAsync(Guid accountId, string provider, CancellationToken cancellationToken) =>
-        Task.FromResult(Credentials.GetValueOrDefault(accountId));
+        Task.FromResult(Of(provider).GetValueOrDefault(accountId));
 
     public Task SaveCredentialAsync(ExchangeCredential credential, CancellationToken cancellationToken)
     {
-        Credentials[credential.AccountId] = credential;
+        Of(credential.Provider)[credential.AccountId] = credential;
         return Task.CompletedTask;
     }
 
     public Task<bool> DeleteCredentialAsync(Guid accountId, string provider, CancellationToken cancellationToken) =>
-        Task.FromResult(Credentials.Remove(accountId));
+        Task.FromResult(Of(provider).Remove(accountId));
 
     public Task<IReadOnlyList<Guid>> AccountsWithCredentialsAsync(string provider, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<Guid>>([.. Credentials.Values.Where(c => c.Provider == provider).Select(c => c.AccountId)]);
+
+    public Task<DateTimeOffset?> LastBookingAsync(Guid accountId, CancellationToken cancellationToken) =>
+        Task.FromResult(importStore.Transactions.Where(t => t.AccountId == accountId).Max(t => (DateTimeOffset?)t.TimestampUtc));
 
     public Task<IReadOnlyDictionary<string, DateTimeOffset>> GetSyncStatesAsync(Guid accountId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyDictionary<string, DateTimeOffset>>(

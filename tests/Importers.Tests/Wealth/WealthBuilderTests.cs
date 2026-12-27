@@ -61,6 +61,23 @@ public class WealthBuilderTests
         Only(Input([Lot(_exchange, Btc, 0.5m, 20_000m)], live: new() { ["BTC"] = 0.8m }), WealthClass.Crypto).CostEur.Should().BeNull();
 
     [Fact]
+    public void Nennt_die_Bank_nur_das_Geld_bleiben_Coins_und_Depot_aus_den_Buchungen()
+    {
+        var cash = new Possession { Class = WealthClass.Cash, Name = "Verrechnungskonto", ValueEur = 70m, ValuedOn = new(2026, 1, 5), AccountId = _broker.Id };
+        var input = Input(transactions: [Coins(_broker, Btc, 0.1m), Trade(TransactionType.Buy, 2m, 100m, 1)], possessions: [cash]) with
+        {
+            Live = new Dictionary<Guid, IReadOnlyDictionary<string, decimal>> { [_broker.Id] = new Dictionary<string, decimal> { ["EUR"] = 250m } },
+        };
+
+        var (groups, hints) = WealthBuilder.Build(input with { CashOnly = new HashSet<Guid> { _broker.Id } });
+
+        hints.Should().BeEmpty();
+        groups.Select(g => g.Class).Should().BeEquivalentTo([WealthClass.Crypto, WealthClass.Securities, WealthClass.Cash]);
+        groups.Single(g => g.Class == WealthClass.Cash).ValueEur.Should().Be(250m, "der eingetragene Betrag desselben Kontos zählte sonst doppelt");
+        WealthBuilder.Build(input).Groups.Should().NotContain(g => g.Class == WealthClass.Crypto, "eine Börse nennt ihren ganzen Bestand");
+    }
+
+    [Fact]
     public void Ohne_Boersenabruf_zaehlen_die_Buchungen_und_fehlende_Kurse_sind_nicht_null()
     {
         var group = WealthBuilder.Build(Input(transactions: [Coins(_broker, Btc, 0.1m), Coins(_broker, Zzz, 5m)])).Groups.Should().ContainSingle().Subject;
