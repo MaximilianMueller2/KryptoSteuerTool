@@ -39,7 +39,7 @@
     @for (g of v.groups; track g.class) {
       <ks-wealth-group [group]="g" [busy]="busy()" (edited)="edit($event)" (removed)="remove($event)" (quoted)="saveQuote($event)" />
     }
-    <p class="muted small" i18n="@@wealth.note">Richtwerte zu den laufenden Kursen von Bitvavo und Bitget, für dort nicht mehr gehandelte Coins von CoinGecko. Mit der Steuer hat das Cockpit nichts zu tun.</p>
+    <p class="muted small" i18n="@@wealth.note">Richtwerte zu den laufenden Kursen von Bitvavo, Binance, Bitget, Bybit und OKX, sonst von CoinGecko. Mit der Steuer hat das Cockpit nichts zu tun.</p>
   }
 } @else if (loading()) {
   <p class="muted" role="status" i18n="@@wealth.loading">Kontostände und Kurse werden geladen …</p>

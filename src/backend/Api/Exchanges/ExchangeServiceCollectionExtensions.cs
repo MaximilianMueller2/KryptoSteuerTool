@@ -35,7 +35,8 @@ public static class ExchangeServiceCollectionExtensions
         services.AddScoped<BybitSyncService>();
         services.AddScoped<IExchangeConnector>(sp => sp.GetRequiredService<BybitSyncService>());
 
-        services.AddSingleton<ContractPrices>();
+        services.AddLiveFeeds();
+        services.AddSingleton<CoinGeckoPrices>();
         services.AddSingleton<Wealth.CoinHistory>();
         services.AddSingleton<ILivePriceSource, ExchangeLivePrices>();
         services.AddSingleton<ExchangeHub>();
