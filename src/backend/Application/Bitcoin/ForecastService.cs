@@ -20,18 +20,24 @@ public interface ICoinCloseSource
 /// <summary>Letztes Ergebnis je Coin; neu gerechnet wird nur, wenn sich die Kursreihe geändert hat.</summary>
 public sealed class ForecastCache
 {
+    /// <summary>Marktreihen und Bitcoin-Kurse für alle Coins; <see cref="Stamp"/> ändert sich mit jedem neuen Wert.</summary>
+    internal sealed record Shared(IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>> Series, DateOnly Start, double[] Bitcoin, string Stamp);
+
+    internal SemaphoreSlim SharedGate { get; } = new(1, 1);
+    internal (DateTimeOffset At, int Version, Shared Data)? Known { get; set; }
+
     internal sealed class Entry
     {
         public SemaphoreSlim Gate { get; } = new(1, 1);
         public DateTimeOffset HistoryAt { get; set; }
         public DateTimeOffset RecentAt { get; set; }
         public IReadOnlyList<SeriesPoint> Recent { get; set; } = [];
-        private ((DateOnly Start, int Count, double Last, decimal? Mvrv) Key, ForecastView? View)? _result;
+        private ((DateOnly Start, int Count, double Last, string Stamp) Key, ForecastView? View)? _result;
 
-        public ForecastView? Get(DateOnly start, double[] closes, decimal? mvrv, Func<ForecastView?> calculate)
+        public ForecastView? Get(DateOnly start, double[] closes, string stamp, Func<OutlookHistory?, ForecastView?> calculate)
         {
-            var key = (start, closes.Length, closes.LastOrDefault(), mvrv);
-            if (_result is not { } known || known.Key != key) _result = known = (key, calculate());
+            var key = (start, closes.Length, closes.LastOrDefault(), stamp);
+            if (_result is not { } known || known.Key != key) _result = known = (key, calculate(_result is { } r && (r.Key.Start, r.Key.Count, r.Key.Stamp) == (start, closes.Length, stamp) ? r.View?.Outlook.History : null));
             return known.View;
         }
     }
@@ -41,13 +47,13 @@ public sealed class ForecastCache
 }
 
 /// <summary>Kursspannen, Kaufzonen und Elliott-Wellen aus Tageskursen. Nur Anzeige, keine Empfehlung.</summary>
-public sealed class ForecastService(IMarketSeriesStore store, ForecastCache cache, ICoinCloseSource history, ICandleSource candles, TimeProvider clock)
+public sealed class ForecastService(IMarketSeriesStore store, ForecastCache cache, ICoinCloseSource history, ICandleSource candles, MarketState market, TimeProvider clock)
 {
     private const string Prefix = "usd-day:", Bitcoin = "BTC";
 
     /// <summary>So viele Tage Vorgeschichte zeigen die Schaubilder mindestens: gut zwei Zyklen, damit sich der nächste daneben einordnen lässt.</summary>
     private const int ShownDays = 3400;
-    private static readonly TimeSpan HistoryAge = TimeSpan.FromHours(3), RecentAge = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan HistoryAge = TimeSpan.FromHours(3), RecentAge = TimeSpan.FromMinutes(2), SharedAge = TimeSpan.FromMinutes(5);
 
     /// <summary>Coins der Chartanalyse mit mehr als vier Jahren Kursen; jüngere hätten für Spannen und Rückrechnung zu wenig Vorgeschichte.</summary>
     public static readonly IReadOnlyList<ChartCoin> Coins = [.. ChartService.Coins.Where(c => c.Symbol is not ("SUI" or "PEPE"))];
@@ -64,11 +70,9 @@ public sealed class ForecastService(IMarketSeriesStore store, ForecastCache cach
         {
             var bitcoin = coin.Symbol == Bitcoin;
             // Bitcoin pflegt der Bereich „Indikatoren“, die übrigen Coins lädt die Prognose selbst.
-            var (start, closes, _) = bitcoin
-                ? BitcoinService.Combine(await store.LoadAsync(MarketSeries.History, cancellationToken), await store.LoadAsync(MarketSeries.Recent, cancellationToken))
-                : await LoadAsync(coin.Symbol, entry, cancellationToken);
-            var mvrv = bitcoin ? await store.LoadAsync(MarketIds.Mvrv, cancellationToken) : [];
-            return entry.Get(start, closes, mvrv.Count > 0 ? mvrv[^1].Value : null, () => Calculate(coin, start, closes, mvrv));
+            var (start, closes, _) = bitcoin ? await BitcoinAsync(cancellationToken) : await LoadAsync(coin.Symbol, entry, cancellationToken);
+            var shared = await SharedAsync(cancellationToken);
+            return entry.Get(start, closes, shared.Stamp, history => Calculate(coin, start, closes, shared, history));
         }
         finally
         {
@@ -76,11 +80,36 @@ public sealed class ForecastService(IMarketSeriesStore store, ForecastCache cach
         }
     }
 
-    internal static ForecastView? Calculate(ChartCoin coin, DateOnly start, double[] closes, IReadOnlyList<SeriesPoint> mvrv)
+    private async Task<(DateOnly Start, double[] Closes, int Filled)> BitcoinAsync(CancellationToken cancellationToken) =>
+        BitcoinService.Combine(await store.LoadAsync(MarketSeries.History, cancellationToken), await store.LoadAsync(MarketSeries.Recent, cancellationToken));
+
+    private async Task<ForecastCache.Shared> SharedAsync(CancellationToken cancellationToken)
     {
+        await cache.SharedGate.WaitAsync(cancellationToken);
+        try
+        {
+            var (now, version) = (clock.GetUtcNow(), market.Version);
+            if (cache.Known is { } known && known.Version == version && now - known.At < SharedAge) return known.Data;
+            var series = new Dictionary<string, IReadOnlyList<SeriesPoint>>();
+            foreach (var id in OutlookDrivers.Series) series[id] = await store.LoadAsync(id, cancellationToken);
+            var (start, closes, _) = await BitcoinAsync(cancellationToken);
+            var data = new ForecastCache.Shared(series, start, closes, string.Join('|', series.Values.Select(p => p.Count == 0 ? "" : $"{p.Count}:{p[^1].Value}")));
+            cache.Known = (now, version, data);
+            return data;
+        }
+        finally
+        {
+            cache.SharedGate.Release();
+        }
+    }
+
+    internal static ForecastView? Calculate(ChartCoin coin, DateOnly start, double[] closes, ForecastCache.Shared market, OutlookHistory? history = null)
+    {
+        if (closes.Length == 0) return null;
         var bitcoin = coin.Symbol == Bitcoin;
-        var buy = BuyZones.Calculate(closes, start, mvrv);
-        if (PriceOutlook.Calculate(closes, start, buy?.Zones.Select(z => z.To).ToArray(), bitcoin) is not { } outlook) return null;
+        var buy = BuyZones.Calculate(closes, start, bitcoin ? market.Series[MarketIds.Mvrv] : []);
+        var drivers = bitcoin ? OutlookDrivers.ForBitcoin(closes, start, market.Series) : OutlookDrivers.ForCoin(start, closes.Length, market.Bitcoin, market.Start, market.Series);
+        if (PriceOutlook.Calculate(closes, start, buy?.Zones.Select(z => z.To).ToArray(), bitcoin, drivers, history) is not { } outlook) return null;
         if (buy is not null)
         {
             var at = BuyZones.ReachDays.Select(d => PriceOutlook.HorizonDays.ToList().IndexOf(d)).ToArray();

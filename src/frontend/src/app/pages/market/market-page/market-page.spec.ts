@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { AREAS } from '../market-readings';
 import { marketView, signalOf } from '../testing';
 import { MarketPage } from './market-page';
 
@@ -62,11 +63,11 @@ describe('MarketPage', () => {
     expect(element().querySelector('ks-news-list')?.textContent).toContain('begrenzt die Zahl der Abfragen');
   });
 
-  it('verweist ohne eigenes Schaubild auf die Indikatoren', () => {
-    http.expectOne('/api/market/refresh').flush(marketView({ signals: [signalOf({ id: 'fear', area: 'mood' })] }));
+  it('hat in jedem Bereich ein eigenes Schaubild', () => {
+    http.expectOne('/api/market/refresh').flush(marketView({ signals: AREAS.map((a) => signalOf({ id: a.id, area: a.id })) }));
     fixture.detectChanges();
+    for (const a of AREAS) expect(element().querySelector(`#${a.id} .toggle`)?.textContent, a.id).toContain('anzeigen');
     expect(element().querySelector('#mood a')?.getAttribute('href')).toBe('/markt/indikatoren');
-    expect(element().querySelector('[data-testid="charts-mood"]')).toBeNull();
   });
 
   it('sagt dazu, wenn die Geschichte der üblichen Lesart widerspricht', () => {

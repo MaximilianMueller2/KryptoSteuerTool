@@ -7,7 +7,7 @@
       <ul data-testid="check">
         @for (h of inside(); track h.name) { <li><span>{{ h.name }}</span><span class="track" aria-hidden="true"><span class="bar" [style.width.%]="h.share"></span><span class="goal"></span></span><strong>{{ h.text }}</strong></li> }
       </ul>
-      @if (gain(); as g) { <p class="muted small" data-testid="gain"><ng-container i18n="@@fc.gainA">Mit dem Zyklus zur Hälfte lag die Rechnung seit</ng-container>&ngsp;{{ g.year }}&ngsp;<ng-container i18n="@@fc.gainB">auf Sicht von ein bis zwei Jahren um</ng-container>&ngsp;{{ g.percent }}&nbsp;% <ng-container i18n="@@fc.gainC">näher am späteren Kurs als ohne ihn.</ng-container></p> }
+      @if (gain(); as g) { <p data-testid="gain"><ng-container i18n="@@fc.gainA">Verglichen mit einer Rechnung, die nur die bisherige Schwankung kennt, war der Fehler seit</ng-container>&ngsp;{{ g.year }}&ngsp;<ng-container i18n="@@fc.gainB">auf Sicht von ein bis zwei Jahren kleiner: mit Zyklus und Einflüssen um</ng-container>&ngsp;<strong>{{ g.mix }}&nbsp;%</strong><ng-container i18n="@@fc.gainC">, nur mit Einflüssen um</ng-container>&ngsp;<strong>{{ g.walk }}&nbsp;%</strong>.</p> }
       <p class="muted small" i18n="@@fc.checkLong">Für drei und vier Jahre gibt es zu wenige frühere Fälle, um das zu prüfen.</p>
     </div>
     @if (turns().length > 0) {

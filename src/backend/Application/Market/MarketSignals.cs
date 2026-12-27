@@ -16,6 +16,9 @@ public static class MarketSignals
 
     private const int Horizon = 90;
 
+    /// <summary>Drei Prozent aufs Jahr: Darunter gilt die Bilanz der Notenbank als unverändert.</summary>
+    private const double FedSteady = 0.75;
+
     /// <summary>An 99 % aller Tage ändert sich der Börsenbestand um weniger als 1,5 %. Größere Sprünge sind fast immer umgebuchte Adressen.</summary>
     private const double MaxDailyMove = 0.02;
 
@@ -27,8 +30,10 @@ public static class MarketSignals
     private static readonly Dictionary<string, int> Lag = new()
     {
         [MarketIds.Growth] = 120, [MarketIds.Debt] = 160, [MarketIds.Cpi] = 45, [MarketIds.Unemployment] = 40, [MarketIds.RecessionRisk] = 70, [MarketIds.Leading] = 45,
-        [MarketIds.MoneySupply] = 55, [MarketIds.FedAssets] = 2, [MarketIds.FedTreasury] = 2, [MarketIds.Dollar] = 4,
+        [MarketIds.MoneySupply] = 55, [MarketIds.FedAssets] = 2, [MarketIds.FedTreasury] = 2, [MarketIds.Dollar] = 4, [MarketIds.Attention] = 2,
     };
+
+    internal static int LagOf(string id) => Lag.GetValueOrDefault(id, 1);
 
     public static IReadOnlyList<MarketSignal> Build(MarketData data)
     {
@@ -78,7 +83,14 @@ public static class MarketSignals
             v => $"Der Index steht bei {N(v)} von 100: {(v < 25 ? "extreme Angst" : v < 45 ? "Angst" : v <= 55 ? "neutral" : v <= 75 ? "Gier" : "extreme Gier")}.",
             new(25, 75), "Viele Anleger lesen den Index umgekehrt: Bei großer Angst ist der Kurs oft schon gefallen, bei großer Gier schon gestiegen.");
 
+        Add("attention", Mood, "Public Attention (Wikipedia)", MarketMath.OverAverage(Daily(MarketIds.Attention), 30, 365), v => Signed(v, 0) + "\u00A0%",
+            v => $"Das Interesse an Bitcoin liegt {P(Math.Abs(v), 0)} {(v < 0 ? "unter" : "über")} dem Durchschnitt des letzten Jahres.", new(10, -25),
+            "Gemessen an den Aufrufen des Wikipedia-Artikels „Bitcoin“ in den letzten 30 Tagen. Reden viele darüber, kommen neue Käufer in den Markt; schläft das Interesse ein, fehlen sie.");
+
         // Geldmenge und Zinsen
+        Add("fed-assets", Money, "Fed Balance Sheet", MarketMath.PercentChange(Daily(MarketIds.FedAssets), 91), v => SignedP(v),
+            v => Math.Abs(v) < FedSteady ? $"Die US-Notenbank hält ihre Bilanz etwa gleich groß ({SignedP(v)} in drei Monaten)." : $"Die US-Notenbank hat ihre Bilanz in drei Monaten um {P(Math.Abs(v))} {(v < 0 ? "verkleinert, sie gibt also Anleihen ab" : "vergrößert, sie kauft also Anleihen")}.",
+            new(FedSteady, -FedSteady), "Kauft die Notenbank Anleihen, fließt neues Geld in den Markt. Lässt sie Anleihen auslaufen, zieht sie Geld ab.");
         var assets = Daily(MarketIds.FedAssets);
         var treasury = Daily(MarketIds.FedTreasury);
         var repo = Daily(MarketIds.FedReverseRepo);

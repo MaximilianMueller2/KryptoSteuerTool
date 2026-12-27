@@ -37,6 +37,7 @@ const modelOf = (id: ModelId, spread: number): OutlookModel => {
     id, bands: { p10: band(1 / spread), p25: band(0.75), p50: band(1), p75: band(1.5), p90: band(spread) },
     horizons: [30, 365].map((days) => ({ days, upShare: 0.55, riseShare: 0.4, fallShare: 0.3, inside80: 0.82, inside50: 0.51, checks: 400 })).concat({ days: 730, upShare: 0.6, riseShare: 0.5, fallShare: 0.3, inside80: 0, inside50: 0, checks: 0 }),
     levels: [{ price: 500, factor: 2.5, isHigh: true, reached: [0, 0.09, 0.3] }, { price: 100, factor: 0.5, isHigh: false, reached: [0.001, 0.12, 0.2] }],
+    drivers: id === 'cycle' ? [] : [{ id: 'valuation', score: 1.5, push: [0.002, 0.144, 0.2] }, { id: 'money', score: -0.6, push: [-0.01, -0.021, 0] }, { id: 'risk', score: 0, push: [0, 0, 0] }],
   };
 };
 
@@ -56,7 +57,7 @@ export const forecastView = (change: Partial<ForecastView> = {}): ForecastView =
       ],
       checks: [{ isTop: true, day: '2023-06-08', expected: 480, actual: 500, open: false }, { isTop: false, day: '2024-01-05', expected: 130, actual: 150, open: true }],
     },
-    comparison: { from: '2018-01-17', days: [365, 730], mix: [0.17, 0.21], cycle: [0.19, 0.24], walk: [0.2, 0.25] },
+    comparison: { from: '2018-01-17', days: [365, 730], mix: [0.17, 0.21], cycle: [0.19, 0.24], walk: [0.2, 0.25], plain: [0.25, 0.28] },
     dips: [{ days: 30, half: 190, quarter: 170, tenth: 150, hitHalf: 0.45, hitQuarter: 0.2, hitTenth: 0.08, checks: 160 }, { days: 90, half: 180, quarter: 150, tenth: 120, hitHalf: 0.41, hitQuarter: 0.24, hitTenth: 0.1, checks: 158 }],
   },
   waves: [waveOf()],
