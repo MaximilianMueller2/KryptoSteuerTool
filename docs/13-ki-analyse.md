@@ -1,6 +1,6 @@
 # KI in der Prognose
 
-Abschnitt **Markt → Prognose → Prognose mit KI prüfen**, Schnittstelle `/api/ai`. Eine KI liest die Rechnung der App, sucht im Web nach aktuellen Ereignissen und korrigiert die Spannen, wo sie Gründe dafür findet. Solange die Analyse aktuell ist, geht ihre Korrektur in die Prognose ein.
+Abschnitt **Markt → Prognose → Einflüsse & KI**, Schnittstelle `/api/ai`. Eine KI liest die Rechnung der App, sucht im Web nach aktuellen Ereignissen und korrigiert die Spannen, wo sie Gründe dafür findet. Solange die Analyse aktuell ist, geht ihre Korrektur in die Prognose ein.
 Zur Wahl stehen Claude (Anthropic) und Gemini (Google). Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung. Die Rechnung der App bleibt daneben unverändert wählbar.
 
 ## Ablauf

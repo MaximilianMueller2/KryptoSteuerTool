@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { App } from './app';
@@ -30,6 +30,23 @@ describe('App', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="purpose"]')?.textContent).toContain('Steuererklärung');
     // Technisches steht in der Fußzeile, nicht neben den Aufgaben.
     expect((fixture.nativeElement as HTMLElement).querySelector('footer [data-testid="nav-status"]')?.getAttribute('href')).toBe('/status');
+  });
+
+  it('beginnt eine andere Seite oben und lässt beim Wechsel der Ansicht die Stelle stehen', async () => {
+    const router = TestBed.inject(Router);
+    router.resetConfig([{ path: '**', children: [] }]);
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    try {
+      TestBed.createComponent(App);
+      await router.navigateByUrl('/markt');
+      expect(scroll).toHaveBeenCalledWith(0, 0);
+      scroll.mockClear();
+      await router.navigateByUrl('/markt?ansicht=money');
+      await router.navigateByUrl('/konten#hochladen');
+      expect(scroll).not.toHaveBeenCalled();
+    } finally {
+      scroll.mockRestore();
+    }
   });
 
   it('meldet eine nicht erreichbare API mit Hinweis', async () => {

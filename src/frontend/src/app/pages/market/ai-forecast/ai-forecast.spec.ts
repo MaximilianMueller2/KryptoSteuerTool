@@ -106,17 +106,25 @@ describe('AiForecast', () => {
     answer(view());
     http.expectNone('/api/ai/renew');
     (fixture.componentInstance as unknown as { setRenewal(r: string): void }).setRenewal('Stale');
-    expect(http.expectOne('/api/ai/renewal').request.body).toEqual({ renewal: 'Stale', provider: 'claude', model: '', posts: false });
+    const saved = http.expectOne('/api/ai/renewal');
+    expect(saved.request.body).toEqual({ renewal: 'Stale', provider: 'claude', model: '', posts: false });
+    saved.flush(null);
+    http.expectOne('/api/ai/renew').flush({ started: true });
+    answer(view({ renewal: 'Stale', running: true }));
   });
 
-  it('fragt beim Öffnen nach einer fälligen Erneuerung', () => {
+  it('lädt neu, wenn die Seite eine Analyse angestoßen hat und diese fertig ist', () => {
     let changes = 0;
     fixture.componentInstance.changed.subscribe(() => changes++);
     answer(view({ renewal: 'Daily' }));
-    http.expectOne('/api/ai/renew').flush({ started: true });
+    fixture.componentRef.setInput('renewing', true);
+    fixture.detectChanges();
+    answer(view({ renewal: 'Daily', running: true }));
+    expect(at('ai-running')).toContain('Die KI arbeitet');
+    fixture.componentRef.setInput('renewing', false);
+    fixture.detectChanges();
     answer(view({ renewal: 'Daily', analyses: [analysisOf()] }));
     expect(changes).toBe(1);
-    http.expectNone('/api/ai/renew');
   });
 
   it('zeigt Analysen aus früheren Versionen ohne die neuen Teile', () => {
