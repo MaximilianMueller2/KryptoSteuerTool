@@ -16,14 +16,14 @@ describe('App', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  it('zeigt drei Bereiche und darunter die Schritte zur Steuererklärung in ihrer Reihenfolge', async () => {
+  it('zeigt vier Bereiche und darunter die Schritte zur Steuererklärung in ihrer Reihenfolge', async () => {
     const fixture = TestBed.createComponent(App);
     flushOverview(http);
     await fixture.whenStable();
 
     const bar = (fixture.nativeElement as HTMLElement).querySelector('mat-toolbar')!;
     expect(bar.textContent).toContain('Krypto-Steuer');
-    expect([...bar.querySelectorAll('nav a')].map((a) => a.getAttribute('href'))).toEqual(['/', '/cockpit', '/markt']);
+    expect([...bar.querySelectorAll('nav a')].map((a) => a.getAttribute('href'))).toEqual(['/', '/konten', '/cockpit', '/markt']);
     const tabs = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.tabs a')];
     expect(tabs.map((a) => a.getAttribute('href'))).toEqual(['/', '/meldung/neu', '/steuererklaerung']);
     expect(tabs.find((a) => a.getAttribute('aria-current') === 'page')?.textContent).toBe('Übersicht');

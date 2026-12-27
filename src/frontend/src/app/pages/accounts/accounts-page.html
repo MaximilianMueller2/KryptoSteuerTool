@@ -24,12 +24,12 @@
 }
 
 @if (!adding()) {
-  <section class="card upload" data-testid="upload-card">
+  <section class="card upload" id="hochladen" data-testid="upload-card">
     <ks-batch-import [accounts]="accounts()" (changed)="reload()" />
   </section>
 }
 
-<div class="list">
+<div class="list" id="konten">
   @for (account of accounts(); track account.id) {
     <ks-account-card [account]="account" [stats]="statsOf(account.id)" [ledger]="ledgerOf(account.id)" [balance]="balanceOf(account.id)" (changed)="reload()" (failed)="error.set($event)" />
   }
@@ -40,5 +40,5 @@
 }
 
 @if (holdings().length > 0) {
-  <ks-holdings-table [holdings]="holdings()" [prices]="prices()" />
+  <ks-holdings-table id="bestand" [holdings]="holdings()" [prices]="prices()" />
 }

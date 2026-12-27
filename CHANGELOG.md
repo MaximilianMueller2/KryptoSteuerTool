@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Menü:** „Konten“ ist ein eigener Hauptpunkt. Fährt man mit der Maus über einen Hauptpunkt, klappt ein Menü mit seinen Seiten oder Abschnitten auf, jeweils mit kurzer Erklärung.
 - **Kreisdiagramm im Cockpit:** zeigt, wie viel Prozent jeder Coin, jede Aktie, jeder ETF und jeder eigene Eintrag ausmacht, für alles oder je Bereich und mit laufenden Kursen.
 - **Zyklus und zermürbende Phasen für alle Coins:** Die Prognose zeigt jetzt auch für Altcoins Tief und Hoch des Zyklus mit Kauf- und Verkaufsbereichen im Wochenchart. Neu ist „Zermürbende Phasen“: was der Coin tat, während Bitcoin im Bullenmarkt korrigierte, wie wahrscheinlich die nächste
   solche Phase ist und wie tief es dann meist ging. Die Verläufe rechnen das mit ein; Rückrechnung in `docs/12-prognose.md`. Neu: `grind` in `GET /api/forecast/{Kürzel}` und `GET /api/forecast/{Kürzel}/candles` (ersetzt `GET /api/bitcoin/candles`).
