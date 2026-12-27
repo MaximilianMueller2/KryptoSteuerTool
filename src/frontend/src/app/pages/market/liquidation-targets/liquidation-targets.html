@@ -1,0 +1,26 @@
+@if (rows().length > 0 && phase(); as p) {
+  <section class="panel" data-testid="liquidation-targets">
+    <h2 i18n="@@fc.liq">Wo wird als Nächstes abgeräumt?</h2>
+    <p class="reading"><ng-container i18n="@@fc.liqPhase">Marktphase:</ng-container>&ngsp;<strong>{{ p.name }}</strong>.&ngsp;{{ p.rule }}</p>
+    <div class="cards">
+      @for (r of rows(); track r.shorts) {
+        <article [class.first]="r.first" [attr.data-testid]="r.shorts ? 'liq-shorts' : 'liq-longs'">
+          <h3><span [class]="r.shorts ? 'key short' : 'key long'"></span>@if (r.shorts) { <ng-container i18n="@@fc.liqShorts">Shorts über dem Kurs</ng-container> } @else { <ng-container i18n="@@fc.liqLongs">Longs unter dem Kurs</ng-container> }</h3>
+          <p class="price"><strong>{{ r.price }}</strong>&ngsp;<span class="muted">{{ r.move }}</span></p>
+          <ul>
+            @for (c of r.chances; track c.days) {
+              <li><span>{{ c.days }}&ngsp;<ng-container i18n="@@fc.liqDays">Tage</ng-container></span>
+                <span class="track" aria-hidden="true"><span [class]="r.shorts ? 'bar short' : 'bar long'" [style.width.%]="c.width"></span><span class="usual" [style.left.%]="c.at"></span></span><strong>{{ c.text }}</strong></li>
+            }
+          </ul>
+        </article>
+      }
+    </div>
+    <p class="muted small"><ng-container i18n="@@fc.liqKey">Balken: Chance, dass der Kurs dorthin läuft. Strich: üblich für irgendeinen Kurs in diesem Abstand.</ng-container>&ngsp;<a routerLink="/markt/indikatoren" i18n="@@fc.liqMore">Alle Bereiche als Heatmap</a></p>
+    <details class="more">
+      <summary i18n="@@btc.howTo">Wie lese ich das?</summary>
+      <p i18n="@@fc.liqHelp">Wer mit Hebel handelt, verliert seine Position, sobald der Kurs weit genug gegen sie läuft. Gezeigt wird je Seite der größte geschätzte Bereich in 2 bis 15 % Abstand. Geprüft wurde das an 2.013 Tagen seit Ende 2020: Der größte Bereich wurde je nach Marktphase öfter oder seltener erreicht als andere Kurse in gleichem Abstand. Binnen 30 Tagen waren es im Bärenmarkt bei den Shorts 62 statt 54 %, in einer Korrektur bei den Longs 68 statt 56 %, im Bullenmarkt bei den Shorts 69 statt 60 %. Ein Teil davon ist im Bullenmarkt einfach der Aufwärtstrend.</p>
+      <p i18n="@@fc.liqPhases">Bärenmarkt heißt hier: Kurs unter dem 200-Day MA. Korrektur: darüber, aber unter dem 50-Day MA oder mehr als 12 % unter dem Hoch der letzten 90 Tage. Wer solche Bewegungen auslöst, zeigen die Daten nicht.</p>
+    </details>
+  </section>
+}

@@ -8,7 +8,12 @@ public sealed record LiquidationLevel(double From, double To, double LongUsd, do
 public sealed record LeverageShare(int Factor, double Share);
 
 public sealed record LiquidationView(
-    double Price, DateTimeOffset FromUtc, DateTimeOffset ToUtc, IReadOnlyList<LiquidationLevel> Levels, IReadOnlyList<LeverageShare> Leverages);
+    double Price, DateTimeOffset FromUtc, DateTimeOffset ToUtc, IReadOnlyList<LiquidationLevel> Levels, IReadOnlyList<LeverageShare> Leverages)
+{
+    /// <summary>Marktphase; <c>null</c>, solange 200 Tage Kurse fehlen. Dann gibt es auch keine <see cref="Targets"/>.</summary>
+    public MarketPhase? Phase { get; init; }
+    public IReadOnlyList<LiquidationTarget> Targets { get; init; } = [];
+}
 
 /// <summary>
 /// Schätzung, wo gehebelte Positionen zwangsweise geschlossen würden. Wo Positionen wirklich liegen, veröffentlicht keine Börse. Annahmen:
