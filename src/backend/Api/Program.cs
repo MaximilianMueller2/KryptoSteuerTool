@@ -24,6 +24,7 @@ builder.Services.AddBitcoinSources();
 builder.Services.AddMarketSources();
 builder.Services.AddAi();
 builder.Services.AddSocial();
+builder.Services.AddHostedService<WarmUp>();
 builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 

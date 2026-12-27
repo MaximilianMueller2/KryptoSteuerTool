@@ -89,7 +89,7 @@ public static class LedgerCsv
         var parts = new List<string>();
         if (status.Files.Count > 0) parts.Add(status.Files.Count == 1 ? "1 Datei" : $"{status.Files.Count} Dateien");
         if (status.Api is { } api)
-            parts.Add($"{api.Syncs} API-{(api.Syncs == 1 ? "Abruf" : "Abrufe")}, zuletzt am {DateTime(api.LastSyncAtUtc)}");
+            parts.Add($"{api.Syncs} {(api.Syncs == 1 ? "gespeicherter API-Abruf" : "gespeicherte API-Abrufe")}, zuletzt am {DateTime(api.LastSyncAtUtc)}");
         return parts.Count == 0 ? "keine" : string.Join(", ", parts);
     }
 

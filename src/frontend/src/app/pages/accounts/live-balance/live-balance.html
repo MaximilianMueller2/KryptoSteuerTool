@@ -3,7 +3,7 @@
   <p class="muted" data-testid="balance-error">{{ b.error }}</p>
 } @else {
   <div class="balance" data-testid="live-balance">
-    <p class="label muted"><ng-container i18n="@@balance.now">Kontostand bei {{ exchange() }}</ng-container> · {{ b.atUtc | date: 'HH:mm' }} <ng-container i18n="@@balance.clock">Uhr</ng-container></p>
+    <p class="label muted"><ng-container i18n="@@balance.now">Kontostand bei {{ exchange() }}</ng-container> · {{ b.atUtc | date: 'HH:mm:ss' }} <ng-container i18n="@@balance.clock">Uhr</ng-container></p>
     @if (b.totalEur !== null) {
       <p class="total" data-testid="balance-total"><ng-container i18n="@@balance.about">ca.</ng-container>&ngsp;{{ b.totalEur | number: '1.2-2' }} €</p>
     } @else {

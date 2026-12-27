@@ -171,15 +171,18 @@ public class ExchangeLivePricesTests
     {
         /// <summary>Gestörte Anbieter; „*“ meint alle.</summary>
         public HashSet<string> Down { get; } = [];
+        /// <summary>Dieser Anbieter antwortet erst auf Zeichen.</summary>
+        public (string Client, TaskCompletionSource Sign)? Slow { get; set; }
         public decimal Bitcoin { get; set; } = 80_000m;
         public string Dated { get; set; } = "1798286400";
         public List<string> Asked { get; } = [];
 
         public HttpClient CreateClient(string name) => new(this, false) { BaseAddress = new Uri($"https://{name.ToLowerInvariant()}.test") };
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var path = request.RequestUri!.PathAndQuery;
+            if (Slow is { } slow && request.RequestUri.Host == slow.Client + ".test") await slow.Sign.Task;
             lock (Asked) Asked.Add(path);
             if (Down.Contains("*") || Down.Contains(request.RequestUri.Host[..^5])) throw new HttpRequestException("gestört");
             var body = path switch
@@ -199,7 +202,7 @@ public class ExchangeLivePricesTests
                     $"{{\"alt-coin\":{{\"eur\":3.22e-06,\"last_updated_at\":{Dated}}},\"supra\":{{\"eur\":8.7e-05,\"last_updated_at\":{Dated}}}}}",
                 _ => throw new InvalidOperationException(path),
             };
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) });
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) };
         }
     }
 
@@ -239,6 +242,21 @@ public class ExchangeLivePricesTests
         stale.Of("BTC").Should().Be(81_000m);
         _clock.Now += TimeSpan.FromMinutes(10);
         (await prices.GetAsync(CancellationToken.None)).AtUtc.Should().BeNull("ein alter Kurs ist kein aktueller");
+    }
+
+    [Fact]
+    public async Task Eine_langsame_Boerse_haelt_die_Kurse_der_anderen_nicht_auf()
+    {
+        var prices = Create();
+        _web.Slow = ("live-binance", new TaskCompletionSource());
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        (await prices.GetAsync(CancellationToken.None)).Of("BTC").Should().Be(80_000m);
+        watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(7));
+
+        _web.Slow.Value.Sign.SetResult();
+        _web.Slow = null;
+        await Task.Delay(300);
+        (await prices.GetAsync(CancellationToken.None)).Of("USDT").Should().Be(0.8m, "die Liste ist inzwischen da");
     }
 
     [Fact]

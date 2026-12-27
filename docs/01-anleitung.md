@@ -14,12 +14,12 @@ Zugriffsschutz (VPN, Reverse-Proxy mit Login) ins Netz. Beim ersten Start legt d
 
 ## 2. Start: drei Schritte
 
-Oben stehen drei Bereiche: **Steuer** (dafür ist die App da: vom Börsen-Export zur fertigen Steuererklärung), **Vermögen** und **Markt**. Die beiden letzten zeigen nur an und fließen nie in die Steuer ein.
+Oben stehen drei Bereiche: **Steuer** (dafür ist die App da: vom Börsen-Export zur fertigen Steuererklärung), **Vermögen** (Cockpit und Konten) und **Markt**. Cockpit und Markt zeigen nur an. Die Konten liefern die Buchungen für beides: Vermögen und Steuer.
 Unter jedem Bereich stehen seine Seiten.
 
 Die Startseite führt durch das gewählte Jahr und hebt den nächsten Schritt hervor:
 
-1. **Daten hochladen** (Reiter **Konten**): Exporte deiner Börsen und Broker.
+1. **Daten hochladen** (**Vermögen** → **Konten**): Exporte deiner Börsen und Broker.
 2. **Krypto prüfen**: Die App rechnet und fragt nach, wenn etwas unklar ist. Ergebnis ist der **Krypto-Report** mit den Unterlagen fürs Finanzamt.
 3. **Steuererklärung ausfüllen** (Reiter **Steuererklärung**): Lohn und Ausgaben ergänzen, Erstattung sehen, Werte nach Mein ELSTER übertragen.
 
@@ -95,12 +95,13 @@ So genügt bei Bitget **ein** vollständiger CSV-Export (Bitget erlaubt nur weni
 wann spätestens du wieder abrufen musst, und warnt rot, wenn zwischen zwei Abrufen eine Lücke entstanden ist; schließen lässt sich eine solche
 Lücke nur mit einem CSV-Export, der den Zeitraum enthält. Bei Trade Republic und Scalable (ohne automatischen Abruf) lädst du einfach immer den neuesten Export hoch.
 
-**Von selbst aktuell:** Ist bei Bitget, Bitvavo oder Bybit ein API-Key hinterlegt, holt die App neue Buchungen beim Start, beim Öffnen und einmal täglich. Oben steht so lange
-„Konten werden aktualisiert …“. Am Konto siehst du den **Kontostand direkt von der Börse** mit ungefährem Euro-Wert; klappt ein Abruf nicht, steht dort der Grund.
+**Von selbst aktuell:** Ist bei Bitget, Bitvavo oder Bybit ein API-Key hinterlegt, holt die App neue Buchungen beim Start und beim Öffnen. Danach prüft sie alle zehn Sekunden den
+Kontostand und holt bei einer Änderung sofort die Buchungen dazu. Oben steht, wie viele Konten live sind; ein Klick führt zu den Konten. Am Konto steht **Live**, **Live möglich** (es fehlt nur der Key) oder **Nur per Datei**.
+Dein Passwort braucht die App nie, nur einen eigenen Key mit Leserecht. Am Konto siehst du den **Kontostand direkt von der Börse** mit ungefährem Euro-Wert; klappt ein Abruf nicht, steht dort der Grund.
 „Wert heute“ in der Bestandstabelle ist nur ein Richtwert und wird nicht für die Steuer verwendet.
 „Lückenlos bis“ ist bei Dateien vorsichtig gerechnet: die letzte Buchung der Datei, weil das Exportdatum nicht in der Datei steht.
 
-Bei Bitget, Bitvavo und Bybit verbindest du dort auch die API („Buchungen automatisch abrufen (API)“ im Konto aufklappen); bei Bitget und Bybit wird die UID dabei als Kennung übernommen. Darunter steht dein
+Bei Bitget, Bitvavo und Bybit verbindest du dort auch die API („Live verbinden“ im Konto aufklappen); bei Bitget und Bybit wird die UID dabei als Kennung übernommen. Darunter steht dein
 heutiger Bestand: je Coin ein Balken, wie viel davon schon steuerfrei verkauft werden kann und ab wann der Rest. Kaufkosten und Konten stehen aufgeklappt darunter. „Noch Punkte offen“ heißt: Die Menge kann falsch sein, bis du die Punkte geklärt hast. **Löschen** gibt es nur für Konten ohne Buchungen, z. B. ein
 versehentlich doppelt angelegtes Konto.
 

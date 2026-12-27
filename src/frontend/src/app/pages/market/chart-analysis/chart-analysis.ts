@@ -8,6 +8,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { Subscription } from 'rxjs';
 import { ChartApi, ChartCoin, ChartPattern, ChartStudy, ChartView, TimeframeId } from '../../../core/api/chart-api';
+import { LastSeen } from '../../../core/live/remembered';
 import { poll } from '../../../core/live/poll';
 import { CandleChart, Layer } from '../candle-chart/candle-chart';
 import { NEEDED, SIGNS, TIMEFRAMES, TRENDS, patternKey, timeframeName } from '../chart-readings';
@@ -37,6 +38,7 @@ export class ChartAnalysis implements OnInit {
     { id: 'signals', name: 'Candlesticks' }, { id: 'past', name: 'Vergangenes' },
   ];
 
+  private readonly seen = inject(LastSeen).values;
   protected readonly coins = signal<ChartCoin[]>([{ symbol: 'BTC', name: 'Bitcoin' }]);
   protected readonly symbol = signal('BTC');
   protected readonly timeframe = signal<TimeframeId>('4h');
@@ -102,6 +104,8 @@ export class ChartAnalysis implements OnInit {
     this.request?.unsubscribe();
     this.loading.set(true);
     this.failed.set(false);
+    const known = this.seen.get(this.key());
+    if (known) this.view.set(known as ChartView);
     this.request = this.api.view(this.symbol(), this.timeframe()).subscribe({
       next: (v) => {
         this.selected.set(null);
@@ -111,14 +115,19 @@ export class ChartAnalysis implements OnInit {
       },
       error: () => {
         // Lieber nichts zeigen als den Verlauf eines anderen Coins.
-        this.view.set(null);
+        if (!known) this.view.set(null);
         this.failed.set(true);
         this.loading.set(false);
       },
     });
   }
 
+  private key(): string {
+    return `chart-${this.symbol()}-${this.timeframe()}`;
+  }
+
   private show(v: ChartView): void {
+    this.seen.set(this.key(), v);
     const chosen = this.selected();
     if (chosen) this.selected.set(v.patterns.find((p) => patternKey(p) === patternKey(chosen)) ?? null);
     this.view.set(v);

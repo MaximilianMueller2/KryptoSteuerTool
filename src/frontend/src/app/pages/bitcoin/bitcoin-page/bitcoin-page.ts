@@ -6,6 +6,7 @@ import { NextPage } from '../../../core/navigation/next-page/next-page';
 import { PageView, currentView } from '../../../core/navigation/current-view';
 import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
 import { poll } from '../../../core/live/poll';
+import { remembered } from '../../../core/live/remembered';
 import { FredAccess } from '../../market/fred-access/fred-access';
 import { FRED } from '../../../core/api/fred-api';
 import { ChartAnalysis } from '../../market/chart-analysis/chart-analysis';
@@ -27,6 +28,8 @@ import { YearMultiplier } from '../year-multiplier/year-multiplier';
 
 /** So oft lädt die geöffnete Seite alle Schaubilder nach. */
 const REFRESH_MS = 60_000;
+/** Solange der Server im Hintergrund lädt, erscheint neuer Stand in diesem Abstand. */
+const LOADING_MS = 2_000;
 /** Abstand der Kursabfragen. */
 const PRICE_MS = 2_000;
 
@@ -51,7 +54,9 @@ export class BitcoinPage implements OnInit {
   private readonly api = inject(BitcoinApi);
   private readonly document = inject(DOCUMENT);
 
-  protected readonly view = signal<BitcoinView | null>(null);
+  private waiting: ReturnType<typeof setTimeout> | undefined;
+
+  protected readonly view = remembered<BitcoinView>('bitcoin');
   private readonly price = signal<BitcoinPrice | null>(null);
   /** Stand mit dem neuesten Kurs; nur für Teile, die ihn direkt zeigen, damit nicht alle Schaubilder ständig neu entstehen. */
   protected readonly live = computed(() => {
@@ -75,28 +80,29 @@ export class BitcoinPage implements OnInit {
     const timer = setInterval(() => {
       if (this.document.visibilityState === 'visible') this.refresh();
     }, REFRESH_MS);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(timer);
+      clearTimeout(this.waiting);
+    });
   }
 
   ngOnInit(): void {
-    this.api.view().subscribe({
-      next: (v) => {
-        if (v.start && !this.view()) this.view.set(v);
-        this.refresh();
-      },
-      error: () => this.failed.set(true),
-    });
+    this.refresh();
+  }
+
+  /** Eine langsame Quelle hält die Seite nicht auf: Der Stand steht schon da, der neue folgt. */
+  private take(v: BitcoinView): void {
+    if (v.start || !this.view()) this.view.set(v);
+    this.failed.set(false);
+    if (!v.refreshing) return this.loading.set(false);
+    this.waiting = setTimeout(() => this.api.view().subscribe({ next: (n) => this.take(n), error: () => this.loading.set(false) }), LOADING_MS);
   }
 
   protected refresh(): void {
     if (this.loading()) return;
     this.loading.set(true);
     this.api.refresh().subscribe({
-      next: (v) => {
-        this.view.set(v);
-        this.failed.set(false);
-        this.loading.set(false);
-      },
+      next: (v) => this.take(v),
       error: () => {
         this.failed.set(true);
         this.loading.set(false);

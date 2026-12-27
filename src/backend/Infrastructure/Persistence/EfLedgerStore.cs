@@ -35,6 +35,10 @@ public sealed class EfLedgerStore(AppDbContext db) : ILedgerStore
             .ToDictionaryAsync(r => r.Id, r => r.ImportRunId, cancellationToken);
     }
 
+    public async Task<IReadOnlyDictionary<Guid, DateTimeOffset>> GetSyncedUntilAsync(CancellationToken cancellationToken) =>
+        await db.SyncStates.AsNoTracking().GroupBy(s => s.AccountId).Select(g => new { g.Key, Until = g.Min(s => s.LastSuccessfulUntilUtc) })
+            .ToDictionaryAsync(g => g.Key, g => g.Until, cancellationToken);
+
     public async Task<IReadOnlyList<Asset>> GetAssetsAsync(CancellationToken cancellationToken) =>
         await db.Assets.AsNoTracking().ToListAsync(cancellationToken);
 }

@@ -3,11 +3,10 @@ import { bitcoinView } from '../testing';
 import { BitcoinPage } from './bitcoin-page';
 
 describe('BitcoinPage', () => {
-  const open = async (stored = bitcoinView(), fresh = bitcoinView()) => {
+  const open = async (fresh = bitcoinView()) => {
     const { http, create } = setup(BitcoinPage);
     const fixture = create();
     fixture.detectChanges();
-    http.expectOne('/api/bitcoin').flush(stored);
     http.expectOne('/api/bitcoin/refresh').flush(fresh);
     await fixture.whenStable();
     return { http, fixture };
@@ -50,13 +49,31 @@ describe('BitcoinPage', () => {
     expect(el(fixture, 'next-page')?.getAttribute('href')).toBe('/markt/prognose');
   });
 
+  it('zeigt sofort den letzten Stand und ergänzt neue Daten, sobald sie da sind', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const { http, create } = setup(BitcoinPage);
+      const fixture = create();
+      fixture.detectChanges();
+      http.expectOne('/api/bitcoin/refresh').flush({ ...bitcoinView(), refreshing: true });
+      fixture.detectChanges();
+      expect(text(fixture, 'btc-gauge')).toContain('34 von 100');
+      vi.advanceTimersByTime(2000);
+      http.expectOne('/api/bitcoin').flush({ ...bitcoinView(), refreshing: false });
+      vi.advanceTimersByTime(4000);
+      http.expectNone('/api/bitcoin');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('holt laufend den Kurs und zeigt ihn oben und in der Spirale', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       const { http, create } = setup(BitcoinPage);
       const fixture = create();
       fixture.detectChanges();
-      http.expectOne('/api/bitcoin').flush(bitcoinView());
+      http.expectOne('/api/bitcoin/refresh').flush(bitcoinView());
       await showView(fixture, 'zyklus');
       vi.advanceTimersByTime(2000);
       const first = http.expectOne('/api/bitcoin/price');
@@ -77,7 +94,7 @@ describe('BitcoinPage', () => {
   });
 
   it('legt die Zyklen eines Indikators übereinander', async () => {
-    const { fixture } = await open(bitcoinView(), bitcoinView({ halvings: ['2025-01-01', '2026-01-01'] }));
+    const { fixture } = await open(bitcoinView({ halvings: ['2025-01-01', '2026-01-01'] }));
     await showView(fixture, 'bewertung');
     const button = el(fixture, 'mode-cycles')!.querySelector('button')!;
     button.click();
@@ -88,14 +105,14 @@ describe('BitcoinPage', () => {
   it('nennt gestörte Quellen und behält den gespeicherten Stand', async () => {
     const broken = bitcoinView();
     broken.sources = [{ id: 'fear-greed', provider: 'alternative.me', website: 'https://alternative.me/', checkedAtUtc: null, error: 'Nicht erreichbar' }];
-    const { fixture } = await open(bitcoinView(), broken);
+    const { fixture } = await open(broken);
     expect(text(fixture, 'btc-broken')).toContain('Gerade nicht erreichbar: alternative.me.');
     expect(el(fixture, 'btc-price')).not.toBeNull();
   });
 
   it('erklärt fehlende Daten beim ersten Start ohne Internet', async () => {
     const none = bitcoinView({ start: null, closes: [] });
-    const { fixture } = await open(none, none);
+    const { fixture } = await open(none);
     expect(text(fixture, 'btc-empty')).toContain('noch keine Kursdaten');
   });
 });

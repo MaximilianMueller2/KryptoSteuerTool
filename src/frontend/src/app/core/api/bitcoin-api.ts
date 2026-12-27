@@ -12,6 +12,8 @@ export type LineName = 'day50' | 'day200' | 'week200' | 'week20' | 'week21' | 'y
 export interface BitcoinPrice { usd: number; eur: number | null; change24h: number | null; atUtc: string }
 
 export interface BitcoinView {
+  /** Das Backend lädt gerade neue Daten; dies ist der letzte Stand. */
+  refreshing?: boolean;
   /** Tag des ersten Kurses; danach folgt jeder Kalendertag. */
   start: string | null;
   closes: number[];

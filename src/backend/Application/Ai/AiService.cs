@@ -69,7 +69,7 @@ public sealed class AiRunner(IServiceScopeFactory scopes, ILogger<AiRunner> logg
 
 /// <summary>Prüfung und Korrektur der Prognose durch eine KI mit dem eigenen Schlüssel des Nutzers. Läuft nur auf ausdrücklichen Wunsch und erhält nur öffentliche Daten.</summary>
 public sealed class AiService(
-    IAiStore store, IServiceKeyStore keys, IEnumerable<IAiAnalyst> analysts, ISecretProtector protector, ForecastService forecast, MarketService market, BitcoinService bitcoin, ChartService charts,
+    IAiStore store, IServiceKeyStore keys, IEnumerable<IAiAnalyst> analysts, ISecretProtector protector, ForecastService forecast, ForecastRefresher forecasts, MarketService market, BitcoinService bitcoin, ChartService charts,
     SocialService social, AiRunner runner, AiBlendCache blends, TimeProvider clock, ILogger<AiService> logger)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -122,7 +122,7 @@ public sealed class AiService(
     public async Task<bool> RenewAsync(CancellationToken cancellationToken)
     {
         if (await store.SettingsAsync(cancellationToken) is not { Renewal: not AiRenewal.Off } settings || Analyst(settings.Provider) is not { } analyst || !await HasKeyAsync(analyst, cancellationToken)) return false;
-        if (await forecast.GetAsync(ForecastService.Coins[0], cancellationToken) is not { } view) return false;
+        if (await forecasts.GetAsync(ForecastService.Coins[0], cancellationToken) is not { } view) return false;
         var now = clock.GetUtcNow();
         var latest = await LatestAsync(view, now, cancellationToken);
         if (!AiBlend.IsDue(settings, latest is { } l ? (l.State, l.Analysis.CreatedAtUtc) : null, now) || !runner.Start(new(settings.Provider, settings.Model, settings.Posts))) return false;
@@ -211,7 +211,7 @@ public sealed class AiService(
     private async Task<IReadOnlyList<AiAnalysisView>> AnalysesAsync(CancellationToken cancellationToken)
     {
         var list = await store.ListAsync(cancellationToken);
-        var view = list.Count == 0 ? null : await forecast.GetAsync(ForecastService.Coins[0], cancellationToken);
+        var view = list.Count == 0 ? null : await forecasts.GetAsync(ForecastService.Coins[0], cancellationToken);
         return [.. list.Select(a => View(a, view))];
     }
 

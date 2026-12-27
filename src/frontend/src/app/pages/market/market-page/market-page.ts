@@ -5,6 +5,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { MarketApi, MarketView } from '../../../core/api/market-api';
+import { remembered } from '../../../core/live/remembered';
 import { PageView, currentView } from '../../../core/navigation/current-view';
 import { NextPage } from '../../../core/navigation/next-page/next-page';
 import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
@@ -40,7 +41,7 @@ export class MarketPage implements OnInit {
   private readonly document = inject(DOCUMENT);
   private timer: ReturnType<typeof setTimeout> | undefined;
 
-  protected readonly view = signal<MarketView | null>(null);
+  protected readonly view = remembered<MarketView>('market');
   protected readonly failed = signal(false);
   protected readonly ready = computed(() => (this.view()?.signals.length ?? 0) > 0);
   protected readonly score = computed(() => overall(this.view()?.signals ?? []));

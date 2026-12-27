@@ -76,6 +76,11 @@ public static class ExchangeEndpoints
             .WithSummary("Automatischer Abruf im Hintergrund für alle Konten, deren letzter Abruf älter als 15 Minuten ist")
             .Produces<ConnectionsView>();
 
+        connections.MapPost("/watch", async (ExchangeHub hub, CancellationToken cancellationToken) => Results.Ok(await hub.WatchAsync(cancellationToken)))
+            .WithName("WatchConnections")
+            .WithSummary("Für die geöffnete App: Kontostände im Hintergrund prüfen und bei einer Änderung sofort die Buchungen holen")
+            .Produces<ConnectionsView>();
+
         connections.MapGet("/balances", async (ExchangeHub hub, CancellationToken cancellationToken) => Results.Ok(await hub.BalancesAsync(cancellationToken)))
             .WithName("LiveBalances")
             .WithSummary("Aktuelle Kontostände direkt von den Börsen mit ungefährem EUR-Wert, dazu die aktuellen Kurse")

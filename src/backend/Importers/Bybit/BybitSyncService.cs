@@ -101,9 +101,8 @@ public sealed class BybitSyncService(
         }
 
         await RememberAsync(credential, info, cancellationToken);
-        var run = await imports.PreviewAsync(
+        var committed = await imports.SyncAsync(
             new ImportInput($"bybit-sync-{to:yyyyMMddTHHmmss}.json", Encoding.UTF8.GetBytes(bundle)), accountId, BybitApiImporter.SourceName, cancellationToken);
-        var committed = await imports.CommitAsync(run.Id, cancellationToken);
 
         var done = new Dictionary<string, DateTimeOffset> { [Main] = to };
         var failed = new List<string>();
