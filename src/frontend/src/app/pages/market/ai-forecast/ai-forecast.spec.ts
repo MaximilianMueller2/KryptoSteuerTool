@@ -7,7 +7,7 @@ import { analysisOf } from '../testing';
 import { AiForecast } from './ai-forecast';
 
 const providers = (...connected: AiProviderId[]) => [{ id: 'claude' as const, name: 'Claude' }, { id: 'gemini' as const, name: 'Gemini' }].map((p) => ({ ...p, hasKey: connected.includes(p.id) }));
-const view = (change: Partial<AiView> = {}): AiView => ({ providers: providers('claude'), posts: null, running: false, error: null, analyses: [], records: [], ...change });
+const view = (change: Partial<AiView> = {}): AiView => ({ providers: providers('claude'), posts: null, running: false, error: null, analyses: [], records: [], renewal: 'Off', ...change });
 
 describe('AiForecast', () => {
   let fixture: ComponentFixture<AiForecast>;
@@ -100,6 +100,23 @@ describe('AiForecast', () => {
     expect(at('ai-signals')).toMatch(/Falling Wedge.*4h.*Spricht dagegen/);
     expect(at('ai-zones')).toMatch(/70\.000 \$ bis 76\.000 \$.*Unterstützung und Realized Price/);
     expect(at('ai-sources')).toContain('Fed');
+  });
+
+  it('erneuert von selbst nur auf Wunsch', () => {
+    answer(view());
+    http.expectNone('/api/ai/renew');
+    (fixture.componentInstance as unknown as { setRenewal(r: string): void }).setRenewal('Stale');
+    expect(http.expectOne('/api/ai/renewal').request.body).toEqual({ renewal: 'Stale', provider: 'claude', model: '', posts: false });
+  });
+
+  it('fragt beim Öffnen nach einer fälligen Erneuerung', () => {
+    let changes = 0;
+    fixture.componentInstance.changed.subscribe(() => changes++);
+    answer(view({ renewal: 'Daily' }));
+    http.expectOne('/api/ai/renew').flush({ started: true });
+    answer(view({ renewal: 'Daily', analyses: [analysisOf()] }));
+    expect(changes).toBe(1);
+    http.expectNone('/api/ai/renew');
   });
 
   it('zeigt Analysen aus früheren Versionen ohne die neuen Teile', () => {

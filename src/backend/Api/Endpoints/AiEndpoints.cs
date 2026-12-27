@@ -1,4 +1,5 @@
 using KryptoSteuer.Application.Ai;
+using KryptoSteuer.Domain.Ledger;
 
 namespace KryptoSteuer.Api.Endpoints;
 
@@ -10,6 +11,11 @@ public sealed record SaveKeyRequest(string? Key)
 
 /// <param name="Model">Leer: das empfohlene Modell.</param>
 public sealed record StartAiRequest(string Provider, string? Model, bool Posts);
+
+/// <param name="Model">Leer: das empfohlene Modell.</param>
+public sealed record AiRenewalRequest(AiRenewal Renewal, string Provider, string? Model, bool Posts);
+
+public sealed record AiRenewed(bool Started);
 
 public sealed record AiInputView(string Instructions, string Input);
 
@@ -62,10 +68,24 @@ public static class AiEndpoints
                 await ai.InputAsync(provider, posts, cancellationToken) is { } input ? Results.Ok(new AiInputView(AiPrompt.Instructions, input)) : Results.NoContent())
             .WithName("AiInput").WithSummary("Genauer Text, der an die KI ginge").Produces<AiInputView>().Produces(StatusCodes.Status204NoContent);
         group.MapPost("/analyses", async (StartAiRequest request, AiService ai, AiRunner runner, CancellationToken cancellationToken) =>
-                ai.Analyst(request.Provider) is not { } analyst || !await ai.HasKeyAsync(analyst, cancellationToken) ? Bad("Für diesen Anbieter ist kein Schlüssel hinterlegt.")
-                : runner.Start(new(request.Provider, request.Model, request.Posts)) ? Results.Accepted() : Results.Problem("Es läuft schon eine Analyse.", statusCode: StatusCodes.Status409Conflict))
+            {
+                if (ai.Analyst(request.Provider) is not { } analyst || !await ai.HasKeyAsync(analyst, cancellationToken)) return Bad("Für diesen Anbieter ist kein Schlüssel hinterlegt.");
+                var order = new AiOrder(request.Provider, request.Model, request.Posts);
+                if (!runner.Start(order)) return Results.Problem("Es läuft schon eine Analyse.", statusCode: StatusCodes.Status409Conflict);
+                await ai.RememberAsync(order, cancellationToken);
+                return Results.Accepted();
+            })
             .WithName("StartAiAnalysis").WithSummary("Analyse im Hintergrund starten; kostet Geld beim Anbieter").Produces(StatusCodes.Status202Accepted)
             .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
+        group.MapPut("/renewal", async (AiRenewalRequest request, AiService ai, CancellationToken cancellationToken) =>
+            {
+                if (ai.Analyst(request.Provider) is null || request.Model?.Length > 100) return Bad("Diese Auswahl kennt die App nicht.");
+                await ai.SaveRenewalAsync(request.Renewal, new(request.Provider, request.Model, request.Posts), cancellationToken);
+                return Results.NoContent();
+            })
+            .WithName("SaveAiRenewal").WithSummary("Festlegen, wann die App von selbst eine neue Analyse startet").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest);
+        group.MapPost("/renew", async (AiService ai, CancellationToken cancellationToken) => Results.Ok(new AiRenewed(await ai.RenewAsync(cancellationToken))))
+            .WithName("RenewAi").WithSummary("Analyse starten, falls die Einstellung es erlaubt und die letzte überholt ist").Produces<AiRenewed>();
         group.MapDelete("/analyses/{id:guid}", async (Guid id, IAiStore store, CancellationToken cancellationToken) =>
                 await store.DeleteAsync(id, cancellationToken) ? Results.NoContent() : Results.NotFound())
             .WithName("DeleteAiAnalysis").WithSummary("Gespeicherte Analyse löschen").Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound);

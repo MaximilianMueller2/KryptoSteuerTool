@@ -1,3 +1,4 @@
+using KryptoSteuer.Application.Ai;
 using KryptoSteuer.Application.Bitcoin;
 using KryptoSteuer.Application.Charting;
 
@@ -9,12 +10,12 @@ public static class ForecastEndpoints
     {
         var group = app.MapGroup("/api/forecast").WithTags("Prognose");
         group.MapGet("/coins", () => Results.Ok(ForecastService.Coins)).WithName("ForecastCoins").WithSummary("Coins mit genug Vorgeschichte für eine Prognose").Produces<IReadOnlyList<ChartCoin>>();
-        group.MapGet("/{symbol}", async (string symbol, ForecastService forecast, ILogger<ForecastService> logger, CancellationToken cancellationToken) =>
+        group.MapGet("/{symbol}", async (string symbol, ForecastService forecast, AiService ai, ILogger<ForecastService> logger, CancellationToken cancellationToken) =>
             {
                 if (ForecastService.CoinOf(symbol) is not { } coin) return Results.NotFound();
                 try
                 {
-                    return await forecast.GetAsync(coin, cancellationToken) is { } view ? Results.Ok(view) : Results.NoContent();
+                    return await forecast.GetAsync(coin, cancellationToken) is { } view ? Results.Ok(coin == ForecastService.Coins[0] ? await ai.BlendAsync(view, cancellationToken) : view) : Results.NoContent();
                 }
                 catch (HttpRequestException ex)
                 {

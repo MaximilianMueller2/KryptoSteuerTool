@@ -40,6 +40,10 @@ public static class AiPrompt
         - Gehe immer von der Rechnung der App aus und weiche nur so weit ab, wie du es begründen kannst. Ohne guten Grund übernimmst du ihre Werte.
           Die Rückrechnungen in den Daten zeigen, wie wenig verlässlich viele Signale waren; berücksichtige das. Steht dort deine eigene bisherige Bilanz, lerne daraus.
 
+        - Unterscheide, wie lange ein Grund wirkt. Momentane Unsicherheit wie eine offene Abstimmung, eine einzelne Schlagzeile oder Nervosität an den Börsen darf nur die Spannen für 7 und 30 Tage verändern.
+          Bei 60 bis 365 Tagen weichst du nur ab, wenn der Grund dann voraussichtlich noch gilt.
+        - Die App rechnet deine Spannen höchstens zur Hälfte ein und lässt sie nach spätestens sieben Tagen weg. Gleiche das nicht durch größere Ausschläge aus.
+
         Felder der Antwort:
         - summary: die Lage in drei bis fünf Sätzen, das Wichtigste zuerst.
         - ranges: genau sechs, für days 7, 30, 60, 90, 180 und 365. Der Kurs liegt deiner Einschätzung nach zu 80 % zwischen low und high, middle ist die Mitte, alles in US-Dollar.
@@ -57,6 +61,8 @@ public static class AiPrompt
         - chart: was Trend, Zonen, Muster, Elliott-Wellen, Zyklus und Liquidationsbereiche zusammen hergeben und wie belastbar das ist.
         - risks: zwei bis fünf Dinge, die diese Einschätzung umwerfen könnten.
         - events: kommende Termine mit Datum, soweit durch Suchtreffer belegt.
+        - validUntil: Datum (JJJJ-MM-TT) des nächsten belegten Termins, der diese Einschätzung überholen kann, etwa die nächste Zinsentscheidung der US-Notenbank oder wichtige US-Daten, frühestens morgen. Leer, wenn du keinen belegen kannst.
+          validReason: welcher Termin das ist, in wenigen Worten.
         - news: die wichtigsten Meldungen, je ein Satz, mit der genauen Adresse des Suchtreffers oder Beitrags in url.
         """;
 
@@ -74,6 +80,8 @@ public static class AiPrompt
         risks = List(Text),
         events = List(Object(new { when = Text, what = Text })),
         news = List(Object(new { text = Text, url = Text })),
+        validUntil = Text,
+        validReason = Text,
     }));
 
     private static object Text => new { type = "string" };
@@ -229,9 +237,11 @@ public static class AiPrompt
             || !report.Scenarios.Select(s => s.Direction).Order().SequenceEqual(Directions.Order()) || report.Scenarios.Any(s => s.Probability < 0) || sum is < 95 or > 105)
             throw new AiException("Die Antwort der KI war unvollständig. Ein neuer Versuch kann helfen.", reply.CostUsd);
 
+        var until = AiBlend.Date(report.ValidUntil);
         var urls = reply.Sources.Select(s => s.Url).Concat(known).ToHashSet();
         return report with
         {
+            ValidUntil = until is null ? null : report.ValidUntil, ValidReason = until is null || string.IsNullOrWhiteSpace(report.ValidReason) ? null : report.ValidReason,
             Scenarios = [.. Directions.Select(d => report.Scenarios.Single(s => s.Direction == d)).Select(s => s with { Probability = (int)Math.Round(s.Probability * 100d / sum) })],
             News = [.. report.News.Select(n => n with { Url = n.Url is { } url && urls.Contains(url) && IsWeb(url) ? n.Url : null })],
             Ranges = [.. app.Select(a => report.Ranges.Where(r => r.Days == a.Days).ToList() is [var r] && Plausible(r, a) ? r : null).OfType<AiRange>()],

@@ -225,6 +225,70 @@ public sealed class AiEndpointTests : IAsyncLifetime
         (await View()).GetProperty("analyses").GetArrayLength().Should().Be(0);
     }
 
+    private async Task<JsonElement> Forecast() => await _client.GetFromJsonAsync<JsonElement>("/api/forecast/BTC");
+
+    private async Task Edit(Func<AppDbContext, Task> change)
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await change(db);
+        await db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task Eine_frische_Analyse_geht_in_die_Prognose_ein_eine_ueberholte_nicht_mehr()
+    {
+        (await Forecast()).GetProperty("ai").ValueKind.Should().Be(JsonValueKind.Null);
+        await SaveKey();
+        _claude.Replies.Enqueue(Stream("end_turn", (await Report()).Replace("\"chart\":\"c\"", $"\"chart\":\"c\",\"validUntil\":\"{Today.AddDays(3):yyyy-MM-dd}\",\"validReason\":\"Fed-Sitzung\"", StringComparison.Ordinal)));
+        await Analyze();
+
+        var view = await Forecast();
+        var ai = view.GetProperty("ai");
+        ai.GetProperty("state").GetString().Should().Be("Active");
+        ai.GetProperty("weight").GetDouble().Should().BeApproximately(0.5, 0.001);
+        ai.GetProperty("event").GetString().Should().Be("Fed-Sitzung");
+        ai.GetProperty("endsAtUtc").GetDateTimeOffset().UtcDateTime.Date.Should().Be(Today.AddDays(4).ToDateTime(TimeOnly.MinValue));
+        ai.GetProperty("model").GetProperty("id").GetString().Should().Be("ai");
+        view.GetProperty("outlook").GetProperty("models").EnumerateArray().Select(m => m.GetProperty("id").GetString()).Should().NotContain("ai", "die Rechnung der App bleibt daneben stehen");
+
+        await Edit(async db =>
+        {
+            var now = await db.AiAnalyses.SingleAsync();
+            db.AiAnalyses.Remove(now);
+            db.AiAnalyses.Add(new AiAnalysis { CreatedAtUtc = now.CreatedAtUtc.AddDays(-8), Model = now.Model, Day = now.Day.AddDays(-8), Price = now.Price, Report = now.Report, CostUsd = 0.1m });
+        });
+        ai = (await Forecast()).GetProperty("ai");
+        ai.GetProperty("state").GetString().Should().Be("Old");
+        ai.GetProperty("model").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    [Fact]
+    public async Task Die_App_erneuert_nur_auf_Wunsch_und_nur_wenn_die_letzte_Analyse_ueberholt_ist()
+    {
+        async Task<bool> Renew() => (await (await _client.PostAsync("/api/ai/renew", null)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("started").GetBoolean();
+        Task<HttpResponseMessage> Set(string renewal, string provider = "claude") => _client.PutAsJsonAsync("/api/ai/renewal", new { renewal, provider, model = ClaudeAnalyst.Model, posts = false });
+
+        await SaveKey();
+        (await View()).GetProperty("renewal").GetString().Should().Be("Off");
+        (await Renew()).Should().BeFalse("ohne Auftrag kostet nichts Geld");
+        (await Set("Stale", "chatgpt")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await Set("Stale")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await View()).GetProperty("renewal").GetString().Should().Be("Stale");
+
+        _claude.Replies.Enqueue(Stream("end_turn", await Report()));
+        (await Renew()).Should().BeTrue();
+        (await Finished()).GetProperty("analyses").GetArrayLength().Should().Be(1);
+        (await Renew()).Should().BeFalse("die Analyse ist frisch");
+
+        await Edit(async db => (await db.AiSettings.SingleAsync()).Renewal = AiRenewal.Daily);
+        await Edit(db => db.AiAnalyses.ExecuteDeleteAsync());
+        (await Renew()).Should().BeFalse("der letzte Versuch ist gerade erst gewesen");
+        await Edit(async db => (await db.AiSettings.SingleAsync()).TriedAtUtc = DateTimeOffset.UtcNow.AddHours(-7));
+        await _client.DeleteAsync("/api/ai/claude/key");
+        (await Renew()).Should().BeFalse("ohne Schlüssel geht nichts");
+    }
+
     [Fact]
     public async Task Fehler_werden_verstaendlich_gemeldet_und_nichts_gespeichert()
     {

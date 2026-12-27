@@ -1,14 +1,36 @@
 # KI in der Prognose
 
-Abschnitt **Markt → Prognose → Prognose mit KI prüfen**, Schnittstelle `/api/ai`. Eine KI liest die Rechnung der App, sucht im Web nach aktuellen Ereignissen und korrigiert die Spannen, wo sie Gründe dafür findet.
-Zur Wahl stehen Claude (Anthropic) und Gemini (Google). Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung. Die Rechnung der App bleibt daneben unverändert stehen.
+Abschnitt **Markt → Prognose → Prognose mit KI prüfen**, Schnittstelle `/api/ai`. Eine KI liest die Rechnung der App, sucht im Web nach aktuellen Ereignissen und korrigiert die Spannen, wo sie Gründe dafür findet. Solange die Analyse aktuell ist, geht ihre Korrektur in die Prognose ein.
+Zur Wahl stehen Claude (Anthropic) und Gemini (Google). Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung. Die Rechnung der App bleibt daneben unverändert wählbar.
 
 ## Ablauf
 
 1. Eigenen Schlüssel des Anbieters eintragen. Die App prüft ihn mit einer kostenlosen Abfrage (Modell bzw. Modellliste) und speichert ihn verschlüsselt (`ISecretProtector`, Tabelle `ServiceSecrets`, je Anbieter einer).
    Ausgeliefert oder protokolliert wird er nie.
-2. **Prognose prüfen lassen** startet genau eine Analyse im Hintergrund (`AiRunner`). Von selbst startet die App keine, denn jede kann Geld kosten.
+2. **Prognose prüfen lassen** startet genau eine Analyse im Hintergrund (`AiRunner`). Von selbst startet die App nur eine, wenn du das einstellst, denn jede kann Geld kosten.
 3. Das Ergebnis wird mit der damaligen Rechnung der App gespeichert (`AiAnalyses`) und bleibt, bis du es löschst. Analysen aus früheren Versionen bleiben lesbar.
+
+## Wie die Korrektur in die Prognose eingeht
+
+`AiBlend` verschiebt die Mitte und ändert die Breite der Spannen von „Beides“ in Richtung der KI. Das Ergebnis heißt **Mit KI** und ist vorausgewählt, solange es das gibt. „Beides“, „Nur Zyklus“ und „Ohne Zyklus“ enthalten nie eine Korrektur.
+
+- **Gewicht:** am ersten Tag 50 %, danach jeden Tag weniger, nach sieben Tagen null. Kurze Spannen verlieren zusätzlich an Wirkung, je mehr von ihnen schon abgelaufen ist. Zwischen den Zeiträumen der KI wird verbunden, nach einem Jahr läuft
+  die Wirkung bis zum Ende des zweiten Jahres aus.
+- **Überholt** ist eine Analyse, und es gilt nur noch die Rechnung aus Kursen und Indikatoren, sobald einer dieser Punkte zutrifft. Die Seite nennt den Grund.
+  - Sie ist sieben Tage alt.
+  - Der nächste wichtige Termin ist vorbei, etwa eine Sitzung der US-Notenbank. Den Termin nennt die KI (`validUntil`); er zählt bis zum Ende des Tages (UTC). Nennt sie keinen, entfällt diese Regel.
+  - Der Kurs hat die 7-Tage-Spanne verlassen, die die App damals nannte.
+  - Dieser Anbieter lag in mindestens 20 abgelaufenen Spannen im Schnitt weiter daneben als die App.
+- **Momentane Unsicherheit** wie eine offene Abstimmung oder eine einzelne Schlagzeile darf laut Auftrag nur die Spannen für 7 und 30 Tage verändern.
+- **Vergleich:** Gespeichert und in der Bilanz verglichen wird immer die reine Rechnung der App; auch die KI bekommt nur diese zu sehen. Sonst würde sie ihre eigene Korrektur bestätigen.
+
+Hoch und Tief des Zyklus, Kauf- und Verkaufsbereiche, Kaufzonen und die Rückrechnung beruhen weiter allein auf der App. 50 %, sieben Tage und 20 Fälle sind vorsichtig gesetzt, nicht aus Daten gelernt: Für eine Rückrechnung gibt es keine früheren Analysen.
+
+## Regelmäßig erneuern
+
+„Analyse erneuern“ kennt drei Stufen: **Nur auf Knopfdruck** (Vorgabe), **Sobald die letzte überholt ist** und **Täglich** (frühestens nach 20 Stunden). Geprüft wird nur beim Öffnen der Prognose (`POST /api/ai/renew`), ohne Besuch entstehen keine
+Kosten. Nach jedem Versuch, auch einem gescheiterten, wartet die App sechs Stunden. Liegt der Anbieter laut Bilanz schlechter als die App, erneuert sie nicht mehr von selbst. Verwendet werden Anbieter, Modell und Auswahl der Beiträge von der
+letzten selbst gestarteten Analyse (Tabelle `AiSettings`).
 
 ## Was die KI beiträgt
 
@@ -60,6 +82,8 @@ Adressen der Dienste lassen sich über `Ai:BaseUrl` (Anthropic) und `Ai:GeminiUr
 | `GET /api/ai/{anbieter}/models` | nutzbare Modelle, das empfohlene zuerst |
 | `GET /api/ai/input?provider=&posts=` | Text, der gesendet würde |
 | `POST /api/ai/analyses` | Analyse starten (`provider`, `model`, `posts`) |
+| `PUT /api/ai/renewal` | festlegen, wann die App von selbst erneuert (`renewal`: `Off`, `Stale`, `Daily`) |
+| `POST /api/ai/renew` | Analyse starten, falls die Einstellung es erlaubt und eine fällig ist |
 | `DELETE /api/ai/analyses/{id}` | Analyse löschen |
 
 ## Nicht geprüft
