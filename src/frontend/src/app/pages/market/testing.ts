@@ -1,6 +1,6 @@
 import { AiAnalysis } from '../../core/api/ai-api';
 import { ChartPattern, ChartStudy, ChartSummary, ChartView, StudyRow, TurnZone } from '../../core/api/chart-api';
-import { ForecastView, ModelId, OutlookModel, WaveCount } from '../../core/api/forecast-api';
+import { ForecastView, ModelId, OutlookModel, PriceBox, WaveCount } from '../../core/api/forecast-api';
 import { MarketSignal, MarketView } from '../../core/api/market-api';
 
 export const signalOf = (change: Partial<MarketSignal> = {}): MarketSignal => ({
@@ -61,6 +61,10 @@ export const forecastView = (change: Partial<ForecastView> = {}): ForecastView =
     dips: [{ days: 30, half: 190, quarter: 170, tenth: 150, hitHalf: 0.45, hitQuarter: 0.2, hitTenth: 0.08, checks: 160 }, { days: 90, half: 180, quarter: 150, tenth: 120, hitHalf: 0.41, hitQuarter: 0.24, hitTenth: 0.1, checks: 158 }],
   },
   waves: [waveOf()],
+  boxes: [
+    ...[[190, 210, 1, '2024-01-03', null], [160, 190, 1, '2024-01-20', null], [120, 160, 0.21, null, 0.55]].map(([from, to, chance, touched, year]) => ({ isSell: false, from, to, chance, touched, year, start: '2023-12-01', end: '2024-03-31' }) as PriceBox),
+    ...[[400, 500, 0.78], [500, 600, 0.59], [600, 700, 0.34]].map(([from, to, chance]) => ({ isSell: true, from, to, chance, touched: null, year: null, start: '2025-04-01', end: '2026-01-31' }) as PriceBox),
+  ],
   buy: {
     mark: 'realized', markPrice: 190, trust: 'Good', zone: -1, since: '2014-01-01', usualUp: 0.66, usualGain: 0.58, past: { days: 466, phases: 4, upShare: 1, gain: 1.03 }, check: { days: 142, phases: 2, upShare: 1, gain: 1.31 },
     zones: [

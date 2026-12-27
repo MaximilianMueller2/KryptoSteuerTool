@@ -40,6 +40,8 @@ html {
   // Hoch und Tief, Gewinn und Verlust.
   --ks-high: light-dark(#0f7b5f, #2bb189);
   --ks-low: light-dark(#a3231b, #e5584a);
+  /* Gelb zwischen Rot und Grün, nur für Flächen und Ränder, nie für Text. */
+  --ks-mid: light-dark(#d69a00, #ffc24d);
 }
 
 body {

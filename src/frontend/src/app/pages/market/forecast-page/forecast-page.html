@@ -12,6 +12,7 @@
 
 @if (view(); as v) {
   @if (v.outlook.cycle) { <ks-cycle-stages [view]="v" /> }
+  @if (v.coin.symbol === 'BTC' && v.boxes.length) { <ks-price-boxes [view]="v" /> }
 
   @if (v.outlook.models.length > 1) {
     <div class="model">
