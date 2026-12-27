@@ -54,7 +54,7 @@ describe('Bitcoin in Worten', () => {
       { from: 95, to: 96, longUsd: 7e6, shortUsd: 0 }, { from: 110, to: 111, longUsd: 0, shortUsd: 2e6 },
     ];
     expect(biggestCluster(levels, 'longUsd')).toEqual({ from: 90, to: 92, usd: 11e6 });
-    expect(liquidationReading({ price: 100, fromUtc: '', toUtc: '', levels, leverages: [] }))
+    expect(liquidationReading({ price: 100, fromUtc: '', toUtc: '', levels, leverages: [], phase: null, targets: [] }))
       .toBe('Größte Ansammlung unter dem Kurs um 91,00 $ (rund 11 Mio. $) und über dem Kurs um 111 $ (rund 2 Mio. $).');
   });
 });

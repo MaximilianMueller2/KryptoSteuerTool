@@ -12,11 +12,12 @@ Was hält die Vergangenheit für wahrscheinlich, und wie oft lag jede Methode bi
 3. **Schaubild** ab 2017 bis über das übernächste Tief hinaus, mit Hochs, Tiefs und Halvings.
 4. **Wo könnte der Kurs stehen?** Balken für 1, 2, 3, 6 und 9 Monate und 1 Jahr, auf Wunsch bis 4 Jahre, dazu die Chance auf einen höheren Kurs. Zuerst steht der Bereich mit 50 %, darunter der weite mit 80 %. Chancen über 95 % nennt die Seite nur „über 95 %“, denn mehr Gewissheit geben vier Zyklen nicht her.
 5. **Was schiebt den Kurs?** Wirkung jedes Einflusses auf die Mitte nach einem Jahr und nach drei Monaten, auf Wunsch die einzelnen Kennzahlen in ähnlicher Lage (`docs/11-markt.md`).
-6. **Kaufzonen:** selten günstige Kurse mit Chance und früherem Ergebnis, dazu tiefe Kurse für Limit-Käufe.
-7. **Prognose mit KI prüfen** (`docs/13-ki-analyse.md`).
-8. **Welche Kurse werden erreicht?** Chance je rundem Kurs und Zeitraum.
-9. **Hat das früher gestimmt?**
-10. **Boden oder Top?** und Elliott-Wellen.
+6. **Wo wird als Nächstes abgeräumt?** Liquidationsbereiche je Marktphase (nur Bitcoin).
+7. **Kaufzonen:** selten günstige Kurse mit Chance und früherem Ergebnis, dazu tiefe Kurse für Limit-Käufe.
+8. **Prognose mit KI prüfen** (`docs/13-ki-analyse.md`).
+9. **Welche Kurse werden erreicht?** Chance je rundem Kurs und Zeitraum.
+10. **Hat das früher gestimmt?**
+11. **Boden oder Top?** und Elliott-Wellen.
 
 ## Coins
 
@@ -105,10 +106,27 @@ Gut 25 Kennzahlen gehen zusammengefasst als acht Einflüsse ein. Sie verschieben
 **Geprüft und nicht eingerechnet:**
 
 - **US-Wahlen** liegen im selben Vierjahrestakt wie die Halvings und lassen sich davon nicht trennen. Kriege und Gesetze: zu wenige, zu verschiedene Fälle. Dafür gibt es die KI-Prüfung.
-- **Liquidationsbereiche:** Aus Stundenkursen und offenen Kontrakten von Binance (September 2020 bis Ende 2026, 2.218 Tage) geschätzt wie unter „Indikatoren“. Die größten Bereiche wurden nicht öfter erreicht als andere Kurse in gleichem Abstand
-  (binnen 7 Tagen 32 statt 33 %, binnen 30 Tagen 60 statt 59 %). Auch auf welcher Seite mehr liegt, sagte nichts über die Richtung (Rangkorrelation −0,04 bis −0,01).
-  Nach großen Liquidationswellen (offene Kontrakte −10 %, Kurs −5 % in 24 Stunden, 27 Fälle) stand der Kurs 30 Tage später in 74 % der Fälle höher, sonst in 55 %; in der jüngeren Hälfte nur noch in 57 %.
-  Die echten Positionen veröffentlicht keine Börse; ein Zusammenhang, den die Schätzung nicht erfasst, bleibt möglich.
+
+## Liquidationsbereiche (`LiquidationTargets`)
+
+„Wo wird als Nächstes abgeräumt?“ nennt für Bitcoin je Seite den größten geschätzten Liquidationsbereich in 2 bis 15 % Abstand und die Chance, dass der Kurs ihn in 7, 14 oder 30 Tagen erreicht.
+Schätzung und Quelle sind dieselben wie bei der Heatmap (`docs/09-bitcoin.md`). Die Spannen verschiebt das nicht; es geht um einzelne Kurse der nächsten Wochen.
+
+- **Übliche Chance:** Wie oft ein Kurs erreicht wird, hängt fast nur vom Abstand geteilt durch die Schwankung ab. Die Kurve dazu passte in beiden Hälften der Geschichte auf wenige Prozentpunkte.
+- **Marktphase:** Bärenmarkt unter dem 200-Day MA; Korrektur darüber, aber unter dem 50-Day MA oder mehr als 12 % unter dem 90-Tage-Hoch; sonst Bullenmarkt.
+- **Rückrechnung** an 2.013 Tagen (Ende 2020 bis Ende 2026, Stundenkurse und offene Kontrakte von Binance), größter Bereich je Seite, binnen 30 Tagen erreicht, in Klammern die Abweichung in der ersten und zweiten Hälfte in Prozentpunkten:
+
+| Phase | Longs unter dem Kurs | Shorts über dem Kurs |
+|---|---|---|
+| Bärenmarkt | 47 statt 54 % (−5/−10) | 62 statt 54 % (+9/+6) |
+| Korrektur | 68 statt 56 % (+7/+17) | 49 statt 47 % (−3/+7) |
+| Bullenmarkt | 46 statt 46 % (−4/+3) | 69 statt 60 % (+13/+5) |
+
+- **Zufall?** Verglichen mit gleich weit entfernten Kursen derselben Phase und Seite und 250 Versuchen mit zeitlich verschobenen Bereichen ist der Zusammenhang im Bärenmarkt bei Shorts deutlich (30 Tage: +9 Punkte, in keinem Versuch erreicht),
+  in der Korrektur bei Longs schwächer (14 Tage: +8 Punkte, in 1,6 % der Versuche). Im Bullenmarkt ist kein eigener Effekt belegt; die höhere Quote dort kommt vom Aufwärtstrend. Ohne Trennung nach Phase verschwindet der Unterschied fast ganz.
+- **Richtung:** Auf welcher Seite insgesamt mehr liegt, sagte in keiner Phase, ob der Kurs danach stieg oder fiel (Rangkorrelation −0,11 bis +0,02).
+- **Nach großen Liquidationswellen** (offene Kontrakte −10 %, Kurs −5 % in 24 Stunden, 27 Fälle, darunter der 10.10.2025) stand der Kurs 30 Tage später in 74 % der Fälle höher, sonst in 55 %; in der jüngeren Hälfte nur noch in 57 %. Das ist nicht eingerechnet.
+- **Wer solche Bewegungen auslöst,** zeigen die Daten nicht. Echte Positionen veröffentlicht keine Börse. Zurückgerechnet wurde mit Binance, der laufende Stand kommt von OKX.
 
 ## Kaufzonen (`BuyZones`)
 

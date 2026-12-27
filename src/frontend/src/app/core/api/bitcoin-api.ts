@@ -32,7 +32,12 @@ export interface BitcoinView {
 }
 
 export interface LiquidationLevel { from: number; to: number; longUsd: number; shortUsd: number }
+export type MarketPhase = 'Bear' | 'Correction' | 'Bull';
+/** Größter geschätzter Bereich einer Seite; `chance` und `usual` (irgendein Kurs in gleichem Abstand) für 7, 14 und 30 Tage. */
+export interface LiquidationTarget { shorts: boolean; from: number; to: number; usd: number; chance: number[]; usual: number[] }
 export interface LiquidationView {
+  phase: MarketPhase | null;
+  targets: LiquidationTarget[];
   price: number;
   fromUtc: string;
   toUtc: string;

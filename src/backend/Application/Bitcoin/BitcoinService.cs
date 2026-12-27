@@ -135,7 +135,10 @@ public sealed class BitcoinService(
                 return;
             }
 
-            view = LiquidationEstimate.Calculate(await openInterest.GetAsync(cancellationToken));
+            var hours = await openInterest.GetAsync(cancellationToken);
+            view = LiquidationEstimate.Calculate(hours);
+            var (_, closes, _) = Combine(await store.LoadAsync(MarketSeries.History, cancellationToken), await store.LoadAsync(MarketSeries.Recent, cancellationToken));
+            if (view is not null && LiquidationTargets.PhaseOf(closes) is { } phase) view = view with { Phase = phase, Targets = LiquidationTargets.Calculate(view, hours, phase) };
             s.Liquidations = (clock.GetUtcNow(), view);
         }, cancellationToken);
         return view;

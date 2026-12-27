@@ -145,6 +145,9 @@ public static class AiPrompt
         if (liquidations is { Levels.Count: > 0 } l)
         {
             Head("Geschätzte Liquidationsbereiche (Modell, keine Messung)");
+            if (l.Phase is { } phase) Line($"Marktphase: {phase switch { MarketPhase.Bear => "Bärenmarkt", MarketPhase.Correction => "Korrektur", _ => "Bullenmarkt" }}.");
+            foreach (var target in l.Targets)
+                Line($"Größter Bereich {(target.Shorts ? "über dem Kurs (Shorts)" : "unter dem Kurs (Longs)")}: {Usd(target.From)} bis {Usd(target.To)}. Chance, erreicht zu werden: {string.Join(", ", LiquidationTargets.Days.Zip(target.Chance, (d, c) => $"{d} Tage {Share(c)}"))}.");
             foreach (var level in l.Levels.OrderByDescending(x => x.LongUsd + x.ShortUsd).Take(6))
                 Line($"{Usd(level.From)} bis {Usd(level.To)}: {(level.LongUsd > level.ShortUsd ? "Long" : "Short")}-Positionen über etwa {(level.LongUsd + level.ShortUsd) / 1e6:0} Mio. $".ToString(German));
         }

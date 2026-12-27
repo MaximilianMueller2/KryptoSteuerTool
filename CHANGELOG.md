@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- Prognose: „Wo wird als Nächstes abgeräumt?“ nennt die größten Liquidationsbereiche über und unter dem Kurs mit der Chance, dass der Kurs sie erreicht, je nach Marktphase (Bärenmarkt, Korrektur, Bullenmarkt). Auch die KI bekommt diese Angaben.
 - Prognose rechnet jetzt mit acht Einflüssen: Bewertung, Trend, Geldpolitik samt Fed-Bilanz, Aktienmarkt und Konjunktur, Wale und Kleinanleger, öffentliches Interesse, Fear & Greed und Abstand zum Halving. „Was schiebt den Kurs?“ zeigt ihre Wirkung.
   Die Spannen sind enger; der Fehler im Rückblick sank um rund ein Viertel. Zuerst steht der wahrscheinlichste Bereich (50 %).
 - Marktlage: neu „Public Attention“ (Aufrufe bei Wikipedia, neue Quelle `wikimedia.org`) und „Fed Balance Sheet“, je mit Schaubild.
