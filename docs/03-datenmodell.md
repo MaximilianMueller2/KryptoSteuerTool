@@ -49,7 +49,7 @@ erDiagram
 | `ServiceSecret` | Schlüssel für Claude (`anthropic`), Gemini (`gemini`) und X (`x`), nur verschlüsselt |
 | `AiAnalysis` | gespeicherte Prüfung der Prognose durch eine KI (Antwort, damalige Rechnung der App, Modell, Kurs, Kosten; `CostUsd` leer, wenn unbekannt); nur Anzeige |
 | `AiSettings` | eine Zeile: wann die App die KI-Analyse von selbst erneuert, mit welchem Anbieter und Modell, letzter Versuch |
-| `SocialAccount`, `SocialPost` | verfolgte Konten auf X und Kanäle auf Telegram (`Platform`) und ihre Beiträge (30 Tage); nur Anzeige |
+| `SocialAccount`, `SocialPost` | verfolgte Konten auf X und Kanäle auf Telegram (`Platform`) und ihre Beiträge (30 Tage); daraus je Tag eine Zahl in der Reihe `news-balance` |
 | `SocialDay`, `SocialSettings` | gelesene Beiträge von X je Tag und Tagesgrenze, weil X jeden Beitrag abrechnet |
 | `ReviewItem` | Eintrag der Review-Queue, z. B. Saldo-Abweichung; Ausbau in P11 (P5) |
 

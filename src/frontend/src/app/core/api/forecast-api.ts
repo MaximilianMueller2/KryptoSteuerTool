@@ -14,7 +14,7 @@ export type AccuracyGrade = 'Best' | 'Good' | 'Fair' | 'Rough';
 export interface Accuracy { grade: AccuracyGrade; years: number }
 /** `reached`: Anteil der Verläufe, die den Kurs bis zum jeweiligen Zeitraum mindestens einmal berühren. `isHigh`: bisheriges Allzeithoch. */
 export interface OutlookLevel { price: number; factor: number; isHigh: boolean; reached: number[] }
-export type DriverId = 'valuation' | 'trend' | 'money' | 'risk' | 'investors' | 'attention' | 'mood' | 'halving' | 'signals' | 'bitcoin' | 'lead' | 'ai';
+export type DriverId = 'valuation' | 'trend' | 'money' | 'risk' | 'investors' | 'attention' | 'mood' | 'halving' | 'signals' | 'news' | 'bitcoin' | 'lead' | 'ai';
 /** Einfluss auf die Prognose. `score`: Stand gegenüber der eigenen Vergangenheit von -2 (bearish) bis 2 (bullish); `push`: Verschiebung der Mitte je Zeitraum in `horizons`, als Anteil des Kurses. */
 export interface OutlookDriver { id: DriverId; score: number | null; push: number[] }
 /** Rechnung mit Zyklus, ohne Zyklus oder je zur Hälfte beides; `lead`: ein anderer Coin folgt der Bitcoin-Prognose. */

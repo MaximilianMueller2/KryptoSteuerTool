@@ -22,6 +22,8 @@ public static class MarketIds
     /// <summary>Alle Adressen mit Guthaben.</summary>
     public const string Addresses = "btc-addresses";
     public const string Treasuries = "treasuries-btc";
+    /// <summary>Wie stark gute oder schlechte Meldungen an einem Tag überwogen (<see cref="News.NewsBuilder.Days"/>), −1 bis 1; beginnt mit dem ersten Abruf der App.</summary>
+    public const string NewsBalance = "news-balance";
     /// <summary>Tägliche Aufrufe des englischen Wikipedia-Artikels „Bitcoin“.</summary>
     public const string Attention = "wiki-bitcoin";
     /// <summary>Aus der Blockchain: Einnahmen der Miner zum Jahresschnitt, Gewinn langjähriger Halter beim Verkauf, Erschöpfung der Verkäufer, Vermögen in jungen zu alten Coins.</summary>

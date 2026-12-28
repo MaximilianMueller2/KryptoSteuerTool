@@ -42,6 +42,8 @@ public static class DependencyInjection
         services.AddScoped<Charting.ChartService>();
         services.AddSingleton<Social.SocialGate>();
         services.AddScoped<Social.SocialService>();
+        services.AddSingleton<News.NewsState>();
+        services.AddScoped<News.NewsService>();
         services.AddSingleton<Ai.AiRunner>();
         services.AddSingleton<Ai.AiBlendCache>();
         services.AddScoped<Ai.AiService>();

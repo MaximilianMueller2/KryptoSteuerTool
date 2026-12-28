@@ -1,4 +1,5 @@
 import { WorldsView } from '../../../core/api/market-api';
+import { newsItem, newsView } from '../../../core/news/testing';
 import { AccountStats, FilingListItem, Overview } from '../../../core/api/models';
 import { el, flushOverview, setup, text } from '../../../testing';
 import { worldsOf } from '../../market/testing';
@@ -22,6 +23,7 @@ describe('Startseite', () => {
     http.expectOne('/api/connections/balances').flush({ pricesAtUtc: full ? days(0) : null, eurPrices: { BTC: 500 }, accounts: [] });
     http.expectOne('/api/wealth').flush({ atUtc: days(0), totalEur: full ? 1234.5 : 0, groups: full ? [{ class: 'Crypto', valueEur: 1234.5, positions: [position('a', 'BTC', 1000), position('b', 'ETH', 234.5)], withoutValue: [] }] : [], cashHints: [], problems: [] });
     http.expectOne('/api/wealth/history').flush({ start: '2026-01-01', classes: [] });
+    http.expectOne('/api/news/BTC').flush(newsView({ items: [newsItem({ coins: ['BTC'] })] }));
     http.expectOne('/api/market/worlds').flush(worlds);
     http.expectOne('/api/bitcoin/price').flush({ usd: 50000, eur: 46000, change24h: -1.5, atUtc: days(0) });
     http.expectOne('/api/forecast/BTC').flush(null);
@@ -44,11 +46,12 @@ describe('Startseite', () => {
     const { fixture } = open({ years: [year], accounts: 2, transactions: 18, accountStats: [account('b', 'Bitget'), account('a', 'Bitvavo')] });
     expect(el(fixture, 'first')).toBeNull();
     expect(text(fixture, 'start-wealth')).toContain('1.235 €');
+    expect(text(fixture, 'news-item')).toContain('hast du: BTC');
     expect(text(fixture, 'free-percent')).toBe('50 %');
     expect(text(fixture, 'free-next')).toContain('BTC ganz ab 02.01.2099');
     expect(text(fixture, 'start-tax')).toContain(`Steuer ${year}`);
     expect(el(fixture, 'next-step')?.getAttribute('href')).toBe(`/meldung/neu?jahr=${year}`);
-    expect([...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="tile-link"]')].map((a) => a.getAttribute('href'))).toEqual(['/cockpit', '/konten#bestand', '/steuer', '/konten', '/markt']);
+    expect([...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="tile-link"]')].map((a) => a.getAttribute('href'))).toEqual(['/cockpit', '/markt?ansicht=meldungen', '/konten#bestand', '/steuer', '/konten', '/markt']);
   });
 
   it('nennt Konten nach Wert mit ihrem Stand und weist auf veraltete hin', () => {

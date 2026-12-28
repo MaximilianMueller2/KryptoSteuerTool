@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Web;
 using KryptoSteuer.Api.Social;
+using KryptoSteuer.Application.Charting;
 using KryptoSteuer.Application.Social;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.Infrastructure.Persistence;
@@ -22,6 +23,7 @@ public sealed class SocialEndpointTests : IAsyncLifetime
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
     private readonly FakeX _x = new();
     private readonly FakeTelegram _telegram = new();
+    private Rising _candles = null!;
     private readonly Clock _clock = new();
     private WebApplicationFactory<Program> _factory = null!;
     private HttpClient _client = null!;
@@ -92,17 +94,31 @@ public sealed class SocialEndpointTests : IAsyncLifetime
         }
     }
 
+    /// <summary>Kurs steigt je Stunde um 1.</summary>
+    private sealed class Rising(TimeProvider clock) : ICandleSource
+    {
+        public List<string> Asked { get; } = [];
+        public Task<IReadOnlyList<Candle>> GetAsync(string symbol, Timeframe timeframe, DateTimeOffset from, CancellationToken cancellationToken)
+        {
+            lock (Asked) Asked.Add(symbol);
+            var hours = (int)(clock.GetUtcNow() - from).TotalHours + 1;
+            return Task.FromResult<IReadOnlyList<Candle>>([.. Enumerable.Range(0, hours).Select(i => new Candle(from.AddHours(i), 1000 + i, 1001 + i, 1000 + i, 1001 + i, 1))]);
+        }
+    }
+
     private static string Body(string html) => $"""<div class="tgme_widget_message_text js-message_text" dir="auto">{html}</div>""";
     private void Channel(string name, long id, double hoursAgo, string html) => _telegram.Channels[name].Add((id, _clock.Now.AddHours(-hoursAgo), html));
 
     public async Task InitializeAsync()
     {
+        _candles = new(_clock);
         await _postgres.StartAsync();
         _factory = new ApiFactory(_postgres.GetConnectionString(), migrate: true).WithWebHostBuilder(b => b.ConfigureTestServices(services =>
         {
             services.AddSingleton<TimeProvider>(_clock);
             services.AddHttpClient(XSource.ClientName).ConfigurePrimaryHttpMessageHandler(() => _x);
             services.AddHttpClient(TelegramSource.ClientName).ConfigurePrimaryHttpMessageHandler(() => _telegram);
+            services.AddSingleton<ICandleSource>(_candles);
         }));
         _client = _factory.CreateClient();
     }
@@ -293,6 +309,59 @@ public sealed class SocialEndpointTests : IAsyncLifetime
         view.GetProperty("error").ValueKind.Should().Be(JsonValueKind.Null);
         Texts(view).Should().Equal("von Telegram", "von X");
         Accounts(view, "Telegram").Single(a => a.GetProperty("handle").GetString() == "AshCryptoTG").GetProperty("error").GetString().Should().Contain("nicht öffentlich");
+    }
+
+    private async Task<JsonElement> News(string coin = "BTC")
+    {
+        for (var i = 0; i < 100; i++)
+        {
+            var view = await _client.GetFromJsonAsync<JsonElement>($"/api/news/{coin}");
+            if (!view.GetProperty("refreshing").GetBoolean()) return view;
+            await Task.Delay(50);
+        }
+
+        throw new TimeoutException("Meldungen werden nicht fertig.");
+    }
+
+    [Fact]
+    public async Task Meldungen_kommen_eingeordnet_mit_Kursbewegung_und_kosten_nichts()
+    {
+        await SaveKey();
+        var asked = _x.Requests.Count;
+        Channel("WatcherGuru", 11, 26, Body("JUST IN: Federal Reserve cuts interest rates.<br/><br/>@WatcherGuru"));
+        Channel("WatcherGuru", 12, 2, Body("BREAKING: Missiles hit harbour, Solana falls."));
+        Channel("AshCryptoTG", 5, 1, Body("Manifesting a bull run."));
+
+        var view = await News();
+
+        var items = view.GetProperty("items").EnumerateArray().ToArray();
+        items.Select(i => i.GetProperty("topic").GetString()).Should().Equal("Other", "Conflict", "Rates");
+        items.Select(i => i.GetProperty("isNews").GetBoolean()).Should().Equal(false, true, true);
+        items[1].GetProperty("tone").GetString().Should().Be("Bad");
+        items[1].GetProperty("move").GetProperty("symbol").GetString().Should().Be("SOL");
+        items[2].GetProperty("move").GetProperty("percent").GetDouble().Should().BeGreaterThan(0);
+        (view.GetProperty("balance").GetProperty("good").GetInt32(), view.GetProperty("balance").GetProperty("bad").GetInt32()).Should().Be((1, 1));
+        // Der Tag davor ist abgeschlossen und bleibt als Zahl.
+        view.GetProperty("record").GetProperty("days").GetInt32().Should().Be(1);
+        _x.Requests.Count.Should().Be(asked, "X kostet Geld und wird hier nicht gefragt");
+        _candles.Asked.Should().BeEquivalentTo("BTC", "SOL");
+
+        var before = _telegram.Requests.Count;
+        await News();
+        _telegram.Requests.Count.Should().Be(before, "höchstens alle 5 Minuten");
+        (await _client.GetAsync("/api/news/UNBEKANNT")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Faellt_Telegram_aus_bleiben_die_alten_Meldungen_mit_Hinweis()
+    {
+        Channel("WatcherGuru", 11, 3, Body("JUST IN: Fed cuts interest rates."));
+        await News();
+        _telegram.Failure = HttpStatusCode.BadGateway;
+        _clock.Now = _clock.Now.AddMinutes(6);
+        var view = await News();
+        view.GetProperty("items").GetArrayLength().Should().Be(1);
+        view.GetProperty("error").GetString().Should().Contain("Telegram");
     }
 
     [Fact]
