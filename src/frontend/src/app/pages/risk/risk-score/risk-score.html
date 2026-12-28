@@ -1,0 +1,54 @@
+<section class="panel" data-testid="risk-score">
+  <h2 i18n="@@risk.score">Frühwarn-Score: Wie viel ist gerade auffällig?</h2>
+  <p class="sub" i18n="@@risk.scoreAbout">{{ app().signs.length + app().context.length }} Messwerte aus acht Bereichen, zusammengefasst zu einer Zahl von 0 bis 100. Er ergänzt den Tacho und ändert ihn nicht.</p>
+  <div class="top">
+    <p class="value" data-testid="score-value"><strong>{{ warning().value | number: '1.0-0' }}</strong><span class="muted"><ng-container i18n="@@risk.of100">von 100</ng-container></span></p>
+    <div class="meter">
+      <p class="state" [class]="level().css"><mat-icon aria-hidden="true">{{ level().icon }}</mat-icon><strong data-testid="score-level">{{ level().word }}</strong></p>
+      <div class="zones" aria-hidden="true">
+        @for (s of steps(); track s.level) { <span [class]="s.css" [style.flex-grow]="s.to - s.from"></span> }
+        <i [style.left.%]="warning().value"></i>
+      </div>
+      <div class="ends muted small" aria-hidden="true">@for (s of steps(); track s.level) { <span [style.flex-grow]="s.to - s.from">{{ s.word }}</span> }</div>
+    </div>
+  </div>
+  <p data-testid="score-trend">{{ trend() }}@if (warning().fresh.length) {&ngsp;<ng-container i18n="@@risk.fresh">Neu auffällig:</ng-container>&ngsp;<strong>{{ warning().fresh.join(', ') }}</strong>.}@if (warning().gone.length) {&ngsp;<ng-container i18n="@@risk.gone">Wieder ruhig:</ng-container>&ngsp;{{ warning().gone.join(', ') }}.}</p>
+  @if (together(); as t) {
+    <p class="hint" data-testid="score-together"><mat-icon inline aria-hidden="true">join_inner</mat-icon><span><ng-container i18n="@@risk.together">Trifft gerade zusammen:</ng-container>&ngsp;<strong>{{ t }}</strong>. <a [routerLink]="[]" [queryParams]="{ ansicht: 'kombinationen' }" queryParamsHandling="merge" i18n="@@risk.toCombos">Was das bedeutet</a></span></p>
+  }
+
+  <h3 i18n="@@risk.areas">Die acht Bereiche</h3>
+  <div class="areas">
+    @for (a of areas(); track a.id) {
+      <details [attr.data-testid]="'area-' + a.id">
+        <summary>
+          <mat-icon aria-hidden="true">{{ a.icon }}</mat-icon>
+          <span class="name">{{ a.name }}</span>
+          @if (a.known) { <ks-segments [on]="a.active" [all]="a.known" /><span class="count">{{ a.active }} <ng-container i18n="@@risk.of">von</ng-container> {{ a.known }}</span> } @else { <span class="count muted" i18n="@@risk.noData">keine Daten</span> }
+          <mat-icon class="open" aria-hidden="true">expand_more</mat-icon>
+        </summary>
+        <ks-risk-signs [signs]="a.signs" [grouped]="false" />
+      </details>
+    }
+  </div>
+  @if (app().missing.length) { <p class="muted small"><ng-container i18n="@@risk.missingSigns">Gerade ohne Daten:</ng-container>&ngsp;{{ app().missing.join(', ') }}</p> }
+
+  <h3 i18n="@@risk.scoreAfter">Wie oft folgte binnen eines Jahres ein Absturz?</h3>
+  <ul class="steps">
+    @for (s of steps(); track s.level) {
+      <li [class.now]="s.now" [attr.data-testid]="'score-' + s.level">
+        <span class="step"><mat-icon [class]="s.css" aria-hidden="true">{{ s.icon }}</mat-icon>{{ s.word }} <span class="muted small">{{ s.range }}</span>@if (s.now) { <span class="chip" i18n="@@risk.today">heute</span> }</span>
+        <span class="bar" aria-hidden="true"><span [style.width.%]="s.width"></span></span>
+        <strong>{{ s.text }}</strong>
+        <span class="muted small cases">{{ s.cases }}</span>
+      </li>
+    }
+  </ul>
+  <p class="limits" data-testid="score-limits"><strong i18n="@@risk.limitsTitle">Verlass dich nicht darauf:</strong> {{ limits() }}</p>
+  <details class="more" data-testid="score-more">
+    <summary i18n="@@risk.scoreMore">Verlauf seit 1961 und Rechenweg</summary>
+    @if (lines().length) { <ks-time-chart label="Früherer Stand des Frühwarn-Scores" i18n-label="@@risk.scoreHistory" [lines]="lines()" [guides]="guides()" [start]="warning().history.start" [first]="first()" [height]="240" [format]="format" /> }
+    <p i18n="@@risk.scoreMethod1">In jedem Bereich zählt der Anteil der Messwerte, die ihre Grenze überschreiten. Der Score ist das Mittel der Bereiche. So wiegt ein Bereich mit vielen Messwerten nicht mehr als einer mit wenigen. Fehlt ein Bereich in alten Jahren, zählen die übrigen.</p>
+    <p i18n="@@risk.scoreMethod2">Zur Vorhersage taugte der Score in der Rückrechnung weniger als die vier Zeichen des Tachos. Deshalb steht er daneben. Die Grenzen 25 und 40 sind im Nachhinein gewählt, die Bilanz sieht daher eher zu gut aus.</p>
+  </details>
+</section>

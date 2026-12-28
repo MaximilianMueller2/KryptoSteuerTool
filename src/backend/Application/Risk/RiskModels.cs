@@ -11,11 +11,28 @@ public static class RiskIds
     /// <summary>Kriegsdrohungen in den Zeitungen (Geopolitical Risk Index) und Risikoaufschlag auf Unternehmensanleihen (Excess Bond Premium); beide nicht von FRED.</summary>
     public const string Threats = "gpr-threats", BondPremium = "fed-ebp";
 
+    /// <summary>Private Schulden in Prozent der Wirtschaftsleistung (BIZ), Schulden der Unternehmen, Ausfälle und Abschreibungen bei Unternehmenskrediten, reale Hauspreise (BIZ), Einlagen der Banken.</summary>
+    public const string PrivateDebt = Prefix + "QUSPAM770A", CompanyDebt = Prefix + "BCNSDODNS", Defaults = Prefix + "DRALACBS", Losses = Prefix + "CORBLACBS", Houses = Prefix + "QUSR628BIS", Deposits = Prefix + "DPSACBW027SBOG";
+    /// <summary>Staatsschulden, Zinsen Italiens und Deutschlands, kurze Kredite an Banken, Kredite auf Aktien.</summary>
+    public const string PublicDebt = Prefix + "GFDEGDQ188S", Italy = Prefix + "IRLTLT01ITM156N", Germany = Prefix + "IRLTLT01DEM156N", Paper = Prefix + "CPF3M", Margin = Prefix + "BOGZ1FL663067003Q";
+    /// <summary>Konsumentenvertrauen, Industrieproduktion, Umfrage unter Industriefirmen.</summary>
+    public const string Confidence = Prefix + "UMCSENT", Industry = Prefix + "INDPRO", Factories = Prefix + "GACDFSA066MSFRBPHI";
+    /// <summary>Tageswerte: Zins für zehn Jahre, erwartete Schwankung der Aktien, Term Premium.</summary>
+    public const string Yield10Daily = Prefix + "DGS10", Vix = Prefix + "VIXCLS", TermPremium = Prefix + "THREEFYTP10";
+    /// <summary>Stress im Finanzsystem der USA und Anteil der Banken am Stress im Euroraum (EZB), Nachfrage bei Auktionen zehnjähriger US-Anleihen (US-Finanzministerium).</summary>
+    public const string Stress = "ecb-ciss-us", EuroBanks = "ecb-ciss-banks", Auctions = "treasury-cover";
+
     /// <summary>Daraus entsteht die Zahl.</summary>
     public static readonly IReadOnlyList<string> Core = [Shares, Yield10, Bill, Permits, Oil];
     /// <summary>Zur Einordnung.</summary>
     public static readonly IReadOnlyList<string> Context = [Corporate, Prices, Sahm, Conditions, Lending, Policy, Equities, Output];
-    public static readonly IReadOnlyList<string> All = [.. Core, .. Context, Threats, BondPremium];
+    /// <summary>Zusätzlich für den Frühwarn-Score.</summary>
+    public static readonly IReadOnlyList<string> Watch = [PrivateDebt, CompanyDebt, Defaults, Losses, Houses, Deposits, PublicDebt, Italy, Germany, Paper, Margin, Confidence, Industry, Factories];
+    public static readonly IReadOnlyList<string> Daily = [Yield10Daily, Vix, TermPremium];
+    /// <summary>Kontrakt auf den S&amp;P 500 in den Berichten der CFTC.</summary>
+    public static readonly string SharePositions = Assets.FactorIds.Positions("sp500");
+    public static readonly string Gold = Assets.FactorIds.WorldBank("gold");
+    public static readonly IReadOnlyList<string> All = [.. Core, .. Context, .. Watch, .. Daily, Threats, BondPremium, Stress, EuroBanks, Auctions, Assets.FactorIds.Profits, SharePositions, Gold];
 }
 
 /// <summary>Stufe des Tachos, gemessen am Üblichen.</summary>
@@ -29,7 +46,7 @@ public enum RiskLevel { Calm, Usual, Raised, High }
 /// <param name="Steady">Half es in der ersten und in der zweiten Hälfte der Zeit?</param>
 public sealed record SignRecord(int Since, int Months, int Phases, double After, double Else, bool Steady);
 
-/// <param name="Area">economy, credit, prices oder politics.</param>
+/// <param name="Area">Bereich aus <see cref="EarlyWarning.Areas"/>.</param>
 /// <param name="Value">Heutiger Wert in Kurzform.</param>
 /// <param name="Limit">Ab wann es anschlägt.</param>
 /// <param name="Close">Schlägt nicht an, steht aber kurz davor.</param>
@@ -61,7 +78,49 @@ public sealed record RiskHistory(DateOnly Start, IReadOnlyList<int> Days, IReadO
 /// <param name="Missing">Anzeichen, zu denen gerade Daten fehlen.</param>
 public sealed record CrashResult(
     DateOnly Day, double Chance, double Usual, int Active, IReadOnlyList<RiskSign> Signs, IReadOnlyList<RiskSign> Context, IReadOnlyList<RiskStep> Steps, IReadOnlyList<PastCrash> Crashes, RiskRecord Record, RiskHistory History,
-    IReadOnlyList<string> Missing);
+    IReadOnlyList<string> Missing, WarningScore? Warning, IReadOnlyList<StressCase> Stress);
+
+/// <summary>Stufe des Frühwarn-Scores.</summary>
+public enum WarningLevel { Normal, Raised, Critical }
+
+/// <param name="Active">So viele Zeichen des Bereichs schlagen an, von <paramref name="Known"/> mit Daten.</param>
+public sealed record WarningArea(string Id, int Active, int Known);
+
+/// <summary>Was früher geschah, solange der Score in dieser Stufe stand.</summary>
+/// <param name="Followed">So vielen der getrennten Phasen folgte ein Absturz.</param>
+/// <param name="Share">Anteil der Monate, denen binnen eines Jahres ein Absturz folgte.</param>
+public sealed record WarningStep(WarningLevel Level, int From, int To, int Months, int Phases, int Followed, double? Share);
+
+/// <summary>Stand eine Zeit vor einem Absturz, gerechnet mit dem, was damals bekannt war.</summary>
+/// <param name="Before">So viele Monate vor dem Hoch.</param>
+/// <param name="Areas">Anteil der Zeichen, die im Bereich anschlugen; <c>null</c> ohne Daten.</param>
+/// <param name="Signs">Je Zeichen, ob es anschlug; <c>null</c> ohne Daten.</param>
+public sealed record WarningMoment(int Before, double? Score, IReadOnlyDictionary<string, double?> Areas, IReadOnlyDictionary<string, bool?> Signs);
+
+public sealed record WarningCrisis(DateOnly Peak, double Depth, IReadOnlyList<WarningMoment> Moments);
+
+public sealed record ComboSide(string Name, bool? Active);
+
+/// <summary>Zeichen, die gemeinsam gefährlicher sein sollen als einzeln.</summary>
+/// <param name="Active">Alle Seiten treffen zu; <c>null</c>, wenn zu einer Daten fehlen.</param>
+/// <param name="Followed">So vielen Phasen folgte ein Absturz.</param>
+public sealed record WarningCombo(string Id, string Name, string Why, IReadOnlyList<ComboSide> Sides, bool? Active, int Since, int Phases, int Followed, double? After, double? Else);
+
+/// <summary>Frühwarn-Score von 0 bis 100: mittlerer Anteil der Zeichen, die in acht Bereichen anschlagen. Er ergänzt den Tacho und ändert ihn nicht.</summary>
+/// <param name="Earlier">Stand vor drei Monaten.</param>
+/// <param name="Fresh">Zeichen, die seitdem neu anschlagen.</param>
+/// <param name="Gone">Zeichen, die seitdem verstummt sind.</param>
+/// <param name="Today">Stand heute, zum Vergleich mit den Krisen.</param>
+public sealed record WarningScore(
+    double Value, WarningLevel Level, double? Earlier, IReadOnlyList<string> Fresh, IReadOnlyList<string> Gone, IReadOnlyList<WarningArea> Areas, IReadOnlyList<WarningStep> Steps, IReadOnlyList<WarningCrisis> Crises, WarningMoment Today,
+    IReadOnlyList<WarningCombo> Combos, RiskHistory History);
+
+/// <summary>Was ein früherer Absturz mit verschiedenen Anlagen machte, jeweils vom Hoch bis zum Tief der US-Aktien, in US-Dollar.</summary>
+/// <param name="Peak"><c>null</c> für den gedachten Schock: Jede Anlage fällt so stark wie im schlimmsten Absturz oder in ihren schlimmsten zwölf Monaten.</param>
+/// <param name="Fall">Monate bis zum Tief.</param>
+/// <param name="Recovery">Monate vom Tief bis zum alten Hoch; <c>null</c>, solange es nicht erreicht ist.</param>
+/// <param name="Bonds">Zehnjährige US-Staatsanleihen, genähert aus dem Zins.</param>
+public sealed record StressCase(DateOnly? Peak, int Fall, int? Recovery, double Shares, double? Bonds, double? Gold, double? Oil);
 
 /// <summary>Ein Ereignis, das Aktien abstürzen lassen könnte, aus Sicht der KI.</summary>
 /// <param name="Topic">Kennung aus <see cref="RiskPrompt.Topics"/>.</param>
@@ -73,12 +132,20 @@ public sealed record CrashResult(
 /// <param name="Url">Nur, wenn die Adresse in den Suchtreffern vorkam.</param>
 public sealed record RiskScenario(string Topic, int Probability, int Crash, string Trend, string Text, string Threat, string Sign, string? Url);
 
+/// <summary>Messwert, den es frei nur im Internet und nicht als Reihe gibt, nachgesehen von der KI.</summary>
+/// <param name="Id">Kennung aus <see cref="RiskPrompt.Gauges"/>.</param>
+/// <param name="Value">Wert samt Einheit, wie ihn die Quelle nennt.</param>
+/// <param name="When">Stand des Werts.</param>
+/// <param name="Stress">calm, raised, high oder unknown.</param>
+public sealed record RiskGauge(string Id, string Value, string When, string Stress, string Text, string? Url);
+
 public sealed record RiskDate(string When, string What, string? Url);
 
 /// <param name="Probability">Chance eines Absturzes in Prozent.</param>
 /// <param name="Reason">Warum sie von der Rechnung der App abweicht oder nicht.</param>
 /// <param name="Against">Was gegen einen Absturz spricht.</param>
-public sealed record RiskReport(string Summary, int Probability, string Reason, string Against, IReadOnlyList<RiskScenario> Scenarios, IReadOnlyList<RiskDate> Dates);
+/// <param name="Gauges"><c>null</c> bei Prüfungen aus der Zeit, als die KI sie noch nicht nachsah.</param>
+public sealed record RiskReport(string Summary, int Probability, string Reason, string Against, IReadOnlyList<RiskScenario> Scenarios, IReadOnlyList<RiskDate> Dates, IReadOnlyList<RiskGauge>? Gauges = null);
 
 /// <summary>Ob die jüngste Prüfung noch in den Tacho eingeht, und wenn nicht, warum.</summary>
 public enum ReviewState

@@ -14,7 +14,7 @@ public class RiskReviewTests
 
     private static object Scenario(string topic, int probability = 10, int crash = 20, string trend = "steady", string url = "") => new { topic, probability, crash, trend, text = "Stand", threat = "", sign = "Zeichen", url };
 
-    private static object Report(int probability = 9, int topics = 13, string url = "") => new
+    private static object Report(int probability = 9, int topics = 15, string url = "") => new
     {
         summary = "Kurz.", probability, reason = "Darum.", against = "Dagegen.",
         scenarios = RiskPrompt.Topics.Take(topics).Select((t, i) => Scenario(t.Id, 5 + i, url: url)).ToArray(),
@@ -26,7 +26,7 @@ public class RiskReviewTests
     {
         var r = RiskPrompt.Read(Reply(Report(url: "https://a.example/1"), "https://a.example/1"));
 
-        r.Scenarios.Should().HaveCount(13);
+        r.Scenarios.Should().HaveCount(15);
         r.Scenarios[0].Topic.Should().Be("nature", "sie bekam hier die höchste Zahl");
         r.Scenarios.Should().OnlyContain(s => s.Url == "https://a.example/1");
         r.Dates.Single().Url.Should().NotBeNull();
@@ -56,9 +56,24 @@ public class RiskReviewTests
     }
 
     [Fact]
+    public void Nachgesehene_Messwerte_brauchen_eine_Zahl_und_eine_bekannte_Kennung()
+    {
+        object Gauge(string id, string value, string stress = "calm", string url = "") => new { id, value, when = "23.12.2026", stress, text = "Ruhig.", url };
+        var node = JsonSerializer.SerializeToNode(Report(), Web)!.AsObject();
+        node["gauges"] = JsonSerializer.SerializeToNode(new[] { Gauge("baltic", "1.900"), Gauge("move", "78", url: "https://a.example/1"), Gauge("putcall", ""), Gauge("erfunden", "1"), Gauge("cet1", "13 %", "schlimm"), Gauge("move", "99") }, Web);
+
+        var gauges = RiskPrompt.Read(Reply(node, "https://a.example/1")).Gauges!;
+
+        gauges.Select(g => g.Id).Should().Equal("move", "baltic");
+        gauges[0].Should().BeEquivalentTo(new { Value = "78", Url = "https://a.example/1" });
+        gauges[1].Url.Should().BeNull();
+        RiskPrompt.Read(Reply(Report())).Gauges.Should().BeEmpty();
+    }
+
+    [Fact]
     public void Auftrag_nennt_alle_Themen_und_das_Schema_passt_dazu()
     {
-        foreach (var (id, _) in RiskPrompt.Topics)
+        foreach (var (id, _) in RiskPrompt.Topics.Concat(RiskPrompt.Gauges))
         {
             RiskPrompt.Instructions.Should().Contain($"  {id}: ");
             RiskPrompt.Schema.Should().Contain($"\"{id}\"");

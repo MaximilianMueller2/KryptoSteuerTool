@@ -1,0 +1,22 @@
+<section class="panel" data-testid="risk-stress">
+  <h2 i18n="@@risk.stress">Was, wenn etwas kommt, das niemand kennt?</h2>
+  <p class="sub" i18n="@@risk.stressAbout">Gedachter Schock: Jede Anlage fällt so stark wie in ihrer schlimmsten Zeit, alles gleichzeitig. Das ist keine Vorhersage.</p>
+  @if (worst(); as w) {
+    <ul class="tiles">@for (t of w.tiles; track t.id) { <li [attr.data-testid]="'stress-' + t.id"><mat-icon aria-hidden="true">{{ t.icon }}</mat-icon><span class="muted">{{ t.name }}</span><strong [class.loss]="t.loss">{{ t.text }}</strong></li> }</ul>
+    <p class="lead" data-testid="stress-example">{{ w.example }}</p>
+  }
+  <h3 i18n="@@risk.stressPast">Was in den früheren Abstürzen geschah</h3>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th i18n="@@risk.crash">Absturz</th><th class="num" i18n="@@risk.shares">Aktien</th><th class="num" i18n="@@risk.bonds">Anleihen</th><th class="num">Gold</th><th class="num" i18n="@@risk.oil">Öl</th><th class="num" i18n="@@risk.fall">bis zum Tief</th><th class="num" i18n="@@risk.recovery">bis zum alten Stand</th></tr></thead>
+      <tbody>@for (c of cases(); track c.name) { <tr><td>{{ c.name }}</td>@for (m of c.moves; track m.id) { <td class="num" [class.loss]="m.loss" [class.muted]="m.none">{{ m.text }}</td> }<td class="num">{{ c.fall }}</td><td class="num">{{ c.recovery }}</td></tr> }</tbody>
+    </table>
+  </div>
+  <details class="more">
+    <summary i18n="@@risk.stressHow">Wie ist das gerechnet?</summary>
+    <p i18n="@@risk.stressHow0">Der gedachte Schock nimmt je Anlage den größeren Verlust aus zwei Fällen: dem schlimmsten Aktienabsturz unten und den schlimmsten zwölf Monaten überhaupt. Anleihen und Gold fielen nämlich am stärksten, als Aktien nicht abstürzten.</p>
+    <p i18n="@@risk.stressHow1">Gemessen wird vom Hoch bis zum Tief der US-Aktien, in US-Dollar und mit Monatsdurchschnitten. An einzelnen Tagen lagen die Kurse noch tiefer. „Bis zum alten Stand“ zählt ab dem Tief, ohne Dividenden und Inflation.</p>
+    <p i18n="@@risk.stressHow2">Anleihen sind zehnjährige US-Staatsanleihen samt Zinsen, genähert aus dem Zinssatz. Bis 1971 legten die USA den Goldpreis fest, davor gibt es keine Angabe. 1973 trieb die Ölkrise Öl und Gold nach oben, in anderen Krisen fiel Öl stark.</p>
+    <p i18n="@@risk.stressHow3">Bitcoin fehlt, weil es ihn erst bei einem dieser Abstürze gab. Aus einem Fall lässt sich nichts ableiten. Er schwankt sonst stärker als Aktien; rechne eher mit größeren Verlusten.</p>
+  </details>
+</section>

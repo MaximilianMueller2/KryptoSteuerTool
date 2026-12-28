@@ -11,11 +11,13 @@ import { errorMessage } from '../../../core/api/ks-api';
 import { RiskAi, RiskApi, RiskReview } from '../../../core/api/risk-api';
 import { AiKey } from '../../market/ai-key/ai-key';
 import { TOPICS, TRENDS, percent, reviewText, weightOf } from '../risk-readings';
+import { GAUGES, GAUGE_STATES } from '../warning-readings';
 
 /** So viele Gefahren stehen offen da, der Rest ist eingeklappt. */
 const SHOWN = 5;
+const ORDER = ['high', 'raised', 'calm', 'unknown'];
 
-/** Prüfung der Weltlage durch eine KI: 13 Gefahren mit Chance und Belegen. Läuft auf Knopfdruck, auf Wunsch jede Woche. */
+/** Prüfung der Weltlage durch eine KI: 15 Gefahren mit Chance und Belegen, dazu Messwerte ohne freie Reihe. Läuft auf Knopfdruck, auf Wunsch jede Woche. */
 @Component({
   selector: 'ks-risk-review',
   imports: [AiKey, DatePipe, DecimalPipe, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatIconModule, MatProgressBarModule, NgTemplateOutlet],
@@ -50,6 +52,8 @@ export class RiskReviewPanel {
   });
   protected readonly biggest = computed(() => this.dangers().slice(0, SHOWN));
   protected readonly others = computed(() => this.dangers().slice(SHOWN));
+  /** Auffällige zuerst; ältere Prüfungen haben keine. */
+  protected readonly gauges = computed(() => (this.latest()?.report.gauges ?? []).map((g) => ({ ...g, name: GAUGES[g.id] ?? g.id, state: GAUGE_STATES[g.stress] })).sort((a, b) => ORDER.indexOf(a.stress) - ORDER.indexOf(b.stress)));
   protected readonly past = computed(() => this.ai().reviews.slice(1).map((r) => ({ ...r, ai: percent(r.chance), app: percent(r.appChance), result: r.crashed === null ? 'offen' : r.crashed ? 'Absturz kam' : 'kein Absturz' })));
   protected readonly share = percent;
 

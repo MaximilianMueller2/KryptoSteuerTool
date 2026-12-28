@@ -1,0 +1,41 @@
+.top { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 32px; margin: 12px 0; }
+.value { margin: 0; display: flex; align-items: baseline; gap: 8px; }
+.value strong { font: var(--mat-sys-display-large); font-variant-numeric: tabular-nums; }
+.state { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; }
+.on { color: var(--ks-warn); }
+.bad { color: var(--ks-low); }
+.fine { color: var(--ks-ok); }
+.off { color: var(--mat-sys-on-surface-variant); }
+.zones { position: relative; display: flex; gap: 2px; height: 12px; }
+.zones span { flex-basis: 0; border-radius: 4px; }
+.zones .fine { background: var(--ks-ok); }
+.zones .on { background: var(--ks-mid); }
+.zones .bad { background: var(--ks-low); }
+.zones i { position: absolute; top: -5px; width: 4px; height: 22px; margin-left: -2px; border-radius: 2px; background: var(--mat-sys-on-surface); box-shadow: 0 0 0 2px var(--mat-sys-surface-container); }
+.ends { display: flex; gap: 2px; margin-top: 6px; }
+.ends span { flex-basis: 0; min-width: 0; }
+.areas details + details { border-top: 1px solid var(--mat-sys-outline-variant); }
+.areas summary { display: grid; grid-template-columns: 24px minmax(0, 1fr) 140px 64px 24px; align-items: center; gap: 12px; padding: 10px 0; cursor: pointer; list-style: none; }
+.areas summary::-webkit-details-marker { display: none; }
+.areas summary > mat-icon { color: var(--mat-sys-on-surface-variant); }
+.count { grid-column: 4; text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.areas summary > .open { grid-column: 5; }
+details[open] > summary > .open { transform: rotate(180deg); }
+.areas ks-risk-signs { display: block; margin: 0 0 12px; padding-inline-start: 36px; }
+.steps { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 4px; }
+.steps li { display: grid; grid-template-columns: 250px minmax(0, 1fr) 70px 200px; align-items: center; gap: 12px; padding: 6px 8px; border-radius: 8px; }
+.steps .now { background: var(--mat-sys-surface-container-highest); }
+.step { display: flex; align-items: center; gap: 8px; }
+.bar { height: 12px; }
+.bar span { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--ks-c1); }
+.limits { max-width: 85ch; }
+@media (max-width: 700px) {
+  .top { grid-template-columns: minmax(0, 1fr); }
+  .steps li { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+  .bar, .cases { grid-column: 1 / -1; }
+  .bar { grid-row: 2; }
+  .areas ks-risk-signs { padding-inline-start: 0; }
+  .areas summary { grid-template-columns: 24px minmax(0, 1fr) 72px 56px 24px; gap: 8px; }
+}
+.hint { display: flex; align-items: flex-start; gap: 8px; }
+.hint mat-icon { flex: none; margin-top: 3px; }

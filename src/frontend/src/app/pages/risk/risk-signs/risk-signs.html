@@ -2,7 +2,7 @@
   <details [attr.data-testid]="'sign-' + s.id">
     <summary>
       <mat-icon [class]="s.state.css" aria-hidden="true">{{ s.state.icon }}</mat-icon>
-      <span class="name"><strong>{{ s.name }}</strong><span class="muted small">{{ s.group }}</span></span>
+      <span class="name"><strong>{{ s.name }}</strong>@if (grouped()) { <span class="muted small">{{ s.group }}</span> }</span>
       <span class="num"><strong>{{ s.value }}</strong><span class="muted small"><ng-container i18n="@@risk.limit">warnt</ng-container> {{ s.limit }}</span></span>
       <span class="state small" [class]="s.state.css">{{ s.state.word }}</span>
       <mat-icon class="open" aria-hidden="true">expand_more</mat-icon>

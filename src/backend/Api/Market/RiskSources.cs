@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
+using KryptoSteuer.Api.Bitcoin;
 using KryptoSteuer.Application.Bitcoin;
 using KryptoSteuer.Application.Market;
 using KryptoSteuer.Application.Risk;
@@ -43,6 +45,71 @@ public sealed class ExcessBondPremium(HttpClient http) : IMarketSource
             if (row.Length > column && DateOnly.TryParseExact(row[0], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) && double.TryParse(row[column], CultureInfo.InvariantCulture, out var value))
                 points.Add(new(day, (decimal)Math.Round(value, 4)));
         return points;
+    }
+}
+
+/// <summary>
+/// „Composite Indicator of Systemic Stress“ (CISS) der Europäischen Zentralbank, täglich: für die USA der ganze Index seit 1980, für den Euroraum der Beitrag der Banken und Versicherer seit 1999. Einen eigenen Teil für Banken gibt es für die USA nicht.
+/// </summary>
+public sealed class EcbStress(HttpClient http) : IMarketSource
+{
+    private static readonly (string Key, string Series)[] Keys = [("CISS.D.US.Z0Z.4F.EC.SS_CIN.IDX", RiskIds.Stress), ("CISS.D.U2.Z0Z.4F.EC.SS_FIN.CON", RiskIds.EuroBanks)];
+
+    public string Id => "ecb-stress";
+    public string Provider => "Europäische Zentralbank";
+    public string Website => "https://data.ecb.europa.eu/data/datasets/CISS";
+    public IReadOnlyList<string> Series => [.. Keys.Select(k => k.Series)];
+    public TimeSpan MaxAge => TimeSpan.FromHours(24);
+
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken)
+    {
+        var since = lastKnown is { } day ? $"&startPeriod={BitcoinJson.Day(day.AddDays(-30))}" : "";
+        // Nacheinander: Der Dienst ist langsam und soll nicht zweimal zugleich gefragt werden.
+        var result = new Dictionary<string, IReadOnlyList<SeriesPoint>>();
+        foreach (var (key, series) in Keys)
+            result[series] = Parse(await http.GetStringAsync($"/service/data/CISS/{key["CISS.".Length..]}?format=csvdata&detail=dataonly{since}", cancellationToken), key);
+        return result;
+    }
+
+    public static IReadOnlyList<SeriesPoint> Parse(string csv, string key)
+    {
+        var rows = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(l => l.Split(',')).ToArray();
+        var (id, when, what) = rows.Length == 0 ? (-1, -1, -1) : (Array.IndexOf(rows[0], "KEY"), Array.IndexOf(rows[0], "TIME_PERIOD"), Array.IndexOf(rows[0], "OBS_VALUE"));
+        if (id < 0 || when < 0 || what < 0) throw new FormatException("Die Antwort der EZB hat nicht den erwarteten Aufbau.");
+        var points = new List<SeriesPoint>();
+        foreach (var row in rows[1..])
+            if (row.Length > Math.Max(when, what) && row[id] == key && DateOnly.TryParseExact(row[when], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) && double.TryParse(row[what], CultureInfo.InvariantCulture, out var value) && double.IsFinite(value))
+                points.Add(new(day, (decimal)Math.Round(value, 6)));
+        return points;
+    }
+}
+
+/// <summary>Nachfrage bei Auktionen zehnjähriger US-Staatsanleihen samt Aufstockungen, ohne inflationsgeschützte: Gebote geteilt durch die angebotene Menge, vom US-Finanzministerium (gemeinfrei).</summary>
+public sealed class TreasuryAuctions(HttpClient http) : IMarketSource
+{
+    public string Id => "treasury-auctions";
+    public string Provider => "U.S. Department of the Treasury, Fiscal Data";
+    public string Website => "https://fiscaldata.treasury.gov/datasets/treasury-securities-auctions-data/";
+    public IReadOnlyList<string> Series => [RiskIds.Auctions];
+    public TimeSpan MaxAge => TimeSpan.FromHours(24);
+
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken) => new Dictionary<string, IReadOnlyList<SeriesPoint>>
+    {
+        // Alle Auktionen passen auf eine Seite.
+        [RiskIds.Auctions] = Parse(await http.GetStringAsync(
+            "/services/api/fiscal_service/v1/accounting/od/auctions_query?fields=auction_date,bid_to_cover_ratio&filter=security_type:eq:Note,original_security_term:eq:10-Year,inflation_index_security:eq:No&sort=auction_date&page%5Bsize%5D=10000", cancellationToken)),
+    };
+
+    public static IReadOnlyList<SeriesPoint> Parse(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        if (!doc.RootElement.TryGetProperty("data", out var rows)) throw new FormatException("Die Antwort des US-Finanzministeriums hat nicht den erwarteten Aufbau.");
+        var points = new SortedDictionary<DateOnly, decimal>();
+        // Angekündigte und sehr alte Auktionen tragen statt der Zahl den Text „null“.
+        foreach (var row in rows.EnumerateArray())
+            if (decimal.TryParse(row.GetProperty("bid_to_cover_ratio").GetString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var cover) && cover > 0)
+                points[DateOnly.ParseExact(row.GetProperty("auction_date").GetString()!, "yyyy-MM-dd", CultureInfo.InvariantCulture)] = cover;
+        return [.. points.Select(p => new SeriesPoint(p.Key, p.Value))];
     }
 }
 

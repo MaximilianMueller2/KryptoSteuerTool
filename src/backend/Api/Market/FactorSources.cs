@@ -106,11 +106,11 @@ internal static class Workbook
 /// <summary>Wer am Terminmarkt auf steigende und fallende Preise setzt: Wochenbericht „Commitments of Traders“ der US-Aufsicht CFTC (gemeinfrei, ohne Anmeldung).</summary>
 public sealed class FuturesPositions(HttpClient http) : IMarketSource
 {
-    /// <summary>Nummern der Kontrakte bei der CFTC. Öl ist WTI, weil für Brent erst seit 2011 berichtet wird; für Aluminium gibt es keine lange Reihe.</summary>
+    /// <summary>Nummern der Kontrakte bei der CFTC. Öl ist WTI, weil für Brent erst seit 2011 berichtet wird; für Aluminium gibt es keine lange Reihe. Der S&amp;P 500 (E-mini) dient nur dem Risiko-Barometer.</summary>
     private static readonly (string Code, string Asset)[] Contracts =
     [
         ("088691", "gold"), ("084691", "silver"), ("076651", "platinum"), ("075651", "palladium"), ("067651", "oil"), ("023651", "gas"), ("085692", "copper"), ("001602", "wheat"), ("002602", "corn"), ("005602", "soy"),
-        ("083731", "coffee"), ("073732", "cocoa"), ("080732", "sugar"),
+        ("083731", "coffee"), ("073732", "cocoa"), ("080732", "sugar"), ("13874A", "sp500"),
     ];
 
     private const string Code = "cftc_contract_market_code", Day = "report_date_as_yyyy_mm_dd", Open = "open_interest_all", Long = "noncomm_positions_long_all", Short = "noncomm_positions_short_all";

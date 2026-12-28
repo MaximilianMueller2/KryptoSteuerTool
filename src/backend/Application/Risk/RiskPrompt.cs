@@ -16,6 +16,7 @@ public static class RiskPrompt
     private const int Highest = 60;
 
     private static readonly CultureInfo German = CultureInfo.GetCultureInfo("de-DE");
+    private static readonly string[] Stress = ["calm", "raised", "high", "unknown"];
     private static readonly string[] Trends = ["rising", "steady", "falling", "unknown"];
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -26,15 +27,40 @@ public static class RiskPrompt
         ("taiwan", "Taiwan und Ostasien: Blockade oder Angriff, Manöver, Ausfuhrsperren für Chips und Rohstoffe"),
         ("trade", "Handelskrieg: angedrohte und beschlossene Zölle, Sanktionen, Gegenmaßnahmen, laufende Fristen"),
         ("energy", "Energie und Seewege: Sperrung von Meerengen, Ausfall großer Förderländer, Sprung des Öl- oder Gaspreises"),
+        ("supply", "Lieferketten: Frachtkosten zu See, gesperrte Häfen und Kanäle, fehlende Vorprodukte, Ausfuhrverbote"),
         ("rates", "Notenbanken: unerwartete Zinserhöhungen, zurückkehrende Inflation, Eingriffe der Politik in die Notenbank"),
         ("debt", "Staatsschulden: schwache Auktionen von Staatsanleihen, sprunghaft steigende Zinsen, Zahlungsausfall, Haushaltsstreit in den USA, Europa oder Japan"),
-        ("banks", "Banken, private Kredite, Immobilien und Schattenbanken: Schieflagen, Rückgabesperren bei Fonds, Ausfälle großer Schuldner"),
+        ("banks", "Banken und Immobilien: Schieflagen, Abfluss von Einlagen, faule Kredite, knappe Refinanzierung, Ansteckung über Verflechtungen"),
+        ("private", "Private Kredite und Schattenbanken: Ausfälle, gestundete Zinsen (Payment in Kind), Rückgabesperren bei Fonds, Hebel, schwache Kreditklauseln, Verbindungen zu Banken und Versicherern"),
         ("bubble", "Überbewertung: künstliche Intelligenz, wenige Riesen mit großem Gewicht, enttäuschte Gewinne, kreditfinanzierte Investitionen"),
         ("plumbing", "Technik der Märkte: hohe Hebel, Auflösung von Währungsgeschäften (Carry Trades), erzwungene Verkäufe, knappe Liquidität, Stablecoins"),
         ("politics", "Innenpolitik: Verfassungskrisen, Wahlen, Unruhen, Regierungsstürze in großen Ländern"),
         ("pandemic", "Krankheiten: neue Erreger, Übertragung von Mensch zu Mensch, Warnungen der Weltgesundheitsorganisation"),
-        ("cyber", "Angriffe auf Stromnetze, Seekabel, Satelliten, Zahlungsverkehr oder große Rechenzentren und Pannen mit ähnlicher Wirkung"),
+        ("cyber", "Angriffe und Pannen bei Banken, Zahlungsverkehr, Börsen, Verwahrstellen und Abwicklern, dazu Stromnetze, Seekabel, Satelliten und große Rechenzentren"),
         ("nature", "Naturkatastrophen: Erdbeben in Ballungsräumen, Vulkane, Sonnenstürme, Dürren mit Folgen für die Weltwirtschaft"),
+    ];
+
+    /// <summary>Messwerte, die es nicht frei als Reihe gibt. Die KI sieht nach, was dazu öffentlich steht.</summary>
+    public static readonly IReadOnlyList<(string Id, string About)> Gauges =
+    [
+        ("move", "MOVE Index (erwartete Schwankung der US-Staatsanleihen)"),
+        ("bankcds", "CDS Spreads großer Banken in den USA und Europa, in Basispunkten"),
+        ("sovereigncds", "CDS Spreads großer Staaten wie USA, Italien, Frankreich"),
+        ("highyield", "High Yield Credit Spread (USA)"),
+        ("investment", "Investment Grade Credit Spread (USA)"),
+        ("putcall", "Put/Call Ratio der CBOE"),
+        ("forwardpe", "Forward P/E des S&P 500"),
+        ("concentration", "Anteil der zehn größten Unternehmen am S&P 500"),
+        ("revisions", "Earnings Revisions: Heben oder senken Analysten ihre Gewinnschätzungen für den S&P 500?"),
+        ("flows", "Mittelzu- und -abflüsse bei Aktienfonds und ETFs, auch gehebelten"),
+        ("hedgefunds", "Hebel und Netto-Aktienquote der Hedgefonds"),
+        ("shortinterest", "Short Interest im S&P 500"),
+        ("cet1", "CET1 Capital Ratio und faule Kredite (NPL) großer Banken"),
+        ("privatedefaults", "Ausfallquote bei Private Credit und Leveraged Loans, Anteil der Covenant-Lite-Kredite"),
+        ("redemptions", "Rückgabewünsche und Payment-in-Kind-Anteil bei Private-Credit-Fonds"),
+        ("ism", "ISM Manufacturing PMI und Einkaufsmanagerindex für die Eurozone"),
+        ("insolvencies", "Unternehmensinsolvenzen in den USA und Deutschland gegenüber dem Vorjahr"),
+        ("baltic", "Baltic Dry Index und Containerfrachtraten"),
     ];
 
     public static readonly string Instructions = """
@@ -66,7 +92,13 @@ public static class RiskPrompt
         - reason: warum du von der Rechnung der App abweichst oder warum nicht.
         - against: was gegen einen Absturz spricht, in ein bis drei Sätzen.
         - dates: null bis sechs belegte Termine der nächsten Monate, an denen sich die Lage ändern kann, mit Datum und url.
-        """.Replace("{topics}", string.Join('\n', Topics.Select(t => $"  {t.Id}: {t.About}")), StringComparison.Ordinal);
+        - gauges: Messwerte, die die App nicht selbst abrufen kann. Suche mehrere auf einmal, höchstens ein Eintrag je Kennung. Lass weg, wozu du keine aktuelle Zahl findest; schätze nie.
+        {gauges}
+          value: die Zahl samt Einheit, genau wie in der Quelle. when: Stand der Zahl mit Datum. stress: calm, raised oder high, gemessen am langjährigen Üblichen; unknown, wenn unklar.
+          text: was die Zahl bedeutet, in einem einfachen Satz. url: genaue Adresse des Suchtreffers, sonst leer.
+        """.Replace("{topics}", Listed(Topics), StringComparison.Ordinal).Replace("{gauges}", Listed(Gauges), StringComparison.Ordinal);
+
+    private static string Listed(IEnumerable<(string Id, string About)> entries) => string.Join('\n', entries.Select(e => $"  {e.Id}: {e.About}"));
 
     /// <summary>JSON-Schema der Antwort.</summary>
     public static string Schema { get; } = JsonSerializer.Serialize(AiSchema.Object(new
@@ -81,6 +113,7 @@ public static class RiskPrompt
         reason = AiSchema.Text,
         against = AiSchema.Text,
         dates = AiSchema.List(AiSchema.Object(new { when = AiSchema.Text, what = AiSchema.Text, url = AiSchema.Text })),
+        gauges = AiSchema.List(AiSchema.Object(new { id = AiSchema.OneOf([.. Gauges.Select(g => g.Id)]), value = AiSchema.Text, when = AiSchema.Text, stress = AiSchema.OneOf(Stress), text = AiSchema.Text, url = AiSchema.Text })),
     }));
 
     /// <summary>Rechnung der App als Text, genau so, wie er gesendet wird.</summary>
@@ -98,6 +131,14 @@ public static class RiskPrompt
         foreach (var s in app.Signs) Line($"{s.Name}: {(s.Active ? "schlägt an" : s.Close ? "knapp davor" : "ruhig")}. {s.Reading} (heute {s.Value}, schlägt an {s.Limit})");
         foreach (var s in app.Steps.Where(s => s.Share is not null)) Line($"Bei {s.Count} Zeichen folgte früher in {Share(s.Share!.Value)} der Monate ein Absturz ({s.Months} Monate in {s.Phases} Phasen).");
         Line($"Seit {app.Record.Since} gab es {app.Crashes.Count} Abstürze. In den drei Monaten bis zum Hoch schlugen davor an: {string.Join(", ", app.Crashes.Select(c => $"{c.Peak.Year}: {c.Before}"))}.");
+
+        if (app.Warning is { } w)
+        {
+            Head("Frühwarn-Score, 0 bis 100");
+            Line($"Heute {w.Value.ToString("0", German)}, vor drei Monaten {w.Earlier?.ToString("0", German) ?? "unbekannt"}. Unter {EarlyWarning.Raised} ist normal, ab {EarlyWarning.Critical} kritisch.");
+            foreach (var s in w.Steps.Where(s => s.Share is not null)) Line($"Von {s.From} bis {s.To} folgte früher in {Share(s.Share!.Value)} der Monate ein Absturz.");
+            foreach (var c in w.Combos.Where(c => c.Active == true)) Line($"Trifft gerade zusammen: {c.Name}.");
+        }
 
         Head("Weitere Anzeichen, nicht eingerechnet");
         foreach (var s in app.Context)
@@ -140,6 +181,7 @@ public static class RiskPrompt
             // Die größten Gefahren zuerst: Chance des Ereignisses mal Chance des Absturzes.
             Scenarios = [.. scenarios.OrderByDescending(s => s.Probability * s.Crash).Select(s => s with { Threat = s.Threat ?? "", Sign = s.Sign ?? "", Text = s.Text ?? "", Url = Known(s.Url) })],
             Dates = [.. (report.Dates ?? []).Where(d => !string.IsNullOrWhiteSpace(d.When) && !string.IsNullOrWhiteSpace(d.What)).Take(6).Select(d => d with { Url = Known(d.Url) })],
+            Gauges = [.. Gauges.Select(g => report.Gauges?.FirstOrDefault(r => r.Id == g.Id)).OfType<RiskGauge>().Where(g => !string.IsNullOrWhiteSpace(g.Value) && Stress.Contains(g.Stress)).Select(g => g with { When = g.When ?? "", Text = g.Text ?? "", Url = Known(g.Url) })],
         };
     }
 
