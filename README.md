@@ -1,4 +1,8 @@
-# Krypto-Steuer
+<img src="src/frontend/public/benouly.svg" alt="" width="64">
+
+# Benouly Financial Assistant
+
+**Benouly FA – Total Financial Control**
 
 Selbst gehostete Alternative zu CoinTracking für eine einzelne Person in Deutschland: Importe
 (Bitget, Trade Republic, weitere Broker), Steuerberechnung nach deutschem Recht und ein

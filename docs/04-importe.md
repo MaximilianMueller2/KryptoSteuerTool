@@ -283,7 +283,7 @@ Von Bitget abgelehnte Keys werden nicht gespeichert.
 
 1. In Bitget einloggen, oben rechts auf das Profil klicken und **API-Schlüssel** (API Keys) öffnen.
 2. **API-Schlüssel erstellen** wählen, Typ **System-generiert** (System-generated API Key).
-3. **Notiz** vergeben (z. B. „Krypto-Steuer lesen") und eine **Passphrase** festlegen (merken, wird später gebraucht).
+3. **Notiz** vergeben (z. B. „Benouly FA lesen") und eine **Passphrase** festlegen (merken, wird später gebraucht).
 4. Berechtigungen: **nur „Nur lesen“ (Read-only)**. Handel, Abhebung, Transfer **nicht** aktivieren.
 5. **IP-Whitelist** empfohlen: nur die öffentliche IP des Servers eintragen, auf dem die App läuft.
 6. Sicherheitsverifizierung abschließen. **Secret Key sofort kopieren**, er wird nur einmal angezeigt.

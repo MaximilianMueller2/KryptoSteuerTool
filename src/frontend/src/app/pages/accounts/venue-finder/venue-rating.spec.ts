@@ -1,8 +1,8 @@
 import { knownProvider } from '../account-catalog';
-import { LEFT_OUT, VENUES, Venue } from './venues';
-import { Wishes, criteria, feeFor, rank, reserveFor } from './venue-rating';
+import { Feature, Home, LEFT_OUT, Need, VENUES, Venue } from './venues';
+import { NEEDS, Wishes, criteria, feeFor, rank, reserveFor } from './venue-rating';
 
-const wishes = (w: Partial<Wishes> = {}): Wishes => ({ home: 'DE', purpose: 'crypto', amount: 1000, priority: 'balanced', wallet: false, ...w });
+const wishes = (w: Partial<Wishes> = {}): Wishes => ({ home: 'DE', purpose: 'crypto', amount: 1000, priority: 'balanced', wallet: false, needs: [], ...w });
 const venue = (name: string, v: Partial<Venue> = {}): Venue => ({
   name, system: name, licence: 'Aufsicht', crypto: { homes: ['DE'], fee: { percent: 0.25 }, how: '', wallet: true }, cash: 'separate', safety: '', stress: { level: null, text: '' }, sources: [{ title: 'Quelle', url: 'https://example.org' }], ...v,
 });
@@ -66,6 +66,70 @@ describe('Rangfolge', () => {
     expect(ids({ purpose: 'stocks' }, 'Interactive Brokers')).toContainEqual(['tax', 1]);
     expect(ids({}, 'Bitvavo').map(([id]) => id)).not.toContain('tax');
     expect(ids({ purpose: 'stocks', home: 'CH' }, 'Interactive Brokers').map(([id]) => id)).not.toContain('tax');
+  });
+});
+
+describe('Benötigte Funktionen', () => {
+  const offer = (percent: number, can?: Partial<Record<Need, Feature>>) => ({ crypto: { homes: ['DE', 'AT'] as Home[], fee: { percent }, how: '', wallet: true, can } });
+  const futures = venue('Futures', offer(1, { leverage: { level: 3, text: 'Futures bis 10-fach.' } }));
+  const margin = venue('Kredit', offer(1, { leverage: { level: 2, text: 'Kredithandel.' } }));
+  const none = venue('Billig', offer(0, { leverage: { level: 1, text: 'Kein Hebel.' } }));
+  const open = venue('Offen', offer(0));
+
+  it('stellt den nach vorn, der nachweislich kann, was gebraucht wird, auch wenn er teurer ist', () => {
+    expect(names({}, [futures, margin, none])[0]).toBe('Billig');
+    expect(names({ needs: ['leverage'] }, [none, open, margin, futures]).slice(0, 2)).toEqual(['Futures', 'Kredit']);
+  });
+
+  it('stellt volle Funktionen vor eingeschränkte, aber nie vor jemanden, der alles kann', () => {
+    const cheapMargin = venue('Kredit billig', { ...offer(0, { leverage: { level: 2, text: 'Kredit.' }, staking: { level: 2, text: 'Wenig.' } }), cash: 'guarantee' });
+    const fullButGap = venue('Lücke', offer(0, { leverage: { level: 3, text: 'Futures.' } }));
+    expect(names({ needs: ['leverage'] }, [cheapMargin, futures])[0]).toBe('Futures');
+    expect(names({ needs: ['leverage', 'staking'] }, [fullButGap, cheapMargin])[0]).toBe('Kredit billig');
+  });
+
+  it('nennt, was fehlt oder nicht belegt ist, und wertet beides nicht als vorhanden', () => {
+    const missing = (v: Venue) => rank(wishes({ needs: ['leverage', 'staking'] }), [v])[0].missing;
+    expect(missing(futures)).toEqual([{ id: 'staking', label: 'Staking', absent: false }]);
+    expect(missing(none)).toEqual([{ id: 'leverage', label: 'Hebel und Futures', absent: true }, { id: 'staking', label: 'Staking', absent: false }]);
+    expect(rank(wishes(), [none])[0].missing).toEqual([]);
+  });
+
+  it('zeigt gebrauchte Funktionen zuerst und nur, wenn sie gewählt sind', () => {
+    expect(criteria(futures, wishes()).map((c) => c.id)).not.toContain('leverage');
+    expect(criteria(futures, wishes({ needs: ['leverage'] }))[0]).toEqual({ id: 'leverage', label: 'Hebel und Futures', level: 3, text: 'Futures bis 10-fach.' });
+    expect(criteria(none, wishes({ needs: ['leverage'] }))[0].word).toBe('fehlt');
+  });
+
+  it('verlangt bei „beides“ die Funktion auf beiden Seiten', () => {
+    const half = venue('Halb', { ...offer(1, { orders: { level: 1, text: 'Nur sofort.' } }), stocks: { homes: ['DE'], fee: { fixed: 1 }, how: '', can: { orders: { level: 3, text: 'Stop-Loss.' } } } });
+    const c = criteria(half, wishes({ purpose: 'both', needs: ['orders'] }))[0];
+    expect(c.level).toBe(1);
+    expect(c.text).toBe('Krypto: Nur sofort. Aktien: Stop-Loss.');
+    expect(criteria(half, wishes({ purpose: 'stocks', needs: ['orders'] }))[0].level).toBe(3);
+  });
+
+  it('beachtet Wohnorte, an denen es die Funktion nicht gibt, und übergeht, was zum Zweck nicht passt', () => {
+    const v = venue('Teils', offer(1, { plan: { level: 3, text: 'Sparplan.', except: ['AT'] } }));
+    expect(criteria(v, wishes({ needs: ['plan'] }))[0].level).toBe(3);
+    expect(criteria(v, wishes({ needs: ['plan'], home: 'AT' }))[0].level).toBe(1);
+    // Staking gibt es bei Aktien nicht; die Antwort von vorher zählt dann nicht mit.
+    for (const r of rank(wishes({ purpose: 'stocks', needs: ['staking'] }), VENUES)) expect(r.missing, r.venue.name).toEqual([]);
+  });
+
+  it('empfiehlt zum Hebeln eine Börse mit zugelassenen Futures statt Bitvavo', () => {
+    for (const home of ['DE', 'AT', 'EEA'] as const) {
+      const list = rank(wishes({ home, needs: ['leverage'] }), VENUES);
+      expect(list[0].criteria[0], home).toMatchObject({ id: 'leverage', level: 3 });
+      expect(list.slice(0, 3).map((r) => r.venue.name).sort(), home).toEqual(['Coinbase', 'Kraken', 'OKX']);
+    }
+  });
+
+  it('beschreibt jede angegebene Funktion und bietet nur passende an', () => {
+    for (const v of VENUES) for (const side of [v.crypto, v.stocks]) for (const [need, f] of Object.entries(side?.can ?? {})) {
+      expect(f.text, `${v.name} ${need}`).toMatch(/\.$/);
+      expect(NEEDS.find((n) => n.id === need)!.purposes, `${v.name} ${need}`).toContain(side === v.crypto ? 'crypto' : 'stocks');
+    }
   });
 });
 

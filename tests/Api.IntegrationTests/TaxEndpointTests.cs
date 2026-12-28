@@ -216,6 +216,7 @@ public sealed class TaxEndpointTests : IAsyncLifetime
         var cover = wb.Worksheet("Deckblatt");
         cover.CellsUsed().Select(c => c.GetString()).Should().Contain(s => s.StartsWith("ENTWURF", StringComparison.Ordinal));
         cover.CellsUsed().Select(c => c.GetString()).Should().Contain("Erika Muster");
+        wb.Worksheet("Verfahren").CellsUsed().Select(c => c.GetString()).Should().Contain(s => s.Contains("Programm „Benouly Financial Assistant“ (Benouly FA)", StringComparison.Ordinal));
 
         // Summen im Blatt = Summe der gerundeten Zeilen = Einzelaufstellung der API
         var sheet = wb.Worksheet("Veräußerungen");
