@@ -16,9 +16,16 @@ public sealed class CoinEndpointTests : IAsyncLifetime
     private sealed class FakeWeb : HttpMessageHandler
     {
         public bool Down { get; set; }
+        public TaskCompletionSource? Slow { get; set; }
         public List<string> Asked { get; } = [];
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (Slow is { } sign) await sign.Task.WaitAsync(cancellationToken);
+            return await AnswerAsync(request);
+        }
+
+        private Task<HttpResponseMessage> AnswerAsync(HttpRequestMessage request)
         {
             var url = request.RequestUri!;
             lock (Asked) Asked.Add(url.PathAndQuery);
@@ -98,6 +105,20 @@ public sealed class CoinEndpointTests : IAsyncLifetime
         coins = await Get("/api/coins");
         coins.EnumerateArray().Should().OnlyContain(c => c.GetProperty("facts").ValueKind == JsonValueKind.Null, "ein zwei Tage alter Kurs ist nicht mehr aktuell");
         coins.GetArrayLength().Should().BeGreaterThan(40, "die Steckbriefe brauchen kein Netz");
+    }
+
+    [Fact]
+    public async Task Antwortet_CoinGecko_nie_stehen_die_Steckbriefe_trotzdem_da()
+    {
+        _web.Slow = new();
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        (await Get("/api/coins/BTC")).GetProperty("facts").ValueKind.Should().Be(JsonValueKind.Null);
+        watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(8));
+
+        _web.Slow.SetResult();
+        await Task.Delay(300);
+        (await Get("/api/coins/BTC")).GetProperty("facts").GetProperty("rank").GetInt32().Should().Be(7);
+        _web.Asked.Should().ContainSingle("der erste Abruf lief weiter");
     }
 
     [Fact]

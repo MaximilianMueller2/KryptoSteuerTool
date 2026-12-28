@@ -8,6 +8,7 @@ import { KsApi, errorMessage } from '../../../core/api/ks-api';
 import { Holding } from '../../../core/api/models';
 import { CashHint, PossessionValue, WealthApi, WealthHistoryView, WealthPosition, WealthView } from '../../../core/api/wealth-api';
 import { StaleNotice } from '../../../core/freshness/stale-notice/stale-notice';
+import { followUp } from '../../../core/live/follow-up';
 import { LIVE_MS, LivePrices, LivePricesApi } from '../../../core/live/live-prices';
 import { poll } from '../../../core/live/poll';
 import { remembered } from '../../../core/live/remembered';
@@ -58,6 +59,13 @@ export class WealthPage {
   /** Wert der Wertpapiere laut letztem Abruf, `null` ohne; ändert er sich, rechnet der Blick durch die Fonds neu. */
   protected readonly securities = computed(() => this.stored()?.groups.find((g) => g.class === 'Securities')?.valueEur ?? null);
 
+  private readonly takeView = followUp<WealthView>((v) => !!v.refreshing, () => this.api.view(), (v) => this.stored.set(v));
+  /** Mit fehlenden Kursen zeigte die Linie falsche Einbrüche; bis dahin steht der vorige Verlauf oder der Ladebalken da. */
+  private readonly takeHistory = followUp<WealthHistoryView | null>((h) => !!h?.refreshing, () => this.api.history(), (h) => {
+    this.history.set(h);
+    this.historyState.set('ready');
+  }, false);
+
   constructor() {
     const livePrices = inject(LivePricesApi);
     this.reload();
@@ -101,10 +109,7 @@ export class WealthPage {
     if (!this.history()) this.historyState.set('loading');
     this.historyRequest?.unsubscribe();
     this.historyRequest = this.api.history().subscribe({
-      next: (h) => {
-        this.history.set(h);
-        this.historyState.set('ready');
-      },
+      next: this.takeHistory,
       error: () => this.historyState.set('failed'),
     });
   }
@@ -114,7 +119,7 @@ export class WealthPage {
     this.loading.set(true);
     this.api.view().subscribe({
       next: (v) => {
-        this.stored.set(v);
+        this.takeView(v);
         this.loading.set(false);
       },
       error: (e: unknown) => {

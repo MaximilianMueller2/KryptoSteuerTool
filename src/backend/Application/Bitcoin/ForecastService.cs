@@ -45,6 +45,13 @@ public sealed class ForecastCache
         public DateTimeOffset HistoryAt { get; set; }
         public DateTimeOffset RecentAt { get; set; }
         public IReadOnlyList<SeriesPoint> Recent { get; set; } = [];
+        /// <summary>Abruf neuer Kurse; er läuft weiter, auch wenn die Rechnung nicht mehr darauf wartet.</summary>
+        public SingleRun Fetch { get; } = new();
+        /// <summary>Abgerufen, aber noch nicht gespeichert.</summary>
+        public IReadOnlyList<SeriesPoint>? Fetched;
+        public Exception? Failure { get; set; }
+        /// <summary>Gerechnet wurde mit gespeicherten Kursen, neuere sind unterwegs.</summary>
+        public bool Waiting { get; set; }
         /// <summary>Wann zuletzt nach neuen Kursen gesehen wurde.</summary>
         public DateTimeOffset CheckedAt { get; set; }
 
@@ -77,6 +84,8 @@ public sealed class ForecastService(IMarketSeriesStore store, ForecastCache cach
     /// <summary>So viele Tage Vorgeschichte zeigen die Schaubilder mindestens: gut zwei Zyklen, damit sich der nächste daneben einordnen lässt.</summary>
     private const int ShownDays = 3400;
     private static readonly TimeSpan HistoryAge = TimeSpan.FromHours(3), RecentAge = TimeSpan.FromMinutes(2), SharedAge = TimeSpan.FromMinutes(5);
+    /// <summary>So lange wartet die Rechnung auf neue Kurse, wenn schon welche gespeichert sind.</summary>
+    private static readonly TimeSpan FetchPatience = TimeSpan.FromSeconds(1);
 
     /// <summary>Coins der Chartanalyse mit mehr als vier Jahren Kursen; jüngere hätten für Spannen und Rückrechnung zu wenig Vorgeschichte.</summary>
     public static readonly IReadOnlyList<ChartCoin> Coins = [.. ChartService.Coins.Where(c => c.Symbol is not ("SUI" or "PEPE"))];
@@ -114,6 +123,7 @@ public sealed class ForecastService(IMarketSeriesStore store, ForecastCache cach
             var (now, version) = (clock.GetUtcNow(), market.Version);
             if (cache.Known is { } known && known.Version == version && now - known.At < SharedAge) return known.Data;
             var series = new Dictionary<string, IReadOnlyList<SeriesPoint>>();
+            await store.PreloadAsync([.. OutlookDrivers.Series, MarketSeries.History, MarketSeries.Recent, .. Coins.Select(c => Prefix + c.Symbol)], cancellationToken);
             foreach (var id in OutlookDrivers.Series) series[id] = await store.LoadAsync(id, cancellationToken);
             var (start, closes, _) = await BitcoinAsync(cancellationToken);
             var peers = new List<PeerSeries>();
@@ -152,28 +162,48 @@ public sealed class ForecastService(IMarketSeriesStore store, ForecastCache cach
 
     private async Task<(DateOnly Start, double[] Closes, int Filled)> LoadAsync(string symbol, ForecastCache.Entry entry, CancellationToken cancellationToken)
     {
-        var now = clock.GetUtcNow();
         var known = await store.LoadAsync(Prefix + symbol, cancellationToken);
-        Exception? failure = null;
+        entry.Waiting = false;
+        if (clock.GetUtcNow() is var now && (now - entry.HistoryAt >= HistoryAge || now - entry.RecentAt >= RecentAge))
+        {
+            var last = known.Count > 0 ? known[^1].Day : (DateOnly?)null;
+            var fetch = entry.Fetch.Start(() => FetchAsync(symbol, entry, last));
+            if (known.Count == 0) await fetch.WaitAsync(cancellationToken);
+            else entry.Waiting = !await SingleRun.WithinAsync(fetch, FetchPatience, cancellationToken);
+        }
+
+        if (Interlocked.Exchange(ref entry.Fetched, null) is { } fetched)
+        {
+            await store.SaveAsync(Prefix + symbol, fetched, cancellationToken);
+            known = await store.LoadAsync(Prefix + symbol, cancellationToken);
+        }
+
+        // Der gespeicherte Stand ist besser als nichts; sein Tag steht am Schaubild.
+        if (known.Count == 0 && entry.Recent.Count == 0 && entry.Failure is { } failure) throw new HttpRequestException("Keine Kursquelle erreichbar.", failure);
+        return BitcoinService.Combine(known, entry.Recent);
+    }
+
+    /// <summary>Holt neue Kurse, ohne die Datenbank zu brauchen: Der Abruf kann die Anfrage überdauern, zu der er gehört.</summary>
+    private async Task FetchAsync(string symbol, ForecastCache.Entry entry, DateOnly? last)
+    {
+        var now = clock.GetUtcNow();
+        entry.Failure = null;
         if (now - entry.HistoryAt >= HistoryAge)
             await TryAsync(async () =>
             {
                 // Die letzten Tage gelten beim Anbieter als vorläufig.
-                await store.SaveAsync(Prefix + symbol, await history.GetAsync(symbol, known.Count > 0 ? known[^1].Day.AddDays(-7) : null, cancellationToken), cancellationToken);
-                known = await store.LoadAsync(Prefix + symbol, cancellationToken);
+                var rows = await history.GetAsync(symbol, last?.AddDays(-7), CancellationToken.None);
+                if (rows.Count > 0) last = rows[^1].Day;
+                entry.Fetched = rows;
                 entry.HistoryAt = now;
             });
         if (now - entry.RecentAt >= RecentAge)
             await TryAsync(async () =>
             {
-                var from = known.Count > 0 ? known[^1].Day : new DateOnly(2017, 1, 1);
-                var rows = await candles.GetAsync(symbol, Timeframe.Of("1d")!, new(from.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero), cancellationToken);
+                var rows = await candles.GetAsync(symbol, Timeframe.Of("1d")!, new((last ?? new DateOnly(2017, 1, 1)).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero), CancellationToken.None);
                 entry.Recent = [.. rows.Select(c => new SeriesPoint(DateOnly.FromDateTime(c.At.UtcDateTime), (decimal)c.Close))];
                 entry.RecentAt = now;
             });
-        // Der gespeicherte Stand ist besser als nichts; sein Tag steht am Schaubild.
-        if (known.Count == 0 && entry.Recent.Count == 0 && failure is not null) throw new HttpRequestException("Keine Kursquelle erreichbar.", failure);
-        return BitcoinService.Combine(known, entry.Recent);
 
         async Task TryAsync(Func<Task> load)
         {
@@ -181,9 +211,9 @@ public sealed class ForecastService(IMarketSeriesStore store, ForecastCache cach
             {
                 await load();
             }
-            catch (Exception ex) when (!cancellationToken.IsCancellationRequested && ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
             {
-                failure = ex;
+                entry.Failure = ex;
             }
         }
     }

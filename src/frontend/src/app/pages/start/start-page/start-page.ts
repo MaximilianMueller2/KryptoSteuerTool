@@ -6,6 +6,7 @@ import { MarketApi, WorldsView } from '../../../core/api/market-api';
 import { Balances, FilingListItem, Holding, ProfileOverview } from '../../../core/api/models';
 import { WealthApi, WealthHistoryView, WealthView } from '../../../core/api/wealth-api';
 import { StaleNotice } from '../../../core/freshness/stale-notice/stale-notice';
+import { followUp } from '../../../core/live/follow-up';
 import { LIVE_MS, LivePrices, LivePricesApi } from '../../../core/live/live-prices';
 import { poll } from '../../../core/live/poll';
 import { remembered } from '../../../core/live/remembered';
@@ -71,6 +72,9 @@ export class StartPage {
   /** Seiten ohne eigene Kachel, mit der Frage, die sie beantworten. */
   protected readonly more = NAV_AREAS.flatMap((a) => a.classes ?? []).flatMap((c) => c.tabs.map((t) => ({ id: `${c.id}-${t.id}`, link: linkOf(t), icon: t.icon, name: titleOf(t), question: t.about })));
 
+  private readonly takeWealth = followUp<WealthView>((w) => !!w.refreshing, () => this.wealthApi.view(), (w) => this.storedWealth.set(w));
+  private readonly takeHistory = followUp<WealthHistoryView | null>((h) => !!h?.refreshing, () => this.wealthApi.history(), (h) => this.history.set(h), false);
+
   constructor() {
     const livePrices = inject(LivePricesApi);
     this.load();
@@ -104,12 +108,12 @@ export class StartPage {
     this.api.taxProfiles().subscribe({ next: (p) => this.profiles.set(p), error });
     this.api.holdings().subscribe({ next: (h) => this.holdings.set(h), error });
     this.api.balances().subscribe({ next: (b) => this.balances.set(b), error });
-    this.wealthApi.view().subscribe({ next: (w) => this.storedWealth.set(w), error });
+    this.wealthApi.view().subscribe({ next: this.takeWealth, error });
     this.loadHistory();
   }
 
   private loadHistory(): void {
-    this.wealthApi.history().subscribe({ next: (h) => this.history.set(h), error: () => undefined });
+    this.wealthApi.history().subscribe({ next: this.takeHistory, error: () => undefined });
   }
 
   private loadWorlds(): void {

@@ -32,7 +32,11 @@ public sealed record CashHint(Guid AccountId, string Account);
 
 /// <param name="Problems">Verständliche Meldungen, wenn eine Börse oder die Kurse nicht erreichbar waren.</param>
 public sealed record WealthView(
-    DateTimeOffset AtUtc, decimal TotalEur, IReadOnlyList<WealthGroup> Groups, IReadOnlyList<CashHint> CashHints, IReadOnlyList<string> Problems);
+    DateTimeOffset AtUtc, decimal TotalEur, IReadOnlyList<WealthGroup> Groups, IReadOnlyList<CashHint> CashHints, IReadOnlyList<string> Problems)
+{
+    /// <summary>Kontostände oder Kurse werden noch geladen; gleich noch einmal fragen.</summary>
+    public bool Refreshing { get; init; }
+}
 
 /// <summary>Alles, was der <see cref="WealthBuilder"/> braucht.</summary>
 /// <param name="Live">Kontostände der erreichbaren Börsen; sie ersetzen den Bestand laut Buchungen.</param>

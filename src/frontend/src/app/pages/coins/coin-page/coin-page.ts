@@ -12,6 +12,7 @@ import { CoinCard, CoinProfile, CoinSheet, CoinsApi } from '../../../core/api/co
 import { ForecastApi } from '../../../core/api/forecast-api';
 import { formatDay } from '../../../core/charts/scales';
 import { LiveBadge } from '../../../core/live/live-badge/live-badge';
+import { followUp } from '../../../core/live/follow-up';
 import { LIVE_MS, LivePrices, LivePricesApi } from '../../../core/live/live-prices';
 import { poll } from '../../../core/live/poll';
 import { PageView, currentView } from '../../../core/navigation/current-view';
@@ -83,6 +84,8 @@ export class CoinPage {
   protected readonly choices = computed(() => this.cards().filter((c) => c.symbol !== this.sheet()?.symbol).sort((a, b) => a.name.localeCompare(b.name)));
   protected readonly day = formatDay;
 
+  private readonly take = followUp<CoinSheet>((s) => s.symbol === this.sheet()?.symbol && !s.facts, () => this.api.get(this.sheet()!.symbol), (s) => this.sheet()?.symbol === s.symbol && this.sheet.set(s));
+
   constructor() {
     this.api.list().subscribe({ next: (c) => this.cards.set(c), error: () => undefined });
     inject(ForecastApi).coins().subscribe({ next: (c) => this.forecasts.set(c.map((x) => x.symbol)), error: () => undefined });
@@ -101,6 +104,7 @@ export class CoinPage {
     ).subscribe((r) => {
       if (typeof r === 'string') return this.state.set(r);
       this.sheet.set(r);
+      this.take(r);
       this.state.set('ready');
     });
   }

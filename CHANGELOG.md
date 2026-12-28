@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Schneller:** Nach dem Start ist alles in etwa der halben Zeit vorgerechnet (rund 13 statt 27 Sekunden), und die App fragt ihre Datenbank viel seltener. Antwortet eine Börse oder Kursquelle langsam, zeigt die Seite nach kurzer Zeit den bekannten Stand und lädt den Rest von selbst nach. Alle Messwerte, auch was nichts brachte: `docs/07-betrieb.md`.
+- **Behoben:** Fehlte ein Kontostand oder Kurs nur, weil eine Quelle noch nicht geantwortet hatte, konnte der Verlauf des Vermögens einen zu niedrigen Wert festhalten. Solche Stände werden nicht mehr gespeichert.
 - **KI für Aktien und Rohstoffe:** „Genauere Prognose mit KI“ gibt es jetzt für alle Aktienmärkte und Rohstoffe, bei denen die App selbst eine verlässliche Spanne zeigt. Die KI prüft elf Themen bei Aktien (etwa Gewinne, Zinsen, Zölle) und acht bei Rohstoffen (etwa Förderung, Lager, Wetter). Zwischen „Mit KI“ und „App“ lässt sich umschalten. Gesendet werden nur Prozente und Einstufungen, keine Kurse. Bisher nur mit nachgestellten Antworten geprüft. `/api/ai` kennt dafür `kind` und `id`.
 - **Behoben:** Der Hinweis zur KI nannte einen Termin als Ende, obwohl die Analyse schon vorher nach sieben Tagen ausläuft.
 - **Kerzenchart für Aktien und Rohstoffe:** Trends, Muster, Support, Resistance und mögliche Böden und Hochs für 7 Aktienmärkte, 7 Rohstoffe und viele US-Aktien, unter Indikatoren, Kursprognose und Aktien-Check. Gezählt wird nur, was zu Börsenzeiten geschah. Eigene Rückrechnung: Kein Muster hatte bisher einen belegten Vorteil, das steht dabei. Neu: `GET /api/charts/asset/{Klasse}/{id}`.

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
+using KryptoSteuer.Application;
 using KryptoSteuer.Application.Bitcoin;
 using KryptoSteuer.Application.Prices;
 
@@ -9,6 +10,8 @@ namespace KryptoSteuer.Api.Wealth;
 public sealed class DailyPriceState
 {
     internal SemaphoreSlim Gate { get; } = new(1, 1);
+    /// <summary>Abruf für den Verlauf; er läuft weiter, auch wenn die Seite nicht mehr darauf wartet.</summary>
+    internal SingleRun Run { get; } = new();
     internal ConcurrentDictionary<string, (DateOnly From, DateTimeOffset RetryAt)> Asked { get; } = new(StringComparer.Ordinal);
 }
 
@@ -35,6 +38,14 @@ public sealed class DailyCoinPrices(IEnumerable<IMarketPriceSource> markets, IMa
     {
         var points = await store.LoadAsync(Prefix + symbol.ToUpperInvariant(), cancellationToken);
         return points.FirstOrDefault(p => p.Day == day) is { Value: > 0 } point ? point.Value : null;
+    }
+
+    /// <summary>Gespeicherte Kurse der gefragten Coins, ohne Abruf.</summary>
+    public async Task<Result> StoredAsync(IEnumerable<string> symbols, CancellationToken cancellationToken)
+    {
+        var prices = new Dictionary<string, IReadOnlyDictionary<DateOnly, decimal>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var symbol in symbols) prices[symbol] = (await store.LoadAsync(Prefix + symbol, cancellationToken)).ToDictionary(p => p.Day, p => p.Value);
+        return new Result(prices, false);
     }
 
     /// <param name="needs">Coins mit erstem und letztem gebrauchten Tag.</param>
