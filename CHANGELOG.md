@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Was steckt wirklich in deinem Depot?** Unter „Vermögen“ zerlegt die App deine Fonds in ihre Firmen und zählt sie mit deinen Aktien zusammen: größte Firmen samt den Positionen, über die du sie hältst, Länder und Branchen im Vergleich zum Weltmarkt, Fonds, die sich überschneiden. Was sich nicht zerlegen lässt, steht mit Grund da. Neu: `GET /api/wealth/depot`.
+- **Startseite:** Aktien weltweit stehen neben Bitcoin.
+- **Behoben:** Hinweise für Vorleseprogramme standen je nach geöffneter Seite sichtbar im Text.
 - **Termine:** Die Marktlage nennt die nächsten Tage, an denen sich Kurse oft bewegen: Zinsentscheide von Fed und EZB, US-Inflation, US-Arbeitsmarkt, OPEC+, Öl- und Gaslager und die Ernteschätzung, mit deutscher Uhrzeit, Bedeutung und Quelle. Beim einzelnen Wert stehen nur die, die ihn betreffen. Neu: `GET /api/market/calendar`.
 - **Steckbriefe für alle Aktienmärkte und Rohstoffe:** was du kaufst, was den Kurs stützt oder drückt, was gerade zählt und wie man einen Rohstoff halten kann, mit Quellen und Stand.
 - **Was treibt Aktien und Rohstoffe?** Die Marktlage zeigt vier Balken je Klasse, etwa Konjunktur, Geldpolitik, Bewertung und Ruhe an den Börsen oder Nachfrage, Lager und Stimmung. Antippen öffnet die Kennzahlen dahinter, was fehlt, wird genannt.

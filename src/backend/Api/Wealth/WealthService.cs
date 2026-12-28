@@ -1,17 +1,19 @@
 using KryptoSteuer.Api.Exchanges;
 using KryptoSteuer.Application.Accounts;
+using KryptoSteuer.Application.Assets;
 using KryptoSteuer.Application.Bitcoin;
 using KryptoSteuer.Application.Tax;
 using KryptoSteuer.Application.Wealth;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.TaxEngine.Time;
+using AssetClass = KryptoSteuer.Domain.Ledger.AssetClass;
 
 namespace KryptoSteuer.Api.Wealth;
 
 /// <summary>Cockpit: holt Kontostände und Kurse, stellt alle Besitztümer zusammen und hält den Stand des Tages für den Verlauf fest.</summary>
 public sealed class WealthService(
     ExchangeHub hub, ILivePriceSource livePrices, CoinHistory history, DailyCoinPrices daily, TaxRunService tax, ITaxDataStore data, IAccountRepository accounts, IWealthStore store,
-    IMarketSeriesStore series, TimeProvider clock)
+    IMarketSeriesStore series, IFundReportStore funds, TimeProvider clock)
 {
     /// <summary>Reihe mit der Summe der eigenen Einträge in Bereichen, die auch Buchungen haben: Der Rest des Bereichs lässt sich nachrechnen, sie nicht.</summary>
     private const string ManualPrefix = "manual:";
@@ -91,6 +93,20 @@ public sealed class WealthService(
         });
         var prices = await daily.GetAsync(builder.Needs, loaded.Accounts.Select(a => a.Platform).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase), cancellationToken);
         return builder.Build(prices.Of) is { } result ? result with { Incomplete = prices.Failed } : null;
+    }
+
+    /// <summary>Was über alle Fonds und Aktien zusammen im Depot steckt; <c>null</c> ohne Wertpapiere.</summary>
+    public async Task<DepotView?> DepotAsync(CancellationToken cancellationToken)
+    {
+        var loaded = await LoadAsync(cancellationToken);
+        var assets = loaded.Computed.Input.Assets;
+        var items = loaded.View.Groups.Where(g => g.Class == WealthClass.Securities).SelectMany(g => g.Positions)
+            .Select(p => new DepotItem(p.Name, p.AssetId is { } id ? assets[id].Isin : null, p.AssetId is { } asset ? assets[asset].Class : null, p.ValueEur)).ToArray();
+        if (items.Length == 0) return null;
+        var reports = new Dictionary<string, FundReport>();
+        foreach (var file in FundIndexes.Files)
+            if (await funds.LoadAsync(file, cancellationToken) is { } report) reports[file] = report;
+        return DepotLens.Look(items, reports);
     }
 
     /// <summary>Speichert einen Kurs für ein Wertpapier; <c>false</c>, wenn es das Wertpapier nicht gibt.</summary>

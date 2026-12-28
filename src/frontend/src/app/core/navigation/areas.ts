@@ -43,6 +43,7 @@ export const NAV_AREAS: NavArea[] = [
       { fragment: 'gesamt', label: 'Gesamtwert', id: 'total', icon: 'payments', about: 'Wie viel ist alles zusammen wert?' },
       { fragment: 'anteile', label: 'Anteile', id: 'shares', icon: 'donut_small', about: 'Was macht wie viel davon aus?' },
       { fragment: 'bestand', label: 'Bestand heute', id: 'holdings', icon: 'event_available', about: 'Wann kann ich was steuerfrei verkaufen?' },
+      { fragment: 'depot', label: 'Was steckt in deinem Depot?', id: 'depot', icon: 'layers', about: 'Welche Firmen und Länder besitze ich wirklich?' },
       { fragment: 'verlauf', label: 'Verlauf', id: 'history', icon: 'show_chart', about: 'Wie hat es sich entwickelt?' },
     ],
   },

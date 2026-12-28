@@ -38,6 +38,7 @@
     }
     <ks-wealth-pie id="anteile" [view]="v" />
     @if (holdings()?.length) { <ks-holdings-table id="bestand" [holdings]="holdings()!" [prices]="prices()" /> }
+    @if (securities() !== null) { <ks-depot-lens id="depot" [stamp]="securities()!" /> }
     <ks-wealth-history id="verlauf" [view]="v" [history]="history()" [state]="historyState()" (retry)="loadHistory()" />
     @for (g of v.groups; track g.class) {
       <ks-wealth-group [group]="g" [busy]="busy()" (edited)="edit($event)" (removed)="remove($event)" (quoted)="saveQuote($event)" />
