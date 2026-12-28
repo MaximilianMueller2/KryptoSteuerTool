@@ -105,9 +105,9 @@ describe('Hauptnavigation', () => {
     key(document.activeElement!, 'ArrowUp');
     expect(document.activeElement).toBe(el(f, 'menu-crypto-coins'));
     key(document.activeElement!, 'ArrowRight');
-    expect(document.activeElement).toBe(el(f, 'menu-stocks-now'));
+    expect(document.activeElement).toBe(el(f, 'menu-stocks-indicators'));
     key(document.activeElement!, 'ArrowLeft');
     key(document.activeElement!, 'ArrowLeft');
-    expect(document.activeElement).toBe(el(f, 'menu-commodities-now'));
+    expect(document.activeElement).toBe(el(f, 'menu-commodities-indicators'));
   });
 });

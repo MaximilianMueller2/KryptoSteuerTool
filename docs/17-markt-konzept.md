@@ -1,8 +1,10 @@
 # 17 – Gesamtkonzept Markt: Krypto, Aktien, Rohstoffe
 
-**Stand 28.12.2026. Etappe 1 (Rahmen und Marktlage) ist umgesetzt, der Rest ist Konzept.** Es legt fest, wie der Bereich „Markt“ aufgebaut wird, welche Indikatoren jede Anlageklasse bekommt und wie die Prognose rechnet. Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.
+**Stand 28.12.2026. Etappe 1 (Rahmen und Marktlage) und Etappe 2 (Indikatoren) sind umgesetzt, der Rest ist Konzept.** Es legt fest, wie der Bereich „Markt“ aufgebaut wird, welche Indikatoren jede Anlageklasse bekommt und wie die Prognose rechnet. Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.
 
 **Anders als geplant in Etappe 1:** 14 statt 13 Rohstoffe (Palladium zählt mit, hat aber erst seit Februar 2026 Kurse). Laufende Kurse nur von OKX, weil sich die Bedingungen von Bitget nicht lesen ließen. Die Kacheln der Landkarte sind gleich groß, bis geprüfte Gewichte vorliegen. Einzelheiten: [11](11-markt.md).
+
+**Anders als geplant in Etappe 2:** Die Werte stehen in einer Auswahlliste statt als Knöpfe mit Suche. Das Zeugnis verlangt mindestens drei Folgejahre, die sich nicht überschneiden, und rechnet in Euro. Der Weekly RSI ist damit bei Aktien nur noch „uneinheitlich“. Eigene Bestände stehen noch nicht vorn. Messwerte und Rechenweg: [20](20-indikatoren.md).
 
 Vertiefung je Anlageklasse: [18 – Aktien](18-aktien-konzept.md), [19 – Rohstoffe](19-rohstoffe-konzept.md). Was es für Krypto schon gibt, steht in [09](09-bitcoin.md), [11](11-markt.md), [12](12-prognose.md), [14](14-chartanalyse.md) und [15](15-coins.md).
 
@@ -121,6 +123,8 @@ Drei Stufen: **half in beiden Zeiträumen**, **uneinheitlich**, **half nicht**. 
 Gerechnet am 28.12.2026. Verglichen wird das Jahr nach dem Signal mit einem beliebigen Jahr desselben Markts, in Prozentpunkten (logarithmisch). In Klammern: In wie vielen Märkten es besser lief.
 
 ### 4.1 Charttechnik in 32 Aktienmärkten und 6 Rohstoffreihen
+
+Messung für das Konzept. Was die App heute rechnet und anzeigt, steht in [20](20-indikatoren.md).
 
 30 Länder- und Regionenfonds von iShares (meist ab 1996, mit Ausschüttungen), Nasdaq seit 1971, Nikkei seit 1949. Rohstoffe: Gold, Silber, GSCI, WTI, Brent, US-Erdgas.
 
@@ -282,7 +286,7 @@ Jede Etappe ist ein eigener Pull Request, für sich nutzbar und geprüft.
 | Etappe | Inhalt | Danach sichtbar |
 |---|---|---|
 | **1 Rahmen** (umgesetzt) | Menü mit drei Spalten, zweite Leiste mit Schalter, neue Adressen, Übersicht mit drei Kacheln, Umzug der vorhandenen Seiten, 24 Aktienmärkte und 13 Rohstoffe in der Marktlage mit laufenden Kursen, soweit vorhanden | klare Trennung, Marktlage für alle drei |
-| **2 Indikatoren** | gemeinsamer Kern, Trend-Indikatoren mit Zeugnis für alle Werte | Indikatoren für alle drei |
+| **2 Indikatoren** (umgesetzt) | gemeinsamer Kern, Trend-Indikatoren mit Zeugnis für alle Werte | Indikatoren für alle drei |
 | **3 Kursprognose** | Spannen, Chancen, Kaufzonen und Bilanz für Aktienmärkte und Rohstoffe, Rückrechnung vor der Freigabe | Prognose für alle drei |
 | **4 Fach-Indikatoren** | CAPE, Buffett Indicator, Yield Curve, VIX, Stimmung; Real Price, Gold/Silver Ratio, COT, Lager | Ansichten Valuation, Sentiment, Macro |
 | **5 Tiefe Marktlage** | Treiber, Länder mit Währungsanteil, Steckbriefe, Termine | „Warum?“ statt nur „Was?“ |

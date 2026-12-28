@@ -1,5 +1,6 @@
 import { el, setup, showView, text } from '../../../testing';
 import { bitcoinView } from '../testing';
+import { boardOf, valueView } from '../../indicators/testing';
 import { BitcoinPage } from './bitcoin-page';
 
 describe('BitcoinPage', () => {
@@ -14,6 +15,12 @@ describe('BitcoinPage', () => {
 
   it('zeigt Kurs und Barometer immer und die Schaubilder nach Ansichten', async () => {
     const { http, fixture } = await open();
+    http.expectOne('/api/market/indicators/crypto').flush(boardOf());
+    http.expectOne('/api/market/indicators/crypto/btc').flush(valueView({ id: 'btc', name: 'Bitcoin' }));
+    fixture.detectChanges();
+    expect(text(fixture, 'active-signals')).toContain('Mayer Multiple unter 0,8');
+    expect(text(fixture, 'glance-momentum')).toContain('74 · überkauft');
+    expect(text(fixture, 'glance-bilanz')).toContain('1 von 4');
     expect(text(fixture, 'btc-price')).toBe('100.000 $');
     expect(text(fixture, 'btc-price-eur')).toBe('85.000 €');
     expect(text(fixture, 'btc-gauge')).toContain('34 von 100 · Cool');
@@ -46,7 +53,15 @@ describe('BitcoinPage', () => {
     expect(text(fixture, 'liquidations')).toContain('4–5 %');
     // Kurs und Kennzahlen bleiben in jeder Ansicht stehen.
     expect(text(fixture, 'btc-price')).toBe('100.000 $');
-    expect(el(fixture, 'next-page')?.getAttribute('href')).toBe('/markt/krypto/prognose');
+
+    // Schwung und Zeugnis kommen aus derselben Rechnung wie bei allen anderen Coins, ohne zweite Leiste.
+    await showView(fixture, 'bilanz');
+    http.expectOne('/api/market/indicators/crypto').flush(boardOf());
+    http.expectOne('/api/market/indicators/crypto/btc').flush(valueView({ id: 'btc', name: 'Bitcoin' }));
+    fixture.detectChanges();
+    expect(text(fixture, 'track-record')).toContain('1 von 4 Signalen');
+    await showView(fixture, 'momentum');
+    expect(fixture.nativeElement.querySelectorAll('ks-view-tabs').length).toBe(1);
   });
 
   it('zeigt sofort den letzten Stand und ergänzt neue Daten, sobald sie da sind', () => {

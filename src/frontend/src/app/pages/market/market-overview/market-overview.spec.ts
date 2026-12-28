@@ -17,7 +17,7 @@ describe('Marktlage über alle Märkte', () => {
     expect(text(fixture, 'class-card-crypto')).toMatch(/Krypto.*eher bearish.*Bitcoin.*−16,7 %.*OG-Coins.*−7,2 %/);
     expect(links('class-card-crypto')).toEqual(['/markt/krypto/lage', '/markt/krypto/indikatoren', '/markt/krypto/prognose', '/markt/krypto/coins']);
     expect(text(fixture, 'class-card-stocks')).toMatch(/bullish.*Aktien weltweit.*\+2,7 %.*Vorn: ?USA.*\+3,0 %.*Hinten: ?China.*−4,0 %/);
-    expect(links('class-card-stocks')).toEqual(['/markt/aktien/lage']);
+    expect(links('class-card-stocks')).toEqual(['/markt/aktien/lage', '/markt/aktien/indikatoren']);
     expect(el(fixture, 'class-card-stocks')!.querySelector('li a')?.getAttribute('href')).toBe('/markt/aktien/lage?wert=us');
   });
 

@@ -1,0 +1,16 @@
+:host { display: block; }
+details { border-top: 1px solid var(--mat-sys-outline-variant); }
+summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; min-height: 44px; padding: 8px 0; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary:hover { background: color-mix(in srgb, var(--mat-sys-on-surface) 5%, transparent); }
+.name { min-width: 0; }
+.on { padding: 1px 8px; border-radius: 8px; background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); font: var(--mat-sys-label-medium); white-space: nowrap; }
+.verdict { display: inline-flex; align-items: center; gap: 6px; font: var(--mat-sys-label-large); }
+.verdict mat-icon { width: 20px; height: 20px; font-size: 20px; }
+.verdict .open { color: var(--mat-sys-on-surface-variant); transition: rotate 0.15s; }
+[open] .open { rotate: 180deg; }
+.good mat-icon:first-child { color: var(--ks-ok); }
+.mixed mat-icon:first-child { color: var(--ks-warn); }
+.none { color: var(--mat-sys-on-surface-variant); }
+details p { margin: 0 0 4px; }
+ul { margin: 0 0 12px; padding-left: 20px; max-width: 80ch; }
