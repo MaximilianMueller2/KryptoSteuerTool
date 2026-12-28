@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Xml;
 using KryptoSteuer.Application.Equities;
 using KryptoSteuer.Application.Secrets;
 
@@ -113,8 +114,47 @@ public sealed partial class SecClient(IHttpClientFactory clients, IServiceScopeF
         return doc is null ? null : SecFacts.Read(doc.RootElement);
     }
 
+    public async Task<CompanyEvents?> EventsAsync(int cik, CompanyEvents? known, CancellationToken cancellationToken)
+    {
+        await LoadContactAsync(cancellationToken);
+        if (_contact is not { } contact) return null;
+        using var doc = await FetchAsync(DataClient, $"/submissions/CIK{cik:D10}.json", contact, cancellationToken);
+        if (doc is null) return null;
+        var filings = CompanyFilings.Read(doc.RootElement);
+        var forms = CompanyFilings.FormsOf(filings, DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime));
+        var trades = new Dictionary<string, IReadOnlyList<InsiderTrade>>();
+        var skipped = 0;
+        foreach (var form in forms)
+        {
+            if (known?.Trades.GetValueOrDefault(form.Accession) is { } read) trades[form.Accession] = read;
+            else if (trades.Count >= CompanyFilings.MostForms) skipped++;
+            else if (await TradesAsync(cik, form, contact, cancellationToken) is { } fresh) trades[form.Accession] = fresh;
+            else skipped++;
+        }
+
+        return new(CompanyFilings.ResultsOf(filings), trades, skipped);
+    }
+
+    /// <summary>Holt die Meldung in Rohform; die Liste nennt die aufbereitete Fassung in einem Unterordner.</summary>
+    private async Task<IReadOnlyList<InsiderTrade>?> TradesAsync(int cik, CompanyFiling form, string contact, CancellationToken cancellationToken)
+    {
+        var file = form.Document[(form.Document.LastIndexOf('/') + 1)..];
+        try
+        {
+            return await SendAsync(FilesClient, $"/Archives/edgar/data/{cik}/{form.Accession.Replace("-", "", StringComparison.Ordinal)}/{Uri.EscapeDataString(file)}", contact, body => Task.FromResult(CompanyFilings.ReadForm(body, cik)), cancellationToken);
+        }
+        catch (Exception ex) when (ex is XmlException or FormatException or NullReferenceException or ArgumentOutOfRangeException)
+        {
+            logger.LogWarning("Meldung {Accession} nicht lesbar: {Message}", form.Accession, ex.Message);
+            return null;
+        }
+    }
+
     /// <returns><c>null</c>, wenn es die Seite nicht gibt: Dann meldet das Unternehmen keine auswertbaren Zahlen.</returns>
-    private async Task<JsonDocument?> FetchAsync(string client, string url, string contact, CancellationToken cancellationToken)
+    private Task<JsonDocument?> FetchAsync(string client, string url, string contact, CancellationToken cancellationToken) =>
+        SendAsync(client, url, contact, body => JsonDocument.ParseAsync(body, cancellationToken: cancellationToken), cancellationToken);
+
+    private async Task<T?> SendAsync<T>(string client, string url, string contact, Func<Stream, Task<T>> read, CancellationToken cancellationToken) where T : class
     {
         await _gate.WaitAsync(cancellationToken);
         try
@@ -126,8 +166,9 @@ public sealed partial class SecClient(IHttpClientFactory clients, IServiceScopeF
             if (response.StatusCode == HttpStatusCode.NotFound) return null;
             _error = response.StatusCode == HttpStatusCode.Forbidden ? "Die SEC lehnt Anfragen gerade ab. Prüfe deine Kontaktangabe." : null;
             response.EnsureSuccessStatusCode();
-            await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);
-            return await JsonDocument.ParseAsync(body, cancellationToken: cancellationToken);
+            // Erst ganz lesen: Die Auswerter für XML lesen nicht nebenläufig.
+            using var body = new MemoryStream(await response.Content.ReadAsByteArrayAsync(cancellationToken));
+            return await read(body);
         }
         finally
         {

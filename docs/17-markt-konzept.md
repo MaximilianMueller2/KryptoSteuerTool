@@ -14,6 +14,8 @@
 
 **Anders als geplant in Etappe 7:** Die SEC lehnt Anfragen ohne Kontaktangabe inzwischen ab, deshalb trägt der Nutzer eine E-Mail-Adresse ein. Gesucht wird nach Name und Kürzel, nicht nach ISIN, weil sie in den Fondsdateien fehlt. Der Leser für die Meldungen ist nur mit nachgestellten Antworten geprüft.
 
+**Anders als geplant in Etappe 8:** Eine Spanne gibt es bis zwei Monate statt länger, ohne Richtung und nur bei genug Tageskursen; länger ließ sie sich nicht prüfen. Vor Quartalszahlen wird sie nicht breiter, die Seite weist nur darauf hin. Einzelheiten: [25](25-einzelaktien.md).
+
 **Zusätzlich umgesetzt:** das Black-Swan-Barometer auf der Marktlage Aktien, siehe [22](22-black-swan.md).
 
 Vertiefung je Anlageklasse: [18 – Aktien](18-aktien-konzept.md), [19 – Rohstoffe](19-rohstoffe-konzept.md). Was es für Krypto schon gibt, steht in [09](09-bitcoin.md), [11](11-markt.md), [12](12-prognose.md), [14](14-chartanalyse.md) und [15](15-coins.md).
@@ -302,7 +304,7 @@ Jede Etappe ist ein eigener Pull Request, für sich nutzbar und geprüft.
 | **5 Tiefe Marktlage** (umgesetzt) | Treiber, Länder mit Währungsanteil, Steckbriefe, Termine | „Warum?“ statt nur „Was?“ |
 | **6 Eigenes Depot** (umgesetzt, `docs/10-cockpit.md`) | Blick durch die Fonds, Startseite, Suche | persönlicher Nutzen |
 | **7 Aktien-Check** (umgesetzt, `docs/24-aktien-check.md`) | Unternehmen mit SEC-Zahlen, fünf Skalen | Einzelaktien |
-| **8 Einzelaktien vertiefen** | Prognose, Quartalstermine, Insider | |
+| **8 Einzelaktien vertiefen** (umgesetzt, `docs/25-einzelaktien.md`) | Kursspanne bis zwei Monate, Quartalstermine, Käufe der Führung | „Und was kommt als Nächstes?“ |
 | **9 Muster und KI** | Chartanalyse und KI für Aktien und Rohstoffe | |
 
 Etappe 1 bis 3 erfüllen den Kern: drei Bereiche mit je drei Seiten.

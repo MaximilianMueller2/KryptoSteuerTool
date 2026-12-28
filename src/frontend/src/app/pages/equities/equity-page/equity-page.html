@@ -19,6 +19,9 @@
     @for (q of answered(); track q.id) { <ks-check-row [question]="q" [state]="s.state" [currency]="s.numbers?.currency || 'USD'" [attr.data-testid]="'check-' + q.id" /> }
   </section>
 
+  @if (s.forecast && s.card.priceEur) { <ks-stock-ranges [forecast]="s.forecast" [price]="s.card.priceEur" [day]="s.card.day" [results]="s.results" /> }
+  @if (s.eventsState !== 'NoContact' && s.eventsState !== 'NotListed') { <ks-company-events [state]="s.eventsState" [results]="s.results" [insider]="s.insider" [today]="today" /> }
+
   @if (implied(); as i) {
     <section class="panel" data-testid="implied">
       <h2 i18n="@@equity.implied">Wie viel Wachstum steckt schon im Kurs?</h2>
@@ -43,7 +46,7 @@
   <details class="panel">
     <summary i18n="@@equity.how">Woher kommt das, und wo sind die Grenzen?</summary>
     <ul class="plain">
-      <li i18n="@@equity.how1">Umsatz, Gewinn und Bilanz stammen aus den Pflichtmeldungen an die US-Börsenaufsicht. Dort melden US-Firmen und einige große ausländische. Für die übrigen bleiben nur Kurs, Branche und Schwankung.</li>
+      <li i18n="@@equity.how1">Umsatz, Gewinn, Bilanz, Termine und Käufe der Führung stammen aus den Pflichtmeldungen an die US-Börsenaufsicht. Dort melden US-Firmen und einige große ausländische. Für die übrigen bleiben nur Kurs, Branche und Schwankung.</li>
       <li i18n="@@equity.how2">Die Grenzen der Skalen sind von Hand gesetzt, nicht an früheren Kursen geprüft. Sie ordnen ein und sagen keine Kurse voraus. Einen Gesamtwert gibt es mit Absicht nicht.</li>
       <li i18n="@@equity.how3">Jede Branche ist anders: Ein Händler hat immer eine kleine Marge, ein Softwarehaus eine große.</li>
       <li i18n="@@equity.how4">Die Schwankung kommt aus Terminkontrakten bei OKX oder aus Kursen, die die App selbst aufzeichnet.</li>

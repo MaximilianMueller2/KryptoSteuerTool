@@ -25,6 +25,10 @@ public interface ISecSource
     /// <exception cref="HttpRequestException">Nicht erreichbar oder abgelehnt.</exception>
     /// <returns><c>null</c>, wenn das Unternehmen keine auswertbaren Zahlen meldet.</returns>
     Task<CompanyNumbers?> NumbersAsync(int cik, CancellationToken cancellationToken);
+    /// <param name="known">Zuletzt Gespeichertes: Schon gelesene Meldungen ändern sich nie und werden nicht noch einmal geholt.</param>
+    /// <exception cref="HttpRequestException">Nicht erreichbar oder abgelehnt.</exception>
+    /// <returns>Quartalstermine und Geschäfte der Unternehmensführung; <c>null</c>, wenn es keine Meldungen gibt.</returns>
+    Task<CompanyEvents?> EventsAsync(int cik, CompanyEvents? known, CancellationToken cancellationToken);
 }
 
 /// <summary>Port: Tageskurse von Aktien an einer Börse, die Terminkontrakte darauf anbietet.</summary>
@@ -44,4 +48,7 @@ public enum NumbersState { Ready, Loading, NoContact, NotListed, Unreachable }
 
 /// <param name="Refreshing">Im Hintergrund lädt noch etwas; die Seite fragt gleich noch einmal.</param>
 /// <param name="Cik">Nummer bei der US-Börsenaufsicht, für den Verweis auf die Meldungen.</param>
-public sealed record EquitySheet(EquityCard Card, NumbersState State, CompanyNumbers? Numbers, CompanyCheck Check, int? Cik, bool Refreshing, SecStatus Sec);
+/// <param name="Forecast"><c>null</c>, wenn zu wenige Tageskurse vorliegen.</param>
+/// <param name="EventsState">Woran es liegt, wenn Termine und Käufe fehlen.</param>
+/// <param name="Results"><c>null</c>, wenn sich in den Meldungen keine Termine erkennen lassen, etwa bei ausländischen Firmen.</param>
+public sealed record EquitySheet(EquityCard Card, NumbersState State, CompanyNumbers? Numbers, CompanyCheck Check, int? Cik, bool Refreshing, SecStatus Sec, StockForecast? Forecast, NumbersState EventsState, ResultDates? Results, InsiderSummary? Insider);
