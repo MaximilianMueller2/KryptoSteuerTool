@@ -1,7 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { Component, booleanAttribute, computed, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { RouterLink } from '@angular/router';
 import { AiBlend, AiFreshness } from '../../../core/api/forecast-api';
 import { formatNumber } from '../../../core/charts/scales';
 
@@ -15,14 +14,12 @@ const REASONS: Record<Exclude<AiFreshness, 'Active'>, string> = {
 /** Eine Zeile: Steckt die Korrektur der KI in der Prognose, und wenn nicht, warum? */
 @Component({
   selector: 'ks-ai-status',
-  imports: [DatePipe, MatIconModule, RouterLink],
+  imports: [DatePipe, MatIconModule],
   templateUrl: './ai-status.html',
   styleUrl: './ai-status.scss',
 })
 export class AiStatus {
   readonly blend = input.required<AiBlend>();
-  /** Verweis zur Ansicht mit der Analyse. */
-  readonly link = input(false, { transform: booleanAttribute });
 
   protected readonly active = computed(() => this.blend().state === 'Active');
   protected readonly weight = computed(() => formatNumber(Math.max(1, this.blend().weight * 100)));

@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -37,10 +37,12 @@ export class AiForecast {
   private readonly api = inject(AiApi);
   /** Ob die jüngste Analyse noch in der Prognose steckt. */
   readonly blend = input<AiBlend | null>(null);
-  /** Die Seite hat eine Analyse angestoßen, die gerade läuft. */
-  readonly renewing = input(false);
+  /** Die Prognose steht; vorher erneuert die KI nichts von selbst. */
+  readonly ready = input(false);
   /** Eine Analyse kam hinzu oder wurde gelöscht. */
   readonly changed = output();
+  /** Analyse und Einstellungen aufgeklappt; zugeklappt steht nur da, was die KI gerade beiträgt. */
+  readonly open = model(false);
   protected readonly renewals = RENEWALS;
 
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -48,11 +50,9 @@ export class AiForecast {
   protected readonly view = signal<AiView | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly input = signal<AiInput | null>(null);
-  /** Einrichtung geöffnet, solange noch kein Anbieter verbunden ist. */
-  protected readonly setup = signal(false);
   protected readonly posts = signal(true);
   protected readonly models = signal<AiModel[]>([]);
-  protected readonly model = signal('');
+  protected readonly chosen = signal('');
 
   private readonly picked = signal<AiProviderId | null>(null);
   /** Gewählt, sonst zuletzt benutzt, sonst der erste mit Schlüssel. */
@@ -69,13 +69,14 @@ export class AiForecast {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
-    // Beim Öffnen, und erneut, sobald die Seite eine Analyse anstößt oder diese fertig ist.
-    effect(() => {
-      this.renewing();
-      untracked(() => this.load());
+    this.load();
+    // Einmal je Besuch; ob eine Analyse erlaubt und fällig ist, entscheidet das Backend.
+    const renewal = effect(() => {
+      if (!this.ready()) return;
+      renewal.destroy();
+      untracked(() => this.api.renew().subscribe({ next: ({ started }) => started && this.load(), error: () => undefined }));
     });
   }
-
 
   protected load(): void {
     clearTimeout(this.timer);
@@ -98,7 +99,7 @@ export class AiForecast {
 
   protected pick(id: AiProviderId): void {
     this.picked.set(id);
-    this.model.set('');
+    this.chosen.set('');
     this.models.set([]);
     this.input.set(null);
   }
@@ -113,13 +114,15 @@ export class AiForecast {
     this.input.set(null);
   }
 
+  /** Danach steht das Ergebnis gleich da. */
   protected start(): void {
-    this.run(this.api.start(this.provider().id, this.model(), this.sendsPosts()));
+    this.open.set(true);
+    this.run(this.api.start(this.provider().id, this.chosen(), this.sendsPosts()));
   }
 
   /** Gilt für die gerade gewählte KI. */
   protected setRenewal(renewal: AiRenewal): void {
-    this.run(this.api.saveRenewal(renewal, this.provider().id, this.model(), this.sendsPosts()).pipe(switchMap(() => (renewal === 'Off' ? of(null) : this.api.renew()))));
+    this.run(this.api.saveRenewal(renewal, this.provider().id, this.chosen(), this.sendsPosts()).pipe(switchMap(() => (renewal === 'Off' ? of(null) : this.api.renew()))));
   }
 
   protected showInput(open: boolean): void {

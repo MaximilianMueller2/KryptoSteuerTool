@@ -250,7 +250,7 @@ Der **Aktien-Check** beantwortet zu über 4.000 Aktien fünf Fragen: Wächst es?
 
 Die **Kursprognose für Aktien und Rohstoffe** zeigt, wo der Kurs nach einem Monat bis fünf Jahren am ehesten steht. Unter **Track Record** siehst du, wie oft das früher stimmte. Trafen die Spannen für einen Zeitraum nicht verlässlich, zeigt die App sie nicht und sagt das. **Einflüsse** nennt, was mitgerechnet wird und was geprüft und verworfen wurde. Bei Aktien stehen Prozente statt Preisen, weil der Preis eines Fondsanteils nichts über den Markt sagt. Rechenweg: `docs/21-kursprognose.md`.
 
-Die **Kursprognose für Krypto** hat sechs Ansichten: **Überblick**, **Zyklus** (nur Bitcoin), **Kursspannen**, **Signale**, **Kaufzonen** und **Einflüsse & KI**. Erklärungen klappst du bei Bedarf auf.
+Die **Kursprognose für Krypto** hat sechs Ansichten: **Überblick**, **Zyklus** (nur Bitcoin), **Kursspannen**, **Signale**, **Kaufzonen** und **Einflüsse**. Erklärungen klappst du bei Bedarf auf.
 
 **„Wohin könnte es laufen?“** (Überblick) zeigt mögliche Wege als Pfeile. Der dicke Pfeil ist das **Primärszenario**, gestrichelt sind die anderen. Am Zielkasten stehen Chance und Kursbereich, seine Breite ist der Zeitraum. Oben wechselst du zwischen Wochen, Monaten und Jahren.
 Kreuzt der Kurs die Linie „Hinfällig“, gilt das Primärszenario nicht mehr. „Rückblick“ sagt, wie oft solche Szenarien früher eintraten.
@@ -263,16 +263,16 @@ Oben wählst du den **Coin**: Neben Bitcoin gibt es die Prognose für 18 weitere
 Die Breite ist der Zeitraum, in dem der Zyklus das Tief oder Hoch erwarten lässt. Die Liste darunter nennt die Chance oder den Tag, an dem der Kurs dort war.
 Die blassen Kästen dahinter sind Bärenmarkt, Übergang und Bullenmarkt des Vierjahreszyklus. „Moving Averages“ blendet deine Linien ein.
 
-**„Was schiebt den Kurs?“** (Einflüsse & KI) zeigt, was die Prognose nach oben oder unten zieht: Bewertung, Trend, Geldpolitik der Fed, Aktienmarkt, Wale, öffentliches Interesse, Fear & Greed und Halving. Das ist in den Spannen schon enthalten.
+**„Was schiebt den Kurs?“** (Einflüsse) zeigt, was die Prognose nach oben oder unten zieht: Bewertung, Trend, Geldpolitik der Fed, Aktienmarkt, Wale, öffentliches Interesse, Fear & Greed und Halving. Das ist in den Spannen schon enthalten.
 **Signale** hakt bei Bitcoin ab, welche bewährten Kennzahlen gerade auf einen Boden oder ein Top des Zyklus deuten, und sagt, wie oft der Kurs ein Jahr danach höher stand. Darunter steht, ob gerade viel Geld in Altcoins fließt und was das früher für Bitcoin hieß. „Was zeigt der Kerzenchart?“ fasst für jeden Coin Trend, mögliche Böden und Hochs und laufende Muster zusammen.
 
 **Kaufzonen** nennt nur Kurse, die gemessen an der Geschichte wirklich günstig waren: rot am ehesten erreichbar, gelb sehr günstig, grün der Best Case. Je Zone siehst du die Chance, dass der Kurs dorthin kommt, und was früher ein Jahr nach dem Kauf herauskam.
 Waren günstige Kurse bei einem Coin früher eine Falle, nennt die App keine Zonen. Unter „Wie tief könnte es zwischendurch gehen?“ stehen Kurse für Limit-Käufe.
 Niemand kennt den künftigen Kurs; die Seite ersetzt keine eigene Entscheidung. Rechenweg: `docs/12-prognose.md`.
 
-Unter „Einflüsse & KI“ kann eine **KI die Prognose prüfen** und die Kursspannen korrigieren, weil sie aktuelle Ereignisse aus dem Web kennt. Du wählst zwischen Claude und Gemini und brauchst dafür einen eigenen Schlüssel des Anbieters; das kann dort Geld kosten.
+Bei Bitcoin steht über allen Ansichten **„Genauere Prognose mit KI“**: Eine KI prüft die Prognose und kann die Kursspannen korrigieren, weil sie aktuelle Ereignisse aus dem Web kennt. Einstellungen, Analyse und Bilanz klappst du dort auf. Du wählst zwischen Claude und Gemini und brauchst dafür einen eigenen Schlüssel des Anbieters; das kann dort Geld kosten.
 Beide Rechnungen stehen nebeneinander, und später zeigt die App, wer näher lag. Gesendet werden nur öffentliche Daten, nie deine Konten oder Bestände. Einzelheiten: `docs/13-ki-analyse.md`.
-Solange die Analyse aktuell ist, steht bei der Prognose „KI-Korrektur eingerechnet“. Nach spätestens sieben Tagen, nach einem wichtigen Termin oder einem großen Kurssprung zählt sie nicht mehr; dann gilt nur die Rechnung aus Kursen und Indikatoren.
+Solange die Analyse aktuell ist, steht dort „KI-Korrektur eingerechnet“. Nach spätestens sieben Tagen, nach einem wichtigen Termin oder einem großen Kurssprung zählt sie nicht mehr; dann gilt nur die Rechnung aus Kursen und Indikatoren.
 Unter „Analyse erneuern“ legst du fest, ob die App beim Öffnen der Seite von selbst eine neue startet.
 
 Unter **Marktlage** zeigt die Ansicht „Meldungen“ Schlagzeilen und die Meldungen der Telegram-Kanäle Watcher Guru und Ash Crypto aus drei Tagen, kostenlos und ohne Anmeldung, nach Thema sortierbar und getrennt von Meinungen und Werbung. Über „Kanäle verwalten“ fügst du weitere hinzu oder entfernst sie.

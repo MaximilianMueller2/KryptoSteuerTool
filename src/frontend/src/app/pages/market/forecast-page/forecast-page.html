@@ -6,15 +6,15 @@
   <ks-value-pick class="coin" label="Coin" [values]="choices()" [value]="symbol()" (picked)="pick($event)" />
 </header>
 <a class="to-coin" matButton [routerLink]="['/markt/krypto/coins', symbol()]" data-testid="to-coin"><mat-icon>manage_search</mat-icon>Was steckt hinter {{ name() }}?</a>
+@if (symbol() !== 'BTC') { <a class="to-coin" matButton [routerLink]="[]" [queryParams]="{ ansicht: 'gruende' }" queryParamsHandling="merge" data-testid="coin-ai"><mat-icon>auto_awesome</mat-icon>Was fand die KI zu {{ name() }}?</a> }
 
 @if (view(); as v) {
+  @if (v.coin.symbol === 'BTC') { <ks-ai-forecast class="ai" [(open)]="aiOpen" [blend]="v.ai ?? null" [ready]="!loading() && !failed()" (changed)="reload()" /> }
   <ks-view-tabs [views]="views()" [current]="current()" />
-  @if (renewing()) { <p class="banner info" role="status" data-testid="ai-renewing"><mat-icon>auto_awesome</mat-icon><span class="grow" i18n="@@fc.renewing">Die KI erneuert gerade ihre Analyse. Das dauert meist einige Minuten; die Prognose aktualisiert sich dann von selbst.</span></p> }
 
   @switch (current()) {
     @case ('ueberblick') {
       <ks-forecast-glance [view]="v" [model]="model()!" />
-      @if (v.ai; as a) { <ks-ai-status class="ai" [blend]="a" link /> }
       @if (v.outlook.scenarios.length) { <ks-wave-scenarios [view]="v" /> }
       <ks-news-outlook [symbol]="v.coin.symbol" [name]="v.coin.name" />
     }
@@ -41,8 +41,7 @@
     @case ('gruende') {
       <ng-container [ngTemplateOutlet]="choice" />
       @if (model()!.drivers.length) { <ks-price-drivers [model]="model()!" [details]="v.coin.symbol === 'BTC'" /> }
-      @if (v.coin.symbol === 'BTC') { <ks-ai-forecast [blend]="v.ai ?? null" [renewing]="renewing()" (changed)="reload()" /> }
-      @else { <ks-coin-notes [symbol]="v.coin.symbol" [name]="v.coin.name" /> }
+      @if (v.coin.symbol !== 'BTC') { <ks-coin-notes [symbol]="v.coin.symbol" [name]="v.coin.name" (setup)="toAi()" /> }
       <ks-forecast-factors />
     }
   }
@@ -55,7 +54,6 @@
           @for (m of models(); track m.id) { <mat-button-toggle [value]="m.id" [attr.data-testid]="'model-' + m.id">{{ names[m.id].name }}</mat-button-toggle> }
         </mat-button-toggle-group>
         <p class="muted">{{ names[model()!.id].about }}</p>
-        @if (v.ai; as a) { <ks-ai-status class="ai" [blend]="a" [link]="current() !== 'gruende'" /> }
       </div>
     }
   </ng-template>

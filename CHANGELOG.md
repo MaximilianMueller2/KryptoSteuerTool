@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **KI steht über der Prognose:** „Genauere Prognose mit KI“ liegt bei Bitcoin jetzt über allen Ansichten statt versteckt unter „Einflüsse“. Du siehst sofort, ob und mit welchem Gewicht die KI gerade mitrechnet und was eine Prüfung kostet.
 - **42 statt 24 Aktienmärkte, bekannte Indizes mit ihrem Namen:** Neu sind DAX, MDAX, TecDAX, EURO STOXX 50, STOXX Europe 600, FTSE 100, FTSE 250, Dow Jones, S&P MidCap 400, Nikkei 225, ATX und MSCI ACWI, dazu Belgien, Dänemark, Finnland, Israel, Saudi-Arabien und Singapur. „USA“ heißt jetzt S&P 500, „USA, kleinere Firmen“ Russell 2000. Jeder Markt hat Marktlage, Indikatoren, Kursprognose und Steckbrief.
 - **Auswahl mit Suche:** Aktienmarkt, Rohstoff oder Coin lassen sich eintippen; „CAC 40“ findet Frankreich, „sp500“ den S&P 500.
 - **Blick durch das Depot:** Fonds auf DAX, MDAX, TecDAX, EURO STOXX 50, STOXX Europe 600, FTSE 100, FTSE 250, Dow Jones, ATX und Nikkei 225 werden mit genau ihrem Index zerlegt statt mit einem ähnlichen.
