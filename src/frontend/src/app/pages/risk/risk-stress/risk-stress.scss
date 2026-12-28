@@ -1,0 +1,6 @@
+.tiles { list-style: none; margin: 16px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+.tiles li { display: grid; gap: 4px; padding: 16px; border-radius: 12px; background: var(--mat-sys-surface-container-highest); }
+.tiles mat-icon { color: var(--mat-sys-on-surface-variant); }
+.tiles strong { font: var(--mat-sys-headline-medium); font-variant-numeric: tabular-nums; }
+.loss { color: var(--ks-low); }
+.lead { max-width: 80ch; }

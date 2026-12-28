@@ -29,10 +29,7 @@ public static class FactorMath
         var price = m.Fill(MonthGrid.UsShares(series));
         var value = MarketValue(m, price);
         var buffett = Zip(value, m.Of(Risk.RiskIds.Output, OutputLag, QuarterKeep), (v, o) => v / o * 100);
-        var profits = m.Rolling(Zip(m.Of(FactorIds.Profits, BalanceLag, QuarterKeep), m.Of(Risk.RiskIds.Prices, BalanceLag, QuarterKeep), (p, c) => p / c), Decade, w => w.Average());
-        var cape = m.Each(t => value[t] / (profits[t] * cpi[t]));
-        var longInflation = m.Each(t => t < Decade ? null : cpi[t] / cpi[t - Decade] is { } c ? (Math.Pow(c, 0.1) - 1) * 100 : null);
-        var premium = m.Each(t => 100 / cape[t] - (yield10[t] - longInflation[t]));
+        var (cape, premium) = Earnings(m, value, cpi, yield10);
         var spread = m.Minus(m.Of(Risk.RiskIds.Corporate), yield10);
         var inflation = Percent(m.Change(cpi, 12));
         return
@@ -50,6 +47,17 @@ public static class FactorMath
         ];
 
         Factor Of(string id, double?[] values, bool hidden = false) => new(id, Known(values, today), Monthly, hidden);
+    }
+
+    /// <summary>CAPE und Equity Risk Premium für das Risiko-Barometer.</summary>
+    internal static (double?[] Cape, double?[] Premium) Earnings(MonthGrid m, double?[] price) => Earnings(m, MarketValue(m, price), m.Of(Risk.RiskIds.Prices, PriceLag), m.Of(Risk.RiskIds.Yield10));
+
+    private static (double?[] Cape, double?[] Premium) Earnings(MonthGrid m, double?[] value, double?[] cpi, double?[] yield10)
+    {
+        var profits = m.Rolling(Zip(m.Of(FactorIds.Profits, BalanceLag, QuarterKeep), m.Of(Risk.RiskIds.Prices, BalanceLag, QuarterKeep), (p, c) => p / c), Decade, w => w.Average());
+        var cape = m.Each(t => value[t] / (profits[t] * cpi[t]));
+        var longInflation = m.Each(t => t < Decade ? null : cpi[t] / cpi[t - Decade] is { } c ? (Math.Pow(c, 0.1) - 1) * 100 : null);
+        return (cape, m.Each(t => 100 / cape[t] - (yield10[t] - longInflation[t])));
     }
 
     /// <summary>Indikatoren, die für alle Rohstoffe gelten.</summary>
@@ -158,7 +166,7 @@ public static class FactorMath
         [.. points.Select((p, i) => p with { Value = Math.Round(points.Skip(Math.Max(0, i + 1 - count)).Take(Math.Min(i + 1, count)).Select(x => x.Value).Order().ElementAt(Math.Min(i + 1, count) / 2), 4) })];
 
     /// <summary>COT Index: Lage zwischen dem tiefsten (0) und höchsten Stand (100) der letzten drei Jahre.</summary>
-    private static List<FactorPoint> PositionIndex(FactorPoint[] positions)
+    internal static List<FactorPoint> PositionIndex(FactorPoint[] positions)
     {
         var result = new List<FactorPoint>();
         var from = 0;
