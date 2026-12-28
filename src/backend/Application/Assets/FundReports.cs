@@ -62,7 +62,7 @@ public static class CompanyNames
     private static readonly Dictionary<string, string> Known = new()
     {
         ["MUENCHENER RUECKVERSICHERUNGS-GESE"] = "Münchener Rück", ["DEUTSCHE BOERSE"] = "Deutsche Börse", ["NESTLE"] = "Nestlé", ["TAIWAN SEMICONDUCTOR MANUFACTURING"] = "TSMC", ["INDUSTRIAL AND COMMERCIAL BANK OF"] = "ICBC",
-        ["PING AN INSURANCE (GROUP) CO OF CH"] = "Ping An", ["ASTRAZENECA"] = "AstraZeneca", ["SOFTBANK GROUP"] = "SoftBank Group", ["MEDIATEK"] = "MediaTek", ["ICICI BANK"] = "ICICI Bank", ["NETEASE"] = "NetEase",
+        ["PING AN INSURANCE (GROUP) CO OF CH"] = "Ping An", ["ASTRAZENECA"] = "AstraZeneca", ["SOFTBANK GROUP"] = "SoftBank Group", ["MEDIATEK"] = "MediaTek", ["ICICI BANK"] = "ICICI Bank", ["NETEASE"] = "NetEase", ["JPMORGAN CHASE &"] = "JPMorgan Chase",
     };
 
     /// <summary>Name ohne Aktiengattung und Rechtsform.</summary>
@@ -73,7 +73,7 @@ public static class CompanyNames
         return string.Join(' ', words);
     }
 
-    public static string Nice(string issuer) => Known.GetValueOrDefault(issuer) ?? string.Join(' ', issuer.Split(' ').Select((w, i) => Word(w, i == 0))).Replace(".Com", ".com", StringComparison.Ordinal);
+    public static string Nice(string issuer) => Known.GetValueOrDefault(issuer) ?? string.Join(' ', issuer.Split(' ').Select((w, i) => Word(w, i == 0))).Replace(".Com", ".com", StringComparison.Ordinal).TrimEnd(' ', '&');
 
     private static string Word(string word, bool first)
     {

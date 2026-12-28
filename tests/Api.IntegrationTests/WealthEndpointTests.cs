@@ -2,12 +2,15 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using KryptoSteuer.Api.Exchanges;
+using KryptoSteuer.Application.Assets;
 using KryptoSteuer.Application.Prices;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
+using Asset = KryptoSteuer.Domain.Ledger.Asset;
+using AssetClass = KryptoSteuer.Domain.Ledger.AssetClass;
 
 namespace KryptoSteuer.Api.IntegrationTests;
 
@@ -59,7 +62,7 @@ public sealed class WealthEndpointTests : IAsyncLifetime
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var account = new Account { Name = "Broker", Type = AccountType.Broker, Platform = "TradeRepublic" };
-        var (btc, etf, eur) = (new Asset { Symbol = "BTC", Class = AssetClass.Crypto }, new Asset { Symbol = "WELT", Name = "Welt-ETF", Class = AssetClass.Etf }, new Asset { Symbol = "EUR", Class = AssetClass.Fiat });
+        var (btc, etf, eur) = (new Asset { Symbol = "BTC", Class = AssetClass.Crypto }, new Asset { Symbol = "WELT", Name = "MSCI World USD (Acc)", Class = AssetClass.Etf }, new Asset { Symbol = "EUR", Class = AssetClass.Fiat });
         db.AddRange(account, btc, etf, eur);
         Transaction Buy(Asset asset, decimal quantity, decimal cost) => new()
         {
@@ -84,6 +87,7 @@ public sealed class WealthEndpointTests : IAsyncLifetime
         var empty = await Wealth(client);
         empty.GetProperty("groups").GetArrayLength().Should().Be(0);
         (await client.GetAsync("/api/wealth/history")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await client.GetAsync("/api/wealth/depot")).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         var (account, etf) = await SeedAsync(app.Services);
         var view = await Wealth(client);
@@ -91,6 +95,17 @@ public sealed class WealthEndpointTests : IAsyncLifetime
         Group(view, "Crypto").GetProperty("positions")[0].GetProperty("costEur").GetDecimal().Should().Be(5_000m);
         Group(view, "Securities").GetProperty("positions")[0].GetProperty("valuedOn").GetString().Should().Be("2025-03-03");
         view.GetProperty("cashHints")[0].GetProperty("account").GetString().Should().Be("Broker");
+
+        // Ohne Fondsdatei sagt die App, was fehlt; mit ihr rechnet sie den Fonds in Firmen um.
+        var depot = await client.GetFromJsonAsync<JsonElement>("/api/wealth/depot");
+        depot.GetProperty("others")[0].GetProperty("why").GetString().Should().Be("NoFile");
+        await using (var scope = app.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<IFundReportStore>().SaveAsync(
+                new("urth", new(2026, 12, 24), [new("AAPL", "APPLE INC", "Information Technology", "United States", 75, 1), new("SAP", "SAP", "Information Technology", "Germany", 25, 1)]), CancellationToken.None);
+        depot = await client.GetFromJsonAsync<JsonElement>("/api/wealth/depot");
+        depot.GetProperty("others").GetArrayLength().Should().Be(0);
+        depot.GetProperty("firms")[0].GetProperty("name").GetString().Should().Be("Apple");
+        depot.GetProperty("firms")[0].GetProperty("valueEur").GetDecimal().Should().Be(750m);
 
         // Kurs des ETF, Guthaben beim Broker und ein Kredit von Hand; die Steuerdaten bleiben davon unberührt.
         (await client.PutAsJsonAsync($"/api/wealth/quotes/{etf}", new { eurPrice = 120 })).StatusCode.Should().Be(HttpStatusCode.NoContent);

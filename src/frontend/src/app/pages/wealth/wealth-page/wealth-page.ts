@@ -12,6 +12,7 @@ import { LIVE_MS, LivePrices, LivePricesApi } from '../../../core/live/live-pric
 import { poll } from '../../../core/live/poll';
 import { remembered } from '../../../core/live/remembered';
 import { ConnectionStore } from '../../../core/stores/connection-store';
+import { DepotLens } from '../depot-lens/depot-lens';
 import { HoldingsTable } from '../holdings-table/holdings-table';
 import { PossessionForm } from '../possession-form/possession-form';
 import { WealthGroup } from '../wealth-group/wealth-group';
@@ -29,7 +30,7 @@ interface Editing { id: string | null; value: Partial<PossessionValue> }
 /** Cockpit: alle Besitztümer mit aktuellem Wert, Aufteilung und Verlauf. */
 @Component({
   selector: 'ks-wealth-page',
-  imports: [RouterLink, HoldingsTable, MatButtonModule, MatIconModule, MatProgressBarModule, PossessionForm, StaleNotice, WealthGroup, WealthHistory, WealthPie, WealthSummary],
+  imports: [RouterLink, DepotLens, HoldingsTable, MatButtonModule, MatIconModule, MatProgressBarModule, PossessionForm, StaleNotice, WealthGroup, WealthHistory, WealthPie, WealthSummary],
   templateUrl: './wealth-page.html',
   styleUrl: './wealth-page.scss',
 })
@@ -53,6 +54,9 @@ export class WealthPage {
   protected readonly error = signal<string | null>(null);
   protected readonly editing = signal<Editing | null>(null);
   protected readonly empty = computed(() => this.view()?.groups.length === 0);
+
+  /** Wert der Wertpapiere laut letztem Abruf, `null` ohne; ändert er sich, rechnet der Blick durch die Fonds neu. */
+  protected readonly securities = computed(() => this.stored()?.groups.find((g) => g.class === 'Securities')?.valueEur ?? null);
 
   constructor() {
     const livePrices = inject(LivePricesApi);

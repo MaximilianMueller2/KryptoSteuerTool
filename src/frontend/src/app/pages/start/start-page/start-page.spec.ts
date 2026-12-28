@@ -39,6 +39,7 @@ describe('Startseite', () => {
     expect(href('to-accounts')).toBe('/konten');
     for (const id of ['wealth', 'free', 'tax', 'accounts', 'stale']) expect(el(fixture, id === 'stale' ? id : `start-${id}`), id).toBeNull();
     expect(text(fixture, 'btc-price')).toContain('50.000 $');
+    expect(text(fixture, 'stocks-world')).toMatch(/Aktien weltweit[+−].*in 30 Tagen/);
     expect(['crypto-indicators', 'crypto-forecast', 'crypto-coins', 'stocks-now', 'commodities-now'].map((id) => href(`start-${id}`))).toEqual(['/markt/krypto/indikatoren', '/markt/krypto/prognose', '/markt/krypto/coins', '/markt/aktien/lage', '/markt/rohstoffe/lage']);
   });
 
