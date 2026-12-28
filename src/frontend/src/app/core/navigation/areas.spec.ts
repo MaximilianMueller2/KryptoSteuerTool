@@ -40,7 +40,7 @@ describe('Bereiche der Navigation', () => {
     const links = (url: string) => classTargets(market, url).map((c) => [c.link, c.current]);
     expect(links('/markt')).toEqual([['/markt/krypto/lage', false], ['/markt/aktien/lage', false], ['/markt/rohstoffe/lage', false]]);
     expect(links('/markt/aktien/lage?wert=japan')).toEqual([['/markt/krypto/lage', false], ['/markt/aktien/lage', true], ['/markt/rohstoffe/lage', false]]);
-    expect(links('/markt/krypto/prognose')).toEqual([['/markt/krypto/prognose', true], ['/markt/aktien/lage', false], ['/markt/rohstoffe/lage', false]]);
+    expect(links('/markt/krypto/prognose')).toEqual([['/markt/krypto/prognose', true], ['/markt/aktien/prognose', false], ['/markt/rohstoffe/prognose', false]]);
     expect(links('/markt/krypto/indikatoren')).toEqual([['/markt/krypto/indikatoren', true], ['/markt/aktien/indikatoren', false], ['/markt/rohstoffe/indikatoren', false]]);
     expect(classTargets(areaOf('/steuer')!, '/steuer')).toEqual([]);
   });

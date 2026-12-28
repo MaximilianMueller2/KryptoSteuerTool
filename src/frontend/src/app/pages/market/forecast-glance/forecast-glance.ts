@@ -1,22 +1,17 @@
 import { Component, computed, input } from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
-import { RouterLink } from '@angular/router';
 import { ForecastView, OutlookModel } from '../../../core/api/forecast-api';
 import { formatNumber } from '../../../core/charts/scales';
-import { Segments } from '../../../core/charts/segments/segments';
+import { GlanceTiles, Tile } from '../glance-tiles/glance-tiles';
 import { GRADES, chance, longChance, move, roughUsd, typicalReading } from '../forecast-readings';
 
 const GOOD = 'var(--ks-high)';
 const BAD = 'var(--ks-low)';
 
-interface Tile { /** Ohne Angabe die Ansicht. */ id?: string; view: string; title: string; value: string; about: string; bar?: number; rows?: { name: string; on: number; all: number; color: string }[] }
-
 /** Die wichtigsten Antworten der Prognose als Kacheln; jede führt zu ihrer Ansicht. */
 @Component({
   selector: 'ks-forecast-glance',
-  imports: [MatIconModule, RouterLink, Segments],
+  imports: [GlanceTiles],
   templateUrl: './forecast-glance.html',
-  styleUrl: './forecast-glance.scss',
 })
 export class ForecastGlance {
   readonly view = input.required<ForecastView>();

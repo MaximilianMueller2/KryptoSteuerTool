@@ -1,0 +1,16 @@
+@if (rows().length > 1) {
+  <details class="panel" data-testid="compare">
+    <summary>@if (kind() === 'stocks') { <ng-container i18n="@@ol.compareStocks">Alle Aktienmärkte im Vergleich</ng-container> } @else { <ng-container i18n="@@ol.compareGoods">Alle Rohstoffe im Vergleich</ng-container> }</summary>
+    <p class="muted small" i18n="@@ol.compareAbout">Weiter Bereich (80 %) in einem Jahr, die engsten Spannen zuerst. Der senkrechte Strich ist heute, die helle Lücke die Mitte. Eine breite Spanne heißt: mehr Chance und mehr Risiko.</p>
+    <ul>
+      @for (r of rows(); track r.id) {
+        <li><a [routerLink]="[]" [queryParams]="{ wert: r.id }" queryParamsHandling="merge" [attr.aria-current]="r.id === current() ? 'true' : null">
+          <span class="name">{{ r.name }}</span>
+          <span class="track" aria-hidden="true"><span class="span" [style.left.%]="r.left" [style.width.%]="r.width"></span><span class="mid" [style.left.%]="r.mid"></span><span class="now" [style.left.%]="r.now"></span></span>
+          <span class="text">{{ r.text }}</span>
+        </a></li>
+      }
+    </ul>
+    @if (without(); as w) { <p class="muted small" data-testid="compare-without"><ng-container i18n="@@ol.compareWithout">Für ein Jahr noch nicht verlässlich genug:</ng-container>&ngsp;{{ w }}.</p> }
+  </details>
+}

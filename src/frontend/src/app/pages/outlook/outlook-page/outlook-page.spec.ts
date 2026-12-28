@@ -1,0 +1,95 @@
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import { BehaviorSubject } from 'rxjs';
+import { el, setup, text } from '../../../testing';
+import { horizonOf, outlookBoard, outlookView } from '../testing';
+import { OutlookPage } from './outlook-page';
+
+describe('OutlookPage', () => {
+  afterEach(() => localStorage.clear());
+
+  const open = async (kind: string, params: Record<string, string> = {}, view: object | null = outlookView(), board = outlookBoard()) => {
+    const query = new BehaviorSubject(convertToParamMap(params));
+    const route = { snapshot: { data: { class: kind }, queryParamMap: query.value }, queryParamMap: query };
+    const { http, create } = setup(OutlookPage, [{ provide: ActivatedRoute, useValue: route }]);
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = create();
+    fixture.detectChanges();
+    http.expectOne(`/api/market/outlook/${kind}`).flush(board);
+    fixture.detectChanges();
+    const request = http.expectOne((r) => r.url.startsWith(`/api/market/outlook/${kind}/`));
+    if (view) request.flush(view);
+    else request.flush(null, { status: 404, statusText: 'Not Found' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const to = async (ansicht: string) => { query.next(convertToParamMap({ ...params, ansicht })); fixture.detectChanges(); await fixture.whenStable(); };
+    const at = (id: string) => text(fixture, id)?.replace(/\s+/g, ' ');
+    return { http, fixture, to, at, url: request.request.url };
+  };
+
+  it('zeigt die Antwort zuerst und führt zu Spannen, Zonen, Einflüssen und Track Record', async () => {
+    const { at, to, fixture, http } = await open('stocks', { wert: 'germany' });
+    http.match('/api/market/live').forEach((r) => r.flush({ atUtc: '2026-12-28T12:00:00Z', assets: [{ id: 'germany', price: null, unit: null, change24h: 0.4, atUtc: '2026-12-28T12:00:00Z' }] }));
+    fixture.detectChanges();
+    expect(at('value-now')).toMatch(/Deutschland.*\+0,4 %.*Schlusskurs vom 24.12.2026/);
+    expect(at('glance-spannen')).toMatch(/In einem Jahr.*72 %.*Mitte \+9 %/);
+    expect(at('glance-span')).toContain('−13 % bis +27 %');
+    expect(at('glance-swing')).toContain('unruhig');
+    expect(at('glance-bilanz')).toContain('78 %');
+    expect(at('outlook-chart')).toContain('In 1 Jahr am ehesten −2 % bis +19 %');
+    expect(at('compare')).toMatch(/Aktien weltweit.*Deutschland.*nicht verlässlich genug: Spanien/);
+    expect(el(fixture, 'fund-gap')).toBeNull();
+
+    await to('spannen');
+    expect(at('ranges-near')).toMatch(/in 1 Monat.*in 1 Jahr.*−2 % bis \+19 %/);
+    expect(at('ranges-long')).toContain('in 2 Jahren');
+    expect(at('hidden')).toContain('Für 3 Jahre trafen');
+    expect(at('moves')).toMatch(/in 1 Jahr.*12 %.*40 %/);
+    await to('kaufen');
+    expect(at('buy-today')).toMatch(/Gerade keine Kaufzone.*36 % tiefer/);
+    expect(at('buy-zones')).toMatch(/−46 % bis −36 %.*5 %.*−55 % und tiefer/);
+    expect(at('buy-dips')).toMatch(/3 Monate ?−6 % ?−13 %/);
+    await to('gruende');
+    expect(at('factors-counts')).toMatch(/Anstieg aller Aktienmärkte.*\+7 % im Jahr.*gerade unruhig/);
+    expect(at('factors-tested')).toContain('200-Week MA');
+    await to('bilanz');
+    expect(at('record')).toContain('In 8 von 10 Fällen richtig');
+    expect(at('record-miss')).toContain('lag 15 % daneben');
+    expect(at('record-3 Jahre')).toContain('nicht verlässlich genug');
+    expect(at('record-5 Jahre')).toContain('zu wenig Geschichte');
+  });
+
+  it('nennt bei Rohstoffen Preise und warnt vor Fonds', async () => {
+    const board = outlookBoard({ class: 'Commodities', assets: [{ id: 'copper', name: 'Kupfer', group: 'Industriemetalle', monthly: true, day: '2026-11-01', year: null }] });
+    const base = outlookView();
+    const view = outlookView({ id: 'copper', name: 'Kupfer', group: 'Industriemetalle', monthly: true, unit: 'Tonne', price: 11300, buy: null, outlook: { ...base.outlook, day: '2026-11-01', pull: { distance: 0.29, shift: -0.023 } } });
+    const { at, to, url } = await open('commodities', {}, view, board);
+    // Der erste Rohstoff wäre Gold; gibt es ihn noch nicht, bleibt die Anfrage dabei.
+    expect(url).toContain('/commodities/');
+    expect(at('fund-gap')).toContain('Ein Fonds darauf kann deutlich schlechter laufen');
+    await to('spannen');
+    expect(at('ranges')).toMatch(/heute \(11\.300 €\).*Preise je Tonne.*11\.100 – 13\.400 €/);
+    await to('kaufen');
+    expect(at('no-zones')).toContain('keine Kaufzonen');
+    await to('gruende');
+    expect(at('factors-counts')).toMatch(/200-Week MA.*\+29 % zum Schnitt.*−2 %/);
+  });
+
+  it('rät nicht, wenn kein Zeitraum verlässlich ist', async () => {
+    const base = outlookView();
+    const { at, fixture } = await open('commodities', { wert: 'germany' }, outlookView({ outlook: { ...base.outlook, horizons: [horizonOf(1, { state: 'Thin', range: null, record: null }), horizonOf(12, { state: 'Thin', range: null, record: null })] } }));
+    expect(at('no-outlook')).toMatch(/Noch keine Prognose.*für jeden Zeitraum zu kurz/);
+    expect(el(fixture, 'glance')).toBeNull();
+  });
+
+  it('sagt, wenn zu einem Wert noch keine Kurse da sind', async () => {
+    const { at, http, fixture } = await open('stocks', {}, null);
+    expect(at('value-failed')).toContain('noch keine Kurse');
+    el(fixture, 'value-failed')!.querySelector('button')!.click();
+    fixture.detectChanges();
+    http.expectOne('/api/market/outlook/stocks').flush(outlookBoard());
+    http.expectOne('/api/market/outlook/stocks/world').flush(outlookView({ id: 'world', name: 'Aktien weltweit' }));
+    fixture.detectChanges();
+    expect(at('value-now')).toContain('Aktien weltweit');
+  });
+});
