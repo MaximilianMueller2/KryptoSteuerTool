@@ -18,7 +18,8 @@ export interface WealthPosition {
   /** Tag des Werts, wenn er nicht von heute ist. */
   valuedOn: string | null;
   costEur: number | null;
-  basis: 'Exchange' | 'Bookings' | 'Manual';
+  /** `OpenFutures`: Gewinn oder Verlust offener Futures, den die Börse erst beim Schließen bucht. */
+  basis: 'Exchange' | 'Bookings' | 'Manual' | 'OpenFutures';
   uncertain: boolean;
   assetId: string | null;
   possessionId: string | null;

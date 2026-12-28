@@ -21,7 +21,11 @@ public sealed record BalanceItem(string Asset, decimal Amount, decimal? EurPrice
 /// <summary>Kontostand direkt von der Börse; <c>TotalEur</c> summiert nur Coins mit bekanntem Kurs, die übrigen stehen in <c>WithoutPrice</c>.</summary>
 /// <param name="OnlyCash">Nur das Geld auf dem Verrechnungskonto; Coins und Wertpapiere daneben nennt die Schnittstelle nicht.</param>
 public sealed record AccountBalance(
-    Guid AccountId, DateTimeOffset AtUtc, string? Error, IReadOnlyList<BalanceItem> Items, decimal? TotalEur, IReadOnlyList<string> WithoutPrice, bool OnlyCash = false);
+    Guid AccountId, DateTimeOffset AtUtc, string? Error, IReadOnlyList<BalanceItem> Items, decimal? TotalEur, IReadOnlyList<string> WithoutPrice, bool OnlyCash = false)
+{
+    /// <summary>Gewinn oder Verlust noch offener Futures je Coin; nicht in <see cref="TotalEur"/>.</summary>
+    public IReadOnlyList<BalanceItem> OpenResults { get; init; } = [];
+}
 
 public sealed record BalancesView(DateTimeOffset? PricesAtUtc, IReadOnlyDictionary<string, decimal> EurPrices, IReadOnlyList<AccountBalance> Accounts);
 
@@ -61,7 +65,11 @@ public sealed class ExchangeHub(
     }
 
     /// <param name="AskedAtUtc">Wann die App zuletzt nachgesehen hat; bei Banken ist der Stand selbst älter.</param>
-    private sealed record Balance(DateTimeOffset AtUtc, string? Error, IReadOnlyDictionary<string, decimal> Amounts, DateTimeOffset AskedAtUtc);
+    private sealed record Balance(DateTimeOffset AtUtc, string? Error, IReadOnlyDictionary<string, decimal> Amounts, DateTimeOffset AskedAtUtc)
+    {
+        /// <summary>Zählt beim Vergleich zweier Stände nicht mit: Es ändert sich mit jedem Kurs, ohne dass etwas gebucht wurde.</summary>
+        public IReadOnlyDictionary<string, decimal> OpenResults { get; init; } = new Dictionary<string, decimal>();
+    }
 
     private readonly ConcurrentDictionary<Guid, State> _states = new();
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -249,11 +257,12 @@ public sealed class ExchangeHub(
     private static AccountBalance Valued(Target target, Balance balance, LivePriceList list)
     {
         if (balance.Error is not null) return new AccountBalance(target.AccountId, balance.AtUtc, balance.Error, [], null, [], target.OnlyCash);
-        var items = balance.Amounts.Select(b => new BalanceItem(b.Key, b.Value, list.Of(b.Key), b.Value * list.Of(b.Key)))
+        BalanceItem Item(KeyValuePair<string, decimal> b) => new(b.Key, b.Value, list.Of(b.Key), b.Value * list.Of(b.Key));
+        var items = balance.Amounts.Select(Item)
             .OrderByDescending(i => i.EurValue ?? -1).ThenBy(i => i.Asset, StringComparer.Ordinal).ToList();
         var valued = items.Where(i => i.EurValue is not null).ToList();
         return new AccountBalance(target.AccountId, balance.AtUtc, null, items, items.Count == 0 ? 0m : valued.Count == 0 ? null : valued.Sum(i => i.EurValue!.Value),
-            items.Where(i => i.EurValue is null).Select(i => i.Asset).ToList(), target.OnlyCash);
+            items.Where(i => i.EurValue is null).Select(i => i.Asset).ToList(), target.OnlyCash) { OpenResults = balance.OpenResults.Select(Item).ToList() };
     }
 
     private async Task<Balance> BalanceAsync(Target target, CancellationToken cancellationToken)
@@ -316,15 +325,18 @@ public sealed class ExchangeHub(
         {
             await using var scope = scopes.CreateAsyncScope();
             var connector = Connector(scope, target.Provider);
-            var balances = await FriendlyAsync(connector, () => connector.GetBalancesAsync(target.AccountId, timeout.Token), CancellationToken.None);
+            var standing = await FriendlyAsync(connector, () => connector.GetStandingAsync(target.AccountId, timeout.Token), CancellationToken.None);
             var storedAt = await connector.BalancesStoredAtAsync(target.AccountId, timeout.Token);
-            return new(storedAt ?? clock.GetUtcNow(), null, balances.Where(b => b.Value != 0).GroupBy(b => b.Key.ToUpperInvariant()).ToDictionary(g => g.Key, g => g.Sum(b => b.Value)), clock.GetUtcNow());
+            return new(storedAt ?? clock.GetUtcNow(), null, Coins(standing.Balances), clock.GetUtcNow()) { OpenResults = Coins(standing.OpenResults) };
         }
         catch (ExchangeSyncException ex)
         {
             return new(clock.GetUtcNow(), ex.Message, new Dictionary<string, decimal>(), clock.GetUtcNow());
         }
     }
+
+    private static Dictionary<string, decimal> Coins(IReadOnlyDictionary<string, decimal> amounts) =>
+        amounts.Where(b => b.Value != 0).GroupBy(b => b.Key.ToUpperInvariant()).ToDictionary(g => g.Key, g => g.Sum(b => b.Value));
 
     private async Task<List<Target>> TargetsAsync(CancellationToken cancellationToken)
     {

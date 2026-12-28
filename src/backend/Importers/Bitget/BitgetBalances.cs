@@ -12,10 +12,11 @@ public static class BitgetBalances
 {
     private static readonly string[] FuturesProductTypes = ["USDT-FUTURES", "COIN-FUTURES", "USDC-FUTURES"];
 
-    public static async Task<IReadOnlyDictionary<string, decimal>> FetchTotalsAsync(
+    public static async Task<ExchangeStanding> FetchAsync(
         IBitgetClient client, BitgetAccountType type, CancellationToken cancellationToken)
     {
         var totals = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        var open = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
 
         void Add(JsonElement item, string coinProp, params string[] amountProps)
         {
@@ -34,7 +35,14 @@ public static class BitgetBalances
             {
                 var data = await client.GetAsync("/api/v2/mix/account/accounts", [new("productType", productType)], cancellationToken);
                 foreach (var a in data.EnumerateArray())
-                    Add(a, "marginCoin", "available", "locked");
+                {
+                    if (Str(a, "marginCoin") is not { Length: > 0 } coin) continue;
+                    var result = Known(a, "unrealizedPL") ?? Dec(a, "crossedUnrealizedPL") + Dec(a, "isolatedUnrealizedPL");
+                    // „available“ lässt die Sicherheiten einzeln besicherter Positionen aus; das Geld gehört aber weiter zum Konto.
+                    var wallet = Known(a, "accountEquity") is { } equity ? equity - result : Dec(a, "available") + Dec(a, "locked") + Dec(a, "isolatedMargin");
+                    totals[coin] = totals.GetValueOrDefault(coin) + wallet;
+                    if (result != 0) open[coin] = open.GetValueOrDefault(coin) + result;
+                }
             }
 
             foreach (var a in (await client.GetAsync("/api/v2/earn/account/assets", [], cancellationToken)).EnumerateArray())
@@ -54,14 +62,16 @@ public static class BitgetBalances
                 Add(a, "coin", "balance");
         }
 
-        return totals;
+        return new ExchangeStanding(totals, open);
     }
 
     private static string? Str(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) ? (v.ValueKind == JsonValueKind.String ? v.GetString() : v.ToString()) : null;
 
-    private static decimal Dec(JsonElement e, string name) =>
-        decimal.TryParse(Str(e, name), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : 0m;
+    private static decimal Dec(JsonElement e, string name) => Known(e, name) ?? 0m;
+
+    private static decimal? Known(JsonElement e, string name) =>
+        decimal.TryParse(Str(e, name), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : null;
 }
 
 /// <summary>Vergleicht Börsen-Salden mit dem aus den Buchungen berechneten Bestand.</summary>

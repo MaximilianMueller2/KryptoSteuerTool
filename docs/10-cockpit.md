@@ -7,6 +7,7 @@ Alle Besitztümer an einer Stelle (Bereich „Vermögen“, `/cockpit`). **Reine
 | Bereich | Menge | Wert |
 |---|---|---|
 | Krypto auf angebundenen Börsen | Kontostand direkt von der Börse (ersetzt den Bestand laut Buchungen) | aktueller Kurs |
+| Offene Futures bei Bitget | Gewinn oder Verlust, den die Börse noch nicht gebucht hat; die Sicherheiten stehen beim Guthaben | aktueller Kurs, auch negativ |
 | Krypto auf anderen Konten | alle Buchungen samt Futures-Ergebnissen und Anfangsbeständen (`StockBook`), unabhängig von Kursen und offenen Prüfpunkten der Steuer | aktueller Kurs |
 | Geld auf angebundenen Börsen | EUR-Kontostand der Börse | Betrag |
 | Fonds auf genau einen Coin (z. B. XRP- oder Bitcoin-ETP) | Summe der Buchungen | geschätzt aus dem aktuellen Kurs des Coins |
@@ -57,6 +58,12 @@ Prozente beziehen sich auf den Teil, der sich zerlegen lässt. Reine Anzeige: ge
 - Eingezahlt ist, was von außen kommt oder hinausgeht: Käufe und Verkäufe gegen Euro samt Gebühren, Ein- und Auszahlungen von Coins zum Kurs des Tages. Transfers zwischen eigenen Konten zählen nicht.
 - Gewinn ist der Rest: Kursänderungen, Tausch, Futures, Erträge, Gebühren. Das ist nicht der steuerliche Gewinn.
 - Bestand ohne Herkunft zählt als Einzahlung, nie als Gewinn. Coins ganz ohne Kurs bleiben außen vor und werden genannt; taucht ein Kurs erst später auf, ist das kein Gewinn.
+
+- Offene Futures: Was bei der ersten Aufzeichnung schon offen war, zählt nicht als Gewinn dieses Tages, weil niemand weiß, wann es entstand. Danach zählt jede Änderung (Reihe `open-futures`, ein Stand je Tag).
+
+**„Heute“ beginnt um 0 Uhr Berliner Zeit.** Die Tageskerzen der Börsen enden erst um 1 Uhr (Sommer: 2 Uhr); bis Dezember 2026 verglich die App damit und unterschlug die Bewegung der ersten Stunden. Für den Vortag gilt jetzt der
+Kurs um Mitternacht (`WealthService.MidnightAsync`, nur Börsen mit Kursen in Euro, sonst weiter die Tageskerze). Die Zeiträume 7, 30 und 365 Tage rechnen mit Tageskerzen. Bleibt die Seite über Mitternacht offen, lädt sie den
+Verlauf neu und zeigt bis dahin keine Veränderung. Aktien und Fonds ohne freie Kursquelle bewegen sich hier nicht, deshalb kann „heute“ von der Anzeige des Brokers abweichen.
 
 **Kurse.** `DailyCoinPrices` holt Tagesschlusskurse von den Börsen der eigenen Konten, dann von Bitvavo, Bitget, Binance, Bybit und OKX, und rechnet USDT über `EURUSDT` (Binance) um. Übertragen werden nur Handelspaar und Zeitraum.
 Die Kurse bleiben als Marktreihe `eur-day:<COIN>` gespeichert, gefragt wird nur nach fehlenden Tagen. Ist eine Börse nicht erreichbar, steht das unter dem Schaubild. Für einen Tag ohne Tageskurs gilt der letzte bekannte.

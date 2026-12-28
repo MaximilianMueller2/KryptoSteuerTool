@@ -28,7 +28,7 @@ export function mergeCoins(positions: WealthPosition[]): WealthPosition[] {
   const merged = new Map<string, WealthPosition>();
   const plus = (a: number | null, b: number | null) => (a === null || b === null ? null : a + b);
   for (const p of positions) {
-    const key = p.class === 'Crypto' && p.basis !== 'Manual' ? (p.symbol ?? p.name) : `${merged.size}`;
+    const key = p.class === 'Crypto' && p.basis !== 'Manual' ? (p.symbol ?? `${p.name}:${p.coin}`) : `${merged.size}`;
     const m = merged.get(key);
     merged.set(key, m
       ? { ...m, account: [m.account, p.account].filter(Boolean).join(', '), quantity: plus(m.quantity, p.quantity), valueEur: plus(m.valueEur, p.valueEur), costEur: plus(m.costEur, p.costEur) }
@@ -80,6 +80,26 @@ export function courseOf(h: WealthHistoryView, pick: WealthClass | 'all', view: 
   return { start: addDays(h.start, first), values: values.slice(first), paid: paid?.slice(first) ?? null };
 }
 
+const berlinDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });
+
+/** Ob der letzte Tag des Verlaufs der Tag der laufenden Werte ist; sonst verglichen Zeiträume wie „heute“ mit dem falschen Tag. */
+export function isCurrent(h: WealthHistoryView, view: WealthView): boolean {
+  const days = Math.max(0, ...h.classes.map((c) => c.values.length));
+  return days > 0 && addDays(h.start, days - 1) === berlinDay.format(new Date(view.atUtc));
+}
+
+/** Meldet je Tag einmal, dass der Verlauf von gestern ist: Die Seite bleibt oft über Mitternacht offen. */
+export function dayWatch(): (h: WealthHistoryView | null, view: WealthView | null) => boolean {
+  let asked = '';
+  return (h, view) => {
+    if (!h || !view || isCurrent(h, view)) return false;
+    const day = berlinDay.format(new Date(view.atUtc));
+    if (day === asked) return false;
+    asked = day;
+    return true;
+  };
+}
+
 export interface Change { value: number; gain: number | null; paid: number }
 
 /** Veränderung vom Ende des Tages `from` bis Tag `to`; `null` meint die Zeit vor der ersten Buchung, als noch nichts da war. */
@@ -93,11 +113,11 @@ export function changeIn(c: Course, from: number | null, to: number): Change {
 
 export interface Period { label: string; eur: number; percent: number | null }
 
-/** Gewinn der letzten Tage ohne Ein- und Auszahlungen; Zeiträume vor dem ersten Tag entfallen. */
+/** Gewinn der letzten Tage („heute“ ab 0 Uhr) ohne Ein- und Auszahlungen; Zeiträume vor dem ersten Tag entfallen. */
 export function periods(c: Course): Period[] {
   const last = c.values.length - 1;
   if (!c.paid) return [];
-  return [{ label: 'seit gestern', days: 1 }, { label: 'in 7 Tagen', days: 7 }, { label: 'in 30 Tagen', days: 30 }, { label: 'in einem Jahr', days: 365 }].flatMap(({ label, days }) => {
+  return [{ label: 'heute', days: 1 }, { label: 'in 7 Tagen', days: 7 }, { label: 'in 30 Tagen', days: 30 }, { label: 'in einem Jahr', days: 365 }].flatMap(({ label, days }) => {
     const from = last - days;
     if (from < 0 || c.values[from] === null) return [];
     const { gain, paid } = changeIn(c, from, last);

@@ -6,6 +6,7 @@ using KryptoSteuer.Application.Assets;
 using KryptoSteuer.Application.Prices;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.Infrastructure.Persistence;
+using KryptoSteuer.TaxEngine.Time;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
@@ -30,7 +31,9 @@ public sealed class WealthEndpointTests : IAsyncLifetime
     {
         public List<(string Symbol, DateOnly From, DateOnly To)> Asked { get; } = [];
         public string Platform => "Bitvavo";
-        public Task<MarketPrice?> FindAsync(string symbol, DateTimeOffset at, bool nearest, CancellationToken cancellationToken) => Task.FromResult<MarketPrice?>(null);
+        /// <summary>Kurs um 0 Uhr Berliner Zeit; die Tageskerze endet erst danach.</summary>
+        public Task<MarketPrice?> FindAsync(string symbol, DateTimeOffset at, bool nearest, CancellationToken cancellationToken) =>
+            Task.FromResult(symbol == "BTC" && at == BerlinTime.ToUtc(BerlinTime.DateOf(DateTimeOffset.UtcNow), TimeOnly.MinValue) ? new MarketPrice(65_000m, "EUR", at, "Bitvavo BTC/EUR", "Minutenkurs") : null);
 
         public Task<IReadOnlyList<DailyClose>> DailyAsync(string symbol, DateOnly from, DateOnly to, CancellationToken cancellationToken)
         {
@@ -123,6 +126,7 @@ public sealed class WealthEndpointTests : IAsyncLifetime
         history.GetProperty("start").GetString().Should().Be("2025-03-03");
         history.GetProperty("incomplete").GetBoolean().Should().BeFalse();
         Values(history, "Crypto")[0].Should().Be(6_000m);
+        Values(history, "Crypto")[^2].Should().Be(6_500m, "„heute“ beginnt um 0 Uhr in Berlin, nicht mit der Tageskerze");
         Values(history, "Crypto")[^1].Should().Be(8_000m);
         Values(history, "Crypto", "gain")[^1].Should().Be(3_000m);
         Values(history, "Securities")[^2].Should().Be(1_000m);

@@ -14,7 +14,7 @@ import { ConnectionStore } from '../../../core/stores/connection-store';
 import { OverviewStore } from '../../../core/stores/overview-store';
 import { BatchImport } from '../../../core/upload/batch-import/batch-import';
 import { taxSteps } from '../../tax-overview/tax-steps';
-import { coinsOf, withLive } from '../../wealth/wealth-classes';
+import { coinsOf, dayWatch, withLive } from '../../wealth/wealth-classes';
 import { AccountsTile } from '../accounts-tile/accounts-tile';
 import { MarketTile } from '../market-tile/market-tile';
 import { NewsTile } from '../news-tile/news-tile';
@@ -77,6 +77,10 @@ export class StartPage {
     this.loadWorlds();
     poll(WORLDS_MS, () => (this.worlds()?.refreshing ? this.market.worlds() : null), (w) => this.worlds.set(w));
     poll(LIVE_MS, () => livePrices.get([...(this.storedWealth() ? coinsOf(this.storedWealth()!) : []), ...(this.holdings() ?? []).map((h) => h.asset)]), (p) => this.live.set(p));
+    const newDay = dayWatch();
+    effect(() => {
+      if (newDay(this.history(), this.wealth())) untracked(() => this.loadHistory());
+    });
     // Neue Buchungen oder Kontostände: alle Zahlen neu laden.
     let seen = `${this.connections.finished()}|${this.connections.balancesAt()}`;
     effect(() => {
@@ -101,7 +105,11 @@ export class StartPage {
     this.api.holdings().subscribe({ next: (h) => this.holdings.set(h), error });
     this.api.balances().subscribe({ next: (b) => this.balances.set(b), error });
     this.wealthApi.view().subscribe({ next: (w) => this.storedWealth.set(w), error });
-    this.wealthApi.history().subscribe({ next: (h) => this.history.set(h), error });
+    this.loadHistory();
+  }
+
+  private loadHistory(): void {
+    this.wealthApi.history().subscribe({ next: (h) => this.history.set(h), error: () => undefined });
   }
 
   private loadWorlds(): void {

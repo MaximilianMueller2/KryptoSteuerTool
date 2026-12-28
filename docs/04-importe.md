@@ -206,7 +206,9 @@ Die Abhängigkeitsregeln prüft der Architekturtest: `Importers` kennt weder `In
 - **Stand:** `GET /api/connections` (läuft gerade etwas, letzter Abruf, Fehler).
 - **Kontostand:** `GET /api/connections/balances` fragt die Börsen direkt ab und speichert nichts in der Datenbank. Antwortet eine langsam, steht der letzte Kontostand mit seiner Uhrzeit da und der neue folgt. Den ungefähren Euro-Wert liefert der öffentliche Ticker von Bitvavo
   (`GET /v2/ticker/price`, ohne Anmeldung und ohne Angaben zum Nutzer). Er dient nur der Anzeige, **nie der Steuer**. Coins ohne Kurs werden genannt und nicht als 0 gezählt.
-  Gleiche Kürzel für verschiedene Coins sind möglich, deshalb „ca.“. Der offene Gewinn oder Verlust von Futures-Positionen ist nicht enthalten.
+  Gleiche Kürzel für verschiedene Coins sind möglich, deshalb „ca.“. Der offene Gewinn oder Verlust von Futures-Positionen steht bei Bitget (klassisches Konto) getrennt daneben (`GetStandingAsync`, `openResults`); bei anderen Börsen fehlt er.
+- **Bitget-Futures:** Guthaben = `accountEquity` minus `unrealizedPL`, sonst `available` + `locked` + `isolatedMargin`. `available` allein lässt die Sicherheiten einzeln besicherter Positionen aus; bis Dezember 2026 zeigte die App
+  deshalb zu wenig Guthaben und meldete eine Saldo-Abweichung. Verglichen wird nur das gebuchte Guthaben, sonst löste jede Kursbewegung einen Abruf aus.
 - **Neue Börse:** `IExchangeConnector` umsetzen, in `AddExchanges` registrieren, Endpunkt für die Zugangsdaten ergänzen und im Frontend in `account-catalog.ts` das Feld `api` setzen.
 
 ### Trade Republic verbinden (`bank`)
@@ -479,8 +481,13 @@ In der Beispieldatei: 4.288 Funding, 449 Gebühren, 178 Gewinn/Verlust, 55 Liqui
 
 ### Dieselbe Buchung aus CSV und API nicht doppelt zählen
 
-Beide Quellen enthalten dieselben Futures-Buchungen (API: die letzten 90 Tage, CSV: alles). Weil Order-Nummer und API-`billId`
-nicht als gleich nachgewiesen sind, vergleicht der Import zusätzlich inhaltlich: **gleiches Konto, gleicher Typ, gleiche Beine
+Beide Quellen enthalten dieselben Futures-Buchungen (API: die letzten 90 Tage, CSV: alles). **Zuerst zählt die Nummer:** `order` im Export und
+`billId` der API sind dieselbe (an 757 echten Buchungen geprüft, Dezember 2026). `IImporter.TwinsOf` nennt zu `futures-bills:<ID>` die Nummer
+`futures:<ID>` und zu `spot-bills:<ID>` die Nummer `spot:<ID>`, in beide Richtungen. Der Inhalt allein reicht nicht: Der Export nennt mehr
+Nachkommastellen als die API, dieselbe Buchung sah deshalb verschieden aus und zählte doppelt. Die Migration `BitgetTwins` bereinigt das einmalig:
+Die Buchung der API bekommt den Status `Ignored`, die genauere aus dem Export bleibt, jede Korrektur steht im `AuditLog`, Rohdaten bleiben unverändert.
+
+Für alles ohne gemeinsame Nummer vergleicht der Import den Inhalt: **gleiches Konto, gleicher Typ, gleiche Beine
 (Richtung, Coin, Menge, Gebühr) und Zeitpunkt auf 1,5 Sekunden genau** (CSV hat Sekunden, API Millisekunden). Eine solche
 Buchung aus einer anderen Quelle wird als Duplikat verworfen (Warnung im Bericht); jede bestehende Buchung kann nur einmal
 verbraucht werden. Voraussetzung ist die richtige Zeitzone: Stimmt sie nicht, stimmen die Zeitpunkte nicht und es würde doppelt

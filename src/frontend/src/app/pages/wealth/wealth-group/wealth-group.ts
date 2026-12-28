@@ -62,10 +62,12 @@ export class WealthGroup {
 }
 
 function isMinor(p: WealthPosition): boolean {
+  if (p.basis === 'OpenFutures') return false;
   return p.basis !== 'Manual' && (p.quantity === null || (p.valueEur !== null && p.valueEur < 1));
 }
 
 function detail(p: WealthPosition): string {
+  if (p.basis === 'OpenFutures') return [p.quantity === null ? '' : `${quantityFormat.format(p.quantity)} ${p.coin}`, p.account].filter(Boolean).join(' · ');
   const unit = p.class === 'Securities' ? 'Stück' : (p.symbol ?? '');
   const parts = [p.quantity === null ? '' : `${quantityFormat.format(p.quantity)} ${unit}`, p.priceEur === null || p.symbol === 'EUR' ? '' : `Kurs ${priceFormat.format(p.priceEur)} €`];
   // Bei eigenen Einträgen steht das Konto schon im Namen.
@@ -74,6 +76,7 @@ function detail(p: WealthPosition): string {
 }
 
 function dateNote(p: WealthPosition): string {
+  if (p.basis === 'OpenFutures') return 'Gewinn oder Verlust laufender Positionen. Die Börse bucht ihn erst beim Schließen.';
   if (p.class === 'Securities' && p.coin) return `Kurs geschätzt aus dem aktuellen ${p.coin}-Kurs`;
   if (!p.valuedOn) return '';
   return p.basis === 'Manual' ? `Wert vom ${formatDay(p.valuedOn)}` : `Kurs vom ${formatDay(p.valuedOn)}`;
