@@ -1,0 +1,30 @@
+@if (state() === 'Ready') {
+  <section class="panel" data-testid="results">
+    <h2 i18n="@@events.results">Nächste Quartalszahlen</h2>
+    <p class="headline"><mat-icon aria-hidden="true">event</mat-icon>{{ dates().headline }}</p>
+    <p>{{ dates().text }}</p>
+    @if (dates().moves.length) {
+      <h3 i18n="@@events.moves">So reagierte der Kurs zuletzt</h3>
+      <ul class="moves">@for (m of dates().moves; track m.day) { <li><span>{{ m.day }}</span><span class="track" aria-hidden="true"><span [class.down]="!m.up" [style.width.%]="m.width"></span></span><strong>{{ m.text }}</strong></li> }</ul>
+      <p class="muted small"><ng-container i18n="@@events.moveHow">Vom Schluss des Tages davor bis zum Schluss des Tages danach.</ng-container>@if (dates().usual; as u) { &ngsp;<ng-container i18n="@@events.usual">Sonst üblich:</ng-container>&ngsp;{{ u }} }</p>
+    }
+  </section>
+  @if (trades(); as t) {
+    <section class="panel" data-testid="insider">
+      <h2 i18n="@@events.insider">Kauft die Führung selbst?</h2>
+      <p class="headline" [class.good]="t.good"><mat-icon aria-hidden="true">{{ t.good ? 'add_shopping_cart' : 'remove' }}</mat-icon>{{ t.headline }}</p>
+      <p>{{ t.text }}</p>
+      @if (t.buys.length) { <ul class="buys">@for (b of t.buys; track $index) { <li><span>{{ b.role }}<span class="muted small">{{ b.day }}</span></span><strong>{{ b.amount }}</strong></li> }</ul> }
+      @if (t.gaps) { <p class="muted small" data-testid="insider-gaps">{{ t.gaps }}</p> }
+      <details>
+        <summary i18n="@@events.insiderHow">Was sagt das aus?</summary>
+        <p i18n="@@events.insiderText">Vorstand, Aufsicht und Großaktionäre müssen eigene Geschäfte melden. Hier zählen Käufe am Markt aus eigenem Antrieb, keine Zuteilungen, Optionen oder lange vorher geplanten Käufe. Studien fanden nach ungewöhnlichen Käufen im Schnitt etwas bessere Kurse. Die App hat das nicht selbst geprüft und rechnet es nirgends ein.</p>
+      </details>
+    </section>
+  }
+} @else {
+  <section class="panel wide" data-testid="events-open">
+    <h2 i18n="@@events.open">Quartalszahlen und Käufe der Führung</h2>
+    <p class="muted">@if (state() === 'Loading') { <ng-container i18n="@@events.loading">Die Meldungen werden gerade gelesen. Das kann beim ersten Mal bis zu einer halben Minute dauern.</ng-container> } @else { <ng-container i18n="@@events.down">Die US-Börsenaufsicht antwortet gerade nicht. Die App versucht es in ein paar Minuten wieder.</ng-container> }</p>
+  </section>
+}

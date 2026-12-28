@@ -1,9 +1,24 @@
 // Rückrechnung der Chartmuster neu erzeugen, aus dem Repo-Root:
 //   dotnet run -c Release --project tools/ChartStudy
 // Lädt rund 350.000 Kerzen von Binance und schreibt src/backend/Application/Charting/study.json.
+//
+// Kursspannen einzelner Aktien messen (StockOutlook.Records), aus den Tageskursen, die der Aktien-Check schon gespeichert hat:
+//   psql … -Atc "select \"Json\" from \"EquityDocuments\" where \"Key\" like 'okx:%'" > kurse.jsonl
+//   dotnet run -c Release --project tools/ChartStudy -- aktien kurse.jsonl
 using System.Text.Json;
 using KryptoSteuer.Api.Charting;
+using KryptoSteuer.Application.Bitcoin;
 using KryptoSteuer.Application.Charting;
+using KryptoSteuer.Application.Equities;
+
+if (args is ["aktien", var file])
+{
+    var stocks = File.ReadLines(file).Select(l => StockCloses.Unsplit(JsonSerializer.Deserialize<SeriesPoint[]>(l) ?? []).Closes).Where(c => c.Count >= 75).ToArray();
+    Console.WriteLine($"{stocks.Length} Aktien");
+    foreach (var (r, cases) in StockOutlook.Measure(stocks, [7, 14, 21, 30, 45, 60, 90]))
+        Console.WriteLine($"{r.Days,3} Tage: {r.Outer:0} % im weiten, {r.Inner:0} % im engen Bereich, {r.Periods} getrennte Zeiträume, {cases} Fälle");
+    return;
+}
 
 const string target = "src/backend/Application/Charting/study.json";
 using var http = new HttpClient { BaseAddress = new("https://data-api.binance.vision"), Timeout = TimeSpan.FromSeconds(30) };
