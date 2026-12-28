@@ -69,6 +69,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Geändert
 
+- **„Dein Bestand heute“ steht jetzt unter „Vermögen“**, direkt unter dem Kreisdiagramm. Die Kachel „Krypto steuerfrei“, die Suche, alte Lesezeichen und ein Verweis bei „Konten“ führen dorthin.
+- Verweise auf einen Abschnitt springen jetzt überall genau dorthin, vorher nur aus der Suche.
 - **„Konten“ steht jetzt unter „Vermögen“**, neben dem Cockpit. Die Schritte zur Steuererklärung führen weiterhin direkt dorthin.
 - **Schnellere Seiten:** Jede Seite in Vermögen und Markt zeigt sofort den letzten Stand und lädt den neuen dahinter; langsame Börsen und Quellen halten nichts mehr auf. Prognosen rechnet die App nach dem Start vor
   (`WarmUp:Enabled`), ihre Rückrechnungen laufen auf allen Kernen. Beim ersten Öffnen nach dem Start gemessen: Prognose höchstens 2,9 statt 10,9 Sekunden, nach dem Vorrechnen 0,4; Cockpit 0,3 statt 1,8.

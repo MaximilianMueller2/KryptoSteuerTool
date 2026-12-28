@@ -4,19 +4,21 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Observable, Subscription } from 'rxjs';
-import { errorMessage } from '../../../core/api/ks-api';
+import { KsApi, errorMessage } from '../../../core/api/ks-api';
+import { Holding } from '../../../core/api/models';
 import { CashHint, PossessionValue, WealthApi, WealthHistoryView, WealthPosition, WealthView } from '../../../core/api/wealth-api';
 import { StaleNotice } from '../../../core/freshness/stale-notice/stale-notice';
 import { LIVE_MS, LivePrices, LivePricesApi } from '../../../core/live/live-prices';
 import { poll } from '../../../core/live/poll';
 import { remembered } from '../../../core/live/remembered';
 import { ConnectionStore } from '../../../core/stores/connection-store';
+import { HoldingsTable } from '../holdings-table/holdings-table';
 import { PossessionForm } from '../possession-form/possession-form';
 import { WealthGroup } from '../wealth-group/wealth-group';
 import { WealthHistory } from '../wealth-history/wealth-history';
 import { WealthPie } from '../wealth-pie/wealth-pie';
 import { WealthSummary } from '../wealth-summary/wealth-summary';
-import { coinsOf, withLive } from '../wealth-classes';
+import { coinsOf, pricesOf, withLive } from '../wealth-classes';
 
 /** So oft lädt die geöffnete Seite von selbst nach. Neue Kontostände angebundener Börsen erscheinen sofort, die Kurse laufen dazwischen weiter. */
 const REFRESH_MS = 120_000;
@@ -27,12 +29,13 @@ interface Editing { id: string | null; value: Partial<PossessionValue> }
 /** Cockpit: alle Besitztümer mit aktuellem Wert, Aufteilung und Verlauf. */
 @Component({
   selector: 'ks-wealth-page',
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, PossessionForm, StaleNotice, WealthGroup, WealthHistory, WealthPie, WealthSummary],
+  imports: [RouterLink, HoldingsTable, MatButtonModule, MatIconModule, MatProgressBarModule, PossessionForm, StaleNotice, WealthGroup, WealthHistory, WealthPie, WealthSummary],
   templateUrl: './wealth-page.html',
   styleUrl: './wealth-page.scss',
 })
 export class WealthPage {
   private readonly api = inject(WealthApi);
+  private readonly ksApi = inject(KsApi);
   private readonly document = inject(DOCUMENT);
   private readonly connections = inject(ConnectionStore);
 
@@ -40,6 +43,9 @@ export class WealthPage {
   private historyRequest?: Subscription;
   private readonly live = signal<LivePrices | null>(null);
   protected readonly view = computed(() => (this.stored() ? withLive(this.stored()!, this.live()) : null));
+  /** Bestand laut Buchungen mit Haltefristen; die Mengen darüber kommen dagegen von der Börse, wo es geht. */
+  protected readonly holdings = remembered<Holding[]>('holdings');
+  protected readonly prices = computed(() => (this.view() ? pricesOf(this.view()!, this.live()) : null));
   protected readonly history = remembered<WealthHistoryView>('wealth-history');
   protected readonly historyState = signal<'loading' | 'ready' | 'failed'>(this.history() ? 'ready' : 'loading');
   protected readonly loading = signal(false);
@@ -51,7 +57,7 @@ export class WealthPage {
   constructor() {
     const livePrices = inject(LivePricesApi);
     this.reload();
-    poll(LIVE_MS, () => (this.stored() ? livePrices.get(coinsOf(this.stored()!)) : null), (p) => this.live.set(p));
+    poll(LIVE_MS, () => (this.stored() ? livePrices.get([...new Set([...coinsOf(this.stored()!), ...(this.holdings() ?? []).map((h) => h.asset)])]) : null), (p) => this.live.set(p));
     const timer = setInterval(() => {
       if (this.document.visibilityState === 'visible') this.load();
     }, REFRESH_MS);
@@ -79,6 +85,7 @@ export class WealthPage {
   private reload(): void {
     this.load();
     this.loadHistory();
+    this.ksApi.holdings().subscribe({ next: (h) => this.holdings.set(h), error: (e: unknown) => this.error.set(errorMessage(e)) });
   }
 
   /** Getrennt vom Rest, weil frühere Kurse beim ersten Mal eine Weile brauchen. */

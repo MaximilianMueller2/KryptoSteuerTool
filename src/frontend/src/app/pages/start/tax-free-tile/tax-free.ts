@@ -1,5 +1,5 @@
 import { Holding } from '../../../core/api/models';
-import { HoldingGroup, holdingGroups } from '../../accounts/holdings-table/holding-groups';
+import { HoldingGroup, holdingGroups } from '../../wealth/holdings-table/holding-groups';
 
 /** So viele Coins stehen einzeln da, die wertvollsten zuerst; Reste unter einem Prozent nur als „weitere“. */
 export const MAX_COINS = 5;

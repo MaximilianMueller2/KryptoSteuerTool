@@ -40,6 +40,13 @@ export function mergeCoins(positions: WealthPosition[]): WealthPosition[] {
 /** Coins, deren Kurs laufend gebraucht wird. */
 export const coinsOf = (v: WealthView): string[] => v.groups.flatMap((g) => g.positions.flatMap((p) => p.coin ?? []));
 
+/** Kurse je Coin für Bestände laut Buchungen: die der Seite, dazu laufende für Coins, die dort nicht vorkommen. `null`, solange es gar keine gibt. */
+export function pricesOf(v: WealthView, live: LivePrices | null): Record<string, number> | null {
+  const shown = v.groups.flatMap((g) => g.positions).flatMap((p) => (p.class === 'Crypto' && p.symbol && p.priceEur !== null ? [[p.symbol, p.priceEur] as const] : []));
+  const prices = { ...(live?.atUtc ? live.eurPrices : {}), ...Object.fromEntries(shown) };
+  return Object.keys(prices).length > 0 ? prices : null;
+}
+
 /** Rechnet Werte und Summen mit den neuesten Kursen nach. Coins ohne neuen Kurs behalten ihren Stand. */
 export function withLive(v: WealthView, live: LivePrices | null): WealthView {
   if (!live?.atUtc) return v;

@@ -16,6 +16,7 @@ Alle Besitztümer an einer Stelle (Bereich „Vermögen“, `/cockpit`). **Reine
 - **Aufbau:** Je Position ein Balken mit ihrem Anteil. Woher die Kurse kommen und was im Verlauf fehlt, steht aufgeklappt darunter.
 - **Kreisdiagramm** (`wealth-pie`, `slices.ts`): Anteil jedes Coins, jeder Aktie, jedes Fonds und jedes eigenen Eintrags, über alle Konten zusammengefasst und umschaltbar nach Bereich. Die sieben größten haben eine Farbe, der Rest steht aufklappbar unter „Übrige“.
   Eine Position behält ihre Farbe, auch wenn sich mit den laufenden Kursen die Reihenfolge ändert. Schulden und Positionen ohne Wert sind nicht im Kreis; darunter steht ein Hinweis.
+- **„Dein Bestand heute“** (`holdings-table`, `#bestand`, Daten aus `/api/tax/holdings`): Coins laut Buchungen mit Haltefrist, siehe [05](05-steuerregeln.md). Bis Dezember 2026 stand er bei „Konten“; `/konten#bestand` leitet hierher. Die Menge kann vom Kontostand der Börse abweichen, wenn Buchungen fehlen.
 - **Kontostände** angebundener Börsen erscheinen, sobald die App eine Änderung bemerkt (siehe [04-importe.md](04-importe.md)).
 - **Laufend:** Solange die Seite sichtbar ist, holt sie alle 3 Sekunden die Kurse der eigenen Coins (`GET /api/prices/live`) und rechnet Werte und Summen nach; die Seite „Konten“ ebenso. „Live“ steht nur da,
   wenn der Kurs höchstens 20 Sekunden alt ist, sonst seine Uhrzeit. Der Server fragt Bitvavo und Binance höchstens alle 2,5 Sekunden, die übrigen Börsen höchstens alle 5.

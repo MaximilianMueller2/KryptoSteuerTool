@@ -1,5 +1,6 @@
 import { WealthPage } from './wealth-page/wealth-page';
 import { WealthHistoryView, WealthPosition, WealthView } from '../../core/api/wealth-api';
+import { Holding } from '../../core/api/models';
 import { el, setup, text } from '../../testing';
 import { parseAmount } from './amount';
 import { changeIn, coinsOf, courseOf, mergeCoins, periods, withLive } from './wealth-classes';
@@ -22,11 +23,16 @@ const view = (over: Partial<WealthView> = {}): WealthView => ({
   ...over,
 });
 
-async function open(v: WealthView, history: WealthHistoryView | null = null) {
+const holding = (over: Partial<Holding>): Holding => ({
+  accountId: 'a1', account: 'Börse', asset: 'BTC', quantity: 0.5, costEur: 20000, lots: 1, oldestAcquired: '2024-01-01', nextTaxFreeFrom: '2025-01-02', taxFreeQuantity: 0.5, allTaxFreeFrom: '2025-01-02', open: false, ...over,
+});
+
+async function open(v: WealthView, history: WealthHistoryView | null = null, holdings: Holding[] = []) {
   const { http, create } = setup(WealthPage);
   const fixture = create();
   http.expectOne('/api/wealth').flush(v);
   http.expectOne('/api/wealth/history').flush(history);
+  http.expectOne('/api/tax/holdings').flush(holdings);
   await fixture.whenStable();
   const type = (id: string, value: string) => {
     const input = el(fixture, id) as HTMLInputElement;
@@ -51,6 +57,21 @@ describe('Cockpit', () => {
     expect(text(fixture, 'group-Crypto')).toContain('kein Kurs');
     expect(text(fixture, 'group-Debt')).toContain('Wert vom 01.12.2026');
     expect(el(fixture, 'history-start')).not.toBeNull();
+  });
+
+  it('zeigt je Coin, was heute steuerfrei wäre, mit den Kursen der Seite', async () => {
+    const { fixture } = await open(view(), null, [holding({}), holding({ asset: 'NEUCOIN' })]);
+    expect(el(fixture, 'holdings')!.closest('#bestand')).not.toBeNull();
+    expect(text(fixture, 'holding-BTC')).toContain('alles steuerfrei');
+    expect(text(fixture, 'holdings')).not.toContain('Lots');
+    expect([...fixture.nativeElement.querySelectorAll('[data-testid="value-now"]')].map((c: Element) => c.textContent!.trim()).sort()).toEqual(['25.000,00 €', 'kein Kurs']);
+    expect(text(fixture, 'price-note')).toContain('Für die Steuer');
+    expect(el(fixture, 'group-Crypto')!.querySelector('.links a')!.getAttribute('href')).toBe('/cockpit#bestand');
+  });
+
+  it('lässt den Bestand ohne Coins weg', async () => {
+    const { fixture } = await open(view());
+    expect(el(fixture, 'holdings')).toBeNull();
   });
 
   it('zeigt den Anteil jeder Position als Kreis, umschaltbar nach Bereich', async () => {
