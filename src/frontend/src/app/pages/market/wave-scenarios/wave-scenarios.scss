@@ -16,6 +16,8 @@ h3 { margin: 0; font: var(--mat-sys-title-medium); }
 .steps { display: grid; gap: 8px; margin-bottom: auto; }
 .steps li { display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; align-items: baseline; }
 .steps li.later { opacity: 0.75; }
+.steps li.then { display: flex; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--mat-sys-outline-variant); }
+.says { margin-top: 2px; }
 .goal { display: grid; }
 .goal strong { font-variant-numeric: tabular-nums; }
 mat-icon.up { color: var(--ks-high); }
@@ -25,6 +27,8 @@ mat-icon.down { color: var(--ks-low); }
 .keys > span { display: inline-flex; align-items: center; gap: 8px; }
 .stroke { width: 20px; height: 4px; border-radius: 2px; background: var(--ks-high); }
 .stroke.down { background: var(--ks-low); }
+.stroke.dashed { background: repeating-linear-gradient(90deg, var(--ks-high) 0 5px, transparent 5px 8px); }
+.stroke.dashed.down { background: repeating-linear-gradient(90deg, var(--ks-low) 0 5px, transparent 5px 8px); }
 .patch { width: 20px; height: 12px; border-radius: 2px; background: color-mix(in srgb, var(--ks-high) 26%, transparent); }
 .patch.down { background: color-mix(in srgb, var(--ks-low) 26%, transparent); }
 .more { margin-top: 8px; }

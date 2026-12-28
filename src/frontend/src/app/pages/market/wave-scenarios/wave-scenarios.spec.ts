@@ -13,10 +13,10 @@ describe('WaveScenarios', () => {
     return fixture;
   };
 
-  it('zeichnet das Primärszenario durchgezogen, alles Weitere gestrichelt', async () => {
+  it('zeichnet das Primärszenario durchgezogen, das Sekundärszenario gestrichelt', async () => {
     const f = await open();
-    expect(f.nativeElement.querySelectorAll('.arrow:not(.dashed)')).toHaveLength(1);
-    expect(f.nativeElement.querySelectorAll('.arrow.dashed').length).toBeGreaterThan(0);
+    expect(f.nativeElement.querySelectorAll('.arrow:not(.dashed)')).toHaveLength(2);
+    expect(f.nativeElement.querySelectorAll('.arrow.dashed')).toHaveLength(1);
     expect([...f.nativeElement.querySelectorAll('[data-testid="box-title"]')].map((t: Element) => t.textContent!.replaceAll('\u00a0', ' '))).toEqual(['62 % 240 – 300 $', '28 % 120 – 140 $']);
   });
 
@@ -27,6 +27,20 @@ describe('WaveScenarios', () => {
     expect(text(f, 'scenario-1')).toContain('Sekundär');
     expect(text(f, 'scenario-open')).toContain('10');
     expect(text(f, 'scenario-record')).toContain('70 früheren Fällen');
+  });
+
+  it('trennt, was das Szenario ausmacht, von dem, was danach üblich ist', async () => {
+    const f = await open();
+    expect(text(f, 'scenario-0')).toMatch(/ohne vorher unter 140.\$ zu fallen.*240.*Danach möglich.*200/s);
+    expect(text(f, 'scenario-1')).not.toContain('Danach möglich');
+  });
+
+  it('zeichnet beim Sekundärszenario keinen Schritt danach', async () => {
+    const [first, second] = scenarioOf().scenarios;
+    const later = { ...first.steps[0], from: 180, to: 210, chance: 0.25, early: '2024-07-01', middle: '2024-08-01', late: '2024-09-01' };
+    const view = forecastView();
+    const f = await open({ ...view, outlook: { ...view.outlook, scenarios: [scenarioOf({ scenarios: [first, { ...second, steps: [...second.steps, later] }] })] } });
+    expect(f.nativeElement.querySelectorAll('.arrow.dashed')).toHaveLength(1);
   });
 
   it('wechselt zwischen Wochen und Monaten', async () => {
@@ -55,6 +69,7 @@ describe('WaveScenarios', () => {
     expect(f.nativeElement.querySelector('.area')).not.toBeNull();
     expect(f.nativeElement.textContent).toContain('Widerstand 220');
     expect(text(f, 'scenario-keys')).toContain('8 von 10');
+    expect(text(f, 'scenario-keys')).toContain('Sekundärszenario');
   });
 
   it('behält Zeitraum und Ausschnitt, wenn neue Kurse eintreffen, und zeigt bei einem anderen Coin dessen Ausschnitt', async () => {

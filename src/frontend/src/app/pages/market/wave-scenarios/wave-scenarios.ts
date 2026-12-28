@@ -87,23 +87,24 @@ export class WaveScenarios {
     this.cards().forEach(({ scenario }, rank) => {
       const [route, goal] = [scenario.route, decisive(scenario)];
       let from: ChartPoint = { index: this.today(), value: this.view().outlook.price };
-      const color = (up: boolean) => (up ? UP : DOWN);
+      // Gestrichelt ist nur, was nicht zum Primärszenario gehört; dessen Schritte nach dem Ziel sind blasser.
+      const color = (up: boolean, later: boolean) => (later ? `color-mix(in srgb, ${up ? UP : DOWN} 50%, transparent)` : up ? UP : DOWN);
       if (route) {
         let [via, step]: [ChartPoint[], number] = [[], 0];
         for (const p of route.points.slice(1)) {
           const to = { index: this.at(p.day), value: p.price };
           if (!p.goal) via.push(to);
           else {
-            arrows.set(`${rank}-${step}`, { key: `${rank}-${step}`, from, to, via, color: color(scenario.steps[step].up), dashed: rank > 0 || step > goal });
+            arrows.set(`${rank}-${step}`, { key: `${rank}-${step}`, from, to, via, color: color(scenario.steps[step].up, step > goal), dashed: rank > 0 });
             [from, via, step] = [to, [], step + 1];
           }
         }
         return;
       }
-      scenario.steps.filter((s, i) => i <= goal || s.chance >= LATER).forEach((s, i) => {
+      scenario.steps.filter((s, i) => i <= goal || (rank === 0 && s.chance >= LATER)).forEach((s, i) => {
         const to = { index: Math.max(from.index + this.current().days * 0.02, this.at(s.middle)), value: Math.sqrt(s.from * s.to) };
         const key = `${s.up}-${s.from}-${s.middle}`;
-        if (!arrows.has(key)) arrows.set(key, { key, from, to, color: color(s.up), dashed: rank > 0 || i > goal });
+        if (!arrows.has(key)) arrows.set(key, { key, from, to, color: color(s.up, i > goal), dashed: rank > 0 });
         from = to;
       });
     });

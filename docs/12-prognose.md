@@ -362,6 +362,10 @@ ihre Kurse je nach Zeitraum in 36 bis 41, 19 bis 27 und 3 bis 9 % der Fälle err
 
 Das häufigste Szenario ist das Primärszenario, dann folgen Sekundär und Alternative. Unter 5 % zählt es zu „Offen“. Folgeschritte unter 10 % zeigt nur die Karte.
 
+**Woran sich die Szenarien unterscheiden:** Jede Karte sagt, welche Grenze zuerst fällt („Steigt über 86.500 $, ohne vorher unter 42.800 $ zu fallen“). Was nach dem Ziel kommt, steht getrennt unter „Danach möglich“, mit dem Anteil der Fälle dieses Szenarios.
+Nach einem Einbruch erholt sich der Kurs meist ein Stück; vorher stand diese Erholung gleichrangig im Abwärts-Szenario, hieß wie der erste Schritt des Aufwärts-Szenarios „Welle B“, und beide Pfeile endeten oben. Im Schaubild zeigt deshalb nur das Primärszenario blass, wie es nach dem Ziel weiterginge;
+gestrichelt ist nur das Sekundärszenario (und die Alternative), bis zu seinem Ziel. Chancen und Rückrechnung ändert das nicht, sie betreffen das Ziel und das Primärszenario.
+
 ### Der Weg des Pfeils (`WaveRoutes`, `PriceLevels`)
 
 Kein Kurs läuft gerade auf sein Ziel zu. Der Pfeil folgt deshalb einem der 3.000 Verläufe:
