@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Termine:** Die Marktlage nennt die nächsten Tage, an denen sich Kurse oft bewegen: Zinsentscheide von Fed und EZB, US-Inflation, US-Arbeitsmarkt, OPEC+, Öl- und Gaslager und die Ernteschätzung, mit deutscher Uhrzeit, Bedeutung und Quelle. Beim einzelnen Wert stehen nur die, die ihn betreffen. Neu: `GET /api/market/calendar`.
+- **Steckbriefe für alle Aktienmärkte und Rohstoffe:** was du kaufst, was den Kurs stützt oder drückt, was gerade zählt und wie man einen Rohstoff halten kann, mit Quellen und Stand.
 - **Was treibt Aktien und Rohstoffe?** Die Marktlage zeigt vier Balken je Klasse, etwa Konjunktur, Geldpolitik, Bewertung und Ruhe an den Börsen oder Nachfrage, Lager und Stimmung. Antippen öffnet die Kennzahlen dahinter, was fehlt, wird genannt.
 - **Ein Markt genau:** Für 24 Aktienmärkte und 14 Rohstoffe steht jetzt da, woher die Entwicklung kam (Kurs, Ausschüttungen, Währung), dazu die größten Firmen, Branchen und Länder, Konjunktur, Inflation, Zinsen und Arbeitslosigkeit, bei Rohstoffen die Lager. Neu: `GET /api/market/assets/{id}/story`, Quellen OECD, EIA und USDA.
 - **Aktienmärkte im Vergleich** nach Jahresrendite, Ausschüttung, Zins und Gleichlauf mit dem Weltmarkt, nach jeder Spalte sortierbar. Neu: `GET /api/market/table`.

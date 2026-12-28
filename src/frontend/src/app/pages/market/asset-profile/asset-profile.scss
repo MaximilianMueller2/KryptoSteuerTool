@@ -1,0 +1,11 @@
+.what { font: var(--mat-sys-body-large); max-width: 75ch; }
+p { max-width: 75ch; }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 8px 32px; }
+h3 { margin: 12px 0 8px; font: var(--mat-sys-title-medium); }
+ul { margin: 0; padding: 0; list-style: none; }
+li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; margin: 0 0 8px; }
+li mat-icon { width: 20px; height: 20px; font-size: 20px; }
+.good { color: var(--ks-ok); }
+.bad { color: var(--ks-low); }
+.sources li { display: list-item; margin: 0 0 6px; }
+summary { cursor: pointer; margin-top: 12px; }

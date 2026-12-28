@@ -3,6 +3,7 @@
   @case ('failed') { <p class="muted wait" role="status" data-testid="story-failed" i18n="@@story.failed">Der Hintergrund ist gerade nicht erreichbar.</p> }
   @default {
     @if (story(); as s) {
+      @if (s.profile; as p) { <ks-asset-profile [profile]="p" [name]="s.name" /> }
       <ks-return-split [story]="s" />
       @if (stock(); as k) {
         <section class="panel" data-testid="stock-level">

@@ -25,6 +25,8 @@ public static class MarketEndpoints
             .WithName("AssetStory").WithSummary("Woher die Entwicklung kam (Kurs, Ausschüttungen, Währung), größte Werte, Branchen, Wirtschaft des Landes, Lagerbestand").Produces<AssetStory>().Produces(StatusCodes.Status404NotFound);
         group.MapGet("/table", async (AssetStoryService stories, CancellationToken cancellationToken) => Results.Ok(await stories.GetTableAsync(cancellationToken)))
             .WithName("MarketTable").WithSummary("Alle Aktienmärkte nebeneinander: Dividendenrendite, Zinsen, Gleichlauf mit dem Weltmarkt").Produces<IReadOnlyList<MarketRow>>();
+        group.MapGet("/calendar", (TimeProvider clock) => Results.Ok(MarketCalendar.Upcoming(clock.GetUtcNow().UtcDateTime)))
+            .WithName("MarketCalendar").WithSummary("Nächste feste Termine: Zinsentscheide, US-Inflation, US-Arbeitsmarkt, OPEC+, Lagerberichte, Ernteschätzung").Produces<CalendarView>();
         group.MapGet("/indicators/{kind}", async (string kind, IndicatorService indicators, CancellationToken cancellationToken) =>
             KindOf(kind) is { } k ? Results.Ok(await indicators.GetBoardAsync(k, cancellationToken)) : Results.NotFound())
             .WithName("IndicatorBoard").WithSummary("Trend-Signale aller Coins (crypto), Aktienmärkte (stocks) oder Rohstoffe (commodities) und ob sie früher halfen").Produces<IndicatorBoard>().Produces(StatusCodes.Status404NotFound);
