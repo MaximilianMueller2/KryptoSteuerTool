@@ -8,7 +8,7 @@ import { NavClass, linkOf } from '../../../core/navigation/areas';
 import { classScore } from '../../../core/navigation/tone';
 import { TONES, verdict } from '../market-readings';
 import { ToneScale } from '../tone-scale/tone-scale';
-import { signedPercent, worldDef } from '../worlds';
+import { DETAIL_VIEW, signedPercent, worldDef } from '../worlds';
 
 const change = (v: number | null) => ({ value: signedPercent(v) ?? '–', css: v === null ? '' : v >= 0 ? 'up' : 'down' });
 
@@ -41,7 +41,7 @@ export class ClassCard {
     if (rest.length) return rest.filter((w) => w.index).map((w) => ({ id: w.id as string, label: '', name: worldDef(w.id).title, link: worldDef(w.id).path, query: null, ...change(inEuro(w.index!).month) }));
     const sorted = (first?.assets ?? []).filter((a) => a.month !== null && !a.monthly).sort((a, b) => b.month! - a.month!);
     if (sorted.length < 2) return [];
-    const row = (label: string, a: MarketAsset) => ({ id: a.id, label, name: a.name, link: worldDef(first.id).path, query: { wert: a.id }, ...change(a.month) });
+    const row = (label: string, a: MarketAsset) => ({ id: a.id, label, name: a.name, link: worldDef(first.id).path, query: { wert: a.id, ansicht: DETAIL_VIEW }, ...change(a.month) });
     return [row('Vorn', sorted[0]), row('Hinten', sorted.at(-1)!)];
   });
   protected readonly currency = computed(() => (this.own()[0]?.index?.euro ? 'Euro' : 'US-Dollar'));

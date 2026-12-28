@@ -5,7 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { BehaviorSubject } from 'rxjs';
 import { AssetHistory, WorldId } from '../../../core/api/market-api';
 import { el, text } from '../../../testing';
-import { marketView, signalOf, worldsOf } from '../testing';
+import { driverOf, marketView, signalOf, storyOf, worldsOf } from '../testing';
 import { ASSETS_MS, AssetPage } from './asset-page';
 
 describe('Marktlage Aktien und Rohstoffe', () => {
@@ -15,29 +15,39 @@ describe('Marktlage Aktien und Rohstoffe', () => {
   });
   const quote = { id: 'gold', price: 3369.12, unit: 'Feinunze', change24h: 0.42, regular: false, atUtc: new Date().toISOString() };
 
-  function open(world: WorldId, change: Parameters<typeof marketView>[0] = {}) {
-    params.next(convertToParamMap({}));
+  function open(world: WorldId, change: Parameters<typeof marketView>[0] = {}, ansicht?: string) {
+    localStorage.clear();
+    params.next(convertToParamMap(ansicht ? { ansicht } : {}));
     TestBed.configureTestingModule({ imports: [AssetPage], providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: ActivatedRoute, useValue: { snapshot: { data: { world } }, queryParamMap: params } }] });
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(AssetPage);
     http.expectOne('/api/market/live').flush({ atUtc: quote.atUtc, assets: [quote] });
     http.expectOne('/api/market/refresh').flush(marketView(change));
     fixture.detectChanges();
-    const pick = (wert: string) => { params.next(convertToParamMap({ wert })); fixture.detectChanges(); };
+    const pick = (wert: string) => { params.next(convertToParamMap({ wert, ansicht: 'genau' })); fixture.detectChanges(); };
     return { http, fixture, pick, page: fixture.nativeElement as HTMLElement };
   }
 
-  it('beginnt mit der Lage, der Landkarte und dem Verlauf des ganzen Markts', () => {
+  it('beginnt mit Lage, Treibern und Landkarte und lädt den Hintergrund erst auf Wunsch', () => {
     const { http, fixture, page } = open('commodities');
-    http.expectOne('/api/market/assets/goods/history').flush(history('goods', 'Rohstoffe gesamt'));
-    fixture.detectChanges();
+    http.expectNone('/api/market/assets/goods/history');
     expect(text(fixture, 'verdict')).toBe('eher bearish');
-    expect(text(fixture, 'world-gaps')).toContain('Gerade ohne Dollar, Realzins, US-Konjunktur. Die Lage ist deshalb nur ein Teilbild.');
+    expect(text(fixture, 'world-gaps')).toContain('Gerade ohne Dollar, Realzins. Die Lage ist deshalb nur ein Teilbild.');
+    expect(text(fixture, 'driver-money')).toContain('Dazu fehlen gerade Daten.');
     expect([...page.querySelectorAll('ks-asset-map h3')].map((h) => h.textContent)).toEqual(['Edelmetalle', 'Industriemetalle']);
-    expect(text(fixture, 'asset-detail')).toContain('Rohstoffe gesamt');
-    expect(page.querySelector('ks-time-chart')).not.toBeNull();
-    expect((el(fixture, 'asset-table') as HTMLDetailsElement).open).toBe(false);
+    expect([...page.querySelectorAll('ks-view-tabs a')].map((a) => a.textContent?.trim())).toEqual(['Überblick', 'Ein Rohstoff genau', 'Vergleich']);
     expect(el(fixture, 'next-page')?.getAttribute('href')).toBe('/markt/rohstoffe/indikatoren');
+  });
+
+  it('zeigt im Vergleich alle Werte, bei Aktien dazu die Tabelle', () => {
+    const { http, fixture } = open('stocks', {}, 'vergleich');
+    expect(el(fixture, 'asset-japan')).not.toBeNull();
+    http.expectOne('/api/market/table').flush([]);
+    expect(el(fixture, 'market-table')).not.toBeNull();
+    TestBed.resetTestingModule();
+    const goods = open('commodities', {}, 'vergleich');
+    expect(el(goods.fixture, 'asset-gold')).not.toBeNull();
+    expect(el(goods.fixture, 'market-table')).toBeNull();
   });
 
   it('färbt die Kacheln nach dem gewählten Zeitraum und nennt fehlende Angaben beim Namen', () => {
@@ -50,16 +60,17 @@ describe('Marktlage Aktien und Rohstoffe', () => {
     fixture.detectChanges();
     expect(text(fixture, 'tile-gold')).toContain('−18,9 %');
     expect(el(fixture, 'tile-gold')!.classList).toContain('down');
-    expect(el(fixture, 'tile-gold')!.getAttribute('href')).toContain('wert=gold');
+    expect(el(fixture, 'tile-gold')!.getAttribute('href')).toContain('wert=gold&ansicht=genau');
   });
 
   it('zeigt den gewählten Wert mit laufendem Kurs und Vergleich und sagt, wenn die Börse zu ist', () => {
-    const { http, fixture, pick, page } = open('commodities');
-    http.expectOne('/api/market/assets/goods/history');
+    const { http, fixture, pick, page } = open('commodities', {}, 'genau');
+    http.expectOne('/api/market/assets/goods/history').flush(history('goods', 'Rohstoffe gesamt'));
+    fixture.detectChanges();
+    expect(text(fixture, 'asset-detail')).toContain('Rohstoffe gesamt');
     pick('gold');
     http.expectOne('/api/market/assets/gold/history').flush(history('gold', 'Gold'));
     fixture.detectChanges();
-    expect(el(fixture, 'tile-gold')!.getAttribute('aria-current')).toBe('true');
     expect(text(fixture, 'asset-price')).toBe('3.369 € je Feinunze');
     expect(text(fixture, 'asset-detail')).toMatch(/\+0,4 %.*in 24 Std\..*Live.*Vom Jahreshoch ?−25,2 %/);
     expect(text(fixture, 'asset-closed')).toContain('Terminkontrakt');
@@ -69,6 +80,37 @@ describe('Marktlage Aktien und Rohstoffe', () => {
     http.expectOne('/api/market/assets/copper/history').error(new ProgressEvent('error'));
     fixture.detectChanges();
     expect(el(fixture, 'asset-failed')).not.toBeNull();
+  });
+
+  it('zerlegt die Entwicklung und nennt Firmen, Branchen und Wirtschaft', () => {
+    const { http, fixture, page } = open('stocks', {}, 'genau');
+    http.expectOne('/api/market/assets/world/story').flush(storyOf());
+    fixture.detectChanges();
+    expect(text(fixture, 'part-price')).toBe('Kurs+30,3');
+    expect(text(fixture, 'part-currency')).toBe('Währung−22,3');
+    expect(text(fixture, 'part-total')).toBe('Zusammen in Euro+10,0 %');
+    expect(text(fixture, 'split-currency')).toContain('Der Yen');
+    el(fixture, 'split-month')!.click();
+    fixture.detectChanges();
+    expect(text(fixture, 'part-total')).toContain('+6,8 %');
+    expect(text(fixture, 'composition')).toMatch(/162 Firmen\. Die zehn größten machen 30 % aus.*Toyota Motor.*Industrie/);
+    expect(text(fixture, 'fact-dividend')).toContain('gemessen an früher eher günstig');
+    expect(text(fixture, 'figure-li')).toContain('Abkühlung');
+    expect(el(fixture, 'stock-level')).toBeNull();
+    expect(page.querySelector('[data-testid="composition"] h3:nth-of-type(3)')).toBeNull();
+  });
+
+  it('zeigt bei Rohstoffen die Lager und sagt, wenn der Hintergrund fehlt', () => {
+    const { http, fixture, pick } = open('commodities', {}, 'genau');
+    http.expectOne('/api/market/assets/goods/story').error(new ProgressEvent('error'));
+    fixture.detectChanges();
+    expect(el(fixture, 'story-failed')).not.toBeNull();
+    pick('copper');
+    http.expectOne('/api/market/assets/copper/story').flush(storyOf({ id: 'oil', class: 'Commodities', splits: [], composition: null, figures: [], dividend: null, tie: null, stock: { day: '2026-12-18', value: 380_000, average: 420_000, percent: -9.5, years: 5 } }));
+    fixture.detectChanges();
+    expect(text(fixture, 'stock-level')).toMatch(/380 Mio\. Fass.*420 Mio\. Fass.*weniger als üblich/);
+    expect(text(fixture, 'return-split')).toContain('Dafür fehlen gerade Kurse');
+    expect(el(fixture, 'story-facts')).toBeNull();
   });
 
   it('erneuert die Kurse, solange die Seite offen ist', () => {
@@ -85,10 +127,13 @@ describe('Marktlage Aktien und Rohstoffe', () => {
   });
 
   it('zeigt bei Aktien die Länder nach Regionen und was auf sie wirkt', () => {
-    const { fixture, page } = open('stocks', { worlds: worldsOf().map((w) => (w.id === 'stocks' ? { ...w, signals: [signalOf({ id: 'rates', name: 'Zinsen' })] } : w)) });
+    const { fixture, page } = open('stocks', { worlds: worldsOf().map((w) => (w.id === 'stocks' ? { ...w, signals: [signalOf({ id: 'rates', name: 'Zinsen' })], drivers: [driverOf({ id: 'money', name: 'Geldpolitik', position: -0.8, signals: ['rates', 'fehlt'], missing: ['Liquidität'] })] } : w)) });
     expect([...page.querySelectorAll('ks-asset-map h3')].map((h) => h.textContent)).toEqual(['Nordamerika', 'Asien und Pazifik']);
     expect(text(fixture, 'headline')).toBe('2 von 3 Märkten über dem 200-Tage-Schnitt');
-    expect(el(fixture, 'signal-rates')).not.toBeNull();
+    expect(text(fixture, 'driver-money')).toContain('bremst');
+    expect((el(fixture, 'driver-money') as HTMLDetailsElement).open).toBe(false);
+    expect(el(fixture, 'driver-money')!.querySelector('[data-testid="signal-rates"]')).not.toBeNull();
+    expect(text(fixture, 'driver-money')).toContain('Gerade ohne Daten: Liquidität.');
     expect(el(fixture, 'next-page')?.getAttribute('href')).toBe('/markt/aktien/indikatoren');
     expect(TestBed.inject(Router).url).toBe('/');
   });

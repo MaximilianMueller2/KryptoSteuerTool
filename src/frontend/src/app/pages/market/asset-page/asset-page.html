@@ -5,30 +5,49 @@
 
 <ks-market-status [view]="view()" [failed]="failed()" (retry)="refresh()" />
 @if (world(); as w) {
-  <ks-world-glance [world]="w" [refreshing]="view()!.refreshing" />
-  @if (stocks) { <ks-risk-teaser /> }
-  @if (w.assets.length) { <ks-asset-map [assets]="w.assets" [live]="live()" [selected]="selected()?.id ?? null" [heading]="stocks ? 'Welche Länder laufen gut?' : 'Was wird teurer, was billiger?'" /> }
-  @if (selected(); as a) { <ks-asset-detail [asset]="a" [live]="live().get(a.id) ?? null" /> }
-  @if (w.signals.length) {
-    <section class="panel">
-      <h2 i18n="@@world.around">Was wirkt darauf?</h2>
-      <p class="sub" i18n="@@world.aroundAbout">Antippen erklärt, warum es wichtig ist.</p>
-      <ks-signal-list [signals]="w.signals" />
-    </section>
-  }
-  @if (w.assets.length) {
-    <details class="panel" data-testid="asset-table">
-      <summary>{{ def.list }}</summary>
-      <p class="muted small" i18n="@@assets.listAbout">Die stärksten zuerst. Die Skala zeigt, wie weit der Kurs über (rechts) oder unter (links) seinem langfristigen Durchschnitt liegt: 200 Tage, bei Monatswerten zehn Monate. „Vom Hoch“ ist der Abstand zum höchsten Stand des letzten Jahres.</p>
-      <ks-asset-list [assets]="w.assets" [live]="live()" />
-    </details>
+  <ks-view-tabs [views]="views" [current]="current()" />
+  @switch (current()) {
+    @case ('genau') {
+      @if (selected(); as a) {
+        <mat-form-field class="pick" appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ stocks ? 'Aktienmarkt' : 'Rohstoff' }}</mat-label>
+          <mat-select [value]="a.id" (valueChange)="choose($event)" data-testid="asset-pick">
+            @if (groups().whole; as i) { <mat-option [value]="i.id">{{ i.name }}</mat-option> }
+            @for (g of groups().parts; track g.name) { <mat-optgroup [label]="g.name">@for (o of g.assets; track o.id) { <mat-option [value]="o.id">{{ o.name }}</mat-option> }</mat-optgroup> }
+          </mat-select>
+        </mat-form-field>
+        <ks-asset-detail [asset]="a" [live]="live().get(a.id) ?? null" />
+        <ks-asset-story [asset]="a" />
+      } @else { <p class="muted" i18n="@@assets.none">Dazu fehlen gerade Kurse.</p> }
+    }
+    @case ('vergleich') {
+      @if (w.assets.length) {
+        <section class="panel" data-testid="asset-table">
+          <h2>{{ def.list }}</h2>
+          <ks-asset-list [assets]="w.assets" [live]="live()" />
+          <details>
+            <summary i18n="@@assets.listHow">Wie lese ich das?</summary>
+            <p i18n="@@assets.listAbout">Die stärksten zuerst. Die Skala zeigt, wie weit der Kurs über (rechts) oder unter (links) seinem langfristigen Durchschnitt liegt: 200 Tage, bei Monatswerten zehn Monate. „Vom Hoch“ ist der Abstand zum höchsten Stand des letzten Jahres.</p>
+          </details>
+        </section>
+        @if (stocks) { <ks-market-table [assets]="w.assets" /> }
+      } @else { <p class="muted" i18n="@@assets.none">Dazu fehlen gerade Kurse.</p> }
+    }
+    @default {
+      <ks-world-glance [world]="w" [refreshing]="view()!.refreshing" />
+      @if (w.drivers.length) { <ks-world-drivers [world]="w" /> }
+      @if (stocks) { <ks-risk-teaser /> }
+      @if (w.assets.length) { <ks-asset-map [assets]="w.assets" [live]="live()" [heading]="stocks ? 'Welche Länder laufen gut?' : 'Was wird teurer, was billiger?'" /> }
+    }
   }
   <details class="panel" data-testid="asset-sources">
     <summary i18n="@@assets.sources">Woher kommen die Zahlen?</summary>
     @if (stocks) {
       <p i18n="@@assets.funds">Jeder Markt wird über einen Fonds von iShares gemessen, der die großen Aktien dieses Landes hält. Ausschüttungen sind eingerechnet, die Kosten des Fonds auch. Indien, Brasilien und andere Länder schwanken dadurch auch mit ihrer Währung.</p>
+      <p i18n="@@assets.economy">Firmen, Branchen und Länder nennt dieselbe Fondsdatei. Konjunktur, Inflation, Zinsen und Arbeitslosigkeit je Land stammen von der OECD (CC BY 4.0), die Zahlen zu Geldpolitik, Bewertung und Ruhe an den Börsen vor allem aus der FRED-Datenbank und beziehen sich auf die USA.</p>
     } @else {
       <p i18n="@@assets.goods">Gold, Silber und der Korb aller Rohstoffe werden über Fonds von iShares gemessen, Platin und Palladium über Terminkontrakte, Öl und Erdgas über Tagespreise der US-Energiebehörde. Metalle für die Industrie und alles aus der Landwirtschaft gibt es frei nur als Monatsmittel des Internationalen Währungsfonds; sie hinken deshalb einige Wochen nach, und „30 Tage“ heißt dort „zum Vormonat“.</p>
+      <p i18n="@@assets.supply">Lager für Öl und Gas veröffentlicht die US-Energiebehörde EIA jede Woche, Ernten und Vorräte der Welt das US-Landwirtschaftsministerium (USDA) jeden Monat. Für Metalle und Kakao gibt es keine freie Quelle dazu.</p>
     }
     <p>@if (inEuro()) { <ng-container i18n="@@assets.euro">Alles ist mit den Kursen der Europäischen Zentralbank in Euro umgerechnet.</ng-container> } @else { <ng-container i18n="@@assets.usd">Die Wechselkurse fehlen gerade, deshalb stehen alle Zahlen in US-Dollar.</ng-container> }&ngsp;<ng-container i18n="@@assets.live">Laufende Kurse stammen von Terminkontrakten bei OKX. Sie laufen auch nachts und am Wochenende, folgen Börse oder Rohstoff aber nur ungefähr und zählen nicht in Lage oder Verlauf.</ng-container></p>
   </details>

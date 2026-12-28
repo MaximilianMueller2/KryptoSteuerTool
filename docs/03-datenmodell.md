@@ -43,6 +43,7 @@ erDiagram
 | `ExchangeCredential` | Börsen-Zugang je Konto; Key, Secret und Passphrase nur verschlüsselt (P5) |
 | `SyncState` | letzter erfolgreicher Zeitpunkt je Konto und Endpunkt (P5) |
 | `OpeningBalanceDecision` | Angabe zum Kauf von Coins ohne Kaufbeleg je Konto, Coin und Zeitpunkt (Datum, Betrag oder keines von beiden = Kurs dieses Tags) mit Menge; `Unexplained` kennzeichnet Coins, die keine Quelle nennt |
+| `StoredFundReport` | Bestandsliste je iShares-Fonds (Firma, Branche, Land, Gewicht) mit Stichtag; nur der letzte Stand, nur Anzeige |
 | `MarketSeriesPoint` | Tageswert einer Marktreihe für den Bitcoin-Bereich und eigene Kurse von Wertpapieren, frühere Coin-Kurse (`eur-day:`) und eigene Einträge (`manual:`) im Cockpit; nur Anzeige |
 | `Possession` | von Hand eingetragener Besitz oder Schuld im Cockpit (Bereich, Wert, Tag); nur Anzeige |
 | `WealthSnapshot` | Stand je Bereich und Tag für den Verlauf im Cockpit |

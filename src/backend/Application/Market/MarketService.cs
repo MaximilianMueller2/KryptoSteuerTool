@@ -113,7 +113,7 @@ public sealed class MarketRefresher(IServiceScopeFactory scopes, ILogger<MarketR
 
 /// <summary>Markt-Bereich: Reihen aktuell halten und daraus die Lage beschreiben. Nur Anzeige, nichts davon geht in die Steuer ein.</summary>
 public sealed class MarketService(
-    IEnumerable<IMarketSource> sources, INewsSource news, ITreasurySource treasuries, IMarketSeriesStore store, BitcoinService bitcoin, BitcoinRefresher bitcoinRefresher,
+    IEnumerable<IMarketSource> sources, INewsSource news, ITreasurySource treasuries, IMarketSeriesStore store, Assets.IFundReportStore funds, BitcoinService bitcoin, BitcoinRefresher bitcoinRefresher,
     MarketState state, MarketRefresher refresher, TimeProvider clock, ILogger<MarketService> logger)
 {
     /// <summary>Tag 0 der ausgelieferten Reihen.</summary>
@@ -133,6 +133,9 @@ public sealed class MarketService(
         MarketIds.Treasuries, MarketIds.Growth, MarketIds.Debt, MarketIds.Unemployment, MarketIds.RecessionRisk, MarketIds.Leading, MarketIds.Recession, MarketIds.Curve, MarketIds.Yield10,
         MarketIds.RealYield10, MarketIds.Dollar, MarketIds.Vix, MarketIds.Nasdaq100, MarketIds.FedAssets, MarketIds.Attention,
     ];
+
+    /// <summary>Wechselkurse braucht nur die Seite eines einzelnen Markts.</summary>
+    private static readonly HashSet<string> OnDemand = [.. Assets.Countries.EcbCurrencies.Select(Assets.StoryIds.PerEuro), Assets.StoryIds.TaiwanPerDollar];
 
     /// <summary>Stößt fällige Abrufe an, ohne auf sie zu warten, und liefert den bisherigen Stand.</summary>
     public async Task<MarketView> RefreshAsync(CancellationToken cancellationToken)
@@ -161,7 +164,7 @@ public sealed class MarketService(
         if (state.View(clock.GetUtcNow()) is { } cached) return cached with { Refreshing = running || refresher.Running };
         var version = state.Version;
         var series = new Dictionary<string, IReadOnlyList<SeriesPoint>>();
-        foreach (var id in sources.SelectMany(s => s.Series).Where(id => !RiskIds.All.Contains(id)).Append(MarketIds.Treasuries).Append(MarketSeries.FearGreed).Append(MarketSeries.FedRate))
+        foreach (var id in sources.SelectMany(s => s.Series).Where(id => !RiskIds.All.Contains(id) && !OnDemand.Contains(id)).Concat(WorldDrivers.Extra).Append(MarketIds.Treasuries).Append(MarketSeries.FearGreed).Append(MarketSeries.FedRate))
             series[id] = await store.LoadAsync(id, cancellationToken);
         var btc = await bitcoin.GetAsync(cancellationToken);
         var data = new MarketData(btc.Start ?? Start, [.. btc.Closes], series, btc.Extremes, btc.Theory);
@@ -213,7 +216,7 @@ public sealed class MarketService(
             await slots.WaitAsync(cancellationToken);
             try
             {
-                return await TryAsync(d.Source.Id, () => d.Source.FetchAsync(d.Last, cancellationToken), cancellationToken);
+                return (d.Source, Series: await TryAsync(d.Source.Id, () => d.Source.FetchAsync(d.Last, cancellationToken), cancellationToken));
             }
             finally
             {
@@ -225,9 +228,10 @@ public sealed class MarketService(
 
         // Abrufen gleichzeitig, speichern nacheinander (ein Datenbankkontext).
         await foreach (var done in Task.WhenEach(open).WithCancellation(cancellationToken))
-            if (await done is { } result)
+            if (await done is (var source, { } result))
             {
                 foreach (var (id, points) in result) await store.SaveAsync(id, points, cancellationToken);
+                if (source is IFundSource { Report: { } report }) await funds.SaveAsync(report, cancellationToken);
                 state.Touch();
             }
 

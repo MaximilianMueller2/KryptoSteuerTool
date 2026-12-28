@@ -1,7 +1,7 @@
 import { AiAnalysis } from '../../core/api/ai-api';
 import { ChartPattern, ChartStudy, ChartSummary, ChartView, StudyRow, TurnZone } from '../../core/api/chart-api';
 import { AiBlend, ClearSignal, ForecastView, GrindView, ModelId, OutlookModel, PriceBox, ScenarioStep, ScenarioView } from '../../core/api/forecast-api';
-import { MarketAsset, MarketSignal, MarketView, MarketWorld } from '../../core/api/market-api';
+import { AssetStory, MarketAsset, MarketDriver, MarketSignal, MarketView, MarketWorld } from '../../core/api/market-api';
 
 export const signalOf = (change: Partial<MarketSignal> = {}): MarketSignal => ({
   id: 'mvrv', area: 'valuation', name: 'MVRV', value: '1,05', scale: { position: 0.4, bad: '2,80', good: '1,20' }, reading: 'Der Kurs liegt nahe am Einstand.', tone: 1, why: 'Erklärung', evidence: { days: 90, upShare: 0.7, usualShare: 0.6, episodes: 9, stable: true }, ...change,
@@ -17,17 +17,30 @@ export const euroAsset = (change: Partial<MarketAsset> = {}): MarketAsset => {
   return { ...a, euro: { month: a.month, quarter: a.quarter, year: a.year } };
 };
 const worldSignal = (id: string, position: number, name: string) => signalOf({ id, area: 'og', name, tone: Math.sign(position) as -1 | 0 | 1, scale: { position, bad: '1', good: '2' }, evidence: null });
+/** Treiber ohne Daten; Tests geben mit, was sie brauchen. */
+export const driverOf = (change: Partial<MarketDriver> = {}): MarketDriver => ({ id: 'economy', name: 'Konjunktur', position: null, signals: [], missing: [], ...change });
+/** Japan: Der Kurs steigt, der Yen kostet einen Teil davon. */
+export const storyOf = (change: Partial<AssetStory> = {}): AssetStory => ({
+  id: 'japan', name: 'Japan', class: 'Stocks', currency: 'JPY', payouts: true,
+  splits: [
+    { period: 'month', from: '2026-11-24', to: '2026-12-24', total: 6.75, rate: 0.68, parts: [{ id: 'price', points: 5.62 }, { id: 'payout', points: 0.42 }, { id: 'currency', points: 0.71 }] },
+    { period: 'year', from: '2025-12-24', to: '2026-12-24', total: 10, rate: -20, parts: [{ id: 'price', points: 30.3 }, { id: 'payout', points: 2 }, { id: 'currency', points: -22.3 }] },
+  ],
+  composition: { day: '2026-12-24', count: 162, effective: 66.8, top: 29.6, largest: [{ name: 'Toyota Motor', weight: 4.3 }, { name: 'Hitachi', weight: 3.3 }], sectors: [{ name: 'Industrie', weight: 24.8 }], countries: [] },
+  figuresOf: null, figures: [{ id: 'li', month: '2026-11-01', value: 100.1, change: -0.1, months: [100, 100.2, 100.1] }, { id: 'cp', month: '2026-11-01', value: 2.5, change: 1, months: [1.5, 2, 2.5] }],
+  dividend: { yield: 4.34, rank: 97 }, tie: 0.77, stock: null, ...change,
+});
 /** Bitcoin gemischt, OG-Coins fallen, Altcoins ohne Daten, Aktien steigen, Rohstoffe fallen. */
 export const worldsOf = (): MarketWorld[] => [
-  { id: 'bitcoin', score: 0.05, index: assetOf({ id: 'bitcoin', name: 'Bitcoin', symbol: 'BTC', series: 'btc-usd', month: -16.7, tone: -1 }), assets: [], signals: [], missing: [] },
-  { id: 'og', score: -0.9, index: assetOf({ id: 'og', name: 'OG-Coins', series: 'og-index', month: -7.2 }), assets: [assetOf({ id: 'eth', name: 'Ethereum', symbol: 'ETH', series: null }), assetOf({ id: 'xrp', name: 'XRP', symbol: 'XRP', series: null, average: 3, tone: 0 })], signals: [worldSignal('ahead', -0.3, 'Vorsprung vor Bitcoin'), worldSignal('parked', -1, 'Geparktes Geld')], missing: [] },
-  { id: 'alts', score: null, index: null, assets: [], signals: [], missing: [] },
+  { id: 'bitcoin', score: 0.05, index: assetOf({ id: 'bitcoin', name: 'Bitcoin', symbol: 'BTC', series: 'btc-usd', month: -16.7, tone: -1 }), assets: [], signals: [], missing: [], drivers: [] },
+  { id: 'og', score: -0.9, index: assetOf({ id: 'og', name: 'OG-Coins', series: 'og-index', month: -7.2 }), assets: [assetOf({ id: 'eth', name: 'Ethereum', symbol: 'ETH', series: null }), assetOf({ id: 'xrp', name: 'XRP', symbol: 'XRP', series: null, average: 3, tone: 0 })], signals: [worldSignal('ahead', -0.3, 'Vorsprung vor Bitcoin'), worldSignal('parked', -1, 'Geparktes Geld')], missing: [], drivers: [] },
+  { id: 'alts', score: null, index: null, assets: [], signals: [], missing: [], drivers: [] },
   {
-    id: 'stocks', score: 0.6, signals: [], missing: ['Nasdaq 100'], index: euroAsset({ id: 'world', name: 'Aktien weltweit', group: null, month: 2.7, average: 4, tone: 1 }),
+    id: 'stocks', score: 0.6, signals: [], missing: ['Nasdaq 100'], drivers: [driverOf()], index: euroAsset({ id: 'world', name: 'Aktien weltweit', group: null, month: 2.7, average: 4, tone: 1 }),
     assets: [euroAsset({ id: 'us', name: 'USA', group: 'Nordamerika', month: 3, average: 5, tone: 1, unit: 'Punkte' }), euroAsset({ id: 'japan', name: 'Japan', group: 'Asien und Pazifik', month: -0.6, average: 1, tone: 0 }), euroAsset({ id: 'china', name: 'China', group: 'Asien und Pazifik', month: -4, average: -3, tone: -1 })],
   },
   {
-    id: 'commodities', score: -0.4, signals: [], missing: [], index: euroAsset({ id: 'goods', name: 'Rohstoffe gesamt', group: null, month: -1.2 }),
+    id: 'commodities', score: -0.4, signals: [], missing: [], drivers: [driverOf({ id: 'money', name: 'Dollar und Zinsen', missing: ['Dollar', 'Realzins'] })], index: euroAsset({ id: 'goods', name: 'Rohstoffe gesamt', group: null, month: -1.2 }),
     assets: [euroAsset({ unit: 'Feinunze' }), euroAsset({ id: 'copper', name: 'Kupfer', group: 'Industriemetalle', month: null, monthly: true, day: '2026-11-01', price: 11304.4, unit: 'Tonne' })],
   },
 ];

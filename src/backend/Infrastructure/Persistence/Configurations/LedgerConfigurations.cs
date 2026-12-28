@@ -300,6 +300,17 @@ internal sealed class MarketSeriesPointConfiguration : IEntityTypeConfiguration<
     }
 }
 
+internal sealed class StoredFundReportConfiguration : IEntityTypeConfiguration<StoredFundReport>
+{
+    public void Configure(EntityTypeBuilder<StoredFundReport> b)
+    {
+        b.ToTable("FundReports");
+        b.HasKey(x => x.Fund);
+        b.Property(x => x.Fund).HasMaxLength(40);
+        b.Property(x => x.Holdings).IsRequired();
+    }
+}
+
 internal sealed class PossessionConfiguration : IEntityTypeConfiguration<Possession>
 {
     public void Configure(EntityTypeBuilder<Possession> b)

@@ -41,7 +41,11 @@ Krypto, Aktien und Rohstoffe, klar getrennt und jeweils mit eigener Marktlage. Z
 | 23 Fonds auf Aktienmärkte (IVV, IWM, EWC, IEV, EWG und weitere, samt Ausschüttungen) und drei auf Rohstoffe (IAU, SLV, GSG) | Fondsdatei von iShares | 6 Stunden | `Market:IsharesUrl` |
 | Tagesschluss von Platin und Palladium, laufende Kurse von Indizes und Rohstoffen | Terminkontrakte bei OKX, `www.okx.com` | 6 Stunden; laufend höchstens alle 15 Sekunden | `Market:OkxUrl` |
 | Preise von Erdgas (täglich), Kupfer, Aluminium, Weizen, Mais, Soja, Kaffee, Kakao, Zucker (Monatsmittel des IWF) | FRED | 12 Stunden | `Bitcoin:FredUrl`, `Bitcoin:FredApiUrl` |
-| Wechselkurs Dollar je Euro seit 1999 | Europäische Zentralbank | 6 Stunden | wie bei der Steuer |
+| Frühindikator, Inflation, Zinsen, Arbeitslosigkeit je Land | OECD, `sdmx.oecd.org`, zwei Anfragen (CC BY 4.0, höchstens 60 Abrufe je Stunde) | 12 Stunden | `Market:OecdUrl` |
+| Lager für Rohöl (ohne strategische Reserve) und Erdgas in den USA, je Woche | US-Energiebehörde EIA, `www.eia.gov`, öffentliche Tabellen ohne Schlüssel | 12 Stunden | `Market:EiaUrl` |
+| Vorrat im Verhältnis zum Verbrauch: Weizen, Mais, Sojabohnen, Kaffee, Zucker, je Erntejahr | US-Landwirtschaftsministerium, `apps.fas.usda.gov` (PSD, ohne Schlüssel) | 2 Tage | `Market:UsdaUrl` |
+| Größte Firmen, Branchen und Länder der Fonds | dieselbe Fondsdatei wie die Kurse | 6 Stunden | `Market:IsharesUrl` |
+| Wechselkurs Dollar je Euro seit 1999, dazu 13 Landeswährungen | Europäische Zentralbank | 6 Stunden | wie bei der Steuer |
 | Bitcoin-Fonds IBIT, MSCI World (URTH), US-Technologie (IYW) | Fondsdatei von iShares, `www.ishares.com` | 6 Stunden | `Market:IsharesUrl` |
 | Unternehmen mit Bitcoin | CoinGecko, `api.coingecko.com` | 6 Stunden | `Market:CoinGeckoUrl` |
 | Schlagzeilen | GDELT, `api.gdeltproject.org` | 1 Stunde | `Market:GdeltUrl` |
@@ -67,19 +71,55 @@ Krypto, Aktien und Rohstoffe, klar getrennt und jeweils mit eigener Marktlage. Z
 - **In Euro** mit den Referenzkursen der EZB. Fehlen sie, stehen alle Zahlen in US-Dollar, und die Seite sagt das; gemischt wird nie.
 - **Mit Ausschüttungen (`FundReturns`):** Am Tag einer Ausschüttung fällt der Fondspreis um den ausgezahlten Betrag. Ohne Korrektur sah das wie ein Verlust aus: Taiwan stand am 28.12.2026 bei −11,7 % in 30 Tagen, richtig sind −2,4 %. Der Nasdaq 100 kommt als Kursindex von FRED und enthält keine Dividenden.
 - **Trend:** Abstand zum 200-Tage-Schnitt, bei Monatswerten zum Schnitt von zehn Monaten. „Vom Jahreshoch“ steht erst da, wenn es ein ganzes Jahr Geschichte gibt.
-- **Lage:** Der ganze Markt und das Mittel der Gruppen zählen gleich viel, jede Gruppe gleich viel; dazu das Umfeld zur Hälfte. So überstimmen neun Märkte Europas nicht die USA.
+- **Lage:** Der ganze Markt und das Mittel der Gruppen zählen gleich viel, jede Gruppe gleich viel; dazu die vier Treiber zur Hälfte. So überstimmen neun Märkte Europas nicht die USA.
 - **Landkarte (`asset-map`):** gleich große Kacheln, weil geprüfte Gewichte je Land noch fehlen. Farbe nach Entwicklung, volle Farbe ab 8 % (30 Tage), 15 % (90 Tage) oder 30 % (ein Jahr); die Zahl trägt immer ihr Vorzeichen.
 - **Monatswerte:** Industriemetalle und Landwirtschaft gibt es frei nur als Monatsmittel. Die Kachel sagt, bis zu welchem Monat die Änderung reicht.
 - **Was fehlt, steht da:** Die Seite nennt Werte ohne Kurse (`missing`), statt sie wegzulassen.
 - **Laufende Kurse (`AssetLivePrices`, `GET /api/market/live`):** Terminkontrakte bei OKX, umgerechnet mit dem laufenden Euro-Kurs. Nur zur Anzeige; Lage, Trend und Verlauf nutzen den Tagesschluss. Außerhalb der Börsenzeiten steht dabei, dass die Börse zu hat.
   Die Kürzel sind eine geprüfte Liste und werden nie erraten („CL“ ist dort Öl, nicht Colgate).
 - **Bedingungen von OKX** ([Abschnitt 9.4](https://www.okx.com/en-eu/help/okx-api-agreement), gelesen am 28.12.2026, Fassung vom 28.07.2026): private, nicht gewerbliche Nutzung, keine Weitergabe, nur so oft wie nötig. Deshalb höchstens alle 15 Sekunden und nur bei offener Seite. Die Bedingungen von Bitget ließen sich nicht lesen; Kurse für Aktien und Rohstoffe holt die App dort deshalb nicht.
+- **Zeiträume** zählen ab dem letzten Kurs des Werts selbst (30, 90, 365 Tage; bei Monatswerten Kalendermonate). Bis zum 28.12.2026 zählten sie ab dem jüngsten Tag des ganzen Markts; hing eine Quelle hinterher, war das „Jahr“ kürzer (Erdgas −10,1 % statt −19,2 %). Kurse, die über 45 Tage alt sind, gelten als Lücke.
+- **Drei Ansichten:** „Überblick“ (Lage, Treiber, Landkarte), „Ein Markt genau“ oder „Ein Rohstoff genau“ (`?ansicht=genau&wert=japan`) und „Vergleich“.
 - **Verlauf:** `GET /api/market/assets/{id}/history` liefert Wert und ganzen Markt in Euro.
 - **Black-Swan-Barometer** (Tacho, Rechenweg, eigene Reihen und Quellen): [22-black-swan.md](22-black-swan.md).
 - **Indikatoren** zu jedem Wert samt Zeugnis: [20-indikatoren.md](20-indikatoren.md). **Kursprognose:** [21-kursprognose.md](21-kursprognose.md).
 - Nichts davon geht an die KI.
 
 Geprüft mit echten Kursen am 28.12.2026. FRED antwortete der App dabei nicht; die Reihen (Öl, Gas, Metalle, Ernten, Nasdaq 100, Zinsen) wurden von Hand geladen und eingespielt.
+
+### Was treibt den Markt? (`WorldDrivers`, `world-drivers`)
+
+Vier Bereiche je Klasse, jeder ist das Mittel seiner Kennzahlen und zählt gleich viel. Über einem Drittel „stützt“, unter minus einem Drittel „bremst“, dazwischen „gemischt“. Fehlt eine Kennzahl, nennt die Seite sie beim Namen.
+
+| Bereich | Kennzahlen | günstig / ungünstig |
+|---|---|---|
+| **Aktien:** Konjunktur | US-Konjunktur, Arbeitsmarkt, Rezessionsrisiko | wie bei Bitcoin |
+| | Global Business Cycle: Anteil der 15 Volkswirtschaften mit steigendem Frühindikator (3 Monate) | ab 60 % / bis 40 % |
+| | Industrial Production USA zum Vorjahr | ab +2 % / unter 0 % |
+| Geldpolitik | Zinsen, Realzins, Net Liquidity, Inflation | wie bei Bitcoin |
+| Bewertung | CAPE, Buffett Indicator, Equity Risk Premium der USA | billigstes / teuerstes Drittel aller früheren Monate |
+| Ruhe an den Börsen | VIX; Credit Spread (Änderung in 6 Monaten); Financial Conditions (NFCI); CISS als Rang seit 1980 | wie bei Bitcoin; 0 / +0,5 Punkte; −0,4 / 0; Rang 50 % / 80 % |
+| **Rohstoffe:** Dollar und Zinsen | Dollar, Realzins | wie bei Bitcoin |
+| Nachfrage | US-Konjunktur; Frühindikator Chinas (3 Monate); Global Business Cycle; Industrial Production | ±0,1 Punkte bei China, sonst wie oben |
+| Angebot und Lager | Rohöl; Erdgas; Weizen, Mais und Soja im Mittel, jeweils gegen das Übliche | −3 / +3 %; −5 / +5 %; −5 / +5 % |
+| Stimmung | COT Index des mittleren Rohstoffs, umgekehrt gelesen | bis 25 / ab 75 |
+
+- Die Grenzen sind gängige Faustregeln und **nicht zurückgerechnet**. Die Treiber beschreiben den Stand von heute und gehen in keine Prognose ein. Was früher half, steht bei den [Fach-Indikatoren](23-fach-indikatoren.md).
+- Lage = zur Hälfte Trend, zur Hälfte das Mittel der vier Bereiche.
+
+### Ein Markt oder Rohstoff genau (`AssetStoryService`, `GET /api/market/assets/{id}/story`, `asset-story`)
+
+- **Woher kam die Entwicklung? (`ReturnSplits`):** Die Veränderung in Euro, zerlegt in Kurs in Landeswährung, Ausschüttungen und Währung für 30 Tage, 90 Tage, ein und fünf Jahre. Kurs, Ausschüttung und Währung multiplizieren sich; zerlegt wird deshalb auf der logarithmischen Skala, danach werden die Teile anteilig auf die echte Veränderung umgelegt. So ergeben sie immer genau die Summe.
+  Beispiel: Japan brachte in fünf Jahren 57,3 %; der schwache Yen kostete davon 36,8 Punkte.
+- Weltmarkt, Europa gesamt und Schwellenländer enthalten viele Währungen; ihr Anteil steckt ausdrücklich im Kurs. Der Taiwan-Dollar kommt über FRED, weil ihn die EZB nicht führt.
+- **USA:** Der Kurs teilt sich über ein und fünf Jahre in Gewinne und Bewertung. Die Gewinne sind die **aller** US-Unternehmen (`CP`) und enden ein bis zwei Quartale früher; beides steht auf der Seite.
+- **Was steckt drin? (`Compositions`):** zehn größte Firmen, Branchen, bei Sammelfonds Länder, aus der Fondsdatei ohne Bargeld und Terminkontrakte. Aktiengattungen derselben Firma zählen zusammen. „Gestreut wie N gleich große“ ist der Kehrwert der Summe quadrierter Gewichte. Der Nasdaq 100 kommt als Index von FRED und hat weder Bestand noch Ausschüttungen.
+- **Wirtschaft je Land:** Frühindikator (100 = langjähriges Mittel; über 100 und steigend „Aufschwung“, über 100 und fallend „Abkühlung“, darunter „Abschwung“ oder „Erholung“), Inflation, Zinsen für zehn Jahre und einen Tag, Arbeitslosigkeit. Älter als sechs Monate wird nicht gezeigt. Für Taiwan und Hongkong hat die OECD nichts; für den Euroraum gibt es keinen Frühindikator.
+- **Lager:** Öl und Gas gegen dieselbe Woche der fünf Vorjahre, Ernten gegen die zehn Jahre davor, angezeigt als Tage Verbrauch. Für Metalle und Kakao fehlt eine freie Quelle.
+
+### Vergleich (`GET /api/market/table`, `market-table`)
+
+Alle Aktienmärkte mit Jahresrendite, Ausschüttung samt Rang in der eigenen Geschichte, Zins für zehn Jahre samt Änderung in sechs Monaten und Gleichlauf: Korrelation der Wochenrenditen in Euro mit dem MSCI World über drei Jahre. Der Rang der Ausschüttung ist eine Einordnung; ob er früher half, steht unter [Fach-Indikatoren](23-fach-indikatoren.md).
 
 ## Beiträge von Telegram (`TelegramSource`, `/api/social`)
 
@@ -162,8 +202,8 @@ kleinste Klasse nennt sie nur die Zahl der Adressen. Schaubilder zeigen die Zahl
 | Bitcoin | sieben Bereiche der Tabelle oben, jeder zählt gleich viel | darin enthalten |
 | OG-Coins | zwölf Coins, die es seit 2017 oder länger gibt (`AltcoinMarket.Established`), nach Marktwert gewichtet | Vorsprung vor Bitcoin, Anteil steigender Coins, Trend von Bitcoin, Anteil der Stablecoins |
 | Altcoins | die 50 größten übrigen Coins ohne Stablecoins, nach Marktwert gewichtet; einzeln gezeigt werden zwölf (`AltcoinMarket.Newer`) | wie OG-Coins |
-| Aktien | MSCI World, S&P 500, US-Technologie, Europa, Deutschland, Schwellenländer, über Fonds in US-Dollar | VIX, Zinsen, Realzins, US-Konjunktur, Rezessionsrisiko |
-| Rohstoffe | Gold, Silber, Öl (Brent), Korb vieler Rohstoffe | Dollar, Realzins, US-Konjunktur |
+| Aktien | MSCI World, S&P 500, US-Technologie, Europa, Deutschland, Schwellenländer, über Fonds in US-Dollar | vier Bereiche: Konjunktur, Geldpolitik, Bewertung, Ruhe an den Börsen |
+| Rohstoffe | Gold, Silber, Öl (Brent), Korb vieler Rohstoffe | vier Bereiche: Dollar und Zinsen, Nachfrage, Angebot und Lager, Stimmung |
 
 - **Rechnung** außer bei Bitcoin: je zur Hälfte Trend und Umfeld. Trend ist der Abstand zum Schnitt der letzten 200 Tage, gemittelt über die Bestandteile; ab ±1 % (Aktien) bis ±4 % (Coins) gilt er als bullish oder bearish. Fehlt das Umfeld, zählt nur der Trend; die Seite nennt bei Aktien und Rohstoffen, was gerade fehlt. Ohne 200 Tage Kurse gibt es keine Lage.
 - Diese Gewichte sind gesetzt, nicht zurückgerechnet. Die Lage beschreibt die Gegenwart und ist keine Vorhersage.

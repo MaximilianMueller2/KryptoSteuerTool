@@ -1,0 +1,23 @@
+<section class="panel" data-testid="world-drivers">
+  <h2>{{ world().id === 'stocks' ? 'Was treibt Aktien?' : 'Was treibt Rohstoffe?' }}</h2>
+  <p class="sub" i18n="@@drivers.about">Rechts stützt, links bremst. Antippen zeigt die Zahlen dahinter.</p>
+  @for (r of rows(); track r.id) {
+    @if (r.word; as w) {
+      <details [attr.data-testid]="'driver-' + r.id">
+        <summary>
+          <span class="name">{{ r.name }}</span>
+          <ks-tone-scale [position]="r.position!" [average]="true" [label]="r.name + ' ' + w.text" />
+          <span class="word {{ w.tone }}">{{ w.text }}</span>
+          <mat-icon class="open" aria-hidden="true">expand_more</mat-icon>
+        </summary>
+        <div class="more">
+          <ks-signal-list [signals]="r.signals" />
+          @if (r.missing) { <p class="muted small" i18n="@@drivers.gaps">Gerade ohne Daten: {{ r.missing }}.</p> }
+        </div>
+      </details>
+    } @else {
+      <p class="empty muted" [attr.data-testid]="'driver-' + r.id"><span class="name">{{ r.name }}</span><span i18n="@@drivers.none">Dazu fehlen gerade Daten.</span></p>
+    }
+  }
+  <p class="muted small note" i18n="@@drivers.note">Jeder Bereich zählt gleich viel für die Lage. Das beschreibt den Stand von heute und ist keine Prognose.</p>
+</section>
