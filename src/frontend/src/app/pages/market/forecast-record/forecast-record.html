@@ -1,5 +1,8 @@
 <section class="panel">
   <h2 i18n="@@fc.check">Hat das früher gestimmt?</h2>
+  @if (accuracy(); as a) {
+    <p class="grade" data-testid="accuracy"><span><ng-container i18n="@@fc.accuracy">Genauigkeit</ng-container>&ngsp;<strong>{{ a.name }}</strong></span><ks-segments [on]="a.of" [all]="4" color="var(--ks-c1)" /><span class="muted">{{ a.why }} {{ a.learned }}</span></p>
+  }
   <div class="parts">
     <div>
       <h3 i18n="@@fc.checkInside">So oft lag der Kurs im 80-%-Bereich</h3>
@@ -7,6 +10,12 @@
         @for (h of inside(); track h.name) { <li><span class="name muted">{{ h.name }}</span><span class="plot" aria-hidden="true"><span class="bar" [style.height.%]="h.share"></span></span><strong>{{ h.text }}</strong></li> }
       </ul>
     </div>
+    @if (typical().length) {
+      <div data-testid="typical">
+        <h3 i18n="@@fc.typical">So weit lag die Mitte üblicherweise daneben</h3>
+        <ul class="gains">@for (r of typical(); track r.name) { <li><span>{{ r.name }}</span><span class="track" aria-hidden="true"><span class="fill" [style.width.%]="r.width"></span></span><strong>{{ r.text }}</strong></li> }</ul>
+      </div>
+    }
     @if (turns().length > 0) {
       <div>
         <h3 i18n="@@fc.checkCycle">So nah lag die Zyklus-Regel an Hochs und Tiefs</h3>
@@ -29,6 +38,7 @@
   <details class="more">
     <summary i18n="@@btc.howTo">Wie lese ich das?</summary>
     <p i18n="@@fc.checkIntro">Dieselbe Rechnung, wiederholt für frühere Tage und nur mit den damals bekannten Kursen. Ideal wären 80 %, die Linie zeigt das. Darüber war der Bereich eher zu breit. Für drei und vier Jahre gibt es zu wenige frühere Fälle, um das zu prüfen.</p>
+    <p i18n="@@fc.typicalHelp">„Üblicherweise“ heißt: In der Hälfte der früheren Fälle war die Abweichung höchstens so groß, in der anderen Hälfte größer.</p>
     <p i18n="@@fc.gainHelp">Der Fehler wird verglichen mit einer Rechnung, die nur die bisherige Schwankung kennt, auf Sicht von ein bis zwei Jahren.</p>
     @if (turns().length > 0) {
       <p i18n="@@fc.checkCycleIntro">Bei Hochs und Tiefs zählt, was die Regel jeweils vor dem Wendepunkt gesagt hätte.</p>

@@ -1,0 +1,18 @@
+@if (loaded()) {
+  <section class="panel" data-testid="coin-notes">
+    <h2><ng-container i18n="@@cn.title">Was ist los bei</ng-container> {{ name() }}?</h2>
+    @if (latest(); as a) {
+      <ul>
+        @for (n of notes(); track $index) {
+          <li><mat-icon [class]="n.effect" aria-hidden="true">{{ n.icon }}</mat-icon><p><strong [class]="n.effect">{{ n.word }}</strong>&ngsp;{{ n.text }}&ngsp;<a [href]="n.url" target="_blank" rel="noopener noreferrer">{{ n.host }}</a></p></li>
+        } @empty { <li><p i18n="@@cn.none">Die KI fand zuletzt kein belegtes Ereignis, das nur diesen Coin betrifft.</p></li> }
+      </ul>
+      <p class="muted small"><ng-container i18n="@@cn.from">Aus der KI-Analyse vom</ng-container> {{ a.createdAtUtc | date: 'dd.MM.yyyy' }}. <ng-container i18n="@@cn.apart">Nur ein Hinweis, nicht in den Kursspannen enthalten.</ng-container></p>
+    } @else {
+      <p class="muted">
+        @if (connected()) { <ng-container i18n="@@cn.old">Es gibt keine aktuelle KI-Analyse. Du startest sie bei Bitcoin unter „Einflüsse &amp; KI“; sie sieht dann auch nach Freigaben gesperrter Coins, Upgrades, Klagen und Nutzung der anderen Coins.</ng-container> }
+        @else { <ng-container i18n="@@cn.setup">Freigaben gesperrter Coins, Upgrades, Klagen oder verlorene Nutzer kann die App nicht messen. Verbindest du bei Bitcoin unter „Einflüsse &amp; KI“ eine KI, sieht sie auch danach.</ng-container> }
+      </p>
+    }
+  </section>
+}

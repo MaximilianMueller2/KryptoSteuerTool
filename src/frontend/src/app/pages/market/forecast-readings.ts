@@ -1,4 +1,4 @@
-import { DriverId, ModelId, OutlookComparison, OutlookHorizon } from '../../core/api/forecast-api';
+import { AccuracyGrade, DriverId, ModelId, OutlookComparison, OutlookHorizon } from '../../core/api/forecast-api';
 import { formatNumber, formatPrice } from '../../core/charts/scales';
 
 /** Deutungen der Prognose-Seite in Worten. Reine Funktionen. */
@@ -11,7 +11,18 @@ export function chance(share: number): string {
 }
 
 /** Für das Ende eines Zeitraums: Mehr Gewissheit geben vier Zyklen nicht her. */
-export const longChance = (share: number): string => (share > 0.95 ? 'über 95\u00a0%' : share < 0.05 ? 'unter 5\u00a0%' : chance(share));
+export const longChance = (share: number): string => (share > 0.9 ? 'über 90\u00a0%' : share < 0.1 ? 'unter 10\u00a0%' : chance(share));
+
+/** Wie genau die Prognose für einen Coin ist, `of` von 4. */
+export const GRADES: Record<AccuracyGrade, { name: string; of: number }> = {
+  Best: { name: 'Am höchsten', of: 4 }, Good: { name: 'Hoch', of: 3 }, Fair: { name: 'Mittel', of: 2 }, Rough: { name: 'Gering', of: 1 },
+};
+
+/** Übliche Abweichung nach drei Monaten in Worten. */
+export function typicalReading(horizons: OutlookHorizon[]): string {
+  const typical = horizons.find((h) => h.days === 90)?.typical;
+  return typical ? `Nach 3 Monaten lag die Mitte früher meist höchstens ${formatNumber(typical * 100)}\u00a0% daneben` : 'Für eine Rückrechnung fehlen Kurse';
+}
 
 /** Drei gültige Stellen: Eine Prognose auf den Dollar genau gäbe es nicht. */
 export function roughUsd(value: number): string {

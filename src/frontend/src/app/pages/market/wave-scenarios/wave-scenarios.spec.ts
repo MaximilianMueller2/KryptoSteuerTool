@@ -40,4 +40,18 @@ describe('WaveScenarios', () => {
     expect(el(f, 'scenario-0')).toBeNull();
     expect(f.nativeElement.textContent).toContain('kein klarer Weg');
   });
+
+  it('folgt dem Verlauf mit Schwüngen, nennt Widerstände und zeigt den Korridor', async () => {
+    const view = forecastView();
+    const [first, ...rest] = view.outlook.scenarios.find((s) => s.id === 'months')!.scenarios;
+    const route = {
+      points: [{ day: view.outlook.day, price: view.outlook.price, level: null, goal: false }, { day: '2024-02-01', price: 220, level: 220, goal: false }, { day: '2024-03-01', price: 205, level: null, goal: false }, { day: '2024-05-01', price: 260, level: null, goal: true }],
+      every: 30, low: [200, 190, 180, 185], high: [200, 230, 260, 290],
+    };
+    const f = await open({ ...view, outlook: { ...view.outlook, scenarios: [scenarioOf({ scenarios: [{ ...first, route }, ...rest], levels: [{ price: 220, turns: 3 }] })] } });
+    expect(f.nativeElement.querySelector('.arrow:not(.dashed)').getAttribute('d').split('L')).toHaveLength(4);
+    expect(f.nativeElement.querySelector('.area')).not.toBeNull();
+    expect(f.nativeElement.textContent).toContain('Widerstand 220');
+    expect(text(f, 'scenario-keys')).toContain('8 von 10');
+  });
 });

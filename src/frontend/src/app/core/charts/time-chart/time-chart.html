@@ -37,7 +37,7 @@
       <text class="tick" [attr.x]="e.x" [attr.y]="pad().top - 6" [attr.text-anchor]="e.anchor">{{ e.label }}</text>
     }
     @for (g of guideLines(); track g.label) {
-      <line class="guide" [attr.x1]="pad().left" [attr.x2]="width() - pad().right" [attr.y1]="g.y" [attr.y2]="g.y" />
+      <line class="guide" [class.soft]="g.soft" [attr.x1]="pad().left" [attr.x2]="width() - pad().right" [attr.y1]="g.y" [attr.y2]="g.y" />
     }
     @if (candles()) { <path class="candle up" [attr.d]="candlePaths().up" data-testid="candles" /><path class="candle down" [attr.d]="candlePaths().down" /> }
     @if (fill(); as f) {

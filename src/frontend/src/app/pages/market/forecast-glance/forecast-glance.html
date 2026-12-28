@@ -5,7 +5,7 @@
         <span class="title">{{ t.title }}<mat-icon inline aria-hidden="true">chevron_right</mat-icon></span>
         @if (t.value) { <strong>{{ t.value }}</strong> }
         @if (t.bar !== undefined) { <span class="bar" aria-hidden="true"><span [style.width.%]="t.bar * 100"></span></span> }
-        @for (r of t.rows; track r.name) { <span class="line"><span class="name">{{ r.name }}</span><ks-segments [on]="r.on" [all]="r.all" [color]="r.color" /><span class="of">{{ r.on }}/{{ r.all }}</span></span> }
+        @for (r of t.rows; track r.name) { <span class="line" [class.bare]="!r.name">@if (r.name) { <span class="name">{{ r.name }}</span> }<ks-segments [on]="r.on" [all]="r.all" [color]="r.color" /><span class="of">{{ r.on }}/{{ r.all }}</span></span> }
         @if (t.about) { <span class="muted small">{{ t.about }}</span> }
       </a>
     </li>

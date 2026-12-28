@@ -41,7 +41,11 @@ letzten selbst gestarteten Analyse (Tabelle `AiSettings`).
 | Korrekturen | wo die Rechnung in die Irre führt: was die App sagt, was die KI annimmt, warum |
 | Zonen und Muster | Urteil zu Boden- und Top-Zonen und Mustern der Chartanalyse: spricht dafür, unklar, spricht dagegen |
 | Szenarien | mehr als 10 % höher, dazwischen, mehr als 10 % tiefer in 90 Tagen, neben den Anteilen der App |
+| Was die App nicht messen kann | zwölf feste Themen, jedes mit Richtung (bullish, bearish, neutral, nicht gefunden), Wirkungsdauer und Quelle: Zinserwartungen, Wirtschaftsdaten gegen Erwartung, weltweite Liquidität, US-Haushalt, Zuflüsse aller Bitcoin-Fonds, Derivate (Funding, Open Interest, Put/Call, COT, Long/Short), Regulierung, Geopolitik, Unternehmen und Staaten, Technologie, systemische Risiken, Anlegerstimmung |
+| Ereignisse bei anderen Coins | zu den Coins der Prognose: Token Unlocks, Upgrades, angelegtes Kapital, Konkurrenz, Verfahren. Sie stehen beim Coin unter „Einflüsse“ und ändern dessen Spannen nicht |
 | Weiteres | Einflüsse, Termine, Risiken, Meldungen mit Quellen |
+
+Welche Faktoren die App selbst rechnet, welche nichts brachten und welche nur die KI nachsieht, zeigt „Was ist berücksichtigt?“ in derselben Ansicht ([12-prognose.md](12-prognose.md)).
 
 ## Was die App prüft
 
@@ -50,6 +54,8 @@ letzten selbst gestarteten Analyse (Tabelle `AiSettings`).
 - **Szenarien** müssen genau drei sein und ungefähr 100 % ergeben, sonst wird die Antwort verworfen.
 - **Adressen** erscheinen nur, wenn sie in den Suchtreffern oder unter den mitgegebenen Beiträgen vorkamen. Ob die Meldung den Inhalt richtig wiedergibt, prüft die App nicht. Gemini nennt Quellen meist nur als Weiterleitung von Google;
   sie stehen dann gesammelt unter „Suche der KI“, und einzelne Meldungen tragen „ohne geprüfte Quelle“.
+- **Themen** stehen immer in derselben Reihenfolge, je Thema höchstens ein Eintrag; unbekannte Themen und Richtungen fallen weg. Was die KI nicht fand, nennt die Seite.
+- **Ereignisse bei anderen Coins** erscheinen nur mit geprüfter Quelle und nur für Coins der Prognose.
 - **Bilanz:** Ist ein Zeitraum abgelaufen, vergleicht die App beide Spannen mit dem wirklichen Kurs: Lag er darin, und wie weit war die Mitte daneben? Das Ergebnis steht unter „Hat die KI die Prognose besser gemacht?“ und geht bei der
   nächsten Analyse an dieselbe KI zurück. Unter 20 Fällen steht dabei, dass das für ein Urteil nicht reicht.
 
@@ -66,7 +72,7 @@ Beiträge von Telegram gehen nie mit, weil Telegram das untersagt. Konten, Best�
 
 ## Modelle und Kosten
 
-- **Claude:** Listenpreise Stand Dezember 2026: 4 $ je Million Token Eingabe, 20 $ je Million Token Ausgabe, 0,01 $ je Websuche (`ClaudeAnalyst.Cost`). Je Anfrage sind höchstens 8 Suchen und 32.000 Token Ausgabe erlaubt; unterbricht der
+- **Claude:** Listenpreise Stand Dezember 2026: 4 $ je Million Token Eingabe, 20 $ je Million Token Ausgabe, 0,01 $ je Websuche (`ClaudeAnalyst.Cost`). Je Anfrage sind höchstens 12 Suchen und 32.000 Token Ausgabe erlaubt; unterbricht der
   Dienst eine Suche, setzt die App sie bis zu viermal fort. „0,20 bis 1 $“ ist geschätzt, nicht gemessen. Springt ein anderes Modell ein, kann der Betrag abweichen; maßgeblich ist die Abrechnung von Anthropic.
 - **Gemini:** Die Modelle lädt die App mit deinem Schlüssel; „Automatisch“ nimmt `gemini-flash-latest`. Einen Betrag nennt die App nicht, weil Google die Preise nicht maschinenlesbar anbietet und sie von Modell und Schlüssel abhängen. Angezeigt
   werden die verbrauchten Token. Ausgabe höchstens 32.000 Token.

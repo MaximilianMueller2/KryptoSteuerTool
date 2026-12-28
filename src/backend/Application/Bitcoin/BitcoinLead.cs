@@ -98,7 +98,8 @@ public sealed class BitcoinLead
 
             return path;
         }).ToArray();
-        var middle = PriceOutlook.Squeeze(paths, d => 1 - (1 - Width) * Math.Min(1, d / (double)WidthFrom));
+        var calm = PriceOutlook.Calm(logs, now);
+        var middle = PriceOutlook.Squeeze(paths, d => (1 - (1 - Width) * Math.Min(1, d / (double)WidthFrom)) * PriceOutlook.CalmAt(calm, d));
         return new(paths, beta, middle, lead, day);
     }
 

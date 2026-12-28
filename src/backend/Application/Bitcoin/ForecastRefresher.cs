@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using KryptoSteuer.Application.Charting;
+using KryptoSteuer.Application.Market;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace KryptoSteuer.Application.Bitcoin;
@@ -7,7 +8,7 @@ namespace KryptoSteuer.Application.Bitcoin;
 /// <summary>
 /// Prognose ohne Wartezeit: Ist schon einmal gerechnet worden, kommt dieser Stand sofort und der neue entsteht im Hintergrund (<see cref="ForecastView.Refreshing"/>). Nur die allererste Rechnung eines Coins lässt warten.
 /// </summary>
-public sealed class ForecastRefresher(IServiceScopeFactory scopes, BitcoinRefresher bitcoin, ForecastCache cache, TimeProvider clock)
+public sealed class ForecastRefresher(IServiceScopeFactory scopes, BitcoinRefresher bitcoin, MarketRefresher market, ForecastCache cache, TimeProvider clock)
 {
     /// <summary>So lange gilt ein Stand ohne neue Prüfung.</summary>
     private static readonly TimeSpan Age = TimeSpan.FromSeconds(20);
@@ -23,6 +24,13 @@ public sealed class ForecastRefresher(IServiceScopeFactory scopes, BitcoinRefres
     /// <summary><c>null</c>, solange nicht mehr als vier Jahre Kurse vorliegen.</summary>
     /// <exception cref="HttpRequestException">Noch nie gerechnet und keine Quelle erreichbar.</exception>
     public async Task<ForecastView?> GetAsync(ChartCoin coin, CancellationToken cancellationToken)
+    {
+        var view = await LastAsync(coin, cancellationToken);
+        // Beim ersten Start laden die Marktdaten noch: Dann fehlen Kaufzonen, Signale und Einflüsse, und die Seite soll nachfragen.
+        return view is { Buy: null } && coin == ForecastService.Coins[0] && market.Running ? view with { Refreshing = true } : view;
+    }
+
+    private async Task<ForecastView?> LastAsync(ChartCoin coin, CancellationToken cancellationToken)
     {
         var entry = cache.Of(coin.Symbol);
         var last = entry.Last;

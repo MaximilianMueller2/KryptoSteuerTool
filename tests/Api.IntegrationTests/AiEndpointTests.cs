@@ -210,7 +210,7 @@ public sealed class AiEndpointTests : IAsyncLifetime
         first.GetProperty("model").GetString().Should().Be("claude-opus-5-6");
         first.GetProperty("fallbacks").GetString().Should().Be("default");
         first.GetProperty("stream").GetBoolean().Should().BeTrue();
-        first.GetProperty("tools")[0].GetProperty("max_uses").GetInt32().Should().Be(8);
+        first.GetProperty("tools")[0].GetProperty("max_uses").GetInt32().Should().Be(12);
         first.GetProperty("output_config").GetProperty("format").GetProperty("type").GetString().Should().Be("json_schema");
         // Gesendet wird genau, was die App vorher zeigt.
         var shown = await _client.GetFromJsonAsync<JsonElement>("/api/ai/input?provider=claude&posts=false");

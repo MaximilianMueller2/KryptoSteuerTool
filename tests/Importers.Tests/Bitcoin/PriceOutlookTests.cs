@@ -101,4 +101,31 @@ public class PriceOutlookTests
         one.Should().BeEquivalentTo(two, o => o.Excluding(x => x.Corrected));
         one.Corrected!(d => (0.0001 * d, 0.9)).Should().BeEquivalentTo(two.Corrected!(d => (0.0001 * d, 0.9)));
     }
+
+    [Fact]
+    public void Nach_ruhigen_Monaten_werden_lange_Zeitraeume_enger_und_kurze_nicht()
+    {
+        double[] logs = [.. Walk(2000, 0.03).Select(c => Math.Log(c))];
+        for (var i = 1900; i < 2000; i++) logs[i] = logs[i - 1] + (i % 2 == 0 ? 0.01 : -0.01);
+
+        var calm = PriceOutlook.Calm(logs, 1999);
+
+        calm.Should().BeApproximately(Math.Pow(0.01 / 0.03, 1 / 3d), 0.03);
+        PriceOutlook.CalmAt(calm, 30).Should().Be(1);
+        PriceOutlook.CalmAt(calm, 60).Should().BeApproximately((1 + calm) / 2, 1e-9);
+        PriceOutlook.CalmAt(calm, 365).Should().Be(calm);
+    }
+
+    [Fact]
+    public void Kurze_Geschichte_gilt_als_grob_und_jede_Pruefung_nennt_die_uebliche_Abweichung()
+    {
+        var kurz = PriceOutlook.Calculate(Walk(1460 + 700, 0.02), Start)!;
+        var lang = PriceOutlook.Calculate(Walk(1460 + 2000, 0.02), Start)!;
+
+        kurz.Accuracy.Should().Be(new Accuracy(AccuracyGrade.Rough, 1.9));
+        lang.Accuracy!.Grade.Should().Be(AccuracyGrade.Good);
+        // Die Hälfte einer Normalverteilung liegt innerhalb von 0,67 Streuungen.
+        lang.Walk.Horizons.Single(h => h.Days == 90).Typical.Should().BeApproximately(Math.Exp(0.6745 * 0.02 * Math.Sqrt(90)) - 1, 0.05);
+        lang.Walk.Horizons[^1].Typical.Should().BeNull();
+    }
 }

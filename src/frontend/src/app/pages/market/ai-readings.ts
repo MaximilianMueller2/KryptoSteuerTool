@@ -1,7 +1,13 @@
-import { AiAnalysis, AiDirection, AiRange, AiRecord, AiVerdict } from '../../core/api/ai-api';
+import { AiAnalysis, AiDirection, AiRange, AiRecord, AiTopic, AiVerdict } from '../../core/api/ai-api';
 import { formatNumber, formatPercent } from '../../core/charts/scales';
 
 /** Texte der KI in der Prognose. Reine Funktionen. */
+
+/** Name je Thema, das die App nicht messen kann. */
+export const TOPICS: Record<AiTopic, string> = {
+  policy: 'Erwartete Zinsschritte', data: 'Konjunkturdaten gegen Erwartung', liquidity: 'Weltweite Liquidität', budget: 'US-Haushalt & Politik', etf: 'Zu- und Abflüsse der Bitcoin-Fonds',
+  derivatives: 'Terminmarkt & Optionen', regulation: 'Regulierung', geopolitics: 'Geopolitik', companies: 'Unternehmen & Staaten', technology: 'Netzwerk & Miner', systemic: 'Systemische Risiken', sentiment: 'Anlegerstimmung',
+};
 
 export const DIRECTIONS: Record<AiDirection, { name: string; range: string; icon: string }> = {
   up: { name: 'Steigend', range: 'mehr als 10 % höher', icon: 'trending_up' },
