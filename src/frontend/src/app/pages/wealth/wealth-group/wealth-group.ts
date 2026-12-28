@@ -14,6 +14,9 @@ import { classInfo, mergeCoins } from '../wealth-classes';
 const quantityFormat = new Intl.NumberFormat('de-DE', { maximumSignificantDigits: 6 });
 const priceFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumSignificantDigits: 6 });
 
+/** Bis zu so vielen Positionen steht die Liste offen da. */
+const SHORT = 5;
+
 /** Ein Bereich mit seinen Positionen. Eigene Einträge lassen sich ändern, bei Wertpapieren der Kurs. */
 @Component({
   selector: 'ks-wealth-group',
@@ -44,6 +47,14 @@ export class WealthGroup {
   protected readonly main = computed(() => this.rows().filter((r) => !r.minor));
   /** Centbeträge und Positionen ohne bekannte Menge, eingeklappt. */
   protected readonly minor = computed(() => this.rows().filter((r) => r.minor));
+
+  /** Lange Listen sind zugeklappt; die Coins stehen schon oben unter „Dein Bestand heute“. */
+  protected readonly short = computed(() => this.main().length <= SHORT);
+  /** Was sich dahinter verbirgt, auch Unsicheres. */
+  protected readonly count = computed(() => {
+    const [all, doubt] = [this.rows().length, this.rows().filter((r) => r.p.uncertain).length];
+    return `${all} ${all === 1 ? 'Position' : 'Positionen'}${doubt ? `, ${doubt} unsicher` : ''}`;
+  });
 
   /** Die Positionen entstehen mit jedem Kurs neu, das offene Eingabefeld soll stehen bleiben. */
   protected readonly key = (p: WealthPosition): string => `${p.assetId}/${p.accountId}`;

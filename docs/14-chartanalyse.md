@@ -4,7 +4,7 @@ Die App sucht selbst nach Chartmustern, Kerzenmustern, Trends (HH, HL, LH, LL), 
 **Nichts davon geht in die Steuer ein**, und nichts ist eine Anlageempfehlung.
 
 - **Indikatoren** (`/markt/krypto/indikatoren`, ganz oben): Kerzenchart für 21 Coins. Der **Überblick** zeigt die Lage in einem Wort und bis zu vier mögliche Fortsetzungen, die **Details** alle Funde mit einblendbaren Ebenen.
-- **Prognose** (`/markt/krypto/prognose`, Ansicht „Signale“, „Was zeigt der Kerzenchart?“): alle vier Zeitebenen des gewählten Coins auf einen Blick.
+- **Prognose** (`/markt/krypto/prognose`, Ansicht „Kaufen & Verkaufen“, Teil „Signale“, „Was zeigt der Kerzenchart?“): alle vier Zeitebenen des gewählten Coins auf einen Blick.
 - **Die KI in der Prognose** bekommt dieselben Funde samt Trefferquote ([13-ki-analyse.md](13-ki-analyse.md)).
 
 ## Ehrliche Kurzfassung

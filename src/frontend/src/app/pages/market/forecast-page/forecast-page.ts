@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -10,9 +9,10 @@ import { EMPTY, Subscription, expand, switchMap, timer } from 'rxjs';
 import { ForecastApi, ForecastCoin, ForecastView, ModelId } from '../../../core/api/forecast-api';
 import { LastSeen } from '../../../core/live/remembered';
 import { lastValue, rememberValue } from '../../../core/navigation/chosen-value';
-import { PageView, currentView } from '../../../core/navigation/current-view';
+import { PageView, currentParts, currentView, grouped } from '../../../core/navigation/current-view';
 import { NextPage } from '../../../core/navigation/next-page/next-page';
 import { ValuePick } from '../../../core/navigation/value-pick/value-pick';
+import { ViewPart } from '../../../core/navigation/view-part/view-part';
 import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
 import { AiForecast } from '../ai-forecast/ai-forecast';
 import { coinBuy } from '../buy-zones/buy-model';
@@ -41,7 +41,7 @@ const FOLLOW_MS = 1_500;
 /** Prognose: Szenarien nach Elliott, Hoch und Tief des Zyklus, Kursspannen, Boden- und Top-Zonen und Muster, jeweils mit der bisherigen Trefferquote; auf Wunsch prüft und korrigiert eine KI die Spannen. */
 @Component({
   selector: 'ks-forecast-page',
-  imports: [AiForecast, BuyZones, ChartOutlook, ClearSignals, CoinNotes, CycleStages, ForecastFactors, ForecastGlance, ForecastRecord, GrindPhases, LevelChances, LiquidationTargets, MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressBarModule, NewsOutlook, NextPage, NgTemplateOutlet, PriceBoxes, PriceDrivers, PriceOutlook, PriceRanges, RouterLink, ValuePick, ViewTabs, WaveScenarios],
+  imports: [AiForecast, BuyZones, ChartOutlook, ClearSignals, CoinNotes, CycleStages, ForecastFactors, ForecastGlance, ForecastRecord, GrindPhases, LevelChances, LiquidationTargets, MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressBarModule, NewsOutlook, NextPage, PriceBoxes, PriceDrivers, PriceOutlook, PriceRanges, RouterLink, ValuePick, ViewPart, ViewTabs, WaveScenarios],
   templateUrl: './forecast-page.html',
   styleUrl: './forecast-page.scss',
 })
@@ -74,14 +74,19 @@ export class ForecastPage implements OnInit {
     const [v, bitcoin] = [this.view(), this.symbol() === 'BTC'];
     return [
       { id: 'ueberblick', label: 'Überblick' },
-      ...(v?.outlook.cycle || (!v && bitcoin) ? [{ id: 'zyklus', label: 'Zyklus', question: bitcoin ? 'Wann wären Kauf oder Verkauf nach dem Vierjahreszyklus günstig?' : 'Wann wären Kauf oder Verkauf günstig, und was, wenn Bitcoin korrigiert?' }] : []),
-      { id: 'spannen', label: 'Kursspannen', question: 'Wo könnte der Kurs wann stehen, und wie oft stimmte das früher?' },
-      { id: 'signale', label: 'Signale', question: 'Deutet etwas auf einen Boden oder ein Top?' },
-      ...(v?.buy || bitcoin ? [{ id: 'kaufen', label: 'Kaufzonen', question: 'Welche Kurse waren gemessen an der Geschichte selten so günstig?' }] : []),
-      { id: 'gruende', label: 'Einflüsse', question: 'Was schiebt den Kurs?' },
+      ...grouped('Kursspannen', [
+        { id: 'spannen', label: 'Wo könnte der Kurs wann stehen?' },
+        { id: 'gruende', label: 'Einflüsse', question: 'Was schiebt den Kurs?' },
+      ]),
+      ...grouped('Kaufen & Verkaufen', [
+        ...(v?.buy || bitcoin ? [{ id: 'kaufen', label: 'Kaufzonen', question: 'Welche Kurse waren gemessen an der Geschichte selten so günstig?' }] : []),
+        ...(v?.outlook.cycle || (!v && bitcoin) ? [{ id: 'zyklus', label: 'Zyklus', question: bitcoin ? 'Wann wären Kauf oder Verkauf nach dem Vierjahreszyklus günstig?' : 'Wann wären Kauf oder Verkauf günstig, und was, wenn Bitcoin korrigiert?' }] : []),
+        { id: 'signale', label: 'Signale', question: 'Deutet etwas auf einen Boden oder ein Top?' },
+      ]),
     ];
   });
   protected readonly current = currentView(() => this.views());
+  protected readonly parts = currentParts(() => this.views());
   /** Die Analyse der KI steht über allen Ansichten und ist auf Wunsch aufgeklappt. */
   protected readonly aiOpen = signal(false);
   protected readonly loading = signal(true);

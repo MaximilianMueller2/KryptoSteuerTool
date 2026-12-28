@@ -12,7 +12,7 @@
     <div class="now" data-testid="value-now">
       <h2>{{ name() }}</h2>
       @if (live(); as l) { <span class="price">@if (l.price) { <strong>{{ l.price }}</strong> } @if (l.day) { <span>{{ l.day }} <span class="muted small" i18n="@@coin.day">in 24 Std.</span></span> } <ks-live-badge [atUtc]="l.atUtc" [freshMs]="l.fresh" /></span> }
-      <span class="muted small">{{ stand() }}</span>
+      <span class="muted small">{{ stand() }}@if (live()?.gram; as g) {. {{ g }}.}</span>
     </div>
   }
   <ks-value-indicators [kind]="kind" [id]="id()" />

@@ -9,7 +9,7 @@ Der Grundsatz: Ein Zeitraum erscheint nur, wenn dieselbe Rechnung früher verlä
 ## Aufbau
 
 - **Auswahl:** `?wert=`, geteilt mit Marktlage und Indikatoren.
-- **Ansichten** (`?ansicht=`): Überblick (Kacheln, Trichter, alle Werte im Vergleich), Kursspannen, Kaufzonen, Einflüsse, Track Record.
+- **Ansichten** (`?ansicht=`): Überblick (Kacheln, Trichter, alle Werte im Vergleich), Kursspannen (darin aufklappbar Einflüsse und Track Record), Kaufzonen.
 - **Aktienmärkte** stehen als Fonds mit Ausschüttungen in den Daten. Ihr Preis je Anteil sagt nichts, deshalb nennt die Seite Prozente gegenüber heute. Rohstoffe haben einen Preis in Euro je üblicher Einheit.
 - **Hinweis bei Energie, Industriemetallen und Ernten:** Ein Fonds auf den Rohstoff kann deutlich schlechter laufen als sein Preis.
 - Frontend: `pages/outlook` (`outlook-page`, `outlook-chart`, `outlook-moves`, `outlook-compare`, `outlook-record`, `outlook-factors`, Deutungen in `outlook-readings.ts`). Spannen, Kaufzonen und Kacheln teilen sich die Seiten für Coins, Aktien und Rohstoffe (`price-ranges`, `buy-zones` über `BuyModel`, `glance-tiles`).

@@ -77,3 +77,8 @@ eigene Einträge unter Krypto und Wertpapieren als Reihe `manual:<Bereich>`. War
 `GET /api/wealth`, `GET /api/wealth/depot` (Blick durch die Fonds; 204 ohne Wertpapiere), `GET /api/wealth/history` (Wert und Gewinn je Bereich und Tag; 204, solange es nichts gibt), `GET /api/prices/live?symbols=BTC,XRP` (Euro-Kurse, Coins ohne Kurs fehlen), `POST /api/wealth/possessions`, `PUT` und `DELETE /api/wealth/possessions/{id}`, `PUT /api/wealth/quotes/{assetId}`.
 
 Code: `Application/Wealth/WealthBuilder` (reine Funktion), `Api/Wealth/WealthService`, `pages/wealth`.
+
+## Doppelte Listen und falsch gemeldete Produkte
+
+- Listen je Bereich mit mehr als fünf Positionen sind zugeklappt; Wert, Zahl der Positionen und unsichere Stückzahlen stehen in der Kopfzeile.
+- Manche Broker (Scalable) melden jedes Wertpapier als Aktie. `DepotLens.IsStock` lässt deshalb den Namen entscheiden: Coin-Produkte und alles mit UCITS, ETF, ETC, ETP oder ETN zählen nie als Firma.

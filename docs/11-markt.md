@@ -15,7 +15,8 @@ Krypto, Aktien und Rohstoffe, klar getrennt und jeweils mit eigener Marktlage. Z
 ### Bitcoin
 
 - **Lage:** Barometer, die drei stärksten Kennzahlen je Richtung und je Bereich eine Skala von bearish nach bullish. Jeder Bereich zählt gleich viel, egal wie viele Kennzahlen er hat.
-- **Bereiche:** Das Menü darunter wählt einen Bereich (`?ansicht=`), der Punkt davor zeigt seine Lesart; ein Klick auf eine Skala oben führt ebenfalls dorthin.
+- **Bereiche:** Je Bereich steht eine Zeile mit Frage, Skala und Lesart; ein Klick klappt Aussagen und Schaubilder darunter auf (`?ansicht=` öffnet einen direkt).
+- **Unzen:** Edelmetalle werden je Feinunze gehandelt. Die App schreibt „je Unze“ und nennt daneben den Preis je Gramm (`ounceNote`, 31,1034768 g).
 - **Je Bereich:** Karten mit Wert, Lesart und Skala. Das mittlere Drittel der Skala liegt zwischen den Grenzen aus der Tabelle unten, außerhalb geht es im selben Maßstab weiter bis zum Rand (`SignalScale`).
   Namen sind die üblichen englischen Begriffe, Erklärungen deutsch. Ein Klick auf die Karte erklärt sie und sagt, was Bitcoin früher in ähnlicher Lage tat. Schaubilder öffnen sich auf Knopfdruck
   und lassen sich wie bei den Indikatoren filtern und zoomen.

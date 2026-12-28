@@ -1,30 +1,36 @@
 @if (view(); as v) {
   @if (!only()) { <ks-view-tabs [views]="views()" [current]="current()" /> }
-  @switch (current()) {
-    @case ('ueberblick') {
-      @if (everything().length) { <ks-active-signals [records]="everything()" [active]="active()" [kind]="kind()" /> }
-      <ks-glance-cards [groups]="glances()" [views]="topics()" />
-      @if (kind() === 'crypto') { <p class="muted small" i18n="@@val.key">Farbskala: links tief oder schwach, rechts hoch oder überhitzt. Pfeile: Kurs über oder unter der Linie.</p> }
-      @else { <p class="muted small" i18n="@@val.keyFacts">Farbskala: links günstig, schwach oder ängstlich, rechts teuer, überhitzt oder gierig. Pfeile: Kurs über oder unter der Linie.</p> }
-      @if (kind() === 'crypto') {
-        <p class="muted" data-testid="only-bitcoin"><ng-container i18n="@@val.onlyBtc">On-Chain-Daten, Vierjahreszyklus und Liquidationen zeigt die App nur für Bitcoin, weil es sie für andere Coins nicht frei und lang genug gibt.</ng-container>&ngsp;<a routerLink="/markt/krypto/indikatoren" [queryParams]="{ coin: 'BTC', ansicht: 'muster' }" i18n="@@val.patterns">Kerzenmuster gibt es für alle Coins.</a></p>
-      }
-    }
-    @case ('monate') { @if (factors()?.season; as s) { <ks-season-card [season]="s" [name]="v.name" [winter]="factors()!.winter" /> } <ks-monthly-returns [table]="returns()" /> }
-    @case ('bilanz') { <ks-track-record [records]="records()" [active]="v.active" [kind]="kind()" [monthly]="v.monthly" /> @if (facts().length) { <ks-track-record [records]="facts()" [active]="active()" [kind]="kind()" [facts]="true" /> } }
-    @default {
-      @for (c of charts(); track c.id) {
-        <ks-chart-card [heading]="c.heading" [reading]="c.reading" [help]="c.help" [source]="c.source" [attr.data-testid]="'chart-' + c.id">
-          <ks-time-chart [label]="c.heading + ' ' + v.name" [lines]="c.lines" [areas]="c.areas ?? []" [guides]="c.guides ?? []" [start]="c.start ?? v.start" [days]="c.days" [log]="c.log ?? false" [domain]="c.domain ?? null" [height]="300" [format]="c.format" />
-          @if (c.note) { <p class="muted small">{{ c.note }}</p> }
-          @if (c.later) { <ks-later-years [later]="c.later" /> }
-          @if (c.records.length) {
-            <h3 i18n="@@val.record">Half das früher?</h3>
-            <ks-signal-verdicts [records]="c.records" [kind]="kind()" [active]="active()" />
+  @for (p of parts(); track p.id) {
+    <ks-view-part #x [part]="p">
+      @if (x.open()) {
+        @switch (p.id) {
+          @case ('ueberblick') {
+            @if (everything().length) { <ks-active-signals [records]="everything()" [active]="active()" [kind]="kind()" /> }
+            <ks-glance-cards [groups]="glances()" [views]="topics()" />
+            @if (kind() === 'crypto') { <p class="muted small" i18n="@@val.key">Farbskala: links tief oder schwach, rechts hoch oder überhitzt. Pfeile: Kurs über oder unter der Linie.</p> }
+            @else { <p class="muted small" i18n="@@val.keyFacts">Farbskala: links günstig, schwach oder ängstlich, rechts teuer, überhitzt oder gierig. Pfeile: Kurs über oder unter der Linie.</p> }
+            @if (kind() === 'crypto') {
+              <p class="muted" data-testid="only-bitcoin"><ng-container i18n="@@val.onlyBtc">On-Chain-Daten, Vierjahreszyklus und Liquidationen zeigt die App nur für Bitcoin, weil es sie für andere Coins nicht frei und lang genug gibt.</ng-container>&ngsp;<a routerLink="/markt/krypto/indikatoren" [queryParams]="{ coin: 'BTC', ansicht: 'muster' }" i18n="@@val.patterns">Kerzenmuster gibt es für alle Coins.</a></p>
+            }
           }
-        </ks-chart-card>
-      } @empty { @if (!missing()) { <p class="muted" data-testid="too-short" i18n="@@val.short">Dafür reicht die Kursgeschichte noch nicht.</p> } }
-    }
+          @case ('monate') { @if (factors()?.season; as s) { <ks-season-card [season]="s" [name]="v.name" [winter]="factors()!.winter" /> } <ks-monthly-returns [table]="returns()" /> }
+          @case ('bilanz') { <ks-track-record [records]="records()" [active]="v.active" [kind]="kind()" [monthly]="v.monthly" /> @if (facts().length) { <ks-track-record [records]="facts()" [active]="active()" [kind]="kind()" [facts]="true" /> } }
+          @default {
+            @for (c of charts().get(p.id); track c.id) {
+              <ks-chart-card [heading]="c.heading" [reading]="c.reading" [help]="c.help" [source]="c.source" [attr.data-testid]="'chart-' + c.id">
+                <ks-time-chart [label]="c.heading + ' ' + v.name" [lines]="c.lines" [areas]="c.areas ?? []" [guides]="c.guides ?? []" [start]="c.start ?? v.start" [days]="c.days" [log]="c.log ?? false" [domain]="c.domain ?? null" [height]="300" [format]="c.format" />
+                @if (c.note) { <p class="muted small">{{ c.note }}</p> }
+                @if (c.later) { <ks-later-years [later]="c.later" /> }
+                @if (c.records.length) {
+                  <h3 i18n="@@val.record">Half das früher?</h3>
+                  <ks-signal-verdicts [records]="c.records" [kind]="kind()" [active]="active()" />
+                }
+              </ks-chart-card>
+            } @empty { @if (!missing()) { <p class="muted" data-testid="too-short" i18n="@@val.short">Dafür reicht die Kursgeschichte noch nicht.</p> } }
+          }
+        }
+      }
+    </ks-view-part>
   }
   @if (missing() && current() !== 'trend' && current() !== 'momentum') { <p class="muted" role="status" data-testid="factors-missing"><ng-container i18n="@@val.missing">Noch ohne Daten:</ng-container> {{ missing() }}. <ng-container i18n="@@val.missingWhy">Die App lädt die langen Reihen beim ersten Start nach und nach.</ng-container></p> }
 } @else if (failed()) {

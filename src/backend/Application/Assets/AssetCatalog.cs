@@ -29,7 +29,7 @@ public sealed record Asset(string Id, string Name, string Note, AssetClass Class
 /// <summary>Alle Aktienmärkte und Rohstoffe der App. Auswahl und Quellen stehen in docs/11-markt.md.</summary>
 public static class AssetCatalog
 {
-    public const string Points = "Punkte", Ounce = "Feinunze", Barrel = "Fass", Ton = "Tonne", Kilo = "Kilogramm", MegawattHour = "MWh";
+    public const string Points = "Punkte", Ounce = "Unze", Barrel = "Fass", Ton = "Tonne", Kilo = "Kilogramm", MegawattHour = "MWh";
     private const decimal KiloPerPound = 0.45359237m, MegawattHourPerMmbtu = 0.29307107m;
     internal const string Europe = "Europa";
     private const string NorthAmerica = "Nordamerika", Asia = "Asien und Pazifik", Emerging = "Schwellenländer", Global = "Weltweit";

@@ -190,7 +190,7 @@ Unter **Markt** hat jede Klasse (Krypto, Aktien, Rohstoffe) eine Seite „Indika
 
 ### Bitcoin
 
-Bei Aktien und Rohstoffen kommen vier Ansichten dazu:
+Alle Indikatoren sind gleich geordnet: **Überblick**, **Bewertung**, **Trend** und, außer bei anderen Coins als Bitcoin, **Stimmung & Umfeld**. Darin klappst du einzelne Teile auf. Bei Aktien und Rohstoffen gibt es zusätzlich:
 
 - **Valuation & Risk:** Ist der Markt teuer? Bei Aktien Buffett Indicator, CAPE, Equity Risk Premium und Dividend Yield, bei Rohstoffen der Preis nach Abzug der Inflation. Die Balken „Was in den folgenden Jahren kam“ zeigen, wie es nach günstigen und teuren Zeiten weiterging. Für das nächste Jahr sagt die Bewertung fast nichts.
 - **Sentiment:** Wie ängstlich oder gierig sind die Anleger, und worauf setzen große Spekulanten?
@@ -199,7 +199,7 @@ Bei Aktien und Rohstoffen kommen vier Ansichten dazu:
 
 Steht an einem Signal **„hier umgekehrt“**, half es zwar bei den meisten, beim gewählten Wert aber nie. Die meisten dieser Zahlen kommen aus den USA, auch wenn du ein anderes Land gewählt hast; das steht unter dem Schaubild.
 
-Für Bitcoin zeigt die Seite zusätzlich, wo er im Zyklus steht: oben Kurs und Zyklus-Barometer, darunter immer eine Ansicht. Der **Überblick** zeigt alle Indikatoren mit ihrer Lesart nebeneinander, ein Klick führt zum Schaubild. Die übrigen: **Cycle** (Spirale, frühere Zyklen, Monate), **Valuation** (teuer oder günstig?), **Trend**, **Sentiment & Fed**, **Patterns & Structure** (Kerzenchart mit Mustern) und **Liquidations**. Das Menü läuft beim Scrollen oben mit. Alles aktualisiert sich von selbst, solange die Seite offen ist.
+Für Bitcoin zeigt die Seite zusätzlich, wo er im Zyklus steht: oben Kurs und Zyklus-Barometer, darunter dieselben vier Ansichten. Der **Überblick** zeigt alle Indikatoren mit ihrer Lesart nebeneinander, ein Klick führt zum Schaubild. Die Teile zum Aufklappen: **Cycle** (Spirale, frühere Zyklen, Monate), **Valuation** (teuer oder günstig?), **Trend**, **Sentiment & Fed**, **Patterns & Structure** (Kerzenchart mit Mustern) und **Liquidations**. Das Menü läuft beim Scrollen oben mit. Alles aktualisiert sich von selbst, solange die Seite offen ist.
 „Wie lese ich das?“ erklärt jedes Schaubild. In jedem Schaubild kannst du:
 
 - **filtern:** Klick auf einen Namen in der Legende blendet die Linie aus oder wieder ein.
@@ -250,7 +250,7 @@ Der **Aktien-Check** beantwortet zu über 4.000 Aktien fünf Fragen: Wächst es?
 
 Die **Kursprognose für Aktien und Rohstoffe** zeigt, wo der Kurs nach einem Monat bis fünf Jahren am ehesten steht. Unter **Track Record** siehst du, wie oft das früher stimmte. Trafen die Spannen für einen Zeitraum nicht verlässlich, zeigt die App sie nicht und sagt das. **Einflüsse** nennt, was mitgerechnet wird und was geprüft und verworfen wurde. Bei Aktien stehen Prozente statt Preisen, weil der Preis eines Fondsanteils nichts über den Markt sagt. Rechenweg: `docs/21-kursprognose.md`.
 
-Die **Kursprognose für Krypto** hat sechs Ansichten: **Überblick**, **Zyklus** (nur Bitcoin), **Kursspannen**, **Signale**, **Kaufzonen** und **Einflüsse**. Erklärungen klappst du bei Bedarf auf.
+Die **Kursprognose für Krypto** hat drei Ansichten: **Überblick**, **Kursspannen** (samt Einflüssen) und **Kaufen & Verkaufen** (Kaufzonen, Zyklus, Signale). Innerhalb einer Ansicht klappst du die Teile auf, die dich interessieren.
 
 **„Wohin könnte es laufen?“** (Überblick) zeigt mögliche Wege als Pfeile. Der dicke Pfeil ist das **Primärszenario**, gestrichelt sind die anderen. Am Zielkasten stehen Chance und Kursbereich, seine Breite ist der Zeitraum. Oben wechselst du zwischen Wochen, Monaten und Jahren.
 Kreuzt der Kurs die Linie „Hinfällig“, gilt das Primärszenario nicht mehr. „Rückblick“ sagt, wie oft solche Szenarien früher eintraten.

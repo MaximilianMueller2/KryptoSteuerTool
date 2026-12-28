@@ -49,6 +49,12 @@ public static partial class DepotLens
     [GeneratedRegex(@"\b(bonds?|treasury|treasuries|government|govt|corporate|aggregate|overnight|money market|geldmarkt|anleihen?|€str|floating rate)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Bonds();
 
+    [GeneratedRegex(@"\b(ucits|etf|etc|etp|etn)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Wrapper();
+
+    /// <summary>Manche Broker melden jedes Wertpapier als Aktie. Sagt der Name etwas anderes, gilt der Name.</summary>
+    private static bool IsStock(DepotItem p) => p.Kind is AssetClass.Stock && CoinProducts.CoinOf(p.Name) is null && !Wrapper().IsMatch(p.Name);
+
     private readonly record struct FirmKey(string Name, string Country);
     private sealed record Firm(string? Id, string Name, string Country, string Sector);
 
@@ -73,7 +79,7 @@ public static partial class DepotLens
         foreach (var p in positions)
         {
             if (GapOf(p) is { } gap) others.Add(new(p.Name, p.ValueEur, gap));
-            else if (p.Kind is not AssetClass.Stock && FundIndexes.Of(p.Name) is { } match)
+            else if (!IsStock(p) && FundIndexes.Of(p.Name) is { } match)
             {
                 var rows = reports.GetValueOrDefault(match.Fund)?.Holdings.Where(h => h.Weight > 0 && (match.Sector is null || h.Sector == match.Sector)).ToArray() ?? [];
                 if (rows.Length == 0)
@@ -93,7 +99,7 @@ public static partial class DepotLens
 
                 inside.Add((p.Name, parts));
             }
-            else if (p.Kind is AssetClass.Stock || p.Kind is null && Find(p, known.Value) is not null)
+            else if (IsStock(p) || p.Kind is null && Find(p, known.Value) is not null)
             {
                 var (key, firm) = Find(p, known.Value) ?? (new FirmKey(CompanyKey.Of(p.Name), LandOf(p.Isin)), new Firm(null, p.Name, LandOf(p.Isin), Unknown));
                 Put(key, firm, p.Name, p.ValueEur!.Value);
@@ -114,7 +120,7 @@ public static partial class DepotLens
     private static DepotGap? GapOf(DepotItem p) =>
         p.ValueEur is null ? DepotGap.NoPrice
         : p.Kind is AssetClass.Derivative ? DepotGap.Derivative
-        : p.Kind is AssetClass.Stock ? null
+        : IsStock(p) ? null
         : CoinProducts.CoinOf(p.Name) is not null ? DepotGap.Coin
         : Metals().IsMatch(p.Name) && Bars().IsMatch(p.Name) ? DepotGap.Metal
         : Bonds().IsMatch(p.Name) ? DepotGap.Bond : null;

@@ -1,9 +1,10 @@
-<section class="panel" [id]="'bereich-' + group().class" [attr.data-testid]="'group-' + group().class">
-  <header>
+<details class="panel" [id]="'bereich-' + group().class" [open]="short()" [attr.data-testid]="'group-' + group().class">
+  <summary>
     <mat-icon>{{ info().icon }}</mat-icon>
-    <h2 class="grow">{{ info().label }}</h2>
+    <h2 class="grow">{{ info().label }} <span class="muted small">{{ count() }}</span></h2>
     <strong>{{ eur(group().valueEur) }}</strong>
-  </header>
+    <mat-icon class="arrow" aria-hidden="true">expand_more</mat-icon>
+  </summary>
   <ul>@for (r of main(); track r.p.name + r.p.account) { <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: r }" /> }</ul>
   @if (minor().length > 0) {
     <details class="more" data-testid="minor">
@@ -15,7 +16,7 @@
     @case ('Crypto') { <p class="links small"><a routerLink="/cockpit" fragment="bestand" i18n="@@wealth.toHoldings">Wann ist was steuerfrei?</a> <a routerLink="/markt/krypto/indikatoren" [queryParams]="{ ansicht: 'zyklus' }" i18n="@@wealth.toBitcoin">Wo steht Bitcoin im Zyklus?</a></p> }
     @case ('Securities') { <details class="more"><summary i18n="@@wealth.securitiesWhy">Woher kommen die Kurse?</summary><p class="muted small" i18n="@@wealth.securitiesNote">Fonds auf einen Coin folgen dem aktuellen Kurs dieses Coins. Für andere Wertpapiere gibt es keine freie amtliche Kursquelle: Dort gilt der Kurs deines letzten Kaufs oder Verkaufs, über den Stift trägst du den heutigen ein.</p></details> }
   }
-</section>
+</details>
 
 <ng-template #row let-r>
   <li data-testid="position">

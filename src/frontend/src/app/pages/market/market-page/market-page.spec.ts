@@ -22,7 +22,7 @@ describe('MarketPage', () => {
 
   afterEach(() => vi.useRealTimers());
 
-  it('zeigt die Lage, darunter den gewählten Bereich', async () => {
+  it('zeigt die Lage, darunter je Bereich eine Zeile zum Aufklappen', async () => {
     http.expectOne('/api/market/refresh').flush(marketView());
     fixture.detectChanges();
 
@@ -30,9 +30,12 @@ describe('MarketPage', () => {
     expect(element().querySelector('.drivers')?.textContent?.replace(/\s+/g, ' ')).toMatch(/Hilft: MVRV.*Bremst: VIX/);
     expect(element().querySelector('[data-testid="area-valuation"]')?.textContent).toContain('eher bullish');
     expect(element().querySelector('[data-testid="area-economy"]')).toBeNull();
-    const shown = () => [...element().querySelectorAll('.area h2')].map((h) => h.textContent?.replace(/\s+/g, ' ').trim());
-    expect([...element().querySelectorAll('ks-view-tabs a')].map((a) => a.textContent)).toEqual(['Bewertung und Zyklus', 'Wirtschaft', 'Aktienmarkt']);
-    expect(shown()).toEqual(['Bewertung und Zyklus eher bullish']);
+    const shown = () => [...element().querySelectorAll('.area')].map((h) => h.id);
+    expect([...element().querySelectorAll('.part .name')].map((a) => a.textContent)).toEqual(['Bewertung und Zyklus', 'Wirtschaft', 'Aktienmarkt']);
+    expect(shown()).toEqual([]);
+    element().querySelector<HTMLButtonElement>('[data-testid="part-valuation"]')!.click();
+    fixture.detectChanges();
+    expect(shown()).toEqual(['valuation']);
 
     expect(element().querySelector('ks-market-chart')).toBeNull();
     element().querySelector<HTMLButtonElement>('[data-testid="charts-valuation"]')!.click();
@@ -40,7 +43,7 @@ describe('MarketPage', () => {
     expect(element().querySelector('ks-market-chart h3')?.textContent).toBe('MVRV Ratio');
 
     await showView(fixture, 'economy');
-    expect(shown()).toEqual(['Wirtschaft']);
+    expect(shown()).toEqual(['valuation', 'economy']);
     expect(element().querySelector('[data-testid="signal-debt"]')?.textContent).toContain('zur Einordnung');
 
   });
@@ -80,6 +83,8 @@ describe('MarketPage', () => {
 
   it('sagt dazu, wenn die Geschichte der üblichen Lesart widerspricht', () => {
     http.expectOne('/api/market/refresh').flush(marketView({ signals: [signalOf({ evidence: { days: 90, upShare: 0.4, usualShare: 0.6, episodes: 7, stable: true } })] }));
+    fixture.detectChanges();
+    element().querySelector<HTMLButtonElement>('.part button')!.click();
     fixture.detectChanges();
     expect(element().querySelector('.against')).not.toBeNull();
   });

@@ -23,6 +23,15 @@ public class DepotLensTests
     private static DepotItem Item(string name, decimal? value, AssetClass kind = AssetClass.Etf, string? isin = null) => new(name, isin, kind, value);
     private static DepotView View(params DepotItem[] items) => DepotLens.Look(items, Reports)!;
 
+    [Fact]
+    public void Haelt_ein_Produkt_nicht_fuer_eine_Firma_nur_weil_der_Broker_es_Aktie_nennt()
+    {
+        var view = View(Item("CoinShares Physical XRP", 600, AssetClass.Stock, "GB00BLD4ZN31"), Item("iShares Core DAX UCITS ETF", 100, AssetClass.Stock, "DE0005933931"), Item("Apple", 50, AssetClass.Stock, "US0378331005"));
+
+        view.Firms.Select(f => f.Name).Should().Equal("Apple");
+        view.Others.Select(o => (o.Name, o.Why)).Should().Equal(("CoinShares Physical XRP", DepotGap.Coin), ("iShares Core DAX UCITS ETF", DepotGap.NoFile));
+    }
+
     [Theory]
     [InlineData("iShares Core MSCI World UCITS ETF USD (Acc)", "urth", true)]
     [InlineData("MSCI World USD (Dist)", "urth", true)]

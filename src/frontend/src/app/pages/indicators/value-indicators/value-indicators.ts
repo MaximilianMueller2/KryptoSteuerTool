@@ -5,7 +5,8 @@ import { RouterLink } from '@angular/router';
 import { ReturnTable } from '../../../core/api/market-api';
 import { TimeChart } from '../../../core/charts/time-chart/time-chart';
 import type { ClassId } from '../../../core/navigation/areas';
-import { currentView } from '../../../core/navigation/current-view';
+import { ShownPart, currentParts, currentView, partsOf } from '../../../core/navigation/current-view';
+import { ViewPart } from '../../../core/navigation/view-part/view-part';
 import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
 import { ChartCard } from '../../bitcoin/chart-card/chart-card';
 import { MonthlyReturns } from '../../bitcoin/monthly-returns/monthly-returns';
@@ -24,7 +25,7 @@ import { valueState } from '../value-state';
 /** Alle Indikatoren eines Coins, Aktienmarkts oder Rohstoffs mit dem Zeugnis ihrer Signale. Bewertung, Stimmung und Umfeld gibt es nur für Aktien und Rohstoffe. */
 @Component({
   selector: 'ks-value-indicators',
-  imports: [ActiveSignals, ChartCard, GlanceCards, LaterYears, MatButtonModule, MatIconModule, MonthlyReturns, RouterLink, SeasonCard, SignalVerdicts, TimeChart, TrackRecord, ViewTabs],
+  imports: [ActiveSignals, ChartCard, GlanceCards, LaterYears, MatButtonModule, MatIconModule, MonthlyReturns, RouterLink, SeasonCard, SignalVerdicts, TimeChart, TrackRecord, ViewPart, ViewTabs],
   templateUrl: './value-indicators.html',
   styleUrl: './value-indicators.scss',
 })
@@ -46,12 +47,17 @@ export class ValueIndicators {
   protected readonly active = computed(() => [...(this.view()?.active ?? []), ...(this.factors()?.active ?? [])]);
   protected readonly missing = computed(() => missingNames(this.factors()));
   protected readonly views = computed(() => viewsOf(this.view()?.monthly ?? false, this.kind()));
-  protected readonly topics = computed(() => this.views().slice(1));
-  private readonly chosen = currentView(() => this.views());
-  protected readonly current = computed(() => this.only() ?? this.chosen());
+  protected readonly topics = computed(() => partsOf(this.views()).slice(1));
+  protected readonly current = currentView(() => this.views());
+  private readonly chosen = currentParts(() => this.views());
+  protected readonly parts = computed<ShownPart[]>(() => (this.only() ? [{ id: this.only()!, label: '', framed: false, open: true, target: false }] : this.chosen()));
   protected readonly glances = computed(() => valueGlances(this.view()!, this.everything(), this.factors()));
   /** Die Bewertung über Jahre steht vor den Kennzahlen aus dem Kurs. */
   private readonly all = computed(() => [...factorCharts(this.factors()), ...chartsOf(this.view()!)]);
-  protected readonly charts = computed(() => this.all().filter((c) => c.view === this.current()).map((c) => ({ ...c, records: this.everything().filter((r) => c.signals.includes(r.indicator)) })));
+  /** Schaubilder je Teil der Ansicht. */
+  protected readonly charts = computed(() => {
+    const all = this.all().map((c) => ({ ...c, records: this.everything().filter((r) => c.signals.includes(r.indicator)) }));
+    return new Map(this.parts().map((p) => [p.id, all.filter((c) => c.view === p.id)]));
+  });
   protected readonly returns = computed<ReturnTable>(() => ({ id: this.view()!.id, name: this.view()!.name, provider: '', website: '', months: this.view()!.months }));
 }

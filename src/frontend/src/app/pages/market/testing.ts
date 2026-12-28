@@ -43,7 +43,7 @@ export const worldsOf = (): MarketWorld[] => [
   },
   {
     id: 'commodities', score: -0.4, signals: [], missing: [], drivers: [driverOf({ id: 'money', name: 'Dollar und Zinsen', missing: ['Dollar', 'Realzins'] })], index: euroAsset({ id: 'goods', name: 'Rohstoffe gesamt', group: null, month: -1.2 }),
-    assets: [euroAsset({ unit: 'Feinunze' }), euroAsset({ id: 'copper', name: 'Kupfer', group: 'Industriemetalle', month: null, monthly: true, day: '2026-11-01', price: 11304.4, unit: 'Tonne' })],
+    assets: [euroAsset({ unit: 'Unze' }), euroAsset({ id: 'copper', name: 'Kupfer', group: 'Industriemetalle', month: null, monthly: true, day: '2026-11-01', price: 11304.4, unit: 'Tonne' })],
   },
 ];
 
