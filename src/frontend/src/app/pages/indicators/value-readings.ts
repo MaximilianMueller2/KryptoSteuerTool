@@ -17,6 +17,7 @@ export const viewsOf = (monthly: boolean, kind: ClassId = 'crypto'): PageView[] 
   ...grouped('Trend', [
     { id: 'trend', label: 'Trend', question: 'Zeigt die Richtung nach oben oder unten?' },
     ...(monthly ? [] : [{ id: 'momentum', label: 'Momentum', question: 'Wie viel Schwung steckt gerade darin, und ist er übertrieben?' }]),
+    ...(kind === 'crypto' ? [] : [{ id: 'muster', label: 'Patterns & Structure', question: 'Welche Muster erkennt die App gerade in den Kerzen, und half das früher?' }]),
     { id: 'monate', label: kind === 'crypto' ? 'Monthly Returns' : 'Seasonality', question: 'Welche Monate liefen früher gut?' },
   ]),
   ...grouped('Stimmung & Umfeld', kind === 'crypto' ? [] : [

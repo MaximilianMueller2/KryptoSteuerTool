@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Kerzenchart für Aktien und Rohstoffe:** Trends, Muster, Support, Resistance und mögliche Böden und Hochs für 7 Aktienmärkte, 7 Rohstoffe und viele US-Aktien, unter Indikatoren, Kursprognose und Aktien-Check. Gezählt wird nur, was zu Börsenzeiten geschah. Eigene Rückrechnung: Kein Muster hatte bisher einen belegten Vorteil, das steht dabei. Neu: `GET /api/charts/asset/{Klasse}/{id}`.
+- **Behoben:** An US-Feiertagen zeigte die App bei Aktien an, die Börse sei offen.
 - **Aktien-Check, was als Nächstes kommt:** Zu jeder Aktie mit genug Kursen steht, wo der Kurs in 7, 14, 30 und 60 Tagen liegen könnte, samt früherer Trefferquote. Ob er steigt oder fällt, sagt die Spanne ausdrücklich nicht.
 - **Quartalszahlen und Käufe der Führung:** voraussichtlicher nächster Termin, Kursbewegung an früheren Terminen und wer aus der Führung zuletzt selbst gekauft hat. Quelle ist die US-Börsenaufsicht, dafür braucht die App deine E-Mail-Adresse. Bisher nur mit nachgestellten Antworten geprüft.
 - **Behoben:** Ein Aktiensplit an einem Tag mit starkem Kursanstieg zählte im Aktien-Check als Absturz.

@@ -1,5 +1,5 @@
 import { el, setup, text } from '../../../testing';
-import { patternOf, studyOf, summaryOf, zoneOf } from '../testing';
+import { assetCharts, patternOf, studyOf, summaryOf, zoneOf } from '../testing';
 import { ChartOutlook } from './chart-outlook';
 
 describe('ChartOutlook', () => {
@@ -40,5 +40,31 @@ describe('ChartOutlook', () => {
     http.expectOne('/api/charts/BTC').flush(null, { status: 502, statusText: 'Bad Gateway' });
     await fixture.whenStable();
     expect(el(fixture, 'chart-failed')).not.toBeNull();
+  });
+
+  it('nennt bei Rohstoffen fehlende Zeitebenen und Preise in Euro', async () => {
+    const { http, create } = setup(ChartOutlook);
+    const fixture = create();
+    fixture.componentRef.setInput('kind', 'commodities');
+    fixture.componentRef.setInput('symbol', 'gold');
+    fixture.detectChanges();
+    http.expectOne('/api/charts/study/commodities').flush(studyOf([]));
+    http.expectOne('/api/charts/asset/commodities/gold').flush(assetCharts());
+    await fixture.whenStable();
+    expect(text(fixture, 'missing')).toContain('1 Woche gibt es erst 38 von 150');
+    expect(text(fixture, 'turn-row')).toMatch(/101.€/);
+  });
+
+  it('erklärt, warum ein Markt keinen Kerzenchart hat', async () => {
+    const { http, create } = setup(ChartOutlook);
+    const fixture = create();
+    fixture.componentRef.setInput('kind', 'stocks');
+    fixture.componentRef.setInput('symbol', 'dax');
+    fixture.detectChanges();
+    http.expectOne('/api/charts/study/stocks').flush(studyOf([]));
+    http.expectOne('/api/charts/asset/stocks/dax').flush(assetCharts({ frames: [], missing: [], gap: 'NoContract' }));
+    await fixture.whenStable();
+    expect(text(fixture, 'chart-gap')).toContain('nur Schlusskurse');
+    expect(el(fixture, 'turn-row')).toBeNull();
   });
 });

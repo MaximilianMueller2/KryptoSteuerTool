@@ -1,6 +1,8 @@
 <section class="panel">
   <h2 i18n="@@co.title">Was zeigt der Kerzenchart?</h2>
-  @if (list()) {
+  @if (gap(); as g) { <p data-testid="chart-gap">{{ g }}</p> }
+  @else if (list()?.length === 0) { <ul class="missing">@for (m of missing(); track m) { <li>{{ m }}</li> }</ul> }
+  @else if (list()) {
     <p class="reading" data-testid="turn-summary">{{ summary() }}</p>
     <ul class="frames">
       @for (f of frames(); track f.id) {
@@ -13,6 +15,8 @@
         </li>
       }
     </ul>
+
+    @if (missing().length) { <ul class="missing muted small" data-testid="missing">@for (m of missing(); track m) { <li>{{ m }}</li> }</ul> }
 
     <h3 class="patterns-title" i18n="@@co.patterns">Muster, die gerade laufen</h3>
     @if (patterns().length === 0) { <p i18n="@@co.none">Gerade ist auf keiner Zeitebene ein Muster unterwegs.</p> }
@@ -35,7 +39,7 @@
       }
     </ul>
     @if (shown().length < patterns().length) { <button matButton type="button" (click)="all.set(true)" data-testid="patterns-all"><ng-container i18n="@@co.all">Alle Muster zeigen</ng-container>&ngsp;({{ patterns().length }})</button> }
-    <a routerLink="/markt/krypto/indikatoren" [queryParams]="{ ansicht: 'muster' }" class="to-chart"><ng-container i18n="@@co.open">Im Kerzenchart ansehen</ng-container></a>
+    <a [routerLink]="path()" [queryParams]="{ ansicht: 'muster' }" class="to-chart"><ng-container i18n="@@co.open">Im Kerzenchart ansehen</ng-container></a>
     <details class="more">
       <summary i18n="@@btc.howTo">Wie lese ich das?</summary>
       <p i18n="@@co.signs">Gezählt werden sechs Anzeichen, zum Beispiel lange Dochte, eine Volumenspitze oder ein Kurs, an dem es schon oft drehte. Ab vier spricht die App von einer Zone.</p>
@@ -43,7 +47,7 @@
       <p i18n="@@co.effect">Die Kursspannen verschiebt das nicht: In der Rückrechnung ließ sich für fast kein Muster ein Vorteil gegenüber dem Zufall belegen. Sie helfen eher, sinnvolle Kurse für Ziel und Stopp zu finden.</p>
     </details>
   } @else if (failed()) {
-    <p i18n="@@co.failed" data-testid="chart-failed">Die Kerzen von Binance sind gerade nicht erreichbar. Die übrige Prognose ist davon nicht betroffen.</p>
+    <p data-testid="chart-failed"><ng-container i18n="@@co.failedFrom">Die Kerzen sind gerade nicht erreichbar. Die übrige Prognose ist davon nicht betroffen. Quelle:</ng-container> {{ source() }}</p>
   } @else {
     <p class="muted" role="status" i18n="@@co.loading">Der Chart wird ausgewertet …</p>
   }

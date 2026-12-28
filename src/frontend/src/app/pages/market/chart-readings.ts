@@ -1,5 +1,5 @@
-import { ChartPattern, ChartStudy, ChartSummary, PatternId, PatternState, StudyRow, TimeframeId, Trend, TrendState, TurnSign, TurnZone, Verdict } from '../../core/api/chart-api';
-import { formatNumber, formatPrice } from '../../core/charts/scales';
+import { AssetChart, ChartKind, ChartPattern, ChartStudy, ChartSummary, ChartView, MissingFrame, PatternId, PatternState, StudyRow, TimeframeId, Trend, TrendState, TurnSign, TurnZone, Verdict } from '../../core/api/chart-api';
+import { PriceUnit, formatNumber, priceIn } from '../../core/charts/scales';
 
 /** Namen und Deutungen der Chartanalyse. Reine Funktionen. */
 
@@ -75,7 +75,8 @@ export const TRENDS: Record<TrendState, { name: string; icon: string; about: str
   Mixed: { name: 'Kein Trend', icon: 'trending_flat', about: 'Hochs und Tiefs ohne klare Folge' },
 };
 
-export function trendReading(t: Trend): string {
+export function trendReading(t: Trend, unit: PriceUnit = 'usd'): string {
+  const formatPrice = priceIn(unit);
   if (t.breakAt === null) return 'Hochs und Tiefs folgen gerade keiner klaren Richtung.';
   const up = t.state === 'Up';
   const base = up ? 'Hochs und Tiefs steigen (Higher Highs, Higher Lows).' : 'Hochs und Tiefs fallen (Lower Highs, Lower Lows).';
@@ -111,7 +112,8 @@ const TURNS: PatternId[] = ['BullishBat', 'BearishBat', 'BullishAbcd', 'BearishA
 export const isOpen = (p: ChartPattern): boolean => p.state === 'Forming' || p.state === 'Active';
 
 /** Was als Nächstes zählt, in einem Satz. */
-export function patternReading(p: ChartPattern): string {
+export function patternReading(p: ChartPattern, unit: PriceUnit = 'usd'): string {
+  const formatPrice = priceIn(unit);
   const price = formatPrice(p.trigger);
   if (p.state === 'Forming') {
     if (p.up === null) return `Noch offen. Ein Schlusskurs außerhalb der Linien bestätigt das Muster.`;
@@ -124,7 +126,8 @@ export function patternReading(p: ChartPattern): string {
     Stopped: `Der Kurs lief in die Gegenrichtung, das Muster ist gescheitert.`, Expired: 'Weder Ziel noch Stopp wurden in der üblichen Zeit erreicht.' }[p.state];
 }
 
-export function zoneReading(z: TurnZone): string {
+export function zoneReading(z: TurnZone, unit: PriceUnit = 'usd'): string {
+  const formatPrice = priceIn(unit);
   const range = `${formatPrice(z.low)} bis ${formatPrice(z.high)}`;
   if (z.broken !== null) return `${range}: gebrochen`;
   return `${range}: ${z.confirmed === null ? 'noch nicht bestätigt' : 'bestätigt'}`;
@@ -146,4 +149,23 @@ export function zoneRecord(study: ChartStudy | null, timeframe: TimeframeId, isT
   if (!z || z.zones < 30) return 'Zu wenige frühere Zonen für eine Trefferquote.';
   return `Von ${formatNumber(z.zones)} früheren ${isTop ? 'Top-Zonen' : 'Bodenzonen'} hielten ${formatNumber(z.held * 100)}\u00a0% mindestens 60 Kerzen, an beliebigen Stellen waren es ${formatNumber(z.usualHeld * 100)}\u00a0%. `
     + `${z.caught} von ${z.turns} großen ${isTop ? 'Hochs' : 'Tiefs'} lagen in einer solchen Zone.`;
+}
+
+/** Stelle der letzten fertigen Kerze; eine laufende ist noch nicht ausgewertet. */
+export const lastClosed = (v: ChartView): number => v.candles.close.length - (v.running ? 2 : 1);
+
+/** Welche Werte die Rückrechnung einer Klasse umfasst. */
+export const STUDIED: Record<ChartKind, (count: number) => string> = {
+  coins: (n) => `${n} großen Coins`, stocks: (n) => `${n} Aktienmärkten`, commodities: (n) => `${n} Rohstoffen`, equities: (n) => `${n} großen US-Aktien`,
+};
+
+/** „Für Kerzen zu 1 Woche gibt es erst 38 von 150 nötigen Kerzen.“ */
+export const missingReading = (m: MissingFrame): string => `Für Kerzen zu ${timeframeName(m.timeframe)} gibt es erst ${m.candles} von ${m.needed} nötigen Kerzen.`;
+
+/** Warum es keinen Kerzenchart gibt. */
+export function gapReading(chart: Pick<AssetChart, 'gap' | 'candles' | 'needed'>, kind: ChartKind, timeframe: TimeframeId): string {
+  if (chart.gap === 'TooFew') return `${missingReading({ timeframe, candles: chart.candles, needed: chart.needed })} Der Kontrakt wird noch nicht lange genug gehandelt.`;
+  if (chart.gap === 'Mismatch') return 'Der Kontrakt mit diesem Kürzel passt nicht zum Kurs der Aktie. Die App zeigt lieber keinen Chart als einen falschen.';
+  const what = { coins: 'diesen Coin', stocks: 'diesen Markt', commodities: 'diesen Rohstoff', equities: 'diese Aktie' }[kind];
+  return `Einen Kerzenchart gibt es hier nicht: Frei zugänglich sind nur Schlusskurse. Eröffnung, Hoch und Tief kennt die App nur aus Terminkontrakten bei OKX, und dort gibt es keinen auf ${what}.`;
 }

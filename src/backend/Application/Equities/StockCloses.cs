@@ -1,8 +1,9 @@
 using KryptoSteuer.Application.Bitcoin;
+using KryptoSteuer.Application.Charting;
 
 namespace KryptoSteuer.Application.Equities;
 
-/// <summary>Bereinigt Schlusskurse einer Aktie um Aktiensplits. Reine Funktion.</summary>
+/// <summary>Bereinigt Schlusskurse und Kerzen einer Aktie um Aktiensplits. Reine Funktion.</summary>
 public static class StockCloses
 {
     private static readonly decimal[] Ratios = [2, 3, 4, 5, 6, 8, 10, 15, 20, 25, 50];
@@ -17,25 +18,41 @@ public static class StockCloses
     /// <returns>Bereinigte Kurse und der Tag des letzten Splits.</returns>
     public static (IReadOnlyList<SeriesPoint> Closes, DateOnly? Split) Unsplit(IReadOnlyList<SeriesPoint> closes)
     {
-        var (clean, factor, last) = (closes.ToArray(), 1m, (DateOnly?)null);
-        for (var i = clean.Length - 2; i >= 0; i--)
+        var (first, factors) = Factors(closes.Count, i => (closes[i].Value, closes[i + 1].Value));
+        var split = Array.FindLastIndex(factors, f => f != 1);
+        return ([.. closes.Skip(first).Select((c, i) => c with { Value = c.Value / factors[first + i] })], split < 0 ? null : closes[split + 1].Day);
+    }
+
+    /// <summary>Dasselbe für ganze Kerzen: Kurse durch das Verhältnis, Stückzahl mal das Verhältnis. Verglichen wird der Schluss mit der nächsten Eröffnung.</summary>
+    public static IReadOnlyList<Candle> Unsplit(IReadOnlyList<Candle> candles)
+    {
+        var (first, factors) = Factors(candles.Count, i => ((decimal)candles[i].Close, (decimal)candles[i + 1].Open));
+        return [.. candles.Skip(first).Select((c, i) =>
         {
-            if (closes[i].Value > 0 && closes[i + 1].Value > 0)
+            var f = (double)factors[first + i];
+            return f == 1 ? c : new Candle(c.At, c.Open / f, c.High / f, c.Low / f, c.Close / f, c.Volume * f);
+        })];
+    }
+
+    /// <param name="step">Kurs an einer Stelle und der nächste danach.</param>
+    /// <returns>Erste brauchbare Stelle und das Verhältnis, durch das jeder Kurs zu teilen ist.</returns>
+    private static (int First, decimal[] Factors) Factors(int count, Func<int, (decimal Before, decimal After)> step)
+    {
+        var (factors, factor) = (Enumerable.Repeat(1m, count).ToArray(), 1m);
+        for (var i = count - 2; i >= 0; i--)
+        {
+            if (step(i) is { Before: > 0, After: > 0 } s)
             {
-                var ratio = closes[i].Value / closes[i + 1].Value;
+                var ratio = s.Before / s.After;
                 var jump = Math.Max(ratio, 1 / ratio);
                 var by = Ratios.MinBy(r => Math.Abs(jump / r - 1));
-                if (Math.Abs(jump / by - 1) < Slack(by))
-                {
-                    factor *= ratio >= 1 ? by : 1 / by;
-                    last ??= closes[i + 1].Day;
-                }
-                else if (jump > Broken) return (clean[(i + 1)..], last);
+                if (Math.Abs(jump / by - 1) < Slack(by)) factor *= ratio >= 1 ? by : 1 / by;
+                else if (jump > Broken) return (i + 1, factors);
             }
 
-            clean[i] = closes[i] with { Value = closes[i].Value / factor };
+            factors[i] = factor;
         }
 
-        return (clean, last);
+        return (0, factors);
     }
 }

@@ -27,9 +27,6 @@ public sealed class EquityService(
     private const int Shown = 24;
     private static readonly TimeSpan NumbersAge = TimeSpan.FromHours(24), ClosesAge = TimeSpan.FromHours(12), EventsAge = TimeSpan.FromHours(12), RetryAfter = TimeSpan.FromMinutes(10), Patience = TimeSpan.FromSeconds(3);
 
-    /// <summary>So weit darf der Kontrakt vom Tageskurs der Fondsdatei abweichen; sonst meint das Kürzel dort etwas anderes.</summary>
-    private const decimal SameStock = 0.06m;
-
     public async Task<EquityList> ListAsync(string? query, CancellationToken cancellationToken)
     {
         var all = await AllAsync(cancellationToken);
@@ -37,9 +34,11 @@ public sealed class EquityService(
         return new([.. EquityDirectory.Search(all, query, Shown).Select(e => CardOf(e, rate))], all.Count, await sec.StatusAsync(cancellationToken));
     }
 
+    public async Task<EquityRef?> FindAsync(string id, CancellationToken cancellationToken) => (await AllAsync(cancellationToken)).FirstOrDefault(e => e.Id == id);
+
     public async Task<EquitySheet?> GetAsync(string id, CancellationToken cancellationToken)
     {
-        if ((await AllAsync(cancellationToken)).FirstOrDefault(e => e.Id == id) is not { } equity) return null;
+        if (await FindAsync(id, cancellationToken) is not { } equity) return null;
         var status = await sec.StatusAsync(cancellationToken);
         SecDirectory? directory = null;
         var unreachable = false;
@@ -54,8 +53,7 @@ public sealed class EquityService(
             }
 
         var cik = directory?.Find(equity.Ticker, equity.FullName, equity.American);
-        // „BRK B“ heißt an der Börse für Kontrakte „BRKB“.
-        var symbol = new string([.. equity.Ticker.Where(char.IsLetterOrDigit)]);
+        var symbol = StockContracts.SymbolOf(equity);
         var (numbersKey, eventsKey, closesKey) = ($"sec:{cik}", $"sec-events:{cik}", $"okx:{symbol}");
         var numbers = cik is null ? null : Start(numbersKey, NumbersAge, async (sp, token) => JsonSerializer.Serialize(await sp.GetRequiredService<ISecSource>().NumbersAsync(cik.Value, token)), await store.LoadAsync(numbersKey, cancellationToken));
         var before = cik is null ? null : await store.LoadAsync(eventsKey, cancellationToken);
@@ -107,8 +105,7 @@ public sealed class EquityService(
     private static T? Read<T>((DateTimeOffset AtUtc, string Json)? document) => document is { } d ? JsonSerializer.Deserialize<T>(d.Json) : default;
 
     /// <summary>Vergleicht den Kontrakt mit dem Tageskurs der Fondsdatei, bevor er zählt.</summary>
-    private static IReadOnlyList<SeriesPoint> Checked(IReadOnlyList<SeriesPoint> points, EquityRef equity) =>
-        equity.PriceUsd is > 0 and var price && points.LastOrDefault(p => p.Day <= equity.Day && p.Day >= equity.Day.AddDays(-4)) is { Value: > 0 } same && Math.Abs(same.Value / price - 1) <= SameStock ? points : [];
+    private static IReadOnlyList<SeriesPoint> Checked(IReadOnlyList<SeriesPoint> points, EquityRef equity) => StockContracts.Fits(points, equity) ? points : [];
 
     private async Task<IReadOnlyList<EquityRef>> AllAsync(CancellationToken cancellationToken)
     {

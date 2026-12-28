@@ -37,6 +37,7 @@
                 </section>
               }
             }
+            @case ('chart') { <ks-chart-outlook [kind]="kind" [symbol]="v.id" /> }
             @case ('gruende') { <ks-outlook-factors [view]="v" [kind]="kind" /> }
             @case ('bilanz') { <ks-outlook-record [view]="v" [kind]="kind" /> }
           }

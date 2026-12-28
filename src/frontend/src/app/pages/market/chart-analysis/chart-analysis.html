@@ -1,24 +1,26 @@
 <section class="panel">
   <h2>Chart Patterns &amp; Market Structure</h2>
 
-  <div class="controls">
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+  @if (!none()) { <div class="controls">
+    @if (!value()) { <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-label>Coin</mat-label>
       <mat-select [value]="symbol()" (valueChange)="pickCoin($event)" data-testid="chart-coin">
         @for (c of coins(); track c.symbol) { <mat-option [value]="c.symbol">{{ c.name }}&ngsp;<span class="muted">{{ c.symbol }}</span></mat-option> }
       </mat-select>
-    </mat-form-field>
+    </mat-form-field> }
     <mat-button-toggle-group [value]="timeframe()" (change)="pickTimeframe($event.value)" hideSingleSelectionIndicator aria-label="Dauer einer Kerze" i18n-aria-label="@@ca.timeframe">
       @for (t of timeframes; track t.id) { <mat-button-toggle [value]="t.id" [attr.data-testid]="'tf-' + t.id" [attr.aria-label]="t.long">{{ t.name }}</mat-button-toggle> }
     </mat-button-toggle-group>
     <mat-button-toggle-group class="mode" [value]="details()" (change)="details.set($event.value)" hideSingleSelectionIndicator aria-label="Ansicht" i18n-aria-label="@@ct.mode">
       <mat-button-toggle [value]="false" i18n="@@ct.overview">Überblick</mat-button-toggle><mat-button-toggle [value]="true" data-testid="details" i18n="@@ct.details">Details</mat-button-toggle>
     </mat-button-toggle-group>
-  </div>
+  </div> }
   @if (loading()) { <mat-progress-bar mode="indeterminate" aria-label="Kerzen werden geladen" i18n-aria-label="@@ca.loading" /> }
   @if (failed()) {
-    <div class="banner error" role="alert"><mat-icon>cloud_off</mat-icon><span class="grow" i18n="@@ca.failed">Die Kerzen von Binance sind gerade nicht erreichbar.</span><button matButton (click)="load()" i18n="@@app.retry">Erneut versuchen</button></div>
+    <div class="banner error" role="alert"><mat-icon>cloud_off</mat-icon><span class="grow"><ng-container i18n="@@ca.failedFrom">Diese Quelle ist gerade nicht erreichbar:</ng-container> {{ origin().name }}</span><button matButton (click)="load()" i18n="@@app.retry">Erneut versuchen</button></div>
   }
+
+  @if (gap(); as g) { <p class="gap" data-testid="chart-gap"><mat-icon aria-hidden="true">candlestick_chart</mat-icon><span>{{ g }}</span></p> }
 
   @if (view(); as v) {
     <div class="glance" data-testid="glance">
@@ -42,12 +44,12 @@
     @if (!details()) {
       @if (theories().length) {
         <h3 i18n="@@ct.title">Was könnte passieren?</h3>
-        <ks-theory-list [theories]="theories()" [price]="v.price" [(selected)]="picked" />
+        <ks-theory-list [theories]="theories()" [price]="v.price" [unit]="v.unit" [(selected)]="picked" />
       } @else { <p class="muted" i18n="@@ct.none">Auf dieser Zeitebene gibt es gerade keinen Anhaltspunkt.</p> }
       <p class="muted small" i18n="@@ct.note">Das sind Möglichkeiten, keine Vorhersagen: Muster gingen früher selten öfter auf als der Zufall. Keine Handelsempfehlung.</p>
     } @else {
-      <ks-chart-details [view]="v" [study]="study()" [(selected)]="selected" />
+      <ks-chart-details [view]="v" [study]="study()" [kind]="kind()" [(selected)]="selected" />
     }
   }
-  <p class="source muted small"><ng-container i18n="@@btc.source">Quelle:</ng-container>&ngsp;<a href="https://www.binance.com/" target="_blank" rel="noopener noreferrer">Binance</a>,&ngsp;<ng-container i18n="@@ca.usdt">Kurse in USDT, das hier als US-Dollar gilt.</ng-container></p>
+  @if (view()) { <p class="source muted small"><ng-container i18n="@@btc.source">Quelle:</ng-container>&ngsp;<a [href]="origin().url" target="_blank" rel="noopener noreferrer">{{ origin().name }}</a>.&ngsp;{{ origin().text }}@if (gram(); as g) { &ngsp;{{ g }}. }</p> }
 </section>

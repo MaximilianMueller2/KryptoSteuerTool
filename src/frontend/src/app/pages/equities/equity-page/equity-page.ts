@@ -11,6 +11,7 @@ import { formatDay } from '../../../core/charts/scales';
 import { poll } from '../../../core/live/poll';
 import { NextPage } from '../../../core/navigation/next-page/next-page';
 import { ProviderLogo } from '../../accounts/provider-logo/provider-logo';
+import { ChartAnalysis } from '../../market/chart-analysis/chart-analysis';
 import { CheckRow } from '../check-row/check-row';
 import { QUESTIONS, WARNINGS, answerOf, impliedOf, money } from '../equity-readings';
 import { CompanyEvents } from '../company-events/company-events';
@@ -24,7 +25,7 @@ const AGAIN_MS = 2500;
 /** Eine Aktie im Check: fünf Fragen mit Skala, was der Kurs verlangt und die Jahreszahlen. */
 @Component({
   selector: 'ks-equity-page',
-  imports: [CheckRow, CompanyEvents, MatButtonModule, MatIconModule, MatProgressBarModule, NextPage, ProviderLogo, RouterLink, SecAccess, StockRanges, YearBars],
+  imports: [ChartAnalysis, CheckRow, CompanyEvents, MatButtonModule, MatIconModule, MatProgressBarModule, NextPage, ProviderLogo, RouterLink, SecAccess, StockRanges, YearBars],
   templateUrl: './equity-page.html',
   styleUrl: './equity-page.scss',
 })
@@ -40,6 +41,9 @@ export class EquityPage {
     const c = this.sheet()?.card;
     return c?.priceEur ? { eur: c.priceEur.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }), usd: c.priceUsd!.toLocaleString('de-DE', { style: 'currency', currency: 'USD' }), day: formatDay(c.day) } : null;
   });
+  /** Der Chart lädt erst, wenn man ihn aufklappt. */
+  protected readonly chart = signal(false);
+  protected readonly value = computed(() => ({ id: this.sheet()!.card.id, name: this.sheet()!.card.name }));
   protected readonly cap = computed(() => {
     const c = this.sheet()?.check.marketCapUsd;
     return c ? money(c, 'USD') : null;
