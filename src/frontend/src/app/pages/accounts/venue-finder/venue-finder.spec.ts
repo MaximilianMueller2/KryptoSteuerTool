@@ -58,6 +58,38 @@ describe('Passende Börse finden', () => {
     expect(text(f, 'left-out')).toContain('MiCA');
   });
 
+  it('fragt nach Funktionen und empfiehlt zum Hebeln einen anderen Anbieter als zum einfachen Kaufen', () => {
+    const f = open();
+    expect(el(f, 'need-none')!.getAttribute('aria-pressed')).toBe('true');
+    expect(el(f, 'leverage-note')).toBeNull();
+    const simple = best(f);
+    click(f, 'need-leverage');
+    expect(el(f, 'need-none')!.getAttribute('aria-pressed')).toBe('false');
+    expect(best(f)).not.toBe(simple);
+    expect(text(f, 'best')).toContain('Futures');
+    expect(text(f, 'legend')).toContain('Hebel und Futures, Kosten');
+    click(f, 'need-none');
+    expect(best(f)).toBe(simple);
+  });
+
+  it('warnt beim Hebeln sichtbar und sagt, was mit Bitget ist', () => {
+    const f = open();
+    click(f, 'need-leverage');
+    expect(text(f, 'leverage-note')).toContain('ganze Einsatz');
+    expect(text(f, 'leverage-note')).toContain('Bitget');
+    click(f, 'purpose-stocks');
+    expect(text(f, 'leverage-note')).not.toContain('Bitget');
+    expect(el(f, 'need-staking')).toBeNull();
+  });
+
+  it('sagt, was dem Ersten fehlt und wer es kann', () => {
+    const f = open();
+    click(f, 'home-CH');
+    expect(el(f, 'gaps')).toBeNull();
+    click(f, 'need-coins');
+    expect(text(f, 'gaps')).toContain('Viele Coins');
+  });
+
   it('sagt es, wenn nichts passt', () => {
     const f = open();
     click(f, 'home-CH');

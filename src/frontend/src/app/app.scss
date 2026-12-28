@@ -12,22 +12,6 @@
   padding: 8px var(--edge);
   background: var(--mat-sys-surface-container);
 }
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: inherit;
-  text-decoration: none;
-  font: var(--mat-sys-title-large);
-  margin: 0 8px 0 -10px;
-  padding: 4px 14px 4px 10px;
-  border-radius: 999px;
-}
-.brand:hover { background: var(--mat-sys-surface-container-high); }
-.brand.active { background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
-.brand mat-icon {
-  color: var(--mat-sys-primary);
-}
 .refreshing { display: flex; align-items: center; gap: 6px; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
 .live { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-medium); text-decoration: none; }
 .search { margin-left: auto; }
@@ -59,11 +43,14 @@
 /* Passt nicht alles nebeneinander, bekommen die Bereiche eine eigene Zeile. Nur sie bleibt beim Scrollen stehen. */
 @media (max-width: 1200px) {
   .bar { top: -52px; }
-  .brand { order: -2; }
+  ks-brand { order: -2; }
   .live, .refreshing, .search, ks-upload-button { order: -1; }
   ks-nav-menu { flex-basis: 100%; }
 }
 @media (max-width: 600px) {
+  /* Neben dem Logo ist nur Platz für das Zeichen; Vorleseprogramme nennen den Text weiter. */
+  .state { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .live .dot { width: 10px; height: 10px; }
   .tabs + .purpose { display: none; }
   .tabs { gap: 0; }
   .tabs a { padding-inline: 8px; }
@@ -79,4 +66,5 @@ footer {
   font: var(--mat-sys-body-small);
   color: var(--mat-sys-on-surface-variant);
 }
+footer .about { margin: 0 0 4px; }
 footer a { margin-left: 8px; color: inherit; }

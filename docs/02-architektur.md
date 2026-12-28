@@ -15,6 +15,12 @@ flowchart LR
   Api --> PG[(PostgreSQL)]
 ```
 
+## Name
+
+Die App heißt „Benouly Financial Assistant“, kurz „Benouly FA“, Slogan „Total Financial Control“. Der Name steht an zwei Stellen: `core/app-name.ts` (Oberfläche und Browser-Titel, dazu einmal in `index.html`; Zeichen in `public/benouly.svg`, gesetzt von `core/brand`) und
+`Application/ProductName.cs` (Berichte, API). Repository, Projekte, Datenbank, Docker-Projekt mit seinen Volumes und der Name des Schlüsselrings heißen weiter `KryptoSteuer`:
+Neue Namen würden eine leere Datenbank anlegen und gespeicherte API-Schlüssel unlesbar machen.
+
 ## Repository
 
 ```text

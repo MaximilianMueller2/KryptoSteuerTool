@@ -96,7 +96,7 @@ app.MapGet("/api/overview", async (KryptoSteuer.Application.Overview.OverviewSer
     .Produces<KryptoSteuer.Application.Overview.OverviewView>();
 app.UseSwaggerUI(c =>
 {
-    c.SwaggerEndpoint("/openapi/v1.json", "KryptoSteuer API V1");
+    c.SwaggerEndpoint("/openapi/v1.json", $"{KryptoSteuer.Application.ProductName.Short} API V1");
 });
 app.Run();
 

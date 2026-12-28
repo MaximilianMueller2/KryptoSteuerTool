@@ -4,8 +4,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { remembered } from '../../../core/live/remembered';
 import { VenueCard } from './venue-card/venue-card';
-import { Priority, Wishes, rank, reserveFor } from './venue-rating';
-import { AS_OF, Home, LEFT_OUT, Purpose, VENUES } from './venues';
+import { NEEDS, Priority, Wishes, rank, reserveFor } from './venue-rating';
+import { AS_OF, Home, LEFT_OUT, Need, Purpose, VENUES } from './venues';
 
 /** Sucht nach Wohnort, Zweck und Wünschen die passende Börse oder den passenden Broker. Fragt keinen Standort ab und sendet nichts. */
 @Component({
@@ -28,13 +28,18 @@ export class VenueFinder {
   protected readonly amounts = [100, 1000, 10_000];
 
   private readonly stored = remembered<Wishes>('venue-wishes');
-  protected readonly wishes = computed<Wishes>(() => this.stored() ?? { home: 'DE', purpose: 'crypto', amount: 1000, priority: 'balanced', wallet: false });
+  protected readonly wishes = computed<Wishes>(() => this.stored() ?? { home: 'DE', purpose: 'crypto', amount: 1000, priority: 'balanced', wallet: false, needs: [] });
+  protected readonly needs = computed(() => NEEDS.filter((n) => n.purposes.includes(this.wishes().purpose)));
+  /** Ohne gewählte Funktion geht es ums einfache Kaufen und Halten. */
+  protected readonly simple = computed(() => !this.needs().some((n) => this.needed(n.id)));
   protected readonly currency = computed(() => (this.wishes().home === 'CH' ? 'CHF' : 'EUR'));
   private readonly ranked = computed(() => rank(this.wishes(), VENUES));
   protected readonly best = computed(() => this.ranked().at(0) ?? null);
   protected readonly reserve = computed(() => (this.best() ? reserveFor(this.ranked()) : null));
   /** Anbieter mit derselben Bewertung wie der erste; die Reihenfolge entscheidet dann höchstens die Gebühr. */
-  protected readonly tied = computed(() => this.ranked().slice(1).filter((r) => this.best()!.score - r.score < 0.005).map((r) => r.venue.name).join(', '));
+  protected readonly tied = computed(() => this.ranked().slice(1).filter((r) => r.missing.length === this.best()!.missing.length && r.partial === this.best()!.partial && this.best()!.score - r.score < 0.005).map((r) => r.venue.name).join(', '));
+  /** Was dem Ersten von den gewünschten Funktionen fehlt und wer es stattdessen am besten kann. */
+  protected readonly gaps = computed(() => (this.best()?.missing ?? []).map((m) => ({ ...m, who: this.ranked().find((r) => !r.missing.some((x) => x.id === m.id))?.venue.name ?? null })));
   protected readonly others = computed(() => this.ranked().filter((r) => r !== this.best() && r !== this.reserve()));
   /** Bedeutung der Farbpunkte in der Liste, in ihrer Reihenfolge. */
   protected readonly labels = computed(() => this.others()[0]?.criteria.map((c) => c.label).join(', '));
@@ -43,6 +48,14 @@ export class VenueFinder {
 
   protected set<K extends keyof Wishes>(key: K, value: Wishes[K]): void {
     this.stored.set({ ...this.wishes(), [key]: value });
+  }
+
+  protected needed(id: Need): boolean {
+    return this.wishes().needs.includes(id);
+  }
+
+  protected toggle(id: Need): void {
+    this.set('needs', this.needed(id) ? this.wishes().needs.filter((n) => n !== id) : [...this.wishes().needs, id]);
   }
 
   protected amountText(amount: number): string {

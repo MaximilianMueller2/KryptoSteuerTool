@@ -99,7 +99,7 @@ public static class ProcedureDocumentation
             new("Rechenweise und Software",
             [
                 "Gerechnet wird mit Dezimalzahlen ohne Zwischenrundung; gerundet wird erst in der Ausgabe kaufmännisch auf den Cent. Summen sind Summen der gerundeten Zeilen und stimmen daher auf den Cent mit der Einzelaufstellung überein.",
-                $"Die Berechnung erfolgte mit dem selbst betriebenen Programm KryptoSteuerTool, Regelsatz {input.Law.Id}@{input.Law.Version}. Der Hash der Eingabedaten auf dem Deckblatt kennzeichnet den Datenstand eindeutig.",
+                $"Die Berechnung erfolgte mit dem selbst betriebenen Programm „{ProductName.Full}“ ({ProductName.Short}), Regelsatz {input.Law.Id}@{input.Law.Version}. Der Hash der Eingabedaten auf dem Deckblatt kennzeichnet den Datenstand eindeutig.",
                 s.ApplyReform2027
                     ? "Der Regelsatz für den Reform-Entwurf (Anschaffungen nach dem 31.12.2026) wurde angewendet."
                     : "Der Reform-Entwurf zur Besteuerung von Kryptowerten ist nicht angewendet; es gilt das geltende Recht.",
