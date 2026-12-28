@@ -1,9 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 
-/** Älter gilt ein Kurs nicht mehr als „live“. */
-const FRESH_MS = 20_000;
-
 /** Zeigt, ob ein Kurs gerade läuft oder von wann er ist. */
 @Component({
   selector: 'ks-live-badge',
@@ -13,8 +10,10 @@ const FRESH_MS = 20_000;
 })
 export class LiveBadge {
   readonly atUtc = input.required<string | null>();
+  /** Älter gilt ein Kurs nicht mehr als „live“. */
+  readonly freshMs = input(20_000);
   private readonly now = signal(Date.now());
-  protected readonly live = computed(() => this.atUtc() !== null && this.now() - Date.parse(this.atUtc()!) < FRESH_MS);
+  protected readonly live = computed(() => this.atUtc() !== null && this.now() - Date.parse(this.atUtc()!) < this.freshMs());
   protected readonly today = computed(() => this.atUtc() !== null && new Date(this.now()).toDateString() === new Date(this.atUtc()!).toDateString());
 
   constructor() {

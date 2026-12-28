@@ -1,0 +1,23 @@
+<section class="panel" data-testid="asset-map">
+  <div class="head">
+    <h2>{{ heading() }}</h2>
+    <div class="periods" role="group" aria-label="Zeitraum" i18n-aria-label="@@bars.period">
+      @for (p of periods; track p.id) { <button type="button" [class.on]="p.id === period()" [attr.aria-pressed]="p.id === period()" (click)="period.set(p.id)" [attr.data-testid]="'map-' + p.id">{{ p.label }}</button> }
+    </div>
+  </div>
+  <div class="groups">
+    @for (g of groups(); track g.name) {
+      <section [style.flex-grow]="g.tiles.length" [style.flex-basis.px]="g.tiles.length > 4 ? 560 : 260">
+        @if (g.name) { <h3>{{ g.name }}</h3> }
+        <ul>
+          @for (t of g.tiles; track t.id) {
+            <li><a [routerLink]="[]" [queryParams]="{ wert: t.id }" queryParamsHandling="merge" [class]="t.css" [class.on]="t.id === selected()" [attr.aria-current]="t.id === selected() ? 'true' : null" [style.--strength]="t.strength" [title]="t.asOf" [attr.data-testid]="'tile-' + t.id">
+              <span class="name">{{ t.name }}</span><strong>{{ t.value }}</strong>@if (t.price) { <span class="price">{{ t.price }}</span> }@if (t.until) { <span class="price" i18n="@@map.monthly">Änderung bis {{ t.until }}</span> }
+            </a></li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
+  <p class="legend muted small"><span class="ramp" aria-hidden="true"></span><span><ng-container i18n="@@map.legend">Rot fällt, Grün steigt, volle Farbe ab {{ full() }} %. Antippen zeigt den Verlauf.</ng-container></span></p>
+</section>

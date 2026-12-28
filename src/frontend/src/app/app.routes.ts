@@ -1,10 +1,16 @@
 import { Route, Routes } from '@angular/router';
 import type { WorldId } from './core/api/market-api';
 
-/** Seite eines Markts neben Bitcoin; `data.world` nennt ihn. */
-const world = (id: WorldId, path: string, name: string): Route => ({
-  path: `markt/${path}`, data: { world: id }, title: `Marktlage ${name}`,
+/** Marktlage von Coins neben Bitcoin; `data.world` nennt den Markt. */
+const coins = (id: WorldId, path: string, name: string): Route => ({
+  path: `markt/krypto/lage/${path}`, data: { world: id }, title: `Marktlage ${name}`,
   loadComponent: () => import('./pages/market/world-page/world-page').then((m) => m.WorldPage),
+});
+
+/** Marktlage der Aktienmärkte oder Rohstoffe. */
+const assets = (id: WorldId, path: string, name: string): Route => ({
+  path: `markt/${path}/lage`, data: { world: id }, title: `Marktlage ${name}`,
+  loadComponent: () => import('./pages/market/asset-page/asset-page').then((m) => m.AssetPage),
 });
 
 export const routes: Routes = [
@@ -67,34 +73,34 @@ export const routes: Routes = [
   {
     path: 'markt',
     loadComponent: () => import('./pages/market/market-overview/market-overview').then((m) => m.MarketOverview),
-    title: 'Marktlage',
+    title: 'Alle Märkte',
   },
   {
-    path: 'markt/bitcoin',
+    path: 'markt/krypto/lage',
     loadComponent: () => import('./pages/market/market-page/market-page').then((m) => m.MarketPage),
     title: 'Marktlage Bitcoin',
   },
-  world('og', 'og-coins', 'OG-Coins'),
-  world('alts', 'altcoins', 'Altcoins'),
-  world('stocks', 'aktien', 'Aktien'),
-  world('commodities', 'rohstoffe', 'Rohstoffe'),
+  coins('og', 'og-coins', 'OG-Coins'),
+  coins('alts', 'altcoins', 'Altcoins'),
+  assets('stocks', 'aktien', 'Aktien'),
+  assets('commodities', 'rohstoffe', 'Rohstoffe'),
   {
-    path: 'markt/indikatoren',
+    path: 'markt/krypto/indikatoren',
     loadComponent: () => import('./pages/bitcoin/bitcoin-page/bitcoin-page').then((m) => m.BitcoinPage),
-    title: 'Bitcoin-Indikatoren',
+    title: 'Indikatoren Krypto',
   },
   {
-    path: 'markt/prognose',
+    path: 'markt/krypto/prognose',
     loadComponent: () => import('./pages/market/forecast-page/forecast-page').then((m) => m.ForecastPage),
-    title: 'Kursprognose',
+    title: 'Kursprognose Krypto',
   },
   {
-    path: 'coins',
+    path: 'markt/krypto/coins',
     loadComponent: () => import('./pages/coins/coins-page/coins-page').then((m) => m.CoinsPage),
     title: 'Coin-Check',
   },
   {
-    path: 'coins/:symbol',
+    path: 'markt/krypto/coins/:symbol',
     loadComponent: () => import('./pages/coins/coin-page/coin-page').then((m) => m.CoinPage),
     title: 'Coin-Steckbrief',
   },
@@ -103,11 +109,22 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/health/health-page').then((m) => m.HealthPage),
     title: 'Status',
   },
+  // Anlageklasse ohne Seite: ihre erste.
+  { path: 'markt/krypto', pathMatch: 'full', redirectTo: 'markt/krypto/lage' },
+  { path: 'markt/aktien', pathMatch: 'full', redirectTo: 'markt/aktien/lage' },
+  { path: 'markt/rohstoffe', pathMatch: 'full', redirectTo: 'markt/rohstoffe/lage' },
   // Frühere Adressen.
-  { path: 'markt/coins', redirectTo: 'coins' },
-  { path: 'markt/coins/:symbol', redirectTo: 'coins/:symbol' },
-  { path: 'bitcoin', redirectTo: 'markt/indikatoren' },
-  { path: 'markt/ki', redirectTo: 'markt/prognose' },
+  { path: 'markt/bitcoin', redirectTo: 'markt/krypto/lage' },
+  { path: 'markt/og-coins', redirectTo: 'markt/krypto/lage/og-coins' },
+  { path: 'markt/altcoins', redirectTo: 'markt/krypto/lage/altcoins' },
+  { path: 'markt/indikatoren', redirectTo: 'markt/krypto/indikatoren' },
+  { path: 'markt/prognose', redirectTo: 'markt/krypto/prognose' },
+  { path: 'markt/ki', redirectTo: 'markt/krypto/prognose' },
+  { path: 'markt/coins', pathMatch: 'full', redirectTo: 'markt/krypto/coins' },
+  { path: 'markt/coins/:symbol', redirectTo: 'markt/krypto/coins/:symbol' },
+  { path: 'coins', pathMatch: 'full', redirectTo: 'markt/krypto/coins' },
+  { path: 'coins/:symbol', redirectTo: 'markt/krypto/coins/:symbol' },
+  { path: 'bitcoin', redirectTo: 'markt/krypto/indikatoren' },
   { path: 'meldung', pathMatch: 'full', redirectTo: 'meldung/neu' },
   { path: 'import', redirectTo: 'meldung/neu' },
   { path: 'kurse', redirectTo: 'meldung/neu' },

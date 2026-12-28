@@ -7,8 +7,14 @@ public static class MarketIds
 {
     public const string IbitNav = "ibit-nav", IbitShares = "ibit-shares", IbitBitcoin = "ibit-btc";
     public const string WorldEtf = "urth-nav", TechEtf = "iyw-nav", LargeCapEtf = "ivv-nav";
-    /// <summary>Europa, Deutschland, Schwellenländer; Gold, Silber und ein breiter Rohstoffkorb als Fonds.</summary>
-    public const string EuropeEtf = "iev-nav", GermanyEtf = "ewg-nav", EmergingEtf = "eem-nav", GoldTrust = "iau-nav", SilverTrust = "slv-nav", GoodsTrust = "gsg-nav";
+    /// <summary>Gold, Silber und ein breiter Rohstoffkorb als Fonds; sie schütten nichts aus.</summary>
+    public const string GoldTrust = "iau-nav", SilverTrust = "slv-nav", GoodsTrust = "gsg-nav";
+    /// <summary>Fonds von iShares, der für einen Aktienmarkt steht, Ausschüttungen wieder angelegt; Kürzel in Kleinbuchstaben. Ohne sie fiele die Kurve an jedem Ausschüttungstag.</summary>
+    public static string Fund(string ticker) => ticker + "-total";
+    /// <summary>Tagesschluss eines Terminkontrakts bei OKX, für Metalle ohne andere freie Tagesreihe.</summary>
+    public static string Contract(string name) => "okx-" + name.ToLowerInvariant();
+    /// <summary>US-Dollar je Euro, Referenzkurs der EZB.</summary>
+    public const string UsdPerEur = "ecb-usd";
     /// <summary>Tägliche Veränderung in Prozent der OG-Coins und der übrigen großen Altcoins, nach Marktwert gewichtet.</summary>
     public const string OgReturn = "og-return", AltReturn = "alt-return";
     /// <summary>Tageskurs eines Coins in USD von Coin Metrics.</summary>
@@ -33,7 +39,7 @@ public static class MarketIds
 
     public const string Growth = "fred-A191RL1Q225SBEA", Debt = "fred-GFDEGDQ188S", Cpi = "fred-CPIAUCSL", Unemployment = "fred-UNRATE", RecessionRisk = "fred-RECPROUSM156N",
         Leading = "fred-USALOLITOAASTSAM", Recession = "fred-USREC", MoneySupply = "fred-M2SL", Curve = "fred-T10Y2Y", Yield10 = "fred-DGS10", RealYield10 = "fred-DFII10",
-        FedAssets = "fred-WALCL", FedTreasury = "fred-WTREGEN", FedReverseRepo = "fred-RRPONTSYD", Dollar = "fred-DTWEXBGS", Vix = "fred-VIXCLS", Nasdaq100 = "fred-NASDAQ100", Oil = "fred-DCOILBRENTEU";
+        FedAssets = "fred-WALCL", FedTreasury = "fred-WTREGEN", FedReverseRepo = "fred-RRPONTSYD", Dollar = "fred-DTWEXBGS", Vix = "fred-VIXCLS", Nasdaq100 = "fred-NASDAQ100", Gas = "fred-DHHNGSP", Oil = "fred-DCOILBRENTEU";
 }
 
 /// <summary>Port: öffentliche Quelle für eine oder mehrere Tagesreihen. Anfragen enthalten keine Angaben des Nutzers.</summary>
@@ -103,16 +109,37 @@ public sealed record HolderClass(decimal From, decimal? To, int Addresses, int A
 /// <param name="Note">Woran gemessen wird, etwa der Name des Fonds.</param>
 /// <param name="Symbol">Kürzel, wenn es ein Coin ist.</param>
 /// <param name="Series">Reihe in <see cref="MarketView.Series"/>, wenn sie mitgeliefert wird.</param>
-/// <param name="Average">Abstand zum Durchschnitt der letzten 200 Tage.</param>
-/// <param name="Spark">Ein Wert je Woche des letzten Jahres.</param>
+/// <param name="Average">Abstand zum Durchschnitt der letzten 200 Tage, bei Monatswerten der letzten zehn Monate.</param>
+/// <param name="Spark">Ein Wert je Woche des letzten Jahres, bei Monatswerten je Monat.</param>
 public sealed record MarketAsset(
-    string Id, string Name, string Note, string? Symbol, string? Series, DateOnly Day, double? Month, double? Quarter, double? Year, double Average, int Tone, SignalScale Scale, IReadOnlyList<double> Spark);
+    string Id, string Name, string Note, string? Symbol, string? Series, DateOnly Day, double? Month, double? Quarter, double? Year, double Average, int Tone, SignalScale Scale, IReadOnlyList<double> Spark)
+{
+    /// <summary>Teil des Markts, etwa „Europa“ oder „Energie“; <c>null</c> bei Coins.</summary>
+    public string? Group { get; init; }
+    /// <summary>Die Quelle nennt nur Monatsdurchschnitte; <see cref="Day"/> ist dann der Monatserste.</summary>
+    public bool Monthly { get; init; }
+    /// <summary>In dieser Währung sind Veränderung und Preis gerechnet.</summary>
+    public string Currency { get; init; } = "USD";
+    /// <summary>Preis je <see cref="Unit"/>, soweit die Reihe einer ist.</summary>
+    public double? Price { get; init; }
+    public string? Unit { get; init; }
+    /// <summary>Abstand zum höchsten Stand der letzten 365 Tage in Prozent, 0 am Hoch; bei Monatswerten der letzten zwölf Monate; <c>null</c>, wenn die Reihe kürzer ist.</summary>
+    public double? High { get; init; }
+    /// <summary>Veränderung in Euro, damit sich Coins, Aktien und Rohstoffe vergleichen lassen; <c>null</c> ohne Kurse der EZB.</summary>
+    public AssetChange? Euro { get; init; }
+}
+
+public sealed record AssetChange(double? Month, double? Quarter, double? Year);
 
 /// <summary>Ein Markt der Übersicht: Bitcoin, OG-Coins, Altcoins, Aktien oder Rohstoffe.</summary>
 /// <param name="Score">Lage von -1 bis 1; <c>null</c> ohne Kurse.</param>
 /// <param name="Index">Der Markt in einer Kurve.</param>
 /// <param name="Signals">Was von außen auf den Markt wirkt; bei Bitcoin leer, dessen Aussagen stehen in <see cref="MarketView.Signals"/>.</param>
-public sealed record MarketWorld(string Id, double? Score, MarketAsset? Index, IReadOnlyList<MarketAsset> Assets, IReadOnlyList<MarketSignal> Signals);
+public sealed record MarketWorld(string Id, double? Score, MarketAsset? Index, IReadOnlyList<MarketAsset> Assets, IReadOnlyList<MarketSignal> Signals)
+{
+    /// <summary>Namen der Märkte oder Rohstoffe, zu denen gerade Kurse fehlen.</summary>
+    public IReadOnlyList<string> Missing { get; init; } = [];
+}
 
 public sealed record WorldsView(IReadOnlyList<MarketWorld> Worlds, bool Refreshing);
 

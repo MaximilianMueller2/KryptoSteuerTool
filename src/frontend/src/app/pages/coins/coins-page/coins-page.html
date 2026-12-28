@@ -42,7 +42,7 @@
         <span class="cells">@for (a of aspects; track a.id) { <span class="col" [class.on]="wants(a.id)"><mat-icon>{{ a.icon }}</mat-icon>{{ a.label }}</span> }</span>
       </div>
       @for (r of visible(); track r.symbol) {
-        <a class="row" [routerLink]="['/coins', r.symbol]" [attr.data-testid]="'coin-' + r.symbol">
+        <a class="row" [routerLink]="['/markt/krypto/coins', r.symbol]" [attr.data-testid]="'coin-' + r.symbol">
           <span class="who">
             <ks-provider-logo [name]="r.symbol" />
             <span class="text">
@@ -65,7 +65,7 @@
     <section class="panel" data-testid="none">
       <p i18n="@@coins.none">Kein Coin mit Steckbrief passt zu dieser Auswahl.</p>
       <div class="row-actions">
-        @if (lookup(); as s) { <a matButton="filled" [routerLink]="['/coins', s]" data-testid="lookup">{{ s }}&ngsp;<ng-container i18n="@@coins.lookup">bei CoinGecko nachschlagen</ng-container></a> }
+        @if (lookup(); as s) { <a matButton="filled" [routerLink]="['/markt/krypto/coins', s]" data-testid="lookup">{{ s }}&ngsp;<ng-container i18n="@@coins.lookup">bei CoinGecko nachschlagen</ng-container></a> }
         <button matButton (click)="reset()" i18n="@@coins.reset">Alle Coins zeigen</button>
       </div>
     </section>

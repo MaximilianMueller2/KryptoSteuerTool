@@ -1,5 +1,5 @@
-import { balance, chartOf, contextOf, headline, ranking, signedPercent } from './worlds';
-import { assetOf, marketView, signalOf, worldsOf } from './testing';
+import { chartOf, contextOf, currentPrice, gaps, headline, ranking, signedPercent, standOf } from './worlds';
+import { assetOf, euroAsset, marketView, signalOf, worldsOf } from './testing';
 
 describe('Märkte der Übersicht', () => {
   const [bitcoin, og, alts, stocks, commodities] = worldsOf();
@@ -8,17 +8,31 @@ describe('Märkte der Übersicht', () => {
     expect(headline(bitcoin)).toBe('11 % unter dem Schnitt der letzten 200 Tage');
     expect(headline(og)).toBe('1 von 2 Coins über dem 200-Tage-Schnitt');
     expect(headline(alts)).toBe('Dazu fehlen gerade Daten.');
-    expect(headline(stocks)).toBe('Über dem 200-Tage-Schnitt');
-    expect(headline(commodities)).toBe('Alle 2 unter dem 200-Tage-Schnitt');
+    expect(headline(stocks)).toBe('2 von 3 Märkten über dem 200-Tage-Schnitt');
+    expect(headline(commodities)).toBe('Alle 2 unter dem langfristigen Schnitt');
   });
 
-  it('teilt die Märkte nach ihrer Lage auf und lässt unbekannte weg', () => {
-    expect(balance(worldsOf())).toEqual({ up: ['Aktien'], mixed: ['Bitcoin'], down: ['OG-Coins', 'Rohstoffe'] });
+  it('nennt, was gerade fehlt', () => {
+    expect(gaps(stocks)).toEqual(['Nasdaq 100', 'VIX', 'Zinsen', 'Realzins', 'US-Konjunktur', 'Rezessionsrisiko']);
+    expect(gaps({ ...commodities, signals: ['dollar', 'real', 'cycle-us'].map((id) => signalOf({ id })) })).toEqual([]);
+    expect(gaps(og)).toEqual([]);
   });
 
-  it('stellt die besten nach vorn; einzelne Coins stehen nicht dabei', () => {
-    expect(ranking(worldsOf(), 'month').map((r) => r.id)).toEqual(['gold', 'world', 'goods', 'og', 'bitcoin']);
-    expect(ranking([{ ...commodities, assets: [assetOf({ year: null })] }], 'year')).toEqual([]);
+  it('vergleicht in Euro, die besten vorn; weitere Länder und einzelne Coins stehen nicht dabei', () => {
+    expect(ranking(worldsOf(), 'month').map((r) => r.id)).toEqual(['gold', 'us', 'world', 'goods', 'og', 'bitcoin']);
+    expect(ranking([{ ...bitcoin, index: assetOf({ id: 'bitcoin', month: 5, euro: { month: 2, quarter: null, year: 1 } }) }], 'month')[0].value).toBe(2);
+    expect(ranking([{ ...commodities, index: null, assets: [euroAsset({ year: null })] }], 'year')).toEqual([]);
+  });
+
+  it('nennt den laufenden Kurs vor dem letzten Schlusskurs und erfindet keinen', () => {
+    const [gold, copper] = commodities.assets;
+    const live = { id: 'gold', price: 3369.12, unit: 'Feinunze', change24h: 0.4, regular: true, atUtc: '2026-12-28T12:00:00Z' };
+    expect(currentPrice(gold, live)).toBe('3.369 € je Feinunze');
+    expect(currentPrice(gold, undefined)).toBeNull();
+    expect(currentPrice(copper, undefined)).toBe('11.304 € je Tonne');
+    expect(currentPrice(stocks.assets[0], { ...live, price: 7385.9, unit: 'Punkte' })).toBe('7.386 Punkte');
+    expect(currentPrice(stocks.assets[1], { ...live, price: null, unit: null })).toBeNull();
+    expect([standOf(gold), standOf(copper)]).toEqual(['Schlusskurs vom 26.12.2026', 'Mittel im Nov. 2026']);
   });
 
   it('setzt im Vergleich jede Linie vor einem Jahr auf 100', () => {

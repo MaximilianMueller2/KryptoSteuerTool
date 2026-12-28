@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Krypto, Aktien und Rohstoffe getrennt:** „Markt“ öffnet ein Menü mit drei Spalten samt Lage, die zweite Leiste schaltet zwischen den Klassen um, und die Übersicht zeigt je Klasse eine Kachel. Der Coin-Check gehört jetzt zu Krypto. Alte Adressen leiten weiter.
+- **Marktlage für 24 Aktienmärkte und 14 Rohstoffe** in Euro, mit Landkarte, Verlauf im Vergleich zum ganzen Markt, Abstand vom Jahreshoch und laufenden Kursen, wo es sie gibt. Neu: `GET /api/market/live` und `GET /api/market/assets/{id}/history`.
+- **Behoben:** Ausschüttungen der Fonds sahen in der Marktlage wie Verluste aus; sie sind jetzt eingerechnet.
 - **Konzept für den Bereich „Markt“** (`docs/17-markt-konzept.md`, `docs/18-aktien-konzept.md`, `docs/19-rohstoffe-konzept.md`): Krypto, Aktien und Rohstoffe getrennt, jeweils mit Marktlage, Indikatoren und Kursprognose. Dazu ein Test der bekannten Indikatoren, Datenquellen, Oberfläche und neun Etappen. Noch keine neue Funktion.
 - **Meldungen auf der Startseite:** „Was gerade passiert“ zeigt die wichtigsten Nachrichten der Telegram-Kanäle mit Thema, üblicher Lesart und der Kursbewegung seither; Meldungen zu deinen Coins stehen vorn. Neu: `GET /api/news/{Kürzel}`.
 - **Nachrichten in der Prognose:** Je Coin stehen im Überblick die passenden Meldungen, die Bewegung der letzten 24 Stunden und was früher auf ähnlich starke Bewegungen folgte. Die Lage der Meldungen zählt die App täglich mit und rechnet sie nach einem Jahr ein, falls sie sich bewährt.

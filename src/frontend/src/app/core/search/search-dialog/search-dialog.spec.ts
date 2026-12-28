@@ -23,26 +23,26 @@ describe('Suchfenster', () => {
   it('zeigt zuerst alle Seiten mit ihrer Frage', () => {
     const { hits } = open();
     expect(hits()[0].textContent).toContain('Was habe ich bei welcher Börse?');
-    expect(hits().map((h) => h.getAttribute('href'))).toEqual(['/konten', '/steuer', '/meldung/neu', '/steuererklaerung', '/cockpit', '/markt', '/markt/indikatoren', '/markt/prognose', '/coins']);
+    expect(hits().map((h) => h.getAttribute('href'))).toEqual(['/konten', '/steuer', '/meldung/neu', '/steuererklaerung', '/cockpit', '/markt', '/markt/krypto/lage', '/markt/krypto/indikatoren', '/markt/krypto/prognose', '/markt/krypto/coins', '/markt/aktien/lage', '/markt/rohstoffe/lage']);
   });
 
   it('findet Coins und Ansichten und öffnet die Auswahl mit der Tastatur', async () => {
     const { type, key, hits, close } = open();
     type('sol');
-    expect(hits().map((h) => h.getAttribute('href'))).toContain('/coins/SOL');
+    expect(hits().map((h) => h.getAttribute('href'))).toContain('/markt/krypto/coins/SOL');
     type('kauf');
     key('ArrowDown');
     key('ArrowUp');
     expect(hits()[0].getAttribute('aria-selected')).toBe('true');
     key('Enter');
     expect(close).toHaveBeenCalled();
-    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/markt/prognose?ansicht=kaufen'));
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/markt/krypto/prognose?ansicht=kaufen'));
   });
 
   it('bietet für unbekannte Kürzel das Nachschlagen an und sagt sonst, dass nichts passt', () => {
     const { fixture, type, hits } = open();
     type('gibtesnicht');
-    expect(hits().map((h) => h.getAttribute('href'))).toEqual(['/coins/GIBTESNICHT']);
+    expect(hits().map((h) => h.getAttribute('href'))).toEqual(['/markt/krypto/coins/GIBTESNICHT']);
     type('gibt es nicht!');
     expect(hits()).toEqual([]);
     expect((fixture.nativeElement as HTMLElement).querySelector('.none')).not.toBeNull();

@@ -9,12 +9,19 @@
     <a class="live" routerLink="/konten" [class.failed]="l.failed" data-testid="live-accounts"><span class="dot"></span><span class="state">{{ l.failed ? 'Abruf gestört' : l.count === 1 ? '1 Konto live' : l.count + ' Konten live' }}</span></a>
   }
 </mat-toolbar>
-@if (tabs().length > 1) {
-  <div class="sub">
-    <nav class="tabs" [attr.aria-label]="area()!.label">
-      @for (t of tabs(); track t.id) { <a [routerLink]="t.link" [class.active]="t.current" [attr.aria-current]="t.current ? 'page' : null" [attr.data-testid]="'tab-' + t.id">{{ t.label }}</a> }
-    </nav>
-    <p class="purpose" data-testid="purpose">{{ area()!.purpose }}</p>
+@if (tabs().length || classes().length) {
+  <div class="sub" [class.classes]="classes().length">
+    @if (classes().length) {
+      <nav class="switch" aria-label="Anlageklasse" i18n-aria-label="@@nav.classes">
+        @for (c of classes(); track c.id) { <a [routerLink]="c.link" [class.active]="c.current" [attr.aria-current]="c.current ? 'true' : null" [attr.data-testid]="'class-' + c.id"><mat-icon aria-hidden="true">{{ c.icon }}</mat-icon>{{ c.label }}</a> }
+      </nav>
+    }
+    @if (tabs().length) {
+      <nav class="tabs" [attr.aria-label]="section()!.label">
+        @for (t of tabs(); track t.id) { <a [routerLink]="t.link" [class.active]="t.current" [attr.aria-current]="t.current ? 'page' : null" [attr.data-testid]="'tab-' + t.id">{{ t.label }}</a> }
+      </nav>
+    }
+    <p class="purpose" data-testid="purpose">{{ section()!.purpose }}</p>
   </div>
 }
 

@@ -1,5 +1,5 @@
 <header class="page-head">
-  <h1 i18n="@@btc.title">Bitcoin-Indikatoren</h1>
+  <h1 i18n="@@btc.title">Indikatoren Krypto</h1>
   <p i18n="@@btc.intro">Ist Bitcoin gerade teuer oder günstig? Die bekannten Charts und was sie sagen. Rückblicke und Schätzungen, keine Anlageempfehlung.</p>
 </header>
 
@@ -37,7 +37,7 @@
       @case ('muster') { <ks-chart-analysis /> }
       @case ('hebel') { <ks-liquidation-map /> }
     }
-    <ks-next-page link="/markt/prognose" label="Kursprognose" i18n-label="@@next.forecast" about="Wohin der Kurs mit welcher Chance laufen könnte" i18n-about="@@next.forecastAbout" />
+    <ks-next-page link="/markt/krypto/prognose" label="Kursprognose Krypto" i18n-label="@@next.forecast" about="Wohin der Kurs mit welcher Chance laufen könnte" i18n-about="@@next.forecastAbout" />
 
     <p class="muted small"><ng-container i18n="@@btc.sources">Kursdaten:</ng-container>&ngsp;
       @for (s of priceSources(); track s.provider) { <a [href]="s.website" target="_blank" rel="noopener noreferrer">{{ s.provider }}</a>&ngsp; }

@@ -1,3 +1,5 @@
+using KryptoSteuer.Api.Market;
+using KryptoSteuer.Application.Assets;
 using KryptoSteuer.Application.Market;
 
 namespace KryptoSteuer.Api.Endpoints;
@@ -13,6 +15,11 @@ public static class MarketEndpoints
             .WithName("MarketWorlds").WithSummary("Lage von Bitcoin, OG-Coins, Altcoins, Aktien und Rohstoffen für die Startseite").Produces<WorldsView>();
         group.MapGet("/returns", async (MarketService market, CancellationToken cancellationToken) => Results.Ok(await market.GetReturnsAsync(cancellationToken)))
             .WithName("MonthlyReturns").WithSummary("Monatsrenditen von Bitcoin, Nasdaq 100 und großen ETFs; fehlende Reihen laden im Hintergrund (Feld refreshing)").Produces<ReturnsView>();
+        group.MapGet("/live", async (AssetLivePrices prices, CancellationToken cancellationToken) => Results.Ok(await prices.GetAsync(cancellationToken)))
+            .WithName("LiveAssets").WithSummary("Laufende Kurse von Aktienmärkten und Rohstoffen über Terminkontrakte, nur zur Anzeige").Produces<LiveAssets>();
+        group.MapGet("/assets/{id}/history", async (string id, AssetHistoryService history, CancellationToken cancellationToken) =>
+            await history.GetAsync(id, cancellationToken) is { } h ? Results.Ok(h) : Results.NotFound())
+            .WithName("AssetHistory").WithSummary("Verlauf eines Aktienmarkts oder Rohstoffs in Euro, dazu der ganze Markt zum Vergleich").Produces<AssetHistory>().Produces(StatusCodes.Status404NotFound);
         group.MapPost("/refresh", async (MarketService market, CancellationToken cancellationToken) => Results.Ok(await market.RefreshAsync(cancellationToken)))
             .WithName("RefreshMarket").WithSummary("Fällige Marktdaten im Hintergrund laden; liefert sofort den bisherigen Stand (Feld refreshing)").Produces<MarketView>();
     }

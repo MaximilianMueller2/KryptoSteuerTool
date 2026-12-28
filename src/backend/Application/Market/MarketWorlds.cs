@@ -1,4 +1,5 @@
 using System.Globalization;
+using KryptoSteuer.Application.Assets;
 using KryptoSteuer.Application.Bitcoin;
 
 namespace KryptoSteuer.Application.Market;
@@ -13,23 +14,10 @@ public static class MarketWorlds
     /// <summary>Kurven der beiden Coin-Körbe, am ersten Tag 100.</summary>
     public const string OgIndex = "og-index", AltIndex = "alt-index";
 
-    private const int Average = 200, Year = 365;
+    private const int Average = 200, AverageMonths = 10, Year = 365;
 
     /// <param name="Limit">Ab so viel Prozent über oder unter dem 200-Tage-Schnitt gilt der Trend als bullish oder bearish; je stärker etwas schwankt, desto mehr.</param>
     private sealed record Item(string Id, string Name, string Note, string Series, double Limit, string? Symbol = null, bool Shown = true);
-
-    private static readonly Item[] StockItems =
-    [
-        new("world", "Aktien weltweit", "MSCI World, 23 Industrieländer", MarketIds.WorldEtf, 1), new("us", "USA", "S&P 500, die 500 größten US-Firmen", MarketIds.LargeCapEtf, 1),
-        new("tech", "US-Technologie", "Apple, Microsoft, Nvidia und andere", MarketIds.TechEtf, 1), new("europe", "Europa", "350 große Firmen", MarketIds.EuropeEtf, 1),
-        new("germany", "Deutschland", "Große und mittlere Firmen", MarketIds.GermanyEtf, 1), new("emerging", "Schwellenländer", "China, Taiwan, Indien und andere", MarketIds.EmergingEtf, 1),
-    ];
-
-    private static readonly Item[] CommodityItems =
-    [
-        new("gold", "Gold", "Fonds mit Goldbarren", MarketIds.GoldTrust, 2), new("silver", "Silber", "Fonds mit Silberbarren", MarketIds.SilverTrust, 3), new("oil", "Öl", "Brent, je Fass", MarketIds.Oil, 3),
-        new("goods", "Rohstoffe gesamt", "S&P GSCI: Energie, Metalle, Landwirtschaft", MarketIds.GoodsTrust, 2),
-    ];
 
     private static readonly Dictionary<string, string> CoinNames = new()
     {
@@ -43,20 +31,42 @@ public static class MarketWorlds
         IReadOnlyList<SeriesPoint> Points(string id) => data.Series.TryGetValue(id, out var p) ? p : [];
         var last = data.Start.AddDays(data.Closes.Length - 1);
         MarketAsset? Asset(Item i, IReadOnlyList<SeriesPoint> points, int lag) => AssetOf(i, points, last, lag);
-        MarketAsset[] Assets(Item[] items) => [.. items.Select(i => Asset(i, Points(i.Series), MarketSignals.LagOf(i.Series))).OfType<MarketAsset>()];
+
+        // Aktien und Rohstoffe stehen in Euro, denn der Wechselkurs gehört zum Ergebnis. Ohne Kurse der EZB bleiben sie in US-Dollar und sagen das auch.
+        var rates = Points(MarketIds.UsdPerEur);
+        MarketAsset? Of(Asset a)
+        {
+            var usd = Points(a.Series);
+            var points = rates.Count > 0 ? Euro.From(usd, rates, a.Monthly) : usd;
+            var item = new Item(a.Id, a.Name, a.Note, a.Series, a.Limit, Shown: false);
+            var asset = a.Monthly ? MonthlyOf(item, points) : Asset(item, points, MarketSignals.LagOf(a.Series));
+            return asset is null ? null : asset with
+            {
+                Group = a.Group, Monthly = a.Monthly, Currency = rates.Count > 0 ? "EUR" : "USD", Unit = a.Unit,
+                Euro = rates.Count > 0 ? new(asset.Month, asset.Quarter, asset.Year) : null,
+                Price = a.Factor is { } factor ? Short((double)((a.Unit == AssetCatalog.Points ? usd : points)[^1].Value * factor)) : null,
+            };
+        }
+
+        MarketAsset? Coin(Item i, IReadOnlyList<SeriesPoint> points) =>
+            Asset(i, points, 0) is not { } coin ? null : rates.Count > 0 && Asset(i, Euro.From(points, rates), 0) is { } euro ? coin with { Euro = new(euro.Month, euro.Quarter, euro.Year) } : coin;
+        MarketWorld WithGaps(MarketWorld w, Asset index, IEnumerable<Asset> all) =>
+            w with { Missing = [.. all.Prepend(index).Where(a => a.Id != w.Index?.Id && w.Assets.All(x => x.Id != a.Id)).Select(a => a.Name)] };
+
+        MarketAsset[] Assets(IEnumerable<Asset> items) => [.. items.Select(Of).OfType<MarketAsset>()];
 
         // Umfeld: dieselben Kennzahlen wie bei Bitcoin, aber mit der Erklärung für diesen Markt und ohne den Rückblick, der nur für Bitcoin gilt.
         MarketSignal[] Around(string world, params (string Id, string Why)[] wanted) =>
             [.. wanted.Join(signals, w => w.Id, s => s.Id, (w, s) => s with { Area = world, Why = w.Why, Evidence = null })];
 
         var bitcoin = data.Closes.Length == 0 ? null
-            : Asset(new(Bitcoin, "Bitcoin", "Kurs in US-Dollar", "btc-usd", 2, "BTC"), [.. data.Closes.Select((c, i) => new SeriesPoint(data.Start.AddDays(i), (decimal)c))], 0);
-        var stocks = Assets(StockItems);
-        var commodities = Assets(CommodityItems);
+            : Coin(new(Bitcoin, "Bitcoin", "Kurs in US-Dollar", "btc-usd", 2, "BTC"), [.. data.Closes.Select((c, i) => new SeriesPoint(data.Start.AddDays(i), (decimal)c))]);
+        var stocks = Assets(AssetCatalog.Stocks);
+        var commodities = Assets(AssetCatalog.Commodities);
 
         MarketWorld Coins(string id, string name, string note, string returns, string index, IReadOnlyList<string> members)
         {
-            var basket = Asset(new(id, name, note, index, 4), Chain(Points(returns)), 0);
+            var basket = Coin(new(id, name, note, index, 4), Chain(Points(returns)));
             var coins = members.Select(c => Asset(new(c, CoinNames[c], "", MarketIds.CoinPrice(c), 4, c.Split('_')[0].ToUpperInvariant(), false), Points(MarketIds.CoinPrice(c)), 0)).OfType<MarketAsset>().ToArray();
             List<MarketSignal> around = [];
             void Add(string signal, string title, double value, Func<double, string> text, string reading, MarketSignals.Limits limits, string why) =>
@@ -87,7 +97,7 @@ public static class MarketWorlds
                     "Steigt der Anteil, haben viele verkauft und warten ab. Sinkt er, fließt das Geld wieder in Coins.");
             }
 
-            return World(id, basket, coins, around, basket is null ? [] : [basket]);
+            return World(id, basket, coins, around, []);
         }
 
         var stocksAround = Around(Stocks,
@@ -106,8 +116,8 @@ public static class MarketWorlds
             new(Bitcoin, ScoreOf(signals), bitcoin, [], []),
             Coins(Og, "OG-Coins", "Zwölf Coins, die es seit 2017 oder länger gibt, nach Größe gewichtet", MarketIds.OgReturn, OgIndex, AltcoinMarket.Established),
             Coins(Alts, "Altcoins", "Die 50 größten übrigen Coins ohne Stablecoins, nach Größe gewichtet", MarketIds.AltReturn, AltIndex, AltcoinMarket.Newer),
-            World(Stocks, stocks.FirstOrDefault(a => a.Id == "world"), stocks, stocksAround, stocks),
-            World(Commodities, commodities.FirstOrDefault(a => a.Id == "goods"), commodities, commoditiesAround, commodities),
+            WithGaps(World(Stocks, Of(AssetCatalog.World), stocks, stocksAround, stocks), AssetCatalog.World, AssetCatalog.Stocks),
+            WithGaps(World(Commodities, Of(AssetCatalog.Goods), commodities, commoditiesAround, commodities), AssetCatalog.Goods, AssetCatalog.Commodities),
         ];
     }
 
@@ -128,12 +138,15 @@ public static class MarketWorlds
         return result;
     }
 
-    private static MarketWorld World(string id, MarketAsset? index, IReadOnlyList<MarketAsset> assets, IReadOnlyList<MarketSignal> around, IReadOnlyList<MarketAsset> trend)
+    /// <param name="members">Zählen neben <paramref name="index"/> zum Trend; jede Gruppe gleich viel, damit zehn Länder Europas nicht mehr wiegen als die USA.</param>
+    private static MarketWorld World(string id, MarketAsset? index, IReadOnlyList<MarketAsset> assets, IReadOnlyList<MarketSignal> around, IReadOnlyList<MarketAsset> members)
     {
+        var trend = new List<double>();
+        if (index is not null) trend.Add(index.Scale.Position);
+        if (members.Count > 0) trend.Add(members.GroupBy(a => a.Group).Average(g => g.Average(a => a.Scale.Position)));
         if (trend.Count == 0) return new(id, null, index, assets, around);
-        var course = trend.Average(a => a.Scale.Position);
         var scales = around.Where(s => s.Scale is not null).Select(s => s.Scale!.Position).ToArray();
-        return new(id, Math.Round(scales.Length == 0 ? course : (course + scales.Average()) / 2, 3), index, assets, around);
+        return new(id, Math.Round(scales.Length == 0 ? trend.Average() : (trend.Average() + scales.Average()) / 2, 3), index, assets, around);
     }
 
     /// <summary>Ohne 200 Tage Geschichte gibt es keinen Trend und damit keinen Eintrag.</summary>
@@ -146,10 +159,31 @@ public static class MarketWorlds
         if (!double.IsFinite(average)) return null;
         double? Change(int days) => values[^(days + 1)] is > 0 and var then ? Math.Round((values[^1] / then - 1) * 100, 2) : null;
         var limits = new MarketSignals.Limits(item.Limit, -item.Limit);
-        var spark = Enumerable.Range(0, Year / 7 + 1).Select(i => values[^(1 + 7 * (Year / 7 - i))]).Where(double.IsFinite).Select(v => double.Parse(v.ToString("G5", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture)).ToArray();
+        var spark = Enumerable.Range(0, Year / 7 + 1).Select(i => values[^(1 + 7 * (Year / 7 - i))]).Where(double.IsFinite).Select(Short).ToArray();
         return new(item.Id, item.Name, item.Note, item.Symbol, item.Shown ? item.Series : null, points[^1].Day, Change(30), Change(90), Change(Year), Math.Round(average, 2), limits.Tone(average),
-            limits.Scale(average, MarketSignals.SignedP), spark);
+            limits.Scale(average, MarketSignals.SignedP), spark) { High = double.IsFinite(values[^Year]) ? Below(values.TakeLast(Year)) : null };
     }
+
+    /// <summary>Monatsdurchschnitte: verglichen mit dem Schnitt der letzten zehn Monate, dem üblichen Gegenstück zu 200 Tagen.</summary>
+    private static MarketAsset? MonthlyOf(Item item, IReadOnlyList<SeriesPoint> points)
+    {
+        if (points.Count < AverageMonths) return null;
+        var (values, last) = (points.ToDictionary(p => p.Day, p => (double)p.Value), (double)points[^1].Value);
+        double? Change(int months) => values.TryGetValue(points[^1].Day.AddMonths(-months), out var then) && then > 0 ? Math.Round((last / then - 1) * 100, 2) : null;
+        var average = (last / points.TakeLast(AverageMonths).Average(p => (double)p.Value) - 1) * 100;
+        var limits = new MarketSignals.Limits(item.Limit, -item.Limit);
+        return new(item.Id, item.Name, item.Note, null, null, points[^1].Day, Change(1), Change(3), Change(12), Math.Round(average, 2), limits.Tone(average), limits.Scale(average, MarketSignals.SignedP),
+            [.. points.TakeLast(13).Select(p => Short((double)p.Value))]) { High = points.Count < 12 ? null : Below(points.TakeLast(12).Select(p => (double)p.Value)) };
+    }
+
+    private static double Below(IEnumerable<double> values)
+    {
+        var known = values.Where(double.IsFinite).ToArray();
+        return Math.Round((known[^1] / known.Max() - 1) * 100, 2);
+    }
+
+    /// <summary>Fünf gültige Stellen reichen für Schaubild und Anzeige.</summary>
+    private static double Short(double value) => double.Parse(value.ToString("G5", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
 
     private static decimal? Before(IReadOnlyList<SeriesPoint> points, DateOnly day)
     {

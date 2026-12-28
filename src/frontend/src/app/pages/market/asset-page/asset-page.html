@@ -1,0 +1,35 @@
+<header class="page-head">
+  <h1>Marktlage {{ def.title }}</h1>
+  <p>{{ def.what }} <ng-container i18n="@@world.noAdvice">Keine Anlageempfehlung.</ng-container></p>
+</header>
+
+<ks-market-status [view]="view()" [failed]="failed()" (retry)="refresh()" />
+@if (world(); as w) {
+  <ks-world-glance [world]="w" [refreshing]="view()!.refreshing" />
+  @if (w.assets.length) { <ks-asset-map [assets]="w.assets" [live]="live()" [selected]="selected()?.id ?? null" [heading]="stocks ? 'Welche Länder laufen gut?' : 'Was wird teurer, was billiger?'" /> }
+  @if (selected(); as a) { <ks-asset-detail [asset]="a" [live]="live().get(a.id) ?? null" /> }
+  @if (w.signals.length) {
+    <section class="panel">
+      <h2 i18n="@@world.around">Was wirkt darauf?</h2>
+      <p class="sub" i18n="@@world.aroundAbout">Antippen erklärt, warum es wichtig ist.</p>
+      <ks-signal-list [signals]="w.signals" />
+    </section>
+  }
+  @if (w.assets.length) {
+    <details class="panel" data-testid="asset-table">
+      <summary>{{ def.list }}</summary>
+      <p class="muted small" i18n="@@assets.listAbout">Die stärksten zuerst. Die Skala zeigt, wie weit der Kurs über (rechts) oder unter (links) seinem langfristigen Durchschnitt liegt: 200 Tage, bei Monatswerten zehn Monate. „Vom Hoch“ ist der Abstand zum höchsten Stand des letzten Jahres.</p>
+      <ks-asset-list [assets]="w.assets" [live]="live()" />
+    </details>
+  }
+  <details class="panel" data-testid="asset-sources">
+    <summary i18n="@@assets.sources">Woher kommen die Zahlen?</summary>
+    @if (stocks) {
+      <p i18n="@@assets.funds">Jeder Markt wird über einen Fonds von iShares gemessen, der die großen Aktien dieses Landes hält. Ausschüttungen sind eingerechnet, die Kosten des Fonds auch. Indien, Brasilien und andere Länder schwanken dadurch auch mit ihrer Währung.</p>
+    } @else {
+      <p i18n="@@assets.goods">Gold, Silber und der Korb aller Rohstoffe werden über Fonds von iShares gemessen, Platin und Palladium über Terminkontrakte, Öl und Erdgas über Tagespreise der US-Energiebehörde. Metalle für die Industrie und alles aus der Landwirtschaft gibt es frei nur als Monatsmittel des Internationalen Währungsfonds; sie hinken deshalb einige Wochen nach, und „30 Tage“ heißt dort „zum Vormonat“.</p>
+    }
+    <p>@if (inEuro()) { <ng-container i18n="@@assets.euro">Alles ist mit den Kursen der Europäischen Zentralbank in Euro umgerechnet.</ng-container> } @else { <ng-container i18n="@@assets.usd">Die Wechselkurse fehlen gerade, deshalb stehen alle Zahlen in US-Dollar.</ng-container> }&ngsp;<ng-container i18n="@@assets.live">Laufende Kurse stammen von Terminkontrakten bei OKX. Sie laufen auch nachts und am Wochenende, folgen Börse oder Rohstoff aber nur ungefähr und zählen nicht in Lage oder Verlauf.</ng-container></p>
+  </details>
+  <ks-next-page [link]="next.path" [label]="next.title" [about]="next.about" />
+}
