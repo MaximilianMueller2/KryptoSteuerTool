@@ -3,7 +3,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { KsApi, errorMessage } from '../../core/api/ks-api';
-import { Account, AccountBalance, AccountLedgerStatus, AccountStats, Balances, Holding } from '../../core/api/models';
+import { Account, AccountBalance, AccountLedgerStatus, AccountStats, Balances } from '../../core/api/models';
 import { LIVE_MS, LivePrices, LivePricesApi } from '../../core/live/live-prices';
 import { poll } from '../../core/live/poll';
 import { remembered } from '../../core/live/remembered';
@@ -16,13 +16,12 @@ import { UploadService } from '../../core/upload/upload-service';
 import { AccountCard } from './account-card/account-card';
 import { AccountForm, AccountFormValue } from './account-form/account-form';
 import { BatchImport } from '../../core/upload/batch-import/batch-import';
-import { HoldingsTable } from './holdings-table/holdings-table';
 import { withLive } from './live-balance/live-values';
 
 /** Konten: Exporte hochladen, Konten mit allen Angaben fürs Finanzamt pflegen und den heutigen Bestand sehen. */
 @Component({
   selector: 'ks-accounts-page',
-  imports: [RouterLink, MatButtonModule, MatIconModule, AccountCard, AccountForm, BatchImport, FolderWatch, HoldingsTable, StaleNotice],
+  imports: [RouterLink, MatButtonModule, MatIconModule, AccountCard, AccountForm, BatchImport, FolderWatch, StaleNotice],
   templateUrl: './accounts-page.html',
   styleUrl: './accounts-page.scss',
 })
@@ -34,8 +33,6 @@ export class AccountsPage {
 
   private readonly known = remembered<Account[]>('accounts');
   protected readonly accounts = computed(() => this.known() ?? []);
-  private readonly knownHoldings = remembered<Holding[]>('holdings');
-  protected readonly holdings = computed(() => this.knownHoldings() ?? []);
   /** Lädt der Hinweis auf veraltete Daten, der hier immer dabei ist. */
   private readonly freshness = inject(FreshnessStore);
   private readonly stored = remembered<Balances>('balances');
@@ -48,7 +45,6 @@ export class AccountsPage {
   private readonly router = inject(Router);
   protected readonly adding = signal(!!this.preset);
 
-  protected readonly prices = computed(() => (this.balances()?.pricesAtUtc ? this.balances()!.eurPrices : null));
   /** Ohne Buchungen steht das große Feld auf der Seite; nach dem ersten Upload bleibt es, sonst verschwände das Ergebnis. */
   protected readonly first = signal(false);
   protected readonly none = computed(() => this.store.overview()?.transactions === 0);
@@ -57,7 +53,7 @@ export class AccountsPage {
   constructor() {
     const livePrices = inject(LivePricesApi);
     this.load();
-    poll(LIVE_MS, () => (this.stored() ? livePrices.get([...this.holdings().map((h) => h.asset), ...this.stored()!.accounts.flatMap((a) => a.items.map((i) => i.asset))]) : null), (p) => this.live.set(p));
+    poll(LIVE_MS, () => (this.stored() ? livePrices.get([...this.stored()!.accounts.flatMap((a) => a.items.map((i) => i.asset))]) : null), (p) => this.live.set(p));
     // Der automatische Abruf ist fertig: neue Buchungen und Kontostände anzeigen.
     let seen = this.connections.finished();
     effect(() => {
@@ -90,7 +86,6 @@ export class AccountsPage {
   private load(): void {
     const error = (e: unknown) => this.error.set(errorMessage(e));
     this.api.listAccounts().subscribe({ next: (a) => this.known.set(a), error });
-    this.api.holdings().subscribe({ next: (h) => this.knownHoldings.set(h), error });
     this.loadBalances();
   }
 
@@ -99,7 +94,7 @@ export class AccountsPage {
     this.api.balances().subscribe({ next: (b) => this.stored.set(b), error: () => undefined });
   }
 
-  /** Nach Änderungen Konten, Datenbestand, Bestand und Übersicht (Kennzahlen, Navigation) neu laden. */
+  /** Nach Änderungen Konten, Datenbestand und Übersicht (Kennzahlen, Navigation) neu laden. */
   protected reload(): void {
     this.load();
     this.freshness.load();

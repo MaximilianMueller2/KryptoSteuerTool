@@ -51,7 +51,7 @@ describe('Startseite', () => {
     expect(text(fixture, 'free-next')).toContain('BTC ganz ab 02.01.2099');
     expect(text(fixture, 'start-tax')).toContain(`Steuer ${year}`);
     expect(el(fixture, 'next-step')?.getAttribute('href')).toBe(`/meldung/neu?jahr=${year}`);
-    expect([...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="tile-link"]')].map((a) => a.getAttribute('href'))).toEqual(['/cockpit', '/markt?ansicht=meldungen', '/konten#bestand', '/steuer', '/konten', '/markt']);
+    expect([...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="tile-link"]')].map((a) => a.getAttribute('href'))).toEqual(['/cockpit', '/markt?ansicht=meldungen', '/cockpit#bestand', '/steuer', '/konten', '/markt']);
   });
 
   it('nennt Konten nach Wert mit ihrem Stand und weist auf veraltete hin', () => {

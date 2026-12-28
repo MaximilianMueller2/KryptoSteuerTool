@@ -26,7 +26,6 @@ export const NAV_AREAS: NavArea[] = [
     sections: [
       { fragment: 'hochladen', label: 'Daten hochladen', id: 'upload', icon: 'upload_file', about: 'Wie kommen meine Käufe und Verkäufe hinein?' },
       { fragment: 'konten', label: 'Meine Konten', id: 'list', icon: 'bolt', about: 'Was liegt gerade wo?' },
-      { fragment: 'bestand', label: 'Bestand heute', id: 'holdings', icon: 'event_available', about: 'Wann kann ich was steuerfrei verkaufen?' },
     ],
   },
   {
@@ -43,6 +42,7 @@ export const NAV_AREAS: NavArea[] = [
     sections: [
       { fragment: 'gesamt', label: 'Gesamtwert', id: 'total', icon: 'payments', about: 'Wie viel ist alles zusammen wert?' },
       { fragment: 'anteile', label: 'Anteile', id: 'shares', icon: 'donut_small', about: 'Was macht wie viel davon aus?' },
+      { fragment: 'bestand', label: 'Bestand heute', id: 'holdings', icon: 'event_available', about: 'Wann kann ich was steuerfrei verkaufen?' },
       { fragment: 'verlauf', label: 'Verlauf', id: 'history', icon: 'show_chart', about: 'Wie hat es sich entwickelt?' },
     ],
   },
