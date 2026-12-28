@@ -1,6 +1,6 @@
 # KI in der Prognose
 
-Abschnitt **Markt → Prognose → Einflüsse & KI**, Schnittstelle `/api/ai`. Eine KI liest die Rechnung der App, sucht im Web nach aktuellen Ereignissen und korrigiert die Spannen, wo sie Gründe dafür findet. Solange die Analyse aktuell ist, geht ihre Korrektur in die Prognose ein.
+Kasten **„Genauere Prognose mit KI“** über allen Ansichten der Kursprognose von Bitcoin (`ai-forecast`, aufgeklappt mit `?ki=offen`), Schnittstelle `/api/ai`. Zugeklappt nennt er, was die KI gerade beiträgt und was eine Prüfung kostet; Analyse, Bilanz und Einstellungen stehen darunter. Eine KI liest die Rechnung der App, sucht im Web nach aktuellen Ereignissen und korrigiert die Spannen, wo sie Gründe dafür findet. Solange die Analyse aktuell ist, geht ihre Korrektur in die Prognose ein.
 Zur Wahl stehen Claude (Anthropic) und Gemini (Google). Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung. Die Rechnung der App bleibt daneben unverändert wählbar.
 
 Dieselben Anbieter und Schlüssel nutzt auch die Prüfung der Weltlage im Black-Swan-Barometer: [22](22-black-swan.md).
@@ -9,7 +9,7 @@ Dieselben Anbieter und Schlüssel nutzt auch die Prüfung der Weltlage im Black-
 
 1. Eigenen Schlüssel des Anbieters eintragen. Die App prüft ihn mit einer kostenlosen Abfrage (Modell bzw. Modellliste) und speichert ihn verschlüsselt (`ISecretProtector`, Tabelle `ServiceSecrets`, je Anbieter einer).
    Ausgeliefert oder protokolliert wird er nie.
-2. **Prognose prüfen lassen** startet genau eine Analyse im Hintergrund (`AiRunner`). Von selbst startet die App nur eine, wenn du das einstellst, denn jede kann Geld kosten.
+2. **Prüfen mit Claude** oder **Gemini** startet genau eine Analyse im Hintergrund (`AiRunner`). Von selbst startet die App nur eine, wenn du das einstellst, denn jede kann Geld kosten.
 3. Das Ergebnis wird mit der damaligen Rechnung der App gespeichert (`AiAnalyses`) und bleibt, bis du es löschst. Analysen aus früheren Versionen bleiben lesbar.
 
 ## Wie die Korrektur in die Prognose eingeht

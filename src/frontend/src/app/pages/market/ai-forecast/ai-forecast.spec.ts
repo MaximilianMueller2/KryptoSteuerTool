@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AiProviderId, AiView } from '../../../core/api/ai-api';
-import { analysisOf } from '../testing';
+import { analysisOf, blendOf } from '../testing';
 import { AiForecast } from './ai-forecast';
 
 const providers = (...connected: AiProviderId[]) => [{ id: 'claude' as const, name: 'Claude' }, { id: 'gemini' as const, name: 'Gemini' }].map((p) => ({ ...p, hasKey: connected.includes(p.id) }));
@@ -75,9 +75,10 @@ describe('AiForecast', () => {
   });
 
   it('zeigt Fehler der Analyse, die Trefferquote und auf Wunsch den gesendeten Text', () => {
+    fixture.componentRef.setInput('open', true);
     answer(view({ error: 'Guthaben reicht nicht.', records: [{ provider: 'claude', checks: 2, aiInside: 1, appInside: 2, aiError: 0.08, appError: 0.05 }], analyses: [analysisOf(), analysisOf({ id: 'a2', outcome: { direction: 'up', change: 12 } })] }));
     expect(at('ai-error')).toContain('Guthaben');
-        expect(at('ai-record')).toContain('Die App allein lag näher');
+    expect(at('ai-record')).toContain('Die App allein lag näher');
     expect(at('ai-older')).toContain('so kam es');
 
     http.expectNone((q) => q.url === '/api/ai/input');
@@ -90,6 +91,7 @@ describe('AiForecast', () => {
   });
 
   it('stellt die Spannen der KI neben die der App und nennt, was sie ändert', () => {
+    fixture.componentRef.setInput('open', true);
     answer(view({ analyses: [analysisOf({ checks: [{ days: 7, price: 98_000, aiInside: false, appInside: false }] })] }));
     const rows = [...root().querySelectorAll('[data-testid="ai-range"]')].map((r) => r.textContent!.replace(/\s+/g, ' '));
     expect(rows).toHaveLength(3);
@@ -116,22 +118,36 @@ describe('AiForecast', () => {
     answer(view({ renewal: 'Stale', running: true }));
   });
 
-  it('lädt neu, wenn die Seite eine Analyse angestoßen hat und diese fertig ist', () => {
+  it('erneuert, sobald die Prognose steht und das Backend es für fällig hält, und meldet das Ergebnis', () => {
+    vi.useFakeTimers();
     let changes = 0;
     fixture.componentInstance.changed.subscribe(() => changes++);
     answer(view({ renewal: 'Daily' }));
-    fixture.componentRef.setInput('renewing', true);
+    http.expectNone('/api/ai/renew');
+    fixture.componentRef.setInput('ready', true);
     fixture.detectChanges();
+    http.expectOne('/api/ai/renew').flush({ started: true });
     answer(view({ renewal: 'Daily', running: true }));
     expect(at('ai-running')).toContain('Die KI arbeitet');
-    fixture.componentRef.setInput('renewing', false);
-    fixture.detectChanges();
+    vi.advanceTimersByTime(5_000);
     answer(view({ renewal: 'Daily', analyses: [analysisOf()] }));
     expect(changes).toBe(1);
   });
 
+  it('bleibt zugeklappt und sagt trotzdem, was die KI beiträgt und was eine neue Prüfung kostet', () => {
+    fixture.componentRef.setInput('blend', blendOf());
+    answer(view({ analyses: [analysisOf()] }));
+    expect(find('ai-body')).toBeNull();
+    expect(at('ai-status')).toContain('Gewicht 42 %');
+    expect(at('ai')).toMatch(/Neu prüfen mit Claude.*0,20 bis 1 \$/);
+    find('ai-toggle')!.click();
+    fixture.detectChanges();
+    expect(at('ai-latest')).toContain('Ruhige Lage.');
+  });
+
   it('zeigt Analysen aus früheren Versionen ohne die neuen Teile', () => {
     const old = analysisOf({ appRanges: [] });
+    fixture.componentRef.setInput('open', true);
     answer(view({ analyses: [{ ...old, report: { ...old.report, ranges: null, corrections: null, signals: null, zones: null } }] }));
     expect(at('ai-summary')).toBe('Ruhige Lage.');
     expect(find('ai-corrections')).toBeNull();
@@ -140,6 +156,7 @@ describe('AiForecast', () => {
   });
 
   it('wechselt zu Gemini, gibt Beiträge von X mit und erfindet keine Kosten', () => {
+    fixture.componentRef.setInput('open', true);
     answer(view({ providers: providers('claude', 'gemini'), posts: 12, analyses: [analysisOf({ provider: 'gemini', model: 'gemini-x', costUsd: null, posts: 12 })] }));
     expect(at('ai-latest')).toMatch(/12 Beiträge von X gingen mit.*50\.000 Token gelesen, 9\.000 geschrieben/);
     expect(find('ai-model')).not.toBeNull();

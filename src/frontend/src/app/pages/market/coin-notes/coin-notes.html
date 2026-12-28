@@ -10,9 +10,10 @@
       <p class="muted small"><ng-container i18n="@@cn.from">Aus der KI-Analyse vom</ng-container> {{ a.createdAtUtc | date: 'dd.MM.yyyy' }}. <ng-container i18n="@@cn.apart">Nur ein Hinweis, nicht in den Kursspannen enthalten.</ng-container></p>
     } @else {
       <p class="muted">
-        @if (connected()) { <ng-container i18n="@@cn.old">Es gibt keine aktuelle KI-Analyse. Du startest sie bei Bitcoin unter „Einflüsse &amp; KI“; sie sieht dann auch nach Freigaben gesperrter Coins, Upgrades, Klagen und Nutzung der anderen Coins.</ng-container> }
-        @else { <ng-container i18n="@@cn.setup">Freigaben gesperrter Coins, Upgrades, Klagen oder verlorene Nutzer kann die App nicht messen. Verbindest du bei Bitcoin unter „Einflüsse &amp; KI“ eine KI, sieht sie auch danach.</ng-container> }
+        @if (connected()) { <ng-container i18n="@@cn.old">Es gibt keine aktuelle KI-Analyse. Du startest sie in der Prognose von Bitcoin; sie sieht dann auch nach Freigaben gesperrter Coins, Upgrades, Klagen und Nutzung der anderen Coins.</ng-container> }
+        @else { <ng-container i18n="@@cn.setup">Freigaben gesperrter Coins, Upgrades, Klagen oder verlorene Nutzer kann die App nicht messen. Verbindest du eine KI, sieht sie auch danach.</ng-container> }
       </p>
+      <button matButton type="button" (click)="setup.emit()" data-testid="to-ai"><mat-icon>auto_awesome</mat-icon><ng-container i18n="@@cn.toAi">Zur KI bei Bitcoin</ng-container></button>
     }
   </section>
 }
