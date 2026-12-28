@@ -413,6 +413,8 @@ public static class MarketSourceExtensions
         (AssetLivePrices.ClientName, "OkxUrl", "https://www.okx.com", 15),
         ("market-gpr", "GprUrl", "https://www.matteoiacoviello.com", 60),
         ("market-fed", "FedUrl", "https://www.federalreserve.gov", 60),
+        ("market-ecb", "EcbUrl", "https://data-api.ecb.europa.eu", 120),
+        ("market-treasury", "TreasuryUrl", "https://api.fiscaldata.treasury.gov", 60),
         ("market-worldbank", "WorldBankUrl", "https://www.worldbank.org", 60),
         ("market-cftc", "CftcUrl", "https://publicreporting.cftc.gov", 60),
         ("market-gdelt", "GdeltUrl", "https://api.gdeltproject.org", 60),
@@ -451,6 +453,8 @@ public static class MarketSourceExtensions
                 client.Timeout = TimeSpan.FromSeconds(seconds);
                 // CoinGecko und Wikimedia verlangen eine Programmkennung.
                 if (name is "market-coingecko" or "market-wikimedia") client.DefaultRequestHeaders.UserAgent.ParseAdd("KryptoSteuerTool");
+                // Das US-Finanzministerium lehnt Anfragen ohne Kennung mit 503 ab.
+                if (name is "market-treasury") client.DefaultRequestHeaders.UserAgent.ParseAdd("dotnet-httpclient/10.0");
             });
 
         static HttpClient Client(IServiceProvider sp, string name) => sp.GetRequiredService<IHttpClientFactory>().CreateClient(name);
@@ -458,6 +462,11 @@ public static class MarketSourceExtensions
         // Zwei Bündel: Was die Zahl bestimmt, soll nicht an den übrigen Reihen hängen.
         services.AddScoped<IMarketSource>(sp => new FredLong(sp.GetRequiredService<FredClient>(), "risk-core", RiskIds.Core));
         services.AddScoped<IMarketSource>(sp => new FredLong(sp.GetRequiredService<FredClient>(), "risk-context", RiskIds.Context));
+        services.AddScoped<IMarketSource>(sp => new FredLong(sp.GetRequiredService<FredClient>(), "risk-watch", RiskIds.Watch));
+        // Tageswerte sind groß und stehen für sich.
+        services.AddScoped<IMarketSource>(sp => new FredLong(sp.GetRequiredService<FredClient>(), "risk-daily", RiskIds.Daily));
+        services.AddScoped<IMarketSource>(sp => new EcbStress(Client(sp, "market-ecb")));
+        services.AddScoped<IMarketSource>(sp => new TreasuryAuctions(Client(sp, "market-treasury")));
         services.AddScoped<IMarketSource>(sp => new FredLong(sp.GetRequiredService<FredClient>(), "us-profits", [FactorIds.Profits]));
         services.AddScoped<IMarketSource>(sp => new WorldBankPrices(Client(sp, "market-worldbank"), sp.GetRequiredService<IConfiguration>()["Market:WorldBankFileUrl"]));
         services.AddScoped<IMarketSource>(sp => new FuturesPositions(Client(sp, "market-cftc")));

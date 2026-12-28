@@ -34,7 +34,10 @@ export const close = (app: CrashResult): string => app.signs.filter((s) => s.clo
 export const signState = (s: RiskSign): { word: string; css: string; icon: string } =>
   s.active ? { word: 'schlägt an', css: 'on', icon: 'warning' } : s.close ? { word: 'knapp davor', css: 'near', icon: 'schedule' } : { word: 'ruhig', css: 'off', icon: 'check_circle' };
 
-export const AREAS: Record<RiskArea, string> = { economy: 'Wirtschaft', credit: 'Zinsen und Kredit', prices: 'Aktienkurse', politics: 'Politik und Welt' };
+export const AREAS: Record<RiskArea, { name: string; icon: string }> = {
+  credit: { name: 'Schulden', icon: 'credit_card' }, valuation: { name: 'Bewertung der Aktien', icon: 'sell' }, stress: { name: 'Stress an den Märkten', icon: 'bolt' }, banks: { name: 'Banken', icon: 'account_balance' },
+  state: { name: 'Staat und Zinsen', icon: 'request_quote' }, economy: { name: 'Wirtschaft', icon: 'factory' }, world: { name: 'Politik und Welt', icon: 'public' }, investors: { name: 'Verhalten der Anleger', icon: 'groups' },
+};
 
 /** Bilanz eines Anzeichens in einem Satz, samt dem, was sie einschränkt. */
 export function recordText(r: SignRecord): string {
@@ -64,8 +67,8 @@ export function limits(app: CrashResult): string {
 
 export const TOPICS: Record<RiskTopic, { name: string; icon: string }> = {
   war: { name: 'Krieg', icon: 'military_tech' }, taiwan: { name: 'Taiwan und Ostasien', icon: 'directions_boat' }, trade: { name: 'Handelskrieg', icon: 'local_shipping' }, energy: { name: 'Energie und Seewege', icon: 'oil_barrel' },
-  rates: { name: 'Zinsen und Notenbanken', icon: 'account_balance' }, debt: { name: 'Staatsschulden', icon: 'request_quote' }, banks: { name: 'Banken und Kredite', icon: 'credit_card_off' }, bubble: { name: 'Blase bei KI und Technologie', icon: 'bubble_chart' },
-  plumbing: { name: 'Hebel und Zwangsverkäufe', icon: 'settings' }, politics: { name: 'Innenpolitik', icon: 'how_to_vote' }, pandemic: { name: 'Pandemie', icon: 'coronavirus' }, cyber: { name: 'Cyberangriff und Ausfälle', icon: 'dns' },
+  rates: { name: 'Zinsen und Notenbanken', icon: 'account_balance' }, debt: { name: 'Staatsschulden', icon: 'request_quote' }, banks: { name: 'Banken und Immobilien', icon: 'credit_card_off' }, private: { name: 'Private Kredite', icon: 'handshake' }, supply: { name: 'Lieferketten', icon: 'inventory_2' }, bubble: { name: 'Blase bei KI und Technologie', icon: 'bubble_chart' },
+  plumbing: { name: 'Hebel und Zwangsverkäufe', icon: 'settings' }, politics: { name: 'Innenpolitik', icon: 'how_to_vote' }, pandemic: { name: 'Pandemie', icon: 'coronavirus' }, cyber: { name: 'Cyberangriff und Ausfall von Banken oder Börsen', icon: 'dns' },
   nature: { name: 'Naturkatastrophe', icon: 'volcano' },
 };
 
@@ -85,4 +88,12 @@ export function reviewText(state: ReviewState | null, weight: number, ends: stri
   if (state === 'Old') return 'Die Prüfung ist älter als vier Wochen und zählt nicht mehr.';
   if (state === 'Moved') return 'Die Aktienkurse haben sich seit der Prüfung um mehr als 10 % bewegt. Sie zählt deshalb nicht mehr.';
   return `Zählt zu ${percent(weight)} mit, spätestens bis ${day(ends!)}.`;
+}
+
+/** Früherer Verlauf mit einem Wert je Monat als Treppe über Tage. */
+export function stepLine(name: string, { days, chances }: { days: number[]; chances: number[] }) {
+  if (!days.length) return [];
+  const values = new Array<number | null>(days.at(-1)! + 28).fill(null);
+  days.forEach((d, i) => values.fill(chances[i], d, days[i + 1] ?? values.length));
+  return [{ name, color: 'var(--ks-c1)', values, width: 1.5, step: true }];
 }

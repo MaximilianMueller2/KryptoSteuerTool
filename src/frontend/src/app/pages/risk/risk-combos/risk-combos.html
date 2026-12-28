@@ -1,0 +1,17 @@
+<section class="panel" data-testid="risk-combos">
+  <h2 i18n="@@risk.combos">Treffen mehrere Warnungen zusammen?</h2>
+  <p class="sub" data-testid="combos-count">{{ on() === 0 ? 'Gerade trifft keine' : on() === 1 ? 'Gerade trifft eine' : 'Gerade treffen ' + on() }} <ng-container i18n="@@risk.combosOf">von</ng-container> {{ combos().length }} <ng-container i18n="@@risk.combosAbout">gefährlichen Verbindungen zu. Antippen zeigt, was früher daraus wurde.</ng-container></p>
+  @for (c of rows(); track c.id) {
+    <details [attr.data-testid]="'combo-' + c.id">
+      <summary>
+        <mat-icon [class]="c.state.css" aria-hidden="true">{{ c.state.icon }}</mat-icon>
+        <span class="name"><strong>{{ c.name }}</strong><span class="sides small">@for (s of c.sides; track s.name) { <span [class.yes]="s.active"><mat-icon inline aria-hidden="true">{{ s.active === null ? 'help' : s.active ? 'check' : 'close' }}</mat-icon>{{ s.name }}</span> }</span></span>
+        <span class="state small" [class]="c.state.css">{{ c.state.word }}</span>
+        <mat-icon class="open" aria-hidden="true">expand_more</mat-icon>
+      </summary>
+      <p>{{ c.why }}</p>
+      <p class="muted">{{ c.past }}</p>
+    </details>
+  }
+  <p class="muted small limits" i18n="@@risk.combosLimits">Jede Verbindung kam seit Beginn der Daten nur in wenigen Phasen vor. Mehr als ein Hinweis ist sie deshalb nicht, und sie ändert den Tacho nicht.</p>
+</section>

@@ -1,0 +1,12 @@
+.table-wrap > table:not(.data) { border-collapse: separate; border-spacing: 2px; width: 100%; min-width: 860px; }
+thead th { font: var(--mat-sys-label-medium); padding: 4px; text-align: center; }
+tbody th, thead tr:last-child th:first-child { text-align: start; white-space: nowrap; padding-inline-end: 8px; }
+tbody th { position: sticky; left: 0; z-index: 1; background: var(--mat-sys-surface-container); font: var(--mat-sys-body-medium); }
+tbody td { height: 28px; min-width: 40px; text-align: center; font: var(--mat-sys-label-medium); font-variant-numeric: tabular-nums; border-radius: 4px; background: color-mix(in srgb, var(--ks-c1) var(--mix, 0%), var(--mat-sys-surface-container-high)); }
+.data tbody td, .data tbody th { height: auto; background: none; text-align: inherit; font: inherit; }
+.data tbody td.num { text-align: end; }
+.start { border-inline-start: 10px solid transparent; background-clip: padding-box; }
+.total th, .total td { font-weight: 700; }
+.sign th { padding-inline-start: 16px; color: var(--mat-sys-on-surface-variant); }
+.sign td { height: 22px; }
+@media (max-width: 600px) { tbody th, thead tr:last-child th:first-child { white-space: normal; } }

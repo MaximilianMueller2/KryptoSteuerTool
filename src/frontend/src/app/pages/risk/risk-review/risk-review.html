@@ -1,6 +1,6 @@
 <section class="panel" id="weltlage" data-testid="risk-review">
   <h2 i18n="@@risk.world">Was droht in der Welt?</h2>
-  <p class="sub" i18n="@@risk.worldAbout">Kriege, Drohungen und Politik lassen sich nur grob messen. Eine KI sucht dazu im Internet nach aktuellen Belegen und schätzt 13 Gefahren ein.</p>
+  <p class="sub" i18n="@@risk.worldAbout">Kriege, Drohungen und Politik lassen sich nur grob messen. Eine KI sucht dazu im Internet nach aktuellen Belegen und schätzt 15 Gefahren ein. Außerdem sieht sie Messwerte nach, die es nicht frei als Reihe gibt, etwa CDS von Banken und den MOVE Index.</p>
 
   @if (error() ?? ai().error; as e) { <div class="banner warn" role="alert" data-testid="risk-error"><mat-icon>warning</mat-icon><span class="grow">{{ e }}</span></div> }
 
@@ -14,6 +14,15 @@
         <summary><ng-container i18n="@@risk.others">Alle weiteren Gefahren</ng-container> ({{ others().length }})</summary>
         @for (d of others(); track d.topic) { <ng-container [ngTemplateOutlet]="danger" [ngTemplateOutletContext]="{ $implicit: d }" /> }
       </details>
+    }
+    @if (gauges().length) {
+      <h3 i18n="@@risk.gauges">Nachgesehene Messwerte</h3>
+      <p class="muted small" i18n="@@risk.gaugesAbout">Aus Webseiten gelesen, nicht nachgemessen. Sie zählen nicht im Score.</p>
+      <ul class="gauges">
+        @for (g of gauges(); track g.id) {
+          <li [attr.data-testid]="'gauge-' + g.id"><mat-icon [class]="g.state.css" aria-hidden="true">{{ g.state.icon }}</mat-icon><span><strong>{{ g.name }}: {{ g.value }}</strong> <span class="small" [class]="g.state.css">{{ g.state.word }}</span><br>{{ g.text }} <span class="muted small">{{ g.when }}</span>@if (g.url) {&ngsp;<a [href]="g.url" target="_blank" rel="noopener noreferrer" i18n="@@risk.source">Quelle</a>} @else {&ngsp;<span class="muted small" i18n="@@risk.noSource">(ohne geprüfte Quelle)</span>}</span></li>
+        }
+      </ul>
     }
     <p class="against"><strong i18n="@@risk.against">Was dagegen spricht:</strong> {{ r.report.against || 'nichts genannt' }}</p>
     <details class="more" data-testid="risk-reason">
@@ -61,7 +70,7 @@
     @if (!provider().hasKey) {
       <ks-ai-key [provider]="provider().id" (saved)="changed.emit()" />
     } @else {
-      <p class="muted small" i18n="@@risk.price">Jede Prüfung kann beim Anbieter Geld kosten, bei Claude grob geschätzt 0,20 bis 1 $. Von selbst prüft die App nur, wenn du diese Seite oder die Marktlage Aktien öffnest.</p>
+      <p class="muted small" i18n="@@risk.price">Jede Prüfung kann beim Anbieter Geld kosten, bei Claude grob geschätzt 0,30 bis 1,50 $. Von selbst prüft die App nur, wenn du diese Seite oder die Marktlage Aktien öffnest.</p>
       <details class="more" (toggle)="showInput($any($event.target).open)" data-testid="risk-input">
         <summary i18n="@@ai.what">Was wird gesendet?</summary>
         <p i18n="@@risk.whatText">Nur der Text unten: der Auftrag und die Rechnung der App. Deine Konten, Bestände, Buchungen und dein Name gehören nicht dazu.</p>

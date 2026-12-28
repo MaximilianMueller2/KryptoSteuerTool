@@ -1,0 +1,31 @@
+<section class="panel" data-testid="risk-compare">
+  <h2 i18n="@@risk.compare">Sieht es heute aus wie vor 2000, 2008 oder 2020?</h2>
+  <p class="sub" data-testid="compare-summary">{{ summary() }}</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><td></td><td></td>@for (c of crises(); track c.peak) { <th [attr.colspan]="c.moments.length" scope="colgroup" class="start">{{ c.name }}</th> }</tr>
+        <tr><th scope="col" class="small muted" i18n="@@risk.monthsBefore">Monate vor dem Hoch</th>@for (h of heads(); track h.key) { <th scope="col" class="small" [class.start]="h.start">{{ h.head }}</th> }</tr>
+      </thead>
+      <tbody>
+        @for (r of rows(); track r.id) {
+          <tr [class]="r.kind" [attr.data-testid]="'compare-' + r.id">
+            <th scope="row">{{ r.name }}</th>
+            @for (c of r.cells; track c.key) { <td [class.start]="c.start" [style.--mix]="c.mix + '%'" [title]="c.label" [attr.aria-label]="c.label">{{ c.text }}</td> }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small" i18n="@@risk.compareAbout">Zahl: so viel Prozent der Messwerte des Bereichs schlugen an, je kräftiger die Farbe, desto mehr. Ein Punkt heißt: Dieser Messwert schlug an. Leer: Damals gab es dazu noch keine Daten. Gerechnet ist nur mit dem, was damals schon veröffentlicht war.</p>
+  <button matButton type="button" (click)="all.set(!all())" [attr.aria-expanded]="all()" data-testid="compare-all">{{ all() ? 'Nur die Bereiche zeigen' : 'Alle Messwerte einzeln zeigen' }}</button>
+  <details class="more" data-testid="compare-older">
+    <summary i18n="@@risk.older">Score vor allen Abstürzen seit 1961</summary>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th i18n="@@risk.crash">Absturz</th><th class="num" i18n="@@risk.depth">Verlust</th><th class="num" i18n="@@risk.m24">24 Monate vorher</th><th class="num" i18n="@@risk.m12">12 Monate</th><th class="num" i18n="@@risk.m6">6 Monate</th><th class="num" i18n="@@risk.m0">am Hoch</th></tr></thead>
+        <tbody>@for (c of older(); track c.name) { <tr><td>{{ c.name }}</td><td class="num">{{ c.depth }}</td>@for (s of c.scores; track s.before) { <td class="num">{{ s.text }}</td> }</tr> }</tbody>
+      </table>
+    </div>
+  </details>
+</section>

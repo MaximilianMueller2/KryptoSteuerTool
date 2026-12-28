@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { RiskView } from '../../../core/api/risk-api';
 import { RiskDial } from '../risk-dial/risk-dial';
 import { active, close, headline, percent } from '../risk-readings';
+import { WARNING } from '../warning-readings';
 
 /** Tacho mit den drei wichtigsten Aussagen: welche Zeichen anschlagen, welche knapp davor sind und was die KI meint. */
 @Component({
@@ -22,6 +23,10 @@ export class RiskCard {
   protected readonly headline = computed(() => headline(this.view()));
   protected readonly active = computed(() => active(this.app()!));
   protected readonly close = computed(() => close(this.app()!));
+  protected readonly score = computed(() => {
+    const w = this.app()?.warning;
+    return w ? { ...WARNING[w.level], value: Math.round(w.value) } : null;
+  });
   protected readonly ai = computed(() => {
     const { ai } = this.view();
     if (ai.running) return { icon: 'hourglass_top', text: 'Eine KI prüft gerade die Weltlage.' };

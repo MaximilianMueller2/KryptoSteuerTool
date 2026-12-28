@@ -48,6 +48,8 @@ public sealed class MarketEndpointTests : IAsyncLifetime
                 "www.ishares.com" => Text(Fund()),
                 "www.matteoiacoviello.com" => new ByteArrayContent(RiskSourceTests.Stata((800, 0, 120))),
                 "www.federalreserve.gov" => Text("date,gz_spread,ebp,est_prob\n2026-09-01,1,0.25,0.1\n"),
+                "data-api.ecb.europa.eu" => Text($"KEY,TIME_PERIOD,OBS_VALUE\nCISS.{url.AbsolutePath.Split('/')[^1]},{D(1)},0.02\n"),
+                "api.fiscaldata.treasury.gov" => Text($$"""{"data":[{"auction_date":"{{D(20)}}","bid_to_cover_ratio":"2.5"}]}"""),
                 "www.worldbank.org" => Text(FactorSourceTests.Page),
                 "thedocs.worldbank.org" => new ByteArrayContent(FactorSourceTests.Prices([.. Enumerable.Range(1, 24).Reverse().Select(i => Today.AddMonths(-i).ToString("yyyy'M'MM", CultureInfo.InvariantCulture))])),
                 "publicreporting.cftc.gov" => Text(FactorSourceTests.Report(("088691", D(12), 200, 100, 40), ("088691", D(5), 200, 90, 40))),
