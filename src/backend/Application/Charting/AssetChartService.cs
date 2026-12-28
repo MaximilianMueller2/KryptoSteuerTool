@@ -45,7 +45,7 @@ public sealed class AssetCandleBook
     internal sealed record Page(DateTimeOffset At, IReadOnlyList<Candle> Candles);
 
     internal ConcurrentDictionary<(string Contract, bool Hourly), Page> Pages { get; } = new();
-    internal ConcurrentDictionary<(string Contract, bool Hourly), SemaphoreSlim> Gates { get; } = new();
+    internal ConcurrentDictionary<(string Contract, bool Hourly), SingleRun> Runs { get; } = new();
 }
 
 /// <summary>Chartanalyse für Aktienmärkte, Rohstoffe und Aktien. Reine Anzeige, keine Empfehlung; geht nie in die Steuer ein.</summary>
@@ -84,27 +84,30 @@ public sealed class AssetChartService(IContractCandles source, AssetCandleBook b
     {
         var key = (contract, hourly);
         if (Fresh() is { } fresh) return fresh;
-        var gate = book.Gates.GetOrAdd(key, _ => new(1, 1));
-        await gate.WaitAsync(cancellationToken);
         var known = book.Pages.GetValueOrDefault(key);
         try
         {
-            if (Fresh() is { } other) return other;
-            var now = clock.GetUtcNow();
-            var from = now - (hourly ? Hourly : Daily);
-            // Die letzte bekannte Kerze lief beim Abruf noch und kommt deshalb noch einmal.
-            var since = known is { Candles.Count: > 0 } ? known.Candles[^1].At : from;
-            var loaded = await source.GetAsync(contract, hourly, since, cancellationToken);
-            return book.Pages[key] = new(now, known is null ? loaded : [.. known.Candles.Where(c => c.At >= from && c.At < since), .. loaded]);
+            var run = book.Runs.GetOrAdd(key, _ => new()).Start(LoadAsync);
+            if (known is null) await ChartService.FirstAsync(run, cancellationToken);
+            else await SingleRun.WithinAsync(run, ChartService.Patience, cancellationToken);
+            return book.Pages[key];
         }
         catch (Exception ex) when (known is not null && !cancellationToken.IsCancellationRequested && ex is HttpRequestException or TaskCanceledException)
         {
             // Der letzte Stand ist besser als nichts; sein Zeitpunkt steht dabei.
             return known!;
         }
-        finally
+
+        async Task LoadAsync()
         {
-            gate.Release();
+            if (Fresh() is not null) return;
+            var last = book.Pages.GetValueOrDefault(key);
+            var now = clock.GetUtcNow();
+            var from = now - (hourly ? Hourly : Daily);
+            // Die letzte bekannte Kerze lief beim Abruf noch und kommt deshalb noch einmal.
+            var since = last is { Candles.Count: > 0 } ? last.Candles[^1].At : from;
+            var loaded = await source.GetAsync(contract, hourly, since, CancellationToken.None);
+            book.Pages[key] = new(now, last is null ? loaded : [.. last.Candles.Where(c => c.At >= from && c.At < since), .. loaded]);
         }
 
         AssetCandleBook.Page? Fresh() => book.Pages.GetValueOrDefault(key) is { } page && clock.GetUtcNow() - page.At < MaxAge ? page : null;

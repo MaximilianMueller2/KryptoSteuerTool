@@ -75,6 +75,7 @@ public sealed class FactorBuilder(IMarketSeriesStore store, IndicatorService ind
     private async Task<IReadOnlyDictionary<string, FactorView>> StocksAsync(DateOnly today, CancellationToken cancellationToken)
     {
         var entries = await indicators.EntriesAsync(AssetClass.Stocks, cancellationToken);
+        await store.PreloadAsync(AssetCatalog.All.Where(a => a.Class == AssetClass.Stocks && a.Series.EndsWith("-total", StringComparison.Ordinal)).Select(a => FactorIds.FundValue(a.Series[..^"-total".Length])), cancellationToken);
         var series = await LoadAsync(StockSeries, cancellationToken);
         // Der Abstand zum 200-Day MA soll den Markt zeigen, nicht den Wechselkurs: deshalb in US-Dollar.
         var shares = TrendIndicators.Calculate(await store.LoadAsync(MarketIds.Fund("ivv"), cancellationToken), false);
@@ -185,8 +186,9 @@ public sealed class FactorBuilder(IMarketSeriesStore store, IndicatorService ind
         return [.. Enumerable.Range(0, m.Last + 1).Select(t => known.TryGetValue(t, out var v) ? of(v) : (int?)null)];
     }
 
-    private async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> LoadAsync(IEnumerable<string> ids, CancellationToken cancellationToken)
+    private async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> LoadAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken)
     {
+        await store.PreloadAsync(ids, cancellationToken);
         var result = new Dictionary<string, IReadOnlyList<SeriesPoint>>();
         foreach (var id in ids) result[id] = await store.LoadAsync(id, cancellationToken);
         return result;

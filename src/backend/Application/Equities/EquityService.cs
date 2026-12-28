@@ -111,10 +111,7 @@ public sealed class EquityService(
     {
         var version = market.Version;
         if (state.List is { } known && known.Version == version) return known.All;
-        var reports = new List<FundReport>();
-        foreach (var file in FundIndexes.Files)
-            if (await funds.LoadAsync(file, cancellationToken) is { } report) reports.Add(report);
-        var all = EquityDirectory.Build(reports);
+        var all = EquityDirectory.Build(await funds.LoadAsync(FundIndexes.Files, cancellationToken));
         state.List = (version, all);
         return all;
     }

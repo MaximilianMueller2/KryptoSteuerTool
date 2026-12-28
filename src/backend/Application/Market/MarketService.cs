@@ -164,7 +164,9 @@ public sealed class MarketService(
         if (state.View(clock.GetUtcNow()) is { } cached) return cached with { Refreshing = running || refresher.Running };
         var version = state.Version;
         var series = new Dictionary<string, IReadOnlyList<SeriesPoint>>();
-        foreach (var id in sources.SelectMany(s => s.Series).Where(id => !RiskIds.All.Contains(id) && !OnDemand.Contains(id)).Concat(WorldDrivers.Extra).Append(MarketIds.Treasuries).Append(MarketSeries.FearGreed).Append(MarketSeries.FedRate))
+        string[] ids = [.. sources.SelectMany(s => s.Series).Where(id => !RiskIds.All.Contains(id) && !OnDemand.Contains(id)).Concat(WorldDrivers.Extra), MarketIds.Treasuries, MarketSeries.FearGreed, MarketSeries.FedRate];
+        await store.PreloadAsync(ids, cancellationToken);
+        foreach (var id in ids)
             series[id] = await store.LoadAsync(id, cancellationToken);
         var btc = await bitcoin.GetAsync(cancellationToken);
         var data = new MarketData(btc.Start ?? Start, [.. btc.Closes], series, btc.Extremes, btc.Theory);
@@ -197,6 +199,7 @@ public sealed class MarketService(
         var tables = new List<ReturnTable>();
         if (btc.Start is { } start)
             tables.Add(new("btc", "Bitcoin", "Coin Metrics, Binance", "https://coinmetrics.io/community-network-data/", MonthlyReturns.Calculate([.. btc.Closes.Select((c, i) => new SeriesPoint(start.AddDays(i), (decimal)c))], today)));
+        await store.PreloadAsync(MonthlyReturns.Assets.Select(a => a.Id), cancellationToken);
         foreach (var (id, name) in MonthlyReturns.Assets)
             if (sources.FirstOrDefault(s => s.Series.Contains(id)) is { } source && MonthlyReturns.Calculate(await store.LoadAsync(id, cancellationToken), today) is { Count: > 0 } months)
                 tables.Add(new(id, name, source.Provider, source.Website, months));
@@ -208,7 +211,9 @@ public sealed class MarketService(
     {
         await bitcoinRefresher.Start();
         var due = new List<(IMarketSource Source, DateOnly? Last)>();
-        foreach (var source in sources.Where(s => IsDue(s.Id, s.MaxAge))) due.Add((source, await LastKnownAsync(source, cancellationToken)));
+        IMarketSource[] waiting = [.. sources.Where(s => IsDue(s.Id, s.MaxAge))];
+        var days = await store.LastDaysAsync([.. waiting.SelectMany(s => s.Series)], cancellationToken);
+        foreach (var source in waiting) due.Add((source, LastKnown(source, days)));
 
         using var slots = new SemaphoreSlim(Parallel);
         var open = due.Select(async d =>
@@ -285,17 +290,8 @@ public sealed class MarketService(
     }
 
     /// <summary>Der älteste letzte Tag aller Reihen einer Quelle; fehlt eine ganz, wird alles geladen.</summary>
-    private async Task<DateOnly?> LastKnownAsync(IMarketSource source, CancellationToken cancellationToken)
-    {
-        DateOnly? oldest = null;
-        foreach (var id in source.Series)
-        {
-            if (await store.LastDayAsync(id, cancellationToken) is not { } last) return null;
-            if (oldest is null || last < oldest) oldest = last;
-        }
-
-        return oldest;
-    }
+    private static DateOnly? LastKnown(IMarketSource source, IReadOnlyDictionary<string, DateOnly> days) =>
+        source.Series.Any() && source.Series.All(days.ContainsKey) ? source.Series.Min(id => days[id]) : null;
 
     private SourceStatus Status(string id, string provider, string website) => new(id, provider, website, state.Of(id)?.At, state.Of(id)?.Error);
 

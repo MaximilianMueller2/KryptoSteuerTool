@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -32,11 +33,11 @@ public sealed partial class CoinGeckoPrices(IHttpClientFactory httpClients, Time
     };
 
     /// <param name="Id">Name des Coins bei CoinGecko; <c>null</c>, wenn er dort nicht eindeutig zu finden war.</param>
-    private readonly record struct Identity(string? Id, DateTimeOffset RetryAt);
-    private readonly record struct Quote(decimal Eur, DateTimeOffset At);
+    private sealed record Identity(string? Id, DateTimeOffset RetryAt);
+    private sealed record Quote(decimal Eur, DateTimeOffset At);
 
-    private readonly Dictionary<string, Identity> _ids = [];
-    private readonly Dictionary<string, Quote> _quotes = [];
+    private readonly ConcurrentDictionary<string, Identity> _ids = [];
+    private readonly ConcurrentDictionary<string, Quote> _quotes = [];
     private DateTimeOffset _checkedAt;
     private readonly SemaphoreSlim _gate = new(1, 1);
 
@@ -55,12 +56,22 @@ public sealed partial class CoinGeckoPrices(IHttpClientFactory httpClients, Time
             var unknown = Unknown(wanted, now);
             await IdentifyAsync(unknown, now, cancellationToken);
             if (unknown.Any(s => _ids[s].Id is not null) || (now - _checkedAt >= CacheTime && wanted.Any(s => _ids[s].Id is not null))) await LoadPricesAsync(now, cancellationToken);
-            return wanted.Where(s => _ids[s].Id is { } id && _quotes.TryGetValue(id, out var q) && now - q.At <= MaxStale).ToDictionary(s => s, s => _quotes[_ids[s].Id!].Eur);
+            return Known(wanted);
         }
         finally
         {
             _gate.Release();
         }
+    }
+
+    /// <returns>Schon bekannte EUR-Kurse, ohne Abruf.</returns>
+    public IReadOnlyDictionary<string, decimal> Known(IEnumerable<string> symbols)
+    {
+        var now = clock.GetUtcNow();
+        var known = new Dictionary<string, decimal>();
+        foreach (var symbol in symbols)
+            if (_ids.GetValueOrDefault(symbol)?.Id is { } id && _quotes.GetValueOrDefault(id) is { } q && now - q.At <= MaxStale) known[symbol] = q.Eur;
+        return known;
     }
 
     /// <returns>Name des Coins bei CoinGecko oder <c>null</c>, wenn er nicht eindeutig ist.</returns>

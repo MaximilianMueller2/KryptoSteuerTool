@@ -41,6 +41,7 @@ public sealed record ChartSummary(
 public sealed class ChartCache
 {
     internal ConcurrentDictionary<(ChartKind Kind, string Id, string Timeframe), ChartView> Views { get; } = new();
+    internal ConcurrentDictionary<(ChartKind Kind, string Id, string Timeframe), SingleRun> Runs { get; } = new();
 }
 
 /// <summary>Chartanalyse je Coin und Zeitebene. Reine Anzeige, keine Empfehlung; geht nie in die Steuer ein.</summary>
@@ -48,6 +49,16 @@ public sealed class ChartService(ICandleSource source, ChartCache cache, TimePro
 {
     public const int Shown = 1000;
     private static readonly TimeSpan MaxAge = TimeSpan.FromSeconds(45);
+    /// <summary>So lange wartet eine Seite auf neue Kerzen, wenn es schon einen Stand gibt.</summary>
+    internal static readonly TimeSpan Patience = TimeSpan.FromMilliseconds(400);
+    /// <summary>Ohne jeden Stand gibt es nichts zu zeigen; dann wartet sie länger und meldet danach eine Störung. Der Abruf läuft weiter, der nächste Versuch hat die Kerzen.</summary>
+    internal static readonly TimeSpan FirstPatience = TimeSpan.FromSeconds(6);
+
+    internal static async Task FirstAsync(Task run, CancellationToken cancellationToken)
+    {
+        if (!await SingleRun.WithinAsync(run, FirstPatience, cancellationToken)) throw new HttpRequestException("Die Quelle hat noch nicht geantwortet.");
+    }
+
 
     /// <summary>Feste Auswahl. Die ersten zehn sind die Coins der Rückrechnung.</summary>
     public static readonly IReadOnlyList<ChartCoin> Coins =
@@ -61,14 +72,20 @@ public sealed class ChartService(ICandleSource source, ChartCache cache, TimePro
     public async Task<ChartView?> GetAsync(string symbol, string timeframe, CancellationToken cancellationToken)
     {
         if (Coins.FirstOrDefault(c => c.Symbol.Equals(symbol, StringComparison.OrdinalIgnoreCase)) is not { } coin || Timeframe.Of(timeframe) is not { } frame) return null;
-        var now = clock.GetUtcNow();
         var key = (ChartKind.Coins, coin.Symbol, frame.Id);
         var known = cache.Views.GetValueOrDefault(key);
-        if (known is not null && now - known.LoadedAt < MaxAge) return known;
+        if (known is not null && clock.GetUtcNow() - known.LoadedAt < MaxAge) return known;
         try
         {
-            var candles = await source.GetAsync(coin.Symbol, frame, now - frame.Length * (Shown - 1), cancellationToken);
-            return View(coin.Symbol, frame, candles, now) is { } view ? cache.Views[key] = view : known;
+            var run = cache.Runs.GetOrAdd(key, _ => new()).Start(async () =>
+            {
+                var now = clock.GetUtcNow();
+                var candles = await source.GetAsync(coin.Symbol, frame, now - frame.Length * (Shown - 1), CancellationToken.None);
+                if (View(coin.Symbol, frame, candles, now) is { } view) cache.Views[key] = view;
+            });
+            if (known is null) await FirstAsync(run, cancellationToken);
+            else await SingleRun.WithinAsync(run, Patience, cancellationToken);
+            return cache.Views.GetValueOrDefault(key);
         }
         catch (Exception ex) when (known is not null && !cancellationToken.IsCancellationRequested && ex is HttpRequestException or TaskCanceledException)
         {

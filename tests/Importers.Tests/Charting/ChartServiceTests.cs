@@ -17,14 +17,16 @@ public class ChartServiceTests
     {
         public int Calls { get; private set; }
         public bool Down { get; set; }
+        public TaskCompletionSource? Slow { get; set; }
 
-        public Task<IReadOnlyList<Candle>> GetAsync(string symbol, Timeframe timeframe, DateTimeOffset from, CancellationToken cancellationToken)
+        public async Task<IReadOnlyList<Candle>> GetAsync(string symbol, Timeframe timeframe, DateTimeOffset from, CancellationToken cancellationToken)
         {
             Calls++;
+            if (Slow is { } sign) await sign.Task;
             if (Down) throw new HttpRequestException("offline");
             var count = (int)((Now - from) / timeframe.Length) + 1;
             double Price(int i) => 100 * Math.Exp(0.001 * i + 0.06 * Math.Sin(i / 6d));
-            return Task.FromResult<IReadOnlyList<Candle>>([.. Enumerable.Range(0, count).Select(i => new Candle(from + timeframe.Length * i, Price(i), Price(i + 1) * 1.004, Price(i) * 0.996, Price(i + 1), 10))]);
+            return [.. Enumerable.Range(0, count).Select(i => new Candle(from + timeframe.Length * i, Price(i), Price(i + 1) * 1.004, Price(i) * 0.996, Price(i + 1), 10))];
         }
     }
 
@@ -60,6 +62,31 @@ public class ChartServiceTests
         _clock.Value = Now.AddMinutes(1);
         await Service.GetAsync("BTC", "1d", default);
         _source.Calls.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Eine_langsame_Boerse_haelt_den_vorigen_Stand_nicht_auf()
+    {
+        var first = await Service.GetAsync("BTC", "1d", default);
+        (_source.Slow, _clock.Value) = (new(), Now.AddMinutes(1));
+        (await Service.GetAsync("BTC", "1d", default)).Should().BeSameAs(first);
+
+        _source.Slow.SetResult();
+        await Task.Delay(300);
+        (await Service.GetAsync("BTC", "1d", default))!.LoadedAt.Should().Be(Now.AddMinutes(1));
+        _source.Calls.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Ohne_jeden_Stand_meldet_sie_nach_kurzer_Zeit_eine_Stoerung_und_laedt_weiter()
+    {
+        _source.Slow = new();
+        await FluentActions.Awaiting(() => Service.GetAsync("BTC", "1d", default)).Should().ThrowAsync<HttpRequestException>();
+
+        _source.Slow.SetResult();
+        await Task.Delay(300);
+        (await Service.GetAsync("BTC", "1d", default)).Should().NotBeNull();
+        _source.Calls.Should().Be(1, "der erste Abruf lief weiter");
     }
 
     [Fact]

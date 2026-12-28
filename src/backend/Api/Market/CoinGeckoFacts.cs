@@ -1,8 +1,10 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using KryptoSteuer.Api.Exchanges;
+using KryptoSteuer.Application;
 using KryptoSteuer.Application.Coins;
 
 namespace KryptoSteuer.Api.Market;
@@ -14,39 +16,38 @@ public sealed partial class CoinGeckoFacts(IHttpClientFactory httpClients, CoinG
     private static readonly TimeSpan RetryFailed = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan MaxStale = TimeSpan.FromDays(1);
     private static readonly TimeSpan BriefAge = TimeSpan.FromDays(1);
+    /// <summary>So lange wartet eine Seite auf neue Zahlen, ohne bekannte etwas länger; danach kommen sie mit der nächsten Frage.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromMilliseconds(300), FirstPatience = TimeSpan.FromSeconds(1.5);
     private const int MaxIds = 250;
     private const int MaxAbout = 1500;
 
-    private readonly Dictionary<string, CoinFacts> _facts = [];
+    private readonly ConcurrentDictionary<string, CoinFacts> _facts = [];
     /// <summary>Wann nach diesem Coin zuletzt gefragt wurde, auch wenn CoinGecko ihn nicht kennt.</summary>
-    private readonly Dictionary<string, DateTimeOffset> _asked = [];
+    private readonly ConcurrentDictionary<string, DateTimeOffset> _asked = [];
     private readonly Dictionary<string, (string Id, CoinBrief Brief, DateTimeOffset At)> _briefs = [];
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly SingleRun _run = new();
 
     [GeneratedRegex("<[^>]*>")]
     private static partial Regex Tags();
 
     public async Task<IReadOnlyDictionary<string, CoinFacts>> FactsAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken)
     {
-        await _gate.WaitAsync(cancellationToken);
-        try
-        {
-            var now = clock.GetUtcNow();
-            if (ids.Any(id => !_asked.TryGetValue(id, out var at) || now - at >= MaxAge))
+        if (Due())
+            await SingleRun.WithinAsync(_run.Start(async () =>
             {
+                if (!Due()) return;
+                var now = clock.GetUtcNow();
                 // Auch die Coins der Steckbriefe mitfragen: Das kostet nichts extra und erspart die nächste Anfrage.
                 var all = ids.Concat(CoinProfiles.All.Select(p => p.Id)).Distinct().Take(MaxIds).ToList();
-                var loaded = await LoadAsync(all, now, cancellationToken);
-                foreach (var id in all) _asked[id] = loaded is null ? now - MaxAge + RetryFailed : now;
+                var loaded = await LoadAsync(all, now, CancellationToken.None);
                 foreach (var (id, facts) in loaded ?? []) _facts[id] = facts;
-            }
+                foreach (var id in all) _asked[id] = loaded is null ? now - MaxAge + RetryFailed : now;
+            }), Known().Count > 0 ? Patience : FirstPatience, cancellationToken);
+        return Known();
 
-            return ids.Where(id => _facts.TryGetValue(id, out var f) && now - f.AtUtc <= MaxStale).ToDictionary(id => id, id => _facts[id]);
-        }
-        finally
-        {
-            _gate.Release();
-        }
+        bool Due() => ids.Any(id => !_asked.TryGetValue(id, out var at) || clock.GetUtcNow() - at >= MaxAge);
+        Dictionary<string, CoinFacts> Known() => ids.Select(id => (Id: id, Facts: _facts.GetValueOrDefault(id))).Where(f => f.Facts is not null && clock.GetUtcNow() - f.Facts.AtUtc <= MaxStale).ToDictionary(f => f.Id, f => f.Facts!);
     }
 
     public async Task<(string Id, CoinBrief Brief)?> FindAsync(string symbol, CancellationToken cancellationToken)
