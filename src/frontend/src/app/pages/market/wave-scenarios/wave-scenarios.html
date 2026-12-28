@@ -1,12 +1,13 @@
 <ks-chart-card heading="Wohin könnte es laufen?" i18n-heading="@@sc.title" [reading]="reading()" i18n-help="@@sc.help"
-  help="Nach Ralph Elliott laufen Trends in fünf Wellen: 1, 3 und 5 mit dem Trend, 2 und 4 dagegen, danach folgt eine Korrektur A, B, C. Die Zahlen und Buchstaben im Schaubild sind die Zählung bis heute, die Pfeile die möglichen Wellen danach. Die Kursbereiche folgen aus festen Verhältnissen der Wellen (Fibonacci). Die Chancen kommen nicht von Elliott, sondern aus 3.000 Verläufen der Prognose: So viele davon laufen genau diesen Weg. Der Zeitraum nennt, wann die mittlere Hälfte davon ankam. Die Szenarien schließen sich aus; „offen“ heißt, dass bis zum Ende keines eintritt. Elliott-Wellen lassen sich verschieden zählen, die App nimmt die Zählung mit den meisten abgeschlossenen Wellen. Das ist keine Anlageempfehlung.">
+  help="Nach Ralph Elliott laufen Trends in fünf Wellen: 1, 3 und 5 mit dem Trend, 2 und 4 dagegen, danach folgt eine Korrektur A, B, C. Die Zahlen und Buchstaben im Schaubild sind die Zählung bis heute, die Pfeile die möglichen Wellen danach. Die Kursbereiche folgen aus festen Verhältnissen der Wellen (Fibonacci). Die Chancen kommen nicht von Elliott, sondern aus 3.000 Verläufen der Prognose: So viele davon laufen genau diesen Weg. Der Zeitraum nennt, wann die mittlere Hälfte davon ankam. Jeder Pfeil folgt einem dieser Verläufe samt seinen Schwüngen: dem, der nah an der Mitte bleibt und an früheren Wendekursen dreht. Die Szenarien schließen sich aus; „offen“ heißt, dass bis zum Ende keines eintritt. Elliott-Wellen lassen sich verschieden zählen, die App nimmt die Zählung mit den meisten abgeschlossenen Wellen. Das ist keine Anlageempfehlung.">
   <mat-button-toggle-group class="scales" [value]="current().id" (change)="scale.set($event.value)" hideSingleSelectionIndicator aria-label="Zeitraum" i18n-aria-label="@@sc.scale">
     @for (s of scales(); track s.id) {
       <mat-button-toggle [value]="s.id" [attr.data-testid]="'scale-' + s.id"><span class="scale">{{ s.name }}@if (s.chance) { <mat-icon inline [class]="s.up ? 'up' : 'down'" [attr.aria-label]="s.up ? 'aufwärts' : 'abwärts'">{{ s.up ? 'north_east' : 'south_east' }}</mat-icon><strong>{{ s.chance }}</strong> }</span></mat-button-toggle>
     }
   </mat-button-toggle-group>
-  <ks-time-chart [label]="'Szenarien nach Elliott, ' + reading()" [lines]="lines()" [marks]="marks()" [arrows]="arrows()" [boxes]="boxes()" [guides]="guides()" [events]="events()" [start]="view().start" [last]="last()" [(choice)]="choice"
+  <ks-time-chart [label]="'Szenarien nach Elliott, ' + reading()" [lines]="lines()" [areas]="areas()" [marks]="marks()" [arrows]="arrows()" [boxes]="boxes()" [guides]="guides()" [events]="events()" [start]="view().start" [last]="last()" [(choice)]="choice"
     [presets]="false" [log]="true" [height]="440" [axisFormat]="axis" />
+  @if (areas().length) { <p class="muted small keys" data-testid="scenario-keys"><span><span class="stroke" [class.down]="!cards()[0].up"></span><ng-container i18n="@@sc.keyArrow">So könnte das Primärszenario verlaufen</ng-container></span><span><span class="patch" [class.down]="!cards()[0].up"></span><ng-container i18n="@@sc.keyArea">Hier liegen 8 von 10 dieser Verläufe</ng-container></span></p> }
   <ol class="cards">
     @for (c of cards(); track c.rank) {
       <li [class]="c.up ? 'up' : 'down'" [class.first]="$first" [attr.data-testid]="'scenario-' + $index">
@@ -31,4 +32,11 @@
     }
   </ol>
   <p class="muted small record" data-testid="scenario-record">{{ record() }}</p>
+  @if (areas().length) {
+    <details class="more">
+      <summary i18n="@@sc.exactTitle">Wie genau ist der Pfeil?</summary>
+      <p i18n="@@sc.exactPath">Der Pfeil zeigt einen von vielen möglichen Wegen, nicht den Kurs an einem bestimmten Tag. Achte mehr auf die Fläche. Im Rückblick (19 Coins) lagen Pfeile mit Schwüngen gut ein Viertel näher am späteren Kurs als gerade Pfeile. Trat das Szenario nicht ein, lagen sie weit daneben; über alle Fälle war dann sogar der heutige Kurs die bessere Schätzung.</p>
+      <p i18n="@@sc.exactLevels">Widerstände und Unterstützungen sind Kurse, an denen es in den letzten vier Jahren mehrfach drehte. Der Pfeil dreht bevorzugt dort. Die Chancen ändern sie nicht: Der Kurs drehte an ihnen nur in 1 bis 2 Prozentpunkten mehr Fällen als an zufälligen Kursen.</p>
+    </details>
+  }
 </ks-chart-card>

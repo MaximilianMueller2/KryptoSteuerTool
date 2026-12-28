@@ -17,7 +17,7 @@ describe('Deutungen der Prognose', () => {
     expect([90, 730].map((d) => horizonName(d, false))).toEqual(['3 Monate', '2 Jahre']);
     expect([move(177, 50), move(20, 50)].map(plain)).toEqual(['+254 %', '−60 %']);
     expect(plain(rangeReading(forecastView().outlook.models[0].horizons[1], [150, 300]))).toBe('In 1 Jahr am ehesten 150 – 300 $. Chance auf mehr als heute: 55 %.');
-    expect([longChance(0.98), longChance(0.02), longChance(0.6)].map(plain)).toEqual(['über 95 %', 'unter 5 %', '60 %']);
+    expect([longChance(0.93), longChance(0.07), longChance(0.6)].map(plain)).toEqual(['über 90 %', 'unter 10 %', '60 %']);
   });
 
   it('benennt Kaufstufen und ihre Rate', () => {

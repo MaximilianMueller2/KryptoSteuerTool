@@ -13,9 +13,9 @@ type Values = readonly (number | null | undefined)[];
 export interface ChartLine { name: string; color: string; values: Values; width?: number; step?: boolean }
 export interface ChartArea { name: string; color: string; lower: Values; upper: Values }
 /** Waagerechte Bezugslinie; der Name steht links, mit `end` rechts. Mit `fit` richtet sich die Achse auch nach ihr. */
-export interface ChartGuide { name: string; value: number; end?: boolean; fit?: boolean }
+export interface ChartGuide { name: string; value: number; end?: boolean; fit?: boolean; /** Nur zur Einordnung, zurückhaltend gezeichnet. */ soft?: boolean }
 /** Pfeil in die Zukunft von einem Kurs zum nächsten; `dashed` für weniger wahrscheinliche. */
-export interface ChartArrow { key: string; from: ChartPoint; to: ChartPoint; color: string; dashed?: boolean }
+export interface ChartArrow { key: string; from: ChartPoint; to: ChartPoint; color: string; dashed?: boolean; /** Schwünge dazwischen. */ via?: ChartPoint[] }
 export interface ChartPoint { index: number; value: number }
 export interface ChartMark { index: number; value: number; label: string; top: boolean }
 /** Senkrechte Linie, z. B. ein Halving. */
@@ -153,7 +153,7 @@ export class TimeChart implements AfterViewInit {
     });
     for (const b of this.bars()) [min, max] = [Math.min(min, b.low), Math.max(max, b.high)];
     for (const b of this.boxes()) if (b.to > this.from() && b.from < this.to()) [min, max] = [Math.min(min, b.low), Math.max(max, b.high)];
-    for (const v of [...this.guides().filter((g) => g.fit).map((g) => g.value), ...this.shownArrows().map((a) => a.to.value)]) [min, max] = [Math.min(min, v), Math.max(max, v)];
+    for (const v of [...this.guides().filter((g) => g.fit).map((g) => g.value), ...this.shownArrows().flatMap((a) => [...(a.via ?? []), a.to]).map((p) => p.value)]) [min, max] = [Math.min(min, v), Math.max(max, v)];
     if (min > max) return this.log() ? [1, 10] : [0, 1];
     if (this.log()) {
       // Unter einem Tief steht sein Name; er braucht Platz über der Achse.
@@ -277,14 +277,15 @@ export class TimeChart implements AfterViewInit {
   private readonly shownArrows = computed(() => this.arrows().filter((a) => a.to.index > this.from() && a.from.index < this.to()));
   /** Schaft bis kurz vor die Spitze, damit ihr Ende genau auf dem Kurs liegt. */
   protected readonly arrowPaths = computed(() => this.shownArrows().map((a) => {
-    const [x1, y1, x2, y2] = [this.x(a.from.index), this.y(a.from.value), this.x(a.to.index), this.y(a.to.value)];
+    const points = [a.from, ...(a.via ?? [])].map((p) => [this.x(p.index), this.y(p.value)]);
+    const [[x1, y1], [x2, y2]] = [points[points.length - 1], [this.x(a.to.index), this.y(a.to.value)]];
     const length = Math.hypot(x2 - x1, y2 - y1) || 1;
     const [dx, dy] = [(x2 - x1) / length, (y2 - y1) / length];
     const [head, half] = a.dashed ? [9, 4.5] : [13, 6.5];
     const [bx, by] = [x2 - dx * head, y2 - dy * head];
     const f = (v: number) => v.toFixed(1);
     return {
-      ...a, shaft: `M${f(x1)},${f(y1)}L${f(bx)},${f(by)}`, head: `M${f(x2)},${f(y2)}L${f(bx - dy * half)},${f(by + dx * half)}L${f(bx + dy * half)},${f(by - dx * half)}Z`,
+      ...a, shaft: `M${[...points, [bx, by]].map(([x, y]) => `${f(x)},${f(y)}`).join('L')}`, head: `M${f(x2)},${f(y2)}L${f(bx - dy * half)},${f(by + dx * half)}L${f(bx + dy * half)},${f(by - dx * half)}Z`,
     };
   }));
   /** Beim Zoomen ragen Pfeile nicht über die Achsen hinaus. */
@@ -299,7 +300,7 @@ export class TimeChart implements AfterViewInit {
 
   protected readonly guideLines = computed(() => {
     const [min, max] = this.yDomain();
-    return this.guides().filter((g) => g.value >= min && g.value <= max).map((g) => ({ y: this.y(g.value), label: g.name, end: !!g.end }));
+    return this.guides().filter((g) => g.value >= min && g.value <= max).map((g) => ({ y: this.y(g.value), label: g.name, end: !!g.end, soft: !!g.soft }));
   });
 
   protected readonly markDots = computed(() =>

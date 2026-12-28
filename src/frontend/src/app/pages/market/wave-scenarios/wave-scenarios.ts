@@ -14,6 +14,7 @@ const DOWN = 'var(--ks-low)';
 const PAST = 1.3;
 /** Seltenere Folgeschritte stehen nur in der Karte. */
 const LATER = 0.1;
+const LEVELS = 3;
 
 /** Wohin der Kurs laufen könnte: die Elliott-Zählung bis heute, danach Pfeile mit Chance, Zielbereich und Zeitraum. */
 @Component({
@@ -52,17 +53,53 @@ export class WaveScenarios {
     const [first, days] = [this.at(this.current().points[0].day), this.current().days];
     return { span: { from: Math.max(0, first - days * 0.1, this.today() - days * PAST), to: this.last() } };
   });
-  protected readonly guides = computed(() => this.cards().slice(0, 1).map((c) => ({ name: c.limit, value: c.scenario.limit, fit: true })));
+  /** Unterstützungen und Widerstände: erst die, an denen der Pfeil dreht, dann die nächsten um den Kurs. */
+  private readonly levels = computed(() => {
+    const [price, all] = [this.view().outlook.price, (this.current().levels ?? []).map((l) => l.price)];
+    const used = (this.cards()[0]?.scenario.route?.points ?? []).flatMap((p) => (p.level ? [p.level] : []));
+    const near = (above: boolean) => all.filter((l) => l > price === above).sort((x, y) => Math.abs(x - price) - Math.abs(y - price)).slice(0, 1);
+    return [...new Set([...used, ...near(true), ...near(false)])].slice(0, LEVELS).map((value) => ({ name: `${value > price ? 'Widerstand' : 'Unterstützung'} ${roughUsd(value)}`, value, end: true, soft: true }));
+  });
+  protected readonly guides = computed(() => [...this.cards().slice(0, 1).map((c) => ({ name: c.limit, value: c.scenario.limit, fit: true })), ...this.levels()]);
 
-  /** Das wahrscheinlichste Szenario liegt oben; gemeinsame Schritte erscheinen nur einmal. */
+  /** Korridor des Primärszenarios, zwischen den Stützwerten auf logarithmischer Skala verbunden. */
+  protected readonly areas = computed(() => {
+    const [first] = this.cards();
+    const route = first?.scenario.route;
+    if (!route) return [];
+    const edge = (values: number[]): (number | null)[] => [
+      ...Array<null>(this.today()).fill(null),
+      ...Array.from({ length: (values.length - 1) * route.every + 1 }, (_, d) => {
+        const [k, share] = [Math.floor(d / route.every), (d % route.every) / route.every];
+        return values[k] * ((values[k + 1] ?? values[k]) / values[k]) ** share;
+      }),
+    ];
+    return [{ name: 'Korridor des Primärszenarios', color: `color-mix(in srgb, ${first.up ? UP : DOWN} 26%, transparent)`, lower: edge(route.low), upper: edge(route.high) }];
+  });
+
+  /** Das wahrscheinlichste Szenario liegt oben. Jeder Pfeil folgt einem Verlauf mit Schwüngen; ohne ihn verbindet er die Ziele, gemeinsame Schritte dann nur einmal. */
   protected readonly arrows = computed<ChartArrow[]>(() => {
     const arrows = new Map<string, ChartArrow>();
     this.cards().forEach(({ scenario }, rank) => {
+      const [route, goal] = [scenario.route, decisive(scenario)];
       let from: ChartPoint = { index: this.today(), value: this.view().outlook.price };
-      scenario.steps.filter((s, i) => i <= decisive(scenario) || s.chance >= LATER).forEach((s, i) => {
+      const color = (up: boolean) => (up ? UP : DOWN);
+      if (route) {
+        let [via, step]: [ChartPoint[], number] = [[], 0];
+        for (const p of route.points.slice(1)) {
+          const to = { index: this.at(p.day), value: p.price };
+          if (!p.goal) via.push(to);
+          else {
+            arrows.set(`${rank}-${step}`, { key: `${rank}-${step}`, from, to, via, color: color(scenario.steps[step].up), dashed: rank > 0 || step > goal });
+            [from, via, step] = [to, [], step + 1];
+          }
+        }
+        return;
+      }
+      scenario.steps.filter((s, i) => i <= goal || s.chance >= LATER).forEach((s, i) => {
         const to = { index: Math.max(from.index + this.current().days * 0.02, this.at(s.middle)), value: Math.sqrt(s.from * s.to) };
         const key = `${s.up}-${s.from}-${s.middle}`;
-        if (!arrows.has(key)) arrows.set(key, { key, from, to, color: s.up ? UP : DOWN, dashed: rank > 0 || i > decisive(scenario) });
+        if (!arrows.has(key)) arrows.set(key, { key, from, to, color: color(s.up), dashed: rank > 0 || i > goal });
         from = to;
       });
     });

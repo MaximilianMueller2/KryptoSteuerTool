@@ -26,12 +26,14 @@ public enum ScenarioKind
 
 /// <param name="Chance">Anteil der Verläufe, in denen das Szenario eintritt. Die Szenarien schließen sich gegenseitig aus.</param>
 /// <param name="Limit">Hinter diesem Kurs ist das Szenario hinfällig.</param>
-public sealed record Scenario(ScenarioKind Kind, double Chance, double Limit, IReadOnlyList<ScenarioStep> Steps);
+/// <param name="Route">Beispielhafter Verlauf mit Schwüngen; leer, wenn zu wenige Verläufe das Szenario nehmen.</param>
+public sealed record Scenario(ScenarioKind Kind, double Chance, double Limit, IReadOnlyList<ScenarioStep> Steps, WaveRoute? Route = null);
 
 /// <summary>Rückrechnung des jeweils wahrscheinlichsten Szenarios.</summary>
 /// <param name="Named">Durchschnittlich genannte Chance.</param>
 /// <param name="Happened">So oft trat es ein.</param>
-public sealed record ScenarioRecord(int Cases, double Named, double Happened);
+/// <param name="Inside">Anteil der Tage, an denen der Kurs dann im Korridor des Pfeils lag.</param>
+public sealed record ScenarioRecord(int Cases, double Named, double Happened, double? Inside = null);
 
 /// <summary>Elliott-Zählung bis heute und die Szenarien danach, das wahrscheinlichste zuerst.</summary>
 /// <param name="Id"><c>weeks</c>, <c>months</c> oder <c>years</c>.</param>
@@ -40,7 +42,11 @@ public sealed record ScenarioRecord(int Cases, double Named, double Happened);
 /// <param name="Up">Richtung der laufenden Welle.</param>
 /// <param name="Open">Anteil der Verläufe, in denen bis zum Ende des Zeitraums keines der Szenarien eintritt.</param>
 /// <param name="Record"><c>null</c>, wenn es zu wenige frühere Fälle gibt.</param>
-public sealed record ScenarioView(string Id, int Days, double Swing, string Running, bool Up, IReadOnlyList<WavePoint> Points, IReadOnlyList<Scenario> Scenarios, double Open, ScenarioRecord? Record);
+public sealed record ScenarioView(string Id, int Days, double Swing, string Running, bool Up, IReadOnlyList<WavePoint> Points, IReadOnlyList<Scenario> Scenarios, double Open, ScenarioRecord? Record)
+{
+    /// <summary>Unterstützungen und Widerstände, an denen die Pfeile drehen.</summary>
+    public IReadOnlyList<PriceLevel> Levels { get; init; } = [];
+}
 
 /// <summary>
 /// Setzt die Elliott-Zählung in die Zukunft fort. Woher die Kurse stammen: feste Verhältnisse der Wellen zueinander (Fibonacci), gemessen auf logarithmischer Skala.
@@ -54,11 +60,14 @@ public static class WaveScenarios
     public static readonly IReadOnlyList<Scale> Scales = [new("weeks", 3, 120), new("months", 6, 365), new("years", 12, 1460)];
 
     /// <param name="Named">Damals genannte Chance des wahrscheinlichsten Szenarios.</param>
-    public sealed record Checked(double Named, bool Happened, ScenarioKind Kind, string Running);
+    /// <param name="Inside">Anteil der Tage im Korridor, falls das Szenario eintrat.</param>
+    public sealed record Checked(double Named, bool Happened, ScenarioKind Kind, string Running, double? Inside = null);
 
     private const int LookBack = 4 * 365;
     /// <summary>Seltenere Schritte beruhen auf zu wenigen Verläufen und fallen weg, außer sie machen das Szenario aus.</summary>
     private const double MinStep = 0.02;
+    /// <summary>Seltenere Folgeschritte stehen nur in der Karte, nicht im Pfeil.</summary>
+    private const double ShownStep = 0.1;
     /// <summary>Bleibt bei einer Zählung mehr offen, liegen ihre Ziele für den Zeitraum zu weit weg.</summary>
     private const double MaxOpen = 0.35;
 
@@ -81,13 +90,22 @@ public static class WaveScenarios
             var swing = Swing(closes, scale);
             var days = Math.Min(scale.Days, paths[0].Length);
             if (Best(closes, swing, paths, days) is not var (count, arrivals)) return null;
+            var levels = PriceLevels.Find(closes, swing);
             var scenarios = count.Plans.Select((plan, p) =>
             {
                 var steps = plan.Goals.Select((g, i) => Step(count, g, arrivals[p][i], paths.Length)).ToArray();
-                return new Scenario(plan.Kind, steps[plan.Decisive].Chance, Price(count, plan.Limit), [.. steps.TakeWhile((s, i) => i <= plan.Decisive || s.Chance >= MinStep)]);
+                return new Scenario(plan.Kind, steps[plan.Decisive].Chance, Price(count, plan.Limit), [.. steps.TakeWhile((s, i) => i <= plan.Decisive || s.Chance >= MinStep)], Route(count, plan, steps, levels, swing, days));
             }).OrderByDescending(s => s.Chance).ToArray();
             return new(scale.Id, scale.Days, Math.Round(swing, 2), count.Running, count.Sign > 0,
-                [.. count.Points.Select((p, i) => new WavePoint(start.AddDays(p.Index), p.Price, p.IsTop, count.Labels[i]))], scenarios, Math.Max(0, 1 - scenarios.Sum(s => s.Chance)), records?.GetValueOrDefault(scale.Id));
+                [.. count.Points.Select((p, i) => new WavePoint(start.AddDays(p.Index), p.Price, p.IsTop, count.Labels[i]))], scenarios, Math.Max(0, 1 - scenarios.Sum(s => s.Chance)), records?.GetValueOrDefault(scale.Id)) { Levels = levels };
+        }
+
+        WaveRoute? Route(Counting count, Plan plan, ScenarioStep[] steps, IReadOnlyList<PriceLevel> levels, double swing, int days)
+        {
+            var (goals, now) = (Relative(count, plan, Math.Log(closes[^1])), Math.Log(closes[^1]));
+            var taken = paths.Select(p => (Path: p, Hits: Hits(count.Sign, goals, p, days))).Where(p => p.Hits.Count > plan.Decisive).ToArray();
+            var shown = steps.TakeWhile((s, i) => i <= plan.Decisive || s.Chance >= ShownStep).Select(s => (s.Up, Math.Log(Math.Sqrt(s.From * s.To)) - now)).ToArray();
+            return WaveRoutes.Build(taken, shown, plan.Decisive, levels, swing, day, closes[^1]);
         }
 
         ScenarioStep Step(Counting count, Goal g, int[] arrivals, int runs)
@@ -106,7 +124,10 @@ public static class WaveScenarios
         var now = Math.Log(closes[at]);
         var (plan, chance) = count.Plans.Select((p, i) => (Plan: p, Chance: arrivals[i][p.Decisive].Length / (double)paths.Length)).MaxBy(p => p.Chance);
         float[] actual = [.. Enumerable.Range(1, scale.Days).Select(d => (float)(Math.Log(closes[at + d]) - now))];
-        return new(chance, Arrivals(count, plan, now, [actual], scale.Days)[plan.Decisive].Length == 1, plan.Kind, count.Running);
+        var goals = Relative(count, plan, now);
+        if (Hits(count.Sign, goals, actual, scale.Days) is not { } hits || hits.Count <= plan.Decisive) return new(chance, false, plan.Kind, count.Running);
+        float[][] taken = [.. paths.Where(p => Hits(count.Sign, goals, p, scale.Days).Count > plan.Decisive)];
+        return new(chance, true, plan.Kind, count.Running, WaveRoutes.Inside(taken, actual, hits[plan.Decisive]));
     }
 
     /// <summary>Kleinste gezählte Bewegung, auf ganze Prozent gerundet, damit die Zählung nicht mit jedem Tag springt.</summary>
@@ -120,36 +141,47 @@ public static class WaveScenarios
 
     private static double Price(Counting count, double level) => PriceOutlook.Rounded(Math.Exp(count.Sign * level));
 
-    /// <summary>Tage je Schritt, an denen die Verläufe ihn erreichten, aufsteigend. Gezählt werden nur Verläufe, die alle Schritte davor in dieser Reihenfolge durchliefen.</summary>
+    /// <summary>Tage je Schritt, an denen die Verläufe ihn erreichten, aufsteigend.</summary>
     private static int[][] Arrivals(Counting count, Plan plan, double now, float[][] paths, int days)
     {
-        var goals = plan.Goals.Select(g => (g.Up, At: g.From - count.Sign * now, Fail: g.Fail - count.Sign * now)).ToArray();
+        var goals = Relative(count, plan, now);
         var result = goals.Select(_ => new List<int>()).ToArray();
         foreach (var path in paths)
         {
-            var d = 0;
-            for (var i = 0; i < goals.Length; i++)
-            {
-                var (up, at, fail) = goals[i];
-                var hit = false;
-                for (; d < days; d++)
-                {
-                    var v = count.Sign * path[d];
-                    if (up ? v >= at : v <= at)
-                    {
-                        hit = true;
-                        break;
-                    }
-
-                    if (fail is { } f && (up ? v <= f : v >= f)) break;
-                }
-
-                if (!hit) break;
-                result[i].Add(d + 1);
-            }
+            var hits = Hits(count.Sign, goals, path, days);
+            for (var i = 0; i < hits.Count; i++) result[i].Add(hits[i]);
         }
 
         return [.. result.Select(r => r.Order().ToArray())];
+    }
+
+    private static (bool Up, double At, double? Fail)[] Relative(Counting count, Plan plan, double now) =>
+        [.. plan.Goals.Select(g => (g.Up, g.From - count.Sign * now, g.Fail - count.Sign * now))];
+
+    /// <summary>Tag je erreichtem Schritt. Es zählen nur Schritte, vor denen der Verlauf alle anderen in dieser Reihenfolge durchlief.</summary>
+    private static List<int> Hits(int sign, (bool Up, double At, double? Fail)[] goals, float[] path, int days)
+    {
+        var (result, d) = (new List<int>(goals.Length), 0);
+        foreach (var (up, at, fail) in goals)
+        {
+            var hit = false;
+            for (; d < days; d++)
+            {
+                var v = sign * path[d];
+                if (up ? v >= at : v <= at)
+                {
+                    hit = true;
+                    break;
+                }
+
+                if (fail is { } f && (up ? v <= f : v >= f)) break;
+            }
+
+            if (!hit) break;
+            result.Add(d + 1);
+        }
+
+        return result;
     }
 
     /// <summary>Die Zählung samt Ankunftstagen je Szenario und Schritt.</summary>

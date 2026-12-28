@@ -143,6 +143,8 @@ export const analysisOf = (change: Partial<AiAnalysis> = {}): AiAnalysis => ({
     corrections: [{ topic: 'Zinsen', app: 'kennt nur den alten Stand', ai: 'rechnet mit einer Senkung', reason: 'Aussage der Notenbank' }],
     signals: [{ name: 'Falling Wedge', timeframe: '4h', verdict: 'doubts', reason: 'Volumen fehlt' }],
     zones: [{ low: 70_000, high: 76_000, reason: 'Unterstützung und Realized Price' }],
+    factors: [{ topic: 'geopolitics', effect: 'neutral', term: 'short', text: 'Ruhig', url: null }, { topic: 'etf', effect: 'bad', term: 'long', text: 'Abflüsse seit drei Wochen', url: 'https://a.example/1' }, { topic: 'sentiment', effect: 'unknown', term: 'short', text: 'Nichts gefunden', url: null }],
+    coins: [{ symbol: 'SOL', effect: 'bad', text: 'Große Freigabe im Januar', url: 'https://a.example/1' }],
   },
   base: { up: 0.36, sideways: 0.4, down: 0.24 },
   appRanges: [{ days: 7, low: 80_000, middle: 87_000, high: 95_000, reason: null }, { days: 30, low: 72_000, middle: 86_000, high: 104_000, reason: null }, { days: 90, low: 62_000, middle: 85_000, high: 120_000, reason: null }],

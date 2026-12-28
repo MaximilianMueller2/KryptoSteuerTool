@@ -17,6 +17,12 @@ export type AiVerdict = 'supports' | 'open' | 'doubts';
 export interface AiSignal { name: string; timeframe: string; verdict: AiVerdict; reason: string }
 /** Kursbereich, in dem nach Ansicht der KI mehrere Stützen zusammenfallen. */
 export interface AiZone { low: number; high: number; reason: string }
+/** Themen, die die App nicht messen kann und die KI deshalb jedes Mal nachsieht. */
+export type AiTopic = 'policy' | 'data' | 'liquidity' | 'budget' | 'etf' | 'derivatives' | 'regulation' | 'geopolitics' | 'companies' | 'technology' | 'systemic' | 'sentiment';
+/** `unknown`: nichts Belegtes gefunden. `term`: wirkt Wochen oder Monate. */
+export interface AiFactor { topic: AiTopic; effect: 'good' | 'neutral' | 'bad' | 'unknown'; term: 'short' | 'long'; text: string; url: string | null }
+/** Ereignis eines anderen Coins der Prognose, immer mit geprüfter Adresse. */
+export interface AiCoinNote { symbol: string; effect: 'good' | 'neutral' | 'bad'; text: string; url: string }
 export interface AiReport {
   summary: string;
   scenarios: AiScenario[];
@@ -26,11 +32,13 @@ export interface AiReport {
   events: { when: string; what: string }[];
   /** `url` nur, wenn die Adresse in den Suchtreffern der KI oder unter den mitgegebenen Beiträgen vorkam. */
   news: { text: string; url: string | null }[];
-  /** Diese vier fehlen bei Analysen aus früheren Versionen. */
+  /** Alles Folgende fehlt bei Analysen aus früheren Versionen. */
   ranges: AiRange[] | null;
   corrections: AiCorrection[] | null;
   signals: AiSignal[] | null;
   zones: AiZone[] | null;
+  factors?: AiFactor[] | null;
+  coins?: AiCoinNote[] | null;
 }
 export interface AiSource { title: string; url: string }
 /** Kurs am Ende eines Zeitraums und welche der beiden Spannen ihn enthielt. */

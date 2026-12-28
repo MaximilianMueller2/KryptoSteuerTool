@@ -14,7 +14,7 @@ public sealed class ClaudeAnalyst(IHttpClientFactory http, IConfiguration config
     public const string Model = "claude-opus-5-6";
 
     /// <summary>Begrenzt die Kosten einer Analyse zusammen mit <see cref="MaxTokens"/>.</summary>
-    private const int MaxSearches = 8;
+    private const int MaxSearches = 12;
 
     /// <summary>Denken und Antwort zusammen; die Antwort selbst braucht nur einen Bruchteil.</summary>
     private const int MaxTokens = 32_000;

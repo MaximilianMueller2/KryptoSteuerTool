@@ -21,3 +21,11 @@ h3 { margin: 0; font: var(--mat-sys-title-medium); }
 mat-icon.up { color: var(--ks-high); }
 mat-icon.down { color: var(--ks-low); }
 @media (max-width: 480px) { .scales { --mat-button-toggle-text-size: 12px; } .scale { gap: 2px; } .scales ::ng-deep .mat-button-toggle-label-content { padding: 0 5px; } }
+.keys { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 8px; }
+.keys > span { display: inline-flex; align-items: center; gap: 8px; }
+.stroke { width: 20px; height: 4px; border-radius: 2px; background: var(--ks-high); }
+.stroke.down { background: var(--ks-low); }
+.patch { width: 20px; height: 12px; border-radius: 2px; background: color-mix(in srgb, var(--ks-high) 26%, transparent); }
+.patch.down { background: color-mix(in srgb, var(--ks-low) 26%, transparent); }
+.more { margin-top: 8px; }
+.more p { max-width: 80ch; margin: 8px 0; font: var(--mat-sys-body-medium); }

@@ -135,7 +135,7 @@ public sealed class ForecastService(IMarketSeriesStore store, ForecastCache cach
     {
         if (closes.Length == 0) return null;
         var bitcoin = coin.Symbol == Bitcoin;
-        var buy = BuyZones.Calculate(closes, start, bitcoin ? market.Series[MarketIds.Mvrv] : []);
+        var buy = bitcoin ? BuyZones.ForBitcoin(closes, start, market.Series[MarketIds.Mvrv]) : BuyZones.Calculate(closes, start, []);
         var drivers = bitcoin ? OutlookDrivers.ForBitcoin(closes, start, market.Series) : OutlookDrivers.ForCoin(start, closes.Length, market.Bitcoin, market.Start, market.Series);
         if (PriceOutlook.Calculate(closes, start, buy?.Zones.Select(z => z.To).ToArray(), bitcoin, drivers, history, bitcoin ? null : market.Lead.Value) is not { } outlook) return null;
         // Die Verläufe dafür belegen je Coin knapp 20 MB, und nur Bitcoin prüft die KI.
