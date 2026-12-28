@@ -48,6 +48,9 @@ public sealed class MarketEndpointTests : IAsyncLifetime
                 "www.ishares.com" => Text(Fund()),
                 "www.matteoiacoviello.com" => new ByteArrayContent(RiskSourceTests.Stata((800, 0, 120))),
                 "www.federalreserve.gov" => Text("date,gz_spread,ebp,est_prob\n2026-09-01,1,0.25,0.1\n"),
+                "www.worldbank.org" => Text(FactorSourceTests.Page),
+                "thedocs.worldbank.org" => new ByteArrayContent(FactorSourceTests.Prices([.. Enumerable.Range(1, 24).Reverse().Select(i => Today.AddMonths(-i).ToString("yyyy'M'MM", CultureInfo.InvariantCulture))])),
+                "publicreporting.cftc.gov" => Text(FactorSourceTests.Report(("088691", D(12), 200, 100, 40), ("088691", D(5), 200, 90, 40))),
                 "www.ecb.europa.eu" => Text($"Date,USD,JPY\n{D(1)},1.25,150\n{D(400)},1.25,150\n"),
                 "www.okx.com" when request.RequestUri!.AbsolutePath.EndsWith("tickers", StringComparison.Ordinal) =>
                     Text($$"""{"code":"0","data":[{"instId":"US500-USDT-SWAP","last":"7000","open24h":"6930","ts":"{{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}}"}]}"""),
@@ -274,6 +277,23 @@ public sealed class MarketEndpointTests : IAsyncLifetime
         var live = await _client.GetFromJsonAsync<JsonElement>("/api/market/live");
         live.GetProperty("atUtc").ValueKind.Should().Be(JsonValueKind.Null);
         live.GetProperty("assets").GetArrayLength().Should().Be(0);
+    }
+
+    [Fact]
+    public async Task FactorsShowWhatIsKnownAndNameTheGaps()
+    {
+        await Loaded();
+        var gold = await _client.GetFromJsonAsync<JsonElement>("/api/market/factors/commodities/GOLD");
+        var lines = gold.GetProperty("lines").EnumerateArray().ToDictionary(l => l.GetProperty("id").GetString()!);
+        lines["cot"].GetProperty("values").EnumerateArray().Select(v => v.GetDouble()).Should().Equal(30, 25);
+        lines["cot"].GetProperty("rank").ValueKind.Should().Be(JsonValueKind.Null, "zwei Wochen sind keine Geschichte");
+        lines["goldSilver"].GetProperty("values").EnumerateArray().Should().HaveCount(24);
+        gold.GetProperty("missing").EnumerateArray().Select(m => m.GetString()).Should().Contain("realPrice", "dafür braucht es zehn Jahre");
+        gold.GetProperty("records").EnumerateArray().Should().NotBeEmpty().And.OnlyContain(r => r.GetProperty("verdict").GetString() == "Thin");
+
+        (await _client.GetAsync("/api/market/factors/stocks/world")).StatusCode.Should().Be(HttpStatusCode.OK);
+        foreach (var unknown in new[] { "crypto/btc", "stocks/gold", "stocks/nix", "anderes/gold" })
+            (await _client.GetAsync($"/api/market/factors/{unknown}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]

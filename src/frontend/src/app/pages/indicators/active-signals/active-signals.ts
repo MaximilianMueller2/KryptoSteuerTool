@@ -1,6 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { SignalRecord } from '../../../core/api/indicator-api';
 import type { ClassId } from '../../../core/navigation/areas';
+import { against } from '../signal-texts';
 import { SignalVerdicts } from '../signal-verdicts/signal-verdicts';
 
 /** Was gerade anschlägt: vorn die Signale, die früher wenigstens zeitweise halfen, der Rest eingeklappt. */
@@ -16,8 +17,8 @@ export class ActiveSignals {
   readonly kind = input.required<ClassId>();
 
   private readonly on = computed(() => this.records().filter((r) => this.active().includes(r.id)));
-  protected readonly proven = computed(() => this.on().filter((r) => r.verdict === 'Helped'));
-  protected readonly some = computed(() => this.on().filter((r) => r.verdict === 'Helped' || r.verdict === 'Mixed'));
+  protected readonly proven = computed(() => this.on().filter((r) => r.verdict === 'Helped' && !against(r)));
+  protected readonly some = computed(() => this.on().filter((r) => (r.verdict === 'Helped' || r.verdict === 'Mixed') && !against(r)));
   protected readonly rest = computed(() => this.on().filter((r) => !this.some().includes(r)));
   protected readonly headline = computed(() => {
     const [good, bad] = [this.proven().filter((r) => r.up).length, this.proven().filter((r) => !r.up).length];

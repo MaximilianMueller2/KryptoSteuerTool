@@ -1,0 +1,22 @@
+<section [attr.data-testid]="'later-' + later().indicator">
+  <h3><ng-container i18n="@@later.title">Was in den folgenden</ng-container> {{ years() }} <ng-container i18n="@@later.title2">Jahren kam</ng-container></h3>
+  <p>{{ verdict() }}@if (now(); as n) { &ngsp;<ng-container i18n="@@later.now">Heute gilt:</ng-container>&ngsp;<strong>{{ n }}</strong>.}</p>
+  <div class="halves">
+    @for (h of halves(); track h.span) {
+      <div>
+        <h4>{{ h.span }}</h4>
+        <ul>
+          @for (r of h.rows; track r.name) {
+            <li [class.on]="r.on">
+              <span class="name">{{ r.name }}@if (r.on) { <span class="now" i18n="@@later.today">heute</span> }</span>
+              <span class="track" aria-hidden="true">@if (r.text) { <span class="bar" [class.down]="!r.up" [style.left.%]="r.left" [style.width.%]="r.width"></span> }<span class="zero" [style.left.%]="r.zero"></span></span>
+              <span class="value">@if (r.text) { {{ r.text }} } @else { <span class="muted small" i18n="@@later.never">kam nicht vor</span> }</span>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </div>
+  <p class="muted small"><ng-container i18n="@@later.unit">Durchschnittliche Veränderung je Jahr:</ng-container> {{ what() }}. <ng-container i18n="@@later.start">Die Jahreszahlen nennen den Beginn.</ng-container></p>
+  <p class="limit"><mat-icon aria-hidden="true">info</mat-icon><span>@if (thin()) { <ng-container i18n="@@later.limit">Dünner Beleg: Darin stecken nur</ng-container> } @else { <ng-container i18n="@@later.limitMore">Darin stecken</ng-container> } {{ cases() }} <ng-container i18n="@@later.limit2">Zeiträume, die sich nicht überschneiden.</ng-container></span></p>
+</section>

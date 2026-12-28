@@ -1,6 +1,6 @@
 # 18 – Konzept: Aktien (Welt, Länder, Einzelaktien)
 
-**Stand 28.12.2026. Umgesetzt sind Marktlage ([11](11-markt.md)), Indikatoren ([20](20-indikatoren.md)) und Kursprognose ([21](21-kursprognose.md)) für 24 Aktienmärkte, alles andere ist Konzept.** Es legt fest, was gebaut wird, woher die Daten kommen und welcher Einfluss etwas zählt. Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.
+**Stand 28.12.2026. Umgesetzt sind Marktlage ([11](11-markt.md)), Indikatoren ([20](20-indikatoren.md), [23](23-fach-indikatoren.md)) und Kursprognose ([21](21-kursprognose.md)) für 24 Aktienmärkte, alles andere ist Konzept.** Es legt fest, was gebaut wird, woher die Daten kommen und welcher Einfluss etwas zählt. Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.
 
 Teil des Gesamtkonzepts [17 – Markt](17-markt-konzept.md). Dort stehen Menü, gemeinsamer Seitenaufbau, der Test der bekannten Indikatoren, Technik und Reihenfolge. Hier steht, was nur für Aktien gilt.
 
