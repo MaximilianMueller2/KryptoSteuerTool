@@ -15,7 +15,7 @@ public sealed class OkxStocks(HttpClient http, IEquityStore store, TimeProvider 
 
     public async Task<IReadOnlyList<SeriesPoint>> GetAsync(string ticker, CancellationToken cancellationToken)
     {
-        if (!(await ListAsync(cancellationToken)).Contains(ticker)) return [];
+        if (!await IsListedAsync(ticker, cancellationToken)) return [];
         var points = new List<SeriesPoint>();
         var older = "";
         for (var page = 0; page < MaxPages; page++)
@@ -31,6 +31,8 @@ public sealed class OkxStocks(HttpClient http, IEquityStore store, TimeProvider 
 
         return [.. points.OrderBy(p => p.Day)];
     }
+
+    public async Task<bool> IsListedAsync(string ticker, CancellationToken cancellationToken) => (await ListAsync(cancellationToken)).Contains(ticker);
 
     private async Task<IReadOnlyCollection<string>> ListAsync(CancellationToken cancellationToken)
     {

@@ -34,6 +34,10 @@ export const formatUsd = (v: number): string => `${plain[Math.abs(v) >= 100 ? 0 
 const tiny = new Intl.NumberFormat('de-DE', { maximumSignificantDigits: 4 });
 /** Coin-Kurs in Dollar; kleine Kurse behalten vier gültige Stellen: 49.907 $, 61,37 $, 0,8009 $, 0,00000385 $. */
 export const formatPrice = (v: number): string => `${Math.abs(v) >= 1 ? formatUsd(v).replace(' $', '') : tiny.format(v)}\u00a0$`;
+/** Wie ein Chart seine Kurse angibt: Dollar, Euro oder Indexpunkte. */
+export type PriceUnit = 'usd' | 'eur' | 'points';
+/** Kurs in seiner Währung, mit derselben Genauigkeit wie {@link formatPrice}; Indexpunkte ohne Zeichen. */
+export const priceIn = (unit: PriceUnit = 'usd') => (v: number): string => (unit === 'usd' ? formatPrice(v) : formatPrice(v).replace('\u00a0$', unit === 'eur' ? '\u00a0€' : ''));
 /** Eurobetrag wie {@link formatUsd}. */
 export const formatEur = (v: number): string => `${plain[Math.abs(v) >= 100 ? 0 : 2].format(v).replace('-', '−')} €`;
 

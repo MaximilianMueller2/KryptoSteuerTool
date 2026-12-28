@@ -44,7 +44,7 @@ public sealed class EquityEndpointTests : IAsyncLifetime
                 ("data.sec.gov", "/submissions/CIK0000000077.json") => Filings(),
                 ("www.sec.gov", "/Archives/edgar/data/77/000000000426000004/form4.xml") => $"<ownershipDocument><issuer><issuerCik>0000000077</issuerCik></issuer><reportingOwner><reportingOwnerId><rptOwnerCik>9</rptOwnerCik><rptOwnerName>Muster Erika</rptOwnerName></reportingOwnerId><reportingOwnerRelationship><isDirector>1</isDirector></reportingOwnerRelationship></reportingOwner><nonDerivativeTable><nonDerivativeTransaction><transactionDate><value>{Today.AddDays(-9):yyyy-MM-dd}</value></transactionDate><transactionCoding><transactionCode>P</transactionCode></transactionCoding><transactionAmounts><transactionShares><value>100</value></transactionShares><transactionPricePerShare><value>99.5</value></transactionPricePerShare></transactionAmounts></nonDerivativeTransaction></nonDerivativeTable></ownershipDocument>",
                 ("www.okx.com", "/api/v5/public/instruments") => """{"code":"0","data":[{"instId":"MSTR-USDT-SWAP","instCategory":"3","settleCcy":"USDT","ctValCcy":"MSTR"},{"instId":"LEER-USDT-SWAP","instCategory":"4","settleCcy":"USDT","ctValCcy":"LEER"}]}""",
-                ("www.okx.com", _) when url.Query.Contains("MSTR", StringComparison.Ordinal) && !url.Query.Contains("after", StringComparison.Ordinal) => Candles(),
+                ("www.okx.com", _) when url.Query.Contains("MSTR", StringComparison.Ordinal) && (url.Query.Contains("limit=300", StringComparison.Ordinal) || !url.Query.Contains("after", StringComparison.Ordinal)) => Candles(),
                 ("www.okx.com", _) => """{"code":"0","data":[]}""",
                 _ => null,
             };
@@ -114,6 +114,26 @@ public sealed class EquityEndpointTests : IAsyncLifetime
         Question(sheet, "Calm").GetProperty("position").GetDouble().Should().BeInRange(0, 100);
         _web.Requests.Should().NotContain(r => r.Host.EndsWith("sec.gov", StringComparison.Ordinal));
         (await _client.GetAsync("/api/equities/gibt-es-nicht")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Charts_nennen_den_Grund_wenn_es_keinen_gibt()
+    {
+        async Task<string> Gap(string path) => (await _client.GetFromJsonAsync<JsonElement>($"/api/charts/asset/{path}")).GetProperty("gap").GetString()!;
+        (await Gap("equities/muster/1d")).Should().Be("TooFew");
+        (await Gap("equities/leer/1d")).Should().Be("NoContract", "das Kürzel meint dort keine Aktie");
+        (await Gap("equities/fernost-japan/1d")).Should().Be("NoContract");
+        (await Gap("stocks/dax")).Should().Be("NoContract");
+        foreach (var path in new[] { "asset/equities/gibt-es-nicht/1d", "asset/stocks/gold/1d", "asset/coins/BTC/1d", "asset/stocks/us/5m", "study/coins2" })
+            (await _client.GetAsync($"/api/charts/{path}")).StatusCode.Should().Be(HttpStatusCode.NotFound, path);
+        (await _client.GetFromJsonAsync<JsonElement>("/api/charts/study/equities")).GetProperty("coins").GetArrayLength().Should().BeGreaterThan(20);
+    }
+
+    [Fact]
+    public async Task Ein_Kontrakt_mit_fremdem_Kurs_ergibt_keinen_Chart()
+    {
+        _web.ContractPrice = 40;
+        (await _client.GetFromJsonAsync<JsonElement>("/api/charts/asset/equities/muster/1d")).GetProperty("gap").GetString().Should().Be("Mismatch");
     }
 
     [Fact]

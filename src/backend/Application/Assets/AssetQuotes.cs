@@ -5,7 +5,7 @@ namespace KryptoSteuer.Application.Assets;
 
 /// <param name="Price">In Euro je <paramref name="Unit"/> oder in Indexpunkten; <c>null</c>, wenn nur die Veränderung etwas aussagt.</param>
 /// <param name="Change24h">Veränderung in 24 Stunden in Prozent, in der Währung des Kontrakts.</param>
-/// <param name="Regular">Die Börse, nach der sich der Kontrakt richtet, hat gerade geöffnet. Feiertage kennt die App nicht.</param>
+/// <param name="Regular">Die Börse, nach der sich der Kontrakt richtet, hat gerade geöffnet, siehe <see cref="TradingHours"/>.</param>
 public sealed record LiveAsset(string Id, decimal? Price, string? Unit, double? Change24h, bool Regular, DateTimeOffset AtUtc);
 
 /// <summary>Laufende Kurse der Aktienmärkte und Rohstoffe.</summary>
@@ -26,7 +26,6 @@ public static class AssetQuotes
 
     /// <summary>Älter gilt ein Kurs nicht mehr als laufend.</summary>
     private static readonly TimeSpan MaxAge = TimeSpan.FromHours(1);
-    private static readonly TimeZoneInfo NewYork = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
 
     public sealed record Quote(decimal Last, decimal? DayBefore, DateTimeOffset AtUtc);
 
@@ -49,18 +48,8 @@ public static class AssetQuotes
         {
             var q = quotes[a.Live!];
             var price = a.Unit switch { null => null, AssetCatalog.Points => q.Last, _ => q.Last * a.LiveFactor * eurPerUsdt is { } euro ? Math.Round(euro, 4) : (decimal?)null };
-            return new LiveAsset(a.Id, price, a.Unit, q.DayBefore is { } before ? (double)Math.Round((q.Last / before - 1) * 100, 2) : null, IsRegular(a.Class, now), q.AtUtc);
+            return new LiveAsset(a.Id, price, a.Unit, q.DayBefore is { } before ? (double)Math.Round((q.Last / before - 1) * 100, 2) : null, TradingHours.IsOpen(a.Class, now), q.AtUtc);
         })];
-
-    /// <summary>Aktien: Handelstag in New York von 9.30 bis 16 Uhr. Rohstoffe: von Sonntag 18 Uhr bis Freitag 17 Uhr.</summary>
-    public static bool IsRegular(AssetClass kind, DateTimeOffset at)
-    {
-        var local = TimeZoneInfo.ConvertTime(at, NewYork);
-        var (day, time) = (local.DayOfWeek, TimeOnly.FromTimeSpan(local.TimeOfDay));
-        return kind == AssetClass.Commodities
-            ? day switch { DayOfWeek.Saturday => false, DayOfWeek.Sunday => time >= new TimeOnly(18, 0), DayOfWeek.Friday => time < new TimeOnly(17, 0), _ => true }
-            : day is not (DayOfWeek.Saturday or DayOfWeek.Sunday) && time >= new TimeOnly(9, 30) && time < new TimeOnly(16, 0);
-    }
 
     private static decimal? Number(JsonElement row, string field) =>
         row.TryGetProperty(field, out var v) && decimal.TryParse(v.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && n > 0 ? n : null;

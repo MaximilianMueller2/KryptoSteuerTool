@@ -22,3 +22,5 @@ mat-form-field { width: 220px; }
 .layers { display: block; margin-bottom: 8px; }
 h3 { margin: 20px 0 8px; font: var(--mat-sys-title-medium); }
 .source { margin: 12px 0 0; }
+.gap { display: flex; gap: 12px; align-items: flex-start; max-width: 75ch; margin: 8px 0; }
+.gap mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }

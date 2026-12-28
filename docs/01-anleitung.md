@@ -218,6 +218,8 @@ In der Spirale hebt ein Klick auf einen Zeitraum diesen Zyklus hervor.
 Unter **Patterns & Structure** steht der Kerzenchart. Wähle Coin und Kerzendauer: Ein Wort sagt dir, ob die Lage eher bullish, eher bearish oder unklar ist, und bis zu welchem Kurs das gilt. Pfeile zeigen bis zu vier mögliche Fortsetzungen, gestrichelt heißt: gilt erst ab einem bestimmten Kurs.
 Ein Klick auf eine Karte darunter zeigt nur diese Theorie, mit Ziel, Stopp und der Quote, mit der sie früher aufging. Alles Weitere steht unter **Details**: jedes Muster, Trends (Higher Highs, Lower Lows …), Unterstützungen, die Anzeichen für Böden und Hochs und die Rückrechnung. „Vorteil nicht belegt“ heißt dort: Verlass dich nicht darauf. Einzelheiten: `docs/14-chartanalyse.md`.
 
+Bei **Aktien und Rohstoffen** liegt derselbe Chart unter „Trend“ → „Patterns & Structure“, in der Kursprognose unter „Kursspannen“ → „Chartanalyse“ und bei einzelnen Aktien im Aktien-Check. Er zeigt nur Zeiten, zu denen die Börse offen hat. Für manche Märkte, etwa den DAX, gibt es frei keine Kerzen, dann steht der Grund da. Kein Muster hatte hier früher einen belegten Vorteil.
+
 Mit der Steuer hat der Bereich nichts zu tun, und er ist keine Empfehlung. Quellen und Rechenweg: `docs/09-bitcoin.md`.
 
 ## 10. Vermögen

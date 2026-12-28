@@ -14,6 +14,7 @@
             }
           }
           @case ('monate') { @if (factors()?.season; as s) { <ks-season-card [season]="s" [name]="v.name" [winter]="factors()!.winter" /> } <ks-monthly-returns [table]="returns()" /> }
+          @case ('muster') { <ks-chart-analysis [kind]="chartKind()" [value]="{ id: v.id, name: v.name }" /> }
           @case ('bilanz') { <ks-track-record [records]="records()" [active]="v.active" [kind]="kind()" [monthly]="v.monthly" /> @if (facts().length) { <ks-track-record [records]="facts()" [active]="active()" [kind]="kind()" [facts]="true" /> } }
           @default {
             @for (c of charts().get(p.id); track c.id) {

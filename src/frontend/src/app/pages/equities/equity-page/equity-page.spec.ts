@@ -80,4 +80,17 @@ describe('EquityPage', () => {
     const { fixture } = await open(equitySheet({ eventsState: 'Loading', results: null, insider: null }));
     expect(text(fixture, 'events-open')).toContain('gerade gelesen');
   });
+
+  it('lädt den Chart erst beim Aufklappen', async () => {
+    const { http, fixture } = await open(equitySheet());
+    const details = el(fixture, 'chart') as HTMLDetailsElement;
+    http.expectNone('/api/charts/asset/equities/muster/4h');
+    details.open = true;
+    details.dispatchEvent(new Event('toggle'));
+    fixture.detectChanges();
+    http.expectOne('/api/charts/study/equities');
+    http.expectOne('/api/charts/asset/equities/muster/4h').flush({ view: null, gap: 'Mismatch', candles: 0, needed: 150 });
+    await fixture.whenStable();
+    expect(text(fixture, 'chart-gap')).toContain('passt nicht zum Kurs');
+  });
 });

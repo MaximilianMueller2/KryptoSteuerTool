@@ -1,6 +1,6 @@
 import { ChartPattern, ChartStudy, ChartView, StudyRow } from '../../core/api/chart-api';
-import { formatNumber, formatPrice } from '../../core/charts/scales';
-import { PATTERNS, TRENDS, isOpen, patternKey, studyRow } from './chart-readings';
+import { PriceUnit, formatNumber, priceIn } from '../../core/charts/scales';
+import { PATTERNS, TRENDS, isOpen, lastClosed, patternKey, studyRow } from './chart-readings';
 
 /** Macht aus allen Funden einer Zeitebene wenige mögliche Fortsetzungen. Reine Funktionen. */
 
@@ -56,7 +56,7 @@ function patterns(view: ChartView, study: ChartStudy | null): Theory[] {
 }
 
 function zones(view: ChartView): Theory[] {
-  const last = view.candles.close.length - 2;
+  const last = lastClosed(view);
   return [false, true].flatMap((isTop) => {
     const z = [...view.zones].reverse().find((o) => o.isTop === isTop && o.broken === null && last - o.to <= ZONE_AGE);
     if (!z) return [];
@@ -91,6 +91,7 @@ export interface ChartGlance { word: string; tone: 'good' | 'neutral' | 'bad'; t
 
 /** Die Lage in einem Wort und einem Satz. Es zählt alles, was schon läuft, auch wenn es keine Karte bekommt. */
 export function chartGlance(view: ChartView, list: Theory[]): ChartGlance {
+  const formatPrice = priceIn(view.unit);
   const running = list.filter((t) => t.running);
   const score = running.reduce((s, t) => s + (t.up ? 1 : -1), 0);
   if (score === 0) {
@@ -114,7 +115,8 @@ function edge(view: ChartView, list: Theory[], above: boolean): number | null {
   return prices.length ? (above ? Math.min(...prices) : Math.max(...prices)) : null;
 }
 
-export function theoryReading(t: Theory): { state: string; rate: string } {
+export function theoryReading(t: Theory, unit: PriceUnit = 'usd'): { state: string; rate: string } {
+  const formatPrice = priceIn(unit);
   const r = t.record;
   return {
     state: t.running ? 'läuft' : `erst ${t.up ? 'über' : 'unter'} ${formatPrice(t.via!)}`,
