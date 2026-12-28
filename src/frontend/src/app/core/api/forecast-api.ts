@@ -7,7 +7,11 @@ import type { WeekCandles } from './bitcoin-api';
 /** Spannen je Tag ab heute (Index 0 = heute), in USD. */
 export interface OutlookBands { p10: number[]; p25: number[]; p50: number[]; p75: number[]; p90: number[] }
 /** Anteile von 0 bis 1; `inside80` und `inside50` stammen aus der Rückrechnung, `checks` ist 0, wenn es für den Zeitraum keine gibt. */
-export interface OutlookHorizon { days: number; upShare: number; riseShare: number; fallShare: number; inside80: number; inside50: number; checks: number }
+export interface OutlookHorizon { days: number; upShare: number; riseShare: number; fallShare: number; inside80: number; inside50: number; checks: number; /** So weit lag der Kurs früher in der Hälfte der Fälle höchstens neben der Mitte, als Anteil. */ typical?: number | null }
+/** Wie genau die Prognose für diesen Coin früher war; `Best` nur bei Bitcoin. */
+export type AccuracyGrade = 'Best' | 'Good' | 'Fair' | 'Rough';
+/** `years`: Jahre, für die sich die Prognose prüfen ließ. */
+export interface Accuracy { grade: AccuracyGrade; years: number }
 /** `reached`: Anteil der Verläufe, die den Kurs bis zum jeweiligen Zeitraum mindestens einmal berühren. `isHigh`: bisheriges Allzeithoch. */
 export interface OutlookLevel { price: number; factor: number; isHigh: boolean; reached: number[] }
 export type DriverId = 'valuation' | 'trend' | 'money' | 'risk' | 'investors' | 'attention' | 'mood' | 'halving' | 'signals' | 'bitcoin' | 'lead' | 'ai';
@@ -35,7 +39,7 @@ export type AiFreshness = 'Active' | 'Old' | 'Event' | 'Moved' | 'Worse';
 /** `weight`: Anteil, mit dem die Korrektur eingeht. `event`: Termin, der sie überholt. `model` fehlt, wenn sie nicht mehr zählt. */
 export interface AiBlend { analysisId: string; provider: AiProviderId; createdAtUtc: string; state: AiFreshness; weight: number; endsAtUtc: string; event: string | null; model: OutlookModel | null }
 /** Ohne genügend frühere Zyklen gibt es nur die Rechnung `walk`. `beta`: um wie viel sich ein anderer Coin bewegt, wenn Bitcoin sich um 1 bewegt. */
-export interface Outlook { day: string; price: number; models: OutlookModel[]; cycle: CycleView | null; comparison: OutlookComparison | null; dips: OutlookDip[]; scenarios: ScenarioView[]; beta?: number | null }
+export interface Outlook { day: string; price: number; models: OutlookModel[]; cycle: CycleView | null; comparison: OutlookComparison | null; dips: OutlookDip[]; scenarios: ScenarioView[]; beta?: number | null; accuracy?: Accuracy | null }
 
 export interface WavePoint { day: string; price: number; isTop: boolean; label: string }
 /** Pfeil eines Szenarios zum Bereich zwischen `from` (zuerst erreicht) und `to`. `chance`: Anteil aller Verläufe, die bis hierhin so laufen; `early` bis `late`: wann die mittlere Hälfte davon ankam. */
@@ -43,12 +47,18 @@ export interface ScenarioStep { label: string; up: boolean; from: number; to: nu
 /** `Count`: die Zählung läuft weiter, `Turn`: erst Gegenbewegung, dann Wende, `Straight`: ohne Gegenbewegung weiter, `Broken`: die Zählung war falsch. */
 export type ScenarioKind = 'Count' | 'Turn' | 'Straight' | 'Broken';
 /** Hinter `limit` ist das Szenario hinfällig. */
-export interface Scenario { kind: ScenarioKind; chance: number; limit: number; steps: ScenarioStep[] }
+export interface Scenario { kind: ScenarioKind; chance: number; limit: number; steps: ScenarioStep[]; route?: WaveRoute | null }
+/** `level`: früherer Wendekurs, an dem der Verlauf dreht; `goal`: Ziel eines Schritts statt eines Schwungs dazwischen. */
+export interface RoutePoint { day: string; price: number; level: number | null; goal: boolean }
+/** Beispielhafter Verlauf. `low` und `high`: Korridor von 80 % der Verläufe mit diesem Szenario, ab heute alle `every` Tage. */
+export interface WaveRoute { points: RoutePoint[]; every: number; low: number[]; high: number[] }
+/** Unterstützung oder Widerstand: Kurs, an dem es früher mehrfach drehte. */
+export interface PriceLevel { price: number; turns: number }
 /** Rückrechnung des wahrscheinlichsten Szenarios: im Schnitt genannte Chance und wie oft es eintrat. */
-export interface ScenarioRecord { cases: number; named: number; happened: number }
+export interface ScenarioRecord { cases: number; named: number; happened: number; /** Anteil der Tage im Korridor, wenn es eintrat. */ inside?: number | null }
 export type ScaleId = 'weeks' | 'months' | 'years';
 /** Elliott-Zählung bis heute und die Szenarien danach, das wahrscheinlichste zuerst; `open`: Anteil ohne eines davon. */
-export interface ScenarioView { id: ScaleId; days: number; swing: number; running: string; up: boolean; points: WavePoint[]; scenarios: Scenario[]; open: number; record: ScenarioRecord | null }
+export interface ScenarioView { id: ScaleId; days: number; swing: number; running: string; up: boolean; points: WavePoint[]; scenarios: Scenario[]; open: number; record: ScenarioRecord | null; levels?: PriceLevel[] }
 
 /** Kursbereich, der gemessen am Vergleichswert selten so günstig war. `gain` und `drop`: mittlere Veränderung nach einem Jahr und tiefster Stand dazwischen. `reached`: Chance binnen 90 und 365 Tagen. */
 export interface BuyZone { from: number | null; to: number; rarity: number; days: number; phases: number; upShare: number; gain: number; drop: number; reached: number[] }

@@ -1,0 +1,19 @@
+:host { display: block; }
+ul { margin: 0; padding: 0; list-style: none; }
+.uses { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; margin: 12px 0; }
+.uses li { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; align-items: center; padding: 12px; border-radius: 12px; background: var(--mat-sys-surface-container-low); }
+.uses strong { font: var(--mat-sys-headline-small); }
+.uses span { grid-column: 1 / -1; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-medium); }
+.counts mat-icon { color: var(--ks-ok); }
+.shape mat-icon { color: var(--ks-c1); }
+.ai mat-icon { color: var(--mat-sys-primary); }
+.tested mat-icon, .missing mat-icon { color: var(--mat-sys-on-surface-variant); }
+.groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 20px 32px; }
+h3 { margin: 12px 0 8px; font: var(--mat-sys-title-medium); }
+.rows { display: grid; gap: 10px; }
+.rows li { display: flex; gap: 10px; }
+.rows mat-icon { flex: none; }
+.rows p { margin: 0; font: var(--mat-sys-body-medium); }
+dt { margin-top: 8px; font: var(--mat-sys-title-small); }
+dd { margin: 0; max-width: 80ch; }
+.more p { max-width: 80ch; }

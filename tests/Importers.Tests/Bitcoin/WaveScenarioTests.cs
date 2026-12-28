@@ -104,4 +104,31 @@ public class WaveScenarioTests
         check.Named.Should().BeApproximately(2 / 3d, 0.001);
         check.Happened.Should().BeTrue();
     }
+
+    /// <summary>Je Weg 25 leicht verschiedene Verläufe.</summary>
+    private static float[][] Many(double price, params double[][] runs) => Futures(price, 365, [.. runs.SelectMany(r => Enumerable.Range(0, 25).Select(i => r.Select(v => v * (1 + i / 1000d)).ToArray()))]);
+
+    [Fact]
+    public void Der_Pfeil_schwingt_wie_die_Verlaeufe_und_dreht_an_frueheren_Wendekursen()
+    {
+        // Um 205 lagen schon zwei Hochs.
+        double[] closes = Path(100, 205, 150, 206, 100, 200, 140, 170);
+
+        var view = Months(closes, Many(closes[^1], [204, 172, 330], [90, 80]));
+
+        view.Levels.Should().Contain(l => l.Price > 200 && l.Price < 210 && l.Turns >= 2);
+        var count = view.Scenarios.Single(s => s.Kind == ScenarioKind.Count);
+        var route = count.Route!;
+        route.Points[0].Should().Be(new RoutePoint(Start.AddDays(closes.Length - 1), 170, null, false));
+        route.Points.Select(p => p.Goal).Should().Equal(false, false, false, true);
+        route.Points[1].Level.Should().NotBeNull();
+        route.Points[1].Price.Should().BeInRange(200, 210).And.BeGreaterThan(route.Points[2].Price);
+        route.Points.Select(p => p.Day).Should().BeInAscendingOrder();
+        route.Low.Should().HaveSameCount(route.High);
+        route.Low.Zip(route.High).Should().OnlyContain(p => p.First <= p.Second);
+    }
+
+    [Fact]
+    public void Ohne_genug_Verlaeufe_gibt_es_keinen_Pfeilverlauf() =>
+        Months(Path(100, 200, 140, 170), Futures(170, 365, [360, 230, 460], [90, 80])).Scenarios.Should().OnlyContain(s => s.Route == null);
 }

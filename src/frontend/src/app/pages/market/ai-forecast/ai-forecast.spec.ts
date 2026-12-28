@@ -100,6 +100,9 @@ describe('AiForecast', () => {
     expect(at('ai-signals')).toMatch(/Falling Wedge.*4h.*Spricht dagegen/);
     expect(at('ai-zones')).toMatch(/70\.000 – 76\.000 \$.*Unterstützung und Realized Price/);
     expect(at('ai-sources')).toContain('Fed');
+    expect(at('ai-factors')).toMatch(/^\D*Bitcoin-Fonds bearish wirkt über Monate.*a\.example.*Geopolitik neutral/);
+    expect(at('ai-unknown')).toContain('Anlegerstimmung');
+    expect(at('ai-coins')).toMatch(/SOL.*Große Freigabe/);
   });
 
   it('erneuert von selbst nur auf Wunsch', () => {

@@ -24,3 +24,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 .track { height: 12px; border-radius: 4px; background: var(--mat-sys-surface-container-highest); }
 .fill { display: block; height: 100%; border-radius: 4px; background: var(--ks-c1); }
 .more p { max-width: 80ch; font: var(--mat-sys-body-medium); }
+.grade { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 0 0 16px; }
+.grade ks-segments { width: 120px; }
+.grade .muted { flex: 1 1 320px; max-width: 80ch; font: var(--mat-sys-body-medium); }

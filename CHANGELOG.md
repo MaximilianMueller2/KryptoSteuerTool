@@ -7,6 +7,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Genauere Prognose, noch einmal:** Die Gewichte der Einflüsse waren zu vorsichtig. Der Fehler sank im Rückblick für Bitcoin nach einem Jahr um gut 5 %, für andere Coins um knapp 2 %. Die Spannen richten sich auf lange Sicht zusätzlich danach, wie ruhig der Markt gerade ist.
+  37 weitere Kennzahlen (von Kern-PCE über Kupfer bis Hashrate) wurden an 18.000 früheren Prognosen geprüft und brachten nichts Bleibendes.
+- **Genauigkeit je Coin:** Die Prognose zeigt für jeden Coin, wie weit sie früher daneben lag, in vier Stufen von „am höchsten“ (Bitcoin) bis „gering“ (kleine Coins mit kurzer Geschichte). Neu: `accuracy` und `typical` in `GET /api/forecast/{Kürzel}`.
+- **Pfeile mit Schwüngen:** Die Szenarien laufen nicht mehr gerade, sondern wie ein echter Verlauf mit Drehungen an Widerständen und Unterstützungen. Eine Fläche zeigt, wo 8 von 10 dieser Verläufe liegen. Neu: `route` und `levels`.
+- **Was ist berücksichtigt?** Neue Übersicht aller Faktoren in der Prognose: zählt mit, geprüft ohne Nutzen, sieht die KI nach, fehlt.
+- **KI fragt mehr ab:** Die Analyse prüft jetzt zwölf feste Themen, die sich nicht messen lassen (z. B. Zinserwartungen, Zuflüsse der Fonds, Derivate, Regulierung), und Ereignisse bei anderen Coins wie Token Unlocks. Diese stehen direkt beim Coin.
 - **Trade Republic verbinden:** Per Anmeldung auf der Seite der Bank kommt dein Guthaben von selbst in „Konten“ und „Vermögen“, und die App meldet Bewegungen, die im letzten Export noch fehlen. Der Weg läuft über die gesetzliche Kontoschnittstelle (Enable Banking); Telefonnummer und PIN sieht die App nie. Den Depotbestand gibt Trade Republic dort nicht heraus. Neu: `/api/accounts/{id}/bank`.
 - **Export-Ordner:** Einmal einen Ordner wählen (z. B. OneDrive), danach liest die offene App neue Exporte selbst ein. So reicht am Handy „Export teilen“, damit Käufe und Depotbestand aktuell sind.
 - **Startseite „Was möchtest du wissen?“:** Jeder Bereich steht dort mit der Frage, die er beantwortet, und deinem Stand; oben dein nächster Schritt. Die drei Schritte zur Steuererklärung stehen jetzt unter „Steuer“ (`/steuer`).

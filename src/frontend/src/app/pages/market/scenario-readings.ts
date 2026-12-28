@@ -59,4 +59,4 @@ export function scenarioReading(view: ScenarioView): string {
   return `Am ehesten (${first.chance}): ${first.title.toLowerCase()} auf ${goal.range}, ${view.id === 'weeks' ? 'etwa' : 'im Zeitraum'} ${goal.when}`.replace(/\.?$/, '.');
 }
 
-export const recordReading = (r: ScenarioRecord): string => `Rückblick: Das Primärszenario bekam in ${r.cases} früheren Fällen im Schnitt ${chance(r.named)} und trat in ${chance(r.happened)} ein.`;
+export const recordReading = (r: ScenarioRecord): string => `Rückblick: Das Primärszenario bekam in ${r.cases} früheren Fällen im Schnitt ${chance(r.named)} und trat in ${chance(r.happened)} ein.${r.inside ? ` Trat es ein, lag der Kurs an ${chance(r.inside)} der Tage im Korridor.` : ''}`;

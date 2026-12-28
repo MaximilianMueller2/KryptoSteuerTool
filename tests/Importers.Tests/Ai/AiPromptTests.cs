@@ -49,11 +49,15 @@ public class AiPromptTests
         events = Array.Empty<object>(),
         ranges = ranges ?? [Range(7), Range(30), Range(90)],
         zones = zones ?? [],
+        factors = new[] { Factor("etf", "good", Post), Factor("policy", "unknown", "https://b.example/1"), Factor("etf", "bad", ""), Factor("wetter", "good", ""), Factor("data", "kaufen", "") },
+        coins = new[] { Coin("SOL", Post), Coin("SOL", "https://b.example/1"), Coin("ABC", Post) },
         corrections = new[] { new { topic = "Zinsen", app = "a", ai = "b", reason = "r" } },
         signals = new[] { new { name = "Falling Wedge", timeframe = "4h", verdict = "supports", reason = "r" }, new { name = "x", timeframe = "4h", verdict = "kaufen", reason = "r" } },
         news = new[] { new { text = "Beitrag", url = Post }, new { text = "belegt", url = "https://a.example/1" }, new { text = "erfunden", url = "https://b.example/1" }, new { text = "Falle", url = "javascript:alert(1)" } },
     });
 
+    private static object Factor(string topic, string effect, string url) => new { topic, effect, term = "short", text = "x", url };
+    private static object Coin(string symbol, string url) => new { symbol, effect = "bad", text = "x", url };
     private static object Range(int days, double low = 85_000, double middle = 102_000, double high = 120_000) => new { days, low, middle, high, reason = "r" };
 
     private static AiReport Read(string json) => AiPrompt.Read(new(json, "m", Used, 1.5m, [new("A", "https://a.example/1"), new("B", "javascript:alert(1)")], []), App, [Post]);
@@ -90,8 +94,24 @@ public class AiPromptTests
     {
         var schema = JsonDocument.Parse(AiPrompt.Schema).RootElement;
         schema.GetProperty("additionalProperties").GetBoolean().Should().BeFalse();
-        schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()).Should().Equal("summary", "ranges", "zones", "corrections", "signals", "scenarios", "drivers", "chart", "risks", "events", "news", "validUntil", "validReason");
+        schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()).Should().Equal("summary", "ranges", "zones", "corrections", "signals", "scenarios", "drivers", "factors", "coins", "chart", "risks", "events", "news", "validUntil", "validReason");
         schema.GetProperty("properties").GetProperty("scenarios").GetProperty("items").GetProperty("properties").GetProperty("direction").GetProperty("enum").GetArrayLength().Should().Be(3);
+    }
+
+    [Fact]
+    public void Auftrag_verlangt_jedes_Thema_das_die_App_nicht_messen_kann_und_nennt_die_anderen_Coins()
+    {
+        foreach (var (id, about) in AiPrompt.Topics) AiPrompt.Instructions.Should().Contain($"{id}: {about}");
+        AiPrompt.Instructions.Should().Contain("Token Unlocks").And.Contain("ETH, ").And.Contain("SHIB").And.NotContain("{topics}").And.NotContain("{coins}");
+    }
+
+    [Fact]
+    public void Befunde_je_Thema_einmal_in_fester_Reihenfolge_Coins_nur_mit_geprueftem_Beleg()
+    {
+        var report = Read(Answer());
+
+        report.Factors!.Select(f => (f.Topic, f.Effect, f.Url)).Should().Equal(("policy", "unknown", null), ("etf", "good", Post));
+        report.Coins.Should().ContainSingle().Which.Symbol.Should().Be("SOL");
     }
 
     [Fact]

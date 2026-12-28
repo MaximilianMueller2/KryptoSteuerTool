@@ -1,0 +1,27 @@
+<section class="panel" data-testid="factors">
+  <h2 i18n="@@ff.title">Was ist berücksichtigt?</h2>
+  <ul class="uses">
+    @for (u of uses; track u.id) { <li [class]="u.id"><mat-icon aria-hidden="true">{{ u.icon }}</mat-icon><strong>{{ u.count }}</strong><span>{{ u.name }}</span></li> }
+  </ul>
+  <details class="more">
+    <summary i18n="@@ff.all">Alle Einflüsse einzeln</summary>
+    <div class="groups">
+      @for (g of groups; track g.name) {
+        <div>
+          <h3>{{ g.name }}</h3>
+          <ul class="rows">
+            @for (r of g.rows; track r.id) {
+              <li [class]="r.id"><mat-icon aria-hidden="true">{{ r.icon }}</mat-icon><p><span class="muted small">{{ r.name }}</span><br />@for (f of r.factors; track f.name) { {{ f.name }}@if (f.note) { <span class="muted small"> ({{ f.note }})</span>}{{ $last ? '' : ', ' }} }</p></li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  </details>
+  <details class="more">
+    <summary i18n="@@ff.meaning">Was heißt das?</summary>
+    <dl>@for (u of uses; track u.id) { <dt>{{ u.name }}</dt><dd>{{ u.about }}</dd> }</dl>
+    <p i18n="@@ff.how">Geprüft heißt: Die App rechnete Tausende frühere Prognosen für 19 Coins mit und ohne die Kennzahl nach, jeweils nur mit dem, was damals bekannt war. Mehr Kennzahlen machen eine Prognose nicht automatisch genauer; viele passen nur zufällig zur Vergangenheit.</p>
+    <p i18n="@@ff.scope">Eine Kursprognose gibt es nur für Kryptowährungen. Aktien und Gold stehen unter „Marktlage“ mit Trend und Umfeld, ohne Bewertung einzelner Unternehmen (KGV, Gewinne, Cashflow) und ohne Käufe der Zentralbanken.</p>
+  </details>
+</section>

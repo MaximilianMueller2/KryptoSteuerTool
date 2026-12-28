@@ -63,6 +63,9 @@ public static class BuyZones
     private const double Spend = 0.1;
     private static readonly DateOnly CheckFrom = new(2014, 1, 1);
 
+    /// <summary>Beim ersten Start fehlt der Realized Price noch. Zonen nach einem anderen Maßstab stünden sonst kurz da und wären dann weg.</summary>
+    public static BuyView? ForBitcoin(IReadOnlyList<double> closes, DateOnly start, IReadOnlyList<SeriesPoint> mvrv) => mvrv.Count == 0 ? null : Calculate(closes, start, mvrv);
+
     /// <param name="mvrv">Verhältnis von Kurs zu Realized Price je Tag; leer, wenn unbekannt.</param>
     public static BuyView? Calculate(IReadOnlyList<double> closes, DateOnly start, IReadOnlyList<SeriesPoint> mvrv)
     {

@@ -6,7 +6,7 @@ $wide: color-mix(in srgb, var(--ks-c1) 40%, transparent);
 .narrow { background: var(--ks-c1); }
 .now { background: var(--ks-price); }
 .rows { list-style: none; margin: 0; padding: 0; }
-.rows li { display: grid; grid-template-columns: 90px 1fr 170px 90px; align-items: center; gap: 4px 20px; padding: 10px 0; border-top: 1px solid var(--mat-sys-outline-variant); }
+.rows li { display: grid; grid-template-columns: 90px 1fr 170px 110px; align-items: center; gap: 4px 20px; padding: 10px 0; border-top: 1px solid var(--mat-sys-outline-variant); }
 h3 { margin: 0; font: var(--mat-sys-title-small); }
 .plot { min-width: 0; }
 .track { position: relative; height: 18px; }
