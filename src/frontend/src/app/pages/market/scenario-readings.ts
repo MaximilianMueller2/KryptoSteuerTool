@@ -36,15 +36,24 @@ export function scenarioTitle(s: Scenario): string {
   return goal.up ? 'Aufwärts' : 'Abwärts';
 }
 
-export interface ScenarioCard { rank: string; title: string; reason: string; up: boolean; share: number; chance: string; limit: string; scenario: Scenario; steps: { up: boolean; wave: string; range: string; when: string; chance: string; later: boolean }[] }
+/** Der Unterschied zu den anderen Szenarien in einem Satz: welche Grenze zuerst fällt. */
+function scenarioSays(s: Scenario): string {
+  const [first, goal] = [s.steps[0], s.steps[decisive(s)]];
+  const [from, limit] = [roughUsd(goal.from), roughUsd(s.limit)];
+  if (first.up !== goal.up) return goal.up ? `Fällt erst unter ${roughUsd(first.from)} und steigt dann über ${from}.` : `Steigt erst über ${roughUsd(first.from)} und fällt dann unter ${from}.`;
+  return goal.up ? `Steigt über ${from}, ohne vorher unter ${limit} zu fallen.` : `Fällt unter ${from}, ohne vorher über ${limit} zu steigen.`;
+}
+
+/** `detour`: erst eine Gegenbewegung; dann nennt `says` die Grenze nicht. Folgeschritte nennen den Anteil der Fälle dieses Szenarios. */
+export interface ScenarioCard { rank: string; title: string; says: string; detour: boolean; reason: string; up: boolean; share: number; chance: string; limit: string; scenario: Scenario; steps: { up: boolean; wave: string; range: string; when: string; chance: string; later: boolean }[] }
 
 export function scenarioCards(view: ScenarioView): ScenarioCard[] {
   return view.scenarios.filter((s) => s.chance >= SHOWN).slice(0, RANKS.length).map((s, i) => {
     const goal = decisive(s);
     return {
-      rank: RANKS[i], title: scenarioTitle(s), reason: REASONS[s.kind], up: s.steps[goal].up, share: s.chance, chance: chance(s.chance), scenario: s,
+      rank: RANKS[i], title: scenarioTitle(s), says: scenarioSays(s), detour: s.steps[0].up !== s.steps[goal].up, reason: REASONS[s.kind], up: s.steps[goal].up, share: s.chance, chance: chance(s.chance), scenario: s,
       limit: `Hinfällig ${s.steps[goal].up ? 'unter' : 'über'} ${roughUsd(s.limit)}`,
-      steps: s.steps.map((step, k) => ({ up: step.up, wave: step.label && `Welle ${step.label}`, range: stepRange(step), when: stepWhen(step, view.id), chance: chance(step.chance), later: k > goal })),
+      steps: s.steps.map((step, k) => ({ up: step.up, wave: step.label && `Welle ${step.label}`, range: stepRange(step), when: stepWhen(step, view.id), chance: chance(k > goal ? step.chance / s.chance : step.chance), later: k > goal })),
     };
   });
 }

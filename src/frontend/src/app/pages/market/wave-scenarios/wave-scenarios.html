@@ -7,20 +7,21 @@
   </mat-button-toggle-group>
   <ks-time-chart [label]="'Szenarien nach Elliott, ' + reading()" [lines]="lines()" [areas]="areas()" [marks]="marks()" [arrows]="arrows()" [boxes]="boxes()" [guides]="guides()" [events]="events()" [start]="view().start" [last]="last()" [choice]="choice()" (choiceChange)="own.set($event)"
     [presets]="false" [log]="true" [height]="440" [axisFormat]="axis" />
-  @if (areas().length) { <p class="muted small keys" data-testid="scenario-keys"><span><span class="stroke" [class.down]="!cards()[0].up"></span><ng-container i18n="@@sc.keyArrow">So könnte das Primärszenario verlaufen</ng-container></span><span><span class="patch" [class.down]="!cards()[0].up"></span><ng-container i18n="@@sc.keyArea">Hier liegen 8 von 10 dieser Verläufe</ng-container></span></p> }
+  @if (areas().length) { <p class="muted small keys" data-testid="scenario-keys"><span><span class="stroke" [class.down]="!cards()[0].up"></span><ng-container i18n="@@sc.keyArrow">So könnte das Primärszenario verlaufen</ng-container></span><span><span class="patch" [class.down]="!cards()[0].up"></span><ng-container i18n="@@sc.keyArea">Hier liegen 8 von 10 dieser Verläufe</ng-container></span>@if (cards()[1]; as c) { <span><span class="stroke dashed" [class.down]="!c.up"></span><ng-container i18n="@@sc.keySecond">Sekundärszenario bis zu seinem Ziel</ng-container></span> }</p> }
   <ol class="cards">
     @for (c of cards(); track c.rank) {
       <li [class]="c.up ? 'up' : 'down'" [class.first]="$first" [attr.data-testid]="'scenario-' + $index">
         <p class="rank"><span>{{ c.rank }}</span><strong>{{ c.chance }}</strong></p>
         <div class="bar" aria-hidden="true"><span [style.width.%]="c.share * 100"></span></div>
-        <h3 [title]="c.reason">{{ c.title }}</h3>
+        <div><h3 [title]="c.reason">{{ c.title }}</h3><p class="says">{{ c.says }}</p></div>
         <ol class="steps">
           @for (s of c.steps; track $index) {
+            @if (s.later && !c.steps[$index - 1].later) { <li class="then muted small"><span i18n="@@sc.then">Danach möglich</span><span i18n="@@sc.thenShare">in so vielen dieser Fälle</span></li> }
             <li [class.later]="s.later"><mat-icon inline [class]="s.up ? 'up' : 'down'" [attr.aria-label]="s.up ? 'steigt auf' : 'fällt auf'">{{ s.up ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
               <span class="goal"><strong>{{ s.range }}</strong><span class="muted small">{{ s.when }}@if (s.wave) { &ngsp;· {{ s.wave }} }</span></span><span class="muted small">{{ s.chance }}</span></li>
           }
         </ol>
-        <p class="muted small">{{ c.limit }}</p>
+        @if (c.detour) { <p class="muted small">{{ c.limit }}</p> }
       </li>
     }
     @if (open(); as o) {

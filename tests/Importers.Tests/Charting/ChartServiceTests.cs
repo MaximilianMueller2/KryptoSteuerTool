@@ -52,6 +52,13 @@ public class ChartServiceTests
         view.Swings.Should().OnlyContain(s => s.Price > 50);
     }
 
+    /// <summary>Der Abruf läuft im Hintergrund weiter; auf einem ausgelasteten Rechner dauert er länger, als eine Seite wartet.</summary>
+    private async Task UntilLoaded(DateTimeOffset at)
+    {
+        for (var i = 0; i < 200 && (await Service.GetAsync("BTC", "1d", default))!.LoadedAt != at; i++) await Task.Delay(50);
+        (await Service.GetAsync("BTC", "1d", default))!.LoadedAt.Should().Be(at);
+    }
+
     [Fact]
     public async Task Kurz_hintereinander_wird_nur_einmal_geladen()
     {
@@ -61,6 +68,7 @@ public class ChartServiceTests
 
         _clock.Value = Now.AddMinutes(1);
         await Service.GetAsync("BTC", "1d", default);
+        await UntilLoaded(Now.AddMinutes(1));
         _source.Calls.Should().Be(2);
     }
 
@@ -72,8 +80,7 @@ public class ChartServiceTests
         (await Service.GetAsync("BTC", "1d", default)).Should().BeSameAs(first);
 
         _source.Slow.SetResult();
-        await Task.Delay(300);
-        (await Service.GetAsync("BTC", "1d", default))!.LoadedAt.Should().Be(Now.AddMinutes(1));
+        await UntilLoaded(Now.AddMinutes(1));
         _source.Calls.Should().Be(2);
     }
 
