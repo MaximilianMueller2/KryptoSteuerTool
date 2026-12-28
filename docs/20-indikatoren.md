@@ -9,7 +9,7 @@ Das Besondere ist das **Zeugnis** (Track Record): Zu jedem Signal steht, ob es f
 ## Aufbau
 
 - **Auswahl:** `?wert=` bei Aktien und Rohstoffen, `?coin=` bei Krypto. Die Wahl gilt auch für Marktlage und Kursprognose und bleibt im Browser (`core/navigation/chosen-value.ts`, `ks-wert-{Klasse}`). Unbekannte Werte fallen auf den ersten Wert der Klasse zurück.
-- **Ansichten** (`?ansicht=`): Überblick, Trend, Momentum, Valuation & Risk, Monthly Returns, Track Record. Der Überblick beginnt mit den Signalen, die gerade anschlagen, bewährte zuerst.
+- **Ansichten** (`?ansicht=`): Überblick (mit Track Record), Bewertung (Valuation & Risk), Trend (mit Momentum und Monthly Returns oder Seasonality), Stimmung & Umfeld (Sentiment und Macro, nur Aktien und Rohstoffe). Der Überblick beginnt mit den Signalen, die gerade anschlagen, bewährte zuerst.
 - **Bitcoin** behält seine Seite; Momentum, Track Record und die anschlagenden Signale kommen aus derselben Rechnung wie bei allen anderen. Verweise auf Ansichten, die es nur für Bitcoin gibt, wählen Bitcoin.
 - Frontend: `pages/indicators` (`indicator-page` mit Auswahl, `value-indicators` mit den Ansichten, `value-readings.ts` für Werte im Überblick, `value-charts.ts` für Schaubilder, `signal-texts.ts` für Namen und Belege).
 

@@ -13,7 +13,7 @@ describe('Marktlage Aktien und Rohstoffe', () => {
   const history = (id: string, name: string): AssetHistory => ({
     start: '2000-01-01', currency: 'EUR', monthly: false, asset: { id, name, values: { days: [0, 365], values: [50, 60] } }, compare: id === 'goods' || id === 'world' ? null : { id: 'goods', name: 'Rohstoffe gesamt', values: { days: [0, 365], values: [10, 9] } },
   });
-  const quote = { id: 'gold', price: 3369.12, unit: 'Feinunze', change24h: 0.42, regular: false, atUtc: new Date().toISOString() };
+  const quote = { id: 'gold', price: 3369.12, unit: 'Unze', change24h: 0.42, regular: false, atUtc: new Date().toISOString() };
 
   function open(world: WorldId, change: Parameters<typeof marketView>[0] = {}, ansicht?: string) {
     localStorage.clear();
@@ -52,7 +52,7 @@ describe('Marktlage Aktien und Rohstoffe', () => {
 
   it('färbt die Kacheln nach dem gewählten Zeitraum und nennt fehlende Angaben beim Namen', () => {
     const { fixture } = open('commodities');
-    expect(text(fixture, 'tile-gold')).toBe('Gold+5,1 %3.369 € je Feinunze');
+    expect(text(fixture, 'tile-gold')).toBe('Gold+5,1 %3.369 € je Unze');
     expect(el(fixture, 'tile-gold')!.classList).toContain('up');
     expect(text(fixture, 'tile-copper')).toBe('Kupferkeine Angabe11.304 € je TonneÄnderung bis Nov.');
     expect(el(fixture, 'tile-copper')!.classList).not.toContain('down');
@@ -71,7 +71,7 @@ describe('Marktlage Aktien und Rohstoffe', () => {
     pick('gold');
     http.expectOne('/api/market/assets/gold/history').flush(history('gold', 'Gold'));
     fixture.detectChanges();
-    expect(text(fixture, 'asset-price')).toBe('3.369 € je Feinunze');
+    expect(text(fixture, 'asset-price')).toBe('3.369 € je Unze');
     expect(text(fixture, 'asset-detail')).toMatch(/\+0,4 %.*in 24 Std\..*Live.*Vom Jahreshoch ?−25,2 %/);
     expect(text(fixture, 'asset-closed')).toContain('Terminkontrakt');
     expect([...page.querySelectorAll('[data-testid="line-toggle"]')].map((b) => b.textContent?.trim())).toEqual([expect.stringMatching(/^Gold/), expect.stringMatching(/^Rohstoffe gesamt/)]);

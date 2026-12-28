@@ -13,7 +13,7 @@ import { ValuePick } from '../../../core/navigation/value-pick/value-pick';
 import { formatEur, formatMonth } from '../../../core/charts/scales';
 import { BitcoinPage } from '../../bitcoin/bitcoin-page/bitcoin-page';
 import { ASSETS_MS } from '../../market/asset-page/asset-page';
-import { priceText, signedPercent } from '../../market/worlds';
+import { ounceNote, priceText, signedPercent } from '../../market/worlds';
 import { IndicatorStore } from '../indicator-store';
 import { ValueIndicators } from '../value-indicators/value-indicators';
 
@@ -60,10 +60,10 @@ export class IndicatorPage {
   protected readonly live = computed(() => {
     if (this.kind === 'crypto') {
       const price = this.coins().eurPrices[this.id().toUpperCase()];
-      return price ? { price: formatEur(price), day: null, atUtc: this.coins().atUtc, fresh: 20_000 } : null;
+      return price ? { price: formatEur(price), gram: null, day: null, atUtc: this.coins().atUtc, fresh: 20_000 } : null;
     }
     const q = this.quotes().assets.find((a) => a.id === this.id());
-    return q ? { price: q.price && q.unit ? priceText(q.price, q.unit) : null, day: signedPercent(q.change24h), atUtc: q.atUtc, fresh: 60_000 } : null;
+    return q ? { price: q.price && q.unit ? priceText(q.price, q.unit) : null, gram: ounceNote(q.price, q.unit), day: signedPercent(q.change24h), atUtc: q.atUtc, fresh: 60_000 } : null;
   });
   protected readonly stand = computed(() => {
     const a = this.asset();

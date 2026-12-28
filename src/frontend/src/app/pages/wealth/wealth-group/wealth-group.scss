@@ -1,9 +1,11 @@
 :host { display: block; }
 .panel { scroll-margin-top: 16px; }
-header { display: flex; align-items: center; gap: 10px; }
-header mat-icon { color: var(--mat-sys-primary); }
-header h2 { margin: 0; }
-header strong { font: var(--mat-sys-title-large); font-variant-numeric: tabular-nums; }
+.panel > summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; color: inherit; }
+.panel > summary::-webkit-details-marker { display: none; }
+.panel > summary mat-icon:not(.arrow) { color: var(--mat-sys-primary); }
+.panel > summary h2 { margin: 0; }
+.panel[open] > summary .arrow { transform: rotate(180deg); }
+.panel > summary strong { font: var(--mat-sys-title-large); font-variant-numeric: tabular-nums; }
 ul { list-style: none; margin: 8px 0 0; padding: 0; }
 li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--mat-sys-outline-variant); }
 li > div:not(.actions) { display: flex; flex-direction: column; gap: 2px; }

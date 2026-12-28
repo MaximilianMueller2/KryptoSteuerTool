@@ -1,4 +1,4 @@
-import { chartOf, contextOf, currentPrice, gaps, headline, ranking, signedPercent, standOf } from './worlds';
+import { chartOf, contextOf, currentPrice, ounceNote, gaps, headline, ranking, signedPercent, standOf } from './worlds';
 import { assetOf, driverOf, euroAsset, marketView, signalOf, worldsOf } from './testing';
 
 describe('Märkte der Übersicht', () => {
@@ -27,8 +27,10 @@ describe('Märkte der Übersicht', () => {
 
   it('nennt den laufenden Kurs vor dem letzten Schlusskurs und erfindet keinen', () => {
     const [gold, copper] = commodities.assets;
-    const live = { id: 'gold', price: 3369.12, unit: 'Feinunze', change24h: 0.4, regular: true, atUtc: '2026-12-28T12:00:00Z' };
-    expect(currentPrice(gold, live)).toBe('3.369 € je Feinunze');
+    const live = { id: 'gold', price: 3369.12, unit: 'Unze', change24h: 0.4, regular: true, atUtc: '2026-12-28T12:00:00Z' };
+    expect(currentPrice(gold, live)).toBe('3.369 € je Unze');
+    expect(ounceNote(live.price, live.unit)).toBe('1 Unze = 31,1 g, also 108,32 € je Gramm');
+    expect(ounceNote(80, 'Fass')).toBeNull();
     expect(currentPrice(gold, undefined)).toBeNull();
     expect(currentPrice(copper, undefined)).toBe('11.304 € je Tonne');
     expect(currentPrice(stocks.assets[0], { ...live, price: 7385.9, unit: 'Punkte' })).toBe('7.386 Punkte');

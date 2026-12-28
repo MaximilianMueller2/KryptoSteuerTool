@@ -15,24 +15,30 @@
     @if (current() === 'bewertung' || current() === 'trend') {
       <p class="muted small" i18n="@@btc.zoomHint">Ziehen zoomt hinein, ein Doppelklick stellt alles zurück, ein Klick auf einen Namen blendet die Linie aus.</p>
     }
-    @switch (current()) {
-      @case ('ueberblick') { <ks-indicator-overview [view]="live()!" [views]="topics" /> }
-      @case ('zyklus') { <ks-cycle-spiral [view]="v" [price]="live()!.price" /><ks-cycle-comparison [view]="v" /><ks-monthly-returns /> }
-      @case ('bewertung') {
-        @if (v.rainbow) { <ks-rainbow-chart [view]="v" /> }
-        @if (hasBalanced()) { <ks-balanced-price [view]="v" /> }
-        <ks-year-multiplier [view]="v" />
-      }
-      @case ('trend') { <ks-moving-averages [view]="v" /><ks-trend-charts [view]="v" /> }
-      @case ('momentum') { <ks-value-indicators kind="crypto" id="btc" only="momentum" /> }
-      @case ('stimmung') {
-        @if (v.fearGreed.length > 0) { <ks-fear-greed [view]="v" /> }
-        @if (v.fedRate.length > 0) { <ks-fed-rate [view]="v" /><ks-hike-roi [view]="v" /> }
-        @if (v.fedBalance.length > 0) { <ks-fed-balance [view]="v" /> }
-      }
-      @case ('muster') { <ks-chart-analysis /> }
-      @case ('hebel') { <ks-liquidation-map /> }
-      @case ('bilanz') { <ks-value-indicators kind="crypto" id="btc" only="bilanz" /> }
+    @for (p of parts(); track p.id) {
+      <ks-view-part #x [part]="p">
+        @if (x.open()) {
+          @switch (p.id) {
+            @case ('ueberblick') { <ks-indicator-overview [view]="live()!" [views]="topics" /> }
+            @case ('zyklus') { <ks-cycle-spiral [view]="v" [price]="live()!.price" /><ks-cycle-comparison [view]="v" /><ks-monthly-returns /> }
+            @case ('bewertung') {
+              @if (v.rainbow) { <ks-rainbow-chart [view]="v" /> }
+              @if (hasBalanced()) { <ks-balanced-price [view]="v" /> }
+              <ks-year-multiplier [view]="v" />
+            }
+            @case ('trend') { <ks-moving-averages [view]="v" /><ks-trend-charts [view]="v" /> }
+            @case ('momentum') { <ks-value-indicators kind="crypto" id="btc" only="momentum" /> }
+            @case ('stimmung') {
+              @if (v.fearGreed.length > 0) { <ks-fear-greed [view]="v" /> }
+              @if (v.fedRate.length > 0) { <ks-fed-rate [view]="v" /><ks-hike-roi [view]="v" /> }
+              @if (v.fedBalance.length > 0) { <ks-fed-balance [view]="v" /> }
+            }
+            @case ('muster') { <ks-chart-analysis /> }
+            @case ('hebel') { <ks-liquidation-map /> }
+            @case ('bilanz') { <ks-value-indicators kind="crypto" id="btc" only="bilanz" /> }
+          }
+        }
+      </ks-view-part>
     }
     <p class="muted small"><ng-container i18n="@@btc.sources">Kursdaten:</ng-container>&ngsp;
       @for (s of priceSources(); track s.provider) { <a [href]="s.website" target="_blank" rel="noopener noreferrer">{{ s.provider }}</a>&ngsp; }

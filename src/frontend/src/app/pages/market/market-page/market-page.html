@@ -1,6 +1,6 @@
 <ks-world-switch current="bitcoin" [worlds]="view()?.worlds ?? []" />
 <header class="page-head">
-  <h1 i18n="@@market.title">Bitcoin</h1>
+  <h1 i18n="@@market.title">Marktlage Bitcoin</h1>
   <p i18n="@@market.intro">Was hilft Bitcoin gerade, was bremst? Die übliche Lesart, keine Anlageempfehlung.</p>
 </header>
 
@@ -11,44 +11,36 @@
       <h2 i18n="@@market.overview">Lage auf einen Blick</h2>
       <div class="glance">
         @if (score() !== null) {
-          <div>
             <ks-market-dial [score]="score()!" name="Lage für Bitcoin" />
             <ul class="drivers">
               @if (drivers().helps.length) { <li><mat-icon class="good" aria-hidden="true">arrow_upward</mat-icon><span><strong i18n="@@market.helps">Hilft:</strong>&ngsp;{{ drivers().helps.join(', ') }}</span></li> }
               @if (drivers().hurts.length) { <li><mat-icon class="bad" aria-hidden="true">arrow_downward</mat-icon><span><strong i18n="@@market.hurts">Bremst:</strong>&ngsp;{{ drivers().hurts.join(', ') }}</span></li> }
             </ul>
-          </div>
         }
-        <ul class="areas">
-          @for (a of areas(); track a.id) {
-            @if (a.verdict; as v) {
-              <li><a [routerLink]="[]" [queryParams]="{ ansicht: a.id }" queryParamsHandling="merge" (click)="scrollToArea()" [attr.data-testid]="'area-' + a.id"><span>{{ a.title }}</span><ks-tone-scale [position]="a.score!" [average]="true" /><span class="word" [class]="v.tone">{{ v.word }}</span></a></li>
-            }
-          }
-        </ul>
       </div>
     </section>
 
-    <div id="bereich"></div>
-    <ks-view-tabs [views]="views()" [current]="current()" />
-    @for (a of shown(); track a.id) {
-      <section class="panel area" [id]="a.id">
-        <h2>{{ a.title }}@if (a.verdict; as v) { &ngsp;<span class="word" [class]="v.tone">{{ v.word }}</span> }</h2>
-        <p class="sub">{{ a.intro }}</p>
-        <ks-signal-list [signals]="a.signals" />
-        @if (a.id === 'investors' && v.holders.length > 0) { <ks-holders [view]="v" /> }
-        <button matButton="outlined" class="toggle" [attr.aria-expanded]="open().has(a.id)" (click)="toggle(a.id)" [attr.data-testid]="'charts-' + a.id">
-          <mat-icon>{{ open().has(a.id) ? 'expand_less' : 'show_chart' }}</mat-icon>
-          @if (open().has(a.id)) { <ng-container i18n="@@market.hideCharts">Schaubilder ausblenden</ng-container> } @else if (a.charts.length === 1) { <ng-container i18n="@@market.showChart">Schaubild anzeigen</ng-container> } @else { <ng-container i18n="@@market.showCharts">Schaubilder anzeigen</ng-container>&ngsp;({{ a.charts.length }}) }
-        </button>
-        @if (a.id === 'mood') { &ngsp;<a matButton class="toggle" routerLink="/markt/krypto/indikatoren" [queryParams]="{ ansicht: 'stimmung' }" i18n="@@market.toFearGreed">Verlauf von Fear &amp; Greed unter Indikatoren</a> }
-        @if (open().has(a.id)) {
-          <div class="charts">
-            @for (c of a.charts; track c.id) { <ks-market-chart [view]="v" [def]="c" /> }
-            @if (a.id === 'investors' && v.treasuries) { <ks-treasuries [view]="v" /> }
-          </div>
+    @for (a of rows(); track a.id) {
+      <ks-view-part #x [part]="a.part">
+        @if (a.verdict; as v) { <span aside class="tone" [attr.data-testid]="'area-' + a.id"><ks-tone-scale [position]="a.score!" [average]="true" /><span class="word" [class]="v.tone">{{ v.word }}</span></span> }
+        @if (x.open()) {
+          <section class="panel area" [id]="a.id">
+            <ks-signal-list [signals]="a.signals" />
+            @if (a.id === 'investors' && v.holders.length > 0) { <ks-holders [view]="v" /> }
+            <button matButton="outlined" class="toggle" [attr.aria-expanded]="open().has(a.id)" (click)="toggle(a.id)" [attr.data-testid]="'charts-' + a.id">
+              <mat-icon>{{ open().has(a.id) ? 'expand_less' : 'show_chart' }}</mat-icon>
+              @if (open().has(a.id)) { <ng-container i18n="@@market.hideCharts">Schaubilder ausblenden</ng-container> } @else if (a.charts.length === 1) { <ng-container i18n="@@market.showChart">Schaubild anzeigen</ng-container> } @else { <ng-container i18n="@@market.showCharts">Schaubilder anzeigen</ng-container>&ngsp;({{ a.charts.length }}) }
+            </button>
+            @if (a.id === 'mood') { &ngsp;<a matButton class="toggle" routerLink="/markt/krypto/indikatoren" [queryParams]="{ ansicht: 'stimmung' }" i18n="@@market.toFearGreed">Verlauf von Fear &amp; Greed unter Indikatoren</a> }
+            @if (open().has(a.id)) {
+              <div class="charts">
+                @for (c of a.charts; track c.id) { <ks-market-chart [view]="v" [def]="c" /> }
+                @if (a.id === 'investors' && v.treasuries) { <ks-treasuries [view]="v" /> }
+              </div>
+            }
+          </section>
         }
-      </section>
+      </ks-view-part>
     }
     <ks-next-page link="/markt/krypto/indikatoren" label="Indikatoren Krypto" i18n-label="@@next.indicators" about="Die bekannten Charts und ob sie früher halfen" i18n-about="@@next.indicatorsAbout" />
   }

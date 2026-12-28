@@ -9,7 +9,7 @@ Was hält die Vergangenheit für wahrscheinlich, und wie oft lag jede Methode bi
 
 ## Aufbau der Seite
 
-Oben stehen der Coin und die Ansichten, darunter immer nur eine davon (`?ansicht=` in der Adresse, `core/navigation/current-view.ts`). Ansichten ohne Inhalt für einen Coin fehlen.
+Drei Ansichten: Überblick, Kursspannen (mit Einflüssen) und Kaufen & Verkaufen (Kaufzonen, Zyklus, Signale); die Teile klappen einzeln auf. Oben stehen der Coin und die Ansichten, darunter immer nur eine davon (`?ansicht=` in der Adresse, `core/navigation/current-view.ts`). Ansichten ohne Inhalt für einen Coin fehlen.
 
 Jede Ansicht zeigt zuerst Bilder und Zahlen. Erklärungen, Grenzen und Bilanzen stehen darunter zum Aufklappen, auch je Signal, Kaufzone, Einfluss und Muster.
 

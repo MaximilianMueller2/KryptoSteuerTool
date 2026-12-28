@@ -23,10 +23,20 @@ export const worldDef = (id: WorldId): WorldDef => WORLDS.find((w) => w.id === i
 /** „+5,1 %“; `null` ohne Wert. */
 export const signedPercent = (v: number | null): string | null => (v === null ? null : `${v > 0 ? '+' : v < 0 ? '−' : ''}${formatNumber(Math.abs(v), 1)} %`);
 
-/** Kurs mit seiner Einheit: „3.369 € je Feinunze“, „7.386 Punkte“. */
+/** Kurs mit seiner Einheit: „3.369 € je Unze“, „7.386 Punkte“. */
 export function priceText(price: number, unit: string, currency = 'EUR'): string {
   if (unit === 'Punkte') return `${formatNumber(price)} Punkte`;
   return `${formatNumber(price, price >= 1000 ? 0 : 2)} ${currency === 'EUR' ? '€' : '$'} je ${unit}`;
+}
+
+/** Edelmetalle werden weltweit je Feinunze gehandelt; das sind so viele Gramm. */
+const OUNCE_GRAMS = 31.1034768;
+
+/** Übersetzt den Preis je Unze in Gramm; `null` bei anderen Einheiten. */
+export function ounceNote(price: number | null | undefined, unit: string | null | undefined, currency = 'EUR'): string | null {
+  if (!price || unit !== 'Unze') return null;
+  const gram = price / OUNCE_GRAMS;
+  return `1 Unze = 31,1 g, also ${formatNumber(gram, gram >= 1000 ? 0 : 2)} ${currency === 'EUR' ? '€' : '$'} je Gramm`;
 }
 
 /** Laufender Kurs, sonst der letzte Tages- oder Monatswert; `null`, wenn die App keinen Preis kennt. */

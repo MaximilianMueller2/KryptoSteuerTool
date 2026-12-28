@@ -31,7 +31,7 @@ describe('BitcoinPage', () => {
     expect(el(fixture, 'spiral-window')).not.toBeNull();
     expect(text(fixture, 'spiral-now')).toBe('100.000 $');
     expect(text(fixture, 'cycle-years')).toContain('Bear Year');
-    const titles = () => [...fixture.nativeElement.querySelectorAll('h2')].map((h: Element) => h.textContent);
+    const titles = () => [...fixture.nativeElement.querySelectorAll('h2:not(.part)')].map((h: Element) => h.textContent);
     expect(titles()).toEqual(['4-Year Cycle Spiral', 'Cycle Comparison', 'Monthly Returns']);
     http.expectNone('/api/bitcoin/liquidations');
 
@@ -56,8 +56,8 @@ describe('BitcoinPage', () => {
 
     // Schwung und Zeugnis kommen aus derselben Rechnung wie bei allen anderen Coins, ohne zweite Leiste.
     await showView(fixture, 'bilanz');
-    http.expectOne('/api/market/indicators/crypto').flush(boardOf());
-    http.expectOne('/api/market/indicators/crypto/btc').flush(valueView({ id: 'btc', name: 'Bitcoin' }));
+    http.match('/api/market/indicators/crypto').forEach((r) => r.flush(boardOf()));
+    http.match('/api/market/indicators/crypto/btc').forEach((r) => r.flush(valueView({ id: 'btc', name: 'Bitcoin' })));
     fixture.detectChanges();
     expect(text(fixture, 'track-record')).toContain('1 von 4 Signalen');
     await showView(fixture, 'momentum');

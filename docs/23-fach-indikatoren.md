@@ -4,7 +4,7 @@ Ergänzt die Indikatoren aus dem Kurs ([20](20-indikatoren.md)) um Bewertung, St
 
 Gemessen sind alle gemeinsamen Zahlen und Tabellen hier an 24 Märkten, die sich wenig überschneiden; die 18 später ergänzten (`Extra`, etwa DAX und Dow Jones) werden angezeigt, zählen aber nicht mit.
 
-Etappe 4 aus [17](17-markt-konzept.md). Die Seiten `/markt/aktien/indikatoren` und `/markt/rohstoffe/indikatoren` haben dafür die Ansichten **Valuation & Risk**, **Sentiment**, **Macro** und **Seasonality**; im Track Record steht eine zweite Tabelle.
+Etappe 4 aus [17](17-markt-konzept.md). Die Seiten `/markt/aktien/indikatoren` und `/markt/rohstoffe/indikatoren` haben dafür die aufklappbaren Teile **Valuation & Risk**, **Sentiment**, **Macro** und **Seasonality**; im Track Record steht eine zweite Tabelle.
 
 ## Was gezeigt wird
 

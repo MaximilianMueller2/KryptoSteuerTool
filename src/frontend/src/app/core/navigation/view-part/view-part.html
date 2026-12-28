@@ -1,0 +1,10 @@
+@if (part().framed) {
+  <h2 class="part" [id]="'teil-' + part().id">
+    <button type="button" [attr.aria-expanded]="open()" (click)="open.set(!open())" [attr.data-testid]="'part-' + part().id">
+      <span class="text"><span class="name">{{ part().label }}</span>@if (part().question; as q) { <span class="question">{{ q }}</span> }</span>
+      <ng-content select="[aside]" />
+      <mat-icon aria-hidden="true">{{ open() ? 'expand_less' : 'expand_more' }}</mat-icon>
+    </button>
+  </h2>
+}
+<ng-content />

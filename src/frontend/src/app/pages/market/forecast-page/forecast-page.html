@@ -12,51 +12,52 @@
   @if (v.coin.symbol === 'BTC') { <ks-ai-forecast class="ai" [(open)]="aiOpen" [blend]="v.ai ?? null" [ready]="!loading() && !failed()" (changed)="reload()" /> }
   <ks-view-tabs [views]="views()" [current]="current()" />
 
-  @switch (current()) {
-    @case ('ueberblick') {
-      <ks-forecast-glance [view]="v" [model]="model()!" />
-      @if (v.outlook.scenarios.length) { <ks-wave-scenarios [view]="v" /> }
-      <ks-news-outlook [symbol]="v.coin.symbol" [name]="v.coin.name" />
-    }
-    @case ('zyklus') {
-      @if (v.outlook.cycle) { <ks-cycle-stages [view]="v" /> }
-      @if (v.boxes.length) { <ks-price-boxes [view]="v" /> }
-      @if (v.grind; as g) { <ks-grind-phases [grind]="g" [name]="v.coin.name" /> }
-    }
-    @case ('spannen') {
-      <ng-container [ngTemplateOutlet]="choice" />
-      <ks-price-ranges [ranges]="ranges()" [price]="v.outlook.price" />
-      <ks-price-outlook [view]="v" [model]="model()!" />
-      <ks-level-chances [model]="model()!" [price]="v.outlook.price" />
-      <ks-forecast-record [view]="v" />
-    }
-    @case ('signale') {
-      @if (v.signals) { <ks-clear-signals [view]="v.signals" /> }
-      <ks-chart-outlook [symbol]="v.coin.symbol" />
-    }
-    @case ('kaufen') {
-      @if (buy(); as b) { <ks-buy-zones [model]="b" /> }
-      @if (v.coin.symbol === 'BTC') { <ks-liquidation-targets /> }
-    }
-    @case ('gruende') {
-      <ng-container [ngTemplateOutlet]="choice" />
-      @if (model()!.drivers.length) { <ks-price-drivers [model]="model()!" [details]="v.coin.symbol === 'BTC'" /> }
-      @if (v.coin.symbol !== 'BTC') { <ks-coin-notes [symbol]="v.coin.symbol" [name]="v.coin.name" (setup)="toAi()" /> }
-      <ks-forecast-factors />
-    }
+  @if (current() === 'spannen' && models().length > 1) {
+    <div class="model">
+      <mat-button-toggle-group [value]="model()!.id" (change)="picked.set($event.value)" hideSingleSelectionIndicator aria-label="Rechnung wählen" i18n-aria-label="@@fc.model">
+        @for (m of models(); track m.id) { <mat-button-toggle [value]="m.id" [attr.data-testid]="'model-' + m.id">{{ names[m.id].name }}</mat-button-toggle> }
+      </mat-button-toggle-group>
+      <p class="muted">{{ names[model()!.id].about }}</p>
+    </div>
+  }
+  @for (p of parts(); track p.id) {
+    <ks-view-part #x [part]="p">
+      @if (x.open()) {
+        @switch (p.id) {
+          @case ('ueberblick') {
+            <ks-forecast-glance [view]="v" [model]="model()!" />
+            @if (v.outlook.scenarios.length) { <ks-wave-scenarios [view]="v" /> }
+            <ks-news-outlook [symbol]="v.coin.symbol" [name]="v.coin.name" />
+          }
+          @case ('zyklus') {
+            @if (v.outlook.cycle) { <ks-cycle-stages [view]="v" /> }
+            @if (v.boxes.length) { <ks-price-boxes [view]="v" /> }
+            @if (v.grind; as g) { <ks-grind-phases [grind]="g" [name]="v.coin.name" /> }
+          }
+          @case ('spannen') {
+            <ks-price-ranges [ranges]="ranges()" [price]="v.outlook.price" />
+            <ks-price-outlook [view]="v" [model]="model()!" />
+            <ks-level-chances [model]="model()!" [price]="v.outlook.price" />
+            <ks-forecast-record [view]="v" />
+          }
+          @case ('signale') {
+            @if (v.signals) { <ks-clear-signals [view]="v.signals" /> }
+            <ks-chart-outlook [symbol]="v.coin.symbol" />
+          }
+          @case ('kaufen') {
+            @if (buy(); as b) { <ks-buy-zones [model]="b" /> }
+            @if (v.coin.symbol === 'BTC') { <ks-liquidation-targets /> }
+          }
+          @case ('gruende') {
+            @if (model()!.drivers.length) { <ks-price-drivers [model]="model()!" [details]="v.coin.symbol === 'BTC'" /> }
+            @if (v.coin.symbol !== 'BTC') { <ks-coin-notes [symbol]="v.coin.symbol" [name]="v.coin.name" (setup)="toAi()" /> }
+            <ks-forecast-factors />
+          }
+        }
+      }
+    </ks-view-part>
   }
   <ks-next-page link="/markt/krypto/coins" label="Coin-Check" i18n-label="@@next.coinsLabel" about="Was ein Coin kann, wer dahintersteckt und woran er scheitern könnte" i18n-about="@@next.coinsAbout" />
-
-  <ng-template #choice>
-    @if (models().length > 1) {
-      <div class="model">
-        <mat-button-toggle-group [value]="model()!.id" (change)="picked.set($event.value)" hideSingleSelectionIndicator aria-label="Rechnung wählen" i18n-aria-label="@@fc.model">
-          @for (m of models(); track m.id) { <mat-button-toggle [value]="m.id" [attr.data-testid]="'model-' + m.id">{{ names[m.id].name }}</mat-button-toggle> }
-        </mat-button-toggle-group>
-        <p class="muted">{{ names[model()!.id].about }}</p>
-      </div>
-    }
-  </ng-template>
 } @else if (!loading()) {
   <div class="banner error" role="alert"><mat-icon>cloud_off</mat-icon><span class="grow" i18n="@@fc.empty">Für eine Prognose fehlen Kurse aus mehr als vier Jahren, oder die Quelle ist gerade nicht erreichbar.</span><button matButton (click)="load()" i18n="@@app.retry">Erneut versuchen</button></div>
 }

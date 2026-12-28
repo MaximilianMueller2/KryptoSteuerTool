@@ -2,7 +2,8 @@ import { Component, DOCUMENT, DestroyRef, OnInit, computed, inject, signal } fro
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { BitcoinApi, BitcoinPrice, BitcoinView } from '../../../core/api/bitcoin-api';
-import { PageView, currentView } from '../../../core/navigation/current-view';
+import { PageView, currentParts, currentView, grouped, partsOf } from '../../../core/navigation/current-view';
+import { ViewPart } from '../../../core/navigation/view-part/view-part';
 import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
 import { poll } from '../../../core/live/poll';
 import { remembered } from '../../../core/live/remembered';
@@ -33,23 +34,31 @@ const LOADING_MS = 2_000;
 /** Abstand der Kursabfragen. */
 const PRICE_MS = 2_000;
 
-/** Erst alles auf einen Blick, dann vom großen Bild zu den kurzfristigen Bewegungen. */
+/** Dieselben vier Ansichten wie bei allen Werten; verwandte Indikatoren stehen darin untereinander. */
 const VIEWS: PageView[] = [
-  { id: 'ueberblick', label: 'Überblick' },
-  { id: 'zyklus', label: 'Cycle', question: 'Wo steht Bitcoin in seinem Vierjahreszyklus, und wie liefen die früheren?' },
-  { id: 'bewertung', label: 'Valuation', question: 'Ist Bitcoin gemessen an seiner Geschichte teuer oder günstig?' },
-  { id: 'trend', label: 'Trend', question: 'Zeigt die Richtung nach oben oder unten, und dreht sie gerade?' },
-  { id: 'momentum', label: 'Momentum', question: 'Wie viel Schwung steckt gerade darin, und ist er übertrieben? RSI, MACD und Bollinger Bands.' },
-  { id: 'stimmung', label: 'Sentiment & Fed', question: 'Wie gierig sind die Anleger, und was macht die US-Notenbank?' },
-  { id: 'muster', label: 'Patterns & Structure', question: 'Welche Muster erkennt die App gerade in den Kerzen? Auch für andere Coins.' },
-  { id: 'hebel', label: 'Liquidations', question: 'Bei welchen Kursen würden viele gehebelte Wetten zwangsweise geschlossen?' },
-  { id: 'bilanz', label: 'Track Record', question: 'Welche bekannten Signale halfen früher wirklich, und welche nicht?' },
+  ...grouped('Überblick', [
+    { id: 'ueberblick', label: 'Überblick' },
+    { id: 'bilanz', label: 'Track Record', question: 'Welche bekannten Signale halfen früher wirklich, und welche nicht?' },
+  ]),
+  ...grouped('Bewertung', [
+    { id: 'bewertung', label: 'Valuation', question: 'Ist Bitcoin gemessen an seiner Geschichte teuer oder günstig?' },
+    { id: 'zyklus', label: 'Cycle', question: 'Wo steht Bitcoin in seinem Vierjahreszyklus, und wie liefen die früheren?' },
+  ]),
+  ...grouped('Trend', [
+    { id: 'trend', label: 'Trend', question: 'Zeigt die Richtung nach oben oder unten, und dreht sie gerade?' },
+    { id: 'momentum', label: 'Momentum', question: 'Wie viel Schwung steckt gerade darin, und ist er übertrieben? RSI, MACD und Bollinger Bands.' },
+    { id: 'muster', label: 'Patterns & Structure', question: 'Welche Muster erkennt die App gerade in den Kerzen? Auch für andere Coins.' },
+  ]),
+  ...grouped('Stimmung & Umfeld', [
+    { id: 'stimmung', label: 'Sentiment & Fed', question: 'Wie gierig sind die Anleger, und was macht die US-Notenbank?' },
+    { id: 'hebel', label: 'Liquidations', question: 'Bei welchen Kursen würden viele gehebelte Wetten zwangsweise geschlossen?' },
+  ]),
 ];
 
 /** Eigene Ansichten von Bitcoin innerhalb der Indikatoren: erst der gespeicherte Stand, dann frische Marktdaten. Der Kurs läuft im Sekundentakt, alles Übrige jede Minute. */
 @Component({
   selector: 'ks-bitcoin-page',
-  imports: [FredAccess, BalancedPrice, FedBalance, HikeRoi, MonthlyReturns, MovingAverages, ChartAnalysis, CycleComparison, CycleSpiral, FearGreed, FedRate, IndicatorOverview, KeyFigures, LiquidationMap, MatButtonModule, MatIconModule, RainbowChart, TrendCharts, ValueIndicators, ViewTabs, YearMultiplier],
+  imports: [FredAccess, BalancedPrice, FedBalance, HikeRoi, MonthlyReturns, MovingAverages, ChartAnalysis, CycleComparison, CycleSpiral, FearGreed, FedRate, IndicatorOverview, KeyFigures, LiquidationMap, MatButtonModule, MatIconModule, RainbowChart, TrendCharts, ValueIndicators, ViewPart, ViewTabs, YearMultiplier],
   templateUrl: './bitcoin-page.html',
 })
 export class BitcoinPage implements OnInit {
@@ -66,8 +75,9 @@ export class BitcoinPage implements OnInit {
     return v && price && (!v.price || price.atUtc > v.price.atUtc) ? { ...v, price } : v;
   });
   protected readonly views = VIEWS;
-  protected readonly topics = VIEWS.slice(1);
+  protected readonly topics = partsOf(VIEWS).slice(1);
   protected readonly current = currentView(() => VIEWS);
+  protected readonly parts = currentParts(() => VIEWS);
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
   protected readonly ready = computed(() => !!this.view()?.start);

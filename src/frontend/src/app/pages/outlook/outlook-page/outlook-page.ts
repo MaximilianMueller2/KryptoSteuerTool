@@ -11,15 +11,16 @@ import { poll } from '../../../core/live/poll';
 import { LastSeen, remembered } from '../../../core/live/remembered';
 import type { ClassId } from '../../../core/navigation/areas';
 import { chosenValue } from '../../../core/navigation/chosen-value';
-import { PageView, currentView } from '../../../core/navigation/current-view';
+import { PageView, currentParts, currentView, grouped } from '../../../core/navigation/current-view';
 import { NextPage } from '../../../core/navigation/next-page/next-page';
 import { ValuePick } from '../../../core/navigation/value-pick/value-pick';
+import { ViewPart } from '../../../core/navigation/view-part/view-part';
 import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
 import { ASSETS_MS } from '../../market/asset-page/asset-page';
 import { BuyZones } from '../../market/buy-zones/buy-zones';
 import { GlanceTiles } from '../../market/glance-tiles/glance-tiles';
 import { PriceRanges } from '../../market/price-ranges/price-ranges';
-import { priceText, signedPercent } from '../../market/worlds';
+import { ounceNote, priceText, signedPercent } from '../../market/worlds';
 import { OutlookChart } from '../outlook-chart/outlook-chart';
 import { OutlookCompare } from '../outlook-compare/outlook-compare';
 import { OutlookFactors } from '../outlook-factors/outlook-factors';
@@ -40,7 +41,7 @@ const REFRESH_MS = 60_000;
 /** Kursprognose eines Aktienmarkts oder Rohstoffs: Spannen, Kaufzonen und wie gut dieselbe Rechnung früher traf. */
 @Component({
   selector: 'ks-outlook-page',
-  imports: [BuyZones, GlanceTiles, LiveBadge, MatButtonModule, MatIconModule, NextPage, OutlookChart, OutlookCompare, OutlookFactors, OutlookMoves, OutlookRecord, PriceRanges, RouterLink, ValuePick, ViewTabs],
+  imports: [BuyZones, GlanceTiles, LiveBadge, MatButtonModule, MatIconModule, NextPage, OutlookChart, OutlookCompare, OutlookFactors, OutlookMoves, OutlookRecord, PriceRanges, RouterLink, ValuePick, ViewPart, ViewTabs],
   templateUrl: './outlook-page.html',
   styleUrl: './outlook-page.scss',
 })
@@ -69,12 +70,15 @@ export class OutlookPage {
   protected readonly shown = computed(() => this.view()?.outlook.horizons.some(isShown) ?? false);
   protected readonly views = computed<PageView[]>(() => [
     { id: 'ueberblick', label: 'Überblick' },
-    { id: 'spannen', label: 'Kursspannen', question: 'Wo könnte der Kurs wann stehen?' },
+    ...grouped('Kursspannen', [
+      { id: 'spannen', label: 'Wo könnte der Kurs wann stehen?' },
+      { id: 'gruende', label: 'Einflüsse', question: 'Was steckt in der Rechnung, und was half früher nicht?' },
+      { id: 'bilanz', label: 'Track Record', question: 'Wie oft stimmte das früher?' },
+    ]),
     { id: 'kaufen', label: 'Kaufzonen', question: 'Welche Kurse waren gemessen an der Geschichte selten so günstig?' },
-    { id: 'gruende', label: 'Einflüsse', question: 'Was steckt in der Rechnung, und was half früher nicht?' },
-    { id: 'bilanz', label: 'Track Record', question: 'Wie oft stimmte das früher?' },
   ]);
   protected readonly current = currentView(() => this.views());
+  protected readonly parts = currentParts(() => this.views());
 
   protected readonly tiles = computed(() => tilesOf(this.view()!));
   protected readonly ranges = computed(() => rangesOf(this.view()!));
@@ -88,7 +92,7 @@ export class OutlookPage {
   /** Laufender Kurs, wo es einen gibt; die Prognose selbst rechnet mit Schlusskursen. */
   protected readonly live = computed(() => {
     const q = this.quotes().assets.find((a) => a.id === this.id());
-    return q ? { price: q.price && q.unit ? priceText(q.price, q.unit) : null, day: signedPercent(q.change24h), atUtc: q.atUtc } : null;
+    return q ? { price: q.price && q.unit ? priceText(q.price, q.unit) : null, gram: ounceNote(q.price, q.unit), day: signedPercent(q.change24h), atUtc: q.atUtc } : null;
   });
 
   constructor() {
