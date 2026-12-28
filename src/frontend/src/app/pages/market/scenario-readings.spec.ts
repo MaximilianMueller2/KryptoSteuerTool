@@ -11,6 +11,21 @@ describe('Deutung der Szenarien', () => {
     expect([second.rank, second.title, second.limit, second.steps[0].wave].map(plain)).toEqual(['Sekundär', 'Abwärts', 'Hinfällig über 240 $', '']);
   });
 
+  it('sagt je Szenario, woran es sich vom anderen unterscheidet', () => {
+    const [first, second] = scenarioCards(scenarioOf());
+    expect(plain(first.says)).toBe('Steigt über 240 $, ohne vorher unter 140 $ zu fallen.');
+    expect(plain(second.says)).toBe('Fällt unter 140 $, ohne vorher über 240 $ zu steigen.');
+    const [count] = scenarioOf().scenarios;
+    const up = { ...count.steps[0], from: 210, to: 230, chance: 0.7 };
+    const [detour] = scenarioCards(scenarioOf({ scenarios: [{ ...count, chance: 0.4, limit: 300, steps: [up, { ...up, up: false, from: 140, to: 120, chance: 0.4 }] }] }));
+    expect(plain(detour.says)).toBe('Steigt erst über 210 $ und fällt dann unter 140 $.');
+    expect([first.detour, detour.detour]).toEqual([false, true]);
+  });
+
+  it('nennt für Folgeschritte den Anteil der Fälle dieses Szenarios', () => {
+    expect(scenarioCards(scenarioOf())[0].steps.map((s) => plain(s.chance))).toEqual(['62 %', '65 %']);
+  });
+
   it('erkennt den entscheidenden Schritt nach einer Gegenbewegung', () => {
     const [count] = scenarioOf().scenarios;
     const detour = { ...count, chance: 0.4, steps: [{ ...count.steps[0], up: false, chance: 0.7 }, { ...count.steps[0], up: true, chance: 0.4 }] };
