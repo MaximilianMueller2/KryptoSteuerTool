@@ -1,0 +1,358 @@
+[
+  {
+    "id": "goods",
+    "what": "Ein Korb aus Energie, Metallen und Agrargütern, gewichtet nach Fördermenge. Öl und Gas machen den größten Teil aus.",
+    "now": "2026 trieb vor allem die Sperrung der Straße von Hormus den Preis. Die US-Energiebehörde meldete im Frühjahr Ausfälle von rund 9 bis 10 Mio. Fass Öl am Tag.",
+    "helps": [
+      "Knappes Öl",
+      "Eine starke Weltwirtschaft",
+      "Hohe Inflation"
+    ],
+    "hurts": [
+      "Eine schwache Weltwirtschaft",
+      "Ein starker Dollar"
+    ],
+    "sources": [
+      {
+        "title": "Oil & Gas Journal zur Prognose der EIA",
+        "url": "https://www.ogj.com/general-interest/economics-markets/news/55377082/eia-prolonged-strait-of-hormuz-disruption-reshapes-global-oil-markets"
+      }
+    ],
+    "asOf": "2026-12-28",
+    "hold": "Zum Einlagern ungeeignet. Fonds halten Terminkontrakte und müssen sie laufend tauschen. Das kostet oft Ertrag, deshalb kann der Fonds hinter dem Preis zurückbleiben."
+  },
+  {
+    "id": "gold",
+    "what": "Schmuck, Geldanlage und Reserve der Notenbanken. Die Industrie braucht nur wenig.",
+    "now": "2025 wurden 5.002 Tonnen nachgefragt, so viel wie nie: 2.175 von Anlegern, 1.542 für Schmuck, 863 von Notenbanken. Die Minen förderten rund 3.300 Tonnen, am meisten China, Russland und Australien.",
+    "helps": [
+      "Käufe der Notenbanken",
+      "Angst vor Krisen und Inflation"
+    ],
+    "hurts": [
+      "Steigende Zinsen, weil Gold keine abwirft",
+      "Verkäufe großer Fonds nach starken Anstiegen"
+    ],
+    "sources": [
+      {
+        "title": "World Gold Council, Jahr 2025",
+        "url": "https://www.gold.org/news-and-events/press-releases/gold-investment-rockets-2025-setting-new-high-uncertainty-bites"
+      },
+      {
+        "title": "USGS, Gold 2026",
+        "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-gold.pdf"
+      }
+    ],
+    "asOf": "2026-12-28",
+    "hold": "Als Barren oder Münze oder über Fonds, die das Metall im Tresor lagern."
+  },
+  {
+    "id": "silver",
+    "what": "Fast 60 % braucht die Industrie: Elektronik, Solarzellen, Autos. Der Rest geht in Anlage und Schmuck.",
+    "now": "Seit fünf Jahren wird mehr verbraucht, als angeboten wird. Die Solarbranche spart aber: Ihr Bedarf sinkt 2026 voraussichtlich um 19 %. Größter Förderer ist Mexiko.",
+    "helps": [
+      "Mehr Elektronik, Rechenzentren und E-Autos",
+      "Steigender Goldpreis"
+    ],
+    "hurts": [
+      "Solarzellen mit weniger Silber",
+      "Schwache Industrie",
+      "Schwankt deutlich stärker als Gold"
+    ],
+    "sources": [
+      {
+        "title": "Silver Institute zum World Silver Survey 2026",
+        "url": "https://silverinstitute.org/?p=20226"
+      },
+      {
+        "title": "pv magazine, Bedarf der Solarbranche",
+        "url": "https://www.pv-magazine.com/2026/04/15/silver-demand-from-pv-industry-expected-to-drop-19-this-year/"
+      }
+    ],
+    "asOf": "2026-12-28",
+    "hold": "Als Barren oder Münze oder über Fonds, die das Metall im Tresor lagern."
+  },
+  {
+    "id": "platinum",
+    "what": "Katalysatoren für Autos, Schmuck, Chemie und Glas. Südafrika fördert mit Abstand am meisten, danach Russland.",
+    "now": "2026 fehlt laut Johnson Matthey das vierte Jahr in Folge Platin, weil Minen in Südafrika und Russland weniger liefern.",
+    "helps": [
+      "Probleme in Südafrikas Minen",
+      "Knappes Angebot"
+    ],
+    "hurts": [
+      "E-Autos brauchen keinen Katalysator",
+      "Mehr Metall aus alten Autos"
+    ],
+    "sources": [
+      {
+        "title": "Johnson Matthey, PGM-Bericht 2026",
+        "url": "https://matthey.com/media/2026/johnson-matthey-publishes-2026-pgm-market-report1"
+      },
+      {
+        "title": "USGS, Platinmetalle 2026",
+        "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-platinum-group.pdf"
+      }
+    ],
+    "asOf": "2026-12-28",
+    "hold": "Als Barren oder Münze oder über Fonds, die das Metall im Tresor lagern."
+  },
+  {
+    "id": "palladium",
+    "what": "Fast nur für Katalysatoren in Benzinautos. Russland und Südafrika fördern den größten Teil.",
+    "now": "Nach Jahren der Knappheit seit 2012 könnte 2026 laut Johnson Matthey erstmals etwas übrig bleiben. Die Nachfrage sinkt um rund 9 %.",
+    "helps": [
+      "Strafmaßnahmen gegen Russland",
+      "Mehr Benziner und Hybride"
+    ],
+    "hurts": [
+      "E-Autos brauchen kein Palladium",
+      "Mehr Metall aus alten Autos",
+      "Kleiner Markt mit starken Sprüngen"
+    ],
+    "sources": [
+      {
+        "title": "Johnson Matthey, PGM-Bericht 2026",
+        "url": "https://matthey.com/media/2026/johnson-matthey-publishes-2026-pgm-market-report1"
+      },
+      {
+        "title": "USGS, Platinmetalle 2026",
+        "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-platinum-group.pdf"
+      }
+    ],
+    "asOf": "2026-12-28",
+    "hold": "Als Barren oder Münze oder über Fonds, die das Metall im Tresor lagern."
+  },
+  {
+    "id": "oil",
+    "what": "Benzin, Diesel, Kerosin, Kunststoff. Größter Förderer sind die USA vor Russland und Saudi-Arabien.",
+    "now": "Der Konflikt um die Straße von Hormus trieb den Preis im März 2026 auf fast 120 $ je Fass. Über die Fördermengen ab 2027 entscheidet die OPEC+ erst im Juni 2027.",
+    "helps": [
+      "Konflikte am Persischen Golf",
+      "Weniger Förderung der OPEC+",
+      "Starke Weltwirtschaft"
+    ],
+    "hurts": [
+      "Mehr Förderung in den USA",
+      "Schwache Weltwirtschaft",
+      "E-Autos"
+    ],
+    "sources": [
+      {
+        "title": "EIA, größte Förderländer 2025",
+        "url": "https://www.eia.gov/todayinenergy/detail.php?id=67844"
+      },
+      {
+        "title": "Oil & Gas Journal, OPEC+ im November 2026",
+        "url": "https://www.ogj.com/general-interest/economics-markets/news/55421942/opec-defers-2027-output-decision-amid-production-capacity-disputes"
+      },
+      {
+        "title": "Oil & Gas Journal zur Prognose der EIA",
+        "url": "https://www.ogj.com/general-interest/economics-markets/news/55377082/eia-prolonged-strait-of-hormuz-disruption-reshapes-global-oil-markets"
+      }
+    ],
+    "asOf": "2026-12-28",
+    "hold": "Zum Einlagern ungeeignet. Fonds halten Terminkontrakte und müssen sie laufend tauschen. Das kostet oft Ertrag, deshalb kann der Fonds hinter dem Preis zurückbleiben."
+  },
+  {
+    "id": "gas",
+    "what": "Strom, Heizung und Industrie in den USA. Verflüssigt geht es per Schiff nach Europa und Asien.",
+    "now": "Die US-Energiebehörde erwartet für 2027 niedrigere Preise als 2026, weil die Förderung schneller wächst als der Verbrauch.",
+    "helps": [
+      "Kalte Winter",
+      "Neue Anlagen für den Export",
+      "Mehr Strombedarf durch Rechenzentren"
+    ],
+    "hurts": [
+      "Milde Winter",
+      "Volle Speicher",
+      "Steigende Förderung"
+    ],
+    "sources": [
+      {
+        "title": "EIA, Ausblick Dezember 2026",
+        "url": "https://www.eia.gov/outlooks/steo/report/natgas.php"
+      }
+    ],
+    "asOf": "2026-12-28",
+    "hold": "Zum Einlagern ungeeignet. Fonds halten Terminkontrakte und müssen sie laufend tauschen. Das kostet oft Ertrag, deshalb kann der Fonds hinter dem Preis zurückbleiben."
+  },
+  {
+    "id": "copper",
+    "what": "Stromleitungen, Gebäude, Motoren und Elektronik. Gilt als Gradmesser für die Weltwirtschaft.",
+    "now": "Am meisten fördern Chile (5,3 Mio. Tonnen im Jahr 2025), der Kongo (3,2) und Peru (2,7).",
+    "helps": [
+      "Ausbau der Stromnetze, E-Autos und Rechenzentren",
+      "Ausfälle großer Minen"
+    ],
+    "hurts": [
+      "Schwacher Bau in China",
+      "Schwache Industrie weltweit"
+    ],
+    "sources": [
+      {
+        "title": "USGS, Kupfer 2026",
+        "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-copper.pdf"
+      }
+    ],
+    "asOf": "2026-12-28",
+    "hold": "Zum Einlagern ungeeignet. Fonds halten Terminkontrakte und müssen sie laufend tauschen. Das kostet oft Ertrag, deshalb kann der Fonds hinter dem Preis zurückbleiben."
+  },
+  {
+    "id": "aluminium",
+    "what": "Autos, Flugzeuge, Verpackung und Bau. Die Herstellung braucht sehr viel Strom.",
+    "now": "China stellt rund 60 % her und nähert sich seiner selbst gesetzten Obergrenze von 45 Mio. Tonnen. Weltweit waren es 2025 knapp 74 Mio. Tonnen.",
+    "helps": [
+      "Chinas Obergrenze",
+      "Teurer Strom, weil dann Hütten schließen"
+    ],
+    "hurts": [
+      "Schwache Bau- und Autobranche",
+      "Neue Hütten außerhalb Chinas"
+    ],
+    "sources": [
+      {
+        "title": "Mysteel mit Zahlen des Weltverbands",
+        "url": "https://www.mysteel.net/news/5111608-iai-global-primary-aluminum-output-exceeds-73-million-t-in-2025"
+      }
+    ],
+    "asOf": "2026-12-28",
+    "hold": "Zum Einlagern ungeeignet. Fonds halten Terminkontrakte und müssen sie laufend tauschen. Das kostet oft Ertrag, deshalb kann der Fonds hinter dem Preis zurückbleiben."
+  },
+  {
+    "id": "wheat",
+    "what": "Brot, Nudeln und Futter. Angebaut fast überall, viel davon wird im eigenen Land verbraucht.",
+    "now": "Die Welternte 2026/27 schätzt das US-Agrarministerium auf rund 829 Mio. Tonnen. Größter Exporteur ist Russland, das aber weniger über seine Häfen ausführen kann.",
+    "helps": [
+      "Dürre in den USA, Russland oder Australien",
+      "Gesperrte Häfen am Schwarzen Meer"
+    ],
+    "hurts": [
+      "Gute Ernten",
+      "Ein starker Dollar"
+    ],
+    "sources": [
+      {
+        "title": "USDA, WASDE Dezember 2026",
+        "url": "https://www.usda.gov/oce/commodity/wasde/wasde1226.pdf"
+      },
+      {
+        "title": "USDA, Getreidebericht",
+        "url": "https://apps.fas.usda.gov/psdonline/circulars/grain.pdf"
+      }
+    ],
+    "asOf": "2026-12-28",
+    "hold": "Zum Einlagern ungeeignet. Fonds halten Terminkontrakte und müssen sie laufend tauschen. Das kostet oft Ertrag, deshalb kann der Fonds hinter dem Preis zurückbleiben."
+  },
+  {
+    "id": "corn",
+    "what": "Vor allem Tierfutter, dazu Ethanol als Kraftstoff und Lebensmittel.",
+    "now": "Die USA sind der größte Exporteur, danach Brasilien und Argentinien. Die Weltvorräte schätzt das US-Agrarministerium auf rund 281 Mio. Tonnen.",
+    "helps": [
+      "Hitze in den USA im Juli und August",
+      "Hoher Ölpreis, weil dann mehr Ethanol gebraucht wird"
+    ],
+    "hurts": [
+      "Rekordernten in den USA und Brasilien"
+    ],
+    "sources": [
+      {
+        "title": "USDA, WASDE Dezember 2026",
+        "url": "https://www.usda.gov/oce/commodity/wasde/wasde1226.pdf"
+      },
+      {
+        "title": "USDA, Getreidebericht",
+        "url": "https://apps.fas.usda.gov/psdonline/circulars/grain.pdf"
+      }
+    ],
+    "asOf": "2026-12-28",
+    "hold": "Zum Einlagern ungeeignet. Fonds halten Terminkontrakte und müssen sie laufend tauschen. Das kostet oft Ertrag, deshalb kann der Fonds hinter dem Preis zurückbleiben."
+  },
+  {
+    "id": "soy",
+    "what": "Eiweißreiches Tierfutter und Pflanzenöl.",
+    "now": "Brasilien erntet mit rund 186 Mio. Tonnen am meisten, Argentinien rund 50. Wichtigster Käufer ist China.",
+    "helps": [
+      "Dürre in Brasilien oder den USA",
+      "Große Käufe Chinas"
+    ],
+    "hurts": [
+      "Rekordernten in Brasilien",
+      "Handelsstreit zwischen den USA und China"
+    ],
+    "sources": [
+      {
+        "title": "USDA, WASDE Dezember 2026",
+        "url": "https://www.usda.gov/oce/commodity/wasde/wasde1226.pdf"
+      }
+    ],
+    "asOf": "2026-12-28",
+    "hold": "Zum Einlagern ungeeignet. Fonds halten Terminkontrakte und müssen sie laufend tauschen. Das kostet oft Ertrag, deshalb kann der Fonds hinter dem Preis zurückbleiben."
+  },
+  {
+    "id": "coffee",
+    "what": "Hier zählt die Sorte Arabica, die vor allem aus Brasilien und Kolumbien kommt.",
+    "now": "Die Ernte 2026/27 soll mit 191,6 Mio. Säcken so groß werden wie nie. Brasilien und Vietnam liefern zusammen mehr als 55 %. Die Lager bleiben laut USDA recht leer.",
+    "helps": [
+      "Frost oder Dürre in Brasilien",
+      "Leere Lager"
+    ],
+    "hurts": [
+      "Rekordernten",
+      "Ein schwacher Real, weil Brasilien dann mehr verkauft"
+    ],
+    "sources": [
+      {
+        "title": "USDA, Kaffeebericht Dezember 2026",
+        "url": "https://apps.fas.usda.gov/psdonline/circulars/2026/12/coffee.pdf"
+      }
+    ],
+    "asOf": "2026-12-28",
+    "hold": "Zum Einlagern ungeeignet. Fonds halten Terminkontrakte und müssen sie laufend tauschen. Das kostet oft Ertrag, deshalb kann der Fonds hinter dem Preis zurückbleiben."
+  },
+  {
+    "id": "cocoa",
+    "what": "Schokolade und Kosmetik. Die Elfenbeinküste und Ghana liefern zusammen rund 60 %.",
+    "now": "Nach der Knappheit 2024 erholten sich die Ernten, und der Preis fiel stark. Für 2026/27 deuten Zählungen wieder auf weniger: rund 1,8 statt 2,2 Mio. Tonnen in der Elfenbeinküste.",
+    "helps": [
+      "Krankheiten und schlechtes Wetter in Westafrika"
+    ],
+    "hurts": [
+      "Gute Ernten",
+      "Hohe Preise, weil dann weniger Schokolade gekauft wird"
+    ],
+    "sources": [
+      {
+        "title": "Food Business, ICCO August 2026",
+        "url": "https://www.foodbusinessmea.com/icco-cuts-global-cocoa-surplus-forecast-to-37000-t/"
+      },
+      {
+        "title": "AllAfrica, Ernte in Westafrika",
+        "url": "https://allafrica.com/stories/202609020013.html"
+      }
+    ],
+    "asOf": "2026-12-28",
+    "hold": "Zum Einlagern ungeeignet. Fonds halten Terminkontrakte und müssen sie laufend tauschen. Das kostet oft Ertrag, deshalb kann der Fonds hinter dem Preis zurückbleiben."
+  },
+  {
+    "id": "sugar",
+    "what": "Lebensmittel, in Brasilien auch Ethanol als Kraftstoff.",
+    "now": "Das US-Agrarministerium erwartet für 2026/27 rund 5 % weniger Zucker als im Vorjahr, auch wegen des Wetterphänomens El Niño.",
+    "helps": [
+      "Trockenheit in Indien und Thailand",
+      "Hoher Ölpreis, weil Brasilien dann mehr Ethanol herstellt"
+    ],
+    "hurts": [
+      "Gute Ernten in Brasilien",
+      "Mehr Ausfuhren aus Indien"
+    ],
+    "sources": [
+      {
+        "title": "USDA, Zuckerbericht November 2026",
+        "url": "https://apps.fas.usda.gov/psdonline/circulars/2026/11/sugar.pdf"
+      }
+    ],
+    "asOf": "2026-12-28",
+    "hold": "Zum Einlagern ungeeignet. Fonds halten Terminkontrakte und müssen sie laufend tauschen. Das kostet oft Ertrag, deshalb kann der Fonds hinter dem Preis zurückbleiben."
+  }
+]

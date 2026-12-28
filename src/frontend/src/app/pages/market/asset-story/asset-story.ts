@@ -4,6 +4,7 @@ import { catchError, distinctUntilChanged, map, of, startWith, switchMap } from 
 import { AssetStory, MarketApi, MarketAsset } from '../../../core/api/market-api';
 import { Sparkline } from '../../../core/charts/sparkline/sparkline';
 import { formatDay, formatNumber } from '../../../core/charts/scales';
+import { AssetProfileView } from '../asset-profile/asset-profile';
 import { ReturnSplitView } from '../return-split/return-split';
 import { ShareBars } from '../share-bars/share-bars';
 import { dividendText, dividendWord, figureTile, stockText, tieWord } from '../story-readings';
@@ -11,7 +12,7 @@ import { dividendText, dividendWord, figureTile, stockText, tieWord } from '../s
 interface State { state: 'loading' | 'ready' | 'failed'; story: AssetStory | null }
 
 /** Hintergrund zum gewählten Wert: woher die Entwicklung kam, was darin steckt, wie es der Wirtschaft geht und wie voll die Lager sind. */
-@Component({ selector: 'ks-asset-story', imports: [ReturnSplitView, ShareBars, Sparkline], templateUrl: './asset-story.html', styleUrl: './asset-story.scss' })
+@Component({ selector: 'ks-asset-story', imports: [AssetProfileView, ReturnSplitView, ShareBars, Sparkline], templateUrl: './asset-story.html', styleUrl: './asset-story.scss' })
 export class AssetStoryView {
   readonly asset = input.required<MarketAsset>();
   private readonly api = inject(MarketApi);

@@ -86,6 +86,9 @@ describe('Marktlage Aktien und Rohstoffe', () => {
     const { http, fixture, page } = open('stocks', {}, 'genau');
     http.expectOne('/api/market/assets/world/story').flush(storyOf());
     fixture.detectChanges();
+    expect(text(fixture, 'asset-profile')).toMatch(/Autos und Banken\..*Der Leitzins steigt\..*Recherchiert am 28\.12\.2026/);
+    expect(page.querySelectorAll('[data-testid="profile-hurts"] li')).toHaveLength(2);
+    expect(el(fixture, 'profile-hold')).toBeNull();
     expect(text(fixture, 'part-price')).toBe('Kurs+30,3');
     expect(text(fixture, 'part-currency')).toBe('Währung−22,3');
     expect(text(fixture, 'part-total')).toBe('Zusammen in Euro+10,0 %');
