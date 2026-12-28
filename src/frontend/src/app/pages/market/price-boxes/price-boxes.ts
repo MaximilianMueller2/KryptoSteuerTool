@@ -1,7 +1,8 @@
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
+import { Subscription } from 'rxjs';
 import { WeekCandles } from '../../../core/api/bitcoin-api';
 import { ForecastApi, ForecastView, PriceBox } from '../../../core/api/forecast-api';
 import { maName, movingAverage } from '../../../core/charts/averages';
@@ -31,7 +32,7 @@ const GRIND = 'color-mix(in srgb, var(--mat-sys-on-surface) 18%, transparent)';
   templateUrl: './price-boxes.html',
   styleUrl: './price-boxes.scss',
 })
-export class PriceBoxes implements OnInit {
+export class PriceBoxes {
   readonly view = input.required<ForecastView>();
 
   private readonly api = inject(ForecastApi);
@@ -45,6 +46,8 @@ export class PriceBoxes implements OnInit {
   protected readonly own = signal<Choice | null>(null);
 
   protected readonly coin = computed(() => this.view().coin);
+  private readonly symbol = computed(() => this.coin().symbol);
+  private request?: Subscription;
   /** Andere Coins folgen Bitcoins Zyklus. */
   protected readonly follows = computed(() => this.coin().symbol !== 'BTC');
   protected readonly start = computed(() => this.candles()!.start);
@@ -105,13 +108,23 @@ export class PriceBoxes implements OnInit {
   }));
   protected readonly choice = computed<Choice>(() => this.own() ?? { span: this.spans()[this.range()] });
 
-  ngOnInit(): void {
-    this.load();
+  constructor() {
+    // Die Karte bleibt beim Wechsel des Coins stehen; seine Kerzen und der Ausschnitt gelten nur für ihn.
+    effect(() => {
+      this.symbol();
+      untracked(() => {
+        this.candles.set(null);
+        this.own.set(null);
+        this.load();
+      });
+    });
+    inject(DestroyRef).onDestroy(() => this.request?.unsubscribe());
   }
 
   protected load(): void {
     this.failed.set(false);
-    this.api.candles(this.coin().symbol).subscribe({
+    this.request?.unsubscribe();
+    this.request = this.api.candles(this.symbol()).subscribe({
       next: (c) => {
         this.candles.set(c);
         this.failed.set(!c);

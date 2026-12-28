@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Behoben, Auswahl springt nicht mehr zurück:** Wer bei „Wohin könnte es laufen?“ auf „Jahre“ stellte, landete bei den nächsten Kursen wieder bei „Monate“. Zeitraum, Ausschnitt eines Schaubilds, gewählte Muster und begonnene Eingaben bleiben jetzt in der ganzen App stehen, wenn im Hintergrund neue Daten eintreffen.
+- **Behoben:** Nach einem Wechsel von Coin, Markt oder Steuerjahr konnte eine verspätete Antwort noch die Daten des vorigen zeigen, etwa Kerzen des falschen Coins. Nach dem Speichern eines Besitztums steht der neue Wert sofort da, und Störungsmeldungen verschwinden, sobald es wieder klappt.
 - **Schneller:** Nach dem Start ist alles in etwa der halben Zeit vorgerechnet (rund 13 statt 27 Sekunden), und die App fragt ihre Datenbank viel seltener. Antwortet eine Börse oder Kursquelle langsam, zeigt die Seite nach kurzer Zeit den bekannten Stand und lädt den Rest von selbst nach. Alle Messwerte, auch was nichts brachte: `docs/07-betrieb.md`.
 - **Behoben:** Fehlte ein Kontostand oder Kurs nur, weil eine Quelle noch nicht geantwortet hatte, konnte der Verlauf des Vermögens einen zu niedrigen Wert festhalten. Solche Stände werden nicht mehr gespeichert.
 - **KI für Aktien und Rohstoffe:** „Genauere Prognose mit KI“ gibt es jetzt für alle Aktienmärkte und Rohstoffe, bei denen die App selbst eine verlässliche Spanne zeigt. Die KI prüft elf Themen bei Aktien (etwa Gewinne, Zinsen, Zölle) und acht bei Rohstoffen (etwa Förderung, Lager, Wetter). Zwischen „Mit KI“ und „App“ lässt sich umschalten. Gesendet werden nur Prozente und Einstufungen, keine Kurse. Bisher nur mit nachgestellten Antworten geprüft. `/api/ai` kennt dafür `kind` und `id`.

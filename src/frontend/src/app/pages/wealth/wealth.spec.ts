@@ -247,4 +247,22 @@ describe('laufende Kurse im Cockpit', () => {
     expect(now.atUtc).toBe(live.atUtc);
     expect(withLive(v, { atUtc: null, eurPrices: {} })).toBe(v);
   });
+
+  it('lädt nach dem Speichern neu, auch wenn gerade eine Aktualisierung läuft, und räumt alte Fehler weg', async () => {
+    const { http, fixture, click } = await open(view());
+    const page = fixture.componentInstance as unknown as { load(): void; saveQuote(q: { assetId: string; eurPrice: number }): void };
+    page.load();
+    http.expectOne('/api/wealth').flush({ detail: 'Kurz nicht erreichbar.' }, { status: 500, statusText: 'Server Error' });
+    await fixture.whenStable();
+    expect(text(fixture, 'error')).toContain('Kurz nicht erreichbar');
+    page.load();
+    const running = http.expectOne('/api/wealth');
+    page.saveQuote({ assetId: 'x1', eurPrice: 5 });
+    http.expectOne((r) => r.method !== 'GET').flush({});
+    expect(running.cancelled).toBe(true);
+    http.expectOne('/api/wealth').flush(view({ totalEur: 25000 }));
+    await fixture.whenStable();
+    expect(el(fixture, 'error')).toBeNull();
+    expect(click).toBeDefined();
+  });
 });

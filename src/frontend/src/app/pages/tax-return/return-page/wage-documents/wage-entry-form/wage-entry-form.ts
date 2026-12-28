@@ -23,9 +23,12 @@ export class WageEntryForm {
   protected readonly months = MONTHS;
   protected readonly fields = WAGE_FIELDS;
   protected readonly unread = computed(() => this.entries().length === 0);
-  protected readonly drafts = linkedSignal<WageEntryEdit[]>(() =>
+  private readonly read = computed<WageEntryEdit[]>(() =>
     this.unread() ? [{ kind: 'Payslip', year: this.year(), fromMonth: 1, toMonth: 1, figures: {}, yearFigures: null }]
-      : this.entries().map((e) => ({ kind: e.kind, year: e.year, fromMonth: e.fromMonth, toMonth: e.toMonth, figures: e.figures, yearFigures: e.yearFigures })));
+      : this.entries().map((e) => ({ kind: e.kind, year: e.year, fromMonth: e.fromMonth, toMonth: e.toMonth, figures: e.figures, yearFigures: e.yearFigures })),
+  { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) });
+  /** Speichert die Steuererklärung nebenher, kommen dieselben Beträge noch einmal; Begonnenes bleibt dann stehen. */
+  protected readonly drafts = linkedSignal<WageEntryEdit[]>(() => this.read());
   protected readonly ready = computed(() => this.drafts().every((d) => d.figures.GrossWage !== undefined));
 
   protected value(figures: WageFigures | null, key: InputKey): number | null {

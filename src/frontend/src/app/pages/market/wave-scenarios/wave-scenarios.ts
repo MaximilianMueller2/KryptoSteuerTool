@@ -1,4 +1,4 @@
-import { Component, computed, input, linkedSignal } from '@angular/core';
+import { Component, computed, input, linkedSignal, signal } from '@angular/core';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { ForecastView, ScaleId } from '../../../core/api/forecast-api';
@@ -30,7 +30,7 @@ export class WaveScenarios {
   protected readonly format = roughUsd;
   private readonly all = computed(() => this.view().outlook.scenarios);
   /** Vorgabe sind Monate: lang genug für ein Ziel, kurz genug für frühere Fälle. */
-  protected readonly scale = linkedSignal<ScaleId>(() => this.all().find((s) => s.id === 'months')?.id ?? this.all()[0].id);
+  protected readonly scale = signal<ScaleId>('months');
   protected readonly scales = computed(() => this.all().map((s) => {
     const [first] = scenarioCards(s);
     return { id: s.id, name: SCALES[s.id].name, up: first?.up, chance: first?.chance };
@@ -49,7 +49,11 @@ export class WaveScenarios {
   protected readonly lines = computed(() => [{ name: this.view().coin.name, color: 'var(--ks-price)', values: this.view().closes }]);
   protected readonly events = computed(() => [{ index: this.today(), label: 'heute' }]);
   protected readonly marks = computed(() => this.current().points.filter((p) => p.label).map((p) => ({ index: this.at(p.day), value: p.price, label: p.label, top: p.isTop })));
-  protected readonly choice = linkedSignal<Choice | null>(() => {
+  /** Selbst gewählter Ausschnitt; er bleibt bei neuen Kursen stehen und gilt nur für diesen Coin und Zeitraum. */
+  protected readonly own = linkedSignal<string, Choice | null>({ source: computed(() => `${this.view().coin.symbol}|${this.current().id}`), computation: () => null });
+  protected readonly choice = computed<Choice>(() => {
+    const own = this.own();
+    if (own) return own;
     const [first, days] = [this.at(this.current().points[0].day), this.current().days];
     return { span: { from: Math.max(0, first - days * 0.1, this.today() - days * PAST), to: this.last() } };
   });

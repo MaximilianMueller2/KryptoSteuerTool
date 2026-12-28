@@ -1,11 +1,11 @@
-import { AfterViewInit, Component, DestroyRef, ElementRef, computed, effect, inject, input, model, output, signal, viewChild } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, computed, effect, inject, input, model, output, signal, untracked, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ChartNavigator } from '../chart-navigator/chart-navigator';
 import { LevelLine, levelTag } from '../level-line/level-line';
 import { TimeAxisView, axisHeight } from '../time-axis/time-axis';
 import { timeAxis } from '../time-axis/time-scale';
-import { DAY_MS, addDays, dayNumber, formatDay, formatNumber, formatUsd, linearTicks, logTicks, thin, valueAtPixel } from '../scales';
+import { DAY_MS, addDays, dayNumber, daysBetween, formatDay, formatNumber, formatUsd, linearTicks, logTicks, thin, valueAtPixel } from '../scales';
 import { Span, clampSpan, presetSpan } from '../span';
 import { SpanGestures } from '../span-gestures';
 import { SpanPicker } from '../span-picker/span-picker';
@@ -365,6 +365,16 @@ export class TimeChart implements AfterViewInit {
 
   constructor() {
     effect(() => this.shownSpan.emit(this.span()));
+    // Beginnt die Reihe an einem anderen Tag, z. B. bei einem anderen Wert, zeigt ein eigener Ausschnitt weiter denselben Zeitraum.
+    let before: { start: string | null; choice: Choice | null } | null = null;
+    effect(() => {
+      const now = { start: this.start(), choice: this.choice() };
+      const last = before;
+      before = now;
+      if (!last?.start || !now.start || last.start === now.start || last.choice !== now.choice || !now.choice || !('span' in now.choice)) return;
+      const [by, { from, to }, bounds] = [daysBetween(now.start, last.start), now.choice.span, untracked(this.bounds)];
+      this.choice.set(to + by <= bounds.from || from + by >= bounds.to ? null : { span: { from: from + by, to: to + by } });
+    });
   }
 
   ngAfterViewInit(): void {

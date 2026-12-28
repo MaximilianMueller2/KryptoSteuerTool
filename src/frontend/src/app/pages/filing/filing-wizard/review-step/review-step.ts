@@ -1,5 +1,5 @@
-import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
-import { Observable, forkJoin, map } from 'rxjs';
+import { Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { Observable, Subscription, forkJoin, map } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -60,16 +60,22 @@ export class ReviewStep {
   /** Je Durchgang und nach jeder Antwort fragt die App höchstens einmal selbst nach Kursen. */
   private filled = false;
   protected readonly fetching = signal(false);
+  /** Beim ersten Durchgang wartet die Liste auf die Kurse, weil sich vieles von selbst erledigt; danach bleibt sie samt begonnener Eingaben stehen. */
+  private readonly first = signal(true);
+  protected readonly shown = computed(() => (this.fetching() && this.first() ? null : this.list()));
+  private request?: Subscription;
   private readonly fillProblem = signal<string | null>(null);
   /** Nur zeigen, wenn wirklich noch ein Kurs fehlt. */
   protected readonly problem = computed(() => (this.needsPrices(this.list()) ? this.fillProblem() : null));
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.request?.unsubscribe());
     effect(() => {
       if (this.active()) {
         this.draft.year();
         untracked(() => {
           this.filled = false;
+          this.first.set(true);
           this.reload(true);
         });
       }
@@ -83,13 +89,16 @@ export class ReviewStep {
   /** Eine Frage ist beantwortet: neu rechnen und die Startseite auffrischen. */
   protected answered(withAccounts = false): void {
     this.filled = false;
+    this.first.set(false);
     this.reload(withAccounts);
     this.store.refresh();
   }
 
   private reload(withAccounts = false): void {
     if (withAccounts) this.api.listAccounts().subscribe({ next: (a) => this.accounts.set(a), error: (e: unknown) => this.error.set(errorMessage(e)) });
-    this.api.review(this.draft.year()).subscribe({
+    // Eine verspätete Antwort zum vorigen Jahr darf die neue Liste nicht ersetzen.
+    this.request?.unsubscribe();
+    this.request = this.api.review(this.draft.year()).subscribe({
       next: (list) => {
         this.list.set(list);
         if (!this.filled && this.needsPrices(list)) this.fill();
@@ -103,7 +112,13 @@ export class ReviewStep {
     this.loadPrices(this.api.fillPrices().pipe(map((r) => r.problem)));
   }
 
+  protected retry(): void {
+    this.first.set(false);
+    this.fill();
+  }
+
   protected uploadEcb(event: Event): void {
+    this.first.set(false);
     const file = (event.target as HTMLInputElement).files?.[0];
     if (file) this.loadPrices(this.api.uploadEcb(file).pipe(map(() => null)));
   }
