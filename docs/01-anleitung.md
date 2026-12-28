@@ -184,9 +184,14 @@ Quellen für Zeilenangaben und Hintergründe (Stand Recherche 20.10.2026, bitte 
 
 Direkt senden kann die App nicht (siehe `docs/08-steuererklaerung.md`).
 
-## 9. Krypto: Indikatoren
+## 9. Indikatoren
 
-Die Seite zeigt, wo Bitcoin im Zyklus steht: oben Kurs und Zyklus-Barometer, darunter immer eine Ansicht. Der **Überblick** zeigt alle Indikatoren mit ihrer Lesart nebeneinander, ein Klick führt zum Schaubild. Die übrigen: **Cycle** (Spirale, frühere Zyklen, Monate), **Valuation** (teuer oder günstig?), **Trend**, **Sentiment & Fed**, **Patterns & Structure** (Kerzenchart mit Mustern) und **Liquidations**. Das Menü läuft beim Scrollen oben mit. Alles aktualisiert sich von selbst, solange die Seite offen ist.
+Unter **Markt** hat jede Klasse (Krypto, Aktien, Rohstoffe) eine Seite „Indikatoren“. Oben rechts wählst du den Coin, das Land oder den Rohstoff; die App merkt sich deine Wahl. Der **Überblick** zeigt zuerst, welche bekannten Signale gerade anschlagen, und **ob sie früher halfen**: „Half in beiden Zeiträumen“, „Uneinheitlich“, „Half nicht“ oder „Zu wenig Geschichte“. Ein Klick auf eine Zeile zeigt den Beleg.
+**Trend**, **Momentum** und **Valuation & Risk** enthalten die Schaubilder, **Monthly Returns** die Monate im Vergleich, **Track Record** alle Signale nach Verlässlichkeit. Auch ein bewährtes Signal ist keine Garantie, weil alle Märkte oft gemeinsam fallen. Rechenweg: `docs/20-indikatoren.md`.
+
+### Bitcoin
+
+Für Bitcoin zeigt die Seite zusätzlich, wo er im Zyklus steht: oben Kurs und Zyklus-Barometer, darunter immer eine Ansicht. Der **Überblick** zeigt alle Indikatoren mit ihrer Lesart nebeneinander, ein Klick führt zum Schaubild. Die übrigen: **Cycle** (Spirale, frühere Zyklen, Monate), **Valuation** (teuer oder günstig?), **Trend**, **Sentiment & Fed**, **Patterns & Structure** (Kerzenchart mit Mustern) und **Liquidations**. Das Menü läuft beim Scrollen oben mit. Alles aktualisiert sich von selbst, solange die Seite offen ist.
 „Wie lese ich das?“ erklärt jedes Schaubild. In jedem Schaubild kannst du:
 
 - **filtern:** Klick auf einen Namen in der Legende blendet die Linie aus oder wieder ein.

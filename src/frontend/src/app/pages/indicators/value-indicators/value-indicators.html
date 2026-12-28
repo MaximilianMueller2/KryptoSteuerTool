@@ -1,0 +1,29 @@
+@if (view(); as v) {
+  @if (!only()) { <ks-view-tabs [views]="views()" [current]="current()" /> }
+  @switch (current()) {
+    @case ('ueberblick') {
+      @if (records().length) { <ks-active-signals [records]="records()" [active]="v.active" [kind]="kind()" /> }
+      <ks-glance-cards [groups]="glances()" [views]="topics()" />
+      <p class="muted small" i18n="@@val.key">Farbskala: links tief oder schwach, rechts hoch oder überhitzt. Pfeile: Kurs über oder unter der Linie.</p>
+      @if (kind() === 'crypto') {
+        <p class="muted" data-testid="only-bitcoin"><ng-container i18n="@@val.onlyBtc">On-Chain-Daten, Vierjahreszyklus und Liquidationen zeigt die App nur für Bitcoin, weil es sie für andere Coins nicht frei und lang genug gibt.</ng-container>&ngsp;<a routerLink="/markt/krypto/indikatoren" [queryParams]="{ coin: 'BTC', ansicht: 'muster' }" i18n="@@val.patterns">Kerzenmuster gibt es für alle Coins.</a></p>
+      }
+    }
+    @case ('monate') { <ks-monthly-returns [table]="returns()" /> }
+    @case ('bilanz') { <ks-track-record [records]="records()" [active]="v.active" [kind]="kind()" [monthly]="v.monthly" /> }
+    @default {
+      @for (c of charts(); track c.id) {
+        <ks-chart-card [heading]="c.heading" [reading]="c.reading" [help]="c.help" [attr.data-testid]="'chart-' + c.id">
+          <ks-time-chart [label]="c.heading + ' ' + v.name" [lines]="c.lines" [areas]="c.areas ?? []" [guides]="c.guides ?? []" [start]="v.start" [days]="c.days" [log]="c.log ?? false" [domain]="c.domain ?? null" [height]="300" [format]="c.format" />
+          @if (c.note) { <p class="muted small">{{ c.note }}</p> }
+          @if (c.records.length) {
+            <h3 i18n="@@val.record">Half das früher?</h3>
+            <ks-signal-verdicts [records]="c.records" [kind]="kind()" [active]="v.active" />
+          }
+        </ks-chart-card>
+      } @empty { <p class="muted" data-testid="too-short" i18n="@@val.short">Dafür reicht die Kursgeschichte noch nicht.</p> }
+    }
+  }
+} @else if (failed()) {
+  <div class="banner error" role="alert" data-testid="value-failed"><mat-icon>cloud_off</mat-icon><span class="grow" i18n="@@val.failed">Zu diesem Wert gibt es noch keine Kurse. Beim ersten Start lädt die App sie nach und nach.</span><button matButton (click)="retry()" i18n="@@app.retry">Erneut versuchen</button></div>
+} @else { <p class="muted" role="status" i18n="@@val.loading">Indikatoren werden berechnet …</p> }

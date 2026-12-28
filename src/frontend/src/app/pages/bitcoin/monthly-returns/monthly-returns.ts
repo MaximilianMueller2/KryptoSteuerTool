@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, effect, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MarketApi, ReturnTable } from '../../../core/api/market-api';
@@ -27,6 +27,9 @@ export class MonthlyReturns implements OnInit {
   private readonly api = inject(MarketApi);
   private readonly destroyRef = inject(DestroyRef);
 
+  /** Tabelle eines einzelnen Werts; ohne sie lädt die Karte ihre eigenen und lässt wählen. */
+  readonly table = input<ReturnTable | null>(null);
+
   protected readonly months = MONTHS;
   protected readonly filters: { id: YearFilter; name: string }[] = [
     { id: 'all', name: 'Alle Jahre' }, { id: 'midterm', name: 'Midterm Years (2026, 2022, …)' }, { id: 'preElection', name: 'Pre-Election Years (2027, 2023, …)' },
@@ -38,13 +41,13 @@ export class MonthlyReturns implements OnInit {
   protected readonly filter = signal<YearFilter>('all');
   protected readonly look = signal<'sign' | 'heat'>('heat');
 
-  private readonly table = computed(() => this.tables().find((t) => t.id === this.chosen()) ?? this.tables()[0]);
-  protected readonly source = computed(() => this.table());
-  private readonly data = computed(() => yearRows(this.table()?.months ?? [], this.filter()));
+  private readonly chosenTable = computed(() => this.tables().find((t) => t.id === this.chosen()) ?? this.tables()[0]);
+  protected readonly source = computed(() => (this.chosenTable()?.provider ? this.chosenTable() : undefined));
+  private readonly data = computed(() => yearRows(this.chosenTable()?.months ?? [], this.filter()));
   private readonly stats = computed(() => monthStats(this.data()));
   /** Ab dieser Veränderung ist die Farbe voll: die doppelte übliche Schwankung eines Monats. */
   private readonly full = computed(() => {
-    const all = (this.table()?.months ?? []).map((m) => Math.abs(m.change)).sort((a, b) => a - b);
+    const all = (this.chosenTable()?.months ?? []).map((m) => Math.abs(m.change)).sort((a, b) => a - b);
     return (all[Math.floor(all.length * 0.8)] ?? 0.1) || 0.1;
   });
 
@@ -61,15 +64,23 @@ export class MonthlyReturns implements OnInit {
   });
   /** Der laufende Monat und was er sonst brachte. */
   protected readonly reading = computed(() => {
-    const [table, now] = [this.table(), this.table()?.months.at(-1)];
+    const [table, now] = [this.chosenTable(), this.chosenTable()?.months.at(-1)];
     const stat = now && this.stats()[now.month - 1];
     if (!table || !now || !stat) return '';
     const years = this.filter() === 'all' ? 'Jahren' : 'Jahren dieser Art';
     return `${table.name} im ${LONG[now.month - 1]}: im Schnitt ${signed(stat.mean)} %, im Plus in ${stat.up} von ${stat.count} ${years}.${now.running ? ` In diesem Monat bisher ${signed(now.change)} %.` : ''}`;
   });
 
+  constructor() {
+    effect(() => {
+      const own = this.table();
+      if (own) this.tables.set([own]);
+    });
+  }
+
   ngOnInit(): void {
-    this.load(RETRIES);
+    if (this.table()) this.loading.set(false);
+    else this.load(RETRIES);
   }
 
   private load(left: number): void {

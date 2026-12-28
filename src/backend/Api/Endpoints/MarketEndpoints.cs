@@ -20,7 +20,15 @@ public static class MarketEndpoints
         group.MapGet("/assets/{id}/history", async (string id, AssetHistoryService history, CancellationToken cancellationToken) =>
             await history.GetAsync(id, cancellationToken) is { } h ? Results.Ok(h) : Results.NotFound())
             .WithName("AssetHistory").WithSummary("Verlauf eines Aktienmarkts oder Rohstoffs in Euro, dazu der ganze Markt zum Vergleich").Produces<AssetHistory>().Produces(StatusCodes.Status404NotFound);
+        group.MapGet("/indicators/{kind}", async (string kind, IndicatorService indicators, CancellationToken cancellationToken) =>
+            KindOf(kind) is { } k ? Results.Ok(await indicators.GetBoardAsync(k, cancellationToken)) : Results.NotFound())
+            .WithName("IndicatorBoard").WithSummary("Trend-Signale aller Coins (crypto), Aktienmärkte (stocks) oder Rohstoffe (commodities) und ob sie früher halfen").Produces<IndicatorBoard>().Produces(StatusCodes.Status404NotFound);
+        group.MapGet("/indicators/{kind}/{id}", async (string kind, string id, IndicatorService indicators, CancellationToken cancellationToken) =>
+            KindOf(kind) is { } k && await indicators.GetAsync(k, id, cancellationToken) is { } view ? Results.Ok(view) : Results.NotFound())
+            .WithName("Indicators").WithSummary("Trend-Indikatoren eines Werts mit Verlauf und Monatsrenditen").Produces<IndicatorView>().Produces(StatusCodes.Status404NotFound);
         group.MapPost("/refresh", async (MarketService market, CancellationToken cancellationToken) => Results.Ok(await market.RefreshAsync(cancellationToken)))
             .WithName("RefreshMarket").WithSummary("Fällige Marktdaten im Hintergrund laden; liefert sofort den bisherigen Stand (Feld refreshing)").Produces<MarketView>();
     }
+
+    private static AssetClass? KindOf(string kind) => kind switch { "crypto" => AssetClass.Crypto, "stocks" => AssetClass.Stocks, "commodities" => AssetClass.Commodities, _ => null };
 }

@@ -1,8 +1,3 @@
-<header class="page-head">
-  <h1 i18n="@@btc.title">Indikatoren Krypto</h1>
-  <p i18n="@@btc.intro">Ist Bitcoin gerade teuer oder günstig? Die bekannten Charts und was sie sagen. Rückblicke und Schätzungen, keine Anlageempfehlung.</p>
-</header>
-
 @if (ready() && broken().length > 0) {
   <div class="banner warn" role="status" data-testid="btc-broken">
     <mat-icon>cloud_off</mat-icon>
@@ -29,6 +24,7 @@
         <ks-year-multiplier [view]="v" />
       }
       @case ('trend') { <ks-moving-averages [view]="v" /><ks-trend-charts [view]="v" /> }
+      @case ('momentum') { <ks-value-indicators kind="crypto" id="btc" only="momentum" /> }
       @case ('stimmung') {
         @if (v.fearGreed.length > 0) { <ks-fear-greed [view]="v" /> }
         @if (v.fedRate.length > 0) { <ks-fed-rate [view]="v" /><ks-hike-roi [view]="v" /> }
@@ -36,9 +32,8 @@
       }
       @case ('muster') { <ks-chart-analysis /> }
       @case ('hebel') { <ks-liquidation-map /> }
+      @case ('bilanz') { <ks-value-indicators kind="crypto" id="btc" only="bilanz" /> }
     }
-    <ks-next-page link="/markt/krypto/prognose" label="Kursprognose Krypto" i18n-label="@@next.forecast" about="Wohin der Kurs mit welcher Chance laufen könnte" i18n-about="@@next.forecastAbout" />
-
     <p class="muted small"><ng-container i18n="@@btc.sources">Kursdaten:</ng-container>&ngsp;
       @for (s of priceSources(); track s.provider) { <a [href]="s.website" target="_blank" rel="noopener noreferrer">{{ s.provider }}</a>&ngsp; }
       <ng-container i18n="@@btc.usdt">Tagesschluss in UTC; der Kurs in USDT gilt als US-Dollar.</ng-container>

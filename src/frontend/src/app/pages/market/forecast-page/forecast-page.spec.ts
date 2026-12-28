@@ -19,6 +19,8 @@ describe('ForecastPage', () => {
     fixture.detectChanges();
   });
 
+  afterEach(() => localStorage.clear());
+
   const show = async (id = 'ueberblick', view = forecastView()) => {
     http.expectOne('/api/forecast/BTC').flush(view);
     await showView(fixture, id);

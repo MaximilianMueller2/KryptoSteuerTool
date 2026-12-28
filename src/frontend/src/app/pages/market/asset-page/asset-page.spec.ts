@@ -37,7 +37,7 @@ describe('Marktlage Aktien und Rohstoffe', () => {
     expect(text(fixture, 'asset-detail')).toContain('Rohstoffe gesamt');
     expect(page.querySelector('ks-time-chart')).not.toBeNull();
     expect((el(fixture, 'asset-table') as HTMLDetailsElement).open).toBe(false);
-    expect(el(fixture, 'next-page')?.getAttribute('href')).toBe('/markt');
+    expect(el(fixture, 'next-page')?.getAttribute('href')).toBe('/markt/rohstoffe/indikatoren');
   });
 
   it('färbt die Kacheln nach dem gewählten Zeitraum und nennt fehlende Angaben beim Namen', () => {
@@ -89,7 +89,7 @@ describe('Marktlage Aktien und Rohstoffe', () => {
     expect([...page.querySelectorAll('ks-asset-map h3')].map((h) => h.textContent)).toEqual(['Nordamerika', 'Asien und Pazifik']);
     expect(text(fixture, 'headline')).toBe('2 von 3 Märkten über dem 200-Tage-Schnitt');
     expect(el(fixture, 'signal-rates')).not.toBeNull();
-    expect(el(fixture, 'next-page')?.getAttribute('href')).toBe('/markt/rohstoffe/lage');
+    expect(el(fixture, 'next-page')?.getAttribute('href')).toBe('/markt/aktien/indikatoren');
     expect(TestBed.inject(Router).url).toBe('/');
   });
 

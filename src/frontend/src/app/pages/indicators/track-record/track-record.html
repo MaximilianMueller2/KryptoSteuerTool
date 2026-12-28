@@ -1,0 +1,34 @@
+<section class="panel" data-testid="track-record">
+  <h2>{{ helped() }} <ng-container i18n="@@rec.title">von</ng-container> {{ records().length }} <ng-container i18n="@@rec.title2">Signalen halfen in beiden Zeiträumen</ng-container></h2>
+  <p class="muted" i18n="@@rec.about">Balken: bei wie vielen Werten das Jahr nach dem Signal lief wie erhofft, also besser nach einem Kaufsignal und schlechter nach einer Warnung. Prozent: so viel höher oder niedriger stand der Kurs danach als nach einem beliebigen Tag.</p>
+  <table>
+    <thead><tr><th scope="col" i18n="@@rec.signal">Signal</th>@for (s of spans(); track s) { <th scope="col">{{ s }}</th> }<th scope="col" i18n="@@rec.verdict">Zeugnis</th></tr></thead>
+    <tbody>
+      @for (r of rows(); track r.id) {
+        <tr [attr.data-testid]="'record-' + r.id">
+          <th scope="row">{{ r.name }}<span class="muted small">{{ r.usual }}@if (r.on) { · <span class="on" i18n="@@sig.on">gerade der Fall</span> }</span></th>
+          @for (h of r.halves; track $index) {
+            <td><span class="span muted small">{{ h.span }}</span>
+              @if (h.share !== null) {
+                <span class="bar" aria-hidden="true"><span [class.good]="h.good" [style.width.%]="h.share"></span></span>
+                <span class="nums"><b>{{ h.count }}</b><span class="muted">{{ h.gain }}</span></span>
+              } @else { <span class="muted small" i18n="@@rec.rare">zu selten</span> }
+            </td>
+          }
+          <td class="verdict" [class]="r.verdict.tone"><span><mat-icon aria-hidden="true">{{ r.verdict.icon }}</mat-icon>{{ r.verdict.label }}</span></td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  <p class="limit" data-testid="record-limit"><mat-icon aria-hidden="true">info</mat-icon><span>
+    @switch (kind()) {
+      @case ('stocks') { <ng-container i18n="@@rec.stocks">Die Märkte der Welt fallen und steigen gemeinsam. „22 von 22“ steht deshalb nur für wenige getrennte Krisen, nicht für 22 unabhängige Belege.</ng-container> }
+      @case ('commodities') { @if (monthly()) { <ng-container i18n="@@rec.monthly">Hier zählen nur Rohstoffe mit Monatswerten. Diese glätten Ausschläge, deshalb sind kurze Bewegungen nicht zu sehen.</ng-container> } @else { <ng-container i18n="@@rec.goods">Tageskurse mit langer Geschichte gibt es nur für Gold, Silber, Öl und Erdgas. Vier Werte sind ein dünner Beleg.</ng-container> } }
+      @default { <ng-container i18n="@@rec.coins">Geprüft sind nur Coins, die es heute noch gibt. Das lässt Kaufsignale besser aussehen, als sie waren: Verschwundene Coins fehlen. Außerdem fallen die meisten gemeinsam mit Bitcoin.</ng-container> }
+    }
+  </span></p>
+  <details>
+    <summary i18n="@@rec.how">Wie wird das geprüft?</summary>
+    <p i18n="@@rec.howText">Die App geht jeden Tag der Geschichte durch und schaut nur auf Kurse, die man damals kannte. Bestand das Signal, vergleicht sie das folgende Jahr mit allen anderen Jahren desselben Werts im selben Zeitraum. „Half“ gilt, wenn es bei mindestens zwei Dritteln der Werte lief wie erhofft und der Unterschied im Mittel mindestens einen Prozentpunkt ausmacht. Nötig sind je Zeitraum mindestens drei Werte und drei Folgejahre, die sich nicht überschneiden. Gebühren und Steuern sind nicht abgezogen.</p>
+  </details>
+</section>
