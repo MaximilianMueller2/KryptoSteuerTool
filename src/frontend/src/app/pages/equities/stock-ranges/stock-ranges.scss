@@ -1,0 +1,7 @@
+:host { display: block; }
+p { max-width: 75ch; margin: 12px 0 0; }
+.ahead { display: flex; gap: 10px; }
+.ahead mat-icon { flex: none; color: var(--mat-sys-primary); }
+.more { margin-top: 12px; }
+summary { width: fit-content; color: var(--mat-sys-primary); font: var(--mat-sys-label-large); cursor: pointer; }
+.table-wrap { max-width: 720px; margin-top: 8px; }

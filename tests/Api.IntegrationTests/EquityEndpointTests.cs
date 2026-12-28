@@ -41,6 +41,8 @@ public sealed class EquityEndpointTests : IAsyncLifetime
             {
                 ("www.sec.gov", "/files/company_tickers.json") => """{"0":{"cik_str":77,"ticker":"MSTR","title":"MUSTER CORP"},"1":{"cik_str":78,"ticker":"LEER","title":"Leer Inc"}}""",
                 ("data.sec.gov", "/api/xbrl/companyfacts/CIK0000000077.json") => Facts(),
+                ("data.sec.gov", "/submissions/CIK0000000077.json") => Filings(),
+                ("www.sec.gov", "/Archives/edgar/data/77/000000000426000004/form4.xml") => $"<ownershipDocument><issuer><issuerCik>0000000077</issuerCik></issuer><reportingOwner><reportingOwnerId><rptOwnerCik>9</rptOwnerCik><rptOwnerName>Muster Erika</rptOwnerName></reportingOwnerId><reportingOwnerRelationship><isDirector>1</isDirector></reportingOwnerRelationship></reportingOwner><nonDerivativeTable><nonDerivativeTransaction><transactionDate><value>{Today.AddDays(-9):yyyy-MM-dd}</value></transactionDate><transactionCoding><transactionCode>P</transactionCode></transactionCoding><transactionAmounts><transactionShares><value>100</value></transactionShares><transactionPricePerShare><value>99.5</value></transactionPricePerShare></transactionAmounts></nonDerivativeTransaction></nonDerivativeTable></ownershipDocument>",
                 ("www.okx.com", "/api/v5/public/instruments") => """{"code":"0","data":[{"instId":"MSTR-USDT-SWAP","instCategory":"3","settleCcy":"USDT","ctValCcy":"MSTR"},{"instId":"LEER-USDT-SWAP","instCategory":"4","settleCcy":"USDT","ctValCcy":"LEER"}]}""",
                 ("www.okx.com", _) when url.Query.Contains("MSTR", StringComparison.Ordinal) && !url.Query.Contains("after", StringComparison.Ordinal) => Candles(),
                 ("www.okx.com", _) => """{"code":"0","data":[]}""",
@@ -50,6 +52,16 @@ public sealed class EquityEndpointTests : IAsyncLifetime
         }
 
         private string Candles() => $"{{\"code\":\"0\",\"data\":[{string.Join(',', Enumerable.Range(0, 100).Select(i => $"[\"{new DateTimeOffset(Today.AddDays(-i).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).ToUnixTimeMilliseconds()}\",\"1\",\"1\",\"1\",\"{(ContractPrice + i % 2).ToString(CultureInfo.InvariantCulture)}\",\"5\",\"5\",\"5\",\"{(i > 0 ? 1 : 0)}\"]"))}]}}";
+
+        /// <summary>Alle 91 Tage Geschäftszahlen, dazu ein Bericht am Tag danach, eine lesbare und eine kaputte Meldung über eigene Geschäfte.</summary>
+        private static string Filings()
+        {
+            var rows = Enumerable.Range(0, 8).SelectMany(q => new[] { (Form: "10-Q", Day: Today.AddDays(-29 - 91 * q), Items: "", Doc: "q.htm"), (Form: "8-K", Day: Today.AddDays(-30 - 91 * q), Items: "2.02,9.01", Doc: "e.htm") })
+                .Prepend(("4", Today.AddDays(-5), "", "xslF345X05/kaputt.xml")).Prepend(("4", Today.AddDays(-7), "", "xslF345X05/form4.xml")).ToArray();
+            string Column(Func<(string Form, DateOnly Day, string Items, string Doc), string> of) => string.Join(',', rows.Select(r => $"\"{of(r)}\""));
+            var n = 4;
+            return $"{{\"cik\":\"77\",\"filings\":{{\"recent\":{{\"accessionNumber\":[{Column(_ => $"0000000004-26-{n++:D6}")}],\"filingDate\":[{Column(r => r.Day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))}],\"form\":[{Column(r => r.Form)}],\"items\":[{Column(r => r.Items)}],\"primaryDocument\":[{Column(r => r.Doc)}]}}}}}}";
+        }
 
         private static string Facts()
         {
@@ -128,6 +140,34 @@ public sealed class EquityEndpointTests : IAsyncLifetime
 
         (await _client.DeleteAsync("/api/equities/contact")).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await Sheet("muster")).GetProperty("state").GetString().Should().Be("NoContact");
+    }
+
+    [Fact]
+    public async Task Quartalstermine_und_Kaeufe_der_Fuehrung_kommen_aus_den_Meldungen_und_jede_wird_nur_einmal_gelesen()
+    {
+        var sheet = await Sheet("muster");
+        sheet.GetProperty("forecast").GetProperty("ranges").GetArrayLength().Should().Be(4, "die Kursspanne braucht keine Kontaktangabe");
+        (sheet.GetProperty("eventsState").GetString(), sheet.GetProperty("results").ValueKind).Should().Be(("NoContact", JsonValueKind.Null));
+
+        await Save(Contact);
+        sheet = await Sheet("muster");
+        for (var i = 0; i < 20 && sheet.GetProperty("eventsState").GetString() == "Loading"; i++)
+        {
+            await Task.Delay(250);
+            sheet = await Sheet("muster");
+        }
+
+        var results = sheet.GetProperty("results");
+        results.GetProperty("last").GetDateTime().Should().Be(Today.AddDays(-30).ToDateTime(TimeOnly.MinValue));
+        results.GetProperty("next").GetDateTime().Should().BeCloseTo(Today.AddDays(61).ToDateTime(TimeOnly.MinValue), TimeSpan.FromDays(1));
+        var insider = sheet.GetProperty("insider");
+        (insider.GetProperty("buyers").GetInt32(), insider.GetProperty("boughtUsd").GetDecimal(), insider.GetProperty("skipped").GetInt32()).Should().Be((1, 9950m, 1));
+        sheet.GetRawText().Should().NotContain("Erika");
+
+        using var scope = _factory.Services.CreateScope();
+        var known = JsonSerializer.Deserialize<CompanyEvents>((await scope.ServiceProvider.GetRequiredService<IEquityStore>().LoadAsync("sec-events:77", CancellationToken.None))!.Value.Json);
+        await scope.ServiceProvider.GetRequiredService<ISecSource>().EventsAsync(77, known, CancellationToken.None);
+        _web.Requests.Count(r => r.Path.EndsWith("form4.xml", StringComparison.Ordinal)).Should().Be(1);
     }
 
     [Fact]

@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Aktien-Check, was als Nächstes kommt:** Zu jeder Aktie mit genug Kursen steht, wo der Kurs in 7, 14, 30 und 60 Tagen liegen könnte, samt früherer Trefferquote. Ob er steigt oder fällt, sagt die Spanne ausdrücklich nicht.
+- **Quartalszahlen und Käufe der Führung:** voraussichtlicher nächster Termin, Kursbewegung an früheren Terminen und wer aus der Führung zuletzt selbst gekauft hat. Quelle ist die US-Börsenaufsicht, dafür braucht die App deine E-Mail-Adresse. Bisher nur mit nachgestellten Antworten geprüft.
+- **Behoben:** Ein Aktiensplit an einem Tag mit starkem Kursanstieg zählte im Aktien-Check als Absturz.
 - **Weniger Unterseiten im Markt:** Indikatoren haben überall höchstens vier Ansichten (vorher bis zu neun), Kursprognosen drei (vorher bis zu sechs), das Black-Swan-Barometer drei (vorher sechs). Nichts fällt weg: Verwandtes steht zusammen und klappt einzeln auf. Alte Verweise öffnen weiter genau ihren Teil.
 - **Marktlage Bitcoin:** Jeder Bereich ist eine Zeile mit Skala und Lesart, die sich an Ort und Stelle aufklappt, statt Liste und Menü doppelt.
 - **Verständlicher:** Gold steht jetzt „je Unze“, dazu der Preis je Gramm.

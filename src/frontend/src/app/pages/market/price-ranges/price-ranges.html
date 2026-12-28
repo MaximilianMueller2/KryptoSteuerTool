@@ -11,8 +11,8 @@
     <summary i18n="@@fc.rangesValues">Alle Werte</summary>
     <div class="table-wrap">
       <table class="data narrow">
-        <thead><tr><th scope="col" i18n="@@fc.when">Wann</th><th scope="col" class="num" i18n="@@fc.rowLikely">am ehesten (50 %)</th><th scope="col" class="num" i18n="@@fc.rowMid">Mitte</th><th scope="col" class="num" i18n="@@fc.rowOuter">weiter Bereich (80 %)</th></tr></thead>
-        <tbody>@for (r of all(); track r.name) { <tr><th scope="row">{{ r.name }}</th><td class="num">{{ r.likely }}</td><td class="num">{{ r.mid }}</td><td class="num">{{ r.outer }}</td></tr> }</tbody>
+        <thead><tr><th scope="col" i18n="@@fc.when">Wann</th><th scope="col" class="num" i18n="@@fc.rowLikely">am ehesten (50 %)</th>@if (directed()) { <th scope="col" class="num" i18n="@@fc.rowMid">Mitte</th> }<th scope="col" class="num" i18n="@@fc.rowOuter">weiter Bereich (80 %)</th></tr></thead>
+        <tbody>@for (r of all(); track r.name) { <tr><th scope="row">{{ r.name }}</th><td class="num">{{ r.likely }}</td>@if (directed()) { <td class="num">{{ r.mid }}</td> }<td class="num">{{ r.outer }}</td></tr> }</tbody>
       </table>
     </div>
   </details>
@@ -22,21 +22,22 @@
       <ng-container [ngTemplateOutlet]="part" [ngTemplateOutletContext]="{ $implicit: long(), id: 'ranges-long' }" />
     </details>
   }
+  <ng-content />
 </section>
 
 <ng-template #part let-rows let-id="id">
   <ul class="rows" [attr.data-testid]="id">
     @for (r of rows; track r.name) {
-      <li>
+      <li [class.plain]="r.up === null">
         <h3>{{ r.name }}</h3>
         <div class="plot">
           <div class="track" aria-hidden="true">
             <span class="wide" [style.left.%]="r.wide.left" [style.width.%]="r.wide.width"></span><span class="narrow" [style.left.%]="r.narrow.left" [style.width.%]="r.narrow.width"></span>
-            <span class="middle" [style.left.%]="r.middle"></span><span class="now" [style.left.%]="r.now"></span>
+            @if (r.up !== null) { <span class="middle" [style.left.%]="r.middle"></span> }<span class="now" [style.left.%]="r.now"></span>
           </div>
         </div>
-        <p class="likely"><strong>{{ r.likely }}</strong><span class="muted small"><ng-container i18n="@@fc.rowMid">Mitte</ng-container>&ngsp;{{ r.move }}</span></p>
-        <p class="up"><strong>{{ r.up }}</strong><span class="muted small" i18n="@@fc.up">höher als heute</span></p>
+        <p class="likely"><strong>{{ r.likely }}</strong><span class="muted small">@if (r.up !== null) { <ng-container i18n="@@fc.rowMid">Mitte</ng-container>&ngsp;{{ r.move }} } @else { <ng-container i18n="@@fc.toOuter">weiter Bereich</ng-container>&ngsp;{{ r.outer }} }</span></p>
+        @if (r.up !== null) { <p class="up"><strong>{{ r.up }}</strong><span class="muted small" i18n="@@fc.up">höher als heute</span></p> }
       </li>
     }
   </ul>

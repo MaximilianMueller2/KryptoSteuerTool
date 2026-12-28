@@ -1,6 +1,6 @@
 # 24 Aktien-Check
 
-Seite „Aktien-Check“ (`/markt/aktien/check`, je Aktie `/markt/aktien/check/{id}`): fünf Fragen an ein Unternehmen, jede mit einer Skala, einem Wort und dem wichtigsten Beleg. Reine Anzeige, geht nie in die Steuer ein und nie an eine KI. Keine Anlageempfehlung.
+Seite „Aktien-Check“ (`/markt/aktien/check`, je Aktie `/markt/aktien/check/{id}`): fünf Fragen an ein Unternehmen, jede mit einer Skala, einem Wort und dem wichtigsten Beleg. Reine Anzeige, geht nie in die Steuer ein und nie an eine KI. Keine Anlageempfehlung. Kursspanne, Quartalszahlen und Käufe der Führung auf derselben Seite: [25](25-einzelaktien.md).
 
 **Stand der Prüfung (28.12.2026):** Suche, Kurse und Schwankung sind mit echten Fondsdateien und echten OKX-Kursen geprüft. Die Zahlen der US-Börsenaufsicht (SEC) sind **nur mit nachgestellten Antworten** geprüft, weil sie seit Dezember 2026 jede Anfrage ohne Kontaktangabe ablehnt.
 
@@ -54,7 +54,7 @@ Rückwärts gerechnet: Wie stark müsste der freie Geldzufluss zehn Jahre lang w
 - Geschäftsjahre kommen nur aus Jahresberichten (10-K, 20-F, 40-F). Bei mehreren Meldungen zum selben Zeitraum gilt die letzte, sie enthält Berichtigungen und Aktiensplits.
 - „Zuletzt“ sind zwölf Monate: letztes Jahr plus neue Quartale minus dieselben Quartale des Vorjahres. Fehlt ein Teil, bleibt der Wert leer.
 - **Aktienzahl:** vom Deckblatt des letzten Berichts. Ist sie älter als die Zahlen, was bei mehreren Aktiengattungen vorkommt, gilt die verwässerte aus dem Bericht. Weichen beide um mehr als die Hälfte ab, gibt es keine Bewertung.
-- **Aktiensplit nach dem Bericht:** Ein Tagessprung auf ein Halb, ein Drittel, ein Zehntel und ähnliche glatte Teile gilt als Split. Er zählt nicht als Kurssturz, und bis zum nächsten Bericht entfällt die Bewertung.
+- **Aktiensplit nach dem Bericht:** Ein Tagessprung auf ein Halb, ein Drittel, ein Zehntel und ähnliche glatte Teile gilt als Split, ab 5:1 mit etwas mehr Spielraum, weil der Kurs am selben Tag auch laufen kann. Er zählt nicht als Kurssturz, und bis zum nächsten Bericht entfällt die Bewertung.
 
 ## Kurse für die Schwankung
 
@@ -74,5 +74,5 @@ Tabelle `EquityDocuments` (`Key`, `AtUtc`, `Json`): Firmenliste, ausgewertete Za
 ## Offen
 
 - Einmal mit echten SEC-Zahlen prüfen und die Listen der Kennzahlen danach ergänzen.
-- Prognose je Aktie, Quartalstermine und Käufe von Insidern (Etappe 8), Vergleich mit Wettbewerbern.
+- Vergleich mit Wettbewerbern.
 - Firmen ohne Meldung bei der SEC, darunter die meisten deutschen: Es gibt keine freie, erlaubte Quelle.

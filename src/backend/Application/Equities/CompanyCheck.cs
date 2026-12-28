@@ -37,13 +37,12 @@ public static class CompanyChecks
     private const int Horizon = 10, MinMoves = 60, TradingDays = 252;
     /// <summary>Mehr als so viel Änderung der Aktienzahl in einem Jahr ist fast immer ein Split oder ein Zusammenlegen.</summary>
     private const double Split = 1.4;
-    private static readonly decimal[] SplitRatios = [2, 3, 4, 5, 6, 8, 10, 15, 20, 25, 50];
 
     public static CompanyCheck Of(CheckInput input)
     {
         var (n, now) = (input.Numbers, input.Numbers?.Latest);
         var bank = input.Sector == Banks;
-        var (closes, split) = Unsplit(input.Closes);
+        var (closes, split) = StockCloses.Unsplit(input.Closes);
         var (cap, gap) = CapOf(input);
         // Nach einem Split gilt die gemeldete Aktienzahl erst mit dem nächsten Bericht wieder.
         if (now is not null && split > now.End) (cap, gap) = (null, CheckGap.Shares);
@@ -165,28 +164,6 @@ public static class CompanyChecks
         if (now is { OperatingIncome: { } profit, Interest: > 0 and var interest }) list.Add(new("interestCover", (double)(profit / interest), Along((double)(profit / interest), (1, 0), (3, 35), (6, 60), (12, 85), (20, 100))));
         if (now is { CurrentAssets: { } assets, CurrentLiabilities: > 0 and var due }) list.Add(new("currentRatio", (double)(assets / due), Along((double)(assets / due), (0.5, 10), (1, 45), (1.5, 70), (2.5, 100))));
         return Question(CheckId.Solid, list);
-    }
-
-    /// <summary>Rechnet Aktiensplits heraus: Ein Tagessprung auf fast genau ein Halb, ein Drittel oder ein Zehntel (oder das Vielfache) ist kein Kurssturz.</summary>
-    private static (IReadOnlyList<SeriesPoint> Closes, DateOnly? Split) Unsplit(IReadOnlyList<SeriesPoint> closes)
-    {
-        var (clean, factor, last) = (closes.ToArray(), 1m, (DateOnly?)null);
-        for (var i = clean.Length - 2; i >= 0; i--)
-        {
-            if (closes[i].Value > 0 && closes[i + 1].Value > 0)
-            {
-                var ratio = closes[i].Value / closes[i + 1].Value;
-                if (SplitRatios.FirstOrDefault(r => Math.Abs((ratio >= 1 ? ratio : 1 / ratio) / r - 1) < 0.05m) is > 0 and var by)
-                {
-                    factor *= ratio >= 1 ? by : 1 / by;
-                    last ??= closes[i + 1].Day;
-                }
-            }
-
-            clean[i] = closes[i] with { Value = closes[i].Value / factor };
-        }
-
-        return (clean, last);
     }
 
     private static CheckQuestion CalmOf(IReadOnlyList<SeriesPoint> closes)

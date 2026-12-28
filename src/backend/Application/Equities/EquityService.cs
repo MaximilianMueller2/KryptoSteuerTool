@@ -25,7 +25,7 @@ public sealed class EquityService(
     IFundReportStore funds, IMarketSeriesStore series, IEquityStore store, ISecSource sec, MarketState market, EquityState state, IServiceScopeFactory scopes, TimeProvider clock, ILogger<EquityService> logger)
 {
     private const int Shown = 24;
-    private static readonly TimeSpan NumbersAge = TimeSpan.FromHours(24), ClosesAge = TimeSpan.FromHours(12), RetryAfter = TimeSpan.FromMinutes(10), Patience = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan NumbersAge = TimeSpan.FromHours(24), ClosesAge = TimeSpan.FromHours(12), EventsAge = TimeSpan.FromHours(12), RetryAfter = TimeSpan.FromMinutes(10), Patience = TimeSpan.FromSeconds(3);
 
     /// <summary>So weit darf der Kontrakt vom Tageskurs der Fondsdatei abweichen; sonst meint das Kürzel dort etwas anderes.</summary>
     private const decimal SameStock = 0.06m;
@@ -56,8 +56,10 @@ public sealed class EquityService(
         var cik = directory?.Find(equity.Ticker, equity.FullName, equity.American);
         // „BRK B“ heißt an der Börse für Kontrakte „BRKB“.
         var symbol = new string([.. equity.Ticker.Where(char.IsLetterOrDigit)]);
-        var (numbersKey, closesKey) = ($"sec:{cik}", $"okx:{symbol}");
+        var (numbersKey, eventsKey, closesKey) = ($"sec:{cik}", $"sec-events:{cik}", $"okx:{symbol}");
         var numbers = cik is null ? null : Start(numbersKey, NumbersAge, async (sp, token) => JsonSerializer.Serialize(await sp.GetRequiredService<ISecSource>().NumbersAsync(cik.Value, token)), await store.LoadAsync(numbersKey, cancellationToken));
+        var before = cik is null ? null : await store.LoadAsync(eventsKey, cancellationToken);
+        var events = cik is null ? null : Start(eventsKey, EventsAge, async (sp, token) => JsonSerializer.Serialize(await sp.GetRequiredService<ISecSource>().EventsAsync(cik.Value, Read<CompanyEvents>(before), token)), before);
         var closes = !equity.American ? null : Start(closesKey, ClosesAge, async (sp, token) => JsonSerializer.Serialize(await sp.GetRequiredService<IStockCandles>().GetAsync(symbol, token)), await store.LoadAsync(closesKey, cancellationToken));
         if (numbers is not null || closes is not null) await SingleRun.WithinAsync(Task.WhenAll(numbers ?? Task.CompletedTask, closes ?? Task.CompletedTask), Patience, cancellationToken);
 
@@ -68,13 +70,16 @@ public sealed class EquityService(
         var recorded = await store.ClosesAsync(equity.Id, cancellationToken);
         if (recorded.Count > points.Count) points = recorded;
 
-        var loading = numbers is { IsCompleted: false };
-        var numbersState = !status.HasContact ? NumbersState.NoContact
-            : known is not null ? NumbersState.Ready
-            : unreachable || state.Failed.ContainsKey(numbersKey) ? NumbersState.Unreachable
-            : loading ? NumbersState.Loading : NumbersState.NotListed;
+        var told = cik is null ? null : Read<CompanyEvents>(await store.LoadAsync(eventsKey, cancellationToken));
+        NumbersState StateOf(bool there, string key, Task? running) => !status.HasContact ? NumbersState.NoContact
+            : there ? NumbersState.Ready
+            : unreachable || state.Failed.ContainsKey(key) ? NumbersState.Unreachable
+            : running is { IsCompleted: false } ? NumbersState.Loading : NumbersState.NotListed;
+        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var clean = StockCloses.Unsplit(points).Closes;
         var check = CompanyChecks.Of(new(known, equity.PriceUsd, known is null ? null : await UsdPerAsync(known.Currency, cancellationToken), equity.Sector, points));
-        return new(CardOf(equity, await EuroAsync(cancellationToken)), numbersState, known, check, cik, loading || closes is { IsCompleted: false }, await sec.StatusAsync(cancellationToken));
+        return new(CardOf(equity, await EuroAsync(cancellationToken)), StateOf(known is not null, numbersKey, numbers), known, check, cik, new[] { numbers, events, closes }.Any(t => t is { IsCompleted: false }), await sec.StatusAsync(cancellationToken),
+            StockOutlook.Of(clean, today), StateOf(told is not null, eventsKey, events), told is null ? null : CompanyFilings.DatesOf(told.Results, clean, today), told is null ? null : CompanyFilings.InsiderOf(told, today));
     }
 
     /// <summary>Startet den Abruf im Hintergrund, wenn der Stand fehlt oder zu alt ist; <c>null</c>, wenn nichts zu tun ist.</summary>
