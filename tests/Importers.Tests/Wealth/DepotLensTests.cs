@@ -23,6 +23,15 @@ public class DepotLensTests
     private static DepotItem Item(string name, decimal? value, AssetClass kind = AssetClass.Etf, string? isin = null) => new(name, isin, kind, value);
     private static DepotView View(params DepotItem[] items) => DepotLens.Look(items, Reports)!;
 
+    [Fact]
+    public void Haelt_ein_Produkt_nicht_fuer_eine_Firma_nur_weil_der_Broker_es_Aktie_nennt()
+    {
+        var view = View(Item("CoinShares Physical XRP", 600, AssetClass.Stock, "GB00BLD4ZN31"), Item("iShares Core DAX UCITS ETF", 100, AssetClass.Stock, "DE0005933931"), Item("Apple", 50, AssetClass.Stock, "US0378331005"));
+
+        view.Firms.Select(f => f.Name).Should().Equal("Apple");
+        view.Others.Select(o => (o.Name, o.Why)).Should().Equal(("CoinShares Physical XRP", DepotGap.Coin), ("iShares Core DAX UCITS ETF", DepotGap.NoFile));
+    }
+
     [Theory]
     [InlineData("iShares Core MSCI World UCITS ETF USD (Acc)", "urth", true)]
     [InlineData("MSCI World USD (Dist)", "urth", true)]
@@ -37,10 +46,17 @@ public class DepotLensTests
     [InlineData("MSCI ACWI USD (Acc)", "acwi", true)]
     [InlineData("Core MSCI EM IMI USD (Acc)", "eem", false)]
     [InlineData("MSCI Emerging Markets USD (Acc)", "eem", true)]
-    [InlineData("STOXX Europe 600 EUR (Acc)", "iev", false)]
-    [InlineData("Core EURO STOXX 50 EUR (Acc)", "ezu", false)]
+    [InlineData("STOXX Europe 600 EUR (Acc)", "stoxx600", true)]
+    [InlineData("Core EURO STOXX 50 EUR (Acc)", "eurostoxx50", true)]
     [InlineData("MSCI EMU EUR (Acc)", "ezu", true)]
-    [InlineData("Core DAX EUR (Acc)", "ewg", false)]
+    [InlineData("MSCI Europe EUR (Acc)", "stoxx600", false)]
+    [InlineData("Core DAX EUR (Acc)", "dax", true)]
+    [InlineData("MDAX EUR (Acc)", "mdax", true)]
+    [InlineData("TecDAX EUR (Acc)", "tecdax", true)]
+    [InlineData("Core FTSE 100 GBP (Dist)", "ftse100", true)]
+    [InlineData("Dow Jones Industrial Average USD (Acc)", "dow", true)]
+    [InlineData("Nikkei 225 JPY (Acc)", "nikkei", true)]
+    [InlineData("S&P MidCap 400 USD (Acc)", "ijh", true)]
     [InlineData("Russell 2000 USD (Acc)", "iwm", true)]
     [InlineData("MSCI Japan USD (Acc)", "ewj", true)]
     [InlineData("MSCI China USD (Acc)", "mchi", true)]
@@ -129,7 +145,7 @@ public class DepotLensTests
     {
         var reports = new Dictionary<string, FundReport>(Reports) { ["ivv"] = new("ivv", Day, [Row("MERCK & CO INC", 100, "Health Care")]) };
 
-        var view = DepotLens.Look([Item("Core DAX EUR (Acc)", 100), Item("S&P 500 USD (Acc)", 100), Item("Merck KGaA", 10, AssetClass.Stock, "DE0006599905"), Item("Merck & Co.", 20, AssetClass.Stock, "US58933Y1055")], reports)!;
+        var view = DepotLens.Look([Item("MSCI Germany EUR (Acc)", 100), Item("S&P 500 USD (Acc)", 100), Item("Merck KGaA", 10, AssetClass.Stock, "DE0006599905"), Item("Merck & Co.", 20, AssetClass.Stock, "US58933Y1055")], reports)!;
 
         view.Firms.Select(f => (f.Country, f.ValueEur)).Should().Equal(("USA", 120m), ("Deutschland", 60m), ("Deutschland", 50m));
     }

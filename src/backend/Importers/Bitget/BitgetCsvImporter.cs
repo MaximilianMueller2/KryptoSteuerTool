@@ -30,6 +30,8 @@ public sealed class BitgetCsvImporter : IImporter
 
     public string Source => SourceName;
 
+    public IReadOnlyList<SourceId> TwinsOf(string externalId) => BitgetIds.InApi(externalId) is { } id ? [new(BitgetApiImporter.SourceName, id)] : [];
+
 
     public AccountPreset Preset { get; } = new("Bitget", "Bitget", AccountType.Exchange, "SC");
 
@@ -112,7 +114,7 @@ public sealed class BitgetCsvImporter : IImporter
             yield return new RawRecord
             {
                 Source = Source,
-                ExternalId = $"futures:{r.Id}",
+                ExternalId = BitgetIds.FuturesCsv + r.Id,
                 Payload = payload,
                 FileHash = context.FileHash,
                 ContentHash = IdempotencyKey.Sha256Hex(payload),

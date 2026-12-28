@@ -1,13 +1,15 @@
 # 21 – Kursprognose für Aktienmärkte und Rohstoffe
 
-Die Seiten `/markt/aktien/prognose` und `/markt/rohstoffe/prognose` nennen Kursspannen für 24 Aktienmärkte samt MSCI World und 14 Rohstoffe samt Korb. **Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.** Die Prognose für Coins rechnet anders (Zyklus, Einflüsse, Szenarien) und steht in [12](12-prognose.md).
+Die Seiten `/markt/aktien/prognose` und `/markt/rohstoffe/prognose` nennen Kursspannen für 42 Aktienmärkte samt MSCI World und 14 Rohstoffe samt Korb. **Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.** Die Prognose für Coins rechnet anders (Zyklus, Einflüsse, Szenarien) und steht in [12](12-prognose.md).
+
+Gemessen sind alle gemeinsamen Zahlen und Tabellen hier an 24 Märkten, die sich wenig überschneiden; die 18 später ergänzten (`Extra`, etwa DAX und Dow Jones) werden angezeigt, zählen aber nicht mit.
 
 Der Grundsatz: Ein Zeitraum erscheint nur, wenn dieselbe Rechnung früher verlässlich traf. Sonst steht dort, dass die App nichts sagen kann.
 
 ## Aufbau
 
 - **Auswahl:** `?wert=`, geteilt mit Marktlage und Indikatoren.
-- **Ansichten** (`?ansicht=`): Überblick (Kacheln, Trichter, alle Werte im Vergleich), Kursspannen, Kaufzonen, Einflüsse, Track Record.
+- **Ansichten** (`?ansicht=`): Überblick (Kacheln, Trichter, alle Werte im Vergleich), Kursspannen (darin aufklappbar Einflüsse und Track Record), Kaufzonen.
 - **Aktienmärkte** stehen als Fonds mit Ausschüttungen in den Daten. Ihr Preis je Anteil sagt nichts, deshalb nennt die Seite Prozente gegenüber heute. Rohstoffe haben einen Preis in Euro je üblicher Einheit.
 - **Hinweis bei Energie, Industriemetallen und Ernten:** Ein Fonds auf den Rohstoff kann deutlich schlechter laufen als sein Preis.
 - Frontend: `pages/outlook` (`outlook-page`, `outlook-chart`, `outlook-moves`, `outlook-compare`, `outlook-record`, `outlook-factors`, Deutungen in `outlook-readings.ts`). Spannen, Kaufzonen und Kacheln teilen sich die Seiten für Coins, Aktien und Rohstoffe (`price-ranges`, `buy-zones` über `BuyModel`, `glance-tiles`).

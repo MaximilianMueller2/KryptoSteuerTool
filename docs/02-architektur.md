@@ -110,6 +110,8 @@ pages/<bereich>/<seite>/     start, tax-overview, wealth (Vermögen), bitcoin (A
 - Seiten laden Daten und kennen die Adressen; Teilkomponenten bekommen sie per `input()` und melden Änderungen per `output()`. Reine Logik steht in Dateien ohne Komponente
   (`home-steps.ts`, `review-kinds.ts`, `account-catalog.ts`).
 - **Kopfzeile:** Sie läuft beim Scrollen mit; `--ks-bar` (`styles.scss`) ist ihre stehende Höhe, daran halten sich mitlaufende Elemente und Sprungmarken. Unter 1200 px bleibt nur die Zeile mit den Bereichen stehen.
+- **Teile einer Ansicht:** Eine Marktseite hat höchstens vier Ansichten, in jeder Klasse mit denselben Namen. Verwandtes fasst `grouped` zusammen; `ks-view-part` zeigt es als aufklappbare Abschnitte und lädt Zugeklapptes nicht. Neues kommt in eine vorhandene Gruppe, nicht in eine neue Ansicht.
+  `?ansicht=` nennt weiter den einzelnen Teil (`momentum`): `currentView` findet die Ansicht dazu, `currentParts` öffnet genau diesen Teil und die Seite springt hin. Eine Gruppe heißt in der Adresse wie ihr erster Teil.
 - **Ansichten:** Seiten mit viel Inhalt zeigen immer nur eine Ansicht. `currentView` liest sie aus `?ansicht=`, `ks-view-tabs` ist das mitlaufende Menü. Verweise von anderen Seiten nennen die Ansicht mit, „Zurück“ funktioniert.
   Unbekannte Werte führen zur ersten Ansicht. Eine andere Seite beginnt immer oben (`App.startAtTop`).
 - **Erst Bild und Zahl, dann Text:** Eine Seite zeigt Wert und Balken (`ks-segments`, `ks-limit-meter`, `ks-tone-scale`). Erklärungen, Rechenwege und Grenzen stehen in `<details>`: nichts weglassen, sondern einklappen. Hinweise, die ein Ergebnis in Frage stellen, bleiben sichtbar.

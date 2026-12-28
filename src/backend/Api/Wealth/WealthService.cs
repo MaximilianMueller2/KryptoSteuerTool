@@ -17,10 +17,12 @@ public sealed class WealthService(
 {
     /// <summary>Reihe mit der Summe der eigenen Einträge in Bereichen, die auch Buchungen haben: Der Rest des Bereichs lässt sich nachrechnen, sie nicht.</summary>
     private const string ManualPrefix = "manual:";
+    /// <summary>Reihe mit dem Gewinn oder Verlust offener Futures; keine Buchung nennt ihn, nachrechnen lässt er sich nicht.</summary>
+    private const string OpenFutures = "open-futures";
     private static readonly WealthClass[] Booked = [WealthClass.Crypto, WealthClass.Securities];
 
     private sealed record Loaded(
-        WealthView View, TaxRunService.ComputedRun Computed, IReadOnlyList<Transaction> Transactions, IReadOnlyList<Account> Accounts, IReadOnlyDictionary<Guid, IReadOnlyList<Quote>> Quotes);
+        WealthView View, TaxRunService.ComputedRun Computed, IReadOnlyList<Transaction> Transactions, IReadOnlyList<Account> Accounts, IReadOnlyDictionary<Guid, IReadOnlyList<Quote>> Quotes, bool OpenFuturesKnown);
 
     public async Task<WealthView> GetAsync(CancellationToken cancellationToken) => (await LoadAsync(cancellationToken)).View;
 
@@ -51,6 +53,7 @@ public sealed class WealthService(
         var (groups, hints) = WealthBuilder.Build(new WealthInput(
             accountList, computed.Result, transactions, assets, live, prices.Of, quotes, possessions, then)
         {
+            OpenResults = balances.Accounts.Where(a => a.Error is null).ToDictionary(a => a.AccountId, a => (IReadOnlyDictionary<string, decimal>)a.OpenResults.ToDictionary(i => i.Asset, i => i.Amount)),
             Openings = taxData.Openings, OwnTransfers = taxData.EngineDecisions.OwnAccountTransfers, CashOnly = balances.Accounts.Where(a => a.OnlyCash).Select(a => a.AccountId).ToHashSet(),
         });
 
@@ -62,6 +65,9 @@ public sealed class WealthService(
         if (problems.Count == 0 && groups.Count > 0)
         {
             await store.SaveSnapshotAsync(Today, groups.ToDictionary(g => g.Class, g => g.ValueEur), cancellationToken);
+            var open = groups.SelectMany(g => g.Positions).Where(p => p.Basis == WealthBasis.OpenFutures).ToList();
+            if (open.All(p => p.ValueEur is not null) && (open.Count > 0 || await series.LastDayAsync(OpenFutures, cancellationToken) is not null))
+                await series.SaveAsync(OpenFutures, [new(Today, open.Sum(p => p.ValueEur!.Value))], cancellationToken);
             foreach (var c in Booked)
             {
                 var sum = possessions.Where(p => p.Class == c).Sum(p => p.ValueEur);
@@ -70,7 +76,8 @@ public sealed class WealthService(
         }
 
         var view = new WealthView(prices.AtUtc ?? clock.GetUtcNow(), groups.Sum(g => g.ValueEur), groups, hints, problems);
-        return new Loaded(view, computed, transactions, accountList, allQuotes);
+        return new Loaded(view, computed, transactions, accountList, allQuotes,
+            balances.Accounts.All(a => a.Error is null) && groups.SelectMany(g => g.Positions).All(p => p.Basis != WealthBasis.OpenFutures || p.ValueEur is not null));
     }
 
     private DateOnly Today => BerlinTime.DateOf(clock.GetUtcNow());
@@ -90,9 +97,29 @@ public sealed class WealthService(
         var builder = new WealthHistoryBuilder(new WealthHistoryInput(loaded.Transactions, assets, loaded.View.Groups.SelectMany(g => g.Positions).ToList(), Today)
         {
             Openings = taxData.Openings, OwnTransfers = taxData.EngineDecisions.OwnAccountTransfers, Snapshots = await store.SnapshotsAsync(cancellationToken), Quotes = quotes, Manual = manual,
+            OpenFutures = await series.LoadAsync(OpenFutures, cancellationToken), OpenFuturesKnown = loaded.OpenFuturesKnown,
         });
         var prices = await daily.GetAsync(builder.Needs, loaded.Accounts.Select(a => a.Platform).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase), cancellationToken);
-        return builder.Build(prices.Of) is { } result ? result with { Incomplete = prices.Failed } : null;
+        var midnight = await MidnightAsync(builder.Needs, cancellationToken);
+        return builder.Build((coin, day) => day == Today.AddDays(-1) && midnight.TryGetValue(coin, out var price) ? price : prices.Of(coin, day)) is { } result ? result with { Incomplete = prices.Failed } : null;
+    }
+
+    /// <summary>
+    /// Kurse um 0 Uhr Berliner Zeit, der Vergleich für „heute“. Die Tageskerzen der Börsen enden erst um 1 oder 2 Uhr; bis dahin kann ein großer Teil der
+    /// Bewegung des Tages schon gelaufen sein. Ohne Euro-Kurs für einen Coin bleibt es bei der Tageskerze.
+    /// </summary>
+    private async Task<Dictionary<string, decimal>> MidnightAsync(IReadOnlyDictionary<string, (DateOnly From, DateOnly To)> needs, CancellationToken cancellationToken)
+    {
+        var at = BerlinTime.ToUtc(Today, TimeOnly.MinValue);
+        var found = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        foreach (var batch in needs.Where(n => n.Value.To >= Today.AddDays(-1)).Select(n => n.Key).Chunk(6))
+        {
+            var prices = await Task.WhenAll(batch.Select(coin => history.FindAsync(coin, at, cancellationToken)));
+            for (var i = 0; i < batch.Length; i++)
+                if (prices[i] is { } price) found[batch[i]] = price;
+        }
+
+        return found;
     }
 
     /// <summary>Was über alle Fonds und Aktien zusammen im Depot steckt; <c>null</c> ohne Wertpapiere.</summary>

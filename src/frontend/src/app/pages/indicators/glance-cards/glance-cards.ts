@@ -21,5 +21,6 @@ export class GlanceCards {
   readonly phases = input<{ name: string; current: boolean }[]>([]);
 
   protected readonly arrows = ARROWS;
-  protected readonly cards = computed(() => this.views().map((v) => ({ ...v, params: { [VIEW_PARAM]: v.id }, phases: v.id === 'zyklus' ? this.phases() : [], rows: this.groups().find((g) => g.id === v.id)?.rows ?? [] })));
+  /** Das Zeugnis fasst alles zusammen und steht zuletzt. */
+  protected readonly cards = computed(() => [...this.views()].sort((a, b) => Number(a.id === 'bilanz') - Number(b.id === 'bilanz')).map((v) => ({ ...v, params: { [VIEW_PARAM]: v.id }, phases: v.id === 'zyklus' ? this.phases() : [], rows: this.groups().find((g) => g.id === v.id)?.rows ?? [] })));
 }

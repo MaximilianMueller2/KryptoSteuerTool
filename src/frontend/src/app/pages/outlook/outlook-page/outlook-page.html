@@ -3,47 +3,45 @@
     <h1>{{ def.title }}</h1>
     <p i18n="@@ol.intro">Wohin könnte der Kurs laufen? Wahrscheinlichkeiten aus der Vergangenheit, keine Anlageempfehlung.</p>
   </div>
-  <mat-form-field class="pick" appearance="outline" subscriptSizing="dynamic">
-    <mat-label>{{ def.pick }}</mat-label>
-    <mat-select [value]="id()" (valueChange)="choose($event)" data-testid="value-pick">
-      @for (g of groups(); track g.name) {
-        @if (g.name) { <mat-optgroup [label]="g.name">@for (a of g.assets; track a.id) { <mat-option [value]="a.id">{{ a.name }}</mat-option> }</mat-optgroup> }
-        @else { @for (a of g.assets; track a.id) { <mat-option [value]="a.id">{{ a.name }}</mat-option> } }
-      }
-    </mat-select>
-  </mat-form-field>
+  <ks-value-pick class="pick" [label]="def.pick" [values]="board()?.assets ?? []" [value]="id()" (picked)="choose($event)" />
 </header>
 @if (view(); as v) {
   <div class="now" data-testid="value-now">
     <h2>{{ v.name }}</h2>
     @if (live(); as l) { <span class="price">@if (l.price) { <strong>{{ l.price }}</strong> } @if (l.day) { <span>{{ l.day }} <span class="muted small" i18n="@@coin.day">in 24 Std.</span></span> } <ks-live-badge [atUtc]="l.atUtc" [freshMs]="60000" /></span> }
-    <span class="muted small"><ng-container i18n="@@ol.from">Prognose ab dem</ng-container>&ngsp;{{ origin() }}</span>
+    <span class="muted small"><ng-container i18n="@@ol.from">Prognose ab dem</ng-container>&ngsp;{{ origin() }}@if (live()?.gram; as g) {. {{ g }}.}</span>
   </div>
   @if (shown()) {
     <ks-view-tabs [views]="views()" [current]="current()" />
-    @switch (current()) {
-      @case ('ueberblick') {
-        <ks-glance-tiles [tiles]="tiles()" />
-        @if (fundGap()) { <p class="hint" data-testid="fund-gap"><mat-icon inline aria-hidden="true">info</mat-icon><span i18n="@@ol.fundGap">Das ist der Preis des Rohstoffs. Ein Fonds darauf kann deutlich schlechter laufen, weil er ständig auslaufende Kontrakte ersetzen muss.</span></p> }
-        <ks-outlook-chart [view]="v" />
-        <ks-outlook-compare [board]="board()!" [current]="v.id" [kind]="kind" />
-      }
-      @case ('spannen') {
-        <ks-price-ranges [ranges]="ranges()" [price]="v.price" [amounts]="amounts()" />
-        @if (hidden(); as h) { <p class="hint" data-testid="hidden"><mat-icon inline aria-hidden="true">visibility_off</mat-icon><span><ng-container i18n="@@ol.hidden">Nicht alles wird gezeigt.</ng-container>&ngsp;{{ h }} <a [routerLink]="[]" [queryParams]="{ ansicht: 'bilanz' }" queryParamsHandling="merge" i18n="@@ol.toRecord">Zum Track Record</a></span></p> }
-        <ks-outlook-moves [view]="v" />
-      }
-      @case ('kaufen') { 
-        @if (buy(); as b) { <ks-buy-zones [model]="b" /> }
-        @else {
-          <section class="panel" data-testid="no-zones">
-            <h2 i18n="@@buy.title">Kaufzonen</h2>
-            <p><ng-container i18n="@@ol.noZones">Für diesen Wert nennt die App keine Kaufzonen: Entweder lag der Kurs noch nie deutlich unter seinem Schnitt von 200 Wochen, oder die Geschichte ist zu kurz, um zu wissen, was danach kam.</ng-container></p>
-          </section>
+    @for (p of parts(); track p.id) {
+      <ks-view-part #x [part]="p">
+        @if (x.open()) {
+          @switch (p.id) {
+            @case ('ueberblick') {
+              <ks-glance-tiles [tiles]="tiles()" />
+              @if (fundGap()) { <p class="hint" data-testid="fund-gap"><mat-icon inline aria-hidden="true">info</mat-icon><span i18n="@@ol.fundGap">Das ist der Preis des Rohstoffs. Ein Fonds darauf kann deutlich schlechter laufen, weil er ständig auslaufende Kontrakte ersetzen muss.</span></p> }
+              <ks-outlook-chart [view]="v" />
+              <ks-outlook-compare [board]="board()!" [current]="v.id" [kind]="kind" />
+            }
+            @case ('spannen') {
+              <ks-price-ranges [ranges]="ranges()" [price]="v.price" [amounts]="amounts()" />
+              @if (hidden(); as h) { <p class="hint" data-testid="hidden"><mat-icon inline aria-hidden="true">visibility_off</mat-icon><span><ng-container i18n="@@ol.hidden">Nicht alles wird gezeigt.</ng-container>&ngsp;{{ h }} <a [routerLink]="[]" [queryParams]="{ ansicht: 'bilanz' }" queryParamsHandling="merge" i18n="@@ol.toRecord">Zum Track Record</a></span></p> }
+              <ks-outlook-moves [view]="v" />
+            }
+            @case ('kaufen') { 
+              @if (buy(); as b) { <ks-buy-zones [model]="b" /> }
+              @else {
+                <section class="panel" data-testid="no-zones">
+                  <h2 i18n="@@buy.title">Kaufzonen</h2>
+                  <p><ng-container i18n="@@ol.noZones">Für diesen Wert nennt die App keine Kaufzonen: Entweder lag der Kurs noch nie deutlich unter seinem Schnitt von 200 Wochen, oder die Geschichte ist zu kurz, um zu wissen, was danach kam.</ng-container></p>
+                </section>
+              }
+            }
+            @case ('gruende') { <ks-outlook-factors [view]="v" [kind]="kind" /> }
+            @case ('bilanz') { <ks-outlook-record [view]="v" [kind]="kind" /> }
+          }
         }
-      }
-      @case ('gruende') { <ks-outlook-factors [view]="v" [kind]="kind" /> }
-      @case ('bilanz') { <ks-outlook-record [view]="v" [kind]="kind" /> }
+      </ks-view-part>
     }
   } @else {
     <section class="panel" data-testid="no-outlook">

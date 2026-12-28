@@ -11,11 +11,11 @@ describe('Deutungen der Kursprognose', () => {
     expect(plain(index.price(100.2))).toBe('±0 %');
     expect(index.now).toBe('');
 
-    const gold = amountsOf(outlookView({ unit: 'Feinunze', price: 3369 }));
+    const gold = amountsOf(outlookView({ unit: 'Unze', price: 3369 }));
     expect(plain(gold.now)).toBe('3.370 €');
     expect(plain(gold.span(2931, 4279))).toBe('2.930 – 4.280 €');
     expect(plain(gold.zone(null, 2500))).toBe('unter 2.500 €');
-    expect(gold.note).toBe('Gerechnet ab dem Schlusskurs vom 24.12.2026. Preise je Feinunze.');
+    expect(gold.note).toBe('Gerechnet ab dem Schlusskurs vom 24.12.2026. Preise je Unze.');
     expect(plain(amountsOf(outlookView({ unit: 'Kilogramm', price: 0.3127, currency: 'USD' })).now)).toBe('0,31 $');
   });
 

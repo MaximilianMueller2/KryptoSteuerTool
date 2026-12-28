@@ -34,7 +34,8 @@ export interface AssetChange { month: number | null; quarter: number | null; yea
 export interface MarketAsset {
   id: string; name: string; note: string; symbol: string | null; series: string | null; day: string;
   month: number | null; quarter: number | null; year: number | null; average: number; tone: -1 | 0 | 1; scale: SignalScale; spark: number[];
-  group: string | null; monthly: boolean; currency: string; price: number | null; unit: string | null; high: number | null; euro: AssetChange | null;
+  /** `extra` überschneidet sich mit anderen Werten und zählt nicht in „8 von 24“. */
+  group: string | null; extra?: boolean; monthly: boolean; currency: string; price: number | null; unit: string | null; high: number | null; euro: AssetChange | null;
 }
 
 /** Ein Markt der Übersicht. `score` von -1 bis 1, `null` ohne Kurse; `signals` wirken von außen auf ihn; `missing` nennt Bestandteile, zu denen gerade Kurse fehlen; `drivers` bündelt die Signale von Aktien und Rohstoffen in vier Bereiche. */
@@ -70,7 +71,7 @@ export interface StockLevel { day: string; value: number; average: number; perce
 export interface AssetProfile { id: string; what: string; now: string; helps: string[]; hurts: string[]; hold: string | null; sources: { title: string; url: string }[]; asOf: string }
 /** Hintergrund zu einem Aktienmarkt oder Rohstoff. `payouts`: Die Quelle nennt Ausschüttungen; `figuresOf`: worauf sich die Zahlen zur Wirtschaft beziehen, falls nicht auf den Markt selbst. */
 export interface AssetStory {
-  id: string; name: string; class: 'Stocks' | 'Commodities'; currency: string | null; payouts: boolean; splits: ReturnSplit[]; composition: Composition | null;
+  id: string; name: string; class: 'Stocks' | 'Commodities'; currency: string | null; payouts: boolean; reinvested?: boolean; splits: ReturnSplit[]; composition: Composition | null;
   figuresOf: string | null; figures: CountryFigure[]; dividend: DividendLevel | null; tie: number | null; stock: StockLevel | null; profile: AssetProfile | null;
 }
 /** Ein Aktienmarkt im Vergleich. `rate`: Zins für zehn Jahre, `rateChange` in sechs Monaten; `tie`: Gleichlauf mit dem Weltmarkt, 1 = völlig gleich. */

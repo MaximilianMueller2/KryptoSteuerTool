@@ -21,7 +21,7 @@ export const outlookView = (change: Partial<AssetOutlookView> = {}): AssetOutloo
 export const outlookBoard = (change: Partial<OutlookBoard> = {}): OutlookBoard => ({
   class: 'Stocks', currency: 'EUR', missing: [],
   assets: [
-    { id: 'world', name: 'Aktien weltweit', group: '', monthly: false, day: '2026-12-24', year: rangeOf(0.8) }, { id: 'germany', name: 'Deutschland', group: 'Europa', monthly: false, day: '2026-12-24', year: rangeOf() },
-    { id: 'spain', name: 'Spanien', group: 'Europa', monthly: false, day: '2026-12-24', year: null },
+    { id: 'world', name: 'Aktien weltweit', note: '', group: '', monthly: false, day: '2026-12-24', year: rangeOf(0.8) }, { id: 'germany', name: 'Deutschland', note: '', group: 'Europa', monthly: false, day: '2026-12-24', year: rangeOf() },
+    { id: 'spain', name: 'Spanien', note: '', group: 'Europa', monthly: false, day: '2026-12-24', year: null },
   ], ...change,
 });

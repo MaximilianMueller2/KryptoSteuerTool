@@ -37,10 +37,10 @@ public interface IImporter
     bool IsApi => HistoryLimitDays is not null;
 
     /// <summary>
-    /// Andere Quellen derselben Börse, die dieselben Transaktions-IDs verwenden (z. B. Bitvavo-CSV und Bitvavo-API). Eine Buchung, die dort schon
-    /// unter derselben ID vorliegt, gilt als Duplikat.
+    /// Unter welchen Nummern dieselbe Buchung bei anderen Quellen derselben Börse steht (z. B. Bitget-CSV <c>futures:1</c> und Bitget-API
+    /// <c>futures-bills:1</c>). Liegt sie dort schon vor, gilt sie als Duplikat, auch wenn die Mengen anders gerundet sind.
     /// </summary>
-    IReadOnlyList<string> SameIdsAs => [];
+    IReadOnlyList<SourceId> TwinsOf(string externalId) => [];
 
     /// <summary>
     /// Konto, zu dem Dateien dieser Quelle gehören (Plattform, Vorgaben fürs Anlegen); <c>null</c> bei Quellen ohne feste Plattform
@@ -60,6 +60,9 @@ public interface IImporter
     /// </summary>
     string? SectionOf(ImportInput input) => null;
 }
+
+/// <summary>Nummer einer Buchung bei einer bestimmten Quelle.</summary>
+public sealed record SourceId(string Source, string ExternalId);
 
 /// <summary>Warum eine bekannte Datei nicht importiert wird.</summary>
 /// <param name="IsProblem"><c>true</c>, wenn dadurch Buchungen fehlen.</param>

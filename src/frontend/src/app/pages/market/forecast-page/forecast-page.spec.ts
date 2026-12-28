@@ -1,9 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { showView } from '../../../testing';
-import { blendOf, forecastView, marketView, scenarioOf, signalOf } from '../testing';
+import { analysisOf, blendOf, forecastView, marketView, scenarioOf, signalOf } from '../testing';
 import { ForecastPage } from './forecast-page';
 
 describe('ForecastPage', () => {
@@ -37,6 +37,17 @@ describe('ForecastPage', () => {
     await vi.waitFor(() => expect(http.match((r) => r.url === '/api/forecast/BTC').map((r) => r.flush({ ...forecastView(), outlook: { ...forecastView().outlook, scenarios: [scenarioOf({ scenarios: [] })] } })).length).toBe(1), 4000);
     fixture.detectChanges();
     expect(text()).toContain('kein klarer Weg');
+  });
+
+  it('stellt die KI über alle Ansichten und klappt sie über die Adresse auf', async () => {
+    await show('kaufen');
+    expect(at('ai')).toContain('Genauere Prognose mit KI');
+    expect(at('ai-body')).toBeUndefined();
+    await TestBed.inject(Router).navigate([], { queryParams: { ki: 'offen' } });
+    http.match('/api/ai').forEach((r) => r.flush({ providers: [{ id: 'claude', name: 'Claude', hasKey: false }], analyses: [], records: [], posts: null, running: false, error: null, renewal: 'Off' }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(at('ai-body')).toContain('Einstellungen');
   });
 
   it('verweist auf den Steckbrief des Coins', async () => {
@@ -200,16 +211,18 @@ describe('ForecastPage', () => {
       http.expectNone('/api/ai/renew');
       vi.advanceTimersByTime(1_500);
       http.expectOne('/api/forecast/BTC').flush(forecastView());
+      fixture.detectChanges();
+      http.match('/api/ai').forEach((r) => r.flush({ providers: [{ id: 'claude', name: 'Claude', hasKey: true }], analyses: [], records: [], posts: null, running: false, error: null, renewal: 'Stale' }));
       http.expectOne('/api/ai/renew').flush({ started: true });
       fixture.detectChanges();
-      expect(at('ai-renewing')).toContain('erneuert gerade');
+      http.expectOne('/api/ai').flush({ providers: [{ id: 'claude', name: 'Claude', hasKey: true }], analyses: [], records: [], posts: null, running: true, error: null, renewal: 'Stale' });
+      fixture.detectChanges();
+      expect(at('ai-running')).toContain('Die KI arbeitet');
       vi.advanceTimersByTime(5_000);
-      http.expectOne('/api/ai').flush({ running: true });
-      vi.advanceTimersByTime(5_000);
-      http.expectOne('/api/ai').flush({ running: false });
+      http.expectOne('/api/ai').flush({ providers: [{ id: 'claude', name: 'Claude', hasKey: true }], analyses: [analysisOf()], records: [], posts: null, running: false, error: null, renewal: 'Stale' });
       http.expectOne('/api/forecast/BTC').flush(forecastView({ ai: blendOf() }));
       fixture.detectChanges();
-      expect(at('ai-renewing')).toBeUndefined();
+      expect(at('ai-running')).toBeUndefined();
       expect(at('ai-status')).toContain('eingerechnet');
     } finally {
       vi.useRealTimers();

@@ -49,6 +49,10 @@ public sealed class EfImportStore(AppDbContext db) : IImportStore, IAccountRepos
             .ToHashSet();
     }
 
+    public async Task<IReadOnlySet<string>> FindExistingIdsAsync(string source, IReadOnlyCollection<string> externalIds, CancellationToken cancellationToken) =>
+        await db.RawRecords.AsNoTracking().Where(r => r.Source == source && r.ExternalId != null && externalIds.Contains(r.ExternalId))
+            .Select(r => r.ExternalId!).ToHashSetAsync(cancellationToken);
+
     public async Task<IReadOnlyList<(DateTimeOffset TimestampUtc, string Fingerprint)>> FindOtherSourceFingerprintsAsync(
         Guid accountId, string excludeSource, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {

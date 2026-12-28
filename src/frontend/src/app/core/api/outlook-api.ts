@@ -15,7 +15,7 @@ export interface AssetDip { months: number; half: number; quarter: number; tenth
 /** `growth`: angenommener Anstieg im Jahr; `swing`, `usualSwing`: Schwankung zuletzt und üblich; `pull`: Wirkung des Abstands zum 200-Week MA auf ein Jahr. */
 export interface AssetForecast { day: string; growth: number; swing: number | null; usualSwing: number | null; pull: { distance: number; shift: number } | null; horizons: AssetHorizon[]; dips: AssetDip[] }
 
-export interface OutlookAsset { id: string; name: string; group: string; monthly: boolean; day: string; year: OutlookRange | null }
+export interface OutlookAsset { id: string; name: string; note: string; group: string; monthly: boolean; day: string; year: OutlookRange | null }
 export interface OutlookBoard { class: string; currency: string; assets: OutlookAsset[]; missing: string[] }
 /** `unit` ist `null`, wenn der Kurs nur ein Index ist (heute 100); `days` zählt ab `start`. */
 export interface AssetOutlookView {

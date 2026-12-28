@@ -3,7 +3,8 @@ using KryptoSteuer.Application.Bitcoin;
 
 namespace KryptoSteuer.Application.Assets;
 
-public sealed record OutlookMarket(string Id, IReadOnlyList<SeriesPoint> Points);
+/// <param name="Extra">Bekommt eine Prognose und ein eigenes Zeugnis, prägt aber weder Verteilung noch Anstieg der Gruppe.</param>
+public sealed record OutlookMarket(string Id, IReadOnlyList<SeriesPoint> Points, bool Extra = false);
 
 /// <param name="Trend">Die Mitte steigt so, wie alle Märkte zusammen bisher stiegen; sonst bleibt sie beim heutigen Kurs.</param>
 /// <param name="Pull">Weit über oder unter dem Schnitt von 200 Wochen zieht es den Kurs zurück, so stark wie bisher gemessen.</param>
@@ -116,7 +117,7 @@ public static class AssetOutlook
             foreach (var months in Horizons)
             {
                 var (now, cases) = results[months];
-                var record = RecordOf(k, months, cases);
+                var record = RecordOf(k, months, cases, c => !grid.Markets[c.Market].Extra);
                 var state = record is not { Periods: >= MinPeriods } ? HorizonState.Thin : record.Inside is >= LeastInside and <= MostInside && record.InsideAll is >= LeastInside and <= MostInside ? HorizonState.Shown : HorizonState.Unsure;
                 var range = state == HorizonState.Shown ? now?.RangeOf(k) : null;
                 horizons.Add(new(months, range is null && state == HorizonState.Shown ? HorizonState.Thin : state, range, record));
@@ -151,14 +152,14 @@ public static class AssetOutlook
         return [.. found];
     }
 
-    private static HorizonRecord? RecordOf(int market, int months, OutlookCase[] all)
+    private static HorizonRecord? RecordOf(int market, int months, OutlookCase[] all, Func<OutlookCase, bool> counts)
     {
         OutlookCase[] own = [.. all.Where(c => c.Market == market)];
         if (own.Length == 0) return null;
         static double Inside(OutlookCase[] cases) => cases.Count(c => c.Actual >= c.Low && c.Actual <= c.High) / (double)cases.Length;
         double Middle(Func<OutlookCase, double> value) => Math.Round(Quantile([.. own.Select(value).Order()], 0.5), 4);
         return new(
-            Math.Round(Inside(own), 3), Math.Round(Inside(all), 3), (own[^1].Month - own[0].Month) / months + 1, own[0].Month / 12,
+            Math.Round(Inside(own), 3), Math.Round(Inside([.. all.Where(counts)]), 3), (own[^1].Month - own[0].Month) / months + 1, own[0].Month / 12,
             Middle(c => Math.Abs(Math.Exp(c.Actual - c.Mid) - 1)), Middle(c => Math.Abs(Math.Exp(c.Actual - c.Plain) - 1)), Middle(c => Math.Exp(c.High - c.Low) - 1));
     }
 
@@ -182,7 +183,8 @@ public static class AssetOutlook
     private static AssetDip? DipOf(Grid grid, int market, int months, DipCase[] cases)
     {
         if (cases.Length == 0 || !cases.Any(c => c.Market == market) || grid.LowsAt(grid.Last, months) is not { } lows || grid.Markets[market].Spread(grid.Last, months) is not { } spread) return null;
-        double Share(Func<DipCase, bool> hit) => Math.Round(cases.Count(hit) / (double)cases.Length, 3);
+        DipCase[] counted = [.. cases.Where(c => !grid.Markets[c.Market].Extra)];
+        double Share(Func<DipCase, bool> hit) => Math.Round(counted.Count(hit) / (double)counted.Length, 3);
         return new(months, Change(lows.Half * spread), Change(lows.Quarter * spread), Change(lows.Tenth * spread), Share(c => c.Half), Share(c => c.Quarter), Share(c => c.Tenth));
     }
 
@@ -236,7 +238,7 @@ public static class AssetOutlook
         public double GrowthAt(int t)
         {
             if (!Rules.Trend) return 0;
-            double[] known = [.. Markets.Where(m => m.MonthsAt(t) >= GrowthMonths).Select(m => m.GrowthAt(t))];
+            double[] known = [.. Markets.Where(m => !m.Extra && m.MonthsAt(t) >= GrowthMonths).Select(m => m.GrowthAt(t))];
             return known.Length == 0 ? 0 : known.Average();
         }
 
@@ -247,7 +249,7 @@ public static class AssetOutlook
             if (until < MinMonths) return null;
             var growth = GrowthAt(t);
             var (scores, stretches) = (new List<double>(), new List<double?>());
-            foreach (var m in Markets)
+            foreach (var m in Markets.Where(m => !m.Extra))
                 for (var o = 0; o <= until; o++)
                     if (m.Outcome(o, months) is { } y && m.Spread(o, months) is { } spread)
                     {
@@ -277,7 +279,7 @@ public static class AssetOutlook
         public double[] Lows(int t, int months)
         {
             var until = Math.Min(t, Complete) - months;
-            return until < MinMonths ? [] : [.. Markets.SelectMany(m => Enumerable.Range(0, until + 1).Select(o => m.Lowest(o, months) / m.Spread(o, months))).OfType<double>().Order()];
+            return until < MinMonths ? [] : [.. Markets.Where(m => !m.Extra).SelectMany(m => Enumerable.Range(0, until + 1).Select(o => m.Lowest(o, months) / m.Spread(o, months))).OfType<double>().Order()];
         }
     }
 
@@ -302,7 +304,7 @@ public static class AssetOutlook
                 return Math.Sqrt(Math.Max(0, (squares[i] - squares[i - count]) / count - mean * mean) * (monthly ? 12 : DaysPerYear));
             }
 
-            (Id, Day) = (market.Id, points[^1].Day);
+            (Id, Day, Extra) = (market.Id, points[^1].Day, market.Extra);
             (_close, _low, _fast, _slow, _mark) = (new double?[last + 1], new double?[last + 1], new double?[last + 1], new double?[last + 1], new double?[last + 1]);
             _first = Grid.Month(points[0].Day) - first;
             for (var i = 0; i < points.Length; i++)
@@ -321,6 +323,7 @@ public static class AssetOutlook
 
         public string Id { get; }
         public DateOnly Day { get; }
+        public bool Extra { get; }
         public double? FastAt(int t) => _fast[t];
         public double? SlowAt(int t) => _slow[t];
 

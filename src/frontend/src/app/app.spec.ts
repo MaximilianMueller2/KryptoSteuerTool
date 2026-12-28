@@ -63,7 +63,7 @@ describe('App', () => {
     await router.navigateByUrl('/markt/aktien/lage');
     fixture.detectChanges();
     expect(links('.tabs a')).toEqual(['/markt/aktien/lage', '/markt/aktien/indikatoren', '/markt/aktien/prognose', '/markt/aktien/check']);
-    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="purpose"]')?.textContent).toContain('24 Aktienmärkte');
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="purpose"]')?.textContent).toContain('42 Aktienmärkte');
   });
 
   it('beginnt eine andere Seite oben und lässt beim Wechsel der Ansicht die Stelle stehen', async () => {

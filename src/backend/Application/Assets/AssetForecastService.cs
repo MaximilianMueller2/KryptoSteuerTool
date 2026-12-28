@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace KryptoSteuer.Application.Assets;
 
 /// <param name="Year">Prognose für ein Jahr; <c>null</c>, solange sie nicht verlässlich ist.</param>
-public sealed record OutlookAsset(string Id, string Name, string Group, bool Monthly, DateOnly Day, OutlookRange? Year);
+public sealed record OutlookAsset(string Id, string Name, string Note, string Group, bool Monthly, DateOnly Day, OutlookRange? Year);
 
 /// <param name="Missing">Namen der Werte, zu denen noch Kurse fehlen.</param>
 public sealed record OutlookBoard(AssetClass Class, string Currency, IReadOnlyList<OutlookAsset> Assets, IReadOnlyList<string> Missing);
@@ -64,11 +64,11 @@ public sealed class AssetForecastService(IServiceScopeFactory scopes, AssetForec
     {
         // Tageskurse und Monatsmittel schwanken verschieden und werden deshalb nie gemeinsam gerechnet.
         var forecasts = assets.GroupBy(a => a.Monthly)
-            .SelectMany(g => AssetOutlook.Calculate([.. g.Select(a => new OutlookMarket(a.Id, series[a.Id]))], kind == AssetClass.Stocks ? OutlookRules.Stocks : g.Key ? OutlookRules.MonthlyCommodities : OutlookRules.Commodities)).ToDictionary(f => f.Key, f => f.Value);
+            .SelectMany(g => AssetOutlook.Calculate([.. g.Select(a => new OutlookMarket(a.Id, series[a.Id], a.Extra))], kind == AssetClass.Stocks ? OutlookRules.Stocks : g.Key ? OutlookRules.MonthlyCommodities : OutlookRules.Commodities)).ToDictionary(f => f.Key, f => f.Value);
         Asset[] known = [.. assets.Where(a => forecasts.ContainsKey(a.Id))];
         return new(
             stamp, now,
-            new(kind, currency, [.. known.Select(a => new OutlookAsset(a.Id, a.Name, a.Group, a.Monthly, forecasts[a.Id].Day, forecasts[a.Id].Horizons.First(h => h.Months == 12).Range))], [.. assets.Except(known).Select(a => a.Name)]),
+            new(kind, currency, [.. known.Select(a => new OutlookAsset(a.Id, a.Name, a.Note, a.Group, a.Monthly, forecasts[a.Id].Day, forecasts[a.Id].Horizons.First(h => h.Months == 12).Range))], [.. assets.Except(known).Select(a => a.Name)]),
             known.ToDictionary(a => a.Id, a => ViewOf(a, [.. series[a.Id].Where(p => p.Value > 0)], currency, forecasts[a.Id])));
     }
 

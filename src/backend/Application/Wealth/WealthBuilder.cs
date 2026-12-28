@@ -20,6 +20,7 @@ public static class WealthBuilder
     {
         var positions = new List<WealthPosition>();
         positions.AddRange(LivePositions(input));
+        positions.AddRange(OpenFutures(input));
         positions.AddRange(LedgerCrypto(input));
         positions.AddRange(Securities(input));
         // Nennt die Bank das Guthaben selbst, ersetzt es den von Hand eingetragenen Betrag desselben Kontos; beides zusammen zählte doppelt.
@@ -53,6 +54,15 @@ public static class WealthBuilder
             }
         }
     }
+
+    /// <summary>Was offene Futures gerade wert sind; ein Verlust mindert das Vermögen, auch wenn die Börse ihn noch nicht gebucht hat.</summary>
+    private static IEnumerable<WealthPosition> OpenFutures(WealthInput input) =>
+        from account in input.Accounts
+        from result in input.OpenResults.GetValueOrDefault(account.Id) ?? new Dictionary<string, decimal>()
+        where result.Value != 0
+        let price = input.LivePrice(result.Key)
+        select new WealthPosition(WealthClass.Crypto, "Offene Futures", null, account.Id, account.Name, result.Value, price, price * result.Value, null, null,
+            WealthBasis.OpenFutures, Coin: result.Key.ToUpperInvariant(), CoinPerUnit: 1m);
 
     private static IEnumerable<WealthPosition> LedgerCrypto(WealthInput input)
     {
