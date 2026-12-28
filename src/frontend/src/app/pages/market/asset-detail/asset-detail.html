@@ -1,0 +1,31 @@
+<section class="panel" id="wert" data-testid="asset-detail">
+  <div class="top">
+    <div>
+      <h2>{{ asset().name }}</h2>
+      <p class="muted small">{{ asset().note }}</p>
+    </div>
+    <div class="now">
+      @if (price(); as p) { <strong class="price" data-testid="asset-price">{{ p }}</strong> }
+      @if (live(); as l) {
+        <span class="small day">@if (day(); as d) { <b [class]="d.css">{{ d.text }}</b>&ngsp;<span class="muted" i18n="@@coin.day">in 24 Std.</span> }<ks-live-badge [atUtc]="l.atUtc" [freshMs]="60000" /></span>
+        @if (!l.regular) { <span class="muted small" data-testid="asset-closed" i18n="@@asset.closed">Die Börse hat zu. Das ist der Kurs eines Terminkontrakts.</span> }
+      } @else { <span class="muted small" data-testid="asset-stand">{{ stand() }}</span> }
+    </div>
+  </div>
+  <div class="facts">
+    @for (f of facts(); track f.name) { <span><span class="muted small">{{ f.name }}</span><strong [class]="f.css">{{ f.text }}</strong></span> }
+    <span class="trend"><span class="muted small">{{ trend() }}</span><ks-tone-scale [position]="asset().scale.position" [label]="asset().name + ' ' + trend()" /></span>
+  </div>
+  @switch (state()) {
+    @case ('loading') { <p class="muted wait" role="status" i18n="@@asset.loading">Verlauf wird geladen …</p> }
+    @case ('failed') { <p class="muted wait" role="status" data-testid="asset-failed" i18n="@@asset.failed">Der Verlauf ist gerade nicht erreichbar.</p> }
+    @default {
+      @if (chart(); as c) {
+        @if (c.lines.length) {
+          <ks-time-chart [label]="'Verlauf ' + asset().name" [lines]="c.lines" [start]="c.start" [first]="c.first" [days]="365" [guides]="guides" [height]="280" [format]="format()" />
+          <p class="muted small" i18n="@@asset.help">Jede Linie stand vor einem Jahr bei 100. 120 heißt: 20 % gestiegen.</p>
+        } @else { <p class="muted wait" i18n="@@asset.empty">Zu diesem Wert gibt es noch keinen Verlauf.</p> }
+      }
+    }
+  }
+</section>

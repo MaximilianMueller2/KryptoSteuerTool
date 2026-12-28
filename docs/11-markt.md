@@ -1,13 +1,15 @@
-# 11 – Marktlage (Bereich „Markt“, Reiter „Marktlage“)
+# 11 – Marktlage (Bereich „Markt“: Krypto, Aktien, Rohstoffe)
 
-Fünf Märkte auf einen Blick: Bitcoin, OG-Coins, Altcoins, Aktien und Rohstoffe. Zu Bitcoin kommt, was von außen wirkt: große Anleger, Bewertung, Stimmung, Geldpolitik, US-Wirtschaft, Aktienmarkt und Altcoins.
+Krypto, Aktien und Rohstoffe, klar getrennt und jeweils mit eigener Marktlage. Zu Bitcoin kommt, was von außen wirkt: große Anleger, Bewertung, Stimmung, Geldpolitik, US-Wirtschaft, Aktienmarkt und Altcoins.
 **Nichts davon geht in die Steuer ein**, und nichts ist eine Anlageempfehlung.
 
 ## Aufbau
 
-- **Alle Märkte** (`/markt`, `market-overview`): wo die Lage gut und wo sie schlecht ist, eine Karte je Markt mit Verlauf, Skala und Veränderung, ein Vergleich über 30 Tage, 90 Tage oder ein Jahr.
-- **Je Markt** (`/markt/og-coins`, `/markt/altcoins`, `/markt/aktien`, `/markt/rohstoffe`, `world-page`): Barometer, was hilft und bremst, die Bestandteile mit Trend, das Umfeld und der Verlauf im Vergleich. Coins führen zum Coin-Check.
-- **Bitcoin** (`/markt/bitcoin`, `market-page`): ausführlicher, weil es hier die meisten Daten gibt.
+- **Alle Märkte** (`/markt`, `market-overview`): je Anlageklasse eine Kachel (`class-card`) mit Lage, Verlauf und ihren Seiten als Knöpfe, darunter ein Vergleich über 30 Tage, 90 Tage oder ein Jahr in Euro. Die Lage einer Klasse ist das Mittel ihrer Märkte (`classScore`).
+- **Krypto** (`/markt/krypto/lage`, `…/lage/og-coins`, `…/lage/altcoins`): Bitcoin (`market-page`) ausführlicher, weil es hier die meisten Daten gibt; OG-Coins und Altcoins (`world-page`) mit Barometer, einzelnen Coins und Umfeld. Coins führen zum Coin-Check.
+- **Aktien und Rohstoffe** (`/markt/aktien/lage`, `/markt/rohstoffe/lage`, `asset-page`): Barometer, Landkarte, Verlauf des gewählten Werts (`?wert=`), Umfeld und Rangliste. Siehe „Aktienmärkte und Rohstoffe“.
+- Alte Adressen (`/markt/bitcoin`, `/markt/og-coins`, `/markt/aktien`, `/markt/indikatoren`, `/markt/prognose`, `/coins` …) leiten weiter und behalten ihre Angaben.
+- **Reihenfolge zum Weiterlesen:** Marktlage, Indikatoren, Kursprognose, Coin-Check; bei Aktien und Rohstoffen kommen Indikatoren und Kursprognose noch ([17](17-markt-konzept.md)).
 - `GET /api/market/worlds` liefert nur die Lage je Markt ohne Reihen, für die Startseite.
 
 ### Bitcoin
@@ -35,7 +37,10 @@ Fünf Märkte auf einen Blick: Bitcoin, OG-Coins, Altcoins, Aktien und Rohstoffe
 | Bitcoin-Adressen nach Bestand (Anzahl und Bitcoin je Größenklasse) seit 18.07.2010 | Bitview, `bitview.space` (CC BY 4.0, Quellenangabe am Schaubild) | 3 Stunden | `Market:BitviewUrl` |
 | Marktwert und Kurs von rund 190 Coins seit 01.07.2019, daraus Dominanz und die Körbe OG-Coins und Altcoins | Coin Metrics Community | 6 Stunden | `Market:CoinMetricsUrl` |
 | Kurse der 24 einzeln gezeigten Coins | Coin Metrics Community | 6 Stunden | `Market:CoinMetricsUrl` |
-| Fonds für Aktien (IVV, IEV, EWG, EEM) und Rohstoffe (IAU, SLV, GSG) | Fondsdatei von iShares | 6 Stunden | `Market:IsharesUrl` |
+| 23 Fonds auf Aktienmärkte (IVV, IWM, EWC, IEV, EWG und weitere, samt Ausschüttungen) und drei auf Rohstoffe (IAU, SLV, GSG) | Fondsdatei von iShares | 6 Stunden | `Market:IsharesUrl` |
+| Tagesschluss von Platin und Palladium, laufende Kurse von Indizes und Rohstoffen | Terminkontrakte bei OKX, `www.okx.com` | 6 Stunden; laufend höchstens alle 15 Sekunden | `Market:OkxUrl` |
+| Preise von Erdgas (täglich), Kupfer, Aluminium, Weizen, Mais, Soja, Kaffee, Kakao, Zucker (Monatsmittel des IWF) | FRED | 12 Stunden | `Bitcoin:FredUrl`, `Bitcoin:FredApiUrl` |
+| Wechselkurs Dollar je Euro seit 1999 | Europäische Zentralbank | 6 Stunden | wie bei der Steuer |
 | Bitcoin-Fonds IBIT, MSCI World (URTH), US-Technologie (IYW) | Fondsdatei von iShares, `www.ishares.com` | 6 Stunden | `Market:IsharesUrl` |
 | Unternehmen mit Bitcoin | CoinGecko, `api.coingecko.com` | 6 Stunden | `Market:CoinGeckoUrl` |
 | Schlagzeilen | GDELT, `api.gdeltproject.org` | 1 Stunde | `Market:GdeltUrl` |
@@ -54,6 +59,24 @@ Fünf Märkte auf einen Blick: Bitcoin, OG-Coins, Altcoins, Aktien und Rohstoffe
 - **Öffentliches Interesse:** Beiträge und Suchanfragen in sozialen Netzwerken mit langer Vergangenheit gibt es nicht kostenlos und amtlich (Google Trends hat keine offene Schnittstelle, X und Telegram liefern nur Aktuelles). Die Aufrufe bei
   Wikipedia sind der beste freie Ersatz. Wikimedia sperrt viele schnelle Anfragen, deshalb wird nur ein Artikel geladen.
 - **GDELT** erlaubt eine Anfrage je fünf Sekunden und Internetanschluss und antwortet zeitweise gar nicht. Dann fehlen die Schlagzeilen; der Rest der Seite ist davon unberührt.
+
+## Aktienmärkte und Rohstoffe (`Application/Assets`, `asset-page`)
+
+- **Welche:** `AssetCatalog` nennt 24 Aktienmärkte in vier Regionen und 14 Rohstoffe in vier Gruppen, dazu MSCI World und den Korb S&P GSCI für den ganzen Markt.
+- **In Euro** mit den Referenzkursen der EZB. Fehlen sie, stehen alle Zahlen in US-Dollar, und die Seite sagt das; gemischt wird nie.
+- **Mit Ausschüttungen (`FundReturns`):** Am Tag einer Ausschüttung fällt der Fondspreis um den ausgezahlten Betrag. Ohne Korrektur sah das wie ein Verlust aus: Taiwan stand am 28.12.2026 bei −11,7 % in 30 Tagen, richtig sind −2,4 %. Der Nasdaq 100 kommt als Kursindex von FRED und enthält keine Dividenden.
+- **Trend:** Abstand zum 200-Tage-Schnitt, bei Monatswerten zum Schnitt von zehn Monaten. „Vom Jahreshoch“ steht erst da, wenn es ein ganzes Jahr Geschichte gibt.
+- **Lage:** Der ganze Markt und das Mittel der Gruppen zählen gleich viel, jede Gruppe gleich viel; dazu das Umfeld zur Hälfte. So überstimmen neun Märkte Europas nicht die USA.
+- **Landkarte (`asset-map`):** gleich große Kacheln, weil geprüfte Gewichte je Land noch fehlen. Farbe nach Entwicklung, volle Farbe ab 8 % (30 Tage), 15 % (90 Tage) oder 30 % (ein Jahr); die Zahl trägt immer ihr Vorzeichen.
+- **Monatswerte:** Industriemetalle und Landwirtschaft gibt es frei nur als Monatsmittel. Die Kachel sagt, bis zu welchem Monat die Änderung reicht.
+- **Was fehlt, steht da:** Die Seite nennt Werte ohne Kurse (`missing`), statt sie wegzulassen.
+- **Laufende Kurse (`AssetLivePrices`, `GET /api/market/live`):** Terminkontrakte bei OKX, umgerechnet mit dem laufenden Euro-Kurs. Nur zur Anzeige; Lage, Trend und Verlauf nutzen den Tagesschluss. Außerhalb der Börsenzeiten steht dabei, dass die Börse zu hat.
+  Die Kürzel sind eine geprüfte Liste und werden nie erraten („CL“ ist dort Öl, nicht Colgate).
+- **Bedingungen von OKX** ([Abschnitt 9.4](https://www.okx.com/en-eu/help/okx-api-agreement), gelesen am 28.12.2026, Fassung vom 28.07.2026): private, nicht gewerbliche Nutzung, keine Weitergabe, nur so oft wie nötig. Deshalb höchstens alle 15 Sekunden und nur bei offener Seite. Die Bedingungen von Bitget ließen sich nicht lesen; Kurse für Aktien und Rohstoffe holt die App dort deshalb nicht.
+- **Verlauf:** `GET /api/market/assets/{id}/history` liefert Wert und ganzen Markt in Euro.
+- Nichts davon geht an die KI.
+
+Geprüft mit echten Kursen am 28.12.2026. FRED antwortete der App dabei nicht; die Reihen (Öl, Gas, Metalle, Ernten, Nasdaq 100, Zinsen) wurden von Hand geladen und eingespielt.
 
 ## Beiträge von Telegram (`TelegramSource`, `/api/social`)
 

@@ -24,15 +24,30 @@ export interface HolderClass { from: number; to: number | null; addresses: numbe
 
 export type WorldId = 'bitcoin' | 'og' | 'alts' | 'stocks' | 'commodities';
 
-/** Kurs mit Trend. `month`, `quarter`, `year` und `average` (Abstand zum 200-Tage-Schnitt) in Prozent; `spark`: ein Wert je Woche des letzten Jahres. */
+export interface AssetChange { month: number | null; quarter: number | null; year: number | null }
+
+/**
+ * Kurs mit Trend. `month`, `quarter`, `year` und `average` (Abstand zum 200-Tage-Schnitt) in Prozent; `spark`: ein Wert je Woche des letzten Jahres.
+ * `monthly`: Es gibt nur einen Wert je Monat. `price` je `unit` in `currency`, `null`, wenn nur die Veränderung etwas aussagt. `high`: Abstand zum Hoch des letzten Jahres.
+ * `euro`: Veränderung in Euro, damit sich Coins mit dem Rest vergleichen lassen; `null` ohne Wechselkurse.
+ */
 export interface MarketAsset {
   id: string; name: string; note: string; symbol: string | null; series: string | null; day: string;
   month: number | null; quarter: number | null; year: number | null; average: number; tone: -1 | 0 | 1; scale: SignalScale; spark: number[];
+  group: string | null; monthly: boolean; currency: string; price: number | null; unit: string | null; high: number | null; euro: AssetChange | null;
 }
 
-/** Ein Markt der Übersicht. `score` von -1 bis 1, `null` ohne Kurse; `signals` wirken von außen auf ihn. */
-export interface MarketWorld { id: WorldId; score: number | null; index: MarketAsset | null; assets: MarketAsset[]; signals: MarketSignal[] }
+/** Ein Markt der Übersicht. `score` von -1 bis 1, `null` ohne Kurse; `signals` wirken von außen auf ihn; `missing` nennt Bestandteile, zu denen gerade Kurse fehlen. */
+export interface MarketWorld { id: WorldId; score: number | null; index: MarketAsset | null; assets: MarketAsset[]; signals: MarketSignal[]; missing: string[] }
 export interface WorldsView { worlds: MarketWorld[]; refreshing: boolean }
+
+/** Laufender Kurs eines Aktienmarkts oder Rohstoffs über einen Terminkontrakt. `regular`: Die Börse dazu hat gerade geöffnet. */
+export interface LiveAsset { id: string; price: number | null; unit: string | null; change24h: number | null; regular: boolean; atUtc: string }
+export interface LiveAssets { atUtc: string | null; assets: LiveAsset[] }
+
+/** Verlauf eines Werts seit `start`, zum Vergleich der ganze Markt. */
+export interface AssetHistory { start: string; currency: string; monthly: boolean; asset: AssetLine; compare: AssetLine | null }
+export interface AssetLine { id: string; name: string; values: SeriesView }
 
 export interface MarketView {
   start: string;
@@ -70,6 +85,15 @@ export class MarketApi {
   /** Monatsrenditen; fehlende Reihen lädt der Server im Hintergrund nach. */
   returns(): Observable<ReturnsView> {
     return this.http.get<ReturnsView>('/api/market/returns');
+  }
+
+  /** Laufende Kurse von Aktienmärkten und Rohstoffen. */
+  live(): Observable<LiveAssets> {
+    return this.http.get<LiveAssets>('/api/market/live');
+  }
+
+  history(id: string): Observable<AssetHistory> {
+    return this.http.get<AssetHistory>(`/api/market/assets/${encodeURIComponent(id)}/history`);
   }
 
   /** Stößt fällige Abrufe an und liefert sofort den bisherigen Stand. */

@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml;
 using KryptoSteuer.Api.Bitcoin;
+using KryptoSteuer.Application.Assets;
 using KryptoSteuer.Application.Bitcoin;
 using KryptoSteuer.Application.Market;
 
@@ -248,12 +249,12 @@ public sealed class CoinMetricsCoins(HttpClient http) : IMarketSource
 }
 
 /// <summary>Fondsdaten von iShares (BlackRock): Wert je Anteil und umlaufende Anteile je Tag, beim Bitcoin-Fonds auch der aktuelle Bestand in BTC. Amtliche Excel-Datei der Fondsseite.</summary>
-public sealed class IsharesFund(HttpClient http, string id, int portfolio, string page, string navSeries, string? sharesSeries = null, string? bitcoinSeries = null) : IMarketSource
+public sealed class IsharesFund(HttpClient http, string id, int portfolio, string page, string? navSeries, string? sharesSeries = null, string? bitcoinSeries = null, string? totalSeries = null) : IMarketSource
 {
     public string Id => id;
     public string Provider => "iShares (BlackRock)";
     public string Website => page;
-    public IReadOnlyList<string> Series => [.. new[] { navSeries, sharesSeries, bitcoinSeries }.OfType<string>()];
+    public IReadOnlyList<string> Series => [.. new[] { navSeries, sharesSeries, bitcoinSeries, totalSeries }.OfType<string>()];
     public TimeSpan MaxAge => TimeSpan.FromHours(6);
 
     public async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken)
@@ -268,10 +269,14 @@ public sealed class IsharesFund(HttpClient http, string id, int portfolio, strin
     {
         var rows = sheets["Historical"];
         int Column(string name) => Array.IndexOf(rows[0], name) is >= 0 and var i ? i : throw new FormatException($"Spalte „{name}“ fehlt in der iShares-Datei.");
-        int day = Column("As Of"), nav = Column("NAV per Share"), shares = Column("Shares Outstanding");
+        int day = Column("As Of"), nav = Column("NAV per Share"), shares = Column("Shares Outstanding"), paid = Column("Ex-Dividends");
         IReadOnlyList<SeriesPoint> Read(int column) => [.. rows.Skip(1).Where(r => r.Length > column && IsharesWorkbook.Number(r[column]) is not null)
             .Select(r => new SeriesPoint(IsharesWorkbook.Day(r[day]), IsharesWorkbook.Number(r[column])!.Value)).Where(p => p.Day >= from).OrderBy(p => p.Day)];
-        var result = new Dictionary<string, IReadOnlyList<SeriesPoint>> { [navSeries] = Read(nav) };
+        var result = new Dictionary<string, IReadOnlyList<SeriesPoint>>();
+        if (navSeries is not null) result[navSeries] = Read(nav);
+        if (totalSeries is not null)
+            result[totalSeries] = [.. FundReturns.Total(rows.Skip(1).Where(r => r.Length > nav && IsharesWorkbook.Number(r[nav]) is > 0)
+                .Select(r => new FundDay(IsharesWorkbook.Day(r[day]), IsharesWorkbook.Number(r[nav])!.Value, r.Length > paid ? IsharesWorkbook.Number(r[paid]) ?? 0 : 0))).Where(p => p.Day >= from)];
         if (sharesSeries is not null) result[sharesSeries] = Read(shares);
         if (bitcoinSeries is not null)
         {
@@ -389,6 +394,7 @@ public static class MarketSourceExtensions
         ("market-ishares", "IsharesUrl", "https://www.ishares.com", 60),
         ("market-coingecko", "CoinGeckoUrl", "https://api.coingecko.com", 20),
         ("market-wikimedia", "WikimediaUrl", "https://wikimedia.org", 30),
+        (AssetLivePrices.ClientName, "OkxUrl", "https://www.okx.com", 15),
         ("market-gdelt", "GdeltUrl", "https://api.gdeltproject.org", 60),
     ];
 
@@ -396,15 +402,20 @@ public static class MarketSourceExtensions
     [
         ("fred-quarterly", ["A191RL1Q225SBEA", "GFDEGDQ188S"], true),
         ("fred-monthly", ["CPIAUCSL", "UNRATE", "RECPROUSM156N", "USALOLITOAASTSAM", "USREC", "M2SL"], true),
-        ("fred-daily", ["T10Y2Y", "DGS10", "DFII10", "WALCL", "WTREGEN", "RRPONTSYD", "DTWEXBGS", "VIXCLS", "NASDAQ100", "DCOILBRENTEU"], false),
+        ("fred-daily", ["T10Y2Y", "DGS10", "DFII10", "WALCL", "WTREGEN", "RRPONTSYD", "DTWEXBGS", "VIXCLS", "NASDAQ100", "DCOILBRENTEU", "DHHNGSP"], false),
+        // Weltmarktpreise des Internationalen Währungsfonds, eigenes Bündel, damit eine Störung die übrigen Monatswerte nicht aufhält.
+        ("fred-commodities", AssetCatalog.Commodities.Where(a => a.Monthly).Select(a => a.Series["fred-".Length..]).ToArray(), true),
     ];
 
-    /// <summary>Fonds, die für einen ganzen Markt oder Rohstoff stehen.</summary>
-    private static readonly (string Id, int Portfolio, string Series)[] Funds =
+    /// <summary>Fonds, die für einen Aktienmarkt stehen; die Nummer ist die des Fonds bei iShares.</summary>
+    private static readonly (string Id, int Portfolio)[] Countries =
     [
-        ("iev", 239736, MarketIds.EuropeEtf), ("ewg", 239650, MarketIds.GermanyEtf), ("eem", 239637, MarketIds.EmergingEtf), ("iau", 239561, MarketIds.GoldTrust), ("slv", 239855, MarketIds.SilverTrust),
-        ("gsg", 239757, MarketIds.GoodsTrust),
+        ("iev", 239736), ("ewg", 239650), ("eem", 239637), ("iwm", 239710), ("ewc", 239615), ("ewq", 239648), ("ewu", 239690), ("ewl", 239685), ("ewn", 239671), ("ewi", 239664), ("ewp", 239683), ("ewd", 239684),
+        ("ewj", 239665), ("mchi", 239619), ("inda", 239659), ("ewt", 239686), ("ewy", 239681), ("ewh", 239657), ("ewa", 239607), ("ewz", 239612), ("eww", 239670), ("eza", 239680),
     ];
+
+    /// <summary>Fonds auf Rohstoffe.</summary>
+    private static readonly (string Id, int Portfolio, string Series)[] Trusts = [("iau", 239561, MarketIds.GoldTrust), ("slv", 239855, MarketIds.SilverTrust), ("gsg", 239757, MarketIds.GoodsTrust)];
 
     public static IEnumerable<string> ClientNames => Hosts.Select(h => h.Name);
 
@@ -429,12 +440,18 @@ public static class MarketSourceExtensions
         services.AddScoped<IMarketSource>(sp => new CoinMetricsRotation(Client(sp, "market-coinmetrics")));
         services.AddScoped<IMarketSource>(sp => new WikipediaAttention(Client(sp, "market-wikimedia"), sp.GetRequiredService<TimeProvider>()));
         services.AddScoped<IMarketSource>(sp => new CoinMetricsAltcoins(Client(sp, "market-coinmetrics")));
-        services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), "ibit", 333011, "https://www.ishares.com/us/products/333011/", MarketIds.IbitNav, MarketIds.IbitShares, MarketIds.IbitBitcoin));
-        services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), "urth", 239696, "https://www.ishares.com/us/products/239696/", MarketIds.WorldEtf));
-        services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), "iyw", 239522, "https://www.ishares.com/us/products/239522/", MarketIds.TechEtf));
-        services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), "ivv", 239726, "https://www.ishares.com/us/products/239726/", MarketIds.LargeCapEtf));
-        foreach (var (id, portfolio, series) in Funds)
-            services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), id, portfolio, $"https://www.ishares.com/us/products/{portfolio}/", series));
+        void Fund(string id, int portfolio, string? nav, string? shares = null, string? bitcoin = null, string? total = null) =>
+            services.AddScoped<IMarketSource>(sp => new IsharesFund(Client(sp, "market-ishares"), id, portfolio, $"https://www.ishares.com/us/products/{portfolio}/", nav, shares, bitcoin, total));
+        Fund("ibit", 333011, MarketIds.IbitNav, MarketIds.IbitShares, MarketIds.IbitBitcoin);
+        Fund("urth", 239696, MarketIds.WorldEtf, total: MarketIds.Fund("urth"));
+        Fund("iyw", 239522, MarketIds.TechEtf);
+        Fund("ivv", 239726, MarketIds.LargeCapEtf, total: MarketIds.Fund("ivv"));
+        foreach (var (id, portfolio) in Countries) Fund(id, portfolio, null, total: MarketIds.Fund(id));
+        foreach (var (id, portfolio, series) in Trusts) Fund(id, portfolio, series);
+        services.AddScoped<IMarketSource>(sp => new EcbDollar(sp.GetRequiredService<KryptoSteuer.Application.Prices.IEcbRateSource>()));
+        services.AddScoped<IMarketSource>(sp => new OkxContracts(Client(sp, AssetLivePrices.ClientName)));
+        services.AddSingleton<AssetLivePrices>();
+        services.AddScoped<AssetHistoryService>();
         services.AddScoped<IMarketSource>(sp => new CoinMetricsCoins(Client(sp, "market-coinmetrics")));
         services.AddScoped<IMarketSource>(sp => new FredNasdaqMonthly(sp.GetRequiredService<FredClient>()));
         services.AddScoped<ITreasurySource>(sp => new CoinGeckoTreasuries(Client(sp, "market-coingecko")));

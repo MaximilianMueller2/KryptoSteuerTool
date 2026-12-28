@@ -3,8 +3,6 @@ nav { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-b
 a { display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 999px; color: inherit; font: var(--mat-sys-label-large); text-decoration: none; }
 a:hover { background: var(--mat-sys-surface-container-high); }
 .on { background: var(--mat-sys-secondary-container); border-color: transparent; color: var(--mat-sys-on-secondary-container); }
-.all { border-color: transparent; padding-left: 4px; color: var(--mat-sys-primary); }
-.all mat-icon { width: 18px; height: 18px; font-size: 18px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mat-sys-outline); }
 .dot.good { background: var(--ks-ok); }
 .dot.bad { background: var(--ks-low); }

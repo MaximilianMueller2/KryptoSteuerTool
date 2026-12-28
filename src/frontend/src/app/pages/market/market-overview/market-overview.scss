@@ -1,14 +1,4 @@
-.balance { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0 0 16px; padding: 0; font: var(--mat-sys-title-medium); }
-.balance li { display: flex; align-items: flex-start; gap: 6px; }
-.balance strong { white-space: nowrap; }
-.good { color: var(--ks-ok); }
-.neutral { color: var(--mat-sys-on-surface-variant); }
-.bad { color: var(--ks-low); }
-.cards { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin-bottom: 16px; }
-/* Oben Krypto, darunter die klassischen Märkte. */
-.cards > * { grid-column: span 2; }
-.cards > :nth-child(n + 4) { grid-column: span 3; }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
 summary { cursor: pointer; font: var(--mat-sys-title-medium); }
 details p { max-width: 75ch; }
-@media (max-width: 860px) { .cards { grid-template-columns: repeat(2, 1fr); } .cards > *, .cards > :nth-child(n + 4) { grid-column: span 1; } .cards > :first-child { grid-column: 1 / -1; } }
-@media (max-width: 560px) { .cards { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .cards { grid-template-columns: minmax(0, 1fr); } }

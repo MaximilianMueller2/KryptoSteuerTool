@@ -11,13 +11,25 @@ describe('Marktlage über alle Märkte', () => {
     return { http, fixture };
   }
 
-  it('sagt zuerst, was steigt und was fällt, und zeigt fünf Märkte', () => {
+  it('zeigt Krypto, Aktien und Rohstoffe mit ihrer Lage und ihren Seiten', () => {
     const { fixture } = open();
-    expect(text(fixture, 'balance')).toMatch(/Lage gut:.*Aktien.*Gemischt:.*Bitcoin.*Lage schlecht:.*OG-Coins, Rohstoffe/);
-    const cards = [...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid^="card-"]')];
-    expect(cards.map((c) => c.getAttribute('href'))).toEqual(['/markt/bitcoin', '/markt/og-coins', '/markt/altcoins', '/markt/aktien', '/markt/rohstoffe']);
-    expect(text(fixture, 'card-og')).toContain('−7,2 %');
-    expect(text(fixture, 'card-alts')).toContain('Dazu fehlen gerade Daten.');
+    const links = (id: string) => [...el(fixture, id)!.querySelectorAll('nav a')].map((a) => a.getAttribute('href'));
+    expect(text(fixture, 'class-card-crypto')).toMatch(/Krypto.*eher bearish.*Bitcoin.*−16,7 %.*OG-Coins.*−7,2 %/);
+    expect(links('class-card-crypto')).toEqual(['/markt/krypto/lage', '/markt/krypto/indikatoren', '/markt/krypto/prognose', '/markt/krypto/coins']);
+    expect(text(fixture, 'class-card-stocks')).toMatch(/bullish.*Aktien weltweit.*\+2,7 %.*Vorn: ?USA.*\+3,0 %.*Hinten: ?China.*−4,0 %/);
+    expect(links('class-card-stocks')).toEqual(['/markt/aktien/lage']);
+    expect(el(fixture, 'class-card-stocks')!.querySelector('li a')?.getAttribute('href')).toBe('/markt/aktien/lage?wert=us');
+  });
+
+  it('nennt Coins hier in Euro, wie im Vergleich darunter', () => {
+    const { fixture } = open({ worlds: worldsOf().map((w) => (w.id === 'bitcoin' ? { ...w, index: { ...w.index!, euro: { month: -15.5, quarter: -9, year: 1 } } } : w)) });
+    expect(text(fixture, 'class-card-crypto')).toMatch(/−15,5 %.*in Euro/);
+  });
+
+  it('sagt, wenn zu einer Klasse Daten fehlen', () => {
+    const { fixture } = open({ worlds: worldsOf().map((w) => (w.id === 'stocks' ? { ...w, score: null, index: null, assets: [] } : w)) });
+    expect(text(fixture, 'class-card-stocks')).toContain('Dazu fehlen gerade Daten.');
+    expect(text(fixture, 'class-card-commodities')).toContain('Rohstoffe gesamt');
   });
 
   it('vergleicht die Märkte über den gewählten Zeitraum', () => {
@@ -25,7 +37,7 @@ describe('Marktlage über alle Märkte', () => {
     const names = () => [...(fixture.nativeElement as HTMLElement).querySelectorAll('ks-market-bars .name')].map((n) => n.textContent);
     el(fixture, 'period-month')!.click();
     fixture.detectChanges();
-    expect(names()).toEqual(['Gold', 'Aktien weltweit', 'Rohstoffe gesamt', 'OG-Coins', 'Bitcoin']);
+    expect(names()).toEqual(['Gold', 'USA', 'Aktien weltweit', 'Rohstoffe gesamt', 'OG-Coins', 'Bitcoin']);
     expect(el(fixture, 'bar-gold')?.querySelector('.bar')?.classList).toContain('up');
     expect(el(fixture, 'bar-bitcoin')?.querySelector('.bar')?.classList).toContain('down');
   });
@@ -36,12 +48,12 @@ describe('Marktlage über alle Märkte', () => {
     const page = fixture.nativeElement as HTMLElement;
     expect(page.querySelector('ks-news-list a')?.getAttribute('rel')).toBe('noopener noreferrer');
     expect(page.querySelector('ks-social-feed')).not.toBeNull();
-    expect(page.querySelector('ks-world-card')).toBeNull();
+    expect(page.querySelector('ks-class-card')).toBeNull();
   });
 
   it('zeigt ohne jede Kursreihe keine leeren Karten', () => {
     const { fixture } = open({ signals: [], worlds: worldsOf().map((w) => ({ ...w, score: null, index: null, assets: [] })) });
-    expect((fixture.nativeElement as HTMLElement).querySelector('ks-world-card')).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('ks-class-card')).toBeNull();
     expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')?.textContent).toContain('noch keine Marktdaten');
   });
 });

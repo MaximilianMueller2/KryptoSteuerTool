@@ -8,13 +8,13 @@
     </div>
     <ul>
       @for (r of rows(); track r.id) {
-        <li><a [routerLink]="r.path" [title]="r.name + ': ' + r.text" [attr.data-testid]="'bar-' + r.id">
+        <li><a [routerLink]="r.path" [queryParams]="r.query" [title]="r.name + ': ' + r.text" [attr.data-testid]="'bar-' + r.id">
           <span class="name">{{ r.name }}</span>
           <span class="track" aria-hidden="true"><span class="bar" [class]="r.up ? 'bar up' : 'bar down'" [style.left.%]="r.left" [style.width.%]="r.width"></span><span class="zero" [style.left.%]="r.zero"></span></span>
           <span class="value">{{ r.text }}</span>
         </a></li>
       }
     </ul>
-    <p class="muted small" i18n="@@bars.note">Veränderung in US-Dollar. Aktien und Rohstoffe sind über Fonds gemessen, Ausschüttungen fehlen; Öl über den Tagespreis der Sorte Brent.</p>
+    <p class="muted small"><ng-container i18n="@@bars.note">Veränderung in {{ inEuro() ? 'Euro' : 'US-Dollar' }}. Aktienmärkte über Fonds, Ausschüttungen eingerechnet; Gold und Rohstoffe über Fonds, Öl über den Tagespreis der Sorte Brent.</ng-container></p>
   </section>
 }

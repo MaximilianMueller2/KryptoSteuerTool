@@ -46,7 +46,7 @@ describe('BitcoinPage', () => {
     expect(text(fixture, 'liquidations')).toContain('4–5 %');
     // Kurs und Kennzahlen bleiben in jeder Ansicht stehen.
     expect(text(fixture, 'btc-price')).toBe('100.000 $');
-    expect(el(fixture, 'next-page')?.getAttribute('href')).toBe('/markt/prognose');
+    expect(el(fixture, 'next-page')?.getAttribute('href')).toBe('/markt/krypto/prognose');
   });
 
   it('zeigt sofort den letzten Stand und ergänzt neue Daten, sobald sie da sind', () => {

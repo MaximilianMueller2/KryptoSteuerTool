@@ -41,7 +41,7 @@
           <mat-icon>{{ open().has(a.id) ? 'expand_less' : 'show_chart' }}</mat-icon>
           @if (open().has(a.id)) { <ng-container i18n="@@market.hideCharts">Schaubilder ausblenden</ng-container> } @else if (a.charts.length === 1) { <ng-container i18n="@@market.showChart">Schaubild anzeigen</ng-container> } @else { <ng-container i18n="@@market.showCharts">Schaubilder anzeigen</ng-container>&ngsp;({{ a.charts.length }}) }
         </button>
-        @if (a.id === 'mood') { &ngsp;<a matButton class="toggle" routerLink="/markt/indikatoren" [queryParams]="{ ansicht: 'stimmung' }" i18n="@@market.toFearGreed">Verlauf von Fear &amp; Greed unter Indikatoren</a> }
+        @if (a.id === 'mood') { &ngsp;<a matButton class="toggle" routerLink="/markt/krypto/indikatoren" [queryParams]="{ ansicht: 'stimmung' }" i18n="@@market.toFearGreed">Verlauf von Fear &amp; Greed unter Indikatoren</a> }
         @if (open().has(a.id)) {
           <div class="charts">
             @for (c of a.charts; track c.id) { <ks-market-chart [view]="v" [def]="c" /> }
@@ -50,6 +50,6 @@
         }
       </section>
     }
-    <ks-next-page link="/markt/indikatoren" label="Bitcoin-Indikatoren" i18n-label="@@next.indicators" about="Die bekannten Bitcoin-Charts und was sie gerade sagen" i18n-about="@@next.indicatorsAbout" />
+    <ks-next-page link="/markt/krypto/indikatoren" label="Indikatoren Krypto" i18n-label="@@next.indicators" about="Die bekannten Bitcoin-Charts und was sie gerade sagen" i18n-about="@@next.indicatorsAbout" />
   }
 }

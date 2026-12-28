@@ -1,11 +1,15 @@
+import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { el, setup, text } from '../../../testing';
+import { worldsOf } from '../../../pages/market/testing';
 import { CLOSE_MS, NavMenu, OPEN_MS } from './nav-menu';
 
 describe('Hauptnavigation', () => {
+  let backend: HttpTestingController;
   function open(url = '/') {
-    const { create } = setup(NavMenu);
+    const { create, http } = setup(NavMenu);
+    backend = http;
     TestBed.inject(Router).resetConfig([{ path: '**', children: [] }]);
     const fixture = create();
     fixture.componentRef.setInput('url', url);
@@ -23,13 +27,13 @@ describe('Hauptnavigation', () => {
   afterEach(() => vi.useRealTimers());
 
   it('klappt beim Überfahren die Unterpunkte auf und wechselt ohne Warten', () => {
-    const f = open('/markt/prognose');
+    const f = open('/markt/krypto/prognose');
     pointer(f, 'market', 'pointerenter', OPEN_MS - 1);
     expect(el(f, 'menu-market')).toBeNull();
     vi.advanceTimersByTime(1);
     f.detectChanges();
-    expect(text(f, 'menu-market')).toMatch(/Marktlage.*Bitcoin-Indikatoren.*Kursprognose/);
-    expect(el(f, 'menu-market-forecast')?.getAttribute('aria-current')).toBe('page');
+    expect(text(f, 'column-crypto')).toMatch(/Krypto.*Marktlage.*Indikatoren.*Kursprognose.*Coin-Check/);
+    expect(el(f, 'menu-crypto-forecast')?.getAttribute('aria-current')).toBe('page');
     expect(el(f, 'nav-market')?.getAttribute('aria-expanded')).toBe('true');
     pointer(f, 'market', 'pointerleave', 10);
     pointer(f, 'tax', 'pointerenter', 0);
@@ -41,7 +45,7 @@ describe('Hauptnavigation', () => {
 
   it('klappt nichts auf, wo es nur eine Seite gibt', () => {
     const f = open();
-    for (const id of ['accounts', 'wealth', 'coins']) {
+    for (const id of ['accounts', 'wealth']) {
       pointer(f, id, 'pointerenter', OPEN_MS);
       expect(el(f, `menu-${id}`), id).toBeNull();
       expect(area(f, id).querySelector('.caret'), id).toBeNull();
@@ -50,6 +54,23 @@ describe('Hauptnavigation', () => {
     pointer(f, 'tax', 'pointerenter', OPEN_MS);
     pointer(f, 'wealth', 'pointerenter', 0);
     expect(el(f, 'menu-tax')).toBeNull();
+  });
+
+  it('zeigt unter „Markt“ drei Spalten mit ihrer Lage und fragt sie nicht bei jedem Öffnen neu ab', () => {
+    const f = open('/markt/aktien/lage');
+    pointer(f, 'market', 'pointerenter', OPEN_MS);
+    expect(text(f, 'column-stocks')).not.toContain('bullish');
+    backend.expectOne('/api/market/worlds').flush({ worlds: worldsOf(), refreshing: false });
+    f.detectChanges();
+    expect(text(f, 'column-crypto')).toContain('eher bearish');
+    expect(text(f, 'column-stocks')).toContain('bullish');
+    expect(el(f, 'menu-stocks-now')?.getAttribute('aria-current')).toBe('page');
+    expect(el(f, 'menu-commodities-now')?.getAttribute('href')).toBe('/markt/rohstoffe/lage');
+    expect(el(f, 'menu-commodities-now')?.hasAttribute('aria-current')).toBe(false);
+    expect(el(f, 'menu-market-overview')?.getAttribute('href')).toBe('/markt');
+    pointer(f, 'market', 'pointerleave', CLOSE_MS);
+    pointer(f, 'market', 'pointerenter', OPEN_MS);
+    backend.expectNone('/api/market/worlds');
   });
 
   it('bleibt beim Antippen zu und schließt sich nach einem Klick', () => {
@@ -79,5 +100,14 @@ describe('Hauptnavigation', () => {
     key(document.activeElement!, 'Escape');
     expect(el(f, 'menu-tax')).toBeNull();
     expect(document.activeElement).toBe(el(f, 'nav-tax'));
+
+    key(el(f, 'nav-market')!, 'ArrowDown');
+    key(document.activeElement!, 'ArrowUp');
+    expect(document.activeElement).toBe(el(f, 'menu-crypto-coins'));
+    key(document.activeElement!, 'ArrowRight');
+    expect(document.activeElement).toBe(el(f, 'menu-stocks-now'));
+    key(document.activeElement!, 'ArrowLeft');
+    key(document.activeElement!, 'ArrowLeft');
+    expect(document.activeElement).toBe(el(f, 'menu-commodities-now'));
   });
 });

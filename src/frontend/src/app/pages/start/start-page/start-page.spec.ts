@@ -39,7 +39,7 @@ describe('Startseite', () => {
     expect(href('to-accounts')).toBe('/konten');
     for (const id of ['wealth', 'free', 'tax', 'accounts', 'stale']) expect(el(fixture, id === 'stale' ? id : `start-${id}`), id).toBeNull();
     expect(text(fixture, 'btc-price')).toContain('50.000 $');
-    expect(['indicators', 'forecast', 'coins'].map((id) => href(`start-${id}`))).toEqual(['/markt/indikatoren', '/markt/prognose', '/coins']);
+    expect(['crypto-indicators', 'crypto-forecast', 'crypto-coins', 'stocks-now', 'commodities-now'].map((id) => href(`start-${id}`))).toEqual(['/markt/krypto/indikatoren', '/markt/krypto/prognose', '/markt/krypto/coins', '/markt/aktien/lage', '/markt/rohstoffe/lage']);
   });
 
   it('zeigt mit Daten die wichtigsten Zahlen, jede Kachel führt zu den Einzelheiten', () => {
@@ -73,7 +73,7 @@ describe('Startseite', () => {
     expect(text(fixture, 'mark-bitcoin')).toContain('gemischt');
     expect(text(fixture, 'mark-og')).toContain('bearish');
     expect(text(fixture, 'mark-alts')).toContain('keine Daten');
-    expect(href('mark-stocks')).toBe('/markt/aktien');
+    expect(href('mark-stocks')).toBe('/markt/aktien/lage');
   });
 
   it('fragt nur nach, solange Marktdaten laden', () => {

@@ -8,16 +8,32 @@
         <mat-icon>{{ a.icon }}</mat-icon><span>{{ a.label }}</span>@if (a.targets.length) { <mat-icon class="caret" aria-hidden="true">expand_more</mat-icon> }
       </a>
       @if (open() === a.id) {
-        <div class="drop" [style.left.px]="shift()" [attr.data-testid]="'menu-' + a.id">
-          <ul>
-            @for (t of a.targets; track t.id) {
-              <li><a class="item" [routerLink]="t.link" [class.current]="t.current" [attr.aria-current]="t.current ? 'page' : null" (click)="close()" (keydown.arrowDown)="arrow($event, a.id, 1)" (keydown.arrowUp)="arrow($event, a.id, -1)" [attr.data-testid]="'menu-' + a.id + '-' + t.id">
-                <mat-icon aria-hidden="true">{{ t.icon }}</mat-icon><span class="text"><strong>{{ t.label }}</strong><span>{{ t.about }}</span></span>
-              </a></li>
-            }
-          </ul>
+        <div class="drop" [class.wide]="a.kinds.length" [style.left.px]="shift()" [attr.data-testid]="'menu-' + a.id">
+          <div class="sheet">
+            @if (a.kinds.length) {
+              <div class="columns">
+                @for (k of a.kinds; track k.id) {
+                  <section [attr.aria-label]="k.label" [attr.data-testid]="'column-' + k.id">
+                    <p class="kind"><mat-icon aria-hidden="true">{{ k.icon }}</mat-icon><strong>{{ k.label }}</strong>@if (k.verdict; as v) { <span class="mood" title="Lage gerade" i18n-title="@@nav.mood"><span class="dot" [class]="v.tone"></span>{{ v.word }}</span> }</p>
+                    <ng-container [ngTemplateOutlet]="list" [ngTemplateOutletContext]="{ area: a.id, key: k.id, targets: k.targets }" />
+                  </section>
+                }
+              </div>
+              @for (t of a.targets; track t.id) { <a class="whole" [routerLink]="t.link" [class.current]="t.current" [attr.aria-current]="t.current ? 'page' : null" (click)="close()" [attr.data-testid]="'menu-' + a.id + '-' + t.id"><mat-icon aria-hidden="true">{{ t.icon }}</mat-icon><strong>{{ t.label }}</strong><span>{{ t.about }}</span></a> }
+            } @else { <ng-container [ngTemplateOutlet]="list" [ngTemplateOutletContext]="{ area: a.id, key: a.id, targets: a.targets }" /> }
+          </div>
         </div>
       }
     </div>
   }
 </nav>
+
+<ng-template #list let-area="area" let-key="key" let-targets="targets">
+  <ul>
+    @for (t of targets; track t.id) {
+      <li><a class="item" [routerLink]="t.link" [class.current]="t.current" [attr.aria-current]="t.current ? 'page' : null" (click)="close()" (keydown.arrowDown)="arrow($event, area, 1)" (keydown.arrowUp)="arrow($event, area, -1)" (keydown.arrowLeft)="side($event, area, -1)" (keydown.arrowRight)="side($event, area, 1)" [attr.data-testid]="'menu-' + key + '-' + t.id">
+        <mat-icon aria-hidden="true">{{ t.icon }}</mat-icon><span class="text"><strong>{{ t.label }}</strong><span>{{ t.about }}</span></span>
+      </a></li>
+    }
+  </ul>
+</ng-template>

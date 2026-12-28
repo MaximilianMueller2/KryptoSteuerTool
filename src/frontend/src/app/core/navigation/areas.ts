@@ -1,14 +1,21 @@
+import type { WorldId } from '../api/market-api';
+
 interface NavEntry { label: string; id: string; icon: string; /** Frage, die man dort beantwortet bekommt. Steht im Menü, auf der Startseite und in der Suche. */ about: string }
 
-/** Seite eines Bereichs. `link` ist das Ziel, wenn es von `path` abweicht. */
-export interface NavTab extends NavEntry { path: string; link?: string }
+/** Seite eines Bereichs. `link` ist das Ziel, wenn es von `path` abweicht; `title` der volle Name, wenn `label` allein nicht sagt, worum es geht („Marktlage“ gibt es dreimal). */
+export interface NavTab extends NavEntry { path: string; link?: string; title?: string }
+
+export type ClassId = 'crypto' | 'stocks' | 'commodities';
+
+/** Anlageklasse im Bereich Markt mit ihren Seiten. Gleiche Seiten haben in jeder Klasse dieselbe `id`, damit ein Wechsel der Klasse auf der Seite bleibt. `worlds`: Märkte, aus denen sich ihre Lage ergibt. */
+export interface NavClass { id: ClassId; label: string; icon: string; path: string; purpose: string; worlds: WorldId[]; tabs: NavTab[] }
 
 /** Abschnitt einer Seite; `fragment` ist seine Sprungmarke. */
 export interface NavSection extends NavEntry { fragment: string }
 
-/** Hauptbereich der App mit seinen Seiten. `group`: eigene Daten oder Markt. `paths` sind die ersten Teile aller Adressen, die dazugehören. `sections` sind Abschnitte einer einzelnen Seite; sie stehen nur in der Suche, weil ein Menü daraus immer auf dieselbe Seite führte. */
+/** Hauptbereich der App mit seinen Seiten. `group`: eigene Daten oder Markt. `paths` sind die ersten Teile aller Adressen, die dazugehören. `sections` sind Abschnitte einer einzelnen Seite; sie stehen nur in der Suche, weil ein Menü daraus immer auf dieselbe Seite führte. `classes` teilen den Markt in Krypto, Aktien und Rohstoffe. */
 export interface NavArea {
-  id: 'accounts' | 'tax' | 'wealth' | 'market' | 'coins'; group: 'own' | 'market'; label: string; icon: string; purpose: string; paths: string[]; tabs: NavTab[]; sections?: NavSection[];
+  id: 'accounts' | 'tax' | 'wealth' | 'market'; group: 'own' | 'market'; label: string; icon: string; purpose: string; paths: string[]; tabs: NavTab[]; sections?: NavSection[]; classes?: NavClass[];
 }
 
 /** Reihenfolge wie der Weg durch die App: Aus den Konten entstehen Steuer und Vermögen; der Markt steht für sich und braucht keine eigenen Daten. */
@@ -41,18 +48,26 @@ export const NAV_AREAS: NavArea[] = [
   },
   {
     id: 'market', group: 'market', label: 'Markt', icon: 'monitoring', purpose: 'Zum Nachschauen. Zählt nicht für die Steuer.', paths: ['markt'],
-    tabs: [
-      { path: '/markt', label: 'Marktlage', id: 'now', icon: 'speed', about: 'Steigen oder fallen die Märkte gerade?' },
-      { path: '/markt/indikatoren', label: 'Bitcoin-Indikatoren', id: 'indicators', icon: 'query_stats', about: 'Ist Bitcoin gerade teuer oder günstig?' },
-      { path: '/markt/prognose', label: 'Kursprognose', id: 'forecast', icon: 'timeline', about: 'Wohin könnte der Kurs laufen?' },
-    ],
-  },
-  {
-    id: 'coins', group: 'market', label: 'Coin-Check', icon: 'manage_search', purpose: 'Was hinter den Coins steckt. Keine Anlageempfehlung.', paths: ['coins'],
-    tabs: [{ path: '/coins', label: 'Coin-Check', id: 'coins', icon: 'manage_search', about: 'Was steckt hinter einem Coin?' }],
-    sections: [
-      { fragment: 'wunsch', label: 'Passenden Coin finden', id: 'wish', icon: 'tune', about: 'Welcher Coin ist stark, wo es mir wichtig ist?' },
-      { fragment: 'liste', label: 'Coins vergleichen', id: 'list', icon: 'format_list_numbered', about: 'Wie schneiden die Coins gegeneinander ab?' },
+    tabs: [{ path: '/markt', label: 'Alle Märkte', id: 'overview', icon: 'dashboard', about: 'Wie stehen Krypto, Aktien und Rohstoffe gerade?' }],
+    // Eine Seite steht hier erst, wenn sie etwas zeigt; der Plan für die übrigen steht in docs/17-markt-konzept.md.
+    classes: [
+      {
+        id: 'crypto', label: 'Krypto', icon: 'currency_bitcoin', path: '/markt/krypto', purpose: 'Bitcoin und andere Coins. Zählt nicht für die Steuer.', worlds: ['bitcoin', 'og', 'alts'],
+        tabs: [
+          { path: '/markt/krypto/lage', label: 'Marktlage', title: 'Marktlage Krypto', id: 'now', icon: 'speed', about: 'Steigen oder fallen die Coins, und warum?' },
+          { path: '/markt/krypto/indikatoren', label: 'Indikatoren', title: 'Indikatoren Krypto', id: 'indicators', icon: 'query_stats', about: 'Ist Bitcoin gerade teuer oder günstig?' },
+          { path: '/markt/krypto/prognose', label: 'Kursprognose', title: 'Kursprognose Krypto', id: 'forecast', icon: 'timeline', about: 'Wohin könnte der Kurs laufen?' },
+          { path: '/markt/krypto/coins', label: 'Coin-Check', id: 'coins', icon: 'manage_search', about: 'Was steckt hinter einem Coin?' },
+        ],
+      },
+      {
+        id: 'stocks', label: 'Aktien', icon: 'apartment', path: '/markt/aktien', purpose: '24 Aktienmärkte weltweit, in Euro. Zählt nicht für die Steuer.', worlds: ['stocks'],
+        tabs: [{ path: '/markt/aktien/lage', label: 'Marktlage', title: 'Marktlage Aktien', id: 'now', icon: 'speed', about: 'Welche Länder laufen gut, welche schlecht?' }],
+      },
+      {
+        id: 'commodities', label: 'Rohstoffe', icon: 'diamond', path: '/markt/rohstoffe', purpose: '14 Rohstoffe von Gold bis Kakao, in Euro. Zählt nicht für die Steuer.', worlds: ['commodities'],
+        tabs: [{ path: '/markt/rohstoffe/lage', label: 'Marktlage', title: 'Marktlage Rohstoffe', id: 'now', icon: 'speed', about: 'Was wird teurer, was billiger?' }],
+      },
     ],
   },
 ];
@@ -60,8 +75,29 @@ export const NAV_AREAS: NavArea[] = [
 /** Ziel eines Menüpunkts. */
 export interface NavTarget extends NavEntry { link: string; current: boolean }
 
-/** Seiten eines Bereichs, als Reiter und im Menü. */
-export const tabTargets = (area: NavArea, url: string): NavTarget[] => area.tabs.map((t) => ({ ...t, link: linkOf(t), current: t === currentTab(area, url) }));
+/** Seiten eines Bereichs oder einer Klasse, als Reiter und im Menü. */
+export const tabTargets = (area: { tabs: NavTab[] }, url: string): NavTarget[] => area.tabs.map((t) => ({ ...t, link: linkOf(t), current: t === currentTab(area, url) }));
+
+/** Klasse, zu der eine Adresse gehört; die Übersicht über alle Märkte gehört zu keiner. */
+export const classOf = (area: NavArea, url: string): NavClass | null => {
+  const path = pathOf(url);
+  return area.classes?.find((c) => path === c.path || path.startsWith(`${c.path}/`)) ?? null;
+};
+
+/** Schalter zwischen den Klassen: Er führt zur gleichen Seite der anderen Klasse, sonst zu deren erster. */
+export function classTargets(area: NavArea, url: string): { id: ClassId; label: string; icon: string; link: string; current: boolean }[] {
+  const here = classOf(area, url);
+  const page = here && currentTab(here, url)?.id;
+  return (area.classes ?? []).map((c) => ({ id: c.id, label: c.label, icon: c.icon, link: linkOf(c.tabs.find((t) => t.id === page) ?? c.tabs[0]), current: c === here }));
+}
+
+/** Name einer Seite außerhalb ihres Menüs. */
+export const titleOf = (tab: NavTab): string => tab.title ?? tab.label;
+
+/** Alle Seiten eines Bereichs, auch die seiner Klassen. */
+export const pagesOf = (area: NavArea): NavTab[] => [...area.tabs, ...(area.classes ?? []).flatMap((c) => c.tabs)];
+
+const pathOf = (url: string): string => url.split(/[?#]/)[0];
 
 export const linkOf = (tab: NavTab): string => tab.link ?? tab.path;
 
@@ -71,8 +107,8 @@ const firstPart = (url: string): string => url.split(/[?#]/)[0].split('/')[1] ??
 /** Bereich, zu dem eine Adresse gehört; die Startseite und Technisches wie der Systemstatus gehören zu keinem. */
 export const areaOf = (url: string): NavArea | null => NAV_AREAS.find((a) => a.paths.includes(firstPart(url))) ?? null;
 
-/** Seite des Bereichs, unter der eine Adresse liegt; passen mehrere, gilt die genaueste. */
-export function currentTab(area: NavArea, url: string): NavTab | null {
-  const path = url.split(/[?#]/)[0];
+/** Seite des Bereichs oder der Klasse, unter der eine Adresse liegt; passen mehrere, gilt die genaueste. */
+export function currentTab(area: { tabs: NavTab[] }, url: string): NavTab | null {
+  const path = pathOf(url);
   return area.tabs.filter((t) => path === t.path || path.startsWith(`${t.path}/`)).sort((a, b) => b.path.length - a.path.length)[0] ?? null;
 }
