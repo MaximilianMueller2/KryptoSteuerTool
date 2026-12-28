@@ -6,6 +6,7 @@ thead th { border-top: 0; color: var(--mat-sys-on-surface-variant); font: var(--
 tbody th { font: var(--mat-sys-body-large); }
 tbody th .small { display: block; }
 .span { display: none; }
+.varied .span { display: block; margin-bottom: 4px; }
 .bar { display: block; width: 100%; max-width: 180px; height: 8px; border-radius: 4px; background: var(--mat-sys-surface-container-highest); overflow: hidden; }
 .bar span { display: block; height: 100%; border-radius: 4px; background: var(--mat-sys-outline); }
 .bar .good { background: var(--ks-ok); }

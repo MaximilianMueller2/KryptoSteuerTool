@@ -36,10 +36,11 @@ public sealed class WarmUp(BitcoinRefresher bitcoin, MarketRefresher market, For
             {
                 using var scope = scopes.CreateScope();
                 await scope.ServiceProvider.GetRequiredService<AssetForecastService>().GetBoardAsync(kind, stoppingToken);
+                await scope.ServiceProvider.GetRequiredService<FactorService>().GetAsync(kind, kind == AssetClass.Stocks ? AssetCatalog.World.Id : AssetCatalog.Goods.Id, stoppingToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogWarning("Prognose für {Class} nicht vorbereitet: {Message}", kind, ex.Message);
+                logger.LogWarning("Prognose und Indikatoren für {Class} nicht vorbereitet: {Message}", kind, ex.Message);
             }
         }
     }

@@ -37,6 +37,7 @@ Krypto, Aktien und Rohstoffe, klar getrennt und jeweils mit eigener Marktlage. Z
 | Bitcoin-Adressen nach Bestand (Anzahl und Bitcoin je Größenklasse) seit 18.07.2010 | Bitview, `bitview.space` (CC BY 4.0, Quellenangabe am Schaubild) | 3 Stunden | `Market:BitviewUrl` |
 | Marktwert und Kurs von rund 190 Coins seit 01.07.2019, daraus Dominanz und die Körbe OG-Coins und Altcoins | Coin Metrics Community | 6 Stunden | `Market:CoinMetricsUrl` |
 | Kurse der 24 einzeln gezeigten Coins | Coin Metrics Community | 6 Stunden | `Market:CoinMetricsUrl` |
+| Rohstoffpreise seit 1960 (Weltbank), Positionen am Terminmarkt (CFTC), Gewinne der US-Unternehmen, GVZ und OVX | siehe [23](23-fach-indikatoren.md) | | |
 | 23 Fonds auf Aktienmärkte (IVV, IWM, EWC, IEV, EWG und weitere, samt Ausschüttungen) und drei auf Rohstoffe (IAU, SLV, GSG) | Fondsdatei von iShares | 6 Stunden | `Market:IsharesUrl` |
 | Tagesschluss von Platin und Palladium, laufende Kurse von Indizes und Rohstoffen | Terminkontrakte bei OKX, `www.okx.com` | 6 Stunden; laufend höchstens alle 15 Sekunden | `Market:OkxUrl` |
 | Preise von Erdgas (täglich), Kupfer, Aluminium, Weizen, Mais, Soja, Kaffee, Kakao, Zucker (Monatsmittel des IWF) | FRED | 12 Stunden | `Bitcoin:FredUrl`, `Bitcoin:FredApiUrl` |

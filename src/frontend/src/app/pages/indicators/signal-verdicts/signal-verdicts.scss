@@ -4,7 +4,8 @@ summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: 
 summary::-webkit-details-marker { display: none; }
 summary:hover { background: color-mix(in srgb, var(--mat-sys-on-surface) 5%, transparent); }
 .name { min-width: 0; }
-.on { padding: 1px 8px; border-radius: 8px; background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); font: var(--mat-sys-label-medium); white-space: nowrap; }
+.on, .against { padding: 1px 8px; border-radius: 8px; background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); font: var(--mat-sys-label-medium); white-space: nowrap; }
+.against { background: color-mix(in srgb, var(--ks-warn) 18%, transparent); color: var(--mat-sys-on-surface); }
 .verdict { display: inline-flex; align-items: center; gap: 6px; font: var(--mat-sys-label-large); }
 .verdict mat-icon { width: 20px; height: 20px; font-size: 20px; }
 .verdict .open { color: var(--mat-sys-on-surface-variant); transition: rotate 0.15s; }

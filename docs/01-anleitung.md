@@ -190,6 +190,15 @@ Unter **Markt** hat jede Klasse (Krypto, Aktien, Rohstoffe) eine Seite „Indika
 
 ### Bitcoin
 
+Bei Aktien und Rohstoffen kommen vier Ansichten dazu:
+
+- **Valuation & Risk:** Ist der Markt teuer? Bei Aktien Buffett Indicator, CAPE, Equity Risk Premium und Dividend Yield, bei Rohstoffen der Preis nach Abzug der Inflation. Die Balken „Was in den folgenden Jahren kam“ zeigen, wie es nach günstigen und teuren Zeiten weiterging. Für das nächste Jahr sagt die Bewertung fast nichts.
+- **Sentiment:** Wie ängstlich oder gierig sind die Anleger, und worauf setzen große Spekulanten?
+- **Macro:** Zinsen, Inflation, US-Dollar und Arbeitsmarkt.
+- **Seasonality:** Welche Monate früher gut liefen, und ob das verlässlich war (meist nicht).
+
+Steht an einem Signal **„hier umgekehrt“**, half es zwar bei den meisten, beim gewählten Wert aber nie. Die meisten dieser Zahlen kommen aus den USA, auch wenn du ein anderes Land gewählt hast; das steht unter dem Schaubild.
+
 Für Bitcoin zeigt die Seite zusätzlich, wo er im Zyklus steht: oben Kurs und Zyklus-Barometer, darunter immer eine Ansicht. Der **Überblick** zeigt alle Indikatoren mit ihrer Lesart nebeneinander, ein Klick führt zum Schaubild. Die übrigen: **Cycle** (Spirale, frühere Zyklen, Monate), **Valuation** (teuer oder günstig?), **Trend**, **Sentiment & Fed**, **Patterns & Structure** (Kerzenchart mit Mustern) und **Liquidations**. Das Menü läuft beim Scrollen oben mit. Alles aktualisiert sich von selbst, solange die Seite offen ist.
 „Wie lese ich das?“ erklärt jedes Schaubild. In jedem Schaubild kannst du:
 

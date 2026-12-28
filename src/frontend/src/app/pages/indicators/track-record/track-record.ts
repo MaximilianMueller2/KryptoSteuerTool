@@ -18,10 +18,16 @@ export class TrackRecord {
   readonly active = input<readonly string[]>([]);
   readonly monthly = input(false);
 
-  protected readonly spans = computed(() => this.records()[0]?.halves.map((h) => `${h.from}–${h.to}`) ?? []);
+  /** Bewertung, Stimmung und Umfeld statt Kurssignale. */
+  readonly facts = input(false);
+
+  private readonly firstSpans = computed(() => this.records()[0]?.halves.map((h) => `${h.from}–${h.to}`) ?? []);
+  /** Die Reihen der Fach-Indikatoren reichen verschieden weit zurück; dann steht der Zeitraum in jeder Zeile. */
+  protected readonly varied = computed(() => this.records().some((r) => r.halves.some((h, i) => `${h.from}–${h.to}` !== this.firstSpans()[i])));
+  protected readonly spans = computed(() => (this.varied() ? ['Erster Zeitraum', 'Zweiter Zeitraum'] : this.firstSpans()));
   protected readonly rows = computed(() => byVerdict(this.records()).map((r) => ({
     id: r.id, name: signalName(r, this.kind()), usual: signalKind(r), on: this.active().includes(r.id), verdict: VERDICTS[r.verdict],
-    halves: r.halves.map((h, i) => ({ span: this.spans()[i], share: h.markets ? (hits(r, h) / h.markets) * 100 : null, count: `${hits(r, h)} von ${h.markets}`, gain: signedPercent(gainPercent(h)), good: h.markets > 0 && hits(r, h) * 3 >= h.markets * 2 })),
+    halves: r.halves.map((h) => ({ span: `${h.from}–${h.to}`, share: h.markets ? (hits(r, h) / h.markets) * 100 : null, count: `${hits(r, h)} von ${h.markets}`, gain: signedPercent(gainPercent(h)), good: h.markets > 0 && hits(r, h) * 3 >= h.markets * 2 })),
   })));
   protected readonly helped = computed(() => this.records().filter((r) => r.verdict === 'Helped').length);
 }

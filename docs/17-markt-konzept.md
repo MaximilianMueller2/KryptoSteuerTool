@@ -1,12 +1,14 @@
 # 17 – Gesamtkonzept Markt: Krypto, Aktien, Rohstoffe
 
-**Stand 28.12.2026. Etappe 1 (Rahmen und Marktlage), Etappe 2 (Indikatoren) und Etappe 3 (Kursprognose) sind umgesetzt, der Rest ist Konzept.** Es legt fest, wie der Bereich „Markt“ aufgebaut wird, welche Indikatoren jede Anlageklasse bekommt und wie die Prognose rechnet. Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.
+**Stand 28.12.2026. Etappe 1 (Rahmen und Marktlage), Etappe 2 (Indikatoren), Etappe 3 (Kursprognose) und Etappe 4 (Fach-Indikatoren) sind umgesetzt, der Rest ist Konzept.** Es legt fest, wie der Bereich „Markt“ aufgebaut wird, welche Indikatoren jede Anlageklasse bekommt und wie die Prognose rechnet. Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.
 
 **Anders als geplant in Etappe 1:** 14 statt 13 Rohstoffe (Palladium zählt mit, hat aber erst seit Februar 2026 Kurse). Laufende Kurse nur von OKX, weil sich die Bedingungen von Bitget nicht lesen ließen. Die Kacheln der Landkarte sind gleich groß, bis geprüfte Gewichte vorliegen. Einzelheiten: [11](11-markt.md).
 
 **Anders als geplant in Etappe 2:** Die Werte stehen in einer Auswahlliste statt als Knöpfe mit Suche. Das Zeugnis verlangt mindestens drei Folgejahre, die sich nicht überschneiden, und rechnet in Euro. Der Weekly RSI ist damit bei Aktien nur noch „uneinheitlich“. Eigene Bestände stehen noch nicht vorn. Messwerte und Rechenweg: [20](20-indikatoren.md).
 
 **Anders als geplant in Etappe 3:** Länder werden nicht über den Weltindex vererbt; eine gemeinsame Verteilung aller Märkte traf und ist einfacher. Der 200-Week MA zählt nur bei Rohstoffen mit Monatswerten, weil er bei Aktien vor 2014 schadete. Kaufzonen messen auch bei Rohstoffen am 200-Week MA, bis der reale Preis da ist (Etappe 4). Spannen reichen bis fünf Jahre. Messwerte und Rechenweg: [21](21-kursprognose.md).
+
+**Anders als geplant in Etappe 4:** Das CAPE rechnet die App selbst aus der amtlichen Gewinnstatistik, weil Shillers Datei nicht frei nutzbar ist. Lagerbestände fehlen (EIA verlangt einen eigenen Schlüssel), ebenso Marktbreite und OECD je Land. Jedes Signal wird zusätzlich am gewählten Wert allein geprüft; bei Gold widerspricht der Real Price seiner Regel. Ergebnisse und Abweichungen: [23](23-fach-indikatoren.md).
 
 **Zusätzlich umgesetzt:** das Black-Swan-Barometer auf der Marktlage Aktien, siehe [22](22-black-swan.md).
 
@@ -292,7 +294,7 @@ Jede Etappe ist ein eigener Pull Request, für sich nutzbar und geprüft.
 | **1 Rahmen** (umgesetzt) | Menü mit drei Spalten, zweite Leiste mit Schalter, neue Adressen, Übersicht mit drei Kacheln, Umzug der vorhandenen Seiten, 24 Aktienmärkte und 13 Rohstoffe in der Marktlage mit laufenden Kursen, soweit vorhanden | klare Trennung, Marktlage für alle drei |
 | **2 Indikatoren** (umgesetzt) | gemeinsamer Kern, Trend-Indikatoren mit Zeugnis für alle Werte | Indikatoren für alle drei |
 | **3 Kursprognose** (umgesetzt) | Spannen, Chancen, Kaufzonen und Bilanz für Aktienmärkte und Rohstoffe, Rückrechnung vor der Freigabe | Prognose für alle drei |
-| **4 Fach-Indikatoren** | CAPE, Buffett Indicator, Yield Curve, VIX, Stimmung; Real Price, Gold/Silver Ratio, COT, Lager | Ansichten Valuation, Sentiment, Macro |
+| **4 Fach-Indikatoren** (umgesetzt, ohne Lager) | CAPE, Buffett Indicator, Yield Curve, VIX, Stimmung; Real Price, Gold/Silver Ratio, COT, Lager | Ansichten Valuation, Sentiment, Macro |
 | **5 Tiefe Marktlage** | Treiber, Länder mit Währungsanteil, Steckbriefe, Termine | „Warum?“ statt nur „Was?“ |
 | **6 Eigenes Depot** | Blick durch die Fonds, Startseite, Suche | persönlicher Nutzen |
 | **7 Aktien-Check** | Unternehmen mit SEC-Zahlen, fünf Skalen | Einzelaktien |

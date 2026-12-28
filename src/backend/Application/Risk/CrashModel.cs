@@ -23,10 +23,7 @@ public static class CrashModel
     /// <summary>So viele Monate Vorgeschichte braucht die Rückrechnung.</summary>
     private const int Warmup = 180;
 
-    /// <summary>Monatswerte dürfen so viele Monate alt sein, Quartalswerte drei mehr.</summary>
-    private const int Stale = 3;
-
-    private static readonly DateOnly First = new(1957, 1, 1);
+    private static readonly DateOnly First = MonthGrid.First;
     private static readonly CultureInfo German = CultureInfo.GetCultureInfo("de-DE");
 
     /// <param name="Value">Wert je Monat aus damals Bekanntem.</param>
@@ -222,74 +219,14 @@ public static class CrashModel
     private static string Points(double value) => value.ToString("+0.00;−0.00;0", German);
 
     /// <summary>Reihen je Monat seit Januar 1957. Jeder Wert steht in dem Monat, an dessen Ende er bekannt war.</summary>
-    private sealed class Months
+    private sealed class Months : MonthGrid
     {
-        private readonly IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>> _series;
+        public Months(IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>> series, DateOnly today) : this(series, UsShares(series), Index(today)) { }
 
-        public Months(IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>> series, DateOnly today)
-        {
-            _series = series;
-            var running = Index(today);
-            var prices = Group(RiskIds.Shares, g => g.Average());
-            if (prices.Count > 0) Continue(prices, Group(MarketIds.LargeCapEtf, g => g.Average()));
-            Last = prices.Keys.Where(k => k <= running).DefaultIfEmpty(-1).Max();
-            // Reicht der Aktienindex nur bis vor einem Vierteljahr, ist er kein heutiger Stand.
-            if (running - Last > Stale) Last = -1;
-            Shares = [.. Enumerable.Range(0, Last + 1).Select(t => prices.TryGetValue(t, out var p) ? p : (double?)null)];
-        }
+        // Reicht der Aktienindex nur bis vor einem Vierteljahr, ist er kein heutiger Stand.
+        private Months(IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>> series, SortedDictionary<int, double> prices, int running)
+            : base(series, prices.Keys.Where(k => k <= running).DefaultIfEmpty(-1).Max() is var last && running - last > Stale ? -1 : last) => Shares = Fill(prices);
 
-        public int Last { get; }
         public double?[] Shares { get; }
-
-        /// <summary>Letzter Wert je Monat; Lücken gelten bis zu <paramref name="keep"/> Monate mit dem Wert davor.</summary>
-        /// <param name="lag">So viele Monate nach dem Berichtsmonat wird er veröffentlicht.</param>
-        public double?[] Of(string id, int lag = 0, int keep = Stale)
-        {
-            var values = Group(id, g => g.Last());
-            return [.. Enumerable.Range(0, Last + 1).Select(t => Enumerable.Range(0, keep + 1).Select(back => values.TryGetValue(t - lag - back, out var v) ? v : (double?)null).FirstOrDefault(v => v is not null))];
-        }
-
-        public double?[] Mean(string id)
-        {
-            var values = Group(id, g => g.Average());
-            return [.. Enumerable.Range(0, Last + 1).Select(t => values.TryGetValue(t, out var v) ? v : (double?)null)];
-        }
-
-        public double?[] Minus(double?[] a, double?[] b) => [.. a.Zip(b, (x, y) => x - y)];
-        public double?[] Ratio(double?[] a, double?[] b) => [.. a.Zip(b, (x, y) => x / y - 1)];
-        public double?[] Change(double?[] a, int months) => [.. a.Select((x, t) => t < months ? null : x / a[t - months] - 1)];
-        public double?[] Difference(double?[] a, int months) => [.. a.Select((x, t) => t < months ? null : x - a[t - months])];
-
-        public double?[] Rolling(double?[] a, int months, Func<IEnumerable<double>, double> of) =>
-            [.. a.Select((_, t) => t + 1 >= months && a[(t + 1 - months)..(t + 1)] is var w && w.All(v => v is not null) ? of(w.Select(v => v!.Value)) : (double?)null)];
-
-        /// <summary>Anteil der bisherigen Monate mit kleinerem oder gleichem Wert, frühestens nach zwanzig Jahren.</summary>
-        public double?[] Rank(double?[] a)
-        {
-            var before = new List<double>();
-            var result = new double?[a.Length];
-            for (var t = 0; t < a.Length; t++)
-            {
-                if (a[t] is not { } v) continue;
-                before.Add(v);
-                if (before.Count >= 240) result[t] = before.Count(x => x <= v) / (double)before.Count;
-            }
-
-            return result;
-        }
-
-        public static int Index(DateOnly day) => (day.Year - First.Year) * 12 + day.Month - 1;
-
-        private SortedDictionary<int, double> Group(string id, Func<IEnumerable<double>, double> of) =>
-            new(_series.GetValueOrDefault(id, []).GroupBy(p => Index(p.Day)).ToDictionary(g => g.Key, g => of(g.OrderBy(p => p.Day).Select(p => (double)p.Value))));
-
-        /// <summary>Der Index erscheint mit Verzug; ein Fonds auf den S&amp;P 500 setzt ihn über den letzten gemeinsamen Monat bis heute fort.</summary>
-        private static void Continue(SortedDictionary<int, double> prices, SortedDictionary<int, double> fund)
-        {
-            var end = prices.Keys.Last();
-            if (!fund.TryGetValue(end, out var same) || same <= 0) return;
-            var level = prices[end];
-            foreach (var (month, value) in fund.Where(f => f.Key > end)) prices[month] = level * value / same;
-        }
     }
 }

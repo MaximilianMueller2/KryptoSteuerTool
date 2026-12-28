@@ -48,7 +48,7 @@ public sealed class IndicatorService(IMarketSeriesStore store, IndicatorCache ca
     private static IReadOnlyList<Asset> Of(AssetClass kind) => kind == AssetClass.Crypto ? Coins : [.. AssetCatalog.All.Where(a => a.Class == kind)];
 
     /// <summary>Teilt die Geschichte in zwei Zeiträume mit je mehreren Auf- und Abschwüngen; bei Coins reicht sie nicht so weit zurück.</summary>
-    private static int SplitOf(AssetClass kind) => kind == AssetClass.Crypto ? 2021 : 2011;
+    internal static int SplitOf(AssetClass kind) => kind == AssetClass.Crypto ? 2021 : 2011;
 
     public async Task<IndicatorBoard> GetBoardAsync(AssetClass kind, CancellationToken cancellationToken) => (await ResultAsync(kind, cancellationToken)).Board;
 
@@ -68,7 +68,10 @@ public sealed class IndicatorService(IMarketSeriesStore store, IndicatorCache ca
             entry.Active, MonthlyReturns.Calculate(entry.Points, DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime)), lines.Values.ContainsKey(TrendIndicators.Relative) ? WholeOf(kind).Name : null);
     }
 
-    private static Asset WholeOf(AssetClass kind) => kind switch { AssetClass.Crypto => Coins[0], AssetClass.Stocks => AssetCatalog.World, _ => AssetCatalog.Goods };
+    /// <summary>Kurse und Trend-Indikatoren aller Werte einer Klasse, für die Fach-Indikatoren.</summary>
+    internal async Task<IReadOnlyList<IndicatorCache.Entry>> EntriesAsync(AssetClass kind, CancellationToken cancellationToken) => (await ResultAsync(kind, cancellationToken)).Entries;
+
+    internal static Asset WholeOf(AssetClass kind) => kind switch { AssetClass.Crypto => Coins[0], AssetClass.Stocks => AssetCatalog.World, _ => AssetCatalog.Goods };
 
     private async Task<IndicatorCache.Result> ResultAsync(AssetClass kind, CancellationToken cancellationToken)
     {

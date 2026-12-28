@@ -10,17 +10,21 @@ import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
 import { ChartCard } from '../../bitcoin/chart-card/chart-card';
 import { MonthlyReturns } from '../../bitcoin/monthly-returns/monthly-returns';
 import { ActiveSignals } from '../active-signals/active-signals';
+import { factorCharts } from '../factor-charts';
+import { factorRecords, missingNames } from '../factor-readings';
 import { GlanceCards } from '../glance-cards/glance-cards';
+import { LaterYears } from '../later-years/later-years';
+import { SeasonCard } from '../season-card/season-card';
 import { SignalVerdicts } from '../signal-verdicts/signal-verdicts';
 import { TrackRecord } from '../track-record/track-record';
 import { chartsOf } from '../value-charts';
 import { valueGlances, viewsOf } from '../value-readings';
 import { valueState } from '../value-state';
 
-/** Alle Trend-Indikatoren eines Coins, Aktienmarkts oder Rohstoffs mit dem Zeugnis ihrer Signale. */
+/** Alle Indikatoren eines Coins, Aktienmarkts oder Rohstoffs mit dem Zeugnis ihrer Signale. Bewertung, Stimmung und Umfeld gibt es nur für Aktien und Rohstoffe. */
 @Component({
   selector: 'ks-value-indicators',
-  imports: [ActiveSignals, ChartCard, GlanceCards, MatButtonModule, MatIconModule, MonthlyReturns, RouterLink, SignalVerdicts, TimeChart, TrackRecord, ViewTabs],
+  imports: [ActiveSignals, ChartCard, GlanceCards, LaterYears, MatButtonModule, MatIconModule, MonthlyReturns, RouterLink, SeasonCard, SignalVerdicts, TimeChart, TrackRecord, ViewTabs],
   templateUrl: './value-indicators.html',
   styleUrl: './value-indicators.scss',
 })
@@ -35,12 +39,19 @@ export class ValueIndicators {
   protected readonly failed = this.state.failed;
   protected readonly records = this.state.records;
   protected readonly retry = this.state.retry;
-  protected readonly views = computed(() => viewsOf(this.view()?.monthly ?? false));
+  protected readonly factors = this.state.factors;
+  protected readonly facts = computed(() => factorRecords(this.factors()));
+  /** Kurssignale und Fachsignale zusammen. */
+  protected readonly everything = computed(() => [...this.records(), ...this.facts()]);
+  protected readonly active = computed(() => [...(this.view()?.active ?? []), ...(this.factors()?.active ?? [])]);
+  protected readonly missing = computed(() => missingNames(this.factors()));
+  protected readonly views = computed(() => viewsOf(this.view()?.monthly ?? false, this.kind()));
   protected readonly topics = computed(() => this.views().slice(1));
   private readonly chosen = currentView(() => this.views());
   protected readonly current = computed(() => this.only() ?? this.chosen());
-  protected readonly glances = computed(() => valueGlances(this.view()!, this.records()));
-  private readonly all = computed(() => chartsOf(this.view()!));
-  protected readonly charts = computed(() => this.all().filter((c) => c.view === this.current()).map((c) => ({ ...c, records: this.records().filter((r) => (c.signals as string[]).includes(r.indicator)) })));
+  protected readonly glances = computed(() => valueGlances(this.view()!, this.everything(), this.factors()));
+  /** Die Bewertung über Jahre steht vor den Kennzahlen aus dem Kurs. */
+  private readonly all = computed(() => [...factorCharts(this.factors()), ...chartsOf(this.view()!)]);
+  protected readonly charts = computed(() => this.all().filter((c) => c.view === this.current()).map((c) => ({ ...c, records: this.everything().filter((r) => c.signals.includes(r.indicator)) })));
   protected readonly returns = computed<ReturnTable>(() => ({ id: this.view()!.id, name: this.view()!.name, provider: '', website: '', months: this.view()!.months }));
 }
