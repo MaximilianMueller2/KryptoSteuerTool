@@ -16,7 +16,7 @@ describe('App', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  it('zeigt fünf Bereiche und darunter die Schritte zur Steuererklärung in ihrer Reihenfolge', async () => {
+  it('zeigt vier Bereiche und darunter die Schritte zur Steuererklärung in ihrer Reihenfolge', async () => {
     const router = TestBed.inject(Router);
     router.resetConfig([{ path: '**', children: [] }]);
     const fixture = TestBed.createComponent(App);
@@ -34,13 +34,35 @@ describe('App', () => {
     expect(bar.textContent).toContain('Benouly');
     expect(bar.textContent).toContain('Total Financial Control');
     expect((fixture.nativeElement as HTMLElement).querySelector('footer')!.textContent).toContain('Benouly Financial Assistant');
-    expect([...bar.querySelectorAll('nav a')].map((a) => a.getAttribute('href'))).toEqual(['/', '/konten', '/steuer', '/cockpit', '/markt', '/coins']);
+    expect([...bar.querySelectorAll('nav a')].map((a) => a.getAttribute('href'))).toEqual(['/', '/konten', '/steuer', '/cockpit', '/markt']);
     const tabs = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.tabs a')];
     expect(tabs.map((a) => a.getAttribute('href'))).toEqual(['/steuer', '/meldung/neu', '/steuererklaerung']);
     expect(tabs.find((a) => a.getAttribute('aria-current') === 'page')?.textContent).toBe('Steuer-Übersicht');
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="purpose"]')?.textContent).toContain('Steuererklärung');
     // Technisches steht in der Fußzeile, nicht neben den Aufgaben.
     expect((fixture.nativeElement as HTMLElement).querySelector('footer [data-testid="nav-status"]')?.getAttribute('href')).toBe('/status');
+  });
+
+  it('schaltet im Markt zwischen Krypto, Aktien und Rohstoffen um und zeigt die Seiten der gewählten Klasse', async () => {
+    const router = TestBed.inject(Router);
+    router.resetConfig([{ path: '**', children: [] }]);
+    const fixture = TestBed.createComponent(App);
+    flushOverview(http);
+    const links = (css: string) => [...(fixture.nativeElement as HTMLElement).querySelectorAll(css)].map((a) => a.getAttribute('href'));
+    await router.navigateByUrl('/markt');
+    fixture.detectChanges();
+    expect(links('.switch a')).toEqual(['/markt/krypto/lage', '/markt/aktien/lage', '/markt/rohstoffe/lage']);
+    expect(links('.switch [aria-current]')).toEqual([]);
+    expect(links('.tabs a')).toEqual([]);
+
+    await router.navigateByUrl('/markt/krypto/indikatoren');
+    fixture.detectChanges();
+    expect(links('.switch [aria-current]')).toEqual(['/markt/krypto/indikatoren']);
+    expect(links('.tabs a')).toEqual(['/markt/krypto/lage', '/markt/krypto/indikatoren', '/markt/krypto/prognose', '/markt/krypto/coins']);
+    await router.navigateByUrl('/markt/aktien/lage');
+    fixture.detectChanges();
+    expect(links('.tabs a')).toEqual(['/markt/aktien/lage']);
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="purpose"]')?.textContent).toContain('24 Aktienmärkte');
   });
 
   it('beginnt eine andere Seite oben und lässt beim Wechsel der Ansicht die Stelle stehen', async () => {

@@ -1,11 +1,11 @@
-# 15 – Coin-Check (Bereich „Coin-Check“)
+# 15 – Coin-Check (Bereich „Markt“, Krypto)
 
 Steckbriefe, die ein Projekt auf einen Blick erklären. **Nichts davon geht in die Steuer ein**, und nichts ist eine Anlageempfehlung.
 
 ## Aufbau
 
-- Übersicht `/coins` (`pages/coins/coins-page`): Coins mit Steckbrief (zuerst 15, der Rest auf Knopfdruck), Filter und Reihenfolge nach „Was ist dir wichtig?“. Der Filter für den eigenen Bestand nutzt das Vermögen (`/api/wealth`) und rechnet nur im Browser; ist das Cockpit nicht erreichbar, fehlt nur dieser Filter.
-- Steckbrief `/coins/{Kürzel}` (`pages/coins/coin-page`): drei Ansichten (`?ansicht=ueberblick|dahinter|zukunft`), Vergleich mit einem zweiten Coin.
+- Übersicht `/markt/krypto/coins` (`pages/coins/coins-page`): Coins mit Steckbrief (zuerst 15, der Rest auf Knopfdruck), Filter und Reihenfolge nach „Was ist dir wichtig?“. Der Filter für den eigenen Bestand nutzt das Vermögen (`/api/wealth`) und rechnet nur im Browser; ist das Cockpit nicht erreichbar, fehlt nur dieser Filter.
+- Steckbrief `/markt/krypto/coins/{Kürzel}` (`pages/coins/coin-page`): drei Ansichten (`?ansicht=ueberblick|dahinter|zukunft`), Vergleich mit einem zweiten Coin.
 - `GET /api/coins` liefert die Übersicht, `GET /api/coins/{Kürzel}` einen Steckbrief. Unbekannte Kürzel ergeben 404. Frühere Kürzel (z. B. FTM) führen zum heutigen Coin.
 
 ## Woher die Texte stammen

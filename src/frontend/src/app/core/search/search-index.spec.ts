@@ -1,11 +1,13 @@
-import { NAV_AREAS } from '../navigation/areas';
+import { NAV_AREAS, pagesOf, titleOf } from '../navigation/areas';
 import { ENTRIES, find } from './search-index';
 
 describe('Suche', () => {
   const titles = (q: string) => find(ENTRIES, q).map((e) => e.title);
 
   it('findet Seiten unter ihrem Namen und unter dem, was man eigentlich sucht', () => {
-    expect(titles('kursp')[0]).toBe('Kursprognose');
+    expect(titles('kursp')[0]).toBe('Kursprognose Krypto');
+    expect(titles('kakao')).toEqual(['Marktlage Rohstoffe']);
+    expect(titles('marktlage').slice(0, 3)).toEqual(['Marktlage Krypto', 'Marktlage Aktien', 'Marktlage Rohstoffe']);
     expect(titles('gold')[0]).toBe('Marktlage Rohstoffe');
     expect(titles('DAX')).toEqual(['Marktlage Aktien']);
     expect(titles('haltefrist')[0]).toBe('Bestand heute');
@@ -23,6 +25,6 @@ describe('Suche', () => {
   });
 
   it('kennt jede Seite des Menüs', () => {
-    for (const t of NAV_AREAS.flatMap((a) => a.tabs)) expect(ENTRIES.some((e) => e.title === t.label), t.label).toBe(true);
+    for (const t of NAV_AREAS.flatMap(pagesOf)) expect(ENTRIES.some((e) => e.title === titleOf(t)), titleOf(t)).toBe(true);
   });
 });

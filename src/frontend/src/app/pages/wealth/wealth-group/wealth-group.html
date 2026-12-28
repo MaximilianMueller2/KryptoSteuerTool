@@ -12,7 +12,7 @@
     </details>
   }
   @switch (group().class) {
-    @case ('Crypto') { <p class="links small"><a routerLink="/konten" i18n="@@wealth.toHoldings">Wann ist was steuerfrei?</a> <a routerLink="/markt/indikatoren" [queryParams]="{ ansicht: 'zyklus' }" i18n="@@wealth.toBitcoin">Wo steht Bitcoin im Zyklus?</a></p> }
+    @case ('Crypto') { <p class="links small"><a routerLink="/konten" i18n="@@wealth.toHoldings">Wann ist was steuerfrei?</a> <a routerLink="/markt/krypto/indikatoren" [queryParams]="{ ansicht: 'zyklus' }" i18n="@@wealth.toBitcoin">Wo steht Bitcoin im Zyklus?</a></p> }
     @case ('Securities') { <details class="more"><summary i18n="@@wealth.securitiesWhy">Woher kommen die Kurse?</summary><p class="muted small" i18n="@@wealth.securitiesNote">Fonds auf einen Coin folgen dem aktuellen Kurs dieses Coins. Für andere Wertpapiere gibt es keine freie amtliche Kursquelle: Dort gilt der Kurs deines letzten Kaufs oder Verkaufs, über den Stift trägst du den heutigen ein.</p></details> }
   }
 </section>
@@ -20,7 +20,7 @@
 <ng-template #row let-r>
   <li data-testid="position">
   <div class="grow">
-    @if (r.p.class === 'Crypto' && r.p.symbol; as s) { <a class="name" [routerLink]="['/coins', s]" title="Steckbrief ansehen" i18n-title="@@wealth.toCoin" data-testid="to-coin">{{ r.p.name }}</a> } @else { <span class="name">{{ r.p.name }}</span> }
+    @if (r.p.class === 'Crypto' && r.p.symbol; as s) { <a class="name" [routerLink]="['/markt/krypto/coins', s]" title="Steckbrief ansehen" i18n-title="@@wealth.toCoin" data-testid="to-coin">{{ r.p.name }}</a> } @else { <span class="name">{{ r.p.name }}</span> }
     @if (r.detail) { <span class="muted small">{{ r.detail }}</span> }
     @if (r.date) { <span class="muted small">{{ r.date }}</span> }
     @if (r.p.uncertain) { <span class="warn small" data-testid="uncertain" i18n="@@wealth.uncertain">Stückzahl unsicher: Käufe fehlen im Export oder eine Kapitalmaßnahme ist ungeprüft.</span> }

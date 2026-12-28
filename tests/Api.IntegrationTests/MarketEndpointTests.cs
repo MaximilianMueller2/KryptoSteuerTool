@@ -45,6 +45,10 @@ public sealed class MarketEndpointTests : IAsyncLifetime
                 "bitview.space" => Text(Addresses(query["series"]!.Split(','), int.Parse(query["start"]!, CultureInfo.InvariantCulture), int.Parse(query["end"] ?? "9999", CultureInfo.InvariantCulture))),
                 "wikimedia.org" => Text("{\"items\":[" + string.Join(',', Enumerable.Range(2, 3).Reverse().Select(i => $"{{\"timestamp\":\"{Today.AddDays(-i):yyyyMMdd}00\",\"views\":{1000 + i}}}")) + "]}"),
                 "www.ishares.com" => Text(Fund()),
+                "www.ecb.europa.eu" => Text($"Date,USD,JPY\n{D(1)},1.25,150\n{D(400)},1.25,150\n"),
+                "www.okx.com" when request.RequestUri!.AbsolutePath.EndsWith("tickers", StringComparison.Ordinal) =>
+                    Text($$"""{"code":"0","data":[{"instId":"US500-USDT-SWAP","last":"7000","open24h":"6930","ts":"{{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}}"}]}"""),
+                "www.okx.com" => Text(Candles(query["after"] is { } after ? long.Parse(after, CultureInfo.InvariantCulture) : null)),
                 "api.coingecko.com" => Text("""{"total_holdings":500.5,"companies":[{"name":"Klein","country":"US","total_holdings":10},{"name":"Groß","country":"DE","total_holdings":400}]}"""),
                 "api.gdeltproject.org" => Text($$"""
                     {"articles":[{"url":"https://a.example/1","title":"Fed  hebt Zinsen","seendate":"20261224T101500Z","domain":"a.example"},
@@ -63,6 +67,14 @@ public sealed class MarketEndpointTests : IAsyncLifetime
             var rows = Enumerable.Range(start, end - start).Select(i => zero.AddDays(i)).Where(d => d <= Today)
                 .Select(d => string.Join(',', series.Select(s => s == "date" ? d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : s.EndsWith("_supply", StringComparison.Ordinal) ? d == Today.AddDays(-1) ? "" : "100.5" : "10")));
             return string.Join(',', series) + "\n" + string.Join('\n', rows) + "\n";
+        }
+
+        /// <summary>150 Tage mit dem Schluss 1000, neueste zuerst; der heutige läuft noch.</summary>
+        private static string Candles(long? after)
+        {
+            var rows = Enumerable.Range(0, 150).Select(i => (At: new DateTimeOffset(Today.AddDays(-i).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).ToUnixTimeMilliseconds(), Done: i > 0))
+                .Where(r => after is null || r.At < after).Take(100).Select(r => $"[\"{r.At}\",\"1\",\"1\",\"1\",\"1000\",\"5\",\"5\",\"5\",\"{(r.Done ? 1 : 0)}\"]");
+            return $"{{\"code\":\"0\",\"data\":[{string.Join(',', rows)}]}}";
         }
 
         private static StringContent Text(string s) => new(s);
@@ -99,7 +111,7 @@ public sealed class MarketEndpointTests : IAsyncLifetime
         await _postgres.StartAsync();
         _factory = new ApiFactory(_postgres.GetConnectionString(), migrate: true).WithWebHostBuilder(b => b.ConfigureTestServices(services =>
         {
-            foreach (var name in KryptoSteuer.Api.Bitcoin.BitcoinSourceExtensions.ClientNames.Concat(KryptoSteuer.Api.Market.MarketSourceExtensions.ClientNames))
+            foreach (var name in KryptoSteuer.Api.Bitcoin.BitcoinSourceExtensions.ClientNames.Concat(KryptoSteuer.Api.Market.MarketSourceExtensions.ClientNames).Append(KryptoSteuer.Api.Prices.EcbRatesClient.HttpClientName))
                 services.AddHttpClient(name).ConfigurePrimaryHttpMessageHandler(() => _web);
         }));
         _client = _factory.CreateClient();
@@ -146,8 +158,6 @@ public sealed class MarketEndpointTests : IAsyncLifetime
         Values("wiki-bitcoin").Should().Equal(1004, 1003, 1002);
         Values("dominance-btc").Should().OnlyContain(v => v > 80);
         Values("treasuries-btc").Should().Equal(500.5);
-        Values("iau-nav").Should().Equal(20, 20.5);
-        Values("fred-DCOILBRENTEU").Should().HaveCount(1);
         Values("og-index").Should().HaveCount(5).And.OnlyContain(v => v == 100, "vier Tage ohne Veränderung und der Beginn");
         var worlds = await _client.GetFromJsonAsync<JsonElement>("/api/market/worlds");
         worlds.GetProperty("worlds").EnumerateArray().Select(w => w.GetProperty("id").GetString()).Should().Equal("bitcoin", "og", "alts", "stocks", "commodities");
@@ -185,8 +195,49 @@ public sealed class MarketEndpointTests : IAsyncLifetime
         var view = await Loaded();
 
         view.GetProperty("sources").EnumerateArray().Where(s => s.GetProperty("error").ValueKind == JsonValueKind.String).Select(s => s.GetProperty("id").GetString())
-            .Should().BeEquivalentTo("ibit", "urth", "iyw", "ivv", "iev", "ewg", "eem", "iau", "slv", "gsg", "news");
+            .Should().BeEquivalentTo("ibit", "urth", "iyw", "ivv", "iev", "ewg", "eem", "iau", "slv", "gsg", "news",
+                "iwm", "ewc", "ewq", "ewu", "ewl", "ewn", "ewi", "ewp", "ewd", "ewj", "mchi", "inda", "ewt", "ewy", "ewh", "ewa", "ewz", "eww", "eza");
         view.GetProperty("series").GetProperty("fred-VIXCLS").GetProperty("values").GetArrayLength().Should().Be(1);
         view.GetProperty("series").GetProperty("ibit-holdings").GetProperty("values").GetArrayLength().Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Verlauf_eines_Werts_kommt_in_Euro_mit_dem_ganzen_Markt_zum_Vergleich()
+    {
+        await Loaded();
+
+        var platinum = await _client.GetFromJsonAsync<JsonElement>("/api/market/assets/platinum/history");
+        platinum.GetProperty("currency").GetString().Should().Be("EUR");
+        var values = platinum.GetProperty("asset").GetProperty("values").GetProperty("values");
+        values.GetArrayLength().Should().Be(149, "zwei Seiten, ohne den laufenden Tag");
+        values[0].GetDouble().Should().Be(800);
+        platinum.GetProperty("compare").GetProperty("id").GetString().Should().Be("goods");
+
+        var world = await _client.GetFromJsonAsync<JsonElement>("/api/market/assets/world/history");
+        world.GetProperty("compare").ValueKind.Should().Be(JsonValueKind.Null, "der Weltmarkt vergleicht sich nicht mit sich selbst");
+        world.GetProperty("asset").GetProperty("values").GetProperty("values").EnumerateArray().Select(v => v.GetDouble()).Should().Equal(16, 16.4);
+        (await _client.GetAsync("/api/market/assets/bitcoin/history")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Laufende_Kurse_fragen_die_Boerse_hoechstens_alle_15_Sekunden()
+    {
+        var live = await _client.GetFromJsonAsync<JsonElement>("/api/market/live");
+        await _client.GetFromJsonAsync<JsonElement>("/api/market/live");
+
+        var us = live.GetProperty("assets").EnumerateArray().Single();
+        us.GetProperty("id").GetString().Should().Be("us");
+        us.GetProperty("price").GetDouble().Should().Be(7000);
+        us.GetProperty("change24h").GetDouble().Should().Be(1.01);
+        _web.Requests.Count(u => u.AbsolutePath.EndsWith("tickers", StringComparison.Ordinal)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Ohne_laufende_Kurse_bleibt_die_Liste_leer_statt_alt()
+    {
+        _web.Down.Add("www.okx.com");
+        var live = await _client.GetFromJsonAsync<JsonElement>("/api/market/live");
+        live.GetProperty("atUtc").ValueKind.Should().Be(JsonValueKind.Null);
+        live.GetProperty("assets").GetArrayLength().Should().Be(0);
     }
 }

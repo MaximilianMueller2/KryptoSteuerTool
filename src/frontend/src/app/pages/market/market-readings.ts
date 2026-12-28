@@ -1,6 +1,8 @@
 import { Evidence, MarketArea, MarketSignal, SeriesView } from '../../core/api/market-api';
 import { formatPercent } from '../../core/charts/scales';
 
+export { verdict } from '../../core/navigation/tone';
+
 export const AREAS: { id: MarketArea; title: string; intro: string }[] = [
   { id: 'investors', title: 'Große Anleger', intro: 'Kaufen Fonds, Firmen und Wale, während andere verkaufen?' },
   { id: 'valuation', title: 'Bewertung und Zyklus', intro: 'Ist Bitcoin gemessen an seiner Geschichte teuer oder günstig?' },
@@ -50,11 +52,6 @@ export function indexed(values: (number | null)[], base: number): (number | null
 export function score(signals: MarketSignal[]): number | null {
   const positions = signals.flatMap((s) => (s.scale ? [s.scale.position] : []));
   return positions.length ? positions.reduce((a, b) => a + b, 0) / positions.length : null;
-}
-
-export function verdict(value: number): { word: string; tone: 'good' | 'neutral' | 'bad' } {
-  if (Math.abs(value) < 0.15) return { word: 'gemischt', tone: 'neutral' };
-  return { word: `${Math.abs(value) < 0.5 ? 'eher ' : ''}${value > 0 ? 'bullish' : 'bearish'}`, tone: value > 0 ? 'good' : 'bad' };
 }
 
 export const TONES = {

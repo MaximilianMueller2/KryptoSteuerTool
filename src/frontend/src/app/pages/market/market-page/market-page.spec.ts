@@ -74,7 +74,7 @@ describe('MarketPage', () => {
     for (const a of AREAS) {
       await showView(fixture, a.id);
       expect(element().querySelector(`#${a.id} .toggle`)?.textContent, a.id).toContain('anzeigen');
-      if (a.id === 'mood') expect(element().querySelector('#mood a')?.getAttribute('href')).toBe('/markt/indikatoren?ansicht=stimmung');
+      if (a.id === 'mood') expect(element().querySelector('#mood a')?.getAttribute('href')).toBe('/markt/krypto/indikatoren?ansicht=stimmung');
     }
   });
 

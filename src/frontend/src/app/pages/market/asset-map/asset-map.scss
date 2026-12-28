@@ -1,0 +1,24 @@
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-bottom: 12px; }
+.periods { display: flex; gap: 8px; }
+button { min-height: 32px; padding: 0 14px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 999px; background: none; color: inherit; font: var(--mat-sys-label-medium); cursor: pointer; }
+button:hover { background: var(--mat-sys-surface-container-high); }
+button.on { background: var(--mat-sys-secondary-container); border-color: transparent; color: var(--mat-sys-on-secondary-container); }
+.groups { display: flex; flex-wrap: wrap; gap: 16px 20px; }
+.groups > section { min-width: 0; }
+h3 { margin: 0 0 6px; font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface-variant); }
+ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 4px; margin: 0; padding: 0; }
+a {
+  display: grid; align-content: start; gap: 2px; min-height: 76px; height: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; color: var(--mat-sys-on-surface); text-decoration: none;
+  background: var(--mat-sys-surface-container-highest); outline: 2px solid transparent; outline-offset: -2px;
+}
+/* Zwei Farben um ein neutrales Grau; die Zahl trägt immer ihr Vorzeichen. */
+a.up { background: color-mix(in srgb, var(--ks-high) var(--strength), var(--mat-sys-surface-container-highest)); }
+a.down { background: color-mix(in srgb, var(--ks-low) var(--strength), var(--mat-sys-surface-container-highest)); }
+a:hover, a:focus-visible { outline-color: var(--mat-sys-outline); }
+a.on { outline-color: var(--mat-sys-primary); }
+.name { font: var(--mat-sys-label-large); }
+strong { font: var(--mat-sys-title-medium); font-variant-numeric: tabular-nums; }
+.price { font: var(--mat-sys-body-small); }
+.legend { display: flex; align-items: center; gap: 12px; margin: 14px 0 0; }
+.ramp { flex: none; width: 84px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--ks-low) 50%, var(--mat-sys-surface-container-highest)), var(--mat-sys-surface-container-highest), color-mix(in srgb, var(--ks-high) 50%, var(--mat-sys-surface-container-highest))); }
+@media (max-width: 600px) { ul { grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); } a { padding: 8px 10px; } }

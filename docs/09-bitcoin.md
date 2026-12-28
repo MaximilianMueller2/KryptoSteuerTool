@@ -1,4 +1,4 @@
-# 09 – Bitcoin-Indikatoren (Bereich „Markt“, Reiter „Bitcoin-Indikatoren“)
+# 09 – Bitcoin-Indikatoren (Bereich „Markt“, Krypto, Seite „Indikatoren“)
 
 Marktüberblick rund um den Vierjahreszyklus. **Nichts davon geht in die Steuer ein**, und nichts ist eine Anlageempfehlung. Überschriften und Linien tragen die üblichen englischen Namen, die Erklärungen sind deutsch. Zu jedem Schaubild steht ein Satz, was es gerade zeigt,
 dazu „Wie lese ich das?“ und eine Tabelle. Linien lassen sich ausblenden, die Zeitspanne wählen und zoomen (`core/charts`, Bedienung in [01-anleitung.md](01-anleitung.md)).

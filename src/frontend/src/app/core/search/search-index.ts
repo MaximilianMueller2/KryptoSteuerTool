@@ -1,22 +1,26 @@
 import { Params } from '@angular/router';
-import { NAV_AREAS, linkOf } from '../navigation/areas';
+import { NAV_AREAS, linkOf, titleOf } from '../navigation/areas';
 
 /** Ein Ziel der Suche. `words`: Begriffe, unter denen jemand danach sucht, ohne den Namen der Seite zu kennen. */
 export interface SearchEntry { title: string; about: string; icon: string; link: string; query?: Params; fragment?: string; words?: string }
 
 const view = (title: string, about: string, icon: string, link: string, ansicht: string, words = ''): SearchEntry => ({ title, about, icon, link, query: { ansicht }, words });
-const [INDICATORS, FORECAST] = ['/markt/indikatoren', '/markt/prognose'];
+const [INDICATORS, FORECAST] = ['/markt/krypto/indikatoren', '/markt/krypto/prognose'];
 
 /** Suchwörter zu den Seiten des Menüs, nach der Kennung ihres Eintrags. */
 const WORDS: Record<string, string> = {
   accounts: 'Börse Broker Wallet Bitget Bitvavo Bybit Trade Republic Scalable API Key verbinden Anmeldung Guthaben Kontostand', 'accounts-upload': 'CSV Export Datei ZIP Import Transaktionen Buchungen Ordner Depot Handy OneDrive', 'accounts-holdings': 'Haltefrist steuerfrei ein Jahr FIFO',
   'tax-overview': 'Schritte Steuerjahr Report Finanzamt', 'tax-check': 'Gewinn Verlust FIFO Kurse fehlen Krypto-Report PDF Verlustvortrag Staking', 'tax-return': 'ELSTER Erstattung Lohn Gehaltsabrechnung Lohnsteuerbescheinigung Werbungskosten Profil Steuer-ID',
   wealth: 'Cockpit Portfolio Depot Besitz', 'wealth-shares': 'Kreisdiagramm Prozent Aufteilung Portfolio', 'wealth-history': 'Rendite Gewinn Entwicklung',
-  'market-now': 'Übersicht Stimmung Börse', 'market-indicators': 'Charts Kennzahlen', 'market-forecast': 'Vorhersage Kursziel Wahrscheinlichkeit', coins: 'Steckbrief Research Projekt',
+  'market-overview': 'Marktlage Übersicht Stimmung Börse Vergleich',
+  'crypto-now': 'Bitcoin BTC Wale ETF Zinsen Geldmenge Altcoin Season', 'crypto-indicators': 'Bitcoin Charts Kennzahlen', 'crypto-forecast': 'Vorhersage Kursziel Wahrscheinlichkeit', 'crypto-coins': 'Steckbrief Research Projekt',
+  'stocks-now': 'MSCI World S&P 500 Nasdaq DAX ETF VIX Börsen Länder USA Kanada Europa Deutschland Frankreich Großbritannien Schweiz Niederlande Italien Spanien Schweden Japan China Indien Taiwan Südkorea Hongkong Australien Schwellenländer Brasilien Mexiko Südafrika',
+  'commodities-now': 'Gold Silber Platin Palladium Öl Brent Erdgas Kupfer Aluminium Weizen Mais Sojabohnen Kaffee Kakao Zucker Edelmetalle Energie Landwirtschaft Dollar',
 };
 
 const MENU: SearchEntry[] = NAV_AREAS.flatMap((a) => [
-  ...a.tabs.map((t) => ({ title: t.label, about: t.about, icon: t.icon, link: linkOf(t), words: WORDS[a.tabs.length > 1 ? `${a.id}-${t.id}` : a.id] })),
+  ...a.tabs.map((t) => ({ title: titleOf(t), about: t.about, icon: t.icon, link: linkOf(t), words: WORDS[a.tabs.length > 1 || a.classes ? `${a.id}-${t.id}` : a.id] })),
+  ...(a.classes ?? []).flatMap((c) => c.tabs.map((t) => ({ title: titleOf(t), about: t.about, icon: t.icon, link: linkOf(t), words: WORDS[`${c.id}-${t.id}`] }))),
   ...(a.sections ?? []).map((s) => ({ title: s.label, about: s.about, icon: s.icon, link: linkOf(a.tabs[0]), fragment: s.fragment, words: WORDS[`${a.id}-${s.id}`] })),
 ]);
 
@@ -24,16 +28,13 @@ const MENU: SearchEntry[] = NAV_AREAS.flatMap((a) => [
 export const ENTRIES: SearchEntry[] = [
   ...MENU,
   { title: 'Passende Börse finden', about: 'Welche Börse oder welcher Broker passt zu mir?', icon: 'travel_explore', link: '/konten/finden', words: 'Empfehlung Vergleich Gebühren MiCA Lizenz Insolvenz Pleite Einlagensicherung sicher günstig Anbieter Broker' },
-  { title: 'Marktlage Bitcoin', about: 'Was hilft Bitcoin gerade, was bremst?', icon: 'currency_bitcoin', link: '/markt/bitcoin', words: 'BTC Wale ETF Zinsen Geldmenge Altcoin Season' },
-  { title: 'Marktlage OG-Coins', about: 'Wie steht es um Ethereum, XRP und die anderen alten Coins?', icon: 'history_edu', link: '/markt/og-coins', words: 'ETH Litecoin Cardano Dogecoin Urgesteine' },
-  { title: 'Marktlage Altcoins', about: 'Wie steht es um die neueren Coins?', icon: 'scatter_plot', link: '/markt/altcoins', words: 'Solana BNB Dominanz Altcoin Season Stablecoins' },
-  { title: 'Marktlage Aktien', about: 'Wie laufen die Börsen der Welt?', icon: 'apartment', link: '/markt/aktien', words: 'MSCI World S&P 500 Nasdaq DAX Deutschland Europa USA Schwellenländer ETF VIX' },
-  { title: 'Marktlage Rohstoffe', about: 'Wie laufen Gold, Silber und Öl?', icon: 'diamond', link: '/markt/rohstoffe', words: 'Gold Silber Öl Edelmetalle Brent Energie Dollar' },
+  { title: 'Marktlage OG-Coins', about: 'Wie steht es um Ethereum, XRP und die anderen alten Coins?', icon: 'history_edu', link: '/markt/krypto/lage/og-coins', words: 'ETH Litecoin Cardano Dogecoin Urgesteine' },
+  { title: 'Marktlage Altcoins', about: 'Wie steht es um die neueren Coins?', icon: 'scatter_plot', link: '/markt/krypto/lage/altcoins', words: 'Solana BNB Dominanz Altcoin Season Stablecoins' },
   view('Meldungen', 'Was ist gerade passiert?', 'newspaper', '/markt', 'meldungen', 'News Nachrichten Telegram X Twitter Watcher Guru'),
   view('Nachrichten und die nächsten Tage', 'Lohnt es sich, auf eine Meldung sofort zu reagieren?', 'newspaper', FORECAST, 'ueberblick', 'News Reaktion Kurssprung Absturz kurzfristig Trend'),
-  view('Große Anleger und Wale', 'Kaufen Fonds, Firmen und Wale?', 'groups', '/markt/bitcoin', 'investors', 'ETF BlackRock MicroStrategy Strategy Exchange Reserves'),
-  view('Geld und Zinsen', 'Wie viel Geld ist im Umlauf, und was kostet es?', 'account_balance', '/markt/bitcoin', 'money', 'Fed Notenbank Geldmenge M2 Leitzins Inflation Liquidität'),
-  view('Wirtschaft', 'Wo steht die Konjunktur?', 'factory', '/markt/bitcoin', 'economy', 'Rezession Arbeitslosigkeit Schulden Zinskurve'),
+  view('Große Anleger und Wale', 'Kaufen Fonds, Firmen und Wale?', 'groups', '/markt/krypto/lage', 'investors', 'ETF BlackRock MicroStrategy Strategy Exchange Reserves'),
+  view('Geld und Zinsen', 'Wie viel Geld ist im Umlauf, und was kostet es?', 'account_balance', '/markt/krypto/lage', 'money', 'Fed Notenbank Geldmenge M2 Leitzins Inflation Liquidität'),
+  view('Wirtschaft', 'Wo steht die Konjunktur?', 'factory', '/markt/krypto/lage', 'economy', 'Rezession Arbeitslosigkeit Schulden Zinskurve'),
   view('Cycle', 'Wo steht Bitcoin im Vierjahreszyklus?', 'cyclone', INDICATORS, 'zyklus', 'Zyklus Halving Spirale Monthly Returns'),
   view('Valuation', 'Ist Bitcoin teuer oder günstig?', 'sell', INDICATORS, 'bewertung', 'Bewertung Rainbow Chart Balanced Price Regenbogen'),
   view('Trend und Moving Averages', 'Zeigt die Richtung nach oben oder unten?', 'trending_up', INDICATORS, 'trend', 'Durchschnitt 200 Week MA Golden Cross Death Cross'),

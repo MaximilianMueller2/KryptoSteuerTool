@@ -35,7 +35,7 @@
       }
     </ul>
     @if (shown().length < patterns().length) { <button matButton type="button" (click)="all.set(true)" data-testid="patterns-all"><ng-container i18n="@@co.all">Alle Muster zeigen</ng-container>&ngsp;({{ patterns().length }})</button> }
-    <a routerLink="/markt/indikatoren" [queryParams]="{ ansicht: 'muster' }" class="to-chart"><ng-container i18n="@@co.open">Im Kerzenchart ansehen</ng-container></a>
+    <a routerLink="/markt/krypto/indikatoren" [queryParams]="{ ansicht: 'muster' }" class="to-chart"><ng-container i18n="@@co.open">Im Kerzenchart ansehen</ng-container></a>
     <details class="more">
       <summary i18n="@@btc.howTo">Wie lese ich das?</summary>
       <p i18n="@@co.signs">Gezählt werden sechs Anzeichen, zum Beispiel lange Dochte, eine Volumenspitze oder ein Kurs, an dem es schon oft drehte. Ab vier spricht die App von einer Zone.</p>

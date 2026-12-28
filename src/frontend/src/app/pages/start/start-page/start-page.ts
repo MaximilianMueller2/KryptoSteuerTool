@@ -9,7 +9,7 @@ import { StaleNotice } from '../../../core/freshness/stale-notice/stale-notice';
 import { LIVE_MS, LivePrices, LivePricesApi } from '../../../core/live/live-prices';
 import { poll } from '../../../core/live/poll';
 import { remembered } from '../../../core/live/remembered';
-import { NAV_AREAS, linkOf } from '../../../core/navigation/areas';
+import { NAV_AREAS, linkOf, titleOf } from '../../../core/navigation/areas';
 import { ConnectionStore } from '../../../core/stores/connection-store';
 import { OverviewStore } from '../../../core/stores/overview-store';
 import { BatchImport } from '../../../core/upload/batch-import/batch-import';
@@ -69,7 +69,7 @@ export class StartPage {
   protected readonly fresh = computed(() => this.store.overview()?.transactions === 0 || this.uploaded());
 
   /** Seiten ohne eigene Kachel, mit der Frage, die sie beantworten. */
-  protected readonly more = NAV_AREAS.filter((a) => a.group === 'market').flatMap((a) => a.tabs.filter((t) => t.path !== '/markt').map((t) => ({ id: a.tabs.length > 1 ? t.id : a.id, link: linkOf(t), icon: t.icon, name: t.label, question: t.about })));
+  protected readonly more = NAV_AREAS.flatMap((a) => a.classes ?? []).flatMap((c) => c.tabs.map((t) => ({ id: `${c.id}-${t.id}`, link: linkOf(t), icon: t.icon, name: titleOf(t), question: t.about })));
 
   constructor() {
     const livePrices = inject(LivePricesApi);

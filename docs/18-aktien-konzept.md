@@ -1,6 +1,6 @@
 # 18 – Konzept: Aktien (Welt, Länder, Einzelaktien)
 
-**Stand 28.12.2026. Konzept, noch nichts davon ist umgesetzt.** Es legt fest, was gebaut wird, woher die Daten kommen und welcher Einfluss etwas zählt. Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.
+**Stand 28.12.2026. Umgesetzt ist die Marktlage mit 24 Aktienmärkten ([11](11-markt.md)), alles andere ist Konzept.** Es legt fest, was gebaut wird, woher die Daten kommen und welcher Einfluss etwas zählt. Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.
 
 Teil des Gesamtkonzepts [17 – Markt](17-markt-konzept.md). Dort stehen Menü, gemeinsamer Seitenaufbau, der Test der bekannten Indikatoren, Technik und Reihenfolge. Hier steht, was nur für Aktien gilt.
 

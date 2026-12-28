@@ -4,12 +4,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
 import { CoinCard, CoinsApi } from '../../api/coins-api';
 import { remembered } from '../../live/remembered';
-import { NAV_AREAS } from '../../navigation/areas';
+import { NAV_AREAS, pagesOf, titleOf } from '../../navigation/areas';
 import { scrollToSection } from '../../navigation/scroll-to';
 import { ENTRIES, SearchEntry, find } from '../search-index';
 
 /** Vor der Eingabe stehen die Seiten der App da. */
-const FIRST = NAV_AREAS.flatMap((a) => a.tabs).map((t) => ENTRIES.find((e) => e.title === t.label)!);
+const FIRST = NAV_AREAS.flatMap(pagesOf).map((t) => ENTRIES.find((e) => e.title === titleOf(t))!);
 
 /** Suche über alle Seiten, Ansichten und Coins. Pfeiltasten wählen, Eingabe öffnet. */
 @Component({
@@ -28,7 +28,7 @@ export class SearchDialog {
   protected readonly at = signal(0);
   private readonly entries = computed<SearchEntry[]>(() => [
     ...ENTRIES,
-    ...(this.cards() ?? []).map((c) => ({ title: `${c.name} (${c.symbol})`, about: c.summary, icon: 'manage_search', link: `/coins/${c.symbol}`, words: [c.symbol, ...c.aliases].join(' ') })),
+    ...(this.cards() ?? []).map((c) => ({ title: `${c.name} (${c.symbol})`, about: c.summary, icon: 'manage_search', link: `/markt/krypto/coins/${c.symbol}`, words: [c.symbol, ...c.aliases].join(' ') })),
   ]);
   protected readonly results = computed<SearchEntry[]>(() => {
     const query = this.query().trim();
@@ -36,7 +36,7 @@ export class SearchDialog {
     const found = find(this.entries(), query);
     // Unbekannte Coins schlägt der Coin-Check bei CoinGecko nach.
     if (found.length || !/^[a-z0-9]{1,20}$/i.test(query)) return found;
-    return [{ title: query.toUpperCase(), about: 'Als Coin bei CoinGecko nachschlagen', icon: 'travel_explore', link: `/coins/${query.toUpperCase()}` }];
+    return [{ title: query.toUpperCase(), about: 'Als Coin bei CoinGecko nachschlagen', icon: 'travel_explore', link: `/markt/krypto/coins/${query.toUpperCase()}` }];
   });
 
   constructor() {

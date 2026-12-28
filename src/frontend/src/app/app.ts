@@ -10,7 +10,7 @@ import { Brand } from './core/brand/brand';
 import { OverviewStore } from './core/stores/overview-store';
 import { ConnectionStore } from './core/stores/connection-store';
 import { ExportFolder } from './core/inbox/export-folder';
-import { areaOf, tabTargets } from './core/navigation/areas';
+import { areaOf, classOf, classTargets, tabTargets } from './core/navigation/areas';
 import { NavMenu } from './core/navigation/nav-menu/nav-menu';
 import { SearchButton } from './core/search/search-button/search-button';
 import { UploadButton } from './core/upload/upload-button/upload-button';
@@ -29,7 +29,11 @@ export class App {
   private readonly router = inject(Router);
   protected readonly url = toSignal(this.router.events.pipe(filter((e) => e instanceof NavigationEnd), map((e) => e.urlAfterRedirects)), { initialValue: this.router.url });
   protected readonly area = computed(() => areaOf(this.url()));
-  protected readonly tabs = computed(() => { const a = this.area(); return a ? tabTargets(a, this.url()) : []; });
+  /** Im Markt: Schalter zwischen Krypto, Aktien und Rohstoffen und die gewählte Klasse. */
+  protected readonly classes = computed(() => (this.area() ? classTargets(this.area()!, this.url()) : []));
+  protected readonly section = computed(() => { const a = this.area(); return a && (classOf(a, this.url()) ?? a); });
+  /** Eine einzelne Seite braucht keinen Reiter; in einer Klasse steht er trotzdem da, damit klar ist, was man sieht. */
+  protected readonly tabs = computed(() => { const s = this.section(); return s && (s.tabs.length > 1 || s !== this.area()) ? tabTargets(s, this.url()) : []; });
 
   constructor() {
     inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-outlined');

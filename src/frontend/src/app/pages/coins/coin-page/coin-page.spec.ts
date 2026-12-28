@@ -34,7 +34,7 @@ describe('CoinPage', () => {
     expect(text(fixture, 'pro')).toContain('Feste Menge');
     expect(text(fixture, 'contra')).toContain('Quantencomputer');
     expect(text(fixture, 'numbers')).toContain('Mehr als 21 Mio. wird es nie geben.');
-    expect(el(fixture, 'to-forecast')!.getAttribute('href')).toBe('/markt/prognose?coin=BTC');
+    expect(el(fixture, 'to-forecast')!.getAttribute('href')).toBe('/markt/krypto/prognose?coin=BTC');
     expect(text(fixture, 'sources')).toContain('27.12.2026');
   });
 

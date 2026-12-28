@@ -1,0 +1,19 @@
+@if (score() !== null) {
+  <section class="panel glance" data-testid="world-summary">
+    <ks-market-dial [score]="score()!" [name]="'Lage für ' + def().title" />
+    <div class="facts">
+      <p class="headline" data-testid="headline">{{ headline() }}</p>
+      @if (world().index; as i) {
+        <div class="changes">@for (c of changes(); track c.name) { <span><span class="muted small">{{ c.name }}</span><strong [class]="c.css">{{ c.value }}</strong></span> }</div>
+        <p class="muted small">{{ i.name }}: {{ i.note }}</p>
+      }
+      <ul class="drivers">
+        @if (drivers().helps.length) { <li><mat-icon class="good" aria-hidden="true">arrow_upward</mat-icon><span><strong i18n="@@market.helps">Hilft:</strong>&ngsp;{{ drivers().helps.join(', ') }}</span></li> }
+        @if (drivers().hurts.length) { <li><mat-icon class="bad" aria-hidden="true">arrow_downward</mat-icon><span><strong i18n="@@market.hurts">Bremst:</strong>&ngsp;{{ drivers().hurts.join(', ') }}</span></li> }
+      </ul>
+      @if (gaps(); as g) { <p class="muted small gaps" data-testid="world-gaps"><mat-icon aria-hidden="true">info</mat-icon><span i18n="@@world.gaps">Gerade ohne {{ g }}. Die Lage ist deshalb nur ein Teilbild.</span></p> }
+    </div>
+  </section>
+} @else if (!refreshing()) {
+  <p class="banner info" data-testid="world-missing"><mat-icon>hourglass_empty</mat-icon><span class="grow" i18n="@@world.missing">Zu diesem Markt fehlen gerade Daten. Sobald die Quellen wieder antworten, erscheint hier die Lage.</span></p>
+}

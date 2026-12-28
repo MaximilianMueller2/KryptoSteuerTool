@@ -1,6 +1,8 @@
 # 17 – Gesamtkonzept Markt: Krypto, Aktien, Rohstoffe
 
-**Stand 28.12.2026. Konzept, noch nichts davon ist umgesetzt.** Es legt fest, wie der Bereich „Markt“ aufgebaut wird, welche Indikatoren jede Anlageklasse bekommt und wie die Prognose rechnet. Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.
+**Stand 28.12.2026. Etappe 1 (Rahmen und Marktlage) ist umgesetzt, der Rest ist Konzept.** Es legt fest, wie der Bereich „Markt“ aufgebaut wird, welche Indikatoren jede Anlageklasse bekommt und wie die Prognose rechnet. Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.
+
+**Anders als geplant in Etappe 1:** 14 statt 13 Rohstoffe (Palladium zählt mit, hat aber erst seit Februar 2026 Kurse). Laufende Kurse nur von OKX, weil sich die Bedingungen von Bitget nicht lesen ließen. Die Kacheln der Landkarte sind gleich groß, bis geprüfte Gewichte vorliegen. Einzelheiten: [11](11-markt.md).
 
 Vertiefung je Anlageklasse: [18 – Aktien](18-aktien-konzept.md), [19 – Rohstoffe](19-rohstoffe-konzept.md). Was es für Krypto schon gibt, steht in [09](09-bitcoin.md), [11](11-markt.md), [12](12-prognose.md), [14](14-chartanalyse.md) und [15](15-coins.md).
 
@@ -8,9 +10,9 @@ Vertiefung je Anlageklasse: [18 – Aktien](18-aktien-konzept.md), [19 – Rohst
 
 1. **Drei getrennte Bereiche unter „Markt“:** Krypto, Aktien, Rohstoffe. Nichts davon steht mehr gemischt auf einer Seite, außer einem kurzen Vergleich auf der Übersicht.
 2. **Überall dieselben drei Seiten:** Marktlage, Indikatoren, Kursprognose. Wer eine kennt, kennt alle.
-3. **Alle Werte, nicht nur Bitcoin:** Indikatoren und Prognose gibt es für 19 Coins, 24 Aktienmärkte samt Weltindex und 13 Rohstoffe. Einzelaktien kommen mit dem Aktien-Check dazu.
+3. **Alle Werte, nicht nur Bitcoin:** Indikatoren und Prognose gibt es für 19 Coins, 24 Aktienmärkte samt Weltindex und 14 Rohstoffe. Einzelaktien kommen mit dem Aktien-Check dazu.
 4. **Jeder Indikator trägt sein Zeugnis.** Neben „RSI unter 30“ steht, was danach früher geschah. Mehrere sehr bekannte Signale halfen in der Rückrechnung nicht, und die App sagt das.
-5. **Laufende Kurse sind gelöst:** Bitget und OKX, beide schon angebunden, liefern ohne Schlüssel Kurse für Edelmetalle, Kupfer, Öl, Gas, große Indizes und mehrere hundert Aktien.
+5. **Laufende Kurse sind gelöst:** OKX, schon angebunden, liefert ohne Schlüssel Kurse für Edelmetalle, Kupfer, Öl, Gas, große Indizes und mehrere hundert Aktien.
 
 ## 2. Aufbau und Navigation
 
@@ -279,7 +281,7 @@ Jede Etappe ist ein eigener Pull Request, für sich nutzbar und geprüft.
 
 | Etappe | Inhalt | Danach sichtbar |
 |---|---|---|
-| **1 Rahmen** | Menü mit drei Spalten, zweite Leiste mit Schalter, neue Adressen, Übersicht mit drei Kacheln, Umzug der vorhandenen Seiten, 24 Aktienmärkte und 13 Rohstoffe in der Marktlage mit laufenden Kursen, soweit vorhanden | klare Trennung, Marktlage für alle drei |
+| **1 Rahmen** (umgesetzt) | Menü mit drei Spalten, zweite Leiste mit Schalter, neue Adressen, Übersicht mit drei Kacheln, Umzug der vorhandenen Seiten, 24 Aktienmärkte und 13 Rohstoffe in der Marktlage mit laufenden Kursen, soweit vorhanden | klare Trennung, Marktlage für alle drei |
 | **2 Indikatoren** | gemeinsamer Kern, Trend-Indikatoren mit Zeugnis für alle Werte | Indikatoren für alle drei |
 | **3 Kursprognose** | Spannen, Chancen, Kaufzonen und Bilanz für Aktienmärkte und Rohstoffe, Rückrechnung vor der Freigabe | Prognose für alle drei |
 | **4 Fach-Indikatoren** | CAPE, Buffett Indicator, Yield Curve, VIX, Stimmung; Real Price, Gold/Silver Ratio, COT, Lager | Ansichten Valuation, Sentiment, Macro |
