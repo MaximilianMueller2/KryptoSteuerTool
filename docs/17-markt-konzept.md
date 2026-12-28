@@ -297,7 +297,7 @@ Jede Etappe ist ein eigener Pull Request, für sich nutzbar und geprüft.
 | **2 Indikatoren** (umgesetzt) | gemeinsamer Kern, Trend-Indikatoren mit Zeugnis für alle Werte | Indikatoren für alle drei |
 | **3 Kursprognose** (umgesetzt) | Spannen, Chancen, Kaufzonen und Bilanz für Aktienmärkte und Rohstoffe, Rückrechnung vor der Freigabe | Prognose für alle drei |
 | **4 Fach-Indikatoren** (umgesetzt, ohne Lager) | CAPE, Buffett Indicator, Yield Curve, VIX, Stimmung; Real Price, Gold/Silver Ratio, COT, Lager | Ansichten Valuation, Sentiment, Macro |
-| **5 Tiefe Marktlage** (Treiber und Länder umgesetzt; Steckbriefe und Termine folgen) | Treiber, Länder mit Währungsanteil, Steckbriefe, Termine | „Warum?“ statt nur „Was?“ |
+| **5 Tiefe Marktlage** (umgesetzt) | Treiber, Länder mit Währungsanteil, Steckbriefe, Termine | „Warum?“ statt nur „Was?“ |
 | **6 Eigenes Depot** | Blick durch die Fonds, Startseite, Suche | persönlicher Nutzen |
 | **7 Aktien-Check** | Unternehmen mit SEC-Zahlen, fünf Skalen | Einzelaktien |
 | **8 Einzelaktien vertiefen** | Prognose, Quartalstermine, Insider | |

@@ -302,6 +302,7 @@ public sealed class MarketEndpointTests : IAsyncLifetime
         japan.GetProperty("figures")[1].GetProperty("value").GetDouble().Should().Be(1.5);
         japan.GetProperty("figures")[1].GetProperty("change").GetDouble().Should().Be(-6);
         japan.GetProperty("stock").ValueKind.Should().Be(JsonValueKind.Null);
+        japan.GetProperty("profile").GetProperty("helps").GetArrayLength().Should().BePositive();
 
         var oil = await _client.GetFromJsonAsync<JsonElement>("/api/market/assets/oil/story");
         oil.GetProperty("stock").GetProperty("percent").GetDouble().Should().Be(-10);
@@ -318,6 +319,20 @@ public sealed class MarketEndpointTests : IAsyncLifetime
         var supply = worlds.GetProperty("worlds")[4].GetProperty("drivers").EnumerateArray().Single(d => d.GetProperty("id").GetString() == "supply");
         supply.GetProperty("signals").EnumerateArray().Select(s => s.GetString()).Should().Equal(["stock-oil", "stock-gas"], "Mais fehlt, also gibt es keine Aussage zu Getreide");
         supply.GetProperty("missing").EnumerateArray().Select(s => s.GetString()).Should().Equal("Getreidevorräte");
+    }
+
+    [Fact]
+    public async Task Kalender_nennt_die_naechsten_Termine_mit_Uhrzeit_und_Quelle()
+    {
+        var calendar = await _client.GetFromJsonAsync<JsonElement>("/api/market/calendar");
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        foreach (var kind in calendar.GetProperty("kinds").EnumerateArray())
+        {
+            DateOnly.Parse(kind.GetProperty("next")[0].GetProperty("day").GetString()!, System.Globalization.CultureInfo.InvariantCulture).Should().BeOnOrAfter(today);
+            kind.GetProperty("url").GetString().Should().StartWith("https://");
+        }
+
+        (calendar.GetProperty("kinds").GetArrayLength() + calendar.GetProperty("ended").GetArrayLength()).Should().Be(8);
     }
 
     [Fact]

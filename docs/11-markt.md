@@ -117,6 +117,27 @@ Vier Bereiche je Klasse, jeder ist das Mittel seiner Kennzahlen und zählt gleic
 - **Wirtschaft je Land:** Frühindikator (100 = langjähriges Mittel; über 100 und steigend „Aufschwung“, über 100 und fallend „Abkühlung“, darunter „Abschwung“ oder „Erholung“), Inflation, Zinsen für zehn Jahre und einen Tag, Arbeitslosigkeit. Älter als sechs Monate wird nicht gezeigt. Für Taiwan und Hongkong hat die OECD nichts; für den Euroraum gibt es keinen Frühindikator.
 - **Lager:** Öl und Gas gegen dieselbe Woche der fünf Vorjahre, Ernten gegen die zehn Jahre davor, angezeigt als Tage Verbrauch. Für Metalle und Kakao fehlt eine freie Quelle.
 
+### Steckbriefe (`AssetProfiles`, `Assets/Profiles/*.json`, `asset-profile`)
+
+Jeder der 24 Aktienmärkte und 14 Rohstoffe sowie die beiden Gesamtwerte haben einen Steckbrief: was es ist, höchstens drei Gründe für und gegen den Kurs, was gerade zählt, bei Rohstoffen auch, wie man sie halten kann. Die Texte beruhen auf einer Webrecherche vom 28.12.2026, vor allem auf dem Ausblick der OECD vom Dezember 2026, dem US-Geologiedienst (USGS), dem US-Agrarministerium (USDA) und Branchenberichten. Gelesen wurden Auszüge aus Suchergebnissen, nicht jeder Bericht im Ganzen. Aussagen zur Zusammensetzung sind mit den Fondsdateien von iShares abgeglichen. Was stützt und drückt, ist die übliche Lesart und nicht zurückgerechnet; die Steckbriefe gehen weder in die Lage noch in die Prognose ein.
+
+Einmal im Jahr zu prüfen, am besten nach dem Dezember-Ausblick der OECD. Laufende Zahlen gehören nicht hinein, sie stehen darunter.
+
+### Termine (`MarketCalendar`, `GET /api/market/calendar`, `next-dates`)
+
+Die Tage für 2027 sind von Hand eingetragen, Stand 28.12.2026:
+
+| Termin | Quelle | Uhrzeit vor Ort |
+| --- | --- | --- |
+| Zinsentscheid der Fed | [Federal Reserve](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm), geändert am 12.11.2026 | 14:00 New York |
+| Zinsentscheid der EZB | [EZB](https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html) | 14:15 Berlin |
+| US-Inflation, US-Arbeitsmarkt | [BLS](https://www.bls.gov/schedule/2027/home.htm) | 8:30 New York |
+| Treffen der OPEC+ | [OPEC](https://www.opec.org/pr-detail/628-29-november-2026.html), 06.06.2027 oder früher | offen |
+| Öllager, Gaslager der USA | EIA, [Öl](https://www.eia.gov/petroleum/supply/weekly/schedule.php) mittwochs, [Gas](https://ir.eia.gov/ngs/schedule.html) donnerstags | 10:30 New York, in Feiertagswochen an einem anderen Tag um 12:00 |
+| Ernteschätzung (WASDE) | [USDA](https://www.usda.gov/about-usda/general-information/staff-offices/office-chief-economist/commodity-markets/wasde-report) | 12:00 New York |
+
+Die Sitzung der Fed am 26. und 27.10.2027 fehlt mit Absicht: Dort geht es nur um die Strategie, ein Zinsentscheid ist nicht geplant. Die Uhrzeiten der Zinsentscheide sind die üblichen und nicht eigens für 2027 bestätigt. Kennt die App für einen Termin keinen künftigen Tag mehr, sagt sie das und schätzt keinen. **Jedes Jahr im Dezember** die neuen Tage eintragen (`Entries`, `Checked`, `Weekly`). Dass Kurse an solchen Tagen stärker schwanken, ist bekannt, aber hier nicht nachgemessen.
+
 ### Vergleich (`GET /api/market/table`, `market-table`)
 
 Alle Aktienmärkte mit Jahresrendite, Ausschüttung samt Rang in der eigenen Geschichte, Zins für zehn Jahre samt Änderung in sechs Monaten und Gleichlauf: Korrelation der Wochenrenditen in Euro mit dem MSCI World über drei Jahre. Der Rang der Ausschüttung ist eine Einordnung; ob er früher half, steht unter [Fach-Indikatoren](23-fach-indikatoren.md).

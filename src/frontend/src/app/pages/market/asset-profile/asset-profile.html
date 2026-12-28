@@ -1,0 +1,23 @@
+@let p = profile();
+<section class="panel" data-testid="asset-profile">
+  <h2 i18n="@@profile.title">Kurz erklärt: {{ name() }}</h2>
+  <p class="what">{{ p.what }}</p>
+  <div class="columns">
+    <div>
+      <h3 i18n="@@profile.helps">Stützt den Kurs</h3>
+      <ul data-testid="profile-helps">@for (h of p.helps; track h) { <li><mat-icon class="good" aria-hidden="true">arrow_upward</mat-icon><span>{{ h }}</span></li> }</ul>
+    </div>
+    <div>
+      <h3 i18n="@@profile.hurts">Drückt den Kurs</h3>
+      <ul data-testid="profile-hurts">@for (h of p.hurts; track h) { <li><mat-icon class="bad" aria-hidden="true">arrow_downward</mat-icon><span>{{ h }}</span></li> }</ul>
+    </div>
+  </div>
+  <h3 i18n="@@profile.now">Gerade wichtig</h3>
+  <p>{{ p.now }}</p>
+  <details>
+    <summary>{{ p.hold ? 'Wie kann man es halten, und woher stammt das?' : 'Woher stammt das?' }}</summary>
+    @if (p.hold) { <p data-testid="profile-hold">{{ p.hold }}</p> }
+    <p class="muted small" i18n="@@profile.asOf">Recherchiert am {{ asOf() }}, danach nicht laufend angepasst. Was stützt und drückt, ist die übliche Lesart und keine Prognose.</p>
+    <ul class="sources">@for (s of p.sources; track s.url) { <li><a [href]="s.url" target="_blank" rel="noopener noreferrer">{{ s.title }}</a></li> }</ul>
+  </details>
+</section>

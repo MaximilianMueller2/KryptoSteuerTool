@@ -1,0 +1,25 @@
+@if (failed()) {
+  <p class="muted" role="status" data-testid="dates-failed" i18n="@@dates.failed">Die Termine sind gerade nicht erreichbar.</p>
+} @else if (rows().length || ended()) {
+  <section class="panel" data-testid="next-dates">
+    <h2>{{ title() }}</h2>
+    <p class="sub" i18n="@@dates.about">An diesen Tagen schwanken Kurse oft stärker. In welche Richtung, weiß vorher niemand.</p>
+    @for (r of rows(); track r.id) {
+      <details [attr.data-testid]="'date-' + r.id">
+        <summary>
+          <span class="tile" [class.soon]="r.soon"><strong>{{ r.dayOfMonth }}</strong><span>{{ r.month }}</span></span>
+          <span class="what"><span class="name">{{ r.name }}</span><span class="muted small">{{ r.when }}</span></span>
+          <span class="until">{{ r.until }}</span>
+          <mat-icon class="open" aria-hidden="true">expand_more</mat-icon>
+        </summary>
+        <div class="more">
+          <p>{{ r.about }}</p>
+          @if (r.later) { <p class="muted small" i18n="@@dates.later">Danach: {{ r.later }}</p> }
+          <p class="muted small"><ng-container i18n="@@dates.source">Quelle:</ng-container>&ngsp;<a [href]="r.url" target="_blank" rel="noopener noreferrer">{{ r.source }}</a></p>
+        </div>
+      </details>
+    }
+    @if (ended()) { <p class="muted small note" data-testid="dates-ended" i18n="@@dates.ended">Neue Tage noch nicht bekannt: {{ ended() }}.</p> }
+    <p class="muted small note" i18n="@@dates.asOf">Uhrzeiten in deutscher Zeit, Stand der Liste {{ asOf() }}. Termine können sich verschieben.</p>
+  </section>
+}

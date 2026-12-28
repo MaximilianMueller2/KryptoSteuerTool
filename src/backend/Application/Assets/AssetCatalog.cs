@@ -27,7 +27,8 @@ public static class AssetCatalog
 {
     public const string Points = "Punkte", Ounce = "Feinunze", Barrel = "Fass", Ton = "Tonne", Kilo = "Kilogramm", MegawattHour = "MWh";
     private const decimal KiloPerPound = 0.45359237m, MegawattHourPerMmbtu = 0.29307107m;
-    private const string NorthAmerica = "Nordamerika", Europe = "Europa", Asia = "Asien und Pazifik", Emerging = "Schwellenländer";
+    internal const string Europe = "Europa";
+    private const string NorthAmerica = "Nordamerika", Asia = "Asien und Pazifik", Emerging = "Schwellenländer";
     private const string Precious = "Edelmetalle", Energy = "Energie", Industrial = "Industriemetalle", Farming = "Landwirtschaft";
 
     /// <summary>Der ganze Markt in einer Kurve; steht über den einzelnen Werten.</summary>

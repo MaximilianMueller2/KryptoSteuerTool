@@ -8,6 +8,7 @@ import { chosenValue } from '../../../core/navigation/chosen-value';
 import { PageView, currentView } from '../../../core/navigation/current-view';
 import { NextPage } from '../../../core/navigation/next-page/next-page';
 import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
+import { NextDates } from '../next-dates/next-dates';
 import { RiskTeaser } from '../../risk/risk-teaser/risk-teaser';
 import { AssetDetail } from '../asset-detail/asset-detail';
 import { AssetList } from '../asset-list/asset-list';
@@ -44,7 +45,7 @@ const VIEWS: Record<'stocks' | 'commodities', PageView[]> = {
 /** Marktlage der Aktienmärkte oder Rohstoffe: Lage mit Treibern und Landkarte, ein Wert im Einzelnen und alle im Vergleich. */
 @Component({
   selector: 'ks-asset-page',
-  imports: [AssetDetail, AssetList, AssetMap, AssetStoryView, MarketStatus, MarketTable, MatFormFieldModule, MatSelectModule, NextPage, RiskTeaser, ViewTabs, WorldDrivers, WorldGlance],
+  imports: [AssetDetail, AssetList, AssetMap, AssetStoryView, MarketStatus, MarketTable, MatFormFieldModule, MatSelectModule, NextDates, NextPage, RiskTeaser, ViewTabs, WorldDrivers, WorldGlance],
   templateUrl: './asset-page.html',
   styleUrl: './asset-page.scss',
 })
@@ -75,6 +76,7 @@ export class AssetPage {
     for (const a of w?.assets ?? []) groups.set(a.group ?? '', [...(groups.get(a.group ?? '') ?? []), a]);
     return { whole: w?.index ?? null, parts: [...groups].map(([name, assets]) => ({ name, assets })) };
   });
+  protected readonly ids = computed(() => this.world()?.assets.map((a) => a.id) ?? []);
   protected readonly inEuro = computed(() => this.selected()?.currency === 'EUR');
 
   constructor() {

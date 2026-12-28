@@ -23,9 +23,10 @@ public sealed record MarketRow(string Id, string Name, string Group, DividendLev
 /// <param name="Payouts">Nennt die Quelle Ausschüttungen? Bei Rohstoffen und beim Nasdaq 100 nicht.</param>
 /// <param name="Tie">Gleichlauf der Wochenveränderungen mit dem Weltmarkt in drei Jahren.</param>
 /// <param name="Stock">Lagerbestand, nur bei einigen Rohstoffen.</param>
+/// <param name="Profile">Steckbrief mit Stand und Quellen.</param>
 public sealed record AssetStory(
     string Id, string Name, AssetClass Class, string? Currency, bool Payouts, IReadOnlyList<ReturnSplit> Splits, Composition? Composition, string? FiguresOf, IReadOnlyList<CountryFigure> Figures, DividendLevel? Dividend, double? Tie,
-    StockLevel? Stock);
+    StockLevel? Stock, AssetProfile? Profile);
 
 /// <summary>Hält die Vergleichstabelle, bis neue Daten da sind.</summary>
 public sealed class StoryCache
@@ -57,7 +58,7 @@ public sealed class AssetStoryService(IMarketSeriesStore store, IFundReportStore
         var splits = ReturnSplits.Calculate(new(value, fund is null ? null : points, usd, await PerEuroAsync(currency, usd, cancellationToken), asset.Monthly) { Growth = asset.Id == "us" ? await GrowthAsync(cancellationToken) : new Dictionary<string, double>() });
         return new(asset.Id, asset.Name, asset.Class, currency, fund is not null, splits, fund is null ? null : Compositions.Of(await funds.LoadAsync(fund, cancellationToken)),
             country.CodeName, stocks && country.Code is { } code ? await FiguresAsync(code, cancellationToken) : [], fund is null ? null : DividendOf(points, value),
-            stocks && asset != AssetCatalog.World ? TieOf(points, await store.LoadAsync(AssetCatalog.World.Series, cancellationToken)) : null, stocks ? null : await StockAsync(asset.Id, cancellationToken));
+            stocks && asset != AssetCatalog.World ? TieOf(points, await store.LoadAsync(AssetCatalog.World.Series, cancellationToken)) : null, stocks ? null : await StockAsync(asset.Id, cancellationToken), AssetProfiles.Of(asset.Id));
     }
 
     /// <summary>Alle Aktienmärkte nebeneinander.</summary>
