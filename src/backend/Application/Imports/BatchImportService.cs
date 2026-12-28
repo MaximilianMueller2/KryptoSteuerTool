@@ -119,6 +119,7 @@ public sealed class BatchImportService(ImportService imports, IEnumerable<IImpor
             {
                 await imports.DeleteAsync(id, cancellationToken);
                 unchanged.Add(preview.FileName);
+                await accounts.ConfirmUpToDateAsync(preview.AccountId, cancellationToken);
                 continue;
             }
 

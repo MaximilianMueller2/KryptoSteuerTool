@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { KsApi, errorMessage } from '../../core/api/ks-api';
+import { StaleNotice } from '../../core/freshness/stale-notice/stale-notice';
 import { OverviewStore } from '../../core/stores/overview-store';
 import { FilingListItem, ProfileOverview } from '../../core/api/models';
 import { FilingCard } from './filing-card/filing-card';
@@ -12,7 +13,7 @@ import { TaxStep, taxSteps } from './tax-steps';
 /** Steuer-Übersicht: führt für ein Steuerjahr durch die drei Schritte und hebt den nächsten hervor; darunter die gespeicherten Krypto-Reports. */
 @Component({
   selector: 'ks-tax-overview',
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, FilingCard],
+  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, FilingCard, StaleNotice],
   templateUrl: './tax-overview.html',
   styleUrl: './tax-overview.scss',
 })

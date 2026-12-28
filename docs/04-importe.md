@@ -69,6 +69,7 @@ sequenceDiagram
 | `POST /api/imports/batch/commit` | `{ "runIds": [...] }`: übernimmt nacheinander; liefert `committed` und `unchanged` (Dateien ohne neue Buchungen, verworfen) |
 | `GET /api/ledger`, `GET /api/ledger/{kontoId}` | Datenbestand je Konto (siehe unten) |
 | `GET /api/ledger/{kontoId}/csv` | fortlaufende CSV eines Kontos |
+| `POST /api/ledger/{kontoId}/checked` | bestätigt, dass es seit dem letzten Export nichts Neues gab (204; 404 ohne Konto) |
 
 Fehler: 400 (leere/unbekannte Datei, unbekannte Quelle), 404 (Lauf oder Konto fehlt), 409 (Zustand passt nicht).
 Das Upload-Limit ist das Kestrel-Standardlimit (ca. 30 MB).
@@ -112,6 +113,10 @@ Regeln (`LedgerCoverage`):
 - 30 Tage vor Ablauf der 90 Tage erinnert ein Hinweis an den nächsten Sync; danach meldet er, für welchen Zeitraum nur noch ein CSV-Export hilft.
 - Läufe von vor dieser Auswertung ohne Zeitraum im Bericht: API-Läufe lesen ihr Zeitfenster aus dem gespeicherten Bündel, Dateien nutzen den Zeitraum
   der gespeicherten Buchungen ihrer Quelle.
+
+**Veraltete Daten:** `checkedAtUtc` (`Account.CheckedAtUtc`) hält fest, wann ein Konto zuletzt als aktuell bestätigt wurde: per Klick oder durch einen Export, der nichts Neues enthielt. Buchungen ändert das nicht.
+Die Oberfläche (`stale-accounts.ts`) weist auf ein Konto hin, wenn sein Stand (jüngster aus Import und Bestätigung) älter als 30 Tage ist. Bei angebundenen Börsen zählt stattdessen, ob der Abruf klappt;
+bei Banken zusätzlich, ob sie Bewegungen nach dem letzten Export melden.
 
 **Fortlaufende CSV** (`GET /api/ledger/{kontoId}/csv`, `Datenbestand-{Konto}-bis-{datum}.csv`): UTF-8 mit BOM, Semikolon, Dezimalkomma (öffnet
 direkt in Excel). Kopfblock mit Konto, Plattform, Kennung, „Zuletzt aktualisiert am“, „Lückenlos bis“, Buchungen (Anzahl, Zeitraum), Quellen,
@@ -219,7 +224,7 @@ Code: `Importers/Banking` (`BankClient`, `BankSyncService`), Endpunkte `/api/acc
 
 ### Export-Ordner
 
-`core/inbox/export-folder.ts`, Oberfläche `batch-import/folder-watch`. Einmal einen Ordner wählen, z. B. einen, den OneDrive mit dem Handy abgleicht; danach liest die offene App neue Exporte selbst ein (beim Start und alle 30 Sekunden).
+`core/inbox/export-folder.ts`, Oberfläche `core/upload/folder-watch`. Einmal einen Ordner wählen, z. B. einen, den OneDrive mit dem Handy abgleicht; danach liest die offene App neue Exporte selbst ein (beim Start und alle 30 Sekunden).
 
 - Gelesen werden CSV-Dateien und ZIP-Dateien, deren Name nach einem Export klingt, nur direkt im Ordner, bis 100 MB. Sie laufen durch denselben Sammel-Upload (`/api/imports/batch`), Duplikate erkennt der Server.
 - **Ohne Rückfrage** übernimmt die App nur fehlerfrei gelesene Dateien. Fehlerhafte Zeilen, unbekannte Buchungsarten und fremde Formate werden verworfen und mit Namen genannt.

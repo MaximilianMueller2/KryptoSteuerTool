@@ -545,6 +545,8 @@ export interface AccountLedgerStatus {
   api: LedgerApi | null;
   /** Gesetzt, wenn Buchungen vor diesem Zeitpunkt fehlen (die früheste Datei beginnt mit vorhandenem Bestand). */
   historyMissingBeforeUtc?: string | null;
+  /** Wann zuletzt feststand, dass es keine neuen Buchungen gibt: Export ohne Neues oder eigene Angabe. */
+  checkedAtUtc?: string | null;
 }
 
 export interface BatchCommitResult {

@@ -49,6 +49,9 @@ export class ConnectionStore {
     this.refresh();
   }
 
+  /** Alle angebundenen Konten. */
+  readonly all = computed<Connection[]>(() => this.view()?.accounts ?? []);
+
   of(accountId: string): Connection | undefined {
     return this.view()?.accounts.find((a) => a.accountId === accountId);
   }

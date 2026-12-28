@@ -24,9 +24,12 @@ describe('App', () => {
     await fixture.whenStable();
     // Die Startseite gehört zu keinem Bereich.
     expect((fixture.nativeElement as HTMLElement).querySelector('.sub')).toBeNull();
+    const home = () => (fixture.nativeElement as HTMLElement).querySelector('[data-testid="home"]')!.getAttribute('aria-current');
+    expect(home()).toBe('page');
     await router.navigateByUrl('/steuer');
     fixture.detectChanges();
 
+    expect(home()).toBeNull();
     const bar = (fixture.nativeElement as HTMLElement).querySelector('mat-toolbar')!;
     expect(bar.textContent).toContain('Krypto-Steuer');
     expect([...bar.querySelectorAll('nav a')].map((a) => a.getAttribute('href'))).toEqual(['/konten', '/steuer', '/cockpit', '/markt', '/coins']);
@@ -92,7 +95,7 @@ describe('App', () => {
       http.expectOne((r) => r.method === 'POST' && r.url === '/api/connections/refresh').flush({ running: true, accounts: [] });
       fixture.detectChanges();
       const pill = () => (fixture.nativeElement as HTMLElement).querySelector('[data-testid="refreshing"]');
-      expect(pill()?.textContent).toContain('Konten werden aktualisiert');
+      expect(pill()?.textContent).toContain('Aktualisiere');
 
       vi.advanceTimersByTime(2000);
       http.expectOne('/api/connections').flush({ running: false, accounts: [] });

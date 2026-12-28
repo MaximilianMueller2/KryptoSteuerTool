@@ -13,7 +13,7 @@
       <text class="tick" [attr.x]="width() - pad.right + 8" [attr.y]="t.y + 4">{{ t.label }}</text>
     }
     <line class="axis" [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="bottom" [attr.y2]="bottom" />
-    @for (t of xTicks(); track $index) { <text class="tick" [attr.x]="t.x" [attr.y]="bottom + 18" text-anchor="middle">{{ t.label }}</text> }
+    <g [ksTimeAxis]="timeAxis()" [left]="pad.left" [top]="pad.top" [bottom]="bottom" />
     <g clip-path="url(#ks-candles)">
       <path class="volume" [attr.d]="volume()" />
       @for (z of zones(); track $index) { <rect class="zone" data-testid="zone" [class.top]="z.top" [class.broken]="z.broken" [attr.x]="z.x" [attr.y]="z.y" [attr.width]="z.width" [attr.height]="z.height" rx="2" /> }

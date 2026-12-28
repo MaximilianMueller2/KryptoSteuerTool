@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { AccountsPage } from './accounts-page';
-import { BatchImport } from './batch-import/batch-import';
+import { UploadService } from '../../core/upload/upload-service';
+import { BatchImport } from '../../core/upload/batch-import/batch-import';
 import { ConnectionStore } from '../../core/stores/connection-store';
 import { OverviewStore } from '../../core/stores/overview-store';
 import { AccountLedgerStatus, AccountStats, BatchFileResult } from '../../core/api/models';
@@ -466,6 +467,7 @@ describe('AccountsPage', () => {
 
   it('lädt mehrere Dateien auf einmal hoch, zeigt die Zuordnung und übernimmt alle', async () => {
     const { http, create } = setup(AccountsPage);
+    TestBed.inject(OverviewStore).overview.set(emptyOverview);
     const fixture = create();
     http.expectOne('/api/accounts').flush([]);
     http.expectOne('/api/tax/holdings').flush([]);
@@ -526,12 +528,25 @@ describe('AccountsPage', () => {
     http.expectOne('/api/accounts').flush([bitget]);
     http.expectOne('/api/ledger').flush([ledger('b1', 'Bitget')]);
     http.match('/api/tax/holdings').forEach((r) => r.flush([]));
-    flushOverview(http);
+    // Das Feld bleibt trotz neuer Buchungen stehen, sonst wäre das Ergebnis weg.
+    flushOverview(http, { transactions: 8 });
     await fixture.whenStable();
 
     expect(text(fixture, 'batch-done')).toContain('8 neue Buchungen übernommen');
     expect(text(fixture, 'batch-done')).toContain('1 Datei enthielt nichts Neues');
     expect(text(fixture, 'ledger-headline')).toContain('Jede Transaktion bis zum');
+  });
+
+  it('zeigt mit Daten statt des großen Felds nur den Knopf zum Hochladen', async () => {
+    const { http, create } = setup(AccountsPage);
+    TestBed.inject(OverviewStore).overview.set({ ...emptyOverview, transactions: 5 });
+    const open = vi.spyOn(TestBed.inject(UploadService), 'open').mockResolvedValue();
+    const fixture = create();
+    http.expectOne('/api/accounts').flush([bitget]);
+    await fixture.whenStable();
+    expect(el(fixture, 'batch-drop')).toBeNull();
+    el(fixture, 'upload')!.click();
+    expect(open).toHaveBeenCalled();
   });
 
   it('prüft dieselben Dateien mit selbst gewähltem Dateityp neu und verwirft die alte Vorschau', async () => {

@@ -6,7 +6,7 @@ export interface NavTab extends NavEntry { path: string; link?: string }
 /** Abschnitt einer Seite; `fragment` ist seine Sprungmarke. */
 export interface NavSection extends NavEntry { fragment: string }
 
-/** Hauptbereich der App mit seinen Seiten. `group`: eigene Daten oder Markt. `paths` sind die ersten Teile aller Adressen, die dazugehören. Bereiche mit nur einer Seite nennen im Menü deren Abschnitte. */
+/** Hauptbereich der App mit seinen Seiten. `group`: eigene Daten oder Markt. `paths` sind die ersten Teile aller Adressen, die dazugehören. `sections` sind Abschnitte einer einzelnen Seite; sie stehen nur in der Suche, weil ein Menü daraus immer auf dieselbe Seite führte. */
 export interface NavArea {
   id: 'accounts' | 'tax' | 'wealth' | 'market' | 'coins'; group: 'own' | 'market'; label: string; icon: string; purpose: string; paths: string[]; tabs: NavTab[]; sections?: NavSection[];
 }
@@ -58,12 +58,10 @@ export const NAV_AREAS: NavArea[] = [
 ];
 
 /** Ziel eines Menüpunkts. */
-export interface NavTarget extends NavEntry { link: string; fragment?: string; current: boolean }
+export interface NavTarget extends NavEntry { link: string; current: boolean }
 
+/** Seiten eines Bereichs, als Reiter und im Menü. */
 export const tabTargets = (area: NavArea, url: string): NavTarget[] => area.tabs.map((t) => ({ ...t, link: linkOf(t), current: t === currentTab(area, url) }));
-
-/** Menüpunkte eines Bereichs: seine Seiten oder, wenn es nur eine gibt, deren Abschnitte. */
-export const targetsOf = (area: NavArea, url: string): NavTarget[] => area.sections?.map((s) => ({ ...s, link: linkOf(area.tabs[0]), current: false })) ?? tabTargets(area, url);
 
 export const linkOf = (tab: NavTab): string => tab.link ?? tab.path;
 

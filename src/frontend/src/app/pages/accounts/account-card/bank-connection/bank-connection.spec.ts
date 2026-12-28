@@ -1,3 +1,4 @@
+import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { AccountsPage } from '../../accounts-page';
 import { ConnectionStore } from '../../../../core/stores/connection-store';
@@ -29,6 +30,9 @@ async function page(connected: boolean) {
   };
   return { http, fixture, click };
 }
+
+/** Karte und Hinweis auf veraltete Daten fragen beide. */
+const answer = (http: HttpTestingController, s: BankStatus) => http.match('/api/accounts/t1/bank').forEach((r) => r.flush(s));
 
 async function choose(fixture: Awaited<ReturnType<typeof page>>['fixture'], name: string): Promise<void> {
   const picker = el(fixture, 'bank-file') as HTMLInputElement;
@@ -78,7 +82,7 @@ describe('BankConnection', () => {
 
   it('sagt, wenn im Export Bewegungen fehlen, und zeigt das Guthaben mit seinem Datum', async () => {
     const { http, fixture } = await page(true);
-    http.expectOne('/api/accounts/t1/bank').flush(status({ configured: true, validUntil: inDays(60), newerCount: 3, newestOn: '2026-12-24' }));
+    answer(http, status({ configured: true, validUntil: inDays(60), newerCount: 3, newestOn: '2026-12-24' }));
     http.expectOne('/api/connections/balances').flush({
       pricesAtUtc: null, eurPrices: {},
       accounts: [{ accountId: 't1', atUtc: '2026-12-27T10:00:00Z', error: null, totalEur: 250.5, withoutPrice: [], onlyCash: true, items: [{ asset: 'EUR', amount: 250.5, eurPrice: 1, eurValue: 250.5 }] }],
@@ -95,7 +99,7 @@ describe('BankConnection', () => {
 
   it('bietet kurz vor Ablauf das Erneuern an und macht nach einem Neuladen dort weiter', async () => {
     const { http, fixture, click } = await page(true);
-    http.expectOne('/api/accounts/t1/bank').flush(status({ configured: true, validUntil: inDays(5), waiting: false }));
+    answer(http, status({ configured: true, validUntil: inDays(5), waiting: false }));
     await fixture.whenStable();
     await click('bank-renew');
     const start = http.expectOne('/api/accounts/t1/bank/start');

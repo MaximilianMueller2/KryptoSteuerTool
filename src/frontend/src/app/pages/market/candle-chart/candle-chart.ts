@@ -4,6 +4,8 @@ import { ChartPattern, ChartView, TurnZone } from '../../../core/api/chart-api';
 import { ChartNavigator } from '../../../core/charts/chart-navigator/chart-navigator';
 import { LevelLine, levelTag } from '../../../core/charts/level-line/level-line';
 import { formatNumber, formatPrice, linearTicks, valueAtPixel } from '../../../core/charts/scales';
+import { timeAxis } from '../../../core/charts/time-axis/time-scale';
+import { TimeAxisView } from '../../../core/charts/time-axis/time-axis';
 import { Span, clampSpan } from '../../../core/charts/span';
 import { SpanGestures } from '../../../core/charts/span-gestures';
 import { PATTERNS, isOpen, patternKey } from '../chart-readings';
@@ -12,8 +14,8 @@ import { Theory } from '../chart-theories';
 /** Was sich über den Kerzen einblenden lässt. */
 export type Layer = 'structure' | 'patterns' | 'zones' | 'levels' | 'signals' | 'past';
 
-const PAD = { top: 16, right: 74, bottom: 26, left: 8 };
-const HEIGHT = 440;
+const PAD = { top: 16, right: 74, bottom: 42, left: 8 };
+const HEIGHT = 456;
 /** Platz rechts vom letzten Kurs, in Kerzen, für Ziele und laufende Zonen. */
 const AHEAD = 8;
 /** So viel Platz brauchen die Pfeile der Theorien. */
@@ -34,7 +36,7 @@ const daily = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit
 /** Kerzen mit Struktur, Mustern, Zonen und Signalen. Bedienung wie bei den übrigen Schaubildern. */
 @Component({
   selector: 'ks-candle-chart',
-  imports: [ChartNavigator, LevelLine, MatButtonToggleModule],
+  imports: [ChartNavigator, LevelLine, MatButtonToggleModule, TimeAxisView],
   templateUrl: './candle-chart.html',
   styleUrl: './candle-chart.scss',
 })
@@ -161,13 +163,9 @@ export class CandleChart implements AfterViewInit {
   });
 
   protected readonly yTicks = computed(() => linearTicks(...this.domain(), 6).map((v) => ({ y: this.y(v), label: this.axis(v) })));
-  protected readonly xTicks = computed(() => {
+  protected readonly timeAxis = computed(() => {
     const { from, to } = this.span();
-    const count = Math.max(2, Math.floor(this.plotWidth() / 110));
-    const step = Math.max(1, Math.ceil((to - from) / count));
-    const ticks: { x: number; label: string }[] = [];
-    for (let i = Math.ceil(from / step) * step; i <= to; i += step) ticks.push({ x: this.x(i), label: this.time(i, false) });
-    return ticks.filter((t) => t.x > PAD.left + 36 && t.x < this.width() - PAD.right - 30);
+    return timeAxis(this.at(from), this.at(to), this.plotWidth(), seconds[this.view().timeframe] < 86_400);
   });
 
   protected readonly now = computed(() => ({ y: this.y(this.view().price), label: this.axis(this.view().price), up: (this.bars().at(-1)?.close ?? 0) >= (this.bars().at(-1)?.open ?? 0) }));
@@ -338,11 +336,16 @@ export class CandleChart implements AfterViewInit {
 
   protected readonly dayLabel = (index: number): string => this.time(index, true);
 
+  /** Beginn einer Kerze in Millisekunden, auch hinter der letzten. */
+  private at(index: number): number {
+    const { timeframe, candles } = this.view();
+    return (candles.time[0] + index * seconds[timeframe]) * 1000;
+  }
+
   /** Stunden in der Zeit des Geräts, Tage und Wochen in UTC wie an der Börse. */
   private time(index: number, long: boolean): string {
-    const { timeframe, candles } = this.view();
-    const at = new Date((candles.time[0] + Math.max(0, index) * seconds[timeframe]) * 1000);
-    return seconds[timeframe] >= 86_400 ? daily.format(at) : (long ? hourlyLong : hourly).format(at);
+    const at = new Date(this.at(Math.max(0, index)));
+    return seconds[this.view().timeframe] >= 86_400 ? daily.format(at) : (long ? hourlyLong : hourly).format(at);
   }
 
   private readonly axis = (v: number): string => formatPrice(v).replace('\u00a0$', '');

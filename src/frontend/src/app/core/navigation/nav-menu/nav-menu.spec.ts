@@ -32,11 +32,24 @@ describe('Hauptnavigation', () => {
     expect(el(f, 'menu-market-forecast')?.getAttribute('aria-current')).toBe('page');
     expect(el(f, 'nav-market')?.getAttribute('aria-expanded')).toBe('true');
     pointer(f, 'market', 'pointerleave', 10);
-    pointer(f, 'accounts', 'pointerenter', 0);
+    pointer(f, 'tax', 'pointerenter', 0);
     expect(el(f, 'menu-market')).toBeNull();
-    expect(el(f, 'menu-accounts-upload')?.getAttribute('href')).toBe('/konten#hochladen');
-    pointer(f, 'accounts', 'pointerleave', CLOSE_MS);
-    expect(el(f, 'menu-accounts')).toBeNull();
+    expect(el(f, 'menu-tax-return')?.getAttribute('href')).toBe('/steuererklaerung');
+    pointer(f, 'tax', 'pointerleave', CLOSE_MS);
+    expect(el(f, 'menu-tax')).toBeNull();
+  });
+
+  it('klappt nichts auf, wo es nur eine Seite gibt', () => {
+    const f = open();
+    for (const id of ['accounts', 'wealth', 'coins']) {
+      pointer(f, id, 'pointerenter', OPEN_MS);
+      expect(el(f, `menu-${id}`), id).toBeNull();
+      expect(area(f, id).querySelector('.caret'), id).toBeNull();
+      expect(el(f, `nav-${id}`)?.hasAttribute('aria-expanded'), id).toBe(false);
+    }
+    pointer(f, 'tax', 'pointerenter', OPEN_MS);
+    pointer(f, 'wealth', 'pointerenter', 0);
+    expect(el(f, 'menu-tax')).toBeNull();
   });
 
   it('bleibt beim Antippen zu und schließt sich nach einem Klick', () => {
@@ -58,13 +71,13 @@ describe('Hauptnavigation', () => {
       f.detectChanges();
       vi.advanceTimersByTime(0);
     };
-    el(f, 'nav-wealth')!.focus();
-    key(el(f, 'nav-wealth')!, 'ArrowDown');
-    expect(document.activeElement).toBe(el(f, 'menu-wealth-total'));
+    el(f, 'nav-tax')!.focus();
+    key(el(f, 'nav-tax')!, 'ArrowDown');
+    expect(document.activeElement).toBe(el(f, 'menu-tax-overview'));
     key(document.activeElement!, 'ArrowUp');
-    expect(document.activeElement).toBe(el(f, 'menu-wealth-history'));
+    expect(document.activeElement).toBe(el(f, 'menu-tax-return'));
     key(document.activeElement!, 'Escape');
-    expect(el(f, 'menu-wealth')).toBeNull();
-    expect(document.activeElement).toBe(el(f, 'nav-wealth'));
+    expect(el(f, 'menu-tax')).toBeNull();
+    expect(document.activeElement).toBe(el(f, 'nav-tax'));
   });
 });

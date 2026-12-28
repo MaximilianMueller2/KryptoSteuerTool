@@ -1,0 +1,8 @@
+<header>
+  <h2 mat-dialog-title i18n="@@upload.title">Daten hochladen</h2>
+  <button matIconButton type="button" mat-dialog-close aria-label="Schließen" i18n-aria-label="@@upload.close" data-testid="upload-close"><mat-icon>close</mat-icon></button>
+</header>
+<mat-dialog-content>
+  <ks-batch-import [accounts]="accounts()" [initial]="files" (changed)="changed()" />
+  <p class="muted small"><ng-container i18n="@@upload.where">Wo du den Export findest, steht bei jedem Konto unter</ng-container>&ngsp;<a routerLink="/konten" mat-dialog-close i18n="@@upload.accounts">Konten</a><ng-container i18n="@@upload.folder">. Dort kannst du auch einen Ordner wählen, aus dem die App neue Exporte selbst einliest.</ng-container></p>
+</mat-dialog-content>
