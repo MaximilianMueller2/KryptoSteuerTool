@@ -1,8 +1,8 @@
 import { Component, computed, input, model } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { ChartPattern, ChartStudy, ChartView } from '../../../core/api/chart-api';
+import { ChartKind, ChartPattern, ChartStudy, ChartView } from '../../../core/api/chart-api';
 import { formatDay } from '../../../core/charts/scales';
-import { PATTERNS, VERDICTS, hitRate, studyRow, trendReading, zoneRecord } from '../chart-readings';
+import { PATTERNS, STUDIED, VERDICTS, hitRate, lastClosed, studyRow, trendReading, zoneRecord } from '../chart-readings';
 import { PatternList } from '../pattern-list/pattern-list';
 import { TurnSigns } from '../turn-signs/turn-signs';
 
@@ -19,9 +19,10 @@ const RECENT = 10;
 export class ChartDetails {
   readonly view = input.required<ChartView>();
   readonly study = input.required<ChartStudy | null>();
+  readonly kind = input<ChartKind>('coins');
   readonly selected = model<ChartPattern | null>(null);
 
-  protected readonly trend = computed(() => trendReading(this.view().trend));
+  protected readonly trend = computed(() => trendReading(this.view().trend, this.view().unit));
   /** Jüngste noch gültige Zone je Seite. */
   protected readonly bottomZone = computed(() => this.zone(false));
   protected readonly topZone = computed(() => this.zone(true));
@@ -30,7 +31,7 @@ export class ChartDetails {
 
   protected readonly signals = computed(() => {
     const v = this.view();
-    const last = v.candles.close.length - 2;
+    const last = lastClosed(v);
     return v.signals.filter((s) => last - s.at < RECENT).reverse().map((s) => {
       const record = studyRow(this.study(), v.timeframe, s.id, s.up);
       const ago = last - s.at;
@@ -44,10 +45,13 @@ export class ChartDetails {
       id: `${r.id}-${r.up}`, name: PATTERNS[r.id].name, up: r.up, cases: r.cases, edge: r.right / r.cases - r.usual, rate: hitRate(r), verdict: VERDICTS[r.verdict].name,
       result: `${r.average >= 0 ? '+' : '−'}${Math.abs(Math.round(r.average * 100))}\u00a0€`,
     })).sort((a, b) => b.edge - a.edge));
+  /** Auch wenn kein Muster oft genug vorkam, steht hier, warum es keine Trefferquoten gibt. */
+  protected readonly thin = computed(() => !!this.study() && this.records().length === 0);
+  protected readonly studied = computed(() => (this.study() ? STUDIED[this.kind()](this.study()!.coins.length) : ''));
   protected readonly studyUntil = computed(() => (this.study() ? formatDay(this.study()!.until) : ''));
 
   private zone(isTop: boolean) {
     const v = this.view();
-    return [...v.zones].reverse().find((z) => z.isTop === isTop && z.broken === null && v.candles.close.length - 2 - z.to <= 30) ?? null;
+    return [...v.zones].reverse().find((z) => z.isTop === isTop && z.broken === null && lastClosed(v) - z.to <= 30) ?? null;
   }
 }

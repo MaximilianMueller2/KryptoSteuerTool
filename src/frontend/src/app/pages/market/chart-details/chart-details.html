@@ -1,7 +1,7 @@
 <p class="trend">{{ trend() }}</p>
 <div class="signs">
-  <ks-turn-signs [isTop]="false" [signs]="view().bottom" [zone]="bottomZone()" [record]="bottomRecord()" />
-  <ks-turn-signs [isTop]="true" [signs]="view().top" [zone]="topZone()" [record]="topRecord()" />
+  <ks-turn-signs [isTop]="false" [signs]="view().bottom" [zone]="bottomZone()" [record]="bottomRecord()" [unit]="view().unit" />
+  <ks-turn-signs [isTop]="true" [signs]="view().top" [zone]="topZone()" [record]="topRecord()" [unit]="view().unit" />
 </div>
 
 <ks-pattern-list [view]="view()" [study]="study()" [(selected)]="selected" />
@@ -25,7 +25,7 @@
 @if (records().length > 0) {
   <details class="more" data-testid="study">
     <summary i18n="@@ca.study">Was die Muster früher wert waren</summary>
-    <p><ng-container i18n="@@ca.studyIntro">Geprüft an zehn großen Coins mit derselben Kerzendauer, Stand</ng-container>&ngsp;{{ studyUntil() }}.&ngsp;<ng-container i18n="@@ca.studyHelp">„Ziel erreicht“ zählt nur, wenn der Kurs das Ziel vor dem Stopp erreichte. „Sonst“ ist die Quote bei gleichem Abstand zu beliebigen Zeiten. „Je 100 € Risiko“ ist das mittlere Ergebnis nach 0,2 % Gebühren, wenn der Stopp 100 € kostet. Bei so vielen Mustern sehen einige allein durch Glück gut aus; „Vorteil belegt“ steht deshalb nur bei einem klaren Vorsprung, der in beiden Hälften des Zeitraums bestand.</ng-container></p>
+    <p><ng-container i18n="@@ca.studyAt">Geprüft an</ng-container>&ngsp;{{ studied() }}&ngsp;<ng-container i18n="@@ca.studySame">mit derselben Kerzendauer, Stand</ng-container>&ngsp;{{ studyUntil() }}.&ngsp;<ng-container i18n="@@ca.studyHelp">„Ziel erreicht“ zählt nur, wenn der Kurs das Ziel vor dem Stopp erreichte. „Sonst“ ist die Quote bei gleichem Abstand zu beliebigen Zeiten. „Je 100 € Risiko“ ist das mittlere Ergebnis nach 0,2 % Gebühren, wenn der Stopp 100 € kostet. Bei so vielen Mustern sehen einige allein durch Glück gut aus; „Vorteil belegt“ steht deshalb nur bei einem klaren Vorsprung, der in beiden Hälften des Zeitraums bestand.</ng-container></p>
     <div class="table-wrap">
       <table class="data narrow">
         <thead><tr><th scope="col" i18n="@@fc.pattern">Muster</th><th scope="col" class="num optional" i18n="@@ca.cases">Fälle</th><th scope="col" class="num" i18n="@@ca.rate">Ziel erreicht</th><th scope="col" class="num" i18n="@@ca.result">Je 100 € Risiko</th><th scope="col" i18n="@@ca.verdict">Urteil</th></tr></thead>
@@ -38,3 +38,4 @@
     </div>
   </details>
 }
+@if (thin()) { <p class="muted small" data-testid="study-thin"><ng-container i18n="@@ca.thin">Auf dieser Zeitebene kam bisher kein Muster oft genug vor (30 Fälle) für eine Trefferquote. Geprüft an</ng-container>&ngsp;{{ studied() }}, Stand {{ studyUntil() }}.</p> }

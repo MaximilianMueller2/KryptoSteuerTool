@@ -23,7 +23,7 @@ describe('Fach-Indikatoren', () => {
     expect(groups.map((g) => g.id)).toEqual(['trend', 'momentum', 'bewertung', 'stimmung', 'makro', 'monate', 'bilanz']);
     expect(groups[2].rows.map((r) => r.name)).toEqual(['Buffett Indicator', 'Mayer Multiple', 'Drawdown', 'Volatility']);
     expect(viewsOf(false, 'stocks').map((v) => v.label)).toEqual(['Überblick', 'Bewertung', 'Trend', 'Stimmung & Umfeld']);
-    expect(partsOf(viewsOf(false, 'stocks')).map((v) => v.id)).toEqual(['ueberblick', 'bilanz', 'bewertung', 'trend', 'momentum', 'monate', 'stimmung', 'makro']);
+    expect(partsOf(viewsOf(false, 'stocks')).map((v) => v.id)).toEqual(['ueberblick', 'bilanz', 'bewertung', 'trend', 'momentum', 'muster', 'monate', 'stimmung', 'makro']);
     expect(partsOf(viewsOf(false, 'crypto')).map((v) => v.id)).not.toContain('makro');
   });
 

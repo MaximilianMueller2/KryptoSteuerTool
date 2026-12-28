@@ -35,3 +35,5 @@ h3 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items
   .patterns summary { grid-template-columns: 24px 1fr auto; }
   .way { grid-column: 1 / -1; grid-row: 2; }
 }
+.missing { margin-top: 12px; }
+.to-chart { display: inline-block; white-space: nowrap; padding: 8px 12px; }

@@ -89,6 +89,8 @@ Der Zug zum 200-Week MA wird aus den damals bekannten Kursen geschätzt und nur 
 
 Nach jeder Änderung an der Rechnung oder den Einflüssen: diese Tabellen neu messen und `factorsOf` in `outlook-readings.ts` anpassen.
 
+**Chartanalyse:** Der Teil „Chartanalyse“ unter „Kursspannen“ zeigt laufende Muster ([14](14-chartanalyse.md)). Er verschiebt keine Spanne, weil kein Muster einen belegten Vorteil hatte.
+
 ## Grenzen
 
 - **Aktienmärkte fallen gemeinsam.** 25 Märkte sind nicht 25 unabhängige Fälle; die Trefferquoten sehen dadurch sicherer aus, als sie sind.

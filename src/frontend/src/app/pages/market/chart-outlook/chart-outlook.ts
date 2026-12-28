@@ -1,12 +1,12 @@
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
-import { ChartApi, ChartPattern, ChartStudy, ChartSummary } from '../../../core/api/chart-api';
-import { formatPrice } from '../../../core/charts/scales';
+import { AssetCharts, ChartApi, ChartKind, ChartPattern, ChartStudy } from '../../../core/api/chart-api';
+import { priceIn } from '../../../core/charts/scales';
 import { Segments } from '../../../core/charts/segments/segments';
 import { poll } from '../../../core/live/poll';
-import { NEEDED, PATTERNS, TRENDS, VERDICTS, hitRate, patternReading, studyRow, timeframeName, turnSummary, zoneReading } from '../chart-readings';
+import { NEEDED, PATTERNS, TRENDS, VERDICTS, gapReading, hitRate, missingReading, patternReading, studyRow, timeframeName, turnSummary, zoneReading } from '../chart-readings';
 
 const REFRESH_MS = 60_000;
 /** So viele Muster stehen zuerst da. */
@@ -16,12 +16,12 @@ const FIRST = 4;
 const share = (price: number, low: number, high: number): number => Math.min(100, Math.max(0, ((price - low) / (high - low)) * 100));
 
 /** Weg eines Musters von links (hinfällig) nach rechts (Ziel), mit Auslöser und aktuellem Kurs dazwischen. */
-function track(p: ChartPattern, price: number) {
+function track(p: ChartPattern, price: number, formatPrice: (v: number) => string) {
   if (p.stop === null || p.target === null || p.stop === p.target) return null;
   return { stop: formatPrice(p.stop), target: formatPrice(p.target), trigger: share(p.trigger, p.stop, p.target), now: share(price, p.stop, p.target) };
 }
 
-/** Boden oder Top? Der Chart eines Coins auf kurzen und langen Zeitebenen, samt der Muster, die gerade laufen. */
+/** Boden oder Top? Der Chart eines Coins, Aktienmarkts oder Rohstoffs auf kurzen und langen Zeitebenen, samt der Muster, die gerade laufen. */
 @Component({
   selector: 'ks-chart-outlook',
   imports: [MatButtonModule, MatIconModule, RouterLink, Segments],
@@ -31,11 +31,18 @@ function track(p: ChartPattern, price: number) {
 export class ChartOutlook implements OnInit {
   private readonly api = inject(ChartApi);
 
-  /** Steht je Coin fest; die Seite baut den Baustein beim Wechsel neu auf. */
+  readonly kind = input<ChartKind>('coins');
   readonly symbol = input('BTC');
 
   protected readonly needed = NEEDED;
-  protected readonly list = signal<ChartSummary[] | null>(null);
+  private readonly charts = signal<AssetCharts | null>(null);
+  protected readonly list = computed(() => this.charts()?.frames ?? null);
+  private readonly price = computed(() => priceIn(this.charts()?.unit));
+  /** Zeitebenen, die noch fehlen. */
+  protected readonly missing = computed(() => (this.charts()?.missing ?? []).map(missingReading));
+  protected readonly gap = computed(() => (this.charts()?.gap ? gapReading({ gap: this.charts()!.gap, candles: 0, needed: 0 }, this.kind(), '1d') : null));
+  protected readonly path = computed(() => ({ coins: '/markt/krypto/indikatoren', stocks: '/markt/aktien/indikatoren', commodities: '/markt/rohstoffe/indikatoren', equities: '/markt/aktien/check' })[this.kind()]);
+  protected readonly source = computed(() => (this.kind() === 'coins' ? 'Binance' : 'OKX'));
   protected readonly study = signal<ChartStudy | null>(null);
   protected readonly failed = signal(false);
 
@@ -43,25 +50,33 @@ export class ChartOutlook implements OnInit {
   protected readonly frames = computed(() => this.list()!.map((s) => ({
     id: s.timeframe, name: timeframeName(s.timeframe), trend: { ...TRENDS[s.trend.state], state: s.trend.state },
     signs: [{ name: 'Boden', on: s.bottom.length, color: 'var(--ks-high)' }, { name: 'Top', on: s.top.length, color: 'var(--ks-low)' }],
-    zones: [s.bottomZone, s.topZone].filter((z) => z !== null).map((z) => `${z.isTop ? 'Top' : 'Boden'} ${zoneReading(z)}`),
-    support: s.support === null ? null : formatPrice(s.support), resistance: s.resistance === null ? null : formatPrice(s.resistance),
+    zones: [s.bottomZone, s.topZone].filter((z) => z !== null).map((z) => `${z.isTop ? 'Top' : 'Boden'} ${zoneReading(z, this.charts()!.unit)}`),
+    support: s.support === null ? null : this.price()(s.support), resistance: s.resistance === null ? null : this.price()(s.resistance),
     at: s.support === null || s.resistance === null ? null : share(s.price, s.support, s.resistance),
   })));
   /** Lange Zeitebenen zuerst, sie sagen mehr als kurze. */
   protected readonly patterns = computed(() => [...this.list()!].reverse().flatMap((s) => s.patterns.map((p) => {
     const record = studyRow(this.study(), s.timeframe, p.id, p.up);
-    return { timeframe: timeframeName(s.timeframe), name: PATTERNS[p.id].name, about: PATTERNS[p.id].about, up: p.up, track: track(p, s.price), reading: patternReading(p), rate: record && record.verdict !== 'few' ? hitRate(record) : '', verdict: VERDICTS[record?.verdict ?? 'few'].name };
+    return { timeframe: timeframeName(s.timeframe), name: PATTERNS[p.id].name, about: PATTERNS[p.id].about, up: p.up, track: track(p, s.price, this.price()), reading: patternReading(p, this.charts()!.unit), rate: record && record.verdict !== 'few' ? hitRate(record) : '', verdict: VERDICTS[record?.verdict ?? 'few'].name };
   })));
 
   protected readonly all = signal(false);
   protected readonly shown = computed(() => (this.all() ? this.patterns() : this.patterns().slice(0, FIRST)));
 
   constructor() {
-    poll(REFRESH_MS, () => this.api.summary(this.symbol()), (s) => this.list.set(s));
+    poll(REFRESH_MS, () => (this.gap() ? null : this.api.summary(this.kind(), this.symbol())), (s) => this.charts.set(s));
+    effect((done) => {
+      const [kind, symbol] = [this.kind(), this.symbol()];
+      untracked(() => {
+        this.charts.set(null);
+        this.failed.set(false);
+      });
+      const request = this.api.summary(kind, symbol).subscribe({ next: (s) => this.charts.set(s), error: () => this.failed.set(true) });
+      done(() => request.unsubscribe());
+    });
   }
 
   ngOnInit(): void {
-    this.api.study().subscribe({ next: (s) => this.study.set(s), error: () => undefined });
-    this.api.summary(this.symbol()).subscribe({ next: (s) => this.list.set(s), error: () => this.failed.set(true) });
+    this.api.study(this.kind()).subscribe({ next: (s) => this.study.set(s), error: () => undefined });
   }
 }

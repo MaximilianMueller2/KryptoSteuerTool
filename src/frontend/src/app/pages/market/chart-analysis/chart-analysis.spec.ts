@@ -1,5 +1,5 @@
 import { el, setup, text } from '../../../testing';
-import { chartView, studyOf } from '../testing';
+import { chartView, goldChart, studyOf } from '../testing';
 import { ChartAnalysis } from './chart-analysis';
 
 describe('ChartAnalysis', () => {
@@ -77,6 +77,7 @@ describe('ChartAnalysis', () => {
     const first = http.expectOne('/api/charts/BTC/4h');
     await fixture.whenStable();
     el(fixture, 'tf-1d')!.querySelector('button')!.click();
+    fixture.detectChanges();
     expect(first.cancelled).toBe(true);
     http.expectOne('/api/charts/BTC/1d').flush(chartView({ timeframe: '1d', trend: { state: 'Down', since: 1, breakAt: 120, broken: false } }));
     await fixture.whenStable();
@@ -93,5 +94,68 @@ describe('ChartAnalysis', () => {
     http.expectOne('/api/charts/BTC/4h').flush(chartView());
     await fixture.whenStable();
     expect(el(fixture, 'trend')).not.toBeNull();
+  });
+
+  describe('für Aktien und Rohstoffe', () => {
+    const gold = async () => {
+      const { http, create } = setup(ChartAnalysis);
+      const fixture = create();
+      fixture.componentRef.setInput('kind', 'commodities');
+      fixture.componentRef.setInput('value', { id: 'gold', name: 'Gold' });
+      fixture.detectChanges();
+      http.expectNone('/api/charts/coins');
+      http.expectOne('/api/charts/study/commodities').flush(studyOf([]));
+      return { http, fixture };
+    };
+
+    it('zeigt Euro je Unze, nennt Quelle und Handelszeiten und bietet keine Coins an', async () => {
+      const { http, fixture } = await gold();
+      http.expectOne('/api/charts/asset/commodities/gold/4h').flush(goldChart());
+      await fixture.whenStable();
+      const page = (fixture.nativeElement as HTMLElement).textContent!;
+      expect(el(fixture, 'chart-coin')).toBeNull();
+      expect(page).toContain('OKX');
+      expect(page).toContain('je Unze');
+      expect(page).toContain('je Gramm');
+      expect(page).toContain('Handelszeiten');
+      expect(page).not.toContain('Binance');
+      expect(page).not.toMatch(/\d\s\$/);
+    });
+
+    it('sagt in den Details, dass es noch keine Trefferquoten gibt', async () => {
+      const { http, fixture } = await gold();
+      http.expectOne('/api/charts/asset/commodities/gold/4h').flush(goldChart());
+      await fixture.whenStable();
+      await showDetails(fixture);
+      expect(text(fixture, 'study-thin')).toContain('30 Fälle');
+      expect(text(fixture, 'study-thin')).toContain('Rohstoffen');
+    });
+
+    it('weicht auf Stundenkerzen aus, solange es für 4 Stunden zu wenige gibt', async () => {
+      const { http, fixture } = await gold();
+      http.expectOne('/api/charts/asset/commodities/gold/4h').flush({ view: null, gap: 'TooFew', candles: 149, needed: 150 });
+      fixture.detectChanges();
+      http.expectOne('/api/charts/asset/commodities/gold/1h').flush(goldChart({ timeframe: '1h' }));
+      await fixture.whenStable();
+      expect(el(fixture, 'glance')).not.toBeNull();
+      el(fixture, 'tf-4h')!.querySelector('button')!.click();
+      fixture.detectChanges();
+      http.expectOne('/api/charts/asset/commodities/gold/4h').flush({ view: null, gap: 'TooFew', candles: 149, needed: 150 });
+      await fixture.whenStable();
+      expect(text(fixture, 'chart-gap')).toContain('149 von 150');
+      expect(el(fixture, 'tf-1d')).not.toBeNull();
+    });
+
+    it('nennt den Grund, wenn es keinen Chart gibt, und lädt beim Wechsel des Werts neu', async () => {
+      const { http, fixture } = await gold();
+      http.expectOne('/api/charts/asset/commodities/gold/4h').flush(goldChart());
+      await fixture.whenStable();
+      fixture.componentRef.setInput('value', { id: 'wheat', name: 'Weizen' });
+      fixture.detectChanges();
+      http.expectOne('/api/charts/asset/commodities/wheat/4h').flush({ view: null, gap: 'NoContract', candles: 0, needed: 150 });
+      await fixture.whenStable();
+      expect(text(fixture, 'chart-gap')).toContain('keinen auf diesen Rohstoff');
+      expect(el(fixture, 'tf-1d')).toBeNull();
+    });
   });
 });

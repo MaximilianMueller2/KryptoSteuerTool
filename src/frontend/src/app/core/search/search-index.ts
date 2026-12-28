@@ -66,10 +66,12 @@ export const ENTRIES: SearchEntry[] = [
   view('Bewertung von Aktien', 'Sind Aktien gemessen an Gewinnen und Wirtschaft teuer?', 'sell', '/markt/aktien/indikatoren', 'bewertung', 'Valuation Buffett Indicator CAPE Shiller KGV P/E Equity Risk Premium Dividend Yield Dividendenrendite'),
   view('Sentiment Aktien', 'Wie ängstlich oder gierig sind die Anleger?', 'mood', '/markt/aktien/indikatoren', 'stimmung', 'VIX Fear Greed Angst Gier Credit Spread Stimmung'),
   view('Macro Aktien', 'Was machen Zinsen, Inflation und Arbeitsmarkt?', 'account_balance', '/markt/aktien/indikatoren', 'makro', 'Yield Curve Zinskurve Interest Rates Sahm Rule Rezession'),
+  view('Chartanalyse Aktien', 'Welche Muster stecken in den Kerzen eines Aktienmarkts?', 'candlestick_chart', '/markt/aktien/indikatoren', 'muster', 'Patterns Structure Kerzen Unterstützung Widerstand S&P 500 Nasdaq Japan'),
   view('Seasonality Aktien', 'Welche Monate liefen früher gut?', 'calendar_month', '/markt/aktien/indikatoren', 'monate', 'Winterhalbjahr Sell in May Saison Monthly Returns'),
   view('Bewertung von Rohstoffen', 'Ist ein Rohstoff nach Abzug der Inflation teuer?', 'sell', '/markt/rohstoffe/indikatoren', 'bewertung', 'Valuation Real Price Gold/Silver Ratio Gold Silber Verhältnis'),
   view('Sentiment Rohstoffe', 'Worauf setzen die großen Spekulanten?', 'mood', '/markt/rohstoffe/indikatoren', 'stimmung', 'COT Commitments of Traders CFTC Positionen Implied Volatility'),
   view('Macro Rohstoffe', 'Was machen Zinsen, US-Dollar und Inflation?', 'account_balance', '/markt/rohstoffe/indikatoren', 'makro', 'Real Yield Realzins Dollar Copper/Gold Ratio'),
+  view('Chartanalyse Rohstoffe', 'Welche Muster stecken in den Kerzen von Gold, Öl und Co.?', 'candlestick_chart', '/markt/rohstoffe/indikatoren', 'muster', 'Patterns Structure Kerzen Unterstützung Widerstand Gold Silber Kupfer'),
   view('Seasonality Rohstoffe', 'Welche Monate liefen früher gut?', 'calendar_month', '/markt/rohstoffe/indikatoren', 'monate', 'Saison Monthly Returns Heizperiode Ernte'),
   { title: 'Systemstatus', about: 'Laufen Backend und Datenbank?', icon: 'dns', link: '/status', words: 'Fehler Verbindung offline' },
 ];

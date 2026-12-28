@@ -53,7 +53,7 @@ public class AssetQuotesTests
     public void Handelszeiten_richten_sich_nach_New_York(string at, bool stocks, bool commodities)
     {
         var time = DateTimeOffset.Parse(at, System.Globalization.CultureInfo.InvariantCulture);
-        AssetQuotes.IsRegular(AssetClass.Stocks, time).Should().Be(stocks);
-        AssetQuotes.IsRegular(AssetClass.Commodities, time).Should().Be(commodities);
+        TradingHours.IsOpen(AssetClass.Stocks, time).Should().Be(stocks);
+        TradingHours.IsOpen(AssetClass.Commodities, time).Should().Be(commodities);
     }
 }

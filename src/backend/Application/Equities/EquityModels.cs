@@ -36,6 +36,9 @@ public interface IStockCandles
 {
     /// <returns>Schlusskurse in US-Dollar, ältester zuerst; leer, wenn es dort keinen Kontrakt auf diese Aktie gibt.</returns>
     Task<IReadOnlyList<SeriesPoint>> GetAsync(string ticker, CancellationToken cancellationToken);
+
+    /// <summary>Führt die Börse einen Kontrakt auf diese Aktie?</summary>
+    Task<bool> IsListedAsync(string ticker, CancellationToken cancellationToken);
 }
 
 public sealed record EquityCard(string Id, string Name, string Ticker, string Country, string Sector, double? Weight, decimal? PriceUsd, decimal? PriceEur, DateOnly Day);
