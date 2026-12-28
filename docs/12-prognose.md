@@ -1,5 +1,7 @@
 # 12 – Kursprognose (Bereich „Markt“, Krypto)
 
+Für Aktienmärkte und Rohstoffe gilt eine eigene, schlichtere Rechnung: [21](21-kursprognose.md).
+
 Was hält die Vergangenheit für wahrscheinlich, und wie oft lag jede Methode bisher richtig? Grundlage sind die Tagesschlusskurse der Indikatoren (`docs/09-bitcoin.md`), für „Was zeigt der Kerzenchart?“ zusätzlich Kerzen von Binance.
 **Nichts davon geht in die Steuer ein**, und nichts ist eine Anlageempfehlung.
 

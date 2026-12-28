@@ -20,6 +20,12 @@ const indicators = (id: ClassId, path: string, name: string): Route => ({
   loadComponent: () => import('./pages/indicators/indicator-page/indicator-page').then((m) => m.IndicatorPage),
 });
 
+/** Kursprognose für Aktien oder Rohstoffe; Krypto hat eine eigene Seite. */
+const outlook = (id: ClassId, path: string, name: string): Route => ({
+  path: `markt/${path}/prognose`, data: { class: id }, title: `Kursprognose ${name}`,
+  loadComponent: () => import('./pages/outlook/outlook-page/outlook-page').then((m) => m.OutlookPage),
+});
+
 export const routes: Routes = [
   {
     path: '',
@@ -94,6 +100,8 @@ export const routes: Routes = [
   indicators('crypto', 'krypto', 'Krypto'),
   indicators('stocks', 'aktien', 'Aktien'),
   indicators('commodities', 'rohstoffe', 'Rohstoffe'),
+  outlook('stocks', 'aktien', 'Aktien'),
+  outlook('commodities', 'rohstoffe', 'Rohstoffe'),
   {
     path: 'markt/krypto/prognose',
     loadComponent: () => import('./pages/market/forecast-page/forecast-page').then((m) => m.ForecastPage),

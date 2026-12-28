@@ -31,7 +31,7 @@
     }
     @case ('spannen') {
       <ng-container [ngTemplateOutlet]="choice" />
-      <ks-price-ranges [model]="model()!" [price]="v.outlook.price" />
+      <ks-price-ranges [ranges]="ranges()" [price]="v.outlook.price" />
       <ks-price-outlook [view]="v" [model]="model()!" />
       <ks-level-chances [model]="model()!" [price]="v.outlook.price" />
       <ks-forecast-record [view]="v" />
@@ -41,7 +41,7 @@
       <ks-chart-outlook [symbol]="v.coin.symbol" />
     }
     @case ('kaufen') {
-      @if (v.buy) { <ks-buy-zones [view]="v" /> }
+      @if (buy(); as b) { <ks-buy-zones [model]="b" /> }
       @if (v.coin.symbol === 'BTC') { <ks-liquidation-targets /> }
     }
     @case ('gruende') {

@@ -1,6 +1,6 @@
 # 18 – Konzept: Aktien (Welt, Länder, Einzelaktien)
 
-**Stand 28.12.2026. Umgesetzt ist die Marktlage mit 24 Aktienmärkten ([11](11-markt.md)), alles andere ist Konzept.** Es legt fest, was gebaut wird, woher die Daten kommen und welcher Einfluss etwas zählt. Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.
+**Stand 28.12.2026. Umgesetzt sind Marktlage ([11](11-markt.md)), Indikatoren ([20](20-indikatoren.md)) und Kursprognose ([21](21-kursprognose.md)) für 24 Aktienmärkte, alles andere ist Konzept.** Es legt fest, was gebaut wird, woher die Daten kommen und welcher Einfluss etwas zählt. Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.
 
 Teil des Gesamtkonzepts [17 – Markt](17-markt-konzept.md). Dort stehen Menü, gemeinsamer Seitenaufbau, der Test der bekannten Indikatoren, Technik und Reihenfolge. Hier steht, was nur für Aktien gilt.
 
@@ -229,6 +229,8 @@ Die Kurse stammen aus den Fondsdateien von iShares (Nutzung laut Datei nur pers�
 **Geändert:** Das Winterhalbjahr („Sell in May“) war zuerst gestrichen. Die Nachprüfung fand den Vorteil auch nach 2012 in 27 von 32 Märkten. Es ist jetzt Kandidat, siehe [17, Abschnitt 4.2](17-markt-konzept.md).
 
 ## 8. Prognose
+
+Für Aktienmärkte umgesetzt, teils anders als hier geplant: siehe [21](21-kursprognose.md).
 
 - **Aufbau:** Spannen für 1, 3, 6 und 12 Monate, 3, 5 und 10 Jahre aus den Verläufen des Markts, Breite nach aktueller Schwankung. Die Bausteine `PriceOutlook` und `Accuracy` gibt es schon; der Vierjahreszyklus von Bitcoin entfällt.
 - **Vererbung:** Land = Bindung × Weltprognose + eigener Teil. Einzelaktie = Bindung × Land + Branche + eigener Teil. Das Prinzip kennt die App von `BitcoinLead`.

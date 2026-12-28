@@ -3,8 +3,9 @@
   <ul class="keys">
     <li><span class="narrow"></span><ng-container i18n="@@fc.keyNarrow">am ehesten (50 %)</ng-container></li>
     <li><span class="wide"></span><ng-container i18n="@@fc.keyWide">weiter Bereich (80 %)</ng-container></li>
-    <li><span class="now"></span><ng-container i18n="@@fc.keyNow">heute</ng-container>&ngsp;({{ today() }})</li>
+    <li><span class="now"></span><ng-container i18n="@@fc.keyNow">heute</ng-container>@if (names().now; as n) { &ngsp;({{ n }}) }</li>
   </ul>
+  @if (names().note; as n) { <p class="muted small">{{ n }}</p> }
   <ng-container [ngTemplateOutlet]="part" [ngTemplateOutletContext]="{ $implicit: near(), id: 'ranges-near' }" />
   <details class="more" data-testid="ranges-values">
     <summary i18n="@@fc.rangesValues">Alle Werte</summary>
@@ -17,7 +18,7 @@
   </details>
   @if (long().length) {
     <details class="more">
-      <summary i18n="@@fc.rangesLong">Weiter voraus: bis vier Jahre</summary>
+      <summary><ng-container i18n="@@fc.rangesLong">Weiter voraus: bis</ng-container>&ngsp;{{ longTo() }} <ng-container i18n="@@fc.years">Jahre</ng-container></summary>
       <ng-container [ngTemplateOutlet]="part" [ngTemplateOutletContext]="{ $implicit: long(), id: 'ranges-long' }" />
     </details>
   }

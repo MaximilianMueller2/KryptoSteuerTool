@@ -12,7 +12,8 @@
 .price, .past { display: grid; gap: 2px; }
 .price strong { font: var(--mat-sys-title-large); }
 .price .chip { margin-left: 8px; }
-.reach { display: grid; grid-template-columns: 1fr 44px; gap: 2px 10px; align-items: center; }
+.reach { display: grid; grid-template-columns: 1fr minmax(44px, auto); gap: 2px 10px; align-items: center; }
+.reach strong { white-space: nowrap; }
 .reach .small { grid-column: 1 / -1; }
 .chip { padding: 2px 8px; border-radius: 8px; background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); font: var(--mat-sys-label-small); }
 .track { height: 8px; border-radius: 4px; background: var(--mat-sys-surface-container-highest); overflow: hidden; }

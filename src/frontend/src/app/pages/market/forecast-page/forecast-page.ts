@@ -17,6 +17,7 @@ import { NextPage } from '../../../core/navigation/next-page/next-page';
 import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
 import { AiForecast } from '../ai-forecast/ai-forecast';
 import { AiStatus } from '../ai-status/ai-status';
+import { coinBuy } from '../buy-zones/buy-model';
 import { BuyZones } from '../buy-zones/buy-zones';
 import { ChartOutlook } from '../chart-outlook/chart-outlook';
 import { ClearSignals } from '../clear-signals/clear-signals';
@@ -33,7 +34,7 @@ import { PriceDrivers } from '../price-drivers/price-drivers';
 import { CoinNotes } from '../coin-notes/coin-notes';
 import { ForecastFactors } from '../forecast-factors/forecast-factors';
 import { PriceOutlook } from '../price-outlook/price-outlook';
-import { PriceRanges } from '../price-ranges/price-ranges';
+import { PriceRanges, rangesOf } from '../price-ranges/price-ranges';
 import { WaveScenarios } from '../wave-scenarios/wave-scenarios';
 
 /** So oft fragt die Seite nach, solange die KI ihre Analyse von selbst erneuert. */
@@ -72,6 +73,8 @@ export class ForecastPage implements OnInit {
   });
   /** Gewählte Rechnung; vorgegeben ist die erste. */
   protected readonly model = computed(() => this.models().find((m) => m.id === this.picked()) ?? this.models()[0]);
+  protected readonly ranges = computed(() => rangesOf(this.model()));
+  protected readonly buy = computed(() => (this.view()?.buy ? coinBuy(this.view()!) : null));
   /** Erst die Antwort auf einen Blick, dahinter ihre Teile; ohne Inhalt fehlt eine Ansicht. */
   protected readonly views = computed<PageView[]>(() => {
     const [v, bitcoin] = [this.view(), this.symbol() === 'BTC'];
