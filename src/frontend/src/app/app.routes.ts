@@ -55,6 +55,11 @@ export const routes: Routes = [
     title: 'Konten – Krypto-Steuer',
   },
   {
+    path: 'konten/finden',
+    loadComponent: () => import('./pages/accounts/venue-finder/venue-finder').then((m) => m.VenueFinder),
+    title: 'Passende Börse finden – Krypto-Steuer',
+  },
+  {
     path: 'cockpit',
     loadComponent: () => import('./pages/wealth/wealth-page/wealth-page').then((m) => m.WealthPage),
     title: 'Vermögen – Krypto-Steuer',

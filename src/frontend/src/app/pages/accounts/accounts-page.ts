@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { KsApi, errorMessage } from '../../core/api/ks-api';
@@ -43,7 +43,10 @@ export class AccountsPage {
   private readonly balances = computed(() => (this.stored() ? withLive(this.stored()!, this.live()) : null));
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly adding = signal(false);
+  /** Anbieter aus der Adresse (`?anbieter=`), z. B. vom Finder; das Formular ist dann schon ausgefüllt. */
+  protected preset = inject(ActivatedRoute).snapshot.queryParamMap.get('anbieter');
+  private readonly router = inject(Router);
+  protected readonly adding = signal(!!this.preset);
 
   protected readonly prices = computed(() => (this.balances()?.pricesAtUtc ? this.balances()!.eurPrices : null));
   /** Ohne Buchungen steht das große Feld auf der Seite; nach dem ersten Upload bleibt es, sonst verschwände das Ergebnis. */
@@ -103,6 +106,13 @@ export class AccountsPage {
     this.store.refresh();
   }
 
+  protected closeForm(): void {
+    this.adding.set(false);
+    if (!this.preset) return;
+    this.preset = null;
+    void this.router.navigate([], { queryParams: { anbieter: null }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
   protected create(v: AccountFormValue): void {
     this.busy.set(true);
     this.error.set(null);
@@ -111,7 +121,7 @@ export class AccountsPage {
       .subscribe({
         next: () => {
           this.busy.set(false);
-          this.adding.set(false);
+          this.closeForm();
           this.reload();
         },
         error: (e: unknown) => {

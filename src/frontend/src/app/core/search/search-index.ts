@@ -23,6 +23,7 @@ const MENU: SearchEntry[] = NAV_AREAS.flatMap((a) => [
 /** Alles, was man in der App finden kann, außer den einzelnen Coins. */
 export const ENTRIES: SearchEntry[] = [
   ...MENU,
+  { title: 'Passende Börse finden', about: 'Welche Börse oder welcher Broker passt zu mir?', icon: 'travel_explore', link: '/konten/finden', words: 'Empfehlung Vergleich Gebühren MiCA Lizenz Insolvenz Pleite Einlagensicherung sicher günstig Anbieter Broker' },
   { title: 'Marktlage Bitcoin', about: 'Was hilft Bitcoin gerade, was bremst?', icon: 'currency_bitcoin', link: '/markt/bitcoin', words: 'BTC Wale ETF Zinsen Geldmenge Altcoin Season' },
   { title: 'Marktlage OG-Coins', about: 'Wie steht es um Ethereum, XRP und die anderen alten Coins?', icon: 'history_edu', link: '/markt/og-coins', words: 'ETH Litecoin Cardano Dogecoin Urgesteine' },
   { title: 'Marktlage Altcoins', about: 'Wie steht es um die neueren Coins?', icon: 'scatter_plot', link: '/markt/altcoins', words: 'Solana BNB Dominanz Altcoin Season Stablecoins' },
