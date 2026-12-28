@@ -11,6 +11,7 @@ describe('Suche', () => {
     expect(titles('haltefrist')[0]).toBe('Bestand heute');
     expect(titles('fear greed')).toEqual(['Sentiment & Fed']);
     expect(titles('cockpit')[0]).toBe('Vermögen');
+    expect(titles('mica')).toEqual(['Passende Börse finden']);
     expect(titles('elster')[0]).toBe('Steuererklärung');
   });
 

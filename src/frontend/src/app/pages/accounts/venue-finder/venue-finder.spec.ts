@@ -1,0 +1,81 @@
+import { ComponentFixture } from '@angular/core/testing';
+import { el, setup, text } from '../../../testing';
+import { VenueFinder } from './venue-finder';
+
+describe('Passende Börse finden', () => {
+  function open(): ComponentFixture<VenueFinder> {
+    const fixture = setup(VenueFinder).create();
+    fixture.detectChanges();
+    return fixture;
+  }
+  const click = (f: ComponentFixture<VenueFinder>, id: string) => { el(f, id)!.click(); f.detectChanges(); };
+  const best = (f: ComponentFixture<VenueFinder>) => el(f, 'best')!.getAttribute('data-venue');
+
+  it('empfiehlt ohne Eingabe sofort einen Anbieter mit Kosten, Reserve und Stand', () => {
+    const f = open();
+    expect(best(f)).toBeTruthy();
+    expect(text(f, 'best')).toMatch(/\d,\d\d €/);
+    expect(el(f, 'reserve')!.getAttribute('data-venue')).not.toBe(best(f));
+    expect(text(f, 'asof')).toContain('28.12.2026');
+    expect(text(f, 'asof')).toContain('keine Provision');
+  });
+
+  it('richtet sich nach Wohnort, Zweck und Betrag', () => {
+    const f = open();
+    click(f, 'home-CH');
+    click(f, 'purpose-stocks');
+    expect(text(f, 'best')).toContain('CHF');
+    click(f, 'home-DE');
+    const at = (amount: number) => { click(f, `amount-${amount}`); return text(f, 'best-cost'); };
+    expect(at(100)).not.toBe(at(10_000));
+    expect(el(f, 'wallet')).toBeNull();
+    click(f, 'purpose-crypto');
+    expect(el(f, 'wallet')).not.toBeNull();
+  });
+
+  it('beantwortet, was bei einer Pleite passiert, und führt zum Anlegen des Kontos', () => {
+    const f = open();
+    expect(text(f, 'insolvency')).toContain('gehören dir');
+    expect(text(f, 'insolvency')).toContain('Verleih');
+    expect(el(f, 'best-add')!.getAttribute('href')).toContain('/konten?anbieter=');
+  });
+
+  it('sagt es, wenn andere gleichauf liegen, statt einen klaren Sieger vorzutäuschen', () => {
+    const f = open();
+    expect(el(f, 'tied')).toBeNull();
+    click(f, 'purpose-stocks');
+    expect(text(f, 'tied')).toContain('Trade Republic');
+    expect(text(f, 'tied')).not.toContain(best(f));
+  });
+
+  it('zeigt die übrigen Anbieter zugeklappt und nennt, wer fehlt und warum', () => {
+    const f = open();
+    const others = [...(f.nativeElement as HTMLElement).querySelectorAll<HTMLDetailsElement>('[data-testid="other"]')];
+    expect(others.length).toBeGreaterThan(3);
+    expect(others.every((o) => !o.open)).toBe(true);
+    expect(text(f, 'legend')).toContain('Kosten, Schutz bei Pleite, Erreichbar im Ansturm, Passt zu dieser App');
+    expect(text(f, 'left-out')).toContain('Binance');
+    expect(text(f, 'left-out')).toContain('MiCA');
+  });
+
+  it('sagt es, wenn nichts passt', () => {
+    const f = open();
+    click(f, 'home-CH');
+    click(f, 'purpose-both');
+    expect(el(f, 'reserve')).toBeNull();
+    expect(el(f, 'no-reserve')).not.toBeNull();
+    click(f, 'wallet');
+    expect(el(f, 'best') ?? el(f, 'none')).not.toBeNull();
+  });
+
+  it('behält die Antworten, solange die App offen ist', () => {
+    const { create } = setup(VenueFinder);
+    const first = create();
+    first.detectChanges();
+    click(first, 'home-AT');
+    first.destroy();
+    const again = create();
+    again.detectChanges();
+    expect(el(again, 'home-AT')!.getAttribute('aria-pressed')).toBe('true');
+  });
+});

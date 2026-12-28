@@ -1,0 +1,45 @@
+@if (kind() === 'other') {
+  <details class="card" data-testid="other" [attr.data-venue]="venue().name">
+    <summary><ng-container [ngTemplateOutlet]="head" /><mat-icon class="caret" aria-hidden="true">expand_more</mat-icon></summary>
+    <ng-container [ngTemplateOutlet]="reasons" /><ng-container [ngTemplateOutlet]="foot" />
+  </details>
+} @else {
+  <article class="card" [class.best]="kind() === 'best'" [attr.data-testid]="kind()" [attr.data-venue]="venue().name">
+    <ng-container [ngTemplateOutlet]="head" />
+    @if (kind() === 'best') { <ng-container [ngTemplateOutlet]="reasons" /><ng-container [ngTemplateOutlet]="foot" /> }
+    @else { <details><summary class="more" i18n="@@venue.why">Warum?</summary><ng-container [ngTemplateOutlet]="reasons" /><ng-container [ngTemplateOutlet]="foot" /></details> }
+  </article>
+}
+
+<ng-template #head>
+  <div class="head">
+    <ks-provider-logo [size]="kind() === 'best' ? 'large' : 'small'" [name]="venue().name" [logo]="logo()" />
+    <div class="name"><strong>{{ venue().name }}</strong><span class="muted small">{{ venue().licence }}</span></div>
+    <div class="cost"><strong [attr.data-testid]="kind() + '-cost'">{{ cost() }}</strong><span class="muted small" i18n="@@venue.perOrder">je Kauf</span></div>
+    @if (kind() === 'other') {
+      <span class="dots" aria-hidden="true">@for (c of ranked().criteria; track c.id) { <span [class]="'dot l' + (c.level ?? 0)" [title]="c.label + ': ' + levelText(c)"></span> }</span>
+    }
+  </div>
+</ng-template>
+
+<ng-template #reasons>
+  <dl>
+    @for (c of ranked().criteria; track c.id) {
+      <div class="reason" [class]="'l' + (c.level ?? 0)">
+        <dt>{{ c.label }}</dt>
+        <dd class="meter"><span class="bar" aria-hidden="true">@for (s of steps; track s) { <i [class.on]="(c.level ?? 0) >= s"></i> }</span>{{ levelText(c) }}</dd>
+        <dd class="why">{{ c.text }}</dd>
+      </div>
+    }
+  </dl>
+  @if (venue().note; as n) { <p class="note"><mat-icon aria-hidden="true">info</mat-icon>{{ n }}</p> }
+</ng-template>
+
+<ng-template #foot>
+  <div class="foot">
+    <a matButton routerLink="/konten" [queryParams]="{ anbieter: venue().name }" [attr.data-testid]="kind() + '-add'" i18n="@@venue.add">Schon dort? Konto in der App anlegen</a>
+    <details class="sources"><summary i18n="@@venue.sources">Quellen</summary>
+      <ul>@for (s of venue().sources; track s.url) { <li><a [href]="s.url" target="_blank" rel="noopener noreferrer">{{ s.title }}</a></li> }</ul>
+    </details>
+  </div>
+</ng-template>

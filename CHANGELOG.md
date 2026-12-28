@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Passende Börse finden** (`/konten/finden`): Empfehlung nach Wohnort (Deutschland, Österreich, Schweiz, anderes EU-Land), Zweck (Krypto, Aktien, beides), Betrag und Wunsch, mit Gebühr in Euro, Schutz bei Pleite, Zulassung nach MiCA, bekannten Ausfällen, Steuerabzug und Quellen. Dazu ein zweites Konto mit anderer Technik für den Notfall. Nicht Belegtes steht so da.
+- **Fünf weitere Anbieter** beim Anlegen eines Kontos: Traders Place, DADAT, Swissquote, Yuh und Saxo. „finanzen.net zero“ heißt jetzt „Finanzen invest“.
 - **Startseite als Überblick:** Vermögen mit Verlauf, steuerfreier Anteil deiner Coins, nächster Schritt zur Steuer, Stand der Konten und Lage am Markt stehen jetzt auf einer Seite; jede Kachel führt zu den Einzelheiten.
 - **Hochladen von überall:** Der Knopf steht auf jeder Seite oben rechts, und Exporte lassen sich irgendwo in die App ziehen. Auf „Konten“ bleibt das große Feld nur, solange noch keine Buchungen da sind.
 - **Hinweis auf veraltete Daten** auf Startseite, Konten, Vermögen und Steuer, wenn ein Konto über 30 Tage ohne neuen Export ist, der Abruf gestört ist oder die Bank neuere Bewegungen meldet. „Es gab nichts Neues“ bestätigt den Stand. Neu: `POST /api/ledger/{Konto}/checked` und `checkedAtUtc` in `GET /api/ledger`.
