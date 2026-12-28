@@ -9,7 +9,7 @@ Krypto, Aktien und Rohstoffe, klar getrennt und jeweils mit eigener Marktlage. Z
 - **Krypto** (`/markt/krypto/lage`, `…/lage/og-coins`, `…/lage/altcoins`): Bitcoin (`market-page`) ausführlicher, weil es hier die meisten Daten gibt; OG-Coins und Altcoins (`world-page`) mit Barometer, einzelnen Coins und Umfeld. Coins führen zum Coin-Check.
 - **Aktien und Rohstoffe** (`/markt/aktien/lage`, `/markt/rohstoffe/lage`, `asset-page`): Barometer, Landkarte, Verlauf des gewählten Werts (`?wert=`), Umfeld und Rangliste. Siehe „Aktienmärkte und Rohstoffe“.
 - Alte Adressen (`/markt/bitcoin`, `/markt/og-coins`, `/markt/aktien`, `/markt/indikatoren`, `/markt/prognose`, `/coins` …) leiten weiter und behalten ihre Angaben.
-- **Reihenfolge zum Weiterlesen:** Marktlage, Indikatoren, Kursprognose, Coin-Check; bei Aktien und Rohstoffen kommen Indikatoren und Kursprognose noch ([17](17-markt-konzept.md)).
+- **Reihenfolge zum Weiterlesen:** Marktlage, Indikatoren, Kursprognose, Coin-Check; bei Aktien und Rohstoffen ohne Coin-Check.
 - `GET /api/market/worlds` liefert nur die Lage je Markt ohne Reihen, für die Startseite.
 
 ### Bitcoin
@@ -74,7 +74,7 @@ Krypto, Aktien und Rohstoffe, klar getrennt und jeweils mit eigener Marktlage. Z
   Die Kürzel sind eine geprüfte Liste und werden nie erraten („CL“ ist dort Öl, nicht Colgate).
 - **Bedingungen von OKX** ([Abschnitt 9.4](https://www.okx.com/en-eu/help/okx-api-agreement), gelesen am 28.12.2026, Fassung vom 28.07.2026): private, nicht gewerbliche Nutzung, keine Weitergabe, nur so oft wie nötig. Deshalb höchstens alle 15 Sekunden und nur bei offener Seite. Die Bedingungen von Bitget ließen sich nicht lesen; Kurse für Aktien und Rohstoffe holt die App dort deshalb nicht.
 - **Verlauf:** `GET /api/market/assets/{id}/history` liefert Wert und ganzen Markt in Euro.
-- **Indikatoren** zu jedem Wert samt Zeugnis: [20-indikatoren.md](20-indikatoren.md).
+- **Indikatoren** zu jedem Wert samt Zeugnis: [20-indikatoren.md](20-indikatoren.md). **Kursprognose:** [21-kursprognose.md](21-kursprognose.md).
 - Nichts davon geht an die KI.
 
 Geprüft mit echten Kursen am 28.12.2026. FRED antwortete der App dabei nicht; die Reihen (Öl, Gas, Metalle, Ernten, Nasdaq 100, Zinsen) wurden von Hand geladen und eingespielt.

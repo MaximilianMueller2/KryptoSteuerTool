@@ -58,8 +58,7 @@ public sealed class IndicatorService(IMarketSeriesStore store, IndicatorCache ca
         var result = await ResultAsync(kind, cancellationToken);
         if (result.Entries.FirstOrDefault(e => e.Asset.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) is not { } entry) return null;
         var (asset, lines) = (entry.Asset, entry.Lines);
-        // Ein Fondsanteil sagt niemandem etwas, und der Punktestand des Nasdaq 100 gilt in US-Dollar: Beide stehen als Index da.
-        var index = kind != AssetClass.Crypto && (asset.Factor is null || asset.Unit == AssetCatalog.Points);
+        var index = kind != AssetClass.Crypto && AssetPoints.IsIndex(asset);
         var factor = index ? 100 / lines.Closes[^1] : (double)(asset.Factor ?? 1);
         var start = lines.Days[0];
         string[] prices = [TrendIndicators.Ma50, TrendIndicators.Ma200, TrendIndicators.Week200, TrendIndicators.Month10, TrendIndicators.BandUpper, TrendIndicators.BandLower];
@@ -88,17 +87,8 @@ public sealed class IndicatorService(IMarketSeriesStore store, IndicatorCache ca
 
     private async Task<IndicatorCache.Result> CalculateAsync(AssetClass kind, string stamp, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var rates = kind == AssetClass.Crypto ? [] : await store.LoadAsync(MarketIds.UsdPerEur, cancellationToken);
         var whole = WholeOf(kind);
-        var series = new Dictionary<string, IReadOnlyList<SeriesPoint>>();
-        foreach (var asset in Of(kind))
-        {
-            var points = asset == Coins[0]
-                ? BitcoinPoints(await store.LoadAsync(MarketSeries.History, cancellationToken), await store.LoadAsync(MarketSeries.Recent, cancellationToken))
-                : await store.LoadAsync(asset.Series, cancellationToken);
-            series[asset.Id] = rates.Count > 0 ? Euro.From(points, rates, asset.Monthly) : points;
-        }
-
+        var (series, currency) = kind == AssetClass.Crypto ? (await CoinsAsync(cancellationToken), "USD") : await AssetPoints.LoadAsync(store, Of(kind), cancellationToken);
         var signals = new Dictionary<bool, IReadOnlyList<TrendSignal>> { [false] = SignalRecords.Of(kind, false), [true] = SignalRecords.Of(kind, true) };
         var entries = new List<IndicatorCache.Entry>();
         foreach (var asset in Of(kind))
@@ -108,10 +98,19 @@ public sealed class IndicatorService(IMarketSeriesStore store, IndicatorCache ca
         // Der ganze Markt ist nur die Summe der übrigen und zählt im Zeugnis nicht als eigener Fall.
         IReadOnlyList<SignalRecord> Records(bool monthly) => entries.Where(e => e.Asset.Monthly == monthly && (kind == AssetClass.Crypto || e.Asset != whole)).Select(e => e.Lines).ToArray() is { Length: > 0 } markets
             ? SignalRecords.Calculate(signals[monthly], markets, SplitOf(kind)) : [];
-        var currency = kind == AssetClass.Crypto || rates.Count == 0 ? "USD" : "EUR";
         return new(stamp, now, currency, entries, new(
             kind, currency, [.. entries.Select(e => new BoardAsset(e.Asset.Id, e.Asset.Name, e.Asset.Group, e.Asset.Monthly, e.Lines.Days[^1], e.Active))], Records(false), Records(true),
             [.. Of(kind).Where(a => entries.All(e => e.Asset != a)).Select(a => a.Name)]));
+    }
+
+    private async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> CoinsAsync(CancellationToken cancellationToken)
+    {
+        var series = new Dictionary<string, IReadOnlyList<SeriesPoint>>();
+        foreach (var coin in Coins)
+            series[coin.Id] = coin == Coins[0]
+                ? BitcoinPoints(await store.LoadAsync(MarketSeries.History, cancellationToken), await store.LoadAsync(MarketSeries.Recent, cancellationToken))
+                : await store.LoadAsync(coin.Series, cancellationToken);
+        return series;
     }
 
     private static IReadOnlyList<SeriesPoint> BitcoinPoints(IReadOnlyList<SeriesPoint> history, IReadOnlyList<SeriesPoint> recent)

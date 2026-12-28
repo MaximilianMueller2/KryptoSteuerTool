@@ -1,0 +1,9 @@
+.head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px 24px; }
+.head > div { flex: 1 1 320px; }
+.pick { flex: 0 1 260px; }
+.now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 8px; }
+.now h2 { margin: 0; }
+.price { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.price strong { font: var(--mat-sys-title-large); }
+.hint { display: flex; gap: 10px; align-items: flex-start; max-width: 90ch; margin: 0 0 16px; font: var(--mat-sys-body-medium); }
+.hint mat-icon { flex: none; margin-top: 2px; font-size: 20px; }

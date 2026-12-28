@@ -1,0 +1,18 @@
+<section class="panel" data-testid="moves">
+  <h2 i18n="@@ol.moves">Wie wahrscheinlich ist eine deutliche Bewegung?</h2>
+  <ul class="keys">
+    <li><span class="fall"></span><ng-container i18n="@@ol.fall">mindestens 10 % tiefer</ng-container></li>
+    <li><span class="between"></span><ng-container i18n="@@ol.between">dazwischen</ng-container></li>
+    <li><span class="rise"></span><ng-container i18n="@@ol.rise">mindestens 10 % höher</ng-container></li>
+  </ul>
+  <ul class="rows">
+    @for (r of rows(); track r.name) {
+      <li [title]="r.name + ': ' + r.between + ' dazwischen'">
+        <h3>{{ r.name }}</h3>
+        <span class="num"><span class="sr" i18n="@@ol.fall">mindestens 10 % tiefer</span>{{ r.fall }}</span>
+        <span class="bar" aria-hidden="true"><span class="fall" [style.flex-grow]="r.widths[0]"></span><span class="between" [style.flex-grow]="r.widths[1]"></span><span class="rise" [style.flex-grow]="r.widths[2]"></span></span>
+        <span class="num"><span class="sr" i18n="@@ol.rise">mindestens 10 % höher</span>{{ r.rise }}</span>
+      </li>
+    }
+  </ul>
+</section>

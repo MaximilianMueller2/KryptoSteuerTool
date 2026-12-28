@@ -67,9 +67,10 @@ public static class BuyZones
     public static BuyView? ForBitcoin(IReadOnlyList<double> closes, DateOnly start, IReadOnlyList<SeriesPoint> mvrv) => mvrv.Count == 0 ? null : Calculate(closes, start, mvrv);
 
     /// <param name="mvrv">Verhältnis von Kurs zu Realized Price je Tag; leer, wenn unbekannt.</param>
-    public static BuyView? Calculate(IReadOnlyList<double> closes, DateOnly start, IReadOnlyList<SeriesPoint> mvrv)
+    /// <param name="from">Erster Tag, der zählt; bei Coins 2014, weil der Markt davor winzig war.</param>
+    public static BuyView? Calculate(IReadOnlyList<double> closes, DateOnly start, IReadOnlyList<SeriesPoint> mvrv, DateOnly? from = null)
     {
-        var first = Math.Max(TwoYears - 1, CheckFrom.DayNumber - start.DayNumber);
+        var first = Math.Max(TwoYears - 1, (from ?? CheckFrom).DayNumber - start.DayNumber);
         if (closes.Count < first + TwoYears) return null;
         var realized = Realized(closes, start, mvrv);
         var mark = realized[^1] is null ? "200-week" : "realized";

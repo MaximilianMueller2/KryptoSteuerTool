@@ -38,8 +38,11 @@ export function horizonName(days: number, dative = true): string {
   return years === 1 ? '1 Jahr' : `${years} Jahre${dative ? 'n' : ''}`;
 }
 
-/** Veränderung gegenüber einem Kurs, gerundet: „+254 %“. */
-export const move = (price: number, from: number): string => `${price >= from ? '+' : '−'}${formatNumber(Math.abs(price / from - 1) * 100)}\u00a0%`;
+/** Veränderung gegenüber einem Kurs, gerundet: „+254 %“, „±0 %“. */
+export function move(price: number, from: number): string {
+  const percent = Math.round((price / from - 1) * 100);
+  return `${percent > 0 ? '+' : percent < 0 ? '−' : '±'}${formatNumber(Math.abs(percent))}\u00a0%`;
+}
 
 export const MODELS: Record<ModelId, { name: string; about: string }> = {
   ai: { name: 'Mit KI', about: '„Beides“ plus Korrektur der KI; sie zählt höchstens zur Hälfte und jeden Tag weniger.' },
@@ -84,5 +87,19 @@ export const gain = (c: OutlookComparison, id: 'mix' | 'walk'): number => 1 - c[
 /** „1 Phase“, „3 Phasen“. */
 export const phases = (count: number): string => (count === 1 ? '1 Phase' : `${count} Phasen`);
 
-/** Kursbereich einer Zone: „unter 39.300 $“, „41.400 $ bis 45.300 $“. */
+/** Wie eine Prognose Kurse nennt: bei Coins in US-Dollar, bei Rohstoffen in Euro, bei Fonds ohne eigenen Preis als Abstand zu heute. */
+export interface Amounts {
+  price(value: number): string;
+  span(low: number, high: number): string;
+  /** Kursbereich einer Zone, ohne `from` nach unten offen. */
+  zone(from: number | null, to: number): string;
+  /** Kurs, von dem aus gerechnet wird; leer, wenn er als Zahl nichts sagt. */
+  now: string;
+  /** Hinweis, worauf sich die Zahlen beziehen. */
+  note: string;
+}
+
+/** Kursbereich einer Zone: „unter 39.300 $“, „41.400 – 45.300 $“. */
 export const zoneName = (from: number | null, to: number): string => (from === null ? `unter ${roughUsd(to)}` : priceSpan(from, to));
+
+export const usdAmounts = (now: number): Amounts => ({ price: roughUsd, span: priceSpan, zone: zoneName, now: roughUsd(now), note: '' });

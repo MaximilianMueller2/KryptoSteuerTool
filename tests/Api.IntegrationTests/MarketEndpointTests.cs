@@ -273,4 +273,28 @@ public sealed class MarketEndpointTests : IAsyncLifetime
         live.GetProperty("atUtc").ValueKind.Should().Be(JsonValueKind.Null);
         live.GetProperty("assets").GetArrayLength().Should().Be(0);
     }
+
+    [Fact]
+    public async Task Prognose_gibt_es_fuer_Aktien_und_Rohstoffe_aus_den_gespeicherten_Kursen()
+    {
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var store = scope.ServiceProvider.GetRequiredService<IMarketSeriesStore>();
+            var series = Application.Assets.AssetCatalog.All.First(a => a.Id == "world").Series;
+            await store.SaveAsync(series, [.. Enumerable.Range(0, 400).Select(i => new SeriesPoint(Today.AddDays(i - 400), 100 + i % 7))], CancellationToken.None);
+        }
+
+        var board = await _client.GetFromJsonAsync<JsonElement>("/api/market/outlook/stocks");
+        board.GetProperty("assets").EnumerateArray().Select(a => a.GetProperty("id").GetString()).Should().Equal("world");
+        board.GetProperty("assets")[0].GetProperty("year").ValueKind.Should().Be(JsonValueKind.Null, "400 Tage tragen keine Prognose");
+        board.GetProperty("missing").EnumerateArray().Select(a => a.GetString()).Should().Contain("Deutschland", "fehlende Kurse werden genannt");
+
+        var world = await _client.GetFromJsonAsync<JsonElement>("/api/market/outlook/stocks/WORLD");
+        world.GetProperty("price").GetDouble().Should().Be(100, "ein Fondsanteil steht als Index da");
+        world.GetProperty("buy").ValueKind.Should().Be(JsonValueKind.Null);
+        world.GetProperty("outlook").GetProperty("horizons").EnumerateArray().Should().OnlyContain(h => h.GetProperty("state").GetString() == "Thin");
+
+        foreach (var unknown in new[] { "stocks/nix", "commodities/gold", "crypto", "crypto/btc", "anderes" })
+            (await _client.GetAsync($"/api/market/outlook/{unknown}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
 }

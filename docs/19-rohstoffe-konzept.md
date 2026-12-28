@@ -1,6 +1,6 @@
 # 19 – Konzept: Rohstoffe
 
-**Stand 28.12.2026. Umgesetzt ist die Marktlage mit 14 Rohstoffen ([11](11-markt.md)), alles andere ist Konzept.** Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.
+**Stand 28.12.2026. Umgesetzt sind Marktlage ([11](11-markt.md)), Indikatoren ([20](20-indikatoren.md)) und Kursprognose ([21](21-kursprognose.md)) für 14 Rohstoffe, alles andere ist Konzept.** Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.
 
 Teil des Gesamtkonzepts [17 – Markt](17-markt-konzept.md). Dort stehen Menü, gemeinsamer Seitenaufbau, Technik und Reihenfolge. Hier steht, was nur für Rohstoffe gilt.
 
