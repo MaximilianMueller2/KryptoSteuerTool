@@ -3,7 +3,7 @@
 Marktüberblick rund um den Vierjahreszyklus. **Nichts davon geht in die Steuer ein**, und nichts ist eine Anlageempfehlung. Überschriften und Linien tragen die üblichen englischen Namen, die Erklärungen sind deutsch. Zu jedem Schaubild steht ein Satz, was es gerade zeigt,
 dazu „Wie lese ich das?“ und eine Tabelle. Linien lassen sich ausblenden, die Zeitspanne wählen und zoomen (`core/charts`, Bedienung in [01-anleitung.md](01-anleitung.md)).
 
-Kurs, Barometer und Kennzahlen stehen immer oben, darunter eine von sieben Ansichten: Überblick (`indicator-glance.ts`: jeder Indikator mit Wert, Skala und Lesart, Klick führt zum Schaubild), Cycle, Valuation (auch 2-Year MA Multiplier), Trend, Sentiment & Fed, Patterns & Structure, Liquidations (`?ansicht=`).
+Kurs, Barometer und Kennzahlen stehen immer oben, darunter eine von neun Ansichten: Überblick (`indicator-glance.ts`: jeder Indikator mit Wert, Skala und Lesart, Klick führt zum Schaubild), Cycle, Valuation (auch 2-Year MA Multiplier), Trend, Sentiment & Fed, Patterns & Structure, Liquidations (`?ansicht=`). Momentum und Track Record kommen aus derselben Rechnung wie bei allen anderen Coins, Aktien und Rohstoffen, siehe [20-indikatoren.md](20-indikatoren.md).
 Der Kerzenchart mit automatisch erkannten Mustern, Trends und Zonen (Patterns & Structure) ist in [14-chartanalyse.md](14-chartanalyse.md) beschrieben.
 
 ## Datenquellen

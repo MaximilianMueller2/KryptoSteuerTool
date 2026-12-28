@@ -55,18 +55,24 @@ export const NAV_AREAS: NavArea[] = [
         id: 'crypto', label: 'Krypto', icon: 'currency_bitcoin', path: '/markt/krypto', purpose: 'Bitcoin und andere Coins. Zählt nicht für die Steuer.', worlds: ['bitcoin', 'og', 'alts'],
         tabs: [
           { path: '/markt/krypto/lage', label: 'Marktlage', title: 'Marktlage Krypto', id: 'now', icon: 'speed', about: 'Steigen oder fallen die Coins, und warum?' },
-          { path: '/markt/krypto/indikatoren', label: 'Indikatoren', title: 'Indikatoren Krypto', id: 'indicators', icon: 'query_stats', about: 'Ist Bitcoin gerade teuer oder günstig?' },
+          { path: '/markt/krypto/indikatoren', label: 'Indikatoren', title: 'Indikatoren Krypto', id: 'indicators', icon: 'query_stats', about: 'Ist ein Coin gerade teuer oder günstig?' },
           { path: '/markt/krypto/prognose', label: 'Kursprognose', title: 'Kursprognose Krypto', id: 'forecast', icon: 'timeline', about: 'Wohin könnte der Kurs laufen?' },
           { path: '/markt/krypto/coins', label: 'Coin-Check', id: 'coins', icon: 'manage_search', about: 'Was steckt hinter einem Coin?' },
         ],
       },
       {
         id: 'stocks', label: 'Aktien', icon: 'apartment', path: '/markt/aktien', purpose: '24 Aktienmärkte weltweit, in Euro. Zählt nicht für die Steuer.', worlds: ['stocks'],
-        tabs: [{ path: '/markt/aktien/lage', label: 'Marktlage', title: 'Marktlage Aktien', id: 'now', icon: 'speed', about: 'Welche Länder laufen gut, welche schlecht?' }],
+        tabs: [
+          { path: '/markt/aktien/lage', label: 'Marktlage', title: 'Marktlage Aktien', id: 'now', icon: 'speed', about: 'Welche Länder laufen gut, welche schlecht?' },
+          { path: '/markt/aktien/indikatoren', label: 'Indikatoren', title: 'Indikatoren Aktien', id: 'indicators', icon: 'query_stats', about: 'Welche Signale schlagen an, und halfen sie früher?' },
+        ],
       },
       {
         id: 'commodities', label: 'Rohstoffe', icon: 'diamond', path: '/markt/rohstoffe', purpose: '14 Rohstoffe von Gold bis Kakao, in Euro. Zählt nicht für die Steuer.', worlds: ['commodities'],
-        tabs: [{ path: '/markt/rohstoffe/lage', label: 'Marktlage', title: 'Marktlage Rohstoffe', id: 'now', icon: 'speed', about: 'Was wird teurer, was billiger?' }],
+        tabs: [
+          { path: '/markt/rohstoffe/lage', label: 'Marktlage', title: 'Marktlage Rohstoffe', id: 'now', icon: 'speed', about: 'Was wird teurer, was billiger?' },
+          { path: '/markt/rohstoffe/indikatoren', label: 'Indikatoren', title: 'Indikatoren Rohstoffe', id: 'indicators', icon: 'query_stats', about: 'Welche Signale schlagen an, und halfen sie früher?' },
+        ],
       },
     ],
   },

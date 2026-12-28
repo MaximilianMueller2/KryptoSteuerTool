@@ -100,7 +100,7 @@ core/charts/     Schaubilder; time-axis teilt die Zeitachse ein (Monate über Ja
 core/upload/     Hochladen von jeder Seite: Knopf in der Kopfzeile, Fenster, Sammel-Upload, Export-Ordner
 core/freshness/  Stand der Konten (FreshnessStore) und Hinweis auf veraltete Daten (stale-notice)
 core/search/     Suche über Seiten, Themen und Coins (search-index.ts mit Suchwörtern, Knopf, Fenster; Strg+K)
-pages/<bereich>/<seite>/     start, tax-overview, wealth (Vermögen), bitcoin (Indikatoren Krypto), market (Marktlage je Anlageklasse, Meldungen, Kursprognose mit KI), coins (Coin-Check), accounts, filing (Krypto prüfen, Krypto-Report), tax-return, health
+pages/<bereich>/<seite>/     start, tax-overview, wealth (Vermögen), bitcoin (Ansichten nur für Bitcoin), indicators (Indikatoren für alle Coins, Aktienmärkte und Rohstoffe), market (Marktlage je Anlageklasse, Meldungen, Kursprognose mit KI), coins (Coin-Check), accounts, filing (Krypto prüfen, Krypto-Report), tax-return, health
 ```
 
 - Namen: Eine Seite heißt in Menü, Überschrift, Suche und Weiter-Verweis gleich. Jeder Eintrag in `areas.ts` trägt die Frage, die seine Seite beantwortet (ein Test prüft das). Neue Seiten und Ansichten auch in `search-index.ts` eintragen.

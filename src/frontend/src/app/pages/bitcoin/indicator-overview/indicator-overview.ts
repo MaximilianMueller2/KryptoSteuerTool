@@ -1,28 +1,29 @@
-import { Component, computed, input } from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
-import { RouterLink } from '@angular/router';
+import { Component, computed, input, signal } from '@angular/core';
 import { BitcoinView } from '../../../core/api/bitcoin-api';
-import { PageView, VIEW_PARAM } from '../../../core/navigation/current-view';
+import { PageView } from '../../../core/navigation/current-view';
+import type { ClassId } from '../../../core/navigation/areas';
+import { ActiveSignals } from '../../indicators/active-signals/active-signals';
+import { GlanceCards } from '../../indicators/glance-cards/glance-cards';
+import { valueGlances } from '../../indicators/value-readings';
+import { valueState } from '../../indicators/value-state';
 import { cyclePhases, glances } from '../indicator-glance';
 
-const ARROWS = { up: 'arrow_upward', down: 'arrow_downward', flat: 'remove' };
-
-/** Alle Indikatoren auf einen Blick: je Ansicht eine Karte, die zu den Schaubildern führt. */
+/** Alle Bitcoin-Indikatoren auf einen Blick. */
 @Component({
   selector: 'ks-indicator-overview',
-  imports: [MatIconModule, RouterLink],
+  imports: [ActiveSignals, GlanceCards],
   templateUrl: './indicator-overview.html',
-  styleUrl: './indicator-overview.scss',
 })
 export class IndicatorOverview {
   readonly view = input.required<BitcoinView>();
   /** Die übrigen Ansichten der Seite in ihrer Reihenfolge. */
   readonly views = input.required<readonly PageView[]>();
 
-  protected readonly arrows = ARROWS;
+  /** Schwung und Zeugnis stammen aus derselben Rechnung wie bei allen anderen Coins. */
+  protected readonly state = valueState(signal<ClassId>('crypto'), signal('btc'));
   protected readonly phases = computed(() => cyclePhases(this.view()));
-  protected readonly cards = computed(() => {
-    const groups = glances(this.view());
-    return this.views().map((v) => ({ ...v, params: { [VIEW_PARAM]: v.id }, rows: groups.find((g) => g.id === v.id)?.rows ?? [] }));
+  protected readonly groups = computed(() => {
+    const v = this.state.view();
+    return [...glances(this.view()), ...(v ? valueGlances(v, this.state.records()).filter((g) => g.id === 'momentum' || g.id === 'bilanz') : [])];
   });
 }

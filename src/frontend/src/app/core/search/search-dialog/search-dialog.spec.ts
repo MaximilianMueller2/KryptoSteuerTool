@@ -23,7 +23,7 @@ describe('Suchfenster', () => {
   it('zeigt zuerst alle Seiten mit ihrer Frage', () => {
     const { hits } = open();
     expect(hits()[0].textContent).toContain('Was habe ich bei welcher Börse?');
-    expect(hits().map((h) => h.getAttribute('href'))).toEqual(['/konten', '/steuer', '/meldung/neu', '/steuererklaerung', '/cockpit', '/markt', '/markt/krypto/lage', '/markt/krypto/indikatoren', '/markt/krypto/prognose', '/markt/krypto/coins', '/markt/aktien/lage', '/markt/rohstoffe/lage']);
+    expect(hits().map((h) => h.getAttribute('href'))).toEqual(['/konten', '/steuer', '/meldung/neu', '/steuererklaerung', '/cockpit', '/markt', '/markt/krypto/lage', '/markt/krypto/indikatoren', '/markt/krypto/prognose', '/markt/krypto/coins', '/markt/aktien/lage', '/markt/aktien/indikatoren', '/markt/rohstoffe/lage', '/markt/rohstoffe/indikatoren']);
   });
 
   it('findet Coins und Ansichten und öffnet die Auswahl mit der Tastatur', async () => {

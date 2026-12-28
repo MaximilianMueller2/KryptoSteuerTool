@@ -1,5 +1,6 @@
 import { Route, Routes } from '@angular/router';
 import type { WorldId } from './core/api/market-api';
+import type { ClassId } from './core/navigation/areas';
 
 /** Marktlage von Coins neben Bitcoin; `data.world` nennt den Markt. */
 const coins = (id: WorldId, path: string, name: string): Route => ({
@@ -11,6 +12,12 @@ const coins = (id: WorldId, path: string, name: string): Route => ({
 const assets = (id: WorldId, path: string, name: string): Route => ({
   path: `markt/${path}/lage`, data: { world: id }, title: `Marktlage ${name}`,
   loadComponent: () => import('./pages/market/asset-page/asset-page').then((m) => m.AssetPage),
+});
+
+/** Indikatoren einer Anlageklasse. */
+const indicators = (id: ClassId, path: string, name: string): Route => ({
+  path: `markt/${path}/indikatoren`, data: { class: id }, title: `Indikatoren ${name}`,
+  loadComponent: () => import('./pages/indicators/indicator-page/indicator-page').then((m) => m.IndicatorPage),
 });
 
 export const routes: Routes = [
@@ -84,11 +91,9 @@ export const routes: Routes = [
   coins('alts', 'altcoins', 'Altcoins'),
   assets('stocks', 'aktien', 'Aktien'),
   assets('commodities', 'rohstoffe', 'Rohstoffe'),
-  {
-    path: 'markt/krypto/indikatoren',
-    loadComponent: () => import('./pages/bitcoin/bitcoin-page/bitcoin-page').then((m) => m.BitcoinPage),
-    title: 'Indikatoren Krypto',
-  },
+  indicators('crypto', 'krypto', 'Krypto'),
+  indicators('stocks', 'aktien', 'Aktien'),
+  indicators('commodities', 'rohstoffe', 'Rohstoffe'),
   {
     path: 'markt/krypto/prognose',
     loadComponent: () => import('./pages/market/forecast-page/forecast-page').then((m) => m.ForecastPage),

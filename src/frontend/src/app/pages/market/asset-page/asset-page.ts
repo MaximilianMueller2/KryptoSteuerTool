@@ -1,8 +1,8 @@
 import { Component, DOCUMENT, computed, effect, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { LiveAsset, LiveAssets, MarketApi, WorldId } from '../../../core/api/market-api';
 import { poll } from '../../../core/live/poll';
+import { chosenValue } from '../../../core/navigation/chosen-value';
 import { NextPage } from '../../../core/navigation/next-page/next-page';
 import { AssetDetail } from '../asset-detail/asset-detail';
 import { AssetList } from '../asset-list/asset-list';
@@ -17,8 +17,8 @@ import { worldDef } from '../worlds';
 export const ASSETS_MS = 15_000;
 
 const NEXT = {
-  stocks: { path: '/markt/rohstoffe/lage', title: 'Marktlage Rohstoffe', about: 'Was wird teurer, was billiger?' },
-  commodities: { path: '/markt', title: 'Alle Märkte', about: 'Wie stehen Krypto, Aktien und Rohstoffe gerade?' },
+  stocks: { path: '/markt/aktien/indikatoren', title: 'Indikatoren Aktien', about: 'Welche Signale schlagen an, und halfen sie früher?' },
+  commodities: { path: '/markt/rohstoffe/indikatoren', title: 'Indikatoren Rohstoffe', about: 'Welche Signale schlagen an, und halfen sie früher?' },
 };
 
 /** Marktlage der Aktienmärkte oder Rohstoffe: Lage, Landkarte aller Werte, Verlauf des gewählten und was darauf wirkt. */
@@ -31,10 +31,10 @@ const NEXT = {
 export class AssetPage {
   private readonly feed = marketFeed();
   private readonly route = inject(ActivatedRoute);
-  private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
   private readonly quotes = signal<LiveAssets>({ atUtc: null, assets: [] });
   protected readonly id = this.route.snapshot.data['world'] as WorldId;
   protected readonly stocks = this.id === 'stocks';
+  private readonly value = chosenValue(this.stocks ? 'stocks' : 'commodities');
   protected readonly def = worldDef(this.id);
   protected readonly next = NEXT[this.stocks ? 'stocks' : 'commodities'];
   protected readonly view = this.feed.view;
@@ -42,9 +42,9 @@ export class AssetPage {
 
   protected readonly world = computed(() => this.view()?.worlds.find((w) => w.id === this.id) ?? null);
   protected readonly live = computed<ReadonlyMap<string, LiveAsset>>(() => new Map(this.quotes().assets.map((a) => [a.id, a])));
-  /** Gewählter Wert laut Adresse; ohne Wahl der ganze Markt. */
+  /** Gewählter Wert laut Adresse, sonst der zuletzt gewählte; ohne Wahl der ganze Markt. */
   protected readonly selected = computed(() => {
-    const [w, id] = [this.world(), this.params().get('wert')];
+    const [w, id] = [this.world(), this.value.id()];
     return w ? (w.assets.find((a) => a.id === id) ?? w.index ?? w.assets[0] ?? null) : null;
   });
   protected readonly inEuro = computed(() => this.selected()?.currency === 'EUR');

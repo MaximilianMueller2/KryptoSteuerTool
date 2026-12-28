@@ -48,6 +48,8 @@ public static class DependencyInjection
         services.AddSingleton<Ai.AiBlendCache>();
         services.AddScoped<Ai.AiService>();
         services.AddSingleton<Market.MarketState>();
+        services.AddSingleton<Assets.IndicatorCache>();
+        services.AddScoped<Assets.IndicatorService>();
         services.AddSingleton<Market.MarketRefresher>();
         services.AddScoped<Market.MarketService>();
         services.AddScoped<Coins.CoinService>();

@@ -12,7 +12,7 @@ import { WorldSwitch } from '../world-switch/world-switch';
 import { chartOf, contextOf, worldDef } from '../worlds';
 
 /** Nach den Altcoins geht es mit der nächsten Seite von Krypto weiter. */
-const AFTER_LAST = { path: '/markt/krypto/indikatoren', title: 'Indikatoren Krypto', about: 'Ist Bitcoin gerade teuer oder günstig?' };
+const AFTER_LAST = { path: '/markt/krypto/indikatoren', title: 'Indikatoren Krypto', about: 'Ist ein Coin gerade teuer oder günstig?' };
 
 /** OG-Coins oder Altcoins: Lage auf einen Blick, was darin steckt, was darauf wirkt und der Verlauf. */
 @Component({

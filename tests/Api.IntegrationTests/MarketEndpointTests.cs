@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using KryptoSteuer.Application.Bitcoin;
 using KryptoSteuer.Application.Market;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -127,6 +128,38 @@ public sealed class MarketEndpointTests : IAsyncLifetime
     {
         await _factory.Services.GetRequiredService<MarketRefresher>().Start();
         return await _client.GetFromJsonAsync<JsonElement>("/api/market");
+    }
+
+    [Fact]
+    public async Task Indikatoren_gibt_es_fuer_jede_Klasse_aus_den_gespeicherten_Kursen()
+    {
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var store = scope.ServiceProvider.GetRequiredService<IMarketSeriesStore>();
+            SeriesPoint[] Days(Func<int, decimal> value) => [.. Enumerable.Range(0, 400).Select(i => new SeriesPoint(Today.AddDays(i - 400), value(i)))];
+            await store.SaveAsync("usd-day:ETH", Days(i => 1000 + i), CancellationToken.None);
+            await store.SaveAsync(MarketSeries.History, Days(_ => 50000), CancellationToken.None);
+        }
+
+        var board = await _client.GetFromJsonAsync<JsonElement>("/api/market/indicators/crypto");
+        board.GetProperty("assets").EnumerateArray().Select(a => a.GetProperty("id").GetString()).Should().Equal("btc", "eth");
+        board.GetProperty("missing").EnumerateArray().Select(a => a.GetString()).Should().Contain("Solana", "fehlende Kurse werden genannt");
+        board.GetProperty("records").EnumerateArray().Should().OnlyContain(r => r.GetProperty("verdict").GetString() == "Thin", "zwei Coins sind kein Beleg");
+        board.GetProperty("monthRecords").GetArrayLength().Should().Be(0);
+
+        var eth = await _client.GetFromJsonAsync<JsonElement>("/api/market/indicators/crypto/ETH");
+        eth.GetProperty("currency").GetString().Should().Be("USD");
+        eth.GetProperty("compared").GetString().Should().Be("Bitcoin");
+        var lines = eth.GetProperty("lines");
+        lines.GetProperty("ma200")[198].ValueKind.Should().Be(JsonValueKind.Null);
+        lines.GetProperty("ma200")[199].GetDouble().Should().Be(1099.5);
+        lines.GetProperty("rsi")[399].GetDouble().Should().Be(100);
+        eth.GetProperty("active").EnumerateArray().Select(a => a.GetString()).Should().Contain(["above-200", "golden-cross", "rsi-high"]).And.NotContain("deep-drawdown");
+        eth.GetProperty("months").GetArrayLength().Should().BeGreaterThan(11);
+
+        (await _client.GetAsync("/api/market/indicators/crypto/NIX")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await _client.GetAsync("/api/market/indicators/stocks/world")).StatusCode.Should().Be(HttpStatusCode.NotFound, "noch keine Kurse");
+        (await _client.GetAsync("/api/market/indicators/anderes")).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]
