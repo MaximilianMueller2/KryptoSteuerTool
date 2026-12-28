@@ -6,6 +6,7 @@
 <ks-market-status [view]="view()" [failed]="failed()" (retry)="refresh()" />
 @if (world(); as w) {
   <ks-world-glance [world]="w" [refreshing]="view()!.refreshing" />
+  @if (stocks) { <ks-risk-teaser /> }
   @if (w.assets.length) { <ks-asset-map [assets]="w.assets" [live]="live()" [selected]="selected()?.id ?? null" [heading]="stocks ? 'Welche Länder laufen gut?' : 'Was wird teurer, was billiger?'" /> }
   @if (selected(); as a) { <ks-asset-detail [asset]="a" [live]="live().get(a.id) ?? null" /> }
   @if (w.signals.length) {

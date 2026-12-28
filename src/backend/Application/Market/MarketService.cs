@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Xml;
 using KryptoSteuer.Application.Bitcoin;
+using KryptoSteuer.Application.Risk;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -136,8 +137,14 @@ public sealed class MarketService(
     /// <summary>Stößt fällige Abrufe an, ohne auf sie zu warten, und liefert den bisherigen Stand.</summary>
     public async Task<MarketView> RefreshAsync(CancellationToken cancellationToken)
     {
-        if (sources.Any(s => IsDue(s.Id, s.MaxAge)) || IsDue(NewsId, NewsAge) || IsDue(MarketIds.Treasuries, TreasuryAge)) _ = refresher.Start();
+        StartDue();
         return await GetAsync(cancellationToken);
+    }
+
+    /// <summary>Stößt fällige Abrufe an, ohne auf sie zu warten.</summary>
+    internal void StartDue()
+    {
+        if (sources.Any(s => IsDue(s.Id, s.MaxAge)) || IsDue(NewsId, NewsAge) || IsDue(MarketIds.Treasuries, TreasuryAge)) _ = refresher.Start();
     }
 
     /// <summary>Nur die Lage je Markt, für die Startseite. Stößt fällige Abrufe ebenfalls an.</summary>
@@ -154,7 +161,7 @@ public sealed class MarketService(
         if (state.View(clock.GetUtcNow()) is { } cached) return cached with { Refreshing = running || refresher.Running };
         var version = state.Version;
         var series = new Dictionary<string, IReadOnlyList<SeriesPoint>>();
-        foreach (var id in sources.SelectMany(s => s.Series).Append(MarketIds.Treasuries).Append(MarketSeries.FearGreed).Append(MarketSeries.FedRate))
+        foreach (var id in sources.SelectMany(s => s.Series).Where(id => !RiskIds.All.Contains(id)).Append(MarketIds.Treasuries).Append(MarketSeries.FearGreed).Append(MarketSeries.FedRate))
             series[id] = await store.LoadAsync(id, cancellationToken);
         var btc = await bitcoin.GetAsync(cancellationToken);
         var data = new MarketData(btc.Start ?? Start, [.. btc.Closes], series, btc.Extremes, btc.Theory);
