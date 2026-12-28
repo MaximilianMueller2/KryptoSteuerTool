@@ -1,4 +1,4 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, OnInit, computed, input, output, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,7 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Account, AccountType } from '../../../core/api/models';
-import { ACCOUNT_TYPES, COUNTRIES, Provider, countryName, platformLabel, providerOf } from '../account-catalog';
+import { ACCOUNT_TYPES, COUNTRIES, Provider, countryName, knownProvider, platformLabel, providerOf } from '../account-catalog';
 import { ProviderGuide } from '../provider-guide/provider-guide';
 import { ProviderLogo } from '../provider-logo/provider-logo';
 import { ProviderSearch } from '../provider-search/provider-search';
@@ -41,9 +41,11 @@ interface Choice {
   templateUrl: './account-form.html',
   styleUrl: './account-form.scss',
 })
-export class AccountForm {
+export class AccountForm implements OnInit {
   /** Zu bearbeitendes Konto; ohne Konto legt das Formular ein neues an. */
   readonly account = input<Account | null>(null);
+  /** Vorausgewählter Anbieter beim Anlegen. */
+  readonly preset = input<string | null>(null);
   readonly busy = input(false);
   readonly saved = output<AccountFormValue>();
   readonly cancelled = output<void>();
@@ -76,6 +78,11 @@ export class AccountForm {
   });
 
   protected readonly valid = computed(() => !!this.value().name.trim());
+
+  ngOnInit(): void {
+    const provider = knownProvider(this.preset() ?? '');
+    if (provider) this.choose(provider);
+  }
 
   protected choose(provider: Provider): void {
     this.edits.set({});

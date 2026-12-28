@@ -83,6 +83,12 @@ Solange ein Konto leer ist, steht die Anleitung offen am Konto, bei Bitget, Bitv
 Fehlt etwas fürs Finanzamt, steht am Konto genau ein Knopf dafür, z. B. „UID ergänzen“ oder bei einem Broker „Depotnummer ergänzen“ (eine Kunden-ID ist dort nicht nötig). Der Stift ändert Name, Art, Land,
 Kennung und Unterkonto; der Anbieter bleibt fest, weil Importe und der automatische Abruf an ihm hängen.
 
+### Passende Börse finden
+
+Noch kein Konto oder unsicher, ob deins gut ist? **„Passende Börse finden“** oben auf der Seite empfiehlt nach ein paar Antworten (Wohnort, Krypto, Aktien oder beides, was dir wichtig ist, üblicher Betrag)
+eine Börse oder einen Broker und dazu ein zweites Konto für den Notfall. Du siehst die Gebühr für deinen Betrag, was bei einer Pleite mit deinem Geld passiert, die Zulassung, bekannte Ausfälle und die Quellen.
+Liegen mehrere gleichauf, steht das dabei. Der Finder fragt keinen Standort ab und sendet nichts. Preise ändern sich: Sieh vor dem Eröffnen in die Preisliste des Anbieters. Keine Anlageberatung.
+
 ### Exporte hochladen und Datenbestand
 
 Oben auf der Seite lädst du beliebig viele Exporte auf einmal hoch: mit **„ZIP oder Dateien wählen“** ein ZIP (nicht

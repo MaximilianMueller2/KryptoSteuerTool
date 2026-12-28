@@ -144,7 +144,7 @@ Beispieldateien: `tests/fixtures/generic-csv/`.
 
 ## Anbieter-Katalog der Oberfläche
 
-`src/frontend/src/app/pages/accounts/provider-list.ts` beschreibt 47 Börsen, Broker und Wallets: Art, Land, Logo, andere Schreibweisen, Fundort der Kennung,
+`src/frontend/src/app/pages/accounts/provider-list.ts` beschreibt 52 Börsen, Broker und Wallets: Art, Land, Logo, andere Schreibweisen, Fundort der Kennung,
 Weg zum Export, offizielle Hilfeseite und ob die App den Anbieter selbst abrufen (`api`) oder dessen Datei direkt lesen kann (`export.direct`).
 Suche und Zuordnung stehen in `account-catalog.ts`; ein Konto gehört zum Anbieter, wenn Plattform, Name oder eine Schreibweise übereinstimmt („ByBit“ = Bybit).
 
@@ -153,6 +153,8 @@ Suche und Zuordnung stehen in `account-catalog.ts`; ein Konto gehört zum Anbiet
 - **Land:** Sitz der Gesellschaft für Kunden in Deutschland, soweit bekannt; sonst `null`, dann fragt die Oberfläche. Einmal im Jahr prüfen.
 - **Logos:** `public/logos`, mit der App ausgeliefert, damit kein Anbieter und kein Dritter vom Besuch erfährt. Quellen und Lizenzen in `public/logos/LICENSE.txt`. Ohne Logo erscheinen Anfangsbuchstaben.
 - **Vorlage:** `public/vorlagen/buchungen.csv` enthält nur die Kopfzeile von `generic-csv`. Die Beispielzeilen stehen in der Oberfläche und werden in `ImportServiceTests` eingelesen.
+
+Welcher Anbieter zu einer Person passt, beantwortet der Finder unter `/konten/finden`; siehe `docs/16-boersen-finder.md`.
 
 Neuer Anbieter: Eintrag in `provider-list.ts`, Logo als quadratisches SVG in `public/logos`. `api` oder `direct` nur setzen, wenn es den Importer wirklich gibt.
 

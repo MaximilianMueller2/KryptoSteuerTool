@@ -4,6 +4,7 @@
     <p i18n="@@accounts.lead">Grundlage für Steuer und Vermögen. Aus einem Export legt die App fehlende Konten selbst an.</p>
   </div>
   @if (!adding()) {
+    <a matButton routerLink="/konten/finden" data-testid="find-venue"><mat-icon>travel_explore</mat-icon> <ng-container i18n="@@accounts.find">Passende Börse finden</ng-container></a>
     <button matButton type="button" (click)="adding.set(true)" data-testid="add-account">
       <mat-icon>add</mat-icon> <ng-container i18n="@@accounts.add">Konto anlegen</ng-container>
     </button>
@@ -19,7 +20,7 @@
 @if (adding()) {
   <section class="card add" data-testid="add-card">
     <h2 i18n="@@accounts.addTitle">Neues Konto</h2>
-    <ks-account-form [busy]="busy()" (saved)="create($event)" (cancelled)="adding.set(false)" />
+    <ks-account-form [busy]="busy()" [preset]="preset" (saved)="create($event)" (cancelled)="closeForm()" />
   </section>
 }
 

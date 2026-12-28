@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { AccountsPage } from './accounts-page';
 import { UploadService } from '../../core/upload/upload-service';
 import { BatchImport } from '../../core/upload/batch-import/batch-import';
@@ -75,6 +76,19 @@ describe('AccountsPage', () => {
     await fixture.whenStable();
     expect(connection.open).toBe(true);
     expect(text(fixture, 'no-login')).toContain('Passwort braucht die App nie');
+  });
+
+  it('öffnet das Formular mit dem Anbieter aus dem Finder und führt sonst dorthin', async () => {
+    const { http, create } = setup(AccountsPage, [{ provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ anbieter: 'Kraken' }) } } }]);
+    const fixture = create();
+    http.expectOne('/api/accounts').flush([]);
+    http.expectOne('/api/tax/holdings').flush([]);
+    await fixture.whenStable();
+    expect(text(fixture, 'chosen')).toContain('Kraken');
+    (el(fixture, 'form-cancel') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(el(fixture, 'add-card')).toBeNull();
+    expect(el(fixture, 'find-venue')!.getAttribute('href')).toBe('/konten/finden');
   });
 
   it('speichert den Key, leert danach das Formular und zeigt Rechte-Warnungen', async () => {
