@@ -1,0 +1,4 @@
+@for (s of shown().starts; track s) { <svg:line class="start" [attr.x1]="left() + s" [attr.x2]="left() + s" [attr.y1]="top()" [attr.y2]="bottom()" /> }
+@for (t of shown().ticks; track t.x) { <svg:line class="mark" [attr.x1]="left() + t.x" [attr.x2]="left() + t.x" [attr.y1]="bottom()" [attr.y2]="bottom() + (t.big ? 7 : 4)" /> }
+@for (l of shown().labels; track l.x) { <svg:text [attr.x]="left() + l.x" [attr.y]="bottom() + 19" text-anchor="middle" data-testid="x-tick">{{ l.text }}</svg:text> }
+@for (p of shown().periods; track p.x) { <svg:text class="period" [attr.x]="left() + p.x" [attr.y]="bottom() + 35" text-anchor="middle" data-testid="x-period">{{ p.text }}</svg:text> }

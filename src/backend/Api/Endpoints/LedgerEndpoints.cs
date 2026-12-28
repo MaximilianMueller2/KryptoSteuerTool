@@ -1,3 +1,4 @@
+using KryptoSteuer.Application.Accounts;
 using KryptoSteuer.Application.Ledger;
 
 namespace KryptoSteuer.Api.Endpoints;
@@ -27,6 +28,13 @@ public static class LedgerEndpoints
             .WithName("LedgerCsv")
             .WithSummary("Fortlaufende CSV eines Kontos: alle Buchungen aus Dateien und API-Abrufen, zusammengeführt, ohne Duplikate")
             .Produces(StatusCodes.Status200OK, contentType: "text/csv")
+            .Produces(StatusCodes.Status404NotFound);
+
+        group.MapPost("/{accountId:guid}/checked", async (Guid accountId, AccountUseCases accounts, CancellationToken ct) =>
+                await accounts.ConfirmUpToDateAsync(accountId, ct) ? Results.NoContent() : Results.NotFound())
+            .WithName("LedgerConfirm")
+            .WithSummary("Bestätigt, dass es bei diesem Konto keine neuen Buchungen gibt")
+            .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status404NotFound);
 
         return app;

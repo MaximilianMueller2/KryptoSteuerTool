@@ -1,0 +1,14 @@
+:host { display: block; }
+ks-tile { height: 100%; }
+ol { list-style: none; display: grid; gap: 10px; margin: 0; padding: 0; }
+li { display: flex; gap: 12px; }
+li > span { display: grid; min-width: 0; }
+li > mat-icon { flex: none; color: var(--mat-sys-outline); }
+.done > mat-icon { color: var(--ks-ok); }
+.next > mat-icon { color: var(--mat-sys-primary); }
+b { font-weight: 500; }
+dl { display: grid; gap: 4px; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--mat-sys-surface-container-high); }
+.over { font: var(--mat-sys-label-medium); color: var(--mat-sys-on-surface-variant); }
+dd { display: flex; justify-content: space-between; gap: 12px; margin: 0; font: var(--mat-sys-body-medium); font-variant-numeric: tabular-nums; }
+a { align-self: flex-start; margin-top: auto; }
+p { margin: 0; }

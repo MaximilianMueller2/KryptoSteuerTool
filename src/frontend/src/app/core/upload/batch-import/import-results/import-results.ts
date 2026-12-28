@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { BatchFileResult } from '../../../../core/api/models';
+import { BatchFileResult } from '../../../api/models';
 
 /** Ergebnis der Prüfung je Datei: neue Buchungen, Probleme und zusammengefasst, was nicht gebraucht wird. */
 @Component({

@@ -119,6 +119,11 @@ export class KsApi {
     return this.http.get<AccountLedgerStatus[]>('/api/ledger');
   }
 
+  /** Bei diesem Konto gibt es gerade nichts Neues. */
+  confirmUpToDate(accountId: string): Observable<void> {
+    return this.http.post<void>(`/api/ledger/${accountId}/checked`, null);
+  }
+
   /** Download-Adresse der fortlaufenden CSV eines Kontos. */
   ledgerCsvUrl(accountId: string): string {
     return `/api/ledger/${encodeURIComponent(accountId)}/csv`;

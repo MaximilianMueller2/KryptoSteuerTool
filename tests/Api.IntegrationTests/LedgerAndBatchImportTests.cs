@@ -154,6 +154,22 @@ public sealed class LedgerAndBatchImportTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Ein_Export_ohne_Neues_und_eine_Bestaetigung_gelten_als_aktueller_Stand()
+    {
+        await CommitAll(await Batch(null, ("bitvavo-2025-01.csv", Encoding.UTF8.GetBytes(BitvavoPart1))));
+        var first = (await Ledger()).Single();
+        first.GetProperty("checkedAtUtc").ValueKind.Should().Be(JsonValueKind.Null);
+
+        await CommitAll(await Batch(null, ("noch-einmal.csv", Encoding.UTF8.GetBytes(BitvavoPart1))));
+        var checkedAt = (await Ledger()).Single().GetProperty("checkedAtUtc").GetDateTimeOffset();
+        checkedAt.Should().BeAfter(first.GetProperty("lastUpdatedUtc").GetDateTimeOffset());
+
+        (await _client.PostAsync($"/api/ledger/{first.GetProperty("accountId").GetGuid()}/checked", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await Ledger()).Single().GetProperty("checkedAtUtc").GetDateTimeOffset().Should().BeAfter(checkedAt);
+        (await _client.PostAsync($"/api/ledger/{Guid.NewGuid()}/checked", null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task Die_fortlaufende_CSV_enthaelt_jede_Buchung_mit_Herkunft_und_wird_beim_Hochladen_erkannt()
     {
         await CommitAll(await Batch(null, ("bitvavo-2025-01.csv", Encoding.UTF8.GetBytes(BitvavoPart1))));

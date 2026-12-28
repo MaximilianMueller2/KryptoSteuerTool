@@ -1,0 +1,15 @@
+<ks-tile name="Markt" icon="monitoring" link="/markt" testId="market">
+  <div class="btc">
+    @if (bitcoin(); as b) {
+      <div data-testid="btc-price"><span class="muted small">Bitcoin</span><strong>{{ b.usd }}</strong>@if (b.change) { <span><b [class]="b.up ? 'up' : 'down'">{{ b.change }}</b>&ngsp;<span class="muted small" i18n="@@marketTile.day">in 24 Stunden</span></span> }</div>
+    }
+    @if (ahead(); as a) {
+      <a routerLink="/markt/prognose" data-testid="btc-ahead"><span class="muted small" i18n="@@marketTile.ahead">Chance, dass er in einem Jahr höher steht</span><strong>{{ a.chance }}</strong><span class="bar" aria-hidden="true"><span [style.width.%]="a.share"></span></span><span class="muted small">Mitte {{ a.middle }}</span></a>
+    }
+  </div>
+  @if (marks().length) {
+    <ul data-testid="marks">
+      @for (m of marks(); track m.id) { <li><a [routerLink]="m.path" [attr.data-testid]="'mark-' + m.id"><mat-icon [class]="m.tone" aria-hidden="true">{{ m.mark }}</mat-icon><span><b>{{ m.title }}</b><span class="muted small">{{ m.word }}</span></span></a></li> }
+    </ul>
+  }
+</ks-tile>

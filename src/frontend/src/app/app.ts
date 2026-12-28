@@ -11,10 +11,11 @@ import { ExportFolder } from './core/inbox/export-folder';
 import { areaOf, tabTargets } from './core/navigation/areas';
 import { NavMenu } from './core/navigation/nav-menu/nav-menu';
 import { SearchButton } from './core/search/search-button/search-button';
+import { UploadButton } from './core/upload/upload-button/upload-button';
 
 @Component({
   selector: 'ks-root',
-  imports: [RouterOutlet, RouterLink, MatToolbarModule, MatButtonModule, MatIconModule, NavMenu, SearchButton],
+  imports: [RouterOutlet, RouterLink, MatToolbarModule, MatButtonModule, MatIconModule, NavMenu, SearchButton, UploadButton],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -24,6 +25,7 @@ export class App {
 
   private readonly router = inject(Router);
   protected readonly url = toSignal(this.router.events.pipe(filter((e) => e instanceof NavigationEnd), map((e) => e.urlAfterRedirects)), { initialValue: this.router.url });
+  protected readonly home = computed(() => this.url().split(/[?#]/)[0] === '/');
   protected readonly area = computed(() => areaOf(this.url()));
   protected readonly tabs = computed(() => { const a = this.area(); return a ? tabTargets(a, this.url()) : []; });
 

@@ -1,15 +1,14 @@
 import { Component, DOCUMENT, DestroyRef, ElementRef, computed, inject, input, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
-import { NAV_AREAS, NavArea, NavTarget, areaOf, linkOf, targetsOf } from '../areas';
-import { scrollToSection } from '../scroll-to';
+import { NAV_AREAS, NavArea, areaOf, linkOf, tabTargets } from '../areas';
 
 /** Kurz warten, damit beim Vorbeifahren nichts aufklappt und der Weg ins Menü nicht genau sein muss. */
 export const OPEN_MS = 80;
 export const CLOSE_MS = 180;
 const PANEL_WIDTH = 330;
 
-/** Hauptbereiche; fährt man mit der Maus darüber, klappt das Menü mit den Unterpunkten auf. Mit der Tastatur öffnet Pfeil nach unten, auf dem Handy führt Antippen direkt hin. */
+/** Hauptbereiche; hat einer mehrere Seiten, klappt beim Überfahren mit der Maus das Menü dazu auf. Mit der Tastatur öffnet Pfeil nach unten, auf dem Handy führt Antippen direkt hin. */
 @Component({
   selector: 'ks-nav-menu',
   imports: [RouterLink, MatIconModule],
@@ -21,13 +20,12 @@ export class NavMenu {
   readonly url = input.required<string>();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly document = inject(DOCUMENT);
-  private readonly router = inject(Router);
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly open = signal<NavArea['id'] | null>(null);
   /** Verschiebt das Menü nach links, wenn es sonst über den Rand ragte. */
   protected readonly shift = signal(0);
-  protected readonly areas = computed(() => NAV_AREAS.map((a) => ({ ...a, link: linkOf(a.tabs[0]), active: areaOf(this.url())?.id === a.id, targets: targetsOf(a, this.url()) })));
+  protected readonly areas = computed(() => NAV_AREAS.map((a) => ({ ...a, link: linkOf(a.tabs[0]), active: areaOf(this.url())?.id === a.id, targets: a.tabs.length > 1 ? tabTargets(a, this.url()) : [] })));
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
@@ -37,7 +35,8 @@ export class NavMenu {
     if (e.pointerType === 'touch') return;
     clearTimeout(this.timer);
     // Ist schon ein Menü offen, wechselt es ohne Verzögerung.
-    if (this.open()) this.show(id);
+    if (!this.hasMenu(id)) this.open.set(null);
+    else if (this.open()) this.show(id);
     else this.timer = setTimeout(() => this.show(id), OPEN_MS);
   }
 
@@ -54,6 +53,7 @@ export class NavMenu {
 
   /** Pfeiltasten öffnen das Menü und wandern darin. */
   protected arrow(e: Event, id: NavArea['id'], step: 1 | -1): void {
+    if (!this.hasMenu(id)) return;
     e.preventDefault();
     this.show(id);
     setTimeout(() => {
@@ -75,14 +75,8 @@ export class NavMenu {
     if (e.relatedTarget && !this.host.contains(e.relatedTarget as Node)) this.close();
   }
 
-  protected go(e: MouseEvent, t: NavTarget): void {
-    this.close();
-    // Neuer Tab oder neues Fenster: Der Browser macht das selbst.
-    if (!t.fragment || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const fragment = t.fragment;
-    void this.router.navigate([t.link], { fragment }).then(() => scrollToSection(this.document, fragment));
+  private hasMenu(id: NavArea['id']): boolean {
+    return this.areas().some((a) => a.id === id && a.targets.length > 0);
   }
 
   private show(id: NavArea['id']): void {

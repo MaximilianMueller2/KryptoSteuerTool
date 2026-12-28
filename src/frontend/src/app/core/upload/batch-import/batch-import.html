@@ -22,7 +22,6 @@
       </div>
     }
   </div>
-  <ks-folder-watch />
 }
 <input #picker type="file" multiple accept=".csv,.json,.txt,.zip" hidden (change)="pick($event)" data-testid="batch-files" />
 <input #folder type="file" hidden webkitdirectory multiple (change)="pick($event)" data-testid="batch-folder" />

@@ -79,7 +79,7 @@ Der Connection-String kommt aus `ConnectionStrings:Postgres` (Umgebungsvariable
 ## Frontend
 
 Angular mit Standalone Components, Signals, Angular Material (Material 3, Dark Mode folgt dem
-System), Routing und deutscher Locale (`sourceLocale: de`). Die Startseite (`StartPage`) stellt je Bereich eine Frage und nennt den nächsten Schritt, die Steuer-Übersicht (`TaxOverview`) führt je Jahr durch
+System), Routing und deutscher Locale (`sourceLocale: de`). Die Startseite (`StartPage`) fasst alle Bereiche in Kacheln zusammen (`pages/start/*-tile`), ohne Buchungen beginnt sie mit dem Upload; die Steuer-Übersicht (`TaxOverview`) führt je Jahr durch
 drei Schritte; der Systemstatus (`HealthPage`, Link in der Fußzeile) ruft `/api/health` auf. Im Container leitet nginx `/api/` und `/openapi/` an den `api`-Dienst weiter;
 in der Entwicklung übernimmt das `proxy.conf.json`.
 
@@ -89,7 +89,10 @@ Aufbau von `src/frontend/src/app`:
 core/api/       HTTP-Dienste und Modelle (KsApi, HealthApi)
 core/stores/    gemeinsamer Zustand (Übersicht, Börsen-Abruf)
 core/live/       laufende Abfragen (poll), letzter Stand je Seite nur im Arbeitsspeicher (remembered)
-core/navigation/ Bereiche und Seiten (areas.ts), Hauptmenü mit Aufklappmenüs (nav-menu), Sprung zu Abschnitten (scroll-to.ts), Ansichten einer Seite (current-view.ts, view-tabs), Weiter-Verweis (next-page)
+core/navigation/ Bereiche und Seiten (areas.ts), Hauptmenü (nav-menu; klappt nur Bereiche mit mehreren Seiten auf), Sprung zu Abschnitten (scroll-to.ts), Ansichten einer Seite (current-view.ts, view-tabs), Weiter-Verweis (next-page)
+core/charts/     Schaubilder; time-axis teilt die Zeitachse ein (Monate über Jahren, Tage über Monaten, Stunden über Tagen; time-scale.ts ohne Angular)
+core/upload/     Hochladen von jeder Seite: Knopf in der Kopfzeile, Fenster, Sammel-Upload, Export-Ordner
+core/freshness/  Stand der Konten (FreshnessStore) und Hinweis auf veraltete Daten (stale-notice)
 core/search/     Suche über Seiten, Themen und Coins (search-index.ts mit Suchwörtern, Knopf, Fenster; Strg+K)
 pages/<bereich>/<seite>/     start, tax-overview, wealth (Vermögen), bitcoin (Bitcoin-Indikatoren), market (Marktlage je Markt, Meldungen, Kursprognose mit KI), coins (Coin-Check), accounts, filing (Krypto prüfen, Krypto-Report), tax-return, health
 ```
@@ -100,6 +103,7 @@ pages/<bereich>/<seite>/     start, tax-overview, wealth (Vermögen), bitcoin (B
   gegenseitig aus. Die Seiten werden über `app.routes.ts` einzeln nachgeladen.
 - Seiten laden Daten und kennen die Adressen; Teilkomponenten bekommen sie per `input()` und melden Änderungen per `output()`. Reine Logik steht in Dateien ohne Komponente
   (`home-steps.ts`, `review-kinds.ts`, `account-catalog.ts`).
+- **Kopfzeile:** Sie läuft beim Scrollen mit; `--ks-bar` (`styles.scss`) ist ihre stehende Höhe, daran halten sich mitlaufende Elemente und Sprungmarken. Unter 1200 px bleibt nur die Zeile mit den Bereichen stehen.
 - **Ansichten:** Seiten mit viel Inhalt zeigen immer nur eine Ansicht. `currentView` liest sie aus `?ansicht=`, `ks-view-tabs` ist das mitlaufende Menü. Verweise von anderen Seiten nennen die Ansicht mit, „Zurück“ funktioniert.
   Unbekannte Werte führen zur ersten Ansicht. Eine andere Seite beginnt immer oben (`App.startAtTop`).
 - **Erst Bild und Zahl, dann Text:** Eine Seite zeigt Wert und Balken (`ks-segments`, `ks-limit-meter`, `ks-tone-scale`). Erklärungen, Rechenwege und Grenzen stehen in `<details>`: nichts weglassen, sondern einklappen. Hinweise, die ein Ergebnis in Frage stellen, bleiben sichtbar.

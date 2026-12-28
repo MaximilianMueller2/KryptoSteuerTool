@@ -1,4 +1,4 @@
-import { dateTicks, daysBetween, formatPrice, formatUsd, formatUsdShort, linearTicks, logTicks, thin } from './scales';
+import { daysBetween, formatPrice, formatUsd, formatUsdShort, linearTicks, logTicks, thin } from './scales';
 
 describe('Schaubild-Achsen', () => {
   it('rechnet Tage unabhängig von Zeitzone und Zeitumstellung', () => {
@@ -10,16 +10,6 @@ describe('Schaubild-Achsen', () => {
     expect(linearTicks(0, 100, 4)).toEqual([0, 25, 50, 75, 100]);
     expect(logTicks(0.05, 120000)).toEqual([0.1, 1, 10, 100, 1000, 10000, 100000]);
     expect(logTicks(15000, 130000)).toEqual([20000, 50000, 100000]);
-  });
-
-  it('beschriftet lange Zeiträume mit Jahren und kurze mit Monaten', () => {
-    expect(dateTicks('2020-06-01', 0, 1500, 6).map((t) => t.label)).toEqual(['2021', '2022', '2023', '2024']);
-    expect(dateTicks('2026-01-15', 0, 100, 4).map((t) => t.label)).toEqual(['Feb. 2026', 'März 2026', 'Apr. 2026']);
-  });
-
-  it('beschriftet wenige Wochen mit Tagen', () => {
-    expect(dateTicks('2026-12-01', 0, 9, 5).map((t) => t.label)).toEqual(['1. Dez.', '3. Dez.', '5. Dez.', '7. Dez.', '9. Dez.']);
-    expect(dateTicks('2026-12-01', 10, 45, 6).map((t) => t.index)).toEqual([14, 21, 28, 35, 42]);
   });
 
   it('dünnt aus, ohne Spitzen zu verlieren', () => {

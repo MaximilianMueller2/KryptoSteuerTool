@@ -1,0 +1,10 @@
+:host { display: block; }
+ks-tile { height: 100%; }
+ul { list-style: none; display: grid; gap: 12px; margin: 0; padding: 0; }
+li { display: flex; align-items: center; gap: 12px; }
+.who { display: grid; flex: 1; min-width: 0; }
+.who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.value { font-variant-numeric: tabular-nums; }
+.state { display: flex; align-items: center; gap: 6px; color: var(--mat-sys-on-surface-variant); }
+.warn { color: var(--ks-warn); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ks-ok); }

@@ -1,7 +1,7 @@
 /* Ohne eigene Fläche, damit das Menü über die ganze Seite mitläuft. */
 :host { display: contents; }
 nav {
-  position: sticky; top: 0; z-index: 5; display: flex; gap: 4px; margin: 0 -16px 12px; padding: 8px 16px; overflow-x: auto; scrollbar-width: none;
+  position: sticky; top: var(--ks-bar); z-index: 5; display: flex; gap: 4px; margin: 0 -16px 12px; padding: 8px 16px; overflow-x: auto; scrollbar-width: none;
   background: color-mix(in srgb, var(--mat-sys-surface-container-lowest) 92%, transparent); backdrop-filter: blur(8px);
 }
 nav::-webkit-scrollbar { display: none; }

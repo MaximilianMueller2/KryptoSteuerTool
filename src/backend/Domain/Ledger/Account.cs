@@ -21,4 +21,7 @@ public sealed class Account
 
     /// <summary>Steuerprofil (Person oder Unternehmen), dem das Konto gehört; <c>null</c> = noch nicht zugeordnet.</summary>
     public Guid? TaxProfileId { get; set; }
+
+    /// <summary>Wann zuletzt feststand, dass es keine neuen Buchungen gibt (Export ohne Neues oder Angabe der Person). Nur für den Hinweis auf veraltete Daten.</summary>
+    public DateTimeOffset? CheckedAtUtc { get; set; }
 }

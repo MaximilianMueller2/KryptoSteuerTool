@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { DataStep } from './data-step';
-import { BatchImport } from '../../../accounts/batch-import/batch-import';
+import { BatchImport } from '../../../../core/upload/batch-import/batch-import';
 import { FilingDraft } from '../../filing-draft';
 import { OverviewStore } from '../../../../core/stores/overview-store';
 import { el, flushOverview, setup, text } from '../../../../testing';

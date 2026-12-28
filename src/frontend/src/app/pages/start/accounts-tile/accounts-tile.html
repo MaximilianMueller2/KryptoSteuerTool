@@ -1,0 +1,12 @@
+<ks-tile name="Konten" icon="hub" link="/konten" testId="accounts">
+  <ul>
+    @for (r of shown(); track r.id) {
+      <li [attr.data-testid]="'account-' + r.name">
+        <ks-provider-logo [name]="r.name" [logo]="r.logo" />
+        <span class="who"><b>{{ r.name }}</b><span class="small state" [class]="r.tone">@if (r.tone === 'warn') { <mat-icon inline aria-hidden="true">update</mat-icon> } @else if (r.tone === 'live') { <span class="dot"></span> }{{ r.state }}</span></span>
+        <span class="value">{{ r.valueText }}</span>
+      </li>
+    }
+  </ul>
+  @if (more() > 0) { <span class="muted small">und {{ more() }} weitere</span> }
+</ks-tile>
