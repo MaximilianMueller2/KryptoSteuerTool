@@ -46,6 +46,8 @@ public sealed class MarketEndpointTests : IAsyncLifetime
                 "bitview.space" => Text(Addresses(query["series"]!.Split(','), int.Parse(query["start"]!, CultureInfo.InvariantCulture), int.Parse(query["end"] ?? "9999", CultureInfo.InvariantCulture))),
                 "wikimedia.org" => Text("{\"items\":[" + string.Join(',', Enumerable.Range(2, 3).Reverse().Select(i => $"{{\"timestamp\":\"{Today.AddDays(-i):yyyyMMdd}00\",\"views\":{1000 + i}}}")) + "]}"),
                 "www.ishares.com" => Text(Fund()),
+                "www.matteoiacoviello.com" => new ByteArrayContent(RiskSourceTests.Stata((800, 0, 120))),
+                "www.federalreserve.gov" => Text("date,gz_spread,ebp,est_prob\n2026-09-01,1,0.25,0.1\n"),
                 "www.ecb.europa.eu" => Text($"Date,USD,JPY\n{D(1)},1.25,150\n{D(400)},1.25,150\n"),
                 "www.okx.com" when request.RequestUri!.AbsolutePath.EndsWith("tickers", StringComparison.Ordinal) =>
                     Text($$"""{"code":"0","data":[{"instId":"US500-USDT-SWAP","last":"7000","open24h":"6930","ts":"{{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}}"}]}"""),

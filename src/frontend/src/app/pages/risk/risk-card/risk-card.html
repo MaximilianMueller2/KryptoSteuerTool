@@ -1,0 +1,20 @@
+@if (app(); as a) {
+  <section class="panel risk" data-testid="risk-card">
+    <ks-risk-dial [chance]="view().chance!" [usual]="a.usual" [level]="view().level!" />
+    <div class="facts">
+      @if (linked()) { <h2 i18n="@@risk.title">Wie groß ist die Gefahr eines Black Swan?</h2> }
+      <p class="headline" data-testid="risk-headline">{{ headline() }}</p>
+      <p class="muted small" i18n="@@risk.meaning">Absturz heißt hier: US-Aktien fallen in den nächsten zwölf Monaten um mindestens 20 %, wie 2008 oder 2020.</p>
+      <ul>
+        <li>
+          <mat-icon [class]="a.active ? 'on' : 'off'" aria-hidden="true">{{ a.active ? 'warning' : 'check_circle' }}</mat-icon>
+          <span><strong>{{ a.active }} <ng-container i18n="@@risk.of">von</ng-container> {{ a.signs.length }} <ng-container i18n="@@risk.signsOn">Warnzeichen schlagen an</ng-container></strong>@if (active()) {: {{ active() }}}@if (close()) {. <ng-container i18n="@@risk.near">Knapp davor:</ng-container> {{ close() }}}</span>
+        </li>
+        <li data-testid="risk-ai"><mat-icon class="off" aria-hidden="true">{{ ai().icon }}</mat-icon><span>{{ ai().text }}</span></li>
+      </ul>
+      @if (linked()) { <a matButton="outlined" routerLink="/markt/aktien/lage/black-swan" data-testid="risk-link"><ng-container i18n="@@risk.how">So kommt die Zahl zustande</ng-container> <mat-icon iconPositionEnd>arrow_forward</mat-icon></a> }
+    </div>
+  </section>
+} @else if (!view().refreshing) {
+  <p class="banner info" data-testid="risk-missing"><mat-icon>hourglass_empty</mat-icon><span class="grow" i18n="@@risk.missing">Für das Black-Swan-Barometer fehlen noch lange Messreihen von FRED. Sobald die Quelle antwortet, erscheint es hier.</span></p>
+}

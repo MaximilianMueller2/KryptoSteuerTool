@@ -1,0 +1,90 @@
+<section class="panel" id="weltlage" data-testid="risk-review">
+  <h2 i18n="@@risk.world">Was droht in der Welt?</h2>
+  <p class="sub" i18n="@@risk.worldAbout">Kriege, Drohungen und Politik lassen sich nur grob messen. Eine KI sucht dazu im Internet nach aktuellen Belegen und schätzt 13 Gefahren ein.</p>
+
+  @if (error() ?? ai().error; as e) { <div class="banner warn" role="alert" data-testid="risk-error"><mat-icon>warning</mat-icon><span class="grow">{{ e }}</span></div> }
+
+  @if (latest(); as r) {
+    <p class="lead" data-testid="risk-summary">{{ r.report.summary }}</p>
+    <p class="muted small" data-testid="risk-state">{{ r.createdAtUtc | date: 'dd.MM.yyyy, HH:mm' }}: <strong>{{ share(r.chance) }}</strong>&ngsp;<ng-container i18n="@@risk.byAi">Gefahr laut KI</ng-container>. {{ state() }}</p>
+    <h3 i18n="@@risk.dangers">Die Gefahren, größte zuerst</h3>
+    @for (d of biggest(); track d.topic) { <ng-container [ngTemplateOutlet]="danger" [ngTemplateOutletContext]="{ $implicit: d }" /> }
+    @if (others().length) {
+      <details class="more" data-testid="risk-others">
+        <summary><ng-container i18n="@@risk.others">Alle weiteren Gefahren</ng-container> ({{ others().length }})</summary>
+        @for (d of others(); track d.topic) { <ng-container [ngTemplateOutlet]="danger" [ngTemplateOutletContext]="{ $implicit: d }" /> }
+      </details>
+    }
+    <p class="against"><strong i18n="@@risk.against">Was dagegen spricht:</strong> {{ r.report.against || 'nichts genannt' }}</p>
+    <details class="more" data-testid="risk-reason">
+      <summary i18n="@@risk.reason">Begründung, Termine und Quellen</summary>
+      <p>{{ r.report.reason }}</p>
+      @if (r.report.dates.length) {
+        <h3 i18n="@@risk.dates">Termine, die etwas ändern können</h3>
+        <ul>@for (d of r.report.dates; track $index) { <li><strong>{{ d.when }}</strong>: {{ d.what }}@if (d.url) {&ngsp;<a [href]="d.url" target="_blank" rel="noopener noreferrer" i18n="@@risk.source">Quelle</a>}</li> }</ul>
+      }
+      @if (r.sources.length) {
+        <h3 i18n="@@risk.sources">Gelesene Seiten</h3>
+        <ul>@for (s of r.sources; track s.url) { <li><a [href]="s.url" target="_blank" rel="noopener noreferrer">{{ s.title || s.url }}</a></li> }</ul>
+      }
+      <p class="muted small">{{ r.model }}@if (r.costUsd !== null) {, <ng-container i18n="@@risk.cost">etwa</ng-container> {{ r.costUsd | number: '1.2-2' }} $}</p>
+      <button matButton type="button" (click)="remove(r)" i18n="@@risk.delete">Diese Prüfung löschen</button>
+    </details>
+    @if (past().length) {
+      <details class="more" data-testid="risk-past">
+        <summary i18n="@@risk.past">Frühere Prüfungen und was daraus wurde</summary>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th i18n="@@risk.day">Tag</th><th class="num">KI</th><th class="num">App</th><th i18n="@@risk.result">Nach einem Jahr</th></tr></thead>
+            <tbody>@for (p of past(); track p.id) { <tr><td>{{ p.createdAtUtc | date: 'dd.MM.yyyy' }}</td><td class="num">{{ p.ai }}</td><td class="num">{{ p.app }}</td><td>{{ p.result }}</td></tr> }</tbody>
+          </table>
+        </div>
+      </details>
+    }
+  }
+
+  @if (!connected() && !setup()) {
+    <button matButton="outlined" type="button" class="setup" (click)="setup.set(true)" data-testid="risk-setup"><mat-icon>auto_awesome</mat-icon><ng-container i18n="@@ai.setup">KI verbinden</ng-container></button>
+  } @else if (ai().running) {
+    <p role="status" i18n="@@risk.running" data-testid="risk-running">Die KI liest gerade Meldungen aus aller Welt. Das dauert meist einige Minuten; du kannst die Seite so lange verlassen.</p>
+    <mat-progress-bar mode="indeterminate" aria-label="Prüfung läuft" i18n-aria-label="@@risk.runningLabel" />
+  } @else {
+    <div class="controls">
+      <mat-button-toggle-group [value]="provider().id" (change)="pick($event.value)" hideSingleSelectionIndicator aria-label="KI wählen" i18n-aria-label="@@ai.provider">
+        @for (p of ai().providers; track p.id) { <mat-button-toggle [value]="p.id" [attr.data-testid]="'risk-provider-' + p.id">{{ p.name }}</mat-button-toggle> }
+      </mat-button-toggle-group>
+      @if (provider().hasKey) {
+        <button matButton="filled" type="button" (click)="start()" data-testid="risk-start"><mat-icon>travel_explore</mat-icon> {{ latest() ? 'Neu prüfen' : 'Weltlage prüfen' }}</button>
+        <mat-checkbox [checked]="ai().weekly" (change)="setWeekly($event.checked)" data-testid="risk-weekly"><ng-container i18n="@@risk.weekly">Jede Woche von selbst</ng-container></mat-checkbox>
+      }
+    </div>
+    @if (!provider().hasKey) {
+      <ks-ai-key [provider]="provider().id" (saved)="changed.emit()" />
+    } @else {
+      <p class="muted small" i18n="@@risk.price">Jede Prüfung kann beim Anbieter Geld kosten, bei Claude grob geschätzt 0,20 bis 1 $. Von selbst prüft die App nur, wenn du diese Seite oder die Marktlage Aktien öffnest.</p>
+      <details class="more" (toggle)="showInput($any($event.target).open)" data-testid="risk-input">
+        <summary i18n="@@ai.what">Was wird gesendet?</summary>
+        <p i18n="@@risk.whatText">Nur der Text unten: der Auftrag und die Rechnung der App. Deine Konten, Bestände, Buchungen und dein Name gehören nicht dazu.</p>
+        @if (sent(); as i) { <pre tabindex="0">{{ i.instructions }}
+
+{{ i.input }}</pre> }
+      </details>
+    }
+  }
+</section>
+
+<ng-template #danger let-d>
+  <details class="danger-row" [attr.data-testid]="'danger-' + d.topic">
+    <summary>
+      <mat-icon aria-hidden="true">{{ d.icon }}</mat-icon>
+      <span class="name"><strong>{{ d.name }}</strong><span class="small tendency" [class]="d.tendency.css"><mat-icon aria-hidden="true">{{ d.tendency.icon }}</mat-icon>{{ d.tendency.word }}</span></span>
+      <span class="bar" aria-hidden="true"><span [style.width.%]="d.width"></span></span>
+      <strong class="num">{{ d.weight | number: '1.0-1' }} %</strong>
+      <mat-icon class="open" aria-hidden="true">expand_more</mat-icon>
+    </summary>
+    <p>{{ d.text }}@if (d.url) {&ngsp;<a [href]="d.url" target="_blank" rel="noopener noreferrer" i18n="@@risk.source">Quelle</a>} @else {&ngsp;<span class="muted small" i18n="@@risk.noSource">(ohne geprüfte Quelle)</span>}</p>
+    @if (d.threat) { <p><strong i18n="@@risk.threat">Angedroht:</strong> {{ d.threat }}</p> }
+    @if (d.sign) { <p><strong i18n="@@risk.sign">Früh erkennbar an:</strong> {{ d.sign }}</p> }
+    <p class="muted small"><ng-container i18n="@@risk.happens">Tritt ein:</ng-container> {{ d.probability }} %. <ng-container i18n="@@risk.thenCrash">Dann Absturz:</ng-container> {{ d.crash }} %. <ng-container i18n="@@risk.product">Zusammen ergibt das den Wert oben.</ng-container></p>
+  </details>
+</ng-template>

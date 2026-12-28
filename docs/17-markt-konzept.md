@@ -8,6 +8,8 @@
 
 **Anders als geplant in Etappe 3:** Länder werden nicht über den Weltindex vererbt; eine gemeinsame Verteilung aller Märkte traf und ist einfacher. Der 200-Week MA zählt nur bei Rohstoffen mit Monatswerten, weil er bei Aktien vor 2014 schadete. Kaufzonen messen auch bei Rohstoffen am 200-Week MA, bis der reale Preis da ist (Etappe 4). Spannen reichen bis fünf Jahre. Messwerte und Rechenweg: [21](21-kursprognose.md).
 
+**Zusätzlich umgesetzt:** das Black-Swan-Barometer auf der Marktlage Aktien, siehe [22](22-black-swan.md).
+
 Vertiefung je Anlageklasse: [18 – Aktien](18-aktien-konzept.md), [19 – Rohstoffe](19-rohstoffe-konzept.md). Was es für Krypto schon gibt, steht in [09](09-bitcoin.md), [11](11-markt.md), [12](12-prognose.md), [14](14-chartanalyse.md) und [15](15-coins.md).
 
 ## 1. Das Wichtigste in Kürze

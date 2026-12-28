@@ -126,6 +126,7 @@ export const routes: Routes = [
   { path: 'markt/krypto', pathMatch: 'full', redirectTo: 'markt/krypto/lage' },
   { path: 'markt/aktien', pathMatch: 'full', redirectTo: 'markt/aktien/lage' },
   { path: 'markt/rohstoffe', pathMatch: 'full', redirectTo: 'markt/rohstoffe/lage' },
+  { path: 'markt/aktien/lage/black-swan', title: 'Black-Swan-Barometer', loadComponent: () => import('./pages/risk/risk-page/risk-page').then((m) => m.RiskPage) },
   // Frühere Adressen.
   { path: 'markt/bitcoin', redirectTo: 'markt/krypto/lage' },
   { path: 'markt/og-coins', redirectTo: 'markt/krypto/lage/og-coins' },
