@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Neuer Name:** Die App heißt jetzt „Benouly Financial Assistant“, kurz „Benouly FA“, mit dem Slogan „Total Financial Control“, in der Oberfläche, im Browser-Titel und in den Berichten, mit eigenem Logo oben links und im Browser-Tab. Zur Startseite führt jetzt der Menüpunkt „Überblick“. Datenbank, Docker-Volumes und Projekte behalten ihre technischen Namen, damit deine Daten und API-Schlüssel erhalten bleiben.
+- **Börsen-Finder nach Funktionen:** „Was soll das Konto können?“ berücksichtigt Hebel und Futures, Stop-Loss, Sparplan, Staking und die Auswahl an Coins. Wer das nachweislich kann, steht vorn; was fehlt, steht dabei. Beim Hebeln erklärt die Seite Risiko, EU-Regeln und warum Bitget nicht empfohlen wird.
 - **Passende Börse finden** (`/konten/finden`): Empfehlung nach Wohnort (Deutschland, Österreich, Schweiz, anderes EU-Land), Zweck (Krypto, Aktien, beides), Betrag und Wunsch, mit Gebühr in Euro, Schutz bei Pleite, Zulassung nach MiCA, bekannten Ausfällen, Steuerabzug und Quellen. Dazu ein zweites Konto mit anderer Technik für den Notfall. Nicht Belegtes steht so da.
 - **Fünf weitere Anbieter** beim Anlegen eines Kontos: Traders Place, DADAT, Swissquote, Yuh und Saxo. „finanzen.net zero“ heißt jetzt „Finanzen invest“.
 - **Startseite als Überblick:** Vermögen mit Verlauf, steuerfreier Anteil deiner Coins, nächster Schritt zur Steuer, Stand der Konten und Lage am Markt stehen jetzt auf einer Seite; jede Kachel führt zu den Einzelheiten.

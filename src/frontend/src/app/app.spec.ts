@@ -31,8 +31,10 @@ describe('App', () => {
 
     expect(home()).toBeNull();
     const bar = (fixture.nativeElement as HTMLElement).querySelector('mat-toolbar')!;
-    expect(bar.textContent).toContain('Krypto-Steuer');
-    expect([...bar.querySelectorAll('nav a')].map((a) => a.getAttribute('href'))).toEqual(['/konten', '/steuer', '/cockpit', '/markt', '/coins']);
+    expect(bar.textContent).toContain('Benouly');
+    expect(bar.textContent).toContain('Total Financial Control');
+    expect((fixture.nativeElement as HTMLElement).querySelector('footer')!.textContent).toContain('Benouly Financial Assistant');
+    expect([...bar.querySelectorAll('nav a')].map((a) => a.getAttribute('href'))).toEqual(['/', '/konten', '/steuer', '/cockpit', '/markt', '/coins']);
     const tabs = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.tabs a')];
     expect(tabs.map((a) => a.getAttribute('href'))).toEqual(['/steuer', '/meldung/neu', '/steuererklaerung']);
     expect(tabs.find((a) => a.getAttribute('aria-current') === 'page')?.textContent).toBe('Steuer-Übersicht');

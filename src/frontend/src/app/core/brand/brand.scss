@@ -1,0 +1,8 @@
+:host { display: block; margin-right: 12px; }
+.brand { display: flex; align-items: center; gap: 12px; border-radius: 12px; color: var(--mat-sys-on-surface); text-decoration: none; }
+.brand:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 4px; }
+img { flex: none; display: block; }
+.text { display: grid; gap: 3px; }
+.name { font: 600 21px/22px var(--mat-sys-title-large-font, Roboto, sans-serif); letter-spacing: -0.2px; }
+.suffix { margin-left: 6px; font-weight: 400; color: var(--mat-sys-primary); }
+.slogan { font: 500 11px/13px var(--mat-sys-label-small-font, Roboto, sans-serif); letter-spacing: 0.35px; color: var(--mat-sys-on-surface-variant); white-space: nowrap; }
