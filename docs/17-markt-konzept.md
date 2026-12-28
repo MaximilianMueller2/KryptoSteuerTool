@@ -1,6 +1,6 @@
 # 17 – Gesamtkonzept Markt: Krypto, Aktien, Rohstoffe
 
-**Stand 28.12.2026. Etappe 1 (Rahmen und Marktlage), Etappe 2 (Indikatoren), Etappe 3 (Kursprognose) und Etappe 4 (Fach-Indikatoren) sind umgesetzt, der Rest ist Konzept.** Es legt fest, wie der Bereich „Markt“ aufgebaut wird, welche Indikatoren jede Anlageklasse bekommt und wie die Prognose rechnet. Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.
+**Stand 28.12.2026. Etappe 1 (Rahmen und Marktlage), Etappe 2 (Indikatoren), Etappe 3 (Kursprognose) und Etappe 4 (Fach-Indikatoren) sind umgesetzt, von Etappe 5 die Treiber und die Einzelansicht je Land und Rohstoff. Der Rest ist Konzept.** Es legt fest, wie der Bereich „Markt“ aufgebaut wird, welche Indikatoren jede Anlageklasse bekommt und wie die Prognose rechnet. Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.
 
 **Anders als geplant in Etappe 1:** 14 statt 13 Rohstoffe (Palladium zählt mit, hat aber erst seit Februar 2026 Kurse). Laufende Kurse nur von OKX, weil sich die Bedingungen von Bitget nicht lesen ließen. Die Kacheln der Landkarte sind gleich groß, bis geprüfte Gewichte vorliegen. Einzelheiten: [11](11-markt.md).
 
@@ -9,6 +9,8 @@
 **Anders als geplant in Etappe 3:** Länder werden nicht über den Weltindex vererbt; eine gemeinsame Verteilung aller Märkte traf und ist einfacher. Der 200-Week MA zählt nur bei Rohstoffen mit Monatswerten, weil er bei Aktien vor 2014 schadete. Kaufzonen messen auch bei Rohstoffen am 200-Week MA, bis der reale Preis da ist (Etappe 4). Spannen reichen bis fünf Jahre. Messwerte und Rechenweg: [21](21-kursprognose.md).
 
 **Anders als geplant in Etappe 4:** Das CAPE rechnet die App selbst aus der amtlichen Gewinnstatistik, weil Shillers Datei nicht frei nutzbar ist. Lagerbestände fehlen (EIA verlangt einen eigenen Schlüssel), ebenso Marktbreite und OECD je Land. Jedes Signal wird zusätzlich am gewählten Wert allein geprüft; bei Gold widerspricht der Real Price seiner Regel. Ergebnisse und Abweichungen: [23](23-fach-indikatoren.md).
+
+**Anders als geplant in Etappe 5:** Lager für Öl und Gas und die Vorräte der Ernten gibt es doch ohne Schlüssel, über öffentliche Tabellen von EIA und USDA; das schließt die Lücke aus Etappe 4 in der Marktlage. Den Kurs in Gewinne und Bewertung zerlegt die App nur für die USA; für andere Länder fehlen freie Gewinnreihen. Die Treiber sind gesetzte Faustregeln, nicht zurückgerechnet. Einzelheiten: [11](11-markt.md).
 
 **Zusätzlich umgesetzt:** das Black-Swan-Barometer auf der Marktlage Aktien, siehe [22](22-black-swan.md).
 
@@ -261,8 +263,8 @@ Je mehr Kennzahlen man prüft, desto mehr sehen zufällig gut aus. Deshalb zwei 
 | CFTC | Positionen der Händler je Woche seit 1986 | frei, ohne Schlüssel | gelesen, bis 21.12.2026 |
 | OECD | Konjunktur je Land | frei, begrenzte Abrufe | gelesen, Frühindikator 2026 |
 | SEC | Zahlen der Unternehmen | frei, ohne Schlüssel | gelesen |
-| EIA | US-Lager für Öl und Gas | frei, eigener Schlüssel ([Anmeldung](https://www.eia.gov/opendata/register.php)) | nicht abgerufen |
-| USDA | Ernten und Lager weltweit | Schlüssel nötig, Kosten nicht belegt | nicht abgerufen |
+| EIA | US-Lager für Öl und Gas | Tabellen der Website ohne Schlüssel; Schnittstelle mit eigenem Schlüssel ([Anmeldung](https://www.eia.gov/opendata/register.php)) | Tabellen abgerufen |
+| USDA | Ernten und Lager weltweit | Datenbank PSD als ZIP ohne Schlüssel | abgerufen |
 
 **Zu den Kursen von Bitget und OKX**
 
@@ -295,7 +297,7 @@ Jede Etappe ist ein eigener Pull Request, für sich nutzbar und geprüft.
 | **2 Indikatoren** (umgesetzt) | gemeinsamer Kern, Trend-Indikatoren mit Zeugnis für alle Werte | Indikatoren für alle drei |
 | **3 Kursprognose** (umgesetzt) | Spannen, Chancen, Kaufzonen und Bilanz für Aktienmärkte und Rohstoffe, Rückrechnung vor der Freigabe | Prognose für alle drei |
 | **4 Fach-Indikatoren** (umgesetzt, ohne Lager) | CAPE, Buffett Indicator, Yield Curve, VIX, Stimmung; Real Price, Gold/Silver Ratio, COT, Lager | Ansichten Valuation, Sentiment, Macro |
-| **5 Tiefe Marktlage** | Treiber, Länder mit Währungsanteil, Steckbriefe, Termine | „Warum?“ statt nur „Was?“ |
+| **5 Tiefe Marktlage** (Treiber und Länder umgesetzt; Steckbriefe und Termine folgen) | Treiber, Länder mit Währungsanteil, Steckbriefe, Termine | „Warum?“ statt nur „Was?“ |
 | **6 Eigenes Depot** | Blick durch die Fonds, Startseite, Suche | persönlicher Nutzen |
 | **7 Aktien-Check** | Unternehmen mit SEC-Zahlen, fünf Skalen | Einzelaktien |
 | **8 Einzelaktien vertiefen** | Prognose, Quartalstermine, Insider | |

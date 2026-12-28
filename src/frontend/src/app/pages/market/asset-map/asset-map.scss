@@ -15,7 +15,6 @@ a {
 a.up { background: color-mix(in srgb, var(--ks-high) var(--strength), var(--mat-sys-surface-container-highest)); }
 a.down { background: color-mix(in srgb, var(--ks-low) var(--strength), var(--mat-sys-surface-container-highest)); }
 a:hover, a:focus-visible { outline-color: var(--mat-sys-outline); }
-a.on { outline-color: var(--mat-sys-primary); }
 .name { font: var(--mat-sys-label-large); }
 strong { font: var(--mat-sys-title-medium); font-variant-numeric: tabular-nums; }
 .price { font: var(--mat-sys-body-small); }

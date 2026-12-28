@@ -55,6 +55,13 @@ public interface IMarketSource
     Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken);
 }
 
+/// <summary>Port: Quelle, die neben den Kursen eines Fonds auch sagt, was er hält.</summary>
+public interface IFundSource : IMarketSource
+{
+    /// <summary>Zusammensetzung aus dem letzten Abruf; <c>null</c>, wenn die Datei keine enthielt.</summary>
+    Assets.FundReport? Report { get; }
+}
+
 public sealed record NewsItem(string Title, string Url, string Source, DateTimeOffset AtUtc);
 
 /// <summary>Port: Schlagzeilen zu Krypto und Weltwirtschaft.</summary>
@@ -139,6 +146,8 @@ public sealed record MarketWorld(string Id, double? Score, MarketAsset? Index, I
 {
     /// <summary>Namen der Märkte oder Rohstoffe, zu denen gerade Kurse fehlen.</summary>
     public IReadOnlyList<string> Missing { get; init; } = [];
+    /// <summary>„Was treibt?“ in vier Bereichen; leer bei Krypto.</summary>
+    public IReadOnlyList<MarketDriver> Drivers { get; init; } = [];
 }
 
 public sealed record WorldsView(IReadOnlyList<MarketWorld> Worlds, bool Refreshing);

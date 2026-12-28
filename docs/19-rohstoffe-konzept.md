@@ -114,7 +114,7 @@ Lager und Terminkurve sind laut derselben Forschung die Größen, die am ehesten
 | iShares | Gold (IAU), Silber (SLV), Rohstoffkorb (GSG) | Wert je Anteil, nicht je Unze; Gebühren sind abgezogen |
 | Bitget, OKX | laufende Kurse | siehe [17, Abschnitt 7](17-markt-konzept.md) |
 | CFTC | Positionen | Stand Dienstag, veröffentlicht meist am Freitag; die Rückrechnung muss den Tag der Veröffentlichung nehmen |
-| EIA, USDA | Lager, Ernten | noch nicht abgerufen |
+| EIA, USDA | Lager, Ernten | abgerufen ohne Schlüssel, in der Marktlage gezeigt; noch nicht zurückgerechnet |
 
 ## 7. Grenzen
 

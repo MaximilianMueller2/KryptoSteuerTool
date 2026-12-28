@@ -1,0 +1,5 @@
+ul { list-style: none; display: grid; gap: 8px; margin: 0; padding: 0; }
+li { display: grid; grid-template-columns: minmax(0, 11em) minmax(40px, 1fr) 4.5em; align-items: center; gap: 12px; font: var(--mat-sys-body-medium); }
+.name { overflow-wrap: anywhere; }
+.track span { display: block; height: 10px; border-radius: 0 4px 4px 0; background: var(--ks-c1); }
+.value { text-align: right; font-variant-numeric: tabular-nums; }

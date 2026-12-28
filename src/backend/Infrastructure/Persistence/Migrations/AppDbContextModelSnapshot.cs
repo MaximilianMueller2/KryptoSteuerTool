@@ -861,6 +861,24 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                     b.ToTable("SocialSettings");
                 });
 
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.StoredFundReport", b =>
+                {
+                    b.Property<string>("Fund")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Holdings")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Fund");
+
+                    b.ToTable("FundReports", (string)null);
+                });
+
             modelBuilder.Entity("KryptoSteuer.Domain.Ledger.SyncState", b =>
                 {
                     b.Property<Guid>("Id")
