@@ -31,10 +31,25 @@ public class AssetOutlookTests
         var plain = AssetOutlook.Calculate(Many(), OutlookRules.Stocks);
         var with = AssetOutlook.Calculate([.. Many(), Market("dax", 99, 0.2, 0.5) with { Extra = true }], OutlookRules.Stocks);
 
-        foreach (var (id, forecast) in plain) with[id].Should().BeEquivalentTo(forecast, o => o.Excluding(f => f.Reach));
+        foreach (var (id, forecast) in plain) with[id].Should().BeEquivalentTo(forecast, o => o.Excluding(f => f.Reach).Excluding(f => f.Corrected));
         with["dax"].Horizons.Single(h => h.Months == 12).Record!.Inside.Should().BeInRange(0.4, 1);
         with["dax"].Growth.Should().Be(plain["m1"].Growth);
         with["dax"].Dips.Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public void Eine_Korrektur_verschiebt_Mitte_Breite_und_Chancen_derselben_Verteilung()
+    {
+        var forecast = AssetOutlook.Calculate(Many(), OutlookRules.Stocks)["m3"];
+        var plain = forecast.Horizons.First(h => h.Range is not null);
+        var app = plain.Range!;
+
+        forecast.Corrected(plain.Months, 0, 1).Should().Be(app);
+        var ai = forecast.Corrected(plain.Months, Math.Log(1.02), 0.5)!;
+        (1 + ai.Mid).Should().BeApproximately((1 + app.Mid) * 1.02, 2e-4);
+        Math.Log((1 + ai.High) / (1 + ai.Low)).Should().BeApproximately(Math.Log((1 + app.High) / (1 + app.Low)) / 2, 5e-4);
+        ai.Up.Should().BeGreaterThan(app.Up);
+        forecast.Corrected(7, 0, 1).Should().BeNull("diesen Zeitraum rechnet die App nicht");
     }
 
     [Fact]

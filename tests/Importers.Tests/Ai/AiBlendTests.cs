@@ -13,7 +13,7 @@ public class AiBlendTests
     private static AiAnalysisView Analysis(double ageDays = 0, string? validUntil = null, int[]? days = null)
     {
         var (created, width) = (Now.AddDays(-ageDays), Math.Sqrt(Math.Sqrt(125d / 80)));
-        return new(Guid.Empty, created, "claude", "m", DateOnly.FromDateTime(created.UtcDateTime), 100_000, null, null,
+        return new(Guid.Empty, "crypto", "BTC", created, "claude", "m", DateOnly.FromDateTime(created.UtcDateTime), 100_000, null, null,
             new("s", [], [], "", [], [], [], [.. (days ?? AiPrompt.RangeDays).Select(d => new AiRange(d, 110_000 / width, 110_000, 110_000 * width, "r"))], [], [], [], validUntil, "Fed-Sitzung"),
             new(0.3, 0.4, 0.3), [.. AiPrompt.RangeDays.Select(d => new AiRange(d, 80_000, 100_000, 125_000, null))], [], null, [], [], 0);
     }
@@ -56,6 +56,9 @@ public class AiBlendTests
         AiBlend.EndsAt(Analysis(0, "2027-01-22")).Should().Be(new DateTimeOffset(2027, 1, 23, 0, 0, 0, TimeSpan.Zero));
         AiBlend.EndsAt(Analysis(0, "2027-03-01")).Should().Be(Now.AddDays(7));
         AiBlend.EndsAt(Analysis(0, "Ende Januar")).Should().Be(Now.AddDays(7));
+        AiBlend.EndingEvent(Analysis(0, "2027-01-22")).Should().Be("Fed-Sitzung");
+        AiBlend.EndingEvent(Analysis(0, "2027-03-01")).Should().BeNull("vorher endet die Woche, der Termin ist dann nicht der Grund");
+        AiBlend.EndingEvent(Analysis()).Should().BeNull();
     }
 
     [Fact]

@@ -97,6 +97,8 @@ Seit 2000 stieg US-Erdgas im Mittel im Dezember um 5,8 % und fiel im Februar und
 
 Lager und Terminkurve sind laut derselben Forschung die Größen, die am ehesten etwas über künftige Erträge sagen. Sie werden deshalb zuerst geprüft, sobald die Daten da sind.
 
+Die Spalten mit „KI“ sind umgesetzt: acht feste Themen je Rohstoff, siehe [13-ki-analyse.md](13-ki-analyse.md).
+
 ## 5. Seiten
 
 - **Marktlage:** Barometer für alle, darunter vier Kacheln für die Gruppen mit ihren Rohstoffen, Farbe nach Entwicklung. Je Rohstoff: Preis in Euro und in der üblichen Einheit (Unze, Fass, Tonne), Trend, realer Preis als Skala, die drei wichtigsten Treiber und der nächste Termin.

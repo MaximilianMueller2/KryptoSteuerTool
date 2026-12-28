@@ -1,13 +1,13 @@
 using System.Globalization;
 using System.Text.Json;
+using KryptoSteuer.Application.Assets;
 using KryptoSteuer.Application.Bitcoin;
-using KryptoSteuer.Application.Charting;
-using KryptoSteuer.Application.Market;
 using KryptoSteuer.Application.Secrets;
 using KryptoSteuer.Application.Social;
 using KryptoSteuer.Domain.Ledger;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using AssetClass = KryptoSteuer.Application.Assets.AssetClass;
 
 namespace KryptoSteuer.Application.Ai;
 
@@ -21,19 +21,21 @@ public abstract class AiJob(IServiceScopeFactory scopes, ILogger logger)
     private readonly Lock _lock = new();
     private Task _running = Task.CompletedTask;
     private string? _error;
+    private object? _about;
 
-    internal (bool Running, string? Error) State
+    /// <summary><c>About</c> nennt, worum es in der laufenden oder letzten Analyse geht.</summary>
+    internal (bool Running, string? Error, object? About) State
     {
-        get { lock (_lock) return (!_running.IsCompleted, _error); }
+        get { lock (_lock) return (!_running.IsCompleted, _error, _about); }
     }
 
     /// <returns><c>false</c>, wenn schon eine Analyse läuft.</returns>
-    protected bool Start(Func<IServiceProvider, Task> work)
+    protected bool Start(Func<IServiceProvider, Task> work, object? about = null)
     {
         lock (_lock)
         {
             if (!_running.IsCompleted) return false;
-            _error = null;
+            (_error, _about) = (null, about);
             _running = Task.Run(() => RunAsync(work));
             return true;
         }
@@ -70,30 +72,33 @@ public abstract class AiJob(IServiceScopeFactory scopes, ILogger logger)
 public sealed class AiRunner(IServiceScopeFactory scopes, ILogger<AiRunner> logger) : AiJob(scopes, logger)
 {
     /// <returns><c>false</c>, wenn schon eine Analyse läuft.</returns>
-    public bool Start(AiOrder order) => Start(services => services.GetRequiredService<AiService>().AnalyzeAsync(order, CancellationToken.None));
+    public bool Start(AiTarget target, AiOrder order) => Start(services => services.GetRequiredService<AiService>().AnalyzeAsync(target, order, CancellationToken.None), target);
 }
 
 /// <summary>Prüfung und Korrektur der Prognose durch eine KI mit dem eigenen Schlüssel des Nutzers. Läuft nur auf ausdrücklichen Wunsch und erhält nur öffentliche Daten.</summary>
 public sealed class AiService(
-    IAiStore store, IServiceKeyStore keys, IEnumerable<IAiAnalyst> analysts, ISecretProtector protector, ForecastService forecast, ForecastRefresher forecasts, MarketService market, BitcoinService bitcoin, ChartService charts,
-    SocialService social, AiRunner runner, AiBlendCache blends, TimeProvider clock, ILogger<AiService> logger)
+    IAiStore store, IServiceKeyStore keys, IEnumerable<IAiAnalyst> analysts, IEnumerable<IAiSubject> subjects, ISecretProtector protector, SocialService social, AiRunner runner, AiBlendCache blends, TimeProvider clock)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>Mit der Analyse gespeichert, damit die Rechnung der App von damals erhalten bleibt. Ältere Analysen kennen nur die ersten beiden Angaben.</summary>
     private sealed record Stored(
-        AiReport Report, AiBase Base, IReadOnlyList<AiRange>? App = null, string? Provider = null, AiUsage? Usage = null, IReadOnlyList<AiSource>? Sources = null, IReadOnlyList<string>? Queries = null, int Posts = 0);
+        AiReport Report, AiBase? Base, IReadOnlyList<AiRange>? App = null, string? Provider = null, AiUsage? Usage = null, IReadOnlyList<AiSource>? Sources = null, IReadOnlyList<string>? Queries = null, int Posts = 0);
 
     public IAiAnalyst? Analyst(string provider) => analysts.SingleOrDefault(a => a.Id == provider);
 
-    public async Task<AiView> GetAsync(CancellationToken cancellationToken)
+    private IAiSubject SubjectOf(AssetClass kind) => subjects.Single(s => s.Covers(kind));
+
+    public async Task<AiView> GetAsync(AiTarget target, CancellationToken cancellationToken)
     {
         // Erst der Zustand, dann die Liste: So fehlt eine gerade fertige Analyse höchstens in einer Antwort, die noch „läuft“ sagt.
-        var (running, error) = runner.State;
+        var (running, error, about) = runner.State;
+        var own = target.Equals(about);
         var names = await keys.NamesAsync(cancellationToken);
-        var analyses = await AnalysesAsync(cancellationToken);
-        return new(await ProvidersAsync(cancellationToken), names.Contains(SocialService.KeyName) ? (await social.ForAiAsync(cancellationToken)).Count : null, running, error, analyses, Records(analyses),
-            (await store.SettingsAsync(cancellationToken))?.Renewal ?? AiRenewal.Off);
+        var analyses = await AnalysesAsync(target.Class, cancellationToken);
+        return new(await ProvidersAsync(cancellationToken), SubjectOf(target.Class).TakesPosts && names.Contains(SocialService.KeyName) ? (await social.ForAiAsync(cancellationToken)).Count : null,
+            running && own, running && !own ? (about as AiTarget)?.Name : null, own ? error : null, [.. analyses.Where(a => a.Asset == target.Id)], Records(analyses),
+            (await store.SettingsAsync(target, cancellationToken))?.Renewal ?? AiRenewal.Off);
     }
 
     public async Task<IReadOnlyList<AiProviderView>> ProvidersAsync(CancellationToken cancellationToken)
@@ -123,29 +128,30 @@ public sealed class AiService(
 
     public async Task<IReadOnlyList<AiModel>> ModelsAsync(IAiAnalyst analyst, CancellationToken cancellationToken) => await analyst.ModelsAsync(await KeyAsync(analyst, cancellationToken), cancellationToken);
 
-    /// <summary>Text, der an die KI ginge; <c>null</c> ohne genügend Kurse.</summary>
-    public async Task<string?> InputAsync(string provider, bool posts, CancellationToken cancellationToken) => (await CollectAsync(provider, posts, cancellationToken))?.Input;
+    /// <summary>Auftrag und Text, die an die KI gingen; <c>null</c>, solange es nichts zu prüfen gibt.</summary>
+    public async Task<AiCase?> InputAsync(AiTarget target, string provider, bool posts, CancellationToken cancellationToken) => (await CollectAsync(target, provider, posts, cancellationToken)).Case;
 
-    /// <summary>Legt fest, wann und womit die App von selbst erneuert.</summary>
-    public async Task SaveRenewalAsync(AiRenewal renewal, AiOrder order, CancellationToken cancellationToken) => await store.SaveSettingsAsync(new()
+    /// <summary>Legt fest, wann und womit die App einen Wert von selbst erneuert.</summary>
+    public async Task SaveRenewalAsync(AiTarget target, AiRenewal renewal, AiOrder order, CancellationToken cancellationToken) => await store.SaveSettingsAsync(new()
     {
-        Renewal = renewal, Provider = order.Provider, Model = string.IsNullOrWhiteSpace(order.Model) ? null : order.Model, Posts = order.Posts, TriedAtUtc = (await store.SettingsAsync(cancellationToken))?.TriedAtUtc,
+        Kind = target.Kind, Asset = target.Id, Renewal = renewal, Provider = order.Provider, Model = string.IsNullOrWhiteSpace(order.Model) ? null : order.Model, Posts = order.Posts,
+        TriedAtUtc = (await store.SettingsAsync(target, cancellationToken))?.TriedAtUtc,
     }, cancellationToken);
 
     /// <summary>Erneuert wird mit der Auswahl der letzten Analyse, die jemand selbst gestartet hat.</summary>
-    public async Task RememberAsync(AiOrder order, CancellationToken cancellationToken)
+    public async Task RememberAsync(AiTarget target, AiOrder order, CancellationToken cancellationToken)
     {
-        if (await store.SettingsAsync(cancellationToken) is { Renewal: not AiRenewal.Off } known) await SaveRenewalAsync(known.Renewal, order, cancellationToken);
+        if (await store.SettingsAsync(target, cancellationToken) is { Renewal: not AiRenewal.Off } known) await SaveRenewalAsync(target, known.Renewal, order, cancellationToken);
     }
 
-    /// <summary>Startet eine Analyse, wenn die Einstellung es erlaubt und eine fällig ist.</summary>
-    public async Task<bool> RenewAsync(CancellationToken cancellationToken)
+    /// <summary>Startet eine Analyse, wenn die Einstellung dieses Werts es erlaubt und eine fällig ist.</summary>
+    public async Task<bool> RenewAsync(AiTarget target, CancellationToken cancellationToken)
     {
-        if (await store.SettingsAsync(cancellationToken) is not { Renewal: not AiRenewal.Off } settings || Analyst(settings.Provider) is not { } analyst || !await HasKeyAsync(analyst, cancellationToken)) return false;
-        if (await forecasts.GetAsync(ForecastService.Coins[0], cancellationToken) is not { } view) return false;
+        if (await store.SettingsAsync(target, cancellationToken) is not { Renewal: not AiRenewal.Off } settings || Analyst(settings.Provider) is not { } analyst || !await HasKeyAsync(analyst, cancellationToken)) return false;
+        if (await SubjectOf(target.Class).QuoteAsync(target.Id, cancellationToken) is not { } quote) return false;
         var now = clock.GetUtcNow();
-        var latest = await LatestAsync(view, now, cancellationToken);
-        if (!AiBlend.IsDue(settings, latest is { } l ? (l.State, l.Analysis.CreatedAtUtc) : null, now) || !runner.Start(new(settings.Provider, settings.Model, settings.Posts))) return false;
+        var latest = await LatestAsync(target, quote, now, cancellationToken);
+        if (!AiBlend.IsDue(settings, latest is { } l ? (l.State, l.Analysis.CreatedAtUtc) : null, now) || !runner.Start(target, new(settings.Provider, settings.Model, settings.Posts))) return false;
         settings.TriedAtUtc = now;
         await store.SaveSettingsAsync(settings, cancellationToken);
         return true;
@@ -155,34 +161,45 @@ public sealed class AiService(
     public async Task<ForecastView> BlendAsync(ForecastView view, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        if (await LatestAsync(view, now, cancellationToken) is not var (a, state, weight)) return view;
-        var model = weight > 0 && view.Outlook.Corrected is { } correct ? blends.Get(view.Outlook, a.Id, now, () => correct(AiBlend.Correction(a, weight, now))) : null;
-        return view with { Ai = new(a.Id, a.Provider, a.CreatedAtUtc, state, weight, AiBlend.EndsAt(a), AiBlend.ValidUntil(a) is null ? null : a.Report.ValidReason, model) };
+        if (await LatestAsync(AiTarget.Bitcoin, BitcoinSubject.QuoteOf(view), now, cancellationToken) is not var (a, state, weight)) return view;
+        return view with { Ai = StateOf(a, state, weight) with { Model = weight > 0 && view.Outlook.Corrected is { } correct ? blends.Get(view.Outlook, a.Id, now, () => correct(AiBlend.Correction(a, weight, now))) : null } };
     }
 
-    private async Task<(AiAnalysisView Analysis, AiFreshness State, double Weight)?> LatestAsync(ForecastView view, DateTimeOffset now, CancellationToken cancellationToken)
+    /// <summary>Dasselbe für einen Aktienmarkt oder Rohstoff.</summary>
+    public async Task<AssetOutlookView> BlendAsync(AssetClass kind, AssetOutlookView view, CancellationToken cancellationToken)
     {
-        AiAnalysisView[] all = [.. (await store.ListAsync(cancellationToken)).Select(a => View(a, view))];
-        if (all.FirstOrDefault(a => a.Report.Ranges is { Count: > 0 } && a.AppRanges.Count > 0) is not { } latest) return null;
-        var (state, weight) = AiBlend.Judge(latest, Records(all).SingleOrDefault(r => r.Provider == latest.Provider), view.Outlook.Price, now);
+        var now = clock.GetUtcNow();
+        if (await LatestAsync(new(kind, view.Id, view.Name), AssetSubject.QuoteOf(view), now, cancellationToken) is not var (a, state, weight)) return view;
+        return view with { Ai = StateOf(a, state, weight) with { Horizons = weight > 0 ? AiBlend.Horizons(view.Outlook, a, weight, now) : null } };
+    }
+
+    private static AiBlendView StateOf(AiAnalysisView a, AiFreshness state, double weight) =>
+        new(a.Id, a.Provider, a.CreatedAtUtc, state, weight, AiBlend.EndsAt(a), AiBlend.EndingEvent(a), null);
+
+    /// <param name="quote">Stand des Werts, um den es geht; die anderen seiner Klasse zählen nur in der Bilanz.</param>
+    private async Task<(AiAnalysisView Analysis, AiFreshness State, double Weight)?> LatestAsync(AiTarget target, AiQuote quote, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var all = await AnalysesAsync(target.Class, cancellationToken, (target.Id, quote));
+        if (all.FirstOrDefault(a => a.Asset == target.Id && a.Report.Ranges is { Count: > 0 } && a.AppRanges.Count > 0) is not { } latest) return null;
+        // Ohne Kurs vom Tag der Analyse gilt sie als überholt.
+        if (quote.Now(latest.Day) is not { } price) return (latest, AiFreshness.Old, 0);
+        var (state, weight) = AiBlend.Judge(latest, Records(all).SingleOrDefault(r => r.Provider == latest.Provider), price, now);
         return (latest, state, weight);
     }
 
-    internal async Task AnalyzeAsync(AiOrder order, CancellationToken cancellationToken)
+    internal async Task AnalyzeAsync(AiTarget target, AiOrder order, CancellationToken cancellationToken)
     {
         var analyst = Analyst(order.Provider) ?? throw new AiException("Diesen Anbieter kennt die App nicht.");
+        var subject = SubjectOf(target.Class);
         // Fällt X aus, geht mit, was gespeichert ist.
-        if (order.Posts) await social.RefreshAsync(cancellationToken);
-        var data = await CollectAsync(order.Provider, order.Posts, cancellationToken) ?? throw new AiException("Es sind noch nicht genug Kurse gespeichert. Öffne zuerst die Prognose.");
-        var reply = await AskAsync(analyst, order.Model, AiPrompt.Instructions, data.Input, AiPrompt.Schema, cancellationToken);
-        var outlook = data.View.Outlook;
-        var app = AiPrompt.Ranges(outlook);
-        var report = AiPrompt.Read(reply, app, data.Posts.Select(p => p.Url));
-        var h = outlook.Models[0].Horizons.Single(x => x.Days == AiPrompt.Days);
-        var stored = new Stored(report, new(h.RiseShare, 1 - h.RiseShare - h.FallShare, h.FallShare), app, analyst.Id, reply.Usage, [.. reply.Sources.Where(s => AiPrompt.IsWeb(s.Url)).Take(20)], reply.Queries, data.Posts.Count);
+        if (order.Posts && subject.TakesPosts) await social.RefreshAsync(cancellationToken);
+        var (data, posts) = await CollectAsync(target, order.Provider, order.Posts, cancellationToken);
+        if (data is null) throw new AiException(subject.Nothing);
+        var reply = await AskAsync(analyst, order.Model, data.Instructions, data.Input, data.Schema, cancellationToken);
+        var stored = new Stored(data.Read(reply), data.Base, data.App, analyst.Id, reply.Usage, [.. reply.Sources.Where(s => AiPrompt.IsWeb(s.Url)).Take(20)], reply.Queries, posts);
         await store.AddAsync(new AiAnalysis
         {
-            CreatedAtUtc = clock.GetUtcNow(), Model = reply.Model, Day = outlook.Day, Price = outlook.Price, CostUsd = reply.CostUsd, Report = JsonSerializer.Serialize(stored, Json),
+            Kind = target.Kind, Asset = target.Id, CreatedAtUtc = clock.GetUtcNow(), Model = reply.Model, Day = data.Day, Price = data.Price, CostUsd = reply.CostUsd, Report = JsonSerializer.Serialize(stored, Json),
         }, cancellationToken);
     }
 
@@ -201,52 +218,36 @@ public sealed class AiService(
         }
     }
 
-    private sealed record Collected(string Input, ForecastView View, IReadOnlyList<PostView> Posts);
-
-    private async Task<Collected?> CollectAsync(string provider, bool withPosts, CancellationToken cancellationToken)
+    private async Task<(AiCase? Case, int Posts)> CollectAsync(AiTarget target, string provider, bool withPosts, CancellationToken cancellationToken)
     {
-        if (await forecast.GetAsync(ForecastService.Coins[0], cancellationToken) is not { } view) return null;
-        var liquidations = await OrNothingAsync<LiquidationView?>(() => bitcoin.GetLiquidationsAsync(cancellationToken), null, "Liquidationsbereiche", cancellationToken);
-        var chart = await OrNothingAsync(() => charts.SummaryAsync("BTC", cancellationToken), [], "Chartanalyse", cancellationToken);
-        var posts = withPosts ? await social.ForAiAsync(cancellationToken) : [];
-        var record = Records(await AnalysesAsync(cancellationToken)).SingleOrDefault(r => r.Provider == provider);
-        return new(AiPrompt.Input(view, await market.GetAsync(cancellationToken), liquidations, chart, posts, record), view, posts);
+        var subject = SubjectOf(target.Class);
+        var posts = withPosts && subject.TakesPosts ? await social.ForAiAsync(cancellationToken) : [];
+        var record = Records(await AnalysesAsync(target.Class, cancellationToken)).SingleOrDefault(r => r.Provider == provider);
+        return (await subject.CollectAsync(target, record, posts, cancellationToken), posts.Count);
     }
 
-    private async Task<T> OrNothingAsync<T>(Func<Task<T>> load, T nothing, string what, CancellationToken cancellationToken)
+    /// <summary>Alle Analysen einer Klasse, jede am Kurs ihres eigenen Werts gemessen.</summary>
+    private async Task<IReadOnlyList<AiAnalysisView>> AnalysesAsync(AssetClass kind, CancellationToken cancellationToken, (string Id, AiQuote Quote)? known = null)
     {
-        try
-        {
-            return await load();
-        }
-        catch (Exception ex) when (!cancellationToken.IsCancellationRequested && ex is HttpRequestException or TaskCanceledException or JsonException)
-        {
-            logger.LogWarning(ex, "KI-Analyse ohne {Teil}", what);
-            return nothing;
-        }
+        var list = await store.ListAsync(new AiTarget(kind, "", "").Kind, cancellationToken);
+        var quotes = new Dictionary<string, AiQuote?>();
+        foreach (var id in list.Select(a => a.Asset).Distinct()) quotes[id] = known is { } k && k.Id == id ? k.Quote : await SubjectOf(kind).QuoteAsync(id, cancellationToken);
+        return [.. list.Select(a => View(a, quotes[a.Asset]))];
     }
 
-    private async Task<IReadOnlyList<AiAnalysisView>> AnalysesAsync(CancellationToken cancellationToken)
-    {
-        var list = await store.ListAsync(cancellationToken);
-        var view = list.Count == 0 ? null : await forecasts.GetAsync(ForecastService.Coins[0], cancellationToken);
-        return [.. list.Select(a => View(a, view))];
-    }
-
-    private static AiAnalysisView View(AiAnalysis a, ForecastView? forecast)
+    private static AiAnalysisView View(AiAnalysis a, AiQuote? quote)
     {
         var s = JsonSerializer.Deserialize<Stored>(a.Report, Json)!;
-        double? After(int days) => forecast is not null && a.Day.AddDays(days).DayNumber - forecast.Start.DayNumber is >= 0 and var i && i < forecast.Closes.Count ? forecast.Closes[i] : null;
         AiOutcome? outcome = null;
-        if (After(AiPrompt.Days) is { } last)
+        if (s.Report.Scenarios.Count > 0 && quote?.After(a.Day, AiPrompt.Days) is { } last)
         {
             var change = (last / a.Price - 1) * 100;
             outcome = new(AiPrompt.DirectionOf(change), change);
         }
 
         var app = s.App ?? [];
-        var checks = (s.Report.Ranges ?? []).Select(r => After(r.Days) is { } price && app.SingleOrDefault(x => x.Days == r.Days) is { } b ? new AiCheck(r.Days, price, Inside(r, price), Inside(b, price)) : null).OfType<AiCheck>();
-        return new(a.Id, a.CreatedAtUtc, s.Provider ?? "claude", a.Model, a.Day, a.Price, a.CostUsd, s.Usage, s.Report, s.Base, app, [.. checks], outcome, s.Sources ?? [], s.Queries ?? [], s.Posts);
+        var checks = (s.Report.Ranges ?? []).Select(r => quote?.After(a.Day, r.Days) is { } price && app.SingleOrDefault(x => x.Days == r.Days) is { } b ? new AiCheck(r.Days, price, Inside(r, price), Inside(b, price)) : null).OfType<AiCheck>();
+        return new(a.Id, a.Kind, a.Asset, a.CreatedAtUtc, s.Provider ?? "claude", a.Model, a.Day, a.Price, a.CostUsd, s.Usage, s.Report, s.Base, app, [.. checks], outcome, s.Sources ?? [], s.Queries ?? [], s.Posts);
 
         static bool Inside(AiRange r, double price) => price >= r.Low && price <= r.High;
     }

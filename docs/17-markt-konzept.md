@@ -305,7 +305,7 @@ Jede Etappe ist ein eigener Pull Request, für sich nutzbar und geprüft.
 | **6 Eigenes Depot** (umgesetzt, `docs/10-cockpit.md`) | Blick durch die Fonds, Startseite, Suche | persönlicher Nutzen |
 | **7 Aktien-Check** (umgesetzt, `docs/24-aktien-check.md`) | Unternehmen mit SEC-Zahlen, fünf Skalen | Einzelaktien |
 | **8 Einzelaktien vertiefen** (umgesetzt, `docs/25-einzelaktien.md`) | Kursspanne bis zwei Monate, Quartalstermine, Käufe der Führung | „Und was kommt als Nächstes?“ |
-| **9 Muster und KI** (Muster umgesetzt, `docs/14-chartanalyse.md`; KI offen) | Chartanalyse und KI für Aktien und Rohstoffe | Muster mit eigener Rückrechnung |
+| **9 Muster und KI** (umgesetzt, `docs/14-chartanalyse.md`, `docs/13-ki-analyse.md`) | Chartanalyse und KI für Aktien und Rohstoffe | Muster mit eigener Rückrechnung |
 
 Etappe 1 bis 3 erfüllen den Kern: drei Bereiche mit je drei Seiten.
 

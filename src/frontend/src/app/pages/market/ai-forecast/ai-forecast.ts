@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -9,7 +9,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { Observable, of, switchMap } from 'rxjs';
-import { AiAnalysis, AiApi, AiInput, AiModel, AiProviderId, AiRenewal, AiView } from '../../../core/api/ai-api';
+import { AiAnalysis, AiApi, AiInput, AiModel, AiProviderId, AiRenewal, AiTarget, AiView } from '../../../core/api/ai-api';
 import { AiBlend } from '../../../core/api/forecast-api';
 import { errorMessage } from '../../../core/api/ks-api';
 import { AiKey } from '../ai-key/ai-key';
@@ -33,8 +33,10 @@ const RENEWALS: { id: AiRenewal; name: string }[] = [
   templateUrl: './ai-forecast.html',
   styleUrl: './ai-forecast.scss',
 })
-export class AiForecast {
+export class AiForecast implements OnInit {
   private readonly api = inject(AiApi);
+  /** Aktienmarkt oder Rohstoff; ohne Angabe Bitcoin. Für einen anderen Wert wird der Kasten neu angelegt. */
+  readonly target = input<AiTarget | null>(null);
   /** Ob die jüngste Analyse noch in der Prognose steckt. */
   readonly blend = input<AiBlend | null>(null);
   /** Die Prognose steht; vorher erneuert die KI nichts von selbst. */
@@ -67,27 +69,32 @@ export class AiForecast {
   protected readonly older = computed(() => this.view()?.analyses.slice(1) ?? []);
   protected readonly records = computed(() => (this.view()?.records ?? []).map((r) => recordText(this.view()!.providers.find((p) => p.id === r.provider)?.name ?? r.provider, r)));
 
+  protected readonly many = computed(() => (this.target()?.kind === 'stocks' ? 'Aktienmärkte' : 'Rohstoffe'));
+
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
-    this.load();
     // Einmal je Besuch; ob eine Analyse erlaubt und fällig ist, entscheidet das Backend.
     const renewal = effect(() => {
       if (!this.ready()) return;
       renewal.destroy();
-      untracked(() => this.api.renew().subscribe({ next: ({ started }) => started && this.load(), error: () => undefined }));
+      untracked(() => this.api.renew(this.target()).subscribe({ next: ({ started }) => started && this.load(), error: () => undefined }));
     });
+  }
+
+  ngOnInit(): void {
+    this.load();
   }
 
   protected load(): void {
     clearTimeout(this.timer);
-    this.api.view().subscribe({
+    this.api.view(this.target()).subscribe({
       next: (v) => {
         const before = this.view()?.analyses[0]?.id;
         const isFirst = this.view() === null;
         this.view.set(v);
         this.error.set(null);
         if (!isFirst && v.analyses[0]?.id !== before) this.changed.emit();
-        if (v.running) this.timer = setTimeout(() => this.load(), POLL_MS);
+        if (v.running || v.busy) this.timer = setTimeout(() => this.load(), POLL_MS);
       },
       error: (e: unknown) => {
         this.error.set(errorMessage(e));
@@ -117,17 +124,17 @@ export class AiForecast {
   /** Danach steht das Ergebnis gleich da. */
   protected start(): void {
     this.open.set(true);
-    this.run(this.api.start(this.provider().id, this.chosen(), this.sendsPosts()));
+    this.run(this.api.start(this.target(), this.provider().id, this.chosen(), this.sendsPosts()));
   }
 
   /** Gilt für die gerade gewählte KI. */
   protected setRenewal(renewal: AiRenewal): void {
-    this.run(this.api.saveRenewal(renewal, this.provider().id, this.chosen(), this.sendsPosts()).pipe(switchMap(() => (renewal === 'Off' ? of(null) : this.api.renew()))));
+    this.run(this.api.saveRenewal(this.target(), renewal, this.provider().id, this.chosen(), this.sendsPosts()).pipe(switchMap(() => (renewal === 'Off' ? of(null) : this.api.renew(this.target())))));
   }
 
   protected showInput(open: boolean): void {
     if (!open) this.input.set(null);
-    else this.api.input(this.provider().id, this.sendsPosts()).subscribe({ next: (i) => this.input.set(i), error: (e: unknown) => this.error.set(errorMessage(e)) });
+    else this.api.input(this.target(), this.provider().id, this.sendsPosts()).subscribe({ next: (i) => this.input.set(i), error: (e: unknown) => this.error.set(errorMessage(e)) });
   }
 
   protected removeKey(): void {
