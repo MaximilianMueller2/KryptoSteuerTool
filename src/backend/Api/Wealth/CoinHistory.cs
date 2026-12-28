@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
+using KryptoSteuer.Application;
 using KryptoSteuer.Application.Prices;
 
 namespace KryptoSteuer.Api.Wealth;
@@ -9,7 +10,36 @@ public sealed class CoinHistory(IServiceScopeFactory scopes, TimeProvider clock,
 {
     private static readonly TimeSpan RetryUnknown = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan RetryFailed = TimeSpan.FromMinutes(1);
-    private readonly ConcurrentDictionary<(string, DateTimeOffset), (DateTimeOffset RetryAt, decimal? Price)> _known = new();
+    private readonly ConcurrentDictionary<(string Coin, DateTimeOffset At), (DateTimeOffset RetryAt, decimal? Price)> _known = new();
+    private readonly ConcurrentDictionary<(string Coin, DateTimeOffset At), Lazy<Task>> _running = new();
+    private readonly SemaphoreSlim _atOnce = new(6);
+
+    /// <summary>Mehrere Kurse zugleich. Was nach <paramref name="patience"/> fehlt, kommt im Hintergrund und ist beim nächsten Mal da.</summary>
+    /// <returns><c>Complete</c> ist <c>false</c>, solange noch gesucht wird.</returns>
+    public async Task<(IReadOnlyDictionary<(string Coin, DateTimeOffset At), decimal> Prices, bool Complete)> WithinAsync(
+        IReadOnlyCollection<(string Coin, DateTimeOffset At)> wanted, TimeSpan patience, CancellationToken cancellationToken)
+    {
+        var open = wanted.Where(IsOpen).Distinct().Select(key => _running.GetOrAdd(key, k => new(() => Task.Run(async () =>
+        {
+            await _atOnce.WaitAsync();
+            try
+            {
+                await FindAsync(k.Coin, k.At, CancellationToken.None);
+            }
+            finally
+            {
+                _atOnce.Release();
+                _running.TryRemove(k, out _);
+            }
+        }))).Value).ToList();
+        var complete = open.Count == 0 || await SingleRun.WithinAsync(Task.WhenAll(open), patience, cancellationToken);
+        var prices = new Dictionary<(string Coin, DateTimeOffset At), decimal>();
+        foreach (var key in wanted)
+            if (_known.TryGetValue(key, out var known) && known.Price is { } price) prices[key] = price;
+        return (prices, complete);
+    }
+
+    private bool IsOpen((string Coin, DateTimeOffset At) key) => !_known.TryGetValue(key, out var known) || (known.Price is null && clock.GetUtcNow() >= known.RetryAt);
 
     public async Task<decimal?> FindAsync(string symbol, DateTimeOffset at, CancellationToken cancellationToken)
     {

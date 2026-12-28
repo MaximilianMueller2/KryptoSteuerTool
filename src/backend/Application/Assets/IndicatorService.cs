@@ -110,6 +110,7 @@ public sealed class IndicatorService(IMarketSeriesStore store, IndicatorCache ca
     private async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> CoinsAsync(CancellationToken cancellationToken)
     {
         var series = new Dictionary<string, IReadOnlyList<SeriesPoint>>();
+        await store.PreloadAsync([MarketSeries.History, MarketSeries.Recent, .. Coins.Select(c => c.Series)], cancellationToken);
         foreach (var coin in Coins)
             series[coin.Id] = coin == Coins[0]
                 ? BitcoinPoints(await store.LoadAsync(MarketSeries.History, cancellationToken), await store.LoadAsync(MarketSeries.Recent, cancellationToken))

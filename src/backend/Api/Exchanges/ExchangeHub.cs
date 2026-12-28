@@ -27,7 +27,11 @@ public sealed record AccountBalance(
     public IReadOnlyList<BalanceItem> OpenResults { get; init; } = [];
 }
 
-public sealed record BalancesView(DateTimeOffset? PricesAtUtc, IReadOnlyDictionary<string, decimal> EurPrices, IReadOnlyList<AccountBalance> Accounts);
+public sealed record BalancesView(DateTimeOffset? PricesAtUtc, IReadOnlyDictionary<string, decimal> EurPrices, IReadOnlyList<AccountBalance> Accounts)
+{
+    /// <summary>Eine Börse hat noch nicht geantwortet, der Stand ist also unvollständig.</summary>
+    public bool Waiting { get; init; }
+}
 
 /// <summary>
 /// Zentrale Stelle für alle angebundenen Börsen: automatische und von Hand gestartete Abrufe laufen nacheinander (gleichzeitige Importe
@@ -48,6 +52,8 @@ public sealed class ExchangeHub(
 
     /// <summary>So lange wartet eine Seite auf den neuen Kontostand, bevor sie den vorigen mit seiner Uhrzeit zeigt.</summary>
     private static readonly TimeSpan BalancePatience = TimeSpan.FromMilliseconds(300);
+    /// <summary>Ohne früheren Stand lohnt es sich, etwas länger zu warten.</summary>
+    private static readonly TimeSpan FirstBalancePatience = TimeSpan.FromSeconds(2.5);
     private const int Tries = 3;
     private static readonly TimeSpan BalanceTimeout = TimeSpan.FromSeconds(30);
 
@@ -251,7 +257,7 @@ public sealed class ExchangeHub(
             accounts = [.. targets.Select((t, i) => Valued(t, known[i], list))];
         }
 
-        return new BalancesView(list.AtUtc, list.EurPrices, accounts);
+        return new BalancesView(list.AtUtc, list.EurPrices, accounts) { Waiting = list.Waiting || known.Any(b => b.AskedAtUtc == default) };
     }
 
     private static AccountBalance Valued(Target target, Balance balance, LivePriceList list)
@@ -269,9 +275,8 @@ public sealed class ExchangeHub(
     {
         var state = _states.GetOrAdd(target.AccountId, _ => new State());
         var asked = Ask(target);
-        if (state.Balance is null) await asked.WaitAsync(cancellationToken);
-        else await SingleRun.WithinAsync(asked, BalancePatience, cancellationToken);
-        // Wird der Key währenddessen getauscht, ist der Stand vergessen.
+        await SingleRun.WithinAsync(asked, state.Balance is null ? FirstBalancePatience : BalancePatience, cancellationToken);
+        // Die Börse hat noch nicht geantwortet, oder der Key wurde währenddessen getauscht.
         return state.Balance ?? new(clock.GetUtcNow(), "Der Kontostand wird gerade neu geladen.", new Dictionary<string, decimal>(), default);
     }
 

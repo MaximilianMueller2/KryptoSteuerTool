@@ -223,6 +223,28 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Auch_der_erste_Kontostand_haelt_die_Seite_nicht_auf_und_kommt_nicht_in_den_Verlauf()
+    {
+        await using var app = App(autoRefresh: false);
+        using var client = app.CreateClient();
+        await CreateWithKey(client);
+        _bitvavo.Wait = new();
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var view = await client.GetFromJsonAsync<JsonElement>("/api/connections/balances");
+        watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(10));
+        view.GetProperty("waiting").GetBoolean().Should().BeTrue();
+        view.GetProperty("accounts")[0].GetProperty("error").GetString().Should().Contain("neu geladen");
+        var wealth = await client.GetFromJsonAsync<JsonElement>("/api/wealth");
+        wealth.GetProperty("refreshing").GetBoolean().Should().BeTrue();
+
+        _bitvavo.Wait.SetResult();
+        await Task.Delay(500);
+        (await client.GetFromJsonAsync<JsonElement>("/api/connections/balances")).GetProperty("accounts")[0].GetProperty("totalEur").GetDecimal().Should().Be(40100m);
+        (await client.GetFromJsonAsync<JsonElement>("/api/wealth")).GetProperty("refreshing").GetBoolean().Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Aendert_sich_der_Kontostand_holt_die_App_sofort_die_Buchungen()
     {
         await using var app = App(autoRefresh: true);

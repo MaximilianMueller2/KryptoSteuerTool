@@ -9,6 +9,7 @@ import { RouterLink } from '@angular/router';
 import { CoinAspect, CoinCard, CoinsApi } from '../../../core/api/coins-api';
 import { WealthApi, WealthView } from '../../../core/api/wealth-api';
 import { formatNumber } from '../../../core/charts/scales';
+import { followUp } from '../../../core/live/follow-up';
 import { LivePricesApi } from '../../../core/live/live-prices';
 import { remembered } from '../../../core/live/remembered';
 import { poll } from '../../../core/live/poll';
@@ -85,6 +86,8 @@ export class CoinsPage implements OnInit {
   protected readonly score = (v: number): string => formatNumber(v, 1);
   protected readonly wants = (id: CoinAspect): boolean => this.filter.wanted().includes(id);
 
+  private readonly take = followUp<CoinCard[]>((c) => c.length > 0 && c.every((x) => !x.facts), () => this.api.list(), (c) => this.cards.set(c));
+
   constructor() {
     poll(PRICES_MS, () => this.prices.get((this.cards() ?? []).map((c) => c.symbol)), (l) => this.live.set(l.eurPrices));
   }
@@ -97,7 +100,7 @@ export class CoinsPage implements OnInit {
 
   protected load(): void {
     this.failed.set(false);
-    this.api.list().subscribe({ next: (c) => this.cards.set(c), error: () => this.failed.set(true) });
+    this.api.list().subscribe({ next: this.take, error: () => this.failed.set(true) });
   }
 
   protected toggle(id: CoinAspect): void {

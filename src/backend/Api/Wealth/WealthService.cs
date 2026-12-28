@@ -1,4 +1,5 @@
 using KryptoSteuer.Api.Exchanges;
+using KryptoSteuer.Application;
 using KryptoSteuer.Application.Accounts;
 using KryptoSteuer.Application.Assets;
 using KryptoSteuer.Application.Bitcoin;
@@ -12,13 +13,15 @@ namespace KryptoSteuer.Api.Wealth;
 
 /// <summary>Cockpit: holt Kontostände und Kurse, stellt alle Besitztümer zusammen und hält den Stand des Tages für den Verlauf fest.</summary>
 public sealed class WealthService(
-    ExchangeHub hub, ILivePriceSource livePrices, CoinHistory history, DailyCoinPrices daily, TaxRunService tax, ITaxDataStore data, IAccountRepository accounts, IWealthStore store,
+    ExchangeHub hub, ILivePriceSource livePrices, CoinHistory history, DailyCoinPrices daily, DailyPriceState dailyState, IServiceScopeFactory scopes, TaxRunService tax, ITaxDataStore data, IAccountRepository accounts, IWealthStore store,
     IMarketSeriesStore series, IFundReportStore funds, TimeProvider clock)
 {
     /// <summary>Reihe mit der Summe der eigenen Einträge in Bereichen, die auch Buchungen haben: Der Rest des Bereichs lässt sich nachrechnen, sie nicht.</summary>
     private const string ManualPrefix = "manual:";
     /// <summary>Reihe mit dem Gewinn oder Verlust offener Futures; keine Buchung nennt ihn, nachrechnen lässt er sich nicht.</summary>
     private const string OpenFutures = "open-futures";
+    /// <summary>So lange wartet eine Seite auf frühere Kurse; der Abruf läuft danach weiter, und die nächste Frage bekommt den Rest.</summary>
+    private static readonly TimeSpan CoinPatience = TimeSpan.FromSeconds(1), DailyPatience = TimeSpan.FromSeconds(1.5);
     private static readonly WealthClass[] Booked = [WealthClass.Crypto, WealthClass.Securities];
 
     private sealed record Loaded(
@@ -44,10 +47,12 @@ public sealed class WealthService(
         var held = WealthBuilder.CoinStock(transactions, assets, taxData.Openings, taxData.EngineDecisions.OwnAccountTransfers).Select(s => assets[s.Key.Asset].Symbol)
             .Concat(balances.Accounts.SelectMany(a => a.Items).Select(i => i.Asset)).Concat(coinQuotes.Select(q => q.Coin));
         var prices = balances.PricesAtUtc is null ? LivePriceList.Empty : await livePrices.GetAsync([.. held.Distinct()], cancellationToken);
+        var (found, complete) = await history.WithinAsync([.. coinQuotes.Select(q => (q.Coin, q.AtUtc))], CoinPatience, cancellationToken);
+        var refreshing = balances.Waiting || prices.Waiting || !complete;
         var then = new Dictionary<Guid, decimal>();
         foreach (var q in coinQuotes)
             // Antwortet keine Börse, genügt der Schlusskurs des Tages; ohne ihn spränge der Wert auf den alten Handelskurs.
-            if ((await history.FindAsync(q.Coin, q.AtUtc, cancellationToken) ?? await daily.StoredAsync(q.Coin, BerlinTime.DateOf(q.AtUtc), cancellationToken)) is { } price) then[q.AssetId] = price;
+            if ((found.TryGetValue((q.Coin, q.AtUtc), out var exact) ? exact : await daily.StoredAsync(q.Coin, BerlinTime.DateOf(q.AtUtc), cancellationToken)) is { } price) then[q.AssetId] = price;
         var live = balances.Accounts.Where(a => a.Error is null)
             .ToDictionary(a => a.AccountId, a => (IReadOnlyDictionary<string, decimal>)a.Items.ToDictionary(i => i.Asset, i => i.Amount));
         var (groups, hints) = WealthBuilder.Build(new WealthInput(
@@ -62,7 +67,7 @@ public sealed class WealthService(
         if (prices.AtUtc is null && groups.Any(g => g.Class == WealthClass.Crypto)) problems.Add("Die aktuellen Kurse sind gerade nicht erreichbar.");
 
         // Ein unvollständiger Stand ergäbe einen falschen Einbruch im Verlauf.
-        if (problems.Count == 0 && groups.Count > 0)
+        if (problems.Count == 0 && !refreshing && groups.Count > 0)
         {
             await store.SaveSnapshotAsync(Today, groups.ToDictionary(g => g.Class, g => g.ValueEur), cancellationToken);
             var open = groups.SelectMany(g => g.Positions).Where(p => p.Basis == WealthBasis.OpenFutures).ToList();
@@ -75,7 +80,7 @@ public sealed class WealthService(
             }
         }
 
-        var view = new WealthView(prices.AtUtc ?? clock.GetUtcNow(), groups.Sum(g => g.ValueEur), groups, hints, problems);
+        var view = new WealthView(prices.AtUtc ?? clock.GetUtcNow(), groups.Sum(g => g.ValueEur), groups, hints, problems) { Refreshing = refreshing };
         return new Loaded(view, computed, transactions, accountList, allQuotes,
             balances.Accounts.All(a => a.Error is null) && groups.SelectMany(g => g.Positions).All(p => p.Basis != WealthBasis.OpenFutures || p.ValueEur is not null));
     }
@@ -99,27 +104,35 @@ public sealed class WealthService(
             Openings = taxData.Openings, OwnTransfers = taxData.EngineDecisions.OwnAccountTransfers, Snapshots = await store.SnapshotsAsync(cancellationToken), Quotes = quotes, Manual = manual,
             OpenFutures = await series.LoadAsync(OpenFutures, cancellationToken), OpenFuturesKnown = loaded.OpenFuturesKnown,
         });
-        var prices = await daily.GetAsync(builder.Needs, loaded.Accounts.Select(a => a.Platform).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase), cancellationToken);
-        var midnight = await MidnightAsync(builder.Needs, cancellationToken);
-        return builder.Build((coin, day) => day == Today.AddDays(-1) && midnight.TryGetValue(coin, out var price) ? price : prices.Of(coin, day)) is { } result ? result with { Incomplete = prices.Failed } : null;
+        var midnightTask = MidnightAsync(builder.Needs, cancellationToken);
+        var (prices, complete) = await DailyAsync(builder.Needs, loaded.Accounts.Select(a => a.Platform).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase), cancellationToken);
+        var (midnight, allMidnight) = await midnightTask;
+        return builder.Build((coin, day) => day == Today.AddDays(-1) && midnight.TryGetValue(coin, out var price) ? price : prices.Of(coin, day)) is { } result ? result with { Incomplete = prices.Failed, Refreshing = loaded.View.Refreshing || !complete || !allMidnight } : null;
+    }
+
+    /// <summary>Tageskurse; fehlende lädt ein eigener Lauf mit eigenem Datenbankkontext. Dauert er zu lange, gilt vorerst, was schon gespeichert ist.</summary>
+    private async Task<(DailyCoinPrices.Result Prices, bool Complete)> DailyAsync(
+        IReadOnlyDictionary<string, (DateOnly From, DateOnly To)> needs, IReadOnlyCollection<string> platforms, CancellationToken cancellationToken)
+    {
+        DailyCoinPrices.Result? own = null;
+        var run = dailyState.Run.Start(async () =>
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            own = await scope.ServiceProvider.GetRequiredService<DailyCoinPrices>().GetAsync(needs, platforms, CancellationToken.None);
+        });
+        // War es der Lauf einer anderen Anfrage, kann hier noch etwas fehlen.
+        return await SingleRun.WithinAsync(run, DailyPatience, cancellationToken) && own is not null ? (own, true) : (await daily.StoredAsync(needs.Keys, cancellationToken), false);
     }
 
     /// <summary>
     /// Kurse um 0 Uhr Berliner Zeit, der Vergleich für „heute“. Die Tageskerzen der Börsen enden erst um 1 oder 2 Uhr; bis dahin kann ein großer Teil der
     /// Bewegung des Tages schon gelaufen sein. Ohne Euro-Kurs für einen Coin bleibt es bei der Tageskerze.
     /// </summary>
-    private async Task<Dictionary<string, decimal>> MidnightAsync(IReadOnlyDictionary<string, (DateOnly From, DateOnly To)> needs, CancellationToken cancellationToken)
+    private async Task<(Dictionary<string, decimal> Prices, bool Complete)> MidnightAsync(IReadOnlyDictionary<string, (DateOnly From, DateOnly To)> needs, CancellationToken cancellationToken)
     {
         var at = BerlinTime.ToUtc(Today, TimeOnly.MinValue);
-        var found = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
-        foreach (var batch in needs.Where(n => n.Value.To >= Today.AddDays(-1)).Select(n => n.Key).Chunk(6))
-        {
-            var prices = await Task.WhenAll(batch.Select(coin => history.FindAsync(coin, at, cancellationToken)));
-            for (var i = 0; i < batch.Length; i++)
-                if (prices[i] is { } price) found[batch[i]] = price;
-        }
-
-        return found;
+        var (found, complete) = await history.WithinAsync([.. needs.Where(n => n.Value.To >= Today.AddDays(-1)).Select(n => (n.Key, at))], DailyPatience, cancellationToken);
+        return (found.ToDictionary(f => f.Key.Coin, f => f.Value, StringComparer.OrdinalIgnoreCase), complete);
     }
 
     /// <summary>Was über alle Fonds und Aktien zusammen im Depot steckt; <c>null</c> ohne Wertpapiere.</summary>
@@ -130,10 +143,7 @@ public sealed class WealthService(
         var items = loaded.View.Groups.Where(g => g.Class == WealthClass.Securities).SelectMany(g => g.Positions)
             .Select(p => new DepotItem(p.Name, p.AssetId is { } id ? assets[id].Isin : null, p.AssetId is { } asset ? assets[asset].Class : null, p.ValueEur)).ToArray();
         if (items.Length == 0) return null;
-        var reports = new Dictionary<string, FundReport>();
-        foreach (var file in FundIndexes.Files)
-            if (await funds.LoadAsync(file, cancellationToken) is { } report) reports[file] = report;
-        return DepotLens.Look(items, reports);
+        return DepotLens.Look(items, (await funds.LoadAsync(FundIndexes.Files, cancellationToken)).ToDictionary(r => r.Fund));
     }
 
     /// <summary>Speichert einen Kurs für ein Wertpapier; <c>false</c>, wenn es das Wertpapier nicht gibt.</summary>

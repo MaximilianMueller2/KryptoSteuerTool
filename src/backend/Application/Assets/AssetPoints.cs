@@ -6,8 +6,9 @@ namespace KryptoSteuer.Application.Assets;
 /// <summary>Gespeicherte Kurse aller Aktienmärkte oder Rohstoffe, in Euro, solange die Referenzkurse der EZB da sind; gemischt wird nie.</summary>
 internal static class AssetPoints
 {
-    public static async Task<(IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>> Series, string Currency)> LoadAsync(IMarketSeriesStore store, IEnumerable<Asset> assets, CancellationToken cancellationToken)
+    public static async Task<(IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>> Series, string Currency)> LoadAsync(IMarketSeriesStore store, IReadOnlyCollection<Asset> assets, CancellationToken cancellationToken)
     {
+        await store.PreloadAsync(assets.Select(a => a.Series).Append(MarketIds.UsdPerEur), cancellationToken);
         var rates = await store.LoadAsync(MarketIds.UsdPerEur, cancellationToken);
         var series = new Dictionary<string, IReadOnlyList<SeriesPoint>>();
         foreach (var asset in assets)

@@ -10,7 +10,7 @@ public sealed class BitcoinRefreshState
     private readonly Dictionary<string, (DateTimeOffset At, string? Error)> _checked = [];
 
     /// <summary>Eigene Sperre für den Kurs, damit er weiterläuft, während lange Reihen laden.</summary>
-    internal SemaphoreSlim PriceGate { get; } = new(1, 1);
+    internal SingleRun PriceRun { get; } = new();
     internal SemaphoreSlim LiquidationGate { get; } = new(1, 1);
 
     public BitcoinPrice? Price { get; internal set; }
@@ -90,6 +90,8 @@ public sealed class BitcoinService(
     private static readonly TimeSpan Patience = TimeSpan.FromMilliseconds(300);
 
     private const string TickerId = "ticker";
+    /// <summary>So lange wartet eine Seite auf den Kurs; ein langsamer kommt mit der nächsten Frage.</summary>
+    private static readonly TimeSpan PricePatience = TimeSpan.FromMilliseconds(400), FirstPricePatience = TimeSpan.FromSeconds(1.5);
     private static readonly TimeSpan TickerAge = TimeSpan.FromSeconds(1.5);
     /// <summary>Ältere Bilanzen der Notenbank liegen vor dem ersten Bitcoin-Kurs.</summary>
     private static readonly DateOnly FirstBalance = new(2010, 1, 1);
@@ -127,16 +129,12 @@ public sealed class BitcoinService(
     /// <summary>Aktueller Kurs, höchstens alle anderthalb Sekunden neu geholt; bei einer Störung der letzte bekannte mit seinem Zeitpunkt.</summary>
     public async Task<BitcoinPrice?> GetPriceAsync(CancellationToken cancellationToken)
     {
-        await state.PriceGate.WaitAsync(cancellationToken);
-        try
-        {
-            if (IsDue(TickerId, TickerAge) && await TryAsync(TickerId, () => ticker.GetAsync(cancellationToken), cancellationToken) is { } price) state.Price = price;
-            return state.Price;
-        }
-        finally
-        {
-            state.PriceGate.Release();
-        }
+        if (IsDue(TickerId, TickerAge))
+            await SingleRun.WithinAsync(state.PriceRun.Start(async () =>
+            {
+                if (IsDue(TickerId, TickerAge) && await TryAsync(TickerId, () => ticker.GetAsync(CancellationToken.None), CancellationToken.None) is { } price) state.Price = price;
+            }), state.Price is null ? FirstPricePatience : PricePatience, cancellationToken);
+        return state.Price;
     }
 
     /// <summary>Bisheriger Stand; Kurs, Quellen und laufender Abruf sind immer aktuell.</summary>
@@ -160,6 +158,7 @@ public sealed class BitcoinService(
 
     private async Task<BitcoinView> CalculateAsync(CancellationToken cancellationToken)
     {
+        await store.PreloadAsync([MarketSeries.History, MarketSeries.Recent, MarketSeries.FearGreed, MarketSeries.FedRate, MarketSeries.FedBalance, MarketSeries.Balanced, MarketSeries.Terminal], cancellationToken);
         var history = await store.LoadAsync(MarketSeries.History, cancellationToken);
         var recent = await store.LoadAsync(MarketSeries.Recent, cancellationToken);
         var (start, closes, filled) = Combine(history, recent);
