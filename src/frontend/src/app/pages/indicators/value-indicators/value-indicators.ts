@@ -10,6 +10,7 @@ import { ViewPart } from '../../../core/navigation/view-part/view-part';
 import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
 import { ChartCard } from '../../bitcoin/chart-card/chart-card';
 import { MonthlyReturns } from '../../bitcoin/monthly-returns/monthly-returns';
+import { ChartAnalysis } from '../../market/chart-analysis/chart-analysis';
 import { ActiveSignals } from '../active-signals/active-signals';
 import { factorCharts } from '../factor-charts';
 import { factorRecords, missingNames } from '../factor-readings';
@@ -25,7 +26,7 @@ import { valueState } from '../value-state';
 /** Alle Indikatoren eines Coins, Aktienmarkts oder Rohstoffs mit dem Zeugnis ihrer Signale. Bewertung, Stimmung und Umfeld gibt es nur für Aktien und Rohstoffe. */
 @Component({
   selector: 'ks-value-indicators',
-  imports: [ActiveSignals, ChartCard, GlanceCards, LaterYears, MatButtonModule, MatIconModule, MonthlyReturns, RouterLink, SeasonCard, SignalVerdicts, TimeChart, TrackRecord, ViewPart, ViewTabs],
+  imports: [ActiveSignals, ChartAnalysis, ChartCard, GlanceCards, LaterYears, MatButtonModule, MatIconModule, MonthlyReturns, RouterLink, SeasonCard, SignalVerdicts, TimeChart, TrackRecord, ViewPart, ViewTabs],
   templateUrl: './value-indicators.html',
   styleUrl: './value-indicators.scss',
 })
@@ -36,6 +37,7 @@ export class ValueIndicators {
   readonly only = input<string | null>(null);
 
   private readonly state = valueState(this.kind, this.id);
+  protected readonly chartKind = computed(() => (this.kind() === 'commodities' ? 'commodities' as const : 'stocks' as const));
   protected readonly view = this.state.view;
   protected readonly failed = this.state.failed;
   protected readonly records = this.state.records;

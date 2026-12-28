@@ -3,7 +3,8 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { ChartPattern, ChartView, TurnZone } from '../../../core/api/chart-api';
 import { ChartNavigator } from '../../../core/charts/chart-navigator/chart-navigator';
 import { LevelLine, levelTag } from '../../../core/charts/level-line/level-line';
-import { formatNumber, formatPrice, linearTicks, valueAtPixel } from '../../../core/charts/scales';
+import { formatNumber, linearTicks, priceIn, valueAtPixel } from '../../../core/charts/scales';
+import { sessionAxis } from '../../../core/charts/time-axis/session-axis';
 import { timeAxis } from '../../../core/charts/time-axis/time-scale';
 import { TimeAxisView } from '../../../core/charts/time-axis/time-axis';
 import { Span, clampSpan } from '../../../core/charts/span';
@@ -60,6 +61,7 @@ export class CandleChart implements AfterViewInit {
   protected readonly bottom = HEIGHT - PAD.bottom;
   protected readonly presets = [{ count: 80, name: '80' }, { count: SHOWN, name: '160' }, { count: 400, name: '400' }, { count: null, name: 'Alle' }];
 
+  private readonly price = computed(() => priceIn(this.view().unit));
   private readonly last = computed(() => this.view().candles.close.length - 1);
   protected readonly closes = computed(() => this.view().candles.close);
   private readonly ahead = computed(() => (this.theories().length ? AHEAD_THEORIES : AHEAD));
@@ -165,7 +167,12 @@ export class CandleChart implements AfterViewInit {
   protected readonly yTicks = computed(() => linearTicks(...this.domain(), 6).map((v) => ({ y: this.y(v), label: this.axis(v) })));
   protected readonly timeAxis = computed(() => {
     const { from, to } = this.span();
-    return timeAxis(this.at(from), this.at(to), this.plotWidth(), seconds[this.view().timeframe] < 86_400);
+    const local = seconds[this.view().timeframe] < 86_400;
+    if (this.view().sessions) {
+      const times = this.view().candles.time.slice(from, to + 1).map((t) => t * 1000);
+      return sessionAxis(times, (i) => (i / Math.max(1, to - from)) * this.plotWidth(), this.plotWidth(), local);
+    }
+    return timeAxis(this.at(from), this.at(to), this.plotWidth(), local);
   });
 
   protected readonly now = computed(() => ({ y: this.y(this.view().price), label: this.axis(this.view().price), up: (this.bars().at(-1)?.close ?? 0) >= (this.bars().at(-1)?.open ?? 0) }));
@@ -224,7 +231,7 @@ export class CandleChart implements AfterViewInit {
         to.y = y;
       }
       const angle = (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
-      const label = `${number} · ${formatPrice(goal!)}`;
+      const label = `${number} · ${this.price()(goal!)}`;
       return {
         key: t.key, up: t.up, running: t.running, path: points.map((p, k) => `${k ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(''), head: `translate(${to.x.toFixed(1)} ${to.y.toFixed(1)}) rotate(${angle.toFixed(0)})`,
         // Auf schmalen Schirmen reicht die Nummer, der Kurs steht auf der Karte.
@@ -244,7 +251,7 @@ export class CandleChart implements AfterViewInit {
     if (!p || p.up === null) return [];
     const x = Math.max(PAD.left, chosen ? this.x(chosen.entry ?? chosen.known) : this.x(this.last()));
     return [{ price: p.target, name: 'Ziel', good: true }, { price: p.stop, name: 'Stopp', good: false }].filter((l) => l.price !== null)
-      .map((l) => ({ ...l, x, y: this.y(l.price!), label: `${l.name} ${formatPrice(l.price!)}` })).filter((l) => l.y >= PAD.top - 4 && l.y <= this.bottom);
+      .map((l) => ({ ...l, x, y: this.y(l.price!), label: `${l.name} ${this.price()(l.price!)}` })).filter((l) => l.y >= PAD.top - 4 && l.y <= this.bottom);
   });
 
   /** Alle Beschriftungen, wichtige zuerst; was eine frühere überdecken würde, fällt weg. */
@@ -297,8 +304,8 @@ export class CandleChart implements AfterViewInit {
       ...this.view().zones.filter((z) => index >= z.from && index <= z.to).map((z) => (z.isTop ? 'Top Zone' : 'Bottom Zone')),
     ];
     return {
-      x, flip: x > this.width() / 2, title: this.time(index, true) + (index === this.last() ? ' (läuft noch)' : ''), notes: [...new Set(notes)],
-      rows: [['Open', c.open[index]], ['High', c.high[index]], ['Low', c.low[index]], ['Close', c.close[index]]].map(([name, v]) => ({ name: name as string, value: formatPrice(v as number) })),
+      x, flip: x > this.width() / 2, title: this.time(index, true) + (index === this.last() && this.view().running ? ' (läuft noch)' : ''), notes: [...new Set(notes)],
+      rows: [['Open', c.open[index]], ['High', c.high[index]], ['Low', c.low[index]], ['Close', c.close[index]]].map(([name, v]) => ({ name: name as string, value: this.price()(v as number) })),
       change: `${change >= 0 ? '+' : '−'}${formatNumber(Math.abs(change), 2)} %`,
     };
   });
@@ -309,7 +316,7 @@ export class CandleChart implements AfterViewInit {
     if (index === null || y === null || y < PAD.top || y > this.bottom) return null;
     const [min, max] = this.domain();
     const at = (py: number) => min + ((this.bottom - py) / (this.bottom - PAD.top)) * (max - min);
-    return { x: this.x(index), y, text: formatPrice(valueAtPixel(at, y)), flip: this.x(index) > this.width() / 2 };
+    return { x: this.x(index), y, text: this.price()(valueAtPixel(at, y)), flip: this.x(index) > this.width() / 2 };
   });
   /** Das Hinweisfeld steht oben, außer wo es sonst das Schild mit dem Betrag verdeckt. */
   protected readonly tipBelow = computed(() => {
@@ -321,7 +328,7 @@ export class CandleChart implements AfterViewInit {
     if (!this.tableOpen()) return [];
     const c = this.view().candles;
     const to = Math.min(this.span().to, this.last());
-    return Array.from({ length: Math.min(100, to - this.span().from + 1) }, (_, i) => to - i).map((i) => ({ time: this.time(i, true), values: [c.open[i], c.high[i], c.low[i], c.close[i]].map(formatPrice) }));
+    return Array.from({ length: Math.min(100, to - this.span().from + 1) }, (_, i) => to - i).map((i) => ({ time: this.time(i, true), values: [c.open[i], c.high[i], c.low[i], c.close[i]].map(this.price()) }));
   });
 
   ngAfterViewInit(): void {
@@ -339,7 +346,9 @@ export class CandleChart implements AfterViewInit {
   /** Beginn einer Kerze in Millisekunden, auch hinter der letzten. */
   private at(index: number): number {
     const { timeframe, candles } = this.view();
-    return (candles.time[0] + index * seconds[timeframe]) * 1000;
+    const last = candles.time.length - 1;
+    // Zwischen den Kerzen können Handelspausen liegen; hinter der letzten zählt nur noch die Dauer.
+    return (candles.time[Math.min(Math.max(0, index), last)] + Math.max(0, index - last) * seconds[timeframe]) * 1000;
   }
 
   /** Stunden in der Zeit des Geräts, Tage und Wochen in UTC wie an der Börse. */
@@ -348,7 +357,7 @@ export class CandleChart implements AfterViewInit {
     return seconds[this.view().timeframe] >= 86_400 ? daily.format(at) : (long ? hourlyLong : hourly).format(at);
   }
 
-  private readonly axis = (v: number): string => formatPrice(v).replace('\u00a0$', '');
+  private readonly axis = (v: number): string => this.price()(v).replace(/\u00a0[$€]$/, '');
 
   private zoneEnd(z: TurnZone, last: number): number {
     // Eine offene Zone gilt weiter, bis der Kurs sie verlässt.

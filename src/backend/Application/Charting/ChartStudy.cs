@@ -29,13 +29,18 @@ public sealed record ChartStudy(DateOnly Until, IReadOnlyList<string> Coins, IRe
 {
     public static readonly JsonSerializerOptions Format = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }, WriteIndented = false };
 
-    private static readonly Lazy<ChartStudy> Stored = new(() =>
+    private static readonly Dictionary<ChartKind, Lazy<ChartStudy>> Stored = Enum.GetValues<ChartKind>().ToDictionary(k => k, k => new Lazy<ChartStudy>(() =>
     {
-        using var stream = typeof(ChartStudy).Assembly.GetManifestResourceStream("KryptoSteuer.Application.Charting.study.json")!;
+        using var stream = typeof(ChartStudy).Assembly.GetManifestResourceStream($"KryptoSteuer.Application.Charting.{FileOf(k)}")!;
         return JsonSerializer.Deserialize<ChartStudy>(stream, Format)!;
-    });
+    }));
 
-    public static ChartStudy Current => Stored.Value;
+    /// <summary>Rückrechnung der Coins.</summary>
+    public static ChartStudy Current => Of(ChartKind.Coins);
+
+    public static ChartStudy Of(ChartKind kind) => Stored[kind].Value;
+
+    public static string FileOf(ChartKind kind) => kind == ChartKind.Coins ? "study.json" : $"study-{kind.ToString().ToLowerInvariant()}.json";
 
     public StudyRow? Of(string timeframe, PatternId id, bool up) => Rows.FirstOrDefault(r => r.Timeframe == timeframe && r.Id == id && r.Up == up);
 
@@ -46,7 +51,8 @@ public sealed record ChartStudy(DateOnly Until, IReadOnlyList<string> Coins, IRe
         foreach (var group in data.GroupBy(d => d.Timeframe))
         {
             // Ein Zeitraum umfasst rund 170 Kerzen, damit Fälle derselben Marktbewegung nicht mehrfach zählen.
-            var block = group.Key.Length * 170;
+            // Mit Handelspausen dauern sie entsprechend länger.
+            var block = Spacing(group.Key, [.. group.Select(d => d.Candles)]) * 170;
             var found = group.AsParallel().AsOrdered().Select(d => ChartAnalysis.Analyze([.. d.Candles])).OfType<ChartFindings>().ToArray();
             var cases = found.SelectMany(f => f.Cases.Select(c => (Case: c, At: f.Series.Candles[c.At].At))).ToArray();
             var retests = found.AsParallel().AsOrdered().SelectMany(Retests).ToArray();
@@ -69,6 +75,14 @@ public sealed record ChartStudy(DateOnly Until, IReadOnlyList<string> Coins, IRe
         }
 
         return new(DateOnly.FromDateTime(data.Max(d => d.Candles[^1].At).UtcDateTime), [.. data.Select(d => d.Coin).Distinct()], rows, zones);
+    }
+
+    /// <summary>Mittlerer Abstand der Kerzen in der längsten Reihe; ohne Handelspausen genau eine Kerzendauer.</summary>
+    private static TimeSpan Spacing(Timeframe frame, IReadOnlyList<Candle>[] all)
+    {
+        var longest = all.MaxBy(c => c.Count)!;
+        var mean = longest.Count < 2 ? frame.Length : (longest[^1].At - longest[0].At) / (longest.Count - 1);
+        return mean > frame.Length * 1.2 ? mean : frame.Length;
     }
 
     /// <summary>Wie im Lehrbuch: nach dem Ausbruch warten, bis der Kurs die Linie wieder berührt, und einsteigen, sobald eine Kerze von dort in Ausbruchsrichtung schließt.</summary>

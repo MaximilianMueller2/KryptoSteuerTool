@@ -30,3 +30,6 @@ details p, .plain { max-width: 75ch; }
   .bars li { grid-template-columns: minmax(0, 1fr) auto; }
   .bars .track { grid-column: 1 / -1; grid-row: 2; }
 }
+.chart { margin-bottom: 16px; border-radius: 16px; background: var(--mat-sys-surface-container); }
+.chart > summary { padding: 16px 24px; font: var(--mat-sys-body-medium); }
+.chart > summary strong { font: var(--mat-sys-title-medium); }

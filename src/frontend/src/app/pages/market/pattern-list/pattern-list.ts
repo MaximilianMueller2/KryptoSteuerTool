@@ -29,7 +29,7 @@ export class PatternList {
     return list.map((p) => {
       const record = studyRow(this.study(), this.view().timeframe, p.id, p.up);
       const verdict = record?.verdict ?? 'few';
-      return { p, name: PATTERNS[p.id].name, about: PATTERNS[p.id].about, state: STATES[p.state], reading: patternReading(p), rate: verdict === 'few' ? '' : hitRate(record), verdict, verdictName: VERDICTS[verdict].name, verdictAbout: VERDICTS[verdict].about };
+      return { p, name: PATTERNS[p.id].name, about: PATTERNS[p.id].about, state: STATES[p.state], reading: patternReading(p, this.view().unit), rate: verdict === 'few' ? '' : hitRate(record), verdict, verdictName: VERDICTS[verdict].name, verdictAbout: VERDICTS[verdict].about };
     });
   }
 }

@@ -5,6 +5,7 @@ Die App sucht selbst nach Chartmustern, Kerzenmustern, Trends (HH, HL, LH, LL), 
 
 - **Indikatoren** (`/markt/krypto/indikatoren`, ganz oben): Kerzenchart für 21 Coins. Der **Überblick** zeigt die Lage in einem Wort und bis zu vier mögliche Fortsetzungen, die **Details** alle Funde mit einblendbaren Ebenen.
 - **Prognose** (`/markt/krypto/prognose`, Ansicht „Kaufen & Verkaufen“, Teil „Signale“, „Was zeigt der Kerzenchart?“): alle vier Zeitebenen des gewählten Coins auf einen Blick.
+- **Aktien und Rohstoffe:** dieselbe Auswertung für 7 Aktienmärkte und 7 Rohstoffe, als aufklappbarer Teil unter Indikatoren („Trend“ → „Patterns & Structure“) und Kursprognose („Kursspannen“ → „Chartanalyse“), dazu eingeklappt je Einzelaktie im Aktien-Check.
 - **Die KI in der Prognose** bekommt dieselben Funde samt Trefferquote ([13-ki-analyse.md](13-ki-analyse.md)).
 
 ## Ehrliche Kurzfassung
@@ -13,12 +14,36 @@ Von 175 Kombinationen aus Muster, Richtung und Zeitebene war in der Rückrechnun
 Kurse für Einstieg, Ziel und Stopp zu finden und eine Lage zu beschreiben. Als alleiniger Grund für einen Trade taugen sie nach diesen Daten nicht. Darum steht die Trefferquote neben jedem Fund, und die Kursspannen
 der Prognose werden durch Muster nicht verschoben.
 
+Bei Aktienmärkten, Rohstoffen und Einzelaktien fand sich **gar kein** belegter oder möglicher Vorteil: Von 100 Kombinationen mit mindestens 30 Fällen bestand keine die Prüfung (siehe unten). Trefferquoten von Coins stehen dort nie.
+
 ## Kerzen
 
 Binance Spot (`data-api.binance.vision`, `/api/v3/klines`), Paare gegen USDT, das hier als US-Dollar gilt. Die Seite lädt alle 30 Sekunden nach, solange sie sichtbar ist (Prognose: jede Minute); das Backend fragt je Coin und
 Zeitebene höchstens alle 45 Sekunden. Die laufende Kerze wird gezeigt, aber nicht ausgewertet. Abgefragt werden nur Coin und Zeitebene. Einstellung: `Bitcoin:BinanceUrl`.
 
 Gerechnet wird auf logarithmischer Skala mit `double`, Abstände in durchschnittlichen Schwankungen (ATR über 14 Kerzen). So gelten dieselben Regeln für ruhige und unruhige Coins und alle Zeitebenen.
+
+### Aktien und Rohstoffe: Terminkontrakte bei OKX
+
+Die Fondsdateien enthalten nur Schlusskurse. Eröffnung, Hoch, Tief und Umsatz gibt es frei nur aus Terminkontrakten bei OKX (`/api/v5/market/history-candles`, `Api/Charting/OkxCandles`).
+
+- **Welche Werte:** nur die Kürzel aus `Live` in `AssetCatalog`: S&P 500, Nasdaq 100, Russell 2000, Japan, Taiwan, Südkorea, Brasilien; Gold, Silber, Platin, Palladium, Öl, Erdgas, Kupfer. Einzelaktien nur, wenn OKX den Kontrakt selbst als Aktie kennzeichnet und sein Kurs höchstens 6 % von der Fondsdatei
+  abweicht (`StockContracts`). Alle anderen, etwa der DAX, haben keinen Chart, die Seite nennt den Grund.
+- **Handelszeiten** (`TradingHours`, `AssetFrames`): OKX handelt rund um die Uhr. Nachts und am Wochenende bewegt sich der Kontrakt mit wenig Umsatz und ohne den Markt dahinter, solche Kerzen fallen weg.
+
+| Kerze | Aktien | Rohstoffe |
+|---|---|---|
+| 1 Stunde | ihre Mitte liegt zwischen 9:30 und 16 Uhr New York | alles außer Wochenende und täglicher Pause von 17 bis 18 Uhr New York |
+| 4 Stunden | aus diesen Stunden zusammengesetzt, ab 9 Uhr, nie über Nacht | ebenso, ab 18 Uhr |
+| 1 Tag | nur Handelstage, Tag in UTC wie bei OKX | ebenso |
+| 1 Woche | nur aus Handelstagen, ab Montag | ebenso |
+
+- **Feiertage** werden gerechnet: die US-Börsenfeiertage samt Karfreitag und verkürzten Tagen, bei Rohstoffen nur Neujahr, Karfreitag und Weihnachten. Außerordentliche Schließungen kennt die App nicht.
+- **Kurslücken:** Der Sprung von Freitag auf Montag bleibt zwischen den Kerzen sichtbar, er löst selbst kein Muster aus. Die Achse lässt die Pausen weg.
+- **Aktiensplits** rechnet `StockCloses.Unsplit` auch aus Kerzen heraus.
+- **Einheit:** wie auf der übrigen Seite, Indizes in Punkten, alles andere in Euro. Umgerechnet wird die ganze Reihe mit dem heutigen Wechselkurs, sonst würde der Euro Muster erzeugen. Edelmetalle je Unze, dazu der Preis je Gramm.
+- **Mindestens 150 abgeschlossene Kerzen**, wie bei Coins. Reicht es nicht, steht dort, wie viele es sind. Am 28.12.2026 fehlten Wochenkerzen überall (Gold 90), Tageskerzen bei Taiwan (143), Brasilien (132), S&P 500 und Nasdaq 100 (je 75).
+- **Häufigkeit:** nur bei offener Seite und höchstens alle 45 Sekunden je Kontrakt; danach holt die App nur neue Kerzen. Zwischen zwei Anfragen liegen mindestens 125 ms, nach einer Sperre wartet sie.
 
 ## Regeln (`Application/Charting`)
 
@@ -106,6 +131,33 @@ Bodenzonen auf Tageskerzen sind also am ehesten brauchbar, Top-Zonen kaum besser
 
 Die Regeln der Zonen wurden an denselben Daten einmal nachgebessert (Bestätigung verlangt); ihre Zahlen können dadurch etwas zu gut sein. Die zehn Coins sind heute groß, gescheiterte Coins fehlen.
 
+### Aktienmärkte, Rohstoffe und Einzelaktien (Stand 28.12.2026)
+
+7 Aktienmärkte, 7 Rohstoffe und 58 große US-Aktien, dieselben Regeln und dasselbe Urteil. Jede Zelle nennt Fälle, Ziel erreicht (sonst) und Ergebnis.
+
+| Gruppe | Kerze | Aktienmärkte | Rohstoffe | Einzelaktien |
+|---|---|---|---|---|
+| Chartmuster | 1 Stunde | 203: 33,0 % (31,5 %), −0,12 R | 1.093: 29,6 % (29,0 %), −0,17 R | 1.709: 30,5 % (30,9 %), −0,06 R |
+| Chartmuster | 4 Stunden | 33: 39,4 % (31,7 %), +0,06 R | 273: 34,4 % (28,7 %), +0,14 R | 378: 27,0 % (30,9 %), −0,25 R |
+| Chartmuster | 1 Tag | 7 Fälle | 25: 32,0 % (36,8 %), +0,30 R | 63: 33,3 % (29,6 %), −0,19 R |
+| Bat, AB=CD, Three Drives | 1 Stunde | 43: 69,8 % (64,3 %), −0,04 R | 215: 68,4 % (69,0 %), −0,12 R | 338: 67,5 % (64,9 %), −0,04 R |
+| Bat, AB=CD, Three Drives | 4 Stunden | 13: 46,2 % (62,5 %), −0,47 R | 53: 64,2 % (69,7 %), −0,14 R | 81: 77,8 % (68,1 %), +0,05 R |
+| Bat, AB=CD, Three Drives | 1 Tag | 1 Fall | 3 Fälle | 16: 81,2 % (70,9 %), +0,11 R |
+| Kerzenmuster | 1 Stunde | 196: 43,4 % (47,5 %), −0,24 R | 1.355: 40,9 % (44,7 %), −0,26 R | 1.503: 46,7 % (46,7 %), −0,09 R |
+| Kerzenmuster | 4 Stunden | 33: 54,5 % (47,7 %), +0,01 R | 370: 44,1 % (44,4 %), −0,09 R | 381: 52,2 % (46,3 %), +0,08 R |
+| Kerzenmuster | 1 Tag | 12 Fälle | 60: 50,0 % (38,7 %), +0,08 R | 153: 41,8 % (41,7 %), −0,01 R |
+
+| Zone gehalten (sonst) | Aktienmärkte | Rohstoffe | Einzelaktien |
+|---|---|---|---|
+| Boden, 1 Stunde | 94: 19 % (21 %) | 576: 24 % (24 %) | 1.006: 23 % (26 %) |
+| Top, 1 Stunde | 82: 26 % (31 %) | 497: 27 % (27 %) | 909: 27 % (29 %) |
+| Boden, 4 Stunden | 23: 9 % (12 %) | 131: 18 % (23 %) | 130: 17 % (18 %) |
+| Top, 4 Stunden | 12: 50 % (35 %) | 95: 21 % (29 %) | 98: 32 % (30 %) |
+
+- **Urteil:** Mindestens 30 Fälle hatten 8 Kombinationen bei Aktienmärkten, 41 bei Rohstoffen und 51 bei Einzelaktien. Keine erreichte „Vorteil belegt“ oder „Vorteil möglich“. Alle anderen zeigen „Zu wenige Fälle“.
+- **Boden- und Top-Zonen** hielten nicht besser als der Zufall, oft schlechter. Bei wenigen Zonen (Top, 4 Stunden, Aktienmärkte: 12) sagt die Quote nichts.
+- **Grenzen:** Fast alle Kontrakte gibt es erst seit 2026, die auf S&P 500 und Nasdaq 100 bei OKX erst seit dem 10.09.2026. Das ist eine einzige Marktphase ohne Krise. Die 58 Aktien sind heute groß und wurden im Nachhinein ausgewählt.
+
 ## Was Studien sagen
 
 | Studie | Ergebnis |
@@ -127,15 +179,24 @@ Das passt zur Rückrechnung. Zu Bat, AB=CD und Three Drives fand sich keine bela
 dotnet run -c Release --project tools/ChartStudy
 ```
 
-Lädt die Kerzen, rechnet rund eine halbe Minute und schreibt `src/backend/Application/Charting/study.json`, die in die App eingebettet wird. Nach jeder Änderung an den Regeln und sonst jährlich ausführen, danach die Tabellen oben anpassen.
+Aktien und Rohstoffe rechnet ein eigener Aufruf. Die Datei nennt je Zeile ein geprüftes Kürzel einer US-Aktie; Aktienmärkte und Rohstoffe kommen aus dem Katalog. Er schreibt `study-stocks.json`, `study-commodities.json` und `study-equities.json`.
+
+```bash
+dotnet run -c Release --project tools/ChartStudy -- maerkte kuerzel.txt
+```
+
+Der erste Aufruf lädt die Kerzen, rechnet rund eine halbe Minute und schreibt `src/backend/Application/Charting/study.json`, die in die App eingebettet wird. Nach jeder Änderung an den Regeln und sonst jährlich ausführen, danach die Tabellen oben anpassen.
 
 ## API
 
 | Aufruf | Inhalt |
 |---|---|
+| `GET /api/charts/study/{kind}` | Rückrechnung für `stocks`, `commodities` oder `equities` |
+| `GET /api/charts/asset/{kind}/{id}` | alle Zeitebenen eines Werts, dazu fehlende mit Grund (`gap`, `missing`) |
+| `GET /api/charts/asset/{kind}/{id}/{timeframe}` | Kerzen und Funde einer Zeitebene |
 | `GET /api/charts/coins` | auswählbare Coins (`ChartService.Coins`) |
 | `GET /api/charts/study` | Ergebnis der Rückrechnung |
 | `GET /api/charts/{symbol}` | was auf allen vier Zeitebenen gerade gilt |
 | `GET /api/charts/{symbol}/{timeframe}` | 1.000 Kerzen mit allen Funden; `timeframe`: `1h`, `4h`, `1d`, `1w` |
 
-`404` bei unbekanntem Coin oder unbekannter Zeitebene, `502`, wenn Binance nicht antwortet.
+`404` bei unbekanntem Coin oder unbekannter Zeitebene, `502`, wenn Binance oder OKX nicht antwortet. Ein bekannter Wert ohne Kontrakt ist kein Fehler: Die Antwort nennt den Grund.

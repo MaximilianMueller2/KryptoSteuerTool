@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
+import type { PriceUnit } from '../charts/scales';
 
 export type TimeframeId = '1h' | '4h' | '1d' | '1w';
 export type TrendState = 'Up' | 'Down' | 'Mixed';
@@ -31,11 +32,21 @@ export interface TurnZone { isTop: boolean; from: number; signal: number; to: nu
 export interface ChartView {
   symbol: string; timeframe: TimeframeId; loadedAt: string; candles: CandleColumns; price: number; trend: Trend; swings: SwingPoint[]; levels: PriceLevel[]; patterns: ChartPattern[]; signals: ChartSignal[];
   zones: TurnZone[]; bottom: TurnSign[]; top: TurnSign[];
+  /** `per`: Menge zum Preis, z. B. Unze. `sessions`: nur Handelszeiten, dazwischen liegen Pausen. `running`: Die letzte Kerze läuft noch und ist nicht ausgewertet. */
+  unit: PriceUnit; per: string | null; sessions: boolean; running: boolean;
 }
 export interface ChartSummary {
   timeframe: TimeframeId; price: number; trend: Trend; bottom: TurnSign[]; top: TurnSign[]; bottomZone: TurnZone | null; topZone: TurnZone | null; patterns: ChartPattern[]; signals: ChartSignal[];
   support: number | null; resistance: number | null;
 }
+
+/** Klassen mit eigener Rückrechnung; `equities` sind einzelne Aktien. */
+export type ChartKind = 'coins' | 'stocks' | 'commodities' | 'equities';
+export type ChartGap = 'NoContract' | 'TooFew' | 'Mismatch';
+/** Ohne `view` nennt `gap` den Grund; `candles` von `needed` Kerzen gibt es schon. */
+export interface AssetChart { view: ChartView | null; gap: ChartGap | null; candles: number; needed: number }
+export interface MissingFrame { timeframe: TimeframeId; candles: number; needed: number }
+export interface AssetCharts { frames: ChartSummary[]; missing: MissingFrame[]; gap: ChartGap | null; unit: PriceUnit }
 
 export type Verdict = 'few' | 'chance' | 'hint' | 'better' | 'worse';
 /** `usual`: Anteil bei beliebigen Einstiegen; `average` und `retest`: Ergebnis nach Gebühren je eingesetztem Risiko. */
@@ -51,16 +62,18 @@ export class ChartApi {
     return this.http.get<ChartCoin[]>('/api/charts/coins');
   }
 
-  study(): Observable<ChartStudy> {
-    return this.http.get<ChartStudy>('/api/charts/study');
+  study(kind: ChartKind = 'coins'): Observable<ChartStudy> {
+    return this.http.get<ChartStudy>(kind === 'coins' ? '/api/charts/study' : `/api/charts/study/${kind}`);
   }
 
   /** Was auf allen Zeitebenen gerade gilt. */
-  summary(symbol: string): Observable<ChartSummary[]> {
-    return this.http.get<ChartSummary[]>(`/api/charts/${symbol}`);
+  summary(kind: ChartKind, id: string): Observable<AssetCharts> {
+    if (kind !== 'coins') return this.http.get<AssetCharts>(`/api/charts/asset/${kind}/${id}`);
+    return this.http.get<ChartSummary[]>(`/api/charts/${id}`).pipe(map((frames) => ({ frames, missing: [], gap: null, unit: 'usd' })));
   }
 
-  view(symbol: string, timeframe: TimeframeId): Observable<ChartView> {
-    return this.http.get<ChartView>(`/api/charts/${symbol}/${timeframe}`);
+  view(kind: ChartKind, id: string, timeframe: TimeframeId): Observable<AssetChart> {
+    if (kind !== 'coins') return this.http.get<AssetChart>(`/api/charts/asset/${kind}/${id}/${timeframe}`);
+    return this.http.get<ChartView>(`/api/charts/${id}/${timeframe}`).pipe(map((view) => ({ view, gap: null, candles: view.candles.close.length, needed: 0 })));
   }
 }

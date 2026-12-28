@@ -18,6 +18,7 @@ import { ViewPart } from '../../../core/navigation/view-part/view-part';
 import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
 import { ASSETS_MS } from '../../market/asset-page/asset-page';
 import { BuyZones } from '../../market/buy-zones/buy-zones';
+import { ChartOutlook } from '../../market/chart-outlook/chart-outlook';
 import { GlanceTiles } from '../../market/glance-tiles/glance-tiles';
 import { PriceRanges } from '../../market/price-ranges/price-ranges';
 import { ounceNote, priceText, signedPercent } from '../../market/worlds';
@@ -41,7 +42,7 @@ const REFRESH_MS = 60_000;
 /** Kursprognose eines Aktienmarkts oder Rohstoffs: Spannen, Kaufzonen und wie gut dieselbe Rechnung früher traf. */
 @Component({
   selector: 'ks-outlook-page',
-  imports: [BuyZones, GlanceTiles, LiveBadge, MatButtonModule, MatIconModule, NextPage, OutlookChart, OutlookCompare, OutlookFactors, OutlookMoves, OutlookRecord, PriceRanges, RouterLink, ValuePick, ViewPart, ViewTabs],
+  imports: [BuyZones, ChartOutlook, GlanceTiles, LiveBadge, MatButtonModule, MatIconModule, NextPage, OutlookChart, OutlookCompare, OutlookFactors, OutlookMoves, OutlookRecord, PriceRanges, RouterLink, ValuePick, ViewPart, ViewTabs],
   templateUrl: './outlook-page.html',
   styleUrl: './outlook-page.scss',
 })
@@ -72,6 +73,7 @@ export class OutlookPage {
     { id: 'ueberblick', label: 'Überblick' },
     ...grouped('Kursspannen', [
       { id: 'spannen', label: 'Wo könnte der Kurs wann stehen?' },
+      { id: 'chart', label: 'Chartanalyse', question: 'Wo liegen Support und Resistance, und welche Muster laufen gerade?' },
       { id: 'gruende', label: 'Einflüsse', question: 'Was steckt in der Rechnung, und was half früher nicht?' },
       { id: 'bilanz', label: 'Track Record', question: 'Wie oft stimmte das früher?' },
     ]),

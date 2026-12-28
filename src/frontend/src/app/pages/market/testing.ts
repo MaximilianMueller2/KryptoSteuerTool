@@ -1,5 +1,5 @@
 import { AiAnalysis } from '../../core/api/ai-api';
-import { ChartPattern, ChartStudy, ChartSummary, ChartView, StudyRow, TurnZone } from '../../core/api/chart-api';
+import { AssetChart, AssetCharts, ChartPattern, ChartStudy, ChartSummary, ChartView, StudyRow, TurnZone } from '../../core/api/chart-api';
 import { AiBlend, ClearSignal, ForecastView, GrindView, ModelId, OutlookModel, PriceBox, ScenarioStep, ScenarioView } from '../../core/api/forecast-api';
 import { AssetStory, MarketAsset, MarketDriver, MarketSignal, MarketView, MarketWorld } from '../../core/api/market-api';
 
@@ -197,9 +197,12 @@ export const chartView = (change: Partial<ChartView> = {}): ChartView => {
     candles: { time: close.map((_, i) => 1_790_000_000 + i * 14_400), open, high: close.map((c, i) => Math.max(c, open[i]) + 1), low: close.map((c, i) => Math.min(c, open[i]) - 1), close, volume: close.map(() => 5) },
     swings: [{ index: 5, price: 111, isTop: true, label: null }, { index: 12, price: 99, isTop: false, label: 'HL' }, { index: 23, price: 112, isTop: true, label: 'HH' }],
     levels: [{ price: 101, touches: 4, isSupport: true }], patterns: [patternOf({ id: 'RisingWedge', up: false, state: 'Target', start: 2, known: 8, entry: 9, exit: 12 }), patternOf()],
-    signals: [{ id: 'Hammer', up: true, first: 27, at: 27 }], zones: [zoneOf()], bottom: ['Stretched', 'Volume', 'Rejection', 'Stalled'], top: ['Momentum'], ...change,
+    signals: [{ id: 'Hammer', up: true, first: 27, at: 27 }], zones: [zoneOf()], bottom: ['Stretched', 'Volume', 'Rejection', 'Stalled'], top: ['Momentum'], unit: 'usd', per: null, sessions: false, running: true, ...change,
   };
 };
+/** Gold in Euro je Unze, nur Handelszeiten, die Börse hat zu. */
+export const goldChart = (change: Partial<ChartView> = {}): AssetChart => ({ view: chartView({ symbol: 'gold', unit: 'eur', per: 'Unze', sessions: true, running: false, ...change }), gap: null, candles: 30, needed: 150 });
+export const assetCharts = (change: Partial<AssetCharts> = {}): AssetCharts => ({ frames: [summaryOf()], missing: [{ timeframe: '1w', candles: 38, needed: 150 }], gap: null, unit: 'eur', ...change });
 export const summaryOf = (change: Partial<ChartSummary> = {}): ChartSummary => ({
   timeframe: '4h', price: 110, trend: { state: 'Up', since: 12, breakAt: 100, broken: false }, bottom: ['Stretched'], top: [], bottomZone: null, topZone: null, patterns: [], signals: [], support: 101, resistance: null, ...change,
 });

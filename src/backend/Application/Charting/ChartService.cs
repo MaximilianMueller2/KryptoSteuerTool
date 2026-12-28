@@ -21,6 +21,14 @@ public sealed record ChartView(
     IReadOnlyList<ChartSignal> Signals, IReadOnlyList<ZoneView> Zones, IReadOnlyList<TurnSign> Bottom, IReadOnlyList<TurnSign> Top)
 {
     public double Price => Candles.Close[^1];
+    /// <summary><c>usd</c>, <c>eur</c> oder <c>points</c>.</summary>
+    public string Unit { get; init; } = "usd";
+    /// <summary>Menge, für die der Preis gilt, z. B. Unze.</summary>
+    public string? Per { get; init; }
+    /// <summary>Zwischen den Kerzen liegen Pausen, weil nur Handelszeiten zählen.</summary>
+    public bool Sessions { get; init; }
+    /// <summary>Die letzte Kerze läuft noch und ist nicht ausgewertet.</summary>
+    public bool Running { get; init; } = true;
 }
 
 /// <summary>Kurzfassung einer Zeitebene für die Prognose: nur, was gerade gilt.</summary>
@@ -32,7 +40,7 @@ public sealed record ChartSummary(
 /// <summary>Zuletzt geladene Kerzen samt Auswertung, damit nicht jeder Aufruf die Börse fragt.</summary>
 public sealed class ChartCache
 {
-    internal ConcurrentDictionary<(string Symbol, string Timeframe), ChartView> Views { get; } = new();
+    internal ConcurrentDictionary<(ChartKind Kind, string Id, string Timeframe), ChartView> Views { get; } = new();
 }
 
 /// <summary>Chartanalyse je Coin und Zeitebene. Reine Anzeige, keine Empfehlung; geht nie in die Steuer ein.</summary>
@@ -54,7 +62,7 @@ public sealed class ChartService(ICandleSource source, ChartCache cache, TimePro
     {
         if (Coins.FirstOrDefault(c => c.Symbol.Equals(symbol, StringComparison.OrdinalIgnoreCase)) is not { } coin || Timeframe.Of(timeframe) is not { } frame) return null;
         var now = clock.GetUtcNow();
-        var key = (coin.Symbol, frame.Id);
+        var key = (ChartKind.Coins, coin.Symbol, frame.Id);
         var known = cache.Views.GetValueOrDefault(key);
         if (known is not null && now - known.LoadedAt < MaxAge) return known;
         try
@@ -75,10 +83,13 @@ public sealed class ChartService(ICandleSource source, ChartCache cache, TimePro
         return [.. views.OfType<ChartView>().Select(Summarize)];
     }
 
+    /// <summary>Muster gelten erst mit dem Schluss einer Kerze, deshalb bleibt die laufende außen vor.</summary>
+    internal static IReadOnlyList<Candle> Closed(Timeframe timeframe, IReadOnlyList<Candle> candles, DateTimeOffset now) =>
+        candles.Count > 0 && candles[^1].At + timeframe.Length > now ? [.. candles.Take(candles.Count - 1)] : candles;
+
     internal static ChartView? View(string symbol, Timeframe timeframe, IReadOnlyList<Candle> candles, DateTimeOffset now)
     {
-        // Muster gelten erst mit dem Schluss einer Kerze, deshalb bleibt die laufende außen vor.
-        var closed = candles.Count > 0 && candles[^1].At + timeframe.Length > now ? candles.Take(candles.Count - 1).ToArray() : candles;
+        var closed = Closed(timeframe, candles, now);
         if (ChartAnalysis.Analyze(closed) is not { } f) return null;
         double[] Column(Func<Candle, double> of) => [.. candles.Select(of)];
         var last = closed.Count - 1;
@@ -91,7 +102,7 @@ public sealed class ChartService(ICandleSource source, ChartCache cache, TimePro
             [.. f.Patterns.Select(p => new PatternView(p.Id, p.Up, p.Start, p.Known, p.Entry, Usd(p.Trigger), Usd(p.Stop), Usd(p.Target), p.State, p.Exit, [.. p.Outline.Select(line => line.Select(o => o with { Price = Usd(o.Price) }).ToArray())]))],
             f.Signals,
             [.. f.Zones.Select(z => new ZoneView(z.IsTop, Math.Max(0, z.Signal - 3), z.Signal, Math.Min(last, z.Last), Usd(z.Low), Usd(z.High), z.Score, z.Confirmed, z.Broken))],
-            f.Bottom.Signs, f.Top.Signs);
+            f.Bottom.Signs, f.Top.Signs) { Running = closed.Count < candles.Count };
     }
 
     internal static ChartSummary Summarize(ChartView v)

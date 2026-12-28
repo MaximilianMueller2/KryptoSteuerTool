@@ -61,6 +61,10 @@ Rückwärts gerechnet: Wie stark müsste der freie Geldzufluss zehn Jahre lang w
 - OKX kennzeichnet Kontrakte auf Aktien selbst (`instCategory` 3). Genommen wird nur ein Kürzel einer US-Börse, dessen Kurs höchstens 6 % von der Fondsdatei abweicht. So wird nie geraten, was ein Kürzel meint. Die meisten Reihen beginnen 2026.
 - Für alle übrigen Aktien hält die App ab jetzt jeden Tag die Kurse der Weltindex-Datei fest. Nach rund drei Monaten reicht das für eine Skala.
 
+## Kerzenchart
+
+Eingeklappt unter den Kursen, geladen erst beim Aufklappen. Regeln, Handelszeiten und Rückrechnung stehen in [14-chartanalyse.md](14-chartanalyse.md). Ohne geprüften Kontrakt nennt die Seite den Grund.
+
 ## Speicherung
 
 Tabelle `EquityDocuments` (`Key`, `AtUtc`, `Json`): Firmenliste, ausgewertete Zahlen je Unternehmen (nicht die Rohdatei mit mehreren Megabyte), Kerzen je Kürzel und eine Zeile je Tag mit allen Schlusskursen. Alles lässt sich löschen und lädt neu, bis auf die aufgezeichneten Tageskurse.

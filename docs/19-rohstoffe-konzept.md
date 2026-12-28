@@ -101,7 +101,7 @@ Lager und Terminkurve sind laut derselben Forschung die Größen, die am ehesten
 
 - **Marktlage:** Barometer für alle, darunter vier Kacheln für die Gruppen mit ihren Rohstoffen, Farbe nach Entwicklung. Je Rohstoff: Preis in Euro und in der üblichen Einheit (Unze, Fass, Tonne), Trend, realer Preis als Skala, die drei wichtigsten Treiber und der nächste Termin.
 - **Steckbrief:** wofür der Rohstoff gebraucht wird, wer ihn fördert, was den Preis bewegt, wie man ihn halten kann und was das kostet. Mit Stand und Quellen, jährlich zu prüfen, wie beim Coin-Check.
-- **Indikatoren:** Trend, Valuation (Real Price, Gold/Silver Ratio), Seasonality, Sentiment (COT, GVZ, OVX), Macro (Real Yield, Dollar, Inventories), Muster.
+- **Indikatoren:** Trend, Valuation (Real Price, Gold/Silver Ratio), Seasonality, Sentiment (COT, GVZ, OVX), Macro (Real Yield, Dollar, Inventories), Muster (umgesetzt für sieben Rohstoffe mit Kontrakt bei OKX, siehe [14-chartanalyse.md](14-chartanalyse.md)).
 - **Kursprognose:** wie bei Coins, ohne Zyklus. Bei Energie, Industriemetallen und Landwirtschaft steht immer dabei: „Das ist der Preis des Rohstoffs. Ein Fonds darauf kann deutlich schlechter laufen.“
 - **Vermögen:** Gold- und Rohstoffprodukte im eigenen Bestand bekommen einen Verweis auf den passenden Rohstoff.
 

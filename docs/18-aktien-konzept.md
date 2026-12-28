@@ -237,7 +237,7 @@ Für Aktienmärkte umgesetzt, teils anders als hier geplant: siehe [21](21-kursp
 - **Einflüsse:** nur Kandidaten, die die Regel aus Abschnitt 3 bestehen. Bewertung verschiebt erst ab fünf Jahren.
 - **Einzelaktien:** Ohne lange Kursreihe gibt es keine Prognose, sondern die Spanne vergleichbarer Aktien und ein klares „nicht berechenbar“.
 - **Bilanz:** Trefferquote je Zeitraum neben der einfachen Annahme „wie im langjährigen Schnitt“. Ist die App nicht besser, steht das dort.
-- **Chartanalyse:** für Indizes erst nach einem eigenen Lauf von `tools/ChartStudy`; die Fondsdatei hat nur Schlusskurse, keine Kerzen.
+- **Chartanalyse:** für Indizes erst nach einem eigenen Lauf von `tools/ChartStudy`; die Fondsdatei hat nur Schlusskurse, keine Kerzen. Umgesetzt mit Terminkontrakten bei OKX, siehe [14-chartanalyse.md](14-chartanalyse.md).
 
 ## 9. KI
 
