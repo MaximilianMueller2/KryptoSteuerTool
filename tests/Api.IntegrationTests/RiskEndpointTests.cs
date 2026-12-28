@@ -131,6 +131,8 @@ public sealed class RiskEndpointTests : IAsyncLifetime
         app.GetProperty("signs").GetArrayLength().Should().Be(4);
         app.GetProperty("steps").GetArrayLength().Should().Be(5);
         app.GetProperty("crashes").GetArrayLength().Should().BeGreaterThan(4);
+        app.GetProperty("warning").ValueKind.Should().Be(JsonValueKind.Null, "nur wenige Bereiche haben hier Daten");
+        app.GetProperty("stress").GetArrayLength().Should().Be(app.GetProperty("crashes").GetArrayLength() + 1);
         app.GetProperty("missing").EnumerateArray().Select(m => m.GetString()).Should().Contain("Sahm Rule");
     }
 
@@ -152,7 +154,7 @@ public sealed class RiskEndpointTests : IAsyncLifetime
         var review = ai.GetProperty("reviews")[0];
         review.GetProperty("chance").GetDouble().Should().Be(0.4);
         review.GetProperty("crashed").ValueKind.Should().Be(JsonValueKind.Null);
-        review.GetProperty("report").GetProperty("scenarios").GetArrayLength().Should().Be(13);
+        review.GetProperty("report").GetProperty("scenarios").GetArrayLength().Should().Be(15);
         review.GetProperty("report").GetProperty("scenarios")[0].GetProperty("url").GetString().Should().Be("https://a.example/1");
         view.GetProperty("chance").GetDouble().Should().BeGreaterThan(view.GetProperty("app").GetProperty("chance").GetDouble()).And.BeLessThan(0.4);
         // Gesendet wird genau, was die App vorher zeigt.

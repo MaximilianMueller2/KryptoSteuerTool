@@ -55,4 +55,21 @@ public sealed class RiskSourceTests
     public void Die_Notenbank_liefert_den_Aufschlag_je_Monat() =>
         ExcessBondPremium.Parse("date,gz_spread,ebp,est_prob\n1973-01-01,1.13,-0.0464567,0.18\n1973-02-01,1.07,,0.17\n1973-03-01,1.07,0.25,0.17\n")
             .Should().Equal(new SeriesPoint(new(1973, 1, 1), -0.0465m), new SeriesPoint(new(1973, 3, 1), 0.25m));
+
+    [Fact]
+    public void Die_EZB_liefert_den_Stressindex_je_Tag()
+    {
+        const string key = "CISS.D.US.Z0Z.4F.EC.SS_CIN.IDX", head = "KEY,FREQ,REF_AREA,CURRENCY,PROVIDER_FM,INSTRUMENT_FM,PROVIDER_FM_ID,DATA_TYPE_FM,TIME_PERIOD,OBS_VALUE\r\n";
+        EcbStress.Parse($"{head}{key},D,US,Z0Z,4F,EC,SS_CIN,IDX,2026-12-24,0.0211\r\n{key},D,US,Z0Z,4F,EC,SS_CIN,IDX,2026-12-25,0.020712345678\r\n{key},D,US,Z0Z,4F,EC,SS_CIN,IDX,2026-12-26,NaN\r\n", key)
+            .Should().Equal(new SeriesPoint(new(2026, 12, 24), 0.0211m), new SeriesPoint(new(2026, 12, 25), 0.020712m));
+        FluentActions.Invoking(() => EcbStress.Parse("<html>Service Unavailable</html>", key)).Should().Throw<FormatException>();
+    }
+
+    [Fact]
+    public void Das_Finanzministerium_liefert_die_Nachfrage_je_Auktion()
+    {
+        TreasuryAuctions.Parse("""{"data":[{"auction_date":"1979-10-31","bid_to_cover_ratio":"null"},{"auction_date":"2026-11-10","bid_to_cover_ratio":"2.430000"},{"auction_date":"2027-02-10","bid_to_cover_ratio":"null"}]}""")
+            .Should().Equal(new SeriesPoint(new(2026, 11, 10), 2.43m));
+        FluentActions.Invoking(() => TreasuryAuctions.Parse("""{"error":"x"}""")).Should().Throw<FormatException>();
+    }
 }

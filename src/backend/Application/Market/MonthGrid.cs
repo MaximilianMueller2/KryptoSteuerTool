@@ -18,11 +18,16 @@ internal class MonthGrid(IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>
 
     /// <summary>Letzter Wert je Monat; Lücken gelten bis zu <paramref name="keep"/> Monate mit dem Wert davor.</summary>
     /// <param name="lag">So viele Monate nach dem Berichtsmonat wird er veröffentlicht.</param>
-    public double?[] Of(string id, int lag = 0, int keep = Stale)
-    {
-        var values = Group(series, id, g => g.Last());
-        return Each(t => Enumerable.Range(0, keep + 1).Select(back => values.TryGetValue(t - lag - back, out var v) ? v : (double?)null).FirstOrDefault(v => v is not null));
-    }
+    public double?[] Of(string id, int lag = 0, int keep = Stale) => Of(Points(id), lag, keep);
+
+    /// <summary>Letzter Wert je Berichtsmonat, ohne Lücken zu füllen.</summary>
+    public SortedDictionary<int, double> Points(string id) => Group(series, id, g => g.Last());
+
+    /// <summary>Alle Tageswerte, ältester zuerst.</summary>
+    public IReadOnlyList<SeriesPoint> Daily(string id) => [.. series.GetValueOrDefault(id, []).OrderBy(p => p.Day)];
+
+    public double?[] Of(SortedDictionary<int, double> values, int lag = 0, int keep = Stale) =>
+        Each(t => Enumerable.Range(0, keep + 1).Select(back => values.TryGetValue(t - lag - back, out var v) ? v : (double?)null).FirstOrDefault(v => v is not null));
 
     public double?[] Mean(string id) => Fill(Group(series, id, g => g.Average()));
 

@@ -23,3 +23,7 @@ pre { white-space: pre-wrap; max-height: 320px; overflow: auto; font: var(--mat-
   .bar { grid-column: 2 / 4; grid-row: 2; }
 }
 .setup { margin-top: 16px; }
+.bad { color: var(--ks-low); }
+.gauges { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px 24px; }
+.gauges li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; }
+@media (max-width: 700px) { .gauges { grid-template-columns: minmax(0, 1fr); } }
