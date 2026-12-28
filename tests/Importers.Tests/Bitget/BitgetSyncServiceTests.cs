@@ -284,10 +284,29 @@ public class BitgetSyncServiceTests
         _client.Route("/api/v2/spot/account/assets",
             "[{\"coin\":\"BTC\",\"available\":\"0.00999\",\"frozen\":\"0\",\"locked\":\"0\"},{\"coin\":\"USDT\",\"available\":\"100\",\"frozen\":\"0\",\"locked\":\"0\"}]");
 
-        var totals = await BitgetBalances.FetchTotalsAsync(_client, BitgetAccountType.Classic, CancellationToken.None);
+        var totals = (await BitgetBalances.FetchAsync(_client, BitgetAccountType.Classic, CancellationToken.None)).Balances;
 
         totals["USDT"].Should().Be(400m, "Spot 100 + Futures 100 + Earn 100 + Funding 100");
         totals["BTC"].Should().Be(0.00999m);
+    }
+
+    [Fact]
+    public async Task Sicherheiten_offener_Futures_gehoeren_zum_Guthaben_ihr_Gewinn_oder_Verlust_steht_getrennt()
+    {
+        _client.Route("/api/v2/mix/account/accounts", q => q["productType"] switch
+        {
+            "USDT-FUTURES" => "[{\"marginCoin\":\"USDT\",\"available\":\"500\",\"locked\":\"0\",\"isolatedMargin\":\"800\",\"accountEquity\":\"1180\",\"unrealizedPL\":\"-120\"}]",
+            // Ohne Gesamtwert zählen die einzelnen Teile; ein leeres Feld ist keine Null.
+            "USDC-FUTURES" => "[{\"marginCoin\":\"USDC\",\"available\":\"60\",\"locked\":\"10\",\"isolatedMargin\":\"30\",\"unrealizedPL\":\"\",\"isolatedUnrealizedPL\":\"5\"}]",
+            _ => "[]",
+        });
+        await _service.SaveCredentialsAsync(_importStore.AccountId, Key, CancellationToken.None);
+
+        var standing = await ((IExchangeConnector)_service).GetStandingAsync(_importStore.AccountId, CancellationToken.None);
+
+        standing.Balances["USDT"].Should().Be(400m + 1_300m, "Spot und das ganze Futures-Guthaben");
+        standing.Balances["USDC"].Should().Be(100m);
+        standing.OpenResults.Should().BeEquivalentTo(new Dictionary<string, decimal> { ["USDT"] = -120m, ["USDC"] = 5m });
     }
 
     // ---- Abgleich-Logik ----------------------------------------------------------------------------------

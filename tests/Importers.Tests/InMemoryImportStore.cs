@@ -44,6 +44,9 @@ internal sealed class InMemoryImportStore : IImportStore
             candidates.Select(c => IdempotencyKey.FromHash(source, c.ExternalId, c.ContentHash)).Where(stored.Contains).ToHashSet());
     }
 
+    public Task<IReadOnlySet<string>> FindExistingIdsAsync(string source, IReadOnlyCollection<string> externalIds, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlySet<string>>(RawRecords.Where(r => r.Source == source && r.ExternalId is not null && externalIds.Contains(r.ExternalId)).Select(r => r.ExternalId!).ToHashSet());
+
     public Task<IReadOnlyList<(DateTimeOffset TimestampUtc, string Fingerprint)>> FindOtherSourceFingerprintsAsync(
         Guid accountId, string excludeSource, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<(DateTimeOffset, string)>>(Transactions

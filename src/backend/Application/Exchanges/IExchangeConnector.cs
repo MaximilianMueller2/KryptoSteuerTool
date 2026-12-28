@@ -20,6 +20,10 @@ public interface IExchangeConnector
     /// <summary>Aktueller Kontostand je Coin direkt von der Börse (nur gelesen, nicht gespeichert).</summary>
     Task<IReadOnlyDictionary<string, decimal>> GetBalancesAsync(Guid accountId, CancellationToken cancellationToken);
 
+    /// <summary>Kontostand samt Gewinn oder Verlust noch offener Futures, den die Börse erst beim Schließen bucht.</summary>
+    async Task<ExchangeStanding> GetStandingAsync(Guid accountId, CancellationToken cancellationToken) =>
+        new(await GetBalancesAsync(accountId, cancellationToken), new Dictionary<string, decimal>());
+
     /// <summary>So oft darf die App von selbst abrufen; Banken erlauben nur wenige Abrufe am Tag.</summary>
     TimeSpan RefreshEvery => TimeSpan.FromMinutes(15);
 
@@ -29,6 +33,10 @@ public interface IExchangeConnector
     /// <summary>Von wann der Kontostand ist, wenn er vom letzten Abruf stammt; <c>null</c>, wenn die Börse ihn bei jeder Nachfrage frisch nennt.</summary>
     Task<DateTimeOffset?> BalancesStoredAtAsync(Guid accountId, CancellationToken cancellationToken) => Task.FromResult<DateTimeOffset?>(null);
 }
+
+/// <param name="Balances">Gebuchtes Guthaben je Coin, einschließlich der Sicherheiten offener Futures. Ändert sich nur mit einer Buchung.</param>
+/// <param name="OpenResults">Gewinn oder Verlust offener Futures je Coin; ändert sich mit jedem Kurs.</param>
+public sealed record ExchangeStanding(IReadOnlyDictionary<string, decimal> Balances, IReadOnlyDictionary<string, decimal> OpenResults);
 
 public sealed record ExchangeSyncResult(
     ImportReport Import,

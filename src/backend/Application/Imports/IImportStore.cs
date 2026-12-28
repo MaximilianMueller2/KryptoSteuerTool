@@ -22,6 +22,9 @@ public interface IImportStore
     Task<IReadOnlySet<string>> FindExistingDedupKeysAsync(
         string source, IReadOnlyCollection<RawRecord> candidates, CancellationToken cancellationToken);
 
+    /// <summary>Welche dieser Nummern bei der Quelle schon gespeichert sind.</summary>
+    Task<IReadOnlySet<string>> FindExistingIdsAsync(string source, IReadOnlyCollection<string> externalIds, CancellationToken cancellationToken);
+
     /// <summary>
     /// Bereits gespeicherte Buchungen des Kontos aus <b>anderen</b> Quellen im Zeitraum, als (Zeitstempel, Fingerabdruck),
     /// um dieselbe Buchung aus zwei Quellen (z. B. CSV und API) nicht doppelt zu zählen.

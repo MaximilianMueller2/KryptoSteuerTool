@@ -57,6 +57,21 @@ public class WealthBuilderTests
     }
 
     [Fact]
+    public void Verlust_offener_Futures_mindert_das_Vermoegen_und_fehlt_ohne_Kurs()
+    {
+        var input = Input(live: new() { ["BTC"] = 1m }) with
+        {
+            OpenResults = new Dictionary<Guid, IReadOnlyDictionary<string, decimal>> { [_exchange.Id] = new Dictionary<string, decimal> { ["BTC"] = -0.1m, ["ZZZ"] = 5m } },
+        };
+
+        var group = WealthBuilder.Build(input).Groups.Should().ContainSingle().Subject;
+
+        group.ValueEur.Should().Be(45_000m);
+        group.Positions.Where(p => p.Basis == WealthBasis.OpenFutures).Select(p => p.ValueEur).Should().BeEquivalentTo(new decimal?[] { -5_000m, null });
+        group.WithoutValue.Should().Equal("Offene Futures");
+    }
+
+    [Fact]
     public void Passt_die_Menge_nicht_zu_den_Buchungen_bleibt_der_Kaufpreis_offen() =>
         Only(Input([Lot(_exchange, Btc, 0.5m, 20_000m)], live: new() { ["BTC"] = 0.8m }), WealthClass.Crypto).CostEur.Should().BeNull();
 

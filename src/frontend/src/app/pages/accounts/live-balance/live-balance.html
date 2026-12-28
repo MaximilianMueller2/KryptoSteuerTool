@@ -9,6 +9,9 @@
     } @else {
       <p class="total" i18n="@@balance.noValue">Wert unbekannt</p>
     }
+    @for (o of b.openResults ?? []; track o.asset) {
+      <p class="small" data-testid="balance-open"><ng-container i18n="@@balance.open">Offene Futures, noch nicht gebucht:</ng-container>&ngsp;<strong>{{ (o.eurValue ?? o.amount) | number: '1.2-2' }} {{ o.eurValue === null ? o.asset : '€' }}</strong></p>
+    }
     @if (b.withoutPrice.length > 0) {
       <p class="muted small" data-testid="balance-unpriced"><ng-container i18n="@@balance.unpriced">Ohne Kurs, nicht im Betrag enthalten:</ng-container>&ngsp;{{ b.withoutPrice.join(', ') }}</p>
     }
@@ -28,7 +31,7 @@
           </tbody>
         </table>
         <p class="muted small note"><ng-container i18n="@@balance.note">Richtwert zum aktuellen Kurs großer Börsen.</ng-container>
-          @if (futures()) { &ngsp;<ng-container i18n="@@balance.futures">Gewinne und Verluste offener Futures-Positionen sind nicht enthalten.</ng-container> }</p>
+          @if (futures() && !b.openResults?.length) { &ngsp;<ng-container i18n="@@balance.futures">Gewinne und Verluste offener Futures-Positionen sind nicht enthalten.</ng-container> }</p>
       </details>
     }
   </div>

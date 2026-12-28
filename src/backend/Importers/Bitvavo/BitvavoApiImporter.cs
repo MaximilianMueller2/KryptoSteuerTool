@@ -22,7 +22,7 @@ public sealed class BitvavoApiImporter : IImporter
 
     public string Source => SourceName;
     public bool IsApi => true;
-    public IReadOnlyList<string> SameIdsAs => [BitvavoCsvImporter.SourceName];
+    public IReadOnlyList<SourceId> TwinsOf(string externalId) => [new(BitvavoCsvImporter.SourceName, externalId)];
     public AccountPreset Preset { get; } = new("Bitvavo", "Bitvavo", AccountType.Exchange, "NL");
 
     public static string BuildBundle(DateTimeOffset from, DateTimeOffset to, IEnumerable<JsonElement> items) => new JsonObject

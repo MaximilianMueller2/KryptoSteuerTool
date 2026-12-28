@@ -23,6 +23,10 @@ public sealed record WealthHistoryInput(IReadOnlyList<Transaction> Transactions,
     public IReadOnlyList<WealthSnapshot> Snapshots { get; init; } = [];
     /// <summary>Weitere bekannte Kurse je Asset: aus der Steuer oder von Hand eingetragen.</summary>
     public IReadOnlyDictionary<Guid, IReadOnlyList<Quote>> Quotes { get; init; } = new Dictionary<Guid, IReadOnlyList<Quote>>();
+    /// <summary>Festgehaltener Gewinn oder Verlust offener Futures je Tag.</summary>
+    public IReadOnlyList<SeriesPoint> OpenFutures { get; init; } = [];
+    /// <summary>Heute war er abrufbar; sonst fehlt er im heutigen Wert und das ist weder Gewinn noch Verlust.</summary>
+    public bool OpenFuturesKnown { get; init; } = true;
     /// <summary>Festgehaltene Summe der eigenen Einträge in Bereichen, die auch Buchungen haben.</summary>
     public IReadOnlyDictionary<WealthClass, IReadOnlyList<SeriesPoint>> Manual { get; init; } = new Dictionary<WealthClass, IReadOnlyList<SeriesPoint>>();
 }
@@ -157,7 +161,7 @@ public sealed class WealthHistoryBuilder
         var unknown = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
         foreach (var p in _in.Now)
         {
-            if (p.Basis == WealthBasis.Manual || p.AccountId is not { } account || p.Quantity is not { } quantity || p.Class is not (WealthClass.Crypto or WealthClass.Securities)) continue;
+            if (p.Basis is WealthBasis.Manual or WealthBasis.OpenFutures || p.AccountId is not { } account || p.Quantity is not { } quantity || p.Class is not (WealthClass.Crypto or WealthClass.Securities)) continue;
             // Coins, die nur die Börse kennt, haben noch kein Asset.
             var symbol = p.Symbol ?? p.Name;
             var id = p.AssetId ?? (unknown.TryGetValue(symbol, out var u) ? u : unknown[symbol] = Guid.NewGuid());
@@ -214,9 +218,11 @@ public sealed class WealthHistoryBuilder
         var values = new decimal?[_days];
         var gain = new decimal[_days];
         var paid = 0m;
+        var (open, entered) = c == WealthClass.Crypto ? OpenFutures() : (new decimal[_days], new decimal[_days]);
         for (var day = 0; day < _days; day++)
         {
-            var value = 0m;
+            var value = open[day];
+            paid += entered[day];
             foreach (var (id, h) in held)
             {
                 var price = prices[id][day];
@@ -236,6 +242,26 @@ public sealed class WealthHistoryBuilder
         }
 
         return new WealthClassHistory(c, values, gain);
+    }
+
+    /// <summary>Stand offener Futures je Tag. Was bei der ersten Aufzeichnung schon da war, entstand an unbekannten Tagen und zählt nicht als Gewinn dieses Tages.</summary>
+    private (decimal[] Open, decimal[] Entered) OpenFutures()
+    {
+        var (open, entered) = (new decimal[_days], new decimal[_days]);
+        var recorded = _in.OpenFutures.Where(p => p.Day >= _start && p.Day < _in.Today).ToDictionary(p => Index(p.Day), p => p.Value);
+        var known = false;
+        for (var day = 0; day < _days; day++)
+        {
+            var before = day > 0 ? open[day - 1] : 0m;
+            var today = day == _days - 1;
+            decimal? now = !today ? recorded.TryGetValue(day, out var r) ? r : null
+                : _in.OpenFuturesKnown ? _in.Now.Where(p => p.Basis == WealthBasis.OpenFutures).Sum(p => p.ValueEur ?? 0m) : null;
+            open[day] = now ?? (today ? 0m : before);
+            if (!known && now is not null || today && now is null) entered[day] = open[day] - before;
+            known |= now is not null;
+        }
+
+        return (open, entered);
     }
 
     /// <summary>Geld, das eine Buchung in den Bereich bringt (positiv) oder herausnimmt. Tausch, Erträge, Futures und Gebühren sind keine Einzahlung.</summary>

@@ -186,6 +186,25 @@ public class WealthHistoryTests
     }
 
     [Fact]
+    public void Offene_Futures_zaehlen_erst_ab_der_ersten_Aufzeichnung_als_Gewinn_oder_Verlust()
+    {
+        WealthPosition Open(decimal value) => new(WealthClass.Crypto, "Offene Futures", null, A, null, value, 1m, value, null, null, WealthBasis.OpenFutures, Coin: "USDT", CoinPerUnit: 1m);
+        var input = Input(3, [Tx(TransactionType.Deposit, 0, (Usdt, 1_000m))], Now(Usdt, 1_000m, 1m), Open(-150m));
+
+        var today = Of(Build(input));
+        today.Values.Should().Equal(1_000m, 1_000m, 1_000m, 850m);
+        today.Gain.Should().Equal([0m, 0m, 0m, 0m], "wann der Verlust entstand, ist unbekannt");
+
+        var recorded = Of(Build(input with { OpenFutures = [new(Day0.AddDays(1), -100m)] }));
+        recorded.Values.Should().Equal(1_000m, 900m, 900m, 850m);
+        recorded.Gain.Should().Equal(0m, 0m, 0m, -50m);
+
+        var unknown = Of(Build(Input(3, input.Transactions, Now(Usdt, 1_000m, 1m)) with { OpenFutures = [new(Day0.AddDays(1), -100m)], OpenFuturesKnown = false }));
+        unknown.Values.Should().Equal(1_000m, 900m, 900m, 1_000m);
+        unknown.Gain.Should().Equal([0m, 0m, 0m, 0m], "eine nicht erreichbare Börse ist kein Gewinn");
+    }
+
+    [Fact]
     public void Verworfene_Buchungen_zaehlen_nicht()
     {
         var ignored = Tx(TransactionType.Deposit, 1, (Btc, 5m));

@@ -3,7 +3,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { WealthClass, WealthHistoryView, WealthView } from '../../../core/api/wealth-api';
 import { formatEur, formatPercent } from '../../../core/charts/scales';
 import { LiveBadge } from '../../../core/live/live-badge/live-badge';
-import { classInfo, courseOf, periods } from '../wealth-classes';
+import { classInfo, courseOf, isCurrent, periods } from '../wealth-classes';
 
 /** Gesamtwert, Veränderung und Aufteilung nach Bereichen. */
 @Component({
@@ -20,7 +20,7 @@ export class WealthSummary {
   protected readonly eur = formatEur;
   protected readonly changes = computed(() => {
     const history = this.history();
-    return (history ? periods(courseOf(history, 'all', this.view())) : []).map((c) => ({
+    return (history && isCurrent(history, this.view()) ? periods(courseOf(history, 'all', this.view())) : []).map((c) => ({
       label: c.label, up: c.eur >= 0, text: `${c.eur >= 0 ? '+' : '−'}${formatEur(Math.abs(c.eur))}`,
       percent: c.percent === null ? '' : `(${c.percent >= 0 ? '+' : '−'}${formatPercent(Math.abs(c.percent))})`,
     }));
