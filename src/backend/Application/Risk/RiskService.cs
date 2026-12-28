@@ -40,7 +40,7 @@ public sealed class RiskService(IRiskStore store, IMarketSeriesStore series, Mar
         market.StartDue();
         var refreshing = refresher.Running;
         // Erst der Zustand, dann die Liste: So fehlt eine gerade fertige Prüfung höchstens in einer Antwort, die noch „läuft“ sagt.
-        var (running, error) = runner.State;
+        var (running, error, _) = runner.State;
         var known = await KnownAsync(cancellationToken);
         var (reviews, now) = (await store.ListAsync(cancellationToken), clock.GetUtcNow());
         var latest = reviews.Count == 0 ? null : reviews[0];

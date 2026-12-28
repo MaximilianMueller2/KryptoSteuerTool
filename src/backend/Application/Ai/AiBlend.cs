@@ -1,6 +1,8 @@
 using System.Globalization;
+using KryptoSteuer.Application.Assets;
 using KryptoSteuer.Application.Bitcoin;
 using KryptoSteuer.Domain.Ledger;
+using OutlookHorizon = KryptoSteuer.Application.Assets.OutlookHorizon;
 
 namespace KryptoSteuer.Application.Ai;
 
@@ -21,8 +23,9 @@ public enum AiFreshness
 /// <param name="Weight">Mit diesem Anteil geht die Korrektur ein, 0 bis <see cref="AiBlend.MaxWeight"/>.</param>
 /// <param name="EndsAtUtc">Spätestens dann zählt die Analyse nicht mehr.</param>
 /// <param name="Event">Termin, der sie überholt.</param>
-/// <param name="Model">Rechnung der App mit eingerechneter Korrektur; <c>null</c>, wenn die Analyse nicht mehr zählt.</param>
-public sealed record AiBlendView(Guid AnalysisId, string Provider, DateTimeOffset CreatedAtUtc, AiFreshness State, double Weight, DateTimeOffset EndsAtUtc, string? Event, OutlookModel? Model);
+/// <param name="Model">Rechnung der App mit eingerechneter Korrektur; <c>null</c>, wenn die Analyse nicht mehr zählt. Nur bei Bitcoin.</param>
+/// <param name="Horizons">Dasselbe bei Aktien und Rohstoffen, nur für Zeiträume, zu denen App und KI eine Spanne nennen.</param>
+public sealed record AiBlendView(Guid AnalysisId, string Provider, DateTimeOffset CreatedAtUtc, AiFreshness State, double Weight, DateTimeOffset EndsAtUtc, string? Event, OutlookModel? Model, IReadOnlyList<OutlookHorizon>? Horizons = null);
 
 /// <summary>
 /// Rechnet die Korrektur der KI in die Prognose ein. Eine KI kennt aktuelle Ereignisse, ihre Einschätzung veraltet aber schnell. Sie zählt deshalb höchstens zur Hälfte, verliert täglich an Gewicht und fällt nach einer
@@ -51,7 +54,8 @@ public static class AiBlend
         var age = (now - analysis.CreatedAtUtc).TotalDays;
         if (age >= EndsAfterDays) return (AiFreshness.Old, 0);
         if (ValidUntil(analysis) is { } until && DateOnly.FromDateTime(now.UtcDateTime) > until) return (AiFreshness.Event, 0);
-        if (analysis.AppRanges.FirstOrDefault(x => x.Days == EndsAfterDays) is { } week && (price < week.Low || price > week.High)) return (AiFreshness.Moved, 0);
+        // Bei Bitcoin sind das sieben Tage, bei Aktien und Rohstoffen ein Monat.
+        if (analysis.AppRanges.MinBy(x => x.Days) is { } nearest && (price < nearest.Low || price > nearest.High)) return (AiFreshness.Moved, 0);
         return (AiFreshness.Active, MaxWeight * Math.Min(1, (EndsAfterDays - age) / (EndsAfterDays - FullDays)));
     }
 
@@ -65,6 +69,9 @@ public static class AiBlend
         var end = analysis.CreatedAtUtc.AddDays(EndsAfterDays);
         return ValidUntil(analysis) is { } until && new DateTimeOffset(until.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero) is var day && day < end ? day : end;
     }
+
+    /// <summary>Termin, der die Analyse beendet; <c>null</c>, wenn sie vorher nach einer Woche ausläuft.</summary>
+    public static string? EndingEvent(AiAnalysisView analysis) => EndsAt(analysis) < analysis.CreatedAtUtc.AddDays(EndsAfterDays) ? analysis.Report.ValidReason : null;
 
     /// <summary>Verschiebung der Mitte (logarithmisch) und Faktor der Breite je Tag ab heute. Zwischen den Zeiträumen der KI wird verbunden; eine kurze Spanne verliert ihre Wirkung, je mehr davon schon abgelaufen ist.</summary>
     public static Func<int, (double Shift, double Scale)> Correction(AiAnalysisView analysis, double weight, DateTimeOffset now)
@@ -88,6 +95,15 @@ public static class AiBlend
             var t = (day - a.Day) / (double)(b.Day - a.Day);
             return (a.Shift + (b.Shift - a.Shift) * t, 1 + a.Width + (b.Width - a.Width) * t);
         };
+    }
+
+    /// <summary>Die Rechnung der App mit eingerechneter Korrektur. Zeiträume, die sie selbst nicht zeigt oder zu denen die KI nichts Brauchbares nannte, fehlen.</summary>
+    public static IReadOnlyList<OutlookHorizon> Horizons(AssetForecast forecast, AiAnalysisView analysis, double weight, DateTimeOffset now)
+    {
+        var correction = Correction(analysis, weight, now);
+        var known = (analysis.Report.Ranges ?? []).Select(r => r.Days).ToHashSet();
+        return [.. forecast.Horizons.Where(h => h.Range is not null && known.Contains(AssetAiPrompt.DaysOf(h.Months)))
+            .Select(h => correction(AssetAiPrompt.DaysOf(h.Months)) is var (shift, scale) && forecast.Corrected(h.Months, shift, scale) is { } range ? h with { Range = range } : null).OfType<OutlookHorizon>()];
     }
 
     /// <summary>Ob beim Öffnen der Prognose eine neue Analyse fällig ist. Lag der Anbieter bisher daneben, erneuert die App nicht von selbst.</summary>

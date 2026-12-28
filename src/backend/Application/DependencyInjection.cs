@@ -49,6 +49,8 @@ public static class DependencyInjection
         services.AddScoped<News.NewsService>();
         services.AddSingleton<Ai.AiRunner>();
         services.AddSingleton<Ai.AiBlendCache>();
+        services.AddScoped<Ai.IAiSubject, Ai.BitcoinSubject>();
+        services.AddScoped<Ai.IAiSubject, Ai.AssetSubject>();
         services.AddScoped<Ai.AiService>();
         services.AddSingleton<Market.MarketState>();
         services.AddSingleton<Assets.IndicatorCache>();

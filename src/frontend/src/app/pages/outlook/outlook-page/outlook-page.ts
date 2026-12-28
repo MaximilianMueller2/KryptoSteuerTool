@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, catchError, distinctUntilChanged, filter, map, of, startWith, switchMap, tap } from 'rxjs';
@@ -17,6 +18,7 @@ import { ValuePick } from '../../../core/navigation/value-pick/value-pick';
 import { ViewPart } from '../../../core/navigation/view-part/view-part';
 import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
 import { ASSETS_MS } from '../../market/asset-page/asset-page';
+import { AiForecast } from '../../market/ai-forecast/ai-forecast';
 import { BuyZones } from '../../market/buy-zones/buy-zones';
 import { ChartOutlook } from '../../market/chart-outlook/chart-outlook';
 import { GlanceTiles } from '../../market/glance-tiles/glance-tiles';
@@ -27,7 +29,7 @@ import { OutlookCompare } from '../outlook-compare/outlook-compare';
 import { OutlookFactors } from '../outlook-factors/outlook-factors';
 import { OutlookMoves } from '../outlook-moves/outlook-moves';
 import { OutlookRecord } from '../outlook-record/outlook-record';
-import { FUND_GAP, amountsOf, buyOf, hiddenReading, isShown, originOf, rangesOf, tilesOf } from '../outlook-readings';
+import { FUND_GAP, amountsOf, buyOf, canAsk, hiddenReading, isShown, originOf, rangesOf, tilesOf, withAi } from '../outlook-readings';
 
 interface Def { title: string; pick: string; first: string; next: { path: string; title: string; about: string } }
 const DEFS: Record<'stocks' | 'commodities', Def> = {
@@ -42,12 +44,13 @@ const REFRESH_MS = 60_000;
 /** Kursprognose eines Aktienmarkts oder Rohstoffs: Spannen, Kaufzonen und wie gut dieselbe Rechnung früher traf. */
 @Component({
   selector: 'ks-outlook-page',
-  imports: [BuyZones, ChartOutlook, GlanceTiles, LiveBadge, MatButtonModule, MatIconModule, NextPage, OutlookChart, OutlookCompare, OutlookFactors, OutlookMoves, OutlookRecord, PriceRanges, RouterLink, ValuePick, ViewPart, ViewTabs],
+  imports: [AiForecast, BuyZones, ChartOutlook, GlanceTiles, LiveBadge, MatButtonModule, MatButtonToggleModule, MatIconModule, NextPage, OutlookChart, OutlookCompare, OutlookFactors, OutlookMoves, OutlookRecord, PriceRanges, RouterLink, ValuePick, ViewPart, ViewTabs],
   templateUrl: './outlook-page.html',
   styleUrl: './outlook-page.scss',
 })
 export class OutlookPage {
-  protected readonly kind = inject(ActivatedRoute).snapshot.data['class'] as 'stocks' | 'commodities';
+  private readonly route = inject(ActivatedRoute);
+  protected readonly kind = this.route.snapshot.data['class'] as 'stocks' | 'commodities';
   protected readonly def = DEFS[this.kind];
   private readonly api = inject(OutlookApi);
   private readonly seen = inject(LastSeen).values;
@@ -82,8 +85,16 @@ export class OutlookPage {
   protected readonly current = currentView(() => this.views());
   protected readonly parts = currentParts(() => this.views());
 
-  protected readonly tiles = computed(() => tilesOf(this.view()!));
-  protected readonly ranges = computed(() => rangesOf(this.view()!));
+  /** Der Kasten der KI steht über allen Ansichten, aber nur, wo sie etwas prüfen kann. */
+  protected readonly ai = computed(() => { const v = this.view(); return v && canAsk(v) ? [{ kind: this.kind, id: v.id, name: v.name }] : []; });
+  protected readonly aiOpen = signal(false);
+  protected readonly corrected = computed(() => !!this.view()?.ai?.horizons?.length);
+  protected readonly picked = signal<'app' | 'ai'>('ai');
+  protected readonly withAi = computed(() => this.corrected() && this.picked() === 'ai');
+  /** Was die Ansichten zeigen: mit frischer Korrektur der KI oder nur die Rechnung der App. Einflüsse und Track Record gelten immer für die App. */
+  protected readonly used = computed(() => (this.withAi() ? withAi(this.view()!) : this.view()!));
+  protected readonly tiles = computed(() => tilesOf(this.used()));
+  protected readonly ranges = computed(() => rangesOf(this.used()));
   protected readonly amounts = computed(() => amountsOf(this.view()!));
   protected readonly hidden = computed(() => hiddenReading(this.view()!));
   protected readonly buy = computed(() => buyOf(this.view()!));
@@ -98,6 +109,7 @@ export class OutlookPage {
   });
 
   constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((p) => p.has('ki') && this.aiOpen.set(true));
     this.load();
     poll(REFRESH_MS, () => this.api.board(this.kind), (b) => this.board.set(b));
     const market = inject(MarketApi);
@@ -107,6 +119,11 @@ export class OutlookPage {
 
   protected choose(id: string): void {
     this.value.choose(id);
+  }
+
+  /** Nach einer neuen oder gelöschten Analyse; die Seite bleibt dabei stehen. */
+  protected reload(): void {
+    this.tries.update((n) => n + 1);
   }
 
   protected retry(): void {

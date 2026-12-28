@@ -11,8 +11,18 @@
     @if (live(); as l) { <span class="price">@if (l.price) { <strong>{{ l.price }}</strong> } @if (l.day) { <span>{{ l.day }} <span class="muted small" i18n="@@coin.day">in 24 Std.</span></span> } <ks-live-badge [atUtc]="l.atUtc" [freshMs]="60000" /></span> }
     <span class="muted small"><ng-container i18n="@@ol.from">Prognose ab dem</ng-container>&ngsp;{{ origin() }}@if (live()?.gram; as g) {. {{ g }}.}</span>
   </div>
+  @for (t of ai(); track t.id) { <ks-ai-forecast class="ai" [target]="t" [blend]="v.ai ?? null" [ready]="true" [(open)]="aiOpen" (changed)="reload()" /> }
   @if (shown()) {
     <ks-view-tabs [views]="views()" [current]="current()" />
+    @if (corrected() && (current() === 'spannen' || current() === 'ueberblick')) {
+      <div class="model" data-testid="ai-switch">
+        <mat-button-toggle-group [value]="picked()" (change)="picked.set($event.value)" hideSingleSelectionIndicator aria-label="Rechnung wählen" i18n-aria-label="@@fc.model">
+          <mat-button-toggle value="ai" i18n="@@ol.withAi">Mit KI</mat-button-toggle>
+          <mat-button-toggle value="app" i18n="@@ol.appOnly">App</mat-button-toggle>
+        </mat-button-toggle-group>
+        <p class="muted">@if (withAi()) { <ng-container i18n="@@ol.withAiAbout">Die Rechnung der App, bis zu einem Jahr anteilig um die Einschätzung der KI korrigiert. Trefferquoten gelten nur für die App.</ng-container> } @else { <ng-container i18n="@@ol.appAbout">Nur Kurse aus der Vergangenheit, ohne die KI.</ng-container> }</p>
+      </div>
+    }
     @for (p of parts(); track p.id) {
       <ks-view-part #x [part]="p">
         @if (x.open()) {
@@ -20,13 +30,13 @@
             @case ('ueberblick') {
               <ks-glance-tiles [tiles]="tiles()" />
               @if (fundGap()) { <p class="hint" data-testid="fund-gap"><mat-icon inline aria-hidden="true">info</mat-icon><span i18n="@@ol.fundGap">Das ist der Preis des Rohstoffs. Ein Fonds darauf kann deutlich schlechter laufen, weil er ständig auslaufende Kontrakte ersetzen muss.</span></p> }
-              <ks-outlook-chart [view]="v" />
+              <ks-outlook-chart [view]="used()" />
               <ks-outlook-compare [board]="board()!" [current]="v.id" [kind]="kind" />
             }
             @case ('spannen') {
               <ks-price-ranges [ranges]="ranges()" [price]="v.price" [amounts]="amounts()" />
               @if (hidden(); as h) { <p class="hint" data-testid="hidden"><mat-icon inline aria-hidden="true">visibility_off</mat-icon><span><ng-container i18n="@@ol.hidden">Nicht alles wird gezeigt.</ng-container>&ngsp;{{ h }} <a [routerLink]="[]" [queryParams]="{ ansicht: 'bilanz' }" queryParamsHandling="merge" i18n="@@ol.toRecord">Zum Track Record</a></span></p> }
-              <ks-outlook-moves [view]="v" />
+              <ks-outlook-moves [view]="used()" />
             }
             @case ('kaufen') { 
               @if (buy(); as b) { <ks-buy-zones [model]="b" /> }

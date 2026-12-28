@@ -13,7 +13,7 @@
             <span class="who">{{ b.name }}</span>
             <span class="track" aria-hidden="true"><span class="bar" [class]="b.id" [style.left.%]="b.left" [style.width.%]="b.width"></span><span class="middle" [style.left.%]="b.middle"></span><span class="now" [style.left.%]="r.now"></span>
               @if (r.real; as real) { <span class="real" [style.left.%]="real.at"></span> }</span>
-            <span class="values"><strong>{{ b.low }} <ng-container i18n="@@app.to">bis</ng-container> {{ b.high }}</strong><span class="muted small"><ng-container i18n="@@ai.mid">Mitte</ng-container> {{ b.mid }} ({{ b.move }})</span></span>
+            <span class="values"><strong>{{ b.low }} <ng-container i18n="@@app.to">bis</ng-container> {{ b.high }}</strong><span class="muted small"><ng-container i18n="@@ai.mid">Mitte</ng-container> {{ b.mid }}@if (b.move) {&ngsp;({{ b.move }})}</span></span>
           </div>
         }
       </div>

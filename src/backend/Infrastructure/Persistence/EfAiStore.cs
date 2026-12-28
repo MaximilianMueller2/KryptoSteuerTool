@@ -7,8 +7,8 @@ namespace KryptoSteuer.Infrastructure.Persistence;
 
 public sealed class EfAiStore(AppDbContext db) : IAiStore
 {
-    public async Task<IReadOnlyList<AiAnalysis>> ListAsync(CancellationToken cancellationToken) =>
-        await db.AiAnalyses.AsNoTracking().OrderByDescending(a => a.CreatedAtUtc).ToListAsync(cancellationToken);
+    public async Task<IReadOnlyList<AiAnalysis>> ListAsync(string kind, CancellationToken cancellationToken) =>
+        await db.AiAnalyses.AsNoTracking().Where(a => a.Kind == kind).OrderByDescending(a => a.CreatedAtUtc).ToListAsync(cancellationToken);
 
     public async Task AddAsync(AiAnalysis analysis, CancellationToken cancellationToken)
     {
@@ -18,11 +18,12 @@ public sealed class EfAiStore(AppDbContext db) : IAiStore
 
     public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken) => await db.AiAnalyses.Where(a => a.Id == id).ExecuteDeleteAsync(cancellationToken) > 0;
 
-    public Task<AiSettings?> SettingsAsync(CancellationToken cancellationToken) => db.AiSettings.AsNoTracking().SingleOrDefaultAsync(cancellationToken);
+    public Task<AiSettings?> SettingsAsync(AiTarget target, CancellationToken cancellationToken) =>
+        db.AiSettings.AsNoTracking().SingleOrDefaultAsync(s => s.Kind == target.Kind && s.Asset == target.Id, cancellationToken);
 
     public async Task SaveSettingsAsync(AiSettings settings, CancellationToken cancellationToken)
     {
-        if (await db.AiSettings.SingleOrDefaultAsync(cancellationToken) is { } known) db.Entry(known).CurrentValues.SetValues(settings);
+        if (await db.AiSettings.SingleOrDefaultAsync(s => s.Kind == settings.Kind && s.Asset == settings.Asset, cancellationToken) is { } known) db.Entry(known).CurrentValues.SetValues(settings);
         else db.AiSettings.Add(settings);
         await db.SaveChangesAsync(cancellationToken);
     }

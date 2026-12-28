@@ -1,4 +1,5 @@
 using KryptoSteuer.Api.Market;
+using KryptoSteuer.Application.Ai;
 using KryptoSteuer.Application.Assets;
 using KryptoSteuer.Application.Market;
 
@@ -39,9 +40,9 @@ public static class MarketEndpoints
         group.MapGet("/outlook/{kind}", async (string kind, AssetForecastService forecasts, CancellationToken cancellationToken) =>
             KindOf(kind) is { } k and not AssetClass.Crypto ? Results.Ok(await forecasts.GetBoardAsync(k, cancellationToken)) : Results.NotFound())
             .WithName("OutlookBoard").WithSummary("Kursprognose aller Aktienmärkte (stocks) oder Rohstoffe (commodities) für ein Jahr").Produces<OutlookBoard>().Produces(StatusCodes.Status404NotFound);
-        group.MapGet("/outlook/{kind}/{id}", async (string kind, string id, AssetForecastService forecasts, CancellationToken cancellationToken) =>
-            KindOf(kind) is { } k and not AssetClass.Crypto && await forecasts.GetAsync(k, id, cancellationToken) is { } view ? Results.Ok(view) : Results.NotFound())
-            .WithName("AssetOutlook").WithSummary("Kursspannen, Kaufzonen und Rückrechnung eines Aktienmarkts oder Rohstoffs").Produces<AssetOutlookView>().Produces(StatusCodes.Status404NotFound);
+        group.MapGet("/outlook/{kind}/{id}", async (string kind, string id, AssetForecastService forecasts, AiService ai, CancellationToken cancellationToken) =>
+            KindOf(kind) is { } k and not AssetClass.Crypto && await forecasts.GetAsync(k, id, cancellationToken) is { } view ? Results.Ok(await ai.BlendAsync(k, view, cancellationToken)) : Results.NotFound())
+            .WithName("AssetOutlook").WithSummary("Kursspannen, Kaufzonen und Rückrechnung eines Aktienmarkts oder Rohstoffs, dazu der Stand der KI-Korrektur").Produces<AssetOutlookView>().Produces(StatusCodes.Status404NotFound);
         group.MapPost("/refresh", async (MarketService market, CancellationToken cancellationToken) => Results.Ok(await market.RefreshAsync(cancellationToken)))
             .WithName("RefreshMarket").WithSummary("Fällige Marktdaten im Hintergrund laden; liefert sofort den bisherigen Stand (Feld refreshing)").Produces<MarketView>();
     }

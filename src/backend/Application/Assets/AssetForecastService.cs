@@ -16,9 +16,10 @@ public sealed record OutlookBoard(AssetClass Class, string Currency, IReadOnlyLi
 /// <param name="Unit">Einheit des Kurses; <c>null</c>, wenn er nur ein Index ist (heute = 100, mit Ausschüttungen).</param>
 /// <param name="Price">Kurs, von dem aus gerechnet wird.</param>
 /// <param name="Start">Tag 0 des Verlaufs.</param>
+/// <param name="Ai">Stand der jüngsten KI-Analyse und die Spannen mit ihrer Korrektur; <c>null</c> ohne Analyse.</param>
 /// <param name="Buy">Kaufzonen, gemessen am 200-Week MA; <c>null</c>, solange Vorgeschichte fehlt oder der Kurs kaum schwankt.</param>
 public sealed record AssetOutlookView(
-    string Id, string Name, string Note, string Group, bool Monthly, string Currency, string? Unit, double Price, DateOnly Start, IReadOnlyList<int> Days, IReadOnlyList<double> Closes, AssetForecast Outlook, BuyView? Buy);
+    string Id, string Name, string Note, string Group, bool Monthly, string Currency, string? Unit, double Price, DateOnly Start, IReadOnlyList<int> Days, IReadOnlyList<double> Closes, AssetForecast Outlook, BuyView? Buy, Ai.AiBlendView? Ai = null);
 
 /// <summary>Hält die Rechnung je Klasse, bis neue Kurse da sind.</summary>
 public sealed class AssetForecastCache

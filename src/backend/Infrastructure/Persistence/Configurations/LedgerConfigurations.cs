@@ -359,6 +359,8 @@ internal sealed class AiAnalysisConfiguration : IEntityTypeConfiguration<AiAnaly
 {
     public void Configure(EntityTypeBuilder<AiAnalysis> b)
     {
+        b.Property(x => x.Kind).HasMaxLength(20);
+        b.Property(x => x.Asset).HasMaxLength(30);
         b.Property(x => x.Model).HasMaxLength(100);
         b.Property(x => x.CostUsd).HasPrecision(12, 6);
         b.HasIndex(x => x.CreatedAtUtc);
@@ -369,7 +371,9 @@ internal sealed class AiSettingsConfiguration : IEntityTypeConfiguration<AiSetti
 {
     public void Configure(EntityTypeBuilder<AiSettings> b)
     {
-        b.Property(x => x.Id).ValueGeneratedNever();
+        b.HasKey(x => new { x.Kind, x.Asset });
+        b.Property(x => x.Kind).HasMaxLength(20);
+        b.Property(x => x.Asset).HasMaxLength(30);
         b.Property(x => x.Renewal).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.Provider).HasMaxLength(20);
         b.Property(x => x.Model).HasMaxLength(100);

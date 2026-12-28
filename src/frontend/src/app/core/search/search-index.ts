@@ -62,6 +62,8 @@ export const ENTRIES: SearchEntry[] = [
   view('Signale für Boden und Top', 'Deutet etwas auf eine Wende hin?', 'notifications_active', FORECAST, 'signale', 'Boden Top verkaufen'),
   view('Zyklus und zermürbende Phasen', 'Wann wären Kauf oder Verkauf nach dem Zyklus günstig?', 'hourglass_top', FORECAST, 'zyklus', 'Korrektur Bullenmarkt Bärenmarkt'),
   { title: 'Prognose mit KI prüfen', about: 'Was sagt eine KI zu aktuellen Ereignissen?', icon: 'auto_awesome', link: FORECAST, query: { coin: 'BTC', ki: 'offen' }, words: 'Claude Gemini künstliche Intelligenz Analyse genauer API Key' },
+  { title: 'Kursprognose Aktien mit KI prüfen', about: 'Was ändern Gewinne, Zinsen und Zölle an der Prognose?', icon: 'auto_awesome', link: '/markt/aktien/prognose', query: { ki: 'offen' }, words: 'Claude Gemini künstliche Intelligenz Analyse Aktienmarkt Zölle' },
+  { title: 'Kursprognose Rohstoffe mit KI prüfen', about: 'Was ändern Förderung, Lager und Wetter an der Prognose?', icon: 'auto_awesome', link: '/markt/rohstoffe/prognose', query: { ki: 'offen' }, words: 'Claude Gemini künstliche Intelligenz Analyse OPEC' },
   view('Einflüsse', 'Was schiebt den Kurs?', 'tune', FORECAST, 'gruende', 'Treiber Faktoren Fed Wale Bewertung'),
   view('Bewertung von Aktien', 'Sind Aktien gemessen an Gewinnen und Wirtschaft teuer?', 'sell', '/markt/aktien/indikatoren', 'bewertung', 'Valuation Buffett Indicator CAPE Shiller KGV P/E Equity Risk Premium Dividend Yield Dividendenrendite'),
   view('Sentiment Aktien', 'Wie ängstlich oder gierig sind die Anleger?', 'mood', '/markt/aktien/indikatoren', 'stimmung', 'VIX Fear Greed Angst Gier Credit Spread Stimmung'),

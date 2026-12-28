@@ -12,10 +12,14 @@ public sealed class ServiceSecret
 public sealed class AiAnalysis
 {
     public Guid Id { get; init; } = Guid.NewGuid();
+    /// <summary>Klasse des geprüften Werts: crypto, stocks oder commodities.</summary>
+    public string Kind { get; init; } = "crypto";
+    /// <summary>Kennung des Werts in seiner Klasse.</summary>
+    public string Asset { get; init; } = "BTC";
     public required DateTimeOffset CreatedAtUtc { get; init; }
     /// <summary>Modell, das geantwortet hat.</summary>
     public required string Model { get; init; }
-    /// <summary>Tag und Bitcoin-Kurs in USD, von denen die Analyse ausging.</summary>
+    /// <summary>Tag und Kurs, von denen die Analyse ausging: bei Bitcoin in USD, sonst immer 100, weil alle Spannen Veränderungen sind.</summary>
     public required DateOnly Day { get; init; }
     public required double Price { get; init; }
     /// <summary>Antwort als JSON.</summary>
@@ -35,10 +39,12 @@ public enum AiRenewal
     Daily,
 }
 
-/// <summary>Eine Zeile mit den Einstellungen für die KI in der Prognose.</summary>
+/// <summary>Einstellungen für die KI in der Prognose, eine Zeile je Wert. Ohne Zeile läuft sie nur auf Knopfdruck.</summary>
 public sealed class AiSettings
 {
-    public int Id { get; init; } = 1;
+    /// <summary>Klasse und Kennung wie bei <see cref="AiAnalysis"/>.</summary>
+    public string Kind { get; init; } = "crypto";
+    public string Asset { get; init; } = "BTC";
     public required AiRenewal Renewal { get; set; }
     public required string Provider { get; set; }
     /// <summary>Leer: das empfohlene Modell des Anbieters.</summary>

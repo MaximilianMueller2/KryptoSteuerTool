@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import type { ClassId } from '../navigation/areas';
-import { BuyView } from './forecast-api';
+import { AiBlend, BuyView } from './forecast-api';
 
 /** Veränderungen gegenüber heute, 0,1 = 10 % höher; 10, 25, 50, 75 und 90 % der früheren Ausgänge lagen darunter. `up`, `rise`, `fall`: Chance auf mehr als heute, mindestens 10 % mehr und mindestens 10 % weniger. */
 export interface OutlookRange { low: number; lowMid: number; mid: number; highMid: number; high: number; up: number; rise: number; fall: number }
@@ -19,7 +19,7 @@ export interface OutlookAsset { id: string; name: string; note: string; group: s
 export interface OutlookBoard { class: string; currency: string; assets: OutlookAsset[]; missing: string[] }
 /** `unit` ist `null`, wenn der Kurs nur ein Index ist (heute 100); `days` zählt ab `start`. */
 export interface AssetOutlookView {
-  id: string; name: string; note: string; group: string; monthly: boolean; currency: string; unit: string | null; price: number; start: string; days: number[]; closes: number[]; outlook: AssetForecast; buy: BuyView | null;
+  id: string; name: string; note: string; group: string; monthly: boolean; currency: string; unit: string | null; price: number; start: string; days: number[]; closes: number[]; outlook: AssetForecast; buy: BuyView | null; /** Stand der jüngsten KI-Analyse; `horizons` nennt nur Zeiträume mit Korrektur. */ ai?: (AiBlend & { horizons: AssetHorizon[] | null }) | null;
 }
 
 @Injectable({ providedIn: 'root' })
