@@ -1,0 +1,25 @@
+:host { display: block; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 24px 32px; }
+figure { margin: 0; min-width: 0; }
+figcaption { font: var(--mat-sys-title-small); color: var(--mat-sys-on-surface-variant); }
+figcaption strong { display: block; font: var(--mat-sys-title-large); color: var(--mat-sys-on-surface); }
+.plot { position: relative; display: flex; gap: 2px; height: 120px; margin-top: 12px; }
+.zero { position: absolute; inset-inline: 0; height: 1px; background: var(--mat-sys-outline-variant); }
+.slot { position: relative; flex: 1; border-radius: 4px; }
+.slot:hover, .slot:focus-visible { background: var(--mat-sys-surface-container-high); outline: none; }
+.bar { position: absolute; left: 50%; width: min(100% - 4px, 24px); min-height: 2px; transform: translateX(-50%); border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--mat-sys-primary) 55%, var(--mat-sys-surface-container)); }
+.bar.negative { border-radius: 0 0 4px 4px; background: var(--ks-low); }
+.bar.latest:not(.negative) { background: var(--mat-sys-primary); }
+.tip { position: absolute; z-index: 2; bottom: calc(100% + 4px); left: 50%; display: none; padding: 6px 10px; transform: translateX(-50%); border-radius: 8px; background: var(--mat-sys-inverse-surface); color: var(--mat-sys-inverse-on-surface); font: var(--mat-sys-label-small); white-space: nowrap; pointer-events: none; }
+.tip strong { display: block; font: var(--mat-sys-label-large); }
+.slot:hover .tip, .slot:focus-visible .tip { display: block; }
+.slot:nth-child(2) .tip { left: 0; transform: none; }
+.slot:last-child .tip { left: auto; right: 0; transform: none; }
+.axis { display: flex; justify-content: space-between; margin-top: 4px; }
+details { margin-top: 16px; }
+summary { width: fit-content; color: var(--mat-sys-primary); font: var(--mat-sys-label-large); cursor: pointer; }
+.scroll { overflow-x: auto; }
+table { width: 100%; margin-top: 8px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 12px; border-top: 1px solid var(--mat-sys-outline-variant); text-align: right; white-space: nowrap; }
+th { border-top: 0; font: var(--mat-sys-label-large); }
+th:first-child, td:first-child { padding-left: 0; text-align: left; }

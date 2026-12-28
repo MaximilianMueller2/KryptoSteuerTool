@@ -3,8 +3,10 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml;
 using KryptoSteuer.Api.Bitcoin;
+using KryptoSteuer.Api.Equities;
 using KryptoSteuer.Application.Assets;
 using KryptoSteuer.Application.Bitcoin;
+using KryptoSteuer.Application.Equities;
 using KryptoSteuer.Application.Market;
 using KryptoSteuer.Application.Risk;
 using KryptoSteuer.Application.Wealth;
@@ -438,6 +440,8 @@ public static class MarketSourceExtensions
         ("market-oecd", "OecdUrl", "https://sdmx.oecd.org", 120),
         ("market-eia", "EiaUrl", "https://www.eia.gov", 60),
         ("market-usda", "UsdaUrl", "https://apps.fas.usda.gov", 120),
+        (SecClient.DataClient, "SecDataUrl", "https://data.sec.gov", 60),
+        (SecClient.FilesClient, "SecFilesUrl", "https://www.sec.gov", 60),
     ];
 
     private static readonly (string Id, string[] Codes, bool Revised)[] Fred =
@@ -476,9 +480,8 @@ public static class MarketSourceExtensions
                 var configured = sp.GetRequiredService<IConfiguration>()[$"Market:{setting}"];
                 client.BaseAddress = new Uri(string.IsNullOrWhiteSpace(configured) ? url : configured);
                 client.Timeout = TimeSpan.FromSeconds(seconds);
-                // CoinGecko und Wikimedia verlangen eine Programmkennung.
-                if (name is "market-coingecko" or "market-wikimedia") client.DefaultRequestHeaders.UserAgent.ParseAdd("KryptoSteuerTool");
-                // Das US-Finanzministerium und die US-Energiebehörde lehnen Anfragen ohne Kennung ab.
+                // Manche lehnen Anfragen ohne Kennung ab. Sie nennt weder die App noch ihren Nutzer.
+                if (name is "market-coingecko" or "market-wikimedia") client.DefaultRequestHeaders.UserAgent.ParseAdd("private-dashboard/1.0");
                 if (name is "market-treasury" or "market-eia") client.DefaultRequestHeaders.UserAgent.ParseAdd("dotnet-httpclient/10.0");
             });
 
@@ -518,6 +521,11 @@ public static class MarketSourceExtensions
         services.AddScoped<IMarketSource>(sp => new EcbDollar(sp.GetRequiredService<KryptoSteuer.Application.Prices.IEcbRateSource>()));
         services.AddScoped<IMarketSource>(sp => new OkxContracts(Client(sp, AssetLivePrices.ClientName)));
         services.AddSingleton<AssetLivePrices>();
+        services.AddSingleton<SecClient>();
+        services.AddSingleton<ISecSource>(sp => sp.GetRequiredService<SecClient>());
+        services.AddSingleton<EquityState>();
+        services.AddScoped<IStockCandles>(sp => new OkxStocks(Client(sp, AssetLivePrices.ClientName), sp.GetRequiredService<IEquityStore>(), sp.GetRequiredService<TimeProvider>()));
+        services.AddScoped<EquityService>();
         services.AddScoped<AssetHistoryService>();
         services.AddScoped<IMarketSource>(sp => new CoinMetricsCoins(Client(sp, "market-coinmetrics")));
         services.AddScoped<IMarketSource>(sp => new FredNasdaqMonthly(sp.GetRequiredService<FredClient>()));

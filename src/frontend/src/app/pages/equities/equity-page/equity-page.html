@@ -1,0 +1,63 @@
+<a matButton routerLink="/markt/aktien/check" class="back"><mat-icon>arrow_back</mat-icon><ng-container i18n="@@equity.back">Alle Aktien</ng-container></a>
+
+@if (sheet(); as s) {
+  <header>
+    <ks-provider-logo [name]="s.card.name" size="large" />
+    <div class="title">
+      <h1 data-testid="title">{{ s.card.name }}&ngsp;@if (s.card.ticker !== s.card.name) { <span class="muted">{{ s.card.ticker }}</span> }</h1>
+      <p class="muted small"><span>{{ s.card.country }}</span><span>{{ s.card.sector }}</span>@if (cap(); as c) { <span data-testid="cap">Börsenwert {{ c }}</span> }</p>
+    </div>
+    @if (price(); as p) { <div class="price"><strong>{{ p.eur }}</strong><span class="small muted">{{ p.usd }}, Schluss am {{ p.day }}</span></div> }
+  </header>
+  @if (s.refreshing) { <mat-progress-bar mode="indeterminate" aria-label="Weitere Zahlen werden geladen" i18n-aria-label="@@equity.more" /> }
+
+  @for (w of warnings(); track w) { <div class="banner warn" data-testid="warning"><mat-icon>warning</mat-icon><span class="grow">{{ w }}</span></div> }
+
+  <section class="panel" data-testid="questions">
+    <h2 i18n="@@equity.questions">Fünf Fragen</h2>
+    @if (open(); as o) { <div class="open" data-testid="open"><mat-icon aria-hidden="true">pending</mat-icon><p><strong>{{ o.titles }}</strong><span class="muted">{{ o.text }}</span></p></div> }
+    @for (q of answered(); track q.id) { <ks-check-row [question]="q" [state]="s.state" [currency]="s.numbers?.currency || 'USD'" [attr.data-testid]="'check-' + q.id" /> }
+  </section>
+
+  @if (implied(); as i) {
+    <section class="panel" data-testid="implied">
+      <h2 i18n="@@equity.implied">Wie viel Wachstum steckt schon im Kurs?</h2>
+      <p class="verdict">{{ i.verdict }}</p>
+      <ul class="bars">@for (b of i.bars; track b.label) { <li><span>{{ b.label }}</span><span class="track" aria-hidden="true"><span [class.past]="!$first" [style.width.%]="b.width"></span></span><strong>{{ b.text }}</strong></li> }</ul>
+      <details>
+        <summary i18n="@@equity.impliedHow">Wie wird das gerechnet?</summary>
+        <p i18n="@@equity.impliedText">Die App rechnet rückwärts: Wie stark müsste das Geld, das nach Investitionen übrig bleibt, zehn Jahre lang wachsen, damit der heutige Kurs gerechtfertigt ist? Angenommen sind 8 % gewünschte Rendite im Jahr und danach 2,5 % Wachstum. Mit anderen Annahmen kommt ein anderer Wert heraus. Investiert eine Firma gerade besonders viel, verlangt der Kurs scheinbar zu viel.</p>
+      </details>
+    </section>
+  }
+
+  @if (s.numbers; as n) {
+    <section class="panel" data-testid="years">
+      <h2 i18n="@@equity.years">Die letzten Jahre</h2>
+      <ks-year-bars [numbers]="n" />
+    </section>
+  }
+
+  <ks-sec-access [status]="s.sec" [open]="true" (changed)="load()" />
+
+  <details class="panel">
+    <summary i18n="@@equity.how">Woher kommt das, und wo sind die Grenzen?</summary>
+    <ul class="plain">
+      <li i18n="@@equity.how1">Umsatz, Gewinn und Bilanz stammen aus den Pflichtmeldungen an die US-Börsenaufsicht. Dort melden US-Firmen und einige große ausländische. Für die übrigen bleiben nur Kurs, Branche und Schwankung.</li>
+      <li i18n="@@equity.how2">Die Grenzen der Skalen sind von Hand gesetzt, nicht an früheren Kursen geprüft. Sie ordnen ein und sagen keine Kurse voraus. Einen Gesamtwert gibt es mit Absicht nicht.</li>
+      <li i18n="@@equity.how3">Jede Branche ist anders: Ein Händler hat immer eine kleine Marge, ein Softwarehaus eine große.</li>
+      <li i18n="@@equity.how4">Die Schwankung kommt aus Terminkontrakten bei OKX oder aus Kursen, die die App selbst aufzeichnet.</li>
+    </ul>
+    @if (until(); as d) { <p class="muted small">Zahlen bis {{ d }}.@if (s.cik) { &ngsp;<a [href]="'https://www.sec.gov/edgar/browse/?CIK=' + s.cik" target="_blank" rel="noopener noreferrer" i18n="@@equity.filings">Alle Meldungen bei der SEC</a> }</p> }
+    <p class="muted small" i18n="@@equity.note">Keine Anlageempfehlung. Zählt nicht für die Steuer und geht nie an eine KI.</p>
+  </details>
+  <ks-next-page link="/markt/aktien/check" label="Andere Aktie prüfen" i18n-label="@@next.equities" about="Suche nach Name oder Kürzel" i18n-about="@@next.equitiesAbout" />
+} @else if (state() === 'loading') {
+  <mat-progress-bar mode="indeterminate" aria-label="Aktie wird geladen" i18n-aria-label="@@equity.loading" />
+} @else {
+  <div class="banner warn" role="alert" data-testid="missing">
+    <mat-icon>search_off</mat-icon>
+    <span class="grow">@if (state() === 'missing') { <ng-container i18n="@@equity.missing">Diese Aktie steht in keiner der Fondsdateien.</ng-container> } @else { <ng-container i18n="@@equity.failed">Die Aktie wurde nicht geladen.</ng-container> }</span>
+    @if (state() === 'failed') { <button matButton (click)="load()" i18n="@@app.retry">Erneut versuchen</button> }
+  </div>
+}

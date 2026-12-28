@@ -14,7 +14,7 @@
               <li>
                 <details>
                   <summary><span class="name">{{ f.name }}@if (f.via.length > 1) { &ngsp;<span class="muted small times">{{ f.via.length }}-mal</span> }</span><span class="track" aria-hidden="true"><span [style.width.%]="f.width"></span></span><span class="value">{{ percent(f.weight) }}</span><mat-icon aria-hidden="true">expand_more</mat-icon></summary>
-                  <p class="muted small">{{ f.country }}, {{ f.sector }}, zusammen {{ eur(f.valueEur) }}</p>
+                  <p class="muted small">{{ f.country }}, {{ f.sector }}, zusammen {{ eur(f.valueEur) }}@if (f.id) { &ngsp;<a [routerLink]="['/markt/aktien/check', f.id]" i18n="@@depot.check">Zum Aktien-Check</a> }</p>
                   <ul class="via">@for (v of f.via; track v.name) { <li><span>{{ v.name }}</span><span>{{ eur(v.valueEur) }}</span></li> }</ul>
                 </details>
               </li>

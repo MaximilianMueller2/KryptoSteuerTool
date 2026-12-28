@@ -1,0 +1,20 @@
+<div class="main" [class.open]="answer().word === null">
+  <h3><mat-icon aria-hidden="true">{{ about().icon }}</mat-icon>{{ about().title }}</h3>
+  @if (answer().word; as word) {
+    <div class="scale">
+      <ks-tone-scale [position]="position()" [label]="about().title + ' ' + word" />
+      <div class="ends small muted" aria-hidden="true"><span>{{ about().ends[0] }}</span><span>{{ about().ends[1] }}</span></div>
+    </div>
+    <p><strong [class]="tone()" data-testid="word">{{ word }}</strong>&ngsp;<span class="muted" data-testid="text">{{ answer().text }}</span></p>
+  } @else {
+    <p class="muted" data-testid="text">{{ answer().text }}</p>
+  }
+</div>
+@if (readings().length) {
+  <details>
+    <summary i18n="@@check.readings">Messwerte</summary>
+    <ul>
+      @for (r of readings(); track r.term) { <li><span class="term">{{ r.term }}@if (!r.counts) { &ngsp;<span class="muted small" i18n="@@check.info">nur zur Info</span> }<span class="muted small about">{{ r.about }}</span></span><strong>{{ r.value }}</strong></li> }
+    </ul>
+  </details>
+}

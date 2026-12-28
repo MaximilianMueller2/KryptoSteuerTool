@@ -1,0 +1,27 @@
+<div class="charts">
+  @for (s of series(); track s.title) {
+    <figure [attr.data-testid]="'years-' + $index">
+      <figcaption>{{ s.title }}&ngsp;<strong>{{ s.bars.at(-1)!.value }}</strong></figcaption>
+      <div class="plot">
+        <i class="zero" [style.bottom.%]="s.zero" aria-hidden="true"></i>
+        @for (b of s.bars; track b.label) {
+          <span class="slot" tabindex="0" [attr.aria-label]="b.label + ': ' + b.value">
+            <span class="bar" [class.negative]="b.negative" [class.latest]="$last" [style.bottom.%]="b.bottom" [style.height.%]="b.height"></span>
+            <span class="tip" aria-hidden="true">{{ b.label }}<strong>{{ b.value }}</strong></span>
+          </span>
+        }
+      </div>
+      <div class="axis small muted" aria-hidden="true"><span>{{ s.bars[0].label }}</span>@if (s.bars.length > 1) { <span>{{ s.bars.at(-1)!.label }}</span> }</div>
+    </figure>
+  }
+</div>
+<details>
+  <summary i18n="@@years.table">Als Tabelle</summary>
+  <div class="scroll">
+    <table>
+      <thead><tr><th i18n="@@years.year">Geschäftsjahr</th>@for (s of series(); track s.title) { <th>{{ s.title }}</th> }</tr></thead>
+      <tbody>@for (l of labels(); track l) { <tr><td>{{ l }}</td>@for (s of series(); track s.title) { <td>{{ value(s.title, l) }}</td> }</tr> }</tbody>
+    </table>
+  </div>
+  <p class="small muted" i18n="@@years.latest">„Zuletzt“ sind die letzten zwölf Monate. Freier Geldzufluss ist das Geld, das nach laufenden Ausgaben und Investitionen übrig bleibt.</p>
+</details>
