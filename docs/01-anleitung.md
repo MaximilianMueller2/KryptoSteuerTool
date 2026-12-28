@@ -23,12 +23,12 @@ Die Startseite zeigt das Wichtigste auf einen Blick: dein **Vermögen** mit Verl
 **Vielleicht nicht mehr aktuell:** Kommt ein Konto ohne Anbindung länger als 30 Tage ohne neuen Export aus, steht das auf Startseite, Konten, Vermögen und Steuer. Dasselbe gilt, wenn der Abruf einer Börse seit Tagen gestört ist oder deine Bank Bewegungen meldet, die im letzten Export fehlen. Gab es einfach nichts Neues, genügt ein Klick auf „Es gab nichts Neues“; ein Export ohne neue Buchungen zählt genauso.
 
 - **Deine Daten:** **Konten** (Was habe ich bei welcher Börse?), **Steuer** (Was muss ich versteuern?), **Vermögen** (Wie viel ist alles zusammen wert?). Aus den Konten entstehen Steuer und Vermögen von selbst.
-- **Der Markt:** **Marktlage**, **Bitcoin-Indikatoren**, **Kursprognose** und **Coin-Check**. Dafür brauchst du keine eigenen Daten, und nichts davon fließt in die Steuer ein.
+- **Der Markt:** getrennt nach **Krypto** (Marktlage, Indikatoren, Kursprognose, Coin-Check), **Aktien** und **Rohstoffe** (bisher Marktlage). Dafür brauchst du keine eigenen Daten, und nichts davon fließt in die Steuer ein.
 
 **Suchen** (oben rechts oder Strg+K) findet Seiten, Themen und Coins, auch über andere Begriffe: „Haltefrist“, „Gold“, „DAX“ oder „SOL“.
 Die Leiste oben bleibt beim Scrollen stehen und hebt den Bereich hervor, in dem du gerade bist. Das Logo links und „Überblick“ führen zur Startseite.
 
-Bei **Steuer** und **Markt** klappt ein Menü mit den Seiten auf, wenn du mit der Maus darüberfährst; die übrigen Bereiche haben nur eine Seite und öffnen sie direkt. Mit der Tastatur öffnet Pfeil nach unten das Menü, auf dem Handy führt Antippen direkt in den Bereich.
+Bei **Steuer** und **Markt** klappt ein Menü mit den Seiten auf, wenn du mit der Maus darüberfährst; die übrigen Bereiche haben nur eine Seite und öffnen sie direkt. Mit der Tastatur öffnet Pfeil nach unten das Menü, auf dem Handy führt Antippen direkt in den Bereich. Unter **Markt** stehen Krypto, Aktien und Rohstoffe nebeneinander; der Punkt daneben zeigt, ob die Lage gerade gut oder schlecht ist. In der zweiten Leiste wechselst du zwischen ihnen.
 
 Unter **Steuer** führt die Übersicht durch das gewählte Jahr und hebt den nächsten Schritt hervor:
 
@@ -184,7 +184,7 @@ Quellen für Zeilenangaben und Hintergründe (Stand Recherche 20.10.2026, bitte 
 
 Direkt senden kann die App nicht (siehe `docs/08-steuererklaerung.md`).
 
-## 9. Markt: Bitcoin-Indikatoren
+## 9. Krypto: Indikatoren
 
 Die Seite zeigt, wo Bitcoin im Zyklus steht: oben Kurs und Zyklus-Barometer, darunter immer eine Ansicht. Der **Überblick** zeigt alle Indikatoren mit ihrer Lesart nebeneinander, ein Klick führt zum Schaubild. Die übrigen: **Cycle** (Spirale, frühere Zyklen, Monate), **Valuation** (teuer oder günstig?), **Trend**, **Sentiment & Fed**, **Patterns & Structure** (Kerzenchart mit Mustern) und **Liquidations**. Das Menü läuft beim Scrollen oben mit. Alles aktualisiert sich von selbst, solange die Seite offen ist.
 „Wie lese ich das?“ erklärt jedes Schaubild. In jedem Schaubild kannst du:
@@ -213,12 +213,12 @@ Die Seite zeigt dein gesamtes Vermögen. Krypto und Wertpapiere kommen aus deine
 Die Kurse deiner Coins laufen mit („Live“). Fonds auf einen Coin folgen geschätzt dessen Kurs. Bei anderen Wertpapieren gilt der Kurs deines letzten Kaufs oder Verkaufs; über den Stift trägst du den heutigen ein. Der Verlauf reicht bis zu deiner ersten Buchung zurück: Die Linie „Wert“ zeigt, was du hattest, „Eingezahlt“ dein eigenes Geld, dazwischen liegt der Gewinn oder Verlust. Beim ersten Mal lädt die App dafür frühere Kurse, das kann eine Minute dauern. Mit der Steuer hat das
 Vermögen nichts zu tun. Einzelheiten: `docs/10-cockpit.md`.
 
-## 11. Markt: Marktlage und Kursprognose
+## 11. Markt: Lage und Kursprognose
 
-Die drei Seiten bauen aufeinander auf: **Marktlage** (steigen oder fallen die Märkte?), **Bitcoin-Indikatoren** (teuer oder günstig?), **Kursprognose** (wohin könnte es gehen?). „Weiter“ am Ende jeder Seite führt zur nächsten.
+**Alle Märkte** (ein Klick auf „Markt“) zeigt je eine Kachel für Krypto, Aktien und Rohstoffe, darunter „Was lief zuletzt am besten?“ in Euro. Bei Krypto bauen die Seiten aufeinander auf: **Marktlage** (steigen oder fallen die Coins?), **Indikatoren** (teuer oder günstig?), **Kursprognose** (wohin könnte es gehen?). „Weiter“ am Ende jeder Seite führt zur nächsten.
 
-**Marktlage** zeigt fünf Märkte nebeneinander: **Bitcoin**, **OG-Coins** (die ersten nach Bitcoin, wie Ethereum), **Altcoins** (die neueren großen), **Aktien** und **Rohstoffe**. Ganz oben steht, wo die Lage gut und wo sie schlecht ist, darunter „Was lief zuletzt am besten?“.
-Ein Tipp auf einen Markt öffnet seine Seite: Barometer, was hilft und was bremst, die einzelnen Coins, Länder oder Rohstoffe mit ihrem Trend und der Verlauf im Vergleich.
+**Aktien** und **Rohstoffe** zeigen 24 Aktienmärkte und 14 Rohstoffe in Euro: oben das Barometer, darunter eine Landkarte, auf der Grün steigt und Rot fällt. Tippe auf eine Kachel, z. B. Japan oder Gold, und du siehst Kurs und Verlauf im Vergleich zum ganzen Markt. Steht „Die Börse hat zu“ dabei, folgt der laufende Kurs nur ungefähr. Metalle für die Industrie und Ernten gibt es nur als Monatswert.
+**Krypto** ist geteilt in **Bitcoin**, **OG-Coins** (die ersten nach Bitcoin, wie Ethereum) und **Altcoins** (die neueren großen).
 
 Die Seite **Bitcoin** sammelt, was gerade auf Bitcoin wirkt: Käufe großer Anleger, wie viele Bitcoin Wale und Kleinanleger halten, Zinsen und Geldmenge, US-Wirtschaft, Aktienmarkt, und Altcoins. Ein Barometer zeigt die Gesamtlage, darunter wählst du einen Bereich; der Punkt davor zeigt, ob er hilft (grün) oder bremst (rot). Dort hat jede Kennzahl ihren Wert und eine Skala: von bearish (links, spricht für fallende Kurse) bis bullish (rechts, spricht für steigende).
 Das ist die übliche Lesart eines Werts, keine Vorhersage. Ein Klick auf eine Karte erklärt ihn und sagt, wie es Bitcoin früher in ähnlicher Lage erging.

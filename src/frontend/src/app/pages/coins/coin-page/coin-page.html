@@ -1,4 +1,4 @@
-<a matButton routerLink="/coins" class="back"><mat-icon>arrow_back</mat-icon><ng-container i18n="@@coin.back">Alle Coins</ng-container></a>
+<a matButton routerLink="/markt/krypto/coins" class="back"><mat-icon>arrow_back</mat-icon><ng-container i18n="@@coin.back">Alle Coins</ng-container></a>
 
 @if (sheet(); as s) {
   <header>
@@ -63,7 +63,7 @@
     }
 
     <div class="links">
-      @if (canForecast()) { <a matButton="tonal" routerLink="/markt/prognose" [queryParams]="{ coin: s.symbol }" data-testid="to-forecast"><mat-icon>query_stats</mat-icon>Prognose für {{ p.name }}</a> }
+      @if (canForecast()) { <a matButton="tonal" routerLink="/markt/krypto/prognose" [queryParams]="{ coin: s.symbol }" data-testid="to-forecast"><mat-icon>query_stats</mat-icon>Prognose für {{ p.name }}</a> }
     </div>
     <p class="small muted" data-testid="sources">
       <ng-container i18n="@@coin.asOf">Recherche vom</ng-container>&ngsp;{{ day(p.asOf) }}, <ng-container i18n="@@coin.asOfNote">seitdem kann sich etwas geändert haben. Keine Anlageempfehlung. Quellen:</ng-container>&ngsp;@for (q of p.sources; track q.url; let last = $last) { <a [href]="q.url" target="_blank" rel="noopener noreferrer">{{ q.title }}</a>{{ last ? '; Zahlen: CoinGecko.' : '; ' }} }
@@ -81,7 +81,7 @@
       <ks-coin-numbers [facts]="s.facts" />
     </section>
   }
-  <ks-next-page link="/coins" label="Alle Coins vergleichen" i18n-label="@@next.coins" about="Finde Coins, die dort stark sind, wo es dir wichtig ist" i18n-about="@@next.coinsAllAbout" />
+  <ks-next-page link="/markt/krypto/coins" label="Alle Coins vergleichen" i18n-label="@@next.coins" about="Finde Coins, die dort stark sind, wo es dir wichtig ist" i18n-about="@@next.coinsAllAbout" />
 } @else if (state() === 'loading') {
   <mat-progress-bar mode="indeterminate" aria-label="Steckbrief wird geladen" i18n-aria-label="@@coin.loading" />
 } @else {

@@ -4,7 +4,7 @@
       <div data-testid="btc-price"><span class="muted small">Bitcoin</span><strong>{{ b.usd }}</strong>@if (b.change) { <span><b [class]="b.up ? 'up' : 'down'">{{ b.change }}</b>&ngsp;<span class="muted small" i18n="@@marketTile.day">in 24 Stunden</span></span> }</div>
     }
     @if (ahead(); as a) {
-      <a routerLink="/markt/prognose" data-testid="btc-ahead"><span class="muted small" i18n="@@marketTile.ahead">Chance, dass er in einem Jahr höher steht</span><strong>{{ a.chance }}</strong><span class="bar" aria-hidden="true"><span [style.width.%]="a.share"></span></span><span class="muted small">Mitte {{ a.middle }}</span></a>
+      <a routerLink="/markt/krypto/prognose" data-testid="btc-ahead"><span class="muted small" i18n="@@marketTile.ahead">Chance, dass er in einem Jahr höher steht</span><strong>{{ a.chance }}</strong><span class="bar" aria-hidden="true"><span [style.width.%]="a.share"></span></span><span class="muted small">Mitte {{ a.middle }}</span></a>
     }
   </div>
   @if (marks().length) {

@@ -1,9 +1,7 @@
 import { Component, computed, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MarketWorld } from '../../../core/api/market-api';
-import { Period, ranking, signedPercent } from '../worlds';
-
-const PERIODS: { id: Period; label: string }[] = [{ id: 'month', label: '30 Tage' }, { id: 'quarter', label: '90 Tage' }, { id: 'year', label: '1 Jahr' }];
+import { PERIODS, Period, ranking, signedPercent } from '../worlds';
 
 /** Was lief am besten? Balken um die Nulllinie, die besten oben. */
 @Component({
@@ -17,6 +15,8 @@ export class MarketBars {
 
   protected readonly periods = PERIODS;
   protected readonly period = signal<Period>('quarter');
+  /** Ohne Kurse der EZB rechnet die App nichts um. */
+  protected readonly inEuro = computed(() => this.worlds().some((w) => w.index?.euro));
   protected readonly rows = computed(() => {
     const bars = ranking(this.worlds(), this.period());
     const [low, high] = [Math.min(0, ...bars.map((b) => b.value)), Math.max(0, ...bars.map((b) => b.value))];

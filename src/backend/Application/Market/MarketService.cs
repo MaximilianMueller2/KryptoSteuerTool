@@ -131,7 +131,6 @@ public sealed class MarketService(
         MarketIds.WhaleSupply, MarketIds.SmallSupply, HolderClasses.Count(10_000), HolderClasses.Count(1_000), HolderClasses.Count(1), HolderClasses.Count(0.1m), HolderClasses.Count(0.01m),
         MarketIds.Treasuries, MarketIds.Growth, MarketIds.Debt, MarketIds.Unemployment, MarketIds.RecessionRisk, MarketIds.Leading, MarketIds.Recession, MarketIds.Curve, MarketIds.Yield10,
         MarketIds.RealYield10, MarketIds.Dollar, MarketIds.Vix, MarketIds.Nasdaq100, MarketIds.FedAssets, MarketIds.Attention,
-        MarketIds.LargeCapEtf, MarketIds.EuropeEtf, MarketIds.GermanyEtf, MarketIds.EmergingEtf, MarketIds.GoldTrust, MarketIds.SilverTrust, MarketIds.GoodsTrust, MarketIds.Oil,
     ];
 
     /// <summary>Stößt fällige Abrufe an, ohne auf sie zu warten, und liefert den bisherigen Stand.</summary>
@@ -295,7 +294,7 @@ public sealed class MarketService(
             return result;
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested
-            && ex is HttpRequestException or TaskCanceledException or JsonException or XmlException or FormatException or KeyNotFoundException or InvalidOperationException)
+            && ex is HttpRequestException or TaskCanceledException or JsonException or XmlException or FormatException or InvalidDataException or KeyNotFoundException or InvalidOperationException)
         {
             logger.LogWarning(ex, "Marktdaten {Quelle} nicht geladen", id);
             state.Set(id, clock.GetUtcNow(), ex is HttpRequestException or TaskCanceledException ? "Nicht erreichbar" : "Antwort nicht lesbar");

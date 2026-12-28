@@ -1,0 +1,20 @@
+<article [attr.data-testid]="'class-card-' + kind().id">
+  <h2><a [routerLink]="pages()[0].link"><mat-icon aria-hidden="true">{{ kind().icon }}</mat-icon>{{ kind().label }}</a>@if (verdict(); as v) { <span class="word" [class]="v.tone"><mat-icon aria-hidden="true">{{ v.icon }}</mat-icon>{{ v.word }}</span> }</h2>
+  @if (verdict(); as v) { <ks-tone-scale [position]="v.position" [average]="true" [label]="kind().label + ': ' + v.word" /> } @else { <p class="muted small" i18n="@@class.missing">Dazu fehlen gerade Daten.</p> }
+  @if (lead(); as l) {
+    <div class="lead">
+      <span class="name">{{ l.name }}</span>
+      <ks-sparkline [values]="l.spark" [label]="l.name + ', letztes Jahr'" />
+      @for (c of l.changes; track c.name) { <span class="change"><span class="muted small">{{ c.name }}</span><strong [class]="c.css">{{ c.value }}</strong></span> }
+    </div>
+  }
+  @if (rows().length) {
+    <ul>
+      @for (r of rows(); track r.id) { <li><a [routerLink]="r.link" [queryParams]="r.query"><span>@if (r.label) { <span class="muted">{{ r.label }}:</span>&ngsp; }{{ r.name }}</span><span [class]="r.css">{{ r.value }}</span></a></li> }
+    </ul>
+    <p class="muted small note" i18n="@@class.days">Veränderung in 30 Tagen, in {{ currency() }}</p>
+  }
+  <nav class="pages" [attr.aria-label]="kind().label">
+    @for (p of pages(); track p.id) { <a matButton="tonal" [routerLink]="p.link" [attr.data-testid]="'to-' + kind().id + '-' + p.id"><mat-icon aria-hidden="true">{{ p.icon }}</mat-icon>{{ p.label }}</a> }
+  </nav>
+</article>

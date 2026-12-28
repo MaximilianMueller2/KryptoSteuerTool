@@ -8,16 +8,28 @@ export const signalOf = (change: Partial<MarketSignal> = {}): MarketSignal => ({
 });
 
 export const assetOf = (change: Partial<MarketAsset> = {}): MarketAsset => ({
-  id: 'gold', name: 'Gold', note: 'Fonds mit Goldbarren', symbol: null, series: 'iau-nav', day: '2026-12-26', month: 5.1, quarter: -14.5, year: -18.9, average: -11, tone: -1, scale: { position: -1, bad: '−2,0 %', good: '+2,0 %' }, spark: [100, 90, 80], ...change,
+  id: 'gold', name: 'Gold', note: 'Fonds mit Goldbarren', symbol: null, series: 'iau-nav', day: '2026-12-26', month: 5.1, quarter: -14.5, year: -18.9, average: -11, tone: -1, scale: { position: -1, bad: '−2,0 %', good: '+2,0 %' }, spark: [100, 90, 80],
+  group: null, monthly: false, currency: 'USD', price: null, unit: null, high: -25.2, euro: null, ...change,
 });
+/** Aktienmarkt oder Rohstoff, wie er in seiner Marktlage steht: in Euro und mit Gruppe. */
+export const euroAsset = (change: Partial<MarketAsset> = {}): MarketAsset => {
+  const a = assetOf({ series: null, currency: 'EUR', group: 'Edelmetalle', ...change });
+  return { ...a, euro: { month: a.month, quarter: a.quarter, year: a.year } };
+};
 const worldSignal = (id: string, position: number, name: string) => signalOf({ id, area: 'og', name, tone: Math.sign(position) as -1 | 0 | 1, scale: { position, bad: '1', good: '2' }, evidence: null });
 /** Bitcoin gemischt, OG-Coins fallen, Altcoins ohne Daten, Aktien steigen, Rohstoffe fallen. */
 export const worldsOf = (): MarketWorld[] => [
-  { id: 'bitcoin', score: 0.05, index: assetOf({ id: 'bitcoin', name: 'Bitcoin', symbol: 'BTC', series: 'btc-usd', month: -16.7, tone: -1 }), assets: [], signals: [] },
-  { id: 'og', score: -0.9, index: assetOf({ id: 'og', name: 'OG-Coins', series: 'og-index', month: -7.2 }), assets: [assetOf({ id: 'eth', name: 'Ethereum', symbol: 'ETH', series: null }), assetOf({ id: 'xrp', name: 'XRP', symbol: 'XRP', series: null, average: 3, tone: 0 })], signals: [worldSignal('ahead', -0.3, 'Vorsprung vor Bitcoin'), worldSignal('parked', -1, 'Geparktes Geld')] },
-  { id: 'alts', score: null, index: null, assets: [], signals: [] },
-  { id: 'stocks', score: 0.6, index: assetOf({ id: 'world', name: 'Aktien weltweit', series: 'urth-nav', month: 2.7, average: 4, tone: 1 }), assets: [assetOf({ id: 'world', name: 'Aktien weltweit', series: 'urth-nav', month: 2.7, average: 4, tone: 1 })], signals: [] },
-  { id: 'commodities', score: -0.4, index: assetOf({ id: 'goods', name: 'Rohstoffe gesamt', series: 'gsg-nav', month: -1.2 }), assets: [assetOf(), assetOf({ id: 'goods', name: 'Rohstoffe gesamt', series: 'gsg-nav', month: -1.2 })], signals: [] },
+  { id: 'bitcoin', score: 0.05, index: assetOf({ id: 'bitcoin', name: 'Bitcoin', symbol: 'BTC', series: 'btc-usd', month: -16.7, tone: -1 }), assets: [], signals: [], missing: [] },
+  { id: 'og', score: -0.9, index: assetOf({ id: 'og', name: 'OG-Coins', series: 'og-index', month: -7.2 }), assets: [assetOf({ id: 'eth', name: 'Ethereum', symbol: 'ETH', series: null }), assetOf({ id: 'xrp', name: 'XRP', symbol: 'XRP', series: null, average: 3, tone: 0 })], signals: [worldSignal('ahead', -0.3, 'Vorsprung vor Bitcoin'), worldSignal('parked', -1, 'Geparktes Geld')], missing: [] },
+  { id: 'alts', score: null, index: null, assets: [], signals: [], missing: [] },
+  {
+    id: 'stocks', score: 0.6, signals: [], missing: ['Nasdaq 100'], index: euroAsset({ id: 'world', name: 'Aktien weltweit', group: null, month: 2.7, average: 4, tone: 1 }),
+    assets: [euroAsset({ id: 'us', name: 'USA', group: 'Nordamerika', month: 3, average: 5, tone: 1, unit: 'Punkte' }), euroAsset({ id: 'japan', name: 'Japan', group: 'Asien und Pazifik', month: -0.6, average: 1, tone: 0 }), euroAsset({ id: 'china', name: 'China', group: 'Asien und Pazifik', month: -4, average: -3, tone: -1 })],
+  },
+  {
+    id: 'commodities', score: -0.4, signals: [], missing: [], index: euroAsset({ id: 'goods', name: 'Rohstoffe gesamt', group: null, month: -1.2 }),
+    assets: [euroAsset({ unit: 'Feinunze' }), euroAsset({ id: 'copper', name: 'Kupfer', group: 'Industriemetalle', month: null, monthly: true, day: '2026-11-01', price: 11304.4, unit: 'Tonne' })],
+  },
 ];
 
 /** Kleiner, vollständiger Stand für Tests. */

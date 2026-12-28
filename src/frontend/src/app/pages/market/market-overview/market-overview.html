@@ -1,6 +1,6 @@
 <header class="page-head">
-  <h1 i18n="@@overview.title">Marktlage</h1>
-  <p i18n="@@overview.intro">Wie steht es um die Märkte? Tippe auf einen Markt, um zu sehen, was ihn antreibt. Keine Anlageempfehlung.</p>
+  <h1 i18n="@@overview.title">Alle Märkte</h1>
+  <p i18n="@@overview.intro">Wie stehen Krypto, Aktien und Rohstoffe gerade? Keine Anlageempfehlung.</p>
 </header>
 
 <ks-market-status [view]="view()" [failed]="failed()" (retry)="refresh()" />
@@ -9,19 +9,14 @@
   @if (current() === 'meldungen') {
     <ks-social-feed /><ks-news-list [view]="v" />
   } @else if (ready()) {
-    @if (groups().length) {
-      <ul class="balance" data-testid="balance">
-        @for (g of groups(); track g.id) { <li><mat-icon [class]="g.id" aria-hidden="true">{{ g.icon }}</mat-icon><strong>{{ g.word }}:</strong>&ngsp;{{ g.names.join(', ') }}</li> }
-      </ul>
-    }
-    <div class="cards">@for (w of v.worlds; track w.id) { <ks-world-card [world]="w" /> }</div>
+    <div class="cards">@for (c of classes; track c.id) { <ks-class-card [kind]="c" [worlds]="v.worlds" /> }</div>
     <ks-market-bars [worlds]="v.worlds" />
     <details class="panel">
       <summary i18n="@@overview.how">Wie entsteht die Einschätzung?</summary>
-      <p i18n="@@overview.howTrend">Bei OG-Coins, Altcoins, Aktien und Rohstoffen zählt zur Hälfte der Trend: Liegt der Kurs über oder unter dem Durchschnitt der letzten 200 Tage? Die andere Hälfte ist das Umfeld, zum Beispiel Zinsen, Dollar oder die Nervosität an der Börse. Fehlt das Umfeld, zählt nur der Trend; ohne Kurse gibt es keine Einschätzung.</p>
-      <p i18n="@@overview.howBitcoin">Bei Bitcoin fließen sieben Bereiche gleich stark ein, von großen Anlegern bis zur Wirtschaft.</p>
+      <p i18n="@@overview.howTrend">Bei OG-Coins, Altcoins, Aktien und Rohstoffen zählt zur Hälfte der Trend: Liegt der Kurs über oder unter seinem langfristigen Durchschnitt? Bei Aktien und Rohstoffen zählen der ganze Markt und der Schnitt seiner Gruppen gleich viel, damit viele kleine Länder die großen nicht überstimmen. Die andere Hälfte ist das Umfeld, zum Beispiel Zinsen, Dollar oder die Nervosität an der Börse. Fehlt das Umfeld, zählt nur der Trend; ohne Kurse gibt es keine Einschätzung.</p>
+      <p i18n="@@overview.howBitcoin">Bei Bitcoin fließen sieben Bereiche gleich stark ein, von großen Anlegern bis zur Wirtschaft. Krypto ist das Mittel aus Bitcoin, OG-Coins und Altcoins.</p>
       <p i18n="@@overview.howWords">„bullish“ heißt: Das meiste spricht nach üblicher Lesart für steigende Kurse. „bearish“ heißt das Gegenteil. Die Einschätzung beschreibt die Gegenwart und sagt nichts Sicheres über die Zukunft.</p>
     </details>
   }
-  <ks-next-page link="/markt/indikatoren" label="Bitcoin-Indikatoren" i18n-label="@@next.indicators" about="Ist Bitcoin gerade teuer oder günstig?" i18n-about="@@next.indicatorsAbout" />
+  <ks-next-page link="/markt/krypto/lage" label="Marktlage Krypto" i18n-label="@@next.crypto" about="Steigen oder fallen die Coins, und warum?" i18n-about="@@next.cryptoAbout" />
 }

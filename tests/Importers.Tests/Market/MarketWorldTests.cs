@@ -62,12 +62,80 @@ public class MarketWorldTests
     [Fact]
     public void Umfeld_zaehlt_zur_Haelfte_und_spricht_nicht_von_Bitcoin()
     {
-        var world = Build(0, (MarketIds.WorldEtf, Steady(0.001)), (MarketIds.Vix, [new(Today.AddDays(-3), 40)])).Single(w => w.Id == "stocks");
+        var world = Build(0, (MarketIds.Fund("urth"), Steady(0.001)), (MarketIds.Vix, [new(Today.AddDays(-3), 40)])).Single(w => w.Id == "stocks");
 
-        world.Assets.Single().Id.Should().Be("world");
+        world.Index!.Id.Should().Be("world");
+        world.Assets.Should().BeEmpty("die Kurve des ganzen Markts ist kein einzelner Markt");
         world.Signals.Single().Id.Should().Be("vix");
         world.Signals.Should().OnlyContain(s => s.Evidence == null && s.Area == "stocks", "der Rückblick gilt nur für Bitcoin");
-        world.Score.Should().BeApproximately((world.Assets[0].Scale.Position + world.Signals[0].Scale!.Position) / 2, 0.001);
+        world.Score.Should().BeApproximately((world.Index.Scale.Position + world.Signals[0].Scale!.Position) / 2, 0.001);
+    }
+
+    [Fact]
+    public void Jede_Gruppe_zaehlt_gleich_viel_egal_wie_viele_Maerkte_sie_hat()
+    {
+        // Drei steigende Länder in Europa, ein fallendes in Asien, der Weltmarkt seitwärts.
+        var world = Build(0, (MarketIds.Fund("urth"), Steady(0)), (MarketIds.Fund("ewg"), Steady(0.01)), (MarketIds.Fund("ewq"), Steady(0.01)), (MarketIds.Fund("ewu"), Steady(0.01)), (MarketIds.Fund("ewj"), Steady(-0.01)))
+            .Single(w => w.Id == "stocks");
+
+        world.Assets.Select(a => (a.Id, a.Group)).Should().Equal(("germany", "Europa"), ("france", "Europa"), ("uk", "Europa"), ("japan", "Asien und Pazifik"));
+        world.Score.Should().BeApproximately(0, 0.01);
+    }
+
+    [Fact]
+    public void Monatspreise_vergleichen_sich_mit_dem_Zehn_Monats_Schnitt()
+    {
+        // 14 Monate zu 100, danach 120; der letzte Monat liegt 60 Tage zurück.
+        var months = Enumerable.Range(0, 15).Select(i => new SeriesPoint(new DateOnly(2025, 5, 1).AddMonths(i), i == 14 ? 120 : 100)).ToArray();
+        var copper = Build(0, ("fred-PCOPPUSDM", months)).Single(w => w.Id == "commodities").Assets.Single();
+
+        copper.Should().BeEquivalentTo(new { Id = "copper", Monthly = true, Group = "Industriemetalle", Day = new DateOnly(2026, 7, 1), Month = 20d, Quarter = 20d, Year = 20d, Unit = "Tonne", Price = 120d, Currency = "USD" });
+        copper.Average.Should().BeApproximately(17.65, 0.01, "120 gegen den Schnitt aus neunmal 100 und einmal 120");
+        copper.Spark.Should().HaveCount(13);
+        Build(0, ("fred-PCOPPUSDM", months[^9..])).Single(w => w.Id == "commodities").Assets.Should().BeEmpty("für den Schnitt fehlt ein Monat");
+    }
+
+    [Fact]
+    public void Aktien_und_Rohstoffe_stehen_in_Euro_sobald_der_Wechselkurs_da_ist()
+    {
+        // Öl bleibt in US-Dollar gleich, der Euro wird jeden Tag 0,1 % teurer: In Euro fällt Öl.
+        var world = Build(0, (MarketIds.Oil, Steady(0, 80)), (MarketIds.UsdPerEur, Steady(0.001, 1))).Single(w => w.Id == "commodities");
+
+        var oil = world.Assets.Single();
+        oil.Currency.Should().Be("EUR");
+        oil.Month.Should().BeApproximately((Math.Pow(1.001, -30) - 1) * 100, 0.05);
+        oil.Price.Should().BeApproximately(80 / Math.Pow(1.001, Days - 1), 0.05);
+        oil.Unit.Should().Be("Fass");
+    }
+
+    [Fact]
+    public void Coins_bleiben_in_Dollar_nennen_fuer_den_Vergleich_aber_auch_die_Veraenderung_in_Euro()
+    {
+        var bitcoin = Build(0, (MarketIds.UsdPerEur, Steady(0.001, 1)))[0].Index!;
+        bitcoin.Month.Should().Be(0);
+        bitcoin.Currency.Should().Be("USD");
+        bitcoin.Euro!.Month.Should().BeApproximately((Math.Pow(1.001, -30) - 1) * 100, 0.05);
+        Build(0)[0].Index!.Euro.Should().BeNull("ohne Wechselkurs wird nichts geraten");
+    }
+
+    [Fact]
+    public void Fehlende_Maerkte_und_der_Abstand_vom_Jahreshoch_stehen_dabei()
+    {
+        var world = Build(0, (MarketIds.GoldTrust, Steady(-0.001))).Single(w => w.Id == "commodities");
+        world.Missing.Should().HaveCount(14).And.StartWith(["Rohstoffe gesamt", "Silber"]).And.NotContain("Gold");
+        world.Assets.Single().High.Should().BeApproximately((Math.Pow(0.999, 364) - 1) * 100, 0.05);
+        Build(0, (MarketIds.GoldTrust, Steady(0.001))).Single(w => w.Id == "commodities").Assets.Single().High.Should().Be(0);
+        Build(0, (MarketIds.GoldTrust, Steady(0.001)[^300..])).Single(w => w.Id == "commodities").Assets.Single().High.Should().BeNull("300 Tage sind kein Jahr");
+        Build(0)[1].Missing.Should().BeEmpty("Coins nennt die App hier nicht einzeln");
+    }
+
+    [Fact]
+    public void Indexpunkte_werden_nicht_in_Euro_umgerechnet_die_Veraenderung_schon()
+    {
+        var nasdaq = Build(0, (MarketIds.Nasdaq100, Steady(0, 20_000)), (MarketIds.UsdPerEur, Steady(0.001, 1))).Single(w => w.Id == "stocks").Assets.Single();
+        nasdaq.Price.Should().Be(20_000);
+        nasdaq.Unit.Should().Be("Punkte");
+        nasdaq.Month.Should().BeLessThan(-2);
     }
 
     [Fact]
