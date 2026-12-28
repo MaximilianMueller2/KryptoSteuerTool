@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Meldungen auf der Startseite:** „Was gerade passiert“ zeigt die wichtigsten Nachrichten der Telegram-Kanäle mit Thema, üblicher Lesart und der Kursbewegung seither; Meldungen zu deinen Coins stehen vorn. Neu: `GET /api/news/{Kürzel}`.
+- **Nachrichten in der Prognose:** Je Coin stehen im Überblick die passenden Meldungen, die Bewegung der letzten 24 Stunden und was früher auf ähnlich starke Bewegungen folgte. Die Lage der Meldungen zählt die App täglich mit und rechnet sie nach einem Jahr ein, falls sie sich bewährt.
+- **Meldungen nach Thema:** Die Ansicht trennt Nachrichten von Meinungen und Werbung, lässt sich nach Thema filtern und fasst doppelte Meldungen zusammen.
 - **Neuer Name:** Die App heißt jetzt „Benouly Financial Assistant“, kurz „Benouly FA“, mit dem Slogan „Total Financial Control“, in der Oberfläche, im Browser-Titel und in den Berichten, mit eigenem Logo oben links und im Browser-Tab. Zur Startseite führt jetzt der Menüpunkt „Überblick“. Datenbank, Docker-Volumes und Projekte behalten ihre technischen Namen, damit deine Daten und API-Schlüssel erhalten bleiben.
 - **Börsen-Finder nach Funktionen:** „Was soll das Konto können?“ berücksichtigt Hebel und Futures, Stop-Loss, Sparplan, Staking und die Auswahl an Coins. Wer das nachweislich kann, steht vorn; was fehlt, steht dabei. Beim Hebeln erklärt die Seite Risiko, EU-Regeln und warum Bitget nicht empfohlen wird.
 - **Passende Börse finden** (`/konten/finden`): Empfehlung nach Wohnort (Deutschland, Österreich, Schweiz, anderes EU-Land), Zweck (Krypto, Aktien, beides), Betrag und Wunsch, mit Gebühr in Euro, Schutz bei Pleite, Zulassung nach MiCA, bekannten Ausfällen, Steuerabzug und Quellen. Dazu ein zweites Konto mit anderer Technik für den Notfall. Nicht Belegtes steht so da.

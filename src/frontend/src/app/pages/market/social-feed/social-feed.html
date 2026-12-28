@@ -1,20 +1,19 @@
 <section class="panel" id="x" data-testid="x">
   <h2 i18n="@@x.title">Aktuelle Meldungen</h2>
-  <p class="sub" i18n="@@x.intro">Von Telegram und X. Ungeprüft, oft werblich, manchmal falsch.</p>
+  <p class="sub" i18n="@@x.intro">Von Telegram und X, letzte drei Tage. Ungeprüft und manchmal falsch; Thema und Richtung bestimmen feste Wortregeln.</p>
   @if (error() ?? view()?.error; as e) {
     <div class="banner warn" role="status" data-testid="x-failed"><mat-icon>cloud_off</mat-icon><span class="grow">{{ e }}</span><button matButton type="button" (click)="load()" i18n="@@app.retry">Erneut versuchen</button></div>
   }
+  @if (news(); as n) {
+    <div class="filters" role="group" aria-label="Thema wählen" i18n-aria-label="@@x.topics">
+      @for (f of filters(); track f.id) { <button type="button" [class.on]="filter() === f.id" [attr.aria-pressed]="filter() === f.id" (click)="filter.set(f.id)" [attr.data-testid]="'topic-' + f.id">{{ f.label }}&ngsp;<span>{{ f.count }}</span></button> }
+    </div>
+    @if (posts().length) { <ks-news-items [items]="posts()" [full]="true" /> }
+    @else if (n.refreshing) { <p class="muted" role="status" i18n="@@newsTile.loading">Meldungen werden geladen …</p> }
+    @else { <p class="muted" i18n="@@x.empty">In den letzten drei Tagen gab es keine Beiträge.</p> }
+    @if (more() > 0) { <button matButton type="button" (click)="all.set(true)" data-testid="x-all"><ng-container i18n="@@x.all">Alle anzeigen</ng-container> ({{ more() + posts().length }})</button> }
+  }
   @if (view(); as v) {
-    @if (v.posts.length > 0) {
-      <ul>
-        @for (p of posts(); track p.url) {
-          <li data-testid="x-post"><p [class.long]="p.long">{{ p.text }}</p><span class="muted small"><strong>{{ p.name }}</strong>&ngsp;<ng-container i18n="@@x.on">auf</ng-container>&ngsp;<a [href]="p.url" target="_blank" rel="noopener noreferrer">{{ p.platform }}</a>, {{ p.atUtc | date: 'dd.MM., HH:mm' }}</span></li>
-        }
-      </ul>
-      @if (v.posts.length > posts().length) { <button matButton type="button" (click)="all.set(true)" data-testid="x-all"><ng-container i18n="@@x.all">Alle anzeigen</ng-container> ({{ v.posts.length }})</button> }
-    } @else {
-      <p class="muted" i18n="@@x.empty">In den letzten drei Tagen gab es keine Beiträge.</p>
-    }
     <button matButton="outlined" type="button" class="toggle" [attr.aria-expanded]="setup()" (click)="setup.set(!setup())" data-testid="x-setup"><mat-icon>{{ setup() ? 'expand_less' : 'tune' }}</mat-icon>
       @if (setup()) { <ng-container i18n="@@x.close">Schließen</ng-container> } @else { <ng-container i18n="@@x.manage">Kanäle verwalten</ng-container> }</button>
     @if (setup()) { <div class="setup"><ks-social-setup [view]="v" (changed)="load()" /></div> }

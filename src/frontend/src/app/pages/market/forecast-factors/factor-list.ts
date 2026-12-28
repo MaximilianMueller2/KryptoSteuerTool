@@ -46,8 +46,9 @@ export const FACTORS: FactorGroup[] = [
     ...list('tested', 'S&P 500', '10- und 2-jährige US-Zinsen', 'Gold & Silber', 'Öl', 'Kupfer', 'Wechselnde Korrelation mit Aktien'),
   ] },
   { name: 'Nachrichten & Risiken', factors: [
+    ...list('missing', ['Nachrichtenlage', 'kein freies Archiv; die App zählt selbst mit und prüft nach einem Jahr mit Meldungen, ob es hilft']),
     ...list('ai', 'Regulierung', 'Geopolitik', 'Politische Entscheidungen', 'Unternehmen & Staaten', 'Technologie', 'Systemische Risiken'),
-    ...list('tested', 'US-Wahlen'),
+    ...list('tested', 'US-Wahlen', 'Unsicherheit in US-Zeitungen', 'Wikipedia-Interesse an Krieg und Zöllen'),
     ...list('missing', ['Schwarze Schwäne', 'lassen sich nicht vorhersagen; die Spannen kennen nur Ausschläge, die es schon gab']),
   ] },
   { name: 'Vergangenheit', factors: [

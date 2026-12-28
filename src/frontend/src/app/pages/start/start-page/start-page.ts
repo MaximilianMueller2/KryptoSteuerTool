@@ -17,6 +17,7 @@ import { taxSteps } from '../../tax-overview/tax-steps';
 import { coinsOf, withLive } from '../../wealth/wealth-classes';
 import { AccountsTile } from '../accounts-tile/accounts-tile';
 import { MarketTile } from '../market-tile/market-tile';
+import { NewsTile } from '../news-tile/news-tile';
 import { TaxFreeTile } from '../tax-free-tile/tax-free-tile';
 import { TaxTile } from '../tax-tile/tax-tile';
 import { WealthTile } from '../wealth-tile/wealth-tile';
@@ -27,7 +28,7 @@ const WORLDS_MS = 5_000;
 /** Startseite: das Wichtigste aus allen Bereichen auf einen Blick. Jede Kachel führt zu ihren Einzelheiten; ohne Daten steht hier der Einstieg. */
 @Component({
   selector: 'ks-start-page',
-  imports: [MatIconModule, RouterLink, AccountsTile, BatchImport, MarketTile, StaleNotice, TaxFreeTile, TaxTile, WealthTile],
+  imports: [MatIconModule, RouterLink, AccountsTile, BatchImport, MarketTile, NewsTile, StaleNotice, TaxFreeTile, TaxTile, WealthTile],
   templateUrl: './start-page.html',
   styleUrl: './start-page.scss',
 })
@@ -53,6 +54,9 @@ export class StartPage {
     const [stored, live] = [this.balances(), this.live()];
     return stored?.pricesAtUtc || live?.atUtc ? { ...stored?.eurPrices, ...(live?.atUtc ? live.eurPrices : {}) } : null;
   });
+
+  /** Coins, zu denen Meldungen vorgehen. */
+  protected readonly held = computed(() => [...new Set([...(this.holdings() ?? []).map((h) => h.asset), ...(this.storedWealth() ? coinsOf(this.storedWealth()!) : [])])]);
 
   /** Abgegeben wird meist für das letzte abgeschlossene Jahr. */
   protected readonly year = new Date().getFullYear() - 1;
