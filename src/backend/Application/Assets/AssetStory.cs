@@ -42,6 +42,8 @@ public sealed class AssetStoryService(IMarketSeriesStore store, IFundReportStore
     /// <summary>Zahlen der OECD erscheinen ein bis drei Monate später; Älteres ist kein heutiger Stand.</summary>
     private const int StaleMonths = 6;
     private const string Total = "-total";
+    /// <summary>Der Verlauf des Nasdaq 100 stammt vom Index, seine Zusammensetzung von diesem Fonds.</summary>
+    private const string NasdaqFund = "iqq";
 
     private DateOnly Today => DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
 
@@ -56,7 +58,7 @@ public sealed class AssetStoryService(IMarketSeriesStore store, IFundReportStore
         var stocks = asset.Class == AssetClass.Stocks;
         var currency = stocks ? country.Currency : "USD";
         var splits = ReturnSplits.Calculate(new(value, fund is null ? null : points, usd, await PerEuroAsync(currency, usd, cancellationToken), asset.Monthly) { Growth = asset.Id == "us" ? await GrowthAsync(cancellationToken) : new Dictionary<string, double>() });
-        return new(asset.Id, asset.Name, asset.Class, currency, fund is not null, splits, fund is null ? null : Compositions.Of(await funds.LoadAsync(fund, cancellationToken)),
+        return new(asset.Id, asset.Name, asset.Class, currency, fund is not null, splits, (fund ?? (asset.Id == "nasdaq" ? NasdaqFund : null)) is { } holder ? Compositions.Of(await funds.LoadAsync(holder, cancellationToken)) : null,
             country.CodeName, stocks && country.Code is { } code ? await FiguresAsync(code, cancellationToken) : [], fund is null ? null : DividendOf(points, value),
             stocks && asset != AssetCatalog.World ? TieOf(points, await store.LoadAsync(AssetCatalog.World.Series, cancellationToken)) : null, stocks ? null : await StockAsync(asset.Id, cancellationToken), AssetProfiles.Of(asset.Id));
     }

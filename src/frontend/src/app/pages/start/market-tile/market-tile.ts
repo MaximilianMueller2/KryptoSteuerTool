@@ -24,6 +24,11 @@ export class MarketTile {
     const p = this.price();
     return p && { usd: formatPrice(p.usd), change: signedPercent(p.change24h), up: (p.change24h ?? 0) >= 0 };
   });
+  /** Der Weltmarkt neben Bitcoin, damit beides mit einem Blick zu vergleichen ist. */
+  protected readonly stocks = computed(() => {
+    const world = this.worlds().find((w) => w.id === 'stocks')?.index;
+    return world?.month == null ? null : { month: signedPercent(world.month), year: signedPercent(world.year), up: world.month >= 0, yearUp: (world.year ?? 0) >= 0 };
+  });
   /** Dieselbe Rechnung, die auch die Prognose zuerst zeigt. */
   protected readonly ahead = computed(() => {
     const v = this.forecast();

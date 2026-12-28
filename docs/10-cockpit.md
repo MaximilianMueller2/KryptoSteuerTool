@@ -34,6 +34,20 @@ Alle Besitztümer an einer Stelle (Bereich „Vermögen“, `/cockpit`). **Reine
   durchschnittliche Kaufpreis samt Kaufgebühr; steuerlich zählt FIFO, das ist hier nicht gemeint.
 - **Guthaben beim Broker** wird nicht aus Buchungen berechnet, weil z. B. Kartenzahlungen bei Trade Republic nicht als Buchung zählen. Die Seite bittet stattdessen um den Betrag. Ist Trade Republic verbunden (`docs/04-importe.md`), kommt er von dort und ersetzt den Eintrag von Hand.
 
+## Was steckt wirklich in deinem Depot?
+
+`DepotLens` zerlegt Fonds in ihre Firmen und zählt sie mit den Einzelaktien zusammen (`GET /api/wealth/depot`, `pages/wealth/depot-lens`, `#depot`). Wer mehrere breite Fonds hält, sieht so, wie oft dieselbe Firma im Depot steckt.
+
+- **Welcher Index?** Broker nennen nur den Namen. `FundIndexes` erkennt daran gut 35 breite Indizes und ordnet ihnen die Fondsdatei von iShares zu, die die Marktlage ohnehin lädt. Neu dafür: `acwi` (Welt samt Schwellenländern), `iqq` (Nasdaq 100), `ezu` (Eurozone).
+- **Ungefähr:** Folgt der Fonds einem ähnlichen Index (FTSE All-World statt MSCI ACWI, DAX statt MSCI Germany), steht „ungefähr“ dabei. Bei Branchenfonds auf World und S&P 500 zählt nur diese Branche.
+- **Lieber keine als eine falsche Aufschlüsselung:** Dividenden-, Faktor-, Themen-, Hebel- und gleichgewichtete Fonds erkennt die App nicht. Sie stehen mit Grund und Wert unter „Nicht mitgezählt“, ebenso Edelmetalle, Coin-Produkte, Anleihen, Derivate und alles ohne Kurs.
+- **Einzelaktien** werden über den Namen einer Firma aus den Fondsdateien zugeordnet, bei gleichen Namen entscheidet das Land der ISIN. Passt keine, zählt die Aktie trotzdem mit, Branche dann „Unbekannt“.
+- **„Gestreut wie N gleich große Firmen“** ist der Kehrwert der Summe der quadrierten Anteile. Die Grenzen 20 und 50 für die Worte daneben sind gesetzt.
+- **Überschneidung:** Summe der jeweils kleineren Anteile zweier Fonds, gezeigt ab 25 %.
+- **Vergleich:** Der Strich in Ländern und Branchen ist der Weltmarkt nach `acwi`.
+
+Prozente beziehen sich auf den Teil, der sich zerlegen lässt. Reine Anzeige: geht nicht in die Steuer ein, nie an die KI. Geprüft am 28.12.2026 mit den echten Fondsdateien und einem erfundenen Depot, nicht mit einem echten.
+
 ## Verlauf
 
 `WealthHistoryBuilder` rechnet Krypto und Wertpapiere für jeden Tag seit der ersten Buchung nach: Bestand laut Buchungen mal Tageskurs. Nach der letzten Buchung eines Kontos gilt der heutige Bestand aus dem Cockpit.
@@ -53,6 +67,6 @@ eigene Einträge unter Krypto und Wertpapieren als Reihe `manual:<Bereich>`. War
 
 ## API
 
-`GET /api/wealth`, `GET /api/wealth/history` (Wert und Gewinn je Bereich und Tag; 204, solange es nichts gibt), `GET /api/prices/live?symbols=BTC,XRP` (Euro-Kurse, Coins ohne Kurs fehlen), `POST /api/wealth/possessions`, `PUT` und `DELETE /api/wealth/possessions/{id}`, `PUT /api/wealth/quotes/{assetId}`.
+`GET /api/wealth`, `GET /api/wealth/depot` (Blick durch die Fonds; 204 ohne Wertpapiere), `GET /api/wealth/history` (Wert und Gewinn je Bereich und Tag; 204, solange es nichts gibt), `GET /api/prices/live?symbols=BTC,XRP` (Euro-Kurse, Coins ohne Kurs fehlen), `POST /api/wealth/possessions`, `PUT` und `DELETE /api/wealth/possessions/{id}`, `PUT /api/wealth/quotes/{assetId}`.
 
 Code: `Application/Wealth/WealthBuilder` (reine Funktion), `Api/Wealth/WealthService`, `pages/wealth`.

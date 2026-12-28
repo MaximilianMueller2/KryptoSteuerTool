@@ -23,6 +23,10 @@ public static class WealthEndpoints
         group.MapGet("", async (WealthService wealth, CancellationToken cancellationToken) => Results.Ok(await wealth.GetAsync(cancellationToken)))
             .WithName("Wealth").WithSummary("Alle Besitztümer mit aktuellem Wert; hält den heutigen Stand fest").Produces<WealthView>();
 
+        group.MapGet("/depot", async (WealthService wealth, CancellationToken cancellationToken) => await wealth.DepotAsync(cancellationToken) is { } depot ? Results.Ok(depot) : Results.NoContent())
+            .WithName("WealthDepot").WithSummary("Blick durch die Fonds: Firmen, Länder und Branchen über alle Wertpapiere zusammen; 204 ohne Wertpapiere")
+            .Produces<DepotView>().Produces(StatusCodes.Status204NoContent);
+
         group.MapGet("/history", async (WealthService wealth, CancellationToken cancellationToken) =>
                 await wealth.HistoryAsync(cancellationToken) is { } history ? Results.Ok(history) : Results.NoContent())
             .WithName("WealthHistory").WithSummary("Wert und Gewinn je Tag seit der ersten Buchung; der erste Aufruf holt fehlende Tageskurse und dauert länger")

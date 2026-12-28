@@ -7,6 +7,7 @@ using KryptoSteuer.Application.Assets;
 using KryptoSteuer.Application.Bitcoin;
 using KryptoSteuer.Application.Market;
 using KryptoSteuer.Application.Risk;
+using KryptoSteuer.Application.Wealth;
 
 namespace KryptoSteuer.Api.Market;
 
@@ -458,6 +459,9 @@ public static class MarketSourceExtensions
         ("ewj", 239665), ("mchi", 239619), ("inda", 239659), ("ewt", 239686), ("ewy", 239681), ("ewh", 239657), ("ewa", 239607), ("ewz", 239612), ("eww", 239670), ("eza", 239680),
     ];
 
+    /// <summary>Fonds, die nur ihre Zusammensetzung beisteuern: Welt samt Schwellenländern, Nasdaq 100 und Euroraum.</summary>
+    private static readonly (string Id, int Portfolio)[] Indexes = [(FundIndexes.AllWorld, 239600), (FundIndexes.Nasdaq, 351653), (FundIndexes.Eurozone, 239644)];
+
     /// <summary>Fonds auf Rohstoffe.</summary>
     private static readonly (string Id, int Portfolio, string Series)[] Trusts = [("iau", 239561, MarketIds.GoldTrust), ("slv", 239855, MarketIds.SilverTrust), ("gsg", 239757, MarketIds.GoodsTrust)];
 
@@ -509,6 +513,7 @@ public static class MarketSourceExtensions
         Fund("iyw", 239522, MarketIds.TechEtf);
         Fund("ivv", 239726, MarketIds.LargeCapEtf, total: MarketIds.Fund("ivv"));
         foreach (var (id, portfolio) in Countries) Fund(id, portfolio, FactorIds.FundValue(id), total: MarketIds.Fund(id));
+        foreach (var (id, portfolio) in Indexes) Fund(id, portfolio, null, total: MarketIds.Fund(id));
         foreach (var (id, portfolio, series) in Trusts) Fund(id, portfolio, series);
         services.AddScoped<IMarketSource>(sp => new EcbDollar(sp.GetRequiredService<KryptoSteuer.Application.Prices.IEcbRateSource>()));
         services.AddScoped<IMarketSource>(sp => new OkxContracts(Client(sp, AssetLivePrices.ClientName)));
