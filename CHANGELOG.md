@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Black-Swan-Barometer für Aktien:** Ein Tacho auf der Marktlage Aktien zeigt, wie wahrscheinlich ein Absturz um mindestens 20 % in zwölf Monaten ist, gemessen an allen Abstürzen seit 1961. Die Detailseite zeigt vier Warnzeichen, zehn weitere Anzeichen mit eigener Bilanz und wie oft der Tacho früher falsch lag. Kriege, Drohungen und Politik prüft auf Wunsch eine KI (13 Gefahren mit Quellen, auch wöchentlich). Neu: `/api/risk`.
 - **Kursprognose für 24 Aktienmärkte und 14 Rohstoffe:** Spannen für einen Monat bis fünf Jahre, Chance auf einen höheren Kurs, Kaufzonen, Einflüsse und alle Werte im Vergleich. Gezeigt wird ein Zeitraum nur, wenn dieselbe Rechnung früher verlässlich traf; sonst sagt die App, dass sie es nicht weiß. Neu: `GET /api/market/outlook/{Klasse}` und `/{id}`.
 - **Indikatoren für 19 Coins, 24 Aktienmärkte und 14 Rohstoffe:** Moving Averages, Golden Cross, RSI, MACD, Bollinger Bands, Mayer Multiple, Drawdown, Volatility, Relative Strength und Monthly Returns, je Klasse auf einer eigenen Seite. Der gewählte Wert gilt auch für Marktlage und Kursprognose. Neu: `GET /api/market/indicators/{Klasse}` und `/{id}`.
 - **Track Record:** Zu jedem Signal steht, ob es früher half, gemessen in zwei getrennten Zeiträumen. Viele bekannte Signale, etwa das Golden Cross, halfen nicht. Auf der Bitcoin-Seite kommen dazu die Ansichten „Momentum“ und „Track Record“.

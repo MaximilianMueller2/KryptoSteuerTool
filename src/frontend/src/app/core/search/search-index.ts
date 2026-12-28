@@ -34,6 +34,7 @@ export const ENTRIES: SearchEntry[] = [
   { title: 'Passende Börse finden', about: 'Welche Börse oder welcher Broker passt zu mir?', icon: 'travel_explore', link: '/konten/finden', words: 'Empfehlung Vergleich Gebühren MiCA Lizenz Insolvenz Pleite Einlagensicherung sicher günstig Anbieter Broker' },
   { title: 'Marktlage OG-Coins', about: 'Wie steht es um Ethereum, XRP und die anderen alten Coins?', icon: 'history_edu', link: '/markt/krypto/lage/og-coins', words: 'ETH Litecoin Cardano Dogecoin Urgesteine' },
   { title: 'Marktlage Altcoins', about: 'Wie steht es um die neueren Coins?', icon: 'scatter_plot', link: '/markt/krypto/lage/altcoins', words: 'Solana BNB Dominanz Altcoin Season Stablecoins' },
+  { title: 'Black-Swan-Barometer', about: 'Wie groß ist die Gefahr eines Absturzes?', icon: 'crisis_alert', link: '/markt/aktien/lage/black-swan', words: 'Crash Krise Risiko 2008 Rezession Krieg Weltlage Tacho Schwarzer Schwan' },
   view('Meldungen', 'Was ist gerade passiert?', 'newspaper', '/markt', 'meldungen', 'News Nachrichten Telegram X Twitter Watcher Guru'),
   view('Nachrichten und die nächsten Tage', 'Lohnt es sich, auf eine Meldung sofort zu reagieren?', 'newspaper', FORECAST, 'ueberblick', 'News Reaktion Kurssprung Absturz kurzfristig Trend'),
   view('Große Anleger und Wale', 'Kaufen Fonds, Firmen und Wale?', 'groups', '/markt/krypto/lage', 'investors', 'ETF BlackRock MicroStrategy Strategy Exchange Reserves'),

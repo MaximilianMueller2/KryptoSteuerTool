@@ -52,6 +52,9 @@ public static class DependencyInjection
         services.AddScoped<Assets.IndicatorService>();
         services.AddSingleton<Assets.AssetForecastCache>();
         services.AddScoped<Assets.AssetForecastService>();
+        services.AddSingleton<Risk.RiskCache>();
+        services.AddSingleton<Risk.RiskRunner>();
+        services.AddScoped<Risk.RiskService>();
         services.AddSingleton<Market.MarketRefresher>();
         services.AddScoped<Market.MarketService>();
         services.AddScoped<Coins.CoinService>();
