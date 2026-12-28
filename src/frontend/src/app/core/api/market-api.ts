@@ -37,8 +37,10 @@ export interface MarketAsset {
   group: string | null; monthly: boolean; currency: string; price: number | null; unit: string | null; high: number | null; euro: AssetChange | null;
 }
 
-/** Ein Markt der Übersicht. `score` von -1 bis 1, `null` ohne Kurse; `signals` wirken von außen auf ihn; `missing` nennt Bestandteile, zu denen gerade Kurse fehlen. */
-export interface MarketWorld { id: WorldId; score: number | null; index: MarketAsset | null; assets: MarketAsset[]; signals: MarketSignal[]; missing: string[] }
+/** Ein Markt der Übersicht. `score` von -1 bis 1, `null` ohne Kurse; `signals` wirken von außen auf ihn; `missing` nennt Bestandteile, zu denen gerade Kurse fehlen; `drivers` bündelt die Signale von Aktien und Rohstoffen in vier Bereiche. */
+export interface MarketWorld { id: WorldId; score: number | null; index: MarketAsset | null; assets: MarketAsset[]; signals: MarketSignal[]; missing: string[]; drivers: MarketDriver[] }
+/** Bereich, der einen Markt stützt oder bremst. `position` von -1 bis 1, `null` ohne Daten; `signals` sind Kennungen; `missing` nennt fehlende Kennzahlen beim Namen. */
+export interface MarketDriver { id: string; name: string; position: number | null; signals: string[]; missing: string[] }
 export interface WorldsView { worlds: MarketWorld[]; refreshing: boolean }
 
 /** Laufender Kurs eines Aktienmarkts oder Rohstoffs über einen Terminkontrakt. `regular`: Die Börse dazu hat gerade geöffnet. */
@@ -48,6 +50,29 @@ export interface LiveAssets { atUtc: string | null; assets: LiveAsset[] }
 /** Verlauf eines Werts seit `start`, zum Vergleich der ganze Markt. */
 export interface AssetHistory { start: string; currency: string; monthly: boolean; asset: AssetLine; compare: AssetLine | null }
 export interface AssetLine { id: string; name: string; values: SeriesView }
+
+/** Woher die Entwicklung eines Zeitraums kam. Die `points` aller Teile ergeben zusammen `total`; `rate` ist die Veränderung der Währung zum Euro. Alles in Prozent. */
+export interface ReturnSplit { period: SplitPeriod; from: string; to: string; total: number; rate: number | null; parts: { id: SplitPart; points: number }[] }
+export type SplitPeriod = 'month' | 'quarter' | 'year' | 'five';
+export type SplitPart = 'price' | 'mixed' | 'payout' | 'currency' | 'earnings' | 'valuation';
+/** Anteil in Prozent. */
+export interface Share { name: string; weight: number }
+/** Was der Fonds zu einem Markt hält. `effective`: so breit gestreut wie so viele gleich große Aktien; `top`: Anteil der zehn größten. */
+export interface Composition { day: string; count: number; effective: number; top: number; largest: Share[]; sectors: Share[]; countries: Share[] }
+/** Zahl zur Wirtschaft eines Landes; `change` in sechs Monaten, `months` der Verlauf der letzten drei Jahre. */
+export interface CountryFigure { id: FigureId; month: string; value: number; change: number | null; months: number[] }
+export type FigureId = 'li' | 'cp' | 'irlt' | 'irstci' | 'unemp';
+/** Dividendenrendite in Prozent und ihr Rang unter den früheren Werten. */
+export interface DividendLevel { yield: number; rank: number | null }
+/** Lagerbestand gegen das Übliche; `percent` ist der Abstand. */
+export interface StockLevel { day: string; value: number; average: number; percent: number; years: number }
+/** Hintergrund zu einem Aktienmarkt oder Rohstoff. `payouts`: Die Quelle nennt Ausschüttungen; `figuresOf`: worauf sich die Zahlen zur Wirtschaft beziehen, falls nicht auf den Markt selbst. */
+export interface AssetStory {
+  id: string; name: string; class: 'Stocks' | 'Commodities'; currency: string | null; payouts: boolean; splits: ReturnSplit[]; composition: Composition | null;
+  figuresOf: string | null; figures: CountryFigure[]; dividend: DividendLevel | null; tie: number | null; stock: StockLevel | null;
+}
+/** Ein Aktienmarkt im Vergleich. `rate`: Zins für zehn Jahre, `rateChange` in sechs Monaten; `tie`: Gleichlauf mit dem Weltmarkt, 1 = völlig gleich. */
+export interface MarketRow { id: string; name: string; group: string; dividend: DividendLevel | null; rate: number | null; rateChange: number | null; tie: number | null }
 
 export interface MarketView {
   start: string;
@@ -94,6 +119,15 @@ export class MarketApi {
 
   history(id: string): Observable<AssetHistory> {
     return this.http.get<AssetHistory>(`/api/market/assets/${encodeURIComponent(id)}/history`);
+  }
+
+  story(id: string): Observable<AssetStory> {
+    return this.http.get<AssetStory>(`/api/market/assets/${encodeURIComponent(id)}/story`);
+  }
+
+  /** Alle Aktienmärkte nebeneinander. */
+  table(): Observable<MarketRow[]> {
+    return this.http.get<MarketRow[]>('/api/market/table');
   }
 
   /** Stößt fällige Abrufe an und liefert sofort den bisherigen Stand. */

@@ -11,7 +11,7 @@
         @if (g.name) { <h3>{{ g.name }}</h3> }
         <ul>
           @for (t of g.tiles; track t.id) {
-            <li><a [routerLink]="[]" [queryParams]="{ wert: t.id }" queryParamsHandling="merge" [class]="t.css" [class.on]="t.id === selected()" [attr.aria-current]="t.id === selected() ? 'true' : null" [style.--strength]="t.strength" [title]="t.asOf" [attr.data-testid]="'tile-' + t.id">
+            <li><a [routerLink]="[]" [queryParams]="{ wert: t.id, ansicht: view }" queryParamsHandling="merge" [class]="t.css" [style.--strength]="t.strength" [title]="t.asOf" [attr.data-testid]="'tile-' + t.id">
               <span class="name">{{ t.name }}</span><strong>{{ t.value }}</strong>@if (t.price) { <span class="price">{{ t.price }}</span> }@if (t.until) { <span class="price" i18n="@@map.monthly">Änderung bis {{ t.until }}</span> }
             </a></li>
           }
@@ -19,5 +19,5 @@
       </section>
     }
   </div>
-  <p class="legend muted small"><span class="ramp" aria-hidden="true"></span><span><ng-container i18n="@@map.legend">Rot fällt, Grün steigt, volle Farbe ab {{ full() }} %. Antippen zeigt den Verlauf.</ng-container></span></p>
+  <p class="legend muted small"><span class="ramp" aria-hidden="true"></span><span><ng-container i18n="@@map.legend">Rot fällt, Grün steigt, volle Farbe ab {{ full() }} %. Antippen zeigt Verlauf und Hintergrund.</ng-container></span></p>
 </section>

@@ -7,6 +7,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Was treibt Aktien und Rohstoffe?** Die Marktlage zeigt vier Balken je Klasse, etwa Konjunktur, Geldpolitik, Bewertung und Ruhe an den Börsen oder Nachfrage, Lager und Stimmung. Antippen öffnet die Kennzahlen dahinter, was fehlt, wird genannt.
+- **Ein Markt genau:** Für 24 Aktienmärkte und 14 Rohstoffe steht jetzt da, woher die Entwicklung kam (Kurs, Ausschüttungen, Währung), dazu die größten Firmen, Branchen und Länder, Konjunktur, Inflation, Zinsen und Arbeitslosigkeit, bei Rohstoffen die Lager. Neu: `GET /api/market/assets/{id}/story`, Quellen OECD, EIA und USDA.
+- **Aktienmärkte im Vergleich** nach Jahresrendite, Ausschüttung, Zins und Gleichlauf mit dem Weltmarkt, nach jeder Spalte sortierbar. Neu: `GET /api/market/table`.
+- **Behoben:** „30 Tage“, „90 Tage“ und „1 Jahr“ zählten ab dem jüngsten Tag des ganzen Markts. Hing eine Quelle hinterher, war der Zeitraum zu kurz und die Zahl falsch, am stärksten bei Öl und Gas.
 - **Black-Swan-Barometer als Frühwarnsystem ausgebaut:** Ein Frühwarn-Score von 0 bis 100 fasst 40 Messwerte aus acht Bereichen zusammen (normal, erhöht, kritisch), darunter Credit-to-GDP Gap, Debt Service Ratio, Loan Delinquencies, CISS, VIX, Treasury Auctions und Margin Debt. Er zeigt, was in drei Monaten neu auffällig wurde, und wie oft er früher falsch lag.
 - **Vergleich mit 2000, 2008 und 2020:** Heute neben dem Stand 24, 12, 6 und 0 Monate vor jeder Krise. Dazu elf Kombinationen von Warnungen mit Bilanz, ein Stresstest für einen unbekannten Schock und eine Checkliste, die sagt, was gemessen, ersetzt oder nur nachgesehen wird.
 - **Prüfung der Weltlage** jetzt mit 15 Gefahren (neu: private Kredite, Lieferketten) und 18 Messwerten ohne freie Reihe, etwa CDS von Banken und MOVE Index. `GET /api/risk` liefert zusätzlich `warning` und `stress`.

@@ -45,7 +45,8 @@ export class AssetDetail {
     const shown = [{ line: h.asset, color: 'var(--ks-c1)' }, ...(h.compare ? [{ line: h.compare, color: 'var(--ks-price)' }] : [])].map((s) => ({ ...s, values: daily(s.line.values) }));
     // Ein Monatsmittel gilt bis zum Ende seines Monats.
     if (h.monthly && shown[0].values.length) shown[0].values.push(...new Array(27).fill(shown[0].values.at(-1)));
-    const base = Math.max(0, ...shown.map((s) => s.values.length)) - 1 - 365;
+    // Ein Jahr vor dem letzten Kurs des gezeigten Werts, passend zur Veränderung darüber.
+    const base = Math.max(0, shown[0].values.length - 1 - 365);
     const lines: ChartLine[] = shown.map((s) => ({ name: s.line.name, color: s.color, values: indexed(s.values, Math.max(base, s.line.values.days[0] ?? 0)) }));
     return { start: h.start, first: Math.min(...h.asset.values.days.slice(0, 1)), lines: lines.filter((l) => l.values.length), compared: !!h.compare };
   });

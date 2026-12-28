@@ -1,0 +1,27 @@
+<section class="panel" data-testid="return-split">
+  <div class="head">
+    <h2 i18n="@@split.title">Woher kam die Entwicklung?</h2>
+    <div class="periods" role="group" aria-label="Zeitraum" i18n-aria-label="@@bars.period">
+      @for (p of periods(); track p.id) { <button type="button" [class.on]="p.id === period()" [attr.aria-pressed]="p.id === period()" (click)="period.set(p.id)" [attr.data-testid]="'split-' + p.id">{{ p.label }}</button> }
+    </div>
+  </div>
+  @if (view(); as v) {
+    <ul>
+      @for (r of v.rows; track r.id) {
+        <li [class.sum]="r.sum" [attr.data-testid]="'part-' + r.id">
+          <span class="name">{{ r.name }}</span>
+          <span class="track" aria-hidden="true"><span class="bar" [class]="r.css" [style.left.%]="r.left" [style.width.%]="r.width"></span><span class="zero" [style.left.%]="v.zero"></span></span>
+          <strong>{{ r.text }}</strong>
+        </li>
+      }
+    </ul>
+    <p data-testid="split-currency">{{ v.currency }}</p>
+    <details>
+      <summary i18n="@@split.how">Wie wird das gerechnet?</summary>
+      <p><ng-container i18n="@@split.howText">Zeitraum: {{ v.span }}. Die Teile sind Prozentpunkte und ergeben zusammen genau die Veränderung in Euro. Weil sich Kurs und Währung gegenseitig verstärken, wird diese Wirkung anteilig verteilt.</ng-container></p>
+      @if (v.earnings) { <p i18n="@@split.earnings">„Gewinne“ ist das Wachstum der Gewinne aller US-Firmen laut Statistikamt bis zum letzten veröffentlichten Quartal, nicht nur der 500 größten. Was der Kurs darüber oder darunter liegt, zählt als Bewertung: So viel mehr oder weniger zahlen Anleger für denselben Gewinn.</p> }
+      @if (!story().payouts && !commodity()) { <p i18n="@@split.noPayouts">Für diesen Markt nennt die Quelle keine Ausschüttungen. Die Entwicklung ist deshalb etwas zu niedrig.</p> }
+      @if (story().currency === 'USD' && commodity()) { <p i18n="@@split.goods">Rohstoffe werden weltweit in US-Dollar gehandelt. Ein stärkerer Dollar macht sie für dich teurer, auch wenn sich ihr Preis nicht bewegt.</p> }
+    </details>
+  } @else { <p class="muted" i18n="@@split.none">Dafür fehlen gerade Kurse oder Wechselkurse.</p> }
+</section>

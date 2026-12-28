@@ -9,22 +9,21 @@ using KryptoSteuer.Application.Prices;
 
 namespace KryptoSteuer.Api.Market;
 
-/// <summary>Referenzkurse der EZB seit 1999, damit Aktien und Rohstoffe in Euro stehen. Dieselbe amtliche Datei wie für die Steuer, aber getrennt gespeichert.</summary>
+/// <summary>Referenzkurse der EZB seit 1999, damit Aktien und Rohstoffe in Euro stehen und sich der Anteil der Währung zeigen lässt. Dieselbe amtliche Datei wie für die Steuer, aber getrennt gespeichert.</summary>
 public sealed class EcbDollar(IEcbRateSource ecb) : IMarketSource
 {
     public string Id => "ecb";
     public string Provider => "Europäische Zentralbank";
     public string Website => "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/";
-    public IReadOnlyList<string> Series => [MarketIds.UsdPerEur];
+    public IReadOnlyList<string> Series => [MarketIds.UsdPerEur, .. Countries.EcbCurrencies.Select(StoryIds.PerEuro)];
     public TimeSpan MaxAge => TimeSpan.FromHours(6);
 
     public async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken)
     {
         var from = lastKnown?.AddDays(-7) ?? DateOnly.MinValue;
-        return new Dictionary<string, IReadOnlyList<SeriesPoint>>
-        {
-            [MarketIds.UsdPerEur] = [.. EcbRates.ParseUsd(await ecb.FetchCsvAsync(cancellationToken)).Where(r => r.Date >= from).OrderBy(r => r.Date).Select(r => new SeriesPoint(r.Date, r.UsdPerEur))],
-        };
+        var csv = await ecb.FetchCsvAsync(cancellationToken);
+        return Countries.EcbCurrencies.Append("USD").ToDictionary(c => c == "USD" ? MarketIds.UsdPerEur : StoryIds.PerEuro(c),
+            c => (IReadOnlyList<SeriesPoint>)[.. EcbRates.Parse(csv, c).Where(r => r.Date >= from).Select(r => new SeriesPoint(r.Date, r.PerEur))]);
     }
 }
 

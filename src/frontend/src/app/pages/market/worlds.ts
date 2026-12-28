@@ -15,6 +15,9 @@ export const WORLDS: WorldDef[] = [
   { id: 'commodities', title: 'Rohstoffe', icon: 'diamond', path: '/markt/rohstoffe/lage', what: '14 Rohstoffe von Gold bis Kakao, gemessen in Euro.', many: 'Rohstoffen', list: 'Alle Rohstoffe im Einzelnen' },
 ];
 
+/** Ansicht der Marktlage, die einen einzelnen Aktienmarkt oder Rohstoff zeigt. */
+export const DETAIL_VIEW = 'genau';
+
 export const worldDef = (id: WorldId): WorldDef => WORLDS.find((w) => w.id === id)!;
 
 /** „+5,1 %“; `null` ohne Wert. */
@@ -48,18 +51,12 @@ export function headline(world: MarketWorld): string {
   return up === 0 ? `Alle ${all} unter dem ${average}` : up === all ? `Alle ${all} über dem ${average}` : `${up} von ${all} ${many} über dem ${average}`;
 }
 
-/** Umfeld, das bei Aktien und Rohstoffen dazugehört. Fehlt davon etwas, weil eine Quelle nicht antwortet, soll das niemand übersehen. */
-const AROUND: Partial<Record<WorldId, Record<string, string>>> = {
-  stocks: { vix: 'VIX', rates: 'Zinsen', real: 'Realzins', 'cycle-us': 'US-Konjunktur', recession: 'Rezessionsrisiko' },
-  commodities: { dollar: 'Dollar', real: 'Realzins', 'cycle-us': 'US-Konjunktur' },
-};
-
-/** Namen der Teile, die gerade fehlen. */
-export const gaps = (world: MarketWorld): string[] => [...world.missing, ...Object.entries(AROUND[world.id] ?? {}).filter(([id]) => !world.signals.some((s) => s.id === id)).map(([, name]) => name)];
+/** Namen der Teile, die gerade fehlen. Fällt eine Quelle aus, soll das niemand übersehen. */
+export const gaps = (world: MarketWorld): string[] => [...new Set([...world.missing, ...world.drivers.flatMap((d) => d.missing)])];
 
 export type Period = keyof AssetChange;
 export const PERIODS: { id: Period; label: string }[] = [{ id: 'month', label: '30 Tage' }, { id: 'quarter', label: '90 Tage' }, { id: 'year', label: '1 Jahr' }];
-export interface Bar { id: string; name: string; path: string; query: { wert: string } | null; value: number }
+export interface Bar { id: string; name: string; path: string; query: { wert: string; ansicht: string } | null; value: number }
 
 /** Stellvertreter ihrer Märkte im Vergleich; alle Länder und Rohstoffe stehen in ihrer eigenen Marktlage. */
 const COMPARED = ['bitcoin', 'og', 'alts', 'world', 'us', 'germany', 'gold', 'oil', 'goods'];
@@ -67,7 +64,7 @@ const COMPARED = ['bitcoin', 'og', 'alts', 'world', 'us', 'germany', 'gold', 'oi
 /** Krypto, Aktien und Rohstoffe nebeneinander, die besten zuerst, alles in Euro. */
 export function ranking(worlds: MarketWorld[], period: Period): Bar[] {
   const rows = worlds.flatMap((w) => [w.index, ...w.assets].filter((a): a is MarketAsset => !!a && COMPARED.includes(a.id)).map((a) => ({
-    id: a.id, name: a.name, path: worldDef(w.id).path, query: w.id === 'stocks' || w.id === 'commodities' ? { wert: a.id } : null, value: (a.euro ?? a)[period],
+    id: a.id, name: a.name, path: worldDef(w.id).path, query: w.id === 'stocks' || w.id === 'commodities' ? { wert: a.id, ansicht: DETAIL_VIEW } : null, value: (a.euro ?? a)[period],
   })));
   return rows.filter((r): r is Bar => r.value !== null).sort((a, b) => b.value - a.value);
 }
