@@ -273,14 +273,22 @@ public static class PriceOutlook
     {
         var bands = Quantiles.Select(_ => new double[Length + 1]).ToArray();
         foreach (var b in bands) b[0] = Rounded(price);
-        var column = new float[paths.Length];
-        for (int d = 1, before = 0; before < Length; before = d, d = Math.Min(Length, d < DailyUntil ? d + 1 : d + Step))
+        var days = new List<int>();
+        for (int d = 1, before = 0; before < Length; before = d, d = Math.Min(Length, d < DailyUntil ? d + 1 : d + Step)) days.Add(d);
+        // Das Sortieren je Tag kostet am meisten und geht für alle Tage gleichzeitig.
+        var values = days.AsParallel().AsOrdered().Select(d =>
         {
+            var column = new float[paths.Length];
             for (var run = 0; run < paths.Length; run++) column[run] = paths[run][d - 1];
             Array.Sort(column);
+            return Quantiles.Select(q => price * Math.Exp(column[(int)Math.Round((column.Length - 1) * q)])).ToArray();
+        }).ToArray();
+        for (int at = 0, before = 0; at < days.Count; before = days[at++])
+        {
+            var d = days[at];
             for (var q = 0; q < Quantiles.Length; q++)
             {
-                var value = price * Math.Exp(column[(int)Math.Round((column.Length - 1) * Quantiles[q])]);
+                var value = values[at][q];
                 for (var i = before + 1; i <= d; i++) bands[q][i] = Rounded(bands[q][before] + (value - bands[q][before]) * (i - before) / (d - before));
             }
         }
@@ -355,17 +363,18 @@ public static class PriceOutlook
     /// <summary>Zieht die Verläufe je Tag um ihre Mitte zusammen und nennt diese Mitte.</summary>
     internal static double[] Squeeze(float[][] paths, Func<int, double> width)
     {
-        var column = new float[paths.Length];
         var middles = new double[paths[0].Length];
-        for (var d = 0; d < middles.Length; d++)
+        // Rückrechnungen mit wenigen Verläufen laufen schon je Tag gleichzeitig; dort lohnt keine weitere Aufteilung.
+        var threads = new ParallelOptions { MaxDegreeOfParallelism = paths.Length < CheckRuns ? 1 : -1 };
+        Parallel.For(0, middles.Length, threads, () => new float[paths.Length], (d, _, column) =>
         {
             for (var run = 0; run < paths.Length; run++) column[run] = paths[run][d];
             Array.Sort(column);
             var (middle, factor) = (column[column.Length / 2], (float)width(d + 1));
             middles[d] = middle;
             foreach (var path in paths) path[d] = middle + (path[d] - middle) * factor;
-        }
-
+            return column;
+        }, _ => { });
         return middles;
     }
 

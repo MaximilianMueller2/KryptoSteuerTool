@@ -14,6 +14,10 @@ public sealed record FundReport(string Fund, DateOnly Day, IReadOnlyList<FundHol
 public interface IFundReportStore
 {
     Task<FundReport?> LoadAsync(string fund, CancellationToken cancellationToken);
+
+    /// <summary>Mehrere Fonds mit einer Abfrage, in der gefragten Reihenfolge; nicht gespeicherte fehlen.</summary>
+    Task<IReadOnlyList<FundReport>> LoadAsync(IReadOnlyCollection<string> all, CancellationToken cancellationToken);
+
     Task SaveAsync(FundReport report, CancellationToken cancellationToken);
 }
 

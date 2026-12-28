@@ -17,7 +17,7 @@ public sealed class ForecastRefresher(IServiceScopeFactory scopes, BitcoinRefres
     private static readonly TimeSpan Patience = TimeSpan.FromMilliseconds(250);
 
     /// <summary>So lange wartet die Bitcoin-Rechnung auf neue Kurse, bevor sie mit den gespeicherten beginnt.</summary>
-    private static readonly TimeSpan PricePatience = TimeSpan.FromSeconds(4);
+    private static readonly TimeSpan PricePatience = TimeSpan.FromSeconds(1);
 
     private readonly ConcurrentDictionary<string, SingleRun> _runs = new();
 
@@ -39,18 +39,20 @@ public sealed class ForecastRefresher(IServiceScopeFactory scopes, BitcoinRefres
         if (last is null)
         {
             await run.WaitAsync(cancellationToken);
-            return entry.Last;
+            return Current();
         }
 
         try
         {
-            return await SingleRun.WithinAsync(run, Patience, cancellationToken) ? entry.Last : last with { Refreshing = true };
+            return await SingleRun.WithinAsync(run, Patience, cancellationToken) ? Current() : last with { Refreshing = true };
         }
         catch (HttpRequestException)
         {
             // Der letzte Stand trägt sein Datum und ist besser als eine Fehlermeldung.
             return last;
         }
+
+        ForecastView? Current() => entry is { Waiting: true, Last: { } view } ? view with { Refreshing = true } : entry.Last;
     }
 
     private async Task UpdateAsync(ChartCoin coin, ForecastCache.Entry entry)
@@ -61,14 +63,18 @@ public sealed class ForecastRefresher(IServiceScopeFactory scopes, BitcoinRefres
             var ready = await SingleRun.WithinAsync(prices, PricePatience, CancellationToken.None);
             await using var scope = scopes.CreateAsyncScope();
             var forecast = scope.ServiceProvider.GetRequiredService<ForecastService>();
-            if (await forecast.GetAsync(coin, CancellationToken.None) is not null || ready) return;
+            var view = await forecast.GetAsync(coin, CancellationToken.None);
+            if (!ready) entry.Waiting = true;
+            if (view is not null || ready) return;
             // Noch nichts gespeichert: Dann lohnt sich das Warten.
             await prices;
             await forecast.GetAsync(coin, CancellationToken.None);
+            entry.Waiting = false;
         }
         finally
         {
-            entry.CheckedAt = clock.GetUtcNow();
+            // Sind neuere Kurse noch unterwegs, sieht schon die nächste Anfrage wieder nach.
+            entry.CheckedAt = entry.Waiting ? default : clock.GetUtcNow();
         }
     }
 }

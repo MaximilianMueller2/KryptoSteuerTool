@@ -98,6 +98,7 @@ public sealed class RiskService(IRiskStore store, IMarketSeriesStore series, Mar
         var (version, today) = (state.Version, DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime));
         if (cache.Known is { } known && known.Version == version && known.Day == today) return known;
         var data = new Dictionary<string, IReadOnlyList<SeriesPoint>>();
+        await series.PreloadAsync(RiskIds.All.Append(MarketIds.LargeCapEtf), cancellationToken);
         foreach (var id in RiskIds.All.Append(MarketIds.LargeCapEtf)) data[id] = await series.LoadAsync(id, cancellationToken);
         return cache.Known = new(version, today, CrashModel.Calculate(data, today), data);
     }

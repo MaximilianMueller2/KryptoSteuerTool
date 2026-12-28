@@ -11,7 +11,11 @@ public sealed record WealthClassHistory(WealthClass Class, IReadOnlyList<decimal
 
 /// <param name="WithoutPrice">Coins und Papiere, für die es an keinem Tag einen Kurs gibt; sie zählen nicht mit.</param>
 /// <param name="Incomplete">Nicht alle Kurse waren abrufbar; ein späterer Versuch kann den Verlauf ergänzen.</param>
-public sealed record WealthHistory(DateOnly Start, IReadOnlyList<WealthClassHistory> Classes, IReadOnlyList<string> WithoutPrice, bool Incomplete = false);
+public sealed record WealthHistory(DateOnly Start, IReadOnlyList<WealthClassHistory> Classes, IReadOnlyList<string> WithoutPrice, bool Incomplete = false)
+{
+    /// <summary>Frühere Kurse werden noch geladen; gleich noch einmal fragen.</summary>
+    public bool Refreshing { get; init; }
+}
 
 /// <summary>Alles, was der <see cref="WealthHistoryBuilder"/> braucht.</summary>
 /// <param name="Now">Heutige Positionen aus dem Cockpit; ihr Bestand gilt nach der letzten Buchung eines Kontos.</param>

@@ -54,7 +54,18 @@ public interface IOpenInterestSource
 public interface IMarketSeriesStore
 {
     Task<IReadOnlyList<SeriesPoint>> LoadAsync(string series, CancellationToken cancellationToken);
+    /// <summary>Holt mehrere Reihen gebündelt, bevor sie einzeln gelesen werden; das spart je Reihe eine Abfrage.</summary>
+    Task PreloadAsync(IEnumerable<string> series, CancellationToken cancellationToken) => Task.CompletedTask;
     Task<DateOnly?> LastDayAsync(string series, CancellationToken cancellationToken);
+
+    /// <summary>Letzte Tage vieler Reihen; Reihen ohne Werte fehlen.</summary>
+    async Task<IReadOnlyDictionary<string, DateOnly>> LastDaysAsync(IReadOnlyCollection<string> series, CancellationToken cancellationToken)
+    {
+        var days = new Dictionary<string, DateOnly>();
+        foreach (var id in series.Distinct())
+            if (await LastDayAsync(id, cancellationToken) is { } day) days[id] = day;
+        return days;
+    }
     Task SaveAsync(string series, IReadOnlyList<SeriesPoint> points, CancellationToken cancellationToken);
 }
 

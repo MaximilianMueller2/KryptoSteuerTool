@@ -278,6 +278,28 @@ public class ExchangeLivePricesTests
         (await prices.GetAsync(CancellationToken.None)).Of("USDT").Should().Be(0.8m, "die Liste ist inzwischen da");
     }
 
+    [Theory]
+    [InlineData("live-bitvavo")]
+    [InlineData("market-coingecko")]
+    public async Task Antwortet_eine_Quelle_nie_kommt_trotzdem_eine_Antwort_und_der_Rest_spaeter(string client)
+    {
+        var prices = Create();
+        _web.Slow = (client, new TaskCompletionSource());
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var first = await prices.GetAsync(["BTC", "SUPRA"], CancellationToken.None);
+        watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(6));
+        first.Waiting.Should().Be(client == "market-coingecko", "sonst hielte der Verlauf einen zu niedrigen Wert fest");
+        first.Of("SUPRA").Should().Be(client == "market-coingecko" ? null : 0.000087m);
+
+        _web.Slow.Value.Sign.SetResult();
+        _web.Slow = null;
+        await Task.Delay(500);
+        var second = await prices.GetAsync(["BTC", "SUPRA"], CancellationToken.None);
+        second.Waiting.Should().BeFalse();
+        second.Of("BTC").Should().Be(80_000m);
+        second.Of("SUPRA").Should().Be(0.000087m);
+    }
+
     [Fact]
     public async Task Weitere_Boersen_werden_nur_fuer_fehlende_Coins_gefragt()
     {

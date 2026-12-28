@@ -73,6 +73,8 @@ public sealed class AssetStoryService(IMarketSeriesStore store, IFundReportStore
         var version = market.Version;
         if (cache.Table is { } known && known.Version == version) return known.Rows;
         var world = await store.LoadAsync(AssetCatalog.World.Series, cancellationToken);
+        await store.PreloadAsync(
+            AssetCatalog.Stocks.SelectMany(a => new[] { a.Series, FundOf(a) is { } fund ? FactorIds.FundValue(fund) : null, Countries.Of(a.Id).Code is { } code ? StoryIds.Oecd(StoryIds.LongRate, code) : null }).OfType<string>(), cancellationToken);
         var rows = new List<MarketRow>();
         foreach (var asset in AssetCatalog.Stocks)
         {

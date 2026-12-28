@@ -9,6 +9,9 @@ public sealed record LivePriceList(DateTimeOffset? AtUtc, IReadOnlyDictionary<st
 {
     public static readonly LivePriceList Empty = new(null, new Dictionary<string, decimal>());
 
+    /// <summary>Für einen gefragten Coin fehlt der Kurs, weil eine Quelle noch nicht geantwortet hat; die nächste Frage weiß mehr.</summary>
+    public bool Waiting { get; init; }
+
     /// <summary>EUR-Kurs eines Coins; <c>null</c>, wenn keiner bekannt ist (nie 0).</summary>
     public decimal? Of(string symbol) =>
         symbol.Equals("EUR", StringComparison.OrdinalIgnoreCase) ? 1m : EurPrices.TryGetValue(symbol.ToUpperInvariant(), out var p) ? p : null;
@@ -91,9 +94,9 @@ public sealed class ExchangeLivePrices(IHttpClientFactory httpClients, CoinGecko
     /// <summary>So lange gilt bei einer Störung der letzte Stand weiter.</summary>
     private static readonly TimeSpan MaxStale = TimeSpan.FromMinutes(5);
 
-    /// <summary>So lange wartet eine Anfrage auf neue Kurse, wenn es schon welche gibt; eine langsame Börse liefert ihre Liste dann für die nächste nach.</summary>
+    /// <summary>So lange wartet eine Anfrage auf neue Kurse, wenn es schon welche gibt, sonst <see cref="FirstPatience"/>; eine langsame Börse liefert ihre Liste dann für die nächste nach.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromMilliseconds(500);
-    private static readonly TimeSpan FirstPatience = TimeSpan.FromSeconds(2.5);
+    private static readonly TimeSpan FirstPatience = TimeSpan.FromSeconds(1.5);
 
     /// <summary>Stand einer Kursliste; gleichzeitige Anfragen teilen sich einen Abruf.</summary>
     private sealed class State(LiveFeed feed)
@@ -112,22 +115,24 @@ public sealed class ExchangeLivePrices(IHttpClientFactory httpClients, CoinGecko
 
     public async Task<LivePriceList> GetAsync(IReadOnlyCollection<string> wanted, CancellationToken cancellationToken)
     {
-        await UpdateAsync(_states.Where(s => s.Feed.Always), cancellationToken);
+        var waiting = !await UpdateAsync(_states.Where(s => s.Feed.Always), cancellationToken);
         var list = Collect(_states.Where(s => s.Feed.Always));
         var missing = Missing(list);
         if (missing.Count > 0 || _states.Any(s => s.Feed.Always && s.Failed))
         {
-            await UpdateAsync(_states.Where(s => !s.Feed.Always), cancellationToken);
+            waiting |= !await UpdateAsync(_states.Where(s => !s.Feed.Always), cancellationToken);
             list = Collect(_states);
             missing = Missing(list);
         }
 
-        if (missing.Count == 0) return list;
-        var found = await gecko.FindAsync(missing, cancellationToken);
-        if (found.Count == 0) return list;
+        if (missing.Count == 0) return list with { Waiting = waiting && list.AtUtc is null };
+        var search = Task.Run(() => gecko.FindAsync(missing, CancellationToken.None), CancellationToken.None);
+        waiting |= !await SingleRun.WithinAsync(search, Patience, cancellationToken);
+        var found = search.IsCompletedSuccessfully ? await search : gecko.Known(missing);
+        if (found.Count == 0) return list with { Waiting = waiting };
         var all = new Dictionary<string, decimal>(list.EurPrices, StringComparer.OrdinalIgnoreCase);
         foreach (var (symbol, price) in found) all[symbol] = price;
-        return new LivePriceList(list.AtUtc ?? clock.GetUtcNow(), all);
+        return new LivePriceList(list.AtUtc ?? clock.GetUtcNow(), all) { Waiting = waiting && missing.Any(m => !found.ContainsKey(m)) };
 
         List<string> Missing(LivePriceList known) => [.. wanted.Select(w => w.ToUpperInvariant()).Where(w => known.Of(w) is null).Distinct()];
     }
@@ -151,12 +156,12 @@ public sealed class ExchangeLivePrices(IHttpClientFactory httpClients, CoinGecko
         return joined;
     }
 
-    private async Task UpdateAsync(IEnumerable<State> states, CancellationToken cancellationToken)
+    /// <returns><c>false</c>, wenn eine Börse noch nicht geantwortet hat.</returns>
+    private async Task<bool> UpdateAsync(IEnumerable<State> states, CancellationToken cancellationToken)
     {
         var due = states.ToList();
         var work = Task.WhenAll(due.Where(Due).Select(s => s.Run.Start(() => UpdateAsync(s))));
-        if (await SingleRun.WithinAsync(work, Collect(due).EurPrices.Count > 0 ? Patience : FirstPatience, cancellationToken) || Collect(due).EurPrices.Count > 0) return;
-        await work.WaitAsync(cancellationToken);
+        return await SingleRun.WithinAsync(work, Collect(due).EurPrices.Count > 0 ? Patience : FirstPatience, cancellationToken);
     }
 
     /// <summary>Eine gestörte Börse wird seltener gefragt.</summary>

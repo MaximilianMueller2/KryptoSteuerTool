@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace KryptoSteuer.Infrastructure.Persistence;
 
-public sealed class EfWealthStore(AppDbContext db) : IWealthStore
+public sealed class EfWealthStore(AppDbContext db, SeriesCache cache) : IWealthStore
 {
     /// <summary>Eigene Kurse liegen als Marktreihe je Wertpapier, nicht in den Kursen der Steuerberechnung.</summary>
     private const string QuotePrefix = "quote:";
@@ -47,5 +47,5 @@ public sealed class EfWealthStore(AppDbContext db) : IWealthStore
                 g => Guid.ParseExact(g.Key[QuotePrefix.Length..], "N"), g => (IReadOnlyList<Quote>)g.OrderBy(p => p.Day).Select(p => new Quote(p.Value, p.Day)).ToList());
 
     public Task SaveQuoteAsync(Guid assetId, Quote quote, CancellationToken cancellationToken) =>
-        new EfMarketSeriesStore(db).SaveAsync(QuotePrefix + assetId.ToString("N", CultureInfo.InvariantCulture), [new(quote.Day, quote.EurPrice)], cancellationToken);
+        new EfMarketSeriesStore(db, cache).SaveAsync(QuotePrefix + assetId.ToString("N", CultureInfo.InvariantCulture), [new(quote.Day, quote.EurPrice)], cancellationToken);
 }

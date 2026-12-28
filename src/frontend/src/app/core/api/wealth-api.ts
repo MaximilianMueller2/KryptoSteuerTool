@@ -32,7 +32,7 @@ export interface WealthPosition {
 export interface WealthGroupView { class: WealthClass; valueEur: number; positions: WealthPosition[]; withoutValue: string[] }
 /** `values` und `gain` je Tag; `gain` fehlt bei Bereichen ohne Buchungen. */
 export interface WealthClassHistory { class: WealthClass; values: (number | null)[]; gain: number[] | null }
-export interface WealthHistoryView { start: string; classes: WealthClassHistory[]; withoutPrice: string[]; incomplete: boolean }
+export interface WealthHistoryView { start: string; classes: WealthClassHistory[]; withoutPrice: string[]; incomplete: boolean; /** Frühere Kurse sind noch unterwegs. */ refreshing?: boolean }
 export interface CashHint { accountId: string; account: string }
 
 export interface WealthView {
@@ -41,6 +41,8 @@ export interface WealthView {
   groups: WealthGroupView[];
   cashHints: CashHint[];
   problems: string[];
+  /** Kontostände oder Kurse sind noch unterwegs. */
+  refreshing?: boolean;
 }
 
 /** Warum sich eine Position nicht in Firmen zerlegen lässt. */
