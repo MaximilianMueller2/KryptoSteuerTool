@@ -22,6 +22,7 @@
       <ks-forecast-glance [view]="v" [model]="model()!" />
       @if (v.ai; as a) { <ks-ai-status class="ai" [blend]="a" link /> }
       @if (v.outlook.scenarios.length) { <ks-wave-scenarios [view]="v" /> }
+      <ks-news-outlook [symbol]="v.coin.symbol" [name]="v.coin.name" />
     }
     @case ('zyklus') {
       @if (v.outlook.cycle) { <ks-cycle-stages [view]="v" /> }

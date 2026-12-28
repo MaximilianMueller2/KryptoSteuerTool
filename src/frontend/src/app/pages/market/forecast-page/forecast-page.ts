@@ -26,6 +26,7 @@ import { ForecastRecord } from '../forecast-record/forecast-record';
 import { MODELS } from '../forecast-readings';
 import { LevelChances } from '../level-chances/level-chances';
 import { LiquidationTargets } from '../liquidation-targets/liquidation-targets';
+import { NewsOutlook } from '../news-outlook/news-outlook';
 import { PriceBoxes } from '../price-boxes/price-boxes';
 import { PriceDrivers } from '../price-drivers/price-drivers';
 import { CoinNotes } from '../coin-notes/coin-notes';
@@ -42,7 +43,7 @@ const FOLLOW_MS = 1_500;
 /** Prognose: Szenarien nach Elliott, Hoch und Tief des Zyklus, Kursspannen, Boden- und Top-Zonen und Muster, jeweils mit der bisherigen Trefferquote; auf Wunsch prüft und korrigiert eine KI die Spannen. */
 @Component({
   selector: 'ks-forecast-page',
-  imports: [AiForecast, AiStatus, BuyZones, ChartOutlook, ClearSignals, CoinNotes, CycleStages, ForecastFactors, ForecastGlance, ForecastRecord, GrindPhases, LevelChances, LiquidationTargets, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, NextPage, NgTemplateOutlet, PriceBoxes, PriceDrivers, PriceOutlook, PriceRanges, RouterLink, ViewTabs, WaveScenarios],
+  imports: [AiForecast, AiStatus, BuyZones, ChartOutlook, ClearSignals, CoinNotes, CycleStages, ForecastFactors, ForecastGlance, ForecastRecord, GrindPhases, LevelChances, LiquidationTargets, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, NewsOutlook, NextPage, NgTemplateOutlet, PriceBoxes, PriceDrivers, PriceOutlook, PriceRanges, RouterLink, ViewTabs, WaveScenarios],
   templateUrl: './forecast-page.html',
   styleUrl: './forecast-page.scss',
 })

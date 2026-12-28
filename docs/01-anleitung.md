@@ -16,7 +16,7 @@ Zugriffsschutz (VPN, Reverse-Proxy mit Login) ins Netz. Beim ersten Start legt d
 
 ## 2. Start: Was möchtest du wissen?
 
-Die Startseite zeigt das Wichtigste auf einen Blick: dein **Vermögen** mit Verlauf, wie viel deiner Coins du heute **steuerfrei** verkaufen könntest, deinen nächsten Schritt zur **Steuer**, den Stand deiner **Konten** und die Lage am **Markt**. Jede Kachel führt zu ihren Einzelheiten. Ohne Daten beginnt sie mit dem Upload.
+Die Startseite zeigt das Wichtigste auf einen Blick: dein **Vermögen** mit Verlauf, wie viel deiner Coins du heute **steuerfrei** verkaufen könntest, deinen nächsten Schritt zur **Steuer**, den Stand deiner **Konten** die wichtigsten **Meldungen** und die Lage am **Markt**. Jede Kachel führt zu ihren Einzelheiten. Ohne Daten beginnt sie mit dem Upload.
 
 **Hochladen** steht auf jeder Seite oben rechts. Du kannst Exporte auch irgendwo in die App ziehen, sie öffnet dann das passende Fenster.
 
@@ -228,6 +228,9 @@ Die **Kursprognose** hat sechs Ansichten: **Überblick**, **Zyklus** (nur Bitcoi
 
 **„Wohin könnte es laufen?“** (Überblick) zeigt mögliche Wege als Pfeile. Der dicke Pfeil ist das **Primärszenario**, gestrichelt sind die anderen. Am Zielkasten stehen Chance und Kursbereich, seine Breite ist der Zeitraum. Oben wechselst du zwischen Wochen, Monaten und Jahren.
 Kreuzt der Kurs die Linie „Hinfällig“, gilt das Primärszenario nicht mehr. „Rückblick“ sagt, wie oft solche Szenarien früher eintraten.
+**„Nachrichten und die nächsten Tage“** (Überblick) zeigt, was zum gewählten Coin gemeldet wird, wie sich der Kurs seither bewegt hat und wie es früher nach ähnlich starken Bewegungen weiterging. So siehst du, ob sich eine schnelle Reaktion lohnen dürfte.
+Die Meldungen selbst rechnet die Prognose erst ein, wenn ein Jahr gesammelt ist und sie sich bewährt haben.
+
 Oben wählst du den **Coin**: Neben Bitcoin gibt es die Prognose für 18 weitere etablierte Coins. Sie folgen in der Rechnung der Bitcoin-Prognose, so stark wie bisher. Zyklus, KI-Prüfung und einzelne Marktkennzahlen gelten nur für Bitcoin.
 
 **„Wann kaufen, wann verkaufen?“** (Zyklus) zeigt Bitcoin als Wochenkerzen mit farbigen Kästen am Tief (kaufen) und am Hoch (verkaufen) des Zyklus: Rot wird am ehesten erreicht, Gelb ist besser, Grün ist der Best Case.
@@ -246,7 +249,7 @@ Beide Rechnungen stehen nebeneinander, und später zeigt die App, wer näher lag
 Solange die Analyse aktuell ist, steht bei der Prognose „KI-Korrektur eingerechnet“. Nach spätestens sieben Tagen, nach einem wichtigen Termin oder einem großen Kurssprung zählt sie nicht mehr; dann gilt nur die Rechnung aus Kursen und Indikatoren.
 Unter „Analyse erneuern“ legst du fest, ob die App beim Öffnen der Seite von selbst eine neue startet.
 
-Unter **Marktlage** zeigt die Ansicht „Meldungen“ Schlagzeilen und die neuesten Beiträge der Telegram-Kanäle Watcher Guru und Ash Crypto, kostenlos und ohne Anmeldung. Über „Kanäle verwalten“ fügst du weitere hinzu oder entfernst sie.
+Unter **Marktlage** zeigt die Ansicht „Meldungen“ Schlagzeilen und die Meldungen der Telegram-Kanäle Watcher Guru und Ash Crypto aus drei Tagen, kostenlos und ohne Anmeldung, nach Thema sortierbar und getrennt von Meinungen und Werbung. Über „Kanäle verwalten“ fügst du weitere hinzu oder entfernst sie.
 Beiträge von X sind zusätzlich möglich; X verlangt dafür einen eigenen Schlüssel und etwa einen halben Cent je Beitrag.
 
 ## 12. Coin-Check

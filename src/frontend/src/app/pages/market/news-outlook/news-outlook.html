@@ -1,0 +1,38 @@
+@if (view(); as v) {
+  <section class="panel" data-testid="news-outlook">
+    <h2 i18n="@@newsOut.title">Nachrichten und die nächsten Tage</h2>
+    <p class="sub" i18n="@@newsOut.intro">Was wird gemeldet, und lohnt es sich, sofort zu reagieren?</p>
+    <div class="cards">
+      @if (mood(); as m) {
+        <div data-testid="news-mood"><span class="muted small" i18n="@@newsOut.mood">Meldungen der letzten 48 Stunden</span><strong [class]="m.tone">{{ m.word }}</strong>
+          @if (m.good + m.bad + m.open) { <span class="bar" aria-hidden="true"><span class="g" [style.flex-grow]="m.good"></span><span class="o" [style.flex-grow]="m.open"></span><span class="b" [style.flex-grow]="m.bad"></span></span> }
+          <span class="muted small">{{ m.good }} gut, {{ m.bad }} schlecht, {{ m.open }} ohne klare Richtung</span></div>
+      }
+      @if (after(); as a) {
+        <div data-testid="news-move"><span class="muted small">{{ name() }} in 24 Stunden</span><strong [class]="a.up ? 'good' : 'bad'">{{ a.move }}</strong>
+          <span class="muted small">{{ a.note }}</span></div>
+        @if (a.rows.length) {
+          <div class="after" data-testid="news-after"><span class="muted small" i18n="@@newsOut.after">Danach stand der Kurs so oft höher</span>
+            @for (r of a.rows; track r.label) { <span class="row"><span>{{ r.label }}</span><span class="meter" aria-hidden="true"><span [style.width.%]="r.share"></span><i [style.left.%]="r.usualShare"></i></span><b>{{ r.up }}</b><span class="muted small">üblich {{ r.usual }}</span></span> }
+          </div>
+        }
+      }
+    </div>
+    @if (after(); as a) { @if (a.rows.length) { <p class="lesson" data-testid="news-lesson"><mat-icon aria-hidden="true">lightbulb</mat-icon>{{ a.lesson }}</p> } }
+    @if (items().length) {
+      <ks-news-items [items]="items()" />
+      @if (more() > 0) { <button type="button" class="more" (click)="all.set(true)" data-testid="news-more">{{ more() }} weitere zeigen</button> }
+    } @else if (v.refreshing) { <p class="muted" role="status" i18n="@@newsTile.loading">Meldungen werden geladen …</p> }
+    @else { <p class="muted">{{ v.error ?? 'In den letzten drei Tagen gab es dazu keine Meldung.' }}</p> }
+    @if (record(); as r) {
+      <details data-testid="news-how">
+        <summary i18n="@@newsOut.how">Wie arbeitet die Prognose damit?</summary>
+        <p i18n="@@newsOut.price"><strong>Sofort über den Kurs:</strong> Die Prognose rechnet immer ab dem laufenden Kurs. Hat eine Meldung ihn bewegt, verschieben sich alle Spannen mit; wird es unruhiger, werden sie breiter.</p>
+        <p><strong i18n="@@newsOut.learn">Selbst gelernt:</strong>&ngsp;@if (r.counts) { <ng-container i18n="@@newsOut.counts">Die Nachrichtenlage geht als eigener Einfluss in die Prognose von Bitcoin ein, so stark, wie sie sich bisher bewährt hat.</ng-container> } @else { <ng-container i18n="@@newsOut.collect">Die App zählt jeden Tag, ob gute oder schlechte Meldungen überwogen. Ein Archiv dafür gibt es nicht, deshalb beginnt die Zählung bei dir. Nach einem Jahr prüft die Prognose von selbst, ob es hilft, und rechnet es nur dann ein.</ng-container> }</p>
+        <p class="collect"><span class="meter" aria-hidden="true"><span [style.width.%]="r.share"></span></span><span class="muted small">{{ r.days }} von {{ r.needed }} Tagen gesammelt.@if (r.cases) { Bisher ging Bitcoin am Tag danach an {{ r.hits }} von {{ r.cases }} Tagen in die Richtung der Meldungen. }</span></p>
+        <p i18n="@@newsOut.ai"><strong>Über die KI:</strong> Mit eigenem Schlüssel sucht eine KI selbst nach aktuellen Nachrichten und korrigiert die Spannen auch für längere Zeiträume. Beiträge von Telegram bekommt sie nicht, weil Telegram das untersagt.</p>&ngsp;<a routerLink="/markt/prognose" [queryParams]="{ ansicht: 'gruende' }" i18n="@@newsOut.toAi">Zu Einflüssen und KI</a>
+        <p class="muted small" i18n="@@newsOut.tested">Geprüft wurde auch, was es an langen Reihen frei gibt: Unsicherheit in US-Zeitungen und das Interesse an Krieg und Zöllen bei Wikipedia. Keine sagte den Kurs verlässlich voraus. Gut oder schlecht bestimmen feste Wortregeln; sie irren sich auch.</p>
+      </details>
+    }
+  </section>
+}

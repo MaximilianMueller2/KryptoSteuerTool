@@ -9,5 +9,6 @@ export class Tile {
   readonly icon = input.required<string>();
   readonly link = input.required<string>();
   readonly fragment = input<string>();
+  readonly query = input<Record<string, string>>();
   readonly testId = input.required<string>();
 }

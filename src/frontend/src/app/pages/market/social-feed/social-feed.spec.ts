@@ -1,36 +1,49 @@
 import { ActivatedRoute } from '@angular/router';
-import { SocialPost, SocialView } from '../../../core/api/social-api';
+import { NewsItem } from '../../../core/api/news-api';
+import { SocialView } from '../../../core/api/social-api';
+import { newsItem, newsView } from '../../../core/news/testing';
 import { el, setup, text } from '../../../testing';
 import { SocialFeed } from './social-feed';
 
-const post = (i: number): SocialPost => ({ platform: 'X', handle: 'WatcherGuru', name: 'Watcher.Guru', atUtc: '2026-12-26T18:00:00Z', text: `Meldung ${i}`, url: `https://x.com/WatcherGuru/status/${i}` });
 const view = (change: Partial<SocialView> = {}): SocialView => ({
   hasKey: true, accounts: [{ platform: 'X', handle: 'WatcherGuru', name: 'Watcher.Guru', checkedAtUtc: null, error: null }, { platform: 'X', handle: 'weg', name: null, checkedAtUtc: null, error: 'Gibt es auf X nicht oder nicht öffentlich.' }],
   posts: [], dailyPosts: 50, readToday: 12, readMonth: 340, costUsd: 1.7, postUsd: 0.005, error: null, ...change,
 });
 
 describe('SocialFeed', () => {
-  function open(first: SocialView, fragment: string | null = null) {
+  function open(first: SocialView, fragment: string | null = null, items: NewsItem[] = []) {
     const { http, create } = setup(SocialFeed, [{ provide: ActivatedRoute, useValue: { snapshot: { fragment } } }]);
     const fixture = create();
     fixture.detectChanges();
     const answer = (v: SocialView) => {
       http.expectOne('/api/social/refresh').flush(v);
+      for (const r of http.match('/api/news/BTC')) if (!r.cancelled) r.flush(newsView({ items }));
       fixture.detectChanges();
     };
     answer(first);
     return { http, fixture, answer };
   }
 
-  it('zeigt die neuesten Beiträge als Text mit sicherem Verweis und den Rest auf Wunsch', () => {
-    const { fixture } = open(view({ posts: [{ ...post(0), text: '<b>fett</b>' }, ...Array.from({ length: 11 }, (_, i) => post(i + 1))] }));
-    const posts = () => fixture.nativeElement.querySelectorAll('[data-testid="x-post"]') as NodeListOf<HTMLElement>;
-    expect(posts()).toHaveLength(5);
+  it('trennt Nachrichten von Meinungen und filtert nach Thema', () => {
+    const items = [newsItem({ title: 'Mond bald!', isNews: false, topic: 'Other', tone: 'Open' }), newsItem({ title: '<b>fett</b>', topic: 'Conflict', tone: 'Bad' }), ...Array.from({ length: 9 }, (_, i) => newsItem({ title: `Meldung ${i}` }))];
+    const { fixture } = open(view(), null, items);
+    const posts = () => [...fixture.nativeElement.querySelectorAll('[data-testid="news-item"]')] as HTMLElement[];
+    const choose = (id: string) => { el(fixture, id)!.click(); fixture.detectChanges(); };
+    expect(posts()).toHaveLength(8);
     expect(posts()[0].querySelector('b')).toBeNull();
     expect(posts()[0].querySelector('a')!.rel).toBe('noopener noreferrer');
-    el(fixture, 'x-all')!.click();
-    fixture.detectChanges();
-    expect(posts()).toHaveLength(12);
+    choose('x-all');
+    expect(posts()).toHaveLength(10);
+    choose('topic-Conflict');
+    expect(posts().map((p) => p.querySelector('a')!.textContent)).toEqual(['<b>fett</b>']);
+    choose('topic-opinions');
+    expect(posts().map((p) => p.querySelector('a')!.textContent)).toEqual(['Mond bald!']);
+    expect(el(fixture, 'topic-Law')).toBeNull();
+  });
+
+  it('bietet lange Beiträge ganz an', () => {
+    const { fixture } = open(view(), null, [newsItem({ text: 'x'.repeat(400) }), newsItem({ title: 'kurz', text: 'kurz' })]);
+    expect(fixture.nativeElement.querySelectorAll('ks-news-items details')).toHaveLength(1);
   });
 
   it('richtet X ein und nennt vorher, dass es Geld kostet', async () => {
@@ -43,9 +56,8 @@ describe('SocialFeed', () => {
     fixture.detectChanges();
     el(fixture, 'x-save')!.click();
     http.expectOne((r) => r.url === '/api/social/key' && r.body.key === 'geheim').flush(null);
-    answer(view({ posts: [post(1)] }));
+    answer(view());
     expect(el(fixture, 'x-key')).toBeNull();
-    expect(text(fixture, 'x-post')).toContain('Meldung 1');
   });
 
   it('verwaltet Konten und zeigt Verbrauch und fehlende Konten', () => {
@@ -64,11 +76,9 @@ describe('SocialFeed', () => {
     expect(el(fixture, 'x-account')).toBeNull();
   });
 
-  it('liest Telegram ohne Schlüssel und kürzt lange Beiträge', async () => {
+  it('fügt Telegram-Kanäle ohne Schlüssel hinzu', async () => {
     const channel = { platform: 'Telegram' as const, handle: 'AshCryptoTG', name: 'Ash Crypto', checkedAtUtc: null, error: null };
-    const { http, fixture, answer } = open(view({ hasKey: false, accounts: [channel], posts: [{ ...post(1), platform: 'Telegram', name: 'Ash Crypto', url: 'https://t.me/AshCryptoTG/1', text: 'x'.repeat(400) }, post(2)] }));
-    expect(text(fixture, 'x-post')).toContain('Ash Crypto auf Telegram, 26.12.');
-    expect(fixture.nativeElement.querySelectorAll('.long')).toHaveLength(1);
+    const { http, fixture, answer } = open(view({ hasKey: false, accounts: [channel] }));
     el(fixture, 'x-setup')!.click();
     fixture.detectChanges();
     expect(text(fixture, 'telegram-account')).toContain('@AshCryptoTG');
@@ -86,8 +96,8 @@ describe('SocialFeed', () => {
   });
 
   it('meldet ein leeres Guthaben und zeigt weiter, was gespeichert ist', () => {
-    const { fixture } = open(view({ error: 'Das Guthaben bei X reicht nicht.', posts: [post(1)] }));
+    const { fixture } = open(view({ error: 'Das Guthaben bei X reicht nicht.' }), null, [newsItem()]);
     expect(text(fixture, 'x-failed')).toContain('Guthaben');
-    expect(text(fixture, 'x-post')).toContain('Meldung 1');
+    expect(text(fixture, 'news-item')).toContain('Fed cuts');
   });
 });

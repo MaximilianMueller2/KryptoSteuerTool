@@ -30,6 +30,7 @@ export const ENTRIES: SearchEntry[] = [
   { title: 'Marktlage Aktien', about: 'Wie laufen die Börsen der Welt?', icon: 'apartment', link: '/markt/aktien', words: 'MSCI World S&P 500 Nasdaq DAX Deutschland Europa USA Schwellenländer ETF VIX' },
   { title: 'Marktlage Rohstoffe', about: 'Wie laufen Gold, Silber und Öl?', icon: 'diamond', link: '/markt/rohstoffe', words: 'Gold Silber Öl Edelmetalle Brent Energie Dollar' },
   view('Meldungen', 'Was ist gerade passiert?', 'newspaper', '/markt', 'meldungen', 'News Nachrichten Telegram X Twitter Watcher Guru'),
+  view('Nachrichten und die nächsten Tage', 'Lohnt es sich, auf eine Meldung sofort zu reagieren?', 'newspaper', FORECAST, 'ueberblick', 'News Reaktion Kurssprung Absturz kurzfristig Trend'),
   view('Große Anleger und Wale', 'Kaufen Fonds, Firmen und Wale?', 'groups', '/markt/bitcoin', 'investors', 'ETF BlackRock MicroStrategy Strategy Exchange Reserves'),
   view('Geld und Zinsen', 'Wie viel Geld ist im Umlauf, und was kostet es?', 'account_balance', '/markt/bitcoin', 'money', 'Fed Notenbank Geldmenge M2 Leitzins Inflation Liquidität'),
   view('Wirtschaft', 'Wo steht die Konjunktur?', 'factory', '/markt/bitcoin', 'economy', 'Rezession Arbeitslosigkeit Schulden Zinskurve'),

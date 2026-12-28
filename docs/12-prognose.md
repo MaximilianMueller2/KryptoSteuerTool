@@ -200,7 +200,7 @@ Die Chance war meist zu vorsichtig: Seit 2019 kam binnen zwei Jahren fast immer 
 
 ## Einflüsse (`DriverModel`, `OutlookDrivers`)
 
-Gut 30 Kennzahlen gehen zusammengefasst als neun Einflüsse ein. Sie verschieben die Mitte der Spannen und machen sie enger, so weit sie sich früher bewährt haben.
+Gut 30 Kennzahlen gehen zusammengefasst als neun Einflüsse ein, ein zehnter (News) sammelt noch. Sie verschieben die Mitte der Spannen und machen sie enger, so weit sie sich früher bewährt haben.
 
 | Einfluss | Kennzahlen (Vorzeichen: üblich bullish) |
 |---|---|
@@ -212,6 +212,7 @@ Gut 30 Kennzahlen gehen zusammengefasst als neun Einflüsse ein. Sie verschieben
 | Public Attention | + Aufrufe bei Wikipedia, 7 zu 90 und 30 zu 365 Tagen |
 | Fear & Greed | − Index: große Angst zählt für steigende, große Gier für fallende Kurse |
 | Bottom & Top Signals | halbe Zahl der Boden-Signale − Zahl der Top-Signale (`ClearSignals`, siehe unten), höchstens ±2 |
+| News | Lage der Meldungen der letzten sieben Tage; zählt erst nach 365 Tagen mit Meldungen, siehe unten |
 | Halving Cycle | Abstand zum letzten Halving, Richtung wird gelernt; nur in „Beides“ |
 
 - **Je Kennzahl:** Abstand vom Mittel der bisherigen Werte in Standardabweichungen, höchstens 2, je Tag nur aus Werten, die damals schon veröffentlicht waren. Spätere Korrekturen der Quellen (z. B. M2, Rezessionswahrscheinlichkeit) stecken in der Vergangenheit mit drin.
@@ -227,6 +228,16 @@ Gut 30 Kennzahlen gehen zusammengefasst als neun Einflüsse ein. Sie verschieben
   der Kurs trotz Abbau, 2026 fiel er trotz Käufen.
 - **Fear & Greed:** Unter 25 stand Bitcoin ein Jahr später in 57 % der Fälle höher, üblich waren 64 %. Extreme hielten nie länger als 76 Tage an. Angst allein ist also kein Kaufsignal; das Gewicht ist entsprechend klein.
 - Zinsen, Dollar, Liquidität, Aktien, Konjunktur und Wale wechselten ihre Richtung zwischen den Hälften der Geschichte. Sie bleiben in der Rechnung, zählen derzeit aber fast nichts. Ändert sich das, lernt die Rechnung es mit.
+
+**Nachrichten (`NewsBuilder`, `MoveAftermath`, `news-outlook`):**
+
+- **Kein Archiv:** Nachrichten mit ihrer damaligen Lesart gibt es nicht frei. Die App zählt deshalb selbst mit: je Tag die Lage der Meldungen von −1 bis 1. Erst nach 365 Tagen mit Meldungen lernt die Rechnung daraus wie aus jedem anderen Einfluss, wieder nur in der üblichen Richtung. Bis dahin fehlt er ganz.
+  Fallen die Meldungen länger als sieben Tage aus, zählt er ebenfalls nicht. Die Übersicht zeigt, wie viele Tage gesammelt sind und wie oft Bitcoin am Tag danach in ihre Richtung ging.
+- **Was sofort wirkt:** der Kurs. Alle Spannen beginnen beim laufenden Kurs und werden breiter, wenn er stärker schwankt.
+- **Lohnt es sich, sofort zu reagieren?** Bei starken Bewegungen (ab dem 1-, 1,5- oder 2,5-Fachen der üblichen Tagesschwankung) zeigt die App, wie oft der Kurs 1, 7 und 30 Tage später höher stand, verglichen mit allen Tagen. Unterschiede unter 10 Punkten nennt sie „kaum anders“.
+  Bitcoin stand nach Stürzen ab dem 2,5-Fachen eine Woche später in 59 % (bis 2019, üblich 56 %) und 45 % (seit 2020, üblich 52 %) der Fälle höher, nach ebenso starken Anstiegen einen Monat später in 67 % und 62 % (üblich 57 % und 54 %), bei je rund 60 Fällen.
+- **Ersatzreihen, geprüft und verworfen (2013 bis 2019 und 2020 bis 2026):** die Unsicherheit in US-Zeitungen (FRED `USEPUINDXD`) und die Aufrufe der englischen Wikipedia-Artikel „World War III“ und „Tariff“. Richtung und Schwankung über 1 bis 90 Tage hingen kaum damit zusammen (Rangkorrelation meist unter 0,12), das Vorzeichen wechselte.
+  Einzige Ausnahme: „Tariff“ gegen den Kurs nach 30 Tagen (0,31 und 0,18). Bei über 100 geprüften Paaren ist ein solcher Treffer durch Zufall zu erwarten; eingerechnet wird er nicht. Die Tonlage von GDELT war wegen der Sperre nicht abrufbar.
 
 **Geprüft und nicht eingerechnet:**
 

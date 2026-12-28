@@ -1,8 +1,8 @@
 :host { display: block; }
-ul { list-style: none; margin: 0; padding: 0; }
-li { padding: 10px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
-li p { max-width: 80ch; margin: 0 0 2px; white-space: pre-line; overflow-wrap: anywhere; }
-li .long { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; }
-li a { color: inherit; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.filters button { padding: 6px 14px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 999px; background: none; color: inherit; font: var(--mat-sys-label-large); cursor: pointer; }
+.filters button span { color: var(--mat-sys-on-surface-variant); }
+.filters button:hover { background: var(--mat-sys-surface-container-high); }
+.filters .on, .filters .on:hover { border-color: transparent; background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
 .toggle { margin-top: 12px; }
 .setup { margin-top: 16px; }

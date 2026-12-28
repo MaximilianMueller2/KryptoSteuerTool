@@ -30,7 +30,7 @@ public sealed partial class SocialService(ISocialStore store, IServiceKeyStore k
     private const int MaxAccounts = 10;
     /// <summary>Weniger Beiträge je Abfrage nimmt X nicht an.</summary>
     private const int MinPerRequest = 5;
-    private const int Shown = 60;
+    private const int Shown = 60, MaxPosts = 3000;
     private const int ForAi = 40;
     private static readonly TimeSpan Pause = TimeSpan.FromMinutes(30), ChannelPause = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan Kept = TimeSpan.FromDays(30);
@@ -157,7 +157,17 @@ public sealed partial class SocialService(ISocialStore store, IServiceKeyStore k
     public Task SetDailyPostsAsync(int posts, CancellationToken cancellationToken) => store.SetDailyPostsAsync(posts, cancellationToken);
 
     /// <summary>Holt neue Beiträge: Kanäle auf Telegram höchstens alle 5 Minuten, Konten auf X alle 30 Minuten und nie mehr als die Tagesgrenze. Fällt eine Plattform aus, liefert die andere trotzdem.</summary>
-    public async Task<SocialView> RefreshAsync(CancellationToken cancellationToken)
+    public async Task<SocialView> RefreshAsync(CancellationToken cancellationToken) => await GetAsync(cancellationToken, await LoadAsync(paid: true, cancellationToken));
+
+    /// <summary>Nur Telegram, weil X jeden gelesenen Beitrag abrechnet.</summary>
+    /// <returns>Meldung, wenn der Abruf scheiterte.</returns>
+    public Task<string?> RefreshChannelsAsync(CancellationToken cancellationToken) => LoadAsync(paid: false, cancellationToken);
+
+    /// <summary>Gespeicherte Beiträge beider Plattformen ab <paramref name="from"/>, sonst alle noch vorhandenen; neueste zuerst.</summary>
+    public async Task<IReadOnlyList<PostView>> PostsAsync(DateTimeOffset? from, CancellationToken cancellationToken) =>
+        Views(await store.PostsAsync(from ?? Now - Kept, MaxPosts, onlyX: false, cancellationToken), await store.AccountsAsync(cancellationToken));
+
+    private async Task<string?> LoadAsync(bool paid, CancellationToken cancellationToken)
     {
         var errors = new List<string>();
         await gate.Lock.WaitAsync(cancellationToken);
@@ -167,7 +177,7 @@ public sealed partial class SocialService(ISocialStore store, IServiceKeyStore k
             await Try(() => ChannelsAsync(cancellationToken));
             await Try(async () =>
             {
-                if (await TokenAsync(cancellationToken) is { } token) await FetchAsync(token, cancellationToken);
+                if (paid && await TokenAsync(cancellationToken) is { } token) await FetchAsync(token, cancellationToken);
             });
         }
         finally
@@ -175,7 +185,7 @@ public sealed partial class SocialService(ISocialStore store, IServiceKeyStore k
             gate.Lock.Release();
         }
 
-        return await GetAsync(cancellationToken, errors.Count == 0 ? null : string.Join(' ', errors));
+        return errors.Count == 0 ? null : string.Join(' ', errors);
 
         async Task Try(Func<Task> action)
         {
