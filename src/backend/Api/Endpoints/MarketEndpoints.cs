@@ -26,6 +26,9 @@ public static class MarketEndpoints
         group.MapGet("/indicators/{kind}/{id}", async (string kind, string id, IndicatorService indicators, CancellationToken cancellationToken) =>
             KindOf(kind) is { } k && await indicators.GetAsync(k, id, cancellationToken) is { } view ? Results.Ok(view) : Results.NotFound())
             .WithName("Indicators").WithSummary("Trend-Indikatoren eines Werts mit Verlauf und Monatsrenditen").Produces<IndicatorView>().Produces(StatusCodes.Status404NotFound);
+        group.MapGet("/factors/{kind}/{id}", async (string kind, string id, FactorService factors, CancellationToken cancellationToken) =>
+            KindOf(kind) is { } k && await factors.GetAsync(k, id, cancellationToken) is { } view ? Results.Ok(view) : Results.NotFound())
+            .WithName("Factors").WithSummary("Bewertung, Stimmung, Umfeld und Saison eines Aktienmarkts (stocks) oder Rohstoffs (commodities), jeweils mit Zeugnis").Produces<FactorView>().Produces(StatusCodes.Status404NotFound);
         group.MapGet("/outlook/{kind}", async (string kind, AssetForecastService forecasts, CancellationToken cancellationToken) =>
             KindOf(kind) is { } k and not AssetClass.Crypto ? Results.Ok(await forecasts.GetBoardAsync(k, cancellationToken)) : Results.NotFound())
             .WithName("OutlookBoard").WithSummary("Kursprognose aller Aktienmärkte (stocks) oder Rohstoffe (commodities) für ein Jahr").Produces<OutlookBoard>().Produces(StatusCodes.Status404NotFound);

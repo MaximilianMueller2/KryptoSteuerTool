@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { BehaviorSubject } from 'rxjs';
 import { el, setup, text } from '../../../testing';
 import { bitcoinView } from '../../bitcoin/testing';
-import { boardOf, recordOf, valueView } from '../testing';
+import { boardOf, factorOf, recordOf, valueView } from '../testing';
 import { IndicatorPage } from './indicator-page';
 
 describe('IndicatorPage', () => {
@@ -53,6 +53,33 @@ describe('IndicatorPage', () => {
     expect(text(fixture, 'returns')).toContain('2026');
     expect(el(fixture, 'ret-asset')).toBeNull();
     page.http.expectNone('/api/market/returns');
+  });
+
+  it('verbindet Kurssignale mit Bewertung, Stimmung und Umfeld', async () => {
+    const page = await open('stocks', { wert: 'germany' });
+    page.http.match((r) => r.url === '/api/market/factors/stocks/germany').filter((r) => !r.cancelled).forEach((r) => r.flush(factorOf({ missing: ['cape'] })));
+    await answer(page, '/api/market/indicators/stocks/germany');
+    const { fixture } = page;
+    expect(text(fixture, 'active-signals')).toContain('2 bewährte Kaufsignale');
+    expect(text(fixture, 'signals-rest')).toContain('Deutschland: hier umgekehrt');
+    expect(text(fixture, 'glance-stimmung')).toContain('18 · Angst');
+    expect(text(fixture, 'factors-missing')).toContain('CAPE');
+
+    await page.to({ wert: 'germany', ansicht: 'bewertung' });
+    expect(text(fixture, 'chart-buffett')).toContain('Alle US-Unternehmen zusammen kosten 247 %');
+    expect(text(fixture, 'later-buffett')).toContain('in beiden Zeiträumen besser als nach teuren. Heute gilt: teuer.');
+    expect(text(fixture, 'later-buffett')).toContain('kam nicht vor');
+    expect(text(fixture, 'later-buffett')).toContain('nur 2 und 3 Zeiträume');
+    expect(text(fixture, 'chart-mayer')).toContain('Mayer Multiple');
+    await page.to({ wert: 'germany', ansicht: 'makro' });
+    expect(text(fixture, 'chart-curve')).toContain('umgekehrt');
+    await page.to({ wert: 'germany', ansicht: 'monate' });
+    expect(text(fixture, 'season')).toContain('7 von 12 Monaten');
+    expect(text(fixture, 'winter')).toContain('In 21 von 22 Aktienmärkten');
+    await page.to({ wert: 'germany', ansicht: 'bilanz' });
+    expect(text(fixture, 'track-record')).toContain('1 von 4 Signalen');
+    expect(text(fixture, 'fact-record')).toContain('2 von 2 Signalen');
+    expect(text(fixture, 'fact-limit')).toContain('USA');
   });
 
   it('merkt sich die Wahl, prüft sie aber', async () => {

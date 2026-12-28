@@ -41,8 +41,8 @@ describe('Indikatoren eines Werts', () => {
   it('belegt ein Signal in Worten und ordnet die verlässlichen nach vorn', () => {
     const [mayer, rsi, relative] = [recordOf(), recordsOf()[0], recordsOf()[3]];
     expect(signalName(mayer, 'stocks')).toBe('Mayer Multiple unter 0,8');
-    expect(evidence(mayer, mayer.halves[0], 'stocks')).toBe('1999 bis 2010: In 21 von 22 Aktienmärkten lief das folgende Jahr besser als ein beliebiges. Im Mittel stand der Kurs danach 22 % höher als sonst.');
-    expect(evidence(rsi, rsi.halves[1], 'crypto')).toBe('2011 bis 2025: In 24 von 24 Coins lief das folgende Jahr schlechter als ein beliebiges. Im Mittel stand der Kurs danach 2,3 % niedriger als sonst.');
+    expect(evidence(mayer, mayer.halves[0], 'stocks')).toBe('1999 bis 2010: In 21 von 22 Aktienmärkten lief das folgende Jahr besser als ein beliebiges. Im Mittel stand der Kurs danach 22 % höher als sonst. Das sind 6 getrennte Folgejahre.');
+    expect(evidence(rsi, rsi.halves[1], 'crypto')).toBe('2011 bis 2025: In 24 von 24 Coins lief das folgende Jahr schlechter als ein beliebiges. Im Mittel stand der Kurs danach 2,3 % niedriger als sonst. Das sind 15 getrennte Folgejahre.');
     expect(evidence(relative, relative.halves[0], 'stocks')).toContain('kam nicht oft genug vor');
     expect(signalName(relative, 'crypto')).toBe('Stärker als Bitcoin');
     expect(byVerdict(recordsOf()).map((r) => r.verdict)).toEqual(['Helped', 'Mixed', 'Useless', 'Thin']);

@@ -2,7 +2,7 @@
 
 Die Seiten `/markt/krypto/indikatoren`, `/markt/aktien/indikatoren` und `/markt/rohstoffe/indikatoren` rechnen dieselben bekannten Indikatoren für 19 Coins, 24 Aktienmärkte samt MSCI World und 14 Rohstoffe samt Korb. **Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.**
 
-Das Besondere ist das **Zeugnis** (Track Record): Zu jedem Signal steht, ob es früher half. Was Bitcoin zusätzlich hat (On-Chain, Zyklus, Liquidationen), beschreibt [09](09-bitcoin.md).
+Das Besondere ist das **Zeugnis** (Track Record): Zu jedem Signal steht, ob es früher half. Was Bitcoin zusätzlich hat (On-Chain, Zyklus, Liquidationen), beschreibt [09](09-bitcoin.md); Bewertung, Stimmung, Umfeld und Jahreslauf für Aktien und Rohstoffe stehen in [23](23-fach-indikatoren.md).
 
 ## Aufbau
 
