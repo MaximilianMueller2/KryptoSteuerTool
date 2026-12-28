@@ -2,7 +2,7 @@ import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { map } from 'rxjs';
+import { Subscription, map } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -41,6 +41,7 @@ export class FilingWizard {
   private readonly route = inject(ActivatedRoute);
   protected readonly store = inject(OverviewStore);
   protected readonly draft = inject(FilingDraft);
+  private request?: Subscription;
   private readonly stepper = viewChild.required<MatStepper>('stepper');
 
   protected readonly vertical = toSignal(inject(BreakpointObserver).observe('(max-width: 800px)').pipe(map((s) => s.matches)), { initialValue: false });
@@ -101,7 +102,9 @@ export class FilingWizard {
     this.busy.set(true);
     this.error.set(null);
     this.preview.set(null);
-    this.api.previewTax(this.draft.request()).subscribe({
+    // Wer zurückgeht und etwas ändert, darf nicht das Ergebnis von vorher sehen.
+    this.request?.unsubscribe();
+    this.request = this.api.previewTax(this.draft.request()).subscribe({
       next: (p) => {
         this.preview.set(p);
         this.busy.set(false);

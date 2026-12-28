@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, DestroyRef, ElementRef, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, computed, inject, input, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { ChartPattern, ChartView, TurnZone } from '../../../core/api/chart-api';
 import { ChartNavigator } from '../../../core/charts/chart-navigator/chart-navigator';
@@ -68,13 +68,14 @@ export class CandleChart implements AfterViewInit {
   protected readonly bounds = computed<Span>(() => ({ from: 0, to: this.last() + this.ahead() }));
   /** Eigener Ausschnitt; ein Wechsel von Coin, Zeitebene oder Muster setzt ihn zurück, neue Kurse nicht. */
   private readonly choice = linkedSignal<string, { count: number | null } | { span: Span }>({
-    source: () => `${this.view().symbol}|${this.view().timeframe}|${this.key(this.selected())}`,
-    computation: () => {
+    source: computed(() => `${this.view().symbol}|${this.view().timeframe}|${this.key(this.selected())}`),
+    // Was hier gelesen wird, soll nichts auslösen: Jeder Abruf bringt das gewählte Muster als neues Objekt.
+    computation: () => untracked(() => {
       const p = this.selected();
       if (!p) return { count: SHOWN };
       const room = Math.max(20, Math.round((p.known - p.start) * 0.6));
       return { span: { from: p.start - room, to: p.exit === null ? this.last() + Math.max(room, AHEAD_THEORIES) : p.exit + room } };
-    },
+    }),
   });
   protected readonly preset = computed(() => {
     const c = this.choice();

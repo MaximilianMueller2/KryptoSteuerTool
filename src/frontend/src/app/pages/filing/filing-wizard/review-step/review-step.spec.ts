@@ -272,4 +272,42 @@ describe('ReviewStep', () => {
 
     expect(text(fixture, 'error')).toContain('Zielkonto');
   });
+
+  it('behält begonnene Eingaben, während nach einer Antwort weitere Kurse ermittelt werden', async () => {
+    const { http, fixture } = create();
+    await fixture.whenStable();
+    http.expectOne('/api/accounts').flush(accounts);
+    const sol = { ...item('MissingPrice', [], 't3'), symbol: 'SOL', quantity: 2, atUtc: '2025-06-05T09:00:00+00:00', account: 'Bitget' };
+    const open = [sol, item('TransactionNeedsReview', ['acknowledge'], 't2')];
+    review(http).flush({ open, decisions: [], openings: [] });
+    http.expectOne('/api/prices/fill').flush({ added: 0, problem: null });
+    review(http).flush({ open, decisions: [], openings: [] });
+    await fixture.whenStable();
+    const price = () => el(fixture, 'eur') as HTMLInputElement;
+    price().value = '120,5';
+    price().dispatchEvent(new Event('input'));
+    (el(fixture, 'acknowledge') as HTMLButtonElement).click();
+    http.expectOne('/api/review/transactions/t2/acknowledge').flush({});
+    review(http).flush({ open: [sol], decisions: [], openings: [] });
+    await fixture.whenStable();
+    expect(el(fixture, 'fetching')).not.toBeNull();
+    expect(price()?.value).toBe('120,5');
+    http.expectOne('/api/prices/fill').flush({ added: 0, problem: null });
+    review(http).flush({ open: [sol], decisions: [], openings: [] });
+    flushOverview(http);
+    await fixture.whenStable();
+    expect(price().value).toBe('120,5');
+  });
+
+  it('zeigt nach einem Wechsel des Jahres nie die verspätete Liste des vorigen', async () => {
+    const { http, fixture } = create();
+    await fixture.whenStable();
+    const old = review(http);
+    TestBed.inject(FilingDraft).year.set(2024);
+    await fixture.whenStable();
+    expect(old.cancelled).toBe(true);
+    review(http).flush({ open: [], decisions: [], openings: [] });
+    await fixture.whenStable();
+    expect(el(fixture, 'empty')).not.toBeNull();
+  });
 });

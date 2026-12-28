@@ -5,7 +5,8 @@
 @if (fetching()) {
   <p class="muted" data-testid="fetching" i18n="@@reviewStep.fetching">Die App ermittelt fehlende Euro-Kurse …</p>
   <mat-progress-bar mode="indeterminate" />
-} @else if (list(); as l) {
+}
+@if (shown(); as l) {
   @if (count() === 0 && blocked().length === 0) {
     <div class="banner ok" data-testid="empty"><mat-icon>task_alt</mat-icon>
       <span class="grow" i18n="@@reviewStep.empty">Alles klar: Für {{ draft.year() }} ist nichts offen.</span>
@@ -14,7 +15,7 @@
     @if (problem(); as p) {
       <div class="banner warn" data-testid="price-problem"><mat-icon>cloud_off</mat-icon>
         <span class="grow">{{ p }} <ng-container i18n="@@reviewStep.problem">Klappt der Abruf, erledigen sich Punkte oft von selbst.</ng-container></span>
-        <button matButton type="button" (click)="fill()" data-testid="price-retry" i18n="@@reviewStep.retry">Erneut versuchen</button>
+        <button matButton type="button" (click)="retry()" data-testid="price-retry" i18n="@@reviewStep.retry">Erneut versuchen</button>
       </div>
       <details class="more offline">
         <summary i18n="@@reviewStep.offline">Ohne Internet: EZB-Datei auswählen</summary>
@@ -110,6 +111,6 @@
       </ul>
     </details>
   }
-} @else {
+} @else if (!fetching()) {
   <mat-progress-bar mode="indeterminate" />
 }

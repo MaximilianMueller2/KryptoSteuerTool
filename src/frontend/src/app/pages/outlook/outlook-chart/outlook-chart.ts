@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, linkedSignal } from '@angular/core';
 import { AssetOutlookView, OutlookRange } from '../../../core/api/outlook-api';
 import { Choice, TimeChart } from '../../../core/charts/time-chart/time-chart';
 import { ChartCard } from '../../bitcoin/chart-card/chart-card';
@@ -21,8 +21,10 @@ export class OutlookChart {
   /** Letzter Tag mit Kurs; ein Monatsmittel gilt bis zum Ende seines Monats. */
   protected readonly today = computed(() => this.view().days.at(-1)! + (this.view().monthly ? 28 : 0));
   protected readonly last = computed(() => this.today() + this.edge('mid').length - 1);
+  /** Selbst gewählter Ausschnitt; neue Kurse setzen ihn nicht zurück, ein anderer Wert schon. */
+  protected readonly own = linkedSignal<string, Choice | null>({ source: computed(() => this.view().id), computation: () => null });
   /** Ein kurzer Trichter wäre neben fünf Jahren Kurs kaum zu sehen; dann beginnt der Ausschnitt später. */
-  protected readonly choice = computed<Choice>(() => ({ span: { from: Math.max(0, this.today() - Math.max(365, 4 * (this.last() - this.today()))), to: this.last() } }));
+  protected readonly choice = computed<Choice>(() => this.own() ?? { span: { from: Math.max(0, this.today() - Math.max(365, 4 * (this.last() - this.today()))), to: this.last() } });
   protected readonly lines = computed(() => {
     const { name, days, closes } = this.view();
     const values = new Array<number>(this.today() + 1);

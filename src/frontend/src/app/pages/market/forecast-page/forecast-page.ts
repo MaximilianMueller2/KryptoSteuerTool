@@ -111,7 +111,7 @@ export class ForecastPage implements OnInit {
     rememberValue('crypto', symbol);
     this.view.set(this.known());
     this.load();
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { coin: symbol === 'BTC' ? null : symbol, ki: null }, replaceUrl: true });
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { coin: symbol === 'BTC' ? null : symbol, ki: null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   /** Die KI rechnet nur bei Bitcoin mit; dort sieht sie auch nach Ereignissen der anderen Coins. */
@@ -144,8 +144,9 @@ export class ForecastPage implements OnInit {
   }
 
   private show(v: ForecastView): void {
-    this.view.set(v);
     this.seen.set(key(v.coin.symbol), v);
+    // Eine verspätete Antwort zum vorigen Coin wird nur gemerkt.
+    if (v.coin.symbol === this.symbol()) this.view.set(v);
   }
 }
 

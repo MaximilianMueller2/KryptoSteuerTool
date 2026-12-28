@@ -1,3 +1,5 @@
+import { TimeChart } from '../../../core/charts/time-chart/time-chart';
+import { By } from '@angular/platform-browser';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -227,5 +229,43 @@ describe('ForecastPage', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('behält „Jahre“ und den Ausschnitt, während die Prognose im Hintergrund neu gerechnet wird', async () => {
+    const view = forecastView();
+    const years = { ...view, outlook: { ...view.outlook, scenarios: [...view.outlook.scenarios, scenarioOf({ id: 'years' })] } };
+    await show('ueberblick', { ...years, refreshing: true });
+    const button = () => (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="scale-years"] button')!;
+    button().click();
+    fixture.detectChanges();
+    expect(button().getAttribute('aria-checked') ?? button().getAttribute('aria-pressed')).toBe('true');
+    await vi.waitFor(() => expect(http.match('/api/forecast/BTC').map((r) => r.flush(structuredClone(years))).length).toBe(1), 4000);
+    fixture.detectChanges();
+    expect(button().getAttribute('aria-checked') ?? button().getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('behält den Ausschnitt der Kursspannen bei neuen Kursen', async () => {
+    await show('spannen', { ...forecastView(), refreshing: true });
+    const chart = () => fixture.debugElement.query(By.directive(TimeChart)).componentInstance as TimeChart;
+    chart().choice.set({ span: { from: 10, to: 60 } });
+    fixture.detectChanges();
+    const next = { ...forecastView(), closes: [...forecastView().closes, 201] };
+    await vi.waitFor(() => expect(http.match('/api/forecast/BTC').map((r) => r.flush(next)).length).toBe(1), 4000);
+    fixture.detectChanges();
+    expect(chart().choice()).toEqual({ span: { from: 10, to: 60 } });
+  });
+
+  it('bleibt beim Wechsel des Coins in der Ansicht und zeigt nie verspätete Zahlen des vorigen', async () => {
+    await show('spannen');
+    const page = fixture.componentInstance as unknown as { pick(s: string): void; reload(): void };
+    page.reload();
+    page.pick('ETH');
+    http.expectOne('/api/forecast/ETH').flush(forecastView({ coin: { symbol: 'ETH', name: 'Ethereum' } }));
+    http.expectOne('/api/forecast/BTC').flush(forecastView());
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(TestBed.inject(Router).url).toContain('ansicht=spannen');
+    expect(at('ranges')).toBeDefined();
+    expect((page as unknown as { view(): { coin: { symbol: string } } }).view().coin.symbol).toBe('ETH');
   });
 });

@@ -1,10 +1,9 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { catchError, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
 import { LiveAsset, MarketApi, MarketAsset } from '../../../core/api/market-api';
 import { formatNumber } from '../../../core/charts/scales';
 import { ChartLine, TimeChart } from '../../../core/charts/time-chart/time-chart';
 import { LiveBadge } from '../../../core/live/live-badge/live-badge';
+import { latestOf } from '../latest-of';
 import { daily, indexed } from '../market-readings';
 import { ToneScale } from '../tone-scale/tone-scale';
 import { PERIODS, currentPrice, ounceNote, signedPercent, standOf } from '../worlds';
@@ -33,15 +32,11 @@ export class AssetDetail {
     return [...PERIODS.map((p) => ({ name: p.label, v: a[p.id] })), { name: 'Vom Jahreshoch', v: a.high }].map((f) => ({ name: f.name, text: signedPercent(f.v) ?? '–', css: f.v === null ? '' : f.v >= 0 ? 'up' : 'down' }));
   });
 
-  /** Lädt neu, wenn ein anderer Wert gewählt ist oder es einen neuen Schlusskurs gibt. */
-  private readonly history = toSignal(toObservable(computed(() => `${this.asset().id}|${this.asset().day}`)).pipe(
-    distinctUntilChanged(),
-    switchMap((key) => this.api.history(key.split('|')[0]).pipe(map((h) => ({ state: 'ready' as const, h })), catchError(() => of({ state: 'failed' as const, h: null })), startWith({ state: 'loading' as const, h: null }))),
-  ), { initialValue: { state: 'loading' as const, h: null } });
+  private readonly history = latestOf(this.asset, (id) => this.api.history(id));
   protected readonly state = computed(() => this.history().state);
 
   protected readonly chart = computed(() => {
-    const h = this.history().h;
+    const h = this.history().data;
     if (!h) return null;
     const shown = [{ line: h.asset, color: 'var(--ks-c1)' }, ...(h.compare ? [{ line: h.compare, color: 'var(--ks-price)' }] : [])].map((s) => ({ ...s, values: daily(s.line.values) }));
     // Ein Monatsmittel gilt bis zum Ende seines Monats.
