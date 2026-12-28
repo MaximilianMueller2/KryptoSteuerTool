@@ -7,6 +7,8 @@ import { formatNumber, formatPercent } from '../../core/charts/scales';
 export const TOPICS: Record<AiTopic, string> = {
   policy: 'Erwartete Zinsschritte', data: 'Konjunkturdaten gegen Erwartung', liquidity: 'Weltweite Liquidität', budget: 'US-Haushalt & Politik', etf: 'Zu- und Abflüsse der Bitcoin-Fonds',
   derivatives: 'Terminmarkt & Optionen', regulation: 'Regulierung', geopolitics: 'Geopolitik', companies: 'Unternehmen & Staaten', technology: 'Netzwerk & Miner', systemic: 'Systemische Risiken', sentiment: 'Anlegerstimmung',
+  earnings: 'Gewinne & Ausblick', valuation: 'Bewertung', trade: 'Zölle & Handel', politics: 'Politik & Steuern', currency: 'Währung', flows: 'Zu- und Abflüsse der Fonds',
+  supply: 'Förderung & Angebot', inventories: 'Lagerbestände', china: 'Nachfrage aus China', weather: 'Wetter & Ernte', shipping: 'Sanktionen & Seewege', dollar: 'US-Dollar & Zinsen', centralbanks: 'Käufe der Notenbanken', speculators: 'Positionen der Spekulanten',
 };
 
 export const DIRECTIONS: Record<AiDirection, { name: string; range: string; icon: string }> = {
@@ -35,11 +37,11 @@ export function shift(app: AiRange, ai: AiRange): string {
 
 /** Was aus einer Analyse wurde, in einem Satz; `null`, solange die 90 Tage laufen. */
 export function outcomeText(analysis: AiAnalysis): string | null {
-  const { outcome } = analysis;
-  if (!outcome) return null;
+  const { outcome, base } = analysis;
+  if (!outcome || !base) return null;
   const given = analysis.report.scenarios.find((s) => s.direction === outcome.direction)!.probability;
   const change = `${outcome.change < 0 ? '−' : '+'}${formatPercent(Math.abs(outcome.change), 1)}`;
-  return `Nach 90 Tagen: ${change}, also „${DIRECTIONS[outcome.direction].name}“. Dafür hatte die KI ${given} % angegeben, die App ${formatPercent(analysis.base[outcome.direction] * 100, 0)}.`;
+  return `Nach 90 Tagen: ${change}, also „${DIRECTIONS[outcome.direction].name}“. Dafür hatte die KI ${given} % angegeben, die App ${formatPercent(base[outcome.direction] * 100, 0)}.`;
 }
 
 /** Wer bisher näher lag, KI oder App, über alle abgelaufenen Spannen. */

@@ -2,7 +2,7 @@ import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { BehaviorSubject } from 'rxjs';
 import { el, setup, text } from '../../../testing';
-import { horizonOf, outlookBoard, outlookView } from '../testing';
+import { horizonOf, outlookBoard, outlookView, rangeOf } from '../testing';
 import { OutlookPage } from './outlook-page';
 
 describe('OutlookPage', () => {
@@ -73,6 +73,33 @@ describe('OutlookPage', () => {
     expect(at('no-zones')).toContain('keine Kaufzonen');
     await to('gruende');
     expect(at('factors-counts')).toMatch(/200-Week MA.*\+29 % zum Schnitt.*−2 %/);
+  });
+
+  it('stellt die KI über alle Ansichten und lässt zwischen ihr und der App wählen', async () => {
+    const ai = { analysisId: 'a', provider: 'claude' as const, createdAtUtc: '2026-12-28T10:00:00Z', state: 'Active' as const, weight: 0.5, endsAtUtc: '2027-01-04T10:00:00Z', event: null, model: null, horizons: [horizonOf(12, { range: rangeOf(1, { mid: 0.03, lowMid: -0.05, highMid: 0.11, up: 0.6 }) })] };
+    const { at, to, fixture, http } = await open('stocks', { wert: 'germany', ki: 'offen' }, outlookView({ ai }));
+    http.expectOne('/api/ai?kind=stocks&id=germany').flush({ providers: [{ id: 'claude', name: 'Claude', hasKey: false }], posts: null, running: false, busy: null, error: null, analyses: [], records: [], renewal: 'Off' });
+    fixture.detectChanges();
+    expect(at('ai')).toContain('Gewicht 50 %');
+    expect(el(fixture, 'ai-body')).not.toBeNull();
+    expect(at('glance-spannen')).toContain('Mitte +3 %');
+    for (const view of ['spannen', 'bilanz', 'kaufen']) {
+      await to(view);
+      expect(el(fixture, 'ai')).not.toBeNull();
+    }
+    expect(el(fixture, 'ai-switch')).toBeNull();
+
+    await to('spannen');
+    expect(at('ranges-near')).toMatch(/in 1 Jahr.*−5 % bis \+11 %/);
+    expect(at('ranges-long')).toContain('in 2 Jahren');
+    el(fixture, 'ai-switch')!.querySelectorAll('button')[1].click();
+    fixture.detectChanges();
+    expect(at('ranges-near')).toMatch(/in 1 Jahr.*−2 % bis \+19 %/);
+  });
+
+  it('bietet keine KI an, wo die App selbst nichts zeigt', async () => {
+    const { fixture } = await open('stocks', { wert: 'germany' }, outlookView({ outlook: { ...outlookView().outlook, horizons: [horizonOf(12, { state: 'Unsure', range: null }), horizonOf(24)] } }));
+    expect(el(fixture, 'ai')).toBeNull();
   });
 
   it('rät nicht, wenn kein Zeitraum verlässlich ist', async () => {

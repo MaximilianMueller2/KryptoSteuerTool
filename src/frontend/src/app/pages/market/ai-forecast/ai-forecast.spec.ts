@@ -7,7 +7,7 @@ import { analysisOf, blendOf } from '../testing';
 import { AiForecast } from './ai-forecast';
 
 const providers = (...connected: AiProviderId[]) => [{ id: 'claude' as const, name: 'Claude' }, { id: 'gemini' as const, name: 'Gemini' }].map((p) => ({ ...p, hasKey: connected.includes(p.id) }));
-const view = (change: Partial<AiView> = {}): AiView => ({ providers: providers('claude'), posts: null, running: false, error: null, analyses: [], records: [], renewal: 'Off', ...change });
+const view = (change: Partial<AiView> = {}): AiView => ({ providers: providers('claude'), posts: null, running: false, busy: null, error: null, analyses: [], records: [], renewal: 'Off', ...change });
 
 describe('AiForecast', () => {
   let fixture: ComponentFixture<AiForecast>;
@@ -153,6 +153,45 @@ describe('AiForecast', () => {
     expect(find('ai-corrections')).toBeNull();
     expect(find('ai-range')).toBeNull();
     expect(find('ai-zones')).toBeNull();
+  });
+
+  it('prüft einen Rohstoff mit seinen eigenen Angaben und zeigt Veränderungen statt Preisen', () => {
+    fixture.destroy();
+    fixture = TestBed.createComponent(AiForecast);
+    fixture.componentRef.setInput('target', { kind: 'commodities', id: 'gold', name: 'Gold' });
+    fixture.componentRef.setInput('open', true);
+    http.match('/api/ai');
+    fixture.detectChanges();
+    const own = (v: AiView) => { http.expectOne('/api/ai?kind=commodities&id=gold').flush(v); fixture.detectChanges(); };
+    const base = analysisOf();
+    own(view({
+      analyses: [analysisOf({
+        kind: 'commodities', price: 100, base: null, checks: [{ days: 30, price: 104.2, aiInside: true, appInside: true }], appRanges: [{ days: 30, low: 92.6, middle: 100.2, high: 108.7, reason: null }],
+        report: { ...base.report, scenarios: [], drivers: [], zones: null, coins: null, ranges: [{ days: 30, low: 95, middle: 103, high: 110, reason: 'Käufe' }], factors: [{ topic: 'centralbanks', effect: 'good', term: 'long', text: 'Kaufen weiter', url: null }] },
+      })],
+    }));
+    expect(at('ai-range')).toMatch(/−7 % bis \+9 %.*−5 % bis \+10 %.*Käufe.*So kam es: \+4 %/);
+    expect(at('ai-range')).not.toContain('$');
+    expect(at('ai-factors')).toContain('Käufe der Notenbanken');
+    expect(find('scenario-up')).toBeNull();
+    expect(at('ai-latest')).not.toMatch(/bei 100/);
+    expect(at('ai-no-record')).toContain('frühestens nach einem Monat');
+    expect(at('ai')).not.toContain('X verbinden');
+    expect(at('ai')).toContain('gilt nur für Gold');
+
+    find('ai-start')!.click();
+    expect(http.expectOne('/api/ai/analyses').request.body).toEqual({ provider: 'claude', model: '', posts: false, kind: 'commodities', id: 'gold' });
+  });
+
+  it('startet nichts, solange ein anderer Wert geprüft wird', () => {
+    vi.useFakeTimers();
+    answer(view({ busy: 'Gold' }));
+    expect(at('ai-busy')).toContain('Gold');
+    expect(find<HTMLButtonElement>('ai-start')!.disabled).toBe(true);
+    vi.advanceTimersByTime(5_000);
+    answer(view());
+    expect(find('ai-busy')).toBeNull();
+    expect(find<HTMLButtonElement>('ai-start')!.disabled).toBe(false);
   });
 
   it('wechselt zu Gemini, gibt Beiträge von X mit und erfindet keine Kosten', () => {

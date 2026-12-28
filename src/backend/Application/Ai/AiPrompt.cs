@@ -266,21 +266,31 @@ public static class AiPrompt
             throw new AiException("Die Antwort der KI war unvollständig. Ein neuer Versuch kann helfen.", reply.CostUsd);
 
         var until = AiBlend.Date(report.ValidUntil);
-        var urls = reply.Sources.Select(s => s.Url).Concat(known).ToHashSet();
-        string? Known(string? url) => url is not null && urls.Contains(url) && IsWeb(url) ? url : null;
+        var verified = Verified(reply, known);
         return report with
         {
             ValidUntil = until is null ? null : report.ValidUntil, ValidReason = until is null || string.IsNullOrWhiteSpace(report.ValidReason) ? null : report.ValidReason,
             Scenarios = [.. Directions.Select(d => report.Scenarios.Single(s => s.Direction == d)).Select(s => s with { Probability = (int)Math.Round(s.Probability * 100d / sum) })],
-            News = [.. report.News.Select(n => n with { Url = Known(n.Url) })],
-            Factors = report.Factors is null ? null : [.. Topics.Select(t => report.Factors.FirstOrDefault(f => f.Topic == t.Id)).OfType<AiFactor>().Where(f => Effects.Contains(f.Effect)).Select(f => f with { Url = Known(f.Url) })],
+            News = [.. report.News.Select(n => n with { Url = verified(n.Url) })],
+            Factors = report.Factors is null ? null : FactorsOf(report.Factors, Topics, verified),
             // Ohne geprüfte Quelle lässt sich ein Ereignis eines kleinen Coins nicht einordnen.
-            Coins = report.Coins is null ? null : [.. report.Coins.Select(c => c with { Url = Known(c.Url) }).Where(c => c.Url is not null && ForecastService.Coins.Any(k => k.Symbol == c.Symbol))],
+            Coins = report.Coins is null ? null : [.. report.Coins.Select(c => c with { Url = verified(c.Url) }).Where(c => c.Url is not null && ForecastService.Coins.Any(k => k.Symbol == c.Symbol))],
             Ranges = [.. app.Select(a => report.Ranges.Where(r => r.Days == a.Days).ToList() is [var r] && Plausible(r, a) ? r : null).OfType<AiRange>()],
             Signals = [.. report.Signals.Where(s => Verdicts.Contains(s.Verdict))],
             Zones = [.. (report.Zones ?? []).Where(z => Sensible(z, app[0].Middle)).OrderByDescending(z => z.High).Take(MaxZones)],
         };
     }
+
+    /// <summary>Lässt nur Adressen durch, die in den Suchtreffern oder unter den mitgegebenen Beiträgen vorkamen.</summary>
+    internal static Func<string?, string?> Verified(AiReply reply, IEnumerable<string> known)
+    {
+        var urls = reply.Sources.Select(s => s.Url).Concat(known).ToHashSet();
+        return url => url is not null && urls.Contains(url) && IsWeb(url) ? url : null;
+    }
+
+    /// <summary>Je Thema höchstens ein Befund, in fester Reihenfolge.</summary>
+    internal static IReadOnlyList<AiFactor> FactorsOf(IReadOnlyList<AiFactor> found, IReadOnlyList<(string Id, string About)> topics, Func<string?, string?> verified) =>
+        [.. topics.Select(t => found.FirstOrDefault(f => f.Topic == t.Id)).OfType<AiFactor>().Where(f => Effects.Contains(f.Effect)).Select(f => f with { Url = verified(f.Url) })];
 
     public static bool IsWeb(string url) => Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme is "https" or "http";
 

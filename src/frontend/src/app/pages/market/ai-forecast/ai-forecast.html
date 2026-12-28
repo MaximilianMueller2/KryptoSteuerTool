@@ -8,14 +8,14 @@
       } @else if (blend(); as b) {
         <ks-ai-status [blend]="b" />
       } @else {
-        <p i18n="@@ai.intro">Neue Gesetze, Klagen oder Notenbank-Termine stehen in keinem Kurs. Eine KI sucht danach im Web und korrigiert damit die Spannen der App. Ob das hilft, misst die App mit.</p>
+        <p i18n="@@ai.intro">Neue Gesetze, Konflikte oder Notenbank-Termine stehen in keinem Kurs. Eine KI sucht danach im Web und korrigiert damit die Spannen der App. Ob das hilft, misst die App mit.</p>
       }
     </div>
     @if (view(); as v) {
       @if (!connected()) {
         @if (!open()) { <button matButton="filled" type="button" (click)="open.set(true)" data-testid="ai-setup" i18n="@@ai.setup">KI verbinden</button> }
       } @else if (provider().hasKey && !v.running) {
-        <button matButton="filled" type="button" (click)="start()" data-testid="ai-start">{{ blend() ? 'Neu prüfen mit' : 'Prüfen mit' }} {{ provider().name }}</button>
+        <button matButton="filled" type="button" [disabled]="v.busy !== null" (click)="start()" data-testid="ai-start">{{ blend() ? 'Neu prüfen mit' : 'Prüfen mit' }} {{ provider().name }}</button>
       }
       @if (connected() || latest() || open()) { <button matButton type="button" [attr.aria-expanded]="open()" (click)="open.set(!open())" data-testid="ai-toggle">{{ open() ? 'Schließen' : latest() ? 'Analyse ansehen' : 'Einstellungen' }}</button> }
     }
@@ -26,6 +26,7 @@
   }
   @if (view(); as v) {
     @if (v.error && !v.running) { <div class="banner warn" role="alert" data-testid="ai-error"><mat-icon>warning</mat-icon><span class="grow">{{ v.error }}</span></div> }
+    @if (v.busy; as other) { <p class="muted small cost" role="status" data-testid="ai-busy"><ng-container i18n="@@ai.busy">Die KI prüft gerade einen anderen Wert:</ng-container> {{ other }}. <ng-container i18n="@@ai.busyThen">Danach kannst du diesen hier prüfen lassen.</ng-container></p> }
     @if (connected() && provider().hasKey && !v.running) {
       <p class="muted small cost">
         @if (provider().id === 'claude') { <ng-container i18n="@@ai.price">Kostet bei Anthropic grob geschätzt 0,20 bis 1 $. Den Verbrauch siehst du danach.</ng-container> }
@@ -42,7 +43,10 @@
         }
         @if (records().length > 0) {
           <h3 i18n="@@ai.record">Hat die KI die Prognose besser gemacht?</h3>
+          @if (target()) { <p class="muted small"><ng-container i18n="@@ai.recordAll">Gezählt sind alle geprüften</ng-container> {{ many() }}.</p> }
           @for (r of records(); track r) { <p data-testid="ai-record">{{ r }}</p> }
+        } @else if (target()) {
+          <p class="muted small" data-testid="ai-no-record" i18n="@@ai.noRecord">Ob die KI hilft, zeigt sich frühestens nach einem Monat: So lange dauert die kürzeste Spanne. Rückwirkend lässt sich das nicht prüfen, weil die KI die Vergangenheit schon kennt.</p>
         }
         @if (older().length > 0) {
           <div data-testid="ai-older">
@@ -73,7 +77,7 @@
           } @else {
             @if (v.posts !== null) {
               <mat-checkbox [checked]="posts()" (change)="setPosts($event.checked)" data-testid="ai-posts"><ng-container i18n="@@ai.posts">Beiträge von X der letzten drei Tage mitgeben</ng-container> ({{ v.posts }})</mat-checkbox>
-            } @else {
+            } @else if (!target()) {
               <p class="muted small"><ng-container i18n="@@ai.connectX">Die KI kann auch Beiträge von X lesen, zum Beispiel von Watcher Guru.</ng-container>&ngsp;<a routerLink="/markt" [queryParams]="{ ansicht: 'meldungen' }" i18n="@@ai.toX">X verbinden</a></p>
             }
             <div class="row renewal">
@@ -83,11 +87,12 @@
                   @for (r of renewals; track r.id) { <mat-option [value]="r.id">{{ r.name }}</mat-option> }
                 </mat-select>
               </mat-form-field>
-              <span class="muted small grow" i18n="@@ai.renewalHelp">Eine Analyse zählt höchstens sieben Tage und nur bis zum nächsten wichtigen Termin. Von selbst erneuert die App sie nur, wenn du diese Seite öffnest. Jede Analyse kann beim Anbieter Geld kosten.</span>
+              <span class="muted small grow">@if (target(); as t) { <ng-container i18n="@@ai.renewalOne">Diese Einstellung gilt nur für</ng-container> {{ t.name }}. } <ng-container i18n="@@ai.renewalHelp">Eine Analyse zählt höchstens sieben Tage und nur bis zum nächsten wichtigen Termin. Von selbst erneuert die App sie nur, wenn du diese Seite öffnest. Jede Analyse kann beim Anbieter Geld kosten.</ng-container></span>
             </div>
             <details class="more" (toggle)="showInput($any($event.target).open)" data-testid="ai-input">
               <summary i18n="@@ai.what">Was wird gesendet?</summary>
-              <p i18n="@@ai.whatText">Nur der Text unten: der Auftrag, öffentliche Marktdaten, die Rechnung der App und auf Wunsch Beiträge von X. Deine Konten, Bestände, Buchungen und dein Name gehören nicht dazu.</p>
+              @if (target()) { <p i18n="@@ai.whatAsset">Nur der Text unten: der Auftrag und was die App errechnet hat, also Spannen, Veränderungen und Abstände in Prozent, Einstufungen und Trefferquoten. Kurse und Messwerte der Quellen gehen nicht mit, ebenso wenig Beiträge von X oder Telegram. Deine Konten, Bestände, Buchungen und dein Name gehören nicht dazu.</p> }
+              @else { <p i18n="@@ai.whatText">Nur der Text unten: der Auftrag, öffentliche Marktdaten, die Rechnung der App und auf Wunsch Beiträge von X. Deine Konten, Bestände, Buchungen und dein Name gehören nicht dazu.</p> }
               @if (provider().id === 'claude') {
                 <p i18n="@@ai.whatClaude">Anthropic bewahrt Anfragen bei diesem Modell bis zu 30 Tage auf. Lehnt das Modell eine Anfrage ab, springt automatisch ein anderes von Anthropic ein; welches geantwortet hat, steht bei der Analyse.</p>
               } @else {

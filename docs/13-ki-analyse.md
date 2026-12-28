@@ -1,7 +1,7 @@
 # KI in der Prognose
 
-Kasten **„Genauere Prognose mit KI“** über allen Ansichten der Kursprognose von Bitcoin (`ai-forecast`, aufgeklappt mit `?ki=offen`), Schnittstelle `/api/ai`. Zugeklappt nennt er, was die KI gerade beiträgt und was eine Prüfung kostet; Analyse, Bilanz und Einstellungen stehen darunter. Eine KI liest die Rechnung der App, sucht im Web nach aktuellen Ereignissen und korrigiert die Spannen, wo sie Gründe dafür findet. Solange die Analyse aktuell ist, geht ihre Korrektur in die Prognose ein.
-Zur Wahl stehen Claude (Anthropic) und Gemini (Google). Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung. Die Rechnung der App bleibt daneben unverändert wählbar.
+Kasten **„Genauere Prognose mit KI“** über allen Ansichten der Kursprognose von Bitcoin, der Aktienmärkte und der Rohstoffe (`ai-forecast`, aufgeklappt mit `?ki=offen`), Schnittstelle `/api/ai`. Zugeklappt nennt er, was die KI gerade beiträgt und was eine Prüfung kostet; Analyse, Bilanz und Einstellungen stehen darunter. Eine KI liest die Rechnung der App, sucht im Web nach aktuellen Ereignissen und korrigiert die Spannen, wo sie Gründe dafür findet. Solange die Analyse aktuell ist, geht ihre Korrektur in die Prognose ein.
+Zur Wahl stehen Claude (Anthropic) und Gemini (Google). Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung. Die Rechnung der App bleibt daneben unverändert wählbar. Wo der Text unten nichts anderes sagt, gilt er für alle drei; was bei Aktien und Rohstoffen anders ist, steht [weiter unten](#aktien-und-rohstoffe).
 
 Dieselben Anbieter und Schlüssel nutzt auch die Prüfung der Weltlage im Black-Swan-Barometer: [22](22-black-swan.md).
 
@@ -32,7 +32,7 @@ Hoch und Tief des Zyklus, Kauf- und Verkaufsbereiche, Kaufzonen und die Rückrec
 
 „Analyse erneuern“ kennt drei Stufen: **Nur auf Knopfdruck** (Vorgabe), **Sobald die letzte überholt ist** und **Täglich** (frühestens nach 20 Stunden). Geprüft wird nur beim Öffnen der Prognose (`POST /api/ai/renew`), ohne Besuch entstehen keine
 Kosten. Nach jedem Versuch, auch einem gescheiterten, wartet die App sechs Stunden. Liegt der Anbieter laut Bilanz schlechter als die App, erneuert sie nicht mehr von selbst. Verwendet werden Anbieter, Modell und Auswahl der Beiträge von der
-letzten selbst gestarteten Analyse (Tabelle `AiSettings`).
+letzten selbst gestarteten Analyse. Die Einstellung gilt je Coin, Markt oder Rohstoff (Tabelle `AiSettings`). Es läuft immer nur eine Analyse; solange eine andere läuft, nennt der Kasten sie.
 
 ## Was die KI beiträgt
 
@@ -72,6 +72,28 @@ Beiträge von Telegram gehen nie mit, weil Telegram das untersagt. Konten, Best�
 - **Gemini:** Es gelten die Bedingungen von Google. Die App bittet darum, Anfragen nicht im Projekt zu protokollieren (`store: false`).
 - X verbietet, Beiträge zum **Trainieren** von KI-Modellen zu verwenden. Ob das Mitgeben an eine fremde KI für eine einzelne Auswertung erlaubt ist, sagen die Bedingungen nicht eindeutig. Wer sichergehen will, nimmt das Häkchen heraus.
 
+## Aktien und Rohstoffe
+
+Jeder der 42 Aktienmärkte und 14 Rohstoffe wird einzeln geprüft (`AssetSubject`, `AssetAiPrompt`). Der Kasten erscheint nur, wo die App für 1, 3, 6 oder 12 Monate selbst eine verlässliche Spanne zeigt; sonst hätte die KI nichts zu prüfen.
+
+| | Bitcoin | Aktien und Rohstoffe |
+| --- | --- | --- |
+| Themen | zwölf | **Aktien, elf:** Gewinne und Ausblick, Zinserwartungen, Wirtschaftsdaten, Bewertung, Zölle und Handel, Politik und Steuern, Regulierung, Geopolitik, Währung, Geldzuflüsse, Anlegerstimmung. **Rohstoffe, acht:** Förderung und OPEC, Lager, Nachfrage aus China, Wetter und Ernte, Sanktionen und Seewege, US-Dollar und Zinsen, Käufe der Notenbanken, Positionen der Spekulanten |
+| Zeiträume | 7 Tage bis 1 Jahr | 1, 3, 6 und 12 Monate, nur wo die App selbst eine freigegebene Spanne zeigt. Zu gesperrten Zeiträumen verwirft die App jede Angabe der KI |
+| Angaben | Kurse in Dollar | nur Prozent gegenüber dem letzten Schlusskurs |
+| Überholt durch Kurssprung | 7-Tage-Spanne verlassen | 1-Monats-Spanne verlassen |
+| Szenarien, Kaufzonen, andere Coins | ja | nein |
+| Beiträge von X | auf Wunsch | nie |
+| Wirkung | Rechnung „Mit KI“ | Umschalter „Mit KI“ und „App“ in Überblick und Kursspannen; Spannen über ein Jahr, Kaufzonen, Einflüsse und Track Record bleiben die der App |
+
+Gewicht, Auslaufen nach sieben Tagen und die Grenzen für Mitte und Breite sind dieselben wie bei Bitcoin.
+
+**Gesendet** werden nur abgeleitete Werte: Spannen und Veränderungen in Prozent, Einstufungen, Muster mit Trefferquote, Termine und die Bilanz. Rohdaten von FRED, iShares und OKX, Kurse, Telegram, Bestand und Konten gehen nie mit; Tests prüfen das am gesendeten Text.
+
+**Bilanz** getrennt nach Klasse (Krypto, Aktien, Rohstoffe) gegen die reine Rechnung der App. Das erste Ergebnis gibt es frühestens nach einem Monat, das steht auch im Kasten. Eine Rückrechnung wäre unehrlich, weil die KI die Vergangenheit kennt.
+
+Fällig wird eine Erneuerung auch hier nur beim Öffnen der Prognose dieses Werts.
+
 ## Modelle und Kosten
 
 - **Claude:** Listenpreise Stand Dezember 2026: 4 $ je Million Token Eingabe, 20 $ je Million Token Ausgabe, 0,01 $ je Websuche (`ClaudeAnalyst.Cost`). Je Anfrage sind höchstens 12 Suchen und 32.000 Token Ausgabe erlaubt; unterbricht der
@@ -94,7 +116,10 @@ Adressen der Dienste lassen sich über `Ai:BaseUrl` (Anthropic) und `Ai:GeminiUr
 | `POST /api/ai/renew` | Analyse starten, falls die Einstellung es erlaubt und eine fällig ist |
 | `DELETE /api/ai/analyses/{id}` | Analyse löschen |
 
+`kind` (`crypto`, `stocks`, `commodities`) und `id` (etwa `germany`, `gold`) wählen den Wert, bei `GET /api/ai`, `/input` und `POST /renew` in der Adresse, sonst im Inhalt. Ohne Angabe gilt Bitcoin, Unbekanntes ergibt 404.
+Die eingerechnete Korrektur liefert `GET /api/market/outlook/{Klasse}/{id}` im Feld `ai`.
+
 ## Nicht geprüft
 
 Claude ist mit nachgestellten Antworten über das echte SDK getestet, Gemini mit nachgestellten Antworten nach Googles amtlicher Schnittstellenbeschreibung; echt geprüft ist dort nur die Meldung bei falschem Schlüssel. Mit einem echten Schlüssel
-lief noch keine Analyse. Qualität, Dauer und Kosten sind deshalb nicht bekannt, auch nicht, ob die KI die Prognose besser macht. Das zeigt erst die Bilanz.
+lief noch keine Analyse. Qualität, Dauer und Kosten sind deshalb nicht bekannt, auch nicht, ob die KI die Prognose besser macht. Das zeigt erst die Bilanz. Das gilt auch für Aktien und Rohstoffe: Der Ablauf wurde nur mit nachgestellten Antworten geprüft, die Oberfläche mit erfundenen Analysen.

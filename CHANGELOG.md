@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **KI für Aktien und Rohstoffe:** „Genauere Prognose mit KI“ gibt es jetzt für alle Aktienmärkte und Rohstoffe, bei denen die App selbst eine verlässliche Spanne zeigt. Die KI prüft elf Themen bei Aktien (etwa Gewinne, Zinsen, Zölle) und acht bei Rohstoffen (etwa Förderung, Lager, Wetter). Zwischen „Mit KI“ und „App“ lässt sich umschalten. Gesendet werden nur Prozente und Einstufungen, keine Kurse. Bisher nur mit nachgestellten Antworten geprüft. `/api/ai` kennt dafür `kind` und `id`.
+- **Behoben:** Der Hinweis zur KI nannte einen Termin als Ende, obwohl die Analyse schon vorher nach sieben Tagen ausläuft.
 - **Kerzenchart für Aktien und Rohstoffe:** Trends, Muster, Support, Resistance und mögliche Böden und Hochs für 7 Aktienmärkte, 7 Rohstoffe und viele US-Aktien, unter Indikatoren, Kursprognose und Aktien-Check. Gezählt wird nur, was zu Börsenzeiten geschah. Eigene Rückrechnung: Kein Muster hatte bisher einen belegten Vorteil, das steht dabei. Neu: `GET /api/charts/asset/{Klasse}/{id}`.
 - **Behoben:** An US-Feiertagen zeigte die App bei Aktien an, die Börse sei offen.
 - **Aktien-Check, was als Nächstes kommt:** Zu jeder Aktie mit genug Kursen steht, wo der Kurs in 7, 14, 30 und 60 Tagen liegen könnte, samt früherer Trefferquote. Ob er steigt oder fällt, sagt die Spanne ausdrücklich nicht.

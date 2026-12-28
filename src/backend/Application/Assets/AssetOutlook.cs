@@ -67,6 +67,12 @@ public sealed record AssetForecast(DateOnly Day, double Growth, double? Swing, d
 
     [System.Text.Json.Serialization.JsonIgnore]
     public Reached Reach { get; init; } = (_, _) => null;
+
+    /// <summary>Spanne eines Zeitraums mit verschobener Mitte (logarithmisch) und veränderter Breite, aus derselben Verteilung; <c>null</c> ohne Rechnung.</summary>
+    public delegate OutlookRange? Correction(int months, double shift, double scale);
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Correction Corrected { get; init; } = (_, _, _) => null;
 }
 
 /// <summary>Eine zurückgerechnete Prognose. Werte sind Logarithmen.</summary>
@@ -110,8 +116,9 @@ public static class AssetOutlook
         var growth = grid.GrowthAt(grid.Last);
 
         var found = new Dictionary<string, AssetForecast>();
-        for (var k = 0; k < grid.Markets.Count; k++)
+        for (var i = 0; i < grid.Markets.Count; i++)
         {
+            var k = i;
             var market = grid.Markets[k];
             var horizons = new List<OutlookHorizon>();
             foreach (var months in Horizons)
@@ -129,6 +136,7 @@ public static class AssetOutlook
             {
                 Reach = (change, months) => change >= 0 ? 1 : lows.TryGetValue(months, out var past) && past.Length >= MinOutcomes && market.Spread(grid.Last, months) is { } spread
                     ? Math.Round(past.Count(l => l * spread <= Math.Log(1 + change)) / (double)past.Length, 3) : null,
+                Corrected = (months, shift, scale) => results.TryGetValue(months, out var r) ? r.Now?.RangeOf(k, shift, scale) : null,
             };
         }
 
@@ -211,10 +219,14 @@ public static class AssetOutlook
             return (At(0.1), At(0.5), At(0.9));
         }
 
-        public OutlookRange? RangeOf(int k)
+        /// <param name="move">Verschiebt die Mitte, logarithmisch.</param>
+        /// <param name="scale">Streckt oder staucht die Verteilung um ihre Mitte.</param>
+        public OutlookRange? RangeOf(int k, double move = 0, double scale = 1)
         {
             if (Grid.Markets[k].Spread(Month, Months) is not { } spread) return null;
-            double Log(double score) => Growth * Months / 12 + (score + Shift(k)) * spread;
+            double Plain(double score) => Growth * Months / 12 + (score + Shift(k)) * spread;
+            var middle = Plain(Quantile(Scores, 0.5));
+            double Log(double score) => scale == 1 ? Plain(score) + move : middle + move + (Plain(score) - middle) * scale;
             double Share(Func<double, bool> hit) => Math.Round(Scores.Count(s => hit(Log(s))) / (double)Scores.Length, 3);
             double At(double q) => Change(Log(Quantile(Scores, q)));
             return new(At(0.1), At(0.25), At(0.5), At(0.75), At(0.9), Share(l => l > 0), Share(l => l >= Math.Log(1.1)), Share(l => l <= Math.Log(0.9)));

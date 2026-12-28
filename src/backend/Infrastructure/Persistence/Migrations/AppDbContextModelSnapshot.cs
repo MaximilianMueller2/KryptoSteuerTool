@@ -75,6 +75,11 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Asset")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
                     b.Property<decimal?>("CostUsd")
                         .HasPrecision(12, 6)
                         .HasColumnType("numeric(12,6)");
@@ -84,6 +89,11 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
 
                     b.Property<DateOnly>("Day")
                         .HasColumnType("date");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<string>("Model")
                         .IsRequired()
@@ -106,8 +116,13 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("KryptoSteuer.Domain.Ledger.AiSettings", b =>
                 {
-                    b.Property<int>("Id")
-                        .HasColumnType("integer");
+                    b.Property<string>("Kind")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Asset")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
 
                     b.Property<string>("Model")
                         .HasMaxLength(100)
@@ -129,7 +144,7 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("TriedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
-                    b.HasKey("Id");
+                    b.HasKey("Kind", "Asset");
 
                     b.ToTable("AiSettings");
                 });
