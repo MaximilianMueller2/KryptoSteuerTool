@@ -15,6 +15,12 @@ export const change = (v: number): string => move(1 + v, 1);
 
 export const isShown = (h: AssetHorizon): h is AssetHorizon & { range: OutlookRange } => h.state === 'Shown' && h.range !== null;
 
+/** Die Rechnung der App mit der Korrektur der KI, wo es eine gibt; alles andere bleibt, wie es ist. */
+export const withAi = (v: AssetOutlookView): AssetOutlookView => ({ ...v, outlook: { ...v.outlook, horizons: v.outlook.horizons.map((h) => v.ai?.horizons?.find((a) => a.months === h.months) ?? h) } });
+
+/** Zeiträume, die eine KI prüfen darf: verlässliche bis zu einem Jahr. */
+export const canAsk = (v: AssetOutlookView): boolean => v.outlook.horizons.some((h) => isShown(h) && h.months <= 12);
+
 /** Zeitraum, für den die Kacheln sprechen: ein Jahr, sonst der längste kürzere, der sich als verlässlich erwies. */
 export const mainHorizon = (v: AssetOutlookView): (AssetHorizon & { range: OutlookRange }) | null => v.outlook.horizons.filter(isShown).filter((h) => h.months <= 12).at(-1) ?? null;
 

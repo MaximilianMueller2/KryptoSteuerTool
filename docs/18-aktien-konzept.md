@@ -245,6 +245,7 @@ Für Aktienmärkte umgesetzt, teils anders als hier geplant: siehe [21](21-kursp
 - **Drei Aufgaben:** Welt- und Länderrisiken, Wettbewerb und Marktposition eines Unternehmens, Zusammenfassung der neuesten Quartalsmeldung mit Vergleich zur vorigen.
 - **Was sie bekommt:** Pflichtmeldungen der SEC, eigene Websuche und die Einstufungen der App. **Was nicht:** dein Bestand, Beiträge von Telegram, Rohdaten von FRED und iShares.
 - KI-Urteile ändern Spannen nur wie bei Bitcoin (`AiBlend`) und werden getrennt bilanziert. Eine Rückrechnung ist nicht ehrlich möglich, siehe 2.6.
+- **Umgesetzt** ist die Prüfung der Aktienmärkte ([13-ki-analyse.md](13-ki-analyse.md)). Offen sind Urteile zu einzelnen Unternehmen und ihren Quartalsmeldungen.
 
 ## 10. Datenquellen
 

@@ -7,3 +7,6 @@
 .price strong { font: var(--mat-sys-title-large); }
 .hint { display: flex; gap: 10px; align-items: flex-start; max-width: 90ch; margin: 0 0 16px; font: var(--mat-sys-body-medium); }
 .hint mat-icon { flex: none; margin-top: 2px; font-size: 20px; }
+.ai { display: block; margin: 16px 0; }
+.model { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-bottom: 16px; }
+.model p { flex: 1 1 320px; margin: 0; max-width: 80ch; }

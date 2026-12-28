@@ -44,6 +44,7 @@
   </ul>
 }
 
+@if (scenarios().length) {
 <h3 i18n="@@ai.scenarios">Die nächsten 90 Tage</h3>
 <p class="muted small" i18n="@@ai.scenariosHelp">Prozentwerte sind Schätzungen der KI. Zum Vergleich steht darunter, was die App allein ausrechnet.</p>
 <ul class="scenarios">
@@ -61,17 +62,20 @@
     </li>
   }
 </ul>
+}
 
 <details class="more">
 <summary i18n="@@ai.moreReport" data-testid="ai-more">Einflüsse, Termine und Quellen</summary>
+@if (drivers().length) {
 <h3 i18n="@@ai.drivers">Was den Kurs gerade bewegt</h3>
 <ul class="drivers">
   @for (d of drivers(); track $index) {
     <li><mat-icon [class]="d.effect" aria-hidden="true">{{ d.icon }}</mat-icon><div><strong>{{ d.topic }}</strong>&ngsp;<span class="small {{ d.effect }}">{{ d.word }}</span><p>{{ d.text }}</p></div></li>
   }
 </ul>
+}
 
-<h3 i18n="@@ai.chart">Chart und Zyklus</h3>
+<h3 i18n="@@ai.chart">Was der Chart hergibt</h3>
 <p>{{ a.report.chart }}</p>
 
 <div class="cols">
@@ -104,6 +108,6 @@
 </details>
 
 <div class="row foot">
-  <span class="muted small grow"><ng-container i18n="@@ai.made">Erstellt am</ng-container> {{ a.createdAtUtc | date: 'dd.MM.yyyy, HH:mm' }} <ng-container i18n="@@ai.with">mit</ng-container> {{ a.model }} <ng-container i18n="@@ai.atPrice">bei</ng-container> {{ price() }}.@if (a.posts > 0) { &ngsp;{{ a.posts }} <ng-container i18n="@@ai.withPosts">Beiträge von X gingen mit.</ng-container> } {{ usage() }}</span>
+  <span class="muted small grow"><ng-container i18n="@@ai.made">Erstellt am</ng-container> {{ a.createdAtUtc | date: 'dd.MM.yyyy, HH:mm' }} <ng-container i18n="@@ai.with">mit</ng-container> {{ a.model }}@if (price(); as p) {&ngsp;<ng-container i18n="@@ai.atPrice">bei</ng-container> {{ p }}}.@if (a.posts > 0) { &ngsp;{{ a.posts }} <ng-container i18n="@@ai.withPosts">Beiträge von X gingen mit.</ng-container> } {{ usage() }}</span>
   <button matButton class="danger" type="button" (click)="removed.emit()" i18n="@@app.delete">Löschen</button>
 </div>

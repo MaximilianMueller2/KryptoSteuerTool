@@ -153,7 +153,7 @@ export const forecastView = (change: Partial<ForecastView> = {}): ForecastView =
 });
 
 export const analysisOf = (change: Partial<AiAnalysis> = {}): AiAnalysis => ({
-  id: 'a1', createdAtUtc: '2026-12-26T18:00:00Z', provider: 'claude', model: 'claude-opus-5-6', day: '2026-12-26', price: 87_500, costUsd: 0.42, usage: { input: 50_000, output: 9_000, searches: 5 },
+  id: 'a1', kind: 'crypto', createdAtUtc: '2026-12-26T18:00:00Z', provider: 'claude', model: 'claude-opus-5-6', day: '2026-12-26', price: 87_500, costUsd: 0.42, usage: { input: 50_000, output: 9_000, searches: 5 },
   report: {
     summary: 'Ruhige Lage.',
     scenarios: [

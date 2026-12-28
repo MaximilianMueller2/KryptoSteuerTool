@@ -21,7 +21,7 @@ export class AiReport {
   readonly removed = output<void>();
 
   protected readonly scenarios = computed(() => this.analysis().report.scenarios.map((s) => ({
-    ...s, ...DIRECTIONS[s.direction], base: formatNumber(this.analysis().base[s.direction] * 100), happened: this.analysis().outcome?.direction === s.direction,
+    ...s, ...DIRECTIONS[s.direction], base: formatNumber((this.analysis().base?.[s.direction] ?? 0) * 100), happened: this.analysis().outcome?.direction === s.direction,
   })));
   protected readonly drivers = computed(() => this.analysis().report.drivers.map((d) => ({ ...d, ...TONES[d.effect] })));
   /** Was wirkt, steht vor dem Neutralen; ohne Beleg bleibt nur der Name. */
@@ -32,7 +32,8 @@ export class AiReport {
   protected readonly signals = computed(() => (this.analysis().report.signals ?? []).map((s) => ({ ...s, title: s.name, ...VERDICTS[s.verdict] })));
   protected readonly zones = computed(() => (this.analysis().report.zones ?? []).map((z) => ({ name: zoneName(z.low, z.high), reason: z.reason })));
   protected readonly outcome = computed(() => outcomeText(this.analysis()));
-  protected readonly price = computed(() => formatUsd(this.analysis().price));
+  /** Nur Bitcoin wird in Dollar geprüft, alles andere in Veränderungen. */
+  protected readonly price = computed(() => (this.analysis().kind === 'crypto' ? formatUsd(this.analysis().price) : null));
   protected readonly usage = computed(() => {
     const { costUsd, usage } = this.analysis();
     if (costUsd !== null) return `Verbrauch laut Preisliste: etwa ${formatUsd(costUsd)}`;

@@ -98,7 +98,7 @@ public sealed class AiEndpointTests : IAsyncLifetime
             services.AddHttpClient(ClaudeAnalyst.ClientName).ConfigurePrimaryHttpMessageHandler(() => _claude);
             services.AddHttpClient(GeminiAnalyst.ClientName).ConfigurePrimaryHttpMessageHandler(() => _gemini);
             // Liquidationsbereiche: Quelle fällt aus, die Analyse läuft trotzdem.
-            foreach (var name in KryptoSteuer.Api.Bitcoin.BitcoinSourceExtensions.ClientNames)
+            foreach (var name in KryptoSteuer.Api.Bitcoin.BitcoinSourceExtensions.ClientNames.Append(KryptoSteuer.Api.Market.AssetLivePrices.ClientName))
                 services.AddHttpClient(name).ConfigurePrimaryHttpMessageHandler(() => new Offline());
         }));
         _client = _factory.CreateClient();
@@ -368,6 +368,97 @@ public sealed class AiEndpointTests : IAsyncLifetime
         a.GetProperty("provider").GetString().Should().Be("claude");
         a.GetProperty("report").GetProperty("ranges").ValueKind.Should().Be(JsonValueKind.Null);
         a.GetProperty("checks").GetArrayLength().Should().Be(0);
+    }
+
+    /// <summary>Erfundene Kurse mit festen Tagen und festem Zufall, damit immer dieselben Zeiträume verlässlich sind.</summary>
+    private async Task SaveGoods()
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<IMarketSeriesStore>();
+        foreach (var (id, seed) in new[] { ("gold", 1), ("silver", 2), ("oil", 3), ("gas", 4) })
+        {
+            var (random, log, points) = (new Random(seed), 0.0, new List<SeriesPoint>());
+            for (var day = new DateOnly(2004, 1, 5); day <= new DateOnly(2026, 11, 30); day = day.AddDays(1))
+            {
+                if (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) continue;
+                log += 0.012 * Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
+                points.Add(new(day, (decimal)(98.7654 * Math.Exp(log))));
+            }
+
+            await store.SaveAsync(Application.Assets.AssetCatalog.Find(id)!.Series, points, default);
+        }
+    }
+
+    [Fact]
+    public async Task Ein_Rohstoff_wird_getrennt_geprueft_und_die_Korrektur_nur_in_gezeigte_Zeitraeume_eingerechnet()
+    {
+        await SaveGoods();
+        await SaveKey();
+        var plain = await _client.GetFromJsonAsync<JsonElement>("/api/market/outlook/commodities/gold");
+        plain.GetProperty("ai").ValueKind.Should().Be(JsonValueKind.Null);
+        var shown = plain.GetProperty("outlook").GetProperty("horizons").EnumerateArray().Where(h => h.GetProperty("range").ValueKind != JsonValueKind.Null && h.GetProperty("months").GetInt32() <= 12).ToArray();
+        shown.Should().NotBeEmpty("sonst prüft dieser Test nichts");
+
+        // Die KI nennt für alle vier Zeiträume etwas, auch für gesperrte: die Mitte 1 Punkt höher, sonst wie die App.
+        double Percent(JsonElement h, string name) => h.GetProperty("range").GetProperty(name).GetDouble() * 100;
+        var ranges = new[] { 1, 3, 6, 12 }.Select(m => shown.FirstOrDefault(h => h.GetProperty("months").GetInt32() == m) is { ValueKind: JsonValueKind.Object } h
+            ? new { months = m, low = Percent(h, "low"), middle = Percent(h, "mid") + 1, high = Percent(h, "high"), reason = "r" } : new { months = m, low = -10d, middle = 1d, high = 12d, reason = "geraten" });
+        _claude.Replies.Enqueue(Stream("end_turn", [.. Search, JsonSerializer.Serialize(new
+        {
+            summary = "Notenbanken kaufen.", ranges, corrections = Array.Empty<object>(), signals = Array.Empty<object>(), chart = "c", risks = new[] { "r" }, events = Array.Empty<object>(), news = Array.Empty<object>(), validUntil = "", validReason = "",
+            factors = new[] { new { topic = "centralbanks", effect = "good", term = "long", text = "x", url = "https://a.example/1" } },
+        })]));
+        _claude.Gate = new();
+        (await _client.PostAsJsonAsync("/api/ai/analyses", new { provider = "claude", model = ClaudeAnalyst.Model, posts = true, kind = "commodities", id = "gold" })).StatusCode.Should().Be(HttpStatusCode.Accepted);
+        var bitcoin = await View();
+        (bitcoin.GetProperty("running").GetBoolean(), bitcoin.GetProperty("busy").GetString()).Should().Be((false, "Gold"), "bei Bitcoin läuft nichts, starten kann man trotzdem nicht");
+        (await Start()).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        _claude.Gate.SetResult();
+
+        JsonElement view;
+        do
+        {
+            await Task.Delay(100);
+            view = await _client.GetFromJsonAsync<JsonElement>("/api/ai?kind=commodities&id=gold");
+        }
+        while (view.GetProperty("running").GetBoolean());
+        view.GetProperty("error").ValueKind.Should().Be(JsonValueKind.Null, view.GetRawText());
+        view.GetProperty("posts").ValueKind.Should().Be(JsonValueKind.Null, "Beiträge gehen hier nie mit");
+        var a = view.GetProperty("analyses")[0];
+        a.GetProperty("price").GetDouble().Should().Be(100);
+        a.GetProperty("base").ValueKind.Should().Be(JsonValueKind.Null);
+        a.GetProperty("report").GetProperty("ranges").GetArrayLength().Should().Be(shown.Length);
+        (await View()).GetProperty("analyses").GetArrayLength().Should().Be(0);
+        (await _client.GetFromJsonAsync<JsonElement>("/api/ai?kind=commodities&id=silver")).GetProperty("analyses").GetArrayLength().Should().Be(0);
+
+        // Gesendet wurde genau der gezeigte Text, ohne einen einzigen Kurs.
+        var input = await _client.GetFromJsonAsync<JsonElement>("/api/ai/input?provider=claude&posts=true&kind=commodities&id=gold");
+        var text = input.GetProperty("input").GetString()!;
+        var sent = JsonDocument.Parse(_claude.Requests[^1].Body).RootElement.GetRawText();
+        sent.Should().Contain(JsonSerializer.Serialize(text)[1..60]);
+        text.Should().Contain("Rechnung der App").And.NotContain("€").And.NotContain("$");
+        foreach (var close in plain.GetProperty("closes").EnumerateArray().TakeLast(30).SkipLast(1)) text.Should().NotContain(close.GetDouble().ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("de-DE")));
+
+        var blended = await _client.GetFromJsonAsync<JsonElement>("/api/market/outlook/commodities/gold");
+        blended.GetProperty("outlook").GetRawText().Should().Be(plain.GetProperty("outlook").GetRawText(), "die Rechnung der App bleibt daneben stehen");
+        var ai = blended.GetProperty("ai");
+        (ai.GetProperty("state").GetString(), ai.GetProperty("weight").GetDouble()).Should().Be(("Active", 0.5));
+        ai.GetProperty("horizons").EnumerateArray().Select(h => h.GetProperty("months").GetInt32()).Should().Equal(shown.Select(h => h.GetProperty("months").GetInt32()));
+        ai.GetProperty("horizons")[0].GetProperty("range").GetProperty("mid").GetDouble().Should().BeApproximately(shown[0].GetProperty("range").GetProperty("mid").GetDouble() + 0.005, 0.001);
+    }
+
+    [Fact]
+    public async Task Jeder_Wert_hat_seine_eigene_Erneuerung_und_ohne_Einstellung_keine()
+    {
+        await SaveKey();
+        (await _client.PutAsJsonAsync("/api/ai/renewal", new { renewal = "Daily", provider = "claude", posts = false, kind = "stocks", id = "world" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        async Task<string?> Renewal(string query) => (await _client.GetFromJsonAsync<JsonElement>("/api/ai" + query)).GetProperty("renewal").GetString();
+        (await Renewal("?kind=stocks&id=world"), await Renewal("?kind=commodities&id=gold"), await Renewal("")).Should().Be(("Daily", "Off", "Off"));
+        var renewed = await _client.PostAsync("/api/ai/renew?kind=stocks&id=world", null);
+        (await renewed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("started").GetBoolean().Should().BeFalse("ohne Kurse gibt es nichts zu prüfen");
+
+        foreach (var unknown in new[] { "?kind=stocks&id=gold", "?kind=crypto&id=ETH", "?id=gold" }) (await _client.GetAsync("/api/ai" + unknown)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await _client.PostAsJsonAsync("/api/ai/analyses", new { provider = "claude", posts = false, kind = "stocks", id = "nix" })).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     private const string GoogleKey = "test-test-test-test-test";
