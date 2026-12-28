@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { FolderWatch } from '../../pages/accounts/batch-import/folder-watch/folder-watch';
+import { FolderWatch } from '../upload/folder-watch/folder-watch';
 import { ConnectionStore } from '../stores/connection-store';
 import { el, flushOverview, setup, text } from '../../testing';
 import { ExportFolder } from './export-folder';

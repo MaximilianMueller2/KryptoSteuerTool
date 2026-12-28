@@ -56,7 +56,8 @@ public sealed record AccountLedgerStatus(
     IReadOnlyList<string> Hints,
     IReadOnlyList<LedgerFile> Files,
     LedgerApi? Api,
-    DateTimeOffset? HistoryMissingBeforeUtc = null);
+    DateTimeOffset? HistoryMissingBeforeUtc = null,
+    DateTimeOffset? CheckedAtUtc = null);
 
 /// <summary>Fortlaufende CSV eines Kontos.</summary>
 public sealed record LedgerCsvFile(string FileName, byte[] Content);
@@ -181,7 +182,7 @@ public sealed class LedgerService(ILedgerStore store, IEnumerable<IImporter> imp
             runs.Count > 0 ? runs.Select(r => r.CommittedAtUtc).Append(lastSync ?? default).Max() : null,
             state, coverage.CompleteUntilUtc, coverage.Basis, coverage.Gaps, coverage.NextSyncDeadlineUtc, hints,
             files.OrderByDescending(f => f.CommittedAtUtc).ToList(), api,
-            missing.Count > 0 ? missing.Max(m => m.FromUtc) : null);
+            missing.Count > 0 ? missing.Max(m => m.FromUtc) : null, account.CheckedAtUtc);
     }
 
     /// <summary>

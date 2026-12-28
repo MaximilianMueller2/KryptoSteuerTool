@@ -1,0 +1,4 @@
+<section [attr.data-testid]="'start-' + testId()">
+  <h2><a [routerLink]="link()" [fragment]="fragment()" data-testid="tile-link"><mat-icon aria-hidden="true">{{ icon() }}</mat-icon><span>{{ name() }}</span><mat-icon class="go" aria-hidden="true">chevron_right</mat-icon></a></h2>
+  <ng-content />
+</section>

@@ -330,3 +330,8 @@ table.data {
 
   .mdc-list-item__primary-text { flex: 1 1 auto; }
 }
+
+/* Teil der Kopfzeile, der beim Scrollen stehen bleibt; Sprungmarken halten darunter. */
+html { --ks-bar: 64px; scroll-padding-top: var(--ks-bar); }
+@media (max-width: 1200px) { html { --ks-bar: 48px; } }
+@media (max-width: 600px) { html { --ks-bar: 62px; } }

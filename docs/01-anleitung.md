@@ -14,13 +14,19 @@ Zugriffsschutz (VPN, Reverse-Proxy mit Login) ins Netz. Beim ersten Start legt d
 
 ## 2. Start: Was möchtest du wissen?
 
-Die Startseite stellt zu jedem Bereich die Frage, die er beantwortet, und zeigt deinen Stand. Ganz oben steht dein nächster sinnvoller Schritt; ohne Daten ist das der Upload.
+Die Startseite zeigt das Wichtigste auf einen Blick: dein **Vermögen** mit Verlauf, wie viel deiner Coins du heute **steuerfrei** verkaufen könntest, deinen nächsten Schritt zur **Steuer**, den Stand deiner **Konten** und die Lage am **Markt**. Jede Kachel führt zu ihren Einzelheiten. Ohne Daten beginnt sie mit dem Upload.
+
+**Hochladen** steht auf jeder Seite oben rechts. Du kannst Exporte auch irgendwo in die App ziehen, sie öffnet dann das passende Fenster.
+
+**Vielleicht nicht mehr aktuell:** Kommt ein Konto ohne Anbindung länger als 30 Tage ohne neuen Export aus, steht das auf Startseite, Konten, Vermögen und Steuer. Dasselbe gilt, wenn der Abruf einer Börse seit Tagen gestört ist oder deine Bank Bewegungen meldet, die im letzten Export fehlen. Gab es einfach nichts Neues, genügt ein Klick auf „Es gab nichts Neues“; ein Export ohne neue Buchungen zählt genauso.
 
 - **Deine Daten:** **Konten** (Was habe ich bei welcher Börse?), **Steuer** (Was muss ich versteuern?), **Vermögen** (Wie viel ist alles zusammen wert?). Aus den Konten entstehen Steuer und Vermögen von selbst.
 - **Der Markt:** **Marktlage**, **Bitcoin-Indikatoren**, **Kursprognose** und **Coin-Check**. Dafür brauchst du keine eigenen Daten, und nichts davon fließt in die Steuer ein.
 
 **Suchen** (oben rechts oder Strg+K) findet Seiten, Themen und Coins, auch über andere Begriffe: „Haltefrist“, „Gold“, „DAX“ oder „SOL“.
-Fährst du mit der Maus über einen Bereich, klappt ein Menü mit seinen Seiten oder Abschnitten auf. Mit der Tastatur öffnet es Pfeil nach unten, auf dem Handy führt Antippen direkt in den Bereich.
+Die Leiste oben bleibt beim Scrollen stehen und hebt den Bereich hervor, in dem du gerade bist. Das Haus links führt zur Startseite.
+
+Bei **Steuer** und **Markt** klappt ein Menü mit den Seiten auf, wenn du mit der Maus darüberfährst; die übrigen Bereiche haben nur eine Seite und öffnen sie direkt. Mit der Tastatur öffnet Pfeil nach unten das Menü, auf dem Handy führt Antippen direkt in den Bereich.
 
 Unter **Steuer** führt die Übersicht durch das gewählte Jahr und hebt den nächsten Schritt hervor:
 

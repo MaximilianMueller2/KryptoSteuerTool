@@ -2,6 +2,9 @@ import { Component, ElementRef, afterRenderEffect, computed, input, viewChild } 
 import { RouterLink } from '@angular/router';
 import { PageView, VIEW_PARAM } from '../current-view';
 
+/** Höhe der mitlaufenden Kopfzeile, unter der eine Ansicht beginnt. */
+const barHeight = (e: HTMLElement): number => parseFloat(getComputedStyle(e.ownerDocument.documentElement).scrollPaddingTop) || 0;
+
 /** Auswahl der Ansicht einer Seite; läuft beim Scrollen oben mit. */
 @Component({
   selector: 'ks-view-tabs',
@@ -24,7 +27,7 @@ export class ViewTabs {
     // Wer weit unten umschaltet, landet am Anfang der neuen Ansicht.
     afterRenderEffect(() => {
       const [current, start] = [this.current(), this.start().nativeElement];
-      if (this.last !== null && this.last !== current && start.getBoundingClientRect().top < 0) start.scrollIntoView({ block: 'start' });
+      if (this.last !== null && this.last !== current && start.getBoundingClientRect().top < barHeight(start)) start.scrollIntoView({ block: 'start' });
       this.last = current;
       // Auf dem Handy passen nicht alle Ansichten nebeneinander; die gewählte rückt in die Mitte.
       const nav = start.nextElementSibling as HTMLElement;

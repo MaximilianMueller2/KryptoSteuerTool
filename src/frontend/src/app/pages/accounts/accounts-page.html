@@ -1,7 +1,7 @@
 <div class="page-head">
   <div class="grow">
     <h1 i18n="@@accounts.title">Konten</h1>
-    <p i18n="@@accounts.lead">Grundlage für Steuer und Vermögen: Lade die Exporte deiner Börsen und Broker hoch. Fehlende Konten legt die App dabei selbst an.</p>
+    <p i18n="@@accounts.lead">Grundlage für Steuer und Vermögen. Aus einem Export legt die App fehlende Konten selbst an.</p>
   </div>
   @if (!adding()) {
     <button matButton type="button" (click)="adding.set(true)" data-testid="add-account">
@@ -23,9 +23,18 @@
   </section>
 }
 
+<ks-stale-notice [button]="false" />
 @if (!adding()) {
-  <section class="card upload" id="hochladen" data-testid="upload-card">
-    <ks-batch-import [accounts]="accounts()" (changed)="reload()" />
+  <section class="card" id="hochladen" data-testid="upload-card">
+    @if (none() || first()) {
+      <ks-batch-import [accounts]="accounts()" (changed)="first.set(true); reload()" />
+    } @else {
+      <div class="upload"><mat-icon aria-hidden="true">upload_file</mat-icon>
+        <div class="grow"><strong i18n="@@accounts.newExport">Neuer Export?</strong><span class="muted small" i18n="@@accounts.dropAnywhere">Zieh ihn irgendwo in die App oder wähle ihn aus. Doppelte Buchungen erkennt sie selbst.</span></div>
+        <button matButton="filled" type="button" (click)="upload.open()" data-testid="upload" i18n="@@accounts.upload">Hochladen</button>
+      </div>
+    }
+    <ks-folder-watch />
   </section>
 }
 

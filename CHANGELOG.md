@@ -7,6 +7,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Startseite als Überblick:** Vermögen mit Verlauf, steuerfreier Anteil deiner Coins, nächster Schritt zur Steuer, Stand der Konten und Lage am Markt stehen jetzt auf einer Seite; jede Kachel führt zu den Einzelheiten.
+- **Hochladen von überall:** Der Knopf steht auf jeder Seite oben rechts, und Exporte lassen sich irgendwo in die App ziehen. Auf „Konten“ bleibt das große Feld nur, solange noch keine Buchungen da sind.
+- **Hinweis auf veraltete Daten** auf Startseite, Konten, Vermögen und Steuer, wenn ein Konto über 30 Tage ohne neuen Export ist, der Abruf gestört ist oder die Bank neuere Bewegungen meldet. „Es gab nichts Neues“ bestätigt den Stand. Neu: `POST /api/ledger/{Konto}/checked` und `checkedAtUtc` in `GET /api/ledger`.
+- **Monate auf den Zeitachsen:** Unter jedem Schaubild stehen jetzt Monate und darunter das Jahr, mit einer feinen Linie am Jahreswechsel. Auf dem Handy steht nur jeder dritte oder sechste Monat da, die übrigen als Strich; bei wenigen Wochen stehen Tage über dem Monat.
+- **Du siehst immer, wo du bist:** Die Leiste oben läuft beim Scrollen mit und hebt den aktuellen Bereich mit Farbe, gefülltem Symbol und Strich hervor, auf der Startseite das Haus.
+- **Menü ohne doppelte Wege:** Aufklappen gibt es nur noch, wo ein Bereich mehrere Seiten hat (Steuer, Markt). Die übrigen Punkte führten nur auf dieselbe Seite.
+- **Behoben:** Wurden die Kurse genau beim Erreichen des Zeitlimits fertig, fiel „Vermögen“ mit einem Fehler aus.
 - **Genauere Prognose, noch einmal:** Die Gewichte der Einflüsse waren zu vorsichtig. Der Fehler sank im Rückblick für Bitcoin nach einem Jahr um gut 5 %, für andere Coins um knapp 2 %. Die Spannen richten sich auf lange Sicht zusätzlich danach, wie ruhig der Markt gerade ist.
   37 weitere Kennzahlen (von Kern-PCE über Kupfer bis Hashrate) wurden an 18.000 früheren Prognosen geprüft und brachten nichts Bleibendes.
 - **Genauigkeit je Coin:** Die Prognose zeigt für jeden Coin, wie weit sie früher daneben lag, in vier Stufen von „am höchsten“ (Bitcoin) bis „gering“ (kleine Coins mit kurzer Geschichte). Neu: `accuracy` und `typical` in `GET /api/forecast/{Kürzel}`.

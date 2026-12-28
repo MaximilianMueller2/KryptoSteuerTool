@@ -31,7 +31,8 @@
       <text class="tick" [attr.x]="pad().left - 8" [attr.y]="t.y + 4" text-anchor="end">{{ t.label }}</text>
     }
     <line class="axis" [attr.x1]="pad().left" [attr.x2]="width() - pad().right" [attr.y1]="bottom()" [attr.y2]="bottom()" />
-    @for (t of xTicks(); track $index) { <text class="tick" [attr.x]="t.x" [attr.y]="bottom() + 18" [attr.text-anchor]="t.anchor" data-testid="x-tick">{{ t.label }}</text> }
+    @if (timeAxis(); as a) { <g [ksTimeAxis]="a" [left]="pad().left" [top]="pad().top" [bottom]="bottom()" /> }
+    @for (t of xTicks(); track $index) { <text class="tick" [attr.x]="t.x" [attr.y]="bottom() + 18" text-anchor="middle" data-testid="x-tick">{{ t.label }}</text> }
     @for (e of eventLines(); track $index) {
       <line class="event" [attr.x1]="e.x" [attr.x2]="e.x" [attr.y1]="pad().top" [attr.y2]="bottom()" />
       <text class="tick" [attr.x]="e.x" [attr.y]="pad().top - 6" [attr.text-anchor]="e.anchor">{{ e.label }}</text>

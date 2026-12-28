@@ -21,7 +21,7 @@ public enum AccountDeleteResult { Deleted, NotFound, HasTransactions, HasImports
 public sealed class AccountConflictException(string message) : Exception(message);
 
 /// <summary>Konten anlegen und auflisten; Voraussetzung für Importe (jede Buchung gehört zu einem Konto).</summary>
-public sealed class AccountUseCases(IAccountRepository repository)
+public sealed class AccountUseCases(IAccountRepository repository, TimeProvider clock)
 {
     public async Task<Account> CreateAsync(
         string name, AccountType type, string platform, string? country, string? subAccount,
@@ -75,6 +75,15 @@ public sealed class AccountUseCases(IAccountRepository repository)
         if (changes.Identifier is not null) account.Identifier = Clean(changes.Identifier);
         await repository.UpdateAsync(account, cancellationToken);
         return account;
+    }
+
+    /// <summary>Merkt sich, dass es bei diesem Konto gerade nichts Neues gibt; der Hinweis auf veraltete Daten beginnt von vorn.</summary>
+    public async Task<bool> ConfirmUpToDateAsync(Guid id, CancellationToken cancellationToken)
+    {
+        if ((await repository.ListAsync(cancellationToken)).FirstOrDefault(a => a.Id == id) is not { } account) return false;
+        account.CheckedAtUtc = clock.GetUtcNow();
+        await repository.UpdateAsync(account, cancellationToken);
+        return true;
     }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

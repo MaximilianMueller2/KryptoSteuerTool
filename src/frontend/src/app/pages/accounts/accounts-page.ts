@@ -9,16 +9,20 @@ import { poll } from '../../core/live/poll';
 import { remembered } from '../../core/live/remembered';
 import { ConnectionStore } from '../../core/stores/connection-store';
 import { OverviewStore } from '../../core/stores/overview-store';
+import { FreshnessStore } from '../../core/freshness/freshness-store';
+import { StaleNotice } from '../../core/freshness/stale-notice/stale-notice';
+import { FolderWatch } from '../../core/upload/folder-watch/folder-watch';
+import { UploadService } from '../../core/upload/upload-service';
 import { AccountCard } from './account-card/account-card';
 import { AccountForm, AccountFormValue } from './account-form/account-form';
-import { BatchImport } from './batch-import/batch-import';
+import { BatchImport } from '../../core/upload/batch-import/batch-import';
 import { HoldingsTable } from './holdings-table/holdings-table';
 import { withLive } from './live-balance/live-values';
 
 /** Konten: Exporte hochladen, Konten mit allen Angaben fürs Finanzamt pflegen und den heutigen Bestand sehen. */
 @Component({
   selector: 'ks-accounts-page',
-  imports: [RouterLink, MatButtonModule, MatIconModule, AccountCard, AccountForm, BatchImport, HoldingsTable],
+  imports: [RouterLink, MatButtonModule, MatIconModule, AccountCard, AccountForm, BatchImport, FolderWatch, HoldingsTable, StaleNotice],
   templateUrl: './accounts-page.html',
   styleUrl: './accounts-page.scss',
 })
@@ -26,12 +30,14 @@ export class AccountsPage {
   private readonly api = inject(KsApi);
   private readonly store = inject(OverviewStore);
   private readonly connections = inject(ConnectionStore);
+  protected readonly upload = inject(UploadService);
 
   private readonly known = remembered<Account[]>('accounts');
   protected readonly accounts = computed(() => this.known() ?? []);
   private readonly knownHoldings = remembered<Holding[]>('holdings');
   protected readonly holdings = computed(() => this.knownHoldings() ?? []);
-  private readonly ledger = remembered<AccountLedgerStatus[]>('ledger');
+  /** Lädt der Hinweis auf veraltete Daten, der hier immer dabei ist. */
+  private readonly freshness = inject(FreshnessStore);
   private readonly stored = remembered<Balances>('balances');
   private readonly live = signal<LivePrices | null>(null);
   private readonly balances = computed(() => (this.stored() ? withLive(this.stored()!, this.live()) : null));
@@ -40,6 +46,9 @@ export class AccountsPage {
   protected readonly adding = signal(false);
 
   protected readonly prices = computed(() => (this.balances()?.pricesAtUtc ? this.balances()!.eurPrices : null));
+  /** Ohne Buchungen steht das große Feld auf der Seite; nach dem ersten Upload bleibt es, sonst verschwände das Ergebnis. */
+  protected readonly first = signal(false);
+  protected readonly none = computed(() => this.store.overview()?.transactions === 0);
   protected readonly hasData = computed(() => (this.store.overview()?.transactions ?? 0) > 0);
 
   constructor() {
@@ -52,7 +61,7 @@ export class AccountsPage {
       const finished = this.connections.finished();
       if (finished === seen) return;
       seen = finished;
-      untracked(() => this.reload());
+      untracked(() => { this.load(); this.store.refresh(); });
     });
     let at = this.connections.balancesAt();
     effect(() => {
@@ -68,7 +77,7 @@ export class AccountsPage {
   }
 
   protected ledgerOf(id: string): AccountLedgerStatus | undefined {
-    return this.ledger()?.find((l) => l.accountId === id);
+    return this.freshness.ledger()?.find((l) => l.accountId === id);
   }
 
   protected balanceOf(id: string): AccountBalance | undefined {
@@ -78,7 +87,6 @@ export class AccountsPage {
   private load(): void {
     const error = (e: unknown) => this.error.set(errorMessage(e));
     this.api.listAccounts().subscribe({ next: (a) => this.known.set(a), error });
-    this.api.ledger().subscribe({ next: (l) => this.ledger.set(l), error });
     this.api.holdings().subscribe({ next: (h) => this.knownHoldings.set(h), error });
     this.loadBalances();
   }
@@ -91,6 +99,7 @@ export class AccountsPage {
   /** Nach Änderungen Konten, Datenbestand, Bestand und Übersicht (Kennzahlen, Navigation) neu laden. */
   protected reload(): void {
     this.load();
+    this.freshness.load();
     this.store.refresh();
   }
 

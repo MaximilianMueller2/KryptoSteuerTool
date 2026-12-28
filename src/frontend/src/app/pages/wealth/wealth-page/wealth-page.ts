@@ -6,6 +6,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Observable, Subscription } from 'rxjs';
 import { errorMessage } from '../../../core/api/ks-api';
 import { CashHint, PossessionValue, WealthApi, WealthHistoryView, WealthPosition, WealthView } from '../../../core/api/wealth-api';
+import { StaleNotice } from '../../../core/freshness/stale-notice/stale-notice';
 import { LIVE_MS, LivePrices, LivePricesApi } from '../../../core/live/live-prices';
 import { poll } from '../../../core/live/poll';
 import { remembered } from '../../../core/live/remembered';
@@ -26,7 +27,7 @@ interface Editing { id: string | null; value: Partial<PossessionValue> }
 /** Cockpit: alle Besitztümer mit aktuellem Wert, Aufteilung und Verlauf. */
 @Component({
   selector: 'ks-wealth-page',
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, PossessionForm, WealthGroup, WealthHistory, WealthPie, WealthSummary],
+  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, PossessionForm, StaleNotice, WealthGroup, WealthHistory, WealthPie, WealthSummary],
   templateUrl: './wealth-page.html',
   styleUrl: './wealth-page.scss',
 })

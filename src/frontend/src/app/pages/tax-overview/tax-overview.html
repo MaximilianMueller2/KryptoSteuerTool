@@ -14,6 +14,7 @@
   <div class="banner error" role="alert" data-testid="error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
 }
 
+<ks-stale-notice />
 @if (steps(); as list) {
   <ol class="steps" data-testid="steps">
     @for (s of list; track s.id; let i = $index) {

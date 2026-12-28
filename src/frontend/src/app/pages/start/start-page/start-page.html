@@ -1,44 +1,24 @@
-<header class="page-head">
-  <h1 i18n="@@start.title">Was möchtest du wissen?</h1>
-</header>
-<ks-search-button class="wide" [wide]="true" />
+<header class="page-head"><h1 i18n="@@start.title">Dein Überblick</h1></header>
+<ks-stale-notice />
 
-@if (next(); as n) {
-  <a class="next" [routerLink]="n.link" [queryParams]="n.query" data-testid="next-step">
-    <span class="flag"><mat-icon aria-hidden="true">{{ fresh() ? 'upload_file' : 'flag' }}</mat-icon></span>
-    <span class="grow"><span class="over">@if (fresh()) { <ng-container i18n="@@start.first">Hier geht es los</ng-container> } @else { <ng-container i18n="@@start.next">Dein nächster Schritt</ng-container> }</span><strong>{{ n.title }}</strong><span class="muted">{{ n.text }}</span></span>
-    <mat-icon aria-hidden="true">arrow_forward</mat-icon>
-  </a>
+@if (fresh()) {
+  <section class="panel first" data-testid="first">
+    <h2 i18n="@@start.first">Hier geht es los: Lade deine Daten hoch</h2>
+    <p class="muted" i18n="@@start.firstText">Aus den Exporten deiner Börsen und Broker entstehen Vermögen, Haltefristen und Steuer von selbst. Den Markt kannst du auch ohne eigene Daten ansehen.</p>
+    <ks-batch-import (changed)="arrived()" />
+    <p class="muted small"><ng-container i18n="@@start.how">Bitget, Bitvavo und Bybit lassen sich auch direkt verbinden. Das geht unter</ng-container>&ngsp;<a routerLink="/konten" data-testid="to-accounts" i18n="@@start.accounts">Konten</a>.</p>
+  </section>
 }
 
-<section aria-labelledby="eigene">
-  <h2 id="eigene" i18n="@@start.own">Deine Daten</h2>
-  <p class="muted" i18n="@@start.ownLead">Einmal hochladen oder verbinden, Steuer und Vermögen entstehen daraus von selbst.</p>
-  <div class="cards own">
-    @for (c of own(); track c.id) {
-      <a class="card" [routerLink]="c.link" [attr.data-testid]="'start-' + c.id">
-        <span class="place"><mat-icon aria-hidden="true">{{ c.icon }}</mat-icon>{{ c.name }}</span>
-        <strong>{{ c.question }}</strong>
-        <span class="state" data-testid="state">{{ c.state ?? '…' }}</span>
-      </a>
-    }
-  </div>
-</section>
+<div class="grid">
+  @if (wealth(); as w) { <ks-wealth-tile class="wide" [view]="w" [history]="history()" /> }
+  @if (holdings()?.length) { <ks-tax-free-tile [holdings]="holdings()!" [prices]="prices()" /> }
+  @if (store.overview()?.transactions && steps(); as s) { <ks-tax-tile [year]="year" [steps]="s" [filings]="filings() ?? []" /> }
+  @if (store.overview()?.accountStats; as a) { @if (a.length) { <ks-accounts-tile [accounts]="a" [wealth]="wealth()" /> } }
+  <ks-market-tile class="market" [worlds]="worlds()?.worlds ?? []" />
+</div>
 
-<section aria-labelledby="markt">
-  <h2 id="markt" i18n="@@start.market">Der Markt</h2>
-  <p class="muted" i18n="@@start.marketLead">Zum Nachschauen, auch ohne eigene Daten. Fließt nie in deine Steuer ein.</p>
-  @if (marks().length) {
-    <ul class="marks" data-testid="marks">
-      @for (m of marks(); track m.id) { <li><a [routerLink]="m.path" [attr.data-testid]="'mark-' + m.id"><mat-icon [class]="m.tone" aria-hidden="true">{{ m.mark }}</mat-icon><span><strong>{{ m.title }}</strong><span class="muted small">{{ m.word }}</span></span></a></li> }
-    </ul>
-  }
-  <div class="cards">
-    @for (c of foreign; track c.id) {
-      <a class="card" [routerLink]="c.link" [attr.data-testid]="'start-' + c.id">
-        <span class="place"><mat-icon aria-hidden="true">{{ c.icon }}</mat-icon>{{ c.name }}</span>
-        <strong>{{ c.question }}</strong>
-      </a>
-    }
-  </div>
-</section>
+<h2 class="more" i18n="@@start.more">Mehr zum Markt</h2>
+<ul class="links">
+  @for (m of more; track m.id) { <li><a [routerLink]="m.link" [attr.data-testid]="'start-' + m.id"><mat-icon aria-hidden="true">{{ m.icon }}</mat-icon><span><strong>{{ m.question }}</strong><span class="muted small">{{ m.name }}</span></span></a></li> }
+</ul>

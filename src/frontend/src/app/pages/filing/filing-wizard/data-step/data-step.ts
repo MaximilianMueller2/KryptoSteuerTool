@@ -6,7 +6,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { KsApi, errorMessage } from '../../../../core/api/ks-api';
 import { OverviewStore } from '../../../../core/stores/overview-store';
 import { AccountStats } from '../../../../core/api/models';
-import { BatchImport } from '../../../accounts/batch-import/batch-import';
+import { BatchImport } from '../../../../core/upload/batch-import/batch-import';
 import { apiOf, knownProvider } from '../../../accounts/account-catalog';
 import { ProviderLogo } from '../../../accounts/provider-logo/provider-logo';
 import { FilingDraft } from '../../filing-draft';
