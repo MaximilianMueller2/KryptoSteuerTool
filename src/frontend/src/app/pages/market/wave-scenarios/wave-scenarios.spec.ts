@@ -1,3 +1,5 @@
+import { TimeChart } from '../../../core/charts/time-chart/time-chart';
+import { By } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
 import { el, text } from '../../../testing';
 import { forecastView, scenarioOf } from '../testing';
@@ -53,5 +55,25 @@ describe('WaveScenarios', () => {
     expect(f.nativeElement.querySelector('.area')).not.toBeNull();
     expect(f.nativeElement.textContent).toContain('Widerstand 220');
     expect(text(f, 'scenario-keys')).toContain('8 von 10');
+  });
+
+  it('behält Zeitraum und Ausschnitt, wenn neue Kurse eintreffen, und zeigt bei einem anderen Coin dessen Ausschnitt', async () => {
+    const f = await open();
+    el(f, 'scale-weeks')!.querySelector('button')!.click();
+    await f.whenStable();
+    const chart = () => f.debugElement.query(By.directive(TimeChart)).componentInstance as TimeChart;
+    const standard = chart().choice();
+    chart().choice.set({ span: { from: 5, to: 25 } });
+    await f.whenStable();
+
+    f.componentRef.setInput('view', structuredClone(forecastView()));
+    await f.whenStable();
+    expect(text(f, 'scenario-open')).toContain('in 4 Monaten');
+    expect(chart().choice()).toEqual({ span: { from: 5, to: 25 } });
+
+    f.componentRef.setInput('view', forecastView({ coin: { symbol: 'ETH', name: 'Ethereum' } }));
+    await f.whenStable();
+    expect(text(f, 'scenario-open')).toContain('in 4 Monaten');
+    expect(chart().choice()).toEqual(standard);
   });
 });

@@ -79,4 +79,18 @@ describe('PriceBoxes', () => {
     fixture.detectChanges();
     expect(el(fixture, 'candles')).not.toBeNull();
   });
+
+  it('lädt für einen anderen Coin dessen Kerzen, nicht aber bei neuen Kursen desselben', () => {
+    const { http, fixture } = show();
+    http.expectOne('/api/forecast/BTC/candles').flush(weeks());
+    fixture.componentRef.setInput('view', structuredClone(forecastView()));
+    fixture.detectChanges();
+    http.expectNone('/api/forecast/BTC/candles');
+    fixture.componentRef.setInput('view', coinView());
+    fixture.detectChanges();
+    expect(el(fixture, 'candles')).toBeNull();
+    http.expectOne('/api/forecast/SOL/candles').flush(weeks());
+    fixture.detectChanges();
+    expect(el(fixture, 'candles')).not.toBeNull();
+  });
 });

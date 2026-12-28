@@ -117,6 +117,16 @@ pages/<bereich>/<seite>/     start, tax-overview, wealth (Vermögen), bitcoin (A
 - **Erst Bild und Zahl, dann Text:** Eine Seite zeigt Wert und Balken (`ks-segments`, `ks-limit-meter`, `ks-tone-scale`). Erklärungen, Rechenwege und Grenzen stehen in `<details>`: nichts weglassen, sondern einklappen. Hinweise, die ein Ergebnis in Frage stellen, bleiben sichtbar.
 - Gemeinsame Bausteine (Panel, Banner, Chip, Tabelle, Schrittleiste) stehen in `src/styles.scss`.
 
+### Neue Daten setzen nie eine Auswahl zurück
+
+Fast jede Seite lädt im Hintergrund nach, und jede Antwort ist ein neues Objekt. Was jemand gewählt, gezoomt, aufgeklappt oder eingetippt hat, muss das überstehen:
+
+- Eigene Wahl und Vorgabe trennen: `own` (leer, solange nichts gewählt ist) und `choice = computed(() => this.own() ?? vorgabe)`. Ein `linkedSignal`, das direkt aus der Antwort rechnet, fällt bei jeder Antwort auf die Vorgabe zurück.
+- Soll ein Wechsel (anderer Coin, anderer Zeitraum) die Wahl verwerfen, ist `source` ein `computed` mit einem Schlüssel: `linkedSignal({ source: computed(() => this.view().coin.symbol), computation: () => null })`. Eine einfache Funktion als `source` reicht nicht, Angular vergleicht ihren Wert nicht.
+  Was in `computation` gelesen wird, löst ebenfalls aus; deshalb dort `untracked`.
+- Antworten gehören zu der Frage, die sie gestellt hat: Eine neue Anfrage bricht die vorige ab (`latestOf` in `pages/market`), verspätete Antworten eines anderen Werts werden verworfen.
+- Ein Test dazu schickt nach der Wahl eine Kopie der Antwort (`structuredClone`) und prüft, dass die Wahl steht.
+
 ## Docker Compose
 
 | Dienst | Image | Port (nur 127.0.0.1) | Healthcheck |

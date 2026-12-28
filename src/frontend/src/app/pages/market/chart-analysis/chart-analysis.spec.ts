@@ -1,3 +1,6 @@
+import { CandleChart } from '../candle-chart/candle-chart';
+import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { el, setup, text } from '../../../testing';
 import { chartView, goldChart, studyOf } from '../testing';
 import { ChartAnalysis } from './chart-analysis';
@@ -157,5 +160,37 @@ describe('ChartAnalysis', () => {
       expect(text(fixture, 'chart-gap')).toContain('keinen auf diesen Rohstoff');
       expect(el(fixture, 'tf-1d')).toBeNull();
     });
+  });
+
+  it('behält die gewählte Theorie, wenn der neue Stand erst nach dem Klick eintrifft', async () => {
+    const first = await open();
+    first.http.expectOne('/api/charts/BTC/4h').flush(chartView());
+    await first.fixture.whenStable();
+    first.fixture.destroy();
+
+    const fixture = TestBed.createComponent(ChartAnalysis);
+    await fixture.whenStable();
+    el(fixture, 'theory')!.click();
+    await fixture.whenStable();
+    const strong = () => (fixture.nativeElement as HTMLElement).querySelectorAll('.shape.strong').length;
+    expect(strong()).toBe(1);
+    first.http.expectOne('/api/charts/BTC/4h').flush(structuredClone(chartView()));
+    await fixture.whenStable();
+    expect(strong()).toBe(1);
+  });
+
+  it('behält den Ausschnitt eines gewählten Musters bei neuen Kursen', async () => {
+    const { http, fixture } = await open();
+    http.expectOne('/api/charts/BTC/4h').flush(chartView());
+    await fixture.whenStable();
+    await showDetails(fixture);
+    el(fixture, 'pattern')!.click();
+    await fixture.whenStable();
+    const chart = () => fixture.debugElement.query(By.directive(CandleChart)).componentInstance as unknown as { pick(s: object): void; span(): object };
+    chart().pick({ from: 2, to: 14 });
+    const span = chart().span();
+    (fixture.componentInstance as unknown as { show(v: object): void }).show(structuredClone(chartView()));
+    await fixture.whenStable();
+    expect(chart().span()).toEqual(span);
   });
 });

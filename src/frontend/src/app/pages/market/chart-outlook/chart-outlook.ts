@@ -64,7 +64,10 @@ export class ChartOutlook implements OnInit {
   protected readonly shown = computed(() => (this.all() ? this.patterns() : this.patterns().slice(0, FIRST)));
 
   constructor() {
-    poll(REFRESH_MS, () => (this.gap() ? null : this.api.summary(this.kind(), this.symbol())), (s) => this.charts.set(s));
+    let asked = '';
+    const key = () => `${this.kind()}/${this.symbol()}`;
+    // Zwischen Anfrage und Antwort kann ein anderer Wert gewählt worden sein.
+    poll(REFRESH_MS, () => (this.gap() ? null : ((asked = key()), this.api.summary(this.kind(), this.symbol()))), (s) => asked === key() && this.charts.set(s));
     effect((done) => {
       const [kind, symbol] = [this.kind(), this.symbol()];
       untracked(() => {

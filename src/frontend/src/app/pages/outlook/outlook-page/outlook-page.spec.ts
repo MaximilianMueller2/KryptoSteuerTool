@@ -1,3 +1,5 @@
+import { TimeChart } from '../../../core/charts/time-chart/time-chart';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { BehaviorSubject } from 'rxjs';
@@ -118,5 +120,18 @@ describe('OutlookPage', () => {
     http.expectOne('/api/market/outlook/stocks/world').flush(outlookView({ id: 'world', name: 'Aktien weltweit' }));
     fixture.detectChanges();
     expect(at('value-now')).toContain('Aktien weltweit');
+  });
+
+  it('behält den Ausschnitt des Schaubilds, wenn die Prognose neu geladen wird', async () => {
+    const { fixture, http, url } = await open('stocks', { wert: 'germany' });
+    const chart = () => fixture.debugElement.query(By.directive(TimeChart)).componentInstance as TimeChart;
+    chart().choice.set({ span: { from: 20, to: 90 } });
+    fixture.detectChanges();
+    (fixture.componentInstance as unknown as { reload(): void }).reload();
+    fixture.detectChanges();
+    const days = outlookView().days;
+    http.expectOne(url).flush({ ...outlookView(), days: [...days, days.at(-1)! + 1], closes: [...outlookView().closes, 101] });
+    fixture.detectChanges();
+    expect(chart().choice()).toEqual({ span: { from: 20, to: 90 } });
   });
 });
