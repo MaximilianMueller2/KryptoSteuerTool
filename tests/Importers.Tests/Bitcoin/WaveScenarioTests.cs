@@ -129,6 +129,22 @@ public class WaveScenarioTests
     }
 
     [Fact]
+    public void Nur_das_Primaerszenario_zeigt_auch_was_danach_ueblich_ist()
+    {
+        // Hält 200, steigt der Kurs; bricht es zuerst, erholt er sich danach ebenfalls. Der zweite Pfeil soll am Tief enden und nicht wie der erste nach oben zeigen.
+        double[] closes = Path(100, 180, 130, 300, 220, 400, 200, 240);
+
+        var view = Months(closes, Many(closes[^1], [310, 480, 300], [310, 480, 300], [170, 300, 310]));
+
+        view.Scenarios.Select(s => s.Kind).Take(2).Should().Equal(ScenarioKind.Turn, ScenarioKind.Straight);
+        var (first, second) = (view.Scenarios[0], view.Scenarios[1]);
+        first.Route!.Points.Count(p => p.Goal).Should().Be(3);
+        second.Steps.Select(s => (s.Up, s.Label)).Should().Equal((false, ""), (true, ""));
+        second.Route!.Points.Count(p => p.Goal).Should().Be(1);
+        second.Route.Points[^1].Price.Should().BeLessThan(200);
+    }
+
+    [Fact]
     public void Ohne_genug_Verlaeufe_gibt_es_keinen_Pfeilverlauf() =>
         Months(Path(100, 200, 140, 170), Futures(170, 365, [360, 230, 460], [90, 80])).Scenarios.Should().OnlyContain(s => s.Route == null);
 }

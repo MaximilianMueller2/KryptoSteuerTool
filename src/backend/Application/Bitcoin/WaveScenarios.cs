@@ -94,17 +94,19 @@ public static class WaveScenarios
             var scenarios = count.Plans.Select((plan, p) =>
             {
                 var steps = plan.Goals.Select((g, i) => Step(count, g, arrivals[p][i], paths.Length)).ToArray();
-                return new Scenario(plan.Kind, steps[plan.Decisive].Chance, Price(count, plan.Limit), [.. steps.TakeWhile((s, i) => i <= plan.Decisive || s.Chance >= MinStep)], Route(count, plan, steps, levels, swing, days));
-            }).OrderByDescending(s => s.Chance).ToArray();
+                return (Plan: plan, Steps: steps, steps[plan.Decisive].Chance);
+            }).OrderByDescending(s => s.Chance).Select((s, rank) => new Scenario(s.Plan.Kind, s.Chance, Price(count, s.Plan.Limit), [.. s.Steps.TakeWhile((x, i) => i <= s.Plan.Decisive || x.Chance >= MinStep)],
+                Route(count, s.Plan, s.Steps, levels, swing, days, rank == 0))).ToArray();
             return new(scale.Id, scale.Days, Math.Round(swing, 2), count.Running, count.Sign > 0,
                 [.. count.Points.Select((p, i) => new WavePoint(start.AddDays(p.Index), p.Price, p.IsTop, count.Labels[i]))], scenarios, Math.Max(0, 1 - scenarios.Sum(s => s.Chance)), records?.GetValueOrDefault(scale.Id)) { Levels = levels };
         }
 
-        WaveRoute? Route(Counting count, Plan plan, ScenarioStep[] steps, IReadOnlyList<PriceLevel> levels, double swing, int days)
+        // Nach dem Ziel kehrt der Kurs meist ein Stück um. Zeigte jeder Pfeil auch das, liefen Aufwärts und Abwärts am Ende in dieselbe Richtung.
+        WaveRoute? Route(Counting count, Plan plan, ScenarioStep[] steps, IReadOnlyList<PriceLevel> levels, double swing, int days, bool further)
         {
             var (goals, now) = (Relative(count, plan, Math.Log(closes[^1])), Math.Log(closes[^1]));
             var taken = paths.Select(p => (Path: p, Hits: Hits(count.Sign, goals, p, days))).Where(p => p.Hits.Count > plan.Decisive).ToArray();
-            var shown = steps.TakeWhile((s, i) => i <= plan.Decisive || s.Chance >= ShownStep).Select(s => (s.Up, Math.Log(Math.Sqrt(s.From * s.To)) - now)).ToArray();
+            var shown = steps.TakeWhile((s, i) => i <= plan.Decisive || (further && s.Chance >= ShownStep)).Select(s => (s.Up, Math.Log(Math.Sqrt(s.From * s.To)) - now)).ToArray();
             return WaveRoutes.Build(taken, shown, plan.Decisive, levels, swing, day, closes[^1]);
         }
 
@@ -261,7 +263,7 @@ public static class WaveScenarios
                 new(ScenarioKind.Count, first.Length, limit, [.. first, fall, Back("", Math.Max(x, (near + far) / 2), (origin + further) / 2)]),
                 new(ScenarioKind.Turn, first.Length, origin, [.. first, rise, Back("", origin, (limit + beyond) / 2)]),
             ];
-            return new(running, sign, points, labels, first.Length == 0 ? plans : [.. plans, new(ScenarioKind.Straight, 0, near, [fall with { Label = "", Fail = near }, Back(running, top, (origin + further) / 2)])]);
+            return new(running, sign, points, labels, first.Length == 0 ? plans : [.. plans, new(ScenarioKind.Straight, 0, near, [fall with { Label = "", Fail = near }, Back("", top, (origin + further) / 2)])]);
         }
 
         // Übliche Gegenbewegung: 38,2 bis 61,8 % der Strecke davor.

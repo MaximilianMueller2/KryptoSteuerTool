@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Szenarien klar unterscheidbar:** Bei „Wohin könnte es laufen?“ sagt jede Karte, welche Grenze zuerst fällt. Die übliche Erholung nach einem Einbruch steht jetzt getrennt unter „Danach möglich“, und der Pfeil des Sekundärszenarios endet an seinem Ziel. Vorher sahen Aufwärts und Abwärts fast gleich aus. Die Chancen sind unverändert.
 - **Behoben, Auswahl springt nicht mehr zurück:** Wer bei „Wohin könnte es laufen?“ auf „Jahre“ stellte, landete bei den nächsten Kursen wieder bei „Monate“. Zeitraum, Ausschnitt eines Schaubilds, gewählte Muster und begonnene Eingaben bleiben jetzt in der ganzen App stehen, wenn im Hintergrund neue Daten eintreffen.
 - **Behoben:** Nach einem Wechsel von Coin, Markt oder Steuerjahr konnte eine verspätete Antwort noch die Daten des vorigen zeigen, etwa Kerzen des falschen Coins. Nach dem Speichern eines Besitztums steht der neue Wert sofort da, und Störungsmeldungen verschwinden, sobald es wieder klappt.
 - **Schneller:** Nach dem Start ist alles in etwa der halben Zeit vorgerechnet (rund 13 statt 27 Sekunden), und die App fragt ihre Datenbank viel seltener. Antwortet eine Börse oder Kursquelle langsam, zeigt die Seite nach kurzer Zeit den bekannten Stand und lädt den Rest von selbst nach. Alle Messwerte, auch was nichts brachte: `docs/07-betrieb.md`.
