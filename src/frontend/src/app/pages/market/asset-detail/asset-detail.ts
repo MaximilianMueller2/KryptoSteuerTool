@@ -7,7 +7,7 @@ import { ChartLine, TimeChart } from '../../../core/charts/time-chart/time-chart
 import { LiveBadge } from '../../../core/live/live-badge/live-badge';
 import { daily, indexed } from '../market-readings';
 import { ToneScale } from '../tone-scale/tone-scale';
-import { PERIODS, currentPrice, signedPercent, standOf } from '../worlds';
+import { PERIODS, currentPrice, ounceNote, signedPercent, standOf } from '../worlds';
 
 const TRENDS = { '-1': 'unter dem langfristigen Schnitt', '0': 'nahe am langfristigen Schnitt', '1': 'über dem langfristigen Schnitt' } as const;
 
@@ -24,6 +24,7 @@ export class AssetDetail {
   private readonly api = inject(MarketApi);
 
   protected readonly price = computed(() => currentPrice(this.asset(), this.live() ?? undefined));
+  protected readonly gram = computed(() => { const [a, l] = [this.asset(), this.live()]; return l?.price && l.unit ? ounceNote(l.price, l.unit) : ounceNote(a.price, a.unit, a.currency); });
   protected readonly day = computed(() => { const v = this.live()?.change24h ?? null; return v === null ? null : { text: signedPercent(v)!, css: v >= 0 ? 'up' : 'down' }; });
   protected readonly stand = computed(() => standOf(this.asset()));
   protected readonly trend = computed(() => TRENDS[`${this.asset().tone}`]);

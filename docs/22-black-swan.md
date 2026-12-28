@@ -1,6 +1,6 @@
 # Black-Swan-Barometer
 
-**Stand 28.12.2026.** Tacho auf „Marktlage Aktien“ (`/markt/aktien/lage`), Einzelheiten unter `/markt/aktien/lage/black-swan` in sechs Ansichten: Überblick, Krisen, Kombinationen, Weltlage, Stresstest, Checkliste. Reine Anzeige: geht nie in die Steuer und nicht in die Kursprognose ein, keine Anlageempfehlung.
+**Stand 28.12.2026.** Tacho auf „Marktlage Aktien“ (`/markt/aktien/lage`), Einzelheiten unter `/markt/aktien/lage/black-swan` in drei Ansichten: Überblick (mit Checkliste), Krisen (frühere Krisen, Kombinationen, Stresstest), Weltlage. Reine Anzeige: geht nie in die Steuer und nicht in die Kursprognose ein, keine Anlageempfehlung.
 
 ## Was ein Black Swan ist
 

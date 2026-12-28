@@ -19,7 +19,9 @@
   <ks-market-tile class="market" [worlds]="worlds()?.worlds ?? []" />
 </div>
 
-<h2 class="more" i18n="@@start.more">Mehr zum Markt</h2>
+<details class="more" [open]="fresh()">
+<summary i18n="@@start.more">Alle Seiten zum Markt</summary>
 <ul class="links">
   @for (m of more; track m.id) { <li><a [routerLink]="m.link" [attr.data-testid]="'start-' + m.id"><mat-icon aria-hidden="true">{{ m.icon }}</mat-icon><span><strong>{{ m.question }}</strong><span class="muted small">{{ m.name }}</span></span></a></li> }
 </ul>
+</details>

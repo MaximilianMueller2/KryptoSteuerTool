@@ -1,3 +1,4 @@
+import { partsOf } from '../../core/navigation/current-view';
 import { recordOf, recordsOf, valueView } from './testing';
 import { byVerdict, evidence, signalName } from './signal-texts';
 import { crossSince, standing, valueGlances, valueText, viewsOf } from './value-readings';
@@ -20,7 +21,7 @@ describe('Indikatoren eines Werts', () => {
     expect(rows('momentum', month)).toEqual({});
     // Ein Monatsmittel steht erst nach dem Monat fest, „bisher“ wäre falsch.
     expect(rows('monate', { ...month, months: [{ year: 2025, month: 11, change: 0.01, running: false }, { year: 2026, month: 11, change: -0.08, running: false }] })['November 2026']).toBe('−8,0 %');
-    expect(viewsOf(true).map((v) => v.id)).toEqual(['ueberblick', 'trend', 'bewertung', 'monate', 'bilanz']);
+    expect(partsOf(viewsOf(true)).map((v) => v.id)).toEqual(['ueberblick', 'bilanz', 'bewertung', 'trend', 'monate']);
     expect(chartsOf(month).map((c) => c.id)).toEqual(['ma', 'momentum', 'drawdown']);
     expect(spread(month, month.closes)).toHaveLength(59);
     expect(crossSince(valueView({ lines: {} }))).toBeNull();
@@ -34,7 +35,7 @@ describe('Indikatoren eines Werts', () => {
     expect(text['macd']).toContain('lässt nach');
     expect(text['relative']).toBe('In 90 Tagen 3,4 % schlechter als Aktien weltweit.');
     expect(valueText(valueView(), 87.26)).toBe('87,3');
-    expect(valueText(valueView({ unit: 'Feinunze' }), 3711.2)).toBe('3.711 €');
+    expect(valueText(valueView({ unit: 'Unze' }), 3711.2)).toBe('3.711 €');
     expect(valueText(valueView({ currency: 'USD', unit: '' }), 1691.4)).toBe('1.691\u00a0$');
   });
 

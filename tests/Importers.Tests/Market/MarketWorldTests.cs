@@ -93,6 +93,15 @@ public class MarketWorldTests
     }
 
     [Fact]
+    public void Sich_ueberschneidende_Indizes_stehen_da_zaehlen_aber_nicht_mit()
+    {
+        var world = Build(0, (MarketIds.Fund("ewg"), Steady(0.01)), (MarketIds.Fund("ewj"), Steady(-0.01)), (MarketIds.Index("dax"), Steady(0.01)), (MarketIds.Index("nikkei"), Steady(0.01))).Single(w => w.Id == "stocks");
+
+        world.Assets.Where(a => a.Extra).Select(a => a.Id).Should().Equal("dax", "nikkei");
+        world.Score.Should().BeApproximately(0, 0.01);
+    }
+
+    [Fact]
     public void Monatspreise_vergleichen_sich_mit_dem_Zehn_Monats_Schnitt()
     {
         // 14 Monate zu 100, danach 120; der letzte Monat liegt 60 Tage zurück.

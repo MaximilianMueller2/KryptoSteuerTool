@@ -34,7 +34,7 @@ public sealed class BitvavoCsvImporter : IImporter
     private static readonly string[] TimeFormats = ["yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm:ss.FFFFFFF", "yyyy-MM-dd HH:mm"];
 
     public string Source => SourceName;
-    public IReadOnlyList<string> SameIdsAs => [BitvavoApiImporter.SourceName];
+    public IReadOnlyList<SourceId> TwinsOf(string externalId) => [new(BitvavoApiImporter.SourceName, externalId)];
 
     public AccountPreset Preset { get; } = new("Bitvavo", "Bitvavo", AccountType.Exchange, "NL");
 

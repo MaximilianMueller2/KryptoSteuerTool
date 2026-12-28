@@ -15,6 +15,10 @@ public static class Countries
         ["us"] = new(Usa, "USD"), ["nasdaq"] = new(Usa, "USD", "die USA"), ["small"] = new(Usa, "USD", "die USA"), ["canada"] = new("CAN", "CAD"),
         ["europe"] = new(EuroArea, null, "den Euroraum"), ["germany"] = new("DEU", "EUR"), ["france"] = new("FRA", "EUR"), ["uk"] = new("GBR", "GBP"), ["switzerland"] = new("CHE", "CHF"),
         ["netherlands"] = new("NLD", "EUR"), ["italy"] = new("ITA", "EUR"), ["spain"] = new("ESP", "EUR"), ["sweden"] = new("SWE", "SEK"),
+        ["dow"] = new(Usa, "USD", "die USA"), ["midcap"] = new(Usa, "USD", "die USA"), ["stoxx600"] = new(EuroArea, null, "den Euroraum"), ["eurostoxx50"] = new(EuroArea, "EUR", "den Euroraum"),
+        ["dax"] = new("DEU", "EUR", "Deutschland"), ["mdax"] = new("DEU", "EUR", "Deutschland"), ["tecdax"] = new("DEU", "EUR", "Deutschland"), ["ftse100"] = new("GBR", "GBP", "Großbritannien"), ["ftse250"] = new("GBR", "GBP", "Großbritannien"),
+        ["atx"] = new("AUT", "EUR", "Österreich"), ["belgium"] = new("BEL", "EUR"), ["denmark"] = new("DNK", "DKK"), ["finland"] = new("FIN", "EUR"), ["nikkei"] = new("JPN", "JPY", "Japan"),
+        ["singapore"] = new(null, "SGD"), ["israel"] = new("ISR", "ILS"), ["saudi"] = new(null, "SAR"),
         ["japan"] = new("JPN", "JPY"), ["china"] = new("CHN", "CNY"), ["india"] = new("IND", "INR"), ["taiwan"] = new(null, "TWD"), ["korea"] = new("KOR", "KRW"), ["hongkong"] = new(null, "HKD"), ["australia"] = new("AUS", "AUD"),
         ["brazil"] = new("BRA", "BRL"), ["mexico"] = new("MEX", "MXN"), ["southafrica"] = new("ZAF", "ZAR"),
     };
@@ -25,10 +29,13 @@ public static class Countries
     public static readonly IReadOnlyList<string> Codes = [.. ByAsset.Values.Select(c => c.Code).OfType<string>().Distinct()];
 
     /// <summary>Währungen ohne eigenen Markt hier, in denen aber große Unternehmen berichten.</summary>
-    private static readonly string[] ReportCurrencies = ["DKK", "NOK", "ILS", "SGD"];
+    private static readonly string[] ReportCurrencies = ["NOK"];
+
+    /// <summary>Saudi-Arabien hält seine Währung seit 1986 fest bei 3,75 Riyal je US-Dollar; die EZB nennt keinen Kurs.</summary>
+    public const decimal RiyalPerDollar = 3.75m;
 
     /// <summary>Währungen, zu denen die EZB Kurse nennt, außer US-Dollar und Euro.</summary>
-    public static readonly IReadOnlyList<string> EcbCurrencies = [.. ByAsset.Values.Select(c => c.Currency).OfType<string>().Distinct().Where(c => c is not ("USD" or "EUR" or "TWD")), .. ReportCurrencies];
+    public static readonly IReadOnlyList<string> EcbCurrencies = [.. ByAsset.Values.Select(c => c.Currency).OfType<string>().Distinct().Where(c => c is not ("USD" or "EUR" or "TWD" or "SAR")).Union(ReportCurrencies)];
 }
 
 /// <summary>Reihen, die nur die Seite eines einzelnen Markts oder Rohstoffs braucht.</summary>

@@ -425,6 +425,8 @@ export interface AccountBalance {
   withoutPrice: string[];
   /** Nur das Geld auf dem Verrechnungskonto; Coins und Wertpapiere daneben nennt die Schnittstelle nicht. */
   onlyCash?: boolean;
+  /** Gewinn oder Verlust offener Futures je Coin, nicht in `totalEur`. */
+  openResults?: BalanceItem[];
 }
 
 export interface Balances {

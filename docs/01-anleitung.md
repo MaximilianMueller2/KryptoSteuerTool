@@ -190,7 +190,7 @@ Unter **Markt** hat jede Klasse (Krypto, Aktien, Rohstoffe) eine Seite „Indika
 
 ### Bitcoin
 
-Bei Aktien und Rohstoffen kommen vier Ansichten dazu:
+Alle Indikatoren sind gleich geordnet: **Überblick**, **Bewertung**, **Trend** und, außer bei anderen Coins als Bitcoin, **Stimmung & Umfeld**. Darin klappst du einzelne Teile auf. Bei Aktien und Rohstoffen gibt es zusätzlich:
 
 - **Valuation & Risk:** Ist der Markt teuer? Bei Aktien Buffett Indicator, CAPE, Equity Risk Premium und Dividend Yield, bei Rohstoffen der Preis nach Abzug der Inflation. Die Balken „Was in den folgenden Jahren kam“ zeigen, wie es nach günstigen und teuren Zeiten weiterging. Für das nächste Jahr sagt die Bewertung fast nichts.
 - **Sentiment:** Wie ängstlich oder gierig sind die Anleger, und worauf setzen große Spekulanten?
@@ -199,7 +199,7 @@ Bei Aktien und Rohstoffen kommen vier Ansichten dazu:
 
 Steht an einem Signal **„hier umgekehrt“**, half es zwar bei den meisten, beim gewählten Wert aber nie. Die meisten dieser Zahlen kommen aus den USA, auch wenn du ein anderes Land gewählt hast; das steht unter dem Schaubild.
 
-Für Bitcoin zeigt die Seite zusätzlich, wo er im Zyklus steht: oben Kurs und Zyklus-Barometer, darunter immer eine Ansicht. Der **Überblick** zeigt alle Indikatoren mit ihrer Lesart nebeneinander, ein Klick führt zum Schaubild. Die übrigen: **Cycle** (Spirale, frühere Zyklen, Monate), **Valuation** (teuer oder günstig?), **Trend**, **Sentiment & Fed**, **Patterns & Structure** (Kerzenchart mit Mustern) und **Liquidations**. Das Menü läuft beim Scrollen oben mit. Alles aktualisiert sich von selbst, solange die Seite offen ist.
+Für Bitcoin zeigt die Seite zusätzlich, wo er im Zyklus steht: oben Kurs und Zyklus-Barometer, darunter dieselben vier Ansichten. Der **Überblick** zeigt alle Indikatoren mit ihrer Lesart nebeneinander, ein Klick führt zum Schaubild. Die Teile zum Aufklappen: **Cycle** (Spirale, frühere Zyklen, Monate), **Valuation** (teuer oder günstig?), **Trend**, **Sentiment & Fed**, **Patterns & Structure** (Kerzenchart mit Mustern) und **Liquidations**. Das Menü läuft beim Scrollen oben mit. Alles aktualisiert sich von selbst, solange die Seite offen ist.
 „Wie lese ich das?“ erklärt jedes Schaubild. In jedem Schaubild kannst du:
 
 - **filtern:** Klick auf einen Namen in der Legende blendet die Linie aus oder wieder ein.
@@ -235,7 +235,7 @@ Am schnellsten kommst du über die Kachel **Krypto steuerfrei** auf der Startsei
 
 **Alle Märkte** (ein Klick auf „Markt“) zeigt je eine Kachel für Krypto, Aktien und Rohstoffe, darunter „Was lief zuletzt am besten?“ in Euro. In jeder Klasse bauen die Seiten aufeinander auf: **Marktlage** (steigt oder fällt es?), **Indikatoren** (teuer oder günstig?), **Kursprognose** (wohin könnte es gehen?). „Weiter“ am Ende jeder Seite führt zur nächsten.
 
-**Aktien** und **Rohstoffe** zeigen 24 Aktienmärkte und 14 Rohstoffe in Euro: oben das Barometer, darunter eine Landkarte, auf der Grün steigt und Rot fällt. Dazwischen steht, **was den Markt treibt**: vier Balken, rechts stützt, links bremst; antippen zeigt die Zahlen dahinter. Tippe auf eine Kachel, z. B. Japan oder Gold, und du siehst unter **„Ein Markt genau“** Kurs und Verlauf, woher die Entwicklung kam (Kurs, Ausschüttungen, Währung), die größten Firmen und Branchen und wie es der Wirtschaft dort geht; bei Rohstoffen, wie voll die Lager sind. **„Vergleich“** stellt alle nebeneinander. Steht „Die Börse hat zu“ dabei, folgt der laufende Kurs nur ungefähr. Metalle für die Industrie und Ernten gibt es nur als Monatswert.
+**Aktien** und **Rohstoffe** zeigen 42 Aktienmärkte (von S&P 500, DAX und EURO STOXX 50 bis Japan) und 14 Rohstoffe in Euro: oben das Barometer, darunter eine Landkarte, auf der Grün steigt und Rot fällt. Dazwischen steht, **was den Markt treibt**: vier Balken, rechts stützt, links bremst; antippen zeigt die Zahlen dahinter. Tippe auf eine Kachel, z. B. Japan oder Gold, und du siehst unter **„Ein Markt genau“** Kurs und Verlauf, woher die Entwicklung kam (Kurs, Ausschüttungen, Währung), die größten Firmen und Branchen und wie es der Wirtschaft dort geht; bei Rohstoffen, wie voll die Lager sind. **„Vergleich“** stellt alle nebeneinander. Steht „Die Börse hat zu“ dabei, folgt der laufende Kurs nur ungefähr. Metalle für die Industrie und Ernten gibt es nur als Monatswert.
 
 **„Kurz erklärt“** sagt zu jedem Markt und Rohstoff, was du kaufst, was den Kurs stützt oder drückt und was gerade zählt, mit Quellen. **Termine** zeigt die nächsten Tage, an denen Kurse oft springen, etwa Zinsentscheide oder Lagerberichte, in deutscher Zeit.
 
@@ -250,7 +250,7 @@ Der **Aktien-Check** beantwortet zu über 4.000 Aktien fünf Fragen: Wächst es?
 
 Die **Kursprognose für Aktien und Rohstoffe** zeigt, wo der Kurs nach einem Monat bis fünf Jahren am ehesten steht. Unter **Track Record** siehst du, wie oft das früher stimmte. Trafen die Spannen für einen Zeitraum nicht verlässlich, zeigt die App sie nicht und sagt das. **Einflüsse** nennt, was mitgerechnet wird und was geprüft und verworfen wurde. Bei Aktien stehen Prozente statt Preisen, weil der Preis eines Fondsanteils nichts über den Markt sagt. Rechenweg: `docs/21-kursprognose.md`.
 
-Die **Kursprognose für Krypto** hat sechs Ansichten: **Überblick**, **Zyklus** (nur Bitcoin), **Kursspannen**, **Signale**, **Kaufzonen** und **Einflüsse & KI**. Erklärungen klappst du bei Bedarf auf.
+Die **Kursprognose für Krypto** hat drei Ansichten: **Überblick**, **Kursspannen** (samt Einflüssen) und **Kaufen & Verkaufen** (Kaufzonen, Zyklus, Signale). Innerhalb einer Ansicht klappst du die Teile auf, die dich interessieren.
 
 **„Wohin könnte es laufen?“** (Überblick) zeigt mögliche Wege als Pfeile. Der dicke Pfeil ist das **Primärszenario**, gestrichelt sind die anderen. Am Zielkasten stehen Chance und Kursbereich, seine Breite ist der Zeitraum. Oben wechselst du zwischen Wochen, Monaten und Jahren.
 Kreuzt der Kurs die Linie „Hinfällig“, gilt das Primärszenario nicht mehr. „Rückblick“ sagt, wie oft solche Szenarien früher eintraten.
@@ -263,16 +263,16 @@ Oben wählst du den **Coin**: Neben Bitcoin gibt es die Prognose für 18 weitere
 Die Breite ist der Zeitraum, in dem der Zyklus das Tief oder Hoch erwarten lässt. Die Liste darunter nennt die Chance oder den Tag, an dem der Kurs dort war.
 Die blassen Kästen dahinter sind Bärenmarkt, Übergang und Bullenmarkt des Vierjahreszyklus. „Moving Averages“ blendet deine Linien ein.
 
-**„Was schiebt den Kurs?“** (Einflüsse & KI) zeigt, was die Prognose nach oben oder unten zieht: Bewertung, Trend, Geldpolitik der Fed, Aktienmarkt, Wale, öffentliches Interesse, Fear & Greed und Halving. Das ist in den Spannen schon enthalten.
+**„Was schiebt den Kurs?“** (Einflüsse) zeigt, was die Prognose nach oben oder unten zieht: Bewertung, Trend, Geldpolitik der Fed, Aktienmarkt, Wale, öffentliches Interesse, Fear & Greed und Halving. Das ist in den Spannen schon enthalten.
 **Signale** hakt bei Bitcoin ab, welche bewährten Kennzahlen gerade auf einen Boden oder ein Top des Zyklus deuten, und sagt, wie oft der Kurs ein Jahr danach höher stand. Darunter steht, ob gerade viel Geld in Altcoins fließt und was das früher für Bitcoin hieß. „Was zeigt der Kerzenchart?“ fasst für jeden Coin Trend, mögliche Böden und Hochs und laufende Muster zusammen.
 
 **Kaufzonen** nennt nur Kurse, die gemessen an der Geschichte wirklich günstig waren: rot am ehesten erreichbar, gelb sehr günstig, grün der Best Case. Je Zone siehst du die Chance, dass der Kurs dorthin kommt, und was früher ein Jahr nach dem Kauf herauskam.
 Waren günstige Kurse bei einem Coin früher eine Falle, nennt die App keine Zonen. Unter „Wie tief könnte es zwischendurch gehen?“ stehen Kurse für Limit-Käufe.
 Niemand kennt den künftigen Kurs; die Seite ersetzt keine eigene Entscheidung. Rechenweg: `docs/12-prognose.md`.
 
-Unter „Einflüsse & KI“ kann eine **KI die Prognose prüfen** und die Kursspannen korrigieren, weil sie aktuelle Ereignisse aus dem Web kennt. Du wählst zwischen Claude und Gemini und brauchst dafür einen eigenen Schlüssel des Anbieters; das kann dort Geld kosten.
+Bei Bitcoin steht über allen Ansichten **„Genauere Prognose mit KI“**: Eine KI prüft die Prognose und kann die Kursspannen korrigieren, weil sie aktuelle Ereignisse aus dem Web kennt. Einstellungen, Analyse und Bilanz klappst du dort auf. Du wählst zwischen Claude und Gemini und brauchst dafür einen eigenen Schlüssel des Anbieters; das kann dort Geld kosten.
 Beide Rechnungen stehen nebeneinander, und später zeigt die App, wer näher lag. Gesendet werden nur öffentliche Daten, nie deine Konten oder Bestände. Einzelheiten: `docs/13-ki-analyse.md`.
-Solange die Analyse aktuell ist, steht bei der Prognose „KI-Korrektur eingerechnet“. Nach spätestens sieben Tagen, nach einem wichtigen Termin oder einem großen Kurssprung zählt sie nicht mehr; dann gilt nur die Rechnung aus Kursen und Indikatoren.
+Solange die Analyse aktuell ist, steht dort „KI-Korrektur eingerechnet“. Nach spätestens sieben Tagen, nach einem wichtigen Termin oder einem großen Kurssprung zählt sie nicht mehr; dann gilt nur die Rechnung aus Kursen und Indikatoren.
 Unter „Analyse erneuern“ legst du fest, ob die App beim Öffnen der Seite von selbst eine neue startet.
 
 Unter **Marktlage** zeigt die Ansicht „Meldungen“ Schlagzeilen und die Meldungen der Telegram-Kanäle Watcher Guru und Ash Crypto aus drei Tagen, kostenlos und ohne Anmeldung, nach Thema sortierbar und getrennt von Meinungen und Werbung. Über „Kanäle verwalten“ fügst du weitere hinzu oder entfernst sie.

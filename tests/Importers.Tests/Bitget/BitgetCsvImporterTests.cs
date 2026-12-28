@@ -321,6 +321,30 @@ public class BitgetCsvImporterTests
         csv.Report.Warnings.Should().Contain(w => w.Contains("anderen Quelle", StringComparison.Ordinal));
     }
 
+    /// <summary>Der Export nennt mehr Nachkommastellen als die API; nur die Nummer ist dieselbe.</summary>
+    private static ImportInput RoundedByApi() => new("sync.json", Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(ApiBundle())
+        .Replace("\"A1\"", "\"1500000000000000002\"", StringComparison.Ordinal).Replace("\"amount\": \"0.5\"", "\"amount\": \"0.49999999\"", StringComparison.Ordinal)));
+
+    [Fact]
+    public async Task Dieselbe_Nummer_ist_dieselbe_Buchung_auch_wenn_die_API_anders_rundet()
+    {
+        await Commit("futures-usdtm-mixed.csv");
+
+        var run = await _service.PreviewAsync(RoundedByApi(), _store.AccountId, null, CancellationToken.None);
+
+        run.Report.Duplicates.Should().Be(4);
+        run.Report.New.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Dieselbe_Nummer_gilt_auch_wenn_die_API_zuerst_da_war()
+    {
+        var api = await _service.PreviewAsync(RoundedByApi(), _store.AccountId, null, CancellationToken.None);
+        await _service.CommitAsync(api.Id, CancellationToken.None);
+
+        (await Preview("futures-usdtm-mixed.csv")).Report.Duplicates.Should().Be(4);
+    }
+
     [Fact]
     public async Task Abweichender_Betrag_oder_Zeitpunkt_gilt_nicht_als_dieselbe_Buchung()
     {

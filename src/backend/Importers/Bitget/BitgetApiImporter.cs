@@ -26,6 +26,8 @@ public sealed class BitgetApiImporter : IImporter
 
     public string Source => SourceName;
 
+    public IReadOnlyList<SourceId> TwinsOf(string externalId) => BitgetIds.InCsv(externalId) is { } id ? [new(BitgetCsvImporter.SourceName, id)] : [];
+
 
     public AccountPreset Preset { get; } = new("Bitget", "Bitget", AccountType.Exchange, "SC");
 

@@ -1,13 +1,15 @@
 # 20 – Indikatoren für Krypto, Aktien und Rohstoffe
 
-Die Seiten `/markt/krypto/indikatoren`, `/markt/aktien/indikatoren` und `/markt/rohstoffe/indikatoren` rechnen dieselben bekannten Indikatoren für 19 Coins, 24 Aktienmärkte samt MSCI World und 14 Rohstoffe samt Korb. **Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.**
+Die Seiten `/markt/krypto/indikatoren`, `/markt/aktien/indikatoren` und `/markt/rohstoffe/indikatoren` rechnen dieselben bekannten Indikatoren für 19 Coins, 42 Aktienmärkte samt MSCI World und 14 Rohstoffe samt Korb. **Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.**
+
+Gemessen sind alle gemeinsamen Zahlen und Tabellen hier an 24 Märkten, die sich wenig überschneiden; die 18 später ergänzten (`Extra`, etwa DAX und Dow Jones) werden angezeigt, zählen aber nicht mit.
 
 Das Besondere ist das **Zeugnis** (Track Record): Zu jedem Signal steht, ob es früher half. Was Bitcoin zusätzlich hat (On-Chain, Zyklus, Liquidationen), beschreibt [09](09-bitcoin.md); Bewertung, Stimmung, Umfeld und Jahreslauf für Aktien und Rohstoffe stehen in [23](23-fach-indikatoren.md).
 
 ## Aufbau
 
 - **Auswahl:** `?wert=` bei Aktien und Rohstoffen, `?coin=` bei Krypto. Die Wahl gilt auch für Marktlage und Kursprognose und bleibt im Browser (`core/navigation/chosen-value.ts`, `ks-wert-{Klasse}`). Unbekannte Werte fallen auf den ersten Wert der Klasse zurück.
-- **Ansichten** (`?ansicht=`): Überblick, Trend, Momentum, Valuation & Risk, Monthly Returns, Track Record. Der Überblick beginnt mit den Signalen, die gerade anschlagen, bewährte zuerst.
+- **Ansichten** (`?ansicht=`): Überblick (mit Track Record), Bewertung (Valuation & Risk), Trend (mit Momentum und Monthly Returns oder Seasonality), Stimmung & Umfeld (Sentiment und Macro, nur Aktien und Rohstoffe). Der Überblick beginnt mit den Signalen, die gerade anschlagen, bewährte zuerst.
 - **Bitcoin** behält seine Seite; Momentum, Track Record und die anschlagenden Signale kommen aus derselben Rechnung wie bei allen anderen. Verweise auf Ansichten, die es nur für Bitcoin gibt, wählen Bitcoin.
 - Frontend: `pages/indicators` (`indicator-page` mit Auswahl, `value-indicators` mit den Ansichten, `value-readings.ts` für Werte im Überblick, `value-charts.ts` für Schaubilder, `signal-texts.ts` für Namen und Belege).
 

@@ -18,7 +18,7 @@ public sealed class CoinHistory(IServiceScopeFactory scopes, TimeProvider clock,
         var failed = false;
         await using var scope = scopes.CreateAsyncScope();
         // Nur Börsen mit Kursen in Euro; eine Umrechnung brächte weitere Unschärfe.
-        foreach (var market in scope.ServiceProvider.GetServices<IMarketPriceSource>())
+        foreach (var market in scope.ServiceProvider.GetServices<IMarketPriceSource>().Where(m => m.DailyQuote == "EUR"))
         {
             try
             {

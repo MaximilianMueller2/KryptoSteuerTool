@@ -11,7 +11,7 @@ export const WORLDS: WorldDef[] = [
   { id: 'bitcoin', title: 'Bitcoin', icon: 'currency_bitcoin', path: '/markt/krypto/lage', what: 'Die größte Kryptowährung. Ihr Kurs zieht fast alle anderen mit.', many: '', list: '' },
   { id: 'og', title: 'OG-Coins', icon: 'history_edu', path: '/markt/krypto/lage/og-coins', what: 'Die ersten Coins, die sich nach Bitcoin durchgesetzt haben, allen voran Ethereum. Alle gibt es seit 2017 oder länger.', many: 'Coins', list: 'Die einzelnen Coins' },
   { id: 'alts', title: 'Altcoins', icon: 'scatter_plot', path: '/markt/krypto/lage/altcoins', what: 'Die neueren großen Coins wie Solana und BNB, zusammengefasst. Chancen und Risiken sind hier am größten.', many: 'Coins', list: 'Die einzelnen Coins' },
-  { id: 'stocks', title: 'Aktien', icon: 'apartment', path: '/markt/aktien/lage', what: '24 Aktienmärkte weltweit, gemessen in Euro und mit Ausschüttungen.', many: 'Märkten', list: 'Alle Märkte im Einzelnen' },
+  { id: 'stocks', title: 'Aktien', icon: 'apartment', path: '/markt/aktien/lage', what: '42 Aktienmärkte von S&P 500 und DAX bis Japan, gemessen in Euro und mit Ausschüttungen.', many: 'Märkten', list: 'Alle Märkte im Einzelnen' },
   { id: 'commodities', title: 'Rohstoffe', icon: 'diamond', path: '/markt/rohstoffe/lage', what: '14 Rohstoffe von Gold bis Kakao, gemessen in Euro.', many: 'Rohstoffen', list: 'Alle Rohstoffe im Einzelnen' },
 ];
 
@@ -23,10 +23,20 @@ export const worldDef = (id: WorldId): WorldDef => WORLDS.find((w) => w.id === i
 /** „+5,1 %“; `null` ohne Wert. */
 export const signedPercent = (v: number | null): string | null => (v === null ? null : `${v > 0 ? '+' : v < 0 ? '−' : ''}${formatNumber(Math.abs(v), 1)} %`);
 
-/** Kurs mit seiner Einheit: „3.369 € je Feinunze“, „7.386 Punkte“. */
+/** Kurs mit seiner Einheit: „3.369 € je Unze“, „7.386 Punkte“. */
 export function priceText(price: number, unit: string, currency = 'EUR'): string {
   if (unit === 'Punkte') return `${formatNumber(price)} Punkte`;
   return `${formatNumber(price, price >= 1000 ? 0 : 2)} ${currency === 'EUR' ? '€' : '$'} je ${unit}`;
+}
+
+/** Edelmetalle werden weltweit je Feinunze gehandelt; das sind so viele Gramm. */
+const OUNCE_GRAMS = 31.1034768;
+
+/** Übersetzt den Preis je Unze in Gramm; `null` bei anderen Einheiten. */
+export function ounceNote(price: number | null | undefined, unit: string | null | undefined, currency = 'EUR'): string | null {
+  if (!price || unit !== 'Unze') return null;
+  const gram = price / OUNCE_GRAMS;
+  return `1 Unze = 31,1 g, also ${formatNumber(gram, gram >= 1000 ? 0 : 2)} ${currency === 'EUR' ? '€' : '$'} je Gramm`;
 }
 
 /** Laufender Kurs, sonst der letzte Tages- oder Monatswert; `null`, wenn die App keinen Preis kennt. */
@@ -45,8 +55,10 @@ export function headline(world: MarketWorld): string {
   const average = world.id === 'commodities' ? 'langfristigen Schnitt' : '200-Tage-Schnitt';
   if (!world.index && !world.assets.length) return 'Dazu fehlen gerade Daten.';
   if (!world.assets.length) return world.index!.average < 0 ? `${formatNumber(-world.index!.average, 0)} % unter dem Schnitt der letzten 200 Tage` : `${formatNumber(world.index!.average, 0)} % über dem Schnitt der letzten 200 Tage`;
-  const up = world.assets.filter((a) => a.average > 0).length;
-  const all = world.assets.length;
+  // Der DAX steckt schon in Deutschland, der Dow Jones im S&P 500: Was sich überschneidet, zählt nicht doppelt.
+  const counted = world.assets.some((a) => !a.extra) ? world.assets.filter((a) => !a.extra) : world.assets;
+  const up = counted.filter((a) => a.average > 0).length;
+  const all = counted.length;
   if (all === 1) return `${up ? 'Über' : 'Unter'} dem ${average}`;
   return up === 0 ? `Alle ${all} unter dem ${average}` : up === all ? `Alle ${all} über dem ${average}` : `${up} von ${all} ${many} über dem ${average}`;
 }

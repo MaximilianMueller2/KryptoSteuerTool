@@ -461,9 +461,10 @@ public static class MarketSourceExtensions
     [
         ("iev", 239736), ("ewg", 239650), ("eem", 239637), ("iwm", 239710), ("ewc", 239615), ("ewq", 239648), ("ewu", 239690), ("ewl", 239685), ("ewn", 239671), ("ewi", 239664), ("ewp", 239683), ("ewd", 239684),
         ("ewj", 239665), ("mchi", 239619), ("inda", 239659), ("ewt", 239686), ("ewy", 239681), ("ewh", 239657), ("ewa", 239607), ("ewz", 239612), ("eww", 239670), ("eza", 239680),
+        ("ijh", 239763), ("eden", 239621), ("ewk", 239610), ("efnl", 239647), ("eis", 239663), ("ews", 239678), ("ksa", 271542),
     ];
 
-    /// <summary>Fonds, die nur ihre Zusammensetzung beisteuern: Welt samt Schwellenländern, Nasdaq 100 und Euroraum.</summary>
+    /// <summary>Fonds, die nur ihre Zusammensetzung beisteuern: Nasdaq 100 und Euroraum; beim Weltindex samt Schwellenländern zählt auch der Verlauf.</summary>
     private static readonly (string Id, int Portfolio)[] Indexes = [(FundIndexes.AllWorld, 239600), (FundIndexes.Nasdaq, 351653), (FundIndexes.Eurozone, 239644)];
 
     /// <summary>Fonds auf Rohstoffe.</summary>
@@ -517,6 +518,8 @@ public static class MarketSourceExtensions
         Fund("ivv", 239726, MarketIds.LargeCapEtf, total: MarketIds.Fund("ivv"));
         foreach (var (id, portfolio) in Countries) Fund(id, portfolio, FactorIds.FundValue(id), total: MarketIds.Fund(id));
         foreach (var (id, portfolio) in Indexes) Fund(id, portfolio, null, total: MarketIds.Fund(id));
+        services.AddScoped<EcbSheet>();
+        foreach (var (id, portfolio, currency) in IsharesIndex.All) services.AddScoped<IMarketSource>(sp => new IsharesIndex(Client(sp, "market-ishares"), sp.GetRequiredService<EcbSheet>(), id, portfolio, currency));
         foreach (var (id, portfolio, series) in Trusts) Fund(id, portfolio, series);
         services.AddScoped<IMarketSource>(sp => new EcbDollar(sp.GetRequiredService<KryptoSteuer.Application.Prices.IEcbRateSource>()));
         services.AddScoped<IMarketSource>(sp => new OkxContracts(Client(sp, AssetLivePrices.ClientName)));

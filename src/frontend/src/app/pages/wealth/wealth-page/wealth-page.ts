@@ -19,7 +19,7 @@ import { WealthGroup } from '../wealth-group/wealth-group';
 import { WealthHistory } from '../wealth-history/wealth-history';
 import { WealthPie } from '../wealth-pie/wealth-pie';
 import { WealthSummary } from '../wealth-summary/wealth-summary';
-import { coinsOf, pricesOf, withLive } from '../wealth-classes';
+import { coinsOf, dayWatch, pricesOf, withLive } from '../wealth-classes';
 
 /** So oft lädt die geöffnete Seite von selbst nach. Neue Kontostände angebundener Börsen erscheinen sofort, die Kurse laufen dazwischen weiter. */
 const REFRESH_MS = 120_000;
@@ -76,6 +76,10 @@ export class WealthPage {
       if (finished === seen) return;
       seen = finished;
       untracked(() => this.reload());
+    });
+    const newDay = dayWatch();
+    effect(() => {
+      if (newDay(this.history(), this.view())) untracked(() => this.loadHistory());
     });
     let at = this.connections.balancesAt();
     effect(() => {

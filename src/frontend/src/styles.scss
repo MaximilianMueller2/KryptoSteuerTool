@@ -331,6 +331,16 @@ table.data {
   .mdc-list-item__primary-text { flex: 1 1 auto; }
 }
 
+/* Auswahl eines Markts, Rohstoffs oder Coins: Name, darunter klein, was dahintersteckt. */
+.mat-mdc-autocomplete-panel.value-options {
+  max-height: min(480px, 60vh);
+
+  .mat-mdc-option { padding-block: 6px; min-height: 40px; }
+  .mat-mdc-option.chosen .value-name { font-weight: 600; }
+  .value-name, .value-note { display: block; line-height: 1.3; }
+  .value-note { font-size: 12px; opacity: .75; }
+}
+
 /* Teil der Kopfzeile, der beim Scrollen stehen bleibt; Sprungmarken halten darunter. */
 html { --ks-bar: 64px; scroll-padding-top: var(--ks-bar); }
 @media (max-width: 1200px) { html { --ks-bar: 48px; } }

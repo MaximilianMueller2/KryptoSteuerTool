@@ -9,7 +9,7 @@ Was hält die Vergangenheit für wahrscheinlich, und wie oft lag jede Methode bi
 
 ## Aufbau der Seite
 
-Oben stehen der Coin und die Ansichten, darunter immer nur eine davon (`?ansicht=` in der Adresse, `core/navigation/current-view.ts`). Ansichten ohne Inhalt für einen Coin fehlen.
+Drei Ansichten: Überblick, Kursspannen (mit Einflüssen) und Kaufen & Verkaufen (Kaufzonen, Zyklus, Signale); die Teile klappen einzeln auf. Oben stehen der Coin und die Ansichten, darunter immer nur eine davon (`?ansicht=` in der Adresse, `core/navigation/current-view.ts`). Ansichten ohne Inhalt für einen Coin fehlen.
 
 Jede Ansicht zeigt zuerst Bilder und Zahlen. Erklärungen, Grenzen und Bilanzen stehen darunter zum Aufklappen, auch je Signal, Kaufzone, Einfluss und Muster.
 
@@ -41,13 +41,13 @@ Jede Ansicht zeigt zuerst Bilder und Zahlen. Erklärungen, Grenzen und Bilanzen 
 - **Kaufzonen:** selten günstige Kurse mit Chance und früherem Ergebnis, dazu tiefe Kurse für Limit-Käufe.
 - **Wo wird als Nächstes abgeräumt?** Liquidationsbereiche je Marktphase (nur Bitcoin).
 
-**Einflüsse & KI**
+**Einflüsse**
 
 - **Was schiebt den Kurs?** Wirkung jedes Einflusses auf die Mitte nach einem Jahr und nach drei Monaten, auf Wunsch die einzelnen Kennzahlen in ähnlicher Lage (`docs/11-markt.md`).
-- **Prognose mit KI prüfen** (`docs/13-ki-analyse.md`), nur Bitcoin. Was die KI dabei zu einzelnen anderen Coins fand (Token Unlocks, Upgrades, Verfahren), steht unter **„Was ist los bei …?“** (`coin-notes`) bei diesen Coins.
+- **Genauere Prognose mit KI** (`docs/13-ki-analyse.md`), nur Bitcoin, steht nicht hier, sondern über allen Ansichten. Was die KI dabei zu einzelnen anderen Coins fand (Token Unlocks, Upgrades, Verfahren), steht unter **„Was ist los bei …?“** (`coin-notes`) bei diesen Coins.
 - **Was ist berücksichtigt?** (`forecast-factors`, Liste in `factor-list.ts`) Alle geprüften Faktoren: zählt mit, formt nur Pfeile und Zonen, geprüft ohne Nutzen, sieht die KI nach, fehlt.
 
-**Rechnung wählen** („Mit KI“, solange eine Analyse aktuell ist, sonst „Beides“ als Vorgabe, „Nur Zyklus“, „Ohne Zyklus“) steht bei Kursspannen und Einflüsse & KI. Die Wahl gilt für alle Ansichten außer den Szenarien; sie nutzen immer „Beides“.
+**Rechnung wählen** („Mit KI“, solange eine Analyse aktuell ist, sonst „Beides“ als Vorgabe, „Nur Zyklus“, „Ohne Zyklus“) steht bei Kursspannen und Einflüssen. Die Wahl gilt für alle Ansichten außer den Szenarien; sie nutzen immer „Beides“.
 
 ## Coins
 

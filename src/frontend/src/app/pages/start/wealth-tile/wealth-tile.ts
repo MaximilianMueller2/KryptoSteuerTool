@@ -3,7 +3,7 @@ import { WealthHistoryView, WealthView } from '../../../core/api/wealth-api';
 import { formatEur, formatPercent } from '../../../core/charts/scales';
 import { Sparkline } from '../../../core/charts/sparkline/sparkline';
 import { LiveBadge } from '../../../core/live/live-badge/live-badge';
-import { classInfo, courseOf, periods } from '../../wealth/wealth-classes';
+import { classInfo, courseOf, isCurrent, periods } from '../../wealth/wealth-classes';
 import { Tile } from '../tile/tile';
 
 /** Feste Farbe je Bereich, damit sie sich mit dem Bestand nicht ändert. */
@@ -19,7 +19,7 @@ export class WealthTile {
   protected readonly eur = formatEur;
   private readonly course = computed(() => (this.history() ? courseOf(this.history()!, 'all', this.view()) : null));
   protected readonly year = computed(() => (this.course()?.values ?? []).slice(-YEAR).filter((v): v is number => v !== null));
-  protected readonly changes = computed(() => (this.course() ? periods(this.course()!) : []).map((c) => ({
+  protected readonly changes = computed(() => (this.course() && isCurrent(this.history()!, this.view()) ? periods(this.course()!) : []).map((c) => ({
     label: c.label, up: c.eur >= 0, eur: `${c.eur >= 0 ? '+' : '−'}${formatEur(Math.abs(c.eur))}`, percent: c.percent === null ? '' : `${c.percent >= 0 ? '+' : '−'}${formatPercent(Math.abs(c.percent))}`,
   })));
   /** Schulden sind kein Teil des Besitzes und stehen ohne Anteil daneben. */

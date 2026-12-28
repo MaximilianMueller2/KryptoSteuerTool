@@ -129,13 +129,16 @@ public sealed class BitgetSyncService(
         return result;
     }
 
-    public async Task<IReadOnlyDictionary<string, decimal>> GetBalancesAsync(Guid accountId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<string, decimal>> GetBalancesAsync(Guid accountId, CancellationToken cancellationToken) =>
+        (await GetStandingAsync(accountId, cancellationToken)).Balances;
+
+    public async Task<ExchangeStanding> GetStandingAsync(Guid accountId, CancellationToken cancellationToken)
     {
         var client = CreateClient(await RequireCredentialAsync(accountId, cancellationToken));
         try
         {
             var probe = await new BitgetFetcher(client, clock).ProbeAsync(cancellationToken);
-            return await BitgetBalances.FetchTotalsAsync(client, probe.AccountType, cancellationToken);
+            return await BitgetBalances.FetchAsync(client, probe.AccountType, cancellationToken);
         }
         catch (BitgetApiException ex)
         {
@@ -158,7 +161,7 @@ public sealed class BitgetSyncService(
         IReadOnlyDictionary<string, decimal> exchange;
         try
         {
-            exchange = await BitgetBalances.FetchTotalsAsync(client, type, cancellationToken);
+            exchange = (await BitgetBalances.FetchAsync(client, type, cancellationToken)).Balances;
         }
         catch (BitgetApiException ex)
         {

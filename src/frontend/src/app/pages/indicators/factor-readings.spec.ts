@@ -1,3 +1,4 @@
+import { partsOf } from '../../core/navigation/current-view';
 import { factorOf, valueView } from './testing';
 import { factorCharts } from './factor-charts';
 import { factorGlances, factorRecords, missingNames, rankText } from './factor-readings';
@@ -21,8 +22,9 @@ describe('Fach-Indikatoren', () => {
     const groups = valueGlances(valueView(), [], factorOf());
     expect(groups.map((g) => g.id)).toEqual(['trend', 'momentum', 'bewertung', 'stimmung', 'makro', 'monate', 'bilanz']);
     expect(groups[2].rows.map((r) => r.name)).toEqual(['Buffett Indicator', 'Mayer Multiple', 'Drawdown', 'Volatility']);
-    expect(viewsOf(false, 'stocks').map((v) => v.id)).toEqual(['ueberblick', 'trend', 'momentum', 'bewertung', 'stimmung', 'makro', 'monate', 'bilanz']);
-    expect(viewsOf(false, 'crypto').map((v) => v.id)).not.toContain('makro');
+    expect(viewsOf(false, 'stocks').map((v) => v.label)).toEqual(['Überblick', 'Bewertung', 'Trend', 'Stimmung & Umfeld']);
+    expect(partsOf(viewsOf(false, 'stocks')).map((v) => v.id)).toEqual(['ueberblick', 'bilanz', 'bewertung', 'trend', 'momentum', 'monate', 'stimmung', 'makro']);
+    expect(partsOf(viewsOf(false, 'crypto')).map((v) => v.id)).not.toContain('makro');
   });
 
   it('nennt den Rang und übertreibt ihn nicht', () => {

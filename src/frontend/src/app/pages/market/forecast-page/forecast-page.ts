@@ -1,22 +1,20 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EMPTY, Subscription, expand, switchMap, timer } from 'rxjs';
 import { ForecastApi, ForecastCoin, ForecastView, ModelId } from '../../../core/api/forecast-api';
-import { AiApi } from '../../../core/api/ai-api';
 import { LastSeen } from '../../../core/live/remembered';
 import { lastValue, rememberValue } from '../../../core/navigation/chosen-value';
-import { PageView, currentView } from '../../../core/navigation/current-view';
+import { PageView, currentParts, currentView, grouped } from '../../../core/navigation/current-view';
 import { NextPage } from '../../../core/navigation/next-page/next-page';
+import { ValuePick } from '../../../core/navigation/value-pick/value-pick';
+import { ViewPart } from '../../../core/navigation/view-part/view-part';
 import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
 import { AiForecast } from '../ai-forecast/ai-forecast';
-import { AiStatus } from '../ai-status/ai-status';
 import { coinBuy } from '../buy-zones/buy-model';
 import { BuyZones } from '../buy-zones/buy-zones';
 import { ChartOutlook } from '../chart-outlook/chart-outlook';
@@ -37,15 +35,13 @@ import { PriceOutlook } from '../price-outlook/price-outlook';
 import { PriceRanges, rangesOf } from '../price-ranges/price-ranges';
 import { WaveScenarios } from '../wave-scenarios/wave-scenarios';
 
-/** So oft fragt die Seite nach, solange die KI ihre Analyse von selbst erneuert. */
-const RENEW_MS = 5_000;
 /** Abstand der Nachfragen, solange das Backend noch mit neuen Kursen rechnet. */
 const FOLLOW_MS = 1_500;
 
 /** Prognose: Szenarien nach Elliott, Hoch und Tief des Zyklus, Kursspannen, Boden- und Top-Zonen und Muster, jeweils mit der bisherigen Trefferquote; auf Wunsch prüft und korrigiert eine KI die Spannen. */
 @Component({
   selector: 'ks-forecast-page',
-  imports: [AiForecast, AiStatus, BuyZones, ChartOutlook, ClearSignals, CoinNotes, CycleStages, ForecastFactors, ForecastGlance, ForecastRecord, GrindPhases, LevelChances, LiquidationTargets, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, NewsOutlook, NextPage, NgTemplateOutlet, PriceBoxes, PriceDrivers, PriceOutlook, PriceRanges, RouterLink, ViewTabs, WaveScenarios],
+  imports: [AiForecast, BuyZones, ChartOutlook, ClearSignals, CoinNotes, CycleStages, ForecastFactors, ForecastGlance, ForecastRecord, GrindPhases, LevelChances, LiquidationTargets, MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressBarModule, NewsOutlook, NextPage, PriceBoxes, PriceDrivers, PriceOutlook, PriceRanges, RouterLink, ValuePick, ViewPart, ViewTabs, WaveScenarios],
   templateUrl: './forecast-page.html',
   styleUrl: './forecast-page.scss',
 })
@@ -53,14 +49,12 @@ export class ForecastPage implements OnInit {
   private readonly forecast = inject(ForecastApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly ai = inject(AiApi);
   private readonly seen = inject(LastSeen).values;
   private request?: Subscription;
-  private timer: ReturnType<typeof setTimeout> | undefined;
-  private asked = false;
 
   protected readonly coins = signal<ForecastCoin[]>([{ symbol: 'BTC', name: 'Bitcoin' }]);
   protected readonly symbol = signal((this.route.snapshot.queryParamMap.get('coin') ?? lastValue('crypto') ?? 'BTC').toUpperCase());
+  protected readonly choices = computed(() => this.coins().map((c) => ({ id: c.symbol, name: c.name, note: c.symbol })));
   protected readonly name = computed(() => this.coins().find((c) => c.symbol === this.symbol())?.name ?? this.symbol());
 
   protected readonly view = signal(this.known());
@@ -80,24 +74,27 @@ export class ForecastPage implements OnInit {
     const [v, bitcoin] = [this.view(), this.symbol() === 'BTC'];
     return [
       { id: 'ueberblick', label: 'Überblick' },
-      ...(v?.outlook.cycle || (!v && bitcoin) ? [{ id: 'zyklus', label: 'Zyklus', question: bitcoin ? 'Wann wären Kauf oder Verkauf nach dem Vierjahreszyklus günstig?' : 'Wann wären Kauf oder Verkauf günstig, und was, wenn Bitcoin korrigiert?' }] : []),
-      { id: 'spannen', label: 'Kursspannen', question: 'Wo könnte der Kurs wann stehen, und wie oft stimmte das früher?' },
-      { id: 'signale', label: 'Signale', question: 'Deutet etwas auf einen Boden oder ein Top?' },
-      ...(v?.buy || bitcoin ? [{ id: 'kaufen', label: 'Kaufzonen', question: 'Welche Kurse waren gemessen an der Geschichte selten so günstig?' }] : []),
-      { id: 'gruende', label: bitcoin ? 'Einflüsse & KI' : 'Einflüsse', question: bitcoin ? 'Was schiebt den Kurs, und was sagt eine KI dazu?' : 'Was schiebt den Kurs?' },
+      ...grouped('Kursspannen', [
+        { id: 'spannen', label: 'Wo könnte der Kurs wann stehen?' },
+        { id: 'gruende', label: 'Einflüsse', question: 'Was schiebt den Kurs?' },
+      ]),
+      ...grouped('Kaufen & Verkaufen', [
+        ...(v?.buy || bitcoin ? [{ id: 'kaufen', label: 'Kaufzonen', question: 'Welche Kurse waren gemessen an der Geschichte selten so günstig?' }] : []),
+        ...(v?.outlook.cycle || (!v && bitcoin) ? [{ id: 'zyklus', label: 'Zyklus', question: bitcoin ? 'Wann wären Kauf oder Verkauf nach dem Vierjahreszyklus günstig?' : 'Wann wären Kauf oder Verkauf günstig, und was, wenn Bitcoin korrigiert?' }] : []),
+        { id: 'signale', label: 'Signale', question: 'Deutet etwas auf einen Boden oder ein Top?' },
+      ]),
     ];
   });
   protected readonly current = currentView(() => this.views());
-  /** Die KI erneuert ihre Analyse gerade von selbst. */
-  protected readonly renewing = signal(false);
+  protected readonly parts = currentParts(() => this.views());
+  /** Die Analyse der KI steht über allen Ansichten und ist auf Wunsch aufgeklappt. */
+  protected readonly aiOpen = signal(false);
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      clearTimeout(this.timer);
-      this.request?.unsubscribe();
-    });
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((p) => p.has('ki') && this.toAi());
+    inject(DestroyRef).onDestroy(() => this.request?.unsubscribe());
   }
 
   ngOnInit(): void {
@@ -114,31 +111,18 @@ export class ForecastPage implements OnInit {
     rememberValue('crypto', symbol);
     this.view.set(this.known());
     this.load();
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { coin: symbol === 'BTC' ? null : symbol }, replaceUrl: true });
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { coin: symbol === 'BTC' ? null : symbol, ki: null }, replaceUrl: true });
+  }
+
+  /** Die KI rechnet nur bei Bitcoin mit; dort sieht sie auch nach Ereignissen der anderen Coins. */
+  protected toAi(): void {
+    this.aiOpen.set(true);
+    if (this.symbol() !== 'BTC') this.pick('BTC');
   }
 
   /** Nach einer neuen oder gelöschten Analyse; die Seite bleibt dabei stehen. */
   protected reload(): void {
     this.forecast.view(this.symbol()).subscribe({ next: (v) => v && this.show(v), error: () => undefined });
-  }
-
-  /** Einmal je Besuch; ob eine Analyse erlaubt und fällig ist, entscheidet das Backend. */
-  private renew(): void {
-    if (this.asked || this.symbol() !== 'BTC') return;
-    this.asked = true;
-    this.ai.renew().subscribe({ next: ({ started }) => started && this.watch(), error: () => undefined });
-  }
-
-  private watch(): void {
-    this.renewing.set(true);
-    this.timer = setTimeout(() => this.ai.view().subscribe({
-      next: ({ running }) => {
-        if (running) return this.watch();
-        this.renewing.set(false);
-        this.reload();
-      },
-      error: () => this.watch(),
-    }), RENEW_MS);
   }
 
   /** Zeigt sofort den letzten Stand; rechnet das Backend noch mit neuen Kursen, folgt das Ergebnis von selbst. */
@@ -156,7 +140,6 @@ export class ForecastPage implements OnInit {
         this.failed.set(true);
         this.loading.set(false);
       },
-      complete: () => this.view() && this.renew(),
     });
   }
 

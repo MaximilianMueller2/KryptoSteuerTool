@@ -7,6 +7,7 @@ Alle Besitztümer an einer Stelle (Bereich „Vermögen“, `/cockpit`). **Reine
 | Bereich | Menge | Wert |
 |---|---|---|
 | Krypto auf angebundenen Börsen | Kontostand direkt von der Börse (ersetzt den Bestand laut Buchungen) | aktueller Kurs |
+| Offene Futures bei Bitget | Gewinn oder Verlust, den die Börse noch nicht gebucht hat; die Sicherheiten stehen beim Guthaben | aktueller Kurs, auch negativ |
 | Krypto auf anderen Konten | alle Buchungen samt Futures-Ergebnissen und Anfangsbeständen (`StockBook`), unabhängig von Kursen und offenen Prüfpunkten der Steuer | aktueller Kurs |
 | Geld auf angebundenen Börsen | EUR-Kontostand der Börse | Betrag |
 | Fonds auf genau einen Coin (z. B. XRP- oder Bitcoin-ETP) | Summe der Buchungen | geschätzt aus dem aktuellen Kurs des Coins |
@@ -39,7 +40,7 @@ Alle Besitztümer an einer Stelle (Bereich „Vermögen“, `/cockpit`). **Reine
 `DepotLens` zerlegt Fonds in ihre Firmen und zählt sie mit den Einzelaktien zusammen (`GET /api/wealth/depot`, `pages/wealth/depot-lens`, `#depot`). Wer mehrere breite Fonds hält, sieht so, wie oft dieselbe Firma im Depot steckt.
 
 - **Welcher Index?** Broker nennen nur den Namen. `FundIndexes` erkennt daran gut 35 breite Indizes und ordnet ihnen die Fondsdatei von iShares zu, die die Marktlage ohnehin lädt. Neu dafür: `acwi` (Welt samt Schwellenländern), `iqq` (Nasdaq 100), `ezu` (Eurozone).
-- **Ungefähr:** Folgt der Fonds einem ähnlichen Index (FTSE All-World statt MSCI ACWI, DAX statt MSCI Germany), steht „ungefähr“ dabei. Bei Branchenfonds auf World und S&P 500 zählt nur diese Branche.
+- **Ungefähr:** Folgt der Fonds einem ähnlichen Index (FTSE All-World statt MSCI ACWI, CAC 40 statt MSCI France), steht „ungefähr“ dabei. Bei Branchenfonds auf World und S&P 500 zählt nur diese Branche.
 - **Lieber keine als eine falsche Aufschlüsselung:** Dividenden-, Faktor-, Themen-, Hebel- und gleichgewichtete Fonds erkennt die App nicht. Sie stehen mit Grund und Wert unter „Nicht mitgezählt“, ebenso Edelmetalle, Coin-Produkte, Anleihen, Derivate und alles ohne Kurs.
 - **Einzelaktien** werden über den Namen einer Firma aus den Fondsdateien zugeordnet, bei gleichen Namen entscheidet das Land der ISIN. Passt keine, zählt die Aktie trotzdem mit, Branche dann „Unbekannt“.
 - **„Gestreut wie N gleich große Firmen“** ist der Kehrwert der Summe der quadrierten Anteile. Die Grenzen 20 und 50 für die Worte daneben sind gesetzt.
@@ -58,6 +59,12 @@ Prozente beziehen sich auf den Teil, der sich zerlegen lässt. Reine Anzeige: ge
 - Gewinn ist der Rest: Kursänderungen, Tausch, Futures, Erträge, Gebühren. Das ist nicht der steuerliche Gewinn.
 - Bestand ohne Herkunft zählt als Einzahlung, nie als Gewinn. Coins ganz ohne Kurs bleiben außen vor und werden genannt; taucht ein Kurs erst später auf, ist das kein Gewinn.
 
+- Offene Futures: Was bei der ersten Aufzeichnung schon offen war, zählt nicht als Gewinn dieses Tages, weil niemand weiß, wann es entstand. Danach zählt jede Änderung (Reihe `open-futures`, ein Stand je Tag).
+
+**„Heute“ beginnt um 0 Uhr Berliner Zeit.** Die Tageskerzen der Börsen enden erst um 1 Uhr (Sommer: 2 Uhr); bis Dezember 2026 verglich die App damit und unterschlug die Bewegung der ersten Stunden. Für den Vortag gilt jetzt der
+Kurs um Mitternacht (`WealthService.MidnightAsync`, nur Börsen mit Kursen in Euro, sonst weiter die Tageskerze). Die Zeiträume 7, 30 und 365 Tage rechnen mit Tageskerzen. Bleibt die Seite über Mitternacht offen, lädt sie den
+Verlauf neu und zeigt bis dahin keine Veränderung. Aktien und Fonds ohne freie Kursquelle bewegen sich hier nicht, deshalb kann „heute“ von der Anzeige des Brokers abweichen.
+
 **Kurse.** `DailyCoinPrices` holt Tagesschlusskurse von den Börsen der eigenen Konten, dann von Bitvavo, Bitget, Binance, Bybit und OKX, und rechnet USDT über `EURUSDT` (Binance) um. Übertragen werden nur Handelspaar und Zeitraum.
 Die Kurse bleiben als Marktreihe `eur-day:<COIN>` gespeichert, gefragt wird nur nach fehlenden Tagen. Ist eine Börse nicht erreichbar, steht das unter dem Schaubild. Für einen Tag ohne Tageskurs gilt der letzte bekannte.
 Wertpapiere folgen den Kursen der eigenen Käufe, Verkäufe und Einträge; Fonds auf einen Coin folgen dazwischen dem Coin.
@@ -70,3 +77,8 @@ eigene Einträge unter Krypto und Wertpapieren als Reihe `manual:<Bereich>`. War
 `GET /api/wealth`, `GET /api/wealth/depot` (Blick durch die Fonds; 204 ohne Wertpapiere), `GET /api/wealth/history` (Wert und Gewinn je Bereich und Tag; 204, solange es nichts gibt), `GET /api/prices/live?symbols=BTC,XRP` (Euro-Kurse, Coins ohne Kurs fehlen), `POST /api/wealth/possessions`, `PUT` und `DELETE /api/wealth/possessions/{id}`, `PUT /api/wealth/quotes/{assetId}`.
 
 Code: `Application/Wealth/WealthBuilder` (reine Funktion), `Api/Wealth/WealthService`, `pages/wealth`.
+
+## Doppelte Listen und falsch gemeldete Produkte
+
+- Listen je Bereich mit mehr als fünf Positionen sind zugeklappt; Wert, Zahl der Positionen und unsichere Stückzahlen stehen in der Kopfzeile.
+- Manche Broker (Scalable) melden jedes Wertpapier als Aktie. `DepotLens.IsStock` lässt deshalb den Namen entscheiden: Coin-Produkte und alles mit UCITS, ETF, ETC, ETP oder ETN zählen nie als Firma.

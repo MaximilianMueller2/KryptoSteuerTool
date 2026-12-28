@@ -5,7 +5,7 @@
     @for (c of changes(); track c.label) {
       <span class="change"><b [class]="c.up ? 'up' : 'down'">{{ c.up ? '▲' : '▼' }} {{ c.text }}</b> {{ c.percent }} {{ c.label }}</span>
     }
-    @if (changes().length > 0) { <span class="muted small" i18n="@@wealth.changeNote">Gewinn oder Verlust, ohne Ein- und Auszahlungen</span> }
+    @if (changes().length > 0) { <span class="muted small" i18n="@@wealth.changeNote">Gewinn oder Verlust ohne Ein- und Auszahlungen, „heute“ ab 0 Uhr</span> }
     <ks-live-badge [atUtc]="view().atUtc" />
     @if (withoutValue().length > 0) {
       <span class="muted small missing" data-testid="without-value"><mat-icon>info</mat-icon><span><ng-container i18n="@@wealth.without">Ohne bekannten Wert, nicht mitgezählt:</ng-container>&ngsp;{{ withoutValue().join(', ') }}</span></span>

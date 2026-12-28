@@ -62,7 +62,7 @@ public static class CompanyNames
     private static readonly Dictionary<string, string> Known = new()
     {
         ["MUENCHENER RUECKVERSICHERUNGS-GESE"] = "Münchener Rück", ["DEUTSCHE BOERSE"] = "Deutsche Börse", ["NESTLE"] = "Nestlé", ["TAIWAN SEMICONDUCTOR MANUFACTURING"] = "TSMC", ["INDUSTRIAL AND COMMERCIAL BANK OF"] = "ICBC",
-        ["PING AN INSURANCE (GROUP) CO OF CH"] = "Ping An", ["ASTRAZENECA"] = "AstraZeneca", ["SOFTBANK GROUP"] = "SoftBank Group", ["MEDIATEK"] = "MediaTek", ["ICICI BANK"] = "ICICI Bank", ["NETEASE"] = "NetEase", ["JPMORGAN CHASE &"] = "JPMorgan Chase",
+        ["PING AN INSURANCE (GROUP) CO OF CH"] = "Ping An", ["ASTRAZENECA"] = "AstraZeneca", ["AIRBUS GROUP"] = "Airbus", ["SOFTBANK GROUP"] = "SoftBank Group", ["MEDIATEK"] = "MediaTek", ["ICICI BANK"] = "ICICI Bank", ["NETEASE"] = "NetEase", ["JPMORGAN CHASE &"] = "JPMorgan Chase",
     };
 
     /// <summary>Name ohne Aktiengattung und Rechtsform.</summary>

@@ -18,7 +18,7 @@ public class AssetQuotesTests
         var live = AssetQuotes.Build(quotes, 0.8m, Now).ToDictionary(a => a.Id);
 
         live.Keys.Should().BeEquivalentTo("gold", "copper", "us", "japan");
-        live["gold"].Should().BeEquivalentTo(new { Price = 3200m, Unit = "Feinunze", Change24h = 25d, Regular = true, AtUtc = Now.AddSeconds(-5) });
+        live["gold"].Should().BeEquivalentTo(new { Price = 3200m, Unit = "Unze", Change24h = 25d, Regular = true, AtUtc = Now.AddSeconds(-5) });
         live["copper"].Price.Should().BeApproximately(8818.5m, 0.1m, "je Tonne statt je Pfund");
         live["us"].Price.Should().Be(7000, "Indexpunkte sind kein Geldbetrag");
         live["us"].Change24h.Should().Be(-0.99);

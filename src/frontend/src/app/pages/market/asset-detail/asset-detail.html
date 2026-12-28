@@ -6,6 +6,7 @@
     </div>
     <div class="now">
       @if (price(); as p) { <strong class="price" data-testid="asset-price">{{ p }}</strong> }
+      @if (gram(); as g) { <span class="muted small" data-testid="asset-gram">{{ g }}</span> }
       @if (live(); as l) {
         <span class="small day">@if (day(); as d) { <b [class]="d.css">{{ d.text }}</b>&ngsp;<span class="muted" i18n="@@coin.day">in 24 Std.</span> }<ks-live-badge [atUtc]="l.atUtc" [freshMs]="60000" /></span>
         @if (!l.regular) { <span class="muted small" data-testid="asset-closed" i18n="@@asset.closed">Die Börse hat zu. Das ist der Kurs eines Terminkontrakts.</span> }

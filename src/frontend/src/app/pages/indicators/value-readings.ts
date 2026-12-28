@@ -1,7 +1,7 @@
 import { FactorView, IndicatorId, IndicatorView, SignalRecord } from '../../core/api/indicator-api';
 import { formatDay, formatNumber, formatPercent, formatPrice, addDays } from '../../core/charts/scales';
 import type { ClassId } from '../../core/navigation/areas';
-import { PageView } from '../../core/navigation/current-view';
+import { PageView, grouped } from '../../core/navigation/current-view';
 import { signedPercent } from '../market/worlds';
 import { monthStats, yearRows } from '../bitcoin/returns';
 import { Glance, GlanceGroup } from '../bitcoin/indicator-glance';
@@ -9,16 +9,20 @@ import { factorGlances } from './factor-readings';
 
 /** Ansichten eines Werts; Monatswerte kennen keinen kurzfristigen Schwung, Coins keine Fach-Indikatoren. */
 export const viewsOf = (monthly: boolean, kind: ClassId = 'crypto'): PageView[] => [
-  { id: 'ueberblick', label: 'Überblick' },
-  { id: 'trend', label: 'Trend', question: 'Zeigt die Richtung nach oben oder unten?' },
-  ...(monthly ? [] : [{ id: 'momentum', label: 'Momentum', question: 'Wie viel Schwung steckt gerade darin, und ist er übertrieben?' }]),
-  { id: 'bewertung', label: 'Valuation & Risk', question: 'Ist der Kurs gemessen an seiner Geschichte hoch oder tief, und wie stark schwankt er?' },
-  ...(kind === 'crypto' ? [] : [
+  ...grouped('Überblick', [
+    { id: 'ueberblick', label: 'Überblick' },
+    { id: 'bilanz', label: 'Track Record', question: 'Welche dieser Signale halfen früher wirklich, und welche nicht?' },
+  ]),
+  ...grouped('Bewertung', [{ id: 'bewertung', label: 'Valuation & Risk', question: 'Ist der Kurs gemessen an seiner Geschichte hoch oder tief, und wie stark schwankt er?' }], 'Ist der Kurs gemessen an seiner Geschichte hoch oder tief, und wie stark schwankt er?'),
+  ...grouped('Trend', [
+    { id: 'trend', label: 'Trend', question: 'Zeigt die Richtung nach oben oder unten?' },
+    ...(monthly ? [] : [{ id: 'momentum', label: 'Momentum', question: 'Wie viel Schwung steckt gerade darin, und ist er übertrieben?' }]),
+    { id: 'monate', label: kind === 'crypto' ? 'Monthly Returns' : 'Seasonality', question: 'Welche Monate liefen früher gut?' },
+  ]),
+  ...grouped('Stimmung & Umfeld', kind === 'crypto' ? [] : [
     { id: 'stimmung', label: 'Sentiment', question: kind === 'stocks' ? 'Wie ängstlich oder gierig sind die Anleger?' : 'Worauf setzen die großen Spekulanten, und wie nervös ist der Markt?' },
     { id: 'makro', label: 'Macro', question: kind === 'stocks' ? 'Was machen Zinsen, Inflation und Arbeitsmarkt?' : 'Was machen Zinsen, US-Dollar und Inflation?' },
   ]),
-  { id: 'monate', label: kind === 'crypto' ? 'Monthly Returns' : 'Seasonality', question: 'Welche Monate liefen früher gut?' },
-  { id: 'bilanz', label: 'Track Record', question: 'Welche dieser Signale halfen früher wirklich, und welche nicht?' },
 ];
 
 /** Letzter Wert eines Indikators; `null`, solange die Vorgeschichte fehlt. */

@@ -11,57 +11,63 @@
   <ks-risk-card [view]="v" [linked]="false" />
   @if (v.refreshing && !v.app) { <mat-progress-bar mode="indeterminate" aria-label="Messreihen werden geladen" i18n-aria-label="@@risk.loading" /> }
   <ks-view-tabs [views]="views" [current]="current()" />
-  @switch (current()) {
-    @case ('ueberblick') {
-      @if (v.app; as a) {
-        @if (a.warning; as w) { <ks-risk-score [app]="a" [warning]="w" /> }
-        <section class="panel" data-testid="risk-signs">
-          <h2 i18n="@@risk.signs">Die vier Warnzeichen des Tachos</h2>
-          <p class="sub" i18n="@@risk.signsAbout">Nur diese vier bestimmen den Tacho, weil sie in beiden Hälften der Zeit seit 1961 halfen. Antippen erklärt sie.</p>
-          <ks-risk-signs [signs]="a.signs" />
-          @if (!a.warning) {
-          <details class="more" data-testid="risk-context">
-            <summary><ng-container i18n="@@risk.context">Weitere Anzeichen, die nicht mitzählen</ng-container> ({{ odd() }} <ng-container i18n="@@risk.odd">auffällig</ng-container>)</summary>
-            <p class="muted small" i18n="@@risk.contextAbout">Sie sagten Abstürze nicht verlässlich voraus, ihre Daten reichen nicht weit genug zurück oder sie verbesserten die Rechnung nicht. Zur Einordnung sind sie trotzdem nützlich.</p>
-            <ks-risk-signs [signs]="a.context" />
-            @if (a.missing.length) { <p class="muted small"><ng-container i18n="@@risk.missingSigns">Gerade ohne Daten:</ng-container> {{ a.missing.join(', ') }}</p> }
-          </details>
+  @for (p of parts(); track p.id) {
+    <ks-view-part #x [part]="p">
+      @if (x.open()) {
+        @switch (p.id) {
+          @case ('ueberblick') {
+            @if (v.app; as a) {
+              @if (a.warning; as w) { <ks-risk-score [app]="a" [warning]="w" /> }
+              <section class="panel" data-testid="risk-signs">
+                <h2 i18n="@@risk.signs">Die vier Warnzeichen des Tachos</h2>
+                <p class="sub" i18n="@@risk.signsAbout">Nur diese vier bestimmen den Tacho, weil sie in beiden Hälften der Zeit seit 1961 halfen. Antippen erklärt sie.</p>
+                <ks-risk-signs [signs]="a.signs" />
+                @if (!a.warning) {
+                <details class="more" data-testid="risk-context">
+                  <summary><ng-container i18n="@@risk.context">Weitere Anzeichen, die nicht mitzählen</ng-container> ({{ odd() }} <ng-container i18n="@@risk.odd">auffällig</ng-container>)</summary>
+                  <p class="muted small" i18n="@@risk.contextAbout">Sie sagten Abstürze nicht verlässlich voraus, ihre Daten reichen nicht weit genug zurück oder sie verbesserten die Rechnung nicht. Zur Einordnung sind sie trotzdem nützlich.</p>
+                  <ks-risk-signs [signs]="a.context" />
+                  @if (a.missing.length) { <p class="muted small"><ng-container i18n="@@risk.missingSigns">Gerade ohne Daten:</ng-container> {{ a.missing.join(', ') }}</p> }
+                </details>
+                }
+              </section>
+            }
+            <section class="panel">
+              <h2 i18n="@@risk.what">Gut zu wissen</h2>
+              <details class="more" data-testid="risk-definition">
+                <summary i18n="@@risk.definition">Was ist ein Black Swan?</summary>
+                <p i18n="@@risk.definition1">Der Begriff stammt vom Risikoforscher Nassim Taleb. Ein Black Swan ist ein Ereignis, mit dem kaum jemand rechnet, das riesige Folgen hat und das hinterher alle erklären können.</p>
+                <p i18n="@@risk.definition2">Einen echten Black Swan kann deshalb niemand vorhersagen, auch diese App nicht. Messen lässt sich nur, wie oft ähnlichen Lagen ein Absturz folgte, und beobachten, welche bekannten Gefahren wachsen. Die Bankenkrise 2008 war für viele eine Überraschung, die Warnzeichen waren aber da. Vor Corona 2020 gab es kaum welche.</p>
+              </details>
+              <details class="more" data-testid="risk-protect">
+                <summary i18n="@@risk.protect">Was macht einen Absturz weniger schlimm?</summary>
+                <ul>
+                  <li i18n="@@risk.protect1">Geld, das du in den nächsten Jahren brauchst, liegt nicht in Aktien oder Kryptowerten.</li>
+                  <li i18n="@@risk.protect2">Keine geliehenen Beträge und keine Hebel: Wer zwangsweise verkaufen muss, verliert auch dann, wenn sich die Kurse später erholen.</li>
+                  <li i18n="@@risk.protect3">Viele Länder, Branchen und Anlagearten statt weniger großer Wetten.</li>
+                  <li i18n="@@risk.protect4">Vorher festlegen, was du bei −20 % und −50 % tust. Im Absturz entscheidet sonst die Angst.</li>
+                </ul>
+                <p class="muted small" i18n="@@risk.protectNote">Allgemeine Hinweise, keine Beratung. Wer bei jeder Warnung verkauft hätte, hätte viele gute Jahre verpasst: Die meisten Warnungen waren falsch.</p>
+              </details>
+              <details class="more">
+                <summary i18n="@@risk.data">Woher kommen die Zahlen?</summary>
+                <p i18n="@@risk.dataText">Die meisten Messreihen stammen aus der Datenbank FRED der US-Notenbank in St. Louis, das „Excess Bond Premium“ von der Notenbank selbst, die Stressindizes CISS von der Europäischen Zentralbank, die Auktionen vom US-Finanzministerium, die Wetten auf den S&amp;P 500 von der US-Aufsicht CFTC, der jüngste Aktienkurs von einem Fonds auf den S&amp;P 500 von iShares. Einige Werte werden später noch geändert; die Rückrechnung nutzt die heutigen.</p>
+                <p><ng-container i18n="@@risk.gpr">Kriegsdrohungen: Dario Caldara und Matteo Iacoviello (2022), „Measuring Geopolitical Risk“, American Economic Review 112(4), Lizenz CC BY.</ng-container> <a href="https://www.matteoiacoviello.com/gpr.htm" target="_blank" rel="noopener noreferrer" i18n="@@risk.gprLink">Zur Quelle</a></p>
+              </details>
+            </section>
           }
-        </section>
+          @case ('krisen') {
+            @if (v.app; as a) {
+              @if (a.warning; as w) { <ks-risk-compare [app]="a" [warning]="w" /> }
+              <ks-risk-proof [app]="a" />
+            }
+          }
+          @case ('kombinationen') { @if (v.app?.warning; as w) { <ks-risk-combos [combos]="w.combos" /> } @else { <p class="banner info" data-testid="no-warning"><mat-icon>hourglass_empty</mat-icon><span class="grow" i18n="@@risk.noWarning">Dafür fehlen noch Messreihen. Sobald die Quellen antworten, erscheint die Auswertung hier.</span></p> } }
+          @case ('weltlage') { <ks-risk-review [ai]="v.ai" (changed)="load()" /> }
+          @case ('stresstest') { @if (v.app; as a) { <ks-risk-stress [app]="a" /> } }
+          @case ('checkliste') { <ks-risk-checklist /> }
+        }
       }
-      <section class="panel">
-        <h2 i18n="@@risk.what">Gut zu wissen</h2>
-        <details class="more" data-testid="risk-definition">
-          <summary i18n="@@risk.definition">Was ist ein Black Swan?</summary>
-          <p i18n="@@risk.definition1">Der Begriff stammt vom Risikoforscher Nassim Taleb. Ein Black Swan ist ein Ereignis, mit dem kaum jemand rechnet, das riesige Folgen hat und das hinterher alle erklären können.</p>
-          <p i18n="@@risk.definition2">Einen echten Black Swan kann deshalb niemand vorhersagen, auch diese App nicht. Messen lässt sich nur, wie oft ähnlichen Lagen ein Absturz folgte, und beobachten, welche bekannten Gefahren wachsen. Die Bankenkrise 2008 war für viele eine Überraschung, die Warnzeichen waren aber da. Vor Corona 2020 gab es kaum welche.</p>
-        </details>
-        <details class="more" data-testid="risk-protect">
-          <summary i18n="@@risk.protect">Was macht einen Absturz weniger schlimm?</summary>
-          <ul>
-            <li i18n="@@risk.protect1">Geld, das du in den nächsten Jahren brauchst, liegt nicht in Aktien oder Kryptowerten.</li>
-            <li i18n="@@risk.protect2">Keine geliehenen Beträge und keine Hebel: Wer zwangsweise verkaufen muss, verliert auch dann, wenn sich die Kurse später erholen.</li>
-            <li i18n="@@risk.protect3">Viele Länder, Branchen und Anlagearten statt weniger großer Wetten.</li>
-            <li i18n="@@risk.protect4">Vorher festlegen, was du bei −20 % und −50 % tust. Im Absturz entscheidet sonst die Angst.</li>
-          </ul>
-          <p class="muted small" i18n="@@risk.protectNote">Allgemeine Hinweise, keine Beratung. Wer bei jeder Warnung verkauft hätte, hätte viele gute Jahre verpasst: Die meisten Warnungen waren falsch.</p>
-        </details>
-        <details class="more">
-          <summary i18n="@@risk.data">Woher kommen die Zahlen?</summary>
-          <p i18n="@@risk.dataText">Die meisten Messreihen stammen aus der Datenbank FRED der US-Notenbank in St. Louis, das „Excess Bond Premium“ von der Notenbank selbst, die Stressindizes CISS von der Europäischen Zentralbank, die Auktionen vom US-Finanzministerium, die Wetten auf den S&amp;P 500 von der US-Aufsicht CFTC, der jüngste Aktienkurs von einem Fonds auf den S&amp;P 500 von iShares. Einige Werte werden später noch geändert; die Rückrechnung nutzt die heutigen.</p>
-          <p><ng-container i18n="@@risk.gpr">Kriegsdrohungen: Dario Caldara und Matteo Iacoviello (2022), „Measuring Geopolitical Risk“, American Economic Review 112(4), Lizenz CC BY.</ng-container> <a href="https://www.matteoiacoviello.com/gpr.htm" target="_blank" rel="noopener noreferrer" i18n="@@risk.gprLink">Zur Quelle</a></p>
-        </details>
-      </section>
-    }
-    @case ('krisen') {
-      @if (v.app; as a) {
-        @if (a.warning; as w) { <ks-risk-compare [app]="a" [warning]="w" /> }
-        <ks-risk-proof [app]="a" />
-      }
-    }
-    @case ('kombinationen') { @if (v.app?.warning; as w) { <ks-risk-combos [combos]="w.combos" /> } @else { <p class="banner info" data-testid="no-warning"><mat-icon>hourglass_empty</mat-icon><span class="grow" i18n="@@risk.noWarning">Dafür fehlen noch Messreihen. Sobald die Quellen antworten, erscheint die Auswertung hier.</span></p> } }
-    @case ('weltlage') { <ks-risk-review [ai]="v.ai" (changed)="load()" /> }
-    @case ('stresstest') { @if (v.app; as a) { <ks-risk-stress [app]="a" /> } }
-    @case ('checkliste') { <ks-risk-checklist /> }
+    </ks-view-part>
   }
 }
