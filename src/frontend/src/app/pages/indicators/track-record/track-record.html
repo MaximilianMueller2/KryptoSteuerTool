@@ -1,5 +1,5 @@
-<section class="panel" data-testid="track-record">
-  <h2>{{ helped() }} <ng-container i18n="@@rec.title">von</ng-container> {{ records().length }} <ng-container i18n="@@rec.title2">Signalen halfen in beiden Zeiträumen</ng-container></h2>
+<section class="panel" [class.varied]="varied()" [attr.data-testid]="facts() ? 'fact-record' : 'track-record'">
+  <h2>@if (facts()) { <ng-container i18n="@@rec.facts">Bewertung, Stimmung und Umfeld:</ng-container>&ngsp;}{{ helped() }} <ng-container i18n="@@rec.title">von</ng-container> {{ records().length }} <ng-container i18n="@@rec.title2">Signalen halfen in beiden Zeiträumen</ng-container></h2>
   <p class="muted" i18n="@@rec.about">Balken: bei wie vielen Werten das Jahr nach dem Signal lief wie erhofft, also besser nach einem Kaufsignal und schlechter nach einer Warnung. Prozent: so viel höher oder niedriger stand der Kurs danach als nach einem beliebigen Tag.</p>
   <table>
     <thead><tr><th scope="col" i18n="@@rec.signal">Signal</th>@for (s of spans(); track s) { <th scope="col">{{ s }}</th> }<th scope="col" i18n="@@rec.verdict">Zeugnis</th></tr></thead>
@@ -20,15 +20,18 @@
       }
     </tbody>
   </table>
-  <p class="limit" data-testid="record-limit"><mat-icon aria-hidden="true">info</mat-icon><span>
-    @switch (kind()) {
+  <p class="limit" [attr.data-testid]="facts() ? 'fact-limit' : 'record-limit'"><mat-icon aria-hidden="true">info</mat-icon><span>
+    @if (facts() && kind() === 'stocks') { <ng-container i18n="@@rec.factStocks">Bis auf die Dividend Yield kommen alle Werte aus den USA und sind für jeden Markt gleich. „24 von 24“ steht deshalb für wenige getrennte Fälle, nicht für 24 Belege; wie viele es waren, steht beim jeweiligen Signal.</ng-container> }
+    @else if (facts()) { <ng-container i18n="@@rec.factGoods">Gerechnet mit Monatsmitteln in US-Dollar, der US-Dollar-Index reicht nur bis 2006 zurück. Manche Regeln gelten für einzelne Rohstoffe nicht, vor allem für Gold; das steht beim Signal.</ng-container> }
+    @else { @switch (kind()) {
       @case ('stocks') { <ng-container i18n="@@rec.stocks">Die Märkte der Welt fallen und steigen gemeinsam. „22 von 22“ steht deshalb nur für wenige getrennte Krisen, nicht für 22 unabhängige Belege.</ng-container> }
       @case ('commodities') { @if (monthly()) { <ng-container i18n="@@rec.monthly">Hier zählen nur Rohstoffe mit Monatswerten. Diese glätten Ausschläge, deshalb sind kurze Bewegungen nicht zu sehen.</ng-container> } @else { <ng-container i18n="@@rec.goods">Tageskurse mit langer Geschichte gibt es nur für Gold, Silber, Öl und Erdgas. Vier Werte sind ein dünner Beleg.</ng-container> } }
       @default { <ng-container i18n="@@rec.coins">Geprüft sind nur Coins, die es heute noch gibt. Das lässt Kaufsignale besser aussehen, als sie waren: Verschwundene Coins fehlen. Außerdem fallen die meisten gemeinsam mit Bitcoin.</ng-container> }
-    }
+    } }
   </span></p>
   <details>
     <summary i18n="@@rec.how">Wie wird das geprüft?</summary>
     <p i18n="@@rec.howText">Die App geht jeden Tag der Geschichte durch und schaut nur auf Kurse, die man damals kannte. Bestand das Signal, vergleicht sie das folgende Jahr mit allen anderen Jahren desselben Werts im selben Zeitraum. „Half“ gilt, wenn es bei mindestens zwei Dritteln der Werte lief wie erhofft und der Unterschied im Mittel mindestens einen Prozentpunkt ausmacht. Nötig sind je Zeitraum mindestens drei Werte und drei Folgejahre, die sich nicht überschneiden. Gebühren und Steuern sind nicht abgezogen.</p>
+    @if (facts()) { <p i18n="@@rec.factHow">Jeder Wert zählt erst ab dem Tag, an dem er veröffentlicht war. Manche US-Zahlen werden später überarbeitet; die App kennt nur die überarbeiteten, damals sah man leicht andere.</p> }
   </details>
 </section>

@@ -1,0 +1,28 @@
+<section class="panel" data-testid="season">
+  <h2>{{ headline() }}</h2>
+  <p>{{ season().steady }} <ng-container i18n="@@season.steady">von 12 Monaten lagen in beiden Zeiträumen auf derselben Seite des Durchschnitts. Bei reinem Zufall wären es etwa 6.</ng-container>@if (season().steady >= 10) { <ng-container i18n="@@season.chance">Unter mehr als 30 Werten kommt das ein- oder zweimal auch zufällig vor.</ng-container> }</p>
+  <p class="key"><span><span class="dot old" aria-hidden="true"></span>{{ spans()[0] }}</span><span><span class="dot" aria-hidden="true"></span>{{ spans()[1] }}</span></p>
+  <div class="chart" role="img" [attr.aria-label]="'Durchschnittliche Veränderung je Monat, ' + name()">
+    @for (m of months(); track m.name) {
+      <div class="month" [title]="m.name + ': ' + m.bars[0].text + ' (' + spans()[0] + '), ' + m.bars[1].text + ' (' + spans()[1] + ')'">
+        <div class="plot"><span class="zero" [style.bottom.%]="m.zero"></span>@for (b of m.bars; track $index) { <span class="bar" [class.old]="$index === 0" [class.down]="!b.up" [style.bottom.%]="b.bottom" [style.height.%]="b.height"></span> }</div>
+        <span class="muted small">{{ m.name }}</span>
+      </div>
+    }
+  </div>
+  @if (half(); as h) {
+    <div class="winter" data-testid="winter">
+      <h3><ng-container i18n="@@season.winter">Winterhalbjahr (November bis April) gegen Sommerhalbjahr</ng-container></h3>
+      <p class="verdict" [class]="h.tone"><mat-icon aria-hidden="true">{{ h.icon }}</mat-icon>{{ h.label }}</p>
+      <ul>@for (r of h.rows; track r.span) { <li>{{ r.span }}: <ng-container i18n="@@season.in">In</ng-container> {{ r.count }} <ng-container i18n="@@season.markets">Aktienmärkten lief das Winterhalbjahr besser, im Mittel um</ng-container> {{ r.gain }}.</li> }</ul>
+      <p class="muted small" i18n="@@season.limit">Auch das Sommerhalbjahr brachte im Schnitt oft ein Plus. Wer jeden Sommer aussteigt, zahlt Gebühren und Steuern und verpasst gute Jahre.</p>
+    </div>
+  }
+  <details>
+    <summary i18n="@@season.table">Als Tabelle</summary>
+    <table>
+      <thead><tr><th scope="col" i18n="@@season.month">Monat</th>@for (s of spans(); track s) { <th scope="col">{{ s }}</th> }</tr></thead>
+      <tbody>@for (m of months(); track m.name) { <tr><th scope="row">{{ m.name }}</th>@for (b of m.bars; track $index) { <td>{{ b.text }}</td> }</tr> }</tbody>
+    </table>
+  </details>
+</section>

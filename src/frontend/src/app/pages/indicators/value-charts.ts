@@ -1,4 +1,4 @@
-import { IndicatorId, IndicatorView } from '../../core/api/indicator-api';
+import { IndicatorId, IndicatorView, LaterReturns } from '../../core/api/indicator-api';
 import { formatDay, formatNumber, formatPercent } from '../../core/charts/scales';
 import { ChartArea, ChartGuide, ChartLine } from '../../core/charts/time-chart/time-chart';
 import { signedPercent } from '../market/worlds';
@@ -6,8 +6,10 @@ import { bandWord, calmText, crossSince, lastClose, latest, rsiWord, standing, v
 
 /** Ein Schaubild samt Lage in einem Satz. `signals`: Indikatoren, deren Zeugnis dazugehört. */
 export interface ValueChart {
-  id: string; view: 'trend' | 'momentum' | 'bewertung'; heading: string; reading: string; help: string; signals: IndicatorId[];
+  id: string; view: 'trend' | 'momentum' | 'bewertung' | 'stimmung' | 'makro'; heading: string; reading: string; help: string; signals: string[];
   lines: ChartLine[]; areas?: ChartArea[]; guides?: ChartGuide[]; domain?: [number, number]; log?: boolean; days: number | null; format: (v: number) => string; note?: string;
+  /** Eigener Beginn, wenn die Reihe nicht zum Kurs gehört. */
+  start?: string; source?: { provider: string; website: string }; later?: LaterReturns;
 }
 
 const YEAR = 365;

@@ -1,17 +1,23 @@
-import { IndicatorId, IndicatorView, SignalRecord } from '../../core/api/indicator-api';
+import { FactorView, IndicatorId, IndicatorView, SignalRecord } from '../../core/api/indicator-api';
 import { formatDay, formatNumber, formatPercent, formatPrice, addDays } from '../../core/charts/scales';
+import type { ClassId } from '../../core/navigation/areas';
 import { PageView } from '../../core/navigation/current-view';
 import { signedPercent } from '../market/worlds';
 import { monthStats, yearRows } from '../bitcoin/returns';
 import { Glance, GlanceGroup } from '../bitcoin/indicator-glance';
+import { factorGlances } from './factor-readings';
 
-/** Ansichten eines Werts; Monatswerte kennen keinen kurzfristigen Schwung. */
-export const viewsOf = (monthly: boolean): PageView[] => [
+/** Ansichten eines Werts; Monatswerte kennen keinen kurzfristigen Schwung, Coins keine Fach-Indikatoren. */
+export const viewsOf = (monthly: boolean, kind: ClassId = 'crypto'): PageView[] => [
   { id: 'ueberblick', label: 'Überblick' },
   { id: 'trend', label: 'Trend', question: 'Zeigt die Richtung nach oben oder unten?' },
   ...(monthly ? [] : [{ id: 'momentum', label: 'Momentum', question: 'Wie viel Schwung steckt gerade darin, und ist er übertrieben?' }]),
   { id: 'bewertung', label: 'Valuation & Risk', question: 'Ist der Kurs gemessen an seiner Geschichte hoch oder tief, und wie stark schwankt er?' },
-  { id: 'monate', label: 'Monthly Returns', question: 'Welche Monate liefen früher gut?' },
+  ...(kind === 'crypto' ? [] : [
+    { id: 'stimmung', label: 'Sentiment', question: kind === 'stocks' ? 'Wie ängstlich oder gierig sind die Anleger?' : 'Worauf setzen die großen Spekulanten, und wie nervös ist der Markt?' },
+    { id: 'makro', label: 'Macro', question: kind === 'stocks' ? 'Was machen Zinsen, Inflation und Arbeitsmarkt?' : 'Was machen Zinsen, US-Dollar und Inflation?' },
+  ]),
+  { id: 'monate', label: kind === 'crypto' ? 'Monthly Returns' : 'Seasonality', question: 'Welche Monate liefen früher gut?' },
   { id: 'bilanz', label: 'Track Record', question: 'Welche dieser Signale halfen früher wirklich, und welche nicht?' },
 ];
 
@@ -111,5 +117,7 @@ const recordRows = (records: readonly SignalRecord[]): Glance[] =>
   (records.length ? ([['Half in beiden Zeiträumen', 'Helped'], ['Uneinheitlich', 'Mixed'], ['Half nicht', 'Useless']] as const).map(([name, id]) => ({ name, value: `${records.filter((r) => r.verdict === id).length} von ${records.length}` })) : []);
 
 /** Jeder Indikator in einer Zeile, geordnet nach den Ansichten der Seite. */
-export const valueGlances = (v: IndicatorView, records: readonly SignalRecord[]): GlanceGroup[] =>
-  [{ id: 'trend', rows: trendRows(v) }, { id: 'momentum', rows: momentumRows(v) }, { id: 'bewertung', rows: riskRows(v) }, { id: 'monate', rows: monthRows(v) }, { id: 'bilanz', rows: recordRows(records) }];
+export const valueGlances = (v: IndicatorView, records: readonly SignalRecord[], factors: FactorView | null = null): GlanceGroup[] => {
+  const [valuation, ...around] = factorGlances(factors);
+  return [{ id: 'trend', rows: trendRows(v) }, { id: 'momentum', rows: momentumRows(v) }, { id: 'bewertung', rows: [...valuation.rows, ...riskRows(v)] }, ...around, { id: 'monate', rows: monthRows(v) }, { id: 'bilanz', rows: recordRows(records) }];
+};

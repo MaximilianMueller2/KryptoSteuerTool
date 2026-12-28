@@ -413,6 +413,8 @@ public static class MarketSourceExtensions
         (AssetLivePrices.ClientName, "OkxUrl", "https://www.okx.com", 15),
         ("market-gpr", "GprUrl", "https://www.matteoiacoviello.com", 60),
         ("market-fed", "FedUrl", "https://www.federalreserve.gov", 60),
+        ("market-worldbank", "WorldBankUrl", "https://www.worldbank.org", 60),
+        ("market-cftc", "CftcUrl", "https://publicreporting.cftc.gov", 60),
         ("market-gdelt", "GdeltUrl", "https://api.gdeltproject.org", 60),
     ];
 
@@ -421,6 +423,7 @@ public static class MarketSourceExtensions
         ("fred-quarterly", ["A191RL1Q225SBEA", "GFDEGDQ188S"], true),
         ("fred-monthly", ["CPIAUCSL", "UNRATE", "RECPROUSM156N", "USALOLITOAASTSAM", "USREC", "M2SL"], true),
         ("fred-daily", ["T10Y2Y", "DGS10", "DFII10", "WALCL", "WTREGEN", "RRPONTSYD", "DTWEXBGS", "VIXCLS", "NASDAQ100", "DCOILBRENTEU", "DHHNGSP"], false),
+        ("fred-volatility", ["GVZCLS", "OVXCLS"], false),
         // Weltmarktpreise des Internationalen Währungsfonds, eigenes Bündel, damit eine Störung die übrigen Monatswerte nicht aufhält.
         ("fred-commodities", AssetCatalog.Commodities.Where(a => a.Monthly).Select(a => a.Series["fred-".Length..]).ToArray(), true),
     ];
@@ -455,6 +458,9 @@ public static class MarketSourceExtensions
         // Zwei Bündel: Was die Zahl bestimmt, soll nicht an den übrigen Reihen hängen.
         services.AddScoped<IMarketSource>(sp => new FredLong(sp.GetRequiredService<FredClient>(), "risk-core", RiskIds.Core));
         services.AddScoped<IMarketSource>(sp => new FredLong(sp.GetRequiredService<FredClient>(), "risk-context", RiskIds.Context));
+        services.AddScoped<IMarketSource>(sp => new FredLong(sp.GetRequiredService<FredClient>(), "us-profits", [FactorIds.Profits]));
+        services.AddScoped<IMarketSource>(sp => new WorldBankPrices(Client(sp, "market-worldbank"), sp.GetRequiredService<IConfiguration>()["Market:WorldBankFileUrl"]));
+        services.AddScoped<IMarketSource>(sp => new FuturesPositions(Client(sp, "market-cftc")));
         services.AddScoped<IMarketSource>(sp => new GeopoliticalRisk(Client(sp, "market-gpr")));
         services.AddScoped<IMarketSource>(sp => new ExcessBondPremium(Client(sp, "market-fed")));
         services.AddScoped<IMarketSource>(sp => new CoinMetricsOnChain(Client(sp, "market-coinmetrics")));
@@ -469,7 +475,7 @@ public static class MarketSourceExtensions
         Fund("urth", 239696, MarketIds.WorldEtf, total: MarketIds.Fund("urth"));
         Fund("iyw", 239522, MarketIds.TechEtf);
         Fund("ivv", 239726, MarketIds.LargeCapEtf, total: MarketIds.Fund("ivv"));
-        foreach (var (id, portfolio) in Countries) Fund(id, portfolio, null, total: MarketIds.Fund(id));
+        foreach (var (id, portfolio) in Countries) Fund(id, portfolio, FactorIds.FundValue(id), total: MarketIds.Fund(id));
         foreach (var (id, portfolio, series) in Trusts) Fund(id, portfolio, series);
         services.AddScoped<IMarketSource>(sp => new EcbDollar(sp.GetRequiredService<KryptoSteuer.Application.Prices.IEcbRateSource>()));
         services.AddScoped<IMarketSource>(sp => new OkxContracts(Client(sp, AssetLivePrices.ClientName)));

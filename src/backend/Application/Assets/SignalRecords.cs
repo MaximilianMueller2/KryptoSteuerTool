@@ -78,19 +78,21 @@ public static class SignalRecords
     }
 
     /// <param name="split">Erstes Jahr des zweiten Zeitraums.</param>
-    public static IReadOnlyList<SignalRecord> Calculate(IReadOnlyList<TrendSignal> signals, IReadOnlyList<TrendLines> markets, int split)
+    /// <param name="exact">Nennt als Beginn das erste Jahr, für das es den Indikator selbst gibt, statt des ersten Kurses.</param>
+    public static IReadOnlyList<SignalRecord> Calculate(IReadOnlyList<TrendSignal> signals, IReadOnlyList<TrendLines> markets, int split, bool exact = false)
     {
         var data = markets.Select(m => (Lines: m, After: YearAfter(m))).ToArray();
         var years = data.SelectMany(d => d.After.Select((a, i) => a is null ? 0 : d.Lines.Days[i].Year)).Where(y => y > 0).DefaultIfEmpty(split).ToArray();
         return [.. signals.Select(s =>
         {
-            SignalHalf[] halves = [Half(s, data, years.Min(), split - 1), Half(s, data, split, Math.Max(split, years.Max()))];
-            return new SignalRecord(s.Id, s.Indicator, s.Up, s.Level, Judge(s, halves), halves);
+            SignalHalf[] halves = [Half(s, data, years.Min(), split - 1, exact), Half(s, data, split, Math.Max(split, years.Max()), exact)];
+            return new SignalRecord(s.Id, s.Indicator, s.Up, s.Level, Judge(s.Up, halves), halves);
         })];
     }
 
-    private static SignalHalf Half(TrendSignal signal, (TrendLines Lines, double?[] After)[] data, int from, int to)
+    private static SignalHalf Half(TrendSignal signal, (TrendLines Lines, double?[] After)[] data, int from, int to, bool exact)
     {
+        var known = int.MaxValue;
         var gains = new List<double>();
         var hits = new SortedSet<int>();
         foreach (var (lines, after) in data)
@@ -101,6 +103,7 @@ public static class SignalRecords
             for (var i = 0; i < after.Length; i++)
             {
                 if (after[i] is not { } gain || lines.Days[i].Year < from || lines.Days[i].Year > to || signal.Active(lines, i) is not { } active) continue;
+                known = Math.Min(known, lines.Days[i].Year);
                 all += gain;
                 usual++;
                 if (!active) continue;
@@ -117,13 +120,13 @@ public static class SignalRecords
         var (cases, free) = (0, int.MinValue);
         foreach (var day in hits)
             if (day >= free) (cases, free) = (cases + 1, day + Year);
-        return new(from, to, gains.Count, gains.Count(g => g > 0), gains.Count == 0 ? 0 : Math.Round(gains.Average(), 1), cases);
+        return new(exact && known <= to ? known : from, to, gains.Count, gains.Count(g => g > 0), gains.Count == 0 ? 0 : Math.Round(gains.Average(), 1), cases);
     }
 
-    private static SignalVerdict Judge(TrendSignal signal, SignalHalf[] halves)
+    internal static SignalVerdict Judge(bool up, IReadOnlyList<SignalHalf> halves)
     {
         if (halves.Any(h => h.Markets < MinMarkets || h.Cases < MinCases)) return SignalVerdict.Thin;
-        var good = halves.Count(h => signal.Up ? h.Gain >= MinGain && h.Better * 3 >= h.Markets * 2 : h.Gain <= -MinGain && (h.Markets - h.Better) * 3 >= h.Markets * 2);
+        var good = halves.Count(h => up ? h.Gain >= MinGain && h.Better * 3 >= h.Markets * 2 : h.Gain <= -MinGain && (h.Markets - h.Better) * 3 >= h.Markets * 2);
         return good switch { 2 => SignalVerdict.Helped, 1 => SignalVerdict.Mixed, _ => SignalVerdict.Useless };
     }
 
