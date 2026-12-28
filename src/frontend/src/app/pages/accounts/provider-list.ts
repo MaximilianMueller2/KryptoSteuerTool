@@ -223,7 +223,9 @@ export const PROVIDERS: Provider[] = [
   }),
 
   // Broker und Banken
-  broker({ name: 'finanzen.net zero', country: 'DE', logo: 'finanzen-zero', aliases: ['Gratisbroker', 'finanzen zero', 'zero'] }),
+  // Heißt seit 2026 anders; die Plattform bleibt, damit bestehende Konten zugeordnet bleiben.
+  broker({ name: 'Finanzen invest', platform: 'finanzen.net zero', country: 'DE', logo: 'finanzen-zero', aliases: ['Gratisbroker', 'finanzen zero', 'zero'] }),
+  broker({ name: 'Traders Place', country: 'DE' }),
   broker({ name: 'Smartbroker+', country: 'DE', logo: 'smartbroker', aliases: ['Smartbroker'] }),
   broker({
     name: 'ING', country: 'DE', logo: 'ing', aliases: ['ING DiBa', 'Diba'],
@@ -234,6 +236,10 @@ export const PROVIDERS: Provider[] = [
   broker({ name: 'Consorsbank', country: 'DE', logo: 'consorsbank', aliases: ['Cortal Consors'] }),
   broker({ name: 'DKB', country: 'DE', logo: 'dkb', aliases: ['Deutsche Kreditbank'] }),
   broker({ name: 'flatex', country: 'DE' }),
+  broker({ name: 'DADAT', country: 'AT', aliases: ['DADAT Bank'] }),
+  broker({ name: 'Swissquote', country: 'CH' }),
+  broker({ name: 'Yuh', country: 'CH' }),
+  broker({ name: 'Saxo', country: 'CH', aliases: ['Saxo Bank'] }),
   broker({
     name: 'DEGIRO', country: 'DE', logo: 'degiro',
     steps: ['Den Bereich „Transaktionen“ öffnen und nur nach dem Datum filtern (ganzer Zeitraum).', 'Als CSV exportieren.'],

@@ -1,0 +1,88 @@
+<header class="page-head">
+  <a class="back" routerLink="/konten"><mat-icon aria-hidden="true">arrow_back</mat-icon><ng-container i18n="@@finder.back">Konten</ng-container></a>
+  <h1 i18n="@@finder.title">Passende Börse finden</h1>
+  <p i18n="@@finder.lead">Ein paar Antworten, eine Empfehlung: Wo kaufst du Krypto, Aktien oder beides am besten?</p>
+</header>
+
+<section class="panel ask" aria-label="Deine Antworten" i18n-aria-label="@@finder.answers">
+  <strong id="q-home" i18n="@@finder.home">Wo wohnst du?</strong>
+  <div class="pills" role="group" aria-labelledby="q-home">
+    @for (h of homes; track h.id) { <button type="button" [class.on]="wishes().home === h.id" [attr.aria-pressed]="wishes().home === h.id" (click)="set('home', h.id)" [attr.data-testid]="'home-' + h.id">{{ h.label }}</button> }
+  </div>
+  <strong id="q-purpose" i18n="@@finder.purpose">Was willst du kaufen?</strong>
+  <div class="pills" role="group" aria-labelledby="q-purpose">
+    @for (p of purposes; track p.id) { <button type="button" [class.on]="wishes().purpose === p.id" [attr.aria-pressed]="wishes().purpose === p.id" (click)="set('purpose', p.id)" [attr.data-testid]="'purpose-' + p.id"><mat-icon aria-hidden="true">{{ p.icon }}</mat-icon>{{ p.label }}</button> }
+  </div>
+  <strong id="q-priority" i18n="@@finder.priority">Was ist dir am wichtigsten?</strong>
+  <div class="pills" role="group" aria-labelledby="q-priority">
+    @for (p of priorities; track p.id) { <button type="button" [class.on]="wishes().priority === p.id" [attr.aria-pressed]="wishes().priority === p.id" (click)="set('priority', p.id)" [attr.data-testid]="'priority-' + p.id"><mat-icon aria-hidden="true">{{ p.icon }}</mat-icon>{{ p.label }}</button> }
+  </div>
+  <strong id="q-amount" i18n="@@finder.amount">Wie viel kaufst du meist auf einmal?</strong>
+  <div class="pills" role="group" aria-labelledby="q-amount">
+    @for (a of amounts; track a) { <button type="button" [class.on]="wishes().amount === a" [attr.aria-pressed]="wishes().amount === a" (click)="set('amount', a)" [attr.data-testid]="'amount-' + a">{{ amountText(a) }}</button> }
+  </div>
+  @if (wishes().purpose !== 'stocks') {
+    <strong id="q-wallet" i18n="@@finder.wallet">Coins selbst verwahren?</strong>
+    <div class="pills" role="group" aria-labelledby="q-wallet">
+      <button type="button" [class.on]="wishes().wallet" [attr.aria-pressed]="wishes().wallet" (click)="set('wallet', !wishes().wallet)" data-testid="wallet"><mat-icon aria-hidden="true">wallet</mat-icon><ng-container i18n="@@finder.walletYes">Nur mit Auszahlung auf eigene Wallet</ng-container></button>
+    </div>
+  }
+</section>
+
+@if (best(); as b) {
+  <h2 i18n="@@finder.best">Passt am besten zu dir</h2>
+  <ks-venue-card kind="best" [ranked]="b" [currency]="currency()" />
+  @if (tied(); as t) { <p class="tied" data-testid="tied"><mat-icon aria-hidden="true">drag_handle</mat-icon><span i18n="@@finder.tied"><strong>Gleichauf: {{ t }}.</strong> Nach diesem Maßstab passen sie genauso gut.</span></p> }
+
+  @if (reserve(); as r) {
+    <h2 i18n="@@finder.reserve">Als zweites Konto für den Notfall</h2>
+    <p class="muted" i18n="@@finder.reserveWhy">Bei einem Absturz fielen auch große Börsen aus. Wer dann handeln will, braucht ein zweites, schon freigeschaltetes Konto mit anderer Technik.</p>
+    <ks-venue-card kind="reserve" [ranked]="r" [currency]="currency()" />
+  } @else {
+    <p class="tied" data-testid="no-reserve"><mat-icon aria-hidden="true">info</mat-icon><span i18n="@@finder.noReserve">Ein zweites Konto mit anderer Technik hilft, wenn der Anbieter ausfällt. Dafür fand die App hier keinen weiteren belegten Anbieter.</span></p>
+  }
+} @else {
+  <div class="banner warn" data-testid="none"><mat-icon>search_off</mat-icon><span class="grow" i18n="@@finder.none">Dafür ist kein Anbieter belegt. Nimm einen Wunsch zurück, oder wähle Krypto und Aktien getrennt.</span></div>
+}
+
+<section class="panel" data-testid="insolvency">
+  <h2 i18n="@@finder.insolvency">Sehe ich mein Geld wieder, wenn der Anbieter pleitegeht?</h2>
+  <div class="cases">
+    <div><mat-icon aria-hidden="true">{{ currency() === 'CHF' ? 'payments' : 'euro' }}</mat-icon><strong i18n="@@finder.cash">Guthaben</strong>
+      @if (wishes().home === 'CH') { <span i18n="@@finder.cashCh">Bei Banken bis 100.000 CHF gesichert. Bei reinen Krypto-Börsen gibt es diese Garantie nicht.</span> }
+      @else { <span i18n="@@finder.cashEu">Bei Banken bis 100.000 € gesetzlich gesichert. Bei reinen Krypto-Börsen gibt es diese Garantie nicht.</span> }
+    </div>
+    <div><mat-icon aria-hidden="true">show_chart</mat-icon><strong i18n="@@finder.securities">Aktien und ETFs</strong><span i18n="@@finder.securitiesText">Sie gehören dir. Der Anbieter verwahrt sie nur, du überträgst sie zu einem anderen.</span></div>
+    <div><mat-icon aria-hidden="true">currency_bitcoin</mat-icon><strong i18n="@@finder.coins">Coins</strong>
+      @if (wishes().home === 'CH') { <span i18n="@@finder.coinsCh">Keine Einlagensicherung. Getrennt verwahrte Coins sollen den Kunden bleiben; lies dazu die Bedingungen.</span> }
+      @else { <span i18n="@@finder.coinsEu">Getrennt verwahrte Coins gehören dir (§ 45 KMAG in Deutschland, MiCA in der EU), eine Einlagensicherung gibt es nicht. Bis zur Herausgabe kann es dauern.</span> }
+    </div>
+  </div>
+  <p class="warn-line"><mat-icon aria-hidden="true">warning</mat-icon><span i18n="@@finder.lending">Bei Verleih, Earn oder Staking kann dieser Schutz wegfallen, weil du der Börse erlaubst, über deine Coins zu verfügen. Ganz unabhängig bist du nur mit einer eigenen Wallet.</span></p>
+</section>
+
+@if (others().length) {
+  <h2 i18n="@@finder.others">Weitere Anbieter, passendste zuerst</h2>
+  <p class="muted" data-testid="legend"><ng-container i18n="@@finder.legend">Punkte von links:</ng-container> {{ labels() }}.</p>
+  <div class="others">@for (r of others(); track r.venue.name) { <ks-venue-card kind="other" [ranked]="r" [currency]="currency()" /> }</div>
+}
+
+@if (leftOut().length) {
+  <details class="panel" data-testid="left-out">
+    <summary i18n="@@finder.leftOut">Bekannte Namen, die hier fehlen</summary>
+    <ul>@for (l of leftOut(); track l.name) { <li><strong>{{ l.name }}:</strong> {{ l.reason }} <a [href]="l.source.url" target="_blank" rel="noopener noreferrer">{{ l.source.title }}</a></li> }</ul>
+  </details>
+}
+
+<details class="panel">
+  <summary i18n="@@finder.how">So wird bewertet</summary>
+  <ul>
+    <li i18n="@@finder.howCost"><strong>Kosten:</strong> Gebühr für deinen Betrag. Krypto gilt bis 0,4 % als gut und bis 1 % als mittel, Aktien bis 0,15 % und bis 0,6 %. Nennt ein Anbieter seinen Kursaufschlag nicht, gibt es höchstens „mittel“.</li>
+    <li i18n="@@finder.howSafety"><strong>Schutz bei Pleite:</strong> gut mit gesetzlicher Einlagensicherung für dein Guthaben, mittel bei getrennter Verwahrung ohne diese Garantie.</li>
+    <li i18n="@@finder.howStress"><strong>Erreichbar im Ansturm:</strong> schwach, wenn der Anbieter an einem Tag mit großem Ansturm gestört war; mittel, wenn nur kleinere Störungen belegt sind. „Gut“ vergibt die App nicht, weil niemand das neutral misst.</li>
+    <li i18n="@@finder.howOpen"><strong>Nicht belegt</strong> zählt zwischen schwach und mittel.</li>
+    <li i18n="@@finder.howWeight">Was dir am wichtigsten ist, zählt dreifach.</li>
+  </ul>
+</details>
+
+<p class="asof" data-testid="asof"><mat-icon aria-hidden="true">event</mat-icon><span i18n="@@finder.asof">Stand {{ asOf }}, zusammengetragen aus Websuchen, nicht in echten Konten geprüft. Preise ändern sich: Sieh vor dem Eröffnen in die Preisliste des Anbieters. Die App bekommt keine Provision, und das ist keine Anlageberatung.</span></p>

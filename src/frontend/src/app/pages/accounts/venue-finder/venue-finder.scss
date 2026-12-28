@@ -1,0 +1,33 @@
+.back { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; font: var(--mat-sys-label-large); }
+.back mat-icon { width: 18px; height: 18px; font-size: 18px; }
+h2 { font: var(--mat-sys-title-large); margin: 24px 0 8px; }
+.panel h2 { margin-top: 0; }
+.ask { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 12px 24px; }
+.ask strong { font: var(--mat-sys-title-small); }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pills button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 999px; background: none; color: inherit; font: var(--mat-sys-label-large); cursor: pointer; }
+.pills button:hover { background: var(--mat-sys-surface-container-high); }
+.pills .on { background: var(--mat-sys-secondary-container); border-color: transparent; color: var(--mat-sys-on-secondary-container); }
+.pills mat-icon { width: 18px; height: 18px; font-size: 18px; }
+.tied { display: flex; gap: 10px; margin: 12px 0 0; font: var(--mat-sys-body-medium); }
+.tied mat-icon { flex: none; color: var(--mat-sys-primary); }
+p.muted { margin: 0 0 12px; max-width: 80ch; }
+.panel { margin-top: 24px; }
+.ask.panel { margin-top: 0; }
+.cases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 12px; }
+.cases > div { display: grid; gap: 4px; align-content: start; }
+.cases mat-icon { color: var(--mat-sys-primary); }
+.cases span { font: var(--mat-sys-body-medium); color: var(--mat-sys-on-surface-variant); }
+.warn-line { display: flex; gap: 10px; margin: 16px 0 0; font: var(--mat-sys-body-medium); }
+.warn-line mat-icon { flex: none; color: var(--ks-warn); }
+.others { display: grid; gap: 10px; }
+summary { cursor: pointer; font: var(--mat-sys-title-small); }
+details ul { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 8px; font: var(--mat-sys-body-medium); }
+details.panel + details.panel { margin-top: 0; }
+.asof { display: flex; gap: 10px; margin: 20px 0 0; max-width: 90ch; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+.asof mat-icon { flex: none; width: 20px; height: 20px; font-size: 20px; }
+@media (max-width: 760px) {
+  .ask { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .ask .pills { margin-bottom: 10px; }
+  .cases { grid-template-columns: minmax(0, 1fr); }
+}
