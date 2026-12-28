@@ -29,15 +29,21 @@ describe('EquityPage', () => {
     expect(text(fixture, 'implied')).toContain('etwa das bisherige Tempo');
     expect(el(fixture, 'years-1')?.querySelectorAll('.bar.negative')).toHaveLength(1);
     expect(el(fixture, 'sec-set')).not.toBeNull();
+    expect(text(fixture, 'stock-ranges')).toMatch(/7 Tagen.*78 bis 82.€.*weiter Bereich 76 bis 84.€/);
+    expect(text(fixture, 'stock-ranges')).not.toContain('höher als heute');
+    expect(text(fixture, 'results')).toContain('um den');
+    expect(text(fixture, 'insider')).toContain('Keine Käufe');
   });
 
   it('sagt ohne E-Mail-Adresse, was fehlt, und lädt nach dem Speichern neu', async () => {
     const calm = equitySheet().check.questions[4];
-    const { http, fixture } = await open(equitySheet({ state: 'NoContact', numbers: null, cik: null, sec: { hasContact: false, error: null }, check: { questions: [missing('Growth'), missing('Profit'), missing('Price'), missing('Solid'), calm], marketCapUsd: null, implied: null, warnings: [] } }));
+    const { http, fixture } = await open(equitySheet({ state: 'NoContact', eventsState: 'NoContact', results: null, insider: null, numbers: null, cik: null, sec: { hasContact: false, error: null }, check: { questions: [missing('Growth'), missing('Profit'), missing('Price'), missing('Solid'), calm], marketCapUsd: null, implied: null, warnings: [] } }));
     expect(text(fixture, 'open')).toMatch(/Wächst es\? Verdient es gut\? Ist es teuer\? Ist es solide\?.*E-Mail-Adresse/);
     expect(el(fixture, 'check-Growth')).toBeNull();
     expect(text(fixture, 'check-Calm')).toContain('schwankt wenig');
     expect(el(fixture, 'years')).toBeNull();
+    expect(el(fixture, 'results')).toBeNull();
+    expect(el(fixture, 'stock-ranges')).not.toBeNull();
     expect(text(fixture, 'sec-setup')).toContain('sonst an niemanden');
 
     const input = el(fixture, 'sec-contact') as HTMLInputElement;
@@ -67,5 +73,11 @@ describe('EquityPage', () => {
   it('zeigt eine Aktie ohne Kurs', async () => {
     const { fixture } = await open(equitySheet({ card: equityCard({ priceEur: null, priceUsd: null }) }));
     expect(fixture.nativeElement.querySelector('.price')).toBeNull();
+    expect(el(fixture, 'stock-ranges')).toBeNull();
+  });
+
+  it('sagt, wenn die Meldungen noch gelesen werden', async () => {
+    const { fixture } = await open(equitySheet({ eventsState: 'Loading', results: null, insider: null }));
+    expect(text(fixture, 'events-open')).toContain('gerade gelesen');
   });
 });

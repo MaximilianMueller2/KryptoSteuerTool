@@ -1,4 +1,4 @@
-import { CheckQuestion, CompanyPeriod, EquityCard, EquitySheet } from '../../core/api/equities-api';
+import { CheckQuestion, CompanyPeriod, EquityCard, EquitySheet, InsiderSummary, ResultDates } from '../../core/api/equities-api';
 
 export const equityCard = (over: Partial<EquityCard> = {}): EquityCard =>
   ({ id: 'muster', name: 'Muster', ticker: 'MSTR', country: 'USA', sector: 'Technologie', weight: 1.5, priceUsd: 100, priceEur: 80, day: '2026-12-24', ...over });
@@ -7,6 +7,12 @@ export const period = (year: number, over: Partial<CompanyPeriod> = {}): Company
   ({ end: `${year}-12-31`, quarters: 0, revenue: 1e9, netIncome: 2e8, operatingIncome: 2.5e8, operatingCash: 3e8, capex: 5e7, ...over });
 
 export const missing = (id: CheckQuestion['id'], why: CheckQuestion['missing'] = 'NoNumbers'): CheckQuestion => ({ id, position: null, missing: why, readings: [] });
+
+export const resultDates = (over: Partial<ResultDates> = {}): ResultDates =>
+  ({ last: '2026-10-28', next: '2027-01-27', from: '2027-01-25', until: '2027-01-29', offDays: 2, checked: 4, moves: [{ day: '2026-10-28', percent: -6.4 }, { day: '2026-07-29', percent: 3.1 }], usualMove: 1.8, ...over });
+
+export const insider = (over: Partial<InsiderSummary> = {}): InsiderSummary =>
+  ({ days: 180, buyers: 0, boughtUsd: 0, sellers: 3, soldUsd: 12e6, plannedSoldUsd: 9e6, unpriced: 0, skipped: 0, buys: [], ...over });
 
 /** Alle fünf Fragen beantwortet. */
 export const equitySheet = (over: Partial<EquitySheet> = {}): EquitySheet => ({
@@ -22,5 +28,10 @@ export const equitySheet = (over: Partial<EquitySheet> = {}): EquitySheet => ({
     ],
     marketCapUsd: 1e12, implied: { growthPercent: 18, pastPercent: 14.2 }, warnings: ['Dilution'],
   },
+  forecast: {
+    ranges: [{ days: 7, p10: -5, p25: -3, p75: 3, p90: 5 }, { days: 30, p10: -10, p25: -5, p75: 5, p90: 11 }],
+    records: [{ days: 7, outer: 81, inner: 53, periods: 38 }, { days: 30, outer: 80, inner: 53, periods: 8 }], stocks: 92, measuredOn: '2026-12-28', through: '2026-12-27',
+  },
+  eventsState: 'Ready', results: resultDates(), insider: insider(),
   ...over,
 });

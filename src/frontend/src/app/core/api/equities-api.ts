@@ -31,7 +31,22 @@ export interface EquityCard { id: string; name: string; ticker: string; country:
 /** `hasContact`: Eine E-Mail-Adresse für die US-Börsenaufsicht ist hinterlegt. */
 export interface SecStatus { hasContact: boolean; error: string | null }
 export interface EquityList { items: EquityCard[]; total: number; sec: SecStatus }
-export interface EquitySheet { card: EquityCard; state: NumbersState; numbers: CompanyNumbers | null; check: CompanyCheck; cik: number | null; refreshing: boolean; sec: SecStatus }
+/** Wo der Kurs nach einigen Tagen liegen kann, als Veränderung gegenüber heute in Prozent. */
+export interface StockRange { days: number; p10: number; p25: number; p75: number; p90: number }
+/** So oft traf dieselbe Rechnung früher: `outer` im 80-%-Bereich, `inner` im 50-%-Bereich. */
+export interface StockRecord { days: number; outer: number; inner: number; periods: number }
+export interface StockForecast { ranges: StockRange[]; records: StockRecord[]; stocks: number; measuredOn: string; through: string }
+/** `offDays`: So weit lag dieselbe Schätzung an `checked` früheren Terminen höchstens daneben. `moves`: Kursbewegung in Prozent, jüngste zuerst. */
+export interface ResultDates { last: string; next: string | null; from: string | null; until: string | null; offDays: number; checked: number; moves: { day: string; percent: number }[]; usualMove: number | null }
+/** Käufe und Verkäufe der Unternehmensführung am Markt. `buys` ohne lange vorher geplante; `unpriced`: Preis fehlt in der Meldung; `skipped`: nicht gelesene Meldungen. */
+export interface InsiderSummary {
+  days: number; buyers: number; boughtUsd: number; sellers: number; soldUsd: number; plannedSoldUsd: number; unpriced: number; skipped: number;
+  buys: { day: string; role: string; usd: number | null }[];
+}
+export interface EquitySheet {
+  card: EquityCard; state: NumbersState; numbers: CompanyNumbers | null; check: CompanyCheck; cik: number | null; refreshing: boolean; sec: SecStatus;
+  forecast: StockForecast | null; eventsState: NumbersState; results: ResultDates | null; insider: InsiderSummary | null;
+}
 
 @Injectable({ providedIn: 'root' })
 export class EquitiesApi {
