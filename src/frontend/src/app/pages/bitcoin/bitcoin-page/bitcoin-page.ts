@@ -2,7 +2,6 @@ import { Component, DOCUMENT, DestroyRef, OnInit, computed, inject, signal } fro
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { BitcoinApi, BitcoinPrice, BitcoinView } from '../../../core/api/bitcoin-api';
-import { NextPage } from '../../../core/navigation/next-page/next-page';
 import { PageView, currentView } from '../../../core/navigation/current-view';
 import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
 import { poll } from '../../../core/live/poll';
@@ -24,6 +23,7 @@ import { KeyFigures } from '../key-figures/key-figures';
 import { LiquidationMap } from '../liquidation-map/liquidation-map';
 import { RainbowChart } from '../rainbow-chart/rainbow-chart';
 import { TrendCharts } from '../trend-charts/trend-charts';
+import { ValueIndicators } from '../../indicators/value-indicators/value-indicators';
 import { YearMultiplier } from '../year-multiplier/year-multiplier';
 
 /** So oft lädt die geöffnete Seite alle Schaubilder nach. */
@@ -39,15 +39,17 @@ const VIEWS: PageView[] = [
   { id: 'zyklus', label: 'Cycle', question: 'Wo steht Bitcoin in seinem Vierjahreszyklus, und wie liefen die früheren?' },
   { id: 'bewertung', label: 'Valuation', question: 'Ist Bitcoin gemessen an seiner Geschichte teuer oder günstig?' },
   { id: 'trend', label: 'Trend', question: 'Zeigt die Richtung nach oben oder unten, und dreht sie gerade?' },
+  { id: 'momentum', label: 'Momentum', question: 'Wie viel Schwung steckt gerade darin, und ist er übertrieben? RSI, MACD und Bollinger Bands.' },
   { id: 'stimmung', label: 'Sentiment & Fed', question: 'Wie gierig sind die Anleger, und was macht die US-Notenbank?' },
   { id: 'muster', label: 'Patterns & Structure', question: 'Welche Muster erkennt die App gerade in den Kerzen? Auch für andere Coins.' },
   { id: 'hebel', label: 'Liquidations', question: 'Bei welchen Kursen würden viele gehebelte Wetten zwangsweise geschlossen?' },
+  { id: 'bilanz', label: 'Track Record', question: 'Welche bekannten Signale halfen früher wirklich, und welche nicht?' },
 ];
 
-/** Bitcoin-Bereich: erst der gespeicherte Stand, dann frische Marktdaten. Der Kurs läuft im Sekundentakt, alles Übrige jede Minute. */
+/** Eigene Ansichten von Bitcoin innerhalb der Indikatoren: erst der gespeicherte Stand, dann frische Marktdaten. Der Kurs läuft im Sekundentakt, alles Übrige jede Minute. */
 @Component({
   selector: 'ks-bitcoin-page',
-  imports: [FredAccess, BalancedPrice, FedBalance, HikeRoi, MonthlyReturns, MovingAverages, ChartAnalysis, CycleComparison, CycleSpiral, FearGreed, FedRate, IndicatorOverview, KeyFigures, LiquidationMap, MatButtonModule, MatIconModule, NextPage, RainbowChart, TrendCharts, ViewTabs, YearMultiplier],
+  imports: [FredAccess, BalancedPrice, FedBalance, HikeRoi, MonthlyReturns, MovingAverages, ChartAnalysis, CycleComparison, CycleSpiral, FearGreed, FedRate, IndicatorOverview, KeyFigures, LiquidationMap, MatButtonModule, MatIconModule, RainbowChart, TrendCharts, ValueIndicators, ViewTabs, YearMultiplier],
   templateUrl: './bitcoin-page.html',
 })
 export class BitcoinPage implements OnInit {

@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Indikatoren für 19 Coins, 24 Aktienmärkte und 14 Rohstoffe:** Moving Averages, Golden Cross, RSI, MACD, Bollinger Bands, Mayer Multiple, Drawdown, Volatility, Relative Strength und Monthly Returns, je Klasse auf einer eigenen Seite. Der gewählte Wert gilt auch für Marktlage und Kursprognose. Neu: `GET /api/market/indicators/{Klasse}` und `/{id}`.
+- **Track Record:** Zu jedem Signal steht, ob es früher half, gemessen in zwei getrennten Zeiträumen. Viele bekannte Signale, etwa das Golden Cross, halfen nicht. Auf der Bitcoin-Seite kommen dazu die Ansichten „Momentum“ und „Track Record“.
 - **Krypto, Aktien und Rohstoffe getrennt:** „Markt“ öffnet ein Menü mit drei Spalten samt Lage, die zweite Leiste schaltet zwischen den Klassen um, und die Übersicht zeigt je Klasse eine Kachel. Der Coin-Check gehört jetzt zu Krypto. Alte Adressen leiten weiter.
 - **Marktlage für 24 Aktienmärkte und 14 Rohstoffe** in Euro, mit Landkarte, Verlauf im Vergleich zum ganzen Markt, Abstand vom Jahreshoch und laufenden Kursen, wo es sie gibt. Neu: `GET /api/market/live` und `GET /api/market/assets/{id}/history`.
 - **Behoben:** Ausschüttungen der Fonds sahen in der Marktlage wie Verluste aus; sie sind jetzt eingerechnet.

@@ -1,0 +1,11 @@
+<section class="panel" data-testid="active-signals">
+  <h2 [class]="tone()">{{ headline() }}</h2>
+  <p class="muted" i18n="@@sig.about">Bewährt heißt: Danach lief es in zwei getrennten Zeiträumen meist besser (oder bei Warnungen schlechter) als sonst. Eine Garantie ist das nicht.</p>
+  <ks-signal-verdicts [records]="some()" [kind]="kind()" />
+  @if (rest().length) {
+    <details class="rest" data-testid="signals-rest">
+      <summary><ng-container i18n="@@sig.rest">Schlägt auch an, half aber früher nicht oder ist kaum belegt</ng-container> ({{ rest().length }})</summary>
+      <ks-signal-verdicts [records]="rest()" [kind]="kind()" />
+    </details>
+  }
+</section>

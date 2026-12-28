@@ -9,7 +9,9 @@ describe('Suche', () => {
     expect(titles('kakao')).toEqual(['Marktlage Rohstoffe']);
     expect(titles('marktlage').slice(0, 3)).toEqual(['Marktlage Krypto', 'Marktlage Aktien', 'Marktlage Rohstoffe']);
     expect(titles('gold')[0]).toBe('Marktlage Rohstoffe');
-    expect(titles('DAX')).toEqual(['Marktlage Aktien']);
+    expect(titles('DAX')).toEqual(['Marktlage Aktien', 'Indikatoren Aktien']);
+    expect(titles('macd')[0]).toBe('RSI, MACD und Bollinger Bands');
+    expect(titles('indikatoren').slice(0, 3)).toEqual(['Indikatoren Krypto', 'Indikatoren Aktien', 'Indikatoren Rohstoffe']);
     expect(titles('haltefrist')[0]).toBe('Bestand heute');
     expect(titles('fear greed')).toEqual(['Sentiment & Fed']);
     expect(titles('cockpit')[0]).toBe('Vermögen');

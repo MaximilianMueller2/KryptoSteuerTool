@@ -11,6 +11,7 @@ import { EMPTY, Subscription, expand, switchMap, timer } from 'rxjs';
 import { ForecastApi, ForecastCoin, ForecastView, ModelId } from '../../../core/api/forecast-api';
 import { AiApi } from '../../../core/api/ai-api';
 import { LastSeen } from '../../../core/live/remembered';
+import { lastValue, rememberValue } from '../../../core/navigation/chosen-value';
 import { PageView, currentView } from '../../../core/navigation/current-view';
 import { NextPage } from '../../../core/navigation/next-page/next-page';
 import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
@@ -58,7 +59,7 @@ export class ForecastPage implements OnInit {
   private asked = false;
 
   protected readonly coins = signal<ForecastCoin[]>([{ symbol: 'BTC', name: 'Bitcoin' }]);
-  protected readonly symbol = signal(this.route.snapshot.queryParamMap.get('coin')?.toUpperCase() ?? 'BTC');
+  protected readonly symbol = signal((this.route.snapshot.queryParamMap.get('coin') ?? lastValue('crypto') ?? 'BTC').toUpperCase());
   protected readonly name = computed(() => this.coins().find((c) => c.symbol === this.symbol())?.name ?? this.symbol());
 
   protected readonly view = signal(this.known());
@@ -107,6 +108,7 @@ export class ForecastPage implements OnInit {
 
   protected pick(symbol: string): void {
     this.symbol.set(symbol);
+    rememberValue('crypto', symbol);
     this.view.set(this.known());
     this.load();
     void this.router.navigate([], { relativeTo: this.route, queryParams: { coin: symbol === 'BTC' ? null : symbol }, replaceUrl: true });

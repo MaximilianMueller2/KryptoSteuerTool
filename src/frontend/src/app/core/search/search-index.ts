@@ -15,6 +15,8 @@ const WORDS: Record<string, string> = {
   'market-overview': 'Marktlage Übersicht Stimmung Börse Vergleich',
   'crypto-now': 'Bitcoin BTC Wale ETF Zinsen Geldmenge Altcoin Season', 'crypto-indicators': 'Bitcoin Charts Kennzahlen', 'crypto-forecast': 'Vorhersage Kursziel Wahrscheinlichkeit', 'crypto-coins': 'Steckbrief Research Projekt',
   'stocks-now': 'MSCI World S&P 500 Nasdaq DAX ETF VIX Börsen Länder USA Kanada Europa Deutschland Frankreich Großbritannien Schweiz Niederlande Italien Spanien Schweden Japan China Indien Taiwan Südkorea Hongkong Australien Schwellenländer Brasilien Mexiko Südafrika',
+  'stocks-indicators': 'RSI MACD Bollinger Bands Moving Average 200 Golden Cross Mayer Multiple Drawdown Volatilität Monthly Returns MSCI World S&P 500 Nasdaq DAX',
+  'commodities-indicators': 'RSI MACD Bollinger Bands Moving Average 200 Golden Cross Mayer Multiple Drawdown Volatilität Gold Silber Öl',
   'commodities-now': 'Gold Silber Platin Palladium Öl Brent Erdgas Kupfer Aluminium Weizen Mais Sojabohnen Kaffee Kakao Zucker Edelmetalle Energie Landwirtschaft Dollar',
 };
 
@@ -36,8 +38,10 @@ export const ENTRIES: SearchEntry[] = [
   view('Geld und Zinsen', 'Wie viel Geld ist im Umlauf, und was kostet es?', 'account_balance', '/markt/krypto/lage', 'money', 'Fed Notenbank Geldmenge M2 Leitzins Inflation Liquidität'),
   view('Wirtschaft', 'Wo steht die Konjunktur?', 'factory', '/markt/krypto/lage', 'economy', 'Rezession Arbeitslosigkeit Schulden Zinskurve'),
   view('Cycle', 'Wo steht Bitcoin im Vierjahreszyklus?', 'cyclone', INDICATORS, 'zyklus', 'Zyklus Halving Spirale Monthly Returns'),
-  view('Valuation', 'Ist Bitcoin teuer oder günstig?', 'sell', INDICATORS, 'bewertung', 'Bewertung Rainbow Chart Balanced Price Regenbogen'),
+  { ...view('Valuation', 'Ist Bitcoin teuer oder günstig?', 'sell', INDICATORS, 'bewertung', 'Bewertung Rainbow Chart Balanced Price Regenbogen'), query: { ansicht: 'bewertung', coin: 'BTC' } },
   view('Trend und Moving Averages', 'Zeigt die Richtung nach oben oder unten?', 'trending_up', INDICATORS, 'trend', 'Durchschnitt 200 Week MA Golden Cross Death Cross'),
+  view('RSI, MACD und Bollinger Bands', 'Wie viel Schwung steckt im Kurs, und ist er übertrieben?', 'speed', INDICATORS, 'momentum', 'Momentum überkauft überverkauft Relative Strength Index'),
+  view('Track Record der Signale', 'Welche bekannten Signale halfen früher wirklich?', 'fact_check', INDICATORS, 'bilanz', 'Zeugnis Trefferquote Rückrechnung Golden Cross RSI Mayer Multiple'),
   view('Sentiment & Fed', 'Wie gierig sind die Anleger?', 'mood', INDICATORS, 'stimmung', 'Fear & Greed Index Angst Gier Leitzins Bilanz'),
   view('Chartanalyse', 'Welche Muster stecken in den Kerzen?', 'candlestick_chart', INDICATORS, 'muster', 'Patterns Structure Kerzen Unterstützung Widerstand Elliott'),
   view('Liquidations', 'Wo würden gehebelte Wetten geschlossen?', 'local_fire_department', INDICATORS, 'hebel', 'Hebel Leverage Futures Liquidation Heatmap'),

@@ -1,0 +1,10 @@
+@for (r of rows(); track r.id) {
+  <details [attr.data-testid]="'verdict-' + r.id">
+    <summary>
+      <span class="name">{{ r.name }}&ngsp;<span class="muted small">{{ r.type }}</span>@if (r.on) { &ngsp;<span class="on" i18n="@@sig.on">gerade der Fall</span> }</span>
+      <span class="verdict" [class]="r.verdict.tone"><mat-icon aria-hidden="true">{{ r.verdict.icon }}</mat-icon>{{ r.verdict.label }}<mat-icon class="open" aria-hidden="true">expand_more</mat-icon></span>
+    </summary>
+    <p class="muted">{{ r.name }} {{ r.usual }}.</p>
+    <ul>@for (p of r.proof; track p) { <li>{{ p }}</li> }</ul>
+  </details>
+}
