@@ -174,4 +174,23 @@ describe('TimeChart', () => {
     expect([...host.querySelectorAll('.name')].map((n) => n.textContent)).toEqual(['Tief']);
     expect([...host.querySelectorAll('.tick')].map((n) => n.textContent)).toContain('20,00 $');
   });
+
+  it('zeigt nach dem Wechsel auf eine Reihe mit anderem Beginn denselben Zeitraum', async () => {
+    @Component({ imports: [TimeChart], template: `<ks-time-chart label="Test" [lines]="lines" [start]="start()" />` })
+    class Other {
+      readonly lines: ChartLine[] = [{ name: 'Kurs', color: 'red', values }];
+      readonly start = signal('2024-01-01');
+    }
+    const f = setup(Other).create();
+    await f.whenStable();
+    const chart = f.debugElement.children[0].componentInstance as TimeChart;
+    chart.choice.set({ span: { from: 100, to: 200 } });
+    await f.whenStable();
+    f.componentInstance.start.set('2024-01-31');
+    await f.whenStable();
+    expect(chart.choice()).toEqual({ span: { from: 70, to: 170 } });
+    f.componentInstance.start.set('2030-01-01');
+    await f.whenStable();
+    expect(chart.choice()).toBeNull();
+  });
 });

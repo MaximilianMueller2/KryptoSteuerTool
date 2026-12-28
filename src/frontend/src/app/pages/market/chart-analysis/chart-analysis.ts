@@ -130,6 +130,9 @@ export class ChartAnalysis implements OnInit {
     this.failed.set(false);
     this.gap.set(null);
     this.none.set(false);
+    // Gleich, nicht erst mit der Antwort: Bis dahin kann im gemerkten Stand schon etwas Neues gewählt sein.
+    this.selected.set(null);
+    this.picked.set(null);
     const known = this.seen.get(this.key());
     // Bis zur Antwort bleibt der alte Chart stehen, aber nie der eines anderen Werts.
     if (known) this.view.set(known as ChartView);
@@ -145,8 +148,6 @@ export class ChartAnalysis implements OnInit {
           this.gap.set(gapReading(chart, this.kind(), this.timeframe()));
           return;
         }
-        this.selected.set(null);
-        this.picked.set(null);
         this.show(v);
       },
       error: () => {

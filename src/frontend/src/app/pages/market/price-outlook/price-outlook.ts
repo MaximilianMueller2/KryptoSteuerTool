@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, linkedSignal } from '@angular/core';
 import { ForecastView, OutlookModel } from '../../../core/api/forecast-api';
 import { daysBetween, formatUsdShort } from '../../../core/charts/scales';
 import { ChartMark, Choice, TimeChart } from '../../../core/charts/time-chart/time-chart';
@@ -23,7 +23,9 @@ export class PriceOutlook {
   protected readonly keys = [{ name: '50 % der Verläufe', color: INNER }, { name: '80 % der Verläufe', color: OUTER }];
   protected readonly today = computed(() => this.view().closes.length - 1);
   protected readonly last = computed(() => this.today() + this.model().bands.p50.length - 1);
-  protected readonly choice = computed<Choice>(() => ({ span: { from: 0, to: this.last() } }));
+  /** Selbst gewählter Ausschnitt; neue Kurse setzen ihn nicht zurück, ein anderer Coin schon. */
+  protected readonly own = linkedSignal<string, Choice | null>({ source: computed(() => this.view().coin.symbol), computation: () => null });
+  protected readonly choice = computed<Choice>(() => this.own() ?? { span: { from: 0, to: this.last() } });
   protected readonly lines = computed(() => [{ name: this.view().coin.name, color: 'var(--ks-price)', values: this.view().closes }]);
   protected readonly events = computed(() => {
     const halvings = this.view().halvings.map((day) => ({ index: this.at(day), label: 'Halving' })).filter((e) => e.index > 0 && e.index < this.last());

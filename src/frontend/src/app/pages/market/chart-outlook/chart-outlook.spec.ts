@@ -67,4 +67,23 @@ describe('ChartOutlook', () => {
     expect(text(fixture, 'chart-gap')).toContain('nur Schlusskurse');
     expect(el(fixture, 'turn-row')).toBeNull();
   });
+
+  it('verwirft die Antwort zu einem Coin, der inzwischen nicht mehr gewählt ist', () => {
+    vi.useFakeTimers();
+    try {
+      const { http, fixture } = open();
+      http.expectOne('/api/charts/BTC').flush([summaryOf({ patterns: [patternOf()] })]);
+      fixture.detectChanges();
+      vi.advanceTimersByTime(60_000);
+      const late = http.expectOne('/api/charts/BTC');
+      fixture.componentRef.setInput('symbol', 'SOL');
+      fixture.detectChanges();
+      http.expectOne('/api/charts/SOL').flush([summaryOf()]);
+      late.flush([summaryOf({ patterns: [patternOf()] })]);
+      fixture.detectChanges();
+      expect(el(fixture, 'open-pattern')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

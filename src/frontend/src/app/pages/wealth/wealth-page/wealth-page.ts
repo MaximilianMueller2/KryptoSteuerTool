@@ -43,6 +43,8 @@ export class WealthPage {
 
   private readonly stored = remembered<WealthView>('wealth');
   private historyRequest?: Subscription;
+  private viewRequest?: Subscription;
+  private holdingsRequest?: Subscription;
   private readonly live = signal<LivePrices | null>(null);
   protected readonly view = computed(() => (this.stored() ? withLive(this.stored()!, this.live()) : null));
   /** Bestand laut Buchungen mit Haltefristen; die Mengen darüber kommen dagegen von der Börse, wo es geht. */
@@ -53,6 +55,10 @@ export class WealthPage {
   protected readonly loading = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** Störungen beim Nachladen; anders als Fehler beim Speichern verschwinden sie, sobald es wieder klappt. */
+  private readonly viewError = signal<string | null>(null);
+  private readonly holdingsError = signal<string | null>(null);
+  protected readonly problem = computed(() => this.error() ?? this.viewError() ?? this.holdingsError());
   protected readonly editing = signal<Editing | null>(null);
   protected readonly empty = computed(() => this.view()?.groups.length === 0);
 
@@ -76,6 +82,8 @@ export class WealthPage {
     inject(DestroyRef).onDestroy(() => {
       clearInterval(timer);
       this.historyRequest?.unsubscribe();
+      this.viewRequest?.unsubscribe();
+      this.holdingsRequest?.unsubscribe();
     });
     // Der automatische Abruf ist fertig: neue Buchungen berücksichtigen.
     let seen = this.connections.finished();
@@ -101,7 +109,14 @@ export class WealthPage {
   private reload(): void {
     this.load();
     this.loadHistory();
-    this.ksApi.holdings().subscribe({ next: (h) => this.holdings.set(h), error: (e: unknown) => this.error.set(errorMessage(e)) });
+    this.holdingsRequest?.unsubscribe();
+    this.holdingsRequest = this.ksApi.holdings().subscribe({
+      next: (h) => {
+        this.holdings.set(h);
+        this.holdingsError.set(null);
+      },
+      error: (e: unknown) => this.holdingsError.set(errorMessage(e)),
+    });
   }
 
   /** Getrennt vom Rest, weil frühere Kurse beim ersten Mal eine Weile brauchen. */
@@ -114,16 +129,18 @@ export class WealthPage {
     });
   }
 
+  /** Eine laufende Anfrage könnte noch den Stand vor einer Änderung bringen, deshalb ersetzt die neue sie. */
   protected load(): void {
-    if (this.loading()) return;
+    this.viewRequest?.unsubscribe();
     this.loading.set(true);
-    this.api.view().subscribe({
+    this.viewRequest = this.api.view().subscribe({
       next: (v) => {
+        this.viewError.set(null);
         this.takeView(v);
         this.loading.set(false);
       },
       error: (e: unknown) => {
-        this.error.set(errorMessage(e));
+        this.viewError.set(errorMessage(e));
         this.loading.set(false);
       },
     });

@@ -40,6 +40,8 @@ export class AccountsPage {
   private readonly balances = computed(() => (this.stored() ? withLive(this.stored()!, this.live()) : null));
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** Störung beim Nachladen; sie verschwindet, sobald es wieder klappt. */
+  protected readonly loadError = signal<string | null>(null);
   /** Anbieter aus der Adresse (`?anbieter=`), z. B. vom Finder; das Formular ist dann schon ausgefüllt. */
   protected preset = inject(ActivatedRoute).snapshot.queryParamMap.get('anbieter');
   private readonly router = inject(Router);
@@ -84,8 +86,13 @@ export class AccountsPage {
   }
 
   private load(): void {
-    const error = (e: unknown) => this.error.set(errorMessage(e));
-    this.api.listAccounts().subscribe({ next: (a) => this.known.set(a), error });
+    this.api.listAccounts().subscribe({
+      next: (a) => {
+        this.known.set(a);
+        this.loadError.set(null);
+      },
+      error: (e: unknown) => this.loadError.set(errorMessage(e)),
+    });
     this.loadBalances();
   }
 

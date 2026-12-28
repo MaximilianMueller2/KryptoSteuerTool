@@ -259,4 +259,19 @@ describe('ReturnPage', () => {
     el(fixture, 'area-CryptoSpot')!.click();
     http.expectNone({ method: 'PUT', url: '/api/tax-returns/r1' });
   });
+
+  it('behält begonnene Lohnbeträge, wenn die Steuererklärung nebenher speichert', async () => {
+    const { http, fixture } = await open(view({ wages: wages({ documents: [slip()] }) }));
+    el(fixture, 'edit-d1')!.click();
+    await fixture.whenStable();
+    const gross = () => el(fixture, 'wage-0-grossWage') as HTMLInputElement;
+    gross().value = '3.210';
+    gross().dispatchEvent(new Event('change'));
+    type(fixture, 'wageTax', '500');
+    await fixture.whenStable();
+    http.expectOne({ method: 'PUT', url: '/api/tax-returns/r1' }).flush(view({ inputs: { wageTax: 500 }, wages: wages({ documents: [slip()] }) }));
+    await fixture.whenStable();
+    expect(gross().value).toContain('3.210');
+    expect((el(fixture, 'wage-save') as HTMLButtonElement).disabled).toBe(false);
+  });
 });

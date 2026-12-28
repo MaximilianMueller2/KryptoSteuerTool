@@ -1,9 +1,10 @@
+import { WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { BehaviorSubject } from 'rxjs';
-import { AssetHistory, WorldId } from '../../../core/api/market-api';
+import { AssetHistory, MarketView, WorldId } from '../../../core/api/market-api';
 import { el, text } from '../../../testing';
 import { driverOf, marketView, signalOf, storyOf, worldsOf } from '../testing';
 import { ASSETS_MS, AssetPage } from './asset-page';
@@ -146,5 +147,23 @@ describe('Marktlage Aktien und Rohstoffe', () => {
     expect(el(fixture, 'world-missing')).not.toBeNull();
     expect(page.querySelector('ks-asset-map')).toBeNull();
     expect(el(fixture, 'asset-detail')).toBeNull();
+  });
+
+  it('behält Zeitraum und Schaubild, wenn ein neuer Schlusskurs eintrifft', () => {
+    const { http, fixture } = open('stocks', {}, 'genau');
+    http.expectOne('/api/market/assets/world/story').flush(storyOf());
+    http.expectOne('/api/market/assets/world/history').flush(history('world', 'Aktien weltweit'));
+    fixture.detectChanges();
+    el(fixture, 'split-month')!.click();
+    const feed = (fixture.componentInstance as unknown as { feed: { view: WritableSignal<MarketView> } }).feed;
+    const next = structuredClone(feed.view());
+    next.worlds.forEach((w) => [...(w.index ? [w.index] : []), ...w.assets].forEach((a) => (a.day = '2027-01-04')));
+    feed.view.set(next);
+    fixture.detectChanges();
+    expect(text(fixture, 'part-total')).toContain('+6,8 %');
+    expect((fixture.nativeElement as HTMLElement).querySelector('ks-asset-detail ks-time-chart')).not.toBeNull();
+    http.expectOne('/api/market/assets/world/story').flush(storyOf());
+    fixture.detectChanges();
+    expect(text(fixture, 'part-total')).toContain('+6,8 %');
   });
 });
