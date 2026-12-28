@@ -18,6 +18,23 @@
     }
   </ul>
 }
+@if (factors().length || unknown()) {
+  <h3 i18n="@@ai.factors">Was die App nicht messen kann</h3>
+  <ul class="drivers" data-testid="ai-factors">
+    @for (f of factors(); track f.topic) {
+      <li><mat-icon [class]="f.effect" aria-hidden="true">{{ f.icon }}</mat-icon><div><strong>{{ f.name }}</strong>&ngsp;<span class="small {{ f.effect }}">{{ f.word }}</span>&ngsp;<span class="muted small">{{ f.lasts }}</span><p>{{ f.text }}@if (f.url) {&ngsp;<a [href]="f.url" target="_blank" rel="noopener noreferrer">{{ host(f.url) }}</a>}</p></div></li>
+    }
+  </ul>
+  @if (unknown(); as u) { <p class="muted small" data-testid="ai-unknown"><ng-container i18n="@@ai.unknown">Nichts Belegtes gefunden zu:</ng-container> {{ u }}</p> }
+}
+@if (coins().length) {
+  <h3 i18n="@@ai.coins">Ereignisse bei anderen Coins</h3>
+  <ul class="drivers" data-testid="ai-coins">
+    @for (c of coins(); track $index) {
+      <li><mat-icon [class]="c.effect" aria-hidden="true">{{ c.icon }}</mat-icon><div><strong>{{ c.symbol }}</strong>&ngsp;<span class="small {{ c.effect }}">{{ c.word }}</span><p>{{ c.text }}&ngsp;<a [href]="c.url" target="_blank" rel="noopener noreferrer">{{ host(c.url) }}</a></p></div></li>
+    }
+  </ul>
+}
 @if (signals().length) {
   <h3 i18n="@@ai.signals">Zonen und Muster im Chart</h3>
   <ul class="drivers" data-testid="ai-signals">

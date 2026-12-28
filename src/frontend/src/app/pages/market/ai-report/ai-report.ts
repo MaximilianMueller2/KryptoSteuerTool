@@ -5,7 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { AiAnalysis } from '../../../core/api/ai-api';
 import { formatNumber, formatUsd } from '../../../core/charts/scales';
 import { AiRanges } from '../ai-ranges/ai-ranges';
-import { DIRECTIONS, VERDICTS, outcomeText } from '../ai-readings';
+import { DIRECTIONS, TOPICS, VERDICTS, outcomeText } from '../ai-readings';
 import { zoneName } from '../forecast-readings';
 import { TONES } from '../market-readings';
 
@@ -24,6 +24,11 @@ export class AiReport {
     ...s, ...DIRECTIONS[s.direction], base: formatNumber(this.analysis().base[s.direction] * 100), happened: this.analysis().outcome?.direction === s.direction,
   })));
   protected readonly drivers = computed(() => this.analysis().report.drivers.map((d) => ({ ...d, ...TONES[d.effect] })));
+  /** Was wirkt, steht vor dem Neutralen; ohne Beleg bleibt nur der Name. */
+  protected readonly factors = computed(() => (this.analysis().report.factors ?? []).flatMap((f) => (f.effect === 'unknown' ? [] : [{ ...f, ...TONES[f.effect], effect: f.effect, name: TOPICS[f.topic], lasts: f.term === 'long' ? 'wirkt über Monate' : 'wirkt einige Wochen' }]))
+    .sort((a, b) => Number(a.effect === 'neutral') - Number(b.effect === 'neutral')));
+  protected readonly unknown = computed(() => (this.analysis().report.factors ?? []).filter((f) => f.effect === 'unknown').map((f) => TOPICS[f.topic]).join(', '));
+  protected readonly coins = computed(() => (this.analysis().report.coins ?? []).map((c) => ({ ...c, ...TONES[c.effect] })));
   protected readonly signals = computed(() => (this.analysis().report.signals ?? []).map((s) => ({ ...s, title: s.name, ...VERDICTS[s.verdict] })));
   protected readonly zones = computed(() => (this.analysis().report.zones ?? []).map((z) => ({ name: zoneName(z.low, z.high), reason: z.reason })));
   protected readonly outcome = computed(() => outcomeText(this.analysis()));

@@ -25,7 +25,7 @@ public sealed class DriverModel
     public static readonly IReadOnlyList<int> Knots = [30, 90, 180, 365, 730];
 
     private const int LookBack = 4 * 365, MinVolatility = 365, Every = 3, MinCases = 150;
-    private const double Ridge = 1, Limit = 3;
+    private const double Ridge = 0.5, Limit = 3;
 
     private readonly double[][] _x;
     private readonly int[] _owner;

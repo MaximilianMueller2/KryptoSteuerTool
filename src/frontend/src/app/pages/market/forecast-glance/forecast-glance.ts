@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { ForecastView, OutlookModel } from '../../../core/api/forecast-api';
 import { formatNumber } from '../../../core/charts/scales';
 import { Segments } from '../../../core/charts/segments/segments';
-import { chance, longChance, move, roughUsd } from '../forecast-readings';
+import { GRADES, chance, longChance, move, roughUsd, typicalReading } from '../forecast-readings';
 
 const GOOD = 'var(--ks-high)';
 const BAD = 'var(--ks-low)';
@@ -24,6 +24,7 @@ export class ForecastGlance {
 
   protected readonly tiles = computed<Tile[]>(() => {
     const { outlook, signals, buy, coin, grind } = this.view();
+    const grade = outlook.accuracy && GRADES[outlook.accuracy.grade];
     const year = this.model().horizons.find((h) => h.days === 365);
     const count = (kind: string) => (signals?.signals ?? []).filter((s) => s.kind === kind);
     const tiles: (Tile | null | undefined | false)[] = [
@@ -42,6 +43,7 @@ export class ForecastGlance {
         : buy.zone >= 0
           ? { view: 'kaufen', title: 'Kaufzone', value: `Zone ${buy.zone + 1} von ${buy.zones.length}`, about: 'Der Kurs ist gerade selten günstig' }
           : { view: 'kaufen', title: 'Nächste Kaufzone', value: `ab ${roughUsd(buy.zones[0].to)}`, about: `${move(buy.zones[0].to, outlook.price)} bis dahin` }),
+      !!grade && { id: 'accuracy', view: 'spannen', title: 'Genauigkeit', value: grade.name, rows: [{ name: '', on: grade.of, all: 4, color: 'var(--ks-c1)' }], about: outlook.accuracy!.grade === 'Rough' ? `${outlook.accuracy!.years < 2.5 ? `Erst ${formatNumber(outlook.accuracy!.years, 1)} Jahre prüfbar` : 'Früher oft außerhalb der Spannen'}, nur eine grobe Richtung` : typicalReading(outlook.models[0].horizons) },
     ];
     return tiles.filter((t) => !!t);
   });

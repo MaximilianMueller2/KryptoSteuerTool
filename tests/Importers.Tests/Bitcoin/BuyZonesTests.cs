@@ -89,4 +89,12 @@ public class BuyZonesTests
         var view = BuyZones.Calculate([.. Waves().Select(c => c / 1e8)], Start, [])!;
         view.Zones.Select(z => z.To).Should().OnlyHaveUniqueItems().And.OnlyContain(p => p > 0);
     }
+
+    [Fact]
+    public void Bitcoin_wartet_auf_den_Realized_Price()
+    {
+        var closes = Waves();
+        BuyZones.ForBitcoin(closes, Start, []).Should().BeNull("ein anderer Maßstab ergäbe andere Zonen");
+        BuyZones.ForBitcoin(closes, Start, Mvrv(closes, i => 80 * Math.Exp(i * 0.0008), closes.Length))!.Mark.Should().Be("realized");
+    }
 }

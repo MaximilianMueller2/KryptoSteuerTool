@@ -47,6 +47,8 @@
       <ng-container [ngTemplateOutlet]="choice" />
       @if (model()!.drivers.length) { <ks-price-drivers [model]="model()!" [details]="v.coin.symbol === 'BTC'" /> }
       @if (v.coin.symbol === 'BTC') { <ks-ai-forecast [blend]="v.ai ?? null" [renewing]="renewing()" (changed)="reload()" /> }
+      @else { <ks-coin-notes [symbol]="v.coin.symbol" [name]="v.coin.name" /> }
+      <ks-forecast-factors />
     }
   }
   <ks-next-page link="/coins" label="Coin-Check" i18n-label="@@next.coinsLabel" about="Was ein Coin kann, wer dahintersteckt und woran er scheitern könnte" i18n-about="@@next.coinsAbout" />

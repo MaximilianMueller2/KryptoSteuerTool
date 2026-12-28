@@ -23,8 +23,29 @@ public static class AiPrompt
     private const int MaxZones = 3;
     private const double ZoneWidth = 1.35, ZoneLowest = 0.4, ZoneHighest = 1.02;
     private static readonly string[] Verdicts = ["supports", "open", "doubts"];
+    private static readonly string[] Effects = ["good", "neutral", "bad", "unknown"];
 
-    public const string Instructions = """
+    /// <summary>Was den Kurs bewegt, die App aber nicht messen kann: Es fehlt eine freie Reihe mit langer Vergangenheit, oder es sind Ereignisse. Die KI muss jedes Thema beantworten.</summary>
+    public static readonly IReadOnlyList<(string Id, string About)> Topics =
+    [
+        ("policy", "welche Zinsschritte von Fed und EZB der Markt für die nächsten Sitzungen erwartet und was zuletzt entschieden wurde"),
+        ("data", "ob die jüngsten Konjunkturdaten (CPI, PCE, Arbeitsmarkt, BIP) über oder unter den Erwartungen lagen und wann die nächsten kommen"),
+        ("liquidity", "weltweite Geldmenge und Geldpolitik außerhalb der USA (EZB, Japan, China), Kapitalflüsse in und aus Risikoanlagen"),
+        ("budget", "US-Haushalt, Staatsverschuldung, Shutdown, Schuldenobergrenze und politische Entscheidungen mit Wirkung auf die Märkte"),
+        ("etf", "Zu- und Abflüsse aller börsengehandelten Bitcoin-Fonds in den letzten Wochen"),
+        ("derivatives", "Positionierung am Terminmarkt: Open Interest, Funding Rates, Put/Call Ratio und große Optionstermine, COT Report, Long- zu Short-Positionen"),
+        ("regulation", "Gesetze, Aufsicht und Gerichtsverfahren zu Kryptowerten in den USA, der EU und Asien"),
+        ("geopolitics", "Kriege, Sanktionen, Zölle und andere geopolitische Risiken"),
+        ("companies", "Käufe und Verkäufe von Unternehmen und Staaten, Zahlen großer Technologiewerte"),
+        ("technology", "Neuerungen, Fehler und Sicherheitsfragen bei Bitcoin selbst, Lage der Miner"),
+        ("systemic", "Schieflagen bei Börsen, Stablecoins, Banken oder Fonds, übermäßiger Hebel, knappe Liquidität"),
+        ("sentiment", "Stimmung der Anleger über Fear & Greed hinaus: Google Trends, Umfragen, Erwartungen großer Häuser"),
+    ];
+
+    public static readonly string Instructions = Assignment.Replace("{topics}", string.Join('\n', Topics.Select(t => $"          {t.Id}: {t.About}")), StringComparison.Ordinal)
+        .Replace("{coins}", string.Join(", ", ForecastService.Coins.Where(c => c.Symbol != "BTC").Select(c => c.Symbol)), StringComparison.Ordinal);
+
+    private const string Assignment = """
         Du prüfst und verbesserst die Bitcoin-Prognose einer App für eine Privatperson ohne Börsenwissen. Du bekommst die Rechnung der App, ihre Marktdaten und manchmal Beiträge von X, und du kannst im Web suchen.
         Die App kennt nur Zahlen aus der Vergangenheit. Deine Aufgabe ist, was sie nicht wissen kann: aktuelle Ereignisse, Termine, Zusammenhänge und Fehler in ihrer Rechnung.
 
@@ -57,6 +78,13 @@ public static class AiPrompt
           verdict: supports (anderes stützt das Signal), open (unklar) oder doubts (anderes spricht dagegen).
         - scenarios: genau drei, je eines mit direction up (Kurs in 90 Tagen mehr als 10 % höher), sideways (dazwischen) und down (mehr als 10 % tiefer). probability in ganzen Prozent, zusammen 100, passend zu ranges.
           reason: warum. trigger: woran man früh erkennt, dass dieses Szenario eintritt.
+        - factors: genau ein Eintrag je Thema dieser Liste, topic ist die Kennung davor. Die App kann diese Themen nicht messen, deshalb musst du sie nachsehen; fasse verwandte Themen in einer Suche zusammen.
+        {topics}
+          effect ist die Wirkung auf den Bitcoin-Kurs. Findest du nichts Belegtes, dann effect unknown und in text nur, dass nichts zu finden war; rate nicht. term: short, wenn es nur Wochen wirkt, long bei Monaten.
+          text: ein bis zwei Sätze mit Zahl und Datum, soweit belegt. url: genaue Adresse des wichtigsten Suchtreffers, sonst leer. Was hier gewichtig ist, muss auch in reason der betroffenen Spannen stehen.
+        - coins: null bis acht belegte Ereignisse der nächsten oder letzten Wochen, die nur einen dieser Coins betreffen: {coins}.
+          Zum Beispiel große Freigaben gesperrter Coins (Token Unlocks), geänderte Ausgabe neuer Coins, starke Veränderungen bei Nutzern, Gebühren oder angelegtem Kapital (TVL), wichtige Upgrades, Ausfälle,
+          Klagen, eigene Fonds oder verlorene Marktanteile an Konkurrenten. symbol wie in der Liste, effect für diesen Coin, url wie oben. Ohne Beleg weglassen.
         - drivers: die fünf bis acht wichtigsten Einflüsse; effect ist die Wirkung auf den Bitcoin-Kurs.
         - chart: was Trend, Zonen, Muster, Elliott-Wellen, Zyklus und Liquidationsbereiche zusammen hergeben und wie belastbar das ist.
         - risks: zwei bis fünf Dinge, die diese Einschätzung umwerfen könnten.
@@ -76,6 +104,8 @@ public static class AiPrompt
         signals = List(Object(new { name = Text, timeframe = Text, verdict = OneOf(Verdicts), reason = Text })),
         scenarios = List(Object(new { direction = OneOf(Directions), probability = new { type = "integer" }, reason = Text, trigger = Text })),
         drivers = List(Object(new { topic = Text, effect = OneOf("good", "neutral", "bad"), text = Text })),
+        factors = List(Object(new { topic = OneOf([.. Topics.Select(t => t.Id)]), effect = OneOf(Effects), term = OneOf("short", "long"), text = Text, url = Text })),
+        coins = List(Object(new { symbol = Text, effect = OneOf("good", "neutral", "bad"), text = Text, url = Text })),
         chart = Text,
         risks = List(Text),
         events = List(Object(new { when = Text, what = Text })),
@@ -243,11 +273,15 @@ public static class AiPrompt
 
         var until = AiBlend.Date(report.ValidUntil);
         var urls = reply.Sources.Select(s => s.Url).Concat(known).ToHashSet();
+        string? Known(string? url) => url is not null && urls.Contains(url) && IsWeb(url) ? url : null;
         return report with
         {
             ValidUntil = until is null ? null : report.ValidUntil, ValidReason = until is null || string.IsNullOrWhiteSpace(report.ValidReason) ? null : report.ValidReason,
             Scenarios = [.. Directions.Select(d => report.Scenarios.Single(s => s.Direction == d)).Select(s => s with { Probability = (int)Math.Round(s.Probability * 100d / sum) })],
-            News = [.. report.News.Select(n => n with { Url = n.Url is { } url && urls.Contains(url) && IsWeb(url) ? n.Url : null })],
+            News = [.. report.News.Select(n => n with { Url = Known(n.Url) })],
+            Factors = report.Factors is null ? null : [.. Topics.Select(t => report.Factors.FirstOrDefault(f => f.Topic == t.Id)).OfType<AiFactor>().Where(f => Effects.Contains(f.Effect)).Select(f => f with { Url = Known(f.Url) })],
+            // Ohne geprüfte Quelle lässt sich ein Ereignis eines kleinen Coins nicht einordnen.
+            Coins = report.Coins is null ? null : [.. report.Coins.Select(c => c with { Url = Known(c.Url) }).Where(c => c.Url is not null && ForecastService.Coins.Any(k => k.Symbol == c.Symbol))],
             Ranges = [.. app.Select(a => report.Ranges.Where(r => r.Days == a.Days).ToList() is [var r] && Plausible(r, a) ? r : null).OfType<AiRange>()],
             Signals = [.. report.Signals.Where(s => Verdicts.Contains(s.Verdict))],
             Zones = [.. (report.Zones ?? []).Where(z => Sensible(z, app[0].Middle)).OrderByDescending(z => z.High).Take(MaxZones)],

@@ -7,4 +7,5 @@ ks-wave-count { display: block; margin-top: 20px; }
 .head > div { flex: 1 1 400px; }
 .to-coin { margin: -8px 0 8px -12px; }
 .coin { width: min(280px, 100%); }
-.ai { flex: 1 1 100%; }
+.ai { display: block; margin: 16px 0; }
+.model .ai { flex: 1 1 100%; margin: 0; }

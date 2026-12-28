@@ -24,12 +24,23 @@ public sealed record AiSignal(string Name, string Timeframe, string Verdict, str
 /// <summary>Kursbereich, in dem nach Ansicht der KI mehrere Stützen zusammenfallen, in USD.</summary>
 public sealed record AiZone(double Low, double High, string Reason);
 
+/// <summary>Befund zu einem Thema, das die App nicht messen kann (<see cref="AiPrompt.Topics"/>).</summary>
+/// <param name="Effect">good, neutral, bad oder unknown (nichts Belegtes gefunden).</param>
+/// <param name="Term">So lange wirkt es: short (Wochen) oder long (Monate).</param>
+/// <param name="Url">Nur geprüfte Adressen, siehe <see cref="AiNews"/>.</param>
+public sealed record AiFactor(string Topic, string Effect, string Term, string Text, string? Url);
+
+/// <summary>Ereignis, das nur einen der anderen Coins der Prognose betrifft, etwa eine große Freigabe gesperrter Coins.</summary>
+public sealed record AiCoinNote(string Symbol, string Effect, string Text, string? Url);
+
+/// <param name="Factors">Befunde zu allem, was die App nicht messen kann; <paramref name="Coins"/> nennt Ereignisse einzelner anderer Coins. Beides fehlt bei Analysen vor dem 27.12.2026.</param>
 /// <param name="Zones">Kursbereiche für gestaffelte Käufe; bei älteren Analysen <c>null</c>.</param>
 /// <param name="ValidUntil">Tag des nächsten Termins, der die Einschätzung überholt (JJJJ-MM-TT); <paramref name="ValidReason"/> nennt ihn. Fehlt bei älteren Analysen.</param>
 /// <param name="Ranges">Von der KI korrigierte Spannen; unplausible fehlen. Bei Analysen vor Dezember 2026 <c>null</c>, ebenso die beiden folgenden.</param>
 public sealed record AiReport(
     string Summary, IReadOnlyList<AiScenario> Scenarios, IReadOnlyList<AiDriver> Drivers, string Chart, IReadOnlyList<string> Risks, IReadOnlyList<AiEvent> Events, IReadOnlyList<AiNews> News,
-    IReadOnlyList<AiRange>? Ranges = null, IReadOnlyList<AiCorrection>? Corrections = null, IReadOnlyList<AiSignal>? Signals = null, IReadOnlyList<AiZone>? Zones = null, string? ValidUntil = null, string? ValidReason = null);
+    IReadOnlyList<AiRange>? Ranges = null, IReadOnlyList<AiCorrection>? Corrections = null, IReadOnlyList<AiSignal>? Signals = null, IReadOnlyList<AiZone>? Zones = null, string? ValidUntil = null, string? ValidReason = null,
+    IReadOnlyList<AiFactor>? Factors = null, IReadOnlyList<AiCoinNote>? Coins = null);
 
 /// <summary>Verbrauch in Token, samt Zwischenspeicher und Denken, und Zahl der Websuchen.</summary>
 public sealed record AiUsage(long Input, long Output, long Searches);

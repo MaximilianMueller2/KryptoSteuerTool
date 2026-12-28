@@ -13,8 +13,8 @@ Jede Ansicht zeigt zuerst Bilder und Zahlen. Erklärungen, Grenzen und Bilanzen 
 
 **Überblick**
 
-- **Kacheln** (`forecast-glance`): Chance auf einen höheren Kurs in einem Jahr, Hoch oder Tief dieses Zyklus, Signale, nächste Kaufzone; bei anderen Coins, wie stark sie Bitcoin folgen und ob eine zermürbende Phase läuft oder droht. Jede führt zu ihrer Ansicht.
-- **Wohin könnte es laufen?** (`wave-scenarios`): Primär- und Sekundärszenario als Pfeile mit Kursbereich, Zeitraum und Chance, für Wochen, Monate und Jahre.
+- **Kacheln** (`forecast-glance`): Chance auf einen höheren Kurs in einem Jahr, Hoch oder Tief dieses Zyklus, Signale, nächste Kaufzone; bei anderen Coins, wie stark sie Bitcoin folgen und ob eine zermürbende Phase läuft oder droht; zuletzt, wie genau die Prognose für diesen Coin früher war. Jede führt zu ihrer Ansicht.
+- **Wohin könnte es laufen?** (`wave-scenarios`): Primär- und Sekundärszenario als Pfeile mit Kursbereich, Zeitraum und Chance, für Wochen, Monate und Jahre. Die Pfeile schwingen wie ein echter Kurs und drehen an früheren Wendekursen; die Fläche dahinter zeigt, wo 8 von 10 dieser Verläufe liegen.
 
 **Zyklus**
 
@@ -24,10 +24,10 @@ Jede Ansicht zeigt zuerst Bilder und Zahlen. Erklärungen, Grenzen und Bilanzen 
 
 **Kursspannen**
 
-- **Wo könnte der Kurs stehen?** Balken für 1, 2, 3, 6 und 9 Monate und 1 Jahr, auf Wunsch bis 4 Jahre, dazu die Chance auf einen höheren Kurs. „Alle Werte“ öffnet die Tabelle. Chancen über 95 % nennt die Seite nur „über 95 %“, denn mehr Gewissheit geben vier Zyklen nicht her.
+- **Wo könnte der Kurs stehen?** Balken für 1, 2, 3, 6 und 9 Monate und 1 Jahr, auf Wunsch bis 4 Jahre, dazu die Chance auf einen höheren Kurs. „Alle Werte“ öffnet die Tabelle. Chancen über 90 % nennt die Seite nur „über 90 %“ (und unter 10 % entsprechend), denn mehr Gewissheit geben vier Zyklen nicht her: Bei anderen Coins trat ein, was die Rechnung mit 95 % oder mehr nannte, nach einem Jahr nur in 88 % der Fälle.
 - **Wie weit kann der Kurs laufen?** Schaubild ab 2017 bis über das übernächste Tief hinaus, mit Hochs, Tiefs und Halvings.
 - **Welche Kurse werden erreicht?** Chance je rundem Kurs und Zeitraum.
-- **Hat das früher gestimmt?**
+- **Hat das früher gestimmt?** Genauigkeit für diesen Coin, Treffer im 80-%-Bereich, übliche Abweichung der Mitte und die Zyklus-Regel.
 
 **Signale**
 
@@ -42,7 +42,8 @@ Jede Ansicht zeigt zuerst Bilder und Zahlen. Erklärungen, Grenzen und Bilanzen 
 **Einflüsse & KI**
 
 - **Was schiebt den Kurs?** Wirkung jedes Einflusses auf die Mitte nach einem Jahr und nach drei Monaten, auf Wunsch die einzelnen Kennzahlen in ähnlicher Lage (`docs/11-markt.md`).
-- **Prognose mit KI prüfen** (`docs/13-ki-analyse.md`).
+- **Prognose mit KI prüfen** (`docs/13-ki-analyse.md`), nur Bitcoin. Was die KI dabei zu einzelnen anderen Coins fand (Token Unlocks, Upgrades, Verfahren), steht unter **„Was ist los bei …?“** (`coin-notes`) bei diesen Coins.
+- **Was ist berücksichtigt?** (`forecast-factors`, Liste in `factor-list.ts`) Alle geprüften Faktoren: zählt mit, formt nur Pfeile und Zonen, geprüft ohne Nutzen, sieht die KI nach, fehlt.
 
 **Rechnung wählen** („Mit KI“, solange eine Analyse aktuell ist, sonst „Beides“ als Vorgabe, „Nur Zyklus“, „Ohne Zyklus“) steht bei Kursspannen und Einflüsse & KI. Die Wahl gilt für alle Ansichten außer den Szenarien; sie nutzen immer „Beides“.
 
@@ -52,6 +53,19 @@ Zur Wahl stehen die Coins der Chartanalyse mit mehr als vier Jahren Kursen, also
 (höchstens alle drei Stunden, gespeichert als `usd-day:{Kürzel}`) und die letzten Tage von Binance (höchstens alle zwei Minuten). Fällt eine Quelle aus, gilt der gespeicherte Stand.
 
 Andere Coins haben zwei Rechnungen: **„Mit Bitcoin“** (Vorgabe, `BitcoinLead`) und „Ohne Zyklus“. KI-Prüfung und einzelne Marktkennzahlen gibt es ebenfalls nur für Bitcoin.
+
+### Genauigkeit je Coin (`Accuracy`)
+
+Bitcoin wird am genauesten gerechnet: Nur dort gibt es Daten aus der Blockchain, einen eigenen Zyklus und Kurse seit 2010. Kleinere Coins folgen Bitcoin und haben eine kürzere Geschichte; mehr Rechenzeit änderte daran nichts. Die Einstufung entsteht jeden Tag neu aus der Rückrechnung:
+
+| Stufe | Regel | derzeit |
+|---|---|---|
+| am höchsten | Bitcoin | BTC |
+| hoch | mindestens fünf Jahre prüfbar | ETH, XRP, BNB, DOGE, ADA, LINK, LTC, XLM, BCH |
+| mittel | mindestens zweieinhalb Jahre prüfbar | SOL, TRX, HBAR |
+| gering | weniger, oder nach drei Monaten lagen unter 70 % der Kurse im 80-%-Bereich | AVAX, DOT, NEAR, UNI, AAVE, SHIB |
+
+Übliche Abweichung der Mitte nach drei Monaten (die Hälfte der Fälle lag näher): BTC 23 %, ETH und XRP 29 %, NEAR 42 %, AAVE 45 %.
 
 ## Kursspannen (`PriceOutlook`)
 
@@ -66,46 +80,48 @@ Andere Coins haben zwei Rechnungen: **„Mit Bitcoin“** (Vorgabe, `BitcoinLead
   - Ist das Zeitfenster vorbei oder die erwartete Größe erreicht, gilt der bisher äußerste Kurs als Wendepunkt; sonst kann er noch über- oder unterboten werden.
 - **Beides (`mix`):** je zur Hälfte Verläufe aus beiden Rechnungen, dazu der Abstand zum Halving als Einfluss. Zwei verschiedene Rechnungen zusammen streuen zu breit (90 bis 99 % der früheren Kurse lagen im 80-%-Bereich), deshalb ist die Mischung
   ab 30 Tagen um ein Fünftel enger gezogen, ab neun Monaten um gut ein Drittel (`MixWidths`).
+- **Schwankung zurzeit (`Calm`):** Waren die letzten 90 Tage ruhiger oder unruhiger als die vier Jahre davor, werden die Spannen auf lange Sicht enger oder breiter, gedämpft mit der dritten Wurzel. Unter 30 Tagen half das nicht, voll wirkt es ab 90. Der Fehler für Bitcoin sank nach einem Jahr um 2 %.
 - **Mit Bitcoin (`lead`, `BitcoinLead`, andere Coins):** Die Verläufe folgen denen von Bitcoin aus „Beides“, so stark wie der Coin in den vier Jahren davor in Wochenrenditen mitging. Dazu kommen Blöcke seiner eigenen Schwankung,
   ohne eigenen Trend, denn der frühere setzte sich im Rückblick nicht fort. Ab 30 Tagen ist auch diese Spanne um ein Fünftel enger.
   Korrigiert Bitcoin in einem Verlauf im Bullenmarkt, fällt der Coin zusätzlich (zermürbende Phasen, siehe unten).
 - „Schon das Tief“ heißt: Der bisher tiefste Tagesschluss wird ein Jahr lang nicht unterboten. „Erreicht“ zählt Verläufe, die einen Kurs an mindestens einem Tagesschluss berühren.
 
-### Rückrechnung (Stand 27.12.2026)
+### Rückrechnung (Stand 28.12.2026)
 
-Jeweils nur mit den damals bekannten Kursen.
+Jeweils nur mit den damals bekannten Kursen. „Daneben“: So weit lag der Kurs in der Hälfte der Fälle höchstens neben der Mitte.
 
-| Zeitraum | im 80-%-Bereich, Beides | im 80-%-Bereich, ohne Zyklus |
-|---|---|---|
-| 1 Monat | 80 % | 82 % |
-| 2 Monate | 81 % | 81 % |
-| 3 Monate | 84 % | 81 % |
-| 6 Monate | 83 % | 81 % |
-| 9 Monate | 86 % | 81 % |
-| 1 Jahr | 88 % | 80 % |
-| 2 Jahre | 91 % | 90 % |
+| Zeitraum | im 80-%-Bereich, Beides | daneben, Beides | im 80-%-Bereich, ohne Zyklus | daneben, ohne Zyklus |
+|---|---|---|---|---|
+| 1 Monat | 79 % | 10 % | 81 % | 13 % |
+| 2 Monate | 81 % | 17 % | 81 % | 22 % |
+| 3 Monate | 82 % | 23 % | 82 % | 26 % |
+| 6 Monate | 83 % | 30 % | 81 % | 39 % |
+| 9 Monate | 85 % | 28 % | 80 % | 44 % |
+| 1 Jahr | 87 % | 28 % | 78 % | 53 % |
+| 2 Jahre | 87 % | 45 % | 85 % | 78 % |
 
-Ab neun Monaten sind die Spannen der Mischung also weiter eher zu breit als zu eng. Verglichen wird sie über den mittleren Fehler der Spannen (Quantilsverlust, logarithmisch, kleiner ist besser) an denselben Tagen seit 17.01.2018:
+Verglichen wird sie über den mittleren Fehler der Spannen (Quantilsverlust, logarithmisch, kleiner ist besser) an denselben Tagen seit 17.01.2018:
 
-| Zeitraum | Beides | Nur Zyklus | Ohne Zyklus | nur Schwankung, ohne Einflüsse | zum Vergleich: Beides bis 26.12.2026 |
+| Zeitraum | Beides | Nur Zyklus | Ohne Zyklus | nur Schwankung, ohne Einflüsse | zum Vergleich: Beides bis 27.12.2026 |
 |---|---|---|---|---|---|
-| 1 Jahr | 0,122 | 0,188 | 0,181 | 0,197 | 0,167 |
-| 2 Jahre | 0,150 | 0,243 | 0,203 | 0,250 | 0,214 |
+| 1 Jahr | 0,110 | 0,188 | 0,166 | 0,200 | 0,122 |
+| 2 Jahre | 0,143 | 0,238 | 0,191 | 0,250 | 0,150 |
 
-Auch „höher als heute“ wurde geprüft (Bitcoin, alle 20 Tage): Nannte die Rechnung auf ein Jahr 90 % oder mehr, stand der Kurs in 94 % von 53 Fällen höher, bei unter 30 % nie (36 Fälle). Auf 30 Tage ist sie kaum besser als ein Münzwurf. Die Fälle überlappen stark und stammen aus wenigen Zyklen.
+Welche Zinsdaten gerade geladen sind, verschiebt diese Werte leicht (mit allen Reihen 0,113 und 0,140).
+
+Auch „höher als heute“ wurde geprüft (Bitcoin, alle 20 Tage): Nannte die Rechnung auf ein Jahr 90 % oder mehr, stand der Kurs in 95 % von 58 Fällen höher, bei unter 30 % in 2 % von 41. Auf 30 Tage ist sie kaum besser als ein Münzwurf. Die Fälle überlappen stark und stammen aus wenigen Zyklen.
 
 **Andere Coins** (18 Coins, Fehler von „Mit Bitcoin“ gegenüber „Ohne Zyklus“):
 
 | Zeitraum | Fehler | bis 2022 | seit 2023 | im 80-%-Bereich |
 |---|---|---|---|---|
-| 1 Monat | −5 % | −7 % | −3 % | 83 % |
-| 3 Monate | −8 % | −11 % | −5 % | 85 % |
-| 6 Monate | −16 % | −20 % | −12 % | 87 % |
-| 1 Jahr | −17 % | −16 % | −18 % | 90 % |
-| 2 Jahre | −14 % | −12 % | −18 % | 91 % |
+| 1 Monat | −1 % | −2 % | −1 % | 79 % |
+| 3 Monate | −8 % | −11 % | −7 % | 78 % |
+| 6 Monate | −17 % | −20 % | −16 % | 81 % |
+| 1 Jahr | −21 % | −21 % | −21 % | 85 % |
+| 2 Jahre | −19 % | −16 % | −25 % | 88 % |
 
-Bei TRX brachte es nichts, bei UNI, NEAR, DOT und ETH war es auf lange Sicht teils schlechter. Die Chance auf einen höheren Kurs in 30 Tagen war auch hier nicht besser als ein Münzwurf.
-Die Tabelle stammt aus der Zeit vor den zermürbenden Phasen; diese ändern den Fehler im Schnitt nur um gut 1 %.
+Nannte die Rechnung eine Chance von 80 % oder mehr, in einem Jahr höher zu stehen, traf das in 83 % von 533 Fällen zu, bei 20 % oder weniger in 7 % von 506. Auf 30 Tage war sie auch hier nicht besser als ein Münzwurf.
 
 Die Zyklus-Regel für sich, jeweils aus Sicht vor dem Wendepunkt:
 
@@ -137,9 +153,9 @@ Gezählt sind nur Bereiche, die der Kurs damals noch nicht erreicht hatte:
 
 | Bereich | Tiefs: genannt | erreicht | Hochs: genannt | erreicht |
 |---|---|---|---|---|
-| Rot | 64 % | 22 von 22 | 75 % | 17 von 17 |
-| Gelb | 54 % | 30 von 30 | 57 % | 20 von 20 |
-| Grün | 29 % | 11 von 33 (nur 2018) | 33 % | 2 von 24 |
+| Rot | 80 % | 31 von 31 | 86 % | 21 von 21 |
+| Gelb | 62 % | 31 von 31 | 62 % | 22 von 22 |
+| Grün | 34 % | 11 von 33 | 31 % | 3 von 26 |
 
 Dahinter stehen nur fünf Wendepunkte, viele Tage gehören zum selben. Deshalb hebt die App die Chancen nicht an, sondern nennt den Befund daneben.
 Die Kaufzonen (unten) entstehen unabhängig davon aus der Bewertung.
@@ -153,10 +169,10 @@ Rückrechnung für 18 Coins, alle 60 Tage seit 2018, je Zeitraum bis zu dessen E
 
 | | Rot | Gelb | Grün |
 |---|---|---|---|
-| Hoch | 72 % → 81 % | 43 % → 37 % | 20 % → 12 % |
-| Tief | 77 % → 67 % | 50 % → 35 % | 25 % → 11 % |
+| Hoch | 70 % → 79 % | 42 % → 40 % | 20 % → 16 % |
+| Tief | 76 % → 67 % | 51 % → 37 % | 25 % → 11 % |
 
-Die Tiefs setzt die Rechnung also eher zu tief an, vor allem Jahre im Voraus (2020: Rot 76 % genannt, 43 % erreicht). Im Jahr davor und währenddessen passte es besser (2021: 84 → 87 %, 2022: 71 → 65 %). Dasselbe steht auf der Seite unter „Hat das früher gestimmt?“.
+Die Tiefs setzt die Rechnung also eher zu tief an, vor allem Jahre im Voraus (ältere Rechnung, 2020: Rot 76 % genannt, 43 % erreicht). Im Jahr davor und währenddessen passte es besser (2021: 84 → 87 %, 2022: 71 → 65 %). Dasselbe steht auf der Seite unter „Hat das früher gestimmt?“.
 
 **Zermürbende Phasen:** Zeiten, in denen Bitcoin im Bullenmarkt korrigiert und Altcoins tiefer fallen und länger brauchen. Bitcoins Phase folgt Tag für Tag nur aus früheren Kursen:
 
@@ -200,7 +216,8 @@ Gut 30 Kennzahlen gehen zusammengefasst als neun Einflüsse ein. Sie verschieben
 
 - **Je Kennzahl:** Abstand vom Mittel der bisherigen Werte in Standardabweichungen, höchstens 2, je Tag nur aus Werten, die damals schon veröffentlicht waren. Spätere Korrekturen der Quellen (z. B. M2, Rezessionswahrscheinlichkeit) stecken in der Vergangenheit mit drin.
 - **Gelernt** wird je Zeitraum (30 bis 730 Tage) eine lineare Gleichung für den Kursverlauf danach, geteilt durch die Schwankung. Für jeden früheren Tag zählen nur Fälle, deren Ausgang damals feststand.
-- **Bremsen gegen Zufallstreffer:** Ein Einfluss darf nur in seiner üblichen Richtung wirken, sonst zählt er 0. Alle Gewichte sind stark gedämpft (Ridge). Ohne diese Bremsen wurde die Rechnung mit allen Kennzahlen deutlich schlechter als ohne.
+- **Bremsen gegen Zufallstreffer:** Ein Einfluss darf nur in seiner üblichen Richtung wirken, sonst zählt er 0. Alle Gewichte sind gedämpft (Ridge). Ohne diese Bremsen wurde die Rechnung mit allen Kennzahlen deutlich schlechter als ohne.
+- **Halbierte Dämpfung (seit 28.12.2026, `Ridge` 0,5 statt 1):** Die Gewichte waren zu vorsichtig. Der Fehler sank für Bitcoin um 0,9 % (3 Monate), 2,4 % (6 Monate), 5,4 % (1 Jahr) und 6,1 % (2 Jahre), bis 2020 und seit 2021, für andere Coins um 1,5 bis 1,8 %. Noch weniger Dämpfung half nur in den frühen Jahren.
 - **Andere Coins** folgten eher der Bewertung von Bitcoin als ihrer eigenen. Bei ihnen zählen nur diese und das öffentliche Interesse. Der Fehler sank nach einem Jahr im Schnitt um 7 %; bei NEAR stieg er um 13 %.
 
 **Was sich zeigte (Bitcoin, Stand 27.12.2026):**
@@ -214,7 +231,8 @@ Gut 30 Kennzahlen gehen zusammengefasst als neun Einflüsse ein. Sie verschieben
 **Geprüft und nicht eingerechnet:**
 
 - **US-Wahlen** liegen im selben Vierjahrestakt wie die Halvings und lassen sich davon nicht trennen. Kriege und Gesetze: zu wenige, zu verschiedene Fälle. Dafür gibt es die KI-Prüfung.
-- **Altcoin Rotation** und rund 60 weitere Kennzahlen, siehe „Klare Signale“.
+- **Altcoin Rotation** und rund 100 weitere Kennzahlen, siehe „Klare Signale“.
+- **Unterstützungen und Widerstände** veränderten die Chancen nicht (siehe „Szenarien“), ebenso wenig ähnliche frühere Marktphasen oder eine Korrektur aus den letzten Fehlern der Prognose.
 
 ## Klare Signale (`ClearSignals`, `clear-signals`)
 
@@ -260,7 +278,14 @@ Ein Jahr nach dem Signal stand der Kurs in so vielen Fällen höher (in Klammern
 | NVT Signal, Dormancy, Liveliness, alte Coins | Prognose schlechter |
 | Bilanzen von Fed, EZB und Bank of Japan zusammen, Inflationserwartung, Kreditaufschläge, Erstanträge, Verbraucherstimmung | kein Nutzen |
 | RSI, Schwankung, Abstand vom Hoch, Handelsvolumen, Gebühren als Zahl | kein Nutzen |
-| Funding Rates | nicht geprüft, keine lange Reihe frei erreichbar |
+| Kern-PCE, Kern-CPI, Leitzins der EZB, erwartete Zinsschritte (2-jährige Zinsen gegen Leitzins), 2- und 10-jährige Zinsen, BIP, Staatsschulden | höchstens 1 % besser oder nur in einer Hälfte der Geschichte |
+| Bilanzen von EZB und Bank of Japan einzeln, Anteil der Stablecoins | ebenso |
+| Gold, Silber, Kupfer, Öl, S&P 500, wechselnde Korrelation mit Aktien, Bitcoin-Dominanz | ebenso |
+| Aktive Adressen, Transaktionen, Gebühren, Hashrate, Marktwert je aktiver Adresse | ebenso |
+| Saisonalität, MACD (Tage und Wochen), 100-Tage-Schnitt | ebenso |
+| Andere Coins: eigenes MVRV, Umlaufmenge und Inflation, aktive Nutzer, Bestand auf Börsen | ebenso; eigenes MVRV −0,7 %, nur seit 2023 |
+| Funding Rates, Put/Call Ratio, COT Report, Long/Short-Verhältnis, Zuflüsse aller Fonds, angelegtes Kapital (TVL), Token Unlocks | nicht zurückgerechnet: keine lange Reihe frei erreichbar. Die KI sieht sie nach |
+| Orderbook, Volumenprofil | fehlen, keine Vergangenheit frei erreichbar |
 
 ## Liquidationsbereiche (`LiquidationTargets`)
 
@@ -287,7 +312,7 @@ Schätzung und Quelle sind dieselben wie bei der Heatmap (`docs/09-bitcoin.md`).
 
 Wo lohnte sich ein Kauf wirklich? Bis Dezember 2026 teilte die Seite den ganzen Kursbereich in Raten; dabei galt auch ein Kurs über dem 200-Week MA als Zone, obwohl er im Rückblick kaum besser war als ein beliebiger Tag.
 
-- **Vergleichswert:** Bitcoin gegen den Realized Price (Kurs geteilt durch MVRV, Coin Metrics; höchstens 30 Tage alt), alle anderen gegen den 200-Week MA (bei jüngeren Coins der Durchschnitt seit Beginn, ab zwei Jahren).
+- **Vergleichswert:** Bitcoin gegen den Realized Price (Kurs geteilt durch MVRV, Coin Metrics; höchstens 30 Tage alt; danach gegen den 200-Week MA, ganz ohne Werte gibt es keine Zonen), alle anderen gegen den 200-Week MA (bei jüngeren Coins der Durchschnitt seit Beginn, ab zwei Jahren).
 - **Zonen:** Kurse, die gemessen am Vergleichswert zu den günstigsten 10, 5 und 2 % aller Tage seit 2014 gehören. Alles darüber ist ausdrücklich keine Kaufzone. Schwankt ein Coin zu wenig, gibt es keine Zonen.
 - **Chance:** Anteil der Verläufe ohne Zyklus, die die obere Grenze in 3 Monaten oder 1 Jahr berühren.
 - **Verlässlichkeit (`BuyTrust`):** gut ab drei getrennten Phasen und bestandener Gegenprobe; dünn bei weniger Phasen; keine Zonen, wenn der Kurs ein Jahr später in weniger als 75 % der Fälle höher stand, auch in der Gegenprobe
@@ -324,20 +349,31 @@ ihre Kurse je nach Zeitraum in 36 bis 41, 19 bis 27 und 3 bis 9 % der Fälle err
 
 Das häufigste Szenario ist das Primärszenario, dann folgen Sekundär und Alternative. Unter 5 % zählt es zu „Offen“. Folgeschritte unter 10 % zeigt nur die Karte.
 
-**Rückrechnung** (27.12.2026, 19 Coins, alle 40 Tage, nur mit damals bekannten Kursen, Primärszenario):
+### Der Weg des Pfeils (`WaveRoutes`, `PriceLevels`)
+
+Kein Kurs läuft gerade auf sein Ziel zu. Der Pfeil folgt deshalb einem der 3.000 Verläufe:
+
+- **Welchem:** Er nimmt das Szenario, erreicht die Ziele im genannten Zeitraum, bleibt nah an der Mitte aller Verläufe mit diesem Szenario und dreht möglichst an früheren Wendekursen. Gezeichnet werden höchstens vier Schwünge je Schritt.
+- **Wendekurse (`PriceLevels`):** Kurse, an denen der Markt mindestens zweimal drehte. Die Seite zeigt die nächsten als „Widerstand“ und „Unterstützung“.
+- **Korridor:** Bereich, in dem 80 % der Verläufe mit diesem Szenario liegen.
+
+Rückrechnung an 1.241 früheren Pfeilen: Traf das Szenario ein, lag der Kurs an 80 % der Tage im Korridor, sonst an 53 bis 56 %. Die geschwungenen Pfeile lagen im Schnitt um 26 % näher am wirklichen Kurs als gerade.
+**Grenze:** Noch näher lag im Schnitt, wer einfach den Kurs von heute fortschrieb. Der Pfeil ist ein Beispiel, wie das Szenario aussehen könnte, keine Vorhersage einzelner Tage. Auch die Wendekurse machen die Chancen nicht genauer: Der Kurs drehte dort kaum öfter als an beliebigen Kursen (39 zu 37 % und 43 zu 41 %). Sie formen deshalb nur den Weg.
+
+**Rückrechnung der Chancen** (28.12.2026, 19 Coins, alle 40 Tage, nur mit damals bekannten Kursen, Primärszenario mit gezeichnetem Weg):
 
 | | Fälle | genannt | eingetreten |
 |---|---|---|---|
-| Wochen | 781 | 64 % | 62 % |
-| Monate | 684 | 66 % | 66 % |
-| Monate, genannt 80 bis 90 % | 109 | 85 % | 85 % |
-| Monate, genannt 50 bis 60 % | 144 | 55 % | 53 % |
-| Monate, bis 2022 | | 69 % | 65 % |
-| Monate, seit 2023 | | 65 % | 66 % |
-| Bitcoin, Monate | 70 | 73 % | 81 % |
-| Bitcoin, Wochen | 75 | 67 % | 63 % |
+| Wochen | 595 | 60 % | 59 % |
+| Monate | 646 | 67 % | 66 % |
+| Monate, genannt 80 bis 90 % | 95 | 85 % | 85 % |
+| Monate, genannt 50 bis 60 % | 143 | 55 % | 60 % |
+| Monate, bis 2022 | 273 | 69 % | 66 % |
+| Monate, seit 2023 | 373 | 65 % | 67 % |
+| Bitcoin, Monate | 69 | 76 % | 83 % |
+| Bitcoin, Wochen | 59 | 60 % | 66 % |
 
-Im Schnitt stimmen die Chancen also. Bei einzelnen Coins weichen sie ab, zum Beispiel XRP in Wochen (genannt 63, eingetreten 48 %) und BNB in Monaten (64 zu 49 %). Für Jahre gibt es zu wenige Fälle. Die Fälle überlappen, und die Auswahl der Zählung wurde an
+Im Schnitt stimmen die Chancen also. Bei einzelnen Coins weichen sie ab, zum Beispiel XRP in Wochen (genannt 60, eingetreten 45 %) und BNB in Monaten (67 zu 48 %). Für Jahre gibt es zu wenige Fälle. Die Fälle überlappen, und die Auswahl der Zählung wurde an
 derselben Geschichte festgelegt. Dass Elliott-Wellen selbst etwas vorhersagen, ist damit nicht belegt.
 
 ## Boden oder Top, Chartmuster
@@ -347,6 +383,7 @@ derselben Geschichte festgelegt. Dass Elliott-Wellen selbst etwas vorhersagen, i
 
 ## Grenzen
 
-- Ereignisse, die es noch nie gab, kennt keine der Rechnungen.
+- Ereignisse, die es noch nie gab (Schwarze Schwäne), kennt keine der Rechnungen.
+- Eine Prognose gibt es nur für Coins. Für Aktien und Rohstoffe zeigt die App die Marktlage ([11-markt.md](11-markt.md)); Kennzahlen wie KGV, Cashflow oder Käufe der Zentralbanken fließen nirgends ein.
 - Die erwarteten Hochs und Tiefs setzen voraus, dass sich der Vierjahreszyklus fortsetzt. Ob das nach der Zulassung der Bitcoin-Fonds noch gilt, weiß niemand.
 - Aktuelle Ereignisse kennt die Rechnung nicht. Dafür kann eine KI sie auf Wunsch prüfen; solange deren Analyse aktuell ist, steht die Prognose „Mit KI“ zuerst ([13-ki-analyse.md](13-ki-analyse.md)). Die übrigen Rechnungen ändert sie nicht.
