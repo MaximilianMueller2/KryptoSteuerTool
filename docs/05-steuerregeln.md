@@ -182,5 +182,5 @@ Bitget gibt online nur 24 Monate heraus, Älteres nur über ein Support-Ticket (
 
 ## Anzeige „Dein Bestand heute“
 
-`HoldingsReport` fasst die offenen Lots je Konto und Coin zusammen: Menge, Kaufkosten, `TaxFreeQuantity` (heute ohne Haltefrist verkaufbar) und `AllTaxFreeFrom` (ab dann alles). Stichtag ist der heutige Tag in `Europe/Berlin`.
+Sie steht unter „Vermögen“ (`/cockpit#bestand`). `HoldingsReport` fasst die offenen Lots je Konto und Coin zusammen: Menge, Kaufkosten, `TaxFreeQuantity` (heute ohne Haltefrist verkaufbar) und `AllTaxFreeFrom` (ab dann alles). Stichtag ist der heutige Tag in `Europe/Berlin`.
 Bricht die Berechnung bei einem Coin ab, z. B. wegen eines fehlenden Kurses, fehlen spätere Verkäufe in seinen Lots. Die Engine nennt solche Coins in `TaxEngineResult.BlockedAssets`; der Bestand trägt dann `Open`, und die Oberfläche sagt, dass die Menge falsch sein kann.
