@@ -34,6 +34,6 @@ export class VenueCard {
   protected readonly steps = [1, 2, 3];
 
   protected levelText(c: Criterion): string {
-    return c.level === null ? 'nicht belegt' : ['schwach', 'mittel', 'gut'][c.level - 1];
+    return c.word ?? (c.level === null ? 'nicht belegt' : ['schwach', 'mittel', 'gut'][c.level - 1]);
   }
 }

@@ -27,15 +27,18 @@ export class NavMenu {
   protected readonly shift = signal(0);
   protected readonly areas = computed(() => NAV_AREAS.map((a) => ({ ...a, link: linkOf(a.tabs[0]), active: areaOf(this.url())?.id === a.id, targets: a.tabs.length > 1 ? tabTargets(a, this.url()) : [] })));
 
+  /** Die Startseite gehört zu keinem Bereich, steht aber als erster Punkt im Menü. */
+  protected readonly home = computed(() => this.url().split(/[?#]/)[0] === '/');
+
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
   }
 
-  protected enter(e: PointerEvent, id: NavArea['id']): void {
+  protected enter(e: PointerEvent, id: NavArea['id'] | null): void {
     if (e.pointerType === 'touch') return;
     clearTimeout(this.timer);
     // Ist schon ein Menü offen, wechselt es ohne Verzögerung.
-    if (!this.hasMenu(id)) this.open.set(null);
+    if (!id || !this.hasMenu(id)) this.open.set(null);
     else if (this.open()) this.show(id);
     else this.timer = setTimeout(() => this.show(id), OPEN_MS);
   }

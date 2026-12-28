@@ -1,5 +1,7 @@
 # 01 – Anleitung: von den Rohdaten zum Steuerreport
 
+**Benouly Financial Assistant** (kurz Benouly FA) – Total Financial Control. Bis Dezember 2026 hieß die App „Krypto-Steuer“.
+
 Diese Anleitung führt durch den normalen Ablauf. Die App ist eine **Berechnungshilfe, keine Steuerberatung**; prüfe die Ergebnisse vor der Abgabe.
 
 ## 1. Starten
@@ -24,7 +26,7 @@ Die Startseite zeigt das Wichtigste auf einen Blick: dein **Vermögen** mit Verl
 - **Der Markt:** **Marktlage**, **Bitcoin-Indikatoren**, **Kursprognose** und **Coin-Check**. Dafür brauchst du keine eigenen Daten, und nichts davon fließt in die Steuer ein.
 
 **Suchen** (oben rechts oder Strg+K) findet Seiten, Themen und Coins, auch über andere Begriffe: „Haltefrist“, „Gold“, „DAX“ oder „SOL“.
-Die Leiste oben bleibt beim Scrollen stehen und hebt den Bereich hervor, in dem du gerade bist. Das Haus links führt zur Startseite.
+Die Leiste oben bleibt beim Scrollen stehen und hebt den Bereich hervor, in dem du gerade bist. Das Logo links und „Überblick“ führen zur Startseite.
 
 Bei **Steuer** und **Markt** klappt ein Menü mit den Seiten auf, wenn du mit der Maus darüberfährst; die übrigen Bereiche haben nur eine Seite und öffnen sie direkt. Mit der Tastatur öffnet Pfeil nach unten das Menü, auf dem Handy führt Antippen direkt in den Bereich.
 
@@ -85,8 +87,9 @@ Kennung und Unterkonto; der Anbieter bleibt fest, weil Importe und der automatis
 
 ### Passende Börse finden
 
-Noch kein Konto oder unsicher, ob deins gut ist? **„Passende Börse finden“** oben auf der Seite empfiehlt nach ein paar Antworten (Wohnort, Krypto, Aktien oder beides, was dir wichtig ist, üblicher Betrag)
+Noch kein Konto oder unsicher, ob deins gut ist? **„Passende Börse finden“** oben auf der Seite empfiehlt nach ein paar Antworten (Wohnort, Krypto, Aktien oder beides, was das Konto können soll, was dir wichtig ist, üblicher Betrag)
 eine Börse oder einen Broker und dazu ein zweites Konto für den Notfall. Du siehst die Gebühr für deinen Betrag, was bei einer Pleite mit deinem Geld passiert, die Zulassung, bekannte Ausfälle und die Quellen.
+Willst du mehr als kaufen und halten, wähle die Funktionen aus: Hebel und Futures, Stop-Loss, Sparplan, Staking oder viele Coins. Wer sie nachweislich hat, steht dann vorn, auch wenn er teurer ist.
 Liegen mehrere gleichauf, steht das dabei. Der Finder fragt keinen Standort ab und sendet nichts. Preise ändern sich: Sieh vor dem Eröffnen in die Preisliste des Anbieters. Keine Anlageberatung.
 
 ### Exporte hochladen und Datenbestand

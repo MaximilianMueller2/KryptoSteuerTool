@@ -1,4 +1,7 @@
 <nav class="areas" aria-label="Hauptnavigation" i18n-aria-label="@@nav.main">
+  <div class="area" (pointerenter)="enter($event, null)" (pointerleave)="leave($event)">
+    <a class="nav-link plain" routerLink="/" [class.active]="home()" [attr.aria-current]="home() ? 'page' : null" (click)="close()" data-testid="home"><mat-icon>home</mat-icon><span i18n="@@nav.home">Überblick</span></a>
+  </div>
   @for (a of areas(); track a.id) {
     <div class="area" [class.first]="$index > 0 && areas()[$index - 1].group !== a.group" [attr.data-area]="a.id" (pointerenter)="enter($event, a.id)" (pointerleave)="leave($event)">
       <a class="nav-link" [routerLink]="a.link" [class.active]="a.active" [class.plain]="!a.targets.length" [class.open]="open() === a.id" [attr.aria-current]="a.active ? 'true' : null" [attr.aria-expanded]="a.targets.length ? open() === a.id : null" (click)="close()" (keydown.arrowDown)="arrow($event, a.id, 1)" (keydown.arrowUp)="arrow($event, a.id, -1)" [attr.data-testid]="'nav-' + a.id">

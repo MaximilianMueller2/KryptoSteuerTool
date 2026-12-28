@@ -1,6 +1,6 @@
 # Börsen-Finder
 
-Seite `/konten/finden` („Passende Börse finden“), erreichbar über „Konten“ und die Suche. Sie empfiehlt nach Wohnort, Zweck, Betrag und Wunsch eine Börse oder einen Broker
+Seite `/konten/finden` („Passende Börse finden“), erreichbar über „Konten“ und die Suche. Sie empfiehlt nach Wohnort, Zweck, benötigten Funktionen, Betrag und Wunsch eine Börse oder einen Broker
 und ein zweites Konto als Reserve. Reine Anzeige im Frontend: kein Backend, keine Standortabfrage, keine Anfrage an Dritte, keine Provision, keine Anlageberatung.
 
 ## Aufbau
@@ -12,6 +12,25 @@ und ein zweites Konto als Reserve. Reine Anzeige im Frontend: kein Backend, kein
 | `venue-finder.*`, `venue-card/` | Fragen, Empfehlung, Karten |
 
 „Konto in der App anlegen“ führt zu `/konten?anbieter=…`; das Formular ist dann mit dem Anbieter ausgefüllt.
+
+## Funktionen
+
+Frage „Was soll das Konto können?“, mehrere Antworten möglich, ohne Auswahl geht es ums Kaufen und Halten. Angaben in `can` je Angebot (`venues.ts`), Auswahl in `NEEDS` (`venue-rating.ts`).
+
+| Funktion | gut (3) | mittel (2) | fehlt bzw. schwach (1) |
+| --- | --- | --- | --- |
+| Hebel und Futures | Futures oder Optionen | nur Kauf auf Kredit oder Hebel-Zertifikate | belegt nicht |
+| Stop-Loss und Limit | beides | – | nur sofort ausgeführte Aufträge |
+| Sparplan | ja | – | belegt nicht |
+| Staking | ab etwa 20 Coins | wenige Coins | belegt nicht |
+| Viele Coins | ab 400 | ab 100 | darunter |
+
+- Reihenfolge: zuerst, wem am wenigsten Gewünschtes fehlt (nicht belegt zählt als fehlend), dann, wer am wenigsten nur eingeschränkt kann, erst dann die Bewertung unten. Eine niedrige Gebühr wiegt eine fehlende Funktion nie auf.
+- Bei „beides“ zählt die schwächere Seite. `except` nennt Wohnorte, an denen es die Funktion nicht gibt (Bybit: Sparplan nicht in Österreich).
+- Kann niemand nachweislich alles, sagt die Seite, was fehlt und wer es kann.
+- Beim Hebeln steht immer ein Hinweis zu Totalverlust, möglicher Grenze der ESMA und Bitget dabei. Die gezeigte Gebühr gilt für normale Käufe; Gebühren für Futures sind nur bei Kraken belegt.
+- **Futures für Privatkunden in der EU** brauchen eine Zulassung nach MiFID II, MiCA reicht nicht. Belegt sind Kraken, OKX und Coinbase, je bis 10-fach. Die ESMA hält solche Futures seit dem 24.2.2026 für wahrscheinliche CFDs; dann gälte 2-fach.
+- **Bitget** bietet weltweit bis 150-fach, führt Deutschland, Österreich und Frankreich aber als gesperrt; die MiCA-Lizenz vom Dezember 2026 gilt für Österreich und deckt Futures nicht ab. Deshalb nur in `LEFT_OUT`.
 
 ## Maßstab
 
@@ -37,10 +56,12 @@ Stand 28.12.2026. Die Angaben stammen aus Zusammenfassungen einer Websuche; die 
 
 - **Erreichbarkeit:** Eine neutrale Messung gibt es nicht. Statusseiten zählen Meldungen, nicht Zuverlässigkeit; wer mehr meldet, sähe schlechter aus. Deshalb zählen nur belegte Ausfälle, und „gut“ gibt es nicht.
 - **Widersprüchlich belegt:** OKX am 10.10.2025, Steuerabzug bei Scalable und Bitpanda in Österreich, Gebühr von Bitstamp (daher nicht in der Rangfolge), Krypto-Gebühr von Traders Place, Depotgebühr von Swissquote.
+- **Funktionen, widersprüchlich belegt:** Hebel bei Bitvavo (5- oder 10-fach), Zahl der Coins und Staking fast überall, Optionen bei flatex, Futures bei DADAT, Orderarten bei Yuh, Staking bei OKX und Bybit EU (steht als nicht belegt).
+- **Funktionen, nicht gefunden:** Hebel bei BISON und ING, Krypto-Funktionen bei Finanzen invest und Traders Place, Stop-Loss bei Swissquote, Sparplan und Orderarten für Aktien bei Bitpanda.
 - **Nicht gefunden:** Schutz von Euro bei Bybit EU und BISON, Auszahlung von Coins bei Interactive Brokers und Traders Place, Krypto-Gebühr der DADAT.
 - **Anderes EU-Land:** Nur Anbieter, die in der ganzen EU zugelassen sind. Einzelne Länder können abweichen.
 - **Schweiz:** MiCA gilt dort nicht; Aufsicht ist die FINMA, Guthaben sichert esisuisse bis 100.000 CHF. Der Steuerabzug wird nicht bewertet.
 
 ## Einmal im Jahr
 
-`AS_OF`, Gebühren, Lizenzen, Ausfälle, Steuerabzug und `LEFT_OUT` prüfen (Bitget: Freigabe für Deutschland). Neuer Anbieter: Eintrag in `venues.ts` mit mindestens einer Quelle und derselbe Name in `provider-list.ts`.
+`AS_OF`, Gebühren, Lizenzen, Ausfälle, Steuerabzug, Funktionen und `LEFT_OUT` prüfen (Bitget: Freigabe für Deutschland; Hebel: Grenze der ESMA, Futures bei Bybit EU). Neuer Anbieter: Eintrag in `venues.ts` mit mindestens einer Quelle und derselbe Name in `provider-list.ts`.

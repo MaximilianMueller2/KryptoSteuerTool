@@ -13,6 +13,11 @@
   <div class="pills" role="group" aria-labelledby="q-purpose">
     @for (p of purposes; track p.id) { <button type="button" [class.on]="wishes().purpose === p.id" [attr.aria-pressed]="wishes().purpose === p.id" (click)="set('purpose', p.id)" [attr.data-testid]="'purpose-' + p.id"><mat-icon aria-hidden="true">{{ p.icon }}</mat-icon>{{ p.label }}</button> }
   </div>
+  <strong id="q-needs" i18n="@@finder.needs">Was soll das Konto können?</strong>
+  <div class="pills" role="group" aria-labelledby="q-needs">
+    <button type="button" [class.on]="simple()" [attr.aria-pressed]="simple()" (click)="set('needs', [])" data-testid="need-none"><mat-icon aria-hidden="true">shopping_bag</mat-icon><ng-container i18n="@@finder.needsNone">Nur kaufen und halten</ng-container></button>
+    @for (n of needs(); track n.id) { <button type="button" [class.on]="needed(n.id)" [attr.aria-pressed]="needed(n.id)" (click)="toggle(n.id)" [attr.data-testid]="'need-' + n.id"><mat-icon aria-hidden="true">{{ n.icon }}</mat-icon>{{ n.label }}</button> }
+  </div>
   <strong id="q-priority" i18n="@@finder.priority">Was ist dir am wichtigsten?</strong>
   <div class="pills" role="group" aria-labelledby="q-priority">
     @for (p of priorities; track p.id) { <button type="button" [class.on]="wishes().priority === p.id" [attr.aria-pressed]="wishes().priority === p.id" (click)="set('priority', p.id)" [attr.data-testid]="'priority-' + p.id"><mat-icon aria-hidden="true">{{ p.icon }}</mat-icon>{{ p.label }}</button> }
@@ -32,7 +37,26 @@
 @if (best(); as b) {
   <h2 i18n="@@finder.best">Passt am besten zu dir</h2>
   <ks-venue-card kind="best" [ranked]="b" [currency]="currency()" />
+  @if (gaps().length) {
+    <div class="tied" data-testid="gaps"><mat-icon class="warn" aria-hidden="true">warning</mat-icon><div><strong i18n="@@finder.gaps">Kein Anbieter kann hier nachweislich alles, was du brauchst.</strong>
+      <ul>@for (g of gaps(); track g.id) {
+        <li>{{ g.label }}: @if (g.absent) { <ng-container i18n="@@finder.gapAbsent">gibt es bei {{ b.venue.name }} nicht oder kaum</ng-container> } @else { <ng-container i18n="@@finder.gapOpen">bei {{ b.venue.name }} nicht belegt</ng-container> }@if (g.who) {<ng-container i18n="@@finder.gapWho">, dafür passt {{ g.who }}</ng-container>}.</li>
+      }</ul></div></div>
+  }
   @if (tied(); as t) { <p class="tied" data-testid="tied"><mat-icon aria-hidden="true">drag_handle</mat-icon><span i18n="@@finder.tied"><strong>Gleichauf: {{ t }}.</strong> Nach diesem Maßstab passen sie genauso gut.</span></p> }
+
+  @if (needed('leverage')) {
+    <section class="panel" data-testid="leverage-note">
+      <h2 i18n="@@finder.leverage">Bevor du hebelst</h2>
+      <ul class="facts">
+        <li><mat-icon class="warn" aria-hidden="true">trending_down</mat-icon><span i18n="@@finder.leverageLoss"><strong>Bei 10-fachem Hebel reichen rund 10 % gegen dich,</strong> und der ganze Einsatz ist weg. Der Preis oben gilt für normale Käufe; beim Hebeln kommen laufende Kosten dazu.</span></li>
+        @if (wishes().purpose !== 'stocks' && wishes().home !== 'CH') {
+          <li><mat-icon aria-hidden="true">gavel</mat-icon><span i18n="@@finder.leverageCap"><strong>Die Grenze könnte sinken.</strong> Die EU-Aufsicht ESMA zählt solche Futures wahrscheinlich zu den CFDs (Februar 2026). Dann wären für Privatkunden bei Krypto nur noch 2-fach erlaubt. <a href="https://www.esma.europa.eu/node/228326" target="_blank" rel="noopener noreferrer">ESMA</a></span></li>
+          <li><mat-icon aria-hidden="true">help</mat-icon><span i18n="@@finder.leverageBitget"><strong>Und Bitget?</strong> Dort geht mit bis zu 150-fach viel mehr als bei Bitvavo oder den Börsen hier. Bitget führt Deutschland, Österreich und Frankreich aber selbst als gesperrt, und seine EU-Lizenz deckt keine Futures ab. Deshalb empfiehlt die App es nicht. <a href="https://cryptoticker.io/en/bitget-eu-mica-licence/" target="_blank" rel="noopener noreferrer">Cryptoticker</a></span></li>
+        }
+      </ul>
+    </section>
+  }
 
   @if (reserve(); as r) {
     <h2 i18n="@@finder.reserve">Als zweites Konto für den Notfall</h2>
@@ -77,6 +101,7 @@
 <details class="panel">
   <summary i18n="@@finder.how">So wird bewertet</summary>
   <ul>
+    <li i18n="@@finder.howNeeds"><strong>Funktionen:</strong> Wer nachweislich kann, was du brauchst, steht immer vor denen, bei denen etwas fehlt oder nur eingeschränkt geht. Hebel: gut mit Futures oder Optionen, mittel nur mit Kauf auf Kredit oder Hebel-Zertifikaten. Coins: gut ab 400, mittel ab 100. Bei Krypto und Aktien zusammen zählt die schwächere Seite.</li>
     <li i18n="@@finder.howCost"><strong>Kosten:</strong> Gebühr für deinen Betrag. Krypto gilt bis 0,4 % als gut und bis 1 % als mittel, Aktien bis 0,15 % und bis 0,6 %. Nennt ein Anbieter seinen Kursaufschlag nicht, gibt es höchstens „mittel“.</li>
     <li i18n="@@finder.howSafety"><strong>Schutz bei Pleite:</strong> gut mit gesetzlicher Einlagensicherung für dein Guthaben, mittel bei getrennter Verwahrung ohne diese Garantie.</li>
     <li i18n="@@finder.howStress"><strong>Erreichbar im Ansturm:</strong> schwach, wenn der Anbieter an einem Tag mit großem Ansturm gestört war; mittel, wenn nur kleinere Störungen belegt sind. „Gut“ vergibt die App nicht, weil niemand das neutral misst.</li>

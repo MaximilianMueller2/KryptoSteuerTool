@@ -37,6 +37,7 @@ ul {
 @media (prefers-reduced-motion: reduce) { .drop { animation: none; } .caret { transition: none; } }
 /* Ohne Maus gibt es kein Aufklappen: Antippen führt direkt in den Bereich. */
 @media (hover: none) { .caret { display: none; } .nav-link { padding-right: 14px; } }
+@media (min-width: 1201px) { .areas { gap: 2px; } .nav-link { gap: 7px; padding: 8px 8px 8px 12px; } .plain { padding-right: 12px; } }
 @media (max-width: 600px) {
   .areas { gap: 0; }
   .area { flex: 1 1 auto; min-width: 0; }
