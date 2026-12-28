@@ -12,6 +12,7 @@
 
 <div class="grid">
   @if (wealth(); as w) { <ks-wealth-tile class="wide" [view]="w" [history]="history()" /> }
+  <ks-news-tile class="wide" [held]="held()" />
   @if (holdings()?.length) { <ks-tax-free-tile [holdings]="holdings()!" [prices]="prices()" /> }
   @if (store.overview()?.transactions && steps(); as s) { <ks-tax-tile [year]="year" [steps]="s" [filings]="filings() ?? []" /> }
   @if (store.overview()?.accountStats; as a) { @if (a.length) { <ks-accounts-tile [accounts]="a" [wealth]="wealth()" /> } }

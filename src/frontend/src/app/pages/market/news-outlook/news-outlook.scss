@@ -1,0 +1,23 @@
+:host { display: block; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; margin-bottom: 12px; }
+.cards > div { display: grid; align-content: start; gap: 4px; padding: 14px 16px; border-radius: 14px; background: var(--mat-sys-surface-container-high); }
+.cards strong { font: var(--mat-sys-headline-small); font-variant-numeric: tabular-nums; }
+.good { color: var(--ks-high); }
+.bad { color: var(--ks-low); }
+.bar { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; }
+.g { background: var(--ks-high); }
+.o { background: var(--mat-sys-outline-variant); }
+.b { background: var(--ks-low); }
+.row { display: grid; grid-template-columns: 82px minmax(40px, 1fr) auto auto; gap: 8px; align-items: center; font: var(--mat-sys-body-small); font-variant-numeric: tabular-nums; }
+.row b { font-weight: 500; }
+.meter { position: relative; display: block; height: 8px; border-radius: 4px; background: var(--mat-sys-surface-container-highest); }
+.meter > span { display: block; height: 100%; border-radius: 4px; background: var(--ks-c1); }
+/* Strich = üblicher Anteil. */
+.meter i { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--mat-sys-on-surface); }
+.lesson { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
+.lesson mat-icon { flex: none; color: var(--mat-sys-primary); }
+.more { margin: 4px 0 8px; padding: 6px 0; border: 0; background: none; color: var(--mat-sys-primary); font: var(--mat-sys-label-large); cursor: pointer; }
+details { margin-top: 12px; }
+details p { max-width: 80ch; }
+.collect { display: grid; gap: 6px; }
+.collect .meter { max-width: 320px; }

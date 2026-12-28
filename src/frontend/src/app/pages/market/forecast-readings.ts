@@ -58,6 +58,7 @@ export const DRIVERS: Record<DriverId, { name: string; about: string }> = {
   investors: { name: 'Whales & Retail', about: 'Ob große und kleine Adressen Bitcoin aufstocken und neue hinzukommen.' },
   attention: { name: 'Public Attention', about: 'Wie viele Menschen sich gerade über Bitcoin informieren.' },
   mood: { name: 'Fear & Greed', about: 'Große Angst gilt als Kaufgelegenheit, große Gier als Warnzeichen.' },
+  news: { name: 'News', about: 'Ob in den letzten sieben Tagen gute oder schlechte Meldungen überwogen.' },
   signals: { name: 'Bottom & Top Signals', about: 'Wie viele der klaren Boden- und Top-Signale gerade anliegen.' },
   halving: { name: 'Halving Cycle', about: 'Wie viel Zeit seit dem letzten Halving vergangen ist.' },
   ai: { name: 'AI Correction', about: 'Was die KI wegen aktueller Ereignisse verändert hat.' },

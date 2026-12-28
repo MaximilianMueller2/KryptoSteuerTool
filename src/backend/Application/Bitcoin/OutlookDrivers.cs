@@ -8,15 +8,18 @@ namespace KryptoSteuer.Application.Bitcoin;
 /// </summary>
 public static class OutlookDrivers
 {
-    public const string Valuation = "valuation", Trend = "trend", Money = "money", Risk = "risk", Investors = "investors", Attention = "attention", Mood = "mood", Halving = "halving", Signals = "signals", Bitcoin = "bitcoin";
+    public const string Valuation = "valuation", Trend = "trend", Money = "money", Risk = "risk", Investors = "investors", Attention = "attention", Mood = "mood", Halving = "halving", Signals = "signals", News = "news", Bitcoin = "bitcoin";
 
     /// <summary>Reihen aus dem Markt-Bereich, die in die Rechnung eingehen.</summary>
     public static readonly IReadOnlyList<string> Series =
     [
         MarketIds.Mvrv, MarketIds.FedAssets, MarketIds.FedTreasury, MarketIds.FedReverseRepo, MarketIds.Dollar, MarketIds.RealYield10, MarketSeries.FedRate, MarketIds.Cpi, MarketIds.MoneySupply,
-        MarketIds.Nasdaq100, MarketIds.Vix, MarketIds.Leading, MarketIds.Unemployment, MarketIds.RecessionRisk, MarketIds.WhaleSupply, MarketIds.SmallSupply, MarketIds.Addresses, MarketIds.Attention, MarketSeries.FearGreed,
+        MarketIds.Nasdaq100, MarketIds.Vix, MarketIds.Leading, MarketIds.Unemployment, MarketIds.RecessionRisk, MarketIds.WhaleSupply, MarketIds.SmallSupply, MarketIds.Addresses, MarketIds.Attention, MarketSeries.FearGreed, MarketIds.NewsBalance,
         .. ClearSignals.Series.Where(s => s != MarketIds.Mvrv),
     ];
+
+    /// <summary>So viele Tage mit Meldungen braucht die Nachrichtenlage, bevor sie eingeht; dieselbe Vorgeschichte wie bei den übrigen Kennzahlen.</summary>
+    public const int NewsDays = Warmup;
 
     private const int Warmup = 365;
     private static readonly DateOnly Genesis = new(2009, 1, 3);
@@ -46,8 +49,19 @@ public static class OutlookDrivers
             (Attention, Mean(Score(Ratio(Daily(MarketIds.Attention), 7, 90), 1), Score(Ratio(Daily(MarketIds.Attention), 30, 365), 1))),
             (Mood, Score(Daily(MarketSeries.FearGreed), -1)),
             (Signals, ClearSignals.Score(price, start, series)),
+            (News, NewsOf(Points(MarketIds.NewsBalance))),
         };
         return [.. values.Select(v => new Driver(v.Id, [v.Values]))];
+
+        // Nachrichtenlage der letzten sieben Tage gegenüber früher. Zählt erst nach einem Jahr mit Meldungen und nur, wenn sie aktuell ist: Ob sie etwas bringt, lernt die Rechnung dann wie bei jedem Einfluss.
+        double[] NewsOf(IReadOnlyList<SeriesPoint> points)
+        {
+            var today = start.AddDays(count - 1);
+            if (points.Count < NewsDays || today.DayNumber - points[^1].Day.DayNumber > 7) return [.. Enumerable.Repeat(double.NaN, count)];
+            var daily = Of(points, MarketIds.NewsBalance);
+            var first = Array.FindIndex(daily, double.IsFinite);
+            return Score([.. Enumerable.Repeat(double.NaN, first), .. BitcoinIndicators.Sma(daily[first..], 7).Select(v => v ?? double.NaN)], 1);
+        }
     }
 
     /// <summary>Andere Coins folgten im Rückblick eher der Bewertung von Bitcoin als ihrer eigenen.</summary>
