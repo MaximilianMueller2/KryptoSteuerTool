@@ -1,0 +1,35 @@
+h3 { margin: 20px 0 10px; font: var(--mat-sys-title-medium); }
+ul { list-style: none; margin: 0; padding: 0; }
+.facts { display: flex; flex-wrap: wrap; gap: 16px 48px; }
+.facts > span { display: grid; gap: 2px; align-content: start; }
+.facts strong { font: var(--mat-sys-title-large); font-variant-numeric: tabular-nums; }
+.word { font-weight: 600; }
+.good { color: var(--ks-ok); }
+.bad { color: var(--ks-low); }
+.columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; }
+.wide { grid-column: 1 / -1; }
+.firms summary { display: grid; grid-template-columns: minmax(0, 13em) minmax(40px, 1fr) 4.5em 24px; align-items: center; gap: 12px; min-height: 36px; font: var(--mat-sys-body-medium); cursor: pointer; list-style: none; }
+.firms summary::-webkit-details-marker { display: none; }
+.firms summary mat-icon { transition: transform 0.15s; }
+.firms details[open] summary mat-icon { transform: rotate(180deg); }
+.firms p { margin: 4px 0; }
+.name { overflow-wrap: anywhere; }
+.times { white-space: nowrap; }
+.track span { display: block; height: 10px; border-radius: 0 4px 4px 0; background: var(--ks-c1); }
+.value { text-align: right; font-variant-numeric: tabular-nums; }
+.via { margin: 0 0 12px; }
+.via li { display: flex; justify-content: space-between; gap: 16px; padding: 4px 36px 4px 0; font: var(--mat-sys-body-medium); font-variant-numeric: tabular-nums; }
+.key { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.key i { flex: none; width: 3px; height: 16px; border-radius: 2px; background: var(--mat-sys-on-surface); }
+.overlaps li { display: grid; grid-template-columns: 4em minmax(0, 1fr); gap: 12px; padding: 6px 0; font: var(--mat-sys-body-medium); }
+.others li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 4px 16px; align-items: baseline; padding: 6px 0; font: var(--mat-sys-body-medium); }
+.plain li { margin: 0 0 4px; }
+details > p { max-width: 75ch; }
+.panel > details { margin-top: 20px; }
+.panel > details > summary { cursor: pointer; }
+@media (max-width: 700px) {
+  .columns { grid-template-columns: minmax(0, 1fr); }
+  .firms summary { grid-template-columns: minmax(0, 9em) minmax(24px, 1fr) 4em 24px; gap: 8px; }
+  .others li { grid-template-columns: minmax(0, 1fr) auto; }
+  .others li .small { grid-column: 1 / -1; grid-row: 2; }
+}

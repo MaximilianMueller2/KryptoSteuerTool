@@ -259,7 +259,7 @@ public sealed class MarketEndpointTests : IAsyncLifetime
         var view = await Loaded();
 
         view.GetProperty("sources").EnumerateArray().Where(s => s.GetProperty("error").ValueKind == JsonValueKind.String).Select(s => s.GetProperty("id").GetString())
-            .Should().BeEquivalentTo("ibit", "urth", "iyw", "ivv", "iev", "ewg", "eem", "iau", "slv", "gsg", "news",
+            .Should().BeEquivalentTo("ibit", "urth", "iyw", "acwi", "iqq", "ezu", "ivv", "iev", "ewg", "eem", "iau", "slv", "gsg", "news",
                 "iwm", "ewc", "ewq", "ewu", "ewl", "ewn", "ewi", "ewp", "ewd", "ewj", "mchi", "inda", "ewt", "ewy", "ewh", "ewa", "ewz", "eww", "eza");
         view.GetProperty("series").GetProperty("fred-VIXCLS").GetProperty("values").GetArrayLength().Should().Be(1);
         view.GetProperty("series").GetProperty("ibit-holdings").GetProperty("values").GetArrayLength().Should().Be(0);

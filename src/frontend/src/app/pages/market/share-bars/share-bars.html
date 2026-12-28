@@ -1,3 +1,3 @@
 <ul>
-  @for (r of rows(); track r.name) { <li><span class="name">{{ r.name }}</span><span class="track" aria-hidden="true"><span [style.width.%]="r.width"></span></span><span class="value">{{ r.weight | number: '1.1-1' }}&nbsp;%</span></li> }
+  @for (r of rows(); track r.name) { <li [title]="r.other === null ? '' : r.name + ', Weltmarkt ' + (r.other | number: '1.1-1') + ' %'"><span class="name">{{ r.name }}</span><span class="track" aria-hidden="true"><span class="fill" [style.width.%]="r.width"></span>@if (r.at !== null) { <i [style.left.%]="r.at"></i> }</span><span class="value">{{ r.weight | number: '1.1-1' }}&nbsp;%@if (r.other !== null) { <span class="cdk-visually-hidden">, Weltmarkt {{ r.other | number: '1.1-1' }}&nbsp;%</span> }</span></li> }
 </ul>

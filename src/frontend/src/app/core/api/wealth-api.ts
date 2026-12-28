@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { Share } from './market-api';
 
 export type WealthClass = 'Crypto' | 'Securities' | 'Cash' | 'RealEstate' | 'Metals' | 'Other' | 'Debt';
 
@@ -41,6 +42,19 @@ export interface WealthView {
   problems: string[];
 }
 
+/** Warum sich eine Position nicht in Firmen zerlegen lässt. */
+export type DepotGap = 'NoPrice' | 'Metal' | 'Coin' | 'Bond' | 'UnknownIndex' | 'NoFile' | 'Derivative';
+export interface DepotVia { name: string; valueEur: number }
+/** `weight`: Anteil am aufgeschlüsselten Teil in Prozent; `via`: über welche Positionen. */
+export interface DepotFirm { name: string; country: string; sector: string; valueEur: number; weight: number; via: DepotVia[] }
+export interface DepotFund { name: string; index: string; exact: boolean; day: string }
+/** Was über alle Wertpapiere zusammen im Depot steckt. `effective`: so viele gleich große Firmen wären genauso gestreut. */
+export interface DepotView {
+  valueEur: number; analysedEur: number; count: number; effective: number; firms: DepotFirm[]; countries: Share[]; sectors: Share[];
+  world: { effective: number; countries: Share[]; sectors: Share[] } | null;
+  overlaps: { first: string; second: string; percent: number }[]; funds: DepotFund[]; others: { name: string; valueEur: number | null; why: DepotGap }[];
+}
+
 export interface PossessionValue { name: string; class: WealthClass; valueEur: number; valuedOn: string | null; accountId: string | null }
 
 @Injectable({ providedIn: 'root' })
@@ -54,6 +68,11 @@ export class WealthApi {
   /** Verlauf seit der ersten Buchung; der erste Aufruf holt frühere Kurse und dauert. `null`: noch nichts da. */
   history(): Observable<WealthHistoryView | null> {
     return this.http.get<WealthHistoryView | null>('/api/wealth/history');
+  }
+
+  /** Blick durch die Fonds; `null` ohne Wertpapiere. */
+  depot(): Observable<DepotView | null> {
+    return this.http.get<DepotView | null>('/api/wealth/depot');
   }
 
   /** Legt einen Eintrag an oder ändert den mit dieser `id`. */

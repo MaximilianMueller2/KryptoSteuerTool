@@ -38,7 +38,7 @@ Krypto, Aktien und Rohstoffe, klar getrennt und jeweils mit eigener Marktlage. Z
 | Marktwert und Kurs von rund 190 Coins seit 01.07.2019, daraus Dominanz und die Körbe OG-Coins und Altcoins | Coin Metrics Community | 6 Stunden | `Market:CoinMetricsUrl` |
 | Kurse der 24 einzeln gezeigten Coins | Coin Metrics Community | 6 Stunden | `Market:CoinMetricsUrl` |
 | Rohstoffpreise seit 1960 (Weltbank), Positionen am Terminmarkt (CFTC), Gewinne der US-Unternehmen, GVZ und OVX | siehe [23](23-fach-indikatoren.md) | | |
-| 23 Fonds auf Aktienmärkte (IVV, IWM, EWC, IEV, EWG und weitere, samt Ausschüttungen) und drei auf Rohstoffe (IAU, SLV, GSG) | Fondsdatei von iShares | 6 Stunden | `Market:IsharesUrl` |
+| 23 Fonds auf Aktienmärkte (IVV, IWM, EWC, IEV, EWG und weitere, samt Ausschüttungen) und drei auf Rohstoffe (IAU, SLV, GSG); nur für die Zusammensetzung ACWI, IQQ und EZU | Fondsdatei von iShares | 6 Stunden | `Market:IsharesUrl` |
 | Tagesschluss von Platin und Palladium, laufende Kurse von Indizes und Rohstoffen | Terminkontrakte bei OKX, `www.okx.com` | 6 Stunden; laufend höchstens alle 15 Sekunden | `Market:OkxUrl` |
 | Preise von Erdgas (täglich), Kupfer, Aluminium, Weizen, Mais, Soja, Kaffee, Kakao, Zucker (Monatsmittel des IWF) | FRED | 12 Stunden | `Bitcoin:FredUrl`, `Bitcoin:FredApiUrl` |
 | Frühindikator, Inflation, Zinsen, Arbeitslosigkeit je Land | OECD, `sdmx.oecd.org`, zwei Anfragen (CC BY 4.0, höchstens 60 Abrufe je Stunde) | 12 Stunden | `Market:OecdUrl` |
@@ -113,7 +113,7 @@ Vier Bereiche je Klasse, jeder ist das Mittel seiner Kennzahlen und zählt gleic
   Beispiel: Japan brachte in fünf Jahren 57,3 %; der schwache Yen kostete davon 36,8 Punkte.
 - Weltmarkt, Europa gesamt und Schwellenländer enthalten viele Währungen; ihr Anteil steckt ausdrücklich im Kurs. Der Taiwan-Dollar kommt über FRED, weil ihn die EZB nicht führt.
 - **USA:** Der Kurs teilt sich über ein und fünf Jahre in Gewinne und Bewertung. Die Gewinne sind die **aller** US-Unternehmen (`CP`) und enden ein bis zwei Quartale früher; beides steht auf der Seite.
-- **Was steckt drin? (`Compositions`):** zehn größte Firmen, Branchen, bei Sammelfonds Länder, aus der Fondsdatei ohne Bargeld und Terminkontrakte. Aktiengattungen derselben Firma zählen zusammen. „Gestreut wie N gleich große“ ist der Kehrwert der Summe quadrierter Gewichte. Der Nasdaq 100 kommt als Index von FRED und hat weder Bestand noch Ausschüttungen.
+- **Was steckt drin? (`Compositions`):** zehn größte Firmen, Branchen, bei Sammelfonds Länder, aus der Fondsdatei ohne Bargeld und Terminkontrakte. Aktiengattungen derselben Firma zählen zusammen. „Gestreut wie N gleich große“ ist der Kehrwert der Summe quadrierter Gewichte. Der Nasdaq 100 kommt als Index von FRED und hat keine Ausschüttungen; seine Firmen stammen aus dem Fonds IQQ.
 - **Wirtschaft je Land:** Frühindikator (100 = langjähriges Mittel; über 100 und steigend „Aufschwung“, über 100 und fallend „Abkühlung“, darunter „Abschwung“ oder „Erholung“), Inflation, Zinsen für zehn Jahre und einen Tag, Arbeitslosigkeit. Älter als sechs Monate wird nicht gezeigt. Für Taiwan und Hongkong hat die OECD nichts; für den Euroraum gibt es keinen Frühindikator.
 - **Lager:** Öl und Gas gegen dieselbe Woche der fünf Vorjahre, Ernten gegen die zehn Jahre davor, angezeigt als Tage Verbrauch. Für Metalle und Kakao fehlt eine freie Quelle.
 
