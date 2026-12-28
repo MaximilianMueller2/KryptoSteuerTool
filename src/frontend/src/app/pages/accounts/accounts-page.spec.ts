@@ -34,7 +34,6 @@ async function openForm(fixture: Parameters<typeof el>[0]): Promise<void> {
   (el(fixture, 'add-account') as HTMLButtonElement).click();
   await fixture.whenStable();
 }
-const holding = { accountId: 't1', account: 'Trade Republic', asset: 'XRP', quantity: 146.728991, costEur: 70, lots: 1, oldestAcquired: '2024-11-04', nextTaxFreeFrom: '2025-11-05', taxFreeQuantity: 146.728991, allTaxFreeFrom: '2025-11-05', open: false };
 const status = (configured: boolean) => ({ configured, accountType: configured ? 'uta' : null, warnings: configured ? ['Schreibrecht aktiv'] : [], lastSyncAtUtc: null, lastSyncSummary: null });
 const syncResult = {
   import: { rowsRead: 10, new: 8, duplicates: 2, needsReview: 0, errors: [], unknownTypes: [], warnings: [] },
@@ -52,22 +51,16 @@ const ledger = (accountId: string, account: string, overrides: Partial<AccountLe
 });
 
 describe('AccountsPage', () => {
-  it('zeigt den Bestand und bietet die API-Anbindung nur an, wo es eine gibt', async () => {
+  it('bietet die API-Anbindung nur an, wo es eine gibt', async () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();
     http.expectOne('/api/accounts').flush([tr, bitget]);
-    http.expectOne('/api/tax/holdings').flush([holding]);
     await fixture.whenStable();
     http.expectOne('/api/accounts/b1/bitget').flush(status(false));
     await fixture.whenStable();
 
     expect((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="account"]').length).toBe(2);
     expect((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="api-key"]').length).toBe(1);
-    expect(text(fixture, 'holdings')).toContain('XRP');
-    expect(text(fixture, 'holdings')).toContain('146,728991');
-    // Der einzige Kauf liegt über ein Jahr zurück.
-    expect(text(fixture, 'holdings')).toContain('alles steuerfrei');
-    expect(text(fixture, 'holdings')).not.toContain('Lots');
     // Zugeklappt, bis man die Anbindung will.
     const connection = el(fixture, 'api-connection') as HTMLDetailsElement;
     expect(connection.open).toBe(false);
@@ -82,7 +75,6 @@ describe('AccountsPage', () => {
     const { http, create } = setup(AccountsPage, [{ provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ anbieter: 'Kraken' }) } } }]);
     const fixture = create();
     http.expectOne('/api/accounts').flush([]);
-    http.expectOne('/api/tax/holdings').flush([]);
     await fixture.whenStable();
     expect(text(fixture, 'chosen')).toContain('Kraken');
     (el(fixture, 'form-cancel') as HTMLButtonElement).click();
@@ -95,7 +87,6 @@ describe('AccountsPage', () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();
     http.expectOne('/api/accounts').flush([bitget]);
-    http.expectOne('/api/tax/holdings').flush([]);
     await fixture.whenStable();
     http.expectOne('/api/accounts/b1/bitget').flush(status(false));
     await fixture.whenStable();
@@ -123,7 +114,6 @@ describe('AccountsPage', () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();
     http.expectOne('/api/accounts').flush([bitget]);
-    http.expectOne('/api/tax/holdings').flush([]);
     await fixture.whenStable();
     http.expectOne('/api/accounts/b1/bitget').flush(status(true));
     await fixture.whenStable();
@@ -131,20 +121,17 @@ describe('AccountsPage', () => {
     (el(fixture, 'sync') as HTMLButtonElement).click();
     http.expectOne((r) => r.method === 'POST' && r.url === '/api/accounts/b1/bitget/sync').flush(syncResult);
     http.expectOne((r) => r.method === 'GET' && r.url === '/api/accounts/b1/bitget').flush(status(true));
-    http.expectOne('/api/tax/holdings').flush([holding]);
     await fixture.whenStable();
 
     expect(text(fixture, 'sync-result')).toContain('8');
     expect(text(fixture, 'failed-sections')).toContain('Earn');
     expect(text(fixture, 'mismatches')).toContain('USDT');
-    expect(text(fixture, 'holdings')).toContain('XRP');
   });
 
   it('zeigt Fehler des Syncs', async () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();
     http.expectOne('/api/accounts').flush([bitget]);
-    http.expectOne('/api/tax/holdings').flush([]);
     await fixture.whenStable();
     http.expectOne('/api/accounts/b1/bitget').flush(status(true));
     await fixture.whenStable();
@@ -165,11 +152,10 @@ describe('AccountsPage', () => {
   };
   const bitvavo = { id: 'v1', name: 'Bitvavo', type: 'Exchange', platform: 'Bitvavo', country: 'NL', subAccount: null, identifier: '4711' };
 
-  it('zeigt den Kontostand der Börse mit Wert, nennt Coins ohne Kurs und bewertet den Bestand', async () => {
+  it('zeigt den Kontostand der Börse mit Wert und nennt Coins ohne Kurs', async () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();
     http.expectOne('/api/accounts').flush([bitvavo]);
-    http.expectOne('/api/tax/holdings').flush([{ ...holding, quantity: 10, taxFreeQuantity: 10 }, { ...holding, asset: 'NEUCOIN' }]);
     await fixture.whenStable();
     http.expectOne('/api/accounts/v1/bitvavo').flush(status(true));
     http.expectOne('/api/connections/balances').flush(balances);
@@ -177,16 +163,12 @@ describe('AccountsPage', () => {
 
     expect(text(fixture, 'balance-total')).toBe('ca. 40.100,00 €');
     expect(text(fixture, 'balance-unpriced')).toContain('NEUCOIN');
-    const values = [...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="value-now"]')].map((c) => c.textContent!.trim());
-    expect(values).toEqual(['20,00 €', 'kein Kurs']);
-    expect(text(fixture, 'price-note')).toContain('Für die Steuer');
   });
 
   it('verlangt bei Bitvavo keine Passphrase', async () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();
     http.expectOne('/api/accounts').flush([bitvavo]);
-    http.expectOne('/api/tax/holdings').flush([]);
     await fixture.whenStable();
     http.expectOne('/api/accounts/v1/bitvavo').flush(status(false));
     await fixture.whenStable();
@@ -209,7 +191,6 @@ describe('AccountsPage', () => {
     http.expectOne('/api/connections').flush({ running: true, accounts: [connection(null)] });
     const fixture = create();
     http.expectOne('/api/accounts').flush([bitvavo]);
-    http.expectOne('/api/tax/holdings').flush([]);
     await fixture.whenStable();
     http.expectOne('/api/accounts/v1/bitvavo').flush(status(true));
     await fixture.whenStable();
@@ -226,7 +207,6 @@ describe('AccountsPage', () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();
     http.expectOne('/api/accounts').flush([{ id: 's1', name: 'Scalable', type: 'Broker', platform: 'Scalable Capital', country: 'DE', subAccount: null }]);
-    http.expectOne('/api/tax/holdings').flush([]);
     await fixture.whenStable();
 
     expect(text(fixture, 'missing-Scalable')).toBe('Depotnummer ergänzen');
@@ -242,7 +222,6 @@ describe('AccountsPage', () => {
     TestBed.inject(OverviewStore).overview.set({ ...emptyOverview, accountStats: [stats('t1', 'Trade Republic', 91), stats('b1', 'Bitget', 0)] });
     const fixture = create();
     http.expectOne('/api/accounts').flush([tr, bitget]);
-    http.expectOne('/api/tax/holdings').flush([]);
     await fixture.whenStable();
     http.expectOne('/api/accounts/b1/bitget').flush(status(false));
     http.expectOne('/api/ledger').flush([ledger('t1', 'Trade Republic')]);
@@ -266,7 +245,6 @@ describe('AccountsPage', () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();
     http.expectOne('/api/accounts').flush([tr, bitget]);
-    http.expectOne('/api/tax/holdings').flush([]);
     await fixture.whenStable();
     http.expectOne('/api/accounts/b1/bitget').flush(status(false));
     await fixture.whenStable();
@@ -283,7 +261,6 @@ describe('AccountsPage', () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();
     http.expectOne('/api/accounts').flush([]);
-    http.expectOne('/api/tax/holdings').flush([]);
     await fixture.whenStable();
     expect(el(fixture, 'upload-card')).not.toBeNull();
 
@@ -311,7 +288,6 @@ describe('AccountsPage', () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();
     http.expectOne('/api/accounts').flush([]);
-    http.expectOne('/api/tax/holdings').flush([]);
     await fixture.whenStable();
     await openForm(fixture);
     expect(el(fixture, 'form-save')).toBeNull();
@@ -350,7 +326,6 @@ describe('AccountsPage', () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();
     http.expectOne('/api/accounts').flush([]);
-    http.expectOne('/api/tax/holdings').flush([]);
     await fixture.whenStable();
     await openForm(fixture);
     const enter = async () => {
@@ -370,7 +345,6 @@ describe('AccountsPage', () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();
     http.expectOne('/api/accounts').flush([]);
-    http.expectOne('/api/tax/holdings').flush([]);
     await fixture.whenStable();
     await openForm(fixture);
 
@@ -399,7 +373,6 @@ describe('AccountsPage', () => {
     TestBed.inject(OverviewStore).refresh();
     const fixture = create();
     http.expectOne('/api/accounts').flush([{ ...bitget, id: 'y1', name: 'ByBit', platform: 'ByBit', country: null }, tr]);
-    http.expectOne('/api/tax/holdings').flush([]);
     flushOverview(http, { accountStats: [stats('y1', 'ByBit', 0), stats('t1', 'Trade Republic', 91)] });
     await fixture.whenStable();
 
@@ -414,7 +387,6 @@ describe('AccountsPage', () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();
     http.expectOne('/api/accounts').flush([tr]);
-    http.expectOne('/api/tax/holdings').flush([]);
     await fixture.whenStable();
 
     (el(fixture, 'edit-Trade Republic') as HTMLButtonElement).click();
@@ -438,7 +410,6 @@ describe('AccountsPage', () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();
     http.expectOne('/api/accounts').flush([bitget, tr]);
-    http.expectOne('/api/tax/holdings').flush([]);
     await fixture.whenStable();
     http.expectOne('/api/accounts/b1/bitget').flush(status(true));
     http.expectOne('/api/ledger').flush([
@@ -471,7 +442,6 @@ describe('AccountsPage', () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();
     http.expectOne('/api/accounts').flush([tr]);
-    http.expectOne('/api/tax/holdings').flush([]);
     http.expectOne('/api/ledger').flush([ledger('t1', 'Bitget', { state: 'Warning', historyMissingBeforeUtc: '2024-12-25T10:00:00Z', hints: ['Vor dem 25.12.2024 fehlen Transaktionen (Spot)'] })]);
     await fixture.whenStable();
 
@@ -484,7 +454,6 @@ describe('AccountsPage', () => {
     TestBed.inject(OverviewStore).overview.set(emptyOverview);
     const fixture = create();
     http.expectOne('/api/accounts').flush([]);
-    http.expectOne('/api/tax/holdings').flush([]);
     http.expectOne('/api/ledger').flush([]);
     await fixture.whenStable();
 
@@ -514,7 +483,6 @@ describe('AccountsPage', () => {
     // Ein neu angelegtes Konto erscheint sofort.
     http.expectOne('/api/accounts').flush([bitget]);
     http.match('/api/ledger').forEach((r) => r.flush([]));
-    http.match('/api/tax/holdings').forEach((r) => r.flush([]));
     http.match('/api/accounts/b1/bitget').forEach((r) => r.flush(status(false)));
     flushOverview(http);
     await fixture.whenStable();
@@ -541,7 +509,6 @@ describe('AccountsPage', () => {
     commit.flush({ committed: [{ ...run('r1', 8), status: 'Committed' }], unchanged: ['alt.csv'] });
     http.expectOne('/api/accounts').flush([bitget]);
     http.expectOne('/api/ledger').flush([ledger('b1', 'Bitget')]);
-    http.match('/api/tax/holdings').forEach((r) => r.flush([]));
     // Das Feld bleibt trotz neuer Buchungen stehen, sonst wäre das Ergebnis weg.
     flushOverview(http, { transactions: 8 });
     await fixture.whenStable();

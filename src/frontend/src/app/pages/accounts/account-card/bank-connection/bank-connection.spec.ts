@@ -22,7 +22,6 @@ async function page(connected: boolean) {
   }
   const fixture = create();
   http.expectOne('/api/accounts').flush([tr]);
-  http.expectOne('/api/tax/holdings').flush([]);
   await fixture.whenStable();
   const click = async (id: string) => {
     (el(fixture, id) as HTMLElement).click();

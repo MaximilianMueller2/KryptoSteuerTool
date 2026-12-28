@@ -1,7 +1,7 @@
 import { Component, DOCUMENT, computed, inject } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
-import { NavigationEnd, NavigationStart, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { NavigationEnd, NavigationSkipped, NavigationStart, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule, MatIconRegistry } from '@angular/material/icon';
@@ -11,6 +11,7 @@ import { OverviewStore } from './core/stores/overview-store';
 import { ConnectionStore } from './core/stores/connection-store';
 import { ExportFolder } from './core/inbox/export-folder';
 import { areaOf, classOf, classTargets, tabTargets } from './core/navigation/areas';
+import { scrollToSection } from './core/navigation/scroll-to';
 import { NavMenu } from './core/navigation/nav-menu/nav-menu';
 import { SearchButton } from './core/search/search-button/search-button';
 import { UploadButton } from './core/upload/upload-button/upload-button';
@@ -40,21 +41,29 @@ export class App {
     this.store.refresh();
     this.connections.start();
     void inject(ExportFolder).start();
-    this.startAtTop();
+    this.placePage();
   }
 
-  /** Eine andere Seite beginnt oben; ein Wechsel der Ansicht, ein Anker und „Zurück“ behalten die Stelle. */
-  private startAtTop(): void {
-    const window = inject(DOCUMENT).defaultView;
+  /** Eine andere Seite beginnt oben, ein Verweis auf einen Abschnitt springt dorthin; ein Wechsel der Ansicht und „Zurück“ behalten die Stelle. */
+  private placePage(): void {
+    const document = inject(DOCUMENT);
     const pathOf = (url: string) => url.split(/[?#]/)[0];
     let path = pathOf(this.router.url);
     let back = false;
     this.router.events.pipe(takeUntilDestroyed()).subscribe((e) => {
       if (e instanceof NavigationStart) back = e.navigationTrigger === 'popstate';
+      // Übersprungen wird ein Verweis auf die Adresse, auf der man schon ist.
+      if (e instanceof NavigationSkipped) this.jump(document, e.url);
       if (!(e instanceof NavigationEnd)) return;
       const next = pathOf(e.urlAfterRedirects);
-      if (next !== path && !back && !e.urlAfterRedirects.includes('#')) window?.scrollTo(0, 0);
+      if (!back && !this.jump(document, e.urlAfterRedirects) && next !== path) document.defaultView?.scrollTo(0, 0);
       path = next;
     });
+  }
+
+  private jump(document: Document, url: string): boolean {
+    const fragment = this.router.parseUrl(url).fragment;
+    if (fragment) scrollToSection(document, fragment);
+    return !!fragment;
   }
 }

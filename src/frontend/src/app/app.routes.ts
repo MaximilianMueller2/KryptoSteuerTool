@@ -1,4 +1,5 @@
-import { Route, Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Route, Router, Routes } from '@angular/router';
 import type { WorldId } from './core/api/market-api';
 import type { ClassId } from './core/navigation/areas';
 
@@ -70,6 +71,8 @@ export const routes: Routes = [
   },
   {
     path: 'konten',
+    // Der Bestand stand früher hier; alte Lesezeichen führen weiter dorthin.
+    canActivate: [(to) => to.fragment !== 'bestand' || inject(Router).createUrlTree(['/cockpit'], { fragment: 'bestand' })],
     loadComponent: () => import('./pages/accounts/accounts-page').then((m) => m.AccountsPage),
     title: 'Konten',
   },

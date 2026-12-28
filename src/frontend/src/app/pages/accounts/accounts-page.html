@@ -46,9 +46,6 @@
 </div>
 
 @if (hasData()) {
-  <div class="go"><a matButton="filled" routerLink="/meldung/neu" data-testid="to-crypto"><ng-container i18n="@@accounts.toCrypto">Weiter: Krypto prüfen</ng-container> <mat-icon iconPositionEnd>arrow_forward</mat-icon></a></div>
-}
-
-@if (holdings().length > 0) {
-  <ks-holdings-table id="bestand" [holdings]="holdings()" [prices]="prices()" />
+  <div class="go"><a matButton routerLink="/cockpit" fragment="bestand" data-testid="to-holdings"><mat-icon>event_available</mat-icon> <ng-container i18n="@@accounts.toHoldings">Wann ist was steuerfrei?</ng-container></a>
+    <a matButton="filled" routerLink="/meldung/neu" data-testid="to-crypto"><ng-container i18n="@@accounts.toCrypto">Weiter: Krypto prüfen</ng-container> <mat-icon iconPositionEnd>arrow_forward</mat-icon></a></div>
 }

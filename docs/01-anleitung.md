@@ -123,11 +123,10 @@ Was in deinem Depot liegt, gibt Trade Republic auf diesem Weg nicht heraus; das 
 **Von selbst aktuell:** Ist bei Bitget, Bitvavo oder Bybit ein API-Key hinterlegt, holt die App neue Buchungen beim Start und beim Öffnen. Danach prüft sie alle zehn Sekunden den
 Kontostand und holt bei einer Änderung sofort die Buchungen dazu. Oben steht, wie viele Konten live sind; ein Klick führt zu den Konten. Am Konto steht **Live**, **Live möglich** (es fehlt nur der Key) oder **Nur per Datei**.
 Dein Passwort braucht die App nie, nur einen eigenen Key mit Leserecht. Am Konto siehst du den **Kontostand direkt von der Börse** mit ungefährem Euro-Wert; klappt ein Abruf nicht, steht dort der Grund.
-„Wert heute“ in der Bestandstabelle ist nur ein Richtwert und wird nicht für die Steuer verwendet.
 „Lückenlos bis“ ist bei Dateien vorsichtig gerechnet: die letzte Buchung der Datei, weil das Exportdatum nicht in der Datei steht.
 
-Bei Bitget, Bitvavo und Bybit verbindest du dort auch die API („Live verbinden“ im Konto aufklappen); bei Bitget und Bybit wird die UID dabei als Kennung übernommen. Darunter steht dein
-heutiger Bestand: je Coin ein Balken, wie viel davon schon steuerfrei verkauft werden kann und ab wann der Rest. Kaufkosten und Konten stehen aufgeklappt darunter. „Noch Punkte offen“ heißt: Die Menge kann falsch sein, bis du die Punkte geklärt hast. **Löschen** gibt es nur für Konten ohne Buchungen, z. B. ein
+Bei Bitget, Bitvavo und Bybit verbindest du dort auch die API („Live verbinden“ im Konto aufklappen); bei Bitget und Bybit wird die UID dabei als Kennung übernommen.
+**Löschen** gibt es nur für Konten ohne Buchungen, z. B. ein
 versehentlich doppelt angelegtes Konto.
 
 ## 5. Woher kommen die Dateien?
@@ -217,6 +216,9 @@ Mit der Steuer hat der Bereich nichts zu tun, und er ist keine Empfehlung. Quell
 Die Seite zeigt dein gesamtes Vermögen. Krypto und Wertpapiere kommen aus deinen Konten. Über „Besitz eintragen“ ergänzt du den Rest, zum Beispiel Tagesgeld, Immobilie, Gold oder einen Kredit.
 Die Kurse deiner Coins laufen mit („Live“). Fonds auf einen Coin folgen geschätzt dessen Kurs. Bei anderen Wertpapieren gilt der Kurs deines letzten Kaufs oder Verkaufs; über den Stift trägst du den heutigen ein. Der Verlauf reicht bis zu deiner ersten Buchung zurück: Die Linie „Wert“ zeigt, was du hattest, „Eingezahlt“ dein eigenes Geld, dazwischen liegt der Gewinn oder Verlust. Beim ersten Mal lädt die App dafür frühere Kurse, das kann eine Minute dauern. Mit der Steuer hat das
 Vermögen nichts zu tun. Einzelheiten: `docs/10-cockpit.md`.
+
+**Dein Bestand heute** steht unter dem Kreisdiagramm: je Coin ein Balken, wie viel davon schon steuerfrei verkauft werden kann und ab wann der Rest. Kaufkosten und Konten stehen aufgeklappt darunter. „Noch Punkte offen“ heißt: Die Menge kann falsch sein, bis du die Punkte geklärt hast. Der Wert ist ein Richtwert und wird nicht für die Steuer verwendet.
+Am schnellsten kommst du über die Kachel **Krypto steuerfrei** auf der Startseite dorthin, über **„Wann ist was steuerfrei?“** bei den Konten oder über die Suche.
 
 ## 11. Markt: Lage und Kursprognose
 

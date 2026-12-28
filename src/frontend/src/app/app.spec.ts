@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { Event, NavigationEnd, NavigationStart, Router, provideRouter } from '@angular/router';
+import { Subject } from 'rxjs';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { App } from './app';
@@ -79,6 +80,27 @@ describe('App', () => {
       expect(scroll).not.toHaveBeenCalled();
     } finally {
       scroll.mockRestore();
+    }
+  });
+
+  it('springt zu einem Abschnitt, auch bei einem zweiten Tipp, aber nicht beim Zurückgehen', async () => {
+    const router = TestBed.inject(Router);
+    router.resetConfig([{ path: '**', children: [] }]);
+    const target = document.body.appendChild(document.createElement('div'));
+    target.id = 'bestand';
+    const jump = (target.scrollIntoView = vi.fn());
+    try {
+      TestBed.createComponent(App);
+      await router.navigateByUrl('/cockpit#bestand');
+      expect(jump).toHaveBeenCalledTimes(1);
+      await router.navigateByUrl('/cockpit#bestand');
+      expect(jump).toHaveBeenCalledTimes(2);
+      await router.navigateByUrl('/konten');
+      (router.events as Subject<Event>).next(new NavigationStart(9, '/cockpit#bestand', 'popstate'));
+      (router.events as Subject<Event>).next(new NavigationEnd(9, '/cockpit#bestand', '/cockpit#bestand'));
+      expect(jump).toHaveBeenCalledTimes(2);
+    } finally {
+      target.remove();
     }
   });
 
