@@ -1,0 +1,133 @@
+using System.Collections.Concurrent;
+using System.Text.Json;
+using KryptoSteuer.Application.Assets;
+using KryptoSteuer.Application.Bitcoin;
+using KryptoSteuer.Application.Market;
+using KryptoSteuer.Application.Wealth;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace KryptoSteuer.Application.Equities;
+
+/// <summary>Merkt sich die Aktienliste und welche Abrufe gerade laufen oder zuletzt scheiterten.</summary>
+public sealed class EquityState
+{
+    internal readonly ConcurrentDictionary<string, SingleRun> Runs = new();
+    internal readonly ConcurrentDictionary<string, DateTimeOffset> Failed = new();
+    internal (int Version, IReadOnlyList<EquityRef> All)? List { get; set; }
+
+    /// <summary>Nach einer neuen Kontaktangabe sofort wieder fragen.</summary>
+    public void Forget() => Failed.Clear();
+}
+
+/// <summary>Aktien-Check: Suche in den Fondsdateien, Zahlen aus Pflichtmeldungen und die fünf Fragen. Keine Anfrage wartet lange auf eine fremde Quelle.</summary>
+public sealed class EquityService(
+    IFundReportStore funds, IMarketSeriesStore series, IEquityStore store, ISecSource sec, MarketState market, EquityState state, IServiceScopeFactory scopes, TimeProvider clock, ILogger<EquityService> logger)
+{
+    private const int Shown = 24;
+    private static readonly TimeSpan NumbersAge = TimeSpan.FromHours(24), ClosesAge = TimeSpan.FromHours(12), RetryAfter = TimeSpan.FromMinutes(10), Patience = TimeSpan.FromSeconds(3);
+
+    /// <summary>So weit darf der Kontrakt vom Tageskurs der Fondsdatei abweichen; sonst meint das Kürzel dort etwas anderes.</summary>
+    private const decimal SameStock = 0.06m;
+
+    public async Task<EquityList> ListAsync(string? query, CancellationToken cancellationToken)
+    {
+        var all = await AllAsync(cancellationToken);
+        var rate = await EuroAsync(cancellationToken);
+        return new([.. EquityDirectory.Search(all, query, Shown).Select(e => CardOf(e, rate))], all.Count, await sec.StatusAsync(cancellationToken));
+    }
+
+    public async Task<EquitySheet?> GetAsync(string id, CancellationToken cancellationToken)
+    {
+        if ((await AllAsync(cancellationToken)).FirstOrDefault(e => e.Id == id) is not { } equity) return null;
+        var status = await sec.StatusAsync(cancellationToken);
+        SecDirectory? directory = null;
+        var unreachable = false;
+        if (status.HasContact)
+            try
+            {
+                directory = await sec.DirectoryAsync(cancellationToken);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or JsonException || ex is TaskCanceledException && !cancellationToken.IsCancellationRequested)
+            {
+                unreachable = true;
+            }
+
+        var cik = directory?.Find(equity.Ticker, equity.FullName, equity.American);
+        // „BRK B“ heißt an der Börse für Kontrakte „BRKB“.
+        var symbol = new string([.. equity.Ticker.Where(char.IsLetterOrDigit)]);
+        var (numbersKey, closesKey) = ($"sec:{cik}", $"okx:{symbol}");
+        var numbers = cik is null ? null : Start(numbersKey, NumbersAge, async (sp, token) => JsonSerializer.Serialize(await sp.GetRequiredService<ISecSource>().NumbersAsync(cik.Value, token)), await store.LoadAsync(numbersKey, cancellationToken));
+        var closes = !equity.American ? null : Start(closesKey, ClosesAge, async (sp, token) => JsonSerializer.Serialize(await sp.GetRequiredService<IStockCandles>().GetAsync(symbol, token)), await store.LoadAsync(closesKey, cancellationToken));
+        if (numbers is not null || closes is not null) await SingleRun.WithinAsync(Task.WhenAll(numbers ?? Task.CompletedTask, closes ?? Task.CompletedTask), Patience, cancellationToken);
+
+        var known = cik is null ? null : Read<CompanyNumbers>(await store.LoadAsync(numbersKey, cancellationToken));
+        if (known?.Latest is null) known = null;
+        var points = equity.American ? Checked(Read<SeriesPoint[]>(await store.LoadAsync(closesKey, cancellationToken)) ?? [], equity) : [];
+        // Die eigene Aufzeichnung springt ein, wenn es keinen Kontrakt gibt oder sie länger reicht.
+        var recorded = await store.ClosesAsync(equity.Id, cancellationToken);
+        if (recorded.Count > points.Count) points = recorded;
+
+        var loading = numbers is { IsCompleted: false };
+        var numbersState = !status.HasContact ? NumbersState.NoContact
+            : known is not null ? NumbersState.Ready
+            : unreachable || state.Failed.ContainsKey(numbersKey) ? NumbersState.Unreachable
+            : loading ? NumbersState.Loading : NumbersState.NotListed;
+        var check = CompanyChecks.Of(new(known, equity.PriceUsd, known is null ? null : await UsdPerAsync(known.Currency, cancellationToken), equity.Sector, points));
+        return new(CardOf(equity, await EuroAsync(cancellationToken)), numbersState, known, check, cik, loading || closes is { IsCompleted: false }, await sec.StatusAsync(cancellationToken));
+    }
+
+    /// <summary>Startet den Abruf im Hintergrund, wenn der Stand fehlt oder zu alt ist; <c>null</c>, wenn nichts zu tun ist.</summary>
+    private Task? Start(string key, TimeSpan age, Func<IServiceProvider, CancellationToken, Task<string>> fetch, (DateTimeOffset AtUtc, string Json)? known)
+    {
+        var now = clock.GetUtcNow();
+        if (known is { } k && now - k.AtUtc < age || state.Failed.TryGetValue(key, out var at) && now - at < RetryAfter) return null;
+        return state.Runs.GetOrAdd(key, _ => new()).Start(async () =>
+        {
+            try
+            {
+                await using var scope = scopes.CreateAsyncScope();
+                var json = await fetch(scope.ServiceProvider, CancellationToken.None);
+                await scope.ServiceProvider.GetRequiredService<IEquityStore>().SaveAsync(key, json, clock.GetUtcNow(), CancellationToken.None);
+                state.Failed.TryRemove(key, out _);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or FormatException or KeyNotFoundException or InvalidOperationException)
+            {
+                state.Failed[key] = clock.GetUtcNow();
+                logger.LogWarning("Aktien-Check: {Key} nicht abrufbar: {Message}", key, ex.Message);
+            }
+        });
+    }
+
+    private static T? Read<T>((DateTimeOffset AtUtc, string Json)? document) => document is { } d ? JsonSerializer.Deserialize<T>(d.Json) : default;
+
+    /// <summary>Vergleicht den Kontrakt mit dem Tageskurs der Fondsdatei, bevor er zählt.</summary>
+    private static IReadOnlyList<SeriesPoint> Checked(IReadOnlyList<SeriesPoint> points, EquityRef equity) =>
+        equity.PriceUsd is > 0 and var price && points.LastOrDefault(p => p.Day <= equity.Day && p.Day >= equity.Day.AddDays(-4)) is { Value: > 0 } same && Math.Abs(same.Value / price - 1) <= SameStock ? points : [];
+
+    private async Task<IReadOnlyList<EquityRef>> AllAsync(CancellationToken cancellationToken)
+    {
+        var version = market.Version;
+        if (state.List is { } known && known.Version == version) return known.All;
+        var reports = new List<FundReport>();
+        foreach (var file in FundIndexes.Files)
+            if (await funds.LoadAsync(file, cancellationToken) is { } report) reports.Add(report);
+        var all = EquityDirectory.Build(reports);
+        state.List = (version, all);
+        return all;
+    }
+
+    private static EquityCard CardOf(EquityRef e, decimal? usdPerEur) => new(e.Id, e.Name, e.Ticker, e.Country, e.Sector, e.Weight, e.PriceUsd, usdPerEur is > 0 ? e.PriceUsd / usdPerEur : null, e.Day);
+
+    private async Task<decimal?> LastAsync(string id, CancellationToken cancellationToken) => (await series.LoadAsync(id, cancellationToken)) is { Count: > 0 } points ? points[^1].Value : null;
+    private Task<decimal?> EuroAsync(CancellationToken cancellationToken) => LastAsync(MarketIds.UsdPerEur, cancellationToken);
+
+    private async Task<decimal?> UsdPerAsync(string currency, CancellationToken cancellationToken) => currency switch
+    {
+        "USD" => 1,
+        "EUR" => await EuroAsync(cancellationToken),
+        "TWD" => await LastAsync(StoryIds.TaiwanPerDollar, cancellationToken) is > 0 and var perDollar ? 1 / perDollar : null,
+        _ when Countries.EcbCurrencies.Contains(currency) => await LastAsync(StoryIds.PerEuro(currency), cancellationToken) is > 0 and var perEuro ? await EuroAsync(cancellationToken) / perEuro : null,
+        _ => null,
+    };
+}

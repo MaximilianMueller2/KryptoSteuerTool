@@ -105,7 +105,7 @@ describe('Hauptnavigation', () => {
     key(document.activeElement!, 'ArrowUp');
     expect(document.activeElement).toBe(el(f, 'menu-crypto-coins'));
     key(document.activeElement!, 'ArrowRight');
-    expect(document.activeElement).toBe(el(f, 'menu-stocks-forecast'));
+    expect(document.activeElement).toBe(el(f, 'menu-stocks-check'));
     key(document.activeElement!, 'ArrowLeft');
     key(document.activeElement!, 'ArrowLeft');
     expect(document.activeElement).toBe(el(f, 'menu-commodities-forecast'));

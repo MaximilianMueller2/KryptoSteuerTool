@@ -62,7 +62,7 @@ describe('App', () => {
     expect(links('.tabs a')).toEqual(['/markt/krypto/lage', '/markt/krypto/indikatoren', '/markt/krypto/prognose', '/markt/krypto/coins']);
     await router.navigateByUrl('/markt/aktien/lage');
     fixture.detectChanges();
-    expect(links('.tabs a')).toEqual(['/markt/aktien/lage', '/markt/aktien/indikatoren', '/markt/aktien/prognose']);
+    expect(links('.tabs a')).toEqual(['/markt/aktien/lage', '/markt/aktien/indikatoren', '/markt/aktien/prognose', '/markt/aktien/check']);
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="purpose"]')?.textContent).toContain('24 Aktienmärkte');
   });
 

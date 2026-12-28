@@ -311,6 +311,17 @@ internal sealed class StoredFundReportConfiguration : IEntityTypeConfiguration<S
     }
 }
 
+internal sealed class EquityDocumentConfiguration : IEntityTypeConfiguration<EquityDocument>
+{
+    public void Configure(EntityTypeBuilder<EquityDocument> b)
+    {
+        b.ToTable("EquityDocuments");
+        b.HasKey(x => x.Key);
+        b.Property(x => x.Key).HasMaxLength(60);
+        b.Property(x => x.Json).HasColumnType("jsonb").IsRequired();
+    }
+}
+
 internal sealed class PossessionConfiguration : IEntityTypeConfiguration<Possession>
 {
     public void Configure(EntityTypeBuilder<Possession> b)

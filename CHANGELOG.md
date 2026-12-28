@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Aktien-Check:** Über 4.000 Aktien nachschlagen, die Firmen aus deinem Depot zuerst. Fünf Fragen mit Skala: Wächst es, verdient es gut, ist es teuer, ist es solide, wie stark schwankt es? Dazu, wie viel Wachstum schon im Kurs steckt, die Zahlen der letzten Jahre und Warnungen. Umsatz, Gewinn und Schulden kommen aus den Pflichtmeldungen bei der US-Börsenaufsicht. Sie verlangt dafür eine E-Mail-Adresse, die du selbst einträgst. Neu: `GET /api/equities`, `GET /api/equities/{id}`, `PUT` und `DELETE /api/equities/contact`.
+- **Datenschutz:** Bei Anfragen an CoinGecko und Wikimedia nennt die App nicht mehr ihren Projektnamen.
 - **Was steckt wirklich in deinem Depot?** Unter „Vermögen“ zerlegt die App deine Fonds in ihre Firmen und zählt sie mit deinen Aktien zusammen: größte Firmen samt den Positionen, über die du sie hältst, Länder und Branchen im Vergleich zum Weltmarkt, Fonds, die sich überschneiden. Was sich nicht zerlegen lässt, steht mit Grund da. Neu: `GET /api/wealth/depot`.
 - **Startseite:** Aktien weltweit stehen neben Bitcoin.
 - **Behoben:** Hinweise für Vorleseprogramme standen je nach geöffneter Seite sichtbar im Text.

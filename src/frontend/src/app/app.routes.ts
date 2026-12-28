@@ -121,6 +121,16 @@ export const routes: Routes = [
     title: 'Coin-Steckbrief',
   },
   {
+    path: 'markt/aktien/check',
+    loadComponent: () => import('./pages/equities/equities-page/equities-page').then((m) => m.EquitiesPage),
+    title: 'Aktien-Check',
+  },
+  {
+    path: 'markt/aktien/check/:id',
+    loadComponent: () => import('./pages/equities/equity-page/equity-page').then((m) => m.EquityPage),
+    title: 'Aktien-Check',
+  },
+  {
     path: 'status',
     loadComponent: () => import('./pages/health/health-page').then((m) => m.HealthPage),
     title: 'Status',

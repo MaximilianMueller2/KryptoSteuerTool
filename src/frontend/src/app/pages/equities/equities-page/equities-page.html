@@ -1,0 +1,45 @@
+<header class="page-head">
+  <h1 i18n="@@equities.title">Aktien-Check</h1>
+  <p i18n="@@equities.intro">Fünf Fragen an jede Aktie: Wächst sie, verdient sie gut, ist sie teuer, ist sie solide, und wie stark schwankt sie? Keine Anlageempfehlung.</p>
+</header>
+
+@if (failed()) { <div class="banner error" role="alert" data-testid="error"><mat-icon>cloud_off</mat-icon><span class="grow" i18n="@@equities.failed">Die Aktien wurden nicht geladen.</span><button matButton (click)="load()" i18n="@@app.retry">Erneut versuchen</button></div> }
+
+<mat-form-field class="search" appearance="outline" subscriptSizing="dynamic">
+  <mat-icon matPrefix>search</mat-icon>
+  <mat-label i18n="@@equities.search">Aktie suchen, Name oder Kürzel</mat-label>
+  <input matInput type="search" autocomplete="off" [value]="query()" (input)="query.set($any($event.target).value)" data-testid="search" />
+</mat-form-field>
+
+@if (own().length && !query().trim()) {
+  <section class="own" data-testid="own">
+    <h2 i18n="@@equities.own">Die größten Firmen in deinem Depot</h2>
+    <div class="pills">@for (f of own(); track f.id) { <a [routerLink]="['/markt/aktien/check', f.id]">{{ f.name }}</a> }</div>
+  </section>
+}
+
+@if (list(); as l) {
+  @if (rows().length) {
+    <h2>{{ query().trim() ? 'Treffer' : 'Die größten Firmen der Welt' }}</h2>
+    <section class="list" data-testid="list">
+      @for (e of rows(); track e.id) {
+        <a class="row" [routerLink]="['/markt/aktien/check', e.id]" [attr.data-testid]="'equity-' + e.id">
+          <ks-provider-logo [name]="e.name" />
+          <span class="who"><strong>{{ e.name }}</strong><span class="muted small">{{ e.country }}, {{ e.sector }}</span></span>
+          <span class="muted small share">@if (e.share) { {{ e.share }}&ngsp;<ng-container i18n="@@equities.share">der Weltbörse</ng-container> }</span>
+          <span class="price">{{ e.price }}</span>
+          <mat-icon aria-hidden="true">chevron_right</mat-icon>
+        </a>
+      }
+    </section>
+  } @else if (l.total) {
+    <p class="panel" data-testid="none" i18n="@@equities.none">Dazu gibt es hier keine Aktie. Durchsuchen lassen sich alle Firmen aus den großen Indexfonds, sehr kleine fehlen dort.</p>
+  } @else {
+    <p class="panel" data-testid="empty" i18n="@@equities.empty">Die Liste der Aktien lädt die App nach dem ersten Start im Hintergrund. Schau in ein paar Minuten noch einmal vorbei.</p>
+  }
+  <ks-sec-access [status]="l.sec" (changed)="load()" />
+  <p class="small muted"><ng-container i18n="@@equities.source">Namen, Branchen und Kurse aus den Fondsdateien von iShares, Schlusskurse in Euro umgerechnet.</ng-container></p>
+} @else if (!failed()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Aktien werden geladen" i18n-aria-label="@@equities.loading" />
+}
+<ks-next-page link="/markt/aktien/lage" label="Marktlage Aktien" i18n-label="@@next.stocksNow" about="Welche Länder laufen gut, welche schlecht?" i18n-about="@@next.stocksNowAbout" />
