@@ -28,7 +28,9 @@ export const storyOf = (change: Partial<AssetStory> = {}): AssetStory => ({
   ],
   composition: { day: '2026-12-24', count: 162, effective: 66.8, top: 29.6, largest: [{ name: 'Toyota Motor', weight: 4.3 }, { name: 'Hitachi', weight: 3.3 }], sectors: [{ name: 'Industrie', weight: 24.8 }], countries: [] },
   figuresOf: null, figures: [{ id: 'li', month: '2026-11-01', value: 100.1, change: -0.1, months: [100, 100.2, 100.1] }, { id: 'cp', month: '2026-11-01', value: 2.5, change: 1, months: [1.5, 2, 2.5] }],
-  dividend: { yield: 4.34, rank: 97 }, tie: 0.77, stock: null, ...change,
+  dividend: { yield: 4.34, rank: 97 }, tie: 0.77, stock: null,
+  profile: { id: 'japan', what: 'Autos und Banken.', now: 'Der Leitzins steigt.', helps: ['Ein schwacher Yen'], hurts: ['Ein starker Yen', 'Teure Energie'], hold: null, sources: [{ title: 'OECD', url: 'https://www.oecd.org/' }], asOf: '2026-12-28' },
+  ...change,
 });
 /** Bitcoin gemischt, OG-Coins fallen, Altcoins ohne Daten, Aktien steigen, Rohstoffe fallen. */
 export const worldsOf = (): MarketWorld[] => [

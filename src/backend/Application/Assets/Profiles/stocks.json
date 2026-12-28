@@ -1,0 +1,550 @@
+[
+  {
+    "id": "world",
+    "what": "Rund 1.200 große und mittlere Firmen aus 23 Industrieländern in einem Korb. Der größte Teil sind US-Firmen, Schwellenländer fehlen.",
+    "now": "Die OECD erwartet 3,3 % Wachstum der Weltwirtschaft für 2027. Sie warnt vor teurer Energie und davor, dass sich KI-Firmen gegenseitig finanzieren.",
+    "helps": [
+      "Weltweite Streuung über viele Branchen",
+      "Wachsende Gewinne der großen Technologiefirmen"
+    ],
+    "hurts": [
+      "Hoher Anteil der USA und weniger großer Technologiefirmen",
+      "Teure Energie zusammen mit einem Kursrutsch könnte das Wachstum 2027 laut OECD um rund 0,7 Punkte drücken"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026",
+        "url": "https://www.oecd.org/en/about/news/press-releases/2026/12/oecd-economic-outlook-growth-holds-but-buffers-are-wearing-thin.html"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "us",
+    "what": "Die 500 größten US-Firmen. Sie verdienen einen großen Teil ihres Geldes im Ausland.",
+    "now": "Die Wirtschaft wächst 2027 laut OECD um 2,4 %, nach 2,5 % im Jahr 2026.",
+    "helps": [
+      "Führend bei Software, Chips und KI",
+      "Großer Heimatmarkt mit hohem Konsum"
+    ],
+    "hurts": [
+      "Wenige Technologiefirmen machen einen großen Teil des Werts aus",
+      "Hohe Staatsschulden: 7 bis 8 % der Wirtschaftsleistung kommen jedes Jahr dazu",
+      "Fällt der Dollar, verlierst du in Euro"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: USA",
+        "url": "https://www.oecd.org/en/publications/2026/12/oecd-economic-outlook-volume-2026-issue-2_a0662bef/full-report/united-states_0fee3590.html"
+      },
+      {
+        "title": "IWF, Fiscal Monitor April 2026",
+        "url": "https://www.imf.org/en/publications/fm/issues/2026/04/15/fiscal-monitor-april-2026"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "nasdaq",
+    "what": "100 große Firmen der Börse Nasdaq, vor allem Technologie, ohne Banken.",
+    "now": "Alles hängt daran, ob sich die hohen Ausgaben für KI auszahlen. Die OECD nennt Ausfälle und Kreisgeschäfte unter KI-Firmen als Risiko.",
+    "helps": [
+      "KI, Cloud und Chips wachsen schnell",
+      "Viele Firmen mit hohen Gewinnen"
+    ],
+    "hurts": [
+      "Schwankt stärker als der breite Markt",
+      "Leidet besonders, wenn Zinsen steigen",
+      "Wenige Firmen bestimmen den Kurs"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026",
+        "url": "https://www.oecd.org/en/about/news/press-releases/2026/12/oecd-economic-outlook-growth-holds-but-buffers-are-wearing-thin.html"
+      },
+      {
+        "title": "OECD, Ausblick Dezember 2026: USA",
+        "url": "https://www.oecd.org/en/publications/2026/12/oecd-economic-outlook-volume-2026-issue-2_a0662bef/full-report/united-states_0fee3590.html"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "small",
+    "what": "Rund 2.000 kleinere US-Firmen, die vor allem im eigenen Land verkaufen.",
+    "now": "Die US-Wirtschaft wächst 2027 laut OECD um 2,4 %. Kleinere Firmen hängen stärker daran als die großen.",
+    "helps": [
+      "Profitiert von einer starken US-Wirtschaft",
+      "Sinkende Zinsen helfen, weil viele Firmen Kredite haben"
+    ],
+    "hurts": [
+      "Viele Firmen machen keinen Gewinn",
+      "Fällt in Krisen oft stärker als die großen"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: USA",
+        "url": "https://www.oecd.org/en/publications/2026/12/oecd-economic-outlook-volume-2026-issue-2_a0662bef/full-report/united-states_0fee3590.html"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "canada",
+    "what": "Banken, Öl- und Gasfirmen, Bergbau.",
+    "now": "Die OECD erwartet 1,5 % Wachstum für 2027, nach 0,9 % im Jahr 2026. Größtes Risiko ist der Handelsstreit mit den USA.",
+    "helps": [
+      "Steigende Preise für Öl, Gold und andere Rohstoffe",
+      "Eine gute Lage in den USA, dem wichtigsten Käufer"
+    ],
+    "hurts": [
+      "Zölle der USA",
+      "Fallende Rohstoffpreise"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Kanada",
+        "url": "https://www.oecd.org/en/publications/oecd-economic-outlook-volume-2026-issue-2_7d1b78b8-en/full-report/canada_4d3faff0.html"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "europe",
+    "what": "350 große Firmen aus 16 Ländern Europas, auch aus Großbritannien und der Schweiz.",
+    "now": "Der Euroraum wächst 2027 laut OECD um 1,1 %, nach 1,0 % im Jahr 2026. Teure Energie bremst.",
+    "helps": [
+      "Breit gestreut über Banken, Pharma, Industrie und Konsum",
+      "Mehr Ausgaben für Verteidigung und Netze"
+    ],
+    "hurts": [
+      "Energie muss großteils eingeführt werden",
+      "Schwaches Wachstum und alternde Bevölkerung",
+      "Zölle treffen die vielen Exporteure"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Euroraum",
+        "url": "https://www.oecd.org/en/publications/2026/12/oecd-economic-outlook-volume-2026-issue-2_a0662bef/full-report/euro-area_1218746e.html"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "germany",
+    "what": "Industrie, Versicherer und Software, vorn Siemens, SAP und Allianz. Die Firmen verkaufen weltweit.",
+    "now": "Bundesbank und OECD erwarten für 2027 rund 1 % Wachstum. Die Inflation steigt laut Bundesbank auf 3,2 %, vor allem wegen teurer Energie und höherer Löhne.",
+    "helps": [
+      "Mehr Geld vom Staat für Verteidigung und Infrastruktur",
+      "Eine gute Weltwirtschaft, weil viel exportiert wird"
+    ],
+    "hurts": [
+      "Hohe Energiepreise",
+      "Zölle und Konkurrenz aus China"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Deutschland",
+        "url": "https://www.oecd.org/en/publications/2026/12/oecd-economic-outlook-volume-2026-issue-2_a0662bef/full-report/germany_10203297.html"
+      },
+      {
+        "title": "Bundesbank, Prognose Dezember 2026",
+        "url": "https://www.bundesbank.de/de/presse/pressemitteilungen/deutschland-prognose-der-bundesbank-deutsche-wirtschaft-im-aufschwung-1019294"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "france",
+    "what": "Luxusgüter, Luftfahrt, Energie und Banken. Die meisten großen Firmen verdienen ihr Geld weltweit.",
+    "now": "Die OECD erwartet nur 0,5 % Wachstum für 2027 und ein Staatsdefizit von 5,5 %.",
+    "helps": [
+      "Starke Marken und Luftfahrt mit weltweiter Nachfrage",
+      "Kaufkraft in China und den USA"
+    ],
+    "hurts": [
+      "Hohe Staatsschulden und Streit um den Haushalt",
+      "Schwacher Konsum in China trifft Luxusgüter"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Frankreich",
+        "url": "https://www.oecd.org/en/publications/2026/12/oecd-economic-outlook-volume-2026-issue-2_a0662bef/full-report/france_d3efb097.html"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "uk",
+    "what": "Banken, Öl, Pharma und Konsumgüter. Ein großer Teil der Gewinne entsteht im Ausland.",
+    "now": "Die OECD erwartet 1,2 % Wachstum für 2027. Die Inflation dürfte im Frühjahr 2027 mit 4,5 % ihren Höhepunkt erreichen, der Leitzins auf 4,25 % steigen.",
+    "helps": [
+      "Steigende Ölpreise",
+      "Ein schwaches Pfund, weil Gewinne im Ausland dann mehr wert sind"
+    ],
+    "hurts": [
+      "Fallende Rohstoffpreise",
+      "Wenig Technologie im Markt"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Großbritannien",
+        "url": "https://www.oecd.org/en/publications/2026/12/oecd-economic-outlook-volume-2026-issue-2_a0662bef/full-report/united-kingdom_e2142add.html"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "switzerland",
+    "what": "Vor allem Pharma, Lebensmittel und Banken. Gilt als ruhiger Markt.",
+    "now": "Die OECD erwartet 1,4 % Wachstum für 2027. Als Risiko nennt sie höhere US-Zölle auf Medikamente.",
+    "helps": [
+      "Medikamente und Lebensmittel werden auch in Krisen gekauft",
+      "Der Franken steigt oft, wenn es unruhig wird"
+    ],
+    "hurts": [
+      "Roche, Novartis und Nestlé haben viel Gewicht",
+      "Ein starker Franken macht Exporte teurer",
+      "US-Zölle auf Medikamente"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Schweiz im Überblick",
+        "url": "https://www.oecd.org/en/topics/sub-issues/economic-surveys/switzerland-economic-snapshot.html"
+      },
+      {
+        "title": "OECD, Länderbericht Schweiz 2026",
+        "url": "https://www.oecd.org/en/publications/2026/09/oecd-economic-surveys-switzerland-2026_2adcca12.html"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "netherlands",
+    "what": "ASML, das Maschinen für die Chipherstellung baut, ist mit Abstand die größte Firma. Dazu kommen Banken, Industrie und Lebensmittel.",
+    "now": "Die Wirtschaft wächst 2027 laut OECD um 1,2 %. Für die Kurse zählt aber stärker, wie viel die Chiphersteller investieren.",
+    "helps": [
+      "Mehr Chipfabriken weltweit, auch wegen KI"
+    ],
+    "hurts": [
+      "Eine einzige Firma hat viel Gewicht",
+      "Verbote, Maschinen nach China zu verkaufen"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Niederlande",
+        "url": "https://www.oecd.org/en/publications/oecd-economic-outlook-volume-2026-issue-2_7d1b78b8-en/full-report/netherlands_27d6b193.html"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "italy",
+    "what": "Vor allem Banken, Versorger und Energie.",
+    "now": "Die OECD erwartet 0,6 % Wachstum für 2027. Teure Energie bremst, neue Ausgaben für Energie und Verteidigung erhöhen die Schulden.",
+    "helps": [
+      "Höhere Zinsen helfen den Banken",
+      "Mehr Ausgaben für Energie und Verteidigung"
+    ],
+    "hurts": [
+      "Hohe Staatsschulden",
+      "Fallende Zinsen drücken die Gewinne der Banken"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Italien",
+        "url": "https://www.oecd.org/en/publications/oecd-economic-outlook-volume-2026-issue-2_7d1b78b8-en/full-report/italy_f67338a4.html"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "spain",
+    "what": "Vor allem zwei große Banken und der Versorger Iberdrola. Viel Geschäft in Lateinamerika.",
+    "now": "Spanien wächst stärker als die Nachbarn: laut OECD 2,6 % im Jahr 2026 und 1,9 % im Jahr 2027.",
+    "helps": [
+      "Starkes Wachstum und Tourismus",
+      "Höhere Zinsen helfen den Banken"
+    ],
+    "hurts": [
+      "Wenige Firmen bestimmen den Kurs",
+      "Krisen in Lateinamerika"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Spanien",
+        "url": "https://www.oecd.org/en/publications/oecd-economic-outlook-volume-2026-issue-2_7d1b78b8-en/full-report/spain_25b70aa5.html"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "sweden",
+    "what": "Maschinenbau, Banken und Beteiligungsfirmen, dazu Spotify. Viele verkaufen weltweit.",
+    "now": "Die OECD erwartet 2,3 % Wachstum für 2027, nach 2,7 % im Jahr 2026.",
+    "helps": [
+      "Eine gute Weltwirtschaft, weil viele Maschinen exportiert werden"
+    ],
+    "hurts": [
+      "Hohe Schulden der Haushalte, oft mit beweglichem Zins",
+      "Die Krone schwankt gegen den Euro"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Schweden",
+        "url": "https://www.oecd.org/en/publications/2026/12/oecd-economic-outlook-volume-2026-issue-2_a0662bef/full-report/sweden_aed3898f.html"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "japan",
+    "what": "Autos, Elektronik, Maschinen, Banken und Handelshäuser.",
+    "now": "Die Notenbank hob den Leitzins im Dezember 2026 auf 1,5 %, den höchsten Stand seit 1995. Die OECD erwartet 0,8 % Wachstum für 2027.",
+    "helps": [
+      "Ein schwacher Yen hilft den Exporteuren",
+      "Höhere Zinsen helfen den Banken"
+    ],
+    "hurts": [
+      "Steigt der Yen stark, leiden Exporteure",
+      "Energie muss eingeführt werden",
+      "Alternde Bevölkerung"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Japan",
+        "url": "https://www.oecd.org/en/publications/oecd-economic-outlook-volume-2026-issue-2_7d1b78b8-en/full-report/japan_8afafb66.html"
+      },
+      {
+        "title": "The Nation, Zinserhöhung im Dezember 2026",
+        "url": "https://www.nationthailand.com/news/40074776"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "china",
+    "what": "Internetfirmen, Autohersteller und Banken, oft über die Börse in Hongkong.",
+    "now": "Die OECD erwartet 4,3 % Wachstum für 2027. Exporte und KI stützen, der Immobilienmarkt schrumpft weiter, und viele Menschen halten ihr Geld zusammen.",
+    "helps": [
+      "Hilfen des Staats für Konsum und Technik",
+      "Starke Exporte"
+    ],
+    "hurts": [
+      "Immobilienkrise und schwacher Konsum",
+      "Plötzliche Eingriffe des Staats",
+      "Zölle und Streit um Taiwan"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026 (ganzer Bericht)",
+        "url": "https://www.oecd.org/content/dam/oecd/en/publications/reports/2026/12/oecd-economic-outlook-volume-2026-issue-2_a0662bef/7d1b78b8-en.pdf"
+      },
+      {
+        "title": "China Briefing, Pläne für 2027",
+        "url": "https://www.china-briefing.com/news/chinas-2027-economic-priorities-central-economic-work-conference/"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "india",
+    "what": "Banken, Energie, IT-Dienste und Konsum. Lebt stark vom eigenen Markt.",
+    "now": "Eines der am schnellsten wachsenden großen Länder: Die Notenbank erwartet 7,5 % für das Jahr bis März 2027. Danach rechnet die OECD mit 6,9 %, weil Energie teurer und das Geld knapper wird.",
+    "helps": [
+      "Junge Bevölkerung und wachsender Konsum",
+      "Fallende Ölpreise, weil Indien viel Öl einführt"
+    ],
+    "hurts": [
+      "Oft hoch bewertet",
+      "Die Rupie schwankt, 2026 verlor sie zeitweise stark",
+      "Teures Öl"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026 (ganzer Bericht)",
+        "url": "https://www.oecd.org/content/dam/oecd/en/publications/reports/2026/12/oecd-economic-outlook-volume-2026-issue-2_a0662bef/7d1b78b8-en.pdf"
+      },
+      {
+        "title": "Notenbank Indiens, Bulletin",
+        "url": "https://www.rbi.org.in/Scripts/BS_ViewBulletin.aspx?Id=23978"
+      },
+      {
+        "title": "IBEF, Prognose der Notenbank",
+        "url": "https://www.ibef.org/news/rbi-raises-fy27-gdp-growth-forecast-to-7-5-cites-strong-domestic-demand"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "taiwan",
+    "what": "Vor allem Chips. Fast drei Viertel des Markts sind Technologie, die größte Firma ist der Chiphersteller TSMC.",
+    "now": "Die Nachfrage nach KI-Chips trieb das Wachstum 2026 laut Statistikamt auf rund 13 %. Für 2027 erwartet es 6,5 %.",
+    "helps": [
+      "Hohe Ausgaben für KI weltweit"
+    ],
+    "hurts": [
+      "Fast nur eine Branche",
+      "Spannungen mit China",
+      "US-Regeln für den Export von KI-Chips"
+    ],
+    "sources": [
+      {
+        "title": "Focus Taiwan, Prognose November 2026",
+        "url": "https://focustaiwan.tw/business/202611270017"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "korea",
+    "what": "Speicherchips, Autos, Schiffe und Batterien. Samsung und SK Hynix machen zusammen gut 40 % aus.",
+    "now": "Speicherchips treiben die Exporte. Die OECD erwartet 3,1 % Wachstum für 2027, nach 3,8 % im Jahr 2026.",
+    "helps": [
+      "Hohe Preise für Speicherchips"
+    ],
+    "hurts": [
+      "Chippreise schwanken stark, und die Kurse mit ihnen",
+      "Spannungen mit Nordkorea",
+      "Zölle"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Südkorea",
+        "url": "https://www.oecd.org/en/publications/oecd-economic-outlook-volume-2026-issue-2_7d1b78b8-en/full-report/korea_05b2d2bd.html"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "hongkong",
+    "what": "Versicherer, die Börse, Immobilien und Versorger. Festlandfirmen zählen zu China.",
+    "now": "Banken und Verbände erwarten für 2027 rund 3 % Wachstum. Wohnungen dürften etwas teurer werden, die Zahl der Börsengänge sinkt nach einem starken Jahr.",
+    "helps": [
+      "Fallende US-Zinsen, weil der Hongkong-Dollar an den US-Dollar gebunden ist",
+      "Gute Stimmung in China"
+    ],
+    "hurts": [
+      "Steigende US-Zinsen treffen Immobilien",
+      "Abhängig von China"
+    ],
+    "sources": [
+      {
+        "title": "The Standard, Ausblick des Handelskammerverbands",
+        "url": "https://www.thestandard.com.hk/finance/article/350984/HKGCC-expects-economic-growth-to-steady-at-3-pc-in-2027"
+      },
+      {
+        "title": "SCMP, Börsengänge 2027",
+        "url": "https://scmp.com/business/markets/article/3377420/not-bad-sign-hong-kongs-ipo-market-forecast-weather-softer-2027"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "australia",
+    "what": "Vor allem große Banken und Bergbau, etwa Eisenerz.",
+    "now": "Die OECD erwartet nur 1,3 % Wachstum für 2027. Teure Energie und hohe Zinsen bremsen.",
+    "helps": [
+      "Steigende Preise für Eisenerz, Kupfer und Gold",
+      "Bautätigkeit in China"
+    ],
+    "hurts": [
+      "Schwache Nachfrage aus China",
+      "Hohe Schulden der Haushalte"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Australien",
+        "url": "https://www.oecd.org/en/publications/2026/12/oecd-economic-outlook-volume-2026-issue-2_a0662bef/full-report/australia_d9c0f45c.html"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "emerging",
+    "what": "Rund 1.100 Firmen aus über 20 Ländern, vor allem Taiwan, China, Südkorea und Indien.",
+    "now": "Taiwan und Südkorea leben vom Geschäft mit KI-Chips, China und Indien wachsen 2027 laut OECD um 4,3 % und rund 7 %.",
+    "helps": [
+      "Ein schwacher Dollar",
+      "Hohe Nachfrage nach Chips",
+      "Wachsende Mittelschicht"
+    ],
+    "hurts": [
+      "Ein starker Dollar und hohe US-Zinsen",
+      "Politische Eingriffe und Zölle",
+      "Schwankende Währungen"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026 (ganzer Bericht)",
+        "url": "https://www.oecd.org/content/dam/oecd/en/publications/reports/2026/12/oecd-economic-outlook-volume-2026-issue-2_a0662bef/7d1b78b8-en.pdf"
+      },
+      {
+        "title": "OECD, Ausblick Dezember 2026",
+        "url": "https://www.oecd.org/en/about/news/press-releases/2026/12/oecd-economic-outlook-growth-holds-but-buffers-are-wearing-thin.html"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "brazil",
+    "what": "Banken, Öl, Versorger und Bergbau.",
+    "now": "Die OECD erwartet 1,6 % Wachstum für 2027. Der hohe Leitzins soll bis Ende 2027 auf 12 % sinken, die Staatsschulden steigen.",
+    "helps": [
+      "Steigende Preise für Öl, Eisenerz und Agrargüter",
+      "Fallende Zinsen"
+    ],
+    "hurts": [
+      "Hohe Staatsschulden",
+      "Der Real schwankt stark",
+      "Wahlen und Eingriffe in Staatsfirmen"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Brasilien",
+        "url": "https://www.oecd.org/en/publications/2026/12/oecd-economic-outlook-volume-2026-issue-2_a0662bef/full-report/brazil_cb53829f.html"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "mexico",
+    "what": "Konsum, Telekom, Bergbau und Banken. Eng mit den USA verbunden.",
+    "now": "Die OECD erwartet 2,0 % Wachstum für 2027. Der Leitzins liegt bei 6,25 %.",
+    "helps": [
+      "Fabriken, die näher an die USA ziehen",
+      "Eine starke US-Wirtschaft"
+    ],
+    "hurts": [
+      "Zölle und Streit um das Handelsabkommen mit den USA",
+      "Der Peso schwankt"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Mexiko",
+        "url": "https://www.oecd.org/en/publications/2026/12/oecd-economic-outlook-volume-2026-issue-2_a0662bef/full-report/mexico_7126060c.html"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "southafrica",
+    "what": "Goldminen, Banken und die Beteiligungsfirma Naspers.",
+    "now": "Die OECD erwartet 1,4 % Wachstum für 2027. Der Leitzins liegt bei 7,25 %.",
+    "helps": [
+      "Steigende Preise für Gold und Platin"
+    ],
+    "hurts": [
+      "Schwaches Wachstum",
+      "Der Rand schwankt stark",
+      "Fallende Metallpreise"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Südafrika",
+        "url": "https://www.oecd.org/en/publications/oecd-economic-outlook-volume-2026-issue-2_7d1b78b8-en/full-report/south-africa_fd312f55.html"
+      }
+    ],
+    "asOf": "2026-12-28"
+  }
+]

@@ -35,7 +35,11 @@ public class SecretProtectorTests
         var protector = Create();
         var cipher = protector.Protect("geheim");
 
-        var act = () => protector.Unprotect(cipher[..^2] + "AA");
+        // Ein Zeichen in der Mitte sicher ändern: Ein fester Ersatz am Ende trifft in 1 von 256 Fällen das Original.
+        var middle = cipher.Length / 2;
+        var changed = cipher[..middle] + (cipher[middle] == 'A' ? 'B' : 'A') + cipher[(middle + 1)..];
+
+        var act = () => protector.Unprotect(changed);
 
         act.Should().Throw<System.Security.Cryptography.CryptographicException>();
     }

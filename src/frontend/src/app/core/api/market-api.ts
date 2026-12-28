@@ -66,13 +66,22 @@ export type FigureId = 'li' | 'cp' | 'irlt' | 'irstci' | 'unemp';
 export interface DividendLevel { yield: number; rank: number | null }
 /** Lagerbestand gegen das Übliche; `percent` ist der Abstand. */
 export interface StockLevel { day: string; value: number; average: number; percent: number; years: number }
+/** Recherchierter Steckbrief; `hold`: wie man einen Rohstoff halten kann. */
+export interface AssetProfile { id: string; what: string; now: string; helps: string[]; hurts: string[]; hold: string | null; sources: { title: string; url: string }[]; asOf: string }
 /** Hintergrund zu einem Aktienmarkt oder Rohstoff. `payouts`: Die Quelle nennt Ausschüttungen; `figuresOf`: worauf sich die Zahlen zur Wirtschaft beziehen, falls nicht auf den Markt selbst. */
 export interface AssetStory {
   id: string; name: string; class: 'Stocks' | 'Commodities'; currency: string | null; payouts: boolean; splits: ReturnSplit[]; composition: Composition | null;
-  figuresOf: string | null; figures: CountryFigure[]; dividend: DividendLevel | null; tie: number | null; stock: StockLevel | null;
+  figuresOf: string | null; figures: CountryFigure[]; dividend: DividendLevel | null; tie: number | null; stock: StockLevel | null; profile: AssetProfile | null;
 }
 /** Ein Aktienmarkt im Vergleich. `rate`: Zins für zehn Jahre, `rateChange` in sechs Monaten; `tie`: Gleichlauf mit dem Weltmarkt, 1 = völlig gleich. */
 export interface MarketRow { id: string; name: string; group: string; dividend: DividendLevel | null; rate: number | null; rateChange: number | null; tie: number | null }
+
+/** Tag in Deutschland; `atUtc` fehlt, wenn die Uhrzeit nicht feststeht. */
+export interface CalendarDate { day: string; atUtc: string | null }
+/** Fester Termin, der Kurse bewegen kann, mit den nächsten Tagen. `assets`: Kennungen der betroffenen Werte. */
+export interface EventKind { id: string; name: string; about: string; next: CalendarDate[]; assets: string[]; source: string; url: string }
+/** `ended`: Termine, für die noch keine künftigen Tage bekannt sind; `asOf`: Stand der Liste. */
+export interface CalendarView { kinds: EventKind[]; ended: EventKind[]; asOf: string }
 
 export interface MarketView {
   start: string;
@@ -128,6 +137,11 @@ export class MarketApi {
   /** Alle Aktienmärkte nebeneinander. */
   table(): Observable<MarketRow[]> {
     return this.http.get<MarketRow[]>('/api/market/table');
+  }
+
+  /** Nächste feste Termine wie Zinsentscheide und Lagerberichte. */
+  calendar(): Observable<CalendarView> {
+    return this.http.get<CalendarView>('/api/market/calendar');
   }
 
   /** Stößt fällige Abrufe an und liefert sofort den bisherigen Stand. */

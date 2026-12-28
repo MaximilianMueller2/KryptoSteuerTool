@@ -18,6 +18,7 @@
         </mat-form-field>
         <ks-asset-detail [asset]="a" [live]="live().get(a.id) ?? null" />
         <ks-asset-story [asset]="a" />
+        <ks-next-dates [assets]="[a.id]" [title]="'Termine: ' + a.name" />
       } @else { <p class="muted" i18n="@@assets.none">Dazu fehlen gerade Kurse.</p> }
     }
     @case ('vergleich') {
@@ -38,6 +39,7 @@
       @if (w.drivers.length) { <ks-world-drivers [world]="w" /> }
       @if (stocks) { <ks-risk-teaser /> }
       @if (w.assets.length) { <ks-asset-map [assets]="w.assets" [live]="live()" [heading]="stocks ? 'Welche Länder laufen gut?' : 'Was wird teurer, was billiger?'" /> }
+      <ks-next-dates [assets]="ids()" title="Welche Termine kommen?" />
     }
   }
   <details class="panel" data-testid="asset-sources">
