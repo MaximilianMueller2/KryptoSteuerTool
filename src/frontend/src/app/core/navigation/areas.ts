@@ -67,6 +67,7 @@ export const NAV_AREAS: NavArea[] = [
           { path: '/markt/aktien/lage', label: 'Marktlage', title: 'Marktlage Aktien', id: 'now', icon: 'speed', about: 'Welche Länder laufen gut, welche schlecht?' },
           { path: '/markt/aktien/indikatoren', label: 'Indikatoren', title: 'Indikatoren Aktien', id: 'indicators', icon: 'query_stats', about: 'Welche Signale schlagen an, und halfen sie früher?' },
           { path: '/markt/aktien/prognose', label: 'Kursprognose', title: 'Kursprognose Aktien', id: 'forecast', icon: 'timeline', about: 'Wo könnten die Märkte in einem Jahr stehen?' },
+          { path: '/markt/aktien/check', label: 'Aktien-Check', id: 'check', icon: 'manage_search', about: 'Was steckt hinter einer Aktie?' },
         ],
       },
       {

@@ -273,6 +273,24 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                     b.ToTable("Disposals");
                 });
 
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.EquityDocument", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<DateTimeOffset>("AtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Json")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("EquityDocuments", (string)null);
+                });
+
             modelBuilder.Entity("KryptoSteuer.Domain.Ledger.ExchangeCredential", b =>
                 {
                     b.Property<Guid>("Id")

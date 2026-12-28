@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
 import { DepotGap, DepotView, WealthApi } from '../../../core/api/wealth-api';
 import { formatDay, formatEur, formatPercent } from '../../../core/charts/scales';
 import { remembered } from '../../../core/live/remembered';
@@ -17,7 +18,7 @@ export const spread = (effective: number): { text: string; tone: string } =>
   effective < 20 ? { text: 'wenige Firmen bestimmen alles', tone: 'bad' } : effective < 50 ? { text: 'mittel gestreut', tone: 'mid' } : { text: 'breit gestreut', tone: 'good' };
 
 /** „Was steckt wirklich in deinem Depot?“: Firmen, Länder und Branchen über alle Fonds und Aktien zusammen. */
-@Component({ selector: 'ks-depot-lens', imports: [MatButtonModule, MatIconModule, ShareBars], templateUrl: './depot-lens.html', styleUrl: './depot-lens.scss' })
+@Component({ selector: 'ks-depot-lens', imports: [MatButtonModule, MatIconModule, RouterLink, ShareBars], templateUrl: './depot-lens.html', styleUrl: './depot-lens.scss' })
 export class DepotLens {
   /** Ändert sich der Wert der Wertpapiere, wird neu gerechnet. */
   readonly stamp = input.required<number>();
