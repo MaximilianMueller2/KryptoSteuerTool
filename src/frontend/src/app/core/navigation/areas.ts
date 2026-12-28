@@ -65,6 +65,7 @@ export const NAV_AREAS: NavArea[] = [
         tabs: [
           { path: '/markt/aktien/lage', label: 'Marktlage', title: 'Marktlage Aktien', id: 'now', icon: 'speed', about: 'Welche Länder laufen gut, welche schlecht?' },
           { path: '/markt/aktien/indikatoren', label: 'Indikatoren', title: 'Indikatoren Aktien', id: 'indicators', icon: 'query_stats', about: 'Welche Signale schlagen an, und halfen sie früher?' },
+          { path: '/markt/aktien/prognose', label: 'Kursprognose', title: 'Kursprognose Aktien', id: 'forecast', icon: 'timeline', about: 'Wo könnten die Märkte in einem Jahr stehen?' },
         ],
       },
       {
@@ -72,6 +73,7 @@ export const NAV_AREAS: NavArea[] = [
         tabs: [
           { path: '/markt/rohstoffe/lage', label: 'Marktlage', title: 'Marktlage Rohstoffe', id: 'now', icon: 'speed', about: 'Was wird teurer, was billiger?' },
           { path: '/markt/rohstoffe/indikatoren', label: 'Indikatoren', title: 'Indikatoren Rohstoffe', id: 'indicators', icon: 'query_stats', about: 'Welche Signale schlagen an, und halfen sie früher?' },
+          { path: '/markt/rohstoffe/prognose', label: 'Kursprognose', title: 'Kursprognose Rohstoffe', id: 'forecast', icon: 'timeline', about: 'Wo könnten die Preise in einem Jahr stehen?' },
         ],
       },
     ],

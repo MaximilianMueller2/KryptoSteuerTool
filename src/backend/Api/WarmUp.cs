@@ -1,13 +1,14 @@
+using KryptoSteuer.Application.Assets;
 using KryptoSteuer.Application.Bitcoin;
 using KryptoSteuer.Application.Market;
 
 namespace KryptoSteuer.Api;
 
 /// <summary>
-/// Rechnet nach dem Start vor, was sonst der erste Besuch einer Seite abwarten müsste: Marktdaten, die Bitcoin-Prognose und danach die übrigen Coins, einer nach dem anderen.
+/// Rechnet nach dem Start vor, was sonst der erste Besuch einer Seite abwarten müsste: Marktdaten, die Bitcoin-Prognose, danach die übrigen Coins, einer nach dem anderen, zuletzt Aktienmärkte und Rohstoffe.
 /// Abschaltbar über <c>WarmUp:Enabled=false</c>.
 /// </summary>
-public sealed class WarmUp(BitcoinRefresher bitcoin, MarketRefresher market, ForecastRefresher forecasts, IConfiguration configuration, ILogger<WarmUp> logger) : BackgroundService
+public sealed class WarmUp(BitcoinRefresher bitcoin, MarketRefresher market, ForecastRefresher forecasts, IServiceScopeFactory scopes, IConfiguration configuration, ILogger<WarmUp> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -26,6 +27,19 @@ public sealed class WarmUp(BitcoinRefresher bitcoin, MarketRefresher market, For
             {
                 // Dann rechnet der erste Besuch der Seite.
                 logger.LogWarning("Prognose für {Coin} nicht vorbereitet: {Message}", coin.Symbol, ex.Message);
+            }
+        }
+
+        foreach (var kind in new[] { AssetClass.Stocks, AssetClass.Commodities })
+        {
+            try
+            {
+                using var scope = scopes.CreateScope();
+                await scope.ServiceProvider.GetRequiredService<AssetForecastService>().GetBoardAsync(kind, stoppingToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogWarning("Prognose für {Class} nicht vorbereitet: {Message}", kind, ex.Message);
             }
         }
     }

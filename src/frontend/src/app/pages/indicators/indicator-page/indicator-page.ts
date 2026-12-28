@@ -23,8 +23,8 @@ interface Def { title: string; intro: string; pick: string; first: string; next:
 
 const DEFS: Record<ClassId, Def> = {
   crypto: { title: 'Indikatoren Krypto', intro: 'Ist ein Coin gerade teuer oder günstig? Die bekannten Indikatoren und ob sie früher halfen.', pick: 'Coin', first: 'btc', next: { path: '/markt/krypto/prognose', title: 'Kursprognose Krypto', about: 'Wohin der Kurs mit welcher Chance laufen könnte' } },
-  stocks: { title: 'Indikatoren Aktien', intro: 'Welche bekannten Signale schlagen gerade an, und halfen sie früher?', pick: 'Aktienmarkt', first: 'world', next: { path: '/markt/rohstoffe/indikatoren', title: 'Indikatoren Rohstoffe', about: 'Dieselben Signale für Gold, Öl und Co.' } },
-  commodities: { title: 'Indikatoren Rohstoffe', intro: 'Welche bekannten Signale schlagen gerade an, und halfen sie früher?', pick: 'Rohstoff', first: 'gold', next: { path: '/markt', title: 'Alle Märkte', about: 'Wie stehen Krypto, Aktien und Rohstoffe gerade?' } },
+  stocks: { title: 'Indikatoren Aktien', intro: 'Welche bekannten Signale schlagen gerade an, und halfen sie früher?', pick: 'Aktienmarkt', first: 'world', next: { path: '/markt/aktien/prognose', title: 'Kursprognose Aktien', about: 'Wo der Markt mit welcher Chance stehen könnte' } },
+  commodities: { title: 'Indikatoren Rohstoffe', intro: 'Welche bekannten Signale schlagen gerade an, und halfen sie früher?', pick: 'Rohstoff', first: 'gold', next: { path: '/markt/rohstoffe/prognose', title: 'Kursprognose Rohstoffe', about: 'Wo der Preis mit welcher Chance stehen könnte' } },
 };
 
 /** Ansichten, die es nur für Bitcoin gibt. */

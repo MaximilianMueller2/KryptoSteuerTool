@@ -23,7 +23,7 @@ Die Startseite zeigt das Wichtigste auf einen Blick: dein **Vermögen** mit Verl
 **Vielleicht nicht mehr aktuell:** Kommt ein Konto ohne Anbindung länger als 30 Tage ohne neuen Export aus, steht das auf Startseite, Konten, Vermögen und Steuer. Dasselbe gilt, wenn der Abruf einer Börse seit Tagen gestört ist oder deine Bank Bewegungen meldet, die im letzten Export fehlen. Gab es einfach nichts Neues, genügt ein Klick auf „Es gab nichts Neues“; ein Export ohne neue Buchungen zählt genauso.
 
 - **Deine Daten:** **Konten** (Was habe ich bei welcher Börse?), **Steuer** (Was muss ich versteuern?), **Vermögen** (Wie viel ist alles zusammen wert?). Aus den Konten entstehen Steuer und Vermögen von selbst.
-- **Der Markt:** getrennt nach **Krypto** (Marktlage, Indikatoren, Kursprognose, Coin-Check), **Aktien** und **Rohstoffe** (bisher Marktlage). Dafür brauchst du keine eigenen Daten, und nichts davon fließt in die Steuer ein.
+- **Der Markt:** getrennt nach **Krypto** (Marktlage, Indikatoren, Kursprognose, Coin-Check), **Aktien** und **Rohstoffe** (jeweils Marktlage, Indikatoren, Kursprognose). Dafür brauchst du keine eigenen Daten, und nichts davon fließt in die Steuer ein.
 
 **Suchen** (oben rechts oder Strg+K) findet Seiten, Themen und Coins, auch über andere Begriffe: „Haltefrist“, „Gold“, „DAX“ oder „SOL“.
 Die Leiste oben bleibt beim Scrollen stehen und hebt den Bereich hervor, in dem du gerade bist. Das Logo links und „Überblick“ führen zur Startseite.
@@ -220,7 +220,7 @@ Vermögen nichts zu tun. Einzelheiten: `docs/10-cockpit.md`.
 
 ## 11. Markt: Lage und Kursprognose
 
-**Alle Märkte** (ein Klick auf „Markt“) zeigt je eine Kachel für Krypto, Aktien und Rohstoffe, darunter „Was lief zuletzt am besten?“ in Euro. Bei Krypto bauen die Seiten aufeinander auf: **Marktlage** (steigen oder fallen die Coins?), **Indikatoren** (teuer oder günstig?), **Kursprognose** (wohin könnte es gehen?). „Weiter“ am Ende jeder Seite führt zur nächsten.
+**Alle Märkte** (ein Klick auf „Markt“) zeigt je eine Kachel für Krypto, Aktien und Rohstoffe, darunter „Was lief zuletzt am besten?“ in Euro. In jeder Klasse bauen die Seiten aufeinander auf: **Marktlage** (steigt oder fällt es?), **Indikatoren** (teuer oder günstig?), **Kursprognose** (wohin könnte es gehen?). „Weiter“ am Ende jeder Seite führt zur nächsten.
 
 **Aktien** und **Rohstoffe** zeigen 24 Aktienmärkte und 14 Rohstoffe in Euro: oben das Barometer, darunter eine Landkarte, auf der Grün steigt und Rot fällt. Tippe auf eine Kachel, z. B. Japan oder Gold, und du siehst Kurs und Verlauf im Vergleich zum ganzen Markt. Steht „Die Börse hat zu“ dabei, folgt der laufende Kurs nur ungefähr. Metalle für die Industrie und Ernten gibt es nur als Monatswert.
 **Krypto** ist geteilt in **Bitcoin**, **OG-Coins** (die ersten nach Bitcoin, wie Ethereum) und **Altcoins** (die neueren großen).
@@ -229,7 +229,9 @@ Die Seite **Bitcoin** sammelt, was gerade auf Bitcoin wirkt: Käufe großer Anle
 Das ist die übliche Lesart eines Werts, keine Vorhersage. Ein Klick auf eine Karte erklärt ihn und sagt, wie es Bitcoin früher in ähnlicher Lage erging.
 „Schaubilder anzeigen“ öffnet die Verläufe. Beim ersten Öffnen lädt die App viele Jahre an Daten, das dauert etwa eine Minute. Quellen, Grenzwerte und Rechenweg: `docs/11-markt.md`.
 
-Die **Kursprognose** hat sechs Ansichten: **Überblick**, **Zyklus** (nur Bitcoin), **Kursspannen**, **Signale**, **Kaufzonen** und **Einflüsse & KI**. Erklärungen klappst du bei Bedarf auf.
+Die **Kursprognose für Aktien und Rohstoffe** zeigt, wo der Kurs nach einem Monat bis fünf Jahren am ehesten steht. Unter **Track Record** siehst du, wie oft das früher stimmte. Trafen die Spannen für einen Zeitraum nicht verlässlich, zeigt die App sie nicht und sagt das. **Einflüsse** nennt, was mitgerechnet wird und was geprüft und verworfen wurde. Bei Aktien stehen Prozente statt Preisen, weil der Preis eines Fondsanteils nichts über den Markt sagt. Rechenweg: `docs/21-kursprognose.md`.
+
+Die **Kursprognose für Krypto** hat sechs Ansichten: **Überblick**, **Zyklus** (nur Bitcoin), **Kursspannen**, **Signale**, **Kaufzonen** und **Einflüsse & KI**. Erklärungen klappst du bei Bedarf auf.
 
 **„Wohin könnte es laufen?“** (Überblick) zeigt mögliche Wege als Pfeile. Der dicke Pfeil ist das **Primärszenario**, gestrichelt sind die anderen. Am Zielkasten stehen Chance und Kursbereich, seine Breite ist der Zeitraum. Oben wechselst du zwischen Wochen, Monaten und Jahren.
 Kreuzt der Kurs die Linie „Hinfällig“, gilt das Primärszenario nicht mehr. „Rückblick“ sagt, wie oft solche Szenarien früher eintraten.

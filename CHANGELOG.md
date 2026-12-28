@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Kursprognose für 24 Aktienmärkte und 14 Rohstoffe:** Spannen für einen Monat bis fünf Jahre, Chance auf einen höheren Kurs, Kaufzonen, Einflüsse und alle Werte im Vergleich. Gezeigt wird ein Zeitraum nur, wenn dieselbe Rechnung früher verlässlich traf; sonst sagt die App, dass sie es nicht weiß. Neu: `GET /api/market/outlook/{Klasse}` und `/{id}`.
 - **Indikatoren für 19 Coins, 24 Aktienmärkte und 14 Rohstoffe:** Moving Averages, Golden Cross, RSI, MACD, Bollinger Bands, Mayer Multiple, Drawdown, Volatility, Relative Strength und Monthly Returns, je Klasse auf einer eigenen Seite. Der gewählte Wert gilt auch für Marktlage und Kursprognose. Neu: `GET /api/market/indicators/{Klasse}` und `/{id}`.
 - **Track Record:** Zu jedem Signal steht, ob es früher half, gemessen in zwei getrennten Zeiträumen. Viele bekannte Signale, etwa das Golden Cross, halfen nicht. Auf der Bitcoin-Seite kommen dazu die Ansichten „Momentum“ und „Track Record“.
 - **Krypto, Aktien und Rohstoffe getrennt:** „Markt“ öffnet ein Menü mit drei Spalten samt Lage, die zweite Leiste schaltet zwischen den Klassen um, und die Übersicht zeigt je Klasse eine Kachel. Der Coin-Check gehört jetzt zu Krypto. Alte Adressen leiten weiter.

@@ -1,0 +1,7 @@
+ul { margin: 0; padding: 0; list-style: none; }
+li { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--mat-sys-outline-variant); }
+li mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
+.counts mat-icon { color: var(--ks-ok); }
+h3 { margin: 0; font: var(--mat-sys-title-medium); }
+p { max-width: 80ch; margin: 2px 0 0; font: var(--mat-sys-body-medium); }
+.more { margin: 12px 0; }

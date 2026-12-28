@@ -17,6 +17,8 @@ const WORDS: Record<string, string> = {
   'stocks-now': 'MSCI World S&P 500 Nasdaq DAX ETF VIX Börsen Länder USA Kanada Europa Deutschland Frankreich Großbritannien Schweiz Niederlande Italien Spanien Schweden Japan China Indien Taiwan Südkorea Hongkong Australien Schwellenländer Brasilien Mexiko Südafrika',
   'stocks-indicators': 'RSI MACD Bollinger Bands Moving Average 200 Golden Cross Mayer Multiple Drawdown Volatilität Monthly Returns MSCI World S&P 500 Nasdaq DAX',
   'commodities-indicators': 'RSI MACD Bollinger Bands Moving Average 200 Golden Cross Mayer Multiple Drawdown Volatilität Gold Silber Öl',
+  'stocks-forecast': 'Vorhersage Kursziel Wahrscheinlichkeit Spanne Kaufzone MSCI World S&P 500 Nasdaq DAX',
+  'commodities-forecast': 'Vorhersage Kursziel Wahrscheinlichkeit Spanne Kaufzone Gold Silber Öl',
   'commodities-now': 'Gold Silber Platin Palladium Öl Brent Erdgas Kupfer Aluminium Weizen Mais Sojabohnen Kaffee Kakao Zucker Edelmetalle Energie Landwirtschaft Dollar',
 };
 

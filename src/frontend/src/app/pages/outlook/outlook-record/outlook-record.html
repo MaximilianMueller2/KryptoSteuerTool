@@ -1,0 +1,24 @@
+<section class="panel" data-testid="record">
+  <h2 i18n="@@fc.check">Hat das früher gestimmt?</h2>
+  @if (main(); as m) { <p class="lead"><strong>{{ m.title }}</strong></p><p>{{ m.about }}</p><p data-testid="record-miss">{{ m.miss }}</p> }
+  <h3 i18n="@@fc.checkInside">So oft lag der Kurs im 80-%-Bereich</h3>
+  <ul class="columns" data-testid="record-inside">
+    @for (r of rows(); track r.name) { <li [class.off]="r.state !== 'Shown'"><span class="name muted">{{ r.name }}</span><span class="plot" aria-hidden="true"><span class="bar" [style.height.%]="r.share"></span></span><strong>{{ r.inside }}</strong></li> }
+  </ul>
+  <p class="muted small" i18n="@@ol.recordKey">Die gestrichelte Linie steht bei 80 %. Darunter war die Spanne zu eng, darüber zu weit. Blasse Säulen gehören zu Zeiträumen, die die App nicht zeigt.</p>
+  <details class="more">
+    <summary i18n="@@fc.rangesValues">Alle Werte</summary>
+    <div class="table-wrap">
+      <table class="data narrow">
+        <thead><tr><th scope="col" i18n="@@fc.when">Wann</th><th scope="col" class="num" i18n="@@ol.inRange">im 80-%-Bereich</th><th scope="col" class="num">{{ group() }}</th><th scope="col" class="num" i18n="@@ol.miss">Mitte daneben</th><th scope="col" class="num" i18n="@@ol.plain">einfach fortgeschrieben</th><th scope="col" class="num" i18n="@@ol.cases">getrennte Zeiträume</th><th scope="col" i18n="@@ol.state">Stand</th></tr></thead>
+        <tbody>@for (r of rows(); track r.name) { <tr [attr.data-testid]="'record-' + r.name"><th scope="row">{{ r.name }}</th><td class="num">{{ r.inside }}</td><td class="num">{{ r.all }}</td><td class="num">{{ r.miss }}</td><td class="num">{{ r.plain }}</td><td class="num">{{ r.periods }}</td><td class="state"><mat-icon inline aria-hidden="true">{{ r.mark.icon }}</mat-icon>{{ r.mark.name }}</td></tr> }</tbody>
+      </table>
+    </div>
+  </details>
+  <details class="more">
+    <summary i18n="@@btc.howTo">Wie lese ich das?</summary>
+    <p i18n="@@ol.recordHow">Dieselbe Rechnung, wiederholt für jeden früheren Monat und nur mit den damals bekannten Kursen. Gezeigt wird ein Zeitraum nur, wenn der Kurs bei diesem Wert und in der ganzen Gruppe in 72 bis 88 % der Fälle im weiten Bereich lag und es mindestens vier Zeiträume gab, die sich nicht überschneiden.</p>
+    @if (main(); as m) { <p>{{ m.cases }} <ng-container i18n="@@ol.recordTogether">Außerdem fallen und steigen die Märkte oft gemeinsam: Viele Märkte sind deshalb nicht viele Beweise.</ng-container></p> }
+    <p i18n="@@fc.typicalHelp">„Üblicherweise“ heißt: In der Hälfte der früheren Fälle war die Abweichung höchstens so groß, in der anderen Hälfte größer.</p>
+  </details>
+</section>
