@@ -7,7 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
-- **Konzept für Aktienmärkte** (`docs/17-aktienmarkt-konzept.md`): Welt, Länder und Einzelaktien mit Urteil zu jedem Einfluss, eigener Rückrechnung, Datenquellen, Oberfläche und sieben Etappen. Noch keine neue Funktion.
+- **Konzept für den Bereich „Markt“** (`docs/17-markt-konzept.md`, `docs/18-aktien-konzept.md`, `docs/19-rohstoffe-konzept.md`): Krypto, Aktien und Rohstoffe getrennt, jeweils mit Marktlage, Indikatoren und Kursprognose. Dazu ein Test der bekannten Indikatoren, Datenquellen, Oberfläche und neun Etappen. Noch keine neue Funktion.
 - **Meldungen auf der Startseite:** „Was gerade passiert“ zeigt die wichtigsten Nachrichten der Telegram-Kanäle mit Thema, üblicher Lesart und der Kursbewegung seither; Meldungen zu deinen Coins stehen vorn. Neu: `GET /api/news/{Kürzel}`.
 - **Nachrichten in der Prognose:** Je Coin stehen im Überblick die passenden Meldungen, die Bewegung der letzten 24 Stunden und was früher auf ähnlich starke Bewegungen folgte. Die Lage der Meldungen zählt die App täglich mit und rechnet sie nach einem Jahr ein, falls sie sich bewährt.
 - **Meldungen nach Thema:** Die Ansicht trennt Nachrichten von Meinungen und Werbung, lässt sich nach Thema filtern und fasst doppelte Meldungen zusammen.
