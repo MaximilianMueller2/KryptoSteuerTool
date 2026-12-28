@@ -1,6 +1,8 @@
-# 17 – Konzept: Aktienmärkte (Welt, Länder, Einzelaktien)
+# 18 – Konzept: Aktien (Welt, Länder, Einzelaktien)
 
 **Stand 28.12.2026. Konzept, noch nichts davon ist umgesetzt.** Es legt fest, was gebaut wird, woher die Daten kommen und welcher Einfluss etwas zählt. Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.
+
+Teil des Gesamtkonzepts [17 – Markt](17-markt-konzept.md). Dort stehen Menü, gemeinsamer Seitenaufbau, der Test der bekannten Indikatoren, Technik und Reihenfolge. Hier steht, was nur für Aktien gilt.
 
 ## 1. Das Wichtigste in Kürze
 
@@ -122,15 +124,7 @@ Gelesen wurden Zusammenfassungen und Auszüge aus einer Websuche, nicht die voll
 
 ## 3. Regel für jeden Einfluss
 
-| Zeichen | Bedeutung |
-|---|---|
-| **Zählt** | verschiebt oder verengt die Prognose, weil es in beiden Zeiträumen trug |
-| **Kandidat** | wird beim Bau mit täglichem Wissensstand zurückgerechnet und zählt nur bei Erfolg |
-| **Lage** | wird gezeigt und erklärt, verändert die Prognose nicht |
-| **KI** | nur aus Texten zu beurteilen; auf Knopfdruck, mit Quellen und Datum |
-| **Lücke** | keine freie, erlaubte Quelle; steht als „fehlt“ in der App, nicht als 0 |
-
-Ein Einfluss steigt nur auf, wenn er mit dem damaligen Wissensstand gerechnet ist (Tag der Veröffentlichung, nicht Ende des Quartals) und in beiden Hälften sowie in der Mehrheit der Märkte hilft.
+Die Zeichen „Zählt“, „Kandidat“, „Lage“, „KI“ und „Lücke“ und die Bedingungen für den Aufstieg stehen in [17, Abschnitt 6](17-markt-konzept.md).
 
 ## 4. Ebene 1: Welt
 
@@ -230,7 +224,9 @@ Die Kurse stammen aus den Fondsdateien von iShares (Nutzung laut Datei nur pers�
 | **Verlustrisiko statt Kursziel** | „In 10 von 100 Jahren verlor ein solcher Markt mehr als x %“ |
 | **Teuer und fallend zugleich** | Kombination aus Bewertung und Trend, als Kandidat zu prüfen |
 
-**Bewusst nicht dabei:** Kursziele von Analysten, Saisonregeln („Sell in May“), Elliott-Wellen für Einzelaktien, ein Gesamtpunktwert ohne Erklärung.
+**Bewusst nicht dabei:** Kursziele von Analysten, Elliott-Wellen für Einzelaktien, ein Gesamtpunktwert ohne Erklärung.
+
+**Geändert:** Das Winterhalbjahr („Sell in May“) war zuerst gestrichen. Die Nachprüfung fand den Vorteil auch nach 2012 in 27 von 32 Märkten. Es ist jetzt Kandidat, siehe [17, Abschnitt 4.2](17-markt-konzept.md).
 
 ## 8. Prognose
 
@@ -255,7 +251,7 @@ Die Kurse stammen aus den Fondsdateien von iShares (Nutzung laut Datei nur pers�
 | iShares-Fondsdateien | über 30 Länder und Regionen seit bis zu 30 Jahren, Ausschüttungen, Anteile, Zusammensetzung, Tageskurs jedes enthaltenen Werts | frei, nur persönlich und nicht kommerziell | geprüft, 44 Fonds gelesen |
 | SEC, `data.sec.gov` | Bilanzen, Quartalszahlen, Pflichtmeldungen aller in den USA gelisteten Unternehmen, auch SAP | frei, ohne Schlüssel, höchstens 10 Anfragen je Sekunde ([SEC](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)) | geprüft; `www.sec.gov` lehnte Anfragen ohne Kontaktangabe ab |
 | FRED | Zinsen, USA, Aktienindizes von 18 Ländern | frei, eigener Schlüssel empfohlen | geprüft |
-| OECD | Konjunktur je Land | frei, höchstens 60 Abrufe je Stunde ([OECD](https://www.oecd.org/en/data/insights/data-explainers/2024/11/Api-best-practices-and-recommendations.html)) | nicht abgerufen, in der Entwicklungsumgebung gesperrt |
+| OECD | Konjunktur je Land | frei, höchstens 60 Abrufe je Stunde ([OECD](https://www.oecd.org/en/data/insights/data-explainers/2024/11/Api-best-practices-and-recommendations.html)) | geprüft, Frühindikator 2026 gelesen |
 | EZB | Wechselkurse | frei | im Einsatz |
 | FINRA | Leerverkäufe USA | frei, Bedingungen offen | nicht geprüft |
 | ESAP, europäisches Register | Zahlen europäischer Unternehmen | frei | startet bis 10.07.2027 stufenweise ([ESMA](https://www.esma.europa.eu/node/223341)) |
@@ -263,62 +259,39 @@ Die Kurse stammen aus den Fondsdateien von iShares (Nutzung laut Datei nur pers�
 
 **Kurse für Einzelaktien:**
 
-1. **Ohne Anbieter:** Die Fondsdateien enthalten den Tageskurs jedes gehaltenen Werts (Weltfonds ACWI: 2.127 Aktien). Die App zeichnet sie ab dem ersten Tag auf. Kostenlos und laut Datei für den persönlichen Gebrauch gedacht, aber ohne Vergangenheit und einen Tag verzögert.
-2. **Mit eigenem Schlüssel:** Tiingo (kostenlos bis 500 Aktien im Monat, laut Übersichtsseiten; deutsche Börsenplätze nicht bestätigt, dauerhaftes Speichern im kostenlosen Tarif offenbar untersagt), Twelve Data (800 Abrufe am Tag kostenlos), EODHD (Fundamentaldaten [59,99 US-Dollar im Monat](https://eodhd.com/pricing)), FMP (kostenlos 250 Abrufe am Tag, weltweite Abdeckung nur im teuersten Tarif). Angaben überwiegend von Dritten, vor dem Bau auf den Anbieterseiten prüfen.
+1. **Laufend:** Bitget und OKX, beide schon angebunden, ohne Schlüssel. 182 der 466 passenden Kontrakte von Bitget stecken nach Kürzel auch in S&P-500- oder Weltfonds, darunter Apple, Microsoft und Nvidia. Eigenheiten siehe [17, Abschnitt 7](17-markt-konzept.md).
+2. **Tagesschluss ohne Anbieter:** Die Fondsdateien enthalten den Tageskurs jedes gehaltenen Werts (Weltfonds ACWI: 2.127 Aktien). Die App zeichnet sie ab dem ersten Tag auf. Kostenlos und laut Datei für den persönlichen Gebrauch gedacht, aber ohne Vergangenheit und einen Tag verzögert.
+3. **Lange Reihen mit eigenem Schlüssel, später:** Tiingo (kostenlos bis 500 Aktien im Monat, laut Übersichtsseiten; deutsche Börsenplätze nicht bestätigt, dauerhaftes Speichern im kostenlosen Tarif offenbar untersagt), Twelve Data (800 Abrufe am Tag kostenlos), EODHD (Fundamentaldaten [59,99 US-Dollar im Monat](https://eodhd.com/pricing)), FMP (kostenlos 250 Abrufe am Tag, weltweite Abdeckung nur im teuersten Tarif). Angaben überwiegend von Dritten, vor dem Bau auf den Anbieterseiten prüfen.
 
 Yahoo Finance und das Auslesen von Webseiten nutzt die App nicht, solange keine Erlaubnis belegt ist.
 
 ## 11. Oberfläche
 
-**Menü:** Der Bereich „Markt“ wird zu groß. Vorschlag:
+Menü, zweite Leiste und Adressen stehen in [17, Abschnitt 2](17-markt-konzept.md). Unter „Aktien“ liegen Marktlage, Indikatoren, Kursprognose und Aktien-Check. Welt und Länder teilen sich die Marktlage: Sie beginnt mit der Welt, ein Klick auf ein Land öffnet dessen Seite.
 
-| Bereich | Seiten | Frage |
-|---|---|---|
-| Märkte | eine Seite, alle Märkte | Steigen oder fallen die Märkte gerade? |
-| Krypto | Bitcoin-Lage, Indikatoren, Prognose, Coin-Check | wie bisher |
-| **Aktien** | **Weltlage**, **Länder**, **Aktien-Check**, **Prognose** | siehe unten |
+Jede Seite beginnt mit einem Bild und einer Zahl, Erklärungen sind eingeklappt.
 
-Alte Adressen leiten weiter. Jede Seite beginnt mit einem Bild und einer Zahl, Erklärungen sind eingeklappt.
-
-- **Weltlage:** ein Barometer, vier Balken (Konjunktur, Geldpolitik, Bewertung, Stress), darunter eine Weltkarte als Kacheln, Größe nach Gewicht im Weltindex, Farbe nach Entwicklung. Ein Klick führt zum Land.
-- **Länder:** Tabelle mit fünf Spalten (12 Monate in Euro, Trend, Bewertung, Zinsrichtung, Bindung an die Welt). Je Land eine Seite mit den vier Balken „Woher kam die Entwicklung?“, den größten Werten und dem Steckbrief.
+- **Marktlage Welt:** ein Barometer, vier Balken (Konjunktur, Geldpolitik, Bewertung, Stress), darunter eine Weltkarte als Kacheln, Größe nach Gewicht im Weltindex, Farbe nach Entwicklung. Ein Klick führt zum Land.
+- **Marktlage Länder:** Tabelle mit fünf Spalten (12 Monate in Euro, Trend, Bewertung, Zinsrichtung, Bindung an die Welt). Je Land eine Seite mit den vier Balken „Woher kam die Entwicklung?“, den größten Werten und dem Steckbrief.
 - **Aktien-Check:** Suche nach Name, Kürzel oder ISIN. Fünf Fragen mit je einer Skala: Wächst es? Verdient es gut? Ist es teuer? Ist es solide? Wie stark schwankt es? Fehlt etwas, steht dort „fehlt“. Vorgelegt werden zuerst Werte aus dem eigenen Depot.
 - **Prognose:** dieselbe Darstellung wie bei Coins.
 - **Startseite:** die Marktkachel zeigt Bitcoin und Welt nebeneinander. **Vermögen:** neuer Abschnitt „Was steckt wirklich in meinem Depot?“.
 
 ## 12. Technik
 
-- `Application/Equities` (Märkte, Länder, Unternehmen, Prognose), Quellen in `Api/Equities`. Die Steuer bleibt unberührt.
+- Gemeinsamer Kern siehe [17, Abschnitt 8](17-markt-konzept.md). Nur für Aktien: `Application/Equities` (Länder, Unternehmen), Quellen in `Api/Equities`. Die Steuer bleibt unberührt.
 - Reihen weiter in `MarketSeries`. Neu: `Company` (SEC-Nummer, Kürzel, ISIN, Branche), `CompanyFact` (Kennzahl, Zeitraum, Wert, **Tag der Meldung**), `FundHolding` je Fonds und Tag, `Reading` für veröffentlichte Stände.
 - Der Tag der Meldung und der damalige Stand sind Pflicht, sonst ist jede Rückrechnung geschönt.
 - Unternehmen werden erst geladen, wenn man sie öffnet oder besitzt. Keine Seite wartet auf eine Quelle (`SingleRun`, `remembered`).
 - `decimal`, UTC, Tests zuerst, Quellen nur mit nachgestellten Antworten in den Tests.
 - Zuordnung ISIN zu Kürzel: über Fondsdateien und SEC-Liste nach Namen, Zweifelsfälle fragt die App; [OpenFIGI](https://www.openfigi.com/api/documentation) als Ergänzung.
 
-## 13. Reihenfolge
+## 13. Reihenfolge und Entscheidungen
 
-| Etappe | Inhalt | Umfang |
-|---|---|---|
-| 1 | Menü, Fondsdaten für alle Märkte, Weltlage, Länderübersicht in Euro | mittel |
-| 2 | Blick durch das eigene Depot | klein bis mittel |
-| 3 | Länderseiten mit Konjunktur, Zinsen, Bewertung, Währung | groß |
-| 4 | Prognose für Welt und Länder mit Rückrechnung nach damaligem Stand | groß |
-| 5 | Aktien-Check mit SEC-Zahlen und fünf Skalen | groß |
-| 6 | Termine, Quartalszahlen, Insider, Leerverkäufe | mittel |
-| 7 | KI für Länder und Unternehmen, Startseite, Suche | mittel |
+Beides steht für alle Anlageklassen gemeinsam in [17, Abschnitte 9 und 10](17-markt-konzept.md). Die Steuer auf Wertpapiere (P20) ist davon unabhängig.
 
-Jede Etappe ist ein eigener Pull Request und für sich nutzbar. Die Steuer auf Wertpapiere (P20) ist davon unabhängig.
-
-## 14. Offene Entscheidungen
-
-| Frage | Vorschlag |
-|---|---|
-| Kurse für Einzelaktien: kostenlos ab heute aufzeichnen oder Anbieter mit eigenem Schlüssel? | kostenlos beginnen, Anbieter später als Ergänzung |
-| Die SEC verlangt eine Kontaktangabe in jeder Anfrage. Darf die App eine Adresse senden, die du selbst in den Einstellungen einträgst? | ja, freiwillig; ohne sie bleiben nur die Zahlen aus `data.sec.gov` |
-| Menü teilen in Märkte, Krypto und Aktien? | ja |
-
-## 15. Grenzen
+## 14. Grenzen
 
 - Aktienmärkte sind besser erforscht und stärker beobachtet als Krypto. Ein dauerhafter Vorsprung ist hier unwahrscheinlicher.
 - Deutsche und europäische Unternehmen ohne US-Notierung haben bis auf Weiteres keine automatischen Zahlen. Das steht dann auf ihrer Seite.
-- Die Rückrechnungen stammen aus Rechenskripten für dieses Konzept, die nicht im Repository liegen. Was zählt, wird in Etappe 4 und 5 mit damaligem Wissensstand neu gerechnet und hier ersetzt.
+- Die Rückrechnungen stammen aus Rechenskripten für dieses Konzept, die nicht im Repository liegen. Was zählt, wird in den Etappen 3, 4 und 7 mit damaligem Wissensstand neu gerechnet und hier ersetzt.
