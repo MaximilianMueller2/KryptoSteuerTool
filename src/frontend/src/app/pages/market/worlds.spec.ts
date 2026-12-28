@@ -1,5 +1,5 @@
 import { chartOf, contextOf, currentPrice, gaps, headline, ranking, signedPercent, standOf } from './worlds';
-import { assetOf, euroAsset, marketView, signalOf, worldsOf } from './testing';
+import { assetOf, driverOf, euroAsset, marketView, signalOf, worldsOf } from './testing';
 
 describe('Märkte der Übersicht', () => {
   const [bitcoin, og, alts, stocks, commodities] = worldsOf();
@@ -13,8 +13,9 @@ describe('Märkte der Übersicht', () => {
   });
 
   it('nennt, was gerade fehlt', () => {
-    expect(gaps(stocks)).toEqual(['Nasdaq 100', 'VIX', 'Zinsen', 'Realzins', 'US-Konjunktur', 'Rezessionsrisiko']);
-    expect(gaps({ ...commodities, signals: ['dollar', 'real', 'cycle-us'].map((id) => signalOf({ id })) })).toEqual([]);
+    expect(gaps(stocks)).toEqual(['Nasdaq 100']);
+    // Dieselbe Lücke in zwei Bereichen steht nur einmal da.
+    expect(gaps({ ...commodities, missing: ['Gold'], drivers: [driverOf({ missing: ['Dollar', 'Realzins'] }), driverOf({ missing: ['Dollar'] })] })).toEqual(['Gold', 'Dollar', 'Realzins']);
     expect(gaps(og)).toEqual([]);
   });
 

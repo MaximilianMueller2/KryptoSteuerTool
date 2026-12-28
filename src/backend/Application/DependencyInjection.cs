@@ -51,6 +51,8 @@ public static class DependencyInjection
         services.AddSingleton<Assets.IndicatorCache>();
         services.AddScoped<Assets.IndicatorService>();
         services.AddSingleton<Assets.FactorCache>();
+        services.AddSingleton<Assets.StoryCache>();
+        services.AddScoped<Assets.AssetStoryService>();
         services.AddScoped<Assets.FactorBuilder>();
         services.AddScoped<Assets.FactorService>();
         services.AddSingleton<Assets.AssetForecastCache>();

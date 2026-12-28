@@ -20,6 +20,11 @@ public static class MarketEndpoints
         group.MapGet("/assets/{id}/history", async (string id, AssetHistoryService history, CancellationToken cancellationToken) =>
             await history.GetAsync(id, cancellationToken) is { } h ? Results.Ok(h) : Results.NotFound())
             .WithName("AssetHistory").WithSummary("Verlauf eines Aktienmarkts oder Rohstoffs in Euro, dazu der ganze Markt zum Vergleich").Produces<AssetHistory>().Produces(StatusCodes.Status404NotFound);
+        group.MapGet("/assets/{id}/story", async (string id, AssetStoryService stories, CancellationToken cancellationToken) =>
+            await stories.GetAsync(id, cancellationToken) is { } s ? Results.Ok(s) : Results.NotFound())
+            .WithName("AssetStory").WithSummary("Woher die Entwicklung kam (Kurs, Ausschüttungen, Währung), größte Werte, Branchen, Wirtschaft des Landes, Lagerbestand").Produces<AssetStory>().Produces(StatusCodes.Status404NotFound);
+        group.MapGet("/table", async (AssetStoryService stories, CancellationToken cancellationToken) => Results.Ok(await stories.GetTableAsync(cancellationToken)))
+            .WithName("MarketTable").WithSummary("Alle Aktienmärkte nebeneinander: Dividendenrendite, Zinsen, Gleichlauf mit dem Weltmarkt").Produces<IReadOnlyList<MarketRow>>();
         group.MapGet("/indicators/{kind}", async (string kind, IndicatorService indicators, CancellationToken cancellationToken) =>
             KindOf(kind) is { } k ? Results.Ok(await indicators.GetBoardAsync(k, cancellationToken)) : Results.NotFound())
             .WithName("IndicatorBoard").WithSummary("Trend-Signale aller Coins (crypto), Aktienmärkte (stocks) oder Rohstoffe (commodities) und ob sie früher halfen").Produces<IndicatorBoard>().Produces(StatusCodes.Status404NotFound);

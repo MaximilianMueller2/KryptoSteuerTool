@@ -60,6 +60,16 @@ public class MarketWorldTests
     }
 
     [Fact]
+    public void Haengt_eine_Quelle_hinterher_zaehlt_ihr_letzter_Kurstag()
+    {
+        // Gold bis heute, Öl drei Tage älter: Beide stiegen je Tag gleich viel, also auch im Jahr.
+        var world = Build(0, (MarketIds.GoldTrust, Steady(0.001)), (MarketIds.Oil, Steady(0.001)[..^3])).Single(w => w.Id == "commodities");
+        world.Assets[1].Day.Should().Be(Today.AddDays(-3));
+        world.Assets[1].Year.Should().Be(world.Assets[0].Year);
+        Build(0, (MarketIds.GoldTrust, Steady(0.001)), (MarketIds.Oil, Steady(0.001)[..^60])).Single(w => w.Id == "commodities").Assets.Should().ContainSingle("zwei Monate alte Kurse beschreiben nicht die Lage");
+    }
+
+    [Fact]
     public void Umfeld_zaehlt_zur_Haelfte_und_spricht_nicht_von_Bitcoin()
     {
         var world = Build(0, (MarketIds.Fund("urth"), Steady(0.001)), (MarketIds.Vix, [new(Today.AddDays(-3), 40)])).Single(w => w.Id == "stocks");
@@ -67,7 +77,7 @@ public class MarketWorldTests
         world.Index!.Id.Should().Be("world");
         world.Assets.Should().BeEmpty("die Kurve des ganzen Markts ist kein einzelner Markt");
         world.Signals.Single().Id.Should().Be("vix");
-        world.Signals.Should().OnlyContain(s => s.Evidence == null && s.Area == "stocks", "der Rückblick gilt nur für Bitcoin");
+        world.Signals.Should().OnlyContain(s => s.Evidence == null && s.Area == "stress", "der Rückblick gilt nur für Bitcoin");
         world.Score.Should().BeApproximately((world.Index.Scale.Position + world.Signals[0].Scale!.Position) / 2, 0.001);
     }
 

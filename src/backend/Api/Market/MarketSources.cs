@@ -265,9 +265,10 @@ public sealed class CoinMetricsCoins(HttpClient http) : IMarketSource
 }
 
 /// <summary>Fondsdaten von iShares (BlackRock): Wert je Anteil und umlaufende Anteile je Tag, beim Bitcoin-Fonds auch der aktuelle Bestand in BTC. Amtliche Excel-Datei der Fondsseite.</summary>
-public sealed class IsharesFund(HttpClient http, string id, int portfolio, string page, string? navSeries, string? sharesSeries = null, string? bitcoinSeries = null, string? totalSeries = null) : IMarketSource
+public sealed class IsharesFund(HttpClient http, string id, int portfolio, string page, string? navSeries, string? sharesSeries = null, string? bitcoinSeries = null, string? totalSeries = null) : IFundSource
 {
     public string Id => id;
+    public FundReport? Report { get; private set; }
     public string Provider => "iShares (BlackRock)";
     public string Website => page;
     public IReadOnlyList<string> Series => [.. new[] { navSeries, sharesSeries, bitcoinSeries, totalSeries }.OfType<string>()];
@@ -278,7 +279,9 @@ public sealed class IsharesFund(HttpClient http, string id, int portfolio, strin
         // Die Datei enthält immer die ganze Historie; gespeichert wird nur, was fehlt.
         await using var stream = await http.GetStreamAsync("/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares"
             + $"&locale=en_US&component=fundDownload&userType=individual&portfolioId={portfolio}", cancellationToken);
-        return Parse(await IsharesWorkbook.ReadAsync(stream, cancellationToken), lastKnown?.AddDays(-7) ?? DateOnly.MinValue);
+        var sheets = await IsharesWorkbook.ReadAsync(stream, cancellationToken);
+        if (totalSeries is not null) Report = ReportOf(id, sheets);
+        return Parse(sheets, lastKnown?.AddDays(-7) ?? DateOnly.MinValue);
     }
 
     private Dictionary<string, IReadOnlyList<SeriesPoint>> Parse(IReadOnlyDictionary<string, List<string[]>> sheets, DateOnly from)
@@ -304,6 +307,19 @@ public sealed class IsharesFund(HttpClient http, string id, int portfolio, strin
         }
 
         return result;
+    }
+
+    /// <summary>Aktien des Fonds; <c>null</c>, wenn die Tabelle fehlt oder anders aufgebaut ist. Der Kurs hängt nicht davon ab.</summary>
+    public static FundReport? ReportOf(string id, IReadOnlyDictionary<string, List<string[]>> sheets)
+    {
+        if (!sheets.TryGetValue("Holdings", out var rows) || rows.FindIndex(r => r.Contains("Ticker")) is not (>= 0 and var top) || rows.FirstOrDefault(r => r is ["Fund Holdings as of", _]) is not { } asOf) return null;
+        // Die Datei zum S&P 500 nennt den Anteil anders als alle übrigen.
+        var weight = rows[top].Contains("Weight (%)") ? "Weight (%)" : "Market Weight";
+        var columns = new[] { "Ticker", "Name", "Sector", "Asset Class", "Location", weight, "Price" }.Select(name => Array.IndexOf(rows[top], name)).ToArray();
+        if (columns.Contains(-1)) return null;
+        var holdings = rows.Skip(top + 1).Where(r => r.Length > columns.Max() && r[columns[3]] == "Equity" && IsharesWorkbook.Number(r[columns[5]]) is > 0)
+            .Select(r => new FundHolding(r[columns[0]], r[columns[1]], r[columns[2]], r[columns[4]], IsharesWorkbook.Number(r[columns[5]])!.Value, IsharesWorkbook.Number(r[columns[6]]))).OrderByDescending(h => h.Weight).ToArray();
+        return holdings.Length == 0 ? null : new(id, IsharesWorkbook.Day(asOf[1]), holdings);
     }
 }
 
@@ -418,6 +434,9 @@ public static class MarketSourceExtensions
         ("market-worldbank", "WorldBankUrl", "https://www.worldbank.org", 60),
         ("market-cftc", "CftcUrl", "https://publicreporting.cftc.gov", 60),
         ("market-gdelt", "GdeltUrl", "https://api.gdeltproject.org", 60),
+        ("market-oecd", "OecdUrl", "https://sdmx.oecd.org", 120),
+        ("market-eia", "EiaUrl", "https://www.eia.gov", 60),
+        ("market-usda", "UsdaUrl", "https://apps.fas.usda.gov", 120),
     ];
 
     private static readonly (string Id, string[] Codes, bool Revised)[] Fred =
@@ -426,6 +445,8 @@ public static class MarketSourceExtensions
         ("fred-monthly", ["CPIAUCSL", "UNRATE", "RECPROUSM156N", "USALOLITOAASTSAM", "USREC", "M2SL"], true),
         ("fred-daily", ["T10Y2Y", "DGS10", "DFII10", "WALCL", "WTREGEN", "RRPONTSYD", "DTWEXBGS", "VIXCLS", "NASDAQ100", "DCOILBRENTEU", "DHHNGSP"], false),
         ("fred-volatility", ["GVZCLS", "OVXCLS"], false),
+        // Taiwan-Dollar je US-Dollar, für den die EZB keinen Kurs nennt.
+        ("fred-taiwan", ["DEXTAUS"], false),
         // Weltmarktpreise des Internationalen Währungsfonds, eigenes Bündel, damit eine Störung die übrigen Monatswerte nicht aufhält.
         ("fred-commodities", AssetCatalog.Commodities.Where(a => a.Monthly).Select(a => a.Series["fred-".Length..]).ToArray(), true),
     ];
@@ -453,8 +474,8 @@ public static class MarketSourceExtensions
                 client.Timeout = TimeSpan.FromSeconds(seconds);
                 // CoinGecko und Wikimedia verlangen eine Programmkennung.
                 if (name is "market-coingecko" or "market-wikimedia") client.DefaultRequestHeaders.UserAgent.ParseAdd("KryptoSteuerTool");
-                // Das US-Finanzministerium lehnt Anfragen ohne Kennung mit 503 ab.
-                if (name is "market-treasury") client.DefaultRequestHeaders.UserAgent.ParseAdd("dotnet-httpclient/10.0");
+                // Das US-Finanzministerium und die US-Energiebehörde lehnen Anfragen ohne Kennung ab.
+                if (name is "market-treasury" or "market-eia") client.DefaultRequestHeaders.UserAgent.ParseAdd("dotnet-httpclient/10.0");
             });
 
         static HttpClient Client(IServiceProvider sp, string name) => sp.GetRequiredService<IHttpClientFactory>().CreateClient(name);
@@ -470,6 +491,9 @@ public static class MarketSourceExtensions
         services.AddScoped<IMarketSource>(sp => new FredLong(sp.GetRequiredService<FredClient>(), "us-profits", [FactorIds.Profits]));
         services.AddScoped<IMarketSource>(sp => new WorldBankPrices(Client(sp, "market-worldbank"), sp.GetRequiredService<IConfiguration>()["Market:WorldBankFileUrl"]));
         services.AddScoped<IMarketSource>(sp => new FuturesPositions(Client(sp, "market-cftc")));
+        services.AddScoped<IMarketSource>(sp => new OecdCountries(Client(sp, "market-oecd")));
+        services.AddScoped<IMarketSource>(sp => new EnergyStocks(Client(sp, "market-eia")));
+        services.AddScoped<IMarketSource>(sp => new CropReserves(Client(sp, "market-usda")));
         services.AddScoped<IMarketSource>(sp => new GeopoliticalRisk(Client(sp, "market-gpr")));
         services.AddScoped<IMarketSource>(sp => new ExcessBondPremium(Client(sp, "market-fed")));
         services.AddScoped<IMarketSource>(sp => new CoinMetricsOnChain(Client(sp, "market-coinmetrics")));

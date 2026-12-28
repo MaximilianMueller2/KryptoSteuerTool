@@ -53,7 +53,10 @@ public sealed class MarketEndpointTests : IAsyncLifetime
                 "www.worldbank.org" => Text(FactorSourceTests.Page),
                 "thedocs.worldbank.org" => new ByteArrayContent(FactorSourceTests.Prices([.. Enumerable.Range(1, 24).Reverse().Select(i => Today.AddMonths(-i).ToString("yyyy'M'MM", CultureInfo.InvariantCulture))])),
                 "publicreporting.cftc.gov" => Text(FactorSourceTests.Report(("088691", D(12), 200, 100, 40), ("088691", D(5), 200, 90, 40))),
-                "www.ecb.europa.eu" => Text($"Date,USD,JPY\n{D(1)},1.25,150\n{D(400)},1.25,150\n"),
+                "www.ecb.europa.eu" => Text(Rates()),
+                "sdmx.oecd.org" => Text(Oecd(url.AbsolutePath.Contains("DF_KEI", StringComparison.Ordinal))),
+                "www.eia.gov" => Text(StorySourceTests.Stocks([.. Enumerable.Range(0, 320).Reverse().Select(i => Today.AddDays(-4 - 7 * i)).Select(d => (d.ToString("yyyy-MMM", CultureInfo.InvariantCulture), d.ToString("MM'/'dd", CultureInfo.InvariantCulture), d > Today.AddDays(-10) ? "360,000" : "400,000"))])),
+                "apps.fas.usda.gov" => new ByteArrayContent(Crop(url.AbsolutePath)),
                 "www.okx.com" when request.RequestUri!.AbsolutePath.EndsWith("tickers", StringComparison.Ordinal) =>
                     Text($$"""{"code":"0","data":[{"instId":"US500-USDT-SWAP","last":"7000","open24h":"6930","ts":"{{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}}"}]}"""),
                 "www.okx.com" => Text(Candles(query["after"] is { } after ? long.Parse(after, CultureInfo.InvariantCulture) : null)),
@@ -66,6 +69,26 @@ public sealed class MarketEndpointTests : IAsyncLifetime
                 _ => null,
             };
             return Task.FromResult(body is null ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : new HttpResponseMessage(HttpStatusCode.OK) { Content = body });
+        }
+
+        private static string Rates()
+        {
+            string[] currencies = ["USD", .. Application.Assets.Countries.EcbCurrencies];
+            return $"Date,{string.Join(',', currencies)}\n{D(1)},{string.Join(',', currencies.Select(c => c == "USD" ? "1.25" : "2"))}\n{D(400)},{string.Join(',', currencies.Select(c => c == "USD" ? "1.25" : "1"))}\n";
+        }
+
+        private static string Oecd(bool indicators)
+        {
+            string Month(int ago) => Today.AddMonths(-ago).ToString("yyyy-MM", CultureInfo.InvariantCulture);
+            return indicators
+                ? string.Join('\n', [StorySourceTests.IndicatorHeader, .. KryptoSteuer.Api.Market.OecdCountries.WithLeading.SelectMany(c => Enumerable.Range(1, 12).SelectMany(i => new[] { StorySourceTests.Indicator(c, "LI", "_Z", Month(i), $"{120 - i}"), StorySourceTests.Indicator(c, "IRLT", "_Z", Month(i), $"{i}.5") }))])
+                : string.Join('\n', StorySourceTests.PriceHeader, StorySourceTests.Price("DEU", "N", Month(1), "2.5"));
+        }
+
+        private static byte[] Crop(string path)
+        {
+            var (name, use) = path.Contains("grains", StringComparison.Ordinal) ? ("Wheat", "Domestic Consumption") : path.Contains("oilseeds", StringComparison.Ordinal) ? ("Oilseed, Soybean", "Domestic Consumption") : path.Contains("sugar", StringComparison.Ordinal) ? ("Sugar, Centrifugal", "Human Dom. Consumption") : ("Coffee, Green", "Domestic Consumption");
+            return StorySourceTests.Crops(name, use, [.. Enumerable.Range(Today.Year - 11, 12).Select(y => (y, "Brazil", y == Today.Year ? 20 : 25, 100))]);
         }
 
         /// <summary>Ein Tag je Zeile ab dem 01.01.2009; Anzahl 10, Bestand 100,5 BTC. Der vorletzte Tag hat eine Lücke.</summary>
@@ -108,7 +131,8 @@ public sealed class MarketEndpointTests : IAsyncLifetime
             static string Row(params string[] cells) => "<ss:Row>" + string.Concat(cells.Select(c => $"<ss:Cell><ss:Data ss:Type=\"String\">{c}</ss:Data></ss:Cell>")) + "</ss:Row>";
             return "\uFEFF<?xml version=\"1.0\"?>\n<ss:Workbook xmlns:ss=\"urn:schemas-microsoft-com:office:spreadsheet\"><ss:Worksheet ss:Name=\"Holdings\"><ss:Table>"
                 + "<ss:Row><ss:Cell ss:HRef=\"https://x.example/?a=1&style=All\"><ss:Data ss:Type=\"String\">S&P &amp; Co</ss:Data></ss:Cell></ss:Row>"
-                + Row("Fund Holdings as of", Us(1)) + Row("Ticker", "Name", "Quantity") + Row("BTC", "BITCOIN", "50.12345") + Row("USD", "USD CASH", "9")
+                + Row("Fund Holdings as of", Us(1)) + Row("Ticker", "Name", "Quantity", "Sector", "Asset Class", "Location", "Weight (%)", "Price") + Row("BTC", "BITCOIN", "50.12345", "-", "Alternative", "-", "0", "1")
+                + Row("USD", "USD CASH", "9") + Row("SAP", "SAP", "1", "Information Technology", "Equity", "Germany", "60", "200") + Row("SIE", "SIEMENS N AG", "1", "Industrials", "Equity", "Germany", "40", "150")
                 + "</ss:Table></ss:Worksheet><ss:Worksheet ss:Name=\"Historical\"><ss:Table>" + Row("As Of", "NAV per Share", "Ex-Dividends", "Shares Outstanding")
                 + Row(Us(1), "20.5", "--", "1,000") + Row(Us(2), "20", "--", "900") + Row(Us(3), "--", "--", "--") + "</ss:Table></ss:Worksheet></ss:Workbook>";
         }
@@ -257,6 +281,43 @@ public sealed class MarketEndpointTests : IAsyncLifetime
         world.GetProperty("compare").ValueKind.Should().Be(JsonValueKind.Null, "der Weltmarkt vergleicht sich nicht mit sich selbst");
         world.GetProperty("asset").GetProperty("values").GetProperty("values").EnumerateArray().Select(v => v.GetDouble()).Should().Equal(16, 16.4);
         (await _client.GetAsync("/api/market/assets/bitcoin/history")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Geschichte_eines_Werts_nennt_Aufteilung_Unternehmen_und_Wirtschaft()
+    {
+        await Loaded();
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var store = scope.ServiceProvider.GetRequiredService<IMarketSeriesStore>();
+            foreach (var (id, first) in new[] { ("ewj-total", 100), ("ewj-nav", 100) }) await store.SaveAsync(id, [new(Today.AddYears(-1).AddDays(-2), first)], CancellationToken.None);
+        }
+
+        var japan = await _client.GetFromJsonAsync<JsonElement>("/api/market/assets/JAPAN/story");
+        japan.GetProperty("currency").GetString().Should().Be("JPY");
+        japan.GetProperty("splits").EnumerateArray().Should().BeEmpty("der Wechselkurs von vor einem Jahr fehlt");
+        japan.GetProperty("composition").GetProperty("largest").EnumerateArray().Select(l => l.GetProperty("name").GetString()).Should().Equal("SAP", "Siemens");
+        japan.GetProperty("composition").GetProperty("top").GetDouble().Should().Be(100);
+        japan.GetProperty("figures").EnumerateArray().Select(f => f.GetProperty("id").GetString()).Should().Equal("li", "irlt");
+        japan.GetProperty("figures")[1].GetProperty("value").GetDouble().Should().Be(1.5);
+        japan.GetProperty("figures")[1].GetProperty("change").GetDouble().Should().Be(-6);
+        japan.GetProperty("stock").ValueKind.Should().Be(JsonValueKind.Null);
+
+        var oil = await _client.GetFromJsonAsync<JsonElement>("/api/market/assets/oil/story");
+        oil.GetProperty("stock").GetProperty("percent").GetDouble().Should().Be(-10);
+        oil.GetProperty("payouts").GetBoolean().Should().BeFalse();
+        (await _client.GetFromJsonAsync<JsonElement>("/api/market/assets/wheat/story")).GetProperty("stock").GetProperty("percent").GetDouble().Should().Be(-20);
+        (await _client.GetAsync("/api/market/assets/bitcoin/story")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var table = await _client.GetFromJsonAsync<JsonElement>("/api/market/table");
+        var germany = table.EnumerateArray().Single(r => r.GetProperty("id").GetString() == "germany");
+        germany.GetProperty("rate").GetDouble().Should().Be(1.5);
+        germany.GetProperty("tie").ValueKind.Should().Be(JsonValueKind.Null, "zwei Tage sagen nichts über Gleichlauf");
+
+        var worlds = await _client.GetFromJsonAsync<JsonElement>("/api/market/worlds");
+        var supply = worlds.GetProperty("worlds")[4].GetProperty("drivers").EnumerateArray().Single(d => d.GetProperty("id").GetString() == "supply");
+        supply.GetProperty("signals").EnumerateArray().Select(s => s.GetString()).Should().Equal(["stock-oil", "stock-gas"], "Mais fehlt, also gibt es keine Aussage zu Getreide");
+        supply.GetProperty("missing").EnumerateArray().Select(s => s.GetString()).Should().Equal("Getreidevorräte");
     }
 
     [Fact]

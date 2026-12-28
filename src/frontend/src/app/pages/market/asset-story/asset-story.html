@@ -1,0 +1,52 @@
+@switch (state()) {
+  @case ('loading') { <p class="muted wait" role="status" i18n="@@story.loading">Hintergrund wird geladen …</p> }
+  @case ('failed') { <p class="muted wait" role="status" data-testid="story-failed" i18n="@@story.failed">Der Hintergrund ist gerade nicht erreichbar.</p> }
+  @default {
+    @if (story(); as s) {
+      <ks-return-split [story]="s" />
+      @if (stock(); as k) {
+        <section class="panel" data-testid="stock-level">
+          <h2>{{ k.title }}</h2>
+          <div class="facts"><span><span class="muted small" i18n="@@stock.now">Jetzt</span><strong>{{ k.now }}</strong></span><span><span class="muted small" i18n="@@stock.usual">Üblich</span><strong>{{ k.usual }}</strong></span></div>
+          <p class="{{ k.word.tone }} strong">{{ k.word.text }}</p>
+          <p class="muted small">{{ k.about }}</p>
+        </section>
+      }
+      @if (composition(); as c) {
+        <section class="panel" data-testid="composition">
+          <h2 i18n="@@composition.title">Was steckt drin?</h2>
+          <p class="sub">@if (c.many) { <ng-container i18n="@@composition.about">{{ c.countText }} Firmen. Die zehn größten machen {{ c.topText }} % aus, gestreut ist das wie {{ c.like }} gleich große.</ng-container> } @else { <ng-container i18n="@@composition.few">{{ c.countText }} Firmen, gestreut wie {{ c.like }} gleich große.</ng-container> }</p>
+          <div class="columns">
+            <div><h3 i18n="@@composition.largest">Größte Firmen</h3><ks-share-bars [shares]="c.largest" /></div>
+            <div><h3 i18n="@@composition.sectors">Branchen</h3><ks-share-bars [shares]="c.sectors" [limit]="11" /></div>
+            @if (c.countries.length) { <div><h3 i18n="@@composition.countries">Länder</h3><ks-share-bars [shares]="c.countries" [limit]="9" /></div> }
+          </div>
+          <p class="muted small" i18n="@@composition.source">Stand {{ c.day }}, laut Fondsdatei von iShares, ohne Bargeld. Mehrere Aktien derselben Firma zählen zusammen.</p>
+        </section>
+      }
+      @if (facts().length) {
+        <section class="panel" data-testid="story-facts">
+          <h2>{{ s.tie === null ? 'Teuer oder günstig?' : 'Teuer oder günstig, eigener Weg oder Gleichlauf?' }}</h2>
+          <div class="facts">@for (f of facts(); track f.id) { <span [attr.data-testid]="'fact-' + f.id"><span class="muted small">{{ f.name }}</span><strong>{{ f.value }}</strong>@if (f.word) { <span class="small">{{ f.word }}</span> }</span> }</div>
+          <details>
+            <summary i18n="@@story.factsHow">Was heißt das?</summary>
+            @if (s.dividend) { <p i18n="@@story.dividendHow">Schüttet ein Markt für seinen Preis ungewöhnlich viel aus, ist er gemessen an seiner eigenen Geschichte eher günstig. Einzelne Sonderzahlungen können das verzerren.</p> }
+            @if (s.tie !== null) { <p i18n="@@story.tieHow">100 von 100 heißt: Er bewegte sich in den letzten drei Jahren jede Woche genau wie der Weltmarkt. Je kleiner die Zahl, desto mehr verteilt er dein Risiko. In Krisen fallen trotzdem meist alle zusammen.</p> }
+          </details>
+        </section>
+      }
+      @if (figures().length) {
+        <section class="panel" data-testid="figures">
+          <h2 i18n="@@figures.title">Wie geht es der Wirtschaft?</h2>
+          @if (s.figuresOf; as of) { <p class="sub" i18n="@@figures.of">Zahlen für {{ of }}.</p> }
+          <div class="tiles">
+            @for (f of figures(); track f.id) {
+              <div [attr.data-testid]="'figure-' + f.id"><span class="muted small">{{ f.name }}</span><strong>{{ f.value }}</strong>@if (f.word) { <span class="small">{{ f.word }}</span> }<ks-sparkline [values]="f.months" [label]="f.name + ', letzte drei Jahre'" /><span class="muted small">{{ f.note }}</span></div>
+            }
+          </div>
+          <p class="muted small" i18n="@@figures.source">Quelle: OECD. Die kleine Kurve zeigt die letzten drei Jahre.</p>
+        </section>
+      }
+    }
+  }
+}

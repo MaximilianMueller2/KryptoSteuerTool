@@ -1,0 +1,30 @@
+<section class="panel" data-testid="market-table">
+  <h2 i18n="@@table.title">Ausschüttung, Zinsen und Gleichlauf</h2>
+  <p class="sub" i18n="@@table.about">Tippe auf eine Spalte zum Sortieren oder auf einen Markt für alles Weitere.</p>
+  @if (loading()) { <p class="muted" role="status" i18n="@@table.loading">Vergleich wird geladen …</p> }
+  @else if (failed()) { <p class="muted" role="status" data-testid="table-failed" i18n="@@table.failed">Der Vergleich ist gerade nicht erreichbar.</p> }
+  @else {
+    <div class="scroll" tabindex="0" role="region" aria-label="Vergleich der Aktienmärkte" i18n-aria-label="@@table.region">
+      <table>
+        <thead><tr>@for (c of columns; track c.id) { <th scope="col" [attr.aria-sort]="sorted(c.id)"><button type="button" (click)="order(c.id)" [attr.data-testid]="'sort-' + c.id">{{ c.name }}<span aria-hidden="true">{{ sorted(c.id) === 'descending' ? '↓' : sorted(c.id) === 'ascending' ? '↑' : '' }}</span></button></th> }</tr></thead>
+        <tbody>
+          @for (r of rows(); track r.id) {
+            <tr [attr.data-testid]="'row-' + r.id">
+              <th scope="row"><a [routerLink]="[]" [queryParams]="{ wert: r.id, ansicht: view }" queryParamsHandling="merge">{{ r.name }}</a></th>
+              <td [class]="r.css">{{ r.year }}</td>
+              <td>{{ r.dividend }}@if (r.dividendWord) { <span class="muted small">{{ r.dividendWord }}</span> }</td>
+              <td>{{ r.rate }}@if (r.rateWord) { <span class="muted small">{{ r.rateWord }}</span> }</td>
+              <td>{{ r.tie }}@if (r.tieWord) { <span class="muted small">{{ r.tieWord }}</span> }</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <details>
+      <summary i18n="@@table.how">Was sagen die Spalten?</summary>
+      <p i18n="@@table.howDividend">Ausschüttung: Zahlungen der letzten zwölf Monate gemessen am Kurs. „Eher günstig“ heißt, dass es für den Preis mehr gab als zu zwei Dritteln der Zeit seit Auflage des Fonds.</p>
+      <p i18n="@@table.howRate">Zins: Was der Staat für zehn Jahre zahlt (OECD). Steigende Zinsen machen Anleihen attraktiver und bremsen Aktien. Für Taiwan, Hongkong und die Schwellenländer gibt es dort keinen Wert.</p>
+      <p i18n="@@table.howTie">Gleichlauf: 100 heißt, der Markt bewegte sich in drei Jahren jede Woche wie der Weltmarkt. Kleine Zahlen verteilen das Risiko besser.</p>
+    </details>
+  }
+</section>
