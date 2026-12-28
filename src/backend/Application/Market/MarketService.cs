@@ -113,7 +113,7 @@ public sealed class MarketRefresher(IServiceScopeFactory scopes, ILogger<MarketR
 
 /// <summary>Markt-Bereich: Reihen aktuell halten und daraus die Lage beschreiben. Nur Anzeige, nichts davon geht in die Steuer ein.</summary>
 public sealed class MarketService(
-    IEnumerable<IMarketSource> sources, INewsSource news, ITreasurySource treasuries, IMarketSeriesStore store, Assets.IFundReportStore funds, BitcoinService bitcoin, BitcoinRefresher bitcoinRefresher,
+    IEnumerable<IMarketSource> sources, INewsSource news, ITreasurySource treasuries, IMarketSeriesStore store, Assets.IFundReportStore funds, Equities.IEquityStore equities, BitcoinService bitcoin, BitcoinRefresher bitcoinRefresher,
     MarketState state, MarketRefresher refresher, TimeProvider clock, ILogger<MarketService> logger)
 {
     /// <summary>Tag 0 der ausgelieferten Reihen.</summary>
@@ -231,7 +231,12 @@ public sealed class MarketService(
             if (await done is (var source, { } result))
             {
                 foreach (var (id, points) in result) await store.SaveAsync(id, points, cancellationToken);
-                if (source is IFundSource { Report: { } report }) await funds.SaveAsync(report, cancellationToken);
+                if (source is IFundSource { Report: { } report })
+                {
+                    await funds.SaveAsync(report, cancellationToken);
+                    if (report.Fund == Wealth.FundIndexes.AllWorld) await equities.SaveDayAsync(report.Day, Equities.EquityDirectory.ClosesOf(report), clock.GetUtcNow(), cancellationToken);
+                }
+
                 state.Touch();
             }
 

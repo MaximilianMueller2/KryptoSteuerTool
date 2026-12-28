@@ -1,7 +1,6 @@
-using System.Globalization;
-using System.Text;
 using System.Text.RegularExpressions;
 using KryptoSteuer.Application.Assets;
+using KryptoSteuer.Application.Equities;
 using AssetClass = KryptoSteuer.Domain.Ledger.AssetClass;
 
 namespace KryptoSteuer.Application.Wealth;
@@ -17,7 +16,8 @@ public sealed record DepotOther(string Name, decimal? ValueEur, DepotGap Why);
 /// <summary>Über welche Position eine Firma im Depot steckt.</summary>
 public sealed record DepotVia(string Name, decimal ValueEur);
 /// <param name="Weight">Anteil am aufgeschlüsselten Teil in Prozent.</param>
-public sealed record DepotFirm(string Name, string Country, string Sector, decimal ValueEur, double Weight, IReadOnlyList<DepotVia> Via);
+/// <param name="Id">Adresse im Aktien-Check; <c>null</c>, wenn die Firma in keiner Fondsdatei steht.</param>
+public sealed record DepotFirm(string? Id, string Name, string Country, string Sector, decimal ValueEur, double Weight, IReadOnlyList<DepotVia> Via);
 /// <param name="Percent">So viel Prozent der beiden Fonds stecken in denselben Firmen mit gleichem Gewicht.</param>
 public sealed record DepotOverlap(string First, string Second, double Percent);
 /// <param name="Index">Index, nach dem der Fonds aufgeschlüsselt ist.</param>
@@ -50,7 +50,7 @@ public static partial class DepotLens
     private static partial Regex Bonds();
 
     private readonly record struct FirmKey(string Name, string Country);
-    private sealed record Firm(string Name, string Country, string Sector);
+    private sealed record Firm(string? Id, string Name, string Country, string Sector);
 
     /// <returns><c>null</c>, wenn es keine Wertpapiere gibt.</returns>
     public static DepotView? Look(IReadOnlyList<DepotItem> items, IReadOnlyDictionary<string, FundReport> reports)
@@ -95,7 +95,7 @@ public static partial class DepotLens
             }
             else if (p.Kind is AssetClass.Stock || p.Kind is null && Find(p, known.Value) is not null)
             {
-                var (key, firm) = Find(p, known.Value) ?? (new FirmKey(Normal(p.Name), LandOf(p.Isin)), new Firm(p.Name, LandOf(p.Isin), Unknown));
+                var (key, firm) = Find(p, known.Value) ?? (new FirmKey(CompanyKey.Of(p.Name), LandOf(p.Isin)), new Firm(null, p.Name, LandOf(p.Isin), Unknown));
                 Put(key, firm, p.Name, p.ValueEur!.Value);
             }
             else others.Add(new(p.Name, p.ValueEur, DepotGap.UnknownIndex));
@@ -107,7 +107,7 @@ public static partial class DepotLens
         Share[] Groups(Func<Firm, string> of) => [.. all.GroupBy(f => of(f.Firm)).Select(g => new Share(g.Key, Math.Round(Part(g.Sum(f => f.Value)), 1))).OrderByDescending(s => s.Weight)];
         return new(
             positions.Sum(p => p.ValueEur ?? 0), total, all.Length, EffectiveOf(all.Select(f => Part(f.Value))),
-            [.. all.Take(Shown).Select(f => new DepotFirm(f.Firm.Name, f.Firm.Country, f.Firm.Sector, Math.Round(f.Value, 2), Math.Round(Part(f.Value), 1), [.. f.Via.OrderByDescending(v => v.ValueEur).Select(v => v with { ValueEur = Math.Round(v.ValueEur, 2) })]))],
+            [.. all.Take(Shown).Select(f => new DepotFirm(f.Firm.Id, f.Firm.Name, f.Firm.Country, f.Firm.Sector, Math.Round(f.Value, 2), Math.Round(Part(f.Value), 1), [.. f.Via.OrderByDescending(v => v.ValueEur).Select(v => v with { ValueEur = Math.Round(v.ValueEur, 2) })]))],
             Groups(f => f.Country), Groups(f => f.Sector), WorldOf(reports.GetValueOrDefault(FundIndexes.AllWorld)), OverlapsOf(inside), funds, others);
     }
 
@@ -135,8 +135,8 @@ public static partial class DepotLens
         [.. funds.SelectMany((a, i) => funds.Skip(i + 1).Select(b => new DepotOverlap(a.Name, b.Name, Math.Round(a.Parts.Sum(p => Math.Min(p.Value, b.Parts.GetValueOrDefault(p.Key))) * 100))))
             .Where(o => o.Percent >= LeastOverlap).OrderByDescending(o => o.Percent).Take(Pairs)];
 
-    private static FirmKey KeyOf(FundHolding h) => new(Normal(h.Name), GermanNames.Country(h.Location));
-    private static Firm FirmOf(FundHolding h) => new(CompanyNames.Nice(CompanyNames.Issuer(h.Name)), GermanNames.Country(h.Location), GermanNames.Sector(h.Sector));
+    private static FirmKey KeyOf(FundHolding h) => new(CompanyKey.Of(h.Name), GermanNames.Country(h.Location));
+    private static Firm FirmOf(FundHolding h) => new(EquityDirectory.IdOf(h.Name, GermanNames.Country(h.Location)), CompanyNames.Nice(CompanyNames.Issuer(h.Name)), GermanNames.Country(h.Location), GermanNames.Sector(h.Sector));
 
     private static ILookup<string, (FirmKey Key, Firm Firm)> KnownFirms(IEnumerable<FundReport> reports) =>
         reports.SelectMany(r => r.Holdings).DistinctBy(KeyOf).Select(h => (Key: KeyOf(h), Firm: FirmOf(h))).ToLookup(f => f.Key.Name, StringComparer.Ordinal);
@@ -144,7 +144,7 @@ public static partial class DepotLens
     /// <summary>Sucht eine Einzelaktie unter allen Firmen der Fondsdateien; bei gleichen Namen entscheidet das Land der ISIN.</summary>
     private static (FirmKey Key, Firm Firm)? Find(DepotItem p, ILookup<string, (FirmKey Key, Firm Firm)> known)
     {
-        var name = Normal(p.Name);
+        var name = CompanyKey.Of(p.Name);
         if (name.Length == 0) return null;
         var hits = known[Short.GetValueOrDefault(name, name)].ToArray();
         // „LVMH“ heißt in der Datei „LVMH MOET HENNESSY …“; nur eindeutige Anfänge zählen.
@@ -158,22 +158,6 @@ public static partial class DepotLens
     {
         ["TSMC"] = "TAIWAN SEMICONDUCTOR MANUFACTURING", ["BMW"] = "BAYERISCHE MOTOREN WERKE", ["MUENCHENER RUECK"] = "MUENCHENER RUECKVERSICHERUNGS GESE", ["MUNICH RE"] = "MUENCHENER RUECKVERSICHERUNGS GESE", ["GOOGLE"] = "ALPHABET", ["FACEBOOK"] = "META PLATFORMS",
     };
-
-    private static readonly HashSet<string> Tail =
-        ["COM", "KGAA", "CO", "INC", "CORP", "CORPORATION", "COMPANY", "LTD", "LIMITED", "PLC", "AG", "SA", "NV", "SE", "SPA", "AB", "ASA", "ADR", "ADS", "GDR", "REG", "SHS", "CLASS", "A", "B", "C", "N", "VZ", "ST", "PREF", "PRF", "PS", "PAR", "ORD", "HOLDING", "HOLDINGS", "GROUP", "THE"];
-
-    /// <summary>Name in Großbuchstaben ohne Zeichen, Umlaute und Rechtsform.</summary>
-    private static string Normal(string name)
-    {
-        var text = name.ToUpperInvariant().Replace("Ä", "AE").Replace("Ö", "OE").Replace("Ü", "UE").Normalize(NormalizationForm.FormD);
-        var clean = new StringBuilder(text.Length);
-        foreach (var c in text)
-            if (char.IsLetterOrDigit(c)) clean.Append(c);
-            else if (c is not '\'' && CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) clean.Append(' ');
-        var words = clean.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
-        while (words.Count > 1 && Tail.Contains(words[^1])) words.RemoveAt(words.Count - 1);
-        return string.Join(' ', words);
-    }
 
     /// <summary>Land der ISIN. Steueroasen und Irland fehlen mit Absicht: Dort sitzen viele Firmen nur auf dem Papier.</summary>
     private static readonly Dictionary<string, string> Lands = new()

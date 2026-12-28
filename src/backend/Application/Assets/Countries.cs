@@ -24,8 +24,11 @@ public static class Countries
 
     public static readonly IReadOnlyList<string> Codes = [.. ByAsset.Values.Select(c => c.Code).OfType<string>().Distinct()];
 
+    /// <summary>Währungen ohne eigenen Markt hier, in denen aber große Unternehmen berichten.</summary>
+    private static readonly string[] ReportCurrencies = ["DKK", "NOK", "ILS", "SGD"];
+
     /// <summary>Währungen, zu denen die EZB Kurse nennt, außer US-Dollar und Euro.</summary>
-    public static readonly IReadOnlyList<string> EcbCurrencies = [.. ByAsset.Values.Select(c => c.Currency).OfType<string>().Distinct().Where(c => c is not ("USD" or "EUR" or "TWD"))];
+    public static readonly IReadOnlyList<string> EcbCurrencies = [.. ByAsset.Values.Select(c => c.Currency).OfType<string>().Distinct().Where(c => c is not ("USD" or "EUR" or "TWD")), .. ReportCurrencies];
 }
 
 /// <summary>Reihen, die nur die Seite eines einzelnen Markts oder Rohstoffs braucht.</summary>

@@ -45,8 +45,8 @@ export interface WealthView {
 /** Warum sich eine Position nicht in Firmen zerlegen lässt. */
 export type DepotGap = 'NoPrice' | 'Metal' | 'Coin' | 'Bond' | 'UnknownIndex' | 'NoFile' | 'Derivative';
 export interface DepotVia { name: string; valueEur: number }
-/** `weight`: Anteil am aufgeschlüsselten Teil in Prozent; `via`: über welche Positionen. */
-export interface DepotFirm { name: string; country: string; sector: string; valueEur: number; weight: number; via: DepotVia[] }
+/** `weight`: Anteil am aufgeschlüsselten Teil in Prozent; `via`: über welche Positionen; `id`: Adresse im Aktien-Check. */
+export interface DepotFirm { id: string | null; name: string; country: string; sector: string; valueEur: number; weight: number; via: DepotVia[] }
 export interface DepotFund { name: string; index: string; exact: boolean; day: string }
 /** Was über alle Wertpapiere zusammen im Depot steckt. `effective`: so viele gleich große Firmen wären genauso gestreut. */
 export interface DepotView {

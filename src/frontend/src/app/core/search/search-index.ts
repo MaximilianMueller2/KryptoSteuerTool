@@ -16,6 +16,7 @@ const WORDS: Record<string, string> = {
   'market-overview': 'Marktlage Übersicht Stimmung Börse Vergleich',
   'crypto-now': 'Bitcoin BTC Wale ETF Zinsen Geldmenge Altcoin Season', 'crypto-indicators': 'Bitcoin Charts Kennzahlen', 'crypto-forecast': 'Vorhersage Kursziel Wahrscheinlichkeit', 'crypto-coins': 'Steckbrief Research Projekt',
   'stocks-now': 'MSCI World S&P 500 Nasdaq DAX ETF VIX Börsen Länder USA Kanada Europa Deutschland Frankreich Großbritannien Schweiz Niederlande Italien Spanien Schweden Japan China Indien Taiwan Südkorea Hongkong Australien Schwellenländer Brasilien Mexiko Südafrika',
+  'stocks-check': 'Einzelaktie Aktienanalyse Fundamentalanalyse Umsatz Gewinn KGV P/E Marge Schulden Bewertung SEC Unternehmen Firma',
   'stocks-indicators': 'RSI MACD Bollinger Bands Moving Average 200 Golden Cross Mayer Multiple Drawdown Volatilität Monthly Returns MSCI World S&P 500 Nasdaq DAX',
   'commodities-indicators': 'RSI MACD Bollinger Bands Moving Average 200 Golden Cross Mayer Multiple Drawdown Volatilität Gold Silber Öl',
   'stocks-forecast': 'Vorhersage Kursziel Wahrscheinlichkeit Spanne Kaufzone MSCI World S&P 500 Nasdaq DAX',

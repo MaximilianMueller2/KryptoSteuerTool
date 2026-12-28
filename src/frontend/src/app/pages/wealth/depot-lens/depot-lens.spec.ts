@@ -6,8 +6,8 @@ const share = (name: string, weight: number) => ({ name, weight });
 const depot = (over: Partial<DepotView> = {}): DepotView => ({
   valueEur: 2000, analysedEur: 1600, count: 3, effective: 12.4,
   firms: [
-    { name: 'Apple', country: 'USA', sector: 'Technologie', valueEur: 800, weight: 50, via: [{ name: 'Welt-Fonds', valueEur: 700 }, { name: 'Apple', valueEur: 100 }] },
-    ...Array.from({ length: 9 }, (_, i) => ({ name: `Firma ${i}`, country: 'USA', sector: 'Industrie', valueEur: 10, weight: 1, via: [{ name: 'Welt-Fonds', valueEur: 10 }] })),
+    { id: 'apple', name: 'Apple', country: 'USA', sector: 'Technologie', valueEur: 800, weight: 50, via: [{ name: 'Welt-Fonds', valueEur: 700 }, { name: 'Apple', valueEur: 100 }] },
+    ...Array.from({ length: 9 }, (_, i) => ({ id: null, name: `Firma ${i}`, country: 'USA', sector: 'Industrie', valueEur: 10, weight: 1, via: [{ name: 'Welt-Fonds', valueEur: 10 }] })),
   ],
   countries: [share('USA', 80), share('Deutschland', 20)], sectors: [share('Technologie', 60), share('Industrie', 40)],
   world: { effective: 109, countries: [share('USA', 65.3)], sectors: [share('Technologie', 30)] },

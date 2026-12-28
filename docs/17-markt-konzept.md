@@ -12,6 +12,8 @@
 
 **Anders als geplant in Etappe 5:** Lager für Öl und Gas und die Vorräte der Ernten gibt es doch ohne Schlüssel, über öffentliche Tabellen von EIA und USDA; das schließt die Lücke aus Etappe 4 in der Marktlage. Den Kurs in Gewinne und Bewertung zerlegt die App nur für die USA; für andere Länder fehlen freie Gewinnreihen. Die Treiber sind gesetzte Faustregeln, nicht zurückgerechnet. Einzelheiten: [11](11-markt.md).
 
+**Anders als geplant in Etappe 7:** Die SEC lehnt Anfragen ohne Kontaktangabe inzwischen ab, deshalb trägt der Nutzer eine E-Mail-Adresse ein. Gesucht wird nach Name und Kürzel, nicht nach ISIN, weil sie in den Fondsdateien fehlt. Der Leser für die Meldungen ist nur mit nachgestellten Antworten geprüft.
+
 **Zusätzlich umgesetzt:** das Black-Swan-Barometer auf der Marktlage Aktien, siehe [22](22-black-swan.md).
 
 Vertiefung je Anlageklasse: [18 – Aktien](18-aktien-konzept.md), [19 – Rohstoffe](19-rohstoffe-konzept.md). Was es für Krypto schon gibt, steht in [09](09-bitcoin.md), [11](11-markt.md), [12](12-prognose.md), [14](14-chartanalyse.md) und [15](15-coins.md).
@@ -299,7 +301,7 @@ Jede Etappe ist ein eigener Pull Request, für sich nutzbar und geprüft.
 | **4 Fach-Indikatoren** (umgesetzt, ohne Lager) | CAPE, Buffett Indicator, Yield Curve, VIX, Stimmung; Real Price, Gold/Silver Ratio, COT, Lager | Ansichten Valuation, Sentiment, Macro |
 | **5 Tiefe Marktlage** (umgesetzt) | Treiber, Länder mit Währungsanteil, Steckbriefe, Termine | „Warum?“ statt nur „Was?“ |
 | **6 Eigenes Depot** (umgesetzt, `docs/10-cockpit.md`) | Blick durch die Fonds, Startseite, Suche | persönlicher Nutzen |
-| **7 Aktien-Check** | Unternehmen mit SEC-Zahlen, fünf Skalen | Einzelaktien |
+| **7 Aktien-Check** (umgesetzt, `docs/24-aktien-check.md`) | Unternehmen mit SEC-Zahlen, fünf Skalen | Einzelaktien |
 | **8 Einzelaktien vertiefen** | Prognose, Quartalstermine, Insider | |
 | **9 Muster und KI** | Chartanalyse und KI für Aktien und Rohstoffe | |
 
