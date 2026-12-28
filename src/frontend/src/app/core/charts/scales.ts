@@ -1,6 +1,6 @@
 /** Rechenhelfer der Schaubilder, ohne Angular. Tage sind Nummern ab einem Starttag, Datumsangaben „JJJJ-MM-TT“ in UTC. */
 
-const DAY_MS = 86_400_000;
+export const DAY_MS = 86_400_000;
 
 export function dayNumber(day: string): number {
   return Date.parse(`${day.slice(0, 10)}T00:00:00Z`) / DAY_MS;
@@ -80,27 +80,6 @@ export function logTicks(min: number, max: number): number[] {
   if (decades.length >= 3) return decades;
   const fine = pick([1, 2, 5]);
   return fine.length >= 3 ? fine : linearTicks(min, max, 4);
-}
-
-/** Beschriftungen der Zeitachse: Jahre, bei kurzen Zeiträumen Monate, bei wenigen Wochen Tage. */
-export function dateTicks(start: string, from: number, to: number, count: number): { index: number; label: string }[] {
-  if (to - from < 62) {
-    const every = [1, 2, 7, 14, 28].find((s) => (to - from) / s <= count) ?? 28;
-    return Array.from({ length: to - from + 1 }, (_, i) => from + i).filter((i) => i % every === 0)
-      .map((index) => ({ index, label: shortDay.format(new Date((dayNumber(start) + index) * DAY_MS)) }));
-  }
-  const first = new Date((dayNumber(start) + from) * DAY_MS);
-  const months = (to - from) / 30.44;
-  const step = [1, 2, 3, 6, 12, 24, 48].find((s) => months / s <= count) ?? 48;
-  const ticks: { index: number; label: string }[] = [];
-  for (let m = first.getUTCFullYear() * 12 + first.getUTCMonth(); ; m++) {
-    const anchor = step > 12 ? m - 2009 * 12 : m;
-    if (anchor % step !== 0) continue;
-    const day = `${Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}-01`;
-    const index = daysBetween(start, day);
-    if (index > to) return ticks;
-    if (index >= from) ticks.push({ index, label: step >= 12 ? day.slice(0, 4) : formatMonth(day) });
-  }
 }
 
 /** Behält je Bildpunkt den kleinsten und größten Wert, damit Spitzen sichtbar bleiben. */

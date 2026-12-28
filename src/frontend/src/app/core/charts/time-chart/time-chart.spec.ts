@@ -145,7 +145,7 @@ describe('TimeChart', () => {
     await f.whenStable();
     const labels = () => [...f.nativeElement.querySelectorAll('svg text')].map((t: Element) => t.textContent!.trim());
     const euros = () => labels().filter((l) => l.endsWith('€')).map((l) => parseFloat(l));
-    expect(labels().slice(-2)).toEqual(['25. Dez.', '26. Dez.']);
+    expect(labels().slice(-3)).toEqual(['25.', '26.', 'Dez 2026']);
     expect(euros().length).toBeGreaterThan(2);
     expect(new Set(euros()).size).toBe(euros().length);
     expect(f.componentInstance.shown).toEqual([{ from: 0, to: 1 }]);

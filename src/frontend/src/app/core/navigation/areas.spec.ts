@@ -1,4 +1,4 @@
-import { NAV_AREAS, areaOf, currentTab, targetsOf } from './areas';
+import { NAV_AREAS, areaOf, currentTab, tabTargets } from './areas';
 
 describe('Bereiche der Navigation', () => {
   const current = (url: string) => { const a = areaOf(url); return a && currentTab(a, url)?.label; };
@@ -22,12 +22,11 @@ describe('Bereiche der Navigation', () => {
     expect(areaOf('/konten#hochladen')?.id).toBe('accounts');
   });
 
-  it('nennt im Menü die Seiten eines Bereichs oder die Abschnitte seiner einzigen Seite, jeweils mit der Frage dazu', () => {
-    const targets = (id: string, url: string) => targetsOf(NAV_AREAS.find((a) => a.id === id)!, url);
+  it('nennt die Seiten eines Bereichs mit der Frage dazu, jede mit eigener Adresse', () => {
+    const targets = (id: string, url: string) => tabTargets(NAV_AREAS.find((a) => a.id === id)!, url);
     expect(targets('tax', '/meldung/neu').map((t) => [t.link, t.current])).toEqual([['/steuer', false], ['/meldung/neu', true], ['/steuererklaerung', false]]);
-    expect(targets('accounts', '/konten').map((t) => `${t.link}#${t.fragment}`)).toEqual(['/konten#hochladen', '/konten#konten', '/konten#bestand']);
     for (const a of NAV_AREAS) {
-      expect(targets(a.id, '/').length).toBeGreaterThan(1);
+      expect(new Set(targets(a.id, '/').map((t) => t.link)).size).toBe(a.tabs.length);
       for (const t of targets(a.id, '/')) expect(t.about, t.label).toMatch(/\?$/);
     }
   });

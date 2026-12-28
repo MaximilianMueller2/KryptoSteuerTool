@@ -1,0 +1,16 @@
+<ks-tile [name]="'Steuer ' + year()" icon="receipt_long" link="/steuer" testId="tax">
+  <ol>
+    @for (s of steps(); track s.id) {
+      <li [class.done]="s.done" [class.next]="s === next()"><mat-icon aria-hidden="true">{{ s.done ? 'check_circle' : s === next() ? 'arrow_circle_right' : 'radio_button_unchecked' }}</mat-icon><span><b>{{ s.title }}</b><span class="muted small">{{ s.state }}</span></span></li>
+    }
+  </ol>
+  @if (result(); as r) {
+    <dl data-testid="tax-result">
+      <dt class="over"><ng-container i18n="@@taxTile.result">Zu versteuern laut Krypto-Report</ng-container>@if (r.draft) { <span class="muted" i18n="@@taxTile.draft"> (vorläufig)</span> }</dt>
+      @for (x of r.rows; track x.name) { <dd><span>{{ x.name }}</span><b>{{ x.value }}</b></dd> } @empty { <dd i18n="@@taxTile.none">Nichts, alles steuerfrei oder unter der Freigrenze</dd> }
+    </dl>
+  }
+  @if (next(); as n) {
+    <a matButton="filled" [routerLink]="n.link" [queryParams]="n.query" data-testid="next-step">{{ n.action }} <mat-icon iconPositionEnd>arrow_forward</mat-icon></a>
+  } @else { <p class="muted" i18n="@@taxTile.done">Alles erledigt.</p> }
+</ks-tile>

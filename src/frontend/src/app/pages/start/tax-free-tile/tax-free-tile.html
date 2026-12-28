@@ -1,0 +1,16 @@
+<ks-tile name="Krypto steuerfrei" icon="event_available" link="/konten" fragment="bestand" testId="free">
+  @if (free(); as f) {
+    @if (f.percent !== null) {
+      <div class="head"><strong data-testid="free-percent">{{ round(f.percent) }} %</strong><span class="muted">deiner Coins könntest du heute steuerfrei verkaufen</span></div>
+      <span class="meter big" aria-hidden="true"><span [style.width.%]="f.percent"></span></span>
+    }
+    <ul>
+      @for (c of f.coins; track c.asset) {
+        <li [attr.data-testid]="'free-' + c.asset"><b>{{ c.asset }}</b><span class="meter" role="img" [attr.aria-label]="round(c.freePercent) + ' % steuerfrei'"><span [style.width.%]="c.freePercent"></span></span><span class="muted small">{{ c.freePercent > 0 && c.freePercent < 99.9999 ? round(c.freePercent) + ' %, ' : '' }}{{ c.freeText }}</span></li>
+      }
+    </ul>
+    @if (f.more > 0) { <span class="muted small">und {{ f.more }} weitere</span> }
+    @if (f.next; as n) { <p class="small" data-testid="free-next"><ng-container i18n="@@free.next">Als Nächstes:</ng-container>&ngsp;<b>{{ n.asset }}</b> {{ n.all ? 'ganz' : 'zum Teil' }} ab {{ n.day | date: 'dd.MM.yyyy' }}</p> }
+    @if (f.open.length > 0) { <p class="small" data-testid="free-open"><ng-container i18n="@@free.open">Noch Punkte offen, nicht mitgezählt:</ng-container>&ngsp;{{ f.open.slice(0, 5).join(', ') }}{{ f.open.length > 5 ? ' …' : '' }}. <a routerLink="/meldung/neu" i18n="@@free.fix">Klären</a></p> }
+  }
+</ks-tile>

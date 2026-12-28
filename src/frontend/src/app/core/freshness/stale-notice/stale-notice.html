@@ -1,0 +1,17 @@
+@if (store.stale().length > 0) {
+  <section class="notice" role="status" data-testid="stale">
+    <mat-icon aria-hidden="true">update</mat-icon>
+    <div class="grow">
+      <strong i18n="@@stale.title">Vielleicht nicht mehr aktuell</strong>
+      <ul>
+        @for (a of store.stale(); track a.id) {
+          <li [attr.data-testid]="'stale-' + a.name"><span><b>{{ a.name }}</b> {{ a.text }}</span>
+            @if (a.reason === 'failed') { <a routerLink="/konten" i18n="@@stale.check">Abruf prüfen</a> }
+            @else if (a.reason === 'old') { <button type="button" (click)="store.confirm(a.id)" data-testid="stale-confirm" i18n="@@stale.nothing">Es gab nichts Neues</button> }
+          </li>
+        }
+      </ul>
+    </div>
+    @if (button()) { <button matButton="filled" type="button" (click)="upload.open()" data-testid="stale-upload"><mat-icon>upload_file</mat-icon> <ng-container i18n="@@stale.upload">Neuen Export hochladen</ng-container></button> }
+  </section>
+}

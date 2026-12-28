@@ -1,0 +1,10 @@
+:host { display: block; }
+button {
+  display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 18px 0 14px; border: 0; border-radius: 999px; background: var(--mat-sys-primary); color: var(--mat-sys-on-primary);
+  font: var(--mat-sys-label-large); cursor: pointer; white-space: nowrap;
+}
+button:hover { filter: brightness(1.08); }
+button:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
+mat-icon { flex: none; }
+.dragging { box-shadow: 0 0 0 6px color-mix(in srgb, var(--mat-sys-primary) 35%, transparent); }
+@media (max-width: 600px) { button { justify-content: center; width: 40px; padding: 0; } .text { display: none; } }

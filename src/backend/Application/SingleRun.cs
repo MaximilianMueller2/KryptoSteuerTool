@@ -24,14 +24,15 @@ public sealed class SingleRun
     /// <summary>Wartet höchstens <paramref name="patience"/>; <c>false</c>, wenn die Arbeit dann noch läuft. Einen Fehler der Arbeit reicht es weiter.</summary>
     public static async Task<bool> WithinAsync(Task work, TimeSpan patience, CancellationToken cancellationToken)
     {
-        try
+        // Kein WaitAsync mit Zeitlimit: Wird die Arbeit genau dabei fertig, sähe dessen Abbruch wie ein Fehler der Arbeit aus.
+        await Task.WhenAny(work, Task.Delay(patience, cancellationToken));
+        if (work.IsCompleted)
         {
-            await work.WaitAsync(patience, cancellationToken);
+            await work;
             return true;
         }
-        catch (TimeoutException) when (!work.IsCompleted)
-        {
-            return false;
-        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        return false;
     }
 }

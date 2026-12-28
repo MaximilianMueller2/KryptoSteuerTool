@@ -1,13 +1,13 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
-import { KsApi, UploadFile, errorMessage, relativePath } from '../../../core/api/ks-api';
-import { BatchFileResult } from '../../../core/api/models';
-import { FolderWatch } from './folder-watch/folder-watch';
+import { KsApi, UploadFile, errorMessage, relativePath } from '../../api/ks-api';
+import { BatchFileResult } from '../../api/models';
+import { droppedFiles } from '../dropped-files';
 import { ImportResults } from './import-results/import-results';
 
 const SOURCES = [
@@ -19,38 +19,22 @@ const SOURCES = [
   { value: 'generic-csv', label: 'Allgemeines CSV' },
 ];
 
-/** Liest einen abgelegten Ordner rekursiv (Drag & Drop); Dateien behalten ihren Pfad im Ordner. */
-async function readEntry(entry: FileSystemEntry, prefix = ''): Promise<UploadFile[]> {
-  if (entry.isFile) {
-    const file = await new Promise<File>((resolve, reject) => (entry as FileSystemFileEntry).file(resolve, reject));
-    return [{ file, path: prefix + file.name }];
-  }
-  const reader = (entry as FileSystemDirectoryEntry).createReader();
-  const children: FileSystemEntry[] = [];
-  // readEntries liefert in Blöcken; so lange lesen, bis nichts mehr kommt.
-  for (;;) {
-    const batch = await new Promise<FileSystemEntry[]>((resolve, reject) => reader.readEntries(resolve, reject));
-    if (batch.length === 0) break;
-    children.push(...batch);
-  }
-  const nested = await Promise.all(children.map((c) => readEntry(c, `${prefix}${entry.name}/`)));
-  return nested.flat();
-}
-
 /**
  * Exporte hochladen: mehrere Dateien, ein ZIP oder ein ganzer Ordner auf einmal. Jede Datei wird erkannt und dem Konto ihres Brokers
  * zugeordnet (fehlt es, legt die App es an); schon vorhandene Buchungen werden übersprungen, nur neue angehängt.
  */
 @Component({
   selector: 'ks-batch-import',
-  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, MatSelectModule, FolderWatch, ImportResults],
+  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, MatSelectModule, ImportResults],
   templateUrl: './batch-import.html',
   styleUrl: './batch-import.scss',
 })
-export class BatchImport {
+export class BatchImport implements OnInit {
   private readonly api = inject(KsApi);
 
   readonly accounts = input<{ id: string; name: string }[]>([]);
+  /** Schon ausgewählte Dateien, z. B. irgendwo in der App abgelegt; sie werden sofort geprüft. */
+  readonly initial = input<UploadFile[]>([]);
   /** Nach dem Übernehmen oder wenn beim Prüfen Konten neu angelegt wurden. */
   readonly changed = output<void>();
 
@@ -86,6 +70,21 @@ export class BatchImport {
 
   protected readonly problems = computed(() => this.results().some((r) => !r.run && r.error));
 
+  private left = false;
+  private saving = false;
+
+  constructor() {
+    // Wer weggeht, ohne zu übernehmen, lässt keine Vorschau auf dem Server zurück.
+    inject(DestroyRef).onDestroy(() => {
+      this.left = true;
+      if (!this.committed() && !this.saving) this.discard(this.runIds());
+    });
+  }
+
+  ngOnInit(): void {
+    if (this.initial().length > 0) this.setFiles(this.initial());
+  }
+
   protected pick(event: Event): void {
     const input = event.target as HTMLInputElement;
     this.setFiles(Array.from(input.files ?? []).map((file) => ({ file, path: relativePath(file) })));
@@ -96,17 +95,7 @@ export class BatchImport {
     event.preventDefault();
     this.dragOver.set(false);
     if (this.busy()) return;
-    const items = Array.from(event.dataTransfer?.items ?? []);
-    const entries = items.map((i) => i.webkitGetAsEntry?.()).filter((e): e is FileSystemEntry => !!e);
-    if (entries.length > 0) {
-      try {
-        this.setFiles((await Promise.all(entries.map((e) => readEntry(e)))).flat());
-        return;
-      } catch {
-        // Fällt auf die einfache Dateiliste zurück.
-      }
-    }
-    this.setFiles(Array.from(event.dataTransfer?.files ?? []).map((file) => ({ file, path: file.name })));
+    this.setFiles(await droppedFiles(event.dataTransfer));
   }
 
   /** Neue Auswahl: sofort prüfen. Gespeichert wird erst beim Übernehmen. */
@@ -119,10 +108,14 @@ export class BatchImport {
 
   /** Ergebnis verwerfen; noch nicht übernommene Vorschauen werden auf dem Server gelöscht. */
   private clear(): void {
-    if (!this.committed()) this.runIds().forEach((id) => this.api.discardImport(id).subscribe({ error: () => undefined }));
+    if (!this.committed()) this.discard(this.runIds());
     this.results.set([]);
     this.committed.set(false);
     this.error.set(null);
+  }
+
+  private discard(ids: string[]): void {
+    ids.forEach((id) => this.api.discardImport(id).subscribe({ error: () => undefined }));
   }
 
   /** Dieselben Dateien noch einmal prüfen, jetzt mit selbst gewähltem Konto, Dateityp oder Zeitzone. */
@@ -136,6 +129,7 @@ export class BatchImport {
     this.busy.set(true);
     this.api.batchImport(this.files(), { accountId: this.target(), source: this.source(), timeZone: this.timeZone() }).subscribe({
       next: (results) => {
+        if (this.left) return this.discard(results.flatMap((r) => r.run?.id ?? []));
         this.results.set(results);
         this.busy.set(false);
         // Neu angelegte Konten sofort in der Liste zeigen.
@@ -151,8 +145,10 @@ export class BatchImport {
   protected commit(): void {
     this.busy.set(true);
     this.error.set(null);
+    this.saving = true;
     this.api.commitBatch(this.runIds()).subscribe({
       next: (result) => {
+        this.saving = false;
         this.committedNew.set(result.committed.reduce((sum, r) => sum + r.report.new, 0));
         this.unchanged.set(result.unchanged.length);
         this.committed.set(true);
@@ -161,6 +157,7 @@ export class BatchImport {
         this.changed.emit();
       },
       error: (e: unknown) => {
+        this.saving = false;
         this.error.set(errorMessage(e));
         this.busy.set(false);
       },

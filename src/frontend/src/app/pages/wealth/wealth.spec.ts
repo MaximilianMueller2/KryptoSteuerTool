@@ -80,7 +80,7 @@ describe('Cockpit', () => {
     expect(text(fixture, 'history-result')).toContain('25.12.2026 – heute · 19.000 € eingezahlt');
     expect(text(fixture, 'history-without')).toContain('ZZZ');
     expect(text(fixture, 'history-later')).toContain('Schulden ab heute');
-    expect([...fixture.nativeElement.querySelectorAll('[data-testid="x-tick"]')].map((t: Element) => t.textContent)).toEqual(['25. Dez.', '26. Dez.']);
+    expect([...fixture.nativeElement.querySelectorAll('[data-testid="x-tick"]')].map((t: Element) => t.textContent)).toEqual(['25.', '26.']);
     expect(fixture.nativeElement.querySelector('ks-wealth-summary').textContent).toContain('+4.000 €');
     (el(fixture, 'pick-Debt')!.querySelector('button') as HTMLButtonElement).click();
     await fixture.whenStable();

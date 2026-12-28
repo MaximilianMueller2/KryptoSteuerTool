@@ -1,12 +1,13 @@
 <mat-toolbar class="bar">
-  <a class="brand" routerLink="/">
-    <mat-icon>account_balance</mat-icon>
+  <a class="brand" routerLink="/" [class.active]="home()" [attr.aria-current]="home() ? 'page' : null" title="Zum Überblick" i18n-title="@@app.home" data-testid="home">
+    <mat-icon>home</mat-icon>
     <span i18n="@@app.title">Krypto-Steuer</span>
   </a>
   <ks-nav-menu [url]="url()" />
   <ks-search-button class="search" />
+  <ks-upload-button />
   @if (connections.running()) {
-    <span class="refreshing" role="status" data-testid="refreshing"><mat-icon>sync</mat-icon><span i18n="@@app.refreshing">Konten werden aktualisiert …</span></span>
+    <span class="refreshing" role="status" data-testid="refreshing"><mat-icon>sync</mat-icon><span i18n="@@app.refreshing">Aktualisiere …</span></span>
   } @else if (connections.live(); as l) {
     <a class="live" routerLink="/konten" [class.failed]="l.failed" data-testid="live-accounts"><span class="dot"></span>{{ l.failed ? 'Abruf gestört' : l.count === 1 ? '1 Konto live' : l.count + ' Konten live' }}</a>
   }

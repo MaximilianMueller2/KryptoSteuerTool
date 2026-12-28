@@ -3,7 +3,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ChartNavigator } from '../chart-navigator/chart-navigator';
 import { LevelLine, levelTag } from '../level-line/level-line';
-import { addDays, dateTicks, formatDay, formatNumber, formatUsd, linearTicks, logTicks, thin, valueAtPixel } from '../scales';
+import { TimeAxisView, axisHeight } from '../time-axis/time-axis';
+import { timeAxis } from '../time-axis/time-scale';
+import { DAY_MS, addDays, dayNumber, formatDay, formatNumber, formatUsd, linearTicks, logTicks, thin, valueAtPixel } from '../scales';
 import { Span, clampSpan, presetSpan } from '../span';
 import { SpanGestures } from '../span-gestures';
 import { SpanPicker } from '../span-picker/span-picker';
@@ -50,7 +52,7 @@ export type Choice = { days: number | null } | { span: Span };
  */
 @Component({
   selector: 'ks-time-chart',
-  imports: [ChartNavigator, LevelLine, MatButtonModule, MatIconModule, SpanPicker],
+  imports: [ChartNavigator, LevelLine, MatButtonModule, MatIconModule, SpanPicker, TimeAxisView],
   templateUrl: './time-chart.html',
   styleUrl: './time-chart.scss',
 })
@@ -131,7 +133,7 @@ export class TimeChart implements AfterViewInit {
   });
 
   private readonly plotWidth = computed(() => Math.max(50, this.width() - this.pad().left - this.pad().right));
-  protected readonly bottom = computed(() => this.height() - this.pad().bottom);
+  protected readonly bottom = computed(() => this.height() - (this.timeAxis() ? axisHeight(this.timeAxis()!) : this.pad().bottom));
 
   private readonly yDomain = computed<[number, number]>(() => {
     const fixed = this.domain();
@@ -189,17 +191,16 @@ export class TimeChart implements AfterViewInit {
   });
   protected readonly yTicks = computed(() => this.yLabels().map((t) => ({ y: this.y(t.value), label: t.label })));
 
-  protected readonly xTicks = computed(() => {
-    const count = Math.max(2, Math.floor(this.plotWidth() / 90));
+  /** Monate, Jahre oder Tage; `null` ohne Startdatum. */
+  protected readonly timeAxis = computed(() => {
     const start = this.start();
-    const ticks = start
-      ? dateTicks(start, this.from(), this.to(), count)
-      : linearTicks(this.from(), this.to(), count).map((v) => ({ index: v, label: formatNumber(v) }));
-    const placed = ticks.map((t) => ({ x: this.x(t.index), label: t.label, anchor: 'middle' }));
-    const inside = placed.filter((t) => t.x > this.pad().left + 14 && t.x < this.width() - this.pad().right - 14);
-    // Bei zwei Tagen stehen Anfang und Ende da, zum Schaubild hin gerückt.
-    return inside.length > 0 || placed.length < 2 ? inside : [{ ...placed[0], anchor: 'start' }, { ...placed[placed.length - 1], anchor: 'end' }];
+    if (!start) return null;
+    const day = dayNumber(start);
+    return timeAxis((day + this.from()) * DAY_MS, (day + this.to()) * DAY_MS, this.plotWidth());
   });
+  /** Ohne Startdatum zählt die Achse Tage. */
+  protected readonly xTicks = computed(() => (this.start() ? [] : linearTicks(this.from(), this.to(), Math.max(2, Math.floor(this.plotWidth() / 90)))
+    .map((v) => ({ x: this.x(v), label: formatNumber(v) })).filter((t) => t.x > this.pad().left + 14 && t.x < this.width() - this.pad().right - 14)));
 
   /** Die erste Linie ist die wichtigste und liegt deshalb oben. */
   protected readonly linePaths = computed(() =>

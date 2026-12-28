@@ -29,4 +29,14 @@ public class SingleRunTests
         var failed = new SingleRun().Start(() => throw new TimeoutException("Quelle"));
         await FluentActions.Awaiting(() => SingleRun.WithinAsync(failed, TimeSpan.FromSeconds(5), default)).Should().ThrowAsync<TimeoutException>().WithMessage("Quelle");
     }
+
+    [Fact]
+    public async Task Fertig_im_Moment_des_Zeitlimits_gilt_nie_als_Fehler()
+    {
+        await Parallel.ForEachAsync(Enumerable.Range(0, 3000), async (_, ct) =>
+        {
+            var work = Task.Delay(TimeSpan.FromMilliseconds(2), ct);
+            await FluentActions.Awaiting(() => SingleRun.WithinAsync(work, TimeSpan.FromMilliseconds(2), ct)).Should().NotThrowAsync();
+        });
+    }
 }
