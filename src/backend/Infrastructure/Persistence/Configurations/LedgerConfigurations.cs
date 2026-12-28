@@ -354,6 +354,27 @@ internal sealed class AiSettingsConfiguration : IEntityTypeConfiguration<AiSetti
     }
 }
 
+internal sealed class RiskReviewConfiguration : IEntityTypeConfiguration<RiskReview>
+{
+    public void Configure(EntityTypeBuilder<RiskReview> b)
+    {
+        b.Property(x => x.Provider).HasMaxLength(20);
+        b.Property(x => x.Model).HasMaxLength(100);
+        b.Property(x => x.CostUsd).HasPrecision(12, 6);
+        b.HasIndex(x => x.CreatedAtUtc);
+    }
+}
+
+internal sealed class RiskSettingsConfiguration : IEntityTypeConfiguration<RiskSettings>
+{
+    public void Configure(EntityTypeBuilder<RiskSettings> b)
+    {
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.Provider).HasMaxLength(20);
+        b.Property(x => x.Model).HasMaxLength(100);
+    }
+}
+
 internal sealed class SocialAccountConfiguration : IEntityTypeConfiguration<SocialAccount>
 {
     public void Configure(EntityTypeBuilder<SocialAccount> b)

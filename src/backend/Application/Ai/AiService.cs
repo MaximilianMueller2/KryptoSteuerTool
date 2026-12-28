@@ -16,7 +16,7 @@ namespace KryptoSteuer.Application.Ai;
 public sealed record AiOrder(string Provider, string? Model, bool Posts);
 
 /// <summary>Führt eine Analyse im Hintergrund aus, weil sie Minuten dauern kann. Es läuft immer nur eine, denn jede kostet Geld.</summary>
-public sealed class AiRunner(IServiceScopeFactory scopes, ILogger<AiRunner> logger)
+public abstract class AiJob(IServiceScopeFactory scopes, ILogger logger)
 {
     private readonly Lock _lock = new();
     private Task _running = Task.CompletedTask;
@@ -28,13 +28,13 @@ public sealed class AiRunner(IServiceScopeFactory scopes, ILogger<AiRunner> logg
     }
 
     /// <returns><c>false</c>, wenn schon eine Analyse läuft.</returns>
-    public bool Start(AiOrder order)
+    protected bool Start(Func<IServiceProvider, Task> work)
     {
         lock (_lock)
         {
             if (!_running.IsCompleted) return false;
             _error = null;
-            _running = Task.Run(() => RunAsync(order));
+            _running = Task.Run(() => RunAsync(work));
             return true;
         }
     }
@@ -44,13 +44,13 @@ public sealed class AiRunner(IServiceScopeFactory scopes, ILogger<AiRunner> logg
         lock (_lock) _error = null;
     }
 
-    private async Task RunAsync(AiOrder order)
+    private async Task RunAsync(Func<IServiceProvider, Task> work)
     {
         string? error = null;
         try
         {
             await using var scope = scopes.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<AiService>().AnalyzeAsync(order, CancellationToken.None);
+            await work(scope.ServiceProvider);
         }
         catch (AiException ex)
         {
@@ -65,6 +65,12 @@ public sealed class AiRunner(IServiceScopeFactory scopes, ILogger<AiRunner> logg
 
         lock (_lock) _error = error;
     }
+}
+
+public sealed class AiRunner(IServiceScopeFactory scopes, ILogger<AiRunner> logger) : AiJob(scopes, logger)
+{
+    /// <returns><c>false</c>, wenn schon eine Analyse läuft.</returns>
+    public bool Start(AiOrder order) => Start(services => services.GetRequiredService<AiService>().AnalyzeAsync(order, CancellationToken.None));
 }
 
 /// <summary>Prüfung und Korrektur der Prognose durch eine KI mit dem eigenen Schlüssel des Nutzers. Läuft nur auf ausdrücklichen Wunsch und erhält nur öffentliche Daten.</summary>
@@ -86,8 +92,22 @@ public sealed class AiService(
         var (running, error) = runner.State;
         var names = await keys.NamesAsync(cancellationToken);
         var analyses = await AnalysesAsync(cancellationToken);
-        return new([.. analysts.Select(a => new AiProviderView(a.Id, a.Name, names.Contains(KeyName(a))))], names.Contains(SocialService.KeyName) ? (await social.ForAiAsync(cancellationToken)).Count : null, running, error, analyses, Records(analyses),
+        return new(await ProvidersAsync(cancellationToken), names.Contains(SocialService.KeyName) ? (await social.ForAiAsync(cancellationToken)).Count : null, running, error, analyses, Records(analyses),
             (await store.SettingsAsync(cancellationToken))?.Renewal ?? AiRenewal.Off);
+    }
+
+    public async Task<IReadOnlyList<AiProviderView>> ProvidersAsync(CancellationToken cancellationToken)
+    {
+        var names = await keys.NamesAsync(cancellationToken);
+        return [.. analysts.Select(a => new AiProviderView(a.Id, a.Name, names.Contains(KeyName(a))))];
+    }
+
+    /// <summary>Stellt eine Frage mit dem hinterlegten Schlüssel.</summary>
+    /// <param name="model">Leer: das empfohlene Modell.</param>
+    internal async Task<AiReply> AskAsync(IAiAnalyst analyst, string? model, string instructions, string input, string schema, CancellationToken cancellationToken)
+    {
+        var key = await KeyAsync(analyst, cancellationToken);
+        return await analyst.AskAsync(new(key, string.IsNullOrWhiteSpace(model) ? (await analyst.ModelsAsync(key, cancellationToken))[0].Id : model, instructions, input, schema), cancellationToken);
     }
 
     public async Task<bool> HasKeyAsync(IAiAnalyst analyst, CancellationToken cancellationToken) => (await keys.NamesAsync(cancellationToken)).Contains(KeyName(analyst));
@@ -151,12 +171,10 @@ public sealed class AiService(
     internal async Task AnalyzeAsync(AiOrder order, CancellationToken cancellationToken)
     {
         var analyst = Analyst(order.Provider) ?? throw new AiException("Diesen Anbieter kennt die App nicht.");
-        var key = await KeyAsync(analyst, cancellationToken);
         // Fällt X aus, geht mit, was gespeichert ist.
         if (order.Posts) await social.RefreshAsync(cancellationToken);
         var data = await CollectAsync(order.Provider, order.Posts, cancellationToken) ?? throw new AiException("Es sind noch nicht genug Kurse gespeichert. Öffne zuerst die Prognose.");
-        var model = string.IsNullOrWhiteSpace(order.Model) ? (await analyst.ModelsAsync(key, cancellationToken))[0].Id : order.Model;
-        var reply = await analyst.AskAsync(new(key, model, AiPrompt.Instructions, data.Input, AiPrompt.Schema), cancellationToken);
+        var reply = await AskAsync(analyst, order.Model, AiPrompt.Instructions, data.Input, AiPrompt.Schema, cancellationToken);
         var outlook = data.View.Outlook;
         var app = AiPrompt.Ranges(outlook);
         var report = AiPrompt.Read(reply, app, data.Posts.Select(p => p.Url));

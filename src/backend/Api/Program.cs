@@ -85,6 +85,7 @@ app.MapChartEndpoints();
 app.MapMarketEndpoints();
 app.MapFredEndpoints();
 app.MapAiEndpoints();
+app.MapRiskEndpoints();
 app.MapSocialEndpoints();
 app.MapNewsEndpoints();
 app.MapWealthEndpoints();

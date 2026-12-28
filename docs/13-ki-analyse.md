@@ -3,6 +3,8 @@
 Abschnitt **Markt → Prognose → Einflüsse & KI**, Schnittstelle `/api/ai`. Eine KI liest die Rechnung der App, sucht im Web nach aktuellen Ereignissen und korrigiert die Spannen, wo sie Gründe dafür findet. Solange die Analyse aktuell ist, geht ihre Korrektur in die Prognose ein.
 Zur Wahl stehen Claude (Anthropic) und Gemini (Google). Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung. Die Rechnung der App bleibt daneben unverändert wählbar.
 
+Dieselben Anbieter und Schlüssel nutzt auch die Prüfung der Weltlage im Black-Swan-Barometer: [22](22-black-swan.md).
+
 ## Ablauf
 
 1. Eigenen Schlüssel des Anbieters eintragen. Die App prüft ihn mit einer kostenlosen Abfrage (Modell bzw. Modellliste) und speichert ihn verschlüsselt (`ISecretProtector`, Tabelle `ServiceSecrets`, je Anbieter einer).

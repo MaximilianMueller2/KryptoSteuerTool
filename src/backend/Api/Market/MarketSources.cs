@@ -6,6 +6,7 @@ using KryptoSteuer.Api.Bitcoin;
 using KryptoSteuer.Application.Assets;
 using KryptoSteuer.Application.Bitcoin;
 using KryptoSteuer.Application.Market;
+using KryptoSteuer.Application.Risk;
 
 namespace KryptoSteuer.Api.Market;
 
@@ -40,6 +41,21 @@ public sealed class FredNasdaqMonthly(FredClient fred) : IMarketSource
     // Der letzte Monat läuft beim Speichern oft noch.
     public async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken) =>
         new Dictionary<string, IReadOnlyList<SeriesPoint>> { [MarketIds.Nasdaq100Monthly] = (await fred.GetAsync([Code], lastKnown?.AddMonths(-1) ?? new(1986, 1, 1), true, cancellationToken))[Code] };
+}
+
+/// <summary>Lange Reihen für das Risiko-Barometer, zurück bis in die Fünfzigerjahre. Ein Teil wird nachträglich korrigiert, deshalb kommen sie immer ganz.</summary>
+public sealed class FredLong(FredClient fred, string id, IReadOnlyList<string> series) : IMarketSource
+{
+    private static readonly DateOnly FirstDay = new(1957, 1, 1);
+
+    public string Id => id;
+    public string Provider => FredClient.Provider;
+    public string Website => "https://fred.stlouisfed.org/";
+    public IReadOnlyList<string> Series => series;
+    public TimeSpan MaxAge => TimeSpan.FromHours(24);
+
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken) =>
+        (await fred.GetAsync([.. series.Select(s => s[RiskIds.Prefix.Length..])], FirstDay, false, cancellationToken)).ToDictionary(s => RiskIds.Prefix + s.Key, s => s.Value);
 }
 
 /// <summary>On-Chain-Werte von Coin Metrics Community: Bestand auf Börsen und MVRV.</summary>
@@ -395,6 +411,8 @@ public static class MarketSourceExtensions
         ("market-coingecko", "CoinGeckoUrl", "https://api.coingecko.com", 20),
         ("market-wikimedia", "WikimediaUrl", "https://wikimedia.org", 30),
         (AssetLivePrices.ClientName, "OkxUrl", "https://www.okx.com", 15),
+        ("market-gpr", "GprUrl", "https://www.matteoiacoviello.com", 60),
+        ("market-fed", "FedUrl", "https://www.federalreserve.gov", 60),
         ("market-gdelt", "GdeltUrl", "https://api.gdeltproject.org", 60),
     ];
 
@@ -434,6 +452,11 @@ public static class MarketSourceExtensions
 
         static HttpClient Client(IServiceProvider sp, string name) => sp.GetRequiredService<IHttpClientFactory>().CreateClient(name);
         foreach (var (id, codes, revised) in Fred) services.AddScoped<IMarketSource>(sp => new FredBundle(sp.GetRequiredService<FredClient>(), id, codes, revised));
+        // Zwei Bündel: Was die Zahl bestimmt, soll nicht an den übrigen Reihen hängen.
+        services.AddScoped<IMarketSource>(sp => new FredLong(sp.GetRequiredService<FredClient>(), "risk-core", RiskIds.Core));
+        services.AddScoped<IMarketSource>(sp => new FredLong(sp.GetRequiredService<FredClient>(), "risk-context", RiskIds.Context));
+        services.AddScoped<IMarketSource>(sp => new GeopoliticalRisk(Client(sp, "market-gpr")));
+        services.AddScoped<IMarketSource>(sp => new ExcessBondPremium(Client(sp, "market-fed")));
         services.AddScoped<IMarketSource>(sp => new CoinMetricsOnChain(Client(sp, "market-coinmetrics")));
         services.AddScoped<IMarketSource>(sp => new BitviewAddresses(Client(sp, "market-bitview")));
         services.AddScoped<IMarketSource>(sp => new BitviewSignals(Client(sp, "market-bitview")));

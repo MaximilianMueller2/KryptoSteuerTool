@@ -95,30 +95,24 @@ public static class AiPrompt
         """;
 
     /// <summary>JSON-Schema der Antwort.</summary>
-    public static string Schema { get; } = JsonSerializer.Serialize(Object(new
+    public static string Schema { get; } = JsonSerializer.Serialize(AiSchema.Object(new
     {
-        summary = Text,
-        ranges = List(Object(new { days = new { type = "integer" }, low = Number, middle = Number, high = Number, reason = Text })),
-        zones = List(Object(new { low = Number, high = Number, reason = Text })),
-        corrections = List(Object(new { topic = Text, app = Text, ai = Text, reason = Text })),
-        signals = List(Object(new { name = Text, timeframe = Text, verdict = OneOf(Verdicts), reason = Text })),
-        scenarios = List(Object(new { direction = OneOf(Directions), probability = new { type = "integer" }, reason = Text, trigger = Text })),
-        drivers = List(Object(new { topic = Text, effect = OneOf("good", "neutral", "bad"), text = Text })),
-        factors = List(Object(new { topic = OneOf([.. Topics.Select(t => t.Id)]), effect = OneOf(Effects), term = OneOf("short", "long"), text = Text, url = Text })),
-        coins = List(Object(new { symbol = Text, effect = OneOf("good", "neutral", "bad"), text = Text, url = Text })),
-        chart = Text,
-        risks = List(Text),
-        events = List(Object(new { when = Text, what = Text })),
-        news = List(Object(new { text = Text, url = Text })),
-        validUntil = Text,
-        validReason = Text,
+        summary = AiSchema.Text,
+        ranges = AiSchema.List(AiSchema.Object(new { days = AiSchema.Integer, low = AiSchema.Number, middle = AiSchema.Number, high = AiSchema.Number, reason = AiSchema.Text })),
+        zones = AiSchema.List(AiSchema.Object(new { low = AiSchema.Number, high = AiSchema.Number, reason = AiSchema.Text })),
+        corrections = AiSchema.List(AiSchema.Object(new { topic = AiSchema.Text, app = AiSchema.Text, ai = AiSchema.Text, reason = AiSchema.Text })),
+        signals = AiSchema.List(AiSchema.Object(new { name = AiSchema.Text, timeframe = AiSchema.Text, verdict = AiSchema.OneOf(Verdicts), reason = AiSchema.Text })),
+        scenarios = AiSchema.List(AiSchema.Object(new { direction = AiSchema.OneOf(Directions), probability = AiSchema.Integer, reason = AiSchema.Text, trigger = AiSchema.Text })),
+        drivers = AiSchema.List(AiSchema.Object(new { topic = AiSchema.Text, effect = AiSchema.OneOf("good", "neutral", "bad"), text = AiSchema.Text })),
+        factors = AiSchema.List(AiSchema.Object(new { topic = AiSchema.OneOf([.. Topics.Select(t => t.Id)]), effect = AiSchema.OneOf(Effects), term = AiSchema.OneOf("short", "long"), text = AiSchema.Text, url = AiSchema.Text })),
+        coins = AiSchema.List(AiSchema.Object(new { symbol = AiSchema.Text, effect = AiSchema.OneOf("good", "neutral", "bad"), text = AiSchema.Text, url = AiSchema.Text })),
+        chart = AiSchema.Text,
+        risks = AiSchema.List(AiSchema.Text),
+        events = AiSchema.List(AiSchema.Object(new { when = AiSchema.Text, what = AiSchema.Text })),
+        news = AiSchema.List(AiSchema.Object(new { text = AiSchema.Text, url = AiSchema.Text })),
+        validUntil = AiSchema.Text,
+        validReason = AiSchema.Text,
     }));
-
-    private static object Text => new { type = "string" };
-    private static object Number => new { type = "number" };
-    private static object List(object items) => new { type = "array", items };
-    private static Dictionary<string, object> OneOf(params string[] values) => new() { ["type"] = "string", ["enum"] = values };
-    private static object Object(object properties) => new { type = "object", properties, required = properties.GetType().GetProperties().Select(p => p.Name).ToArray(), additionalProperties = false };
 
     /// <summary>Marktdaten als Text, genau so, wie sie gesendet werden.</summary>
     public static string Input(ForecastView forecast, MarketView market, LiquidationView? liquidations, IReadOnlyList<ChartSummary> charts, IReadOnlyList<PostView> posts, AiRecord? record)

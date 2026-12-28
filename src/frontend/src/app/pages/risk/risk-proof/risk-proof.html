@@ -1,0 +1,35 @@
+<section class="panel" data-testid="risk-proof">
+  <h2 i18n="@@risk.proof">Wie oft folgte früher ein Absturz?</h2>
+  <p class="sub" i18n="@@risk.proofAbout">Alle Monate seit {{ app().record.since }}, sortiert nach der Zahl der Warnzeichen.</p>
+  <ul class="steps">
+    @for (s of steps(); track s.count) {
+      <li [class.now]="s.now" [attr.data-testid]="'step-' + s.count">
+        <span class="name">{{ s.name }}@if (s.now) { <span class="chip" i18n="@@risk.today">heute</span> }</span>
+        <span class="bar" aria-hidden="true"><span [style.width.%]="s.width"></span></span>
+        <strong>{{ s.text }}</strong>
+        <span class="muted small cases">{{ s.cases }}</span>
+      </li>
+    }
+  </ul>
+  <p class="limits" data-testid="risk-limits"><strong i18n="@@risk.limitsTitle">Verlass dich nicht darauf:</strong> {{ limits() }}</p>
+  <details class="more" data-testid="risk-crashes">
+    <summary i18n="@@risk.crashes">Was zeigte der Tacho vor den Abstürzen seit 1961?</summary>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th i18n="@@risk.crash">Absturz</th><th class="num" i18n="@@risk.depth">Verlust</th><th i18n="@@risk.before">Zeichen vorher</th><th i18n="@@risk.warned">Zwei Zeichen ab</th></tr></thead>
+        <tbody>@for (c of crashes(); track c.name) { <tr><td>{{ c.name }}</td><td class="num">{{ c.depth }}</td><td>{{ c.before }}</td><td>{{ c.warned }}</td></tr> }</tbody>
+      </table>
+    </div>
+    @if (lines().length) {
+      <h3 i18n="@@risk.history">So hätte der Tacho früher gestanden</h3>
+      <ks-time-chart label="Früherer Stand des Tachos" i18n-label="@@risk.historyLabel" [lines]="lines()" [bands]="bands()" [guides]="guides()" [start]="start()" [first]="first()" [height]="240" [format]="format" />
+      <p class="muted small" i18n="@@risk.historyAbout">Jeder Stand ist nur mit dem gerechnet, was damals schon bekannt war. Rot hinterlegt sind die Abstürze.</p>
+    }
+  </details>
+  <details class="more">
+    <summary i18n="@@risk.method">Wie wird gerechnet?</summary>
+    <p i18n="@@risk.method1">Die App prüft jeden Monat seit 1961 vier Warnzeichen mit festen Grenzen und zählt, wie oft danach US-Aktien binnen zwölf Monaten mindestens 20 % tiefer standen. Bei wenigen Fällen zieht sie das Ergebnis zum Durchschnitt hin.</p>
+    <p i18n="@@risk.method2">Ausgewählt wurden Zeichen, die in der ersten und in der zweiten Hälfte der Zeit halfen. Weil die Auswahl diese Geschichte schon kannte, sieht die Bilanz eher zu gut aus. Es gab nur {{ app().crashes.length }} Abstürze; das ist wenig für eine Regel.</p>
+    <p i18n="@@risk.method3">Gemessen werden US-Aktien, weil ihre Daten am weitesten zurückreichen und große Abstürze dort fast immer die ganze Welt erfassten. Gerechnet wird mit Monatsdurchschnitten, deshalb wirken kurze Einbrüche kleiner.</p>
+  </details>
+</section>

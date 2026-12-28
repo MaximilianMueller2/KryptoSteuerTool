@@ -4,6 +4,7 @@ import { LiveAsset, LiveAssets, MarketApi, WorldId } from '../../../core/api/mar
 import { poll } from '../../../core/live/poll';
 import { chosenValue } from '../../../core/navigation/chosen-value';
 import { NextPage } from '../../../core/navigation/next-page/next-page';
+import { RiskTeaser } from '../../risk/risk-teaser/risk-teaser';
 import { AssetDetail } from '../asset-detail/asset-detail';
 import { AssetList } from '../asset-list/asset-list';
 import { AssetMap } from '../asset-map/asset-map';
@@ -24,7 +25,7 @@ const NEXT = {
 /** Marktlage der Aktienmärkte oder Rohstoffe: Lage, Landkarte aller Werte, Verlauf des gewählten und was darauf wirkt. */
 @Component({
   selector: 'ks-asset-page',
-  imports: [AssetDetail, AssetList, AssetMap, MarketStatus, NextPage, SignalList, WorldGlance],
+  imports: [AssetDetail, AssetList, AssetMap, MarketStatus, NextPage, RiskTeaser, SignalList, WorldGlance],
   templateUrl: './asset-page.html',
   styleUrl: './asset-page.scss',
 })
