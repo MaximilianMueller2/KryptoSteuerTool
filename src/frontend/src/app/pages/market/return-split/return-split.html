@@ -20,7 +20,8 @@
       <summary i18n="@@split.how">Wie wird das gerechnet?</summary>
       <p><ng-container i18n="@@split.howText">Zeitraum: {{ v.span }}. Die Teile sind Prozentpunkte und ergeben zusammen genau die Veränderung in Euro. Weil sich Kurs und Währung gegenseitig verstärken, wird diese Wirkung anteilig verteilt.</ng-container></p>
       @if (v.earnings) { <p i18n="@@split.earnings">„Gewinne“ ist das Wachstum der Gewinne aller US-Firmen laut Statistikamt bis zum letzten veröffentlichten Quartal, nicht nur der 500 größten. Was der Kurs darüber oder darunter liegt, zählt als Bewertung: So viel mehr oder weniger zahlen Anleger für denselben Gewinn.</p> }
-      @if (!story().payouts && !commodity()) { <p i18n="@@split.noPayouts">Für diesen Markt nennt die Quelle keine Ausschüttungen. Die Entwicklung ist deshalb etwas zu niedrig.</p> }
+      @if (story().reinvested) { <p i18n="@@split.reinvested">Ausschüttungen sind in der Entwicklung enthalten, die Quelle weist sie aber nicht einzeln aus.</p> }
+      @else if (!story().payouts && !commodity()) { <p i18n="@@split.noPayouts">Für diesen Markt nennt die Quelle keine Ausschüttungen. Die Entwicklung ist deshalb etwas zu niedrig.</p> }
       @if (story().currency === 'USD' && commodity()) { <p i18n="@@split.goods">Rohstoffe werden weltweit in US-Dollar gehandelt. Ein stärkerer Dollar macht sie für dich teurer, auch wenn sich ihr Preis nicht bewegt.</p> }
     </details>
   } @else { <p class="muted" i18n="@@split.none">Dafür fehlen gerade Kurse oder Wechselkurse.</p> }

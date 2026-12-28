@@ -40,7 +40,7 @@ Alle Besitztümer an einer Stelle (Bereich „Vermögen“, `/cockpit`). **Reine
 `DepotLens` zerlegt Fonds in ihre Firmen und zählt sie mit den Einzelaktien zusammen (`GET /api/wealth/depot`, `pages/wealth/depot-lens`, `#depot`). Wer mehrere breite Fonds hält, sieht so, wie oft dieselbe Firma im Depot steckt.
 
 - **Welcher Index?** Broker nennen nur den Namen. `FundIndexes` erkennt daran gut 35 breite Indizes und ordnet ihnen die Fondsdatei von iShares zu, die die Marktlage ohnehin lädt. Neu dafür: `acwi` (Welt samt Schwellenländern), `iqq` (Nasdaq 100), `ezu` (Eurozone).
-- **Ungefähr:** Folgt der Fonds einem ähnlichen Index (FTSE All-World statt MSCI ACWI, DAX statt MSCI Germany), steht „ungefähr“ dabei. Bei Branchenfonds auf World und S&P 500 zählt nur diese Branche.
+- **Ungefähr:** Folgt der Fonds einem ähnlichen Index (FTSE All-World statt MSCI ACWI, CAC 40 statt MSCI France), steht „ungefähr“ dabei. Bei Branchenfonds auf World und S&P 500 zählt nur diese Branche.
 - **Lieber keine als eine falsche Aufschlüsselung:** Dividenden-, Faktor-, Themen-, Hebel- und gleichgewichtete Fonds erkennt die App nicht. Sie stehen mit Grund und Wert unter „Nicht mitgezählt“, ebenso Edelmetalle, Coin-Produkte, Anleihen, Derivate und alles ohne Kurs.
 - **Einzelaktien** werden über den Namen einer Firma aus den Fondsdateien zugeordnet, bei gleichen Namen entscheidet das Land der ISIN. Passt keine, zählt die Aktie trotzdem mit, Branche dann „Unbekannt“.
 - **„Gestreut wie N gleich große Firmen“** ist der Kehrwert der Summe der quadrierten Anteile. Die Grenzen 20 und 50 für die Worte daneben sind gesetzt.

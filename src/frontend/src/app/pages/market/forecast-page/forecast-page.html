@@ -3,13 +3,7 @@
     <h1 i18n="@@fc.title">Kursprognose Krypto</h1>
     <p i18n="@@fc.intro">Wohin könnte der Kurs laufen? Wahrscheinlichkeiten aus der Vergangenheit, keine Anlageempfehlung.</p>
   </div>
-  <mat-form-field class="coin" appearance="outline" subscriptSizing="dynamic">
-    <mat-label>Coin</mat-label>
-    <mat-select [value]="symbol()" (valueChange)="pick($event)" data-testid="forecast-coin">
-      <mat-select-trigger>{{ name() }}</mat-select-trigger>
-      @for (c of coins(); track c.symbol) { <mat-option [value]="c.symbol">{{ c.name }}&ngsp;<span class="muted">{{ c.symbol }}</span></mat-option> }
-    </mat-select>
-  </mat-form-field>
+  <ks-value-pick class="coin" label="Coin" [values]="choices()" [value]="symbol()" (picked)="pick($event)" />
 </header>
 <a class="to-coin" matButton [routerLink]="['/markt/krypto/coins', symbol()]" data-testid="to-coin"><mat-icon>manage_search</mat-icon>Was steckt hinter {{ name() }}?</a>
 

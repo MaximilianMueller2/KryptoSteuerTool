@@ -60,9 +60,9 @@ describe('OutlookPage', () => {
   });
 
   it('nennt bei Rohstoffen Preise und warnt vor Fonds', async () => {
-    const board = outlookBoard({ class: 'Commodities', assets: [{ id: 'copper', name: 'Kupfer', group: 'Industriemetalle', monthly: true, day: '2026-11-01', year: null }] });
+    const board = outlookBoard({ class: 'Commodities', assets: [{ id: 'copper', name: 'Kupfer', note: '', group: 'Industriemetalle', monthly: true, day: '2026-11-01', year: null }] });
     const base = outlookView();
-    const view = outlookView({ id: 'copper', name: 'Kupfer', group: 'Industriemetalle', monthly: true, unit: 'Tonne', price: 11300, buy: null, outlook: { ...base.outlook, day: '2026-11-01', pull: { distance: 0.29, shift: -0.023 } } });
+    const view = outlookView({ id: 'copper', name: 'Kupfer', note: '', group: 'Industriemetalle', monthly: true, unit: 'Tonne', price: 11300, buy: null, outlook: { ...base.outlook, day: '2026-11-01', pull: { distance: 0.29, shift: -0.023 } } });
     const { at, to, url } = await open('commodities', {}, view, board);
     // Der erste Rohstoff wäre Gold; gibt es ihn noch nicht, bleibt die Anfrage dabei.
     expect(url).toContain('/commodities/');

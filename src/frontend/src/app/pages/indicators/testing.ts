@@ -12,7 +12,7 @@ export const recordsOf = (): SignalRecord[] => [
 
 export const boardOf = (change: Partial<IndicatorBoard> = {}): IndicatorBoard => ({
   class: 'Stocks', currency: 'EUR', records: recordsOf(), monthRecords: [], missing: [],
-  assets: [{ id: 'world', name: 'Aktien weltweit', group: '', monthly: false, day: '2026-12-24', active: ['above-200'] }, { id: 'germany', name: 'Deutschland', group: 'Europa', monthly: false, day: '2026-12-24', active: [] }], ...change,
+  assets: [{ id: 'world', name: 'Aktien weltweit', note: '', group: '', monthly: false, day: '2026-12-24', active: ['above-200'] }, { id: 'germany', name: 'Deutschland', note: '', group: 'Europa', monthly: false, day: '2026-12-24', active: [] }], ...change,
 });
 
 /** 300 Handelstage: Der Kurs steigt gleichmäßig von 101 auf 400, der 50-Day MA kreuzt am 200. Tag nach oben. */

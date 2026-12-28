@@ -37,10 +37,17 @@ public class DepotLensTests
     [InlineData("MSCI ACWI USD (Acc)", "acwi", true)]
     [InlineData("Core MSCI EM IMI USD (Acc)", "eem", false)]
     [InlineData("MSCI Emerging Markets USD (Acc)", "eem", true)]
-    [InlineData("STOXX Europe 600 EUR (Acc)", "iev", false)]
-    [InlineData("Core EURO STOXX 50 EUR (Acc)", "ezu", false)]
+    [InlineData("STOXX Europe 600 EUR (Acc)", "stoxx600", true)]
+    [InlineData("Core EURO STOXX 50 EUR (Acc)", "eurostoxx50", true)]
     [InlineData("MSCI EMU EUR (Acc)", "ezu", true)]
-    [InlineData("Core DAX EUR (Acc)", "ewg", false)]
+    [InlineData("MSCI Europe EUR (Acc)", "stoxx600", false)]
+    [InlineData("Core DAX EUR (Acc)", "dax", true)]
+    [InlineData("MDAX EUR (Acc)", "mdax", true)]
+    [InlineData("TecDAX EUR (Acc)", "tecdax", true)]
+    [InlineData("Core FTSE 100 GBP (Dist)", "ftse100", true)]
+    [InlineData("Dow Jones Industrial Average USD (Acc)", "dow", true)]
+    [InlineData("Nikkei 225 JPY (Acc)", "nikkei", true)]
+    [InlineData("S&P MidCap 400 USD (Acc)", "ijh", true)]
     [InlineData("Russell 2000 USD (Acc)", "iwm", true)]
     [InlineData("MSCI Japan USD (Acc)", "ewj", true)]
     [InlineData("MSCI China USD (Acc)", "mchi", true)]
@@ -129,7 +136,7 @@ public class DepotLensTests
     {
         var reports = new Dictionary<string, FundReport>(Reports) { ["ivv"] = new("ivv", Day, [Row("MERCK & CO INC", 100, "Health Care")]) };
 
-        var view = DepotLens.Look([Item("Core DAX EUR (Acc)", 100), Item("S&P 500 USD (Acc)", 100), Item("Merck KGaA", 10, AssetClass.Stock, "DE0006599905"), Item("Merck & Co.", 20, AssetClass.Stock, "US58933Y1055")], reports)!;
+        var view = DepotLens.Look([Item("MSCI Germany EUR (Acc)", 100), Item("S&P 500 USD (Acc)", 100), Item("Merck KGaA", 10, AssetClass.Stock, "DE0006599905"), Item("Merck & Co.", 20, AssetClass.Stock, "US58933Y1055")], reports)!;
 
         view.Firms.Select(f => (f.Country, f.ValueEur)).Should().Equal(("USA", 120m), ("Deutschland", 60m), ("Deutschland", 50m));
     }

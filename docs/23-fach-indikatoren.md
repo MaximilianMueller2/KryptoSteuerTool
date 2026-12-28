@@ -1,6 +1,8 @@
 # 23 – Fach-Indikatoren für Aktien und Rohstoffe
 
-Ergänzt die Indikatoren aus dem Kurs ([20](20-indikatoren.md)) um Bewertung, Stimmung, Umfeld und Jahreslauf für 24 Aktienmärkte samt MSCI World und 14 Rohstoffe samt Korb. **Reine Anzeige, geht nie in die Steuer und nie an die KI, keine Anlageempfehlung.**
+Ergänzt die Indikatoren aus dem Kurs ([20](20-indikatoren.md)) um Bewertung, Stimmung, Umfeld und Jahreslauf für 42 Aktienmärkte samt MSCI World und 14 Rohstoffe samt Korb. **Reine Anzeige, geht nie in die Steuer und nie an die KI, keine Anlageempfehlung.**
+
+Gemessen sind alle gemeinsamen Zahlen und Tabellen hier an 24 Märkten, die sich wenig überschneiden; die 18 später ergänzten (`Extra`, etwa DAX und Dow Jones) werden angezeigt, zählen aber nicht mit.
 
 Etappe 4 aus [17](17-markt-konzept.md). Die Seiten `/markt/aktien/indikatoren` und `/markt/rohstoffe/indikatoren` haben dafür die Ansichten **Valuation & Risk**, **Sentiment**, **Macro** und **Seasonality**; im Track Record steht eine zweite Tabelle.
 

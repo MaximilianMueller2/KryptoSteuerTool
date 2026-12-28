@@ -5,7 +5,8 @@ using KryptoSteuer.Application.Market;
 namespace KryptoSteuer.Application.Assets;
 
 /// <param name="Active">Signale, die beim letzten Kurs bestehen.</param>
-public sealed record BoardAsset(string Id, string Name, string Group, bool Monthly, DateOnly Day, IReadOnlyList<string> Active);
+/// <param name="Note">Was dahintersteckt; auch danach lässt sich suchen.</param>
+public sealed record BoardAsset(string Id, string Name, string Note, string Group, bool Monthly, DateOnly Day, IReadOnlyList<string> Active);
 
 /// <summary>Alle Werte einer Klasse und das Zeugnis ihrer Signale.</summary>
 /// <param name="Records">Aus Tageskursen.</param>
@@ -99,10 +100,10 @@ public sealed class IndicatorService(IMarketSeriesStore store, IndicatorCache ca
                 entries.Add(new(asset, lines, series[asset.Id], [.. signals[asset.Monthly].Where(s => s.Active(lines, lines.Days.Count - 1) is true).Select(s => s.Id)]));
 
         // Der ganze Markt ist nur die Summe der übrigen und zählt im Zeugnis nicht als eigener Fall.
-        IReadOnlyList<SignalRecord> Records(bool monthly) => entries.Where(e => e.Asset.Monthly == monthly && (kind == AssetClass.Crypto || e.Asset != whole)).Select(e => e.Lines).ToArray() is { Length: > 0 } markets
+        IReadOnlyList<SignalRecord> Records(bool monthly) => entries.Where(e => e.Asset.Monthly == monthly && (kind == AssetClass.Crypto || e.Asset != whole && !e.Asset.Extra)).Select(e => e.Lines).ToArray() is { Length: > 0 } markets
             ? SignalRecords.Calculate(signals[monthly], markets, SplitOf(kind)) : [];
         return new(stamp, now, currency, entries, new(
-            kind, currency, [.. entries.Select(e => new BoardAsset(e.Asset.Id, e.Asset.Name, e.Asset.Group, e.Asset.Monthly, e.Lines.Days[^1], e.Active))], Records(false), Records(true),
+            kind, currency, [.. entries.Select(e => new BoardAsset(e.Asset.Id, e.Asset.Name, e.Asset.Note, e.Asset.Group, e.Asset.Monthly, e.Lines.Days[^1], e.Active))], Records(false), Records(true),
             [.. Of(kind).Where(a => entries.All(e => e.Asset != a)).Select(a => a.Name)]));
     }
 

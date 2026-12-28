@@ -26,7 +26,11 @@ public sealed record MarketRow(string Id, string Name, string Group, DividendLev
 /// <param name="Profile">Steckbrief mit Stand und Quellen.</param>
 public sealed record AssetStory(
     string Id, string Name, AssetClass Class, string? Currency, bool Payouts, IReadOnlyList<ReturnSplit> Splits, Composition? Composition, string? FiguresOf, IReadOnlyList<CountryFigure> Figures, DividendLevel? Dividend, double? Tie,
-    StockLevel? Stock, AssetProfile? Profile);
+    StockLevel? Stock, AssetProfile? Profile)
+{
+    /// <summary>Ausschüttungen stecken im Verlauf, die Quelle weist sie aber nicht einzeln aus.</summary>
+    public bool Reinvested { get; init; }
+}
 
 /// <summary>Hält die Vergleichstabelle, bis neue Daten da sind.</summary>
 public sealed class StoryCache
@@ -58,9 +62,9 @@ public sealed class AssetStoryService(IMarketSeriesStore store, IFundReportStore
         var stocks = asset.Class == AssetClass.Stocks;
         var currency = stocks ? country.Currency : "USD";
         var splits = ReturnSplits.Calculate(new(value, fund is null ? null : points, usd, await PerEuroAsync(currency, usd, cancellationToken), asset.Monthly) { Growth = asset.Id == "us" ? await GrowthAsync(cancellationToken) : new Dictionary<string, double>() });
-        return new(asset.Id, asset.Name, asset.Class, currency, fund is not null, splits, (fund ?? (asset.Id == "nasdaq" ? NasdaqFund : null)) is { } holder ? Compositions.Of(await funds.LoadAsync(holder, cancellationToken)) : null,
+        return new(asset.Id, asset.Name, asset.Class, currency, fund is not null, splits, (fund ?? HolderOf(asset)) is { } holder ? Compositions.Of(await funds.LoadAsync(holder, cancellationToken)) : null,
             country.CodeName, stocks && country.Code is { } code ? await FiguresAsync(code, cancellationToken) : [], fund is null ? null : DividendOf(points, value),
-            stocks && asset != AssetCatalog.World ? TieOf(points, await store.LoadAsync(AssetCatalog.World.Series, cancellationToken)) : null, stocks ? null : await StockAsync(asset.Id, cancellationToken), AssetProfiles.Of(asset.Id));
+            stocks && asset != AssetCatalog.World ? TieOf(points, await store.LoadAsync(AssetCatalog.World.Series, cancellationToken)) : null, stocks ? null : await StockAsync(asset.Id, cancellationToken), AssetProfiles.Of(asset.Id)) { Reinvested = IsIndex(asset) };
     }
 
     /// <summary>Alle Aktienmärkte nebeneinander.</summary>
@@ -83,6 +87,11 @@ public sealed class AssetStoryService(IMarketSeriesStore store, IFundReportStore
         return rows;
     }
 
+    private static bool IsIndex(Asset asset) => asset.Series == MarketIds.Index(asset.Id);
+
+    /// <summary>Fondsdatei eines Index, dessen Verlauf nicht aus einem US-Fonds stammt.</summary>
+    private static string? HolderOf(Asset asset) => asset.Id == "nasdaq" ? NasdaqFund : IsIndex(asset) ? asset.Id : null;
+
     private static string? FundOf(Asset asset) => asset.Class == AssetClass.Stocks && asset.Series.EndsWith(Total, StringComparison.Ordinal) ? asset.Series[..^Total.Length] : null;
 
     /// <summary>Einheiten der Währung je Euro; leer, wenn es keine einzelne gibt oder ihr Kurs fehlt.</summary>
@@ -91,6 +100,7 @@ public sealed class AssetStoryService(IMarketSeriesStore store, IFundReportStore
         null => [],
         "USD" => usd,
         "EUR" => [.. usd.Select(p => p with { Value = 1 })],
+        "SAR" => [.. usd.Select(p => p with { Value = p.Value * Countries.RiyalPerDollar })],
         "TWD" => Cross(await store.LoadAsync(StoryIds.TaiwanPerDollar, cancellationToken), usd),
         _ => await store.LoadAsync(StoryIds.PerEuro(currency), cancellationToken),
     };

@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **42 statt 24 Aktienmärkte, bekannte Indizes mit ihrem Namen:** Neu sind DAX, MDAX, TecDAX, EURO STOXX 50, STOXX Europe 600, FTSE 100, FTSE 250, Dow Jones, S&P MidCap 400, Nikkei 225, ATX und MSCI ACWI, dazu Belgien, Dänemark, Finnland, Israel, Saudi-Arabien und Singapur. „USA“ heißt jetzt S&P 500, „USA, kleinere Firmen“ Russell 2000. Jeder Markt hat Marktlage, Indikatoren, Kursprognose und Steckbrief.
+- **Auswahl mit Suche:** Aktienmarkt, Rohstoff oder Coin lassen sich eintippen; „CAC 40“ findet Frankreich, „sp500“ den S&P 500.
+- **Blick durch das Depot:** Fonds auf DAX, MDAX, TecDAX, EURO STOXX 50, STOXX Europe 600, FTSE 100, FTSE 250, Dow Jones, ATX und Nikkei 225 werden mit genau ihrem Index zerlegt statt mit einem ähnlichen.
 - **Vermögen, behoben:** Der Tagesgewinn zählt jetzt ab 0 Uhr deutscher Zeit statt ab 1 oder 2 Uhr. Bitget-Buchungen, die aus Export und API doppelt übernommen wurden, zählen nur noch einmal; schon doppelt gespeicherte bereinigt die App beim nächsten Start, das ändert auch die Futures-Ergebnisse in der Steuer. Sicherheiten offener Futures gehören jetzt zum Guthaben bei Bitget, der Gewinn oder Verlust offener Positionen steht als eigene Zeile da.
 - **Aktien-Check:** Über 4.000 Aktien nachschlagen, die Firmen aus deinem Depot zuerst. Fünf Fragen mit Skala: Wächst es, verdient es gut, ist es teuer, ist es solide, wie stark schwankt es? Dazu, wie viel Wachstum schon im Kurs steckt, die Zahlen der letzten Jahre und Warnungen. Umsatz, Gewinn und Schulden kommen aus den Pflichtmeldungen bei der US-Börsenaufsicht. Sie verlangt dafür eine E-Mail-Adresse, die du selbst einträgst. Neu: `GET /api/equities`, `GET /api/equities/{id}`, `PUT` und `DELETE /api/equities/contact`.
 - **Datenschutz:** Bei Anfragen an CoinGecko und Wikimedia nennt die App nicht mehr ihren Projektnamen.

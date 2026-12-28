@@ -8,15 +8,23 @@ public class AssetCatalogTests
     private static readonly DateOnly Day = new(2026, 3, 2);
 
     [Fact]
-    public void Es_gibt_24_Aktienmaerkte_und_14_Rohstoffe_mit_eigener_Reihe()
+    public void Es_gibt_42_Aktienmaerkte_und_14_Rohstoffe_mit_eigener_Reihe()
     {
-        AssetCatalog.Stocks.Should().HaveCount(24).And.OnlyContain(a => a.Class == AssetClass.Stocks);
+        AssetCatalog.Stocks.Should().HaveCount(42).And.OnlyContain(a => a.Class == AssetClass.Stocks);
         AssetCatalog.Commodities.Should().HaveCount(14).And.OnlyContain(a => a.Class == AssetClass.Commodities);
         AssetCatalog.All.Select(a => a.Id).Should().OnlyHaveUniqueItems();
         AssetCatalog.All.Select(a => a.Series).Should().OnlyHaveUniqueItems();
         AssetCatalog.All.Where(a => a.Live is not null).Select(a => a.Live).Should().OnlyHaveUniqueItems("jeder Kontrakt gehört zu genau einem Wert");
-        AssetCatalog.Stocks.Select(a => a.Group).Distinct().Should().Equal("Nordamerika", "Europa", "Asien und Pazifik", "Schwellenländer");
+        AssetCatalog.Stocks.Select(a => a.Group).Distinct().Should().Equal("Nordamerika", "Europa", "Asien und Pazifik", "Schwellenländer", "Weltweit");
         AssetCatalog.Commodities.Select(a => a.Group).Distinct().Should().Equal("Edelmetalle", "Energie", "Industriemetalle", "Landwirtschaft");
+    }
+
+    [Fact]
+    public void Bekannte_Indizes_stehen_mit_ihrem_Namen_da_und_zaehlen_nicht_doppelt()
+    {
+        AssetCatalog.Stocks.Select(a => a.Name).Should().Contain(["S&P 500", "Nasdaq 100", "Dow Jones", "Russell 2000", "DAX", "MDAX", "TecDAX", "EURO STOXX 50", "STOXX Europe 600", "FTSE 100", "Nikkei 225"]);
+        AssetCatalog.Stocks.Where(a => !a.Extra).Should().HaveCount(24, "gemeinsame Trefferquoten in der Doku sind an diesen Märkten gemessen");
+        foreach (var name in new[] { "CAC 40", "SMI", "AEX", "FTSE MIB", "IBEX 35", "TOPIX" }) AssetCatalog.Stocks.Should().Contain(a => a.Note.Contains(name), "die Suche soll auch ähnliche Indizes finden");
     }
 
     [Fact]

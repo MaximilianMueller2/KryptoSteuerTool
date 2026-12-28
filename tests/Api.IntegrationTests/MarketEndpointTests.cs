@@ -45,6 +45,7 @@ public sealed class MarketEndpointTests : IAsyncLifetime
                 "community-api.coinmetrics.io" => Text("{\"data\":[" + string.Join(',', query["assets"]!.Split(',').SelectMany(a => Enumerable.Range(1, 5).Reverse().Select(i => CoinRow(a, i)))) + "]}"),
                 "bitview.space" => Text(Addresses(query["series"]!.Split(','), int.Parse(query["start"]!, CultureInfo.InvariantCulture), int.Parse(query["end"] ?? "9999", CultureInfo.InvariantCulture))),
                 "wikimedia.org" => Text("{\"items\":[" + string.Join(',', Enumerable.Range(2, 3).Reverse().Select(i => $"{{\"timestamp\":\"{Today.AddDays(-i):yyyyMMdd}00\",\"views\":{1000 + i}}}")) + "]}"),
+                "www.ishares.com" when url.AbsolutePath.EndsWith("get-product-data", StringComparison.Ordinal) => Text(IsharesIndexTests.Page(query["component"]!, Today.AddDays(-1))),
                 "www.ishares.com" => Text(Fund()),
                 "www.matteoiacoviello.com" => new ByteArrayContent(RiskSourceTests.Stata((800, 0, 120))),
                 "www.federalreserve.gov" => Text("date,gz_spread,ebp,est_prob\n2026-09-01,1,0.25,0.1\n"),
@@ -260,7 +261,8 @@ public sealed class MarketEndpointTests : IAsyncLifetime
 
         view.GetProperty("sources").EnumerateArray().Where(s => s.GetProperty("error").ValueKind == JsonValueKind.String).Select(s => s.GetProperty("id").GetString())
             .Should().BeEquivalentTo("ibit", "urth", "iyw", "acwi", "iqq", "ezu", "ivv", "iev", "ewg", "eem", "iau", "slv", "gsg", "news",
-                "iwm", "ewc", "ewq", "ewu", "ewl", "ewn", "ewi", "ewp", "ewd", "ewj", "mchi", "inda", "ewt", "ewy", "ewh", "ewa", "ewz", "eww", "eza");
+                "iwm", "ewc", "ewq", "ewu", "ewl", "ewn", "ewi", "ewp", "ewd", "ewj", "mchi", "inda", "ewt", "ewy", "ewh", "ewa", "ewz", "eww", "eza",
+                "ijh", "eden", "ewk", "efnl", "eis", "ews", "ksa", "dow", "stoxx600", "eurostoxx50", "dax", "mdax", "tecdax", "ftse100", "ftse250", "atx", "nikkei");
         view.GetProperty("series").GetProperty("fred-VIXCLS").GetProperty("values").GetArrayLength().Should().Be(1);
         view.GetProperty("series").GetProperty("ibit-holdings").GetProperty("values").GetArrayLength().Should().Be(0);
     }
@@ -303,6 +305,11 @@ public sealed class MarketEndpointTests : IAsyncLifetime
         japan.GetProperty("figures")[1].GetProperty("change").GetDouble().Should().Be(-6);
         japan.GetProperty("stock").ValueKind.Should().Be(JsonValueKind.Null);
         japan.GetProperty("profile").GetProperty("helps").GetArrayLength().Should().BePositive();
+
+        var dax = await _client.GetFromJsonAsync<JsonElement>("/api/market/assets/dax/story");
+        dax.GetProperty("composition").GetProperty("largest").EnumerateArray().Select(l => l.GetProperty("name").GetString()).Should().Equal("SAP", "Airbus");
+        dax.GetProperty("reinvested").GetBoolean().Should().BeTrue();
+        dax.GetProperty("figuresOf").GetString().Should().Be("Deutschland");
 
         var oil = await _client.GetFromJsonAsync<JsonElement>("/api/market/assets/oil/story");
         oil.GetProperty("stock").GetProperty("percent").GetDouble().Should().Be(-10);

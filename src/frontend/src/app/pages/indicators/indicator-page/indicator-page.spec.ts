@@ -94,7 +94,7 @@ describe('IndicatorPage', () => {
 
   it('nimmt für Monatswerte deren eigenes Zeugnis', async () => {
     const page = await open('commodities', { wert: 'copper', ansicht: 'bilanz' }, boardOf({
-      assets: [{ id: 'copper', name: 'Kupfer', group: 'Industriemetalle', monthly: true, day: '2026-11-01', active: [] }], monthRecords: [recordOf({ id: 'above-10m', indicator: 'month10', level: null })],
+      assets: [{ id: 'copper', name: 'Kupfer', note: '', group: 'Industriemetalle', monthly: true, day: '2026-11-01', active: [] }], monthRecords: [recordOf({ id: 'above-10m', indicator: 'month10', level: null })],
     }));
     await answer(page, '/api/market/indicators/commodities/copper', valueView({ id: 'copper', name: 'Kupfer', monthly: true, unit: 'Tonne' }));
     expect(text(page.fixture, 'value-now')).toContain('Monatsmitteln bis');
@@ -104,7 +104,7 @@ describe('IndicatorPage', () => {
   });
 
   it('zeigt bei Krypto den gewählten Coin mit laufendem Kurs und sonst die Bitcoin-Ansichten', async () => {
-    const coins = boardOf({ assets: [{ id: 'btc', name: 'Bitcoin', group: '', monthly: false, day: '2026-12-27', active: [] }, { id: 'eth', name: 'Ethereum', group: '', monthly: false, day: '2026-12-27', active: [] }] });
+    const coins = boardOf({ assets: [{ id: 'btc', name: 'Bitcoin', note: '', group: '', monthly: false, day: '2026-12-27', active: [] }, { id: 'eth', name: 'Ethereum', note: '', group: '', monthly: false, day: '2026-12-27', active: [] }] });
     const page = await open('crypto', { coin: 'ETH' }, coins);
     page.http.match((r) => r.url === '/api/prices/live').forEach((r) => r.flush({ atUtc: '2026-12-28T12:00:00Z', eurPrices: { ETH: 1441 } }));
     await answer(page, '/api/market/indicators/crypto/eth', valueView({ id: 'eth', name: 'Ethereum', currency: 'USD', unit: '', compared: 'Bitcoin' }));

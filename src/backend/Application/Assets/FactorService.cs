@@ -85,7 +85,7 @@ public sealed class FactorBuilder(IMarketSeriesStore store, IndicatorService ind
                 ? FactorMath.OfFund(await store.LoadAsync(asset.Series, cancellationToken), await store.LoadAsync(FactorIds.FundValue(asset.Series[..^"-total".Length]), cancellationToken)) : []];
 
         var split = IndicatorService.SplitOf(AssetClass.Stocks);
-        var markets = entries.Where(e => e.Asset != AssetCatalog.World).ToArray();
+        var markets = entries.Where(e => e.Asset != AssetCatalog.World && !e.Asset.Extra).ToArray();
         var beside = entries.ToDictionary(e => e.Asset.Id, e => FactorMath.Beside(e.Lines, own[e.Asset.Id]));
         var records = FactorSignals.Records(FactorSignals.Stocks, [.. markets.Select(e => (e.Asset.Id, beside[e.Asset.Id]))]);
         var months = entries.ToDictionary(e => e.Asset.Id, e => MonthlyReturns.Calculate(e.Points, today));

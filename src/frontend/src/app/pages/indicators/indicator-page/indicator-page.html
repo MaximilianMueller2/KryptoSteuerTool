@@ -3,15 +3,7 @@
     <h1>{{ def.title }}</h1>
     <p>{{ def.intro }} <ng-container i18n="@@world.noAdvice">Keine Anlageempfehlung.</ng-container></p>
   </div>
-  <mat-form-field class="pick" appearance="outline" subscriptSizing="dynamic">
-    <mat-label>{{ def.pick }}</mat-label>
-    <mat-select [value]="id()" (valueChange)="choose($event)" data-testid="value-pick">
-      @for (g of groups(); track g.name) {
-        @if (g.name) { <mat-optgroup [label]="g.name">@for (a of g.assets; track a.id) { <mat-option [value]="a.id">{{ a.name }}</mat-option> }</mat-optgroup> }
-        @else { @for (a of g.assets; track a.id) { <mat-option [value]="a.id">{{ a.name }}</mat-option> } }
-      }
-    </mat-select>
-  </mat-form-field>
+  <ks-value-pick class="pick" [label]="def.pick" [values]="board()?.assets ?? []" [value]="id()" (picked)="choose($event)" />
 </header>
 @if (bitcoin()) {
   <ks-bitcoin-page />

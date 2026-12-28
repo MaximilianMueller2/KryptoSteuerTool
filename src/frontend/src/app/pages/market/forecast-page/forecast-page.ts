@@ -3,9 +3,7 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EMPTY, Subscription, expand, switchMap, timer } from 'rxjs';
 import { ForecastApi, ForecastCoin, ForecastView, ModelId } from '../../../core/api/forecast-api';
@@ -14,6 +12,7 @@ import { LastSeen } from '../../../core/live/remembered';
 import { lastValue, rememberValue } from '../../../core/navigation/chosen-value';
 import { PageView, currentView } from '../../../core/navigation/current-view';
 import { NextPage } from '../../../core/navigation/next-page/next-page';
+import { ValuePick } from '../../../core/navigation/value-pick/value-pick';
 import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
 import { AiForecast } from '../ai-forecast/ai-forecast';
 import { AiStatus } from '../ai-status/ai-status';
@@ -45,7 +44,7 @@ const FOLLOW_MS = 1_500;
 /** Prognose: Szenarien nach Elliott, Hoch und Tief des Zyklus, Kursspannen, Boden- und Top-Zonen und Muster, jeweils mit der bisherigen Trefferquote; auf Wunsch prüft und korrigiert eine KI die Spannen. */
 @Component({
   selector: 'ks-forecast-page',
-  imports: [AiForecast, AiStatus, BuyZones, ChartOutlook, ClearSignals, CoinNotes, CycleStages, ForecastFactors, ForecastGlance, ForecastRecord, GrindPhases, LevelChances, LiquidationTargets, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, NewsOutlook, NextPage, NgTemplateOutlet, PriceBoxes, PriceDrivers, PriceOutlook, PriceRanges, RouterLink, ViewTabs, WaveScenarios],
+  imports: [AiForecast, AiStatus, BuyZones, ChartOutlook, ClearSignals, CoinNotes, CycleStages, ForecastFactors, ForecastGlance, ForecastRecord, GrindPhases, LevelChances, LiquidationTargets, MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressBarModule, NewsOutlook, NextPage, NgTemplateOutlet, PriceBoxes, PriceDrivers, PriceOutlook, PriceRanges, RouterLink, ValuePick, ViewTabs, WaveScenarios],
   templateUrl: './forecast-page.html',
   styleUrl: './forecast-page.scss',
 })
@@ -61,6 +60,7 @@ export class ForecastPage implements OnInit {
 
   protected readonly coins = signal<ForecastCoin[]>([{ symbol: 'BTC', name: 'Bitcoin' }]);
   protected readonly symbol = signal((this.route.snapshot.queryParamMap.get('coin') ?? lastValue('crypto') ?? 'BTC').toUpperCase());
+  protected readonly choices = computed(() => this.coins().map((c) => ({ id: c.symbol, name: c.name, note: c.symbol })));
   protected readonly name = computed(() => this.coins().find((c) => c.symbol === this.symbol())?.name ?? this.symbol());
 
   protected readonly view = signal(this.known());

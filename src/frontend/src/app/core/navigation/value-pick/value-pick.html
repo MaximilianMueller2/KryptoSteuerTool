@@ -1,0 +1,15 @@
+<mat-form-field appearance="outline" subscriptSizing="dynamic">
+  <mat-label>{{ label() }}</mat-label>
+  <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+  <input matInput #field type="text" autocomplete="off" [value]="text()" [matAutocomplete]="list" #trigger="matAutocompleteTrigger" (input)="type($event)" (click)="open(trigger)" (focus)="open(trigger)" data-testid="value-pick" />
+  <mat-icon matSuffix aria-hidden="true">arrow_drop_down</mat-icon>
+</mat-form-field>
+<mat-autocomplete #list="matAutocomplete" [displayWith]="show" (optionSelected)="choose($event)" (closed)="reset()" class="value-options">
+  @for (g of groups(); track g.name) {
+    @if (g.name) {
+      <mat-optgroup [label]="g.name">@for (v of g.values; track v.id) { <mat-option [value]="v.id" [class.chosen]="v.id === value()"><span class="value-name">{{ v.name }}</span>@if (v.note) { <span class="value-note">{{ v.note }}</span> }</mat-option> }</mat-optgroup>
+    } @else {
+      @for (v of g.values; track v.id) { <mat-option [value]="v.id" [class.chosen]="v.id === value()"><span class="value-name">{{ v.name }}</span>@if (v.note) { <span class="value-note">{{ v.note }}</span> }</mat-option> }
+    }
+  } @empty { <mat-option disabled i18n="@@pick.none">Nichts gefunden</mat-option> }
+</mat-autocomplete>

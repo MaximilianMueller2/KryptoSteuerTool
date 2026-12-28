@@ -42,7 +42,7 @@ public static class MarketWorlds
             var asset = a.Monthly ? MonthlyOf(item, points) : Asset(item, points);
             return asset is null ? null : asset with
             {
-                Group = a.Group, Monthly = a.Monthly, Currency = rates.Count > 0 ? "EUR" : "USD", Unit = a.Unit,
+                Group = a.Group, Extra = a.Extra, Monthly = a.Monthly, Currency = rates.Count > 0 ? "EUR" : "USD", Unit = a.Unit,
                 Euro = rates.Count > 0 ? new(asset.Month, asset.Quarter, asset.Year) : null,
                 Price = a.Factor is { } factor ? Short((double)((a.Unit == AssetCatalog.Points ? usd : points)[^1].Value * factor)) : null,
             };
@@ -104,7 +104,7 @@ public static class MarketWorlds
             new(Bitcoin, ScoreOf(signals), bitcoin, [], []),
             Coins(Og, "OG-Coins", "Zwölf Coins, die es seit 2017 oder länger gibt, nach Größe gewichtet", MarketIds.OgReturn, OgIndex, AltcoinMarket.Established),
             Coins(Alts, "Altcoins", "Die 50 größten übrigen Coins ohne Stablecoins, nach Größe gewichtet", MarketIds.AltReturn, AltIndex, AltcoinMarket.Newer),
-            WithGaps(World(Stocks, Of(AssetCatalog.World), stocks, stockDrivers.Signals, stocks, stockDrivers.Drivers), AssetCatalog.World, AssetCatalog.Stocks),
+            WithGaps(World(Stocks, Of(AssetCatalog.World), stocks, stockDrivers.Signals, [.. stocks.Where(s => !s.Extra)], stockDrivers.Drivers), AssetCatalog.World, AssetCatalog.Stocks),
             WithGaps(World(Commodities, Of(AssetCatalog.Goods), commodities, goodDrivers.Signals, commodities, goodDrivers.Drivers), AssetCatalog.Goods, AssetCatalog.Commodities),
         ];
     }

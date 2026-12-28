@@ -1,6 +1,8 @@
 # 21 – Kursprognose für Aktienmärkte und Rohstoffe
 
-Die Seiten `/markt/aktien/prognose` und `/markt/rohstoffe/prognose` nennen Kursspannen für 24 Aktienmärkte samt MSCI World und 14 Rohstoffe samt Korb. **Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.** Die Prognose für Coins rechnet anders (Zyklus, Einflüsse, Szenarien) und steht in [12](12-prognose.md).
+Die Seiten `/markt/aktien/prognose` und `/markt/rohstoffe/prognose` nennen Kursspannen für 42 Aktienmärkte samt MSCI World und 14 Rohstoffe samt Korb. **Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung.** Die Prognose für Coins rechnet anders (Zyklus, Einflüsse, Szenarien) und steht in [12](12-prognose.md).
+
+Gemessen sind alle gemeinsamen Zahlen und Tabellen hier an 24 Märkten, die sich wenig überschneiden; die 18 später ergänzten (`Extra`, etwa DAX und Dow Jones) werden angezeigt, zählen aber nicht mit.
 
 Der Grundsatz: Ein Zeitraum erscheint nur, wenn dieselbe Rechnung früher verlässlich traf. Sonst steht dort, dass die App nichts sagen kann.
 

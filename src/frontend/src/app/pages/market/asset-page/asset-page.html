@@ -9,13 +9,7 @@
   @switch (current()) {
     @case ('genau') {
       @if (selected(); as a) {
-        <mat-form-field class="pick" appearance="outline" subscriptSizing="dynamic">
-          <mat-label>{{ stocks ? 'Aktienmarkt' : 'Rohstoff' }}</mat-label>
-          <mat-select [value]="a.id" (valueChange)="choose($event)" data-testid="asset-pick">
-            @if (groups().whole; as i) { <mat-option [value]="i.id">{{ i.name }}</mat-option> }
-            @for (g of groups().parts; track g.name) { <mat-optgroup [label]="g.name">@for (o of g.assets; track o.id) { <mat-option [value]="o.id">{{ o.name }}</mat-option> }</mat-optgroup> }
-          </mat-select>
-        </mat-form-field>
+        <ks-value-pick class="pick" [label]="stocks ? 'Aktienmarkt' : 'Rohstoff'" [values]="choices()" [value]="a.id" (picked)="choose($event)" />
         <ks-asset-detail [asset]="a" [live]="live().get(a.id) ?? null" />
         <ks-asset-story [asset]="a" />
         <ks-next-dates [assets]="[a.id]" [title]="'Termine: ' + a.name" />
@@ -38,14 +32,14 @@
       <ks-world-glance [world]="w" [refreshing]="view()!.refreshing" />
       @if (w.drivers.length) { <ks-world-drivers [world]="w" /> }
       @if (stocks) { <ks-risk-teaser /> }
-      @if (w.assets.length) { <ks-asset-map [assets]="w.assets" [live]="live()" [heading]="stocks ? 'Welche Länder laufen gut?' : 'Was wird teurer, was billiger?'" /> }
+      @if (w.assets.length) { <ks-asset-map [assets]="w.assets" [live]="live()" [heading]="stocks ? 'Welche Märkte laufen gut?' : 'Was wird teurer, was billiger?'" /> }
       <ks-next-dates [assets]="ids()" title="Welche Termine kommen?" />
     }
   }
   <details class="panel" data-testid="asset-sources">
     <summary i18n="@@assets.sources">Woher kommen die Zahlen?</summary>
     @if (stocks) {
-      <p i18n="@@assets.funds">Jeder Markt wird über einen Fonds von iShares gemessen, der die großen Aktien dieses Landes hält. Ausschüttungen sind eingerechnet, die Kosten des Fonds auch. Indien, Brasilien und andere Länder schwanken dadurch auch mit ihrer Währung.</p>
+      <p i18n="@@assets.funds">Jeder Markt wird über einen Fonds von iShares gemessen, der genau diesen Index oder die großen Aktien dieses Landes hält. Aufgenommen sind die bekannten Indizes je Region und jedes Land, das mindestens 0,2 % des Weltindex MSCI ACWI ausmacht. Manche überschneiden sich, etwa DAX und Deutschland; in gemeinsamen Zählungen steht jede Firma deshalb nur einmal. Ausschüttungen sind eingerechnet, die Kosten des Fonds auch. Indien, Brasilien und andere Länder schwanken dadurch auch mit ihrer Währung.</p>
       <p i18n="@@assets.economy">Firmen, Branchen und Länder nennt dieselbe Fondsdatei. Konjunktur, Inflation, Zinsen und Arbeitslosigkeit je Land stammen von der OECD (CC BY 4.0), die Zahlen zu Geldpolitik, Bewertung und Ruhe an den Börsen vor allem aus der FRED-Datenbank und beziehen sich auf die USA.</p>
     } @else {
       <p i18n="@@assets.goods">Gold, Silber und der Korb aller Rohstoffe werden über Fonds von iShares gemessen, Platin und Palladium über Terminkontrakte, Öl und Erdgas über Tagespreise der US-Energiebehörde. Metalle für die Industrie und alles aus der Landwirtschaft gibt es frei nur als Monatsmittel des Internationalen Währungsfonds; sie hinken deshalb einige Wochen nach, und „30 Tage“ heißt dort „zum Vormonat“.</p>

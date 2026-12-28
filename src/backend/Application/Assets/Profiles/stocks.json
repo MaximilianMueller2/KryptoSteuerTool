@@ -546,5 +546,455 @@
       }
     ],
     "asOf": "2026-12-28"
+  },
+  {
+    "id": "dow",
+    "what": "30 bekannte US-Firmen, etwa Goldman Sachs, Caterpillar und Microsoft. Es zählt der Preis je Aktie, nicht die Größe der Firma.",
+    "now": "Die Wirtschaft wächst 2027 laut OECD um 2,4 %, nach 2,5 % im Jahr 2026.",
+    "helps": [
+      "Etablierte Firmen aus vielen Branchen",
+      "Hängt weniger an Technologie als der Nasdaq 100"
+    ],
+    "hurts": [
+      "Nur 30 Firmen",
+      "Teure Aktien haben viel Gewicht, auch wenn die Firma kleiner ist",
+      "Fällt der Dollar, verlierst du in Euro"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: USA",
+        "url": "https://www.oecd.org/en/publications/2026/12/oecd-economic-outlook-volume-2026-issue-2_a0662bef/full-report/united-states_0fee3590.html"
+      },
+      {
+        "title": "iShares, Zusammensetzung des Fonds",
+        "url": "https://www.ishares.com/de/privatanleger/de/produkte/251770/"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "midcap",
+    "what": "400 mittelgroße US-Firmen, kleiner als die im S&P 500 und größer als die meisten im Russell 2000.",
+    "now": "Die US-Wirtschaft wächst 2027 laut OECD um 2,4 %. Mittelgroße Firmen hängen stärker daran als die großen.",
+    "helps": [
+      "Profitiert von einer starken US-Wirtschaft",
+      "Weniger abhängig von einzelnen großen Technologiefirmen"
+    ],
+    "hurts": [
+      "Fällt in Krisen oft stärker als die großen",
+      "Fällt der Dollar, verlierst du in Euro"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: USA",
+        "url": "https://www.oecd.org/en/publications/2026/12/oecd-economic-outlook-volume-2026-issue-2_a0662bef/full-report/united-states_0fee3590.html"
+      },
+      {
+        "title": "iShares, Zusammensetzung des Fonds",
+        "url": "https://www.ishares.com/us/products/239763/"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "stoxx600",
+    "what": "600 Firmen aus ganz Europa. Am meisten zählen Großbritannien, Frankreich, die Schweiz und Deutschland.",
+    "now": "Der Euroraum wächst 2027 laut OECD um 1,1 %, nach 1,0 % im Jahr 2026. Teure Energie bremst.",
+    "helps": [
+      "Breit gestreut über Banken, Pharma, Industrie und Konsum",
+      "Mehr Ausgaben für Verteidigung und Netze"
+    ],
+    "hurts": [
+      "Energie muss großteils eingeführt werden",
+      "Schwaches Wachstum und alternde Bevölkerung",
+      "Zölle treffen die vielen Exporteure"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Euroraum",
+        "url": "https://www.oecd.org/en/publications/2026/12/oecd-economic-outlook-volume-2026-issue-2_a0662bef/full-report/euro-area_1218746e.html"
+      },
+      {
+        "title": "iShares, Zusammensetzung des Fonds",
+        "url": "https://www.ishares.com/de/privatanleger/de/produkte/251931/"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "eurostoxx50",
+    "what": "Die 50 größten Firmen im Euroraum, vorn ASML, SAP und Siemens. Frankreich und Deutschland machen rund 60 % aus.",
+    "now": "Der Euroraum wächst 2027 laut OECD um 1,1 %, nach 1,0 % im Jahr 2026. Teure Energie bremst.",
+    "helps": [
+      "Große Firmen, die weltweit verkaufen",
+      "Mehr Ausgaben für Verteidigung und Netze"
+    ],
+    "hurts": [
+      "Zölle treffen die vielen Exporteure",
+      "Energie muss großteils eingeführt werden"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Euroraum",
+        "url": "https://www.oecd.org/en/publications/2026/12/oecd-economic-outlook-volume-2026-issue-2_a0662bef/full-report/euro-area_1218746e.html"
+      },
+      {
+        "title": "iShares, Zusammensetzung des Fonds",
+        "url": "https://www.ishares.com/de/privatanleger/de/produkte/251783/"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "dax",
+    "what": "Die 40 größten Firmen der Frankfurter Börse, vorn SAP, Siemens und Allianz. Sie verkaufen weltweit.",
+    "now": "Bundesbank und OECD erwarten für 2027 rund 1 % Wachstum. Die Inflation steigt laut Bundesbank auf 3,2 %, vor allem wegen teurer Energie und höherer Löhne.",
+    "helps": [
+      "Mehr Geld vom Staat für Verteidigung und Infrastruktur",
+      "Eine gute Weltwirtschaft, weil viel exportiert wird"
+    ],
+    "hurts": [
+      "Hohe Energiepreise",
+      "Zölle und Konkurrenz aus China",
+      "Drei Firmen machen rund ein Drittel aus"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Deutschland",
+        "url": "https://www.oecd.org/en/publications/2026/12/oecd-economic-outlook-volume-2026-issue-2_a0662bef/full-report/germany_10203297.html"
+      },
+      {
+        "title": "Bundesbank, Prognose Dezember 2026",
+        "url": "https://www.bundesbank.de/de/presse/pressemitteilungen/deutschland-prognose-der-bundesbank-deutsche-wirtschaft-im-aufschwung-1019294"
+      },
+      {
+        "title": "iShares, Zusammensetzung des Fonds",
+        "url": "https://www.ishares.com/de/privatanleger/de/produkte/251464/"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "mdax",
+    "what": "Die 50 nächstgrößeren Firmen nach dem DAX, etwa Lufthansa, Talanx und Knorr-Bremse. Rund ein Drittel ist Industrie.",
+    "now": "Bundesbank und OECD erwarten für 2027 rund 1 % Wachstum. Die Inflation steigt laut Bundesbank auf 3,2 %, vor allem wegen teurer Energie und höherer Löhne.",
+    "helps": [
+      "Mehr Geld vom Staat für Verteidigung und Infrastruktur",
+      "Eine gute Wirtschaft in Deutschland und Europa"
+    ],
+    "hurts": [
+      "Hohe Energiepreise",
+      "Fällt in Krisen oft stärker als der DAX"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Deutschland",
+        "url": "https://www.oecd.org/en/publications/2026/12/oecd-economic-outlook-volume-2026-issue-2_a0662bef/full-report/germany_10203297.html"
+      },
+      {
+        "title": "Bundesbank, Prognose Dezember 2026",
+        "url": "https://www.bundesbank.de/de/presse/pressemitteilungen/deutschland-prognose-der-bundesbank-deutsche-wirtschaft-im-aufschwung-1019294"
+      },
+      {
+        "title": "iShares, Zusammensetzung des Fonds",
+        "url": "https://www.ishares.com/de/privatanleger/de/produkte/251845/"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "tecdax",
+    "what": "30 deutsche Firmen aus Technik, Medizin und Telefon. Telekom, Infineon und SAP machen fast die Hälfte aus und stehen auch im DAX.",
+    "now": "Bundesbank und OECD erwarten für 2027 rund 1 % Wachstum. Die Inflation steigt laut Bundesbank auf 3,2 %, vor allem wegen teurer Energie und höherer Löhne.",
+    "helps": [
+      "Wachsende Ausgaben für Software und Chips"
+    ],
+    "hurts": [
+      "Drei Firmen bestimmen den Kurs",
+      "Leidet besonders, wenn Zinsen steigen"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Deutschland",
+        "url": "https://www.oecd.org/en/publications/2026/12/oecd-economic-outlook-volume-2026-issue-2_a0662bef/full-report/germany_10203297.html"
+      },
+      {
+        "title": "Bundesbank, Prognose Dezember 2026",
+        "url": "https://www.bundesbank.de/de/presse/pressemitteilungen/deutschland-prognose-der-bundesbank-deutsche-wirtschaft-im-aufschwung-1019294"
+      },
+      {
+        "title": "iShares, Zusammensetzung des Fonds",
+        "url": "https://www.ishares.com/de/privatanleger/de/produkte/251975/"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "ftse100",
+    "what": "Die 100 größten Firmen der Londoner Börse, vorn Shell, HSBC und AstraZeneca. Ein großer Teil der Gewinne entsteht im Ausland.",
+    "now": "Die OECD erwartet 1,2 % Wachstum für 2027. Die Inflation dürfte im Frühjahr 2027 mit 4,5 % ihren Höhepunkt erreichen, der Leitzins auf 4,25 % steigen.",
+    "helps": [
+      "Steigende Ölpreise",
+      "Ein schwaches Pfund, weil Gewinne im Ausland dann mehr wert sind"
+    ],
+    "hurts": [
+      "Fallende Rohstoffpreise",
+      "Wenig Technologie im Markt"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Großbritannien",
+        "url": "https://www.oecd.org/en/publications/2026/12/oecd-economic-outlook-volume-2026-issue-2_a0662bef/full-report/united-kingdom_e2142add.html"
+      },
+      {
+        "title": "iShares, Zusammensetzung des Fonds",
+        "url": "https://www.ishares.com/de/privatanleger/de/produkte/251795/"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "ftse250",
+    "what": "Die 250 nächstgrößeren Firmen der Londoner Börse. Sie hängen stärker an der britischen Wirtschaft als der FTSE 100.",
+    "now": "Die OECD erwartet 1,2 % Wachstum für 2027. Die Inflation dürfte im Frühjahr 2027 mit 4,5 % ihren Höhepunkt erreichen, der Leitzins auf 4,25 % steigen.",
+    "helps": [
+      "Eine gute Wirtschaft in Großbritannien",
+      "Sinkende Zinsen"
+    ],
+    "hurts": [
+      "Steigende Zinsen und hohe Inflation im eigenen Land",
+      "Fällt in Krisen oft stärker als der FTSE 100"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Großbritannien",
+        "url": "https://www.oecd.org/en/publications/2026/12/oecd-economic-outlook-volume-2026-issue-2_a0662bef/full-report/united-kingdom_e2142add.html"
+      },
+      {
+        "title": "iShares, Zusammensetzung des Fonds",
+        "url": "https://www.ishares.com/de/privatanleger/de/produkte/251796/"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "atx",
+    "what": "Die 20 größten Firmen der Wiener Börse. Rund die Hälfte sind Banken und Versicherer, vorn Erste Group und BAWAG.",
+    "now": "Die OECD erwartet für Österreich 1,0 % Wachstum im Jahr 2027, nach 0,8 % im Jahr 2026.",
+    "helps": [
+      "Höhere Zinsen helfen den Banken",
+      "Wachstum in Osteuropa, wo viele der Firmen verdienen"
+    ],
+    "hurts": [
+      "Banken haben sehr viel Gewicht",
+      "Nur 20 Firmen"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Österreich",
+        "url": "https://www.oecd.org/en/publications/oecd-economic-outlook-volume-2026-issue-2_7d1b78b8-en/full-report/austria_b65256ae.html"
+      },
+      {
+        "title": "iShares, Zusammensetzung des Fonds",
+        "url": "https://www.ishares.com/de/privatanleger/de/produkte/251713/"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "belgium",
+    "what": "Wenige große Firmen: Argenx (Pharma) und AB InBev (Bier) machen über ein Drittel aus. Dazu kommen Banken und Versicherer.",
+    "now": "Die OECD erwartete im November 2026 für das Jahr 2027 rund 1 % Wachstum, nach 0,7 % im Jahr 2026.",
+    "helps": [
+      "Gute Ergebnisse der Pharmafirmen",
+      "Bier und andere Güter für den Alltag schwanken wenig"
+    ],
+    "hurts": [
+      "Zwei Firmen bestimmen den Kurs",
+      "Hohe Staatsschulden"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Bericht zu Belgien, November 2026",
+        "url": "https://www.oecd.org/en/about/news/press-releases/2026/11/reforms-can-strengthen-belgium-s-competitiveness-unlock-its-growth-potential-and-support-sustainable-public-finances.html"
+      },
+      {
+        "title": "iShares, Zusammensetzung des Fonds",
+        "url": "https://www.ishares.com/us/products/239610/"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "denmark",
+    "what": "Novo Nordisk (Diabetes und Abnehmen) macht über ein Fünftel aus. Dazu kommen Logistik, Banken und Windkraft.",
+    "now": "Die Wirtschaft wächst laut OECD 2027 um 1,9 %, nach 4,2 % im Jahr 2026. Ein großer Teil davon kam von der Pharmaindustrie.",
+    "helps": [
+      "Wachsende Nachfrage nach Mitteln gegen Diabetes und Übergewicht",
+      "Mehr Ausbau von Windkraft"
+    ],
+    "hurts": [
+      "Eine einzige Firma hat viel Gewicht",
+      "Druck auf Arzneipreise"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Dänemark",
+        "url": "https://www.oecd.org/en/publications/oecd-economic-outlook-volume-2026-issue-2_7d1b78b8-en/full-report/denmark_e4b68031.html"
+      },
+      {
+        "title": "iShares, Zusammensetzung des Fonds",
+        "url": "https://www.ishares.com/us/products/239621/"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "finland",
+    "what": "Vorn stehen die Bank Nordea, der Netzausrüster Nokia und der Versicherer Sampo. Dazu kommen Maschinen und Papier.",
+    "now": "Die OECD erwartet 1,6 % Wachstum für 2027, nach 1,4 % im Jahr 2026. Exporte und Investitionen ziehen an.",
+    "helps": [
+      "Mehr Aufträge für Maschinen und Netze",
+      "Höhere Zinsen helfen den Banken"
+    ],
+    "hurts": [
+      "Drei Firmen machen fast die Hälfte aus",
+      "Hängt stark am Export"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Finnland",
+        "url": "https://www.oecd.org/en/publications/oecd-economic-outlook-volume-2026-issue-2_7d1b78b8-en/full-report/finland_7838a108.html"
+      },
+      {
+        "title": "iShares, Zusammensetzung des Fonds",
+        "url": "https://www.ishares.com/us/products/239647/"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "nikkei",
+    "what": "225 große Firmen der Börse Tokio, vorn Fast Retailing (Uniqlo), Advantest und Tokyo Electron. Es zählt der Preis je Aktie, nicht die Größe der Firma.",
+    "now": "Die Notenbank hob den Leitzins im Dezember 2026 auf 1,5 %, den höchsten Stand seit 1995. Die OECD erwartet 0,8 % Wachstum für 2027.",
+    "helps": [
+      "Ein schwacher Yen hilft den Exporteuren",
+      "Mehr Chipfabriken weltweit, auch wegen KI"
+    ],
+    "hurts": [
+      "Steigt der Yen stark, leiden Exporteure",
+      "Wenige teure Aktien bestimmen den Kurs"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Japan",
+        "url": "https://www.oecd.org/en/publications/oecd-economic-outlook-volume-2026-issue-2_7d1b78b8-en/full-report/japan_8afafb66.html"
+      },
+      {
+        "title": "The Nation, Zinserhöhung im Dezember 2026",
+        "url": "https://www.nationthailand.com/news/40074776"
+      },
+      {
+        "title": "iShares, Zusammensetzung des Fonds",
+        "url": "https://www.ishares.com/de/privatanleger/de/produkte/251898/"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "singapore",
+    "what": "Zwei Banken, OCBC und DBS, machen fast die Hälfte aus. Dazu kommen Industrie, Telefon und Immobilien.",
+    "now": "Die Regierung erwartet für 2027 ein Wachstum von 2,5 bis 4,5 %, nach rund 6 % im Jahr 2026. Der Schub durch KI lässt nach.",
+    "helps": [
+      "Viel Handel in Asien",
+      "Höhere Zinsen helfen den Banken"
+    ],
+    "hurts": [
+      "Nur 15 Aktien, davon zwei sehr große",
+      "Hängt stark am Welthandel"
+    ],
+    "sources": [
+      {
+        "title": "TechNode Global, Prognose der Regierung, November 2026",
+        "url": "https://technode.global/2026/11/25/singapore-raises-2026-gdp-growth-forecast-to-6-pct-on-ai-investment-boom/"
+      },
+      {
+        "title": "iShares, Zusammensetzung des Fonds",
+        "url": "https://www.ishares.com/us/products/239678/"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "israel",
+    "what": "Banken, Pharma, Rüstung und Technologie, vorn Teva, Bank Leumi und Bank Hapoalim.",
+    "now": "Ohne Produktion im Ausland wächst die Wirtschaft laut OECD 2027 um 5,0 %, nach 3,1 % im Jahr 2026.",
+    "helps": [
+      "Starke Technologiefirmen",
+      "Aufschwung nach dem Krieg"
+    ],
+    "hurts": [
+      "Neue Kämpfe in der Region",
+      "Hohe Ausgaben des Staates"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Israel",
+        "url": "https://www.oecd.org/en/publications/oecd-economic-outlook-volume-2026-issue-2_7d1b78b8-en/full-report/israel_73944250.html"
+      },
+      {
+        "title": "iShares, Zusammensetzung des Fonds",
+        "url": "https://www.ishares.com/us/products/239663/"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "saudi",
+    "what": "Banken machen über zwei Fünftel aus, der Ölkonzern Saudi Aramco gut ein Zehntel. Die Währung hängt fest am Dollar.",
+    "now": "Laut OECD schrumpfte die Wirtschaft 2026 um 2,7 % und wächst 2027 um 6,0 %.",
+    "helps": [
+      "Ein hoher Ölpreis",
+      "Hohe Investitionen des Staates"
+    ],
+    "hurts": [
+      "Fallende Ölpreise",
+      "Konflikte im Nahen Osten",
+      "Fällt der Dollar, verlierst du in Euro"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026: Saudi-Arabien",
+        "url": "https://www.oecd.org/en/publications/oecd-economic-outlook-volume-2026-issue-2_7d1b78b8-en/full-report/saudi-arabia_bb8d885a.html"
+      },
+      {
+        "title": "iShares, Zusammensetzung des Fonds",
+        "url": "https://www.ishares.com/us/products/271542/"
+      }
+    ],
+    "asOf": "2026-12-28"
+  },
+  {
+    "id": "acwi",
+    "what": "Große und mittlere Firmen aus 23 Industrieländern und 24 Schwellenländern. Rund zwei Drittel sind US-Firmen.",
+    "now": "Die OECD erwartet 3,3 % Wachstum der Weltwirtschaft für 2027. Sie warnt vor teurer Energie und davor, dass sich KI-Firmen gegenseitig finanzieren.",
+    "helps": [
+      "Weltweite Streuung, auch über Schwellenländer",
+      "Wachsende Gewinne der großen Technologiefirmen"
+    ],
+    "hurts": [
+      "Hoher Anteil der USA und weniger großer Technologiefirmen"
+    ],
+    "sources": [
+      {
+        "title": "OECD, Ausblick Dezember 2026",
+        "url": "https://www.oecd.org/en/about/news/press-releases/2026/12/oecd-economic-outlook-growth-holds-but-buffers-are-wearing-thin.html"
+      },
+      {
+        "title": "iShares, Zusammensetzung des Fonds",
+        "url": "https://www.ishares.com/us/products/239600/"
+      }
+    ],
+    "asOf": "2026-12-28"
   }
 ]

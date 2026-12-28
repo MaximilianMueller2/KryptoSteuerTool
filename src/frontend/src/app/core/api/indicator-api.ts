@@ -17,7 +17,7 @@ export interface OwnRecord { id: string; first: number | null; second: number | 
 export interface SignalRecord { id: string; indicator: string; up: boolean; level: number | null; verdict: SignalVerdict; halves: SignalHalf[]; own?: OwnRecord & { name: string } }
 
 /** `active`: Signale, die beim letzten Kurs bestehen. */
-export interface BoardAsset { id: string; name: string; group: string; monthly: boolean; day: string; active: string[] }
+export interface BoardAsset { id: string; name: string; note: string; group: string; monthly: boolean; day: string; active: string[] }
 export interface IndicatorBoard { class: string; currency: string; assets: BoardAsset[]; records: SignalRecord[]; monthRecords: SignalRecord[]; missing: string[] }
 
 export type IndicatorId = 'ma50' | 'ma200' | 'week200' | 'month10' | 'mayer' | 'rsi' | 'weekRsi' | 'macd' | 'macdSignal' | 'bandUpper' | 'bandLower' | 'bandPosition' | 'drawdown' | 'momentum' | 'volatility' | 'relative';
