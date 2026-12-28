@@ -11,6 +11,8 @@ public static class MarketIds
     public const string GoldTrust = "iau-nav", SilverTrust = "slv-nav", GoodsTrust = "gsg-nav";
     /// <summary>Fonds von iShares, der für einen Aktienmarkt steht, Ausschüttungen wieder angelegt; Kürzel in Kleinbuchstaben. Ohne sie fiele die Kurve an jedem Ausschüttungstag.</summary>
     public static string Fund(string ticker) => ticker + "-total";
+    /// <summary>Verlauf eines Index, gemessen an einem deutschen Fonds von iShares, Ausschüttungen wieder angelegt, in US-Dollar.</summary>
+    public static string Index(string id) => "index-" + id;
     /// <summary>Tagesschluss eines Terminkontrakts bei OKX, für Metalle ohne andere freie Tagesreihe.</summary>
     public static string Contract(string name) => "okx-" + name.ToLowerInvariant();
     /// <summary>US-Dollar je Euro, Referenzkurs der EZB.</summary>
@@ -123,6 +125,8 @@ public sealed record MarketAsset(
 {
     /// <summary>Teil des Markts, etwa „Europa“ oder „Energie“; <c>null</c> bei Coins.</summary>
     public string? Group { get; init; }
+    /// <summary>Überschneidet sich mit anderen Werten oder kam später dazu; zählt nicht in gemeinsamen Zahlen wie „8 von 24“.</summary>
+    public bool Extra { get; init; }
     /// <summary>Die Quelle nennt nur Monatsdurchschnitte; <see cref="Day"/> ist dann der Monatserste.</summary>
     public bool Monthly { get; init; }
     /// <summary>In dieser Währung sind Veränderung und Preis gerechnet.</summary>

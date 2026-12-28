@@ -1,10 +1,7 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute } from '@angular/router';
 import { LiveAssets, MarketApi } from '../../../core/api/market-api';
-import { BoardAsset } from '../../../core/api/indicator-api';
 import { LIVE_MS, LivePrices, LivePricesApi } from '../../../core/live/live-prices';
 import { LiveBadge } from '../../../core/live/live-badge/live-badge';
 import { poll } from '../../../core/live/poll';
@@ -12,6 +9,7 @@ import type { ClassId } from '../../../core/navigation/areas';
 import { VIEW_PARAM } from '../../../core/navigation/current-view';
 import { chosenValue } from '../../../core/navigation/chosen-value';
 import { NextPage } from '../../../core/navigation/next-page/next-page';
+import { ValuePick } from '../../../core/navigation/value-pick/value-pick';
 import { formatEur, formatMonth } from '../../../core/charts/scales';
 import { BitcoinPage } from '../../bitcoin/bitcoin-page/bitcoin-page';
 import { ASSETS_MS } from '../../market/asset-page/asset-page';
@@ -33,7 +31,7 @@ const BITCOIN_VIEWS = ['zyklus', 'stimmung', 'muster', 'hebel'];
 /** Indikatoren einer Anlageklasse für den gewählten Wert. Bitcoin hat zusätzlich eigene Ansichten. */
 @Component({
   selector: 'ks-indicator-page',
-  imports: [BitcoinPage, LiveBadge, MatFormFieldModule, MatSelectModule, NextPage, ValueIndicators],
+  imports: [BitcoinPage, LiveBadge, NextPage, ValueIndicators, ValuePick],
   templateUrl: './indicator-page.html',
   styleUrl: './indicator-page.scss',
 })
@@ -55,11 +53,6 @@ export class IndicatorPage {
   protected readonly bitcoin = computed(() => this.kind === 'crypto' && this.id() === 'btc');
   protected readonly asset = computed(() => this.board()?.assets.find((a) => a.id === this.id()) ?? null);
   protected readonly name = computed(() => this.asset()?.name ?? '');
-  protected readonly groups = computed(() => {
-    const groups = new Map<string, BoardAsset[]>();
-    for (const a of this.board()?.assets ?? []) groups.set(a.group, [...(groups.get(a.group) ?? []), a]);
-    return [...groups].map(([name, assets]) => ({ name, assets }));
-  });
 
   private readonly coins = signal<LivePrices>({ atUtc: null, eurPrices: {} });
   private readonly quotes = signal<LiveAssets>({ atUtc: null, assets: [] });

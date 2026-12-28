@@ -93,9 +93,9 @@ public class AssetStoryTests
     [Fact]
     public void Jeder_Aktienmarkt_hat_ein_Land_oder_bewusst_keins()
     {
-        AssetCatalog.Stocks.Where(a => Countries.Of(a.Id).Currency is null).Select(a => a.Id).Should().BeEquivalentTo("europe", "emerging");
-        AssetCatalog.Stocks.Where(a => Countries.Of(a.Id).Code is null).Select(a => a.Id).Should().BeEquivalentTo("emerging", "taiwan", "hongkong");
-        Countries.EcbCurrencies.Should().OnlyHaveUniqueItems().And.NotContain(["USD", "EUR", "TWD"]);
+        AssetCatalog.Stocks.Where(a => Countries.Of(a.Id).Currency is null).Select(a => a.Id).Should().BeEquivalentTo("europe", "stoxx600", "emerging", "acwi");
+        AssetCatalog.Stocks.Where(a => Countries.Of(a.Id).Code is null).Select(a => a.Id).Should().BeEquivalentTo("emerging", "taiwan", "hongkong", "singapore", "saudi", "acwi");
+        Countries.EcbCurrencies.Should().OnlyHaveUniqueItems().And.NotContain(["USD", "EUR", "TWD", "SAR"]);
         AssetCatalog.Commodities.Where(a => StoryIds.Stocks(a.Id) is not null).Select(a => a.Id).Should().BeEquivalentTo("oil", "gas", "wheat", "corn", "soy", "coffee", "sugar");
     }
 }

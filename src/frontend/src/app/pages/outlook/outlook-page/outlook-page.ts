@@ -1,13 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, catchError, distinctUntilChanged, filter, map, of, startWith, switchMap, tap } from 'rxjs';
 import { LiveAssets, MarketApi } from '../../../core/api/market-api';
-import { AssetOutlookView, OutlookApi, OutlookAsset, OutlookBoard } from '../../../core/api/outlook-api';
+import { AssetOutlookView, OutlookApi, OutlookBoard } from '../../../core/api/outlook-api';
 import { LiveBadge } from '../../../core/live/live-badge/live-badge';
 import { poll } from '../../../core/live/poll';
 import { LastSeen, remembered } from '../../../core/live/remembered';
@@ -15,6 +13,7 @@ import type { ClassId } from '../../../core/navigation/areas';
 import { chosenValue } from '../../../core/navigation/chosen-value';
 import { PageView, currentView } from '../../../core/navigation/current-view';
 import { NextPage } from '../../../core/navigation/next-page/next-page';
+import { ValuePick } from '../../../core/navigation/value-pick/value-pick';
 import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
 import { ASSETS_MS } from '../../market/asset-page/asset-page';
 import { BuyZones } from '../../market/buy-zones/buy-zones';
@@ -41,7 +40,7 @@ const REFRESH_MS = 60_000;
 /** Kursprognose eines Aktienmarkts oder Rohstoffs: Spannen, Kaufzonen und wie gut dieselbe Rechnung früher traf. */
 @Component({
   selector: 'ks-outlook-page',
-  imports: [BuyZones, GlanceTiles, LiveBadge, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, NextPage, OutlookChart, OutlookCompare, OutlookFactors, OutlookMoves, OutlookRecord, PriceRanges, RouterLink, ViewTabs],
+  imports: [BuyZones, GlanceTiles, LiveBadge, MatButtonModule, MatIconModule, NextPage, OutlookChart, OutlookCompare, OutlookFactors, OutlookMoves, OutlookRecord, PriceRanges, RouterLink, ValuePick, ViewTabs],
   templateUrl: './outlook-page.html',
   styleUrl: './outlook-page.scss',
 })
@@ -61,11 +60,6 @@ export class OutlookPage {
     return !board || board.assets.some((a) => a.id === wanted) ? wanted : this.def.first;
   });
   protected readonly asset = computed(() => this.board()?.assets.find((a) => a.id === this.id()) ?? null);
-  protected readonly groups = computed(() => {
-    const groups = new Map<string, OutlookAsset[]>();
-    for (const a of this.board()?.assets ?? []) groups.set(a.group, [...(groups.get(a.group) ?? []), a]);
-    return [...groups].map(([name, assets]) => ({ name, assets }));
-  });
 
   /** Der Tag gehört zum Schlüssel, damit ein neuer Kurs die Prognose neu lädt. Vor der Übersicht steht nicht fest, ob es den Wert gibt. */
   private readonly loaded = toSignal(toObservable(computed(() => (this.board() ? `${this.id()}/${this.asset()?.day ?? ''}/${this.tries()}` : ''))).pipe(filter(Boolean), distinctUntilChanged(), switchMap((key) => this.fetch(key.split('/')[0]))), { initialValue: { view: null, failed: false } });

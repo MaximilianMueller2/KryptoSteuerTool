@@ -26,6 +26,18 @@ public class AssetOutlookTests
     private static OutlookMarket[] Many(double growth = 0.06, int years = 25) => [.. Enumerable.Range(1, 12).Select(i => Market($"m{i}", i, growth, 0.12 + 0.02 * i, years))];
 
     [Fact]
+    public void Zusaetzliche_Werte_bekommen_eine_Prognose_ohne_die_der_anderen_zu_aendern()
+    {
+        var plain = AssetOutlook.Calculate(Many(), OutlookRules.Stocks);
+        var with = AssetOutlook.Calculate([.. Many(), Market("dax", 99, 0.2, 0.5) with { Extra = true }], OutlookRules.Stocks);
+
+        foreach (var (id, forecast) in plain) with[id].Should().BeEquivalentTo(forecast, o => o.Excluding(f => f.Reach));
+        with["dax"].Horizons.Single(h => h.Months == 12).Record!.Inside.Should().BeInRange(0.4, 1);
+        with["dax"].Growth.Should().Be(plain["m1"].Growth);
+        with["dax"].Dips.Should().NotBeEmpty();
+    }
+
+    [Fact]
     public void Trifft_bei_Zufallsverlaeufen_rund_achtzig_Prozent()
     {
         var all = AssetOutlook.Calculate(Many(), OutlookRules.Stocks);

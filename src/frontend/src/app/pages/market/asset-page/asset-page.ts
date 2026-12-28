@@ -1,12 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute } from '@angular/router';
 import { LiveAsset, LiveAssets, MarketApi, MarketAsset, WorldId } from '../../../core/api/market-api';
 import { poll } from '../../../core/live/poll';
 import { chosenValue } from '../../../core/navigation/chosen-value';
 import { PageView, currentView } from '../../../core/navigation/current-view';
 import { NextPage } from '../../../core/navigation/next-page/next-page';
+import { ValuePick } from '../../../core/navigation/value-pick/value-pick';
 import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
 import { NextDates } from '../next-dates/next-dates';
 import { RiskTeaser } from '../../risk/risk-teaser/risk-teaser';
@@ -45,7 +44,7 @@ const VIEWS: Record<'stocks' | 'commodities', PageView[]> = {
 /** Marktlage der Aktienmärkte oder Rohstoffe: Lage mit Treibern und Landkarte, ein Wert im Einzelnen und alle im Vergleich. */
 @Component({
   selector: 'ks-asset-page',
-  imports: [AssetDetail, AssetList, AssetMap, AssetStoryView, MarketStatus, MarketTable, MatFormFieldModule, MatSelectModule, NextDates, NextPage, RiskTeaser, ViewTabs, WorldDrivers, WorldGlance],
+  imports: [AssetDetail, AssetList, AssetMap, AssetStoryView, MarketStatus, MarketTable, NextDates, NextPage, RiskTeaser, ValuePick, ViewTabs, WorldDrivers, WorldGlance],
   templateUrl: './asset-page.html',
   styleUrl: './asset-page.scss',
 })
@@ -70,11 +69,9 @@ export class AssetPage {
     const [w, id] = [this.world(), this.value.id()];
     return w ? (w.assets.find((a) => a.id === id) ?? w.index ?? w.assets[0] ?? null) : null;
   });
-  protected readonly groups = computed(() => {
+  protected readonly choices = computed<MarketAsset[]>(() => {
     const w = this.world();
-    const groups = new Map<string, MarketAsset[]>();
-    for (const a of w?.assets ?? []) groups.set(a.group ?? '', [...(groups.get(a.group ?? '') ?? []), a]);
-    return { whole: w?.index ?? null, parts: [...groups].map(([name, assets]) => ({ name, assets })) };
+    return w ? [...(w.index ? [w.index] : []), ...w.assets] : [];
   });
   protected readonly ids = computed(() => this.world()?.assets.map((a) => a.id) ?? []);
   protected readonly inEuro = computed(() => this.selected()?.currency === 'EUR');
