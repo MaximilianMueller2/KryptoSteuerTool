@@ -227,6 +227,27 @@ public class BitgetSyncServiceTests
         _importStore.Transactions.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task Eine_unlesbare_Buchung_wartet_auf_die_Pruefung_statt_zu_verschwinden()
+    {
+        string Fills(string size) => "[{\"tradeId\":\"t9\",\"symbol\":\"BTCUSDT\",\"side\":\"buy\",\"size\":\"" + size + "\",\"amount\":\"600\",\"cTime\":\"1767225600000\"}]";
+        _client.Route("/api/v2/spot/trade/fills", Fills("kaputt"));
+
+        var first = await FirstSync();
+        var again = await _service.SyncAsync(_importStore.AccountId, CancellationToken.None);
+
+        var open = _importStore.Transactions.Should().ContainSingle(t => t.Status == TransactionStatus.NeedsReview, "auch der zweite Abruf legt sie nur einmal ab").Which;
+        open.TimestampUtc.Should().Be(DateTimeOffset.FromUnixTimeMilliseconds(1767225600000));
+        open.Note.Should().StartWith("Nicht lesbare Buchung der Börse");
+        _importStore.RawRecords.Should().ContainSingle(r => r.Id == open.RawRecordIds.Single() && r.Payload.Contains("kaputt"));
+        (first.Import.NeedsReview, again.Import.New).Should().Be((1, 0));
+
+        // Wird dieselbe Buchung später lesbar, kommt sie regulär dazu.
+        _client.Route("/api/v2/spot/trade/fills", Fills("0.01"));
+        await _service.SyncAsync(_importStore.AccountId, CancellationToken.None);
+        _importStore.Transactions.Should().ContainSingle(t => t.Type == TransactionType.Buy);
+    }
+
     // ---- Saldo-Abgleich ----------------------------------------------------------------------------------
 
     [Fact]

@@ -124,6 +124,7 @@ docker compose up --build                      # alles, Oberfläche auf http://l
 | **Neue Daten setzen nie eine Auswahl zurück** | Zeitraum, Zoom, Aufgeklapptes und Eingaben überstehen jede neue Antwort; Muster und Test in `docs/02-architektur.md` |
 | **Sparsam rechnen, gleiches Ergebnis** | Nach Eingriffen ins Tempo alle Antworten mit dem alten Stand vergleichen; Regeln in `docs/07-betrieb.md` |
 | **Verständlicher Code** | Namen sagen, was gemeint ist. Kommentare erklären das Warum, nicht das Was. Kommentare, Doku und Texte sind deutsch |
+| **Unlesbares einer Börse geht nie verloren** | Eine Zeile, die der Importer nicht versteht, wird als Buchung zur Prüfung gespeichert (`KeepUnreadableAsync`); den Abruf gibt es für diese Tage bald nicht mehr |
 | **Tests mit erfundenen Daten** | Keine echten Beträge, Bestände, Kennungen oder Belege in Code, Tests, Doku oder Pull Requests |
 
 ## 5. Datenschutz und Sicherheit
@@ -145,10 +146,10 @@ Diese Regeln setzt `TaxEngine` um. Ausführlich mit Rechenweg und Sonderfällen:
 
 - **Private Veräußerungsgeschäfte, § 23 EStG:** Ein Verkauf ist steuerfrei, wenn zwischen Anschaffung und Veräußerung mehr als ein Jahr liegt. Fristbeginn ist der Vertragsabschluss, nicht der Eingang der Coins.
 - **Was als Veräußerung zählt:** Tausch Krypto gegen Krypto, Krypto gegen Stablecoin, Bezahlen mit Krypto und Wrapping sind jeweils Veräußerung und Neuanschaffung. Das übersehen viele: Auch ein Tausch ohne einen Euro auf dem Konto kann Steuer auslösen.
-- **Transfers zwischen eigenen Konten** sind steuerneutral; Anschaffungsdaten wandern mit. Darum müssen beide Seiten eines Transfers zusammenfinden, sonst sieht er aus wie Verkauf und Geschenk.
+- **Transfers zwischen eigenen Konten** sind steuerneutral; Anschaffungsdaten wandern mit. Darum müssen beide Seiten eines Transfers zusammenfinden, sonst sieht er aus wie Verkauf und Geschenk. Das gilt auch über Silvester (`Arrivals`).
 - **Verbrauchsfolge:** FIFO je Konto (Wallet oder Börse) als Standard. Die Methode bleibt über die Jahre dieselbe.
 - **Freigrenze § 23:** Ein Jahresgewinn unter 1.000 EUR ist steuerfrei, sonst ist **alles** steuerpflichtig, nicht nur der Teil darüber. Rechenwege, die darauf zielen, runden immer vorsichtig ab.
-- **Sonstige Einkünfte, § 22 Nr. 3** (Staking, Lending, Airdrops mit Gegenleistung): Marktwert bei Zufluss, Freigrenze unter 256 EUR. Der Zufluss ist zugleich die Anschaffung für einen späteren Verkauf.
+- **Sonstige Einkünfte, § 22 Nr. 3** (Staking, Lending, Airdrops mit Gegenleistung): Marktwert bei Zufluss, Freigrenze unter 256 EUR. Der Zufluss ist zugleich die Anschaffung für einen späteren Verkauf. Eine Gebühr darauf mindert den Bestand, nicht die Einnahme.
 - **Reform-Entwurf** (nicht beschlossen, Stand 08.09.2026): Für Tauschkryptowerte, die nach dem 31.12.2026 angeschafft werden oder zufließen, gäbe es keine Haltefrist mehr, sondern 25 % Abgeltungsteuer und Soli mit Sparer-Pauschbetrag; Altbestand bis 31.12.2026 bliebe im alten Recht. Er ist als abschaltbarer Regelsatz umgesetzt und bleibt **AUS**, bis er im Bundesgesetzblatt steht.
 - **Wertpapiere** werden gespeichert, aber steuerlich noch nicht ausgewertet (P20); Berichte weisen sie getrennt aus.
 

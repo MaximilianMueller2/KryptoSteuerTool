@@ -7,6 +7,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Steuer, behoben:** Überträge zwischen eigenen Konten über Silvester gelten nicht mehr als ungeklärte Auszahlung. Der Report nennt den Tag, an dem die Coins ankamen.
+- **Steuer, behoben:** War eine Handelsgebühr in einem Coin bezahlt, dessen Kauf in den Daten fehlt, fiel der ganze Handel aus der Berechnung. Jetzt wartet nur dieser Coin auf deine Angabe.
+- **Steuer, behoben:** Gebühren beim Bezahlen mit Krypto, auf Staking, bei Einzahlungen und Netzwerkgebühren in einem anderen Coin zählen jetzt mit.
+- **Verluste aus Vorjahren:** Rechnest du einen gespeicherten Krypto-Report neu und passt der eingetragene Betrag nicht mehr zu deinen Daten, steht das beim Ergebnis, mit einem Knopf zum Übernehmen.
+- **Bitget, behoben:** Limit-Orders, die erst Wochen nach dem Auftrag ausgeführt wurden, konnten beim automatischen Abruf fehlen.
+- **Nichts verschwindet mehr still:** Kann die App eine Buchung deiner Börse nicht lesen, steht sie jetzt unter „Krypto prüfen“, statt nur kurz als Fehler zu erscheinen.
 - **Passt auf jeden Bildschirm:** Alle Ansichten sind vom kleinen Handy über kleine Laptops bis zum 4K-Fernseher durchgesehen. Auf großen Bildschirmen wächst die ganze App mit, statt winzig in der Mitte zu stehen. Auf dem Handy ragt nichts mehr hinaus: Der Bestand je Konto steht dort in zwei Zeilen, Umschalter und Filter brechen um, Monatsnamen im Diagramm werden kurz, und Beträge liegen nicht mehr über dem Text daneben.
 - **Behoben:** Kredite aus „Vermögen“ kamen im Finanzplan nicht an. Teure Kredite stehen jetzt wieder in der Reihenfolge für dein freies Geld.
 - **Behoben:** Hast du Coins auf ein eigenes Konto übertragen, das keine eigenen Buchungen hat, konnte der Verlauf sie eine Zeit lang doppelt zählen.

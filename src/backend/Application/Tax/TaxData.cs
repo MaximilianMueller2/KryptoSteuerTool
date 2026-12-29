@@ -82,10 +82,16 @@ public sealed class TaxData
         var transactions = Transactions.Where(t => t.TimestampUtc < end && request.Includes(t.AccountId)).ToList();
         var openings = Openings.Where(o => o.HeldAtUtc < end && request.Includes(o.AccountId)).ToList();
         var book = new RecordingPriceBook(_prices);
-        var input = TaxEngineInput.Create(transactions, Assets, book, request.ToSettings()) with { Decisions = EngineDecisions, Openings = openings };
+        var settings = request.ToSettings();
+        // Was am 31.12. losging und am 1.1. ankam, ist ein Transfer und keine Auszahlung ins Ungewisse.
+        var arrivals = throughYear is null ? [] : Transactions.Where(t => t.TimestampUtc >= end && t.TimestampUtc < end + settings.TransferWindow
+            && t.Type is TransactionType.TransferIn or TransactionType.Deposit && request.Includes(t.AccountId)).ToList();
+        var input = TaxEngineInput.Create(transactions, Assets, book, settings) with { Decisions = EngineDecisions, Openings = openings, Arrivals = arrivals };
         var result = TaxCalculator.Calculate(input);
+        var arrived = result.Transfers.Select(t => t.InTransactionId).ToHashSet();
+        List<Transaction> used = [.. transactions, .. arrivals.Where(t => arrived.Contains(t.Id))];
         // Spätere Kursabfragen (z. B. im Bericht) gehören nicht in den Kursnachweis dieser Rechnung.
-        return new EngineRun(input with { Prices = _prices }, result, book.Uses.ToList(), new Lazy<byte[]>(() => TransactionText(transactions, openings)), _shared);
+        return new EngineRun(input with { Prices = _prices }, result, book.Uses.ToList(), new Lazy<byte[]>(() => TransactionText(used, openings)), _shared);
     }
 
     // ---- Text für die Prüfsumme: Buchungen, Assets, Kurse, Entscheidungen; feste Reihenfolge, damit gleiche Eingaben gleiche Prüfsummen ergeben. ----

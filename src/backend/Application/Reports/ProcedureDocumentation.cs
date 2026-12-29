@@ -51,7 +51,7 @@ public static class ProcedureDocumentation
             new("Gebühren",
             [
                 "Kaufgebühren sind Anschaffungsnebenkosten und in den Anschaffungskosten enthalten (Spalte „davon Kaufgebühren“). Verkaufsgebühren sind Veräußerungskosten und mindern den Gewinn (Spalte „Verkaufsgebühren“). Gebühren werden damit nicht mitbesteuert.",
-                "Eine Gebühr im erhaltenen Coin mindert die angeschaffte Menge; eine Gebühr im hingegebenen Coin erhöht die veräußerte Menge. Eine Gebühr in einem dritten Coin ist ein eigener Abgang dieses Coins zum Marktwert.",
+                "Eine Gebühr im erhaltenen Coin mindert die angeschaffte Menge; eine Gebühr im hingegebenen Coin erhöht die veräußerte Menge. Eine Gebühr in einem dritten Coin ist ein eigener Abgang dieses Coins zum Marktwert. Eine Gebühr auf laufende Einkünfte mindert den Bestand, nicht die Einnahme.",
                 s.NetworkFees == NetworkFeeTreatment.NeutralWithoutProceeds
                     ? "Netzwerkgebühren bei Transfers zwischen eigenen Konten werden als Abgang ohne Erlös behandelt (steuerlich neutral)."
                     : "Netzwerkgebühren bei Transfers zwischen eigenen Konten werden als Veräußerung zum Marktwert behandelt.",

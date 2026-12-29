@@ -41,6 +41,12 @@
       <div class="banner error" role="alert" data-testid="error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
     }
     @if (summary(); as s) {
+      @if (draft.lossCarryDiffers() && draft.lossCarryAuto()?.years?.length) {
+        <div class="banner warn" data-testid="loss-differs"><mat-icon>info</mat-icon>
+          <span class="grow" i18n="@@wizard.lossDiffers">Bei den Verlusten aus Vorjahren stehen {{ draft.lossCarry() | number: '1.2-2' }} €, aus deinen Daten ergeben sich jetzt {{ draft.lossCarryAuto()!.carryInEur | number: '1.2-2' }} €. Hast du einen Bescheid, gilt der Betrag aus dem Bescheid.</span>
+          <button matButton type="button" (click)="useCalculatedLoss()" data-testid="loss-use" i18n="@@wizard.lossUse">Berechneten Wert übernehmen</button>
+        </div>
+      }
       <ks-tax-summary [data]="s" (toReview)="goTo(steps.review)" />
       <div class="nav save">
         <button matButton matStepperPrevious i18n="@@wizard.prev3">Zurück</button>
