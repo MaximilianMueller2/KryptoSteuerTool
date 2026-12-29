@@ -213,6 +213,19 @@ public class TradeRepublicCsvImporterTests
     }
 
     [Fact]
+    public async Task Kartenzahlungen_liefern_dem_Geldfluss_Tag_und_Betrag()
+    {
+        await Commit("traderepublic-sample.csv");
+        var account = _store.AccountId;
+        var cards = _store.RawRecords.OrderBy(r => r.LineNumber).Select(r => TradeRepublicCsvImporter.CardPaymentOf(account, r)).OfType<KryptoSteuer.Application.Wealth.CardPayment>().ToList();
+
+        var expected = FixtureRows("traderepublic-sample.csv").Where(r => r["type"].StartsWith("CARD_TRANSACTION", StringComparison.Ordinal)).ToList();
+        expected.Should().NotBeEmpty();
+        cards.Select(c => c.Amount).Should().Equal(expected.Select(r => decimal.Parse(r["amount"], CultureInfo.InvariantCulture)));
+        cards.Should().OnlyContain(c => c.AccountId == account && c.AtUtc.Year > 2000);
+    }
+
+    [Fact]
     public async Task Kapitalmassnahmen_und_Tilgung_gehen_zur_Pruefung_mit_Rohzeile()
     {
         await Commit("traderepublic-sample.csv");

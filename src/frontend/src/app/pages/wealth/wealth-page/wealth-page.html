@@ -41,6 +41,7 @@
     @if (holdings()?.length) { <ks-holdings-table id="bestand" [holdings]="holdings()!" [prices]="prices()" /> }
     @if (securities() !== null) { <ks-depot-lens id="depot" [stamp]="securities()!" /> }
     <ks-wealth-history id="verlauf" [view]="v" [history]="history()" [state]="historyState()" (retry)="loadHistory()" />
+    @if (flow(); as f) { <ks-cash-flow id="geldfluss" [flow]="f" /> }
     @for (g of v.groups; track g.class) {
       <ks-wealth-group [group]="g" [busy]="busy()" (edited)="edit($event)" (removed)="remove($event)" (quoted)="saveQuote($event)" />
     }

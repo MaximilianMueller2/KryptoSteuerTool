@@ -19,6 +19,24 @@ describe('Sprung zu einem Abschnitt', () => {
     expect(jump).toHaveBeenCalledTimes(1);
   });
 
+  it('rückt nach, solange darüber noch etwas lädt', async () => {
+    let grown: () => void = vi.fn();
+    vi.stubGlobal('ResizeObserver', class { constructor(f: () => void) { grown = f; } observe = vi.fn(); disconnect() { grown = vi.fn(); } });
+    const jump = add('unten');
+    scrollToSection(document, 'unten');
+    grown();
+    expect(jump).toHaveBeenCalledTimes(1);
+    const target = document.getElementById('unten')!;
+    target.getBoundingClientRect = () => ({ top: 900 }) as DOMRect;
+    grown();
+    expect(jump).toHaveBeenCalledTimes(2);
+    document.dispatchEvent(new Event('pointerdown'));
+    target.getBoundingClientRect = () => ({ top: 1500 }) as DOMRect;
+    grown();
+    expect(jump).toHaveBeenCalledTimes(2);
+    vi.unstubAllGlobals();
+  });
+
   it('lässt die Seite stehen, wenn man sie inzwischen selbst bewegt', async () => {
     scrollToSection(document, 'zu-spaet');
     document.dispatchEvent(new Event('wheel'));

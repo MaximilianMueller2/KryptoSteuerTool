@@ -111,6 +111,42 @@ export function changeIn(c: Course, from: number | null, to: number): Change {
   return { value, paid, gain: c.paid ? value - paid : null };
 }
 
+/**
+ * Rendite von Tag `from` bis `to` in Prozent, gewichtet nach dem Geld, das jeweils drin steckte (interner Zinsfuß): Eine Einzahlung zählt ab ihrem Tag, eine Auszahlung bis zu ihrem Tag.
+ * `yearly` erst ab einem Jahr, sonst wäre es Hochrechnung. `null`, wenn sich keine angeben lässt, etwa weil der Wert unter 0 lag.
+ */
+export function returnIn(c: Course, from: number | null, to: number): { percent: number; yearly: number | null } | null {
+  const start = from ?? -1;
+  const days = to - start;
+  const [first, last] = [start < 0 ? 0 : (c.values[start] ?? 0), c.values[to] ?? 0];
+  if (!c.paid || days < 1 || first < 0 || last < 0) return null;
+  const flows: { eur: number; share: number }[] = first > 0 ? [{ eur: first, share: 1 }] : [];
+  let before = start < 0 ? 0 : (c.paid[start] ?? 0);
+  for (let i = start + 1; i <= to; i++) {
+    const eur = (c.paid[i] ?? before) - before;
+    before += eur;
+    if (Math.abs(eur) >= 0.005) flows.push({ eur, share: (to - i + (eur > 0 ? 1 : 0)) / days });
+  }
+  if (!flows.some((f) => f.eur > 0)) return null;
+  const rest = (x: number) => flows.reduce((s, f) => s + f.eur * x ** f.share, -last);
+  // Vom Nullgewinn nach außen suchen: Bei mehreren Lösungen ist die nächste die sinnvolle.
+  const steps = [...Array.from({ length: 60 }, (_, i) => 1.15 ** i), Infinity];
+  for (let i = 1; i < steps.length - 1; i++) {
+    for (const [a, b] of [[steps[i - 1], steps[i]], [1 / steps[i], 1 / steps[i - 1]]]) {
+      if (rest(a) * rest(b) > 0) continue;
+      let [low, high] = [a, b];
+      const rising = rest(high) >= rest(low);
+      for (let k = 0; k < 60; k++) {
+        const middle = (low + high) / 2;
+        if (rest(middle) >= 0 === rising) high = middle;
+        else low = middle;
+      }
+      return { percent: (high - 1) * 100, yearly: days >= 365 ? (high ** (365 / days) - 1) * 100 : null };
+    }
+  }
+  return null;
+}
+
 export interface Period { label: string; eur: number; percent: number | null }
 
 /** Gewinn der letzten Tage („heute“ ab 0 Uhr) ohne Ein- und Auszahlungen; Zeiträume vor dem ersten Tag entfallen. */
@@ -120,8 +156,6 @@ export function periods(c: Course): Period[] {
   return [{ label: 'heute', days: 1 }, { label: 'in 7 Tagen', days: 7 }, { label: 'in 30 Tagen', days: 30 }, { label: 'in einem Jahr', days: 365 }].flatMap(({ label, days }) => {
     const from = last - days;
     if (from < 0 || c.values[from] === null) return [];
-    const { gain, paid } = changeIn(c, from, last);
-    const basis = c.values[from]! + Math.max(0, paid);
-    return [{ label, eur: gain!, percent: basis > 0 ? (gain! / basis) * 100 : null }];
+    return [{ label, eur: changeIn(c, from, last).gain!, percent: returnIn(c, from, last)?.percent ?? null }];
   });
 }

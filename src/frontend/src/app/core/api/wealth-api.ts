@@ -68,6 +68,11 @@ export interface DepotView {
   overlaps: { first: string; second: string; percent: number }[]; funds: DepotFund[]; others: { name: string; valueEur: number | null; why: DepotGap }[];
 }
 
+/** Geldfluss eines Monats in Euro; `month` ist sein erster Tag. `taxes` ist negativ, wenn mehr erstattet als einbehalten wurde. */
+export interface CashFlowMonth { month: string; income: number; spending: number; dividends: number; interest: number; rewards: number; fees: number; taxes: number; paidIn: number; paidOut: number }
+/** `bankSince`: erster bekannter Bankumsatz; `withoutValue`: Buchungen ohne Kurs, sie zählen nicht mit. */
+export interface CashFlowView { months: CashFlowMonth[]; bankSince: string | null; hasCards: boolean; withoutValue: number; refreshing?: boolean }
+
 export interface PossessionValue { name: string; class: WealthClass; valueEur: number; valuedOn: string | null; accountId: string | null }
 
 @Injectable({ providedIn: 'root' })
@@ -81,6 +86,11 @@ export class WealthApi {
   /** Verlauf seit der ersten Buchung; der erste Aufruf holt frühere Kurse und dauert. `null`: noch nichts da. */
   history(): Observable<WealthHistoryView | null> {
     return this.http.get<WealthHistoryView | null>('/api/wealth/history');
+  }
+
+  /** Einnahmen, Ausgaben, Erträge und Kosten je Monat; `null` ohne Buchungen. */
+  cashFlow(): Observable<CashFlowView | null> {
+    return this.http.get<CashFlowView | null>('/api/wealth/cash-flow');
   }
 
   /** Blick durch die Fonds; `null` ohne Wertpapiere. */
