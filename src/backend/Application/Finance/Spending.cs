@@ -12,7 +12,14 @@ public sealed record SpendingMonth(DateOnly Month, IReadOnlyDictionary<PaymentCa
 /// <param name="KnownUntil">Bis zu diesem Tag kennt die App alle Zahlungen ihrer Quellen; danach fehlen womöglich welche.</param>
 /// <param name="BankSince">Erster Umsatz eines verbundenen Bankkontos; ohne ihn sind es nur Kartenzahlungen.</param>
 /// <param name="WithoutValue">Umsätze in fremder Währung; sie zählen nicht mit.</param>
-public sealed record SpendingView(IReadOnlyList<SpendingMonth> Months, IReadOnlyList<PaymentView> Payments, DateOnly KnownUntil, DateOnly? BankSince, int WithoutValue);
+public sealed record SpendingView(IReadOnlyList<SpendingMonth> Months, IReadOnlyList<PaymentView> Payments, DateOnly KnownUntil, DateOnly? BankSince, int WithoutValue)
+{
+    /// <summary>Was regelmäßig abgebucht wird oder eingeht, auch Beendetes.</summary>
+    public IReadOnlyList<RegularPayment> Regular { get; init; } = [];
+    public IReadOnlyList<DoublePayment> Doubles { get; init; } = [];
+    /// <summary>Kennungen (<c>regular:…</c>, <c>raised:…</c>, <c>double:…</c>), die der Nutzer ausgeblendet hat.</summary>
+    public IReadOnlyCollection<string> Dismissed { get; init; } = [];
+}
 
 /// <summary>Stellt Ausgaben je Monat und Kategorie zusammen. Reine Funktion, nur Anzeige: geht nie in Steuer, Report oder KI ein.</summary>
 public static class Spending
@@ -29,7 +36,7 @@ public static class Spending
                 byMonth[month].Where(k => Categorizer.IsSpending(k.Category)).GroupBy(k => k.Category).ToDictionary(g => g.Key, g => -g.Sum(k => k.Payment.Amount)),
                 byMonth[month].Where(k => k.Category == PaymentCategory.Income).Sum(k => k.Payment.Amount)));
         return new(months, [.. known.Select(k => new PaymentView(k.Payment.Id, k.Payment.AccountId, k.Payment.Day, k.Payment.Amount, Merchants.NameOf(k.Payment), k.Payment.Purpose, k.Category, k.Basis,
-            Merchants.KeyOf(k.Payment) is { } key ? alike[key] : 1))], knownUntil, bankSince, withoutValue);
+            Merchants.KeyOf(k.Payment) is { } key ? alike[key] : 1))], knownUntil, bankSince, withoutValue) { Regular = Recurring.Find(known, knownUntil), Doubles = Recurring.Doubles(known, today) };
     }
 
     private static DateOnly First(DateOnly day) => new(day.Year, day.Month, 1);

@@ -1,0 +1,152 @@
+using C = KryptoSteuer.Application.Finance.PaymentCategory;
+
+namespace KryptoSteuer.Application.Finance;
+
+public enum Rhythm { Weekly, Monthly, Quarterly, HalfYearly, Yearly }
+
+/// <summary>Neuer Betrag seit <paramref name="Since"/>; Beträge positiv.</summary>
+public sealed record PriceStep(decimal From, decimal To, DateOnly Since);
+
+/// <summary>Zahlung, die in festem Abstand wiederkommt.</summary>
+/// <param name="Id">Bleibt gleich, solange der Händler gleich heißt; daran hängen Entscheidungen des Nutzers.</param>
+/// <param name="Amount">Euro je Mal, negativ heißt bezahlt. Schwankt der Betrag, die Mitte der letzten zwölf.</param>
+/// <param name="Fixed">Immer derselbe Betrag, bis auf Preisänderungen.</param>
+/// <param name="Next">Voraussichtlich das nächste Mal; bei <paramref name="Ended"/> der Tag, an dem es ausblieb.</param>
+/// <param name="Ended">Kommt nicht mehr.</param>
+public sealed record RegularPayment(string Id, string Merchant, C Category, Rhythm Rhythm, decimal Amount, bool Fixed, int Count, DateOnly First, DateOnly Last, DateOnly Next, bool Ended, PriceStep? Step)
+{
+    public decimal PerYear => Amount * Recurring.TimesPerYear(Rhythm);
+}
+
+/// <summary>Zwei gleiche Zahlungen kurz nacheinander.</summary>
+public sealed record DoublePayment(string Id, string Merchant, decimal Amount, DateOnly First, DateOnly Second);
+
+/// <summary>Erkennt Wiederkehrendes allein am Abstand und am Betrag. Reine Funktion; die Grenzen sind gesetzt, nicht gelernt.</summary>
+public static class Recurring
+{
+    /// <param name="Days">Üblicher Abstand.</param>
+    /// <param name="Slack">So viele Tage darf er abweichen; Wochenenden und Feiertage verschieben Buchungen.</param>
+    /// <param name="Least">So oft muss es vorkommen.</param>
+    private sealed record Beat(Rhythm Rhythm, int Days, int Slack, int Least);
+
+    private static readonly Beat[] Beats = [new(Rhythm.Weekly, 7, 2, 6), new(Rhythm.Monthly, 30, 5, 3), new(Rhythm.Quarterly, 91, 8, 3), new(Rhythm.HalfYearly, 182, 10, 3), new(Rhythm.Yearly, 365, 12, 2)];
+
+    /// <summary>Beträge gelten als gleich, wenn sie höchstens so weit auseinanderliegen.</summary>
+    private const decimal Same = 0.01m;
+    /// <summary>Größter Sprung, der noch als Preisänderung desselben Vertrags gilt.</summary>
+    private const decimal LargestStep = 0.5m;
+    /// <summary>Schwankende Beträge (Strom, Handy) dürfen so weit von ihrer Mitte weg sein. Sonst sähe jeder monatliche Einkauf aus wie ein Vertrag.</summary>
+    private const decimal Sway = 0.35m;
+    private const int LeastVarying = 5, SlackVarying = 3;
+
+    public static int TimesPerYear(Rhythm rhythm) => rhythm switch { Rhythm.Weekly => 52, Rhythm.Monthly => 12, Rhythm.Quarterly => 4, Rhythm.HalfYearly => 2, _ => 1 };
+
+    public static DateOnly Following(DateOnly day, Rhythm rhythm, int times = 1) => rhythm switch
+    {
+        Rhythm.Weekly => day.AddDays(7 * times), Rhythm.Monthly => day.AddMonths(times), Rhythm.Quarterly => day.AddMonths(3 * times), Rhythm.HalfYearly => day.AddMonths(6 * times), _ => day.AddYears(times),
+    };
+
+    /// <summary>Wiederkehrende Ausgaben und Einnahmen, größte im Jahr zuerst.</summary>
+    /// <param name="knownUntil">Bis dahin fehlt keine Zahlung. Später Fälliges gilt nicht als ausgeblieben.</param>
+    public static IReadOnlyList<RegularPayment> Find(IReadOnlyList<(Payment Payment, C Category, CategoryBasis Basis)> payments, DateOnly knownUntil)
+    {
+        var result = new List<RegularPayment>();
+        foreach (var group in payments.Where(p => !p.Payment.Own && p.Category != C.Cash && Merchants.KeyOf(p.Payment) is not null).GroupBy(p => (Key: Merchants.KeyOf(p.Payment)!, In: p.Payment.Amount > 0)))
+        {
+            // Eine Erstattung ist keine Einnahme, auch wenn sie sich wiederholt.
+            var list = group.Where(p => !group.Key.In || p.Category is C.Income or C.Moved).OrderBy(p => p.Payment.Day).ToList();
+            var id = group.Key.Key + (group.Key.In ? "|+" : "");
+            if (Describe(id, list, knownUntil) is { } whole) result.Add(whole);
+            else
+                // Mehrere Verträge beim selben Anbieter unterscheiden sich im Betrag.
+                result.AddRange(Contracts(list).Select(c => Describe($"{id}|{Math.Round(Math.Abs(c[0].Payment.Amount))}", c, knownUntil)).OfType<RegularPayment>().Where(r => r.Fixed).DistinctBy(r => r.Id));
+        }
+        return [.. result.OrderByDescending(r => Math.Abs(r.PerYear)).ThenBy(r => r.Id, StringComparer.Ordinal)];
+    }
+
+    /// <summary>Trennt nach gleichen Beträgen und hängt einen neuen Betrag an, der genau dort weitergeht, wo der alte aufhört.</summary>
+    private static List<List<(Payment Payment, C Category, CategoryBasis Basis)>> Contracts(List<(Payment Payment, C Category, CategoryBasis Basis)> list)
+    {
+        var clusters = new List<List<(Payment Payment, C Category, CategoryBasis Basis)>>();
+        foreach (var p in list.OrderBy(p => Math.Abs(p.Payment.Amount)))
+            if (clusters.LastOrDefault() is { } last && IsSame(last[^1].Payment.Amount, p.Payment.Amount)) last.Add(p);
+            else clusters.Add([p]);
+        clusters = [.. clusters.Select(c => c.OrderBy(p => p.Payment.Day).ToList()).OrderBy(c => c[0].Payment.Day)];
+        for (var i = 0; i < clusters.Count; i++)
+            while (BeatOf(Days(clusters[i])) is { } beat && clusters.Skip(i + 1).FirstOrDefault(n => Fits(n[0].Payment.Day.DayNumber - clusters[i][^1].Payment.Day.DayNumber, beat, beat.Slack)
+                && Math.Abs(n[0].Payment.Amount / clusters[i][^1].Payment.Amount - 1) <= LargestStep) is { } next)
+            {
+                clusters[i].AddRange(next);
+                clusters.Remove(next);
+            }
+        return clusters;
+    }
+
+    private static RegularPayment? Describe(string id, List<(Payment Payment, C Category, CategoryBasis Basis)> list, DateOnly knownUntil)
+    {
+        var days = Days(list);
+        if (BeatOf(days) is not { } beat) return null;
+        var amounts = list.Select(p => Math.Abs(p.Payment.Amount)).ToList();
+        var (isFixed, step) = Steps(list, amounts);
+        var typical = isFixed ? amounts[^1] : Median(amounts.TakeLast(12));
+        if (!isFixed && (list.Count < LeastVarying || amounts.TakeLast(12).Any(a => Math.Abs(a / typical - 1) > Sway) || !AllFit(days, beat, Math.Min(beat.Slack, SlackVarying)))) return null;
+        // Zweimal ein ähnlicher Betrag im Abstand eines Jahres wäre Zufall, zweimal derselbe selten.
+        if (beat.Rhythm == Rhythm.Yearly && list.Count < 3 && !IsSame(amounts[0], amounts[^1])) return null;
+        var (first, last) = (list[0].Payment, list[^1].Payment);
+        var next = Following(last.Day, beat.Rhythm);
+        return new(id, Merchants.NameOf(last)!, list[^1].Category, beat.Rhythm, Math.Sign(last.Amount) * typical, isFixed, list.Count, first.Day, last.Day, next, next.AddDays(2 * beat.Slack) < knownUntil, step);
+    }
+
+    /// <summary>Fest ist ein Betrag, der nur selten und dann dauerhaft springt.</summary>
+    private static (bool Fixed, PriceStep? Last) Steps(List<(Payment Payment, C Category, CategoryBasis Basis)> list, List<decimal> amounts)
+    {
+        var runs = new List<(decimal Amount, int Count, DateOnly Since)>();
+        for (var i = 0; i < amounts.Count; i++)
+            if (runs.Count > 0 && IsSame(runs[^1].Amount, amounts[i])) runs[^1] = runs[^1] with { Count = runs[^1].Count + 1 };
+            else runs.Add((amounts[i], 1, list[i].Payment.Day));
+        if (runs.Count == 1) return (true, null);
+        // Der neueste Betrag darf erst einmal da sein, jeder frühere muss sich gehalten haben.
+        var steady = runs.SkipLast(1).All(r => r.Count >= 2) && runs.Count - 1 <= Math.Max(1, amounts.Count / 6) && runs.Zip(runs.Skip(1)).All(r => Math.Abs(r.Second.Amount / r.First.Amount - 1) <= LargestStep);
+        return steady ? (true, new(runs[^2].Amount, runs[^1].Amount, runs[^1].Since)) : (false, null);
+    }
+
+    private static List<int> Days(List<(Payment Payment, C Category, CategoryBasis Basis)> list) => [.. list.Select(p => p.Payment.Day.DayNumber)];
+
+    private static Beat? BeatOf(List<int> days) => Beats.FirstOrDefault(b => days.Count >= b.Least && AllFit(days, b, b.Slack));
+
+    /// <summary>Höchstens jeder sechste Abstand darf eine Lücke sein (einmal ausgesetzt).</summary>
+    private static bool AllFit(List<int> days, Beat beat, int slack)
+    {
+        var gaps = days.Zip(days.Skip(1), (a, b) => b - a).ToList();
+        var skipped = gaps.Count(g => !Fits(g, beat, slack));
+        return skipped <= gaps.Count / 6 && gaps.All(g => Fits(g, beat, slack) || Math.Abs(g - 2 * beat.Days) <= slack + 2);
+    }
+
+    private static bool Fits(int gap, Beat beat, int slack) => Math.Abs(gap - beat.Days) <= slack;
+
+    private static bool IsSame(decimal a, decimal b) => Math.Abs(Math.Abs(a) - Math.Abs(b)) <= Math.Max(0.02m, Same * Math.Abs(a));
+
+    private static decimal Median(IEnumerable<decimal> values)
+    {
+        var sorted = values.Order().ToList();
+        return sorted.Count % 2 == 1 ? sorted[sorted.Count / 2] : (sorted[sorted.Count / 2 - 1] + sorted[sorted.Count / 2]) / 2;
+    }
+
+    private const decimal LeastDouble = 20m;
+    private const int DoubleDays = 2, DoubleSince = 120;
+
+    /// <summary>
+    /// Mögliche Doppelzahlungen der letzten vier Monate: derselbe Betrag beim selben Händler binnen zwei Tagen. Kommt das dort öfter vor, ist es Gewohnheit; kam das Geld zurück, ist es erledigt.
+    /// </summary>
+    public static IReadOnlyList<DoublePayment> Doubles(IReadOnlyList<(Payment Payment, C Category, CategoryBasis Basis)> payments, DateOnly today)
+    {
+        var refunds = payments.Where(p => p.Payment.Amount > 0).ToList();
+        return [.. payments.Where(p => p.Payment.Amount <= -LeastDouble && !p.Payment.Own && Categorizer.IsSpending(p.Category) && p.Category != C.Cash && Merchants.KeyOf(p.Payment) is not null)
+            .GroupBy(p => (Key: Merchants.KeyOf(p.Payment)!, p.Payment.Amount, p.Payment.AccountId))
+            .Select(g => g.OrderBy(p => p.Payment.Day).ThenBy(p => p.Payment.Id, StringComparer.Ordinal).ToList())
+            .Select(g => g.Zip(g.Skip(1)).Where(x => x.Second.Payment.Day.DayNumber - x.First.Payment.Day.DayNumber <= DoubleDays).ToList())
+            .Where(pairs => pairs.Count == 1).Select(pairs => (First: pairs[0].First.Payment, Second: pairs[0].Second.Payment))
+            .Where(x => x.Second.Day >= today.AddDays(-DoubleSince) && !refunds.Any(r => r.Payment.AccountId == x.First.AccountId && r.Payment.Amount == -x.First.Amount && r.Payment.Day >= x.First.Day && (r.Payment.Merchant is null || Merchants.KeyOf(r.Payment) == Merchants.KeyOf(x.First))))
+            .Select(x => new DoublePayment($"{x.First.Id}+{x.Second.Id}", Merchants.NameOf(x.First)!, x.First.Amount, x.First.Day, x.Second.Day)).OrderByDescending(d => d.Second)];
+    }
+}

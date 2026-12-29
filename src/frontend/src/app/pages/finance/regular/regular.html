@@ -1,0 +1,52 @@
+@let v = view();
+<section class="panel" data-testid="regular">
+  @if (v.costs.length) {
+    <dl data-testid="regular-figures">
+      <div><dt i18n="@@regular.month">Feste Ausgaben im Monat</dt><dd>{{ eur(v.perMonth) }}</dd></div>
+      <div class="small-figure"><dt i18n="@@regular.year">Im Jahr</dt><dd>{{ eur(v.perYear) }}</dd></div>
+      @if (v.soon; as s) { <div class="small-figure" data-testid="regular-soon"><dt>Bis {{ s.until | date: 'dd.MM.' }}</dt><dd>{{ eur(s.sum) }} <span class="muted small">{{ s.count === 1 ? '1 Abbuchung' : s.count + ' Abbuchungen' }}</span></dd></div> }
+    </dl>
+  }
+  @for (r of v.raised; track r.payment.id) {
+    <p class="hint" data-testid="raised"><mat-icon aria-hidden="true">trending_up</mat-icon><span><strong>{{ r.payment.merchant }}</strong> kostet seit dem {{ r.payment.step!.since | date: 'dd.MM.' }} {{ eur(r.payment.step!.to) }} statt {{ eur(r.payment.step!.from) }}, das sind {{ eur(r.more) }} mehr im Jahr.</span>
+      <button matButton type="button" [disabled]="busy()" (click)="dismissed.emit({ id: raisedKey(r.payment), dismissed: true })" data-testid="raised-ok" i18n="@@regular.seen">Gesehen</button></p>
+  }
+  @for (d of v.doubles; track d.id) {
+    <p class="hint" data-testid="double"><mat-icon aria-hidden="true">content_copy</mat-icon><span>Vielleicht doppelt bezahlt: <strong>{{ d.merchant }}</strong>, zweimal {{ eur(d.amount) }} {{ d.first === d.second ? 'am ' + (d.first | date: 'dd.MM.yyyy') : 'am ' + (d.first | date: 'dd.MM.') + ' und am ' + (d.second | date: 'dd.MM.yyyy') }}</span>
+      <button matButton type="button" [disabled]="busy()" (click)="dismissed.emit({ id: doubleKey(d), dismissed: true })" data-testid="double-ok" i18n="@@regular.fine">Passt so</button></p>
+  }
+  <ng-container [ngTemplateOutlet]="list" [ngTemplateOutletContext]="{ $implicit: v.costs, gone: false }" />
+
+  @for (g of [{ id: 'income', name: 'Regelmäßige Einnahmen', items: v.income }, { id: 'saved', name: 'Regelmäßig angelegt oder umgebucht', items: v.saved }, { id: 'ended', name: 'Kommt nicht mehr', items: v.ended }, { id: 'hidden', name: 'Ausgeblendet', items: v.hidden }]; track g.id) {
+    @if (g.items.length) {
+      <details class="more" [attr.data-testid]="'regular-' + g.id"><summary>{{ g.name }} ({{ g.items.length }})</summary>
+        <ng-container [ngTemplateOutlet]="list" [ngTemplateOutletContext]="{ $implicit: g.items, gone: g.id === 'hidden' }" />
+      </details>
+    }
+  }
+  <details class="more"><summary i18n="@@regular.how">So erkannt</summary>
+    <div class="muted small">
+      <p i18n="@@regular.how1">Kommt dieselbe Zahlung mindestens dreimal in festem Abstand, gilt sie als regelmäßig; bei jährlichen genügt zweimal derselbe Betrag. Schwankt der Betrag wie beim Strom, steht hier die Mitte der letzten zwölf.</p>
+      <p i18n="@@regular.how2">Termine sind aus dem bisherigen Abstand gerechnet. Bleibt eine Zahlung aus, gilt sie als beendet. Ob du den Vertrag gekündigt hast, weiß die App nicht.</p>
+    </div>
+  </details>
+</section>
+
+<ng-template #list let-items let-gone="gone">
+  @for (r of items; track r.id) {
+    <details class="item" [open]="open() === r.id" (toggle)="follow(r.id, $event)" [attr.data-testid]="'regular-item-' + r.id">
+      <summary>
+        <mat-icon aria-hidden="true">{{ icon(r) }}</mat-icon>
+        <span class="name">{{ r.merchant }}</span>
+        <strong>{{ r.fixed ? '' : 'etwa ' }}{{ eur(r.amount) }}</strong>
+        <mat-icon class="arrow" aria-hidden="true">expand_more</mat-icon>
+        <span class="muted small when">{{ rhythm(r) }}, {{ r.ended ? 'zuletzt am ' + (r.last | date: 'dd.MM.yyyy') : 'nächstes Mal um den ' + (r.next | date: 'dd.MM.') }}</span>
+        @if (r.rhythm !== 'Yearly') { <span class="muted small year">{{ eur(r.perYear) }} im Jahr</span> }
+      </summary>
+      <div class="inside">
+        <p class="small">{{ r.count }}-mal seit dem {{ r.first | date: 'dd.MM.yyyy' }}.@if (r.step; as s) { Bis {{ s.since | date: 'dd.MM.yyyy' }} waren es {{ eur(s.from) }}.}</p>
+        <button matButton type="button" [disabled]="busy()" (click)="dismissed.emit({ id: regularKey(r), dismissed: !gone })" data-testid="hide">{{ gone ? 'Wieder zeigen' : 'Das ist nichts Regelmäßiges' }}</button>
+      </div>
+    </details>
+  }
+</ng-template>

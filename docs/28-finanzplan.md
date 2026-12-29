@@ -38,14 +38,37 @@ Besonderheiten:
 
 **Üblich** ist die Mitte (Median) der bis zu zwölf vollen Monate davor, mindestens drei. Der erste und der laufende Monat gelten nie als voll. Monate mit und ohne Bank werden nie miteinander verglichen. Abweichungen unter 20 % oder 15 € heißen „wie üblich“. Diese Grenzen sind gesetzt, nicht gemessen.
 
-## 3. Speicherung und Schnittstelle
+## 3. Was läuft regelmäßig?
 
-- Tabelle `FinanceDocuments`: je Art ein verschlüsseltes Dokument (`IFinanceStore`). Bisher `category-rules`. Zahlungen werden dort nie abgelegt.
+`Recurring.Find` erkennt Abos, Verträge, feste Kosten und regelmäßige Einnahmen allein an Abstand und Betrag, je Händler:
+
+| Rhythmus | Abstand | Spielraum | mindestens |
+|---|---|---|---|
+| wöchentlich | 7 Tage | 2 Tage | 6-mal |
+| monatlich | 30 Tage | 5 Tage | 3-mal |
+| alle drei Monate | 91 Tage | 8 Tage | 3-mal |
+| halbjährlich | 182 Tage | 10 Tage | 3-mal |
+| jährlich | 365 Tage | 12 Tage | 2-mal derselbe Betrag |
+
+- **Fester Betrag:** gleich bis auf 1 %. Springt er einmal um höchstens die Hälfte und bleibt dann, ist es eine Preisänderung desselben Vertrags.
+- **Schwankender Betrag** (Strom, Handy): mindestens fünfmal, höchstens 35 % von der Mitte entfernt und nur drei Tage Spielraum. Sonst sähe jeder monatliche Einkauf aus wie ein Vertrag.
+- **Mehrere Verträge** beim selben Anbieter trennt der Betrag.
+- **Beendet** ist, was länger als der doppelte Spielraum ausblieb, aber nur, soweit die Daten reichen.
+- **Preiserhöhung:** Hinweis für 120 Tage, bis man ihn wegklickt. **Vielleicht doppelt bezahlt:** derselbe Betrag ab 20 € beim selben Händler binnen zwei Tagen, in den letzten 120 Tagen. Kommt das dort öfter vor oder kam das Geld zurück, schweigt die App.
+- Alles lässt sich dauerhaft ausblenden und wieder zeigen. Hinweise bleiben auch am zugeklappten Teil sichtbar.
+
+Alle Grenzen sind gesetzt, nicht gemessen.
+
+## 4. Speicherung und Schnittstelle
+
+- Tabelle `FinanceDocuments`: je Art ein verschlüsseltes Dokument (`IFinanceStore`). Bisher `category-rules` und `decisions` (Ausgeblendetes). Zahlungen werden dort nie abgelegt.
 - `GET /api/finance/spending`: Monate, Zahlungen mit Kategorie und Grundlage, bekannt bis; 204 ohne Zahlungen.
 - `PUT /api/finance/categories`: `paymentId`, `category`, `all`. Ohne Kategorie gilt wieder, was die App erkennt.
+- `PUT /api/finance/dismissed`: `id` (`regular:`, `raised:`, `double:`) und `dismissed`.
 
-## 4. Geprüft und offen
+## 5. Geprüft und offen
 
 - Mit echten Kartenzahlungen geprüft: Jede mit Händlernamen bekam über den Branchencode eine Kategorie; offen blieben nur Gutschriften ohne Namen.
+- Regelmäßiges: In den echten Kartenzahlungen fand die App das eine laufende Abo und nichts Falsches. Lastschriften, Gehalt und schwankende Beträge nur mit erfundenen Daten.
 - Bankumsätze nur mit erfundenen Daten geprüft. Wie gut die Namen dort treffen, zeigt erst ein echtes Konto.
 - Der Branchencode beschreibt den Händler, nicht den Einkauf.

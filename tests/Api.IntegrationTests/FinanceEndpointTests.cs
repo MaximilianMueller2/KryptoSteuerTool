@@ -60,7 +60,17 @@ public sealed class FinanceEndpointTests : IAsyncLifetime
         (await Put(new { category = "Leisure" })).Should().Be(HttpStatusCode.BadRequest);
         (await Put(new { paymentId = flowers[0], category = "Unsinn" })).Should().Be(HttpStatusCode.BadRequest);
 
+        // Ausblenden und wieder zeigen; Unbekanntes lehnt der Server ab.
+        async Task<HttpStatusCode> Dismiss(string id, bool dismissed) => (await client.PutAsJsonAsync("/api/finance/dismissed", new { id, dismissed })).StatusCode;
+        async Task<IEnumerable<string?>> Hidden() => (await View()).GetProperty("dismissed").EnumerateArray().Select(d => d.GetString()).ToList();
+        (await Dismiss("regular:BLUMEN", true)).Should().Be(HttpStatusCode.NoContent);
+        (await Hidden()).Should().Equal("regular:BLUMEN");
+        (await Dismiss("regular:BLUMEN", false)).Should().Be(HttpStatusCode.NoContent);
+        (await Hidden()).Should().BeEmpty();
+        (await Dismiss("anderes:x", true)).Should().Be(HttpStatusCode.BadRequest);
+        view.GetProperty("regular").EnumerateArray().Should().BeEmpty();
+
         await using var check = app.Services.CreateAsyncScope();
-        (await check.ServiceProvider.GetRequiredService<AppDbContext>().FinanceDocuments.AsNoTracking().SingleAsync()).EncryptedData.Should().NotContainEquivalentOf("blumen");
+        (await check.ServiceProvider.GetRequiredService<AppDbContext>().FinanceDocuments.AsNoTracking().SingleAsync(d => d.Kind == "category-rules")).EncryptedData.Should().NotContainEquivalentOf("blumen");
     }
 }
