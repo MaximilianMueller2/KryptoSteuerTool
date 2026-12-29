@@ -82,6 +82,8 @@ Alle anderen Börsen, Broker und Wallets legst du mit **„Konto anlegen“** an
    Menüs ändern sich; der Link führt zur Hilfeseite des Anbieters. Für Anbieter, deren Datei die App noch nicht kennt, lädst du dort eine Vorlage samt Beispielen herunter.
 
 Solange ein Konto leer ist, steht die Anleitung offen am Konto, bei Bitget, Bitvavo und Bybit samt den Feldern für den API-Key. Bei Wallets trägst du nur die **öffentliche** Adresse ein, niemals die Seed-Phrase.
+Liegen in der Wallet Bitcoin, Ethereum oder Solana, holt **„Verbinden“** am Konto den Bestand direkt aus der Blockchain und hält ihn alle 30 Minuten aktuell. Bei Bitcoin nimmst du am besten den öffentlichen Kontoschlüssel (xpub, ypub oder zpub) aus den
+Kontoeinstellungen deiner Wallet, weil viele Wallets für jede Zahlung eine neue Adresse nehmen. Für die Steuer ordnest du Überweisungen an die Wallet weiter unter „Krypto prüfen“ zu.
 Fehlt etwas fürs Finanzamt, steht am Konto genau ein Knopf dafür, z. B. „UID ergänzen“ oder bei einem Broker „Depotnummer ergänzen“ (eine Kunden-ID ist dort nicht nötig). Der Stift ändert Name, Art, Land,
 Kennung und Unterkonto; der Anbieter bleibt fest, weil Importe und der automatische Abruf an ihm hängen.
 

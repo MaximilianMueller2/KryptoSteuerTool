@@ -32,6 +32,9 @@ public sealed partial class CoinGeckoPrices(IHttpClientFactory httpClients, Time
         ["Polygon"] = "polygon-pos", ["TRC20"] = "tron", ["AVAXC-Chain"] = "avalanche",
     };
 
+    /// <summary>Kürzel, die Kopien auf anderen Netzen mitbenutzen; gemeint ist das Original. Von Hand abgeglichen am 29.12.2026.</summary>
+    private static readonly Dictionary<string, string> Originals = new() { ["DAI"] = "dai", ["WETH"] = "weth" };
+
     /// <param name="Id">Name des Coins bei CoinGecko; <c>null</c>, wenn er dort nicht eindeutig zu finden war.</param>
     private sealed record Identity(string? Id, DateTimeOffset RetryAt);
     private sealed record Quote(decimal Eur, DateTimeOffset At);
@@ -98,6 +101,12 @@ public sealed partial class CoinGeckoPrices(IHttpClientFactory httpClients, Time
         var open = new List<string>();
         foreach (var symbol in symbols)
         {
+            if (Originals.TryGetValue(symbol, out var original))
+            {
+                _ids[symbol] = new(original, now);
+                continue;
+            }
+
             _ids[symbol] = new(null, now + RetryUnknown);
             if (await TryAsync(() => ByContractAsync(symbol, cancellationToken), cancellationToken) is { Length: > 0 } id) _ids[symbol] = new(id, now);
             else open.Add(symbol);

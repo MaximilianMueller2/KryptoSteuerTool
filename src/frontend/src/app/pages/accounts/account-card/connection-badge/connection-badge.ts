@@ -17,6 +17,8 @@ export class ConnectionBadge {
   readonly possible = input(false);
   readonly connect = output<void>();
 
+  /** Bank, Skript und Wallet liefern nur den Stand, keine Buchungen. */
+  protected readonly bookings = computed(() => !!this.connection() && isLive(this.connection()!));
   protected readonly state = computed(() => {
     const c = this.connection();
     if (!c) return this.possible() ? 'possible' : 'file';

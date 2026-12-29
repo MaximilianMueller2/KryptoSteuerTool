@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Wallets verbinden:** Liegen Bitcoin, Ethereum oder Solana in deiner eigenen Wallet, holt die App den Bestand über die öffentliche Adresse aus der Blockchain, alle 30 Minuten und ohne Anmeldung. Bei Bitcoin genügt der Kontoschlüssel (xpub, ypub, zpub) für alle Adressen; er bleibt auf deinem Rechner. Seed-Phrasen und private Schlüssel weist schon das Eingabefeld ab. Weicht die Blockchain von deinen Buchungen ab, steht das am Konto. Für die Steuer entsteht daraus keine Buchung.
+- **Ehrlichere Anzeige oben:** „live“ heißen nur noch Konten, die laufend abgefragt werden; Bank, Scalable und Wallets gelten als „verbunden“.
+- **Behoben:** DAI und WETH hatten keinen Kurs, weil Kopien auf anderen Netzen dasselbe Kürzel tragen.
 - **Gold nach Gewicht:** Gold, Silber, Platin und Palladium trägst du unter „Vermögen“ mit Gewicht und Feingehalt ein; der Wert folgt dann dem laufenden Kurs. Ein fester Betrag geht weiterhin.
 - **Kredite tilgen sich selbst:** Mit Rate und Zins rechnet die App die Restschuld jeden Monat weiter und nennt das voraussichtliche Ende und die Zinsen bis dahin.
 - **Erinnerung bei alten Schätzwerten:** Liegt ein eigener Eintrag lange zurück, fragt die Seite, ob der Wert noch stimmt. Ein Klick auf „Stimmt noch“ genügt.

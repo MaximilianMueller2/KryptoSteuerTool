@@ -96,6 +96,7 @@
       <input matInput name="identifier" [ngModel]="value().identifier" (ngModelChange)="set('identifier', $event)" data-testid="form-identifier" />
       <mat-hint>{{ provider().identifierHint }}</mat-hint>
     </mat-form-field>
+    @if (secretText(); as t) { <div class="banner error wide" role="alert" data-testid="form-secret"><mat-icon>gpp_bad</mat-icon><span class="grow">{{ t }}</span></div> }
   </ng-template>
   <ng-template #subField>
     <mat-form-field subscriptSizing="dynamic">
