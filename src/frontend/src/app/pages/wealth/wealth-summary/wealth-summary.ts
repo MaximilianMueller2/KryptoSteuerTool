@@ -4,7 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { WealthHistoryView, WealthView } from '../../../core/api/wealth-api';
 import { formatEur, formatPercent } from '../../../core/charts/scales';
 import { LiveBadge } from '../../../core/live/live-badge/live-badge';
-import { classInfo, courseOf, isComparable, isLive, periods, valueOf } from '../wealth-classes';
+import { classInfo, courseOf, isComparable, isKnown, isLive, periods, valueOf } from '../wealth-classes';
 
 /** Gesamtwert, Veränderung und Aufteilung nach Bereichen. */
 @Component({
@@ -19,8 +19,7 @@ export class WealthSummary {
 
   protected readonly eur = formatEur;
   protected readonly live = computed(() => isLive(this.view()));
-  /** Ist gar kein Wert bekannt, wäre „0 €“ falsch. */
-  protected readonly known = computed(() => this.view().groups.some((g) => valueOf(g) !== null));
+  protected readonly known = computed(() => isKnown(this.view()));
   protected readonly changes = computed(() => {
     const history = this.history();
     return (history && isComparable(history, this.view()) ? periods(courseOf(history, 'all', this.view())) : []).map((c) => ({
