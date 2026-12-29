@@ -1,7 +1,10 @@
+using KryptoSteuer.Application.Exchanges;
 using KryptoSteuer.Importers.Banking;
 using KryptoSteuer.Importers.Bitget;
 using KryptoSteuer.Importers.Bitvavo;
 using KryptoSteuer.Importers.Bybit;
+using KryptoSteuer.Importers.Coinbase;
+using KryptoSteuer.Importers.Kraken;
 
 namespace KryptoSteuer.Api.Exchanges;
 
@@ -34,6 +37,22 @@ public sealed class BybitClientFactory(IHttpClientFactory httpClients, TimeProvi
         http.BaseAddress = site.BaseAddress;
         return new BybitHttpClient(http, credentials, clock);
     }
+}
+
+/// <summary>Baut Kraken-Clients über <see cref="IHttpClientFactory"/>; Nummerierung und Tempo gelten je Key über alle Clients hinweg.</summary>
+public sealed class KrakenClientFactory(IHttpClientFactory httpClients, TimeProvider clock) : IKrakenClientFactory
+{
+    public const string HttpClientName = "kraken";
+
+    public IKrakenClient Create(KeyValues key) => new KrakenHttpClient(httpClients.CreateClient(HttpClientName), key, clock, KrakenPace.Of(key.ApiKey));
+}
+
+/// <summary>Baut Coinbase-Clients über <see cref="IHttpClientFactory"/>.</summary>
+public sealed class CoinbaseClientFactory(IHttpClientFactory httpClients, TimeProvider clock) : ICoinbaseClientFactory
+{
+    public const string HttpClientName = "coinbase";
+
+    public ICoinbaseClient Create(KeyValues key) => new CoinbaseHttpClient(httpClients.CreateClient(HttpClientName), key, clock);
 }
 
 /// <summary>Baut Clients für Enable Banking über <see cref="IHttpClientFactory"/>.</summary>

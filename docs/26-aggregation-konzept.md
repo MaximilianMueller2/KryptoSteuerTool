@@ -17,7 +17,7 @@ Ziel: Unter „Vermögen“ steht jederzeit, wie viel da ist und **wo** es liegt
 
 | Vorgabe | Stand | Was fehlt |
 |---|---|---|
-| Kryptobörsen | **ja**: Bitget, Bybit, Bitvavo mit Buchungen und Kontostand; offene Futures bei Bitget | Kraken, Coinbase und andere; offene Futures bei Bybit |
+| Kryptobörsen | **ja**: Bitget, Bybit, Bitvavo, Kraken, Coinbase mit Buchungen und Kontostand; offene Futures bei Bitget | weitere Börsen; offene Futures bei Bybit und Kraken |
 | Broker | **teilweise**: Buchungen per Datei; Depot und Kurse von selbst bei Scalable (Etappe B), Guthaben bei Trade Republic (Etappe C) | Depot von Trade Republic, dafür gibt es keinen erlaubten Weg |
 | Bankkonten | **ja**: Stand und Umsätze nach Anmeldung bei der Bank (Etappe C) | – |
 | Wallets | **ja**: Bitcoin, Ethereum und Solana aus der Blockchain (Etappe F) | andere Netze |
@@ -48,8 +48,8 @@ Geprüft am 29.12.2026. „Gelesen“ heißt: Doku oder Quelltext des Anbieters 
 | Girokonto und andere Konten bei Banken | Enable Banking, für [eigene Konten privat ohne Vertrag](https://enablebanking.com/docs/api/linked-accounts/) | Guthaben, Umsätze | genannt sind Deutsche Bank, Commerzbank, Postbank, HypoVereinsbank, DKB, ING, Volksbanken, Sparkassen, Trade Republic; andere dort nachsehen. Kreditkarten der Sparkassen fehlen. Tagesgeld ist nicht zugesichert | gelesen |
 | comdirect | [eigene Schnittstelle für Kunden](https://www.comdirect.de/cms/kontakt-zugaenge-api.html) | Depotübersicht, Salden, Umsätze | je Sitzung eine TAN | Suche |
 | ING, Depot | [FinTS](https://www.ing.de/hilfe/log-in/fints/), Direkt-Depot genannt | vermutlich Depotbestand | die App bräuchte die Zugangsdaten zum Online-Banking | Suche |
-| Kraken | [API-Schlüssel mit Leserecht](https://docs.kraken.com/exchange/guides/rest/api-keys.md) | Kontostand, alle Buchungen | – | Suche |
-| Coinbase | [Schlüssel mit Leserecht](https://docs.cdp.coinbase.com/coinbase-app/oauth2-integration/available-apis) | Kontostand, Buchungen | Anlegen des Schlüssels prüfen | Suche |
+| Kraken | [API-Schlüssel mit Leserecht](https://docs.kraken.com/exchange/guides/rest/api-keys.md) | Kontostand, alle Buchungen | – | Doku |
+| Coinbase | [Schlüssel mit Leserecht](https://docs.cdp.coinbase.com/coinbase-app/oauth2-integration/available-apis) | Kontostand, Buchungen | Anlegen des Schlüssels prüfen | Doku |
 | Binance | – | – | laut [Berichten](https://cryptonews.com/de/news/binance-mica-lizenz-rueckzug-ewr/) vom Sommer 2026 ohne EU-Zulassung; nur alte Daten per Datei | Suche |
 | Bitcoin-Wallet | öffentliche Adresse, [mempool.space](https://mempool.space/docs/api/rest) | Stand, Bewegungen | begrenzte Zahl an Abfragen; der Dienst sieht die Adresse | Suche |
 | Ethereum und verwandte Netze | öffentliche Adresse, Etherscan mit eigenem [kostenlosem Schlüssel](https://docs.etherscan.io/resources/rate-limits) | Stand, Bewegungen | seit 2026 weniger Netze kostenlos | Suche |
@@ -132,7 +132,7 @@ Der modulare Monolith bleibt. Eigene Dienste, Warteschlangen oder ein zweites Da
 | **D. Geldfluss** (umgesetzt, siehe [10](10-cockpit.md#geldfluss)) | Einnahmen, Ausgaben, Dividenden und Zinsen je Monat; eigene Überweisungen zählen nicht; Rendite in Prozent | groß | nichts |
 | **E. Sachwerte** (umgesetzt, siehe [10](10-cockpit.md)) | Gold nach Gewicht zum laufenden Kurs, Restschuld nach Tilgungsplan, Erinnerung bei alten Schätzwerten | klein | Angaben eintragen |
 | **F. Wallets** (umgesetzt, siehe [04](04-importe.md#wallets-über-die-blockchain-wallet)) | Stand aus der Blockchain über die öffentliche Adresse: Bitcoin, Ethereum und Solana | groß | Adresse eintragen |
-| **G. Weitere Börsen** | Kraken, Coinbase (Punkte 3, 5, 7 vorher) | klein je Börse | nur bei eigenem Konto |
+| **G. Weitere Börsen** (umgesetzt, siehe [04](04-importe.md#kraken-api-kraken-api)) | Kraken, Coinbase (Punkte 3, 5, 7 vorher) | klein je Börse | nur bei eigenem Konto |
 
 A kommt zuerst: Die Etappe hilft sofort mit den vorhandenen Daten, und B und C brauchen ihre Grundlage. E lässt sich jederzeit einschieben. F und G nützen erst etwas, wenn es ein solches Konto gibt.
 

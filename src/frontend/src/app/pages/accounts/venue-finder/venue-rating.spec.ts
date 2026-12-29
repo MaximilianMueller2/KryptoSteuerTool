@@ -133,6 +133,16 @@ describe('Benötigte Funktionen', () => {
   });
 });
 
+describe('Passt zu dieser App', () => {
+  it('verspricht den Abruf einer Kryptobörse nie für Aktien', () => {
+    const kraken = VENUES.find((v) => v.name === 'Kraken')!;
+    const app = (purpose: Wishes['purpose']) => criteria(kraken, wishes({ purpose })).find((c) => c.id === 'app')!;
+    expect(app('crypto')).toMatchObject({ level: 3, text: 'Buchungen kommen von selbst in die App.' });
+    expect(app('both')).toMatchObject({ level: 2, text: 'Krypto kommt von selbst in die App, Aktien nicht.' });
+    expect(app('stocks').level).toBe(1);
+  });
+});
+
 describe('Reservekonto', () => {
   it('nimmt den nächstbesten Anbieter mit eigener Technik', () => {
     const list = rank(wishes(), [venue('A', { system: 'Bank' }), venue('B', { system: 'Bank' }), venue('C')]);

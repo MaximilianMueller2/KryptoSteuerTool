@@ -58,12 +58,14 @@ describe('Anbieter-Katalog', () => {
   });
 
   it('verspricht Abruf und direktes Einlesen nur, wo die App es kann', () => {
-    expect(PROVIDERS.filter((p) => p.api).map((p) => p.name)).toEqual(['Bitget', 'Bitvavo', 'Bybit']);
+    expect(PROVIDERS.filter((p) => p.api).map((p) => p.name)).toEqual(['Bitget', 'Bitvavo', 'Bybit', 'Kraken', 'Coinbase']);
     expect(PROVIDERS.filter((p) => p.bank && p.type !== 'Bank').map((p) => p.name)).toEqual(['Trade Republic']);
     expect(PROVIDERS.filter((p) => p.type === 'Bank').every((p) => p.bank && !p.export.direct)).toBe(true);
     expect(PROVIDERS.filter((p) => p.export.direct).map((p) => p.name)).toEqual(['Trade Republic', 'Scalable Capital', 'Bitget', 'Bitvavo']);
     expect(apiOf('ByBit')?.key).toBe('bybit');
-    expect(apiOf('Kraken')).toBeUndefined();
+    expect(apiOf('kraken')?.key).toBe('kraken');
+    expect(apiOf('OKX')).toBeUndefined();
+    expect(PROVIDERS.filter((p) => p.api && p.foreignApi)).toEqual([]);
   });
 
   it('nennt bei jedem Anbieter, wo die Kennung steht', () => {
