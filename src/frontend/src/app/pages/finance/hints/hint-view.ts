@@ -6,7 +6,7 @@ import { textOf, titleOf } from '../ideas/ideas-view';
 export interface HintText { icon: string; title: string; text: string; /** Ansicht des Finanzplans mit den Einzelheiten. */ view: string; urgent: boolean }
 
 const date = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
-const VIEWS: Record<HintKind, string> = { Shortfall: 'leisten', Double: 'regelmaessig', Due: 'regelmaessig', Raised: 'regelmaessig', GoalLate: 'ziele', Idea: 'sparen' };
+const VIEWS: Record<HintKind, string> = { Shortfall: 'leisten', Double: 'regelmaessig', Due: 'regelmaessig', Raised: 'regelmaessig', GoalLate: 'ziele', Idea: 'sparen', IncomeLow: 'ausgaben', Slipping: 'ausgaben', ReviewDue: 'kontrolle' };
 
 export function hintText(h: Hint): HintText {
   const [name, day, amount] = [h.name ?? '', h.day ? date.format(new Date(`${h.day}T00:00:00Z`)) : '', formatEur(h.amount ?? 0)];
@@ -18,6 +18,9 @@ export function hintText(h: Hint): HintText {
     case 'Due': return say('event', `${name} wird bald abgebucht`, `Um den ${day}, etwa ${amount}.`);
     case 'Raised': return say('trending_up', `${name} ist teurer geworden`, `Seit dem ${day}, das sind ${amount} mehr im Jahr.`);
     case 'GoalLate': return say('flag', `„${name}“ wird bis ${monthOf(h.day!)} nicht fertig`, `Dafür müsstest du ${euros(h.amount ?? 0)} im Monat zurücklegen, so viel ist nicht frei.`);
+    case 'IncomeLow': return say('south_east', `Im ${monthOf(h.day!)} kam deutlich weniger herein`, `${euros(h.amount ?? 0)} weniger als sonst. Bleibt das so, lohnt ein Blick auf die festen Kosten.`);
+    case 'Slipping': return say('savings', 'Zwei Monate unter deiner Sparrate', `Im Schnitt fehlten ${euros(h.amount ?? 0)} im Monat. Passt die Vereinbarung noch, oder ist sie zu streng?`);
+    case 'ReviewDue': return say('event_available', 'Zeit für deinen kurzen Blick auf die Finanzen', 'Fünf Minuten genügen. Das meiste hat die App schon nachgesehen.');
     case 'Idea': {
       const t = textOf(h.idea!);
       return say(t.icon, titleOf(h.idea!), `${t.value} ${t.unit}.${t.caution ? ' Vorläufig, es sind noch Punkte offen.' : ''}`);

@@ -114,6 +114,7 @@ describe('Finanzplan', () => {
     checkup: { checks: [{ topic: 'Safety', state: 'Open', reason: 'CoversOpen', value: null, target: null, name: null, covers: [], readyFrom: null }], next: ['Safety'] },
     balance: { cash: 5000, invested: 0, tied: 0, debts: 0, net: 5000, kinds: [{ kind: 'Cash', value: 5000 }], lump: null, unpriced: [] }, protection: { life: null, covers: [{ kind: 'Liability', need: 'Must', state: 'Unknown', stated: false, seen: null, perYear: null }], small: [], perYear: 0, debts: [] }, refreshing: false,
     investing: { profile: { answers: null, suggested: null, limits: [], own: null, level: null }, crypto: null, conduct: null, mixes: null, plan: null, goals: [], markets: [] },
+    reviews: [],
   };
   const NO_IDEAS: IdeasView = { open: [], accepted: [], hidden: [], refreshing: false };
   async function open(view: SpendingView | null, accounts: AccountStats[] = [], connected: Partial<Connection>[] = [], ideas = NO_IDEAS, growth: GrowthView | null = null, hints = NO_HINTS) {

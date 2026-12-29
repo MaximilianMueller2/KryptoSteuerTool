@@ -102,6 +102,14 @@ public sealed class FinanceEndpointTests : IAsyncLifetime
         (await Advise("level", new { level = "Unsinn" })).Should().Be(HttpStatusCode.BadRequest);
         (await Advise("risk", new { })).Should().Be(HttpStatusCode.NoContent);
         (await Level()).Should().BeNull();
+        // Prüftermine: Wer das Jahr erledigt, hat auch Vierteljahr und Monat gesehen; zurück geht es einzeln.
+        async Task<bool[]> Due() => [.. (await Advice()).GetProperty("reviews").EnumerateArray().Select(r => r.GetProperty("due").GetBoolean())];
+        (await Due()).Should().Equal(true, true, true);
+        (await Advise("reviews", new { span = "Year", done = true })).Should().Be(HttpStatusCode.NoContent);
+        (await Due()).Should().Equal(false, false, false);
+        (await Advise("reviews", new { span = "Quarter", done = false })).Should().Be(HttpStatusCode.NoContent);
+        (await Due()).Should().Equal(false, true, false);
+        (await Advise("reviews", new { span = "Unsinn", done = true })).Should().Be(HttpStatusCode.BadRequest);
         (await Advise("life", new { })).Should().Be(HttpStatusCode.NoContent);
         (await Advice()).GetProperty("protection").GetProperty("life").ValueKind.Should().Be(JsonValueKind.Null);
 
