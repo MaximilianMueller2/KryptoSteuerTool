@@ -23,8 +23,8 @@ Einkommen, freies Geld und Prognose erscheinen nur mit Bankumsätzen. Ohne sie b
 `Categorizer` prüft der Reihe nach, der erste Treffer gilt:
 
 1. eigene Zuordnung dieser Zahlung
-2. eigene Regel für den Händler
-3. eigene Überweisung
+2. eigene Regel für den Laden
+3. eigene Überweisung: vom oder aufs Hauptkonto „Gespart und angelegt“, sonst „Umgebucht“
 4. Branchencode der Karte (MCC, ISO 18245)
 5. bekannter Name, bei Bankumsätzen auch Wörter im Verwendungszweck
 6. „Nicht zugeordnet“
@@ -35,10 +35,31 @@ Besonderheiten:
 - **Laden** (`Merchants.ShopOf`): fasst zusätzlich alle Filialen zusammen, für die Anzeige und für eigene Regeln. Girokarten hängen Straße, Ort und Land an („Laden/Straße/Ort/DE“); das fällt weg, ebenso der Ort am Ende des Namens. Bekannte Ketten (`Chains`) zählen am Anfang des Namens;
   andere Geschäfte derselben Marke („ALDI TALK“, „Amazon Prime“) nicht (`OtherBusiness`). Regeln aus der Zeit davor gelten weiter. Die Oberfläche zeigt je Laden Summe, Zahl und Schnitt (`shopsOf`), auf Wunsch jede Zahlung nach Datum, und macht den Zeitstempel der Karte lesbar (`detailOf`).
 - **Erstattung:** Ein Eingang auf der Karte zählt immer als Erstattung. Auf dem Bankkonto nur, wenn an denselben Händler auch bezahlt wurde, sonst ist er eine Einnahme.
-- **Umgebucht oder angelegt:** Einzahlungen bei Brokern und Börsen sind keine Ausgabe.
+- **Gespart und angelegt:** Einzahlungen bei Brokern und Börsen sind keine Ausgabe; mehr im Abschnitt „Hauptkonto und Gespartes“. **Umgebucht** ist, was zwischen anderen eigenen Konten wandert.
 - **Fremde Währung** zählt nicht mit; die Zahl der Umsätze steht dabei.
 
 **Üblich** ist die Mitte (Median) der bis zu zwölf vollen Monate davor, mindestens drei. Der erste und der laufende Monat gelten nie als voll. Monate mit und ohne Bank werden nie miteinander verglichen. Abweichungen unter 20 % oder 15 € heißen „wie üblich“. Diese Grenzen sind gesetzt, nicht gemessen.
+
+### Hauptkonto und Gespartes
+
+Das **Hauptkonto** ist das Bankkonto, auf dem das Einkommen ankommt. Der Nutzer wählt es oben auf der Seite; ohne Wahl nimmt die App das Konto mit dem meisten Gehalt der letzten zwölf Monate (Wörter wie „Gehalt“, „Lohn“, „Rente“), sonst das mit den meisten Eingängen (`MainAccount.Of`). Gibt es nur ein Bankkonto, ist es das. Wählbar sind nur Bankkonten.
+
+**Gespart** ist, was vom Hauptkonto weg auf ein anderes eigenes Konto geht; kommt etwas zurück, wird es abgezogen. Gezählt wird nur auf der Seite des Hauptkontos. Erkannt wird es so, der stärkste Beleg zuerst (`CashFlow.MarkTransfers`):
+
+| Beleg | Anzeige |
+|---|---|
+| Gegenkonto (IBAN) gehört dem Nutzer | „auf ‚Tagesgeld‘“ |
+| gleicher Betrag am selben Tag auf einem anderen Konto (Bank, Export eines Brokers, Börse) | „gleicher Betrag am selben Tag“ |
+| gleicher Betrag bis zu drei Banktage später; Wochenenden zählen nicht mit | „gleicher Betrag, dort am …“, ohne weiteren Hinweis mit „vermutlich“ |
+| nur der Name eines Brokers oder ein Zweck wie „Sparplan“, „Tagesgeld“, „Rücklage“ | Gegenüber und Zweck |
+
+- **Uhrzeit:** Die Kontoschnittstelle der Banken nennt nur den Tag. Die Uhrzeit entscheidet deshalb nur zwischen Brokern und Börsen, bei denen beide Seiten sie kennen.
+- **Eingang vor Abgang:** Broker schreiben am Wochenende sofort gut, die Bank bucht erst am Montag. Darum darf der Eingang bis zu zwei Banktage früher stehen.
+- **Zufall:** Einkäufe, Miete, Bargeld und Kartenzahlungen werden nie zugeordnet, jede Buchung nur einmal. Zwei gleiche Beträge in derselben Zeit lassen sich trotzdem verwechseln; die Summe stimmt dann, nur die Zeile nicht. Der Stift ändert sie.
+- **Zurück vom Broker** ist kein Einkommen. „Zinsen Tagesgeld“ dagegen schon: Bei Eingängen zählt nur der Name, nicht der Zweck.
+- **Grenze:** Wird vom anderen Konto wieder bezahlt, etwa mit der Karte des Brokers, steht das als Ausgabe da und mindert das Gesparte nicht.
+
+Fristen und Wörter sind gesetzt, nicht gemessen.
 
 ## 3. Was läuft regelmäßig?
 
@@ -75,9 +96,9 @@ Ansicht „Überblick“, nur mit Bankumsätzen. `Budgets.Build` rechnet aus den
 
 - **Mindestens drei volle Monate** mit Bankumsätzen. Vorher nennt die Seite, wie viele da sind und ab wann es voraussichtlich reicht. Auch eine eigene Angabe zum Einkommen ersetzt die Monate nicht.
 - Die Mitte lässt Sonderzahlungen wie das Weihnachtsgeld weg, das freie Geld ist also eher zu niedrig als zu hoch.
-- Eine einmalige Anschaffung, die nicht wiederkommt, ordnet man als „Umgebucht oder angelegt“ ein, dann zählt sie nicht mit.
+- Eine einmalige Anschaffung, die nicht wiederkommt, ordnet man als „Umgebucht“ ein, dann zählt sie nicht mit.
 - Beendete Verträge zählen weder zu den festen Kosten noch zum Alltag. Ausgeblendetes zählt zum Alltag.
-- Was regelmäßig angelegt oder umgebucht wird, ist Teil des freien Geldes und steht dabei.
+- Was im Schnitt der vollen Monate gespart wird, ist Teil des freien Geldes und steht dabei. Ist nichts als gespart erkannt, gilt, was regelmäßig umgebucht wird.
 - Kommt kein regelmäßiges Einkommen an, gibt es kein freies Geld, sondern die Frage nach dem Gehaltskonto.
 
 **Reserve:** alles Geld laut „Vermögen“ (Bank- und Verrechnungskonten, eingetragenes Bargeld) ohne das Geld für Ziele, geteilt durch die Kosten im Monat. Coins und Wertpapiere zählen nicht. Vorgabe sind drei Monate, wählbar bis zwölf.

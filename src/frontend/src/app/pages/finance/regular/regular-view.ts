@@ -1,4 +1,5 @@
 import { DoublePayment, RegularPayment, Rhythm, SpendingView } from '../../../core/api/finance-api';
+import { isKept } from '../spending-view';
 
 export const RHYTHMS: Record<Rhythm, string> = { Weekly: 'wöchentlich', Monthly: 'monatlich', Quarterly: 'alle drei Monate', HalfYearly: 'halbjährlich', Yearly: 'jährlich' };
 export const regularKey = (r: RegularPayment): string => `regular:${r.id}`;
@@ -27,15 +28,15 @@ export function regularOf(view: SpendingView, today = new Date().toISOString().s
   const gone = new Set(view.dismissed);
   const shown = view.regular.filter((r) => !gone.has(regularKey(r)));
   const running = shown.filter((r) => !r.ended);
-  const costs = running.filter((r) => r.amount < 0 && r.category !== 'Moved');
+  const costs = running.filter((r) => r.amount < 0 && !isKept(r.category));
   const perYear = costs.reduce((s, r) => s - r.perYear, 0);
   const raised = costs.filter((r) => r.step && r.step.to > r.step.from && r.step.since >= plus(today, -NEW_DAYS) && !gone.has(raisedKey(r))).map((payment) => ({ payment, more: (-payment.perYear / payment.step!.to) * (payment.step!.to - payment.step!.from) }));
   const doubles = view.doubles.filter((d) => !gone.has(doubleKey(d)));
   const next = costs.filter((r) => r.next >= today && r.next <= plus(today, SOON_DAYS));
   return {
     costs, perYear, perMonth: perYear / 12, raised, doubles, hints: raised.length + doubles.length,
-    income: running.filter((r) => r.category === 'Income'), saved: running.filter((r) => r.category === 'Moved' && r.amount < 0),
-    ended: shown.filter((r) => r.ended && r.amount < 0 && r.category !== 'Moved'), hidden: view.regular.filter((r) => gone.has(regularKey(r))),
+    income: running.filter((r) => r.category === 'Income'), saved: running.filter((r) => isKept(r.category) && r.amount < 0),
+    ended: shown.filter((r) => r.ended && r.amount < 0 && !isKept(r.category)), hidden: view.regular.filter((r) => gone.has(regularKey(r))),
     soon: next.length ? { count: next.length, sum: next.reduce((s, r) => s - r.amount, 0), until: plus(today, SOON_DAYS) } : null,
     any: view.regular.length > 0 || doubles.length > 0,
   };

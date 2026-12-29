@@ -58,7 +58,7 @@ public static class Recurring
         foreach (var group in payments.Where(p => !p.Payment.Own && p.Category != C.Cash && Merchants.KeyOf(p.Payment) is not null).GroupBy(p => (Key: Merchants.KeyOf(p.Payment)!, In: p.Payment.Amount > 0)))
         {
             // Eine Erstattung ist keine Einnahme, auch wenn sie sich wiederholt.
-            var list = group.Where(p => !group.Key.In || p.Category is C.Income or C.Moved).OrderBy(p => p.Payment.Day).ToList();
+            var list = group.Where(p => !group.Key.In || p.Category is C.Income or C.Moved or C.Saving).OrderBy(p => p.Payment.Day).ToList();
             var id = group.Key.Key + (group.Key.In ? "|+" : "");
             if (Describe(id, list, knownUntil) is { } whole) result.Add(whole);
             else

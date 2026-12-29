@@ -1,22 +1,34 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
+import { MainAccount } from '../../../core/api/finance-api';
 import { AccountStats } from '../../../core/api/models';
 import { ConnectionStore } from '../../../core/stores/connection-store';
 
 /** Erster Schritt des Finanzplans: Ohne die Bankkonten kennt die App weder Einnahmen noch feste Kosten und kann nicht beraten. Danach nur noch ein Hinweis, wenn eine Verbindung hängt oder ein Konto fehlt. */
-@Component({ selector: 'ks-bank-step', imports: [MatButtonModule, MatIconModule, RouterLink], templateUrl: './bank-step.html', styleUrl: './bank-step.scss' })
+@Component({ selector: 'ks-bank-step', imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, RouterLink], templateUrl: './bank-step.html', styleUrl: './bank-step.scss' })
 export class BankStep {
   /** Alle Konten der App. */
   readonly accounts = input.required<AccountStats[]>();
   /** Es gibt schon Umsätze einer Bank. */
   readonly known = input.required<boolean>();
+  /** Konto, von dem aus gespart wird. */
+  readonly main = input<MainAccount | null>(null);
+  readonly busy = input(false);
+  /** `null`: Die App soll es selbst erkennen. */
+  readonly mainChosen = output<string | null>();
+  /** Material zeigt für `null` keine Auswahl. */
+  protected readonly AUTO = 'auto';
   private readonly connections = inject(ConnectionStore);
 
   private readonly banks = computed(() => this.accounts().filter((a) => a.type === 'Bank').map((a) => ({ ...a, connection: this.connections.of(a.id) })));
   /** Angelegt, aber noch nicht verbunden: Der nächste Schritt steht dort am Konto. */
   protected readonly unconnected = computed(() => this.banks().find((b) => !b.connection) ?? null);
+  protected readonly choices = computed(() => this.banks().filter((b) => this.main()?.banks.includes(b.id)));
+  protected readonly mainName = computed(() => this.banks().find((b) => b.id === this.main()?.accountId)?.name ?? '');
   /** Verbunden, der erste Abruf steht noch aus oder brachte nichts. */
   protected readonly waiting = computed(() => !this.known() && this.banks().some((b) => b.connection && !b.connection.error));
   protected readonly broken = computed(() => this.banks().filter((b) => b.connection?.error));

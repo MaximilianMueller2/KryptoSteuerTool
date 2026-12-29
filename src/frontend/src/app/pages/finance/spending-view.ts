@@ -21,11 +21,14 @@ export const CATEGORIES: CategoryInfo[] = [
   { id: 'Other', label: 'Sonstiges', icon: 'more_horiz' },
   { id: 'Unknown', label: 'Nicht zugeordnet', icon: 'help' },
   { id: 'Income', label: 'Einnahmen', icon: 'south_west' },
-  { id: 'Moved', label: 'Umgebucht oder angelegt', icon: 'swap_horiz' },
+  { id: 'Saving', label: 'Gespart und angelegt', icon: 'savings' },
+  { id: 'Moved', label: 'Umgebucht', icon: 'swap_horiz' },
 ];
 const INFO = new Map(CATEGORIES.map((c) => [c.id, c]));
 /** Das zählt nicht als Ausgabe. */
-export const NOT_SPENT: PaymentCategory[] = ['Income', 'Moved'];
+export const NOT_SPENT: PaymentCategory[] = ['Income', 'Moved', 'Saving'];
+/** Geld, das dem Nutzer weiter gehört. */
+export const isKept = (id: PaymentCategory): boolean => id === 'Moved' || id === 'Saving';
 /** So viele volle Monate braucht es, bevor „üblich“ etwas sagt. */
 const MIN_USUAL = 3;
 /** Kleinere Abweichungen sind Alltag. */
@@ -55,19 +58,24 @@ export function usualOf(view: SpendingView, month: string, value: (m: SpendingMo
   return before.length < MIN_USUAL ? null : medianOf(before.map(value));
 }
 
+/** Namen der eigenen Konten je Kennung. */
+export type AccountNames = ReadonlyMap<string, string>;
+const NO_NAMES: AccountNames = new Map();
+const accountOf = (p: Payment, accounts: AccountNames): string | null => (p.move?.other ? accounts.get(p.move.other) ?? null : null);
+
 /** Zahlungen beim selben Laden, neueste zuerst; `total` mit Vorzeichen. */
 export interface ShopGroup { key: string; name: string; payments: Payment[]; total: number; note: string }
 
-/** Fasst Zahlungen je Laden zusammen, größter Betrag zuerst. */
-export function shopsOf(payments: Payment[], eur: (v: number) => string): ShopGroup[] {
+/** Fasst Zahlungen je Laden zusammen, eigene Überweisungen je Konto, größter Betrag zuerst. */
+export function shopsOf(payments: Payment[], eur: (v: number) => string, accounts: AccountNames = NO_NAMES): ShopGroup[] {
   const groups = new Map<string, Payment[]>();
   for (const p of payments) {
-    const key = p.shop?.key ?? p.merchant ?? '';
+    const key = accountOf(p, accounts) ?? p.shop?.key ?? p.merchant ?? '';
     groups.set(key, [...(groups.get(key) ?? []), p]);
   }
   return [...groups].map(([key, list]) => {
     const total = list.reduce((s, p) => s + p.amount, 0);
-    return { key, name: titleOf(list[0], 'Ohne Namen'), payments: list, total, note: `${list.length} Zahlungen, im Schnitt ${eur(Math.abs(total) / list.length)}` };
+    return { key, name: accountOf(list[0], accounts) ?? titleOf(list[0], 'Ohne Namen'), payments: list, total, note: `${list.length} Zahlungen, im Schnitt ${eur(Math.abs(total) / list.length)}` };
   }).sort((a, b) => Math.abs(b.total) - Math.abs(a.total));
 }
 
@@ -75,14 +83,25 @@ export function shopsOf(payments: Payment[], eur: (v: number) => string): ShopGr
 const ADDRESS = /^[^/]+\/(.*)\/\s*[A-Z]{2,3}\s*$/;
 const CARD = /^(\d{4})-(\d\d)-(\d\d)T(\d\d:\d\d)(?::\d\d)?\s+Debitk\.\s*\d+(?:\s+\d{4}-\d\d)?$/;
 
-export const titleOf = (p: Payment, unnamed = p.amount > 0 ? 'Gutschrift' : 'Zahlung'): string => p.shop?.name ?? p.merchant ?? unnamed;
+export const titleOf = (p: Payment, unnamed = p.move ? 'Überweisung' : p.amount > 0 ? 'Gutschrift' : 'Zahlung'): string => p.shop?.name ?? p.merchant ?? unnamed;
 
 /** Was die Bank sonst noch nennt, lesbar: Schreibweise oder Ort der Filiale, Uhrzeit der Kartenzahlung, Verwendungszweck. */
-export function detailOf(p: Payment): string {
+export function detailOf(p: Payment, accounts: AccountNames = NO_NAMES): string {
   const place = p.merchant?.match(ADDRESS)?.[1].split('/').map((s) => s.trim()).filter(Boolean).join(', ');
   const branch = place ?? (p.merchant !== titleOf(p) ? p.merchant : null);
   const card = p.purpose?.match(CARD);
-  return [branch, card ? `Karte ${card[3]}.${card[2]}., ${card[4]} Uhr` : p.purpose].filter(Boolean).join(' · ');
+  return [branch, card ? `Karte ${card[3]}.${card[2]}., ${card[4]} Uhr` : p.purpose, moveOf(p, accounts)].filter(Boolean).join(' · ');
+}
+
+/** Wohin eine eigene Überweisung ging und woran die App sie erkannt hat. */
+function moveOf(p: Payment, accounts: AccountNames): string | null {
+  const { move } = p;
+  if (!move) return null;
+  const name = accountOf(p, accounts);
+  const other = `${p.amount < 0 ? 'auf' : 'von'} ${name ? `„${name}“` : 'ein eigenes Konto'}`;
+  const day = move.otherDay && move.otherDay !== p.day ? `dort am ${move.otherDay.slice(8)}.${move.otherDay.slice(5, 7)}.` : null;
+  if (move.basis === 'Iban') return day ? `${other}, ${day}` : other;
+  return `${move.likely ? 'vermutlich ' : ''}${other}: gleicher Betrag${day ? `, ${day}` : ' am selben Tag'}`;
 }
 
 export interface CategoryRow extends CategoryInfo {
@@ -93,7 +112,8 @@ export interface CategoryRow extends CategoryInfo {
   note: { text: string; tone: 'more' | 'less' | 'same' } | null;
   payments: Payment[];
 }
-export interface SpendingSummary { spent: number; average: number | null; usual: number | null; rows: CategoryRow[]; others: CategoryRow[]; unknown: number }
+export interface SpendingSummary { spent: number; average: number | null; usual: number | null; rows: CategoryRow[]; others: CategoryRow[]; unknown: number;
+  /** Zur Seite gelegt, positiv; `null` ohne solche Überweisungen. */ saved: CategoryRow | null }
 
 /** Kategorien der gewählten Monate, größte zuerst; Nicht Zugeordnetes steht am Ende. */
 export function summaryOf(view: SpendingView, months: SpendingMonth[], eur: (v: number) => string): SpendingSummary {
@@ -112,7 +132,8 @@ export function summaryOf(view: SpendingView, months: SpendingMonth[], eur: (v: 
   return {
     spent: months.reduce((s, m) => s + totalOf(m), 0), average: mean(totalOf), usual: single && usualOf(view, single.month, totalOf),
     rows: rows.map((r) => ({ ...r, bar: largest > 0 ? (Math.max(0, r.spent) / largest) * 100 : 0 })),
-    others: NOT_SPENT.flatMap((id) => (payments.has(id) ? [{ ...INFO.get(id)!, spent: payments.get(id)!.reduce((s, p) => s + p.amount, 0), bar: 0, note: null, payments: payments.get(id)! }] : [])),
+    saved: payments.has('Saving') ? { ...INFO.get('Saving')!, spent: months.reduce((s, m) => s + (m.saved ?? 0), 0), bar: 0, note: noteOf(0, mean((m) => m.saved ?? 0), null, eur), payments: payments.get('Saving')! } : null,
+    others: NOT_SPENT.flatMap((id) => (id !== 'Saving' && payments.has(id) ? [{ ...INFO.get(id)!, spent: payments.get(id)!.reduce((s, p) => s + p.amount, 0), bar: 0, note: null, payments: payments.get(id)! }] : [])),
     unknown: payments.get('Unknown')?.length ?? 0,
   };
 }

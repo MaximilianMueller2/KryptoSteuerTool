@@ -3,19 +3,23 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 export type PaymentCategory =
-  | 'Housing' | 'Groceries' | 'EatingOut' | 'Transport' | 'Travel' | 'Shopping' | 'Digital' | 'Leisure' | 'Health' | 'Insurance' | 'Education' | 'Government' | 'Cash' | 'Other' | 'Unknown' | 'Income' | 'Moved';
+  | 'Housing' | 'Groceries' | 'EatingOut' | 'Transport' | 'Travel' | 'Shopping' | 'Digital' | 'Leisure' | 'Health' | 'Insurance' | 'Education' | 'Government' | 'Cash' | 'Other' | 'Unknown' | 'Income' | 'Moved' | 'Saving';
 /** Woran die App die Kategorie erkannt hat; `ThisPayment` und `Merchant` sind eigene Angaben. */
 export type CategoryBasis = 'None' | 'ThisPayment' | 'Merchant' | 'MerchantCode' | 'Name';
 
 /** `amount` in Euro, negativ heißt bezahlt; `alike`: Zahlungen beim selben Händler. */
-export interface Payment { id: string; accountId: string; day: string; amount: number; merchant: string | null; purpose: string | null; category: PaymentCategory; basis: CategoryBasis; alike: number; /** Laden über alle Filialen. */ shop?: Shop | null }
+export interface Payment { id: string; accountId: string; day: string; amount: number; merchant: string | null; purpose: string | null; category: PaymentCategory; basis: CategoryBasis; alike: number; /** Laden über alle Filialen. */ shop?: Shop | null; /** Eigene Überweisung. */ move?: OwnMove | null }
+/** `other`: das andere eigene Konto; `otherDay`: Buchungstag dort; `likely`: nur Betrag und Zeitraum passen. */
+export interface OwnMove { other: string | null; otherDay: string | null; basis: 'Iban' | 'SameDay' | 'Later'; likely: boolean }
+/** Bankkonto, auf dem das Einkommen ankommt; `chosen`: vom Nutzer festgelegt, sonst erkannt. */
+export interface MainAccount { accountId: string; chosen: boolean; banks: string[] }
 export interface Shop { key: string; name: string }
-/** `month` ist sein erster Tag; `spent` positiv, Erstattungen schon abgezogen. */
-export interface SpendingMonth { month: string; spent: Partial<Record<PaymentCategory, number>>; income: number }
+/** `month` ist sein erster Tag; `spent` positiv, Erstattungen schon abgezogen; `saved`: zur Seite gelegt, abzüglich Zurückgeholtem. */
+export interface SpendingMonth { month: string; spent: Partial<Record<PaymentCategory, number>>; income: number; saved?: number }
 /** `knownUntil`: bis dahin fehlt keine Zahlung; `bankSince`: erster Umsatz eines verbundenen Bankkontos; `withoutValue`: Umsätze in fremder Währung, sie zählen nicht mit. */
 export interface SpendingView {
   months: SpendingMonth[]; payments: Payment[]; knownUntil: string; bankSince: string | null; withoutValue: number;
-  regular: RegularPayment[]; doubles: DoublePayment[]; /** Ausgeblendetes: `regular:…`, `raised:…`, `double:…`. */ dismissed: string[];
+  regular: RegularPayment[]; doubles: DoublePayment[]; /** Ausgeblendetes: `regular:…`, `raised:…`, `double:…`. */ dismissed: string[]; main?: MainAccount | null;
 }
 
 export type Rhythm = 'Weekly' | 'Monthly' | 'Quarterly' | 'HalfYearly' | 'Yearly';
@@ -85,6 +89,11 @@ export class FinanceApi {
 
   savePlan(settings: PlanSettings): Observable<unknown> {
     return this.http.put('/api/finance/plan', settings);
+  }
+
+  /** Ohne Konto erkennt die App das Hauptkonto wieder selbst. */
+  saveMain(accountId: string | null): Observable<unknown> {
+    return this.http.put('/api/finance/main-account', { accountId });
   }
 
   saveGoal(goal: GoalInput): Observable<unknown> {

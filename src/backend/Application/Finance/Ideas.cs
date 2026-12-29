@@ -90,7 +90,7 @@ public static partial class Ideas
     private static IEnumerable<Idea> Contracts(IdeaInput input)
     {
         if (input.Spending is not { } view) yield break;
-        foreach (var r in view.Regular.Where(r => !r.Ended && r.Amount < 0 && r.Category != C.Moved && !view.Dismissed.Contains($"regular:{r.Id}")))
+        foreach (var r in view.Regular.Where(r => !r.Ended && r.Amount < 0 && !Categorizer.IsKept(r.Category) && !view.Dismissed.Contains($"regular:{r.Id}")))
         {
             var cost = -r.PerYear;
             // Im ersten Jahr läuft oft noch die Mindestlaufzeit.

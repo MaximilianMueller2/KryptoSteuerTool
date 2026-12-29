@@ -134,6 +134,10 @@ export class FinancePage {
     this.run(this.api.savePlan(settings));
   }
 
+  protected saveMain(accountId: string | null): void {
+    this.run(this.api.saveMain(accountId));
+  }
+
   protected saveGoal(goal: GoalInput): void {
     this.run(this.api.saveGoal(goal));
   }

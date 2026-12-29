@@ -42,7 +42,7 @@ export class Spending {
     const name = (m: typeof first) => long.format(dateOf(m.month.slice(0, 7)));
     return {
       title: months.length === 1 ? `${name(first)}${isWhole(first, this.view()) || first === this.view().months[0] ? '' : ' (bisher)'}` : `${name(first)} – ${name(last)}`,
-      spent: formatEur(s.spent), average: s.average === null ? null : formatEur(s.average), usual: s.usual === null ? null : formatEur(s.usual),
+      spent: formatEur(s.spent), average: s.average === null ? null : formatEur(s.average), usual: s.usual === null ? null : formatEur(s.usual), saved: s.saved && formatEur(s.saved.spent),
     };
   });
   /** Was in den gezeigten Monaten fehlt; ohne Hinweis sähe Unbekanntes aus wie nichts. */

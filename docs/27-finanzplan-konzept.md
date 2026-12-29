@@ -18,7 +18,7 @@ Ziel: Die App beantwortet drei Fragen des Alltags, ohne dass man ein Haushaltsbu
 | Baustein | Woher | Verwendung |
 |---|---|---|
 | Kartenzahlungen, Bankumsätze | `CardPayment`, `IBankMoveStore` | Grundlage aller Ausgaben |
-| Eigene Überweisungen erkennen | `CashFlow` (IBAN, gleicher Betrag in vier Tagen) | dieselbe Regel, nicht noch einmal gebaut |
+| Eigene Überweisungen erkennen | `CashFlow` (IBAN, gleicher Betrag in drei Banktagen) | dieselbe Regel, nicht noch einmal gebaut |
 | Einnahmen, Ausgaben, Erträge je Monat | `CashFlow`, Bereich „Geldfluss“ | bleibt unter „Vermögen“; der Finanzplan geht ins Einzelne |
 | Vermögen, Schulden, Kredite mit Rate | `WealthService`, `Possession`, `LoanPlan` | Reserve, Restschuld, feste Kosten |
 | Gehalt | Lohnbelege der Steuererklärung (`WageDocumentService`) | Vorschlag für das Nettoeinkommen |
