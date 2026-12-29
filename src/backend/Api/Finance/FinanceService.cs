@@ -29,7 +29,7 @@ public sealed class PaymentSource(TaxRunService tax, ITaxDataStore data, IAccoun
 }
 
 /// <summary>Finanzplan: Zahlungen des Alltags mit Kategorie. Nur Anzeige, geht nie in Steuer, Report oder KI ein.</summary>
-public sealed class FinanceService(PaymentSource source, IFinanceStore store, IExchangeSyncStore connections)
+public sealed class FinanceService(PaymentSource source, IFinanceStore store, IExchangeSyncStore connections, TimeProvider clock)
 {
     public async Task<SpendingView?> SpendingAsync(CancellationToken cancellationToken)
     {
@@ -38,7 +38,9 @@ public sealed class FinanceService(PaymentSource source, IFinanceStore store, IE
         if (payments.Count == 0) return null;
         var rules = await store.ReadAsync<CategoryRules>(FinanceDocuments.CategoryRules, cancellationToken) ?? CategoryRules.Empty;
         var bank = input.Moves.Where(m => input.Banks.Contains(m.Move.AccountId)).ToList();
-        return Spending.Build(payments, rules, await KnownUntilAsync(input, payments, cancellationToken), bank.Count > 0 ? bank.Min(m => m.Move.Day) : null, bank.Count(m => m.Move.Currency != "EUR"), input.Today);
+        var dismissed = (await store.ReadAsync<FinanceDecisions>(FinanceDocuments.Decisions, cancellationToken))?.Dismissed.Keys;
+        var view = Spending.Build(payments, rules, await KnownUntilAsync(input, payments, cancellationToken), bank.Count > 0 ? bank.Min(m => m.Move.Day) : null, bank.Count(m => m.Move.Currency != "EUR"), input.Today);
+        return dismissed is null || view is null ? view : view with { Dismissed = [.. dismissed] };
     }
 
     /// <summary>Die Quelle, die am weitesten zurückliegt, bestimmt, bis wann nichts fehlt. Eine Bank ist bis zum letzten Abruf vollständig, auch ohne neue Umsätze.</summary>
@@ -54,6 +56,15 @@ public sealed class FinanceService(PaymentSource source, IFinanceStore store, IE
         }
         return until;
     }
+
+    /// <summary>Blendet einen Hinweis dauerhaft aus oder zeigt ihn wieder.</summary>
+    public Task DismissAsync(string id, bool dismissed, CancellationToken cancellationToken) => store.UpdateAsync<FinanceDecisions>(FinanceDocuments.Decisions, before =>
+    {
+        var all = new Dictionary<string, DateOnly>(before?.Dismissed ?? new Dictionary<string, DateOnly>());
+        if (!dismissed) all.Remove(id);
+        else all.TryAdd(id, BerlinTime.DateOf(clock.GetUtcNow()));
+        return new(all);
+    }, cancellationToken);
 
     /// <summary>Ordnet eine Zahlung zu, mit <paramref name="all"/> alle desselben Händlers. Ohne Kategorie gilt wieder, was die App erkennt. <c>false</c>, wenn es die Zahlung nicht gibt.</summary>
     public async Task<bool> AssignAsync(string paymentId, PaymentCategory? category, bool all, CancellationToken cancellationToken)

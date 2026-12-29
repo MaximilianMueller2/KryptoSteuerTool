@@ -213,6 +213,10 @@ details.more {
   }
 }
 
+.nowrap {
+  white-space: nowrap;
+}
+
 .muted {
   color: var(--mat-sys-on-surface-variant);
 }

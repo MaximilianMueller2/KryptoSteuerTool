@@ -1,0 +1,110 @@
+using KryptoSteuer.Application.Finance;
+using C = KryptoSteuer.Application.Finance.PaymentCategory;
+
+namespace KryptoSteuer.Importers.Tests.Finance;
+
+/// <summary>Wiederkehrende Zahlungen; alle Daten sind erfunden.</summary>
+public class RecurringTests
+{
+    private static readonly Guid Giro = Guid.NewGuid();
+    private static readonly DateOnly Today = new(2026, 12, 29);
+    private int _ids;
+
+    private (Payment, C, CategoryBasis) Paid(string name, decimal amount, DateOnly day, C category = C.Digital, bool own = false) => (new Payment($"p{_ids++}", Giro, day, amount) { Merchant = name, Own = own }, category, CategoryBasis.Name);
+
+    private List<(Payment, C, CategoryBasis)> Monthly(string name, DateOnly from, params decimal[] amounts) => [.. amounts.Select((a, i) => Paid(name, a, from.AddMonths(i), a > 0 ? C.Income : C.Digital))];
+
+    private static IReadOnlyList<RegularPayment> Find(IEnumerable<(Payment, C, CategoryBasis)> list, DateOnly? until = null) => Recurring.Find([.. list], until ?? Today);
+
+    [Fact]
+    public void Abo_mit_festem_Betrag_und_naechstem_Termin()
+    {
+        var abo = Find(Monthly("Musikdienst", new(2026, 9, 15), -10.99m, -10.99m, -10.99m, -10.99m)).Should().ContainSingle().Subject;
+        (abo.Rhythm, abo.Amount, abo.Fixed, abo.Count, abo.Next, abo.Ended, abo.Step).Should().Be((Rhythm.Monthly, -10.99m, true, 4, new DateOnly(2027, 1, 15), false, null));
+        abo.PerYear.Should().Be(-131.88m);
+    }
+
+    [Theory]
+    [InlineData(7, 8, Rhythm.Weekly)]
+    [InlineData(31, 3, Rhythm.Monthly)]
+    [InlineData(92, 3, Rhythm.Quarterly)]
+    [InlineData(183, 3, Rhythm.HalfYearly)]
+    [InlineData(365, 2, Rhythm.Yearly)]
+    public void Abstand_bestimmt_den_Rhythmus(int days, int count, Rhythm expected) =>
+        Find(Enumerable.Range(0, count).Select(i => Paid("Verein", -25m, Today.AddDays(-i * days)))).Should().ContainSingle().Which.Rhythm.Should().Be(expected);
+
+    [Fact]
+    public void Preiserhoehung_wird_mit_altem_und_neuem_Betrag_erkannt()
+    {
+        var abo = Find(Monthly("Filmdienst", new(2026, 6, 3), -9.99m, -9.99m, -9.99m, -9.99m, -9.99m, -9.99m, -12.99m)).Should().ContainSingle().Subject;
+        abo.Amount.Should().Be(-12.99m);
+        abo.Step.Should().Be(new PriceStep(9.99m, 12.99m, new(2026, 12, 3)));
+    }
+
+    [Fact]
+    public void Schwankender_Betrag_zaehlt_mit_seiner_Mitte()
+    {
+        var power = Find(Monthly("Stromwerk", new(2026, 7, 1), -80m, -95m, -70m, -88m, -91m, -84m)).Should().ContainSingle().Subject;
+        (power.Fixed, power.Amount, power.Step).Should().Be((false, -86m, null));
+    }
+
+    [Fact]
+    public void Einkaeufe_sind_keine_Vertraege()
+    {
+        // Unregelmäßiger Abstand, und einmal im Monat mit ganz verschiedenen Beträgen.
+        int[] days = [2, 5, 9, 20, 33, 34, 50, 61, 75];
+        Find(days.Select(d => Paid("Markt", -30m - d, new DateOnly(2026, 9, 1).AddDays(d)))).Should().BeEmpty();
+        Find(Monthly("Warenhaus", new(2026, 7, 4), -20m, -140m, -33m, -60m, -210m, -15m)).Should().BeEmpty();
+        Find(Monthly("Zweimal", new(2026, 11, 4), -20m, -20m)).Should().BeEmpty();
+        Find([Paid("Hotel", -200m, new(2025, 8, 1)), Paid("Hotel", -260m, new(2026, 8, 2))]).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Zwei_Vertraege_beim_selben_Anbieter_bleiben_getrennt()
+    {
+        var list = Monthly("Versicherer", new(2026, 8, 1), -45m, -45m, -45m, -45m, -45m).Concat(Monthly("Versicherer", new(2026, 8, 12), -12m, -12m, -12m, -12m, -14m));
+        var found = Find(list);
+        found.Select(f => f.Amount).Should().Equal(-45m, -14m);
+        found[1].Step.Should().Be(new PriceStep(12m, 14m, new(2026, 12, 12)));
+        found.Select(f => f.Id).Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact]
+    public void Ausgebliebenes_ist_beendet_aber_nur_soweit_die_Daten_reichen()
+    {
+        var list = Monthly("Fitness", new(2026, 3, 1), -30m, -30m, -30m, -30m);
+        Find(list).Single().Ended.Should().BeTrue();
+        Find(list, new(2026, 7, 5)).Single().Ended.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Ein_ausgesetzter_Monat_stoert_nicht()
+    {
+        var list = Monthly("Kurs", new(2026, 1, 10), -20m, -20m, -20m, -20m, -20m, -20m, -20m, -20m, -20m);
+        list.RemoveAt(4);
+        Find(list, new(2026, 9, 20)).Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Gehalt_ist_eine_Einnahme_Erstattung_und_eigene_Umbuchung_zaehlen_nicht()
+    {
+        var salary = Monthly("Arbeitgeber", new(2026, 8, 28), 2_000m, 2_000m, 2_000m, 2_000m, 2_100m);
+        var refund = Enumerable.Range(0, 4).Select(i => Paid("Laden", 10m, new DateOnly(2026, 8, 1).AddMonths(i), C.Shopping));
+        var own = Enumerable.Range(0, 4).Select(i => Paid("Ich", -100m, new DateOnly(2026, 8, 1).AddMonths(i), C.Moved, own: true));
+        var found = Find(salary.Concat(refund).Concat(own)).Should().ContainSingle().Subject;
+        (found.Category, found.Amount).Should().Be((C.Income, 2_100m));
+    }
+
+    [Fact]
+    public void Doppelzahlung_nur_wenn_ungewoehnlich_und_nicht_erstattet()
+    {
+        DateOnly Day(int d) => new(2026, 12, d);
+        var doubled = new[] { Paid("Moebelhaus", -89m, Day(3)), Paid("MOEBELHAUS 12", -89m, Day(4)) };
+        Recurring.Doubles(doubled, Today).Should().ContainSingle().Which.Should().BeEquivalentTo(new { Merchant = "Moebelhaus", Amount = -89m, First = Day(3), Second = Day(4) });
+        Recurring.Doubles([.. doubled, Paid("Moebelhaus", 89m, Day(9), C.Shopping)], Today).Should().BeEmpty();
+        // Zu klein, zu weit auseinander, Gewohnheit, zu lange her.
+        Recurring.Doubles([Paid("Kiosk", -5m, Day(3)), Paid("Kiosk", -5m, Day(3)), Paid("Bahn", -30m, Day(3)), Paid("Bahn", -30m, Day(8))], Today).Should().BeEmpty();
+        Recurring.Doubles([Paid("Kino", -24m, Day(3)), Paid("Kino", -24m, Day(4)), Paid("Kino", -24m, Day(20)), Paid("Kino", -24m, Day(21))], Today).Should().BeEmpty();
+        Recurring.Doubles([Paid("Laden", -50m, new(2026, 3, 3)), Paid("Laden", -50m, new(2026, 3, 3))], Today).Should().BeEmpty();
+    }
+}
