@@ -95,6 +95,26 @@ public static partial class Merchants
     /// <summary>Großbuchstaben ohne Umlaute und Satzzeichen.</summary>
     public static string Plain(string text)
     {
+        // Läuft je Zahlung mehrmals. Fast alle Namen bestehen nur aus diesen Zeichen, alles andere geht den ausführlichen Weg.
+        var plain = new StringBuilder(text.Length + 4);
+        foreach (var c in text)
+            if (c is (>= 'A' and <= 'Z') or (>= '0' and <= '9')) plain.Append(c);
+            else if (c is >= 'a' and <= 'z') plain.Append((char)(c - 'a' + 'A'));
+            else if (c < 128)
+            {
+                if (plain.Length > 0 && plain[^1] != ' ') plain.Append(' ');
+            }
+            else if (c is 'ä' or 'Ä') plain.Append("AE");
+            else if (c is 'ö' or 'Ö') plain.Append("OE");
+            else if (c is 'ü' or 'Ü') plain.Append("UE");
+            else if (c is 'ß') plain.Append("SS");
+            else return PlainOfAny(text);
+        if (plain.Length > 0 && plain[^1] == ' ') plain.Length--;
+        return plain.ToString();
+    }
+
+    private static string PlainOfAny(string text)
+    {
         var result = new StringBuilder(text.Length);
         foreach (var c in text.Replace("ß", "ss").Replace("Ä", "Ae").Replace("Ö", "Oe").Replace("Ü", "Ue").Replace("ä", "ae").Replace("ö", "oe").Replace("ü", "ue").ToUpperInvariant().Normalize(NormalizationForm.FormD))
             if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) result.Append(char.IsLetterOrDigit(c) ? c : ' ');

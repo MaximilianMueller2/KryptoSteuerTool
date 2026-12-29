@@ -71,7 +71,9 @@
   .tabs { gap: 0; }
   .tabs a { padding-inline: 8px; }
 }
+/* Solange eine Seite lädt, ist sie leer. Ohne Mindesthöhe stünde die Fußzeile dann oben und spränge weg, sobald der Inhalt da ist. */
 main {
+  min-height: calc(100dvh - var(--ks-bar));
   padding: 24px 16px;
   max-width: 1168px;
   margin: 0 auto;

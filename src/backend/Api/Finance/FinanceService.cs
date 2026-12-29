@@ -29,12 +29,23 @@ public sealed class PaymentSource(TaxRunService tax, ITaxDataStore data, IAccoun
     }
 }
 
+/// <summary>Alles, woraus die Rechnungen des Finanzplans entstehen. Wer mehrere davon braucht, lädt es einmal und reicht es weiter.</summary>
+/// <param name="Spending"><c>null</c> ohne Zahlungen.</param>
+public sealed record FinanceData(CashFlowInput Input, IReadOnlyList<Account> Accounts, SpendingView? Spending);
+
 /// <summary>Finanzplan: Zahlungen des Alltags mit Kategorie. Nur Anzeige, geht nie in Steuer oder Report ein, an eine KI nur über <see cref="MoneyBrief"/> nach Einwilligung.</summary>
 public sealed class FinanceService(PaymentSource source, IFinanceStore store, IExchangeSyncStore connections, TimeProvider clock)
 {
-    public async Task<SpendingView?> SpendingAsync(CancellationToken cancellationToken)
+    public async Task<SpendingView?> SpendingAsync(CancellationToken cancellationToken) => (await LoadAsync(cancellationToken)).Spending;
+
+    public async Task<FinanceData> LoadAsync(CancellationToken cancellationToken)
     {
-        var (input, _) = await source.LoadAsync(cancellationToken);
+        var (input, list) = await source.LoadAsync(cancellationToken);
+        return new(input, list, await SpendingOfAsync(input, cancellationToken));
+    }
+
+    private async Task<SpendingView?> SpendingOfAsync(CashFlowInput input, CancellationToken cancellationToken)
+    {
         var payments = Payments.From(input);
         if (payments.Count == 0) return null;
         var rules = await store.ReadAsync<CategoryRules>(FinanceDocuments.CategoryRules, cancellationToken) ?? CategoryRules.Empty;
@@ -98,11 +109,14 @@ public sealed class PlanService(FinanceService finance, WealthService wealth, IF
 {
     private const int MostGoals = 20;
 
-    public async Task<BudgetView?> GetAsync(CancellationToken cancellationToken)
+    public async Task<BudgetView?> GetAsync(CancellationToken cancellationToken) =>
+        await finance.SpendingAsync(cancellationToken) is { BankSince: not null } spending ? await GetAsync(spending, await wealth.GetAsync(cancellationToken), cancellationToken) : null;
+
+    /// <summary>Dasselbe aus schon Geladenem.</summary>
+    public async Task<BudgetView?> GetAsync(SpendingView? spending, WealthView money, CancellationToken cancellationToken)
     {
-        if (await finance.SpendingAsync(cancellationToken) is not { BankSince: not null } spending) return null;
+        if (spending is not { BankSince: not null }) return null;
         var plan = await store.ReadAsync<FinancePlan>(FinanceDocuments.Plan, cancellationToken) ?? FinancePlan.Empty;
-        var money = await wealth.GetAsync(cancellationToken);
         return Budgets.Build(spending, plan, Holdings.From(money), BerlinTime.DateOf(clock.GetUtcNow()))! with { Refreshing = money.Refreshing };
     }
 

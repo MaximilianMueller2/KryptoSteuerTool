@@ -32,5 +32,6 @@ export class BankStep {
   /** Verbunden, der erste Abruf steht noch aus oder brachte nichts. */
   protected readonly waiting = computed(() => !this.known() && this.banks().some((b) => b.connection && !b.connection.error));
   protected readonly broken = computed(() => this.banks().filter((b) => b.connection?.error));
-  protected readonly names = computed(() => this.banks().filter((b) => b.connection).map((b) => b.name).join(', '));
+  /** Auch eine getrennte Bank zählt weiter mit, solange ihre Umsätze da sind. */
+  protected readonly names = computed(() => this.banks().filter((b) => b.connection || this.main()?.banks.includes(b.id)).map((b) => b.name).join(', '));
 }
