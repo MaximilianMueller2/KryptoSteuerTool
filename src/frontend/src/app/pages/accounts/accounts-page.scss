@@ -1,7 +1,8 @@
 .page-head { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
 .page-head .grow { flex: 1 1 360px; }
 .page-head p { max-width: 640px; }
-.list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); grid-auto-flow: dense; gap: 12px; }
+// Auf- und zugeklappt gleich breit, damit beim Aufklappen nichts springt.
+.list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .other { margin: 12px 0 0; }
 .card { border: 1px solid var(--mat-sys-outline-variant); border-radius: 16px; padding: 16px 20px; background: var(--mat-sys-surface-container-low); margin: 0 0 16px; }
 .card.add { border-color: var(--mat-sys-primary); }
