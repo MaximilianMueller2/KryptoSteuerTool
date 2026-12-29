@@ -40,6 +40,12 @@ export interface BudgetView {
   fixed: number | null; everyday: number | null; rare: number | null; costs: number | null; free: number | null; saving: number; reserveMonths: number; reserve: ReserveState | null; goals: GoalState[]; refreshing: boolean;
   /** `null`, solange Einkommen, Kosten oder Guthaben fehlen. */ outlook: LiquidityView | null;
 }
+export type IdeaKind = 'Subscription' | 'Compare' | 'BankFees' | 'TradingFees' | 'Funding' | 'TaxAllowance' | 'LossSale' | 'FreeLimit';
+/** Vorschlag aus eigenen Zahlen. `amount`: worum es geht; `gain`: höchstens zu holen, `null`, wenn das vorab niemand wissen kann; `part`: Teil, der sich mit dem Bestand nutzen ließe; `count`: Zahl der Gebühren. */
+export interface Idea { id: string; kind: IdeaKind; name: string | null; amount: number; gain: number | null; part: number | null; year: number | null; accountId: string | null; count: number | null; uncertain: boolean }
+/** `perYear`: Kosten im Jahr, als der Vorschlag angenommen wurde; `saved`: seitdem weniger bezahlt. `Done` lässt sich nicht nachmessen. */
+export interface AcceptedIdea { id: string; kind: IdeaKind; name: string | null; on: string; perYear: number; outcome: 'Unknown' | 'TooEarly' | 'Unchanged' | 'Saved' | 'Done'; saved: number | null }
+export interface IdeasView { open: Idea[]; accepted: AcceptedIdea[]; hidden: Idea[]; refreshing: boolean }
 /** Ohne `income` gelten die gemessenen Einnahmen. */
 export interface PlanSettings { income: number | null; reserveMonths: number }
 
@@ -73,6 +79,15 @@ export class FinanceApi {
 
   deleteGoal(id: string): Observable<unknown> {
     return this.http.delete(`/api/finance/goals/${id}`);
+  }
+
+  ideas(): Observable<IdeasView> {
+    return this.http.get<IdeasView>('/api/finance/ideas');
+  }
+
+  /** Ab jetzt messen, was ein Vorschlag bringt, oder das zurücknehmen. */
+  accept(id: string, accepted: boolean): Observable<unknown> {
+    return this.http.put('/api/finance/accepted', { id, accepted });
   }
 
   /** Blendet einen Hinweis dauerhaft aus oder zeigt ihn wieder. */

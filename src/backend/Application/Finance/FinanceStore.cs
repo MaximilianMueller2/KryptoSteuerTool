@@ -9,8 +9,8 @@ public interface IFinanceStore
     Task<T> UpdateAsync<T>(string kind, Func<T?, T> change, CancellationToken cancellationToken) where T : class;
 }
 
-/// <summary>Was der Nutzer nicht mehr sehen will, mit dem Tag der Entscheidung.</summary>
-public sealed record FinanceDecisions(IReadOnlyDictionary<string, DateOnly> Dismissed);
+/// <summary>Was der Nutzer nicht mehr sehen will, mit dem Tag der Entscheidung, und welche Vorschläge er umsetzt.</summary>
+public sealed record FinanceDecisions(IReadOnlyDictionary<string, DateOnly> Dismissed, IReadOnlyDictionary<string, AcceptedIdea>? Accepted = null);
 
 public static class FinanceDocuments
 {
