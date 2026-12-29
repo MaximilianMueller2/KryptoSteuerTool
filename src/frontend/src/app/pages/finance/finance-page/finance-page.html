@@ -1,6 +1,6 @@
 <header class="page-head">
   <h1 i18n="@@finance.title">Finanzplan</h1>
-  <p i18n="@@finance.lead">Wohin dein Geld geht und was dir im Monat bleibt.</p>
+  <p i18n="@@finance.lead">Wohin dein Geld geht, was dir bleibt und was du als Nächstes tun kannst.</p>
 </header>
 <ks-stale-notice />
 @if (problem(); as e) { <div class="banner error" role="alert" data-testid="error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div> }
@@ -18,12 +18,13 @@
       @if (p.id === 'sparen' && ideas()!.open.length > 0) { <span aside class="chip nowrap" data-testid="ideas-count">{{ ideas()!.open.length === 1 ? '1 Vorschlag' : ideas()!.open.length + ' Vorschläge' }}</span> }
       @if (x.open()) {
         @if (p.id === 'ueberblick') {
+          @if (advice(); as a) { <ks-checkup [view]="a.checkup" /> }
           @if (hints(); as h) { <ks-hints [hints]="h.hints" [busy]="busy()" (dismissed)="dismiss($event)" /> }
-          @if (plan(); as b) {
-            <ks-budget [view]="b" [busy]="busy()" (saved)="savePlan($event)" />
-            <ks-goals [view]="b" [busy]="busy()" (saved)="saveGoal($event)" (removed)="deleteGoal($event)" />
-          }
+          @if (plan(); as b) { <ks-budget [view]="b" [busy]="busy()" (saved)="savePlan($event)" /> }
         } @else if (p.id === 'frage') { <ks-money-ai /> }
+        @else if (p.id === 'ziele') { <ks-goals [view]="plan()!" [busy]="busy()" (saved)="saveGoal($event)" (removed)="deleteGoal($event)" /> }
+        @else if (p.id === 'bilanz') { <ks-balance-sheet [view]="advice()!.balance" /> }
+        @else if (p.id === 'absichern') { <ks-protection [view]="advice()!.protection" [free]="plan()?.free ?? null" [busy]="busy()" (lifeSaved)="saveLife($event)" (answered)="saveCover($event)" /> }
         @else if (p.id === 'monat') { <ks-review [view]="view()!" /> }
         @else if (p.id === 'ausgaben') { <ks-spending [view]="view()!" [ideas]="ideas()" [busy]="busy()" (assigned)="assign($event)" (agreed)="saveRate($event)" (habitAdded)="addHabit($event)" (habitRemoved)="deleteHabit($event)" /> }
         @else if (p.id === 'leisten') { <ks-planning [view]="plan()!" /> }

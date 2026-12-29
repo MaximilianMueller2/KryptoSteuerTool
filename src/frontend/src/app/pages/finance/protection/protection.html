@@ -1,0 +1,58 @@
+@let v = view();
+<section class="panel" data-testid="covers">
+  <h3 i18n="@@covers.title">Welche Versicherung brauchst du wirklich?</h3>
+  @if (lifeText() && !editing()) {
+    <p class="life" data-testid="life"><span><span class="muted">Deine Angaben:</span> {{ lifeText() }}</span><button matButton type="button" (click)="editing.set(true)" data-testid="life-edit" i18n="@@covers.edit">Ändern</button></p>
+  } @else {
+    <form (ngSubmit)="save()" data-testid="life-form">
+      <p i18n="@@covers.ask">Vier kurze Angaben genügen. Sie sind freiwillig, bleiben verschlüsselt auf diesem Rechner und lassen sich jederzeit löschen.</p>
+      <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@covers.work">Wovon lebst du?</mat-label>
+        <mat-select [value]="draft().work" (selectionChange)="set({ work: $event.value })" data-testid="life-work">@for (w of work; track w.id) { <mat-option [value]="w.id">{{ w.label }}</mat-option> }</mat-select></mat-form-field>
+      <mat-checkbox [checked]="draft().dependants" (change)="set({ dependants: $event.checked })" data-testid="life-dependants" i18n="@@covers.dependants">Andere leben von meinem Einkommen, zum Beispiel Kinder</mat-checkbox>
+      <mat-checkbox [checked]="draft().home" (change)="set({ home: $event.checked })" data-testid="life-home" i18n="@@covers.home">Ich besitze eine Wohnung oder ein Haus</mat-checkbox>
+      <mat-checkbox [checked]="draft().car" (change)="set({ car: $event.checked })" data-testid="life-car" i18n="@@covers.car">Ich habe ein eigenes Auto oder Motorrad</mat-checkbox>
+      <div class="row"><button matButton="filled" type="submit" [disabled]="busy()" data-testid="life-save" i18n="@@covers.save">Übernehmen</button>
+        @if (editing()) { <button matButton type="button" (click)="editing.set(false)" i18n="@@covers.cancel">Abbrechen</button><button matButton type="button" [disabled]="busy()" (click)="lifeSaved.emit(null); editing.set(false)" data-testid="life-delete" i18n="@@covers.delete">Angaben löschen</button> }</div>
+    </form>
+  }
+  <ul>
+    @for (r of rows(); track r.cover.kind) {
+      <li [attr.data-testid]="'cover-' + r.cover.kind">
+        <mat-icon aria-hidden="true" [class]="r.tone">{{ r.icon }}</mat-icon>
+        <span class="grow"><span><strong>{{ r.name }}</strong>&ngsp;<span class="small need" [class.must]="r.cover.need === 'Must'">{{ r.need }}</span></span><span class="muted">{{ r.why }}</span>@if (r.note) { <span class="small" [class]="r.tone">{{ r.note }}</span> }</span>
+        <span class="answers" role="group" [attr.aria-label]="r.name + ': Hast du sie?'">
+          <button type="button" [disabled]="busy()" [class.on]="r.cover.state === 'Has'" [attr.aria-pressed]="r.cover.state === 'Has'" (click)="answered.emit({ kind: r.cover.kind, has: r.cover.stated && r.cover.state === 'Has' ? null : true })" data-testid="cover-yes" i18n="@@covers.yes">Habe ich</button>
+          <button type="button" [disabled]="busy()" [class.on]="r.cover.state === 'Missing'" [attr.aria-pressed]="r.cover.state === 'Missing'" (click)="answered.emit({ kind: r.cover.kind, has: r.cover.state === 'Missing' ? null : false })" data-testid="cover-no" i18n="@@covers.no">Fehlt mir</button>
+        </span>
+      </li>
+    }
+  </ul>
+  @if (v.small.length) {
+    <div class="note" data-testid="covers-small"><mat-icon inline aria-hidden="true">lightbulb</mat-icon><span><strong>Vielleicht verzichtbar: {{ euros(smallSum()) }} im Jahr.</strong> @for (s of v.small; track s.name) { {{ s.name }} ({{ euros(s.perYear) }}){{ $last ? '.' : ', ' }} } Diese Schäden könntest du meist aus der Reserve zahlen. Prüfe vor dem Kündigen, was genau versichert ist.</span></div>
+  }
+  <details class="more"><summary i18n="@@covers.how">So eingeschätzt</summary>
+    <div class="muted small">
+      <p i18n="@@covers.how1">Versichere, was dich ruinieren könnte, und trage selbst, was du verkraftest. Diese Faustregel nutzen auch Verbraucherschützer. Was du brauchst, folgt aus deinen Angaben, die Einstufung ist gesetzt.</p>
+      <p i18n="@@covers.how2">Beiträge erkennt die App am Text deiner Umsätze. Findet sie keinen, heißt das nicht, dass du nicht versichert bist: Vieles läuft über Familie, Arbeitgeber oder ein anderes Konto. Anbieter und Tarife nennt sie nicht, weil es dafür keine freie, verlässliche Quelle gibt. Verbraucherzentralen beraten unabhängig.</p>
+      @if (v.perYear > 0) { <p>Für Versicherungen gingen in den letzten zwölf Monaten {{ euros(v.perYear) }} von deinen Konten ab.</p> }
+    </div>
+  </details>
+</section>
+
+@if (plan(); as p) {
+  <section class="panel" data-testid="debts">
+    <h3 i18n="@@debts.title">Wie wirst du Schulden schneller los?</h3>
+    <ul>@for (d of v.debts; track $index) { <li><span class="grow"><strong>{{ d.name }}</strong><span class="muted small">{{ d.rate.toLocaleString('de-DE') }} % Zinsen, Rate {{ euros(d.payment) }}</span></span><strong>{{ euros(d.remaining) }}</strong></li> }</ul>
+    <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@debts.extra">Zusätzlich im Monat tilgen</mat-label><input matInput inputmode="decimal" name="extra" autocomplete="off" [ngModel]="extra()" (ngModelChange)="ownExtra.set($event)" data-testid="debt-extra" /><span matTextSuffix>€</span></mat-form-field>
+    @if (p.amount === null) { <p class="small bad" role="status" i18n="@@debts.bad">Bitte einen Betrag eingeben, z. B. 100.</p> }
+    @else if (!p.before) { <p data-testid="debt-result" i18n="@@debts.never">Deine Raten decken nicht einmal die Zinsen. So wird der Kredit nie fertig; sprich bald mit der Bank oder einer Schuldnerberatung. Bei Wohlfahrtsverbänden und Verbraucherzentralen ist sie kostenlos.</p> }
+    @else if (p.amount > 0 && p.after) {
+      <p class="figure" data-testid="debt-result"><strong>{{ euros(p.saved!) }}</strong>&ngsp;<span>weniger Zinsen, und du bist {{ p.sooner! > 0 ? spanText(p.sooner!) + ' früher' : 'gleich schnell' }} schuldenfrei</span></p>
+      <p class="muted small">Ohne Extra zahlst du noch {{ euros(p.before.interest) }} Zinsen in {{ spanText(p.before.months, true) }}, mit Extra {{ euros(p.after.interest) }} in {{ spanText(p.after.months, true) }}.</p>
+    } @else { <p data-testid="debt-result">Mit den jetzigen Raten zahlst du noch {{ euros(p.before.interest) }} Zinsen in {{ spanText(p.before.months, true) }}.</p> }
+    <details class="more"><summary i18n="@@debts.how">So gerechnet</summary>
+      <div class="muted small"><p>Das Extra geht zuerst in den teuersten Kredit ({{ p.dearest.name }}), danach in den nächsten. So sparst du am meisten Zinsen. Gerechnet ist mit gleichbleibendem Zins.</p>
+        <p i18n="@@debts.how2">Schau in den Vertrag, ob Sondertilgungen erlaubt sind und ob sie etwas kosten. Bei hohem Zins lohnt auch die Frage, ob sich der Kredit günstiger ablösen lässt. Kredite ohne Zins und Rate fehlen hier; ergänzen kannst du beides unter „Vermögen“.</p></div>
+    </details>
+  </section>
+}

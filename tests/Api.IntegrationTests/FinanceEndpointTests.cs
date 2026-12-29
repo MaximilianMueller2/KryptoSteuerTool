@@ -27,6 +27,7 @@ public sealed class FinanceEndpointTests : IAsyncLifetime
         using var client = app.CreateClient();
         (await client.GetAsync("/api/finance/spending")).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await client.GetAsync("/api/finance/plan")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await client.GetAsync("/api/finance/advice")).StatusCode.Should().Be(HttpStatusCode.NoContent);
         await using (var scope = app.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -71,6 +72,22 @@ public sealed class FinanceEndpointTests : IAsyncLifetime
         (await Hidden()).Should().BeEmpty();
         (await Dismiss("anderes:x", true)).Should().Be(HttpStatusCode.BadRequest);
         view.GetProperty("regular").EnumerateArray().Should().BeEmpty();
+
+        // Finanzberater: Angaben sind freiwillig, gespeichert und wieder zurückgenommen.
+        async Task<JsonElement> Advice() => await client.GetFromJsonAsync<JsonElement>("/api/finance/advice");
+        async Task<HttpStatusCode> Advise(string part, object body) => (await client.PutAsJsonAsync($"/api/finance/advice/{part}", body)).StatusCode;
+        static string? Cover(JsonElement advice, string kind) => advice.GetProperty("protection").GetProperty("covers").EnumerateArray().Where(c => c.GetProperty("kind").GetString() == kind).Select(c => c.GetProperty("state").GetString()).SingleOrDefault();
+        var advice = await Advice();
+        advice.GetProperty("checkup").GetProperty("checks").GetArrayLength().Should().Be(7);
+        (Cover(advice, "Liability"), Cover(advice, "TermLife")).Should().Be(("Unknown", null));
+        (await Advise("life", new { life = new { work = "Employee", dependants = true, home = false, car = false } })).Should().Be(HttpStatusCode.NoContent);
+        (await Advise("covers", new { kind = "TermLife", has = false })).Should().Be(HttpStatusCode.NoContent);
+        Cover(await Advice(), "TermLife").Should().Be("Missing");
+        (await Advise("covers", new { kind = "TermLife" })).Should().Be(HttpStatusCode.NoContent);
+        Cover(await Advice(), "TermLife").Should().Be("Unknown");
+        (await Advise("covers", new { kind = "Unsinn", has = true })).Should().Be(HttpStatusCode.BadRequest);
+        (await Advise("life", new { })).Should().Be(HttpStatusCode.NoContent);
+        (await Advice()).GetProperty("protection").GetProperty("life").ValueKind.Should().Be(JsonValueKind.Null);
 
         // Hauptkonto: erkannt, festgelegt und wieder der App überlassen.
         async Task<HttpStatusCode> Save(string path, object body) => (await client.PutAsJsonAsync("/api/finance/" + path, body)).StatusCode;

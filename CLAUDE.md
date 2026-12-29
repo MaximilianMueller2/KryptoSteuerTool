@@ -336,6 +336,8 @@ Der persönliche Finanzassistent: Aus Zahlungen werden Ausgaben, Verträge, frei
   Finanzplan, Etappe 5 „Was bringt am meisten?“ (`Ideas`, `IdeaService`, `CashFlow.Costs`, `/api/finance/ideas`, `/api/finance/accepted`, Ansicht „Sparen“ mit `ideas`) ist umgesetzt; siehe `docs/28-finanzplan.md`. Nur eigene Zahlen, nie Vergleichspreise, nie eine Verkaufsempfehlung; bei der Freigrenze immer abrunden. Vorschläge aus Buchungen erscheinen auch ohne Bank. Ersparnis wird gemessen, Unbekanntes heißt „nicht messbar“.
 - **Wie baue ich Vermögen auf?** Nennt eine Reihenfolge fürs freie Geld und zeigt, was langes Anlegen früher schlecht, üblich und gut ergab.
   Finanzplan, Etappe 6 „Wie baue ich Vermögen auf?“ (`MoneySteps`, `LongRun`, `LongRunService`, `/api/finance/growth`, `steps` und `growth` in der Ansicht „Planen“) ist umgesetzt; siehe `docs/28-finanzplan.md`. Reihenfolge und 5 % Zins sind gesetzt; Ziele folgen derselben Verteilung. Lange Sicht nur aus gemessener Geschichte mit Rückschlag und Kaufkraft, nie eine angenommene Rendite, nie Coins, nie bestimmte Wertpapiere.
+- **Finanzberater: Fahrplan, Bilanz, Absicherung.** Führt wie ein guter Berater durch die wichtigen Fragen und nennt vorn immer nur den nächsten Schritt.
+  Finanzberater (#134; `Application/Finance/Advice`, `AdviceService`, `/api/finance/advice`, `pages/finance/checkup`, `balance`, `protection`) ist umgesetzt; Konzept und Messungen `docs/30-finanzberater-konzept.md`, Stand `docs/31-finanzberater.md`. Alles freiwillig, nichts wird erzwungen; Unbekanntes heißt „noch offen“, nie „schlecht“ oder „nicht versichert“. Nie Anbieter, Tarife oder bestimmte Produkte nennen. Ein neuer Prüfpunkt bekommt Grund (`CheckReason`), Satz (`textOf`) und ein Ziel im Finanzplan. Alles kommt aus einer Antwort, die einmal lädt.
 - **Hinweise und Monatsrückblick.** Höchstens drei Dinge, die gerade wichtig sind, und ein kurzer Rückblick auf den letzten Monat.
   Finanzplan, Etappe 7 „Hinweise und Monatsbericht“ (`Hints`, `HintService`, `/api/finance/hints`, `pages/finance/hints`, `pages/finance/review`, `finance-tile` auf der Startseite) ist umgesetzt; siehe `docs/28-finanzplan.md`. Nie mehr als drei Hinweise, jeder mit Kennung zum Ausblenden; Rangfolge ist gesetzt.
 
@@ -448,6 +450,7 @@ Was fehlt oder nur eingeschränkt geprüft ist. Wer hier weiterbaut, streicht de
 | Betrieb, CI, Tempo und Messwerte, Backup und Restore | `docs/07-betrieb.md`, `scripts/` |
 | Vermögen | `docs/10-cockpit.md` |
 | Finanzplan | `docs/28-finanzplan.md`; Konzept `docs/27-finanzplan-konzept.md` |
+| Finanzberater | `docs/31-finanzberater.md`; Konzept und Messungen `docs/30-finanzberater-konzept.md` |
 | Marktlage, Quellen, Meldungen, X und Telegram | `docs/11-markt.md` |
 | Krypto: Indikatoren, Prognose, Chartanalyse, Coins, Börsen-Finder | `docs/09-bitcoin.md`, `docs/12-prognose.md`, `docs/14-chartanalyse.md`, `docs/15-coins.md`, `docs/16-boersen-finder.md` |
 | Aktien und Rohstoffe | `docs/20-indikatoren.md`, `docs/21-kursprognose.md`, `docs/23-fach-indikatoren.md`, `docs/24-aktien-check.md`, `docs/25-einzelaktien.md`; Konzepte `docs/17` bis `docs/19` |
