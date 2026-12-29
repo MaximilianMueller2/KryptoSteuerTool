@@ -194,6 +194,12 @@ describe('AiForecast', () => {
     expect(find<HTMLButtonElement>('ai-start')!.disabled).toBe(false);
   });
 
+  it('sagt, wie viel verbilligt aus dem Zwischenspeicher kam', () => {
+    fixture.componentRef.setInput('open', true);
+    answer(view({ providers: providers('gemini'), analyses: [analysisOf({ provider: 'gemini', costUsd: null, usage: { input: 50_000, output: 9_000, searches: 5, cached: 4_096 } })] }));
+    expect(at('ai-latest')).toContain('50.000 Token gelesen, davon 4.096 verbilligt aus dem Zwischenspeicher, 9.000 geschrieben');
+  });
+
   it('wechselt zu Gemini, gibt Beiträge von X mit und erfindet keine Kosten', () => {
     fixture.componentRef.setInput('open', true);
     answer(view({ providers: providers('claude', 'gemini'), posts: 12, analyses: [analysisOf({ provider: 'gemini', model: 'gemini-x', costUsd: null, posts: 12 })] }));

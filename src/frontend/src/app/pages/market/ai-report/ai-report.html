@@ -67,7 +67,7 @@
 <details class="more">
 <summary i18n="@@ai.moreReport" data-testid="ai-more">Einflüsse, Termine und Quellen</summary>
 @if (drivers().length) {
-<h3 i18n="@@ai.drivers">Was den Kurs gerade bewegt</h3>
+<h3 i18n="@@ai.drivers">Was den Kurs sonst noch bewegt</h3>
 <ul class="drivers">
   @for (d of drivers(); track $index) {
     <li><mat-icon [class]="d.effect" aria-hidden="true">{{ d.icon }}</mat-icon><div><strong>{{ d.topic }}</strong>&ngsp;<span class="small {{ d.effect }}">{{ d.word }}</span><p>{{ d.text }}</p></div></li>
@@ -88,7 +88,7 @@
 </div>
 
 @if (a.report.news.length) {
-  <h3 i18n="@@ai.news">Meldungen, auf die sich die KI stützt</h3>
+  <h3 i18n="@@ai.news">Weitere Meldungen</h3>
   <ul class="plain" data-testid="ai-news">
     @for (n of a.report.news; track $index) {
       <li>{{ n.text }}&ngsp;@if (n.url) { <a [href]="n.url" target="_blank" rel="noopener noreferrer">{{ host(n.url) }}</a> } @else { <span class="muted small" i18n="@@ai.noSource">(ohne geprüfte Quelle)</span> }</li>

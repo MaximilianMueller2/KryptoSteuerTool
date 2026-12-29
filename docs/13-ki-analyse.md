@@ -72,6 +72,8 @@ Beiträge von Telegram gehen nie mit, weil Telegram das untersagt. Konten, Best�
 - **Gemini:** Es gelten die Bedingungen von Google. Die App bittet darum, Anfragen nicht im Projekt zu protokollieren (`store: false`).
 - X verbietet, Beiträge zum **Trainieren** von KI-Modellen zu verwenden. Ob das Mitgeben an eine fremde KI für eine einzelne Auswertung erlaubt ist, sagen die Bedingungen nicht eindeutig. Wer sichergehen will, nimmt das Häkchen heraus.
 
+Damit wenig Text viel sagt, stehen Angaben als Tabelle mit einer Erklärung darüber, Preise ohne Währungszeichen und Beiträge von X mit einer Kennung statt der Adresse („X3“). Nennt die KI diese Kennung als Quelle, setzt die App die Adresse wieder ein.
+
 ## Aktien und Rohstoffe
 
 Jeder der 42 Aktienmärkte und 14 Rohstoffe wird einzeln geprüft (`AssetSubject`, `AssetAiPrompt`). Der Kasten erscheint nur, wo die App für 1, 3, 6 oder 12 Monate selbst eine verlässliche Spanne zeigt; sonst hätte die KI nichts zu prüfen.
@@ -102,6 +104,31 @@ Fällig wird eine Erneuerung auch hier nur beim Öffnen der Prognose dieses Wert
   werden die verbrauchten Token. Ausgabe höchstens 32.000 Token.
 
 Adressen der Dienste lassen sich über `Ai:BaseUrl` (Anthropic) und `Ai:GeminiUrl` ändern.
+
+## Sparsam mit Token
+
+Gelesene und geschriebene Token kosten Geld. Mit Websuche zählt Gelesenes mehrfach, weil das Modell nach jeder Suche alles Bisherige noch einmal liest. Deshalb gilt für jeden Auftrag an eine KI (`AiPrompt`, `AssetAiPrompt`, `RiskPrompt`):
+
+1. **Zwischenspeicher bei Claude.** Hinter Auftrag und Daten steht eine Marke (`cache_control`). Jeder weitere Suchschritt liest den Anfang dann für 0,20 $ statt 4 $ je Million Token; das Ablegen kostet einmal 5 $. Suchtreffer legt der Dienst selbst ab, aber nur, wenn eine Marke gesetzt ist.
+   Bei einem einzigen Schritt ohne Suche (Finanzfragen) wäre es ein Aufschlag ohne Nutzen, dort steht keine. Gemini speichert gleiche Anfänge von selbst. Wie viel aus dem Zwischenspeicher kam, steht in `AiUsage.Cached`.
+2. **Was sich je Zeile wiederholt, steht einmal darüber.** Tabellen mit Erklärung statt ganzer Sätze. Weggelassen wird nur, was nichts sagt, etwa „Unterstützung keine“ oder ein Erklärsatz zu einem unauffälligen Anzeichen; dessen Name und Zahlen bleiben.
+3. **Jede Aussage nur einmal.** Schreiben ist fünfmal so teuer wie Lesen. Textfelder haben höchstens zwei Sätze, wenn nichts anderes dasteht, eine übernommene Spanne braucht keine Begründung, und Einflüsse und Meldungen nennen nur, was sonst nirgends steht.
+4. **Nicht suchen, was schon in den Daten steht**, und verwandte Themen mit einer Suche abdecken.
+
+Gemessen am 29.12.2026 mit denselben Marktdaten, in Zeichen (Auftrag und Daten):
+
+| | vorher | nachher |
+| --- | --- | --- |
+| Bitcoin | 21.436 | 15.439 |
+| Aktienmarkt Deutschland | 10.370 | 8.271 |
+| Gold | 8.946 | 7.929 |
+| Black-Swan-Barometer | 16.879 | 10.944 |
+| zusammen | 57.631 | 42.583 (−26 %) |
+
+Die Daten allein schrumpften um 42 %. Ein Skript verglich alle Zahlen beider Fassungen: Abweichungen gab es nur, wo sich Kurse zwischen den beiden Abrufen bewegt hatten. Token lassen sich ohne Schlüssel nicht zählen, deshalb stehen hier Zeichen.
+Was der Zwischenspeicher bringt, ist nur gerechnet: Bei zwölf Suchen kosten Auftrag und Daten etwa so viel wie zweimal statt dreizehnmal Lesen. Das setzt voraus, dass der Dienst jeden Suchschritt einzeln berechnet; so ergibt es sich aus seinen Verbrauchsangaben, ausdrücklich steht es in der Doku nicht.
+
+**Geprüft und verworfen**, weil das Ergebnis leiden könnte: ein kleineres Modell oder weniger Denkaufwand bei Claude (die Vorgabe `medium` ist die empfohlene), eine niedrigere Denkstufe bei Gemini (für diese Schnittstelle nicht dokumentiert), weniger als zwölf Suchen und das Übernehmen von Befunden eines Werts für einen anderen (sie wären dann nicht für diesen Wert gesucht).
 
 ## Schnittstelle
 
