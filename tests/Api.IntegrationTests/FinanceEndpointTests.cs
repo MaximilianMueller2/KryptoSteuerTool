@@ -76,6 +76,7 @@ public sealed class FinanceEndpointTests : IAsyncLifetime
         async Task<JsonElement> Plan() => await client.GetFromJsonAsync<JsonElement>("/api/finance/plan");
         (await Plan()).GetProperty("incomeStated").GetBoolean().Should().BeFalse();
         (await Save("plan", new { income = 2_100m, reserveMonths = 4 })).Should().Be(HttpStatusCode.NoContent);
+        (await Plan()).GetProperty("outlook").ValueKind.Should().Be(JsonValueKind.Null);
         (await Save("plan", new { income = -1m, reserveMonths = 4 })).Should().Be(HttpStatusCode.BadRequest);
         (await Save("goals", new { name = "Geheime Reise", target = 900m, by = "2030-05-01", saved = 100m })).Should().Be(HttpStatusCode.NoContent);
         (await Save("goals", new { name = " ", target = 900m })).Should().Be(HttpStatusCode.BadRequest);

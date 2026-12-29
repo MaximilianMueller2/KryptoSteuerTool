@@ -60,53 +60,75 @@ public sealed record BudgetView(int Months, DateOnly? From, DateOnly? To, DateOn
 {
     /// <summary>Kontostände werden noch geladen; gleich noch einmal fragen.</summary>
     public bool Refreshing { get; init; }
+    /// <summary>Guthaben der nächsten zwölf Monate; <c>null</c>, solange Einkommen, Kosten oder Guthaben fehlen.</summary>
+    public LiquidityView? Outlook { get; init; }
 }
 
-/// <summary>Freies Geld, Reserve und Ziele. Reine Funktion, nur Anzeige: geht nie in Steuer, Report oder KI ein.</summary>
-public static class Budgets
+/// <summary>Was die vollen Monate hergeben; <c>null</c> heißt unbekannt.</summary>
+/// <param name="AllWhole">Alle vollen Monate mit Bankumsätzen.</param>
+/// <param name="Whole">Davon höchstens die letzten zwölf.</param>
+/// <param name="Shown">Regelmäßiges ohne Ausgeblendetes.</param>
+/// <param name="Rest">Ausgaben ohne Verträge, je Monat aus <paramref name="Whole"/>.</param>
+internal sealed record MonthBasis(IReadOnlyList<SpendingMonth> AllWhole, IReadOnlyList<SpendingMonth> Whole, IReadOnlyList<RegularPayment> Shown, IReadOnlyList<decimal> Rest, decimal? Income, decimal? Fixed, decimal? Everyday, decimal? Rare)
 {
-    public const int LeastMonths = 3;
     private const int CostMonths = 12;
     /// <summary>Kürzer als bei den Kosten, damit ein neues Gehalt bald zählt.</summary>
     private const int IncomeMonths = 6;
     /// <summary>Beginnen die Umsätze der Bank bis zum fünften, gilt der Monat als bekannt; dieselbe Grenze wie im Geldfluss.</summary>
     private const int BankSlack = 4;
 
+    public bool Enough => Whole.Count >= Budgets.LeastMonths;
+
+    /// <summary>Ob ein Monat zählt, sobald er vorbei ist: nicht der erste und keiner vor den Umsätzen der Bank.</summary>
+    public static bool Counts(SpendingView view, DateOnly month) => month != view.Months[0].Month && month.AddDays(BankSlack) >= view.BankSince;
+
+    public static MonthBasis Of(SpendingView view)
+    {
+        var all = view.Months.Where(m => Counts(view, m.Month) && m.Month.AddMonths(1).AddDays(-1) <= view.KnownUntil).ToList();
+        var whole = all.TakeLast(CostMonths).ToList();
+        var shown = view.Regular.Where(r => !view.Dismissed.Contains($"regular:{r.Id}")).ToList();
+        if (whole.Count < Budgets.LeastMonths) return new(all, whole, shown, [], null, null, null, null);
+
+        // Verträge zählen über ihren Jahresbetrag, auch beendete stehen sonst weiter im Alltag.
+        var contracts = shown.Where(r => r.Amount < 0 && r.Category != C.Moved).ToList();
+        var ids = contracts.SelectMany(r => r.PaymentIds).ToHashSet();
+        var byMonth = view.Payments.Where(p => ids.Contains(p.Id)).GroupBy(p => new DateOnly(p.Day.Year, p.Day.Month, 1)).ToDictionary(g => g.Key, g => -g.Sum(p => p.Amount));
+        var rest = whole.Select(m => m.Spent.Values.Sum() - byMonth.GetValueOrDefault(m.Month)).ToList();
+        var (income, everyday) = (Median(whole.TakeLast(IncomeMonths).Select(m => m.Income)), Math.Max(0m, Median(rest)));
+        return new(all, whole, shown, rest, income > 0 ? income : null, -contracts.Where(r => !r.Ended).Sum(r => r.PerYear) / 12m, everyday, Math.Max(0m, rest.Average() - everyday));
+    }
+
+    private static decimal Median(IEnumerable<decimal> values)
+    {
+        var sorted = values.Order().ToList();
+        return sorted.Count % 2 == 1 ? sorted[sorted.Count / 2] : (sorted[sorted.Count / 2 - 1] + sorted[sorted.Count / 2]) / 2;
+    }
+}
+
+/// <summary>Freies Geld, Reserve und Ziele. Reine Funktion, nur Anzeige: geht nie in Steuer, Report oder KI ein.</summary>
+public static class Budgets
+{
+    public const int LeastMonths = 3;
+
     /// <returns><c>null</c> ohne Umsätze einer Bank: Dann fehlen Gehalt und Miete, und jede Zahl wäre falsch.</returns>
     public static BudgetView? Build(SpendingView view, FinancePlan plan, Holdings money, DateOnly today)
     {
-        if (view.BankSince is not { } since) return null;
-        bool Counts(DateOnly month) => month != view.Months[0].Month && month.AddDays(BankSlack) >= since;
-        var whole = view.Months.Where(m => Counts(m.Month) && m.Month.AddMonths(1).AddDays(-1) <= view.KnownUntil).TakeLast(CostMonths).ToList();
-        var enough = whole.Count >= LeastMonths;
-
-        decimal? measured = enough && Median(whole.TakeLast(IncomeMonths).Select(m => m.Income)) is > 0 and var middle ? middle : null;
-        var income = plan.Income ?? measured;
-
-        var shown = view.Regular.Where(r => !view.Dismissed.Contains($"regular:{r.Id}")).ToList();
-        var contracts = shown.Where(r => r.Amount < 0 && r.Category != C.Moved).ToList();
-        decimal? fixedCosts = null, everyday = null, rare = null;
-        if (enough)
-        {
-            // Verträge zählen über ihren Jahresbetrag, auch beendete stehen sonst weiter im Alltag.
-            var ids = contracts.SelectMany(r => r.PaymentIds).ToHashSet();
-            var byMonth = view.Payments.Where(p => ids.Contains(p.Id)).GroupBy(p => new DateOnly(p.Day.Year, p.Day.Month, 1)).ToDictionary(g => g.Key, g => -g.Sum(p => p.Amount));
-            var rest = whole.Select(m => m.Spent.Values.Sum() - byMonth.GetValueOrDefault(m.Month)).ToList();
-            fixedCosts = -contracts.Where(r => !r.Ended).Sum(r => r.PerYear) / 12m;
-            everyday = Math.Max(0m, Median(rest));
-            rare = Math.Max(0m, rest.Average() - everyday.Value);
-        }
-
-        var costs = fixedCosts + everyday + rare;
+        if (view.BankSince is null) return null;
+        var basis = MonthBasis.Of(view);
+        var income = plan.Income ?? basis.Income;
+        var costs = basis.Fixed + basis.Everyday + basis.Rare;
         var free = income - costs;
-        return new(whole.Count, enough ? whole[0].Month : null, enough ? whole[^1].Month : null, enough ? null : ReadyFrom(view, Counts, whole.Count, today), income, plan.Income is not null, measured, fixedCosts, everyday, rare, costs, free,
-            -shown.Where(r => !r.Ended && r.Amount < 0 && r.Category == C.Moved).Sum(r => r.PerYear) / 12m, plan.ReserveMonths, ReserveOf(plan, money, costs), GoalsOf(plan.Goals, money, free, today));
+        return new(basis.Whole.Count, basis.Enough ? basis.Whole[0].Month : null, basis.Enough ? basis.Whole[^1].Month : null, basis.Enough ? null : ReadyFrom(view, basis.Whole.Count, today), income, plan.Income is not null, basis.Income,
+            basis.Fixed, basis.Everyday, basis.Rare, costs, free, -basis.Shown.Where(r => !r.Ended && r.Amount < 0 && r.Category == C.Moved).Sum(r => r.PerYear) / 12m, plan.ReserveMonths, ReserveOf(plan, money, costs), GoalsOf(plan.Goals, money, free, today))
+        {
+            Outlook = Liquidity.Build(view, basis, income, plan.Income is not null, money.Cash, today),
+        };
     }
 
     /// <summary>Der laufende Monat zählt mit, sobald er vorbei ist; Monate, die nur auf neue Daten warten, zählen ebenso.</summary>
-    private static DateOnly ReadyFrom(SpendingView view, Func<DateOnly, bool> counts, int whole, DateOnly today)
+    private static DateOnly ReadyFrom(SpendingView view, int whole, DateOnly today)
     {
-        var next = view.Months.Where(m => counts(m.Month) && m.Month.AddMonths(1).AddDays(-1) > view.KnownUntil).Select(m => m.Month).ToList();
+        var next = view.Months.Where(m => MonthBasis.Counts(view, m.Month) && m.Month.AddMonths(1).AddDays(-1) > view.KnownUntil).Select(m => m.Month).ToList();
         var missing = LeastMonths - whole;
         return (next.Count >= missing ? next[missing - 1] : new DateOnly(today.Year, today.Month, 1).AddMonths(missing - next.Count)).AddMonths(1);
     }
@@ -149,11 +171,5 @@ public static class Budgets
         }
 
         return result;
-    }
-
-    private static decimal Median(IEnumerable<decimal> values)
-    {
-        var sorted = values.Order().ToList();
-        return sorted.Count == 0 ? 0m : sorted.Count % 2 == 1 ? sorted[sorted.Count / 2] : (sorted[sorted.Count / 2 - 1] + sorted[sorted.Count / 2]) / 2;
     }
 }

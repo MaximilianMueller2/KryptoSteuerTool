@@ -1,0 +1,44 @@
+@let o = outlook();
+<section class="panel" data-testid="planning">
+  <form autocomplete="off" (ngSubmit)="$event.preventDefault()">
+    <div class="kinds" role="group" aria-label="Was ändert sich?" i18n-aria-label="@@planning.kind">
+      @for (k of kinds; track k.id) {
+        <button type="button" [class.on]="kind() === k.id" [attr.aria-pressed]="kind() === k.id" (click)="kind.set(k.id)" [attr.data-testid]="'kind-' + k.id"><mat-icon aria-hidden="true">{{ k.icon }}</mat-icon><span>{{ k.label }}</span></button>
+      }
+    </div>
+    <div class="fields">
+      <mat-form-field subscriptSizing="dynamic"><mat-label>{{ kind() === 'once' ? 'Was kostet es?' : 'Wie viel im Monat?' }}</mat-label>
+        <input matInput name="amount" inputmode="decimal" [ngModel]="amount()" (ngModelChange)="amount.set($event)" data-testid="planning-amount" /><span matTextSuffix>€</span>
+        @if (bad()) { <mat-hint class="bad" i18n="@@planning.bad">Bitte eine Zahl eingeben, z. B. 1.200.</mat-hint> }</mat-form-field>
+      <mat-form-field subscriptSizing="dynamic"><mat-label>{{ kind() === 'once' ? 'Wann?' : 'Ab wann?' }}</mat-label>
+        <mat-select name="from" [ngModel]="from()" (ngModelChange)="ownFrom.set($event)" data-testid="planning-from">@for (m of choices(); track m) { <mat-option [value]="m">{{ monthOf(m + '-01') }}</mat-option> }</mat-select></mat-form-field>
+      @if (kind() !== 'once') {
+        <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@planning.long">Wie lange?</mat-label>
+          <mat-select name="months" [ngModel]="months() ?? 0" (ngModelChange)="months.set($event || null)" data-testid="planning-months"><mat-option [value]="0" i18n="@@planning.ever">Dauerhaft</mat-option>
+            @for (d of durations; track d) { <mat-option [value]="d">{{ d }} Monate</mat-option> }</mat-select></mat-form-field>
+      }
+    </div>
+  </form>
+  @if (others().length) {
+    <ul data-testid="planning-kept">@for (c of others(); track c.change) { <li><span class="grow">{{ c.text }}</span><button matIconButton type="button" (click)="drop(c.change)" [attr.aria-label]="c.text + ' entfernen'" data-testid="planning-drop"><mat-icon>close</mat-icon></button></li> }</ul>
+  }
+  @if (answer(); as a) {
+    <div class="banner" [class.ok]="a.level === 'yes'" [class.warn]="a.level === 'reserve' || a.level === 'risky'" [class.error]="a.level === 'no'" role="status" data-testid="answer">
+      <mat-icon aria-hidden="true">{{ a.level === 'yes' ? 'check_circle' : a.level === 'no' ? 'cancel' : 'warning' }}</mat-icon>
+      <span class="grow"><strong class="title">{{ a.title }}</strong> <span>{{ a.text }}</span></span>
+      @if (draft()) { <button matButton type="button" (click)="keep()" data-testid="planning-keep" i18n="@@planning.more">Noch etwas dazu</button> }
+    </div>
+  } @else {
+    <p data-testid="planning-end">Bleibt alles wie bisher, hast du im {{ monthOf(end().day) }} etwa <strong>{{ euros(end().expected) }}</strong>, in acht von zehn Fällen zwischen {{ euros(end().low) }} und {{ euros(end().high) }}.</p>
+  }
+  @if (doubtful()) { <p class="small doubt" data-testid="planning-doubt"><mat-icon inline aria-hidden="true">warning</mat-icon><span>Deine Monate sind schwer vorherzusagen: Nur {{ o.checks!.hits }} von {{ o.checks!.count }} früheren Prognosen lagen in der Spanne.</span></p> }
+  <ks-time-chart label="Guthaben der nächsten zwölf Monate" i18n-label="@@planning.chart" [lines]="lines()" [areas]="areas()" [guides]="guides()" [start]="o.today" [height]="280" [presets]="false" [format]="euros" [axisFormat]="axis" />
+  @if (dear(); as d) { <p class="small dear" data-testid="planning-dear">Teuerster Monat: Im {{ monthOf(d.day) }} werden Verträge für {{ euros(d.due) }} fällig, sonst meist {{ euros(d.usual) }}.</p> }
+  <details class="more" data-testid="planning-how"><summary i18n="@@planning.how">So gerechnet</summary>
+    <div class="muted small">
+      <p i18n="@@planning.how1">Ausgangspunkt ist dein Geld auf allen Konten. Einkommen und Alltag folgen deinen bisherigen Monaten, Verträge und Sparpläne stehen in dem Monat, in dem sie fällig werden. Die Spanne ist umso breiter, je mehr deine Monate schwanken und je weiter es vorausgeht.</p>
+      <p>{{ o.checks ? 'Nachgerechnet mit dem, was damals bekannt war: ' + o.checks.hits + ' von ' + o.checks.count + ' früheren Prognosen lagen nach drei Monaten in der Spanne.' : 'Zum Nachrechnen früherer Prognosen reichen deine Monate noch nicht.' }}</p>
+      <p i18n="@@planning.how2">Weihnachtsgeld, neue Verträge und Überweisungen auf Depots, die nicht regelmäßig sind, kennt die Rechnung nicht. Was du hier eingibst, wird nicht gespeichert.</p>
+    </div>
+  </details>
+</section>
