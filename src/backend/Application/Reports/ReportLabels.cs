@@ -68,6 +68,7 @@ public static class ReportLabels
         Domain.Ledger.AccountType.Exchange => "Börse",
         Domain.Ledger.AccountType.Broker => "Broker",
         Domain.Ledger.AccountType.Wallet => "Wallet",
+        Domain.Ledger.AccountType.Bank => "Bankkonto",
         _ => t.ToString(),
     };
 

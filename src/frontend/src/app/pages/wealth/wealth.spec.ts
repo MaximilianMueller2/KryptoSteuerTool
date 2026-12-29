@@ -143,6 +143,14 @@ describe('Cockpit', () => {
     expect(text(fixture, 'pie-middle')).toContain('25.000 €');
   });
 
+  it('kennzeichnet einen geschätzten Sparplan und verrechnet ihn nicht mit dem echten Bestand', async () => {
+    const plan = position({ name: 'Bitcoin', quantity: null, priceEur: null, valueEur: 50, costEur: 50, valuedOn: '2026-12-02', basis: 'Estimated', coin: null, coinPerUnit: null });
+    const { fixture } = await open(view({ groups: [{ class: 'Crypto', valueEur: 25050, positions: [position({}), plan], withoutValue: [] }], totalEur: 25050 }));
+    expect(text(fixture, 'group-Crypto')).toMatch(/Geschätzt: Sparplan vom 02\.12\.2026/);
+    expect(text(fixture, 'group-Crypto')).toContain('2 Positionen');
+    expect(el(fixture, 'minor')).toBeNull();
+  });
+
   it('führt ohne Daten zu den Konten', async () => {
     const { fixture } = await open(view({ groups: [], totalEur: 0 }));
     expect(el(fixture, 'empty')?.querySelector('a')?.getAttribute('href')).toBe('/konten');

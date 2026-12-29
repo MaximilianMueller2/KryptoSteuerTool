@@ -10,7 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { forkJoin } from 'rxjs';
 import { KsApi, errorMessage } from '../../../core/api/ks-api';
-import { Account, ProfileData, TaxProfileKind } from '../../../core/api/models';
+import { Account, ProfileData, TaxProfileKind, keepsBookings } from '../../../core/api/models';
 import { MARITAL, RELIGIONS, STATES } from '../catalog';
 
 interface Field {
@@ -95,7 +95,8 @@ export class ProfilePage {
   constructor() {
     const fail = (e: unknown) => this.error.set(errorMessage(e));
     forkJoin([this.api.listAccounts(), this.api.taxProfiles()]).subscribe({
-      next: ([accounts, overview]) => {
+      next: ([all, overview]) => {
+        const accounts = all.filter(keepsBookings);
         this.accounts.set(accounts);
         const others = overview.profiles.filter((p) => p.id !== this.id);
         this.takenBy.set(Object.fromEntries(others.flatMap((p) => p.accounts.map((a) => [a.id, p.displayName]))));

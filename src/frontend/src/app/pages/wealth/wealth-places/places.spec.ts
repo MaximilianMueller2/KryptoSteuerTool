@@ -49,6 +49,22 @@ describe('Wo liegt mein Geld?', () => {
     expect(step({ lastBookingUtc: null })).toBe('start');
   });
 
+  it('führt ein Bankkonto ohne Verbindung zum Verbinden, nicht zum Export', () => {
+    const giro = place({ platform: 'ING', type: 'Bank', source: 'Bookings', atUtc: null, lastBookingUtc: null });
+    expect(of(view([], [giro])).empty[0]).toMatchObject({ stand: 'noch nicht verbunden', step: 'connect' });
+    expect(of(view([position({})], [{ ...giro, source: 'Stored', atUtc: '2026-12-29T08:12:00Z' }])).places[0]).toMatchObject({ stand: 'Stand heute 09:12', step: null });
+  });
+
+  it('nennt Bewegungen, die noch in keinem Export stehen, und kennzeichnet Geschätztes', async () => {
+    const { create } = setup(WealthPlaces);
+    const fixture = create();
+    fixture.componentRef.setInput('view', { ...view([position({ name: 'Welt-ETF', class: 'Securities', basis: 'Estimated', quantity: null, valueEur: 100 })], [place({})]), openMoves: [{ accountId: 'a', account: 'Depot', count: 3, amountEur: -245.3, since: '2026-12-12' }] });
+    await fixture.whenStable();
+    expect(text(fixture, 'places-open')).toContain('3 Bewegungen seit 12.12.2026');
+    expect(text(fixture, 'places-open')).toContain('245');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('geschätzter Sparplan');
+  });
+
   it('zeigt Orte mit Wert, klappt leere Konten weg und verweist aufs Konto', async () => {
     const { create } = setup(WealthPlaces);
     const fixture = create();

@@ -4,7 +4,7 @@ import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { KsApi, UploadFile } from '../../api/ks-api';
-import { Account } from '../../api/models';
+import { Account, keepsBookings } from '../../api/models';
 import { ConnectionStore } from '../../stores/connection-store';
 import { BatchImport } from '../batch-import/batch-import';
 
@@ -21,7 +21,7 @@ export class UploadDialog {
   protected readonly accounts = signal<Account[]>([]);
 
   constructor() {
-    inject(KsApi).listAccounts().subscribe({ next: (a) => this.accounts.set(a), error: () => undefined });
+    inject(KsApi).listAccounts().subscribe({ next: (a) => this.accounts.set(a.filter(keepsBookings)), error: () => undefined });
   }
 
   protected changed(): void {

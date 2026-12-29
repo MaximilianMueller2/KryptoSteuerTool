@@ -86,3 +86,14 @@ Code: `Application/Wealth/WealthBuilder` (reine Funktion), `Api/Wealth/WealthSer
 
 - Listen je Bereich mit mehr als fünf Positionen sind zugeklappt; Wert, Zahl der Positionen und unsichere Stückzahlen stehen in der Kopfzeile.
 - Manche Broker (Scalable) melden jedes Wertpapier als Aktie. `DepotLens.IsStock` lässt deshalb den Namen entscheiden: Coin-Produkte und alles mit UCITS, ETF, ETC, ETP oder ETN zählen nie als Firma.
+
+## Lücke zwischen zwei Exporten
+
+Nennt die Bank das Guthaben, das Depot aber nur der Export (Trade Republic), sinkt nach einem Kauf das Guthaben sofort und das Depot wächst erst später: Das Vermögen wirkt zu klein. `PendingMoves` schließt die Lücke, so weit es sicher geht:
+
+- **Sparplan erkennen (`PlansOf`):** mindestens drei Käufe desselben Papiers mit gleichem Betrag (± 5 Cent) im gleichen Abstand (wöchentlich, alle zwei Wochen, monatlich, vierteljährlich). Fiel vor dem letzten Export schon eine Ausführung aus, gilt er als beendet.
+- **Zuordnen (`Explain`):** eine Abbuchung in genau dieser Höhe höchstens fünf Tage (bei Wochenplänen zwei) neben dem Termin. Haben mehrere Pläne denselben Betrag, nur wenn gleich viele Abbuchungen da sind; sonst bleibt alles offen.
+- **Zählen:** mit dem gezahlten Betrag als eigene Position (`WealthBasis.Estimated`), ohne Stückzahl und Kurs, überall als geschätzt gekennzeichnet. Der nächste Export ersetzt sie. In Steuer, Haltefristen und Buchungen kommt sie nie.
+- **Rest (`OpenMoves`):** Anzahl und Summe stehen sichtbar unter „Wo liegt mein Geld?“. Ob es ein Kauf, eine Kartenzahlung oder eine Überweisung war, sagt die Bank nicht, deshalb rät die App nicht.
+
+Toleranzen und Mindestzahl sind gesetzt, nicht gemessen. Geprüft mit erfundenen Buchungen und Umsätzen.

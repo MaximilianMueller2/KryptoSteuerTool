@@ -11,7 +11,9 @@ const status = (o: Partial<BankStatus> = {}): BankStatus => ({ configured: false
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 const APP = '7b0f4a52-6b1e-4a6e-9f0c-1f2e3d4c5b6a';
 
-async function page(connected: boolean) {
+const giro = { ...tr, name: 'Giro', type: 'Bank', platform: 'Sparkasse', identifier: null };
+
+async function page(connected: boolean, account: object = tr) {
   const { http, create } = setup(AccountsPage);
   if (connected) {
     TestBed.inject(ConnectionStore).reload();
@@ -21,7 +23,7 @@ async function page(connected: boolean) {
     });
   }
   const fixture = create();
-  http.expectOne('/api/accounts').flush([tr]);
+  http.expectOne('/api/accounts').flush([account]);
   await fixture.whenStable();
   const click = async (id: string) => {
     (el(fixture, id) as HTMLElement).click();
@@ -107,5 +109,48 @@ describe('BankConnection', () => {
     await fixture.whenStable();
     expect(el(fixture, 'bank-login')).not.toBeNull();
     expect(el(fixture, 'bank-sync')).toBeNull();
+  });
+
+  it('fragt bei einem Bankkonto nach der genauen Bank und behält so lange den Schlüssel', async () => {
+    const { http, fixture } = await page(false, giro);
+    answer(http, status());
+    await fixture.whenStable();
+    expect(el(fixture, 'card-guide')).toBeNull();
+    expect((el(fixture, 'account') as HTMLElement).textContent).not.toContain('Trade Republic');
+
+    await choose(fixture, `${APP}.pem`);
+    http.expectOne('/api/accounts/t1/bank/start').flush({ url: null, banks: ['Sparkasse Nord', 'Sparkasse Süd'] });
+    await fixture.whenStable();
+    const pick = fixture.debugElement.query((d) => d.name === 'ks-value-pick');
+    expect(pick.componentInstance.values()).toHaveLength(2);
+    pick.triggerEventHandler('picked', 'Sparkasse Süd');
+    const start = http.expectOne('/api/accounts/t1/bank/start');
+    expect(start.request.body).toEqual({ applicationId: APP, privateKey: 'PEM', bank: 'Sparkasse Süd' });
+    start.flush({ url: 'https://auth.example/start', banks: [] });
+    await fixture.whenStable();
+    expect(el(fixture, 'bank-login')).not.toBeNull();
+    expect(el(fixture, 'bank-choose')).toBeNull();
+  });
+
+  it('überspringt die Schlüsseldatei, wenn schon ein Konto verbunden ist', async () => {
+    const { http, fixture, click } = await page(false, giro);
+    answer(http, status({ keyKnown: true }));
+    await fixture.whenStable();
+    expect(el(fixture, 'bank-setup')).toBeNull();
+    await click('bank-start');
+    expect(http.expectOne('/api/accounts/t1/bank/start').request.body).toEqual({});
+  });
+
+  it('zeigt die letzten Umsätze erst auf Wunsch', async () => {
+    const { http, fixture } = await page(true, giro);
+    answer(http, status({ configured: true, validUntil: inDays(60), bank: 'Sparkasse Süd' }));
+    await fixture.whenStable();
+    http.expectNone('/api/accounts/t1/bank/moves');
+    const list = el(fixture, 'bank-moves') as HTMLDetailsElement;
+    list.open = true;
+    list.dispatchEvent(new Event('toggle'));
+    http.expectOne('/api/accounts/t1/bank/moves').flush([{ day: '2026-12-24', amount: -12.3, currency: 'EUR', name: 'Laden', purpose: 'Einkauf', kind: null }]);
+    await fixture.whenStable();
+    expect(text(fixture, 'bank-moves')).toMatch(/24\.12\..*Laden.*Einkauf.*-12,30.€/);
   });
 });

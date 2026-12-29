@@ -58,6 +58,29 @@ public class WealthBuilderTests
     }
 
     [Fact]
+    public void Ueberzogenes_Konto_mindert_das_Vermoegen_und_fremde_Waehrung_ist_nie_ein_Coin()
+    {
+        var bank = new Account { Name = "Giro", Type = AccountType.Bank, Platform = "ING" };
+        var input = Input() with
+        {
+            Accounts = [bank], CashOnly = new HashSet<Guid> { bank.Id },
+            Live = new Dictionary<Guid, IReadOnlyDictionary<string, decimal>> { [bank.Id] = new Dictionary<string, decimal> { ["EUR"] = -120m, ["USD"] = 10m } },
+        };
+        WealthBuilder.Build(input).Groups.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Class = WealthClass.Cash, ValueEur = -120m });
+        WealthBuilder.Build(Input(live: new() { ["EUR"] = -0.01m })).Groups.Should().BeEmpty("bei Börsen ist das Rundung");
+    }
+
+    [Fact]
+    public void Geschaetzter_Sparplan_zaehlt_mit_dem_gezahlten_Betrag()
+    {
+        var input = Input() with { Estimated = [new(_broker.Id, Etf.Id, 100m, new(2026, 2, 2)), new(_broker.Id, Etf.Id, 100m, new(2026, 3, 2))] };
+        Only(input, WealthClass.Securities).Should().BeEquivalentTo(new
+        {
+            Name = "Welt-ETF", Quantity = (decimal?)null, PriceEur = (decimal?)null, ValueEur = 200m, CostEur = 200m, ValuedOn = new DateOnly(2026, 3, 2), Basis = WealthBasis.Estimated, Account = "Broker",
+        });
+    }
+
+    [Fact]
     public void Depot_vom_Broker_ersetzt_die_Buchungen_und_behaelt_deren_Kaufpreis()
     {
         var day = DateOnly.FromDateTime(T0.Date);

@@ -212,9 +212,19 @@ Die Abhängigkeitsregeln prüft der Architekturtest: `Importers` kennt weder `In
   deshalb zu wenig Guthaben und meldete eine Saldo-Abweichung. Verglichen wird nur das gebuchte Guthaben, sonst löste jede Kursbewegung einen Abruf aus.
 - **Neue Börse:** `IExchangeConnector` umsetzen, in `AddExchanges` registrieren, Endpunkt für die Zugangsdaten ergänzen und im Frontend in `account-catalog.ts` das Feld `api` setzen.
 
-### Trade Republic verbinden (`bank`)
+### Banken und Trade Republic verbinden (`bank`)
 
-Code: `Importers/Banking` (`BankClient`, `BankSyncService`), Endpunkte `/api/accounts/{id}/bank` (Stand, `start`, `confirm`, `sync`, Trennen), Oberfläche `account-card/bank-connection`.
+Code: `Importers/Banking` (`BankClient`, `BankSyncService`), `Application/Banking` (`IBankMoveStore`), Tabelle `BankMovements`, Endpunkte `/api/accounts/{id}/bank` (Stand, `start`, `confirm`, `sync`, `moves`, Trennen), Oberfläche `account-card/bank-connection`.
+
+- **Bankkonto (`AccountType.Bank`):** jede Bank, die Enable Banking in Deutschland anbietet. Passt der Name auf mehrere („Sparkasse“) oder keine, nennt `start` die Liste und der Nutzer wählt; geraten wird nie. Ob eine Bank dabei ist, zeigt erst diese Liste.
+- **Ein Schlüssel für alle:** Der Schlüssel gehört zur Anwendung bei Enable Banking. Ist schon ein Konto verbunden, entfällt die Schlüsseldatei (`KeyKnown`); das neue Konto muss dort nur ebenfalls freigegeben werden.
+- **Umsätze** liegen in `BankMovements`, getrennt von den Buchungen der Steuer: Betrag und Tag im Klartext, Gegenüber, Zweck und IBAN verschlüsselt. Sie gehen nie in Steuer, Report oder KI ein. Nur Gebuchtes zählt (`BOOK`), Vorgemerktes nicht.
+- **Dubletten:** Der Schlüssel ist ein Hash aus Konto und `entry_reference`; fehlt diese, aus Tag, Betrag, Währung und laufender Nummer. Jeder Abruf fragt 14 Tage zurück, weil Banken nachtragen. Der erste Abruf nach der Anmeldung holt mit `strategy=longest`, was die Bank hergibt,
+  lehnt sie ab, 90 Tage. Bei Trade Republic genügen immer 90 Tage.
+- **Kredite** (`LOAN`) zählen nicht als Guthaben und gehören unter „Vermögen“ zu den Schulden. Ein überzogenes Konto mindert das Vermögen. Fremdwährung erscheint ohne Kurs.
+- **Bankkonten fehlen bewusst** bei Steuerprofilen, beim Hochladen und unter „Krypto prüfen“, weil es dort keine Buchungen gibt.
+
+Für Trade Republic gilt außerdem:
 
 - **Weg:** Trade Republic ist eine Bank und muss zugelassenen Diensten Konto und Umsätze zeigen (PSD2). Den Zugang vermittelt [Enable Banking](https://enablebanking.com/docs/); für eigene Konten und private Zwecke geht das
   [ohne Vertrag](https://enablebanking.com/docs/api/linked-accounts/). Die Anmeldung läuft auf der Seite der Bank, die App sieht weder Telefonnummer noch PIN. Es sind nur Leserechte angefragt.
@@ -225,7 +235,8 @@ Code: `Importers/Banking` (`BankClient`, `BankSyncService`), Endpunkte `/api/acc
 - **Rücksprung:** Enable Banking verlangt eine https-Adresse. Die App hat keine, deshalb springt der Browser auf `https://localhost/zurueck` (Fehlerseite), und die Adresse wird eingefügt. `state` muss zur eigenen Anmeldung passen.
 - **Schlüssel:** Kennung, privater Schlüssel, Sitzung und letzter Stand liegen nur verschlüsselt (`ISecretProtector`) in der Datenbank. „Trennen“ beendet die Freigabe und löscht sie. Meldungen des Dienstes werden nie angezeigt, weil Kontodaten darin stehen können.
 - **Im Vermögen:** Ein von Hand eingetragenes Bargeld desselben Kontos wird durch das Guthaben ersetzt. Coins und Wertpapiere kommen weiter aus den Buchungen (`CashOnly`).
-- **Geprüft** nur mit nachgestellten Antworten nach der Doku; nie mit einem echten Konto.
+- **Lücke zwischen zwei Exporten** (`PendingMoves`): siehe [10](10-cockpit.md#lücke-zwischen-zwei-exporten).
+- **Geprüft** nur mit nachgestellten Antworten nach der Doku; nie mit einem echten Konto, weder bei Trade Republic noch bei einer anderen Bank.
 
 ### Export-Ordner
 

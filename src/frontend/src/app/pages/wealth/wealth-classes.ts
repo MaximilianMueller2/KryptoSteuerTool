@@ -28,7 +28,7 @@ export function mergeCoins(positions: WealthPosition[]): WealthPosition[] {
   const merged = new Map<string, WealthPosition>();
   const plus = (a: number | null, b: number | null) => (a === null || b === null ? null : a + b);
   for (const p of positions) {
-    const key = p.class === 'Crypto' && p.basis !== 'Manual' ? (p.symbol ?? `${p.name}:${p.coin}`) : `${merged.size}`;
+    const key = p.class === 'Crypto' && p.basis !== 'Manual' && p.basis !== 'Estimated' ? (p.symbol ?? `${p.name}:${p.coin}`) : `${merged.size}`;
     const m = merged.get(key);
     merged.set(key, m
       ? { ...m, account: [m.account, p.account].filter(Boolean).join(', '), quantity: plus(m.quantity, p.quantity), valueEur: plus(m.valueEur, p.valueEur), costEur: plus(m.costEur, p.costEur) }

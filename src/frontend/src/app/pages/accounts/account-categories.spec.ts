@@ -32,6 +32,11 @@ describe('Kategorien der Konten', () => {
     expect([exchanges.valueEur, exchanges.unpriced]).toEqual([7, 1]);
   });
 
+  it('stellt Bankkonten und Bargeld zusammen', () => {
+    const [banks] = of([account('Giro', 'Bank', { identifier: null, country: null })], wealth(position({ accountId: 'Giro', class: 'Cash', valueEur: 40 }), manual('Cash', 'Bargeld', 10)));
+    expect([banks.id, banks.valueEur, banks.entries.length, banks.problems]).toEqual(['banks', 50, 1, []]);
+  });
+
   it('nennt keinen Wert, solange keiner bekannt ist, statt 0 €', () => {
     expect(of([account('Bitget', 'Exchange')])[0].valueEur).toBeNull();
     expect(of([account('Bitget', 'Exchange')], wealth(position({ accountId: 'Bitget', valueEur: null })))[0].valueEur).toBeNull();

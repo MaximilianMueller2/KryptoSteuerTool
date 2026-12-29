@@ -5,11 +5,11 @@
     <strong>{{ eur(group().valueEur) }}</strong>
     <mat-icon class="arrow" aria-hidden="true">expand_more</mat-icon>
   </summary>
-  <ul>@for (r of main(); track r.p.name + r.p.account) { <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: r }" /> }</ul>
+  <ul>@for (r of main(); track r.p.name + r.p.account + r.p.basis) { <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: r }" /> }</ul>
   @if (minor().length > 0) {
     <details class="more" data-testid="minor">
       <summary><ng-container i18n="@@wealth.minor">Kleinstbeträge und Unklares</ng-container> ({{ minor().length }})</summary>
-      <ul>@for (r of minor(); track r.p.name + r.p.account) { <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: r }" /> }</ul>
+      <ul>@for (r of minor(); track r.p.name + r.p.account + r.p.basis) { <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: r }" /> }</ul>
     </details>
   }
   @switch (group().class) {

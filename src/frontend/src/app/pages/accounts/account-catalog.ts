@@ -7,8 +7,9 @@ export type { ApiAccess, ExportGuide, Provider } from './provider-list';
 /** Kontoarten im Klartext; `group` ist die Überschrift in der Suche, `explain` der Unterschied in einem Satz. */
 export const ACCOUNT_TYPES: { value: AccountType; label: string; group: string; icon: string; explain: string }[] = [
   { value: 'Exchange', label: 'Börse', group: 'Börsen', icon: 'currency_bitcoin', explain: 'Hier kaufst und tauschst du Kryptowerte direkt und kannst sie auch auszahlen lassen.' },
-  { value: 'Broker', label: 'Broker / Depot', group: 'Broker und Banken', icon: 'account_balance', explain: 'Eine Bank oder App mit Depot, vor allem für Aktien und ETFs. Krypto gibt es dort nebenbei.' },
+  { value: 'Broker', label: 'Broker / Depot', group: 'Broker und Depots', icon: 'show_chart', explain: 'Eine Bank oder App mit Depot, vor allem für Aktien und ETFs. Krypto gibt es dort nebenbei.' },
   { value: 'Wallet', label: 'Wallet', group: 'Wallets', icon: 'wallet', explain: 'Du verwahrst die Coins selbst, zum Beispiel auf einem Gerät oder in einer App.' },
+  { value: 'Bank', label: 'Bankkonto', group: 'Bankkonten', icon: 'account_balance', explain: 'Girokonto oder Tagesgeld. Guthaben und Umsätze kommen von selbst, für die Steuer zählt es nicht.' },
 ];
 
 export function typeLabel(type: AccountType): string {
@@ -46,10 +47,11 @@ const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 const namesOf = (p: Provider) => [p.name, p.platform, ...(p.aliases ?? [])].map(normalize);
 
-/** Bekannter Anbieter zur Plattform; auch der ausgeschriebene Name und andere Schreibweisen zählen („Scalable Capital“, „ByBit“). */
-export function knownProvider(platform: string): Provider | undefined {
+/** Bekannter Anbieter zur Plattform; auch der ausgeschriebene Name und andere Schreibweisen zählen („Scalable Capital“, „ByBit“). Viele Banken gibt es als Depot und als Bankkonto, dann entscheidet die Art. */
+export function knownProvider(platform: string, type?: AccountType): Provider | undefined {
   const wanted = normalize(platform);
-  return wanted ? PROVIDERS.find((p) => namesOf(p).includes(wanted)) : undefined;
+  const found = wanted ? PROVIDERS.filter((p) => namesOf(p).includes(wanted)) : [];
+  return found.find((p) => p.type === type) ?? found.find((p) => p.type !== 'Bank') ?? found[0];
 }
 
 /** Ob sich zwei Wörter höchstens um einen Buchstaben unterscheiden (vertippt, vergessen, zu viel oder vertauscht). */
@@ -88,17 +90,21 @@ export function apiOf(platform: string): ApiAccess | undefined {
 }
 
 export function providerOf(platform: string, type: AccountType): Provider {
-  return knownProvider(platform) ?? GENERIC.find((p) => p.type === type)!;
+  const known = knownProvider(platform, type);
+  // Ein Bankkonto wird anders verbunden als ein Depot; eine Verwechslung führte zur falschen Anleitung.
+  return known && (known.type === 'Bank') === (type === 'Bank') ? known : GENERIC.find((p) => p.type === type)!;
 }
 
 /** Anzeigename der Plattform („TradeRepublic“ → „Trade Republic“); leer beim internen Namen für unbekannte Anbieter. */
-export function platformLabel(platform: string): string {
+export function platformLabel(platform: string, type?: AccountType): string {
   if (platform.toLowerCase() === 'generic') return '';
-  return knownProvider(platform)?.label ?? platform;
+  const known = knownProvider(platform, type);
+  return known && (type === undefined || (known.type === 'Bank') === (type === 'Bank')) ? known.label : platform;
 }
 
-/** Was fürs Finanzamt noch fehlt: Kennung immer, Land bei Börsen und Brokern. */
+/** Was fürs Finanzamt noch fehlt: Kennung immer, Land bei Börsen und Brokern; Bankkonten stehen nicht im Report. */
 export function missingInfo(account: { type: AccountType; country?: string | null; identifier?: string | null }): string[] {
+  if (account.type === 'Bank') return [];
   const missing: string[] = [];
   if (!account.identifier?.trim()) missing.push('Kennung');
   if (account.type !== 'Wallet' && !account.country?.trim()) missing.push('Land');

@@ -63,19 +63,21 @@ export class AccountForm implements OnInit {
     return { ...base, ...this.edits() };
   });
 
-  protected readonly platformName = computed(() => platformLabel(this.value().platform));
+  protected readonly platformName = computed(() => platformLabel(this.value().platform, this.value().type));
   protected readonly provider = computed(() => providerOf(this.value().platform, this.value().type));
   protected readonly typeInfo = computed(() => ACCOUNT_TYPES.find((t) => t.value === this.value().type)!);
   /** „Börse · Österreich“ als Ergebnis der Auswahl. */
   protected readonly summary = computed(() => [this.typeInfo().label, countryName(this.value().country)].filter((p) => !!p).join(' · '));
   /** Das Land fragt das Formular nur dann offen ab, wenn es nicht schon feststeht und das Finanzamt es wissen will. */
-  protected readonly askCountry = computed(() => !!this.account() || (!this.choice()?.provider?.country && this.value().type !== 'Wallet'));
+  protected readonly askCountry = computed(() => !!this.account() || (!this.choice()?.provider?.country && !['Wallet', 'Bank'].includes(this.value().type)));
 
   /** Länderliste plus ein vorhandenes Land, das nicht in der Liste steht. */
   protected readonly countries = computed(() => {
     const current = this.value().country.toUpperCase();
     return current && !COUNTRIES.some((c) => c.code === current) ? [...COUNTRIES, { code: current, name: current }] : COUNTRIES;
   });
+
+  protected readonly bank = computed(() => this.value().type === 'Bank');
 
   protected readonly valid = computed(() => !!this.value().name.trim());
 

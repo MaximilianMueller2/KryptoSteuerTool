@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { WealthView } from '../../../core/api/wealth-api';
-import { formatEur, formatPercent } from '../../../core/charts/scales';
+import { formatDay, formatEur, formatPercent } from '../../../core/charts/scales';
 import { FreshnessStore } from '../../../core/freshness/freshness-store';
 import { ConnectionStore } from '../../../core/stores/connection-store';
 import { UploadService } from '../../../core/upload/upload-service';
@@ -29,6 +29,7 @@ export class WealthPlaces {
   private readonly connections = inject(ConnectionStore);
 
   protected readonly eur = formatEur;
+  protected readonly day = formatDay;
   protected readonly steps = STEPS;
   protected readonly stepText = (p: Place) => STEPS[p.step!];
   protected readonly all = computed(() => placesOf(this.view(), this.freshness.ledger() ?? [], this.freshness.stale(), this.connections.all(), Date.parse(this.view().atUtc)));

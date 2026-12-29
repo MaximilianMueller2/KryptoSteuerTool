@@ -1,6 +1,6 @@
 # 26 – Konzept: alle Konten an einem Ort, ohne ständiges Hochladen
 
-**Stand 29.12.2026. Umgesetzt: Etappe A.** Das Konzept vergleicht die Vorgabe „Zentrale Finanzdaten-Aggregation“ mit dem, was die App schon kann, und legt fest, was übernommen wird, was nicht und in welcher Reihenfolge.
+**Stand 29.12.2026. Umgesetzt: Etappen A bis C.** Das Konzept vergleicht die Vorgabe „Zentrale Finanzdaten-Aggregation“ mit dem, was die App schon kann, und legt fest, was übernommen wird, was nicht und in welcher Reihenfolge.
 
 Ziel: Unter „Vermögen“ steht jederzeit, wie viel da ist und **wo** es liegt, ohne nach jedem Kauf eine Datei hochzuladen.
 
@@ -10,7 +10,7 @@ Ziel: Unter „Vermögen“ steht jederzeit, wie viel da ist und **wo** es liegt
 2. **Die größte Lücke sind Wertpapiere:** Bestände kommen nur aus Exporten, und ihr Kurs ist der des letzten Kaufs.
 3. **Scalable Capital lässt sich schließen** (umgesetzt mit Etappe B). Das offizielle Programm des Brokers liefert Bestand, Guthaben, Buchungen und Kurse, einmal pro Woche ist eine Anmeldung nötig. Seine Kurse gelten für jede ISIN, also auch für Papiere bei Trade Republic.
 4. **Trade Republic lässt sich nur teilweise schließen.** Die offizielle Schnittstelle nennt Guthaben, Betrag und Tag, aber kein Depot. Mit erkannten Sparplänen und laufenden Kursen kommt die App nah heran; genau wird es erst mit dem nächsten Export.
-5. **Bankkonten sind fast geschenkt.** Der Zugang über Enable Banking ist gebaut, aber fest auf Trade Republic verdrahtet.
+5. **Bankkonten sind fast geschenkt.** Der Zugang über Enable Banking war gebaut, aber fest auf Trade Republic verdrahtet; seit Etappe C geht jede Bank, die der Dienst anbietet.
 6. **Kein Dienst für viele Nutzer.** Das brächte Zulassungspflichten und neue Datenlizenzen, aber keinen Nutzen für die eine Person, für die diese App da ist.
 
 ## 2. Was die App schon kann
@@ -128,7 +128,7 @@ Der modulare Monolith bleibt. Eigene Dienste, Warteschlangen oder ein zweites Da
 |---|---|---|---|
 | **A. Wo liegt mein Geld?** (umgesetzt; Punkt 1 kam mit B, die Punkte 4 und das gemeinsame Wiederholen aus 6 mit G) | Ansicht nach Ort mit Anteil, Stand und nächstem Schritt; letzter Stand bleibt gespeichert; Protokoll der Abrufe (Punkte 1, 2, 4, 6) | mittel | nichts |
 | **B. Scalable und Wertpapierkurse** (umgesetzt, siehe [04](04-importe.md#scalable-verbinden-scalable); Buchungen erst nach einer echten Ausgabe) | Depot und Guthaben von selbst, aktuelle Kurse für Aktien und Fonds | mittel | `sc` einrichten, einmal pro Woche anmelden, eine echte Ausgabe zum Prüfen |
-| **C. Banken und Trade Republic** | Girokonto und weitere Konten; Lücke zwischen zwei Exporten (Punkt 8) | mittel | Zugang bei Enable Banking, Freigabe alle 90 Tage |
+| **C. Banken und Trade Republic** (umgesetzt, siehe [04](04-importe.md#banken-und-trade-republic-verbinden-bank)) | Girokonto und weitere Konten; Lücke zwischen zwei Exporten (Punkt 8) | mittel | Zugang bei Enable Banking, Freigabe alle 90 Tage |
 | **D. Geldfluss** | Einnahmen, Ausgaben, Dividenden und Zinsen je Monat; eigene Überweisungen zählen nicht; Rendite in Prozent | groß | nichts |
 | **E. Sachwerte** | Gold nach Gewicht zum laufenden Kurs, Restschuld nach Tilgungsplan, Erinnerung bei alten Schätzwerten | klein | Angaben eintragen |
 | **F. Wallets** | Stand aus der Blockchain über die öffentliche Adresse, zuerst Bitcoin, dann Ethereum und Solana | groß | Adresse eintragen |
