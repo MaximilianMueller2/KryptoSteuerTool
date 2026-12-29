@@ -8,7 +8,7 @@ interface CategoryInfo { id: CategoryId; label: string; icon: string; about: str
 
 /** Reihenfolge der Anzeige. */
 const CATEGORIES: CategoryInfo[] = [
-  { id: 'banks', label: 'Bankkonten', icon: 'account_balance', about: 'Girokonto, Tagesgeld, Bargeld', classes: ['Cash'] },
+  { id: 'banks', label: 'Bankkonten', icon: 'account_balance', about: 'Girokonto, Tagesgeld, Bargeld', type: 'Bank', classes: ['Cash'] },
   { id: 'brokers', label: 'Broker', icon: 'show_chart', about: 'Aktien, ETFs, Anleihen, Fonds', type: 'Broker', classes: ['Securities'] },
   { id: 'exchanges', label: 'Kryptobörsen', icon: 'currency_bitcoin', about: 'Spot, Derivate, Guthaben, Trades', type: 'Exchange', classes: [] },
   { id: 'wallets', label: 'Wallets', icon: 'account_balance_wallet', about: 'Coins, die du selbst verwahrst', type: 'Wallet', classes: ['Crypto'] },
@@ -16,7 +16,7 @@ const CATEGORIES: CategoryInfo[] = [
   { id: 'other', label: 'Weitere Vermögenswerte', icon: 'grid_view', about: 'Edelmetalle, Sonstiges, Schulden', classes: ['Metals', 'Other', 'Debt'] },
 ];
 
-export const CATEGORY_OF: Record<AccountType, CategoryId> = { Broker: 'brokers', Exchange: 'exchanges', Wallet: 'wallets' };
+export const CATEGORY_OF: Record<AccountType, CategoryId> = { Broker: 'brokers', Exchange: 'exchanges', Wallet: 'wallets', Bank: 'banks' };
 
 export interface AccountCategory extends Omit<CategoryInfo, 'type' | 'classes'> {
   accounts: Account[];

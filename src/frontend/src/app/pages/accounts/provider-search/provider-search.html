@@ -1,5 +1,5 @@
 <mat-form-field class="search" subscriptSizing="dynamic">
-  <mat-label i18n="@@providerSearch.label">Börse, Broker oder Wallet suchen</mat-label>
+  <mat-label i18n="@@providerSearch.label">Börse, Broker, Bank oder Wallet suchen</mat-label>
   <mat-icon matPrefix>search</mat-icon>
   <input matInput type="text" name="provider" autocomplete="off" [ngModel]="query()" (ngModelChange)="type($event)" [matAutocomplete]="list" #trigger="matAutocompleteTrigger"
     (keydown.enter)="enter($event, !!trigger.activeOption)" data-testid="provider-search" placeholder="z. B. Bybit, ING, Ledger" i18n-placeholder="@@providerSearch.placeholder" />
@@ -10,7 +10,7 @@
   @for (g of groups(); track g.type) {
     <mat-optgroup [label]="g.label">
       @for (p of g.providers; track p.name) {
-        <mat-option [value]="p" [attr.data-testid]="'provider-' + p.name">
+        <mat-option [value]="p" [attr.data-testid]="(p.type === 'Bank' ? 'bank-' : 'provider-') + p.name">
           <span class="option">
             <ks-provider-logo [name]="p.name" [logo]="p.logo" />
             <span class="name">{{ p.name }}</span>

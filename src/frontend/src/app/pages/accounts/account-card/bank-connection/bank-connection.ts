@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,7 +7,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { KsApi, errorMessage } from '../../../../core/api/ks-api';
-import { Account, BankStatus } from '../../../../core/api/models';
+import { Account, BankMove, BankStatus } from '../../../../core/api/models';
+import { ValuePick } from '../../../../core/navigation/value-pick/value-pick';
 import { ConnectionStore } from '../../../../core/stores/connection-store';
 import { SyncRuns } from '../sync-runs/sync-runs';
 
@@ -16,10 +17,12 @@ export const RETURN_URL = 'https://localhost/zurueck';
 /** So lange vor Ablauf erinnert die App ans Erneuern. */
 const REMIND_DAYS = 14;
 
-/** Trade Republic verbinden: Anmeldung auf der Seite der Bank statt API-Key, vermittelt von Enable Banking. */
+interface Key { applicationId: string; privateKey: string }
+
+/** Bankkonto oder Trade Republic verbinden: Anmeldung auf der Seite der Bank statt API-Key, vermittelt von Enable Banking. */
 @Component({
   selector: 'ks-bank-connection',
-  imports: [DatePipe, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, SyncRuns],
+  imports: [DatePipe, DecimalPipe, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, SyncRuns, ValuePick],
   templateUrl: './bank-connection.html',
   styleUrl: './bank-connection.scss',
 })
@@ -28,6 +31,8 @@ export class BankConnection {
   private readonly connections = inject(ConnectionStore);
 
   readonly account = input.required<Account>();
+  /** Name der Bank für die Texte. */
+  readonly name = input.required<string>();
   readonly expanded = input(false);
   readonly changed = output<void>();
   readonly failed = output<string | null>();
@@ -40,6 +45,16 @@ export class BankConnection {
   /** Anmeldeseite der Bank; steht erst fest, wenn der Schlüssel geprüft ist. */
   protected readonly loginUrl = signal<string | null>(null);
   protected readonly address = signal('');
+  /** Banken zur Auswahl, wenn der Name nicht eindeutig ist („Sparkasse“). */
+  protected readonly banks = signal<string[]>([]);
+  protected readonly choices = computed(() => this.banks().map((name) => ({ id: name, name })));
+  /** Gewählte Schlüsseldatei; sie bleibt bis zur Wahl der Bank nur hier im Speicher. */
+  private key?: Key;
+  protected readonly moves = signal<BankMove[] | null>(null);
+
+  /** Beim Broker fehlt das Depot; bei einer Bank ist das Guthaben schon alles. */
+  protected readonly broker = computed(() => this.account().type !== 'Bank');
+  protected readonly bank = computed(() => this.status()?.bank ?? (this.name() === 'Andere Bank' ? 'deiner Bank' : this.name()));
 
   protected readonly connected = computed(() => !!this.connections.of(this.account().id));
   /** Auch nach einem Neuladen der Seite geht es dort weiter, wo man aufgehört hat. */
@@ -97,8 +112,17 @@ export class BankConnection {
     this.start({ applicationId, privateKey });
   }
 
-  protected start(key?: { applicationId: string; privateKey: string }): void {
-    this.run(this.api.startBank(this.account().id, key), (r) => this.loginUrl.set(r.url));
+  protected start(key?: Key, bank?: string): void {
+    this.key = key ?? this.key;
+    this.run(this.api.startBank(this.account().id, this.key, bank), (r) => {
+      this.loginUrl.set(r.url);
+      this.banks.set(r.banks ?? []);
+      if (r.url) this.key = undefined;
+    });
+  }
+
+  protected showMoves(open: boolean): void {
+    if (open) this.api.bankMoves(this.account().id).subscribe({ next: (m) => this.moves.set(m), error: (e: unknown) => this.failed.emit(errorMessage(e)) });
   }
 
   protected confirm(): void {
@@ -115,7 +139,7 @@ export class BankConnection {
   }
 
   protected remove(): void {
-    if (!confirm('Verbindung zu Trade Republic trennen? Deine Buchungen bleiben erhalten.')) return;
+    if (!confirm(`Verbindung zu ${this.bank()} trennen? ${this.broker() ? 'Deine Buchungen bleiben' : 'Deine bisherigen Umsätze bleiben'} erhalten.`)) return;
     this.run(this.api.deleteCredentials(this.account().id, 'bank'), () => {
       this.loginUrl.set(null);
       this.refresh();
@@ -124,6 +148,7 @@ export class BankConnection {
 
   private refresh(): void {
     this.load();
+    if (this.moves()) this.showMoves(true);
     this.connections.reload();
     this.changed.emit();
   }

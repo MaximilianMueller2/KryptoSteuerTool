@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using KryptoSteuer.Application.Banking;
 using KryptoSteuer.Application.Exchanges;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.Importers.Banking;
@@ -10,10 +11,34 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace KryptoSteuer.Importers.Tests.Banking;
 
-/// <summary>Anmeldung bei Trade Republic über Enable Banking. Aufbau der Antworten nach der Doku des Dienstes; alle Werte sind erfunden.</summary>
+/// <summary>Anmeldung bei Trade Republic und anderen Banken über Enable Banking. Aufbau der Antworten nach der Doku des Dienstes; alle Werte sind erfunden.</summary>
 public class BankSyncServiceTests
 {
     private const string App = "7b0f4a52-6b1e-4a6e-9f0c-1f2e3d4c5b6a", Landing = "https://localhost/zurueck";
+
+    /// <param name="more">Weitere Felder, jeweils mit führendem Komma.</param>
+    private static string Move(string day, string amount, string direction = "CRDT", string more = "") =>
+        $"{{\"booking_date\":\"{day}\",\"transaction_amount\":{{\"currency\":\"EUR\",\"amount\":\"{amount}\"}},\"credit_debit_indicator\":\"{direction}\"{more}}}";
+
+    private sealed class MemoryMoves : IBankMoveStore
+    {
+        public List<BankMoveEntry> All { get; } = [];
+
+        public Task AddAsync(Guid accountId, IReadOnlyList<BankMoveEntry> entries, CancellationToken cancellationToken)
+        {
+            foreach (var e in entries)
+                if (!All.Any(a => a.Key == e.Key && a.Move.AccountId == accountId)) All.Add(e);
+            return Task.CompletedTask;
+        }
+
+        public Task<IReadOnlyList<BankMove>> AmountsAsync(Guid? accountId, DateOnly from, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<BankMove>>(All.Select(e => e.Move).Where(m => m.Day >= from && (accountId is null || m.AccountId == accountId)).ToList());
+
+        public Task<IReadOnlyList<BankMoveEntry>> ListAsync(Guid? accountId, DateOnly from, int limit, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<DateOnly?> LastDayAsync(Guid accountId, CancellationToken cancellationToken) =>
+            Task.FromResult(All.Where(e => e.Move.AccountId == accountId).Select(e => (DateOnly?)e.Move.Day).Max());
+    }
 
     private sealed class FakeBank : IBankClient, IBankClientFactory
     {
@@ -26,7 +51,7 @@ public class BankSyncServiceTests
             ["/auth"] = "{\"url\":\"https://auth.enablebanking.com/ais/start?sessionid=1\"}",
             ["/sessions"] = "{\"session_id\":\"s-1\",\"accounts\":[{\"uid\":\"u-1\",\"account_id\":{\"iban\":\"DE00123\"}}],\"access\":{\"valid_until\":\"2027-03-01T00:00:00Z\"}}",
             ["/accounts/u-1/balances"] = "{\"balances\":[{\"balance_type\":\"CLAV\",\"balance_amount\":{\"currency\":\"EUR\",\"amount\":\"90.10\"}},{\"balance_type\":\"ITBD\",\"balance_amount\":{\"currency\":\"EUR\",\"amount\":\"100.25\"}}]}",
-            ["/accounts/u-1/transactions"] = "{\"transactions\":[{\"booking_date\":\"2026-12-02\"},{\"booking_date\":\"2026-12-20\"}],\"continuation_key\":\"weiter\"}",
+            ["/accounts/u-1/transactions"] = $"{{\"transactions\":[{Move("2026-12-02", "5.00")},{Move("2026-12-20", "7.50", "DBIT")}],\"continuation_key\":\"weiter\"}}",
         };
         public Dictionary<string, BankApiException> Errors { get; } = [];
         public JsonElement Auth;
@@ -41,8 +66,8 @@ public class BankSyncServiceTests
         {
             Calls.Add(path);
             var name = path.Split('?')[0];
-            if (Errors.TryGetValue(name, out var error)) throw error;
-            var text = path.Contains("continuation_key=weiter") ? "{\"transactions\":[{\"booking_date\":\"2026-12-24\"}]}" : Answers[name];
+            if (Errors.TryGetValue(name, out var error) || Errors.TryGetValue(path, out error)) throw error;
+            var text = path.Contains("continuation_key=weiter") ? $"{{\"transactions\":[{Move("2026-12-24", "9.99", "DBIT")}]}}" : Answers[name];
             return JsonDocument.Parse(text).RootElement.Clone();
         }
 
@@ -63,6 +88,7 @@ public class BankSyncServiceTests
 
     private readonly FakeTimeProvider _clock = new(new DateTimeOffset(2026, 12, 27, 12, 0, 0, TimeSpan.Zero));
     private readonly FakeBank _bank = new();
+    private readonly MemoryMoves _moves = new();
     private readonly InMemoryImportStore _imports = new();
     private readonly InMemoryExchangeSyncStore _store;
     private readonly BankSyncService _service;
@@ -70,14 +96,14 @@ public class BankSyncServiceTests
     public BankSyncServiceTests()
     {
         _store = new(_imports);
-        _service = new(_store, _imports, new FakeSecretProtector(), _bank, _clock);
+        _service = new(_store, _imports, new FakeSecretProtector(), _bank, _moves, _clock);
     }
 
-    private Task<string> Start(BankKey? key) => _service.StartAsync(_imports.AccountId, key, default);
+    private async Task<string?> Start(BankKey? key, string bank = "TradeRepublic") => (await _service.StartAsync(_imports.AccountId, key, bank, default)).Url;
 
-    private async Task Connect()
+    private async Task Connect(string bank = "TradeRepublic")
     {
-        await Start(new BankKey(App, "PEM"));
+        await Start(new BankKey(App, "PEM"), bank);
         await _service.ConfirmAsync(_imports.AccountId, $"{Landing}?state={_bank.Auth.GetProperty("state").GetString()}&code=abc%2B1", default);
     }
 
@@ -115,6 +141,71 @@ public class BankSyncServiceTests
         _store.Identifiers[_imports.AccountId].Should().Be("IBAN DE00123");
         _store.Setups.Should().BeEmpty();
         _imports.Transactions.Should().ContainSingle("ohne Art der Buchung wird nichts importiert");
+    }
+
+    [Fact]
+    public async Task Passt_der_Name_auf_mehrere_Banken_waehlt_der_Nutzer()
+    {
+        _bank.Answers["/aspsps"] = "{\"aspsps\":[{\"name\":\"Sparkasse Süd\"},{\"name\":\"ING\"},{\"name\":\"Sparkasse Nord\"}]}";
+        var several = await _service.StartAsync(_imports.AccountId, new BankKey(App, "PEM"), "Sparkasse", default);
+        several.Should().BeEquivalentTo(new BankStart(null, ["Sparkasse Nord", "Sparkasse Süd"]), o => o.WithStrictOrdering());
+        _store.Setups.Should().BeEmpty("geraten wird nie");
+        _bank.Calls.Should().NotContain("/auth");
+
+        (await _service.StartAsync(_imports.AccountId, new BankKey(App, "PEM"), "Andere Bank", default)).Banks.Should().HaveCount(3, "ein unbekannter Name führt zur ganzen Liste");
+        (await Fails(() => Start(new BankKey(App, "PEM")))).Should().Contain("Trade Republic");
+
+        await Connect("Sparkasse Süd");
+        _bank.Auth.GetProperty("aspsp").GetProperty("name").GetString().Should().Be("Sparkasse Süd");
+        (await _service.StatusAsync(_imports.AccountId, default)).Bank.Should().Be("Sparkasse Süd");
+    }
+
+    [Fact]
+    public async Task Der_Schluessel_eines_Kontos_gilt_auch_fuer_das_naechste()
+    {
+        (await _service.StatusAsync(_imports.AccountId, default)).KeyKnown.Should().BeFalse();
+        await Connect();
+        var first = _store.Credentials[_imports.AccountId];
+        _store.Credentials.Clear();
+        var other = Guid.NewGuid();
+        _store.Credentials[other] = new ExchangeCredential
+        {
+            AccountId = other, Provider = first.Provider, CreatedAtUtc = first.CreatedAtUtc, EncryptedApiKey = first.EncryptedApiKey, EncryptedSecret = first.EncryptedSecret, EncryptedPassphrase = first.EncryptedPassphrase,
+        };
+
+        (await _service.StatusAsync(_imports.AccountId, default)).Should().BeEquivalentTo(new { Configured = false, KeyKnown = true });
+        (await Start(null, "ING")).Should().StartWith("https://");
+        _bank.Keys[^1].Should().Be(new BankKey(App, "PEM"));
+    }
+
+    [Fact]
+    public async Task Umsaetze_einer_Bank_zaehlen_einmal_und_Vorgemerktes_nie()
+    {
+        _bank.Answers["/sessions"] = "{\"session_id\":\"s\",\"accounts\":[{\"uid\":\"u-1\",\"identification_hash\":\"h1\",\"cash_account_type\":\"CACC\",\"account_id\":{\"iban\":\"DE00123\"}},{\"uid\":\"kredit\",\"cash_account_type\":\"LOAN\"}]}";
+        const string shop = ",\"status\":\"BOOK\",\"creditor\":{\"name\":\"Laden\"},\"creditor_account\":{\"iban\":\"DE00999\"},\"remittance_information\":[\"Einkauf \",\"Nr. 7\"],\"bank_transaction_code\":{\"description\":\"Kartenzahlung\"}";
+        _bank.Answers["/accounts/u-1/transactions"] = $"{{\"transactions\":[{Move("2026-12-20", "3.00", "DBIT", shop)},{Move("2026-12-20", "3.00", "DBIT")},{Move("2026-12-21", "50.00", more: ",\"entry_reference\":\"r1\"")},{Move("2026-12-22", "8.00", "DBIT", ",\"status\":\"PDNG\"")}]}}";
+        await Connect("ING");
+        await _service.SyncAsync(_imports.AccountId, default);
+
+        _bank.Calls[^1].Should().Be("/accounts/u-1/transactions?strategy=longest", "kurz nach der Anmeldung gibt es am meisten");
+        _bank.Calls.Should().NotContain(c => c.Contains("kredit"));
+        _moves.All.Select(m => m.Move.Amount).Should().Equal(-3m, -3m, 50m);
+        _moves.All[0].Details.Should().Be(new BankMoveDetails("Laden", "Einkauf Nr. 7", "DE00999", "DE00123", "Kartenzahlung"));
+
+        await _service.SyncAsync(_imports.AccountId, default);
+        _bank.Calls[^1].Should().Be("/accounts/u-1/transactions?date_from=2026-12-07", "Banken tragen Umsätze nach");
+        _moves.All.Should().HaveCount(3);
+        _imports.Transactions.Should().BeEmpty("eine Kartenzahlung ist nichts für die Steuer");
+    }
+
+    [Fact]
+    public async Task Gibt_die_Bank_nicht_alles_heraus_reichen_neunzig_Tage()
+    {
+        await Connect("ING");
+        _bank.Errors["/accounts/u-1/transactions?strategy=longest"] = new("WRONG_TRANSACTIONS_PERIOD", "Zeitraum nicht erlaubt.");
+        await _service.SyncAsync(_imports.AccountId, default);
+        _bank.Calls.Should().Contain("/accounts/u-1/transactions?date_from=2026-09-29");
+        _moves.All.Should().HaveCount(3);
     }
 
     [Fact]
@@ -229,8 +320,8 @@ public class BankSyncServiceTests
     public async Task Eine_unlesbare_Schluesseldatei_wird_erklaert()
     {
         using var http = new HttpClient(new Reply(HttpStatusCode.OK, "{}")) { BaseAddress = new Uri("https://bank.test") };
-        var real = new BankSyncService(_store, _imports, new FakeSecretProtector(), new RealClients(http, _clock), _clock);
-        (await Fails(() => real.StartAsync(_imports.AccountId, new BankKey(App, "kein Schlüssel"), default))).Should().Contain(".pem");
+        var real = new BankSyncService(_store, _imports, new FakeSecretProtector(), new RealClients(http, _clock), _moves, _clock);
+        (await Fails(() => real.StartAsync(_imports.AccountId, new BankKey(App, "kein Schlüssel"), "Trade Republic", default))).Should().Contain(".pem");
     }
 
     private sealed class RealClients(HttpClient http, TimeProvider clock) : IBankClientFactory

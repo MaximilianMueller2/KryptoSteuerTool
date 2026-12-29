@@ -13,6 +13,8 @@ import { Tile } from '../tile/tile';
 /** So viele Konten stehen einzeln da, die wertvollsten zuerst. */
 const MAX_ROWS = 6;
 
+const bankState = (at: string | null | undefined) => (at ? `Stand ${ago((Date.now() - Date.parse(at)) / 86_400_000)}` : 'noch nicht verbunden');
+
 /** Konten mit Wert und Stand: laufend verbunden, aus einem Export oder veraltet. */
 @Component({ selector: 'ks-accounts-tile', imports: [MatIconModule, ProviderLogo, Tile], templateUrl: './accounts-tile.html', styleUrl: './accounts-tile.scss' })
 export class AccountsTile {
@@ -35,7 +37,7 @@ export class AccountsTile {
       const live = !!connection && isLive(connection) && !connection.error;
       return {
         id: a.id, name: a.name, logo: providerOf(a.platform, a.type).logo, value, valueText: value === null ? '' : formatEur(value),
-        tone: old ? 'warn' : live ? 'live' : 'file', state: live ? 'live' : a.transactions === 0 ? 'noch keine Daten' : at ? `Stand ${ago((Date.now() - Date.parse(at)) / 86_400_000)}` : '',
+        tone: old ? 'warn' : live ? 'live' : 'file', state: live ? 'live' : a.type === 'Bank' ? bankState(connection?.lastSyncAtUtc) : a.transactions === 0 ? 'noch keine Daten' : at ? `Stand ${ago((Date.now() - Date.parse(at)) / 86_400_000)}` : '',
       };
     }).sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || a.name.localeCompare(b.name));
   });

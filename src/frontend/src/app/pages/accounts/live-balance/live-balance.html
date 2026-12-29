@@ -17,9 +17,9 @@
     }
     @if (b.papers) {
       <p class="muted small" data-testid="balance-papers">{{ b.papers.length === 1 ? 'Dazu 1 Wertpapier im Depot.' : 'Dazu ' + b.papers.length + ' Wertpapiere im Depot.' }} <ng-container i18n="@@balance.papers">Ihren Wert zeigt „Vermögen“.</ng-container></p>
-    } @else if (b.onlyCash) {
+    } @else if (b.onlyCash && !bank()) {
       <p class="muted small" data-testid="balance-cash" i18n="@@balance.cash">Nur das Geld auf dem Verrechnungskonto. Coins und Wertpapiere stehen im Cockpit.</p>
-    } @else if (b.items.length > 0) {
+    } @else if (!bank() && b.items.length > 0) {
       <details class="more">
         <summary>{{ b.items.length === 1 ? '1 Guthaben anzeigen' : b.items.length + ' Guthaben anzeigen' }}</summary>
         <table class="data" data-testid="balance-items">

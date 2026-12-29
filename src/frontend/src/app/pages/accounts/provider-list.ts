@@ -60,6 +60,9 @@ const make = (type: AccountType, identifierLabel: string, identifierHint: string
 const exchange = make('Exchange', 'Kunden-ID / UID', NO_ID);
 const broker = make('Broker', 'Depotnummer', DEPOT);
 const wallet = make('Wallet', 'Öffentliche Wallet-Adresse', ADDRESS);
+const bankAccount = make('Bank', 'IBAN (optional)', 'Bleibt leer: Beim Verbinden trägt die App die IBAN selbst ein.');
+/** Bankkonten zeigen nur Guthaben und Umsätze; der Weg ist bei allen derselbe. */
+const bank = (name: string, e: Partial<Provider> = {}) => bankAccount({ name, country: 'DE', bank: true, ...e });
 
 /**
  * Bekannte Anbieter. Die Wege stammen aus den Hilfeseiten der Anbieter und aus Anleitungen von Steuerprogrammen
@@ -225,7 +228,7 @@ export const PROVIDERS: Provider[] = [
     steps: ['In der App „Aktivitäten“ öffnen und auf das Download-Symbol tippen.', 'Den ganzen Zeitraum als CSV laden.'],
   }),
 
-  // Broker und Banken
+  // Broker und Depots
   // Heißt seit 2026 anders; die Plattform bleibt, damit bestehende Konten zugeordnet bleiben.
   broker({ name: 'Finanzen invest', platform: 'finanzen.net zero', country: 'DE', logo: 'finanzen-zero', aliases: ['Gratisbroker', 'finanzen zero', 'zero'] }),
   broker({ name: 'Traders Place', country: 'DE' }),
@@ -297,6 +300,29 @@ export const PROVIDERS: Provider[] = [
   }),
   wallet({ name: 'Trust Wallet', logo: 'trust' }),
   wallet({ name: 'Electrum', logo: 'electrum' }),
+
+  // Bankkonten: Ob der Dienst die Bank anbietet und wie sie dort genau heißt, zeigt er erst beim Verbinden.
+  bank('Sparkasse', { logo: 'sbroker', aliases: ['Kreissparkasse', 'Stadtsparkasse'] }),
+  bank('Volksbank Raiffeisenbank', { platform: 'Volksbank', aliases: ['VR Bank', 'Raiffeisenbank'] }),
+  bank('ING', { logo: 'ing', aliases: ['ING DiBa', 'Diba'] }),
+  bank('DKB', { logo: 'dkb', aliases: ['Deutsche Kreditbank'] }),
+  bank('comdirect', { logo: 'comdirect' }),
+  bank('Commerzbank'),
+  bank('Deutsche Bank'),
+  bank('Postbank'),
+  bank('N26', { logo: 'n26' }),
+  bank('Revolut', { logo: 'revolut', country: 'LT' }),
+  bank('C24', { aliases: ['C24 Bank', 'Check24'] }),
+  bank('Consorsbank', { logo: 'consorsbank', aliases: ['Cortal Consors'] }),
+  bank('HypoVereinsbank', { aliases: ['HVB', 'UniCredit'] }),
+  bank('Santander'),
+  bank('Targobank'),
+  bank('norisbank'),
+  bank('1822direkt'),
+  bank('Sparda-Bank', { aliases: ['Sparda'] }),
+  bank('PSD Bank', { aliases: ['PSD'] }),
+  bank('GLS Bank', { aliases: ['GLS'] }),
+  bank('Andere Bank'),
 ];
 
 /** Vorlagen für Konten ohne bekannten Anbieter, je Art eine. */
@@ -304,4 +330,5 @@ export const GENERIC: Provider[] = [
   exchange({ name: '', label: 'Andere Börse', platform: '', identifierHint: 'Die Kunden-ID steht meist im Profil oder in den Kontoeinstellungen der Börse.' }),
   broker({ name: '', label: 'Anderer Broker', platform: '' }),
   wallet({ name: '', label: 'Wallet', platform: 'Wallet' }),
+  bank('', { label: 'Andere Bank', platform: '' }),
 ];

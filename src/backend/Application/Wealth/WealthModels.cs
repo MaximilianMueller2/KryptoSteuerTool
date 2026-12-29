@@ -4,8 +4,8 @@ using KryptoSteuer.TaxEngine.Model;
 
 namespace KryptoSteuer.Application.Wealth;
 
-/// <summary>Woher die Menge stammt: direkt von der Börse oder dem Broker, aus den importierten Buchungen von Hand eingetragen oder Gewinn und Verlust offener Futures.</summary>
-public enum WealthBasis { Exchange, Bookings, Manual, OpenFutures }
+/// <summary>Woher die Menge stammt: direkt von der Börse oder dem Broker, aus den importierten Buchungen, von Hand eingetragen, Gewinn und Verlust offener Futures oder ein Sparplan, der seit dem letzten Export gelaufen sein dürfte.</summary>
+public enum WealthBasis { Exchange, Bookings, Manual, OpenFutures, Estimated }
 
 /// <summary>Kurs eines Wertpapiers mit dem Tag, für den er gilt.</summary>
 /// <param name="AtUtc">Genauer Zeitpunkt, wenn der Kurs aus einem Kauf oder Verkauf stammt.</param>
@@ -50,6 +50,9 @@ public sealed record WealthView(
 
     /// <summary>Alle Konten mit der Herkunft ihres Stands, auch leere.</summary>
     public IReadOnlyList<WealthPlace> Places { get; init; } = [];
+
+    /// <summary>Bewegungen seit dem letzten Export, die noch niemandem zugeordnet sind; waren es Käufe, fehlen sie im Vermögen.</summary>
+    public IReadOnlyList<OpenMoves> OpenMoves { get; init; } = [];
 }
 
 /// <summary>Alles, was der <see cref="WealthBuilder"/> braucht.</summary>
@@ -69,6 +72,8 @@ public sealed record WealthInput(
     public IReadOnlyDictionary<Guid, IReadOnlyDictionary<string, decimal>> OpenResults { get; init; } = new Dictionary<Guid, IReadOnlyDictionary<string, decimal>>();
     /// <summary>Depot je Konto, wo der Broker es selbst nennt; es ersetzt die Wertpapiere laut Buchungen, auch wenn es leer ist.</summary>
     public IReadOnlyDictionary<Guid, IReadOnlyList<StandingPaper>> Papers { get; init; } = new Dictionary<Guid, IReadOnlyList<StandingPaper>>();
+    /// <summary>Sparpläne, die laut Bank seit dem letzten Export gelaufen sein dürften.</summary>
+    public IReadOnlyList<EstimatedBuy> Estimated { get; init; } = [];
     public IReadOnlyList<OpeningBalance> Openings { get; init; } = [];
     /// <summary>Abgänge, die laut Nutzer auf ein eigenes Konto gingen: Buchung und Zielkonto.</summary>
     public IReadOnlyDictionary<Guid, Guid>? OwnTransfers { get; init; }

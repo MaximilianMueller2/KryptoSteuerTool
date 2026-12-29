@@ -7,7 +7,7 @@ import { MatInputModule } from '@angular/material/input';
 import { ACCOUNT_TYPES, Provider, knownProvider, searchProviders } from '../account-catalog';
 import { ProviderLogo } from '../provider-logo/provider-logo';
 
-/** Suche nach Börse, Broker oder Wallet: Liste mit Logo und Namen; unbekannte Namen lassen sich übernehmen. */
+/** Suche nach Börse, Broker, Bank oder Wallet: Liste mit Logo und Namen; unbekannte Namen lassen sich übernehmen. */
 @Component({
   selector: 'ks-provider-search',
   imports: [FormsModule, MatAutocompleteModule, MatFormFieldModule, MatIconModule, MatInputModule, ProviderLogo],
@@ -35,7 +35,7 @@ export class ProviderSearch {
 
   /** Was die App bei diesem Anbieter selbst kann; sonst steht dort nichts. */
   protected ability(p: Provider): string | null {
-    if (p.api) return 'Abruf möglich';
+    if (p.api || p.type === 'Bank') return 'Abruf möglich';
     return p.export.direct ? 'Datei genügt' : null;
   }
 
@@ -58,7 +58,10 @@ export class ProviderSearch {
     // Sonst schickte die Taste das Formular ab.
     event.preventDefault();
     const found = searchProviders(this.query());
-    const provider = knownProvider(this.query()) ?? (found.length === 1 ? found[0] : undefined);
+    const known = knownProvider(this.query());
+    // Depot oder Bankkonto derselben Bank: Das weiß nur der Nutzer.
+    if (known && found.some((p) => p !== known && p.name === known.name)) return;
+    const provider = known ?? (found.length === 1 ? found[0] : undefined);
     if (provider) this.chosen.emit(provider);
     else if (found.length === 0 && this.unknown()) this.custom.emit(this.unknown()!);
   }

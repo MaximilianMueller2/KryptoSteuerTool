@@ -24,6 +24,7 @@ public static class WealthBuilder
         positions.AddRange(LedgerCrypto(input));
         positions.AddRange(Securities(input));
         positions.AddRange(LivePapers(input));
+        positions.AddRange(Estimated(input));
         // Nennt die Bank das Guthaben selbst, ersetzt es den von Hand eingetragenen Betrag desselben Kontos; beides zusammen zählte doppelt.
         positions.AddRange(input.Possessions.Where(p => p.Class != WealthClass.Cash || p.AccountId is not { } id || !(input.CashOnly.Contains(id) || input.Papers.ContainsKey(id)) || !input.Live.ContainsKey(id)).Select(p => new WealthPosition(
             p.Class, p.Name, null, p.AccountId, null, null, null, p.ValueEur, p.ValuedOn, null, WealthBasis.Manual, PossessionId: p.Id)));
@@ -44,8 +45,11 @@ public static class WealthBuilder
             if (!input.Live.TryGetValue(account.Id, out var balances)) continue;
             foreach (var (symbol, quantity) in balances)
             {
-                if (quantity <= 0) continue;
-                var cash = symbol.Equals("EUR", StringComparison.OrdinalIgnoreCase);
+                var money = input.CashOnly.Contains(account.Id) || input.Papers.ContainsKey(account.Id);
+                // Ein überzogenes Konto mindert das Vermögen. Bei Börsen sind kleine negative Reste nur Rundung.
+                if (quantity == 0 || (quantity < 0 && !money)) continue;
+                var euro = symbol.Equals("EUR", StringComparison.OrdinalIgnoreCase);
+                var cash = euro || input.CashOnly.Contains(account.Id);
                 var asset = bySymbol.GetValueOrDefault(symbol);
                 var price = input.LivePrice(symbol);
                 yield return new WealthPosition(
@@ -55,6 +59,14 @@ public static class WealthBuilder
             }
         }
     }
+
+    /// <summary>Je Sparplan eine Zeile mit dem gezahlten Betrag; Stückzahl und Kurs kennt erst der Export.</summary>
+    private static IEnumerable<WealthPosition> Estimated(WealthInput input) =>
+        from e in input.Estimated.GroupBy(e => (e.AccountId, e.AssetId))
+        let asset = input.Assets[e.Key.AssetId]
+        let paid = e.Sum(b => b.Amount)
+        select new WealthPosition(IsSecurity(asset.Class) ? WealthClass.Securities : WealthClass.Crypto, asset.Name ?? asset.Symbol, asset.Isin ?? asset.Symbol, e.Key.AccountId,
+            input.Accounts.FirstOrDefault(a => a.Id == e.Key.AccountId)?.Name, null, null, paid, e.Max(b => b.Day), paid, WealthBasis.Estimated, AssetId: asset.Id);
 
     /// <summary>Was offene Futures gerade wert sind; ein Verlust mindert das Vermögen, auch wenn die Börse ihn noch nicht gebucht hat.</summary>
     private static IEnumerable<WealthPosition> OpenFutures(WealthInput input) =>

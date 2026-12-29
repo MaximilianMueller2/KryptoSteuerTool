@@ -43,7 +43,8 @@ public sealed class TaxReturnService(
     {
         var profiles = await store.ListProfilesAsync(cancellationToken);
         var returns = await store.ListReturnsAsync(cancellationToken);
-        var all = await accounts.ListAsync(cancellationToken);
+        // Bankkonten haben keine Buchungen für die Steuer und gehören deshalb zu keinem Profil.
+        var all = (await accounts.ListAsync(cancellationToken)).Where(a => a.Type != AccountType.Bank).ToList();
         static ProfileAccount Ref(Account a) => new(a.Id, a.Name, a.Platform);
         var single = profiles.Count == 1;
 
@@ -288,7 +289,7 @@ public sealed class TaxReturnService(
         if (Skipped(ReturnArea.CryptoIncome) && !facts.Section22BelowLimit) Warn("Du hast Staking und Boni abgewählt, sie müssen aber erklärt werden.", "areas");
         if (Skipped(ReturnArea.Futures)) Warn("Du hast Futures abgewählt. Gewinne ohne deutschen Steuerabzug müssen immer erklärt werden.", "areas");
 
-        if ((await store.ListProfilesAsync(cancellationToken)).Count > 1 && (await accounts.ListAsync(cancellationToken)).Count(a => a.TaxProfileId is null) is > 0 and var open)
+        if ((await store.ListProfilesAsync(cancellationToken)).Count > 1 && (await accounts.ListAsync(cancellationToken)).Count(a => a.TaxProfileId is null && a.Type != AccountType.Bank) is > 0 and var open)
             Warn(open == 1 ? "Ein Konto gehört noch zu keinem Profil und fehlt deshalb in der Rechnung." : $"{open} Konten gehören noch zu keinem Profil und fehlen deshalb in der Rechnung.", "profile");
 
         if (areas.Contains(ReturnArea.Employment))

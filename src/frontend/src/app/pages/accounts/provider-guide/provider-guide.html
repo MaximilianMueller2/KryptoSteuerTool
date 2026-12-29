@@ -3,6 +3,16 @@
   <div class="banner info" data-testid="guide-note"><mat-icon>info</mat-icon><span class="grow">{{ p.note }}</span></div>
 }
 
+@if (p.type === 'Bank') {
+  <section data-testid="guide-bank-account">
+    <ol>
+      <li i18n="@@guide.bank1b">Konto hier anlegen. Beim ersten Bankkonto führt dich die App durch die einmalige, kostenlose Einrichtung (etwa zehn Minuten).</li>
+      <li i18n="@@guide.bank2">Auf der Seite deiner Bank anmelden und den Zugriff erlauben. Die App sieht weder Zugangsdaten noch PIN und kann nichts überweisen.</li>
+      <li i18n="@@guide.bank3">Fertig: Guthaben und Umsätze kommen mehrmals am Tag von selbst. Alle paar Monate bestätigst du die Freigabe neu.</li>
+    </ol>
+    <p class="muted small" i18n="@@guide.bankManual">Ohne Verbindung trägst du den Betrag unter „Vermögen“ selbst ein; dafür brauchst du hier kein Konto.</p>
+  </section>
+} @else {
 @if (api(); as access) {
   <section data-testid="guide-api">
     <h4><mat-icon>bolt</mat-icon> <ng-container i18n="@@guide.auto">Automatisch per API</ng-container> <span class="chip ok" i18n="@@guide.best">am einfachsten</span></h4>
@@ -58,4 +68,5 @@
 }
 @if (p.type === 'Broker' && !p.export.direct) {
   <p class="muted small" i18n="@@guide.stocks">Aktien und ETFs wertet die App noch nicht aus. Es genügt, wenn du die Krypto-Buchungen überträgst.</p>
+}
 }

@@ -165,7 +165,7 @@ public sealed class WealthHistoryBuilder
         var unknown = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
         foreach (var p in _in.Now)
         {
-            if (p.Basis is WealthBasis.Manual or WealthBasis.OpenFutures || p.AccountId is not { } account || p.Quantity is not { } quantity || p.Class is not (WealthClass.Crypto or WealthClass.Securities)) continue;
+            if (p.Basis is WealthBasis.Manual or WealthBasis.OpenFutures or WealthBasis.Estimated || p.AccountId is not { } account || p.Quantity is not { } quantity || p.Class is not (WealthClass.Crypto or WealthClass.Securities)) continue;
             // Coins, die nur die Börse kennt, haben noch kein Asset.
             var symbol = p.Symbol ?? p.Name;
             var id = p.AssetId ?? (unknown.TryGetValue(symbol, out var u) ? u : unknown[symbol] = Guid.NewGuid());
@@ -200,7 +200,7 @@ public sealed class WealthHistoryBuilder
 
         if (h.Last == _days - 1)
         {
-            var positions = _in.Now.Where(p => p.Basis != WealthBasis.Manual && (p.AssetId ?? Guid.Empty) == id || p.AssetId is null && p.Symbol == asset.Symbol && p.Quantity is not null).ToList();
+            var positions = _in.Now.Where(p => p.Basis is not (WealthBasis.Manual or WealthBasis.Estimated) && (p.AssetId ?? Guid.Empty) == id || p.AssetId is null && p.Symbol == asset.Symbol && p.Quantity is not null).ToList();
             if (positions.Count > 0) prices[^1] = positions[0].PriceEur;
         }
 
@@ -284,12 +284,12 @@ public sealed class WealthHistoryBuilder
         return main.Where(l => _book.OwnTarget(t, l) is null).Sum(l => Signed(l) * price(l.AssetId)!.Value);
     }
 
-    /// <summary>Summe der eigenen Einträge eines Bereichs an diesem Tag.</summary>
+    /// <summary>Summe der eigenen Einträge und geschätzten Sparpläne eines Bereichs an diesem Tag; beides steht in keiner Buchung.</summary>
     private decimal Manual(WealthClass c, int day)
     {
         var date = _start.AddDays(day);
         if (day < _days - 1 && _in.Manual.GetValueOrDefault(c)?.LastOrDefault(p => p.Day <= date) is { } point) return point.Value;
-        return _in.Now.Where(p => p.Class == c && p.Basis == WealthBasis.Manual && (p.ValuedOn is null || p.ValuedOn <= date)).Sum(p => p.ValueEur ?? 0m);
+        return _in.Now.Where(p => p.Class == c && p.Basis is WealthBasis.Manual or WealthBasis.Estimated && (p.ValuedOn is null || p.ValuedOn <= date)).Sum(p => p.ValueEur ?? 0m);
     }
 
     /// <summary>Bereiche ohne Buchungen: festgehaltene Stände, heute die aktuelle Summe.</summary>
