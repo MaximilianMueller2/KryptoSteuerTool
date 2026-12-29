@@ -331,6 +331,50 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Der_letzte_Stand_uebersteht_Neustart_und_Ausfall_und_verschwindet_mit_dem_Key()
+    {
+        Guid id;
+        await using (var first = App(autoRefresh: false))
+        {
+            using var client = first.CreateClient();
+            id = await CreateWithKey(client);
+            (await client.PostAsync($"/api/accounts/{id}/bitvavo/sync", null)).EnsureSuccessStatusCode();
+            await client.GetFromJsonAsync<JsonElement>("/api/connections/balances");
+            var live = (await client.GetFromJsonAsync<JsonElement>("/api/wealth")).GetProperty("places")[0];
+            live.GetProperty("source").GetString().Should().Be("Live");
+        }
+
+        _bitvavo.Error = new HttpRequestException("connection refused");
+        _clock.Offset = TimeSpan.FromHours(3);
+        await using var second = App(autoRefresh: false);
+        using var restarted = second.CreateClient();
+        (await restarted.PostAsync($"/api/accounts/{id}/bitvavo/sync", null)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        await restarted.GetFromJsonAsync<JsonElement>("/api/connections/balances");
+        await Task.Delay(500);
+
+        var wealth = await restarted.GetFromJsonAsync<JsonElement>("/api/wealth");
+        wealth.GetProperty("totalEur").GetDecimal().Should().Be(40100m, "der letzte bestätigte Stand samt Euro gilt weiter, nicht nur die Buchungen");
+        wealth.GetProperty("problems")[0].GetString().Should().Contain("letzte bekannte Stand");
+        var place = wealth.GetProperty("places")[0];
+        place.GetProperty("source").GetString().Should().Be("Stored");
+        place.GetProperty("atUtc").GetDateTimeOffset().Should().BeBefore(_clock.GetUtcNow().AddHours(-2));
+
+        var runs = await restarted.GetFromJsonAsync<JsonElement>($"/api/connections/{id}/runs");
+        runs.EnumerateArray().Select(r => r.GetProperty("problem").ValueKind == JsonValueKind.Null).Should().Equal(false, true);
+        runs[0].GetProperty("problem").GetString().Should().Contain("nicht erreichbar").And.NotContain("refused");
+        runs[1].GetProperty("new").GetInt32().Should().Be(1);
+        await restarted.PostAsync($"/api/accounts/{id}/bitvavo/sync", null);
+        runs = await restarted.GetFromJsonAsync<JsonElement>($"/api/connections/{id}/runs");
+        runs.GetArrayLength().Should().Be(2, "dieselbe Störung nacheinander ist eine Zeile");
+        runs[0].GetProperty("count").GetInt32().Should().Be(2);
+
+        (await restarted.DeleteAsync($"/api/accounts/{id}/bitvavo")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        place = (await restarted.GetFromJsonAsync<JsonElement>("/api/wealth")).GetProperty("places")[0];
+        place.GetProperty("source").GetString().Should().Be("Bookings", "ohne Verbindung zählen wieder die Buchungen");
+        (await restarted.GetFromJsonAsync<JsonElement>("/api/ledger"))[0].GetProperty("transactionCount").GetInt32().Should().Be(1);
+    }
+
+    [Fact]
     public async Task Ausfall_der_Boerse_wird_verstaendlich_gemeldet_und_nach_neuem_Key_vergessen()
     {
         await using var app = App(autoRefresh: false);

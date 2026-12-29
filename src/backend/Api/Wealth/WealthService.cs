@@ -22,6 +22,8 @@ public sealed class WealthService(
     private const string OpenFutures = "open-futures";
     /// <summary>So lange wartet eine Seite auf frühere Kurse; der Abruf läuft danach weiter, und die nächste Frage bekommt den Rest.</summary>
     private static readonly TimeSpan CoinPatience = TimeSpan.FromSeconds(1), DailyPatience = TimeSpan.FromSeconds(1.5);
+    /// <summary>Älter heißt ein Kontostand nicht mehr „live“.</summary>
+    private static readonly TimeSpan LiveFor = TimeSpan.FromMinutes(15);
     private static readonly WealthClass[] Booked = [WealthClass.Crypto, WealthClass.Securities];
 
     private sealed record Loaded(
@@ -53,17 +55,22 @@ public sealed class WealthService(
         foreach (var q in coinQuotes)
             // Antwortet keine Börse, genügt der Schlusskurs des Tages; ohne ihn spränge der Wert auf den alten Handelskurs.
             if ((found.TryGetValue((q.Coin, q.AtUtc), out var exact) ? exact : await daily.StoredAsync(q.Coin, BerlinTime.DateOf(q.AtUtc), cancellationToken)) is { } price) then[q.AssetId] = price;
+        var lastBooking = transactions.GroupBy(t => t.AccountId).ToDictionary(g => g.Key, g => g.Max(t => t.TimestampUtc));
+        // Bei einer Störung gilt der letzte bestätigte Stand, solange keine Buchung jünger ist; dann wissen die Buchungen mehr.
+        var stored = balances.Accounts.Where(a => a.Error is not null && a.LastKnown is { } known && known.AtUtc >= lastBooking.GetValueOrDefault(a.AccountId)).ToDictionary(a => a.AccountId, a => a.LastKnown!);
         var live = balances.Accounts.Where(a => a.Error is null)
             .ToDictionary(a => a.AccountId, a => (IReadOnlyDictionary<string, decimal>)a.Items.ToDictionary(i => i.Asset, i => i.Amount));
+        foreach (var (id, known) in stored) live[id] = known.Standing.Balances;
         var (groups, hints) = WealthBuilder.Build(new WealthInput(
             accountList, computed.Result, transactions, assets, live, prices.Of, quotes, possessions, then)
         {
-            OpenResults = balances.Accounts.Where(a => a.Error is null).ToDictionary(a => a.AccountId, a => (IReadOnlyDictionary<string, decimal>)a.OpenResults.ToDictionary(i => i.Asset, i => i.Amount)),
+            OpenResults = balances.Accounts.Where(a => a.Error is null || stored.ContainsKey(a.AccountId)).ToDictionary(a => a.AccountId, a => stored.TryGetValue(a.AccountId, out var known)
+                ? known.Standing.OpenResults : a.OpenResults.ToDictionary(i => i.Asset, i => i.Amount)),
             Openings = taxData.Openings, OwnTransfers = taxData.EngineDecisions.OwnAccountTransfers, CashOnly = balances.Accounts.Where(a => a.OnlyCash).Select(a => a.AccountId).ToHashSet(),
         });
 
         var problems = balances.Accounts.Where(a => a.Error is not null)
-            .Select(a => $"{accountList.FirstOrDefault(x => x.Id == a.AccountId)?.Name}: {a.Error} Angezeigt wird der Bestand laut Buchungen.").ToList();
+            .Select(a => $"{accountList.FirstOrDefault(x => x.Id == a.AccountId)?.Name}: {a.Error} Angezeigt wird der {(stored.ContainsKey(a.AccountId) ? "letzte bekannte Stand" : "Bestand laut Buchungen")}.").ToList();
         if (prices.AtUtc is null && groups.Any(g => g.Class == WealthClass.Crypto)) problems.Add("Die aktuellen Kurse sind gerade nicht erreichbar.");
 
         // Ein unvollständiger Stand ergäbe einen falschen Einbruch im Verlauf.
@@ -80,7 +87,19 @@ public sealed class WealthService(
             }
         }
 
-        var view = new WealthView(prices.AtUtc ?? clock.GetUtcNow(), groups.Sum(g => g.ValueEur), groups, hints, problems) { Refreshing = refreshing };
+        var view = new WealthView(prices.AtUtc ?? clock.GetUtcNow(), groups.Sum(g => g.ValueEur), groups, hints, problems) { Refreshing = refreshing, Places = [.. accountList.Select(Place)] };
+        WealthPlace Place(Account a)
+        {
+            var balance = balances.Accounts.FirstOrDefault(b => b.AccountId == a.Id);
+            var last = lastBooking.TryGetValue(a.Id, out var at) ? at : (DateTimeOffset?)null;
+            var (source, atUtc) = balance is null || !live.ContainsKey(a.Id) ? (PlaceSource.Bookings, (DateTimeOffset?)null)
+                : stored.TryGetValue(a.Id, out var known) ? (PlaceSource.Stored, known.AtUtc)
+                : balance.OnlyCash ? (PlaceSource.CashLive, balance.AtUtc)
+                // Kurz nach dem Start gilt noch der gespeicherte Stand.
+                : (clock.GetUtcNow() - balance.AtUtc > LiveFor ? PlaceSource.Stored : PlaceSource.Live, balance.AtUtc);
+            return new(a.Id, a.Name, a.Platform, a.Type, source, atUtc, last);
+        }
+
         return new Loaded(view, computed, transactions, accountList, allQuotes,
             balances.Accounts.All(a => a.Error is null) && groups.SelectMany(g => g.Positions).All(p => p.Basis != WealthBasis.OpenFutures || p.ValueEur is not null));
     }

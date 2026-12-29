@@ -44,7 +44,7 @@
   @for (c of categories(); track c.id) {
     <ks-category-card [category]="c" [open]="isOpen(c.id)" (toggled)="setOpen(c.id, $event)">
       @for (account of c.accounts; track account.id) {
-        <ks-account-card [account]="account" [stats]="statsOf(account.id)" [ledger]="ledgerOf(account.id)" [balance]="balanceOf(account.id)" (changed)="reload()" (failed)="error.set($event)" />
+        <ks-account-card [id]="'konto-' + account.id" [account]="account" [stats]="statsOf(account.id)" [ledger]="ledgerOf(account.id)" [balance]="balanceOf(account.id)" (changed)="reload()" (failed)="error.set($event)" />
       }
     </ks-category-card>
   }

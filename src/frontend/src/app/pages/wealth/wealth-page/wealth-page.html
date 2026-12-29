@@ -36,6 +36,7 @@
         <button matButton (click)="add(h)" i18n="@@wealth.cashAdd">Betrag eintragen</button>
       </div>
     }
+    <ks-wealth-places id="orte" [view]="v" />
     <ks-wealth-pie id="anteile" [view]="v" />
     @if (holdings()?.length) { <ks-holdings-table id="bestand" [holdings]="holdings()!" [prices]="prices()" /> }
     @if (securities() !== null) { <ks-depot-lens id="depot" [stamp]="securities()!" /> }

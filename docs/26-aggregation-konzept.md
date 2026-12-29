@@ -1,6 +1,6 @@
 # 26 – Konzept: alle Konten an einem Ort, ohne ständiges Hochladen
 
-**Stand 29.12.2026. Konzept, noch nichts davon ist umgesetzt.** Es vergleicht die Vorgabe „Zentrale Finanzdaten-Aggregation“ mit dem, was die App schon kann, und legt fest, was übernommen wird, was nicht und in welcher Reihenfolge.
+**Stand 29.12.2026. Umgesetzt: Etappe A.** Das Konzept vergleicht die Vorgabe „Zentrale Finanzdaten-Aggregation“ mit dem, was die App schon kann, und legt fest, was übernommen wird, was nicht und in welcher Reihenfolge.
 
 Ziel: Unter „Vermögen“ steht jederzeit, wie viel da ist und **wo** es liegt, ohne nach jedem Kauf eine Datei hochzuladen.
 
@@ -126,7 +126,7 @@ Der modulare Monolith bleibt. Eigene Dienste, Warteschlangen oder ein zweites Da
 
 | Etappe | Ergebnis | Aufwand | Vom Nutzer nötig |
 |---|---|---|---|
-| **A. Wo liegt mein Geld?** | Ansicht nach Ort mit Anteil, Stand und nächstem Schritt; letzter Stand bleibt gespeichert; Protokoll der Abrufe (Punkte 1, 2, 4, 6) | mittel | nichts |
+| **A. Wo liegt mein Geld?** (umgesetzt; Punkt 1 kommt mit B, die Punkte 4 und das gemeinsame Wiederholen aus 6 mit G) | Ansicht nach Ort mit Anteil, Stand und nächstem Schritt; letzter Stand bleibt gespeichert; Protokoll der Abrufe (Punkte 1, 2, 4, 6) | mittel | nichts |
 | **B. Scalable und Wertpapierkurse** | Depot und Guthaben von selbst, aktuelle Kurse für Aktien und Fonds | mittel | `sc` einrichten, einmal pro Woche anmelden, eine echte Ausgabe zum Prüfen |
 | **C. Banken und Trade Republic** | Girokonto und weitere Konten; Lücke zwischen zwei Exporten (Punkt 8) | mittel | Zugang bei Enable Banking, Freigabe alle 90 Tage |
 | **D. Geldfluss** | Einnahmen, Ausgaben, Dividenden und Zinsen je Monat; eigene Überweisungen zählen nicht; Rendite in Prozent | groß | nichts |

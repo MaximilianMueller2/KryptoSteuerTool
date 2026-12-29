@@ -17,6 +17,7 @@
         <button [matButton]="endsSoon() || s!.error ? 'filled' : 'text'" type="button" [disabled]="busy()" (click)="start()" data-testid="bank-renew" i18n="@@bank.renew">Verbindung erneuern</button>
         <button matButton type="button" [disabled]="busy()" (click)="remove()" data-testid="bank-remove" i18n="@@bank.remove">Trennen</button>
       </div>
+      <ks-sync-runs [accountId]="account().id" />
     }
   } @else {
     <p class="banner info" data-testid="bank-safe"><mat-icon>shield</mat-icon><span class="grow" i18n="@@bank.safe">Du meldest dich auf der Seite von Trade Republic an, nicht hier. Telefonnummer und PIN sieht die App nie, und mit der Freigabe kann niemand handeln oder Geld überweisen.</span></p>
