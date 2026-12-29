@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Projektbeschreibung überarbeitet:** README und `CLAUDE.md` beschreiben die App jetzt als Ganzes statt nur als Steuerprogramm für Krypto. Was wann geprüft wurde, steht in `docs/29-pruefprotokoll.md`.
 - **KI-Analysen brauchen weniger Token:** Die App schickt dieselben Angaben mit rund einem Viertel weniger Text, liest bei Claude Wiederholtes aus dem günstigen Zwischenspeicher und lässt die KI nichts doppelt schreiben. Unter jeder Analyse mit Gemini steht, wie viel davon verbilligt war.
 - **Eigene Frage an eine KI:** Im Finanzplan kannst du Claude oder Gemini zu deinen Finanzen fragen, etwa „Kann ich mir ein Auto für 12.000 € leisten?“. Das ist ausgeschaltet, bis du ausdrücklich zustimmst. Hinaus gehen nur gerundete Summen, nie Namen, Banken, Kontonummern oder einzelne Zahlungen; den genauen Text siehst du vorher. Ausschalten geht jederzeit.
 - **Behoben:** Waren Konten verbunden, rutschte die Anzeige oben in eine zweite Zeile, und die Kopfzeile verdeckte die Leiste mit den Ansichten. Jetzt steht dort ein Punkt neben dem Menü, bei einer Störung ein Warnzeichen.
