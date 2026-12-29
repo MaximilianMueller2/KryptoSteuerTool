@@ -1,0 +1,15 @@
+details.more { margin-top: 8px; }
+.banner { margin: 8px 0; }
+.banner ul { margin: 4px 0 0; padding-left: 18px; }
+.addresses { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.addresses li { display: flex; align-items: flex-start; gap: 8px; }
+.addresses .grow { min-width: 0; flex: 1; }
+.mono { display: block; font-size: 13px; overflow-wrap: anywhere; }
+.coins { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.addresses .small { display: block; }
+.warn-text mat-icon { font-size: 16px; width: 16px; height: 16px; vertical-align: text-bottom; margin-right: 4px; }
+form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+form mat-form-field { flex: 1 1 280px; }
+form button { margin-top: 8px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.wait { display: flex; gap: 8px; align-items: center; }

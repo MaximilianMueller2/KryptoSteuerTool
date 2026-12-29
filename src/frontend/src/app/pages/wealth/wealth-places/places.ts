@@ -52,7 +52,7 @@ export function placesOf(view: WealthView, ledger: AccountLedgerStatus[], stale:
       const provider = providerOf(p.platform, p.type);
       return {
         key: p.accountId, accountId: p.accountId, name: p.account, provider: platformLabel(p.platform, p.type) || p.account, logo: provider.logo, icon: '',
-        ...sum(positions.filter((x) => x.accountId === p.accountId)), ...standOf(p, ledger.find((l) => l.accountId === p.accountId), stale.find((s) => s.id === p.accountId), connections.find((c) => c.accountId === p.accountId), now),
+        ...sum(positions.filter((x) => x.accountId === p.accountId)), ...standOf(p, ledger.find((l) => l.accountId === p.accountId), stale.find((s) => s.id === p.accountId), connections.find((c) => c.accountId === p.accountId), readable(p, positions), now),
       };
     }),
     ...positions.filter((p) => !p.accountId || !known.has(p.accountId)).map((p) => ({
@@ -79,7 +79,15 @@ function sum(positions: WealthPosition[]): Pick<Place, 'valueEur' | 'unpriced' |
   return { valueEur: values.length ? values.reduce((s, v) => s + v, 0) : null, unpriced: positions.length - values.length, positions: mergeCoins(positions), share: 0 };
 }
 
-function standOf(p: WealthPlace, ledger: AccountLedgerStatus | undefined, stale: StaleAccount | undefined, connection: Connection | undefined, now: number): Pick<Place, 'tone' | 'stand' | 'step'> {
+/** Netze, deren Stand die App aus der Blockchain liest. */
+const CHAIN_COINS = ['BTC', 'ETH', 'SOL'];
+/** Ob das Verbinden einer Wallet etwas bringt: bei anderen Coins nie, bei einer leeren schon. */
+const readable = (p: WealthPlace, positions: WealthPosition[]) => {
+  const own = positions.filter((x) => x.accountId === p.accountId);
+  return p.type === 'Wallet' && (own.length === 0 || own.some((x) => CHAIN_COINS.includes(x.symbol ?? '')));
+};
+
+function standOf(p: WealthPlace, ledger: AccountLedgerStatus | undefined, stale: StaleAccount | undefined, connection: Connection | undefined, readableWallet: boolean, now: number): Pick<Place, 'tone' | 'stand' | 'step'> {
   const fresh = ledger && freshAt(ledger);
   const file = fresh ? `laut Export ${ago((now - Date.parse(fresh)) / DAY_MS)}` : p.lastBookingUtc ? `laut Buchungen bis ${germanDay(p.lastBookingUtc)}` : 'noch keine Daten';
   if (connection?.error) return { tone: 'warn', stand: `${connection.provider === 'scalable' ? 'Abruf gestört' : 'gerade nicht erreichbar'}, Stand ${p.atUtc ? momentText(p.atUtc, now) : file}`, step: 'check' };
@@ -90,7 +98,7 @@ function standOf(p: WealthPlace, ledger: AccountLedgerStatus | undefined, stale:
     case 'Stored': return { tone: 'plain', stand: `Stand ${momentText(p.atUtc!, now)}`, step: null };
     case 'CashLive': return { tone: upload ? 'warn' : 'plain', stand: `Guthaben ${momentText(p.atUtc!, now)}${p.lastBookingUtc ? `, Depot ${file}` : ''}`, step: upload ? 'upload' : null };
     default:
-      if (!p.lastBookingUtc) return { tone: 'plain', stand: file, step: 'start' };
-      return { tone: upload ? 'warn' : 'plain', stand: file, step: connection ? (upload ? 'upload' : null) : apiOf(p.platform) ? 'connect' : upload ? 'upload' : providerOf(p.platform, p.type).script ? 'connect' : null };
+      if (!p.lastBookingUtc) return { tone: 'plain', stand: file, step: readableWallet ? 'connect' : 'start' };
+      return { tone: upload ? 'warn' : 'plain', stand: file, step: connection ? (upload ? 'upload' : null) : apiOf(p.platform) || readableWallet ? 'connect' : upload ? 'upload' : providerOf(p.platform, p.type).script ? 'connect' : null };
   }
 }

@@ -7,7 +7,7 @@ import {
   AccountLedgerStatus,
   BatchCommitResult,
   BatchFileResult,
-  ApiProviderKey, BankMove, BankStart, BankStatus, ScalableStatus,
+  ApiProviderKey, BankMove, BankStart, BankStatus, ScalableStatus, WalletStatus,
   Balances,
   Connections,
   SyncRunView,
@@ -161,11 +161,11 @@ export class KsApi {
     return this.http.put<ConnectionStatus>(`/api/accounts/${accountId}/${provider}`, credentials);
   }
 
-  deleteCredentials(accountId: string, provider: ApiProviderKey | 'bank' | 'scalable'): Observable<void> {
+  deleteCredentials(accountId: string, provider: ApiProviderKey | 'bank' | 'scalable' | 'wallet'): Observable<void> {
     return this.http.delete<void>(`/api/accounts/${accountId}/${provider}`);
   }
 
-  syncAccount(accountId: string, provider: ApiProviderKey | 'bank'): Observable<ExchangeSyncResult> {
+  syncAccount(accountId: string, provider: ApiProviderKey | 'bank' | 'wallet'): Observable<ExchangeSyncResult> {
     return this.http.post<ExchangeSyncResult>(`/api/accounts/${accountId}/${provider}/sync`, {});
   }
 
@@ -175,6 +175,15 @@ export class KsApi {
 
   scalableStatus(accountId: string): Observable<ScalableStatus> {
     return this.http.get<ScalableStatus>(`/api/accounts/${accountId}/scalable`);
+  }
+
+  walletStatus(accountId: string): Observable<WalletStatus> {
+    return this.http.get<WalletStatus>(`/api/accounts/${accountId}/wallet`);
+  }
+
+  /** Alle Adressen dieses Kontos; was fehlt, fragt die App nicht mehr ab. */
+  saveWallet(accountId: string, addresses: string[]): Observable<WalletStatus> {
+    return this.http.put<WalletStatus>(`/api/accounts/${accountId}/wallet`, { addresses });
   }
 
   /** Nennt die Anmeldeseite der Bank oder die Banken zur Auswahl; ohne Schlüssel gilt der gespeicherte. */

@@ -88,6 +88,8 @@ public sealed record WealthInput(
     public IReadOnlyDictionary<Guid, IReadOnlyDictionary<string, decimal>> OpenResults { get; init; } = new Dictionary<Guid, IReadOnlyDictionary<string, decimal>>();
     /// <summary>Depot je Konto, wo der Broker es selbst nennt; es ersetzt die Wertpapiere laut Buchungen, auch wenn es leer ist.</summary>
     public IReadOnlyDictionary<Guid, IReadOnlyList<StandingPaper>> Papers { get; init; } = new Dictionary<Guid, IReadOnlyList<StandingPaper>>();
+    /// <summary>Coins je Konto, für die der abgerufene Stand gilt, wo er nicht alle nennt; die übrigen kommen aus den Buchungen.</summary>
+    public IReadOnlyDictionary<Guid, IReadOnlySet<string>> Covers { get; init; } = new Dictionary<Guid, IReadOnlySet<string>>();
     /// <summary>Sparpläne, die laut Bank seit dem letzten Export gelaufen sein dürften.</summary>
     public IReadOnlyList<EstimatedBuy> Estimated { get; init; } = [];
     /// <summary>Kurse der eingetragenen Edelmetalle; ohne Kurs bleibt ihr Wert offen.</summary>

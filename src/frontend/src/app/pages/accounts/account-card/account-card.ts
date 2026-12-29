@@ -13,12 +13,13 @@ import { ProviderLogo } from '../provider-logo/provider-logo';
 import { ApiConnection } from './api-connection/api-connection';
 import { BankConnection } from './bank-connection/bank-connection';
 import { ScalableConnection } from './scalable-connection/scalable-connection';
+import { WalletConnection } from './wallet-connection/wallet-connection';
 import { ConnectionBadge } from './connection-badge/connection-badge';
 
 /** Ein Konto: Angaben fürs Finanzamt (bearbeitbar), Kontostand, Datenbestand und die Anbindung an die Börse. */
 @Component({
   selector: 'ks-account-card',
-  imports: [MatButtonModule, MatIconModule, AccountForm, ApiConnection, BankConnection, ConnectionBadge, LedgerCard, LiveBalance, ProviderGuide, ProviderLogo, ScalableConnection],
+  imports: [MatButtonModule, MatIconModule, AccountForm, ApiConnection, BankConnection, ConnectionBadge, LedgerCard, LiveBalance, ProviderGuide, ProviderLogo, ScalableConnection, WalletConnection],
   templateUrl: './account-card.html',
   styleUrl: './account-card.scss',
 })
@@ -46,11 +47,15 @@ export class AccountCard {
   protected readonly bank = computed(() => !!this.providerInfo().bank);
   /** Verbindung über das offizielle Programm des Brokers. */
   protected readonly script = computed(() => !!this.providerInfo().script);
+  /** Eigene Wallet: Der Stand kommt über die öffentliche Adresse. */
+  protected readonly wallet = computed(() => this.account().type === 'Wallet');
   /** Bankkonto: Guthaben und Umsätze statt Buchungen, Datenbestand und Anleitung zum Hochladen. */
   protected readonly money = computed(() => this.account().type === 'Bank');
   protected readonly connection = computed(() => this.connections.of(this.account().id));
   /** Noch keine Buchungen: Dann steht die Anleitung offen, denn das ist der nächste Schritt. */
   protected readonly empty = computed(() => this.stats()?.transactions === 0);
+  /** Verbundene Wallet ohne Buchungen: Sie zeigt ihren Stand, es drängt nichts. */
+  protected readonly quiet = computed(() => this.wallet() && this.empty() && !!this.connection());
   protected readonly identifierLabel = computed(() => this.providerInfo().identifierLabel);
   protected readonly manualHint = computed(() => this.providerInfo().manualHint);
   protected readonly missing = computed(() => missingInfo(this.account()));

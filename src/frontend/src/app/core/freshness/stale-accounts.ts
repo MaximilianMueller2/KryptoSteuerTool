@@ -24,12 +24,12 @@ export function freshAt(l: AccountLedgerStatus): string | null {
 }
 
 /** Verbindungen, die nur den Stand zeigen; ihre Buchungen kommen weiter aus dem Export. */
-const STANDING_ONLY = ['bank', 'scalable'];
+const STANDING_ONLY = ['bank', 'scalable', 'wallet'];
 
 /** Ob der Abruf auch die Buchungen bringt; nur dann hält sich das Konto ganz von selbst aktuell. */
 export const isLive = (c: Connection): boolean => !STANDING_ONLY.includes(c.provider);
 
-/** Konten, deren Daten nicht mehr aktuell sein könnten. `newer`: Bewegungen seit dem letzten Export je Konto, wo Bank oder Broker sie melden. */
+/** Konten, deren Daten nicht mehr aktuell sein könnten. `newer`: Bewegungen seit dem letzten Export je Konto, wo Bank oder Broker sie melden; bei Wallets die Zahl der Coins mit anderem Bestand. */
 export function staleAccounts(ledger: AccountLedgerStatus[], connections: Connection[], newer: Record<string, number>, now: number): StaleAccount[] {
   return ledger.flatMap((l): StaleAccount[] => {
     const at = freshAt(l);
@@ -39,6 +39,8 @@ export function staleAccounts(ledger: AccountLedgerStatus[], connections: Connec
     const connection = connections.find((c) => c.accountId === l.accountId);
     if (connection && isLive(connection)) return connection.error && days >= FAILED_DAYS ? [{ ...base, reason: 'failed', text: `Abruf gestört, Stand ${ago(days)}` }] : [];
     const count = newer[l.accountId] ?? 0;
+    // Stimmt die Blockchain mit den Buchungen überein, fehlt auch nach Monaten nichts.
+    if (connection?.provider === 'wallet') return count > 0 && days >= STALE_DAYS ? [{ ...base, reason: 'old', text: `zuletzt ${ago(days)} aktualisiert` }] : [];
     if (count > 0) return [{ ...base, reason: 'newer', text: count === 1 ? '1 Bewegung seit dem letzten Export' : `${count} Bewegungen seit dem letzten Export` }];
     return days >= STALE_DAYS ? [{ ...base, reason: 'old', text: `zuletzt ${ago(days)} aktualisiert` }] : [];
   });

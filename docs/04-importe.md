@@ -192,6 +192,7 @@ Die Abhängigkeitsregeln prüft der Architekturtest: `Importers` kennt weder `In
 | Bitvavo | ja, über die offizielle API | siehe [Bitvavo-API](#bitvavo-api-bitvavo-api) |
 | Bybit | ja, über die offizielle API | siehe [Bybit-API](#bybit-api-bybit-api) |
 | Scalable Capital | Depot, Guthaben und Kurse ja, Buchungen nein | Ein Skript auf dem Rechner fragt das offizielle Programm des Brokers, siehe [Scalable verbinden](#scalable-verbinden-scalable). Buchungen kommen aus dem Export |
+| Wallets | Stand ja, Buchungen nein | Über die öffentliche Adresse aus der Blockchain (Bitcoin, Ethereum, Solana), siehe [Wallets](#wallets-über-die-blockchain-wallet) |
 | Trade Republic | Guthaben ja, Depot nein | Über die gesetzliche Kontoschnittstelle, siehe [unten](#trade-republic-verbinden-bank). Käufe, Verkäufe und Depotbestand gibt es dort nicht, sie kommen aus dem Export. Inoffizielle Programme geben sich als App von Trade Republic aus und brauchen Telefonnummer und PIN; das verbietet die Kundenvereinbarung, die App baut es nicht ein |
 
 - **Wann:** beim Start der App, beim Öffnen der Oberfläche bzw. bei der Rückkehr zu ihr (`POST /api/connections/refresh`) und täglich um 03:30 UTC
@@ -676,6 +677,30 @@ scalable-cli.exe  →  scalable-abruf.ps1 (auf dem Rechner)  →  POST /api/acco
 
 **Nie mit einem echten Zugang ausgeführt.** Feldnamen und Fehlercodes stammen aus Quelltext und Doku des Programms, das Skript lief mit einem nachgebauten Programm gegen die echte API der App, die stündliche Aufgabe wurde dabei nicht angelegt.
 Offen ist auch, ob die Bedingungen von Scalable Kurse für Papiere bei anderen Brokern vorsehen; in der Doku steht keine Einschränkung.
+
+## Wallets über die Blockchain (`wallet`)
+
+Der Bestand einer eigenen Wallet ist öffentlich. Die App liest ihn über die Adresse, ohne Anmeldung und nur lesend (`Importers/Wallets`: `WalletAddress`, `WalletReader`, `WalletTokens`, `WalletSyncService`; Oberfläche: `wallet-connection`).
+
+| Netz | Eingabe | Gezählt | Dienst |
+|---|---|---|---|
+| Bitcoin | Adresse oder Kontoschlüssel (xpub, ypub, zpub) | bestätigtes und unbestätigtes Guthaben | mempool.space, bei einer Störung blockstream.info |
+| Ethereum | Adresse (Hauptnetz) | ETH und 18 Token | PublicNode |
+| Solana | Adresse | SOL samt gestaktem SOL und 11 Token | `api.mainnet-beta.solana.com` |
+
+- **Nie Geheimes:** Seed-Phrasen und private Schlüssel (WIF, xprv, 64 Zeichen Hex, Solana mit 64 Byte) erkennt schon die Oberfläche (`core/wallet-secret.ts`) und sendet sie nicht; der Server prüft noch einmal. Die Meldung wiederholt die Eingabe nie.
+- **Kontoschlüssel:** Viele Bitcoin-Wallets nehmen für jede Zahlung eine neue Adresse. Aus dem Schlüssel berechnet die App alle Adressen selbst (NBitcoin) und fragt nur nach diesen; der Schlüssel verlässt den Rechner nie. Gesucht wird bis zu 20 leere
+  Adressen nach der letzten benutzten, je Kette (Empfang, Wechselgeld) und einmal am Tag. Dazwischen fragt sie nur Adressen mit Guthaben und die nächsten fünf. Ein leeres Konto brauchte im Test 28 Sekunden. Ein `xpub` nennt die Art seiner Adressen nicht,
+  dann zählt die Art, die schon benutzt wurde.
+- **Token nur mit bekanntem Vertrag:** Jeder kann einen Token mit fremdem Namen verschicken. `WalletTokens` nennt deshalb Vertragsadressen; bei Ethereum mit den Verträgen selbst abgeglichen, bei Solana mit CoinGecko (29.12.2026). Alles andere zählt nicht und steht bei Solana als Anzahl daneben.
+- **Nur ein Stand, nie eine Buchung:** Die Blockchain sagt nicht, ob etwas Kauf, Geschenk oder eigener Übertrag war. Für die Steuer zählen weiter Exporte und zugeordnete Überweisungen. Weichen Stand und Buchungen um mehr als 1 % ab, steht das am Konto, ohne etwas zu ändern.
+- **Was der Stand abdeckt** (`ExchangeStanding.Covers`): den Coin des Netzes und gefundene Token. Alle anderen Coins des Kontos zählen weiter laut Buchungen, sonst verschwände etwa Cardano aus einer Wallet, von der nur die Bitcoin-Adresse hinterlegt ist.
+- **Takt:** alle 30 Minuten, mit 120 ms Abstand zwischen zwei Fragen (`Wallets:Pause`). Die Dienste sind kostenlos und gebremst, mempool.space kündigt bei zu vielen Anfragen Sperren an. Bei einer Störung bleibt der letzte Stand mit seiner Uhrzeit.
+- **Datenschutz:** Der Dienst sieht Adressen und Internetadresse und könnte die Adressen eines Kontos einander zuordnen. Gespeichert werden Adressen und Stand verschlüsselt (`ExchangeCredential`). Als Kennung des Kontos im Report dient eine einzelne Adresse, bei einem Kontoschlüssel die erste daraus.
+- **Schnittstelle:** `GET`, `PUT`, `DELETE /api/accounts/{id}/wallet` und `POST …/sync`. `PUT` nennt immer alle Adressen (höchstens 10); dieselbe Adresse in zwei Konten weist die App ab, sie zählte doppelt.
+- **Nicht enthalten:** andere Netze (auch Arbitrum, Base und andere für Ethereum), direkt gestaktes ETH, Guthaben in Lending und Pools, Wallets mit mehreren Unterschriften, Ordinals und Sammlerstücke.
+
+Mit den echten Diensten an öffentlichen Beispieladressen geprüft, ein Bitcoin-Stand bei beiden Diensten gleich. Nicht geprüft: eine eigene Wallet mit Kontoschlüssel und Guthaben; die Bedingungen der Betreiber von mempool.space, Blockstream und Solana wurden nicht gelesen.
 
 ## Scalable Capital: Transaktionsexport (`scalable-csv`)
 
