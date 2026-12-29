@@ -26,18 +26,14 @@
         @for (step of access().steps; track step) { <li>{{ step }}</li> }
       </ol>
       <form class="creds" (ngSubmit)="save()" autocomplete="off">
-        <mat-form-field subscriptSizing="dynamic">
-          <mat-label i18n="@@accounts.apiKey">API-Key</mat-label>
-          <input matInput name="apiKey" [ngModel]="creds().apiKey" (ngModelChange)="setCred('apiKey', $event)" autocomplete="off" data-testid="api-key" />
-        </mat-form-field>
-        <mat-form-field subscriptSizing="dynamic">
-          <mat-label i18n="@@accounts.secret">Secret</mat-label>
-          <input matInput type="password" name="secret" [ngModel]="creds().secret" (ngModelChange)="setCred('secret', $event)" autocomplete="off" data-testid="secret" />
-        </mat-form-field>
-        @if (access().passphrase) {
-          <mat-form-field subscriptSizing="dynamic">
-            <mat-label i18n="@@accounts.passphrase">Passphrase</mat-label>
-            <input matInput type="password" name="passphrase" [ngModel]="creds().passphrase" (ngModelChange)="setCred('passphrase', $event)" autocomplete="off" data-testid="passphrase" />
+        @for (f of s.fields; track f.name) {
+          <mat-form-field subscriptSizing="dynamic" [class.wide]="f.lines">
+            <mat-label>{{ f.label }}</mat-label>
+            @if (f.lines) {
+              <textarea matInput rows="4" [name]="f.name" [ngModel]="creds()[f.name] ?? ''" (ngModelChange)="setCred(f.name, $event)" autocomplete="off" spellcheck="false" [attr.data-testid]="testId(f.name)"></textarea>
+            } @else {
+              <input matInput [type]="f.secret ? 'password' : 'text'" [name]="f.name" [ngModel]="creds()[f.name] ?? ''" (ngModelChange)="setCred(f.name, $event)" autocomplete="off" [attr.data-testid]="testId(f.name)" />
+            }
           </mat-form-field>
         }
         <button matButton="filled" type="submit" [disabled]="busy() || !credsComplete()" data-testid="save-key" i18n="@@accounts.saveKey">Speichern und abrufen</button>

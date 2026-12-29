@@ -12,8 +12,6 @@ public interface IBitgetClientFactory
     IBitgetClient Create(BitgetCredentials credentials);
 }
 
-public sealed record BitgetKeyCheck(string AccountType, IReadOnlyList<string> Warnings);
-
 /// <summary>
 /// Zugangsdaten verwalten und synchronisieren. Ablauf je Sync: Rechte prüfen, seit dem letzten Erfolg abrufen (mit Überlappung),
 /// das Rohdaten-Bündel durch das Import-Framework schicken und festschreiben, Sync-Zustand je Endpunkt nachziehen,
@@ -25,23 +23,22 @@ public sealed class BitgetSyncService(
     ImportService imports,
     ISecretProtector secrets,
     IBitgetClientFactory clients,
-    TimeProvider clock) : IExchangeConnector
+    TimeProvider clock) : IKeyConnector
 {
     public const string ProviderKey = "bitget";
 
     public string Provider => ProviderKey;
     public string DisplayName => "Bitget";
+    public IReadOnlyList<KeyField> Fields { get; } = [.. KeyField.KeyAndSecret, new(KeyField.PassphraseName, "Passphrase")];
 
     /// <summary>Beim inkrementellen Sync wird so weit vor dem letzten Erfolg neu begonnen (ausstehende Ein-/Auszahlungen, späte Buchungen).</summary>
     public static readonly TimeSpan Overlap = TimeSpan.FromDays(7);
 
     /// <summary>Prüft den Key (Kontotyp, Rechte) und speichert ihn verschlüsselt. Ungültige Keys werden nicht gespeichert.</summary>
-    public async Task<BitgetKeyCheck> SaveCredentialsAsync(
-        Guid accountId, BitgetCredentials credentials, CancellationToken cancellationToken)
+    public async Task<KeyCheck> ConnectAsync(Guid accountId, IReadOnlyDictionary<string, string> values, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(credentials.ApiKey) || string.IsNullOrWhiteSpace(credentials.Secret)
-            || string.IsNullOrWhiteSpace(credentials.Passphrase))
-            throw new ExchangeSyncException("API-Key, Secret und Passphrase sind Pflicht.");
+        var key = KeyValues.Of(Fields, values);
+        var credentials = new BitgetCredentials(key.ApiKey, key.Secret, key.Passphrase);
         if (!await importStore.AccountExistsAsync(accountId, cancellationToken))
             throw new ExchangeSyncException("Das Konto existiert nicht.");
 
@@ -52,8 +49,7 @@ public sealed class BitgetSyncService(
         }
         catch (BitgetApiException ex)
         {
-            // Die Meldung der Börse enthält keine Geheimnisse; Keys selbst werden nie ausgegeben.
-            throw new ExchangeSyncException($"Bitget hat den Key abgelehnt: {ex.Message}");
+            throw new ExchangeSyncException($"Bitget hat den Key abgelehnt: {key.Hide(ex.Message)}");
         }
 
         var accountType = probe.AccountType == BitgetAccountType.Unified ? BitgetBundle.UnifiedAccount : BitgetBundle.ClassicAccount;
@@ -71,13 +67,14 @@ public sealed class BitgetSyncService(
         await store.SaveCredentialAsync(credential, cancellationToken);
         await StoreUserIdAsync(accountId, probe, cancellationToken);
 
-        return new BitgetKeyCheck(accountType, probe.Warnings);
+        return new KeyCheck(accountType, probe.Warnings);
     }
 
     public async Task<ExchangeSyncResult> SyncAsync(Guid accountId, CancellationToken cancellationToken)
     {
         var credential = await RequireCredentialAsync(accountId, cancellationToken);
-        var client = CreateClient(credential);
+        var key = KeyOf(credential);
+        var client = CreateClient(key);
         var fetcher = new BitgetFetcher(client, clock);
 
         var to = clock.GetUtcNow();
@@ -88,8 +85,8 @@ public sealed class BitgetSyncService(
         }
         catch (BitgetApiException ex)
         {
-            await RecordAsync(credential, to, SyncSummary.Failed(ex.Message), cancellationToken);
-            throw new ExchangeSyncException($"Bitget-Zugriff fehlgeschlagen: {ex.Message}");
+            await RecordAsync(credential, to, SyncSummary.Failed(key.Hide(ex.Message)), cancellationToken);
+            throw new ExchangeSyncException($"Bitget-Zugriff fehlgeschlagen: {key.Hide(ex.Message)}");
         }
 
         await StoreUserIdAsync(accountId, probe, cancellationToken);
@@ -108,8 +105,8 @@ public sealed class BitgetSyncService(
         }
         catch (BitgetApiException ex)
         {
-            await RecordAsync(credential, to, SyncSummary.Failed(ex.Message), cancellationToken);
-            throw new ExchangeSyncException($"Bitget-Abruf fehlgeschlagen: {ex.Message}");
+            await RecordAsync(credential, to, SyncSummary.Failed(key.Hide(ex.Message)), cancellationToken);
+            throw new ExchangeSyncException($"Bitget-Abruf fehlgeschlagen: {key.Hide(ex.Message)}");
         }
 
         var committed = await imports.SyncAsync(
@@ -124,7 +121,7 @@ public sealed class BitgetSyncService(
 
         credential.AccountType = probe.AccountType == BitgetAccountType.Unified ? BitgetBundle.UnifiedAccount : BitgetBundle.ClassicAccount;
         credential.PermissionWarnings = probe.Warnings.Count == 0 ? null : string.Join("\n", probe.Warnings);
-        var result = new ExchangeSyncResult(committed.Report, fetched.FailedSections, probe.Warnings, mismatches, skipped);
+        var result = new ExchangeSyncResult(committed.Report, [.. fetched.FailedSections.Select(key.Hide)], probe.Warnings, mismatches, skipped is null ? null : key.Hide(skipped));
         await RecordAsync(credential, to, SyncSummary.Succeeded(result), cancellationToken);
         return result;
     }
@@ -134,7 +131,8 @@ public sealed class BitgetSyncService(
 
     public async Task<ExchangeStanding> GetStandingAsync(Guid accountId, CancellationToken cancellationToken)
     {
-        var client = CreateClient(await RequireCredentialAsync(accountId, cancellationToken));
+        var key = KeyOf(await RequireCredentialAsync(accountId, cancellationToken));
+        var client = CreateClient(key);
         try
         {
             var probe = await new BitgetFetcher(client, clock).ProbeAsync(cancellationToken);
@@ -142,7 +140,7 @@ public sealed class BitgetSyncService(
         }
         catch (BitgetApiException ex)
         {
-            throw new ExchangeSyncException($"Bitget-Zugriff fehlgeschlagen: {ex.Message}");
+            throw new ExchangeSyncException($"Bitget-Zugriff fehlgeschlagen: {key.Hide(ex.Message)}");
         }
     }
 
@@ -150,10 +148,9 @@ public sealed class BitgetSyncService(
         await store.GetCredentialAsync(accountId, ProviderKey, cancellationToken)
             ?? throw new ExchangeSyncException("Für dieses Konto ist kein Bitget-Key hinterlegt.");
 
-    private IBitgetClient CreateClient(ExchangeCredential credential) => clients.Create(new BitgetCredentials(
-        secrets.Unprotect(credential.EncryptedApiKey),
-        secrets.Unprotect(credential.EncryptedSecret),
-        secrets.Unprotect(credential.EncryptedPassphrase)));
+    private KeyValues KeyOf(ExchangeCredential c) => new(secrets.Unprotect(c.EncryptedApiKey), secrets.Unprotect(c.EncryptedSecret), secrets.Unprotect(c.EncryptedPassphrase));
+
+    private IBitgetClient CreateClient(KeyValues key) => clients.Create(new BitgetCredentials(key.ApiKey, key.Secret, key.Passphrase));
 
     private async Task<(IReadOnlyList<BalanceMismatch> Mismatches, string? Skipped)> ReconcileAsync(
         IBitgetClient client, BitgetAccountType type, Guid accountId, DateTimeOffset now, CancellationToken cancellationToken)

@@ -374,7 +374,12 @@ export interface ConnectionStatus {
   warnings: string[];
   lastSyncAtUtc: string | null;
   lastSyncSummary: string | null;
+  /** Angaben, die diese Börse beim Verbinden braucht. */
+  fields: KeyField[];
 }
+
+/** `lines`: mehrzeilig, z. B. ein privater Schlüssel. */
+export interface KeyField { name: string; label: string; secret: boolean; lines: boolean }
 
 /** Börsen, die sich über eine API abrufen lassen. */
 export type ApiProviderKey = 'bitget' | 'bitvavo' | 'bybit';
@@ -446,6 +451,10 @@ export interface Connection {
   newTransactions: number | null;
   /** Von wann der Kontostand ist; fehlt, solange noch keiner geladen ist. */
   balanceAtUtc?: string | null;
+  /** Der Abruf bringt auch die Buchungen; sonst nur den Stand, und die Buchungen kommen weiter aus dem Export. */
+  bookings: boolean;
+  /** Der Kontostand kommt laufend, nicht nur beim Abruf. */
+  live: boolean;
 }
 
 /** Ein Abruf im Protokoll; gleiche Ergebnisse nacheinander stehen als eine Zeile mit `count`. */

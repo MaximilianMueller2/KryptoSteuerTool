@@ -11,7 +11,7 @@ const position = (over: Partial<WealthPosition>): WealthPosition => ({
 });
 const place = (over: Partial<WealthPlace>): WealthPlace => ({ accountId: 'a', account: 'Börse', platform: 'Bitget', type: 'Exchange', source: 'Live', atUtc: NOW, lastBookingUtc: '2026-12-01T10:00:00Z', ...over });
 const ledger = (over: Partial<AccountLedgerStatus>): AccountLedgerStatus => ({ accountId: 'b', account: 'Depot', platform: 'TradeRepublic', transactionCount: 5, lastUpdatedUtc: '2026-12-26T12:00:00Z', ...over }) as AccountLedgerStatus;
-const connection = (over: Partial<Connection>): Connection => ({ accountId: 'a', account: 'Börse', provider: 'bitget', providerName: 'Bitget', running: false, lastSyncAtUtc: NOW, error: null, newTransactions: 0, ...over });
+const connection = (over: Partial<Connection>): Connection => ({ accountId: 'a', account: 'Börse', provider: 'bitget', bookings: true, live: true, providerName: 'Bitget', running: false, lastSyncAtUtc: NOW, error: null, newTransactions: 0, ...over });
 const view = (positions: WealthPosition[], places: WealthPlace[]): WealthView => ({
   atUtc: NOW, totalEur: 0, cashHints: [], problems: [], places,
   groups: [{ class: 'Crypto', valueEur: 0, withoutValue: [], positions: positions.filter((p) => p.class !== 'Debt') }, ...(positions.some((p) => p.class === 'Debt') ? [{ class: 'Debt' as const, valueEur: 0, withoutValue: [], positions: positions.filter((p) => p.class === 'Debt') }] : [])],
@@ -45,10 +45,10 @@ describe('Wo liegt mein Geld?', () => {
     expect(step({ platform: 'ScalableCapital', type: 'Broker' })).toBe('connect');
     expect(step({ platform: 'ING', type: 'Broker' })).toBeNull();
     expect(step({ platform: 'ScalableCapital', type: 'Broker' }, old)).toBe('upload');
-    expect(step({ source: 'CashLive', atUtc: NOW, platform: 'TradeRepublic', type: 'Broker' }, old, [connection({ provider: 'bank' })])).toBe('upload');
+    expect(step({ source: 'CashLive', atUtc: NOW, platform: 'TradeRepublic', type: 'Broker' }, old, [connection({ provider: 'bank', bookings: false, live: false })])).toBe('upload');
     expect(step({ lastBookingUtc: null })).toBe('start');
     expect(step({ platform: 'Ledger', type: 'Wallet' })).toBe('connect');
-    expect(step({ platform: 'Ledger', type: 'Wallet' }, [], [connection({ provider: 'wallet' })])).toBeNull();
+    expect(step({ platform: 'Ledger', type: 'Wallet' }, [], [connection({ provider: 'wallet', bookings: false, live: false })])).toBeNull();
     const cardano = of(view([position({ name: 'Cardano', symbol: 'ADA' })], [place({ source: 'Bookings', atUtc: null, platform: 'Ledger', type: 'Wallet' })]));
     expect(cardano.places[0].step).toBeNull();
   });

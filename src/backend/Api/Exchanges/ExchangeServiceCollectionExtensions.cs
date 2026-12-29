@@ -23,8 +23,7 @@ public static class ExchangeServiceCollectionExtensions
             client.Timeout = TimeSpan.FromSeconds(30);
         });
         services.AddSingleton<IBitgetClientFactory, BitgetClientFactory>();
-        services.AddScoped<BitgetSyncService>();
-        services.AddScoped<IExchangeConnector>(sp => sp.GetRequiredService<BitgetSyncService>());
+        services.AddConnector<BitgetSyncService>();
 
         services.AddHttpClient(BitvavoClientFactory.HttpClientName, client =>
         {
@@ -32,13 +31,11 @@ public static class ExchangeServiceCollectionExtensions
             client.Timeout = TimeSpan.FromSeconds(30);
         });
         services.AddSingleton<IBitvavoClientFactory, BitvavoClientFactory>();
-        services.AddScoped<BitvavoSyncService>();
-        services.AddScoped<IExchangeConnector>(sp => sp.GetRequiredService<BitvavoSyncService>());
+        services.AddConnector<BitvavoSyncService>();
 
         services.AddHttpClient(BybitClientFactory.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30));
         services.AddSingleton<IBybitClientFactory, BybitClientFactory>();
-        services.AddScoped<BybitSyncService>();
-        services.AddScoped<IExchangeConnector>(sp => sp.GetRequiredService<BybitSyncService>());
+        services.AddConnector<BybitSyncService>();
 
         services.AddHttpClient(BankClientFactory.HttpClientName, client =>
         {
@@ -46,19 +43,16 @@ public static class ExchangeServiceCollectionExtensions
             client.Timeout = TimeSpan.FromSeconds(60);
         });
         services.AddSingleton<IBankClientFactory, BankClientFactory>();
-        services.AddScoped<BankSyncService>();
-        services.AddScoped<IExchangeConnector>(sp => sp.GetRequiredService<BankSyncService>());
+        services.AddConnector<BankSyncService>();
 
-        services.AddScoped<ScalableSyncService>();
-        services.AddScoped<IExchangeConnector>(sp => sp.GetRequiredService<ScalableSyncService>());
+        services.AddConnector<ScalableSyncService>();
 
         services.AddHttpClient(WalletClientName, client => client.Timeout = TimeSpan.FromSeconds(20));
         services.AddScoped(sp => new WalletReader(sp.GetRequiredService<IHttpClientFactory>().CreateClient(WalletClientName), sp.GetRequiredService<TimeProvider>())
         {
             Pause = configuration.GetValue("Wallets:Pause", TimeSpan.FromMilliseconds(120)),
         });
-        services.AddScoped<WalletSyncService>();
-        services.AddScoped<IExchangeConnector>(sp => sp.GetRequiredService<WalletSyncService>());
+        services.AddConnector<WalletSyncService>();
 
         services.AddLiveFeeds();
         services.AddSingleton<CoinGeckoPrices>();
@@ -82,6 +76,12 @@ public static class ExchangeServiceCollectionExtensions
         services.AddHostedService(sp => ActivatorUtilities.CreateInstance<ExchangeRefreshService>(sp));
 
         return services;
+    }
+
+    private static void AddConnector<T>(this IServiceCollection services) where T : class, IExchangeConnector
+    {
+        services.AddScoped<T>();
+        services.AddScoped<IExchangeConnector>(sp => sp.GetRequiredService<T>());
     }
 
     /// <summary>Automatischer Abruf; <c>Bitget:DailySync:Enabled=false</c> aus früheren Versionen gilt weiter.</summary>

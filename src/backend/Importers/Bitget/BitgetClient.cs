@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using KryptoSteuer.Application.Exchanges;
+using KryptoSteuer.Importers.Common;
 
 namespace KryptoSteuer.Importers.Bitget;
 
@@ -9,7 +11,7 @@ public sealed record BitgetCredentials(string ApiKey, string Secret, string Pass
 
 /// <summary>Fehler der Bitget-API (HTTP-Status oder Fehlercode ungleich "00000").</summary>
 public sealed class BitgetApiException(string code, string message, HttpStatusCode? status = null)
-    : Exception($"Bitget {code}: {message}")
+    : ExchangeApiException($"Bitget {code}: {message}")
 {
     public string Code { get; } = code;
     public HttpStatusCode? Status { get; } = status;
@@ -37,7 +39,7 @@ public sealed class BitgetHttpClient(
 {
     public const string ServerTimePath = "/api/v2/public/time";
     public const int MaxAttempts = 5;
-    public static readonly TimeSpan BaseDelay = TimeSpan.FromSeconds(1);
+    private static readonly RetryRule Retry = new(MaxAttempts, WhenLimited: true, Doubling: true);
 
     private readonly Func<TimeSpan, CancellationToken, Task> _delay = delay ?? Task.Delay;
     private long? _offsetMs;
@@ -53,9 +55,9 @@ public sealed class BitgetHttpClient(
     {
         var queryString = string.Join("&", query.Select(kv => $"{kv.Key}={Uri.EscapeDataString(kv.Value)}"));
 
-        for (var attempt = 1; ; attempt++)
+        using var response = await HttpRetry.SendAsync(http, async () =>
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, path + (queryString.Length > 0 ? "?" + queryString : ""));
+            var request = new HttpRequestMessage(HttpMethod.Get, path + (queryString.Length > 0 ? "?" + queryString : ""));
             request.Headers.TryAddWithoutValidation("locale", "en-US");
 
             if (signed)
@@ -68,27 +70,21 @@ public sealed class BitgetHttpClient(
                     "ACCESS-SIGN", BitgetSigner.Sign(credentials.Secret, timestamp, "GET", path, queryString, string.Empty));
             }
 
-            using var response = await http.SendAsync(request, cancellationToken);
-            var retryable = response.StatusCode == HttpStatusCode.TooManyRequests || (int)response.StatusCode >= 500;
-            if (retryable && attempt < MaxAttempts)
-            {
-                await _delay(Backoff(attempt, response), cancellationToken);
-                continue;
-            }
+            return request;
+        }, Retry, _delay, cancellationToken);
 
-            var text = await response.Content.ReadAsStringAsync(cancellationToken);
-            if (!response.IsSuccessStatusCode)
-                throw new BitgetApiException(((int)response.StatusCode).ToString(CultureInfo.InvariantCulture),
-                    Truncate(text), response.StatusCode);
+        var text = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (!response.IsSuccessStatusCode)
+            throw new BitgetApiException(((int)response.StatusCode).ToString(CultureInfo.InvariantCulture),
+                Truncate(text), response.StatusCode);
 
-            using var document = JsonDocument.Parse(text);
-            var root = document.RootElement;
-            var code = root.TryGetProperty("code", out var c) ? c.GetString() ?? "" : "";
-            if (code != "00000")
-                throw new BitgetApiException(code, root.TryGetProperty("msg", out var m) ? m.GetString() ?? "" : "", response.StatusCode);
+        using var document = JsonDocument.Parse(text);
+        var root = document.RootElement;
+        var code = root.TryGetProperty("code", out var c) ? c.GetString() ?? "" : "";
+        if (code != "00000")
+            throw new BitgetApiException(code, root.TryGetProperty("msg", out var m) ? m.GetString() ?? "" : "", response.StatusCode);
 
-            return root.TryGetProperty("data", out var data) ? data.Clone() : default;
-        }
+        return root.TryGetProperty("data", out var data) ? data.Clone() : default;
     }
 
     private async Task<long> CurrentTimestampAsync(CancellationToken cancellationToken)
@@ -102,13 +98,6 @@ public sealed class BitgetHttpClient(
         }
 
         return clock.GetUtcNow().ToUnixTimeMilliseconds() + _offsetMs.Value;
-    }
-
-    private static TimeSpan Backoff(int attempt, HttpResponseMessage response)
-    {
-        if (response.Headers.RetryAfter?.Delta is { } retryAfter)
-            return retryAfter;
-        return TimeSpan.FromTicks(BaseDelay.Ticks * (1L << (attempt - 1)));
     }
 
     private static string Truncate(string text) => text.Length <= 300 ? text : text[..300];

@@ -23,11 +23,8 @@ export function freshAt(l: AccountLedgerStatus): string | null {
   return [l.lastUpdatedUtc, l.checkedAtUtc].filter((d): d is string => !!d).sort().at(-1) ?? null;
 }
 
-/** Verbindungen, die nur den Stand zeigen; ihre Buchungen kommen weiter aus dem Export. */
-const STANDING_ONLY = ['bank', 'scalable', 'wallet'];
-
 /** Ob der Abruf auch die Buchungen bringt; nur dann hält sich das Konto ganz von selbst aktuell. */
-export const isLive = (c: Connection): boolean => !STANDING_ONLY.includes(c.provider);
+export const isLive = (c: Connection): boolean => c.bookings;
 
 /** Konten, deren Daten nicht mehr aktuell sein könnten. `newer`: Bewegungen seit dem letzten Export je Konto, wo Bank oder Broker sie melden; bei Wallets die Zahl der Coins mit anderem Bestand. */
 export function staleAccounts(ledger: AccountLedgerStatus[], connections: Connection[], newer: Record<string, number>, now: number): StaleAccount[] {

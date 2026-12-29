@@ -109,7 +109,7 @@ describe('App', () => {
     try {
       const fixture = TestBed.createComponent(App);
       flushOverview(http);
-      const account = { accountId: 'b1', account: 'Bitget', provider: 'bitget', providerName: 'Bitget', running: false, lastSyncAtUtc: '', error: null, newTransactions: 0, balanceAtUtc: '2026-12-27T20:00:00Z' };
+      const account = { accountId: 'b1', account: 'Bitget', provider: 'bitget', bookings: true, live: true, providerName: 'Bitget', running: false, lastSyncAtUtc: '', error: null, newTransactions: 0, balanceAtUtc: '2026-12-27T20:00:00Z' };
       http.expectOne('/api/connections/refresh').flush({ running: false, accounts: [account] });
       fixture.detectChanges();
       const live = () => (fixture.nativeElement as HTMLElement).querySelector('[data-testid="live-accounts"]');
@@ -117,7 +117,7 @@ describe('App', () => {
       expect(live()?.getAttribute('href')).toBe('/konten');
 
       // Eine Wallet bringt nur ab und zu ihren Stand.
-      const wallet = { ...account, accountId: 'w1', provider: 'wallet' };
+      const wallet = { ...account, accountId: 'w1', provider: 'wallet', bookings: false, live: false };
       const next = (accounts: object[]) => {
         vi.advanceTimersByTime(10_000);
         http.expectOne('/api/connections/watch').flush({ running: false, accounts });

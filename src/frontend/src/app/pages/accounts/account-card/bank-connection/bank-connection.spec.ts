@@ -19,7 +19,7 @@ async function page(connected: boolean, account: object = tr) {
     TestBed.inject(ConnectionStore).reload();
     http.expectOne('/api/connections').flush({
       running: false,
-      accounts: [{ accountId: 't1', account: 'Trade Republic', provider: 'bank', providerName: 'Trade Republic', running: false, lastSyncAtUtc: '2026-12-27T10:00:00Z', error: null, newTransactions: 0 }],
+      accounts: [{ accountId: 't1', account: 'Trade Republic', provider: 'bank', bookings: false, live: false, providerName: 'Trade Republic', running: false, lastSyncAtUtc: '2026-12-27T10:00:00Z', error: null, newTransactions: 0 }],
     });
   }
   const fixture = create();

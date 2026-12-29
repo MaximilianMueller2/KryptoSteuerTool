@@ -34,7 +34,9 @@ async function openForm(fixture: Parameters<typeof el>[0]): Promise<void> {
   (el(fixture, 'add-account') as HTMLButtonElement).click();
   await fixture.whenStable();
 }
-const status = (configured: boolean) => ({ configured, accountType: configured ? 'uta' : null, warnings: configured ? ['Schreibrecht aktiv'] : [], lastSyncAtUtc: null, lastSyncSummary: null });
+const field = (name: string, label: string, secret = true) => ({ name, label, secret, lines: false });
+const fields = [field('apiKey', 'API-Key', false), field('secret', 'Secret'), field('passphrase', 'Passphrase')];
+const status = (configured: boolean) => ({ configured, accountType: configured ? 'uta' : null, warnings: configured ? ['Schreibrecht aktiv'] : [], lastSyncAtUtc: null, lastSyncSummary: null, fields });
 const syncResult = {
   import: { rowsRead: 10, new: 8, duplicates: 2, needsReview: 0, errors: [], unknownTypes: [], warnings: [] },
   failedSections: ['Earn'], warnings: ['Hinweis'],
@@ -209,12 +211,25 @@ describe('AccountsPage', () => {
     expect(text(fixture, 'balance-unpriced')).toContain('NEUCOIN');
   });
 
+  it('zeigt für einen mehrzeiligen Schlüssel ein großes Feld mit dem Namen des Anbieters', async () => {
+    const { http, create } = setup(AccountsPage);
+    const fixture = create();
+    http.expectOne('/api/accounts').flush([bitvavo]);
+    await fixture.whenStable();
+    http.expectOne('/api/accounts/v1/bitvavo').flush({ ...status(false), fields: [fields[0], { ...field('secret', 'Privater Schlüssel'), lines: true }] });
+    await fixture.whenStable();
+
+    expect(el(fixture, 'secret')!.tagName).toBe('TEXTAREA');
+    expect(text(fixture, 'api-connection')).toContain('Privater Schlüssel');
+    expect((el(fixture, 'save-key') as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('verlangt bei Bitvavo keine Passphrase', async () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();
     http.expectOne('/api/accounts').flush([bitvavo]);
     await fixture.whenStable();
-    http.expectOne('/api/accounts/v1/bitvavo').flush(status(false));
+    http.expectOne('/api/accounts/v1/bitvavo').flush({ ...status(false), fields: fields.slice(0, 2) });
     await fixture.whenStable();
 
     expect(el(fixture, 'passphrase')).toBeNull();
@@ -229,7 +244,7 @@ describe('AccountsPage', () => {
     const { http, create } = setup(AccountsPage);
     const connections = TestBed.inject(ConnectionStore);
     const connection = (error: string | null) => ({
-      accountId: 'v1', account: 'Bitvavo', provider: 'bitvavo', providerName: 'Bitvavo', running: false, lastSyncAtUtc: null, error, newTransactions: null,
+      accountId: 'v1', account: 'Bitvavo', provider: 'bitvavo', bookings: true, live: true, providerName: 'Bitvavo', running: false, lastSyncAtUtc: null, error, newTransactions: null,
     });
     connections.reload();
     http.expectOne('/api/connections').flush({ running: true, accounts: [connection(null)] });

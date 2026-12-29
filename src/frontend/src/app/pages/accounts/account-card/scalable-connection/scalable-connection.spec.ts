@@ -7,7 +7,7 @@ import { commandFor } from './scalable-connection';
 
 const depot = { id: 's1', name: 'Depot', type: 'Broker', platform: 'Scalable', country: 'DE', subAccount: null, identifier: 'D 1' };
 const status = (o: Partial<ScalableStatus> = {}): ScalableStatus => ({ configured: true, lastSyncAtUtc: '2026-12-29T10:00:00Z', standingAtUtc: '2026-12-29T10:00:00Z', error: null, newerCount: 0, newestOn: null, ...o });
-const linked = (error: string | null = null) => ({ running: false, accounts: [{ accountId: 's1', account: 'Depot', provider: 'scalable', providerName: 'Scalable Capital', running: false, lastSyncAtUtc: '2026-12-29T10:00:00Z', error, newTransactions: 0 }] });
+const linked = (error: string | null = null) => ({ running: false, accounts: [{ accountId: 's1', account: 'Depot', provider: 'scalable', bookings: false, live: false, providerName: 'Scalable Capital', running: false, lastSyncAtUtc: '2026-12-29T10:00:00Z', error, newTransactions: 0 }] });
 
 async function page(connections?: ReturnType<typeof linked>) {
   const { http, create } = setup(AccountsPage);
