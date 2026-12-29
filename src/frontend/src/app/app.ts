@@ -1,4 +1,4 @@
-import { Component, DOCUMENT, computed, inject } from '@angular/core';
+import { Component, DOCUMENT, ElementRef, afterRenderEffect, computed, inject, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { NavigationEnd, NavigationSkipped, NavigationStart, Router, RouterLink, RouterOutlet } from '@angular/router';
@@ -37,7 +37,16 @@ export class App {
   /** Eine einzelne Seite braucht keinen Reiter; in einer Klasse steht er trotzdem da, damit klar ist, was man sieht. */
   protected readonly tabs = computed(() => { const s = this.section(); return s && (s.tabs.length > 1 || s !== this.area()) ? tabTargets(s, this.url()) : []; });
 
+  private readonly strip = viewChild<ElementRef<HTMLElement>>('strip');
+
   constructor() {
+    // Auf dem Handy passen nicht alle Seiten nebeneinander; die gewählte rückt in die Mitte.
+    afterRenderEffect(() => {
+      this.tabs();
+      const strip = this.strip()?.nativeElement;
+      const active = strip?.querySelector<HTMLElement>('.active');
+      if (strip && active) strip.scrollLeft = active.offsetLeft - strip.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2;
+    });
     inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-outlined');
     this.store.refresh();
     this.connections.start();

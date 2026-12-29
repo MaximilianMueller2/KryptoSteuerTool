@@ -1,3 +1,4 @@
+import { MarketWords } from '../../../core/navigation/market-words/market-words';
 import { Component, computed } from '@angular/core';
 import { NAV_AREAS } from '../../../core/navigation/areas';
 import { PageView, currentView } from '../../../core/navigation/current-view';
@@ -15,7 +16,7 @@ const VIEWS: PageView[] = [{ id: 'maerkte', label: 'Vergleich' }, { id: 'meldung
 /** Einstieg in den Markt: Krypto, Aktien und Rohstoffe nebeneinander, dazu die Meldungen. */
 @Component({
   selector: 'ks-market-overview',
-  imports: [ClassCard, MarketBars, MarketStatus, NewsList, NextPage, SocialFeed, ViewTabs],
+  imports: [ClassCard, MarketBars, MarketStatus, MarketWords, NewsList, NextPage, SocialFeed, ViewTabs],
   templateUrl: './market-overview.html',
   styleUrl: './market-overview.scss',
 })

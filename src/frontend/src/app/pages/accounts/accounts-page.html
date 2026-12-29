@@ -1,12 +1,12 @@
 <div class="page-head">
   <div class="grow">
     <h1 i18n="@@accounts.title">Konten</h1>
-    <p i18n="@@accounts.lead">Grundlage für Steuer, Vermögen und Finanzplan. Aus einem Export legt die App fehlende Konten selbst an.</p>
+    <p i18n="@@accounts.lead">Hier fügst du deine Banken, Börsen und Broker hinzu. Daraus entstehen Vermögen, Steuer und Finanzplan.</p>
   </div>
   @if (!adding()) {
     <a matButton routerLink="/konten/finden" data-testid="find-venue"><mat-icon>travel_explore</mat-icon> <ng-container i18n="@@accounts.find">Passende Börse finden</ng-container></a>
-    <button matButton type="button" (click)="adding.set(true)" data-testid="add-account">
-      <mat-icon>add</mat-icon> <ng-container i18n="@@accounts.add">Konto anlegen</ng-container>
+    <button [matButton]="accounts().length ? 'tonal' : 'filled'" type="button" (click)="adding.set(true)" data-testid="add-account">
+      <mat-icon>add</mat-icon> <ng-container i18n="@@accounts.add">Konto hinzufügen</ng-container>
     </button>
   }
 </div>
@@ -32,7 +32,7 @@
       <ks-batch-import [accounts]="uploadable()" (changed)="first.set(true); reload()" />
     } @else {
       <div class="upload"><mat-icon aria-hidden="true">upload_file</mat-icon>
-        <div class="grow"><strong i18n="@@accounts.newExport">Neuer Export?</strong><span class="muted small" i18n="@@accounts.dropAnywhere">Zieh ihn irgendwo in die App oder wähle ihn aus. Doppelte Buchungen erkennt sie selbst.</span></div>
+        <div class="grow"><strong i18n="@@accounts.newExport">Neue Datei von deiner Börse oder deinem Broker?</strong><span class="muted small" i18n="@@accounts.dropAnywhere">Lade den neuesten Export hoch oder zieh ihn irgendwo in die App. Doppelte Buchungen erkennt sie selbst.</span></div>
         <button matButton="filled" type="button" (click)="upload.open()" data-testid="upload" i18n="@@accounts.upload">Hochladen</button>
       </div>
     }

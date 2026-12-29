@@ -22,28 +22,39 @@
     <div class="banner warn" role="status" data-testid="problem"><mat-icon>cloud_off</mat-icon><span class="grow">{{ p }}</span></div>
   }
   @if (empty()) {
-    <section class="panel" data-testid="empty">
+    @if (!editing()) { <section class="panel" data-testid="empty">
       <h2 i18n="@@wealth.emptyTitle">Noch nichts da</h2>
-      <p class="muted" i18n="@@wealth.empty">Lade die Exporte deiner Börsen und Broker hoch oder trage oben deinen ersten Besitz ein, zum Beispiel ein Sparkonto.</p>
-      <a matButton="filled" routerLink="/konten" i18n="@@wealth.toAccounts">Zu den Konten</a>
-    </section>
+      <p class="muted" i18n="@@wealth.empty">Füge deine Bank, Börse oder deinen Broker hinzu. Was kein Konto hat, trägst du von Hand ein, zum Beispiel Bargeld, Gold oder eine Immobilie.</p>
+      <div class="row-actions"><a matButton="filled" routerLink="/konten" [queryParams]="{ neu: 'ja' }" i18n="@@wealth.toAccounts">Konto hinzufügen</a>
+        <button matButton type="button" (click)="add()" i18n="@@wealth.byHand">Von Hand eintragen</button></div>
+    </section> }
   } @else {
-    <ks-wealth-summary id="gesamt" [view]="v" [history]="history()" />
-    @for (h of v.cashHints; track h.accountId) {
-      <div class="banner info" data-testid="cash-hint">
-        <mat-icon>savings</mat-icon>
-        <span class="grow"><ng-container i18n="@@wealth.cashHint">Guthaben auf dem Verrechnungskonto fehlt, der Export enthält es nicht vollständig:</ng-container>&ngsp;<strong>{{ h.account }}</strong></span>
-        <button matButton (click)="add(h)" i18n="@@wealth.cashAdd">Betrag eintragen</button>
-      </div>
-    }
-    <ks-wealth-places id="orte" [view]="v" (reviewed)="edit($event)" />
-    <ks-wealth-pie id="anteile" [view]="v" />
-    @if (holdings()?.length) { <ks-holdings-table id="bestand" [holdings]="holdings()!" [prices]="prices()" /> }
-    @if (securities() !== null) { <ks-depot-lens id="depot" [stamp]="securities()!" /> }
-    <ks-wealth-history id="verlauf" [view]="v" [history]="history()" [state]="historyState()" (retry)="loadHistory()" />
-    @if (flow(); as f) { <ks-cash-flow id="geldfluss" [flow]="f" /> }
-    @for (g of v.groups; track g.class) {
-      <ks-wealth-group [group]="g" [busy]="busy()" [today]="today()" (confirmed)="confirmValue($event)" (edited)="edit($event)" (removed)="remove($event)" (quoted)="saveQuote($event)" />
+    <ks-view-tabs [views]="views()" [current]="current()" />
+    @switch (current()) {
+      @case ('bestand') {
+        @if (holdings()?.length) { <ks-holdings-table id="bestand" [holdings]="holdings()!" [prices]="prices()" /> }
+        <h2 class="section" i18n="@@wealth.byClass">Alles nach Bereichen</h2>
+        @for (g of v.groups; track g.class) {
+          <ks-wealth-group [group]="g" [busy]="busy()" [today]="today()" (confirmed)="confirmValue($event)" (edited)="edit($event)" (removed)="remove($event)" (quoted)="saveQuote($event)" />
+        }
+      }
+      @case ('verlauf') {
+        <ks-wealth-history id="verlauf" [view]="v" [history]="history()" [state]="historyState()" (retry)="loadHistory()" />
+        @if (flow(); as f) { <ks-cash-flow id="geldfluss" [flow]="f" /> }
+      }
+      @case ('depot') { <ks-depot-lens id="depot" [stamp]="securities()!" /> }
+      @default {
+        <ks-wealth-summary id="gesamt" [view]="v" [history]="history()" />
+        @for (h of v.cashHints; track h.accountId) {
+          <div class="banner info" data-testid="cash-hint">
+            <mat-icon>savings</mat-icon>
+            <span class="grow"><ng-container i18n="@@wealth.cashHint">Guthaben auf dem Verrechnungskonto fehlt, der Export enthält es nicht vollständig:</ng-container>&ngsp;<strong>{{ h.account }}</strong></span>
+            <button matButton (click)="add(h)" i18n="@@wealth.cashAdd">Betrag eintragen</button>
+          </div>
+        }
+        <ks-wealth-places id="orte" [view]="v" (reviewed)="edit($event)" />
+        <ks-wealth-pie id="anteile" [view]="v" />
+      }
     }
     <p class="muted small" i18n="@@wealth.note">Richtwerte zu den laufenden Kursen von Bitvavo, Binance, Bitget, Bybit und OKX, sonst von CoinGecko; Edelmetalle zu den Terminkontrakten bei OKX. Für die Steuer verwendet die App diese Werte nicht.</p>
   }

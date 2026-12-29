@@ -4,7 +4,7 @@ ks-tile { height: 100%; }
 .head strong { font: var(--mat-sys-headline-large); font-variant-numeric: tabular-nums; }
 .short strong { color: var(--ks-low); }
 p { margin: 0; }
-.row { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+.row { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
 .row:hover { text-decoration: underline; }
 .row:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 4px; border-radius: 6px; }
 .row mat-icon { flex: none; color: var(--mat-sys-primary); }

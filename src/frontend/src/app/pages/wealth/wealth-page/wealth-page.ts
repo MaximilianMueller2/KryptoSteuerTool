@@ -1,5 +1,5 @@
 import { Component, DOCUMENT, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -8,6 +8,7 @@ import { KsApi, errorMessage } from '../../../core/api/ks-api';
 import { Holding } from '../../../core/api/models';
 import { CashFlowView, CashHint, PossessionValue, WealthApi, WealthHistoryView, WealthPosition, WealthView } from '../../../core/api/wealth-api';
 import { StaleNotice } from '../../../core/freshness/stale-notice/stale-notice';
+import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
 import { followUp } from '../../../core/live/follow-up';
 import { LIVE_MS, LivePrices, LivePricesApi } from '../../../core/live/live-prices';
 import { poll } from '../../../core/live/poll';
@@ -22,6 +23,7 @@ import { WealthHistory } from '../wealth-history/wealth-history';
 import { WealthPlaces } from '../wealth-places/wealth-places';
 import { WealthPie } from '../wealth-pie/wealth-pie';
 import { WealthSummary } from '../wealth-summary/wealth-summary';
+import { currentWealthView, wealthViews } from '../wealth-views';
 import { coinsOf, dayIn, dayWatch, pricesOf, withLive } from '../wealth-classes';
 
 /** So oft lädt die geöffnete Seite von selbst nach. Neue Kontostände angebundener Börsen erscheinen sofort, die Kurse laufen dazwischen weiter. */
@@ -33,7 +35,7 @@ interface Editing { id: string | null; value: Partial<PossessionValue> }
 /** Cockpit: alle Besitztümer mit aktuellem Wert, Aufteilung und Verlauf. */
 @Component({
   selector: 'ks-wealth-page',
-  imports: [RouterLink, CashFlow, DepotLens, HoldingsTable, MatButtonModule, MatIconModule, MatProgressBarModule, PossessionForm, StaleNotice, WealthGroup, WealthHistory, WealthPie, WealthPlaces, WealthSummary],
+  imports: [RouterLink, CashFlow, DepotLens, HoldingsTable, MatButtonModule, MatIconModule, MatProgressBarModule, PossessionForm, StaleNotice, ViewTabs, WealthGroup, WealthHistory, WealthPie, WealthPlaces, WealthSummary],
   templateUrl: './wealth-page.html',
   styleUrl: './wealth-page.scss',
 })
@@ -71,6 +73,9 @@ export class WealthPage {
   /** Wert der Wertpapiere laut letztem Abruf, `null` ohne; ändert er sich, rechnet der Blick durch die Fonds neu. */
   protected readonly securities = computed(() => this.stored()?.groups.find((g) => g.class === 'Securities')?.valueEur ?? null);
 
+  protected readonly views = computed(() => wealthViews(this.securities() !== null));
+  protected readonly current = currentWealthView(this.views);
+
   private readonly takeView = followUp<WealthView>((v) => !!v.refreshing, () => this.api.view(), (v) => this.stored.set(v));
   /** Mit fehlenden Kursen zeigte die Linie falsche Einbrüche; bis dahin steht der vorige Verlauf oder der Ladebalken da. */
   private readonly takeHistory = followUp<WealthHistoryView | null>((h) => !!h?.refreshing, () => this.api.history(), (h) => {
@@ -82,6 +87,11 @@ export class WealthPage {
 
   constructor() {
     const livePrices = inject(LivePricesApi);
+    // „Von Hand eintragen“ auf der Startseite (`?neu=ja`): Formular öffnen, beim Neuladen aber nicht noch einmal.
+    if (inject(ActivatedRoute).snapshot.queryParamMap.has('neu')) {
+      this.editing.set({ id: null, value: {} });
+      void inject(Router).navigate([], { queryParams: { neu: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    }
     this.reload();
     poll(LIVE_MS, () => (this.stored() ? livePrices.get([...new Set([...coinsOf(this.stored()!), ...(this.holdings() ?? []).map((h) => h.asset)])]) : null), (p) => this.live.set(p));
     const timer = setInterval(() => {

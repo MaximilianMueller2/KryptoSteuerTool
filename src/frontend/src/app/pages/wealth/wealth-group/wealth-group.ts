@@ -9,7 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { WealthGroupView, WealthPosition } from '../../../core/api/wealth-api';
 import { formatDay, formatEur, formatPercent } from '../../../core/charts/scales';
 import { parseAmount } from '../amount';
-import { METALS, classInfo, isOutdated, mergeCoins } from '../wealth-classes';
+import { METALS, classInfo, isOutdated, mergeCoins, valueOf } from '../wealth-classes';
 
 const quantityFormat = new Intl.NumberFormat('de-DE', { maximumSignificantDigits: 6 });
 const priceFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumSignificantDigits: 6 });
@@ -41,6 +41,7 @@ export class WealthGroup {
   readonly quoted = output<{ assetId: string; eurPrice: number }>();
 
   protected readonly eur = formatEur;
+  protected readonly value = computed(() => valueOf(this.group()));
   protected readonly info = computed(() => classInfo(this.group().class));
   protected readonly quoting = signal<string | null>(null);
   protected readonly price = signal('');

@@ -4,7 +4,7 @@
     @if (firms().length) {
       <p class="sub" i18n="@@depot.lead">Deine Fonds in ihre Firmen zerlegt und mit deinen Aktien zusammengezählt.</p>
       <div class="facts">
-        @for (f of facts(); track f.id) { <span [attr.data-testid]="'depot-' + f.id"><span class="muted small">{{ f.name }}</span><strong>{{ f.value }}</strong>@if (f.note) { <span class="small">{{ f.note }}</span> }@if (f.id === 'spread') { <span class="small word {{ spread().tone }}">{{ spread().text }}</span> }</span> }
+        @for (f of facts(); track f.id) { <span [attr.data-testid]="'depot-' + f.id"><span class="muted small">{{ f.name }}</span><strong [class]="f.id === 'spread' ? 'word ' + spread().tone : ''">{{ f.value }}</strong>@if (f.note) { <span class="small">{{ f.note }}</span> }</span> }
       </div>
       <div class="columns">
         <div class="wide">

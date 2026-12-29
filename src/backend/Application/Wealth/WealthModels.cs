@@ -82,6 +82,8 @@ public sealed record WealthInput(
     IReadOnlyDictionary<Guid, Quote> Quotes, IReadOnlyList<Possession> Possessions,
     IReadOnlyDictionary<Guid, decimal>? CoinThen = null)
 {
+    /// <summary>Letzter bekannter Tageskurs je Coin; er gilt nur, solange kein laufender Kurs da ist.</summary>
+    public IReadOnlyDictionary<string, Quote> LastPrices { get; init; } = new Dictionary<string, Quote>();
     /// <summary>Konten, deren Kontostand nur das Geld nennt: Coins und Wertpapiere kommen dort weiter aus den Buchungen.</summary>
     public IReadOnlySet<Guid> CashOnly { get; init; } = new HashSet<Guid>();
     /// <summary>Gewinn oder Verlust offener Futures je Konto und Coin.</summary>

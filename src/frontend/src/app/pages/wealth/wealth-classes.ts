@@ -1,4 +1,4 @@
-import { Metal, WealthClass, WealthHistoryView, WealthPosition, WealthView } from '../../core/api/wealth-api';
+import { Metal, WealthClass, WealthGroupView, WealthHistoryView, WealthPosition, WealthView } from '../../core/api/wealth-api';
 import { LivePrices } from '../../core/live/live-prices';
 import { addDays, dayNumber } from '../../core/charts/scales';
 
@@ -70,7 +70,7 @@ export function withLive(v: WealthView, live: LivePrices | null): WealthView {
       const price = p.coin === null ? undefined : live.eurPrices[p.coin];
       if (price === undefined || p.coinPerUnit === null) return p;
       const priceEur = price * p.coinPerUnit;
-      return { ...p, priceEur, valueEur: p.quantity === null ? null : priceEur * p.quantity };
+      return { ...p, priceEur, valuedOn: p.class === 'Crypto' ? null : p.valuedOn, valueEur: p.quantity === null ? null : priceEur * p.quantity };
     });
     const sum = positions.reduce((s, p) => s + (p.valueEur ?? 0), 0);
     return { ...g, positions, valueEur: g.class === 'Debt' ? -sum : sum, withoutValue: [...new Set(positions.filter((p) => p.valueEur === null).map((p) => p.name))] };
@@ -90,9 +90,22 @@ export function courseOf(h: WealthHistoryView, pick: WealthClass | 'all', view: 
   });
   const paid = classes.some((c) => c.gain) ? values.map((v, i) => (v === null ? null : v - classes.reduce((s, c) => s + (c.gain?.[i] ?? 0), 0))) : null;
   const groups = view?.groups.filter((g) => classes.some((c) => c.class === g.class)) ?? [];
-  if (groups.length > 0 && groups.length === classes.length) values[values.length - 1] = groups.reduce((s, g) => s + g.valueEur, 0);
+  if (groups.length > 0 && groups.length === classes.length && !missesPrices(h, view!)) values[values.length - 1] = groups.reduce((s, g) => s + g.valueEur, 0);
   const first = Math.max(0, values.findIndex((v) => v !== null));
   return { start: addDays(h.start, first), values: values.slice(first), paid: paid?.slice(first) ?? null };
+}
+
+/** Fehlt gerade der Kurs eines Coins, den der Verlauf kennt? Dann wäre der Unterschied kein Verlust, sondern eine Lücke. */
+const missesPrices = (h: WealthHistoryView, view: WealthView): boolean =>
+  view.groups.some((g) => g.positions.some((p) => p.class === 'Crypto' && (p.basis === 'Exchange' || p.basis === 'Bookings') && p.quantity !== null && p.valueEur === null && !h.withoutPrice.includes(p.name)));
+
+/** Wert eines Bereichs; `null`, wenn zu keiner Position einer bekannt ist, denn 0 € wäre falsch. */
+export const valueOf = (g: WealthGroupView): number | null => (g.positions.length > 0 && g.positions.every((p) => p.valueEur === null) ? null : g.valueEur);
+
+/** Ob ein laufender Kurs im Spiel ist. Ohne ihn hieße der Stand zu Unrecht „live“; ganz ohne Coins gilt der Zeitpunkt des Abrufs. */
+export function isLive(view: WealthView): boolean {
+  const coins = view.groups.flatMap((g) => g.positions).filter((p) => p.coin !== null);
+  return coins.length === 0 || coins.some((p) => p.priceEur !== null && p.valuedOn === null);
 }
 
 const berlinDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });
@@ -104,6 +117,9 @@ export function isCurrent(h: WealthHistoryView, view: WealthView): boolean {
   const days = Math.max(0, ...h.classes.map((c) => c.values.length));
   return days > 0 && addDays(h.start, days - 1) === berlinDay.format(new Date(view.atUtc));
 }
+
+/** Ob sich „heute“ mit dem Verlauf vergleichen lässt: derselbe Tag und keine fehlenden Kurse. */
+export const isComparable = (h: WealthHistoryView, view: WealthView): boolean => isCurrent(h, view) && !missesPrices(h, view);
 
 /** Meldet je Tag einmal, dass der Verlauf von gestern ist: Die Seite bleibt oft über Mitternacht offen. */
 export function dayWatch(): (h: WealthHistoryView | null, view: WealthView | null) => boolean {
