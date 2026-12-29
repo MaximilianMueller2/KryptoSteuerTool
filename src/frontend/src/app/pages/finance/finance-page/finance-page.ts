@@ -26,6 +26,8 @@ import { Acceptance, Ideas } from '../ideas/ideas';
 import { Investing } from '../investing/investing';
 import { NewHabit } from '../levers/levers';
 import { MoneyAi } from '../money-ai/money-ai';
+import { leversOf } from '../levers/levers-view';
+import { Paths } from '../paths/paths';
 import { Planning } from '../planning/planning';
 import { CoverAnswer, Protection } from '../protection/protection';
 import { Dismissal, Regular } from '../regular/regular';
@@ -39,7 +41,7 @@ import { MoneySteps } from '../steps/money-steps';
 /** Finanzplan: was frei ist und wohin das Geld geht. Grundlage sind die Bankkonten; ohne sie steht zuerst der Weg dorthin. */
 @Component({
   selector: 'ks-finance-page',
-  imports: [BalanceSheet, BankStep, Budget, CheckIn, Checkup, Goals, Growth, Hints, Ideas, Investing, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, Planning, Protection, Regular, Review, RiskProfile, Spending, StaleNotice, ViewPart, ViewTabs],
+  imports: [BalanceSheet, BankStep, Budget, CheckIn, Checkup, Goals, Growth, Hints, Ideas, Investing, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, Paths, Planning, Protection, Regular, Review, RiskProfile, Spending, StaleNotice, ViewPart, ViewTabs],
   templateUrl: './finance-page.html',
 })
 export class FinancePage {
@@ -74,6 +76,13 @@ export class FinancePage {
   /** Lange Sicht; sie erscheint, sobald es etwas anzulegen gibt. */
   protected readonly growth = remembered<GrowthView>('finance-growth');
   private readonly takeGrowth = followUp<GrowthView | null>((g) => !!g?.refreshing, () => this.api.growth(), (g) => this.growth.set(g));
+
+  /** Grundlage für den Vergleich der Wege; `null`, solange nichts übrig bleibt oder noch etwas fehlt. */
+  protected readonly pathInput = computed(() => {
+    const [advice, free] = [this.advice(), this.plan()?.free ?? null];
+    if (!advice?.investing.mixes || free === null || free <= 0) return null;
+    return { mixes: advice.investing.mixes, level: advice.investing.profile.level, start: advice.balance.cash + advice.balance.invested, monthly: free, possible: this.ideas() ? leversOf(this.ideas()!).reduce((s, l) => s + l.perMonth, 0) : 0 };
+  });
 
   protected readonly regular = computed(() => (this.view() ? regularOf(this.view()!) : null));
   private readonly anyIdeas = computed(() => !!this.ideas() && this.ideas()!.open.length + this.ideas()!.accepted.length + this.ideas()!.hidden.length > 0);
