@@ -51,11 +51,22 @@ Die Vermögensbilanz (`Balance`) stellt Besitz und Schulden im selben Maßstab g
 
 **Märkte** (`MarketNotes`, `MarketOutlooks`). Der Abstand zum Schnitt aus 200 Wochen wird mit seiner eigenen Geschichte verglichen: niedrigstes Viertel „günstiger als üblich“, höchstes „weit gelaufen“. Die Spanne für ein Jahr kommt aus der Kursprognose und nur, wenn der 80-%-Bereich früher in 72 bis 88 % der Fälle hielt; bei Bitcoin zuerst mit Zyklus, sonst ohne. Bei Gold fehlt sie deshalb. Beides ändert weder Stufe noch Betrag, weil Warten gemessen nicht half.
 
+## 5. Bleibe ich dran?
+
+**Prüftermine** (`Reviews`). Jeden Monat Sparen und Reserve, jedes Vierteljahr Ziele, teurer gewordene Verträge und Aufteilung, jedes Jahr Einkommen gegen Preise, Lebenslage und Stufe. Was sich nachsehen lässt, prüft die App selbst und zeigt das Ergebnis. Was nur der Nutzer weiß, steht als Frage da. Ist etwas unbekannt, fehlt der Punkt; er gilt nie als bestanden.
+
+- Ein Abschnitt beginnt am Monatsersten. Das Jahr abzuhaken gilt auch für Vierteljahr und Monat, zurücknehmen lässt sich jeder Abschnitt einzeln.
+- „Noch nicht angesehen“ ist kein Versäumnis. Erinnert wird nur, wer schon einmal einen Monat abgehakt hat, und nur als letzter der höchstens drei Hinweise.
+
+**Fortschritt** (`WorthChange`). Reinvermögen heute gegen den gespeicherten Tagesstand von vor drei Monaten und einem Jahr, höchstens 21 Tage daneben. Davon getrennt steht, was in den vollen Monaten dazwischen selbst übrig blieb; der Rest sind Kurse und alles Übrige. Klassen, die damals fehlten, nennt die Seite als „noch nicht erfasst“, weil ihr Wert kein echter Zuwachs ist. Solange Kurse oder Kontostände laden oder fehlen, gibt es keinen Vergleich. Wird in einer schon vorhandenen Klasse ein weiteres Konto verbunden, erkennt die App das nicht.
+
+**Neue Hinweise** (`Hints`). `IncomeLow`: Im letzten vollen Monat kam weniger als 70 % des Üblichen herein (mindestens drei Monate davor). `Slipping`: zwei Monate hintereinander „verfehlt“ oder „deutlich darunter“. `ReviewDue`: der eigene Termin steht an. Sie rechnen mit Daten, die ohnehin geladen sind.
+
 ## 10. Speicherung und Schnittstelle
 
-- Dokument `advice` in `FinanceDocuments`, verschlüsselt: Lebenslage, Angaben zu Versicherungen, Antworten zum Risiko, eigene Stufe, eigener Anteil an Krypto.
-- `GET /api/finance/advice`: Fahrplan, Bilanz, Absicherung und Anlegen in einer Antwort; 204 ohne Bankumsätze.
-- `PUT /api/finance/advice/life` (`life`, ohne: gelöscht), `PUT /api/finance/advice/covers` (`kind`, `has`; ohne `has` gilt wieder, was die Umsätze sagen), `PUT …/risk` (`answers`), `PUT …/level` (`level`), `PUT …/crypto` (`share`, 0 bis 0,1). Ohne Wert wird die Angabe gelöscht.
+- Dokument `advice` in `FinanceDocuments`, verschlüsselt: Lebenslage, Angaben zu Versicherungen, Antworten zum Risiko, eigene Stufe, eigener Anteil an Krypto, Tage der letzten Prüfung.
+- `GET /api/finance/advice`: Fahrplan, Bilanz, Absicherung, Anlegen und Prüftermine in einer Antwort; 204 ohne Bankumsätze.
+- `PUT /api/finance/advice/life` (`life`, ohne: gelöscht), `PUT /api/finance/advice/covers` (`kind`, `has`; ohne `has` gilt wieder, was die Umsätze sagen), `PUT …/risk` (`answers`), `PUT …/level` (`level`), `PUT …/crypto` (`share`, 0 bis 0,1), `PUT …/reviews` (`span`, `done`). Ohne Wert wird die Angabe gelöscht.
 - Die gemessene Geschichte hält `AdviceCache`, bis sich eine der Reihen ändert oder ein Monat beginnt. Prognosen werden nur gelesen, nie angestoßen.
 
 ## 11. Geprüft und offen

@@ -12,8 +12,10 @@ public sealed record LifeFacts(WorkKind Work, bool Dependants, bool Home, bool C
 /// <param name="Risk">Antworten auf die fünf Fragen zum Risiko.</param>
 /// <param name="Level">Selbst gewählte Stufe; geht vor.</param>
 /// <param name="Crypto">Selbst gewählter Anteil an Krypto, 0,05 = 5 %.</param>
+/// <param name="Reviewed">Wann der Blick auf Monat, Vierteljahr oder Jahr zuletzt erledigt war.</param>
 /// <param name="Covers">Ob eine Versicherung da ist; fehlt sie hier, weiß es die App nur aus den Umsätzen.</param>
-public sealed record AdviceNotes(LifeFacts? Life = null, IReadOnlyDictionary<CoverKind, bool>? Covers = null, RiskAnswers? Risk = null, MixLevel? Level = null, decimal? Crypto = null)
+public sealed record AdviceNotes(LifeFacts? Life = null, IReadOnlyDictionary<CoverKind, bool>? Covers = null, RiskAnswers? Risk = null, MixLevel? Level = null, decimal? Crypto = null,
+    IReadOnlyDictionary<ReviewSpan, DateOnly>? Reviewed = null)
 {
     public static readonly AdviceNotes Empty = new();
 }

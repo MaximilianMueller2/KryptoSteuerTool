@@ -4,9 +4,10 @@ namespace KryptoSteuer.Application.Finance;
 
 /// <summary>
 /// <see cref="Shortfall"/>: Das Guthaben könnte unter null fallen. <see cref="Double"/>: vielleicht doppelt bezahlt. <see cref="Due"/>: seltene große Abbuchung steht an. <see cref="Raised"/>: teurer geworden.
-/// <see cref="GoalLate"/>: Bis zum Termin reicht es nicht.
+/// <see cref="GoalLate"/>: Bis zum Termin reicht es nicht. <see cref="IncomeLow"/>: Im letzten Monat kam viel weniger herein als sonst. <see cref="Slipping"/>: Zwei Monate hintereinander deutlich unter der vereinbarten Sparrate.
+/// <see cref="ReviewDue"/>: Der eigene Prüftermin steht an.
 /// </summary>
-public enum HintKind { Shortfall, Double, Due, Raised, GoalLate, Idea }
+public enum HintKind { Shortfall, Double, Due, Raised, GoalLate, Idea, IncomeLow, Slipping, ReviewDue }
 
 /// <param name="Id">Daran hängt das Ausblenden; dieselbe Kennung wie an den anderen Stellen.</param>
 /// <param name="Amount">Euro: was fehlt, abgebucht wird, im Jahr mehr kostet oder je Monat nötig wäre.</param>
@@ -40,18 +41,38 @@ public static class Hints
     private const int MonthsSure = 3;
     private const int DueDays = 30, RaisedDays = 120;
     private const decimal LeastDue = 100m;
+    /// <summary>Darunter ist es mehr als eine Schwankung; verglichen wird mit mindestens drei Monaten davor.</summary>
+    private const decimal IncomeLeast = 0.7m;
+    private const int LeastBefore = 3;
 
     /// <param name="view"><c>null</c> ohne Zahlungen.</param>
     /// <param name="plan"><c>null</c> ohne Bank.</param>
-    public static HintsView Of(SpendingView? view, BudgetView? plan, IdeasView ideas, DateOnly today)
+    /// <param name="nextReview">Nächster Monatsblick; <c>null</c>, wenn der Nutzer noch nie einen gemacht hat. Dann drängt sich nichts auf.</param>
+    public static HintsView Of(SpendingView? view, BudgetView? plan, IdeasView ideas, DateOnly today, DateOnly? nextReview = null)
     {
         var gone = view?.Dismissed ?? [];
         // Was sich nur vielleicht lohnt, drängt sich nicht auf; es steht unter „Sparen“.
         var open = ideas.Open.Where(i => i.Kind is not (IdeaKind.Compare or IdeaKind.Cheaper)).Select(i => new Hint(i.Id, HintKind.Idea, i.Name, i.Amount, null) { Idea = i }).ToList();
         var (soon, later) = (open.Where(h => Ideas.EndsSoon(h.Idea!, today)), open.Where(h => !Ideas.EndsSoon(h.Idea!, today)));
         var regular = (view?.Regular ?? []).Where(r => !r.Ended && r.Amount < 0 && !Categorizer.IsKept(r.Category) && !gone.Contains($"regular:{r.Id}")).ToList();
-        var all = Shortfall(plan?.Outlook).Concat((view?.Doubles ?? []).Select(d => new Hint($"double:{d.Id}", HintKind.Double, d.Merchant, -d.Amount, d.Second))).Concat(soon).Concat(Due(regular, today)).Concat(Raised(regular, today)).Concat(Late(plan)).Concat(later);
+        var all = Shortfall(plan?.Outlook).Concat((view?.Doubles ?? []).Select(d => new Hint($"double:{d.Id}", HintKind.Double, d.Merchant, -d.Amount, d.Second))).Concat(IncomeLow(view?.Saving)).Concat(soon).Concat(Due(regular, today)).Concat(Raised(regular, today)).Concat(Late(plan)).Concat(Slipping(view?.Saving)).Concat(later)
+            .Concat(plan is not null && nextReview <= today ? [new Hint($"review:{nextReview:yyyy-MM}", HintKind.ReviewDue, null, null, nextReview)] : []);
         return new(plan is not null, plan?.Free, plan?.ReadyFrom, plan is not null && view is { Months.Count: > 0 } ? LastOf(view) : null, [.. all.Where(h => !gone.Contains(h.Id)).Take(Most)]) { Refreshing = ideas.Refreshing || plan?.Refreshing == true, Saving = view?.Saving?.Now?.End is { Level: not null } end ? end : null };
+    }
+
+    private static IEnumerable<Hint> IncomeLow(SavingView? saving)
+    {
+        // Wer sein Einkommen selbst angibt, hat jeden Monat dasselbe.
+        if (saving?.Months is not { Count: > LeastBefore } months) yield break;
+        var last = months[^1];
+        var usual = MonthBasis.Median(months.SkipLast(1).TakeLast(12).Select(m => m.Income));
+        if (usual > 0 && last.Income < IncomeLeast * usual) yield return new($"income:{last.Month:yyyy-MM}", HintKind.IncomeLow, null, usual - last.Income, last.Month);
+    }
+
+    private static IEnumerable<Hint> Slipping(SavingView? saving)
+    {
+        if (saving?.Months is not { Count: >= 2 } months || !months.TakeLast(2).All(m => m.Level is SavingLevel.Missed or SavingLevel.Under)) yield break;
+        yield return new($"slip:{months[^1].Month:yyyy-MM}", HintKind.Slipping, null, months.TakeLast(2).Average(m => m.Target!.Value - m.Left), months[^1].Month);
     }
 
     private static MonthResult? LastOf(SpendingView view) => MonthBasis.Of(view).AllWhole.LastOrDefault() is { } m ? new(m.Month, m.Income - m.Spent.Values.Sum()) : null;
