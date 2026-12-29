@@ -76,8 +76,8 @@ public class AdviceTests
     private static BudgetView Budget(decimal? free = 600m, ReserveState? reserve = null, decimal fixedCosts = 1_000m, params GoalState[] goals) =>
         new(6, null, null, free is null ? new DateOnly(2027, 2, 1) : null, 3_000m, false, 3_000m, fixedCosts, 1_300m, 100m, 2_400m, free, 0m, 3, reserve ?? Reserve(7_500m), goals.Length > 0 ? goals : [Goal(true)]);
 
-    private static CheckupView Look(BalanceView? balance = null, BudgetView? budget = null, SavingView? saving = null, ProtectionView? protection = null, double? inflation = 2) =>
-        Checkup.Of(balance ?? Fine, budget ?? Budget(), saving ?? Saves, protection ?? Covered, inflation);
+    private static CheckupView Look(BalanceView? balance = null, BudgetView? budget = null, SavingView? saving = null, ProtectionView? protection = null, double? inflation = 2, MixLevel? level = MixLevel.Balanced, AllocationView? plan = null) =>
+        Checkup.Of(balance ?? Fine, budget ?? Budget(), saving ?? Saves, protection ?? Covered, inflation, level, plan);
 
     private static (CheckState, CheckReason) State(CheckupView view, CheckTopic topic) => view.Checks.Single(c => c.Topic == topic) is var c ? (c.State, c.Reason) : default;
 
@@ -135,5 +135,10 @@ public class AdviceTests
         c.Checks[1].ReadyFrom.Should().Be(new DateOnly(2027, 2, 1));
         State(Look(budget: Budget() with { Goals = [] }), CheckTopic.Goals).Should().Be((CheckState.Open, CheckReason.NoGoals));
         State(Look(budget: Budget(reserve: Reserve(12_000m))), CheckTopic.Investing).Should().Be((CheckState.Watch, CheckReason.Idle));
+        // Wer bewusst beim Tagesgeld bleibt, wird nicht gedrängt.
+        State(Look(budget: Budget(reserve: Reserve(12_000m)), level: MixLevel.Savings), CheckTopic.Investing).Should().Be((CheckState.Good, CheckReason.Fine));
+        State(Look(level: null), CheckTopic.Investing).Should().Be((CheckState.Open, CheckReason.NoProfile));
+        var off = Look(plan: new(20_000m, [new(MoneyKind.Stocks, 18_000m, 0.9m, 0.4m, 0m, 0m)], false, 0m, 0m, 0m, 0m, null, MoneyKind.Stocks, null)).Checks.Single(x => x.Topic == CheckTopic.Investing);
+        (off.State, off.Reason, off.Value, off.Target, off.Name).Should().Be((CheckState.Watch, CheckReason.OffPlan, 0.9m, 0.4m, "Stocks"));
     }
 }
