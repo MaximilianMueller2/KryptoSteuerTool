@@ -2,10 +2,12 @@ using KryptoSteuer.Api.Exchanges;
 using KryptoSteuer.Application;
 using KryptoSteuer.Application.Accounts;
 using KryptoSteuer.Application.Assets;
+using KryptoSteuer.Application.Banking;
 using KryptoSteuer.Application.Bitcoin;
 using KryptoSteuer.Application.Tax;
 using KryptoSteuer.Application.Wealth;
 using KryptoSteuer.Domain.Ledger;
+using KryptoSteuer.Importers.Banking;
 using KryptoSteuer.TaxEngine.Time;
 using AssetClass = KryptoSteuer.Domain.Ledger.AssetClass;
 
@@ -14,7 +16,7 @@ namespace KryptoSteuer.Api.Wealth;
 /// <summary>Cockpit: holt Kontostände und Kurse, stellt alle Besitztümer zusammen und hält den Stand des Tages für den Verlauf fest.</summary>
 public sealed class WealthService(
     ExchangeHub hub, ILivePriceSource livePrices, CoinHistory history, DailyCoinPrices daily, DailyPriceState dailyState, IServiceScopeFactory scopes, TaxRunService tax, ITaxDataStore data, IAccountRepository accounts, IWealthStore store,
-    IMarketSeriesStore series, IFundReportStore funds, TimeProvider clock)
+    IMarketSeriesStore series, IFundReportStore funds, IBankMoveStore moves, TimeProvider clock)
 {
     /// <summary>Reihe mit der Summe der eigenen Einträge in Bereichen, die auch Buchungen haben: Der Rest des Bereichs lässt sich nachrechnen, sie nicht.</summary>
     private const string ManualPrefix = "manual:";
@@ -61,6 +63,8 @@ public sealed class WealthService(
         var live = balances.Accounts.Where(a => a.Error is null)
             .ToDictionary(a => a.AccountId, a => (IReadOnlyDictionary<string, decimal>)a.Items.ToDictionary(i => i.Asset, i => i.Amount));
         foreach (var (id, known) in stored) live[id] = known.Standing.Balances;
+        var (estimated, openMoves) = await PendingAsync(accountList.Where(a => a.Type == AccountType.Broker && live.ContainsKey(a.Id) && lastBooking.ContainsKey(a.Id) && balances.Accounts.Any(b => b.AccountId == a.Id && b.OnlyCash)),
+            transactions, assets, lastBooking, cancellationToken);
         var (groups, hints) = WealthBuilder.Build(new WealthInput(
             accountList, computed.Result, transactions, assets, live, prices.Of, quotes, possessions, then)
         {
@@ -68,6 +72,7 @@ public sealed class WealthService(
                 ? known.Standing.OpenResults : a.OpenResults.ToDictionary(i => i.Asset, i => i.Amount)),
             Openings = taxData.Openings, OwnTransfers = taxData.EngineDecisions.OwnAccountTransfers,
             Papers = balances.Accounts.Where(a => live.ContainsKey(a.AccountId)).Select(a => (a.AccountId, Papers: stored.TryGetValue(a.AccountId, out var known) ? known.Standing.Papers : a.Papers)).Where(a => a.Papers is not null).ToDictionary(a => a.AccountId, a => a.Papers!),
+            Estimated = estimated,
             CashOnly = balances.Accounts.Where(a => a.OnlyCash).Select(a => a.AccountId).ToHashSet(),
         });
 
@@ -89,14 +94,14 @@ public sealed class WealthService(
             }
         }
 
-        var view = new WealthView(prices.AtUtc ?? clock.GetUtcNow(), groups.Sum(g => g.ValueEur), groups, hints, problems) { Refreshing = refreshing, Places = [.. accountList.Select(Place)] };
+        var view = new WealthView(prices.AtUtc ?? clock.GetUtcNow(), groups.Sum(g => g.ValueEur), groups, hints, problems) { Refreshing = refreshing, Places = [.. accountList.Select(Place)], OpenMoves = openMoves };
         WealthPlace Place(Account a)
         {
             var balance = balances.Accounts.FirstOrDefault(b => b.AccountId == a.Id);
             var last = lastBooking.TryGetValue(a.Id, out var at) ? at : (DateTimeOffset?)null;
             var (source, atUtc) = balance is null || !live.ContainsKey(a.Id) ? (PlaceSource.Bookings, (DateTimeOffset?)null)
                 : stored.TryGetValue(a.Id, out var known) ? (PlaceSource.Stored, known.AtUtc)
-                : balance.OnlyCash ? (PlaceSource.CashLive, balance.AtUtc)
+                : balance.OnlyCash && a.Type != AccountType.Bank ? (PlaceSource.CashLive, balance.AtUtc)
                 // Kurz nach dem Start gilt noch der gespeicherte Stand.
                 : (clock.GetUtcNow() - balance.AtUtc > LiveFor ? PlaceSource.Stored : PlaceSource.Live, balance.AtUtc);
             return new(a.Id, a.Name, a.Platform, a.Type, source, atUtc, last);
@@ -104,6 +109,24 @@ public sealed class WealthService(
 
         return new Loaded(view, computed, transactions, accountList, allQuotes,
             balances.Accounts.All(a => a.Error is null) && groups.SelectMany(g => g.Positions).All(p => p.Basis != WealthBasis.OpenFutures || p.ValueEur is not null));
+    }
+
+    /// <summary>Bewegungen seit dem letzten Export bei Brokern, deren Guthaben die Bank nennt: erkannte Sparpläne und der offene Rest.</summary>
+    private async Task<(List<EstimatedBuy> Estimated, List<OpenMoves> Open)> PendingAsync(
+        IEnumerable<Account> brokers, IReadOnlyList<Transaction> transactions, IReadOnlyDictionary<Guid, Domain.Ledger.Asset> assets, Dictionary<Guid, DateTimeOffset> lastBooking, CancellationToken cancellationToken)
+    {
+        var (estimated, open) = (new List<EstimatedBuy>(), new List<OpenMoves>());
+        foreach (var a in brokers)
+        {
+            var since = BankSyncService.NewSince(lastBooking[a.Id]);
+            var found = (await moves.AmountsAsync(a.Id, since, cancellationToken)).Where(m => m.Currency == "EUR").ToList();
+            if (found.Count == 0) continue;
+            var (bought, rest) = PendingMoves.Explain(found, PendingMoves.PlansOf([.. transactions.Where(t => t.AccountId == a.Id)], assets), Today);
+            estimated.AddRange(bought);
+            if (rest.Count > 0) open.Add(new(a.Id, a.Name, rest.Count, rest.Sum(m => m.Amount), rest.Min(m => m.Day)));
+        }
+
+        return (estimated, open);
     }
 
     /// <summary>Wertpapiere im Bestand, erkennbar an ihrer ISIN.</summary>

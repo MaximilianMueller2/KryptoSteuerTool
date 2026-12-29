@@ -5,7 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { KsApi, errorMessage } from '../../../../core/api/ks-api';
 import { OverviewStore } from '../../../../core/stores/overview-store';
-import { AccountStats } from '../../../../core/api/models';
+import { AccountStats, keepsBookings } from '../../../../core/api/models';
 import { BatchImport } from '../../../../core/upload/batch-import/batch-import';
 import { apiOf, knownProvider } from '../../../accounts/account-catalog';
 import { ProviderLogo } from '../../../accounts/provider-logo/provider-logo';
@@ -32,7 +32,7 @@ export class DataStep {
   /** Hochgeladenes ist geprüft, aber noch nicht übernommen; ohne Hinweis fehlten die Buchungen unbemerkt. */
   readonly waiting = computed(() => this.batch()?.waiting() ?? false);
 
-  protected readonly accounts = computed<AccountStats[]>(() => this.store.overview()?.accountStats ?? []);
+  protected readonly accounts = computed<AccountStats[]>(() => (this.store.overview()?.accountStats ?? []).filter(keepsBookings));
   /** Jahre mit Daten plus die letzten vier Jahre, damit man auch vor dem ersten Import (und für Nachzügler-Jahre) ein Jahr wählen kann. */
   protected readonly years = computed(() => {
     const now = new Date().getFullYear();

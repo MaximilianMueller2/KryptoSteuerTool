@@ -24,7 +24,7 @@ export class CategoryCard {
   protected readonly count = computed(() => this.category().accounts.length + this.category().entries.length);
   /** Was drin ist, solange die Karte zu ist. */
   protected readonly inside = computed(() => [
-    ...this.category().accounts.map((a) => ({ key: a.id, name: a.name, provider: platformLabel(a.platform) || a.name, logo: providerOf(a.platform, a.type).logo, account: true })),
+    ...this.category().accounts.map((a) => ({ key: a.id, name: a.name, provider: platformLabel(a.platform, a.type) || a.name, logo: providerOf(a.platform, a.type).logo, account: true })),
     ...this.category().entries.map((e) => ({ key: e.possessionId!, name: e.name, provider: '', logo: undefined, account: false })),
   ]);
 

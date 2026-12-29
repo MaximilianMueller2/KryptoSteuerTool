@@ -16,6 +16,9 @@ public sealed class BankApiException(string code, string message) : Exception(me
 
     public string Code { get; } = code;
 
+    /// <summary>Heute sind keine weiteren Abrufe erlaubt.</summary>
+    public bool LimitReached => Code is "ASPSP_RATE_LIMIT_EXCEEDED" or "429";
+
     /// <summary>Die Freigabe bei der Bank gilt nicht mehr und muss neu bestätigt werden.</summary>
     public bool SessionEnded => Ended.Contains(Code);
 }

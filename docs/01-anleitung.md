@@ -86,7 +86,7 @@ Fehlt etwas fürs Finanzamt, steht am Konto genau ein Knopf dafür, z. B. „UID
 Kennung und Unterkonto; der Anbieter bleibt fest, weil Importe und der automatische Abruf an ihm hängen.
 
 Deine Konten stehen nach Art geordnet in Karten zum Ausklappen: Bankkonten, Broker, Kryptobörsen, Wallets, Immobilien und weitere Vermögenswerte. Zugeklappt siehst du Anzahl, Wert und Namen; fehlen Buchungen
-oder ist ein Abruf gestört, steht das ebenfalls schon dort. Arten, die du nicht nutzt, erscheinen nicht. Bankkonten, Immobilien, Edelmetalle und Schulden trägst du unter „Vermögen“ ein, hier werden sie nur mitgezeigt.
+oder ist ein Abruf gestört, steht das ebenfalls schon dort. Arten, die du nicht nutzt, erscheinen nicht. Immobilien, Edelmetalle, Bargeld und Schulden trägst du unter „Vermögen“ ein, hier werden sie nur mitgezeigt. Bankkonten legst du hier an und verbindest sie, oder du trägst auch sie von Hand ein.
 
 ### Passende Börse finden
 
@@ -122,8 +122,10 @@ Lücke nur mit einem CSV-Export, der den Zeitraum enthält. Bei Trade Republic u
 
 **Scalable verbinden:** Am Konto auf „Verbinden“ klicken und den drei Schritten folgen: das offizielle Programm von Scalable laden, das Skript der App dazulegen, einen Befehl einfügen. Danach kommen Depot, Guthaben und Kurse jede Stunde von selbst, auch die Kurse deiner Wertpapiere bei Trade Republic. Etwa einmal in der Woche meldest du dich neu an. Die App sieht dein Passwort nie, und das Skript arbeitet nur mit Schreibsperre. Für die Steuer brauchst du weiter den Export; die App sagt dir, wenn Käufe fehlen.
 
+**Bankkonto verbinden:** „Konto anlegen“, deine Bank unter „Bankkonten“ wählen und dann „Verbinden“. Beim ersten Mal richtest du dafür einen kostenlosen Zugang beim Dienst Enable Banking ein (etwa zehn Minuten), bei weiteren Konten entfällt das meiste. Du meldest dich auf der Seite deiner Bank an, die App sieht weder Zugangsdaten noch PIN. Danach kommen Guthaben und Umsätze alle sechs Stunden von selbst; nach höchstens 90 Tagen bestätigst du die Freigabe neu, manche Banken erlauben länger. Für die Steuer zählt nichts davon.
+
 **Trade Republic verbinden:** Am Konto auf „Verbinden“ klicken und den Schritten folgen (einmalig etwa zehn Minuten, dann alle 90 Tage kurz erneuern). Danach kommt dein Guthaben von selbst, und die App sagt dir, wenn es Bewegungen gibt, die im letzten Export noch fehlen.
-Was in deinem Depot liegt, gibt Trade Republic auf diesem Weg nicht heraus; das kommt aus dem Export.
+Was in deinem Depot liegt, gibt Trade Republic auf diesem Weg nicht heraus; das kommt aus dem Export. Läuft ein Sparplan, zählt die App ihn bis dahin geschätzt mit und kennzeichnet das. Alle anderen Bewegungen stehen unter „Vermögen“ als noch nicht zugeordnet.
 
 **Von selbst aktuell:** Ist bei Bitget, Bitvavo oder Bybit ein API-Key hinterlegt, holt die App neue Buchungen beim Start und beim Öffnen. Danach prüft sie alle zehn Sekunden den
 Kontostand und holt bei einer Änderung sofort die Buchungen dazu. Oben steht, wie viele Konten live sind; ein Klick führt zu den Konten. Am Konto steht **Live**, **Live möglich** (es fehlt nur der Key) oder **Nur per Datei**.

@@ -1,6 +1,8 @@
 using System.Text.Json;
 using KryptoSteuer.Api.Exchanges;
 using KryptoSteuer.Api.Wealth;
+using KryptoSteuer.Application.Accounts;
+using KryptoSteuer.Application.Banking;
 using KryptoSteuer.Application.Exchanges;
 using KryptoSteuer.Importers.Banking;
 using KryptoSteuer.Importers.Bitget;
@@ -17,9 +19,9 @@ public sealed record BitvavoCredentialsRequest(string ApiKey, string Secret);
 public sealed record BybitCredentialsRequest(string ApiKey, string Secret);
 
 /// <summary>Ohne Angaben gilt der schon gespeicherte Schlüssel (Verbindung erneuern).</summary>
-public sealed record BankStartRequest(string? ApplicationId, string? PrivateKey);
+public sealed record BankStartRequest(string? ApplicationId, string? PrivateKey, string? Bank = null);
 
-public sealed record BankStartResponse(string Url);
+public sealed record BankMoveView(DateOnly Day, decimal Amount, string Currency, string? Name, string? Purpose, string? Kind);
 
 public sealed record BankConfirmRequest(string Address);
 
@@ -122,24 +124,27 @@ public static class ExchangeEndpoints
         return app;
     }
 
-    /// <summary>Trade Republic über Enable Banking: statt eines Keys mit Leserecht gibt es eine Anmeldung bei der Bank mit begrenzter Dauer.</summary>
+    /// <summary>Bankkonten und Trade Republic über Enable Banking: statt eines Keys mit Leserecht gibt es eine Anmeldung bei der Bank mit begrenzter Dauer.</summary>
     private static void MapBank(IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup($"/api/accounts/{{accountId:guid}}/{BankSyncService.ProviderKey}").WithTags("Trade Republic");
+        var group = app.MapGroup($"/api/accounts/{{accountId:guid}}/{BankSyncService.ProviderKey}").WithTags("Bank");
 
         group.MapGet("/", async (Guid accountId, BankSyncService bank, CancellationToken cancellationToken) => Results.Ok(await bank.StatusAsync(accountId, cancellationToken)))
             .WithName("GetBankStatus")
             .WithSummary("Stand der Verbindung: Freigabe gültig bis, letzter Abruf, Bewegungen seit dem letzten Export")
             .Produces<BankStatus>();
 
-        group.MapPost("/start", (Guid accountId, BankStartRequest request, BankSyncService bank, CancellationToken cancellationToken) => ProblemAsync(async () =>
+        group.MapPost("/start", (Guid accountId, BankStartRequest request, BankSyncService bank, IAccountRepository accounts, CancellationToken cancellationToken) => ProblemAsync(async () =>
             {
+                var platform = (await accounts.ListAsync(cancellationToken)).FirstOrDefault(a => a.Id == accountId)?.Platform ?? "";
+                // Beim Erneuern bleibt es bei der Bank, für die sich der Nutzer entschieden hat.
+                var name = string.IsNullOrWhiteSpace(request.Bank) ? (await bank.StatusAsync(accountId, cancellationToken)).Bank ?? platform : request.Bank;
                 var key = string.IsNullOrWhiteSpace(request.ApplicationId) || string.IsNullOrWhiteSpace(request.PrivateKey) ? null : new BankKey(request.ApplicationId, request.PrivateKey);
-                return Results.Ok(new BankStartResponse(await bank.StartAsync(accountId, key, cancellationToken)));
+                return Results.Ok(await bank.StartAsync(accountId, key, name, cancellationToken));
             }))
             .WithName("StartBankLogin")
-            .WithSummary("Schlüssel prüfen, verschlüsselt speichern und die Anmeldeseite der Bank nennen")
-            .Produces<BankStartResponse>()
+            .WithSummary("Schlüssel prüfen, verschlüsselt speichern und die Anmeldeseite der Bank nennen; ist die Bank nicht eindeutig, kommt eine Auswahl")
+            .Produces<BankStart>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
         group.MapPost("/confirm", (Guid accountId, BankConfirmRequest request, BankSyncService bank, ExchangeHub hub, CancellationToken cancellationToken) => ProblemAsync(async () =>
@@ -163,6 +168,12 @@ public static class ExchangeEndpoints
             .WithSummary("Freigabe beenden und Schlüssel löschen")
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status404NotFound);
+
+        group.MapGet("/moves", async (Guid accountId, IBankMoveStore moves, CancellationToken cancellationToken) =>
+                Results.Ok((await moves.ListAsync(accountId, DateOnly.MinValue, 30, cancellationToken)).Select(m => new BankMoveView(m.Move.Day, m.Move.Amount, m.Move.Currency, m.Details.Name, m.Details.Purpose, m.Details.Kind))))
+            .WithName("BankMoves")
+            .WithSummary("Die letzten 30 Umsätze eines Bankkontos, neueste zuerst")
+            .Produces<IEnumerable<BankMoveView>>();
 
         MapSync(group, BankSyncService.ProviderKey, "Bank");
     }

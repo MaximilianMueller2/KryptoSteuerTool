@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Bankkonten verbinden:** Girokonto und andere Konten bei deutschen Banken lassen sich anlegen und per Anmeldung auf der Seite der Bank verbinden. Guthaben und Umsätze kommen dann alle sechs Stunden von selbst, die App sieht weder Zugangsdaten noch PIN. Die Umsätze liegen getrennt und verschlüsselt und zählen nie für die Steuer. Der Schlüssel gilt für alle Banken und wird nur einmal eingerichtet. Bisher nur mit nachgestellten Antworten geprüft.
+- **Weniger Lücke bei Trade Republic:** Läuft zwischen zwei Exporten ein Sparplan, zählt ihn die App geschätzt mit, statt dass dein Vermögen scheinbar sinkt. Was sie nicht sicher zuordnen kann, steht unter „Wo liegt mein Geld?“ mit Anzahl und Summe.
 - **Scalable verbinden:** Depot, Guthaben und Kurse kommen auf Wunsch jede Stunde von selbst. Ein Skript fragt dafür das offizielle Programm von Scalable auf deinem Rechner, nur lesend; dein Passwort sieht die App nie. Die Kurse gelten auch für deine Wertpapiere bei anderen Brokern. Buchungen für die Steuer kommen weiter aus dem Export, und die App sagt, wenn dort Käufe fehlen. Bisher nur mit nachgestellten Antworten geprüft.
 - **Wo liegt mein Geld?** Unter „Vermögen“ steht jetzt jedes Konto und jeder eigene Eintrag mit Wert, Anteil und Stand: live, „laut Export vor 2 Tagen“ oder „gerade nicht erreichbar, Stand heute 09:12“. Wo etwas zu tun ist, steht der passende Knopf daneben. Ein Antippen zeigt, was dort liegt.
 - **Der letzte Kontostand bleibt erhalten:** Nach einem Neustart oder bei einer Störung der Börse zählt der letzte bestätigte Stand mit seiner Uhrzeit. Bisher zeigte die App dann nur den Bestand laut Buchungen.

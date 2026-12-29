@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
+using KryptoSteuer.Application.Banking;
 using KryptoSteuer.Application.Exchanges;
 using KryptoSteuer.Application.Imports;
 using KryptoSteuer.Application.Secrets;
@@ -12,20 +14,31 @@ namespace KryptoSteuer.Importers.Banking;
 /// <param name="ValidUntil">Bis dahin gilt die Freigabe; danach meldet man sich neu an.</param>
 /// <param name="NewerCount">Bewegungen auf dem Konto, die jünger sind als die letzte Buchung in der App.</param>
 /// <param name="NewestOn">Tag der jüngsten davon.</param>
-public sealed record BankStatus(bool Configured, bool Waiting, DateTimeOffset? ValidUntil, DateTimeOffset? LastSyncAtUtc, string? Error, int NewerCount, DateOnly? NewestOn);
+public sealed record BankStatus(bool Configured, bool Waiting, DateTimeOffset? ValidUntil, DateTimeOffset? LastSyncAtUtc, string? Error, int NewerCount, DateOnly? NewestOn)
+{
+    /// <summary>Name der Bank, bei der die Freigabe gilt.</summary>
+    public string? Bank { get; init; }
+    /// <summary>Ein Schlüssel für Enable Banking liegt schon vor, von diesem oder einem anderen Konto; er gilt für alle Banken.</summary>
+    public bool KeyKnown { get; init; }
+}
+
+/// <param name="Url">Anmeldeseite der Bank; fehlt sie, ist die Bank noch nicht eindeutig.</param>
+/// <param name="Banks">Banken zur Auswahl.</param>
+public sealed record BankStart(string? Url, IReadOnlyList<string> Banks);
 
 /// <summary>
-/// Trade Republic über die gesetzliche Kontoschnittstelle (PSD2). Den Zugang vermittelt Enable Banking, die Anmeldung geschieht auf der Seite von Trade Republic; die App sieht
-/// weder Telefonnummer noch PIN. Geliefert werden Guthaben, Betrag und Datum der Bewegungen, aber weder Depot noch Art der Buchung. Deshalb wird nichts importiert:
-/// Buchungen kommen weiter aus dem Export, und die App sagt, wenn er veraltet ist.
+/// Bankkonten und Trade Republic über die gesetzliche Kontoschnittstelle (PSD2). Den Zugang vermittelt Enable Banking, die Anmeldung geschieht auf der Seite der Bank; die App sieht
+/// weder Zugangsdaten noch PIN. Geliefert werden Guthaben und Umsätze, aber kein Depot. Umsätze liegen in einer eigenen Tabelle (<see cref="BankMovement"/>) und werden nie zu Buchungen der Steuer:
+/// Bei Trade Republic kommen diese weiter aus dem Export, und die App sagt, wenn er veraltet ist.
 /// </summary>
-public sealed class BankSyncService(IExchangeSyncStore store, IImportStore importStore, ISecretProtector secrets, IBankClientFactory clients, TimeProvider clock) : IExchangeConnector
+public sealed class BankSyncService(IExchangeSyncStore store, IImportStore importStore, ISecretProtector secrets, IBankClientFactory clients, IBankMoveStore moves, TimeProvider clock) : IExchangeConnector
 {
     public const string ProviderKey = "bank";
     /// <summary>Ein noch nicht bestätigter Zugang liegt getrennt, damit eine laufende Verbindung beim Erneuern weiter gilt.</summary>
     private const string SetupKey = "bank-setup";
-    private const string Bank = "Trade Republic", Country = "DE";
-    private const int MaxPages = 20, HistoryDays = 90;
+    private const string TradeRepublic = "Trade Republic", Country = "DE";
+    /// <param name="OverlapDays">So weit zurück fragt jeder Abruf erneut, weil Banken Umsätze nachtragen.</param>
+    private const int MaxPages = 100, HistoryDays = 90, OverlapDays = 14;
 
     /// <summary>Banken buchen einen Handel oft erst Tage später; so lange gilt eine Bewegung noch als die schon bekannte Buchung.</summary>
     internal const int BookingDelayDays = 3;
@@ -36,21 +49,30 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
     /// <summary>Gebuchtes Guthaben zuerst, dann verfügbares.</summary>
     private static readonly string[] BalanceTypes = ["ITBD", "CLBD", "XPCD", "ITAV", "CLAV"];
 
-    private sealed record Access(string Session, DateTimeOffset ValidUntil, string[] Accounts, Dictionary<string, decimal> Balances, DateTimeOffset? BalancesAtUtc, DateOnly[] Bookings);
+    /// <param name="Hash">Kennung des Kontos, die auch nach einer neuen Freigabe gleich bleibt.</param>
+    private sealed record Detail(string? Hash, string? Iban, string? Type);
+
+    /// <param name="Bank">Fehlt bei Verbindungen, die es schon gab, als nur Trade Republic möglich war.</param>
+    private sealed record Access(string Session, DateTimeOffset ValidUntil, string[] Accounts, Dictionary<string, decimal> Balances, DateTimeOffset? BalancesAtUtc, string? Bank = null, Dictionary<string, Detail>? Details = null)
+    {
+        public string BankName => Bank ?? TradeRepublic;
+    }
 
     public string Provider => ProviderKey;
-    public string DisplayName => Bank;
+    public string DisplayName => "Die Bank";
 
     /// <summary>Ohne den Nutzer am Bildschirm erlauben Banken vier Abrufe am Tag.</summary>
     public TimeSpan RefreshEvery => TimeSpan.FromHours(6);
     public bool OnlyCash => true;
 
-    /// <summary>Prüft den Schlüssel und nennt die Adresse, auf der man sich bei der Bank anmeldet. Ohne neuen Schlüssel gilt der gespeicherte.</summary>
-    public async Task<string> StartAsync(Guid accountId, BankKey? key, CancellationToken cancellationToken)
+    /// <summary>
+    /// Prüft den Schlüssel und nennt die Adresse, auf der man sich bei der Bank anmeldet. Ohne neuen Schlüssel gilt der gespeicherte, auch der eines anderen Kontos.
+    /// Passt <paramref name="bank"/> auf mehrere Banken (etwa „Sparkasse“), kommt stattdessen die Auswahl; geraten wird nie.
+    /// </summary>
+    public async Task<BankStart> StartAsync(Guid accountId, BankKey? key, string bank, CancellationToken cancellationToken)
     {
         if (!await importStore.AccountExistsAsync(accountId, cancellationToken)) throw new ExchangeSyncException("Das Konto existiert nicht.");
-        key ??= await store.GetCredentialAsync(accountId, SetupKey, cancellationToken) is { } waiting ? KeyOf(waiting)
-            : KeyOf(await RequireAsync(accountId, cancellationToken));
+        key ??= await KnownKeyAsync(accountId, cancellationToken) ?? throw new ExchangeSyncException("Bitte zuerst die Schlüsseldatei von Enable Banking auswählen.");
         key = new(key.ApplicationId.Trim(), key.PrivateKey.Trim());
         if (!Guid.TryParse(key.ApplicationId, out _)) throw new ExchangeSyncException("Die Kennung der Anwendung sieht nicht richtig aus. Sie ist der Dateiname der Schlüsseldatei ohne „.pem“.");
 
@@ -61,27 +83,29 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
             if (!string.Equals(BankJson.Text(app, "environment"), "PRODUCTION", StringComparison.OrdinalIgnoreCase))
                 throw new ExchangeSyncException("Das ist eine Test-Anwendung („Sandbox“) ohne echte Banken. Lege bei Enable Banking eine mit „Production“ an.");
             if (app.TryGetProperty("active", out var active) && active.ValueKind == JsonValueKind.False)
-                throw new ExchangeSyncException("Deine Anwendung ist noch nicht freigeschaltet. Klicke bei Enable Banking auf „Activate by linking accounts“ und wähle Trade Republic.");
+                throw new ExchangeSyncException("Deine Anwendung ist noch nicht freigeschaltet. Klicke bei Enable Banking auf „Activate by linking accounts“ und wähle deine Bank.");
             var redirect = BankJson.List(app, "redirect_urls").Select(u => u.GetString()).FirstOrDefault(u => !string.IsNullOrWhiteSpace(u))
                 ?? throw new ExchangeSyncException("Deiner Anwendung fehlt die Rücksprung-Adresse.");
 
-            var bank = BankJson.List(await client.GetAsync($"/aspsps?country={Country}&psu_type=personal", cancellationToken), "aspsps")
-                .Where(b => BankJson.Text(b, "name")?.Contains(Bank, StringComparison.OrdinalIgnoreCase) == true).Select(b => (JsonElement?)b).FirstOrDefault()
-                ?? throw new ExchangeSyncException("Enable Banking bietet Trade Republic gerade nicht an. Bitte später erneut versuchen.");
-            var allowed = long.TryParse(BankJson.Text(bank, "maximum_consent_validity"), out var seconds) && seconds > Reserve.TotalSeconds * 2 ? TimeSpan.FromSeconds(seconds) : TimeSpan.FromDays(HistoryDays);
+            var offered = BankJson.List(await client.GetAsync($"/aspsps?country={Country}&psu_type=personal", cancellationToken), "aspsps").Where(b => BankJson.Text(b, "name") is not null).ToList();
+            var found = Matching(offered, bank);
+            if (found.Count == 0 && Simple(bank) == Simple(TradeRepublic)) throw new ExchangeSyncException("Enable Banking bietet Trade Republic gerade nicht an. Bitte später erneut versuchen.");
+            if (found.Count != 1) return new BankStart(null, (found.Count == 0 ? offered : found).Select(b => BankJson.Text(b, "name")!).Distinct().Order(StringComparer.OrdinalIgnoreCase).ToList());
+            var (chosen, name) = (found[0], BankJson.Text(found[0], "name")!);
+            var allowed = long.TryParse(BankJson.Text(chosen, "maximum_consent_validity"), out var seconds) && seconds > Reserve.TotalSeconds * 2 ? TimeSpan.FromSeconds(seconds) : TimeSpan.FromDays(HistoryDays);
             var state = Guid.NewGuid().ToString();
             var started = await client.PostAsync("/auth", new
             {
                 access = new { valid_until = (clock.GetUtcNow() + allowed - Reserve).ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture) },
-                aspsp = new { name = BankJson.Text(bank, "name"), country = Country },
+                aspsp = new { name, country = Country },
                 state, redirect_url = redirect, psu_type = "personal", language = "de",
             }, cancellationToken);
             var url = BankJson.Text(started, "url");
             // Die Adresse öffnet der Browser; nur eine echte Webadresse darf dort landen.
             if (!Uri.TryCreate(url, UriKind.Absolute, out var address) || address.Scheme != Uri.UriSchemeHttps) throw new ExchangeSyncException("Enable Banking hat keine Anmeldeseite genannt.");
 
-            await SaveAsync(accountId, SetupKey, key, state, cancellationToken);
-            return url!;
+            await SaveAsync(accountId, SetupKey, key, $"{state}|{name}", cancellationToken);
+            return new BankStart(url, []);
         });
     }
 
@@ -93,32 +117,39 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
         if (answer.ContainsKey("error")) throw new ExchangeSyncException("Die Freigabe wurde abgebrochen. Du kannst die Anmeldung jederzeit neu starten.");
         if (!answer.TryGetValue("code", out var code) || code.Length == 0)
             throw new ExchangeSyncException("In der Adresse fehlt die Bestätigung. Kopiere die ganze Adresse aus der Adresszeile, sie enthält „code=“.");
-        if (answer.GetValueOrDefault("state") != secrets.Unprotect(setup.EncryptedPassphrase)) throw new ExchangeSyncException("Diese Adresse gehört zu einer anderen Anmeldung. Bitte noch einmal starten.");
+        var expected = secrets.Unprotect(setup.EncryptedPassphrase).Split('|', 2);
+        var bank = expected.Length > 1 ? expected[1] : TradeRepublic;
+        if (answer.GetValueOrDefault("state") != expected[0]) throw new ExchangeSyncException("Diese Adresse gehört zu einer anderen Anmeldung. Bitte noch einmal starten.");
 
         var key = KeyOf(setup);
         var session = await FriendlyAsync(() => clients.Create(key).PostAsync("/sessions", new { code }, cancellationToken));
         var accounts = BankJson.List(session, "accounts").ToList();
         var uids = accounts.Select(a => BankJson.Text(a, "uid")).OfType<string>().ToArray();
-        if (uids.Length == 0) throw new ExchangeSyncException("Trade Republic hat kein Konto freigegeben. Bitte noch einmal starten und dein Konto auswählen.");
+        if (uids.Length == 0) throw new ExchangeSyncException($"{bank} hat kein Konto freigegeben. Bitte noch einmal starten und dein Konto auswählen.");
         var until = session.TryGetProperty("access", out var access) && DateTimeOffset.TryParse(BankJson.Text(access, "valid_until"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at)
             ? at.ToUniversalTime() : clock.GetUtcNow().AddDays(HistoryDays);
 
-        await SaveAsync(accountId, ProviderKey, key, JsonSerializer.Serialize(new Access(BankJson.Text(session, "session_id") ?? "", until, uids, [], null, [])), cancellationToken);
+        await SaveAsync(accountId, ProviderKey, key, JsonSerializer.Serialize(new Access(BankJson.Text(session, "session_id") ?? "", until, uids, [], null, bank,
+            accounts.Where(a => BankJson.Text(a, "uid") is not null).ToDictionary(a => BankJson.Text(a, "uid")!, a => new Detail(BankJson.Text(a, "identification_hash"), IbanOf(a), BankJson.Text(a, "cash_account_type"))))), cancellationToken);
         await store.DeleteCredentialAsync(accountId, SetupKey, cancellationToken);
-        if (accounts.Select(a => a.TryGetProperty("account_id", out var id) ? BankJson.Text(id, "iban") : null).FirstOrDefault(i => i is not null) is { } iban)
+        if (accounts.Select(IbanOf).FirstOrDefault(i => i is not null) is { } iban)
             await store.SetAccountIdentifierIfEmptyAsync(accountId, $"IBAN {iban}", cancellationToken);
     }
 
     public async Task<BankStatus> StatusAsync(Guid accountId, CancellationToken cancellationToken)
     {
         var waiting = await store.GetCredentialAsync(accountId, SetupKey, cancellationToken) is not null;
-        if (await store.GetCredentialAsync(accountId, ProviderKey, cancellationToken) is not { } credential) return new(false, waiting, null, null, null, 0, null);
+        if (await store.GetCredentialAsync(accountId, ProviderKey, cancellationToken) is not { } credential)
+            return new(false, waiting, null, null, null, 0, null) { KeyKnown = await KnownKeyAsync(accountId, cancellationToken) is not null };
         var access = AccessOf(credential);
         // Ohne eine einzige Buchung fehlt der ganze Export; das sagt schon das Konto selbst.
         var last = await store.LastBookingAsync(accountId, cancellationToken);
-        var newer = last is { } l ? access.Bookings.Where(d => d > DateOnly.FromDateTime(l.UtcDateTime).AddDays(BookingDelayDays)).ToArray() : [];
-        return new(true, waiting, access.ValidUntil, credential.LastSyncAtUtc, SyncSummary.ErrorOf(credential.LastSyncSummary), newer.Length, newer.Length == 0 ? null : newer.Max());
+        var newer = last is { } l ? (await moves.AmountsAsync(accountId, NewSince(l), cancellationToken)).Select(m => m.Day).ToArray() : [];
+        return new(true, waiting, access.ValidUntil, credential.LastSyncAtUtc, SyncSummary.ErrorOf(credential.LastSyncSummary), newer.Length, newer.Length == 0 ? null : newer.Max()) { Bank = access.BankName, KeyKnown = true };
     }
+
+    /// <summary>Ab diesem Tag gilt eine Bewegung als neuer als die letzte Buchung der App.</summary>
+    public static DateOnly NewSince(DateTimeOffset lastBooking) => DateOnly.FromDateTime(lastBooking.UtcDateTime).AddDays(BookingDelayDays + 1);
 
     /// <summary>Entfernt Schlüssel und Freigabe; die Freigabe wird auch bei der Bank beendet, soweit sie erreichbar ist.</summary>
     public async Task<bool> RemoveAsync(Guid accountId, CancellationToken cancellationToken)
@@ -148,15 +179,24 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
         {
             if (now >= access.ValidUntil) throw new BankApiException("EXPIRED_SESSION", "Die Freigabe ist abgelaufen. Bitte die Verbindung erneuern.");
             var client = clients.Create(KeyOf(credential));
-            var (balances, bookings) = (new Dictionary<string, decimal>(), new List<DateOnly>());
+            var (balances, entries) = (new Dictionary<string, decimal>(), new List<BankMoveEntry>());
+            var oldest = DateOnly.FromDateTime(now.UtcDateTime).AddDays(-HistoryDays + 1);
+            var last = await moves.LastDayAsync(accountId, cancellationToken);
+            // Kurz nach der Anmeldung geben viele Banken mehr als 90 Tage heraus. Bei Trade Republic zählt nur, was nach dem letzten Export kam.
+            var whole = last is null && Simple(access.BankName) != Simple(TradeRepublic);
+            var from = last is { } l && l.AddDays(-OverlapDays) > oldest ? l.AddDays(-OverlapDays) : oldest;
             foreach (var uid in access.Accounts)
             {
-                foreach (var (currency, amount) in BalanceOf(await client.GetAsync($"/accounts/{Uri.EscapeDataString(uid)}/balances", cancellationToken)))
+                var detail = access.Details?.GetValueOrDefault(uid);
+                // Ein Kredit ist kein Guthaben; er gehört als Schuld ins Vermögen und wird dort eingetragen.
+                if (detail?.Type == "LOAN") continue;
+                foreach (var (currency, amount) in BalanceOf(await client.GetAsync($"/accounts/{Uri.EscapeDataString(uid)}/balances", cancellationToken), access.BankName))
                     balances[currency] = balances.GetValueOrDefault(currency) + amount;
-                bookings.AddRange(await BookingsAsync(client, uid, DateOnly.FromDateTime(now.UtcDateTime).AddDays(-HistoryDays + 1), cancellationToken));
+                entries.AddRange(await MovesAsync(client, accountId, uid, detail, whole, from, cancellationToken));
             }
 
-            credential.EncryptedPassphrase = secrets.Protect(JsonSerializer.Serialize(access with { Balances = balances, BalancesAtUtc = now, Bookings = [.. bookings] }));
+            await moves.AddAsync(accountId, entries, cancellationToken);
+            credential.EncryptedPassphrase = secrets.Protect(JsonSerializer.Serialize(access with { Balances = balances, BalancesAtUtc = now }));
             var result = new ExchangeSyncResult(new ImportReport(0, 0, 0, 0, [], []), [], [], [], null);
             credential.LastSyncSummary = SyncSummary.Succeeded(result);
             await store.SaveCredentialAsync(credential, cancellationToken);
@@ -177,30 +217,91 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
     public async Task<DateTimeOffset?> BalancesStoredAtAsync(Guid accountId, CancellationToken cancellationToken) =>
         AccessOf(await RequireAsync(accountId, cancellationToken)).BalancesAtUtc ?? throw new ExchangeSyncException("Der Kontostand ist noch nicht geladen.");
 
-    private static IEnumerable<(string Currency, decimal Amount)> BalanceOf(JsonElement answer)
+    private static IEnumerable<(string Currency, decimal Amount)> BalanceOf(JsonElement answer, string bank)
     {
         static int Rank(JsonElement b) => Array.IndexOf(BalanceTypes, BankJson.Text(b, "balance_type")) is var i && i < 0 ? BalanceTypes.Length : i;
         var known = BankJson.List(answer, "balances").Where(b => b.TryGetProperty("balance_amount", out _)).ToList();
-        if (known.Count == 0) throw new FormatException("Trade Republic hat keinen Kontostand genannt.");
+        if (known.Count == 0) throw new FormatException($"{bank} hat keinen Kontostand genannt.");
         // Eine Bank nennt dasselbe Geld mehrfach (gebucht, verfügbar): je Währung zählt genau ein Eintrag.
         return known.Select(b => (Amount: b.GetProperty("balance_amount"), Rank: Rank(b))).GroupBy(b => (BankJson.Text(b.Amount, "currency") ?? "EUR").ToUpperInvariant())
             .Select(g => (g.Key, BankJson.Amount(g.OrderBy(b => b.Rank).First().Amount)));
     }
 
-    private static async Task<List<DateOnly>> BookingsAsync(IBankClient client, string uid, DateOnly from, CancellationToken cancellationToken)
+    private static async Task<List<BankMoveEntry>> MovesAsync(IBankClient client, Guid accountId, string uid, Detail? detail, bool whole, DateOnly from, CancellationToken cancellationToken)
     {
-        var (days, next) = (new List<DateOnly>(), (string?)null);
-        for (var page = 0; page < MaxPages; page++)
+        try
         {
-            var path = $"/accounts/{Uri.EscapeDataString(uid)}/transactions?date_from={from:yyyy-MM-dd}";
-            var answer = await client.GetAsync(next is null ? path : $"{path}&continuation_key={Uri.EscapeDataString(next)}", cancellationToken);
-            foreach (var t in BankJson.List(answer, "transactions"))
-                if (DateOnly.TryParse(BankJson.Text(t, "booking_date") ?? BankJson.Text(t, "transaction_date"), CultureInfo.InvariantCulture, out var day)) days.Add(day);
-            next = BankJson.Text(answer, "continuation_key");
-            if (string.IsNullOrEmpty(next)) break;
+            return await PagesAsync(whole ? "strategy=longest" : $"date_from={from:yyyy-MM-dd}");
+        }
+        catch (BankApiException ex) when (whole && !ex.SessionEnded && !ex.LimitReached)
+        {
+            return await PagesAsync($"date_from={from:yyyy-MM-dd}");
         }
 
-        return days;
+        async Task<List<BankMoveEntry>> PagesAsync(string query)
+        {
+            var (found, same, next) = (new List<BankMoveEntry>(), new Dictionary<string, int>(), (string?)null);
+            for (var page = 0; page < MaxPages; page++)
+            {
+                var path = $"/accounts/{Uri.EscapeDataString(uid)}/transactions?{query}";
+                var answer = await client.GetAsync(next is null ? path : $"{path}&continuation_key={Uri.EscapeDataString(next)}", cancellationToken);
+                found.AddRange(BankJson.List(answer, "transactions").Select(t => MoveOf(t, accountId, detail, same)).OfType<BankMoveEntry>());
+                next = BankJson.Text(answer, "continuation_key");
+                if (string.IsNullOrEmpty(next)) break;
+            }
+
+            return found;
+        }
+    }
+
+    /// <summary>Ein gebuchter Umsatz; Vorgemerktes kommt später mit anderem Betrag oder gar nicht und zählt nicht.</summary>
+    private static BankMoveEntry? MoveOf(JsonElement t, Guid accountId, Detail? detail, Dictionary<string, int> same)
+    {
+        if (BankJson.Text(t, "status") is { } status && status != "BOOK") return null;
+        if (!DateOnly.TryParse(BankJson.Text(t, "booking_date") ?? BankJson.Text(t, "value_date") ?? BankJson.Text(t, "transaction_date"), CultureInfo.InvariantCulture, out var day)) return null;
+        if (!t.TryGetProperty("transaction_amount", out var money) || money.ValueKind != JsonValueKind.Object) return null;
+        var outgoing = BankJson.Text(t, "credit_debit_indicator") == "DBIT";
+        var amount = Math.Abs(BankJson.Amount(money)) * (outgoing ? -1 : 1);
+        var currency = (BankJson.Text(money, "currency") ?? "EUR").ToUpperInvariant();
+
+        // Ohne eigene Kennung der Bank unterscheidet die Reihenfolge gleiche Beträge desselben Tages. Der Text zählt nicht mit, weil Banken ihn nachträglich ändern.
+        var reference = BankJson.Text(t, "entry_reference");
+        if (string.IsNullOrWhiteSpace(reference))
+        {
+            var plain = string.Create(CultureInfo.InvariantCulture, $"{day:yyyy-MM-dd}|{amount}|{currency}");
+            reference = $"{plain}|{same[plain] = same.GetValueOrDefault(plain) + 1}";
+        }
+
+        var key = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{detail?.Hash ?? detail?.Iban}|{reference}")));
+        var other = outgoing ? "creditor" : "debtor";
+        return new(key, new(accountId, day, amount, currency), new(
+            t.TryGetProperty(other, out var party) ? BankJson.Text(party, "name") : null,
+            string.Join(' ', BankJson.List(t, "remittance_information").Select(r => r.ValueKind == JsonValueKind.String ? r.GetString()!.Trim() : "").Where(r => r.Length > 0)) is { Length: > 0 } purpose ? purpose : null,
+            t.TryGetProperty(other + "_account", out var account) ? BankJson.Text(account, "iban") : null, detail?.Iban,
+            t.TryGetProperty("bank_transaction_code", out var kind) ? BankJson.Text(kind, "description") : null));
+    }
+
+    private static string? IbanOf(JsonElement account) => account.TryGetProperty("account_id", out var id) ? BankJson.Text(id, "iban") : null;
+
+    private static string Simple(string name) => new([.. name.ToLowerInvariant().Where(char.IsLetterOrDigit)]);
+
+    /// <summary>Banken, die zum Namen passen: der genaue Name geht vor, dann der Name als Teil.</summary>
+    private static List<JsonElement> Matching(List<JsonElement> offered, string bank)
+    {
+        var wanted = Simple(bank);
+        if (wanted.Length == 0) return [];
+        var exact = offered.Where(b => Simple(BankJson.Text(b, "name")!) == wanted).Take(1).ToList();
+        return exact.Count > 0 ? exact : offered.Where(b => Simple(BankJson.Text(b, "name")!).Contains(wanted, StringComparison.Ordinal)).ToList();
+    }
+
+    private async Task<BankKey?> KnownKeyAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        foreach (var provider in (string[])[SetupKey, ProviderKey])
+            if (await store.GetCredentialAsync(accountId, provider, cancellationToken) is { } own) return KeyOf(own);
+        // Der Schlüssel gehört zur Anwendung bei Enable Banking, nicht zu einer Bank.
+        foreach (var other in await store.AccountsWithCredentialsAsync(ProviderKey, cancellationToken))
+            if (await store.GetCredentialAsync(other, ProviderKey, cancellationToken) is { } shared) return KeyOf(shared);
+        return null;
     }
 
     private static Dictionary<string, string> ParametersOf(string address)

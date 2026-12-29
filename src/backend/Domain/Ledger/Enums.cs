@@ -1,6 +1,6 @@
 namespace KryptoSteuer.Domain.Ledger;
 
-public enum AccountType { Exchange, Wallet, Broker }
+public enum AccountType { Exchange, Wallet, Broker, Bank }
 
 public enum AssetClass { Crypto, Stablecoin, Fiat, Stock, Etf, Etn, Derivative }
 

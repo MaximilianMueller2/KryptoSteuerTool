@@ -236,6 +236,20 @@ internal sealed class SyncRunConfiguration : IEntityTypeConfiguration<SyncRun>
     }
 }
 
+internal sealed class BankMovementConfiguration : IEntityTypeConfiguration<BankMovement>
+{
+    public void Configure(EntityTypeBuilder<BankMovement> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Key).HasMaxLength(64).IsRequired();
+        b.Property(x => x.Currency).HasMaxLength(10).IsRequired();
+        b.Property(x => x.EncryptedDetails).IsRequired();
+        b.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.AccountId, x.Key }).IsUnique();
+        b.HasIndex(x => new { x.AccountId, x.BookedOn });
+    }
+}
+
 internal sealed class ReviewItemConfiguration : IEntityTypeConfiguration<ReviewItem>
 {
     public void Configure(EntityTypeBuilder<ReviewItem> b)

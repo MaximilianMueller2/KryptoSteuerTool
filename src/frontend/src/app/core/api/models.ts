@@ -1,6 +1,9 @@
 /** Typen der API (siehe /openapi/v1.json); Enums kommen als Zeichenketten. */
 
-export type AccountType = 'Exchange' | 'Wallet' | 'Broker';
+export type AccountType = 'Exchange' | 'Wallet' | 'Broker' | 'Bank';
+
+/** Bankkonten zeigen nur Guthaben und Umsätze; Buchungen für die Steuer gibt es dort nie. */
+export const keepsBookings = (a: { type: AccountType }): boolean => a.type !== 'Bank';
 
 export interface Account {
   id: string;
@@ -387,7 +390,16 @@ export interface BankStatus {
   /** Bewegungen, die jünger sind als die letzte Buchung in der App. */
   newerCount: number;
   newestOn: string | null;
+  /** Bank, bei der die Freigabe gilt. */
+  bank?: string | null;
+  /** Der Schlüssel für Enable Banking liegt schon vor, von diesem oder einem anderen Konto. */
+  keyKnown?: boolean;
 }
+
+/** `url`: Anmeldeseite; fehlt sie, passt der Name auf mehrere oder keine Bank und `banks` nennt die Auswahl. */
+export interface BankStart { url: string | null; banks: string[] }
+
+export interface BankMove { day: string; amount: number; currency: string; name: string | null; purpose: string | null; kind: string | null }
 
 /** Scalable Capital: Den Stand bringt ein Skript auf dem Rechner. */
 export interface ScalableStatus {

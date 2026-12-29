@@ -57,7 +57,7 @@ export class WealthGroup {
   });
 
   /** Die Positionen entstehen mit jedem Kurs neu, das offene Eingabefeld soll stehen bleiben. */
-  protected readonly key = (p: WealthPosition): string => `${p.assetId}/${p.accountId}`;
+  protected readonly key = (p: WealthPosition): string => `${p.assetId}/${p.accountId}/${p.basis}`;
 
   protected startQuote(p: WealthPosition): void {
     this.price.set('');
@@ -73,8 +73,8 @@ export class WealthGroup {
 }
 
 function isMinor(p: WealthPosition): boolean {
-  if (p.basis === 'OpenFutures') return false;
-  return p.basis !== 'Manual' && (p.quantity === null || (p.valueEur !== null && p.valueEur < 1));
+  if (p.basis === 'OpenFutures' || p.basis === 'Estimated') return false;
+  return p.basis !== 'Manual' && (p.quantity === null || (p.valueEur !== null && Math.abs(p.valueEur) < 1));
 }
 
 function detail(p: WealthPosition): string {
@@ -88,6 +88,7 @@ function detail(p: WealthPosition): string {
 
 function dateNote(p: WealthPosition): string {
   if (p.basis === 'OpenFutures') return 'Gewinn oder Verlust laufender Positionen. Die Börse bucht ihn erst beim Schließen.';
+  if (p.basis === 'Estimated') return `Geschätzt: Sparplan vom ${formatDay(p.valuedOn!)}. Stückzahl und Kurs kommen mit dem nächsten Export.`;
   if (p.class === 'Securities' && p.coin) return `Kurs geschätzt aus dem aktuellen ${p.coin}-Kurs`;
   if (!p.valuedOn) return '';
   return p.basis === 'Manual' ? `Wert vom ${formatDay(p.valuedOn)}` : `Kurs vom ${formatDay(p.valuedOn)}`;
@@ -95,7 +96,7 @@ function dateNote(p: WealthPosition): string {
 
 /** Gewinn oder Verlust gegenüber dem Kaufpreis; nur wenn beides bekannt ist. */
 function gain(p: WealthPosition): { text: string; up: boolean } | null {
-  if (p.valueEur === null || !p.costEur) return null;
+  if (p.valueEur === null || !p.costEur || p.basis === 'Estimated') return null;
   const eur = p.valueEur - p.costEur;
   const sign = eur >= 0 ? '+' : '−';
   return { up: eur >= 0, text: `${sign}${formatEur(Math.abs(eur))} (${sign}${formatPercent(Math.abs(eur / p.costEur) * 100)})` };
