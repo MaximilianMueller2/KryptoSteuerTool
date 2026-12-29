@@ -2,25 +2,29 @@ import { Component, DestroyRef, computed, effect, inject, signal, untracked } fr
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Observable, Subscription } from 'rxjs';
-import { FinanceApi, SpendingView } from '../../../core/api/finance-api';
+import { BudgetView, FinanceApi, GoalInput, PlanSettings, SpendingView } from '../../../core/api/finance-api';
 import { errorMessage } from '../../../core/api/ks-api';
 import { StaleNotice } from '../../../core/freshness/stale-notice/stale-notice';
+import { followUp } from '../../../core/live/follow-up';
 import { remembered } from '../../../core/live/remembered';
-import { PageView, currentParts, grouped } from '../../../core/navigation/current-view';
+import { OVERVIEW, PageView, currentParts, currentView, grouped } from '../../../core/navigation/current-view';
 import { NextPage } from '../../../core/navigation/next-page/next-page';
 import { ViewPart } from '../../../core/navigation/view-part/view-part';
+import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
 import { ConnectionStore } from '../../../core/stores/connection-store';
 import { OverviewStore } from '../../../core/stores/overview-store';
 import { BankStep } from '../bank-step/bank-step';
+import { Budget } from '../budget/budget';
 import { Assignment } from '../category-list/category-list';
+import { Goals } from '../goals/goals';
 import { Dismissal, Regular } from '../regular/regular';
 import { regularOf } from '../regular/regular-view';
 import { Spending } from '../spending/spending';
 
-/** Finanzplan: wohin das Geld geht. Grundlage sind die Bankkonten; ohne sie steht zuerst der Weg dorthin. */
+/** Finanzplan: was frei ist und wohin das Geld geht. Grundlage sind die Bankkonten; ohne sie steht zuerst der Weg dorthin. */
 @Component({
   selector: 'ks-finance-page',
-  imports: [BankStep, MatIconModule, MatProgressBarModule, NextPage, Regular, Spending, StaleNotice, ViewPart],
+  imports: [BankStep, Budget, Goals, MatIconModule, MatProgressBarModule, NextPage, Regular, Spending, StaleNotice, ViewPart, ViewTabs],
   templateUrl: './finance-page.html',
 })
 export class FinancePage {
@@ -34,18 +38,26 @@ export class FinancePage {
   protected readonly error = signal<string | null>(null);
   private readonly loadError = signal<string | null>(null);
   protected readonly problem = () => this.error() ?? this.loadError();
-  private request?: Subscription;
+  private readonly requests: Record<string, Subscription> = {};
+
+  /** Freies Geld, Reserve und Ziele; nur mit Bankumsätzen. */
+  protected readonly plan = remembered<BudgetView>('finance-plan');
+  private readonly takePlan = followUp<BudgetView | null>((p) => !!p?.refreshing, () => this.api.plan(), (p) => this.plan.set(p));
 
   protected readonly regular = computed(() => (this.view() ? regularOf(this.view()!) : null));
-  private readonly views = computed(() => grouped('Ausgaben', [
+  protected readonly views = computed<PageView[]>(() => [
+    ...(this.view()?.bankSince ? [{ id: OVERVIEW, label: 'Überblick', question: 'Wie viel ist im Monat frei?' }] : []),
+    ...grouped('Ausgaben', [
     { id: 'ausgaben', label: 'Wohin geht mein Geld?', question: 'Ausgaben je Monat und Kategorie' },
     ...(this.regular()?.any ? [{ id: 'regelmaessig', label: 'Was läuft regelmäßig?', question: 'Abos, Verträge und feste Kosten' }] : []),
-  ] satisfies PageView[]));
+    ], 'Wohin geht mein Geld?'),
+  ]);
+  protected readonly current = currentView(this.views);
   protected readonly parts = currentParts(this.views);
 
   constructor() {
     this.load();
-    inject(DestroyRef).onDestroy(() => this.request?.unsubscribe());
+    inject(DestroyRef).onDestroy(() => Object.values(this.requests).forEach((r) => r.unsubscribe()));
     // Der automatische Abruf ist fertig: neue Umsätze berücksichtigen.
     let seen = this.connections.finished();
     effect(() => {
@@ -57,18 +69,37 @@ export class FinancePage {
   }
 
   private load(): void {
-    this.request?.unsubscribe();
-    this.request = this.api.spending().subscribe({
+    this.requests['spending']?.unsubscribe();
+    this.requests['spending'] = this.api.spending().subscribe({
       next: (v) => {
         this.view.set(v);
         this.state.set('ready');
         this.loadError.set(null);
+        if (v?.bankSince) this.loadPlan();
+        else this.plan.set(null);
       },
       error: (e: unknown) => {
         this.state.set('failed');
         this.loadError.set(errorMessage(e));
       },
     });
+  }
+
+  private loadPlan(): void {
+    this.requests['plan']?.unsubscribe();
+    this.requests['plan'] = this.api.plan().subscribe({ next: this.takePlan, error: (e: unknown) => this.loadError.set(errorMessage(e)) });
+  }
+
+  protected savePlan(settings: PlanSettings): void {
+    this.run(this.api.savePlan(settings));
+  }
+
+  protected saveGoal(goal: GoalInput): void {
+    this.run(this.api.saveGoal(goal));
+  }
+
+  protected deleteGoal(id: string): void {
+    this.run(this.api.deleteGoal(id));
   }
 
   protected assign(a: Assignment): void {

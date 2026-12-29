@@ -59,16 +59,45 @@ Besonderheiten:
 
 Alle Grenzen sind gesetzt, nicht gemessen.
 
-## 4. Speicherung und Schnittstelle
+## 4. Wie viel ist frei?
 
-- Tabelle `FinanceDocuments`: je Art ein verschlüsseltes Dokument (`IFinanceStore`). Bisher `category-rules` und `decisions` (Ausgeblendetes). Zahlungen werden dort nie abgelegt.
+Ansicht „Überblick“, nur mit Bankumsätzen. `Budgets.Build` rechnet aus den letzten vollen Monaten:
+
+| Zeile | Rechnung |
+|---|---|
+| Einkommen | eigene Angabe, sonst Mitte (Median) der letzten sechs vollen Monate |
+| Feste Kosten | laufende Verträge aus Abschnitt 3, Jahresbetrag durch zwölf |
+| Alltag | Mitte der übrigen Ausgaben aus bis zu zwölf vollen Monaten |
+| Seltenes und Großes | Schnitt minus Mitte derselben Monate |
+| **Frei** | Einkommen minus alle drei |
+
+- **Mindestens drei volle Monate** mit Bankumsätzen. Vorher nennt die Seite, wie viele da sind und ab wann es voraussichtlich reicht. Auch eine eigene Angabe zum Einkommen ersetzt die Monate nicht.
+- Die Mitte lässt Sonderzahlungen wie das Weihnachtsgeld weg, das freie Geld ist also eher zu niedrig als zu hoch.
+- Eine einmalige Anschaffung, die nicht wiederkommt, ordnet man als „Umgebucht oder angelegt“ ein, dann zählt sie nicht mit.
+- Beendete Verträge zählen weder zu den festen Kosten noch zum Alltag. Ausgeblendetes zählt zum Alltag.
+- Was regelmäßig angelegt oder umgebucht wird, ist Teil des freien Geldes und steht dabei.
+- Kommt kein regelmäßiges Einkommen an, gibt es kein freies Geld, sondern die Frage nach dem Gehaltskonto.
+
+**Reserve:** alles Geld laut „Vermögen“ (Bank- und Verrechnungskonten, eingetragenes Bargeld) ohne das Geld für Ziele, geteilt durch die Kosten im Monat. Coins und Wertpapiere zählen nicht. Vorgabe sind drei Monate, wählbar bis zwölf.
+
+**Ziele:** Name, Betrag, Termin (optional) und Stand. Den Stand gibt man selbst an oder wählt ein Konto, das nur dafür da ist; ein Konto gehört höchstens zu einem Ziel. Ziele mit Termin kommen zuerst, das früheste zuerst: Die Seite nennt den nötigen Betrag im Monat und ob das freie Geld dafür reicht. Was übrig bleibt, geht der Reihe nach an Ziele ohne Termin; daraus folgt der Monat, ab dem es reicht. Dass nach einem erreichten Ziel wieder mehr frei ist, rechnet die App nicht ein.
+
+Alle Grenzen sind gesetzt, nicht gemessen.
+
+## 5. Speicherung und Schnittstelle
+
+- Tabelle `FinanceDocuments`: je Art ein verschlüsseltes Dokument (`IFinanceStore`). Bisher `category-rules`, `decisions` (Ausgeblendetes) und `plan` (eigenes Einkommen, Reserve, Ziele). Zahlungen werden dort nie abgelegt.
 - `GET /api/finance/spending`: Monate, Zahlungen mit Kategorie und Grundlage, bekannt bis; 204 ohne Zahlungen.
 - `PUT /api/finance/categories`: `paymentId`, `category`, `all`. Ohne Kategorie gilt wieder, was die App erkennt.
 - `PUT /api/finance/dismissed`: `id` (`regular:`, `raised:`, `double:`) und `dismissed`.
+- `GET /api/finance/plan`: freies Geld, Reserve und Ziele; 204 ohne Bankumsätze. `refreshing`, solange Kontostände noch laden.
+- `PUT /api/finance/plan`: `income` (ohne: gemessen) und `reserveMonths`. `PUT /api/finance/goals`, `DELETE /api/finance/goals/{id}`: Ziele, höchstens zwanzig.
 
-## 5. Geprüft und offen
+## 6. Geprüft und offen
 
 - Mit echten Kartenzahlungen geprüft: Jede mit Händlernamen bekam über den Branchencode eine Kategorie; offen blieben nur Gutschriften ohne Namen.
 - Regelmäßiges: In den echten Kartenzahlungen fand die App das eine laufende Abo und nichts Falsches. Lastschriften, Gehalt und schwankende Beträge nur mit erfundenen Daten.
+- Freies Geld, Reserve und Ziele nur mit erfundenen Daten geprüft, weil noch keine Bank verbunden ist.
+- Kommt später ein zweites Bankkonto dazu, fehlen dessen Umsätze in den Monaten davor; bis genug neue da sind, wirkt das freie Geld zu hoch oder zu niedrig.
 - Bankumsätze nur mit erfundenen Daten geprüft. Wie gut die Namen dort treffen, zeigt erst ein echtes Konto.
 - Der Branchencode beschreibt den Händler, nicht den Einkauf.

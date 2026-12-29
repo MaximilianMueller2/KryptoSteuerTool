@@ -25,6 +25,7 @@ public sealed class FinanceEndpointTests : IAsyncLifetime
         await using var app = new ApiFactory(_postgres.GetConnectionString(), migrate: true);
         using var client = app.CreateClient();
         (await client.GetAsync("/api/finance/spending")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await client.GetAsync("/api/finance/plan")).StatusCode.Should().Be(HttpStatusCode.NoContent);
         await using (var scope = app.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -69,6 +70,27 @@ public sealed class FinanceEndpointTests : IAsyncLifetime
         (await Hidden()).Should().BeEmpty();
         (await Dismiss("anderes:x", true)).Should().Be(HttpStatusCode.BadRequest);
         view.GetProperty("regular").EnumerateArray().Should().BeEmpty();
+
+        // Freies Geld, Reserve und Ziele.
+        async Task<HttpStatusCode> Save(string path, object body) => (await client.PutAsJsonAsync("/api/finance/" + path, body)).StatusCode;
+        async Task<JsonElement> Plan() => await client.GetFromJsonAsync<JsonElement>("/api/finance/plan");
+        (await Plan()).GetProperty("incomeStated").GetBoolean().Should().BeFalse();
+        (await Save("plan", new { income = 2_100m, reserveMonths = 4 })).Should().Be(HttpStatusCode.NoContent);
+        (await Save("plan", new { income = -1m, reserveMonths = 4 })).Should().Be(HttpStatusCode.BadRequest);
+        (await Save("goals", new { name = "Geheime Reise", target = 900m, by = "2030-05-01", saved = 100m })).Should().Be(HttpStatusCode.NoContent);
+        (await Save("goals", new { name = " ", target = 900m })).Should().Be(HttpStatusCode.BadRequest);
+        (await Save("goals", new { name = "Auto", target = 900m, accountId = Guid.NewGuid() })).Should().Be(HttpStatusCode.BadRequest);
+        (await Save("goals", new { id = Guid.NewGuid(), name = "Auto", target = 900m })).Should().Be(HttpStatusCode.BadRequest);
+        var plan = await Plan();
+        plan.GetProperty("income").GetDecimal().Should().Be(2_100m);
+        var goal = plan.GetProperty("goals").EnumerateArray().Should().ContainSingle().Subject.GetProperty("goal");
+        var goalId = goal.GetProperty("id").GetGuid();
+        (await Save("goals", new { id = goalId, name = "Geheime Reise", target = 950m, saved = 100m })).Should().Be(HttpStatusCode.NoContent);
+        (await Plan()).GetProperty("goals")[0].GetProperty("missing").GetDecimal().Should().Be(850m);
+        await using (var scope = app.Services.CreateAsyncScope())
+            (await scope.ServiceProvider.GetRequiredService<AppDbContext>().FinanceDocuments.AsNoTracking().SingleAsync(d => d.Kind == "plan")).EncryptedData.Should().NotContain("Reise").And.NotContain("2100");
+        (await client.DeleteAsync($"/api/finance/goals/{goalId}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await Plan()).GetProperty("goals").GetArrayLength().Should().Be(0);
 
         await using var check = app.Services.CreateAsyncScope();
         (await check.ServiceProvider.GetRequiredService<AppDbContext>().FinanceDocuments.AsNoTracking().SingleAsync(d => d.Kind == "category-rules")).EncryptedData.Should().NotContainEquivalentOf("blumen");
