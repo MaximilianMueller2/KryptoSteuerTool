@@ -9,7 +9,7 @@ import { goalText, monthsText, partsOf } from './budget-view';
 
 const view = (extra: Partial<BudgetView> = {}): BudgetView => ({
   months: 6, from: '2026-06-01', to: '2026-11-01', readyFrom: null, income: 2600, incomeStated: false, measuredIncome: 2600, fixed: 850, everyday: 400, rare: 100, costs: 1350, free: 1250, saving: 300, reserveMonths: 3,
-  reserve: { cash: 5000, forGoals: 950, available: 4050, months: 3, targetMonths: 3, target: 4050, missing: 0 }, goals: [], refreshing: false, outlook: null, ...extra,
+  reserve: { cash: 5000, forGoals: 950, available: 4050, months: 3, targetMonths: 3, target: 4050, missing: 0 }, goals: [], refreshing: false, steps: [], outlook: null, ...extra,
 });
 const goal = (name: string, extra: Partial<GoalState> = {}, own: Partial<GoalInput> = {}): GoalState => ({
   goal: { id: name, name, target: 1000, by: null, saved: 200, savedOn: '2026-12-01', accountId: null, ...own }, saved: 200, missing: 800, done: false, perMonth: null, fits: null, reached: null, overdue: false, ...extra,
@@ -36,7 +36,7 @@ describe('Freies Geld', () => {
     expect(says(goal('a', { done: true, missing: 0 }))).toBe('Das Geld ist da. [Erreicht]');
     expect(says(goal('a', { missing: null, saved: null }))).toBe('Der Stand dieses Kontos ist gerade nicht bekannt.');
     expect(says(goal('a', { perMonth: 160, fits: true }, { by: '2027-05-01' }))).toBe('160 € im Monat bis Mai 2027 [Passt]');
-    expect(says(goal('a', { perMonth: 160, fits: false }, { by: '2027-05-01' }))).toBe('160 € im Monat bis Mai 2027 [Mehr, als frei ist]');
+    expect(says(goal('a', { perMonth: 160, fits: false }, { by: '2027-05-01' }))).toBe('160 € im Monat bis Mai 2027 [Reicht bis dahin nicht]');
     expect(says(goal('a', { perMonth: 160 }, { by: '2027-05-01' }), false)).toBe('160 € im Monat bis Mai 2027');
     expect(says(goal('a', { reached: '2027-04-01' }))).toContain('Etwa im April 2027');
     expect(says(goal('a'))).toContain('Zurzeit bleibt dafür nichts übrig');

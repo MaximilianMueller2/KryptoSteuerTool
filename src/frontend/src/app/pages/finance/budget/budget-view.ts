@@ -32,8 +32,8 @@ export function goalText(g: GoalState, freeKnown: boolean): GoalText {
   if (g.overdue) return say(`Der Termin ${monthOf(g.goal.by!)} ist vorbei, es fehlen noch ${euros(g.missing)}.`, 'warn', 'Termin vorbei');
   if (g.perMonth !== null) {
     const text = `${euros(g.perMonth)} im Monat bis ${monthOf(g.goal.by!)}`;
-    return g.fits === null ? say(text) : g.fits ? say(text, 'ok', 'Passt') : say(text, 'warn', 'Mehr, als frei ist');
+    return g.fits === null ? say(text) : g.fits ? say(text, 'ok', 'Passt') : say(text, 'warn', 'Reicht bis dahin nicht');
   }
-  if (g.reached) return say(`Etwa im ${monthOf(g.reached)}, wenn alles freie Geld dorthin geht.`);
+  if (g.reached) return say(`Etwa im ${monthOf(g.reached)}, wenn das freie Geld der Reihe nach verteilt wird.`);
   return say(freeKnown ? `Es fehlen ${euros(g.missing)}. Zurzeit bleibt dafür nichts übrig.` : `Es fehlen ${euros(g.missing)}.`);
 }

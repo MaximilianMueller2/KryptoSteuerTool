@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using KryptoSteuer.Application.Banking;
+using KryptoSteuer.Application.Bitcoin;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -105,6 +106,20 @@ public sealed class FinanceEndpointTests : IAsyncLifetime
         async Task<JsonElement> View() => await client.GetFromJsonAsync<JsonElement>("/api/finance/ideas");
         static List<string?> Ids(JsonElement view, string list) => [.. view.GetProperty(list).EnumerateArray().Select(i => i.GetProperty("id").GetString())];
         Ids(await View(), "open").Should().BeEmpty();
+        // Ohne gespeicherte Reihen keine Aussage zur langen Sicht.
+        (await client.GetAsync("/api/finance/growth")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var series = scope.ServiceProvider.GetRequiredService<IMarketSeriesStore>();
+            var end = DateOnly.FromDateTime(DateTime.UtcNow);
+            SeriesPoint[] points = [.. Enumerable.Range(0, 300).Select(i => new SeriesPoint(new DateOnly(end.Year, end.Month, 1).AddDays(-1).AddMonths(i - 299), 100m + i % 3)).OrderBy(p => p.Day).DistinctBy(p => p.Day)];
+            foreach (var fund in new[] { "ivv-total", "iev-total", "ewj-total" }) await series.SaveAsync(fund, points, CancellationToken.None);
+            await series.SaveAsync("ecb-usd", [new(points[0].Day, 1m)], CancellationToken.None);
+        }
+
+        var growth = await client.GetFromJsonAsync<JsonElement>("/api/finance/growth");
+        growth.GetProperty("run").GetProperty("months").GetInt32().Should().BeGreaterThan(240);
+        growth.GetProperty("securities").ValueKind.Should().Be(JsonValueKind.Null);
         var (now, exchange) = (DateTimeOffset.UtcNow, new Account { Name = "Börse", Type = AccountType.Exchange, Platform = "Testbörse" });
         await using (var scope = app.Services.CreateAsyncScope())
         {

@@ -80,7 +80,7 @@ Ansicht „Überblick“, nur mit Bankumsätzen. `Budgets.Build` rechnet aus den
 
 **Reserve:** alles Geld laut „Vermögen“ (Bank- und Verrechnungskonten, eingetragenes Bargeld) ohne das Geld für Ziele, geteilt durch die Kosten im Monat. Coins und Wertpapiere zählen nicht. Vorgabe sind drei Monate, wählbar bis zwölf.
 
-**Ziele:** Name, Betrag, Termin (optional) und Stand. Den Stand gibt man selbst an oder wählt ein Konto, das nur dafür da ist; ein Konto gehört höchstens zu einem Ziel. Ziele mit Termin kommen zuerst, das früheste zuerst: Die Seite nennt den nötigen Betrag im Monat und ob das freie Geld dafür reicht. Was übrig bleibt, geht der Reihe nach an Ziele ohne Termin; daraus folgt der Monat, ab dem es reicht. Dass nach einem erreichten Ziel wieder mehr frei ist, rechnet die App nicht ein.
+**Ziele:** Name, Betrag, Termin (optional) und Stand. Den Stand gibt man selbst an oder wählt ein Konto, das nur dafür da ist; ein Konto gehört höchstens zu einem Ziel. Ziele mit Termin kommen zuerst, das früheste zuerst: Die Seite nennt den nötigen Betrag im Monat und ob das freie Geld dafür reicht. Wann ein Ziel erreicht ist und ob ein Termin zu halten ist, folgt aus der Reihenfolge in Abschnitt 7: Polster und teure Kredite kommen vorher, Ziele ohne Termin erst nach der vollen Reserve.
 
 Alle Grenzen sind gesetzt, nicht gemessen.
 
@@ -128,22 +128,61 @@ Ansicht „Sparen“, sobald es einen Vorschlag gibt, auch ohne Bank. `Ideas.Fin
 
 Alle Grenzen sind gesetzt, nicht gemessen. Zinsen für ruhendes Guthaben und Kredite folgen in Etappe 6; ablaufende Haltefristen zeigt schon die Startseite.
 
-## 7. Speicherung und Schnittstelle
+## 7. Wie baue ich Vermögen auf?
+
+Zweiter Teil der Ansicht „Planen“.
+
+**Wohin mit dem freien Geld?** (`MoneySteps`, nur mit freiem Geld aus Bankumsätzen) verteilt es Monat für Monat und nennt je Schritt Betrag, Beginn und voraussichtliches Ende:
+
+1. ein Monat Polster
+2. Kredite ab 5 % Sollzins, der teuerste zuerst (eingetragen unter „Vermögen“, die laufende Rate steckt schon in den festen Kosten)
+3. Ziele mit Termin, das früheste zuerst, je Monat der nötige Anteil
+4. Reserve bis zur gewünschten Höhe
+5. Ziele ohne Termin
+6. langfristig anlegen
+
+Das Konzept sah die volle Reserve ganz vorn. Dann käme ein Urlaub in sechs Monaten nie an die Reihe, solange die Reserve wächst; deshalb steht vorn nur ein Monat. Reihenfolge und 5 % sind gesetzt.
+
+**Was kann daraus werden?** (`LongRun`, `growth-view.ts`), sobald es Wertpapiere oder freies Geld gibt, auch ohne Bank. Gemessen an weltweiten Aktien in Euro mit Ausschüttungen, nach Kosten der Fonds, vor Steuern:
+
+| | Juli 2000 bis November 2026 |
+|---|---|
+| Anstieg im Jahr | 6,1 % |
+| Schwankung im Jahr | 14 % |
+| größter Rückschlag (Monatsenden) | −56 %, August 2000 bis Februar 2009, aufgeholt im Mai 2014 |
+| Preisanstieg in Deutschland | 1,9 % im Jahr |
+
+- **Der Weltfonds beginnt erst 2012,** und seither ging es fast nur aufwärts (13,0 % im Jahr). Davor stehen USA (55 %), Europa (30 %) und Japan (15 %), monatlich ausgeglichen. Ab 2012 kam dieser Korb auf 12,9 %, die Abweichung schwankt um 1,5 % im Jahr. Mit 50/35/15 oder 60/25/15 ändert sich der Anstieg über alles nur um 0,02 Punkte.
+- **Spanne (80 %):** Schwankung · √(1/T + 1/N) für die Rendite im Jahr, T gerechnete und N gemessene Jahre. Der zweite Teil steht dafür, dass auch der Durchschnitt unsicher ist. Gegen 20.000 simulierte Verläufe mit Sparrate wichen die Ränder höchstens um gut 5 % ab.
+- **Zurückgerechnet** mit damals Bekanntem, Abweichung vom Ziel 80 % (10 % darunter):
+
+| Reihe | 5 Jahre drin / darunter | 10 Jahre | 15 Jahre |
+|---|---|---|---|
+| 15 Länder seit 1996, gleich gewichtet | 92 % / 7 % | 95 % / 5 % | 87 % / 13 % |
+| USA seit 1957, ohne Dividenden | 76 % / 9 % | 72 % / 7 % | 71 % / 3 % |
+
+  Das untere Ende war also verlässlich, das obere in den USA zu niedrig. Es sind nur ein bis zehn Zeiträume, die sich nicht überschneiden; ein Beweis ist das nicht.
+- **Coins** sind nicht enthalten: Eine Geschichte über Jahrzehnte gibt es nicht. Die App nennt keine Wertpapiere und empfiehlt nichts.
+- Vorbelegt sind der Wert der Wertpapiere und die Käufe minus Verkäufe der letzten zwölf Monate; sonst gilt, was die Bankumsätze als regelmäßig angelegt zeigen, und ohne beides ein Beispiel über 100 €. Gespeichert wird nichts.
+
+## 8. Speicherung und Schnittstelle
 
 - Tabelle `FinanceDocuments`: je Art ein verschlüsseltes Dokument (`IFinanceStore`). Bisher `category-rules`, `decisions` (Ausgeblendetes, angenommene Vorschläge) und `plan` (eigenes Einkommen, Reserve, Ziele). Zahlungen werden dort nie abgelegt.
 - `GET /api/finance/spending`: Monate, Zahlungen mit Kategorie und Grundlage, bekannt bis; 204 ohne Zahlungen.
 - `PUT /api/finance/categories`: `paymentId`, `category`, `all`. Ohne Kategorie gilt wieder, was die App erkennt.
 - `PUT /api/finance/dismissed`: `id` (`regular:`, `raised:`, `double:`, `idea:`) und `dismissed`.
+- `GET /api/finance/growth`: lange Geschichte, Wertpapiere, monatlich Angelegtes; 204, solange die Reihen fehlen.
 - `GET /api/finance/ideas`: Vorschläge, angenommene mit gemessener Ersparnis, ausgeblendete. `PUT /api/finance/accepted`: `id` und `accepted`; die Kosten als Ausgangspunkt bestimmt der Server.
-- `GET /api/finance/plan`: freies Geld, Reserve und Ziele; dazu `outlook` mit dem Guthaben der nächsten Monate; 204 ohne Bankumsätze. `refreshing`, solange Kontostände noch laden.
+- `GET /api/finance/plan`: freies Geld, Reserve und Ziele; dazu `outlook` mit dem Guthaben der nächsten Monate und `steps` mit der Reihenfolge fürs freie Geld; 204 ohne Bankumsätze. `refreshing`, solange Kontostände noch laden.
 - `PUT /api/finance/plan`: `income` (ohne: gemessen) und `reserveMonths`. `PUT /api/finance/goals`, `DELETE /api/finance/goals/{id}`: Ziele, höchstens zwanzig.
 
-## 8. Geprüft und offen
+## 9. Geprüft und offen
 
 - Mit echten Kartenzahlungen geprüft: Jede mit Händlernamen bekam über den Branchencode eine Kategorie; offen blieben nur Gutschriften ohne Namen.
 - Regelmäßiges: In den echten Kartenzahlungen fand die App das eine laufende Abo und nichts Falsches. Lastschriften, Gehalt und schwankende Beträge nur mit erfundenen Daten.
 - Freies Geld, Reserve und Ziele nur mit erfundenen Daten geprüft, weil noch keine Bank verbunden ist.
 - Vorschläge: Gebühren, Funding und einbehaltene Steuern mit einer Kopie echter Buchungen geprüft und getrennt mit SQL nachgerechnet; gemeldet wurde nur, was über den Grenzen lag. Verträge, Bankgebühren und gemessene Ersparnis nur mit erfundenen Daten.
+- Lange Sicht mit den echten Fondsreihen gerechnet und mit einem getrennten Skript bestätigt; die Reihenfolge fürs freie Geld nur mit erfundenen Daten.
 - Die Spanne an 250 erfundenen Haushalten geprüft: 79,6 % von 1.425 nachgerechneten Prognosen lagen darin, gewollt sind 80 %. Echte Haushalte haben Sprünge, die niemand vorhersieht; dafür ist die eigene Nachrechnung da.
 - Kommt später ein zweites Bankkonto dazu, fehlen dessen Umsätze in den Monaten davor; bis genug neue da sind, wirkt das freie Geld zu hoch oder zu niedrig.
 - Bankumsätze nur mit erfundenen Daten geprüft. Wie gut die Namen dort treffen, zeigt erst ein echtes Konto.
