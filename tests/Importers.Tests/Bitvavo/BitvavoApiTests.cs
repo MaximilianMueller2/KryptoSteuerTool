@@ -59,7 +59,7 @@ public class BitvavoSyncServiceTests
     private static string Page(int page, int pages, params string[] items) =>
         $"{{\"items\":[{string.Join(",", items)}],\"currentPage\":{page},\"totalPages\":{pages},\"maxItems\":100}}";
 
-    private Task SaveKey() => _service.SaveCredentialsAsync(_importStore.AccountId, new BitvavoCredentials("my-key", "my-secret"), CancellationToken.None);
+    private Task SaveKey() => _service.ConnectAsync(_importStore.AccountId, new Dictionary<string, string> { ["apiKey"] = "my-key", ["secret"] = "my-secret" }, CancellationToken.None);
 
     private async Task<Transaction> Single(string item)
     {

@@ -3,12 +3,8 @@ using KryptoSteuer.Application.Exchanges;
 using KryptoSteuer.Application.Imports;
 using KryptoSteuer.Application.Secrets;
 using KryptoSteuer.Domain.Ledger;
-using KryptoSteuer.Importers.Bitget;
 
 namespace KryptoSteuer.Importers.Bybit;
-
-/// <summary>Plattform, zu der der Key gehört, und Hinweise zum Key.</summary>
-public sealed record BybitKeyCheck(string Site, IReadOnlyList<string> Warnings);
 
 /// <summary>
 /// Bybit-Zugang verwalten und abrufen. Der erste Abruf holt die letzten zwei Jahre, weitere beginnen eine Woche vor dem letzten Erfolg.
@@ -16,7 +12,7 @@ public sealed record BybitKeyCheck(string Site, IReadOnlyList<string> Warnings);
 /// </summary>
 public sealed class BybitSyncService(
     IExchangeSyncStore store, IImportStore importStore, ImportService imports, ISecretProtector secrets, IBybitClientFactory clients, TimeProvider clock)
-    : IExchangeConnector
+    : IKeyConnector
 {
     public const string ProviderKey = "bybit";
     private const string Main = "bybit", Funding = "bybit-funding", Convert = "bybit-convert";
@@ -26,10 +22,10 @@ public sealed class BybitSyncService(
     public string DisplayName => "Bybit";
 
     /// <summary>Prüft den Key auf beiden Plattformen und speichert ihn verschlüsselt. Abgelehnte Keys werden nicht gespeichert.</summary>
-    public async Task<BybitKeyCheck> SaveCredentialsAsync(Guid accountId, BybitCredentials credentials, CancellationToken cancellationToken)
+    public async Task<KeyCheck> ConnectAsync(Guid accountId, IReadOnlyDictionary<string, string> values, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(credentials.ApiKey) || string.IsNullOrWhiteSpace(credentials.Secret))
-            throw new ExchangeSyncException("API-Key und Secret sind Pflicht.");
+        var key = KeyValues.Of(KeyField.KeyAndSecret, values);
+        var credentials = new BybitCredentials(key.ApiKey, key.Secret);
         if (!await importStore.AccountExistsAsync(accountId, cancellationToken))
             throw new ExchangeSyncException("Das Konto existiert nicht.");
 
@@ -63,7 +59,7 @@ public sealed class BybitSyncService(
             catch (BybitApiException ex)
             {
                 // Der Key ist hier bekannt, aber etwas anderes stimmt nicht; die andere Plattform hilft dann nicht weiter.
-                throw new ExchangeSyncException($"{site.Name} hat den Key abgelehnt: {ex.Message}");
+                throw new ExchangeSyncException($"{site.Name} hat den Key abgelehnt: {Hide(credentials, ex.Message)}");
             }
         }
 
@@ -75,7 +71,8 @@ public sealed class BybitSyncService(
     public async Task<ExchangeSyncResult> SyncAsync(Guid accountId, CancellationToken cancellationToken)
     {
         var credential = await RequireCredentialAsync(accountId, cancellationToken);
-        var fetcher = CreateFetcher(credential);
+        var credentials = CredentialsOf(credential);
+        var fetcher = new BybitFetcher(clients.Create(credentials, BybitSite.Of(credential.AccountType)));
         var to = clock.GetUtcNow();
         var states = await store.GetSyncStatesAsync(accountId, cancellationToken);
         // Fiel ein Bereich zuletzt aus, holt der nächste erfolgreiche Abruf auch dessen ältere Zeilen nach.
@@ -96,8 +93,9 @@ public sealed class BybitSyncService(
         }
         catch (Exception ex) when (ex is BybitApiException or FormatException)
         {
-            await RecordAsync(credential, to, SyncSummary.Failed(ex.Message), cancellationToken);
-            throw new ExchangeSyncException($"Bybit-Abruf fehlgeschlagen: {ex.Message}");
+            var reason = Hide(credentials, ex.Message);
+            await RecordAsync(credential, to, SyncSummary.Failed(reason), cancellationToken);
+            throw new ExchangeSyncException($"Bybit-Abruf fehlgeschlagen: {reason}");
         }
 
         await RememberAsync(credential, info, cancellationToken);
@@ -119,7 +117,7 @@ public sealed class BybitSyncService(
         }
         catch (BybitApiException ex)
         {
-            skipped = $"Saldo-Abgleich übersprungen: {ex.Message}";
+            skipped = $"Saldo-Abgleich übersprungen: {Hide(credentials, ex.Message)}";
         }
 
         var result = new ExchangeSyncResult(committed.Report, failed, info.Warnings, mismatches, skipped);
@@ -129,13 +127,15 @@ public sealed class BybitSyncService(
 
     public async Task<IReadOnlyDictionary<string, decimal>> GetBalancesAsync(Guid accountId, CancellationToken cancellationToken)
     {
+        var credential = await RequireCredentialAsync(accountId, cancellationToken);
+        var credentials = CredentialsOf(credential);
         try
         {
-            return await CreateFetcher(await RequireCredentialAsync(accountId, cancellationToken)).BalancesAsync(cancellationToken);
+            return await new BybitFetcher(clients.Create(credentials, BybitSite.Of(credential.AccountType))).BalancesAsync(cancellationToken);
         }
         catch (BybitApiException ex)
         {
-            throw new ExchangeSyncException($"Bybit-Zugriff fehlgeschlagen: {ex.Message}");
+            throw new ExchangeSyncException($"Bybit-Zugriff fehlgeschlagen: {Hide(credentials, ex.Message)}");
         }
     }
 
@@ -145,8 +145,9 @@ public sealed class BybitSyncService(
         await store.GetCredentialAsync(accountId, ProviderKey, cancellationToken)
             ?? throw new ExchangeSyncException("Für dieses Konto ist kein Bybit-Key hinterlegt.");
 
-    private BybitFetcher CreateFetcher(ExchangeCredential c) =>
-        new(clients.Create(new BybitCredentials(secrets.Unprotect(c.EncryptedApiKey), secrets.Unprotect(c.EncryptedSecret)), BybitSite.Of(c.AccountType)));
+    private BybitCredentials CredentialsOf(ExchangeCredential c) => new(secrets.Unprotect(c.EncryptedApiKey), secrets.Unprotect(c.EncryptedSecret));
+
+    private static string Hide(BybitCredentials c, string message) => new KeyValues(c.ApiKey, c.Secret).Hide(message);
 
     /// <summary>Hinweise zum Key speichern; die UID wird Kontokennung, wenn noch keine eingetragen ist.</summary>
     private async Task RememberAsync(ExchangeCredential credential, BybitKeyInfo info, CancellationToken cancellationToken)

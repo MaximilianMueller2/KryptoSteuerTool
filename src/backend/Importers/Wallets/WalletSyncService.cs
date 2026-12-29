@@ -30,7 +30,7 @@ public sealed class WalletSyncService(IExchangeSyncStore store, IImportStore imp
     public string DisplayName => "Der Blockchain-Dienst";
 
     /// <summary>Die Dienste sind kostenlos und für alle da; öfter wäre unhöflich und führt zu Sperren.</summary>
-    public TimeSpan RefreshEvery => TimeSpan.FromMinutes(30);
+    public ConnectorTraits Traits { get; } = ConnectorTraits.StandingOnly(TimeSpan.FromMinutes(30));
 
     /// <summary>Prüft die Eingabe, bevor irgendetwas abgefragt oder gespeichert wird.</summary>
     public async Task<IReadOnlyList<WalletAddress>> CheckAsync(Guid accountId, IReadOnlyList<string> addresses, CancellationToken cancellationToken)

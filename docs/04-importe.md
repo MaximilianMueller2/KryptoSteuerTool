@@ -196,7 +196,7 @@ Die Abhängigkeitsregeln prüft der Architekturtest: `Importers` kennt weder `In
 | Trade Republic | Guthaben ja, Depot nein | Über die gesetzliche Kontoschnittstelle, siehe [unten](#trade-republic-verbinden-bank). Käufe, Verkäufe und Depotbestand gibt es dort nicht, sie kommen aus dem Export. Inoffizielle Programme geben sich als App von Trade Republic aus und brauchen Telefonnummer und PIN; das verbietet die Kundenvereinbarung, die App baut es nicht ein |
 
 - **Wann:** beim Start der App, beim Öffnen der Oberfläche bzw. bei der Rückkehr zu ihr (`POST /api/connections/refresh`) und täglich um 03:30 UTC
-  (`ExchangeRefreshService`). Automatisch wird ein Konto höchstens alle 15 Minuten abgerufen, „Jetzt abrufen“ geht immer. Alle Abrufe laufen nacheinander
+  (`ExchangeRefreshService`). Automatisch wird ein Konto höchstens alle 15 Minuten abgerufen, „Jetzt abrufen“ geht immer. Verschiedene Anbieter werden gleichzeitig abgerufen
   (`ExchangeHub`), ein Fehler betrifft nur sein Konto und steht dort im Klartext. Abschaltbar mit `Exchanges:AutoRefresh:Enabled=false`.
 - **Laufend:** Die geöffnete App prüft alle 10 Sekunden die Kontostände (`POST /api/connections/watch`, antwortet sofort), im Hintergrund prüft sie der Server alle 5 Minuten. Ändert sich
   einer, holt die App gleich die Buchungen dazu, höchstens einmal je Minute und bis zu dreimal, weil manche Börse eine Buchung etwas später nennt als den neuen Kontostand. Ein Handel, der den
@@ -211,7 +211,15 @@ Die Abhängigkeitsregeln prüft der Architekturtest: `Importers` kennt weder `In
   Gleiche Kürzel für verschiedene Coins sind möglich, deshalb „ca.“. Der offene Gewinn oder Verlust von Futures-Positionen steht bei Bitget (klassisches Konto) getrennt daneben (`GetStandingAsync`, `openResults`); bei anderen Börsen fehlt er.
 - **Bitget-Futures:** Guthaben = `accountEquity` minus `unrealizedPL`, sonst `available` + `locked` + `isolatedMargin`. `available` allein lässt die Sicherheiten einzeln besicherter Positionen aus; bis Dezember 2026 zeigte die App
   deshalb zu wenig Guthaben und meldete eine Saldo-Abweichung. Verglichen wird nur das gebuchte Guthaben, sonst löste jede Kursbewegung einen Abruf aus.
-- **Neue Börse:** `IExchangeConnector` umsetzen, in `AddExchanges` registrieren, Endpunkt für die Zugangsdaten ergänzen und im Frontend in `account-catalog.ts` das Feld `api` setzen.
+- **Gleichzeitig abrufen, nacheinander speichern:** Je Anbieter und je Konto läuft ein Abruf, verschiedene Anbieter warten nicht aufeinander. Festgeschrieben wird immer nur
+  ein Import (`ImportGate`), sonst könnte derselbe Coin doppelt entstehen. Ein Abruf läuft weiter, wenn der Nutzer die Seite schließt.
+- **Neue Börse:** ein Ordner in `Importers` und je eine Zeile in `AddExchanges` und `provider-list.ts` (`api` mit den Schritten zum Key).
+  - `KeyConnector` bringt den Ablauf mit: Key prüfen und verschlüsseln, abrufen ab einer Woche vor dem letzten Erfolg, importieren, Kontostand abgleichen. Die Börse nennt nur, wie man sie
+    fragt. Wer mehrere Teilbereiche mit eigenem Stand hat (Bitget, Bybit), setzt `IKeyConnector` selbst um.
+  - `Fields` nennt die Angaben beim Verbinden; Endpunkt (`/api/accounts/{id}/{provider}`) und Formular entstehen daraus. `Traits` sagt, ob Buchungen kommen, ob der Kontostand laufend
+    abgefragt werden darf und wie oft. Hub und Oberfläche fragen danach, nie nach dem Namen.
+  - `HttpRetry` wiederholt bei Störungen nach der Regel der Börse (`RetryRule`). Fehler sind immer `ExchangeApiException`; `KeyValues.Hide` streicht Schlüssel aus jeder Meldung.
+  - Der gemeinsame Prüfsatz `ExchangeContract` (Tests) ist Pflicht: Dubletten, abgelaufener Zugang, Teilausfall, kurze Störung, nur lesende Aufrufe, kein Geheimnis in Meldungen.
 
 ### Banken und Trade Republic verbinden (`bank`)
 

@@ -4,7 +4,7 @@ namespace KryptoSteuer.Application.Exchanges;
 
 /// <summary>
 /// Anbindung einer Börse über ihre API: Buchungen abrufen und den aktuellen Kontostand lesen. Jede angebundene Börse wird beim Start,
-/// täglich und beim Öffnen der App automatisch abgerufen. Neue Börse: diese Schnittstelle umsetzen und registrieren (docs/04-importe.md).
+/// täglich und beim Öffnen der App automatisch abgerufen. Neue Börse: diese Schnittstelle umsetzen (mit Key: <see cref="IKeyConnector"/>) und registrieren (docs/04-importe.md).
 /// </summary>
 public interface IExchangeConnector
 {
@@ -24,14 +24,23 @@ public interface IExchangeConnector
     async Task<ExchangeStanding> GetStandingAsync(Guid accountId, CancellationToken cancellationToken) =>
         new(await GetBalancesAsync(accountId, cancellationToken), new Dictionary<string, decimal>());
 
-    /// <summary>So oft darf die App von selbst abrufen; Banken erlauben nur wenige Abrufe am Tag.</summary>
-    TimeSpan RefreshEvery => TimeSpan.FromMinutes(15);
-
-    /// <summary>Der Kontostand nennt nur das Geld auf dem Verrechnungskonto, nicht Coins und Wertpapiere daneben.</summary>
-    bool OnlyCash => false;
+    /// <summary>Was dieser Anbieter liefert und wie oft er gefragt werden darf.</summary>
+    ConnectorTraits Traits => ConnectorTraits.Exchange;
 
     /// <summary>Von wann der Kontostand ist, wenn er vom letzten Abruf stammt; <c>null</c>, wenn die Börse ihn bei jeder Nachfrage frisch nennt.</summary>
     Task<DateTimeOffset?> BalancesStoredAtAsync(Guid accountId, CancellationToken cancellationToken) => Task.FromResult<DateTimeOffset?>(null);
+}
+
+/// <summary>Was ein Anbieter liefert. Hub und Oberfläche fragen danach, nie nach dem Namen des Anbieters.</summary>
+/// <param name="Bookings">Er liefert Buchungen; sonst nur einen Stand.</param>
+/// <param name="Live">Er nennt den Kontostand bei jeder Nachfrage frisch. Sonst kommt der Stand mit dem Abruf, liegt verschlüsselt beim Zugang und löst keinen weiteren Abruf aus.</param>
+/// <param name="Every">So oft darf die App von selbst abrufen; Banken erlauben nur wenige Abrufe am Tag.</param>
+/// <param name="OnlyCash">Der Stand nennt nur das Geld auf dem Verrechnungskonto, nicht Coins und Wertpapiere daneben.</param>
+public sealed record ConnectorTraits(bool Bookings, bool Live, TimeSpan Every, bool OnlyCash = false)
+{
+    public static readonly ConnectorTraits Exchange = new(Bookings: true, Live: true, TimeSpan.FromMinutes(15));
+
+    public static ConnectorTraits StandingOnly(TimeSpan every, bool onlyCash = false) => new(Bookings: false, Live: false, every, onlyCash);
 }
 
 /// <param name="Balances">Gebuchtes Guthaben je Coin, einschließlich der Sicherheiten offener Futures. Ändert sich nur mit einer Buchung.</param>

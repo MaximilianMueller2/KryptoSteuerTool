@@ -105,7 +105,7 @@ Umgesetzt als `scalable-abruf.ps1`. Die Feldnamen stehen im offenen Quelltext (`
 
 ## 5. Bessere Architektur
 
-Der modulare Monolith bleibt. Eigene Dienste, Warteschlangen oder ein zweites Datenmodell lösen hier kein Problem. Diese acht Punkte schon:
+Der modulare Monolith bleibt. Eigene Dienste, Warteschlangen oder ein zweites Datenmodell lösen hier kein Problem. Diese acht Punkte schon (alle umgesetzt; die Spalte „Heute“ beschreibt den Stand davor, Einzelheiten zu 3 bis 7 in [04](04-importe.md)):
 
 | Nr. | Heute | Künftig | Warum |
 |---|---|---|---|

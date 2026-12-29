@@ -3,6 +3,8 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using KryptoSteuer.Application.Exchanges;
+using KryptoSteuer.Importers.Common;
 
 namespace KryptoSteuer.Importers.Bybit;
 
@@ -27,7 +29,7 @@ public sealed record BybitSite(string Name, Uri BaseAddress, DateTimeOffset? Ope
 }
 
 /// <summary>Fehler der Bybit-API (HTTP-Status oder <c>retCode</c>).</summary>
-public sealed class BybitApiException(string code, string message) : Exception($"Bybit {code}: {message}")
+public sealed class BybitApiException(string code, string message) : ExchangeApiException($"Bybit {code}: {message}")
 {
     public string Code { get; } = code;
 
@@ -55,7 +57,8 @@ public sealed class BybitHttpClient(
 {
     public const string TimePath = "/v5/market/time";
     public const string Window = "10000";
-    public const int MaxAttempts = 4;
+    private const string Busy = "10006";
+    private static readonly RetryRule Retry = new(Attempts: 4);
 
     private readonly Func<TimeSpan, CancellationToken, Task> _delay = delay ?? Task.Delay;
     private long? _offsetMs;
@@ -69,9 +72,9 @@ public sealed class BybitHttpClient(
     private async Task<JsonElement> SendAsync(string path, IReadOnlyList<KeyValuePair<string, string>> query, bool signed, CancellationToken cancellationToken)
     {
         var text = string.Join("&", query.Select(kv => $"{kv.Key}={Uri.EscapeDataString(kv.Value)}"));
-        for (var attempt = 1; ; attempt++)
+        using var response = await HttpRetry.SendAsync(http, async () =>
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, text.Length == 0 ? path : $"{path}?{text}");
+            var request = new HttpRequestMessage(HttpMethod.Get, text.Length == 0 ? path : $"{path}?{text}");
             if (signed)
             {
                 var timestamp = (await ServerNowAsync(cancellationToken)).ToString(CultureInfo.InvariantCulture);
@@ -81,38 +84,30 @@ public sealed class BybitHttpClient(
                 request.Headers.TryAddWithoutValidation("X-BAPI-SIGN", Sign(credentials.Secret, timestamp, credentials.ApiKey, Window, text));
             }
 
-            using var response = await http.SendAsync(request, cancellationToken);
-            var status = (int)response.StatusCode;
-            if (status >= 500 && attempt < MaxAttempts)
-            {
-                await _delay(TimeSpan.FromSeconds(attempt), cancellationToken);
-                continue;
-            }
+            return request;
+        }, Retry, _delay, cancellationToken, body => Read(body) is { } answer && BybitJson.Text(answer, "retCode") == Busy);
 
-            // 403 heißt laut Doku: Land gesperrt oder zu viele Anfragen von dieser Adresse. Weitere Versuche würden es verschlimmern.
-            if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests)
-                throw new BybitApiException(status.ToString(CultureInfo.InvariantCulture), "Der Zugriff wurde abgelehnt (gesperrtes Land oder zu viele Anfragen). Bitte später erneut versuchen.");
+        var status = ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture);
+        // 403 heißt laut Doku: Land gesperrt oder zu viele Anfragen von dieser Adresse. Weitere Versuche würden es verschlimmern.
+        if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests)
+            throw new BybitApiException(status, "Der Zugriff wurde abgelehnt (gesperrtes Land oder zu viele Anfragen). Bitte später erneut versuchen.");
 
-            JsonElement json;
-            try
-            {
-                using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
-                json = doc.RootElement.Clone();
-            }
-            catch (JsonException)
-            {
-                throw new BybitApiException(status.ToString(CultureInfo.InvariantCulture), "Unerwartete Antwort.");
-            }
+        var json = Read(await response.Content.ReadAsStringAsync(cancellationToken)) ?? throw new BybitApiException(status, "Unerwartete Antwort.");
+        var code = BybitJson.Text(json, "retCode");
+        if (code != "0") throw new BybitApiException(code ?? status, Explain(code, BybitJson.Text(json, "retMsg")));
+        return json;
+    }
 
-            var code = BybitJson.Text(json, "retCode");
-            if (code == "10006" && attempt < MaxAttempts)
-            {
-                await _delay(TimeSpan.FromSeconds(attempt), cancellationToken);
-                continue;
-            }
-
-            if (code != "0") throw new BybitApiException(code ?? status.ToString(CultureInfo.InvariantCulture), Explain(code, BybitJson.Text(json, "retMsg")));
-            return json;
+    private static JsonElement? Read(string body)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            return doc.RootElement.Clone();
+        }
+        catch (JsonException)
+        {
+            return null;
         }
     }
 

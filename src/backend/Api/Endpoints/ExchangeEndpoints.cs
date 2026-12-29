@@ -5,19 +5,17 @@ using KryptoSteuer.Application.Accounts;
 using KryptoSteuer.Application.Banking;
 using KryptoSteuer.Application.Exchanges;
 using KryptoSteuer.Importers.Banking;
-using KryptoSteuer.Importers.Bitget;
-using KryptoSteuer.Importers.Bitvavo;
-using KryptoSteuer.Importers.Bybit;
 using KryptoSteuer.Importers.Scalable;
 using KryptoSteuer.Importers.Wallets;
 
 namespace KryptoSteuer.Api.Endpoints;
 
-public sealed record BitgetCredentialsRequest(string ApiKey, string Secret, string Passphrase);
-
-public sealed record BitvavoCredentialsRequest(string ApiKey, string Secret);
-
-public sealed record BybitCredentialsRequest(string ApiKey, string Secret);
+/// <summary>Angaben zum Key; welche davon Pflicht sind, nennt die Börse (<see cref="KeyField"/>).</summary>
+public sealed record KeyRequest(string? ApiKey, string? Secret, string? Passphrase = null)
+{
+    internal Dictionary<string, string> Values() =>
+        new() { [KeyField.ApiKeyName] = ApiKey ?? "", [KeyField.SecretName] = Secret ?? "", [KeyField.PassphraseName] = Passphrase ?? "" };
+}
 
 /// <summary>Ohne Angaben gilt der schon gespeicherte Schlüssel (Verbindung erneuern).</summary>
 public sealed record BankStartRequest(string? ApplicationId, string? PrivateKey, string? Bank = null);
@@ -32,8 +30,9 @@ public sealed record WalletRequest(IReadOnlyList<string> Addresses);
 /// <summary>Antworten von „sc“, unverändert vom Skript; bei einem Fehler nur dessen Code in <paramref name="Problem"/>.</summary>
 public sealed record ScalablePushRequest(JsonElement? Holdings, JsonElement? Cash, JsonElement? Transactions, JsonElement? Quotes, string? Problem);
 
+/// <param name="Fields">Angaben, die diese Börse beim Verbinden braucht; daraus entsteht das Formular.</param>
 public sealed record ConnectionStatusResponse(
-    bool Configured, string? AccountType, IReadOnlyList<string> Warnings, DateTimeOffset? LastSyncAtUtc, string? LastSyncSummary);
+    bool Configured, string? AccountType, IReadOnlyList<string> Warnings, DateTimeOffset? LastSyncAtUtc, string? LastSyncSummary, IReadOnlyList<KeyField> Fields);
 
 /// <param name="Problem">Grund, wenn der Abruf gescheitert ist.</param>
 public sealed record SyncRunView(DateTimeOffset StartedAtUtc, DateTimeOffset LastAtUtc, int Count, int New, int Duplicates, int Errors, string? Problem);
@@ -45,43 +44,10 @@ public static class ExchangeEndpoints
 {
     public static IEndpointRouteBuilder MapExchangeEndpoints(this IEndpointRouteBuilder app)
     {
-        // Zugangsdaten werden geprüft und nur verschlüsselt gespeichert; nie zurückgegeben.
-        MapProvider(app, BitgetSyncService.ProviderKey, "Bitget")
-            .MapPut("/", (Guid accountId, BitgetCredentialsRequest request, BitgetSyncService sync, ExchangeHub hub, CancellationToken cancellationToken) =>
-                SaveAsync(accountId, hub, async () =>
-                {
-                    var check = await sync.SaveCredentialsAsync(
-                        accountId, new BitgetCredentials(request.ApiKey, request.Secret, request.Passphrase), cancellationToken);
-                    return new ConnectionStatusResponse(true, check.AccountType, check.Warnings, null, null);
-                }))
-            .WithName("SaveBitgetCredentials")
-            .WithSummary("Bitget-API-Key hinterlegen (nur Leserechte empfohlen; Warnung bei weitergehenden Rechten)")
-            .Produces<ConnectionStatusResponse>()
-            .ProducesProblem(StatusCodes.Status400BadRequest);
-
-        MapProvider(app, BitvavoSyncService.ProviderKey, "Bitvavo")
-            .MapPut("/", (Guid accountId, BitvavoCredentialsRequest request, BitvavoSyncService sync, ExchangeHub hub, CancellationToken cancellationToken) =>
-                SaveAsync(accountId, hub, async () =>
-                {
-                    await sync.SaveCredentialsAsync(accountId, new BitvavoCredentials(request.ApiKey, request.Secret), cancellationToken);
-                    return new ConnectionStatusResponse(true, null, [], null, null);
-                }))
-            .WithName("SaveBitvavoCredentials")
-            .WithSummary("Bitvavo-API-Key hinterlegen (nur Leserechte vergeben)")
-            .Produces<ConnectionStatusResponse>()
-            .ProducesProblem(StatusCodes.Status400BadRequest);
-
-        MapProvider(app, BybitSyncService.ProviderKey, "Bybit")
-            .MapPut("/", (Guid accountId, BybitCredentialsRequest request, BybitSyncService sync, ExchangeHub hub, CancellationToken cancellationToken) =>
-                SaveAsync(accountId, hub, async () =>
-                {
-                    var check = await sync.SaveCredentialsAsync(accountId, new BybitCredentials(request.ApiKey, request.Secret), cancellationToken);
-                    return new ConnectionStatusResponse(true, check.Site, check.Warnings, null, null);
-                }))
-            .WithName("SaveBybitCredentials")
-            .WithSummary("Bybit-API-Key hinterlegen (bybit.eu oder bybit.com wird erkannt; nur Leserechte empfohlen)")
-            .Produces<ConnectionStatusResponse>()
-            .ProducesProblem(StatusCodes.Status400BadRequest);
+        // Jede Börse beschreibt sich selbst; eine neue braucht hier nichts.
+        using (var scope = app.ServiceProvider.CreateScope())
+            foreach (var connector in scope.ServiceProvider.GetServices<IExchangeConnector>().OfType<IKeyConnector>())
+                MapKey(app, connector.Provider, connector.DisplayName, connector.Fields);
 
         MapBank(app);
         MapScalable(app);
@@ -270,20 +236,44 @@ public static class ExchangeEndpoints
         MapSync(group, WalletSyncService.ProviderKey, "Wallet");
     }
 
-    /// <summary>Status, Entfernen und „Jetzt abrufen“ sind für alle Börsen gleich.</summary>
-    private static RouteGroupBuilder MapProvider(IEndpointRouteBuilder app, string provider, string name)
+    /// <summary>Börsen mit Key: verbinden, Status, entfernen und „Jetzt abrufen“ sind für alle gleich.</summary>
+    private static void MapKey(IEndpointRouteBuilder app, string provider, string name, IReadOnlyList<KeyField> fields)
     {
         var group = app.MapGroup($"/api/accounts/{{accountId:guid}}/{provider}").WithTags(name);
+
+        // Zugangsdaten werden geprüft und nur verschlüsselt gespeichert; nie zurückgegeben.
+        group.MapPut("/", async (Guid accountId, KeyRequest request, IEnumerable<IExchangeConnector> connectors, ExchangeHub hub, CancellationToken cancellationToken) =>
+            {
+                try
+                {
+                    var connector = connectors.OfType<IKeyConnector>().First(c => c.Provider == provider);
+                    var check = await connector.ConnectAsync(accountId, request.Values(), cancellationToken);
+                    await hub.ForgetAsync(accountId, CancellationToken.None);
+                    return Results.Ok(new ConnectionStatusResponse(true, check.AccountType, check.Warnings, null, null, fields));
+                }
+                catch (ExchangeSyncException ex)
+                {
+                    return Results.Problem(detail: ex.Message, statusCode: StatusCodes.Status400BadRequest);
+                }
+                catch (HttpRequestException)
+                {
+                    return Results.Problem(detail: "Die Börse ist gerade nicht erreichbar. Der Key wurde nicht gespeichert.", statusCode: StatusCodes.Status400BadRequest);
+                }
+            })
+            .WithName($"Save{name}Credentials")
+            .WithSummary($"{name}-API-Key hinterlegen (nur Leserechte empfohlen; Warnung bei weitergehenden Rechten)")
+            .Produces<ConnectionStatusResponse>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
 
         group.MapGet("/", async (Guid accountId, IExchangeSyncStore store, CancellationToken cancellationToken) =>
             {
                 var c = await store.GetCredentialAsync(accountId, provider, cancellationToken);
                 return Results.Ok(c is null
-                    ? new ConnectionStatusResponse(false, null, [], null, null)
-                    : new ConnectionStatusResponse(true, c.AccountType, c.PermissionWarnings?.Split('\n') ?? [], c.LastSyncAtUtc, c.LastSyncSummary));
+                    ? new ConnectionStatusResponse(false, null, [], null, null, fields)
+                    : new ConnectionStatusResponse(true, c.AccountType, c.PermissionWarnings?.Split('\n') ?? [], c.LastSyncAtUtc, c.LastSyncSummary, fields));
             })
             .WithName($"Get{name}Status")
-            .WithSummary($"Status der {name}-Anbindung eines Kontos")
+            .WithSummary($"Status der {name}-Anbindung eines Kontos und die Angaben, die sie braucht")
             .Produces<ConnectionStatusResponse>();
 
         group.MapDelete("/", async (Guid accountId, IExchangeSyncStore store, ExchangeHub hub, CancellationToken cancellationToken) =>
@@ -298,7 +288,6 @@ public static class ExchangeEndpoints
             .Produces(StatusCodes.Status404NotFound);
 
         MapSync(group, provider, name);
-        return group;
     }
 
     private static void MapSync(RouteGroupBuilder group, string provider, string name) =>
@@ -331,24 +320,6 @@ public static class ExchangeEndpoints
         catch (HttpRequestException)
         {
             return Results.Problem(detail: $"{service} ist gerade nicht erreichbar. Prüfe deine Internetverbindung.", statusCode: StatusCodes.Status400BadRequest);
-        }
-    }
-
-    private static async Task<IResult> SaveAsync(Guid accountId, ExchangeHub hub, Func<Task<ConnectionStatusResponse>> save)
-    {
-        try
-        {
-            var status = await save();
-            await hub.ForgetAsync(accountId, CancellationToken.None);
-            return Results.Ok(status);
-        }
-        catch (ExchangeSyncException ex)
-        {
-            return Results.Problem(detail: ex.Message, statusCode: StatusCodes.Status400BadRequest);
-        }
-        catch (HttpRequestException)
-        {
-            return Results.Problem(detail: "Die Börse ist gerade nicht erreichbar. Der Key wurde nicht gespeichert.", statusCode: StatusCodes.Status400BadRequest);
         }
     }
 }

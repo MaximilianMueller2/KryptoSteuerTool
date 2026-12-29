@@ -4,7 +4,7 @@ import { ago, staleAccounts } from './stale-accounts';
 const now = Date.parse('2026-12-28T10:00:00Z');
 const before = (days: number) => new Date(now - days * 86_400_000).toISOString();
 const status = (accountId: string, days: number, over: Partial<AccountLedgerStatus> = {}) => ({ accountId, account: accountId, platform: accountId, transactionCount: 5, lastUpdatedUtc: before(days), ...over }) as AccountLedgerStatus;
-const connection = (accountId: string, over: Partial<Connection> = {}): Connection => ({ accountId, account: accountId, provider: 'bitget', providerName: 'Bitget', running: false, lastSyncAtUtc: null, error: null, newTransactions: null, ...over });
+const connection = (accountId: string, over: Partial<Connection> = {}): Connection => ({ accountId, account: accountId, provider: 'bitget', bookings: true, live: true, providerName: 'Bitget', running: false, lastSyncAtUtc: null, error: null, newTransactions: null, ...over });
 const found = (ledger: AccountLedgerStatus[], connections: Connection[] = [], newer = {}) => staleAccounts(ledger, connections, newer, now).map((s) => [s.id, s.reason, s.text]);
 
 describe('Veraltete Konten', () => {
@@ -23,12 +23,12 @@ describe('Veraltete Konten', () => {
   });
 
   it('meldet Bewegungen, die eine Bank nach dem letzten Export sieht, sofort', () => {
-    expect(found([status('tr', 2)], [connection('tr', { provider: 'bank' })], { tr: 3 })).toEqual([['tr', 'newer', '3 Bewegungen seit dem letzten Export']]);
-    expect(found([status('tr', 40)], [connection('tr', { provider: 'bank' })])).toEqual([['tr', 'old', 'zuletzt vor 5 Wochen aktualisiert']]);
+    expect(found([status('tr', 2)], [connection('tr', { provider: 'bank', bookings: false, live: false })], { tr: 3 })).toEqual([['tr', 'newer', '3 Bewegungen seit dem letzten Export']]);
+    expect(found([status('tr', 40)], [connection('tr', { provider: 'bank', bookings: false, live: false })])).toEqual([['tr', 'old', 'zuletzt vor 5 Wochen aktualisiert']]);
   });
 
   it('mahnt bei einer Wallet nur, wenn die Blockchain etwas anderes sagt als die Buchungen', () => {
-    const wallet = [connection('w', { provider: 'wallet' })];
+    const wallet = [connection('w', { provider: 'wallet', bookings: false, live: false })];
     expect(found([status('w', 200)], wallet)).toEqual([]);
     expect(found([status('w', 200)], wallet, { w: 1 })).toEqual([['w', 'old', 'zuletzt vor 6 Monaten aktualisiert']]);
     expect(found([status('w', 3)], wallet, { w: 1 })).toEqual([]);
