@@ -6,7 +6,10 @@ li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 12px; align-it
 li + li { border-top: 1px solid var(--mat-sys-outline-variant); }
 li > a, li > button { margin: 10px 0; justify-self: end; }
 summary, .flat { display: grid; grid-template-columns: 32px minmax(0, 1.2fr) minmax(60px, 1fr) 110px 12px; gap: 14px; align-items: center; padding: 10px 6px; border-radius: 10px; }
-summary { cursor: pointer; list-style: none; }
+.more > summary { display: list-item; padding: 6px; list-style: disclosure-closed inside; }
+.more[open] > summary { list-style-type: disclosure-open; }
+.places summary { list-style: none; }
+summary { cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
 summary:hover { background: var(--mat-sys-surface-container-high); }
 .kind { width: 32px; height: 32px; font-size: 24px; line-height: 32px; text-align: center; color: var(--mat-sys-on-surface-variant); }

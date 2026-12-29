@@ -45,8 +45,8 @@ erDiagram
 | `OpeningBalanceDecision` | Angabe zum Kauf von Coins ohne Kaufbeleg je Konto, Coin und Zeitpunkt (Datum, Betrag oder keines von beiden = Kurs dieses Tags) mit Menge; `Unexplained` kennzeichnet Coins, die keine Quelle nennt |
 | `StoredFundReport` | Bestandsliste je iShares-Fonds (Firma, Branche, Land, Gewicht) mit Stichtag; nur der letzte Stand, nur Anzeige |
 | `EquityDocument` | Zwischenspeicher des Aktien-Checks (Firmenliste, Zahlen je Unternehmen, Tageskurse), siehe [24](24-aktien-check.md); nur Anzeige |
-| `MarketSeriesPoint` | Tageswert einer Marktreihe für den Bitcoin-Bereich und eigene Kurse von Wertpapieren, frühere Coin-Kurse (`eur-day:`) und eigene Einträge (`manual:`) im Cockpit; nur Anzeige |
-| `Possession` | von Hand eingetragener Besitz oder Schuld im Cockpit (Bereich, Wert, Tag); nur Anzeige |
+| `MarketSeriesPoint` | Tageswert einer Marktreihe für den Bitcoin-Bereich und eigene Kurse von Wertpapieren, frühere Coin-Kurse (`eur-day:`), Kurse von Edelmetall (`metal:`) und eigene Einträge (`manual:`) im Cockpit; nur Anzeige |
+| `Possession` | von Hand eingetragener Besitz oder Schuld im Cockpit (Bereich, Wert, Tag; bei Edelmetall Art, Gewicht, Einheit und Feingehalt, bei Krediten Zins und Rate); nur Anzeige |
 | `WealthSnapshot` | Stand je Bereich und Tag für den Verlauf im Cockpit |
 | `ServiceSecret` | Schlüssel für Claude (`anthropic`), Gemini (`gemini`) und X (`x`), nur verschlüsselt |
 | `AiAnalysis` | gespeicherte Prüfung der Prognose durch eine KI je Klasse und Wert (`Kind`, `Asset`; Einträge vor dem 28.12.2026 gelten als Bitcoin; Antwort, damalige Rechnung der App, Modell, Kurs, Kosten; `CostUsd` leer, wenn unbekannt); nur Anzeige |

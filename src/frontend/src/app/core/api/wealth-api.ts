@@ -6,6 +6,12 @@ import { AccountType } from './models';
 
 export type WealthClass = 'Crypto' | 'Securities' | 'Cash' | 'RealEstate' | 'Metals' | 'Other' | 'Debt';
 
+export type Metal = 'Gold' | 'Silver' | 'Platinum' | 'Palladium';
+/** `fineness`: Feingehalt in Tausendsteln, 999,9 bei Barren. */
+export interface MetalWeight { kind: Metal; weight: number; unit: 'Gram' | 'Ounce'; fineness: number }
+/** Kredit mit fester Monatsrate; `rate`: Sollzins in Prozent im Jahr. */
+export interface Loan { rate: number; payment: number }
+
 export interface WealthPosition {
   class: WealthClass;
   name: string;
@@ -28,6 +34,10 @@ export interface WealthPosition {
   coin: string | null;
   /** So viele Coins ist eine Einheit wert: 1 bei Coins, geschätzt bei Fonds. */
   coinPerUnit: number | null;
+  /** Edelmetall nach Gewicht: Der Wert folgt dem Kurs, `priceEur` gilt je Gramm Feinmetall. */
+  metal?: MetalWeight | null;
+  /** Kredit mit Rate: `valueEur` ist die Restschuld heute laut Tilgungsplan. */
+  loan?: (Loan & { paidOffOn: string; interestLeft: number }) | null;
 }
 
 export interface WealthGroupView { class: WealthClass; valueEur: number; positions: WealthPosition[]; withoutValue: string[] }
@@ -73,7 +83,7 @@ export interface CashFlowMonth { month: string; income: number; spending: number
 /** `bankSince`: erster bekannter Bankumsatz; `withoutValue`: Buchungen ohne Kurs, sie zählen nicht mit. */
 export interface CashFlowView { months: CashFlowMonth[]; bankSince: string | null; hasCards: boolean; withoutValue: number; refreshing?: boolean }
 
-export interface PossessionValue { name: string; class: WealthClass; valueEur: number; valuedOn: string | null; accountId: string | null }
+export interface PossessionValue { name: string; class: WealthClass; valueEur: number; valuedOn: string | null; accountId: string | null; metal?: MetalWeight; loan?: Loan }
 
 @Injectable({ providedIn: 'root' })
 export class WealthApi {

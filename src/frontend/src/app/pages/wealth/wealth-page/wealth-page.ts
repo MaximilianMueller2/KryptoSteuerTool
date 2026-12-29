@@ -22,7 +22,7 @@ import { WealthHistory } from '../wealth-history/wealth-history';
 import { WealthPlaces } from '../wealth-places/wealth-places';
 import { WealthPie } from '../wealth-pie/wealth-pie';
 import { WealthSummary } from '../wealth-summary/wealth-summary';
-import { coinsOf, dayWatch, pricesOf, withLive } from '../wealth-classes';
+import { coinsOf, dayIn, dayWatch, pricesOf, withLive } from '../wealth-classes';
 
 /** So oft lädt die geöffnete Seite von selbst nach. Neue Kontostände angebundener Börsen erscheinen sofort, die Kurse laufen dazwischen weiter. */
 const REFRESH_MS = 120_000;
@@ -65,6 +65,7 @@ export class WealthPage {
   private readonly holdingsError = signal<string | null>(null);
   protected readonly problem = computed(() => this.error() ?? this.viewError() ?? this.holdingsError());
   protected readonly editing = signal<Editing | null>(null);
+  protected readonly today = computed(() => dayIn(this.view()?.atUtc ?? Date.now()));
   protected readonly empty = computed(() => this.view()?.groups.length === 0);
 
   /** Wert der Wertpapiere laut letztem Abruf, `null` ohne; ändert er sich, rechnet der Blick durch die Fonds neu. */
@@ -162,12 +163,17 @@ export class WealthPage {
   }
 
   protected edit(p: WealthPosition): void {
-    this.editing.set({ id: p.possessionId, value: { name: p.name, class: p.class, valueEur: p.valueEur ?? undefined, accountId: p.accountId } });
+    this.editing.set({ id: p.possessionId, value: { name: p.name, class: p.class, valueEur: p.valueEur ?? undefined, accountId: p.accountId, metal: p.metal ?? undefined, loan: p.loan ?? undefined } });
     this.document.defaultView?.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   protected save(value: PossessionValue): void {
     this.run(this.api.save(value, this.editing()?.id ?? null), () => this.editing.set(null));
+  }
+
+  /** Derselbe Wert gilt ab heute. */
+  protected confirmValue(p: WealthPosition): void {
+    this.run(this.api.save({ name: p.name, class: p.class, valueEur: p.valueEur!, valuedOn: null, accountId: p.accountId }, p.possessionId));
   }
 
   protected remove(p: WealthPosition): void {

@@ -9,6 +9,7 @@ using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.Infrastructure.Persistence;
 using KryptoSteuer.TaxEngine.Time;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 using Asset = KryptoSteuer.Domain.Ledger.Asset;
@@ -151,6 +152,64 @@ public sealed class WealthEndpointTests : IAsyncLifetime
         (await client.DeleteAsync($"/api/wealth/possessions/{id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         await Wealth(client);
         (await History(client)).GetProperty("classes").EnumerateArray().Select(c => c.GetProperty("class").GetString()).Should().Equal("Crypto", "Securities", "Cash");
+    }
+
+    private sealed class Dollar : ILivePriceSource
+    {
+        public Task<LivePriceList> GetAsync(CancellationToken cancellationToken) => Task.FromResult(new LivePriceList(DateTimeOffset.UtcNow, new Dictionary<string, decimal> { ["USDT"] = 0.9m }));
+    }
+
+    /// <summary>Kursliste von OKX mit einem erfundenen Goldkurs; <see cref="Down"/> meint eine Störung.</summary>
+    private sealed class Okx : HttpMessageHandler
+    {
+        public bool Down { get; set; }
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => Down ? throw new HttpRequestException("weg") : Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent($$$"""{"data":[{"instId":"XAU-USDT-SWAP","last":"3110.34768","open24h":"3000","ts":"{{{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}}}"}]}"""),
+        });
+    }
+
+    [Fact]
+    public async Task Gold_nach_Gewicht_und_Kredit_mit_Rate_rechnen_selbst_weiter()
+    {
+        var okx = new Okx();
+        WebApplicationFactory<Program> App() => new ApiFactory(_postgres.GetConnectionString(), migrate: true).WithWebHostBuilder(b => b.ConfigureServices(s =>
+        {
+            s.AddSingleton<ILivePriceSource>(new Dollar());
+            s.AddHttpClient(KryptoSteuer.Api.Market.AssetLivePrices.ClientName).ConfigurePrimaryHttpMessageHandler(() => okx);
+        }));
+        await using (var app = App())
+        {
+            using var client = app.CreateClient();
+            object gold = new { kind = "Gold", weight = 10, unit = "Gram", fineness = 585 };
+            foreach (var bad in new object[]
+                     {
+                         new { name = "x", @class = "Cash", valueEur = 0, metal = gold }, new { name = "x", @class = "Metals", valueEur = 0, metal = new { kind = "Gold", weight = 0, unit = "Gram", fineness = 585 } },
+                         new { name = "x", @class = "Metals", valueEur = 0, metal = new { kind = "Gold", weight = 1, unit = "Gram", fineness = 1001 } },
+                         new { name = "x", @class = "Debt", valueEur = 100_000, loan = new { rate = 6, payment = 500 } }, new { name = "x", @class = "Other", valueEur = 5, loan = new { rate = 1, payment = 1 } },
+                     })
+                (await client.PostAsJsonAsync("/api/wealth/possessions", bad)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+            (await client.PostAsJsonAsync("/api/wealth/possessions", new { name = "Ring", @class = "Metals", valueEur = 0, metal = gold })).EnsureSuccessStatusCode();
+            var start = BerlinTime.DateOf(DateTimeOffset.UtcNow).AddMonths(-1).AddDays(-1);
+            (await client.PostAsJsonAsync("/api/wealth/possessions", new { name = "Auto", @class = "Debt", valueEur = 1_000, valuedOn = start.ToString("yyyy-MM-dd"), loan = new { rate = 12, payment = 500 } })).EnsureSuccessStatusCode();
+
+            var view = await Wealth(client);
+            var ring = Group(view, "Metals").GetProperty("positions")[0];
+            // 3110,34768 USDT je Unze sind 100 USDT oder 90 € je Gramm.
+            ring.GetProperty("valueEur").GetDecimal().Should().BeApproximately(5.85m * 90m, 0.001m);
+            ring.GetProperty("metal").GetProperty("unit").GetString().Should().Be("Gram");
+            Group(view, "Debt").GetProperty("valueEur").GetDecimal().Should().Be(-510m);
+            Group(view, "Debt").GetProperty("positions")[0].GetProperty("loan").GetProperty("interestLeft").GetDecimal().Should().Be(5.25m);
+        }
+
+        // Neu gestartet und OKX gestört: Der gespeicherte Kurs gilt weiter.
+        okx.Down = true;
+        await using var later = App();
+        using var again = later.CreateClient();
+        var after = await Wealth(again);
+        Group(after, "Metals").GetProperty("valueEur").GetDecimal().Should().BeApproximately(5.85m * 90m, 0.001m);
+        after.GetProperty("problems").EnumerateArray().Should().BeEmpty();
     }
 
     [Fact]

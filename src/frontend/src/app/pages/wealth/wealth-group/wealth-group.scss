@@ -21,3 +21,4 @@ a.name:hover { text-decoration-color: currentcolor; }
 .down { color: var(--ks-low); }
 .warn { color: var(--ks-warn); }
 .links { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 8px 0 0; }
+.old { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }

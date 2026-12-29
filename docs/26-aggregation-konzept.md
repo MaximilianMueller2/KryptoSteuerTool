@@ -1,6 +1,6 @@
 # 26 – Konzept: alle Konten an einem Ort, ohne ständiges Hochladen
 
-**Stand 29.12.2026. Umgesetzt: Etappen A bis D.** Das Konzept vergleicht die Vorgabe „Zentrale Finanzdaten-Aggregation“ mit dem, was die App schon kann, und legt fest, was übernommen wird, was nicht und in welcher Reihenfolge.
+**Stand 29.12.2026. Umgesetzt: Etappen A bis E.** Das Konzept vergleicht die Vorgabe „Zentrale Finanzdaten-Aggregation“ mit dem, was die App schon kann, und legt fest, was übernommen wird, was nicht und in welcher Reihenfolge.
 
 Ziel: Unter „Vermögen“ steht jederzeit, wie viel da ist und **wo** es liegt, ohne nach jedem Kauf eine Datei hochzuladen.
 
@@ -21,7 +21,7 @@ Ziel: Unter „Vermögen“ steht jederzeit, wie viel da ist und **wo** es liegt
 | Broker | **teilweise**: Trade Republic und Scalable per Datei | automatischer Bestand, aktuelle Kurse |
 | Bankkonten | **von Hand**, mit Datum | automatischer Stand, Umsätze |
 | Wallets | **von Hand** oder über zugeordnete Überweisungen | Stand direkt aus der Blockchain |
-| Immobilien, Gold, Kredite | **von Hand** als Betrag | Gold nach Gewicht, Restschuld nach Tilgungsplan |
+| Immobilien, Gold, Kredite | **von Hand**: Betrag, Gold auch nach Gewicht, Kredit mit Rate | Gold nach Gewicht, Restschuld nach Tilgungsplan |
 | Eine Schnittstelle je Anbieter | **ja**: `IExchangeConnector` für Abrufe, `IImporter` für Dateien | kennt nur Mengen je Kürzel, keine Wertpapiere (Abschnitt 5) |
 | Automatischer Abruf | **ja**: beim Start, beim Öffnen, täglich, bei geändertem Kontostand | Protokoll der Abrufe, gleiche Regeln für Wiederholungen |
 | Dubletten, Korrekturen | **ja**: externe Nummer, Inhalts-Hash, Zwillinge aus Datei und API; Rohdaten bleiben unverändert | Stornos je Anbieter prüfen |
@@ -130,7 +130,7 @@ Der modulare Monolith bleibt. Eigene Dienste, Warteschlangen oder ein zweites Da
 | **B. Scalable und Wertpapierkurse** (umgesetzt, siehe [04](04-importe.md#scalable-verbinden-scalable); Buchungen erst nach einer echten Ausgabe) | Depot und Guthaben von selbst, aktuelle Kurse für Aktien und Fonds | mittel | `sc` einrichten, einmal pro Woche anmelden, eine echte Ausgabe zum Prüfen |
 | **C. Banken und Trade Republic** (umgesetzt, siehe [04](04-importe.md#banken-und-trade-republic-verbinden-bank)) | Girokonto und weitere Konten; Lücke zwischen zwei Exporten (Punkt 8) | mittel | Zugang bei Enable Banking, Freigabe alle 90 Tage |
 | **D. Geldfluss** (umgesetzt, siehe [10](10-cockpit.md#geldfluss)) | Einnahmen, Ausgaben, Dividenden und Zinsen je Monat; eigene Überweisungen zählen nicht; Rendite in Prozent | groß | nichts |
-| **E. Sachwerte** | Gold nach Gewicht zum laufenden Kurs, Restschuld nach Tilgungsplan, Erinnerung bei alten Schätzwerten | klein | Angaben eintragen |
+| **E. Sachwerte** (umgesetzt, siehe [10](10-cockpit.md)) | Gold nach Gewicht zum laufenden Kurs, Restschuld nach Tilgungsplan, Erinnerung bei alten Schätzwerten | klein | Angaben eintragen |
 | **F. Wallets** | Stand aus der Blockchain über die öffentliche Adresse, zuerst Bitcoin, dann Ethereum und Solana | groß | Adresse eintragen |
 | **G. Weitere Börsen** | Kraken, Coinbase (Punkte 3, 5, 7 vorher) | klein je Börse | nur bei eigenem Konto |
 

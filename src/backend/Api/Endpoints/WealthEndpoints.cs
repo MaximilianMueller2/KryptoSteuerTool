@@ -7,7 +7,17 @@ using KryptoSteuer.Domain.Ledger;
 namespace KryptoSteuer.Api.Endpoints;
 
 /// <param name="ValuedOn">Tag, für den der Wert gilt; ohne Angabe heute.</param>
-public sealed record SavePossessionRequest(string? Name, WealthClass Class, decimal ValueEur, DateOnly? ValuedOn = null, Guid? AccountId = null);
+public sealed record SavePossessionRequest(string? Name, WealthClass Class, decimal ValueEur, DateOnly? ValuedOn = null, Guid? AccountId = null)
+{
+    /// <summary>Edelmetall nach Gewicht; <see cref="ValueEur"/> zählt dann nicht.</summary>
+    public MetalWeight? Metal { get; init; }
+    /// <summary>Kredit mit fester Monatsrate; <see cref="ValueEur"/> ist die Restschuld am <see cref="ValuedOn"/>.</summary>
+    public SaveLoanRequest? Loan { get; init; }
+}
+
+/// <param name="Rate">Sollzins in Prozent im Jahr.</param>
+/// <param name="Payment">Rate je Monat, Zins und Tilgung zusammen.</param>
+public sealed record SaveLoanRequest(decimal Rate, decimal Payment);
 
 public sealed record SaveQuoteRequest(decimal EurPrice);
 
@@ -78,7 +88,27 @@ public static class WealthEndpoints
         if (r.ValueEur is < 0 or > MaxValue) return Problem("Der Wert darf nicht negativ sein. Schulden trägst du als eigenen Bereich ein.");
         if (r.ValuedOn > today) return Problem("Der Tag des Werts liegt in der Zukunft.");
         if (r.AccountId is { } account && !(await accounts.ListAsync(cancellationToken)).Any(a => a.Id == account)) return Problem("Das Konto gibt es nicht.");
-        var possession = new Possession { Id = id, Name = r.Name.Trim(), Class = r.Class, ValueEur = r.ValueEur, ValuedOn = r.ValuedOn ?? today, AccountId = r.AccountId };
+        if (r.Metal is { } m)
+        {
+            if (r.Class != WealthClass.Metals) return Problem("Ein Gewicht passt nur zu Edelmetallen.");
+            if (!Enum.IsDefined(m.Kind) || !Enum.IsDefined(m.Unit)) return Problem("Unbekanntes Edelmetall oder unbekannte Einheit.");
+            if (m.Weight is <= 0 or > 1_000_000m) return Problem("Das Gewicht muss größer als 0 sein.");
+            if (m.Fineness is <= 0 or > 1000m) return Problem("Der Feingehalt liegt zwischen 1 und 1000, zum Beispiel 999,9 oder 585.");
+        }
+
+        if (r.Loan is { } l)
+        {
+            if (r.Class != WealthClass.Debt) return Problem("Eine Rate passt nur zu Schulden.");
+            if (r.ValueEur == 0) return Problem("Bitte die Restschuld angeben.");
+            if (l.Rate is < 0 or > 50m) return Problem("Der Zins liegt zwischen 0 und 50 Prozent im Jahr.");
+            if (!LoanPlan.Repays(r.ValueEur, l.Rate, l.Payment)) return Problem("Diese Rate deckt nicht einmal die Zinsen, der Kredit würde nie fertig.");
+        }
+
+        var possession = new Possession
+        {
+            Id = id, Name = r.Name.Trim(), Class = r.Class, ValueEur = r.Metal is null ? r.ValueEur : 0m, ValuedOn = r.ValuedOn ?? today, AccountId = r.AccountId,
+            Metal = r.Metal?.Kind, Weight = r.Metal?.Weight, Unit = r.Metal?.Unit, Fineness = r.Metal?.Fineness, LoanRate = r.Loan?.Rate, LoanPayment = r.Loan?.Payment,
+        };
         await store.SaveAsync(possession, cancellationToken);
         return Results.Ok(possession);
     }

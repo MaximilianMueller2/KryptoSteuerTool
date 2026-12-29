@@ -366,6 +366,12 @@ internal sealed class PossessionConfiguration : IEntityTypeConfiguration<Possess
         b.Property(x => x.Name).HasMaxLength(200).IsRequired();
         b.Property(x => x.Class).HasConversion<string>().HasMaxLength(20);
         b.Property(x => x.ValueEur).HasPrecision(28, 8);
+        b.Property(x => x.Metal).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Unit).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.Weight).HasPrecision(18, 6);
+        b.Property(x => x.Fineness).HasPrecision(6, 2);
+        b.Property(x => x.LoanRate).HasPrecision(6, 4);
+        b.Property(x => x.LoanPayment).HasPrecision(18, 2);
         // Ein gelöschtes Konto löst nur die Zuordnung; der Eintrag bleibt.
         b.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.SetNull);
     }
