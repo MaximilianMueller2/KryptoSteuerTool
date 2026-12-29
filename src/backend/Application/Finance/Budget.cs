@@ -25,12 +25,18 @@ public sealed record AccountMoney(decimal Value, decimal Cash);
 /// <param name="Cash">Alles verfügbare Geld; <c>null</c>, wenn keins bekannt ist.</param>
 public sealed record Holdings(decimal? Cash, IReadOnlyDictionary<Guid, AccountMoney> Accounts)
 {
+    /// <summary>Kredite mit bekanntem Zins.</summary>
+    public IReadOnlyList<OpenDebt> Debts { get; init; } = [];
+
     public static Holdings From(WealthView wealth)
     {
         var known = wealth.Groups.SelectMany(g => g.Positions).Where(p => p.ValueEur is not null).ToList();
         var cash = known.Where(p => p.Class == WealthClass.Cash).ToList();
         return new(cash.Count == 0 ? null : cash.Sum(p => p.ValueEur!.Value), known.Where(p => p.AccountId is not null).GroupBy(p => p.AccountId!.Value)
-            .ToDictionary(g => g.Key, g => new AccountMoney(g.Sum(p => p.ValueEur!.Value), g.Where(p => p.Class == WealthClass.Cash).Sum(p => p.ValueEur!.Value))));
+            .ToDictionary(g => g.Key, g => new AccountMoney(g.Sum(p => p.ValueEur!.Value), g.Where(p => p.Class == WealthClass.Cash).Sum(p => p.ValueEur!.Value))))
+        {
+            Debts = [.. known.Where(p => p is { Class: WealthClass.Debt, Loan: not null, ValueEur: < 0 }).Select(p => new OpenDebt(p.Name, -p.ValueEur!.Value, p.Loan!.Rate, p.Loan.Payment))],
+        };
     }
 }
 
@@ -60,6 +66,8 @@ public sealed record BudgetView(int Months, DateOnly? From, DateOnly? To, DateOn
 {
     /// <summary>Kontostände werden noch geladen; gleich noch einmal fragen.</summary>
     public bool Refreshing { get; init; }
+    /// <summary>Wohin das freie Geld der Reihe nach geht; leer, solange nichts frei ist.</summary>
+    public IReadOnlyList<MoneyStep> Steps { get; init; } = [];
     /// <summary>Guthaben der nächsten zwölf Monate; <c>null</c>, solange Einkommen, Kosten oder Guthaben fehlen.</summary>
     public LiquidityView? Outlook { get; init; }
 }
@@ -118,9 +126,12 @@ public static class Budgets
         var income = plan.Income ?? basis.Income;
         var costs = basis.Fixed + basis.Everyday + basis.Rare;
         var free = income - costs;
+        var (reserve, goals) = (ReserveOf(plan, money, costs), GoalsOf(plan.Goals, money, today));
+        IReadOnlyList<MoneyStep> steps = free is null ? [] : MoneySteps.Build(free.Value, costs!.Value, reserve, money.Debts, [.. goals.Where(g => g.Missing > 0).Select(g => (g.Overdue ? g.Goal with { By = null } : g.Goal, g.Missing!.Value))], today);
         return new(basis.Whole.Count, basis.Enough ? basis.Whole[0].Month : null, basis.Enough ? basis.Whole[^1].Month : null, basis.Enough ? null : ReadyFrom(view, basis.Whole.Count, today), income, plan.Income is not null, basis.Income,
-            basis.Fixed, basis.Everyday, basis.Rare, costs, free, -basis.Shown.Where(r => !r.Ended && r.Amount < 0 && r.Category == C.Moved).Sum(r => r.PerYear) / 12m, plan.ReserveMonths, ReserveOf(plan, money, costs), GoalsOf(plan.Goals, money, free, today))
+            basis.Fixed, basis.Everyday, basis.Rare, costs, free, -basis.Shown.Where(r => !r.Ended && r.Amount < 0 && r.Category == C.Moved).Sum(r => r.PerYear) / 12m, plan.ReserveMonths, reserve, [.. goals.Select(g => Judged(g, steps.FirstOrDefault(s => s.GoalId == g.Goal.Id), free))])
         {
+            Steps = steps,
             Outlook = Liquidity.Build(view, basis, income, plan.Income is not null, money.Cash, today),
         };
     }
@@ -142,34 +153,16 @@ public static class Budgets
         return new(cash, forGoals, available, costs > 0 ? Math.Max(0m, available) / costs : null, plan.ReserveMonths, target, target is null ? null : Math.Max(0m, target.Value - available));
     }
 
-    private static List<GoalState> GoalsOf(IReadOnlyList<SavingsGoal> goals, Holdings money, decimal? free, DateOnly today)
+    /// <summary>Stand der Ziele; Termine der Reihe nach, danach alles ohne Termin in der Reihenfolge der Eingabe.</summary>
+    private static List<GoalState> GoalsOf(IReadOnlyList<SavingsGoal> goals, Holdings money, DateOnly today) => [.. goals.OrderBy(g => g.By ?? DateOnly.MaxValue).Select(goal =>
     {
-        var result = new List<GoalState>();
-        var (needed, queued) = (0m, 0m);
-        var thisMonth = new DateOnly(today.Year, today.Month, 1);
-        // Termine der Reihe nach, danach alles ohne Termin in der Reihenfolge der Eingabe.
-        foreach (var goal in goals.OrderBy(g => g.By ?? DateOnly.MaxValue))
-        {
-            var saved = goal.AccountId is { } id ? money.Accounts.GetValueOrDefault(id)?.Value : goal.Saved;
-            decimal? missing = saved is null ? null : Math.Max(0m, goal.Target - saved.Value);
-            if (missing is not > 0) result.Add(new(goal, saved, missing, missing == 0, null, null, null, false));
-            else if (goal.By < today) result.Add(new(goal, saved, missing, false, null, null, null, true));
-            else if (goal.By is { } by)
-            {
-                var perMonth = missing.Value / Math.Max(1, (by.Year - today.Year) * 12 + by.Month - today.Month);
-                needed += perMonth;
-                result.Add(new(goal, saved, missing, false, perMonth, free is null ? null : needed <= free, null, false));
-            }
-            else
-            {
-                queued += missing.Value;
-                var left = free - needed;
-                // Über hundert Jahre im Voraus ist keine Auskunft mehr.
-                DateOnly? reached = left > 0 && queued / left <= 1200 ? thisMonth.AddMonths((int)Math.Ceiling(queued / left.Value)) : null;
-                result.Add(new(goal, saved, missing, false, null, null, reached, false));
-            }
-        }
+        var saved = goal.AccountId is { } id ? money.Accounts.GetValueOrDefault(id)?.Value : goal.Saved;
+        decimal? missing = saved is null ? null : Math.Max(0m, goal.Target - saved.Value);
+        var overdue = missing > 0 && goal.By < today;
+        return new GoalState(goal, saved, missing, missing == 0, missing > 0 && !overdue && goal.By is { } by ? missing / MoneySteps.MonthsUntil(by, today) : null, null, null, overdue);
+    })];
 
-        return result;
-    }
+    /// <param name="step">Wann das Ziel Geld bekommt; <c>null</c>, solange nichts frei ist.</param>
+    private static GoalState Judged(GoalState goal, MoneyStep? step, decimal? free) =>
+        goal.PerMonth is not null ? goal with { Fits = free is null ? null : step is { Late: false } } : goal.Overdue ? goal : goal with { Reached = step?.DoneFrom };
 }

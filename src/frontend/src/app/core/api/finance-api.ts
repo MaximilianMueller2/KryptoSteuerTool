@@ -34,11 +34,19 @@ export interface LiquidityMonth { day: string; expected: number; low: number; hi
 /** `months`: der laufende Monat und zwölf weitere; `checks`: nachgerechnete frühere Prognosen, wie viele in der Spanne lagen. */
 export interface LiquidityView { today: string; cash: number; months: LiquidityMonth[]; checks: { count: number; hits: number } | null }
 export interface ReserveState { cash: number; forGoals: number; available: number; months: number | null; targetMonths: number; target: number | null; missing: number | null }
+export type MoneyStepKind = 'Cushion' | 'Debt' | 'DatedGoal' | 'Reserve' | 'Goal' | 'Invest';
+/** Schritt, in den das freie Geld der Reihe nach geht. `missing`: 0 heißt erledigt; `perMonth` gilt im ersten Monat `from`; `from` ist `null`, wenn er erledigt ist oder nie an die Reihe kommt. */
+export interface MoneyStep { kind: MoneyStepKind; name: string | null; missing: number | null; perMonth: number; from: string | null; doneFrom: string | null; late: boolean; goalId: string | null; rate: number | null }
+/** Weltweit gestreute Aktien in Euro. `growth` und `swing` im Jahr (0,06 = 6 %); `worst`: größter Rückschlag, `back` ist `null`, solange er nicht aufgeholt ist; `inflation` in Prozent im Jahr. */
+export interface LongRun { from: string; to: string; months: number; growth: number; swing: number; worst: { peak: string; low: string; fall: number; back: string | null }; inflation: number | null }
+/** `securities`: Wertpapiere heute; `invested`: im Schnitt der letzten zwölf Monate im Monat angelegt. */
+export interface GrowthView { run: LongRun; securities: number | null; invested: number | null; refreshing: boolean }
+
 /** Euro im Monat; `null` heißt unbekannt. `months`: volle Monate, aus denen gerechnet ist; `readyFrom`: ab dann sind es voraussichtlich genug; `saving` ist in `free` enthalten. */
 export interface BudgetView {
   months: number; from: string | null; to: string | null; readyFrom: string | null; income: number | null; incomeStated: boolean; measuredIncome: number | null;
   fixed: number | null; everyday: number | null; rare: number | null; costs: number | null; free: number | null; saving: number; reserveMonths: number; reserve: ReserveState | null; goals: GoalState[]; refreshing: boolean;
-  /** `null`, solange Einkommen, Kosten oder Guthaben fehlen. */ outlook: LiquidityView | null;
+  /** `null`, solange Einkommen, Kosten oder Guthaben fehlen. */ outlook: LiquidityView | null; steps: MoneyStep[];
 }
 export type IdeaKind = 'Subscription' | 'Compare' | 'BankFees' | 'TradingFees' | 'Funding' | 'TaxAllowance' | 'LossSale' | 'FreeLimit';
 /** Vorschlag aus eigenen Zahlen. `amount`: worum es geht; `gain`: höchstens zu holen, `null`, wenn das vorab niemand wissen kann; `part`: Teil, der sich mit dem Bestand nutzen ließe; `count`: Zahl der Gebühren. */
@@ -79,6 +87,11 @@ export class FinanceApi {
 
   deleteGoal(id: string): Observable<unknown> {
     return this.http.delete(`/api/finance/goals/${id}`);
+  }
+
+  /** `null`, solange die lange Geschichte fehlt. */
+  growth(): Observable<GrowthView | null> {
+    return this.http.get<GrowthView | null>('/api/finance/growth');
   }
 
   ideas(): Observable<IdeasView> {

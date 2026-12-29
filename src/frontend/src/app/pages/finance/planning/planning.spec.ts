@@ -8,7 +8,7 @@ const DAYS = ['2026-12-31', '2027-01-31', '2027-02-28', '2027-03-31', '2027-04-3
 const months: LiquidityMonth[] = DAYS.map((day, i) => ({ day, expected: 5000 + 200 * i, low: 5000 + 100 * i, high: 5000 + 300 * i, due: i === 11 ? 1330 : 850 }));
 const view = (extra: Partial<BudgetView['outlook']> = {}): BudgetView => ({
   months: 12, from: '2025-12-01', to: '2026-11-01', readyFrom: null, income: 2600, incomeStated: false, measuredIncome: 2600, fixed: 850, everyday: 1500, rare: 50, costs: 2400, free: 200, saving: 0, reserveMonths: 1,
-  reserve: { cash: 5000, forGoals: 600, available: 4400, months: 1.8, targetMonths: 1, target: 2400, missing: 0 }, goals: [], refreshing: false, outlook: { today: '2026-12-29', cash: 5000, months, checks: { count: 8, hits: 7 }, ...extra },
+  reserve: { cash: 5000, forGoals: 600, available: 4400, months: 1.8, targetMonths: 1, target: 2400, missing: 0 }, goals: [], refreshing: false, steps: [], outlook: { today: '2026-12-29', cash: 5000, months, checks: { count: 8, hits: 7 }, ...extra },
 });
 const change = (kind: Change['kind'], amount: number, from: string, long: number | null = null): Change => ({ kind, amount, from, months: long });
 

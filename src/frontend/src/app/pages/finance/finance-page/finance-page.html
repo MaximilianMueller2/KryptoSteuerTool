@@ -21,7 +21,10 @@
           } @else if (!problem()) { <mat-progress-bar mode="indeterminate" /> }
         } @else if (p.id === 'ausgaben') { <ks-spending [view]="view()!" [busy]="busy()" (assigned)="assign($event)" /> }
         @else if (p.id === 'leisten') { <ks-planning [view]="plan()!" /> }
-        @else if (p.id === 'sparen') { <ks-ideas [view]="ideas()!" [accounts]="store.overview()?.accountStats ?? []" [busy]="busy()" (accepted)="accept($event)" (dismissed)="dismiss($event)" /> }
+        @else if (p.id === 'aufbauen') {
+          @if (plan()?.steps?.length) { <ks-money-steps [view]="plan()!" /> }
+          @if (growth(); as g) { <ks-growth [view]="g" [saving]="plan()?.saving ?? 0" /> }
+        } @else if (p.id === 'sparen') { <ks-ideas [view]="ideas()!" [accounts]="store.overview()?.accountStats ?? []" [busy]="busy()" (accepted)="accept($event)" (dismissed)="dismiss($event)" /> }
         @else { <ks-regular [view]="regular()!" [busy]="busy()" (dismissed)="dismiss($event)" /> }
       }
     </ks-view-part>
