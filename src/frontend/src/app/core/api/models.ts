@@ -389,6 +389,18 @@ export interface BankStatus {
   newestOn: string | null;
 }
 
+/** Scalable Capital: Den Stand bringt ein Skript auf dem Rechner. */
+export interface ScalableStatus {
+  configured: boolean;
+  lastSyncAtUtc: string | null;
+  /** Von wann der Stand ist, der gerade gilt; bei einer Störung älter als der letzte Abruf. */
+  standingAtUtc: string | null;
+  error: string | null;
+  /** Käufe und Verkäufe, die jünger sind als die letzte Buchung in der App. */
+  newerCount: number;
+  newestOn: string | null;
+}
+
 /** Stand einer angebundenen Börse; `error` nennt den Grund, wenn der letzte Abruf gescheitert ist. */
 export interface Connection {
   accountId: string;
@@ -428,6 +440,8 @@ export interface AccountBalance {
   withoutPrice: string[];
   /** Nur das Geld auf dem Verrechnungskonto; Coins und Wertpapiere daneben nennt die Schnittstelle nicht. */
   onlyCash?: boolean;
+  /** Wertpapiere im Depot, wenn der Anbieter sie nennt; nicht in `totalEur`. */
+  papers?: { isin: string; name: string; quantity: number }[] | null;
   /** Gewinn oder Verlust offener Futures je Coin, nicht in `totalEur`. */
   openResults?: BalanceItem[];
 }

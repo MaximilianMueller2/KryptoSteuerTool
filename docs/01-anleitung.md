@@ -120,6 +120,8 @@ Lücke nur mit einem CSV-Export, der den Zeitraum enthält. Bei Trade Republic u
 
 **Exporte von selbst einlesen:** Unter dem Upload auf „Ordner wählen“ klicken und z. B. einen OneDrive-Ordner aussuchen. Speicherst du dort vom Handy aus einen Export („Teilen“), liest ihn die offene App selbst ein. Das geht in Chrome und Edge.
 
+**Scalable verbinden:** Am Konto auf „Verbinden“ klicken und den drei Schritten folgen: das offizielle Programm von Scalable laden, das Skript der App dazulegen, einen Befehl einfügen. Danach kommen Depot, Guthaben und Kurse jede Stunde von selbst, auch die Kurse deiner Wertpapiere bei Trade Republic. Etwa einmal in der Woche meldest du dich neu an. Die App sieht dein Passwort nie, und das Skript arbeitet nur mit Schreibsperre. Für die Steuer brauchst du weiter den Export; die App sagt dir, wenn Käufe fehlen.
+
 **Trade Republic verbinden:** Am Konto auf „Verbinden“ klicken und den Schritten folgen (einmalig etwa zehn Minuten, dann alle 90 Tage kurz erneuern). Danach kommt dein Guthaben von selbst, und die App sagt dir, wenn es Bewegungen gibt, die im letzten Export noch fehlen.
 Was in deinem Depot liegt, gibt Trade Republic auf diesem Weg nicht heraus; das kommt aus dem Export.
 
@@ -228,7 +230,7 @@ Mit der Steuer hat der Bereich nichts zu tun, und er ist keine Empfehlung. Quell
 ## 10. Vermögen
 
 Die Seite zeigt dein gesamtes Vermögen. Krypto und Wertpapiere kommen aus deinen Konten. Über „Besitz eintragen“ ergänzt du den Rest, zum Beispiel Tagesgeld, Immobilie, Gold oder einen Kredit.
-Die Kurse deiner Coins laufen mit („Live“). Fonds auf einen Coin folgen geschätzt dessen Kurs. Bei anderen Wertpapieren gilt der Kurs deines letzten Kaufs oder Verkaufs; über den Stift trägst du den heutigen ein. Der Verlauf reicht bis zu deiner ersten Buchung zurück: Die Linie „Wert“ zeigt, was du hattest, „Eingezahlt“ dein eigenes Geld, dazwischen liegt der Gewinn oder Verlust. Beim ersten Mal lädt die App dafür frühere Kurse, das kann eine Minute dauern. Mit der Steuer hat das
+Die Kurse deiner Coins laufen mit („Live“). Fonds auf einen Coin folgen geschätzt dessen Kurs. Bei anderen Wertpapieren gilt der Kurs von Scalable, wenn du es verbunden hast, sonst der deines letzten Kaufs oder Verkaufs; über den Stift trägst du den heutigen ein. Der Verlauf reicht bis zu deiner ersten Buchung zurück: Die Linie „Wert“ zeigt, was du hattest, „Eingezahlt“ dein eigenes Geld, dazwischen liegt der Gewinn oder Verlust. Beim ersten Mal lädt die App dafür frühere Kurse, das kann eine Minute dauern. Mit der Steuer hat das
 Vermögen nichts zu tun. Einzelheiten: `docs/10-cockpit.md`.
 
 **Wo liegt mein Geld?** zeigt jedes Konto mit Wert, Anteil und Stand. Ein grüner Punkt heißt: Das Konto hält sich selbst aktuell. Ist eine Börse gestört, gilt ihr letzter bekannter Stand mit Uhrzeit. Kannst du etwas verbessern, steht der Knopf dafür daneben, zum Beispiel „Live verbinden“. Antippen zeigt, was dort liegt.

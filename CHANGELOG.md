@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Scalable verbinden:** Depot, Guthaben und Kurse kommen auf Wunsch jede Stunde von selbst. Ein Skript fragt dafür das offizielle Programm von Scalable auf deinem Rechner, nur lesend; dein Passwort sieht die App nie. Die Kurse gelten auch für deine Wertpapiere bei anderen Brokern. Buchungen für die Steuer kommen weiter aus dem Export, und die App sagt, wenn dort Käufe fehlen. Bisher nur mit nachgestellten Antworten geprüft.
 - **Wo liegt mein Geld?** Unter „Vermögen“ steht jetzt jedes Konto und jeder eigene Eintrag mit Wert, Anteil und Stand: live, „laut Export vor 2 Tagen“ oder „gerade nicht erreichbar, Stand heute 09:12“. Wo etwas zu tun ist, steht der passende Knopf daneben. Ein Antippen zeigt, was dort liegt.
 - **Der letzte Kontostand bleibt erhalten:** Nach einem Neustart oder bei einer Störung der Börse zählt der letzte bestätigte Stand mit seiner Uhrzeit. Bisher zeigte die App dann nur den Bestand laut Buchungen.
 - **Letzte Abrufe:** Jedes verbundene Konto hat ein Protokoll, wann abgerufen wurde und was dabei herauskam.

@@ -27,6 +27,9 @@ public sealed record AccountBalance(
     /// <summary>Gewinn oder Verlust noch offener Futures je Coin; nicht in <see cref="TotalEur"/>.</summary>
     public IReadOnlyList<BalanceItem> OpenResults { get; init; } = [];
 
+    /// <summary>Wertpapiere im Depot, wenn der Anbieter sie nennt; nicht in <see cref="TotalEur"/>.</summary>
+    public IReadOnlyList<StandingPaper>? Papers { get; init; }
+
     /// <summary>Letzter bestätigter Stand, solange der Anbieter gestört ist (<see cref="Error"/>); sonst <c>null</c>.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public StoredStanding? LastKnown { get; init; }
@@ -86,10 +89,12 @@ public sealed class ExchangeHub(
         /// <summary>Zählt beim Vergleich zweier Stände nicht mit: Es ändert sich mit jedem Kurs, ohne dass etwas gebucht wurde.</summary>
         public IReadOnlyDictionary<string, decimal> OpenResults { get; init; } = new Dictionary<string, decimal>();
 
+        public IReadOnlyList<StandingPaper>? Papers { get; init; }
+
         /// <summary>Bei einer Störung der letzte Stand, den der Anbieter noch genannt hat.</summary>
         public StoredStanding? LastKnown { get; init; }
 
-        public StoredStanding? Confirmed => Error is null ? new(AtUtc, new ExchangeStanding(Amounts, OpenResults)) : LastKnown;
+        public StoredStanding? Confirmed => Error is null ? new(AtUtc, new ExchangeStanding(Amounts, OpenResults) { Papers = Papers }) : LastKnown;
     }
 
     private readonly ConcurrentDictionary<Guid, State> _states = new();
@@ -208,7 +213,12 @@ public sealed class ExchangeHub(
     }
 
     /// <summary>Ein Konto abrufen. Wartet, falls gerade ein anderer Abruf läuft. Fehler kommen als <see cref="ExchangeSyncException"/>.</summary>
-    public async Task<ExchangeSyncResult> SyncAsync(string provider, Guid accountId, CancellationToken cancellationToken)
+    public Task<ExchangeSyncResult> SyncAsync(string provider, Guid accountId, CancellationToken cancellationToken) =>
+        RunAsync(provider, accountId, (connector, _) => connector.SyncAsync(accountId, cancellationToken), cancellationToken);
+
+    /// <summary>Wie <see cref="SyncAsync"/>, aber mit eigener Arbeit: So kommen Stände herein, die ein Skript bringt.</summary>
+    public async Task<ExchangeSyncResult> RunAsync(
+        string provider, Guid accountId, Func<IExchangeConnector, IServiceProvider, Task<ExchangeSyncResult>> work, CancellationToken cancellationToken)
     {
         var state = _states.GetOrAdd(accountId, _ => new State());
         await _gate.WaitAsync(cancellationToken);
@@ -221,7 +231,7 @@ public sealed class ExchangeHub(
             // Eigener Scope: ein Fehler (oder ein verworfener DbContext) betrifft nur dieses Konto.
             await using var scope = scopes.CreateAsyncScope();
             var connector = Connector(scope, provider);
-            var result = await FriendlyAsync(connector, () => connector.SyncAsync(accountId, cancellationToken), cancellationToken);
+            var result = await FriendlyAsync(connector, () => work(connector, scope.ServiceProvider), cancellationToken);
             done = result;
             state.Error = null;
             state.NewTransactions = result.Import.New;
@@ -273,7 +283,8 @@ public sealed class ExchangeHub(
     /// <summary>Nach dem Start gilt zuerst der gespeicherte Stand; die erste Nachfrage ersetzt ihn.</summary>
     private async Task RestoreAsync(Target target, State state)
     {
-        if (state.Restored) return;
+        // Banken und das Skript legen ihren Stand selbst ab, verschlüsselt beim Zugang.
+        if (state.Restored || IsSlow(target)) return;
         try
         {
             await using var scope = scopes.CreateAsyncScope();
@@ -291,7 +302,7 @@ public sealed class ExchangeHub(
     private async Task KeepAsync(Target target, State state, Balance? before, Balance next)
     {
         var now = clock.GetUtcNow();
-        if (next.Error is not null || (before is not null && now - state.SavedAt < SaveEvery && Same(before.Amounts, next.Amounts))) return;
+        if (IsSlow(target) || next.Error is not null || (before is not null && now - state.SavedAt < SaveEvery && Same(before.Amounts, next.Amounts))) return;
         try
         {
             await using var scope = scopes.CreateAsyncScope();
@@ -343,7 +354,7 @@ public sealed class ExchangeHub(
             .OrderByDescending(i => i.EurValue ?? -1).ThenBy(i => i.Asset, StringComparer.Ordinal).ToList();
         var valued = items.Where(i => i.EurValue is not null).ToList();
         return new AccountBalance(target.AccountId, balance.AtUtc, null, items, items.Count == 0 ? 0m : valued.Count == 0 ? null : valued.Sum(i => i.EurValue!.Value),
-            items.Where(i => i.EurValue is null).Select(i => i.Asset).ToList(), target.OnlyCash) { OpenResults = balance.OpenResults.Select(Item).ToList() };
+            items.Where(i => i.EurValue is null).Select(i => i.Asset).ToList(), target.OnlyCash) { OpenResults = balance.OpenResults.Select(Item).ToList(), Papers = balance.Papers };
     }
 
     private async Task<Balance> BalanceAsync(Target target, CancellationToken cancellationToken)
@@ -411,7 +422,7 @@ public sealed class ExchangeHub(
             var connector = Connector(scope, target.Provider);
             var standing = await FriendlyAsync(connector, () => connector.GetStandingAsync(target.AccountId, timeout.Token), CancellationToken.None);
             var storedAt = await connector.BalancesStoredAtAsync(target.AccountId, timeout.Token);
-            return new(storedAt ?? clock.GetUtcNow(), null, Coins(standing.Balances), clock.GetUtcNow()) { OpenResults = Coins(standing.OpenResults) };
+            return new(storedAt ?? clock.GetUtcNow(), null, Coins(standing.Balances), clock.GetUtcNow()) { OpenResults = Coins(standing.OpenResults), Papers = standing.Papers };
         }
         catch (ExchangeSyncException ex)
         {

@@ -5,6 +5,7 @@ using KryptoSteuer.Importers.Banking;
 using KryptoSteuer.Importers.Bitget;
 using KryptoSteuer.Importers.Bitvavo;
 using KryptoSteuer.Importers.Bybit;
+using KryptoSteuer.Importers.Scalable;
 
 namespace KryptoSteuer.Api.Exchanges;
 
@@ -44,6 +45,9 @@ public static class ExchangeServiceCollectionExtensions
         services.AddSingleton<IBankClientFactory, BankClientFactory>();
         services.AddScoped<BankSyncService>();
         services.AddScoped<IExchangeConnector>(sp => sp.GetRequiredService<BankSyncService>());
+
+        services.AddScoped<ScalableSyncService>();
+        services.AddScoped<IExchangeConnector>(sp => sp.GetRequiredService<ScalableSyncService>());
 
         services.AddLiveFeeds();
         services.AddSingleton<CoinGeckoPrices>();

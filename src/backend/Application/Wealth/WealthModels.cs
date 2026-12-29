@@ -1,9 +1,10 @@
+using KryptoSteuer.Application.Exchanges;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.TaxEngine.Model;
 
 namespace KryptoSteuer.Application.Wealth;
 
-/// <summary>Woher die Menge stammt: direkt von der Börse, aus den importierten Buchungen von Hand eingetragen oder Gewinn und Verlust offener Futures.</summary>
+/// <summary>Woher die Menge stammt: direkt von der Börse oder dem Broker, aus den importierten Buchungen von Hand eingetragen oder Gewinn und Verlust offener Futures.</summary>
 public enum WealthBasis { Exchange, Bookings, Manual, OpenFutures }
 
 /// <summary>Kurs eines Wertpapiers mit dem Tag, für den er gilt.</summary>
@@ -66,6 +67,8 @@ public sealed record WealthInput(
     public IReadOnlySet<Guid> CashOnly { get; init; } = new HashSet<Guid>();
     /// <summary>Gewinn oder Verlust offener Futures je Konto und Coin.</summary>
     public IReadOnlyDictionary<Guid, IReadOnlyDictionary<string, decimal>> OpenResults { get; init; } = new Dictionary<Guid, IReadOnlyDictionary<string, decimal>>();
+    /// <summary>Depot je Konto, wo der Broker es selbst nennt; es ersetzt die Wertpapiere laut Buchungen, auch wenn es leer ist.</summary>
+    public IReadOnlyDictionary<Guid, IReadOnlyList<StandingPaper>> Papers { get; init; } = new Dictionary<Guid, IReadOnlyList<StandingPaper>>();
     public IReadOnlyList<OpeningBalance> Openings { get; init; } = [];
     /// <summary>Abgänge, die laut Nutzer auf ein eigenes Konto gingen: Buchung und Zielkonto.</summary>
     public IReadOnlyDictionary<Guid, Guid>? OwnTransfers { get; init; }

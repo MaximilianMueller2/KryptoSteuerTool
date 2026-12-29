@@ -1,0 +1,44 @@
+@let s = status();
+@if (s && s.newerCount > 0) {
+  <div class="banner warn" data-testid="scalable-newer"><mat-icon>upload_file</mat-icon>
+    <span class="grow"><strong>{{ s.newerCount === 1 ? '1 Kauf oder Verkauf' : s.newerCount + ' Käufe oder Verkäufe' }}</strong>&ngsp;<ng-container i18n="@@scalable.newer">seit deinem letzten Export, zuletzt am</ng-container>&ngsp;{{ s.newestOn | date: 'dd.MM.yyyy' }}. <ng-container i18n="@@scalable.newerHow">Dein Depot stimmt trotzdem. Für die Steuer brauchst du einen neuen Export.</ng-container></span>
+  </div>
+}
+<details class="more" [open]="expanded()" (toggle)="opened.set($any($event.target).open)" data-testid="scalable-connection">
+  <summary>{{ connected() ? 'Verbindung zu Scalable' : 'Mit Scalable verbinden' }}</summary>
+
+  @if (s?.configured) {
+    <p data-testid="scalable-connected">
+      @if (s!.standingAtUtc) { <ng-container i18n="@@scalable.stand">Depot und Guthaben vom</ng-container>&ngsp;<strong>{{ s!.standingAtUtc | date: 'dd.MM.yyyy HH:mm' }}</strong>. }
+      <ng-container i18n="@@scalable.often">Neue Stände bringt das Skript auf deinem Rechner. Etwa einmal in der Woche verlangt Scalable eine neue Anmeldung; starte dann das Skript noch einmal.</ng-container></p>
+    <span class="copy"><code>{{ command }}</code><button matIconButton type="button" (click)="copy()" aria-label="Befehl kopieren"><mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon></button></span>
+    <div class="actions">
+      <button matButton type="button" [disabled]="busy()" (click)="remove()" data-testid="scalable-remove" i18n="@@scalable.remove">Trennen</button>
+    </div>
+    <ks-sync-runs [accountId]="account().id" />
+  } @else {
+    <p class="banner info" data-testid="scalable-safe"><mat-icon>shield</mat-icon><span class="grow" i18n="@@scalable.safe">Du meldest dich beim offiziellen Programm von Scalable an, nicht hier. Passwort und Anmeldung sieht die App nie, und abgerufen wird nur mit Schreibsperre: Handeln ist damit nicht möglich.</span></p>
+    <ol class="steps" data-testid="scalable-setup">
+      <li>
+        <ng-container i18n="@@scalable.s1">Das offizielle Programm für Windows laden (ZIP) und entpacken.</ng-container>&ngsp;
+        <a href="https://github.com/ScalableCapital/scalable-cli/releases" target="_blank" rel="noopener noreferrer"><ng-container i18n="@@scalable.s1link">Programm von Scalable öffnen</ng-container> <mat-icon class="inline">open_in_new</mat-icon></a>
+      </li>
+      <li>
+        <ng-container i18n="@@scalable.s2">Das Abruf-Skript laden und in denselben Ordner legen wie „scalable-cli.exe“.</ng-container>&ngsp;
+        <a href="scalable-abruf.ps1" download data-testid="scalable-script"><ng-container i18n="@@scalable.s2link">Skript laden</ng-container> <mat-icon class="inline">download</mat-icon></a>
+      </li>
+      <li>
+        <ng-container i18n="@@scalable.s3">In diesem Ordner mit der rechten Maustaste „In Terminal öffnen“ wählen und diesen Befehl einfügen:</ng-container>
+        <span class="copy"><code data-testid="scalable-command">{{ command }}</code><button matIconButton type="button" (click)="copy()" aria-label="Befehl kopieren" data-testid="scalable-copy"><mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon></button></span>
+        <span class="muted small" i18n="@@scalable.s3note">Beim ersten Mal öffnet sich die Anmeldung von Scalable. Danach läuft der Abruf jede Stunde, solange du an Windows angemeldet bist.</span>
+      </li>
+    </ol>
+    <p class="muted wait" role="status"><mat-icon aria-hidden="true">hourglass_empty</mat-icon><ng-container i18n="@@scalable.wait">Sobald der erste Abruf ankommt, zeigt es diese Seite von selbst.</ng-container></p>
+    <details class="more">
+      <summary i18n="@@scalable.moreHead">Was dabei passiert und wie du es wieder abschaltest</summary>
+      <p class="muted" i18n="@@scalable.more">Das Skript fragt Depot, Guthaben, Umsätze und Kurse ab und gibt sie an diese App weiter, sonst an niemanden. Kurse holt es auch für Wertpapiere, die bei einem anderen Broker liegen; dafür sieht Scalable deren Kennnummern (ISIN), aber keine Mengen. Käufe und Verkäufe zählt die App nur, um dich an einen neuen Export zu erinnern. Tagesgeld bei Scalable und ein Wertpapierkredit sind nicht dabei.</p>
+      <p class="muted"><ng-container i18n="@@scalable.once">Nur einmal abrufen, ohne stündliche Wiederholung:</ng-container>&ngsp;<code>{{ once }}</code></p>
+      <p class="muted"><ng-container i18n="@@scalable.end">Stündlichen Abruf abschalten: denselben Befehl mit</ng-container>&ngsp;<code>-Beenden</code>&ngsp;<ng-container i18n="@@scalable.end2">starten.</ng-container></p>
+    </details>
+  }
+</details>

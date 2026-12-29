@@ -36,7 +36,16 @@ public interface IExchangeConnector
 
 /// <param name="Balances">Gebuchtes Guthaben je Coin, einschließlich der Sicherheiten offener Futures. Ändert sich nur mit einer Buchung.</param>
 /// <param name="OpenResults">Gewinn oder Verlust offener Futures je Coin; ändert sich mit jedem Kurs.</param>
-public sealed record ExchangeStanding(IReadOnlyDictionary<string, decimal> Balances, IReadOnlyDictionary<string, decimal> OpenResults);
+public sealed record ExchangeStanding(IReadOnlyDictionary<string, decimal> Balances, IReadOnlyDictionary<string, decimal> OpenResults)
+{
+    /// <summary>Wertpapiere im Depot; <c>null</c>, wenn der Anbieter keine nennt. Eine leere Liste heißt: Das Depot ist leer.</summary>
+    public IReadOnlyList<StandingPaper>? Papers { get; init; }
+}
+
+/// <summary>Ein Wertpapier im Depot, wie der Anbieter es nennt.</summary>
+/// <param name="EurPrice">Kurs je Stück; <c>null</c>, wenn er fehlt oder nicht in Euro ist.</param>
+/// <param name="CostPrice">Durchschnittlicher Kaufpreis je Stück laut Anbieter, nur zur Anzeige.</param>
+public sealed record StandingPaper(string Isin, string Name, decimal Quantity, decimal? EurPrice = null, DateTimeOffset? PricedAtUtc = null, decimal? CostPrice = null, bool Bond = false);
 
 public sealed record ExchangeSyncResult(
     ImportReport Import,

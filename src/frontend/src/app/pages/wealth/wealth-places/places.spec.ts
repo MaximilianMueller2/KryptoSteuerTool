@@ -42,7 +42,8 @@ describe('Wo liegt mein Geld?', () => {
     const step = (p: Partial<WealthPlace>, stale: Parameters<typeof placesOf>[2] = [], c: Connection[] = []) => of(view([position({})], [place({ source: 'Bookings', atUtc: null, ...p })]), [], c, stale).places[0].step;
     const old = [{ id: 'a', name: 'Börse', platform: '', reason: 'old' as const, text: '' }];
     expect(step({})).toBe('connect');
-    expect(step({ platform: 'ScalableCapital', type: 'Broker' })).toBeNull();
+    expect(step({ platform: 'ScalableCapital', type: 'Broker' })).toBe('connect');
+    expect(step({ platform: 'ING', type: 'Broker' })).toBeNull();
     expect(step({ platform: 'ScalableCapital', type: 'Broker' }, old)).toBe('upload');
     expect(step({ source: 'CashLive', atUtc: NOW, platform: 'TradeRepublic', type: 'Broker' }, old, [connection({ provider: 'bank' })])).toBe('upload');
     expect(step({ lastBookingUtc: null })).toBe('start');

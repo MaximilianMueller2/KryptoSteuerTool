@@ -169,7 +169,7 @@ public sealed class WealthHistoryBuilder
             // Coins, die nur die Börse kennt, haben noch kein Asset.
             var symbol = p.Symbol ?? p.Name;
             var id = p.AssetId ?? (unknown.TryGetValue(symbol, out var u) ? u : unknown[symbol] = Guid.NewGuid());
-            _assets.TryAdd(id, new Asset { Id = id, Symbol = symbol, Class = AssetClass.Crypto });
+            _assets.TryAdd(id, new Asset { Id = id, Symbol = symbol, Class = p.Class == WealthClass.Securities ? AssetClass.Stock : AssetClass.Crypto });
             now[(account, id)] = now.GetValueOrDefault((account, id)) + quantity;
         }
 

@@ -1,3 +1,4 @@
+using KryptoSteuer.Application.Exchanges;
 using KryptoSteuer.Application.Wealth;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.TaxEngine.Model;
@@ -54,6 +55,31 @@ public class WealthBuilderTests
 
         groups.Select(g => (g.Class, g.ValueEur)).Should().Equal((WealthClass.Crypto, 25_050m), (WealthClass.Cash, 100m));
         groups[0].Positions.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Quantity = 0.501m, CostEur = 20_000m, Basis = WealthBasis.Exchange, Name = "Bitcoin" });
+    }
+
+    [Fact]
+    public void Depot_vom_Broker_ersetzt_die_Buchungen_und_behaelt_deren_Kaufpreis()
+    {
+        var day = DateOnly.FromDateTime(T0.Date);
+        var input = Input(transactions: [Trade(TransactionType.Buy, 10m, 1_000m, 0, fee: 1m)], quotes: new() { [Etf.Id] = new(105m, day.AddDays(1)) }, possessions: [new() { Name = "Alt", Class = WealthClass.Cash, ValueEur = 999m, ValuedOn = day, AccountId = _broker.Id }]) with
+        {
+            Live = new Dictionary<Guid, IReadOnlyDictionary<string, decimal>> { [_broker.Id] = new Dictionary<string, decimal> { ["EUR"] = 50m } },
+            Papers = new Dictionary<Guid, IReadOnlyList<StandingPaper>> { [_broker.Id] = [new("IE0000000001", "Anders", 10m, 110m, T0.AddDays(2), 90m), new("DE0000000002", "Neu gekauft", 2m, null, null, 7m)] },
+        };
+
+        var (groups, hints) = WealthBuilder.Build(input);
+
+        groups.Single(g => g.Class == WealthClass.Securities).Positions.Should().BeEquivalentTo(new object[]
+        {
+            new { Name = "Welt-ETF", Quantity = 10m, PriceEur = 110m, ValueEur = 1_100m, CostEur = 1_001m, ValuedOn = day.AddDays(2), Basis = WealthBasis.Exchange },
+            new { Name = "Neu gekauft", Quantity = 2m, PriceEur = (decimal?)null, ValueEur = (decimal?)null, CostEur = 14m, ValuedOn = (DateOnly?)null, Basis = WealthBasis.Exchange },
+        });
+        groups.Single(g => g.Class == WealthClass.Cash).ValueEur.Should().Be(50m, "das eingetragene Guthaben zählte sonst doppelt");
+        hints.Should().BeEmpty();
+
+        // Leer heißt verkauft, nicht unbekannt. Ein jüngerer Kurs schlägt den des Brokers.
+        WealthBuilder.Build(input with { Papers = new Dictionary<Guid, IReadOnlyList<StandingPaper>> { [_broker.Id] = [] } }).Groups.Should().NotContain(g => g.Class == WealthClass.Securities);
+        WealthBuilder.Build(input with { Quotes = new Dictionary<Guid, Quote> { [Etf.Id] = new(120m, day.AddDays(3)) } }).Groups.Single(g => g.Class == WealthClass.Securities).Positions[0].PriceEur.Should().Be(120m);
     }
 
     [Fact]

@@ -8,7 +8,7 @@ Ziel: Unter „Vermögen“ steht jederzeit, wie viel da ist und **wo** es liegt
 
 1. **Das Grundgerüst steht.** Anbindungen mit gemeinsamer Schnittstelle, automatischer Abruf, Dublettenprüfung, verschlüsselte Schlüssel, unveränderte Rohdaten und eigene Datenbank gibt es. Bitget, Bybit und Bitvavo laufen automatisch.
 2. **Die größte Lücke sind Wertpapiere:** Bestände kommen nur aus Exporten, und ihr Kurs ist der des letzten Kaufs.
-3. **Scalable Capital lässt sich schließen.** Das offizielle Programm des Brokers liefert Bestand, Guthaben, Buchungen und Kurse, einmal pro Woche ist eine Anmeldung nötig. Seine Kurse gelten für jede ISIN, also auch für Papiere bei Trade Republic.
+3. **Scalable Capital lässt sich schließen** (umgesetzt mit Etappe B). Das offizielle Programm des Brokers liefert Bestand, Guthaben, Buchungen und Kurse, einmal pro Woche ist eine Anmeldung nötig. Seine Kurse gelten für jede ISIN, also auch für Papiere bei Trade Republic.
 4. **Trade Republic lässt sich nur teilweise schließen.** Die offizielle Schnittstelle nennt Guthaben, Betrag und Tag, aber kein Depot. Mit erkannten Sparplänen und laufenden Kursen kommt die App nah heran; genau wird es erst mit dem nächsten Export.
 5. **Bankkonten sind fast geschenkt.** Der Zugang über Enable Banking ist gebaut, aber fest auf Trade Republic verdrahtet.
 6. **Kein Dienst für viele Nutzer.** Das brächte Zulassungspflichten und neue Datenlizenzen, aber keinen Nutzen für die eine Person, für die diese App da ist.
@@ -100,7 +100,7 @@ Das Programm kann auch handeln, und einen Zugang mit reinem Leserecht gibt es be
 - Die App bekommt nie eine Sitzung, nur das Ergebnis. Damit funktioniert es auch, wenn die App in Docker läuft.
 - Endet die Anmeldung nach sieben Tagen, steht das an der Zeile.
 
-Die Feldnamen stehen im offenen Quelltext (`isin`, `quantity`, `fifo_price`, `quote_mid_price`, `quote_timestamp_utc` und andere); die frühere Aussage, sie seien unbekannt, ist überholt. Vor dem Bau braucht es trotzdem eine echte Ausgabe, vor allem um zu prüfen, ob sich dieselbe Buchung in Datei und Abruf an ihrer Nummer erkennen lässt.
+Umgesetzt als `scalable-abruf.ps1`. Die Feldnamen stehen im offenen Quelltext (`isin`, `quantity`, `fifo_price`, `quote_mid_price`, `quote_timestamp_utc` und andere); die frühere Aussage, sie seien unbekannt, ist überholt. Bevor auch Buchungen übernommen werden, braucht es eine echte Ausgabe, um zu prüfen, ob sich dieselbe Buchung in Datei und Abruf an ihrer Nummer erkennen lässt.
 **Offen:** ob die Bedingungen von Scalable die Kurse auch für Papiere bei anderen Brokern zulassen. In der Doku des Programms steht dazu nichts.
 
 ## 5. Bessere Architektur
@@ -126,8 +126,8 @@ Der modulare Monolith bleibt. Eigene Dienste, Warteschlangen oder ein zweites Da
 
 | Etappe | Ergebnis | Aufwand | Vom Nutzer nötig |
 |---|---|---|---|
-| **A. Wo liegt mein Geld?** (umgesetzt; Punkt 1 kommt mit B, die Punkte 4 und das gemeinsame Wiederholen aus 6 mit G) | Ansicht nach Ort mit Anteil, Stand und nächstem Schritt; letzter Stand bleibt gespeichert; Protokoll der Abrufe (Punkte 1, 2, 4, 6) | mittel | nichts |
-| **B. Scalable und Wertpapierkurse** | Depot und Guthaben von selbst, aktuelle Kurse für Aktien und Fonds | mittel | `sc` einrichten, einmal pro Woche anmelden, eine echte Ausgabe zum Prüfen |
+| **A. Wo liegt mein Geld?** (umgesetzt; Punkt 1 kam mit B, die Punkte 4 und das gemeinsame Wiederholen aus 6 mit G) | Ansicht nach Ort mit Anteil, Stand und nächstem Schritt; letzter Stand bleibt gespeichert; Protokoll der Abrufe (Punkte 1, 2, 4, 6) | mittel | nichts |
+| **B. Scalable und Wertpapierkurse** (umgesetzt, siehe [04](04-importe.md#scalable-verbinden-scalable); Buchungen erst nach einer echten Ausgabe) | Depot und Guthaben von selbst, aktuelle Kurse für Aktien und Fonds | mittel | `sc` einrichten, einmal pro Woche anmelden, eine echte Ausgabe zum Prüfen |
 | **C. Banken und Trade Republic** | Girokonto und weitere Konten; Lücke zwischen zwei Exporten (Punkt 8) | mittel | Zugang bei Enable Banking, Freigabe alle 90 Tage |
 | **D. Geldfluss** | Einnahmen, Ausgaben, Dividenden und Zinsen je Monat; eigene Überweisungen zählen nicht; Rendite in Prozent | groß | nichts |
 | **E. Sachwerte** | Gold nach Gewicht zum laufenden Kurs, Restschuld nach Tilgungsplan, Erinnerung bei alten Schätzwerten | klein | Angaben eintragen |
