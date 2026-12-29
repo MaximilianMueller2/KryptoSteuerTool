@@ -250,6 +250,16 @@ internal sealed class BankMovementConfiguration : IEntityTypeConfiguration<BankM
     }
 }
 
+internal sealed class BankFetchConfiguration : IEntityTypeConfiguration<BankFetch>
+{
+    public void Configure(EntityTypeBuilder<BankFetch> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Key).HasMaxLength(100).IsRequired();
+        b.HasIndex(x => new { x.Key, x.AtUtc });
+    }
+}
+
 internal sealed class FinanceDocumentConfiguration : IEntityTypeConfiguration<FinanceDocument>
 {
     public void Configure(EntityTypeBuilder<FinanceDocument> b)
