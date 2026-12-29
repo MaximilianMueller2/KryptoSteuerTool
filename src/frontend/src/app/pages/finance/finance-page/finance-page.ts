@@ -2,7 +2,7 @@ import { Component, DestroyRef, computed, effect, inject, signal, untracked } fr
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Observable, Subscription } from 'rxjs';
-import { BudgetView, FinanceApi, GoalInput, GrowthView, HintsView, IdeasView, PlanSettings, SpendingView } from '../../../core/api/finance-api';
+import { BudgetView, FinanceApi, GoalInput, GrowthView, HintsView, IdeasView, PlanSettings, SavingAgreement, SpendingView } from '../../../core/api/finance-api';
 import { errorMessage } from '../../../core/api/ks-api';
 import { StaleNotice } from '../../../core/freshness/stale-notice/stale-notice';
 import { followUp } from '../../../core/live/follow-up';
@@ -20,6 +20,7 @@ import { Goals } from '../goals/goals';
 import { Growth } from '../growth/growth';
 import { Hints } from '../hints/hints';
 import { Acceptance, Ideas } from '../ideas/ideas';
+import { NewHabit } from '../levers/levers';
 import { MoneyAi } from '../money-ai/money-ai';
 import { Planning } from '../planning/planning';
 import { Dismissal, Regular } from '../regular/regular';
@@ -73,7 +74,7 @@ export class FinancePage {
       { id: 'frage', label: 'Eigene Frage an eine KI', question: 'Nur wenn du zustimmst, dass gerundete Zahlen hinausgehen' },
     ] : [], 'Wie viel ist im Monat frei?'),
     ...grouped('Ausgaben', this.view() ? [
-      { id: 'ausgaben', label: 'Wohin geht mein Geld?', question: 'Ausgaben je Monat und Kategorie' },
+      { id: 'ausgaben', label: 'Wohin geht mein Geld?', question: 'Dein Jahr, jeder Monat, deine Sparrate und was sich senken ließe' },
       ...(this.regular()?.any ? [{ id: 'regelmaessig', label: 'Was läuft regelmäßig?', question: 'Abos, Verträge und feste Kosten' }] : []),
     ] : [], 'Wohin geht mein Geld?'),
     ...grouped('Planen', [
@@ -134,6 +135,18 @@ export class FinancePage {
 
   protected savePlan(settings: PlanSettings): void {
     this.run(this.api.savePlan(settings));
+  }
+
+  protected saveRate(agreement: SavingAgreement): void {
+    this.run(this.api.saveRate(agreement));
+  }
+
+  protected addHabit(h: NewHabit): void {
+    this.run(this.api.addHabit(h.name, h.perMonth));
+  }
+
+  protected deleteHabit(id: string): void {
+    this.run(this.api.deleteHabit(id));
   }
 
   protected saveMain(accountId: string | null): void {

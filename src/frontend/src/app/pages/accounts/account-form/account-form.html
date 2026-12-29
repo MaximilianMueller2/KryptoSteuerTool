@@ -17,7 +17,7 @@
       <ks-provider-logo size="large" [name]="c.name" [logo]="c.provider?.logo" />
       <div class="grow">
         <strong>{{ c.name }}</strong>
-        @if (c.type) { <span data-testid="chosen-type">{{ summary() }}</span> <span class="muted small">{{ typeInfo().explain }}</span> }
+        @if (c.type) { <span data-testid="chosen-type">{{ summary() }}</span>&ngsp;<span class="muted small">{{ typeInfo().explain }}</span> }
       </div>
       <button matButton type="button" (click)="choice.set(null)" data-testid="change-provider" i18n="@@accountForm.change">Anderer Anbieter</button>
     </div>
@@ -27,7 +27,7 @@
         <legend i18n="@@accountForm.kind">Was ist das für ein Anbieter?</legend>
         @for (t of types; track t.value) {
           <button type="button" class="kind" [class.selected]="c.type === t.value" [attr.aria-pressed]="c.type === t.value" (click)="chooseType(t.value)" [attr.data-testid]="'kind-' + t.value">
-            <mat-icon>{{ t.icon }}</mat-icon> <strong>{{ t.label }}</strong> <span>{{ t.explain }}</span>
+            <mat-icon>{{ t.icon }}</mat-icon> <strong>{{ t.label }}</strong>&ngsp;<span>{{ t.explain }}</span>
           </button>
         }
       </fieldset>

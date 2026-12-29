@@ -1,12 +1,12 @@
 <section class="panel" data-testid="risk-checklist">
   <h2 i18n="@@risk.checklist">Was beachtet das Barometer?</h2>
   <p class="sub" i18n="@@risk.checklistAbout">Alle Punkte eines Frühwarnsystems und wie die App sie abdeckt.</p>
-  <ul class="legend">@for (s of states; track s.id) { <li><mat-icon [class]="s.id" aria-hidden="true">{{ s.icon }}</mat-icon><strong>{{ s.count }}</strong> <span>{{ s.word }}</span></li> }</ul>
+  <ul class="legend">@for (s of states; track s.id) { <li><mat-icon [class]="s.id" aria-hidden="true">{{ s.icon }}</mat-icon><strong>{{ s.count }}</strong>&ngsp;<span>{{ s.word }}</span></li> }</ul>
   <p class="muted small" i18n="@@risk.checklistAi">Die KI sieht nur nach, wenn du sie unter „Weltlage“ mit einem eigenen Schlüssel startest. Alles andere läuft von selbst.</p>
   @for (g of groups(); track g.id) {
     <details [attr.data-testid]="'check-' + g.id">
       <summary><strong>{{ g.name }}</strong><span class="muted small">{{ g.items.length }} <ng-container i18n="@@risk.points">Punkte</ng-container>@if (g.open) {, {{ g.open }} <ng-container i18n="@@risk.openPoints">offen</ng-container>}</span><mat-icon class="open-icon" aria-hidden="true">expand_more</mat-icon></summary>
-      <ul class="items">@for (i of g.items; track i.name) { <li><mat-icon [class]="i.state" aria-hidden="true">{{ i.mark.icon }}</mat-icon><span><strong>{{ i.name }}</strong> <span class="muted small">{{ i.mark.word }}</span><br>{{ i.how }}</span></li> }</ul>
+      <ul class="items">@for (i of g.items; track i.name) { <li><mat-icon [class]="i.state" aria-hidden="true">{{ i.mark.icon }}</mat-icon><span><strong>{{ i.name }}</strong>&ngsp;<span class="muted small">{{ i.mark.word }}</span><br>{{ i.how }}</span></li> }</ul>
     </details>
   }
 </section>

@@ -6,9 +6,10 @@ namespace KryptoSteuer.Application.Finance;
 
 /// <summary>
 /// <see cref="Subscription"/>: Abo, auf das man verzichten könnte. <see cref="Compare"/>: Vertrag, bei dem sich ein Vergleich lohnt. <see cref="LossSale"/>: Verluste gegen einen steuerpflichtigen Gewinn.
-/// <see cref="FreeLimit"/>: Gewinne, die noch unter die Freigrenze passen.
+/// <see cref="FreeLimit"/>: Gewinne, die noch unter die Freigrenze passen. <see cref="Habit"/>: laufende Kosten, am Laden erkannt. <see cref="OwnHabit"/>: vom Nutzer angegeben.
+/// <see cref="Rise"/>: Eine Kategorie kostet deutlich mehr als davor. <see cref="Cheaper"/>: In den eigenen günstigen Monaten ging es mit weniger.
 /// </summary>
-public enum IdeaKind { Subscription, Compare, BankFees, TradingFees, Funding, TaxAllowance, LossSale, FreeLimit }
+public enum IdeaKind { Subscription, Compare, BankFees, TradingFees, Funding, TaxAllowance, LossSale, FreeLimit, Habit, OwnHabit, Rise, Cheaper }
 
 /// <summary>Vorschlag mit gemessenen Beträgen in Euro.</summary>
 /// <param name="Amount">Worum es geht: Kosten im Jahr, einbehaltene Steuer, Gewinn oder verbleibende Freigrenze.</param>
@@ -24,6 +25,8 @@ public sealed record Idea(string Id, IdeaKind Kind, string? Name, decimal Amount
     public int? Count { get; init; }
     /// <summary>Es gibt ungeklärte Buchungen, der Betrag kann sich ändern.</summary>
     public bool Uncertain { get; init; }
+    /// <summary>Kategorie, um die es geht.</summary>
+    public C? Category { get; init; }
 }
 
 /// <summary>Vorschlag, den der Nutzer umsetzt.</summary>
@@ -34,7 +37,10 @@ public sealed record AcceptedIdea(IdeaKind Kind, string? Name, DateOnly On, deci
 public enum IdeaOutcome { Unknown, TooEarly, Unchanged, Saved, Done }
 
 /// <param name="Saved">Seitdem tatsächlich weniger bezahlt.</param>
-public sealed record AcceptedState(string Id, IdeaKind Kind, string? Name, DateOnly On, decimal PerYear, IdeaOutcome Outcome, decimal? Saved);
+public sealed record AcceptedState(string Id, IdeaKind Kind, string? Name, DateOnly On, decimal PerYear, IdeaOutcome Outcome, decimal? Saved)
+{
+    public C? Category { get; init; }
+}
 
 /// <param name="Hidden">Dauerhaft ausgeblendet, soweit es noch zutrifft.</param>
 public sealed record IdeasView(IReadOnlyList<Idea> Open, IReadOnlyList<AcceptedState> Accepted, IReadOnlyList<Idea> Hidden)
@@ -59,6 +65,7 @@ public sealed record IdeaInput(DateOnly Today)
     public decimal PrivateLimit { get; init; }
     public IReadOnlyList<OpenLot> Lots { get; init; } = [];
     public bool OpenPoints { get; init; }
+    public IReadOnlyList<OwnHabit> Habits { get; init; } = [];
     public IReadOnlyCollection<string> Dismissed { get; init; } = [];
     public IReadOnlyDictionary<string, AcceptedIdea> Accepted { get; init; } = new Dictionary<string, AcceptedIdea>();
 }
@@ -71,13 +78,18 @@ public static partial class Ideas
     private const decimal MostTaxBack = 263.75m;
     /// <summary>Vorher ist ein Vergleich von Gebühren Zufall.</summary>
     private const int LeastDays = 90;
+    /// <summary>Gewohnheiten im Jahr, Kategorien im Monat; darunter lohnt es das Nachdenken nicht.</summary>
+    private const decimal LeastHabit = 120m, LeastRise = 30m, LeastCheaper = 20m;
+    /// <summary>„Zuletzt“ sind drei Monate, verglichen wird mit mindestens sechs.</summary>
+    private const int RecentMonths = 3, LeastCompared = 6;
 
     public static IdeasView Find(IdeaInput input)
     {
-        var all = Contracts(input).Concat(BankFees(input)).Concat(AccountFees(input)).Concat(Taxes(input)).Concat(PrivateSales(input)).Where(i => !input.Accepted.ContainsKey(i.Id))
+        var steered = Steered(input);
+        var all = Contracts(input).Concat(OfHabits(input, steered)).Concat(OfCategories(input, steered)).Concat(BankFees(input)).Concat(AccountFees(input)).Concat(Taxes(input)).Concat(PrivateSales(input)).Where(i => !input.Accepted.ContainsKey(i.Id))
             // Was nur noch bis zum 31.12. geht, steht im letzten Quartal oben.
             .OrderByDescending(i => EndsSoon(i, input.Today)).ThenByDescending(i => i.Gain ?? 0m).ThenByDescending(i => i.Part ?? i.Amount).ThenBy(i => i.Id, StringComparer.Ordinal).ToList();
-        return new([.. all.Where(i => !input.Dismissed.Contains(i.Id))], [.. input.Accepted.Select(a => StateOf(input, a.Key, a.Value)).OrderByDescending(a => a.On).ThenBy(a => a.Id, StringComparer.Ordinal)], [.. all.Where(i => input.Dismissed.Contains(i.Id))]);
+        return new([.. all.Where(i => !input.Dismissed.Contains(i.Id))], [.. input.Accepted.Select(a => StateOf(input, steered, a.Key, a.Value)).OrderByDescending(a => a.On).ThenBy(a => a.Id, StringComparer.Ordinal)], [.. all.Where(i => input.Dismissed.Contains(i.Id))]);
     }
 
     /// <summary>Geht nur noch bis zum 31.12.</summary>
@@ -85,7 +97,54 @@ public static partial class Ideas
 
     public static AcceptedIdea Accept(Idea idea, DateOnly today) => new(idea.Kind, idea.Name, today, idea.Amount);
 
-    private const string ContractPrefix = "idea:contract:", BankFeesId = "idea:bank-fees", FeesPrefix = "idea:fees:", FundingPrefix = "idea:funding:";
+    private const string ContractPrefix = "idea:contract:", BankFeesId = "idea:bank-fees", FeesPrefix = "idea:fees:", FundingPrefix = "idea:funding:", HabitPrefix = "idea:habit:", OwnPrefix = "idea:own:", CategoryPrefix = "idea:category:";
+
+    /// <summary>Ausgaben ohne Verträge und Bankgebühren; jede gehört zu höchstens einer Gewohnheit, sonst zu ihrer Kategorie. So zählt kein Euro in zwei Vorschlägen.</summary>
+    private static List<(Payment Payment, C Category, HabitTopic? Habit)> Steered(IdeaInput input)
+    {
+        if (input.Spending is not { } view) return [];
+        var contracts = view.Regular.Where(r => r.Amount < 0 && !view.Dismissed.Contains($"regular:{r.Id}")).SelectMany(r => r.PaymentIds.Select(id => (Id: id, Sub: IsSubscription(r)))).DistinctBy(c => c.Id).ToDictionary(c => c.Id, c => c.Sub);
+        var fees = FeesOfBank(input).Select(p => p.Id).ToHashSet();
+        return [.. view.Known.Where(k => Categorizer.IsSpending(k.Category) && !fees.Contains(k.Payment.Id)).Select(k => (k.Payment, k.Category, Habit: Habits.Of(k.Payment)))
+            // Die wöchentliche Stange Zigaretten sieht aus wie ein Vertrag, ist aber keiner. Abos haben ihren eigenen Vorschlag.
+            .Where(k => !contracts.TryGetValue(k.Payment.Id, out var subscription) || (k.Habit is not null && !subscription))];
+    }
+
+    /// <summary>Volle Monate, höchstens zwölf; ohne Bank zählen die Monate der Karte.</summary>
+    private static List<DateOnly> MonthsOf(SpendingView view) => [.. view.Months.Skip(1).Where(m => (view.BankSince is null || MonthBasis.Counts(view, m.Month)) && m.Month.AddMonths(1).AddDays(-1) <= view.KnownUntil).Select(m => m.Month).TakeLast(12)];
+
+    private static IEnumerable<Idea> OfHabits(IdeaInput input, List<(Payment Payment, C Category, HabitTopic? Habit)> steered)
+    {
+        foreach (var own in input.Habits) yield return new($"{OwnPrefix}{own.Id:N}", IdeaKind.OwnHabit, own.Name, own.PerMonth * 12m, own.PerMonth * 12m);
+        if (input.Spending is not { } view || MonthsOf(view) is not { Count: >= Budgets.LeastMonths } months) yield break;
+        var (from, to) = (months[0], months[^1].AddMonths(1));
+        foreach (var topic in steered.Where(s => s.Habit is not null && s.Payment.Day >= from && s.Payment.Day < to).GroupBy(s => s.Habit!))
+        {
+            var (year, count) = (-topic.Sum(t => t.Payment.Amount) * 12m / months.Count, topic.Count(t => t.Payment.Amount < 0));
+            // Ein einzelner Besuch ist keine Gewohnheit.
+            if (year >= LeastHabit && topic.Where(t => t.Payment.Amount < 0).Select(t => (t.Payment.Day.Year, t.Payment.Day.Month)).Distinct().Count() * 2 >= months.Count)
+                yield return new(HabitPrefix + topic.Key.Key, IdeaKind.Habit, topic.Key.Name, year, year) { Count = (int)Math.Round(count / (decimal)months.Count, MidpointRounding.AwayFromZero) };
+        }
+    }
+
+    private static IEnumerable<Idea> OfCategories(IdeaInput input, List<(Payment Payment, C Category, HabitTopic? Habit)> steered)
+    {
+        if (input.Spending is not { } view || MonthsOf(view) is not { Count: >= LeastCompared } months) yield break;
+        var spent = steered.Where(s => s.Habit is null).ToLookup(s => (s.Category, new DateOnly(s.Payment.Day.Year, s.Payment.Day.Month, 1)), s => -s.Payment.Amount);
+        foreach (var category in Habits.Steerable)
+        {
+            var values = months.Select(m => spent[(category, m)].Sum()).ToList();
+            var (before, recent) = (MonthBasis.Median(values.SkipLast(RecentMonths)), MonthBasis.Median(values.TakeLast(RecentMonths)));
+            if (values.Count >= LeastCompared + RecentMonths && recent - before >= LeastRise && recent >= before * 1.2m)
+            {
+                yield return new(CategoryPrefix + category, IdeaKind.Rise, null, recent * 12m, (recent - before) * 12m) { Category = category };
+                continue;
+            }
+
+            var (usual, cheap) = (MonthBasis.Median(values), values.Order().ElementAt(values.Count / 4));
+            if (cheap > 0 && usual - cheap >= LeastCheaper && usual >= cheap * 1.15m) yield return new(CategoryPrefix + category, IdeaKind.Cheaper, null, usual * 12m, (usual - cheap) * 12m) { Category = category };
+        }
+    }
 
     private static IEnumerable<Idea> Contracts(IdeaInput input)
     {
@@ -98,9 +157,11 @@ public static partial class Ideas
             {
                 if (cost >= LeastCompare && r.First <= input.Today.AddYears(-1)) yield return new(ContractPrefix + r.Id, IdeaKind.Compare, r.Merchant, cost, null);
             }
-            else if (r.Fixed && r.Category is C.Digital or C.Leisure or C.Shopping && cost >= LeastSubscription) yield return new(ContractPrefix + r.Id, IdeaKind.Subscription, r.Merchant, cost, cost);
+            else if (IsSubscription(r) && cost >= LeastSubscription) yield return new(ContractPrefix + r.Id, IdeaKind.Subscription, r.Merchant, cost, cost);
         }
     }
+
+    private static bool IsSubscription(RegularPayment r) => r.Fixed && r.Category is C.Digital or C.Leisure or C.Shopping;
 
     private static IEnumerable<Payment> FeesOfBank(IdeaInput input) => (input.Spending?.Known ?? []).Select(k => k.Payment).Where(p => p is { Amount: < 0, Own: false, Card: false } && Fee().IsMatch(Merchants.Plain($"{p.Merchant} {p.Purpose}")));
 
@@ -164,17 +225,22 @@ public static partial class Ideas
         return best;
     }
 
-    private static AcceptedState StateOf(IdeaInput input, string id, AcceptedIdea idea)
+    private static AcceptedState StateOf(IdeaInput input, List<(Payment Payment, C Category, HabitTopic? Habit)> steered, string id, AcceptedIdea idea)
     {
+        C? category = id.StartsWith(CategoryPrefix, StringComparison.Ordinal) && Enum.TryParse<C>(id[CategoryPrefix.Length..], out var of) ? of : null;
+        (IdeaOutcome, decimal?) OfSteered(Func<(Payment Payment, C Category, HabitTopic? Habit), bool> which) => input.Spending is { } view
+            ? OfRate(idea, view.KnownUntil, -steered.Where(s => s.Payment.Day > idea.On && s.Payment.Day <= view.KnownUntil && which(s)).Sum(s => s.Payment.Amount)) : (IdeaOutcome.Unknown, null);
         var (outcome, saved) = idea.Kind switch
         {
             IdeaKind.Subscription or IdeaKind.Compare => OfContract(input, id[ContractPrefix.Length..], idea),
             IdeaKind.BankFees => input.Spending is { } view ? OfRate(idea, view.KnownUntil, -FeesOfBank(input).Where(p => p.Day > idea.On).Sum(p => p.Amount)) : (IdeaOutcome.Unknown, null),
             IdeaKind.TradingFees => OfAccount(input, id[FeesPrefix.Length..], CostKind.Fee, idea),
             IdeaKind.Funding => OfAccount(input, id[FundingPrefix.Length..], CostKind.Funding, idea),
+            IdeaKind.Habit => OfSteered(s => s.Habit?.Key == id[HabitPrefix.Length..]),
+            IdeaKind.Rise or IdeaKind.Cheaper => OfSteered(s => s.Habit is null && s.Category == category),
             _ => (IdeaOutcome.Done, (decimal?)null),
         };
-        return new(id, idea.Kind, idea.Name, idea.On, idea.PerYear, outcome, saved);
+        return new(id, idea.Kind, idea.Name, idea.On, idea.PerYear, outcome, saved) { Category = category };
     }
 
     private static (IdeaOutcome, decimal?) OfContract(IdeaInput input, string id, AcceptedIdea idea)

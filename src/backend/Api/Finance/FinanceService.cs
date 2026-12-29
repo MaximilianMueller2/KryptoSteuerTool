@@ -51,9 +51,11 @@ public sealed class FinanceService(PaymentSource source, IFinanceStore store, IE
         var rules = await store.ReadAsync<CategoryRules>(FinanceDocuments.CategoryRules, cancellationToken) ?? CategoryRules.Empty;
         var bank = input.Moves.Where(m => input.Banks.Contains(m.Move.AccountId)).ToList();
         var dismissed = (await store.ReadAsync<FinanceDecisions>(FinanceDocuments.Decisions, cancellationToken))?.Dismissed.Keys;
-        var main = (await store.ReadAsync<FinancePlan>(FinanceDocuments.Plan, cancellationToken))?.MainAccountId;
-        var view = Spending.Build(payments, rules, await KnownUntilAsync(input, payments, cancellationToken), bank.Count > 0 ? bank.Min(m => m.Move.Day) : null, bank.Count(m => m.Move.Currency != "EUR"), input.Today, main);
-        return dismissed is null || view is null ? view : view with { Dismissed = [.. dismissed] };
+        var plan = await store.ReadAsync<FinancePlan>(FinanceDocuments.Plan, cancellationToken) ?? FinancePlan.Empty;
+        var view = Spending.Build(payments, rules, await KnownUntilAsync(input, payments, cancellationToken), bank.Count > 0 ? bank.Min(m => m.Move.Day) : null, bank.Count(m => m.Move.Currency != "EUR"), input.Today, plan.MainAccountId);
+        if (view is null) return null;
+        view = view with { Dismissed = [.. dismissed ?? []] };
+        return view with { Saving = SavingRate.Of(view, plan, input.Today) };
     }
 
     /// <summary>Die Quelle, die am weitesten zurückliegt, bestimmt, bis wann nichts fehlt. Eine Bank ist bis zum Tag vor dem letzten Abruf vollständig, auch ohne neue Umsätze; der Tag selbst läuft noch.</summary>
@@ -107,7 +109,7 @@ public sealed class FinanceService(PaymentSource source, IFinanceStore store, IE
 /// <summary>Freies Geld, Reserve und Ziele aus Bankumsätzen, Vermögen und wenigen eigenen Angaben.</summary>
 public sealed class PlanService(FinanceService finance, WealthService wealth, IFinanceStore store, IAccountRepository accounts, TimeProvider clock)
 {
-    private const int MostGoals = 20;
+    private const int MostGoals = 20, MostHabits = 10;
 
     public async Task<BudgetView?> GetAsync(CancellationToken cancellationToken) =>
         await finance.SpendingAsync(cancellationToken) is { BankSince: not null } spending ? await GetAsync(spending, await wealth.GetAsync(cancellationToken), cancellationToken) : null;
@@ -121,6 +123,24 @@ public sealed class PlanService(FinanceService finance, WealthService wealth, IF
     }
 
     public Task SaveAsync(decimal? income, int reserveMonths, CancellationToken cancellationToken) => ChangeAsync(p => p with { Income = income, ReserveMonths = reserveMonths }, cancellationToken);
+
+    /// <summary>Vereinbart die Sparrate als Prozentsatz oder Betrag; ohne beides gilt keine.</summary>
+    public Task SaveRateAsync(decimal? percent, decimal? eur, CancellationToken cancellationToken) => ChangeAsync(p => p with { SavingPercent = percent, SavingEur = percent is null ? eur : null }, cancellationToken);
+
+    /// <returns>Was dagegen spricht, sonst <c>null</c>.</returns>
+    public async Task<string?> SaveHabitAsync(string name, decimal perMonth, CancellationToken cancellationToken)
+    {
+        string? problem = null;
+        await ChangeAsync(p =>
+        {
+            var habits = p.Habits ?? [];
+            problem = habits.Count >= MostHabits ? $"Mehr als {MostHabits} eigene Angaben sind nicht möglich." : null;
+            return problem is null ? p with { Habits = [.. habits, new(Guid.NewGuid(), name, perMonth)] } : p;
+        }, cancellationToken);
+        return problem;
+    }
+
+    public Task DeleteHabitAsync(Guid id, CancellationToken cancellationToken) => ChangeAsync(p => p with { Habits = [.. (p.Habits ?? []).Where(h => h.Id != id)] }, cancellationToken);
 
     /// <summary>Legt das Hauptkonto fest; ohne Konto erkennt die App es wieder selbst.</summary>
     /// <returns>Was dagegen spricht, sonst <c>null</c>.</returns>

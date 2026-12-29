@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using KryptoSteuer.Application.Banking;
 using C = KryptoSteuer.Application.Finance.PaymentCategory;
 
@@ -15,7 +16,7 @@ public sealed record CategoryRules(IReadOnlyDictionary<string, C> Merchants, IRe
 /// Ordnet Zahlungen zu, in dieser Reihenfolge: eigene Angabe zur Zahlung, eigene Regel zum Händler, eigene Überweisung, Branchencode, bekannter Name, sonst „nicht zugeordnet“.
 /// Nur feste Regeln, damit sich jede Zuordnung erklären lässt.
 /// </summary>
-public static class Categorizer
+public static partial class Categorizer
 {
     public static (C Category, CategoryBasis Basis) Of(Payment p, CategoryRules rules)
     {
@@ -84,14 +85,14 @@ public static class Categorizer
     private static readonly NameTable Names = new(
     [
         (C.Groceries, ["REWE", "EDEKA", "LIDL", "ALDI", "KAUFLAND", "PENNY", "NETTO", "NORMA", "TEGUT", "GLOBUS", "HIT MARKT", "DENNS", "ALNATURA", "BIO COMPANY", "FLINK", "PICNIC", "GORILLAS", "METRO"]),
-        (C.EatingOut, ["MCDONALDS", "MC DONALDS", "BURGER KING", "SUBWAY", "STARBUCKS", "LIEFERANDO", "WOLT", "UBER EATS", "VAPIANO", "KFC", "DOMINOS", "LOSTERIA", "NORDSEE"]),
-        (C.Transport, ["DB VERTRIEB", "DEUTSCHE BAHN", "ARAL", "SHELL", "ESSO", "JET TANKSTELLE", "TOTALENERGIES", "TOTAL ENERGIES", "AGIP", "ENBW MOBILITY", "ADAC", "FREE NOW", "UBER", "BOLT", "TIER", "LIME", "FLIXBUS", "FLIXTRAIN", "BVG", "MVG", "HVV", "KVB", "RMV", "VRR", "VVS", "MILES", "SHARE NOW", "SIXT"]),
+        (C.EatingOut, ["MCDONALDS", "MC DONALDS", "BURGER KING", "SUBWAY", "STARBUCKS", "LIEFERANDO", "WOLT", "UBER EATS", "VAPIANO", "KFC", "DOMINOS", "LOSTERIA", "NORDSEE", "RESTAURANT", "RISTORANTE", "PIZZERIA", "GASTHOF", "GASTHAUS", "BRAUHAUS", "BIERGARTEN", "GASTRO", "IMBISS", "KANTINE", "CAFE", "EISCAFE", "DOENER", "KEBAP", "KEBAB", "SUSHI", "BAECKEREI"]),
+        (C.Transport, ["DB VERTRIEB", "DEUTSCHE BAHN", "ARAL", "SHELL", "ESSO", "JET TANKSTELLE", "TOTALENERGIES", "TOTAL ENERGIES", "AGIP", "ENBW MOBILITY", "ADAC", "FREE NOW", "UBER", "BOLT", "TIER", "LIME", "FLIXBUS", "FLIXTRAIN", "BVG", "MVG", "HVV", "KVB", "RMV", "VRR", "VVS", "MILES", "SHARE NOW", "SIXT", "OMV", "TANKSTELLE", "PARKEN", "PARKHAUS", "TIEFGARAGE", "EASYPARK", "VERKEHRSGESELLSCHAFT", "VERKEHRSBETRIEBE", "VERKEHRSVERBUND"]),
         (C.Travel, ["BOOKING COM", "AIRBNB", "LUFTHANSA", "EUROWINGS", "RYANAIR", "EASYJET", "CONDOR", "EXPEDIA", "TUI", "HOTEL", "HOSTEL"]),
         (C.Digital, ["NETFLIX", "SPOTIFY", "DISNEY", "DAZN", "SKY DEUTSCHLAND", "WOW TV", "AMAZON PRIME", "AUDIBLE", "YOUTUBE", "GOOGLE", "APPLE COM", "ITUNES", "MICROSOFT", "ADOBE", "OPENAI", "ANTHROPIC", "TELEKOM", "VODAFONE", "O2", "TELEFONICA", "1 1", "1UND1", "CONGSTAR", "FREENET", "DRILLISCH", "WINSIM", "ALDI TALK", "PLAYSTATION", "STEAM", "NINTENDO", "DROPBOX", "GITHUB"]),
-        (C.Shopping, ["AMAZON", "AMZN", "ZALANDO", "EBAY", "OTTO", "H M", "ABOUT YOU", "MEDIAMARKT", "MEDIA MARKT", "SATURN", "DECATHLON", "PRIMARK", "C A", "TK MAXX", "SHEIN", "TEMU", "KLEINANZEIGEN", "ACTION", "TEDI"]),
+        (C.Shopping, ["AMAZON", "AMZN", "ZALANDO", "EBAY", "OTTO", "H M", "ABOUT YOU", "MEDIAMARKT", "MEDIA MARKT", "SATURN", "DECATHLON", "PRIMARK", "C A", "TK MAXX", "SHEIN", "TEMU", "KLEINANZEIGEN", "ACTION", "TEDI", "BREUNINGER", "SEPHORA", "FLACONI", "PARFUEMERIE", "BLUMEN"]),
         (C.Housing, ["IKEA", "OBI", "BAUHAUS", "HORNBACH", "TOOM", "HAGEBAU", "VONOVIA", "DEUTSCHE WOHNEN", "HAUSVERWALTUNG", "WOHNUNGSBAU", "STADTWERKE", "VATTENFALL", "EON", "E ON", "ENBW", "LICHTBLICK", "OCTOPUS ENERGY", "RUNDFUNK ARD ZDF", "BEITRAGSSERVICE", "GEZ"]),
-        (C.Health, ["APOTHEKE", "DM DROGERIE", "DM DROGERIEMARKT", "ROSSMANN", "MUELLER DROGERIE", "ZAHNARZT", "PRAXIS", "OPTIK", "FIELMANN", "APOLLO OPTIK", "FRISEUR"]),
-        (C.Leisure, ["EVENTIM", "TICKETMASTER", "KINO", "CINEMAXX", "CINESTAR", "UCI KINOWELT", "MCFIT", "FITX", "FITNESS", "URBAN SPORTS", "WELLPASS", "JOHN REED", "THALIA"]),
+        (C.Health, ["APOTHEKE", "DM DROGERIE", "DM DROGERIEMARKT", "ROSSMANN", "MUELLER DROGERIE", "MUELLER SAGT DANKE", "ZAHNARZT", "PRAXIS", "OPTIK", "FIELMANN", "APOLLO OPTIK", "FRISEUR"]),
+        (C.Leisure, ["EVENTIM", "TICKETMASTER", "KINO", "CINEMAXX", "CINESTAR", "UCI KINOWELT", "CINEPLEX", "KINOPOLIS", "THERME", "FREIZEITPARK", "EUROPA PARK", "PHANTASIALAND", "LEGOLAND", "SPIELBANK", "SCHWIMMBAD", "MUSEUM", "THEATER", "MCFIT", "FITX", "FITNESS", "URBAN SPORTS", "WELLPASS", "JOHN REED", "THALIA"]),
         (C.Insurance, ["ALLIANZ", "HUK COBURG", "HUK24", "ERGO", "AXA", "GENERALI", "COSMOSDIREKT", "DEVK", "LVM", "GOTHAER", "SIGNAL IDUNA", "DEBEKA", "VERSICHERUNG", "VERSICHERUNGEN", "ARAG", "HANSEMERKUR", "HANNOVERSCHE", "TECHNIKER KRANKENKASSE", "AOK", "BARMER", "DAK"]),
         (C.Government, ["FINANZAMT", "BUNDESKASSE", "LANDESKASSE", "STADTKASSE", "HAUPTZOLLAMT", "KRAFTFAHRT BUNDESAMT"]),
         (C.Saving, ["TRADE REPUBLIC", "SCALABLE", "COINBASE", "BITPANDA", "BITVAVO", "BITGET", "BYBIT", "KRAKEN", "BINANCE", "FLATEX", "COMDIRECT DEPOT"]),
@@ -104,11 +105,16 @@ public static class Categorizer
         (C.Insurance, ["VERSICHERUNG", "VERSICHERUNGSBEITRAG"]),
         (C.Cash, ["BARGELDAUSZAHLUNG", "GELDAUTOMAT", "GA NR", "BARGELD"]),
         (C.Education, ["KITA", "SCHULGELD", "SEMESTERBEITRAG", "STUDIENBEITRAG"]),
+        (C.Leisure, ["FITNESS", "FITNESSSTUDIO"]),
         (C.Digital, ["MOBILFUNK", "INTERNET", "FESTNETZ"]),
         (C.Saving, ["SPAREN", "SPARPLAN", "SPARRATE", "SPARBUCH", "SPARKONTO", "SPARZIEL", "TAGESGELD", "TAGESGELDKONTO", "FESTGELD", "RUECKLAGE", "RUECKLAGEN", "NOTGROSCHEN", "BAUSPAREN", "BAUSPARVERTRAG", "BAUSPARKASSE", "WERTPAPIERSPARPLAN", "ETF SPARPLAN", "DEPOT", "GELDANLAGE"]),
     ]);
 
-    private static C? OfName(Payment p) => Names.Find(Merchants.NameOf(p)) ?? Purposes.Find(p.Purpose) ?? Purposes.Find(p.Merchant);
+    private static C? OfName(Payment p) => Names.Find(Merchants.NameOf(p)) ?? (p.Merchant is { } name && CashMachine().IsMatch(name) ? C.Cash : (C?)null) ?? Purposes.Find(p.Purpose) ?? Purposes.Find(p.Merchant);
+
+    /// <summary>So nennen Sparkassen und Volksbanken den Geldautomaten: „GA NR00001234 BLZ…“.</summary>
+    [GeneratedRegex(@"^GA\s*NR\s*\d", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex CashMachine();
 
     /// <summary>Bekannte Namen, nach dem ersten Wort abgelegt: So wird je Wort des Textes nur verglichen, was dort beginnen kann.</summary>
     private sealed class NameTable
@@ -123,14 +129,16 @@ public static class Categorizer
         public C? Find(string? text)
         {
             if (string.IsNullOrWhiteSpace(text)) return null;
-            ReadOnlySpan<char> rest = Merchants.Plain(text);
+            var plain = Merchants.Plain(text);
+            ReadOnlySpan<char> rest = plain;
             (string Name, C Category, int Rank)? best = null;
             while (rest.Length > 0)
             {
                 var end = rest.IndexOf(' ');
                 if (byFirst.TryGetValue(end < 0 ? rest : rest[..end], out var known))
                     foreach (var n in known)
-                        if (rest.StartsWith(n.Name, StringComparison.Ordinal) && (rest.Length == n.Name.Length || rest[n.Name.Length] == ' ')
+                        // Einzelne Buchstaben zählen nur am Anfang: Die Rechtsform „S.C.A.“ ist nicht C&A, die Hausnummer „1 1“ nicht 1&1.
+                        if ((rest.Length == plain.Length || n.Name[1] != ' ') && rest.StartsWith(n.Name, StringComparison.Ordinal) && (rest.Length == n.Name.Length || rest[n.Name.Length] == ' ')
                             && (best is not { } b || n.Name.Length > b.Name.Length || (n.Name.Length == b.Name.Length && n.Rank < b.Rank))) best = n;
                 if (end < 0) break;
                 rest = rest[(end + 1)..];

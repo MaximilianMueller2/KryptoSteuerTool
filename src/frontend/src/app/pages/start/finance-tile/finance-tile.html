@@ -7,6 +7,9 @@
   } @else if (!v.bank) {
     <p class="muted" i18n="@@financeTile.none">Verbinde dein Bankkonto, dann siehst du hier, was dir im Monat bleibt.</p>
   }
+  @if (saving(); as s) {
+    <a class="row" routerLink="/finanzplan" [queryParams]="{ ansicht: 'ausgaben' }" data-testid="finance-saving"><mat-icon aria-hidden="true">speed</mat-icon><span><b>Sparrate {{ s.word }}</b><span class="muted small">{{ s.text }}</span></span></a>
+  }
   @if (v.last; as l) {
     <a class="row" routerLink="/finanzplan" [queryParams]="{ ansicht: 'monat' }" data-testid="finance-last"><mat-icon aria-hidden="true">calendar_month</mat-icon><span>{{ monthOf(l.month) }}: {{ l.left < 0 ? euros(-l.left) + ' mehr ausgegeben als eingenommen' : euros(l.left) + ' übrig' }}</span></a>
   }
