@@ -8,6 +8,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ### Neu
 
 - **Dein Fahrplan:** Der Finanzplan geht jetzt vor wie ein guter Berater. Sieben Fragen, von „Wie viel bleibt übrig?“ bis „Arbeitet mein Geld gut verteilt?“, jede mit ihrem Stand, und vorn immer der eine Schritt, der am meisten bringt.
+- **Was bringt dich am schnellsten weiter?** Vergleiche, was weniger Ausgaben, mehr Gehalt oder eine andere Anlage über 5 bis 30 Jahre ausmachen. Ein Satz sagt dir, was am meisten bringt.
+- **Ausgaben auf lange Sicht:** Du siehst, was eine Gewohnheit oder eine Anschaffung über Jahre kostet und was daraus angelegt geworden wäre.
 - **Bleibe ich dran?** Der Finanzplan sagt, was sich jeden Monat, jedes Vierteljahr und jedes Jahr anzusehen lohnt, und hat das meiste davon schon nachgesehen. Du siehst auch, wie sich dein Vermögen seit drei Monaten und seit einem Jahr verändert hat und wie viel davon du selbst gespart hast.
 - **Neue Hinweise:** wenn in einem Monat deutlich weniger hereinkam als sonst oder deine Sparrate zweimal hintereinander klar verfehlt wurde.
 - **Wie lege ich an?** Fünf kurze Fragen zeigen, wie viel Schwankung zu dir passt. Daraus entsteht eine Aufteilung in Tagesgeld, Anleihen, Aktien und Gold mit Beträgen im Monat, samt dem, was sie früher brachte und wie tief sie fiel. Du kannst die Stufe jederzeit selbst wählen. Krypto schlägt die App nie von selbst vor.

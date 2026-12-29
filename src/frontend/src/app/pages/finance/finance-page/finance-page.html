@@ -31,10 +31,11 @@
           <ks-investing [view]="advice()!.investing" [busy]="busy()" (cryptoChosen)="saveCrypto($event)" />
         }
         @else if (p.id === 'monat') { <ks-review [view]="view()!" /> }
-        @else if (p.id === 'ausgaben') { <ks-spending [view]="view()!" [ideas]="ideas()" [busy]="busy()" (assigned)="assign($event)" (agreed)="saveRate($event)" (habitAdded)="addHabit($event)" (habitRemoved)="deleteHabit($event)" /> }
-        @else if (p.id === 'leisten') { <ks-planning [view]="plan()!" /> }
+        @else if (p.id === 'ausgaben') { <ks-spending [view]="view()!" [ideas]="ideas()" [busy]="busy()" (assigned)="assign($event)" (agreed)="saveRate($event)" (habitAdded)="addHabit($event)" [mixes]="advice()?.investing?.mixes ?? null" [level]="advice()?.investing?.profile?.level ?? null" (habitRemoved)="deleteHabit($event)" /> }
+        @else if (p.id === 'leisten') { <ks-planning [view]="plan()!" [mixes]="advice()?.investing?.mixes ?? null" [level]="advice()?.investing?.profile?.level ?? null" /> }
         @else if (p.id === 'aufbauen') {
           @if (plan()?.steps?.length) { <ks-money-steps [view]="plan()!" /> }
+          @if (pathInput(); as x) { <ks-paths [mixes]="x.mixes" [level]="x.level" [start]="x.start" [monthly]="x.monthly" [possible]="x.possible" [inflation]="growth()?.run?.inflation ?? null" /> }
           @if (growth(); as g) { <ks-growth [view]="g" [saving]="plan()?.saving ?? 0" /> }
         } @else if (p.id === 'sparen') { <ks-ideas [view]="ideas()!" [accounts]="store.overview()?.accountStats ?? []" [busy]="busy()" (accepted)="accept($event)" (dismissed)="dismiss($event)" /> }
         @else { <ks-regular [view]="regular()!" [busy]="busy()" (dismissed)="dismiss($event)" /> }

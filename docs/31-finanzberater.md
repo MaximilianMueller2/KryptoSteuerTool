@@ -62,6 +62,18 @@ Die Vermögensbilanz (`Balance`) stellt Besitz und Schulden im selben Maßstab g
 
 **Neue Hinweise** (`Hints`). `IncomeLow`: Im letzten vollen Monat kam weniger als 70 % des Üblichen herein (mindestens drei Monate davor). `Slipping`: zwei Monate hintereinander „verfehlt“ oder „deutlich darunter“. `ReviewDue`: der eigene Termin steht an. Sie rechnen mit Daten, die ohnehin geladen sind.
 
+## 6. Was bringt mich am schnellsten weiter?
+
+**Wege im Vergleich** (`pages/finance/paths`, unter „Wie baue ich Vermögen auf?“). Fünf Wege mit demselben Anfang: wie bisher, weniger ausgeben, mehr verdienen, anders anlegen, alles zusammen, über 5 bis 30 Jahre. Oben steht in einem Satz, was am meisten bringt.
+
+- Anfang sind Geld und Angelegtes heute samt Reserve, im Monat kommt das freie Geld dazu. Beides wächst wie die eigene Stufe seit 2000; ohne Stufe rechnet die Seite mit „Vorsichtig“ und sagt es.
+- „Weniger ausgeben“ ist mit dem vorbelegt, was „Da geht noch was“ gefunden hat. Vom höheren Einkommen zählt die Hälfte (gesetzt).
+- Spannen und Rundung wie bei „Was kann daraus werden?“ (`growth-view.ts`). Der Preisanstieg steht sichtbar darunter, Steuern sind nicht abgezogen.
+
+**Ausgaben auf lange Sicht** (`costOver`). „Da geht noch was“ nennt die Summe über 10, 20 oder 30 Jahre und was sie in der eigenen Stufe üblicherweise geworden wäre. „Kann ich mir das leisten?“ zeigt denselben Vergleich ab 500 € einmalig oder 10 € dauerhaft im Monat. Ohne eigene Stufe entfällt er. Beides urteilt nicht.
+
+Alles rechnet der Browser aus Zahlen, die schon da sind: kein weiterer Abruf, nichts wird gespeichert.
+
 ## 10. Speicherung und Schnittstelle
 
 - Dokument `advice` in `FinanceDocuments`, verschlüsselt: Lebenslage, Angaben zu Versicherungen, Antworten zum Risiko, eigene Stufe, eigener Anteil an Krypto, Tage der letzten Prüfung.
