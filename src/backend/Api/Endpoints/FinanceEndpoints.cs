@@ -11,6 +11,13 @@ public sealed record AssignCategoryRequest(string? PaymentId, PaymentCategory? C
 /// <param name="Id">Art und Kennung, zum Beispiel <c>regular:NETFLIX</c>.</param>
 public sealed record DismissRequest(string? Id, bool Dismissed);
 
+/// <param name="Income">Netto im Monat; ohne Angabe gelten die gemessenen Einnahmen.</param>
+public sealed record SavePlanRequest(decimal? Income, int ReserveMonths);
+
+/// <param name="Id">Ohne Angabe entsteht ein neues Ziel.</param>
+/// <param name="AccountId">Konto, das nur für dieses Ziel da ist; dann zählt sein Stand statt <paramref name="Saved"/>.</param>
+public sealed record SaveGoalRequest(Guid? Id, string? Name, decimal Target, DateOnly? By, decimal Saved, Guid? AccountId);
+
 public static class FinanceEndpoints
 {
     public static IEndpointRouteBuilder MapFinanceEndpoints(this IEndpointRouteBuilder app)
@@ -51,7 +58,41 @@ public static class FinanceEndpoints
             })
             .WithName("DismissHint").WithSummary("Einen Hinweis des Finanzplans dauerhaft ausblenden oder wieder zeigen").Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapGet("/plan", async (PlanService plan, CancellationToken cancellationToken) => await plan.GetAsync(cancellationToken) is { } view ? Results.Ok(view) : Results.NoContent())
+            .WithName("FinancePlan").WithSummary("Freies Geld im Monat, Reserve und Ziele; 204, solange keine Bankumsätze da sind").Produces<BudgetView>().Produces(StatusCodes.Status204NoContent);
+
+        group.MapPut("/plan", (SavePlanRequest request, PlanService plan, CancellationToken cancellationToken) => SaveAsync(
+                request.Income is <= 0 or > Largest ? "Bitte ein Einkommen über 0 € angeben." : request.ReserveMonths is < 0 or > 24 ? "Die Reserve kann 0 bis 24 Monate umfassen." : null,
+                async () => { await plan.SaveAsync(request.Income, request.ReserveMonths, cancellationToken); return null; }))
+            .WithName("SaveFinancePlan").WithSummary("Eigenes Einkommen und gewünschte Reserve festlegen").Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPut("/goals", (SaveGoalRequest request, PlanService plan, CancellationToken cancellationToken) => SaveAsync(
+                request.Name?.Trim() is not { Length: > 0 and <= 80 } ? "Bitte einen Namen mit höchstens 80 Zeichen angeben." : request.Target is <= 0 or > Largest ? "Bitte einen Betrag über 0 € angeben."
+                    : request.Saved is < 0 or > Largest ? "Bitte angeben, wie viel schon da ist, mindestens 0 €." : request.By is { Year: < 2000 or > 2200 } ? "Bitte einen gültigen Termin angeben." : null,
+                () => plan.SaveGoalAsync(request.Id, request.Name!.Trim(), request.Target, request.By, request.Saved, request.AccountId, cancellationToken)))
+            .WithName("SaveGoal").WithSummary("Sparziel anlegen oder ändern").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapDelete("/goals/{id:guid}", async (Guid id, PlanService plan, CancellationToken cancellationToken) => await SaveAsync(null, async () => { await plan.DeleteGoalAsync(id, cancellationToken); return null; }))
+            .WithName("DeleteGoal").WithSummary("Sparziel löschen").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status409Conflict);
         return app;
+    }
+
+    private const decimal Largest = 1_000_000_000m;
+
+    /// <param name="problem">Was an der Eingabe nicht stimmt.</param>
+    /// <param name="save">Speichert oder nennt, was dagegen spricht.</param>
+    private static async Task<IResult> SaveAsync(string? problem, Func<Task<string?>> save)
+    {
+        try
+        {
+            return (problem ?? await save()) is { } text ? Problem(text) : Results.NoContent();
+        }
+        catch (TaxReturnException e)
+        {
+            return Results.Problem(e.Message, statusCode: StatusCodes.Status409Conflict);
+        }
     }
 
     private static readonly string[] Kinds = ["regular:", "raised:", "double:"];

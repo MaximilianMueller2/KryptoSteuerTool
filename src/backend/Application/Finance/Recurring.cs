@@ -16,6 +16,10 @@ public sealed record PriceStep(decimal From, decimal To, DateOnly Since);
 public sealed record RegularPayment(string Id, string Merchant, C Category, Rhythm Rhythm, decimal Amount, bool Fixed, int Count, DateOnly First, DateOnly Last, DateOnly Next, bool Ended, PriceStep? Step)
 {
     public decimal PerYear => Amount * Recurring.TimesPerYear(Rhythm);
+
+    /// <summary>Die Zahlungen selbst, damit sie an anderer Stelle nicht doppelt zählen.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<string> PaymentIds { get; init; } = [];
 }
 
 /// <summary>Zwei gleiche Zahlungen kurz nacheinander.</summary>
@@ -94,7 +98,7 @@ public static class Recurring
         if (beat.Rhythm == Rhythm.Yearly && list.Count < 3 && !IsSame(amounts[0], amounts[^1])) return null;
         var (first, last) = (list[0].Payment, list[^1].Payment);
         var next = Following(last.Day, beat.Rhythm);
-        return new(id, Merchants.NameOf(last)!, list[^1].Category, beat.Rhythm, Math.Sign(last.Amount) * typical, isFixed, list.Count, first.Day, last.Day, next, next.AddDays(2 * beat.Slack) < knownUntil, step);
+        return new(id, Merchants.NameOf(last)!, list[^1].Category, beat.Rhythm, Math.Sign(last.Amount) * typical, isFixed, list.Count, first.Day, last.Day, next, next.AddDays(2 * beat.Slack) < knownUntil, step) { PaymentIds = [.. list.Select(p => p.Payment.Id)] };
     }
 
     /// <summary>Fest ist ein Betrag, der nur selten und dann dauerhaft springt.</summary>

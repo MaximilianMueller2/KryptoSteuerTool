@@ -1,0 +1,159 @@
+using KryptoSteuer.Application.Wealth;
+using KryptoSteuer.Domain.Ledger;
+using C = KryptoSteuer.Application.Finance.PaymentCategory;
+
+namespace KryptoSteuer.Application.Finance;
+
+/// <summary>Wofür gespart wird.</summary>
+/// <param name="By">Bis wann; <c>null</c> ohne Termin.</param>
+/// <param name="Saved">Eigene Angabe, was schon da ist; ohne Bedeutung, wenn ein Konto dafür da ist.</param>
+/// <param name="AccountId">Konto, das nur für dieses Ziel da ist; dann zählt sein Stand.</param>
+public sealed record SavingsGoal(Guid Id, string Name, decimal Target, DateOnly? By, decimal Saved, DateOnly SavedOn, Guid? AccountId);
+
+/// <summary>Eigene Angaben zum Finanzplan.</summary>
+/// <param name="Income">Netto im Monat; <c>null</c>, solange die gemessenen Einnahmen gelten.</param>
+/// <param name="ReserveMonths">So viele Monate soll die Reserve reichen.</param>
+public sealed record FinancePlan(decimal? Income, int ReserveMonths, IReadOnlyList<SavingsGoal> Goals)
+{
+    public static readonly FinancePlan Empty = new(null, 3, []);
+}
+
+/// <param name="Value">Alles auf dem Konto.</param>
+/// <param name="Cash">Davon Geld.</param>
+public sealed record AccountMoney(decimal Value, decimal Cash);
+
+/// <param name="Cash">Alles verfügbare Geld; <c>null</c>, wenn keins bekannt ist.</param>
+public sealed record Holdings(decimal? Cash, IReadOnlyDictionary<Guid, AccountMoney> Accounts)
+{
+    public static Holdings From(WealthView wealth)
+    {
+        var known = wealth.Groups.SelectMany(g => g.Positions).Where(p => p.ValueEur is not null).ToList();
+        var cash = known.Where(p => p.Class == WealthClass.Cash).ToList();
+        return new(cash.Count == 0 ? null : cash.Sum(p => p.ValueEur!.Value), known.Where(p => p.AccountId is not null).GroupBy(p => p.AccountId!.Value)
+            .ToDictionary(g => g.Key, g => new AccountMoney(g.Sum(p => p.ValueEur!.Value), g.Where(p => p.Class == WealthClass.Cash).Sum(p => p.ValueEur!.Value))));
+    }
+}
+
+/// <param name="Cash">Alles verfügbare Geld.</param>
+/// <param name="ForGoals">Davon schon für Ziele gedacht.</param>
+/// <param name="Months">So lange reicht der Rest; <c>null</c>, solange die Kosten nicht bekannt sind.</param>
+/// <param name="Missing">Fehlt bis zur gewünschten Reserve.</param>
+public sealed record ReserveState(decimal Cash, decimal ForGoals, decimal Available, decimal? Months, int TargetMonths, decimal? Target, decimal? Missing);
+
+/// <param name="Saved"><c>null</c>, wenn der Stand des Kontos nicht bekannt ist.</param>
+/// <param name="PerMonth">So viel braucht es je Monat bis zum Termin.</param>
+/// <param name="Fits">Ob das freie Geld dafür reicht, nachdem frühere Termine bedient sind.</param>
+/// <param name="Reached">Ohne Termin: ab diesem Monat reicht es, wenn das übrige freie Geld der Reihe nach in die Ziele geht.</param>
+/// <param name="Overdue">Der Termin ist vorbei, der Betrag nicht erreicht.</param>
+public sealed record GoalState(SavingsGoal Goal, decimal? Saved, decimal? Missing, bool Done, decimal? PerMonth, bool? Fits, DateOnly? Reached, bool Overdue);
+
+/// <summary>Was im Monat bleibt. Alle Beträge in Euro je Monat; <c>null</c> heißt unbekannt, nie 0.</summary>
+/// <param name="Months">Volle Monate, aus denen gerechnet ist, höchstens zwölf.</param>
+/// <param name="ReadyFrom">Ab dann reichen die Monate voraussichtlich; <c>null</c>, wenn es schon genug sind.</param>
+/// <param name="IncomeStated">Einkommen vom Nutzer angegeben, sonst gemessen.</param>
+/// <param name="Fixed">Verträge und feste Kosten, Jährliches auf den Monat verteilt.</param>
+/// <param name="Everyday">Übliche übrige Ausgaben (Mitte der Monate).</param>
+/// <param name="Rare">Zuschlag für Seltenes und Großes: Abstand vom Schnitt zur Mitte.</param>
+/// <param name="Saving">Davon regelmäßig angelegt oder umgebucht; in <paramref name="Free"/> enthalten.</param>
+public sealed record BudgetView(int Months, DateOnly? From, DateOnly? To, DateOnly? ReadyFrom, decimal? Income, bool IncomeStated, decimal? MeasuredIncome, decimal? Fixed, decimal? Everyday, decimal? Rare, decimal? Costs, decimal? Free,
+    decimal Saving, int ReserveMonths, ReserveState? Reserve, IReadOnlyList<GoalState> Goals)
+{
+    /// <summary>Kontostände werden noch geladen; gleich noch einmal fragen.</summary>
+    public bool Refreshing { get; init; }
+}
+
+/// <summary>Freies Geld, Reserve und Ziele. Reine Funktion, nur Anzeige: geht nie in Steuer, Report oder KI ein.</summary>
+public static class Budgets
+{
+    public const int LeastMonths = 3;
+    private const int CostMonths = 12;
+    /// <summary>Kürzer als bei den Kosten, damit ein neues Gehalt bald zählt.</summary>
+    private const int IncomeMonths = 6;
+    /// <summary>Beginnen die Umsätze der Bank bis zum fünften, gilt der Monat als bekannt; dieselbe Grenze wie im Geldfluss.</summary>
+    private const int BankSlack = 4;
+
+    /// <returns><c>null</c> ohne Umsätze einer Bank: Dann fehlen Gehalt und Miete, und jede Zahl wäre falsch.</returns>
+    public static BudgetView? Build(SpendingView view, FinancePlan plan, Holdings money, DateOnly today)
+    {
+        if (view.BankSince is not { } since) return null;
+        bool Counts(DateOnly month) => month != view.Months[0].Month && month.AddDays(BankSlack) >= since;
+        var whole = view.Months.Where(m => Counts(m.Month) && m.Month.AddMonths(1).AddDays(-1) <= view.KnownUntil).TakeLast(CostMonths).ToList();
+        var enough = whole.Count >= LeastMonths;
+
+        decimal? measured = enough && Median(whole.TakeLast(IncomeMonths).Select(m => m.Income)) is > 0 and var middle ? middle : null;
+        var income = plan.Income ?? measured;
+
+        var shown = view.Regular.Where(r => !view.Dismissed.Contains($"regular:{r.Id}")).ToList();
+        var contracts = shown.Where(r => r.Amount < 0 && r.Category != C.Moved).ToList();
+        decimal? fixedCosts = null, everyday = null, rare = null;
+        if (enough)
+        {
+            // Verträge zählen über ihren Jahresbetrag, auch beendete stehen sonst weiter im Alltag.
+            var ids = contracts.SelectMany(r => r.PaymentIds).ToHashSet();
+            var byMonth = view.Payments.Where(p => ids.Contains(p.Id)).GroupBy(p => new DateOnly(p.Day.Year, p.Day.Month, 1)).ToDictionary(g => g.Key, g => -g.Sum(p => p.Amount));
+            var rest = whole.Select(m => m.Spent.Values.Sum() - byMonth.GetValueOrDefault(m.Month)).ToList();
+            fixedCosts = -contracts.Where(r => !r.Ended).Sum(r => r.PerYear) / 12m;
+            everyday = Math.Max(0m, Median(rest));
+            rare = Math.Max(0m, rest.Average() - everyday.Value);
+        }
+
+        var costs = fixedCosts + everyday + rare;
+        var free = income - costs;
+        return new(whole.Count, enough ? whole[0].Month : null, enough ? whole[^1].Month : null, enough ? null : ReadyFrom(view, Counts, whole.Count, today), income, plan.Income is not null, measured, fixedCosts, everyday, rare, costs, free,
+            -shown.Where(r => !r.Ended && r.Amount < 0 && r.Category == C.Moved).Sum(r => r.PerYear) / 12m, plan.ReserveMonths, ReserveOf(plan, money, costs), GoalsOf(plan.Goals, money, free, today));
+    }
+
+    /// <summary>Der laufende Monat zählt mit, sobald er vorbei ist; Monate, die nur auf neue Daten warten, zählen ebenso.</summary>
+    private static DateOnly ReadyFrom(SpendingView view, Func<DateOnly, bool> counts, int whole, DateOnly today)
+    {
+        var next = view.Months.Where(m => counts(m.Month) && m.Month.AddMonths(1).AddDays(-1) > view.KnownUntil).Select(m => m.Month).ToList();
+        var missing = LeastMonths - whole;
+        return (next.Count >= missing ? next[missing - 1] : new DateOnly(today.Year, today.Month, 1).AddMonths(missing - next.Count)).AddMonths(1);
+    }
+
+    private static ReserveState? ReserveOf(FinancePlan plan, Holdings money, decimal? costs)
+    {
+        if (money.Cash is not { } cash) return null;
+        var forGoals = Math.Clamp(plan.Goals.Sum(g => g.AccountId is { } id ? money.Accounts.GetValueOrDefault(id)?.Cash ?? 0m : g.Saved), 0m, Math.Max(0m, cash));
+        var available = cash - forGoals;
+        var target = costs * plan.ReserveMonths;
+        return new(cash, forGoals, available, costs > 0 ? Math.Max(0m, available) / costs : null, plan.ReserveMonths, target, target is null ? null : Math.Max(0m, target.Value - available));
+    }
+
+    private static List<GoalState> GoalsOf(IReadOnlyList<SavingsGoal> goals, Holdings money, decimal? free, DateOnly today)
+    {
+        var result = new List<GoalState>();
+        var (needed, queued) = (0m, 0m);
+        var thisMonth = new DateOnly(today.Year, today.Month, 1);
+        // Termine der Reihe nach, danach alles ohne Termin in der Reihenfolge der Eingabe.
+        foreach (var goal in goals.OrderBy(g => g.By ?? DateOnly.MaxValue))
+        {
+            var saved = goal.AccountId is { } id ? money.Accounts.GetValueOrDefault(id)?.Value : goal.Saved;
+            decimal? missing = saved is null ? null : Math.Max(0m, goal.Target - saved.Value);
+            if (missing is not > 0) result.Add(new(goal, saved, missing, missing == 0, null, null, null, false));
+            else if (goal.By < today) result.Add(new(goal, saved, missing, false, null, null, null, true));
+            else if (goal.By is { } by)
+            {
+                var perMonth = missing.Value / Math.Max(1, (by.Year - today.Year) * 12 + by.Month - today.Month);
+                needed += perMonth;
+                result.Add(new(goal, saved, missing, false, perMonth, free is null ? null : needed <= free, null, false));
+            }
+            else
+            {
+                queued += missing.Value;
+                var left = free - needed;
+                // Über hundert Jahre im Voraus ist keine Auskunft mehr.
+                DateOnly? reached = left > 0 && queued / left <= 1200 ? thisMonth.AddMonths((int)Math.Ceiling(queued / left.Value)) : null;
+                result.Add(new(goal, saved, missing, false, null, null, reached, false));
+            }
+        }
+
+        return result;
+    }
+
+    private static decimal Median(IEnumerable<decimal> values)
+    {
+        var sorted = values.Order().ToList();
+        return sorted.Count == 0 ? 0m : sorted.Count % 2 == 1 ? sorted[sorted.Count / 2] : (sorted[sorted.Count / 2 - 1] + sorted[sorted.Count / 2]) / 2;
+    }
+}

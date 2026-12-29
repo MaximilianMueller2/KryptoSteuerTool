@@ -82,6 +82,7 @@ public static class ExchangeServiceCollectionExtensions
         services.AddScoped<Wealth.MetalPrices>();
         services.AddScoped<Finance.PaymentSource>();
         services.AddScoped<Finance.FinanceService>();
+        services.AddScoped<Finance.PlanService>();
         services.AddScoped<Wealth.WealthService>();
 
         // EZB-Referenzkurse für die Umrechnung von USD-Stablecoins

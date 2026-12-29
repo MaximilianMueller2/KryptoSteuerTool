@@ -25,6 +25,19 @@ export interface RegularPayment {
 }
 export interface DoublePayment { id: string; merchant: string; amount: number; first: string; second: string }
 
+/** Sparziel. `by`: Termin; mit `accountId` zählt der Stand des Kontos statt `saved`. */
+export interface GoalInput { id: string | null; name: string; target: number; by: string | null; saved: number; accountId: string | null }
+/** `missing` und `saved` sind `null`, wenn der Stand des Kontos nicht bekannt ist; `perMonth`: nötig bis zum Termin; `fits`: ob das freie Geld reicht; `reached`: ohne Termin voraussichtlich ab diesem Monat. */
+export interface GoalState { goal: GoalInput & { id: string; savedOn: string }; saved: number | null; missing: number | null; done: boolean; perMonth: number | null; fits: boolean | null; reached: string | null; overdue: boolean }
+export interface ReserveState { cash: number; forGoals: number; available: number; months: number | null; targetMonths: number; target: number | null; missing: number | null }
+/** Euro im Monat; `null` heißt unbekannt. `months`: volle Monate, aus denen gerechnet ist; `readyFrom`: ab dann sind es voraussichtlich genug; `saving` ist in `free` enthalten. */
+export interface BudgetView {
+  months: number; from: string | null; to: string | null; readyFrom: string | null; income: number | null; incomeStated: boolean; measuredIncome: number | null;
+  fixed: number | null; everyday: number | null; rare: number | null; costs: number | null; free: number | null; saving: number; reserveMonths: number; reserve: ReserveState | null; goals: GoalState[]; refreshing: boolean;
+}
+/** Ohne `income` gelten die gemessenen Einnahmen. */
+export interface PlanSettings { income: number | null; reserveMonths: number }
+
 /** Finanzplan: Ausgaben mit Kategorien. Nur Anzeige, geht nie in Steuer oder Report ein. */
 @Injectable({ providedIn: 'root' })
 export class FinanceApi {
@@ -38,6 +51,23 @@ export class FinanceApi {
   /** `all`: für alle Zahlungen bei diesem Händler, auch künftige; ohne Kategorie gilt wieder, was die App erkennt. */
   assign(paymentId: string, category: PaymentCategory | null, all: boolean): Observable<unknown> {
     return this.http.put('/api/finance/categories', { paymentId, category, all });
+  }
+
+  /** `null` ohne Bankumsätze. */
+  plan(): Observable<BudgetView | null> {
+    return this.http.get<BudgetView | null>('/api/finance/plan');
+  }
+
+  savePlan(settings: PlanSettings): Observable<unknown> {
+    return this.http.put('/api/finance/plan', settings);
+  }
+
+  saveGoal(goal: GoalInput): Observable<unknown> {
+    return this.http.put('/api/finance/goals', goal);
+  }
+
+  deleteGoal(id: string): Observable<unknown> {
+    return this.http.delete(`/api/finance/goals/${id}`);
   }
 
   /** Blendet einen Hinweis dauerhaft aus oder zeigt ihn wieder. */
