@@ -16,7 +16,7 @@
   </section>
 }
 
-<div class="grid" [class.pairs]="!!planned()">
+<div class="grid" [class.pairs]="!!planned()" [class.waiting]="!ready()" data-testid="tiles">
   @if (wealth(); as w) { <ks-wealth-tile class="wide" [view]="w" [history]="history()" /> }
   <ks-news-tile class="wide" [held]="held()" />
   @if (planned(); as p) { <ks-finance-tile [view]="p" /> }
@@ -26,7 +26,7 @@
   <ks-market-tile class="market" [worlds]="worlds()?.worlds ?? []" />
 </div>
 
-<details class="more" [open]="fresh()">
+<details class="more" [class.waiting]="!ready()" [open]="fresh()">
 <summary i18n="@@start.more">Alle Seiten zum Markt</summary>
 <ul class="links">
   @for (m of more; track m.id) { <li><a [routerLink]="m.link" [attr.data-testid]="'start-' + m.id"><mat-icon aria-hidden="true">{{ m.icon }}</mat-icon><span><strong>{{ m.question }}</strong><span class="muted small">{{ m.name }}</span></span></a></li> }

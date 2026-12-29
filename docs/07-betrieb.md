@@ -138,6 +138,38 @@ Alle Antworten von 196 Endpunkten wurden verglichen, darunter die Prognosen alle
 
 Ursache des dauernden Zeichnens war die Autofill-Erkennung von Angular Material: Ihre Animation kann in einem zugeklappten Bereich nie enden (`styles.scss`). Nicht verändert, weil selten gebraucht: der Excel-Report kostet je Aufruf etwa eine Sekunde Rechenzeit.
 
+#### Finanzplan und ruhiger Aufbau (#128)
+
+Der Überblick der Startseite (`/api/finance/hints`) lud Zahlungen viermal und rechnete Ausgaben dreimal, weil Hinweise, freies Geld und Vorschläge je für sich begannen. Jetzt lädt `FinanceService.LoadAsync` alles einmal (`FinanceData`), und wer mehrere Rechnungen braucht, reicht es weiter. Das Zuordnen verglich jede Zahlung mit jedem bekannten Namen; jetzt schlägt `Categorizer` nach dem ersten Wort nach, und `Merchants.Plain` kommt für übliche Namen ohne Zwischenschritte aus.
+
+Gemessen am 29.12.2026 (Release-Build, Kopie echter Buchungen, fremde Quellen gesperrt, Mitte aus zwölf Aufrufen, in ms):
+
+| Endpunkt | vorher | nachher |
+|---|---|---|
+| `/api/finance/hints` | 264 | 59 |
+| `/api/finance/ideas` | 111 | 60 |
+| `/api/finance/plan` | 87 | 53 |
+| `/api/finance/spending` | 81 | 47 |
+| `/api/wealth/cash-flow` | 40 | 24 |
+
+17 Antworten verglichen: gleich bis auf die Uhrzeit in `/api/wealth`. Vom Rest entfallen je knapp 20 ms auf das Entschlüsseln der Bankumsätze und auf die Auswertung. Entschlüsseltes bleibt bewusst nicht im Speicher.
+
+**Nichts springt beim Aufbau.** Der Browser misst, wie weit sich Sichtbares verschiebt (Layout Shift; ab 0,1 gilt es als störend). Startseite und Finanzplan sind „vorher“ schon mit der festen Fußzeile gemessen:
+
+| Seite | Desktop vorher / nachher | Handy vorher / nachher |
+|---|---|---|
+| Startseite | 0,70 / 0 | 0,92 / 0 |
+| Finanzplan | 0,25 / 0 | 0,65 / 0 |
+| Vermögen | 0,17 / 0,03 | 0,23 / 0,03 |
+
+- `main` hat eine Mindesthöhe, damit die Fußzeile nie über leerem Inhalt steht.
+- Die Kacheln der Startseite erscheinen beim ersten Öffnen zusammen, spätestens nach einer Sekunde (`StartPage.ready`). Beim Zurückkehren steht wie bisher sofort der letzte Stand da.
+- Der Finanzplan legt Ansichten erst fest, wenn die Zahlungen da sind; im Überblick erscheinen Hinweise und freies Geld zusammen.
+
+Offen: „Verlauf“ unter „Vermögen“ (0,19) und die Marktseiten auf dem Handy (um 0,2).
+
+Der Größenvergleich unter „Vermögen“ kostet ein Foto (20 bis 170 KB, danach eine Woche im Zwischenspeicher); Aufbau und Ruhezustand sind mit und ohne ihn gleich schnell.
+
 ### Automatischer Abruf der Börsen
 
 Alle Konten mit hinterlegtem API-Key werden beim Start, beim Öffnen der Oberfläche und täglich um 03:30 UTC abgerufen, dazu alle 5 Minuten auf einen geänderten Kontostand geprüft; abschaltbar mit

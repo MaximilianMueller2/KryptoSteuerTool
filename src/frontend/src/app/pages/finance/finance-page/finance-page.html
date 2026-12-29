@@ -7,8 +7,11 @@
 @if (state() !== 'loading' && store.overview(); as o) {
   @if (state() === 'ready') { <ks-bank-step [accounts]="o.accountStats" [known]="!!view()?.bankSince" [main]="view()?.main ?? null" [busy]="busy()" (mainChosen)="saveMain($event)" /> }
 }
-@if (views().length) {
+<!-- Erst wenn die Zahlungen da sind, stehen Ansichten und Reihenfolge fest; vorher schöbe jede Antwort den Rest weg. -->
+@if (state() !== 'loading' && views().length) {
   @if (views().length > 1) { <ks-view-tabs [views]="views()" [current]="current()" /> }
+  @if (gathering()) { <mat-progress-bar mode="indeterminate" data-testid="gathering" /> }
+  @else {
   @for (p of parts(); track p.id) {
     <ks-view-part #x [part]="p">
       @if (p.id === 'regelmaessig' && regular()!.hints > 0) { <span aside class="chip warn nowrap" data-testid="regular-hints"><mat-icon aria-hidden="true">notifications</mat-icon>{{ regular()!.hints === 1 ? '1 Hinweis' : regular()!.hints + ' Hinweise' }}</span> }
@@ -19,7 +22,7 @@
           @if (plan(); as b) {
             <ks-budget [view]="b" [busy]="busy()" (saved)="savePlan($event)" />
             <ks-goals [view]="b" [busy]="busy()" (saved)="saveGoal($event)" (removed)="deleteGoal($event)" />
-          } @else if (!problem()) { <mat-progress-bar mode="indeterminate" /> }
+          }
         } @else if (p.id === 'frage') { <ks-money-ai /> }
         @else if (p.id === 'monat') { <ks-review [view]="view()!" /> }
         @else if (p.id === 'ausgaben') { <ks-spending [view]="view()!" [busy]="busy()" (assigned)="assign($event)" /> }
@@ -33,6 +36,7 @@
     </ks-view-part>
   }
   <ks-next-page link="/cockpit" label="Vermögen" i18n-label="@@next.cockpit" about="Was du selbst besitzt und wie es sich entwickelt" i18n-about="@@next.cockpitAbout" />
+  }
 } @else if (state() === 'loading') {
   <p class="muted" role="status" i18n="@@finance.loading">Zahlungen werden geladen …</p>
   <mat-progress-bar mode="indeterminate" />

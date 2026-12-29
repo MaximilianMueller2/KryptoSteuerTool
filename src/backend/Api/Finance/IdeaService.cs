@@ -1,6 +1,7 @@
 using KryptoSteuer.Api.Exchanges;
 using KryptoSteuer.Api.Wealth;
 using KryptoSteuer.Application.Finance;
+using KryptoSteuer.Application.Tax;
 using KryptoSteuer.Application.Wealth;
 using KryptoSteuer.TaxEngine.Model;
 using KryptoSteuer.TaxEngine.Time;
@@ -9,20 +10,28 @@ using KryptoSteuer.Domain.Ledger;
 namespace KryptoSteuer.Api.Finance;
 
 /// <summary>Stellt zusammen, woraus <see cref="Ideas"/> Vorschläge findet, und merkt sich, welche der Nutzer umsetzt.</summary>
-public sealed class IdeaService(FinanceService finance, PaymentSource source, WealthService wealth, ExchangeHub hub, IFinanceStore store, TimeProvider clock)
+public sealed class IdeaService(FinanceService finance, WealthService wealth, ExchangeHub hub, IFinanceStore store, TimeProvider clock)
 {
     public async Task<IdeasView> GetAsync(CancellationToken cancellationToken) => (await FindAsync(cancellationToken)).View;
 
+    /// <summary>Dasselbe aus schon Geladenem.</summary>
+    public async Task<IdeasView> GetAsync(FinanceData data, WealthView money, TaxRunService.ComputedRun computed, CancellationToken cancellationToken) => (await FindAsync(data, money, computed, cancellationToken)).View;
+
     private async Task<(IdeasView View, DateOnly Today)> FindAsync(CancellationToken cancellationToken)
+    {
+        var data = await finance.LoadAsync(cancellationToken);
+        var (money, computed) = await wealth.WithTaxAsync(cancellationToken);
+        return await FindAsync(data, money, computed, cancellationToken);
+    }
+
+    private async Task<(IdeasView View, DateOnly Today)> FindAsync(FinanceData data, WealthView money, TaxRunService.ComputedRun computed, CancellationToken cancellationToken)
     {
         var today = BerlinTime.DateOf(clock.GetUtcNow());
         var decisions = await store.ReadAsync<FinanceDecisions>(FinanceDocuments.Decisions, cancellationToken);
         var accepted = decisions?.Accepted ?? new Dictionary<string, AcceptedIdea>();
-        var spending = await finance.SpendingAsync(cancellationToken);
-        var (input, accounts) = await source.LoadAsync(cancellationToken);
+        var (input, accounts, spending) = data;
         // Ein Jahr für die Vorschläge, für die Messung ab der ältesten Zusage.
         var (costs, complete) = await wealth.CostsAsync(input, accounts, accepted.Values.Select(a => a.On).Append(today.AddYears(-1)).Min(), cancellationToken);
-        var (money, computed) = await wealth.WithTaxAsync(cancellationToken);
         var section = computed.Summary.Section23;
 
         var last = accounts.Where(a => a.CheckedAtUtc is not null).Select(a => (a.Id, At: a.CheckedAtUtc!.Value))
