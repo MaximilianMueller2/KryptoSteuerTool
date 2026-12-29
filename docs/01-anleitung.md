@@ -85,6 +85,9 @@ Solange ein Konto leer ist, steht die Anleitung offen am Konto, bei Bitget, Bitv
 Fehlt etwas fürs Finanzamt, steht am Konto genau ein Knopf dafür, z. B. „UID ergänzen“ oder bei einem Broker „Depotnummer ergänzen“ (eine Kunden-ID ist dort nicht nötig). Der Stift ändert Name, Art, Land,
 Kennung und Unterkonto; der Anbieter bleibt fest, weil Importe und der automatische Abruf an ihm hängen.
 
+Deine Konten stehen nach Art geordnet in Karten zum Ausklappen: Bankkonten, Broker, Kryptobörsen, Wallets, Immobilien und weitere Vermögenswerte. Zugeklappt siehst du Anzahl, Wert und Namen; fehlen Buchungen
+oder ist ein Abruf gestört, steht das ebenfalls schon dort. Arten, die du nicht nutzt, erscheinen nicht. Bankkonten, Immobilien, Edelmetalle und Schulden trägst du unter „Vermögen“ ein, hier werden sie nur mitgezeigt.
+
 ### Passende Börse finden
 
 Noch kein Konto oder unsicher, ob deins gut ist? **„Passende Börse finden“** oben auf der Seite empfiehlt nach ein paar Antworten (Wohnort, Krypto, Aktien oder beides, was das Konto können soll, was dir wichtig ist, üblicher Betrag)

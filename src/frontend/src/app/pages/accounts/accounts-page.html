@@ -21,6 +21,7 @@
   <section class="card add" data-testid="add-card">
     <h2 i18n="@@accounts.addTitle">Neues Konto</h2>
     <ks-account-form [busy]="busy()" [preset]="preset" (saved)="create($event)" (cancelled)="closeForm()" />
+    <p class="muted small other"><ng-container i18n="@@accounts.otherWealth">Bankkonto, Immobilie, Gold oder Kredit trägst du unter</ng-container>&ngsp;<a routerLink="/cockpit" i18n="@@accounts.otherWealthLink">Vermögen</a>&ngsp;<ng-container i18n="@@accounts.otherWealthEnd">ein; danach stehen sie auch hier.</ng-container></p>
   </section>
 }
 
@@ -40,8 +41,12 @@
 }
 
 <div class="list" id="konten">
-  @for (account of accounts(); track account.id) {
-    <ks-account-card [account]="account" [stats]="statsOf(account.id)" [ledger]="ledgerOf(account.id)" [balance]="balanceOf(account.id)" (changed)="reload()" (failed)="error.set($event)" />
+  @for (c of categories(); track c.id) {
+    <ks-category-card [category]="c" [open]="isOpen(c.id)" (toggled)="setOpen(c.id, $event)">
+      @for (account of c.accounts; track account.id) {
+        <ks-account-card [account]="account" [stats]="statsOf(account.id)" [ledger]="ledgerOf(account.id)" [balance]="balanceOf(account.id)" (changed)="reload()" (failed)="error.set($event)" />
+      }
+    </ks-category-card>
   }
 </div>
 
