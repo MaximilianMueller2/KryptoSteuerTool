@@ -17,7 +17,7 @@ function viewOf(payments: Payment[], months: string[], extra: Partial<SpendingVi
       for (const p of payments.filter((x) => x.day.startsWith(month) && !['Income', 'Moved'].includes(x.category))) spent[p.category] = (spent[p.category] ?? 0) - p.amount;
       return { month: `${month}-01`, spent, income: 0 };
     }),
-    payments, knownUntil: '2026-06-10', bankSince: null, withoutValue: 0, ...extra,
+    payments, knownUntil: '2026-06-10', bankSince: null, withoutValue: 0, regular: [], doubles: [], dismissed: [], ...extra,
   };
 }
 const eur = (v: number) => `${v} €`;

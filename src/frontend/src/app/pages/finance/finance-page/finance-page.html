@@ -8,7 +8,15 @@
   @if (state() === 'ready') { <ks-bank-step [accounts]="o.accountStats" [known]="!!view()?.bankSince" /> }
 }
 @if (view(); as v) {
-  <ks-spending [view]="v" [busy]="busy()" (assigned)="assign($event)" />
+  @for (p of parts(); track p.id) {
+    <ks-view-part #x [part]="p">
+      @if (p.id === 'regelmaessig' && regular()!.hints > 0) { <span aside class="chip warn nowrap" data-testid="regular-hints"><mat-icon aria-hidden="true">notifications</mat-icon>{{ regular()!.hints === 1 ? '1 Hinweis' : regular()!.hints + ' Hinweise' }}</span> }
+      @if (x.open()) {
+        @if (p.id === 'ausgaben') { <ks-spending [view]="v" [busy]="busy()" (assigned)="assign($event)" /> }
+        @else { <ks-regular [view]="regular()!" [busy]="busy()" (dismissed)="dismiss($event)" /> }
+      }
+    </ks-view-part>
+  }
   <ks-next-page link="/cockpit" label="Vermögen" i18n-label="@@next.cockpit" about="Was du selbst besitzt und wie es sich entwickelt" i18n-about="@@next.cockpitAbout" />
 } @else if (state() === 'loading') {
   <p class="muted" role="status" i18n="@@finance.loading">Zahlungen werden geladen …</p>
