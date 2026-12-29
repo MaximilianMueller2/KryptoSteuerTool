@@ -9,10 +9,15 @@ import { MatInputModule } from '@angular/material/input';
 import { WealthGroupView, WealthPosition } from '../../../core/api/wealth-api';
 import { formatDay, formatEur, formatPercent } from '../../../core/charts/scales';
 import { parseAmount } from '../amount';
-import { classInfo, mergeCoins } from '../wealth-classes';
+import { METALS, classInfo, isOutdated, mergeCoins } from '../wealth-classes';
 
 const quantityFormat = new Intl.NumberFormat('de-DE', { maximumSignificantDigits: 6 });
 const priceFormat = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumSignificantDigits: 6 });
+
+const gramFormat = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
+const rateFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 4 });
+const monthFormat = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const monthOf = (day: string) => monthFormat.format(new Date(`${day}T00:00:00Z`));
 
 /** Bis zu so vielen Positionen steht die Liste offen da. */
 const SHORT = 5;
@@ -27,6 +32,10 @@ const SHORT = 5;
 export class WealthGroup {
   readonly group = input.required<WealthGroupView>();
   readonly busy = input(false);
+  /** Tag in Berlin, an dem das Alter eigener Angaben gemessen wird. */
+  readonly today = input.required<string>();
+  /** Der alte Wert stimmt noch und gilt ab heute. */
+  readonly confirmed = output<WealthPosition>();
   readonly edited = output<WealthPosition>();
   readonly removed = output<WealthPosition>();
   readonly quoted = output<{ assetId: string; eurPrice: number }>();
@@ -42,7 +51,7 @@ export class WealthGroup {
     const values = positions.map((p) => p.valueEur ?? 0).filter((v) => v > 0);
     // Balken im Vergleich zur größten Position; bei einer einzigen sagt er nichts.
     const share = (p: WealthPosition) => (values.length > 1 && p.valueEur !== null && p.valueEur > 0 ? (p.valueEur / Math.max(...values)) * 100 : null);
-    return positions.map((p) => ({ p, detail: detail(p), date: dateNote(p), gain: gain(p), minor: isMinor(p), share: share(p) }));
+    return positions.map((p) => ({ p, detail: detail(p), date: dateNote(p), old: isOutdated(p, this.today()), gain: gain(p), minor: isMinor(p), share: share(p) }));
   });
   protected readonly main = computed(() => this.rows().filter((r) => !r.minor));
   /** Centbeträge und Positionen ohne bekannte Menge, eingeklappt. */
@@ -79,6 +88,13 @@ function isMinor(p: WealthPosition): boolean {
 
 function detail(p: WealthPosition): string {
   if (p.basis === 'OpenFutures') return [p.quantity === null ? '' : `${quantityFormat.format(p.quantity)} ${p.coin}`, p.account].filter(Boolean).join(' · ');
+  if (p.metal) {
+    const m = p.metal;
+    const unit = m.unit === 'Gram' ? 'g' : m.weight === 1 ? 'Unze' : 'Unzen';
+    const fine = m.fineness < 990 ? `${quantityFormat.format(m.fineness)}er ` : '';
+    return [`${quantityFormat.format(m.weight)} ${unit} ${fine}${METALS.find((x) => x.id === m.kind)!.label}`, p.priceEur === null ? '' : `Kurs ${gramFormat.format(p.priceEur)} je Gramm Feinmetall`].filter(Boolean).join(' · ');
+  }
+  if (p.loan) return `Rate ${formatEur(p.loan.payment)} im Monat · ${rateFormat.format(p.loan.rate)} % Zins`;
   const unit = p.class === 'Securities' ? 'Stück' : (p.symbol ?? '');
   const parts = [p.quantity === null ? '' : `${quantityFormat.format(p.quantity)} ${unit}`, p.priceEur === null || p.symbol === 'EUR' ? '' : `Kurs ${priceFormat.format(p.priceEur)} €`];
   // Bei eigenen Einträgen steht das Konto schon im Namen.
@@ -90,7 +106,9 @@ function dateNote(p: WealthPosition): string {
   if (p.basis === 'OpenFutures') return 'Gewinn oder Verlust laufender Positionen. Die Börse bucht ihn erst beim Schließen.';
   if (p.basis === 'Estimated') return `Geschätzt: Sparplan vom ${formatDay(p.valuedOn!)}. Stückzahl und Kurs kommen mit dem nächsten Export.`;
   if (p.class === 'Securities' && p.coin) return `Kurs geschätzt aus dem aktuellen ${p.coin}-Kurs`;
+  if (p.loan) return p.valueEur === 0 ? `Abbezahlt seit ${monthOf(p.loan.paidOffOn)}` : `Abbezahlt voraussichtlich ${monthOf(p.loan.paidOffOn)}, bis dahin noch ${formatEur(p.loan.interestLeft)} Zinsen`;
   if (!p.valuedOn) return '';
+  if (p.metal) return `Kurs vom ${formatDay(p.valuedOn)}`;
   return p.basis === 'Manual' ? `Wert vom ${formatDay(p.valuedOn)}` : `Kurs vom ${formatDay(p.valuedOn)}`;
 }
 

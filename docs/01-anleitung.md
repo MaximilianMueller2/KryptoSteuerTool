@@ -235,6 +235,9 @@ Die Seite zeigt dein gesamtes Vermögen. Krypto und Wertpapiere kommen aus deine
 Die Kurse deiner Coins laufen mit („Live“). Fonds auf einen Coin folgen geschätzt dessen Kurs. Bei anderen Wertpapieren gilt der Kurs von Scalable, wenn du es verbunden hast, sonst der deines letzten Kaufs oder Verkaufs; über den Stift trägst du den heutigen ein. Der Verlauf reicht bis zu deiner ersten Buchung zurück: Die Linie „Wert“ zeigt, was du hattest, „Eingezahlt“ dein eigenes Geld, dazwischen liegt der Gewinn oder Verlust. Beim ersten Mal lädt die App dafür frühere Kurse, das kann eine Minute dauern. Mit der Steuer hat das
 Vermögen nichts zu tun. Einzelheiten: `docs/10-cockpit.md`.
 
+**Gold, Kredite und Schätzwerte:** Gold, Silber, Platin und Palladium trägst du am besten nach Gewicht ein, dann folgt der Wert dem Kurs. Barren haben meist den Feingehalt 999,9, Schmuck einen Stempel wie 585. Gibst du bei einem Kredit Rate und Zins an, sinkt die Restschuld jeden Monat von selbst, und du siehst, wann er voraussichtlich abbezahlt ist.
+Bei allem anderen fragt die App nach einer Weile, ob der Wert noch stimmt; „Stimmt noch“ genügt.
+
 **Geldfluss** zeigt je Monat oder Jahr, was hereinkam und hinausging: Dividenden, Zinsen und Boni, Einzahlungen auf deine Depots, Gebühren und Steuern. Ausgaben kennt die App aus deinen Kartenzahlungen bei Trade Republic; ist dein Bankkonto verbunden, kommen Einnahmen und alle übrigen Ausgaben dazu.
 Tippst du auf eine Säule, stehen oben die Zahlen dieses Monats. Überweisungen zwischen deinen eigenen Konten zählen nicht. Hast du ein Konto, das nicht verbunden ist, etwa Tagesgeld, lege es unter „Konten“ mit seiner IBAN als Kennung an, dann erkennt die App auch diese.
 

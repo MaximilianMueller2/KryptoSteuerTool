@@ -3,14 +3,14 @@ import { WealthPlace, WealthPosition, WealthView } from '../../../core/api/wealt
 import { germanDay } from '../../../core/dates';
 import { StaleAccount, ago, freshAt } from '../../../core/freshness/stale-accounts';
 import { apiOf, platformLabel, providerOf } from '../../accounts/account-catalog';
-import { classInfo, mergeCoins } from '../wealth-classes';
+import { classInfo, dayIn, isOutdated, mergeCoins } from '../wealth-classes';
 
 const DAY_MS = 86_400_000;
 
 /** `live`: hält sich selbst aktuell; `warn`: hier fehlt etwas; `plain`: Stand aus Datei oder eigener Angabe. */
 export type Tone = 'live' | 'warn' | 'plain';
-/** Was den Stand verbessert: Abruf prüfen, neuen Export holen, Konto live verbinden, überhaupt erst Buchungen holen. */
-export type Step = 'check' | 'upload' | 'connect' | 'start';
+/** Was den Stand verbessert: Abruf prüfen, neuen Export holen, Konto live verbinden, überhaupt erst Buchungen holen, eigene Angabe erneuern. */
+export type Step = 'check' | 'upload' | 'connect' | 'start' | 'review';
 
 export interface Place {
   key: string;
@@ -57,7 +57,7 @@ export function placesOf(view: WealthView, ledger: AccountLedgerStatus[], stale:
     }),
     ...positions.filter((p) => !p.accountId || !known.has(p.accountId)).map((p) => ({
       key: p.possessionId ?? `${p.account}:${p.name}`, accountId: null, name: p.name, provider: '', icon: classInfo(p.class).icon, ...sum([p]),
-      tone: 'plain' as const, stand: p.valuedOn ? `eingetragen am ${germanDay(p.valuedOn)}` : 'heute eingetragen', step: null,
+      ...ownStand(p, now),
     })),
   ];
   const total = all.reduce((s, p) => s + Math.max(0, p.valueEur ?? 0), 0);
@@ -66,6 +66,12 @@ export function placesOf(view: WealthView, ledger: AccountLedgerStatus[], stale:
     places: shared.filter((p) => p.positions.length > 0), empty: shared.filter((p) => p.positions.length === 0),
     live: shared.filter((p) => p.tone === 'live').reduce((s, p) => s + p.share, 0), debt: view.groups.some((g) => g.class === 'Debt'),
   };
+}
+
+function ownStand(p: WealthPosition, now: number): Pick<Place, 'tone' | 'stand' | 'step'> {
+  if (p.metal) return p.valuedOn || p.valueEur === null ? { tone: 'plain', stand: p.valuedOn ? `Kurs vom ${germanDay(p.valuedOn)}` : 'Kurs gerade nicht erreichbar', step: null } : { tone: 'live', stand: 'laufender Kurs', step: null };
+  const old = isOutdated(p, dayIn(now));
+  return { tone: old ? 'warn' : 'plain', stand: p.valuedOn ? `eingetragen am ${germanDay(p.valuedOn)}` : 'heute eingetragen', step: old ? 'review' : null };
 }
 
 function sum(positions: WealthPosition[]): Pick<Place, 'valueEur' | 'unpriced' | 'positions' | 'share'> {

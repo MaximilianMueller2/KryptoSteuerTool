@@ -171,6 +171,8 @@ describe('Cockpit', () => {
     await click('add');
     expect((el(fixture, 'possession-save') as HTMLButtonElement).disabled).toBe(true);
     await click('class-Metals');
+    (el(fixture, 'by-value')!.querySelector('button') as HTMLButtonElement).click();
+    await fixture.whenStable();
     type('possession-name', 'Gold');
     type('possession-amount', '3.500,50');
     await fixture.whenStable();
@@ -182,6 +184,68 @@ describe('Cockpit', () => {
     http.expectOne('/api/wealth/history').flush(null);
     await fixture.whenStable();
     expect(el(fixture, 'possession-form')).toBeNull();
+  });
+
+  it('nimmt Edelmetall nach Gewicht, mit dem Feingehalt des gewählten Metalls', async () => {
+    const { http, fixture, type, click } = await open(view());
+    await click('add');
+    await click('class-Metals');
+    expect(el(fixture, 'possession-amount')).toBeNull();
+    expect((el(fixture, 'possession-fineness') as HTMLInputElement).value).toBe('999,9');
+    type('possession-name', 'Krügerrand');
+    type('possession-weight', '2');
+    (el(fixture, 'unit-ounce')!.querySelector('button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    await click('possession-save');
+    expect(http.expectOne({ method: 'POST', url: '/api/wealth/possessions' }).request.body).toEqual({
+      name: 'Krügerrand', class: 'Metals', valueEur: 0, valuedOn: null, accountId: null, metal: { kind: 'Gold', weight: 2, unit: 'Ounce', fineness: 999.9 },
+    });
+  });
+
+  it('zeigt Gewicht und Kurs und lässt Edelmetall mit seinen Angaben ändern', async () => {
+    const ring = position({ class: 'Metals', name: 'Ring', symbol: null, accountId: null, account: null, quantity: 5.85, priceEur: 100, valueEur: 585, costEur: null, basis: 'Manual', assetId: null, possessionId: 'm1', metal: { kind: 'Gold', weight: 10, unit: 'Gram', fineness: 585 } });
+    const { fixture, click } = await open(view({ groups: [{ class: 'Metals', valueEur: 585, withoutValue: [], positions: [ring] }] }));
+    expect(text(fixture, 'position')).toContain('10 g 585er Gold · Kurs 100,00');
+    await click('edit');
+    expect((el(fixture, 'possession-weight') as HTMLInputElement).value).toBe('10');
+    expect((el(fixture, 'possession-fineness') as HTMLInputElement).value).toBe('585');
+  });
+
+  it('nimmt einen Kredit mit Rate, aber keinen, der nie fertig würde', async () => {
+    const { http, fixture, type, click } = await open(view());
+    await click('add');
+    await click('class-Debt');
+    type('possession-name', 'Auto');
+    type('possession-amount', '100.000');
+    type('possession-payment', '400');
+    await fixture.whenStable();
+    expect((el(fixture, 'possession-save') as HTMLButtonElement).disabled).toBe(true);
+    type('possession-rate', '6');
+    await fixture.whenStable();
+    expect(el(fixture, 'loan-small')).not.toBeNull();
+    type('possession-payment', '1.000');
+    await fixture.whenStable();
+    await click('possession-save');
+    expect(http.expectOne({ method: 'POST', url: '/api/wealth/possessions' }).request.body).toMatchObject({ class: 'Debt', valueEur: 100000, loan: { rate: 6, payment: 1000 } });
+  });
+
+  it('nennt beim Kredit mit Rate das voraussichtliche Ende', async () => {
+    const loan = position({ class: 'Debt', name: 'Auto', symbol: null, quantity: null, priceEur: null, valueEur: 5000, costEur: null, basis: 'Manual', assetId: null, possessionId: 'd1', loan: { rate: 3.5, payment: 250, paidOffOn: '2028-09-15', interestLeft: 123.4 } });
+    const { fixture } = await open(view({ groups: [{ class: 'Debt', valueEur: -5000, withoutValue: [], positions: [loan] }] }));
+    expect(text(fixture, 'position')).toContain('3,5 % Zins');
+    expect(text(fixture, 'position')).toContain('Abbezahlt voraussichtlich September 2028');
+    expect(el(fixture, 'outdated')).toBeNull();
+  });
+
+  it('fragt bei alten Schätzwerten nach und übernimmt sie auf Wunsch ab heute', async () => {
+    const flat = position({ class: 'RealEstate', name: 'Wohnung', symbol: null, accountId: null, account: null, quantity: null, priceEur: null, valueEur: 200000, valuedOn: '2020-01-01', costEur: null, basis: 'Manual', assetId: null, possessionId: 'w1' });
+    const { http, fixture, click } = await open(view({ groups: [{ class: 'RealEstate', valueEur: 200000, withoutValue: [], positions: [flat] }] }));
+    expect(el(fixture, 'outdated')).not.toBeNull();
+    await click('confirm-value');
+    expect(http.expectOne({ method: 'PUT', url: '/api/wealth/possessions/w1' }).request.body).toEqual({ name: 'Wohnung', class: 'RealEstate', valueEur: 200000, valuedOn: null, accountId: null });
+    expect(text(fixture, 'place-step')).toContain('Wert prüfen');
+    await click('place-step');
+    expect((el(fixture, 'possession-amount') as HTMLInputElement).value).toBe('200.000');
   });
 
   it('ändert und entfernt eigene Einträge', async () => {

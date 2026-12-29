@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Gold nach Gewicht:** Gold, Silber, Platin und Palladium trägst du unter „Vermögen“ mit Gewicht und Feingehalt ein; der Wert folgt dann dem laufenden Kurs. Ein fester Betrag geht weiterhin.
+- **Kredite tilgen sich selbst:** Mit Rate und Zins rechnet die App die Restschuld jeden Monat weiter und nennt das voraussichtliche Ende und die Zinsen bis dahin.
+- **Erinnerung bei alten Schätzwerten:** Liegt ein eigener Eintrag lange zurück, fragt die Seite, ob der Wert noch stimmt. Ein Klick auf „Stimmt noch“ genügt.
 - **Geldfluss:** Unter „Vermögen“ steht jetzt je Monat und Jahr, was hereinkam und hinausging: Dividenden, Zinsen und Boni, Einzahlungen auf Depots, Gebühren und Steuern. Ausgaben kommen aus den Kartenzahlungen im Export von Trade Republic und, sobald ein Bankkonto verbunden ist, samt Einnahmen von der Bank. Überweisungen zwischen eigenen Konten zählen nicht. Bankumsätze bisher nur mit erfundenen Daten geprüft.
 - **Rendite in Prozent:** Der Verlauf nennt neben dem Gewinn die Rendite, ab einem Jahr auch den Schnitt je Jahr. Sie berücksichtigt, wann wie viel Geld angelegt war; die Prozente neben dem Gesamtwert rechnen jetzt genauso.
 - **Behoben:** Ein Sprung zu einem Abschnitt, etwa aus der Suche, landete zu weit oben, wenn darüber noch etwas lud. Die Seite rückt jetzt nach, bis du sie selbst bewegst.
