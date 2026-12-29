@@ -8,6 +8,7 @@ using KryptoSteuer.Application.Tax;
 using KryptoSteuer.Application.Wealth;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.Importers.Banking;
+using KryptoSteuer.Importers.TradeRepublic;
 using KryptoSteuer.TaxEngine.Time;
 using AssetClass = KryptoSteuer.Domain.Ledger.AssetClass;
 
@@ -190,6 +191,23 @@ public sealed class WealthService(
         var at = BerlinTime.ToUtc(Today, TimeOnly.MinValue);
         var (found, complete) = await history.WithinAsync([.. needs.Where(n => n.Value.To >= Today.AddDays(-1)).Select(n => (n.Key, at))], DailyPatience, cancellationToken);
         return (found.ToDictionary(f => f.Key.Coin, f => f.Value, StringComparer.OrdinalIgnoreCase), complete);
+    }
+
+    /// <summary>Geldfluss je Monat aus Buchungen, Bankumsätzen und den Kartenzahlungen im Export von Trade Republic; <c>null</c> ohne Buchungen.</summary>
+    public async Task<CashFlowView?> CashFlowAsync(CancellationToken cancellationToken)
+    {
+        var taxData = await tax.DataAsync(cancellationToken);
+        var accountList = await accounts.ListAsync(cancellationToken);
+        var platforms = accountList.Select(a => a.Platform).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var cards = platforms.Contains("TradeRepublic") ? (await data.GetRawRecordsAsync(TradeRepublicCsvImporter.SourceName, "", cancellationToken)).Select(r => TradeRepublicCsvImporter.CardPaymentOf(r.AccountId, r.Record)).OfType<CardPayment>().ToList() : [];
+        var needs = CashFlow.Needs(taxData.Transactions, taxData.AssetsById);
+        var (prices, complete) = needs.Count == 0 ? (null, true) : await DailyAsync(needs, platforms, cancellationToken);
+        var flow = CashFlow.Build(new CashFlowInput(taxData.Transactions, taxData.AssetsById, Today)
+        {
+            Banks = accountList.Where(a => a.Type == AccountType.Bank).Select(a => a.Id).ToHashSet(), Moves = await moves.ListAsync(null, DateOnly.MinValue, int.MaxValue, cancellationToken), Cards = cards,
+            OwnIbans = [.. accountList.Where(a => a.Type != AccountType.Wallet).Select(a => a.Identifier).OfType<string>()],
+        }, (coin, day) => prices?.Of(coin, day));
+        return flow is null ? null : flow with { Refreshing = !complete };
     }
 
     /// <summary>Was über alle Fonds und Aktien zusammen im Depot steckt; <c>null</c> ohne Wertpapiere.</summary>

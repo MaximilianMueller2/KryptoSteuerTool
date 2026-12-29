@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using KryptoSteuer.Application.Imports;
+using KryptoSteuer.Application.Wealth;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.Importers.Common;
 
@@ -277,6 +278,16 @@ public sealed partial class TradeRepublicCsvImporter : IImporter
     /// <summary>Zeilen, die weder Betrag noch Steuer enthalten, werden nicht verworfen, sondern als Ignored gespeichert.</summary>
     private static List<Transaction> NonEmpty(List<Transaction> result, ImportTxBuilder b, DateTimeOffset time, string label) =>
         result.Count > 0 ? result : [b.Ignored(time, label, "Betrag und Steuer 0")];
+
+    /// <summary>Kartenzahlung einer Rohzeile für den Geldfluss; <c>null</c> bei allen anderen Zeilen. Als Buchung zählt sie nicht, weil sie steuerlich egal ist.</summary>
+    public static CardPayment? CardPaymentOf(Guid accountId, RawRecord record)
+    {
+        if (!record.Payload.Contains("CARD_TRANSACTION", StringComparison.OrdinalIgnoreCase)) return null;
+        var rows = CsvReader.Read(Encoding.UTF8.GetBytes(record.Payload)).ToList();
+        string F(string column) => Field(rows[0], rows[1], column).Trim();
+        if (!CardTypes.Contains(F("type")) || !F("currency").Equals(Eur, StringComparison.OrdinalIgnoreCase) || Dec(F("amount"), "amount") is not { } amount || amount == 0) return null;
+        return DateTimeOffset.TryParse(F("datetime"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var at) ? new(accountId, at, amount) : null;
+    }
 
     // ---- Hilfen ------------------------------------------------------------------------------------------
 

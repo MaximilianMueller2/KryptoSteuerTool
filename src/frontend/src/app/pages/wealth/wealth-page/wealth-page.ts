@@ -6,13 +6,14 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Observable, Subscription } from 'rxjs';
 import { KsApi, errorMessage } from '../../../core/api/ks-api';
 import { Holding } from '../../../core/api/models';
-import { CashHint, PossessionValue, WealthApi, WealthHistoryView, WealthPosition, WealthView } from '../../../core/api/wealth-api';
+import { CashFlowView, CashHint, PossessionValue, WealthApi, WealthHistoryView, WealthPosition, WealthView } from '../../../core/api/wealth-api';
 import { StaleNotice } from '../../../core/freshness/stale-notice/stale-notice';
 import { followUp } from '../../../core/live/follow-up';
 import { LIVE_MS, LivePrices, LivePricesApi } from '../../../core/live/live-prices';
 import { poll } from '../../../core/live/poll';
 import { remembered } from '../../../core/live/remembered';
 import { ConnectionStore } from '../../../core/stores/connection-store';
+import { CashFlow } from '../cash-flow/cash-flow';
 import { DepotLens } from '../depot-lens/depot-lens';
 import { HoldingsTable } from '../holdings-table/holdings-table';
 import { PossessionForm } from '../possession-form/possession-form';
@@ -32,7 +33,7 @@ interface Editing { id: string | null; value: Partial<PossessionValue> }
 /** Cockpit: alle Besitztümer mit aktuellem Wert, Aufteilung und Verlauf. */
 @Component({
   selector: 'ks-wealth-page',
-  imports: [RouterLink, DepotLens, HoldingsTable, MatButtonModule, MatIconModule, MatProgressBarModule, PossessionForm, StaleNotice, WealthGroup, WealthHistory, WealthPie, WealthPlaces, WealthSummary],
+  imports: [RouterLink, CashFlow, DepotLens, HoldingsTable, MatButtonModule, MatIconModule, MatProgressBarModule, PossessionForm, StaleNotice, WealthGroup, WealthHistory, WealthPie, WealthPlaces, WealthSummary],
   templateUrl: './wealth-page.html',
   styleUrl: './wealth-page.scss',
 })
@@ -46,12 +47,15 @@ export class WealthPage {
   private historyRequest?: Subscription;
   private viewRequest?: Subscription;
   private holdingsRequest?: Subscription;
+  private flowRequest?: Subscription;
   private readonly live = signal<LivePrices | null>(null);
   protected readonly view = computed(() => (this.stored() ? withLive(this.stored()!, this.live()) : null));
   /** Bestand laut Buchungen mit Haltefristen; die Mengen darüber kommen dagegen von der Börse, wo es geht. */
   protected readonly holdings = remembered<Holding[]>('holdings');
   protected readonly prices = computed(() => (this.view() ? pricesOf(this.view()!, this.live()) : null));
   protected readonly history = remembered<WealthHistoryView>('wealth-history');
+  /** Fehlt er, fehlt nur dieser Abschnitt; der Rest der Seite braucht ihn nicht. */
+  protected readonly flow = remembered<CashFlowView>('cash-flow');
   protected readonly historyState = signal<'loading' | 'ready' | 'failed'>(this.history() ? 'ready' : 'loading');
   protected readonly loading = signal(false);
   protected readonly busy = signal(false);
@@ -73,6 +77,8 @@ export class WealthPage {
     this.historyState.set('ready');
   }, false);
 
+  private readonly takeFlow = followUp<CashFlowView | null>((f) => !!f?.refreshing, () => this.api.cashFlow(), (f) => this.flow.set(f));
+
   constructor() {
     const livePrices = inject(LivePricesApi);
     this.reload();
@@ -85,6 +91,7 @@ export class WealthPage {
       this.historyRequest?.unsubscribe();
       this.viewRequest?.unsubscribe();
       this.holdingsRequest?.unsubscribe();
+      this.flowRequest?.unsubscribe();
     });
     // Der automatische Abruf ist fertig: neue Buchungen berücksichtigen.
     let seen = this.connections.finished();
@@ -110,6 +117,8 @@ export class WealthPage {
   private reload(): void {
     this.load();
     this.loadHistory();
+    this.flowRequest?.unsubscribe();
+    this.flowRequest = this.api.cashFlow().subscribe({ next: this.takeFlow, error: () => undefined });
     this.holdingsRequest?.unsubscribe();
     this.holdingsRequest = this.ksApi.holdings().subscribe({
       next: (h) => {

@@ -235,6 +235,11 @@ Die Seite zeigt dein gesamtes Vermögen. Krypto und Wertpapiere kommen aus deine
 Die Kurse deiner Coins laufen mit („Live“). Fonds auf einen Coin folgen geschätzt dessen Kurs. Bei anderen Wertpapieren gilt der Kurs von Scalable, wenn du es verbunden hast, sonst der deines letzten Kaufs oder Verkaufs; über den Stift trägst du den heutigen ein. Der Verlauf reicht bis zu deiner ersten Buchung zurück: Die Linie „Wert“ zeigt, was du hattest, „Eingezahlt“ dein eigenes Geld, dazwischen liegt der Gewinn oder Verlust. Beim ersten Mal lädt die App dafür frühere Kurse, das kann eine Minute dauern. Mit der Steuer hat das
 Vermögen nichts zu tun. Einzelheiten: `docs/10-cockpit.md`.
 
+**Geldfluss** zeigt je Monat oder Jahr, was hereinkam und hinausging: Dividenden, Zinsen und Boni, Einzahlungen auf deine Depots, Gebühren und Steuern. Ausgaben kennt die App aus deinen Kartenzahlungen bei Trade Republic; ist dein Bankkonto verbunden, kommen Einnahmen und alle übrigen Ausgaben dazu.
+Tippst du auf eine Säule, stehen oben die Zahlen dieses Monats. Überweisungen zwischen deinen eigenen Konten zählen nicht. Hast du ein Konto, das nicht verbunden ist, etwa Tagesgeld, lege es unter „Konten“ mit seiner IBAN als Kennung an, dann erkennt die App auch diese.
+
+**Rendite:** Beim Verlauf steht neben dem Gewinn die Rendite in Prozent. Sie berücksichtigt, wann du wie viel eingezahlt hast.
+
 **Wo liegt mein Geld?** zeigt jedes Konto mit Wert, Anteil und Stand. Ein grüner Punkt heißt: Das Konto hält sich selbst aktuell. Ist eine Börse gestört, gilt ihr letzter bekannter Stand mit Uhrzeit. Kannst du etwas verbessern, steht der Knopf dafür daneben, zum Beispiel „Live verbinden“. Antippen zeigt, was dort liegt.
 
 **Was steckt wirklich in deinem Depot?** zerlegt deine Fonds in ihre Firmen und zählt sie mit deinen Aktien zusammen. Du siehst die größten Firmen (antippen zeigt, über welche Fonds du sie hältst), Länder und Branchen mit einem Strich für den Weltmarkt und Fonds, die sich stark überschneiden. „Nicht mitgezählt“ nennt, was sich nicht zerlegen lässt, zum Beispiel Gold.
