@@ -1,4 +1,5 @@
 import { Component, computed, input } from '@angular/core';
+import { MarketWords } from '../../../core/navigation/market-words/market-words';
 import { verdict } from '../market-readings';
 
 const R = 84;
@@ -14,6 +15,7 @@ const arc = (from: number, to: number): string => `M${at(from, R)}A${R} ${R} 0 0
 /** Barometer der gesamten Lage: Halbkreis mit fünf Feldern und Zeiger. */
 @Component({
   selector: 'ks-market-dial',
+  imports: [MarketWords],
   templateUrl: './market-dial.html',
   styleUrl: './market-dial.scss',
 })

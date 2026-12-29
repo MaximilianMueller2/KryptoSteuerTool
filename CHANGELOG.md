@@ -7,6 +7,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Vermögen übersichtlicher:** Statt einer langen Seite gibt es vier Ansichten: Überblick, Bestand, Verlauf und Streuung (nur mit Wertpapieren). Coins unter 1 € stehen zusammengeklappt am Ende des Bestands.
+- **Leichterer Einstieg:** Ohne Daten fragt die Startseite „Wo liegt dein Geld?“ und führt zu „Konto hinzufügen“, zum Eintragen von Hand oder zum Hochladen. Beim Hochladen steht, was ein Export ist und woher du ihn bekommst.
+- **Fachwörter erklärt:** Was „bullish“, „bearish“, OG-Coins und Altcoins heißen, steht jetzt auf der Startseite und in der Marktlage in einem Satz dabei. Die Streuung deines Depots steht in einem ganzen Satz.
+- **Behoben:** Waren die Kursquellen gestört, fehlten deine Coins im Vermögen, und der Verlauf brach ein. Jetzt gilt der letzte bekannte Kurs der vergangenen sieben Tage mit seinem Datum; gibt es keinen, steht „kein Kurs“ statt 0 €.
+- **Behoben:** Auf dem Handy blieb die gewählte Seite in der Leiste unter „Markt“ manchmal außerhalb des Bildes, im Coin-Check und im Aktien-Check waren Beschreibungen abgeschnitten, und ein Symbol auf der Seite der Steuerprofile war unsichtbar.
 - **Größere Schrift, und noch größer auf Wunsch.** Die kleinen Schriften sind überall gewachsen. Mit „Aa“ oben neben der Suche stellst du die ganze App auf „Groß“ oder „Sehr groß“; das bleibt gemerkt. Auch die Suche findet es unter „Schrift“ oder „Brille“.
 - **Leichter zu treffen und zu lesen:** Knöpfe, Zeitraumwahl und Zeilen zum Aufklappen sind höher, Grün und Rot heben sich deutlicher vom Hintergrund ab.
 - **Verständlichere Hinweise bei Störungen:** Antworten Datenquellen nicht, steht zuerst da, was das für dich heißt; die Namen der Quellen klappst du bei Bedarf auf.

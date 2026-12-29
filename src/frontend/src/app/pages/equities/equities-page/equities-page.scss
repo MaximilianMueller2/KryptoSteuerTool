@@ -10,6 +10,6 @@ h2 { margin: 24px 0 10px; font: var(--mat-sys-title-medium); }
 .row:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
 .row > mat-icon { color: var(--mat-sys-on-surface-variant); }
 .who { display: grid; min-width: 0; }
-.who > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who > * { overflow-wrap: anywhere; }
 .price { min-width: 84px; text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) { .share { display: none; } .row { grid-template-columns: auto minmax(0, 1fr) auto auto; } }

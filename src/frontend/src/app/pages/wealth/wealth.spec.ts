@@ -1,9 +1,12 @@
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { WealthPage } from './wealth-page/wealth-page';
 import { WealthHistoryView, WealthPosition, WealthView } from '../../core/api/wealth-api';
 import { Holding } from '../../core/api/models';
-import { el, setup, text } from '../../testing';
+import { el, setup, showView, text } from '../../testing';
 import { parseAmount } from './amount';
-import { changeIn, coinsOf, courseOf, dayWatch, isCurrent, mergeCoins, periods, returnIn, withLive } from './wealth-classes';
+import { viewOfSection } from './wealth-views';
+import { changeIn, coinsOf, courseOf, dayWatch, isComparable, isCurrent, isLive, mergeCoins, periods, returnIn, valueOf, withLive } from './wealth-classes';
 
 const position = (over: Partial<WealthPosition>): WealthPosition => ({
   class: 'Crypto', name: 'Bitcoin', symbol: 'BTC', accountId: 'a1', account: 'Börse', quantity: 0.5, priceEur: 50000, valueEur: 25000, valuedOn: null, costEur: 20000,
@@ -27,9 +30,10 @@ const holding = (over: Partial<Holding>): Holding => ({
   accountId: 'a1', account: 'Börse', asset: 'BTC', quantity: 0.5, costEur: 20000, lots: 1, oldestAcquired: '2024-01-01', nextTaxFreeFrom: '2025-01-02', taxFreeQuantity: 0.5, allTaxFreeFrom: '2025-01-02', open: false, ...over,
 });
 
-async function open(v: WealthView, history: WealthHistoryView | null = null, holdings: Holding[] = []) {
+async function open(v: WealthView, history: WealthHistoryView | null = null, holdings: Holding[] = [], look = 'ueberblick') {
   const { http, create } = setup(WealthPage);
   const fixture = create();
+  await showView(fixture, look);
   http.expectOne('/api/wealth').flush(v);
   http.expectOne('/api/wealth/history').flush(history);
   http.expectOne('/api/tax/holdings').flush(holdings);
@@ -53,14 +57,51 @@ describe('Cockpit', () => {
     expect(text(fixture, 'shares')).toContain('100 %');
     expect(text(fixture, 'without-value')).toContain('ZZZ');
     expect(el(fixture, 'pie-debt')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('ks-wealth-summary a').getAttribute('href')).toBe('/cockpit#bereich-Crypto');
+    await showView(fixture, 'bestand');
     expect(text(fixture, 'group-Crypto')).toContain('+5.000 € (+25,0 %)');
     expect(text(fixture, 'group-Crypto')).toContain('kein Kurs');
     expect(text(fixture, 'group-Debt')).toContain('Wert vom 01.12.2026');
+    await showView(fixture, 'verlauf');
     expect(el(fixture, 'history-start')).not.toBeNull();
   });
 
+  it('teilt die Seite in Ansichten; Verweise auf einen Abschnitt führen in die richtige', async () => {
+    const { fixture } = await open(view());
+    const tabs = () => [...fixture.nativeElement.querySelectorAll('ks-view-tabs a')].map((a: Element) => a.textContent!.trim());
+    expect(tabs()).toEqual(['Überblick', 'Bestand', 'Verlauf']);
+    expect(el(fixture, 'group-Crypto')).toBeNull();
+    const router = TestBed.inject(Router);
+    await router.navigate([], { fragment: 'bereich-Debt' });
+    fixture.detectChanges();
+    expect(el(fixture, 'group-Debt')).not.toBeNull();
+    // Der Reiter gewinnt gegen den alten Abschnitt; ohne Wertpapiere gibt es keine Streuung.
+    await router.navigate([], { fragment: 'depot' });
+    fixture.detectChanges();
+    expect(el(fixture, 'pie')).not.toBeNull();
+    expect(['gesamt', 'orte', 'anteile', null, 'bestand', 'bereich-Cash', 'verlauf', 'geldfluss', 'depot'].map(viewOfSection)).toEqual(['ueberblick', 'ueberblick', 'ueberblick', 'ueberblick', 'bestand', 'bestand', 'verlauf', 'verlauf', 'depot']);
+  });
+
+  it('klappt Reste unter 1 € ein, Ungeklärtes und Coins ohne Kurs bleiben sichtbar', async () => {
+    const dust = position({ name: 'DUST', symbol: 'DUST', quantity: 1, priceEur: 0.1, valueEur: 0.1 });
+    const { fixture } = await open(view({ groups: [{ class: 'Crypto', valueEur: 25000.1, positions: [position({}), dust], withoutValue: [] }] }), null, [holding({}), holding({ asset: 'DUST' }), holding({ asset: 'NEU' })], 'bestand');
+    const rest = el(fixture, 'holdings-rest') as HTMLDetailsElement;
+    expect(rest.open).toBe(false);
+    expect(rest.querySelector('summary')!.textContent).toContain('(1)');
+    expect([...fixture.nativeElement.querySelectorAll('.holdings > ng-container, .holdings > details > summary')].map((s: Element) => s.getAttribute('data-testid')).filter(Boolean)).toEqual(['holding-BTC', 'holding-NEU']);
+  });
+
+  it('zeigt ohne jeden Kurs weder 0 € noch einen Verlust und nennt sich nicht live', async () => {
+    const lost = view({ totalEur: 0, groups: [{ class: 'Crypto', valueEur: 0, positions: [position({ priceEur: null, valueEur: null, coin: 'BTC', coinPerUnit: 1 })], withoutValue: ['Bitcoin'] }] });
+    const { fixture } = await open(lost, past({ classes: [{ class: 'Crypto', values: [21000, 24000], gain: [1000, 4000] }] }));
+    expect(text(fixture, 'total')).toBe('–');
+    expect(text(fixture, 'shares')).toContain('kein Kurs');
+    expect(fixture.nativeElement.querySelector('ks-wealth-summary').textContent).not.toContain('heute');
+    expect(el(fixture, 'live')).toBeNull();
+  });
+
   it('zeigt je Coin, was heute steuerfrei wäre, mit den Kursen der Seite', async () => {
-    const { fixture } = await open(view(), null, [holding({}), holding({ asset: 'NEUCOIN' })]);
+    const { fixture } = await open(view(), null, [holding({}), holding({ asset: 'NEUCOIN' })], 'bestand');
     expect(el(fixture, 'holdings')!.closest('#bestand')).not.toBeNull();
     expect(text(fixture, 'holding-BTC')).toContain('alles steuerfrei');
     expect(text(fixture, 'holdings')).not.toContain('Lots');
@@ -70,7 +111,7 @@ describe('Cockpit', () => {
   });
 
   it('zeigt den Geldfluss, sobald es einen gibt', async () => {
-    const { http, fixture } = await open(view());
+    const { http, fixture } = await open(view(), null, [], 'verlauf');
     expect(el(fixture, 'cash-flow')).toBeNull();
     http.expectOne('/api/wealth/cash-flow').flush({ months: [{ month: '2026-12-01', income: 0, spending: 0, dividends: 12, interest: 0, rewards: 0, fees: 0, taxes: 0, paidIn: 0, paidOut: 0 }], bankSince: null, hasCards: false, withoutValue: 0 });
     await fixture.whenStable();
@@ -79,7 +120,7 @@ describe('Cockpit', () => {
   });
 
   it('lässt den Bestand ohne Coins weg', async () => {
-    const { fixture } = await open(view());
+    const { fixture } = await open(view(), null, [], 'bestand');
     expect(el(fixture, 'holdings')).toBeNull();
   });
 
@@ -101,10 +142,11 @@ describe('Cockpit', () => {
     expect(rows()).toEqual([expect.stringMatching(/^Welt-ETF ?100 % ?400 €$/)]);
     expect(text(fixture, 'pie-middle')).toContain('1 Position');
     expect(el(fixture, 'pie-without')).toBeNull();
+    expect(el(fixture, 'view-depot')).not.toBeNull();
   });
 
   it('trennt im Verlauf Gewinn und Einzahlungen und rechnet mit dem laufenden Wert', async () => {
-    const { fixture } = await open(view(), past({ withoutPrice: ['ZZZ'] }));
+    const { fixture } = await open(view(), past({ withoutPrice: ['ZZZ'] }), [], 'verlauf');
     // Der Wert ist seit der Berechnung auf 25.000 € gestiegen: 1.000 € mehr Gewinn.
     expect(text(fixture, 'history-result')).toContain('+5.000 € Gewinn');
     expect(text(fixture, 'history-result')).toContain('25.12.2026 – heute · 19.000 € eingezahlt');
@@ -112,15 +154,17 @@ describe('Cockpit', () => {
     expect(text(fixture, 'history-without')).toContain('ZZZ');
     expect(text(fixture, 'history-later')).toContain('Schulden ab heute');
     expect([...fixture.nativeElement.querySelectorAll('[data-testid="x-tick"]')].map((t: Element) => t.textContent)).toEqual(['25.', '26.']);
-    expect(fixture.nativeElement.querySelector('ks-wealth-summary').textContent).toContain('+4.000 €');
     (el(fixture, 'pick-Debt')!.querySelector('button') as HTMLButtonElement).click();
     await fixture.whenStable();
     expect(text(fixture, 'history-new')).toContain('erst seit heute');
+    await showView(fixture, 'ueberblick');
+    expect(fixture.nativeElement.querySelector('ks-wealth-summary').textContent).toContain('+4.000 €');
   });
 
   it('sagt, wenn der Verlauf lädt, scheitert oder Kurse fehlen', async () => {
     const { http, create } = setup(WealthPage);
     const fixture = create();
+    await showView(fixture, 'verlauf');
     http.expectOne('/api/wealth').flush(view());
     await fixture.whenStable();
     expect(el(fixture, 'history-loading')).not.toBeNull();
@@ -138,9 +182,9 @@ describe('Cockpit', () => {
     expect(isCurrent(past(), late)).toBe(false);
     const watch = dayWatch();
     expect([watch(null, late), watch(past(), view()), watch(past(), late), watch(past(), late)]).toEqual([false, false, true, false]);
-    const { http, fixture } = await open(late, past());
+    const { http, fixture } = await open(late, past({ withoutPrice: ['ZZZ'] }));
     expect(fixture.nativeElement.querySelector('ks-wealth-summary').textContent).not.toContain('heute');
-    http.expectOne('/api/wealth/history').flush(past({ classes: [{ class: 'Crypto', values: [21000, 24000, 24500], gain: [1000, 4000, 4500] }, { class: 'Debt', values: [null, -1000, -1000], gain: null }] }));
+    http.expectOne('/api/wealth/history').flush(past({ withoutPrice: ['ZZZ'], classes: [{ class: 'Crypto', values: [21000, 24000, 24500], gain: [1000, 4000, 4500] }, { class: 'Debt', values: [null, -1000, -1000], gain: null }] }));
     await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('ks-wealth-summary').textContent).toContain('+1.000 €');
   });
@@ -148,14 +192,16 @@ describe('Cockpit', () => {
   it('zeigt Verluste offener Futures als eigene Zeile', async () => {
     const open1 = position({ name: 'Offene Futures', symbol: null, quantity: -200, priceEur: 0.9, valueEur: -180, costEur: null, basis: 'OpenFutures', assetId: null, coin: 'USDT', coinPerUnit: 1 });
     const { fixture } = await open(view({ groups: [{ class: 'Crypto', valueEur: 24820, positions: [position({}), open1], withoutValue: [] }], totalEur: 24820 }));
+    await showView(fixture, 'bestand');
     expect(text(fixture, 'group-Crypto')).toMatch(/Offene Futures.*-200 USDT.*180 €/);
     expect(el(fixture, 'minor')).toBeNull();
+    await showView(fixture, 'ueberblick');
     expect(text(fixture, 'pie-middle')).toContain('25.000 €');
   });
 
   it('kennzeichnet einen geschätzten Sparplan und verrechnet ihn nicht mit dem echten Bestand', async () => {
     const plan = position({ name: 'Bitcoin', quantity: null, priceEur: null, valueEur: 50, costEur: 50, valuedOn: '2026-12-02', basis: 'Estimated', coin: null, coinPerUnit: null });
-    const { fixture } = await open(view({ groups: [{ class: 'Crypto', valueEur: 25050, positions: [position({}), plan], withoutValue: [] }], totalEur: 25050 }));
+    const { fixture } = await open(view({ groups: [{ class: 'Crypto', valueEur: 25050, positions: [position({}), plan], withoutValue: [] }], totalEur: 25050 }), null, [], 'bestand');
     expect(text(fixture, 'group-Crypto')).toMatch(/Geschätzt: Sparplan vom 02\.12\.2026/);
     expect(text(fixture, 'group-Crypto')).toContain('2 Positionen');
     expect(el(fixture, 'minor')).toBeNull();
@@ -163,7 +209,17 @@ describe('Cockpit', () => {
 
   it('führt ohne Daten zu den Konten', async () => {
     const { fixture } = await open(view({ groups: [], totalEur: 0 }));
-    expect(el(fixture, 'empty')?.querySelector('a')?.getAttribute('href')).toBe('/konten');
+    expect(el(fixture, 'empty')?.querySelector('a')?.getAttribute('href')).toBe('/konten?neu=ja');
+  });
+
+  it('öffnet von der Startseite aus gleich das Formular, aber nur einmal', async () => {
+    const { create } = setup(WealthPage);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/?neu=ja');
+    const fixture = create();
+    await vi.waitFor(() => expect(router.url).toBe('/'));
+    fixture.detectChanges();
+    expect(el(fixture, 'possession-form')).not.toBeNull();
   });
 
   it('trägt einen Besitz ein und lädt neu', async () => {
@@ -204,7 +260,7 @@ describe('Cockpit', () => {
 
   it('zeigt Gewicht und Kurs und lässt Edelmetall mit seinen Angaben ändern', async () => {
     const ring = position({ class: 'Metals', name: 'Ring', symbol: null, accountId: null, account: null, quantity: 5.85, priceEur: 100, valueEur: 585, costEur: null, basis: 'Manual', assetId: null, possessionId: 'm1', metal: { kind: 'Gold', weight: 10, unit: 'Gram', fineness: 585 } });
-    const { fixture, click } = await open(view({ groups: [{ class: 'Metals', valueEur: 585, withoutValue: [], positions: [ring] }] }));
+    const { fixture, click } = await open(view({ groups: [{ class: 'Metals', valueEur: 585, withoutValue: [], positions: [ring] }] }), null, [], 'bestand');
     expect(text(fixture, 'position')).toContain('10 g 585er Gold · Kurs 100,00');
     await click('edit');
     expect((el(fixture, 'possession-weight') as HTMLInputElement).value).toBe('10');
@@ -231,7 +287,7 @@ describe('Cockpit', () => {
 
   it('nennt beim Kredit mit Rate das voraussichtliche Ende', async () => {
     const loan = position({ class: 'Debt', name: 'Auto', symbol: null, quantity: null, priceEur: null, valueEur: 5000, costEur: null, basis: 'Manual', assetId: null, possessionId: 'd1', loan: { rate: 3.5, payment: 250, paidOffOn: '2028-09-15', interestLeft: 123.4 } });
-    const { fixture } = await open(view({ groups: [{ class: 'Debt', valueEur: -5000, withoutValue: [], positions: [loan] }] }));
+    const { fixture } = await open(view({ groups: [{ class: 'Debt', valueEur: -5000, withoutValue: [], positions: [loan] }] }), null, [], 'bestand');
     expect(text(fixture, 'position')).toContain('3,5 % Zins');
     expect(text(fixture, 'position')).toContain('Abbezahlt voraussichtlich September 2028');
     expect(el(fixture, 'outdated')).toBeNull();
@@ -239,17 +295,18 @@ describe('Cockpit', () => {
 
   it('fragt bei alten Schätzwerten nach und übernimmt sie auf Wunsch ab heute', async () => {
     const flat = position({ class: 'RealEstate', name: 'Wohnung', symbol: null, accountId: null, account: null, quantity: null, priceEur: null, valueEur: 200000, valuedOn: '2020-01-01', costEur: null, basis: 'Manual', assetId: null, possessionId: 'w1' });
-    const { http, fixture, click } = await open(view({ groups: [{ class: 'RealEstate', valueEur: 200000, withoutValue: [], positions: [flat] }] }));
+    const { http, fixture, click } = await open(view({ groups: [{ class: 'RealEstate', valueEur: 200000, withoutValue: [], positions: [flat] }] }), null, [], 'bestand');
     expect(el(fixture, 'outdated')).not.toBeNull();
     await click('confirm-value');
     expect(http.expectOne({ method: 'PUT', url: '/api/wealth/possessions/w1' }).request.body).toEqual({ name: 'Wohnung', class: 'RealEstate', valueEur: 200000, valuedOn: null, accountId: null });
+    await showView(fixture, 'ueberblick');
     expect(text(fixture, 'place-step')).toContain('Wert prüfen');
     await click('place-step');
     expect((el(fixture, 'possession-amount') as HTMLInputElement).value).toBe('200.000');
   });
 
   it('ändert und entfernt eigene Einträge', async () => {
-    const { http, fixture, click } = await open(view());
+    const { http, fixture, click } = await open(view(), null, [], 'bestand');
     await click('edit');
     expect((el(fixture, 'possession-amount') as HTMLInputElement).value).toBe('1.000');
     await click('possession-save');
@@ -264,7 +321,7 @@ describe('Cockpit', () => {
 
   it('nimmt den heutigen Kurs eines Wertpapiers und das Guthaben beim Broker entgegen', async () => {
     const etf = position({ class: 'Securities', name: 'Welt-ETF', symbol: 'IE0', quantity: 10, priceEur: 100, valueEur: 1000, valuedOn: '2025-03-03', costEur: null, basis: 'Bookings', assetId: 'e1', uncertain: true });
-    const { http, fixture, type, click } = await open(view({ cashHints: [{ accountId: 'a2', account: 'Broker' }], groups: [{ class: 'Securities', valueEur: 1000, positions: [etf], withoutValue: [] }] }));
+    const { http, fixture, type, click } = await open(view({ cashHints: [{ accountId: 'a2', account: 'Broker' }], groups: [{ class: 'Securities', valueEur: 1000, positions: [etf], withoutValue: [] }] }), null, [], 'bestand');
     expect(text(fixture, 'position')).toContain('Kurs vom 03.03.2025');
     expect(el(fixture, 'uncertain')).not.toBeNull();
     await click('quote');
@@ -272,6 +329,7 @@ describe('Cockpit', () => {
     await fixture.whenStable();
     await click('quote-save');
     expect(http.expectOne({ method: 'PUT', url: '/api/wealth/quotes/e1' }).request.body).toEqual({ eurPrice: 120.5 });
+    await showView(fixture, 'ueberblick');
     (el(fixture, 'cash-hint')!.querySelector('button') as HTMLButtonElement).click();
     await fixture.whenStable();
     expect((el(fixture, 'possession-name') as HTMLInputElement).value).toBe('Guthaben bei Broker');
@@ -321,9 +379,21 @@ describe('Rechenhelfer des Cockpits', () => {
   it('addiert die Bereiche; ohne Buchungen gibt es kein eingezahltes Geld', () => {
     expect(courseOf(past(), 'all')).toEqual({ start: '2026-12-25', values: [21000, 23000], paid: [20000, 19000] });
     expect(courseOf(past(), 'Debt')).toEqual({ start: '2026-12-26', values: [-1000], paid: null });
-    expect(courseOf(past(), 'Crypto', view())).toEqual({ start: '2026-12-25', values: [21000, 25000], paid: [20000, 20000] });
+    expect(courseOf(past({ withoutPrice: ['ZZZ'] }), 'Crypto', view())).toEqual({ start: '2026-12-25', values: [21000, 25000], paid: [20000, 20000] });
     // Fehlt heute ein Bereich, bleibt der berechnete Stand.
     expect(courseOf(past(), 'all', view({ groups: [] })).values).toEqual([21000, 23000]);
+  });
+
+  it('hält fehlende Kurse für eine Lücke, nicht für einen Verlust', () => {
+    const lost = view({ groups: [{ class: 'Crypto', valueEur: 0, positions: [position({ priceEur: null, valueEur: null, coin: 'BTC', coinPerUnit: 1 })], withoutValue: ['Bitcoin'] }, view().groups[1]] });
+    expect([isComparable(past(), lost), isComparable(past({ withoutPrice: ['Bitcoin'] }), lost), isComparable(past({ withoutPrice: ['ZZZ'] }), view())]).toEqual([false, true, true]);
+    expect(courseOf(past(), 'Crypto', lost).values).toEqual([21000, 24000]);
+    expect([valueOf(lost.groups[0]), valueOf(view().groups[0]), valueOf({ class: 'Cash', valueEur: 0, positions: [], withoutValue: [] })]).toEqual([null, 25000, 0]);
+    // Mit dem Kurs von gestern stimmt der Wert, „live“ ist er nicht; der erste laufende Kurs ersetzt ihn samt Tag.
+    const old = view({ groups: [{ class: 'Crypto', valueEur: 25000, positions: [position({ valuedOn: '2026-12-25', coin: 'BTC', coinPerUnit: 1 })], withoutValue: [] }] });
+    expect([isLive(lost), isLive(old), isLive(view())]).toEqual([false, false, true]);
+    const now = withLive(old, { atUtc: '2026-12-26T10:00:05Z', eurPrices: { BTC: 51000 } });
+    expect([now.groups[0].positions[0].valuedOn, now.totalEur, isLive(now)]).toEqual([null, 25500, true]);
   });
 
   it('liest deutsche Beträge', () => {

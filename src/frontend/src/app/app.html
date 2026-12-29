@@ -18,7 +18,7 @@
       </nav>
     }
     @if (tabs().length) {
-      <nav class="tabs" [attr.aria-label]="section()!.label">
+      <nav #strip class="tabs" [attr.aria-label]="section()!.label">
         @for (t of tabs(); track t.id) { <a [routerLink]="t.link" [class.active]="t.current" [attr.aria-current]="t.current ? 'page' : null" [attr.data-testid]="'tab-' + t.id">{{ t.label }}</a> }
       </nav>
     }
@@ -30,7 +30,7 @@
   <div class="banner error offline" role="alert" data-testid="offline">
     <mat-icon>cloud_off</mat-icon>
     <span class="grow" i18n="@@app.offline">
-      Die App erreicht ihre Daten nicht. Läuft das Backend (Port 5080) und die Datenbank (docker compose up -d postgres)?
+      Die App erreicht ihre Daten nicht. Meist hilft es, Docker Desktop zu starten und eine Minute zu warten. Technisch: Backend auf Port 5080, Datenbank über „docker compose up -d postgres“.
     </span>
     <button matButton (click)="store.refresh()" i18n="@@app.retry">Erneut versuchen</button>
   </div>

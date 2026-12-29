@@ -1,6 +1,14 @@
 <h2 class="section" i18n="@@holdings.title">Dein Bestand heute</h2>
 <section class="panel holdings" data-testid="holdings">
-  @for (g of groups(); track g.asset) {
+  @for (g of main(); track g.asset) { <ng-container [ngTemplateOutlet]="coin" [ngTemplateOutletContext]="{ $implicit: g }" /> }
+  @if (rest().length > 0) {
+    <details data-testid="holdings-rest">
+      <summary class="rest"><span><ng-container i18n="@@holdings.rest">Reste unter 1 €</ng-container> ({{ rest().length }})</span><mat-icon class="open" aria-hidden="true">expand_more</mat-icon></summary>
+      <div class="rests">@for (g of rest(); track g.asset) { <ng-container [ngTemplateOutlet]="coin" [ngTemplateOutletContext]="{ $implicit: g }" /> }</div>
+    </details>
+  }
+</section>
+<ng-template #coin let-g>
     <details [class.single]="g.parts.length === 1">
       <summary [attr.data-testid]="'holding-' + g.asset">
         <span class="coin"><strong>{{ g.asset }}</strong><span class="muted small">{{ g.quantity | number: '1.0-8' }} · {{ g.parts.length === 1 ? g.parts[0].account : g.parts.length + ' Konten' }}</span></span>
@@ -28,8 +36,7 @@
         </tbody>
       </table>
     </details>
-  }
-</section>
+</ng-template>
 @if (anyOpen()) {
   <a matButton routerLink="/meldung/neu" data-testid="holdings-fix"><ng-container i18n="@@holdings.fix">Offene Punkte klären</ng-container> <mat-icon iconPositionEnd>arrow_forward</mat-icon></a>
 }

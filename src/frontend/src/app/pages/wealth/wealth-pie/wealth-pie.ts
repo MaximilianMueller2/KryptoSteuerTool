@@ -1,5 +1,6 @@
 import { Component, computed, input, linkedSignal, signal } from '@angular/core';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatIconModule } from '@angular/material/icon';
 import { WealthClass, WealthView } from '../../../core/api/wealth-api';
 import { formatEur, formatPercent } from '../../../core/charts/scales';
 import { WEALTH_CLASSES } from '../wealth-classes';
@@ -22,7 +23,7 @@ interface Label { key: string; x: number; y: number; anchor: string; name: strin
 /** Kreisdiagramm: welchen Anteil jeder Coin, jede Aktie und jeder Fonds hat. */
 @Component({
   selector: 'ks-wealth-pie',
-  imports: [MatButtonToggleModule],
+  imports: [MatButtonToggleModule, MatIconModule],
   templateUrl: './wealth-pie.html',
   styleUrl: './wealth-pie.scss',
 })

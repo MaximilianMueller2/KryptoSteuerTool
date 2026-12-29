@@ -47,7 +47,7 @@
             <ks-provider-logo [name]="r.symbol" />
             <span class="text">
               <span class="name"><strong>{{ r.name }}</strong><span class="muted">{{ r.symbol }}</span>@if (r.held) { <mat-icon class="held" title="In deinem Bestand" i18n-title="@@coins.heldTitle" aria-label="In deinem Bestand" i18n-aria-label="@@coins.heldTitle">account_balance_wallet</mat-icon> }@if (r.match !== null && r.scores) { <span class="match" [attr.data-testid]="'match-' + r.symbol">passt&ngsp;{{ score(r.match) }}&ngsp;von 5</span> }</span>
-              <span class="summary" [title]="r.summary">{{ r.summary }}</span>
+              <span class="summary">{{ r.summary }}</span>
             </span>
           </span>
           <span class="price">@if (r.price) { <span>{{ r.price }}</span> }@if (r.change; as c) { <span class="small" [class]="c.up ? 'small up' : 'small down'">{{ c.text }}</span> }</span>
@@ -60,7 +60,8 @@
         <button type="button" class="row all" (click)="all.set(true)" data-testid="show-rest"><mat-icon>expand_more</mat-icon><span>Alle {{ rows().length }} Coins zeigen</span></button>
       }
     </section>
-    <p class="small muted" i18n="@@coins.legend">1 = schwach, 5 = sehr stark, ? = dazu fehlt eine belastbare Quelle. Der Maßstab steht in jedem Steckbrief. Die Reihenfolge folgt der Größe, bis du oben auswählst, was dir wichtig ist. Zahlen: CoinGecko.</p>
+    <p class="small muted" i18n="@@coins.legend">1 = schwach, 5 = sehr stark, ? = dazu fehlt eine belastbare Quelle. Der Maßstab steht in jedem Steckbrief. Oben auswählen, was dir wichtig ist, sortiert die Liste neu. Zahlen: CoinGecko.</p>
+    @if (unranked()) { <p class="small muted" role="status" data-testid="unranked" i18n="@@coins.unranked">CoinGecko antwortet gerade nicht. Die Liste steht deshalb nach dem Alphabet statt nach der Größe.</p> }
   } @else {
     <section class="panel" data-testid="none">
       <p i18n="@@coins.none">Kein Coin mit Steckbrief passt zu dieser Auswahl.</p>

@@ -2,7 +2,7 @@
   <summary>
     <mat-icon>{{ info().icon }}</mat-icon>
     <h2 class="grow">{{ info().label }} <span class="muted small">{{ count() }}</span></h2>
-    <strong>{{ eur(group().valueEur) }}</strong>
+    <strong>{{ value() === null ? 'kein Kurs' : eur(value()!) }}</strong>
     <mat-icon class="arrow" aria-hidden="true">expand_more</mat-icon>
   </summary>
   <ul>@for (r of main(); track r.p.name + r.p.account + r.p.basis) { <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: r }" /> }</ul>

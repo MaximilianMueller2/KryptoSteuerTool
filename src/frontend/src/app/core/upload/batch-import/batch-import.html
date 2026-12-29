@@ -14,14 +14,20 @@
     @if (busy()) {
       <strong data-testid="batch-selected">{{ files().length }} {{ files().length === 1 ? 'Datei wird' : 'Dateien werden' }} geprüft …</strong>
     } @else {
-      <strong i18n="@@batch.drop">Exporte hierher ziehen</strong>
-      <span class="muted" i18n="@@batch.dropHint">ZIP, CSV-Dateien oder ein ganzer Ordner. Doppelte Buchungen erkennt die App.</span>
+      <strong i18n="@@batch.drop">Dateien deiner Börse oder deines Brokers hierher ziehen</strong>
+      <span class="muted" i18n="@@batch.dropHint">Eine oder mehrere, auch als ZIP oder ganzer Ordner. Doppelte Buchungen erkennt die App.</span>
       <div class="actions">
-        <button matButton="filled" type="button" (click)="picker.click()" data-testid="batch-pick" i18n="@@batch.pick">ZIP oder Dateien wählen</button>
+        <button matButton="filled" type="button" (click)="picker.click()" data-testid="batch-pick" i18n="@@batch.pick">Dateien wählen</button>
         <button matButton type="button" (click)="folder.click()" i18n="@@batch.folder">Ordner wählen</button>
       </div>
     }
   </div>
+  @if (!busy()) {
+    <details class="more" data-testid="batch-what">
+      <summary i18n="@@batch.what">Welche Datei ist gemeint, und woher bekomme ich sie?</summary>
+      <p class="muted small" i18n="@@batch.whatText">Gemeint ist der „Export“: eine Datei mit allen deinen Käufen, Verkäufen und Einzahlungen. Du lädst sie in der App oder auf der Internetseite deines Anbieters herunter, oft unter „Berichte“, „Steuer“ oder „Transaktionen“. Den genauen Weg zeigt dir die App unter „Konten“, sobald du dort deinen Anbieter hinzufügst.</p>
+    </details>
+  }
 }
 <input #picker type="file" multiple accept=".csv,.json,.txt,.zip" hidden (change)="pick($event)" data-testid="batch-files" />
 <input #folder type="file" hidden webkitdirectory multiple (change)="pick($event)" data-testid="batch-folder" />
