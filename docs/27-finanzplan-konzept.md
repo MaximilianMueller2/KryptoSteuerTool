@@ -41,7 +41,7 @@ Ziel: Die App beantwortet drei Fragen des Alltags, ohne dass man ein Haushaltsbu
 | Ersparnis gemessen statt nur versprochen | **ja** | die App sieht an späteren Zahlungen, ob sich etwas geändert hat |
 | Verteilung des freien Geldes | **ja**, als Reihenfolge: Reserve, teure Schulden, nahe Ziele, langfristig anlegen | feste, erklärbare Regel |
 | Bestimmte Wertpapiere empfehlen | **nein** | Anlageberatung; außerdem fehlt jeder Beleg, dass es hilft |
-| Fragen in freier Sprache (KI) | **offen, eigene Entscheidung** (Abschnitt 6) | persönliche Finanzdaten gingen an einen fremden Dienst |
+| Fragen in freier Sprache (KI) | **umgesetzt, ausgeschaltet als Vorgabe** (Abschnitt 6) | gerundete Summen gehen nur nach Einwilligung an einen fremden Dienst |
 | Überweisen, kündigen, umschichten | **nein** | Zahlungen auszulösen braucht eine Zulassung oder Zugangsdaten zur Bank; beides ist ausgeschlossen ([26](26-aggregation-konzept.md)) |
 | Hinweise dosieren | **ja**: höchstens drei zugleich, jeder lässt sich abstellen | sonst liest sie niemand |
 | Kennzahl „Nutzerzufriedenheit“ | **nein** | eine Person, die es einfach sagt |
@@ -83,11 +83,11 @@ Forecast, Ideas   Verlauf mit Spanne, Vorschläge
 - **Getrennt von der Steuer:** Nichts davon geht in Steuer, Haltefristen oder Report ein.
 - **Herkunft jeder Zahl:** `Stated` (angegeben), `Measured` (gemessen), `Estimated` (geschätzt).
 
-## 6. KI: was offen ist
+## 6. KI: nur mit Einwilligung
 
-Bisher gilt: An die KI gehen nur öffentliche Marktdaten, nie Bestand, Konten, Bankumsätze oder Angaben zur Person. Ein KI-Berater für die eigenen Finanzen braucht das Gegenteil. Diese Regel ändert nur der Nutzer selbst.
+Grundsatz: An die KI gehen nur öffentliche Marktdaten, nie Bestand, Konten, Bankumsätze oder Angaben zur Person. Einzige Ausnahme sind Fragen zu den eigenen Finanzen. Der Nutzer hat das am 29.12.2026 entschieden: „allerdings muss ich als nutzer einwilligen und die funktion soll nicht standardmäßig aktiv sein.“
 
-Bis dahin beantwortet die App die häufigen Fragen ohne KI, auf dem eigenen Rechner. Käme die KI dazu, dann so: ausgeschaltet als Vorgabe, eigener Schlüssel, nur gerundete Summen je Kategorie, keine Händler, Kontonummern oder Namen, der genaue Text vor dem Senden sichtbar, gerechnet wird weiter in der App.
+Die häufigen Fragen beantwortet die App weiter ohne KI, auf dem eigenen Rechner. Für alles andere gilt: ausgeschaltet als Vorgabe, eigener Schlüssel, nur gerundete Summen je Kategorie, keine Händler, Kontonummern oder Namen, der genaue Text vor dem Senden sichtbar, gerechnet wird weiter in der App.
 
 ## 7. Etappen
 
@@ -102,7 +102,7 @@ Jede Etappe ist für sich nützlich, getestet und dokumentiert, bevor die nächs
 | **5. Was bringt am meisten?** (umgesetzt) | Vorschläge aus Abos, Gebühren, Funding, Zinsen und Steuer; gemessene Ersparnis; dauerhaft abstellbar | Phase 4 |
 | **6. Vermögen aufbauen** (umgesetzt, Reihenfolge leicht geändert) | Reihenfolge für freies Geld, langer Verlauf mit guten und schlechten Zeiten | Phase 5 |
 | **7. Hinweise und Monatsbericht** (umgesetzt) | drei wichtigste Hinweise, Kachel auf der Startseite, Rückblick je Monat | Phase 6, 7 |
-| **8. Fragen an die KI** | nur nach ausdrücklicher Entscheidung | Phase 6 |
+| **8. Fragen an die KI** (umgesetzt) | eigene Frage mit gerundeten Summen, nur nach Einwilligung, jederzeit widerrufbar | Phase 6 |
 
 **Daneben sinnvoll:** Bankumsätze per Datei im Standardformat CAMT.053, für alle, die keine Bank verbinden wollen.
 

@@ -113,7 +113,7 @@ internal sealed record MonthBasis(IReadOnlyList<SpendingMonth> AllWhole, IReadOn
     }
 }
 
-/// <summary>Freies Geld, Reserve und Ziele. Reine Funktion, nur Anzeige: geht nie in Steuer, Report oder KI ein.</summary>
+/// <summary>Freies Geld, Reserve und Ziele. Reine Funktion, nur Anzeige: geht nie in Steuer oder Report ein, an eine KI nur über <see cref="MoneyBrief"/> nach Einwilligung.</summary>
 public static class Budgets
 {
     public const int LeastMonths = 3;
