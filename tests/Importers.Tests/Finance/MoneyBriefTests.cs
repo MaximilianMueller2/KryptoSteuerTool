@@ -30,7 +30,9 @@ public class MoneyBriefTests
             Steps = [new(MoneyStepKind.Debt, Secret + "kredit", 3_456m, 100m, Today, null, Rate: 7.9m)],
             Outlook = new(Today, 4_321m, [new(new(2027, 1, 31), 4_500m, 3_900m, 5_000m, 0m), new(new(2027, 3, 31), 1_234m, -432m, 2_000m, 900m), new(new(2027, 12, 31), 9_876m, 6_000m, 13_000m, 0m)], null),
         };
-        var ideas = new IdeasView([new("a", IdeaKind.Subscription, Secret + "abo", 155.88m, 155.88m), new("b", IdeaKind.Subscription, Secret + "abo2", 60m, 60m), new("c", IdeaKind.TradingFees, Secret + "börse", 444m, null), new("d", IdeaKind.LossSale, null, 1_500m, null)], [], [new("e", IdeaKind.BankFees, null, 99m, null)]);
+        var ideas = new IdeasView([new("a", IdeaKind.Subscription, Secret + "abo", 155.88m, 155.88m), new("b", IdeaKind.Subscription, Secret + "abo2", 60m, 60m), new("c", IdeaKind.TradingFees, Secret + "börse", 444m, null), new("d", IdeaKind.LossSale, null, 1_500m, null),
+            // Gewohnheiten nennt die Einwilligung nicht; sie bleiben auf dem Rechner.
+            new("f", IdeaKind.Habit, Secret + "tabak", 777m, 777m), new("g", IdeaKind.OwnHabit, Secret + "eigen", 777m, 777m), new("h", IdeaKind.Rise, null, 777m, 777m) { Category = C.EatingOut }, new("i", IdeaKind.Cheaper, null, 777m, 777m) { Category = C.EatingOut }], [], [new("e", IdeaKind.BankFees, null, 99m, null)]);
         return new(spending, plan, ideas, new WealthView(default, 0m, groups ?? [], [], []), Today);
     }
 
@@ -44,7 +46,7 @@ public class MoneyBriefTests
         text.Should().Contain("- Wohnen und Garten: 1, zusammen 11.000 € im Jahr").And.Contain("- Versicherungen: 1, zusammen 120 € im Jahr");
         text.Should().Contain("- Ziel 1: 2.000 €, davon da: 310 €, bis August 2027, nötig im Monat: 210 €, passt").And.NotContain("Ziel 2");
         text.Should().Contain("- Kredit 1: noch 3.500 € zu 7,9 % Zins").And.Contain("- Tiefster Stand: 1.200 € Ende März 2027, bei schlechtem Verlauf -430 €");
-        text.Should().Contain("- Abos, auf die man verzichten könnte: 2, zusammen 220 € im Jahr").And.NotContain("Gebühren der Bank", "Ausgeblendetes bleibt draußen");
+        text.Should().Contain("- Abos, auf die man verzichten könnte: 2, zusammen 220 € im Jahr").And.NotContain("Gebühren der Bank", "Ausgeblendetes bleibt draußen").And.NotContain("780");
     }
 
     [Fact]

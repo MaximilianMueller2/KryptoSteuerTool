@@ -1,0 +1,14 @@
+:host { display: block; }
+h3 { margin: 0 0 12px; font: var(--mat-sys-title-medium); }
+.bar { display: flex; gap: 2px; height: 24px; border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
+.bar span { min-width: 3px; flex-basis: 0; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto 4.5rem; gap: 12px; align-items: center; padding: 8px 0; }
+@media (max-width: 599px) { li { gap: 8px; } }
+li + li { border-top: 1px solid var(--mat-sys-outline-variant); }
+.dot { width: 12px; height: 12px; border-radius: 3px; }
+.grow { overflow-wrap: break-word; hyphens: auto; }
+strong, .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+strong { font: var(--mat-sys-title-medium); text-align: right; }
+.over { color: var(--ks-low); }
+p { margin: 8px 0 0; }

@@ -6,7 +6,8 @@
       <strong>{{ eur(r.spent) }}</strong>
       <mat-icon class="arrow" aria-hidden="true">expand_more</mat-icon>
       @if (r.bar > 0) { <span class="bar" aria-hidden="true"><span [style.width.%]="r.bar"></span></span> }
-      <span class="note muted small">{{ r.payments.length === 1 ? '1 Zahlung' : r.payments.length + ' Zahlungen' }}@if (r.note; as n) {<ng-container>, </ng-container><span [class]="n.tone">{{ n.text }}</span>}</span>
+      @if (r.share) { <span class="share small">{{ r.share }}</span> }
+      <span class="note muted small" [class.wide]="!r.share">{{ r.payments.length === 1 ? '1 Zahlung' : r.payments.length + ' Zahlungen' }}@if (r.note; as n) {<ng-container>, </ng-container><span [class]="n.tone">{{ n.text }}</span>}</span>
     </summary>
     @if (isOpen(r.id)) {
       @let shops = groups().get(r.id)!;

@@ -20,7 +20,7 @@
       <p class="muted small" i18n="@@risk.gaugesAbout">Aus Webseiten gelesen, nicht nachgemessen. Sie zählen nicht im Score.</p>
       <ul class="gauges">
         @for (g of gauges(); track g.id) {
-          <li [attr.data-testid]="'gauge-' + g.id"><mat-icon [class]="g.state.css" aria-hidden="true">{{ g.state.icon }}</mat-icon><span><strong>{{ g.name }}: {{ g.value }}</strong> <span class="small" [class]="g.state.css">{{ g.state.word }}</span><br>{{ g.text }} <span class="muted small">{{ g.when }}</span>@if (g.url) {&ngsp;<a [href]="g.url" target="_blank" rel="noopener noreferrer" i18n="@@risk.source">Quelle</a>} @else {&ngsp;<span class="muted small" i18n="@@risk.noSource">(ohne geprüfte Quelle)</span>}</span></li>
+          <li [attr.data-testid]="'gauge-' + g.id"><mat-icon [class]="g.state.css" aria-hidden="true">{{ g.state.icon }}</mat-icon><span><strong>{{ g.name }}: {{ g.value }}</strong>&ngsp;<span class="small" [class]="g.state.css">{{ g.state.word }}</span><br>{{ g.text }} <span class="muted small">{{ g.when }}</span>@if (g.url) {&ngsp;<a [href]="g.url" target="_blank" rel="noopener noreferrer" i18n="@@risk.source">Quelle</a>} @else {&ngsp;<span class="muted small" i18n="@@risk.noSource">(ohne geprüfte Quelle)</span>}</span></li>
         }
       </ul>
     }

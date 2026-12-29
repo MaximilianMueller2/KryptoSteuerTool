@@ -1,0 +1,195 @@
+import { Idea, IdeasView, PaymentCategory, SavingMonth, SavingView, SpendingView } from '../../core/api/finance-api';
+import { el, setup, text } from '../../testing';
+import { textOf, acceptedTitle, outcomeOf } from './ideas/ideas-view';
+import { leversOf, perMonth } from './levers/levers-view';
+import { choicesOf, levelOf, notesOf, positionOf, readingOf } from './saving-rate/saving-view';
+import { shareText, sharesOf } from './shares/shares-view';
+import { Spending } from './spending/spending';
+
+const month = (m: string, spent: number, income = 2000, target: number | null = 400): SavingMonth => ({ month: `${m}-01`, income, spent, left: income - spent, rate: income ? (income - spent) / income : null, target, level: target ? levelOf(income - spent, target) : null });
+const saving = (extra: Partial<SavingView> = {}): SavingView => ({
+  percent: 20, eur: null, income: 2000, usual: 0.25, limit: 1600, months: [month('2026-03', 1500), month('2026-04', 1500), month('2026-05', 1700)], fixed: 900, drift: null, savesAfter: null,
+  now: { until: '2026-06-10', spent: 700, due: 100, everyday: 400, end: month('2026-06', 1200), room: 800, daysLeft: 20, spentUntil: 690, before: 650 }, ...extra,
+});
+const spent = (m: string, of: Partial<Record<PaymentCategory, number>>, saved = 0) => ({ month: `${m}-01`, spent: of, income: 0, saved });
+const view = (extra: Partial<SpendingView> = {}): SpendingView => ({
+  months: [spent('2026-02', { Groceries: 100 }), spent('2026-03', { Housing: 1000, Groceries: 500 }), spent('2026-04', { Housing: 1000, Groceries: 500 }, 300), spent('2026-05', { Housing: 1000, Groceries: 500, Travel: 200 }), spent('2026-06', { Housing: 500, Groceries: 200 })],
+  payments: ([['Housing', '2026-06-02', -500], ['Groceries', '2026-06-04', -200], ['Housing', '2026-04-02', -1000], ['Groceries', '2026-04-04', -500], ['Saving', '2026-04-05', -300]] as const).map(([category, day, amount], i) => ({ id: `p${i}`, accountId: 'a', day, amount, merchant: 'Laden', purpose: null, category, basis: 'Name' as const, alike: 1 })),
+  knownUntil: '2026-06-10', bankSince: '2026-02-01', withoutValue: 0, regular: [], doubles: [], dismissed: [], saving: saving(), ...extra,
+});
+const idea = (id: string, kind: Idea['kind'], amount: number, gain: number | null, extra: Partial<Idea> = {}): Idea => ({ id, kind, name: null, amount, gain, part: null, year: null, accountId: null, count: null, uncertain: false, ...extra });
+const ideas = (...open: Idea[]): IdeasView => ({ open, accepted: [], hidden: [], refreshing: false });
+
+describe('Sparrate lesen', () => {
+  it('stuft wie der Server ein und zeigt die Vereinbarung am Anfang von Grün', () => {
+    expect([400, 395, 330, 120, 90, -50].map((l) => levelOf(l, 400))).toEqual(['Kept', 'Kept', 'Close', 'Under', 'Missed', 'Missed']);
+    expect([positionOf(-50, 400), positionOf(300, 400), positionOf(900, 400)]).toEqual([0, 0.5, 1]);
+  });
+
+  it('schlägt Sparraten rund um das Übliche vor', () => {
+    expect([choicesOf(null), choicesOf(-0.1), choicesOf(0.42), choicesOf(0.95)]).toEqual([[5, 10, 15, 20, 25, 30], [5, 10, 15, 20, 25, 30], [30, 35, 40, 45, 50, 55], [65, 70, 75, 80, 85, 90]]);
+  });
+
+  it('nimmt den laufenden Monat nur für sich und fasst sonst volle Monate zusammen', () => {
+    expect(readingOf(saving(), ['2026-06'])).toMatchObject({ rate: 0.4, running: true, level: 'Kept' });
+    expect(readingOf(saving(), ['2026-02', '2026-03', '2026-04', '2026-05', '2026-06'])).toMatchObject({ left: 1300, income: 6000, months: 3, kept: 2, running: false, level: 'Kept' });
+    expect(readingOf(saving(), ['2026-02'])).toBeNull();
+    expect(readingOf(saving({ months: [month('2026-05', 1500, 2000, null)] }), ['2026-05'])).toMatchObject({ agreed: null, level: null });
+  });
+
+  it('sagt auch bei gehaltener Sparrate, dass mehr ginge', () => {
+    const ids = (s: Partial<SavingView>) => notesOf(saving({ fixed: null, ...s })).map((n) => n.id);
+    expect(notesOf(saving({ months: ['2026-03', '2026-04', '2026-05'].map((m) => month(m, 1400)) }))[0].text).toContain('auf 30 % anheben');
+    expect(ids({})).toEqual([]);
+    const drift = (incomeBefore: number, incomeNow: number, spentBefore: number, spentNow: number) => notesOf(saving({ fixed: null, drift: { incomeBefore, incomeNow, spentBefore, spentNow } }))[0]?.text;
+    expect(drift(2000, 2400, 1400, 1700)).toContain('Vom Mehr bleiben dir 100 €');
+    expect(drift(2000, 2200, 1400, 1700)).toContain('blieb nichts übrig');
+    expect(drift(2000, 2010, 1400, 1700)).toContain('bei etwa gleichem Einkommen');
+    expect(drift(2000, 2010, 1400, 1430)).toBeUndefined();
+    expect(ids({ savesAfter: 18 })).toEqual(['first']);
+    expect(ids({ savesAfter: 1 })).toEqual([]);
+  });
+});
+
+describe('Anteile', () => {
+  it('beziehen sich auf das Einkommen und nennen Gespartes und Übriges', () => {
+    const v = view();
+    const april = sharesOf(v, [v.months[2]])!;
+    expect(april.parts.map((p) => [p.id, p.share])).toEqual([['home', 0.5], ['food', 0.25], ['saved', 0.15], ['left', 0.1]]);
+    expect(april.of('Groceries')).toBe(0.25);
+  });
+
+  it('verstecken Unbekanntes nicht unter „Übriges“', () => {
+    const v = view({ months: [spent('2026-04', { Unknown: 900, Insurance: 100 })] });
+    expect(sharesOf(v, v.months)!.parts.map((p) => [p.id, p.value])).toEqual([['rest', 100], ['unknown', 900], ['left', 1000]]);
+  });
+
+  it('rechnen über das Jahr nur mit Monaten, deren Einkommen bekannt ist', () => {
+    const v = view();
+    expect(sharesOf(v, v.months)).toMatchObject({ months: 3, base: 6000, ofIncome: true });
+    const cards = view({ saving: null });
+    expect(sharesOf(cards, [cards.months[1]])).toMatchObject({ base: 1500, ofIncome: false });
+    expect(sharesOf(cards, [spent('2026-01', {})])).toBeNull();
+  });
+
+  it('sagen, wenn mehr zur Seite gelegt wurde, als übrig war', () => {
+    const v = view({ months: [spent('2026-04', { Housing: 1800 }, 300)], saving: saving({ months: [month('2026-04', 1800)] }) });
+    expect(sharesOf(v, v.months)).toMatchObject({ fromBefore: 100 });
+    expect(sharesOf(view(), [view().months[2]])).toMatchObject({ fromBefore: 0 });
+  });
+
+  it('zeigen, wenn mehr hinausging als hereinkam', () => {
+    const v = view({ months: [spent('2026-05', { Housing: 2500 })], saving: saving({ months: [month('2026-05', 2500)] }) });
+    const s = sharesOf(v, v.months)!;
+    expect([s.spent, s.parts.map((p) => p.id)]).toEqual([1.25, ['home']]);
+    expect([shareText(0.004), shareText(0.125), shareText(0)]).toEqual(['unter 1 %', '13 %', '0 %']);
+  });
+});
+
+describe('Da geht noch was', () => {
+  it('zählt Gewohnheiten halb, eigene Vergleiche ganz und lässt Unbezifferbares weg', () => {
+    const levers = leversOf(ideas(idea('idea:habit:tobacco', 'Habit', 1200, 1200, { name: 'Zigaretten und Tabak' }), idea('idea:category:EatingOut', 'Rise', 2400, 720, { category: 'EatingOut' }), idea('idea:contract:x', 'Compare', 500, null, { name: 'x' }), idea('idea:own:abc', 'OwnHabit', 240, 240, { name: 'Kaffee' })));
+    expect(levers.map((l) => [l.name, l.perMonth, l.habit])).toEqual([['Essen gehen: teurer geworden', 60, null], ['Zigaretten und Tabak', 50, null], ['Kaffee', 10, 'abc']]);
+    expect([perMonth(8, 'day'), perMonth(12, 'week'), perMonth(30, 'month')]).toEqual([243.33, 52.14, 30]);
+  });
+
+  it('nennt in Vorschlägen Kategorie, Vergleich und was messbar ist', () => {
+    const rise = textOf(idea('idea:category:Shopping', 'Rise', 2400, 600, { category: 'Shopping' }));
+    expect(rise.fact).toContain('200 € im Monat, davor 150 €');
+    expect(textOf(idea('idea:habit:taxi', 'Habit', 240, 240, { name: 'Taxi', count: 3 })).fact).toContain('Etwa 3 Zahlungen im Monat');
+    const accepted = { id: 'idea:category:Shopping', kind: 'Rise' as const, name: null, on: '2026-06-01', perYear: 1, outcome: 'Done' as const, saved: null, category: 'Shopping' as const };
+    expect(acceptedTitle(accepted)).toBe('Einkaufen');
+    expect(outcomeOf({ ...accepted, kind: 'OwnHabit' })).toContain('nicht nachmessbar');
+  });
+});
+
+describe('Ausgaben mit Sparrate', () => {
+  async function show(v = view(), i: IdeasView | null = null) {
+    const fixture = setup(Spending).create();
+    fixture.componentRef.setInput('view', v);
+    fixture.componentRef.setInput('ideas', i);
+    await fixture.whenStable();
+    const click = async (id: string) => { (el(fixture, id) as HTMLElement).click(); await fixture.whenStable(); };
+    const type = async (id: string, value: string) => { const f = el(fixture, id) as HTMLInputElement; f.value = value; f.dispatchEvent(new Event('input')); await fixture.whenStable(); };
+    return { fixture, click, type };
+  }
+
+  it('beginnt mit dem laufenden Monat und sagt, was noch geht', async () => {
+    const { fixture, click } = await show();
+    expect(text(fixture, 'spending-title')).toBe('Juni 2026 (bisher)');
+    expect([text(fixture, 'saving-value'), text(fixture, 'saving-word')]).toEqual(['40 %', 'Auf Kurs']);
+    expect(text(fixture, 'saving-room')).toContain('800 € kannst du bis Monatsende noch ausgeben, das sind 40 € am Tag.');
+    expect(text(fixture, 'saving-before')).toBe('Bis zum 10. hast du 690 € ausgegeben, im Mai waren es bis dahin 650 €.');
+    expect(el(fixture, 'bar-2026-06')!.getAttribute('aria-label')).toContain('bis Monatsende voraussichtlich 1.200 €');
+    await click('bar-2026-04');
+    expect(text(fixture, 'saving-word')).toBe('Gehalten');
+    expect(text(fixture, 'saving-lying')).toContain('Zur Seite gelegt hast du 300 €. 200 € blieben auf dem Konto liegen.');
+    expect(text(fixture, 'spent-Groceries')).toContain('25 %');
+    // Neue Daten lassen die Wahl stehen.
+    fixture.componentRef.setInput('view', view());
+    await fixture.whenStable();
+    expect(text(fixture, 'spending-title')).toBe('April 2026');
+    await click('all-months');
+    expect(text(fixture, 'saving-basis')).toContain('in 2 von 3 vollen Monaten gehalten');
+    expect(text(fixture, 'shares-months')).toContain('Aus 3 vollen Monaten');
+    expect(text(fixture, 'year-table')).toContain('Mai 20262.000 €1.700 €15 %Knapp verfehlt');
+  });
+
+  it('fragt nach, wenn eine große Zahlung ohne Zuordnung den Monat bestimmt', async () => {
+    const v = view();
+    const paid = (amount: number) => ({ ...v.payments[0], id: 'x', amount, day: '2026-06-05', merchant: 'Erika Muster', category: 'Unknown' as const });
+    const { fixture, click } = await show({ ...v, payments: [...v.payments, paid(-600)] });
+    expect(text(fixture, 'unclear')).toContain('Was waren die 600 € am 05.06.2026?');
+    const sent: unknown[] = [];
+    fixture.componentInstance.assigned.subscribe((a) => sent.push([a.payment.id, a.category, a.all]));
+    await click('unclear-kept');
+    expect(sent).toEqual([['x', 'Saving', false]]);
+    fixture.componentRef.setInput('view', { ...v, payments: [...v.payments, paid(-90)] });
+    await fixture.whenStable();
+    expect(el(fixture, 'unclear')).toBeNull();
+  });
+
+  it('sagt es offen, wenn der Monat schon überzogen ist', async () => {
+    const { fixture } = await show(view({ saving: saving({ now: { ...saving().now!, room: -130, end: month('2026-06', 2100) } }) }));
+    expect([text(fixture, 'saving-value'), text(fixture, 'saving-word')]).toEqual(['−5 %', 'Weit unter Plan']);
+    expect(text(fixture, 'saving-room')).toContain('130 € mehr als geplant');
+  });
+
+  it('fragt ohne Vereinbarung nach einer und nimmt Prozent oder Betrag', async () => {
+    const open = saving({ percent: null, limit: null, months: [month('2026-05', 1500, 2000, null)], now: { ...saving().now!, room: null, end: month('2026-06', 1200, 2000, null) } });
+    const { fixture, click, type } = await show(view({ saving: open }));
+    const sent: unknown[] = [];
+    fixture.componentInstance.agreed.subscribe((a) => sent.push(a));
+    expect(text(fixture, 'saving-agree')).toContain('Zuletzt blieben im Schnitt 25 % übrig');
+    expect(el(fixture, 'saving-word')).toBeNull();
+    await click('agree-15');
+    await click('saving-own');
+    await type('saving-input', '95');
+    expect((el(fixture, 'saving-save') as HTMLButtonElement).disabled).toBe(true);
+    (el(fixture, 'saving-eur')!.querySelector('button') as HTMLButtonElement).click();
+    await type('saving-input', '350');
+    await click('saving-save');
+    expect(sent).toEqual([{ percent: 15, eur: null }, { percent: null, eur: 350 }]);
+  });
+
+  it('spielt durch, wie sich die Sparrate heben ließe, und nimmt eigene Gewohnheiten an', async () => {
+    const list = ideas(idea('idea:habit:tobacco', 'Habit', 2400, 2400, { name: 'Zigaretten und Tabak' }), idea('idea:own:abc', 'OwnHabit', 480, 480, { name: 'Kaffee' }));
+    const { fixture, click, type } = await show(view(), list);
+    expect(text(fixture, 'levers-sum')).toContain('120 € im Monat mehr: Aus 25 % Sparrate würden 31 %');
+    (el(fixture, 'lever-idea:own:abc')!.querySelector('input') as HTMLInputElement).click();
+    await fixture.whenStable();
+    expect(text(fixture, 'levers-sum')).toContain('100 € im Monat mehr');
+    fixture.componentRef.setInput('ideas', { ...list });
+    await fixture.whenStable();
+    expect(text(fixture, 'levers-sum'), 'neue Daten setzen das Häkchen nicht zurück').toContain('100 € im Monat mehr');
+    const [added, removed]: unknown[][] = [[], []];
+    fixture.componentInstance.habitAdded.subscribe((h) => added.push(h));
+    fixture.componentInstance.habitRemoved.subscribe((h) => removed.push(h));
+    await click('habit-remove');
+    await click('habit-add');
+    await type('habit-name', 'Zigaretten');
+    await type('habit-amount', '12');
+    await click('habit-save');
+    expect([added, removed]).toEqual([[{ name: 'Zigaretten', perMonth: 52.14 }], ['abc']]);
+  });
+});

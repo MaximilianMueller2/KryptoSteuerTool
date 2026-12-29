@@ -1,0 +1,6 @@
+<svg viewBox="-6 -12 272 140" role="img" [attr.aria-label]="label()">
+  @for (z of arcs(); track $index) { <path [attr.d]="z.path" [style.stroke]="z.color" /> }
+  @for (t of marks(); track $index) { <text [attr.x]="t.x" [attr.y]="t.y + 4">{{ t.text }}</text> }
+  <path class="needle" [attr.d]="'M' + center.x + ' ' + center.y + 'L' + needle().x + ' ' + needle().y" />
+  <circle [attr.cx]="center.x" [attr.cy]="center.y" r="8" />
+</svg>

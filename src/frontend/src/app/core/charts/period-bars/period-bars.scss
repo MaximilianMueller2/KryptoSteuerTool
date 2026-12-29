@@ -6,6 +6,7 @@
 .tick i { position: absolute; right: 100%; top: -9px; width: calc(var(--axis) - 4px); margin-right: 4px; white-space: nowrap; text-align: right; font: var(--mat-sys-label-small); line-height: 18px; color: var(--mat-sys-on-surface-variant); background: var(--mat-sys-surface-container); font-variant-numeric: tabular-nums; }
 .bars, .labels { display: flex; margin-left: var(--axis); }
 .bars { position: absolute; inset: 0 0 0 0; }
+.limit { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--mat-sys-on-surface); pointer-events: none; z-index: 1; }
 .bars button { flex: 1; min-width: 0; padding: 0; border: 0; background: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; border-radius: 6px; }
 .bars button:hover, .bars button.on { background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent); }
 .bars button:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }

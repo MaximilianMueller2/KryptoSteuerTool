@@ -15,16 +15,19 @@ export class PeriodBars {
   readonly series = input.required<BarSeries[]>();
   readonly selected = input<string | null>(null);
   readonly format = input.required<(v: number) => string>();
+  /** Gestrichelte Linie, etwa eine Obergrenze; was sie bedeutet, schreibt die Seite dazu. */
+  readonly limit = input<number | null>(null);
   readonly picked = output<string>();
 
   private readonly range = computed(() => {
     const sums = this.periods().map((p) => [p.values.reduce((s, v) => s + Math.max(0, v), 0), p.values.reduce((s, v) => s + Math.min(0, v), 0)]);
-    const [max, min] = [Math.max(0, ...sums.map((s) => s[0])), Math.min(0, ...sums.map((s) => s[1]))];
+    const [max, min] = [Math.max(0, this.limit() ?? 0, ...sums.map((s) => s[0])), Math.min(0, ...sums.map((s) => s[1]))];
     return max - min > 0 ? { max, min } : { max: 1, min: 0 };
   });
   protected readonly share = (v: number): number => (Math.abs(v) / (this.range().max - this.range().min)) * 100;
   protected readonly zero = computed(() => this.share(this.range().max));
   protected readonly ticks = computed(() => linearTicks(this.range().min, this.range().max, 4).map((v) => ({ v, top: this.zero() - (v < 0 ? -1 : 1) * this.share(v) })));
+  protected readonly limitTop = computed(() => (this.limit() === null ? null : this.zero() - this.share(this.limit()!)));
   protected readonly bars = computed(() => this.periods().map((p) => {
     const parts = p.values.map((v, i) => ({ height: this.share(v), color: this.series()[i].color, up: v > 0 })).filter((x) => x.height > 0);
     return { ...p, short: shortOf(p.label), up: parts.filter((x) => x.up), down: parts.filter((x) => !x.up) };

@@ -263,9 +263,11 @@ Am schnellsten kommst du über die Kachel **Krypto steuerfrei** auf der Startsei
 Unter **Finanzplan** siehst du, wohin dein Geld geht und was dir im Monat bleibt.
 
 1. **Bankkonto verbinden.** Der Knopf oben führt zur Suche nach deiner Bank. Verbinde am besten alle Konten, über die du bezahlst; Gehalt, Miete und Abos kennt die App nur von dort.
-2. **Monat antippen** unter „Ausgaben“. Darunter steht, wofür du wie viel ausgegeben hast und ob das mehr war als üblich.
-3. **Hauptkonto wählen**, wenn du mehrere Bankkonten hast: das Konto, auf dem dein Gehalt ankommt. Meist hat die App es schon erkannt. Was von dort auf ein anderes eigenes Konto geht, steht unter „Ausgaben“ als „Zur Seite gelegt“.
-4. **Kategorie aufklappen** (unter „Ausgaben“), um die einzelnen Zahlungen zu sehen. Zahlungen beim selben Laden stehen zusammen. Der Stift ändert eine Zuordnung, auf Wunsch gleich für alle Zahlungen bei diesem Händler.
+2. **Sparrate vereinbaren** unter „Ausgaben“: Wie viel vom Einkommen willst du behalten? Danach zeigt der Tacho von Rot bis Grün, ob du auf Kurs bist und wie viel du bis Monatsende noch ausgeben kannst.
+3. **Monat antippen** im Diagramm. Darunter steht, wie viel Prozent wohin gingen und ob es mehr war als üblich. „Alle 12 Monate zusammen“ zeigt das ganze Jahr.
+4. **„Da geht noch was“ ansehen:** Zigaretten, Lieferdienst, Abos oder was teurer geworden ist, mit dem, was weniger davon für deine Sparrate bedeutet. Was die App nicht sehen kann, etwa Zigaretten vom Supermarkt, fügst du mit „Selbst eintragen“ hinzu.
+5. **Hauptkonto wählen**, wenn du mehrere Bankkonten hast: das Konto, auf dem dein Gehalt ankommt. Meist hat die App es schon erkannt. Was von dort auf ein anderes eigenes Konto geht, steht unter „Ausgaben“ als „Zur Seite gelegt“.
+6. **Kategorie aufklappen** (unter „Ausgaben“), um die einzelnen Zahlungen zu sehen. Zahlungen beim selben Laden stehen zusammen. Der Stift ändert eine Zuordnung, auf Wunsch gleich für alle Zahlungen bei diesem Händler.
 
 **Was läuft regelmäßig?** darunter zeigt Abos, Verträge und feste Kosten mit Betrag im Jahr und nächster Abbuchung. Wird etwas teurer oder vielleicht doppelt abgebucht, steht dort ein Hinweis. Was nicht stimmt, blendest du aus.
 

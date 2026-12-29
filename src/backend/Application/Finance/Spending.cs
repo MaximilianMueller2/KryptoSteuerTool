@@ -55,6 +55,8 @@ public sealed record SpendingView(IReadOnlyList<SpendingMonth> Months, IReadOnly
     public IReadOnlyCollection<string> Dismissed { get; init; } = [];
     /// <summary>Von hier wird gespart; <c>null</c> ohne Bankumsätze.</summary>
     public MainAccount? Main { get; init; }
+    /// <summary>Vereinbarte Sparrate und was daraus wurde; <c>null</c> ohne Bankumsätze.</summary>
+    public SavingView? Saving { get; init; }
     /// <summary>Dieselben Zahlungen für weitere Rechnungen.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<(Payment Payment, PaymentCategory Category, CategoryBasis Basis)> Known { get; init; } = [];

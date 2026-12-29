@@ -28,6 +28,8 @@ public sealed record HintsView(bool Bank, decimal? Free, DateOnly? ReadyFrom, Mo
 {
     /// <summary>Kurse oder Kontostände werden noch geladen; gleich noch einmal fragen.</summary>
     public bool Refreshing { get; init; }
+    /// <summary>Laufender Monat, bis zum Ende gedacht; <c>null</c>, solange keine Sparrate vereinbart ist.</summary>
+    public SavingMonth? Saving { get; init; }
 }
 
 /// <summary>Sucht aus allem, was der Finanzplan weiß, das Wichtigste aus. Reine Funktion; Reihenfolge und Grenzen sind gesetzt.</summary>
@@ -45,11 +47,11 @@ public static class Hints
     {
         var gone = view?.Dismissed ?? [];
         // Was sich nur vielleicht lohnt, drängt sich nicht auf; es steht unter „Sparen“.
-        var open = ideas.Open.Where(i => i.Kind != IdeaKind.Compare).Select(i => new Hint(i.Id, HintKind.Idea, i.Name, i.Amount, null) { Idea = i }).ToList();
+        var open = ideas.Open.Where(i => i.Kind is not (IdeaKind.Compare or IdeaKind.Cheaper)).Select(i => new Hint(i.Id, HintKind.Idea, i.Name, i.Amount, null) { Idea = i }).ToList();
         var (soon, later) = (open.Where(h => Ideas.EndsSoon(h.Idea!, today)), open.Where(h => !Ideas.EndsSoon(h.Idea!, today)));
         var regular = (view?.Regular ?? []).Where(r => !r.Ended && r.Amount < 0 && !Categorizer.IsKept(r.Category) && !gone.Contains($"regular:{r.Id}")).ToList();
         var all = Shortfall(plan?.Outlook).Concat((view?.Doubles ?? []).Select(d => new Hint($"double:{d.Id}", HintKind.Double, d.Merchant, -d.Amount, d.Second))).Concat(soon).Concat(Due(regular, today)).Concat(Raised(regular, today)).Concat(Late(plan)).Concat(later);
-        return new(plan is not null, plan?.Free, plan?.ReadyFrom, plan is not null && view is { Months.Count: > 0 } ? LastOf(view) : null, [.. all.Where(h => !gone.Contains(h.Id)).Take(Most)]) { Refreshing = ideas.Refreshing || plan?.Refreshing == true };
+        return new(plan is not null, plan?.Free, plan?.ReadyFrom, plan is not null && view is { Months.Count: > 0 } ? LastOf(view) : null, [.. all.Where(h => !gone.Contains(h.Id)).Take(Most)]) { Refreshing = ideas.Refreshing || plan?.Refreshing == true, Saving = view?.Saving?.Now?.End is { Level: not null } end ? end : null };
     }
 
     private static MonthResult? LastOf(SpendingView view) => MonthBasis.Of(view).AllWhole.LastOrDefault() is { } m ? new(m.Month, m.Income - m.Spent.Values.Sum()) : null;

@@ -30,6 +30,8 @@ Einkommen, freies Geld und Prognose erscheinen nur mit Bankumsätzen. Ohne sie b
 5. bekannter Name, bei Bankumsätzen auch Wörter im Verwendungszweck
 6. „Nicht zugeordnet“
 
+Namen aus einzelnen Buchstaben („C&A“, „1&1“) zählen nur am Anfang; sonst machte die Rechtsform „S.C.A.“ jede PayPal-Zahlung zu C&A. Nennt PayPal den Laden nicht, bleibt die Zahlung nicht zugeordnet. Den Geldautomaten nennen Sparkassen und Volksbanken „GA NR…“. Allgemeine Wörter wie „Restaurant“, „Parkhaus“ oder „Fitness“ ordnen auch Läden zu, die in keiner Liste stehen.
+
 Besonderheiten:
 
 - **Händler** (`Merchants`): Zahlungsdienst, Filialnummer, Rechtsform und Schreibweise fallen weg, damit eine Regel für alle Filialen gilt. Aus dieser Kennung (`KeyOf`) entstehen gespeicherte Kennungen (Verträge, Ausgeblendetes), deshalb bleibt sie, wie sie ist.
@@ -61,6 +63,40 @@ Das **Hauptkonto** ist das Bankkonto, auf dem das Einkommen ankommt. Der Nutzer 
 - **Grenze:** Wird vom anderen Konto wieder bezahlt, etwa mit der Karte des Brokers, steht das als Ausgabe da und mindert das Gesparte nicht.
 
 Fristen und Wörter sind gesetzt, nicht gemessen.
+
+### Jahr, Monat und Sparrate
+
+Ansicht „Ausgaben“, von oben nach unten:
+
+1. **Das Jahr** als Säulen: zusammen ausgegeben, Schnitt je vollem Monat, teuerster Monat. Der laufende Monat steht mit dem da, was schon ausgegeben ist, und gestreift mit dem, was bis Monatsende voraussichtlich dazukommt. Eine gestrichelte Linie zeigt, bis wohin die Sparrate hält. Dieselben Zahlen stehen als Tabelle darunter.
+2. **Der gewählte Monat**, zuerst der laufende: Tacho, Anteile am Einkommen, Einordnung. Eine eigene Wahl bleibt bei neuen Daten stehen.
+3. **„Da geht noch was“:** was sich senken ließe und was das für die Sparrate bedeutet.
+4. **Wofür:** die Kategorien mit Prozent, wie bisher mit Läden und Korrektur.
+
+**Sparrate** (`SavingRate`, reine Funktion; `pages/finance/saving-rate`): Der Nutzer vereinbart mit sich selbst einen Prozentsatz oder festen Betrag. Ohne Vereinbarung zeigt die App nur, was üblich übrig blieb, und keine Bewertung.
+
+- **Gespart ist, was nicht ausgegeben wurde:** Einkommen minus Ausgaben, egal ob es schon zur Seite gelegt ist. Zählte nur die Überweisung aufs Sparkonto, ließe sich die Rate schönrechnen: erst weglegen, dann mit der Karte des Brokers wieder ausgeben. Blieb Geld auf dem Konto liegen, steht das dabei.
+- **Stufen des Tachos**, gemessen an der Vereinbarung: ab 98 % gehalten (grün), ab 75 % knapp verfehlt, ab 25 % deutlich verfehlt, darunter weit verfehlt (rot). Das Wort steht immer dabei. Die Skala endet beim Anderthalbfachen der Vereinbarung.
+- **Laufender Monat:** ausgegeben + noch fällige Verträge + üblicher Alltag für die Tage, zu denen noch keine Umsätze bekannt sind. Das ist geschätzt und heißt „voraussichtlich“. „Kannst du noch ausgeben“ zieht Vereinbarung und fällige Verträge schon ab. Dazu der Vergleich mit demselben Tag im Vormonat, nur über Tage, die ganz bekannt sind.
+- **Unklare große Zahlung:** Macht eine nicht zugeordnete Zahlung ab 200 € mindestens ein Fünftel des Monats aus, fragt die App nach, statt still zu urteilen. „Das war gespart“ ordnet genau diese Zahlung zu.
+- **Vorschläge zum Vereinbaren** liegen rund um das, was bisher übrig blieb, von zehn Punkten weniger bis 15 mehr.
+- **Gehalt am Monatswechsel:** Kommt es einmal am 31. und einmal am 1., hätte ein Monat zwei Gehälter und der nächste keins. Dann rückt eins hinüber (`Evened`).
+- **Mehrere Monate:** Es zählen nur volle Monate mit Bankumsätzen.
+
+**Anteile** (`sharesOf`, `pages/finance/shares`): Wohnen, Lebensmittel und Essen gehen, Auto und Reisen, Einkaufen und Freizeit, Übriges, nicht Zugeordnetes, zur Seite Gelegtes und was auf dem Konto blieb, bezogen auf das Einkommen. Ohne bekanntes Einkommen beziehen sie sich auf die Ausgaben, und die Überschrift sagt das. Fünf Gruppen, weil sich mehr Farben nicht unterscheiden lassen; die Kategorien stehen einzeln darunter.
+
+**„Was dir auf dem Weg hilft“** (`notesOf`) nennt höchstens, was aus eigenen Zahlen folgt:
+
+| Hinweis | Wann |
+|---|---|
+| Die Vereinbarung ließe sich anheben | in den letzten drei vollen Monaten war sie gehalten, und es blieben immer mindestens 3 Prozentpunkte mehr übrig |
+| Mehr Einkommen, mehr Ausgaben | Vergleich der letzten sechs vollen Monate mit den sechs davor: Wie viel vom Mehr blieb? |
+| Erst sparen, dann ausgeben | zwischen Gehalt und erstem Sparen vergehen üblicherweise mehrere Tage |
+| Gebundenes Einkommen | Anteil der Verträge und festen Kosten |
+
+**„Da geht noch was“** (`leversOf`, `pages/finance/levers`) nimmt die Vorschläge aus Abschnitt 6, die sich im Alltag steuern lassen, und rechnet um: „Aus 25 % Sparrate würden 32 %“. Es erscheint auch, wenn die Sparrate gehalten ist. Häkchen nehmen einzelne Punkte heraus. Gewohnheiten zählen nur zur Hälfte, weil kaum jemand ganz verzichten will. Die Summe über zehn Jahre rechnet ohne Zinsen.
+
+Bewusst weggelassen: Durchschnitte fremder Haushalte und Faustregeln wie 50/30/20 (sagen nichts über den eigenen Fall), ein Hebel „viele kleine Beträge“ (träfe auch den Wocheneinkauf) und „In wie vielen Jahren bin ich finanziell unabhängig?“ (bräuchte eine angenommene Rendite).
 
 ## 3. Was läuft regelmäßig?
 
@@ -137,6 +173,10 @@ Ansicht „Sparen“, sobald es einen Vorschlag gibt, auch ohne Bank. `Ideas.Fin
 | Vorschlag | Wann | Genannter Betrag |
 |---|---|---|
 | Brauchst du das noch? | laufendes Abo mit festem Preis (Digitales, Freizeit, Einkaufen) ab 24 € im Jahr | Jahreskosten, so viel spart ein Verzicht |
+| Gewohnheit | am Laden erkannt: Tabak, Lieferdienst, Fast Food und Café, Bars, Glücksspiel, Spiele, Taxi, Kiosk; in mindestens der Hälfte der Monate und ab 120 € im Jahr | Kosten im Jahr, dazu die Hälfte davon |
+| Eigene Angabe | was keine Zahlung einzeln zeigt, etwa Zigaretten an der Supermarktkasse; selbst eingetragen, höchstens zehn | eigene Schätzung mal zwölf |
+| Teurer geworden | eine steuerbare Kategorie kostet in den letzten drei Monaten ab 30 € und 20 % mehr als davor (mindestens sechs Monate zum Vergleich) | Mehrkosten im Jahr |
+| Ging schon günstiger | sonst: Im günstigsten Viertel der eigenen Monate waren es ab 20 € und 15 % weniger als üblich | Unterschied im Jahr |
 | Vertrag vergleichen | Versicherung, Strom, Gas, Handy, Internet ab 60 € im Jahr und erst nach einem Jahr Laufzeit | Jahreskosten; was ein Wechsel bringt, bleibt offen |
 | Gebühren und Zinsen der Bank | ab 12 €, erkannt an Wörtern im Verwendungszweck | bezahlte Summe |
 | Handelsgebühren | ab 50 € je Konto | Summe, Anzahl und Schnitt |
@@ -147,7 +187,9 @@ Ansicht „Sparen“, sobald es einen Vorschlag gibt, auch ohne Bank. `Ideas.Fin
 
 - **FIFO gilt auch hier:** Je Konto und Coin zählt nur, was sich erreichen lässt, wenn das Älteste zuerst verkauft wird. Fehlt der Kurs, zählt der Coin nicht. Bei offenen Punkten im Schritt „Prüfen“ steht der Betrag sichtbar als vorläufig da. Kein Vorschlag empfiehlt einen Verkauf.
 - **Reihenfolge:** zuerst, wo die Ersparnis feststeht, dann nach Betrag; im letzten Quartal steht ganz oben, was nur bis zum 31.12. geht. Drei stehen offen da, der Rest klappt auf.
-- **„Mach ich“** merkt sich Tag und Kosten. Danach misst die App: bei Verträgen jede ausgebliebene oder günstigere Zahlung, bei Gebühren und Funding nach 90 Tagen den Unterschied zum alten Tempo, soweit Buchungen bekannt sind. Fehlen die Zahlungen, heißt es „nicht messbar“, nie 0 €. Hinweise zur Steuer lassen sich nur abhaken.
+- **Gewohnheiten** (`Habits`) erkennt die App an Branchencode oder Namen des Ladens, nie am Einkauf. Jede Zahlung zählt höchstens in einem Vorschlag: Vertrag, Gewohnheit oder Kategorie. Lebensmittel, Essen gehen, Verkehr, Einkaufen, Digitales und Freizeit gelten als steuerbar; Reisen und Gesundheit fallen zu unregelmäßig an. Ob etwas „unnötig“ ist, entscheidet der Nutzer; die App nennt nur, was es kostet.
+- Die Schlüssel in `Habits` (`tobacco`, `delivery` …) sind Teil gespeicherter Kennungen und bleiben, wie sie sind.
+- **„Mach ich“** merkt sich Tag und Kosten. Danach misst die App: bei Verträgen jede ausgebliebene oder günstigere Zahlung, bei Gebühren, Funding, Gewohnheiten und Kategorien nach 90 Tagen den Unterschied zum alten Tempo, soweit Buchungen bekannt sind. Fehlen die Zahlungen, heißt es „nicht messbar“, nie 0 €. Hinweise zur Steuer und eigene Angaben lassen sich nur abhaken.
 - **„Passt so“** blendet dauerhaft aus; Hinweise zur Steuer gelten je Jahr.
 
 Alle Grenzen sind gesetzt, nicht gemessen. Zinsen für ruhendes Guthaben und Kredite folgen in Etappe 6; ablaufende Haltefristen zeigt schon die Startseite.
@@ -199,11 +241,11 @@ Das Konzept sah die volle Reserve ganz vorn. Dann käme ein Urlaub in sechs Mona
 4. eine seltene Abbuchung ab 100 € in den nächsten 30 Tagen
 5. teurer geworden in den letzten 120 Tagen
 6. ein Ziel, das bis zum Termin nicht zu schaffen ist
-7. übrige Vorschläge, ohne „vergleichen“: Was sich nur vielleicht lohnt, drängt sich nicht auf
+7. übrige Vorschläge, ohne „vergleichen“ und „ging schon günstiger“: Was sich nur vielleicht lohnt, drängt sich nicht auf
 
 Ausblenden gilt dauerhaft und an allen Stellen, an denen derselbe Hinweis steht; gleich danach lässt es sich zurücknehmen. Eine neue Preiserhöhung oder ein neuer Termin meldet sich wieder.
 
-**Startseite** (`finance-tile`): freies Geld, letzter voller Monat, Hinweise. Ohne Bank steht dort der Weg zum Verbinden, dazu nur, was aus Buchungen folgt.
+**Startseite** (`finance-tile`): freies Geld, Stand der Sparrate im laufenden Monat, letzter voller Monat, Hinweise. Ohne Bank steht dort der Weg zum Verbinden, dazu nur, was aus Buchungen folgt.
 
 **Rückblick** (`review-view.ts`, zweiter Teil des Überblicks, `?ansicht=monat`): ein voller Monat mit Einnahmen, Ausgaben und dem, was übrig blieb, verglichen mit der Mitte der Monate davor. Dazu Kategorien, die um mindestens 15 € und 20 % abwichen, mit der Zahlung, die mindestens die Hälfte davon ausmacht, neue, beendete und teurere Verträge und die größten einzelnen Ausgaben ohne Verträge. „Neu“ heißt ein Vertrag nur, wenn eine frühere Zahlung in den Umsätzen zu sehen gewesen wäre. Der Rückblick rechnet allein aus `/api/finance/spending` und speichert nichts.
 
@@ -234,8 +276,9 @@ Teil „Eigene Frage an eine KI“ in der Ansicht „Überblick“ (`?ansicht=fr
 
 ## 10. Speicherung und Schnittstelle
 
-- Tabelle `FinanceDocuments`: je Art ein verschlüsseltes Dokument (`IFinanceStore`). Bisher `category-rules`, `decisions` (Ausgeblendetes, angenommene Vorschläge), `plan` (eigenes Einkommen, Reserve, Ziele), `ai-consent` (Einwilligung) und `ai-answers` (Fragen und Antworten). Zahlungen werden dort nie abgelegt.
-- `GET /api/finance/spending`: Monate, Zahlungen mit Kategorie und Grundlage, bekannt bis; 204 ohne Zahlungen.
+- Tabelle `FinanceDocuments`: je Art ein verschlüsseltes Dokument (`IFinanceStore`). Bisher `category-rules`, `decisions` (Ausgeblendetes, angenommene Vorschläge), `plan` (eigenes Einkommen, Reserve, Ziele, Sparrate, eigene Angaben zu Gewohnheiten), `ai-consent` (Einwilligung) und `ai-answers` (Fragen und Antworten). Zahlungen werden dort nie abgelegt.
+- `GET /api/finance/spending`: Monate, Zahlungen mit Kategorie und Grundlage, bekannt bis, dazu `saving` mit Sparrate je Monat und Vorschau (ohne Bank `null`); 204 ohne Zahlungen.
+- `PUT /api/finance/saving-rate`: `percent` (1 bis 90) oder `eur`; ohne beides gilt keine Vereinbarung. `POST /api/finance/habits` (`name`, `perMonth`), `DELETE /api/finance/habits/{id}`: eigene Angaben.
 - `PUT /api/finance/categories`: `paymentId`, `category`, `all`. Ohne Kategorie gilt wieder, was die App erkennt.
 - `PUT /api/finance/dismissed`: `id` (`regular:`, `raised:`, `double:`, `idea:`, `short:`, `due:`, `goal:`) und `dismissed`.
 - `GET /api/finance/hints`: freies Geld, letzter voller Monat, höchstens drei Hinweise; antwortet immer, `bank` sagt, ob Bankumsätze da sind.
@@ -251,10 +294,11 @@ Teil „Eigene Frage an eine KI“ in der Ansicht „Überblick“ (`?ansicht=fr
 - Regelmäßiges: In den echten Kartenzahlungen fand die App das eine laufende Abo und nichts Falsches. Lastschriften, Gehalt und schwankende Beträge nur mit erfundenen Daten.
 - Freies Geld, Reserve und Ziele nur mit erfundenen Daten geprüft, weil noch keine Bank verbunden ist.
 - Vorschläge: Gebühren, Funding und einbehaltene Steuern mit einer Kopie echter Buchungen geprüft und getrennt mit SQL nachgerechnet; gemeldet wurde nur, was über den Grenzen lag. Verträge, Bankgebühren und gemessene Ersparnis nur mit erfundenen Daten.
+- Sparrate, Anteile und Zuordnung an einer Kopie echter Bankumsätze durchgesehen: Gehalt, Sparen und Läden mit bekanntem Namen stimmten, PayPal und kleine örtliche Läden bleiben offen. Von den Gewohnheiten kam dort nur Fast Food vor; die übrigen sind nur mit erfundenen Umsätzen geprüft. Grenzen und Stufen sind gesetzt, nicht gemessen.
 - Lange Sicht mit den echten Fondsreihen gerechnet und mit einem getrennten Skript bestätigt; die Reihenfolge fürs freie Geld nur mit erfundenen Daten.
 - Hinweise und Rückblick nur mit erfundenen Daten; mit der Kopie echter Buchungen erschien wie erwartet allein der Vorschlag zu Handelsgebühren.
 - Die Spanne an 250 erfundenen Haushalten geprüft: 79,6 % von 1.425 nachgerechneten Prognosen lagen darin, gewollt sind 80 %. Echte Haushalte haben Sprünge, die niemand vorhersieht; dafür ist die eigene Nachrechnung da.
 - Kommt später ein zweites Bankkonto dazu, fehlen dessen Umsätze in den Monaten davor; bis genug neue da sind, wirkt das freie Geld zu hoch oder zu niedrig.
 - Fragen an eine KI: Text, Einwilligung und Ablauf mit nachgestellten Antworten geprüft, nie mit einem echten Schlüssel. Wie gut und wie teuer die Antworten sind, ist nicht bekannt; „wenige Cent“ ist geschätzt.
-- Bankumsätze nur mit erfundenen Daten geprüft. Wie gut die Namen dort treffen, zeigt erst ein echtes Konto.
+- Umsätze einer echten Bank liegen seit dem 29.12.2026 vor; was darüber hinaus nur mit erfundenen Daten geprüft ist, steht bei den einzelnen Punkten.
 - Der Branchencode beschreibt den Händler, nicht den Einkauf.
