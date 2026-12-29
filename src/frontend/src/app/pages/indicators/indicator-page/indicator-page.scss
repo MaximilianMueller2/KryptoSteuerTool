@@ -5,3 +5,5 @@
 .now h2 { margin: 0; }
 .price { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .price strong { font: var(--mat-sys-title-large); }
+/* Platz für den Inhalt, solange er lädt: Sonst steht der Weiter-Verweis erst oben und rutscht dann weg. */
+ks-bitcoin-page, ks-value-indicators { display: block; min-height: calc(75vh / var(--ks-zoom, 1)); }

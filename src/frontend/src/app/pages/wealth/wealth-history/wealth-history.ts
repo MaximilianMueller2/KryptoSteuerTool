@@ -61,7 +61,9 @@ export class WealthHistory {
     const signed = (v: number) => `${v < 0 ? '−' : '+'}${formatEur(Math.abs(v))}`;
     return {
       up: main >= 0,
-      rate: rate && `Rendite ${percent(rate.percent)}${rate.yearly === null ? '' : `, im Schnitt ${percent(rate.yearly)} im Jahr`}`,
+      // Über mehrere Jahre passt die Rendite des ganzen Zeitraums nicht zu Gewinn und Einzahlung daneben, weil spätes Geld kaum zählt; sie steht deshalb erklärt im Aufklapper.
+      rate: rate && (rate.yearly === null ? `Rendite ${percent(rate.percent)}` : `Rendite im Schnitt ${percent(rate.yearly)} im Jahr`),
+      whole: rate && rate.yearly !== null ? percent(rate.percent) : null,
       text: signed(main),
       word: change.gain === null ? 'Veränderung' : main < 0 ? 'Verlust' : 'Gewinn',
       paid: change.gain === null || Math.abs(change.paid) < 0.5 ? null : `${formatEur(Math.abs(change.paid))} ${change.paid < 0 ? 'ausgezahlt' : 'eingezahlt'}`,

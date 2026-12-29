@@ -31,7 +31,7 @@ public class BitcoinServiceTests
         }
 
         public Task<DateOnly?> LastDayAsync(string series, CancellationToken cancellationToken) => Task.FromResult<DateOnly?>(null);
-        public Task SaveAsync(string series, IReadOnlyList<SeriesPoint> points, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<bool> SaveAsync(string series, IReadOnlyList<SeriesPoint> points, CancellationToken cancellationToken) => Task.FromResult(true);
         public Task<BitcoinPrice> GetAsync(CancellationToken cancellationToken) => Task.FromResult(new BitcoinPrice(1, null, null, DateTimeOffset.UnixEpoch));
         Task<IReadOnlyList<OpenInterestHour>> IOpenInterestSource.GetAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
     }

@@ -78,6 +78,56 @@ public sealed class SeriesCacheTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Eine_Rechnung_gilt_bis_sich_eine_gelesene_Reihe_wirklich_aendert()
+    {
+        await Save("a", new SeriesPoint(Day, 1));
+        await Save("b", new SeriesPoint(Day, 1));
+        var (all, onlyB) = await With(async s =>
+        {
+            await s.LoadAsync("a", default);
+            await s.LoadAsync("b", default);
+            await s.LoadAsync("fehlt", default);
+            return (s.Unchanged(), s.Unchanged(["b"]));
+        });
+
+        (await With(s => s.SaveAsync("a", [new(Day, 1)], default))).Should().BeFalse("das war schon gespeichert");
+        await Save("c", new SeriesPoint(Day, 1));
+        (all(), onlyB()).Should().Be((true, true), "nichts Gelesenes hat sich geändert");
+
+        (await With(s => s.SaveAsync("a", [new(Day, 2)], default))).Should().BeTrue();
+        (all(), onlyB()).Should().Be((false, true));
+        await Save("b", new SeriesPoint(Day.AddDays(1), 1));
+        onlyB().Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Aendert_sich_eine_Reihe_waehrend_der_Rechnung_gilt_sie_nicht()
+    {
+        await Save("a", new SeriesPoint(Day, 1));
+        var current = await With(async s =>
+        {
+            await s.LoadAsync("a", default);
+            await Save("a", new SeriesPoint(Day, 2));
+            await s.LoadAsync("a", default); // Noch einmal gelesen: Der erste, alte Stand steckt trotzdem in der Rechnung.
+            return s.Unchanged();
+        });
+        current().Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Auch_eine_Reihe_die_erst_spaeter_kommt_beendet_die_Rechnung()
+    {
+        var current = await With(async s =>
+        {
+            await s.LoadAsync("spaeter", default);
+            return s.Unchanged();
+        });
+        current().Should().BeTrue();
+        await Save("spaeter", new SeriesPoint(Day, 1));
+        current().Should().BeFalse();
+    }
+
+    [Fact]
     public void Eine_langsame_Abfrage_ueberschreibt_nichts_Neueres()
     {
         var before = _cache.Version("a");

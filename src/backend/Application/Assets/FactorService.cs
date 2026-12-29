@@ -10,7 +10,9 @@ namespace KryptoSteuer.Application.Assets;
 /// <summary>Hält die Fach-Indikatoren je Klasse, bis neue Daten da sind.</summary>
 public sealed class FactorCache
 {
-    internal sealed record Result(string Stamp, DateTimeOffset At, IReadOnlyDictionary<string, FactorView> Views)
+    /// <param name="Current">Gelten die gelesenen Reihen noch unverändert?</param>
+    /// <param name="Day">Tag der Rechnung (UTC); mit dem nächsten verschieben sich Monate und Ränge.</param>
+    internal sealed record Result(Func<bool> Current, DateOnly Day, IReadOnlyDictionary<string, FactorView> Views)
     {
         public bool Gaps { get; } = Views.Values.Any(v => v.Missing.Count > 0);
     }
@@ -20,9 +22,9 @@ public sealed class FactorCache
 }
 
 /// <summary>Bewertung, Stimmung, Umfeld und Saison für Aktienmärkte und Rohstoffe. Rechnet nur mit gespeicherten Reihen und wartet nie auf eine fremde Quelle.</summary>
-public sealed class FactorService(IServiceScopeFactory scopes, FactorCache cache, MarketState market, TimeProvider clock)
+public sealed class FactorService(IServiceScopeFactory scopes, FactorCache cache, TimeProvider clock)
 {
-    private static readonly TimeSpan Age = TimeSpan.FromHours(1), AgeWithGaps = TimeSpan.FromMinutes(1), Patience = TimeSpan.FromMilliseconds(250), FirstPatience = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan Patience = TimeSpan.FromMilliseconds(250), FirstPatience = TimeSpan.FromMinutes(1);
 
     /// <summary>Wer zuerst kommt, wartet auf die Rechnung; danach kommt immer sofort der letzte Stand, und der neue entsteht dahinter.</summary>
     /// <returns><c>null</c> für Coins und unbekannte Werte.</returns>
@@ -30,13 +32,14 @@ public sealed class FactorService(IServiceScopeFactory scopes, FactorCache cache
     {
         if (kind == AssetClass.Crypto || AssetCatalog.Find(id.ToLowerInvariant()) is not { } asset || asset.Class != kind) return null;
         var known = cache.Known.GetValueOrDefault(kind);
-        var (now, stamp) = (clock.GetUtcNow(), market.Version.ToString(CultureInfo.InvariantCulture));
-        if (known is null || known.Stamp != stamp || now - known.At >= (known.Gaps ? AgeWithGaps : Age))
+        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        if (known is null || known.Day != today || !known.Current())
         {
             var run = cache.Runs.GetOrAdd(kind, _ => new()).Start(async () =>
             {
                 using var scope = scopes.CreateScope();
-                cache.Known[kind] = new(stamp, now, await scope.ServiceProvider.GetRequiredService<FactorBuilder>().BuildAsync(kind, DateOnly.FromDateTime(now.UtcDateTime), CancellationToken.None));
+                var views = await scope.ServiceProvider.GetRequiredService<FactorBuilder>().BuildAsync(kind, today, CancellationToken.None);
+                cache.Known[kind] = new(scope.ServiceProvider.GetRequiredService<IMarketSeriesStore>().Unchanged(), today, views);
             });
             await SingleRun.WithinAsync(run, known is null || known.Gaps ? FirstPatience : Patience, cancellationToken);
             known = cache.Known.GetValueOrDefault(kind) ?? throw new TimeoutException("Die Indikatoren werden noch gerechnet.");

@@ -34,6 +34,17 @@ public abstract class RowCache<T>
         lock (_lock) return _versions.GetValueOrDefault(id);
     }
 
+    /// <summary>Gilt für alle Kennungen noch derselbe Stand?</summary>
+    public bool Same(IReadOnlyList<KeyValuePair<string, int>> versions)
+    {
+        lock (_lock)
+        {
+            foreach (var (id, version) in versions)
+                if (_versions.GetValueOrDefault(id) != version) return false;
+            return true;
+        }
+    }
+
     /// <param name="version">Stand beim Beginn der Abfrage; wurde währenddessen gespeichert, gilt ihr Ergebnis als überholt.</param>
     public void Keep(string id, IReadOnlyList<T> rows, int version)
     {

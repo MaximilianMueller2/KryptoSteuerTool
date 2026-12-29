@@ -404,4 +404,20 @@ public sealed class MarketEndpointTests : IAsyncLifetime
         foreach (var unknown in new[] { "stocks/nix", "commodities/gold", "crypto", "crypto/btc", "anderes" })
             (await _client.GetAsync($"/api/market/outlook/{unknown}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
+
+    [Fact]
+    public async Task Ein_neuer_Kurs_erscheint_sofort_in_Indikatoren_und_Prognose()
+    {
+        var series = Application.Assets.AssetCatalog.All.First(a => a.Id == "world").Series;
+        async Task<string?[]> Days(int last)
+        {
+            using (var scope = _factory.Services.CreateScope())
+                await scope.ServiceProvider.GetRequiredService<IMarketSeriesStore>().SaveAsync(series, [.. Enumerable.Range(0, 400).Select(i => new SeriesPoint(Today.AddDays(i - 400), 100 + i % 7)).Take(last)], CancellationToken.None);
+            return [.. await Task.WhenAll(new[] { "indicators", "outlook" }.Select(async page =>
+                (await _client.GetFromJsonAsync<JsonElement>($"/api/market/{page}/stocks")).GetProperty("assets").EnumerateArray().Single(a => a.GetProperty("id").GetString() == "world").GetProperty("day").GetString()))];
+        }
+
+        (await Days(399)).Should().AllBe($"{Today.AddDays(-2):yyyy-MM-dd}");
+        (await Days(400)).Should().AllBe($"{Today.AddDays(-1):yyyy-MM-dd}");
+    }
 }

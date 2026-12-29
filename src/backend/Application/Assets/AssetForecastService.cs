@@ -24,16 +24,17 @@ public sealed record AssetOutlookView(
 /// <summary>Hält die Rechnung je Klasse, bis neue Kurse da sind.</summary>
 public sealed class AssetForecastCache
 {
-    internal sealed record Result(string Stamp, DateTimeOffset At, OutlookBoard Board, IReadOnlyDictionary<string, AssetOutlookView> Views);
+    /// <param name="Current">Gelten die gelesenen Kurse noch unverändert?</param>
+    internal sealed record Result(Func<bool> Current, OutlookBoard Board, IReadOnlyDictionary<string, AssetOutlookView> Views);
 
     internal ConcurrentDictionary<AssetClass, Result> Known { get; } = new();
     internal ConcurrentDictionary<AssetClass, SingleRun> Runs { get; } = new();
 }
 
 /// <summary>Kursprognose für Aktienmärkte und Rohstoffe. Rechnet nur mit gespeicherten Kursen und wartet nie auf eine fremde Quelle.</summary>
-public sealed class AssetForecastService(IServiceScopeFactory scopes, AssetForecastCache cache, MarketState market, TimeProvider clock)
+public sealed class AssetForecastService(IServiceScopeFactory scopes, AssetForecastCache cache)
 {
-    private static readonly TimeSpan Age = TimeSpan.FromHours(1), AgeWithGaps = TimeSpan.FromMinutes(1), Patience = TimeSpan.FromMilliseconds(250), FirstPatience = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan Patience = TimeSpan.FromMilliseconds(250), FirstPatience = TimeSpan.FromMinutes(1);
 
     /// <summary>So viele Jahre Vorgeschichte zeigt das Schaubild.</summary>
     private const int ShownYears = 5;
@@ -47,28 +48,29 @@ public sealed class AssetForecastService(IServiceScopeFactory scopes, AssetForec
     private async Task<AssetForecastCache.Result> ResultAsync(AssetClass kind, CancellationToken cancellationToken)
     {
         var known = cache.Known.GetValueOrDefault(kind);
-        var (now, stamp) = (clock.GetUtcNow(), market.Version.ToString(CultureInfo.InvariantCulture));
-        if (known is not null && known.Stamp == stamp && now - known.At < (known.Board.Missing.Count > 0 ? AgeWithGaps : Age)) return known;
+        // Die Rechnung hängt allein an den Kursen, nicht an der Uhr.
+        if (known is not null && known.Current()) return known;
         var run = cache.Runs.GetOrAdd(kind, _ => new()).Start(async () =>
         {
             using var scope = scopes.CreateScope();
             Asset[] assets = [.. AssetCatalog.All.Where(a => a.Class == kind)];
-            var (series, currency) = await AssetPoints.LoadAsync(scope.ServiceProvider.GetRequiredService<IMarketSeriesStore>(), assets, CancellationToken.None);
-            cache.Known[kind] = Calculate(kind, assets, series, currency, stamp, now);
+            var store = scope.ServiceProvider.GetRequiredService<IMarketSeriesStore>();
+            var (series, currency) = await AssetPoints.LoadAsync(store, assets, CancellationToken.None);
+            cache.Known[kind] = Calculate(kind, assets, series, currency, store.Unchanged());
         });
         // Fehlten eben noch Kurse, lohnt das Warten; sonst nur, wenn die Rechnung ohnehin gleich fertig ist.
         await SingleRun.WithinAsync(run, known is null || known.Board.Missing.Count > 0 ? FirstPatience : Patience, cancellationToken);
         return cache.Known.GetValueOrDefault(kind) ?? throw new TimeoutException("Die Prognose wird noch gerechnet.");
     }
 
-    private static AssetForecastCache.Result Calculate(AssetClass kind, Asset[] assets, IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>> series, string currency, string stamp, DateTimeOffset now)
+    private static AssetForecastCache.Result Calculate(AssetClass kind, Asset[] assets, IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>> series, string currency, Func<bool> current)
     {
         // Tageskurse und Monatsmittel schwanken verschieden und werden deshalb nie gemeinsam gerechnet.
         var forecasts = assets.GroupBy(a => a.Monthly)
             .SelectMany(g => AssetOutlook.Calculate([.. g.Select(a => new OutlookMarket(a.Id, series[a.Id], a.Extra))], kind == AssetClass.Stocks ? OutlookRules.Stocks : g.Key ? OutlookRules.MonthlyCommodities : OutlookRules.Commodities)).ToDictionary(f => f.Key, f => f.Value);
         Asset[] known = [.. assets.Where(a => forecasts.ContainsKey(a.Id))];
         return new(
-            stamp, now,
+            current,
             new(kind, currency, [.. known.Select(a => new OutlookAsset(a.Id, a.Name, a.Note, a.Group, a.Monthly, forecasts[a.Id].Day, forecasts[a.Id].Horizons.First(h => h.Months == 12).Range))], [.. assets.Except(known).Select(a => a.Name)]),
             known.ToDictionary(a => a.Id, a => ViewOf(a, [.. series[a.Id].Where(p => p.Value > 0)], currency, forecasts[a.Id])));
     }
