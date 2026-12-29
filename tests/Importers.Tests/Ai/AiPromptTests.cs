@@ -68,23 +68,23 @@ public class AiPromptTests
         var text = AiPrompt.Input(Forecast(), Market(), new(100_000, default, default, [new(90_000, 90_500, 25_000_000, 0)], []) { Phase = MarketPhase.Bear, Targets = [new(true, 105_000, 105_500, 1, [0.3, 0.45, 0.62], [0.3, 0.4, 0.5])] }, Charts,
             [new("WatcherGuru", "Watcher.Guru", new(2026, 4, 9, 12, 30, 0, TimeSpan.Zero), "JUST IN:\n\n Meldung " + new string('x', 500), Post)], new("claude", 4, 3, 2, 0.05, 0.08));
 
-        text.Should().Contain("Stand 10.04.2026").And.Contain("Aktuell 100.000 $").And.Contain("120.000 $ am 20.02.2026, Abstand -16,7 %");
-        text.Should().Contain("In 7 Tagen: zu 80 % zwischen 100.000 $ und 100.000 $, Mitte 100.000 $.\n");
+        text.Should().Contain("Stand 10.04.2026, Preise in US-Dollar").And.Contain("Kurs 100.000. Veränderung in 30/90 Tagen: ").And.Contain("120.000 am 20.02.2026, Abstand -16,7 %");
+        text.Should().Contain("\n- 7: 100.000 bis 100.000, Mitte 100.000\n");
         text.Should().Contain("Von 4 abgelaufenen Spannen enthielten deine 3 den späteren Kurs, die der App 2. Deine Mitte lag im Schnitt 5 % daneben, die der App 8 %.");
-        text.Should().Contain("- @WatcherGuru, 09.04.2026 12:30 UTC, https://x.com/WatcherGuru/status/1: „JUST IN: Meldung xxx").And.Contain("x …“").And.NotContain(new string('x', 401));
-        text.Should().Contain("Mehr als 10 % höher: 36 %, mehr als 10 % tiefer: 24 %, dazwischen: 40 %");
-        text.Should().Contain("Bisheriges Tief: 80.000 $ am 20.02.2026. Es hält ein Jahr lang in 90 % der Verläufe mit Zyklus und in 30 % ohne.");
-        text.Should().Contain("Danach Hoch zwischen 01.03.2029 und 01.01.2030, zu 80 % bei 110.000 $ bis 290.000 $, Mitte 170.000 $.");
-        text.Should().Contain("es läuft Welle 3 abwärts: 60 % für Welle 3 fällt auf 40.600 $ bis 35.000 $ (etwa 31.05.2026). Hinfällig ab 125.000 $.");
-        text.Should().Contain("4h: Struktur abwärts (tiefere Hochs und Tiefs), endet über 104.000 $. Unterstützung 97.500 $, Widerstand keiner. Anzeichen für einen Boden 2 von 6 (Stretched, Level), für ein Hoch 0 von 6.");
-        text.Should().Contain("4h: Boden-Zone 96.000 $ bis 98.000 $, bestätigt.");
-        text.Should().Contain("4h: FallingWedge steigend, noch kein Ausbruch, Auslöser 101.000 $, Ziel 110.000 $, ungültig ab 95.000 $. Früher Ziel erreicht:");
-        text.Should().Contain("4h: Signal ResistanceTest (fallend). Früher Ziel erreicht:").And.Contain("(gesichert)");
-        text.Should().Contain("Marktphase: Bärenmarkt.").And.Contain("über dem Kurs (Shorts): 105.000 $ bis 105.500 $. Chance, erreicht zu werden: 7 Tage 30 %, 14 Tage 45 %, 30 Tage 62 %.");
+        text.Should().Contain("- X1 @WatcherGuru, 09.04. 12:30: „JUST IN: Meldung xxx").And.Contain("x …“").And.NotContain(new string('x', 401)).And.NotContain(Post, "die Kennung reicht, die Adresse kennt die App");
+        text.Should().Contain("\n- 90: 100.000 bis 100.000, Mitte 100.000 | 36 %, 24 % | 80 %\n");
+        text.Should().Contain("Bisheriges Tief: 80.000 am 20.02.2026. Es hält ein Jahr lang in 90 % der Verläufe mit Zyklus und in 30 % ohne.");
+        text.Should().Contain("Danach Hoch zwischen 01.03.2029 und 01.01.2030, zu 80 % bei 110.000 bis 290.000, Mitte 170.000.");
+        text.Should().Contain("Bis in 365 Tagen, es läuft Welle 3 abwärts:\n- 60 %: Welle 3 fällt auf 40.600 bis 35.000 (31.05.2026) | 125.000\n");
+        text.Should().Contain("4h: abwärts, endet über 104.000, Unterstützung 97.500; Anzeichen für Boden 2/6 (Stretched, Level), für Hoch 0/6\n");
+        text.Should().Contain("4h: Boden-Zone 96.000 bis 98.000, bestätigt | ");
+        text.Should().MatchRegex(@"4h: FallingWedge steigend, noch kein Ausbruch, Auslöser 101\.000, Ziel 110\.000, ungültig ab 95\.000 \| \d+/\d+ %, \d+");
+        text.Should().MatchRegex(@"4h: Signal ResistanceTest fallend \| \d+/\d+ %, \d+\*");
+        text.Should().Contain("Marktphase: Bärenmarkt.").And.Contain("über dem Kurs (Shorts): 105.000 bis 105.500, Chance, in 7/14/30 Tagen erreicht zu werden: 30/45/62 %.");
         text.Should().Contain("Schon eingerechnet, Verschiebung der Mitte auf ein Jahr: Geldpolitik, Fed-Bilanz und Dollar -3,0 %.");
-        text.Should().Contain("90.000 $ bis 90.500 $: Long-Positionen über etwa 25 Mio. $");
-        text.Should().Contain("VIX: Ruhig, bei 15 (üblich als bullish gelesen) In ähnlicher Lage stand Bitcoin 90 Tage später in 70 % der Fälle höher, sonst in 60 % (9 Phasen, nicht beständig).");
-        text.Should().Contain("Schulden: 36 Bio. $ (nur zur Einordnung)").And.Contain("Groß (500)");
+        text.Should().Contain("90.000 bis 90.500 Long 25.");
+        text.Should().Contain("- [+] VIX: Ruhig, bei 15 | 70/60 %, 9\n");
+        text.Should().Contain("- [i] Schulden: 36 Bio. $\n").And.Contain("Groß (500)");
         // Schlagzeilen aus dem Nachrichtendienst sind ungeprüfter Fremdtext; die KI sucht selbst.
         text.Should().NotContain("Ungeprüfte Schlagzeile");
     }
@@ -125,6 +125,13 @@ public class AiPromptTests
     }
 
     [Fact]
+    public void Kennung_eines_Beitrags_wird_wieder_zur_Adresse_eine_erfundene_nicht()
+    {
+        Read(Answer().Replace(Post, "X1", StringComparison.Ordinal)).News[0].Url.Should().Be(Post);
+        foreach (var wrong in new[] { "X0", "X2", "X", "X-1", "X1a", "x1" }) Read(Answer().Replace(Post, wrong, StringComparison.Ordinal)).News[0].Url.Should().BeNull(wrong);
+    }
+
+    [Fact]
     public void Korrekturen_Urteile_und_Spannen_kommen_an_unbekannte_Urteile_nicht()
     {
         var report = Read(Answer());
@@ -156,10 +163,10 @@ public class AiPromptTests
     {
         var buy = new BuyView("realized", 80_000, BuyTrust.Good, -1, [new(70_000, 82_000, 0.1, 300, 4, 0.98, 0.9, -0.1, [0.2, 0.45]), new(null, 70_000, 0.05, 0, 0, 0, 0, 0, [0.05, 0.2])], new(300, 4, 0.98, 0.9), null, 0.7, 0.5, [], Start);
         var text = AiPrompt.Input(Forecast() with { Buy = buy }, Market(), null, Charts, [], null);
-        text.Should().Contain("Vergleichswert: Realized Price 80.000 $. Über 82.000 $ beginnt keine Kaufzone. Heute in keiner Zone.");
-        text.Should().Contain("Zone 1, 70.000 $ bis 82.000 $, so günstig war höchstens 10 % der Tage: ein Jahr später höher an 98 % der Tage, Mitte +90,0 %, sonst 70 % und +50,0 % (4 getrennte Phasen). Erreicht in 90 Tagen mit 20 %, 365 Tagen mit 45 %.");
-        text.Should().Contain("Zone 2, unter 70.000 $, so günstig war höchstens 5 % der Tage: ohne frühere Fälle.");
-        text.Should().Contain("Bis in 30 Tagen mindestens einmal erreicht: 95.000 $ mit 50 %, 90.000 $ mit 25 %, 80.000 $ mit 10 % Chance.");
+        text.Should().Contain("Vergleichswert: Realized Price 80.000. Heute in keiner Zone.").And.Contain("ein Jahr später höher, Mitte (sonst 70 %, +50,0 %)");
+        text.Should().Contain("- 1: 70.000 bis 82.000 | 10 % | 98 %, +90,0 % | 4 | 20/45 %\n");
+        text.Should().Contain("- 2: unter 70.000 | 5 % | ohne frühere Fälle | 0 | 5/20 %\n");
+        text.Should().Contain("Mindestens einmal so tief mit 50/25/10 % Chance: bis in 30 Tagen 95.000/90.000/80.000.");
     }
 
     [Fact]

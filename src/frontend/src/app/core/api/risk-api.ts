@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AiInput, AiProvider, AiProviderId, AiSource } from './ai-api';
+import { AiInput, AiProvider, AiProviderId, AiSource, AiUsage } from './ai-api';
 
 /** Stufe des Tachos, gemessen am Üblichen. */
 export type RiskLevel = 'Calm' | 'Usual' | 'Raised' | 'High';
@@ -51,7 +51,7 @@ export interface RiskGauge { id: string; value: string; when: string; stress: 'c
 export interface RiskReport { summary: string; probability: number; reason: string; against: string; scenarios: RiskScenario[]; dates: { when: string; what: string; url: string | null }[]; gauges: RiskGauge[] | null }
 /** `crashed`: Kam danach binnen eines Jahres ein Absturz? `null`, solange das offen ist. */
 export interface RiskReview {
-  id: string; createdAtUtc: string; provider: AiProviderId; model: string; costUsd: number | null; usage: { input: number; output: number; searches: number } | null; chance: number; appChance: number; report: RiskReport;
+  id: string; createdAtUtc: string; provider: AiProviderId; model: string; costUsd: number | null; usage: AiUsage | null; chance: number; appChance: number; report: RiskReport;
   sources: AiSource[]; queries: string[]; crashed: boolean | null;
 }
 /** Zählt die jüngste Prüfung noch? `Moved`: Die Kurse haben sich seitdem stark bewegt. */

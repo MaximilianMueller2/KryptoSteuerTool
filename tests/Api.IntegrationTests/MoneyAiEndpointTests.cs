@@ -207,6 +207,7 @@ public sealed class MoneyAiEndpointTests : IAsyncLifetime
         using var sent = JsonDocument.Parse(_claude.Sent.Should().ContainSingle().Subject);
         sent.RootElement.TryGetProperty("tools", out _).Should().BeFalse();
         sent.RootElement.GetProperty("messages").GetRawText().Should().Contain("Reise").And.NotContain("Geheim").And.NotContain("DE89");
+        sent.RootElement.GetRawText().Should().NotContain("cache_control", "bei einem einzigen Schritt wäre das Speichern nur ein Aufschlag");
         _gemini.Sent.Should().BeEmpty("die Einwilligung gilt nur für den gewählten Anbieter");
     }
 }

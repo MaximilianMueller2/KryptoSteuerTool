@@ -43,16 +43,16 @@ public partial class AssetAiPromptTests
         var text = AssetAiPrompt.Input(Facts(record: new("claude", 6, 4, 5, 0.03, 0.02)));
 
         text.Should().StartWith("# Gold (Fonds mit Goldbarren), Stand: Schlusskurs vom 24.12.2026, gerechnet in Euro\n");
-        text.Should().Contain("Veränderung in 3 Monaten: +7,9 %").And.Contain("Veränderung in 1 Jahr: +7,9 %").And.NotContain("3 Jahren");
+        text.Should().Contain(", 3: +7,9 %, ").And.Contain("12: +7,9 %.").And.NotContain("36: ");
         text.Should().Contain("Abstand zum höchsten Stand der letzten fünf Jahre: -12,6 %").And.Contain("Schwankung zuletzt 21 % im Jahr, üblich 16 %.");
-        text.Should().Contain("In 1 Jahr (months 12): zu 80 % zwischen -18,1 % und +22,1 %, Mitte +0,0 %.").And.Contain("in 81 % der Fälle in der 80-%-Spanne (24 getrennte Zeiträume seit 2004)");
-        text.Should().NotContain("months 6").And.NotContain("months 24", "gesperrte und lange Zeiträume gehen nicht mit");
-        text.Should().Contain("Über dem 200-Day MA: gilt als gutes Zeichen, half in beiden geprüften Zeiträumen (1990 bis 2010 im Jahr danach +3,0 % gegenüber sonst, 2011 bis 2025 im Jahr danach +2,0 % gegenüber sonst).");
-        text.Should().Contain("RSI über 70: gilt als Warnung, half früher nicht.").And.NotContain("RSI unter 30", "es besteht gerade nicht");
-        text.Should().Contain("Real Price mehr als 50 % über dem Zehnjahresschnitt").And.Contain("Bei diesem Wert kam es bisher umgekehrt.");
-        text.Should().Contain("Real Yield: höher als an 72 % der Zeit davor.");
-        text.Should().Contain("1d: Struktur aufwärts (höhere Hochs und Tiefs), endet unter -5,0 %. Unterstützung bei -4,0 %, Widerstand keiner.");
-        text.Should().Contain("1d: Top-Zone +2,0 % bis +3,0 %, noch nicht bestätigt.").And.Contain("1d: FallingWedge steigend, noch kein Ausbruch, Auslöser bei +1,0 %, Ziel +10,0 %, ungültig ab -2,0 %.");
+        text.Should().Contain("- 12: -18,1 % bis +22,1 %, Mitte +0,0 % | 50 %, 30 %, 30 % | 81 % (24 seit 2004)\n");
+        text.Should().NotContain("\n- 6: ").And.NotContain("\n- 24: ", "gesperrte und lange Zeiträume gehen nicht mit");
+        text.Should().Contain("- [+] Über dem 200-Day MA: 1990 bis 2010 +3,0 %, 2011 bis 2025 +2,0 %; beide\n");
+        text.Should().Contain("- [-] RSI über 70: nie\n").And.NotContain("RSI unter 30", "es besteht gerade nicht");
+        text.Should().MatchRegex("Real Price mehr als 50 % über dem Zehnjahresschnitt: .*; beide; bei diesem Wert bisher umgekehrt\n");
+        text.Should().Contain("Höher als an so viel Prozent der Zeit davor: Real Yield 72.");
+        text.Should().Contain("1d: aufwärts, endet unter -5,0 %, Unterstützung -4,0 %; Anzeichen für Boden 0/6, für Hoch 1/6 (Stretched)\n");
+        text.Should().Contain("1d: Top-Zone +2,0 % bis +3,0 %, noch nicht bestätigt").And.Contain("1d: FallingWedge steigend, noch kein Ausbruch, Auslöser +1,0 %, Ziel +10,0 %, ungültig ab -2,0 %");
         text.Should().Contain("Von 6 abgelaufenen Spannen enthielten deine 4 den späteren Kurs, die der App 5.");
         text.Should().Contain("Feste Termine");
     }
