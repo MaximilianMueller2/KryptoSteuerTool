@@ -31,7 +31,9 @@ Einkommen, freies Geld und Prognose erscheinen nur mit Bankumsätzen. Ohne sie b
 
 Besonderheiten:
 
-- **Händler** (`Merchants`): Zahlungsdienst, Filialnummer, Rechtsform und Schreibweise fallen weg, damit eine Regel für alle Filialen gilt. Steht ein Ort im Namen, bleiben es verschiedene Händler.
+- **Händler** (`Merchants`): Zahlungsdienst, Filialnummer, Rechtsform und Schreibweise fallen weg, damit eine Regel für alle Filialen gilt. Aus dieser Kennung (`KeyOf`) entstehen gespeicherte Kennungen (Verträge, Ausgeblendetes), deshalb bleibt sie, wie sie ist.
+- **Laden** (`Merchants.ShopOf`): fasst zusätzlich alle Filialen zusammen, für die Anzeige und für eigene Regeln. Girokarten hängen Straße, Ort und Land an („Laden/Straße/Ort/DE“); das fällt weg, ebenso der Ort am Ende des Namens. Bekannte Ketten (`Chains`) zählen am Anfang des Namens;
+  andere Geschäfte derselben Marke („ALDI TALK“, „Amazon Prime“) nicht (`OtherBusiness`). Regeln aus der Zeit davor gelten weiter. Die Oberfläche zeigt je Laden Summe, Zahl und Schnitt (`shopsOf`), auf Wunsch jede Zahlung nach Datum, und macht den Zeitstempel der Karte lesbar (`detailOf`).
 - **Erstattung:** Ein Eingang auf der Karte zählt immer als Erstattung. Auf dem Bankkonto nur, wenn an denselben Händler auch bezahlt wurde, sonst ist er eine Einnahme.
 - **Umgebucht oder angelegt:** Einzahlungen bei Brokern und Börsen sind keine Ausgabe.
 - **Fremde Währung** zählt nicht mit; die Zahl der Umsätze steht dabei.

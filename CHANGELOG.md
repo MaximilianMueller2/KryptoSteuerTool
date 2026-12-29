@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Ausgaben je Laden zusammengefasst:** Unter „Wohin geht mein Geld?“ steht jeder Laden jetzt einmal, mit Summe, Zahl der Zahlungen und Schnitt; ein Klick zeigt die einzelnen Zahlungen. Filialen derselben Kette gehören zusammen, auch wenn die Bank Straße und Ort anhängt. „Nach Datum“ zeigt wieder jede Zahlung einzeln. Eine Zuordnung „für alle“ gilt jetzt für alle Filialen.
+- **Lesbarer:** Aus „2026-12-23T13:23 Debitk.22 2030-12“ wird „Karte 23.12., 13:23 Uhr“.
 - **Bankkonten: nie mehr als vier Abrufe am Tag.** Banken können den Zugang sperren, wenn man öfter fragt. Die App zählt jetzt jeden Abruf mit, auch fehlgeschlagene, und hört nach vier auf, egal wie oft du klickst, neu startest oder neu verbindest. Von selbst fragt sie nur noch alle acht Stunden. Am Konto steht, wie viele Abrufe noch frei sind und wann der nächste geht.
 - **Behoben:** Nach einem Netzfehler fragte die App bei der Bank alle 15 Minuten erneut nach.
 - **Projektbeschreibung überarbeitet:** README und `CLAUDE.md` beschreiben die App jetzt als Ganzes statt nur als Steuerprogramm für Krypto. Was wann geprüft wurde, steht in `docs/29-pruefprotokoll.md`.

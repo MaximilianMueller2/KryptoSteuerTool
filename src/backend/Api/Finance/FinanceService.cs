@@ -67,18 +67,23 @@ public sealed class FinanceService(PaymentSource source, IFinanceStore store, IE
         return new(all, before?.Accepted);
     }, cancellationToken);
 
-    /// <summary>Ordnet eine Zahlung zu, mit <paramref name="all"/> alle desselben Händlers. Ohne Kategorie gilt wieder, was die App erkennt. <c>false</c>, wenn es die Zahlung nicht gibt.</summary>
+    /// <summary>Ordnet eine Zahlung zu, mit <paramref name="all"/> alle desselben Ladens. Ohne Kategorie gilt wieder, was die App erkennt. <c>false</c>, wenn es die Zahlung nicht gibt.</summary>
     public async Task<bool> AssignAsync(string paymentId, PaymentCategory? category, bool all, CancellationToken cancellationToken)
     {
         var payment = Payments.From((await source.LoadAsync(cancellationToken)).Input).FirstOrDefault(p => p.Id == paymentId);
         if (payment is null) return false;
         // Ohne Namen lässt sich keine Regel bilden; dann gilt die Zuordnung nur hier.
-        var merchant = all || category is null ? Merchants.KeyOf(payment) : null;
+        var merchant = all || category is null ? Merchants.ShopOf(payment)?.Key : null;
         await store.UpdateAsync<CategoryRules>(FinanceDocuments.CategoryRules, before =>
         {
             var (merchants, payments) = (new Dictionary<string, PaymentCategory>(before?.Merchants ?? CategoryRules.Empty.Merchants), new Dictionary<string, PaymentCategory>(before?.Payments ?? CategoryRules.Empty.Payments));
             payments.Remove(paymentId);
-            if (category is null) { if (merchant is not null) merchants.Remove(merchant); }
+            if (category is null)
+            {
+                if (merchant is not null) merchants.Remove(merchant);
+                // Regeln aus der Zeit, als jede Filiale einzeln zählte.
+                if (Merchants.KeyOf(payment) is { } former) merchants.Remove(former);
+            }
             else if (merchant is not null) merchants[merchant] = category.Value;
             else payments[paymentId] = category.Value;
             return new(merchants, payments);
