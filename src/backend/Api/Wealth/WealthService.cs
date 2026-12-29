@@ -1,4 +1,5 @@
 using KryptoSteuer.Api.Exchanges;
+using KryptoSteuer.Api.Finance;
 using KryptoSteuer.Application;
 using KryptoSteuer.Application.Accounts;
 using KryptoSteuer.Application.Assets;
@@ -17,7 +18,7 @@ namespace KryptoSteuer.Api.Wealth;
 /// <summary>Cockpit: holt Kontostände und Kurse, stellt alle Besitztümer zusammen und hält den Stand des Tages für den Verlauf fest.</summary>
 public sealed class WealthService(
     ExchangeHub hub, ILivePriceSource livePrices, CoinHistory history, DailyCoinPrices daily, DailyPriceState dailyState, IServiceScopeFactory scopes, TaxRunService tax, ITaxDataStore data, IAccountRepository accounts, IWealthStore store,
-    IMarketSeriesStore series, IFundReportStore funds, IBankMoveStore moves, MetalPrices metals, TimeProvider clock)
+    IMarketSeriesStore series, IFundReportStore funds, IBankMoveStore moves, PaymentSource payments, MetalPrices metals, TimeProvider clock)
 {
     /// <summary>Reihe mit der Summe der eigenen Einträge in Bereichen, die auch Buchungen haben: Der Rest des Bereichs lässt sich nachrechnen, sie nicht.</summary>
     private const string ManualPrefix = "manual:";
@@ -200,17 +201,11 @@ public sealed class WealthService(
     /// <summary>Geldfluss je Monat aus Buchungen, Bankumsätzen und den Kartenzahlungen im Export von Trade Republic; <c>null</c> ohne Buchungen.</summary>
     public async Task<CashFlowView?> CashFlowAsync(CancellationToken cancellationToken)
     {
-        var taxData = await tax.DataAsync(cancellationToken);
-        var accountList = await accounts.ListAsync(cancellationToken);
+        var (input, accountList) = await payments.LoadAsync(cancellationToken);
         var platforms = accountList.Select(a => a.Platform).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var cards = platforms.Contains("TradeRepublic") ? (await data.GetRawRecordsAsync(TradeRepublicCsvImporter.SourceName, "", cancellationToken)).Select(r => TradeRepublicCsvImporter.CardPaymentOf(r.AccountId, r.Record)).OfType<CardPayment>().ToList() : [];
-        var needs = CashFlow.Needs(taxData.Transactions, taxData.AssetsById);
+        var needs = CashFlow.Needs(input.Transactions, input.Assets);
         var (prices, complete) = needs.Count == 0 ? (null, true) : await DailyAsync(needs, platforms, cancellationToken);
-        var flow = CashFlow.Build(new CashFlowInput(taxData.Transactions, taxData.AssetsById, Today)
-        {
-            Banks = accountList.Where(a => a.Type == AccountType.Bank).Select(a => a.Id).ToHashSet(), Moves = await moves.ListAsync(null, DateOnly.MinValue, int.MaxValue, cancellationToken), Cards = cards,
-            OwnIbans = [.. accountList.Where(a => a.Type != AccountType.Wallet).Select(a => a.Identifier).OfType<string>()],
-        }, (coin, day) => prices?.Of(coin, day));
+        var flow = CashFlow.Build(input, (coin, day) => prices?.Of(coin, day));
         return flow is null ? null : flow with { Refreshing = !complete };
     }
 

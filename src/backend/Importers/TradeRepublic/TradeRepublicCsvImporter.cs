@@ -286,7 +286,8 @@ public sealed partial class TradeRepublicCsvImporter : IImporter
         var rows = CsvReader.Read(Encoding.UTF8.GetBytes(record.Payload)).ToList();
         string F(string column) => Field(rows[0], rows[1], column).Trim();
         if (!CardTypes.Contains(F("type")) || !F("currency").Equals(Eur, StringComparison.OrdinalIgnoreCase) || Dec(F("amount"), "amount") is not { } amount || amount == 0) return null;
-        return DateTimeOffset.TryParse(F("datetime"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var at) ? new(accountId, at, amount) : null;
+        return DateTimeOffset.TryParse(F("datetime"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var at)
+            ? new(accountId, at, amount) { Key = $"{accountId:N}:{record.ExternalId ?? record.ContentHash}", Merchant = F("name") is { Length: > 0 } name ? name : null, Code = F("mcc_code") is { Length: > 0 } code ? code : null } : null;
     }
 
     // ---- Hilfen ------------------------------------------------------------------------------------------

@@ -1,0 +1,24 @@
+import { Component, computed, inject, input } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
+import { AccountStats } from '../../../core/api/models';
+import { ConnectionStore } from '../../../core/stores/connection-store';
+
+/** Erster Schritt des Finanzplans: Ohne die Bankkonten kennt die App weder Einnahmen noch feste Kosten und kann nicht beraten. Danach nur noch ein Hinweis, wenn eine Verbindung hängt oder ein Konto fehlt. */
+@Component({ selector: 'ks-bank-step', imports: [MatButtonModule, MatIconModule, RouterLink], templateUrl: './bank-step.html', styleUrl: './bank-step.scss' })
+export class BankStep {
+  /** Alle Konten der App. */
+  readonly accounts = input.required<AccountStats[]>();
+  /** Es gibt schon Umsätze einer Bank. */
+  readonly known = input.required<boolean>();
+  private readonly connections = inject(ConnectionStore);
+
+  private readonly banks = computed(() => this.accounts().filter((a) => a.type === 'Bank').map((a) => ({ ...a, connection: this.connections.of(a.id) })));
+  /** Angelegt, aber noch nicht verbunden: Der nächste Schritt steht dort am Konto. */
+  protected readonly unconnected = computed(() => this.banks().find((b) => !b.connection) ?? null);
+  /** Verbunden, der erste Abruf steht noch aus oder brachte nichts. */
+  protected readonly waiting = computed(() => !this.known() && this.banks().some((b) => b.connection && !b.connection.error));
+  protected readonly broken = computed(() => this.banks().filter((b) => b.connection?.error));
+  protected readonly names = computed(() => this.banks().filter((b) => b.connection).map((b) => b.name).join(', '));
+}

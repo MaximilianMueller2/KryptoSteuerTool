@@ -254,6 +254,16 @@ Tippst du auf eine Säule, stehen oben die Zahlen dieses Monats. Überweisungen 
 **Dein Bestand heute** steht unter dem Kreisdiagramm: je Coin ein Balken, wie viel davon schon steuerfrei verkauft werden kann und ab wann der Rest. Kaufkosten und Konten stehen aufgeklappt darunter. „Noch Punkte offen“ heißt: Die Menge kann falsch sein, bis du die Punkte geklärt hast. Der Wert ist ein Richtwert und wird nicht für die Steuer verwendet.
 Am schnellsten kommst du über die Kachel **Krypto steuerfrei** auf der Startseite dorthin, über **„Wann ist was steuerfrei?“** bei den Konten oder über die Suche.
 
+## Finanzplan
+
+Unter **Finanzplan** siehst du, wohin dein Geld geht.
+
+1. **Bankkonto verbinden.** Der Knopf oben führt zur Suche nach deiner Bank. Verbinde am besten alle Konten, über die du bezahlst; Gehalt, Miete und Abos kennt die App nur von dort.
+2. **Monat antippen.** Darunter steht, wofür du wie viel ausgegeben hast und ob das mehr war als üblich.
+3. **Kategorie aufklappen,** um die einzelnen Zahlungen zu sehen. Der Stift ändert eine Zuordnung, auf Wunsch gleich für alle Zahlungen bei diesem Händler.
+
+Ohne Bankkonto stehen hier nur Kartenzahlungen aus dem Export von Trade Republic. Für die Steuer zählt nichts davon.
+
 ## 11. Markt: Lage und Kursprognose
 
 **Alle Märkte** (ein Klick auf „Markt“) zeigt je eine Kachel für Krypto, Aktien und Rohstoffe, darunter „Was lief zuletzt am besten?“ in Euro. In jeder Klasse bauen die Seiten aufeinander auf: **Marktlage** (steigt oder fällt es?), **Indikatoren** (teuer oder günstig?), **Kursprognose** (wohin könnte es gehen?). „Weiter“ am Ende jeder Seite führt zur nächsten.

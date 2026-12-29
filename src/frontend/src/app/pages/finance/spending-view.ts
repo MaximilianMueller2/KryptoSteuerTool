@@ -1,0 +1,94 @@
+import { Payment, PaymentCategory, SpendingMonth, SpendingView } from '../../core/api/finance-api';
+import { isCovered } from '../wealth/cash-flow/flow-topics';
+
+export interface CategoryInfo { id: PaymentCategory; label: string; icon: string }
+
+/** Kategorien in der Reihenfolge der Auswahl; angezeigt wird nach Betrag. */
+export const CATEGORIES: CategoryInfo[] = [
+  { id: 'Housing', label: 'Wohnen und Garten', icon: 'home' },
+  { id: 'Groceries', label: 'Lebensmittel', icon: 'shopping_basket' },
+  { id: 'EatingOut', label: 'Essen gehen', icon: 'restaurant' },
+  { id: 'Transport', label: 'Auto und Verkehr', icon: 'directions_car' },
+  { id: 'Travel', label: 'Reisen', icon: 'flight' },
+  { id: 'Shopping', label: 'Einkaufen', icon: 'shopping_bag' },
+  { id: 'Digital', label: 'Handy, Internet, Apps', icon: 'devices' },
+  { id: 'Leisure', label: 'Freizeit', icon: 'sports_esports' },
+  { id: 'Health', label: 'Gesundheit und Pflege', icon: 'health_and_safety' },
+  { id: 'Insurance', label: 'Versicherungen', icon: 'verified_user' },
+  { id: 'Education', label: 'Bildung und Kinder', icon: 'school' },
+  { id: 'Government', label: 'Ämter und Steuern', icon: 'account_balance' },
+  { id: 'Cash', label: 'Bargeld', icon: 'payments' },
+  { id: 'Other', label: 'Sonstiges', icon: 'more_horiz' },
+  { id: 'Unknown', label: 'Nicht zugeordnet', icon: 'help' },
+  { id: 'Income', label: 'Einnahmen', icon: 'south_west' },
+  { id: 'Moved', label: 'Umgebucht oder angelegt', icon: 'swap_horiz' },
+];
+const INFO = new Map(CATEGORIES.map((c) => [c.id, c]));
+/** Das zählt nicht als Ausgabe. */
+export const NOT_SPENT: PaymentCategory[] = ['Income', 'Moved'];
+/** So viele volle Monate braucht es, bevor „üblich“ etwas sagt. */
+const MIN_USUAL = 3;
+/** Kleinere Abweichungen sind Alltag. */
+const [MIN_CHANGE, MIN_CHANGE_EUR] = [0.2, 15];
+
+export const totalOf = (m: SpendingMonth): number => Object.values(m.spent).reduce((s, v) => s + v, 0);
+
+const lastDay = (month: string): string => new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).toISOString().slice(0, 10);
+
+/** Ob ein Monat ganz bekannt ist: Der erste mit Zahlungen und der laufende sind es nie sicher. */
+export const isWhole = (m: SpendingMonth, view: SpendingView): boolean => m.month !== view.months[0].month && lastDay(m.month) <= view.knownUntil;
+
+export function medianOf(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+/** Üblicher Betrag: Mitte der bis zu zwölf vollen Monate davor. Monate ohne Bank gelten nicht als Vergleich für Monate mit Bank. `null`, solange es zu wenige sind. */
+export function usualOf(view: SpendingView, month: string, value: (m: SpendingMonth) => number): number | null {
+  const covered = (m: SpendingMonth) => isCovered(m.month.slice(0, 7), view.bankSince);
+  const target = view.months.find((m) => m.month === month);
+  if (!target) return null;
+  const before = view.months.filter((m) => m.month < month && isWhole(m, view) && covered(m) === covered(target)).slice(-12);
+  return before.length < MIN_USUAL ? null : medianOf(before.map(value));
+}
+
+export interface CategoryRow extends CategoryInfo {
+  spent: number;
+  /** Balken im Verhältnis zur größten Kategorie, in Prozent. */
+  bar: number;
+  /** Mittel je Monat (mehrere Monate) oder Vergleich mit dem üblichen Monat (ein Monat). */
+  note: { text: string; tone: 'more' | 'less' | 'same' } | null;
+  payments: Payment[];
+}
+export interface SpendingSummary { spent: number; average: number | null; usual: number | null; rows: CategoryRow[]; others: CategoryRow[]; unknown: number }
+
+/** Kategorien der gewählten Monate, größte zuerst; Nicht Zugeordnetes steht am Ende. */
+export function summaryOf(view: SpendingView, months: SpendingMonth[], eur: (v: number) => string): SpendingSummary {
+  const keys = new Set(months.map((m) => m.month.slice(0, 7)));
+  const payments = new Map<PaymentCategory, Payment[]>();
+  for (const p of view.payments) if (keys.has(p.day.slice(0, 7))) payments.set(p.category, [...(payments.get(p.category) ?? []), p]);
+  const whole = months.filter((m) => isWhole(m, view));
+  const mean = (value: (m: SpendingMonth) => number) => (months.length > 1 && whole.length > 1 ? whole.reduce((s, m) => s + value(m), 0) / whole.length : null);
+  const single = months.length === 1 && isWhole(months[0], view) ? months[0] : null;
+  const rows = [...payments].filter(([id]) => !NOT_SPENT.includes(id)).map(([id, list]) => {
+    const value = (m: SpendingMonth) => m.spent[id] ?? 0;
+    const spent = months.reduce((s, m) => s + value(m), 0);
+    return { ...INFO.get(id)!, spent, bar: 0, note: noteOf(spent, mean(value), single && usualOf(view, single.month, value), eur), payments: list };
+  }).sort((a, b) => Number(a.id === 'Unknown') - Number(b.id === 'Unknown') || b.spent - a.spent);
+  const largest = Math.max(0, ...rows.map((r) => r.spent));
+  return {
+    spent: months.reduce((s, m) => s + totalOf(m), 0), average: mean(totalOf), usual: single && usualOf(view, single.month, totalOf),
+    rows: rows.map((r) => ({ ...r, bar: largest > 0 ? (Math.max(0, r.spent) / largest) * 100 : 0 })),
+    others: NOT_SPENT.flatMap((id) => (payments.has(id) ? [{ ...INFO.get(id)!, spent: payments.get(id)!.reduce((s, p) => s + p.amount, 0), bar: 0, note: null, payments: payments.get(id)! }] : [])),
+    unknown: payments.get('Unknown')?.length ?? 0,
+  };
+}
+
+function noteOf(spent: number, average: number | null, usual: number | null, eur: (v: number) => string): CategoryRow['note'] {
+  if (average !== null) return { text: `im Schnitt ${eur(average)} im Monat`, tone: 'same' };
+  if (usual === null) return null;
+  const change = spent - usual;
+  if (Math.abs(change) < MIN_CHANGE_EUR || Math.abs(change) < MIN_CHANGE * usual) return { text: 'wie üblich', tone: 'same' };
+  return change > 0 ? { text: `${eur(change)} mehr als üblich`, tone: 'more' } : { text: `${eur(-change)} weniger als üblich`, tone: 'less' };
+}

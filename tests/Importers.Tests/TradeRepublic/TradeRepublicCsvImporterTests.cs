@@ -223,6 +223,9 @@ public class TradeRepublicCsvImporterTests
         expected.Should().NotBeEmpty();
         cards.Select(c => c.Amount).Should().Equal(expected.Select(r => decimal.Parse(r["amount"], CultureInfo.InvariantCulture)));
         cards.Should().OnlyContain(c => c.AccountId == account && c.AtUtc.Year > 2000);
+        cards.Select(c => c.Merchant ?? "").Should().Equal(expected.Select(r => r["name"]));
+        cards.Select(c => c.Code ?? "").Should().Equal(expected.Select(r => r["mcc_code"]));
+        cards.Select(c => c.Key).Should().OnlyHaveUniqueItems();
     }
 
     [Fact]

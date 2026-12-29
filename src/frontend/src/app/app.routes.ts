@@ -50,6 +50,11 @@ export const routes: Routes = [
     title: 'Krypto-Report',
   },
   {
+    path: 'finanzplan',
+    loadComponent: () => import('./pages/finance/finance-page/finance-page').then((m) => m.FinancePage),
+    title: 'Finanzplan',
+  },
+  {
     path: 'steuererklaerung',
     loadComponent: () => import('./pages/tax-return/profiles-page/profiles-page').then((m) => m.ProfilesPage),
     title: 'Steuererklärung',

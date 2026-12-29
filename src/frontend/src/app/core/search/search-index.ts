@@ -15,6 +15,7 @@ const WORDS: Record<string, string> = {
   'wealth-places': 'Broker Börse Bank Wallet Konto Ort Aufteilung Stand aktuell live alle Konten',
   'wealth-cash-flow': 'Einnahmen Ausgaben Dividenden Zinsen Gebühren Sparquote Einzahlungen Cashflow Haushaltsbuch monatlich',
   'wealth-history': 'Rendite Gewinn Entwicklung',
+  plan: 'Ausgaben Haushaltsbuch Budget Kategorien Einkäufe Lebensmittel Miete Bankkonto Girokonto Händler sparen',
   'market-overview': 'Marktlage Übersicht Stimmung Börse Vergleich',
   'crypto-now': 'Bitcoin BTC Wale ETF Zinsen Geldmenge Altcoin Season', 'crypto-indicators': 'Bitcoin Charts Kennzahlen', 'crypto-forecast': 'Vorhersage Kursziel Wahrscheinlichkeit', 'crypto-coins': 'Steckbrief Research Projekt',
   'stocks-now': 'MSCI World ACWI S&P 500 Nasdaq 100 DAX Dow Jones Russell 2000 MDAX TecDAX EURO STOXX 50 STOXX 600 FTSE 100 CAC 40 SMI ATX AEX IBEX Nikkei 225 ETF VIX Börsen Länder USA Kanada Europa Deutschland Frankreich Großbritannien Schweiz Niederlande Italien Spanien Schweden Japan China Indien Taiwan Südkorea Hongkong Australien Schwellenländer Brasilien Mexiko Südafrika Österreich Belgien Dänemark Finnland Singapur Israel Saudi-Arabien',
