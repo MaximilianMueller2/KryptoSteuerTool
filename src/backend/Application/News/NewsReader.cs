@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 
 namespace KryptoSteuer.Application.News;
@@ -67,7 +68,21 @@ public static partial class NewsReader
 
     private static readonly HashSet<string> Filler = new(StringComparer.OrdinalIgnoreCase) { "the", "and", "for", "after", "just", "says", "with", "from", "has", "have", "hit", "that", "its", "was", "are", "over", "under", "below", "above" };
 
-    public static NewsReading Read(string text)
+    /// <summary>Gelesenes bleibt im Speicher: Jede offene Seite fragt dieselben Beiträge immer wieder ab, und eine Einordnung braucht gut 40 Muster.</summary>
+    private static readonly ConcurrentDictionary<string, NewsReading> Readings = new();
+    private static readonly ConcurrentDictionary<string, HashSet<string>> Keys = new();
+    private const int Remembered = 5000;
+
+    public static NewsReading Read(string text) => Known(Readings, text, Interpret);
+
+    private static T Known<T>(ConcurrentDictionary<string, T> known, string text, Func<string, T> make)
+    {
+        // Beiträge werden nach 30 Tagen gelöscht; hin und wieder von vorn zu beginnen hält auch den Speicher klein.
+        if (known.Count > Remembered) known.Clear();
+        return known.GetOrAdd(text, make);
+    }
+
+    private static NewsReading Interpret(string text)
     {
         var lines = text.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && !Footer.IsMatch(l)).ToArray();
         var first = lines.FirstOrDefault() ?? "";
@@ -92,8 +107,10 @@ public static partial class NewsReader
     /// <summary>Zwei Kanäle melden dasselbe: Mindestens vier bedeutsame Wörter oder Zahlen und zwei Drittel der kürzeren Meldung stimmen überein.</summary>
     public static bool Same(string a, string b)
     {
-        var (x, y) = (Key(a), Key(b));
-        var shared = x.Intersect(y).Count();
+        var (x, y) = (Known(Keys, a, Key), Known(Keys, b, Key));
+        var shared = 0;
+        foreach (var word in x)
+            if (y.Contains(word)) shared++;
         return shared >= 4 && shared * 3 >= Math.Min(x.Count, y.Count) * 2;
 
         // „announces“ und „announced“ sollen gleich zählen: Es genügen die ersten fünf Zeichen.

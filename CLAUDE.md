@@ -237,6 +237,9 @@ Projektgerüst (P1, `docs/02-architektur.md`), Datenmodell (P2, `docs/03-datenmo
 - **Einmal laden, ruhig aufbauen.** Rechnungen des Finanzplans teilen sich ihre Daten, und Seiten schieben beim Laden nichts weg.
   Finanzplan-Tempo und Aufbau (#128; `FinanceData`, `NameTable` in `Categorizer`, `StartPage.ready`, `FinancePage.gathering`): Wer mehrere Rechnungen des Finanzplans braucht, lädt mit `FinanceService.LoadAsync` einmal und reicht weiter. `Merchants.Plain` muss immer dasselbe ergeben wie die ausführliche Fassung im Test, weil gespeicherte Regeln daran hängen. Neue Kacheln der Startseite über `counted` laden. Siehe `docs/07-betrieb.md`.
 
+- **Nur Geändertes neu rechnen.** Kommt kein neuer Kurs, gilt das Ergebnis weiter.
+  Gemerkte Rechnungen (#131; `IMarketSeriesStore.Unchanged`, `SaveAsync` meldet Änderungen): Wer ein Ergebnis aus Marktreihen behält, merkt sich `store.Unchanged()` und rechnet erst neu, wenn eine gelesene Reihe andere Werte hat, nie wegen einer bloßen Prüfung der Quelle. Hängt das Ergebnis auch am Datum, den Tag mitmerken. Siehe `docs/07-betrieb.md`.
+
 - **Alle Bildschirmgrößen.** Vom kleinen Handy bis zum Fernseher ragt nichts hinaus und überlappt nichts (ausdrücklicher Wunsch).
   Alle Größen (#129; `--ks-zoom` in `styles.scss`, `zoomOf` in `core/screen-zoom.ts`): Auf großen Bildschirmen wächst die ganze App über CSS-`zoom`. Wer Fensterpixel (`clientX`, `getBoundingClientRect`) mit CSS-Maßen mischt, teilt durch `zoomOf`; `vh` und `vw` durch `--ks-zoom`. Neue Seiten von 320 bis 3840 px prüfen, auch 1024 × 600, aufgeklappt und in „Sehr groß“. Regeln in `docs/02-architektur.md`.
 

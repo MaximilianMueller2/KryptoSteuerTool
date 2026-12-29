@@ -10,3 +10,4 @@ li { padding: 4px 0; max-width: 80ch; }
 @media (max-width: 600px) { summary { flex-wrap: wrap; } summary > :nth-child(2) { flex: 1 1 220px; } }
 form { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 mat-form-field { flex: 1 1 280px; max-width: 520px; }
+.waiting { visibility: hidden; }

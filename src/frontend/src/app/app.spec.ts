@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Event, NavigationEnd, NavigationStart, Router, provideRouter } from '@angular/router';
+import { Location } from '@angular/common';
 import { Subject } from 'rxjs';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -42,6 +43,14 @@ describe('App', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="purpose"]')?.textContent).toContain('Steuererklärung');
     // Technisches steht in der Fußzeile, nicht neben den Aufgaben.
     expect((fixture.nativeElement as HTMLElement).querySelector('footer [data-testid="nav-status"]')?.getAttribute('href')).toBe('/status');
+  });
+
+  it('zeigt die zweite Leiste schon, bevor die Seite geladen ist', () => {
+    TestBed.inject(Location).go('/markt/aktien/lage?ansicht=genau');
+    const fixture = TestBed.createComponent(App);
+    flushOverview(http);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.switch [aria-current]')?.getAttribute('href')).toBe('/markt/aktien/lage');
   });
 
   it('schaltet im Markt zwischen Krypto, Aktien und Rohstoffen um und zeigt die Seiten der gewählten Klasse', async () => {

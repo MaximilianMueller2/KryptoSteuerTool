@@ -67,7 +67,16 @@ public interface IMarketSeriesStore
             if (await LastDayAsync(id, cancellationToken) is { } day) days[id] = day;
         return days;
     }
-    Task SaveAsync(string series, IReadOnlyList<SeriesPoint> points, CancellationToken cancellationToken);
+
+    /// <returns><c>false</c>, wenn alles schon genauso gespeichert war.</returns>
+    Task<bool> SaveAsync(string series, IReadOnlyList<SeriesPoint> points, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Liefert die Frage „Gilt eine Rechnung mit den hier gelesenen Reihen noch?“. Sie wird erst falsch, wenn sich eine davon wirklich ändert; dass eine Quelle nur geprüft wurde, zählt nicht.
+    /// Ohne Gedächtnis des Speichers lautet die Antwort immer nein.
+    /// </summary>
+    /// <param name="series">Nur diese Reihen beachten; sonst alle, die über diese Instanz gelesen wurden.</param>
+    Func<bool> Unchanged(IEnumerable<string>? series = null) => () => false;
 }
 
 /// <param name="Change24h">Veränderung in 24 Stunden in Prozent.</param>

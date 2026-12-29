@@ -1,12 +1,16 @@
 import { Signal, computed, effect, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { Observable, catchError, distinctUntilChanged, map, of, startWith, switchMap, tap } from 'rxjs';
+import { Observable, catchError, distinctUntilChanged, finalize, map, of, startWith, switchMap, tap } from 'rxjs';
 import { FactorView, IndicatorApi, IndicatorView, SignalRecord } from '../../core/api/indicator-api';
 import { LastSeen } from '../../core/live/remembered';
 import type { ClassId } from '../../core/navigation/areas';
 import { poll } from '../../core/live/poll';
 import { IndicatorStore } from './indicator-store';
 
+/** Letzter Tag einer Ansicht, wie ihn auch der Überblick der Klasse nennt. */
+const lastDay = (v: IndicatorView | null): string => (v ? new Date(Date.parse(v.start) + (v.days.at(-1) ?? 0) * 86_400_000).toISOString().slice(0, 10) : '');
+
+interface Asked { value: string; day: string }
 interface Loaded { view: IndicatorView | null; failed: boolean }
 export interface ValueState { view: Signal<IndicatorView | null>; /** Bewertung, Stimmung und Umfeld; bei Coins immer `null`. */ factors: Signal<FactorView | null>; failed: Signal<boolean>; /** Zeugnisse, die zu diesem Wert gehören. */ records: Signal<SignalRecord[]>; retry: () => void }
 
@@ -20,13 +24,17 @@ export function valueState(kind: Signal<ClassId>, id: Signal<string>): ValueStat
   const board = computed(() => store.board(kind()));
   const day = computed(() => board()?.assets.find((a) => a.id === id().toLowerCase())?.day ?? '');
 
-  const fetch = (key: string): Observable<Loaded> => {
-    const [k, i] = key.split('/');
+  // Der Überblick kommt meist erst nach der ersten Anfrage; nennt er denselben Tag, wäre eine zweite umsonst.
+  let waiting = false;
+  const same = (a: Asked, b: Asked): boolean => a.value === b.value && (a.day === b.day || (!a.day && waiting) || b.day === lastDay(loaded().view));
+  const fetch = ({ value }: Asked): Observable<Loaded> => {
+    const [k, i] = value.split('/');
+    waiting = true;
     const name = `indicators/${k}/${i}`;
     const before: Loaded = { view: (seen.get(name) as IndicatorView | undefined) ?? null, failed: false };
-    return api.view(k as ClassId, i).pipe(tap((v) => seen.set(name, v)), map((view): Loaded => ({ view, failed: false })), catchError(() => of<Loaded>({ ...before, failed: !before.view })), startWith(before));
+    return api.view(k as ClassId, i).pipe(tap((v) => seen.set(name, v)), finalize(() => (waiting = false)), map((view): Loaded => ({ view, failed: false })), catchError(() => of<Loaded>({ ...before, failed: !before.view })), startWith(before));
   };
-  const loaded = toSignal(toObservable(computed(() => `${kind()}/${id().toLowerCase()}/${day()}/${tries()}`)).pipe(distinctUntilChanged(), switchMap(fetch)), { initialValue: { view: null, failed: false } });
+  const loaded: Signal<Loaded> = toSignal(toObservable(computed<Asked>(() => ({ value: `${kind()}/${id().toLowerCase()}/${tries()}`, day: day() }))).pipe(distinctUntilChanged(same), switchMap(fetch)), { initialValue: { view: null, failed: false } });
 
   // Beim ersten Start kommen die langen Reihen nach und nach; solange etwas fehlt, fragt die Seite nach.
   const rounds = signal(0);

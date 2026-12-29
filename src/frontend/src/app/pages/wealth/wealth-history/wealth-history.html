@@ -22,6 +22,7 @@
     <p class="muted small">
       <ng-container i18n="@@wealth.historyNote">Zurückgerechnet aus deinen Buchungen und den Tageskursen von damals; nicht der steuerliche Gewinn.</ng-container>
       <span>&ngsp;<ng-container i18n="@@wealth.historyRate">Die Rendite berücksichtigt, wann wie viel Geld angelegt war: Eine Einzahlung zählt erst ab ihrem Tag.</ng-container></span>
+      @if (result()?.whole; as w) { <span data-testid="history-whole">&ngsp;<ng-container i18n="@@wealth.historyWhole">Über den ganzen gezeigten Zeitraum sind das {{ w }}: So hätte sich Geld entwickelt, das von Anfang an dabei war.</ng-container></span> }
       @if (securities()) { &ngsp;<ng-container i18n="@@wealth.historySecurities">Aktien und Fonds folgen den Kursen deiner eigenen Käufe und Verkäufe.</ng-container> }
       @if (later().length > 0) { <span data-testid="history-later">&ngsp;<ng-container i18n="@@wealth.historyLater">Erst später dabei, weil die App nur eingetragene Werte kennt:</ng-container>&ngsp;{{ later().join(', ') }}.</span> }
       @if (history()!.withoutPrice.length > 0) { <span data-testid="history-without">&ngsp;<ng-container i18n="@@wealth.historyWithout">Ohne frühere Kurse, nicht enthalten:</ng-container>&ngsp;{{ history()!.withoutPrice.join(', ') }}.</span> }
@@ -31,8 +32,8 @@
       <p class="muted small" data-testid="history-incomplete"><ng-container i18n="@@wealth.historyIncomplete">Einige frühere Kurse waren gerade nicht abrufbar, der Verlauf kann Lücken haben.</ng-container>&ngsp;<button matButton (click)="retry.emit()" i18n="@@wealth.retry">Erneut versuchen</button></p>
     }
   } @else if (state() === 'loading') {
-    <p class="muted" role="status" data-testid="history-loading" i18n="@@wealth.historyLoading">Der Verlauf wird aus deinen Buchungen und früheren Kursen berechnet. Beim ersten Mal kann das eine Minute dauern.</p>
-    <mat-progress-bar mode="indeterminate" />
+    <div class="loading"><p class="muted" role="status" data-testid="history-loading" i18n="@@wealth.historyLoading">Der Verlauf wird aus deinen Buchungen und früheren Kursen berechnet. Beim ersten Mal kann das eine Minute dauern.</p>
+    <mat-progress-bar mode="indeterminate" /></div>
   } @else if (state() === 'failed') {
     <p class="muted" data-testid="history-failed"><ng-container i18n="@@wealth.historyFailed">Der Verlauf ließ sich gerade nicht berechnen.</ng-container>&ngsp;<button matButton (click)="retry.emit()" i18n="@@wealth.retry">Erneut versuchen</button></p>
   } @else if (history()) {

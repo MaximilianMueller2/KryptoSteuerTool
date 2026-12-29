@@ -26,21 +26,13 @@ public sealed class MarketState
 
     internal void Set(string id, DateTimeOffset at, string? error)
     {
-        lock (_lock)
-        {
-            _checked[id] = (at, error);
-            Drop(); // Fehlerhinweise stehen in der Ansicht.
-        }
+        lock (_lock) _checked[id] = (at, error);
     }
 
     /// <summary>Quelle beim nächsten Aktualisieren sofort wieder fragen.</summary>
     public void Remove(string id)
     {
-        lock (_lock)
-        {
-            _checked.Remove(id);
-            Drop();
-        }
+        lock (_lock) _checked.Remove(id);
     }
 
     /// <summary>Neue Werte sind gespeichert: Die Ansicht wird beim nächsten Aufruf neu berechnet.</summary>
@@ -161,7 +153,7 @@ public sealed class MarketService(
     {
         // Endet der Abruf, während hier gerechnet wird, fehlen der Ansicht noch Werte; dann soll die Seite erneut fragen.
         var running = refresher.Running;
-        if (state.View(clock.GetUtcNow()) is { } cached) return cached with { Refreshing = running || refresher.Running };
+        if (state.View(clock.GetUtcNow()) is { } cached) return cached with { Sources = Statuses(), Refreshing = running || refresher.Running };
         var version = state.Version;
         var series = new Dictionary<string, IReadOnlyList<SeriesPoint>>();
         string[] ids = [.. sources.SelectMany(s => s.Series).Where(id => !RiskIds.All.Contains(id) && !OnDemand.Contains(id)).Concat(WorldDrivers.Extra), MarketIds.Treasuries, MarketSeries.FearGreed, MarketSeries.FedRate];
@@ -183,7 +175,7 @@ public sealed class MarketService(
         shown["nasdaq-correlation"] = ViewOf(Correlation(data));
         var signals = MarketSignals.Build(data);
         var view = new MarketView(Start, shown, signals, MarketSignals.Phase(series[MarketIds.Leading]), state.Treasuries, state.News,
-            [.. sources.Select(s => Status(s.Id, s.Provider, s.Website)), Status(NewsId, news.Provider, news.Website), Status(MarketIds.Treasuries, treasuries.Provider, treasuries.Website)], running || refresher.Running,
+            Statuses(), running || refresher.Running,
             HolderClasses.Build(series), btc.Extremes, btc.Halvings, MarketWorlds.Build(data, signals));
         state.Keep(view, version, clock.GetUtcNow());
         return view;
@@ -235,24 +227,31 @@ public sealed class MarketService(
         await foreach (var done in Task.WhenEach(open).WithCancellation(cancellationToken))
             if (await done is (var source, { } result))
             {
-                foreach (var (id, points) in result) await store.SaveAsync(id, points, cancellationToken);
+                // Meist bestätigt eine Quelle nur, was schon gespeichert ist; dann gilt alles Gerechnete weiter.
+                var changed = false;
+                foreach (var (id, points) in result) changed |= await store.SaveAsync(id, points, cancellationToken);
                 if (source is IFundSource { Report: { } report })
                 {
                     await funds.SaveAsync(report, cancellationToken);
                     if (report.Fund == Wealth.FundIndexes.AllWorld) await equities.SaveDayAsync(report.Day, Equities.EquityDirectory.ClosesOf(report), clock.GetUtcNow(), cancellationToken);
+                    changed = true;
                 }
 
-                state.Touch();
+                if (changed) state.Touch();
             }
 
         if (companies is not null && await companies is { } list)
         {
             state.Treasuries = list;
             await store.SaveAsync(MarketIds.Treasuries, [new(DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime), (decimal)list.Total)], cancellationToken);
+            state.Touch();
         }
 
-        if (headlines is not null && await headlines is { } items) state.News = items;
-        state.Touch();
+        if (headlines is not null && await headlines is { } items)
+        {
+            state.News = items;
+            state.Touch();
+        }
     }
 
     /// <summary>Gleichlauf von Bitcoin und Nasdaq 100 über je 90 Tage.</summary>
@@ -292,6 +291,8 @@ public sealed class MarketService(
     /// <summary>Der älteste letzte Tag aller Reihen einer Quelle; fehlt eine ganz, wird alles geladen.</summary>
     private static DateOnly? LastKnown(IMarketSource source, IReadOnlyDictionary<string, DateOnly> days) =>
         source.Series.Any() && source.Series.All(days.ContainsKey) ? source.Series.Min(id => days[id]) : null;
+
+    private SourceStatus[] Statuses() => [.. sources.Select(s => Status(s.Id, s.Provider, s.Website)), Status(NewsId, news.Provider, news.Website), Status(MarketIds.Treasuries, treasuries.Provider, treasuries.Website)];
 
     private SourceStatus Status(string id, string provider, string website) => new(id, provider, website, state.Of(id)?.At, state.Of(id)?.Error);
 

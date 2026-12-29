@@ -22,11 +22,11 @@ public class DailyCoinPricesTests
         public Task<IReadOnlyList<SeriesPoint>> LoadAsync(string series, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<SeriesPoint>>(Series.GetValueOrDefault(series)?.Select(p => new SeriesPoint(p.Key, p.Value)).ToList() ?? []);
         public Task<DateOnly?> LastDayAsync(string series, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task SaveAsync(string series, IReadOnlyList<SeriesPoint> points, CancellationToken cancellationToken)
+        public Task<bool> SaveAsync(string series, IReadOnlyList<SeriesPoint> points, CancellationToken cancellationToken)
         {
             if (!Series.TryGetValue(series, out var s)) Series[series] = s = [];
             foreach (var p in points) s[p.Day] = p.Value;
-            return Task.CompletedTask;
+            return Task.FromResult(true);
         }
     }
 
