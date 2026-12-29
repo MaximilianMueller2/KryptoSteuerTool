@@ -107,7 +107,7 @@ eigene Einträge unter Krypto und Wertpapieren als Reihe `manual:<Bereich>`. War
 - **Nicht dabei:** Käufe, Verkäufe, Futures samt Finanzierungsgebühren und Kursgewinne, die stehen im Verlauf. Umsätze, die eine Bank zu einem Broker meldet, zählen nicht, weil dessen Buchungen dasselbe genauer nennen; bis zum nächsten Export fehlen sie.
 - **Was fehlt, steht dabei:** Buchungen ohne Kurs oder in fremder Währung werden gezählt und genannt. Vor dem ersten Bankumsatz gibt es kein „Übrig“, weil die Einnahmen unbekannt sind.
 
-Reine Anzeige: geht nie in Steuer, Report oder KI ein. Geprüft mit einer Kopie echter Buchungen; Bankumsätze nur mit erfundenen.
+Reine Anzeige: geht nie in Steuer oder Report ein, an eine KI nur als gerundete Summe nach Einwilligung. Geprüft mit einer Kopie echter Buchungen; Bankumsätze nur mit erfundenen.
 
 ## API
 

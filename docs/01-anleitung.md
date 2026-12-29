@@ -276,6 +276,8 @@ Unter **Planen** zeigt **Wie baue ich Vermögen auf?**, wohin dein freies Geld d
 
 Unter **Sparen** steht, was am meisten bringt: Abos, Verträge zum Vergleichen, Gebühren, Funding und Hinweise zur Steuer, jeweils mit dem Betrag aus deinen eigenen Zahlen. Mit „Mach ich“ misst die App ab diesem Tag, was es wirklich gebracht hat; „Passt so“ blendet einen Vorschlag aus. Kündigen oder wechseln musst du selbst.
 
+**Eigene Frage an eine KI** (unten im Überblick) ist ausgeschaltet, bis du zustimmst. Vorher siehst du, was hinausginge: gerundete Summen, nie Namen, Banken, Kontonummern oder einzelne Zahlungen. Du brauchst einen Schlüssel von Claude oder Gemini, jede Frage kann dort Geld kosten. Mit **Ausschalten** ist sofort Schluss. Schreib keine Namen oder Kontonummern in deine Frage, denn sie geht so hinaus, wie sie dasteht.
+
 Ohne Bankkonto stehen hier nur Kartenzahlungen aus dem Export von Trade Republic und Vorschläge zu Gebühren und Steuer. Für die Steuer zählt nichts davon.
 
 ## 11. Markt: Lage und Kursprognose

@@ -20,7 +20,8 @@
             <ks-budget [view]="b" [busy]="busy()" (saved)="savePlan($event)" />
             <ks-goals [view]="b" [busy]="busy()" (saved)="saveGoal($event)" (removed)="deleteGoal($event)" />
           } @else if (!problem()) { <mat-progress-bar mode="indeterminate" /> }
-        } @else if (p.id === 'monat') { <ks-review [view]="view()!" /> }
+        } @else if (p.id === 'frage') { <ks-money-ai /> }
+        @else if (p.id === 'monat') { <ks-review [view]="view()!" /> }
         @else if (p.id === 'ausgaben') { <ks-spending [view]="view()!" [busy]="busy()" (assigned)="assign($event)" /> }
         @else if (p.id === 'leisten') { <ks-planning [view]="plan()!" /> }
         @else if (p.id === 'aufbauen') {
