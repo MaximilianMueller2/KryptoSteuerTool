@@ -21,6 +21,14 @@ public sealed record SaveGoalRequest(Guid? Id, string? Name, decimal Target, Dat
 /// <param name="Id">Kennung des Vorschlags, zum Beispiel <c>idea:contract:NETFLIX</c>.</param>
 public sealed record AcceptIdeaRequest(string? Id, bool Accepted);
 
+/// <param name="Agreed">Ausdrückliche Zustimmung; ohne sie bleibt alles aus.</param>
+/// <param name="Terms">Fassung des Textes, den der Nutzer gelesen hat.</param>
+/// <param name="Wealth">Auch das Vermögen nach Arten senden.</param>
+public sealed record AiConsentRequest(string? Provider, int Terms, bool Wealth, bool Agreed);
+
+/// <param name="Mark">Kennzeichen des angezeigten Textes aus <c>/api/finance/ai/input</c>.</param>
+public sealed record AskMoneyRequest(string? Question, string? Mark);
+
 public static class FinanceEndpoints
 {
     public static IEndpointRouteBuilder MapFinanceEndpoints(this IEndpointRouteBuilder app)
@@ -93,7 +101,42 @@ public static class FinanceEndpoints
                 request.Id is { Length: > 0 and <= 300 } ? null : "Unbekannter Vorschlag.", () => ideas.AcceptAsync(request.Id!, request.Accepted, cancellationToken)))
             .WithName("AcceptIdea").WithSummary("Einen Vorschlag umsetzen und ab heute messen oder das zurücknehmen").Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
+        MapAi(group.MapGroup("/ai"));
         return app;
+    }
+
+    /// <summary>Fragen an die KI: ausgeschaltet, bis der Nutzer einwilligt.</summary>
+    private static void MapAi(RouteGroupBuilder group)
+    {
+        group.MapGet("", async (MoneyAiService ai, CancellationToken cancellationToken) => Results.Ok(await ai.GetAsync(cancellationToken)))
+            .WithName("MoneyAi").WithSummary("Einwilligung, Anbieter und gespeicherte Antworten; sendet nichts").Produces<MoneyAiView>();
+        group.MapGet("/input", async (bool wealth, MoneyAiService ai, CancellationToken cancellationToken) => await ai.InputAsync(wealth, cancellationToken) is { } input ? Results.Ok(input) : Results.NoContent())
+            .WithName("MoneyAiInput").WithSummary("Genauer Text, der an die KI ginge, auf dem eigenen Rechner erstellt; sendet nichts. 204 ohne Bankumsätze").Produces<MoneyAiInput>().Produces(StatusCodes.Status204NoContent);
+        group.MapPut("/consent", (AiConsentRequest request, MoneyAiService ai, CancellationToken cancellationToken) => AiAsync(async () =>
+                request.Agreed ? await ai.AgreeAsync(request.Provider, request.Terms, request.Wealth, cancellationToken) : new(MoneyAiObstacle.Invalid, "Ohne deine Zustimmung bleibt die Funktion aus."), Results.NoContent()))
+            .WithName("GiveAiConsent").WithSummary("Ausdrücklich einwilligen, gerundete eigene Finanzdaten an einen Anbieter zu senden").Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
+        group.MapDelete("/consent", (MoneyAiService ai, CancellationToken cancellationToken) => AiAsync(async () => { await ai.RevokeAsync(cancellationToken); return null; }, Results.NoContent()))
+            .WithName("RevokeAiConsent").WithSummary("Einwilligung widerrufen; danach sendet die App nichts mehr").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status409Conflict);
+        group.MapPost("/questions", (AskMoneyRequest request, MoneyAiService ai, CancellationToken cancellationToken) => AiAsync(() => ai.AskAsync(request.Question, request.Mark, cancellationToken), Results.Accepted()))
+            .WithName("AskMoneyAi").WithSummary("Eine Frage im Hintergrund stellen; nur mit Einwilligung, kostet Geld beim Anbieter").Produces(StatusCodes.Status202Accepted)
+            .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status409Conflict);
+        group.MapDelete("/answers/{id:guid}", (Guid id, MoneyAiService ai, CancellationToken cancellationToken) => AiAsync(async () => { await ai.DeleteAsync(id, cancellationToken); return null; }, Results.NoContent()))
+            .WithName("DeleteMoneyAnswer").WithSummary("Eine Frage samt Antwort löschen").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status409Conflict);
+        group.MapDelete("/answers", (MoneyAiService ai, CancellationToken cancellationToken) => AiAsync(async () => { await ai.DeleteAsync(null, cancellationToken); return null; }, Results.NoContent()))
+            .WithName("DeleteMoneyAnswers").WithSummary("Alle Fragen und Antworten löschen").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status409Conflict);
+    }
+
+    private static async Task<IResult> AiAsync(Func<Task<MoneyAiRefusal?>> action, IResult done)
+    {
+        try
+        {
+            return await action() is { } no ? Results.Problem(no.Text, statusCode: no.Kind switch { MoneyAiObstacle.NoConsent => StatusCodes.Status403Forbidden, MoneyAiObstacle.Conflict => StatusCodes.Status409Conflict, _ => StatusCodes.Status400BadRequest }) : done;
+        }
+        catch (TaxReturnException e)
+        {
+            return Results.Problem(e.Message, statusCode: StatusCodes.Status409Conflict);
+        }
     }
 
     private const decimal Largest = 1_000_000_000m;

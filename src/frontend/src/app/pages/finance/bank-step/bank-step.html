@@ -21,7 +21,7 @@
       @else { <a matButton="filled" routerLink="/konten" [queryParams]="{ art: 'bank' }" data-testid="connect" i18n="@@bankStep.connect">Bankkonto verbinden</a> }
     </div>
     <details class="more"><summary i18n="@@bankStep.safe">Was darf die App dann?</summary>
-      <p class="muted small" i18n="@@bankStep.safeText">Nur lesen. Du meldest dich auf der Seite deiner Bank an, Passwort und PIN sieht die App nie, und überweisen kann sie nicht. Umsätze liegen verschlüsselt auf deinem eigenen Rechner und gehen weder in die Steuer noch an eine KI.</p>
+      <p class="muted small" i18n="@@bankStep.safeText">Nur lesen. Du meldest dich auf der Seite deiner Bank an, Passwort und PIN sieht die App nie, und überweisen kann sie nicht. Umsätze liegen verschlüsselt auf deinem eigenen Rechner und gehen nicht in die Steuer ein. An eine KI gehen sie nie einzeln, und gerundete Summen nur, wenn du das unter „Eigene Frage an eine KI“ ausdrücklich erlaubst.</p>
     </details>
   </section>
 }

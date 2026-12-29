@@ -19,6 +19,9 @@ public sealed class ClaudeAnalyst(IHttpClientFactory http, IConfiguration config
     /// <summary>Denken und Antwort zusammen; die Antwort selbst braucht nur einen Bruchteil.</summary>
     private const int MaxTokens = 32_000;
 
+    /// <summary>Ohne Suche sind Auftrag und Antwort kurz.</summary>
+    private const int MaxTokensShort = 12_000;
+
     /// <summary>So oft wird eine vom Dienst unterbrochene Suche fortgesetzt.</summary>
     private const int MaxResumes = 4;
 
@@ -56,10 +59,9 @@ public sealed class ClaudeAnalyst(IHttpClientFactory http, IConfiguration config
                 var parameters = new MessageCreateParams
                 {
                     Model = question.Model,
-                    MaxTokens = MaxTokens,
+                    MaxTokens = question.Search ? MaxTokens : MaxTokensShort,
                     System = question.Instructions,
                     Messages = messages,
-                    Tools = [new BetaToolUnion(new BetaWebSearchTool20260318 { MaxUses = MaxSearches })],
                     OutputConfig = new BetaOutputConfig
                     {
                         Effort = Effort.Medium,
@@ -69,6 +71,7 @@ public sealed class ClaudeAnalyst(IHttpClientFactory http, IConfiguration config
                     Betas = ["server-side-fallback-2026-07-01"],
                     Fallbacks = new Default(),
                 };
+                if (question.Search) parameters = parameters with { Tools = [new BetaToolUnion(new BetaWebSearchTool20260318 { MaxUses = MaxSearches })] };
                 if (container is not null) parameters = parameters with { Container = container };
                 var message = await client.Beta.Messages.CreateStreaming(parameters, cancellationToken).Aggregate();
 

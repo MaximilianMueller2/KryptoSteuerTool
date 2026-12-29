@@ -1,6 +1,6 @@
 # 28 – Finanzplan
 
-Bereich „Finanzplan“ (`/finanzplan`). Konzept und Etappen: `docs/27-finanzplan-konzept.md`. Reine Anzeige: Nichts davon geht in Steuer, Haltefristen, Report oder KI ein.
+Bereich „Finanzplan“ (`/finanzplan`). Konzept und Etappen: `docs/27-finanzplan-konzept.md`. Reine Anzeige: Nichts davon geht in Steuer, Haltefristen oder Report ein. An eine KI gehen gerundete Summen nur, wenn du dem ausdrücklich zustimmst ([Abschnitt 9](#9-eigene-frage-an-eine-ki)).
 
 ## 1. Grundlage: die Bankkonten
 
@@ -183,19 +183,44 @@ Ausblenden gilt dauerhaft und an allen Stellen, an denen derselbe Hinweis steht;
 
 **Rückblick** (`review-view.ts`, zweiter Teil des Überblicks, `?ansicht=monat`): ein voller Monat mit Einnahmen, Ausgaben und dem, was übrig blieb, verglichen mit der Mitte der Monate davor. Dazu Kategorien, die um mindestens 15 € und 20 % abwichen, mit der Zahlung, die mindestens die Hälfte davon ausmacht, neue, beendete und teurere Verträge und die größten einzelnen Ausgaben ohne Verträge. „Neu“ heißt ein Vertrag nur, wenn eine frühere Zahlung in den Umsätzen zu sehen gewesen wäre. Der Rückblick rechnet allein aus `/api/finance/spending` und speichert nichts.
 
-## 9. Speicherung und Schnittstelle
+## 9. Eigene Frage an eine KI
 
-- Tabelle `FinanceDocuments`: je Art ein verschlüsseltes Dokument (`IFinanceStore`). Bisher `category-rules`, `decisions` (Ausgeblendetes, angenommene Vorschläge) und `plan` (eigenes Einkommen, Reserve, Ziele). Zahlungen werden dort nie abgelegt.
+Teil „Eigene Frage an eine KI“ in der Ansicht „Überblick“ (`?ansicht=frage`, `money-ai`, `MoneyAiService`). **Ausgeschaltet als Vorgabe** (ausdrücklicher Wunsch): Ohne Einwilligung geht nichts hinaus, und die App fragt nie von selbst.
+
+**Einwilligung**
+- Drei Schritte: Anbieter wählen, sehen, was hinausgeht (samt genauem Text), zustimmen. Nichts ist vorbelegt. Wer Anbieter oder Umfang ändert, muss neu zustimmen.
+- Sie gilt für genau einen Anbieter und eine Fassung des Textes (`MoneyAiService.Terms`). **Wird mehr oder anderes gesendet oder ändert sich der Einwilligungstext, muss die Fassung erhöht werden**; dann gilt die alte nicht mehr.
+- Mit „Ausschalten“ endet sie sofort. Geprüft wird beim Absenden und noch einmal unmittelbar vor dem Senden. Bereits Gesendetes lässt sich nicht zurückholen; das steht dabei.
+- Der Schlüssel ist derselbe wie bei der Prognose ([13](13-ki-analyse.md)). Ein hinterlegter Schlüssel ist keine Einwilligung.
+
+**Was gesendet wird** (`MoneyBrief`, der einzige Weg für eigene Daten)
+- Gerundete Beträge, zwei Stellen genau: Einkommen, feste Kosten, Alltag, freies Geld; Ausgaben und Verträge nur als Summe je Art; Reserve; Sparziele ohne Namen; teure Kredite; die Schätzung des Guthabens; Auffälligkeiten als Summe. Unbekanntes heißt „unbekannt“, nie 0.
+- Nur mit eigenem Häkchen: Vermögen nach Arten, Handelsgebühren, Funding und Hinweise zur Steuer.
+- **Nie:** Namen von Händlern, Banken, Konten und Zielen, Verwendungszwecke, Kontonummern, einzelne Zahlungen, einzelne Coins und Wertpapiere. Gesundheit, Bildung und Kinder, Ämter und Unklares stecken namenlos in „Übriges“.
+- Die Frage geht so hinaus, wie sie geschrieben ist. IBAN, Kartennummern, geheime Schlüssel und E-Mail-Adressen weist der Server ab; Namen erkennt er nicht, deshalb der Hinweis am Feld.
+- Gesendet wird nur, was zu sehen war: Der angezeigte Text trägt ein Kennzeichen (`mark`). Haben sich die Zahlen geändert, lehnt der Server ab und zeigt den neuen Text.
+
+**Antwort**
+- Keine Websuche: Die Zahlen gelangen so nicht in Suchanfragen. Die KI soll daher keine Zinssätze, Preise, Fristen oder Gesetze als Tatsache nennen, auch keine bestimmten Wertpapiere oder Anbieter.
+- Beträge, die weder in den Daten noch in der Frage stehen, markiert die App als „von der KI selbst gerechnet, bitte nachprüfen“.
+- Die letzten 30 Antworten liegen verschlüsselt auf dem eigenen Rechner, jeweils mit dem gesendeten Text, und lassen sich löschen.
+
+**Bedingungen der Anbieter** (gelesen am 29.12.2026, jährlich prüfen; ändern sie sich, Text und `Terms` anpassen): Anthropic trainiert mit Daten der Schnittstelle in der Regel nicht und löscht nach 30 Tagen, bei Verstößen gegen die Nutzungsregeln erst nach bis zu zwei Jahren. Google verwendet Anfragen aus der EU, der Schweiz und dem Vereinigten Königreich auch bei kostenlosen Schlüsseln nicht zur Verbesserung seiner Produkte, protokolliert sie aber eine nicht genannte Zeit lang gegen Missbrauch.
+
+## 10. Speicherung und Schnittstelle
+
+- Tabelle `FinanceDocuments`: je Art ein verschlüsseltes Dokument (`IFinanceStore`). Bisher `category-rules`, `decisions` (Ausgeblendetes, angenommene Vorschläge), `plan` (eigenes Einkommen, Reserve, Ziele), `ai-consent` (Einwilligung) und `ai-answers` (Fragen und Antworten). Zahlungen werden dort nie abgelegt.
 - `GET /api/finance/spending`: Monate, Zahlungen mit Kategorie und Grundlage, bekannt bis; 204 ohne Zahlungen.
 - `PUT /api/finance/categories`: `paymentId`, `category`, `all`. Ohne Kategorie gilt wieder, was die App erkennt.
 - `PUT /api/finance/dismissed`: `id` (`regular:`, `raised:`, `double:`, `idea:`, `short:`, `due:`, `goal:`) und `dismissed`.
 - `GET /api/finance/hints`: freies Geld, letzter voller Monat, höchstens drei Hinweise; antwortet immer, `bank` sagt, ob Bankumsätze da sind.
 - `GET /api/finance/growth`: lange Geschichte, Wertpapiere, monatlich Angelegtes; 204, solange die Reihen fehlen.
 - `GET /api/finance/ideas`: Vorschläge, angenommene mit gemessener Ersparnis, ausgeblendete. `PUT /api/finance/accepted`: `id` und `accepted`; die Kosten als Ausgangspunkt bestimmt der Server.
+- `/api/finance/ai`: `GET` Zustand und Antworten; `GET /input?wealth=` der genaue Text mit Kennzeichen; `PUT`, `DELETE /consent` einwilligen, widerrufen; `POST /questions` (`question`, `mark`): 403 ohne Einwilligung, 409 bei geändertem Text oder laufender Frage; `DELETE /answers[/{id}]`.
 - `GET /api/finance/plan`: freies Geld, Reserve und Ziele; dazu `outlook` mit dem Guthaben der nächsten Monate und `steps` mit der Reihenfolge fürs freie Geld; 204 ohne Bankumsätze. `refreshing`, solange Kontostände noch laden.
 - `PUT /api/finance/plan`: `income` (ohne: gemessen) und `reserveMonths`. `PUT /api/finance/goals`, `DELETE /api/finance/goals/{id}`: Ziele, höchstens zwanzig.
 
-## 10. Geprüft und offen
+## 11. Geprüft und offen
 
 - Mit echten Kartenzahlungen geprüft: Jede mit Händlernamen bekam über den Branchencode eine Kategorie; offen blieben nur Gutschriften ohne Namen.
 - Regelmäßiges: In den echten Kartenzahlungen fand die App das eine laufende Abo und nichts Falsches. Lastschriften, Gehalt und schwankende Beträge nur mit erfundenen Daten.
@@ -205,5 +230,6 @@ Ausblenden gilt dauerhaft und an allen Stellen, an denen derselbe Hinweis steht;
 - Hinweise und Rückblick nur mit erfundenen Daten; mit der Kopie echter Buchungen erschien wie erwartet allein der Vorschlag zu Handelsgebühren.
 - Die Spanne an 250 erfundenen Haushalten geprüft: 79,6 % von 1.425 nachgerechneten Prognosen lagen darin, gewollt sind 80 %. Echte Haushalte haben Sprünge, die niemand vorhersieht; dafür ist die eigene Nachrechnung da.
 - Kommt später ein zweites Bankkonto dazu, fehlen dessen Umsätze in den Monaten davor; bis genug neue da sind, wirkt das freie Geld zu hoch oder zu niedrig.
+- Fragen an eine KI: Text, Einwilligung und Ablauf mit nachgestellten Antworten geprüft, nie mit einem echten Schlüssel. Wie gut und wie teuer die Antworten sind, ist nicht bekannt; „wenige Cent“ ist geschätzt.
 - Bankumsätze nur mit erfundenen Daten geprüft. Wie gut die Namen dort treffen, zeigt erst ein echtes Konto.
 - Der Branchencode beschreibt den Händler, nicht den Einkauf.

@@ -109,10 +109,10 @@ public sealed class AiService(
 
     /// <summary>Stellt eine Frage mit dem hinterlegten Schlüssel.</summary>
     /// <param name="model">Leer: das empfohlene Modell.</param>
-    internal async Task<AiReply> AskAsync(IAiAnalyst analyst, string? model, string instructions, string input, string schema, CancellationToken cancellationToken)
+    internal async Task<AiReply> AskAsync(IAiAnalyst analyst, string? model, string instructions, string input, string schema, CancellationToken cancellationToken, bool search = true)
     {
         var key = await KeyAsync(analyst, cancellationToken);
-        return await analyst.AskAsync(new(key, string.IsNullOrWhiteSpace(model) ? (await analyst.ModelsAsync(key, cancellationToken))[0].Id : model, instructions, input, schema), cancellationToken);
+        return await analyst.AskAsync(new(key, string.IsNullOrWhiteSpace(model) ? (await analyst.ModelsAsync(key, cancellationToken))[0].Id : model, instructions, input, schema, search), cancellationToken);
     }
 
     public async Task<bool> HasKeyAsync(IAiAnalyst analyst, CancellationToken cancellationToken) => (await keys.NamesAsync(cancellationToken)).Contains(KeyName(analyst));

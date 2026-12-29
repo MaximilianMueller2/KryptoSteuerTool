@@ -20,6 +20,7 @@ import { Goals } from '../goals/goals';
 import { Growth } from '../growth/growth';
 import { Hints } from '../hints/hints';
 import { Acceptance, Ideas } from '../ideas/ideas';
+import { MoneyAi } from '../money-ai/money-ai';
 import { Planning } from '../planning/planning';
 import { Dismissal, Regular } from '../regular/regular';
 import { regularOf } from '../regular/regular-view';
@@ -31,7 +32,7 @@ import { MoneySteps } from '../steps/money-steps';
 /** Finanzplan: was frei ist und wohin das Geld geht. Grundlage sind die Bankkonten; ohne sie steht zuerst der Weg dorthin. */
 @Component({
   selector: 'ks-finance-page',
-  imports: [BankStep, Budget, Goals, Growth, Hints, Ideas, MatIconModule, MatProgressBarModule, MoneySteps, NextPage, Planning, Regular, Review, Spending, StaleNotice, ViewPart, ViewTabs],
+  imports: [BankStep, Budget, Goals, Growth, Hints, Ideas, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, Planning, Regular, Review, Spending, StaleNotice, ViewPart, ViewTabs],
   templateUrl: './finance-page.html',
 })
 export class FinancePage {
@@ -69,6 +70,7 @@ export class FinancePage {
     ...grouped('Überblick', this.view()?.bankSince ? [
       { id: OVERVIEW, label: 'Überblick' },
       ...(reviewable(this.view()!).length ? [{ id: 'monat', label: 'Wie war der letzte Monat?', question: 'Was übrig blieb und was anders war als sonst' }] : []),
+      { id: 'frage', label: 'Eigene Frage an eine KI', question: 'Nur wenn du zustimmst, dass gerundete Zahlen hinausgehen' },
     ] : [], 'Wie viel ist im Monat frei?'),
     ...grouped('Ausgaben', this.view() ? [
       { id: 'ausgaben', label: 'Wohin geht mein Geld?', question: 'Ausgaben je Monat und Kategorie' },
