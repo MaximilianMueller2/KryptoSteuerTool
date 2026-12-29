@@ -1,9 +1,5 @@
 @if (ready() && broken().length > 0) {
-  <div class="banner warn" role="status" data-testid="btc-broken">
-    <mat-icon>cloud_off</mat-icon>
-    <span class="grow"><ng-container i18n="@@btc.broken">Gerade nicht erreichbar:</ng-container>&ngsp;{{ broken().join(', ') }}.&ngsp;<ng-container i18n="@@btc.stale">Du siehst dort den letzten gespeicherten Stand.</ng-container></span>
-    <button matButton (click)="refresh()" [disabled]="loading()" i18n="@@app.retry">Erneut versuchen</button>
-  </div>
+  <ks-broken-sources [names]="broken()" [busy]="loading()" (retry)="refresh()" />
 }
 
 @if (view(); as v) {

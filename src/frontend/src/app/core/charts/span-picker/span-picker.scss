@@ -1,7 +1,7 @@
 :host { display: block; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .dates { margin-top: 8px; font: var(--mat-sys-body-small); }
-mat-button-toggle-group { --mat-button-toggle-height: 32px; --mat-button-toggle-label-text-size: 13px; }
+mat-button-toggle-group { --mat-button-toggle-height: 40px; --mat-button-toggle-label-text-size: 0.875rem; }
 input {
   margin-left: 4px; padding: 6px 8px; border: 1px solid var(--mat-sys-outline); border-radius: 6px; font: inherit; color: inherit; color-scheme: inherit;
   background: transparent;
@@ -10,7 +10,7 @@ input {
 @media (max-width: 480px) {
   .wide { display: none; }
   .row { flex-wrap: nowrap; gap: 0; }
-  mat-button-toggle-group { --mat-button-toggle-label-text-size: 12px; }
+  mat-button-toggle-group { --mat-button-toggle-label-text-size: 13px; }
   mat-button-toggle { padding: 0; margin: 0; }
   mat-button-toggle ::ng-deep .mat-button-toggle-label-content { padding: 0 9px; }
 }

@@ -14,7 +14,7 @@
 }
 .refreshing { display: flex; align-items: center; gap: 6px; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
 .live { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-medium); text-decoration: none; }
-.search { margin-left: auto; }
+.size { margin-left: auto; }
 .live:hover { background: var(--mat-sys-surface-container-high); }
 .live .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ks-ok); }
 .live.failed .dot { background: var(--mat-sys-error); }
@@ -29,7 +29,6 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 0 20px;
   padding: 6px var(--edge);
   background: var(--mat-sys-surface-container);
@@ -42,17 +41,17 @@
 .tabs .active, .switch .active { background: color-mix(in srgb, var(--mat-sys-primary) 14%, transparent); color: var(--mat-sys-primary); }
 /* Schalter zwischen den Anlageklassen: ein Rahmen um alle drei, damit er nicht wie weitere Seiten aussieht. */
 .switch { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 999px; }
-.switch a { display: flex; align-items: center; justify-content: center; gap: 6px; padding-block: 6px; }
+.switch a { display: flex; align-items: center; justify-content: center; gap: 6px; padding-block: 8px; }
 .switch mat-icon { width: 18px; height: 18px; font-size: 18px; }
-.classes .purpose { margin-left: auto; }
-.purpose { margin: 0; padding: 8px 0; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+/* Was nicht mehr in die Zeile passt, wird gekürzt, statt die Kopfzeile höher zu machen. */
+.purpose { flex: 1 1 0; min-width: 0; overflow: hidden; margin: 0; padding: 8px 0; text-align: right; text-overflow: ellipsis; white-space: nowrap; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
 /* Passt nicht alles nebeneinander, bekommen die Bereiche eine eigene Zeile. Nur sie bleibt beim Scrollen stehen. */
 @media (max-width: 1080px) { .purpose { display: none; } }
 @media (min-width: 1201px) { ks-brand { margin-right: 4px; } .live { padding-inline: 8px 0; } }
 @media (max-width: 1200px) {
   .bar { top: -52px; }
   ks-brand { order: -2; }
-  .live, .refreshing, .search, ks-upload-button { order: -1; }
+  .live, .refreshing, .size, ks-search-button, ks-upload-button { order: -1; }
   ks-nav-menu { flex-basis: 100%; }
 }
 @media (max-width: 600px) {

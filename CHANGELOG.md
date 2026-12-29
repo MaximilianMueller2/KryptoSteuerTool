@@ -7,6 +7,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Größere Schrift, und noch größer auf Wunsch.** Die kleinen Schriften sind überall gewachsen. Mit „Aa“ oben neben der Suche stellst du die ganze App auf „Groß“ oder „Sehr groß“; das bleibt gemerkt. Auch die Suche findet es unter „Schrift“ oder „Brille“.
+- **Leichter zu treffen und zu lesen:** Knöpfe, Zeitraumwahl und Zeilen zum Aufklappen sind höher, Grün und Rot heben sich deutlicher vom Hintergrund ab.
+- **Verständlichere Hinweise bei Störungen:** Antworten Datenquellen nicht, steht zuerst da, was das für dich heißt; die Namen der Quellen klappst du bei Bedarf auf.
+- **Behoben:** Verluste standen an manchen Stellen mit Bindestrich statt Minuszeichen, und vor Meldungen standen unter Windows Kürzel wie „USCU“ statt Flaggen.
 - **Konten: Kategorien immer gleich breit.** Auf- und zugeklappt nimmt jede Kategorie die ganze Zeile ein; beim Aufklappen springt nichts mehr.
 - **Finanzplan: Hinweise und Monatsrückblick.** Im Überblick und auf der Startseite stehen höchstens drei Hinweise, die gerade wichtig sind: knappes Guthaben, doppelte Zahlung, große Abbuchung, teureres Abo, ein Ziel, das nicht zu schaffen ist, oder ein Vorschlag. Jeder lässt sich ausblenden. „Wie war der letzte Monat?“ zeigt, was übrig blieb und was anders war als sonst.
 - **Finanzplan: Wie baue ich Vermögen auf?** Unter „Planen“ steht, wohin dein freies Geld der Reihe nach gehen könnte: Polster, teure Kredite, Ziele, Reserve, langfristig. Darunter siehst du, was aus regelmäßigem Anlegen werden kann, wenn es schlecht, üblich oder gut läuft, gemessen an weltweiten Aktien seit 2000 und samt dem tiefsten Rückschlag. Ziele rechnen jetzt mit, dass nach einem erreichten Ziel wieder mehr frei ist.

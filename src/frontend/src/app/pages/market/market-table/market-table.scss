@@ -5,8 +5,9 @@ th, td { padding: 10px 12px; text-align: right; vertical-align: top; border-top:
 thead th { border-top: 0; padding-block: 4px; }
 th:first-child { position: sticky; left: 0; padding-left: 0; text-align: left; background: var(--mat-sys-surface-container); }
 tbody th { font: var(--mat-sys-title-small); }
+tbody th a { display: inline-block; padding-block: 8px; margin-block: -8px; }
 td span { display: block; }
-button { min-height: 32px; padding: 0; border: 0; background: none; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-large); cursor: pointer; }
+button { min-height: 40px; padding: 0; border: 0; background: none; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-large); cursor: pointer; }
 button:hover { color: var(--mat-sys-on-surface); text-decoration: underline; }
 button span { display: inline-block; width: 14px; text-align: right; }
 .up { color: var(--ks-high); }

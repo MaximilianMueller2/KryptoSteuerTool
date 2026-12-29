@@ -1,7 +1,8 @@
 <mat-toolbar class="bar">
   <ks-brand />
   <ks-nav-menu [url]="url()" />
-  <ks-search-button class="search" />
+  <ks-text-size-button class="size" />
+  <ks-search-button />
   <ks-upload-button />
   @if (connections.running()) {
     <span class="refreshing" role="status" data-testid="refreshing"><mat-icon>sync</mat-icon><span class="state" i18n="@@app.refreshing">Aktualisiere …</span></span>

@@ -7,6 +7,7 @@ import { ViewPart } from '../../../core/navigation/view-part/view-part';
 import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
 import { poll } from '../../../core/live/poll';
 import { remembered } from '../../../core/live/remembered';
+import { BrokenSources } from '../../market/broken-sources/broken-sources';
 import { FredAccess } from '../../market/fred-access/fred-access';
 import { FRED } from '../../../core/api/fred-api';
 import { ChartAnalysis } from '../../market/chart-analysis/chart-analysis';
@@ -58,7 +59,7 @@ const VIEWS: PageView[] = [
 /** Eigene Ansichten von Bitcoin innerhalb der Indikatoren: erst der gespeicherte Stand, dann frische Marktdaten. Der Kurs läuft im Sekundentakt, alles Übrige jede Minute. */
 @Component({
   selector: 'ks-bitcoin-page',
-  imports: [FredAccess, BalancedPrice, FedBalance, HikeRoi, MonthlyReturns, MovingAverages, ChartAnalysis, CycleComparison, CycleSpiral, FearGreed, FedRate, IndicatorOverview, KeyFigures, LiquidationMap, MatButtonModule, MatIconModule, RainbowChart, TrendCharts, ValueIndicators, ViewPart, ViewTabs, YearMultiplier],
+  imports: [FredAccess, BalancedPrice, BrokenSources, FedBalance, HikeRoi, MonthlyReturns, MovingAverages, ChartAnalysis, CycleComparison, CycleSpiral, FearGreed, FedRate, IndicatorOverview, KeyFigures, LiquidationMap, MatButtonModule, MatIconModule, RainbowChart, TrendCharts, ValueIndicators, ViewPart, ViewTabs, YearMultiplier],
   templateUrl: './bitcoin-page.html',
 })
 export class BitcoinPage implements OnInit {
