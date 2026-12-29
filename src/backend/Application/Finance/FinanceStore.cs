@@ -17,6 +17,7 @@ public static class FinanceDocuments
     public const string CategoryRules = "category-rules";
     public const string Decisions = "decisions";
     public const string Plan = "plan";
+    public const string Advice = "advice";
     public const string AiConsent = "ai-consent";
     public const string AiAnswers = "ai-answers";
 }

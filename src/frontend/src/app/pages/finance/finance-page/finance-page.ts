@@ -2,7 +2,7 @@ import { Component, DestroyRef, computed, effect, inject, signal, untracked } fr
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Observable, Subscription } from 'rxjs';
-import { BudgetView, FinanceApi, GoalInput, GrowthView, HintsView, IdeasView, PlanSettings, SavingAgreement, SpendingView } from '../../../core/api/finance-api';
+import { AdviceView, BudgetView, FinanceApi, GoalInput, GrowthView, HintsView, IdeasView, LifeFacts, PlanSettings, SavingAgreement, SpendingView } from '../../../core/api/finance-api';
 import { errorMessage } from '../../../core/api/ks-api';
 import { StaleNotice } from '../../../core/freshness/stale-notice/stale-notice';
 import { followUp } from '../../../core/live/follow-up';
@@ -13,9 +13,11 @@ import { ViewPart } from '../../../core/navigation/view-part/view-part';
 import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
 import { ConnectionStore } from '../../../core/stores/connection-store';
 import { OverviewStore } from '../../../core/stores/overview-store';
+import { BalanceSheet } from '../balance/balance-sheet';
 import { BankStep } from '../bank-step/bank-step';
 import { Budget } from '../budget/budget';
 import { Assignment } from '../category-list/category-list';
+import { Checkup } from '../checkup/checkup';
 import { Goals } from '../goals/goals';
 import { Growth } from '../growth/growth';
 import { Hints } from '../hints/hints';
@@ -23,6 +25,7 @@ import { Acceptance, Ideas } from '../ideas/ideas';
 import { NewHabit } from '../levers/levers';
 import { MoneyAi } from '../money-ai/money-ai';
 import { Planning } from '../planning/planning';
+import { CoverAnswer, Protection } from '../protection/protection';
 import { Dismissal, Regular } from '../regular/regular';
 import { regularOf } from '../regular/regular-view';
 import { Review } from '../review/review';
@@ -33,7 +36,7 @@ import { MoneySteps } from '../steps/money-steps';
 /** Finanzplan: was frei ist und wohin das Geld geht. Grundlage sind die Bankkonten; ohne sie steht zuerst der Weg dorthin. */
 @Component({
   selector: 'ks-finance-page',
-  imports: [BankStep, Budget, Goals, Growth, Hints, Ideas, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, Planning, Regular, Review, Spending, StaleNotice, ViewPart, ViewTabs],
+  imports: [BalanceSheet, BankStep, Budget, Checkup, Goals, Growth, Hints, Ideas, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, Planning, Protection, Regular, Review, Spending, StaleNotice, ViewPart, ViewTabs],
   templateUrl: './finance-page.html',
 })
 export class FinancePage {
@@ -53,6 +56,10 @@ export class FinancePage {
   protected readonly plan = remembered<BudgetView>('finance-plan');
   private readonly takePlan = followUp<BudgetView | null>((p) => !!p?.refreshing, () => this.api.plan(), (p) => this.plan.set(p));
 
+  /** Fahrplan, Bilanz und Absicherung; nur mit Bankumsätzen. */
+  protected readonly advice = remembered<AdviceView>('finance-advice');
+  private readonly takeAdvice = followUp<AdviceView | null>((a) => !!a?.refreshing, () => this.api.advice(), (a) => this.advice.set(a));
+
   /** Vorschläge; Gebühren und Steuern gibt es auch ohne Bank. */
   protected readonly ideas = remembered<IdeasView>('finance-ideas');
   private readonly takeIdeas = followUp<IdeasView>((i) => i.refreshing, () => this.api.ideas(), (i) => this.ideas.set(i));
@@ -70,15 +77,18 @@ export class FinancePage {
   protected readonly views = computed<PageView[]>(() => [
     ...grouped('Überblick', this.view()?.bankSince ? [
       { id: OVERVIEW, label: 'Überblick' },
+      ...(this.plan() ? [{ id: 'ziele', label: 'Wo möchte ich hin?', question: 'Deine Ziele, und ob das Geld bis dahin reicht' }] : []),
+      ...(this.advice() ? [{ id: 'bilanz', label: 'Was gehört mir wirklich?', question: 'Dein Besitz, deine Schulden und was unterm Strich bleibt' }] : []),
       ...(reviewable(this.view()!).length ? [{ id: 'monat', label: 'Wie war der letzte Monat?', question: 'Was übrig blieb und was anders war als sonst' }] : []),
       { id: 'frage', label: 'Eigene Frage an eine KI', question: 'Nur wenn du zustimmst, dass gerundete Zahlen hinausgehen' },
-    ] : [], 'Wie viel ist im Monat frei?'),
+    ] : [], 'Wo stehe ich, und was ist der nächste Schritt?'),
     ...grouped('Ausgaben', this.view() ? [
       { id: 'ausgaben', label: 'Wohin geht mein Geld?', question: 'Dein Jahr, jeder Monat, deine Sparrate und was sich senken ließe' },
       ...(this.regular()?.any ? [{ id: 'regelmaessig', label: 'Was läuft regelmäßig?', question: 'Abos, Verträge und feste Kosten' }] : []),
     ] : [], 'Wohin geht mein Geld?'),
     ...grouped('Planen', [
       ...(this.plan()?.outlook ? [{ id: 'leisten', label: 'Kann ich mir das leisten?', question: 'Dein Guthaben in den nächsten zwölf Monaten' }] : []),
+      ...(this.advice() ? [{ id: 'absichern', label: 'Bin ich gut abgesichert?', question: 'Welche Versicherungen du brauchst und wie du Schulden schneller loswirst' }] : []),
       ...(this.plan()?.steps.length || this.growth()?.securities ? [{ id: 'aufbauen', label: 'Wie baue ich Vermögen auf?', question: 'Wohin mit dem freien Geld, und was daraus werden kann' }] : []),
     ], 'Was kommt in den nächsten Jahren?'),
     ...grouped('Sparen', this.anyIdeas() ? [{ id: 'sparen', label: 'Was bringt am meisten?', question: 'Vorschläge aus deinen eigenen Zahlen' }] : [], 'Was bringt am meisten?'),
@@ -86,7 +96,7 @@ export class FinancePage {
   protected readonly current = currentView(this.views);
   protected readonly parts = currentParts(this.views);
   /** Hinweise und freies Geld erscheinen zusammen, sonst schöbe das eine das andere weg. */
-  protected readonly gathering = computed(() => this.parts().some((p) => p.id === OVERVIEW) && !(this.hints() && this.plan()) && !this.problem());
+  protected readonly gathering = computed(() => this.parts().some((p) => p.id === OVERVIEW) && !(this.hints() && this.plan() && this.advice()) && !this.problem());
 
   constructor() {
     this.load();
@@ -110,7 +120,10 @@ export class FinancePage {
         this.state.set('ready');
         this.loadError.set(null);
         if (v?.bankSince) this.loadPlan();
-        else this.plan.set(null);
+        else {
+          this.plan.set(null);
+          this.advice.set(null);
+        }
       },
       error: (e: unknown) => {
         this.state.set('failed');
@@ -129,6 +142,8 @@ export class FinancePage {
   private loadPlan(): void {
     this.requests['hints']?.unsubscribe();
     this.requests['hints'] = this.api.hints().subscribe({ next: this.takeHints, error: (e: unknown) => this.loadError.set(errorMessage(e)) });
+    this.requests['advice']?.unsubscribe();
+    this.requests['advice'] = this.api.advice().subscribe({ next: this.takeAdvice, error: (e: unknown) => this.loadError.set(errorMessage(e)) });
     this.requests['plan']?.unsubscribe();
     this.requests['plan'] = this.api.plan().subscribe({ next: this.takePlan, error: (e: unknown) => this.loadError.set(errorMessage(e)) });
   }
@@ -147,6 +162,14 @@ export class FinancePage {
 
   protected deleteHabit(id: string): void {
     this.run(this.api.deleteHabit(id));
+  }
+
+  protected saveLife(life: LifeFacts | null): void {
+    this.run(this.api.saveLife(life));
+  }
+
+  protected saveCover(a: CoverAnswer): void {
+    this.run(this.api.saveCover(a.kind, a.has));
   }
 
   protected saveMain(accountId: string | null): void {

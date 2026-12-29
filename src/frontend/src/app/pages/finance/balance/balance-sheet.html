@@ -1,0 +1,22 @@
+@let v = view();
+<section class="panel" data-testid="balance-sheet">
+  <p class="figure"><strong [class.short]="v.net < 0" data-testid="balance-net">{{ euros(v.net) }}</strong>&ngsp;<span i18n="@@balance.net">gehören dir nach Abzug aller Schulden</span></p>
+  <p class="small side" i18n="@@balance.own">Das ist da</p>
+  <div class="bar" role="img" aria-label="Aufteilung deines Besitzes">@for (x of sides().own; track x.id) { <span [style.width.%]="x.width" [style.background]="x.color"></span> }</div>
+  @if (v.debts > 0) {
+    <p class="small side" i18n="@@balance.owed">Das schuldest du</p>
+    <div class="bar" role="img" aria-label="Schulden im selben Maßstab"><span [style.width.%]="sides().debts" class="owed"></span></div>
+  }
+  <ul>
+    @for (x of sides().own; track x.id) { <li [attr.data-testid]="'balance-' + x.id"><span class="dot" [style.background]="x.color"></span><span class="grow"><span>{{ x.label }}</span><span class="muted small">{{ x.note }}</span></span><strong>{{ euros(x.value) }}</strong></li> }
+    @if (v.debts > 0) { <li data-testid="balance-debts"><span class="dot owed"></span><span class="grow"><span i18n="@@balance.debts">Schulden</span></span><strong>{{ euros(-v.debts) }}</strong></li> }
+  </ul>
+  @if (kinds().length > 1) {
+    <details class="more" data-testid="balance-kinds"><summary i18n="@@balance.kinds">So ist dein Geld verteilt</summary>
+      <ul>@for (k of kinds(); track k.label) { <li><span class="dot" [style.background]="k.color"></span><span class="grow">{{ k.label }}</span><span class="muted">{{ k.percent }} %</span><strong>{{ euros(k.value) }}</strong></li> }</ul>
+      <p class="muted small" i18n="@@balance.kindsHow">Fonds auf einen Coin zählen als Krypto, Fonds auf Gold als Gold. Immobilien und sonstiger Besitz sind hier nicht dabei.</p>
+    </details>
+  }
+  @if (v.unpriced.length) { <p class="small muted" data-testid="balance-unpriced">Ohne bekannten Wert und deshalb nicht mitgezählt: {{ v.unpriced.join(', ') }}.</p> }
+  <p class="small add"><mat-icon inline aria-hidden="true">add_home</mat-icon><span><a routerLink="/cockpit" [queryParams]="{ neu: 'ja' }" i18n="@@balance.add">Haus, Gold, Bargeld oder einen Kredit eintragen</a></span></p>
+</section>

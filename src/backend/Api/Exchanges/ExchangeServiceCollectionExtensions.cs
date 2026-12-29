@@ -86,6 +86,7 @@ public static class ExchangeServiceCollectionExtensions
         services.AddScoped<Finance.IdeaService>();
         services.AddScoped<Finance.HintService>();
         services.AddScoped<Finance.LongRunService>();
+        services.AddScoped<Finance.AdviceService>();
         services.AddScoped<Application.Finance.IMoneyFacts, Finance.MoneyFactsSource>();
         services.AddScoped<Wealth.WealthService>();
 

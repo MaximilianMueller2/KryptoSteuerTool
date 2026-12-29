@@ -77,6 +77,30 @@ export type HintKind = 'Shortfall' | 'Double' | 'Due' | 'Raised' | 'GoalLate' | 
 export interface Hint { id: string; kind: HintKind; name: string | null; amount: number | null; day: string | null; likely: boolean; idea: Idea | null }
 /** `last`: letzter voller Monat; `hints`: höchstens drei, das Dringendste zuerst. */
 export interface HintsView { bank: boolean; free: number | null; readyFrom: string | null; last: { month: string; left: number } | null; hints: Hint[]; refreshing: boolean; /** Laufender Monat; `null` ohne vereinbarte Sparrate. */ saving?: SavingMonth | null }
+/** Klassen der Beratung; `Cash` umfasst auch Geldmarktfonds, `Gold` alle Edelmetalle. */
+export type MoneyKind = 'Cash' | 'Bonds' | 'Stocks' | 'Gold' | 'Crypto';
+/** `cash`: sofort verfügbar; `tied`: Immobilien und sonstiger Besitz; `debts` positiv; `lump`: größte einzelne Aktie oder größter Coin mit Anteil an Geld und Angelegtem; `unpriced`: ohne Wert, nicht mitgezählt. */
+export interface BalanceView { cash: number; invested: number; tied: number; debts: number; net: number; kinds: { kind: MoneyKind; value: number }[]; lump: { name: string; kind: MoneyKind; value: number; share: number } | null; unpriced: string[] }
+export type CheckTopic = 'Standing' | 'Surplus' | 'Safety' | 'Goals' | 'Investing' | 'Routine' | 'Growth';
+/** `Open`: Es fehlt eine Angabe, oder die App weiß es noch nicht. */
+export type CheckState = 'Good' | 'Open' | 'Watch' | 'Urgent';
+export type CheckReason =
+  | 'Fine' | 'NotKnown' | 'DebtsExceed' | 'NothingLeft' | 'BelowAgreement' | 'LowRate' | 'HighFixed' | 'NoCushion' | 'DearDebt' | 'CoverMissing' | 'ReserveShort' | 'CoversOpen' | 'NoGoals' | 'GoalLate' | 'Lump' | 'Idle' | 'NoRoutine' | 'SavesLate' | 'Creep' | 'IncomeBehind';
+/** `value` und `target` je nach Grund in Euro, Monaten, Tagen oder als Anteil. */
+export interface Check { topic: CheckTopic; state: CheckState; reason: CheckReason; value: number | null; target: number | null; name: string | null; covers: CoverKind[]; readyFrom: string | null }
+/** `next`: was am meisten bringt, das Wichtigste zuerst, höchstens drei. */
+export interface CheckupView { checks: Check[]; next: CheckTopic[] }
+export type WorkKind = 'Employee' | 'CivilServant' | 'SelfEmployed' | 'Student' | 'Retired' | 'None';
+export interface LifeFacts { work: WorkKind; dependants: boolean; home: boolean; car: boolean }
+export type CoverKind = 'Liability' | 'Disability' | 'TermLife' | 'Health' | 'Building' | 'Car' | 'Household';
+/** `stated`: eigene Angabe; `seen`: letzter erkannter Beitrag; `perYear`: in zwölf Monaten bezahlt. */
+export interface Cover { kind: CoverKind; need: 'Must' | 'Advised' | 'Optional'; state: 'Has' | 'Missing' | 'Unknown'; stated: boolean; seen: string | null; perYear: number | null }
+export interface OpenDebt { name: string; remaining: number; rate: number; payment: number }
+/** `small`: kleine Zusatzversicherungen; `perYear`: alle erkannten Beiträge in zwölf Monaten. */
+export interface ProtectionView { life: LifeFacts | null; covers: Cover[]; small: { name: string; perYear: number }[]; perYear: number; debts: OpenDebt[] }
+/** Finanzberater; nur mit Bankumsätzen. */
+export interface AdviceView { checkup: CheckupView; balance: BalanceView; protection: ProtectionView; refreshing: boolean }
+
 /** Ohne `income` gelten die gemessenen Einnahmen. */
 export interface PlanSettings { income: number | null; reserveMonths: number }
 
@@ -142,6 +166,21 @@ export class FinanceApi {
 
   ideas(): Observable<IdeasView> {
     return this.http.get<IdeasView>('/api/finance/ideas');
+  }
+
+  /** `null` ohne Bankumsätze. */
+  advice(): Observable<AdviceView | null> {
+    return this.http.get<AdviceView | null>('/api/finance/advice');
+  }
+
+  /** Freiwillig; `null` löscht die Angaben. */
+  saveLife(life: LifeFacts | null): Observable<unknown> {
+    return this.http.put('/api/finance/advice/life', { life });
+  }
+
+  /** Ohne `has` gilt wieder, was die Umsätze sagen. */
+  saveCover(kind: CoverKind, has: boolean | null): Observable<unknown> {
+    return this.http.put('/api/finance/advice/covers', { kind, has });
   }
 
   /** Ab jetzt messen, was ein Vorschlag bringt, oder das zurücknehmen. */

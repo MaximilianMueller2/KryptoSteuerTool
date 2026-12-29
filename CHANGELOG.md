@@ -7,6 +7,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Dein Fahrplan:** Der Finanzplan geht jetzt vor wie ein guter Berater. Sieben Fragen, von „Wie viel bleibt übrig?“ bis „Arbeitet mein Geld gut verteilt?“, jede mit ihrem Stand, und vorn immer der eine Schritt, der am meisten bringt.
+- **Was gehört mir wirklich?** Eine Bilanz stellt Besitz und Schulden gegenüber und zeigt, was davon sofort verfügbar ist.
+- **Bin ich gut abgesichert?** Nach vier freiwilligen Angaben siehst du, welche Versicherungen für dich unverzichtbar sind, welche die App in deinen Umsätzen gefunden hat und welche kleinen du vielleicht nicht brauchst. Dazu rechnet sie vor, wie viele Zinsen eine höhere Kreditrate spart.
+- **Ziele an eigener Stelle:** Deine Sparziele stehen im Finanzplan jetzt unter „Wo möchte ich hin?“.
 - **Ausgaben verstehen statt nur auflisten:** Unter „Finanzplan“, „Ausgaben“ siehst du dein Jahr Monat für Monat, den laufenden Monat zuerst, samt dem, was bis Monatsende voraussichtlich dazukommt. Dazu steht, wie viel Prozent deines Einkommens in Wohnen, Lebensmittel, Auto, Einkaufen und Sparen gehen.
 - **Behoben:** Zahlungen über PayPal standen fälschlich unter „Einkaufen“. Nennt PayPal den Laden nicht, sind sie jetzt „Nicht zugeordnet“. Geldautomaten, Restaurants, Parkhäuser, Fitnessstudios und Kinos erkennt die App öfter.
 - **Fragt nach statt zu raten:** Bestimmt eine große unbekannte Zahlung den Monat, fragt die App, ob sie gespart war.
