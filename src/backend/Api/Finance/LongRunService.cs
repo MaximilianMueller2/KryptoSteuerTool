@@ -11,7 +11,8 @@ namespace KryptoSteuer.Api.Finance;
 /// <summary>Grundlage für „Wie baue ich Vermögen auf?“. Liest nur gespeicherte Reihen und wartet nie auf eine fremde Quelle.</summary>
 public sealed class LongRunService(IMarketSeriesStore series, WealthService wealth, PaymentSource source, TimeProvider clock)
 {
-    private static readonly string[] Funds = [MarketIds.Fund("ivv"), MarketIds.Fund("iev"), MarketIds.Fund("ewj"), MarketIds.Fund("urth")];
+    /// <summary>USA, Europa, Japan und die Welt.</summary>
+    internal static readonly string[] Funds = [MarketIds.Fund("ivv"), MarketIds.Fund("iev"), MarketIds.Fund("ewj"), MarketIds.Fund("urth")];
     private static readonly string Inflation = StoryIds.Oecd(StoryIds.Prices, "deu");
 
     /// <returns><c>null</c>, solange die lange Geschichte fehlt.</returns>

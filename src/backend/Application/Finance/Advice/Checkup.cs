@@ -9,12 +9,12 @@ public enum CheckState { Good, Open, Watch, Urgent }
 /// <summary>Warum ein Punkt so steht. Je Frage gilt der wichtigste Grund.</summary>
 public enum CheckReason
 {
-    Fine, NotKnown, DebtsExceed, NothingLeft, BelowAgreement, LowRate, HighFixed, NoCushion, DearDebt, CoverMissing, ReserveShort, CoversOpen, NoGoals, GoalLate, Lump, Idle, NoRoutine, SavesLate, Creep, IncomeBehind,
+    Fine, NotKnown, DebtsExceed, NothingLeft, BelowAgreement, LowRate, HighFixed, NoCushion, DearDebt, CoverMissing, ReserveShort, CoversOpen, NoGoals, GoalLate, Lump, Idle, OffPlan, NoProfile, NoRoutine, SavesLate, Creep, IncomeBehind,
 }
 
 /// <param name="Value">Zahl zum Grund: Euro, Monate, Prozent oder Tage, je nach Grund.</param>
 /// <param name="Target">Vergleichswert dazu.</param>
-/// <param name="Name">Kredit, Ziel oder Position, um die es geht.</param>
+/// <param name="Name">Kredit, Ziel, Position oder Klasse, um die es geht.</param>
 public sealed record Check(CheckTopic Topic, CheckState State, CheckReason Reason, decimal? Value = null, decimal? Target = null, string? Name = null)
 {
     /// <summary>Fehlende Versicherungen.</summary>
@@ -47,9 +47,10 @@ public static class Checkup
     private static readonly CheckTopic[] Order = [CheckTopic.Surplus, CheckTopic.Safety, CheckTopic.Standing, CheckTopic.Goals, CheckTopic.Routine, CheckTopic.Investing, CheckTopic.Growth];
 
     /// <param name="inflation">Preisanstieg in Prozent im Jahr; <c>null</c>, wenn er nicht bekannt ist.</param>
-    public static CheckupView Of(BalanceView balance, BudgetView budget, SavingView? saving, ProtectionView protection, double? inflation)
+    /// <param name="level">Gewählte oder vorgeschlagene Stufe.</param>
+    public static CheckupView Of(BalanceView balance, BudgetView budget, SavingView? saving, ProtectionView protection, double? inflation, MixLevel? level, AllocationView? plan)
     {
-        Check[] checks = [Standing(balance), Surplus(budget, saving), Safety(budget, protection), Goals(budget), Investing(balance, budget), Routine(budget, saving), Growth(saving, inflation)];
+        Check[] checks = [Standing(balance), Surplus(budget, saving), Safety(budget, protection), Goals(budget), Investing(balance, budget, level, plan), Routine(budget, saving), Growth(saving, inflation)];
         return new(checks, [.. checks.Where(c => c.State != CheckState.Good).OrderByDescending(c => c.State == CheckState.Open ? CheckState.Open : c.State).ThenBy(c => Array.IndexOf(Order, c.Topic)).Select(c => c.Topic).Take(Most)]);
     }
 
@@ -93,11 +94,13 @@ public static class Checkup
         return late is null ? new(CheckTopic.Goals, CheckState.Good, CheckReason.Fine, b.Goals.Count) : new(CheckTopic.Goals, CheckState.Watch, CheckReason.GoalLate, late.PerMonth, null, late.Goal.Name);
     }
 
-    private static Check Investing(BalanceView balance, BudgetView budget)
+    private static Check Investing(BalanceView balance, BudgetView budget, MixLevel? level, AllocationView? plan)
     {
         if (balance.Lump is { Share: >= MostLump } lump) return new(CheckTopic.Investing, CheckState.Watch, CheckReason.Lump, lump.Share, MostLump, lump.Name);
         if (budget.Reserve is not { Target: { } target, Available: var available }) return new(CheckTopic.Investing, CheckState.Open, CheckReason.NotKnown) { ReadyFrom = budget.ReadyFrom };
-        return available - target is var idle && idle >= Math.Max(LeastIdle, budget.Costs ?? 0m) ? new(CheckTopic.Investing, CheckState.Watch, CheckReason.Idle, idle) : new(CheckTopic.Investing, CheckState.Good, CheckReason.Fine, balance.Invested);
+        if (available - target is var idle && idle >= Math.Max(LeastIdle, budget.Costs ?? 0m) && level != MixLevel.Savings) return new(CheckTopic.Investing, CheckState.Watch, CheckReason.Idle, idle);
+        if (level is null) return new(CheckTopic.Investing, CheckState.Open, CheckReason.NoProfile);
+        return plan is { Off: { } off } && plan.Rows.First(r => r.Kind == off) is var row ? new(CheckTopic.Investing, CheckState.Watch, CheckReason.OffPlan, row.Share, row.Target, off.ToString()) : new(CheckTopic.Investing, CheckState.Good, CheckReason.Fine, balance.Invested);
     }
 
     /// <summary>Wer gleich nach dem Gehalt spart, muss nicht jeden Monat neu entscheiden.</summary>

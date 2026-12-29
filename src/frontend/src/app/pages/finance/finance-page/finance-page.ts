@@ -2,7 +2,7 @@ import { Component, DestroyRef, computed, effect, inject, signal, untracked } fr
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Observable, Subscription } from 'rxjs';
-import { AdviceView, BudgetView, FinanceApi, GoalInput, GrowthView, HintsView, IdeasView, LifeFacts, PlanSettings, SavingAgreement, SpendingView } from '../../../core/api/finance-api';
+import { AdviceView, BudgetView, FinanceApi, GoalInput, GrowthView, HintsView, IdeasView, LifeFacts, MixLevel, PlanSettings, RiskAnswers, SavingAgreement, SpendingView } from '../../../core/api/finance-api';
 import { errorMessage } from '../../../core/api/ks-api';
 import { StaleNotice } from '../../../core/freshness/stale-notice/stale-notice';
 import { followUp } from '../../../core/live/follow-up';
@@ -22,6 +22,7 @@ import { Goals } from '../goals/goals';
 import { Growth } from '../growth/growth';
 import { Hints } from '../hints/hints';
 import { Acceptance, Ideas } from '../ideas/ideas';
+import { Investing } from '../investing/investing';
 import { NewHabit } from '../levers/levers';
 import { MoneyAi } from '../money-ai/money-ai';
 import { Planning } from '../planning/planning';
@@ -29,6 +30,7 @@ import { CoverAnswer, Protection } from '../protection/protection';
 import { Dismissal, Regular } from '../regular/regular';
 import { regularOf } from '../regular/regular-view';
 import { Review } from '../review/review';
+import { RiskProfile } from '../risk-profile/risk-profile';
 import { reviewable } from '../review/review-view';
 import { Spending } from '../spending/spending';
 import { MoneySteps } from '../steps/money-steps';
@@ -36,7 +38,7 @@ import { MoneySteps } from '../steps/money-steps';
 /** Finanzplan: was frei ist und wohin das Geld geht. Grundlage sind die Bankkonten; ohne sie steht zuerst der Weg dorthin. */
 @Component({
   selector: 'ks-finance-page',
-  imports: [BalanceSheet, BankStep, Budget, Checkup, Goals, Growth, Hints, Ideas, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, Planning, Protection, Regular, Review, Spending, StaleNotice, ViewPart, ViewTabs],
+  imports: [BalanceSheet, BankStep, Budget, Checkup, Goals, Growth, Hints, Ideas, Investing, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, Planning, Protection, Regular, Review, RiskProfile, Spending, StaleNotice, ViewPart, ViewTabs],
   templateUrl: './finance-page.html',
 })
 export class FinancePage {
@@ -56,7 +58,7 @@ export class FinancePage {
   protected readonly plan = remembered<BudgetView>('finance-plan');
   private readonly takePlan = followUp<BudgetView | null>((p) => !!p?.refreshing, () => this.api.plan(), (p) => this.plan.set(p));
 
-  /** Fahrplan, Bilanz und Absicherung; nur mit Bankumsätzen. */
+  /** Fahrplan, Bilanz, Absicherung und Anlegen; nur mit Bankumsätzen. */
   protected readonly advice = remembered<AdviceView>('finance-advice');
   private readonly takeAdvice = followUp<AdviceView | null>((a) => !!a?.refreshing, () => this.api.advice(), (a) => this.advice.set(a));
 
@@ -89,6 +91,7 @@ export class FinancePage {
     ...grouped('Planen', [
       ...(this.plan()?.outlook ? [{ id: 'leisten', label: 'Kann ich mir das leisten?', question: 'Dein Guthaben in den nächsten zwölf Monaten' }] : []),
       ...(this.advice() ? [{ id: 'absichern', label: 'Bin ich gut abgesichert?', question: 'Welche Versicherungen du brauchst und wie du Schulden schneller loswirst' }] : []),
+      ...(this.advice() ? [{ id: 'anlegen', label: 'Wie lege ich an?', question: 'Deine Stufe, eine passende Aufteilung und Beträge im Monat' }] : []),
       ...(this.plan()?.steps.length || this.growth()?.securities ? [{ id: 'aufbauen', label: 'Wie baue ich Vermögen auf?', question: 'Wohin mit dem freien Geld, und was daraus werden kann' }] : []),
     ], 'Was kommt in den nächsten Jahren?'),
     ...grouped('Sparen', this.anyIdeas() ? [{ id: 'sparen', label: 'Was bringt am meisten?', question: 'Vorschläge aus deinen eigenen Zahlen' }] : [], 'Was bringt am meisten?'),
@@ -170,6 +173,18 @@ export class FinancePage {
 
   protected saveCover(a: CoverAnswer): void {
     this.run(this.api.saveCover(a.kind, a.has));
+  }
+
+  protected saveRisk(answers: RiskAnswers | null): void {
+    this.run(this.api.saveRisk(answers));
+  }
+
+  protected saveLevel(level: MixLevel | null): void {
+    this.run(this.api.saveLevel(level));
+  }
+
+  protected saveCrypto(share: number | null): void {
+    this.run(this.api.saveCrypto(share));
   }
 
   protected saveMain(accountId: string | null): void {

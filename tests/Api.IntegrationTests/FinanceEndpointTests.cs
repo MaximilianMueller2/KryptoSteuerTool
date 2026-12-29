@@ -86,6 +86,22 @@ public sealed class FinanceEndpointTests : IAsyncLifetime
         (await Advise("covers", new { kind = "TermLife" })).Should().Be(HttpStatusCode.NoContent);
         Cover(await Advice(), "TermLife").Should().Be("Unknown");
         (await Advise("covers", new { kind = "Unsinn", has = true })).Should().Be(HttpStatusCode.BadRequest);
+        // Wie lege ich an? Ohne Angaben gibt es keine Stufe, die eigene Wahl geht vor, neue Antworten ersetzen sie.
+        async Task<string?> Level() => (await Advice()).GetProperty("investing").GetProperty("profile").GetProperty("level").GetString();
+        var risk = new { horizon = "Long", reaction = "Wait", bearable = "Fifth", experience = "Years", income = "Safe" };
+        (await Level()).Should().BeNull();
+        (await Advise("risk", new { answers = risk })).Should().Be(HttpStatusCode.NoContent);
+        (await Level()).Should().Be("Balanced");
+        (await Advise("level", new { level = "Cautious" })).Should().Be(HttpStatusCode.NoContent);
+        (await Level()).Should().Be("Cautious");
+        (await Advise("risk", new { answers = risk })).Should().Be(HttpStatusCode.NoContent);
+        (await Level()).Should().Be("Balanced");
+        (await Advise("crypto", new { share = 0.05 })).Should().Be(HttpStatusCode.NoContent);
+        (await Advice()).GetProperty("investing").GetProperty("crypto").GetDecimal().Should().Be(0.05m);
+        (await Advise("crypto", new { share = 0.5 })).Should().Be(HttpStatusCode.BadRequest);
+        (await Advise("level", new { level = "Unsinn" })).Should().Be(HttpStatusCode.BadRequest);
+        (await Advise("risk", new { })).Should().Be(HttpStatusCode.NoContent);
+        (await Level()).Should().BeNull();
         (await Advise("life", new { })).Should().Be(HttpStatusCode.NoContent);
         (await Advice()).GetProperty("protection").GetProperty("life").ValueKind.Should().Be(JsonValueKind.Null);
 

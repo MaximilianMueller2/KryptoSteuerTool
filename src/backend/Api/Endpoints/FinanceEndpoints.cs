@@ -38,6 +38,15 @@ public sealed record SaveLifeRequest(LifeFacts? Life);
 /// <param name="Has">Vorhanden oder nicht; ohne Angabe gilt wieder, was die Umsätze sagen.</param>
 public sealed record SaveCoverRequest(CoverKind Kind, bool? Has);
 
+/// <param name="Answers"><c>null</c> löscht die Antworten.</param>
+public sealed record SaveRiskRequest(RiskAnswers? Answers);
+
+/// <param name="Level"><c>null</c>: wieder aus den Antworten.</param>
+public sealed record SaveLevelRequest(MixLevel? Level);
+
+/// <param name="Share">Anteil, 0,05 = 5 %; <c>null</c> ohne eigene Wahl.</param>
+public sealed record SaveCryptoRequest(decimal? Share);
+
 /// <param name="Agreed">Ausdrückliche Zustimmung; ohne sie bleibt alles aus.</param>
 /// <param name="Terms">Fassung des Textes, den der Nutzer gelesen hat.</param>
 /// <param name="Wealth">Auch das Vermögen nach Arten senden.</param>
@@ -150,6 +159,16 @@ public static class FinanceEndpoints
         group.MapPut("/covers", (SaveCoverRequest request, AdviceService advice, CancellationToken cancellationToken) => SaveAsync(
                 Enum.IsDefined(request.Kind) ? null : "Unbekannte Versicherung.", async () => { await advice.SaveCoverAsync(request.Kind, request.Has, cancellationToken); return null; }))
             .WithName("SaveCover").WithSummary("Angeben, ob eine Versicherung vorhanden ist").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
+        group.MapPut("/risk", (SaveRiskRequest request, AdviceService advice, CancellationToken cancellationToken) => SaveAsync(
+                request.Answers is { } a && !(Enum.IsDefined(a.Horizon) && Enum.IsDefined(a.Reaction) && Enum.IsDefined(a.Bearable) && Enum.IsDefined(a.Experience) && Enum.IsDefined(a.Income)) ? "Unbekannte Antwort." : null,
+                async () => { await advice.SaveRiskAsync(request.Answers, cancellationToken); return null; }))
+            .WithName("SaveRisk").WithSummary("Antworten zum Risiko speichern oder löschen").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
+        group.MapPut("/level", (SaveLevelRequest request, AdviceService advice, CancellationToken cancellationToken) => SaveAsync(
+                request.Level is { } l && !Enum.IsDefined(l) ? "Unbekannte Stufe." : null, async () => { await advice.SaveLevelAsync(request.Level, cancellationToken); return null; }))
+            .WithName("SaveLevel").WithSummary("Stufe selbst wählen oder wieder aus den Antworten ableiten").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
+        group.MapPut("/crypto", (SaveCryptoRequest request, AdviceService advice, CancellationToken cancellationToken) => SaveAsync(
+                request.Share is < 0 or > Allocation.MostCrypto ? $"Möglich sind 0 bis {Allocation.MostCrypto:P0}." : null, async () => { await advice.SaveCryptoAsync(request.Share, cancellationToken); return null; }))
+            .WithName("SaveCrypto").WithSummary("Eigenen Anteil an Krypto wählen").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
     }
 
     /// <summary>Fragen an die KI: ausgeschaltet, bis der Nutzer einwilligt.</summary>

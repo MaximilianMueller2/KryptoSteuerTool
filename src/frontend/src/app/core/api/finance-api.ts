@@ -85,7 +85,7 @@ export type CheckTopic = 'Standing' | 'Surplus' | 'Safety' | 'Goals' | 'Investin
 /** `Open`: Es fehlt eine Angabe, oder die App weiß es noch nicht. */
 export type CheckState = 'Good' | 'Open' | 'Watch' | 'Urgent';
 export type CheckReason =
-  | 'Fine' | 'NotKnown' | 'DebtsExceed' | 'NothingLeft' | 'BelowAgreement' | 'LowRate' | 'HighFixed' | 'NoCushion' | 'DearDebt' | 'CoverMissing' | 'ReserveShort' | 'CoversOpen' | 'NoGoals' | 'GoalLate' | 'Lump' | 'Idle' | 'NoRoutine' | 'SavesLate' | 'Creep' | 'IncomeBehind';
+  | 'Fine' | 'NotKnown' | 'DebtsExceed' | 'NothingLeft' | 'BelowAgreement' | 'LowRate' | 'HighFixed' | 'NoCushion' | 'DearDebt' | 'CoverMissing' | 'ReserveShort' | 'CoversOpen' | 'NoGoals' | 'GoalLate' | 'Lump' | 'Idle' | 'OffPlan' | 'NoProfile' | 'NoRoutine' | 'SavesLate' | 'Creep' | 'IncomeBehind';
 /** `value` und `target` je nach Grund in Euro, Monaten, Tagen oder als Anteil. */
 export interface Check { topic: CheckTopic; state: CheckState; reason: CheckReason; value: number | null; target: number | null; name: string | null; covers: CoverKind[]; readyFrom: string | null }
 /** `next`: was am meisten bringt, das Wichtigste zuerst, höchstens drei. */
@@ -98,8 +98,27 @@ export interface Cover { kind: CoverKind; need: 'Must' | 'Advised' | 'Optional';
 export interface OpenDebt { name: string; remaining: number; rate: number; payment: number }
 /** `small`: kleine Zusatzversicherungen; `perYear`: alle erkannten Beiträge in zwölf Monaten. */
 export interface ProtectionView { life: LifeFacts | null; covers: Cover[]; small: { name: string; perYear: number }[]; perYear: number; debts: OpenDebt[] }
+/** Stufen der Aufteilung, von sicher bis schwankend. */
+export type MixLevel = 'Savings' | 'Cautious' | 'Balanced' | 'Growth' | 'Bold';
+export interface RiskAnswers { horizon: 'Short' | 'Middle' | 'Long' | 'VeryLong'; reaction: 'SellAll' | 'SellSome' | 'Wait' | 'BuyMore'; bearable: 'Nothing' | 'Tenth' | 'Fifth' | 'Third' | 'Half'; experience: 'Nothing' | 'Some' | 'Years'; income: 'Shaky' | 'Solid' | 'Safe' }
+export type RiskQuestion = 'Horizon' | 'Reaction' | 'Bearable' | 'Experience' | 'Income';
+/** `suggested`: aus den Antworten; `own`: selbst gewählt, geht vor; `limits`: was eine höhere Stufe verhindert. */
+export interface ProfileView { answers: RiskAnswers | null; suggested: MixLevel | null; limits: RiskQuestion[]; own: MixLevel | null; level: MixLevel | null }
+/** Gemessene Geschichte einer Stufe. `losses`: so oft stand nach 1, 3, 5 und 10 Jahren weniger da; `oneOff`: einmal gegen zwölf Raten nach einem Jahr. */
+export interface MixRecord { level: MixLevel; weights: { stocks: number; bonds: number; cash: number; gold: number }; growth: number; swing: number; fall: number; losses: number[]; oneOff: { better: number; worstNow: number; worstSplit: number } }
+export interface MixesView { from: string; to: string; months: number; mixes: MixRecord[] }
+/** Beobachtet in den Buchungen; `contradicts`: passt nicht zur eigenen Antwort. */
+export interface ConductView { futuresMonths: number; dipMonths: number; bought: number; sold: number; contradicts: boolean }
+export interface AllocationRow { kind: MoneyKind; value: number; share: number; target: number; once: number; perMonth: number }
+/** `base`: angelegt oder anlegbar, ohne Reserve; `off`: Klasse, die am weitesten vom Ziel weg ist; `months`: Weg ans Ziel allein über neue Beträge, `null`, wenn er zu lange dauert. */
+export interface AllocationView { base: number; rows: AllocationRow[]; simple: boolean; repay: number; forGoals: number; once: number; perMonth: number; from: string | null; off: MoneyKind | null; months: number | null }
+export interface GoalForm { id: string; name: string; by: string; months: number; level: MixLevel | null }
+/** Kurs gemessen am eigenen Schnitt aus 200 Wochen; `rate`: Zins bei Anleihen und Tagesgeld. */
+export interface MarketNote { kind: MoneyKind; mood: 'Cheap' | 'Usual' | 'Far' | null; toAverage: number | null; fromHigh: number | null; year: { low: number; high: number; up: number } | null; rate: number | null }
+/** `crypto`: selbst gewählter Anteil; `plan`: `null` ohne Stufe oder ohne bekannte Reserve. */
+export interface InvestingView { profile: ProfileView; crypto: number | null; conduct: ConductView | null; mixes: MixesView | null; plan: AllocationView | null; goals: GoalForm[]; markets: MarketNote[] }
 /** Finanzberater; nur mit Bankumsätzen. */
-export interface AdviceView { checkup: CheckupView; balance: BalanceView; protection: ProtectionView; refreshing: boolean }
+export interface AdviceView { checkup: CheckupView; balance: BalanceView; protection: ProtectionView; investing: InvestingView; refreshing: boolean }
 
 /** Ohne `income` gelten die gemessenen Einnahmen. */
 export interface PlanSettings { income: number | null; reserveMonths: number }
@@ -181,6 +200,20 @@ export class FinanceApi {
   /** Ohne `has` gilt wieder, was die Umsätze sagen. */
   saveCover(kind: CoverKind, has: boolean | null): Observable<unknown> {
     return this.http.put('/api/finance/advice/covers', { kind, has });
+  }
+
+  /** `null` löscht die Antworten. */
+  saveRisk(answers: RiskAnswers | null): Observable<unknown> {
+    return this.http.put('/api/finance/advice/risk', { answers });
+  }
+
+  /** Ohne Stufe gilt wieder die aus den Antworten. */
+  saveLevel(level: MixLevel | null): Observable<unknown> {
+    return this.http.put('/api/finance/advice/level', { level });
+  }
+
+  saveCrypto(share: number | null): Observable<unknown> {
+    return this.http.put('/api/finance/advice/crypto', { share });
   }
 
   /** Ab jetzt messen, was ein Vorschlag bringt, oder das zurücknehmen. */
