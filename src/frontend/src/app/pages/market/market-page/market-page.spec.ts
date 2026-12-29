@@ -67,8 +67,8 @@ describe('MarketPage', () => {
     http.expectOne('/api/market/refresh').flush(marketView({ news: [], sources: [{ id: 'btc-onchain', provider: 'Coin Metrics', ...source }, { id: 'news', provider: 'GDELT Project', ...source }] }));
     fixture.detectChanges();
 
-    expect(element().querySelector('[data-testid="market-broken"]')?.textContent).toContain('Coin Metrics');
-    expect(element().querySelector('[data-testid="market-broken"]')?.textContent).not.toContain('GDELT');
+    expect(element().querySelector('[data-testid="broken-sources"]')?.textContent).toContain('Coin Metrics');
+    expect(element().querySelector('[data-testid="broken-sources"]')?.textContent).not.toContain('GDELT');
   });
 
   it('hat in jedem Bereich ein eigenes Schaubild', async () => {

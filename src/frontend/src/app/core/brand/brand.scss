@@ -5,4 +5,4 @@ img { flex: none; display: block; }
 .text { display: grid; gap: 3px; }
 .name { font: 600 21px/22px var(--mat-sys-title-large-font, Roboto, sans-serif); letter-spacing: -0.2px; }
 .suffix { margin-left: 6px; font-weight: 400; color: var(--mat-sys-primary); }
-.slogan { font: 500 11px/13px var(--mat-sys-label-small-font, Roboto, sans-serif); letter-spacing: 0.35px; color: var(--mat-sys-on-surface-variant); white-space: nowrap; }
+.slogan { font: 500 12px/14px var(--mat-sys-label-small-font, Roboto, sans-serif); letter-spacing: 0.35px; color: var(--mat-sys-on-surface-variant); white-space: nowrap; }

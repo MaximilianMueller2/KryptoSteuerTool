@@ -4,6 +4,16 @@
 @import '@fontsource/roboto/700.css';
 @import 'material-symbols/outlined.css';
 
+// Name, Größe, Zeilenhöhe, Strichstärke.
+$type-scale: (
+  (body-medium, 0.9375, 1.375, 400),
+  (body-small, 0.875, 1.25, 400),
+  (label-large, 0.9375, 1.25, 500),
+  (label-medium, 0.8125, 1.125, 500),
+  (label-small, 0.8125, 1.0625, 500),
+  (title-small, 0.9375, 1.375, 500)
+);
+
 // Material-3-Theme; hell/dunkel folgt der Systemeinstellung (Dark Mode).
 html {
   color-scheme: light dark;
@@ -16,8 +26,19 @@ html {
     )
   );
 
+  // Größere Schriftstufen als bei Material: Die kleinste ist 13 statt 11 Pixel, Nebentexte haben 14 statt 12.
+  // Alles in rem, damit die gewählte Schriftgröße (core/text-size) überall wirkt.
+  @each $name, $size, $line, $weight in $type-scale {
+    --mat-sys-#{$name}: #{$weight} #{$size}rem / #{$line}rem Roboto;
+    --mat-sys-#{$name}-size: #{$size}rem;
+    --mat-sys-#{$name}-line-height: #{$line}rem;
+  }
+
+  // Beschriftung in Schaubildern: Der Platz dort ist fest, deshalb wächst sie nur begrenzt mit.
+  --ks-axis: min(0.8125rem, 14px);
+
   // Statusfarben, in hell und dunkel gut lesbar (Text und Symbole).
-  --ks-ok: light-dark(#2e7d32, #66bb6a);
+  --ks-ok: light-dark(#246b28, #66bb6a);
   --ks-warn: light-dark(#8a5200, #ffb74d);
 
   // Schaubilder: Linienfarben in fester Reihenfolge (auch bei Farbfehlsichtigkeit unterscheidbar), Kurs in Schriftfarbe.
@@ -38,8 +59,8 @@ html {
   --ks-r7: #ee7a37;
   --ks-r8: #dc4437;
   // Hoch und Tief, Gewinn und Verlust.
-  --ks-high: light-dark(#0f7b5f, #2bb189);
-  --ks-low: light-dark(#a3231b, #e5584a);
+  --ks-high: light-dark(#0a6a51, #38bd96);
+  --ks-low: light-dark(#a3231b, #f0705f);
   /* Gelb zwischen Rot und Grün, nur für Flächen und Ränder, nie für Text. */
   --ks-mid: light-dark(#d69a00, #ffc24d);
 }
@@ -213,6 +234,11 @@ details.more {
   }
 }
 
+// Jede Zeile zum Aufklappen ist hoch genug für den Finger. Eigene Abstände eines Bauteils gehen vor.
+:where(summary) {
+  padding-block: 10px;
+}
+
 .nowrap {
   white-space: nowrap;
 }
@@ -342,7 +368,7 @@ table.data {
   .mat-mdc-option { padding-block: 6px; min-height: 40px; }
   .mat-mdc-option.chosen .value-name { font-weight: 600; }
   .value-name, .value-note { display: block; line-height: 1.3; }
-  .value-note { font-size: 12px; opacity: .75; }
+  .value-note { font-size: 0.875rem; opacity: .8; }
 }
 
 /* Teil der Kopfzeile, der beim Scrollen stehen bleibt; Sprungmarken halten darunter. */

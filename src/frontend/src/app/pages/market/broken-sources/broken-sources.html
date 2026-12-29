@@ -1,0 +1,8 @@
+<div class="banner warn" role="status" data-testid="broken-sources">
+  <mat-icon>cloud_off</mat-icon>
+  <div class="grow">
+    <ng-container i18n="@@sources.broken">Ein Teil der Daten ist nicht von heute. Du siehst dort den letzten gespeicherten Stand.</ng-container>
+    <details><summary>@if (names().length === 1) { <ng-container i18n="@@sources.one">Eine Quelle antwortet nicht</ng-container> } @else { <ng-container i18n="@@sources.many">{{ names().length }} Quellen antworten nicht</ng-container> }</summary><p class="small">{{ names().join(', ') }}</p></details>
+  </div>
+  <button matButton (click)="retry.emit()" [disabled]="busy()" i18n="@@app.retry">Erneut versuchen</button>
+</div>

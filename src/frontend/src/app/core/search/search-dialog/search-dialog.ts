@@ -6,6 +6,7 @@ import { CoinCard, CoinsApi } from '../../api/coins-api';
 import { remembered } from '../../live/remembered';
 import { NAV_AREAS, pagesOf, titleOf } from '../../navigation/areas';
 import { scrollToSection } from '../../navigation/scroll-to';
+import { TextSize } from '../../text-size/text-size';
 import { ENTRIES, SearchEntry, find } from '../search-index';
 
 /** Vor der Eingabe stehen die Seiten der App da. */
@@ -22,6 +23,7 @@ export class SearchDialog {
   private readonly ref = inject<MatDialogRef<SearchDialog>>(MatDialogRef);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
+  private readonly text = inject(TextSize);
   private readonly cards = remembered<CoinCard[]>('coins');
 
   protected readonly query = signal('');
@@ -71,6 +73,7 @@ export class SearchDialog {
 
   private go(e: SearchEntry): void {
     this.ref.close();
+    if (e.action) return this.text.open.set(true);
     void this.router.navigate([e.link], { queryParams: e.query, fragment: e.fragment }).then(() => { if (e.fragment) scrollToSection(this.document, e.fragment); });
   }
 }

@@ -99,6 +99,7 @@ core/navigation/ Bereiche und Seiten (areas.ts; „Markt“ mit den Klassen Kryp
 core/charts/     Schaubilder; time-axis teilt die Zeitachse ein (Monate über Jahren, Tage über Monaten, Stunden über Tagen; time-scale.ts ohne Angular)
 core/upload/     Hochladen von jeder Seite: Knopf in der Kopfzeile, Fenster, Sammel-Upload, Export-Ordner
 core/freshness/  Stand der Konten (FreshnessStore) und Hinweis auf veraltete Daten (stale-notice)
+core/text-size/  Schriftgröße der ganzen App (TextSize, Knopf „Aa“ in der Kopfzeile)
 core/search/     Suche über Seiten, Themen und Coins (search-index.ts mit Suchwörtern, Knopf, Fenster; Strg+K)
 pages/<bereich>/<seite>/     start, tax-overview, wealth (Vermögen), bitcoin (Ansichten nur für Bitcoin), indicators (Indikatoren für alle Coins, Aktienmärkte und Rohstoffe), outlook (Kursprognose für Aktienmärkte und Rohstoffe), market (Marktlage je Anlageklasse, Meldungen, Kursprognose für Coins mit KI), coins (Coin-Check), accounts, filing (Krypto prüfen, Krypto-Report), tax-return, health
 ```
@@ -115,6 +116,9 @@ pages/<bereich>/<seite>/     start, tax-overview, wealth (Vermögen), bitcoin (A
 - **Ansichten:** Seiten mit viel Inhalt zeigen immer nur eine Ansicht. `currentView` liest sie aus `?ansicht=`, `ks-view-tabs` ist das mitlaufende Menü. Verweise von anderen Seiten nennen die Ansicht mit, „Zurück“ funktioniert.
   Unbekannte Werte führen zur ersten Ansicht. Eine andere Seite beginnt immer oben (`App.startAtTop`).
 - **Erst Bild und Zahl, dann Text:** Eine Seite zeigt Wert und Balken (`ks-segments`, `ks-limit-meter`, `ks-tone-scale`). Erklärungen, Rechenwege und Grenzen stehen in `<details>`: nichts weglassen, sondern einklappen. Hinweise, die ein Ergebnis in Frage stellen, bleiben sichtbar.
+- **Lesbar auch für ältere Augen:** Die Schriftstufen stehen als `$type-scale` in `styles.scss` und sind größer als bei Material: kein Fließtext unter 14 px, keine Beschriftung unter 13 px. Alle Schriften laufen über `--mat-sys-*` oder `rem`, damit `TextSize` (100, 112,5 oder 125 % am `html`) überall wirkt; feste Pixel sind nur dort erlaubt, wo der Platz fest ist (Hauptmenü, Achsen über `--ks-axis`).
+  Was man antippt, ist mindestens 40 px hoch; `summary` hat dafür einen eigenen Abstand. Text hat gegenüber seinem Hintergrund mindestens 4,5 : 1, in hell und dunkel. Neue Seiten auch in „Sehr groß“ auf dem Handy ansehen.
+- **Störungen** meldet `ks-broken-sources`: zuerst die Folge für den Nutzer, die Namen der Quellen aufklappbar. Deutsche Zahlen kommen aus `core/german.ts` (Minuszeichen statt Bindestrich).
 - Gemeinsame Bausteine (Panel, Banner, Chip, Tabelle, Schrittleiste) stehen in `src/styles.scss`.
 
 ### Neue Daten setzen nie eine Auswahl zurück
