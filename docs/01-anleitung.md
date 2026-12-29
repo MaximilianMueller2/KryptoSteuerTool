@@ -256,13 +256,15 @@ Am schnellsten kommst du über die Kachel **Krypto steuerfrei** auf der Startsei
 
 ## Finanzplan
 
-Unter **Finanzplan** siehst du, wohin dein Geld geht.
+Unter **Finanzplan** siehst du, wohin dein Geld geht und was dir im Monat bleibt.
 
 1. **Bankkonto verbinden.** Der Knopf oben führt zur Suche nach deiner Bank. Verbinde am besten alle Konten, über die du bezahlst; Gehalt, Miete und Abos kennt die App nur von dort.
-2. **Monat antippen.** Darunter steht, wofür du wie viel ausgegeben hast und ob das mehr war als üblich.
-3. **Kategorie aufklappen,** um die einzelnen Zahlungen zu sehen. Der Stift ändert eine Zuordnung, auf Wunsch gleich für alle Zahlungen bei diesem Händler.
+2. **Monat antippen** unter „Ausgaben“. Darunter steht, wofür du wie viel ausgegeben hast und ob das mehr war als üblich.
+3. **Kategorie aufklappen** (unter „Ausgaben“), um die einzelnen Zahlungen zu sehen. Der Stift ändert eine Zuordnung, auf Wunsch gleich für alle Zahlungen bei diesem Händler.
 
 **Was läuft regelmäßig?** darunter zeigt Abos, Verträge und feste Kosten mit Betrag im Jahr und nächster Abbuchung. Wird etwas teurer oder vielleicht doppelt abgebucht, steht dort ein Hinweis. Was nicht stimmt, blendest du aus.
+
+Der **Überblick** erscheint, sobald dein Bankkonto verbunden ist. Nach drei vollen Monaten steht dort, was in einem üblichen Monat frei ist und wie lange deine Reserve reicht. Stimmt das Einkommen nicht, ändert es der Stift. Unter **Deine Ziele** trägst du ein, worauf du sparst; mit Termin sagt die App, wie viel es im Monat braucht und ob das passt.
 
 Ohne Bankkonto stehen hier nur Kartenzahlungen aus dem Export von Trade Republic. Für die Steuer zählt nichts davon.
 

@@ -1,3 +1,4 @@
+using KryptoSteuer.Api.Wealth;
 using KryptoSteuer.Application.Accounts;
 using KryptoSteuer.Application.Banking;
 using KryptoSteuer.Application.Exchanges;
@@ -84,4 +85,43 @@ public sealed class FinanceService(PaymentSource source, IFinanceStore store, IE
         }, cancellationToken);
         return true;
     }
+}
+
+/// <summary>Freies Geld, Reserve und Ziele aus Bankumsätzen, Vermögen und wenigen eigenen Angaben.</summary>
+public sealed class PlanService(FinanceService finance, WealthService wealth, IFinanceStore store, IAccountRepository accounts, TimeProvider clock)
+{
+    private const int MostGoals = 20;
+
+    public async Task<BudgetView?> GetAsync(CancellationToken cancellationToken)
+    {
+        if (await finance.SpendingAsync(cancellationToken) is not { BankSince: not null } spending) return null;
+        var plan = await store.ReadAsync<FinancePlan>(FinanceDocuments.Plan, cancellationToken) ?? FinancePlan.Empty;
+        var money = await wealth.GetAsync(cancellationToken);
+        return Budgets.Build(spending, plan, Holdings.From(money), BerlinTime.DateOf(clock.GetUtcNow()))! with { Refreshing = money.Refreshing };
+    }
+
+    public Task SaveAsync(decimal? income, int reserveMonths, CancellationToken cancellationToken) => ChangeAsync(p => p with { Income = income, ReserveMonths = reserveMonths }, cancellationToken);
+
+    /// <returns>Was dagegen spricht, sonst <c>null</c>.</returns>
+    public async Task<string?> SaveGoalAsync(Guid? id, string name, decimal target, DateOnly? by, decimal saved, Guid? accountId, CancellationToken cancellationToken)
+    {
+        if (accountId is { } account && (await accounts.ListAsync(cancellationToken)).All(a => a.Id != account)) return "Dieses Konto gibt es nicht.";
+        string? problem = null;
+        await ChangeAsync(p =>
+        {
+            var before = p.Goals.FirstOrDefault(g => g.Id == id);
+            problem = id is not null && before is null ? "Dieses Ziel gibt es nicht mehr."
+                // Sonst zählte derselbe Stand zweimal.
+                : accountId is not null && p.Goals.Any(g => g.Id != id && g.AccountId == accountId) ? "Dieses Konto gehört schon zu einem anderen Ziel."
+                : before is null && p.Goals.Count >= MostGoals ? $"Mehr als {MostGoals} Ziele sind nicht möglich." : null;
+            if (problem is not null) return p;
+            var goal = new SavingsGoal(before?.Id ?? Guid.NewGuid(), name, target, by, saved, before is not null && before.Saved == saved ? before.SavedOn : BerlinTime.DateOf(clock.GetUtcNow()), accountId);
+            return p with { Goals = before is null ? [.. p.Goals, goal] : [.. p.Goals.Select(g => g.Id == goal.Id ? goal : g)] };
+        }, cancellationToken);
+        return problem;
+    }
+
+    public Task DeleteGoalAsync(Guid id, CancellationToken cancellationToken) => ChangeAsync(p => p with { Goals = [.. p.Goals.Where(g => g.Id != id)] }, cancellationToken);
+
+    private Task ChangeAsync(Func<FinancePlan, FinancePlan> change, CancellationToken cancellationToken) => store.UpdateAsync<FinancePlan>(FinanceDocuments.Plan, before => change(before ?? FinancePlan.Empty), cancellationToken);
 }

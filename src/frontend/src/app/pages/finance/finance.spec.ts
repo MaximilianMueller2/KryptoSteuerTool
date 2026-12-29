@@ -1,9 +1,10 @@
 import { signal } from '@angular/core';
-import { Payment, PaymentCategory, SpendingMonth, SpendingView } from '../../core/api/finance-api';
+import { TestBed } from '@angular/core/testing';
+import { BudgetView, Payment, PaymentCategory, SpendingMonth, SpendingView } from '../../core/api/finance-api';
 import { AccountStats, Connection } from '../../core/api/models';
 import { ConnectionStore } from '../../core/stores/connection-store';
 import { OverviewStore } from '../../core/stores/overview-store';
-import { el, emptyOverview, setup, text } from '../../testing';
+import { el, emptyOverview, setup, showView, text } from '../../testing';
 import { FinancePage } from './finance-page/finance-page';
 import { isWhole, summaryOf, usualOf } from './spending-view';
 
@@ -60,6 +61,9 @@ describe('Ausgaben zusammenfassen', () => {
 describe('Finanzplan', () => {
   const account = (id: string, type: AccountStats['type'], name: string): AccountStats => ({ id, name, platform: name, type, transactions: 0, years: [], imports: 0, lastImportAtUtc: null });
   const finished = signal(0);
+  const budget: BudgetView = {
+    months: 4, from: '2026-02-01', to: '2026-05-01', readyFrom: null, income: 2000, incomeStated: false, measuredIncome: 2000, fixed: 0, everyday: 120, rare: 0, costs: 120, free: 1880, saving: 0, reserveMonths: 3, reserve: null, goals: [], refreshing: false,
+  };
   async function open(view: SpendingView | null, accounts: AccountStats[] = [], connected: Partial<Connection>[] = []) {
     const { http, create } = setup(FinancePage, [
       { provide: ConnectionStore, useValue: { finished, of: (id: string) => connected.find((c) => c.accountId === id), all: () => connected } },
@@ -68,6 +72,9 @@ describe('Finanzplan', () => {
     const fixture = create();
     await fixture.whenStable();
     http.expectOne('/api/finance/spending').flush(view);
+    await fixture.whenStable();
+    if (view?.bankSince) http.expectOne('/api/finance/plan').flush(budget);
+    else http.expectNone('/api/finance/plan');
     await fixture.whenStable();
     return { http, fixture };
   }
@@ -102,6 +109,7 @@ describe('Finanzplan', () => {
     expect(el(fixture, 'bank-step')).toBeNull();
     expect(text(fixture, 'bank-known')).toContain('Giro, Tagesgeld');
     expect(text(fixture, 'bank-broken')).toContain('Tagesgeld');
+    await showView(fixture, 'ausgaben');
     expect(el(fixture, 'spending-gap')).toBeNull();
   });
 
@@ -134,8 +142,29 @@ describe('Finanzplan', () => {
     expect(http.expectOne('/api/finance/categories').request.body).toEqual({ paymentId: shop.id, category: null, all: true });
   });
 
+  it('zeigt freies Geld nur mit Bank und lädt nach einer Angabe neu', async () => {
+    const without = await open(viewOf(steady(), MONTHS));
+    expect(el(without.fixture, 'budget')).toBeNull();
+    expect(el(without.fixture, 'view-ueberblick')).toBeNull();
+    TestBed.resetTestingModule();
+    const view = viewOf(steady(), MONTHS, { bankSince: '2025-01-01' });
+    const { http, fixture } = await open(view);
+    expect(text(fixture, 'free')).toContain('1.880 €');
+    expect(el(fixture, 'spending')).toBeNull();
+    await click(fixture, 'income-edit');
+    await click(fixture, 'income-save');
+    const put = http.expectOne('/api/finance/plan');
+    expect([put.request.method, put.request.body]).toEqual(['PUT', { income: 2000, reserveMonths: 3 }]);
+    put.flush(null);
+    http.expectOne('/api/finance/spending').flush(view);
+    http.expectOne('/api/finance/plan').flush({ ...budget, incomeStated: true });
+    await fixture.whenStable();
+    expect(text(fixture, 'budget')).toContain('von dir angegeben');
+  });
+
   it('nennt den laufenden Monat unvollständig', async () => {
     const { fixture } = await open(viewOf(steady(), MONTHS, { bankSince: '2025-01-01' }));
+    await showView(fixture, 'ausgaben');
     await click(fixture, 'bar-2026-06');
     expect(text(fixture, 'spending-title')).toBe('Juni 2026 (bisher)');
     expect(text(fixture, 'spending-gap')).toContain('Vollständig bis 10.06.2026.');

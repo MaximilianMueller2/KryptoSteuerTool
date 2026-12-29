@@ -1,0 +1,39 @@
+import { BudgetView, GoalState } from '../../../core/api/finance-api';
+
+/** Volle Euro: Genauer ist eine Schätzung aus mehreren Monaten nicht. */
+export const euros = (v: number): string => `${(Math.round(v) || 0).toLocaleString('de-DE').replace('-', '−')} €`;
+const long = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+export const monthOf = (day: string): string => long.format(new Date(`${day}T00:00:00Z`));
+
+export interface BudgetPart { id: string; label: string; note: string; color: string; value: number; /** Breite im Balken in Prozent. */ width: number }
+
+/** Wohin das Einkommen geht. Reicht es nicht, füllen die Kosten den Balken allein. Leer, solange die Kosten nicht bekannt sind. */
+export function partsOf(b: BudgetView): BudgetPart[] {
+  if (b.costs === null) return [];
+  const free = Math.max(0, b.free ?? 0);
+  const whole = b.costs + free;
+  return [
+    { id: 'fixed', label: 'Feste Kosten', note: 'Verträge und Abos, Jährliches auf den Monat verteilt', color: 'var(--ks-c1)', value: b.fixed! },
+    { id: 'everyday', label: 'Alltag', note: 'was du sonst in einem üblichen Monat ausgibst', color: 'var(--ks-c2)', value: b.everyday! },
+    { id: 'rare', label: 'Seltenes und Großes', note: 'Urlaub, Reparaturen und Ähnliches, verteilt auf die Monate', color: 'var(--ks-c4)', value: b.rare! },
+    { id: 'free', label: 'Frei', note: 'bleibt übrig', color: 'var(--ks-c3)', value: free },
+  ].filter((p) => p.value >= 0.5).map((p) => ({ ...p, width: whole > 0 ? (p.value / whole) * 100 : 0 }));
+}
+
+/** „4,9 Monate“; unter einem Monat in Wochen gerechnet klänge es genauer, als es ist. */
+export const monthsText = (v: number): string => (v >= 60 ? 'über 5 Jahre' : v < 0.95 ? 'weniger als 1 Monat' : `${v.toLocaleString('de-DE', { maximumFractionDigits: v < 10 ? 1 : 0 })} ${v >= 0.95 && v < 1.05 ? 'Monat' : 'Monate'}`);
+
+export interface GoalText { text: string; tone: 'ok' | 'warn' | null; chip: string | null }
+
+export function goalText(g: GoalState, freeKnown: boolean): GoalText {
+  const say = (text: string, tone: GoalText['tone'] = null, chip: string | null = null): GoalText => ({ text, tone, chip });
+  if (g.done) return say('Das Geld ist da.', 'ok', 'Erreicht');
+  if (g.missing === null) return say('Der Stand dieses Kontos ist gerade nicht bekannt.');
+  if (g.overdue) return say(`Der Termin ${monthOf(g.goal.by!)} ist vorbei, es fehlen noch ${euros(g.missing)}.`, 'warn', 'Termin vorbei');
+  if (g.perMonth !== null) {
+    const text = `${euros(g.perMonth)} im Monat bis ${monthOf(g.goal.by!)}`;
+    return g.fits === null ? say(text) : g.fits ? say(text, 'ok', 'Passt') : say(text, 'warn', 'Mehr, als frei ist');
+  }
+  if (g.reached) return say(`Etwa im ${monthOf(g.reached)}, wenn alles freie Geld dorthin geht.`);
+  return say(freeKnown ? `Es fehlen ${euros(g.missing)}. Zurzeit bleibt dafür nichts übrig.` : `Es fehlen ${euros(g.missing)}.`);
+}
