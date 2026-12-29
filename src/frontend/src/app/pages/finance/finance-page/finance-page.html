@@ -5,7 +5,7 @@
 <ks-stale-notice />
 @if (problem(); as e) { <div class="banner error" role="alert" data-testid="error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div> }
 @if (state() !== 'loading' && store.overview(); as o) {
-  @if (state() === 'ready') { <ks-bank-step [accounts]="o.accountStats" [known]="!!view()?.bankSince" /> }
+  @if (state() === 'ready') { <ks-bank-step [accounts]="o.accountStats" [known]="!!view()?.bankSince" [main]="view()?.main ?? null" [busy]="busy()" (mainChosen)="saveMain($event)" /> }
 }
 @if (views().length) {
   @if (views().length > 1) { <ks-view-tabs [views]="views()" [current]="current()" /> }

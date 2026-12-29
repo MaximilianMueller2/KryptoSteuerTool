@@ -15,8 +15,8 @@ function viewOf(payments: Payment[], months: string[], extra: Partial<SpendingVi
   return {
     months: months.map((month): SpendingMonth => {
       const spent: SpendingMonth['spent'] = {};
-      for (const p of payments.filter((x) => x.day.startsWith(month) && !['Income', 'Moved'].includes(x.category))) spent[p.category] = (spent[p.category] ?? 0) - p.amount;
-      return { month: `${month}-01`, spent, income: 0 };
+      for (const p of payments.filter((x) => x.day.startsWith(month) && !['Income', 'Moved', 'Saving'].includes(x.category))) spent[p.category] = (spent[p.category] ?? 0) - p.amount;
+      return { month: `${month}-01`, spent, income: 0, saved: payments.filter((x) => x.day.startsWith(month) && x.category === 'Saving').reduce((s, x) => s - x.amount, 0) };
     }),
     payments, knownUntil: '2026-06-10', bankSince: null, withoutValue: 0, regular: [], doubles: [], dismissed: [], ...extra,
   };
@@ -55,6 +55,27 @@ describe('Ausgaben zusammenfassen', () => {
     expect(s.rows[3].bar).toBe(100);
     expect(s.others.map((r) => [r.id, r.spent])).toEqual([['Income', 2000]]);
     expect(s.unknown).toBe(1);
+  });
+});
+
+describe('Gespartes', () => {
+  const names = new Map([['t', 'Tagesgeld']]);
+  const saved = (day: string, amount: number, move: Payment['move'], merchant: string | null = 'Ich') => pay(day, amount, 'Saving', merchant, { move });
+
+  it('steht getrennt von den Ausgaben und zieht Zurückgeholtes ab', () => {
+    const v = viewOf([...steady(), saved('2026-03-02', -500, null), saved('2026-05-02', 200, null)], MONTHS);
+    const s = summaryOf(v, v.months, eur);
+    expect(s.saved).toMatchObject({ spent: 300, note: { text: 'im Schnitt 75 € im Monat' } });
+    expect(s.rows.map((r) => r.id)).toEqual(['Groceries', 'Leisure']);
+    expect(s.others).toEqual([]);
+  });
+
+  it('nennt das andere Konto und woran die Überweisung erkannt ist', () => {
+    const [iban, same, later] = [{ other: 't', otherDay: '2026-05-04', basis: 'Iban', likely: false }, { other: 't', otherDay: '2026-05-03', basis: 'SameDay', likely: false }, { other: 't', otherDay: '2026-05-06', basis: 'Later', likely: true }] as const;
+    expect(detailOf(saved('2026-05-03', -500, iban), names)).toBe('auf „Tagesgeld“, dort am 04.05.');
+    expect(detailOf(saved('2026-05-03', -500, same), names)).toBe('auf „Tagesgeld“: gleicher Betrag am selben Tag');
+    expect(detailOf(saved('2026-05-03', 500, later), names)).toBe('vermutlich von „Tagesgeld“: gleicher Betrag, dort am 06.05.');
+    expect(shopsOf([saved('2026-05-03', -500, same), saved('2026-05-02', -1, iban, null), saved('2026-05-01', -9, null, 'Trade Republic')], eur, names).map((g) => [g.name, g.payments.length])).toEqual([['Tagesgeld', 2], ['Trade Republic', 1]]);
   });
 });
 
@@ -113,6 +134,32 @@ describe('Finanzplan', () => {
     d.dispatchEvent(new Event('toggle'));
     await fixture.whenStable();
   };
+
+  it('lässt das Hauptkonto wählen und zeigt Gespartes', async () => {
+    const [giro, joint] = [account('a', 'Bank', 'Giro Beispiel'), account('b', 'Bank', 'Zweitkonto')];
+    const move = { other: 'b', otherDay: '2026-05-05', basis: 'SameDay', likely: false } as const;
+    const view = viewOf([...steady(), pay('2026-05-05', -500, 'Saving', null, { move })], MONTHS, { bankSince: '2025-01-01', main: { accountId: 'a', chosen: false, banks: ['a', 'b'] } });
+    const { http, fixture } = await open(view, [giro, joint], [{ accountId: 'a' }, { accountId: 'b' }]);
+    expect(text(fixture, 'main-account')).toContain('Giro Beispiel (erkannt)');
+    expect(text(fixture, 'main-account')).toContain('zählt als gespart');
+    (el(fixture, 'main-select')!.querySelector('.mat-mdc-select-trigger') as HTMLElement).click();
+    await fixture.whenStable();
+    ([...document.querySelectorAll('mat-option')].find((o) => o.textContent!.includes('Zweitkonto')) as HTMLElement).click();
+    const put = http.expectOne('/api/finance/main-account');
+    expect(put.request.body).toEqual({ accountId: 'b' });
+    put.flush(null);
+    http.match(() => true);
+    await showView(fixture, 'ausgaben');
+    expect(text(fixture, 'saved-figure')).toBe('500 €');
+    await unfold(fixture, 'spent-Saving');
+    expect(text(fixture, 'saved')).toContain('auf „Zweitkonto“: gleicher Betrag am selben Tag');
+  });
+
+  it('nennt ein einziges Bankkonto nur, statt eine Wahl anzubieten', async () => {
+    const { fixture } = await open(viewOf(steady(), MONTHS, { bankSince: '2025-01-01', main: { accountId: 'a', chosen: false, banks: ['a'] } }), [account('a', 'Bank', 'Giro Beispiel')], [{ accountId: 'a' }]);
+    expect(text(fixture, 'main-account')).toContain('Dein Hauptkonto: Giro Beispiel.');
+    expect(el(fixture, 'main-select')).toBeNull();
+  });
 
   it('führt ohne Bankkonto zuerst dorthin, auch wenn es noch gar nichts gibt', async () => {
     const { fixture } = await open(null);

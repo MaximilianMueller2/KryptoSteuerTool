@@ -1,5 +1,5 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -8,6 +8,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { Payment, PaymentCategory } from '../../../core/api/finance-api';
+import { OverviewStore } from '../../../core/stores/overview-store';
 import { formatEur } from '../../../core/charts/scales';
 import { CATEGORIES, CategoryRow, detailOf, shopsOf, titleOf } from '../spending-view';
 
@@ -32,8 +33,12 @@ export class CategoryList {
   protected readonly eur = formatEur;
   protected readonly first = FIRST;
   protected readonly title = (p: Payment) => titleOf(p);
-  protected readonly detail = detailOf;
-  protected readonly groups = computed(() => new Map(this.rows().map((r) => [r.id, shopsOf(r.payments, formatEur)])));
+  private readonly overview = inject(OverviewStore).overview;
+  private readonly accounts = computed(() => new Map((this.overview()?.accountStats ?? []).map((a) => [a.id, a.name])));
+  protected readonly detail = (p: Payment) => detailOf(p, this.accounts());
+  /** Gespartes steht mit dem Betrag da, der dazukam; sonst zählt die Sicht des Kontos. */
+  protected readonly signed = (id: PaymentCategory, amount: number) => (id === 'Saving' ? formatEur(-amount) : (amount > 0 ? '+' : '') + formatEur(amount));
+  protected readonly groups = computed(() => new Map(this.rows().map((r) => [r.id, shopsOf(r.payments, formatEur, this.accounts())])));
   // Eigene Wahl; neue Daten setzen sie nie zurück.
   private readonly open = signal<ReadonlySet<PaymentCategory>>(new Set());
   private readonly full = signal<ReadonlySet<PaymentCategory>>(new Set());

@@ -102,8 +102,9 @@ eigene Einträge unter Krypto und Wertpapieren als Reihe `manual:<Bereich>`. War
 | Gebühren und Steuern | eigene Gebührenbuchungen und Gebühren von Käufen und Verkäufen; vom Broker einbehaltene Steuern abzüglich Erstattungen |
 
 - **Kartenzahlungen** speichert der Import für die Steuer als „ignoriert“ ohne Betrag. Den Betrag liest `TradeRepublicCsvImporter.CardPaymentOf` aus der unveränderten Rohzeile. Sie zeigen auch ohne Bankkonto einen Teil der Ausgaben.
-- **Eigene Überweisungen zählen nicht.** Erkannt an der IBAN (eigene Konten laut Freigabe und Konten, deren Kennung eine IBAN ist), sonst an zwei gleichen Beträgen auf zwei eigenen Konten innerhalb von vier Tagen. Nennen beide Banken ein fremdes Gegenkonto,
-  gilt der gleiche Betrag nicht als Überweisung. Vom Bankkonto auf ein Depot: keine Ausgabe, aber „Eingezahlt“. Zwischen zwei Brokern: keins von beidem. Ein zufällig gleicher Betrag kann falsch zugeordnet werden; die vier Tage sind gesetzt.
+- **Eigene Überweisungen zählen nicht.** Erkannt an der IBAN (eigene Konten laut Freigabe und Konten, deren Kennung eine IBAN ist), sonst an zwei gleichen Beträgen auf zwei eigenen Konten innerhalb von drei Banktagen (Wochenenden kommen dazu; steht der Eingang früher als der Abgang, höchstens zwei). Nennen beide Banken ein fremdes Gegenkonto,
+  gilt der gleiche Betrag nicht als Überweisung. Vom Bankkonto auf ein Depot: keine Ausgabe, aber „Eingezahlt“. Zwischen zwei Brokern: keins von beidem. Ein zufällig gleicher Betrag kann falsch zugeordnet werden; die Fristen sind gesetzt.
+  Einkauf, Miete, Bargeld und Kartenzahlungen kommen dafür nie in Frage. Jede Buchung gehört zu höchstens einer Überweisung; passen mehrere, gewinnt der stärkste Beleg (Gegenkonto, Hinweis aufs Sparen, kürzester Abstand).
 - **Nicht dabei:** Käufe, Verkäufe, Futures samt Finanzierungsgebühren und Kursgewinne, die stehen im Verlauf. Umsätze, die eine Bank zu einem Broker meldet, zählen nicht, weil dessen Buchungen dasselbe genauer nennen; bis zum nächsten Export fehlen sie.
 - **Was fehlt, steht dabei:** Buchungen ohne Kurs oder in fremder Währung werden gezählt und genannt. Vor dem ersten Bankumsatz gibt es kein „Übrig“, weil die Einnahmen unbekannt sind.
 

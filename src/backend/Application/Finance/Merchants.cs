@@ -35,6 +35,9 @@ public static partial class Merchants
         return KeyOf(name) is { } key ? new(key, name) : null;
     }
 
+    /// <summary>Zahlung mit der Girokarte, erkennbar am Zeitstempel der Karte oder an der Anschrift des Ladens.</summary>
+    public static bool IsCard(string? name, string? purpose) => (purpose is not null && Debit().IsMatch(purpose)) || (name is not null && Address().IsMatch(name));
+
     private static string WithoutAddress(string name)
     {
         if (Address().Match(name) is not { Success: true } m) return name;
@@ -107,6 +110,9 @@ public static partial class Merchants
     /// <summary>Anhang der Kartenzahlungen auf dem Kontoauszug: „/Straße/Ort/DE“.</summary>
     [GeneratedRegex(@"^([^/]+)/(?:.*/)?([^/]*)/\s*[A-Z]{2,3}\s*$", RegexOptions.CultureInvariant)]
     private static partial Regex Address();
+
+    [GeneratedRegex(@"^\d{4}-\d\d-\d\dT\d\d:\d\d.*\bDebitk", RegexOptions.CultureInvariant)]
+    private static partial Regex Debit();
 
     [GeneratedRegex(@"\s+(?:sagt\s+danke|dankt)\b.*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Thanks();

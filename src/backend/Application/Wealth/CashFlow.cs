@@ -1,4 +1,5 @@
 using KryptoSteuer.Application.Banking;
+using KryptoSteuer.Application.Finance;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.TaxEngine.Time;
 
@@ -55,9 +56,17 @@ public sealed record CashFlowInput(IReadOnlyList<Transaction> Transactions, IRea
     public IReadOnlySet<Guid> Banks { get; init; } = new HashSet<Guid>();
     public IReadOnlyList<BankMoveEntry> Moves { get; init; } = [];
     public IReadOnlyList<CardPayment> Cards { get; init; } = [];
-    /// <summary>Weitere eigene Konten, z. B. aus der Kennung eines angelegten Kontos.</summary>
-    public IReadOnlyCollection<string> OwnIbans { get; init; } = [];
+    /// <summary>Weitere eigene Konten je IBAN, z. B. aus der Kennung eines angelegten Kontos.</summary>
+    public IReadOnlyDictionary<string, Guid> OwnIbans { get; init; } = new Dictionary<string, Guid>();
 }
+
+/// <summary>Woran eine eigene Überweisung erkannt ist: am Gegenkonto, am gleichen Betrag am selben Tag oder am gleichen Betrag wenige Tage versetzt.</summary>
+public enum OwnMoveBasis { Iban, SameDay, Later }
+
+/// <param name="Other">Das andere eigene Konto, falls bekannt.</param>
+/// <param name="OtherDay">Buchungstag dort; <c>null</c>, solange die Gegenbuchung fehlt.</param>
+/// <param name="Likely">Nur Betrag und Zeitraum passen, sonst spricht nichts dafür.</param>
+public sealed record OwnMove(Guid? Other, DateOnly? OtherDay, OwnMoveBasis Basis, bool Likely);
 
 /// <summary>
 /// Fasst Buchungen, Bankumsätze und Kartenzahlungen zu Einnahmen, Ausgaben, Erträgen und Kosten je Monat zusammen. Geld, das nur zwischen eigenen Konten wandert, zählt nie als Einnahme oder Ausgabe.
@@ -65,8 +74,10 @@ public sealed record CashFlowInput(IReadOnlyList<Transaction> Transactions, IRea
 /// </summary>
 public static class CashFlow
 {
-    /// <summary>So viele Tage darf eine Überweisung zwischen zwei eigenen Konten unterwegs sein.</summary>
-    private const int TransferDays = 4;
+    /// <summary>So viele Banktage darf eine Überweisung zwischen zwei eigenen Konten unterwegs sein; Wochenenden kommen dazu.</summary>
+    private const int TransferDays = 3;
+    /// <summary>Broker schreiben sofort gut, die Bank bucht nach Wochenende oder Feiertag: Der Eingang darf auch vor dem Abgang stehen.</summary>
+    private const int EarlyDays = 2;
     /// <summary>Für einen Tag ohne Tageskurs gilt der letzte davor, höchstens so viele Tage alt.</summary>
     private const int PriceDays = 3;
 
@@ -76,7 +87,16 @@ public static class CashFlow
     /// <param name="Partner">Bankumsatz mit bekanntem fremdem Gegenkonto.</param>
     private sealed record Side(Guid Account, DateOnly Day, decimal Amount, bool Bank, bool Partner, string? Key = null)
     {
+        /// <summary>Genauer Zeitpunkt; Banken nennen nur den Tag.</summary>
+        public DateTimeOffset? AtUtc { get; init; }
+        /// <summary>Name oder Zweck spricht fürs Sparen oder nennt einen Broker.</summary>
+        public bool Hint { get; init; }
+        /// <summary>Einkauf, Miete und Ähnliches: Ein gleicher Betrag anderswo ist dann Zufall.</summary>
+        public bool Everyday { get; init; }
+        /// <summary>Zählt weder als Einnahme noch als Ausgabe.</summary>
         public bool Own { get; set; }
+        public OwnMove? Found { get; set; }
+        public bool Paired { get; set; }
     }
 
     /// <summary>Coins, deren Tageskurs gebraucht wird, mit erstem und letztem Tag.</summary>
@@ -154,18 +174,29 @@ public static class CashFlow
         }
     }
 
-    /// <summary>Bankumsätze, die nur zwischen eigenen Konten wandern (Konto und Kennung).</summary>
-    public static IReadOnlySet<(Guid Account, string Key)> OwnMoves(CashFlowInput input) => Sides(input).Where(s => s is { Bank: true, Own: true, Key: not null }).Select(s => (s.Account, s.Key!)).ToHashSet();
+    /// <summary>Bankumsätze, die nur zwischen eigenen Konten wandern, je Konto und Kennung.</summary>
+    public static IReadOnlyDictionary<(Guid Account, string Key), OwnMove> OwnMoves(CashFlowInput input) =>
+        Sides(input).Where(s => s is { Bank: true, Own: true, Key: not null, Found: not null }).DistinctBy(s => (s.Account, s.Key)).ToDictionary(s => (s.Account, s.Key!), s => s.Found!);
 
     /// <summary>Alle Bewegungen in Euro auf Bankkonten, Depots und Börsen; eigene Überweisungen sind markiert.</summary>
     private static List<Side> Sides(CashFlowInput input)
     {
-        var own = input.Moves.Select(m => m.Details.OwnIban).Concat(input.OwnIbans).Select(Plain).OfType<string>().ToHashSet(StringComparer.Ordinal);
-        var sides = input.Moves.Where(m => input.Banks.Contains(m.Move.AccountId) && m.Move.Currency == "EUR").Select(m => (Iban: Plain(m.Details.Iban), m.Move, m.Key))
-            .Select(m => new Side(m.Move.AccountId, m.Move.Day, m.Move.Amount, true, m.Iban is not null, m.Key) { Own = m.Iban is not null && own.Contains(m.Iban) })
+        var own = new Dictionary<string, Guid>(StringComparer.Ordinal);
+        foreach (var (iban, account) in input.Moves.Select(m => (m.Details.OwnIban, m.Move.AccountId)).Concat(input.OwnIbans.Select(o => ((string?)o.Key, o.Value))))
+            if (Plain(iban) is { } plain) own.TryAdd(plain, account);
+        var sides = input.Moves.Where(m => input.Banks.Contains(m.Move.AccountId) && m.Move.Currency == "EUR").Select(m => (Iban: Plain(m.Details.Iban), m.Move, m.Key, m.Details))
+            .Select(m =>
+            {
+                Guid? other = m.Iban is not null && own.TryGetValue(m.Iban, out var account) ? account : null;
+                var hint = Categorizer.HintsAtSaving(m.Details);
+                return new Side(m.Move.AccountId, m.Move.Day, m.Move.Amount, true, m.Iban is not null, m.Key)
+                {
+                    Hint = hint, Everyday = !hint && Categorizer.IsEveryday(m.Details), Own = other is not null, Found = other is null ? null : new(other == m.Move.AccountId ? null : other, null, OwnMoveBasis.Iban, false),
+                };
+            })
             .Concat(input.Transactions.Where(t => t.Status != TransactionStatus.Ignored && t.Type is TransactionType.Deposit or TransactionType.Withdrawal)
                 .SelectMany(t => t.Legs.Where(l => !l.IsFee && input.Assets.GetValueOrDefault(l.AssetId) is { Class: AssetClass.Fiat, Symbol: "EUR" })
-                    .Select(l => new Side(t.AccountId, BerlinTime.DateOf(t.TimestampUtc), l.Direction == LegDirection.In ? l.Amount : -l.Amount, false, false)))).ToList();
+                    .Select(l => new Side(t.AccountId, BerlinTime.DateOf(t.TimestampUtc), l.Direction == LegDirection.In ? l.Amount : -l.Amount, false, false) { AtUtc = t.TimestampUtc }))).ToList();
         MarkTransfers(sides);
         return sides;
     }
@@ -209,19 +240,40 @@ public static class CashFlow
     /// <summary>
     /// Abgang und Eingang mit demselben Betrag auf zwei eigenen Konten kurz nacheinander sind eine Überweisung. Zwischen zwei Bankkonten nur, wenn mindestens eine Bank das Gegenkonto nicht nennt.
     /// Eine Einzahlung vom Bankkonto auf ein Depot bleibt dort eine Einzahlung, nur die Ausgabe der Bank entfällt.
+    /// Jede Buchung gehört zu höchstens einer Überweisung. Passen mehrere, gewinnt der stärkste Beleg: Gegenkonto, dann ein Hinweis aufs Sparen, dann der kürzeste Abstand.
     /// </summary>
     private static void MarkTransfers(List<Side> sides)
     {
-        var incoming = sides.Where(s => s.Amount > 0 && !s.Own).ToList();
-        foreach (var o in sides.Where(s => s.Amount < 0 && !s.Own).OrderBy(s => s.Day).ToList())
+        var incoming = sides.Where(s => s.Amount > 0).ToLookup(s => s.Amount);
+        var pairs = sides.Where(s => s.Amount < 0).SelectMany(o => incoming[-o.Amount].Where(i => Fits(o, i)).Select(i => (Out: o, In: i, Days: BankDays(o.Day, i.Day))))
+            .OrderByDescending(p => (p.Out.Own ? 1 : 0) + (p.In.Own ? 1 : 0)).ThenByDescending(p => p.Out.Hint || p.In.Hint).ThenBy(p => Math.Abs(p.In.Day.DayNumber - p.Out.Day.DayNumber)).ThenBy(p => p.Days < 0)
+            .ThenBy(p => p.Out.AtUtc is { } sent && p.In.AtUtc is { } arrived ? (arrived - sent).Duration() : TimeSpan.Zero).ThenBy(p => p.Out.Day).ThenBy(p => p.Out.Key, StringComparer.Ordinal).ThenBy(p => p.In.Key, StringComparer.Ordinal);
+        foreach (var (o, i, _) in pairs)
         {
-            var match = incoming.Where(i => i.Amount == -o.Amount && i.Account != o.Account && Math.Abs(i.Day.DayNumber - o.Day.DayNumber) <= TransferDays && !(i.Bank && o.Bank && i.Partner && o.Partner))
-                .MinBy(i => Math.Abs(i.Day.DayNumber - o.Day.DayNumber));
-            if (match is null) continue;
-            incoming.Remove(match);
-            var brokers = !o.Bank && !match.Bank;
-            o.Own = o.Bank || brokers;
-            match.Own = match.Bank || brokers;
+            if (o.Paired || i.Paired) continue;
+            o.Paired = i.Paired = true;
+            var basis = o.Own || i.Own ? OwnMoveBasis.Iban : o.Day == i.Day ? OwnMoveBasis.SameDay : OwnMoveBasis.Later;
+            var (brokers, likely) = (!o.Bank && !i.Bank, basis == OwnMoveBasis.Later && !o.Hint && !i.Hint);
+            (o.Own, o.Found) = (o.Bank || brokers, new(i.Account, i.Day, basis, likely));
+            (i.Own, i.Found) = (i.Bank || brokers, new(o.Account, o.Day, basis, likely));
         }
+    }
+
+    private static bool Fits(Side o, Side i) => o.Account != i.Account && BankDays(o.Day, i.Day) is >= -EarlyDays and <= TransferDays
+        && (o.Own || i.Own ? MayBe(o, i) && MayBe(i, o) : !o.Everyday && !i.Everyday && !(i.Bank && o.Bank && i.Partner && o.Partner));
+
+    /// <summary>Nennt eine Seite ihr Gegenkonto, kommt nur dieses in Frage.</summary>
+    private static bool MayBe(Side side, Side other) => side.Own ? side.Found!.Other is not { } account || account == other.Account : !(side.Partner && other.Bank);
+
+    /// <summary>Banktage von <paramref name="from"/> bis <paramref name="to"/>, ohne Wochenenden; negativ, wenn <paramref name="to"/> früher liegt.</summary>
+    private static int BankDays(DateOnly from, DateOnly to)
+    {
+        if (to < from) return -BankDays(to, from);
+        // Weit Auseinanderliegendes braucht keine genaue Zahl.
+        if (to.DayNumber - from.DayNumber > 10) return int.MaxValue;
+        var days = 0;
+        for (var d = from.AddDays(1); d <= to; d = d.AddDays(1))
+            if (d.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday)) days++;
+        return days;
     }
 }
