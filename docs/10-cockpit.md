@@ -91,7 +91,7 @@ Prozente beziehen sich auf den Teil, der sich zerlegen lässt. Reine Anzeige: ge
 - Offene Futures: Was bei der ersten Aufzeichnung schon offen war, zählt nicht als Gewinn dieses Tages, weil niemand weiß, wann es entstand. Danach zählt jede Änderung (Reihe `open-futures`, ein Stand je Tag).
 
 **Rendite** (`returnIn` in `wealth-classes.ts`, bei „Verlauf“ und in der Summe oben): interner Zinsfuß über den gezeigten Zeitraum. Eine Einzahlung zählt ab ihrem Tag, eine Auszahlung bis zu ihrem Tag; so verwässert Geld, das gestern kam,
-nicht das Ergebnis des ganzen Jahres. „Im Jahr“ steht erst ab 365 Tagen da. Lag der Wert unter 0 oder ist alles verloren, gibt es keine Zahl. Bereiche ohne Buchungen zählen mit ihrem Wert als angelegtes Geld ohne Gewinn.
+nicht das Ergebnis des ganzen Jahres. „Im Jahr“ steht erst ab 365 Tagen da, und dann statt der Zahl für den ganzen Zeitraum: Neben Verlust und Einzahlung sah diese falsch aus (ein Drittel verloren, aber „−80 %“), weil sie für Geld gilt, das von Anfang an dabei war. Sie steht mit dieser Erklärung im Aufklapper. Lag der Wert unter 0 oder ist alles verloren, gibt es keine Zahl. Bereiche ohne Buchungen zählen mit ihrem Wert als angelegtes Geld ohne Gewinn.
 
 **„Heute“ beginnt um 0 Uhr Berliner Zeit.** Die Tageskerzen der Börsen enden erst um 1 Uhr (Sommer: 2 Uhr); bis Dezember 2026 verglich die App damit und unterschlug die Bewegung der ersten Stunden. Für den Vortag gilt jetzt der
 Kurs um Mitternacht (`WealthService.MidnightAsync`, nur Börsen mit Kursen in Euro, sonst weiter die Tageskerze). Die Zeiträume 7, 30 und 365 Tage rechnen mit Tageskerzen. Bleibt die Seite über Mitternacht offen, lädt sie den

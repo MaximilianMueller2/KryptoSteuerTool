@@ -249,7 +249,7 @@ Bei allem anderen fragt die App nach einer Weile, ob der Wert noch stimmt; „St
 **Geldfluss** zeigt je Monat oder Jahr, was hereinkam und hinausging: Dividenden, Zinsen und Boni, Einzahlungen auf deine Depots, Gebühren und Steuern. Ausgaben kennt die App aus deinen Kartenzahlungen bei Trade Republic; ist dein Bankkonto verbunden, kommen Einnahmen und alle übrigen Ausgaben dazu.
 Tippst du auf eine Säule, stehen oben die Zahlen dieses Monats. Überweisungen zwischen deinen eigenen Konten zählen nicht. Hast du ein Konto, das nicht verbunden ist, etwa Tagesgeld, lege es unter „Konten“ mit seiner IBAN als Kennung an, dann erkennt die App auch diese.
 
-**Rendite:** Beim Verlauf steht neben dem Gewinn die Rendite in Prozent. Sie berücksichtigt, wann du wie viel eingezahlt hast.
+**Rendite:** Beim Verlauf steht neben dem Gewinn die Rendite in Prozent. Sie berücksichtigt, wann du wie viel eingezahlt hast. Ab einem Jahr nennt die App den Schnitt je Jahr; was das für den ganzen Zeitraum heißt, steht unter „So gerechnet“.
 
 **Wo liegt mein Geld?** zeigt jedes Konto mit Wert, Anteil und Stand. Ein grüner Punkt heißt: Das Konto hält sich selbst aktuell. Ist eine Börse gestört, gilt ihr letzter bekannter Stand mit Uhrzeit. Kannst du etwas verbessern, steht der Knopf dafür daneben, zum Beispiel „Live verbinden“. Antippen zeigt, was dort liegt.
 

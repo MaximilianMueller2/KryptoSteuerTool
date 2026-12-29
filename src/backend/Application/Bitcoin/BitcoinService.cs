@@ -119,8 +119,7 @@ public sealed class BitcoinService(
         await foreach (var done in Task.WhenEach(open).WithCancellation(cancellationToken))
             if (await done is (var source, { Count: > 0 } points))
             {
-                await store.SaveAsync(source.Series, points, cancellationToken);
-                state.Touch();
+                if (await store.SaveAsync(source.Series, points, cancellationToken)) state.Touch();
             }
 
         await price;

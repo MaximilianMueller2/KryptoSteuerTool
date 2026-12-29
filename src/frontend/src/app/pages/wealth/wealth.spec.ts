@@ -145,6 +145,17 @@ describe('Cockpit', () => {
     expect(el(fixture, 'view-depot')).not.toBeNull();
   });
 
+  it('nennt über mehrere Jahre die Rendite im Jahr und erklärt die Zahl für den ganzen Zeitraum', async () => {
+    // 1.000 € lagen zwei Jahre und halbierten sich, 9.000 € kamen gestern: ein kleiner Verlust, aber −50 % für Geld von Anfang an.
+    const days = 731;
+    const value = (i: number) => (i < days - 1 ? 1000 - (500 * i) / (days - 2) : 9500);
+    const values = Array.from({ length: days }, (_, i) => value(i));
+    const gain = values.map((v, i) => v - (i < days - 1 ? 1000 : 10_000));
+    const { fixture } = await open(view({ totalEur: 9500, groups: [{ class: 'Crypto', valueEur: 9500, positions: [position({ valueEur: 9500 })], withoutValue: [] }] }), past({ start: '2024-12-26', classes: [{ class: 'Crypto', values, gain }] }), [], 'verlauf');
+    expect(text(fixture, 'history-rate')).toMatch(/^Rendite im Schnitt −\d+,\d % im Jahr$/);
+    expect(text(fixture, 'history-whole')).toMatch(/sind das −\d+,\d %: So hätte sich Geld entwickelt/);
+  });
+
   it('trennt im Verlauf Gewinn und Einzahlungen und rechnet mit dem laufenden Wert', async () => {
     const { fixture } = await open(view(), past({ withoutPrice: ['ZZZ'] }), [], 'verlauf');
     // Der Wert ist seit der Berechnung auf 25.000 € gestiegen: 1.000 € mehr Gewinn.

@@ -27,16 +27,17 @@ public sealed record IndicatorView(
 public sealed class IndicatorCache
 {
     internal sealed record Entry(Asset Asset, TrendLines Lines, IReadOnlyList<SeriesPoint> Points, IReadOnlyList<string> Active);
-    internal sealed record Result(string Stamp, DateTimeOffset At, string Currency, IReadOnlyList<Entry> Entries, IndicatorBoard Board);
+    /// <param name="Current">Gelten die gelesenen Kurse noch unverändert?</param>
+    internal sealed record Result(Func<bool> Current, DateTimeOffset At, string Currency, IReadOnlyList<Entry> Entries, IndicatorBoard Board);
 
     internal Dictionary<AssetClass, Result> Known { get; } = [];
     internal SemaphoreSlim Gate { get; } = new(1, 1);
 }
 
 /// <summary>Trend-Indikatoren für alle Coins, Aktienmärkte und Rohstoffe. Rechnet nur mit gespeicherten Kursen und wartet nie auf eine fremde Quelle.</summary>
-public sealed class IndicatorService(IMarketSeriesStore store, IndicatorCache cache, MarketState market, TimeProvider clock)
+public sealed class IndicatorService(IMarketSeriesStore store, IndicatorCache cache, TimeProvider clock)
 {
-    /// <summary>Coins ändern sich unabhängig von den Marktdaten; so lange gilt ihre Rechnung.</summary>
+    /// <summary>Der laufende Tag von Bitcoin ändert sich alle halbe Minute; so lange gilt die Rechnung der Coins trotzdem.</summary>
     private static readonly TimeSpan Age = TimeSpan.FromMinutes(10);
 
     /// <summary>Beim ersten Start kommen die Kurse nach und nach.</summary>
@@ -70,7 +71,12 @@ public sealed class IndicatorService(IMarketSeriesStore store, IndicatorCache ca
     }
 
     /// <summary>Kurse und Trend-Indikatoren aller Werte einer Klasse, für die Fach-Indikatoren.</summary>
-    internal async Task<IReadOnlyList<IndicatorCache.Entry>> EntriesAsync(AssetClass kind, CancellationToken cancellationToken) => (await ResultAsync(kind, cancellationToken)).Entries;
+    internal async Task<IReadOnlyList<IndicatorCache.Entry>> EntriesAsync(AssetClass kind, CancellationToken cancellationToken)
+    {
+        // Kommt das Ergebnis aus dem Speicher, hat diese Instanz nichts gelesen; der Aufrufer soll trotzdem merken, wenn sich diese Kurse ändern (Unchanged).
+        foreach (var id in Of(kind).Select(a => a.Series).Append(MarketIds.UsdPerEur)) await store.LoadAsync(id, cancellationToken);
+        return (await ResultAsync(kind, cancellationToken)).Entries;
+    }
 
     internal static Asset WholeOf(AssetClass kind) => kind switch { AssetClass.Crypto => Coins[0], AssetClass.Stocks => AssetCatalog.World, _ => AssetCatalog.Goods };
 
@@ -79,9 +85,9 @@ public sealed class IndicatorService(IMarketSeriesStore store, IndicatorCache ca
         await cache.Gate.WaitAsync(cancellationToken);
         try
         {
-            var (now, stamp) = (clock.GetUtcNow(), market.Version.ToString(CultureInfo.InvariantCulture));
-            if (cache.Known.TryGetValue(kind, out var known) && known.Stamp == stamp && now - known.At < (known.Board.Missing.Count > 0 ? AgeWithGaps : Age)) return known;
-            return cache.Known[kind] = await CalculateAsync(kind, stamp, now, cancellationToken);
+            var now = clock.GetUtcNow();
+            if (cache.Known.TryGetValue(kind, out var known) && (known.Current() || kind == AssetClass.Crypto && now - known.At < (known.Board.Missing.Count > 0 ? AgeWithGaps : Age))) return known;
+            return cache.Known[kind] = await CalculateAsync(kind, now, cancellationToken);
         }
         finally
         {
@@ -89,7 +95,7 @@ public sealed class IndicatorService(IMarketSeriesStore store, IndicatorCache ca
         }
     }
 
-    private async Task<IndicatorCache.Result> CalculateAsync(AssetClass kind, string stamp, DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task<IndicatorCache.Result> CalculateAsync(AssetClass kind, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var whole = WholeOf(kind);
         var (series, currency) = kind == AssetClass.Crypto ? (await CoinsAsync(cancellationToken), "USD") : await AssetPoints.LoadAsync(store, Of(kind), cancellationToken);
@@ -102,7 +108,7 @@ public sealed class IndicatorService(IMarketSeriesStore store, IndicatorCache ca
         // Der ganze Markt ist nur die Summe der übrigen und zählt im Zeugnis nicht als eigener Fall.
         IReadOnlyList<SignalRecord> Records(bool monthly) => entries.Where(e => e.Asset.Monthly == monthly && (kind == AssetClass.Crypto || e.Asset != whole && !e.Asset.Extra)).Select(e => e.Lines).ToArray() is { Length: > 0 } markets
             ? SignalRecords.Calculate(signals[monthly], markets, SplitOf(kind)) : [];
-        return new(stamp, now, currency, entries, new(
+        return new(store.Unchanged(kind == AssetClass.Crypto ? [MarketSeries.History, MarketSeries.Recent, .. Coins.Select(c => c.Series)] : [MarketIds.UsdPerEur, .. Of(kind).Select(a => a.Series)]), now, currency, entries, new(
             kind, currency, [.. entries.Select(e => new BoardAsset(e.Asset.Id, e.Asset.Name, e.Asset.Note, e.Asset.Group, e.Asset.Monthly, e.Lines.Days[^1], e.Active))], Records(false), Records(true),
             [.. Of(kind).Where(a => entries.All(e => e.Asset != a)).Select(a => a.Name)]));
     }

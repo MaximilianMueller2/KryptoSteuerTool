@@ -7,15 +7,7 @@
       <button matButton type="button" [disabled]="busy()" (click)="remove()" data-testid="fred-remove" i18n="@@fred.remove">FRED-Schlüssel entfernen</button></p>
   } @else if (failing() || s.rejected) {
     <details class="panel" [open]="s.rejected" data-testid="fred-setup">
-      <summary>
-        <mat-icon aria-hidden="true">key</mat-icon>
-        <span class="grow">
-          @if (s.rejected) { <strong i18n="@@fred.rejected">FRED nimmt deinen Schlüssel nicht mehr an.</strong> }
-          @else { <strong i18n="@@fred.blocked">Zins- und Notenbankdaten werden gerade nicht aktualisiert.</strong> }
-          {{ ' ' }}<span class="muted" i18n="@@fred.cure">Ein kostenloser Schlüssel behebt das.</span>
-        </span>
-        <span class="action" i18n="@@fred.setup">Einrichten</span>
-      </summary>
+      <summary><ng-container [ngTemplateOutlet]="head" [ngTemplateOutletContext]="{ rejected: s.rejected }" /></summary>
       <p i18n="@@fred.why">Die Daten kommen von FRED, der Datenbank der US-Notenbank in St. Louis. Ohne Anmeldung bremst FRED Programme aus. Für Programme gibt es eine offizielle Schnittstelle mit eigenem Schlüssel.</p>
       <ol>
         <li><ng-container i18n="@@fred.step1">Lege ein kostenloses Konto an oder melde dich an auf</ng-container>&ngsp;<a href="https://fredaccount.stlouisfed.org/apikeys" target="_blank" rel="noopener noreferrer">fredaccount.stlouisfed.org</a>.</li>
@@ -35,4 +27,17 @@
       </p>
     </details>
   }
+} @else if (failing()) {
+  <!-- Hält den Platz frei, bis bekannt ist, ob es einen Schlüssel gibt. -->
+  <details class="panel waiting" aria-hidden="true"><summary tabindex="-1"><ng-container [ngTemplateOutlet]="head" [ngTemplateOutletContext]="{ rejected: false }" /></summary></details>
 }
+
+<ng-template #head let-rejected="rejected">
+  <mat-icon aria-hidden="true">key</mat-icon>
+  <span class="grow">
+    @if (rejected) { <strong i18n="@@fred.rejected">FRED nimmt deinen Schlüssel nicht mehr an.</strong> }
+    @else { <strong i18n="@@fred.blocked">Zins- und Notenbankdaten werden gerade nicht aktualisiert.</strong> }
+    {{ ' ' }}<span class="muted" i18n="@@fred.cure">Ein kostenloser Schlüssel behebt das.</span>
+  </span>
+  <span class="action" i18n="@@fred.setup">Einrichten</span>
+</ng-template>

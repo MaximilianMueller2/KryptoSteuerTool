@@ -166,7 +166,40 @@ Gemessen am 29.12.2026 (Release-Build, Kopie echter Buchungen, fremde Quellen ge
 - Die Kacheln der Startseite erscheinen beim ersten Öffnen zusammen, spätestens nach einer Sekunde (`StartPage.ready`). Beim Zurückkehren steht wie bisher sofort der letzte Stand da.
 - Der Finanzplan legt Ansichten erst fest, wenn die Zahlungen da sind; im Überblick erscheinen Hinweise und freies Geld zusammen.
 
-Offen: „Verlauf“ unter „Vermögen“ (0,19) und die Marktseiten auf dem Handy (um 0,2).
+#### Nur Geändertes neu rechnen (#131)
+
+Jede Prüfung einer Quelle, auch eine gescheiterte, galt bisher als „neue Daten“. Danach rechnete die App Indikatoren, Fach-Indikatoren, Prognosen, Ländertabelle und Barometer vollständig neu, obwohl fast immer dieselben Werte herauskamen.
+Jetzt merkt sich der Speicher der Marktreihen je Reihe einen Stand, der nur steigt, wenn sich ein Wert wirklich ändert. `IMarketSeriesStore.Unchanged()` hält fest, welche Reihen eine Rechnung gelesen hat, und beantwortet später, ob sie noch gilt.
+
+- Was nur an Kursen hängt, braucht keine Ablaufzeit mehr. Was auch am Datum hängt (Fach-Indikatoren, Barometer), merkt sich den Tag dazu.
+- Kommt ein Teil aus dem Speicher eines anderen Dienstes, muss er vor dem Rechnen selbst gelesen werden (`IndicatorService.EntriesAsync`), sonst fehlt er in `Unchanged`.
+- Der laufende Tag von Bitcoin ändert sich alle halbe Minute; die Rechnung aller Coins gilt deshalb weiter mindestens zehn Minuten.
+- Meldungen werden je Text nur einmal eingeordnet (`NewsReader`), und die Seite der Indikatoren fragt einen Wert beim ersten Besuch nur noch einmal statt zweimal ab.
+
+Gemessen am 29.12.2026 (Release-Build, Kopie echter Buchungen, fremde Quellen gesperrt, alt und neu gleichzeitig): 14 Endpunkte der Marktseiten alle zehn Sekunden abgefragt, knapp sieben Minuten lang.
+
+| | vorher | nachher |
+|---|---|---|
+| Rechenzeit des Servers | 15,5 s | 3,0 s |
+| Indikatoren Aktien, Mittel / längste Antwort | 24 / 383 ms | 5 / 63 ms |
+| Prognose Aktien, Mittel / längste Antwort | 17 / 259 ms | 5 / 47 ms |
+| Ländertabelle, Mittel / längste Antwort | 16 / 214 ms | 5 / 28 ms |
+
+218 Antworten verglichen: 212 Byte für Byte gleich, die übrigen sechs unterscheiden sich nur in Uhrzeiten und in der KI-Korrektur, die mit der Zeit verfällt. Mit erreichbaren Quellen ist der Gewinn nicht gemessen.
+
+**Marktseiten und Verlauf springen nicht mehr** (Layout Shift, Quellen gesperrt, also samt Störungshinweisen):
+
+| Seite | Desktop vorher / nachher | Handy vorher / nachher |
+|---|---|---|
+| Alle Märkte | 0,04 / 0 | 0,18 / 0 |
+| Marktlage Krypto | 0,05 / 0 | 0,21 / 0 |
+| Marktlage Aktien | 0,04 / 0 | 0,21 / 0 |
+| Indikatoren Krypto | 0,12 / 0 | 0,26 / 0,04 |
+| Indikatoren Aktien | 0,09 / 0,02 | 0,26 / 0,04 |
+| Aktien-Check | 0,04 / 0 | 0,36 / 0 |
+| Vermögen, Verlauf | 0,21 / 0 | 0,09 / 0 |
+
+Ursachen: Die zweite Leiste kannte ihr Ziel erst nach dem Laden der Seite (`App.url` beginnt jetzt mit der Adresse des Browsers), der Hinweis zu FRED und die eigenen Firmen im Aktien-Check kamen nach dem Inhalt darunter, der Weiter-Verweis stand vor dem Inhalt da.
 
 Der Größenvergleich unter „Vermögen“ kostet ein Foto (20 bis 170 KB, danach eine Woche im Zwischenspeicher); Aufbau und Ruhezustand sind mit und ohne ihn gleich schnell.
 

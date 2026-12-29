@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,11 +8,12 @@ import { MatInputModule } from '@angular/material/input';
 import { FRED, FredApi, FredStatus } from '../../../core/api/fred-api';
 import { errorMessage } from '../../../core/api/ks-api';
 import { MarketSource } from '../../../core/api/market-api';
+import { remembered } from '../../../core/live/remembered';
 
 /** Hinweis, wenn die Daten der US-Notenbank ausbleiben, samt Einrichtung des kostenlosen Schlüssels. Mit Schlüssel der vorgeschriebene Hinweis von FRED. */
 @Component({
   selector: 'ks-fred-access',
-  imports: [DatePipe, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
+  imports: [DatePipe, NgTemplateOutlet, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
   templateUrl: './fred-access.html',
   styleUrl: './fred-access.scss',
 })
@@ -25,7 +26,7 @@ export class FredAccess {
 
   protected readonly used = computed(() => this.sources().some((s) => s.provider === FRED));
   protected readonly failing = computed(() => this.sources().some((s) => s.provider === FRED && s.error));
-  protected readonly status = signal<FredStatus | null>(null);
+  protected readonly status = remembered<FredStatus>('fred');
   protected readonly key = signal('');
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
