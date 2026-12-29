@@ -67,6 +67,8 @@ public static class DependencyInjection
         services.AddSingleton<Risk.RiskCache>();
         services.AddSingleton<Risk.RiskRunner>();
         services.AddScoped<Risk.RiskService>();
+        services.AddSingleton<Finance.MoneyAiRunner>();
+        services.AddScoped<Finance.MoneyAiService>();
         services.AddSingleton<Market.MarketRefresher>();
         services.AddScoped<Market.MarketService>();
         services.AddScoped<Coins.CoinService>();

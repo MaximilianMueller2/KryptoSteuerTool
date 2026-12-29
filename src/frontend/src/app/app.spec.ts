@@ -127,13 +127,40 @@ describe('App', () => {
       expect(live()?.textContent).toContain('1 Konto live');
       next([wallet]);
       expect(live()?.textContent).toContain('1 Konto verbunden');
+      expect(live()?.querySelector('mat-icon')).toBeNull();
 
       vi.advanceTimersByTime(10_000);
       http.expectOne('/api/connections/watch').flush({ running: false, accounts: [{ ...account, error: 'Key abgelaufen' }] });
       fixture.detectChanges();
       expect(live()?.textContent).toContain('Abruf gestört');
+      // Neben dem Menü steht nur das Zeichen: Eine Störung darf nicht allein an der Farbe hängen.
+      expect(live()?.querySelector('mat-icon')?.textContent).toBe('sync_problem');
+      expect(live()?.getAttribute('title')).toBe('Abruf gestört');
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it('richtet mitlaufende Leisten nach der wirklichen Höhe der Kopfzeile aus', async () => {
+    let grown: () => void = vi.fn();
+    const disconnect = vi.fn();
+    vi.stubGlobal('ResizeObserver', class { constructor(f: () => void) { grown = f; } observe = vi.fn(); disconnect = disconnect; });
+    const root = document.documentElement.style;
+    try {
+      const fixture = TestBed.createComponent(App);
+      flushOverview(http);
+      await fixture.whenStable();
+      const bar = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.bar')!;
+      vi.spyOn(bar, 'offsetHeight', 'get').mockReturnValue(114);
+      bar.style.top = '-52px';
+      grown();
+      expect(root.getPropertyValue('--ks-bar')).toBe('62px');
+      fixture.destroy();
+      expect(disconnect).toHaveBeenCalled();
+      expect(root.getPropertyValue('--ks-bar')).toBe('');
+    } finally {
+      root.removeProperty('--ks-bar');
+      vi.unstubAllGlobals();
     }
   });
 

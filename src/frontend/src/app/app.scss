@@ -13,11 +13,11 @@
   background: var(--mat-sys-surface-container);
 }
 .refreshing { display: flex; align-items: center; gap: 6px; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
-.live { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-medium); text-decoration: none; }
+.live { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px; border-radius: 999px; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-medium); text-decoration: none; }
 .size { margin-left: auto; }
 .live:hover { background: var(--mat-sys-surface-container-high); }
 .live .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ks-ok); }
-.live.failed .dot { background: var(--mat-sys-error); }
+.live.failed mat-icon { width: 20px; height: 20px; font-size: 20px; color: var(--mat-sys-error); }
 .refreshing mat-icon { font-size: 18px; width: 18px; height: 18px; animation: turn 1.5s linear infinite; }
 @keyframes turn { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
 @media (prefers-reduced-motion: reduce) { .refreshing mat-icon { animation: none; } }
@@ -47,17 +47,24 @@
 .purpose { flex: 1 1 0; min-width: 0; overflow: hidden; margin: 0; padding: 8px 0; text-align: right; text-overflow: ellipsis; white-space: nowrap; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
 /* Passt nicht alles nebeneinander, bekommen die Bereiche eine eigene Zeile. Nur sie bleibt beim Scrollen stehen. */
 @media (max-width: 1080px) { .purpose { display: none; } }
-@media (min-width: 1201px) { ks-brand { margin-right: 4px; } .live { padding-inline: 8px 0; } }
+@media (min-width: 1201px) { ks-brand { margin-right: 4px; } }
 @media (max-width: 1200px) {
   .bar { top: -52px; }
-  ks-brand { order: -2; }
+  ks-brand { order: -3; }
   .live, .refreshing, .size, ks-search-button, ks-upload-button { order: -1; }
   ks-nav-menu { flex-basis: 100%; }
 }
-@media (max-width: 600px) {
-  /* Neben dem Logo ist nur Platz für das Zeichen; Vorleseprogramme nennen den Text weiter. */
+/* Neben dem Menü und neben dem Logo auf dem Handy ist nur Platz für das Zeichen; Vorleseprogramme und der Mauszeiger nennen den Text weiter. */
+@media (min-width: 1201px), (max-width: 600px) {
   .state { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .live { justify-content: center; min-width: 30px; padding: 0 4px; }
   .live .dot { width: 10px; height: 10px; }
+}
+@media (max-width: 600px) {
+  /* Bei 360 px bleiben zwischen Logo und Knöpfen noch zehn Pixel für den Punkt, sonst rutscht er in eine eigene Zeile. */
+  .bar { column-gap: 4px; }
+  ks-brand { margin-right: 0; }
+  .live, .refreshing { order: -2; justify-content: center; width: clamp(10px, calc(100vw - 350px), 40px); min-width: 0; padding: 0; }
   .purpose { display: none; }
   .switch { flex: 1 1 100%; margin-bottom: 4px; }
   .switch a { flex: 1; padding-inline: 6px; }

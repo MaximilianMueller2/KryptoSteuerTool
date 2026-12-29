@@ -12,6 +12,9 @@ public sealed class GeminiAnalyst(IHttpClientFactory http) : IAiAnalyst
     /// <summary>Denken und Antwort zusammen; begrenzt die Kosten.</summary>
     private const int MaxTokens = 32_000;
 
+    /// <summary>Ohne Suche sind Auftrag und Antwort kurz.</summary>
+    private const int MaxTokensShort = 12_000;
+
     /// <summary>Verweist immer auf das neueste schnelle Modell.</summary>
     private const string Recommended = "gemini-flash-latest";
 
@@ -38,14 +41,14 @@ public sealed class GeminiAnalyst(IHttpClientFactory http) : IAiAnalyst
 
     public async Task<AiReply> AskAsync(AiQuestion question, CancellationToken cancellationToken)
     {
-        var body = new
+        var body = new Dictionary<string, object>
         {
-            systemInstruction = new { parts = new[] { new { text = question.Instructions } } },
-            contents = new[] { new { role = "user", parts = new[] { new { text = question.Input } } } },
-            tools = new[] { new { googleSearch = new { } } },
-            generationConfig = new { responseMimeType = "application/json", responseJsonSchema = JsonSerializer.Deserialize<JsonElement>(question.Schema), maxOutputTokens = MaxTokens },
-            store = false,
+            ["systemInstruction"] = new { parts = new[] { new { text = question.Instructions } } },
+            ["contents"] = new[] { new { role = "user", parts = new[] { new { text = question.Input } } } },
+            ["generationConfig"] = new { responseMimeType = "application/json", responseJsonSchema = JsonSerializer.Deserialize<JsonElement>(question.Schema), maxOutputTokens = question.Search ? MaxTokens : MaxTokensShort },
+            ["store"] = false,
         };
+        if (question.Search) body["tools"] = new[] { new { googleSearch = new { } } };
         using var doc = await SendAsync(HttpMethod.Post, $"/v1beta/models/{Uri.EscapeDataString(question.Model)}:generateContent", question.ApiKey, body, cancellationToken);
         var root = doc.RootElement;
         if (!root.TryGetProperty("candidates", out var candidates) || candidates.GetArrayLength() == 0) throw new AiException("Die KI hat die Anfrage abgelehnt.");

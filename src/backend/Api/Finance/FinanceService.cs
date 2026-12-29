@@ -29,7 +29,7 @@ public sealed class PaymentSource(TaxRunService tax, ITaxDataStore data, IAccoun
     }
 }
 
-/// <summary>Finanzplan: Zahlungen des Alltags mit Kategorie. Nur Anzeige, geht nie in Steuer, Report oder KI ein.</summary>
+/// <summary>Finanzplan: Zahlungen des Alltags mit Kategorie. Nur Anzeige, geht nie in Steuer oder Report ein, an eine KI nur über <see cref="MoneyBrief"/> nach Einwilligung.</summary>
 public sealed class FinanceService(PaymentSource source, IFinanceStore store, IExchangeSyncStore connections, TimeProvider clock)
 {
     public async Task<SpendingView?> SpendingAsync(CancellationToken cancellationToken)

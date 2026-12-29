@@ -1,4 +1,4 @@
-<mat-toolbar class="bar">
+<mat-toolbar #bar class="bar">
   <ks-brand />
   <ks-nav-menu [url]="url()" />
   <ks-text-size-button class="size" />
@@ -7,7 +7,7 @@
   @if (connections.running()) {
     <span class="refreshing" role="status" data-testid="refreshing"><mat-icon>sync</mat-icon><span class="state" i18n="@@app.refreshing">Aktualisiere …</span></span>
   } @else if (connections.live(); as l) {
-    <a class="live" routerLink="/konten" [class.failed]="l.failed" data-testid="live-accounts"><span class="dot"></span><span class="state">{{ l.failed ? 'Abruf gestört' : l.text }}</span></a>
+    <a class="live" routerLink="/konten" [class.failed]="l.failed" [title]="l.failed ? 'Abruf gestört' : l.text" data-testid="live-accounts">@if (l.failed) { <mat-icon aria-hidden="true">sync_problem</mat-icon> } @else { <span class="dot"></span> }<span class="state">{{ l.failed ? 'Abruf gestört' : l.text }}</span></a>
   }
 </mat-toolbar>
 @if (tabs().length || classes().length) {

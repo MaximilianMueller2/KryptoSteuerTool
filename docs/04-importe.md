@@ -229,7 +229,7 @@ Code: `Importers/Banking` (`BankClient`, `BankSyncService`), `Application/Bankin
 
 - **Bankkonto (`AccountType.Bank`):** jede Bank, die Enable Banking in Deutschland anbietet. Passt der Name auf mehrere („Sparkasse“) oder keine, nennt `start` die Liste und der Nutzer wählt; geraten wird nie. Ob eine Bank dabei ist, zeigt erst diese Liste.
 - **Ein Schlüssel für alle:** Der Schlüssel gehört zur Anwendung bei Enable Banking. Ist schon ein Konto verbunden, entfällt die Schlüsseldatei (`KeyKnown`); das neue Konto muss dort nur ebenfalls freigegeben werden.
-- **Umsätze** liegen in `BankMovements`, getrennt von den Buchungen der Steuer: Betrag und Tag im Klartext, Gegenüber, Zweck und IBAN verschlüsselt. Sie gehen nie in Steuer, Report oder KI ein. Nur Gebuchtes zählt (`BOOK`), Vorgemerktes nicht.
+- **Umsätze** liegen in `BankMovements`, getrennt von den Buchungen der Steuer: Betrag und Tag im Klartext, Gegenüber, Zweck und IBAN verschlüsselt. Sie gehen nie in Steuer oder Report ein und nie einzeln an eine KI; gerundete Summen nur nach Einwilligung ([28](28-finanzplan.md#9-eigene-frage-an-eine-ki)). Nur Gebuchtes zählt (`BOOK`), Vorgemerktes nicht.
 - **Dubletten:** Der Schlüssel ist ein Hash aus Konto und `entry_reference`; fehlt diese, aus Tag, Betrag, Währung und laufender Nummer. Jeder Abruf fragt 14 Tage zurück, weil Banken nachtragen. Der erste Abruf nach der Anmeldung holt mit `strategy=longest`, was die Bank hergibt,
   lehnt sie ab, 90 Tage. Bei Trade Republic genügen immer 90 Tage.
 - **Kredite** (`LOAN`) zählen nicht als Guthaben und gehören unter „Vermögen“ zu den Schulden. Ein überzogenes Konto mindert das Vermögen. Fremdwährung erscheint ohne Kurs.

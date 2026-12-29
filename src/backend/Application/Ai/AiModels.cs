@@ -51,7 +51,8 @@ public sealed record AiUsage(long Input, long Output, long Searches);
 
 public sealed record AiSource(string Title, string Url);
 public sealed record AiModel(string Id, string Name);
-public sealed record AiQuestion(string ApiKey, string Model, string Instructions, string Input, string Schema);
+/// <param name="Search">Im Web suchen lassen. Bei eigenen Finanzdaten nie: Sie könnten sonst in Suchanfragen landen.</param>
+public sealed record AiQuestion(string ApiKey, string Model, string Instructions, string Input, string Schema, bool Search = true);
 
 /// <param name="CostUsd"><c>null</c>, wenn der Anbieter keine verlässliche Preisliste liefert.</param>
 /// <param name="Sources">Treffer der Websuche.</param>
@@ -64,7 +65,7 @@ public sealed class AiException(string message, decimal? costUsd = null, Excepti
     public decimal? CostUsd { get; } = costUsd;
 }
 
-/// <summary>Port: KI-Dienst. Übergeben werden nur öffentliche Daten.</summary>
+/// <summary>Port: KI-Dienst. Übergeben werden nur öffentliche Daten; einzige Ausnahme sind Fragen im Finanzplan nach ausdrücklicher Einwilligung (<see cref="Finance.MoneyAiService"/>).</summary>
 public interface IAiAnalyst
 {
     /// <summary>Kennung in Adressen und unter der der Schlüssel gespeichert ist.</summary>

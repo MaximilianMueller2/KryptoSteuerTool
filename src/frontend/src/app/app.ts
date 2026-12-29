@@ -1,4 +1,4 @@
-import { Component, DOCUMENT, ElementRef, afterRenderEffect, computed, inject, viewChild } from '@angular/core';
+import { Component, DOCUMENT, DestroyRef, ElementRef, afterNextRender, afterRenderEffect, computed, inject, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { NavigationEnd, NavigationSkipped, NavigationStart, Router, RouterLink, RouterOutlet } from '@angular/router';
@@ -38,6 +38,7 @@ export class App {
   protected readonly tabs = computed(() => { const s = this.section(); return s && (s.tabs.length > 1 || s !== this.area()) ? tabTargets(s, this.url()) : []; });
 
   private readonly strip = viewChild<ElementRef<HTMLElement>>('strip');
+  private readonly bar = viewChild.required('bar', { read: ElementRef<HTMLElement> });
 
   constructor() {
     // Auf dem Handy passen nicht alle Seiten nebeneinander; die gewählte rückt in die Mitte.
@@ -52,6 +53,22 @@ export class App {
     this.connections.start();
     void inject(ExportFolder).start();
     this.placePage();
+    this.measureBar();
+  }
+
+  /** Was unter der Kopfzeile stehen bleibt, richtet sich nach ihrer wirklichen Höhe: Große Schrift oder ein Hinweis können sie höher machen. */
+  private measureBar(): void {
+    const view = inject(DOCUMENT).defaultView;
+    const root = inject(DOCUMENT).documentElement;
+    const destroyed = inject(DestroyRef);
+    afterNextRender(() => {
+      const Sizes = view?.ResizeObserver as typeof ResizeObserver | undefined;
+      if (!view || !Sizes) return;
+      const bar = this.bar().nativeElement;
+      const observer = new Sizes(() => root.style.setProperty('--ks-bar', `${Math.round(bar.offsetHeight + (parseFloat(view.getComputedStyle(bar).top) || 0))}px`));
+      observer.observe(bar);
+      destroyed.onDestroy(() => { observer.disconnect(); root.style.removeProperty('--ks-bar'); });
+    });
   }
 
   /** Eine andere Seite beginnt oben, ein Verweis auf einen Abschnitt springt dorthin; ein Wechsel der Ansicht und „Zurück“ behalten die Stelle. */
