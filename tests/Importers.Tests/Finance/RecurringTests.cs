@@ -1,4 +1,5 @@
 using KryptoSteuer.Application.Finance;
+using KryptoSteuer.Application.Wealth;
 using C = KryptoSteuer.Application.Finance.PaymentCategory;
 
 namespace KryptoSteuer.Importers.Tests.Finance;
@@ -10,7 +11,7 @@ public class RecurringTests
     private static readonly DateOnly Today = new(2026, 12, 29);
     private int _ids;
 
-    private (Payment, C, CategoryBasis) Paid(string name, decimal amount, DateOnly day, C category = C.Digital, bool own = false) => (new Payment($"p{_ids++}", Giro, day, amount) { Merchant = name, Own = own }, category, CategoryBasis.Name);
+    private (Payment, C, CategoryBasis) Paid(string name, decimal amount, DateOnly day, C category = C.Digital, bool own = false) => (new Payment($"p{_ids++}", Giro, day, amount) { Merchant = name, Move = own ? new(null, null, OwnMoveBasis.Iban, false) : null }, category, CategoryBasis.Name);
 
     private List<(Payment, C, CategoryBasis)> Monthly(string name, DateOnly from, params decimal[] amounts) => [.. amounts.Select((a, i) => Paid(name, a, from.AddMonths(i), a > 0 ? C.Income : C.Digital))];
 

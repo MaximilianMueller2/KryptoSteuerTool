@@ -72,8 +72,17 @@ public sealed class FinanceEndpointTests : IAsyncLifetime
         (await Dismiss("anderes:x", true)).Should().Be(HttpStatusCode.BadRequest);
         view.GetProperty("regular").EnumerateArray().Should().BeEmpty();
 
-        // Freies Geld, Reserve und Ziele.
+        // Hauptkonto: erkannt, festgelegt und wieder der App überlassen.
         async Task<HttpStatusCode> Save(string path, object body) => (await client.PutAsJsonAsync("/api/finance/" + path, body)).StatusCode;
+        var main = view.GetProperty("main");
+        main.GetProperty("chosen").GetBoolean().Should().BeFalse();
+        (await Save("main-account", new { accountId = main.GetProperty("accountId").GetGuid() })).Should().Be(HttpStatusCode.NoContent);
+        (await View()).GetProperty("main").GetProperty("chosen").GetBoolean().Should().BeTrue();
+        (await Save("main-account", new { accountId = Guid.NewGuid() })).Should().Be(HttpStatusCode.BadRequest);
+        (await Save("main-account", new { })).Should().Be(HttpStatusCode.NoContent);
+        (await View()).GetProperty("main").GetProperty("chosen").GetBoolean().Should().BeFalse();
+
+        // Freies Geld, Reserve und Ziele.
         async Task<JsonElement> Plan() => await client.GetFromJsonAsync<JsonElement>("/api/finance/plan");
         (await Plan()).GetProperty("incomeStated").GetBoolean().Should().BeFalse();
         (await Save("plan", new { income = 2_100m, reserveMonths = 4 })).Should().Be(HttpStatusCode.NoContent);

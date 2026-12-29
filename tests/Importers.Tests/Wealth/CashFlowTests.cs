@@ -33,9 +33,9 @@ public class CashFlowTests
     private BankMoveEntry Move(decimal amount, string day, string? iban = null, Guid? account = null, string currency = "EUR", string? own = OwnIban) =>
         new($"k{_keys++}", new(account ?? Giro, DateOnly.Parse(day), amount, currency), new("Gegenüber", null, iban, own, null));
 
-    private static CashFlowView? Flow(IReadOnlyList<Transaction>? bookings = null, IReadOnlyList<BankMoveEntry>? moves = null, IReadOnlyList<CardPayment>? cards = null, IReadOnlyCollection<string>? ibans = null,
+    private static CashFlowView? Flow(IReadOnlyList<Transaction>? bookings = null, IReadOnlyList<BankMoveEntry>? moves = null, IReadOnlyList<CardPayment>? cards = null, string? iban = null,
         Func<string, DateOnly, decimal?>? price = null) =>
-        CashFlow.Build(new CashFlowInput(bookings ?? [], Assets, Today) { Banks = new HashSet<Guid> { Giro, Savings }, Moves = moves ?? [], Cards = cards ?? [], OwnIbans = ibans ?? [] }, price ?? ((_, _) => null));
+        CashFlow.Build(new CashFlowInput(bookings ?? [], Assets, Today) { Banks = new HashSet<Guid> { Giro, Savings }, Moves = moves ?? [], Cards = cards ?? [], OwnIbans = iban is null ? new Dictionary<string, Guid>() : new() { [iban] = Broker } }, price ?? ((_, _) => null));
 
     [Fact]
     public void Ohne_Buchungen_gibt_es_nichts() => Flow().Should().BeNull();
@@ -83,7 +83,7 @@ public class CashFlowTests
     {
         // Tagesgeld verbunden (IBAN aus der Freigabe) oder nur als Konto mit Kennung angelegt.
         Flow(moves: [Move(-300m, "2026-12-01", "de02 1203 0000 0000 2020 51", own: ForeignIban), Move(300m, "2026-12-02", ForeignIban, Savings)])!.Months.Should().Equal(new CashFlowMonth(new(2026, 12, 1)));
-        Flow(moves: [Move(-300m, "2026-12-01", ForeignIban)], ibans: ["DE89 3704 0044 0532 0130 00"])!.Months.Should().Equal(new CashFlowMonth(new(2026, 12, 1)));
+        Flow(moves: [Move(-300m, "2026-12-01", ForeignIban)], iban: "DE89 3704 0044 0532 0130 00")!.Months.Should().Equal(new CashFlowMonth(new(2026, 12, 1)));
     }
 
     [Fact]
@@ -105,6 +105,50 @@ public class CashFlowTests
     [Fact]
     public void Gleicher_Betrag_an_fremde_Konten_ist_keine_eigene_Ueberweisung() =>
         Flow(moves: [Move(-50m, "2026-12-01", ForeignIban), Move(50m, "2026-12-02", "DE75512108001245126199", Savings)])!.Months.Should().Equal(new CashFlowMonth(new(2026, 12, 1)) { Income = 50m, Spending = 50m });
+
+    private static OwnMove? Found(BankMoveEntry move, IReadOnlyList<BankMoveEntry>? others = null, params Transaction[] bookings) => CashFlow.OwnMoves(new CashFlowInput(bookings, Assets, Today)
+        { Banks = new HashSet<Guid> { Giro, Savings }, Moves = [move, .. others ?? []] }).GetValueOrDefault((move.Move.AccountId, move.Key));
+
+    private BankMoveEntry Named(decimal amount, string day, string? name, string? purpose = null, string? kind = null) => new($"k{_keys++}", new(Giro, DateOnly.Parse(day), amount, "EUR"), new(name, purpose, null, null, kind));
+
+    [Theory]
+    [InlineData("2026-12-01", "2026-12-01", OwnMoveBasis.SameDay, false)]
+    [InlineData("2026-12-01", "2026-12-04", OwnMoveBasis.Later, true)]
+    // Donnerstag bis Dienstag sind drei Banktage; der Broker schreibt am Samstag gut, die Bank bucht am Montag.
+    [InlineData("2026-12-03", "2026-12-08", OwnMoveBasis.Later, true)]
+    [InlineData("2026-12-07", "2026-12-05", OwnMoveBasis.Later, true)]
+    public void Gleicher_Betrag_auf_einem_anderen_Konto_binnen_drei_Banktagen(string sent, string arrived, OwnMoveBasis basis, bool likely) =>
+        Found(Named(-500m, sent, null), null, Booking(TransactionType.Deposit, 500m, arrived)).Should().Be(new OwnMove(Broker, DateOnly.Parse(arrived), basis, likely));
+
+    [Fact]
+    public void Nach_mehr_als_drei_Banktagen_ist_es_Zufall() => Found(Named(-500m, "2026-12-01", null), null, Booking(TransactionType.Deposit, 500m, "2026-12-07")).Should().BeNull();
+
+    [Theory]
+    [InlineData("Kaufland Beispielstadt//Beispielstadt/DE", null, null)]
+    [InlineData("Laden", "2026-12-01T13:23 Debitk.22 2030-12", null)]
+    [InlineData("Laden", null, "Kartenzahlung")]
+    [InlineData("Vermieter", "Miete Dezember", null)]
+    public void Einkauf_und_Miete_sind_nie_eine_eigene_Ueberweisung(string name, string? purpose, string? kind) =>
+        Found(Named(-50m, "2026-12-01", name, purpose, kind), null, Booking(TransactionType.Deposit, 50m, "2026-12-01")).Should().BeNull();
+
+    [Fact]
+    public void Hinweis_im_Zweck_geht_dem_kuerzeren_Abstand_vor_und_jede_Buchung_zaehlt_einmal()
+    {
+        BankMoveEntry friend = Named(-50m, "2026-12-02", "Anna"), saving = Named(-50m, "2026-12-01", "Ich", "Sparen");
+        var deposit = Booking(TransactionType.Deposit, 50m, "2026-12-02");
+        Found(saving, [friend], deposit).Should().Be(new OwnMove(Broker, new(2026, 12, 2), OwnMoveBasis.Later, false));
+        Found(friend, [saving], deposit).Should().BeNull();
+    }
+
+    [Fact]
+    public void Bekanntes_Gegenkonto_belegt_seine_Gegenbuchung()
+    {
+        // Die Überweisung mit IBAN gehört zur Einzahlung; der gleiche Betrag an Anna bleibt eine Ausgabe.
+        BankMoveEntry toSavings = Move(-50m, "2026-12-01", ForeignIban), friend = Named(-50m, "2026-12-02", "Anna"), arrived = Move(50m, "2026-12-02", OwnIban, Savings, own: ForeignIban);
+        Found(toSavings, [friend, arrived]).Should().Be(new OwnMove(Savings, new(2026, 12, 2), OwnMoveBasis.Iban, false));
+        Found(friend, [toSavings, arrived]).Should().BeNull();
+        Found(Move(-50m, "2026-12-01", ForeignIban), [Move(1m, "2026-12-01", account: Savings, own: ForeignIban)]).Should().Be(new OwnMove(Savings, null, OwnMoveBasis.Iban, false));
+    }
 
     [Fact]
     public void Umsaetze_eines_Brokers_zaehlen_nicht_doppelt() => Flow([Booking(TransactionType.Interest, 1m, "2026-12-01")], [Move(1m, "2026-12-01", account: Broker)])!

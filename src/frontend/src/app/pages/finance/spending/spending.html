@@ -9,6 +9,7 @@
     <div><dt i18n="@@spending.spent">Ausgegeben</dt><dd>{{ figures().spent }}</dd></div>
     @if (figures().average; as a) { <div class="small-figure"><dt i18n="@@spending.average">Im Schnitt je vollem Monat</dt><dd>{{ a }}</dd></div> }
     @if (figures().usual; as u) { <div class="small-figure"><dt i18n="@@spending.usual">Üblich</dt><dd>{{ u }}</dd></div> }
+    @if (figures().saved; as v) { <div><dt i18n="@@spending.saved">Gespart</dt><dd data-testid="saved-figure">{{ v }}</dd></div> }
   </dl>
   @if (gap(); as g) { <p class="small muted gap" data-testid="spending-gap"><mat-icon inline aria-hidden="true">info</mat-icon><span>{{ g }}</span></p> }
   <ks-period-bars [periods]="bars()" [series]="series" [selected]="picked()" [format]="axis()" (picked)="pick($event)" />
@@ -20,6 +21,10 @@
     }
     <ks-category-list [rows]="summary().rows" [busy]="busy()" (assigned)="assigned.emit($event)" />
   } @else { <p class="muted" i18n="@@spending.none">In diesem Zeitraum gab es keine Ausgaben.</p> }
+  @if (summary().saved; as s) {
+    <h3 i18n="@@spending.savedTitle">Zur Seite gelegt</h3>
+    <ks-category-list [rows]="[s]" [busy]="busy()" (assigned)="assigned.emit($event)" data-testid="saved" />
+  }
   @if (summary().others.length) {
     <details class="more" data-testid="not-spent"><summary i18n="@@spending.notSpent">Zählt nicht als Ausgabe</summary>
       <ks-category-list [rows]="summary().others" [busy]="busy()" (assigned)="assigned.emit($event)" />
@@ -30,6 +35,8 @@
       <p i18n="@@spending.how1">Die Kategorie kommt aus dem Branchencode, den Händler bei Kartenzahlungen mitschicken, sonst aus dem Namen. Deine eigene Zuordnung geht immer vor. Erstattungen sind abgezogen.</p>
       <p i18n="@@spending.how2">Überweisungen zwischen deinen eigenen Konten und Einzahlungen bei Brokern und Börsen sind keine Ausgaben. „Üblich“ ist die Mitte deiner bis zu zwölf vollen Monate davor; dafür braucht es mindestens drei.</p>
       @if (view().withoutValue > 0) { <p>{{ view().withoutValue === 1 ? '1 Umsatz' : view().withoutValue + ' Umsätze' }} in fremder Währung {{ view().withoutValue === 1 ? 'zählt' : 'zählen' }} nicht mit.</p> }
+      <p i18n="@@spending.how4">Als gespart zählt, was von deinem Hauptkonto auf ein anderes eigenes Konto geht: erkannt am Gegenkonto, sonst daran, dass dort derselbe Betrag am selben Tag oder bis zu drei Banktage später ankommt. Auch Einzahlungen bei Brokern und Börsen und Zwecke wie „Sparplan“ oder „Tagesgeld“ gehören dazu. Holst du Geld zurück, wird es abgezogen. Die Uhrzeit nennen Banken nicht. Passt etwas nicht, ändere die Kategorie mit dem Stift.</p>
+      <p i18n="@@spending.how5">Was du von einem anderen Konto wieder ausgibst, etwa mit der Karte deines Brokers, zählt dort als Ausgabe und wird hier nicht noch einmal abgezogen.</p>
       <p i18n="@@spending.how3">Alles bleibt auf deinem Rechner und geht nicht in die Steuer ein.</p>
     </div>
   </details>

@@ -2,13 +2,13 @@ import { Payment, PaymentCategory, RegularPayment, SpendingView } from '../../..
 import { formatEur } from '../../../core/charts/scales';
 import { isCovered } from '../../wealth/cash-flow/flow-topics';
 import { RHYTHMS } from '../regular/regular-view';
-import { CATEGORIES, CategoryInfo, NOT_SPENT, isUnusual, isWhole, totalOf, usualOf } from '../spending-view';
+import { CATEGORIES, CategoryInfo, NOT_SPENT, isKept, isUnusual, isWhole, totalOf, usualOf } from '../spending-view';
 
 /** Kategorie, die deutlich vom Üblichen abwich. `main`: Zahlung, die den größten Teil ausmacht. */
 export interface ReviewChange extends CategoryInfo { change: number; main: Payment | null }
 export interface ReviewNews { id: string; icon: string; text: string }
 export interface Review {
-  month: string; income: number; spent: number; left: number;
+  month: string; income: number; spent: number; left: number; /** Davon zur Seite gelegt. */ saved: number;
   /** Üblich übrig; `null`, solange weniger als drei volle Monate davor liegen. */
   usualLeft: number | null;
   changes: ReviewChange[]; contracts: ReviewNews[]; largest: Payment[];
@@ -35,7 +35,7 @@ export function reviewOf(view: SpendingView, month: string): Review {
     return [{ ...c, change, main: change > 0 && first && -first.amount >= change / 2 ? first : null }];
   }).sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, MOST_CHANGES);
 
-  const contracts = view.regular.filter((r) => r.amount < 0 && r.category !== 'Moved' && !view.dismissed.includes(`regular:${r.id}`));
+  const contracts = view.regular.filter((r) => r.amount < 0 && !isKept(r.category) && !view.dismissed.includes(`regular:${r.id}`));
   const news = contracts.flatMap((r): ReviewNews[] => {
     const cost = formatEur(-r.amount);
     if (within(r.first) && view.bankSince && Date.parse(r.first) - Date.parse(view.bankSince) > CYCLE[r.rhythm] * DAY_MS) return [{ id: r.id, icon: 'fiber_new', text: `Neu: ${r.merchant}, ${cost} ${RHYTHMS[r.rhythm]}` }];
@@ -45,5 +45,5 @@ export function reviewOf(view: SpendingView, month: string): Review {
   // Miete und Strom sind jeden Monat groß und sagen nichts Neues.
   const usualNames = new Set(contracts.map((r) => r.merchant));
   const spent = totalOf(m);
-  return { month, income: m.income, spent, left: m.income - spent, usualLeft: usualOf(view, month, (x) => x.income - totalOf(x)), changes, contracts: news, largest: paid.filter((p) => !usualNames.has(p.merchant ?? '')).slice(0, LARGEST) };
+  return { month, income: m.income, spent, left: m.income - spent, saved: m.saved ?? 0, usualLeft: usualOf(view, month, (x) => x.income - totalOf(x)), changes, contracts: news, largest: paid.filter((p) => !usualNames.has(p.merchant ?? '')).slice(0, LARGEST) };
 }

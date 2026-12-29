@@ -14,7 +14,7 @@ public class SpendingTests
     private int _ids;
 
     private Payment Bank(decimal amount, string? name, string? purpose = null, string day = "2026-12-01", bool own = false) =>
-        new($"b{_ids++}", Giro, DateOnly.Parse(day), amount) { Merchant = name, Purpose = purpose, Own = own };
+        new($"b{_ids++}", Giro, DateOnly.Parse(day), amount) { Merchant = name, Purpose = purpose, Move = own ? new(null, null, OwnMoveBasis.Iban, false) : null };
 
     private Payment Paid(decimal amount, string? name, string? code, string day = "2026-12-01") => new($"c{_ids++}", Card, DateOnly.Parse(day), amount) { Merchant = name, Code = code, Card = true };
 
@@ -136,6 +136,33 @@ public class SpendingTests
         view.Payments.First(p => p.Merchant == "Markt").Alike.Should().Be(2);
     }
 
+    private Payment Own(decimal amount, string day, Guid account) => new($"o{_ids++}", account, DateOnly.Parse(day), amount) { Move = new(null, null, OwnMoveBasis.SameDay, false) };
+
+    [Fact]
+    public void Vom_Hauptkonto_auf_ein_anderes_eigenes_Konto_heisst_gespart()
+    {
+        var savings = Guid.NewGuid();
+        Payment[] payments = [
+            Bank(2_000m, "Muster Arbeitgeber", "Gehalt", day: "2026-11-01"), Own(-500m, "2026-11-02", Giro), Own(500m, "2026-11-02", savings), Bank(-100m, "Trade Republic", day: "2026-11-03"), Bank(-25m, "Unbekannt", "Tagesgeld", day: "2026-11-04"),
+            Own(200m, "2026-12-01", Giro), Own(-200m, "2026-12-01", savings), Bank(50m, "Trade Republic", day: "2026-12-02"), Bank(9_000m, "Verkauf Auto", day: "2026-12-03") with { AccountId = savings },
+        ];
+
+        var view = Spending.Build(payments, CategoryRules.Empty, Today, new(2026, 11, 1), 0, Today)!;
+        view.Main.Should().BeEquivalentTo(new { AccountId = Giro, Chosen = false });
+        view.Months.Select(m => (m.Saved, m.Income)).Should().Equal((625m, 2_000m), (-250m, 9_000m));
+        view.Months.Should().OnlyContain(m => m.Spent.Count == 0);
+
+        // Mit dem anderen Konto als Hauptkonto dreht sich die Richtung.
+        var turned = Spending.Build(payments, CategoryRules.Empty, Today, new(2026, 11, 1), 0, Today, savings)!;
+        turned.Main!.Chosen.Should().BeTrue();
+        turned.Months.Select(m => m.Saved).Should().Equal(-375m, 150m);
+        Spending.Build(payments, CategoryRules.Empty, Today, new(2026, 11, 1), 0, Today, Guid.NewGuid())!.Main!.Chosen.Should().BeFalse("ein gelöschtes Konto zählt nicht mehr");
+    }
+
+    [Fact]
+    public void Zinsen_aufs_Tagesgeld_sind_Einnahmen_und_kein_Zurueckholen() =>
+        Categorizer.All([Bank(3m, "Musterbank", "Zinsen Tagesgeld")], CategoryRules.Empty).Single().Category.Should().Be(C.Income);
+
     [Fact]
     public void Ohne_Zahlungen_gibt_es_nichts() => Spending.Build([], CategoryRules.Empty, Today, null, 0, Today).Should().BeNull();
 
@@ -147,7 +174,7 @@ public class SpendingTests
         BankMoveEntry Move(string key, Guid account, decimal amount, string? iban, string currency = "EUR") => new(key, new(account, new(2026, 12, 3), amount, currency), new("Name", "Zweck", iban, null, null));
         var input = new CashFlowInput([], new Dictionary<Guid, Asset>(), Today)
         {
-            Banks = new HashSet<Guid> { Giro, savings }, OwnIbans = [own],
+            Banks = new HashSet<Guid> { Giro, savings }, OwnIbans = new Dictionary<string, Guid> { [own] = savings },
             Moves = [Move("1", Giro, -300m, own), Move("2", Giro, -40m, "DE89370400440532013000"), Move("3", Giro, -5m, null, "USD"), Move("4", Guid.NewGuid(), -5m, null)],
             Cards = [new(Card, new(2026, 12, 4, 23, 30, 0, TimeSpan.Zero), -9m) { Key = "k", Merchant = "Laden", Code = "5411" }],
         };

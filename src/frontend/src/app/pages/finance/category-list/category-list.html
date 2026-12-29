@@ -12,7 +12,7 @@
       @let shops = groups().get(r.id)!;
       @if (shops.length < r.payments.length) {
         <mat-button-toggle-group class="order" hideSingleSelectionIndicator [value]="byShop()" (change)="byShop.set($event.value)" aria-label="Zahlungen ordnen" i18n-aria-label="@@spending.order" data-testid="order">
-          <mat-button-toggle [value]="true" data-testid="by-shop" i18n="@@spending.byShop">Nach Laden</mat-button-toggle>
+          <mat-button-toggle [value]="true" data-testid="by-shop" >{{ r.id === 'Saving' || r.id === 'Moved' ? 'Nach Konto' : 'Nach Laden' }}</mat-button-toggle>
           <mat-button-toggle [value]="false" data-testid="by-day" i18n="@@spending.byDay">Nach Datum</mat-button-toggle>
         </mat-button-toggle-group>
       }
@@ -28,7 +28,7 @@
                   <summary>
                     <mat-icon class="arrow" aria-hidden="true">expand_more</mat-icon>
                     <span class="who"><span>{{ g.name }}</span><span class="muted small">{{ g.note }}</span></span>
-                    <span class="num">{{ g.total > 0 ? '+' : '' }}{{ eur(g.total) }}</span>
+                    <span class="num">{{ signed(r.id, g.total) }}</span>
                   </summary>
                   @if (isShopOpen(r.id, g.key)) {
                     <ul>
@@ -43,7 +43,7 @@
           @for (p of cut(r.id, r.payments); track p.id) { <li><ng-container [ngTemplateOutlet]="payment" [ngTemplateOutletContext]="{ $implicit: p }" /></li> }
         }
       </ul>
-      @if (!isFull(r.id) && all > first) { <button matButton type="button" (click)="showAll(r.id)" data-testid="show-all">Alle {{ all }} {{ byShop() ? 'Läden ' : '' }}zeigen</button> }
+      @if (!isFull(r.id) && all > first) { <button matButton type="button" (click)="showAll(r.id)" data-testid="show-all">Alle {{ all }} {{ byShop() ? (r.id === 'Saving' ? 'Konten ' : 'Läden ') : '' }}zeigen</button> }
     }
   </details>
 }
@@ -51,8 +51,8 @@
 <ng-template #payment let-p let-inShop="inShop">
   <div class="payment">
     <span class="muted small day">{{ p.day | date: 'dd.MM.yy' }}</span>
-    <span class="who">@if (inShop) { <span class="purpose">{{ detail(p) || title(p) }}</span> } @else { <span>{{ title(p) }}</span>@if (detail(p); as d) { <span class="muted small purpose">{{ d }}</span> } }</span>
-    <span class="num">{{ p.amount > 0 ? '+' : '' }}{{ eur(p.amount) }}</span>
+    <span class="who">@if (inShop && !p.move) { <span class="purpose">{{ detail(p) || title(p) }}</span> } @else { <span>{{ title(p) }}</span>@if (detail(p); as d) { <span class="muted small purpose">{{ d }}</span> } }</span>
+    <span class="num">{{ signed(p.category, p.amount) }}</span>
     <button matIconButton type="button" [disabled]="busy()" (click)="edit(p)" [attr.aria-expanded]="editing() === p.id" [attr.aria-label]="'Kategorie ändern: ' + title(p)" data-testid="edit"><mat-icon>edit</mat-icon></button>
   </div>
   @if (editing() === p.id) {
