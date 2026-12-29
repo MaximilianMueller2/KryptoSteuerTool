@@ -3,9 +3,11 @@ import { LongRun } from '../../../core/api/finance-api';
 /** 80 % liegen zwischen minus und plus so vielen Standardabweichungen. */
 const EDGE = 1.2816;
 export type Luck = -1 | 0 | 1;
+/** Gemessene Geschichte; `months`: so viele Monate davon. */
+export type Pace = Pick<LongRun, 'growth' | 'swing' | 'months'>;
 
 /** Monatliche Rendite (logarithmisch) über `months` Monate. Auch der gemessene Durchschnitt ist unsicher, deshalb wächst die Spanne mit der Zeit stärker als sonst. */
-const rate = (run: LongRun, months: number, z: number): number => Math.log(1 + run.growth) / 12 + z * (run.swing / Math.sqrt(12)) * Math.sqrt(1 / months + 1 / run.months);
+const rate = (run: Pace, months: number, z: number): number => Math.log(1 + run.growth) / 12 + z * (run.swing / Math.sqrt(12)) * Math.sqrt(1 / months + 1 / run.months);
 
 const grown = (start: number, monthly: number, months: number, perMonth: number): number => {
   const q = Math.exp(perMonth);
@@ -13,10 +15,10 @@ const grown = (start: number, monthly: number, months: number, perMonth: number)
   return start * q ** months + (Math.abs(q - 1) < 1e-9 ? monthly * months : (monthly * q * (q ** months - 1)) / (q - 1));
 };
 
-export const valueAfter = (run: LongRun, start: number, monthly: number, months: number, luck: Luck): number => (months === 0 ? start : grown(start, monthly, months, rate(run, months, luck * EDGE)));
+export const valueAfter = (run: Pace, start: number, monthly: number, months: number, luck: Luck): number => (months === 0 ? start : grown(start, monthly, months, rate(run, months, luck * EDGE)));
 
 /** Anteil der Fälle, in denen am Ende weniger da ist als eingezahlt. */
-export function lossChance(run: LongRun, months: number): number {
+export function lossChance(run: Pace, months: number): number {
   // Weniger als eingezahlt heißt: Die Rendite lag im Schnitt unter null.
   const z = -(Math.log(1 + run.growth) / 12) / ((run.swing / Math.sqrt(12)) * Math.sqrt(1 / months + 1 / run.months));
   return normal(z);

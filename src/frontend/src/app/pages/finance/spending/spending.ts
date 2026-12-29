@@ -1,7 +1,7 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { IdeasView, SavingAgreement, SpendingMonth, SpendingView } from '../../../core/api/finance-api';
+import { IdeasView, MixLevel, MixesView, SavingAgreement, SpendingMonth, SpendingView } from '../../../core/api/finance-api';
 import { BarPeriod, PeriodBars } from '../../../core/charts/period-bars/period-bars';
 import { formatDay, formatEur, formatEurShort } from '../../../core/charts/scales';
 import { isCovered, windowOf } from '../../wealth/cash-flow/flow-topics';
@@ -28,6 +28,9 @@ export class Spending {
   readonly view = input.required<SpendingView>();
   readonly ideas = input<IdeasView | null>(null);
   readonly busy = input(false);
+  /** Gemessene Stufen und die eigene; nur für den Blick auf lange Sicht. */
+  readonly mixes = input<MixesView | null>(null);
+  readonly level = input<MixLevel | null>(null);
   readonly assigned = output<Assignment>();
   readonly agreed = output<SavingAgreement>();
   readonly habitAdded = output<NewHabit>();
