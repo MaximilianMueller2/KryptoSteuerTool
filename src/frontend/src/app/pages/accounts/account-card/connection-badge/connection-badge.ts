@@ -2,6 +2,7 @@ import { Component, computed, input, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { Connection } from '../../../../core/api/models';
+import { isLive } from '../../../../core/freshness/stale-accounts';
 
 /** Auf einen Blick, wie ein Konto aktuell bleibt: laufend, auf Wunsch laufend oder nur per Datei. */
 @Component({
@@ -19,6 +20,6 @@ export class ConnectionBadge {
   protected readonly state = computed(() => {
     const c = this.connection();
     if (!c) return this.possible() ? 'possible' : 'file';
-    return c.error ? 'failed' : c.running ? 'running' : c.provider === 'bank' ? 'bank' : 'live';
+    return c.error ? 'failed' : c.running ? 'running' : isLive(c) ? 'live' : 'bank';
   });
 }

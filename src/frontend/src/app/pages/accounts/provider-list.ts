@@ -36,6 +36,8 @@ export interface Provider {
   api?: ApiAccess;
   /** Verbindung über die gesetzliche Kontoschnittstelle: Guthaben und Bewegungen, aber kein Depot. */
   bank?: boolean;
+  /** Depot, Guthaben und Kurse bringt ein Skript über das offizielle Programm des Brokers. */
+  script?: boolean;
   /** Der Anbieter hat eine Schnittstelle, die App kann sie aber noch nicht abrufen. */
   foreignApi?: boolean;
   export: ExportGuide;
@@ -77,7 +79,8 @@ export const PROVIDERS: Provider[] = [
   broker({
     name: 'Scalable Capital', platform: 'Scalable', country: 'DE', logo: 'scalable',
     identifierHint: 'Die Depotnummer genügt; eine Kunden-ID brauchst du nicht. Sie steht auf Abrechnungen und Steuerbescheinigung.',
-    manualHint: 'Scalable wird noch nicht automatisch abgerufen. Lade ab und zu einen neuen Export hoch, spätestens vor der Steuererklärung.',
+    script: true,
+    manualHint: 'Für die Steuer zählt der Export. Lade ab und zu einen neuen hoch, spätestens vor der Steuererklärung; Depot und Guthaben kommen auf Wunsch von selbst.',
     direct: true,
     steps: ['Im Browser anmelden und „Transaktionen“ öffnen.', 'Keinen Filter setzen, alle Buchungen auswählen und „CSV exportieren“ klicken. Im kostenlosen FREE Broker fehlt dieser Knopf.'],
     help: 'https://help.scalable.capital/kontoverwaltung-f3197dc7',

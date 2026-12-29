@@ -1,9 +1,12 @@
+using System.Text.Json;
 using KryptoSteuer.Api.Exchanges;
+using KryptoSteuer.Api.Wealth;
 using KryptoSteuer.Application.Exchanges;
 using KryptoSteuer.Importers.Banking;
 using KryptoSteuer.Importers.Bitget;
 using KryptoSteuer.Importers.Bitvavo;
 using KryptoSteuer.Importers.Bybit;
+using KryptoSteuer.Importers.Scalable;
 
 namespace KryptoSteuer.Api.Endpoints;
 
@@ -19,6 +22,9 @@ public sealed record BankStartRequest(string? ApplicationId, string? PrivateKey)
 public sealed record BankStartResponse(string Url);
 
 public sealed record BankConfirmRequest(string Address);
+
+/// <summary>Antworten von „sc“, unverändert vom Skript; bei einem Fehler nur dessen Code in <paramref name="Problem"/>.</summary>
+public sealed record ScalablePushRequest(JsonElement? Holdings, JsonElement? Cash, JsonElement? Transactions, JsonElement? Quotes, string? Problem);
 
 public sealed record ConnectionStatusResponse(
     bool Configured, string? AccountType, IReadOnlyList<string> Warnings, DateTimeOffset? LastSyncAtUtc, string? LastSyncSummary);
@@ -72,6 +78,7 @@ public static class ExchangeEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
         MapBank(app);
+        MapScalable(app);
 
         var connections = app.MapGroup("/api/connections").WithTags("Anbindungen");
 
@@ -158,6 +165,58 @@ public static class ExchangeEndpoints
             .Produces(StatusCodes.Status404NotFound);
 
         MapSync(group, BankSyncService.ProviderKey, "Bank");
+    }
+
+    /// <summary>Scalable Capital: Ein Skript auf dem Rechner bringt den Stand, siehe docs/04-importe.md.</summary>
+    private static void MapScalable(IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup($"/api/accounts/{{accountId:guid}}/{ScalableSyncService.ProviderKey}").WithTags("Scalable");
+
+        group.MapGet("/", async (Guid accountId, ScalableSyncService scalable, CancellationToken cancellationToken) => Results.Ok(await scalable.StatusAsync(accountId, cancellationToken)))
+            .WithName("GetScalableStatus")
+            .WithSummary("Stand der Verbindung: letzter Abruf, Käufe und Verkäufe seit dem letzten Export")
+            .Produces<ScalableStatus>();
+
+        group.MapGet("/isins", async (WealthService wealth, CancellationToken cancellationToken) => Results.Ok(await wealth.IsinsAsync(cancellationToken)))
+            .WithName("ScalableIsins")
+            .WithSummary("Wertpapiere im Bestand, für die das Skript Kurse holen soll")
+            .Produces<IReadOnlyList<string>>();
+
+        group.MapPost("/", (Guid accountId, ScalablePushRequest request, ExchangeHub hub, WealthService wealth, CancellationToken cancellationToken) => ProblemAsync(async () =>
+            {
+                ScalableReport? report = null;
+                await hub.RunAsync(ScalableSyncService.ProviderKey, accountId, async (_, services) =>
+                {
+                    var scalable = services.GetRequiredService<ScalableSyncService>();
+                    try
+                    {
+                        if (request.Problem is { } code) throw new ExchangeSyncException(ScalableCli.ProblemOf(code));
+                        report = ScalableCli.Read(request.Holdings ?? default, request.Cash ?? default, request.Transactions, request.Quotes);
+                    }
+                    catch (ExchangeSyncException ex)
+                    {
+                        return await scalable.RejectAsync(accountId, ex.Message, cancellationToken);
+                    }
+
+                    return await scalable.AcceptAsync(accountId, report, cancellationToken);
+                }, cancellationToken);
+                await wealth.SaveQuotesAsync([.. report!.Quotes.Select(q => (q.Isin, q.EurPrice, q.AtUtc))], cancellationToken);
+                return Results.Ok(new { papers = report.Papers.Count, quotes = report.Quotes.Count });
+            }))
+            .WithName("PushScalable")
+            .WithSummary("Stand vom Skript übernehmen: Depot, Guthaben und Kurse, nur zur Anzeige")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        group.MapDelete("/", async (Guid accountId, IExchangeSyncStore store, ExchangeHub hub, CancellationToken cancellationToken) =>
+            {
+                if (!await store.DeleteCredentialAsync(accountId, ScalableSyncService.ProviderKey, cancellationToken)) return Results.NotFound();
+                await hub.ForgetAsync(accountId, CancellationToken.None);
+                return Results.NoContent();
+            })
+            .WithName("DeleteScalable")
+            .WithSummary("Gemeldeten Stand löschen; Buchungen bleiben")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status404NotFound);
     }
 
     /// <summary>Status, Entfernen und „Jetzt abrufen“ sind für alle Börsen gleich.</summary>

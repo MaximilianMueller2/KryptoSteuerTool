@@ -1,9 +1,10 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Observable } from 'rxjs';
 import { KsApi } from '../api/ks-api';
 import { AccountLedgerStatus } from '../api/models';
 import { remembered } from '../live/remembered';
 import { ConnectionStore } from '../stores/connection-store';
-import { staleAccounts } from './stale-accounts';
+import { isLive, staleAccounts } from './stale-accounts';
 
 /** Wie aktuell die Buchungen je Konto sind; Seiten mit eigenen Zahlen weisen darauf hin, wenn etwas veraltet ist. */
 @Injectable({ providedIn: 'root' })
@@ -25,12 +26,14 @@ export class FreshnessStore {
       seen = finished;
       untracked(() => { if (this.ledger()) this.load(); });
     });
-    // Nur Banken melden Bewegungen, die im Export noch fehlen.
+    // Bank und Broker melden Bewegungen, die im Export noch fehlen.
     const asked = new Set<string>();
     effect(() => {
-      for (const { accountId } of this.connections.all().filter((c) => c.provider === 'bank' && !asked.has(c.accountId))) {
+      for (const c of this.connections.all().filter((c) => !isLive(c) && !asked.has(c.accountId))) {
+        const { accountId } = c;
         asked.add(accountId);
-        this.api.bankStatus(accountId).subscribe({ next: (s) => this.newer.update((n) => ({ ...n, [accountId]: s.newerCount })), error: () => asked.delete(accountId) });
+        const status: Observable<{ newerCount: number }> = c.provider === 'scalable' ? this.api.scalableStatus(accountId) : this.api.bankStatus(accountId);
+        status.subscribe({ next: (s) => this.newer.update((n) => ({ ...n, [accountId]: s.newerCount })), error: () => asked.delete(accountId) });
       }
     });
   }
