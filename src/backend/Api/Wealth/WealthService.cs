@@ -17,7 +17,7 @@ namespace KryptoSteuer.Api.Wealth;
 /// <summary>Cockpit: holt Kontostände und Kurse, stellt alle Besitztümer zusammen und hält den Stand des Tages für den Verlauf fest.</summary>
 public sealed class WealthService(
     ExchangeHub hub, ILivePriceSource livePrices, CoinHistory history, DailyCoinPrices daily, DailyPriceState dailyState, IServiceScopeFactory scopes, TaxRunService tax, ITaxDataStore data, IAccountRepository accounts, IWealthStore store,
-    IMarketSeriesStore series, IFundReportStore funds, IBankMoveStore moves, TimeProvider clock)
+    IMarketSeriesStore series, IFundReportStore funds, IBankMoveStore moves, MetalPrices metals, TimeProvider clock)
 {
     /// <summary>Reihe mit der Summe der eigenen Einträge in Bereichen, die auch Buchungen haben: Der Rest des Bereichs lässt sich nachrechnen, sie nicht.</summary>
     private const string ManualPrefix = "manual:";
@@ -66,6 +66,7 @@ public sealed class WealthService(
         foreach (var (id, known) in stored) live[id] = known.Standing.Balances;
         var (estimated, openMoves) = await PendingAsync(accountList.Where(a => a.Type == AccountType.Broker && live.ContainsKey(a.Id) && lastBooking.ContainsKey(a.Id) && balances.Accounts.Any(b => b.AccountId == a.Id && b.OnlyCash)),
             transactions, assets, lastBooking, cancellationToken);
+        var metalPrices = await metals.GetAsync([.. possessions.Select(p => p.Metal).OfType<Metal>()], cancellationToken);
         var (groups, hints) = WealthBuilder.Build(new WealthInput(
             accountList, computed.Result, transactions, assets, live, prices.Of, quotes, possessions, then)
         {
@@ -73,13 +74,15 @@ public sealed class WealthService(
                 ? known.Standing.OpenResults : a.OpenResults.ToDictionary(i => i.Asset, i => i.Amount)),
             Openings = taxData.Openings, OwnTransfers = taxData.EngineDecisions.OwnAccountTransfers,
             Papers = balances.Accounts.Where(a => live.ContainsKey(a.AccountId)).Select(a => (a.AccountId, Papers: stored.TryGetValue(a.AccountId, out var known) ? known.Standing.Papers : a.Papers)).Where(a => a.Papers is not null).ToDictionary(a => a.AccountId, a => a.Papers!),
-            Estimated = estimated,
+            Estimated = estimated, Metals = metalPrices, Today = Today,
             CashOnly = balances.Accounts.Where(a => a.OnlyCash).Select(a => a.AccountId).ToHashSet(),
         });
 
         var problems = balances.Accounts.Where(a => a.Error is not null)
             .Select(a => $"{accountList.FirstOrDefault(x => x.Id == a.AccountId)?.Name}: {a.Error} Angezeigt wird der {(stored.ContainsKey(a.AccountId) ? "letzte bekannte Stand" : "Bestand laut Buchungen")}.").ToList();
         if (prices.AtUtc is null && groups.Any(g => g.Class == WealthClass.Crypto)) problems.Add("Die aktuellen Kurse sind gerade nicht erreichbar.");
+
+        if (possessions.Any(p => p.Metal is { } m && (metalPrices.GetValueOrDefault(m) is not { } known || known.Day < Today.AddDays(-MetalPrices.MaxAgeDays)))) problems.Add("Der Kurs deiner Edelmetalle ist gerade nicht erreichbar.");
 
         // Ein unvollständiger Stand ergäbe einen falschen Einbruch im Verlauf.
         if (problems.Count == 0 && !refreshing && groups.Count > 0)

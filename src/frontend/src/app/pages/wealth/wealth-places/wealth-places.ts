@@ -1,9 +1,9 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { WealthView } from '../../../core/api/wealth-api';
+import { WealthPosition, WealthView } from '../../../core/api/wealth-api';
 import { formatDay, formatEur, formatPercent } from '../../../core/charts/scales';
 import { FreshnessStore } from '../../../core/freshness/freshness-store';
 import { ConnectionStore } from '../../../core/stores/connection-store';
@@ -13,7 +13,7 @@ import { Place, Step, placesOf } from './places';
 
 /** So viele Positionen stehen je Ort da; alle zusammen zeigt die Seite weiter unten. */
 const SHOWN = 8;
-const STEPS: Record<Step, string> = { check: 'Abruf prüfen', upload: 'Neuen Export hochladen', connect: 'Live verbinden', start: 'Buchungen holen' };
+const STEPS: Record<Step, string> = { check: 'Abruf prüfen', upload: 'Neuen Export hochladen', connect: 'Live verbinden', start: 'Buchungen holen', review: 'Wert prüfen' };
 
 /** Wo das Vermögen liegt: jedes Konto und jeder eigene Eintrag mit Anteil, Stand und dem nächsten Schritt. */
 @Component({
@@ -24,6 +24,8 @@ const STEPS: Record<Step, string> = { check: 'Abruf prüfen', upload: 'Neuen Exp
 })
 export class WealthPlaces {
   readonly view = input.required<WealthView>();
+  /** Eigene Angabe, die der Nutzer prüfen will. */
+  readonly reviewed = output<WealthPosition>();
   protected readonly upload = inject(UploadService);
   private readonly freshness = inject(FreshnessStore);
   private readonly connections = inject(ConnectionStore);

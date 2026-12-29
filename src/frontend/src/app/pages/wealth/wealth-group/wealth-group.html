@@ -24,10 +24,14 @@
     @if (r.p.class === 'Crypto' && r.p.symbol; as s) { <a class="name" [routerLink]="['/markt/krypto/coins', s]" title="Steckbrief ansehen" i18n-title="@@wealth.toCoin" data-testid="to-coin">{{ r.p.name }}</a> } @else { <span class="name">{{ r.p.name }}</span> }
     @if (r.detail) { <span class="muted small">{{ r.detail }}</span> }
     @if (r.date) { <span class="muted small">{{ r.date }}</span> }
+    @if (r.old) {
+      <span class="warn small old" data-testid="outdated"><span i18n="@@wealth.outdated">Schon länger her. Stimmt der Wert noch?</span>
+        <button matButton type="button" [disabled]="busy()" (click)="confirmed.emit(r.p)" data-testid="confirm-value" i18n="@@wealth.stillRight">Stimmt noch</button></span>
+    }
     @if (r.p.uncertain) { <span class="warn small" data-testid="uncertain" i18n="@@wealth.uncertain">Stückzahl unsicher: Käufe fehlen im Export oder eine Kapitalmaßnahme ist ungeprüft.</span> }
   </div>
   <div class="right">
-    @if (r.p.valueEur !== null) { <strong>{{ eur(r.p.valueEur) }}</strong> } @else if (r.p.quantity === null) { <span class="muted" i18n="@@wealth.noQuantity">Menge unklar</span> } @else { <span class="muted" i18n="@@wealth.noPrice">kein Kurs</span> }
+    @if (r.p.valueEur !== null) { <strong>{{ eur(r.p.valueEur) }}</strong> } @else if (r.p.quantity === null && !r.p.metal) { <span class="muted" i18n="@@wealth.noQuantity">Menge unklar</span> } @else { <span class="muted" i18n="@@wealth.noPrice">kein Kurs</span> }
     @if (r.gain; as g) { <span class="small" [class]="g.up ? 'up' : 'down'" title="Gegenüber dem Kaufpreis" i18n-title="@@wealth.gainTitle">{{ g.text }}</span> }
   </div>
   @if (r.p.possessionId) {

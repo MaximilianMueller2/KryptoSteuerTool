@@ -49,6 +49,30 @@ public class WealthBuilderTests
     private static WealthPosition Only(WealthInput input, WealthClass c) => WealthBuilder.Build(input).Groups.Single(g => g.Class == c).Positions.Should().ContainSingle().Subject;
 
     [Fact]
+    public void Edelmetall_folgt_dem_Kurs_und_bleibt_ohne_ihn_offen()
+    {
+        var today = new DateOnly(2026, 12, 29);
+        Possession ring = new() { Name = "Ring", Class = WealthClass.Metals, ValueEur = 0m, ValuedOn = new(2025, 1, 1), Metal = Metal.Gold, Weight = 10m, Unit = WeightUnit.Gram, Fineness = 585m };
+        WealthPosition With(MetalPrice? price) => Only(Input(possessions: [ring]) with { Today = today, Metals = price is null ? new Dictionary<Metal, MetalPrice>() : new() { [Metal.Gold] = price } }, WealthClass.Metals);
+
+        With(new(100m, today)).Should().BeEquivalentTo(new { Quantity = 5.85m, PriceEur = 100m, ValueEur = 585m, ValuedOn = (DateOnly?)null, Basis = WealthBasis.Manual, Metal = new MetalWeight(Metal.Gold, 10m, WeightUnit.Gram, 585m) });
+        With(new(90m, new(2026, 12, 24))).ValuedOn.Should().Be(new DateOnly(2026, 12, 24));
+        With(null).ValueEur.Should().BeNull("ein fehlender Kurs ist nie 0");
+    }
+
+    [Fact]
+    public void Kredit_mit_Rate_zaehlt_mit_der_Restschuld_von_heute()
+    {
+        Possession loan = new() { Name = "Auto", Class = WealthClass.Debt, ValueEur = 1_000m, ValuedOn = new(2026, 1, 31), LoanRate = 12m, LoanPayment = 500m };
+        var input = Input(possessions: [loan]) with { Today = new(2026, 3, 1) };
+        Only(input, WealthClass.Debt).Should().BeEquivalentTo(new { ValueEur = 510m, ValuedOn = (DateOnly?)null, Loan = new LoanTerms(12m, 500m, new(2026, 4, 30), 5.25m) });
+        WealthBuilder.Build(input).Groups.Single().ValueEur.Should().Be(-510m);
+        // Ohne Rate bleibt der eingetragene Stand mit seinem Tag.
+        loan.LoanPayment = null;
+        Only(input, WealthClass.Debt).Should().BeEquivalentTo(new { ValueEur = 1_000m, ValuedOn = new DateOnly(2026, 1, 31), Loan = (LoanTerms?)null });
+    }
+
+    [Fact]
     public void Kontostand_der_Boerse_ersetzt_die_Buchungen_und_behaelt_den_Kaufpreis()
     {
         var groups = WealthBuilder.Build(Input([Lot(_exchange, Btc, 0.5m, 20_000m)], live: new() { ["BTC"] = 0.501m, ["EUR"] = 100m })).Groups;

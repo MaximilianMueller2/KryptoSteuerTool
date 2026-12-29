@@ -36,16 +36,16 @@
         <button matButton (click)="add(h)" i18n="@@wealth.cashAdd">Betrag eintragen</button>
       </div>
     }
-    <ks-wealth-places id="orte" [view]="v" />
+    <ks-wealth-places id="orte" [view]="v" (reviewed)="edit($event)" />
     <ks-wealth-pie id="anteile" [view]="v" />
     @if (holdings()?.length) { <ks-holdings-table id="bestand" [holdings]="holdings()!" [prices]="prices()" /> }
     @if (securities() !== null) { <ks-depot-lens id="depot" [stamp]="securities()!" /> }
     <ks-wealth-history id="verlauf" [view]="v" [history]="history()" [state]="historyState()" (retry)="loadHistory()" />
     @if (flow(); as f) { <ks-cash-flow id="geldfluss" [flow]="f" /> }
     @for (g of v.groups; track g.class) {
-      <ks-wealth-group [group]="g" [busy]="busy()" (edited)="edit($event)" (removed)="remove($event)" (quoted)="saveQuote($event)" />
+      <ks-wealth-group [group]="g" [busy]="busy()" [today]="today()" (confirmed)="confirmValue($event)" (edited)="edit($event)" (removed)="remove($event)" (quoted)="saveQuote($event)" />
     }
-    <p class="muted small" i18n="@@wealth.note">Richtwerte zu den laufenden Kursen von Bitvavo, Binance, Bitget, Bybit und OKX, sonst von CoinGecko. Für die Steuer verwendet die App diese Werte nicht.</p>
+    <p class="muted small" i18n="@@wealth.note">Richtwerte zu den laufenden Kursen von Bitvavo, Binance, Bitget, Bybit und OKX, sonst von CoinGecko; Edelmetalle zu den Terminkontrakten bei OKX. Für die Steuer verwendet die App diese Werte nicht.</p>
   }
 } @else if (loading()) {
   <p class="muted" role="status" i18n="@@wealth.loading">Kontostände und Kurse werden geladen …</p>

@@ -17,7 +17,7 @@ public sealed record LiveAssets(DateTimeOffset? AtUtc, IReadOnlyList<LiveAsset> 
 
 /// <summary>
 /// Liest die Kursliste der Terminkontrakte von OKX. Die Kontrakte laufen rund um die Uhr und folgen Index oder Rohstoff nur ungefähr; sie dienen allein der Anzeige
-/// und gehen weder in Vermögen noch Steuer noch Prognose ein.
+/// und gehen weder in Steuer noch Prognose ein. Eingetragenes Edelmetall bewertet die Seite „Vermögen“ damit.
 /// </summary>
 public static class AssetQuotes
 {

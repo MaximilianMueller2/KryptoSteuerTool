@@ -26,14 +26,32 @@ public static class WealthBuilder
         positions.AddRange(LivePapers(input));
         positions.AddRange(Estimated(input));
         // Nennt die Bank das Guthaben selbst, ersetzt es den von Hand eingetragenen Betrag desselben Kontos; beides zusammen zählte doppelt.
-        positions.AddRange(input.Possessions.Where(p => p.Class != WealthClass.Cash || p.AccountId is not { } id || !(input.CashOnly.Contains(id) || input.Papers.ContainsKey(id)) || !input.Live.ContainsKey(id)).Select(p => new WealthPosition(
-            p.Class, p.Name, null, p.AccountId, null, null, null, p.ValueEur, p.ValuedOn, null, WealthBasis.Manual, PossessionId: p.Id)));
+        positions.AddRange(input.Possessions.Where(p => p.Class != WealthClass.Cash || p.AccountId is not { } id || !(input.CashOnly.Contains(id) || input.Papers.ContainsKey(id)) || !input.Live.ContainsKey(id)).Select(p => Own(p, input)));
 
         var groups = positions.GroupBy(p => p.Class).OrderBy(g => g.Key).Select(g => new WealthGroup(
             g.Key, (g.Key == WealthClass.Debt ? -1 : 1) * g.Sum(p => p.ValueEur ?? 0m),
             g.OrderByDescending(p => p.ValueEur ?? -1m).ThenBy(p => p.Name, StringComparer.Ordinal).ToList(),
             g.Where(p => p.ValueEur is null).Select(p => p.Name).Distinct().ToList())).ToList();
         return (groups, CashHints(input));
+    }
+
+    /// <summary>Eigener Eintrag: Edelmetall nach Gewicht folgt dem Kurs, ein Kredit mit Rate seinem Plan, alles andere behält den eingetragenen Wert mit seinem Tag.</summary>
+    private static WealthPosition Own(Possession p, WealthInput input)
+    {
+        var entered = new WealthPosition(p.Class, p.Name, null, p.AccountId, null, null, null, p.ValueEur, p.ValuedOn, null, WealthBasis.Manual, PossessionId: p.Id);
+        if (p is { Metal: { } metal, Weight: { } weight, Unit: { } unit, Fineness: { } fineness } && p.FineGrams() is { } grams)
+        {
+            var price = input.Metals.GetValueOrDefault(metal);
+            return entered with { Quantity = grams, PriceEur = price?.EurPerGram, ValueEur = grams * price?.EurPerGram, ValuedOn = price is null || price.Day >= input.Today ? null : price.Day, Metal = new(metal, weight, unit, fineness) };
+        }
+
+        if (p is { Class: WealthClass.Debt, LoanRate: { } rate, LoanPayment: { } payment })
+        {
+            var state = LoanPlan.At(p.ValueEur, p.ValuedOn, rate, payment, input.Today);
+            return entered with { ValueEur = state.Remaining, ValuedOn = null, Loan = new(rate, payment, state.PaidOffOn, state.InterestLeft) };
+        }
+
+        return entered;
     }
 
     private static IEnumerable<WealthPosition> LivePositions(WealthInput input)

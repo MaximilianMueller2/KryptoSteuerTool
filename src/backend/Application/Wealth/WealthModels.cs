@@ -22,7 +22,23 @@ public sealed record CoinQuote(Guid AssetId, string Coin, DateTimeOffset AtUtc);
 /// <param name="Uncertain">Es gibt ungeprüfte Buchungen (z. B. Kapitalmaßnahmen), die Menge kann abweichen.</param>
 public sealed record WealthPosition(
     WealthClass Class, string Name, string? Symbol, Guid? AccountId, string? Account, decimal? Quantity, decimal? PriceEur, decimal? ValueEur, DateOnly? ValuedOn,
-    decimal? CostEur, WealthBasis Basis, bool Uncertain = false, Guid? AssetId = null, Guid? PossessionId = null, string? Coin = null, decimal? CoinPerUnit = null);
+    decimal? CostEur, WealthBasis Basis, bool Uncertain = false, Guid? AssetId = null, Guid? PossessionId = null, string? Coin = null, decimal? CoinPerUnit = null)
+{
+    /// <summary>Edelmetall nach Gewicht; <see cref="Quantity"/> ist dann das reine Metall in Gramm und <see cref="PriceEur"/> der Kurs je Gramm.</summary>
+    public MetalWeight? Metal { get; init; }
+    /// <summary>Kredit mit Tilgungsplan; <see cref="ValueEur"/> ist die Restschuld heute.</summary>
+    public LoanTerms? Loan { get; init; }
+}
+
+/// <summary>Angaben zu einem Edelmetall, so wie eingegeben.</summary>
+public sealed record MetalWeight(Metal Kind, decimal Weight, WeightUnit Unit, decimal Fineness);
+
+/// <summary>Angaben zu einem Kredit und was daraus folgt.</summary>
+public sealed record LoanTerms(decimal Rate, decimal Payment, DateOnly PaidOffOn, decimal InterestLeft);
+
+/// <summary>Kurs eines Edelmetalls je Gramm.</summary>
+/// <param name="Day">Tag, für den er gilt; heute, wenn er laufend ist.</param>
+public sealed record MetalPrice(decimal EurPerGram, DateOnly Day);
 
 /// <param name="ValueEur">Summe der Positionen mit bekanntem Wert; bei Schulden negativ.</param>
 /// <param name="WithoutValue">Namen der Positionen ohne bekannten Kurs.</param>
@@ -74,6 +90,9 @@ public sealed record WealthInput(
     public IReadOnlyDictionary<Guid, IReadOnlyList<StandingPaper>> Papers { get; init; } = new Dictionary<Guid, IReadOnlyList<StandingPaper>>();
     /// <summary>Sparpläne, die laut Bank seit dem letzten Export gelaufen sein dürften.</summary>
     public IReadOnlyList<EstimatedBuy> Estimated { get; init; } = [];
+    /// <summary>Kurse der eingetragenen Edelmetalle; ohne Kurs bleibt ihr Wert offen.</summary>
+    public IReadOnlyDictionary<Metal, MetalPrice> Metals { get; init; } = new Dictionary<Metal, MetalPrice>();
+    public DateOnly Today { get; init; }
     public IReadOnlyList<OpeningBalance> Openings { get; init; } = [];
     /// <summary>Abgänge, die laut Nutzer auf ein eigenes Konto gingen: Buchung und Zielkonto.</summary>
     public IReadOnlyDictionary<Guid, Guid>? OwnTransfers { get; init; }

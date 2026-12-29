@@ -1,6 +1,6 @@
-import { WealthClass, WealthHistoryView, WealthPosition, WealthView } from '../../core/api/wealth-api';
+import { Metal, WealthClass, WealthHistoryView, WealthPosition, WealthView } from '../../core/api/wealth-api';
 import { LivePrices } from '../../core/live/live-prices';
-import { addDays } from '../../core/charts/scales';
+import { addDays, dayNumber } from '../../core/charts/scales';
 
 export interface WealthClassInfo {
   id: WealthClass;
@@ -22,6 +22,21 @@ export const WEALTH_CLASSES: WealthClassInfo[] = [
 ];
 
 export const classInfo = (id: WealthClass): WealthClassInfo => WEALTH_CLASSES.find((c) => c.id === id)!;
+
+/** Edelmetalle mit dem üblichen Feingehalt eines Barrens in Tausendsteln. */
+export const METALS: { id: Metal; label: string; fineness: number }[] = [
+  { id: 'Gold', label: 'Gold', fineness: 999.9 },
+  { id: 'Silver', label: 'Silber', fineness: 999 },
+  { id: 'Platinum', label: 'Platin', fineness: 999.5 },
+  { id: 'Palladium', label: 'Palladium', fineness: 999.5 },
+];
+
+/** Nach so vielen Tagen fragt die App nach, ob ein selbst eingetragener Wert noch stimmt. */
+const TRUSTED_DAYS: Record<WealthClass, number> = { Crypto: 60, Securities: 60, Cash: 60, Debt: 90, Metals: 180, RealEstate: 365, Other: 365 };
+
+/** Selbst eingetragener Wert, der alt ist und nicht von selbst weiterläuft. */
+export const isOutdated = (p: WealthPosition, today: string): boolean =>
+  p.basis === 'Manual' && !p.metal && !p.loan && p.valuedOn !== null && dayNumber(today) - dayNumber(p.valuedOn) > TRUSTED_DAYS[p.class];
 
 /** Derselbe Coin auf mehreren Konten wird eine Zeile. Fehlt irgendwo der Kaufpreis, bleibt er insgesamt offen. */
 export function mergeCoins(positions: WealthPosition[]): WealthPosition[] {
@@ -81,6 +96,8 @@ export function courseOf(h: WealthHistoryView, pick: WealthClass | 'all', view: 
 }
 
 const berlinDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });
+/** Tag in Berlin zu einem Zeitpunkt, z. B. „2026-12-28“. */
+export const dayIn = (at: string | number): string => berlinDay.format(new Date(at));
 
 /** Ob der letzte Tag des Verlaufs der Tag der laufenden Werte ist; sonst verglichen Zeiträume wie „heute“ mit dem falschen Tag. */
 export function isCurrent(h: WealthHistoryView, view: WealthView): boolean {

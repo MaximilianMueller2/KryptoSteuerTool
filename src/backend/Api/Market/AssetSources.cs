@@ -68,7 +68,7 @@ public sealed class OkxContracts(HttpClient http) : IMarketSource
 
 /// <summary>
 /// Laufende Kurse der Terminkontrakte bei OKX (öffentlich, ohne Anmeldung, ohne Angaben des Nutzers). Die Bedingungen erlauben die private Nutzung und verlangen, nur so
-/// oft zu fragen wie nötig: höchstens alle 15 Sekunden und nur, solange eine Seite offen ist.
+/// oft zu fragen wie nötig: höchstens alle 15 Sekunden und nur, solange eine Seite offen ist. Wer Edelmetall nach Gewicht eingetragen hat, fragt zusätzlich einmal am Tag für den Verlauf des Vermögens.
 /// </summary>
 public sealed class AssetLivePrices(IHttpClientFactory httpClients, ILivePriceSource coins, TimeProvider clock, ILogger<AssetLivePrices> logger)
 {
@@ -83,9 +83,10 @@ public sealed class AssetLivePrices(IHttpClientFactory httpClients, ILivePriceSo
 
     private sealed record State(DateTimeOffset? CheckedAt, DateTimeOffset? At, bool Failed, IReadOnlyDictionary<string, AssetQuotes.Quote> Quotes);
 
-    public async Task<LiveAssets> GetAsync(CancellationToken cancellationToken)
+    /// <param name="patience">So lange wartet der Aufrufer höchstens; dauert es länger, gilt der letzte Stand.</param>
+    public async Task<LiveAssets> GetAsync(CancellationToken cancellationToken, TimeSpan? patience = null)
     {
-        if (Due()) await SingleRun.WithinAsync(_run.Start(LoadAsync), Patience, cancellationToken);
+        if (Due()) await SingleRun.WithinAsync(_run.Start(LoadAsync), patience ?? Patience, cancellationToken);
         var (state, now) = (_state, clock.GetUtcNow());
         if (state.At is not { } at || now - at > MaxStale) return LiveAssets.Empty;
         return new(at, AssetQuotes.Build(state.Quotes, (await coins.GetAsync(cancellationToken)).Of("USDT"), now));
