@@ -17,6 +17,7 @@ import { BankStep } from '../bank-step/bank-step';
 import { Budget } from '../budget/budget';
 import { Assignment } from '../category-list/category-list';
 import { Goals } from '../goals/goals';
+import { Planning } from '../planning/planning';
 import { Dismissal, Regular } from '../regular/regular';
 import { regularOf } from '../regular/regular-view';
 import { Spending } from '../spending/spending';
@@ -24,7 +25,7 @@ import { Spending } from '../spending/spending';
 /** Finanzplan: was frei ist und wohin das Geld geht. Grundlage sind die Bankkonten; ohne sie steht zuerst der Weg dorthin. */
 @Component({
   selector: 'ks-finance-page',
-  imports: [BankStep, Budget, Goals, MatIconModule, MatProgressBarModule, NextPage, Regular, Spending, StaleNotice, ViewPart, ViewTabs],
+  imports: [BankStep, Budget, Goals, MatIconModule, MatProgressBarModule, NextPage, Planning, Regular, Spending, StaleNotice, ViewPart, ViewTabs],
   templateUrl: './finance-page.html',
 })
 export class FinancePage {
@@ -51,6 +52,7 @@ export class FinancePage {
     { id: 'ausgaben', label: 'Wohin geht mein Geld?', question: 'Ausgaben je Monat und Kategorie' },
     ...(this.regular()?.any ? [{ id: 'regelmaessig', label: 'Was läuft regelmäßig?', question: 'Abos, Verträge und feste Kosten' }] : []),
     ], 'Wohin geht mein Geld?'),
+    ...grouped('Planen', this.plan()?.outlook ? [{ id: 'leisten', label: 'Kann ich mir das leisten?', question: 'Dein Guthaben in den nächsten zwölf Monaten' }] : [], 'Kann ich mir das leisten?'),
   ]);
   protected readonly current = currentView(this.views);
   protected readonly parts = currentParts(this.views);

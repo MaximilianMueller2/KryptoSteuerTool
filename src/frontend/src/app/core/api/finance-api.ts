@@ -29,11 +29,16 @@ export interface DoublePayment { id: string; merchant: string; amount: number; f
 export interface GoalInput { id: string | null; name: string; target: number; by: string | null; saved: number; accountId: string | null }
 /** `missing` und `saved` sind `null`, wenn der Stand des Kontos nicht bekannt ist; `perMonth`: nötig bis zum Termin; `fits`: ob das freie Geld reicht; `reached`: ohne Termin voraussichtlich ab diesem Monat. */
 export interface GoalState { goal: GoalInput & { id: string; savedOn: string }; saved: number | null; missing: number | null; done: boolean; perMonth: number | null; fits: boolean | null; reached: string | null; overdue: boolean }
+/** Guthaben am Ende eines Monats; in acht von zehn Fällen zwischen `low` und `high`; `due`: Verträge, die dann fällig werden. */
+export interface LiquidityMonth { day: string; expected: number; low: number; high: number; due: number }
+/** `months`: der laufende Monat und zwölf weitere; `checks`: nachgerechnete frühere Prognosen, wie viele in der Spanne lagen. */
+export interface LiquidityView { today: string; cash: number; months: LiquidityMonth[]; checks: { count: number; hits: number } | null }
 export interface ReserveState { cash: number; forGoals: number; available: number; months: number | null; targetMonths: number; target: number | null; missing: number | null }
 /** Euro im Monat; `null` heißt unbekannt. `months`: volle Monate, aus denen gerechnet ist; `readyFrom`: ab dann sind es voraussichtlich genug; `saving` ist in `free` enthalten. */
 export interface BudgetView {
   months: number; from: string | null; to: string | null; readyFrom: string | null; income: number | null; incomeStated: boolean; measuredIncome: number | null;
   fixed: number | null; everyday: number | null; rare: number | null; costs: number | null; free: number | null; saving: number; reserveMonths: number; reserve: ReserveState | null; goals: GoalState[]; refreshing: boolean;
+  /** `null`, solange Einkommen, Kosten oder Guthaben fehlen. */ outlook: LiquidityView | null;
 }
 /** Ohne `income` gelten die gemessenen Einnahmen. */
 export interface PlanSettings { income: number | null; reserveMonths: number }

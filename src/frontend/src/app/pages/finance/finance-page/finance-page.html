@@ -19,6 +19,7 @@
             <ks-goals [view]="b" [busy]="busy()" (saved)="saveGoal($event)" (removed)="deleteGoal($event)" />
           } @else if (!problem()) { <mat-progress-bar mode="indeterminate" /> }
         } @else if (p.id === 'ausgaben') { <ks-spending [view]="v" [busy]="busy()" (assigned)="assign($event)" /> }
+        @else if (p.id === 'leisten') { <ks-planning [view]="plan()!" /> }
         @else { <ks-regular [view]="regular()!" [busy]="busy()" (dismissed)="dismiss($event)" /> }
       }
     </ks-view-part>

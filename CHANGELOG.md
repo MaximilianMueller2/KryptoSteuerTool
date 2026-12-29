@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Finanzplan: Kann ich mir das leisten?** Unter „Planen“ steht, wie sich dein Guthaben in den nächsten zwölf Monaten entwickelt, mit einer Spanne, die an deinen eigenen früheren Monaten nachgerechnet ist. Trag einen Kauf, höhere Kosten oder weniger Einkommen ein, und du siehst sofort, ob es passt und ab wann.
 - **Finanzplan: Wie viel ist frei?** Sobald ein Bankkonto verbunden ist und drei volle Monate da sind, zeigt der neue Überblick, was dir in einem üblichen Monat bleibt, wie lange deine Reserve reicht und ob deine Ziele dazu passen. Jährliche Verträge und seltene große Ausgaben sind auf die Monate verteilt. Das Einkommen kannst du selbst angeben.
 - **Finanzplan: Was läuft regelmäßig?** Die App erkennt Abos, Verträge und feste Kosten von selbst, rechnet sie auf Monat und Jahr um und nennt die nächste Abbuchung. Sie meldet Preiserhöhungen und Zahlungen, die vielleicht doppelt sind. Was nicht stimmt, blendest du dauerhaft aus.
 - **Finanzplan: Wohin geht mein Geld?** Der neue Bereich ordnet jede Zahlung einer Kategorie zu und zeigt je Monat, wofür wie viel ausgegeben wurde und ob das mehr war als üblich. Stimmt eine Zuordnung nicht, änderst du sie einmal, und die App merkt sich den Händler. Grundlage sind deine Bankkonten: Solange keins verbunden ist, führt die Seite zuerst dorthin und zeigt nur Kartenzahlungen aus dem Export von Trade Republic.

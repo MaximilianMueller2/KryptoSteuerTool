@@ -62,7 +62,7 @@ describe('Finanzplan', () => {
   const account = (id: string, type: AccountStats['type'], name: string): AccountStats => ({ id, name, platform: name, type, transactions: 0, years: [], imports: 0, lastImportAtUtc: null });
   const finished = signal(0);
   const budget: BudgetView = {
-    months: 4, from: '2026-02-01', to: '2026-05-01', readyFrom: null, income: 2000, incomeStated: false, measuredIncome: 2000, fixed: 0, everyday: 120, rare: 0, costs: 120, free: 1880, saving: 0, reserveMonths: 3, reserve: null, goals: [], refreshing: false,
+    months: 4, from: '2026-02-01', to: '2026-05-01', readyFrom: null, income: 2000, incomeStated: false, measuredIncome: 2000, fixed: 0, everyday: 120, rare: 0, costs: 120, free: 1880, saving: 0, reserveMonths: 3, reserve: null, goals: [], refreshing: false, outlook: null,
   };
   async function open(view: SpendingView | null, accounts: AccountStats[] = [], connected: Partial<Connection>[] = []) {
     const { http, create } = setup(FinancePage, [
