@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Rechnet nur noch, wenn sich etwas ändert:** Indikatoren und Prognosen für Aktien und Rohstoffe wurden nach jeder Prüfung einer Quelle neu gerechnet, auch wenn kein neuer Kurs kam. Das entfällt, dein Rechner hat weniger zu tun. Die Ergebnisse sind gleich.
+- **Marktseiten springen nicht mehr:** Beim Öffnen rutschte der Inhalt nach unten, weil die zweite Leiste, Hinweise oder deine eigenen Firmen erst später erschienen. Jetzt steht alles gleich an seinem Platz, auch beim Verlauf unter „Vermögen“.
+- **Verständlichere Rendite:** Über mehrere Jahre stand neben dem Verlust eine viel größere Prozentzahl, die nur für Geld von Anfang an galt. Jetzt steht dort der Schnitt je Jahr, die andere Zahl mit Erklärung unter „So gerechnet“.
 - **Steuer, behoben:** Überträge zwischen eigenen Konten über Silvester gelten nicht mehr als ungeklärte Auszahlung. Der Report nennt den Tag, an dem die Coins ankamen.
 - **Steuer, behoben:** War eine Handelsgebühr in einem Coin bezahlt, dessen Kauf in den Daten fehlt, fiel der ganze Handel aus der Berechnung. Jetzt wartet nur dieser Coin auf deine Angabe.
 - **Steuer, behoben:** Gebühren beim Bezahlen mit Krypto, auf Staking, bei Einzahlungen und Netzwerkgebühren in einem anderen Coin zählen jetzt mit.

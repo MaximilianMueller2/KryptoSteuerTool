@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { Component, DOCUMENT, DestroyRef, ElementRef, afterNextRender, afterRenderEffect, computed, inject, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
@@ -29,7 +30,10 @@ export class App {
   protected readonly connections = inject(ConnectionStore);
 
   private readonly router = inject(Router);
-  protected readonly url = toSignal(this.router.events.pipe(filter((e) => e instanceof NavigationEnd), map((e) => e.urlAfterRedirects)), { initialValue: this.router.url });
+  protected readonly url = toSignal(this.router.events.pipe(filter((e) => e instanceof NavigationEnd), map((e) => e.urlAfterRedirects)), {
+    // Der Router kennt sein Ziel erst, wenn die Seite geladen ist; bis dahin fehlte die zweite Leiste, und alles darunter rutschte nach.
+    initialValue: inject(Location).path() || this.router.url,
+  });
   protected readonly area = computed(() => areaOf(this.url()));
   /** Im Markt: Schalter zwischen Krypto, Aktien und Rohstoffen und die gewählte Klasse. */
   protected readonly classes = computed(() => (this.area() ? classTargets(this.area()!, this.url()) : []));

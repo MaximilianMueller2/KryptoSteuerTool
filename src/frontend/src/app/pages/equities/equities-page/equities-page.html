@@ -18,7 +18,7 @@
   </section>
 }
 
-@if (list(); as l) {
+@if (shown(); as l) {
   @if (rows().length) {
     <h2>{{ query().trim() ? 'Treffer' : 'Die größten Firmen der Welt' }}</h2>
     <section class="list" data-testid="list">
@@ -42,4 +42,4 @@
 } @else if (!failed()) {
   <mat-progress-bar mode="indeterminate" aria-label="Aktien werden geladen" i18n-aria-label="@@equities.loading" />
 }
-<ks-next-page link="/markt/aktien/lage" label="Marktlage Aktien" i18n-label="@@next.stocksNow" about="Welche Länder laufen gut, welche schlecht?" i18n-about="@@next.stocksNowAbout" />
+@if (shown() || failed()) { <ks-next-page link="/markt/aktien/lage" label="Marktlage Aktien" i18n-label="@@next.stocksNow" about="Welche Länder laufen gut, welche schlecht?" i18n-about="@@next.stocksNowAbout" /> }

@@ -11,7 +11,8 @@ namespace KryptoSteuer.Application.Risk;
 /// <summary>Hält die Rechnung, bis neue Werte gespeichert sind oder ein neuer Tag beginnt.</summary>
 public sealed class RiskCache
 {
-    internal sealed record Entry(int Version, DateOnly Day, CrashResult? Result, IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>> Series)
+    /// <param name="Current">Gelten die Messwerte noch unverändert?</param>
+    internal sealed record Entry(Func<bool> Current, DateOnly Day, CrashResult? Result, IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>> Series)
     {
         /// <summary>Jüngster Kurs des Fonds auf den S&amp;P 500.</summary>
         public double? Level => Series[MarketIds.LargeCapEtf] is [.., var last] ? (double)last.Value : null;
@@ -27,7 +28,7 @@ public sealed class RiskRunner(IServiceScopeFactory scopes, ILogger<RiskRunner> 
 }
 
 /// <summary>Risiko-Barometer der Aktienmärkte: Rechnung aus langen Messreihen, auf Wunsch ergänzt um eine Prüfung der Weltlage durch eine KI. Nur Anzeige, geht nie in die Steuer ein.</summary>
-public sealed class RiskService(IRiskStore store, IMarketSeriesStore series, MarketService market, MarketState state, MarketRefresher refresher, AiService ai, RiskRunner runner, RiskCache cache, TimeProvider clock)
+public sealed class RiskService(IRiskStore store, IMarketSeriesStore series, MarketService market, MarketRefresher refresher, AiService ai, RiskRunner runner, RiskCache cache, TimeProvider clock)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private const int ShownSources = 30;
@@ -95,12 +96,13 @@ public sealed class RiskService(IRiskStore store, IMarketSeriesStore series, Mar
 
     private async Task<RiskCache.Entry> KnownAsync(CancellationToken cancellationToken)
     {
-        var (version, today) = (state.Version, DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime));
-        if (cache.Known is { } known && known.Version == version && known.Day == today) return known;
+        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        if (cache.Known is { } known && known.Day == today && known.Current()) return known;
+        string[] ids = [.. RiskIds.All, MarketIds.LargeCapEtf];
         var data = new Dictionary<string, IReadOnlyList<SeriesPoint>>();
-        await series.PreloadAsync(RiskIds.All.Append(MarketIds.LargeCapEtf), cancellationToken);
-        foreach (var id in RiskIds.All.Append(MarketIds.LargeCapEtf)) data[id] = await series.LoadAsync(id, cancellationToken);
-        return cache.Known = new(version, today, CrashModel.Calculate(data, today), data);
+        await series.PreloadAsync(ids, cancellationToken);
+        foreach (var id in ids) data[id] = await series.LoadAsync(id, cancellationToken);
+        return cache.Known = new(series.Unchanged(ids), today, CrashModel.Calculate(data, today), data);
     }
 
     private RiskReviewView View(RiskReview r, IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>> data)

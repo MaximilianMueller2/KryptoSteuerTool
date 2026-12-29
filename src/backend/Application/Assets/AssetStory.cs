@@ -35,11 +35,11 @@ public sealed record AssetStory(
 /// <summary>Hält die Vergleichstabelle, bis neue Daten da sind.</summary>
 public sealed class StoryCache
 {
-    internal (int Version, IReadOnlyList<MarketRow> Rows)? Table { get; set; }
+    internal (Func<bool> Current, IReadOnlyList<MarketRow> Rows)? Table { get; set; }
 }
 
 /// <summary>Erzählt zu einem Aktienmarkt oder Rohstoff, woher seine Entwicklung kam und was dahintersteckt. Rechnet nur mit gespeicherten Reihen.</summary>
-public sealed class AssetStoryService(IMarketSeriesStore store, IFundReportStore funds, MarketState market, StoryCache cache, TimeProvider clock)
+public sealed class AssetStoryService(IMarketSeriesStore store, IFundReportStore funds, StoryCache cache, TimeProvider clock)
 {
     private const int TieWeeks = 156, LeastWeeks = 100, FigureMonths = 36;
 
@@ -70,11 +70,10 @@ public sealed class AssetStoryService(IMarketSeriesStore store, IFundReportStore
     /// <summary>Alle Aktienmärkte nebeneinander.</summary>
     public async Task<IReadOnlyList<MarketRow>> GetTableAsync(CancellationToken cancellationToken)
     {
-        var version = market.Version;
-        if (cache.Table is { } known && known.Version == version) return known.Rows;
+        if (cache.Table is { } known && known.Current()) return known.Rows;
+        string[] ids = [.. AssetCatalog.Stocks.SelectMany(a => new[] { a.Series, FundOf(a) is { } fund ? FactorIds.FundValue(fund) : null, Countries.Of(a.Id).Code is { } code ? StoryIds.Oecd(StoryIds.LongRate, code) : null }).OfType<string>(), AssetCatalog.World.Series];
+        await store.PreloadAsync(ids, cancellationToken);
         var world = await store.LoadAsync(AssetCatalog.World.Series, cancellationToken);
-        await store.PreloadAsync(
-            AssetCatalog.Stocks.SelectMany(a => new[] { a.Series, FundOf(a) is { } fund ? FactorIds.FundValue(fund) : null, Countries.Of(a.Id).Code is { } code ? StoryIds.Oecd(StoryIds.LongRate, code) : null }).OfType<string>(), cancellationToken);
         var rows = new List<MarketRow>();
         foreach (var asset in AssetCatalog.Stocks)
         {
@@ -85,7 +84,7 @@ public sealed class AssetStoryService(IMarketSeriesStore store, IFundReportStore
             rows.Add(new(asset.Id, asset.Name, asset.Group, dividend, rate?.Value, rate?.Change, TieOf(points, world)));
         }
 
-        cache.Table = (version, rows);
+        cache.Table = (store.Unchanged(ids), rows);
         return rows;
     }
 
