@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { BudgetView, GrowthView, IdeasView, Payment, PaymentCategory, SpendingMonth, SpendingView } from '../../core/api/finance-api';
+import { BudgetView, GrowthView, Hint, HintsView, IdeasView, Payment, PaymentCategory, SpendingMonth, SpendingView } from '../../core/api/finance-api';
 import { AccountStats, Connection } from '../../core/api/models';
 import { ConnectionStore } from '../../core/stores/connection-store';
 import { OverviewStore } from '../../core/stores/overview-store';
@@ -64,8 +64,9 @@ describe('Finanzplan', () => {
   const budget: BudgetView = {
     months: 4, from: '2026-02-01', to: '2026-05-01', readyFrom: null, income: 2000, incomeStated: false, measuredIncome: 2000, fixed: 0, everyday: 120, rare: 0, costs: 120, free: 1880, saving: 0, reserveMonths: 3, reserve: null, goals: [], refreshing: false, steps: [], outlook: null,
   };
+  const NO_HINTS: HintsView = { bank: true, free: 1880, readyFrom: null, last: null, hints: [], refreshing: false };
   const NO_IDEAS: IdeasView = { open: [], accepted: [], hidden: [], refreshing: false };
-  async function open(view: SpendingView | null, accounts: AccountStats[] = [], connected: Partial<Connection>[] = [], ideas = NO_IDEAS, growth: GrowthView | null = null) {
+  async function open(view: SpendingView | null, accounts: AccountStats[] = [], connected: Partial<Connection>[] = [], ideas = NO_IDEAS, growth: GrowthView | null = null, hints = NO_HINTS) {
     const { http, create } = setup(FinancePage, [
       { provide: ConnectionStore, useValue: { finished, of: (id: string) => connected.find((c) => c.accountId === id), all: () => connected } },
       { provide: OverviewStore, useValue: { overview: signal({ ...emptyOverview, accountStats: accounts }), refresh: () => undefined } },
@@ -76,8 +77,10 @@ describe('Finanzplan', () => {
     http.expectOne('/api/finance/ideas').flush(ideas);
     http.expectOne('/api/finance/growth').flush(growth);
     await fixture.whenStable();
-    if (view?.bankSince) http.expectOne('/api/finance/plan').flush(budget);
-    else http.expectNone('/api/finance/plan');
+    if (view?.bankSince) {
+      http.expectOne('/api/finance/plan').flush(budget);
+      http.expectOne('/api/finance/hints').flush(hints);
+    } else for (const url of ['/api/finance/plan', '/api/finance/hints']) http.expectNone(url);
     await fixture.whenStable();
     return { http, fixture };
   }
@@ -163,6 +166,42 @@ describe('Finanzplan', () => {
     http.expectOne('/api/finance/plan').flush({ ...budget, incomeStated: true });
     await fixture.whenStable();
     expect(text(fixture, 'budget')).toContain('von dir angegeben');
+  });
+
+  it('zeigt im Überblick, was wichtig ist, und nimmt ein Ausblenden zurück', async () => {
+    const view = viewOf(steady(), MONTHS, { bankSince: '2025-01-01' });
+    const hint: Hint = { id: 'double:a+b', kind: 'Double', name: 'Möbel', amount: 89, day: '2026-06-04', likely: false, idea: null };
+    const { http, fixture } = await open(view, [], [], NO_IDEAS, null, { ...NO_HINTS, hints: [hint] });
+    expect(text(fixture, 'double:a+b')).toContain('Vielleicht doppelt bezahlt: Möbel');
+    expect(el(fixture, 'hint-open')!.getAttribute('href')).toBe('/finanzplan?ansicht=regelmaessig');
+    const answer = async (dismissed: boolean, hints: Hint[]) => {
+      const put = http.expectOne('/api/finance/dismissed');
+      expect(put.request.body).toEqual({ id: 'double:a+b', dismissed });
+      put.flush(null);
+      http.expectOne('/api/finance/spending').flush(view);
+      http.expectOne('/api/finance/hints').flush({ ...NO_HINTS, hints });
+      await fixture.whenStable();
+    };
+    await click(fixture, 'hint-hide');
+    expect(el(fixture, 'hint-gone')).toBeNull();
+    await answer(true, []);
+    expect(el(fixture, 'double:a+b')).toBeNull();
+    expect(text(fixture, 'hint-gone')).toContain('Ausgeblendet: Vielleicht doppelt bezahlt');
+    await click(fixture, 'hint-undo');
+    await answer(false, [hint]);
+    expect(el(fixture, 'double:a+b')).not.toBeNull();
+    expect(el(fixture, 'hint-gone')).toBeNull();
+  });
+
+  it('führt über die Adresse zum Rückblick, der ohne vollen Monat fehlt', async () => {
+    const { fixture } = await open(viewOf(steady(), MONTHS, { bankSince: '2025-01-01' }));
+    expect(el(fixture, 'part-monat')).not.toBeNull();
+    expect(el(fixture, 'review')).toBeNull();
+    await showView(fixture, 'monat');
+    await fixture.whenStable();
+    expect(text(fixture, 'review-month')).toBe('Mai 2026');
+    TestBed.resetTestingModule();
+    expect(el((await open(viewOf(steady(), MONTHS, { bankSince: '2026-05-20' }))).fixture, 'part-monat')).toBeNull();
   });
 
   it('zeigt Vorschläge aus Gebühren auch ohne Bank und Zahlungen', async () => {

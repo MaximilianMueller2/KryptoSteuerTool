@@ -93,6 +93,9 @@ public sealed class FinanceEndpointTests : IAsyncLifetime
             (await scope.ServiceProvider.GetRequiredService<AppDbContext>().FinanceDocuments.AsNoTracking().SingleAsync(d => d.Kind == "plan")).EncryptedData.Should().NotContain("Reise").And.NotContain("2100");
         (await client.DeleteAsync($"/api/finance/goals/{goalId}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await Plan()).GetProperty("goals").GetArrayLength().Should().Be(0);
+        var hints = await client.GetFromJsonAsync<JsonElement>("/api/finance/hints");
+        hints.GetProperty("bank").GetBoolean().Should().BeTrue();
+        (await Dismiss("short:2030-01", true)).Should().Be(HttpStatusCode.NoContent);
 
         await using var check = app.Services.CreateAsyncScope();
         (await check.ServiceProvider.GetRequiredService<AppDbContext>().FinanceDocuments.AsNoTracking().SingleAsync(d => d.Kind == "category-rules")).EncryptedData.Should().NotContainEquivalentOf("blumen");
@@ -106,6 +109,8 @@ public sealed class FinanceEndpointTests : IAsyncLifetime
         async Task<JsonElement> View() => await client.GetFromJsonAsync<JsonElement>("/api/finance/ideas");
         static List<string?> Ids(JsonElement view, string list) => [.. view.GetProperty(list).EnumerateArray().Select(i => i.GetProperty("id").GetString())];
         Ids(await View(), "open").Should().BeEmpty();
+        var none = await client.GetFromJsonAsync<JsonElement>("/api/finance/hints");
+        (none.GetProperty("bank").GetBoolean(), none.GetProperty("free").ValueKind, none.GetProperty("hints").GetArrayLength()).Should().Be((false, JsonValueKind.Null, 0));
         // Ohne gespeicherte Reihen keine Aussage zur langen Sicht.
         (await client.GetAsync("/api/finance/growth")).StatusCode.Should().Be(HttpStatusCode.NoContent);
         await using (var scope = app.Services.CreateAsyncScope())

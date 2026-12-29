@@ -1,0 +1,35 @@
+@if (review(); as r) {
+  <section class="panel" data-testid="review">
+    <div class="head">
+      <button matIconButton type="button" [disabled]="!older()" (click)="own.set(older())" aria-label="Ein Monat früher" i18n-aria-label="@@review.older" data-testid="review-older"><mat-icon>chevron_left</mat-icon></button>
+      <h3 aria-live="polite" data-testid="review-month">{{ monthOf(r.month) }}</h3>
+      <button matIconButton type="button" [disabled]="!newer()" (click)="own.set(newer())" aria-label="Ein Monat später" i18n-aria-label="@@review.newer" data-testid="review-newer"><mat-icon>chevron_right</mat-icon></button>
+    </div>
+    <p class="figure" [class.short]="r.left < 0" data-testid="review-left"><strong>{{ eur(r.left < 0 ? -r.left : r.left) }}</strong>&ngsp;<span>{{ r.left < 0 ? 'mehr ausgegeben als eingenommen' : 'sind übrig geblieben' }}@if (r.usualLeft !== null) {, üblich sind {{ eur(r.usualLeft) }}}</span></p>
+    <dl>
+      @for (b of bars(); track b.name) { <div><dt>{{ b.name }}</dt><dd><span class="bar" aria-hidden="true"><span [style.width.%]="b.width" [style.background]="b.color"></span></span><strong>{{ eur(b.value) }}</strong></dd></div> }
+    </dl>
+
+    <h4 i18n="@@review.different">Was war anders?</h4>
+    @if (r.changes.length || r.contracts.length) {
+      <ul data-testid="review-changes">
+        @for (c of r.changes; track c.id) {
+          <li><mat-icon aria-hidden="true">{{ c.icon }}</mat-icon><span class="grow"><span>{{ c.label }}</span>@if (c.main?.merchant; as m) { <span class="muted small">vor allem {{ m }}, {{ eur(-c.main!.amount) }}</span> }</span><span class="change">{{ c.change > 0 ? eur(c.change) + ' mehr' : eur(-c.change) + ' weniger' }}</span></li>
+        }
+        @for (n of r.contracts; track n.id) { <li><mat-icon aria-hidden="true">{{ n.icon }}</mat-icon><span class="grow">{{ n.text }}</span></li> }
+      </ul>
+    } @else { <p class="muted" data-testid="review-same">{{ r.usualLeft === null ? 'Zum Vergleichen braucht es drei volle Monate davor.' : 'Nichts Auffälliges, ein üblicher Monat.' }}</p> }
+
+    @if (r.largest.length) {
+      <h4 i18n="@@review.largest">Größte einzelne Ausgaben</h4>
+      <ul data-testid="review-largest">@for (p of r.largest; track p.id) { <li><span class="muted day">{{ p.day | date: 'dd.MM.' }}</span><span class="grow">{{ p.merchant ?? 'Ohne Namen' }}</span><span class="change">{{ eur(-p.amount) }}</span></li> }</ul>
+    }
+    <p class="small"><a routerLink="/finanzplan" [queryParams]="{ ansicht: 'ausgaben' }" data-testid="review-all" i18n="@@review.all">Alle Ausgaben ansehen</a></p>
+    <details class="more"><summary i18n="@@review.how">So gerechnet</summary>
+      <div class="muted small">
+        <p i18n="@@review.how1">Der Rückblick zeigt nur Monate, die ganz bekannt sind. Umbuchungen auf eigene Konten und Eingezahltes bei Brokern zählen nicht als Ausgabe.</p>
+        <p i18n="@@review.how2">„Üblich“ ist die Mitte deiner bis zu zwölf vollen Monate davor. Als anders gilt eine Kategorie ab 15 € und 20 % Unterschied. Verträge mit festem Abstand stehen nicht bei den größten Ausgaben.</p>
+      </div>
+    </details>
+  </section>
+}

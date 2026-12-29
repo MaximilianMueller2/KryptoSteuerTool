@@ -1,0 +1,18 @@
+@if (items().length || undo()) {
+  <section class="panel" data-testid="hints">
+    <h2 i18n="@@hints.title">Das ist gerade wichtig</h2>
+    @for (x of items(); track x.id) {
+      <div class="hint" [class.urgent]="x.urgent" [attr.data-testid]="x.id">
+        <mat-icon aria-hidden="true">{{ x.icon }}</mat-icon>
+        <span class="grow"><strong>{{ x.title }}</strong><span>{{ x.text }}</span></span>
+        <span class="buttons">
+          @if (!x.own) { <a matButton="tonal" routerLink="/finanzplan" [queryParams]="{ ansicht: x.view }" data-testid="hint-open" i18n="@@hints.open">Ansehen</a> }
+          <button matButton type="button" [disabled]="busy()" (click)="hide(x)" data-testid="hint-hide" [attr.aria-label]="x.title + ' ausblenden'" i18n="@@hints.hide">Ausblenden</button>
+        </span>
+      </div>
+    }
+    @if (undo(); as u) {
+      <p class="gone" role="status" data-testid="hint-gone"><span class="muted">Ausgeblendet: {{ u.title }}</span><button matButton type="button" [disabled]="busy()" (click)="restore(u.id)" data-testid="hint-undo" i18n="@@hints.undo">Rückgängig</button></p>
+    }
+  </section>
+}
