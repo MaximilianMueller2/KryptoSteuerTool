@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Konten: Kategorien immer gleich breit.** Auf- und zugeklappt nimmt jede Kategorie die ganze Zeile ein; beim Aufklappen springt nichts mehr.
 - **Finanzplan: Hinweise und Monatsrückblick.** Im Überblick und auf der Startseite stehen höchstens drei Hinweise, die gerade wichtig sind: knappes Guthaben, doppelte Zahlung, große Abbuchung, teureres Abo, ein Ziel, das nicht zu schaffen ist, oder ein Vorschlag. Jeder lässt sich ausblenden. „Wie war der letzte Monat?“ zeigt, was übrig blieb und was anders war als sonst.
 - **Finanzplan: Wie baue ich Vermögen auf?** Unter „Planen“ steht, wohin dein freies Geld der Reihe nach gehen könnte: Polster, teure Kredite, Ziele, Reserve, langfristig. Darunter siehst du, was aus regelmäßigem Anlegen werden kann, wenn es schlecht, üblich oder gut läuft, gemessen an weltweiten Aktien seit 2000 und samt dem tiefsten Rückschlag. Ziele rechnen jetzt mit, dass nach einem erreichten Ziel wieder mehr frei ist.
 - **Finanzplan: Was bringt am meisten?** Unter „Sparen“ stehen Vorschläge aus deinen eigenen Zahlen: Abos, Verträge zum Vergleichen, Bank- und Handelsgebühren, Funding, einbehaltene Steuer, Verluste und die Freigrenze vor dem Jahresende. Nimmst du einen an, misst die App, was er wirklich gebracht hat. Vorschläge zu Gebühren und Steuer gibt es auch ohne Bankkonto.

@@ -13,7 +13,6 @@ import { ProviderLogo } from '../provider-logo/provider-logo';
   imports: [DatePipe, RouterLink, MatIconModule, ProviderLogo],
   templateUrl: './category-card.html',
   styleUrl: './category-card.scss',
-  host: { '[class.open]': 'open()' },
 })
 export class CategoryCard {
   readonly category = input.required<AccountCategory>();
