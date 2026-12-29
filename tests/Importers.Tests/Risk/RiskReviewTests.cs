@@ -75,7 +75,7 @@ public class RiskReviewTests
     {
         foreach (var (id, _) in RiskPrompt.Topics.Concat(RiskPrompt.Gauges))
         {
-            RiskPrompt.Instructions.Should().Contain($"  {id}: ");
+            RiskPrompt.Instructions.Should().Contain($"\n{id}: ");
             RiskPrompt.Schema.Should().Contain($"\"{id}\"");
         }
     }
@@ -88,6 +88,18 @@ public class RiskReviewTests
         var text = RiskPrompt.Input(app, [], new(2026, 12, 28));
 
         text.Should().Contain("Stand 28.12.2026").And.Contain("0 von 4 Zeichen").And.Contain("Yield Curve: ruhig").And.Contain("gab es 7 Abstürze");
+    }
+
+    [Fact]
+    public void Auffaellige_Anzeichen_mit_Erklaerung_unauffaellige_nur_mit_Zahlen()
+    {
+        var app = CrashModel.Calculate(CrashModelTests.World(), new(2026, 12, 28))!;
+        RiskSign Sign(string name, bool active, SignRecord? record) => app.Signs[0] with { Name = name, Active = active, Reading = $"Satz zu {name}.", Record = record };
+        var past = app.Signs.Select(s => s.Record).First(r => r is not null)! with { After = 0.11, Else = 0.043, Steady = true };
+
+        var text = RiskPrompt.Input(app with { Context = [Sign("Laut", true, past), Sign("Leise", false, past with { Steady = false }), Sign("Neu", false, null)] }, [], new(2026, 12, 28));
+
+        text.Should().Contain("- Auffällig: Laut 11/4,3*. Satz zu Laut.\n").And.Contain("- Unauffällig: Leise 11/4,3, Neu.\n").And.NotContain("Satz zu Leise");
     }
 
     [Fact]

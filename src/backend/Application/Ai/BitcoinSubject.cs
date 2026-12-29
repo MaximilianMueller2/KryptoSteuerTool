@@ -40,7 +40,7 @@ public sealed class BitcoinSubject(ForecastService forecast, ForecastRefresher f
         var (outlook, app) = (view.Outlook, AiPrompt.Ranges(view.Outlook));
         var h = outlook.Models[0].Horizons.Single(x => x.Days == AiPrompt.Days);
         return new(AiPrompt.Instructions, AiPrompt.Input(view, await market.GetAsync(cancellationToken), liquidations, chart, posts, record), AiPrompt.Schema, outlook.Day, outlook.Price, app,
-            new(h.RiseShare, 1 - h.RiseShare - h.FallShare, h.FallShare), reply => AiPrompt.Read(reply, app, posts.Select(p => p.Url)));
+            new(h.RiseShare, 1 - h.RiseShare - h.FallShare, h.FallShare), reply => AiPrompt.Read(reply, app, [.. posts.Select(p => p.Url)]));
     }
 
     public async Task<AiQuote?> QuoteAsync(string id, CancellationToken cancellationToken) => await forecasts.GetAsync(ForecastService.Coins[0], cancellationToken) is { } view ? QuoteOf(view) : null;

@@ -182,7 +182,9 @@ public sealed class AiEndpointTests : IAsyncLifetime
     {
         await SaveKey();
         _claude.Replies.Enqueue(Stream("pause_turn", ["Ich suche.", .. Search]));
-        _claude.Replies.Enqueue(Stream("end_turn", "Noch ein Satz.", await Report()));
+        // Beim zweiten Schritt kommen 8.000 Token aus dem Zwischenspeicher.
+        var (ok, body2) = Stream("end_turn", "Noch ein Satz.", await Report());
+        _claude.Replies.Enqueue((ok, body2.Replace("\"input_tokens\":10000", "\"input_tokens\":10000,\"cache_read_input_tokens\":8000", StringComparison.Ordinal)));
 
         var view = await Analyze();
 
@@ -191,8 +193,9 @@ public sealed class AiEndpointTests : IAsyncLifetime
         a.GetProperty("report").GetProperty("summary").GetString().Should().Be("Ruhige Lage.");
         a.GetProperty("report").GetProperty("news").EnumerateArray().Select(n => n.GetProperty("url").GetString()).Should().Equal("https://a.example/1", null);
         a.GetProperty("model").GetString().Should().Be(ClaudeAnalyst.Model);
-        // Zwei Anfragen zu je 10.000 und 2.000 Token und einer Suche.
-        a.GetProperty("costUsd").GetDecimal().Should().Be(0.18m);
+        // Zwei Anfragen zu je 10.000 und 2.000 Token und einer Suche, dazu 8.000 Token zum kleinen Preis.
+        a.GetProperty("costUsd").GetDecimal().Should().Be(0.1816m);
+        (a.GetProperty("usage").GetProperty("input").GetInt64(), a.GetProperty("usage").GetProperty("cached").GetInt64()).Should().Be((28_000, 8_000));
         a.GetProperty("provider").GetString().Should().Be("claude");
         a.GetProperty("report").GetProperty("ranges").EnumerateArray().Select(x => x.GetProperty("days").GetInt32()).Should().Equal([7, 30], "die Spanne für 90 Tage war unplausibel");
         a.GetProperty("appRanges").GetArrayLength().Should().Be(AiPrompt.RangeDays.Length);
@@ -215,10 +218,15 @@ public sealed class AiEndpointTests : IAsyncLifetime
         // Gesendet wird genau, was die App vorher zeigt.
         var shown = await _client.GetFromJsonAsync<JsonElement>("/api/ai/input?provider=claude&posts=false");
         first.GetProperty("system").GetString().Should().Be(shown.GetProperty("instructions").GetString());
-        first.GetProperty("messages")[0].GetProperty("content").GetString().Should().Be(shown.GetProperty("input").GetString());
+        var sent = first.GetProperty("messages")[0].GetProperty("content");
+        sent.GetArrayLength().Should().Be(1);
+        sent[0].GetProperty("text").GetString().Should().Be(shown.GetProperty("input").GetString());
+        // Ohne diese Marke zahlt jeder Suchschritt alles Bisherige noch einmal voll.
+        sent[0].GetProperty("cache_control").GetProperty("type").GetString().Should().Be("ephemeral");
 
         var resumed = JsonDocument.Parse(_claude.Requests[2].Body).RootElement.GetProperty("messages");
         resumed.GetArrayLength().Should().Be(2);
+        resumed[0].GetRawText().Should().Be(first.GetProperty("messages")[0].GetRawText(), "nur ein gleicher Anfang kommt aus dem Zwischenspeicher");
         resumed[1].GetProperty("role").GetString().Should().Be("assistant");
         resumed[1].GetProperty("content")[2].GetProperty("content")[0].GetProperty("encrypted_content").GetString().Should().Be("geheim123");
 
@@ -478,7 +486,7 @@ public sealed class AiEndpointTests : IAsyncLifetime
                 groundingMetadata = new { webSearchQueries = new[] { "Fed Termin" }, groundingChunks = new[] { new { web = new { uri = "https://a.example/1", title = "a.example" } } } },
             },
         },
-        usageMetadata = new { promptTokenCount = 5_000, candidatesTokenCount = 1_000, thoughtsTokenCount = 2_000, toolUsePromptTokenCount = 500 },
+        usageMetadata = new { promptTokenCount = 5_000, candidatesTokenCount = 1_000, thoughtsTokenCount = 2_000, toolUsePromptTokenCount = 500, cachedContentTokenCount = 4_096 },
         modelVersion = "gemini-3.8-flash",
     }));
 
@@ -512,6 +520,7 @@ public sealed class AiEndpointTests : IAsyncLifetime
         a.GetProperty("costUsd").ValueKind.Should().Be(JsonValueKind.Null);
         a.GetProperty("usage").GetProperty("input").GetInt64().Should().Be(5_500);
         a.GetProperty("usage").GetProperty("output").GetInt64().Should().Be(3_000);
+        a.GetProperty("usage").GetProperty("cached").GetInt64().Should().Be(4_096);
         a.GetProperty("queries")[0].GetString().Should().Be("Fed Termin");
         a.GetProperty("report").GetProperty("news")[0].GetProperty("url").GetString().Should().Be("https://a.example/1");
 

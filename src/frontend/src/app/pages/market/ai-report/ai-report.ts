@@ -37,7 +37,7 @@ export class AiReport {
   protected readonly usage = computed(() => {
     const { costUsd, usage } = this.analysis();
     if (costUsd !== null) return `Verbrauch laut Preisliste: etwa ${formatUsd(costUsd)}`;
-    return usage ? `Verbrauch: ${formatNumber(usage.input)} Token gelesen, ${formatNumber(usage.output)} geschrieben. Was das kostet, steht in deinem Google-Konto.` : '';
+    return usage ? `Verbrauch: ${formatNumber(usage.input)} Token gelesen${usage.cached ? `, davon ${formatNumber(usage.cached)} verbilligt aus dem Zwischenspeicher` : ''}, ${formatNumber(usage.output)} geschrieben. Was das kostet, steht in deinem Google-Konto.` : '';
   });
   protected readonly searches = computed(() => this.analysis().queries.map((text) => ({ text, url: `https://www.google.com/search?q=${encodeURIComponent(text)}` })));
 

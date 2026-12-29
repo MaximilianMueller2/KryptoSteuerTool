@@ -72,7 +72,7 @@ public sealed class GeminiAnalyst(IHttpClientFactory http) : IAiAnalyst
                 .Select(w => new AiSource(w.TryGetProperty("title", out var t) ? t.GetString() ?? "" : "", w.GetProperty("uri").GetString()!)).DistinctBy(x => x.Url).ToList()
             : [];
         var queries = hasGround && ground.TryGetProperty("webSearchQueries", out var q) ? q.EnumerateArray().Select(x => x.GetString()!).ToList() : [];
-        var usage = root.TryGetProperty("usageMetadata", out var u) ? new AiUsage(Count(u, "promptTokenCount") + Count(u, "toolUsePromptTokenCount"), Count(u, "candidatesTokenCount") + Count(u, "thoughtsTokenCount"), queries.Count) : new(0, 0, queries.Count);
+        var usage = root.TryGetProperty("usageMetadata", out var u) ? new AiUsage(Count(u, "promptTokenCount") + Count(u, "toolUsePromptTokenCount"), Count(u, "candidatesTokenCount") + Count(u, "thoughtsTokenCount"), queries.Count, Count(u, "cachedContentTokenCount")) : new(0, 0, queries.Count);
         return new(text, root.TryGetProperty("modelVersion", out var v) ? v.GetString()! : question.Model, usage, null, sources, queries);
     }
 
