@@ -6,7 +6,7 @@ export const STALE_DAYS = 30;
 const FAILED_DAYS = 2;
 const DAY_MS = 86_400_000;
 
-/** `newer`: Die Bank meldet Bewegungen nach dem letzten Export; `old`: lange kein neuer Export; `failed`: Der automatische Abruf klappt nicht. */
+/** `newer`: Bank oder Broker melden Bewegungen nach dem letzten Export; `old`: lange kein neuer Export; `failed`: Der automatische Abruf klappt nicht. */
 export interface StaleAccount { id: string; name: string; platform: string; reason: 'newer' | 'old' | 'failed'; text: string }
 
 /** „vor 3 Tagen“, „vor 6 Wochen“, „vor 4 Monaten“. */
@@ -23,9 +23,13 @@ export function freshAt(l: AccountLedgerStatus): string | null {
   return [l.lastUpdatedUtc, l.checkedAtUtc].filter((d): d is string => !!d).sort().at(-1) ?? null;
 }
 
-const isLive = (c: Connection | undefined): c is Connection => !!c && c.provider !== 'bank';
+/** Verbindungen, die nur den Stand zeigen; ihre Buchungen kommen weiter aus dem Export. */
+const STANDING_ONLY = ['bank', 'scalable'];
 
-/** Konten, deren Daten nicht mehr aktuell sein könnten. `newer`: Bewegungen seit dem letzten Export je Konto, wo eine Bank sie meldet. */
+/** Ob der Abruf auch die Buchungen bringt; nur dann hält sich das Konto ganz von selbst aktuell. */
+export const isLive = (c: Connection): boolean => !STANDING_ONLY.includes(c.provider);
+
+/** Konten, deren Daten nicht mehr aktuell sein könnten. `newer`: Bewegungen seit dem letzten Export je Konto, wo Bank oder Broker sie melden. */
 export function staleAccounts(ledger: AccountLedgerStatus[], connections: Connection[], newer: Record<string, number>, now: number): StaleAccount[] {
   return ledger.flatMap((l): StaleAccount[] => {
     const at = freshAt(l);
@@ -33,7 +37,7 @@ export function staleAccounts(ledger: AccountLedgerStatus[], connections: Connec
     const days = (now - Date.parse(at)) / DAY_MS;
     const base = { id: l.accountId, name: l.account, platform: l.platform };
     const connection = connections.find((c) => c.accountId === l.accountId);
-    if (isLive(connection)) return connection.error && days >= FAILED_DAYS ? [{ ...base, reason: 'failed', text: `Abruf gestört, Stand ${ago(days)}` }] : [];
+    if (connection && isLive(connection)) return connection.error && days >= FAILED_DAYS ? [{ ...base, reason: 'failed', text: `Abruf gestört, Stand ${ago(days)}` }] : [];
     const count = newer[l.accountId] ?? 0;
     if (count > 0) return [{ ...base, reason: 'newer', text: count === 1 ? '1 Bewegung seit dem letzten Export' : `${count} Bewegungen seit dem letzten Export` }];
     return days >= STALE_DAYS ? [{ ...base, reason: 'old', text: `zuletzt ${ago(days)} aktualisiert` }] : [];

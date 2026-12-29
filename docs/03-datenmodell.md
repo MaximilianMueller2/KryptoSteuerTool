@@ -40,7 +40,7 @@ erDiagram
 | `TaxRun` | Berechnungslauf: Parameter, Regelsatz, Hash der Eingabedaten, Ergebnis-Snapshot |
 | `AuditLogEntry` | manuelle Änderung mit Vorher/Nachher und Begründung |
 | `ImportRun` | Importlauf mit roher Quelldatei (SHA-256), Status Pending/Committed und Bericht (P4) |
-| `ExchangeCredential` | Börsen-Zugang je Konto; Key, Secret und Passphrase nur verschlüsselt (P5) |
+| `ExchangeCredential` | Börsen-Zugang je Konto; Key, Secret und Passphrase nur verschlüsselt (P5). Bei Bank und Scalable steht dort der zuletzt gemeldete Stand, ebenfalls verschlüsselt |
 | `SyncState` | letzter erfolgreicher Zeitpunkt je Konto und Endpunkt (P5) |
 | `OpeningBalanceDecision` | Angabe zum Kauf von Coins ohne Kaufbeleg je Konto, Coin und Zeitpunkt (Datum, Betrag oder keines von beiden = Kurs dieses Tags) mit Menge; `Unexplained` kennzeichnet Coins, die keine Quelle nennt |
 | `StoredFundReport` | Bestandsliste je iShares-Fonds (Firma, Branche, Land, Gewicht) mit Stichtag; nur der letzte Stand, nur Anzeige |

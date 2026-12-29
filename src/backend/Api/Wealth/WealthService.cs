@@ -66,7 +66,9 @@ public sealed class WealthService(
         {
             OpenResults = balances.Accounts.Where(a => a.Error is null || stored.ContainsKey(a.AccountId)).ToDictionary(a => a.AccountId, a => stored.TryGetValue(a.AccountId, out var known)
                 ? known.Standing.OpenResults : a.OpenResults.ToDictionary(i => i.Asset, i => i.Amount)),
-            Openings = taxData.Openings, OwnTransfers = taxData.EngineDecisions.OwnAccountTransfers, CashOnly = balances.Accounts.Where(a => a.OnlyCash).Select(a => a.AccountId).ToHashSet(),
+            Openings = taxData.Openings, OwnTransfers = taxData.EngineDecisions.OwnAccountTransfers,
+            Papers = balances.Accounts.Where(a => live.ContainsKey(a.AccountId)).Select(a => (a.AccountId, Papers: stored.TryGetValue(a.AccountId, out var known) ? known.Standing.Papers : a.Papers)).Where(a => a.Papers is not null).ToDictionary(a => a.AccountId, a => a.Papers!),
+            CashOnly = balances.Accounts.Where(a => a.OnlyCash).Select(a => a.AccountId).ToHashSet(),
         });
 
         var problems = balances.Accounts.Where(a => a.Error is not null)
@@ -102,6 +104,19 @@ public sealed class WealthService(
 
         return new Loaded(view, computed, transactions, accountList, allQuotes,
             balances.Accounts.All(a => a.Error is null) && groups.SelectMany(g => g.Positions).All(p => p.Basis != WealthBasis.OpenFutures || p.ValueEur is not null));
+    }
+
+    /// <summary>Wertpapiere im Bestand, erkennbar an ihrer ISIN.</summary>
+    public async Task<IReadOnlyList<string>> IsinsAsync(CancellationToken cancellationToken) =>
+        [.. (await GetAsync(cancellationToken)).Groups.Where(g => g.Class == WealthClass.Securities).SelectMany(g => g.Positions).Select(p => p.Symbol).OfType<string>().Where(s => s.Length == 12).Distinct().Order(StringComparer.Ordinal)];
+
+    /// <summary>Hält Kurse von Wertpapieren fest, die es in den Buchungen gibt; unbekannte Papiere bringen ihren Kurs selbst mit.</summary>
+    public async Task SaveQuotesAsync(IReadOnlyList<(string Isin, decimal EurPrice, DateTimeOffset AtUtc)> quotes, CancellationToken cancellationToken)
+    {
+        var assets = (await data.GetAssetsAsync(cancellationToken)).Where(a => a.Isin is not null).ToLookup(a => a.Isin!, StringComparer.OrdinalIgnoreCase);
+        foreach (var q in quotes)
+            foreach (var asset in assets[q.Isin])
+                await store.SaveQuoteAsync(asset.Id, new Quote(q.EurPrice, BerlinTime.DateOf(q.AtUtc)), cancellationToken);
     }
 
     private DateOnly Today => BerlinTime.DateOf(clock.GetUtcNow());

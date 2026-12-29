@@ -76,7 +76,7 @@ function sum(positions: WealthPosition[]): Pick<Place, 'valueEur' | 'unpriced' |
 function standOf(p: WealthPlace, ledger: AccountLedgerStatus | undefined, stale: StaleAccount | undefined, connection: Connection | undefined, now: number): Pick<Place, 'tone' | 'stand' | 'step'> {
   const fresh = ledger && freshAt(ledger);
   const file = fresh ? `laut Export ${ago((now - Date.parse(fresh)) / DAY_MS)}` : p.lastBookingUtc ? `laut Buchungen bis ${germanDay(p.lastBookingUtc)}` : 'noch keine Daten';
-  if (connection?.error) return { tone: 'warn', stand: `gerade nicht erreichbar, Stand ${p.atUtc ? momentText(p.atUtc, now) : file}`, step: 'check' };
+  if (connection?.error) return { tone: 'warn', stand: `${connection.provider === 'scalable' ? 'Abruf gestört' : 'gerade nicht erreichbar'}, Stand ${p.atUtc ? momentText(p.atUtc, now) : file}`, step: 'check' };
   const upload = stale && stale.reason !== 'failed';
   switch (p.source) {
     case 'Live': return { tone: 'live', stand: 'live', step: null };
@@ -84,6 +84,6 @@ function standOf(p: WealthPlace, ledger: AccountLedgerStatus | undefined, stale:
     case 'CashLive': return { tone: upload ? 'warn' : 'plain', stand: `Guthaben ${momentText(p.atUtc!, now)}${p.lastBookingUtc ? `, Depot ${file}` : ''}`, step: upload ? 'upload' : null };
     default:
       if (!p.lastBookingUtc) return { tone: 'plain', stand: file, step: 'start' };
-      return { tone: upload ? 'warn' : 'plain', stand: file, step: !connection && apiOf(p.platform) ? 'connect' : upload ? 'upload' : null };
+      return { tone: upload ? 'warn' : 'plain', stand: file, step: connection ? (upload ? 'upload' : null) : apiOf(p.platform) ? 'connect' : upload ? 'upload' : providerOf(p.platform, p.type).script ? 'connect' : null };
   }
 }

@@ -23,8 +23,9 @@ public static class WealthBuilder
         positions.AddRange(OpenFutures(input));
         positions.AddRange(LedgerCrypto(input));
         positions.AddRange(Securities(input));
+        positions.AddRange(LivePapers(input));
         // Nennt die Bank das Guthaben selbst, ersetzt es den von Hand eingetragenen Betrag desselben Kontos; beides zusammen zählte doppelt.
-        positions.AddRange(input.Possessions.Where(p => p.Class != WealthClass.Cash || p.AccountId is not { } id || !input.CashOnly.Contains(id) || !input.Live.ContainsKey(id)).Select(p => new WealthPosition(
+        positions.AddRange(input.Possessions.Where(p => p.Class != WealthClass.Cash || p.AccountId is not { } id || !(input.CashOnly.Contains(id) || input.Papers.ContainsKey(id)) || !input.Live.ContainsKey(id)).Select(p => new WealthPosition(
             p.Class, p.Name, null, p.AccountId, null, null, null, p.ValueEur, p.ValuedOn, null, WealthBasis.Manual, PossessionId: p.Id)));
 
         var groups = positions.GroupBy(p => p.Class).OrderBy(g => g.Key).Select(g => new WealthGroup(
@@ -107,7 +108,7 @@ public static class WealthBuilder
     }
 
     private static Quote? Latest(Guid assetId, Dictionary<Guid, Quote> traded, IReadOnlyDictionary<Guid, Quote> quotes) =>
-        new[] { traded.GetValueOrDefault(assetId), quotes.GetValueOrDefault(assetId) }.Where(q => q is not null).MaxBy(q => q!.Day);
+        new[] { quotes.GetValueOrDefault(assetId), traded.GetValueOrDefault(assetId) }.Where(q => q is not null).MaxBy(q => q!.Day);
 
     private static (Dictionary<(Guid Account, Guid Asset), Book> Books, Dictionary<Guid, Quote> Traded) Books(IReadOnlyList<Transaction> transactions, IReadOnlyDictionary<Guid, Asset> assets)
     {
@@ -147,20 +148,44 @@ public static class WealthBuilder
         var (books, traded) = Books(input.Transactions, input.Assets);
         foreach (var ((accountId, assetId), book) in books)
         {
+            if (input.Papers.ContainsKey(accountId)) continue;
             // Negativ heißt: Käufe fehlen im Export. Das ist kein Bestand, aber auch nicht zu verschweigen.
             if (Math.Abs(book.Quantity) < Dust) continue;
             var asset = input.Assets[assetId];
             var quote = Latest(assetId, traded, input.Quotes);
             var known = book.Quantity > 0;
-            var (price, day, coin, perUnit) = (quote?.EurPrice, quote?.Day, (string?)null, (decimal?)null);
-            // Bildet das Papier einen Coin ab, gilt dessen aktueller Kurs statt eines alten Handelskurses.
-            if (quote is not null && input.CoinThen?.GetValueOrDefault(assetId) is > 0 and var then && CoinProducts.CoinOf(asset.Name) is { } symbol && input.LivePrice(symbol) is { } now)
-                (price, day, coin, perUnit) = (quote.EurPrice / then * now, null, symbol, quote.EurPrice / then);
+            var (price, day, coin, perUnit) = PriceOf(input, asset, quote);
             yield return new WealthPosition(
                 WealthClass.Securities, asset.Name ?? asset.Symbol, asset.Isin ?? asset.Symbol, accountId, names.GetValueOrDefault(accountId), known ? book.Quantity : null,
                 price, known ? price * book.Quantity : null, day, known ? book.Cost : null, WealthBasis.Bookings, book.Uncertain || !known, assetId, Coin: coin, CoinPerUnit: perUnit);
         }
     }
+
+    /// <summary>Depot, wie der Broker es gerade nennt; es ersetzt den Bestand laut Buchungen. Den Kaufpreis kennen die Buchungen genauer, solange die Menge passt.</summary>
+    private static IEnumerable<WealthPosition> LivePapers(WealthInput input)
+    {
+        var byIsin = input.Assets.Values.Where(a => a.Isin is not null && IsSecurity(a.Class)).GroupBy(a => a.Isin!, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        var (books, traded) = Books(input.Transactions, input.Assets);
+        foreach (var account in input.Accounts)
+            foreach (var paper in input.Papers.GetValueOrDefault(account.Id) ?? [])
+            {
+                var asset = byIsin.GetValueOrDefault(paper.Isin);
+                var told = paper.EurPrice is { } p ? new Quote(p, BerlinTime.DateOf(paper.PricedAtUtc ?? DateTimeOffset.MinValue), paper.PricedAtUtc) : null;
+                var known = asset is null || paper.Bond ? null : Latest(asset.Id, traded, input.Quotes);
+                var quote = told is null || (paper.PricedAtUtc is not null && known?.Day > told.Day) ? known : told;
+                var (price, day, coin, perUnit) = asset is not null && !paper.Bond && ReferenceEquals(quote, known) ? PriceOf(input, asset, quote) : (quote?.EurPrice, paper.PricedAtUtc is null ? null : quote?.Day, null, null);
+                var book = asset is null ? null : books.GetValueOrDefault((account.Id, asset.Id));
+                var cost = book?.Cost is { } c && Math.Abs(book.Quantity - paper.Quantity) <= paper.Quantity * QuantityTolerance ? c : paper.CostPrice * paper.Quantity;
+                yield return new WealthPosition(
+                    WealthClass.Securities, asset?.Name ?? paper.Name, paper.Isin, account.Id, account.Name, paper.Quantity, price, price * paper.Quantity, day, cost, WealthBasis.Exchange,
+                    AssetId: asset?.Id, Coin: coin, CoinPerUnit: perUnit);
+            }
+    }
+
+    /// <summary>Bildet das Papier einen Coin ab, gilt dessen aktueller Kurs statt eines alten Handelskurses.</summary>
+    private static (decimal? Price, DateOnly? Day, string? Coin, decimal? PerUnit) PriceOf(WealthInput input, Asset asset, Quote? quote) =>
+        quote is not null && input.CoinThen?.GetValueOrDefault(asset.Id) is > 0 and var then && CoinProducts.CoinOf(asset.Name) is { } symbol && input.LivePrice(symbol) is { } now
+            ? (quote.EurPrice / then * now, null, symbol, quote.EurPrice / then) : (quote?.EurPrice, quote?.Day, null, null);
 
     private static bool IsSecurity(AssetClass c) => c is AssetClass.Stock or AssetClass.Etf or AssetClass.Etn or AssetClass.Derivative;
 

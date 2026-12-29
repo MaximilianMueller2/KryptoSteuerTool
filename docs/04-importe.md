@@ -191,7 +191,7 @@ Die Abhängigkeitsregeln prüft der Architekturtest: `Importers` kennt weder `In
 | Bitget | ja, über die offizielle API | siehe unten |
 | Bitvavo | ja, über die offizielle API | siehe [Bitvavo-API](#bitvavo-api-bitvavo-api) |
 | Bybit | ja, über die offizielle API | siehe [Bybit-API](#bybit-api-bybit-api) |
-| Scalable Capital | noch nicht | Es gibt ein offizielles Kommandozeilenprogramm (`sc`), dessen Anmeldung spätestens nach 7 Tagen von Hand erneuert werden muss. Es liefert Bestand, Guthaben, Buchungen und Kurse; die Feldnamen stehen im offenen Quelltext. Geplant als Etappe B, siehe [26](26-aggregation-konzept.md). Bis dahin CSV |
+| Scalable Capital | Depot, Guthaben und Kurse ja, Buchungen nein | Ein Skript auf dem Rechner fragt das offizielle Programm des Brokers, siehe [Scalable verbinden](#scalable-verbinden-scalable). Buchungen kommen aus dem Export |
 | Trade Republic | Guthaben ja, Depot nein | Über die gesetzliche Kontoschnittstelle, siehe [unten](#trade-republic-verbinden-bank). Käufe, Verkäufe und Depotbestand gibt es dort nicht, sie kommen aus dem Export. Inoffizielle Programme geben sich als App von Trade Republic aus und brauchen Telefonnummer und PIN; das verbietet die Kundenvereinbarung, die App baut es nicht ein |
 
 - **Wann:** beim Start der App, beim Öffnen der Oberfläche bzw. bei der Rückkehr zu ihr (`POST /api/connections/refresh`) und täglich um 03:30 UTC
@@ -643,6 +643,28 @@ und es gab keinen Key. Testdaten sind synthetisch und den Beispielen der Doku na
 | Optionen, Kredite, Karte, P2P und alles Unbekannte | zur Prüfung |
 
 Offen: Dateien von Bybit (Export der Website, Tax API mit CSV), weil Beispieldateien fehlen; Unterkonten brauchen einen eigenen Key und ein eigenes Konto.
+
+## Scalable verbinden (`scalable`)
+
+Scalable bietet ein offizielles, quelloffenes Kommandozeilenprogramm an ([`sc`](https://github.com/ScalableCapital/scalable-cli), unter Windows `scalable-cli.exe`, gelesen: Version 1.5.1). Es kann auch handeln, und ein reines Leserecht
+gibt es beim Anbieter nicht. Deshalb hält die App dessen Anmeldung nie selbst:
+
+```
+scalable-cli.exe  →  scalable-abruf.ps1 (auf dem Rechner)  →  POST /api/accounts/{id}/scalable
+```
+
+- **Skript** (`src/frontend/public/scalable-abruf.ps1`, PowerShell 5.1, UTF-8 mit BOM wegen der Umlaute): fragt nur `whoami`, `broker holdings`, `broker cash-breakdown`, `broker transactions` und `quotes`. Es arbeitet nur mit einer Anmeldung, die mit
+  `login --local-read-only` entstand (`data.session.local_read_only`); sonst fragt es nichts ab. Die Schreibsperre wirkt im Programm auf diesem Rechner, nicht beim Anbieter. Die Antworten gehen unverändert an die App, Beträge wandelt das Skript nie um.
+  `-Automatisch` legt eine stündliche Aufgabe in der Aufgabenplanung an (Kopie des Skripts unter `%LOCALAPPDATA%\Benouly`), `-Beenden` entfernt sie.
+- **App** (`ScalableCli` liest, `ScalableSyncService` legt den Stand verschlüsselt ab): Depot (`ExchangeStanding.Papers`), Guthaben (`cash_balance`, nie die Kaufkraft) und Kurse in Euro. Fehlt das Guthaben oder ein Kurs, bleibt es offen und wird nie 0.
+  Anleihen notieren in Prozent, ihr Wert kommt deshalb aus `valuation`. Coins führt Scalable als Papiere; sie zählen nur einmal.
+- **Kurse für alle Papiere:** `GET …/scalable/isins` nennt dem Skript die Papiere im Bestand, auch bei anderen Brokern (höchstens 100). Scalable erfährt so deren ISIN, aber keine Mengen. Die Kurse speichert die App wie einen von Hand eingetragenen Kurs mit Datum.
+- **Buchungen** werden nicht übernommen, nur gezählt: `newerCount` nennt Käufe und Verkäufe nach der letzten Buchung in der App, mit demselben Abstand wie bei der Bank, weil Scalable die Abrechnung und nicht den Kauf datiert. Ob sich dieselbe Buchung in Datei und Abruf an ihrer Nummer erkennen lässt, zeigt erst eine echte Ausgabe; bis dahin wären doppelte Buchungen möglich.
+- **Störung:** Eine Anmeldung gilt höchstens 7 Tage. Das Skript meldet der App den Grund (`problem`), der letzte Stand bleibt mit seiner Uhrzeit.
+- **Nicht enthalten:** Tagesgeld (`sc overnight`), Festgeld und Wertpapierkredit.
+
+**Nie mit einem echten Zugang ausgeführt.** Feldnamen und Fehlercodes stammen aus Quelltext und Doku des Programms, das Skript lief mit einem nachgebauten Programm gegen die echte API der App, die stündliche Aufgabe wurde dabei nicht angelegt.
+Offen ist auch, ob die Bedingungen von Scalable Kurse für Papiere bei anderen Brokern vorsehen; in der Doku steht keine Einschränkung.
 
 ## Scalable Capital: Transaktionsexport (`scalable-csv`)
 
