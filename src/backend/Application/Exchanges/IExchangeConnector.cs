@@ -29,6 +29,9 @@ public interface IExchangeConnector
 
     /// <summary>Von wann der Kontostand ist, wenn er vom letzten Abruf stammt; <c>null</c>, wenn die Börse ihn bei jeder Nachfrage frisch nennt.</summary>
     Task<DateTimeOffset?> BalancesStoredAtAsync(Guid accountId, CancellationToken cancellationToken) => Task.FromResult<DateTimeOffset?>(null);
+
+    /// <summary>Vorher darf die App diesen Anbieter für das Konto nicht fragen; <c>null</c>, wenn nichts dagegen spricht.</summary>
+    Task<DateTimeOffset?> RestsUntilAsync(Guid accountId, CancellationToken cancellationToken) => Task.FromResult<DateTimeOffset?>(null);
 }
 
 /// <summary>Was ein Anbieter liefert. Hub und Oberfläche fragen danach, nie nach dem Namen des Anbieters.</summary>

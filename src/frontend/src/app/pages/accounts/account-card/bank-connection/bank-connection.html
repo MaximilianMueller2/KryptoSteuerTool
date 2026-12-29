@@ -10,10 +10,16 @@
   @if (s?.configured) {
     <p data-testid="bank-connected"><ng-container i18n="@@bank.until">Verbunden, Freigabe gültig bis</ng-container>&ngsp;<strong>{{ s!.validUntil | date: 'dd.MM.yyyy' }}</strong>.
       @if (s!.lastSyncAtUtc) { <ng-container i18n="@@bank.last">Letzter Abruf:</ng-container>&ngsp;{{ s!.lastSyncAtUtc | date: 'dd.MM.yyyy HH:mm' }}. }
-      <ng-container i18n="@@bank.often2">Banken erlauben nur wenige Abrufe am Tag, deshalb fragt die App alle sechs Stunden nach.</ng-container></p>
+    </p>
+    <p class="muted" data-testid="bank-limit">
+      @if (used()) { <strong i18n="@@bank.usedUp">Alle vier Abrufe für heute sind verbraucht.</strong>&ngsp;
+        @if (s!.nextFetchAtUtc) { <ng-container i18n="@@bank.nextAt">Der nächste geht ab</ng-container>&ngsp;{{ s!.nextFetchAtUtc | date: 'dd.MM., HH:mm' }}&nbsp;<ng-container i18n="@@bank.oclock">Uhr.</ng-container>&ngsp; }
+      } @else if (s!.fetchesLeft !== undefined) { <strong>{{ s!.fetchesLeft === 1 ? 'Noch 1 Abruf' : 'Noch ' + s!.fetchesLeft + ' Abrufe' }}</strong>&ngsp;<ng-container i18n="@@bank.free">frei.</ng-container>&ngsp; }
+      <ng-container i18n="@@bank.often3">Banken erlauben vier am Tag und können bei mehr den Zugang sperren. Die App ruft deshalb von selbst nur alle acht Stunden ab und hört nach vier immer auf.</ng-container>
+    </p>
     @if (!confirming()) {
       <div class="actions">
-        <button [matButton]="endsSoon() || s!.error ? 'outlined' : 'filled'" type="button" [disabled]="busy()" (click)="sync()" data-testid="bank-sync"><mat-icon>sync</mat-icon> <ng-container i18n="@@bank.sync">Jetzt abrufen</ng-container></button>
+        <button [matButton]="endsSoon() || s!.error ? 'outlined' : 'filled'" type="button" [disabled]="busy() || used()" (click)="sync()" data-testid="bank-sync"><mat-icon>sync</mat-icon> <ng-container i18n="@@bank.sync">Jetzt abrufen</ng-container></button>
         <button [matButton]="endsSoon() || s!.error ? 'filled' : 'text'" type="button" [disabled]="busy()" (click)="start()" data-testid="bank-renew" i18n="@@bank.renew">Verbindung erneuern</button>
         <button matButton type="button" [disabled]="busy()" (click)="remove()" data-testid="bank-remove" i18n="@@bank.remove">Trennen</button>
       </div>
@@ -32,7 +38,7 @@
   } @else {
     <p class="banner info" data-testid="bank-safe"><mat-icon>shield</mat-icon><span class="grow" i18n="@@bank.safe2">Du meldest dich auf der Seite deiner Bank an, nicht hier. Zugangsdaten und PIN sieht die App nie, und mit der Freigabe kann niemand handeln oder Geld überweisen.</span></p>
     <ul class="gets">
-      <li><mat-icon class="yes">check</mat-icon><span i18n="@@bank.gets1">Dein Guthaben, mehrmals am Tag aktuell</span></li>
+      <li><mat-icon class="yes">check</mat-icon><span i18n="@@bank.gets1">Dein Guthaben, bis zu dreimal am Tag von selbst aktuell</span></li>
       @if (broker()) {
       <li><mat-icon class="yes">check</mat-icon><span i18n="@@bank.gets2">Ein Hinweis, sobald es Bewegungen gibt, die in der App noch fehlen</span></li>
       <li><mat-icon class="no">close</mat-icon><span i18n="@@bank.gets3">Welche Aktien, ETFs und Coins du hast, gibt Trade Republic nicht heraus. Das kommt aus dem Export. Am bequemsten ist der Ordner oben, aus dem die App neue Exporte selbst einliest.</span></li>

@@ -141,6 +141,36 @@ describe('BankConnection', () => {
     expect(http.expectOne('/api/accounts/t1/bank/start').request.body).toEqual({});
   });
 
+  it('sagt, wie viele Abrufe noch frei sind, und sperrt den Knopf, wenn keiner mehr übrig ist', async () => {
+    const { http, fixture } = await page(true, giro);
+    answer(http, status({ configured: true, validUntil: inDays(60), fetchesLeft: 1, nextFetchAtUtc: null }));
+    await fixture.whenStable();
+    const button = () => el(fixture, 'bank-sync') as HTMLButtonElement;
+    expect(text(fixture, 'bank-limit')).toContain('Noch 1 Abruf frei.');
+    expect(button().disabled).toBe(false);
+
+    button().click();
+    http.expectOne('/api/accounts/t1/bank/sync').flush({});
+    answer(http, status({ configured: true, validUntil: inDays(60), fetchesLeft: 0, nextFetchAtUtc: '2026-12-30T12:05:00' }));
+    await fixture.whenStable();
+    expect(text(fixture, 'bank-limit')).toContain('verbraucht');
+    expect(text(fixture, 'bank-limit')).toMatch(/ab 30\.12\., 12:05.Uhr/);
+    expect(button().disabled).toBe(true);
+  });
+
+  it('fragt nach dem Erneuern nicht ab, wenn heute nichts mehr frei ist', async () => {
+    const { http, fixture, click } = await page(true, giro);
+    answer(http, status({ configured: true, waiting: true, validUntil: inDays(3), fetchesLeft: 0 }));
+    await fixture.whenStable();
+    const address = el(fixture, 'bank-address') as HTMLInputElement;
+    address.value = RETURN_URL + '?code=1&state=2';
+    address.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    await click('bank-finish');
+    http.expectOne('/api/accounts/t1/bank/confirm').flush(status({ configured: true, validUntil: inDays(89), fetchesLeft: 0 }));
+    http.expectNone('/api/accounts/t1/bank/sync');
+  });
+
   it('zeigt die letzten Umsätze erst auf Wunsch', async () => {
     const { http, fixture } = await page(true, giro);
     answer(http, status({ configured: true, validUntil: inDays(60), bank: 'Sparkasse Süd' }));

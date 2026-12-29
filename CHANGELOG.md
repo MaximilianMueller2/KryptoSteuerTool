@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Bankkonten: nie mehr als vier Abrufe am Tag.** Banken können den Zugang sperren, wenn man öfter fragt. Die App zählt jetzt jeden Abruf mit, auch fehlgeschlagene, und hört nach vier auf, egal wie oft du klickst, neu startest oder neu verbindest. Von selbst fragt sie nur noch alle acht Stunden. Am Konto steht, wie viele Abrufe noch frei sind und wann der nächste geht.
+- **Behoben:** Nach einem Netzfehler fragte die App bei der Bank alle 15 Minuten erneut nach.
 - **Projektbeschreibung überarbeitet:** README und `CLAUDE.md` beschreiben die App jetzt als Ganzes statt nur als Steuerprogramm für Krypto. Was wann geprüft wurde, steht in `docs/29-pruefprotokoll.md`.
 - **KI-Analysen brauchen weniger Token:** Die App schickt dieselben Angaben mit rund einem Viertel weniger Text, liest bei Claude Wiederholtes aus dem günstigen Zwischenspeicher und lässt die KI nichts doppelt schreiben. Unter jeder Analyse mit Gemini steht, wie viel davon verbilligt war.
 - **Eigene Frage an eine KI:** Im Finanzplan kannst du Claude oder Gemini zu deinen Finanzen fragen, etwa „Kann ich mir ein Auto für 12.000 € leisten?“. Das ist ausgeschaltet, bis du ausdrücklich zustimmst. Hinaus gehen nur gerundete Summen, nie Namen, Banken, Kontonummern oder einzelne Zahlungen; den genauen Text siehst du vorher. Ausschalten geht jederzeit.
