@@ -89,6 +89,7 @@ app.MapRiskEndpoints();
 app.MapSocialEndpoints();
 app.MapNewsEndpoints();
 app.MapWealthEndpoints();
+app.MapFinanceEndpoints();
 app.MapCoinEndpoints();
 app.MapEquityEndpoints();
 app.MapGet("/api/overview", async (KryptoSteuer.Application.Overview.OverviewService overview, CancellationToken cancellationToken) =>

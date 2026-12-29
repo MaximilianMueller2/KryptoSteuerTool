@@ -1,0 +1,36 @@
+<section class="panel" data-testid="spending">
+  <div class="head">
+    <button matIconButton type="button" [disabled]="window().older === null" (click)="ownEnd.set(window().older)" aria-label="Früher" i18n-aria-label="@@spending.older" data-testid="older"><mat-icon>chevron_left</mat-icon></button>
+    <h2 data-testid="spending-title">{{ figures().title }}</h2>
+    <button matIconButton type="button" [disabled]="window().newer === null" (click)="ownEnd.set(window().newer)" aria-label="Später" i18n-aria-label="@@spending.newer" data-testid="newer"><mat-icon>chevron_right</mat-icon></button>
+    @if (picked()) { <button matButton type="button" (click)="ownMonth.set(null)" data-testid="all-months" i18n="@@spending.all">Alle zeigen</button> }
+  </div>
+  <dl data-testid="spending-figures">
+    <div><dt i18n="@@spending.spent">Ausgegeben</dt><dd>{{ figures().spent }}</dd></div>
+    @if (figures().average; as a) { <div class="small-figure"><dt i18n="@@spending.average">Im Schnitt je vollem Monat</dt><dd>{{ a }}</dd></div> }
+    @if (figures().usual; as u) { <div class="small-figure"><dt i18n="@@spending.usual">Üblich</dt><dd>{{ u }}</dd></div> }
+  </dl>
+  @if (gap(); as g) { <p class="small muted gap" data-testid="spending-gap"><mat-icon inline aria-hidden="true">info</mat-icon><span>{{ g }}</span></p> }
+  <ks-period-bars [periods]="bars()" [series]="series" [selected]="picked()" [format]="axis()" (picked)="pick($event)" />
+
+  @if (summary().rows.length) {
+    <h3 i18n="@@spending.for">Wofür</h3>
+    @if (summary().unknown > 0) {
+      <p class="small muted" data-testid="unknown-hint">{{ summary().unknown === 1 ? '1 Zahlung konnte' : summary().unknown + ' Zahlungen konnten' }} nicht zugeordnet werden. Wähle ganz unten eine Kategorie, dann merkt sich die App den Händler.</p>
+    }
+    <ks-category-list [rows]="summary().rows" [busy]="busy()" (assigned)="assigned.emit($event)" />
+  } @else { <p class="muted" i18n="@@spending.none">In diesem Zeitraum gab es keine Ausgaben.</p> }
+  @if (summary().others.length) {
+    <details class="more" data-testid="not-spent"><summary i18n="@@spending.notSpent">Zählt nicht als Ausgabe</summary>
+      <ks-category-list [rows]="summary().others" [busy]="busy()" (assigned)="assigned.emit($event)" />
+    </details>
+  }
+  <details class="more" data-testid="spending-how"><summary i18n="@@spending.how">So gerechnet</summary>
+    <div class="muted small">
+      <p i18n="@@spending.how1">Die Kategorie kommt aus dem Branchencode, den Händler bei Kartenzahlungen mitschicken, sonst aus dem Namen. Deine eigene Zuordnung geht immer vor. Erstattungen sind abgezogen.</p>
+      <p i18n="@@spending.how2">Überweisungen zwischen deinen eigenen Konten und Einzahlungen bei Brokern und Börsen sind keine Ausgaben. „Üblich“ ist die Mitte deiner bis zu zwölf vollen Monate davor; dafür braucht es mindestens drei.</p>
+      @if (view().withoutValue > 0) { <p>{{ view().withoutValue === 1 ? '1 Umsatz' : view().withoutValue + ' Umsätze' }} in fremder Währung {{ view().withoutValue === 1 ? 'zählt' : 'zählen' }} nicht mit.</p> }
+      <p i18n="@@spending.how3">Alles bleibt auf deinem Rechner und geht nicht in die Steuer ein.</p>
+    </div>
+  </details>
+</section>

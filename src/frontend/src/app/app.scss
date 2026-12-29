@@ -48,6 +48,7 @@
 .purpose { margin: 0; padding: 8px 0; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
 /* Passt nicht alles nebeneinander, bekommen die Bereiche eine eigene Zeile. Nur sie bleibt beim Scrollen stehen. */
 @media (max-width: 1080px) { .purpose { display: none; } }
+@media (min-width: 1201px) { ks-brand { margin-right: 4px; } .live { padding-inline: 8px 0; } }
 @media (max-width: 1200px) {
   .bar { top: -52px; }
   ks-brand { order: -2; }

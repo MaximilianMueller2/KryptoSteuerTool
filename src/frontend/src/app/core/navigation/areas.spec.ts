@@ -10,6 +10,7 @@ describe('Bereiche der Navigation', () => {
     expect(current('/meldung/neu?jahr=2025')).toBe('Krypto prüfen');
     expect(current('/steuererklaerung/profil/neu')).toBe('Steuererklärung');
     expect(current('/cockpit')).toBe('Vermögen');
+    expect(current('/finanzplan?ansicht=ausgaben')).toBe('Finanzplan');
     expect(current('/markt?ansicht=meldungen')).toBe('Alle Märkte');
     expect(current('/markt/krypto/lage/og-coins')).toBe('Marktlage Krypto');
     expect(current('/markt/rohstoffe/lage')).toBe('Marktlage Rohstoffe');
@@ -18,7 +19,7 @@ describe('Bereiche der Navigation', () => {
   });
 
   it('beginnt mit den Konten, trennt eigene Daten vom Markt und lässt Start und Technisches draußen', () => {
-    expect(NAV_AREAS.map((a) => `${a.group}:${a.id}`)).toEqual(['own:accounts', 'own:tax', 'own:wealth', 'market:market']);
+    expect(NAV_AREAS.map((a) => `${a.group}:${a.id}`)).toEqual(['own:accounts', 'own:tax', 'own:wealth', 'own:plan', 'market:market']);
     expect(areaOf('/')).toBeNull();
     expect(areaOf('/status')).toBeNull();
     expect(areaOf('/konten#hochladen')?.id).toBe('accounts');

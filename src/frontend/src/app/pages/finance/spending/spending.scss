@@ -1,0 +1,9 @@
+.head { display: flex; flex-wrap: wrap; align-items: center; margin-left: -12px; min-height: 48px; }
+.head h2 { margin: 0; font: var(--mat-sys-title-medium); min-width: 0; }
+h3 { font: var(--mat-sys-title-medium); margin: 24px 0 8px; }
+dl { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0 0 8px; align-items: end; }
+dt { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+dd { margin: 0; font: var(--mat-sys-headline-small); font-variant-numeric: tabular-nums; }
+.small-figure dd { font: var(--mat-sys-title-medium); line-height: 32px; }
+.gap { display: flex; gap: 8px; margin: 8px 0; }
+.gap mat-icon { flex: none; font-size: 18px; width: 18px; height: 18px; }

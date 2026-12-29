@@ -95,7 +95,7 @@ Jede Etappe ist für sich nützlich, getestet und dokumentiert, bevor die nächs
 
 | Etappe | Ergebnis | Vorgabe |
 |---|---|---|
-| **1. Wohin geht mein Geld?** | Bereich „Finanzplan“, Kategorien aus Branchencode und Händler, Korrekturen als Regeln, Vergleich mit dem üblichen Monat | Phase 2, 3, 8 |
+| **1. Wohin geht mein Geld?** (umgesetzt, siehe `docs/28-finanzplan.md`) | Bereich „Finanzplan“, Kategorien aus Branchencode und Händler, Korrekturen als Regeln, Vergleich mit dem üblichen Monat | Phase 2, 3, 8 |
 | **2. Was läuft regelmäßig?** | Abos und feste Kosten, nächste Abbuchung, Preiserhöhungen, mögliche Doppelzahlungen | Phase 2, 4, 7 |
 | **3. Wie viel ist frei?** | wenige eigene Angaben, freies Geld im Monat, Reserve in Monaten, Ziele | Phase 2, 3, 5 |
 | **4. Was kann ich mir leisten?** | zwölf Monate voraus mit Spanne und Rückrechnung, Was-wäre-wenn | Phase 3 |
@@ -105,6 +105,8 @@ Jede Etappe ist für sich nützlich, getestet und dokumentiert, bevor die nächs
 | **8. Fragen an die KI** | nur nach ausdrücklicher Entscheidung | Phase 6 |
 
 **Daneben sinnvoll:** Bankumsätze per Datei im Standardformat CAMT.053, für alle, die keine Bank verbinden wollen.
+
+**Voraussetzung (Vorgabe des Nutzers):** Die Beratung setzt verbundene Bankkonten voraus. Ohne sie steht das Verbinden als erster Schritt da, und Einkommen, freies Geld, Prognose und Vorschläge bleiben weg.
 
 ## 8. Grenzen
 

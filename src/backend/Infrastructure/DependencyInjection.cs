@@ -70,6 +70,7 @@ public static class DependencyInjection
         services.AddScoped<KryptoSteuer.Application.Assets.IFundReportStore, EfFundReportStore>();
         services.AddScoped<KryptoSteuer.Application.Equities.IEquityStore, EfEquityStore>();
         services.AddScoped<KryptoSteuer.Application.Wealth.IWealthStore, EfWealthStore>();
+        services.AddScoped<KryptoSteuer.Application.Finance.IFinanceStore, EfFinanceStore>();
         services.AddScoped<KryptoSteuer.Application.Ai.IAiStore, EfAiStore>();
         services.AddScoped<KryptoSteuer.Application.Risk.IRiskStore, EfRiskStore>();
         services.AddScoped<KryptoSteuer.Application.Secrets.IServiceKeyStore, EfServiceKeyStore>();

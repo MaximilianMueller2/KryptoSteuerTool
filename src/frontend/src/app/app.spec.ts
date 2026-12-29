@@ -17,7 +17,7 @@ describe('App', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  it('zeigt vier Bereiche und darunter die Schritte zur Steuererklärung in ihrer Reihenfolge', async () => {
+  it('zeigt fünf Bereiche und darunter die Schritte zur Steuererklärung in ihrer Reihenfolge', async () => {
     const router = TestBed.inject(Router);
     router.resetConfig([{ path: '**', children: [] }]);
     const fixture = TestBed.createComponent(App);
@@ -35,7 +35,7 @@ describe('App', () => {
     expect(bar.textContent).toContain('Benouly');
     expect(bar.textContent).toContain('Total Financial Control');
     expect((fixture.nativeElement as HTMLElement).querySelector('footer')!.textContent).toContain('Benouly Financial Assistant');
-    expect([...bar.querySelectorAll('nav a')].map((a) => a.getAttribute('href'))).toEqual(['/', '/konten', '/steuer', '/cockpit', '/markt']);
+    expect([...bar.querySelectorAll('nav a')].map((a) => a.getAttribute('href'))).toEqual(['/', '/konten', '/steuer', '/cockpit', '/finanzplan', '/markt']);
     const tabs = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.tabs a')];
     expect(tabs.map((a) => a.getAttribute('href'))).toEqual(['/steuer', '/meldung/neu', '/steuererklaerung']);
     expect(tabs.find((a) => a.getAttribute('aria-current') === 'page')?.textContent).toBe('Steuer-Übersicht');

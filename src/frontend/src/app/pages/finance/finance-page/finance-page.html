@@ -1,0 +1,16 @@
+<header class="page-head">
+  <h1 i18n="@@finance.title">Finanzplan</h1>
+  <p i18n="@@finance.lead">Wohin dein Geld geht, jeden Monat auf einen Blick.</p>
+</header>
+<ks-stale-notice />
+@if (problem(); as e) { <div class="banner error" role="alert" data-testid="error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div> }
+@if (state() !== 'loading' && store.overview(); as o) {
+  @if (state() === 'ready') { <ks-bank-step [accounts]="o.accountStats" [known]="!!view()?.bankSince" /> }
+}
+@if (view(); as v) {
+  <ks-spending [view]="v" [busy]="busy()" (assigned)="assign($event)" />
+  <ks-next-page link="/cockpit" label="Vermögen" i18n-label="@@next.cockpit" about="Was du selbst besitzt und wie es sich entwickelt" i18n-about="@@next.cockpitAbout" />
+} @else if (state() === 'loading') {
+  <p class="muted" role="status" i18n="@@finance.loading">Zahlungen werden geladen …</p>
+  <mat-progress-bar mode="indeterminate" />
+}
