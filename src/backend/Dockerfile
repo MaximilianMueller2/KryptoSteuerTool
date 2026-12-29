@@ -11,10 +11,11 @@ COPY src/backend/Importers/*.csproj src/backend/Importers/
 COPY src/backend/TaxEngine/*.csproj src/backend/TaxEngine/
 COPY src/backend/Reports/*.csproj src/backend/Reports/
 COPY src/backend/Api/*.csproj src/backend/Api/
-RUN dotnet restore src/backend/Api/KryptoSteuer.Api.csproj
+RUN dotnet restore src/backend/Api/KryptoSteuer.Api.csproj --use-current-runtime -p:PublishReadyToRun=true
 
 COPY src/backend/ src/backend/
-RUN dotnet publish src/backend/Api/KryptoSteuer.Api.csproj -c Release -o /app --no-restore
+# Vorübersetzt, damit nicht jeder Start den ganzen Code neu übersetzt.
+RUN dotnet publish src/backend/Api/KryptoSteuer.Api.csproj -c Release -o /app --no-restore --use-current-runtime --self-contained false -p:PublishReadyToRun=true
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 # curl für den Compose-Healthcheck

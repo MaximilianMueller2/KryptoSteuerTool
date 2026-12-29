@@ -94,7 +94,7 @@ Aufbau von `src/frontend/src/app`:
 ```
 core/api/       HTTP-Dienste und Modelle (KsApi, HealthApi)
 core/stores/    gemeinsamer Zustand (Übersicht, Börsen-Abruf)
-core/live/       laufende Abfragen (poll), letzter Stand je Seite nur im Arbeitsspeicher (remembered)
+core/live/       laufende Abfragen (poll; ruht in einem verborgenen Fenster, visible), letzter Stand je Seite nur im Arbeitsspeicher (remembered)
 core/navigation/ Bereiche und Seiten (areas.ts; „Markt“ mit den Klassen Krypto, Aktien, Rohstoffe), Lage als Wort (tone.ts), Hauptmenü (nav-menu; klappt nur Bereiche mit mehreren Seiten auf), Sprung zu Abschnitten (scroll-to.ts), Ansichten einer Seite (current-view.ts, view-tabs), Weiter-Verweis (next-page)
 core/charts/     Schaubilder; time-axis teilt die Zeitachse ein (Monate über Jahren, Tage über Monaten, Stunden über Tagen; time-scale.ts ohne Angular)
 core/upload/     Hochladen von jeder Seite: Knopf in der Kopfzeile, Fenster, Sammel-Upload, Export-Ordner
@@ -141,7 +141,7 @@ Fast jede Seite lädt im Hintergrund nach, und jede Antwort ist ein neues Objekt
 | `frontend` | nginx mit Angular-Build | 4200 → 80 | `wget /` |
 | `pgadmin` (Profil `tools`) | `dpage/pgadmin4` | 5050 → 80 | `wget /misc/ping` |
 
-Startreihenfolge: `postgres` gesund → `api` gesund → `frontend`.
+Startreihenfolge: `postgres` gesund → `api` gesund → `frontend`. Geprüft wird beim Start alle zwei Sekunden, danach jede Minute (Docker ab Version 25).
 
 ## Offene Punkte aus P1
 

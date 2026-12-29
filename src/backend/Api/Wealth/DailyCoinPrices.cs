@@ -48,7 +48,7 @@ public sealed class DailyCoinPrices(IEnumerable<IMarketPriceSource> markets, IMa
         var wanted = symbols.Select(s => s.ToUpperInvariant()).Distinct().ToList();
         await store.PreloadAsync([.. wanted.Select(s => Prefix + s)], cancellationToken);
         foreach (var symbol in wanted)
-            if ((await store.LoadAsync(Prefix + symbol, cancellationToken)).Where(p => p.Day >= since && p.Value > 0).MaxBy(p => p.Day) is { } point) latest[symbol] = new(point.Value, point.Day);
+            if ((await store.LoadAsync(Prefix + symbol, cancellationToken)).Where(p => p.Day >= since && p.Value > 0).Select(p => (SeriesPoint?)p).MaxBy(p => p!.Value.Day) is { } point) latest[symbol] = new(point.Value, point.Day);
         return latest;
     }
 

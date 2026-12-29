@@ -53,9 +53,9 @@ public sealed record ChartStudy(DateOnly Until, IReadOnlyList<string> Coins, IRe
             // Ein Zeitraum umfasst rund 170 Kerzen, damit Fälle derselben Marktbewegung nicht mehrfach zählen.
             // Mit Handelspausen dauern sie entsprechend länger.
             var block = Spacing(group.Key, [.. group.Select(d => d.Candles)]) * 170;
-            var found = group.AsParallel().AsOrdered().Select(d => ChartAnalysis.Analyze([.. d.Candles])).OfType<ChartFindings>().ToArray();
+            var found = group.Spread().Select(d => ChartAnalysis.Analyze([.. d.Candles])).OfType<ChartFindings>().ToArray();
             var cases = found.SelectMany(f => f.Cases.Select(c => (Case: c, At: f.Series.Candles[c.At].At))).ToArray();
-            var retests = found.AsParallel().AsOrdered().SelectMany(Retests).ToArray();
+            var retests = found.Spread().SelectMany(Retests).ToArray();
             if (cases.Length == 0) continue;
             var middle = cases.OrderBy(c => c.At).ElementAt(cases.Length / 2).At;
             foreach (var g in cases.GroupBy(c => (c.Case.Id, c.Case.Up)).OrderBy(g => g.Key.Id).ThenBy(g => g.Key.Up))

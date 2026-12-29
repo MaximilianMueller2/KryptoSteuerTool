@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Viel sparsamer:** Die App braucht nach dem Start etwa ein Drittel der Rechenzeit und des Arbeitsspeichers von vorher, bei gleichen Ergebnissen. Die Prognose direkt nach dem Start erscheint nach gut einer statt knapp vier Sekunden.
+- **Ruhe im Browser:** Viele Seiten zeichneten ununterbrochen neu, auch wenn sich nichts bewegte. Das ist behoben und schont Akku und Lüfter. In einem verborgenen Fenster ruht die App ganz und holt beim Zurückkehren sofort den neuen Stand.
 - **Vermögen übersichtlicher:** Statt einer langen Seite gibt es vier Ansichten: Überblick, Bestand, Verlauf und Streuung (nur mit Wertpapieren). Coins unter 1 € stehen zusammengeklappt am Ende des Bestands.
 - **Leichterer Einstieg:** Ohne Daten fragt die Startseite „Wo liegt dein Geld?“ und führt zu „Konto hinzufügen“, zum Eintragen von Hand oder zum Hochladen. Beim Hochladen steht, was ein Export ist und woher du ihn bekommst.
 - **Fachwörter erklärt:** Was „bullish“, „bearish“, OG-Coins und Altcoins heißen, steht jetzt auf der Startseite und in der Marktlage in einem Satz dabei. Die Streuung deines Depots steht in einem ganzen Satz.
