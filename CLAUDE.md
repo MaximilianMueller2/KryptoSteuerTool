@@ -292,6 +292,8 @@ Eine Seite für alles, was jemand besitzt oder schuldet. Der Bestand kommt aus d
 
 - **Gesamtwert, Anteile, Verlauf.** Alles, was jemand besitzt, mit laufenden Kursen und den Haltefristen je Position.
   Cockpit (`/cockpit`, `Application/Wealth`, `/api/wealth`) ist umgesetzt; siehe `docs/10-cockpit.md`. Reine Anzeige, geht nie in die Steuer ein. Bestand (`StockBook`) und Verlauf (`WealthHistoryBuilder`, `DailyCoinPrices`) kommen aus den Buchungen, nicht aus den Lots der Steuer. Das Kreisdiagramm der Anteile je Position ist `wealth-pie`. „Dein Bestand heute“ mit Haltefristen (`holdings-table`, `#bestand`) steht hier statt bei „Konten“ (ausdrücklicher Wunsch). Offen: automatische Kurse für Wertpapiere (keine freie amtliche Quelle).
+- **Größenvergleich.** Ein Foto zeigt, was ungefähr so viel kostet, wie das Vermögen wert ist.
+  Größenvergleich (#127; `wealth-equivalent`, `equivalents.ts`, `pick-equivalent.ts`, Fotos in `public/vergleich`) ist umgesetzt; siehe `docs/10-cockpit.md`. Nur Frontend, keine KI, keine eigene Summe. Der Gegenstand wechselt erst 10 % hinter der Grenze; der Browser merkt sich nie, welcher gezeigt wurde. Jeder Preis braucht eine nachgelesene Quelle, jedes Foto Urheber und Lizenz. Nie eine Kaufempfehlung und kein Spiel daraus machen.
 - **Wo liegt mein Geld?** Zeigt je Konto, wie viel dort liegt und wie aktuell die Angabe ist.
   „Wo liegt mein Geld?“ (Etappe A; `wealth-places`, `WealthPlace`, `AccountStanding`, `SyncRun`, `IConnectionStore`, `sync-runs`) ist umgesetzt; siehe `docs/10-cockpit.md` und `docs/04-importe.md`. Je Konto genau eine Quelle: abgerufen, letzter bestätigter Stand, Buchungen, eigener Eintrag; nie zwei zusammen. „Live“ nur bis 15 Minuten.
 - **Richtig zählen.** Regeln, damit „heute“, offene Futures und doppelt gelieferte Buchungen stimmen.
@@ -420,6 +422,7 @@ Was fehlt oder nur eingeschränkt geprüft ist. Wer hier weiterbaut, streicht de
 | Steckbriefe der Coins | `Coins/Profiles/*.json` | jährlich |
 | Anbieter, Wege zum Export, Länder; Gebühren im Börsen-Finder | `provider-list.ts`, `account-catalog.ts`, `venues.ts` | jährlich |
 | Rückrechnung der Chartmuster und Einzelaktien | `tools/ChartStudy` (ohne Zusatz, `-- maerkte`, `-- aktien`) | jährlich und nach jeder Änderung an den Regeln |
+| Preise der Gegenstände im Größenvergleich | `equivalents.ts` | jährlich |
 | Preise, Modellnamen und Bedingungen der KI-Anbieter, Preis je Beitrag bei X | `ClaudeAnalyst.Cost`, `PostUsd`, `docs/13-ki-analyse.md` | jährlich |
 
 ## 13. Wo steht was

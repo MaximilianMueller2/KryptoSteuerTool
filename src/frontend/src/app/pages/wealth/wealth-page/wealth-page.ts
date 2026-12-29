@@ -18,6 +18,7 @@ import { CashFlow } from '../cash-flow/cash-flow';
 import { DepotLens } from '../depot-lens/depot-lens';
 import { HoldingsTable } from '../holdings-table/holdings-table';
 import { PossessionForm } from '../possession-form/possession-form';
+import { WealthEquivalent } from '../wealth-equivalent/wealth-equivalent';
 import { WealthGroup } from '../wealth-group/wealth-group';
 import { WealthHistory } from '../wealth-history/wealth-history';
 import { WealthPlaces } from '../wealth-places/wealth-places';
@@ -35,7 +36,7 @@ interface Editing { id: string | null; value: Partial<PossessionValue> }
 /** Cockpit: alle Besitztümer mit aktuellem Wert, Aufteilung und Verlauf. */
 @Component({
   selector: 'ks-wealth-page',
-  imports: [RouterLink, CashFlow, DepotLens, HoldingsTable, MatButtonModule, MatIconModule, MatProgressBarModule, PossessionForm, StaleNotice, ViewTabs, WealthGroup, WealthHistory, WealthPie, WealthPlaces, WealthSummary],
+  imports: [RouterLink, CashFlow, DepotLens, HoldingsTable, MatButtonModule, MatIconModule, MatProgressBarModule, PossessionForm, StaleNotice, ViewTabs, WealthEquivalent, WealthGroup, WealthHistory, WealthPie, WealthPlaces, WealthSummary],
   templateUrl: './wealth-page.html',
   styleUrl: './wealth-page.scss',
 })
