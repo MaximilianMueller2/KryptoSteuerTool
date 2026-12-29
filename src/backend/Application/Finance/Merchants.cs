@@ -4,6 +4,9 @@ using System.Text.RegularExpressions;
 
 namespace KryptoSteuer.Application.Finance;
 
+/// <param name="Key">Gleich für alle Filialen und Schreibweisen.</param>
+public sealed record Shop(string Key, string Name);
+
 /// <summary>Macht aus der Schreibweise auf der Abrechnung den Händler dahinter: „REWE Markt 1234“ und „REWE MARKT 0815“ sind derselbe.</summary>
 public static partial class Merchants
 {
@@ -18,10 +21,66 @@ public static partial class Merchants
         return plain.Length >= 3 ? plain : name;
     }
 
-    /// <summary>Kennung für eigene Regeln: ohne Zahlungsdienst, Filialnummer, Rechtsform und Schreibweise.</summary>
-    public static string? KeyOf(Payment p)
+    /// <summary>Kennung eines Vertragspartners: ohne Zahlungsdienst, Filialnummer, Rechtsform und Schreibweise. Aus ihr entstehen Kennungen, die der Nutzer gespeichert hat; nie ändern.</summary>
+    public static string? KeyOf(Payment p) => NameOf(p) is { } name ? KeyOf(name) : null;
+
+    /// <summary>
+    /// Laden hinter der Zahlung, über alle Filialen: Banken hängen Straße und Ort an („Kaufland Beispielstadt//Beispielstadt/DE“), Ketten ihre Filialnummer. Für eigene Regeln und zum Zusammenfassen.
+    /// </summary>
+    public static Shop? ShopOf(Payment p)
     {
         if (NameOf(p) is not { } name) return null;
+        name = Thanks().Replace(WithoutAddress(name), "").Trim();
+        if (ChainOf(Plain(name)) is { } chain) return new(Plain(chain), chain);
+        return KeyOf(name) is { } key ? new(key, name) : null;
+    }
+
+    private static string WithoutAddress(string name)
+    {
+        if (Address().Match(name) is not { Success: true } m) return name;
+        var (shop, town) = (m.Groups[1].Value.Trim(), Plain(m.Groups[2].Value));
+        if (shop.Length < 3) return name;
+        if (Plain(shop) == town) return shop;
+        // „Kaufland Beispielstadt“ in Beispielstadt: Der Ort gehört nicht zum Namen.
+        var cut = shop.LastIndexOf(' ');
+        while (cut > 0 && Plain(shop[cut..]) is var end && end.Length > 0 && (town == end || town.EndsWith(" " + end, StringComparison.Ordinal)))
+        {
+            (shop, town) = (shop[..cut].TrimEnd(), town[..^end.Length].TrimEnd());
+            cut = town.Length == 0 ? -1 : shop.LastIndexOf(' ');
+        }
+
+        return shop;
+    }
+
+    /// <summary>Ketten, deren Filialen zusammengehören. Erkannt am Anfang des Namens.</summary>
+    private static readonly (string Name, string[] Starts)[] Chains =
+    [
+        .. new[]
+        {
+            "REWE", "EDEKA", "Lidl", "ALDI", "Kaufland", "PENNY", "Netto", "NORMA", "tegut", "Globus", "Alnatura", "Rossmann", "IKEA", "OBI", "BAUHAUS", "HORNBACH", "toom", "MediaMarkt", "Saturn", "DECATHLON", "Primark", "TK Maxx",
+            "Action", "TEDi", "KiK", "Woolworth", "Shell", "Aral", "Esso", "Starbucks", "Subway", "Burger King", "KFC", "Thalia", "Fressnapf", "Zalando", "Deichmann",
+        }.Select(n => (n, new[] { Plain(n) })),
+        ("EDEKA", ["E CENTER"]), ("McDonald’s", ["MCDONALDS", "MCDONALD S", "MC DONALDS"]), ("dm", ["DM DROGERIE", "DM DROGERIEMARKT", "DM FIL", "DM DROGERIE MARKT"]), ("Amazon", ["AMAZON", "AMZN"]), ("MediaMarkt", ["MEDIA MARKT"]),
+        ("H&M", ["H M"]), ("C&A", ["C A"]), ("Müller Drogerie", ["MUELLER DROGERIE"]),
+    ];
+
+    /// <summary>Dieselbe Marke, aber ein anderes Geschäft: „ALDI TALK“ ist kein Supermarkt.</summary>
+    private static readonly HashSet<string> OtherBusiness = new(StringComparer.Ordinal)
+    {
+        "TALK", "CONNECT", "MOBIL", "MOBILE", "SMART", "REISEN", "STROM", "ENERGIE", "ENERGY", "BANK", "VERSICHERUNG", "PRIME", "MUSIC", "DIGITAL", "WEB", "AWS", "KINDLE", "RECHARGE",
+    };
+
+    private static string? ChainOf(string plain)
+    {
+        foreach (var (name, starts) in Chains)
+            foreach (var start in starts)
+                if (plain == start || (plain.StartsWith(start, StringComparison.Ordinal) && plain[start.Length] == ' '))
+                    return plain.Length > start.Length && plain[(start.Length + 1)..].Split(' ').Any(OtherBusiness.Contains) ? null : name;
+        return null;
+    }
+
+    private static string? KeyOf(string name)
+    {
         var words = Plain(name).Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
         var kept = words.Where(w => !w.Any(char.IsDigit) && !LegalForms.Contains(w)).ToList();
         // „1 1“ (1&1) bestünde sonst aus nichts.
@@ -44,6 +103,13 @@ public static partial class Merchants
 
     [GeneratedRegex(@"(?:Ihr Einkauf bei|Einkauf bei)\s+([^,;]{2,60})", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex PayPalShop();
+
+    /// <summary>Anhang der Kartenzahlungen auf dem Kontoauszug: „/Straße/Ort/DE“.</summary>
+    [GeneratedRegex(@"^([^/]+)/(?:.*/)?([^/]*)/\s*[A-Z]{2,3}\s*$", RegexOptions.CultureInvariant)]
+    private static partial Regex Address();
+
+    [GeneratedRegex(@"\s+(?:sagt\s+danke|dankt)\b.*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Thanks();
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();

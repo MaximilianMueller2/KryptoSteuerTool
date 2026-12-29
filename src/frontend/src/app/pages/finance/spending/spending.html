@@ -16,7 +16,7 @@
   @if (summary().rows.length) {
     <h3 i18n="@@spending.for">Wofür</h3>
     @if (summary().unknown > 0) {
-      <p class="small muted" data-testid="unknown-hint">{{ summary().unknown === 1 ? '1 Zahlung konnte' : summary().unknown + ' Zahlungen konnten' }} nicht zugeordnet werden. Wähle ganz unten eine Kategorie, dann merkt sich die App den Händler.</p>
+      <p class="small muted" data-testid="unknown-hint">{{ summary().unknown === 1 ? '1 Zahlung konnte' : summary().unknown + ' Zahlungen konnten' }} nicht zugeordnet werden. Wähle ganz unten eine Kategorie, dann merkt sich die App den Laden.</p>
     }
     <ks-category-list [rows]="summary().rows" [busy]="busy()" (assigned)="assigned.emit($event)" />
   } @else { <p class="muted" i18n="@@spending.none">In diesem Zeitraum gab es keine Ausgaben.</p> }

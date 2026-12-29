@@ -6,7 +6,7 @@ import { ConnectionStore } from '../../core/stores/connection-store';
 import { OverviewStore } from '../../core/stores/overview-store';
 import { el, emptyOverview, setup, showView, text } from '../../testing';
 import { FinancePage } from './finance-page/finance-page';
-import { isWhole, summaryOf, usualOf } from './spending-view';
+import { detailOf, isWhole, shopsOf, summaryOf, usualOf } from './spending-view';
 
 let ids = 0;
 const pay = (day: string, amount: number, category: PaymentCategory, merchant: string | null = 'Laden', extra: Partial<Payment> = {}): Payment => ({ id: `p${ids++}`, accountId: 'a', day, amount, merchant, purpose: null, category, basis: 'Name', alike: 1, ...extra });
@@ -55,6 +55,24 @@ describe('Ausgaben zusammenfassen', () => {
     expect(s.rows[3].bar).toBe(100);
     expect(s.others.map((r) => [r.id, r.spent])).toEqual([['Income', 2000]]);
     expect(s.unknown).toBe(1);
+  });
+});
+
+describe('Zahlungen je Laden', () => {
+  const shop = { key: 'REWE', name: 'REWE' };
+  const rewe = (day: string, amount: number, merchant: string, purpose: string | null = null) => pay(day, amount, 'Groceries', merchant, { shop, purpose });
+
+  it('fasst Filialen zusammen, größter Betrag zuerst', () => {
+    const groups = shopsOf([rewe('2026-05-03', -4, 'REWE 1/Weg/Ort/DE'), pay('2026-05-02', -20, 'Groceries', 'Hofladen'), rewe('2026-05-01', -30, 'REWE 2'), pay('2026-05-01', -1, 'Groceries', null)], eur);
+    expect(groups.map((g) => [g.name, g.payments.length, g.total])).toEqual([['REWE', 2, -34], ['Hofladen', 1, -20], ['Ohne Namen', 1, -1]]);
+    expect(groups[0].note).toBe('2 Zahlungen, im Schnitt 17 €');
+  });
+
+  it('macht aus dem Text der Bank etwas Lesbares', () => {
+    expect(detailOf(rewe('2026-05-03', -4, 'REWE SAGT DANKE. 1/Beispielweg/Musterhausen /DE', '2026-05-02T07:45 Debitk.22 2030-12'))).toBe('Beispielweg, Musterhausen · Karte 02.05., 07:45 Uhr');
+    expect(detailOf(rewe('2026-05-03', -4, 'REWE Muster//Musterhausen/DE'))).toBe('Musterhausen');
+    expect(detailOf(rewe('2026-05-03', -4, 'REWE Markt 7', 'Rechnung 12'))).toBe('REWE Markt 7 · Rechnung 12');
+    expect(detailOf(pay('2026-05-03', -4, 'Groceries', 'Hofladen'))).toBe('');
   });
 });
 
@@ -146,6 +164,31 @@ describe('Finanzplan', () => {
     await click(fixture, 'edit');
     await click(fixture, 'auto');
     expect(http.expectOne('/api/finance/categories').request.body).toEqual({ paymentId: shop.id, category: null, all: true });
+  });
+
+  it('zeigt je Laden eine Zeile, auf Wunsch wieder jede Zahlung nach Datum', async () => {
+    const shop = { key: 'REWE', name: 'REWE' };
+    const list = [pay('2026-05-07', -40, 'Groceries', 'REWE 1', { shop }), pay('2026-05-06', -10, 'Groceries', 'REWE 2', { shop }), pay('2026-05-05', -5, 'Groceries', 'Hofladen')];
+    const { http, fixture } = await open(viewOf(list, MONTHS));
+    await unfold(fixture, 'spent-Groceries');
+    const rows = () => text(fixture, 'spent-Groceries');
+    expect(rows()).toContain('2 Zahlungen, im Schnitt 25,00 €');
+    expect(rows()).toContain('Hofladen');
+    expect(rows()).not.toContain('07.05.26');
+    await unfold(fixture, 'shop');
+    expect(rows()).toContain('07.05.26');
+    expect(rows().match(/REWE(?! \d)/g), 'der Name steht nur in der Überschrift').toHaveLength(1);
+    await click(fixture, 'edit');
+    expect(text(fixture, 'editor')).toContain('Für alle bei „REWE“');
+    await click(fixture, 'save');
+    http.expectOne('/api/finance/categories').flush(null);
+    http.expectOne('/api/finance/spending').flush(viewOf(list, MONTHS));
+    await fixture.whenStable();
+    expect((el(fixture, 'shop') as HTMLDetailsElement).open).toBe(true);
+    (el(fixture, 'by-day')!.querySelector('button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(el(fixture, 'shop')).toBeNull();
+    expect(rows()).toMatch(/07\.05\.26.*06\.05\.26.*05\.05\.26/s);
   });
 
   it('zeigt freies Geld nur mit Bank und lädt nach einer Angabe neu', async () => {

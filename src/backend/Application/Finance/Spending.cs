@@ -2,8 +2,9 @@ namespace KryptoSteuer.Application.Finance;
 
 /// <summary>Zahlung mit Zuordnung, wie die Oberfläche sie zeigt.</summary>
 /// <param name="Merchant">Händler oder Gegenüber; <c>null</c>, wenn die Quelle ihn nicht nennt.</param>
-/// <param name="Alike">Zahlungen beim selben Händler; für sie gilt eine Regel mit.</param>
-public sealed record PaymentView(string Id, Guid AccountId, DateOnly Day, decimal Amount, string? Merchant, string? Purpose, PaymentCategory Category, CategoryBasis Basis, int Alike);
+/// <param name="Alike">Zahlungen beim selben Laden; für sie gilt eine Regel mit.</param>
+/// <param name="Shop">Laden über alle Filialen; danach fasst die Oberfläche zusammen.</param>
+public sealed record PaymentView(string Id, Guid AccountId, DateOnly Day, decimal Amount, string? Merchant, string? Purpose, PaymentCategory Category, CategoryBasis Basis, int Alike, Shop? Shop);
 
 /// <summary>Ausgaben eines Monats je Kategorie; positiv heißt ausgegeben, Erstattungen sind schon abgezogen.</summary>
 public sealed record SpendingMonth(DateOnly Month, IReadOnlyDictionary<PaymentCategory, decimal> Spent, decimal Income);
@@ -35,15 +36,16 @@ public static class Spending
 
     internal static SpendingView Of(IReadOnlyList<(Payment Payment, PaymentCategory Category, CategoryBasis Basis)> known, DateOnly knownUntil, DateOnly? bankSince, int withoutValue, DateOnly today)
     {
-        var alike = known.Select(k => Merchants.KeyOf(k.Payment)).OfType<string>().GroupBy(k => k).ToDictionary(g => g.Key, g => g.Count());
+        var shops = known.Select(k => Merchants.ShopOf(k.Payment)).ToList();
+        var alike = shops.OfType<Shop>().GroupBy(s => s.Key).ToDictionary(g => g.Key, g => g.Count());
         var byMonth = known.ToLookup(k => First(k.Payment.Day));
         var months = new List<SpendingMonth>();
         for (var month = First(known.Min(k => k.Payment.Day)); month <= today; month = month.AddMonths(1))
             months.Add(new(month,
                 byMonth[month].Where(k => Categorizer.IsSpending(k.Category)).GroupBy(k => k.Category).ToDictionary(g => g.Key, g => -g.Sum(k => k.Payment.Amount)),
                 byMonth[month].Where(k => k.Category == PaymentCategory.Income).Sum(k => k.Payment.Amount)));
-        return new(months, [.. known.Select(k => new PaymentView(k.Payment.Id, k.Payment.AccountId, k.Payment.Day, k.Payment.Amount, Merchants.NameOf(k.Payment), k.Payment.Purpose, k.Category, k.Basis,
-            Merchants.KeyOf(k.Payment) is { } key ? alike[key] : 1))], knownUntil, bankSince, withoutValue) { Regular = Recurring.Find(known, knownUntil), Known = known };
+        return new(months, [.. known.Select((k, i) => new PaymentView(k.Payment.Id, k.Payment.AccountId, k.Payment.Day, k.Payment.Amount, Merchants.NameOf(k.Payment), k.Payment.Purpose, k.Category, k.Basis,
+            shops[i] is { } shop ? alike[shop.Key] : 1, shops[i]))], knownUntil, bankSince, withoutValue) { Regular = Recurring.Find(known, knownUntil), Known = known };
     }
 
     private static DateOnly First(DateOnly day) => new(day.Year, day.Month, 1);

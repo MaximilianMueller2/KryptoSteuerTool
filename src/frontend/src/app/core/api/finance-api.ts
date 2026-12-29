@@ -8,7 +8,8 @@ export type PaymentCategory =
 export type CategoryBasis = 'None' | 'ThisPayment' | 'Merchant' | 'MerchantCode' | 'Name';
 
 /** `amount` in Euro, negativ heißt bezahlt; `alike`: Zahlungen beim selben Händler. */
-export interface Payment { id: string; accountId: string; day: string; amount: number; merchant: string | null; purpose: string | null; category: PaymentCategory; basis: CategoryBasis; alike: number }
+export interface Payment { id: string; accountId: string; day: string; amount: number; merchant: string | null; purpose: string | null; category: PaymentCategory; basis: CategoryBasis; alike: number; /** Laden über alle Filialen. */ shop?: Shop | null }
+export interface Shop { key: string; name: string }
 /** `month` ist sein erster Tag; `spent` positiv, Erstattungen schon abgezogen. */
 export interface SpendingMonth { month: string; spent: Partial<Record<PaymentCategory, number>>; income: number }
 /** `knownUntil`: bis dahin fehlt keine Zahlung; `bankSince`: erster Umsatz eines verbundenen Bankkontos; `withoutValue`: Umsätze in fremder Währung, sie zählen nicht mit. */
