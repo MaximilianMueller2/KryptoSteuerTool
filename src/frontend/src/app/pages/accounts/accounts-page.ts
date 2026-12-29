@@ -1,9 +1,10 @@
 import { Component, DOCUMENT, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { KsApi, errorMessage } from '../../core/api/ks-api';
-import { Subscription } from 'rxjs';
+import { Subscription, map } from 'rxjs';
 import { Account, AccountBalance, AccountLedgerStatus, AccountStats, AccountType, Balances, keepsBookings } from '../../core/api/models';
 import { WealthApi, WealthView } from '../../core/api/wealth-api';
 import { followUp } from '../../core/live/follow-up';
@@ -64,6 +65,8 @@ export class AccountsPage {
   protected only: AccountType | null = inject(ActivatedRoute).snapshot.queryParamMap.get('art') === 'bank' ? 'Bank' : null;
   private readonly router = inject(Router);
   protected readonly adding = signal(!!this.preset || !!this.only);
+  /** `?neu=ja`: von anderen Seiten gleich zur Suche nach dem Anbieter. */
+  private readonly asked = toSignal(inject(ActivatedRoute).queryParamMap.pipe(map((p) => p.has('neu'))));
 
   /** Ohne Buchungen steht das große Feld auf der Seite; nach dem ersten Upload bleibt es, sonst verschwände das Ergebnis. */
   protected readonly first = signal(false);
@@ -73,6 +76,7 @@ export class AccountsPage {
 
   constructor() {
     const livePrices = inject(LivePricesApi);
+    effect(() => { if (this.asked()) untracked(() => this.adding.set(true)); });
     this.load();
     poll(LIVE_MS, () => {
       const coins = new Set([...(this.stored()?.accounts ?? []).flatMap((a) => a.items.map((i) => i.asset)), ...(this.wealth() ? coinsOf(this.wealth()!) : [])]);
@@ -152,9 +156,9 @@ export class AccountsPage {
 
   protected closeForm(): void {
     this.adding.set(false);
-    if (!this.preset && !this.only) return;
+    if (!this.preset && !this.only && !this.asked()) return;
     this.preset = this.only = null;
-    void this.router.navigate([], { queryParams: { anbieter: null, art: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    void this.router.navigate([], { queryParams: { anbieter: null, art: null, neu: null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   protected create(v: AccountFormValue): void {

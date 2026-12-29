@@ -3,6 +3,7 @@ using System.Text.Json;
 using KryptoSteuer.Application;
 using KryptoSteuer.Application.Bitcoin;
 using KryptoSteuer.Application.Prices;
+using KryptoSteuer.Application.Wealth;
 
 namespace KryptoSteuer.Api.Wealth;
 
@@ -38,6 +39,17 @@ public sealed class DailyCoinPrices(IEnumerable<IMarketPriceSource> markets, IMa
     {
         var points = await store.LoadAsync(Prefix + symbol.ToUpperInvariant(), cancellationToken);
         return points.FirstOrDefault(p => p.Day == day) is { Value: > 0 } point ? point.Value : null;
+    }
+
+    /// <summary>Jüngster gespeicherter Kurs je Coin ab <paramref name="since"/>, ohne Abruf.</summary>
+    public async Task<IReadOnlyDictionary<string, Quote>> LatestAsync(IEnumerable<string> symbols, DateOnly since, CancellationToken cancellationToken)
+    {
+        var latest = new Dictionary<string, Quote>(StringComparer.OrdinalIgnoreCase);
+        var wanted = symbols.Select(s => s.ToUpperInvariant()).Distinct().ToList();
+        await store.PreloadAsync([.. wanted.Select(s => Prefix + s)], cancellationToken);
+        foreach (var symbol in wanted)
+            if ((await store.LoadAsync(Prefix + symbol, cancellationToken)).Where(p => p.Day >= since && p.Value > 0).MaxBy(p => p.Day) is { } point) latest[symbol] = new(point.Value, point.Day);
+        return latest;
     }
 
     /// <summary>Gespeicherte Kurse der gefragten Coins, ohne Abruf.</summary>

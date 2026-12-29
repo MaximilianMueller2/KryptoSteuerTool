@@ -109,7 +109,7 @@
     <div class="actions">
       <button matButton="filled" type="submit" [disabled]="busy() || !valid()" data-testid="form-save">
         @if (account()) { <ng-container i18n="@@accountForm.saveChanges">Änderungen speichern</ng-container> }
-        @else { <ng-container i18n="@@accountForm.create">Konto anlegen</ng-container> }
+        @else { <ng-container i18n="@@accountForm.create">Konto hinzufügen</ng-container> }
       </button>
       <ng-container [ngTemplateOutlet]="cancel" />
     </div>

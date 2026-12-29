@@ -73,6 +73,8 @@ export class CoinsPage implements OnInit {
           rows.push({ symbol, name: symbol, summary: 'Noch kein Steckbrief. Du siehst die Kurzbeschreibung von CoinGecko.', scores: null, group: '', held: true, price: null, change: null, match: wanted.length ? 0 : null, rank: Infinity, value: value ?? 0 });
     return rows.sort((a, b) => (b.match ?? 0) - (a.match ?? 0) || (show === 'held' ? b.value - a.value : 0) || (a.rank === b.rank ? 0 : a.rank - b.rank) || a.name.localeCompare(b.name));
   });
+  /** Ohne Zahlen von CoinGecko fehlt die Größe. */
+  protected readonly unranked = computed(() => (this.cards() ?? []).length > 0 && this.cards()!.every((c) => !c.facts));
   protected readonly all = signal(false);
   /** Ohne eigene Auswahl nur die größten; wer filtert oder sucht, bekommt alle Treffer. */
   protected readonly visible = computed(() => {

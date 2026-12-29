@@ -16,6 +16,9 @@ export interface HoldingGroup {
   parts: Holding[];
 }
 
+/** Reste unter 1 € stehen eingeklappt. Was ungeklärt ist oder keinen Kurs hat, bleibt sichtbar. */
+export const isRest = (g: HoldingGroup): boolean => !g.open && g.valueEur !== null && g.valueEur < 1;
+
 const day = (iso: string) => new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const sum = (parts: Holding[], of: (h: Holding) => number) => parts.reduce((a, h) => a + of(h), 0);
 

@@ -7,12 +7,13 @@
       <a routerLink="/markt/aktien/lage" data-testid="stocks-world"><span class="muted small" i18n="@@marketTile.stocks">Aktien weltweit</span><strong [class]="s.up ? 'up' : 'down'">{{ s.month }}</strong><span class="muted small"><ng-container i18n="@@marketTile.month">in 30 Tagen</ng-container>@if (s.year) {, <b [class]="s.yearUp ? 'up' : 'down'">{{ s.year }}</b>&ngsp;<ng-container i18n="@@marketTile.year">im Jahr</ng-container> }</span></a>
     }
     @if (ahead(); as a) {
-      <a routerLink="/markt/krypto/prognose" data-testid="btc-ahead"><span class="muted small" i18n="@@marketTile.ahead">Chance, dass Bitcoin in einem Jahr höher steht</span><strong>{{ a.chance }}</strong><span class="bar" aria-hidden="true"><span [style.width.%]="a.share"></span></span><span class="muted small">Mitte {{ a.middle }}</span></a>
+      <a routerLink="/markt/krypto/prognose" data-testid="btc-ahead"><span class="muted small" i18n="@@marketTile.ahead">Chance, dass Bitcoin in einem Jahr höher steht</span><strong>{{ a.chance }}</strong><span class="bar" aria-hidden="true"><span [style.width.%]="a.share"></span></span><span class="muted small">Mitte der Prognose {{ a.middle }}</span></a>
     }
   </div>
   @if (marks().length) {
     <ul data-testid="marks">
       @for (m of marks(); track m.id) { <li><a [routerLink]="m.path" [attr.data-testid]="'mark-' + m.id"><mat-icon [class]="m.tone" aria-hidden="true">{{ m.mark }}</mat-icon><span><b>{{ m.title }}</b><span class="muted small">{{ m.word }}</span></span></a></li> }
     </ul>
+    <ks-market-words [coins]="true" />
   }
 </ks-tile>

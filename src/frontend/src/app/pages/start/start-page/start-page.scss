@@ -5,7 +5,10 @@
 .grid > .wide, .grid > .market { grid-column: 1 / -1; }
 .first { border: 1px solid var(--mat-sys-primary); }
 .first > p { margin: 4px 0 14px; max-width: 70ch; }
-.first > p.small { margin: 14px 0 0; }
+.first h3 { margin: 20px 0 10px; font: var(--mat-sys-title-medium); }
+.ways .main, .ways .main:hover { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
+.ways .main mat-icon { color: inherit; }
+.ways a { border: 1px solid var(--mat-sys-outline-variant); height: 100%; box-sizing: border-box; }
 .more { margin-top: 24px; }
 .more summary { cursor: pointer; margin-bottom: 12px; font: var(--mat-sys-title-medium); }
 .links { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin: 0; padding: 0; }

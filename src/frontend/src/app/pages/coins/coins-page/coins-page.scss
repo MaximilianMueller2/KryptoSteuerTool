@@ -20,7 +20,7 @@ a.row:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset:
 .name strong { font: var(--mat-sys-title-medium); }
 .held { width: 18px; height: 18px; font-size: 18px; color: var(--ks-ok); }
 .match { padding: 1px 8px; border-radius: 999px; background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); font: var(--mat-sys-label-small); }
-.summary { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.summary { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
 .price { display: grid; justify-items: end; font-variant-numeric: tabular-nums; }
 .up { color: var(--ks-high); }
 .down { color: var(--ks-low); }

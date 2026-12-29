@@ -28,7 +28,7 @@ async function open(d: DepotView | null) {
 describe('Blick durch die Fonds', () => {
   it('nennt Streuung, größte Firma und Land im Vergleich zum Weltmarkt', async () => {
     const { fixture } = await open(depot());
-    expect(text(fixture, 'depot-spread')).toMatch(/12 gleich große Firmen.*Weltmarkt: 109.*wenige Firmen bestimmen alles/);
+    expect(text(fixture, 'depot-spread')).toMatch(/Wenige Firmen bestimmen alles.*wie auf 12 gleich große Firmen \(Weltmarkt: 109\)/);
     expect(text(fixture, 'depot-firm')).toMatch(/Apple 50,0.%.*steckt in 2 deiner Positionen/);
     expect(text(fixture, 'depot-country')).toMatch(/USA 80,0.%.*Weltmarkt: 65,3/);
   });

@@ -189,6 +189,23 @@ public class WealthBuilderTests
     }
 
     [Fact]
+    public void Ohne_laufenden_Kurs_gilt_der_letzte_bekannte_mit_seinem_Tag()
+    {
+        var day = new DateOnly(2026, 1, 4);
+        var input = Input(transactions: [Coins(_broker, Btc, 0.1m), Coins(_broker, Zzz, 5m)], live: new() { ["ZZZ"] = 2m }) with
+        {
+            LastPrices = new Dictionary<string, Quote>(StringComparer.OrdinalIgnoreCase) { ["ZZZ"] = new(3m, day), ["BTC"] = new(1m, day) },
+        };
+
+        var group = WealthBuilder.Build(input).Groups.Should().ContainSingle().Subject;
+
+        group.WithoutValue.Should().BeEmpty();
+        group.ValueEur.Should().Be(5_000m + 15m + 6m, "der laufende Kurs geht vor");
+        group.Positions.Where(p => p.Symbol == "ZZZ").Should().OnlyContain(p => p.PriceEur == 3m && p.ValuedOn == day);
+        group.Positions.Single(p => p.Symbol == "BTC").ValuedOn.Should().BeNull();
+    }
+
+    [Fact]
     public void Verluste_mit_Futures_mindern_den_Bestand_auch_ohne_Ergebnis_der_Steuer()
     {
         // Die Lots der Steuer kennen den Verlust nicht; dann passt auch ihr Kaufpreis nicht mehr.

@@ -38,7 +38,7 @@
         @if (restRow(); as r) {
           <details data-testid="pie-rest">
             <summary class="row" [class.on]="active()?.key === restKey" (pointerenter)="hover(restKey)" (pointerleave)="hover(null)">
-              <span class="dot" [style.background]="r.color"></span><span class="name">{{ r.name }}<span class="caret" aria-hidden="true">▸</span></span><strong>{{ r.shareText }}</strong><span class="value">{{ eur(r.value) }}</span>
+              <span class="dot" [style.background]="r.color"></span><span class="name">{{ r.name }}<mat-icon class="caret" inline aria-hidden="true">expand_more</mat-icon></span><strong>{{ r.shareText }}</strong><span class="value">{{ eur(r.value) }}</span>
             </summary>
             @for (s of rest(); track s.key) { <div class="row sub"><span></span><span class="name">{{ s.name }}</span><span>{{ s.shareText }}</span><span class="value">{{ eur(s.value) }}</span></div> }
           </details>

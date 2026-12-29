@@ -1,6 +1,6 @@
 <ks-tile name="Vermögen" icon="account_balance_wallet" link="/cockpit" testId="wealth">
   <div class="top">
-    <div class="sum"><strong class="total" data-testid="total">{{ eur(view().totalEur) }}</strong><ks-live-badge [atUtc]="view().atUtc" /></div>
+    <div class="sum"><strong class="total" data-testid="total">{{ known() ? eur(view().totalEur) : '–' }}</strong>@if (live()) { <ks-live-badge [atUtc]="view().atUtc" /> }</div>
     @if (year().length > 1) { <figure><ks-sparkline [values]="year()" label="Verlauf deines Vermögens im letzten Jahr" /><figcaption class="muted small">{{ year().length > 360 ? 'letztes Jahr' : 'seit ' + year().length + ' Tagen' }}</figcaption></figure> }
   </div>
   @if (changes().length > 0) {
@@ -10,6 +10,6 @@
   }
   <div class="bar" aria-hidden="true">@for (p of parts(); track p.id) { @if (p.share) { <span [style.flex-grow]="p.share" [style.background]="p.color"></span> } }</div>
   <ul data-testid="parts">
-    @for (p of parts(); track p.id) { <li><span class="dot" [style.background]="p.color"></span><span>{{ p.label }}</span><b>{{ eur(p.value) }}</b><span class="muted">{{ p.shareText }}</span></li> }
+    @for (p of parts(); track p.id) { <li><span class="dot" [style.background]="p.color"></span><span>{{ p.label }}</span><b>{{ p.value === null ? 'kein Kurs' : eur(p.value) }}</b><span class="muted">{{ p.shareText }}</span></li> }
   </ul>
 </ks-tile>

@@ -32,6 +32,6 @@ text { font-size: var(--ks-axis); font-variant-numeric: tabular-nums; fill: var(
 .value { text-align: right; color: var(--mat-sys-on-surface-variant); }
 summary { list-style: none; }
 summary::-webkit-details-marker { display: none; }
-.caret { display: inline-block; margin-left: 6px; transition: transform 0.15s; }
-details[open] .caret { transform: rotate(90deg); }
+.caret { display: inline-block; margin-left: 6px; font-size: 20px; width: 20px; height: 20px; vertical-align: middle; transition: transform 0.15s; }
+details[open] .caret { transform: rotate(180deg); }
 @media (max-width: 800px) { .split { grid-template-columns: minmax(0, 1fr); } }

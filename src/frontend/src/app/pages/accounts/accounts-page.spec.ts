@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { of } from 'rxjs';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { AccountsPage } from './accounts-page';
 import { UploadService } from '../../core/upload/upload-service';
 import { BatchImport } from '../../core/upload/batch-import/batch-import';
@@ -73,8 +74,21 @@ describe('AccountsPage', () => {
     expect(text(fixture, 'no-login')).toContain('Passwort braucht die App nie');
   });
 
+  it('öffnet von der Startseite aus gleich die Suche und räumt die Adresse danach auf', async () => {
+    const { create } = setup(AccountsPage);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/?neu=ja');
+    const fixture = create();
+    await fixture.whenStable();
+    expect(el(fixture, 'provider-search')).not.toBeNull();
+    (el(fixture, 'form-cancel') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(el(fixture, 'add-card')).toBeNull();
+    expect(router.url).toBe('/');
+  });
+
   it('öffnet das Formular mit dem Anbieter aus dem Finder und führt sonst dorthin', async () => {
-    const { http, create } = setup(AccountsPage, [{ provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ anbieter: 'Kraken' }) } } }]);
+    const { http, create } = setup(AccountsPage, [{ provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({})), snapshot: { queryParamMap: convertToParamMap({ anbieter: 'Kraken' }) } } }]);
     const fixture = create();
     http.expectOne('/api/accounts').flush([]);
     await fixture.whenStable();
@@ -86,7 +100,7 @@ describe('AccountsPage', () => {
   });
 
   it('sucht nur nach Banken, wenn jemand ein Bankkonto verbinden will', async () => {
-    const { http, create } = setup(AccountsPage, [{ provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ art: 'bank' }) } } }]);
+    const { http, create } = setup(AccountsPage, [{ provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({})), snapshot: { queryParamMap: convertToParamMap({ art: 'bank' }) } } }]);
     const fixture = create();
     http.expectOne('/api/accounts').flush([]);
     await fixture.whenStable();
