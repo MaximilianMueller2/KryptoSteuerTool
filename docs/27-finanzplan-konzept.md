@@ -101,7 +101,7 @@ Jede Etappe ist für sich nützlich, getestet und dokumentiert, bevor die nächs
 | **4. Was kann ich mir leisten?** (umgesetzt) | zwölf Monate voraus mit Spanne und Rückrechnung, Was-wäre-wenn | Phase 3 |
 | **5. Was bringt am meisten?** (umgesetzt) | Vorschläge aus Abos, Gebühren, Funding, Zinsen und Steuer; gemessene Ersparnis; dauerhaft abstellbar | Phase 4 |
 | **6. Vermögen aufbauen** (umgesetzt, Reihenfolge leicht geändert) | Reihenfolge für freies Geld, langer Verlauf mit guten und schlechten Zeiten | Phase 5 |
-| **7. Hinweise und Monatsbericht** | drei wichtigste Hinweise, Kachel auf der Startseite, Rückblick je Monat | Phase 6, 7 |
+| **7. Hinweise und Monatsbericht** (umgesetzt) | drei wichtigste Hinweise, Kachel auf der Startseite, Rückblick je Monat | Phase 6, 7 |
 | **8. Fragen an die KI** | nur nach ausdrücklicher Entscheidung | Phase 6 |
 
 **Daneben sinnvoll:** Bankumsätze per Datei im Standardformat CAMT.053, für alle, die keine Bank verbinden wollen.

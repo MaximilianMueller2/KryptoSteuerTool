@@ -31,6 +31,8 @@ const MIN_USUAL = 3;
 /** Kleinere Abweichungen sind Alltag. */
 const [MIN_CHANGE, MIN_CHANGE_EUR] = [0.2, 15];
 
+export const isUnusual = (spent: number, usual: number): boolean => Math.abs(spent - usual) >= MIN_CHANGE_EUR && Math.abs(spent - usual) >= MIN_CHANGE * usual;
+
 export const totalOf = (m: SpendingMonth): number => Object.values(m.spent).reduce((s, v) => s + v, 0);
 
 const lastDay = (month: string): string => new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).toISOString().slice(0, 10);
@@ -89,6 +91,6 @@ function noteOf(spent: number, average: number | null, usual: number | null, eur
   if (average !== null) return { text: `im Schnitt ${eur(average)} im Monat`, tone: 'same' };
   if (usual === null) return null;
   const change = spent - usual;
-  if (Math.abs(change) < MIN_CHANGE_EUR || Math.abs(change) < MIN_CHANGE * usual) return { text: 'wie üblich', tone: 'same' };
+  if (!isUnusual(spent, usual)) return { text: 'wie üblich', tone: 'same' };
   return change > 0 ? { text: `${eur(change)} mehr als üblich`, tone: 'more' } : { text: `${eur(-change)} weniger als üblich`, tone: 'less' };
 }

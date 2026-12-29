@@ -54,6 +54,11 @@ export interface Idea { id: string; kind: IdeaKind; name: string | null; amount:
 /** `perYear`: Kosten im Jahr, als der Vorschlag angenommen wurde; `saved`: seitdem weniger bezahlt. `Done` lässt sich nicht nachmessen. */
 export interface AcceptedIdea { id: string; kind: IdeaKind; name: string | null; on: string; perYear: number; outcome: 'Unknown' | 'TooEarly' | 'Unchanged' | 'Saved' | 'Done'; saved: number | null }
 export interface IdeasView { open: Idea[]; accepted: AcceptedIdea[]; hidden: Idea[]; refreshing: boolean }
+export type HintKind = 'Shortfall' | 'Double' | 'Due' | 'Raised' | 'GoalLate' | 'Idea';
+/** `amount`: was fehlt, abgebucht wird, im Jahr mehr kostet oder je Monat nötig wäre; `likely`: das Guthaben reicht voraussichtlich nicht, sonst nur möglicherweise. */
+export interface Hint { id: string; kind: HintKind; name: string | null; amount: number | null; day: string | null; likely: boolean; idea: Idea | null }
+/** `last`: letzter voller Monat; `hints`: höchstens drei, das Dringendste zuerst. */
+export interface HintsView { bank: boolean; free: number | null; readyFrom: string | null; last: { month: string; left: number } | null; hints: Hint[]; refreshing: boolean }
 /** Ohne `income` gelten die gemessenen Einnahmen. */
 export interface PlanSettings { income: number | null; reserveMonths: number }
 
@@ -92,6 +97,10 @@ export class FinanceApi {
   /** `null`, solange die lange Geschichte fehlt. */
   growth(): Observable<GrowthView | null> {
     return this.http.get<GrowthView | null>('/api/finance/growth');
+  }
+
+  hints(): Observable<HintsView> {
+    return this.http.get<HintsView>('/api/finance/hints');
   }
 
   ideas(): Observable<IdeasView> {

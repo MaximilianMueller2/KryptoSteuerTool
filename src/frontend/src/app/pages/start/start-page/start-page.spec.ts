@@ -1,4 +1,6 @@
+import { TestBed } from '@angular/core/testing';
 import { WorldsView } from '../../../core/api/market-api';
+import { HintsView } from '../../../core/api/finance-api';
 import { newsItem, newsView } from '../../../core/news/testing';
 import { AccountStats, FilingListItem, Overview } from '../../../core/api/models';
 import { el, flushOverview, setup, text } from '../../../testing';
@@ -11,7 +13,7 @@ const position = (accountId: string, symbol: string, valueEur: number) => ({ cla
 const days = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
 
 describe('Startseite', () => {
-  function open(overview: Partial<Overview> = {}, filings: Partial<FilingListItem>[] = [], worlds: WorldsView = { worlds: worldsOf(), refreshing: false }) {
+  function open(overview: Partial<Overview> = {}, filings: Partial<FilingListItem>[] = [], worlds: WorldsView = { worlds: worldsOf(), refreshing: false }, hints: Partial<HintsView> = {}) {
     const { http, create } = setup(StartPage);
     const fixture = create();
     fixture.detectChanges();
@@ -22,6 +24,7 @@ describe('Startseite', () => {
     http.expectOne('/api/tax/holdings').flush(full ? [{ accountId: 'a', account: 'Bitvavo', asset: 'BTC', quantity: 2, costEur: 1, lots: 2, oldestAcquired: '2024-01-01', nextTaxFreeFrom: '2025-01-02', taxFreeQuantity: 1, allTaxFreeFrom: '2099-01-02', open: false }] : []);
     http.expectOne('/api/connections/balances').flush({ pricesAtUtc: full ? days(0) : null, eurPrices: { BTC: 500 }, accounts: [] });
     http.expectOne('/api/wealth').flush({ atUtc: days(0), totalEur: full ? 1234.5 : 0, groups: full ? [{ class: 'Crypto', valueEur: 1234.5, positions: [position('a', 'BTC', 1000), position('b', 'ETH', 234.5)], withoutValue: [] }] : [], cashHints: [], problems: [] });
+    http.expectOne('/api/finance/hints').flush({ bank: false, free: null, readyFrom: null, last: null, hints: [], refreshing: false, ...hints });
     http.expectOne('/api/wealth/history').flush({ start: '2026-01-01', classes: [] });
     http.expectOne('/api/news/BTC').flush(newsView({ items: [newsItem({ coins: ['BTC'] })] }));
     http.expectOne('/api/market/worlds').flush(worlds);
@@ -37,7 +40,7 @@ describe('Startseite', () => {
     expect(text(fixture, 'first')).toContain('Lade deine Daten hoch');
     expect(el(fixture, 'batch-drop')).not.toBeNull();
     expect(href('to-accounts')).toBe('/konten');
-    for (const id of ['wealth', 'free', 'tax', 'accounts', 'stale']) expect(el(fixture, id === 'stale' ? id : `start-${id}`), id).toBeNull();
+    for (const id of ['wealth', 'finance', 'free', 'tax', 'accounts', 'stale']) expect(el(fixture, id === 'stale' ? id : `start-${id}`), id).toBeNull();
     expect(text(fixture, 'btc-price')).toContain('50.000 $');
     expect(text(fixture, 'stocks-world')).toMatch(/Aktien weltweit[+−].*in 30 Tagen/);
     expect(['crypto-indicators', 'crypto-forecast', 'crypto-coins', 'stocks-now', 'commodities-now'].map((id) => href(`start-${id}`))).toEqual(['/markt/krypto/indikatoren', '/markt/krypto/prognose', '/markt/krypto/coins', '/markt/aktien/lage', '/markt/rohstoffe/lage']);
@@ -52,7 +55,21 @@ describe('Startseite', () => {
     expect(text(fixture, 'free-next')).toContain('BTC ganz ab 02.01.2099');
     expect(text(fixture, 'start-tax')).toContain(`Steuer ${year}`);
     expect(el(fixture, 'next-step')?.getAttribute('href')).toBe(`/meldung/neu?jahr=${year}`);
-    expect([...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="tile-link"]')].map((a) => a.getAttribute('href'))).toEqual(['/cockpit', '/markt?ansicht=meldungen', '/cockpit#bestand', '/steuer', '/konten', '/markt']);
+    expect([...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="tile-link"]')].map((a) => a.getAttribute('href'))).toEqual(['/cockpit', '/markt?ansicht=meldungen', '/finanzplan', '/cockpit#bestand', '/steuer', '/konten', '/markt']);
+  });
+
+  it('zeigt vom Finanzplan ohne Bank den Weg dorthin, mit Bank freies Geld und den letzten Monat', () => {
+    const data = { years: [year], accounts: 1, transactions: 1, accountStats: [account('a', 'Bitvavo')] };
+    const without = open(data);
+    expect(without.href('finance-connect')).toBe('/konten?art=bank');
+    expect(el(without.fixture, 'finance-free')).toBeNull();
+    TestBed.resetTestingModule();
+    const { fixture, href } = open(data, [], undefined, { bank: true, free: 1256.7, last: { month: '2026-11-01', left: -80 }, hints: [{ id: 'due:x', kind: 'Due', name: 'Kfz', amount: 412, day: '2027-01-04', likely: false, idea: null }] });
+    expect(text(fixture, 'finance-free')).toBe('1.257 €sind in einem üblichen Monat frei');
+    expect(text(fixture, 'finance-last')).toContain('November 2026: 80 € mehr ausgegeben als eingenommen');
+    expect(href('finance-last')).toBe('/finanzplan?ansicht=monat');
+    expect(text(fixture, 'finance-hint')).toContain('Kfz wird bald abgebucht');
+    expect(el(fixture, 'finance-connect')).toBeNull();
   });
 
   it('nennt Konten nach Wert mit ihrem Stand und weist auf veraltete hin', () => {
