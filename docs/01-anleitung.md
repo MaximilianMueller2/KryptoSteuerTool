@@ -268,7 +268,9 @@ Der **Überblick** erscheint, sobald dein Bankkonto verbunden ist. Nach drei vol
 
 Unter **Planen** beantwortet die App „Kann ich mir das leisten?“: Betrag und Monat eintragen, die Antwort steht sofort darunter, bei einem Kauf auch, ab wann er passt. Mit „Noch etwas dazu“ rechnest du mehrere Dinge zusammen. Nichts davon wird gespeichert.
 
-Ohne Bankkonto stehen hier nur Kartenzahlungen aus dem Export von Trade Republic. Für die Steuer zählt nichts davon.
+Unter **Sparen** steht, was am meisten bringt: Abos, Verträge zum Vergleichen, Gebühren, Funding und Hinweise zur Steuer, jeweils mit dem Betrag aus deinen eigenen Zahlen. Mit „Mach ich“ misst die App ab diesem Tag, was es wirklich gebracht hat; „Passt so“ blendet einen Vorschlag aus. Kündigen oder wechseln musst du selbst.
+
+Ohne Bankkonto stehen hier nur Kartenzahlungen aus dem Export von Trade Republic und Vorschläge zu Gebühren und Steuer. Für die Steuer zählt nichts davon.
 
 ## 11. Markt: Lage und Kursprognose
 

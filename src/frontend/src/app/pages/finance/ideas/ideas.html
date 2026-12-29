@@ -1,0 +1,53 @@
+<section class="panel" data-testid="ideas">
+  @if (saved(); as s) { <dl data-testid="ideas-saved"><div><dt i18n="@@ideas.saved">Schon gespart</dt><dd>{{ s }}</dd></div></dl> }
+  @if (top().length) { <ng-container [ngTemplateOutlet]="list" [ngTemplateOutletContext]="{ $implicit: top(), gone: false }" /> }
+  @else { <p class="muted" data-testid="ideas-none" i18n="@@ideas.none">Gerade gibt es keinen neuen Vorschlag.</p> }
+  @if (rest().length) {
+    <details class="more" data-testid="ideas-rest"><summary>Weitere Vorschläge ({{ rest().length }})</summary><ng-container [ngTemplateOutlet]="list" [ngTemplateOutletContext]="{ $implicit: rest(), gone: false }" /></details>
+  }
+  @if (view().accepted.length) {
+    <h3 i18n="@@ideas.accepted">Das setzt du um</h3>
+    @for (a of view().accepted; track a.id) {
+      <div class="done" [attr.data-testid]="'accepted-' + a.id">
+        <mat-icon aria-hidden="true" [class.good]="a.outcome === 'Saved'">{{ a.outcome === 'Saved' || a.outcome === 'Done' ? 'check_circle' : 'hourglass_empty' }}</mat-icon>
+        <span class="grow"><strong>{{ acceptedTitle(a) }}</strong><span class="muted small">{{ outcomeOf(a) }}</span></span>
+        <button matButton type="button" [disabled]="busy()" (click)="accepted.emit({ id: a.id, accepted: false })" data-testid="undo" i18n="@@ideas.undo">Zurücknehmen</button>
+      </div>
+    }
+  }
+  @if (hidden().length) {
+    <details class="more" data-testid="ideas-hidden"><summary>Ausgeblendet ({{ hidden().length }})</summary><ng-container [ngTemplateOutlet]="list" [ngTemplateOutletContext]="{ $implicit: hidden(), gone: true }" /></details>
+  }
+  <details class="more"><summary i18n="@@ideas.how">So entstehen die Vorschläge</summary>
+    <div class="muted small">
+      <p i18n="@@ideas.how1">Alle Beträge stammen aus deinen eigenen Buchungen und Umsätzen der letzten zwölf Monate. Zuerst kommt, wo die mögliche Ersparnis feststeht, danach der größte Betrag. Was nur bis zum 31.12. geht, steht ab Oktober ganz oben. Preise anderer Anbieter und ihre Angebote kennt die App nicht.</p>
+      <p i18n="@@ideas.how2">Nimmst du einen Vorschlag an, misst die App ab diesem Tag, was sich ändert: bei Verträgen jede ausgebliebene oder günstigere Zahlung, bei Gebühren nach drei Monaten den Unterschied zum bisherigen Tempo. Sie kündigt nichts und bewegt kein Geld.</p>
+    </div>
+  </details>
+</section>
+
+<ng-template #list let-items let-gone="gone">
+  @for (x of items; track x.idea.id) {
+    <details class="item" [open]="open() === x.idea.id" (toggle)="follow(x.idea.id, $event)" [attr.data-testid]="x.idea.id">
+      <summary>
+        <mat-icon aria-hidden="true">{{ x.text.icon }}</mat-icon>
+        <span class="name">{{ x.text.title }}</span>
+        <span class="value"><strong>{{ x.text.value }}</strong><span class="muted small">{{ x.text.unit }}</span></span>
+        <mat-icon class="arrow" aria-hidden="true">expand_more</mat-icon>
+        <span class="muted small fact">{{ x.text.fact }}</span>
+        @if (x.text.caution; as c) { <span class="small caution"><mat-icon aria-hidden="true">warning</mat-icon>{{ c }}</span> }
+      </summary>
+      <div class="inside">
+        <p class="small">{{ x.text.advice }}</p>
+        @if (x.text.link; as l) { <p class="small"><a [routerLink]="l.path" [queryParams]="l.view ? { ansicht: l.view } : null" [fragment]="l.fragment">{{ l.label }}</a></p> }
+        <div class="buttons">
+          @if (gone) { <button matButton type="button" [disabled]="busy()" (click)="dismissed.emit({ id: x.idea.id, dismissed: false })" data-testid="show" i18n="@@ideas.show">Wieder zeigen</button> }
+          @else {
+            <button matButton="tonal" type="button" [disabled]="busy()" (click)="accepted.emit({ id: x.idea.id, accepted: true })" data-testid="accept">{{ isMeasured(x.idea.kind) ? 'Mach ich' : 'Erledigt' }}</button>
+            <button matButton type="button" [disabled]="busy()" (click)="dismissed.emit({ id: x.idea.id, dismissed: true })" data-testid="hide" i18n="@@regular.fine">Passt so</button>
+          }
+        </div>
+      </div>
+    </details>
+  }
+</ng-template>

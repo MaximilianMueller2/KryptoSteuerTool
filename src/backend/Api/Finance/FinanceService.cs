@@ -64,7 +64,7 @@ public sealed class FinanceService(PaymentSource source, IFinanceStore store, IE
         var all = new Dictionary<string, DateOnly>(before?.Dismissed ?? new Dictionary<string, DateOnly>());
         if (!dismissed) all.Remove(id);
         else all.TryAdd(id, BerlinTime.DateOf(clock.GetUtcNow()));
-        return new(all);
+        return new(all, before?.Accepted);
     }, cancellationToken);
 
     /// <summary>Ordnet eine Zahlung zu, mit <paramref name="all"/> alle desselben Händlers. Ohne Kategorie gilt wieder, was die App erkennt. <c>false</c>, wenn es die Zahlung nicht gibt.</summary>

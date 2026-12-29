@@ -35,6 +35,9 @@ public sealed class WealthService(
 
     public async Task<WealthView> GetAsync(CancellationToken cancellationToken) => (await LoadAsync(cancellationToken)).View;
 
+    /// <summary>Vermögen heute zusammen mit der Berechnung nach § 23 EStG für das laufende Jahr, auf der es beruht.</summary>
+    public async Task<(WealthView View, TaxRunService.ComputedRun Computed)> WithTaxAsync(CancellationToken cancellationToken) => await LoadAsync(cancellationToken) is var loaded ? (loaded.View, loaded.Computed) : default;
+
     private async Task<Loaded> LoadAsync(CancellationToken cancellationToken)
     {
         var balancesTask = hub.BalancesAsync(cancellationToken);
@@ -168,7 +171,7 @@ public sealed class WealthService(
             OpenFutures = await series.LoadAsync(OpenFutures, cancellationToken), OpenFuturesKnown = loaded.OpenFuturesKnown,
         });
         var midnightTask = MidnightAsync(builder.Needs, cancellationToken);
-        var (prices, complete) = await DailyAsync(builder.Needs, loaded.Accounts.Select(a => a.Platform).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase), cancellationToken);
+        var (prices, complete) = await DailyAsync(builder.Needs, PlatformsOf(loaded.Accounts), cancellationToken);
         var (midnight, allMidnight) = await midnightTask;
         return builder.Build((coin, day) => day == Today.AddDays(-1) && midnight.TryGetValue(coin, out var price) ? price : prices.Of(coin, day)) is { } result ? result with { Incomplete = prices.Failed, Refreshing = loaded.View.Refreshing || !complete || !allMidnight } : null;
     }
@@ -202,12 +205,21 @@ public sealed class WealthService(
     public async Task<CashFlowView?> CashFlowAsync(CancellationToken cancellationToken)
     {
         var (input, accountList) = await payments.LoadAsync(cancellationToken);
-        var platforms = accountList.Select(a => a.Platform).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
         var needs = CashFlow.Needs(input.Transactions, input.Assets);
-        var (prices, complete) = needs.Count == 0 ? (null, true) : await DailyAsync(needs, platforms, cancellationToken);
+        var (prices, complete) = needs.Count == 0 ? (null, true) : await DailyAsync(needs, PlatformsOf(accountList), cancellationToken);
         var flow = CashFlow.Build(input, (coin, day) => prices?.Of(coin, day));
         return flow is null ? null : flow with { Refreshing = !complete };
     }
+
+    /// <summary>Gebühren, Funding und einbehaltene Steuern je Konto; Beträge in Coins vor <paramref name="since"/> können fehlen.</summary>
+    public async Task<(IReadOnlyList<AccountCost> Costs, bool Complete)> CostsAsync(CashFlowInput input, IReadOnlyList<Account> accountList, DateOnly since, CancellationToken cancellationToken)
+    {
+        var needs = CashFlow.CostNeeds(input.Transactions, input.Assets, since);
+        var (prices, complete) = needs.Count == 0 ? (null, true) : await DailyAsync(needs, PlatformsOf(accountList), cancellationToken);
+        return (CashFlow.Costs(input, (coin, day) => prices?.Of(coin, day)), complete);
+    }
+
+    private static HashSet<string> PlatformsOf(IReadOnlyList<Account> accountList) => accountList.Select(a => a.Platform).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Was über alle Fonds und Aktien zusammen im Depot steckt; <c>null</c> ohne Wertpapiere.</summary>
     public async Task<DepotView?> DepotAsync(CancellationToken cancellationToken)

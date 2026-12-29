@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Finanzplan: Was bringt am meisten?** Unter „Sparen“ stehen Vorschläge aus deinen eigenen Zahlen: Abos, Verträge zum Vergleichen, Bank- und Handelsgebühren, Funding, einbehaltene Steuer, Verluste und die Freigrenze vor dem Jahresende. Nimmst du einen an, misst die App, was er wirklich gebracht hat. Vorschläge zu Gebühren und Steuer gibt es auch ohne Bankkonto.
 - **Finanzplan: Kann ich mir das leisten?** Unter „Planen“ steht, wie sich dein Guthaben in den nächsten zwölf Monaten entwickelt, mit einer Spanne, die an deinen eigenen früheren Monaten nachgerechnet ist. Trag einen Kauf, höhere Kosten oder weniger Einkommen ein, und du siehst sofort, ob es passt und ab wann.
 - **Finanzplan: Wie viel ist frei?** Sobald ein Bankkonto verbunden ist und drei volle Monate da sind, zeigt der neue Überblick, was dir in einem üblichen Monat bleibt, wie lange deine Reserve reicht und ob deine Ziele dazu passen. Jährliche Verträge und seltene große Ausgaben sind auf die Monate verteilt. Das Einkommen kannst du selbst angeben.
 - **Finanzplan: Was läuft regelmäßig?** Die App erkennt Abos, Verträge und feste Kosten von selbst, rechnet sie auf Monat und Jahr um und nennt die nächste Abbuchung. Sie meldet Preiserhöhungen und Zahlungen, die vielleicht doppelt sind. Was nicht stimmt, blendest du dauerhaft aus.

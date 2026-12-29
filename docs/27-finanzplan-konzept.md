@@ -99,14 +99,14 @@ Jede Etappe ist für sich nützlich, getestet und dokumentiert, bevor die nächs
 | **2. Was läuft regelmäßig?** (umgesetzt) | Abos und feste Kosten, nächste Abbuchung, Preiserhöhungen, mögliche Doppelzahlungen | Phase 2, 4, 7 |
 | **3. Wie viel ist frei?** (umgesetzt) | wenige eigene Angaben, freies Geld im Monat, Reserve in Monaten, Ziele | Phase 2, 3, 5 |
 | **4. Was kann ich mir leisten?** (umgesetzt) | zwölf Monate voraus mit Spanne und Rückrechnung, Was-wäre-wenn | Phase 3 |
-| **5. Was bringt am meisten?** | Vorschläge aus Abos, Gebühren, Funding, Zinsen und Steuer; gemessene Ersparnis; dauerhaft abstellbar | Phase 4 |
+| **5. Was bringt am meisten?** (umgesetzt) | Vorschläge aus Abos, Gebühren, Funding, Zinsen und Steuer; gemessene Ersparnis; dauerhaft abstellbar | Phase 4 |
 | **6. Vermögen aufbauen** | Reihenfolge für freies Geld, langer Verlauf mit guten und schlechten Zeiten | Phase 5 |
 | **7. Hinweise und Monatsbericht** | drei wichtigste Hinweise, Kachel auf der Startseite, Rückblick je Monat | Phase 6, 7 |
 | **8. Fragen an die KI** | nur nach ausdrücklicher Entscheidung | Phase 6 |
 
 **Daneben sinnvoll:** Bankumsätze per Datei im Standardformat CAMT.053, für alle, die keine Bank verbinden wollen.
 
-**Voraussetzung (Vorgabe des Nutzers):** Die Beratung setzt verbundene Bankkonten voraus. Ohne sie steht das Verbinden als erster Schritt da, und Einkommen, freies Geld, Prognose und Vorschläge bleiben weg.
+**Voraussetzung (Vorgabe des Nutzers):** Die Beratung setzt verbundene Bankkonten voraus. Ohne sie steht das Verbinden als erster Schritt da, und Einkommen, freies Geld und Prognose bleiben weg. Vorschläge, die allein aus Buchungen folgen (Gebühren, Funding, Steuer), stehen schon vorher da.
 
 ## 8. Grenzen
 
