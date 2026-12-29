@@ -24,7 +24,7 @@ public sealed class PaymentSource(TaxRunService tax, ITaxDataStore data, IAccoun
         return (new CashFlowInput(taxData.Transactions, taxData.AssetsById, BerlinTime.DateOf(clock.GetUtcNow()))
         {
             Banks = list.Where(a => a.Type == AccountType.Bank).Select(a => a.Id).ToHashSet(), Moves = await moves.ListAsync(null, DateOnly.MinValue, int.MaxValue, cancellationToken), Cards = cards,
-            OwnIbans = [.. list.Where(a => a.Type != AccountType.Wallet).Select(a => a.Identifier).OfType<string>()],
+            OwnIbans = list.Where(a => a.Type != AccountType.Wallet && !string.IsNullOrWhiteSpace(a.Identifier)).DistinctBy(a => a.Identifier).ToDictionary(a => a.Identifier!, a => a.Id),
         }, list);
     }
 }
@@ -40,7 +40,8 @@ public sealed class FinanceService(PaymentSource source, IFinanceStore store, IE
         var rules = await store.ReadAsync<CategoryRules>(FinanceDocuments.CategoryRules, cancellationToken) ?? CategoryRules.Empty;
         var bank = input.Moves.Where(m => input.Banks.Contains(m.Move.AccountId)).ToList();
         var dismissed = (await store.ReadAsync<FinanceDecisions>(FinanceDocuments.Decisions, cancellationToken))?.Dismissed.Keys;
-        var view = Spending.Build(payments, rules, await KnownUntilAsync(input, payments, cancellationToken), bank.Count > 0 ? bank.Min(m => m.Move.Day) : null, bank.Count(m => m.Move.Currency != "EUR"), input.Today);
+        var main = (await store.ReadAsync<FinancePlan>(FinanceDocuments.Plan, cancellationToken))?.MainAccountId;
+        var view = Spending.Build(payments, rules, await KnownUntilAsync(input, payments, cancellationToken), bank.Count > 0 ? bank.Min(m => m.Move.Day) : null, bank.Count(m => m.Move.Currency != "EUR"), input.Today, main);
         return dismissed is null || view is null ? view : view with { Dismissed = [.. dismissed] };
     }
 
@@ -106,6 +107,15 @@ public sealed class PlanService(FinanceService finance, WealthService wealth, IF
     }
 
     public Task SaveAsync(decimal? income, int reserveMonths, CancellationToken cancellationToken) => ChangeAsync(p => p with { Income = income, ReserveMonths = reserveMonths }, cancellationToken);
+
+    /// <summary>Legt das Hauptkonto fest; ohne Konto erkennt die App es wieder selbst.</summary>
+    /// <returns>Was dagegen spricht, sonst <c>null</c>.</returns>
+    public async Task<string?> SaveMainAsync(Guid? accountId, CancellationToken cancellationToken)
+    {
+        if (accountId is { } id && !(await accounts.ListAsync(cancellationToken)).Any(a => a.Id == id && a.Type == AccountType.Bank)) return "Dieses Bankkonto gibt es nicht.";
+        await ChangeAsync(p => p with { MainAccountId = accountId }, cancellationToken);
+        return null;
+    }
 
     /// <returns>Was dagegen spricht, sonst <c>null</c>.</returns>
     public async Task<string?> SaveGoalAsync(Guid? id, string name, decimal target, DateOnly? by, decimal saved, Guid? accountId, CancellationToken cancellationToken)

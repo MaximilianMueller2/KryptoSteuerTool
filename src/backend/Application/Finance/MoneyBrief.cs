@@ -68,7 +68,7 @@ public static partial class MoneyBrief
                 Line($"- {name}: {Money(Math.Max(0, average))}, {Money(Math.Max(0, now))}");
         }
 
-        var contracts = basis.Shown.Where(r => !r.Ended && r.Amount < 0 && r.Category != C.Moved).GroupBy(r => NameOf(r.Category)).Select(g => (Name: g.Key, Count: g.Count(), PerYear: -g.Sum(r => r.PerYear))).OrderBy(g => g.Name == Rest).ThenByDescending(g => g.PerYear).ToList();
+        var contracts = basis.Shown.Where(r => !r.Ended && r.Amount < 0 && !Categorizer.IsKept(r.Category)).GroupBy(r => NameOf(r.Category)).Select(g => (Name: g.Key, Count: g.Count(), PerYear: -g.Sum(r => r.PerYear))).OrderBy(g => g.Name == Rest).ThenByDescending(g => g.PerYear).ToList();
         if (contracts.Count > 0)
         {
             Head("Regelmäßige Abbuchungen, zusammengefasst");

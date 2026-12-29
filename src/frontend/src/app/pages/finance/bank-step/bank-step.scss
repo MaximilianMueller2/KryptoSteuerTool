@@ -2,4 +2,7 @@
 .top p { margin: 0; max-width: 70ch; color: var(--mat-sys-on-surface-variant); }
 .big { flex: none; width: 40px; height: 40px; font-size: 40px; color: var(--mat-sys-primary); }
 .actions { margin: 16px 0 0 56px; }
-@media (max-width: 480px) { .top { display: block; } .actions { margin-left: 0; } }
+.main { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 8px 0 16px; }
+.main p { margin: 0; flex: 1 1 260px; max-width: 70ch; }
+.main mat-form-field { flex: 0 1 320px; min-width: 0; }
+@media (max-width: 480px) { .main mat-form-field { flex-basis: 100%; } .top { display: block; } .actions { margin-left: 0; } }

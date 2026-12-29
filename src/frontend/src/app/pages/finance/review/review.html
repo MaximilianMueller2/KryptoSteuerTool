@@ -9,6 +9,7 @@
     <dl>
       @for (b of bars(); track b.name) { <div><dt>{{ b.name }}</dt><dd><span class="bar" aria-hidden="true"><span [style.width.%]="b.width" [style.background]="b.color"></span></span><strong>{{ eur(b.value) }}</strong></dd></div> }
     </dl>
+    @if (r.saved > 0) { <p data-testid="review-saved">{{ eur(r.saved) }} hast du gespart oder angelegt.</p> }
 
     <h4 i18n="@@review.different">Was war anders?</h4>
     @if (r.changes.length || r.contracts.length) {

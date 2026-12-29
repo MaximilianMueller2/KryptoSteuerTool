@@ -1,3 +1,4 @@
+using KryptoSteuer.Application.Banking;
 using C = KryptoSteuer.Application.Finance.PaymentCategory;
 
 namespace KryptoSteuer.Application.Finance;
@@ -21,7 +22,7 @@ public static class Categorizer
         if (rules.Payments.TryGetValue(p.Id, out var one)) return (one, CategoryBasis.ThisPayment);
         if (Merchants.ShopOf(p) is { } shop && rules.Merchants.TryGetValue(shop.Key, out var all)) return (all, CategoryBasis.Merchant);
         if (Merchants.KeyOf(p) is { } key && rules.Merchants.TryGetValue(key, out all)) return (all, CategoryBasis.Merchant);
-        if (p.Own) return (C.Moved, CategoryBasis.Name);
+        if (p.Own) return (p.Saves ? C.Saving : C.Moved, CategoryBasis.Name);
         if (int.TryParse(p.Code, out var code) && OfCode(code) is { } byCode) return (byCode, CategoryBasis.MerchantCode);
         return OfName(p) is { } byName ? (byName, CategoryBasis.Name) : (C.Unknown, CategoryBasis.None);
     }
@@ -38,11 +39,25 @@ public static class Categorizer
         {
             var (p, (category, basis)) = f;
             if (p.Amount <= 0 || p.Card || p.Own || basis is CategoryBasis.ThisPayment or CategoryBasis.Merchant) return (p, category, basis);
+            // Vom Broker zurück aufs Konto ist kein Einkommen. Der Zweck allein genügt nicht: „Zinsen Tagesgeld“ ist eins.
+            if (Find(Names, Merchants.NameOf(p)) == C.Saving) return (p, C.Saving, CategoryBasis.Name);
             return Merchants.ShopOf(p) is { } at && shops.TryGetValue(at.Key, out var shop) ? (p, shop, basis) : (p, C.Income, CategoryBasis.Name);
         })];
     }
 
-    public static bool IsSpending(C category) => category is not (C.Income or C.Moved);
+    public static bool IsSpending(C category) => category is not (C.Income or C.Moved or C.Saving);
+
+    /// <summary>Geld, das dem Nutzer weiter gehört.</summary>
+    public static bool IsKept(C category) => category is C.Moved or C.Saving;
+
+    /// <summary>Name oder Zweck eines Bankumsatzes spricht fürs Sparen oder nennt einen Broker.</summary>
+    public static bool HintsAtSaving(BankMoveDetails d) => OfName(PaymentOf(d)) == C.Saving;
+
+    /// <summary>Einkauf, Miete, Bargeld und Ähnliches; solche Zahlungen gehen nie auf ein eigenes Konto.</summary>
+    public static bool IsEveryday(BankMoveDetails d) => (d.Kind is { } kind && (kind.Contains("karte", StringComparison.OrdinalIgnoreCase) || kind.Contains("card", StringComparison.OrdinalIgnoreCase)))
+        || Merchants.IsCard(d.Name, d.Purpose) || (OfName(PaymentOf(d)) is { } category && IsSpending(category));
+
+    private static Payment PaymentOf(BankMoveDetails d) => new("", Guid.Empty, default, 0m) { Merchant = d.Name, Purpose = d.Purpose };
 
     /// <summary>Branchen nach ISO 18245; <c>null</c>, wenn der Code nichts Brauchbares sagt.</summary>
     private static C? OfCode(int code) => code switch
@@ -79,7 +94,7 @@ public static class Categorizer
         (C.Leisure, ["EVENTIM", "TICKETMASTER", "KINO", "CINEMAXX", "CINESTAR", "UCI KINOWELT", "MCFIT", "FITX", "FITNESS", "URBAN SPORTS", "WELLPASS", "JOHN REED", "THALIA"]),
         (C.Insurance, ["ALLIANZ", "HUK COBURG", "HUK24", "ERGO", "AXA", "GENERALI", "COSMOSDIREKT", "DEVK", "LVM", "GOTHAER", "SIGNAL IDUNA", "DEBEKA", "VERSICHERUNG", "VERSICHERUNGEN", "ARAG", "HANSEMERKUR", "HANNOVERSCHE", "TECHNIKER KRANKENKASSE", "AOK", "BARMER", "DAK"]),
         (C.Government, ["FINANZAMT", "BUNDESKASSE", "LANDESKASSE", "STADTKASSE", "HAUPTZOLLAMT", "KRAFTFAHRT BUNDESAMT"]),
-        (C.Moved, ["TRADE REPUBLIC", "SCALABLE", "COINBASE", "BITPANDA", "BITVAVO", "BITGET", "BYBIT", "KRAKEN", "BINANCE", "FLATEX", "COMDIRECT DEPOT"]),
+        (C.Saving, ["TRADE REPUBLIC", "SCALABLE", "COINBASE", "BITPANDA", "BITVAVO", "BITGET", "BYBIT", "KRAKEN", "BINANCE", "FLATEX", "COMDIRECT DEPOT"]),
     ];
 
     /// <summary>Wörter im Verwendungszweck; sie zählen nur, wenn der Name nichts verrät.</summary>
@@ -90,6 +105,7 @@ public static class Categorizer
         (C.Cash, ["BARGELDAUSZAHLUNG", "GELDAUTOMAT", "GA NR", "BARGELD"]),
         (C.Education, ["KITA", "SCHULGELD", "SEMESTERBEITRAG", "STUDIENBEITRAG"]),
         (C.Digital, ["MOBILFUNK", "INTERNET", "FESTNETZ"]),
+        (C.Saving, ["SPAREN", "SPARPLAN", "SPARRATE", "SPARBUCH", "SPARKONTO", "SPARZIEL", "TAGESGELD", "TAGESGELDKONTO", "FESTGELD", "RUECKLAGE", "RUECKLAGEN", "NOTGROSCHEN", "BAUSPAREN", "BAUSPARVERTRAG", "BAUSPARKASSE", "WERTPAPIERSPARPLAN", "ETF SPARPLAN", "DEPOT", "GELDANLAGE"]),
     ];
 
     private static C? OfName(Payment p) => Find(Names, Merchants.NameOf(p)) ?? Find(Purposes, p.Purpose) ?? Find(Purposes, p.Merchant);

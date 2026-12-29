@@ -1,13 +1,46 @@
+using KryptoSteuer.Application.Wealth;
+
 namespace KryptoSteuer.Application.Finance;
 
 /// <summary>Zahlung mit Zuordnung, wie die Oberfläche sie zeigt.</summary>
 /// <param name="Merchant">Händler oder Gegenüber; <c>null</c>, wenn die Quelle ihn nicht nennt.</param>
 /// <param name="Alike">Zahlungen beim selben Laden; für sie gilt eine Regel mit.</param>
 /// <param name="Shop">Laden über alle Filialen; danach fasst die Oberfläche zusammen.</param>
-public sealed record PaymentView(string Id, Guid AccountId, DateOnly Day, decimal Amount, string? Merchant, string? Purpose, PaymentCategory Category, CategoryBasis Basis, int Alike, Shop? Shop);
+public sealed record PaymentView(string Id, Guid AccountId, DateOnly Day, decimal Amount, string? Merchant, string? Purpose, PaymentCategory Category, CategoryBasis Basis, int Alike, Shop? Shop)
+{
+    /// <summary>Eigene Überweisung: wohin oder woher und woran erkannt.</summary>
+    public OwnMove? Move { get; init; }
+}
 
 /// <summary>Ausgaben eines Monats je Kategorie; positiv heißt ausgegeben, Erstattungen sind schon abgezogen.</summary>
-public sealed record SpendingMonth(DateOnly Month, IReadOnlyDictionary<PaymentCategory, decimal> Spent, decimal Income);
+public sealed record SpendingMonth(DateOnly Month, IReadOnlyDictionary<PaymentCategory, decimal> Spent, decimal Income)
+{
+    /// <summary>Vom Hauptkonto zur Seite gelegt oder angelegt, abzüglich Zurückgeholtem.</summary>
+    public decimal Saved { get; init; }
+}
+
+/// <param name="AccountId">Bankkonto, auf dem das Einkommen ankommt.</param>
+/// <param name="Chosen">Vom Nutzer festgelegt, sonst von der App erkannt.</param>
+/// <param name="Banks">Alle Bankkonten mit Umsätzen.</param>
+public sealed record MainAccount(Guid AccountId, bool Chosen, IReadOnlyList<Guid> Banks)
+{
+    private static readonly string[] Wages = ["GEHALT", "LOHN", "BEZUEGE", "BESOLDUNG", "RENTE", "PENSION", "SALARY", "ENTGELT"];
+
+    /// <summary>Ohne eigene Wahl das Konto, auf dem im letzten Jahr am meisten Gehalt einging, sonst am meisten überhaupt.</summary>
+    public static MainAccount? Of(IReadOnlyList<Payment> payments, Guid? chosen, DateOnly today)
+    {
+        var banks = payments.Where(p => !p.Card).GroupBy(p => p.AccountId).ToList();
+        if (banks.Count == 0) return null;
+        var ids = banks.Select(b => b.Key).Order().ToList();
+        if (chosen is { } own && ids.Contains(own)) return new(own, true, ids);
+        var since = today.AddYears(-1);
+        var likely = banks.Select(b => (b.Key, In: b.Where(p => p.Amount > 0 && !p.Own && p.Day >= since).ToList()))
+            .OrderByDescending(b => b.In.Where(IsWage).Sum(p => p.Amount)).ThenByDescending(b => b.In.Sum(p => p.Amount)).ThenBy(b => b.Key).First();
+        return new(likely.Key, false, ids);
+    }
+
+    private static bool IsWage(Payment p) => Finance.Merchants.Plain($"{p.Merchant} {p.Purpose}").Split(' ').Any(Wages.Contains);
+}
 
 /// <param name="Months">Alle Monate von der ersten Zahlung bis heute, auch leere.</param>
 /// <param name="KnownUntil">Bis zu diesem Tag kennt die App alle Zahlungen ihrer Quellen; danach fehlen womöglich welche.</param>
@@ -20,6 +53,8 @@ public sealed record SpendingView(IReadOnlyList<SpendingMonth> Months, IReadOnly
     public IReadOnlyList<DoublePayment> Doubles { get; init; } = [];
     /// <summary>Kennungen (<c>regular:…</c>, <c>raised:…</c>, <c>double:…</c>), die der Nutzer ausgeblendet hat.</summary>
     public IReadOnlyCollection<string> Dismissed { get; init; } = [];
+    /// <summary>Von hier wird gespart; <c>null</c> ohne Bankumsätze.</summary>
+    public MainAccount? Main { get; init; }
     /// <summary>Dieselben Zahlungen für weitere Rechnungen.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<(Payment Payment, PaymentCategory Category, CategoryBasis Basis)> Known { get; init; } = [];
@@ -28,10 +63,11 @@ public sealed record SpendingView(IReadOnlyList<SpendingMonth> Months, IReadOnly
 /// <summary>Stellt Ausgaben je Monat und Kategorie zusammen. Reine Funktion, nur Anzeige: geht nie in Steuer oder Report ein, an eine KI nur über <see cref="MoneyBrief"/> nach Einwilligung.</summary>
 public static class Spending
 {
-    public static SpendingView? Build(IReadOnlyList<Payment> payments, CategoryRules rules, DateOnly knownUntil, DateOnly? bankSince, int withoutValue, DateOnly today)
+    public static SpendingView? Build(IReadOnlyList<Payment> payments, CategoryRules rules, DateOnly knownUntil, DateOnly? bankSince, int withoutValue, DateOnly today, Guid? mainAccount = null)
     {
-        var known = Categorizer.All([.. payments.Where(p => p.Day <= today)], rules);
-        return known.Count == 0 ? null : Of(known, knownUntil, bankSince, withoutValue, today) with { Doubles = Recurring.Doubles(known, today) };
+        var main = MainAccount.Of(payments, mainAccount, today);
+        var known = Categorizer.All([.. payments.Where(p => p.Day <= today).Select(p => p.Own && p.AccountId == main?.AccountId ? p with { Saves = true } : p)], rules);
+        return known.Count == 0 ? null : Of(known, knownUntil, bankSince, withoutValue, today) with { Doubles = Recurring.Doubles(known, today), Main = main };
     }
 
     internal static SpendingView Of(IReadOnlyList<(Payment Payment, PaymentCategory Category, CategoryBasis Basis)> known, DateOnly knownUntil, DateOnly? bankSince, int withoutValue, DateOnly today)
@@ -43,9 +79,9 @@ public static class Spending
         for (var month = First(known.Min(k => k.Payment.Day)); month <= today; month = month.AddMonths(1))
             months.Add(new(month,
                 byMonth[month].Where(k => Categorizer.IsSpending(k.Category)).GroupBy(k => k.Category).ToDictionary(g => g.Key, g => -g.Sum(k => k.Payment.Amount)),
-                byMonth[month].Where(k => k.Category == PaymentCategory.Income).Sum(k => k.Payment.Amount)));
+                byMonth[month].Where(k => k.Category == PaymentCategory.Income).Sum(k => k.Payment.Amount)) { Saved = -byMonth[month].Where(k => k.Category == PaymentCategory.Saving).Sum(k => k.Payment.Amount) });
         return new(months, [.. known.Select((k, i) => new PaymentView(k.Payment.Id, k.Payment.AccountId, k.Payment.Day, k.Payment.Amount, Merchants.NameOf(k.Payment), k.Payment.Purpose, k.Category, k.Basis,
-            shops[i] is { } shop ? alike[shop.Key] : 1, shops[i]))], knownUntil, bankSince, withoutValue) { Regular = Recurring.Find(known, knownUntil), Known = known };
+            shops[i] is { } shop ? alike[shop.Key] : 1, shops[i]) { Move = k.Payment.Move })], knownUntil, bankSince, withoutValue) { Regular = Recurring.Find(known, knownUntil), Known = known };
     }
 
     private static DateOnly First(DateOnly day) => new(day.Year, day.Month, 1);

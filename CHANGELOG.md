@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Gespartes wird von selbst erkannt:** Geht Geld von deinem Hauptkonto auf ein anderes eigenes Konto, zählt es als gespart, auch ohne Verwendungszweck. Die App sucht denselben Betrag am selben Tag oder bis zu drei Banktage später auf deinen anderen Konten, in den Exporten deiner Broker und bei deinen Börsen. Unter „Wohin geht mein Geld?“ steht, wie viel du zur Seite gelegt hast, auf welches Konto und woran die App es erkannt hat.
+- **Hauptkonto wählen:** Oben im Finanzplan legst du fest, wo dein Gehalt ankommt. Meist hat die App es schon erkannt.
+- **Behoben:** Holst du Geld vom Broker zurück, zählt das nicht mehr als Einkommen.
 - **Ausgaben je Laden zusammengefasst:** Unter „Wohin geht mein Geld?“ steht jeder Laden jetzt einmal, mit Summe, Zahl der Zahlungen und Schnitt; ein Klick zeigt die einzelnen Zahlungen. Filialen derselben Kette gehören zusammen, auch wenn die Bank Straße und Ort anhängt. „Nach Datum“ zeigt wieder jede Zahlung einzeln. Eine Zuordnung „für alle“ gilt jetzt für alle Filialen.
 - **Lesbarer:** Aus „2026-12-23T13:23 Debitk.22 2030-12“ wird „Karte 23.12., 13:23 Uhr“.
 - **Bankkonten: nie mehr als vier Abrufe am Tag.** Banken können den Zugang sperren, wenn man öfter fragt. Die App zählt jetzt jeden Abruf mit, auch fehlgeschlagene, und hört nach vier auf, egal wie oft du klickst, neu startest oder neu verbindest. Von selbst fragt sie nur noch alle acht Stunden. Am Konto steht, wie viele Abrufe noch frei sind und wann der nächste geht.

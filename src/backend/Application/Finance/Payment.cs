@@ -2,10 +2,12 @@ using KryptoSteuer.Application.Wealth;
 
 namespace KryptoSteuer.Application.Finance;
 
-/// <summary>Wofür Geld ausgegeben wurde. <see cref="Income"/> und <see cref="Moved"/> sind keine Ausgaben, <see cref="Unknown"/> zählt als Ausgabe ohne Zuordnung.</summary>
+/// <summary>Wofür Geld ausgegeben wurde. <see cref="Income"/>, <see cref="Moved"/> und <see cref="Saving"/> sind keine Ausgaben, <see cref="Unknown"/> zählt als Ausgabe ohne Zuordnung.</summary>
 public enum PaymentCategory
 {
     Housing, Groceries, EatingOut, Transport, Travel, Shopping, Digital, Leisure, Health, Insurance, Education, Government, Cash, Other, Unknown, Income, Moved,
+    /// <summary>Vom Hauptkonto zur Seite gelegt oder angelegt; ein Eingang heißt zurückgeholt.</summary>
+    Saving,
 }
 
 /// <summary>Woran die App die Kategorie erkannt hat.</summary>
@@ -24,7 +26,11 @@ public sealed record Payment(string Id, Guid AccountId, DateOnly Day, decimal Am
     /// <summary>Kartenzahlung; ein Eingang ist dann immer eine Erstattung.</summary>
     public bool Card { get; init; }
     /// <summary>Überweisung zwischen eigenen Konten.</summary>
-    public bool Own { get; init; }
+    public bool Own => Move is not null;
+    /// <summary>Wie die eigene Überweisung erkannt ist und wohin sie ging; sonst <c>null</c>.</summary>
+    public OwnMove? Move { get; init; }
+    /// <summary>Eigene Überweisung vom Hauptkonto weg oder dorthin zurück.</summary>
+    public bool Saves { get; init; }
 }
 
 public static class Payments
@@ -35,7 +41,7 @@ public static class Payments
         var own = CashFlow.OwnMoves(input);
         return [.. input.Cards.Select(c => new Payment(c.Key ?? $"{c.AccountId:N}:{c.AtUtc:O}:{c.Amount}", c.AccountId, TaxEngine.Time.BerlinTime.DateOf(c.AtUtc), c.Amount) { Merchant = c.Merchant, Code = c.Code, Card = true })
             .Concat(input.Moves.Where(m => input.Banks.Contains(m.Move.AccountId) && m.Move.Currency == "EUR")
-                .Select(m => new Payment($"{m.Move.AccountId:N}:{m.Key}", m.Move.AccountId, m.Move.Day, m.Move.Amount) { Merchant = m.Details.Name, Purpose = m.Details.Purpose, Own = own.Contains((m.Move.AccountId, m.Key)) }))
+                .Select(m => new Payment($"{m.Move.AccountId:N}:{m.Key}", m.Move.AccountId, m.Move.Day, m.Move.Amount) { Merchant = m.Details.Name, Purpose = m.Details.Purpose, Move = own.GetValueOrDefault((m.Move.AccountId, m.Key)) }))
             .OrderByDescending(p => p.Day).ThenBy(p => p.Id, StringComparer.Ordinal)];
     }
 }

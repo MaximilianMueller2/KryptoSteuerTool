@@ -14,6 +14,9 @@ public sealed record DismissRequest(string? Id, bool Dismissed);
 /// <param name="Income">Netto im Monat; ohne Angabe gelten die gemessenen Einnahmen.</param>
 public sealed record SavePlanRequest(decimal? Income, int ReserveMonths);
 
+/// <param name="AccountId">Bankkonto, auf dem das Einkommen ankommt; ohne Angabe erkennt die App es selbst.</param>
+public sealed record MainAccountRequest(Guid? AccountId);
+
 /// <param name="Id">Ohne Angabe entsteht ein neues Ziel.</param>
 /// <param name="AccountId">Konto, das nur für dieses Ziel da ist; dann zählt sein Stand statt <paramref name="Saved"/>.</param>
 public sealed record SaveGoalRequest(Guid? Id, string? Name, decimal Target, DateOnly? By, decimal Saved, Guid? AccountId);
@@ -78,6 +81,9 @@ public static class FinanceEndpoints
                 async () => { await plan.SaveAsync(request.Income, request.ReserveMonths, cancellationToken); return null; }))
             .WithName("SaveFinancePlan").WithSummary("Eigenes Einkommen und gewünschte Reserve festlegen").Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPut("/main-account", (MainAccountRequest request, PlanService plan, CancellationToken cancellationToken) => SaveAsync(null, () => plan.SaveMainAsync(request.AccountId, cancellationToken)))
+            .WithName("SaveMainAccount").WithSummary("Hauptkonto festlegen, von dem aus gespart wird").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapPut("/goals", (SaveGoalRequest request, PlanService plan, CancellationToken cancellationToken) => SaveAsync(
                 request.Name?.Trim() is not { Length: > 0 and <= 80 } ? "Bitte einen Namen mit höchstens 80 Zeichen angeben." : request.Target is <= 0 or > Largest ? "Bitte einen Betrag über 0 € angeben."

@@ -13,7 +13,8 @@ public sealed record SavingsGoal(Guid Id, string Name, decimal Target, DateOnly?
 /// <summary>Eigene Angaben zum Finanzplan.</summary>
 /// <param name="Income">Netto im Monat; <c>null</c>, solange die gemessenen Einnahmen gelten.</param>
 /// <param name="ReserveMonths">So viele Monate soll die Reserve reichen.</param>
-public sealed record FinancePlan(decimal? Income, int ReserveMonths, IReadOnlyList<SavingsGoal> Goals)
+/// <param name="MainAccountId">Bankkonto, auf dem das Einkommen ankommt; <c>null</c>, solange die App es selbst erkennt.</param>
+public sealed record FinancePlan(decimal? Income, int ReserveMonths, IReadOnlyList<SavingsGoal> Goals, Guid? MainAccountId = null)
 {
     public static readonly FinancePlan Empty = new(null, 3, []);
 }
@@ -60,7 +61,7 @@ public sealed record GoalState(SavingsGoal Goal, decimal? Saved, decimal? Missin
 /// <param name="Fixed">Verträge und feste Kosten, Jährliches auf den Monat verteilt.</param>
 /// <param name="Everyday">Übliche übrige Ausgaben (Mitte der Monate).</param>
 /// <param name="Rare">Zuschlag für Seltenes und Großes: Abstand vom Schnitt zur Mitte.</param>
-/// <param name="Saving">Davon regelmäßig angelegt oder umgebucht; in <paramref name="Free"/> enthalten.</param>
+/// <param name="Saving">Davon im Schnitt gespart oder angelegt; in <paramref name="Free"/> enthalten.</param>
 public sealed record BudgetView(int Months, DateOnly? From, DateOnly? To, DateOnly? ReadyFrom, decimal? Income, bool IncomeStated, decimal? MeasuredIncome, decimal? Fixed, decimal? Everyday, decimal? Rare, decimal? Costs, decimal? Free,
     decimal Saving, int ReserveMonths, ReserveState? Reserve, IReadOnlyList<GoalState> Goals)
 {
@@ -98,7 +99,7 @@ internal sealed record MonthBasis(IReadOnlyList<SpendingMonth> AllWhole, IReadOn
         if (whole.Count < Budgets.LeastMonths) return new(all, whole, shown, [], null, null, null, null);
 
         // Verträge zählen über ihren Jahresbetrag, auch beendete stehen sonst weiter im Alltag.
-        var contracts = shown.Where(r => r.Amount < 0 && r.Category != C.Moved).ToList();
+        var contracts = shown.Where(r => r.Amount < 0 && !Categorizer.IsKept(r.Category)).ToList();
         var ids = contracts.SelectMany(r => r.PaymentIds).ToHashSet();
         var byMonth = view.Payments.Where(p => ids.Contains(p.Id)).GroupBy(p => new DateOnly(p.Day.Year, p.Day.Month, 1)).ToDictionary(g => g.Key, g => -g.Sum(p => p.Amount));
         var rest = whole.Select(m => m.Spent.Values.Sum() - byMonth.GetValueOrDefault(m.Month)).ToList();
@@ -129,12 +130,16 @@ public static class Budgets
         var (reserve, goals) = (ReserveOf(plan, money, costs), GoalsOf(plan.Goals, money, today));
         IReadOnlyList<MoneyStep> steps = free is null ? [] : MoneySteps.Build(free.Value, costs!.Value, reserve, money.Debts, [.. goals.Where(g => g.Missing > 0).Select(g => (g.Overdue ? g.Goal with { By = null } : g.Goal, g.Missing!.Value))], today);
         return new(basis.Whole.Count, basis.Enough ? basis.Whole[0].Month : null, basis.Enough ? basis.Whole[^1].Month : null, basis.Enough ? null : ReadyFrom(view, basis.Whole.Count, today), income, plan.Income is not null, basis.Income,
-            basis.Fixed, basis.Everyday, basis.Rare, costs, free, -basis.Shown.Where(r => !r.Ended && r.Amount < 0 && r.Category == C.Moved).Sum(r => r.PerYear) / 12m, plan.ReserveMonths, reserve, [.. goals.Select(g => Judged(g, steps.FirstOrDefault(s => s.GoalId == g.Goal.Id), free))])
+            basis.Fixed, basis.Everyday, basis.Rare, costs, free, SavingOf(basis), plan.ReserveMonths, reserve, [.. goals.Select(g => Judged(g, steps.FirstOrDefault(s => s.GoalId == g.Goal.Id), free))])
         {
             Steps = steps,
             Outlook = Liquidity.Build(view, basis, income, plan.Income is not null, money.Cash, today),
         };
     }
+
+    /// <summary>Gemessen an den vollen Monaten; ohne erkanntes Sparen gilt, was regelmäßig umgebucht wird.</summary>
+    private static decimal SavingOf(MonthBasis basis) => basis.Enough && basis.Whole.Any(m => m.Saved != 0m) ? Math.Max(0m, basis.Whole.Average(m => m.Saved))
+        : -basis.Shown.Where(r => !r.Ended && r.Amount < 0 && Categorizer.IsKept(r.Category)).Sum(r => r.PerYear) / 12m;
 
     /// <summary>Der laufende Monat zählt mit, sobald er vorbei ist; Monate, die nur auf neue Daten warten, zählen ebenso.</summary>
     private static DateOnly ReadyFrom(SpendingView view, int whole, DateOnly today)

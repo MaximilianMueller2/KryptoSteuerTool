@@ -47,7 +47,7 @@ public static class Hints
         // Was sich nur vielleicht lohnt, drängt sich nicht auf; es steht unter „Sparen“.
         var open = ideas.Open.Where(i => i.Kind != IdeaKind.Compare).Select(i => new Hint(i.Id, HintKind.Idea, i.Name, i.Amount, null) { Idea = i }).ToList();
         var (soon, later) = (open.Where(h => Ideas.EndsSoon(h.Idea!, today)), open.Where(h => !Ideas.EndsSoon(h.Idea!, today)));
-        var regular = (view?.Regular ?? []).Where(r => !r.Ended && r.Amount < 0 && r.Category != C.Moved && !gone.Contains($"regular:{r.Id}")).ToList();
+        var regular = (view?.Regular ?? []).Where(r => !r.Ended && r.Amount < 0 && !Categorizer.IsKept(r.Category) && !gone.Contains($"regular:{r.Id}")).ToList();
         var all = Shortfall(plan?.Outlook).Concat((view?.Doubles ?? []).Select(d => new Hint($"double:{d.Id}", HintKind.Double, d.Merchant, -d.Amount, d.Second))).Concat(soon).Concat(Due(regular, today)).Concat(Raised(regular, today)).Concat(Late(plan)).Concat(later);
         return new(plan is not null, plan?.Free, plan?.ReadyFrom, plan is not null && view is { Months.Count: > 0 } ? LastOf(view) : null, [.. all.Where(h => !gone.Contains(h.Id)).Take(Most)]) { Refreshing = ideas.Refreshing || plan?.Refreshing == true };
     }

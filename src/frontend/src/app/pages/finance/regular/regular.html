@@ -17,7 +17,7 @@
   }
   <ng-container [ngTemplateOutlet]="list" [ngTemplateOutletContext]="{ $implicit: v.costs, gone: false }" />
 
-  @for (g of [{ id: 'income', name: 'Regelmäßige Einnahmen', items: v.income }, { id: 'saved', name: 'Regelmäßig angelegt oder umgebucht', items: v.saved }, { id: 'ended', name: 'Kommt nicht mehr', items: v.ended }, { id: 'hidden', name: 'Ausgeblendet', items: v.hidden }]; track g.id) {
+  @for (g of [{ id: 'income', name: 'Regelmäßige Einnahmen', items: v.income }, { id: 'saved', name: 'Regelmäßig gespart oder umgebucht', items: v.saved }, { id: 'ended', name: 'Kommt nicht mehr', items: v.ended }, { id: 'hidden', name: 'Ausgeblendet', items: v.hidden }]; track g.id) {
     @if (g.items.length) {
       <details class="more" [attr.data-testid]="'regular-' + g.id"><summary>{{ g.name }} ({{ g.items.length }})</summary>
         <ng-container [ngTemplateOutlet]="list" [ngTemplateOutletContext]="{ $implicit: g.items, gone: g.id === 'hidden' }" />
