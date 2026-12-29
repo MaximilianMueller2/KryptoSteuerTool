@@ -27,6 +27,13 @@ describe('Veraltete Konten', () => {
     expect(found([status('tr', 40)], [connection('tr', { provider: 'bank' })])).toEqual([['tr', 'old', 'zuletzt vor 5 Wochen aktualisiert']]);
   });
 
+  it('mahnt bei einer Wallet nur, wenn die Blockchain etwas anderes sagt als die Buchungen', () => {
+    const wallet = [connection('w', { provider: 'wallet' })];
+    expect(found([status('w', 200)], wallet)).toEqual([]);
+    expect(found([status('w', 200)], wallet, { w: 1 })).toEqual([['w', 'old', 'zuletzt vor 6 Monaten aktualisiert']]);
+    expect(found([status('w', 3)], wallet, { w: 1 })).toEqual([]);
+  });
+
   it('nennt das Alter in passenden Einheiten', () => {
     expect([0.2, 1.5, 3, 20, 90, 800].map(ago)).toEqual(['heute', 'gestern', 'vor 3 Tagen', 'vor 2 Wochen', 'vor 2 Monaten', 'vor 2 Jahren']);
   });

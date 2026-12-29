@@ -11,7 +11,7 @@
       <span class="dot"></span><strong i18n="@@conn.bank">Verbunden</strong>
       @if (connection()?.lastSyncAtUtc; as at) { <span class="time">{{ at | date: 'dd.MM. HH:mm' }}</span> }
     }
-    @case ('running') { <mat-icon>sync</mat-icon><ng-container i18n="@@conn.running">holt Buchungen</ng-container> }
+    @case ('running') { <mat-icon>sync</mat-icon>@if (bookings()) { <ng-container i18n="@@conn.running">holt Buchungen</ng-container> } @else { <ng-container i18n="@@conn.runningStand">holt den Stand</ng-container> } }
     @case ('failed') { <mat-icon>sync_problem</mat-icon><ng-container i18n="@@conn.failed">Abruf gestört</ng-container> }
     @default { <mat-icon>description</mat-icon><ng-container i18n="@@conn.file">Nur per Datei</ng-container> }
   }

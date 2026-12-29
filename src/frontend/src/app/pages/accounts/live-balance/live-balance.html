@@ -3,7 +3,7 @@
   <p class="muted" data-testid="balance-error">{{ b.error }}</p>
 } @else {
   <div class="balance" data-testid="live-balance">
-    <p class="label muted">{{ cash() ? 'Guthaben' : 'Kontostand' }} <ng-container i18n="@@balance.now">bei {{ exchange() }}</ng-container> · {{ b.atUtc | date: (cash() ? 'dd.MM., HH:mm' : 'HH:mm:ss') }} <ng-container i18n="@@balance.clock">Uhr</ng-container></p>
+    <p class="label muted">@if (wallet()) { <ng-container i18n="@@balance.chain">Bestand laut Blockchain</ng-container> } @else { {{ cash() ? 'Guthaben' : 'Kontostand' }} <ng-container i18n="@@balance.now">bei {{ exchange() }}</ng-container> } · {{ b.atUtc | date: (cash() || wallet() ? 'dd.MM., HH:mm' : 'HH:mm:ss') }} <ng-container i18n="@@balance.clock">Uhr</ng-container></p>
     @if (b.totalEur !== null) {
       <p class="total" data-testid="balance-total">@if (!cash()) { <ng-container i18n="@@balance.about">ca.</ng-container>&ngsp;}{{ b.totalEur | number: '1.2-2' }} €</p>
     } @else {

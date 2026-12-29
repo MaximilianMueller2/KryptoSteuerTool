@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Account, AccountType } from '../../../core/api/models';
+import { secretIn, secretWarning } from '../../../core/wallet-secret';
 import { ACCOUNT_TYPES, COUNTRIES, Provider, countryName, knownProvider, platformLabel, providerOf } from '../account-catalog';
 import { ProviderGuide } from '../provider-guide/provider-guide';
 import { ProviderLogo } from '../provider-logo/provider-logo';
@@ -79,7 +80,12 @@ export class AccountForm implements OnInit {
 
   protected readonly bank = computed(() => this.value().type === 'Bank');
 
-  protected readonly valid = computed(() => !!this.value().name.trim());
+  /** Geheimes gehört auch in dieses Feld nicht; gespeichert wird dann nichts. */
+  protected readonly secretText = computed(() => {
+    const secret = secretIn(this.value().identifier);
+    return secret && secretWarning(secret);
+  });
+  protected readonly valid = computed(() => !!this.value().name.trim() && !this.secretText());
 
   ngOnInit(): void {
     const provider = knownProvider(this.preset() ?? '');

@@ -151,6 +151,8 @@ public class AssetChartTests
 
         clock.Value = clock.Value.AddMinutes(5);
         await service.GetAsync(value, "1h", null, default);
+        // Ist schon ein Stand da, wartet der Dienst nur kurz und lädt sonst dahinter weiter.
+        for (var i = 0; i < 500 && source.Calls.Count < 3; i++) await Task.Delay(10);
         source.Calls.Should().HaveCount(3);
         source.Calls[^1].From.Should().BeAfter(clock.Value.AddHours(-3));
     }

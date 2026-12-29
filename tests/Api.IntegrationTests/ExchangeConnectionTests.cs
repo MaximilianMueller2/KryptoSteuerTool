@@ -97,6 +97,16 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
         private static Task<JsonElement> Json(string text) => Task.FromResult(JsonDocument.Parse(text).RootElement.Clone());
     }
 
+    /// <summary>Blockchain-Dienst mit einem halben Bitcoin auf jeder Adresse.</summary>
+    private sealed class ScriptedChain : HttpMessageHandler
+    {
+        public bool Down { get; set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => Task.FromResult(Down
+            ? new HttpResponseMessage(HttpStatusCode.TooManyRequests)
+            : new(HttpStatusCode.OK) { Content = new StringContent("{\"chain_stats\":{\"funded_txo_sum\":50000000,\"spent_txo_sum\":0,\"tx_count\":1},\"mempool_stats\":{\"funded_txo_sum\":0,\"spent_txo_sum\":0,\"tx_count\":0}}", System.Text.Encoding.UTF8, "application/json") });
+    }
+
     private sealed class FixedPrices : ILivePriceSource
     {
         public Task<LivePriceList> GetAsync(CancellationToken cancellationToken) =>
@@ -106,6 +116,7 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
     private readonly ScriptedBitvavo _bitvavo = new();
     private readonly ScriptedBank _bank = new();
+    private readonly ScriptedChain _chain = new();
     private readonly ShiftedClock _clock = new();
 
     private sealed class ShiftedClock : TimeProvider
@@ -129,13 +140,14 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
         {
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["DataProtection:KeysPath"] = _keysPath, ["Exchanges:AutoRefresh:Enabled"] = autoRefresh.ToString(),
+                ["DataProtection:KeysPath"] = _keysPath, ["Exchanges:AutoRefresh:Enabled"] = autoRefresh.ToString(), ["Wallets:Pause"] = "00:00:00",
             }));
             builder.ConfigureServices(services =>
             {
                 services.AddSingleton<IBitvavoClientFactory>(_bitvavo);
                 services.AddSingleton<IBybitClientFactory>(new ScriptedBybit());
                 services.AddSingleton<IBankClientFactory>(_bank);
+                services.AddHttpClient(ExchangeServiceCollectionExtensions.WalletClientName).ConfigurePrimaryHttpMessageHandler(() => _chain);
                 services.AddSingleton<ILivePriceSource>(new FixedPrices());
                 services.AddSingleton<TimeProvider>(_clock);
             });
@@ -436,6 +448,53 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
         (await client.PostAsync("/api/connections/refresh", null)).EnsureSuccessStatusCode();
 
         (await client.DeleteAsync($"/api/accounts/{id}/scalable")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await client.GetFromJsonAsync<JsonElement>("/api/wealth")).GetProperty("totalEur").GetDecimal().Should().Be(0m);
+    }
+
+    [Fact]
+    public async Task Eine_Wallet_zeigt_ihren_Stand_aus_der_Blockchain_ohne_Buchung_und_nimmt_nie_Geheimes_an()
+    {
+        const string address = "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu";
+        await using var factory = App(autoRefresh: false);
+        using var client = factory.CreateClient();
+        var id = (await (await client.PostAsJsonAsync("/api/accounts", new { name = "Ledger", type = "Wallet", platform = "Ledger" })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var url = $"/api/accounts/{id}/wallet";
+        Task<HttpResponseMessage> Save(params string[] addresses) => client.PutAsJsonAsync(url, new { addresses });
+
+        (await client.GetFromJsonAsync<JsonElement>(url)).GetProperty("configured").GetBoolean().Should().BeFalse();
+        var secret = await Save("abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about");
+        secret.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await secret.Content.ReadAsStringAsync()).Should().Contain("Seed-Phrase").And.NotContain("abandon");
+
+        // Antwortet niemand, wird auch nichts gespeichert.
+        _chain.Down = true;
+        (await Save(address)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await client.GetFromJsonAsync<JsonElement>(url)).GetProperty("configured").GetBoolean().Should().BeFalse();
+        _chain.Down = false;
+
+        var saved = await (await Save(address)).Content.ReadFromJsonAsync<JsonElement>();
+        saved.GetProperty("addresses")[0].GetProperty("network").GetString().Should().Be("Bitcoin");
+        saved.GetProperty("addresses")[0].GetProperty("balances").GetProperty("BTC").GetDecimal().Should().Be(0.5m);
+        var wealth = await client.GetFromJsonAsync<JsonElement>("/api/wealth");
+        wealth.GetProperty("totalEur").GetDecimal().Should().Be(40_000m);
+        wealth.GetProperty("places")[0].GetProperty("source").GetString().Should().Be("Live");
+        (await client.GetFromJsonAsync<JsonElement>("/api/ledger"))[0].GetProperty("transactionCount").GetInt32().Should().Be(0, "aus der Blockchain entsteht nie eine Buchung");
+        (await client.GetFromJsonAsync<JsonElement>("/api/accounts"))[0].GetProperty("identifier").GetString().Should().Be(address);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var stored = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Set<KryptoSteuer.Domain.Ledger.ExchangeCredential>().SingleAsync();
+            stored.EncryptedPassphrase.Should().NotContain(address);
+        }
+
+        // Dienst gestört: Der Stand bleibt und sagt, von wann er ist.
+        _chain.Down = true;
+        _clock.Offset = TimeSpan.FromHours(2);
+        (await client.PostAsync($"{url}/sync", null)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        wealth = await client.GetFromJsonAsync<JsonElement>("/api/wealth");
+        wealth.GetProperty("totalEur").GetDecimal().Should().Be(40_000m);
+        wealth.GetProperty("places")[0].GetProperty("source").GetString().Should().Be("Stored");
+
+        (await client.DeleteAsync(url)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await client.GetFromJsonAsync<JsonElement>("/api/wealth")).GetProperty("totalEur").GetDecimal().Should().Be(0m);
     }
 

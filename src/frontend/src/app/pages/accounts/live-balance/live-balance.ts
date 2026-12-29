@@ -16,6 +16,8 @@ export class LiveBalance {
   readonly exchange = input.required<string>();
   /** Ob dort Futures gehandelt werden können; ihr offener Gewinn fehlt im Kontostand. */
   readonly futures = input(false);
+  /** Eigene Wallet: Den Stand nennt die Blockchain, kein Anbieter. */
+  readonly wallet = input(false);
   /** Bankkonto: Das Guthaben ist alles, was es dort gibt. */
   readonly bank = input(false);
   /** Der Betrag ist nur das Geld auf dem Konto, das Depot steht daneben. */

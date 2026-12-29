@@ -315,7 +315,7 @@ public class ExchangeLivePricesTests
                     "[{\"id\":\"supra\",\"symbol\":\"supra\",\"market_cap\":4000000},{\"id\":\"supra-fake\",\"symbol\":\"supra\",\"market_cap\":9000},"
                     + "{\"id\":\"dup-1\",\"symbol\":\"dup\",\"market_cap\":100},{\"id\":\"dup-2\",\"symbol\":\"dup\",\"market_cap\":90}]",
                 _ when path.StartsWith("/api/v3/simple/price?", StringComparison.Ordinal) =>
-                    $"{{\"alt-coin\":{{\"eur\":3.22e-06,\"last_updated_at\":{Dated}}},\"supra\":{{\"eur\":8.7e-05,\"last_updated_at\":{Dated}}}}}",
+                    $"{{\"alt-coin\":{{\"eur\":3.22e-06,\"last_updated_at\":{Dated}}},\"supra\":{{\"eur\":8.7e-05,\"last_updated_at\":{Dated}}},\"weth\":{{\"eur\":1450,\"last_updated_at\":{Dated}}}}}",
                 _ => throw new InvalidOperationException(path),
             };
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) };
@@ -438,7 +438,8 @@ public class ExchangeLivePricesTests
     public async Task Coin_ohne_Boerse_bekommt_den_Kurs_von_CoinGecko()
     {
         var prices = Create();
-        var list = await prices.GetAsync(["ALT", "SUPRA", "NIX", "DUP", "BTC"], CancellationToken.None);
+        var list = await prices.GetAsync(["ALT", "SUPRA", "NIX", "DUP", "WETH", "BTC"], CancellationToken.None);
+        list.Of("WETH").Should().Be(1450m, "gemeint ist das Original, nicht seine Kopien auf anderen Netzen");
         list.Of("ALT").Should().Be(0.00000322m, "die Vertragsadresse ist eindeutig");
         list.Of("SUPRA").Should().Be(0.000087m, "der andere Coin mit diesem Kürzel ist winzig");
         list.Of("DUP").Should().BeNull("zwei ähnlich große Coins teilen sich das Kürzel");

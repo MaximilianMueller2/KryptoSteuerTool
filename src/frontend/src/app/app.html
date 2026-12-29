@@ -6,7 +6,7 @@
   @if (connections.running()) {
     <span class="refreshing" role="status" data-testid="refreshing"><mat-icon>sync</mat-icon><span class="state" i18n="@@app.refreshing">Aktualisiere …</span></span>
   } @else if (connections.live(); as l) {
-    <a class="live" routerLink="/konten" [class.failed]="l.failed" data-testid="live-accounts"><span class="dot"></span><span class="state">{{ l.failed ? 'Abruf gestört' : l.count === 1 ? '1 Konto live' : l.count + ' Konten live' }}</span></a>
+    <a class="live" routerLink="/konten" [class.failed]="l.failed" data-testid="live-accounts"><span class="dot"></span><span class="state">{{ l.failed ? 'Abruf gestört' : l.text }}</span></a>
   }
 </mat-toolbar>
 @if (tabs().length || classes().length) {

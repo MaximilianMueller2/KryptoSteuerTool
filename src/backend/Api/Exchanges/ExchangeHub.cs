@@ -30,6 +30,10 @@ public sealed record AccountBalance(
     /// <summary>Wertpapiere im Depot, wenn der Anbieter sie nennt; nicht in <see cref="TotalEur"/>.</summary>
     public IReadOnlyList<StandingPaper>? Papers { get; init; }
 
+    /// <summary>Siehe <see cref="ExchangeStanding.Covers"/>.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlySet<string>? Covers { get; init; }
+
     /// <summary>Letzter bestätigter Stand, solange der Anbieter gestört ist (<see cref="Error"/>); sonst <c>null</c>.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public StoredStanding? LastKnown { get; init; }
@@ -91,10 +95,12 @@ public sealed class ExchangeHub(
 
         public IReadOnlyList<StandingPaper>? Papers { get; init; }
 
+        public IReadOnlySet<string>? Covers { get; init; }
+
         /// <summary>Bei einer Störung der letzte Stand, den der Anbieter noch genannt hat.</summary>
         public StoredStanding? LastKnown { get; init; }
 
-        public StoredStanding? Confirmed => Error is null ? new(AtUtc, new ExchangeStanding(Amounts, OpenResults) { Papers = Papers }) : LastKnown;
+        public StoredStanding? Confirmed => Error is null ? new(AtUtc, new ExchangeStanding(Amounts, OpenResults) { Papers = Papers, Covers = Covers }) : LastKnown;
     }
 
     private readonly ConcurrentDictionary<Guid, State> _states = new();
@@ -354,7 +360,7 @@ public sealed class ExchangeHub(
             .OrderByDescending(i => i.EurValue ?? -1).ThenBy(i => i.Asset, StringComparer.Ordinal).ToList();
         var valued = items.Where(i => i.EurValue is not null).ToList();
         return new AccountBalance(target.AccountId, balance.AtUtc, null, items, items.Count == 0 ? 0m : valued.Count == 0 ? null : valued.Sum(i => i.EurValue!.Value),
-            items.Where(i => i.EurValue is null).Select(i => i.Asset).ToList(), target.OnlyCash) { OpenResults = balance.OpenResults.Select(Item).ToList(), Papers = balance.Papers };
+            items.Where(i => i.EurValue is null).Select(i => i.Asset).ToList(), target.OnlyCash) { OpenResults = balance.OpenResults.Select(Item).ToList(), Papers = balance.Papers, Covers = balance.Covers };
     }
 
     private async Task<Balance> BalanceAsync(Target target, CancellationToken cancellationToken)
@@ -422,7 +428,7 @@ public sealed class ExchangeHub(
             var connector = Connector(scope, target.Provider);
             var standing = await FriendlyAsync(connector, () => connector.GetStandingAsync(target.AccountId, timeout.Token), CancellationToken.None);
             var storedAt = await connector.BalancesStoredAtAsync(target.AccountId, timeout.Token);
-            return new(storedAt ?? clock.GetUtcNow(), null, Coins(standing.Balances), clock.GetUtcNow()) { OpenResults = Coins(standing.OpenResults), Papers = standing.Papers };
+            return new(storedAt ?? clock.GetUtcNow(), null, Coins(standing.Balances), clock.GetUtcNow()) { OpenResults = Coins(standing.OpenResults), Papers = standing.Papers, Covers = standing.Covers };
         }
         catch (ExchangeSyncException ex)
         {

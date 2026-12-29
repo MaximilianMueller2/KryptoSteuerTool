@@ -116,6 +116,18 @@ describe('App', () => {
       expect(live()?.textContent).toContain('1 Konto live');
       expect(live()?.getAttribute('href')).toBe('/konten');
 
+      // Eine Wallet bringt nur ab und zu ihren Stand.
+      const wallet = { ...account, accountId: 'w1', provider: 'wallet' };
+      const next = (accounts: object[]) => {
+        vi.advanceTimersByTime(10_000);
+        http.expectOne('/api/connections/watch').flush({ running: false, accounts });
+        fixture.detectChanges();
+      };
+      next([account, wallet]);
+      expect(live()?.textContent).toContain('1 Konto live');
+      next([wallet]);
+      expect(live()?.textContent).toContain('1 Konto verbunden');
+
       vi.advanceTimersByTime(10_000);
       http.expectOne('/api/connections/watch').flush({ running: false, accounts: [{ ...account, error: 'Key abgelaufen' }] });
       fixture.detectChanges();

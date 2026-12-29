@@ -145,6 +145,19 @@ public class WealthBuilderTests
     }
 
     [Fact]
+    public void Nennt_der_Stand_nicht_alle_Coins_bleiben_die_uebrigen_aus_den_Buchungen()
+    {
+        // Eine Wallet kennt nur ihr Netz: BTC ist dort nachweislich weg, ZZZ liegt woanders.
+        var input = Input(transactions: [Coins(_exchange, Btc, 0.1m), Coins(_exchange, Zzz, 7m)], live: new() { ["BTC"] = 0m }) with
+        {
+            Covers = new Dictionary<Guid, IReadOnlySet<string>> { [_exchange.Id] = new HashSet<string> { "BTC" } },
+        };
+
+        Only(input, WealthClass.Crypto).Should().BeEquivalentTo(new { Symbol = "ZZZ", Quantity = 7m, Basis = WealthBasis.Bookings });
+        WealthBuilder.Build(input with { Covers = new Dictionary<Guid, IReadOnlySet<string>>() }).Groups.Should().BeEmpty("eine Börse nennt ihren ganzen Bestand");
+    }
+
+    [Fact]
     public void Passt_die_Menge_nicht_zu_den_Buchungen_bleibt_der_Kaufpreis_offen() =>
         Only(Input([Lot(_exchange, Btc, 0.5m, 20_000m)], live: new() { ["BTC"] = 0.8m }), WealthClass.Crypto).CostEur.Should().BeNull();
 

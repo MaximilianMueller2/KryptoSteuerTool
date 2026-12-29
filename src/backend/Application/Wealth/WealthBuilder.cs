@@ -100,8 +100,8 @@ public static class WealthBuilder
         var names = input.Accounts.ToDictionary(a => a.Id, a => a.Name);
         foreach (var ((accountId, assetId), quantity) in CoinStock(input.Transactions, input.Assets, input.Openings, input.OwnTransfers))
         {
-            if (input.Live.ContainsKey(accountId) && !input.CashOnly.Contains(accountId)) continue;
             var asset = input.Assets[assetId];
+            if (input.Live.ContainsKey(accountId) && !input.CashOnly.Contains(accountId) && (!input.Covers.TryGetValue(accountId, out var covers) || covers.Contains(asset.Symbol.ToUpperInvariant()))) continue;
             var price = input.LivePrice(asset.Symbol);
             yield return new WealthPosition(
                 WealthClass.Crypto, asset.Name ?? asset.Symbol, asset.Symbol, accountId, names.GetValueOrDefault(accountId), quantity, price, price * quantity, null,

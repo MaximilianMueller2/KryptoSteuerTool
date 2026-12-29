@@ -413,6 +413,27 @@ export interface ScalableStatus {
   newestOn: string | null;
 }
 
+export interface WalletEntry {
+  network: 'Bitcoin' | 'Ethereum' | 'Solana';
+  address: string;
+  /** Öffentlicher Kontoschlüssel (xpub) statt einer einzelnen Adresse. */
+  isKey: boolean;
+  balances: Record<string, number>;
+  /** Token, die die App nicht kennt; sie zählen nicht mit. */
+  unknown: number;
+  warning: string | null;
+}
+
+/** Eigene Wallet über öffentliche Adressen; `differences` vergleicht mit den Buchungen und ändert nichts. */
+export interface WalletStatus {
+  configured: boolean;
+  addresses: WalletEntry[];
+  lastSyncAtUtc: string | null;
+  standingAtUtc: string | null;
+  error: string | null;
+  differences: BalanceMismatch[];
+}
+
 /** Stand einer angebundenen Börse; `error` nennt den Grund, wenn der letzte Abruf gescheitert ist. */
 export interface Connection {
   accountId: string;
