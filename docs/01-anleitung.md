@@ -59,7 +59,7 @@ Vier Schritte; „Weiter“ und „Zurück“ führen durch, jeder Schritt läss
    - Solange ein Punkt offen ist, rechnet die App für diesen Coin nicht weiter; danach können neue Fragen auftauchen.
    - Jede Entscheidung steht im Audit-Log und lässt sich zurücknehmen; Rohdaten werden nie verändert.
 3. **Zusatzangaben (freiwillig):** Name fürs Deckblatt (kommt aus dem Steuerprofil), Krypto-Verluste aus Vorjahren, andere private Verkäufe (z. B. Gold), Kosten für Staking.
-   Den **Verlustvortrag** rechnet die App selbst aus, wenn deine Daten Vorjahre enthalten: Sie rechnet jedes Vorjahr ab dem ersten Datenjahr und zeigt die Herleitung.
+   Den **Verlustvortrag** rechnet die App selbst aus, wenn deine Daten Vorjahre enthalten: Sie rechnet jedes Vorjahr ab dem ersten Datenjahr und zeigt die Herleitung. Passt ein früher eingetragener Betrag nicht mehr zu deinen Daten, steht das beim Ergebnis, und ein Klick übernimmt den neuen.
    Maßgeblich bleibt der Feststellungsbescheid des Finanzamts; weicht er ab, trag seinen Betrag ein. Ein von Hand eingetragener Wert wird nicht überschrieben.
    Darunter ergänzt du fehlende **Kennungen** (Kunden-ID/UID, Depotnummer, Wallet-Adresse), damit das Finanzamt die Konten dir zuordnen kann. Der Reform-Entwurf 2027 (nur Vorschau)
    erscheint erst für Jahre ab 2027.

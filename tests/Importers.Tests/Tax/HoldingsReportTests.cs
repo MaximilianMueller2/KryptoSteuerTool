@@ -39,6 +39,31 @@ public class HoldingsReportTests
     }
 
     [Fact]
+    public void Ein_Transfer_ueber_Silvester_ist_im_alten_Jahr_kein_offener_Punkt()
+    {
+        var (from, to) = (Guid.NewGuid(), Guid.NewGuid());
+        Transaction At(Guid account, string at, TransactionType type, params (Asset Asset, decimal Amount)[] legs)
+        {
+            var t = Tx(at, type, legs);
+            return new Transaction { Type = t.Type, TimestampUtc = t.TimestampUtc, AccountId = account, Source = t.Source, ExternalId = t.ExternalId, Status = t.Status, RawRecordIds = t.RawRecordIds, Legs = t.Legs };
+        }
+
+        var data = new TaxData(
+        [
+            At(from, "2025-05-02T10:00:00Z", TransactionType.Buy, (Sol, 3), (Eur, -300)),
+            At(from, "2025-12-31T21:30:00Z", TransactionType.Withdrawal, (Sol, -3)),
+            At(to, "2025-12-31T23:30:00Z", TransactionType.Deposit, (Sol, 3)), // in Berlin schon der 1. Januar
+            At(to, "2026-01-01T12:00:00Z", TransactionType.Deposit, (Eth, 1)),
+        ], [Sol, Eth, Eur], [], [], null);
+        var run = data.Run(new TaxRunRequest { Year = 2025 }, 2025);
+
+        run.Result.Findings.Should().BeEmpty();
+        run.Result.Holdings[(to, Sol.Id)].Should().Be(3);
+        run.Input.Transactions.Should().HaveCount(2, "die Buchungen des neuen Jahres gehören nicht in den Bericht des alten");
+        data.Run(new TaxRunRequest { Year = 2026 }, 2026).Result.Findings.Should().ContainSingle().Which.AssetId.Should().Be(Eth.Id);
+    }
+
+    [Fact]
     public void Kennzeichnet_einen_Bestand_mit_offenen_Punkten()
     {
         // Ohne Kurs lässt sich der Tausch nicht rechnen: Beide Coins warten, ihre Mengen sind noch nicht endgültig.

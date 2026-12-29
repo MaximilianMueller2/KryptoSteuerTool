@@ -5,7 +5,7 @@ import { FilingListItem, Overview, ProfileCard } from '../../core/api/models';
 const last = new Date().getFullYear() - 1;
 const filing = (over: Partial<FilingListItem> = {}): FilingListItem => ({
   id: 'f1', year: last, label: `Steuererklärung ${last}`, taxpayerName: 'Erika Muster', createdAtUtc: '2026-11-28T10:00:00Z',
-  isDraft: false, findings: 0, section23NetEur: 161.5, section23TaxableEur: 0, section22TaxableEur: 0, futuresNetEur: -1868.48, accounts: 2,
+  isDraft: false, findings: 0, section23NetEur: 196.25, section23TaxableEur: 0, section22TaxableEur: 0, futuresNetEur: -1234.56, accounts: 2,
   dataChanged: false, ...over,
 });
 const person = (returns: ProfileCard['returns'] = []): ProfileCard => ({
@@ -69,7 +69,7 @@ describe('TaxOverview', () => {
     const first = el(fixture, 'filing-f1')!;
     expect(first.textContent).toContain(`Krypto-Report ${last}`);
     expect(first.textContent).toContain('Vollständig');
-    expect(first.textContent).toContain('-1.868,48');
+    expect(first.textContent).toContain('-1.234,56');
     expect(first.querySelector('[data-testid="zip"]')?.getAttribute('href')).toBe('/api/tax/filings/f1/zip');
     expect(first.querySelector('[data-testid="changed"]')).toBeNull();
 

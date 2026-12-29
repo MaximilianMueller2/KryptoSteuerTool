@@ -19,6 +19,12 @@ public sealed record TaxEngineInput(
     /// <summary>Bestände, die vor der ersten Buchung eines Coins schon auf dem Konto lagen (je Konto und Coin höchstens einer).</summary>
     public IReadOnlyList<OpeningBalance> Openings { get; init; } = [];
 
+    /// <summary>
+    /// Eingänge kurz nach dem Ende des gerechneten Zeitraums. Sie zählen nur, wenn die Auszahlung dazu noch in den Zeitraum fällt (Transfer über Silvester);
+    /// alle anderen gehören ins nächste Jahr und bleiben ohne Wirkung.
+    /// </summary>
+    public IReadOnlyList<Transaction> Arrivals { get; init; } = [];
+
     public static TaxEngineInput Create(
         IReadOnlyList<Transaction> transactions, IReadOnlyCollection<Asset> assets, IPriceBook? prices = null, TaxSettings? settings = null) =>
         new(transactions, assets.ToDictionary(a => a.Id), prices ?? new InMemoryPriceBook(),
