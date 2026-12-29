@@ -2,7 +2,7 @@ import { Component, DestroyRef, computed, effect, inject, signal, untracked } fr
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Observable, Subscription } from 'rxjs';
-import { BudgetView, FinanceApi, GoalInput, GrowthView, IdeasView, PlanSettings, SpendingView } from '../../../core/api/finance-api';
+import { BudgetView, FinanceApi, GoalInput, GrowthView, HintsView, IdeasView, PlanSettings, SpendingView } from '../../../core/api/finance-api';
 import { errorMessage } from '../../../core/api/ks-api';
 import { StaleNotice } from '../../../core/freshness/stale-notice/stale-notice';
 import { followUp } from '../../../core/live/follow-up';
@@ -18,17 +18,20 @@ import { Budget } from '../budget/budget';
 import { Assignment } from '../category-list/category-list';
 import { Goals } from '../goals/goals';
 import { Growth } from '../growth/growth';
+import { Hints } from '../hints/hints';
 import { Acceptance, Ideas } from '../ideas/ideas';
 import { Planning } from '../planning/planning';
 import { Dismissal, Regular } from '../regular/regular';
 import { regularOf } from '../regular/regular-view';
+import { Review } from '../review/review';
+import { reviewable } from '../review/review-view';
 import { Spending } from '../spending/spending';
 import { MoneySteps } from '../steps/money-steps';
 
 /** Finanzplan: was frei ist und wohin das Geld geht. Grundlage sind die Bankkonten; ohne sie steht zuerst der Weg dorthin. */
 @Component({
   selector: 'ks-finance-page',
-  imports: [BankStep, Budget, Goals, Growth, Ideas, MatIconModule, MatProgressBarModule, MoneySteps, NextPage, Planning, Regular, Spending, StaleNotice, ViewPart, ViewTabs],
+  imports: [BankStep, Budget, Goals, Growth, Hints, Ideas, MatIconModule, MatProgressBarModule, MoneySteps, NextPage, Planning, Regular, Review, Spending, StaleNotice, ViewPart, ViewTabs],
   templateUrl: './finance-page.html',
 })
 export class FinancePage {
@@ -52,6 +55,10 @@ export class FinancePage {
   protected readonly ideas = remembered<IdeasView>('finance-ideas');
   private readonly takeIdeas = followUp<IdeasView>((i) => i.refreshing, () => this.api.ideas(), (i) => this.ideas.set(i));
 
+  /** Die drei wichtigsten Hinweise; ohne Bank stehen sie nur auf der Startseite. */
+  protected readonly hints = remembered<HintsView>('finance-hints');
+  private readonly takeHints = followUp<HintsView>((h) => h.refreshing, () => this.api.hints(), (h) => this.hints.set(h));
+
   /** Lange Sicht; sie erscheint, sobald es etwas anzulegen gibt. */
   protected readonly growth = remembered<GrowthView>('finance-growth');
   private readonly takeGrowth = followUp<GrowthView | null>((g) => !!g?.refreshing, () => this.api.growth(), (g) => this.growth.set(g));
@@ -59,7 +66,10 @@ export class FinancePage {
   protected readonly regular = computed(() => (this.view() ? regularOf(this.view()!) : null));
   private readonly anyIdeas = computed(() => !!this.ideas() && this.ideas()!.open.length + this.ideas()!.accepted.length + this.ideas()!.hidden.length > 0);
   protected readonly views = computed<PageView[]>(() => [
-    ...(this.view()?.bankSince ? [{ id: OVERVIEW, label: 'Überblick', question: 'Wie viel ist im Monat frei?' }] : []),
+    ...grouped('Überblick', this.view()?.bankSince ? [
+      { id: OVERVIEW, label: 'Überblick' },
+      ...(reviewable(this.view()!).length ? [{ id: 'monat', label: 'Wie war der letzte Monat?', question: 'Was übrig blieb und was anders war als sonst' }] : []),
+    ] : [], 'Wie viel ist im Monat frei?'),
     ...grouped('Ausgaben', this.view() ? [
       { id: 'ausgaben', label: 'Wohin geht mein Geld?', question: 'Ausgaben je Monat und Kategorie' },
       ...(this.regular()?.any ? [{ id: 'regelmaessig', label: 'Was läuft regelmäßig?', question: 'Abos, Verträge und feste Kosten' }] : []),
@@ -112,6 +122,8 @@ export class FinancePage {
   }
 
   private loadPlan(): void {
+    this.requests['hints']?.unsubscribe();
+    this.requests['hints'] = this.api.hints().subscribe({ next: this.takeHints, error: (e: unknown) => this.loadError.set(errorMessage(e)) });
     this.requests['plan']?.unsubscribe();
     this.requests['plan'] = this.api.plan().subscribe({ next: this.takePlan, error: (e: unknown) => this.loadError.set(errorMessage(e)) });
   }

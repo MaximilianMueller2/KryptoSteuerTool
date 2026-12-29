@@ -76,9 +76,12 @@ public static partial class Ideas
     {
         var all = Contracts(input).Concat(BankFees(input)).Concat(AccountFees(input)).Concat(Taxes(input)).Concat(PrivateSales(input)).Where(i => !input.Accepted.ContainsKey(i.Id))
             // Was nur noch bis zum 31.12. geht, steht im letzten Quartal oben.
-            .OrderByDescending(i => input.Today.Month >= 10 && i.Kind is (IdeaKind.LossSale or IdeaKind.FreeLimit)).ThenByDescending(i => i.Gain ?? 0m).ThenByDescending(i => i.Part ?? i.Amount).ThenBy(i => i.Id, StringComparer.Ordinal).ToList();
+            .OrderByDescending(i => EndsSoon(i, input.Today)).ThenByDescending(i => i.Gain ?? 0m).ThenByDescending(i => i.Part ?? i.Amount).ThenBy(i => i.Id, StringComparer.Ordinal).ToList();
         return new([.. all.Where(i => !input.Dismissed.Contains(i.Id))], [.. input.Accepted.Select(a => StateOf(input, a.Key, a.Value)).OrderByDescending(a => a.On).ThenBy(a => a.Id, StringComparer.Ordinal)], [.. all.Where(i => input.Dismissed.Contains(i.Id))]);
     }
+
+    /// <summary>Geht nur noch bis zum 31.12.</summary>
+    public static bool EndsSoon(Idea idea, DateOnly today) => today.Month >= 10 && idea.Kind is (IdeaKind.LossSale or IdeaKind.FreeLimit);
 
     public static AcceptedIdea Accept(Idea idea, DateOnly today) => new(idea.Kind, idea.Name, today, idea.Amount);
 

@@ -15,11 +15,13 @@
       @if (p.id === 'sparen' && ideas()!.open.length > 0) { <span aside class="chip nowrap" data-testid="ideas-count">{{ ideas()!.open.length === 1 ? '1 Vorschlag' : ideas()!.open.length + ' Vorschläge' }}</span> }
       @if (x.open()) {
         @if (p.id === 'ueberblick') {
+          @if (hints(); as h) { <ks-hints [hints]="h.hints" [busy]="busy()" (dismissed)="dismiss($event)" /> }
           @if (plan(); as b) {
             <ks-budget [view]="b" [busy]="busy()" (saved)="savePlan($event)" />
             <ks-goals [view]="b" [busy]="busy()" (saved)="saveGoal($event)" (removed)="deleteGoal($event)" />
           } @else if (!problem()) { <mat-progress-bar mode="indeterminate" /> }
-        } @else if (p.id === 'ausgaben') { <ks-spending [view]="view()!" [busy]="busy()" (assigned)="assign($event)" /> }
+        } @else if (p.id === 'monat') { <ks-review [view]="view()!" /> }
+        @else if (p.id === 'ausgaben') { <ks-spending [view]="view()!" [busy]="busy()" (assigned)="assign($event)" /> }
         @else if (p.id === 'leisten') { <ks-planning [view]="plan()!" /> }
         @else if (p.id === 'aufbauen') {
           @if (plan()?.steps?.length) { <ks-money-steps [view]="plan()!" /> }

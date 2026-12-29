@@ -83,6 +83,9 @@ public static class FinanceEndpoints
         group.MapGet("/growth", async (LongRunService growth, CancellationToken cancellationToken) => await growth.GetAsync(cancellationToken) is { } view ? Results.Ok(view) : Results.NoContent())
             .WithName("LongRun").WithSummary("Lange Geschichte weltweiter Aktien, dazu Wertpapiere und monatlich Angelegtes; 204, solange die Reihen fehlen").Produces<GrowthView>().Produces(StatusCodes.Status204NoContent);
 
+        group.MapGet("/hints", async (HintService hints, CancellationToken cancellationToken) => await hints.GetAsync(cancellationToken))
+            .WithName("FinanceHints").WithSummary("Freies Geld, letzter voller Monat und höchstens drei Hinweise, das Dringendste zuerst").Produces<HintsView>();
+
         group.MapGet("/ideas", async (IdeaService ideas, CancellationToken cancellationToken) => await ideas.GetAsync(cancellationToken))
             .WithName("Ideas").WithSummary("Was Geld bringt, aus eigenen Zahlen, und was Umgesetztes gebracht hat").Produces<IdeasView>();
 
@@ -109,7 +112,7 @@ public static class FinanceEndpoints
         }
     }
 
-    private static readonly string[] Kinds = ["regular:", "raised:", "double:", "idea:"];
+    private static readonly string[] Kinds = ["regular:", "raised:", "double:", "idea:", "short:", "due:", "goal:"];
 
     private static IResult Problem(string text) => Results.Problem(text, statusCode: StatusCodes.Status400BadRequest);
 }

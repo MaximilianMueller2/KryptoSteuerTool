@@ -16,7 +16,7 @@ Zugriffsschutz (VPN, Reverse-Proxy mit Login) ins Netz. Beim ersten Start legt d
 
 ## 2. Start: Was möchtest du wissen?
 
-Die Startseite zeigt das Wichtigste auf einen Blick: dein **Vermögen** mit Verlauf, wie viel deiner Coins du heute **steuerfrei** verkaufen könntest, deinen nächsten Schritt zur **Steuer**, den Stand deiner **Konten** die wichtigsten **Meldungen** und die Lage am **Markt**. Jede Kachel führt zu ihren Einzelheiten. Ohne Daten beginnt sie mit dem Upload.
+Die Startseite zeigt das Wichtigste auf einen Blick: dein **Vermögen** mit Verlauf, wie viel deiner Coins du heute **steuerfrei** verkaufen könntest, deinen nächsten Schritt zur **Steuer**, den Stand deiner **Konten**, was dir laut **Finanzplan** im Monat bleibt, die wichtigsten **Meldungen** und die Lage am **Markt**. Jede Kachel führt zu ihren Einzelheiten. Ohne Daten beginnt sie mit dem Upload.
 
 **Hochladen** steht auf jeder Seite oben rechts. Du kannst Exporte auch irgendwo in die App ziehen, sie öffnet dann das passende Fenster.
 
@@ -268,7 +268,9 @@ Der **Überblick** erscheint, sobald dein Bankkonto verbunden ist. Nach drei vol
 
 Unter **Planen** beantwortet die App „Kann ich mir das leisten?“: Betrag und Monat eintragen, die Antwort steht sofort darunter, bei einem Kauf auch, ab wann er passt. Mit „Noch etwas dazu“ rechnest du mehrere Dinge zusammen. Nichts davon wird gespeichert.
 
-Darunter zeigt **Wie baue ich Vermögen auf?**, wohin dein freies Geld der Reihe nach gehen könnte und was aus regelmäßigem Anlegen in 5 bis 30 Jahren werden kann, in schlechten, üblichen und guten Zeiten.
+Im **Überblick** stehen oben höchstens drei Hinweise, die gerade wichtig sind, zum Beispiel eine doppelte Abbuchung oder ein teurer gewordenes Abo. Mit **Ausblenden** verschwindet ein Hinweis dauerhaft. Weiter unten zeigt **Wie war der letzte Monat?**, was übrig blieb und was anders war als sonst.
+
+Unter **Planen** zeigt **Wie baue ich Vermögen auf?**, wohin dein freies Geld der Reihe nach gehen könnte und was aus regelmäßigem Anlegen in 5 bis 30 Jahren werden kann, in schlechten, üblichen und guten Zeiten.
 
 Unter **Sparen** steht, was am meisten bringt: Abos, Verträge zum Vergleichen, Gebühren, Funding und Hinweise zur Steuer, jeweils mit dem Betrag aus deinen eigenen Zahlen. Mit „Mach ich“ misst die App ab diesem Tag, was es wirklich gebracht hat; „Passt so“ blendet einen Vorschlag aus. Kündigen oder wechseln musst du selbst.
 

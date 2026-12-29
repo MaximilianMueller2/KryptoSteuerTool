@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { KsApi } from '../../../core/api/ks-api';
+import { FinanceApi, HintsView } from '../../../core/api/finance-api';
 import { MarketApi, WorldsView } from '../../../core/api/market-api';
 import { Balances, FilingListItem, Holding, ProfileOverview } from '../../../core/api/models';
 import { WealthApi, WealthHistoryView, WealthView } from '../../../core/api/wealth-api';
@@ -17,6 +18,7 @@ import { BatchImport } from '../../../core/upload/batch-import/batch-import';
 import { taxSteps } from '../../tax-overview/tax-steps';
 import { coinsOf, dayWatch, withLive } from '../../wealth/wealth-classes';
 import { AccountsTile } from '../accounts-tile/accounts-tile';
+import { FinanceTile } from '../finance-tile/finance-tile';
 import { MarketTile } from '../market-tile/market-tile';
 import { NewsTile } from '../news-tile/news-tile';
 import { TaxFreeTile } from '../tax-free-tile/tax-free-tile';
@@ -29,13 +31,14 @@ const WORLDS_MS = 5_000;
 /** Startseite: das Wichtigste aus allen Bereichen auf einen Blick. Jede Kachel führt zu ihren Einzelheiten; ohne Daten steht hier der Einstieg. */
 @Component({
   selector: 'ks-start-page',
-  imports: [MatIconModule, RouterLink, AccountsTile, BatchImport, MarketTile, NewsTile, StaleNotice, TaxFreeTile, TaxTile, WealthTile],
+  imports: [MatIconModule, RouterLink, AccountsTile, BatchImport, FinanceTile, MarketTile, NewsTile, StaleNotice, TaxFreeTile, TaxTile, WealthTile],
   templateUrl: './start-page.html',
   styleUrl: './start-page.scss',
 })
 export class StartPage {
   private readonly api = inject(KsApi);
   private readonly wealthApi = inject(WealthApi);
+  private readonly finance = inject(FinanceApi);
   private readonly market = inject(MarketApi);
   private readonly connections = inject(ConnectionStore);
   protected readonly store = inject(OverviewStore);
@@ -46,6 +49,7 @@ export class StartPage {
   protected readonly history = remembered<WealthHistoryView>('wealth-history');
   protected readonly holdings = remembered<Holding[]>('holdings');
   private readonly balances = remembered<Balances>('balances');
+  protected readonly hints = remembered<HintsView>('finance-hints');
   protected readonly worlds = remembered<WorldsView>('worlds');
   private readonly live = signal<LivePrices | null>(null);
 
@@ -69,10 +73,14 @@ export class StartPage {
   protected readonly uploaded = signal(false);
   protected readonly fresh = computed(() => this.store.overview()?.transactions === 0 || this.uploaded());
 
+  /** Ohne Buchungen und ohne Bank steht der Einstieg da, keine Kachel. */
+  protected readonly planned = computed(() => (this.hints() && (this.hints()!.bank || this.store.overview()?.transactions) ? this.hints() : null));
+
   /** Seiten ohne eigene Kachel, mit der Frage, die sie beantworten. */
   protected readonly more = NAV_AREAS.flatMap((a) => a.classes ?? []).flatMap((c) => c.tabs.map((t) => ({ id: `${c.id}-${t.id}`, link: linkOf(t), icon: t.icon, name: titleOf(t), question: t.about })));
 
   private readonly takeWealth = followUp<WealthView>((w) => !!w.refreshing, () => this.wealthApi.view(), (w) => this.storedWealth.set(w));
+  private readonly takeHints = followUp<HintsView>((h) => h.refreshing, () => this.finance.hints(), (h) => this.hints.set(h));
   private readonly takeHistory = followUp<WealthHistoryView | null>((h) => !!h?.refreshing, () => this.wealthApi.history(), (h) => this.history.set(h), false);
 
   constructor() {
@@ -109,6 +117,7 @@ export class StartPage {
     this.api.holdings().subscribe({ next: (h) => this.holdings.set(h), error });
     this.api.balances().subscribe({ next: (b) => this.balances.set(b), error });
     this.wealthApi.view().subscribe({ next: this.takeWealth, error });
+    this.finance.hints().subscribe({ next: this.takeHints, error });
     this.loadHistory();
   }
 
