@@ -49,3 +49,6 @@ export function aftermath(r: Reaction): { move: string; up: boolean; note: strin
 }
 
 export const moveText = (i: NewsItem): string | null => (i.move ? `${i.move.symbol} ${signedPercent(i.move.percent)}` : null);
+
+/** Flaggen zeigt Windows nur als Buchstaben wie „US“; der Text nennt das Land ohnehin. */
+export const withoutFlags = (title: string): string => title.replace(/[\u{1F1E6}-\u{1F1FF}]+\s*/gu, '').trim() || title;

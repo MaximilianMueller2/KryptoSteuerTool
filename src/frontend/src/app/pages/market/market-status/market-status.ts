@@ -4,12 +4,13 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { FRED } from '../../../core/api/fred-api';
 import { MarketView } from '../../../core/api/market-api';
+import { BrokenSources } from '../broken-sources/broken-sources';
 import { FredAccess } from '../fred-access/fred-access';
 
 /** Hinweise zum Stand der Marktdaten: wird geladen, Quelle gestört, noch nichts da. */
 @Component({
   selector: 'ks-market-status',
-  imports: [FredAccess, MatButtonModule, MatIconModule, MatProgressBarModule],
+  imports: [BrokenSources, FredAccess, MatButtonModule, MatIconModule, MatProgressBarModule],
   templateUrl: './market-status.html',
   styleUrl: './market-status.scss',
 })

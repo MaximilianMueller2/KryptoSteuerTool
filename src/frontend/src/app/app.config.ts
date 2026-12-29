@@ -1,12 +1,12 @@
 import { ApplicationConfig, LOCALE_ID, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
-import localeDe from '@angular/common/locales/de';
+import { GERMAN } from './core/german';
 import { provideHttpClient, withFetch } from '@angular/common/http';
 import { PreloadAllModules, TitleStrategy, provideRouter, withPreloading } from '@angular/router';
 import { AppTitle } from './core/app-name';
 import { routes } from './app.routes';
 
-registerLocaleData(localeDe);
+registerLocaleData(GERMAN);
 
 export const appConfig: ApplicationConfig = {
   providers: [

@@ -6,6 +6,6 @@
 .numbers dt { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
 .numbers dd { margin: 0; font: var(--mat-sys-title-medium); font-variant-numeric: tabular-nums; }
 .changed { margin: 0 0 12px; }
-.actions { display: flex; align-items: center; gap: 4px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .actions a { white-space: nowrap; }
 @media (max-width: 600px) { .filing { padding: 16px; } }

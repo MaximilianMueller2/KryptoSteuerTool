@@ -4,7 +4,9 @@
 .first { margin-left: 9px; }
 .first::before { content: ''; position: absolute; left: -7px; top: 25%; bottom: 25%; width: 1px; background: var(--mat-sys-outline-variant); }
 .nav-link {
-  display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; border-radius: 999px; color: var(--mat-sys-on-surface-variant); text-decoration: none; font: var(--mat-sys-title-small);
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; border-radius: 999px; color: var(--mat-sys-on-surface-variant); text-decoration: none;
+  /* Sechs Punkte müssen in eine Zeile passen, deshalb wächst die Schrift hier nur bis 16 Pixel. */
+  font: 500 min(0.9375rem, 16px)/22px Roboto;
   transition: background 0.15s;
 }
 .plain { padding-right: 14px; }
@@ -58,5 +60,5 @@ section + section { margin-left: 8px; padding-left: 8px; border-left: 1px solid 
   .areas { gap: 0; }
   .area { flex: 1 1 auto; min-width: 0; }
   .caret { display: none; }
-  .nav-link { flex-direction: column; gap: 2px; padding: 6px 2px; border-radius: 12px; font: var(--mat-sys-label-small); }
+  .nav-link { flex-direction: column; gap: 2px; padding: 6px 2px; border-radius: 12px; font: 500 clamp(11px, 3.1vw, 13px)/16px Roboto; }
 }

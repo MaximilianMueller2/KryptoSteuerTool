@@ -1,7 +1,7 @@
 section { scroll-margin-top: 12px; }
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-bottom: 16px; }
 .periods { display: flex; flex-wrap: wrap; gap: 8px; }
-button { min-height: 32px; padding: 0 14px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 999px; background: none; color: inherit; font: var(--mat-sys-label-medium); cursor: pointer; }
+button { min-height: 40px; padding: 0 14px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 999px; background: none; color: inherit; font: var(--mat-sys-label-medium); cursor: pointer; }
 button:hover { background: var(--mat-sys-surface-container-high); }
 button.on { background: var(--mat-sys-secondary-container); border-color: transparent; color: var(--mat-sys-on-secondary-container); }
 ul { list-style: none; display: grid; gap: 10px; margin: 0 0 16px; padding: 0; }
