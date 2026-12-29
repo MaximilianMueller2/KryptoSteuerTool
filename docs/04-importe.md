@@ -191,7 +191,7 @@ Die Abhängigkeitsregeln prüft der Architekturtest: `Importers` kennt weder `In
 | Bitget | ja, über die offizielle API | siehe unten |
 | Bitvavo | ja, über die offizielle API | siehe [Bitvavo-API](#bitvavo-api-bitvavo-api) |
 | Bybit | ja, über die offizielle API | siehe [Bybit-API](#bybit-api-bybit-api) |
-| Scalable Capital | noch nicht | Es gibt ein offizielles Kommandozeilenprogramm (`sc`), dessen Anmeldung spätestens nach 7 Tagen von Hand erneuert werden muss. Die Feldnamen seiner Ausgabe sind nicht dokumentiert; ohne echte Ausgabe wäre die Zuordnung geraten. Bis dahin CSV |
+| Scalable Capital | noch nicht | Es gibt ein offizielles Kommandozeilenprogramm (`sc`), dessen Anmeldung spätestens nach 7 Tagen von Hand erneuert werden muss. Es liefert Bestand, Guthaben, Buchungen und Kurse; die Feldnamen stehen im offenen Quelltext. Geplant als Etappe B, siehe [26](26-aggregation-konzept.md). Bis dahin CSV |
 | Trade Republic | Guthaben ja, Depot nein | Über die gesetzliche Kontoschnittstelle, siehe [unten](#trade-republic-verbinden-bank). Käufe, Verkäufe und Depotbestand gibt es dort nicht, sie kommen aus dem Export. Inoffizielle Programme geben sich als App von Trade Republic aus und brauchen Telefonnummer und PIN; das verbietet die Kundenvereinbarung, die App baut es nicht ein |
 
 - **Wann:** beim Start der App, beim Öffnen der Oberfläche bzw. bei der Rückkehr zu ihr (`POST /api/connections/refresh`) und täglich um 03:30 UTC
