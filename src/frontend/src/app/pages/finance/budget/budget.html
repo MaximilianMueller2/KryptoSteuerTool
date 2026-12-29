@@ -1,0 +1,75 @@
+@let v = view();
+<div class="columns">
+  <section class="panel" data-testid="budget">
+    <h2 i18n="@@budget.title">Dein Monat</h2>
+    @if (v.free !== null) {
+      <p class="figure" [class.short]="v.free < 0" data-testid="free"><strong>{{ euros(v.free < 0 ? -v.free : v.free) }}</strong>&ngsp;<span>{{ v.free < 0 ? 'fehlen dir in einem üblichen Monat' : 'sind in einem üblichen Monat frei' }}</span></p>
+    } @else if (v.readyFrom; as from) {
+      <p class="figure open" data-testid="budget-early"><strong>{{ v.months }} von 3</strong>&ngsp;<span>vollen Monaten mit Bankumsätzen sind da. Voraussichtlich ab {{ monthOf(from) }} steht hier, was dir im Monat bleibt.</span></p>
+    } @else {
+      <p class="figure open" data-testid="no-income"><span>Auf deinen Konten kommt kein regelmäßiges Einkommen an. Ist dein Gehaltskonto verbunden? Sonst trage dein Einkommen selbst ein.</span></p>
+    }
+    @if (parts().length) {
+      <div class="bar" role="img" [attr.aria-label]="'So verteilt sich ein üblicher Monat'" data-testid="budget-bar">@for (p of parts(); track p.id) { <span [style.flex-grow]="p.width" [style.background]="p.color" [title]="p.label + ': ' + euros(p.value)"></span> }</div>
+    }
+    <ul>
+      @if (!editing()) {
+        <li class="income"><span class="grow"><span class="name" i18n="@@budget.income">Einkommen</span><span class="muted small">{{ v.income === null ? 'noch nicht bekannt' : v.incomeStated ? 'von dir angegeben' + (v.measuredIncome === null ? '' : ', auf den Konten waren es ' + euros(v.measuredIncome)) : 'auf deinen Konten eingegangen' }}</span></span>
+          @if (v.income !== null) { <strong data-testid="income">{{ euros(v.income) }}</strong> }
+          <button matIconButton type="button" (click)="edit()" aria-label="Einkommen ändern" i18n-aria-label="@@budget.edit" data-testid="income-edit"><mat-icon>edit</mat-icon></button></li>
+      } @else {
+        <li><form (ngSubmit)="save(value())" autocomplete="off" data-testid="income-form">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label i18n="@@budget.net">Netto im Monat</mat-label>
+            <input matInput name="income" inputmode="decimal" [ngModel]="income()" (ngModelChange)="income.set($event)" data-testid="income-input" />
+            <span matTextSuffix>€</span>
+          </mat-form-field>
+          <div class="row">
+            <button matButton="filled" type="submit" [disabled]="busy() || !value()" data-testid="income-save" i18n="@@budget.save">Speichern</button>
+            @if (v.incomeStated) { <button matButton type="button" [disabled]="busy()" (click)="save(null)" data-testid="income-measure" i18n="@@budget.measure">Wieder aus den Konten nehmen</button> }
+            <button matButton type="button" (click)="editing.set(false)" i18n="@@budget.cancel">Abbrechen</button>
+          </div>
+        </form></li>
+      }
+      @for (p of parts(); track p.id) {
+        @if (p.id !== 'free') {
+          <li [attr.data-testid]="'budget-' + p.id"><span class="dot" [style.background]="p.color"></span><span class="grow"><span class="name">{{ p.label }}</span><span class="muted small">{{ p.note }}</span></span><strong>{{ euros(p.value) }}</strong></li>
+        } @else {
+          <li class="sum"><span class="dot" [style.background]="p.color"></span><span class="grow"><span class="name">{{ p.label }}</span>@if (v.saving > 0) { <span class="muted small" data-testid="saving">{{ euros(v.saving) }} davon legst du schon regelmäßig an oder buchst sie um</span> }</span><strong>{{ euros(p.value) }}</strong></li>
+        }
+      }
+    </ul>
+    <details class="more" data-testid="budget-how"><summary i18n="@@budget.how">So gerechnet</summary>
+      <div class="muted small">
+        @if (v.from && v.to) { <p>Aus {{ v.months }} vollen Monaten, {{ monthOf(v.from) }} bis {{ monthOf(v.to) }}.</p> }
+        <p i18n="@@budget.how1">Einkommen und Alltag sind die Mitte deiner Monate: Ein einzelner teurer Monat oder das Weihnachtsgeld verschiebt sie nicht. Beim Einkommen zählen die letzten sechs Monate, bei den Ausgaben bis zu zwölf.</p>
+        <p i18n="@@budget.how2">Damit große Ausgaben trotzdem zählen, kommt ihr Schnitt als „Seltenes und Großes“ dazu. Kommt eine davon nie wieder, ordne sie unter „Wohin geht mein Geld?“ als „Umgebucht oder angelegt“ ein.</p>
+      </div>
+    </details>
+  </section>
+
+  @if (v.reserve; as r) {
+    <section class="panel" data-testid="reserve">
+      <h2 i18n="@@reserve.title">Deine Reserve</h2>
+      @if (lasts(); as l) {
+        <p class="figure"><strong data-testid="reserve-months">{{ l }}</strong>&ngsp;<span i18n="@@reserve.lasts">könntest du ohne Einkommen auskommen</span></p>
+        <div class="bar meter" role="img" [attr.aria-label]="euros(r.available) + ' von ' + euros(r.target!)"><span [style.width.%]="filled()"></span></div>
+        <p class="small ends"><span>{{ euros(r.available) }}</span><span class="muted">Ziel {{ euros(r.target!) }}</span></p>
+        <p data-testid="reserve-gap">{{ r.missing! > 0 ? 'Bis zu deinem Ziel fehlen ' + euros(r.missing!) + '.' : 'Dein Ziel ist erreicht.' }}</p>
+      } @else { <p class="figure"><strong>{{ euros(r.available) }}</strong>&ngsp;<span i18n="@@reserve.cash">sind verfügbar. Wie lange das reicht, steht hier, sobald deine Ausgaben bekannt sind.</span></p> }
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label i18n="@@reserve.target">So lange soll sie reichen</mat-label>
+        <mat-select [value]="r.targetMonths" [disabled]="busy()" (selectionChange)="setMonths($event.value)" data-testid="reserve-target">
+          @for (m of choices; track m) { <mat-option [value]="m">{{ m === 1 ? '1 Monat' : m + ' Monate' }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <details class="more"><summary i18n="@@reserve.how">Was zählt dazu?</summary>
+        <div class="muted small">
+          <p i18n="@@reserve.how1">Alles Geld auf Bankkonten und Verrechnungskonten und was du als Bargeld eingetragen hast. Coins und Wertpapiere nicht: Ihr Kurs kann gerade dann tief stehen, wenn du das Geld brauchst.</p>
+          @if (r.forGoals > 0) { <p>{{ euros(r.forGoals) }} sind schon für deine Ziele gedacht und deshalb abgezogen.</p> }
+          <p i18n="@@reserve.how2">Üblich ist der Rat, drei Monate zurückzulegen, bei schwankendem Einkommen mehr.</p>
+        </div>
+      </details>
+    </section>
+  }
+</div>

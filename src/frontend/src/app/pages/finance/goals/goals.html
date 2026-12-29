@@ -1,0 +1,35 @@
+<section class="panel" data-testid="goals">
+  <div class="head"><h2 class="grow" i18n="@@goals.title">Deine Ziele</h2>
+    @if (rows().length && !editing()) { <button matButton type="button" (click)="add()" data-testid="goal-add"><mat-icon>add</mat-icon><ng-container i18n="@@goals.add">Ziel</ng-container></button> }</div>
+  @if (!rows().length && !editing()) {
+    <p class="muted" i18n="@@goals.none">Urlaub, Auto oder Anzahlung: Nenne Betrag und Termin, dann siehst du, was es im Monat braucht und ob das zu deinem freien Geld passt.</p>
+    <button matButton="tonal" type="button" (click)="add()" data-testid="goal-add"><mat-icon>flag</mat-icon><ng-container i18n="@@goals.first">Erstes Ziel anlegen</ng-container></button>
+  }
+  @if (editing(); as e) { @if (e.id === null) { <ks-goal-form [initial]="e" [accounts]="choices()" [busy]="busy()" (saved)="save($event)" (cancelled)="editing.set(null)" /> } }
+  @for (g of rows(); track g.id) {
+    @if (editing()?.id === g.id) { <ks-goal-form [initial]="editing()!" [accounts]="choices()" [busy]="busy()" (saved)="save($event)" (cancelled)="editing.set(null)" /> }
+    @else {
+      <div class="goal" [attr.data-testid]="'goal-' + g.goal.name">
+        <span class="name">{{ g.goal.name }}</span>
+        <span class="tools">
+          @if (g.chip; as c) { <span class="chip nowrap" [class.ok]="g.tone === 'ok'" [class.warn]="g.tone === 'warn'"><mat-icon aria-hidden="true">{{ g.tone === 'ok' ? 'check' : 'priority_high' }}</mat-icon>{{ c }}</span> }
+          <button matIconButton type="button" (click)="edit(g)" [attr.aria-label]="g.goal.name + ' ändern'" data-testid="goal-edit"><mat-icon>edit</mat-icon></button>
+          <button matIconButton type="button" (click)="removing.set(g.id)" [attr.aria-label]="g.goal.name + ' löschen'" data-testid="goal-remove"><mat-icon>delete</mat-icon></button>
+        </span>
+        <div class="bar" role="img" [attr.aria-label]="g.saved === null ? 'Stand nicht bekannt' : euros(g.saved) + ' von ' + euros(g.goal.target)"><span [style.width.%]="g.percent"></span></div>
+        <span class="small">{{ g.saved === null ? '–' : euros(g.saved) }} von {{ euros(g.goal.target) }}@if (g.account) { <span class="muted">, Stand von {{ g.account }}</span> }</span>
+        <span class="small muted">{{ g.text }}</span>
+        @if (removing() === g.id) {
+          <div class="row ask" role="alert"><span i18n="@@goals.sure">Dieses Ziel löschen?</span>
+            <button matButton class="danger" type="button" [disabled]="busy()" (click)="remove(g.id)" data-testid="goal-remove-yes" i18n="@@goals.yes">Löschen</button>
+            <button matButton type="button" (click)="removing.set(null)" i18n="@@goals.no">Behalten</button></div>
+        }
+      </div>
+    }
+  }
+  @if (rows().length > 1) {
+    <details class="more"><summary i18n="@@goals.how">In welcher Reihenfolge?</summary>
+      <p class="muted small" i18n="@@goals.howText">Zuerst die Ziele mit Termin, das früheste zuerst. Was danach frei bleibt, geht der Reihe nach an die Ziele ohne Termin. Dass nach einem erreichten Ziel wieder mehr frei ist, rechnet die App nicht ein.</p>
+    </details>
+  }
+</section>
