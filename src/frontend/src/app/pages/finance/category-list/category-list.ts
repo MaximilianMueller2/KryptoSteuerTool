@@ -1,24 +1,25 @@
-import { DatePipe } from '@angular/common';
-import { Component, input, output, signal } from '@angular/core';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { Payment, PaymentCategory } from '../../../core/api/finance-api';
 import { formatEur } from '../../../core/charts/scales';
-import { CATEGORIES, CategoryRow } from '../spending-view';
+import { CATEGORIES, CategoryRow, detailOf, shopsOf, titleOf } from '../spending-view';
 
 export interface Assignment { payment: Payment; category: PaymentCategory | null; all: boolean }
 
-/** So viele Zahlungen stehen zuerst da. */
+/** So viele Läden oder Zahlungen stehen zuerst da. */
 const FIRST = 15;
 
-/** Kategorien als Balken; aufgeklappt ihre Zahlungen, die sich dort anders zuordnen lassen. */
+/** Kategorien als Balken; aufgeklappt ihre Zahlungen, je Laden zusammengefasst oder nach Datum. Dort lassen sie sich anders zuordnen. */
 @Component({
   selector: 'ks-category-list',
-  imports: [DatePipe, FormsModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatSelectModule],
+  imports: [DatePipe, FormsModule, NgTemplateOutlet, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatSelectModule],
   templateUrl: './category-list.html',
   styleUrl: './category-list.scss',
 })
@@ -29,9 +30,15 @@ export class CategoryList {
 
   protected readonly categories = CATEGORIES;
   protected readonly eur = formatEur;
+  protected readonly first = FIRST;
+  protected readonly title = (p: Payment) => titleOf(p);
+  protected readonly detail = detailOf;
+  protected readonly groups = computed(() => new Map(this.rows().map((r) => [r.id, shopsOf(r.payments, formatEur)])));
   // Eigene Wahl; neue Daten setzen sie nie zurück.
   private readonly open = signal<ReadonlySet<PaymentCategory>>(new Set());
   private readonly full = signal<ReadonlySet<PaymentCategory>>(new Set());
+  private readonly openShops = signal<ReadonlySet<string>>(new Set());
+  protected readonly byShop = signal(true);
   protected readonly editing = signal<string | null>(null);
   protected readonly draft = signal<{ category: PaymentCategory; all: boolean }>({ category: 'Other', all: true });
 
@@ -44,8 +51,22 @@ export class CategoryList {
     if (open !== this.isOpen(id)) this.open.update((o) => new Set(open ? [...o, id] : [...o].filter((x) => x !== id)));
   }
 
-  protected shown(row: CategoryRow): Payment[] {
-    return this.full().has(row.id) ? row.payments : row.payments.slice(0, FIRST);
+  protected isShopOpen(id: PaymentCategory, shop: string): boolean {
+    return this.openShops().has(`${id}|${shop}`);
+  }
+
+  protected followShop(id: PaymentCategory, shop: string, event: Event): void {
+    const open = (event.target as HTMLDetailsElement).open;
+    const key = `${id}|${shop}`;
+    if (open !== this.openShops().has(key)) this.openShops.update((o) => new Set(open ? [...o, key] : [...o].filter((x) => x !== key)));
+  }
+
+  protected isFull(id: PaymentCategory): boolean {
+    return this.full().has(id);
+  }
+
+  protected cut<T>(id: PaymentCategory, list: T[]): T[] {
+    return this.isFull(id) ? list : list.slice(0, FIRST);
   }
 
   protected showAll(id: PaymentCategory): void {

@@ -19,7 +19,7 @@ public class MoneyBriefTests
     private static MoneyFacts Facts(int from = 5, WealthGroup[]? groups = null)
     {
         RegularPayment Contract(string id, C category, decimal amount, Rhythm rhythm = Rhythm.Monthly, bool ended = false) => new(id, Secret + id, category, rhythm, amount, true, 6, new(2026, 1, 1), new(2026, 12, 1), new(2027, 1, 1), ended, null);
-        var spending = new SpendingView([.. Enumerable.Range(from, 13 - from).Select(m => Month(m))], [new("p1", Guid.NewGuid(), new(2026, 11, 3), -54.32m, Secret + "laden", Secret + "zweck", C.Groceries, CategoryBasis.Name, 1)], Today, new DateOnly(2026, 1, 1), 0)
+        var spending = new SpendingView([.. Enumerable.Range(from, 13 - from).Select(m => Month(m))], [new("p1", Guid.NewGuid(), new(2026, 11, 3), -54.32m, Secret + "laden", Secret + "zweck", C.Groceries, CategoryBasis.Name, 1, null)], Today, new DateOnly(2026, 1, 1), 0)
         {
             Regular = [Contract("Miete", C.Housing, -912m), Contract("Praxis", C.Health, -40m), Contract("Haftpflicht", C.Insurance, -118m, Rhythm.Yearly), Contract("Alt", C.Insurance, -500m, ended: true), Contract("Weg", C.Digital, -77m), Contract("Depot", C.Moved, -150m)],
             Dismissed = ["regular:Weg"],

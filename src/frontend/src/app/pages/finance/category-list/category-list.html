@@ -9,37 +9,68 @@
       <span class="note muted small">{{ r.payments.length === 1 ? '1 Zahlung' : r.payments.length + ' Zahlungen' }}@if (r.note; as n) {<ng-container>, </ng-container><span [class]="n.tone">{{ n.text }}</span>}</span>
     </summary>
     @if (isOpen(r.id)) {
+      @let shops = groups().get(r.id)!;
+      @if (shops.length < r.payments.length) {
+        <mat-button-toggle-group class="order" hideSingleSelectionIndicator [value]="byShop()" (change)="byShop.set($event.value)" aria-label="Zahlungen ordnen" i18n-aria-label="@@spending.order" data-testid="order">
+          <mat-button-toggle [value]="true" data-testid="by-shop" i18n="@@spending.byShop">Nach Laden</mat-button-toggle>
+          <mat-button-toggle [value]="false" data-testid="by-day" i18n="@@spending.byDay">Nach Datum</mat-button-toggle>
+        </mat-button-toggle-group>
+      }
+      @let all = byShop() ? shops.length : r.payments.length;
       <ul>
-        @for (p of shown(r); track p.id) {
-          <li>
-            <div class="payment">
-              <span class="muted small day">{{ p.day | date: 'dd.MM.yy' }}</span>
-              <span class="who"><span>{{ p.merchant ?? (p.amount > 0 ? 'Gutschrift' : 'Zahlung') }}</span>@if (p.purpose) { <span class="muted small purpose">{{ p.purpose }}</span> }</span>
-              <span class="num">{{ p.amount > 0 ? '+' : '' }}{{ eur(p.amount) }}</span>
-              <button matIconButton type="button" [disabled]="busy()" (click)="edit(p)" [attr.aria-expanded]="editing() === p.id" [attr.aria-label]="'Kategorie ändern: ' + (p.merchant ?? 'Zahlung')" data-testid="edit"><mat-icon>edit</mat-icon></button>
-            </div>
-            @if (editing() === p.id) {
-              <div class="editor" data-testid="editor">
-                <mat-form-field subscriptSizing="dynamic">
-                  <mat-label i18n="@@spending.category">Kategorie</mat-label>
-                  <mat-select [value]="draft().category" (valueChange)="draft.set({ category: $event, all: draft().all })" data-testid="category">
-                    @for (c of categories; track c.id) { <mat-option [value]="c.id">{{ c.label }}</mat-option> }
-                  </mat-select>
-                </mat-form-field>
-                @if (p.merchant) {
-                  <mat-checkbox [checked]="draft().all" (change)="draft.set({ category: draft().category, all: $event.checked })" data-testid="for-all">Für alle bei „{{ p.merchant }}“{{ p.alike > 1 ? ' (' + p.alike + ' Zahlungen)' : '' }}, auch künftige</mat-checkbox>
-                }
-                <div class="row">
-                  <button matButton="filled" type="button" (click)="save(p, draft().category)" data-testid="save" i18n="@@spending.save">Speichern</button>
-                  @if (own(p)) { <button matButton type="button" (click)="save(p, null)" data-testid="auto" i18n="@@spending.auto">Automatisch zuordnen</button> }
-                  <button matButton type="button" (click)="editing.set(null)" i18n="@@spending.cancel">Abbrechen</button>
-                </div>
-              </div>
-            }
-          </li>
+        @if (byShop()) {
+          @for (g of cut(r.id, shops); track g.key) {
+            <li>
+              @if (g.payments.length === 1) {
+                <ng-container [ngTemplateOutlet]="payment" [ngTemplateOutletContext]="{ $implicit: g.payments[0] }" />
+              } @else {
+                <details class="shop" [open]="isShopOpen(r.id, g.key)" (toggle)="followShop(r.id, g.key, $event)" data-testid="shop">
+                  <summary>
+                    <mat-icon class="arrow" aria-hidden="true">expand_more</mat-icon>
+                    <span class="who"><span>{{ g.name }}</span><span class="muted small">{{ g.note }}</span></span>
+                    <span class="num">{{ g.total > 0 ? '+' : '' }}{{ eur(g.total) }}</span>
+                  </summary>
+                  @if (isShopOpen(r.id, g.key)) {
+                    <ul>
+                      @for (p of g.payments; track p.id) { <li><ng-container [ngTemplateOutlet]="payment" [ngTemplateOutletContext]="{ $implicit: p, inShop: true }" /></li> }
+                    </ul>
+                  }
+                </details>
+              }
+            </li>
+          }
+        } @else {
+          @for (p of cut(r.id, r.payments); track p.id) { <li><ng-container [ngTemplateOutlet]="payment" [ngTemplateOutletContext]="{ $implicit: p }" /></li> }
         }
       </ul>
-      @if (shown(r).length < r.payments.length) { <button matButton type="button" (click)="showAll(r.id)" data-testid="show-all">Alle {{ r.payments.length }} zeigen</button> }
+      @if (!isFull(r.id) && all > first) { <button matButton type="button" (click)="showAll(r.id)" data-testid="show-all">Alle {{ all }} {{ byShop() ? 'Läden ' : '' }}zeigen</button> }
     }
   </details>
 }
+
+<ng-template #payment let-p let-inShop="inShop">
+  <div class="payment">
+    <span class="muted small day">{{ p.day | date: 'dd.MM.yy' }}</span>
+    <span class="who">@if (inShop) { <span class="purpose">{{ detail(p) || title(p) }}</span> } @else { <span>{{ title(p) }}</span>@if (detail(p); as d) { <span class="muted small purpose">{{ d }}</span> } }</span>
+    <span class="num">{{ p.amount > 0 ? '+' : '' }}{{ eur(p.amount) }}</span>
+    <button matIconButton type="button" [disabled]="busy()" (click)="edit(p)" [attr.aria-expanded]="editing() === p.id" [attr.aria-label]="'Kategorie ändern: ' + title(p)" data-testid="edit"><mat-icon>edit</mat-icon></button>
+  </div>
+  @if (editing() === p.id) {
+    <div class="editor" data-testid="editor">
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label i18n="@@spending.category">Kategorie</mat-label>
+        <mat-select [value]="draft().category" (valueChange)="draft.set({ category: $event, all: draft().all })" data-testid="category">
+          @for (c of categories; track c.id) { <mat-option [value]="c.id">{{ c.label }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      @if (p.merchant) {
+        <mat-checkbox [checked]="draft().all" (change)="draft.set({ category: draft().category, all: $event.checked })" data-testid="for-all">Für alle bei „{{ title(p) }}“{{ p.alike > 1 ? ' (' + p.alike + ' Zahlungen)' : '' }}, auch künftige</mat-checkbox>
+      }
+      <div class="row">
+        <button matButton="filled" type="button" (click)="save(p, draft().category)" data-testid="save" i18n="@@spending.save">Speichern</button>
+        @if (own(p)) { <button matButton type="button" (click)="save(p, null)" data-testid="auto" i18n="@@spending.auto">Automatisch zuordnen</button> }
+        <button matButton type="button" (click)="editing.set(null)" i18n="@@spending.cancel">Abbrechen</button>
+      </div>
+    </div>
+  }
+</ng-template>
