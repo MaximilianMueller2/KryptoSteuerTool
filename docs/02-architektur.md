@@ -1,6 +1,6 @@
 # 02 – Architektur
 
-Stand: P1 (Projektgerüst). Fachlogik, Datenmodell und Importe folgen in den nächsten Prompts.
+Aufbau von Backend, Frontend und Betrieb. Wofür die App da ist und was schon steht, sagt `CLAUDE.md` (Abschnitte 1 und 10).
 
 ## Überblick
 

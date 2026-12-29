@@ -18,6 +18,8 @@ Stand: P3. Deployment (Caddy, GHCR, `docker-compose.prod.yml`) folgt in einem sp
 
 ## Branch-Schutz (Empfehlung für `main`)
 
+Zurzeit wird je Aufgabe ein Zweig nach grünen Prüfungen direkt in `main` zusammengeführt (Wunsch des Nutzers, siehe `CLAUDE.md`, Abschnitt 2). Arbeiten einmal mehrere Personen mit, gilt:
+
 Unter Settings → Branches → Branch protection rule:
 
 - Pull Request vor dem Merge verlangen (mindestens die eigene Prüfung des Diffs).
