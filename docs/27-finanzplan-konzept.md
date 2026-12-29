@@ -40,7 +40,7 @@ Ziel: Die App beantwortet drei Fragen des Alltags, ohne dass man ein Haushaltsbu
 | Günstigere Alternativen nennen | **nein, nur der Hinweis zum Vergleichen** | Dafür gibt es keine freie, verlässliche Quelle; erfundene Preise wären schlimmer als keine |
 | Ersparnis gemessen statt nur versprochen | **ja** | die App sieht an späteren Zahlungen, ob sich etwas geändert hat |
 | Verteilung des freien Geldes | **ja**, als Reihenfolge: Reserve, teure Schulden, nahe Ziele, langfristig anlegen | feste, erklärbare Regel |
-| Bestimmte Wertpapiere empfehlen | **nein** | Anlageberatung; außerdem fehlt jeder Beleg, dass es hilft |
+| Bestimmte Wertpapiere empfehlen | **nein** | Anlageberatung; außerdem fehlt jeder Beleg, dass es hilft. Eine Aufteilung nach Anlageklassen gibt es seit #135 auf ausdrücklichen Wunsch ([30](30-finanzberater-konzept.md)) |
 | Fragen in freier Sprache (KI) | **umgesetzt, ausgeschaltet als Vorgabe** (Abschnitt 6) | gerundete Summen gehen nur nach Einwilligung an einen fremden Dienst |
 | Überweisen, kündigen, umschichten | **nein** | Zahlungen auszulösen braucht eine Zulassung oder Zugangsdaten zur Bank; beides ist ausgeschlossen ([26](26-aggregation-konzept.md)) |
 | Hinweise dosieren | **ja**: höchstens drei zugleich, jeder lässt sich abstellen | sonst liest sie niemand |
