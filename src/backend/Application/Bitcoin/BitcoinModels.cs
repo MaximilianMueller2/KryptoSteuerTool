@@ -1,6 +1,7 @@
 namespace KryptoSteuer.Application.Bitcoin;
 
-public sealed record SeriesPoint(DateOnly Day, decimal Value);
+/// <summary>Ein Wert je Tag. Ein Werttyp, weil über eine Million davon im Speicher liegen: Als einzelne Objekte belegten sie das Doppelte. „Nicht gefunden“ ist deshalb <c>default</c>, nicht <c>null</c>.</summary>
+public readonly record struct SeriesPoint(DateOnly Day, decimal Value);
 
 /// <summary>Namen der gespeicherten Reihen.</summary>
 public static class MarketSeries

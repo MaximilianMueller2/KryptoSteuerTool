@@ -2,9 +2,17 @@
   <PropertyGroup>
     <RootNamespace>KryptoSteuer.Api</RootNamespace>
     <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- Eine Person nutzt die App: Die sparsame Speicherverwaltung genügt, und Messcode für noch schnelleren Code lohnt sich nicht (gemessen, siehe docs/07-betrieb.md). -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <TieredPGO>false</TieredPGO>
     <!-- Für lokale Geheimnisse: dotnet user-secrets (siehe docs/07-betrieb.md) -->
     <UserSecretsId>kryptosteuer-api-dev</UserSecretsId>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Lücken im Speicher früher schließen (0 bis 9): gemessen ein Viertel weniger bei gleicher Rechenzeit. -->
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="6" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Application\KryptoSteuer.Application.csproj" />

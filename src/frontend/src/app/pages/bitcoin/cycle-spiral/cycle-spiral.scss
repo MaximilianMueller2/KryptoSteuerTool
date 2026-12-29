@@ -34,7 +34,8 @@ text { font-family: Roboto, sans-serif; fill: var(--mat-sys-on-surface-variant);
 .extreme.top.open { stroke: var(--ks-high); }
 .now, .hover { fill: var(--mat-sys-on-surface); stroke: var(--mat-sys-surface-container); stroke-width: 3; }
 .now-label { font-size: 26px; font-weight: 700; fill: var(--mat-sys-on-surface); font-variant-numeric: tabular-nums; }
-.pulse { fill: var(--mat-sys-on-surface); transform-box: fill-box; transform-origin: center; animation: pulse 2s ease-out infinite; pointer-events: none; }
+/* Außerhalb des Bildes, damit der Browser nicht 60-mal je Sekunde die ganze Spirale neu zeichnet. */
+.pulse { position: absolute; width: 2%; aspect-ratio: 1; margin: -1% 0 0 -1%; border-radius: 50%; background: var(--mat-sys-on-surface); animation: pulse 2s ease-out infinite; will-change: transform, opacity; pointer-events: none; }
 @keyframes pulse { from { transform: scale(1); opacity: 0.5; } to { transform: scale(3); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .pulse { display: none; } }
 .tip {

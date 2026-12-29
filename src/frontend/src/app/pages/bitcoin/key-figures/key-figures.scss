@@ -2,9 +2,12 @@
 p { margin: 0; }
 .label { font: var(--mat-sys-label-large); }
 .hero { font: 400 48px/56px Roboto, sans-serif; font-variant-numeric: tabular-nums; }
-.rise { animation: flash 1.5s ease-out; --flash: var(--ks-high); }
-.fall { animation: flash 1.5s ease-out; --flash: var(--ks-low); }
-@keyframes flash { from { color: var(--flash); } }
+.rise { --flash: var(--ks-high); }
+.fall { --flash: var(--ks-low); }
+/* Derselbe Kurs in Farbe darüber, der verblasst: Das zeichnet die Grafikkarte allein. Eine wechselnde Schriftfarbe zeichnete den Text in jedem Bild neu. */
+.rise, .fall { position: relative; }
+.rise::after, .fall::after { content: attr(data-usd) / ''; position: absolute; inset: 0 auto auto 0; color: var(--flash); opacity: 0; animation: flash 1.5s ease-out; will-change: opacity; pointer-events: none; }
+@keyframes flash { from { opacity: 1; } }
 .up { color: var(--ks-high); }
 .down { color: var(--ks-low); }
 .gauge-value { font: var(--mat-sys-title-medium); margin: 4px 0 10px; }

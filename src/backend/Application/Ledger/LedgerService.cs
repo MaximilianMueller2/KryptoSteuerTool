@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using KryptoSteuer.Application.Imports;
 using KryptoSteuer.Domain.Ledger;
@@ -62,7 +63,14 @@ public sealed record AccountLedgerStatus(
 /// <summary>Fortlaufende CSV eines Kontos.</summary>
 public sealed record LedgerCsvFile(string FileName, byte[] Content);
 
-public sealed class LedgerService(ILedgerStore store, IEnumerable<IImporter> importers, TimeProvider clock)
+/// <summary>Zeitraum und Bereich älterer Läufe, die beides nicht im Bericht nennen. Der Inhalt eines Laufs ändert sich nie, einmal lesen genügt.</summary>
+public sealed class LedgerMemory
+{
+    internal ConcurrentDictionary<Guid, ImportPeriod?> Periods { get; } = new();
+    internal ConcurrentDictionary<Guid, string?> Sections { get; } = new();
+}
+
+public sealed class LedgerService(ILedgerStore store, IEnumerable<IImporter> importers, TimeProvider clock, LedgerMemory memory)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -127,9 +135,7 @@ public sealed class LedgerService(ILedgerStore store, IEnumerable<IImporter> imp
                 historyDays = importer.HistoryLimitDays;
                 apiSource = run.Source;
                 // Läufe von vor dieser Auswertung: Zeitfenster aus dem gespeicherten Bündel lesen.
-                if (from is null && await store.GetRunContentAsync(run.Id, cancellationToken) is { } content
-                    && importer.DeclaredPeriod(new ImportInput(run.FileName, content)) is { } declared)
-                    (from, to, complete) = (declared.FromUtc, declared.ToUtc, true);
+                if (from is null && await PeriodAsync(importer, run, cancellationToken) is { } declared) (from, to, complete) = (declared.FromUtc, declared.ToUtc, true);
                 apiRuns.Add((run, from is { } f && to is { } t && complete ? new ImportPeriod(f, t) : null));
             }
             else
@@ -199,14 +205,24 @@ public sealed class LedgerService(ILedgerStore store, IEnumerable<IImporter> imp
         {
             var section = report!.Section;
             // Läufe von vor dieser Auswertung nennen keinen Bereich: aus der gespeicherten Datei bestimmen.
-            if (section is null && importers.FirstOrDefault(i => i.Source == run.Source) is { IsApi: false } importer
-                && await store.GetRunContentAsync(run.Id, cancellationToken) is { } content)
-                section = importer.SectionOf(new ImportInput(run.FileName, content));
+            if (section is null && importers.FirstOrDefault(i => i.Source == run.Source) is { IsApi: false } importer) section = await SectionAsync(importer, run, cancellationToken);
             if (section is not null) files.Add((section, report.PeriodFromUtc!.Value, report.HistoryMissing));
         }
 
         return files.GroupBy(f => f.Section).Select(g => g.OrderBy(f => f.FromUtc).ThenBy(f => f.Missing).First())
             .Where(f => f.Missing).OrderBy(f => f.Section, StringComparer.Ordinal).Select(f => (f.Section, f.FromUtc)).ToList();
+    }
+
+    private async Task<ImportPeriod?> PeriodAsync(IImporter importer, LedgerRun run, CancellationToken cancellationToken)
+    {
+        if (memory.Periods.TryGetValue(run.Id, out var known)) return known;
+        return memory.Periods[run.Id] = await store.GetRunContentAsync(run.Id, cancellationToken) is { } content ? importer.DeclaredPeriod(new ImportInput(run.FileName, content)) : null;
+    }
+
+    private async Task<string?> SectionAsync(IImporter importer, LedgerRun run, CancellationToken cancellationToken)
+    {
+        if (memory.Sections.TryGetValue(run.Id, out var known)) return known;
+        return memory.Sections[run.Id] = await store.GetRunContentAsync(run.Id, cancellationToken) is { } content ? importer.SectionOf(new ImportInput(run.FileName, content)) : null;
     }
 
     private static ImportReport? Read(string json)

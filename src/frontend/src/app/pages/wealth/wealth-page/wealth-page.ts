@@ -94,11 +94,8 @@ export class WealthPage {
     }
     this.reload();
     poll(LIVE_MS, () => (this.stored() ? livePrices.get([...new Set([...coinsOf(this.stored()!), ...(this.holdings() ?? []).map((h) => h.asset)])]) : null), (p) => this.live.set(p));
-    const timer = setInterval(() => {
-      if (this.document.visibilityState === 'visible') this.load();
-    }, REFRESH_MS);
+    poll(REFRESH_MS, () => (this.load(), null), () => undefined);
     inject(DestroyRef).onDestroy(() => {
-      clearInterval(timer);
       this.historyRequest?.unsubscribe();
       this.viewRequest?.unsubscribe();
       this.holdingsRequest?.unsubscribe();

@@ -32,6 +32,11 @@ public sealed class ForecastCache
     /// <summary>Marktreihen und Bitcoin-Kurse für alle Coins; <see cref="Stamp"/> ändert sich mit jedem neuen Wert.</summary>
     internal sealed record Shared(IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>> Series, DateOnly Start, double[] Bitcoin, IReadOnlyList<PeerSeries> Peers, string Stamp)
     {
+        /// <summary>Ob beide auf denselben Werten beruhen. Unveränderte Reihen liegen als dasselbe Objekt im Speicher.</summary>
+        public bool Same(IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>> series, DateOnly start, double[] bitcoin, IReadOnlyList<PeerSeries> peers) =>
+            Start == start && Bitcoin.AsSpan().SequenceEqual(bitcoin) && Series.Count == series.Count && Series.All(s => ReferenceEquals(series.GetValueOrDefault(s.Key), s.Value))
+            && Peers.Count == peers.Count && Peers.Zip(peers).All(p => p.First.Start == p.Second.Start && p.First.Logs.SequenceEqual(p.Second.Logs));
+
         /// <summary>Bitcoin-Prognose, der die übrigen Coins folgen; <c>null</c> ohne genug Kurse.</summary>
         public Lazy<BitcoinLead?> Lead { get; } = new(() => Bitcoin.Length == 0 ? null : new([.. Bitcoin], Start, [.. OutlookDrivers.ForBitcoin(Bitcoin, Start, Series), OutlookDrivers.HalvingRhythm(Start, Bitcoin.Length)], Peers));
     }
@@ -131,6 +136,13 @@ public sealed class ForecastService(IMarketSeriesStore store, ForecastCache cach
                 if (BitcoinService.Combine(await store.LoadAsync(Prefix + coin.Symbol, cancellationToken), []) is { Closes.Length: > 0 } peer) peers.Add(new(peer.Start, [.. peer.Closes.Select(c => Math.Log(c))]));
             // Neue Tage der übrigen Coins ändern den Durchschnitt kaum; nur zusätzliche Coins sind eine neue Rechnung wert.
             var group = peers.Count == Coins.Count - 1 ? "all" : peers.Count < BitcoinLead.MinPeers ? "none" : "some";
+            // Dieselben Werte wie vorhin: Dann gilt auch die Bitcoin-Prognose noch, der die übrigen Coins folgen.
+            if (cache.Known is { } old && old.Data.Same(series, start, closes, peers))
+            {
+                cache.Known = (now, version, old.Data);
+                return old.Data;
+            }
+
             var data = new ForecastCache.Shared(series, start, closes, peers, string.Join('|', series.Values.Select(p => p.Count == 0 ? "" : $"{p.Count}:{p[^1].Value}").Append(group)));
             cache.Known = (now, version, data);
             return data;
