@@ -1,0 +1,23 @@
+@let r = rows();
+<section class="panel" data-testid="checkup">
+  <div class="head"><h2 i18n="@@checkup.title">Dein Fahrplan</h2><span class="count" data-testid="checkup-count"><ks-segments [on]="r.good" [all]="r.all.length" color="var(--ks-ok)" /><span class="small">{{ r.good }} von {{ r.all.length }} in Ordnung</span></span></div>
+  @if (r.next[0]; as n) {
+    <div class="next" data-testid="checkup-next">
+      <mat-icon aria-hidden="true" [class]="n.tone">{{ n.icon }}</mat-icon>
+      <span class="grow"><span class="small muted" i18n="@@checkup.next">Als Nächstes</span><strong>{{ n.question }}</strong><span>{{ n.text }}</span></span>
+      <a matButton="tonal" routerLink="/finanzplan" [queryParams]="{ ansicht: n.view }" [attr.aria-label]="n.question + ' ansehen'" i18n="@@checkup.go">Ansehen</a>
+    </div>
+  } @else { <p data-testid="checkup-done" i18n="@@checkup.done">Gerade gibt es nichts zu tun. Alles, was die App prüfen kann, ist in Ordnung.</p> }
+  <details class="more" data-testid="checkup-all"><summary i18n="@@checkup.all">Alle Fragen ansehen</summary>
+    <ol>
+      @for (c of r.all; track c.topic) {
+        <li [attr.data-testid]="'check-' + c.topic"><a routerLink="/finanzplan" [queryParams]="{ ansicht: c.view }">
+          <mat-icon aria-hidden="true" [class]="c.tone">{{ c.icon }}</mat-icon>
+          <span class="grow"><strong>{{ c.question }}</strong><span class="muted">{{ c.text }}</span></span>
+          <span class="small word" [class]="c.tone">{{ c.word }}</span>
+        </a></li>
+      }
+    </ol>
+    <p class="muted small" i18n="@@checkup.how">Die Reihenfolge ist die eines guten Beraters: erst was dich schützt, dann was sicher spart, dann was wächst. Gemessen wird an deinen eigenen Zahlen. Die Grenzen sind Faustregeln: mindestens 10 % vom Einkommen übrig, höchstens 60 % feste Kosten, höchstens 10 % des Geldes in einer einzelnen Aktie oder einem Coin, Sparen spätestens eine Woche nach dem Gehalt.</p>
+  </details>
+</section>

@@ -14,7 +14,7 @@ export class Hints {
   readonly dismissed = output<Dismissal>();
 
   private readonly gone = signal<{ id: string; title: string } | null>(null);
-  protected readonly items = computed(() => this.hints().map((h) => ({ id: h.id, own: h.kind === 'GoalLate', ...hintText(h) })));
+  protected readonly items = computed(() => this.hints().map((h) => ({ id: h.id, ...hintText(h) })));
   /** Erst wenn der Hinweis wirklich weg ist; scheitert das Speichern, steht er noch da. */
   protected readonly undo = computed(() => (this.gone() && !this.hints().some((h) => h.id === this.gone()!.id) ? this.gone() : null));
 

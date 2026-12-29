@@ -262,6 +262,8 @@ Am schnellsten kommst du über die Kachel **Krypto steuerfrei** auf der Startsei
 
 Unter **Finanzplan** siehst du, wohin dein Geld geht und was dir im Monat bleibt.
 
+**Dein Fahrplan** steht ganz oben: Er nennt den einen Schritt, der gerade am meisten bringt, und auf Wunsch alle sieben Fragen, die ein guter Berater stellt. „Ansehen“ führt an die passende Stelle. Unter **Was gehört mir wirklich?** steht deine Bilanz aus Besitz und Schulden, unter **Planen**, **Bin ich gut abgesichert?**, welche Versicherungen du brauchst und wie du Schulden schneller loswirst. Alle Angaben dort sind freiwillig.
+
 1. **Bankkonto verbinden.** Der Knopf oben führt zur Suche nach deiner Bank. Verbinde am besten alle Konten, über die du bezahlst; Gehalt, Miete und Abos kennt die App nur von dort.
 2. **Sparrate vereinbaren** unter „Ausgaben“: Wie viel vom Einkommen willst du behalten? Danach zeigt der Tacho von Rot bis Grün, ob du auf Kurs bist und wie viel du bis Monatsende noch ausgeben kannst.
 3. **Monat antippen** im Diagramm. Darunter steht, wie viel Prozent wohin gingen und ob es mehr war als üblich. „Alle 12 Monate zusammen“ zeigt das ganze Jahr.

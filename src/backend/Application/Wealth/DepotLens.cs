@@ -52,8 +52,13 @@ public static partial class DepotLens
     [GeneratedRegex(@"\b(ucits|etf|etc|etp|etn)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Wrapper();
 
-    /// <summary>Manche Broker melden jedes Wertpapier als Aktie. Sagt der Name etwas anderes, gilt der Name.</summary>
-    private static bool IsStock(DepotItem p) => p.Kind is AssetClass.Stock && CoinProducts.CoinOf(p.Name) is null && !Wrapper().IsMatch(p.Name);
+    private static bool IsStock(DepotItem p) => IsSingle(p.Name, p.Kind);
+
+    /// <summary>Einzelne Aktie statt Fonds. Manche Broker melden jedes Wertpapier als Aktie. Sagt der Name etwas anderes, gilt der Name.</summary>
+    internal static bool IsSingle(string name, AssetClass? kind) => kind is AssetClass.Stock && CoinProducts.CoinOf(name) is null && !Wrapper().IsMatch(name);
+    /// <summary>Hinterlegtes Edelmetall, nicht Aktien von Minen.</summary>
+    internal static bool IsMetal(string name) => Bars().IsMatch(name) && Metals().IsMatch(name);
+    internal static bool IsBond(string name) => Bonds().IsMatch(name);
 
     private readonly record struct FirmKey(string Name, string Country);
     private sealed record Firm(string? Id, string Name, string Country, string Sector);

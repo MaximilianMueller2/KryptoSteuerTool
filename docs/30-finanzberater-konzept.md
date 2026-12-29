@@ -5,7 +5,7 @@
 ## 1. Das Wichtigste in Kürze
 
 1. **Etwa die Hälfte gibt es schon.** Einnahmen, Ausgaben, Sparrate, Reserve, Ziele, Reihenfolge fürs freie Geld und Vorschläge stehen. Es fehlt der rote Faden und alles rund um Absicherung, Risiko und Aufteilung.
-2. **Ein Fahrplan statt zwanzig Tipps.** Acht Fragen, jede mit einem klaren Stand, und immer nur der eine nächste Schritt vorn.
+2. **Ein Fahrplan statt zwanzig Tipps.** Sieben Fragen, jede mit einem klaren Stand, und immer nur der eine nächste Schritt vorn.
 3. **Vorschläge auf Ebene von Anlageklassen**, also Tagesgeld, weltweite Aktienfonds, Anleihen, Gold und Krypto, mit Betrag und Begründung. Nie ein bestimmtes Wertpapier und nie ein bestimmter Coin.
 4. **Vorsicht ist die Vorgabe.** Ohne Angaben schlägt die App keine Aufteilung vor. Mit Angaben zählt die vorsichtigste davon. Krypto ist nie Teil des Vorschlags, sondern höchstens ein kleiner, selbst gewählter Anteil.
 5. **Die Marktlage steuert den Sparplan nicht.** Das ist gemessen (Abschnitt 3): Warten auf bessere Kurse kostete fast immer Geld. Die Marktlage hilft einzuordnen und bei einmaligen Beträgen.
@@ -27,7 +27,7 @@
 
 | Zusatzpunkt | Lösung |
 |---|---|
-| Schwachstellen erkennen | Der Fahrplan prüft acht Bereiche und nennt den schwächsten zuerst |
+| Schwachstellen erkennen | Der Fahrplan prüft sieben Bereiche und nennt den schwächsten zuerst |
 | Nach Wirkung ordnen | erst was schützt, dann was sicher spart, dann was wächst; höchstens drei Schritte sichtbar |
 | Szenarien | Regler im Browser, nichts wird gespeichert |
 | Kosten von Konsum auf lange Sicht | dieselbe Rechnung wie die lange Sicht, mit Spanne |
@@ -76,7 +76,7 @@ Alles liegt in `Application/Finance/Advice` als reine Funktionen mit Tests zuers
 | Baustein | Aufgabe |
 |---|---|
 | `Balance` | Vermögensbilanz und Klassen: Fonds auf Coins zählen als Krypto, Gold-Fonds als Gold, Anleihe- und Geldmarktfonds eigens |
-| `Checkup` | acht Fragen mit Stand (in Ordnung, ansehen, dringend, unbekannt) und nächste Schritte |
+| `Checkup` | sieben Fragen mit Stand (in Ordnung, ansehen, dringend, unbekannt) und nächste Schritte |
 | `Protection` | nötige Versicherungen aus wenigen Angaben zur Lebenslage, erkannte Beiträge, Lücken |
 | `DebtPlan` | Restzinsen und was eine höhere Rate spart |
 | `RiskProfile`, `Conduct` | fünf Fragen, vorsichtigste Antwort zählt; dazu, was die Buchungen über das Verhalten sagen |
@@ -104,8 +104,8 @@ Alles liegt in `Application/Finance/Advice` als reine Funktionen mit Tests zuers
 
 | Etappe | Ergebnis |
 |---|---|
-| **1. Wo stehe ich?** | Vermögensbilanz und Fahrplan mit acht Fragen |
-| **2. Bin ich abgesichert?** | Lebenslage, Versicherungs-Check, Schuldenplan |
+| **1. Wo stehe ich?** (fertig, #134) | Vermögensbilanz und Fahrplan mit sieben Fragen |
+| **2. Bin ich abgesichert?** (fertig, #134) | Lebenslage, Versicherungs-Check, Schuldenplan |
 | **3. Wie lege ich an?** | Risikoprofil, Verhalten, Aufteilung, Beträge, Marktlage, Anlageform je Ziel |
 | **4. Bleibe ich dran?** | Prüftermine, Abweichungen, Hinweise, Fortschritt |
 | **5. Wie komme ich schneller voran?** | Szenarien und Kosten von Ausgaben auf lange Sicht |

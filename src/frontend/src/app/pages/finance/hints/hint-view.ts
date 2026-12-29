@@ -6,7 +6,7 @@ import { textOf, titleOf } from '../ideas/ideas-view';
 export interface HintText { icon: string; title: string; text: string; /** Ansicht des Finanzplans mit den Einzelheiten. */ view: string; urgent: boolean }
 
 const date = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
-const VIEWS: Record<HintKind, string> = { Shortfall: 'leisten', Double: 'regelmaessig', Due: 'regelmaessig', Raised: 'regelmaessig', GoalLate: 'ueberblick', Idea: 'sparen' };
+const VIEWS: Record<HintKind, string> = { Shortfall: 'leisten', Double: 'regelmaessig', Due: 'regelmaessig', Raised: 'regelmaessig', GoalLate: 'ziele', Idea: 'sparen' };
 
 export function hintText(h: Hint): HintText {
   const [name, day, amount] = [h.name ?? '', h.day ? date.format(new Date(`${h.day}T00:00:00Z`)) : '', formatEur(h.amount ?? 0)];
