@@ -19,6 +19,9 @@ public sealed record SpendingView(IReadOnlyList<SpendingMonth> Months, IReadOnly
     public IReadOnlyList<DoublePayment> Doubles { get; init; } = [];
     /// <summary>Kennungen (<c>regular:…</c>, <c>raised:…</c>, <c>double:…</c>), die der Nutzer ausgeblendet hat.</summary>
     public IReadOnlyCollection<string> Dismissed { get; init; } = [];
+    /// <summary>Dieselben Zahlungen für weitere Rechnungen.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<(Payment Payment, PaymentCategory Category, CategoryBasis Basis)> Known { get; init; } = [];
 }
 
 /// <summary>Stellt Ausgaben je Monat und Kategorie zusammen. Reine Funktion, nur Anzeige: geht nie in Steuer, Report oder KI ein.</summary>
@@ -27,7 +30,11 @@ public static class Spending
     public static SpendingView? Build(IReadOnlyList<Payment> payments, CategoryRules rules, DateOnly knownUntil, DateOnly? bankSince, int withoutValue, DateOnly today)
     {
         var known = Categorizer.All([.. payments.Where(p => p.Day <= today)], rules);
-        if (known.Count == 0) return null;
+        return known.Count == 0 ? null : Of(known, knownUntil, bankSince, withoutValue, today) with { Doubles = Recurring.Doubles(known, today) };
+    }
+
+    internal static SpendingView Of(IReadOnlyList<(Payment Payment, PaymentCategory Category, CategoryBasis Basis)> known, DateOnly knownUntil, DateOnly? bankSince, int withoutValue, DateOnly today)
+    {
         var alike = known.Select(k => Merchants.KeyOf(k.Payment)).OfType<string>().GroupBy(k => k).ToDictionary(g => g.Key, g => g.Count());
         var byMonth = known.ToLookup(k => First(k.Payment.Day));
         var months = new List<SpendingMonth>();
@@ -36,7 +43,7 @@ public static class Spending
                 byMonth[month].Where(k => Categorizer.IsSpending(k.Category)).GroupBy(k => k.Category).ToDictionary(g => g.Key, g => -g.Sum(k => k.Payment.Amount)),
                 byMonth[month].Where(k => k.Category == PaymentCategory.Income).Sum(k => k.Payment.Amount)));
         return new(months, [.. known.Select(k => new PaymentView(k.Payment.Id, k.Payment.AccountId, k.Payment.Day, k.Payment.Amount, Merchants.NameOf(k.Payment), k.Payment.Purpose, k.Category, k.Basis,
-            Merchants.KeyOf(k.Payment) is { } key ? alike[key] : 1))], knownUntil, bankSince, withoutValue) { Regular = Recurring.Find(known, knownUntil), Doubles = Recurring.Doubles(known, today) };
+            Merchants.KeyOf(k.Payment) is { } key ? alike[key] : 1))], knownUntil, bankSince, withoutValue) { Regular = Recurring.Find(known, knownUntil), Known = known };
     }
 
     private static DateOnly First(DateOnly day) => new(day.Year, day.Month, 1);

@@ -266,6 +266,8 @@ Unter **Finanzplan** siehst du, wohin dein Geld geht und was dir im Monat bleibt
 
 Der **Überblick** erscheint, sobald dein Bankkonto verbunden ist. Nach drei vollen Monaten steht dort, was in einem üblichen Monat frei ist und wie lange deine Reserve reicht. Stimmt das Einkommen nicht, ändert es der Stift. Unter **Deine Ziele** trägst du ein, worauf du sparst; mit Termin sagt die App, wie viel es im Monat braucht und ob das passt.
 
+Unter **Planen** beantwortet die App „Kann ich mir das leisten?“: Betrag und Monat eintragen, die Antwort steht sofort darunter, bei einem Kauf auch, ab wann er passt. Mit „Noch etwas dazu“ rechnest du mehrere Dinge zusammen. Nichts davon wird gespeichert.
+
 Ohne Bankkonto stehen hier nur Kartenzahlungen aus dem Export von Trade Republic. Für die Steuer zählt nichts davon.
 
 ## 11. Markt: Lage und Kursprognose

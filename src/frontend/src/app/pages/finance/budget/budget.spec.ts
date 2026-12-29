@@ -9,7 +9,7 @@ import { goalText, monthsText, partsOf } from './budget-view';
 
 const view = (extra: Partial<BudgetView> = {}): BudgetView => ({
   months: 6, from: '2026-06-01', to: '2026-11-01', readyFrom: null, income: 2600, incomeStated: false, measuredIncome: 2600, fixed: 850, everyday: 400, rare: 100, costs: 1350, free: 1250, saving: 300, reserveMonths: 3,
-  reserve: { cash: 5000, forGoals: 950, available: 4050, months: 3, targetMonths: 3, target: 4050, missing: 0 }, goals: [], refreshing: false, ...extra,
+  reserve: { cash: 5000, forGoals: 950, available: 4050, months: 3, targetMonths: 3, target: 4050, missing: 0 }, goals: [], refreshing: false, outlook: null, ...extra,
 });
 const goal = (name: string, extra: Partial<GoalState> = {}, own: Partial<GoalInput> = {}): GoalState => ({
   goal: { id: name, name, target: 1000, by: null, saved: 200, savedOn: '2026-12-01', accountId: null, ...own }, saved: 200, missing: 800, done: false, perMonth: null, fits: null, reached: null, overdue: false, ...extra,
