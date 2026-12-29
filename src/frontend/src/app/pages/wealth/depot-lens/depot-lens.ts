@@ -17,6 +17,8 @@ const FEW = 8;
 export const spread = (effective: number): { text: string; tone: string } =>
   effective < 20 ? { text: 'wenige Firmen bestimmen alles', tone: 'bad' } : effective < 50 ? { text: 'mittel gestreut', tone: 'mid' } : { text: 'breit gestreut', tone: 'good' };
 
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 /** „Was steckt wirklich in deinem Depot?“: Firmen, Länder und Branchen über alle Fonds und Aktien zusammen. */
 @Component({ selector: 'ks-depot-lens', imports: [MatButtonModule, MatIconModule, RouterLink, ShareBars], templateUrl: './depot-lens.html', styleUrl: './depot-lens.scss' })
 export class DepotLens {
@@ -35,7 +37,7 @@ export class DepotLens {
     const [firm, land, world] = [d.firms[0], d.countries[0], d.world];
     const of = (name: string) => world?.countries.find((c) => c.name === name)?.weight;
     return [
-      { id: 'spread', name: 'Gestreut wie', value: `${Math.round(d.effective).toLocaleString('de')} gleich große Firmen`, note: world ? `Weltmarkt: ${Math.round(world.effective)}` : '' },
+      { id: 'spread', name: 'Streuung', value: capital(this.spread().text), note: `so verteilt wie auf ${Math.round(d.effective).toLocaleString('de')} gleich große Firmen${world ? ` (Weltmarkt: ${Math.round(world.effective)})` : ''}` },
       { id: 'firm', name: 'Größte Firma', value: `${firm.name} ${formatPercent(firm.weight)}`, note: firm.via.length > 1 ? `steckt in ${firm.via.length} deiner Positionen` : '' },
       { id: 'country', name: 'Größtes Land', value: `${land.name} ${formatPercent(land.weight)}`, note: of(land.name) === undefined ? '' : `Weltmarkt: ${formatPercent(of(land.name)!)}` },
     ];

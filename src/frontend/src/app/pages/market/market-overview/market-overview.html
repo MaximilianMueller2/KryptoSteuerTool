@@ -10,12 +10,13 @@
     <ks-social-feed /><ks-news-list [view]="v" />
   } @else if (ready()) {
     <div class="cards">@for (c of classes; track c.id) { <ks-class-card [kind]="c" [worlds]="v.worlds" /> }</div>
+    <ks-market-words class="words" [coins]="true" />
     <ks-market-bars [worlds]="v.worlds" />
     <details class="panel">
       <summary i18n="@@overview.how">Wie entsteht die Einschätzung?</summary>
       <p i18n="@@overview.howTrend">Bei OG-Coins, Altcoins, Aktien und Rohstoffen zählt zur Hälfte der Trend: Liegt der Kurs über oder unter seinem langfristigen Durchschnitt? Bei Aktien und Rohstoffen zählen der ganze Markt und der Schnitt seiner Gruppen gleich viel, damit viele kleine Länder die großen nicht überstimmen. Die andere Hälfte ist das Umfeld, zum Beispiel Zinsen, Dollar oder die Nervosität an der Börse. Fehlt das Umfeld, zählt nur der Trend; ohne Kurse gibt es keine Einschätzung.</p>
       <p i18n="@@overview.howBitcoin">Bei Bitcoin fließen sieben Bereiche gleich stark ein, von großen Anlegern bis zur Wirtschaft. Krypto ist das Mittel aus Bitcoin, OG-Coins und Altcoins.</p>
-      <p i18n="@@overview.howWords">„bullish“ heißt: Das meiste spricht nach üblicher Lesart für steigende Kurse. „bearish“ heißt das Gegenteil. Die Einschätzung beschreibt die Gegenwart und sagt nichts Sicheres über die Zukunft.</p>
+      <p i18n="@@overview.howWords">Ob etwas für steigende oder fallende Kurse spricht, folgt der üblichen Lesart. Die Einschätzung beschreibt die Gegenwart und sagt nichts Sicheres über die Zukunft.</p>
     </details>
   }
   <ks-next-page link="/markt/krypto/lage" label="Marktlage Krypto" i18n-label="@@next.crypto" about="Steigen oder fallen die Coins, und warum?" i18n-about="@@next.cryptoAbout" />

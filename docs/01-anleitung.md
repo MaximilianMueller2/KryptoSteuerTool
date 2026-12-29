@@ -16,7 +16,7 @@ Zugriffsschutz (VPN, Reverse-Proxy mit Login) ins Netz. Beim ersten Start legt d
 
 ## 2. Start: Was möchtest du wissen?
 
-Die Startseite zeigt das Wichtigste auf einen Blick: dein **Vermögen** mit Verlauf, wie viel deiner Coins du heute **steuerfrei** verkaufen könntest, deinen nächsten Schritt zur **Steuer**, den Stand deiner **Konten**, was dir laut **Finanzplan** im Monat bleibt, die wichtigsten **Meldungen** und die Lage am **Markt**. Jede Kachel führt zu ihren Einzelheiten. Ohne Daten beginnt sie mit dem Upload.
+Die Startseite zeigt das Wichtigste auf einen Blick: dein **Vermögen** mit Verlauf, wie viel deiner Coins du heute **steuerfrei** verkaufen könntest, deinen nächsten Schritt zur **Steuer**, den Stand deiner **Konten**, was dir laut **Finanzplan** im Monat bleibt, die wichtigsten **Meldungen** und die Lage am **Markt**. Jede Kachel führt zu ihren Einzelheiten. Ohne Daten fragt sie „Wo liegt dein Geld?“: Füge ein Konto hinzu, trag etwas von Hand ein oder lade gleich deine Exporte hoch.
 
 **Hochladen** steht auf jeder Seite oben rechts. Du kannst Exporte auch irgendwo in die App ziehen, sie öffnet dann das passende Fenster.
 
@@ -75,7 +75,7 @@ Details: `docs/06-berichte.md`.
 ## 4. Konten
 
 Am besten fängst du hier an und lädst einfach deine Exporte hoch; fehlende Konten von Trade Republic, Scalable, Bitget und Bitvavo legt die App dabei selbst an.
-Alle anderen Börsen, Broker und Wallets legst du mit **„Konto anlegen“** an:
+Alle anderen Börsen, Broker und Wallets legst du mit **„Konto hinzufügen“** an:
 
 1. **Suchen:** Tippe den Namen ein, zum Beispiel „Bybit“, und klicke den Treffer mit Logo an. Tippfehler sind kein Problem. Steht dein Anbieter nicht in der Liste, übernimm den getippten Namen.
 2. **Art und Land** setzt die App selbst. Der Unterschied: Bei einer **Börse** kaufst und tauschst du Krypto direkt, ein **Broker** ist eine Bank oder App mit Depot für Aktien und ETFs, die Krypto nebenbei anbietet,
@@ -101,7 +101,7 @@ Liegen mehrere gleichauf, steht das dabei. Der Finder fragt keinen Standort ab u
 
 ### Exporte hochladen und Datenbestand
 
-Oben auf der Seite lädst du beliebig viele Exporte auf einmal hoch: mit **„ZIP oder Dateien wählen“** ein ZIP (nicht
+Oben auf der Seite lädst du beliebig viele Exporte auf einmal hoch: mit **„Dateien wählen“** ein ZIP (nicht
 entpacken) oder einzelne CSV-Dateien, mit **„Ordner wählen“** (bzw. per Ziehen) einen **ganzen Ordner**. Geprüft wird sofort. Die App erkennt jede Datei, ordnet sie dem Konto ihres Brokers zu (gibt es das Konto noch
 nicht, legt sie es mit den Vorgaben an) und zeigt je Datei Konto, Zeitraum, neue und schon vorhandene Buchungen. **„Übernehmen“** speichert nur
 neue Buchungen; was schon gespeichert ist, wird übersprungen, auch wenn sich Dateien überschneiden. Dateien ohne neue Buchungen (z. B. derselbe Export
@@ -126,7 +126,7 @@ Lücke nur mit einem CSV-Export, der den Zeitraum enthält. Bei Trade Republic u
 
 **Scalable verbinden:** Am Konto auf „Verbinden“ klicken und den drei Schritten folgen: das offizielle Programm von Scalable laden, das Skript der App dazulegen, einen Befehl einfügen. Danach kommen Depot, Guthaben und Kurse jede Stunde von selbst, auch die Kurse deiner Wertpapiere bei Trade Republic. Etwa einmal in der Woche meldest du dich neu an. Die App sieht dein Passwort nie, und das Skript arbeitet nur mit Schreibsperre. Für die Steuer brauchst du weiter den Export; die App sagt dir, wenn Käufe fehlen.
 
-**Bankkonto verbinden:** „Konto anlegen“, deine Bank unter „Bankkonten“ wählen und dann „Verbinden“. Beim ersten Mal richtest du dafür einen kostenlosen Zugang beim Dienst Enable Banking ein (etwa zehn Minuten), bei weiteren Konten entfällt das meiste. Du meldest dich auf der Seite deiner Bank an, die App sieht weder Zugangsdaten noch PIN. Danach kommen Guthaben und Umsätze alle sechs Stunden von selbst; nach höchstens 90 Tagen bestätigst du die Freigabe neu, manche Banken erlauben länger. Für die Steuer zählt nichts davon.
+**Bankkonto verbinden:** „Konto hinzufügen“, deine Bank unter „Bankkonten“ wählen und dann „Verbinden“. Beim ersten Mal richtest du dafür einen kostenlosen Zugang beim Dienst Enable Banking ein (etwa zehn Minuten), bei weiteren Konten entfällt das meiste. Du meldest dich auf der Seite deiner Bank an, die App sieht weder Zugangsdaten noch PIN. Danach kommen Guthaben und Umsätze alle sechs Stunden von selbst; nach höchstens 90 Tagen bestätigst du die Freigabe neu, manche Banken erlauben länger. Für die Steuer zählt nichts davon.
 
 **Trade Republic verbinden:** Am Konto auf „Verbinden“ klicken und den Schritten folgen (einmalig etwa zehn Minuten, dann alle 90 Tage kurz erneuern). Danach kommt dein Guthaben von selbst, und die App sagt dir, wenn es Bewegungen gibt, die im letzten Export noch fehlen.
 Was in deinem Depot liegt, gibt Trade Republic auf diesem Weg nicht heraus; das kommt aus dem Export. Läuft ein Sparplan, zählt die App ihn bis dahin geschätzt mit und kennzeichnet das. Alle anderen Bewegungen stehen unter „Vermögen“ als noch nicht zugeordnet.
@@ -237,8 +237,8 @@ Mit der Steuer hat der Bereich nichts zu tun, und er ist keine Empfehlung. Quell
 
 ## 10. Vermögen
 
-Die Seite zeigt dein gesamtes Vermögen. Krypto und Wertpapiere kommen aus deinen Konten. Über „Besitz eintragen“ ergänzt du den Rest, zum Beispiel Tagesgeld, Immobilie, Gold oder einen Kredit.
-Die Kurse deiner Coins laufen mit („Live“). Fonds auf einen Coin folgen geschätzt dessen Kurs. Bei anderen Wertpapieren gilt der Kurs von Scalable, wenn du es verbunden hast, sonst der deines letzten Kaufs oder Verkaufs; über den Stift trägst du den heutigen ein. Der Verlauf reicht bis zu deiner ersten Buchung zurück: Die Linie „Wert“ zeigt, was du hattest, „Eingezahlt“ dein eigenes Geld, dazwischen liegt der Gewinn oder Verlust. Beim ersten Mal lädt die App dafür frühere Kurse, das kann eine Minute dauern. Mit der Steuer hat das
+Die Seite zeigt dein gesamtes Vermögen in vier Ansichten: **Überblick** (wie viel ist es, und wo liegt es?), **Bestand** (was gehört dir im Einzelnen?), **Verlauf** (wie hat es sich entwickelt, was kam rein und ging raus?) und **Streuung** (was steckt in deinen Fonds?, nur mit Wertpapieren). Krypto und Wertpapiere kommen aus deinen Konten. Über „Besitz eintragen“ ergänzt du den Rest, zum Beispiel Tagesgeld, Immobilie, Gold oder einen Kredit.
+Die Kurse deiner Coins laufen mit („Live“). Sind die Kursquellen gestört, gilt der letzte bekannte Kurs mit seinem Datum. Fonds auf einen Coin folgen geschätzt dessen Kurs. Bei anderen Wertpapieren gilt der Kurs von Scalable, wenn du es verbunden hast, sonst der deines letzten Kaufs oder Verkaufs; über den Stift trägst du den heutigen ein. Der Verlauf reicht bis zu deiner ersten Buchung zurück: Die Linie „Wert“ zeigt, was du hattest, „Eingezahlt“ dein eigenes Geld, dazwischen liegt der Gewinn oder Verlust. Beim ersten Mal lädt die App dafür frühere Kurse, das kann eine Minute dauern. Mit der Steuer hat das
 Vermögen nichts zu tun. Einzelheiten: `docs/10-cockpit.md`.
 
 **Gold, Kredite und Schätzwerte:** Gold, Silber, Platin und Palladium trägst du am besten nach Gewicht ein, dann folgt der Wert dem Kurs. Barren haben meist den Feingehalt 999,9, Schmuck einen Stempel wie 585. Gibst du bei einem Kredit Rate und Zins an, sinkt die Restschuld jeden Monat von selbst, und du siehst, wann er voraussichtlich abbezahlt ist.

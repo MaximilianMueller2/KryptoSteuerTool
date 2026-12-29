@@ -11,10 +11,11 @@ import { remembered } from '../../../core/live/remembered';
 import { longChance, roughUsd } from '../../market/forecast-readings';
 import { TONES, verdict } from '../../market/market-readings';
 import { signedPercent, worldDef } from '../../market/worlds';
+import { MarketWords } from '../../../core/navigation/market-words/market-words';
 import { Tile } from '../tile/tile';
 
 /** Der Markt auf einen Blick: Bitcoin jetzt und in einem Jahr, dazu die Lage der fünf Märkte. */
-@Component({ selector: 'ks-market-tile', imports: [MatIconModule, RouterLink, Tile], templateUrl: './market-tile.html', styleUrl: './market-tile.scss' })
+@Component({ selector: 'ks-market-tile', imports: [MarketWords, MatIconModule, RouterLink, Tile], templateUrl: './market-tile.html', styleUrl: './market-tile.scss' })
 export class MarketTile {
   readonly worlds = input<MarketWorld[]>([]);
   private readonly price = remembered<BitcoinPrice>('btc-price');

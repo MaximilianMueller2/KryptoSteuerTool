@@ -18,7 +18,7 @@ describe('ForecastGlance', () => {
 
   it('beantwortet die Hauptfragen und führt zur jeweiligen Ansicht', async () => {
     const f = await open(forecastView());
-    expect(plain(text(f, 'glance-spannen'))).toMatch(/55 %.*Mitte 200 \$/);
+    expect(plain(text(f, 'glance-spannen'))).toMatch(/55 %.*Mitte der Prognose 200 \$/);
     expect(plain(text(f, 'glance-zyklus'))).toMatch(/Tief dieses Zyklus.*150 \$.*62 % Chance/);
     expect(plain(text(f, 'glance-signale'))).toMatch(/Boden.*2\/3.*Top.*0\/1/);
     expect(plain(text(f, 'glance-kaufen'))).toMatch(/ab 180 \$.*−10 % bis dahin/);

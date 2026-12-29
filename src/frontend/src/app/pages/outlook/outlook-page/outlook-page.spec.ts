@@ -34,7 +34,7 @@ describe('OutlookPage', () => {
     http.match('/api/market/live').forEach((r) => r.flush({ atUtc: '2026-12-28T12:00:00Z', assets: [{ id: 'germany', price: null, unit: null, change24h: 0.4, atUtc: '2026-12-28T12:00:00Z' }] }));
     fixture.detectChanges();
     expect(at('value-now')).toMatch(/Deutschland.*\+0,4 %.*Schlusskurs vom 24.12.2026/);
-    expect(at('glance-spannen')).toMatch(/In einem Jahr.*72 %.*Mitte \+9 %/);
+    expect(at('glance-spannen')).toMatch(/In einem Jahr.*72 %.*Mitte der Prognose \+9 %/);
     expect(at('glance-span')).toContain('−13 % bis +27 %');
     expect(at('glance-swing')).toContain('unruhig');
     expect(at('glance-bilanz')).toContain('78 %');
@@ -84,7 +84,7 @@ describe('OutlookPage', () => {
     fixture.detectChanges();
     expect(at('ai')).toContain('Gewicht 50 %');
     expect(el(fixture, 'ai-body')).not.toBeNull();
-    expect(at('glance-spannen')).toContain('Mitte +3 %');
+    expect(at('glance-spannen')).toContain('Mitte der Prognose +3 %');
     for (const view of ['spannen', 'bilanz', 'kaufen']) {
       await to(view);
       expect(el(fixture, 'ai')).not.toBeNull();

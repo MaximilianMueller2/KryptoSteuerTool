@@ -17,6 +17,9 @@ Alle Besitztümer an einer Stelle (Bereich „Vermögen“, `/cockpit`). **Reine
 | Kredit mit Rate und Zins | – | Restschuld heute laut Tilgungsplan |
 | alles Übrige (Immobilien, Bargeld, Schulden …) | – | von Hand, mit Datum |
 
+- **Ansichten** (`wealth-views.ts`, `?ansicht=`): Überblick (Summe, `#orte`, `#anteile`), Bestand (`#bestand`, `#bereich-…`), Verlauf (`#verlauf`, `#geldfluss`) und Streuung (`#depot`, nur mit Wertpapieren). Ein Verweis auf einen Abschnitt öffnet die passende Ansicht (`viewOfSection`); neue Abschnitte dort eintragen. `?neu=ja` öffnet das Formular für einen Eintrag, ebenso auf `/konten` die Suche nach dem Anbieter.
+- **Ohne laufenden Kurs** gilt für Coins und offene Futures der letzte gespeicherte Tageskurs, höchstens sieben Tage alt (`WealthInput.LastPrices`, `DailyCoinPrices.LatestAsync`), mit Datum und ohne „Live“. Gibt es auch den nicht, heißt es „kein Kurs“: Ein Bereich ganz ohne Kurs hat keinen Wert statt 0 € (`valueOf`), und der letzte Tag des Verlaufs wird nicht mit einer unvollständigen Summe überschrieben (`courseOf`, `isComparable`).
+- **Reste unter 1 €** stehen in „Dein Bestand heute“ eingeklappt am Ende (`holding-groups.ts`); mitgezählt werden sie.
 - **Aufbau:** Je Position ein Balken mit ihrem Anteil. Woher die Kurse kommen und was im Verlauf fehlt, steht aufgeklappt darunter.
 - **„Wo liegt mein Geld?“** (`wealth-places`, `places.ts`, `#orte`, Daten: `places` in `/api/wealth`): je Konto und je eigenem Eintrag ohne Konto ein Ort mit Wert, Anteil, Stand und nächstem Schritt. Der Stand hat genau eine Quelle, in dieser Reihenfolge: gerade
   abgerufen (`Live`, höchstens 15 Minuten alt), letzter bestätigter Stand (`Stored`), Buchungen (`Bookings`). `CashLive` heißt: Das Guthaben kommt vom Anbieter, das Depot aus Buchungen. Der letzte bestätigte Stand gilt nur, solange keine Buchung jünger ist. Schulden liegen

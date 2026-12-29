@@ -3,10 +3,16 @@
 
 @if (fresh()) {
   <section class="panel first" data-testid="first">
-    <h2 i18n="@@start.first">Hier geht es los: Lade deine Daten hoch</h2>
-    <p class="muted" i18n="@@start.firstText">Aus den Exporten deiner Börsen und Broker entstehen Vermögen, Haltefristen und Steuer von selbst. Den Markt kannst du auch ohne eigene Daten ansehen.</p>
+    <h2 i18n="@@start.first">Hier geht es los: Wo liegt dein Geld?</h2>
+    <p class="muted" i18n="@@start.firstText">Füge ein Konto hinzu, den Rest rechnet die App: Vermögen, Haltefristen und Steuer. Deine Daten liegen auf deinem eigenen Rechner.</p>
+    @if (!uploaded()) {
+      <ul class="links ways">
+        <li><a class="main" routerLink="/konten" [queryParams]="{ neu: 'ja' }" data-testid="to-accounts"><mat-icon aria-hidden="true">account_balance</mat-icon><span><strong i18n="@@start.connect">Bank, Börse oder Broker hinzufügen</strong><span class="small" i18n="@@start.connectHint">Name eintippen, die App zeigt dir Schritt für Schritt, wie es weitergeht.</span></span></a></li>
+        <li><a routerLink="/cockpit" [queryParams]="{ neu: 'ja' }" data-testid="to-possession"><mat-icon aria-hidden="true">edit_note</mat-icon><span><strong i18n="@@start.byHand">Etwas von Hand eintragen</strong><span class="muted small" i18n="@@start.byHandHint">Sparkonto, Bargeld, Gold, Immobilie oder Kredit.</span></span></a></li>
+      </ul>
+      <h3 i18n="@@start.haveFile">Du hast schon eine Datei von deiner Börse oder deinem Broker?</h3>
+    }
     <ks-batch-import (changed)="arrived()" />
-    <p class="muted small"><ng-container i18n="@@start.how">Bitget, Bitvavo und Bybit lassen sich auch direkt verbinden. Das geht unter</ng-container>&ngsp;<a routerLink="/konten" data-testid="to-accounts" i18n="@@start.accounts">Konten</a>.</p>
   </section>
 }
 

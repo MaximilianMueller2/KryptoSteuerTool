@@ -145,7 +145,12 @@ public sealed class WealthEndpointTests : IAsyncLifetime
         _prices.Down = true;
         view = await Wealth(client);
         view.GetProperty("problems").GetArrayLength().Should().Be(1);
-        Group(view, "Crypto").GetProperty("withoutValue")[0].GetString().Should().Be("BTC");
+        view.GetProperty("problems")[0].GetString().Should().Contain("letzten bekannten");
+        Group(view, "Crypto").GetProperty("withoutValue").GetArrayLength().Should().Be(0);
+        var last = Group(view, "Crypto").GetProperty("positions")[0];
+        last.GetProperty("valuedOn").GetString().Should().NotBeNull("der Kurs ist nicht von jetzt");
+        last.GetProperty("valueEur").GetDecimal().Should().BeGreaterThan(5_000m);
+        Values(await History(client), "Crypto")[^1].Should().Be(last.GetProperty("valueEur").GetDecimal());
 
         _prices.Down = false;
         (await client.DeleteAsync($"/api/wealth/possessions/{id}")).StatusCode.Should().Be(HttpStatusCode.NoContent);

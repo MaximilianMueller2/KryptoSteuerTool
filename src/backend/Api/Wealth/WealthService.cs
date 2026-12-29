@@ -26,6 +26,8 @@ public sealed class WealthService(
     private const string OpenFutures = "open-futures";
     /// <summary>So lange wartet eine Seite auf frühere Kurse; der Abruf läuft danach weiter, und die nächste Frage bekommt den Rest.</summary>
     private static readonly TimeSpan CoinPatience = TimeSpan.FromSeconds(1), DailyPatience = TimeSpan.FromSeconds(1.5);
+    /// <summary>So alt darf ein Tageskurs höchstens sein, um bei einer Störung einzuspringen.</summary>
+    private const int LastPriceDays = 7;
     /// <summary>Älter heißt ein Kontostand nicht mehr „live“.</summary>
     private static readonly TimeSpan LiveFor = TimeSpan.FromMinutes(15);
     private static readonly WealthClass[] Booked = [WealthClass.Crypto, WealthClass.Securities];
@@ -53,9 +55,11 @@ public sealed class WealthService(
 
         var assets = computed.Input.Assets;
         var coinQuotes = WealthBuilder.CoinQuotes(transactions, assets, quotes);
+        var results = balances.Accounts.SelectMany(a => a.OpenResults.Select(i => i.Asset).Concat(a.LastKnown?.Standing.OpenResults.Keys ?? []));
         var held = WealthBuilder.CoinStock(transactions, assets, taxData.Openings, taxData.EngineDecisions.OwnAccountTransfers).Select(s => assets[s.Key.Asset].Symbol)
-            .Concat(balances.Accounts.SelectMany(a => a.Items).Select(i => i.Asset)).Concat(coinQuotes.Select(q => q.Coin));
-        var prices = balances.PricesAtUtc is null ? LivePriceList.Empty : await livePrices.GetAsync([.. held.Distinct()], cancellationToken);
+            .Concat(balances.Accounts.SelectMany(a => a.Items).Select(i => i.Asset)).Concat(coinQuotes.Select(q => q.Coin)).Concat(results).Distinct().ToList();
+        var prices = balances.PricesAtUtc is null ? LivePriceList.Empty : await livePrices.GetAsync(held, cancellationToken);
+        var lastPrices = await daily.LatestAsync(held.Where(s => prices.Of(s) is null), Today.AddDays(-LastPriceDays), cancellationToken);
         var (found, complete) = await history.WithinAsync([.. coinQuotes.Select(q => (q.Coin, q.AtUtc))], CoinPatience, cancellationToken);
         var refreshing = balances.Waiting || prices.Waiting || !complete;
         var then = new Dictionary<Guid, decimal>();
@@ -76,7 +80,7 @@ public sealed class WealthService(
         {
             OpenResults = balances.Accounts.Where(a => a.Error is null || stored.ContainsKey(a.AccountId)).ToDictionary(a => a.AccountId, a => stored.TryGetValue(a.AccountId, out var known)
                 ? known.Standing.OpenResults : a.OpenResults.ToDictionary(i => i.Asset, i => i.Amount)),
-            Openings = taxData.Openings, OwnTransfers = taxData.EngineDecisions.OwnAccountTransfers,
+            LastPrices = lastPrices, Openings = taxData.Openings, OwnTransfers = taxData.EngineDecisions.OwnAccountTransfers,
             Papers = balances.Accounts.Where(a => live.ContainsKey(a.AccountId)).Select(a => (a.AccountId, Papers: stored.TryGetValue(a.AccountId, out var known) ? known.Standing.Papers : a.Papers)).Where(a => a.Papers is not null).ToDictionary(a => a.AccountId, a => a.Papers!),
             Covers = balances.Accounts.Where(a => a.Covers is not null).ToDictionary(a => a.AccountId, a => a.Covers!),
             Estimated = estimated, Metals = metalPrices, Today = Today,
@@ -85,7 +89,7 @@ public sealed class WealthService(
 
         var problems = balances.Accounts.Where(a => a.Error is not null)
             .Select(a => $"{accountList.FirstOrDefault(x => x.Id == a.AccountId)?.Name}: {a.Error} Angezeigt wird der {(stored.ContainsKey(a.AccountId) ? "letzte bekannte Stand" : "Bestand laut Buchungen")}.").ToList();
-        if (prices.AtUtc is null && groups.Any(g => g.Class == WealthClass.Crypto)) problems.Add("Die aktuellen Kurse sind gerade nicht erreichbar.");
+        if (prices.AtUtc is null && groups.Any(g => g.Class == WealthClass.Crypto)) problems.Add($"Die aktuellen Kurse sind gerade nicht erreichbar.{(lastPrices.Count > 0 ? " Gerechnet wird mit den letzten bekannten." : "")}");
 
         if (possessions.Any(p => p.Metal is { } m && (metalPrices.GetValueOrDefault(m) is not { } known || known.Day < Today.AddDays(-MetalPrices.MaxAgeDays)))) problems.Add("Der Kurs deiner Edelmetalle ist gerade nicht erreichbar.");
 

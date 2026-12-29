@@ -118,6 +118,7 @@ pages/<bereich>/<seite>/     start, tax-overview, wealth (Vermögen), bitcoin (A
 - **Erst Bild und Zahl, dann Text:** Eine Seite zeigt Wert und Balken (`ks-segments`, `ks-limit-meter`, `ks-tone-scale`). Erklärungen, Rechenwege und Grenzen stehen in `<details>`: nichts weglassen, sondern einklappen. Hinweise, die ein Ergebnis in Frage stellen, bleiben sichtbar.
 - **Lesbar auch für ältere Augen:** Die Schriftstufen stehen als `$type-scale` in `styles.scss` und sind größer als bei Material: kein Fließtext unter 14 px, keine Beschriftung unter 13 px. Alle Schriften laufen über `--mat-sys-*` oder `rem`, damit `TextSize` (100, 112,5 oder 125 % am `html`) überall wirkt; feste Pixel sind nur dort erlaubt, wo der Platz fest ist (Hauptmenü, Achsen über `--ks-axis`).
   Was man antippt, ist mindestens 40 px hoch; `summary` hat dafür einen eigenen Abstand. Text hat gegenüber seinem Hintergrund mindestens 4,5 : 1, in hell und dunkel. Neue Seiten auch in „Sehr groß“ auf dem Handy ansehen.
+- **Fachwörter** erklärt `ks-market-words` (`core/navigation/market-words`) in einem Satz: „bullish“ und „bearish“, mit `coins` auch OG-Coins und Altcoins. Überall einbinden, wo die Wörter ohne Erklärung stehen.
 - **Störungen** meldet `ks-broken-sources`: zuerst die Folge für den Nutzer, die Namen der Quellen aufklappbar. Deutsche Zahlen kommen aus `core/german.ts` (Minuszeichen statt Bindestrich).
 - Gemeinsame Bausteine (Panel, Banner, Chip, Tabelle, Schrittleiste) stehen in `src/styles.scss`.
 

@@ -69,9 +69,9 @@ public static class WealthBuilder
                 var euro = symbol.Equals("EUR", StringComparison.OrdinalIgnoreCase);
                 var cash = euro || input.CashOnly.Contains(account.Id);
                 var asset = bySymbol.GetValueOrDefault(symbol);
-                var price = input.LivePrice(symbol);
+                var (price, day) = cash ? (input.LivePrice(symbol), null) : CoinPrice(input, symbol);
                 yield return new WealthPosition(
-                    cash ? WealthClass.Cash : WealthClass.Crypto, asset?.Name ?? symbol, symbol, account.Id, account.Name, quantity, price, price * quantity, null,
+                    cash ? WealthClass.Cash : WealthClass.Crypto, asset?.Name ?? symbol, symbol, account.Id, account.Name, quantity, price, price * quantity, day,
                     asset is null || cash ? null : CostOf(input, account.Id, asset.Id, quantity), WealthBasis.Exchange, AssetId: asset?.Id,
                     Coin: cash ? null : symbol.ToUpperInvariant(), CoinPerUnit: cash ? null : 1m);
             }
@@ -91,8 +91,8 @@ public static class WealthBuilder
         from account in input.Accounts
         from result in input.OpenResults.GetValueOrDefault(account.Id) ?? new Dictionary<string, decimal>()
         where result.Value != 0
-        let price = input.LivePrice(result.Key)
-        select new WealthPosition(WealthClass.Crypto, "Offene Futures", null, account.Id, account.Name, result.Value, price, price * result.Value, null, null,
+        let known = CoinPrice(input, result.Key)
+        select new WealthPosition(WealthClass.Crypto, "Offene Futures", null, account.Id, account.Name, result.Value, known.Price, known.Price * result.Value, known.Day, null,
             WealthBasis.OpenFutures, Coin: result.Key.ToUpperInvariant(), CoinPerUnit: 1m);
 
     private static IEnumerable<WealthPosition> LedgerCrypto(WealthInput input)
@@ -102,13 +102,17 @@ public static class WealthBuilder
         {
             var asset = input.Assets[assetId];
             if (input.Live.ContainsKey(accountId) && !input.CashOnly.Contains(accountId) && (!input.Covers.TryGetValue(accountId, out var covers) || covers.Contains(asset.Symbol.ToUpperInvariant()))) continue;
-            var price = input.LivePrice(asset.Symbol);
+            var (price, day) = CoinPrice(input, asset.Symbol);
             yield return new WealthPosition(
-                WealthClass.Crypto, asset.Name ?? asset.Symbol, asset.Symbol, accountId, names.GetValueOrDefault(accountId), quantity, price, price * quantity, null,
+                WealthClass.Crypto, asset.Name ?? asset.Symbol, asset.Symbol, accountId, names.GetValueOrDefault(accountId), quantity, price, price * quantity, day,
                 CostOf(input, accountId, asset.Id, quantity), WealthBasis.Bookings, AssetId: asset.Id,
                 Coin: asset.Symbol.ToUpperInvariant(), CoinPerUnit: 1m);
         }
     }
+
+    /// <summary>Laufender Kurs, sonst der letzte bekannte mit seinem Tag: Bei einer Störung verschwände sonst ein Teil des Vermögens.</summary>
+    private static (decimal? Price, DateOnly? Day) CoinPrice(WealthInput input, string symbol) =>
+        input.LivePrice(symbol) is { } now ? (now, null) : input.LastPrices.GetValueOrDefault(symbol) is { } last ? (last.EurPrice, last.Day) : (null, null);
 
     /// <summary>Coins, die laut Buchungen noch da sind.</summary>
     public static IReadOnlyList<KeyValuePair<(Guid Account, Guid Asset), decimal>> CoinStock(

@@ -23,7 +23,7 @@ export class ForecastGlance {
     const year = this.model().horizons.find((h) => h.days === 365);
     const count = (kind: string) => (signals?.signals ?? []).filter((s) => s.kind === kind);
     const tiles: (Tile | null | undefined | false)[] = [
-      year && { view: 'spannen', title: 'In einem Jahr', value: longChance(year.upShare), about: `Chance auf mehr als heute, Mitte ${roughUsd(this.model().bands.p50[365])}`, bar: year.upShare },
+      year && { view: 'spannen', title: 'In einem Jahr', value: longChance(year.upShare), about: `Chance auf mehr als heute, Mitte der Prognose ${roughUsd(this.model().bands.p50[365])}`, bar: year.upShare },
       outlook.cycle && { view: 'zyklus', title: `${outlook.cycle.current.isTop ? 'Hoch' : 'Tief'} dieses Zyklus`, value: roughUsd(outlook.cycle.current.price), about: `${chance(outlook.cycle.current.holds.mix)} Chance, dass es hält`, bar: outlook.cycle.current.holds.mix },
       grind?.phase === 'Correction'
         ? { id: 'grind', view: 'zyklus', title: 'Zermürbende Phase', value: 'läuft', about: `Bitcoin steht ${formatNumber(-grind.fromHigh * 100)} % unter seinem Hoch; Altcoins fielen dabei meist tiefer` }

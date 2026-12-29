@@ -81,7 +81,7 @@ export function tilesOf(v: AssetOutlookView): Tile[] {
   const [main, swing, amounts, buy] = [mainHorizon(v), swingReading(v), amountsOf(v), v.buy];
   const when = main ? spanName(main.months) : '';
   const tiles: (Tile | null | false)[] = [
-    main && { view: 'spannen', title: `In ${when === '1 Jahr' ? 'einem Jahr' : when}`, value: longChance(main.range.up), about: `Chance auf mehr als heute, Mitte ${change(main.range.mid)}`, bar: main.range.up },
+    main && { view: 'spannen', title: `In ${when === '1 Jahr' ? 'einem Jahr' : when}`, value: longChance(main.range.up), about: `Chance auf mehr als heute, Mitte der Prognose ${change(main.range.mid)}`, bar: main.range.up },
     main && { id: 'span', view: 'spannen', title: 'Weiter Bereich', value: `${change(main.range.low)} bis ${change(main.range.high)}`, about: `Darin liegt der Kurs in ${when} mit 80 % Chance` },
     !!buy && (buy.trust === 'None'
       ? { view: 'kaufen', title: 'Kaufzone', value: 'keine verlässliche', about: 'Günstige Kurse fielen früher weiter' }

@@ -1,15 +1,15 @@
 import { Component, computed, input } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { Holding } from '../../../core/api/models';
-import { holdingGroups } from './holding-groups';
+import { holdingGroups, isRest } from './holding-groups';
 
 /** Bestand laut Buchungen je Coin: heutiger Wert, Kaufpreis und als Balken der Teil, der schon steuerfrei wäre. Aufgeklappt je Konto. */
 @Component({
   selector: 'ks-holdings-table',
-  imports: [DecimalPipe, RouterLink, MatButtonModule, MatIconModule],
+  imports: [DecimalPipe, NgTemplateOutlet, RouterLink, MatButtonModule, MatIconModule],
   templateUrl: './holdings-table.html',
   styleUrl: './holdings-table.scss',
 })
@@ -20,6 +20,8 @@ export class HoldingsTable {
 
   protected readonly hasPrices = computed(() => this.prices() !== null);
   protected readonly groups = computed(() => holdingGroups(this.holdings(), this.prices()));
+  protected readonly main = computed(() => this.groups().filter((g) => !isRest(g)));
+  protected readonly rest = computed(() => this.groups().filter(isRest));
   protected readonly anyOpen = computed(() => this.groups().some((g) => g.open));
 
   /** Ab wann ein Verkauf steuerfrei ist; bei mehreren Käufen gilt das Datum nur für den ältesten Teil. */

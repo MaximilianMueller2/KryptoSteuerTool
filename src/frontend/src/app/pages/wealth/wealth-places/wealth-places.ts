@@ -11,7 +11,7 @@ import { UploadService } from '../../../core/upload/upload-service';
 import { ProviderLogo } from '../../accounts/provider-logo/provider-logo';
 import { Place, Step, placesOf } from './places';
 
-/** So viele Positionen stehen je Ort da; alle zusammen zeigt die Seite weiter unten. */
+/** So viele Positionen stehen je Ort da; alle zusammen zeigt die Ansicht „Bestand“. */
 const SHOWN = 8;
 const STEPS: Record<Step, string> = { check: 'Abruf prüfen', upload: 'Neuen Export hochladen', connect: 'Live verbinden', start: 'Buchungen holen', review: 'Wert prüfen' };
 

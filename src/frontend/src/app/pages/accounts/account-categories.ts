@@ -10,7 +10,7 @@ interface CategoryInfo { id: CategoryId; label: string; icon: string; about: str
 const CATEGORIES: CategoryInfo[] = [
   { id: 'banks', label: 'Bankkonten', icon: 'account_balance', about: 'Girokonto, Tagesgeld, Bargeld', type: 'Bank', classes: ['Cash'] },
   { id: 'brokers', label: 'Broker', icon: 'show_chart', about: 'Aktien, ETFs, Anleihen, Fonds', type: 'Broker', classes: ['Securities'] },
-  { id: 'exchanges', label: 'Kryptobörsen', icon: 'currency_bitcoin', about: 'Spot, Derivate, Guthaben, Trades', type: 'Exchange', classes: [] },
+  { id: 'exchanges', label: 'Kryptobörsen', icon: 'currency_bitcoin', about: 'Coins, Guthaben und Futures bei Börsen', type: 'Exchange', classes: [] },
   { id: 'wallets', label: 'Wallets', icon: 'account_balance_wallet', about: 'Coins, die du selbst verwahrst', type: 'Wallet', classes: ['Crypto'] },
   { id: 'property', label: 'Immobilien', icon: 'home', about: 'Häuser, Wohnungen, Grundstücke', classes: ['RealEstate'] },
   { id: 'other', label: 'Weitere Vermögenswerte', icon: 'grid_view', about: 'Edelmetalle, Sonstiges, Schulden', classes: ['Metals', 'Other', 'Debt'] },
