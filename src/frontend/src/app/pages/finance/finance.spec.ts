@@ -113,6 +113,7 @@ describe('Finanzplan', () => {
   const advice: AdviceView = {
     checkup: { checks: [{ topic: 'Safety', state: 'Open', reason: 'CoversOpen', value: null, target: null, name: null, covers: [], readyFrom: null }], next: ['Safety'] },
     balance: { cash: 5000, invested: 0, tied: 0, debts: 0, net: 5000, kinds: [{ kind: 'Cash', value: 5000 }], lump: null, unpriced: [] }, protection: { life: null, covers: [{ kind: 'Liability', need: 'Must', state: 'Unknown', stated: false, seen: null, perYear: null }], small: [], perYear: 0, debts: [] }, refreshing: false,
+    investing: { profile: { answers: null, suggested: null, limits: [], own: null, level: null }, crypto: null, conduct: null, mixes: null, plan: null, goals: [], markets: [] },
   };
   const NO_IDEAS: IdeasView = { open: [], accepted: [], hidden: [], refreshing: false };
   async function open(view: SpendingView | null, accounts: AccountStats[] = [], connected: Partial<Connection>[] = [], ideas = NO_IDEAS, growth: GrowthView | null = null, hints = NO_HINTS) {
@@ -289,9 +290,14 @@ describe('Finanzplan', () => {
     expect(el(fixture, 'checkup-next')!.querySelector('a')!.getAttribute('href')).toBe('/finanzplan?ansicht=absichern');
     await showView(fixture, 'absichern');
     await click(fixture, 'cover-no');
-    expect(http.expectOne('/api/finance/advice/covers').request.body).toEqual({ kind: 'Liability', has: false });
+    const saved = http.expectOne('/api/finance/advice/covers');
+    expect(saved.request.body).toEqual({ kind: 'Liability', has: false });
+    saved.flush(null);
     await showView(fixture, 'bilanz');
     expect(text(fixture, 'balance-net')).toBe('5.000 €');
+    await showView(fixture, 'anlegen');
+    await click(fixture, 'level-Cautious');
+    expect(http.match('/api/finance/advice/level').map((r) => r.request.body)).toEqual([{ level: 'Cautious' }]);
   });
 
   it('zeigt im Überblick, was wichtig ist, und nimmt ein Ausblenden zurück', async () => {

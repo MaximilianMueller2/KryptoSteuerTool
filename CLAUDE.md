@@ -49,7 +49,7 @@ Angefangen hat das Projekt als Alternative zu CoinTracking, also als Steuerprogr
 
 ### Was die App bewusst nicht ist
 
-- **Keine Steuerberatung und keine Anlageberatung.** Sie bereitet auf und rechnet vor. Sie empfiehlt keine bestimmten Wertpapiere oder Coins und sagt nie „kaufen“ oder „verkaufen“.
+- **Keine Steuerberatung und keine Anlageberatung.** Sie bereitet auf und rechnet vor. Auf ausdrücklichen Wunsch schlägt der Finanzberater im Finanzplan vor, wie sich eigenes Geld auf Anlageklassen verteilen lässt (Tagesgeld, Anleihen, Aktien, Gold), mit Begründung und gemessener Geschichte. Sie empfiehlt nie bestimmte Wertpapiere oder Coins und sagt nie, dass jetzt der Zeitpunkt zum Kaufen oder Verkaufen sei.
 - **Keine Bank und kein Handelsprogramm.** Sie bewegt nie Geld, kündigt nichts und handelt nicht. Sie liest nur; Schlüssel mit Handels- oder Auszahlungsrechten braucht sie nicht.
 - **Kein Dienst für andere.** Das brächte Zulassungspflichten und neue Datenlizenzen, aber keinen Nutzen für die eine Person.
 - **Kein Umgehen von Regeln.** Wege, die ein Anbieter untersagt, werden nicht gebaut, auch wenn sie bequemer wären.
@@ -338,6 +338,8 @@ Der persönliche Finanzassistent: Aus Zahlungen werden Ausgaben, Verträge, frei
   Finanzplan, Etappe 6 „Wie baue ich Vermögen auf?“ (`MoneySteps`, `LongRun`, `LongRunService`, `/api/finance/growth`, `steps` und `growth` in der Ansicht „Planen“) ist umgesetzt; siehe `docs/28-finanzplan.md`. Reihenfolge und 5 % Zins sind gesetzt; Ziele folgen derselben Verteilung. Lange Sicht nur aus gemessener Geschichte mit Rückschlag und Kaufkraft, nie eine angenommene Rendite, nie Coins, nie bestimmte Wertpapiere.
 - **Finanzberater: Fahrplan, Bilanz, Absicherung.** Führt wie ein guter Berater durch die wichtigen Fragen und nennt vorn immer nur den nächsten Schritt.
   Finanzberater (#134; `Application/Finance/Advice`, `AdviceService`, `/api/finance/advice`, `pages/finance/checkup`, `balance`, `protection`) ist umgesetzt; Konzept und Messungen `docs/30-finanzberater-konzept.md`, Stand `docs/31-finanzberater.md`. Alles freiwillig, nichts wird erzwungen; Unbekanntes heißt „noch offen“, nie „schlecht“ oder „nicht versichert“. Nie Anbieter, Tarife oder bestimmte Produkte nennen. Ein neuer Prüfpunkt bekommt Grund (`CheckReason`), Satz (`textOf`) und ein Ziel im Finanzplan. Alles kommt aus einer Antwort, die einmal lädt.
+- **Wie lege ich an?** Fünf Fragen ergeben eine Stufe, daraus eine Aufteilung nach Anlageklassen mit Beträgen im Monat.
+  Anlegen (#135; `RiskProfile`, `Mixes`, `Conduct`, `Allocation`, `MarketNotes`, `MarketOutlooks`, `AdviceCache`, `/api/finance/advice/risk`, `level`, `crypto`, `pages/finance/risk-profile`, `investing`) ist umgesetzt; siehe `docs/31-finanzberater.md`. Die vorsichtigste Antwort zählt, die eigene Wahl geht vor. Nur Klassen, nie Produkte; Krypto nie von selbst; umgeschichtet wird nur über neues Geld. Die Marktlage ordnet nur ein und ändert weder Stufe noch Betrag, weil Warten gemessen nicht half. Prognosen nur lesen, nie anstoßen. Ändern sich Anteile oder Messung, die Tabelle in `docs/30` neu messen.
 - **Hinweise und Monatsrückblick.** Höchstens drei Dinge, die gerade wichtig sind, und ein kurzer Rückblick auf den letzten Monat.
   Finanzplan, Etappe 7 „Hinweise und Monatsbericht“ (`Hints`, `HintService`, `/api/finance/hints`, `pages/finance/hints`, `pages/finance/review`, `finance-tile` auf der Startseite) ist umgesetzt; siehe `docs/28-finanzplan.md`. Nie mehr als drei Hinweise, jeder mit Kennung zum Ausblenden; Rangfolge ist gesetzt.
 

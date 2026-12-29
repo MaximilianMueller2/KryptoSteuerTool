@@ -25,6 +25,10 @@
         @else if (p.id === 'ziele') { <ks-goals [view]="plan()!" [busy]="busy()" (saved)="saveGoal($event)" (removed)="deleteGoal($event)" /> }
         @else if (p.id === 'bilanz') { <ks-balance-sheet [view]="advice()!.balance" /> }
         @else if (p.id === 'absichern') { <ks-protection [view]="advice()!.protection" [free]="plan()?.free ?? null" [busy]="busy()" (lifeSaved)="saveLife($event)" (answered)="saveCover($event)" /> }
+        @else if (p.id === 'anlegen') {
+          <ks-risk-profile [view]="advice()!.investing" [busy]="busy()" (answered)="saveRisk($event)" (chosen)="saveLevel($event)" />
+          <ks-investing [view]="advice()!.investing" [busy]="busy()" (cryptoChosen)="saveCrypto($event)" />
+        }
         @else if (p.id === 'monat') { <ks-review [view]="view()!" /> }
         @else if (p.id === 'ausgaben') { <ks-spending [view]="view()!" [ideas]="ideas()" [busy]="busy()" (assigned)="assign($event)" (agreed)="saveRate($event)" (habitAdded)="addHabit($event)" (habitRemoved)="deleteHabit($event)" /> }
         @else if (p.id === 'leisten') { <ks-planning [view]="plan()!" /> }

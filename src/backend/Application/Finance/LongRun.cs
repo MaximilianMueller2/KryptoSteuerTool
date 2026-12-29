@@ -40,10 +40,23 @@ public static class LongRun
     /// <returns><c>null</c> ohne genug Geschichte.</returns>
     public static LongRunView? Build(IReadOnlyList<SeriesPoint> usa, IReadOnlyList<SeriesPoint> europe, IReadOnlyList<SeriesPoint> japan, IReadOnlyList<SeriesPoint> world, IReadOnlyList<SeriesPoint> inflation, DateOnly today)
     {
+        var levels = Levels(usa, europe, japan, world, today);
+        if (levels.Count == 0) return null;
+        var from = levels[0].Month;
+        var changes = levels.Zip(levels.Skip(1), (a, b) => Math.Log(b.Level / a.Level)).ToList();
+        if (changes.Count < LeastMonths) return null;
+        var mean = changes.Average();
+        var prices = inflation.Where(p => p.Day >= from && p.Day <= levels[^1].Month).Select(p => (double)p.Value).ToList();
+        return new(from, levels[^1].Month, changes.Count, Math.Exp(mean * 12) - 1, Math.Sqrt(changes.Sum(c => (c - mean) * (c - mean)) / (changes.Count - 1) * 12), WorstOf(levels), prices.Count > 0 ? prices.Average() : null);
+    }
+
+    /// <summary>Weltkorb an Monatsenden, der erste Monat steht bei 1; leer ohne gemeinsame Geschichte.</summary>
+    public static IReadOnlyList<(DateOnly Month, double Level)> Levels(IReadOnlyList<SeriesPoint> usa, IReadOnlyList<SeriesPoint> europe, IReadOnlyList<SeriesPoint> japan, IReadOnlyList<SeriesPoint> world, DateOnly today)
+    {
         var running = First(today);
         Dictionary<DateOnly, double> Ends(IReadOnlyList<SeriesPoint> points) => points.Where(p => p.Value > 0 && p.Day < running).GroupBy(p => First(p.Day)).ToDictionary(g => g.Key, g => (double)g.MaxBy(p => p.Day)!.Value);
         var (u, e, j, w) = (Ends(usa), Ends(europe), Ends(japan), Ends(world));
-        if (u.Count == 0 || e.Count == 0 || j.Count == 0) return null;
+        if (u.Count == 0 || e.Count == 0 || j.Count == 0) return [];
         var from = new[] { u.Keys.Min(), e.Keys.Min(), j.Keys.Min() }.Max();
         var levels = new List<(DateOnly Month, double Level)> { (from, 1) };
         for (var month = from.AddMonths(1); month < running; month = month.AddMonths(1))
@@ -54,14 +67,10 @@ public static class LongRun
             levels.Add((month, levels[^1].Level * change));
         }
 
-        var changes = levels.Zip(levels.Skip(1), (a, b) => Math.Log(b.Level / a.Level)).ToList();
-        if (changes.Count < LeastMonths) return null;
-        var mean = changes.Average();
-        var prices = inflation.Where(p => p.Day >= from && p.Day <= levels[^1].Month).Select(p => (double)p.Value).ToList();
-        return new(from, levels[^1].Month, changes.Count, Math.Exp(mean * 12) - 1, Math.Sqrt(changes.Sum(c => (c - mean) * (c - mean)) / (changes.Count - 1) * 12), WorstOf(levels), prices.Count > 0 ? prices.Average() : null);
+        return levels;
     }
 
-    private static Setback WorstOf(List<(DateOnly Month, double Level)> levels)
+    private static Setback WorstOf(IReadOnlyList<(DateOnly Month, double Level)> levels)
     {
         var (peak, worst) = (levels[0], new Setback(levels[0].Month, levels[0].Month, 0, null));
         var before = peak.Level;
@@ -78,9 +87,7 @@ public static class LongRun
     public static decimal? InvestedPerMonth(IReadOnlyList<Transaction> transactions, IReadOnlyDictionary<Guid, Asset> assets, DateOnly today)
     {
         var end = First(today);
-        var trades = transactions.Where(t => t.Status != TransactionStatus.Ignored && t.Type is TransactionType.Buy or TransactionType.Sell && t.Legs.Any(l => assets.GetValueOrDefault(l.AssetId) is { Class: AssetClass.Stock or AssetClass.Etf or AssetClass.Etn }))
-            .Select(t => (Day: BerlinTime.DateOf(t.TimestampUtc), Eur: t.Legs.Where(l => !l.IsFee && assets.GetValueOrDefault(l.AssetId) is { Class: AssetClass.Fiat, Symbol: "EUR" }).Sum(l => l.Direction == LegDirection.Out ? l.Amount : -l.Amount)))
-            .Where(t => t.Day < end).ToList();
+        var trades = TradesOf(transactions, assets).Where(t => t.Day < end).ToList();
         if (trades.Count == 0) return null;
         var from = First(trades.Min(t => t.Day)) is var first && first > end.AddMonths(-12) ? first : end.AddMonths(-12);
         var sum = trades.Where(t => t.Day >= from).Sum(t => t.Eur);
@@ -88,6 +95,11 @@ public static class LongRun
         // Umschichten ergibt fast nie genau 0.
         return perMonth >= LeastInvested ? Math.Round(perMonth, 2) : null;
     }
+
+    /// <summary>Käufe (positiv) und Verkäufe (negativ) von Wertpapieren in Euro.</summary>
+    internal static IEnumerable<(DateOnly Day, decimal Eur)> TradesOf(IReadOnlyList<Transaction> transactions, IReadOnlyDictionary<Guid, Asset> assets) => transactions
+        .Where(t => t.Status != TransactionStatus.Ignored && t.Type is TransactionType.Buy or TransactionType.Sell && t.Legs.Any(l => assets.GetValueOrDefault(l.AssetId) is { Class: AssetClass.Stock or AssetClass.Etf or AssetClass.Etn }))
+        .Select(t => (BerlinTime.DateOf(t.TimestampUtc), t.Legs.Where(l => !l.IsFee && assets.GetValueOrDefault(l.AssetId) is { Class: AssetClass.Fiat, Symbol: "EUR" }).Sum(l => l.Direction == LegDirection.Out ? l.Amount : -l.Amount)));
 
     private static DateOnly First(DateOnly day) => new(day.Year, day.Month, 1);
 }

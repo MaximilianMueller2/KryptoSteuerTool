@@ -1,4 +1,5 @@
-import { Check, CheckState, CheckTopic, CheckupView, CoverKind } from '../../../core/api/finance-api';
+import { Check, CheckState, CheckTopic, CheckupView, CoverKind, MoneyKind } from '../../../core/api/finance-api';
+import { KINDS } from '../balance/balance-sheet';
 import { euros, monthOf, monthsText } from '../budget/budget-view';
 
 export const COVERS: Record<CoverKind, string> = {
@@ -12,7 +13,7 @@ export const STATES: Record<CheckState, { word: string; icon: string; tone: 'ok'
 /** `view`: wo es weitergeht. */
 const QUESTIONS: Record<CheckTopic, { question: string; view: string }> = {
   Standing: { question: 'Wo stehe ich?', view: 'bilanz' }, Surplus: { question: 'Wie viel bleibt übrig?', view: 'ausgaben' }, Safety: { question: 'Bin ich gut abgesichert?', view: 'absichern' }, Goals: { question: 'Wo möchte ich hin?', view: 'ziele' },
-  Investing: { question: 'Arbeitet mein Geld gut verteilt?', view: 'aufbauen' }, Routine: { question: 'Läuft das Sparen von selbst?', view: 'ausgaben' }, Growth: { question: 'Komme ich schneller voran?', view: 'ausgaben' },
+  Investing: { question: 'Arbeitet mein Geld gut verteilt?', view: 'anlegen' }, Routine: { question: 'Läuft das Sparen von selbst?', view: 'ausgaben' }, Growth: { question: 'Komme ich schneller voran?', view: 'ausgaben' },
 };
 
 const share = (v: number | null): string => `${((v ?? 0) * 100).toLocaleString('de-DE', { maximumFractionDigits: 0 })} %`;
@@ -36,6 +37,8 @@ export function textOf(c: Check): string {
     case 'GoalLate': return `„${c.name}“ ist bis zum Termin so nicht zu schaffen${c.value === null ? '' : `; nötig wären ${euros(v)} im Monat`}.`;
     case 'Lump': return `${share(v)} deines Geldes stecken allein in ${c.name}. Bricht das ein, trifft es dich hart.`;
     case 'Idle': return `${euros(v)} liegen über deiner Reserve auf dem Konto und verlieren mit der Zeit an Kaufkraft.`;
+    case 'OffPlan': return `${KINDS[c.name as MoneyKind].label}: ${share(v)} statt ${share(t)}, wie es zu deiner Stufe passt. Neues Geld kann das ausgleichen.`;
+    case 'NoProfile': return 'Fünf kurze Fragen zeigen, welche Aufteilung zu dir passt und wie viel davon wohin gehört.';
     case 'NoRoutine': return 'Auf deinem Konto ist kein regelmäßiges Sparen zu sehen. Ein Dauerauftrag gleich nach dem Gehalt nimmt dir die Entscheidung ab.';
     case 'SavesLate': return `Du sparst meist ${v} Tage nach dem Gehalt. Gleich nach dem Eingang bleibt erfahrungsgemäß mehr übrig.`;
     case 'Creep': return `Dein Einkommen ist um ${euros(v)} gestiegen, deine Ausgaben um ${euros(t)}. Vom Mehr landet wenig bei dir.`;
