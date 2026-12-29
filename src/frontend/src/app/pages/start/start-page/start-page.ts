@@ -1,6 +1,7 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
+import { Observable, finalize } from 'rxjs';
 import { KsApi } from '../../../core/api/ks-api';
 import { FinanceApi, HintsView } from '../../../core/api/finance-api';
 import { MarketApi, WorldsView } from '../../../core/api/market-api';
@@ -27,6 +28,8 @@ import { WealthTile } from '../wealth-tile/wealth-tile';
 
 /** Solange im Hintergrund Marktdaten laden, fragt die Seite so oft nach. */
 const WORLDS_MS = 5_000;
+/** So lange wartet der erste Aufbau auf alle Kacheln. */
+const PATIENCE_MS = 1_000;
 
 /** Startseite: das Wichtigste aus allen Bereichen auf einen Blick. Jede Kachel führt zu ihren Einzelheiten; ohne Daten steht hier der Einstieg. */
 @Component({
@@ -69,6 +72,10 @@ export class StartPage {
     const [overview, filings, profiles] = [this.store.overview(), this.filings(), this.profiles()];
     return overview && filings && profiles ? taxSteps(this.year, overview, filings, profiles) : null;
   });
+  /** Beim ersten Öffnen erscheinen die Kacheln zusammen, sonst schöbe jede neue die anderen weg. Fehlt nach einer Sekunde noch etwas, geht es ohne weiter. */
+  protected readonly ready = signal(this.storedWealth() !== null);
+  private readonly open = signal(0);
+
   /** Noch keine Buchungen: Statt leerer Kacheln steht der Einstieg da, solange dort gerade hochgeladen wird auch danach noch. */
   protected readonly uploaded = signal(false);
   protected readonly fresh = computed(() => this.store.overview()?.transactions === 0 || this.uploaded());
@@ -87,6 +94,12 @@ export class StartPage {
     const livePrices = inject(LivePricesApi);
     this.load();
     this.loadWorlds();
+    const patience = setTimeout(() => this.ready.set(true), PATIENCE_MS);
+    inject(DestroyRef).onDestroy(() => clearTimeout(patience));
+    // Einmal sichtbar, bleiben sie es, auch wenn später neu geladen wird.
+    effect(() => {
+      if (this.open() === 0 && this.store.overview()) this.ready.set(true);
+    });
     poll(WORLDS_MS, () => (this.worlds()?.refreshing ? this.market.worlds() : null), (w) => this.worlds.set(w));
     poll(LIVE_MS, () => livePrices.get([...(this.storedWealth() ? coinsOf(this.storedWealth()!) : []), ...(this.holdings() ?? []).map((h) => h.asset)]), (p) => this.live.set(p));
     const newDay = dayWatch();
@@ -112,20 +125,25 @@ export class StartPage {
   private load(): void {
     const error = () => undefined;
     this.store.refresh();
-    this.api.filings().subscribe({ next: (f) => this.filings.set(f), error });
-    this.api.taxProfiles().subscribe({ next: (p) => this.profiles.set(p), error });
-    this.api.holdings().subscribe({ next: (h) => this.holdings.set(h), error });
+    this.counted(this.api.filings()).subscribe({ next: (f) => this.filings.set(f), error });
+    this.counted(this.api.taxProfiles()).subscribe({ next: (p) => this.profiles.set(p), error });
+    this.counted(this.api.holdings()).subscribe({ next: (h) => this.holdings.set(h), error });
     this.api.balances().subscribe({ next: (b) => this.balances.set(b), error });
-    this.wealthApi.view().subscribe({ next: this.takeWealth, error });
-    this.finance.hints().subscribe({ next: this.takeHints, error });
+    this.counted(this.wealthApi.view()).subscribe({ next: this.takeWealth, error });
+    this.counted(this.finance.hints()).subscribe({ next: this.takeHints, error });
     this.loadHistory();
   }
 
+  private counted<T>(request: Observable<T>): Observable<T> {
+    this.open.update((n) => n + 1);
+    return request.pipe(finalize(() => this.open.update((n) => n - 1)));
+  }
+
   private loadHistory(): void {
-    this.wealthApi.history().subscribe({ next: this.takeHistory, error: () => undefined });
+    this.counted(this.wealthApi.history()).subscribe({ next: this.takeHistory, error: () => undefined });
   }
 
   private loadWorlds(): void {
-    this.market.worlds().subscribe({ next: (w) => this.worlds.set(w), error: () => undefined });
+    this.counted(this.market.worlds()).subscribe({ next: (w) => this.worlds.set(w), error: () => undefined });
   }
 }

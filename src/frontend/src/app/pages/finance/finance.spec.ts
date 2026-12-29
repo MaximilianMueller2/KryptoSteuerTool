@@ -184,6 +184,11 @@ describe('Finanzplan', () => {
     expect(el(fixture, 'spending-gap')).toBeNull();
   });
 
+  it('nennt die Bank auch dann, wenn die Verbindung getrennt ist und nur ihre Umsätze noch da sind', async () => {
+    const { fixture } = await open(viewOf(steady(), MONTHS, { bankSince: '2025-01-01', main: { accountId: 'g', chosen: false, banks: ['g'] } }), [account('g', 'Bank', 'Giro'), account('t', 'Bank', 'Tagesgeld')]);
+    expect(text(fixture, 'bank-known')).toMatch(/Aus:\s*Giro\./);
+  });
+
   it('wartet nach dem Verbinden auf die ersten Umsätze', async () => {
     const { fixture } = await open(null, [account('g', 'Bank', 'Giro')], [{ accountId: 'g', error: null }]);
     expect(el(fixture, 'bank-step')).toBeNull();

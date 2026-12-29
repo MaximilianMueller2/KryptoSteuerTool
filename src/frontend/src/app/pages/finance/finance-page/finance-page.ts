@@ -84,6 +84,8 @@ export class FinancePage {
   ]);
   protected readonly current = currentView(this.views);
   protected readonly parts = currentParts(this.views);
+  /** Hinweise und freies Geld erscheinen zusammen, sonst schöbe das eine das andere weg. */
+  protected readonly gathering = computed(() => this.parts().some((p) => p.id === OVERVIEW) && !(this.hints() && this.plan()) && !this.problem());
 
   constructor() {
     this.load();
