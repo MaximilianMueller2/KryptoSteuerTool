@@ -10,15 +10,15 @@ const detail = (over: Partial<FilingDetail> = {}): FilingDetail => ({
   result: {
     summary: {
       year: 2025, lawRuleSet: 'DE-23EStG', lawVersion: '2026.1',
-      section23: { proceedsEur: 0, costEur: 0, feesEur: 0, gainsEur: 0, lossesEur: 0, netEur: 161.5, freigrenzeEur: 1000, belowFreigrenze: true, lossCarryInEur: 0, lossUsedEur: 0, taxableEur: 0, lossCarryOutEur: 0, taxFreeAfterPeriodNetEur: 0 },
+      section23: { proceedsEur: 0, costEur: 0, feesEur: 0, gainsEur: 0, lossesEur: 0, netEur: 196.25, freigrenzeEur: 1000, belowFreigrenze: true, lossCarryInEur: 0, lossUsedEur: 0, taxableEur: 0, lossCarryOutEur: 0, taxFreeAfterPeriodNetEur: 0 },
       section22: { incomeEur: 0, expensesEur: 0, netEur: 0, freigrenzeEur: 256, belowFreigrenze: true, taxableEur: 0 },
       futures: { realizedGainsEur: 0, realizedLossesEur: 0, fundingNetEur: 0, tradingFeesEur: 0, liquidationEur: 0, netEur: 0, records: 0 },
       openFindings: [],
     },
     counts: { lots: 0, disposals: 0, incomes: 0, futuresRecords: 0, transfers: 0, findings: 0, transactions: 0 },
     byAccount: [
-      { accountId: 'b1', account: 'Bitget', disposals: 0, section23NetEur: 0, incomes: 0, incomeEur: 0, futuresRecords: 4970, futuresNetEur: -1868.48 },
-      { accountId: 't1', account: 'Trade Republic', disposals: 19, section23NetEur: 161.5, incomes: 0, incomeEur: 0, futuresRecords: 0, futuresNetEur: 0 },
+      { accountId: 'b1', account: 'Bitget', disposals: 0, section23NetEur: 0, incomes: 0, incomeEur: 0, futuresRecords: 1200, futuresNetEur: -1234.56 },
+      { accountId: 't1', account: 'Trade Republic', disposals: 7, section23NetEur: 196.25, incomes: 0, incomeEur: 0, futuresRecords: 0, futuresNetEur: 0 },
     ],
     findings: 0, isDraft: false,
   },

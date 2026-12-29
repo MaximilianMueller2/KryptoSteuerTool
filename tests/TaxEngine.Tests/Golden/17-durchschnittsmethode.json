@@ -100,13 +100,13 @@
         "account": "A",
         "asset": "BTC",
         "remaining": "0.5",
-        "remainingCost": "2500"
+        "remainingCost": "7500"
       },
       {
         "account": "A",
         "asset": "BTC",
         "remaining": "0.5",
-        "remainingCost": "12500"
+        "remainingCost": "7500"
       }
     ],
     "findings": []

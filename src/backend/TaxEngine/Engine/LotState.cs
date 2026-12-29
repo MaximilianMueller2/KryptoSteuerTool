@@ -73,25 +73,34 @@ internal sealed class AverageCostStrategy : IConsumptionStrategy
         var lots = orderedLots.Where(l => l.Remaining > 0).ToList();
         var totalQty = lots.Sum(l => l.Remaining);
         var totalCost = lots.Sum(l => l.RemainingCost);
+        // Erst alle Restkosten auf den Durchschnitt bringen. Bliebe jedem Lot sein eigener Kaufpreis, könnte ein billiges Lot seinen Anteil nicht tragen,
+        // und ein Teil der Kosten ginge verloren.
+        var totalFee = lots.Sum(l => l.RemainingFee);
+        var (costToSpread, feeToSpread) = (totalCost, totalFee);
+        foreach (var lot in lots)
+        {
+            var last = ReferenceEquals(lot, lots[^1]);
+            lot.RemainingCost = last ? costToSpread : totalCost * lot.Remaining / totalQty;
+            lot.RemainingFee = last ? feeToSpread : totalFee * lot.Remaining / totalQty;
+            costToSpread -= lot.RemainingCost;
+            feeToSpread -= lot.RemainingFee;
+        }
+
         var slices = new List<LotSlice>();
         var qtyLeft = quantity;
-        var costLeft = quantity == totalQty ? totalCost : totalCost * quantity / totalQty;
 
         for (var i = 0; i < lots.Count; i++)
         {
             var lot = lots[i];
             var last = i == lots.Count - 1;
-            var take = last ? qtyLeft : quantity * lot.Remaining / totalQty;
-            var cost = last ? costLeft : costLeft * take / qtyLeft;
-            take = Math.Min(take, lot.Remaining);
-            cost = Math.Min(cost, lot.RemainingCost);
+            var take = Math.Min(last ? qtyLeft : quantity * lot.Remaining / totalQty, lot.Remaining);
+            var cost = take == lot.Remaining ? lot.RemainingCost : lot.RemainingCost * take / lot.Remaining;
             var fee = take == lot.Remaining ? lot.RemainingFee : lot.RemainingFee * take / lot.Remaining;
             lot.Remaining -= take;
             lot.RemainingCost -= cost;
             lot.RemainingFee -= fee;
             slices.Add(new LotSlice(lot, take, cost, fee));
             qtyLeft -= take;
-            costLeft -= cost;
         }
 
         return slices;

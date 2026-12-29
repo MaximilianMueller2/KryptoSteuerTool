@@ -161,6 +161,23 @@ public class BitgetFetcherTests
     }
 
     [Fact]
+    public async Task Klassisch_findet_auch_Ausfuehrungen_deren_Order_aelter_ist_als_das_Fenster()
+    {
+        var at = Now.AddDays(-1).ToUnixTimeMilliseconds();
+        var client = ClassicClient(c => c
+            .Route("/api/v2/spot/trade/history-orders", "[]")
+            .Route("/api/v2/spot/account/bills",
+                $"[{{\"billId\":\"1\",\"coin\":\"BTC\",\"businessType\":\"buy\",\"cTime\":\"{at}\"}},{{\"billId\":\"2\",\"coin\":\"USDT\",\"businessType\":\"buy\",\"cTime\":\"{at}\"}}]")
+            .Route("/api/v2/spot/trade/fills", q => q["symbol"] == "BTCUSDT" ? "[{\"tradeId\":\"t1\",\"symbol\":\"BTCUSDT\"}]" : "[]"));
+
+        var result = await Fetcher(client).FetchAsync(Now.AddDays(-7), Now, CancellationToken.None);
+
+        client.CallsTo("/api/v2/spot/trade/fills").Should().ContainSingle();
+        JsonDocument.Parse(result.BundleJson).RootElement.GetProperty("sections").EnumerateArray().Single(s => s.GetProperty("kind").GetString() == "spot-fills")
+            .GetProperty("items").GetArrayLength().Should().Be(1);
+    }
+
+    [Fact]
     public async Task Klassisch_blaettert_ueber_Cursor_idLessThan_bis_die_Seite_nicht_mehr_voll_ist()
     {
         var calls = 0;

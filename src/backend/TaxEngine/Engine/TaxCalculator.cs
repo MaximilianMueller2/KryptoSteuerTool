@@ -98,10 +98,13 @@ public static class TaxCalculator
                 .ThenBy(t => t.Id)
                 .ToList();
 
-            var match = TransferMatcher.Match(ordered, input.Assets, _settings);
+            var arrivals = input.Arrivals.Where(t => t.Status != TransactionStatus.Ignored).ToDictionary(t => t.Id);
+            var match = TransferMatcher.Match(arrivals.Count == 0 ? ordered : [.. ordered, .. arrivals.Values], input.Assets, _settings);
             foreach (var m in match.Matches) { _matchByOut[m.Out.Id] = m; _matchByIn[m.In.Id] = m; }
             var unmatchedOut = new List<(Transaction Tx, string Hint)>();
-            var synthetic = false;
+            var late = match.Matches.Where(m => arrivals.ContainsKey(m.In.Id)).Select(m => m.In).ToList();
+            ordered.AddRange(late);
+            var synthetic = late.Count > 0;
             foreach (var (tx, hint) in match.UnmatchedOut)
             {
                 // Entscheidung des Nutzers: Ziel ist ein eigenes Konto, dessen Eingang nicht importiert ist.
@@ -129,7 +132,7 @@ public static class TaxCalculator
             foreach (var (tx, hint) in unmatchedOut)
                 Finding(FindingKind.UnmatchedTransferOut,
                     $"Auszahlung ohne Gegenstück ({Describe(tx)}). Die Lots bleiben im Quellkonto. {hint} Entscheidung nötig: eigenes externes Konto, Verkauf außerhalb, Schenkung oder Verlust.", tx, AssetIdOf(tx));
-            foreach (var tx in match.UnmatchedIn)
+            foreach (var tx in match.UnmatchedIn.Where(t => !arrivals.ContainsKey(t.Id)))
                 Finding(FindingKind.UnmatchedTransferIn,
                     $"Eingang ohne Gegenstück ({Describe(tx)}): Anschaffungsdatum und -kosten sind unbekannt, es wird kein Lot angelegt (nie mit 0 EUR Kosten).", tx, AssetIdOf(tx));
 
@@ -242,7 +245,6 @@ public static class TaxCalculator
             decimal feeEur = 0m;
             decimal inQtyNet = inQty;
             decimal outQtyTotal = outQty;
-            string? feeSource = null;
             if (feeLeg is not null)
             {
                 var fa = feeLeg.AssetId;
@@ -252,7 +254,6 @@ public static class TaxCalculator
                 else if (IsTracked(fa))
                 {
                     // Gebühr in einem dritten Coin: eigener Abgang dieses Coins, dessen Wert die Kosten bzw. den Erlös beeinflusst.
-                    if (IsBlocked(tx, fa)) return;
                     var v = ValueOf(fa, feeLeg.Amount, time);
                     if (v is null)
                     {
@@ -261,9 +262,9 @@ public static class TaxCalculator
                         return;
                     }
 
-                    if (!Dispose(tx, tx.AccountId, fa, feeLeg.Amount, v.Value.Value, 0m, v.Value.Source, "Gebühr in drittem Coin: eigener Abgang")) return;
+                    // Der Wert der Gebühr steht fest, auch wenn die Herkunft ihrer Coins offen ist: Dann wartet nur der Coin der Gebühr, der Handel zählt.
+                    DisposeFee(tx, feeLeg, v.Value);
                     feeEur = v.Value.Value;
-                    feeSource = v.Value.Source;
                 }
                 else
                 {
@@ -305,8 +306,11 @@ public static class TaxCalculator
                     Acquire(tx, inA, inQtyNet, v.Value.Value + feeEur, LotKind.Swap, time, feeEur + inCoinFee);
                 }
             }
+        }
 
-            _ = feeSource;
+        private void DisposeFee(Transaction tx, TransactionLeg fee, (decimal Value, string Source) worth)
+        {
+            if (!IsBlocked(tx, fee.AssetId)) Dispose(tx, tx.AccountId, fee.AssetId, fee.Amount, worth.Value, 0m, worth.Source, "Gebühr in drittem Coin: eigener Abgang");
         }
 
         private void ProcessSpend(Transaction tx)
@@ -316,7 +320,26 @@ public static class TaxCalculator
 
             var v = ValueOf(outLeg.AssetId, outLeg.Amount, tx.TimestampUtc);
             if (v is null) { MissingPrice(tx, outLeg.AssetId, "Bezahlen mit Krypto"); Block(outLeg.AssetId); return; }
-            Dispose(tx, tx.AccountId, outLeg.AssetId, outLeg.Amount, v.Value.Value, 0m, v.Value.Source, "Bezahlen mit Krypto (Veräußerung zum Marktwert)");
+
+            var quantity = outLeg.Amount;
+            var feeEur = 0m;
+            if (tx.Legs.FirstOrDefault(l => l.IsFee) is { } fee)
+            {
+                if (fee.AssetId == outLeg.AssetId) quantity += fee.Amount;
+                else if (ValueOf(fee.AssetId, fee.Amount, tx.TimestampUtc) is { } worth)
+                {
+                    feeEur = worth.Value;
+                    if (IsTracked(fee.AssetId)) DisposeFee(tx, fee, worth);
+                }
+                else
+                {
+                    MissingPrice(tx, fee.AssetId, "Gebühr beim Bezahlen mit Krypto");
+                    Block(fee.AssetId); Block(outLeg.AssetId);
+                    return;
+                }
+            }
+
+            Dispose(tx, tx.AccountId, outLeg.AssetId, quantity, v.Value.Value, feeEur, v.Value.Source, "Bezahlen mit Krypto (Veräußerung zum Marktwert)");
         }
 
         // ---- Einkünfte ----
@@ -349,8 +372,17 @@ public static class TaxCalculator
                 _incomes.Add(new IncomeRecord(tx.Id, tx.ExternalId, time, BerlinTime.YearOf(time), tx.AccountId, leg.AssetId,
                     leg.Amount, v.Value.Value, kind, v.Value.Source, CountsAsIncome: !withoutConsideration, regime));
 
-                // Zufluss = Anschaffung: Lot mit dem Marktwert als Kosten, Frist beginnt mit dem Zufluss.
-                Acquire(tx, leg.AssetId, leg.Amount, v.Value.Value, withoutConsideration ? LotKind.Airdrop : LotKind.Income, time);
+                // Zufluss = Anschaffung: Lot mit dem Marktwert als Kosten, Frist beginnt mit dem Zufluss. Eine Gebühr im selben Coin kommt nie auf dem Konto an;
+                // die Einnahme bleibt der volle Zufluss, die Gebühr kann der Nutzer als Werbungskosten angeben.
+                var kept = leg.Amount - tx.Legs.Where(l => l.IsFee && l.AssetId == leg.AssetId).Sum(l => l.Amount);
+                if (kept > 0) Acquire(tx, leg.AssetId, kept, v.Value.Value * kept / leg.Amount, withoutConsideration ? LotKind.Airdrop : LotKind.Income, time);
+            }
+
+            // Gebühr in einem anderen Coin: Er ist weg, also ein eigener Abgang.
+            if (tx.Legs.FirstOrDefault(l => l.IsFee) is { } fee && IsTracked(fee.AssetId) && tx.Legs.All(l => l.IsFee || l.AssetId != fee.AssetId))
+            {
+                if (ValueOf(fee.AssetId, fee.Amount, tx.TimestampUtc) is { } worth) DisposeFee(tx, fee, worth);
+                else { MissingPrice(tx, fee.AssetId, "Gebühr auf einen Zufluss"); Block(fee.AssetId); }
             }
         }
 
@@ -451,6 +483,7 @@ public static class TaxCalculator
 
             _transfers.Add(new TransferRecord(match.Out.Id, match.In.Id, asset, match.Out.AccountId, match.In.AccountId, outTotal, inQty, feeQtyTotal, match.Confidence));
             _transit[match.Out.Id] = pieces;
+            ConsumeNetworkFee(tx, asset);
             // Falls der Eingang vor der Auszahlung einsortiert wurde (gleicher Zeitstempel), wurde er zurückgestellt.
             if (_pendingIn.Remove(match.In.Id, out var pending)) Materialize(pending, match);
         }
@@ -470,6 +503,29 @@ public static class TaxCalculator
 
             if (_transit.TryGetValue(match.Out.Id, out var pieces)) Materialize(tx, match, pieces);
             else _pendingIn[tx.Id] = tx;
+            ConsumeNetworkFee(tx, main.AssetId);
+        }
+
+        /// <summary>
+        /// Netzwerkgebühr in einem anderen Coin als dem bewegten (etwa Ether für einen Token): Sie geht vom Bestand dieses Coins ab, steuerlich wie jede Netzwerkgebühr.
+        /// </summary>
+        private void ConsumeNetworkFee(Transaction tx, Guid moved)
+        {
+            var fee = tx.Legs.FirstOrDefault(l => l.IsFee && l.AssetId != moved);
+            if (fee is null || !IsTracked(fee.AssetId) || IsBlocked(tx, fee.AssetId)) return;
+
+            var disposal = _settings.NetworkFees == NetworkFeeTreatment.DisposalAtMarketValue;
+            var worth = disposal ? ValueOf(fee.AssetId, fee.Amount, tx.TimestampUtc) : null;
+            if (disposal && worth is null) { MissingPrice(tx, fee.AssetId, "Netzwerkgebühr als Veräußerung"); Block(fee.AssetId); return; }
+
+            if (worth is { } v)
+            {
+                if (!Dispose(tx, tx.AccountId, fee.AssetId, fee.Amount, v.Value, 0m, v.Source, "Netzwerkgebühr (Option b: Veräußerung zum Marktwert)")) return;
+            }
+            else if (Take(tx, tx.AccountId, fee.AssetId, fee.Amount) is null) return;
+
+            _networkFees.Add(new NetworkFeeRecord(tx.Id, tx.TimestampUtc, BerlinTime.YearOf(tx.TimestampUtc), fee.AssetId, fee.Amount, worth?.Value,
+                disposal ? TaxTreatment.Section23Taxable : TaxTreatment.NetworkFeeNeutral));
         }
 
         private void Materialize(Transaction inTx, TransferMatch match) => Materialize(inTx, match, _transit[match.Out.Id]);
@@ -593,20 +649,26 @@ public static class TaxCalculator
             });
         }
 
-        /// <summary>Verbraucht Lots und erzeugt je Lot einen Disposal-Datensatz. Bei fehlendem Bestand wird nichts gebucht und das Asset gestoppt.</summary>
-        private bool Dispose(Transaction tx, Guid account, Guid asset, decimal qty, decimal proceedsEur, decimal feeEur, string priceSource, string? note)
+        /// <summary>Nimmt eine Menge aus dem Bestand. Fehlt etwas davon, wird nichts entnommen, das Asset gestoppt und <c>null</c> geliefert.</summary>
+        private IReadOnlyList<LotSlice>? Take(Transaction tx, Guid account, Guid asset, decimal qty)
         {
-            if (OpeningUnresolved(tx, asset, qty)) return false;
+            if (OpeningUnresolved(tx, asset, qty)) return null;
             var pool = Pool(account, asset);
             var held = pool.Sum(l => l.Remaining);
             if (held + Dust < qty) held = FillUnexplained(tx, asset, qty, held);
             if (held + Dust < qty)
             {
                 NegativeHolding(tx, asset, qty, held);
-                return false;
+                return null;
             }
 
-            var slices = _strategy.Consume(Ordered(pool), Math.Min(qty, held));
+            return _strategy.Consume(Ordered(pool), Math.Min(qty, held));
+        }
+
+        /// <summary>Verbraucht Lots und erzeugt je Lot einen Disposal-Datensatz. Bei fehlendem Bestand wird nichts gebucht und das Asset gestoppt.</summary>
+        private bool Dispose(Transaction tx, Guid account, Guid asset, decimal qty, decimal proceedsEur, decimal feeEur, string priceSource, string? note)
+        {
+            if (Take(tx, account, asset, qty) is not { } slices) return false;
             var proceedsLeft = proceedsEur;
             var feeLeft = feeEur;
             var qtyLeft = qty;

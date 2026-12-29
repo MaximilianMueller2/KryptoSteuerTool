@@ -130,14 +130,24 @@ public sealed class BitgetFetcher(IBitgetClient client, TimeProvider clock)
             });
             sections.Clear(); // "symbols" ist Metadaten, kein Abschnitt
 
+            // Zuerst die Kontobewegungen: Sie verraten auch Käufe aus Orders, die älter sind als das Fenster.
+            IReadOnlyList<JsonElement> bills = [];
+            await Section(BitgetBundle.SpotBills, "/api/v2/spot/account/bills", async () =>
+            {
+                var items = await PerWindow(windows, "/api/v2/spot/account/bills", [], "idLessThan", "billId", cancellationToken);
+                bills = items;
+                return items;
+            });
+
             await Section(BitgetBundle.SpotFills, "/api/v2/spot/trade/fills", async () =>
             {
                 var result = new List<JsonElement>();
                 foreach (var (start, end) in windows)
                 {
-                    // Spot-Fills brauchen ein Symbol: Symbole aus der Orderhistorie des Fensters ermitteln.
+                    // Spot-Fills brauchen ein Symbol. Die Orderhistorie zählt nach dem Tag des Auftrags; eine Limit-Order, die Wochen später ausgeführt wird, fehlt dort.
+                    // Deshalb kommen die Paare dazu, deren beide Coins sich im Fenster durch einen Handel bewegt haben.
                     var orders = await PageAsync("/api/v2/spot/trade/history-orders", Window(start, end), "idLessThan", "orderId", cancellationToken);
-                    foreach (var symbol in orders.Select(o => Str(o, "symbol")).Where(s => s != null).Distinct())
+                    foreach (var symbol in orders.Select(o => Str(o, "symbol")).Concat(TradedPairs(bills, symbols, start, end)).Where(s => s != null).Distinct())
                     {
                         var query = Window(start, end);
                         query.Insert(0, new("symbol", symbol!));
@@ -148,8 +158,6 @@ public sealed class BitgetFetcher(IBitgetClient client, TimeProvider clock)
                 return result;
             });
 
-            await Section(BitgetBundle.SpotBills, "/api/v2/spot/account/bills", () =>
-                PerWindow(windows, "/api/v2/spot/account/bills", [], "idLessThan", "billId", cancellationToken));
             await Section(BitgetBundle.Deposits, "/api/v2/spot/wallet/deposit-records", () =>
                 PerWindow(windows, "/api/v2/spot/wallet/deposit-records", [], "idLessThan", "orderId", cancellationToken));
             await Section(BitgetBundle.Withdrawals, "/api/v2/spot/wallet/withdrawal-records", () =>
@@ -225,6 +233,18 @@ public sealed class BitgetFetcher(IBitgetClient client, TimeProvider clock)
     }
 
     // ---- Hilfsfunktionen ---------------------------------------------------------------------------------
+
+    /// <summary>Handelspaare, deren beide Coins sich laut Kontobewegungen in diesem Fenster durch Kauf oder Verkauf verändert haben.</summary>
+    private static IEnumerable<string?> TradedPairs(IReadOnlyList<JsonElement> bills, JsonArray symbols, DateTimeOffset start, DateTimeOffset end)
+    {
+        var coins = bills
+            .Where(b => Str(b, "businessType") is { } type && (type.Equals("buy", StringComparison.OrdinalIgnoreCase) || type.Equals("sell", StringComparison.OrdinalIgnoreCase)))
+            .Where(b => !long.TryParse(Str(b, "cTime"), CultureInfo.InvariantCulture, out var at) || (at >= start.ToUnixTimeMilliseconds() && at <= end.ToUnixTimeMilliseconds()))
+            .Select(b => Str(b, "coin")).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return coins.Count < 2 ? [] : symbols
+            .Where(s => coins.Contains(s!["baseCoin"]?.GetValue<string>()) && coins.Contains(s["quoteCoin"]?.GetValue<string>()))
+            .Select(s => s!["symbol"]?.GetValue<string>());
+    }
 
     private static List<KeyValuePair<string, string>> Window(DateTimeOffset start, DateTimeOffset end) =>
     [

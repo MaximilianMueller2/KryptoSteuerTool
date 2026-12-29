@@ -294,7 +294,7 @@ Bitget kennt zwei Kontotypen mit unterschiedlichen Endpunkten. Die App erkennt d
 | Serverzeit | `/api/v2/public/time` | (V2-Endpunkt wird mitgenutzt) |
 | Rechte/Kontotyp | `/api/v2/spot/account/info` (`authorities`) | `/api/v3/account/info` (`permissions`, `permType`), `/api/v3/account/settings` |
 | Symbole (Basis-/Quote-Coin) | `/api/v2/spot/public/symbols` | `/api/v3/market/instruments?category=SPOT` |
-| Spot-Fills | `/api/v2/spot/trade/history-orders` (Symbole finden), `/api/v2/spot/trade/fills` (je Symbol) | `/api/v3/trade/fills?category=SPOT` |
+| Spot-Fills | `/api/v2/spot/trade/history-orders` und die Spot-Bills (Symbole finden), `/api/v2/spot/trade/fills` (je Symbol) | `/api/v3/trade/fills?category=SPOT` |
 | Konto-Buchungen (Bills) | `/api/v2/spot/account/bills` | – |
 | Ein-/Auszahlungen | `/api/v2/spot/wallet/deposit-records`, `.../withdrawal-records` | `/api/v3/account/deposit-records`, `.../withdrawal-records` |
 | Futures: Gewinn, Funding, Gebühren | `/api/v2/mix/account/bill` je `USDT-FUTURES`, `COIN-FUTURES`, `USDC-FUTURES` | `/api/v3/account/financial-records` je Kategorie |
@@ -342,6 +342,8 @@ Von Bitget abgelehnte Keys werden nicht gespeichert.
 ### Inkrementeller Sync
 
 - Je Konto und Endpunkt (Abschnittsart) wird der letzte erfolgreiche Zeitpunkt gespeichert (`SyncState`).
+- **Symbole der Spot-Fills:** Die Orderhistorie zählt nach dem Tag des Auftrags. Eine Limit-Order, die erst Wochen später ausgeführt wird, fehlt darin, ihre Ausführung wäre verloren. Deshalb fragt der Abruf zusätzlich jedes Paar, dessen beide Coins laut Spot-Bills (`buy`, `sell`) im Fenster gehandelt wurden.
+- **Unlesbare Zeilen** (alle Börsen mit Schnittstelle, `ImportService.KeepUnreadableAsync`): Sie werden einmal als Buchung zur Prüfung gespeichert, mit der Rohzeile und dem Zeitpunkt daraus (`PayloadTime`), und stehen unter „Krypto prüfen“. Ihre Kennung trägt den Vorsatz `fehler:`, die eigene Nummer bleibt frei: Kann eine spätere Fassung oder eine Datei die Buchung lesen, kommt sie noch dazu. Bei Dateien bleibt es beim Zeilenfehler, weil man sie erneut hochladen kann.
 - Der nächste Abruf beginnt beim ältesten dieser Zeitpunkte minus **7 Tage Überlappung** (späte Buchungen, zuvor ausstehende
   Ein-/Auszahlungen); Duplikate fängt die Idempotenz des Import-Frameworks ab.
 - Fällt ein Endpunkt aus (z. B. Earn nicht freigeschaltet), läuft der Sync für die anderen weiter. Der Ausfall steht im Ergebnis
