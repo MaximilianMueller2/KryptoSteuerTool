@@ -81,7 +81,9 @@ export function shopsOf(payments: Payment[], eur: (v: number) => string, account
 
 /** Banken hängen bei Kartenzahlungen Straße, Ort und Land an den Namen: „Laden/Straße/Ort/DE“. */
 const ADDRESS = /^[^/]+\/(.*)\/\s*[A-Z]{2,3}\s*$/;
-const CARD = /^(\d{4})-(\d\d)-(\d\d)T(\d\d:\d\d)(?::\d\d)?\s+Debitk\.\s*\d+(?:\s+\d{4}-\d\d)?$/;
+const CARD = /^(\d{4})-(\d\d)-(\d\d)T(\d\d:\d\d)(?::\d\d)?\s+Debitk\.\s*\d+(?:\s+\d{4}-\d\d)?(?:\s+(.+))?$/;
+/** Nummern, die PayPal vor den Zweck setzt; sie sagen niemandem etwas und verdrängen den Rest aus der Zeile. */
+const PAYPAL = /^\d{10,}[ /]PP\.\d+\.PP[ /]\.?[\s,]*/;
 
 export const titleOf = (p: Payment, unnamed = p.move ? 'Überweisung' : p.amount > 0 ? 'Gutschrift' : 'Zahlung'): string => p.shop?.name ?? p.merchant ?? unnamed;
 
@@ -90,7 +92,11 @@ export function detailOf(p: Payment, accounts: AccountNames = NO_NAMES): string 
   const place = p.merchant?.match(ADDRESS)?.[1].split('/').map((s) => s.trim()).filter(Boolean).join(', ');
   const branch = place ?? (p.merchant !== titleOf(p) ? p.merchant : null);
   const card = p.purpose?.match(CARD);
-  return [branch, card ? `Karte ${card[3]}.${card[2]}., ${card[4]} Uhr` : p.purpose, moveOf(p, accounts)].filter(Boolean).join(' · ');
+  // Ohne Uhrzeit schicken Banken Mitternacht.
+  const paid = card ? [`Karte ${card[3]}.${card[2]}.${card[4] === '00:00' ? '' : `, ${card[4]} Uhr`}`, card[5]] : [p.purpose?.replace(PAYPAL, '')];
+  const parts = [branch, ...paid, moveOf(p, accounts)].filter((x): x is string => !!x);
+  // Manche Läden schreiben ihren Namen auch in den Zweck.
+  return parts.filter((x, i) => parts.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === i).join(' · ');
 }
 
 /** Wohin eine eigene Überweisung ging und woran die App sie erkannt hat. */

@@ -1,7 +1,7 @@
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
-import { Observable, finalize } from 'rxjs';
+import { Observable, Subscription, finalize } from 'rxjs';
 import { KsApi } from '../../../core/api/ks-api';
 import { FinanceApi, HintsView } from '../../../core/api/finance-api';
 import { MarketApi, WorldsView } from '../../../core/api/market-api';
@@ -44,6 +44,8 @@ export class StartPage {
   private readonly finance = inject(FinanceApi);
   private readonly market = inject(MarketApi);
   private readonly connections = inject(ConnectionStore);
+  private asked = new Subscription();
+  private askedHistory: Subscription | undefined;
   protected readonly store = inject(OverviewStore);
 
   protected readonly filings = remembered<FilingListItem[]>('filings');
@@ -124,13 +126,16 @@ export class StartPage {
   /** Jede Kachel erscheint, sobald ihre Zahlen da sind; fällt eine Abfrage aus, bleibt der letzte Stand. */
   private load(): void {
     const error = () => undefined;
+    // Eine überholte Antwort käme sonst womöglich nach der neueren an und bliebe stehen.
+    this.asked.unsubscribe();
+    this.asked = new Subscription();
     this.store.refresh();
-    this.counted(this.api.filings()).subscribe({ next: (f) => this.filings.set(f), error });
-    this.counted(this.api.taxProfiles()).subscribe({ next: (p) => this.profiles.set(p), error });
-    this.counted(this.api.holdings()).subscribe({ next: (h) => this.holdings.set(h), error });
-    this.api.balances().subscribe({ next: (b) => this.balances.set(b), error });
-    this.counted(this.wealthApi.view()).subscribe({ next: this.takeWealth, error });
-    this.counted(this.finance.hints()).subscribe({ next: this.takeHints, error });
+    this.asked.add(this.counted(this.api.filings()).subscribe({ next: (f) => this.filings.set(f), error }));
+    this.asked.add(this.counted(this.api.taxProfiles()).subscribe({ next: (p) => this.profiles.set(p), error }));
+    this.asked.add(this.counted(this.api.holdings()).subscribe({ next: (h) => this.holdings.set(h), error }));
+    this.asked.add(this.api.balances().subscribe({ next: (b) => this.balances.set(b), error }));
+    this.asked.add(this.counted(this.wealthApi.view()).subscribe({ next: this.takeWealth, error }));
+    this.asked.add(this.counted(this.finance.hints()).subscribe({ next: this.takeHints, error }));
     this.loadHistory();
   }
 
@@ -140,7 +145,8 @@ export class StartPage {
   }
 
   private loadHistory(): void {
-    this.counted(this.wealthApi.history()).subscribe({ next: this.takeHistory, error: () => undefined });
+    this.askedHistory?.unsubscribe();
+    this.askedHistory = this.counted(this.wealthApi.history()).subscribe({ next: this.takeHistory, error: () => undefined });
   }
 
   private loadWorlds(): void {

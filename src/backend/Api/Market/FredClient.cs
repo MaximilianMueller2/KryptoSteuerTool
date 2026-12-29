@@ -132,10 +132,18 @@ public sealed partial class FredClient(IHttpClientFactory clients, IServiceScope
         }
     }
 
+    /// <summary>Höchstens eine Anfrage je Sekunde, mit und ohne Schlüssel.</summary>
+    private async Task WaitAsync(CancellationToken cancellationToken)
+    {
+        if (_last + Gap - clock.GetUtcNow() is { Ticks: > 0 } wait) await Task.Delay(wait, clock, cancellationToken);
+    }
+
     private async Task<IReadOnlyList<SeriesPoint>> ApiAsync(string key, string code, DateOnly? from, bool monthEnd, CancellationToken cancellationToken)
     {
         var url = $"/fred/series/observations?series_id={code}&api_key={key}&file_type=json" + (from is { } d ? $"&observation_start={BitcoinJson.Day(d)}" : "") + (monthEnd ? "&frequency=m&aggregation_method=eop" : "");
+        await WaitAsync(cancellationToken);
         using var response = await clients.CreateClient(ApiClient).GetAsync(url, cancellationToken);
+        _last = clock.GetUtcNow();
         if (response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Forbidden && (await response.Content.ReadAsStringAsync(cancellationToken)).Contains("api_key", StringComparison.Ordinal))
             throw new FredKeyException("FRED kennt diesen Schlüssel nicht. Kopiere ihn noch einmal vollständig.");
         response.EnsureSuccessStatusCode();
@@ -149,7 +157,7 @@ public sealed partial class FredClient(IHttpClientFactory clients, IServiceScope
     private async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> CsvAsync(IReadOnlyList<string> codes, DateOnly? from, bool monthEnd, CancellationToken cancellationToken)
     {
         if (clock.GetUtcNow() < _pausedUntil) throw new HttpRequestException("FRED hat zuletzt nicht geantwortet, die App wartet mit der nächsten Anfrage.");
-        if (_last + Gap - clock.GetUtcNow() is { Ticks: > 0 } wait) await Task.Delay(wait, clock, cancellationToken);
+        await WaitAsync(cancellationToken);
         var url = $"/graph/fredgraph.csv?id={string.Join(',', codes)}" + (from is { } d ? $"&cosd={string.Join(',', codes.Select(_ => BitcoinJson.Day(d)))}" : "") + (monthEnd ? "&fq=Monthly&fam=eop" : "");
         byte[] bytes;
         try

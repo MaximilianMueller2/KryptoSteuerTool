@@ -236,6 +236,9 @@ Projektgerüst (P1, `docs/02-architektur.md`), Datenmodell (P2, `docs/03-datenmo
 - **Einmal laden, ruhig aufbauen.** Rechnungen des Finanzplans teilen sich ihre Daten, und Seiten schieben beim Laden nichts weg.
   Finanzplan-Tempo und Aufbau (#128; `FinanceData`, `NameTable` in `Categorizer`, `StartPage.ready`, `FinancePage.gathering`): Wer mehrere Rechnungen des Finanzplans braucht, lädt mit `FinanceService.LoadAsync` einmal und reicht weiter. `Merchants.Plain` muss immer dasselbe ergeben wie die ausführliche Fassung im Test, weil gespeicherte Regeln daran hängen. Neue Kacheln der Startseite über `counted` laden. Siehe `docs/07-betrieb.md`.
 
+- **Alle Bildschirmgrößen.** Vom kleinen Handy bis zum Fernseher ragt nichts hinaus und überlappt nichts (ausdrücklicher Wunsch).
+  Alle Größen (#129; `--ks-zoom` in `styles.scss`, `zoomOf` in `core/screen-zoom.ts`): Auf großen Bildschirmen wächst die ganze App über CSS-`zoom`. Wer Fensterpixel (`clientX`, `getBoundingClientRect`) mit CSS-Maßen mischt, teilt durch `zoomOf`; `vh` und `vw` durch `--ks-zoom`. Neue Seiten von 320 bis 3840 px prüfen, auch 1024 × 600, aufgeklappt und in „Sehr groß“. Regeln in `docs/02-architektur.md`.
+
 ### 10.2 Konten und Importe
 
 Ziel: alle Konten an einem Ort, möglichst ohne Hochladen. Zwei Wege führen hinein. **Buchungen** (Dateien und Schnittstellen der Börsen) sind die Grundlage der Steuer und müssen lückenlos sein. **Stände** (Live-Guthaben, Banken, Wallets) dienen nur der Anzeige. Welcher Weg bei welchem Anbieter möglich ist, steht in `docs/26-aggregation-konzept.md`.

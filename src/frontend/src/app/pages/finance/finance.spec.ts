@@ -95,6 +95,12 @@ describe('Zahlungen je Laden', () => {
     expect(detailOf(rewe('2026-05-03', -4, 'REWE Markt 7', 'Rechnung 12'))).toBe('REWE Markt 7 · Rechnung 12');
     expect(detailOf(pay('2026-05-03', -4, 'Groceries', 'Hofladen'))).toBe('');
   });
+
+  it('lässt Nummern von PayPal, Doppeltes und eine erfundene Uhrzeit weg', () => {
+    expect(detailOf(rewe('2026-05-03', -4, 'PayPal Europe', '1000000000001/PP.1234.PP/. , Ihr Einkauf bei Beispielshop'))).toBe('PayPal Europe · Ihr Einkauf bei Beispielshop');
+    expect(detailOf(rewe('2026-05-03', -4, 'REWE MUSTER DANKT', 'REWE Muster dankt'))).toBe('REWE MUSTER DANKT');
+    expect(detailOf(rewe('2026-05-03', -4, 'REWE', '2026-05-02T00:00      Debitk.22 2030-12 Zahlung mit Karte'))).toBe('Karte 02.05. · Zahlung mit Karte');
+  });
 });
 
 describe('Finanzplan', () => {
@@ -187,6 +193,9 @@ describe('Finanzplan', () => {
   it('nennt die Bank auch dann, wenn die Verbindung getrennt ist und nur ihre Umsätze noch da sind', async () => {
     const { fixture } = await open(viewOf(steady(), MONTHS, { bankSince: '2025-01-01', main: { accountId: 'g', chosen: false, banks: ['g'] } }), [account('g', 'Bank', 'Giro'), account('t', 'Bank', 'Tagesgeld')]);
     expect(text(fixture, 'bank-known')).toMatch(/Aus:\s*Giro\./);
+    // Sie soll wieder verbunden werden, statt als „weiteres Konto“ zu gelten; das zweite Konto bleibt der nächste Schritt.
+    expect(text(fixture, 'bank-cut')).toContain('Giro ist nicht mehr verbunden');
+    expect(text(fixture, 'connect')).toBe('Tagesgeld verbinden');
   });
 
   it('wartet nach dem Verbinden auf die ersten Umsätze', async () => {

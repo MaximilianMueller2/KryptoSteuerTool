@@ -7,6 +7,16 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Passt auf jeden Bildschirm:** Alle Ansichten sind vom kleinen Handy über kleine Laptops bis zum 4K-Fernseher durchgesehen. Auf großen Bildschirmen wächst die ganze App mit, statt winzig in der Mitte zu stehen. Auf dem Handy ragt nichts mehr hinaus: Der Bestand je Konto steht dort in zwei Zeilen, Umschalter und Filter brechen um, Monatsnamen im Diagramm werden kurz, und Beträge liegen nicht mehr über dem Text daneben.
+- **Behoben:** Kredite aus „Vermögen“ kamen im Finanzplan nicht an. Teure Kredite stehen jetzt wieder in der Reihenfolge für dein freies Geld.
+- **Behoben:** Hast du Coins auf ein eigenes Konto übertragen, das keine eigenen Buchungen hat, konnte der Verlauf sie eine Zeit lang doppelt zählen.
+- **Behoben:** Eine Miete, die fällig, aber wegen eines Feiertags noch nicht abgebucht war, fehlte in der Vorschau. Der letzte Tag eines Monats zählt außerdem erst als vollständig, wenn er vorbei ist.
+- **Behoben:** Ein Bankumsatz über 0 € hätte den Finanzplan zum Absturz bringen können.
+- **Behoben:** Die Bitcoin-Prognose konnte bis zum Neustart „wird aktualisiert“ zeigen und dabei ständig neu laden. Verlassene Marktseiten fragten im Hintergrund weiter.
+- **Behoben:** Neue Buchungen erschienen manchmal erst nach dem Neuladen, wenn der Abruf sehr schnell fertig war.
+- **Behoben:** Ein Coin konnte sechs Stunden lang als unbekannt gelten, nur weil man die Seite zu früh verließ. Bei Meldungen fehlte manchmal die Kursreaktion.
+- **Getrennte Bank:** Der Finanzplan sagt jetzt, dass eine Bank nicht mehr verbunden ist, und führt zu „Wieder verbinden“.
+- **Lesbarer:** Lange PayPal-Nummern und doppelte Texte sind aus den Zahlungen verschwunden.
 - **Schneller und ruhiger:** Der Finanzplan rechnet fast doppelt so schnell, seine Hinweise auf der Startseite viermal so schnell. Beim Öffnen schieben sich die Kacheln und die Fußzeile nicht mehr gegenseitig weg.
 - **Behoben:** War die Verbindung zur Bank getrennt, stand im Finanzplan „Aus: .“ ohne den Namen des Kontos.
 - **Was ist dein Vermögen wert, zum Anfassen:** Unter „Vermögen“ zeigt ein Foto, was ungefähr so viel kostet, wie du besitzt, vom Kopfhörer über Auto, Haus und Gemälde bis zum Flughafen. Dabei stehen der geschätzte Preis, das Verhältnis und auf Wunsch die Quelle. „Anderer Vergleich“ blättert weiter, „Ausblenden“ nimmt die Karte weg. Es ist nur ein Größenvergleich, keine Kaufempfehlung, und kein Betrag verlässt dafür deinen Rechner.

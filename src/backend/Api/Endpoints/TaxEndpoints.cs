@@ -87,6 +87,7 @@ public static class TaxEndpoints
         tax.MapGet("/years/{year:int}/disposals.csv", async (
                 int year, bool? reform, ConsumptionMethod? method, TaxRunService service, IAccountRepository accounts, CancellationToken cancellationToken) =>
             {
+                if (!ValidYear(year)) return WrongYear();
                 var report = await BuildReportAsync(year, reform, method, service, accounts, cancellationToken);
                 // BOM, damit Excel UTF-8 erkennt.
                 var bytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true).GetPreamble().Concat(Encoding.UTF8.GetBytes(report.ToCsv())).ToArray();
@@ -98,7 +99,7 @@ public static class TaxEndpoints
 
         tax.MapGet("/years/{year:int}/disposals", async (
                 int year, bool? reform, ConsumptionMethod? method, TaxRunService service, IAccountRepository accounts, CancellationToken cancellationToken) =>
-                Results.Ok(await BuildReportAsync(year, reform, method, service, accounts, cancellationToken)))
+                ValidYear(year) ? Results.Ok(await BuildReportAsync(year, reform, method, service, accounts, cancellationToken)) : WrongYear())
             .WithName("Disposals")
             .WithSummary("Einzelaufstellung der Veräußerungen eines Jahres (JSON, auf Cent gerundet)")
             .Produces<DisposalReport>();
@@ -106,7 +107,7 @@ public static class TaxEndpoints
         tax.MapGet("/holdings", async (TaxRunService service, IAccountRepository accounts, TimeProvider clock, CancellationToken cancellationToken) =>
             {
                 // Bestand heute: alle Buchungen, ohne Jahresgrenze.
-                var computed = await service.ComputeAsync(new TaxRunRequest { Year = clock.GetUtcNow().Year }, cancellationToken);
+                var computed = await service.ComputeAsync(TaxRunRequest.Current(clock), cancellationToken);
                 var names = (await accounts.ListAsync(cancellationToken)).ToDictionary(a => a.Id, a => a.Name);
                 return Results.Ok(HoldingsReport.Build(computed.Result, computed.Input.Assets, names, KryptoSteuer.TaxEngine.Time.BerlinTime.DateOf(clock.GetUtcNow())));
             })
@@ -196,7 +197,9 @@ public static class TaxEndpoints
         return app;
     }
 
-    private static bool ValidYear(int year) => year is >= 2009 and <= 2100;
+    internal static bool ValidYear(int year) => year is >= 2009 and <= 2100;
+
+    internal static IResult WrongYear() => Results.Problem(detail: "Steuerjahr außerhalb des gültigen Bereichs.", statusCode: StatusCodes.Status400BadRequest);
 
     private static IResult InvalidYear() =>
         Results.Problem(detail: "Steuerjahr außerhalb des gültigen Bereichs.", statusCode: StatusCodes.Status400BadRequest);

@@ -1,4 +1,4 @@
-.back { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; font: var(--mat-sys-label-large); }
+.back { min-height: 40px; display: inline-flex; align-items: center; gap: 4px; text-decoration: none; font: var(--mat-sys-label-large); }
 .back mat-icon { width: 18px; height: 18px; font-size: 18px; }
 h2 { font: var(--mat-sys-title-large); margin: 24px 0 8px; }
 .panel h2 { margin-top: 0; }

@@ -5,10 +5,10 @@
 
 @if (failed()) { <div class="banner error" role="alert" data-testid="error"><mat-icon>cloud_off</mat-icon><span class="grow" i18n="@@equities.failed">Die Aktien wurden nicht geladen.</span><button matButton (click)="load()" i18n="@@app.retry">Erneut versuchen</button></div> }
 
-<mat-form-field class="search" appearance="outline" subscriptSizing="dynamic">
+<mat-form-field class="search" appearance="outline" subscriptSizing="dynamic" floatLabel="always">
   <mat-icon matPrefix>search</mat-icon>
-  <mat-label i18n="@@equities.search">Aktie suchen, Name oder Kürzel</mat-label>
-  <input matInput type="search" autocomplete="off" [value]="query()" (input)="query.set($any($event.target).value)" data-testid="search" />
+  <mat-label i18n="@@equities.search">Aktie suchen</mat-label>
+  <input matInput type="search" autocomplete="off" placeholder="Name oder Kürzel, z. B. Apple" [value]="query()" (input)="query.set($any($event.target).value)" data-testid="search" />
 </mat-form-field>
 
 @if (own().length && !query().trim()) {

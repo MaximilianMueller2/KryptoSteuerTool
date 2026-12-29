@@ -10,10 +10,10 @@
 } @else {
   <section class="tools" id="wunsch">
     <div class="find">
-      <mat-form-field class="search" appearance="outline" subscriptSizing="dynamic">
+      <mat-form-field class="search" appearance="outline" subscriptSizing="dynamic" floatLabel="always">
         <mat-icon matPrefix>search</mat-icon>
         <mat-label i18n="@@coins.search">Coin suchen</mat-label>
-        <input matInput type="search" autocomplete="off" [value]="filter.search()" (input)="filter.search.set($any($event.target).value)" data-testid="search" />
+        <input matInput type="search" autocomplete="off" placeholder="z. B. Solana" [value]="filter.search()" (input)="filter.search.set($any($event.target).value)" data-testid="search" />
       </mat-form-field>
       <mat-form-field class="group" appearance="outline" subscriptSizing="dynamic">
         <mat-label i18n="@@coins.group">Art</mat-label>

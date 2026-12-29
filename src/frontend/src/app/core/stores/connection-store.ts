@@ -74,13 +74,15 @@ export class ConnectionStore {
     this.overview.refresh();
   }
 
+  /** Ein kurzer Abruf ist oft schon fertig, bevor wieder nachgefragt wird; dann verrät ihn nur sein neuer Zeitpunkt. */
   private take(next: Connections): void {
     const wasRunning = this.running();
+    const before = this.view();
     this.view.set(next);
     clearTimeout(this.timer);
     if (next.running) {
       this.timer = setTimeout(() => this.reload(), POLL_MS);
-    } else if (wasRunning) {
+    } else if (wasRunning || synced(before, next)) {
       this.arrived();
     }
   }
@@ -91,3 +93,6 @@ export class ConnectionStore {
     this.view.update((v) => (v ? { ...v, running: false } : v));
   }
 }
+
+const synced = (before: Connections | null, next: Connections): boolean =>
+  next.accounts.some((a) => before?.accounts.some((b) => b.accountId === a.accountId && b.lastSyncAtUtc !== a.lastSyncAtUtc));

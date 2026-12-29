@@ -27,4 +27,7 @@ h3 { margin: 20px 0 4px; font: var(--mat-sys-title-medium); }
 @media (max-width: 600px) {
   .item > summary { gap: 2px 8px; }
   .name, .value strong { font: var(--mat-sys-title-small); }
+  /* Der Betrag steht unter dem Namen, sonst bliebe für lange Namen kaum Platz. */
+  .value { grid-column: 2; grid-row: 2; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
+  .arrow { grid-column: 4; grid-row: 1; }
 }

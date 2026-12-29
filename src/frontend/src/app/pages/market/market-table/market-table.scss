@@ -15,4 +15,4 @@ button span { display: inline-block; width: 14px; text-align: right; }
 details { margin-top: 16px; }
 summary { cursor: pointer; font: var(--mat-sys-label-large); }
 p { max-width: 75ch; }
-@media (max-width: 600px) { th, td { padding: 8px; } tbody th { max-width: 96px; white-space: normal; } }
+@media (max-width: 600px) { th, td { padding: 8px; } tbody th { max-width: 7.75rem; white-space: normal; overflow-wrap: anywhere; hyphens: auto; } }

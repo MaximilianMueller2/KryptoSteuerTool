@@ -62,7 +62,7 @@ public sealed class PriceFiller(
             for (var round = 0; round < MaxRounds; round++)
             {
                 var data = await taxRuns.DataAsync(cancellationToken);
-                var computed = await taxRuns.ComputeAsync(new TaxRunRequest { Year = clock.GetUtcNow().Year }, cancellationToken);
+                var computed = await taxRuns.ComputeAsync(TaxRunRequest.Current(clock), cancellationToken);
                 var wants = Wants(computed, data, platforms).Where(w => !asked.Contains((w.AssetId, w.At)) && !KnownMissing(w)).ToList();
                 if (!attempt.EcbTried && NeedsEcb(computed, data, wants))
                 {

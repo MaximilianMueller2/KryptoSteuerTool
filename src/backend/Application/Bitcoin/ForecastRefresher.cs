@@ -59,12 +59,14 @@ public sealed class ForecastRefresher(IServiceScopeFactory scopes, BitcoinRefres
     {
         try
         {
-            var prices = coin == ForecastService.Coins[0] ? bitcoin.Start() : Task.CompletedTask;
+            var bitcoinItself = coin == ForecastService.Coins[0];
+            var prices = bitcoinItself ? bitcoin.Start() : Task.CompletedTask;
             var ready = await SingleRun.WithinAsync(prices, PricePatience, CancellationToken.None);
             await using var scope = scopes.CreateAsyncScope();
             var forecast = scope.ServiceProvider.GetRequiredService<ForecastService>();
             var view = await forecast.GetAsync(coin, CancellationToken.None);
-            if (!ready) entry.Waiting = true;
+            // Bei den übrigen Coins setzt ForecastService die Marke selbst. Hier muss sie auch wieder fallen, sonst hieße es bis zum Neustart „wird aktualisiert“.
+            if (bitcoinItself) entry.Waiting = !ready;
             if (view is not null || ready) return;
             // Noch nichts gespeichert: Dann lohnt sich das Warten.
             await prices;

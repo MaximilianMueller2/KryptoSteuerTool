@@ -1,5 +1,6 @@
 using KryptoSteuer.TaxEngine.Model;
 using KryptoSteuer.TaxEngine.Rules;
+using KryptoSteuer.TaxEngine.Time;
 
 namespace KryptoSteuer.Application.Tax;
 
@@ -7,6 +8,10 @@ namespace KryptoSteuer.Application.Tax;
 public sealed record TaxRunRequest
 {
     public required int Year { get; init; }
+
+    /// <summary>Berechnung für das laufende Steuerjahr; es wechselt um Mitternacht in Berlin, nicht in UTC.</summary>
+    public static TaxRunRequest Current(TimeProvider clock) => new() { Year = BerlinTime.DateOf(clock.GetUtcNow()).Year };
+
     public bool ApplyReform2027 { get; init; }
     public ConsumptionMethod Method { get; init; } = ConsumptionMethod.Fifo;
     public RegimeOrder RegimeOrder { get; init; } = RegimeOrder.Fifo;

@@ -55,7 +55,8 @@ public static class Recurring
     public static IReadOnlyList<RegularPayment> Find(IReadOnlyList<(Payment Payment, C Category, CategoryBasis Basis)> payments, DateOnly knownUntil)
     {
         var result = new List<RegularPayment>();
-        foreach (var group in payments.Where(p => !p.Payment.Own && p.Category != C.Cash && Merchants.KeyOf(p.Payment) is not null).GroupBy(p => (Key: Merchants.KeyOf(p.Payment)!, In: p.Payment.Amount > 0)))
+        // Umsätze über 0 € (etwa ein Kontoabschluss) sind keine Zahlung.
+        foreach (var group in payments.Where(p => p.Payment.Amount != 0 && !p.Payment.Own && p.Category != C.Cash && Merchants.KeyOf(p.Payment) is not null).GroupBy(p => (Key: Merchants.KeyOf(p.Payment)!, In: p.Payment.Amount > 0)))
         {
             // Eine Erstattung ist keine Einnahme, auch wenn sie sich wiederholt.
             var list = group.Where(p => !group.Key.In || p.Category is C.Income or C.Moved or C.Saving).OrderBy(p => p.Payment.Day).ToList();
