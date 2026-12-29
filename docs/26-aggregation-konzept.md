@@ -1,6 +1,6 @@
 # 26 – Konzept: alle Konten an einem Ort, ohne ständiges Hochladen
 
-**Stand 29.12.2026. Umgesetzt: Etappen A bis C.** Das Konzept vergleicht die Vorgabe „Zentrale Finanzdaten-Aggregation“ mit dem, was die App schon kann, und legt fest, was übernommen wird, was nicht und in welcher Reihenfolge.
+**Stand 29.12.2026. Umgesetzt: Etappen A bis D.** Das Konzept vergleicht die Vorgabe „Zentrale Finanzdaten-Aggregation“ mit dem, was die App schon kann, und legt fest, was übernommen wird, was nicht und in welcher Reihenfolge.
 
 Ziel: Unter „Vermögen“ steht jederzeit, wie viel da ist und **wo** es liegt, ohne nach jedem Kauf eine Datei hochzuladen.
 
@@ -28,10 +28,10 @@ Ziel: Unter „Vermögen“ steht jederzeit, wie viel da ist und **wo** es liegt
 | Erst lokaler Stand, dann neuer | **ja** bei Seiten und Kursen | Kontostände liegen nur im Arbeitsspeicher und sind nach einem Neustart weg |
 | Aktualität sichtbar | **ja** je Konto („lückenlos bis“, Hinweis ab 30 Tagen) | unter „Vermögen“ nicht je Ort |
 | Gesamtvermögen, Klassen, Verlauf | **ja** | Ansicht nach Ort |
-| Gewinn | **ja**: Wert, Eingezahlt, Gewinn je Zeitraum | Rendite in Prozent, realisiert und offen getrennt |
-| Einnahmen, Ausgaben | nein | braucht Bankumsätze |
-| Dividenden, Zinsen | als Buchung **gespeichert** | keine Übersicht |
-| Interne Überweisungen | **ja** bei Coins | Geld zwischen Bank und Broker |
+| Gewinn | **ja**: Wert, Eingezahlt, Gewinn je Zeitraum, Rendite in Prozent (Etappe D) | realisiert und offen getrennt |
+| Einnahmen, Ausgaben | **ja** (Etappe D), ohne verbundene Bank nur Kartenzahlungen bei Trade Republic | Kategorien wie Miete oder Lebensmittel |
+| Dividenden, Zinsen | **ja**, je Monat (Etappe D) | erwartete Zahlungen |
+| Interne Überweisungen | **ja** bei Coins und zwischen Bank und Broker (Etappe D) | – |
 | Sicherheit | Schlüssel verschlüsselt, nur Leserechte, nur auf diesem Rechner erreichbar | keine Anmeldung; nötig, sobald die App von außen erreichbar sein soll |
 
 **Nicht in der Vorgabe erwähnt, aber da:** Steuer-Engine mit Haltefristen, Krypto-Report für das Finanzamt, Ausfüllhilfe zur Steuererklärung samt Lohnbelegen, Marktlage, Indikatoren mit Zeugnis, Prognosen mit Rückrechnung, Chartanalyse, Black-Swan-Barometer, Coin-Check, Aktien-Check, Börsen-Finder und der Blick durch das Depot.
@@ -129,7 +129,7 @@ Der modulare Monolith bleibt. Eigene Dienste, Warteschlangen oder ein zweites Da
 | **A. Wo liegt mein Geld?** (umgesetzt; Punkt 1 kam mit B, die Punkte 4 und das gemeinsame Wiederholen aus 6 mit G) | Ansicht nach Ort mit Anteil, Stand und nächstem Schritt; letzter Stand bleibt gespeichert; Protokoll der Abrufe (Punkte 1, 2, 4, 6) | mittel | nichts |
 | **B. Scalable und Wertpapierkurse** (umgesetzt, siehe [04](04-importe.md#scalable-verbinden-scalable); Buchungen erst nach einer echten Ausgabe) | Depot und Guthaben von selbst, aktuelle Kurse für Aktien und Fonds | mittel | `sc` einrichten, einmal pro Woche anmelden, eine echte Ausgabe zum Prüfen |
 | **C. Banken und Trade Republic** (umgesetzt, siehe [04](04-importe.md#banken-und-trade-republic-verbinden-bank)) | Girokonto und weitere Konten; Lücke zwischen zwei Exporten (Punkt 8) | mittel | Zugang bei Enable Banking, Freigabe alle 90 Tage |
-| **D. Geldfluss** | Einnahmen, Ausgaben, Dividenden und Zinsen je Monat; eigene Überweisungen zählen nicht; Rendite in Prozent | groß | nichts |
+| **D. Geldfluss** (umgesetzt, siehe [10](10-cockpit.md#geldfluss)) | Einnahmen, Ausgaben, Dividenden und Zinsen je Monat; eigene Überweisungen zählen nicht; Rendite in Prozent | groß | nichts |
 | **E. Sachwerte** | Gold nach Gewicht zum laufenden Kurs, Restschuld nach Tilgungsplan, Erinnerung bei alten Schätzwerten | klein | Angaben eintragen |
 | **F. Wallets** | Stand aus der Blockchain über die öffentliche Adresse, zuerst Bitcoin, dann Ethereum und Solana | groß | Adresse eintragen |
 | **G. Weitere Börsen** | Kraken, Coinbase (Punkte 3, 5, 7 vorher) | klein je Börse | nur bei eigenem Konto |

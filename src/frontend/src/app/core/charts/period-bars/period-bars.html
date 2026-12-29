@@ -1,0 +1,16 @@
+<div class="plot">
+  <div class="grid" aria-hidden="true">
+    @for (t of ticks(); track t.v) { <span class="tick" [class.zero]="t.v === 0" [style.top.%]="t.top"><i>{{ format()(t.v) }}</i></span> }
+  </div>
+  <div class="bars">
+    @for (b of bars(); track b.key) {
+      <button type="button" [class.on]="selected() === b.key" [class.off]="selected() !== null && selected() !== b.key" [attr.aria-pressed]="selected() === b.key" [attr.aria-label]="b.text" [title]="b.text" (click)="picked.emit(b.key)" [attr.data-testid]="'bar-' + b.key">
+        <span class="column up" [style.height.%]="zero()">@for (p of b.up; track $index) { <span [style.height.%]="(p.height / zero()) * 100" [style.background]="p.color"></span> }</span>
+        <span class="column down" [style.height.%]="100 - zero()">@for (p of b.down; track $index) { <span [style.height.%]="(p.height / (100 - zero())) * 100" [style.background]="p.color"></span> }</span>
+      </button>
+    }
+  </div>
+</div>
+<div class="labels" aria-hidden="true">
+  @for (b of bars(); track b.key) { <span>{{ b.label }}@if (b.sub) { <small>{{ b.sub }}</small> }</span> }
+</div>

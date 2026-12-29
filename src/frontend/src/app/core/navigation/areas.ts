@@ -46,6 +46,7 @@ export const NAV_AREAS: NavArea[] = [
       { fragment: 'bestand', label: 'Bestand heute', id: 'holdings', icon: 'event_available', about: 'Wann kann ich was steuerfrei verkaufen?' },
       { fragment: 'depot', label: 'Was steckt in deinem Depot?', id: 'depot', icon: 'layers', about: 'Welche Firmen und Länder besitze ich wirklich?' },
       { fragment: 'verlauf', label: 'Verlauf', id: 'history', icon: 'show_chart', about: 'Wie hat es sich entwickelt?' },
+      { fragment: 'geldfluss', label: 'Geldfluss', id: 'cash-flow', icon: 'swap_vert', about: 'Was kommt rein, was geht raus?' },
     ],
   },
   {

@@ -3,7 +3,7 @@ import { WealthHistoryView, WealthPosition, WealthView } from '../../core/api/we
 import { Holding } from '../../core/api/models';
 import { el, setup, text } from '../../testing';
 import { parseAmount } from './amount';
-import { changeIn, coinsOf, courseOf, dayWatch, isCurrent, mergeCoins, periods, withLive } from './wealth-classes';
+import { changeIn, coinsOf, courseOf, dayWatch, isCurrent, mergeCoins, periods, returnIn, withLive } from './wealth-classes';
 
 const position = (over: Partial<WealthPosition>): WealthPosition => ({
   class: 'Crypto', name: 'Bitcoin', symbol: 'BTC', accountId: 'a1', account: 'Börse', quantity: 0.5, priceEur: 50000, valueEur: 25000, valuedOn: null, costEur: 20000,
@@ -69,6 +69,15 @@ describe('Cockpit', () => {
     expect(el(fixture, 'group-Crypto')!.querySelector('.links a')!.getAttribute('href')).toBe('/cockpit#bestand');
   });
 
+  it('zeigt den Geldfluss, sobald es einen gibt', async () => {
+    const { http, fixture } = await open(view());
+    expect(el(fixture, 'cash-flow')).toBeNull();
+    http.expectOne('/api/wealth/cash-flow').flush({ months: [{ month: '2026-12-01', income: 0, spending: 0, dividends: 12, interest: 0, rewards: 0, fees: 0, taxes: 0, paidIn: 0, paidOut: 0 }], bankSince: null, hasCards: false, withoutValue: 0 });
+    await fixture.whenStable();
+    expect(el(fixture, 'cash-flow')!.closest('#geldfluss')).not.toBeNull();
+    expect(text(fixture, 'flow-figures')).toContain('Dividenden');
+  });
+
   it('lässt den Bestand ohne Coins weg', async () => {
     const { fixture } = await open(view());
     expect(el(fixture, 'holdings')).toBeNull();
@@ -99,6 +108,7 @@ describe('Cockpit', () => {
     // Der Wert ist seit der Berechnung auf 25.000 € gestiegen: 1.000 € mehr Gewinn.
     expect(text(fixture, 'history-result')).toContain('+5.000 € Gewinn');
     expect(text(fixture, 'history-result')).toContain('25.12.2026 – heute · 19.000 € eingezahlt');
+    expect(text(fixture, 'history-rate')).toMatch(/^Rendite \+2\d,\d %$/);
     expect(text(fixture, 'history-without')).toContain('ZZZ');
     expect(text(fixture, 'history-later')).toContain('Schulden ab heute');
     expect([...fixture.nativeElement.querySelectorAll('[data-testid="x-tick"]')].map((t: Element) => t.textContent)).toEqual(['25.', '26.']);
@@ -208,10 +218,33 @@ describe('Rechenhelfer des Cockpits', () => {
   it('nennt den Gewinn ohne Einzahlungen und nur für Zeiträume, die es gibt', () => {
     const values = [100, 110, 110, 110, 110, 110, 110, 330];
     const paid = [100, 100, 100, 100, 100, 100, 100, 300];
-    expect(periods({ start: '2026-12-19', values, paid })).toEqual([{ label: 'heute', eur: 20, percent: (20 / 310) * 100 }, { label: 'in 7 Tagen', eur: 30, percent: 10 }]);
+    const list = periods({ start: '2026-12-19', values, paid });
+    expect(list.map((p) => [p.label, p.eur])).toEqual([['heute', 20], ['in 7 Tagen', 30]]);
+    expect(list[0].percent).toBeCloseTo((20 / 310) * 100, 6);
+    // 200 € kamen erst am letzten Tag dazu und konnten kaum etwas beitragen.
+    const x = 1 + list[1].percent! / 100;
+    expect(100 * x + 200 * x ** (1 / 7)).toBeCloseTo(330, 6);
     expect(periods({ start: '2026-12-19', values, paid: null })).toEqual([]);
     expect(changeIn({ start: '2026-12-19', values, paid }, null, 7)).toEqual({ value: 330, paid: 300, gain: 30 });
     expect(changeIn({ start: '2026-12-19', values, paid: null }, 1, 7)).toEqual({ value: 220, paid: 0, gain: null });
+  });
+
+  it('rechnet die Rendite nach Dauer und Höhe des angelegten Gelds', () => {
+    const days = (n: number, f: (i: number) => number) => Array.from({ length: n }, (_, i) => f(i));
+    const c = (values: number[], paid: number[] | null) => ({ start: '2025-01-01', values, paid });
+    // Zwei Jahre, aus 1.000 € wurden 1.210 €: 21 % zusammen, 10 % im Jahr.
+    const two = c(days(731, (i) => (i === 730 ? 1210 : 1000)), days(731, () => 1000));
+    expect(returnIn(two, 0, 730)!.percent).toBeCloseTo(21, 6);
+    expect(returnIn(two, 0, 730)!.yearly).toBeCloseTo(10, 6);
+    expect(returnIn(two, 700, 730)!.yearly).toBeNull();
+    // Seit Beginn zählt der erste Tag mit, eine Auszahlung am Ende ist kein Verlust.
+    expect(returnIn(c([1050, 1100, 100], [1000, 1000, 0]), null, 2)!.percent).toBeCloseTo(10, 6);
+    // Verlust, Totalverlust ohne Zahl, negativer Wert und Bereiche ohne Buchungen.
+    expect(returnIn(c([1000, 400], [1000, 1000]), 0, 1)!.percent).toBeCloseTo(-60, 6);
+    expect(returnIn(c([1000, 0], [1000, 1000]), 0, 1)).toBeNull();
+    expect(returnIn(c([-5, 10], [0, 0]), 0, 1)).toBeNull();
+    expect(returnIn(c([1000, 1100], null), 0, 1)).toBeNull();
+    expect(returnIn(c([0, 0], [0, 0]), 0, 1)).toBeNull();
   });
 
   it('fasst denselben Coin zusammen, ohne einen Kaufpreis zu erfinden', () => {
