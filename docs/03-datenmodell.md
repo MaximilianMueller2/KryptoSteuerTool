@@ -58,6 +58,7 @@ erDiagram
 | `AccountStanding` | Letzter vom Anbieter bestätigter Stand je Konto, nur für „Vermögen“ |
 | `SyncRun` | Protokoll der Abrufe je Konto |
 | `BankMovement` | Umsatz eines Bankkontos: Tag und Betrag, Gegenüber und Zweck verschlüsselt; `Key` je Konto eindeutig. Getrennt von `Transaction`, geht nie in die Steuer ein |
+| `BankFetch` | Verbrauchter Abruf bei einer Bank mit Zeitpunkt, für die Grenze von vier am Tag. Bewusst ohne Verweis auf ein Konto, damit Löschen und Neuverbinden sie nicht umgeht; Zeilen älter als zwei Tage fallen weg |
 | `ReviewItem` | Eintrag der Review-Queue, z. B. Saldo-Abweichung; Ausbau in P11 (P5) |
 
 `TaxProfile` (Person oder Unternehmen, Stammdaten verschlüsselt) und `TaxReturn` (eine je Profil und Jahr, Angaben verschlüsselt) gehören zur

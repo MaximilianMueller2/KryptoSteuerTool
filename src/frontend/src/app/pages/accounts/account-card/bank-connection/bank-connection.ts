@@ -59,6 +59,8 @@ export class BankConnection {
   protected readonly connected = computed(() => !!this.connections.of(this.account().id));
   /** Auch nach einem Neuladen der Seite geht es dort weiter, wo man aufgehört hat. */
   protected readonly confirming = computed(() => !!this.loginUrl() || !!this.status()?.waiting);
+  /** Alle Abrufe des Tages sind verbraucht; ein weiterer könnte den Zugang sperren. */
+  protected readonly used = computed(() => this.status()?.fetchesLeft === 0);
   protected readonly endsSoon = computed(() => {
     const until = this.status()?.validUntil;
     return !!until && new Date(until).getTime() - Date.now() < REMIND_DAYS * 86_400_000;
@@ -130,7 +132,8 @@ export class BankConnection {
       this.status.set(s);
       this.loginUrl.set(null);
       this.address.set('');
-      this.sync();
+      if (this.used()) this.refresh();
+      else this.sync();
     });
   }
 
