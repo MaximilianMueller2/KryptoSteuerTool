@@ -7,7 +7,7 @@
     <div>
       <h3 i18n="@@fc.checkInside">So oft lag der Kurs im 80-%-Bereich</h3>
       <ul class="columns" data-testid="check">
-        @for (h of inside(); track h.name) { <li><span class="name muted">{{ h.name }}</span><span class="plot" aria-hidden="true"><span class="bar" [style.height.%]="h.share"></span></span><strong>{{ h.text }}</strong></li> }
+        @for (h of inside(); track h.name) { <li><span class="name muted">{{ h.short }}</span><span class="plot" aria-hidden="true"><span class="bar" [style.height.%]="h.share"></span></span><strong>{{ h.text }}</strong></li> }
       </ul>
     </div>
     @if (typical().length) {

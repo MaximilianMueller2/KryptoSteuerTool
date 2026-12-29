@@ -9,6 +9,7 @@ import { timeAxis } from '../../../core/charts/time-axis/time-scale';
 import { TimeAxisView } from '../../../core/charts/time-axis/time-axis';
 import { Span, clampSpan } from '../../../core/charts/span';
 import { SpanGestures } from '../../../core/charts/span-gestures';
+import { zoomOf } from '../../../core/screen-zoom';
 import { PATTERNS, isOpen, patternKey } from '../chart-readings';
 import { Theory } from '../chart-theories';
 
@@ -370,8 +371,8 @@ export class CandleChart implements AfterViewInit {
   }
 
   private indexAt(clientX: number): number {
-    const left = this.box().nativeElement.getBoundingClientRect().left;
+    const box = this.box().nativeElement;
     const { from, to } = this.span();
-    return from + Math.min(1, Math.max(0, (clientX - left - PAD.left) / this.plotWidth())) * (to - from);
+    return from + Math.min(1, Math.max(0, ((clientX - box.getBoundingClientRect().left) / zoomOf(box) - PAD.left) / this.plotWidth())) * (to - from);
   }
 }

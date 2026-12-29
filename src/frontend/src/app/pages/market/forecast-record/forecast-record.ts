@@ -2,7 +2,7 @@ import { Component, computed, input } from '@angular/core';
 import { Segments } from '../../../core/charts/segments/segments';
 import { ForecastView } from '../../../core/api/forecast-api';
 import { formatDay, formatNumber } from '../../../core/charts/scales';
-import { GRADES, chance, gain, horizonName, move, roughUsd } from '../forecast-readings';
+import { GRADES, chance, gain, horizonName, move, roughUsd, shortHorizon } from '../forecast-readings';
 
 /** Rückrechnung: Wie gut lagen die Spannen und die Zyklus-Regel früher? */
 @Component({
@@ -15,7 +15,7 @@ export class ForecastRecord {
   readonly view = input.required<ForecastView>();
 
   protected readonly inside = computed(() =>
-    this.view().outlook.models[0].horizons.filter((h) => h.checks > 0).map((h) => ({ name: horizonName(h.days, false), share: h.inside80 * 100, text: chance(h.inside80) })));
+    this.view().outlook.models[0].horizons.filter((h) => h.checks > 0).map((h) => ({ name: horizonName(h.days, false), short: shortHorizon(h.days), share: h.inside80 * 100, text: chance(h.inside80) })));
   /** So weit lag die Mitte in der Hälfte der Fälle höchstens daneben; die Balken vergleichen die Zeiträume. */
   protected readonly typical = computed(() => {
     const known = this.view().outlook.models[0].horizons.filter((h) => h.typical);

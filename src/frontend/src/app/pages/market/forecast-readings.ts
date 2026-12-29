@@ -38,6 +38,9 @@ export function horizonName(days: number, dative = true): string {
   return years === 1 ? '1 Jahr' : `${years} Jahre${dative ? 'n' : ''}`;
 }
 
+/** Unter schmalen Säulen: „3 Mon.“, „1 Jahr“. */
+export const shortHorizon = (days: number): string => horizonName(days, false).replace(/Monate?/, 'Mon.');
+
 /** Veränderung gegenüber einem Kurs, gerundet: „+254 %“, „±0 %“. */
 export function move(price: number, from: number): string {
   const percent = Math.round((price / from - 1) * 100);

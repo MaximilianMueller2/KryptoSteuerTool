@@ -1,4 +1,5 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { BitcoinApi, BitcoinPrice, BitcoinView } from '../../../core/api/bitcoin-api';
@@ -64,6 +65,7 @@ const VIEWS: PageView[] = [
 })
 export class BitcoinPage implements OnInit {
   private readonly api = inject(BitcoinApi);
+  private readonly destroyRef = inject(DestroyRef);
 
   private waiting: ReturnType<typeof setTimeout> | undefined;
 
@@ -90,7 +92,7 @@ export class BitcoinPage implements OnInit {
   constructor() {
     poll(PRICE_MS, () => (this.ready() ? this.api.price() : null), (p) => this.price.set(p));
     poll(REFRESH_MS, () => (this.refresh(), null), () => undefined);
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.waiting));
+    this.destroyRef.onDestroy(() => clearTimeout(this.waiting));
   }
 
   ngOnInit(): void {
@@ -102,13 +104,13 @@ export class BitcoinPage implements OnInit {
     if (v.start || !this.view()) this.view.set(v);
     this.failed.set(false);
     if (!v.refreshing) return this.loading.set(false);
-    this.waiting = setTimeout(() => this.api.view().subscribe({ next: (n) => this.take(n), error: () => this.loading.set(false) }), LOADING_MS);
+    this.waiting = setTimeout(() => this.api.view().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: (n) => this.take(n), error: () => this.loading.set(false) }), LOADING_MS);
   }
 
   protected refresh(): void {
     if (this.loading()) return;
     this.loading.set(true);
-    this.api.refresh().subscribe({
+    this.api.refresh().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (v) => this.take(v),
       error: () => {
         this.failed.set(true);

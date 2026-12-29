@@ -32,7 +32,7 @@ describe('ForecastPage', () => {
     await show('spannen', { ...forecastView(), refreshing: true });
     expect(at('ranges')).toMatch(/in 1 Jahr.*150 – 300 \$.*Mitte.*in 1 Jahr150 – 300 \$200 \$100 – 400 \$/);
     expect(at('levels')).toContain('500 $All-Time High< 1 %9 %30 %');
-    expect(at('check')).toBe('1 Monat82 %1 Jahr82 %');
+    expect(at('check')).toBe('1 Mon.82 %1 Jahr82 %');
     await showView(fixture, 'ueberblick');
     expect(at('scenario-0')).toContain('62 %');
 

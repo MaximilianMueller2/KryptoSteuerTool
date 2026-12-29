@@ -1,4 +1,4 @@
-:host { display: flex; flex-direction: column; max-height: 76vh; }
+:host { display: flex; flex-direction: column; max-height: calc(76vh / var(--ks-zoom, 1)); }
 .field { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--mat-sys-outline-variant); }
 .field mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
 input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--mat-sys-on-surface); font: var(--mat-sys-title-medium); }

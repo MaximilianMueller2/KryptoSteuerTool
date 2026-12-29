@@ -17,3 +17,9 @@ summary:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offse
 @media (max-width: 600px) {
   .more { padding-left: 0; }
 }
+@media (max-width: 480px) {
+  summary { grid-template-columns: 52px minmax(0, 1fr) 24px; gap: 0 12px; }
+  .tile { grid-row: 1 / 3; }
+  .until { grid-column: 2; grid-row: 2; }
+  .open { grid-column: 3; grid-row: 1 / 3; }
+}

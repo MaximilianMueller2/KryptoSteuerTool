@@ -68,7 +68,7 @@ public sealed class ReviewService(IReviewStore store, TaxRunService taxRuns, IAc
     {
         var computed = year is { } y
             ? await taxRuns.ComputeAsync(new TaxRunRequest { Year = y }, cancellationToken, throughYearEnd: true)
-            : await taxRuns.ComputeAsync(new TaxRunRequest { Year = clock.GetUtcNow().Year }, cancellationToken);
+            : await taxRuns.ComputeAsync(TaxRunRequest.Current(clock), cancellationToken);
         var transactions = computed.Input.Transactions.ToDictionary(t => t.Id);
         var symbols = computed.Input.Assets;
         var names = (await accounts.ListAsync(cancellationToken)).ToDictionary(a => a.Id, a => a.Name);
@@ -161,7 +161,7 @@ public sealed class ReviewService(IReviewStore store, TaxRunService taxRuns, IAc
             .OrderBy(o => o.HeldAtUtc).FirstOrDefault(o => heldAtUtc is null || o.HeldAtUtc == heldAtUtc);
         if (opening is null)
         {
-            var findings = (await taxRuns.ComputeAsync(new TaxRunRequest { Year = clock.GetUtcNow().Year }, cancellationToken)).Result.Findings;
+            var findings = (await taxRuns.ComputeAsync(TaxRunRequest.Current(clock), cancellationToken)).Result.Findings;
             var missing = findings.FirstOrDefault(f => f.Kind == FindingKind.NegativeHolding && f.AccountId == accountId && f.AssetId == assetId && f.AtUtc == heldAtUtc)
                 ?? throw new ReviewException("Für diesen Coin fehlt zu diesem Zeitpunkt kein Kauf.");
             if (acquiredOn is null && costEur is null) throw new ReviewException("Gib ein Kaufdatum oder einen Kaufpreis an.");

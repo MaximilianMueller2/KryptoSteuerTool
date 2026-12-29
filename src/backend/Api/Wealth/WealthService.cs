@@ -44,7 +44,7 @@ public sealed class WealthService(
     {
         var balancesTask = hub.BalancesAsync(cancellationToken);
         // Der DbContext verträgt keine gleichzeitigen Abfragen; der Hub nutzt eigene.
-        var computed = await tax.ComputeAsync(new TaxRunRequest { Year = clock.GetUtcNow().Year }, cancellationToken);
+        var computed = await tax.ComputeAsync(TaxRunRequest.Current(clock), cancellationToken);
         var taxData = await tax.DataAsync(cancellationToken);
         var transactions = taxData.Transactions;
         var accountList = await accounts.ListAsync(cancellationToken);

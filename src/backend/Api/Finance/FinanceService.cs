@@ -56,15 +56,15 @@ public sealed class FinanceService(PaymentSource source, IFinanceStore store, IE
         return dismissed is null || view is null ? view : view with { Dismissed = [.. dismissed] };
     }
 
-    /// <summary>Die Quelle, die am weitesten zurückliegt, bestimmt, bis wann nichts fehlt. Eine Bank ist bis zum letzten Abruf vollständig, auch ohne neue Umsätze.</summary>
+    /// <summary>Die Quelle, die am weitesten zurückliegt, bestimmt, bis wann nichts fehlt. Eine Bank ist bis zum Tag vor dem letzten Abruf vollständig, auch ohne neue Umsätze; der Tag selbst läuft noch.</summary>
     private async Task<DateOnly> KnownUntilAsync(CashFlowInput input, IReadOnlyList<Payment> payments, CancellationToken cancellationToken)
     {
-        var until = input.Today;
+        var until = input.Today.AddDays(-1);
         foreach (var account in payments.GroupBy(p => p.AccountId))
         {
             var last = account.Max(p => p.Day);
             if (input.Transactions.Where(t => t.AccountId == account.Key).Select(t => BerlinTime.DateOf(t.TimestampUtc)).DefaultIfEmpty().Max() is var booked && booked > last) last = booked;
-            if (input.Banks.Contains(account.Key) && (await connections.GetCredentialAsync(account.Key, BankSyncService.ProviderKey, cancellationToken))?.LastSyncAtUtc is { } sync && BerlinTime.DateOf(sync) > last) last = BerlinTime.DateOf(sync);
+            if (input.Banks.Contains(account.Key) && (await connections.GetCredentialAsync(account.Key, BankSyncService.ProviderKey, cancellationToken))?.LastSyncAtUtc is { } sync && BerlinTime.DateOf(sync).AddDays(-1) is var complete && complete > last) last = complete;
             if (last < until) until = last;
         }
         return until;

@@ -26,17 +26,17 @@ public sealed record AccountMoney(decimal Value, decimal Cash);
 /// <param name="Cash">Alles verfügbare Geld; <c>null</c>, wenn keins bekannt ist.</param>
 public sealed record Holdings(decimal? Cash, IReadOnlyDictionary<Guid, AccountMoney> Accounts)
 {
-    /// <summary>Kredite mit bekanntem Zins.</summary>
+    /// <summary>Kredite mit bekanntem Zins. Positionen nennen Schulden als positiven Betrag, erst die Summe der Gruppe zieht sie ab.</summary>
     public IReadOnlyList<OpenDebt> Debts { get; init; } = [];
 
     public static Holdings From(WealthView wealth)
     {
         var known = wealth.Groups.SelectMany(g => g.Positions).Where(p => p.ValueEur is not null).ToList();
         var cash = known.Where(p => p.Class == WealthClass.Cash).ToList();
-        return new(cash.Count == 0 ? null : cash.Sum(p => p.ValueEur!.Value), known.Where(p => p.AccountId is not null).GroupBy(p => p.AccountId!.Value)
+        return new(cash.Count == 0 ? null : cash.Sum(p => p.ValueEur!.Value), known.Where(p => p.AccountId is not null && p.Class != WealthClass.Debt).GroupBy(p => p.AccountId!.Value)
             .ToDictionary(g => g.Key, g => new AccountMoney(g.Sum(p => p.ValueEur!.Value), g.Where(p => p.Class == WealthClass.Cash).Sum(p => p.ValueEur!.Value))))
         {
-            Debts = [.. known.Where(p => p is { Class: WealthClass.Debt, Loan: not null, ValueEur: < 0 }).Select(p => new OpenDebt(p.Name, -p.ValueEur!.Value, p.Loan!.Rate, p.Loan.Payment))],
+            Debts = [.. known.Where(p => p is { Class: WealthClass.Debt, Loan: not null, ValueEur: > 0 }).Select(p => new OpenDebt(p.Name, p.ValueEur!.Value, p.Loan!.Rate, p.Loan.Payment))],
         };
     }
 }

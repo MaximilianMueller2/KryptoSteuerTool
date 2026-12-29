@@ -1,8 +1,10 @@
 import { Component, DestroyRef, OnInit, computed, effect, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MarketApi, ReturnTable } from '../../../core/api/market-api';
 import { formatNumber } from '../../../core/charts/scales';
+import { signOf } from '../../../core/german';
 import { MonthStat, YearFilter, monthStats, yearRows, yearStats } from '../returns';
 import { ChartCard } from '../chart-card/chart-card';
 
@@ -14,7 +16,7 @@ const RETRIES = 24;
 const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 const LONG = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 
-const signed = (v: number): string => `${v < 0 ? '−' : '+'}${formatNumber(Math.abs(v) * 100, Math.abs(v) < 1 ? 1 : 0)}`;
+const signed = (v: number): string => `${signOf(v * 100)}${formatNumber(Math.abs(v) * 100, Math.abs(v) < 1 ? 1 : 0)}`;
 
 /** Monatsrenditen als Tabelle: Jahre in Zeilen, Monate in Spalten, wahlweise nur bestimmte Jahre des US-Wahlzyklus. */
 @Component({
@@ -90,7 +92,7 @@ export class MonthlyReturns implements OnInit {
       const timer = setTimeout(() => this.load(left - 1), RETRY_MS);
       this.destroyRef.onDestroy(() => clearTimeout(timer));
     };
-    this.api.returns().subscribe({
+    this.api.returns().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (v) => {
         this.tables.set(v.tables);
         again(v.refreshing);

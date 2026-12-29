@@ -13,6 +13,7 @@ Beraten kann die App nur, wenn sie die Bankkonten kennt. Gehalt, Miete, Abos und
 | verbunden, noch keine Umsätze | Hinweis, dass sie gleich kommen |
 | verbunden | nur eine Zeile: welche Konten zählen und ob noch eins fehlt |
 | Abruf gestört | Warnung mit dem Weg zur Verbindung |
+| früher verbunden, jetzt getrennt | „… ist nicht mehr verbunden“ mit „Wieder verbinden“; die bisherigen Umsätze zählen weiter |
 
 Einkommen, freies Geld und Prognose erscheinen nur mit Bankumsätzen. Ohne sie bleibt die Fläche weg, statt eine falsche Zahl zu nennen. Vorschläge, die allein aus Buchungen folgen (Handelsgebühren, Funding, Steuer, Abos über die Karte), gibt es schon vorher; der Weg zur Bank bleibt darüber stehen.
 
@@ -38,7 +39,7 @@ Besonderheiten:
 - **Gespart und angelegt:** Einzahlungen bei Brokern und Börsen sind keine Ausgabe; mehr im Abschnitt „Hauptkonto und Gespartes“. **Umgebucht** ist, was zwischen anderen eigenen Konten wandert.
 - **Fremde Währung** zählt nicht mit; die Zahl der Umsätze steht dabei.
 
-**Üblich** ist die Mitte (Median) der bis zu zwölf vollen Monate davor, mindestens drei. Der erste und der laufende Monat gelten nie als voll. Monate mit und ohne Bank werden nie miteinander verglichen. Abweichungen unter 20 % oder 15 € heißen „wie üblich“. Diese Grenzen sind gesetzt, nicht gemessen.
+**Üblich** ist die Mitte (Median) der bis zu zwölf vollen Monate davor, mindestens drei. Der erste und der laufende Monat gelten nie als voll. Weil am Tag des Abrufs noch etwas kommen kann, reicht die Kenntnis (`KnownUntil`) nur bis zum Tag davor. Monate mit und ohne Bank werden nie miteinander verglichen. Abweichungen unter 20 % oder 15 € heißen „wie üblich“. Diese Grenzen sind gesetzt, nicht gemessen.
 
 ### Hauptkonto und Gespartes
 
@@ -113,7 +114,7 @@ Ansicht „Planen“, sobald Einkommen, Kosten und Guthaben bekannt sind. `Liqui
 
 - **Start:** alles Geld laut „Vermögen“.
 - **Einkommen und Alltag:** dieselben Werte wie im Überblick, Alltag samt Seltenem und Großem. Vom laufenden Monat zählen nur die restlichen Tage; ist das Gehalt schon da, kommt es nicht noch einmal.
-- **Verträge und Sparpläne** stehen in dem Monat, in dem sie fällig werden, eine Jahresversicherung also auf einmal.
+- **Verträge und Sparpläne** stehen in dem Monat, in dem sie fällig werden, eine Jahresversicherung also auf einmal. Was fällig war, aber noch nicht gebucht ist (Feiertag, Wochenende), geht im laufenden Monat noch ab: Das Geld liegt ja noch auf dem Konto.
 - **Spanne:** Schwankung der eigenen vollen Monate (Einkommen minus Ausgaben ohne Verträge), t-Verteilung, 80 %. Sie wächst mit der Zeit und ist bei wenigen Monaten breiter, weil dann auch der Durchschnitt unsicher ist: Schwankung · √(k + k²/n) für k Monate voraus aus n Monaten.
 - **Nachgerechnet** (`LiquidityChecks`): Die App stellt sich an das Ende von bis zu zwölf früheren Monaten, kennt nur, was damals bekannt war, und prüft, ob das Ergebnis nach drei Monaten in der Spanne lag. Umbuchungen bleiben dabei außen vor. Trafen von mindestens fünf weniger als 60 %, steht die Warnung sichtbar da.
 - **Muster im Jahr** (Weihnachten, Sommer) rechnet die App nicht ein.

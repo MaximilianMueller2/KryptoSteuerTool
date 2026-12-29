@@ -79,7 +79,9 @@ public sealed class WealthHistoryBuilder
         _days = input.Today.DayNumber - _start.DayNumber + 1;
         _byDay = Enumerable.Range(0, _days).Select(_ => new List<Transaction>()).ToArray();
         foreach (var (t, day) in bookings) _byDay[Index(day)].Add(t);
-        Replay(bookings.GroupBy(b => b.Tx.AccountId).ToDictionary(g => g.Key, g => Index(g.Max(b => b.Day))));
+        // Ein eigenes Konto, auf das übertragen wurde, kennt die App bis zu diesem Übertrag, auch ohne eigene Buchung.
+        var known = bookings.Select(b => (Account: b.Tx.AccountId, b.Day)).Concat(bookings.Where(b => input.OwnTransfers?.ContainsKey(b.Tx.Id) == true).Select(b => (Account: input.OwnTransfers![b.Tx.Id], b.Day)));
+        Replay(known.GroupBy(b => b.Account).ToDictionary(g => g.Key, g => Index(g.Max(b => b.Day))));
     }
 
     /// <summary>Coins und Zeiträume, deren Tageskurse gebraucht werden.</summary>

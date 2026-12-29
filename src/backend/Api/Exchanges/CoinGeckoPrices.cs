@@ -107,7 +107,7 @@ public sealed partial class CoinGeckoPrices(IHttpClientFactory httpClients, Time
                 continue;
             }
 
-            _ids[symbol] = new(null, now + RetryUnknown);
+            // Erst nach der Antwort merken: Bricht der Aufrufer ab, gälte der Coin sonst stundenlang als unbekannt.
             if (await TryAsync(() => ByContractAsync(symbol, cancellationToken), cancellationToken) is { Length: > 0 } id) _ids[symbol] = new(id, now);
             else open.Add(symbol);
         }
@@ -120,6 +120,7 @@ public sealed partial class CoinGeckoPrices(IHttpClientFactory httpClients, Time
             var same = rows?.Where(r => r.Symbol.Equals(symbol, StringComparison.OrdinalIgnoreCase)).OrderByDescending(r => r.Cap).ToList();
             if (same is null) _ids[symbol] = new(null, now + RetryFailed);
             else if (same.Count > 0 && same[0].Cap > 0 && (same.Count == 1 || same[0].Cap >= same[1].Cap * Dominance)) _ids[symbol] = new(same[0].Id, now);
+            else _ids[symbol] = new(null, now + RetryUnknown);
         }
     }
 
