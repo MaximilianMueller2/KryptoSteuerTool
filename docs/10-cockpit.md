@@ -50,6 +50,20 @@ Alle Besitztümer an einer Stelle (Bereich „Vermögen“, `/cockpit`). **Reine
 - **Alte Schätzwerte** (`isOutdated`): Ist ein eigener Eintrag lange nicht bestätigt (Geld, Krypto und Wertpapiere 60 Tage, Schulden ohne Rate 90, Edelmetall mit festem Wert 180, Immobilien und Sonstiges 365), fragt die Seite nach. „Stimmt noch“ übernimmt denselben Wert mit dem heutigen Tag. Die Fristen sind gesetzt.
 - **Guthaben beim Broker** wird nicht aus Buchungen berechnet, weil z. B. Kartenzahlungen bei Trade Republic nicht als Buchung zählen. Die Seite bittet stattdessen um den Betrag. Ist Trade Republic verbunden (`docs/04-importe.md`), kommt er von dort und ersetzt den Eintrag von Hand.
 
+## Größenvergleich
+
+`pages/wealth/wealth-equivalent` (`#gegenwert`, Ansicht „Überblick“) zeigt zum Gesamtvermögen einen Gegenstand, der ungefähr so viel kostet, mit großem Foto, geschätztem Preis und Verhältnis. Nur Frontend, ohne KI, ohne Abruf: Preise, Quellen und Fotonachweise stehen fest in `equivalents.ts`, die Fotos in `public/vergleich`.
+
+- **Keine eigene Rechnung.** Es zählt `totalEur` der Seite. Ist die Summe nicht bekannt oder kleiner als der halbe Preis des günstigsten Gegenstands, fehlt die Karte.
+- **Welcher Gegenstand?** Der mit dem nächsten Preis, gemessen in Vielfachen (`pick-equivalent.ts`): Die Grenze zwischen zwei Nachbarn liegt bei der Wurzel aus dem Produkt ihrer Preise. Kein Nachbar kostet mehr als das 5,5-Fache des vorigen (Test).
+- **Bleibt bei Schwankungen.** Gewechselt wird erst, wenn der Wert 10 % über die Grenze hinaus ist. Damit nach dem Neuladen derselbe Gegenstand erscheint, spielt die Auswahl die letzten 30 Tage des Verlaufs nach. Solange noch Kurse fehlen (`refreshing`), wechselt nichts. 10 % und 30 Tage sind gesetzt, nicht gemessen.
+- **Nichts verrät den Betrag.** Der Browser merkt sich nur, ob die Karte ausgeblendet ist, nie den Gegenstand. Fotos liegen in der App und werden nie bei einem Dritten geladen.
+- **Preise** sind auf den genannten Seiten nachgelesen (Stand je Eintrag), gerundet und bei Dollar mit 1,07 $ je Euro umgerechnet. Baukosten und Auktionspreise sind keine Marktpreise; was ein Preis bedeutet, steht unter „Woher kommt der Preis?“. **Einmal im Jahr prüfen.**
+- **Fotos** stammen von Wikimedia Commons, zugeschnitten auf 1080 mal 720 Punkte (WebP, zusammen 2,4 MB, geladen wird nur das gezeigte). Urheber und Lizenz stehen auf der Karte und in `LICENSE.txt`. Sie zeigen ein Beispiel, nicht immer genau das Modell, zu dem der Preis gehört.
+- **Neuer Gegenstand:** Foto ablegen, Nachweis in `LICENSE.txt`, Eintrag an der richtigen Stelle der Liste. Die Tests prüfen Reihenfolge, Abstand, Abwechslung und Nachweis, nicht ob das Foto wirklich da liegt.
+
+Bewusst weggelassen: ein Fortschrittsbalken bis zum nächsten Gegenstand (wirkt wie ein Spiel und legt einen Kauf nahe), eine Auswahl nach Kategorien (bei zwei bis fünf passenden Gegenständen genügt „Anderer Vergleich“) und erzeugte Bilder oder Texte einer KI.
+
 ## Was steckt wirklich in deinem Depot?
 
 `DepotLens` zerlegt Fonds in ihre Firmen und zählt sie mit den Einzelaktien zusammen (`GET /api/wealth/depot`, `pages/wealth/depot-lens`, `#depot`). Wer mehrere breite Fonds hält, sieht so, wie oft dieselbe Firma im Depot steckt.

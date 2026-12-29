@@ -102,6 +102,9 @@ const missesPrices = (h: WealthHistoryView, view: WealthView): boolean =>
 /** Wert eines Bereichs; `null`, wenn zu keiner Position einer bekannt ist, denn 0 € wäre falsch. */
 export const valueOf = (g: WealthGroupView): number | null => (g.positions.length > 0 && g.positions.every((p) => p.valueEur === null) ? null : g.valueEur);
 
+/** Ob überhaupt ein Wert bekannt ist; sonst wäre „0 €“ falsch. */
+export const isKnown = (view: WealthView): boolean => view.groups.some((g) => valueOf(g) !== null);
+
 /** Ob ein laufender Kurs im Spiel ist. Ohne ihn hieße der Stand zu Unrecht „live“; ganz ohne Coins gilt der Zeitpunkt des Abrufs. */
 export function isLive(view: WealthView): boolean {
   const coins = view.groups.flatMap((g) => g.positions).filter((p) => p.coin !== null);
