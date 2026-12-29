@@ -57,6 +57,7 @@ erDiagram
 | `SocialDay`, `SocialSettings` | gelesene Beiträge von X je Tag und Tagesgrenze, weil X jeden Beitrag abrechnet |
 | `AccountStanding` | Letzter vom Anbieter bestätigter Stand je Konto, nur für „Vermögen“ |
 | `SyncRun` | Protokoll der Abrufe je Konto |
+| `BankMovement` | Umsatz eines Bankkontos: Tag und Betrag, Gegenüber und Zweck verschlüsselt; `Key` je Konto eindeutig. Getrennt von `Transaction`, geht nie in die Steuer ein |
 | `ReviewItem` | Eintrag der Review-Queue, z. B. Saldo-Abweichung; Ausbau in P11 (P5) |
 
 `TaxProfile` (Person oder Unternehmen, Stammdaten verschlüsselt) und `TaxReturn` (eine je Profil und Jahr, Angaben verschlüsselt) gehören zur

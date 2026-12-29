@@ -5,8 +5,10 @@ using KryptoSteuer.Api.Exchanges;
 using KryptoSteuer.Importers.Banking;
 using KryptoSteuer.Importers.Bitvavo;
 using KryptoSteuer.Importers.Bybit;
+using KryptoSteuer.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
@@ -77,9 +79,9 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
             return Json(path.Split('?')[0] switch
             {
                 "/application" => "{\"environment\":\"PRODUCTION\",\"active\":true,\"redirect_urls\":[\"https://localhost/zurueck\"]}",
-                "/aspsps" => "{\"aspsps\":[{\"name\":\"Trade Republic\",\"country\":\"DE\"}]}",
+                "/aspsps" => "{\"aspsps\":[{\"name\":\"Trade Republic\",\"country\":\"DE\"},{\"name\":\"ING\",\"country\":\"DE\"}]}",
                 "/accounts/u/balances" => "{\"balances\":[{\"balance_type\":\"ITBD\",\"balance_amount\":{\"currency\":\"EUR\",\"amount\":\"250.50\"}}]}",
-                _ => "{\"transactions\":[]}",
+                _ => $"{{\"transactions\":[{{\"booking_date\":\"{DateTime.UtcNow.AddDays(-1):yyyy-MM-dd}\",\"transaction_amount\":{{\"currency\":\"EUR\",\"amount\":\"12.30\"}},\"credit_debit_indicator\":\"DBIT\",\"creditor\":{{\"name\":\"Laden Muster\"}}}}]}}",
             });
         }
 
@@ -328,6 +330,34 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
         for (var i = 0; i < 50 && _bank.BalanceCalls < 2; i++) await Task.Delay(100);
         _bank.BalanceCalls.Should().Be(2);
         (await client.DeleteAsync(url)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task Ein_Bankkonto_zeigt_Guthaben_und_Umsaetze_und_verraet_sie_nicht_der_Datenbank()
+    {
+        await using var app = App(autoRefresh: false);
+        using var client = app.CreateClient();
+        var created = await client.PostAsJsonAsync("/api/accounts", new { name = "Giro", type = "Bank", platform = "Andere Bank", country = "DE" });
+        var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var url = $"/api/accounts/{id}/bank";
+        var key = new { applicationId = Guid.NewGuid().ToString(), privateKey = "SCHLUESSEL-1", bank = (string?)null };
+        var choice = await (await client.PostAsJsonAsync($"{url}/start", key)).Content.ReadFromJsonAsync<JsonElement>();
+        choice.GetProperty("url").ValueKind.Should().Be(JsonValueKind.Null);
+        choice.GetProperty("banks").EnumerateArray().Select(b => b.GetString()).Should().Equal("ING", "Trade Republic");
+        (await client.PostAsJsonAsync($"{url}/start", key with { bank = "ING" })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync($"{url}/confirm", new { address = $"https://localhost/zurueck?code=c&state={_bank.State}" })).EnsureSuccessStatusCode();
+        for (var i = 0; i < 2; i++) (await client.PostAsync($"{url}/sync", null)).EnsureSuccessStatusCode();
+
+        var move = (await client.GetFromJsonAsync<JsonElement>($"{url}/moves")).EnumerateArray().Should().ContainSingle("derselbe Umsatz kommt bei jedem Abruf wieder").Subject;
+        (move.GetProperty("amount").GetDecimal(), move.GetProperty("name").GetString()).Should().Be((-12.30m, "Laden Muster"));
+        using (var scope = app.Services.CreateScope())
+            (await scope.ServiceProvider.GetRequiredService<AppDbContext>().BankMovements.SingleAsync()).EncryptedDetails.Should().NotContain("Muster");
+
+        await client.GetFromJsonAsync<JsonElement>("/api/connections/balances");
+        var wealth = await client.GetFromJsonAsync<JsonElement>("/api/wealth");
+        wealth.GetProperty("totalEur").GetDecimal().Should().Be(250.50m);
+        wealth.GetProperty("openMoves").GetArrayLength().Should().Be(0, "ein Bankkonto braucht keinen Export");
+        wealth.GetProperty("places")[0].GetProperty("source").GetString().Should().BeOneOf("Live", "Stored");
     }
 
     [Fact]

@@ -28,9 +28,10 @@
         <span class="grow"><ng-container i18n="@@accounts.syncFailed">Der letzte Abruf hat nicht geklappt:</ng-container>&ngsp;{{ problem }}</span>
       </div>
     } @else if (balance(); as b) {
-      <ks-live-balance [balance]="b" [exchange]="provider()" [futures]="access()?.key === 'bitget'" />
+      <ks-live-balance [balance]="b" [exchange]="provider()" [bank]="money()" [futures]="access()?.key === 'bitget'" />
     }
 
+    @if (!money()) {
     @if (ledger(); as l) {
       <ks-ledger-card [status]="l" [hasApi]="!!access()" />
     }
@@ -41,16 +42,17 @@
       }
       <ks-provider-guide [provider]="providerInfo()" [name]="provider() || a.name" [showApi]="false" />
     </details>
+    }
 
-    @if (empty()) {
+    @if (empty() && !(money() && connection())) {
       <button matButton type="button" class="danger" (click)="remove()" [attr.data-testid]="'delete-' + a.name">
-        <mat-icon>delete</mat-icon> <ng-container i18n="@@accounts.delete">Leeres Konto löschen</ng-container>
+        <mat-icon>delete</mat-icon> @if (money()) { <ng-container i18n="@@accounts.deleteBank">Konto löschen</ng-container> } @else { <ng-container i18n="@@accounts.delete">Leeres Konto löschen</ng-container> }
       </button>
     }
   }
 
   @if (bank()) {
-    <ks-bank-connection [account]="a" [expanded]="connecting()" (changed)="changed.emit()" (failed)="failed.emit($event)" />
+    <ks-bank-connection [account]="a" [name]="provider() || a.name" [expanded]="connecting() || (money() && !connection())" (changed)="changed.emit()" (failed)="failed.emit($event)" />
   }
   @if (script()) {
     <ks-scalable-connection [account]="a" [expanded]="connecting()" (changed)="changed.emit()" (failed)="failed.emit($event)" />

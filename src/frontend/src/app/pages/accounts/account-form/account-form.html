@@ -37,12 +37,13 @@
       <div class="split">
         <div class="fields">
           <h3 i18n="@@accountForm.details">Deine Angaben</h3>
-          <ng-container [ngTemplateOutlet]="identifierField" />
+          @if (!bank()) { <ng-container [ngTemplateOutlet]="identifierField" /> }
           @if (askCountry()) { <ng-container [ngTemplateOutlet]="countryField" /> }
           <ng-container [ngTemplateOutlet]="nameField" />
           <details class="more">
             <summary i18n="@@accountForm.more">Weitere Angaben</summary>
             <div class="fields">
+              @if (bank()) { <ng-container [ngTemplateOutlet]="identifierField" /> }
               @if (c.provider) { <ng-container [ngTemplateOutlet]="typeField" /> }
               @if (!askCountry()) { <ng-container [ngTemplateOutlet]="countryField" /> }
               <ng-container [ngTemplateOutlet]="subField" />
@@ -51,7 +52,7 @@
           <ng-container [ngTemplateOutlet]="actions" />
         </div>
         <div class="guide" data-testid="guide">
-          <h3 i18n="@@accountForm.guide">So kommen deine Buchungen in die App</h3>
+          @if (bank()) { <h3 i18n="@@accountForm.guideBank">So kommt dein Guthaben in die App</h3> } @else { <h3 i18n="@@accountForm.guide">So kommen deine Buchungen in die App</h3> }
           <ks-provider-guide [provider]="provider()" [name]="c.name" />
         </div>
       </div>
@@ -67,7 +68,7 @@
     <mat-form-field subscriptSizing="dynamic">
       <mat-label i18n="@@accountForm.name">Name des Kontos</mat-label>
       <input matInput name="name" required [ngModel]="value().name" (ngModelChange)="set('name', $event)" data-testid="form-name" />
-      <mat-hint i18n="@@accountForm.nameHint">So erscheint das Konto im Steuerreport.</mat-hint>
+      @if (bank()) { <mat-hint i18n="@@accountForm.nameHintBank">So heißt das Konto in der App, zum Beispiel „Girokonto“.</mat-hint> } @else { <mat-hint i18n="@@accountForm.nameHint">So erscheint das Konto im Steuerreport.</mat-hint> }
     </mat-form-field>
   </ng-template>
   <ng-template #typeField>

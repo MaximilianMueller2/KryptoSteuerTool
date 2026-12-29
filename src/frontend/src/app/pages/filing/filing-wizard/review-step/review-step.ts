@@ -5,7 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { KsApi, errorMessage } from '../../../../core/api/ks-api';
 import { OverviewStore } from '../../../../core/stores/overview-store';
-import { Account, ReviewItem, ReviewList } from '../../../../core/api/models';
+import { Account, ReviewItem, ReviewList, keepsBookings } from '../../../../core/api/models';
 import { FilingDraft } from '../../filing-draft';
 import { MissingCoins } from './missing-coins/missing-coins';
 import { MissingPrice } from './missing-price/missing-price';
@@ -95,7 +95,7 @@ export class ReviewStep {
   }
 
   private reload(withAccounts = false): void {
-    if (withAccounts) this.api.listAccounts().subscribe({ next: (a) => this.accounts.set(a), error: (e: unknown) => this.error.set(errorMessage(e)) });
+    if (withAccounts) this.api.listAccounts().subscribe({ next: (a) => this.accounts.set(a.filter(keepsBookings)), error: (e: unknown) => this.error.set(errorMessage(e)) });
     // Eine verspätete Antwort zum vorigen Jahr darf die neue Liste nicht ersetzen.
     this.request?.unsubscribe();
     this.request = this.api.review(this.draft.year()).subscribe({

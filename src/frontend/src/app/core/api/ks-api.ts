@@ -7,7 +7,7 @@ import {
   AccountLedgerStatus,
   BatchCommitResult,
   BatchFileResult,
-  ApiProviderKey, BankStatus, ScalableStatus,
+  ApiProviderKey, BankMove, BankStart, BankStatus, ScalableStatus,
   Balances,
   Connections,
   SyncRunView,
@@ -177,9 +177,14 @@ export class KsApi {
     return this.http.get<ScalableStatus>(`/api/accounts/${accountId}/scalable`);
   }
 
-  /** Nennt die Anmeldeseite der Bank; ohne Schlüssel gilt der gespeicherte. */
-  startBank(accountId: string, key?: { applicationId: string; privateKey: string }): Observable<{ url: string }> {
-    return this.http.post<{ url: string }>(`/api/accounts/${accountId}/bank/start`, key ?? {});
+  /** Nennt die Anmeldeseite der Bank oder die Banken zur Auswahl; ohne Schlüssel gilt der gespeicherte. */
+  startBank(accountId: string, key?: { applicationId: string; privateKey: string }, bank?: string): Observable<BankStart> {
+    return this.http.post<BankStart>(`/api/accounts/${accountId}/bank/start`, { ...key, ...(bank ? { bank } : {}) });
+  }
+
+  /** Die letzten Umsätze, neueste zuerst. */
+  bankMoves(accountId: string): Observable<BankMove[]> {
+    return this.http.get<BankMove[]>(`/api/accounts/${accountId}/bank/moves`);
   }
 
   confirmBank(accountId: string, address: string): Observable<BankStatus> {

@@ -17,7 +17,7 @@
             </summary>
             <div class="inside">
               @for (x of shown(p); track $index) {
-                <div class="row"><span>{{ x.name }}</span><span class="muted">@if (x.quantity !== null) { {{ x.quantity | number: '1.0-6' : 'de' }} }</span><span class="num">{{ x.valueEur === null ? 'kein Kurs' : eur(x.valueEur) }}</span></div>
+                <div class="row"><span>{{ x.name }}@if (x.basis === 'Estimated') { <span class="muted small">&ngsp;geschätzter Sparplan</span> }</span><span class="muted">@if (x.quantity !== null) { {{ x.quantity | number: '1.0-6' : 'de' }} }</span><span class="num">{{ x.valueEur === null ? 'kein Kurs' : eur(x.valueEur) }}</span></div>
               }
               @if (more(p) > 0) { <p class="muted small">und {{ more(p) }} weitere, alle stehen weiter unten.</p> }
               @if (p.unpriced > 0 && p.valueEur !== null) { <p class="muted small" data-testid="place-unpriced">{{ p.unpriced }} ohne Kurs, nicht im Wert enthalten.</p> }
@@ -39,6 +39,9 @@
           }
         </ul>
       </details>
+    }
+    @for (m of view().openMoves ?? []; track m.accountId) {
+      <p class="small open" data-testid="places-open"><mat-icon inline aria-hidden="true">help</mat-icon><span>{{ m.account }}: {{ m.count === 1 ? '1 Bewegung' : m.count + ' Bewegungen' }} seit {{ day(m.since) }} ({{ m.amountEur > 0 ? '+' : '' }}{{ eur(m.amountEur) }}) <ng-container i18n="@@places.open">stehen noch in keinem Export. Waren es Käufe, fehlen sie oben, bis du den nächsten hochlädst.</ng-container></span></p>
     }
     @if (a.debt) { <p class="muted small" data-testid="places-debt" i18n="@@places.debt">Schulden sind hier nicht abgezogen.</p> }
   </section>

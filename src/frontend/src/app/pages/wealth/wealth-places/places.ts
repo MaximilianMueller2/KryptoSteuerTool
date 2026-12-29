@@ -51,7 +51,7 @@ export function placesOf(view: WealthView, ledger: AccountLedgerStatus[], stale:
     ...(view.places ?? []).map((p) => {
       const provider = providerOf(p.platform, p.type);
       return {
-        key: p.accountId, accountId: p.accountId, name: p.account, provider: platformLabel(p.platform) || p.account, logo: provider.logo, icon: '',
+        key: p.accountId, accountId: p.accountId, name: p.account, provider: platformLabel(p.platform, p.type) || p.account, logo: provider.logo, icon: '',
         ...sum(positions.filter((x) => x.accountId === p.accountId)), ...standOf(p, ledger.find((l) => l.accountId === p.accountId), stale.find((s) => s.id === p.accountId), connections.find((c) => c.accountId === p.accountId), now),
       };
     }),
@@ -77,6 +77,7 @@ function standOf(p: WealthPlace, ledger: AccountLedgerStatus | undefined, stale:
   const fresh = ledger && freshAt(ledger);
   const file = fresh ? `laut Export ${ago((now - Date.parse(fresh)) / DAY_MS)}` : p.lastBookingUtc ? `laut Buchungen bis ${germanDay(p.lastBookingUtc)}` : 'noch keine Daten';
   if (connection?.error) return { tone: 'warn', stand: `${connection.provider === 'scalable' ? 'Abruf gestört' : 'gerade nicht erreichbar'}, Stand ${p.atUtc ? momentText(p.atUtc, now) : file}`, step: 'check' };
+  if (p.type === 'Bank' && p.source === 'Bookings') return { tone: 'plain', stand: connection ? 'noch nicht abgerufen' : 'noch nicht verbunden', step: connection ? 'check' : 'connect' };
   const upload = stale && stale.reason !== 'failed';
   switch (p.source) {
     case 'Live': return { tone: 'live', stand: 'live', step: null };

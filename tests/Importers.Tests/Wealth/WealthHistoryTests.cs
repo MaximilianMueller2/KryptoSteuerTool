@@ -61,6 +61,14 @@ public class WealthHistoryTests
     }
 
     [Fact]
+    public void Geschaetzter_Sparplan_zaehlt_ab_seinem_Tag_und_verdeckt_keinen_Kurs()
+    {
+        var plan = new WealthPosition(WealthClass.Crypto, "BTC", "BTC", A, null, null, null, 300m, Day0.AddDays(2), 300m, WealthBasis.Estimated, AssetId: Btc.Id);
+        var h = Build(Input(3, [Tx(TransactionType.Buy, 0, (Btc, 1m), (Eur, -1_000m))], plan, Now(Btc, 1m, 1_300m)));
+        Of(h).Values.Should().Equal(1_000m, 1_100m, 1_500m, 1_600m);
+    }
+
+    [Fact]
     public void Tausch_Futures_und_Ertraege_sind_keine_Einzahlung_Transfers_nach_aussen_schon()
     {
         var h = Build(Input(5,

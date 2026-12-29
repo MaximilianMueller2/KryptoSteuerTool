@@ -19,8 +19,8 @@ export interface WealthPosition {
   /** Tag des Werts, wenn er nicht von heute ist. */
   valuedOn: string | null;
   costEur: number | null;
-  /** `OpenFutures`: Gewinn oder Verlust offener Futures, den die Börse erst beim Schließen bucht. */
-  basis: 'Exchange' | 'Bookings' | 'Manual' | 'OpenFutures';
+  /** `Estimated`: Sparplan, der laut Bank seit dem letzten Export gelaufen sein dürfte, mit dem gezahlten Betrag. `OpenFutures`: Gewinn oder Verlust offener Futures, den die Börse erst beim Schließen bucht. */
+  basis: 'Exchange' | 'Bookings' | 'Manual' | 'OpenFutures' | 'Estimated';
   uncertain: boolean;
   assetId: string | null;
   possessionId: string | null;
@@ -39,6 +39,9 @@ export interface CashHint { accountId: string; account: string }
 /** Woher der Stand eines Kontos kommt; `CashLive`: das Guthaben vom Anbieter, der Rest aus Buchungen. */
 export interface WealthPlace { accountId: string; account: string; platform: string; type: AccountType; source: 'Live' | 'Stored' | 'Bookings' | 'CashLive'; atUtc: string | null; lastBookingUtc: string | null }
 
+/** Bewegungen seit dem letzten Export, die noch niemand erklärt; `amountEur` negativ: es ging mehr ab als ein. */
+export interface OpenMoves { accountId: string; account: string; count: number; amountEur: number; since: string }
+
 export interface WealthView {
   atUtc: string;
   totalEur: number;
@@ -47,6 +50,7 @@ export interface WealthView {
   problems: string[];
   /** Alle Konten, auch leere. */
   places?: WealthPlace[];
+  openMoves?: OpenMoves[];
   /** Kontostände oder Kurse sind noch unterwegs. */
   refreshing?: boolean;
 }

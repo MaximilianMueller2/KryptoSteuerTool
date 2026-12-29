@@ -34,3 +34,5 @@ details[open] > summary > .caret { transform: rotate(90deg); }
   .row { grid-template-columns: minmax(0, 1fr) auto; padding-right: 0; }
   .row > .muted { display: none; }
 }
+.open { display: flex; gap: 6px; align-items: flex-start; }
+.open mat-icon { flex: none; color: var(--ks-warn); }

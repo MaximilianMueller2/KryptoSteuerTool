@@ -21,7 +21,7 @@
   <section class="card add" data-testid="add-card">
     <h2 i18n="@@accounts.addTitle">Neues Konto</h2>
     <ks-account-form [busy]="busy()" [preset]="preset" (saved)="create($event)" (cancelled)="closeForm()" />
-    <p class="muted small other"><ng-container i18n="@@accounts.otherWealth">Bankkonto, Immobilie, Gold oder Kredit trägst du unter</ng-container>&ngsp;<a routerLink="/cockpit" i18n="@@accounts.otherWealthLink">Vermögen</a>&ngsp;<ng-container i18n="@@accounts.otherWealthEnd">ein; danach stehen sie auch hier.</ng-container></p>
+    <p class="muted small other"><ng-container i18n="@@accounts.otherWealth2">Bargeld, Immobilie, Gold oder Kredit trägst du unter</ng-container>&ngsp;<a routerLink="/cockpit" i18n="@@accounts.otherWealthLink">Vermögen</a>&ngsp;<ng-container i18n="@@accounts.otherWealthEnd">ein; danach stehen sie auch hier.</ng-container></p>
   </section>
 }
 
@@ -29,7 +29,7 @@
 @if (!adding()) {
   <section class="card" id="hochladen" data-testid="upload-card">
     @if (none() || first()) {
-      <ks-batch-import [accounts]="accounts()" (changed)="first.set(true); reload()" />
+      <ks-batch-import [accounts]="uploadable()" (changed)="first.set(true); reload()" />
     } @else {
       <div class="upload"><mat-icon aria-hidden="true">upload_file</mat-icon>
         <div class="grow"><strong i18n="@@accounts.newExport">Neuer Export?</strong><span class="muted small" i18n="@@accounts.dropAnywhere">Zieh ihn irgendwo in die App oder wähle ihn aus. Doppelte Buchungen erkennt sie selbst.</span></div>

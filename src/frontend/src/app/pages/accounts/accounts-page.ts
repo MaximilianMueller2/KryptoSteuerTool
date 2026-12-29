@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { KsApi, errorMessage } from '../../core/api/ks-api';
 import { Subscription } from 'rxjs';
-import { Account, AccountBalance, AccountLedgerStatus, AccountStats, Balances } from '../../core/api/models';
+import { Account, AccountBalance, AccountLedgerStatus, AccountStats, Balances, keepsBookings } from '../../core/api/models';
 import { WealthApi, WealthView } from '../../core/api/wealth-api';
 import { followUp } from '../../core/live/follow-up';
 import { LIVE_MS, LivePrices, LivePricesApi } from '../../core/live/live-prices';
@@ -65,6 +65,7 @@ export class AccountsPage {
 
   /** Ohne Buchungen steht das große Feld auf der Seite; nach dem ersten Upload bleibt es, sonst verschwände das Ergebnis. */
   protected readonly first = signal(false);
+  protected readonly uploadable = computed(() => this.accounts().filter(keepsBookings));
   protected readonly none = computed(() => this.store.overview()?.transactions === 0);
   protected readonly hasData = computed(() => (this.store.overview()?.transactions ?? 0) > 0);
 

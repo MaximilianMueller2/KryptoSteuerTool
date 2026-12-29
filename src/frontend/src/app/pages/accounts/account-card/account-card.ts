@@ -40,12 +40,14 @@ export class AccountCard {
   protected readonly busy = signal(false);
 
   protected readonly providerInfo = computed(() => providerOf(this.account().platform, this.account().type));
-  protected readonly provider = computed(() => platformLabel(this.account().platform));
+  protected readonly provider = computed(() => platformLabel(this.account().platform, this.account().type));
   protected readonly access = computed(() => apiOf(this.account().platform));
   /** Verbindung per Anmeldung bei der Bank statt per API-Key. */
   protected readonly bank = computed(() => !!this.providerInfo().bank);
   /** Verbindung über das offizielle Programm des Brokers. */
   protected readonly script = computed(() => !!this.providerInfo().script);
+  /** Bankkonto: Guthaben und Umsätze statt Buchungen, Datenbestand und Anleitung zum Hochladen. */
+  protected readonly money = computed(() => this.account().type === 'Bank');
   protected readonly connection = computed(() => this.connections.of(this.account().id));
   /** Noch keine Buchungen: Dann steht die Anleitung offen, denn das ist der nächste Schritt. */
   protected readonly empty = computed(() => this.stats()?.transactions === 0);
