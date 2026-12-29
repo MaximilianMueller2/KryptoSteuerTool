@@ -262,6 +262,8 @@ Unter **Finanzplan** siehst du, wohin dein Geld geht.
 2. **Monat antippen.** Darunter steht, wofür du wie viel ausgegeben hast und ob das mehr war als üblich.
 3. **Kategorie aufklappen,** um die einzelnen Zahlungen zu sehen. Der Stift ändert eine Zuordnung, auf Wunsch gleich für alle Zahlungen bei diesem Händler.
 
+**Was läuft regelmäßig?** darunter zeigt Abos, Verträge und feste Kosten mit Betrag im Jahr und nächster Abbuchung. Wird etwas teurer oder vielleicht doppelt abgebucht, steht dort ein Hinweis. Was nicht stimmt, blendest du aus.
+
 Ohne Bankkonto stehen hier nur Kartenzahlungen aus dem Export von Trade Republic. Für die Steuer zählt nichts davon.
 
 ## 11. Markt: Lage und Kursprognose

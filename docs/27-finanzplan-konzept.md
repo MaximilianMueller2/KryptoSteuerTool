@@ -96,7 +96,7 @@ Jede Etappe ist für sich nützlich, getestet und dokumentiert, bevor die nächs
 | Etappe | Ergebnis | Vorgabe |
 |---|---|---|
 | **1. Wohin geht mein Geld?** (umgesetzt, siehe `docs/28-finanzplan.md`) | Bereich „Finanzplan“, Kategorien aus Branchencode und Händler, Korrekturen als Regeln, Vergleich mit dem üblichen Monat | Phase 2, 3, 8 |
-| **2. Was läuft regelmäßig?** | Abos und feste Kosten, nächste Abbuchung, Preiserhöhungen, mögliche Doppelzahlungen | Phase 2, 4, 7 |
+| **2. Was läuft regelmäßig?** (umgesetzt) | Abos und feste Kosten, nächste Abbuchung, Preiserhöhungen, mögliche Doppelzahlungen | Phase 2, 4, 7 |
 | **3. Wie viel ist frei?** | wenige eigene Angaben, freies Geld im Monat, Reserve in Monaten, Ziele | Phase 2, 3, 5 |
 | **4. Was kann ich mir leisten?** | zwölf Monate voraus mit Spanne und Rückrechnung, Was-wäre-wenn | Phase 3 |
 | **5. Was bringt am meisten?** | Vorschläge aus Abos, Gebühren, Funding, Zinsen und Steuer; gemessene Ersparnis; dauerhaft abstellbar | Phase 4 |

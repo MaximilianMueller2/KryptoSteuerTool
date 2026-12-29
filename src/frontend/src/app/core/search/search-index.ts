@@ -47,6 +47,7 @@ export const ENTRIES: SearchEntry[] = [
   view('Frühwarn-Score der Aktienmärkte', 'Wie viele Messwerte sind auffällig?', 'speed', '/markt/aktien/lage/black-swan', 'ueberblick', 'Credit-to-GDP Gap Debt Service Ratio Credit Spreads MOVE Bank CDS CAPE VIX CISS Margin Debt'),
   view('Vergleich mit früheren Krisen', 'Sieht es aus wie vor 2000, 2008 oder 2020?', 'compare', '/markt/aktien/lage/black-swan', 'krisen', 'Dotcom Finanzkrise Corona Backtest'),
   view('Stresstest', 'Was, wenn etwas kommt, das niemand kennt?', 'crisis_alert', '/markt/aktien/lage/black-swan', 'stresstest', 'Schock Szenario Verlust Aktien Gold Öl Anleihen'),
+  view('Abos und feste Kosten', 'Was wird regelmäßig abgebucht?', 'event_repeat', '/finanzplan', 'regelmaessig', 'Abonnement Vertrag Verträge Fixkosten Lastschrift Preiserhöhung doppelt bezahlt Versicherung kündigen Netflix Spotify'),
   view('Meldungen', 'Was ist gerade passiert?', 'newspaper', '/markt', 'meldungen', 'News Nachrichten Telegram X Twitter Watcher Guru'),
   view('Nachrichten und die nächsten Tage', 'Lohnt es sich, auf eine Meldung sofort zu reagieren?', 'newspaper', FORECAST, 'ueberblick', 'News Reaktion Kurssprung Absturz kurzfristig Trend'),
   view('Große Anleger und Wale', 'Kaufen Fonds, Firmen und Wale?', 'groups', '/markt/krypto/lage', 'investors', 'ETF BlackRock MicroStrategy Strategy Exchange Reserves'),
