@@ -121,7 +121,9 @@ describe('BitcoinPage', () => {
     const broken = bitcoinView();
     broken.sources = [{ id: 'fear-greed', provider: 'alternative.me', website: 'https://alternative.me/', checkedAtUtc: null, error: 'Nicht erreichbar' }];
     const { fixture } = await open(broken);
-    expect(text(fixture, 'btc-broken')).toContain('Gerade nicht erreichbar: alternative.me.');
+    expect(text(fixture, 'broken-sources')).toContain('letzten gespeicherten Stand');
+    expect(text(fixture, 'broken-sources')).toContain('Eine Quelle antwortet nicht');
+    expect(text(fixture, 'broken-sources')).toContain('alternative.me');
     expect(el(fixture, 'btc-price')).not.toBeNull();
   });
 

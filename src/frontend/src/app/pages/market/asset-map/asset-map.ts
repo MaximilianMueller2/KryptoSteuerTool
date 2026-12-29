@@ -32,7 +32,7 @@ export class AssetMap {
   private tile(a: MarketAsset) {
     const value = a[this.period()];
     // Schon eine kleine Bewegung soll man sehen, eine Null bleibt grau.
-    const strength = value ? 12 + Math.min(1, Math.abs(value) / this.full()) * 38 : 0;
+    const strength = value ? 12 + Math.min(1, Math.abs(value) / this.full()) * 30 : 0;
     return { id: a.id, name: a.name, value: signedPercent(value) ?? 'keine Angabe', css: !value ? '' : value > 0 ? 'up' : 'down', strength: `${strength.toFixed(0)}%`, price: currentPrice(a, this.live().get(a.id)), until: a.monthly ? formatMonth(a.day).split(' ')[0] : null, asOf: standOf(a) };
   }
 }

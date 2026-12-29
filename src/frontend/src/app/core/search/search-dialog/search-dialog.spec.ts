@@ -3,6 +3,7 @@ import { MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { el, setup } from '../../../testing';
 import { card } from '../../../pages/coins/testing';
+import { TextSize } from '../../text-size/text-size';
 import { SearchDialog } from './search-dialog';
 
 describe('Suchfenster', () => {
@@ -24,6 +25,18 @@ describe('Suchfenster', () => {
     const { hits } = open();
     expect(hits()[0].textContent).toContain('Was habe ich bei welcher Börse?');
     expect(hits().map((h) => h.getAttribute('href'))).toEqual(['/konten', '/steuer', '/meldung/neu', '/steuererklaerung', '/cockpit', '/finanzplan', '/markt', '/markt/krypto/lage', '/markt/krypto/indikatoren', '/markt/krypto/prognose', '/markt/krypto/coins', '/markt/aktien/lage', '/markt/aktien/indikatoren', '/markt/aktien/prognose', '/markt/aktien/check', '/markt/rohstoffe/lage', '/markt/rohstoffe/indikatoren', '/markt/rohstoffe/prognose']);
+  });
+
+  it('öffnet die Auswahl der Schriftgröße, ohne die Seite zu wechseln', () => {
+    const { type, key, close } = open();
+    const before = TestBed.inject(Router).url;
+    type('größere schrift');
+    expect(TestBed.inject(TextSize).open()).toBe(false);
+    type('schrift');
+    key('Enter');
+    expect(close).toHaveBeenCalled();
+    expect(TestBed.inject(TextSize).open()).toBe(true);
+    expect(TestBed.inject(Router).url).toBe(before);
   });
 
   it('findet Coins und Ansichten und öffnet die Auswahl mit der Tastatur', async () => {

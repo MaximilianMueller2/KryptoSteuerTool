@@ -15,7 +15,7 @@ mat-button-toggle { white-space: nowrap; }
 .ring { position: relative; width: 100%; max-width: 460px; margin: 0 auto; }
 svg { display: block; width: 100%; overflow: visible; }
 circle { fill: none; stroke-width: 34; pointer-events: stroke; cursor: pointer; transition: opacity 0.15s; }
-text { font-size: 12px; font-variant-numeric: tabular-nums; fill: var(--mat-sys-on-surface-variant); pointer-events: none; transition: opacity 0.15s; }
+text { font-size: var(--ks-axis); font-variant-numeric: tabular-nums; fill: var(--mat-sys-on-surface-variant); pointer-events: none; transition: opacity 0.15s; }
 .tag { font-weight: 600; fill: var(--mat-sys-on-surface); }
 .dim { opacity: 0.3; }
 .middle { position: absolute; inset: 0; margin: auto; width: 34%; height: fit-content; display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: none; }

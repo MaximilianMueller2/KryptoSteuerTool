@@ -5,7 +5,7 @@ nav {
   background: color-mix(in srgb, var(--mat-sys-surface-container-lowest) 92%, transparent); backdrop-filter: blur(8px);
 }
 nav::-webkit-scrollbar { display: none; }
-a { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-title-small); text-decoration: none; white-space: nowrap; }
+a { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-title-small); text-decoration: none; white-space: nowrap; }
 a:hover { background: var(--mat-sys-surface-container-high); }
 a.active { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mat-sys-outline); }

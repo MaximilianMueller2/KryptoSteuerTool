@@ -3,7 +3,7 @@
 .search { width: min(260px, 100%); }
 .group { width: min(220px, 100%); }
 .pills { display: flex; flex-wrap: wrap; gap: 8px; }
-.pills button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 999px; background: none; color: inherit; font: var(--mat-sys-label-large); cursor: pointer; }
+.pills button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 999px; background: none; color: inherit; font: var(--mat-sys-label-large); cursor: pointer; }
 .pills button:hover { background: var(--mat-sys-surface-container-high); }
 .pills .on { background: var(--mat-sys-secondary-container); border-color: transparent; color: var(--mat-sys-on-secondary-container); }
 .pills mat-icon { width: 18px; height: 18px; font-size: 18px; }

@@ -21,7 +21,7 @@ export class LevelChances {
   private readonly rows = computed(() =>
     this.model().levels.map((l) => ({
       up: l.factor > 1, price: roughUsd(l.price), name: l.isHigh ? 'All-Time High' : move(l.price, this.price()),
-      cells: this.horizons().map((h) => l.reached[h.index]).map((share) => ({ text: chance(share).replace('unter ', '< ').replace('über ', '> '), fill: Math.round(share * 85) })),
+      cells: this.horizons().map((h) => l.reached[h.index]).map((share) => ({ text: chance(share).replace('unter ', '< ').replace('über ', '> '), fill: Math.round(share * 48) })),
     })),
   );
   protected readonly above = computed(() => this.rows().filter((r) => r.up));

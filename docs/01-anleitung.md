@@ -25,6 +25,8 @@ Die Startseite zeigt das Wichtigste auf einen Blick: dein **Vermögen** mit Verl
 - **Deine Daten:** **Konten** (Was habe ich bei welcher Börse?), **Steuer** (Was muss ich versteuern?), **Vermögen** (Wie viel ist alles zusammen wert?). Aus den Konten entstehen Steuer und Vermögen von selbst.
 - **Der Markt:** getrennt nach **Krypto** (Marktlage, Indikatoren, Kursprognose, Coin-Check), **Aktien** (dazu der Aktien-Check) und **Rohstoffe** (jeweils Marktlage, Indikatoren, Kursprognose). Dafür brauchst du keine eigenen Daten, und nichts davon fließt in die Steuer ein.
 
+**Schrift zu klein?** „Aa“ oben neben der Suche stellt die ganze App auf „Groß“ oder „Sehr groß“. Die Wahl gilt für alle Seiten und bleibt in diesem Browser gemerkt.
+
 **Suchen** (oben rechts oder Strg+K) findet Seiten, Themen und Coins, auch über andere Begriffe: „Haltefrist“, „Gold“, „DAX“ oder „SOL“.
 Die Leiste oben bleibt beim Scrollen stehen und hebt den Bereich hervor, in dem du gerade bist. Das Logo links und „Überblick“ führen zur Startseite.
 
@@ -346,5 +348,6 @@ Für andere Coins suchst du das Kürzel und siehst die Kurzbeschreibung von Coin
 | „Mehr verkauft als vorhanden“ | Keine Datei erklärt diese Coins. „Woher kamen sie?“ zeigt, was die Dateien wissen und wo du nachsehen kannst. Älteren Export hochladen, Kaufdatum oder Betrag angeben oder bewusst mit 0 € Kaufpreis rechnen (ergibt eher zu viel Steuer) |
 | „Nicht erreichbar: …“ beim Prüfen | Keine Verbindung zu dieser Kursquelle; Internet prüfen und „Erneut versuchen“ |
 | Ein Konto ist doppelt da | Im Reiter **Konten** das leere Konto löschen |
+| „Ein Teil der Daten ist nicht von heute“ | Eine oder mehrere Datenquellen antworten nicht; aufklappen zeigt, welche. Bis dahin gilt der letzte gespeicherte Stand, meist reicht „Erneut versuchen“ nach ein paar Minuten |
 | „Zins- und Notenbankdaten werden gerade nicht aktualisiert“ | FRED bremst Programme ohne Anmeldung aus. „Einrichten“ öffnen und den kostenlosen Schlüssel hinterlegen; bis dahin gilt der letzte gespeicherte Stand |
 | Futures-Summe 0 € | EUR-Kurse fehlen: „Krypto prüfen“, Schritt „Prüfen“ |

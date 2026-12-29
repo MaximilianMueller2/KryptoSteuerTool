@@ -14,11 +14,12 @@ import { areaOf, classOf, classTargets, tabTargets } from './core/navigation/are
 import { scrollToSection } from './core/navigation/scroll-to';
 import { NavMenu } from './core/navigation/nav-menu/nav-menu';
 import { SearchButton } from './core/search/search-button/search-button';
+import { TextSizeButton } from './core/text-size/text-size-button/text-size-button';
 import { UploadButton } from './core/upload/upload-button/upload-button';
 
 @Component({
   selector: 'ks-root',
-  imports: [RouterOutlet, RouterLink, MatToolbarModule, MatButtonModule, MatIconModule, Brand, NavMenu, SearchButton, UploadButton],
+  imports: [RouterOutlet, RouterLink, MatToolbarModule, MatButtonModule, MatIconModule, Brand, NavMenu, SearchButton, TextSizeButton, UploadButton],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

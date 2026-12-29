@@ -22,6 +22,6 @@ export class ProviderLogo {
   protected readonly background = computed(() => {
     let hue = 0;
     for (const c of this.name()) hue = (hue * 31 + c.charCodeAt(0)) % 360;
-    return `hsl(${hue} 45% 34%)`;
+    return `hsl(${hue} 45% 31%)`;
   });
 }

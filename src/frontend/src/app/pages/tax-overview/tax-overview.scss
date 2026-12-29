@@ -1,6 +1,6 @@
 .years { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .years button {
-  padding: 6px 16px; border-radius: 999px; border: 1px solid var(--mat-sys-outline-variant); background: none; color: inherit; cursor: pointer;
+  min-height: 40px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--mat-sys-outline-variant); background: none; color: inherit; cursor: pointer;
   font: var(--mat-sys-label-large);
 }
 .years .on { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); border-color: transparent; }

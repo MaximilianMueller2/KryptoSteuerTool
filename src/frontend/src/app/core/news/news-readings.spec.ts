@@ -1,4 +1,4 @@
-import { aftermath, ago, headlines, mood, moveText, newsOf } from './news-readings';
+import { aftermath, ago, headlines, mood, moveText, newsOf, withoutFlags } from './news-readings';
 import { newsItem, reaction } from './testing';
 
 const at = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
@@ -38,5 +38,10 @@ describe('Meldungen lesen', () => {
   it('gibt einer Bewegung, die auf null rundet, keine Richtung', () => {
     expect(moveText(newsItem({ move: { symbol: 'BTC', percent: 0.03 } }))).toBe('BTC ±0,0 %');
     expect(moveText(newsItem({ move: null }))).toBeNull();
+  });
+
+  it('lässt Flaggen am Anfang weg, weil Windows sie nur als Buchstaben zeigt', () => {
+    expect(withoutFlags('🇺🇸🇨🇺 Bitcoin falls')).toBe('Bitcoin falls');
+    expect(withoutFlags('US jobs 🚀')).toBe('US jobs 🚀');
   });
 });
