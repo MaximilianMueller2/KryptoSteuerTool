@@ -5,6 +5,9 @@ export interface BarSeries { name: string; color: string }
 /** `values` je Reihe: Positives steht über der Nulllinie, Negatives darunter. */
 export interface BarPeriod { key: string; label: string; /** Zweite Zeile, z. B. das Jahr. */ sub?: string; values: number[]; text: string }
 
+/** Auf schmalen Bildschirmen: „Jan“ wird „J“, „2026“ wird „26“. */
+const shortOf = (label: string): string => (/^\d{4}$/.test(label) ? label.slice(2) : label.slice(0, 1));
+
 /** Gestapelte Säulen je Monat oder Jahr. Jede Säule ist ein Knopf; die Zahlen dazu zeigt die Seite. */
 @Component({ selector: 'ks-period-bars', templateUrl: './period-bars.html', styleUrl: './period-bars.scss' })
 export class PeriodBars {
@@ -24,6 +27,6 @@ export class PeriodBars {
   protected readonly ticks = computed(() => linearTicks(this.range().min, this.range().max, 4).map((v) => ({ v, top: this.zero() - (v < 0 ? -1 : 1) * this.share(v) })));
   protected readonly bars = computed(() => this.periods().map((p) => {
     const parts = p.values.map((v, i) => ({ height: this.share(v), color: this.series()[i].color, up: v > 0 })).filter((x) => x.height > 0);
-    return { ...p, up: parts.filter((x) => x.up), down: parts.filter((x) => !x.up) };
+    return { ...p, short: shortOf(p.label), up: parts.filter((x) => x.up), down: parts.filter((x) => !x.up) };
   }));
 }

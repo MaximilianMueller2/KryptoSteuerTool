@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -8,7 +9,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
-import { Observable, of, switchMap } from 'rxjs';
+import { Observable, Subscription, of, switchMap } from 'rxjs';
 import { AiAnalysis, AiApi, AiInput, AiModel, AiProviderId, AiRenewal, AiTarget, AiView } from '../../../core/api/ai-api';
 import { AiBlend } from '../../../core/api/forecast-api';
 import { errorMessage } from '../../../core/api/ks-api';
@@ -47,7 +48,9 @@ export class AiForecast implements OnInit {
   readonly open = model(false);
   protected readonly renewals = RENEWALS;
 
+  private readonly destroyRef = inject(DestroyRef);
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private asked: Subscription | undefined;
 
   protected readonly view = signal<AiView | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -87,7 +90,8 @@ export class AiForecast implements OnInit {
 
   protected load(): void {
     clearTimeout(this.timer);
-    this.api.view(this.target()).subscribe({
+    this.asked?.unsubscribe();
+    this.asked = this.api.view(this.target()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (v) => {
         const before = this.view()?.analyses[0]?.id;
         const isFirst = this.view() === null;

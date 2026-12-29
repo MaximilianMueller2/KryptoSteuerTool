@@ -1,7 +1,6 @@
 .choose { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0; }
-.choose mat-button-toggle-group { max-width: 100%; overflow-x: auto; }
-mat-button-toggle { white-space: nowrap; }
-.head { display: flex; align-items: center; margin-left: -12px; min-height: 48px; }
+.head { display: flex; flex-wrap: wrap; align-items: center; margin-left: -12px; min-height: 48px; }
+.range { display: flex; align-items: center; min-width: 0; }
 .period { font: var(--mat-sys-title-medium); min-width: 0; text-align: center; }
 dl { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0 0 8px; }
 dt { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); display: flex; align-items: center; gap: 6px; }

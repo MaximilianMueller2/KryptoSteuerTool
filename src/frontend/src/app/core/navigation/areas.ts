@@ -68,7 +68,7 @@ export const NAV_AREAS: NavArea[] = [
         ],
       },
       {
-        id: 'stocks', label: 'Aktien', icon: 'apartment', path: '/markt/aktien', purpose: '42 Aktienmärkte weltweit, in Euro. Zählt nicht für die Steuer.', worlds: ['stocks'],
+        id: 'stocks', label: 'Aktien', icon: 'apartment', path: '/markt/aktien', purpose: '42 Aktienmärkte weltweit. Zählt nicht für die Steuer.', worlds: ['stocks'],
         tabs: [
           { path: '/markt/aktien/lage', label: 'Marktlage', title: 'Marktlage Aktien', id: 'now', icon: 'speed', about: 'Welche Länder laufen gut, welche schlecht?' },
           { path: '/markt/aktien/indikatoren', label: 'Indikatoren', title: 'Indikatoren Aktien', id: 'indicators', icon: 'query_stats', about: 'Welche Signale schlagen an, und halfen sie früher?' },
@@ -77,7 +77,7 @@ export const NAV_AREAS: NavArea[] = [
         ],
       },
       {
-        id: 'commodities', label: 'Rohstoffe', icon: 'diamond', path: '/markt/rohstoffe', purpose: '14 Rohstoffe von Gold bis Kakao, in Euro. Zählt nicht für die Steuer.', worlds: ['commodities'],
+        id: 'commodities', label: 'Rohstoffe', icon: 'diamond', path: '/markt/rohstoffe', purpose: '14 Rohstoffe von Gold bis Kakao. Zählt nicht für die Steuer.', worlds: ['commodities'],
         tabs: [
           { path: '/markt/rohstoffe/lage', label: 'Marktlage', title: 'Marktlage Rohstoffe', id: 'now', icon: 'speed', about: 'Was wird teurer, was billiger?' },
           { path: '/markt/rohstoffe/indikatoren', label: 'Indikatoren', title: 'Indikatoren Rohstoffe', id: 'indicators', icon: 'query_stats', about: 'Welche Signale schlagen an, und halfen sie früher?' },

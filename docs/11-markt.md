@@ -55,6 +55,7 @@ Krypto, Aktien und Rohstoffe, klar getrennt und jeweils mit eigener Marktlage. Z
 
 - Der Abruf läuft im Hintergrund (`MarketRefresher`). `POST /api/market/refresh` antwortet sofort mit dem bisherigen Stand und `refreshing: true`; die Seite fragt dann alle vier Sekunden nach.
 - Reihen liegen in der Tabelle `MarketSeries`. Fällt eine Quelle aus, bleibt ihr letzter Stand, und die Seite nennt sie. Nach einem Fehler wird frühestens nach fünf Minuten erneut gefragt.
+- **FRED** fragt die App höchstens einmal je Sekunde, mit und ohne Schlüssel (`FredClient.WaitAsync`).
 - **FRED** lässt Programme beim CSV-Abruf der Website nach wenigen Anfragen ohne Antwort hängen (gemessen am 27.12.2026: Die erste Anfrage kam durch, die folgenden nicht). Der dafür
   vorgesehene Weg ist die offizielle Schnittstelle `api.stlouisfed.org` mit kostenlosem, eigenem Schlüssel (höchstens 120 Anfragen je Minute). `FredClient` nutzt sie, sobald ein Schlüssel hinterlegt
   ist (`/api/fred`, verschlüsselt gespeichert, nie im Protokoll). Ohne Schlüssel bleibt der CSV-Abruf: mehrere Reihen je Anfrage, immer nur eine Anfrage zugleich, nach einer Störung eine Stunde Pause.

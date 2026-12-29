@@ -14,6 +14,7 @@
 .zones i { position: absolute; top: -5px; width: 4px; height: 22px; margin-left: -2px; border-radius: 2px; background: var(--mat-sys-on-surface); box-shadow: 0 0 0 2px var(--mat-sys-surface-container); }
 .ends { display: flex; gap: 2px; margin-top: 6px; }
 .ends span { flex-basis: 0; min-width: 0; }
+.ends span:last-child { text-align: right; }
 .areas details + details { border-top: 1px solid var(--mat-sys-outline-variant); }
 .areas summary { display: grid; grid-template-columns: 24px minmax(0, 1fr) 140px 64px 24px; align-items: center; gap: 12px; padding: 10px 0; cursor: pointer; list-style: none; }
 .areas summary::-webkit-details-marker { display: none; }

@@ -44,7 +44,7 @@ describe('Geldfluss', () => {
 
   it('zeigt Einnahmen, Ausgaben und was übrig bleibt', async () => {
     const { fixture, click } = await open(view([month('2026-11', { income: 2000, spending: 1500 }), month('2026-12', { income: 2100, spending: 2300 })], { bankSince: '2026-11-01' }));
-    expect(text(fixture, 'flow-title')).toBe('November 2026 – Dezember 2026');
+    expect(text(fixture, 'flow-title')).toBe('November – Dezember 2026');
     expect(text(fixture, 'flow-figures')).toMatch(/Einnahmen ?4\.100 €.*Ausgaben ?3\.800 €.*Übrig ?\+300 €.*150 € im Monat/);
     expect(el(fixture, 'flow-gap')).toBeNull();
     await click('bar-2026-12');

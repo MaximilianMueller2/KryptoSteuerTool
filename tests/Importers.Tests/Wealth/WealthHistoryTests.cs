@@ -89,6 +89,11 @@ public class WealthHistoryTests
         Of(Build(input)).Values.Should().Equal(1_000m, 1_100m, 1_200m);
         Of(Build(input)).Gain.Should().Equal(0m, 100m, 200m);
 
+        // Auch wenn schon vor dem Übertrag Tagesstände festgehalten wurden, zählt der Coin nur einmal.
+        var early = input with { Snapshots = [new() { Day = Day0, Class = WealthClass.Crypto, ValueEur = 1_000m }] };
+        Of(Build(early)).Values.Should().Equal(1_000m, 1_100m, 1_200m);
+        Of(Build(early)).Gain.Should().Equal(0m, 100m, 200m);
+
         input = input with { OwnTransfers = null, Transactions = [.. input.Transactions, Tx(TransactionType.Deposit, 1, B, null, (Btc, 1m))] };
         Of(Build(input)).Gain.Should().Equal(0m, 100m, 200m);
     }

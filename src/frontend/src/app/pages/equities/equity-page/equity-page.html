@@ -64,7 +64,7 @@
 } @else {
   <div class="banner warn" role="alert" data-testid="missing">
     <mat-icon>search_off</mat-icon>
-    <span class="grow">@if (state() === 'missing') { <ng-container i18n="@@equity.missing">Diese Aktie steht in keiner der Fondsdateien.</ng-container> } @else { <ng-container i18n="@@equity.failed">Die Aktie wurde nicht geladen.</ng-container> }</span>
+    <span class="grow">@if (state() === 'missing') { <ng-container i18n="@@equity.missing">Diese Aktie kennt die App nicht. Suche sie über den Namen oder das Kürzel.</ng-container> } @else { <ng-container i18n="@@equity.failed">Die Aktie wurde nicht geladen.</ng-container> }</span>
     @if (state() === 'failed') { <button matButton (click)="load()" i18n="@@app.retry">Erneut versuchen</button> }
   </div>
 }

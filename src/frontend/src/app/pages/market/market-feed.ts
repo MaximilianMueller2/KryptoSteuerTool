@@ -1,4 +1,5 @@
 import { DOCUMENT, DestroyRef, Signal, inject, signal } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { MarketApi, MarketView } from '../../core/api/market-api';
 import { remembered } from '../../core/live/remembered';
 import { whenVisible } from '../../core/live/visible';
@@ -19,16 +20,20 @@ export function marketFeed(): MarketFeed {
   const failed = signal(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stop = () => undefined as void;
+  let asked: Subscription | undefined;
   let wait = LOADING_MS;
   inject(DestroyRef).onDestroy(() => {
     clearTimeout(timer);
     stop();
+    // Eine noch laufende Anfrage plante sonst nach dem Verlassen der Seite die nächste.
+    asked?.unsubscribe();
   });
 
   const load = (request = api.refresh()): void => {
     clearTimeout(timer);
     stop();
-    request.subscribe({
+    asked?.unsubscribe();
+    asked = request.subscribe({
       next: (v) => {
         failed.set(false);
         view.set(v);

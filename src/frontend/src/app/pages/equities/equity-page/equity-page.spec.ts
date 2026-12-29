@@ -67,7 +67,7 @@ describe('EquityPage', () => {
 
   it('nennt unbekannte Aktien und Störungen', async () => {
     const { fixture } = await open(404);
-    expect(text(fixture, 'missing')).toContain('keiner der Fondsdateien');
+    expect(text(fixture, 'missing')).toContain('kennt die App nicht');
   });
 
   it('zeigt eine Aktie ohne Kurs', async () => {

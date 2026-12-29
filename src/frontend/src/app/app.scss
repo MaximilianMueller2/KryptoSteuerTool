@@ -47,6 +47,8 @@
 .purpose { flex: 1 1 0; min-width: 0; overflow: hidden; margin: 0; padding: 8px 0; text-align: right; text-overflow: ellipsis; white-space: nowrap; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
 /* Passt nicht alles nebeneinander, bekommen die Bereiche eine eigene Zeile. Nur sie bleibt beim Scrollen stehen. */
 @media (max-width: 1080px) { .purpose { display: none; } }
+/* Passt der Satz daneben nicht ganz (große Schrift), rutscht er in eine zweite Zeile, die nicht zu sehen ist: lieber keiner als ein halber. */
+@media (min-width: 1081px) { .sub { max-height: calc(1.375rem + 22px); overflow: hidden; } .purpose { flex: 0 0 auto; margin-left: auto; } }
 @media (min-width: 1201px) { ks-brand { margin-right: 4px; } }
 @media (max-width: 1200px) {
   .bar { top: -52px; }
@@ -68,12 +70,14 @@
   .purpose { display: none; }
   .switch { flex: 1 1 100%; margin-bottom: 4px; }
   .switch a { flex: 1; padding-inline: 6px; }
-  .tabs { gap: 0; }
-  .tabs a { padding-inline: 8px; }
+  /* Vier Seiten passen so auch bei 360 px nebeneinander. */
+  .tabs { gap: 0; overscroll-behavior-x: contain; }
+  .tabs a { flex: 1 0 auto; padding-inline: 5px; text-align: center; font: 500 min(0.8125rem, 14px)/24px Roboto; letter-spacing: 0; }
 }
+@media (max-width: 350px) { .tabs a { padding-inline: 2px; letter-spacing: -0.02em; } }
 /* Solange eine Seite lädt, ist sie leer. Ohne Mindesthöhe stünde die Fußzeile dann oben und spränge weg, sobald der Inhalt da ist. */
 main {
-  min-height: calc(100dvh - var(--ks-bar));
+  min-height: calc(100dvh / var(--ks-zoom) - var(--ks-bar));
   padding: 24px 16px;
   max-width: 1168px;
   margin: 0 auto;

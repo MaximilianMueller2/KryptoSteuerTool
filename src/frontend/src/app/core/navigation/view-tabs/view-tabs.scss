@@ -13,3 +13,6 @@ a.active { background: var(--mat-sys-secondary-container); color: var(--mat-sys-
 .dot.bad { background: var(--ks-low); }
 p { margin: 0 0 16px; }
 @media (max-width: 600px) { a { padding-inline: 12px; } }
+/* Vier Ansichten sollen ohne Wischen nebeneinander passen. */
+@media (max-width: 430px) { nav { gap: 0; padding-inline: 8px; } a { padding-inline: 8px; font-size: 0.8125rem; letter-spacing: 0; } }
+@media (max-width: 375px) { nav { padding-inline: 6px; } a { padding-inline: 5px; } }

@@ -63,7 +63,7 @@ public sealed class OverviewService(IReportStore reportStore, IAccountRepository
 
         IReadOnlyList<ReviewFinding> findings = [];
         if (transactions.Count > 0)
-            findings = (await taxRuns.ComputeAsync(new TaxRunRequest { Year = clock.GetUtcNow().Year }, cancellationToken)).Result.Findings;
+            findings = (await taxRuns.ComputeAsync(TaxRunRequest.Current(clock), cancellationToken)).Result.Findings;
 
         var ecb = prices.Where(p => p.Source == PriceService.EcbSource).Select(p => (DateTimeOffset?)p.TimestampUtc).Max();
 

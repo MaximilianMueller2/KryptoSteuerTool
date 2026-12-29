@@ -1,5 +1,6 @@
 import { BitcoinView } from '../../core/api/bitcoin-api';
 import { daysBetween, formatNumber, formatPercent, formatUsd, formatDay, addDays } from '../../core/charts/scales';
+import { signOf } from '../../core/german';
 import { allTimeHigh, balancedPosition, cycleYears, fearLabel, lastIndex, lastPrice, rainbowBand, strengthLabel, today } from './bitcoin-readings';
 import { balancePhases } from './fed-readings';
 
@@ -9,7 +10,7 @@ export interface Glance { name: string; value: string; note?: string; meter?: nu
 /** Alles, was eine Ansicht zeigt, auf eine Karte gekürzt. */
 export interface GlanceGroup { id: string; rows: Glance[] }
 
-const signed = (v: number, digits = 1): string => `${v < 0 ? '−' : '+'}${formatPercent(Math.abs(v), digits)}`;
+const signed = (v: number, digits = 1): string => `${signOf(v, digits)}${formatPercent(Math.abs(v), digits)}`;
 
 function cycle(v: BitcoinView): Glance[] {
   const ath = allTimeHigh(v);

@@ -15,10 +15,10 @@
       }
     </div>
 
-    <div class="head">
+    <div class="head"><div class="range">
       <button matIconButton type="button" [disabled]="window().older === null" (click)="ownEnd.set(window().older)" aria-label="Früher" i18n-aria-label="@@flow.older" data-testid="flow-older"><mat-icon>chevron_left</mat-icon></button>
       <span class="period" data-testid="flow-title">{{ figures().title }}</span>
-      <button matIconButton type="button" [disabled]="window().newer === null" (click)="ownEnd.set(window().newer)" aria-label="Später" i18n-aria-label="@@flow.newer" data-testid="flow-newer"><mat-icon>chevron_right</mat-icon></button>
+      <button matIconButton type="button" [disabled]="window().newer === null" (click)="ownEnd.set(window().newer)" aria-label="Später" i18n-aria-label="@@flow.newer" data-testid="flow-newer"><mat-icon>chevron_right</mat-icon></button></div>
       @if (picked()) { <button matButton type="button" (click)="ownPeriod.set(null)" data-testid="flow-all" i18n="@@flow.all">Alle zeigen</button> }
     </div>
     <dl data-testid="flow-figures">

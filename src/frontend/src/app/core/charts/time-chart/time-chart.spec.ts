@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture } from '@angular/core/testing';
 import { el, setup } from '../../../testing';
-import { ChartLine, Choice, TimeChart } from './time-chart';
+import { ChartLine, Choice, TimeChart, withoutClash } from './time-chart';
 
 const values = Array.from({ length: 1000 }, (_, i) => i);
 
@@ -13,6 +13,21 @@ class Host {
   readonly lines = signal<ChartLine[]>([{ name: 'Kurs', color: 'red', values }, { name: 'Schnitt', color: 'blue', values: values.map((v) => v / 2) }]);
   readonly choice = signal<Choice | null>(null);
 }
+
+describe('withoutClash', () => {
+  const line = (x: number, label: string, anchor = 'middle') => ({ x, label, anchor });
+  const labels = (...l: ReturnType<typeof line>[]) => withoutClash(l).map((e) => e.label);
+
+  it('lässt nur Namen weg, die noch an einer anderen Linie stehen', () => {
+    expect(labels(line(40, 'Halving'), line(60, 'Halving'), line(200, 'heute'))).toEqual(['', 'Halving', 'heute']);
+    expect(labels(line(40, 'Halving'), line(60, 'heute'), line(200, 'Halving'))).toEqual(['', 'heute', 'Halving']);
+    expect(labels(line(40, 'heute'), line(60, 'Halving'), line(200, 'Halving'))).toEqual(['heute', '', 'Halving']);
+  });
+
+  it('lässt alles stehen, was nebeneinander passt', () => {
+    expect(labels(line(40, 'Halving', 'end'), line(60, 'heute', 'start'))).toEqual(['Halving', 'heute']);
+  });
+});
 
 describe('TimeChart', () => {
   const open = async () => {

@@ -9,6 +9,7 @@ import { DAY_MS, addDays, dayNumber, daysBetween, formatDay, formatNumber, forma
 import { Span, clampSpan, presetSpan } from '../span';
 import { SpanGestures } from '../span-gestures';
 import { SpanPicker } from '../span-picker/span-picker';
+import { zoomOf } from '../../screen-zoom';
 
 type Values = readonly (number | null | undefined)[];
 
@@ -33,6 +34,20 @@ export interface ChartBox { key: string; label: string; color: string; from: num
 
 const PAD = { top: 18, right: 14, bottom: 26, left: 62 };
 const CHAR_WIDTH = 6.2;
+
+/** Reicht der Platz auch so nicht, verliert ein mehrfach vorkommender Name seine Beschriftung, die Linie bleibt: lieber ohne Namen als zwei Namen übereinander. */
+export function withoutClash<T extends { x: number; label: string; anchor: string }>(lines: T[]): T[] {
+  const left = (l: T) => l.x - l.label.length * CHAR_WIDTH * (l.anchor === 'end' ? 1 : l.anchor === 'middle' ? 0.5 : 0);
+  const result: T[] = [];
+  for (const line of lines) {
+    const before = result.filter((l) => l.label !== '').at(-1);
+    const clash = !!before && left(before) + before.label.length * CHAR_WIDTH > left(line) - 2;
+    const often = (label: string) => lines.filter((l) => l.label === label).length > 1;
+    if (clash && often(before.label)) result[result.indexOf(before)] = { ...before, label: '' };
+    result.push(clash && !often(before.label) && often(line.label) ? { ...line, label: '' } : line);
+  }
+  return result;
+}
 /** Erst ab dieser Länge lohnt sich eine Auswahl der Zeitspanne. */
 const SPAN_FROM_DAYS = 30;
 /** Platzbedarf des Namens einer senkrechten Linie. */
@@ -101,7 +116,7 @@ export class TimeChart implements AfterViewInit {
   protected readonly width = signal(720);
   protected readonly tableOpen = signal(false);
   /** Lange Beschriftungen, etwa bei winzigen Kursen, bekommen links mehr Platz. */
-  protected readonly pad = computed(() => ({ ...PAD, left: Math.max(PAD.left, 10 + CHAR_WIDTH * Math.max(0, ...this.yLabels().map((t) => t.label.length))) }));
+  protected readonly pad = computed(() => ({ ...PAD, left: Math.max(PAD.left, 10 + 1.08 * CHAR_WIDTH * Math.max(0, ...this.yLabels().map((t) => t.label.length))) }));
 
   private readonly hidden = signal<ReadonlySet<string>>(new Set());
   private readonly now = computed(() => Math.max(this.first() + 1, ...this.lines().map((l) => l.values.length - 1)));
@@ -315,7 +330,8 @@ export class TimeChart implements AfterViewInit {
   protected readonly eventLines = computed(() => {
     const lines = this.events().filter((e) => this.shown(e.index)).map((e) => ({ x: this.x(e.index), label: e.label })).sort((a, b) => a.x - b.x);
     const near = (a?: { x: number }, b?: { x: number }) => !!a && !!b && b.x - a.x < LABEL_PIXELS;
-    return lines.map((l, i) => ({ ...l, anchor: near(l, lines[i + 1]) ? 'end' : near(lines[i - 1], l) ? 'start' : 'middle' }));
+    const placed = lines.map((l, i) => ({ ...l, anchor: near(l, lines[i + 1]) ? 'end' : near(lines[i - 1], l) ? 'start' : 'middle' }));
+    return withoutClash(placed);
   });
 
   protected readonly tip = computed(() => {
@@ -404,8 +420,8 @@ export class TimeChart implements AfterViewInit {
   }
 
   private dayAt(clientX: number): number {
-    const left = this.box().nativeElement.getBoundingClientRect().left;
-    return this.from() + Math.min(1, Math.max(0, (clientX - left - this.pad().left) / this.plotWidth())) * (this.to() - this.from());
+    const box = this.box().nativeElement;
+    return this.from() + Math.min(1, Math.max(0, ((clientX - box.getBoundingClientRect().left) / zoomOf(box) - this.pad().left) / this.plotWidth())) * (this.to() - this.from());
   }
 
   private lastValue(values: Values): string {

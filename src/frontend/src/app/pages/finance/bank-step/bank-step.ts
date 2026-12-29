@@ -25,8 +25,10 @@ export class BankStep {
   private readonly connections = inject(ConnectionStore);
 
   private readonly banks = computed(() => this.accounts().filter((a) => a.type === 'Bank').map((a) => ({ ...a, connection: this.connections.of(a.id) })));
-  /** Angelegt, aber noch nicht verbunden: Der nächste Schritt steht dort am Konto. */
-  protected readonly unconnected = computed(() => this.banks().find((b) => !b.connection) ?? null);
+  /** Ihre Umsätze sind da, die Verbindung aber nicht mehr: Neues kommt nicht nach. */
+  protected readonly cut = computed(() => this.banks().filter((b) => !b.connection && this.main()?.banks.includes(b.id)));
+  /** Angelegt, aber noch nie verbunden: Der nächste Schritt steht dort am Konto. */
+  protected readonly unconnected = computed(() => this.banks().find((b) => !b.connection && !this.cut().includes(b)) ?? null);
   protected readonly choices = computed(() => this.banks().filter((b) => this.main()?.banks.includes(b.id)));
   protected readonly mainName = computed(() => this.banks().find((b) => b.id === this.main()?.accountId)?.name ?? '');
   /** Verbunden, der erste Abruf steht noch aus oder brachte nichts. */

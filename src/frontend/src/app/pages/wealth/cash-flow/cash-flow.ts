@@ -11,6 +11,8 @@ import { FlowTopicId, isCovered, periodsOf, topicsOf, windowOf } from './flow-to
 const monthName = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const monthShort = new Intl.DateTimeFormat('de-DE', { month: 'short', timeZone: 'UTC' });
 const nameOf = (key: string): string => (key.length === 4 ? key : monthName.format(new Date(`${key}-01T00:00:00Z`)));
+/** „Januar – Dezember 2026“: Das Jahr steht nur zweimal da, wenn es zwei sind. */
+const rangeOf = (first: string, last: string): string => `${first.length > 4 && first.slice(0, 4) === last.slice(0, 4) ? nameOf(first).split(' ')[0] : nameOf(first)} – ${nameOf(last)}`;
 
 /** Geldfluss je Monat oder Jahr: Einnahmen und Ausgaben, Erträge, Einzahlungen, Kosten. Reine Anzeige. */
 @Component({
@@ -52,7 +54,7 @@ export class CashFlow {
     const whole = this.topic().id !== 'budget' || periods.every((p) => isCovered(p.key, this.flow().bankSince));
     const first = shown[0].key, last = shown[shown.length - 1].key;
     return {
-      title: this.picked() !== null || first === last ? nameOf(this.picked() ?? first) : `${nameOf(first)} – ${nameOf(last)}`,
+      title: this.picked() !== null || first === last ? nameOf(this.picked() ?? first) : rangeOf(first, last),
       parts: this.topic().series.map((s, i) => ({ ...s, text: this.show(s.out ? -sums[i] : sums[i]) })),
       total: whole && this.topic().series.length > 1 ? { word: this.topic().sum, text: `${total > 0 && this.topic().series.some((s) => s.out) ? '+' : ''}${this.show(total)}` } : null,
       average: whole && periods.length > 1 ? `${this.show(total / periods.length)} im ${this.ownBy() === 'year' ? 'Jahr' : 'Monat'}` : null,

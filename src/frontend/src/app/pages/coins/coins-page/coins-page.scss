@@ -41,7 +41,7 @@ a.row:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset:
   .cell.on .mini { color: var(--mat-sys-primary); }
 }
 @media (max-width: 600px) {
-  .search, .group { width: calc(50% - 8px); }
-  .find .pills, .want .pills { flex-wrap: nowrap; overflow-x: auto; width: 100%; scrollbar-width: none; }
-  .pills button { flex: none; }
+  .search, .group { width: calc(50% - 8px); min-width: 9.5rem; flex: 1 1 0; }
+  .pills { gap: 6px; }
+  .pills button { padding: 0 11px; }
 }
