@@ -12,18 +12,18 @@ registerLocaleData(localeDe);
 
 const summary = {
   year: 2025, lawRuleSet: 'DE-23EStG', lawVersion: '2026.1',
-  section23: { proceedsEur: 2643.01, costEur: 2477.51, feesEur: 4, gainsEur: 289.35, lossesEur: 127.85, netEur: 161.5, freigrenzeEur: 1000, belowFreigrenze: true, lossCarryInEur: 0, lossUsedEur: 0, taxableEur: 0, lossCarryOutEur: 0, taxFreeAfterPeriodNetEur: 0 },
+  section23: { proceedsEur: 3000.5, costEur: 2800.25, feesEur: 4, gainsEur: 320.75, lossesEur: 124.5, netEur: 196.25, freigrenzeEur: 1000, belowFreigrenze: true, lossCarryInEur: 0, lossUsedEur: 0, taxableEur: 0, lossCarryOutEur: 0, taxFreeAfterPeriodNetEur: 0 },
   section22: { incomeEur: 0, expensesEur: 0, netEur: 0, freigrenzeEur: 256, belowFreigrenze: true, taxableEur: 0 },
-  futures: { realizedGainsEur: 0, realizedLossesEur: 0, fundingNetEur: 0, tradingFeesEur: 0, liquidationEur: 0, netEur: -1868.48, records: 4970 },
+  futures: { realizedGainsEur: 0, realizedLossesEur: 0, fundingNetEur: 0, tradingFeesEur: 0, liquidationEur: 0, netEur: -1234.56, records: 1200 },
   openFindings: [],
 };
 const preview = (findings: number) => ({
   id: '00000000-0000-0000-0000-000000000000', year: 2025, createdAtUtc: '2026-11-28T10:00:00Z', ruleSet: 'DE-23EStG@2026.1', inputHash: 'abc', inputUnchanged: false,
-  counts: { lots: 1, disposals: 19, incomes: 0, futuresRecords: 4970, transfers: 0, findings, transactions: 5782 },
+  counts: { lots: 1, disposals: 7, incomes: 0, futuresRecords: 1200, transfers: 0, findings, transactions: 2500 },
   summary, findings: [], diffToPrevious: null, isDraft: findings > 0,
   byAccount: [
-    { accountId: 'b1', account: 'Bitget', disposals: 0, section23NetEur: 0, incomes: 0, incomeEur: 0, futuresRecords: 4970, futuresNetEur: -1868.48 },
-    { accountId: 'a1', account: 'Trade Republic', disposals: 19, section23NetEur: 161.5, incomes: 0, incomeEur: 0, futuresRecords: 0, futuresNetEur: 0 },
+    { accountId: 'b1', account: 'Bitget', disposals: 0, section23NetEur: 0, incomes: 0, incomeEur: 0, futuresRecords: 1200, futuresNetEur: -1234.56 },
+    { accountId: 'a1', account: 'Trade Republic', disposals: 7, section23NetEur: 196.25, incomes: 0, incomeEur: 0, futuresRecords: 0, futuresNetEur: 0 },
   ],
   nonCrypto: [{ accountId: 'a1', account: 'Trade Republic', category: 'Wertpapiere: Käufe und Verkäufe', count: 12, eurInEur: 300, eurOutEur: 1250.5 }],
 });
@@ -48,13 +48,13 @@ describe('FilingWizard', () => {
     http.match('/api/accounts').forEach((r) => r.flush([]));
     http.match('/api/tax-profiles').forEach((r) => r.flush({ profiles: [], unassignedAccounts: [], years: [] }));
     http.match((r) => r.url === '/api/review').forEach((r) => r.flush({ open: [], decisions: [], openings: [] }));
-    flushOverview(http, { years: [2024, 2025], transactions: 5782 });
+    flushOverview(http, { years: [2024, 2025], transactions: 2500 });
   }
 
   it('führt durch alle Schritte, zeigt die Zusammenfassung mit Aufschlüsselung und speichert den Krypto-Report', async () => {
     const fixture = TestBed.createComponent(FilingWizard);
     document.body.appendChild(fixture.nativeElement);
-    flushOverview(http, { years: [2024, 2025], transactions: 5782 });
+    flushOverview(http, { years: [2024, 2025], transactions: 2500 });
     await fixture.whenStable();
 
     // Der Name kommt aus dem einzigen Steuerprofil einer Person.
@@ -85,7 +85,7 @@ describe('FilingWizard', () => {
     expect(text(fixture, 'inputs')).toContain('Erika Muster');
     expect(text(fixture, 'inputs')).toContain('120,00');
     expect(text(fixture, 'by-account')).toContain('Bitget');
-    expect(text(fixture, 'total')).toContain('-1.868,48');
+    expect(text(fixture, 'total')).toContain('-1.234,56');
     expect(text(fixture, 'non-crypto')).toContain('Wertpapiere: Käufe und Verkäufe');
     expect(text(fixture, 'non-crypto')).toContain('1.250,50');
     expect(text(fixture, 'save')).toContain('Krypto-Report speichern');
@@ -104,6 +104,36 @@ describe('FilingWizard', () => {
     await fixture.whenStable();
 
     expect(navigate).toHaveBeenCalledWith(['/meldung', 'f1'], { queryParams: { neu: 1 } });
+    fixture.nativeElement.remove();
+  });
+
+  it('sagt im Ergebnis, wenn der Verlustvortrag nicht mehr zu den Daten passt, und rechnet auf Wunsch neu', async () => {
+    const fixture = TestBed.createComponent(FilingWizard);
+    document.body.appendChild(fixture.nativeElement);
+    flushOverview(http, { years: [2025], transactions: 10 });
+    await fixture.whenStable();
+    const loss = el(fixture, 'loss') as HTMLInputElement;
+    loss.value = '120';
+    loss.dispatchEvent(new Event('input'));
+    http.match('/api/tax/loss-carry').forEach((r) => r.flush({
+      year: r.request.body.year, carryInEur: 300, firstDataYear: 2024, openFindings: 0,
+      years: [{ year: 2024, carryInEur: 0, fromFiling: false, cryptoNetEur: -300, otherPrivateSalesEur: 0, totalGainEur: -300, belowFreigrenze: true, usedEur: 0, carryOutEur: 300, openFindings: 0 }],
+    }));
+    for (const id of ['next-1', 'next-2', 'next-3']) {
+      await next(fixture, id);
+      answerStepRequests();
+      await fixture.whenStable();
+    }
+    http.expectOne('/api/tax/preview').flush(preview(0));
+    await fixture.whenStable();
+    expect(text(fixture, 'loss-differs')).toContain('stehen 120,00 €, aus deinen Daten ergeben sich jetzt 300,00 €');
+
+    (el(fixture, 'loss-use') as HTMLButtonElement).click();
+    const again = http.expectOne('/api/tax/preview');
+    expect(again.request.body.lossCarryForwardInEur).toBe(300);
+    again.flush(preview(0));
+    await fixture.whenStable();
+    expect(el(fixture, 'loss-differs')).toBeNull();
     fixture.nativeElement.remove();
   });
 

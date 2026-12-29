@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -29,7 +30,7 @@ export const STEP = { data: 0, review: 1, extras: 2, result: 3 } as const;
   selector: 'ks-filing-wizard',
   providers: [FilingDraft],
   imports: [
-    RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, MatStepperModule, TaxSummary,
+    DecimalPipe, RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, MatStepperModule, TaxSummary,
     DataStep, ReviewStep, ExtrasStep,
   ],
   templateUrl: './filing-wizard.html',
@@ -96,6 +97,11 @@ export class FilingWizard {
 
   protected goTo(index: number): void {
     this.stepper().selectedIndex = index;
+  }
+
+  protected useCalculatedLoss(): void {
+    this.draft.applyLossCarry();
+    this.calculate();
   }
 
   private calculate(): void {

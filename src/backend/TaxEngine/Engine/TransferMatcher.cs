@@ -57,7 +57,7 @@ public static class TransferMatcher
             if (best is { } b)
             {
                 freeIns.Remove(b.Tx);
-                matches.Add(new TransferMatch(o, b.Tx, assetId, outQty, b.Qty, b.Confidence));
+                matches.Add(new TransferMatch(o, b.Tx, assetId, outQty, Math.Max(0m, b.Qty - FeeIn(b.Tx, assetId)), b.Confidence));
             }
             else
             {
@@ -87,7 +87,8 @@ public static class TransferMatcher
     internal static (Guid AssetId, decimal Quantity) Quantity(Transaction t)
     {
         var main = t.Legs.First(l => !l.IsFee);
-        var fee = t.Legs.Where(l => l.IsFee && l.AssetId == main.AssetId && l.Direction == LegDirection.Out).Sum(l => l.Amount);
-        return (main.AssetId, main.Direction == LegDirection.Out ? main.Amount + fee : main.Amount);
+        return (main.AssetId, main.Direction == LegDirection.Out ? main.Amount + FeeIn(t, main.AssetId) : main.Amount);
     }
+
+    private static decimal FeeIn(Transaction t, Guid asset) => t.Legs.Where(l => l.IsFee && l.AssetId == asset && l.Direction == LegDirection.Out).Sum(l => l.Amount);
 }

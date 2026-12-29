@@ -49,9 +49,9 @@ public class BitgetApiImporterTests
         var run = await Preview("synthetic-classic-bundle.json");
 
         run.Report.RowsRead.Should().Be(17, "bereits abgedeckte Bills und ausstehende Einzahlungen werden nicht gelesen");
-        run.Report.New.Should().Be(16);
+        run.Report.New.Should().Be(17, "auch die unlesbare Zeile bleibt erhalten");
         run.Report.Errors.Should().ContainSingle().Which.Reason.Should().Contain("swap");
-        run.Report.NeedsReview.Should().Be(2);
+        run.Report.NeedsReview.Should().Be(3);
         run.Report.UnknownTypes.Should().Equal("some_new_type", "weird type");
         run.Report.Duplicates.Should().Be(0);
     }
@@ -166,7 +166,7 @@ public class BitgetApiImporterTests
     {
         await Commit("synthetic-classic-bundle.json");
 
-        _store.RawRecords.Should().HaveCount(16);
+        _store.RawRecords.Should().HaveCount(17);
         _store.RawRecords.Should().OnlyContain(r => r.ExternalId!.Contains(':') && r.Payload.Contains("\"item\""));
         _store.Transactions.SelectMany(t => t.RawRecordIds).Should().BeEquivalentTo(_store.RawRecords.Select(r => r.Id));
         _store.Transactions.Should().OnlyContain(t => t.TimestampUtc.Offset == TimeSpan.Zero);
@@ -181,7 +181,8 @@ public class BitgetApiImporterTests
         var second = await Preview("synthetic-classic-bundle.json");
 
         second.Report.New.Should().Be(0);
-        second.Report.Duplicates.Should().Be(16);
+        second.Report.Duplicates.Should().Be(17);
+        second.Report.Errors.Should().BeEmpty("eine unlesbare Zeile wird nur einmal gemeldet");
     }
 
     [Fact]

@@ -66,8 +66,8 @@
             <span class="grow" i18n="@@extrasStep.lossFindings">In den Vorjahren {{ a.openFindings === 1 ? 'ist noch 1 Punkt' : 'sind noch ' + a.openFindings + ' Punkte' }} offen; der Wert kann sich ändern.</span>
           </div>
         }
-        @if (differs()) {
-          <button matButton type="button" (click)="applyAuto()" data-testid="loss-apply" i18n="@@extrasStep.lossApply">Berechneten Wert übernehmen</button>
+        @if (draft.lossCarryDiffers()) {
+          <button matButton type="button" (click)="draft.applyLossCarry()" data-testid="loss-apply" i18n="@@extrasStep.lossApply">Berechneten Wert übernehmen</button>
         }
       }
     </div>

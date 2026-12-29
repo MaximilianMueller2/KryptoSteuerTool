@@ -8,7 +8,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { KsApi, errorMessage } from '../../../../core/api/ks-api';
 import { OverviewStore } from '../../../../core/stores/overview-store';
-import { AccountStats, LossCarryResult } from '../../../../core/api/models';
+import { AccountStats } from '../../../../core/api/models';
 import { providerOf } from '../../../accounts/account-catalog';
 import { FilingDraft } from '../../filing-draft';
 
@@ -29,12 +29,7 @@ export class ExtrasStep {
   protected readonly accounts = computed<AccountStats[]>(() =>
     (this.store.overview()?.accountStats ?? []).filter((a) => a.transactions > 0 && (!a.identifier?.trim() || this.saved().includes(a.id))));
   protected readonly error = signal<string | null>(null);
-  /** Aus den Vorjahren berechneter Verlustvortrag (Vorschlag). */
-  protected readonly auto = signal<LossCarryResult | null>(null);
-  protected readonly differs = computed(() => {
-    const a = this.auto();
-    return a !== null && Math.abs(round(a.carryInEur) - (Number(this.draft.lossCarry()) || 0)) >= 0.005;
-  });
+  protected readonly auto = this.draft.lossCarryAuto;
 
   /** Seltenes steht zugeklappt, außer es zählt: ein Verlust, ein Betrag oder ein vom Bescheid abweichender Wert. */
   private readonly rare = computed(() => {
@@ -52,13 +47,14 @@ export class ExtrasStep {
 
     // Bei jedem Wechsel von Jahr oder Regelsatz neu berechnen; ein von Hand eingetragener Wert bleibt stehen.
     effect(() => {
-      const request = { year: this.draft.year(), applyReform2027: this.draft.request().applyReform2027 };
+      const accountIds = this.draft.accountIds();
+      const request = { year: this.draft.year(), applyReform2027: this.draft.request().applyReform2027, ...(accountIds ? { accountIds } : {}) };
       untracked(() =>
         this.api.lossCarry(request).subscribe({
           next: (r) => {
             if (r.year !== this.draft.year()) return;
             this.auto.set(r);
-            if (!this.draft.lossCarryEdited()) this.draft.lossCarry.set(round(r.carryInEur));
+            if (!this.draft.lossCarryEdited()) this.draft.applyLossCarry();
           },
           error: () => this.auto.set(null),
         }),
@@ -75,13 +71,6 @@ export class ExtrasStep {
     this.draft.lossCarryEdited.set(true);
   }
 
-  protected applyAuto(): void {
-    const a = this.auto();
-    if (!a) return;
-    this.draft.lossCarry.set(round(a.carryInEur));
-    this.draft.lossCarryEdited.set(false);
-  }
-
   protected saveIdentifier(account: AccountStats, value: string): void {
     const identifier = value.trim();
     if (identifier === (account.identifier ?? '').trim()) return;
@@ -94,9 +83,4 @@ export class ExtrasStep {
       error: (e: unknown) => this.error.set(errorMessage(e)),
     });
   }
-}
-
-/** Auf Cent runden (Anzeige und Eingabefeld). */
-function round(value: number): number {
-  return Math.round(value * 100) / 100;
 }

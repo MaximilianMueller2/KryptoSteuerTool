@@ -157,6 +157,7 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
 
         var futuresSummary = scope is null ? computed.Summary.Futures : YearlyAggregator.SummarizeFutures(year, result.Futures);
         var txById = computed.Input.Transactions.ToDictionary(t => t.Id);
+        var arrivals = computed.Input.Arrivals.ToDictionary(t => t.Id);
 
         // Kontenverzeichnis: alle Konten mit Buchungen bis zum Jahresende.
         var directory = scopedTx.GroupBy(t => t.AccountId)
@@ -171,7 +172,7 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
             .OrderBy(r => r.Account, StringComparer.Ordinal)
             .ToList();
 
-        // Eingänge aus Entscheidungen im Prüfschritt (eigenes Zielkonto ohne importierten Eingang) zählen im Zielkonto als Einzahlung.
+        // Eingänge aus Entscheidungen im Prüfschritt (eigenes Zielkonto ohne importierten Eingang) und solche, die erst nach Silvester ankamen, zählen im Zielkonto als Einzahlung.
         var decidedInflows = computed.Result.Transfers
             .Where(t => !txById.ContainsKey(t.InTransactionId) && InScope(t.ToAccountId) && txById.ContainsKey(t.OutTransactionId))
             .Select(t => (t.ToAccountId, t.AssetId, t.InQuantity, txById[t.OutTransactionId].TimestampUtc))
@@ -189,11 +190,13 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
             .OrderBy(x => x.Out!.TimestampUtc)
             .Select(x => new TransferRow(x.Out!.TimestampUtc, Sym(x.Transfer.AssetId), Acc(x.Transfer.FromAccountId), Acc(x.Transfer.ToAccountId),
                 x.Transfer.OutQuantity, x.Transfer.InQuantity, x.Transfer.NetworkFeeQuantity,
-                x.In is null
+                arrivals.TryGetValue(x.Transfer.InTransactionId, out var late)
+                    ? $"automatisch zugeordnet (Konfidenz {x.Transfer.Confidence:P0}), angekommen am {BerlinTime.DateOf(late.TimestampUtc):dd.MM.yyyy}"
+                    : x.In is null
                     ? "Entscheidung im Prüfschritt (Eingang nicht importiert)" +
                       (computed.DecisionNotes.TryGetValue(x.Transfer.OutTransactionId, out var note) ? $": {note}" : "")
                     : $"automatisch zugeordnet (Konfidenz {x.Transfer.Confidence:P0})",
-                x.Out.ExternalId ?? x.Out.Id.ToString("N")[..8], x.In?.ExternalId ?? x.In?.Id.ToString("N")[..8] ?? "–"))
+                x.Out.ExternalId ?? x.Out.Id.ToString("N")[..8], (late ?? x.In)?.ExternalId ?? (late ?? x.In)?.Id.ToString("N")[..8] ?? "–"))
             .ToList();
 
         // Kursnachweis nur im Gesamtbericht (Kurse sind kontounabhängig).

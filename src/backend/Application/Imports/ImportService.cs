@@ -143,6 +143,14 @@ public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore
         // Zeitraum der Datei, auch über schon vorhandene Zeilen: ein erneut hochgeladener Export zeigt so, bis wann er reicht.
         var stamps = new List<DateTimeOffset>();
         ImportContext? probe = null;
+        var unreadable = new List<(RawRecord Raw, string Reason)>();
+
+        void Unreadable(RawRecord raw, string reason)
+        {
+            // Eine Datei lässt sich noch einmal hochladen. Den Abruf einer Börse gibt es für diese Tage bald nicht mehr, deshalb geht dort nichts verloren.
+            if (importer.IsApi) unreadable.Add((raw, reason));
+            else context.AddError(raw.LineNumber, reason);
+        }
 
         foreach (var raw in parsed)
         {
@@ -167,7 +175,7 @@ public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore
                 var invalid = produced.Select(t => t.Validate()).FirstOrDefault(e => e.Count > 0);
                 if (invalid is not null)
                 {
-                    context.AddError(raw.LineNumber, string.Join(" ", invalid));
+                    Unreadable(raw, string.Join(" ", invalid));
                     continue;
                 }
 
@@ -177,7 +185,7 @@ public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore
             }
             catch (ImportRowException ex)
             {
-                context.AddError(raw.LineNumber, ex.Message);
+                Unreadable(raw, ex.Message);
             }
         }
 
@@ -190,6 +198,8 @@ public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore
                 $"{crossSource} Buchungen stimmen (Zeitpunkt, Typ, Mengen) mit bereits importierten Buchungen " +
                 "einer anderen Quelle überein und wurden als Duplikate verworfen.");
         }
+
+        duplicates += await KeepUnreadableAsync(run, unreadable, raws, transactions, context, cancellationToken);
 
         var declared = importer.DeclaredPeriod(input);
         var report = new ImportReport(
@@ -209,6 +219,38 @@ public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore
         };
 
         return new Analysis(report, [.. assets.NewAssets], raws, transactions);
+    }
+
+    private const string UnreadablePrefix = "fehler:";
+
+    /// <summary>
+    /// Nicht lesbare Zeilen einer Börse werden einmal zur Prüfung gespeichert, damit sie nicht still fehlen. Ihre eigene Nummer bleibt dabei frei: Kann eine spätere
+    /// Fassung der App oder eine Datei die Buchung lesen, kommt sie noch dazu.
+    /// </summary>
+    /// <returns>Wie viele davon schon früher gespeichert wurden.</returns>
+    private async Task<int> KeepUnreadableAsync(
+        ImportRun run, List<(RawRecord Raw, string Reason)> rows, List<RawRecord> raws, List<Transaction> transactions, ImportContext context, CancellationToken cancellationToken)
+    {
+        if (rows.Count == 0) return 0;
+        var kept = rows.Select(r => (Raw: new RawRecord
+        {
+            Source = r.Raw.Source, ExternalId = UnreadablePrefix + (r.Raw.ExternalId is { Length: <= 190 } id ? id : r.Raw.ContentHash), Payload = r.Raw.Payload, FileHash = r.Raw.FileHash,
+            ContentHash = r.Raw.ContentHash, LineNumber = r.Raw.LineNumber, ImportRunId = r.Raw.ImportRunId, ImportedAtUtc = r.Raw.ImportedAtUtc,
+        }, r.Reason)).ToList();
+        var known = (await store.FindExistingDedupKeysAsync(run.Source, [.. kept.Select(k => k.Raw)], cancellationToken)).ToHashSet();
+        var before = known.Count;
+        foreach (var (raw, reason) in kept.Where(k => known.Add(k.Raw.DedupKey)))
+        {
+            context.AddError(raw.LineNumber, $"{reason} Die Buchung wartet auf deine Prüfung.");
+            raws.Add(raw);
+            transactions.Add(new Transaction
+            {
+                Type = TransactionType.Unknown, TimestampUtc = PayloadTime.Find(raw.Payload) ?? raw.ImportedAtUtc, AccountId = run.AccountId, Source = raw.Source, ExternalId = raw.ExternalId,
+                ContentHash = raw.ContentHash, Status = TransactionStatus.NeedsReview, Note = $"Nicht lesbare Buchung der Börse: {reason}", Legs = [], RawRecordIds = [raw.Id],
+            });
+        }
+
+        return rows.Count - (known.Count - before);
     }
 
     /// <summary>Zeitstempel einer schon vorhandenen Zeile, nur für den Zeitraum der Datei; Fehler zählen hier nicht.</summary>

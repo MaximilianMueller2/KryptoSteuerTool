@@ -1,5 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { FilingDetail, TaxRunRequest } from '../../core/api/models';
+import { FilingDetail, LossCarryResult, TaxRunRequest } from '../../core/api/models';
 import { reportName } from './report-name';
 
 /** Angaben der Formularstrecke; jede Strecke hat ihren eigenen Zustand (im Wizard bereitgestellt). */
@@ -11,6 +11,13 @@ export class FilingDraft {
   readonly lossCarry = signal(0);
   /** Der Verlustvortrag wurde von Hand eingetragen (oder aus einem Krypto-Report übernommen) und wird nicht automatisch überschrieben. */
   readonly lossCarryEdited = signal(false);
+  /** Aus den Vorjahren berechneter Verlustvortrag (Vorschlag). */
+  readonly lossCarryAuto = signal<LossCarryResult | null>(null);
+  /** Der eingetragene Vortrag weicht von den eigenen Daten ab, etwa weil seit dem letzten Report Buchungen dazukamen. */
+  readonly lossCarryDiffers = computed(() => {
+    const auto = this.lossCarryAuto();
+    return auto !== null && Math.abs(toCents(auto.carryInEur) - (Number(this.lossCarry()) || 0)) >= 0.005;
+  });
   readonly otherSales = signal(0);
   readonly section22Expenses = signal(0);
   readonly reform = signal(false);
@@ -31,6 +38,14 @@ export class FilingDraft {
     ...(this.accountIds() ? { accountIds: this.accountIds()! } : {}),
   }));
 
+  /** Übernimmt den aus den Vorjahren berechneten Verlustvortrag. */
+  applyLossCarry(): void {
+    const auto = this.lossCarryAuto();
+    if (!auto) return;
+    this.lossCarry.set(toCents(auto.carryInEur));
+    this.lossCarryEdited.set(false);
+  }
+
   /** Übernimmt die Angaben eines gespeicherten Krypto-Reports, um ihn zu ändern oder neu zu berechnen. */
   load(filing: FilingDetail): void {
     this.year.set(filing.year);
@@ -45,3 +60,6 @@ export class FilingDraft {
     this.accountIds.set(filing.request.accountIds ?? null);
   }
 }
+
+/** Auf Cent runden (Anzeige und Eingabefeld). */
+const toCents = (value: number): number => Math.round(value * 100) / 100;
