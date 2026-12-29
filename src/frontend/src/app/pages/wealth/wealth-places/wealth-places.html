@@ -50,6 +50,8 @@
 <ng-template #next let-p>
   @if (p.step === 'upload') {
     <button matButton="tonal" type="button" (click)="upload.open()" data-testid="place-step">{{ steps.upload }}</button>
+  } @else if (p.step === 'review') {
+    <button matButton="tonal" type="button" (click)="reviewed.emit(p.positions[0])" data-testid="place-step">{{ steps.review }}</button>
   } @else if (p.step) {
     <a [matButton]="p.step === 'connect' ? 'text' : 'tonal'" routerLink="/konten" [queryParams]="{ konto: p.accountId }" data-testid="place-step">{{ stepText(p) }}</a>
   }

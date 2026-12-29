@@ -13,7 +13,9 @@ Alle Besitztümer an einer Stelle (Bereich „Vermögen“, `/cockpit`). **Reine
 | Fonds auf genau einen Coin (z. B. XRP- oder Bitcoin-ETP) | Summe der Buchungen | geschätzt aus dem aktuellen Kurs des Coins |
 | Wertpapiere bei Scalable, wenn verbunden | Depot laut Scalable, siehe [04](04-importe.md#scalable-verbinden-scalable); Kaufkosten aus den Buchungen, solange die Menge übereinstimmt | Kurs von Scalable, höchstens einmal je Stunde |
 | andere Aktien, Fonds, Derivate | Summe der Buchungen | Kurs von Scalable, wenn verbunden, sonst Kurs des letzten Kaufs oder Verkaufs oder ein neuerer, von Hand eingetragener Kurs, jeweils mit Datum |
-| alles Übrige (Immobilien, Gold, Bargeld, Schulden …) | – | von Hand, mit Datum |
+| Edelmetall nach Gewicht | eingetragenes Gewicht mal Feingehalt | laufender Kurs, bei einer Störung der letzte gespeicherte mit Datum |
+| Kredit mit Rate und Zins | – | Restschuld heute laut Tilgungsplan |
+| alles Übrige (Immobilien, Bargeld, Schulden …) | – | von Hand, mit Datum |
 
 - **Aufbau:** Je Position ein Balken mit ihrem Anteil. Woher die Kurse kommen und was im Verlauf fehlt, steht aufgeklappt darunter.
 - **„Wo liegt mein Geld?“** (`wealth-places`, `places.ts`, `#orte`, Daten: `places` in `/api/wealth`): je Konto und je eigenem Eintrag ohne Konto ein Ort mit Wert, Anteil, Stand und nächstem Schritt. Der Stand hat genau eine Quelle, in dieser Reihenfolge: gerade
@@ -37,6 +39,12 @@ Alle Besitztümer an einer Stelle (Bereich „Vermögen“, `/cockpit`). **Reine
 - **Fehlende Werte** zählen nie als 0: Die Position bleibt sichtbar („kein Kurs“, „Menge unklar“) und wird unter der Summe genannt.
 - **Kaufpreis und Gewinn** erscheinen nur, wenn sie feststehen: Menge der Börse und der Buchungen weichen höchstens 1 % ab, und zu dem Coin ist kein Punkt offen. Bei Wertpapieren gilt der
   durchschnittliche Kaufpreis samt Kaufgebühr; steuerlich zählt FIFO, das ist hier nicht gemeint.
+- **Edelmetall nach Gewicht** (`MetalPrices`): Gold, Silber, Platin und Palladium in Gramm oder Unzen (31,1034768 g) mit Feingehalt in Tausendsteln. Der Kurs kommt von den Terminkontrakten bei OKX (`AssetLivePrices`, siehe [11](11-markt.md)), umgerechnet in Euro je
+  Gramm. Gefragt wird nur, wenn ein Gewicht eingetragen ist, und nie mit Angaben zum Bestand. Der Kurs jedes Tages liegt als Reihe `metal:<Metall>` in `MarketSeries`; ist OKX gestört, gilt der letzte mit seinem Datum. Ist er älter als drei Tage oder fehlt er, sagt die Seite das
+  und speichert keinen Tagesstand. Ein Händler zahlt meist etwas weniger als diesen Kurs, bei Schmuck deutlich weniger.
+- **Kredit mit Rate** (`LoanPlan`): Aus Restschuld, Sollzins und Monatsrate rechnet die App die Restschuld weiter. Jeden Monat am Tag des Eintrags kommt ein Zwölftel des Jahreszinses dazu und die Rate geht ab. Sondertilgungen, Zinsbindung und Tilgungspausen kennt sie nicht; dann trägt man die Restschuld neu ein.
+  Eine Rate, die die Zinsen nicht deckt, nimmt sie nicht an.
+- **Alte Schätzwerte** (`isOutdated`): Ist ein eigener Eintrag lange nicht bestätigt (Geld, Krypto und Wertpapiere 60 Tage, Schulden ohne Rate 90, Edelmetall mit festem Wert 180, Immobilien und Sonstiges 365), fragt die Seite nach. „Stimmt noch“ übernimmt denselben Wert mit dem heutigen Tag. Die Fristen sind gesetzt.
 - **Guthaben beim Broker** wird nicht aus Buchungen berechnet, weil z. B. Kartenzahlungen bei Trade Republic nicht als Buchung zählen. Die Seite bittet stattdessen um den Betrag. Ist Trade Republic verbunden (`docs/04-importe.md`), kommt er von dort und ersetzt den Eintrag von Hand.
 
 ## Was steckt wirklich in deinem Depot?

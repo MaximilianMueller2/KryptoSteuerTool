@@ -10,3 +10,8 @@ form { display: grid; gap: 16px; margin-top: 12px; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 .bad { color: var(--mat-sys-error); }
 p { margin: 0; }
+.mode { justify-self: start; }
+.weight { display: flex; gap: 8px; align-items: center; }
+.weight mat-form-field { flex: 1; min-width: 0; }
+.weight mat-button-toggle-group { flex: none; }
+.nowrap { white-space: nowrap; }

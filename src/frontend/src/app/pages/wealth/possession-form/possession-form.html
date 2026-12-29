@@ -12,18 +12,65 @@
       @if (i.id === 'Crypto' && !existing()) {
         <p class="muted small" i18n="@@possession.crypto">Coins auf einer Börse kommen von selbst aus deinen Konten. Trage hier nur ein, was dort fehlt.</p>
       }
+      @if (i.id === 'Metals') {
+        <mat-button-toggle-group class="mode" [value]="byWeight()" (change)="byWeight.set($event.value)" hideSingleSelectionIndicator aria-label="Womit rechnen?" i18n-aria-label="@@possession.mode">
+          <mat-button-toggle [value]="true" data-testid="by-weight" i18n="@@possession.byWeight">Nach Gewicht</mat-button-toggle>
+          <mat-button-toggle [value]="false" data-testid="by-value" i18n="@@possession.byValue">Wert selbst angeben</mat-button-toggle>
+        </mat-button-toggle-group>
+      }
       <div class="fields">
         <mat-form-field subscriptSizing="dynamic">
           <mat-label i18n="@@possession.name">Bezeichnung</mat-label>
           <input matInput name="name" maxlength="200" [placeholder]="i.example" [ngModel]="name()" (ngModelChange)="name.set($event)" data-testid="possession-name" />
         </mat-form-field>
+        @if (weighed()) {
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label i18n="@@possession.metal">Metall</mat-label>
+            <mat-select name="metal" [ngModel]="metal()" (ngModelChange)="metal.set($event)" data-testid="possession-metal">@for (m of metals; track m.id) { <mat-option [value]="m.id">{{ m.label }}</mat-option> }</mat-select>
+          </mat-form-field>
+          <div class="weight">
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label i18n="@@possession.weight">Gewicht</mat-label>
+              <input matInput name="weight" inputmode="decimal" [ngModel]="weight()" (ngModelChange)="weight.set($event)" data-testid="possession-weight" />
+            </mat-form-field>
+            <mat-button-toggle-group [value]="unit()" (change)="unit.set($event.value)" hideSingleSelectionIndicator aria-label="Einheit" i18n-aria-label="@@possession.unit">
+              <mat-button-toggle value="Gram" i18n="@@possession.gram">Gramm</mat-button-toggle>
+              <mat-button-toggle value="Ounce" data-testid="unit-ounce" i18n="@@possession.ounce">Unzen</mat-button-toggle>
+            </mat-button-toggle-group>
+          </div>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label i18n="@@possession.fineness">Feingehalt</mat-label>
+            <input matInput name="fineness" inputmode="decimal" [ngModel]="fineness()" (ngModelChange)="setFineness($event)" data-testid="possession-fineness" />
+            <span matTextSuffix class="nowrap" i18n="@@possession.perMille">von 1000</span>
+          </mat-form-field>
+        } @else {
         <mat-form-field subscriptSizing="dynamic">
           <mat-label>@if (i.id === 'Debt') { <ng-container i18n="@@possession.debt">Noch offen</ng-container> } @else { <ng-container i18n="@@possession.value">Wert heute</ng-container> }</mat-label>
           <input matInput name="amount" inputmode="decimal" placeholder="z. B. 12.500" i18n-placeholder="@@possession.valuePh" [ngModel]="amount()" (ngModelChange)="amount.set($event)" data-testid="possession-amount" />
           <span matTextSuffix>€</span>
           @if (invalidAmount()) { <mat-hint class="bad" i18n="@@possession.bad">Bitte eine Zahl eingeben, z. B. 12.500 oder 99,90.</mat-hint> }
         </mat-form-field>
+        }
+        @if (i.id === 'Debt') {
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label i18n="@@possession.payment">Rate im Monat (optional)</mat-label>
+            <input matInput name="payment" inputmode="decimal" [ngModel]="payment()" (ngModelChange)="payment.set($event)" data-testid="possession-payment" />
+            <span matTextSuffix>€</span>
+          </mat-form-field>
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label i18n="@@possession.rate">Zins im Jahr (optional)</mat-label>
+            <input matInput name="rate" inputmode="decimal" [ngModel]="rate()" (ngModelChange)="rate.set($event)" data-testid="possession-rate" />
+            <span matTextSuffix>%</span>
+          </mat-form-field>
+        }
       </div>
+      @if (weighed()) {
+        <p class="muted small" i18n="@@possession.weightNote">Der Wert folgt dann dem laufenden Kurs. Barren haben meist 999,9. Münzen wie der Krügerrand heißen nach ihrem Goldanteil: „1 Unze“ also mit 999,9 eintragen. Schmuck trägt einen Stempel wie 585 oder 333. Händler zahlen etwas weniger als den Kurs.</p>
+      }
+      @if (i.id === 'Debt') {
+        @if (tooSmall()) { <p class="bad small" role="alert" data-testid="loan-small" i18n="@@possession.tooSmall">Diese Rate deckt nicht einmal die Zinsen, der Kredit würde nie fertig.</p> }
+        @else { <p class="muted small" i18n="@@possession.loanNote">Mit Rate und Zins rechnet die App die Restschuld jeden Monat selbst weiter. Ohne beides bleibt sie, bis du sie änderst.</p> }
+      }
     }
     <div class="row">
       <button matButton="filled" type="submit" [disabled]="busy() || !valid()" data-testid="possession-save" i18n="@@possession.save">Speichern</button>
