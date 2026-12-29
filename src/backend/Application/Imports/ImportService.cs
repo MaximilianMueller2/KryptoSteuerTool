@@ -19,8 +19,9 @@ public sealed record ImportRunInfo(
 /// Ablauf: Datei roh speichern (SHA-256), parsen, normalisieren, Duplikate verwerfen, Vorschau liefern;
 /// erst nach Bestätigung werden Rohdaten und Buchungen festgeschrieben.
 /// </summary>
-public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore store, TimeProvider clock)
+public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore store, TimeProvider clock, ImportGate? gate = null)
 {
+    private readonly ImportGate _gate = gate ?? new ImportGate();
     private static readonly TimeSpan EmptyRunEvery = TimeSpan.FromHours(20);
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -73,7 +74,9 @@ public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore
         return ToInfo(run, ReadReport(run));
     }
 
-    public async Task<ImportRunInfo> CommitAsync(Guid id, CancellationToken cancellationToken)
+    public Task<ImportRunInfo> CommitAsync(Guid id, CancellationToken cancellationToken) => _gate.RunAsync(() => CommitCoreAsync(id, cancellationToken), cancellationToken);
+
+    private async Task<ImportRunInfo> CommitCoreAsync(Guid id, CancellationToken cancellationToken)
     {
         var run = await store.GetRunAsync(id, cancellationToken)
             ?? throw new ImportException(ImportFailure.NotFound, "Importlauf nicht gefunden.");

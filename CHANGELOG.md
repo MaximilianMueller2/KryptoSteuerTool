@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Abrufe laufen gleichzeitig:** Antwortet eine Börse langsam, bekommen die anderen Konten ihre Buchungen trotzdem sofort. Ein begonnener Abruf läuft weiter, auch wenn du die Seite schließt.
+- **Robuster bei Störungen:** Alle Börsen folgen jetzt denselben Regeln beim Wiederholen, und kein Schlüssel kann in einer Fehlermeldung landen, auch wenn die Börse ihn dort wiederholt. Ein gemeinsamer Prüfsatz sichert das für jede Anbindung ab.
 - **Wallets verbinden:** Liegen Bitcoin, Ethereum oder Solana in deiner eigenen Wallet, holt die App den Bestand über die öffentliche Adresse aus der Blockchain, alle 30 Minuten und ohne Anmeldung. Bei Bitcoin genügt der Kontoschlüssel (xpub, ypub, zpub) für alle Adressen; er bleibt auf deinem Rechner. Seed-Phrasen und private Schlüssel weist schon das Eingabefeld ab. Weicht die Blockchain von deinen Buchungen ab, steht das am Konto. Für die Steuer entsteht daraus keine Buchung.
 - **Ehrlichere Anzeige oben:** „live“ heißen nur noch Konten, die laufend abgefragt werden; Bank, Scalable und Wallets gelten als „verbunden“.
 - **Behoben:** DAI und WETH hatten keinen Kurs, weil Kopien auf anderen Netzen dasselbe Kürzel tragen.

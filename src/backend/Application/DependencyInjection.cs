@@ -14,6 +14,7 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddScoped<GetHealthUseCase>();
+        services.AddSingleton<ImportGate>();
         services.AddScoped<ImportService>();
         services.AddScoped<AccountUseCases>();
         services.AddScoped<PriceService>();

@@ -62,8 +62,7 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
     public string DisplayName => "Die Bank";
 
     /// <summary>Ohne den Nutzer am Bildschirm erlauben Banken vier Abrufe am Tag.</summary>
-    public TimeSpan RefreshEvery => TimeSpan.FromHours(6);
-    public bool OnlyCash => true;
+    public ConnectorTraits Traits { get; } = ConnectorTraits.StandingOnly(TimeSpan.FromHours(6), onlyCash: true);
 
     /// <summary>
     /// Prüft den Schlüssel und nennt die Adresse, auf der man sich bei der Bank anmeldet. Ohne neuen Schlüssel gilt der gespeicherte, auch der eines anderen Kontos.
