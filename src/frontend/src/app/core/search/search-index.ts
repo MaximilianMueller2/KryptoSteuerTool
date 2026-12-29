@@ -48,6 +48,7 @@ export const ENTRIES: SearchEntry[] = [
   view('Vergleich mit früheren Krisen', 'Sieht es aus wie vor 2000, 2008 oder 2020?', 'compare', '/markt/aktien/lage/black-swan', 'krisen', 'Dotcom Finanzkrise Corona Backtest'),
   view('Stresstest', 'Was, wenn etwas kommt, das niemand kennt?', 'crisis_alert', '/markt/aktien/lage/black-swan', 'stresstest', 'Schock Szenario Verlust Aktien Gold Öl Anleihen'),
   view('Freies Geld und Reserve', 'Wie viel ist im Monat frei?', 'savings', '/finanzplan', 'ueberblick', 'Budget Einkommen Gehalt Netto übrig Notgroschen Rücklage Sparquote Haushalt'),
+  view('Wie war der letzte Monat?', 'Was blieb übrig, und was war anders als sonst?', 'calendar_month', '/finanzplan', 'monat', 'Rückblick Monatsbericht Monatsabschluss Bilanz Vormonat Einnahmen Ausgaben Vergleich'),
   view('Sparziele', 'Wann habe ich genug gespart?', 'flag', '/finanzplan', 'ueberblick', 'Ziel Urlaub Auto Anzahlung sparen Termin'),
   view('Kann ich mir das leisten?', 'Wie entwickelt sich mein Guthaben?', 'shopping_cart', '/finanzplan', 'leisten', 'Prognose Liquidität Was wäre wenn What-if Kauf Anschaffung Kredit Rate Elternzeit Zukunft planen'),
   view('Wie baue ich Vermögen auf?', 'Wohin mit dem freien Geld, und was wird daraus?', 'trending_up', '/finanzplan', 'aufbauen', 'Sparplan Altersvorsorge Rente Zinseszins anlegen investieren Schulden tilgen Reihenfolge Notgroschen'),

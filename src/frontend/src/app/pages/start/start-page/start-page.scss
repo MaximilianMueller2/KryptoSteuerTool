@@ -1,6 +1,7 @@
 .page-head { margin-bottom: 16px; }
 .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
 .grid > * { grid-column: span 2; }
+.pairs > * { grid-column: span 3; }
 .grid > .wide, .grid > .market { grid-column: 1 / -1; }
 .first { border: 1px solid var(--mat-sys-primary); }
 .first > p { margin: 4px 0 14px; max-width: 70ch; }

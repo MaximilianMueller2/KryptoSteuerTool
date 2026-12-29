@@ -11,8 +11,8 @@
     @else {
       <div class="goal" [attr.data-testid]="'goal-' + g.goal.name">
         <span class="name">{{ g.goal.name }}</span>
+        @if (g.chip; as c) { <span class="chip nowrap" [class.ok]="g.tone === 'ok'" [class.warn]="g.tone === 'warn'"><mat-icon aria-hidden="true">{{ g.tone === 'ok' ? 'check' : 'priority_high' }}</mat-icon>{{ c }}</span> }
         <span class="tools">
-          @if (g.chip; as c) { <span class="chip nowrap" [class.ok]="g.tone === 'ok'" [class.warn]="g.tone === 'warn'"><mat-icon aria-hidden="true">{{ g.tone === 'ok' ? 'check' : 'priority_high' }}</mat-icon>{{ c }}</span> }
           <button matIconButton type="button" (click)="edit(g)" [attr.aria-label]="g.goal.name + ' ändern'" data-testid="goal-edit"><mat-icon>edit</mat-icon></button>
           <button matIconButton type="button" (click)="removing.set(g.id)" [attr.aria-label]="g.goal.name + ' löschen'" data-testid="goal-remove"><mat-icon>delete</mat-icon></button>
         </span>

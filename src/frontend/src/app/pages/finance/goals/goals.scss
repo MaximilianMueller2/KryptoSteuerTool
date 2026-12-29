@@ -1,10 +1,18 @@
 .head { display: flex; align-items: center; gap: 12px; min-height: 40px; }
 .head h2 { margin: 0; }
-.goal { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 12px 0; }
+.goal { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 12px; align-items: center; padding: 12px 0; }
 .goal + .goal { border-top: 1px solid var(--mat-sys-outline-variant); }
 .goal > .name { font: var(--mat-sys-title-medium); overflow-wrap: anywhere; }
-.tools { display: flex; align-items: center; margin-right: -12px; }
+.tools { grid-column: 3; display: flex; align-items: center; margin-right: -12px; }
 .bar { grid-column: 1 / -1; height: 10px; border-radius: 4px; overflow: hidden; background: var(--mat-sys-surface-container-highest); }
 .bar span { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--ks-c1); }
 .goal > .small { grid-column: 1 / -1; font-variant-numeric: tabular-nums; }
 .ask { grid-column: 1 / -1; }
+@media (max-width: 600px) {
+  // Der Name braucht die Breite, der Hinweis steht darunter.
+  .goal { grid-template-columns: minmax(0, 1fr) auto; }
+  .goal > * { order: 2; }
+  .goal > .name, .goal > .tools { order: 0; }
+  .goal > .chip { order: 1; grid-column: 1 / -1; justify-self: start; }
+  .tools { grid-column: 2; }
+}
