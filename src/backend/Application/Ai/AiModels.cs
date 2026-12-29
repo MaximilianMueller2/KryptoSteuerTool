@@ -47,7 +47,8 @@ public sealed record AiReport(
     IReadOnlyList<AiFactor>? Factors = null, IReadOnlyList<AiCoinNote>? Coins = null);
 
 /// <summary>Verbrauch in Token, samt Zwischenspeicher und Denken, und Zahl der Websuchen.</summary>
-public sealed record AiUsage(long Input, long Output, long Searches);
+/// <param name="Cached">So viel von <paramref name="Input"/> kam aus dem Zwischenspeicher des Anbieters und kostete nur einen Bruchteil.</param>
+public sealed record AiUsage(long Input, long Output, long Searches, long Cached = 0);
 
 public sealed record AiSource(string Title, string Url);
 public sealed record AiModel(string Id, string Name);

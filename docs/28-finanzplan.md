@@ -201,6 +201,7 @@ Teil „Eigene Frage an eine KI“ in der Ansicht „Überblick“ (`?ansicht=fr
 - Gesendet wird nur, was zu sehen war: Der angezeigte Text trägt ein Kennzeichen (`mark`). Haben sich die Zahlen geändert, lehnt der Server ab und zeigt den neuen Text.
 
 **Antwort**
+- Ohne Zwischenspeicher des Anbieters: Es gibt nur einen Schritt, das Ablegen wäre ein Aufschlag ohne Nutzen ([13](13-ki-analyse.md#sparsam-mit-token)).
 - Keine Websuche: Die Zahlen gelangen so nicht in Suchanfragen. Die KI soll daher keine Zinssätze, Preise, Fristen oder Gesetze als Tatsache nennen, auch keine bestimmten Wertpapiere oder Anbieter.
 - Beträge, die weder in den Daten noch in der Frage stehen, markiert die App als „von der KI selbst gerechnet, bitte nachprüfen“.
 - Die letzten 30 Antworten liegen verschlüsselt auf dem eigenen Rechner, jeweils mit dem gesendeten Text, und lassen sich löschen.

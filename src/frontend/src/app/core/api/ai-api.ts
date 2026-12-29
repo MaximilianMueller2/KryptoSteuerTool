@@ -6,6 +6,8 @@ import type { ClassId } from '../navigation/areas';
 export type AiProviderId = 'claude' | 'gemini';
 export interface AiProvider { id: AiProviderId; name: string; hasKey: boolean }
 export interface AiModel { id: string; name: string }
+/** Verbrauch in Token; `cached` ist der Teil von `input`, der aus dem Zwischenspeicher des Anbieters kam und nur einen Bruchteil kostet. */
+export interface AiUsage { input: number; output: number; searches: number; cached?: number }
 /** Aktienmarkt oder Rohstoff, um den es geht; ohne Angabe Bitcoin. */
 export interface AiTarget { kind: ClassId; id: string; name: string }
 
@@ -61,7 +63,7 @@ export interface AiAnalysis {
   price: number;
   /** `null`, wenn der Preis des Anbieters nicht bekannt ist. */
   costUsd: number | null;
-  usage: { input: number; output: number; searches: number } | null;
+  usage: AiUsage | null;
   report: AiReport;
   /** Wahrscheinlichkeiten allein aus der Rechnung der App, Anteile von 0 bis 1; nur bei Bitcoin. */
   base: Record<AiDirection, number> | null;

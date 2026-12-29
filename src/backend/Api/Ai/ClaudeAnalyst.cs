@@ -50,7 +50,9 @@ public sealed class ClaudeAnalyst(IHttpClientFactory http, IConfiguration config
         var cost = 0m;
         var sources = new Dictionary<string, AiSource>();
         var queries = new List<string>();
-        List<BetaMessageParam> messages = [new BetaUserMessageParam { Content = question.Input }];
+        // Bei jedem Suchschritt liest das Modell alles Bisherige noch einmal. Mit einer Marke hinter Auftrag und Daten kommt das aus dem Zwischenspeicher, für ein Zwanzigstel des Preises;
+        // hinter jeden Suchtreffer setzt der Dienst dann selbst eine. Ohne Suche gibt es nur einen Schritt, und das Speichern wäre ein Aufschlag ohne Nutzen.
+        List<BetaMessageParam> messages = [new BetaUserMessageParam { Content = question.Search ? new List<BetaContentBlockParam> { new BetaTextBlockParam { Text = question.Input, CacheControl = new BetaCacheControlEphemeral() } } : question.Input }];
         string? container = null;
         try
         {
@@ -77,7 +79,7 @@ public sealed class ClaudeAnalyst(IHttpClientFactory http, IConfiguration config
 
                 var (read, written) = (message.Usage.CacheReadInputTokens ?? 0, message.Usage.CacheCreationInputTokens ?? 0);
                 var searches = message.Usage.ServerToolUse?.WebSearchRequests ?? 0;
-                usage = new(usage.Input + message.Usage.InputTokens + read + written, usage.Output + message.Usage.OutputTokens, usage.Searches + searches);
+                usage = new(usage.Input + message.Usage.InputTokens + read + written, usage.Output + message.Usage.OutputTokens, usage.Searches + searches, usage.Cached + read);
                 cost += Cost(message.Usage.InputTokens, message.Usage.OutputTokens, read, written, searches);
                 foreach (var block in message.Content)
                 {
