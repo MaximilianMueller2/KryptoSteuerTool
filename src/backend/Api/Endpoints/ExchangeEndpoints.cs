@@ -9,6 +9,7 @@ using KryptoSteuer.Importers.Bitget;
 using KryptoSteuer.Importers.Bitvavo;
 using KryptoSteuer.Importers.Bybit;
 using KryptoSteuer.Importers.Scalable;
+using KryptoSteuer.Importers.Wallets;
 
 namespace KryptoSteuer.Api.Endpoints;
 
@@ -24,6 +25,9 @@ public sealed record BankStartRequest(string? ApplicationId, string? PrivateKey,
 public sealed record BankMoveView(DateOnly Day, decimal Amount, string Currency, string? Name, string? Purpose, string? Kind);
 
 public sealed record BankConfirmRequest(string Address);
+
+/// <param name="Addresses">Alle öffentlichen Adressen dieses Kontos; fehlt eine bisherige, wird sie nicht mehr abgefragt.</param>
+public sealed record WalletRequest(IReadOnlyList<string> Addresses);
 
 /// <summary>Antworten von „sc“, unverändert vom Skript; bei einem Fehler nur dessen Code in <paramref name="Problem"/>.</summary>
 public sealed record ScalablePushRequest(JsonElement? Holdings, JsonElement? Cash, JsonElement? Transactions, JsonElement? Quotes, string? Problem);
@@ -81,6 +85,7 @@ public static class ExchangeEndpoints
 
         MapBank(app);
         MapScalable(app);
+        MapWallet(app);
 
         var connections = app.MapGroup("/api/connections").WithTags("Anbindungen");
 
@@ -230,6 +235,41 @@ public static class ExchangeEndpoints
             .Produces(StatusCodes.Status404NotFound);
     }
 
+    /// <summary>Wallets über öffentliche Adressen, siehe docs/04-importe.md.</summary>
+    private static void MapWallet(IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup($"/api/accounts/{{accountId:guid}}/{WalletSyncService.ProviderKey}").WithTags("Wallet");
+
+        group.MapGet("/", async (Guid accountId, WalletSyncService wallet, CancellationToken cancellationToken) => Results.Ok(await wallet.StatusAsync(accountId, cancellationToken)))
+            .WithName("GetWalletStatus")
+            .WithSummary("Hinterlegte Adressen mit ihrem Stand und Abweichungen zu den Buchungen")
+            .Produces<WalletStatus>();
+
+        group.MapPut("/", (Guid accountId, WalletRequest request, WalletSyncService wallet, ExchangeHub hub, CancellationToken cancellationToken) => ProblemAsync(async () =>
+            {
+                var addresses = await wallet.CheckAsync(accountId, request.Addresses, cancellationToken);
+                await hub.RunAsync(WalletSyncService.ProviderKey, accountId, (_, services) => services.GetRequiredService<WalletSyncService>().SaveAsync(accountId, addresses, cancellationToken), cancellationToken);
+                return Results.Ok(await wallet.StatusAsync(accountId, cancellationToken));
+            }, wallet.DisplayName))
+            .WithName("SaveWallet")
+            .WithSummary("Öffentliche Adressen hinterlegen und ihren Stand lesen; Seed-Phrasen und private Schlüssel werden abgewiesen")
+            .Produces<WalletStatus>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        group.MapDelete("/", async (Guid accountId, IExchangeSyncStore store, ExchangeHub hub, CancellationToken cancellationToken) =>
+            {
+                if (!await store.DeleteCredentialAsync(accountId, WalletSyncService.ProviderKey, cancellationToken)) return Results.NotFound();
+                await hub.ForgetAsync(accountId, CancellationToken.None);
+                return Results.NoContent();
+            })
+            .WithName("DeleteWallet")
+            .WithSummary("Adressen und ihren Stand löschen; Buchungen bleiben")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status404NotFound);
+
+        MapSync(group, WalletSyncService.ProviderKey, "Wallet");
+    }
+
     /// <summary>Status, Entfernen und „Jetzt abrufen“ sind für alle Börsen gleich.</summary>
     private static RouteGroupBuilder MapProvider(IEndpointRouteBuilder app, string provider, string name)
     {
@@ -278,7 +318,7 @@ public static class ExchangeEndpoints
             .Produces<ExchangeSyncResult>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
-    private static async Task<IResult> ProblemAsync(Func<Task<IResult>> action)
+    private static async Task<IResult> ProblemAsync(Func<Task<IResult>> action, string service = "Enable Banking")
     {
         try
         {
@@ -290,7 +330,7 @@ public static class ExchangeEndpoints
         }
         catch (HttpRequestException)
         {
-            return Results.Problem(detail: "Enable Banking ist gerade nicht erreichbar. Prüfe deine Internetverbindung.", statusCode: StatusCodes.Status400BadRequest);
+            return Results.Problem(detail: $"{service} ist gerade nicht erreichbar. Prüfe deine Internetverbindung.", statusCode: StatusCodes.Status400BadRequest);
         }
     }
 

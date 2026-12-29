@@ -11,6 +11,8 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.*" />
+    <!-- Nur zum Prüfen und Ableiten öffentlicher Bitcoin-Adressen; die App kennt keine privaten Schlüssel. -->
+    <PackageReference Include="NBitcoin" Version="10.0.26" />
     <PackageReference Include="PdfPig" Version="0.1.16" />
   </ItemGroup>
 </Project>

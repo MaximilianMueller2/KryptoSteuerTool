@@ -54,13 +54,17 @@
     <h4><mat-icon>account_balance</mat-icon> <ng-container i18n="@@guide.bank">Guthaben per Anmeldung</ng-container></h4>
     <p i18n="@@guide.bankHow">Dein Guthaben kommt auf Wunsch von selbst, dafür meldest du dich auf der Seite von Trade Republic an. Den Knopf „Verbinden“ findest du beim fertigen Konto.</p>
   </section>
+} @else if (p.type === 'Wallet') {
+  <section data-testid="guide-wallet">
+    <h4><mat-icon>bolt</mat-icon> <ng-container i18n="@@guide.walletHead">Bestand über die Adresse</ng-container></h4>
+    <p i18n="@@guide.walletAuto">Liegen hier Bitcoin, Ethereum oder Solana, holt die App den Bestand auf Wunsch selbst aus der Blockchain; dafür genügt die öffentliche Adresse. Beim fertigen Konto klickst du auf „Verbinden“.</p>
+    <p i18n="@@guide.wallet">Für die Buchungen brauchst du oft gar keine Datei: Überweisungen von deiner Börse an diese Wallet ordnest du später im Schritt „Prüfen“ mit einem Klick zu.</p>
+  </section>
 } @else if (!p.api && !p.bank) {
   <section data-testid="guide-no-api">
     <h4><mat-icon>cloud_off</mat-icon> <ng-container i18n="@@guide.noAuto">Kein automatischer Abruf</ng-container></h4>
     @if (p.foreignApi) {
       <p>{{ name() }} <ng-container i18n="@@guide.foreign">bietet eine API an, die App kann sie aber noch nicht nutzen. Du brauchst dort also keinen API-Key anzulegen.</ng-container></p>
-    } @else if (p.type === 'Wallet') {
-      <p i18n="@@guide.wallet">Oft brauchst du hier gar keine Datei: Überweisungen von deiner Börse an diese Wallet ordnest du später im Schritt „Prüfen“ mit einem Klick zu.</p>
     } @else {
       <p i18n="@@guide.manual">Lade ab und zu einen neuen Export hoch, spätestens vor der Steuererklärung.</p>
     }

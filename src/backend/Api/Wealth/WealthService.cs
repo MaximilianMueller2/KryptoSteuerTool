@@ -74,6 +74,7 @@ public sealed class WealthService(
                 ? known.Standing.OpenResults : a.OpenResults.ToDictionary(i => i.Asset, i => i.Amount)),
             Openings = taxData.Openings, OwnTransfers = taxData.EngineDecisions.OwnAccountTransfers,
             Papers = balances.Accounts.Where(a => live.ContainsKey(a.AccountId)).Select(a => (a.AccountId, Papers: stored.TryGetValue(a.AccountId, out var known) ? known.Standing.Papers : a.Papers)).Where(a => a.Papers is not null).ToDictionary(a => a.AccountId, a => a.Papers!),
+            Covers = balances.Accounts.Where(a => a.Covers is not null).ToDictionary(a => a.AccountId, a => a.Covers!),
             Estimated = estimated, Metals = metalPrices, Today = Today,
             CashOnly = balances.Accounts.Where(a => a.OnlyCash).Select(a => a.AccountId).ToHashSet(),
         });

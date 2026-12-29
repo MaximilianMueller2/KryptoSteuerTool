@@ -47,6 +47,10 @@ describe('Wo liegt mein Geld?', () => {
     expect(step({ platform: 'ScalableCapital', type: 'Broker' }, old)).toBe('upload');
     expect(step({ source: 'CashLive', atUtc: NOW, platform: 'TradeRepublic', type: 'Broker' }, old, [connection({ provider: 'bank' })])).toBe('upload');
     expect(step({ lastBookingUtc: null })).toBe('start');
+    expect(step({ platform: 'Ledger', type: 'Wallet' })).toBe('connect');
+    expect(step({ platform: 'Ledger', type: 'Wallet' }, [], [connection({ provider: 'wallet' })])).toBeNull();
+    const cardano = of(view([position({ name: 'Cardano', symbol: 'ADA' })], [place({ source: 'Bookings', atUtc: null, platform: 'Ledger', type: 'Wallet' })]));
+    expect(cardano.places[0].step).toBeNull();
   });
 
   it('führt ein Bankkonto ohne Verbindung zum Verbinden, nicht zum Export', () => {

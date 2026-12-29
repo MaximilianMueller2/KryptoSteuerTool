@@ -6,11 +6,14 @@ using KryptoSteuer.Importers.Bitget;
 using KryptoSteuer.Importers.Bitvavo;
 using KryptoSteuer.Importers.Bybit;
 using KryptoSteuer.Importers.Scalable;
+using KryptoSteuer.Importers.Wallets;
 
 namespace KryptoSteuer.Api.Exchanges;
 
 public static class ExchangeServiceCollectionExtensions
 {
+    public const string WalletClientName = "wallet";
+
     /// <summary>Angebundene Börsen: HTTP-Clients, Abruf-Dienste und automatischer Abruf (abschaltbar). Neue Börse: hier ergänzen.</summary>
     public static IServiceCollection AddExchanges(this IServiceCollection services, IConfiguration configuration)
     {
@@ -48,6 +51,14 @@ public static class ExchangeServiceCollectionExtensions
 
         services.AddScoped<ScalableSyncService>();
         services.AddScoped<IExchangeConnector>(sp => sp.GetRequiredService<ScalableSyncService>());
+
+        services.AddHttpClient(WalletClientName, client => client.Timeout = TimeSpan.FromSeconds(20));
+        services.AddScoped(sp => new WalletReader(sp.GetRequiredService<IHttpClientFactory>().CreateClient(WalletClientName), sp.GetRequiredService<TimeProvider>())
+        {
+            Pause = configuration.GetValue("Wallets:Pause", TimeSpan.FromMilliseconds(120)),
+        });
+        services.AddScoped<WalletSyncService>();
+        services.AddScoped<IExchangeConnector>(sp => sp.GetRequiredService<WalletSyncService>());
 
         services.AddLiveFeeds();
         services.AddSingleton<CoinGeckoPrices>();

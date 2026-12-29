@@ -1,5 +1,5 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { KsApi } from '../api/ks-api';
 import { AccountLedgerStatus } from '../api/models';
 import { remembered } from '../live/remembered';
@@ -26,13 +26,16 @@ export class FreshnessStore {
       seen = finished;
       untracked(() => { if (this.ledger()) this.load(); });
     });
-    // Bank und Broker melden Bewegungen, die im Export noch fehlen.
+    // Bank und Broker melden Bewegungen, die im Export noch fehlen; bei Wallets zeigt es der Vergleich mit der Blockchain.
     const asked = new Set<string>();
     effect(() => {
       for (const c of this.connections.all().filter((c) => !isLive(c) && !asked.has(c.accountId))) {
         const { accountId } = c;
         asked.add(accountId);
-        const status: Observable<{ newerCount: number }> = c.provider === 'scalable' ? this.api.scalableStatus(accountId) : this.api.bankStatus(accountId);
+        const status: Observable<{ newerCount: number }> =
+          c.provider === 'scalable' ? this.api.scalableStatus(accountId)
+          : c.provider === 'wallet' ? this.api.walletStatus(accountId).pipe(map((s) => ({ newerCount: s.differences.length })))
+          : this.api.bankStatus(accountId);
         status.subscribe({ next: (s) => this.newer.update((n) => ({ ...n, [accountId]: s.newerCount })), error: () => asked.delete(accountId) });
       }
     });

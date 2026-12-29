@@ -35,7 +35,7 @@ export class ProviderSearch {
 
   /** Was die App bei diesem Anbieter selbst kann; sonst steht dort nichts. */
   protected ability(p: Provider): string | null {
-    if (p.api || p.type === 'Bank') return 'Abruf möglich';
+    if (p.api || p.type === 'Bank' || p.type === 'Wallet') return 'Abruf möglich';
     return p.export.direct ? 'Datei genügt' : null;
   }
 

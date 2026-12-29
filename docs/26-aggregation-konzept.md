@@ -1,6 +1,6 @@
 # 26 – Konzept: alle Konten an einem Ort, ohne ständiges Hochladen
 
-**Stand 29.12.2026. Umgesetzt: Etappen A bis E.** Das Konzept vergleicht die Vorgabe „Zentrale Finanzdaten-Aggregation“ mit dem, was die App schon kann, und legt fest, was übernommen wird, was nicht und in welcher Reihenfolge.
+**Stand 29.12.2026. Umgesetzt: Etappen A bis F.** Das Konzept vergleicht die Vorgabe „Zentrale Finanzdaten-Aggregation“ mit dem, was die App schon kann, und legt fest, was übernommen wird, was nicht und in welcher Reihenfolge.
 
 Ziel: Unter „Vermögen“ steht jederzeit, wie viel da ist und **wo** es liegt, ohne nach jedem Kauf eine Datei hochzuladen.
 
@@ -18,10 +18,10 @@ Ziel: Unter „Vermögen“ steht jederzeit, wie viel da ist und **wo** es liegt
 | Vorgabe | Stand | Was fehlt |
 |---|---|---|
 | Kryptobörsen | **ja**: Bitget, Bybit, Bitvavo mit Buchungen und Kontostand; offene Futures bei Bitget | Kraken, Coinbase und andere; offene Futures bei Bybit |
-| Broker | **teilweise**: Trade Republic und Scalable per Datei | automatischer Bestand, aktuelle Kurse |
-| Bankkonten | **von Hand**, mit Datum | automatischer Stand, Umsätze |
-| Wallets | **von Hand** oder über zugeordnete Überweisungen | Stand direkt aus der Blockchain |
-| Immobilien, Gold, Kredite | **von Hand**: Betrag, Gold auch nach Gewicht, Kredit mit Rate | Gold nach Gewicht, Restschuld nach Tilgungsplan |
+| Broker | **teilweise**: Buchungen per Datei; Depot und Kurse von selbst bei Scalable (Etappe B), Guthaben bei Trade Republic (Etappe C) | Depot von Trade Republic, dafür gibt es keinen erlaubten Weg |
+| Bankkonten | **ja**: Stand und Umsätze nach Anmeldung bei der Bank (Etappe C) | – |
+| Wallets | **ja**: Bitcoin, Ethereum und Solana aus der Blockchain (Etappe F) | andere Netze |
+| Immobilien, Gold, Kredite | **von Hand**: Betrag, Gold auch nach Gewicht, Kredit mit Rate | – |
 | Eine Schnittstelle je Anbieter | **ja**: `IExchangeConnector` für Abrufe, `IImporter` für Dateien | kennt nur Mengen je Kürzel, keine Wertpapiere (Abschnitt 5) |
 | Automatischer Abruf | **ja**: beim Start, beim Öffnen, täglich, bei geändertem Kontostand | Protokoll der Abrufe, gleiche Regeln für Wiederholungen |
 | Dubletten, Korrekturen | **ja**: externe Nummer, Inhalts-Hash, Zwillinge aus Datei und API; Rohdaten bleiben unverändert | Stornos je Anbieter prüfen |
@@ -131,10 +131,10 @@ Der modulare Monolith bleibt. Eigene Dienste, Warteschlangen oder ein zweites Da
 | **C. Banken und Trade Republic** (umgesetzt, siehe [04](04-importe.md#banken-und-trade-republic-verbinden-bank)) | Girokonto und weitere Konten; Lücke zwischen zwei Exporten (Punkt 8) | mittel | Zugang bei Enable Banking, Freigabe alle 90 Tage |
 | **D. Geldfluss** (umgesetzt, siehe [10](10-cockpit.md#geldfluss)) | Einnahmen, Ausgaben, Dividenden und Zinsen je Monat; eigene Überweisungen zählen nicht; Rendite in Prozent | groß | nichts |
 | **E. Sachwerte** (umgesetzt, siehe [10](10-cockpit.md)) | Gold nach Gewicht zum laufenden Kurs, Restschuld nach Tilgungsplan, Erinnerung bei alten Schätzwerten | klein | Angaben eintragen |
-| **F. Wallets** | Stand aus der Blockchain über die öffentliche Adresse, zuerst Bitcoin, dann Ethereum und Solana | groß | Adresse eintragen |
+| **F. Wallets** (umgesetzt, siehe [04](04-importe.md#wallets-über-die-blockchain-wallet)) | Stand aus der Blockchain über die öffentliche Adresse: Bitcoin, Ethereum und Solana | groß | Adresse eintragen |
 | **G. Weitere Börsen** | Kraken, Coinbase (Punkte 3, 5, 7 vorher) | klein je Börse | nur bei eigenem Konto |
 
-A kommt zuerst: Die Etappe hilft sofort mit den vorhandenen Daten, und B und C brauchen ihre Grundlage. E lässt sich jederzeit einschieben. F und G warten, bis es ein solches Konto gibt.
+A kommt zuerst: Die Etappe hilft sofort mit den vorhandenen Daten, und B und C brauchen ihre Grundlage. E lässt sich jederzeit einschieben. F und G nützen erst etwas, wenn es ein solches Konto gibt.
 
 **Dividenden und Zinsen** aus D gehen schon ohne Bank, weil sie in den Exporten stehen.
 

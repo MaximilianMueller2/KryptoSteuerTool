@@ -1,6 +1,7 @@
 import { DOCUMENT, DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { KsApi } from '../api/ks-api';
 import { Connection, Connections } from '../api/models';
+import { isLive } from '../freshness/stale-accounts';
 import { poll } from '../live/poll';
 import { OverviewStore } from './overview-store';
 
@@ -27,10 +28,12 @@ export class ConnectionStore {
   readonly finished = signal(0);
   /** Zeitpunkt des neuesten Kontostands. */
   readonly balancesAt = computed(() => this.view()?.accounts.map((a) => a.balanceAtUtc ?? '').sort().at(-1) || null);
-  /** Angebundene Konten für die Anzeige oben; `null` ohne Anbindung. */
+  /** Angebundene Konten für die Anzeige oben; `null` ohne Anbindung. Bank, Broker und Wallet bringen nur ab und zu einen Stand, „live“ sind sie nie. */
   readonly live = computed(() => {
     const accounts = this.view()?.accounts ?? [];
-    return accounts.length ? { count: accounts.length, failed: accounts.some((a) => a.error) } : null;
+    const live = accounts.filter(isLive).length;
+    const count = live || accounts.length;
+    return accounts.length ? { text: `${count === 1 ? '1 Konto' : `${count} Konten`} ${live ? 'live' : 'verbunden'}`, failed: accounts.some((a) => a.error) } : null;
   });
 
   constructor() {

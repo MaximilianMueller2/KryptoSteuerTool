@@ -40,6 +40,9 @@ public sealed record ExchangeStanding(IReadOnlyDictionary<string, decimal> Balan
 {
     /// <summary>Wertpapiere im Depot; <c>null</c>, wenn der Anbieter keine nennt. Eine leere Liste heißt: Das Depot ist leer.</summary>
     public IReadOnlyList<StandingPaper>? Papers { get; init; }
+
+    /// <summary>Coins (Großbuchstaben), für die der Stand verbindlich ist; alle anderen kommen weiter aus den Buchungen. <c>null</c>: Er nennt alles, was auf dem Konto liegt.</summary>
+    public IReadOnlySet<string>? Covers { get; init; }
 }
 
 /// <summary>Ein Wertpapier im Depot, wie der Anbieter es nennt.</summary>
