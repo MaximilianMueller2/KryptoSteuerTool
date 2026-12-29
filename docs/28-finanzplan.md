@@ -84,20 +84,43 @@ Ansicht „Überblick“, nur mit Bankumsätzen. `Budgets.Build` rechnet aus den
 
 Alle Grenzen sind gesetzt, nicht gemessen.
 
-## 5. Speicherung und Schnittstelle
+## 5. Kann ich mir das leisten?
+
+Ansicht „Planen“, sobald Einkommen, Kosten und Guthaben bekannt sind. `Liquidity.Build` rechnet das Guthaben zum Ende des laufenden und der zwölf folgenden Monate:
+
+- **Start:** alles Geld laut „Vermögen“.
+- **Einkommen und Alltag:** dieselben Werte wie im Überblick, Alltag samt Seltenem und Großem. Vom laufenden Monat zählen nur die restlichen Tage; ist das Gehalt schon da, kommt es nicht noch einmal.
+- **Verträge und Sparpläne** stehen in dem Monat, in dem sie fällig werden, eine Jahresversicherung also auf einmal.
+- **Spanne:** Schwankung der eigenen vollen Monate (Einkommen minus Ausgaben ohne Verträge), t-Verteilung, 80 %. Sie wächst mit der Zeit und ist bei wenigen Monaten breiter, weil dann auch der Durchschnitt unsicher ist: Schwankung · √(k + k²/n) für k Monate voraus aus n Monaten.
+- **Nachgerechnet** (`LiquidityChecks`): Die App stellt sich an das Ende von bis zu zwölf früheren Monaten, kennt nur, was damals bekannt war, und prüft, ob das Ergebnis nach drei Monaten in der Spanne lag. Umbuchungen bleiben dabei außen vor. Trafen von mindestens fünf weniger als 60 %, steht die Warnung sichtbar da.
+- **Muster im Jahr** (Weihnachten, Sommer) rechnet die App nicht ein.
+
+**Was wäre, wenn** (`planning-view.ts`): Kauf, höhere Kosten, weniger Einkommen oder mehr übrig, ab einem Monat und auf Wunsch befristet; mehrere lassen sich sammeln. Gerechnet wird beim Tippen im Browser, gespeichert nichts. Die Antwort:
+
+| Antwort | Wann |
+|---|---|
+| Das passt | Guthaben bleibt immer über Reserve und Zielgeld |
+| Geht, kostet aber Reserve | es fällt zeitweise darunter |
+| Wird knapp | am unteren Rand der Spanne unter 0 € |
+| Reicht nicht | schon im üblichen Verlauf unter 0 € |
+
+Bei einem Kauf nennt sie den ersten Monat, ab dem er passt.
+
+## 6. Speicherung und Schnittstelle
 
 - Tabelle `FinanceDocuments`: je Art ein verschlüsseltes Dokument (`IFinanceStore`). Bisher `category-rules`, `decisions` (Ausgeblendetes) und `plan` (eigenes Einkommen, Reserve, Ziele). Zahlungen werden dort nie abgelegt.
 - `GET /api/finance/spending`: Monate, Zahlungen mit Kategorie und Grundlage, bekannt bis; 204 ohne Zahlungen.
 - `PUT /api/finance/categories`: `paymentId`, `category`, `all`. Ohne Kategorie gilt wieder, was die App erkennt.
 - `PUT /api/finance/dismissed`: `id` (`regular:`, `raised:`, `double:`) und `dismissed`.
-- `GET /api/finance/plan`: freies Geld, Reserve und Ziele; 204 ohne Bankumsätze. `refreshing`, solange Kontostände noch laden.
+- `GET /api/finance/plan`: freies Geld, Reserve und Ziele; dazu `outlook` mit dem Guthaben der nächsten Monate; 204 ohne Bankumsätze. `refreshing`, solange Kontostände noch laden.
 - `PUT /api/finance/plan`: `income` (ohne: gemessen) und `reserveMonths`. `PUT /api/finance/goals`, `DELETE /api/finance/goals/{id}`: Ziele, höchstens zwanzig.
 
-## 6. Geprüft und offen
+## 7. Geprüft und offen
 
 - Mit echten Kartenzahlungen geprüft: Jede mit Händlernamen bekam über den Branchencode eine Kategorie; offen blieben nur Gutschriften ohne Namen.
 - Regelmäßiges: In den echten Kartenzahlungen fand die App das eine laufende Abo und nichts Falsches. Lastschriften, Gehalt und schwankende Beträge nur mit erfundenen Daten.
 - Freies Geld, Reserve und Ziele nur mit erfundenen Daten geprüft, weil noch keine Bank verbunden ist.
+- Die Spanne an 250 erfundenen Haushalten geprüft: 79,6 % von 1.425 nachgerechneten Prognosen lagen darin, gewollt sind 80 %. Echte Haushalte haben Sprünge, die niemand vorhersieht; dafür ist die eigene Nachrechnung da.
 - Kommt später ein zweites Bankkonto dazu, fehlen dessen Umsätze in den Monaten davor; bis genug neue da sind, wirkt das freie Geld zu hoch oder zu niedrig.
 - Bankumsätze nur mit erfundenen Daten geprüft. Wie gut die Namen dort treffen, zeigt erst ein echtes Konto.
 - Der Branchencode beschreibt den Händler, nicht den Einkauf.
