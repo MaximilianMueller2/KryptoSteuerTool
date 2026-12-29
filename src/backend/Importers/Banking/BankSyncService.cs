@@ -20,6 +20,10 @@ public sealed record BankStatus(bool Configured, bool Waiting, DateTimeOffset? V
     public string? Bank { get; init; }
     /// <summary>Ein Schlüssel für Enable Banking liegt schon vor, von diesem oder einem anderen Konto; er gilt für alle Banken.</summary>
     public bool KeyKnown { get; init; }
+    /// <summary>So viele Abrufe sind gerade noch frei.</summary>
+    public int FetchesLeft { get; init; } = BankFetchLimit.PerDay;
+    /// <summary>Wann wieder einer frei wird; <c>null</c>, solange noch welche übrig sind.</summary>
+    public DateTimeOffset? NextFetchAtUtc { get; init; }
 }
 
 /// <param name="Url">Anmeldeseite der Bank; fehlt sie, ist die Bank noch nicht eindeutig.</param>
@@ -31,7 +35,7 @@ public sealed record BankStart(string? Url, IReadOnlyList<string> Banks);
 /// weder Zugangsdaten noch PIN. Geliefert werden Guthaben und Umsätze, aber kein Depot. Umsätze liegen in einer eigenen Tabelle (<see cref="BankMovement"/>) und werden nie zu Buchungen der Steuer:
 /// Bei Trade Republic kommen diese weiter aus dem Export, und die App sagt, wenn er veraltet ist.
 /// </summary>
-public sealed class BankSyncService(IExchangeSyncStore store, IImportStore importStore, ISecretProtector secrets, IBankClientFactory clients, IBankMoveStore moves, TimeProvider clock) : IExchangeConnector
+public sealed class BankSyncService(IExchangeSyncStore store, IImportStore importStore, ISecretProtector secrets, IBankClientFactory clients, IBankMoveStore moves, IBankFetchStore fetches, TimeProvider clock) : IExchangeConnector
 {
     public const string ProviderKey = "bank";
     /// <summary>Ein noch nicht bestätigter Zugang liegt getrennt, damit eine laufende Verbindung beim Erneuern weiter gilt.</summary>
@@ -43,6 +47,11 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
     /// <summary>Banken buchen einen Handel oft erst Tage später; so lange gilt eine Bewegung noch als die schon bekannte Buchung.</summary>
     internal const int BookingDelayDays = 3;
 
+    /// <summary>Kurz nach einem gelungenen Abruf bringt ein zweiter Anstoß nichts Neues und kostete nur einen der wenigen Abrufe.</summary>
+    private static readonly TimeSpan Fresh = TimeSpan.FromMinutes(1);
+
+    private static readonly TimeZoneInfo Berlin = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+
     /// <summary>Kurz vor Ablauf bleibt Reserve, weil Banken die Höchstdauer verschieden runden.</summary>
     private static readonly TimeSpan Reserve = TimeSpan.FromHours(1);
 
@@ -50,19 +59,40 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
     private static readonly string[] BalanceTypes = ["ITBD", "CLBD", "XPCD", "ITAV", "CLAV"];
 
     /// <param name="Hash">Kennung des Kontos, die auch nach einer neuen Freigabe gleich bleibt.</param>
-    private sealed record Detail(string? Hash, string? Iban, string? Type);
+    private sealed record Detail(string? Hash, string? Iban, string? Type)
+    {
+        public string? Identity => Hash ?? Iban;
+        /// <summary>Ein Kredit ist kein Guthaben; er gehört als Schuld ins Vermögen und wird dort eingetragen.</summary>
+        public bool IsLoan => Type == "LOAN";
+    }
 
     /// <param name="Bank">Fehlt bei Verbindungen, die es schon gab, als nur Trade Republic möglich war.</param>
     private sealed record Access(string Session, DateTimeOffset ValidUntil, string[] Accounts, Dictionary<string, decimal> Balances, DateTimeOffset? BalancesAtUtc, string? Bank = null, Dictionary<string, Detail>? Details = null)
     {
         public string BankName => Bank ?? TradeRepublic;
+
+        /// <summary>Wofür ein Abruf zählt: für die Verbindung und für jedes echte Bankkonto darin.</summary>
+        public string[] FetchKeys(Guid accountId) => [BankFetchLimit.OfConnection(accountId), .. Accounts.Select(DetailOf).Where(d => d is { IsLoan: false, Identity: not null }).Select(d => BankFetchLimit.OfBankAccount(d!.Identity!)).Distinct()];
+
+        public Detail? DetailOf(string uid) => Details?.GetValueOrDefault(uid);
     }
 
     public string Provider => ProviderKey;
     public string DisplayName => "Die Bank";
 
-    /// <summary>Ohne den Nutzer am Bildschirm erlauben Banken vier Abrufe am Tag.</summary>
-    public ConnectorTraits Traits { get; } = ConnectorTraits.StandingOnly(TimeSpan.FromHours(6), onlyCash: true);
+    /// <summary>Von selbst dreimal am Tag: So bleibt von den vier erlaubten Abrufen (<see cref="BankFetchLimit"/>) einer für den Knopf.</summary>
+    public ConnectorTraits Traits { get; } = ConnectorTraits.StandingOnly(TimeSpan.FromHours(8), onlyCash: true);
+
+    public async Task<DateTimeOffset?> RestsUntilAsync(Guid accountId, CancellationToken cancellationToken) =>
+        await store.GetCredentialAsync(accountId, ProviderKey, cancellationToken) is { } c ? (await BudgetAsync(accountId, AccessOf(c), cancellationToken)).Next : null;
+
+    /// <summary>Es zählt immer das Konto mit den wenigsten freien Abrufen.</summary>
+    private async Task<(int Left, DateTimeOffset? Next)> BudgetAsync(Guid accountId, Access access, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        var taken = (await fetches.TakenAsync(access.FetchKeys(accountId), now, cancellationToken)).Values;
+        return (taken.Select(t => BankFetchLimit.Left(t, now)).DefaultIfEmpty(BankFetchLimit.PerDay).Min(), taken.Max(t => BankFetchLimit.NextAt(t, now)));
+    }
 
     /// <summary>
     /// Prüft den Schlüssel und nennt die Adresse, auf der man sich bei der Bank anmeldet. Ohne neuen Schlüssel gilt der gespeicherte, auch der eines anderen Kontos.
@@ -128,8 +158,13 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
         var until = session.TryGetProperty("access", out var access) && DateTimeOffset.TryParse(BankJson.Text(access, "valid_until"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at)
             ? at.ToUniversalTime() : clock.GetUtcNow().AddDays(HistoryDays);
 
-        await SaveAsync(accountId, ProviderKey, key, JsonSerializer.Serialize(new Access(BankJson.Text(session, "session_id") ?? "", until, uids, [], null, bank,
-            accounts.Where(a => BankJson.Text(a, "uid") is not null).ToDictionary(a => BankJson.Text(a, "uid")!, a => new Detail(BankJson.Text(a, "identification_hash"), IbanOf(a), BankJson.Text(a, "cash_account_type"))))), cancellationToken);
+        var saved = new Access(BankJson.Text(session, "session_id") ?? "", until, uids, [], null, bank,
+            accounts.Where(a => BankJson.Text(a, "uid") is not null).ToDictionary(a => BankJson.Text(a, "uid")!, a => new Detail(BankJson.Text(a, "identification_hash"), IbanOf(a), BankJson.Text(a, "cash_account_type"))));
+        // Nach dem Erneuern gilt der bisherige Stand weiter: Sind die Abrufe des Tages verbraucht, fehlte er sonst bis morgen.
+        if (await store.GetCredentialAsync(accountId, ProviderKey, cancellationToken) is { } earlier && AccessOf(earlier) is var before && before.Details is not null
+            && before.FetchKeys(accountId).Order().SequenceEqual(saved.FetchKeys(accountId).Order()))
+            saved = saved with { Balances = before.Balances, BalancesAtUtc = before.BalancesAtUtc };
+        await SaveAsync(accountId, ProviderKey, key, JsonSerializer.Serialize(saved), cancellationToken);
         await store.DeleteCredentialAsync(accountId, SetupKey, cancellationToken);
         if (accounts.Select(IbanOf).FirstOrDefault(i => i is not null) is { } iban)
             await store.SetAccountIdentifierIfEmptyAsync(accountId, $"IBAN {iban}", cancellationToken);
@@ -143,8 +178,9 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
         var access = AccessOf(credential);
         // Ohne eine einzige Buchung fehlt der ganze Export; das sagt schon das Konto selbst.
         var last = await store.LastBookingAsync(accountId, cancellationToken);
+        var (left, next) = await BudgetAsync(accountId, access, cancellationToken);
         var newer = last is { } l ? (await moves.AmountsAsync(accountId, NewSince(l), cancellationToken)).Select(m => m.Day).ToArray() : [];
-        return new(true, waiting, access.ValidUntil, credential.LastSyncAtUtc, SyncSummary.ErrorOf(credential.LastSyncSummary), newer.Length, newer.Length == 0 ? null : newer.Max()) { Bank = access.BankName, KeyKnown = true };
+        return new(true, waiting, access.ValidUntil, credential.LastSyncAtUtc, SyncSummary.ErrorOf(credential.LastSyncSummary), newer.Length, newer.Length == 0 ? null : newer.Max()) { Bank = access.BankName, KeyKnown = true, FetchesLeft = left, NextFetchAtUtc = next };
     }
 
     /// <summary>Ab diesem Tag gilt eine Bewegung als neuer als die letzte Buchung der App.</summary>
@@ -173,22 +209,28 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
     {
         var credential = await RequireAsync(accountId, cancellationToken);
         var (now, access) = (clock.GetUtcNow(), AccessOf(credential));
+        if (access.BalancesAtUtc is { } fetched && now - fetched < Fresh && credential.LastSyncAtUtc is not null && SyncSummary.ErrorOf(credential.LastSyncSummary) is null) return Nothing();
+        var keys = access.FetchKeys(accountId);
+        var expired = now >= access.ValidUntil;
+        // Gezählt wird vor der ersten Anfrage und in jedem Fall: Auch ein Fehlversuch ist für die Bank ein Abruf.
+        if (!expired && !await fetches.TryTakeAsync(keys, now, cancellationToken)) throw new ExchangeSyncException(Exhausted((await BudgetAsync(accountId, access, cancellationToken)).Next));
         credential.LastSyncAtUtc = now;
+        await store.SaveCredentialAsync(credential, cancellationToken);
         try
         {
-            if (now >= access.ValidUntil) throw new BankApiException("EXPIRED_SESSION", "Die Freigabe ist abgelaufen. Bitte die Verbindung erneuern.");
+            if (expired) throw new BankApiException("EXPIRED_SESSION", "Die Freigabe ist abgelaufen. Bitte die Verbindung erneuern.");
             var client = clients.Create(KeyOf(credential));
             var (balances, entries) = (new Dictionary<string, decimal>(), new List<BankMoveEntry>());
             var oldest = DateOnly.FromDateTime(now.UtcDateTime).AddDays(-HistoryDays + 1);
             var last = await moves.LastDayAsync(accountId, cancellationToken);
             // Kurz nach der Anmeldung geben viele Banken mehr als 90 Tage heraus. Bei Trade Republic zählt nur, was nach dem letzten Export kam.
-            var whole = last is null && Simple(access.BankName) != Simple(TradeRepublic);
+            // Später nicht mehr: Lehnt die Bank das ab, kostet der zweite Versuch einen weiteren Abruf.
+            var whole = last is null && access.BalancesAtUtc is null && Simple(access.BankName) != Simple(TradeRepublic);
             var from = last is { } l && l.AddDays(-OverlapDays) > oldest ? l.AddDays(-OverlapDays) : oldest;
             foreach (var uid in access.Accounts)
             {
-                var detail = access.Details?.GetValueOrDefault(uid);
-                // Ein Kredit ist kein Guthaben; er gehört als Schuld ins Vermögen und wird dort eingetragen.
-                if (detail?.Type == "LOAN") continue;
+                var detail = access.DetailOf(uid);
+                if (detail is { IsLoan: true }) continue;
                 foreach (var (currency, amount) in BalanceOf(await client.GetAsync($"/accounts/{Uri.EscapeDataString(uid)}/balances", cancellationToken), access.BankName))
                     balances[currency] = balances.GetValueOrDefault(currency) + amount;
                 entries.AddRange(await MovesAsync(client, accountId, uid, detail, whole, from, cancellationToken));
@@ -196,18 +238,24 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
 
             await moves.AddAsync(accountId, entries, cancellationToken);
             credential.EncryptedPassphrase = secrets.Protect(JsonSerializer.Serialize(access with { Balances = balances, BalancesAtUtc = now }));
-            var result = new ExchangeSyncResult(new ImportReport(0, 0, 0, 0, [], []), [], [], [], null);
+            var result = Nothing();
             credential.LastSyncSummary = SyncSummary.Succeeded(result);
             await store.SaveCredentialAsync(credential, cancellationToken);
             return result;
         }
         catch (Exception ex) when (ex is BankApiException or FormatException)
         {
+            if (ex is BankApiException { LimitReached: true }) await fetches.ExhaustAsync(keys, now, cancellationToken);
             credential.LastSyncSummary = SyncSummary.Failed(ex.Message);
             await store.SaveCredentialAsync(credential, cancellationToken);
             throw new ExchangeSyncException(ex.Message);
         }
     }
+
+    private static ExchangeSyncResult Nothing() => new(new ImportReport(0, 0, 0, 0, [], []), [], [], [], null);
+
+    private static string Exhausted(DateTimeOffset? next) => "Banken erlauben nur vier Abrufe am Tag, und die sind verbraucht. Damit dein Zugang nicht gesperrt wird, fragt die App erst wieder"
+        + (next is { } n ? $" ab {TimeZoneInfo.ConvertTime(n, Berlin).ToString("dd.MM., HH:mm", CultureInfo.InvariantCulture)} Uhr." : " später.");
 
     public async Task<IReadOnlyDictionary<string, decimal>> GetBalancesAsync(Guid accountId, CancellationToken cancellationToken) =>
         AccessOf(await RequireAsync(accountId, cancellationToken)).Balances;
@@ -226,7 +274,7 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
             .Select(g => (g.Key, BankJson.Amount(g.OrderBy(b => b.Rank).First().Amount)));
     }
 
-    private static async Task<List<BankMoveEntry>> MovesAsync(IBankClient client, Guid accountId, string uid, Detail? detail, bool whole, DateOnly from, CancellationToken cancellationToken)
+    private async Task<List<BankMoveEntry>> MovesAsync(IBankClient client, Guid accountId, string uid, Detail? detail, bool whole, DateOnly from, CancellationToken cancellationToken)
     {
         try
         {
@@ -234,6 +282,8 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
         }
         catch (BankApiException ex) when (whole && !ex.SessionEnded && !ex.LimitReached)
         {
+            // Der zweite Versuch ist für die Bank ein weiterer Abruf der Umsätze.
+            if (!await fetches.TryTakeAsync([detail?.Identity is { } id ? BankFetchLimit.OfBankAccount(id) : BankFetchLimit.OfConnection(accountId)], clock.GetUtcNow(), cancellationToken)) throw;
             return await PagesAsync($"date_from={from:yyyy-MM-dd}");
         }
 

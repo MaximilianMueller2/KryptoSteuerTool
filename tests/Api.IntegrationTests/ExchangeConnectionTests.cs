@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using KryptoSteuer.Api.Exchanges;
+using KryptoSteuer.Application.Banking;
 using KryptoSteuer.Importers.Banking;
 using KryptoSteuer.Importers.Bitvavo;
 using KryptoSteuer.Importers.Bybit;
@@ -419,10 +420,29 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
         balance.GetProperty("onlyCash").GetBoolean().Should().BeTrue();
         balance.GetProperty("atUtc").GetDateTimeOffset().Should().BeBefore(_clock.GetUtcNow().AddMinutes(-90), "genannt wird die Zeit des Abrufs");
 
-        _clock.Offset += TimeSpan.FromHours(6);
+        _clock.Offset += TimeSpan.FromHours(8);
         (await client.PostAsync("/api/connections/watch", null)).EnsureSuccessStatusCode();
         for (var i = 0; i < 50 && _bank.BalanceCalls < 2; i++) await Task.Delay(100);
         _bank.BalanceCalls.Should().Be(2);
+
+        // Der Knopf darf den Rest verbrauchen, danach fragt niemand mehr: auch nicht nach Trennen und Neuverbinden.
+        await Task.Delay(200);
+        for (var i = 0; i < 3; i++)
+        {
+            _clock.Offset += TimeSpan.FromMinutes(5);
+            (await client.PostAsync($"{url}/sync", null)).IsSuccessStatusCode.Should().Be(i < 2);
+        }
+
+        (await client.DeleteAsync(url)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await client.PostAsJsonAsync($"{url}/start", new { applicationId = Guid.NewGuid().ToString(), privateKey = "SCHLUESSEL-1" })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync($"{url}/confirm", new { address = $"https://localhost/zurueck?code=c&state={_bank.State}" })).EnsureSuccessStatusCode();
+        (await client.PostAsync($"{url}/sync", null)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        _clock.Offset += TimeSpan.FromHours(9);
+        (await client.PostAsync("/api/connections/watch", null)).EnsureSuccessStatusCode();
+        await Task.Delay(300);
+        _bank.BalanceCalls.Should().Be(4);
+        var status = await client.GetFromJsonAsync<JsonElement>(url);
+        (status.GetProperty("fetchesLeft").GetInt32(), status.GetProperty("nextFetchAtUtc").ValueKind).Should().Be((0, JsonValueKind.String));
         (await client.DeleteAsync(url)).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
@@ -440,7 +460,8 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
         choice.GetProperty("banks").EnumerateArray().Select(b => b.GetString()).Should().Equal("ING", "Trade Republic");
         (await client.PostAsJsonAsync($"{url}/start", key with { bank = "ING" })).EnsureSuccessStatusCode();
         (await client.PostAsJsonAsync($"{url}/confirm", new { address = $"https://localhost/zurueck?code=c&state={_bank.State}" })).EnsureSuccessStatusCode();
-        for (var i = 0; i < 2; i++) (await client.PostAsync($"{url}/sync", null)).EnsureSuccessStatusCode();
+        for (var i = 0; i < 2; i++, _clock.Offset += TimeSpan.FromMinutes(2)) (await client.PostAsync($"{url}/sync", null)).EnsureSuccessStatusCode();
+        _bank.BalanceCalls.Should().Be(2);
 
         var move = (await client.GetFromJsonAsync<JsonElement>($"{url}/moves")).EnumerateArray().Should().ContainSingle("derselbe Umsatz kommt bei jedem Abruf wieder").Subject;
         (move.GetProperty("amount").GetDecimal(), move.GetProperty("name").GetString()).Should().Be((-12.30m, "Laden Muster"));
@@ -452,6 +473,25 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
         wealth.GetProperty("totalEur").GetDecimal().Should().Be(250.50m);
         wealth.GetProperty("openMoves").GetArrayLength().Should().Be(0, "ein Bankkonto braucht keinen Export");
         wealth.GetProperty("places")[0].GetProperty("source").GetString().Should().BeOneOf("Live", "Stored");
+    }
+
+    [Fact]
+    public async Task Gleichzeitige_Abrufe_einer_Bank_zaehlen_nacheinander()
+    {
+        await using var app = App(autoRefresh: false);
+        using var client = app.CreateClient();
+        await client.GetAsync("/api/accounts");
+        var now = _clock.GetUtcNow();
+        async Task<bool> Take(params string[] keys)
+        {
+            using var scope = app.Services.CreateScope();
+            return await scope.ServiceProvider.GetRequiredService<IBankFetchStore>().TryTakeAsync(keys, now, default);
+        }
+
+        (await Task.WhenAll(Enumerable.Range(0, 12).Select(_ => Take("a", "b")))).Count(ok => ok).Should().Be(4);
+        (await Take("b", "c")).Should().BeFalse();
+        using var check = app.Services.CreateScope();
+        (await check.ServiceProvider.GetRequiredService<IBankFetchStore>().TakenAsync(["c"], now, default)).Should().BeEmpty("eine Absage verbraucht nichts");
     }
 
     [Fact]

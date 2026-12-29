@@ -151,7 +151,7 @@ Das sind Ideen, keine Zusagen. Jede wird vor dem Bau geprüft.
 
 ## 8. Grenzen, die bleiben
 
-- **Kein Anbieter außer Bitget und Bybit** ist mit einem echten Konto verbunden. Enable Banking und `sc` sind nie mit echten Zugängen gelaufen.
+- **Kein Anbieter außer Bitget und Bybit** ist mit einem echten Konto verbunden. Über Enable Banking lief am 29.12.2026 erstmals eine echte Bank, Trade Republic und `sc` nie.
 - **Ganz ohne Datei geht es bei Trade Republic nicht.** Für die Steuer bleibt der Export Pflicht, für die Übersicht genügt er seltener.
 - **Freigaben laufen ab:** Banken höchstens 90 Tage, Scalable 7 Tage. Das ist Vorgabe der Anbieter.
 - **Neue Regeln für Zahlungsdienste (PSD3, PSR)** hat das EU-Parlament [laut Berichten](https://www.it-finanzmagazin.de/psd3-psr-neue-zulassung-fristen-255973/) im Dezember 2026 beschlossen; sie gelten erst nach einer langen Übergangszeit. Folgen für diesen Weg sind nicht geprüft.

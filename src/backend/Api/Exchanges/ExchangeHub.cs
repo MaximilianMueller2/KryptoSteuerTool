@@ -56,7 +56,7 @@ public sealed record BalancesView(DateTimeOffset? PricesAtUtc, IReadOnlyDictiona
 public sealed class ExchangeHub(
     IServiceScopeFactory scopes, ILivePriceSource prices, IConfiguration configuration, TimeProvider clock, IHostApplicationLifetime lifetime, ILogger<ExchangeHub> logger)
 {
-    /// <summary>Automatisch wird ein Konto höchstens so oft abgerufen; „Jetzt abrufen“ geht immer.</summary>
+    /// <summary>Automatisch wird ein Konto höchstens so oft abgerufen; „Jetzt abrufen“ geht auch vorher, bei Banken nur im Rahmen ihrer Tagesgrenze.</summary>
     public static readonly TimeSpan MinAge = TimeSpan.FromMinutes(15);
 
     /// <summary>So lange gilt ein Kontostand, bevor die Börse erneut gefragt wird.</summary>
@@ -117,7 +117,7 @@ public sealed class ExchangeHub(
     private int _refreshing;
     private int _following;
 
-    private sealed record Target(Guid AccountId, string Account, string Provider, string ProviderName, DateTimeOffset? LastSyncAtUtc, string? StoredError, ConnectorTraits Traits);
+    private sealed record Target(Guid AccountId, string Account, string Provider, string ProviderName, DateTimeOffset? LastSyncAtUtc, string? StoredError, ConnectorTraits Traits, DateTimeOffset? RestsUntilUtc);
 
     public async Task<ConnectionsView> StatusAsync(CancellationToken cancellationToken)
     {
@@ -170,7 +170,8 @@ public sealed class ExchangeHub(
         }
     }
 
-    private bool IsDue(Target target, TimeSpan minAge) => target.LastSyncAtUtc is not { } last || clock.GetUtcNow() - last >= (target.Traits.Every > minAge ? target.Traits.Every : minAge);
+    private bool IsDue(Target target, TimeSpan minAge) => (target.RestsUntilUtc is not { } rest || clock.GetUtcNow() >= rest)
+        && (target.LastSyncAtUtc is not { } last || clock.GetUtcNow() - last >= (target.Traits.Every > minAge ? target.Traits.Every : minAge));
 
     private async Task RefreshCoreAsync(TimeSpan minAge, CancellationToken cancellationToken)
     {
@@ -488,7 +489,7 @@ public sealed class ExchangeHub(
             foreach (var id in await store.AccountsWithCredentialsAsync(connector.Provider, cancellationToken))
                 if (await store.GetCredentialAsync(id, connector.Provider, cancellationToken) is { } c)
                     targets.Add(new Target(id, names.GetValueOrDefault(id, connector.DisplayName), connector.Provider, connector.DisplayName,
-                        c.LastSyncAtUtc, SyncSummary.ErrorOf(c.LastSyncSummary), connector.Traits));
+                        c.LastSyncAtUtc, SyncSummary.ErrorOf(c.LastSyncSummary), connector.Traits, await connector.RestsUntilAsync(id, cancellationToken)));
         return targets;
     }
 
