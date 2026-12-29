@@ -96,4 +96,48 @@ public sealed class FinanceEndpointTests : IAsyncLifetime
         await using var check = app.Services.CreateAsyncScope();
         (await check.ServiceProvider.GetRequiredService<AppDbContext>().FinanceDocuments.AsNoTracking().SingleAsync(d => d.Kind == "category-rules")).EncryptedData.Should().NotContainEquivalentOf("blumen");
     }
+
+    [Fact]
+    public async Task Vorschlaege_auch_ohne_Bank_annehmen_und_ausblenden()
+    {
+        await using var app = new ApiFactory(_postgres.GetConnectionString(), migrate: true);
+        using var client = app.CreateClient();
+        async Task<JsonElement> View() => await client.GetFromJsonAsync<JsonElement>("/api/finance/ideas");
+        static List<string?> Ids(JsonElement view, string list) => [.. view.GetProperty(list).EnumerateArray().Select(i => i.GetProperty("id").GetString())];
+        Ids(await View(), "open").Should().BeEmpty();
+        var (now, exchange) = (DateTimeOffset.UtcNow, new Account { Name = "Börse", Type = AccountType.Exchange, Platform = "Testbörse" });
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var eur = await db.Assets.FirstOrDefaultAsync(a => a.Symbol == "EUR") ?? db.Add(new Asset { Symbol = "EUR", Name = "Euro", Class = AssetClass.Fiat }).Entity;
+            db.Add(exchange);
+            db.AddRange(Enumerable.Range(1, 6).Select(i => new Transaction
+            {
+                Type = TransactionType.Fee, TimestampUtc = now.AddDays(-20 * i), AccountId = exchange.Id, Source = "test", ExternalId = $"f{i}", Legs = [new TransactionLeg { AssetId = eur.Id, Amount = 15m, Direction = LegDirection.Out, IsFee = true }],
+            }));
+            await db.SaveChangesAsync();
+        }
+
+        var id = $"idea:fees:{exchange.Id:N}";
+        var idea = (await View()).GetProperty("open").EnumerateArray().Should().ContainSingle().Subject;
+        (idea.GetProperty("id").GetString(), idea.GetProperty("kind").GetString(), idea.GetProperty("name").GetString(), idea.GetProperty("amount").GetDecimal(), idea.GetProperty("gain").ValueKind).Should().Be((id, "TradingFees", "Börse", 90m, JsonValueKind.Null));
+
+        async Task<HttpStatusCode> Accept(string idea, bool accepted) => (await client.PutAsJsonAsync("/api/finance/accepted", new { id = idea, accepted })).StatusCode;
+        (await client.PutAsJsonAsync("/api/finance/dismissed", new { id, dismissed = true })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        Ids(await View(), "hidden").Should().Equal(id);
+        (await Accept(id, true)).Should().Be(HttpStatusCode.NoContent);
+        var view = await View();
+        (Ids(view, "open").Count, Ids(view, "hidden").Count).Should().Be((0, 0));
+        var accepted = view.GetProperty("accepted").EnumerateArray().Should().ContainSingle().Subject;
+        (accepted.GetProperty("perYear").GetDecimal(), accepted.GetProperty("outcome").GetString()).Should().Be((90m, "TooEarly"));
+        // Ausblenden eines anderen Hinweises lässt die Zusage stehen.
+        (await client.PutAsJsonAsync("/api/finance/dismissed", new { id = "regular:X", dismissed = true })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        Ids(await View(), "accepted").Should().Equal(id);
+        (await Accept(id, false)).Should().Be(HttpStatusCode.NoContent);
+        Ids(await View(), "open").Should().Equal(id);
+        (await Accept("idea:fees:unbekannt", true)).Should().Be(HttpStatusCode.BadRequest);
+        (await Accept("", true)).Should().Be(HttpStatusCode.BadRequest);
+        await using var check = app.Services.CreateAsyncScope();
+        (await check.ServiceProvider.GetRequiredService<AppDbContext>().FinanceDocuments.AsNoTracking().SingleAsync(d => d.Kind == "decisions")).EncryptedData.Should().NotContain("idea");
+    }
 }

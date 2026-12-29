@@ -14,7 +14,7 @@ Beraten kann die App nur, wenn sie die Bankkonten kennt. Gehalt, Miete, Abos und
 | verbunden | nur eine Zeile: welche Konten zählen und ob noch eins fehlt |
 | Abruf gestört | Warnung mit dem Weg zur Verbindung |
 
-Einkommen, freies Geld, Prognose und Vorschläge (Etappen 3 bis 6) erscheinen nur mit Bankumsätzen. Ohne sie bleibt die Fläche weg, statt eine falsche Zahl zu nennen.
+Einkommen, freies Geld und Prognose erscheinen nur mit Bankumsätzen. Ohne sie bleibt die Fläche weg, statt eine falsche Zahl zu nennen. Vorschläge, die allein aus Buchungen folgen (Handelsgebühren, Funding, Steuer, Abos über die Karte), gibt es schon vorher; der Weg zur Bank bleibt darüber stehen.
 
 ## 2. Wohin geht mein Geld?
 
@@ -106,20 +106,44 @@ Ansicht „Planen“, sobald Einkommen, Kosten und Guthaben bekannt sind. `Liqui
 
 Bei einem Kauf nennt sie den ersten Monat, ab dem er passt.
 
-## 6. Speicherung und Schnittstelle
+## 6. Was bringt am meisten?
 
-- Tabelle `FinanceDocuments`: je Art ein verschlüsseltes Dokument (`IFinanceStore`). Bisher `category-rules`, `decisions` (Ausgeblendetes) und `plan` (eigenes Einkommen, Reserve, Ziele). Zahlungen werden dort nie abgelegt.
+Ansicht „Sparen“, sobald es einen Vorschlag gibt, auch ohne Bank. `Ideas.Find` ist eine reine Funktion über eigene Zahlen der letzten zwölf Monate. Fremde Preise kennt die App nicht und nennt deshalb keine; sie kündigt nichts und bewegt kein Geld.
+
+| Vorschlag | Wann | Genannter Betrag |
+|---|---|---|
+| Brauchst du das noch? | laufendes Abo mit festem Preis (Digitales, Freizeit, Einkaufen) ab 24 € im Jahr | Jahreskosten, so viel spart ein Verzicht |
+| Vertrag vergleichen | Versicherung, Strom, Gas, Handy, Internet ab 60 € im Jahr und erst nach einem Jahr Laufzeit | Jahreskosten; was ein Wechsel bringt, bleibt offen |
+| Gebühren und Zinsen der Bank | ab 12 €, erkannt an Wörtern im Verwendungszweck | bezahlte Summe |
+| Handelsgebühren | ab 50 € je Konto | Summe, Anzahl und Schnitt |
+| Funding | ab 20 € je Konto, Erhaltenes abgezogen | Summe |
+| Freistellungsauftrag prüfen | ab 10 € einbehaltener Steuer im Jahr; das Vorjahr bis Ende Juli | höchstens 263,75 € (1.000 € Pauschbetrag · 26,375 %) |
+| Verluste verrechnen | Gewinn nach § 23 EStG erreicht die Freigrenze und im Bestand stecken ab 50 € Verlust innerhalb der Haltefrist | Verlust, höchstens der Gewinn |
+| Freigrenze ausnutzen | nur Oktober bis Dezember, wenn darunter noch Platz ist und Gewinne im Bestand stecken | Gewinn, der darunter bleibt, abgerundet |
+
+- **FIFO gilt auch hier:** Je Konto und Coin zählt nur, was sich erreichen lässt, wenn das Älteste zuerst verkauft wird. Fehlt der Kurs, zählt der Coin nicht. Bei offenen Punkten im Schritt „Prüfen“ steht der Betrag sichtbar als vorläufig da. Kein Vorschlag empfiehlt einen Verkauf.
+- **Reihenfolge:** zuerst, wo die Ersparnis feststeht, dann nach Betrag; im letzten Quartal steht ganz oben, was nur bis zum 31.12. geht. Drei stehen offen da, der Rest klappt auf.
+- **„Mach ich“** merkt sich Tag und Kosten. Danach misst die App: bei Verträgen jede ausgebliebene oder günstigere Zahlung, bei Gebühren und Funding nach 90 Tagen den Unterschied zum alten Tempo, soweit Buchungen bekannt sind. Fehlen die Zahlungen, heißt es „nicht messbar“, nie 0 €. Hinweise zur Steuer lassen sich nur abhaken.
+- **„Passt so“** blendet dauerhaft aus; Hinweise zur Steuer gelten je Jahr.
+
+Alle Grenzen sind gesetzt, nicht gemessen. Zinsen für ruhendes Guthaben und Kredite folgen in Etappe 6; ablaufende Haltefristen zeigt schon die Startseite.
+
+## 7. Speicherung und Schnittstelle
+
+- Tabelle `FinanceDocuments`: je Art ein verschlüsseltes Dokument (`IFinanceStore`). Bisher `category-rules`, `decisions` (Ausgeblendetes, angenommene Vorschläge) und `plan` (eigenes Einkommen, Reserve, Ziele). Zahlungen werden dort nie abgelegt.
 - `GET /api/finance/spending`: Monate, Zahlungen mit Kategorie und Grundlage, bekannt bis; 204 ohne Zahlungen.
 - `PUT /api/finance/categories`: `paymentId`, `category`, `all`. Ohne Kategorie gilt wieder, was die App erkennt.
-- `PUT /api/finance/dismissed`: `id` (`regular:`, `raised:`, `double:`) und `dismissed`.
+- `PUT /api/finance/dismissed`: `id` (`regular:`, `raised:`, `double:`, `idea:`) und `dismissed`.
+- `GET /api/finance/ideas`: Vorschläge, angenommene mit gemessener Ersparnis, ausgeblendete. `PUT /api/finance/accepted`: `id` und `accepted`; die Kosten als Ausgangspunkt bestimmt der Server.
 - `GET /api/finance/plan`: freies Geld, Reserve und Ziele; dazu `outlook` mit dem Guthaben der nächsten Monate; 204 ohne Bankumsätze. `refreshing`, solange Kontostände noch laden.
 - `PUT /api/finance/plan`: `income` (ohne: gemessen) und `reserveMonths`. `PUT /api/finance/goals`, `DELETE /api/finance/goals/{id}`: Ziele, höchstens zwanzig.
 
-## 7. Geprüft und offen
+## 8. Geprüft und offen
 
 - Mit echten Kartenzahlungen geprüft: Jede mit Händlernamen bekam über den Branchencode eine Kategorie; offen blieben nur Gutschriften ohne Namen.
 - Regelmäßiges: In den echten Kartenzahlungen fand die App das eine laufende Abo und nichts Falsches. Lastschriften, Gehalt und schwankende Beträge nur mit erfundenen Daten.
 - Freies Geld, Reserve und Ziele nur mit erfundenen Daten geprüft, weil noch keine Bank verbunden ist.
+- Vorschläge: Gebühren, Funding und einbehaltene Steuern mit einer Kopie echter Buchungen geprüft und getrennt mit SQL nachgerechnet; gemeldet wurde nur, was über den Grenzen lag. Verträge, Bankgebühren und gemessene Ersparnis nur mit erfundenen Daten.
 - Die Spanne an 250 erfundenen Haushalten geprüft: 79,6 % von 1.425 nachgerechneten Prognosen lagen darin, gewollt sind 80 %. Echte Haushalte haben Sprünge, die niemand vorhersieht; dafür ist die eigene Nachrechnung da.
 - Kommt später ein zweites Bankkonto dazu, fehlen dessen Umsätze in den Monaten davor; bis genug neue da sind, wirkt das freie Geld zu hoch oder zu niedrig.
 - Bankumsätze nur mit erfundenen Daten geprüft. Wie gut die Namen dort treffen, zeigt erst ein echtes Konto.

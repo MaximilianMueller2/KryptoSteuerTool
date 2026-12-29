@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { BudgetView, Payment, PaymentCategory, SpendingMonth, SpendingView } from '../../core/api/finance-api';
+import { BudgetView, IdeasView, Payment, PaymentCategory, SpendingMonth, SpendingView } from '../../core/api/finance-api';
 import { AccountStats, Connection } from '../../core/api/models';
 import { ConnectionStore } from '../../core/stores/connection-store';
 import { OverviewStore } from '../../core/stores/overview-store';
@@ -64,7 +64,8 @@ describe('Finanzplan', () => {
   const budget: BudgetView = {
     months: 4, from: '2026-02-01', to: '2026-05-01', readyFrom: null, income: 2000, incomeStated: false, measuredIncome: 2000, fixed: 0, everyday: 120, rare: 0, costs: 120, free: 1880, saving: 0, reserveMonths: 3, reserve: null, goals: [], refreshing: false, outlook: null,
   };
-  async function open(view: SpendingView | null, accounts: AccountStats[] = [], connected: Partial<Connection>[] = []) {
+  const NO_IDEAS: IdeasView = { open: [], accepted: [], hidden: [], refreshing: false };
+  async function open(view: SpendingView | null, accounts: AccountStats[] = [], connected: Partial<Connection>[] = [], ideas = NO_IDEAS) {
     const { http, create } = setup(FinancePage, [
       { provide: ConnectionStore, useValue: { finished, of: (id: string) => connected.find((c) => c.accountId === id), all: () => connected } },
       { provide: OverviewStore, useValue: { overview: signal({ ...emptyOverview, accountStats: accounts }), refresh: () => undefined } },
@@ -72,6 +73,7 @@ describe('Finanzplan', () => {
     const fixture = create();
     await fixture.whenStable();
     http.expectOne('/api/finance/spending').flush(view);
+    http.expectOne('/api/finance/ideas').flush(ideas);
     await fixture.whenStable();
     if (view?.bankSince) http.expectOne('/api/finance/plan').flush(budget);
     else http.expectNone('/api/finance/plan');
@@ -160,6 +162,22 @@ describe('Finanzplan', () => {
     http.expectOne('/api/finance/plan').flush({ ...budget, incomeStated: true });
     await fixture.whenStable();
     expect(text(fixture, 'budget')).toContain('von dir angegeben');
+  });
+
+  it('zeigt Vorschläge aus Gebühren auch ohne Bank und Zahlungen', async () => {
+    const fees = { id: 'idea:fees:x', kind: 'TradingFees' as const, name: 'Börse', amount: 90, gain: null, part: null, year: null, accountId: 'x', count: 9, uncertain: false };
+    const { http, fixture } = await open(null, [], [], { ...NO_IDEAS, open: [fees] });
+    expect(text(fixture, 'bank-step')).toContain('Verbinde zuerst dein Bankkonto');
+    expect(text(fixture, 'idea:fees:x')).toContain('Handelsgebühren bei Börse');
+    expect(el(fixture, 'spending')).toBeNull();
+    await click(fixture, 'accept');
+    const put = http.expectOne('/api/finance/accepted');
+    expect(put.request.body).toEqual({ id: 'idea:fees:x', accepted: true });
+    put.flush(null);
+    http.expectOne('/api/finance/spending').flush(null);
+    http.expectOne('/api/finance/ideas').flush({ ...NO_IDEAS, accepted: [{ id: 'idea:fees:x', kind: 'TradingFees', name: 'Börse', on: '2026-12-29', perYear: 90, outcome: 'TooEarly', saved: null }] });
+    await fixture.whenStable();
+    expect(text(fixture, 'accepted-idea:fees:x')).toContain('Messbar ab dem 29.03.2027');
   });
 
   it('nennt den laufenden Monat unvollständig', async () => {

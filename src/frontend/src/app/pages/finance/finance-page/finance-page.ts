@@ -2,7 +2,7 @@ import { Component, DestroyRef, computed, effect, inject, signal, untracked } fr
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Observable, Subscription } from 'rxjs';
-import { BudgetView, FinanceApi, GoalInput, PlanSettings, SpendingView } from '../../../core/api/finance-api';
+import { BudgetView, FinanceApi, GoalInput, IdeasView, PlanSettings, SpendingView } from '../../../core/api/finance-api';
 import { errorMessage } from '../../../core/api/ks-api';
 import { StaleNotice } from '../../../core/freshness/stale-notice/stale-notice';
 import { followUp } from '../../../core/live/follow-up';
@@ -17,6 +17,7 @@ import { BankStep } from '../bank-step/bank-step';
 import { Budget } from '../budget/budget';
 import { Assignment } from '../category-list/category-list';
 import { Goals } from '../goals/goals';
+import { Acceptance, Ideas } from '../ideas/ideas';
 import { Planning } from '../planning/planning';
 import { Dismissal, Regular } from '../regular/regular';
 import { regularOf } from '../regular/regular-view';
@@ -25,7 +26,7 @@ import { Spending } from '../spending/spending';
 /** Finanzplan: was frei ist und wohin das Geld geht. Grundlage sind die Bankkonten; ohne sie steht zuerst der Weg dorthin. */
 @Component({
   selector: 'ks-finance-page',
-  imports: [BankStep, Budget, Goals, MatIconModule, MatProgressBarModule, NextPage, Planning, Regular, Spending, StaleNotice, ViewPart, ViewTabs],
+  imports: [BankStep, Budget, Goals, Ideas, MatIconModule, MatProgressBarModule, NextPage, Planning, Regular, Spending, StaleNotice, ViewPart, ViewTabs],
   templateUrl: './finance-page.html',
 })
 export class FinancePage {
@@ -45,14 +46,20 @@ export class FinancePage {
   protected readonly plan = remembered<BudgetView>('finance-plan');
   private readonly takePlan = followUp<BudgetView | null>((p) => !!p?.refreshing, () => this.api.plan(), (p) => this.plan.set(p));
 
+  /** Vorschläge; Gebühren und Steuern gibt es auch ohne Bank. */
+  protected readonly ideas = remembered<IdeasView>('finance-ideas');
+  private readonly takeIdeas = followUp<IdeasView>((i) => i.refreshing, () => this.api.ideas(), (i) => this.ideas.set(i));
+
   protected readonly regular = computed(() => (this.view() ? regularOf(this.view()!) : null));
+  private readonly anyIdeas = computed(() => !!this.ideas() && this.ideas()!.open.length + this.ideas()!.accepted.length + this.ideas()!.hidden.length > 0);
   protected readonly views = computed<PageView[]>(() => [
     ...(this.view()?.bankSince ? [{ id: OVERVIEW, label: 'Überblick', question: 'Wie viel ist im Monat frei?' }] : []),
-    ...grouped('Ausgaben', [
-    { id: 'ausgaben', label: 'Wohin geht mein Geld?', question: 'Ausgaben je Monat und Kategorie' },
-    ...(this.regular()?.any ? [{ id: 'regelmaessig', label: 'Was läuft regelmäßig?', question: 'Abos, Verträge und feste Kosten' }] : []),
-    ], 'Wohin geht mein Geld?'),
+    ...grouped('Ausgaben', this.view() ? [
+      { id: 'ausgaben', label: 'Wohin geht mein Geld?', question: 'Ausgaben je Monat und Kategorie' },
+      ...(this.regular()?.any ? [{ id: 'regelmaessig', label: 'Was läuft regelmäßig?', question: 'Abos, Verträge und feste Kosten' }] : []),
+    ] : [], 'Wohin geht mein Geld?'),
     ...grouped('Planen', this.plan()?.outlook ? [{ id: 'leisten', label: 'Kann ich mir das leisten?', question: 'Dein Guthaben in den nächsten zwölf Monaten' }] : [], 'Kann ich mir das leisten?'),
+    ...grouped('Sparen', this.anyIdeas() ? [{ id: 'sparen', label: 'Was bringt am meisten?', question: 'Vorschläge aus deinen eigenen Zahlen' }] : [], 'Was bringt am meisten?'),
   ]);
   protected readonly current = currentView(this.views);
   protected readonly parts = currentParts(this.views);
@@ -71,6 +78,7 @@ export class FinancePage {
   }
 
   private load(): void {
+    this.loadIdeas();
     this.requests['spending']?.unsubscribe();
     this.requests['spending'] = this.api.spending().subscribe({
       next: (v) => {
@@ -85,6 +93,11 @@ export class FinancePage {
         this.loadError.set(errorMessage(e));
       },
     });
+  }
+
+  private loadIdeas(): void {
+    this.requests['ideas']?.unsubscribe();
+    this.requests['ideas'] = this.api.ideas().subscribe({ next: this.takeIdeas, error: (e: unknown) => this.loadError.set(errorMessage(e)) });
   }
 
   private loadPlan(): void {
@@ -106,6 +119,10 @@ export class FinancePage {
 
   protected assign(a: Assignment): void {
     this.run(this.api.assign(a.payment.id, a.category, a.all));
+  }
+
+  protected accept(a: Acceptance): void {
+    this.run(this.api.accept(a.id, a.accepted));
   }
 
   protected dismiss(d: Dismissal): void {
