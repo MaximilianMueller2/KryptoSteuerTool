@@ -403,6 +403,9 @@ export interface Connection {
   balanceAtUtc?: string | null;
 }
 
+/** Ein Abruf im Protokoll; gleiche Ergebnisse nacheinander stehen als eine Zeile mit `count`. */
+export interface SyncRunView { startedAtUtc: string; lastAtUtc: string; count: number; new: number; duplicates: number; errors: number; problem: string | null }
+
 export interface Connections {
   running: boolean;
   accounts: Connection[];

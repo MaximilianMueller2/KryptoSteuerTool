@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Share } from './market-api';
+import { AccountType } from './models';
 
 export type WealthClass = 'Crypto' | 'Securities' | 'Cash' | 'RealEstate' | 'Metals' | 'Other' | 'Debt';
 
@@ -35,12 +36,17 @@ export interface WealthClassHistory { class: WealthClass; values: (number | null
 export interface WealthHistoryView { start: string; classes: WealthClassHistory[]; withoutPrice: string[]; incomplete: boolean; /** Frühere Kurse sind noch unterwegs. */ refreshing?: boolean }
 export interface CashHint { accountId: string; account: string }
 
+/** Woher der Stand eines Kontos kommt; `CashLive`: das Guthaben vom Anbieter, der Rest aus Buchungen. */
+export interface WealthPlace { accountId: string; account: string; platform: string; type: AccountType; source: 'Live' | 'Stored' | 'Bookings' | 'CashLive'; atUtc: string | null; lastBookingUtc: string | null }
+
 export interface WealthView {
   atUtc: string;
   totalEur: number;
   groups: WealthGroupView[];
   cashHints: CashHint[];
   problems: string[];
+  /** Alle Konten, auch leere. */
+  places?: WealthPlace[];
   /** Kontostände oder Kurse sind noch unterwegs. */
   refreshing?: boolean;
 }

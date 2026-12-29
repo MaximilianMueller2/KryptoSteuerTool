@@ -19,6 +19,7 @@
         </button>
         <button matButton type="button" [disabled]="busy()" (click)="removeKey()" data-testid="remove-key" i18n="@@accounts.removeKey">Key entfernen</button>
       </div>
+      <ks-sync-runs [accountId]="account().id" />
     } @else {
       <p class="banner info" data-testid="no-login"><mat-icon>shield</mat-icon><span class="grow" i18n="@@accounts.noLogin">Dein Passwort braucht die App nie. Ein eigener Key mit Leserecht genügt; damit kann niemand handeln oder Geld abheben, und du kannst ihn jederzeit löschen.</span></p>
       <ol class="steps muted">

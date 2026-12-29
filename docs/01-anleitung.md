@@ -231,6 +231,8 @@ Die Seite zeigt dein gesamtes Vermögen. Krypto und Wertpapiere kommen aus deine
 Die Kurse deiner Coins laufen mit („Live“). Fonds auf einen Coin folgen geschätzt dessen Kurs. Bei anderen Wertpapieren gilt der Kurs deines letzten Kaufs oder Verkaufs; über den Stift trägst du den heutigen ein. Der Verlauf reicht bis zu deiner ersten Buchung zurück: Die Linie „Wert“ zeigt, was du hattest, „Eingezahlt“ dein eigenes Geld, dazwischen liegt der Gewinn oder Verlust. Beim ersten Mal lädt die App dafür frühere Kurse, das kann eine Minute dauern. Mit der Steuer hat das
 Vermögen nichts zu tun. Einzelheiten: `docs/10-cockpit.md`.
 
+**Wo liegt mein Geld?** zeigt jedes Konto mit Wert, Anteil und Stand. Ein grüner Punkt heißt: Das Konto hält sich selbst aktuell. Ist eine Börse gestört, gilt ihr letzter bekannter Stand mit Uhrzeit. Kannst du etwas verbessern, steht der Knopf dafür daneben, zum Beispiel „Live verbinden“. Antippen zeigt, was dort liegt.
+
 **Was steckt wirklich in deinem Depot?** zerlegt deine Fonds in ihre Firmen und zählt sie mit deinen Aktien zusammen. Du siehst die größten Firmen (antippen zeigt, über welche Fonds du sie hältst), Länder und Branchen mit einem Strich für den Weltmarkt und Fonds, die sich stark überschneiden. „Nicht mitgezählt“ nennt, was sich nicht zerlegen lässt, zum Beispiel Gold.
 
 **Dein Bestand heute** steht unter dem Kreisdiagramm: je Coin ein Balken, wie viel davon schon steuerfrei verkauft werden kann und ab wann der Rest. Kaufkosten und Konten stehen aufgeklappt darunter. „Noch Punkte offen“ heißt: Die Menge kann falsch sein, bis du die Punkte geklärt hast. Der Wert ist ein Richtwert und wird nicht für die Steuer verwendet.

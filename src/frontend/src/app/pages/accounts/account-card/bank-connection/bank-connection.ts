@@ -9,6 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { KsApi, errorMessage } from '../../../../core/api/ks-api';
 import { Account, BankStatus } from '../../../../core/api/models';
 import { ConnectionStore } from '../../../../core/stores/connection-store';
+import { SyncRuns } from '../sync-runs/sync-runs';
 
 /** Adresse, auf die der Browser nach der Anmeldung springt. Dort muss nichts laufen: Gebraucht wird nur die Adresse selbst. */
 export const RETURN_URL = 'https://localhost/zurueck';
@@ -18,7 +19,7 @@ const REMIND_DAYS = 14;
 /** Trade Republic verbinden: Anmeldung auf der Seite der Bank statt API-Key, vermittelt von Enable Banking. */
 @Component({
   selector: 'ks-bank-connection',
-  imports: [DatePipe, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
+  imports: [DatePipe, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, SyncRuns],
   templateUrl: './bank-connection.html',
   styleUrl: './bank-connection.scss',
 })

@@ -23,6 +23,9 @@ public sealed record BankConfirmRequest(string Address);
 public sealed record ConnectionStatusResponse(
     bool Configured, string? AccountType, IReadOnlyList<string> Warnings, DateTimeOffset? LastSyncAtUtc, string? LastSyncSummary);
 
+/// <param name="Problem">Grund, wenn der Abruf gescheitert ist.</param>
+public sealed record SyncRunView(DateTimeOffset StartedAtUtc, DateTimeOffset LastAtUtc, int Count, int New, int Duplicates, int Errors, string? Problem);
+
 public sealed record ReviewItemResponse(
     Guid Id, string Kind, string Reason, Guid? AccountId, Guid? AssetId, string? DetailsJson, DateTimeOffset CreatedAtUtc);
 
@@ -96,6 +99,12 @@ public static class ExchangeEndpoints
             .WithSummary("Aktuelle Kontostände direkt von den Börsen mit ungefährem EUR-Wert, dazu die aktuellen Kurse")
             .Produces<BalancesView>();
 
+        connections.MapGet("/{accountId:guid}/runs", async (Guid accountId, IConnectionStore store, CancellationToken cancellationToken) =>
+                Results.Ok((await store.RunsAsync(accountId, 20, cancellationToken)).Select(r => new SyncRunView(r.StartedAtUtc, r.LastAtUtc, r.Count, r.New, r.Duplicates, r.Errors, r.Problem))))
+            .WithName("ConnectionRuns")
+            .WithSummary("Protokoll der letzten Abrufe eines Kontos, neueste zuerst; gleiche Ergebnisse nacheinander stehen als eine Zeile")
+            .Produces<IEnumerable<SyncRunView>>();
+
         app.MapGet("/api/review-items", async (IExchangeSyncStore store, CancellationToken cancellationToken) =>
                 (await store.ListOpenReviewItemsAsync(cancellationToken)).Select(r => new ReviewItemResponse(
                     r.Id, r.Kind.ToString(), r.Reason, r.AccountId, r.AssetId, r.DetailsJson, r.CreatedAtUtc)))
@@ -129,7 +138,7 @@ public static class ExchangeEndpoints
         group.MapPost("/confirm", (Guid accountId, BankConfirmRequest request, BankSyncService bank, ExchangeHub hub, CancellationToken cancellationToken) => ProblemAsync(async () =>
             {
                 await bank.ConfirmAsync(accountId, request.Address, cancellationToken);
-                hub.Forget(accountId);
+                await hub.ForgetAsync(accountId, CancellationToken.None);
                 return Results.Ok(await bank.StatusAsync(accountId, cancellationToken));
             }))
             .WithName("ConfirmBankLogin")
@@ -140,7 +149,7 @@ public static class ExchangeEndpoints
         group.MapDelete("/", async (Guid accountId, BankSyncService bank, ExchangeHub hub, CancellationToken cancellationToken) =>
             {
                 if (!await bank.RemoveAsync(accountId, cancellationToken)) return Results.NotFound();
-                hub.Forget(accountId);
+                await hub.ForgetAsync(accountId, CancellationToken.None);
                 return Results.NoContent();
             })
             .WithName("DeleteBankAccess")
@@ -170,7 +179,7 @@ public static class ExchangeEndpoints
         group.MapDelete("/", async (Guid accountId, IExchangeSyncStore store, ExchangeHub hub, CancellationToken cancellationToken) =>
             {
                 if (!await store.DeleteCredentialAsync(accountId, provider, cancellationToken)) return Results.NotFound();
-                hub.Forget(accountId);
+                await hub.ForgetAsync(accountId, CancellationToken.None);
                 return Results.NoContent();
             })
             .WithName($"Delete{name}Credentials")
@@ -220,7 +229,7 @@ public static class ExchangeEndpoints
         try
         {
             var status = await save();
-            hub.Forget(accountId);
+            await hub.ForgetAsync(accountId, CancellationToken.None);
             return Results.Ok(status);
         }
         catch (ExchangeSyncException ex)
