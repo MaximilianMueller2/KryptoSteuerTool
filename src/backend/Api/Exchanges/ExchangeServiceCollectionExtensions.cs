@@ -5,6 +5,8 @@ using KryptoSteuer.Importers.Banking;
 using KryptoSteuer.Importers.Bitget;
 using KryptoSteuer.Importers.Bitvavo;
 using KryptoSteuer.Importers.Bybit;
+using KryptoSteuer.Importers.Coinbase;
+using KryptoSteuer.Importers.Kraken;
 using KryptoSteuer.Importers.Scalable;
 using KryptoSteuer.Importers.Wallets;
 
@@ -36,6 +38,22 @@ public static class ExchangeServiceCollectionExtensions
         services.AddHttpClient(BybitClientFactory.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30));
         services.AddSingleton<IBybitClientFactory, BybitClientFactory>();
         services.AddConnector<BybitSyncService>();
+
+        services.AddHttpClient(KrakenClientFactory.HttpClientName, client =>
+        {
+            client.BaseAddress = new Uri("https://api.kraken.com");
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+        services.AddSingleton<IKrakenClientFactory, KrakenClientFactory>();
+        services.AddConnector<KrakenSyncService>();
+
+        services.AddHttpClient(CoinbaseClientFactory.HttpClientName, client =>
+        {
+            client.BaseAddress = new Uri("https://api.coinbase.com");
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+        services.AddSingleton<ICoinbaseClientFactory, CoinbaseClientFactory>();
+        services.AddConnector<CoinbaseSyncService>();
 
         services.AddHttpClient(BankClientFactory.HttpClientName, client =>
         {

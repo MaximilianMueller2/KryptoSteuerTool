@@ -20,7 +20,7 @@ describe('ProviderGuide', () => {
   });
 
   it('zeigt Beispiele, deren Spaltenzahl zur Vorlage passt', async () => {
-    const fixture = await show('Kraken');
+    const fixture = await show('OKX');
     const lines = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('dd')).map((d) => d.textContent ?? '');
     expect(lines.length).toBeGreaterThan(3);
     for (const line of lines) expect(line.split(','), line).toHaveLength(9);

@@ -17,7 +17,9 @@ public enum Mood { Healthy, Expired, Down, NoBalance }
 /// </summary>
 public abstract class ExchangeContract
 {
-    protected const string Key = "mein-lese-key", Secret = "bWVpbi1nZWhlaW1lcy1zZWNyZXQ=", Passphrase = "meine-passphrase";
+    protected const string Key = "mein-lese-key", Passphrase = "meine-passphrase";
+    /// <summary>Erfunden; als Base64, weil Kraken das verlangt.</summary>
+    protected static readonly string Secret = Convert.ToBase64String("mein-geheimes-secret"u8);
     protected static readonly DateTimeOffset Now = new(2026, 12, 29, 12, 0, 0, TimeSpan.Zero);
 
     private readonly InMemoryImportStore _importStore = new();

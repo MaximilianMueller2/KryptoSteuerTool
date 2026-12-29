@@ -135,6 +135,35 @@ export const PROVIDERS: Provider[] = [
     help: 'https://www.bybit.com/en/help-center/article/How-to-Self-Export-Account-Data',
     note: 'bybit.eu (Wien) und das frühere bybit.com sind getrennte Plattformen. Warst du auf beiden, lege zwei Konten an, jedes mit eigenem Key. Der Abruf reicht zwei Jahre zurück; Älteres kommt über den Export.',
   }),
+  exchange({
+    name: 'Kraken', country: 'IE', logo: 'kraken',
+    identifierLabel: 'Öffentliche Konto-ID (Public Account ID)',
+    identifierHint: 'Wird automatisch übernommen, sobald ein API-Key hinterlegt ist. Sonst: 16 Zeichen, beginnt mit „AA“, auf der Website über das Profilsymbol unter „Account“.',
+    api: {
+      key: 'kraken',
+      steps: [
+        'Auf der Website von Kraken (nicht Kraken Pro) in den Einstellungen „API“ öffnen und einen neuen Key anlegen.',
+        'Nur „Query Funds“ und „Query ledger entries“ anhaken. Startdatum, Enddatum und Ablauf leer lassen, sonst fehlen Buchungen.',
+        'API-Key und Private Key gleich kopieren und hier eintragen; den Private Key zeigt Kraken nur einmal.',
+      ],
+    },
+    steps: ['Auf der Website über das Profilsymbol „Documents“ öffnen und einen neuen Export anlegen.', '„Ledgers“, den ganzen Zeitraum und CSV wählen. Die Datei steht nach Minuten bis Tagen dort zum Download.'],
+    help: 'https://support.kraken.com/de/articles/208267878-how-to-export-your-account-history',
+    note: 'Der erste Abruf holt deinen ganzen Verlauf. Kraken erlaubt nur wenige Anfragen, bei tausenden Buchungen dauert das einige Minuten. Kraken Futures ist ein eigenes Konto und kommt nicht mit.',
+  }),
+  exchange({
+    name: 'Coinbase', country: 'LU', logo: 'coinbase',
+    api: {
+      key: 'coinbase',
+      steps: [
+        'Auf portal.cdp.coinbase.com mit deinem Coinbase-Konto anmelden, „API Keys“ öffnen und einen „Secret API Key“ anlegen.',
+        'Nur das Recht „View“ anhaken. In den erweiterten Einstellungen als Signatur „ECDSA“ wählen, nicht „Ed25519“.',
+        'Name und privaten Schlüssel hier eintragen, den Schlüssel mit den Zeilen „BEGIN“ und „END“. Coinbase zeigt ihn nur einmal.',
+      ],
+    },
+    steps: ['Auf der Website über das Profilsymbol zu „Settings“, „Accounts“, „Statements“.', 'Einen eigenen Auszug über alle Coins und den ganzen Zeitraum als CSV erstellen.'],
+    help: 'https://help.coinbase.com/en-gb/coinbase/taxes/tools/statements',
+  }),
 
   // Börsen, deren Buchungen über die allgemeine Vorlage kommen.
   exchange({
@@ -144,18 +173,6 @@ export const PROVIDERS: Provider[] = [
     steps: ['Auf der Website über das Wallet-Symbol „Transaction History“ öffnen und auf das Export-Symbol klicken.', '„Export Transaction Records“ wählen, bei Konto und Coin „All“. Ein Export umfasst höchstens ein Jahr, also je Jahr einen erstellen.'],
     help: 'https://www.binance.com/de/support/faq/detail/e23f61cafb5a4307bfb32506bd39f89d',
     note: 'Berichten zufolge schränkt Binance Konten in der EU seit Juli 2026 ein. Sichere deine vollständige Historie, solange du dich anmelden kannst.',
-  }),
-  exchange({
-    name: 'Coinbase', country: 'LU', logo: 'coinbase', foreignApi: true,
-    steps: ['Auf der Website über das Profilsymbol zu „Settings“, „Accounts“, „Statements“.', 'Einen eigenen Auszug über alle Coins und den ganzen Zeitraum als CSV erstellen.'],
-    help: 'https://help.coinbase.com/en-gb/coinbase/taxes/tools/statements',
-  }),
-  exchange({
-    name: 'Kraken', country: 'IE', logo: 'kraken', foreignApi: true,
-    identifierLabel: 'Öffentliche Konto-ID (Public Account ID)',
-    identifierHint: '16 Zeichen, beginnt mit „AA“: auf der Website über das Profilsymbol unter „Account“, in der App im Profil auf deinen Namen tippen.',
-    steps: ['Auf der Website über das Profilsymbol „Documents“ öffnen und einen neuen Export anlegen.', '„Ledgers“, den ganzen Zeitraum und CSV wählen. Die Datei steht nach Minuten bis Tagen dort zum Download.'],
-    help: 'https://support.kraken.com/de/articles/208267878-how-to-export-your-account-history',
   }),
   exchange({
     name: 'OKX', country: 'MT', logo: 'okx', aliases: ['OKEx'], foreignApi: true, identifierLabel: 'UID',

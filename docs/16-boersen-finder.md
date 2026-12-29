@@ -41,7 +41,7 @@ Frage „Was soll das Konto können?“, mehrere Antworten möglich, ohne Auswah
 | Schutz bei Pleite | gesetzliche Einlagensicherung fürs Guthaben | getrennt verwahrt, ohne diese Garantie | – |
 | Erreichbar im Ansturm | nie vergeben | nur kleinere Störungen belegt | an einem Tag mit großem Ansturm gestört |
 | Steuer auf Aktien (DE, AT) | geht automatisch ab | – | selbst zu erklären |
-| Passt zu dieser App | API | Export wird direkt gelesen | nur allgemeine Vorlage |
+| Passt zu dieser App | API | Export wird direkt gelesen, oder API nur für Krypto, wenn beides gesucht ist | nur allgemeine Vorlage |
 
 - Kosten, Schutz und Erreichbarkeit zählen doppelt, Steuer und App einfach. Was der Person am wichtigsten ist, zählt dreimal so viel wie sonst.
 - „Nicht belegt“ (`null`) zählt 1,5. Nennt ein Anbieter seinen Kursaufschlag nicht, sind die Kosten höchstens „mittel“. Bei „beides“ zählt die schlechtere der beiden Kostenstufen.

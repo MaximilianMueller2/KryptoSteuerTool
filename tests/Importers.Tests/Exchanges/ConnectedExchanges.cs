@@ -4,6 +4,8 @@ using KryptoSteuer.Application.Imports;
 using KryptoSteuer.Importers.Bitget;
 using KryptoSteuer.Importers.Bitvavo;
 using KryptoSteuer.Importers.Bybit;
+using KryptoSteuer.Importers.Coinbase;
+using KryptoSteuer.Importers.Kraken;
 
 namespace KryptoSteuer.Importers.Tests.Exchanges;
 
@@ -104,4 +106,68 @@ public sealed class BitgetContract : ExchangeContract
     protected override (HttpStatusCode, string) Expired => (HttpStatusCode.BadRequest, $"{{\"code\":\"40037\",\"msg\":\"Apikey {Key} does not exist\"}}");
     protected override bool IsBalance(Uri uri) => uri.AbsolutePath == "/api/v2/spot/account/assets";
     protected override bool IsPublic(Uri uri) => uri.AbsolutePath is BitgetHttpClient.ServerTimePath or "/api/v2/spot/public/symbols";
+}
+
+public sealed class KrakenContract : ExchangeContract
+{
+    private sealed class Factory(Parts p) : IKrakenClientFactory
+    {
+        private readonly KrakenPace _pace = new();
+        public IKrakenClient Create(KeyValues key) => new KrakenHttpClient(p.Http, key, p.Clock, _pace, p.Wait);
+    }
+
+    protected override IImporter Importer => new KrakenApiImporter();
+
+    protected override IKeyConnector Create(Parts p)
+    {
+        p.Http.BaseAddress = new Uri("https://api.kraken.test");
+        return new KrakenSyncService(p.Store, p.ImportStore, p.Imports, p.Secrets, new Factory(p), p.Clock);
+    }
+
+    protected override string? Answer(HttpRequestMessage request, string body) => request.RequestUri!.AbsolutePath switch
+    {
+        "/0/private/GetApiKeyInfo" => "{\"error\":[],\"result\":{\"permissions\":[\"query-funds\",\"query-ledger\"],\"iban\":\"AA00 TEST TEST TEST\",\"valid_until\":\"0\",\"query_from\":\"0\"}}",
+        "/0/private/BalanceEx" => "{\"error\":[],\"result\":{\"XXBT\":{\"balance\":\"0.5\",\"hold_trade\":\"0\"}}}",
+        "/0/private/Ledgers" => $"{{\"error\":[],\"result\":{{\"ledger\":{{\"L1\":{{\"refid\":\"D1\",\"time\":{(Now - TimeSpan.FromDays(2)).ToUnixTimeSeconds()}.25,\"type\":\"deposit\",\"subtype\":\"\",\"aclass\":\"currency\",\"asset\":\"XXBT\",\"amount\":\"0.5\",\"fee\":\"0\",\"balance\":\"0.5\"}}}},\"count\":null}}}}",
+        _ => null,
+    };
+
+    protected override (HttpStatusCode, string) Expired => (HttpStatusCode.OK, $"{{\"error\":[\"EAPI:Invalid key:{Key}\"]}}");
+    protected override bool IsBalance(Uri uri) => uri.AbsolutePath == "/0/private/BalanceEx";
+    protected override bool ReadsByPost(Uri uri) => uri.AbsolutePath is "/0/private/GetApiKeyInfo" or "/0/private/BalanceEx" or "/0/private/Ledgers";
+}
+
+public sealed class CoinbaseContract : ExchangeContract
+{
+    private static readonly string Pem = CoinbaseKeys.New();
+
+    private sealed class Factory(Parts p) : ICoinbaseClientFactory
+    {
+        public ICoinbaseClient Create(KeyValues key) => new CoinbaseHttpClient(p.Http, key, p.Clock, p.Wait);
+    }
+
+    protected override IReadOnlyDictionary<string, string> Values => new Dictionary<string, string> { ["apiKey"] = Key, ["secret"] = Pem };
+
+    protected override IImporter Importer => new CoinbaseApiImporter();
+
+    protected override IKeyConnector Create(Parts p)
+    {
+        p.Http.BaseAddress = new Uri("https://api.coinbase.test");
+        return new CoinbaseSyncService(p.Store, p.ImportStore, p.Imports, p.Secrets, new Factory(p), p.Clock);
+    }
+
+    protected override string? Answer(HttpRequestMessage request, string body) => request.RequestUri!.AbsolutePath switch
+    {
+        CoinbaseHttpClient.TimePath => $"{{\"data\":{{\"epoch\":{Now.ToUnixTimeSeconds()}}}}}",
+        "/api/v3/brokerage/key_permissions" => "{\"can_view\":true,\"can_trade\":false,\"can_transfer\":false}",
+        "/v2/accounts" => "{\"pagination\":{\"next_uri\":null},\"data\":[{\"id\":\"a1\",\"balance\":{\"amount\":\"0.5\",\"currency\":\"BTC\"}}]}",
+        "/v2/accounts/a1/transactions" => $"{{\"pagination\":{{\"next_uri\":null}},\"data\":[{{\"id\":\"t1\",\"type\":\"receive\",\"status\":\"completed\",\"amount\":{{\"amount\":\"0.5\",\"currency\":\"BTC\"}},\"created_at\":\"{Now.AddDays(-2):O}\"}}]}}",
+        _ => null,
+    };
+
+    protected override (HttpStatusCode, string) Expired => (HttpStatusCode.BadRequest, $"{{\"errors\":[{{\"id\":\"expired\",\"message\":\"key {Key} expired\"}}]}}");
+    // Kontostand und Kontenliste sind bei Coinbase derselbe Aufruf; gestört ist erst der zweite.
+    protected override bool IsBalance(Uri uri) => uri.AbsolutePath == "/v2/accounts" && _lists++ > 0;
+    private int _lists;
+    protected override bool IsPublic(Uri uri) => uri.AbsolutePath == CoinbaseHttpClient.TimePath;
 }
