@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using KryptoSteuer.Api.Exchanges;
 using KryptoSteuer.Application.Assets;
+using KryptoSteuer.Application.Banking;
 using KryptoSteuer.Application.Prices;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.Infrastructure.Persistence;
@@ -150,6 +151,43 @@ public sealed class WealthEndpointTests : IAsyncLifetime
         (await client.DeleteAsync($"/api/wealth/possessions/{id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         await Wealth(client);
         (await History(client)).GetProperty("classes").EnumerateArray().Select(c => c.GetProperty("class").GetString()).Should().Equal("Crypto", "Securities", "Cash");
+    }
+
+    [Fact]
+    public async Task Geldfluss_aus_Buchungen_Bankumsaetzen_und_Kartenzahlungen()
+    {
+        await using var app = new ApiFactory(_postgres.GetConnectionString(), migrate: true);
+        using var client = app.CreateClient();
+        (await client.GetAsync("/api/wealth/cash-flow")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var (broker, giro, savings) = (new Account { Name = "Broker", Type = AccountType.Broker, Platform = "TradeRepublic" }, new Account { Name = "Giro", Type = AccountType.Bank, Platform = "Musterbank" },
+                new Account { Name = "Tagesgeld", Type = AccountType.Bank, Platform = "Andere Bank", Identifier = "DE89 3704 0044 0532 0130 00" });
+            var eur = new Asset { Symbol = "EUR", Class = AssetClass.Fiat };
+            var run = new ImportRun { AccountId = broker.Id, Source = "traderepublic-csv", FileName = "x.csv", FileHash = "f", Content = [], ReportJson = "{}", CreatedAtUtc = DateTimeOffset.UtcNow };
+            Transaction Booking(TransactionType type, decimal amount) => new()
+            {
+                Type = type, TimestampUtc = new DateTimeOffset(2026, 3, 3, 12, 0, 0, TimeSpan.Zero), AccountId = broker.Id, Source = "test", ExternalId = type.ToString(),
+                Legs = [new() { AssetId = eur.Id, Amount = amount, Direction = LegDirection.In }],
+            };
+            const string card = "\"datetime\",\"type\",\"amount\",\"currency\"\n\"2026-04-10T10:00:00Z\",\"CARD_TRANSACTION\",\"-12.50\",\"EUR\"";
+            db.AddRange(broker, giro, savings, eur, run, Booking(TransactionType.Deposit, 400m), Booking(TransactionType.Dividend, 9m),
+                new RawRecord { Source = "traderepublic-csv", ExternalId = "tr:1", Payload = card, FileHash = "f", ContentHash = "c", ImportRunId = run.Id, ImportedAtUtc = DateTimeOffset.UtcNow });
+            await db.SaveChangesAsync();
+            BankMoveEntry Move(string key, decimal amount, string? iban) => new(key, new(giro.Id, new(2026, 3, 2), amount, "EUR"), new(null, null, iban, null, null));
+            await scope.ServiceProvider.GetRequiredService<IBankMoveStore>().AddAsync(giro.Id, [Move("1", 2_000m, null), Move("2", -400m, "DE75512108001245126199"), Move("3", -300m, "DE89370400440532013000"), Move("4", -50m, null)], CancellationToken.None);
+        }
+
+        var flow = await client.GetFromJsonAsync<JsonElement>("/api/wealth/cash-flow");
+        var months = flow.GetProperty("months").EnumerateArray().ToList();
+        months[0].GetProperty("month").GetString().Should().Be("2026-03-01");
+        decimal Of(int month, string name) => months[month].GetProperty(name).GetDecimal();
+        (Of(0, "income"), Of(0, "spending"), Of(0, "dividends"), Of(0, "paidIn")).Should().Be((2_000m, 50m, 9m, 400m));
+        Of(1, "spending").Should().Be(12.5m);
+        flow.GetProperty("bankSince").GetString().Should().Be("2026-03-02");
+        flow.GetProperty("hasCards").GetBoolean().Should().BeTrue();
+        flow.GetProperty("refreshing").GetBoolean().Should().BeFalse();
     }
 
     [Fact]

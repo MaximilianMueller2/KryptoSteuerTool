@@ -32,6 +32,10 @@ public static class WealthEndpoints
             .WithName("WealthHistory").WithSummary("Wert und Gewinn je Tag seit der ersten Buchung; der erste Aufruf holt fehlende Tageskurse und dauert länger")
             .Produces<WealthHistory>().Produces(StatusCodes.Status204NoContent);
 
+        group.MapGet("/cash-flow", async (WealthService wealth, CancellationToken cancellationToken) => await wealth.CashFlowAsync(cancellationToken) is { } flow ? Results.Ok(flow) : Results.NoContent())
+            .WithName("WealthCashFlow").WithSummary("Einnahmen, Ausgaben, Erträge, Kosten und Einzahlungen je Monat; eigene Überweisungen zählen nicht, 204 ohne Buchungen")
+            .Produces<CashFlowView>().Produces(StatusCodes.Status204NoContent);
+
         // Kurse allein, damit die offene Seite im Sekundentakt mitläuft, ohne Kontostände und Steuerlogik neu zu laden.
         app.MapGet("/api/prices/live", async (string symbols, ILivePriceSource prices, CancellationToken cancellationToken) =>
             {

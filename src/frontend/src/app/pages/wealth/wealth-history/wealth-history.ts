@@ -3,10 +3,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { WealthClass, WealthHistoryView, WealthView } from '../../../core/api/wealth-api';
-import { addDays, formatDay, formatEur, formatEurShort } from '../../../core/charts/scales';
+import { addDays, formatDay, formatEur, formatEurShort, formatPercent } from '../../../core/charts/scales';
 import { Span } from '../../../core/charts/span';
 import { ChartArea, ChartLine, TimeChart } from '../../../core/charts/time-chart/time-chart';
-import { WEALTH_CLASSES, changeIn, classInfo, courseOf } from '../wealth-classes';
+import { WEALTH_CLASSES, changeIn, classInfo, courseOf, returnIn } from '../wealth-classes';
 
 /** Verlauf des Vermögens seit der ersten Buchung: Wert, eingezahltes Geld und der Gewinn im gewählten Zeitraum. */
 @Component({
@@ -56,9 +56,12 @@ export class WealthHistory {
     const to = Math.min(this.span()?.to ?? last, last);
     const change = changeIn(course, from <= 0 ? null : from, to);
     const main = change.gain ?? change.value;
+    const rate = returnIn(course, from <= 0 ? null : from, to);
+    const percent = (v: number) => `${v < 0 ? '−' : '+'}${formatPercent(Math.abs(v))}`;
     const signed = (v: number) => `${v < 0 ? '−' : '+'}${formatEur(Math.abs(v))}`;
     return {
       up: main >= 0,
+      rate: rate && `Rendite ${percent(rate.percent)}${rate.yearly === null ? '' : `, im Schnitt ${percent(rate.yearly)} im Jahr`}`,
       text: signed(main),
       word: change.gain === null ? 'Veränderung' : main < 0 ? 'Verlust' : 'Gewinn',
       paid: change.gain === null || Math.abs(change.paid) < 0.5 ? null : `${formatEur(Math.abs(change.paid))} ${change.paid < 0 ? 'ausgezahlt' : 'eingezahlt'}`,

@@ -1,0 +1,51 @@
+@if (topic(); as t) {
+  <section class="panel" data-testid="cash-flow">
+    <h2 i18n="@@flow.title">Geldfluss</h2>
+    <div class="choose">
+      @if (topics().length > 1) {
+        <mat-button-toggle-group [value]="t.id" (change)="ownTopic.set($event.value)" hideSingleSelectionIndicator aria-label="Was gezeigt wird" i18n-aria-label="@@flow.pick">
+          @for (x of topics(); track x.id) { <mat-button-toggle [value]="x.id" [attr.data-testid]="'flow-' + x.id">{{ x.label }}</mat-button-toggle> }
+        </mat-button-toggle-group>
+      }
+      @if (years()) {
+        <mat-button-toggle-group [value]="ownBy()" (change)="by($event.value)" hideSingleSelectionIndicator aria-label="Zeitraum je Säule" i18n-aria-label="@@flow.by">
+          <mat-button-toggle value="month" data-testid="flow-month" i18n="@@flow.months">Monate</mat-button-toggle>
+          <mat-button-toggle value="year" data-testid="flow-year" i18n="@@flow.years">Jahre</mat-button-toggle>
+        </mat-button-toggle-group>
+      }
+    </div>
+
+    <div class="head">
+      <button matIconButton type="button" [disabled]="window().older === null" (click)="ownEnd.set(window().older)" aria-label="Früher" i18n-aria-label="@@flow.older" data-testid="flow-older"><mat-icon>chevron_left</mat-icon></button>
+      <span class="period" data-testid="flow-title">{{ figures().title }}</span>
+      <button matIconButton type="button" [disabled]="window().newer === null" (click)="ownEnd.set(window().newer)" aria-label="Später" i18n-aria-label="@@flow.newer" data-testid="flow-newer"><mat-icon>chevron_right</mat-icon></button>
+      @if (picked()) { <button matButton type="button" (click)="ownPeriod.set(null)" data-testid="flow-all" i18n="@@flow.all">Alle zeigen</button> }
+    </div>
+    <dl data-testid="flow-figures">
+      @for (p of figures().parts; track p.key) { <div><dt><span class="key" [style.background]="p.color" aria-hidden="true"></span>{{ p.name }}</dt><dd>{{ p.text }}</dd></div> }
+      @if (figures().total; as s) { <div class="sum"><dt>{{ s.word }}</dt><dd>{{ s.text }}</dd></div> }
+      @if (figures().average; as a) { <div class="average"><dt i18n="@@flow.average">Im Schnitt</dt><dd>{{ a }}</dd></div> }
+    </dl>
+    @if (gap(); as g) {
+      <p class="small gap" data-testid="flow-gap"><mat-icon inline aria-hidden="true">info</mat-icon><span>{{ g.text }}@if (g.connect) { &ngsp;<a routerLink="/konten" i18n="@@flow.connect">Bankkonto verbinden</a> }</span></p>
+    }
+    <ks-period-bars [periods]="bars()" [series]="t.series" [selected]="picked()" [format]="axis()" (picked)="pick($event)" />
+
+    <details class="more">
+      <summary i18n="@@flow.table">Zahlen als Tabelle</summary>
+      <div class="scroll"><table data-testid="flow-table">
+        <thead><tr><th i18n="@@flow.when">Zeitraum</th>@for (s of t.series; track s.key) { <th class="num">{{ s.name }}</th> }</tr></thead>
+        <tbody>@for (r of table(); track r.name) { <tr><td>{{ r.name }}</td>@for (v of r.values; track $index) { <td class="num">{{ v }}</td> }</tr> }</tbody>
+      </table></div>
+    </details>
+    <details class="more">
+      <summary data-testid="flow-how">{{ flow().withoutValue > 0 ? 'Nicht alles ist enthalten' : 'So gerechnet' }}</summary>
+      <div class="muted small">
+        @if (flow().withoutValue > 0) { <p data-testid="flow-without">{{ flow().withoutValue === 1 ? '1 Buchung ohne Kurs oder in fremder Währung zählt' : flow().withoutValue + ' Buchungen ohne Kurs oder in fremder Währung zählen' }} nicht mit.</p> }
+        <p i18n="@@flow.own">Geld, das nur zwischen deinen eigenen Konten wandert, ist weder Einnahme noch Ausgabe. Die App erkennt das an der IBAN oder an zwei gleichen Beträgen innerhalb von vier Tagen. Hast du ein Konto, das nicht verbunden ist, lege es unter „Konten“ mit seiner IBAN als Kennung an, dann zählen Überweisungen dorthin nicht als Ausgabe.</p>
+        <p i18n="@@flow.deposits">„Eingezahlt“ sind Euro, die auf Depots und Börsen ankamen. Erträge in Coins zählen zum Kurs ihres Tages. Gewinne aus Verkäufen und Futures stehen im Verlauf.</p>
+        <p i18n="@@flow.tax">Nur zur Übersicht, für die Steuer rechnet die App getrennt.</p>
+      </div>
+    </details>
+  </section>
+}
