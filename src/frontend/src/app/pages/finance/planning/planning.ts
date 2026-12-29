@@ -5,18 +5,24 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { BudgetView } from '../../../core/api/finance-api';
+import { BudgetView, MixLevel, MixesView } from '../../../core/api/finance-api';
 import { ChartArea, ChartGuide, ChartLine, TimeChart } from '../../../core/charts/time-chart/time-chart';
 import { formatEurShort } from '../../../core/charts/scales';
 import { remembered } from '../../../core/live/remembered';
 import { parseAmount } from '../../wealth/amount';
 import { euros, monthOf } from '../budget/budget-view';
+import { about } from '../growth/growth-view';
+import { levelOf } from '../investing/investing-view';
+import { costOver } from '../paths/paths-view';
 import { Change, ChangeKind, KINDS, answerOf, changed, daily, dearest, keepOf } from './planning-view';
 
 /** Guthaben der nächsten zwölf Monate und „Kann ich mir das leisten?“. Gerechnet wird beim Tippen, gespeichert nichts. */
 @Component({ selector: 'ks-planning', imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, TimeChart], templateUrl: './planning.html', styleUrl: './planning.scss' })
 export class Planning {
   readonly view = input.required<BudgetView>();
+  /** Für den Blick auf lange Sicht; ohne eigene Stufe entfällt er. */
+  readonly mixes = input<MixesView | null>(null);
+  readonly level = input<MixLevel | null>(null);
 
   protected readonly euros = euros;
   protected readonly monthOf = monthOf;
@@ -43,6 +49,13 @@ export class Planning {
   private readonly all = computed(() => [...(this.kept() ?? []), ...(this.draft() ? [this.draft()!] : [])]);
 
   protected readonly answer = computed(() => (this.all().length ? answerOf(this.view(), this.all(), this.draft()) : null));
+  /** Was dieselbe Summe in zehn Jahren wäre. Kleines und Begrenztes lohnt den Satz nicht. */
+  protected readonly instead = computed(() => {
+    const [d, level] = [this.draft(), this.level()];
+    if (!d || !level || level === 'Savings' || !(d.kind === 'once' ? d.amount >= 500 : d.kind === 'monthly' && d.amount >= 10 && !d.months)) return null;
+    const { grown } = costOver(this.mixes(), level, d.kind === 'once' ? 0 : d.amount, d.kind === 'once' ? d.amount : 0, 10);
+    return grown === null ? null : { sum: euros(about(grown)), level: levelOf(level).label };
+  });
   protected readonly end = computed(() => this.outlook().months[this.outlook().months.length - 1]);
   protected readonly dear = computed(() => dearest(this.outlook()));
   /** Frühere Prognosen trafen zu selten: Das stellt das Ergebnis in Frage und bleibt sichtbar. */

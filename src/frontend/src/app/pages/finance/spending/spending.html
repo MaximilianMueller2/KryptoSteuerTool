@@ -49,7 +49,7 @@
   </div>
 </section>
 
-@if (ideas(); as i) { <ks-levers [ideas]="i" [saving]="view().saving ?? null" [busy]="busy()" (added)="habitAdded.emit($event)" (removed)="habitRemoved.emit($event)" /> }
+@if (ideas(); as i) { <ks-levers [ideas]="i" [mixes]="mixes()" [level]="level()" [saving]="view().saving ?? null" [busy]="busy()" (added)="habitAdded.emit($event)" (removed)="habitRemoved.emit($event)" /> }
 
 <section class="panel" data-testid="categories">
   @if (summary().rows.length) {
