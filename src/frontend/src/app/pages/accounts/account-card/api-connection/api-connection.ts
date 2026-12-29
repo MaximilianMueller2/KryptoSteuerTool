@@ -9,6 +9,7 @@ import { KsApi, errorMessage } from '../../../../core/api/ks-api';
 import { Account, ConnectionStatus, ExchangeSyncResult } from '../../../../core/api/models';
 import { ConnectionStore } from '../../../../core/stores/connection-store';
 import { ApiAccess } from '../../account-catalog';
+import { SyncRuns } from '../sync-runs/sync-runs';
 import { SyncResult } from '../../sync-result/sync-result';
 
 const NO_KEY = { apiKey: '', secret: '', passphrase: '' };
@@ -16,7 +17,7 @@ const NO_KEY = { apiKey: '', secret: '', passphrase: '' };
 /** Anbindung einer Börse: Key hinterlegen oder entfernen, Buchungen abrufen und das Ergebnis des Abrufs zeigen. */
 @Component({
   selector: 'ks-api-connection',
-  imports: [DatePipe, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, SyncResult],
+  imports: [DatePipe, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, SyncResult, SyncRuns],
   templateUrl: './api-connection.html',
   styleUrl: './api-connection.scss',
 })

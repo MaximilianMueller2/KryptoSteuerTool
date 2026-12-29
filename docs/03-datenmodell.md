@@ -55,6 +55,8 @@ erDiagram
 | `RiskSettings` | eine Zeile: wöchentliche Prüfung der Weltlage, Anbieter, Modell, letzter Versuch |
 | `SocialAccount`, `SocialPost` | verfolgte Konten auf X und Kanäle auf Telegram (`Platform`) und ihre Beiträge (30 Tage); daraus je Tag eine Zahl in der Reihe `news-balance` |
 | `SocialDay`, `SocialSettings` | gelesene Beiträge von X je Tag und Tagesgrenze, weil X jeden Beitrag abrechnet |
+| `AccountStanding` | Letzter vom Anbieter bestätigter Stand je Konto, nur für „Vermögen“ |
+| `SyncRun` | Protokoll der Abrufe je Konto |
 | `ReviewItem` | Eintrag der Review-Queue, z. B. Saldo-Abweichung; Ausbau in P11 (P5) |
 
 `TaxProfile` (Person oder Unternehmen, Stammdaten verschlüsselt) und `TaxReturn` (eine je Profil und Jahr, Angaben verschlüsselt) gehören zur

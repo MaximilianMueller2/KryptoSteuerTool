@@ -214,6 +214,28 @@ internal sealed class SyncStateConfiguration : IEntityTypeConfiguration<SyncStat
     }
 }
 
+internal sealed class AccountStandingConfiguration : IEntityTypeConfiguration<AccountStanding>
+{
+    public void Configure(EntityTypeBuilder<AccountStanding> b)
+    {
+        b.HasKey(x => x.AccountId);
+        b.Property(x => x.Provider).HasMaxLength(50).IsRequired();
+        b.HasOne<Account>().WithOne().HasForeignKey<AccountStanding>(x => x.AccountId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class SyncRunConfiguration : IEntityTypeConfiguration<SyncRun>
+{
+    public void Configure(EntityTypeBuilder<SyncRun> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Provider).HasMaxLength(50).IsRequired();
+        b.Property(x => x.Problem).HasMaxLength(500);
+        b.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.AccountId, x.StartedAtUtc });
+    }
+}
+
 internal sealed class ReviewItemConfiguration : IEntityTypeConfiguration<ReviewItem>
 {
     public void Configure(EntityTypeBuilder<ReviewItem> b)

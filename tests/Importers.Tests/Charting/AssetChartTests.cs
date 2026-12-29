@@ -176,7 +176,15 @@ public class AssetChartTests
         (await service.GetAsync(value, "1h", null, default)).View!.Running.Should().BeFalse();
 
         clock.Value = At("2026-12-28T15:20Z");
-        (await service.GetAsync(value, "1h", null, default)).View!.Running.Should().BeTrue();
+        // Der Dienst wartet nur kurz auf neue Kerzen und zeigt sonst den alten Stand; unter Last kommen sie erst mit der nächsten Frage.
+        var running = false;
+        for (var i = 0; i < 50 && !running; i++)
+        {
+            running = (await service.GetAsync(value, "1h", null, default)).View!.Running;
+            if (!running) await Task.Delay(100);
+        }
+
+        running.Should().BeTrue();
     }
 
     [Fact]

@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, DOCUMENT, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -10,6 +10,7 @@ import { followUp } from '../../core/live/follow-up';
 import { LIVE_MS, LivePrices, LivePricesApi } from '../../core/live/live-prices';
 import { poll } from '../../core/live/poll';
 import { remembered } from '../../core/live/remembered';
+import { scrollToSection } from '../../core/navigation/scroll-to';
 import { ConnectionStore } from '../../core/stores/connection-store';
 import { OverviewStore } from '../../core/stores/overview-store';
 import { FreshnessStore } from '../../core/freshness/freshness-store';
@@ -81,6 +82,16 @@ export class AccountsPage {
       if (finished === seen) return;
       seen = finished;
       untracked(() => { this.load(); this.store.refresh(); });
+    });
+    // „Zum Konto“ von anderen Seiten (`?konto=`): Kategorie aufklappen und hinspringen.
+    let wanted = inject(ActivatedRoute).snapshot.queryParamMap.get('konto');
+    const document = inject(DOCUMENT);
+    effect(() => {
+      const account = wanted ? this.accounts().find((a) => a.id === wanted) : undefined;
+      if (!account) return;
+      wanted = null;
+      untracked(() => this.setOpen(CATEGORY_OF[account.type], true));
+      scrollToSection(document, `konto-${account.id}`);
     });
     let at = this.connections.balancesAt();
     effect(() => {

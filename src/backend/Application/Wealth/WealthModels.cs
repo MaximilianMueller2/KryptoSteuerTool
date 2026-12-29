@@ -30,12 +30,25 @@ public sealed record WealthGroup(WealthClass Class, decimal ValueEur, IReadOnlyL
 /// <summary>Verrechnungskonto eines Brokers, dessen Guthaben sich aus den Buchungen nicht ergibt (z. B. wegen Kartenzahlungen).</summary>
 public sealed record CashHint(Guid AccountId, string Account);
 
+/// <summary>
+/// Woher der Stand eines Kontos kommt: gerade vom Anbieter, dessen letzter bekannter Stand, aus den Buchungen, oder das Geld vom Anbieter und der Rest aus den Buchungen.
+/// </summary>
+public enum PlaceSource { Live, Stored, Bookings, CashLive }
+
+/// <summary>Wo etwas liegt: ein Konto und wie aktuell sein Stand ist.</summary>
+/// <param name="AtUtc">Wann der Anbieter den Stand genannt hat; <c>null</c>, wenn er allein aus Buchungen stammt.</param>
+/// <param name="LastBookingUtc">Jüngste Buchung des Kontos.</param>
+public sealed record WealthPlace(Guid AccountId, string Account, string Platform, AccountType Type, PlaceSource Source, DateTimeOffset? AtUtc, DateTimeOffset? LastBookingUtc);
+
 /// <param name="Problems">Verständliche Meldungen, wenn eine Börse oder die Kurse nicht erreichbar waren.</param>
 public sealed record WealthView(
     DateTimeOffset AtUtc, decimal TotalEur, IReadOnlyList<WealthGroup> Groups, IReadOnlyList<CashHint> CashHints, IReadOnlyList<string> Problems)
 {
     /// <summary>Kontostände oder Kurse werden noch geladen; gleich noch einmal fragen.</summary>
     public bool Refreshing { get; init; }
+
+    /// <summary>Alle Konten mit der Herkunft ihres Stands, auch leere.</summary>
+    public IReadOnlyList<WealthPlace> Places { get; init; } = [];
 }
 
 /// <summary>Alles, was der <see cref="WealthBuilder"/> braucht.</summary>

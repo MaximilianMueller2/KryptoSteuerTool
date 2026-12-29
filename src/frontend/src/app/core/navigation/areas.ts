@@ -41,6 +41,7 @@ export const NAV_AREAS: NavArea[] = [
     tabs: [{ path: '/cockpit', label: 'Vermögen', id: 'cockpit', icon: 'account_balance_wallet', about: 'Wie viel ist alles zusammen wert?' }],
     sections: [
       { fragment: 'gesamt', label: 'Gesamtwert', id: 'total', icon: 'payments', about: 'Wie viel ist alles zusammen wert?' },
+      { fragment: 'orte', label: 'Wo liegt mein Geld?', id: 'places', icon: 'pin_drop', about: 'Welches Konto hält wie viel, und wie aktuell ist es?' },
       { fragment: 'anteile', label: 'Anteile', id: 'shares', icon: 'donut_small', about: 'Was macht wie viel davon aus?' },
       { fragment: 'bestand', label: 'Bestand heute', id: 'holdings', icon: 'event_available', about: 'Wann kann ich was steuerfrei verkaufen?' },
       { fragment: 'depot', label: 'Was steckt in deinem Depot?', id: 'depot', icon: 'layers', about: 'Welche Firmen und Länder besitze ich wirklich?' },
