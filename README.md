@@ -4,18 +4,26 @@
 
 **Benouly FA – Total Financial Control**
 
-Selbst gehostete Alternative zu CoinTracking für eine einzelne Person in Deutschland: Importe
-(Bitget, Trade Republic, weitere Broker), Steuerberechnung nach deutschem Recht und ein
-nachvollziehbarer Jahresreport. Fokus Krypto; Aktien und ETFs folgen später.
+Ein selbst gehosteter Finanzassistent für eine einzelne Person in Deutschland. Er führt alles
+zusammen, was jemand an Geld und Werten hat, und beantwortet die Fragen dazu:
 
-> **Haftungshinweis: Keine Steuerberatung.** Die App bereitet Zahlen und Belege auf. Sonderfälle
+| Bereich | Frage |
+|---|---|
+| Konten | Was habe ich bei welcher Bank, Börse, bei welchem Broker und in welcher Wallet? |
+| Steuer | Wie viel muss ich versteuern, und was trage ich wo ein? |
+| Vermögen | Wie viel ist alles zusammen wert, und wie hat es sich entwickelt? |
+| Finanzplan | Wohin geht mein Geld, was kann ich mir leisten, was bringt am meisten? |
+| Markt | Was passiert bei Krypto, Aktien und Rohstoffen, und wohin könnte es laufen? |
+
+Alles bleibt auf dem eigenen Rechner. Die App liest nur: Sie bewegt kein Geld und handelt nicht.
+
+> **Haftungshinweis: Keine Steuer- und keine Anlageberatung.** Die App bereitet Zahlen und Belege auf. Sonderfälle
 > (DeFi, Mining, Futures-Verluste u. a.) sollte eine Steuerberaterin prüfen, bevor du abgibst.
 
 ## Stand
 
-Importe (Bitget API und Futures-CSV, Trade Republic CSV, allgemeines CSV), Steuer-Engine (§ 23, § 22 Nr. 3, Futures, Reform-Schalter), Review-Queue, EZB-Kurse,
-Jahresbericht (PDF, Excel, CSV) und Oberfläche sind umgesetzt. Offen: Wertpapier-Auswertung, Bitget-Spot/Earn-CSV, Anmeldung.
-Details im Abschnitt „Stand der Umsetzung“ in `CLAUDE.md`; **Bedienung Schritt für Schritt: `docs/01-anleitung.md`**.
+Alle fünf Bereiche sind umgesetzt. Offen sind vor allem die steuerliche Auswertung von Wertpapieren, das direkte Senden an ELSTER und eine Anmeldung an der App.
+Viele Anbindungen sind bisher nur mit nachgestellten Antworten geprüft, nicht mit echten Zugängen. Projektziel, Stand und Lücken im Einzelnen: `CLAUDE.md`, Abschnitte 1, 10 und 11; **Bedienung Schritt für Schritt: `docs/01-anleitung.md`**.
 
 ## Voraussetzungen
 
