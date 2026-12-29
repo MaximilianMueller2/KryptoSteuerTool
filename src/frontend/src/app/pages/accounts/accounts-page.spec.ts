@@ -152,6 +152,50 @@ describe('AccountsPage', () => {
   };
   const bitvavo = { id: 'v1', name: 'Bitvavo', type: 'Exchange', platform: 'Bitvavo', country: 'NL', subAccount: null, identifier: '4711' };
 
+  describe('Kategorien', () => {
+    const cards = (f: Parameters<typeof el>[0]) => [...(f.nativeElement as HTMLElement).querySelectorAll<HTMLDetailsElement>('details.category')];
+    const wallet = { id: 'w1', name: 'Ledger', type: 'Wallet', platform: 'Ledger', country: null, subAccount: null, identifier: 'bc1' };
+    const wealth = {
+      atUtc: '', totalEur: 5500, cashHints: [], problems: [], groups: [{ class: 'Cash', valueEur: 5500, withoutValue: [], positions: [
+        { class: 'Cash', name: 'Tagesgeld', accountId: null, valueEur: 5000, valuedOn: null, basis: 'Manual', possessionId: 'p1', coin: null },
+        { class: 'Securities', name: 'ETF', accountId: 't1', valueEur: 500, valuedOn: null, basis: 'Bookings', possessionId: null, coin: null },
+      ] }],
+    };
+    const open = async (accounts: object[], w: object | null = null) => {
+      const { http, create } = setup(AccountsPage);
+      const fixture = create();
+      http.expectOne('/api/accounts').flush(accounts);
+      if (w) http.expectOne('/api/wealth').flush(w);
+      await fixture.whenStable();
+      return { http, fixture };
+    };
+
+    it('fasst Konten und Eingetragenes in zugeklappten Karten zusammen, ohne leere Kategorien', async () => {
+      const { fixture } = await open([tr, wallet], wealth);
+      expect(cards(fixture).map((c) => [c.dataset['testid'], c.open])).toEqual([['category-banks', false], ['category-brokers', false], ['category-wallets', false]]);
+      expect(text(fixture, 'category-banks')).toContain('5.000 €');
+      expect(text(fixture, 'category-banks')).toContain('Tagesgeld');
+      expect(text(fixture, 'category-brokers')).toContain('500 €');
+    });
+
+    it('klappt die einzige Kategorie gleich auf', async () => {
+      const { fixture } = await open([tr]);
+      expect(cards(fixture).map((c) => c.open)).toEqual([true]);
+    });
+
+    it('behält Aufgeklapptes, wenn neue Daten eintreffen', async () => {
+      const { http, fixture } = await open([tr, wallet]);
+      cards(fixture)[1].open = true;
+      cards(fixture)[1].dispatchEvent(new Event('toggle'));
+      await fixture.whenStable();
+      (fixture.componentInstance as unknown as { reload(): void }).reload();
+      http.expectOne('/api/accounts').flush(structuredClone([tr, wallet]));
+      http.match('/api/wealth').forEach((r) => !r.cancelled && r.flush(structuredClone(wealth)));
+      await fixture.whenStable();
+      expect(cards(fixture).map((c) => [c.dataset['testid'], c.open])).toEqual([['category-banks', false], ['category-brokers', false], ['category-wallets', true]]);
+    });
+  });
+
   it('zeigt den Kontostand der Börse mit Wert und nennt Coins ohne Kurs', async () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();
@@ -377,8 +421,9 @@ describe('AccountsPage', () => {
     await fixture.whenStable();
 
     const guides = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLDetailsElement>('[data-testid="card-guide"]'));
-    expect(guides.map((g) => g.open)).toEqual([true, false]);
-    expect(guides[0].textContent).toContain('Transaction Log');
+    // Broker stehen vor den Börsen.
+    expect(guides.map((g) => g.open)).toEqual([false, true]);
+    expect(guides[1].textContent).toContain('Transaction Log');
     expect(text(fixture, 'missing-ByBit')).toBe('UID und Land ergänzen');
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-account="ByBit"] img')?.getAttribute('src')).toBe('logos/bybit.svg');
   });
@@ -421,7 +466,7 @@ describe('AccountsPage', () => {
     ]);
     await fixture.whenStable();
 
-    const cards = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="ledger"]')) as HTMLElement[];
+    const cards = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="ledger"]')).reverse() as HTMLElement[];
     expect(cards.map((c) => c.dataset['state'])).toEqual(['Complete', 'Gap']);
     expect(cards[0].textContent).toContain('Jede Transaktion bis zum');
     expect(cards[0].textContent).toContain('24.12.2026');

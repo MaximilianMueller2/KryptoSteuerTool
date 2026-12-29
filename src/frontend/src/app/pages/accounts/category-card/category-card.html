@@ -1,0 +1,30 @@
+@let c = category();
+<details class="category" [open]="open()" (toggle)="follow($event)" [attr.data-testid]="'category-' + c.id">
+  <summary>
+    <mat-icon class="kind" aria-hidden="true">{{ c.icon }}</mat-icon>
+    <span class="grow">
+      <span class="head"><h2>{{ c.label }}</h2>&ngsp;<span class="muted small">{{ count() }}</span></span>
+      <span class="muted about">{{ c.about }}</span>
+    </span>
+    @if (c.valueEur !== null || c.unpriced) {
+      <span class="value">@if (c.valueEur !== null) { <strong>{{ eur(c.valueEur) }}</strong> }@if (c.unpriced) { <span class="muted small">{{ c.unpriced }}&ngsp;<ng-container i18n="@@category.unpriced">ohne Kurs</ng-container></span> }</span>
+    }
+    <mat-icon class="arrow" aria-hidden="true">expand_more</mat-icon>
+    @if (!open()) {
+      <span class="inside">@for (i of inside(); track i.key) { <span class="chip">@if (i.account) { <ks-provider-logo [name]="i.provider" [logo]="i.logo" /> }{{ i.name }}</span> }</span>
+    }
+    @for (p of c.problems; track p) { <span class="problem small" data-testid="category-problem"><mat-icon inline aria-hidden="true">warning</mat-icon>{{ p }}</span> }
+  </summary>
+  <div class="content">
+    <ng-content />
+    @if (c.entries.length) {
+      <ul data-testid="category-entries">
+        @for (e of c.entries; track e.possessionId) {
+          <li><span class="grow">{{ e.name }}@if (e.valuedOn) { <span class="muted small"><ng-container i18n="@@category.valuedOn">Stand</ng-container>&ngsp;{{ e.valuedOn | date: 'dd.MM.yyyy' }}</span> }</span>
+            @if (e.valueEur !== null) { <strong>{{ eur(e.valueEur) }}</strong> }</li>
+        }
+      </ul>
+      <a class="small" routerLink="/cockpit" [fragment]="'bereich-' + c.entries[0].class" i18n="@@category.edit">Unter „Vermögen“ ändern</a>
+    }
+  </div>
+</details>
