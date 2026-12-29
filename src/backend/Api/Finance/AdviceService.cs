@@ -4,6 +4,7 @@ using KryptoSteuer.Application.Bitcoin;
 using KryptoSteuer.Application.Finance;
 using KryptoSteuer.Application.Finance.Advice;
 using KryptoSteuer.Application.Market;
+using KryptoSteuer.Application.Wealth;
 using KryptoSteuer.TaxEngine.Time;
 
 namespace KryptoSteuer.Api.Finance;
@@ -17,7 +18,7 @@ public sealed class AdviceCache
 }
 
 /// <summary>Der Finanzberater: lädt einmal, was der Finanzplan ohnehin kennt, und merkt sich die freiwilligen Angaben. Wartet nie auf eine fremde Quelle.</summary>
-public sealed class AdviceService(FinanceService finance, PlanService plan, WealthService wealth, IFinanceStore store, IMarketSeriesStore series, AdviceCache cache, MarketOutlooks outlooks, TimeProvider clock)
+public sealed class AdviceService(FinanceService finance, PlanService plan, WealthService wealth, IFinanceStore store, IWealthStore days, IMarketSeriesStore series, AdviceCache cache, MarketOutlooks outlooks, TimeProvider clock)
 {
     private static readonly string Inflation = StoryIds.Oecd(StoryIds.Prices, "deu"), LongRate = StoryIds.Oecd(StoryIds.LongRate, "deu"), ShortRate = StoryIds.Oecd(StoryIds.ShortRate, "deu"), GoldMonthly = FactorIds.WorldBank("gold");
     private const int InflationMonths = 12;
@@ -37,7 +38,11 @@ public sealed class AdviceService(FinanceService finance, PlanService plan, Weal
         var allocation = profile.Level is { } level ? Allocation.Of(balance, budget, protection.Debts, level, notes.Crypto, today) : null;
         var investing = new InvestingView(profile, notes.Crypto, Conduct.Of(data.Input.Transactions, data.Input.Assets, history.World, notes.Risk, today), history.Mixes, allocation, Allocation.FormsOf(budget, profile.Level, today),
             [.. history.Markets.Select(m => m with { Year = YearOf(m.Kind) })]);
-        return new(Checkup.Of(balance, budget, spending.Saving, protection, history.Inflation, profile.Level, allocation), balance, protection, investing) { Refreshing = money.Refreshing };
+        var checkup = Checkup.Of(balance, budget, spending.Saving, protection, history.Inflation, profile.Level, allocation);
+        // Ein lückenhafter Stand sähe aus wie ein Verlust.
+        var worth = money.Refreshing || money.Problems.Count > 0 || money.Groups.Count == 0 ? null : new WorthDay(today, money.Groups.ToDictionary(g => g.Class, g => g.ValueEur));
+        var reviews = Reviews.Of(spending, budget, spending.Saving, protection, checkup, profile.Level, allocation, worth, Reviews.Days(await days.SnapshotsAsync(cancellationToken)), notes, today);
+        return new(checkup, balance, protection, investing, reviews) { Refreshing = money.Refreshing };
     }
 
     /// <summary>Prognosen entstehen unabhängig davon und werden deshalb jedes Mal frisch gelesen.</summary>
@@ -90,6 +95,16 @@ public sealed class AdviceService(FinanceService finance, PlanService plan, Weal
     public Task SaveLevelAsync(MixLevel? level, CancellationToken cancellationToken) => ChangeAsync(n => n with { Level = level }, cancellationToken);
 
     public Task SaveCryptoAsync(decimal? share, CancellationToken cancellationToken) => ChangeAsync(n => n with { Crypto = share }, cancellationToken);
+
+    /// <summary>Wer das Jahr durchgeht, hat auch Vierteljahr und Monat gesehen.</summary>
+    /// <param name="done"><c>false</c> nimmt es für genau diesen Abschnitt zurück.</param>
+    public Task SaveReviewAsync(ReviewSpan span, bool done, CancellationToken cancellationToken) => ChangeAsync(n =>
+    {
+        var reviewed = new Dictionary<ReviewSpan, DateOnly>(n.Reviewed ?? new Dictionary<ReviewSpan, DateOnly>());
+        if (!done) reviewed.Remove(span);
+        else foreach (var s in Enum.GetValues<ReviewSpan>().Where(s => s <= span)) reviewed[s] = BerlinTime.DateOf(clock.GetUtcNow());
+        return n with { Reviewed = reviewed };
+    }, cancellationToken);
 
     private Task ChangeAsync(Func<AdviceNotes, AdviceNotes> change, CancellationToken cancellationToken) => store.UpdateAsync<AdviceNotes>(FinanceDocuments.Advice, before => change(before ?? AdviceNotes.Empty), cancellationToken);
 }

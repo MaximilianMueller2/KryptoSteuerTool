@@ -50,6 +50,7 @@ export const ENTRIES: SearchEntry[] = [
   view('Freies Geld und Reserve', 'Wie viel ist im Monat frei?', 'savings', '/finanzplan', 'ueberblick', 'Budget Einkommen Gehalt Netto übrig Notgroschen Rücklage Sparquote Haushalt'),
   view('Dein Fahrplan', 'Was sollte ich als Nächstes tun?', 'route', '/finanzplan', 'ueberblick', 'Finanzberater Beratung Finanz-Check nächster Schritt Schwachstellen Plan verbessern'),
   view('Was gehört mir wirklich?', 'Was besitze ich nach Abzug aller Schulden?', 'balance', '/finanzplan', 'bilanz', 'Vermögensbilanz Nettovermögen Schulden Besitz Reinvermögen'),
+  view('Bleibe ich dran?', 'Was sollte ich regelmäßig ansehen, und komme ich voran?', 'event_available', '/finanzplan', 'kontrolle', 'Kontrolle Prüftermin Fortschritt Vermögensentwicklung Jahresgespräch Controlling Erinnerung'),
   view('Wie lege ich an?', 'Welche Aufteilung passt zu mir, und wie viel gehört wohin?', 'donut_small', '/finanzplan', 'anlegen', 'Anlagestrategie Risikoprofil Aufteilung Aktien Anleihen Gold Tagesgeld ETF Sparplan Einmalanlage Rebalancing Strategie investieren'),
   view('Bin ich gut abgesichert?', 'Welche Versicherung brauche ich, und wie werde ich Schulden los?', 'shield', '/finanzplan', 'absichern', 'Versicherung Haftpflicht Berufsunfähigkeit Risikoleben Hausrat Kredit tilgen Sondertilgung Schulden abbauen umschulden'),
   view('Wie war der letzte Monat?', 'Was blieb übrig, und was war anders als sonst?', 'calendar_month', '/finanzplan', 'monat', 'Rückblick Monatsbericht Monatsabschluss Bilanz Vormonat Einnahmen Ausgaben Vergleich'),

@@ -46,6 +46,7 @@ public sealed record SaveLevelRequest(MixLevel? Level);
 
 /// <param name="Share">Anteil, 0,05 = 5 %; <c>null</c> ohne eigene Wahl.</param>
 public sealed record SaveCryptoRequest(decimal? Share);
+public sealed record SaveReviewRequest(ReviewSpan Span, bool Done);
 
 /// <param name="Agreed">Ausdrückliche Zustimmung; ohne sie bleibt alles aus.</param>
 /// <param name="Terms">Fassung des Textes, den der Nutzer gelesen hat.</param>
@@ -152,7 +153,7 @@ public static class FinanceEndpoints
     private static void MapAdvice(RouteGroupBuilder group)
     {
         group.MapGet("", async (AdviceService advice, CancellationToken cancellationToken) => await advice.GetAsync(cancellationToken) is { } view ? Results.Ok(view) : Results.NoContent())
-            .WithName("Advice").WithSummary("Fahrplan, Vermögensbilanz und Absicherung; 204 ohne Bankumsätze").Produces<AdviceView>().Produces(StatusCodes.Status204NoContent);
+            .WithName("Advice").WithSummary("Fahrplan, Vermögensbilanz, Absicherung, Anlegen und Prüftermine; 204 ohne Bankumsätze").Produces<AdviceView>().Produces(StatusCodes.Status204NoContent);
         group.MapPut("/life", (SaveLifeRequest request, AdviceService advice, CancellationToken cancellationToken) => SaveAsync(
                 request.Life is { } l && !Enum.IsDefined(l.Work) ? "Unbekannte Angabe." : null, async () => { await advice.SaveLifeAsync(request.Life, cancellationToken); return null; }))
             .WithName("SaveLife").WithSummary("Freiwillige Angaben zur Lebenslage speichern oder löschen").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
@@ -169,6 +170,9 @@ public static class FinanceEndpoints
         group.MapPut("/crypto", (SaveCryptoRequest request, AdviceService advice, CancellationToken cancellationToken) => SaveAsync(
                 request.Share is < 0 or > Allocation.MostCrypto ? $"Möglich sind 0 bis {Allocation.MostCrypto:P0}." : null, async () => { await advice.SaveCryptoAsync(request.Share, cancellationToken); return null; }))
             .WithName("SaveCrypto").WithSummary("Eigenen Anteil an Krypto wählen").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
+        group.MapPut("/reviews", (SaveReviewRequest request, AdviceService advice, CancellationToken cancellationToken) => SaveAsync(
+                Enum.IsDefined(request.Span) ? null : "Unbekannter Abschnitt.", async () => { await advice.SaveReviewAsync(request.Span, request.Done, cancellationToken); return null; }))
+            .WithName("SaveReview").WithSummary("Den Blick auf Monat, Vierteljahr oder Jahr als erledigt merken oder das zurücknehmen").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
     }
 
     /// <summary>Fragen an die KI: ausgeschaltet, bis der Nutzer einwilligt.</summary>

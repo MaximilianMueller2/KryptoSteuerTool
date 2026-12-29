@@ -17,6 +17,7 @@ import { BalanceSheet } from '../balance/balance-sheet';
 import { BankStep } from '../bank-step/bank-step';
 import { Budget } from '../budget/budget';
 import { Assignment } from '../category-list/category-list';
+import { CheckIn, ReviewDone } from '../check-in/check-in';
 import { Checkup } from '../checkup/checkup';
 import { Goals } from '../goals/goals';
 import { Growth } from '../growth/growth';
@@ -38,7 +39,7 @@ import { MoneySteps } from '../steps/money-steps';
 /** Finanzplan: was frei ist und wohin das Geld geht. Grundlage sind die Bankkonten; ohne sie steht zuerst der Weg dorthin. */
 @Component({
   selector: 'ks-finance-page',
-  imports: [BalanceSheet, BankStep, Budget, Checkup, Goals, Growth, Hints, Ideas, Investing, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, Planning, Protection, Regular, Review, RiskProfile, Spending, StaleNotice, ViewPart, ViewTabs],
+  imports: [BalanceSheet, BankStep, Budget, CheckIn, Checkup, Goals, Growth, Hints, Ideas, Investing, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, Planning, Protection, Regular, Review, RiskProfile, Spending, StaleNotice, ViewPart, ViewTabs],
   templateUrl: './finance-page.html',
 })
 export class FinancePage {
@@ -82,6 +83,7 @@ export class FinancePage {
       ...(this.plan() ? [{ id: 'ziele', label: 'Wo möchte ich hin?', question: 'Deine Ziele, und ob das Geld bis dahin reicht' }] : []),
       ...(this.advice() ? [{ id: 'bilanz', label: 'Was gehört mir wirklich?', question: 'Dein Besitz, deine Schulden und was unterm Strich bleibt' }] : []),
       ...(reviewable(this.view()!).length ? [{ id: 'monat', label: 'Wie war der letzte Monat?', question: 'Was übrig blieb und was anders war als sonst' }] : []),
+      ...(this.advice()?.reviews?.length ? [{ id: 'kontrolle', label: 'Bleibe ich dran?', question: 'Was sich im Monat, im Vierteljahr und im Jahr anzusehen lohnt' }] : []),
       { id: 'frage', label: 'Eigene Frage an eine KI', question: 'Nur wenn du zustimmst, dass gerundete Zahlen hinausgehen' },
     ] : [], 'Wo stehe ich, und was ist der nächste Schritt?'),
     ...grouped('Ausgaben', this.view() ? [
@@ -185,6 +187,10 @@ export class FinancePage {
 
   protected saveCrypto(share: number | null): void {
     this.run(this.api.saveCrypto(share));
+  }
+
+  protected saveReview(r: ReviewDone): void {
+    this.run(this.api.saveReview(r.span, r.done));
   }
 
   protected saveMain(accountId: string | null): void {

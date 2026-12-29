@@ -24,6 +24,7 @@
         } @else if (p.id === 'frage') { <ks-money-ai /> }
         @else if (p.id === 'ziele') { <ks-goals [view]="plan()!" [busy]="busy()" (saved)="saveGoal($event)" (removed)="deleteGoal($event)" /> }
         @else if (p.id === 'bilanz') { <ks-balance-sheet [view]="advice()!.balance" /> }
+        @else if (p.id === 'kontrolle') { <ks-check-in [reviews]="advice()!.reviews" [busy]="busy()" (finished)="saveReview($event)" /> }
         @else if (p.id === 'absichern') { <ks-protection [view]="advice()!.protection" [free]="plan()?.free ?? null" [busy]="busy()" (lifeSaved)="saveLife($event)" (answered)="saveCover($event)" /> }
         @else if (p.id === 'anlegen') {
           <ks-risk-profile [view]="advice()!.investing" [busy]="busy()" (answered)="saveRisk($event)" (chosen)="saveLevel($event)" />
