@@ -52,6 +52,7 @@
             <button matButton (click)="add(h)" i18n="@@wealth.cashAdd">Betrag eintragen</button>
           </div>
         }
+        <ks-wealth-equivalent id="gegenwert" [view]="v" [history]="history()" />
         <ks-wealth-places id="orte" [view]="v" (reviewed)="edit($event)" />
         <ks-wealth-pie id="anteile" [view]="v" />
       }
