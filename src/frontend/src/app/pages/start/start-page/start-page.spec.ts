@@ -95,6 +95,41 @@ describe('Startseite', () => {
     expect(href('mark-stocks')).toBe('/markt/aktien/lage');
   });
 
+  it('zeigt die Kacheln erst, wenn alle da sind, und lässt sie beim Nachladen stehen', () => {
+    const { http, create } = setup(StartPage);
+    const fixture = create();
+    const hidden = () => el(fixture, 'tiles')!.classList.contains('waiting');
+    fixture.detectChanges();
+    expect(hidden()).toBe(true);
+    flushOverview(http, {});
+    const answers = ['/api/tax/filings', '/api/tax-profiles', '/api/tax/holdings', '/api/wealth', '/api/finance/hints', '/api/wealth/history', '/api/market/worlds'].map((url) => http.expectOne(url));
+    // Auch ein Fehler zählt als Antwort.
+    answers.slice(1).forEach((a) => a.flush(null, { status: 500, statusText: 'x' }));
+    fixture.detectChanges();
+    expect(hidden()).toBe(true);
+    answers[0].flush([]);
+    fixture.detectChanges();
+    fixture.detectChanges();
+    expect(hidden()).toBe(false);
+    (fixture.componentInstance as unknown as { load(): void }).load();
+    fixture.detectChanges();
+    expect(hidden()).toBe(false);
+  });
+
+  it('wartet höchstens eine Sekunde auf alle Kacheln', () => {
+    vi.useFakeTimers();
+    try {
+      const { create } = setup(StartPage);
+      const fixture = create();
+      fixture.detectChanges();
+      vi.advanceTimersByTime(1000);
+      fixture.detectChanges();
+      expect(el(fixture, 'tiles')!.classList.contains('waiting')).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('fragt nur nach, solange Marktdaten laden', () => {
     vi.useFakeTimers();
     try {

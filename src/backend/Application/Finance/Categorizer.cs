@@ -40,7 +40,7 @@ public static class Categorizer
             var (p, (category, basis)) = f;
             if (p.Amount <= 0 || p.Card || p.Own || basis is CategoryBasis.ThisPayment or CategoryBasis.Merchant) return (p, category, basis);
             // Vom Broker zurück aufs Konto ist kein Einkommen. Der Zweck allein genügt nicht: „Zinsen Tagesgeld“ ist eins.
-            if (Find(Names, Merchants.NameOf(p)) == C.Saving) return (p, C.Saving, CategoryBasis.Name);
+            if (Names.Find(Merchants.NameOf(p)) == C.Saving) return (p, C.Saving, CategoryBasis.Name);
             return Merchants.ShopOf(p) is { } at && shops.TryGetValue(at.Key, out var shop) ? (p, shop, basis) : (p, C.Income, CategoryBasis.Name);
         })];
     }
@@ -81,7 +81,7 @@ public static class Categorizer
     };
 
     /// <summary>Bekannte Namen für Bankumsätze, die keinen Branchencode haben. Es zählt nur ein ganzes Wort oder eine ganze Wortfolge.</summary>
-    private static readonly (C Category, string[] Names)[] Names =
+    private static readonly NameTable Names = new(
     [
         (C.Groceries, ["REWE", "EDEKA", "LIDL", "ALDI", "KAUFLAND", "PENNY", "NETTO", "NORMA", "TEGUT", "GLOBUS", "HIT MARKT", "DENNS", "ALNATURA", "BIO COMPANY", "FLINK", "PICNIC", "GORILLAS", "METRO"]),
         (C.EatingOut, ["MCDONALDS", "MC DONALDS", "BURGER KING", "SUBWAY", "STARBUCKS", "LIEFERANDO", "WOLT", "UBER EATS", "VAPIANO", "KFC", "DOMINOS", "LOSTERIA", "NORDSEE"]),
@@ -95,10 +95,10 @@ public static class Categorizer
         (C.Insurance, ["ALLIANZ", "HUK COBURG", "HUK24", "ERGO", "AXA", "GENERALI", "COSMOSDIREKT", "DEVK", "LVM", "GOTHAER", "SIGNAL IDUNA", "DEBEKA", "VERSICHERUNG", "VERSICHERUNGEN", "ARAG", "HANSEMERKUR", "HANNOVERSCHE", "TECHNIKER KRANKENKASSE", "AOK", "BARMER", "DAK"]),
         (C.Government, ["FINANZAMT", "BUNDESKASSE", "LANDESKASSE", "STADTKASSE", "HAUPTZOLLAMT", "KRAFTFAHRT BUNDESAMT"]),
         (C.Saving, ["TRADE REPUBLIC", "SCALABLE", "COINBASE", "BITPANDA", "BITVAVO", "BITGET", "BYBIT", "KRAKEN", "BINANCE", "FLATEX", "COMDIRECT DEPOT"]),
-    ];
+    ]);
 
     /// <summary>Wörter im Verwendungszweck; sie zählen nur, wenn der Name nichts verrät.</summary>
-    private static readonly (C Category, string[] Names)[] Purposes =
+    private static readonly NameTable Purposes = new(
     [
         (C.Housing, ["MIETE", "WARMMIETE", "KALTMIETE", "NEBENKOSTEN", "HAUSGELD", "STROM", "ABSCHLAG GAS"]),
         (C.Insurance, ["VERSICHERUNG", "VERSICHERUNGSBEITRAG"]),
@@ -106,15 +106,37 @@ public static class Categorizer
         (C.Education, ["KITA", "SCHULGELD", "SEMESTERBEITRAG", "STUDIENBEITRAG"]),
         (C.Digital, ["MOBILFUNK", "INTERNET", "FESTNETZ"]),
         (C.Saving, ["SPAREN", "SPARPLAN", "SPARRATE", "SPARBUCH", "SPARKONTO", "SPARZIEL", "TAGESGELD", "TAGESGELDKONTO", "FESTGELD", "RUECKLAGE", "RUECKLAGEN", "NOTGROSCHEN", "BAUSPAREN", "BAUSPARVERTRAG", "BAUSPARKASSE", "WERTPAPIERSPARPLAN", "ETF SPARPLAN", "DEPOT", "GELDANLAGE"]),
-    ];
+    ]);
 
-    private static C? OfName(Payment p) => Find(Names, Merchants.NameOf(p)) ?? Find(Purposes, p.Purpose) ?? Find(Purposes, p.Merchant);
+    private static C? OfName(Payment p) => Names.Find(Merchants.NameOf(p)) ?? Purposes.Find(p.Purpose) ?? Purposes.Find(p.Merchant);
 
-    private static C? Find((C Category, string[] Names)[] table, string? text)
+    /// <summary>Bekannte Namen, nach dem ersten Wort abgelegt: So wird je Wort des Textes nur verglichen, was dort beginnen kann.</summary>
+    private sealed class NameTable
     {
-        if (string.IsNullOrWhiteSpace(text)) return null;
-        var plain = $" {Merchants.Plain(text)} ";
-        // Der längste Treffer sagt am meisten: „UBER EATS“ vor „UBER“.
-        return table.SelectMany(t => t.Names.Where(n => plain.Contains($" {n} ", StringComparison.Ordinal)).Select(n => (n.Length, Category: (C?)t.Category))).OrderByDescending(x => x.Length).FirstOrDefault().Category;
+        private readonly Dictionary<string, (string Name, C Category, int Rank)[]>.AlternateLookup<ReadOnlySpan<char>> byFirst;
+
+        public NameTable((C Category, string[] Names)[] rows) =>
+            byFirst = rows.SelectMany(r => r.Names.Select(n => (Name: n, r.Category))).Select((n, rank) => (n.Name, n.Category, Rank: rank)).GroupBy(n => n.Name.Split(' ')[0])
+                .ToDictionary(g => g.Key, g => g.ToArray(), StringComparer.Ordinal).GetAlternateLookup<ReadOnlySpan<char>>();
+
+        /// <summary>Der längste Treffer sagt am meisten („UBER EATS“ vor „UBER“), bei gleicher Länge der frühere in der Liste.</summary>
+        public C? Find(string? text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return null;
+            ReadOnlySpan<char> rest = Merchants.Plain(text);
+            (string Name, C Category, int Rank)? best = null;
+            while (rest.Length > 0)
+            {
+                var end = rest.IndexOf(' ');
+                if (byFirst.TryGetValue(end < 0 ? rest : rest[..end], out var known))
+                    foreach (var n in known)
+                        if (rest.StartsWith(n.Name, StringComparison.Ordinal) && (rest.Length == n.Name.Length || rest[n.Name.Length] == ' ')
+                            && (best is not { } b || n.Name.Length > b.Name.Length || (n.Name.Length == b.Name.Length && n.Rank < b.Rank))) best = n;
+                if (end < 0) break;
+                rest = rest[(end + 1)..];
+            }
+
+            return best?.Category;
+        }
     }
 }

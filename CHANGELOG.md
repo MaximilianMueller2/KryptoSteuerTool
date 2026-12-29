@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Schneller und ruhiger:** Der Finanzplan rechnet fast doppelt so schnell, seine Hinweise auf der Startseite viermal so schnell. Beim Öffnen schieben sich die Kacheln und die Fußzeile nicht mehr gegenseitig weg.
+- **Behoben:** War die Verbindung zur Bank getrennt, stand im Finanzplan „Aus: .“ ohne den Namen des Kontos.
 - **Was ist dein Vermögen wert, zum Anfassen:** Unter „Vermögen“ zeigt ein Foto, was ungefähr so viel kostet, wie du besitzt, vom Kopfhörer über Auto, Haus und Gemälde bis zum Flughafen. Dabei stehen der geschätzte Preis, das Verhältnis und auf Wunsch die Quelle. „Anderer Vergleich“ blättert weiter, „Ausblenden“ nimmt die Karte weg. Es ist nur ein Größenvergleich, keine Kaufempfehlung, und kein Betrag verlässt dafür deinen Rechner.
 - **Gespartes wird von selbst erkannt:** Geht Geld von deinem Hauptkonto auf ein anderes eigenes Konto, zählt es als gespart, auch ohne Verwendungszweck. Die App sucht denselben Betrag am selben Tag oder bis zu drei Banktage später auf deinen anderen Konten, in den Exporten deiner Broker und bei deinen Börsen. Unter „Wohin geht mein Geld?“ steht, wie viel du zur Seite gelegt hast, auf welches Konto und woran die App es erkannt hat.
 - **Hauptkonto wählen:** Oben im Finanzplan legst du fest, wo dein Gehalt ankommt. Meist hat die App es schon erkannt.
