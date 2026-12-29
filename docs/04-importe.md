@@ -191,6 +191,8 @@ Die Abhängigkeitsregeln prüft der Architekturtest: `Importers` kennt weder `In
 | Bitget | ja, über die offizielle API | siehe unten |
 | Bitvavo | ja, über die offizielle API | siehe [Bitvavo-API](#bitvavo-api-bitvavo-api) |
 | Bybit | ja, über die offizielle API | siehe [Bybit-API](#bybit-api-bybit-api) |
+| Kraken | ja, über die offizielle API | siehe [Kraken-API](#kraken-api-kraken-api) |
+| Coinbase | ja, über die offizielle API | siehe [Coinbase-API](#coinbase-api-coinbase-api) |
 | Scalable Capital | Depot, Guthaben und Kurse ja, Buchungen nein | Ein Skript auf dem Rechner fragt das offizielle Programm des Brokers, siehe [Scalable verbinden](#scalable-verbinden-scalable). Buchungen kommen aus dem Export |
 | Wallets | Stand ja, Buchungen nein | Über die öffentliche Adresse aus der Blockchain (Bitcoin, Ethereum, Solana), siehe [Wallets](#wallets-über-die-blockchain-wallet) |
 | Trade Republic | Guthaben ja, Depot nein | Über die gesetzliche Kontoschnittstelle, siehe [unten](#trade-republic-verbinden-bank). Käufe, Verkäufe und Depotbestand gibt es dort nicht, sie kommen aus dem Export. Inoffizielle Programme geben sich als App von Trade Republic aus und brauchen Telefonnummer und PIN; das verbietet die Kundenvereinbarung, die App baut es nicht ein |
@@ -664,6 +666,59 @@ und es gab keinen Key. Testdaten sind synthetisch und den Beispielen der Doku na
 | Optionen, Kredite, Karte, P2P und alles Unbekannte | zur Prüfung |
 
 Offen: Dateien von Bybit (Export der Website, Tax API mit CSV), weil Beispieldateien fehlen; Unterkonten brauchen einen eigenen Key und ein eigenes Konto.
+
+## Kraken-API (`kraken-api`)
+
+Quelle ist die offizielle Dokumentation (`docs.kraken.com`, gelesen am 29.12.2026), für Kürzel und Fehlertexte ergänzend das npm-Paket `ccxt`. **Nie mit einem echten Konto ausgeführt**; Testdaten sind synthetisch,
+die Signatur ist mit dem veröffentlichten Beispiel der Doku geprüft.
+
+- **Endpunkte (nur lesend, alle per `POST`):** `GetApiKeyInfo` (Rechte), `Ledgers` (Kontobuch, Seiten zu 50 über `cursor`), `BalanceEx` (Kontostand).
+- **Zugang:** API-Key und Private Key, nur mit „Query Funds“ und „Query ledger entries“. Die App liest die Rechte aus, lehnt einen Key ohne Leserecht ab und warnt bei zu vielen Rechten, bei Start-, End- und Ablaufdatum.
+  Die öffentliche Konto-ID wird als Kennung übernommen.
+- **Tempo:** Kraken zählt Punkte und baut sie langsam ab. `KrakenPace` bremst vorher selbst, je Seite rund sechs Sekunden: Bei 5.000 Einträgen dauert der erste Abruf etwa zehn Minuten, danach Sekunden. Ein abgelehnter Key wird nie wiederholt,
+  weil mehrere Fehlversuche die Adresse sperren.
+- **Historie:** alles seit 2011, danach ab 7 Tagen vor dem letzten Erfolg.
+- **Kürzel:** `XXBT` = BTC, `ZEUR` = EUR; Endungen wie `.S`, `.M`, `.F` und `DOT28.S` sind gestaktes oder angelegtes Guthaben desselben Coins, `ETH2` zählt als ETH. `KFEE` sind Gebührengutschriften und zählen nicht.
+
+| Kraken | Buchung |
+|---|---|
+| `trade`, `spend` + `receive`, `conversion` (gleiche `refid`) | `Buy`, `Sell` oder `Trade`, Gebühr getrennt |
+| `deposit`, `withdrawal` | `Deposit`, `Withdrawal` |
+| `staking`, `earn/reward` | `Staking`, nach Abzug des Anteils von Kraken |
+| `staking/airdrop`, `earn/airdrop`, `dividend/airdrop` | `Airdrop` |
+| `reward` | `Bonus` |
+| `margin`, `rollover`, `interest` | `FuturesPnL` bzw. `Fee` |
+| Umbuchung ins Staking und zurück, Betrag 0 | keine Bewegung |
+| Übertrag zu Futures, Karte, Aktien als Token, alles Unbekannte | zur Prüfung |
+
+- **Annahmen:** Margin-Positionen zählen als Termingeschäft. Staking zählt mit dem Betrag, der ankam. Fehlt einem Handel in den ersten fünf Minuten eine Seite, kommt er mit dem nächsten Abruf; danach steht er zur Prüfung an.
+- **Offen:** Kraken Futures ist ein eigenes Konto mit eigenem Key und wird nicht abgerufen. Die CSV-Datei von Kraken liest die App nicht direkt.
+
+## Coinbase-API (`coinbase-api`)
+
+Quelle ist die offizielle Dokumentation (`docs.cdp.coinbase.com`, gelesen am 29.12.2026), ergänzend `ccxt`. **Nie mit einem echten Konto ausgeführt**; Testdaten sind synthetisch.
+
+- **Endpunkte (nur lesend):** `GET /v2/time`, `GET /v2/accounts` (je Coin ein Konto, zugleich der Kontostand), `GET /v2/accounts/{id}/transactions`, `GET /api/v3/brokerage/key_permissions`.
+- **Zugang:** Name des Keys und privater Schlüssel aus dem Portal `portal.cdp.coinbase.com`, nur mit „View“. Der Schlüssel muss **ECDSA** sein; „Ed25519“ (dort die Vorgabe) nimmt diese Schnittstelle laut Doku nicht an, die App erklärt das vor dem ersten Aufruf.
+  Auch der Text aus der heruntergeladenen JSON-Datei mit `\n` funktioniert.
+- **Anmeldung:** je Aufruf ein eigenes Token (JWT, ES256), das zwei Minuten und nur für diesen Pfad gilt. Es geht nur an Coinbase, auch wenn eine Antwort auf eine fremde Folgeseite zeigt.
+- **Historie:** alles seit 2012, danach ab 7 Tagen vor dem letzten Erfolg. Offene Buchungen behalten bei Coinbase ihr Datum; deshalb reicht der nächste Abruf bis zur ältesten offenen zurück (höchstens 30 Tage).
+
+| Coinbase | Buchung |
+|---|---|
+| `buy`, `sell`, `trade` (beide Seiten über die Nummer) | `Buy`, `Sell` oder `Trade`, Betrag samt Gebühr |
+| `buy` ohne Gegenseite (Karte, Bankkonto) | `Buy` und eine `Deposit` über denselben Betrag |
+| `advanced_trade_fill` | `Buy`, `Sell` oder `Trade` je Ausführung, Gebühr getrennt |
+| `send`, `receive`, `fiat_deposit`, `fiat_withdrawal` | `Deposit`, `Withdrawal`, Netzwerkgebühr getrennt |
+| `staking_reward`, `inflation_reward` | `Staking` |
+| `earn_payout`, `interest` | `Interest` |
+| `incentives_rewards_payout`, `subscription_rebate` | `Bonus` |
+| `staking_transfer`, `unstaking_transfer`, `transfer`, `vault_withdrawal` | keine Bewegung |
+| `pro_…`, `exchange_…`, `intx_…`, `derivatives_…`, `wrap_asset`, `tx`, alles Unbekannte | zur Prüfung |
+
+- **Annahmen:** Ob das Euro-Konto beim Kauf dieselbe Nummer trägt wie das Coin-Konto, ist nicht belegt; stimmt das nicht, steht die Euro-Seite zur Prüfung an. Ob der Betrag einer Ausführung die Gebühr enthält, entscheidet der Vergleich mit Menge mal Kurs.
+  Bei Kauf und Verkauf ohne Order nennt Coinbase die Gebühr nicht, sie steckt im Betrag.
+- **Offen:** Coinbase Pro, Futures und Wallet; die CSV-Datei von Coinbase liest die App nicht direkt.
 
 ## Scalable verbinden (`scalable`)
 

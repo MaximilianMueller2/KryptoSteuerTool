@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Kraken und Coinbase verbinden:** Mit einem Key, der nur lesen darf, holt die App alle Buchungen und den Kontostand von selbst, wie bisher bei Bitget, Bybit und Bitvavo. Darf ein Key mehr als lesen, warnt sie. Was sie nicht sicher zuordnen kann, steht zur Prüfung an. Bisher nur mit nachgestellten Antworten geprüft.
 - **Abrufe laufen gleichzeitig:** Antwortet eine Börse langsam, bekommen die anderen Konten ihre Buchungen trotzdem sofort. Ein begonnener Abruf läuft weiter, auch wenn du die Seite schließt.
 - **Robuster bei Störungen:** Alle Börsen folgen jetzt denselben Regeln beim Wiederholen, und kein Schlüssel kann in einer Fehlermeldung landen, auch wenn die Börse ihn dort wiederholt. Ein gemeinsamer Prüfsatz sichert das für jede Anbindung ab.
 - **Wallets verbinden:** Liegen Bitcoin, Ethereum oder Solana in deiner eigenen Wallet, holt die App den Bestand über die öffentliche Adresse aus der Blockchain, alle 30 Minuten und ohne Anmeldung. Bei Bitcoin genügt der Kontoschlüssel (xpub, ypub, zpub) für alle Adressen; er bleibt auf deinem Rechner. Seed-Phrasen und private Schlüssel weist schon das Eingabefeld ab. Weicht die Blockchain von deinen Buchungen ab, steht das am Konto. Für die Steuer entsteht daraus keine Buchung.

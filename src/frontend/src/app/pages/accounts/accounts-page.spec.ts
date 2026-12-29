@@ -368,8 +368,8 @@ describe('AccountsPage', () => {
 
     (el(fixture, 'change-provider') as HTMLButtonElement).click();
     await fixture.whenStable();
-    // Ehrlich: Einen Key von Kraken kann die App nicht verwenden.
-    await pick(fixture, 'kraken', 'provider-Kraken');
+    // Ehrlich: Einen Key von OKX kann die App nicht verwenden.
+    await pick(fixture, 'okx', 'provider-OKX');
     expect(text(fixture, 'guide-no-api')).toContain('noch nicht nutzen');
     expect(el(fixture, 'guide-api')).toBeNull();
 
