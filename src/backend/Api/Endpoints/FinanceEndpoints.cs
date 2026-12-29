@@ -1,5 +1,6 @@
 using KryptoSteuer.Api.Finance;
 using KryptoSteuer.Application.Finance;
+using KryptoSteuer.Application.Finance.Advice;
 using KryptoSteuer.Application.TaxReturns;
 
 namespace KryptoSteuer.Api.Endpoints;
@@ -30,6 +31,12 @@ public sealed record SaveGoalRequest(Guid? Id, string? Name, decimal Target, Dat
 
 /// <param name="Id">Kennung des Vorschlags, zum Beispiel <c>idea:contract:NETFLIX</c>.</param>
 public sealed record AcceptIdeaRequest(string? Id, bool Accepted);
+
+/// <param name="Life">Lebenslage; ohne Angabe wird sie gelöscht.</param>
+public sealed record SaveLifeRequest(LifeFacts? Life);
+
+/// <param name="Has">Vorhanden oder nicht; ohne Angabe gilt wieder, was die Umsätze sagen.</param>
+public sealed record SaveCoverRequest(CoverKind Kind, bool? Has);
 
 /// <param name="Agreed">Ausdrückliche Zustimmung; ohne sie bleibt alles aus.</param>
 /// <param name="Terms">Fassung des Textes, den der Nutzer gelesen hat.</param>
@@ -127,8 +134,22 @@ public static class FinanceEndpoints
                 request.Id is { Length: > 0 and <= 300 } ? null : "Unbekannter Vorschlag.", () => ideas.AcceptAsync(request.Id!, request.Accepted, cancellationToken)))
             .WithName("AcceptIdea").WithSummary("Einen Vorschlag umsetzen und ab heute messen oder das zurücknehmen").Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
+        MapAdvice(group.MapGroup("/advice"));
         MapAi(group.MapGroup("/ai"));
         return app;
+    }
+
+    /// <summary>Der Finanzberater. Alle Angaben sind freiwillig.</summary>
+    private static void MapAdvice(RouteGroupBuilder group)
+    {
+        group.MapGet("", async (AdviceService advice, CancellationToken cancellationToken) => await advice.GetAsync(cancellationToken) is { } view ? Results.Ok(view) : Results.NoContent())
+            .WithName("Advice").WithSummary("Fahrplan, Vermögensbilanz und Absicherung; 204 ohne Bankumsätze").Produces<AdviceView>().Produces(StatusCodes.Status204NoContent);
+        group.MapPut("/life", (SaveLifeRequest request, AdviceService advice, CancellationToken cancellationToken) => SaveAsync(
+                request.Life is { } l && !Enum.IsDefined(l.Work) ? "Unbekannte Angabe." : null, async () => { await advice.SaveLifeAsync(request.Life, cancellationToken); return null; }))
+            .WithName("SaveLife").WithSummary("Freiwillige Angaben zur Lebenslage speichern oder löschen").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
+        group.MapPut("/covers", (SaveCoverRequest request, AdviceService advice, CancellationToken cancellationToken) => SaveAsync(
+                Enum.IsDefined(request.Kind) ? null : "Unbekannte Versicherung.", async () => { await advice.SaveCoverAsync(request.Kind, request.Has, cancellationToken); return null; }))
+            .WithName("SaveCover").WithSummary("Angeben, ob eine Versicherung vorhanden ist").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
     }
 
     /// <summary>Fragen an die KI: ausgeschaltet, bis der Nutzer einwilligt.</summary>

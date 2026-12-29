@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { BudgetView, GrowthView, Hint, HintsView, IdeasView, Payment, PaymentCategory, SpendingMonth, SpendingView } from '../../core/api/finance-api';
+import { AdviceView, BudgetView, GrowthView, Hint, HintsView, IdeasView, Payment, PaymentCategory, SpendingMonth, SpendingView } from '../../core/api/finance-api';
 import { AccountStats, Connection } from '../../core/api/models';
 import { ConnectionStore } from '../../core/stores/connection-store';
 import { OverviewStore } from '../../core/stores/overview-store';
@@ -110,6 +110,10 @@ describe('Finanzplan', () => {
     months: 4, from: '2026-02-01', to: '2026-05-01', readyFrom: null, income: 2000, incomeStated: false, measuredIncome: 2000, fixed: 0, everyday: 120, rare: 0, costs: 120, free: 1880, saving: 0, reserveMonths: 3, reserve: null, goals: [], refreshing: false, steps: [], outlook: null,
   };
   const NO_HINTS: HintsView = { bank: true, free: 1880, readyFrom: null, last: null, hints: [], refreshing: false };
+  const advice: AdviceView = {
+    checkup: { checks: [{ topic: 'Safety', state: 'Open', reason: 'CoversOpen', value: null, target: null, name: null, covers: [], readyFrom: null }], next: ['Safety'] },
+    balance: { cash: 5000, invested: 0, tied: 0, debts: 0, net: 5000, kinds: [{ kind: 'Cash', value: 5000 }], lump: null, unpriced: [] }, protection: { life: null, covers: [{ kind: 'Liability', need: 'Must', state: 'Unknown', stated: false, seen: null, perYear: null }], small: [], perYear: 0, debts: [] }, refreshing: false,
+  };
   const NO_IDEAS: IdeasView = { open: [], accepted: [], hidden: [], refreshing: false };
   async function open(view: SpendingView | null, accounts: AccountStats[] = [], connected: Partial<Connection>[] = [], ideas = NO_IDEAS, growth: GrowthView | null = null, hints = NO_HINTS) {
     const { http, create } = setup(FinancePage, [
@@ -125,7 +129,8 @@ describe('Finanzplan', () => {
     if (view?.bankSince) {
       http.expectOne('/api/finance/plan').flush(budget);
       http.expectOne('/api/finance/hints').flush(hints);
-    } else for (const url of ['/api/finance/plan', '/api/finance/hints']) http.expectNone(url);
+      http.expectOne('/api/finance/advice').flush(advice);
+    } else for (const url of ['/api/finance/plan', '/api/finance/hints', '/api/finance/advice']) http.expectNone(url);
     await fixture.whenStable();
     return { http, fixture };
   }
@@ -276,6 +281,17 @@ describe('Finanzplan', () => {
     http.expectOne('/api/finance/plan').flush({ ...budget, incomeStated: true });
     await fixture.whenStable();
     expect(text(fixture, 'budget')).toContain('von dir angegeben');
+  });
+
+  it('nennt den nächsten Schritt und speichert Angaben zur Absicherung', async () => {
+    const { http, fixture } = await open(viewOf(steady(), MONTHS, { bankSince: '2025-01-01' }));
+    expect(text(fixture, 'checkup-next')).toContain('Bin ich gut abgesichert?');
+    expect(el(fixture, 'checkup-next')!.querySelector('a')!.getAttribute('href')).toBe('/finanzplan?ansicht=absichern');
+    await showView(fixture, 'absichern');
+    await click(fixture, 'cover-no');
+    expect(http.expectOne('/api/finance/advice/covers').request.body).toEqual({ kind: 'Liability', has: false });
+    await showView(fixture, 'bilanz');
+    expect(text(fixture, 'balance-net')).toBe('5.000 €');
   });
 
   it('zeigt im Überblick, was wichtig ist, und nimmt ein Ausblenden zurück', async () => {

@@ -6,7 +6,7 @@
         <mat-icon aria-hidden="true">{{ x.icon }}</mat-icon>
         <span class="grow"><strong>{{ x.title }}</strong><span>{{ x.text }}</span></span>
         <span class="buttons">
-          @if (!x.own) { <a matButton="tonal" routerLink="/finanzplan" [queryParams]="{ ansicht: x.view }" data-testid="hint-open" i18n="@@hints.open">Ansehen</a> }
+          <a matButton="tonal" routerLink="/finanzplan" [queryParams]="{ ansicht: x.view }" data-testid="hint-open" i18n="@@hints.open">Ansehen</a>
           <button matButton type="button" [disabled]="busy()" (click)="hide(x)" data-testid="hint-hide" [attr.aria-label]="x.title + ' ausblenden'" i18n="@@hints.hide">Ausblenden</button>
         </span>
       </div>
