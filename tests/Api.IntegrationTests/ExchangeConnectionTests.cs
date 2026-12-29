@@ -375,6 +375,41 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Scalable_bringt_Depot_und_Guthaben_ueber_das_Skript_und_nie_eine_Buchung()
+    {
+        await using var factory = App(autoRefresh: false);
+        using var client = factory.CreateClient();
+        var id = (await (await client.PostAsJsonAsync("/api/accounts", new { name = "Depot", type = "Broker", platform = "Scalable", country = "DE" })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        static object Holdings(string quantity) => new
+        {
+            ok = true, data = new { result = new { items = new[] { new { isin = "IE00B4L5Y983", name = "Welt-ETF", security_type = "ETF", quantity, valuation = "250", valuation_currency = "EUR", quote_timestamp_utc = "2026-12-29T11:00:00Z" } } } },
+        };
+        var cash = new { ok = true, data = new { result = new { cash_balance = "125.40" } } };
+
+        (await client.PostAsJsonAsync($"/api/accounts/{id}/scalable", new { holdings = Holdings("2.5"), cash })).EnsureSuccessStatusCode();
+
+        var wealth = await client.GetFromJsonAsync<JsonElement>("/api/wealth");
+        wealth.GetProperty("totalEur").GetDecimal().Should().Be(375.40m);
+        wealth.GetProperty("places")[0].GetProperty("source").GetString().Should().Be("Live");
+        (await client.GetFromJsonAsync<string[]>($"/api/accounts/{id}/scalable/isins")).Should().Equal("IE00B4L5Y983");
+        (await client.GetFromJsonAsync<JsonElement>("/api/ledger"))[0].GetProperty("transactionCount").GetInt32().Should().Be(0, "für die Steuer zählt nur der Export");
+
+        // Abgelaufene Anmeldung: Der Stand bleibt, die Störung steht am Konto.
+        _clock.Offset = TimeSpan.FromHours(2);
+        var failed = await client.PostAsJsonAsync($"/api/accounts/{id}/scalable", new { problem = "no_session" });
+        failed.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await client.GetFromJsonAsync<JsonElement>("/api/connections")).GetProperty("accounts")[0].GetProperty("error").GetString().Should().Contain("Anmeldung");
+        wealth = await client.GetFromJsonAsync<JsonElement>("/api/wealth");
+        wealth.GetProperty("totalEur").GetDecimal().Should().Be(375.40m);
+        wealth.GetProperty("places")[0].GetProperty("source").GetString().Should().Be("Stored");
+        (await client.GetFromJsonAsync<JsonElement>($"/api/connections/{id}/runs")).GetArrayLength().Should().Be(2);
+        (await client.PostAsync("/api/connections/refresh", null)).EnsureSuccessStatusCode();
+
+        (await client.DeleteAsync($"/api/accounts/{id}/scalable")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await client.GetFromJsonAsync<JsonElement>("/api/wealth")).GetProperty("totalEur").GetDecimal().Should().Be(0m);
+    }
+
+    [Fact]
     public async Task Ausfall_der_Boerse_wird_verstaendlich_gemeldet_und_nach_neuem_Key_vergessen()
     {
         await using var app = App(autoRefresh: false);

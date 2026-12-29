@@ -7,7 +7,7 @@ import {
   AccountLedgerStatus,
   BatchCommitResult,
   BatchFileResult,
-  ApiProviderKey, BankStatus,
+  ApiProviderKey, BankStatus, ScalableStatus,
   Balances,
   Connections,
   SyncRunView,
@@ -161,7 +161,7 @@ export class KsApi {
     return this.http.put<ConnectionStatus>(`/api/accounts/${accountId}/${provider}`, credentials);
   }
 
-  deleteCredentials(accountId: string, provider: ApiProviderKey | 'bank'): Observable<void> {
+  deleteCredentials(accountId: string, provider: ApiProviderKey | 'bank' | 'scalable'): Observable<void> {
     return this.http.delete<void>(`/api/accounts/${accountId}/${provider}`);
   }
 
@@ -171,6 +171,10 @@ export class KsApi {
 
   bankStatus(accountId: string): Observable<BankStatus> {
     return this.http.get<BankStatus>(`/api/accounts/${accountId}/bank`);
+  }
+
+  scalableStatus(accountId: string): Observable<ScalableStatus> {
+    return this.http.get<ScalableStatus>(`/api/accounts/${accountId}/scalable`);
   }
 
   /** Nennt die Anmeldeseite der Bank; ohne Schlüssel gilt der gespeicherte. */

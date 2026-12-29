@@ -11,7 +11,8 @@ Alle Besitztümer an einer Stelle (Bereich „Vermögen“, `/cockpit`). **Reine
 | Krypto auf anderen Konten | alle Buchungen samt Futures-Ergebnissen und Anfangsbeständen (`StockBook`), unabhängig von Kursen und offenen Prüfpunkten der Steuer | aktueller Kurs |
 | Geld auf angebundenen Börsen | EUR-Kontostand der Börse | Betrag |
 | Fonds auf genau einen Coin (z. B. XRP- oder Bitcoin-ETP) | Summe der Buchungen | geschätzt aus dem aktuellen Kurs des Coins |
-| andere Aktien, Fonds, Derivate | Summe der Buchungen | Kurs des letzten Kaufs oder Verkaufs oder ein neuerer, von Hand eingetragener Kurs, jeweils mit Datum |
+| Wertpapiere bei Scalable, wenn verbunden | Depot laut Scalable, siehe [04](04-importe.md#scalable-verbinden-scalable); Kaufkosten aus den Buchungen, solange die Menge übereinstimmt | Kurs von Scalable, höchstens einmal je Stunde |
+| andere Aktien, Fonds, Derivate | Summe der Buchungen | Kurs von Scalable, wenn verbunden, sonst Kurs des letzten Kaufs oder Verkaufs oder ein neuerer, von Hand eingetragener Kurs, jeweils mit Datum |
 | alles Übrige (Immobilien, Gold, Bargeld, Schulden …) | – | von Hand, mit Datum |
 
 - **Aufbau:** Je Position ein Balken mit ihrem Anteil. Woher die Kurse kommen und was im Verlauf fehlt, steht aufgeklappt darunter.

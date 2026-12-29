@@ -3,9 +3,9 @@
   <p class="muted" data-testid="balance-error">{{ b.error }}</p>
 } @else {
   <div class="balance" data-testid="live-balance">
-    <p class="label muted">{{ b.onlyCash ? 'Guthaben' : 'Kontostand' }} <ng-container i18n="@@balance.now">bei {{ exchange() }}</ng-container> · {{ b.atUtc | date: (b.onlyCash ? 'dd.MM., HH:mm' : 'HH:mm:ss') }} <ng-container i18n="@@balance.clock">Uhr</ng-container></p>
+    <p class="label muted">{{ cash() ? 'Guthaben' : 'Kontostand' }} <ng-container i18n="@@balance.now">bei {{ exchange() }}</ng-container> · {{ b.atUtc | date: (cash() ? 'dd.MM., HH:mm' : 'HH:mm:ss') }} <ng-container i18n="@@balance.clock">Uhr</ng-container></p>
     @if (b.totalEur !== null) {
-      <p class="total" data-testid="balance-total">@if (!b.onlyCash) { <ng-container i18n="@@balance.about">ca.</ng-container>&ngsp;}{{ b.totalEur | number: '1.2-2' }} €</p>
+      <p class="total" data-testid="balance-total">@if (!cash()) { <ng-container i18n="@@balance.about">ca.</ng-container>&ngsp;}{{ b.totalEur | number: '1.2-2' }} €</p>
     } @else {
       <p class="total" i18n="@@balance.noValue">Wert unbekannt</p>
     }
@@ -15,7 +15,9 @@
     @if (b.withoutPrice.length > 0) {
       <p class="muted small" data-testid="balance-unpriced"><ng-container i18n="@@balance.unpriced">Ohne Kurs, nicht im Betrag enthalten:</ng-container>&ngsp;{{ b.withoutPrice.join(', ') }}</p>
     }
-    @if (b.onlyCash) {
+    @if (b.papers) {
+      <p class="muted small" data-testid="balance-papers">{{ b.papers.length === 1 ? 'Dazu 1 Wertpapier im Depot.' : 'Dazu ' + b.papers.length + ' Wertpapiere im Depot.' }} <ng-container i18n="@@balance.papers">Ihren Wert zeigt „Vermögen“.</ng-container></p>
+    } @else if (b.onlyCash) {
       <p class="muted small" data-testid="balance-cash" i18n="@@balance.cash">Nur das Geld auf dem Verrechnungskonto. Coins und Wertpapiere stehen im Cockpit.</p>
     } @else if (b.items.length > 0) {
       <details class="more">

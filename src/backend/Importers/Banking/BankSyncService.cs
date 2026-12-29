@@ -28,7 +28,7 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
     private const int MaxPages = 20, HistoryDays = 90;
 
     /// <summary>Banken buchen einen Handel oft erst Tage später; so lange gilt eine Bewegung noch als die schon bekannte Buchung.</summary>
-    private const int BookingDelayDays = 3;
+    internal const int BookingDelayDays = 3;
 
     /// <summary>Kurz vor Ablauf bleibt Reserve, weil Banken die Höchstdauer verschieden runden.</summary>
     private static readonly TimeSpan Reserve = TimeSpan.FromHours(1);
