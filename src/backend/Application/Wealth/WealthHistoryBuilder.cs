@@ -288,7 +288,7 @@ public sealed class WealthHistoryBuilder
     private decimal Manual(WealthClass c, int day)
     {
         var date = _start.AddDays(day);
-        if (day < _days - 1 && _in.Manual.GetValueOrDefault(c)?.LastOrDefault(p => p.Day <= date) is { } point) return point.Value;
+        if (day < _days - 1 && _in.Manual.GetValueOrDefault(c)?.LastOrDefault(p => p.Day <= date) is { } point && point != default) return point.Value;
         return _in.Now.Where(p => p.Class == c && p.Basis is WealthBasis.Manual or WealthBasis.Estimated && (p.ValuedOn is null || p.ValuedOn <= date)).Sum(p => p.ValueEur ?? 0m);
     }
 

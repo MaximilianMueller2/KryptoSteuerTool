@@ -82,18 +82,26 @@ public sealed class BitcoinLead
         shift = day - now;
         var (beta, own) = Fit(logs, now, shift);
         var push = _pushes.GetOrAdd(day, Pushes);
+        // Je Tag der vier Jahre und je Phase, wie weit sich der Coin über Bitcoin hinaus bewegte.
+        var moves = new double[push.Length][];
+        for (var p = 0; p < push.Length; p++)
+        {
+            moves[p] = new double[LookBack];
+            for (var i = 0; i < LookBack; i++) moves[p][i] = Own(logs, now - LookBack + i, shift, beta, own) + push[p];
+        }
+
         var random = new Random(start.DayNumber + now);
         var paths = lead.Select(b =>
         {
             var path = new float[length];
-            var phase = _phases[day];
+            var (phase, today) = (_phases[day], _logs[day]);
             double sum = 0;
             for (var d = 0; d < length;)
-                for (int from = PriceOutlook.BlockStart(now, random), i = 0; i < PriceOutlook.Block && d < length; i++, d++)
+                for (int from = PriceOutlook.BlockStart(LookBack, random), i = 0; i < PriceOutlook.Block && d < length; i++, d++)
                 {
-                    sum += Own(logs, from + i, shift, beta, own) + push[(int)phase.Now];
+                    sum += moves[(int)phase.Now][from + i];
                     path[d] = (float)(beta * b[d] + sum);
-                    phase.Add(_logs[day] + b[d]);
+                    phase.Add(today + b[d]);
                 }
 
             return path;

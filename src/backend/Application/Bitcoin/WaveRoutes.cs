@@ -29,15 +29,15 @@ internal static class WaveRoutes
         var group = taken.Where(t => t.Hits.Count >= goals.Count).ToArray();
         if (group.Length < MinPaths) return null;
 
-        int[] due = [.. goals.Select((_, i) => Middle(group.Select(t => t.Hits[i])))];
+        int[] due = [.. goals.Select((_, i) => Ranks.Median<int>(group.Select(t => t.Hits[i]).ToArray()))];
         // Der Pfeil soll dann ankommen, wann es auch der genannte Zeitraum sagt: in der mittleren Hälfte der Ankünfte.
         (int Early, int Late)[] window = [.. goals.Select((_, i) => Quarters(taken.Where(t => t.Hits.Count > i).Select(t => t.Hits[i])))];
         var timely = group.Where(t => window.Take(decisive + 1).Select((w, i) => t.Hits[i] >= w.Early && t.Hits[i] <= w.Late).All(x => x)).ToArray();
-        var middle = Enumerable.Range(0, due[^1]).Select(d => Middle(group.Select(t => t.Path[d]))).ToArray();
+        var middle = Ranks.Middles([.. group.Select(t => t.Path)], due[^1], parallel: false);
         double[] known = [.. levels.Select(l => Math.Log(l.Price / price))];
         var (unit, near) = (Math.Log(1 + swing), PriceLevels.Width(swing));
 
-        var best = (timely.Length > 0 ? timely : group).Select(t => (t.Path, t.Hits, Off: middle.Select((m, d) => (double)Math.Abs(t.Path[d] - m)).Average() / unit + due.Select((d, i) => Math.Abs(t.Hits[i] - d) / (double)due[^1]).Sum()))
+        var best = (timely.Length > 0 ? timely : group).Select(t => (t.Path, t.Hits, Off: Apart(t.Path, middle) / unit + due.Select((d, i) => Math.Abs(t.Hits[i] - d) / (double)due[^1]).Sum()))
             .OrderBy(t => t.Off).Take(Finalists).Select(t => (t.Off, Ends: Ends(t.Path, t.Hits, goals, window, unit / 2), t.Path)).Select(t => (t.Off, t.Ends, Turns: Turns(t.Path, t.Ends, goals, swing)))
             .MinBy(t => t.Off + LevelWeight * (t.Turns.Count == 0 ? 0.5 : t.Turns.Average(p => Math.Min(1, Distance(p.Value) / (3 * near)))));
 
@@ -55,7 +55,7 @@ internal static class WaveRoutes
 
         var last = points[^1].Day.DayNumber - day.DayNumber;
         var every = Math.Max(1, last / Values);
-        var edges = Enumerable.Range(1, last / every).Select(k => Edges([.. taken.Select(t => t.Path)], k * every)).ToArray();
+        var edges = Edges([.. taken.Select(t => t.Path)], [.. Enumerable.Range(1, last / every).Select(k => k * every)]);
         return new(points, every, [PriceOutlook.Rounded(price), .. edges.Select(e => PriceOutlook.Rounded(price * Math.Exp(e.Low)))], [PriceOutlook.Rounded(price), .. edges.Select(e => PriceOutlook.Rounded(price * Math.Exp(e.High)))]);
 
         double Distance(double value) => known.Length == 0 ? double.MaxValue : known.Min(k => Math.Abs(k - value));
@@ -65,16 +65,19 @@ internal static class WaveRoutes
     public static double? Inside(float[][] taken, float[] actual, int days)
     {
         if (taken.Length < MinPaths) return null;
-        var inside = Enumerable.Range(1, days).Count(d => Edges(taken, d) is var (low, high) && actual[d - 1] >= low && actual[d - 1] <= high);
+        var inside = Edges(taken, [.. Enumerable.Range(1, days)]).Zip(actual).Count(p => p.Second >= p.First.Low && p.Second <= p.First.High);
         return inside / (double)days;
     }
 
-    private static (double Low, double High) Edges(float[][] paths, int day)
+    private static (double Low, double High)[] Edges(float[][] paths, int[] days) =>
+        [.. Ranks.PerDay(paths, [.. days.Select(d => d - 1)], [(int)Math.Round((paths.Length - 1) * Low), (int)Math.Round((paths.Length - 1) * High)], parallel: false).Select(e => ((double)e[0], (double)e[1]))];
+
+    /// <summary>Mittlerer Abstand eines Verlaufs zum mittleren Verlauf.</summary>
+    private static double Apart(float[] path, float[] middle)
     {
-        var column = new float[paths.Length];
-        for (var i = 0; i < column.Length; i++) column[i] = paths[i][day - 1];
-        Array.Sort(column);
-        return (column[(int)Math.Round((column.Length - 1) * Low)], column[(int)Math.Round((column.Length - 1) * High)]);
+        double sum = 0;
+        for (var d = 0; d < middle.Length; d++) sum += Math.Abs(path[d] - middle[d]);
+        return sum / middle.Length;
     }
 
     /// <summary>Wo der Verlauf in jedem Zielbereich dreht: höchstens in dessen Mitte, spätestens am Ende des genannten Zeitraums und bevor er zum nächsten Ziel aufbricht.</summary>
@@ -116,11 +119,5 @@ internal static class WaveRoutes
     {
         var sorted = values.Order().ToArray();
         return (sorted[sorted.Length / 4], sorted[sorted.Length * 3 / 4]);
-    }
-
-    private static T Middle<T>(IEnumerable<T> values)
-    {
-        var sorted = values.Order().ToArray();
-        return sorted[sorted.Length / 2];
     }
 }

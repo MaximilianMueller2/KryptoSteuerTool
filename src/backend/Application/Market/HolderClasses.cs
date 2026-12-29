@@ -42,6 +42,6 @@ public static class HolderClasses
     {
         if (!series.TryGetValue(id, out var points) || points.Count == 0) return null;
         var before = points.LastOrDefault(p => p.Day <= points[^1].Day.AddDays(-Days));
-        return before is null ? null : (points[^1].Value, before.Value);
+        return before == default ? null : (points[^1].Value, before.Value);
     }
 }

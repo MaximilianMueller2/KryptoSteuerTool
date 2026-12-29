@@ -26,6 +26,7 @@ public static class DependencyInjection
         services.AddScoped<CoinTrailService>();
         services.AddScoped<ReportService>();
         services.AddScoped<OverviewService>();
+        services.AddSingleton<Ledger.LedgerMemory>();
         services.AddScoped<Ledger.LedgerService>();
         services.AddScoped<Imports.BatchImportService>();
         services.AddSingleton<TaxReturns.ProtectedJson>();

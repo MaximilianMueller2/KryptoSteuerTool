@@ -378,3 +378,9 @@ html { --ks-bar: 64px; scroll-padding-top: var(--ks-bar); }
 
 /* Nur für Vorleseprogramme. Angular lädt diese Regel sonst nur mit einzelnen Bauteilen; ohne sie stünde der Text sichtbar da. */
 .cdk-visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/*
+ * Material erkennt vom Browser ausgefüllte Felder an einer Animation. In einem zugeklappten Bereich kann sie nie enden, und Chrome zeichnet deshalb ohne Pause: über hundert Bilder je Sekunde,
+ * obwohl sich nichts bewegt. Gebraucht wird sie nur an Feldern, die gerade ausgefüllt sind oder waren; die tragen die zweite Klasse.
+ */
+.cdk-text-field-autofill-monitored:not(:-webkit-autofill, .cdk-text-field-autofilled) { animation: none !important; }
