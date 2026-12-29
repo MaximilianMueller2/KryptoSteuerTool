@@ -250,6 +250,16 @@ internal sealed class BankMovementConfiguration : IEntityTypeConfiguration<BankM
     }
 }
 
+internal sealed class FinanceDocumentConfiguration : IEntityTypeConfiguration<FinanceDocument>
+{
+    public void Configure(EntityTypeBuilder<FinanceDocument> b)
+    {
+        b.HasKey(x => x.Kind);
+        b.Property(x => x.Kind).HasMaxLength(50);
+        b.Property(x => x.EncryptedData).IsRequired();
+    }
+}
+
 internal sealed class ReviewItemConfiguration : IEntityTypeConfiguration<ReviewItem>
 {
     public void Configure(EntityTypeBuilder<ReviewItem> b)

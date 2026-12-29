@@ -1,0 +1,27 @@
+@for (b of broken(); track b.id) {
+  <div class="banner warn" role="status" data-testid="bank-broken"><mat-icon>link_off</mat-icon>
+    <span class="grow"><strong>{{ b.name }}</strong>&ngsp;<ng-container i18n="@@bankStep.broken">lässt sich gerade nicht abrufen. Neue Umsätze fehlen hier, bis die Verbindung wieder steht.</ng-container></span>
+    <a matButton routerLink="/konten" [queryParams]="{ konto: b.id }" i18n="@@bankStep.repair">Zur Verbindung</a></div>
+}
+@if (known()) {
+  <p class="muted small" data-testid="bank-known"><ng-container i18n="@@bankStep.from">Aus:</ng-container>&ngsp;{{ names() }}. <ng-container i18n="@@bankStep.more">Hast du weitere Bankkonten? Erst mit allen stimmt die Rechnung.</ng-container>&ngsp;
+    @if (unconnected(); as u) { <a routerLink="/konten" [queryParams]="{ konto: u.id }" data-testid="connect">{{ u.name }} verbinden</a> } @else { <a routerLink="/konten" [queryParams]="{ art: 'bank' }" data-testid="connect" i18n="@@bankStep.another">Weiteres Konto verbinden</a> }</p>
+} @else if (waiting()) {
+  <div class="banner info" role="status" data-testid="bank-waiting"><mat-icon>hourglass_top</mat-icon><span class="grow" i18n="@@bankStep.waiting">Dein Bankkonto ist verbunden. Sobald die ersten Umsätze da sind, stehen sie hier.</span></div>
+} @else if (!broken().length) {
+  <section class="panel" data-testid="bank-step">
+    <div class="top"><mat-icon class="big" aria-hidden="true">account_balance</mat-icon>
+      <div class="grow">
+        <h2 i18n="@@bankStep.title">Verbinde zuerst dein Bankkonto</h2>
+        <p i18n="@@bankStep.why">Gehalt, Miete, Abos und Lastschriften stehen nur dort. Ohne sie kann die App nicht sagen, was dir im Monat bleibt. Am besten verbindest du alle Konten, über die du bezahlst.</p>
+      </div>
+    </div>
+    <div class="actions">
+      @if (unconnected(); as u) { <a matButton="filled" routerLink="/konten" [queryParams]="{ konto: u.id }" data-testid="connect">{{ u.name }} verbinden</a> }
+      @else { <a matButton="filled" routerLink="/konten" [queryParams]="{ art: 'bank' }" data-testid="connect" i18n="@@bankStep.connect">Bankkonto verbinden</a> }
+    </div>
+    <details class="more"><summary i18n="@@bankStep.safe">Was darf die App dann?</summary>
+      <p class="muted small" i18n="@@bankStep.safeText">Nur lesen. Du meldest dich auf der Seite deiner Bank an, Passwort und PIN sieht die App nie, und überweisen kann sie nicht. Umsätze liegen verschlüsselt auf deinem eigenen Rechner und gehen weder in die Steuer noch an eine KI.</p>
+    </details>
+  </section>
+}

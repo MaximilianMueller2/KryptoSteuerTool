@@ -85,6 +85,19 @@ describe('AccountsPage', () => {
     expect(el(fixture, 'find-venue')!.getAttribute('href')).toBe('/konten/finden');
   });
 
+  it('sucht nur nach Banken, wenn jemand ein Bankkonto verbinden will', async () => {
+    const { http, create } = setup(AccountsPage, [{ provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ art: 'bank' }) } } }]);
+    const fixture = create();
+    http.expectOne('/api/accounts').flush([]);
+    await fixture.whenStable();
+    expect(text(fixture, 'account-form')).toContain('Deine Bank suchen');
+    const input = el(fixture, 'provider-search') as HTMLInputElement;
+    input.dispatchEvent(new Event('focusin'));
+    await fixture.whenStable();
+    expect(document.querySelector('[data-testid="bank-ING"]')).not.toBeNull();
+    expect(document.querySelector('[data-testid^="provider-"]:not(input)')).toBeNull();
+  });
+
   it('speichert den Key, leert danach das Formular und zeigt Rechte-Warnungen', async () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();

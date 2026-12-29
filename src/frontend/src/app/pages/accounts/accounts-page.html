@@ -1,7 +1,7 @@
 <div class="page-head">
   <div class="grow">
     <h1 i18n="@@accounts.title">Konten</h1>
-    <p i18n="@@accounts.lead">Grundlage für Steuer und Vermögen. Aus einem Export legt die App fehlende Konten selbst an.</p>
+    <p i18n="@@accounts.lead">Grundlage für Steuer, Vermögen und Finanzplan. Aus einem Export legt die App fehlende Konten selbst an.</p>
   </div>
   @if (!adding()) {
     <a matButton routerLink="/konten/finden" data-testid="find-venue"><mat-icon>travel_explore</mat-icon> <ng-container i18n="@@accounts.find">Passende Börse finden</ng-container></a>
@@ -20,7 +20,7 @@
 @if (adding()) {
   <section class="card add" data-testid="add-card">
     <h2 i18n="@@accounts.addTitle">Neues Konto</h2>
-    <ks-account-form [busy]="busy()" [preset]="preset" (saved)="create($event)" (cancelled)="closeForm()" />
+    <ks-account-form [busy]="busy()" [preset]="preset" [only]="only" (saved)="create($event)" (cancelled)="closeForm()" />
     <p class="muted small other"><ng-container i18n="@@accounts.otherWealth2">Bargeld, Immobilie, Gold oder Kredit trägst du unter</ng-container>&ngsp;<a routerLink="/cockpit" i18n="@@accounts.otherWealthLink">Vermögen</a>&ngsp;<ng-container i18n="@@accounts.otherWealthEnd">ein; danach stehen sie auch hier.</ng-container></p>
   </section>
 }

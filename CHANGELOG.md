@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Finanzplan: Wohin geht mein Geld?** Der neue Bereich ordnet jede Zahlung einer Kategorie zu und zeigt je Monat, wofür wie viel ausgegeben wurde und ob das mehr war als üblich. Stimmt eine Zuordnung nicht, änderst du sie einmal, und die App merkt sich den Händler. Grundlage sind deine Bankkonten: Solange keins verbunden ist, führt die Seite zuerst dorthin und zeigt nur Kartenzahlungen aus dem Export von Trade Republic.
 - **Konzept: persönlicher Finanzplan.** Wohin das Geld geht, was frei ist und was am meisten bringt, in acht Etappen: `docs/27-finanzplan-konzept.md`.
 - **Kraken und Coinbase verbinden:** Mit einem Key, der nur lesen darf, holt die App alle Buchungen und den Kontostand von selbst, wie bisher bei Bitget, Bybit und Bitvavo. Darf ein Key mehr als lesen, warnt sie. Was sie nicht sicher zuordnen kann, steht zur Prüfung an. Bisher nur mit nachgestellten Antworten geprüft.
 - **Abrufe laufen gleichzeitig:** Antwortet eine Börse langsam, bekommen die anderen Konten ihre Buchungen trotzdem sofort. Ein begonnener Abruf läuft weiter, auch wenn du die Seite schließt.

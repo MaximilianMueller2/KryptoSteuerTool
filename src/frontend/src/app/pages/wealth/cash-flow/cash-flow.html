@@ -29,6 +29,7 @@
     @if (gap(); as g) {
       <p class="small gap" data-testid="flow-gap"><mat-icon inline aria-hidden="true">info</mat-icon><span>{{ g.text }}@if (g.connect) { &ngsp;<a routerLink="/konten" i18n="@@flow.connect">Bankkonto verbinden</a> }</span></p>
     }
+    @if (t.id === 'budget') { <p class="small"><a routerLink="/finanzplan" data-testid="to-plan" i18n="@@flow.toPlan">Wofür du das Geld ausgibst, steht im Finanzplan</a></p> }
     <ks-period-bars [periods]="bars()" [series]="t.series" [selected]="picked()" [format]="axis()" (picked)="pick($event)" />
 
     <details class="more">

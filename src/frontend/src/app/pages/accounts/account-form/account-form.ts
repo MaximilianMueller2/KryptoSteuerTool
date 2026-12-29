@@ -47,6 +47,8 @@ export class AccountForm implements OnInit {
   readonly account = input<Account | null>(null);
   /** Vorausgewählter Anbieter beim Anlegen. */
   readonly preset = input<string | null>(null);
+  /** Gesucht wird nur nach Anbietern dieser Art. */
+  readonly only = input<AccountType | null>(null);
   readonly busy = input(false);
   readonly saved = output<AccountFormValue>();
   readonly cancelled = output<void>();
