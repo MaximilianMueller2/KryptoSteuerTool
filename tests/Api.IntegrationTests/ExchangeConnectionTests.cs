@@ -219,6 +219,88 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
         view.GetProperty("eurPrices").GetProperty("BTC").GetDecimal().Should().Be(80000m);
     }
 
+    private static async Task<Guid> CreateBybit(HttpClient client)
+    {
+        var created = await client.PostAsJsonAsync("/api/accounts", new { name = "Bybit", type = "Exchange", platform = "Bybit", country = "AT" });
+        var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        (await client.PutAsJsonAsync($"/api/accounts/{id}/bybit", new { apiKey = "KEY-123", secret = "SECRET-456" })).EnsureSuccessStatusCode();
+        return id;
+    }
+
+    [Fact]
+    public async Task Eine_langsame_Boerse_haelt_den_Abruf_der_anderen_nicht_auf()
+    {
+        await using var app = App(autoRefresh: true);
+        using var client = app.CreateClient();
+        var slow = await CreateWithKey(client);
+        var fast = await CreateBybit(client);
+        _bitvavo.Wait = new();
+        async Task<JsonElement> Account(Guid id) =>
+            (await client.GetFromJsonAsync<JsonElement>("/api/connections")).GetProperty("accounts").EnumerateArray().Single(a => a.GetProperty("accountId").GetGuid() == id);
+
+        (await client.PostAsync("/api/connections/refresh", null)).EnsureSuccessStatusCode();
+        for (var i = 0; i < 100 && (await Account(fast)).GetProperty("lastSyncAtUtc").ValueKind == JsonValueKind.Null; i++) await Task.Delay(100);
+
+        (await Account(fast)).GetProperty("newTransactions").GetInt32().Should().Be(1);
+        (await Account(slow)).GetProperty("running").GetBoolean().Should().BeTrue("die langsame Börse läuft daneben weiter");
+        (await client.GetFromJsonAsync<JsonElement>("/api/connections")).GetProperty("running").GetBoolean().Should().BeTrue();
+
+        _bitvavo.Wait.SetResult();
+        for (var i = 0; i < 100 && (await client.GetFromJsonAsync<JsonElement>("/api/connections")).GetProperty("running").GetBoolean(); i++) await Task.Delay(100);
+        (await Account(slow)).GetProperty("newTransactions").GetInt32().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Gleichzeitige_Abrufe_legen_denselben_Coin_nur_einmal_an()
+    {
+        await using var app = App(autoRefresh: false);
+        using var client = app.CreateClient();
+        var (first, second) = (await CreateWithKey(client), await CreateBybit(client));
+
+        var answers = await Task.WhenAll(client.PostAsync($"/api/accounts/{first}/bitvavo/sync", null), client.PostAsync($"/api/accounts/{second}/bybit/sync", null));
+
+        answers.Should().OnlyContain(a => a.IsSuccessStatusCode);
+        using var scope = app.Services.CreateScope();
+        var assets = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Assets.Select(a => a.Symbol).ToListAsync();
+        assets.Should().OnlyHaveUniqueItems().And.Contain("BTC");
+    }
+
+    [Fact]
+    public async Task Wer_die_Seite_schliesst_bricht_den_Abruf_nicht_ab()
+    {
+        await using var app = App(autoRefresh: false);
+        using var client = app.CreateClient();
+        var id = await CreateWithKey(client);
+        _bitvavo.Wait = new();
+        using var closed = new CancellationTokenSource();
+
+        var waiting = client.PostAsync($"/api/accounts/{id}/bitvavo/sync", null, closed.Token);
+        await Task.Delay(500);
+        await closed.CancelAsync();
+        await ((Func<Task>)(() => waiting)).Should().ThrowAsync<OperationCanceledException>();
+        _bitvavo.Wait.SetResult();
+
+        (await WaitForSync(client)).GetProperty("accounts")[0].GetProperty("newTransactions").GetInt32().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Jede_Boerse_nennt_die_Angaben_die_sie_braucht()
+    {
+        await using var app = App(autoRefresh: false);
+        using var client = app.CreateClient();
+        var id = await CreateWithKey(client);
+        async Task<string?[]> Fields(string provider) =>
+            [.. (await client.GetFromJsonAsync<JsonElement>($"/api/accounts/{id}/{provider}")).GetProperty("fields").EnumerateArray().Select(f => f.GetProperty("name").GetString())];
+
+        (await Fields("bitvavo")).Should().Equal("apiKey", "secret");
+        (await Fields("bitget")).Should().Equal("apiKey", "secret", "passphrase");
+        var missing = await client.PutAsJsonAsync($"/api/accounts/{id}/bitget", new { apiKey = "a", secret = "b" });
+        missing.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await missing.Content.ReadAsStringAsync()).Should().Contain("Passphrase");
+        var account = (await client.GetFromJsonAsync<JsonElement>("/api/connections")).GetProperty("accounts")[0];
+        (account.GetProperty("live").GetBoolean(), account.GetProperty("bookings").GetBoolean()).Should().Be((true, true));
+    }
+
     [Fact]
     public async Task Eine_langsame_Boerse_haelt_die_Seite_nicht_auf()
     {

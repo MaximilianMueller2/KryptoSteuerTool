@@ -83,7 +83,7 @@ public class BybitSyncServiceTests
         _service = new BybitSyncService(_syncStore, _importStore, new ImportService([new BybitApiImporter()], _importStore, clock), new FakeSecretProtector(), _client, clock);
     }
 
-    private Task<BybitKeyCheck> SaveKey() => _service.SaveCredentialsAsync(_importStore.AccountId, new BybitCredentials("my-key", "my-secret"), CancellationToken.None);
+    private Task<KeyCheck> SaveKey() => _service.ConnectAsync(_importStore.AccountId, new Dictionary<string, string> { ["apiKey"] = "my-key", ["secret"] = "my-secret" }, CancellationToken.None);
 
     private async Task<ExchangeSyncResult> Sync()
     {
@@ -113,12 +113,12 @@ public class BybitSyncServiceTests
     [Fact]
     public async Task Findet_die_Plattform_des_Keys_selbst_und_speichert_ihn_verschluesselt()
     {
-        (await SaveKey()).Site.Should().Be("bybit.eu");
+        (await SaveKey()).AccountType.Should().Be("bybit.eu");
         _client.Sites.Should().Equal("bybit.eu");
         _syncStore.Identifiers[_importStore.AccountId].Should().Be("UID 1234567");
 
         _client.KnownSite = "bybit.com";
-        (await SaveKey()).Site.Should().Be("bybit.com");
+        (await SaveKey()).AccountType.Should().Be("bybit.com");
         var stored = _syncStore.Credentials[_importStore.AccountId];
         stored.AccountType.Should().Be("bybit.com");
         new[] { stored.EncryptedApiKey, stored.EncryptedSecret }.Should().OnlyContain(v => !v.Contains("my-key") && !v.Contains("my-secret"));

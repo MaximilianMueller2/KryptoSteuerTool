@@ -9,7 +9,7 @@ import { AccountStats } from '../../../../core/api/models';
 
 const tr: AccountStats = { id: 'a1', name: 'Trade Republic', platform: 'TradeRepublic', type: 'Broker', transactions: 773, years: [2024, 2025], imports: 1, lastImportAtUtc: null };
 const bitget: AccountStats = { id: 'b1', name: 'Bitget', platform: 'Bitget', type: 'Exchange', transactions: 5, years: [2024], imports: 1, lastImportAtUtc: null };
-const status = (configured: boolean) => ({ configured, accountType: null, warnings: [], lastSyncAtUtc: null, lastSyncSummary: null });
+const status = (configured: boolean) => ({ configured, accountType: null, warnings: [], lastSyncAtUtc: null, lastSyncSummary: null, fields: [] });
 
 function create(accountStats: AccountStats[], years: number[]) {
   const { http, create } = setup(DataStep, [FilingDraft]);

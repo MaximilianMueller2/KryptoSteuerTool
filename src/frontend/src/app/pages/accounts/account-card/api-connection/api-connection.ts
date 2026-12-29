@@ -12,8 +12,6 @@ import { ApiAccess } from '../../account-catalog';
 import { SyncRuns } from '../sync-runs/sync-runs';
 import { SyncResult } from '../../sync-result/sync-result';
 
-const NO_KEY = { apiKey: '', secret: '', passphrase: '' };
-
 /** Anbindung einer Börse: Key hinterlegen oder entfernen, Buchungen abrufen und das Ergebnis des Abrufs zeigen. */
 @Component({
   selector: 'ks-api-connection',
@@ -36,14 +34,12 @@ export class ApiConnection {
 
   protected readonly status = signal<ConnectionStatus | null>(null);
   protected readonly result = signal<ExchangeSyncResult | null>(null);
-  protected readonly creds = signal(NO_KEY);
+  /** Eingaben nach dem Namen der Angabe; welche es sind, nennt die Börse. */
+  protected readonly creds = signal<Record<string, string>>({});
   protected readonly busy = signal(false);
 
   private readonly id = computed(() => this.account().id);
-  protected readonly credsComplete = computed(() => {
-    const c = this.creds();
-    return !!(c.apiKey.trim() && c.secret.trim() && (!this.access().passphrase || c.passphrase.trim()));
-  });
+  protected readonly credsComplete = computed(() => (this.status()?.fields ?? []).every((f) => this.creds()[f.name]?.trim()));
 
   constructor() {
     // Beim Öffnen und nach jedem automatischen Abruf.
@@ -63,7 +59,12 @@ export class ApiConnection {
     return { uta: 'Unified Trading Account', classic: 'klassisches Konto' }[type] ?? type;
   }
 
-  protected setCred(field: keyof typeof NO_KEY, value: string): void {
+  /** `apiKey` heißt im Test `api-key`. */
+  protected testId(name: string): string {
+    return name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+  }
+
+  protected setCred(field: string, value: string): void {
     this.creds.update((c) => ({ ...c, [field]: value }));
   }
 
@@ -71,11 +72,11 @@ export class ApiConnection {
     this.busy.set(true);
     this.failed.emit(null);
     const c = this.creds();
-    const body = { apiKey: c.apiKey.trim(), secret: c.secret.trim(), ...(this.access().passphrase ? { passphrase: c.passphrase.trim() } : {}) };
+    const body = Object.fromEntries((this.status()?.fields ?? []).map((f) => [f.name, (c[f.name] ?? '').trim()]));
     this.api.saveCredentials(this.id(), this.access().key, body).subscribe({
       next: (s) => {
         // Geheimnisse sofort aus dem Formular entfernen; sie liegen nur noch verschlüsselt auf dem Server.
-        this.creds.set(NO_KEY);
+        this.creds.set({});
         this.status.set(s);
         // Gleich die Buchungen holen; niemand soll dafür einen zweiten Knopf suchen müssen.
         this.sync();

@@ -25,7 +25,7 @@ public sealed class ScalableSyncService(IExchangeSyncStore store, IImportStore i
     public string DisplayName => "Scalable Capital";
 
     /// <summary>Von selbst fragt die App nie nach; der Stand kommt vom Skript.</summary>
-    public TimeSpan RefreshEvery => TimeSpan.FromDays(36500);
+    public ConnectorTraits Traits { get; } = ConnectorTraits.StandingOnly(TimeSpan.FromDays(36500));
 
     public Task<ExchangeSyncResult> SyncAsync(Guid accountId, CancellationToken cancellationToken) =>
         throw new ExchangeSyncException("Scalable ruft das Skript auf deinem Rechner ab, nicht die App. Starte es dort.");

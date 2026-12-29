@@ -12,8 +12,11 @@ namespace KryptoSteuer.Api.Exchanges;
 /// <param name="Error">Grund, wenn der letzte Abruf gescheitert ist.</param>
 /// <param name="NewTransactions">Neue Buchungen des letzten Abrufs seit dem Start der App.</param>
 /// <param name="BalanceAtUtc">Von wann der angezeigte Kontostand ist.</param>
+/// <param name="Bookings">Der Anbieter liefert Buchungen; sonst nur einen Stand.</param>
+/// <param name="Live">Er nennt den Kontostand laufend, nicht nur beim Abruf.</param>
 public sealed record ConnectionView(
-    Guid AccountId, string Account, string Provider, string ProviderName, bool Running, DateTimeOffset? LastSyncAtUtc, string? Error, int? NewTransactions, DateTimeOffset? BalanceAtUtc = null);
+    Guid AccountId, string Account, string Provider, string ProviderName, bool Running, DateTimeOffset? LastSyncAtUtc, string? Error, int? NewTransactions, DateTimeOffset? BalanceAtUtc = null,
+    bool Bookings = true, bool Live = true);
 
 public sealed record ConnectionsView(bool Running, IReadOnlyList<ConnectionView> Accounts);
 
@@ -74,6 +77,10 @@ public sealed class ExchangeHub(
     private sealed class State
     {
         public SingleRun Asking { get; } = new();
+        /// <summary>Je Konto läuft nur ein Abruf; ein zweiter wartet.</summary>
+        public SemaphoreSlim Turn { get; } = new(1, 1);
+        /// <summary>1, solange die App selbst abruft oder darauf wartet: Ein zweiter Anstoß wäre überflüssig.</summary>
+        public int Automatic;
         public volatile Balance? Balance;
         /// <summary>Der gespeicherte Stand wird nach dem Start der App nur einmal gelesen.</summary>
         public volatile bool Restored;
@@ -104,10 +111,13 @@ public sealed class ExchangeHub(
     }
 
     private readonly ConcurrentDictionary<Guid, State> _states = new();
-    private readonly SemaphoreSlim _gate = new(1, 1);
+    /// <summary>Eine Spur je Anbieter: Seine Grenzen gelten für alle Konten zusammen. Verschiedene Anbieter warten nie aufeinander.</summary>
+    private readonly ConcurrentDictionary<string, SemaphoreSlim> _lanes = new();
+    private readonly SemaphoreSlim _filling = new(1, 1);
     private int _refreshing;
+    private int _following;
 
-    private sealed record Target(Guid AccountId, string Account, string Provider, string ProviderName, DateTimeOffset? LastSyncAtUtc, string? StoredError, TimeSpan Every, bool OnlyCash);
+    private sealed record Target(Guid AccountId, string Account, string Provider, string ProviderName, DateTimeOffset? LastSyncAtUtc, string? StoredError, ConnectorTraits Traits);
 
     public async Task<ConnectionsView> StatusAsync(CancellationToken cancellationToken)
     {
@@ -115,9 +125,9 @@ public sealed class ExchangeHub(
         {
             var state = _states.GetValueOrDefault(t.AccountId);
             return new ConnectionView(t.AccountId, t.Account, t.Provider, t.ProviderName, state?.Running ?? false, t.LastSyncAtUtc,
-                state?.Error ?? t.StoredError, state?.NewTransactions, state?.Balance is { Error: null } b ? b.AtUtc : null);
+                state?.Error ?? t.StoredError, state?.NewTransactions, state?.Balance is { Error: null } b ? b.AtUtc : null, t.Traits.Bookings, t.Traits.Live);
         }).ToList();
-        return new ConnectionsView(Volatile.Read(ref _refreshing) == 1 || views.Any(v => v.Running), views);
+        return new ConnectionsView(Volatile.Read(ref _refreshing) == 1 || Volatile.Read(ref _following) > 0 || views.Any(v => v.Running), views);
     }
 
     /// <summary>Startet den automatischen Abruf im Hintergrund; läuft schon einer oder sind alle Konten aktuell, passiert nichts.</summary>
@@ -160,32 +170,45 @@ public sealed class ExchangeHub(
         }
     }
 
-    /// <summary>Banken erlauben nur wenige Abrufe am Tag; ihr Kontostand kommt mit dem Abruf und löst keinen weiteren aus.</summary>
-    private static bool IsSlow(Target target) => target.Every > MinAge;
-
-    private bool IsDue(Target target, TimeSpan minAge) => target.LastSyncAtUtc is not { } last || clock.GetUtcNow() - last >= (target.Every > minAge ? target.Every : minAge);
+    private bool IsDue(Target target, TimeSpan minAge) => target.LastSyncAtUtc is not { } last || clock.GetUtcNow() - last >= (target.Traits.Every > minAge ? target.Traits.Every : minAge);
 
     private async Task RefreshCoreAsync(TimeSpan minAge, CancellationToken cancellationToken)
     {
-        foreach (var target in await TargetsAsync(cancellationToken))
-        {
-            if (!IsDue(target, minAge)) continue;
-            try
-            {
-                var result = await SyncAsync(target.Provider, target.AccountId, cancellationToken);
-                logger.LogInformation("Abruf {Provider} für Konto {Account}: {New} neue Buchungen, {Mismatches} Abweichungen.",
-                    target.Provider, target.AccountId, result.Import.New, result.BalanceMismatches.Count);
-            }
-            catch (ExchangeSyncException ex)
-            {
-                // Ohne Zugangsdaten im Log; geloggt wird nur die interne ID des Kontos.
-                logger.LogWarning("Abruf {Provider} für Konto {Account} fehlgeschlagen: {Message}", target.Provider, target.AccountId, ex.Message);
-            }
-        }
-
+        // Alle Anbieter zugleich: Eine langsame Börse hält die anderen nicht auf.
+        await Task.WhenAll((await TargetsAsync(cancellationToken)).Where(t => IsDue(t, minAge)).Select(t => AutomaticAsync(t, onlyIfDue: true, cancellationToken)));
         await FillPricesAsync(cancellationToken);
         await RecordWealthAsync(cancellationToken);
     }
+
+    /// <summary>Abruf ohne Zutun des Nutzers. Ein Fehler steht am Konto und im Log und betrifft kein anderes Konto.</summary>
+    /// <param name="onlyIfDue">Entfällt, wenn das Konto inzwischen auf anderem Weg abgerufen wurde.</param>
+    private async Task AutomaticAsync(Target target, bool onlyIfDue, CancellationToken cancellationToken)
+    {
+        var state = StateOf(target.AccountId);
+        if (Interlocked.CompareExchange(ref state.Automatic, 1, 0) != 0) return;
+        try
+        {
+            if (onlyIfDue && clock.GetUtcNow() - state.SyncedAt < MinAge) return;
+            var result = await SyncAsync(target.Provider, target.AccountId, cancellationToken);
+            logger.LogInformation("Abruf {Provider} für Konto {Account}: {New} neue Buchungen, {Mismatches} Abweichungen.",
+                target.Provider, target.AccountId, result.Import.New, result.BalanceMismatches.Count);
+        }
+        catch (ExchangeSyncException ex)
+        {
+            // Ohne Zugangsdaten im Log; geloggt wird nur die interne ID des Kontos.
+            logger.LogWarning("Abruf {Provider} für Konto {Account} fehlgeschlagen: {Message}", target.Provider, target.AccountId, ex.Message);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Abruf {Provider} für Konto {Account} fehlgeschlagen", target.Provider, target.AccountId);
+        }
+        finally
+        {
+            Volatile.Write(ref state.Automatic, 0);
+        }
+    }
+
+    private State StateOf(Guid accountId) => _states.GetOrAdd(accountId, _ => new State());
 
     /// <summary>Hält den heutigen Stand fürs Cockpit fest, damit der Verlauf auch an Tagen weiterläuft, an denen niemand die Seite öffnet.</summary>
     private async Task RecordWealthAsync(CancellationToken cancellationToken)
@@ -205,10 +228,11 @@ public sealed class ExchangeHub(
     /// <summary>Kurse für neue Buchungen gleich mit ermitteln. Fehler sind nicht schlimm: der Schritt „Prüfen“ versucht es erneut.</summary>
     private async Task FillPricesAsync(CancellationToken cancellationToken)
     {
-        await using var scope = scopes.CreateAsyncScope();
-        if (scope.ServiceProvider.GetService<PriceFiller>() is not { } filler) return;
+        await _filling.WaitAsync(cancellationToken);
         try
         {
+            await using var scope = scopes.CreateAsyncScope();
+            if (scope.ServiceProvider.GetService<PriceFiller>() is not { } filler) return;
             var result = await filler.FillAsync(cancellationToken);
             if (result.Added > 0) logger.LogInformation("{Count} fehlende Kurse ermittelt.", result.Added);
         }
@@ -216,18 +240,27 @@ public sealed class ExchangeHub(
         {
             logger.LogWarning(ex, "Fehlende Kurse nicht ermittelt");
         }
+        finally
+        {
+            _filling.Release();
+        }
     }
 
-    /// <summary>Ein Konto abrufen. Wartet, falls gerade ein anderer Abruf läuft. Fehler kommen als <see cref="ExchangeSyncException"/>.</summary>
+    /// <summary>
+    /// Ein Konto abrufen. Wartet, falls bei diesem Anbieter gerade ein anderer Abruf läuft. Fehler kommen als <see cref="ExchangeSyncException"/>.
+    /// Wer nicht mehr wartet (geschlossene Seite), bricht den Abruf nicht ab: Der erste holt oft Jahre an Buchungen.
+    /// </summary>
     public Task<ExchangeSyncResult> SyncAsync(string provider, Guid accountId, CancellationToken cancellationToken) =>
-        RunAsync(provider, accountId, (connector, _) => connector.SyncAsync(accountId, cancellationToken), cancellationToken);
+        RunAsync(provider, accountId, (connector, _) => connector.SyncAsync(accountId, lifetime.ApplicationStopping), lifetime.ApplicationStopping).WaitAsync(cancellationToken);
 
     /// <summary>Wie <see cref="SyncAsync"/>, aber mit eigener Arbeit: So kommen Stände herein, die ein Skript bringt.</summary>
     public async Task<ExchangeSyncResult> RunAsync(
         string provider, Guid accountId, Func<IExchangeConnector, IServiceProvider, Task<ExchangeSyncResult>> work, CancellationToken cancellationToken)
     {
-        var state = _states.GetOrAdd(accountId, _ => new State());
-        await _gate.WaitAsync(cancellationToken);
+        var state = StateOf(accountId);
+        // Immer erst das Konto, dann der Anbieter: So können sich zwei Abrufe nie gegenseitig blockieren.
+        using var turn = await EnterAsync(state.Turn, cancellationToken);
+        using var lane = await EnterAsync(_lanes.GetOrAdd(provider, _ => new SemaphoreSlim(1, 1)), cancellationToken);
         state.Running = true;
         var started = state.SyncedAt = clock.GetUtcNow();
         ExchangeSyncResult? done = null;
@@ -243,7 +276,7 @@ public sealed class ExchangeHub(
             state.NewTransactions = result.Import.New;
             state.Pending = result.Import.New > 0 ? 0 : Math.Max(0, state.Pending - 1);
             // Der Kontostand einer Bank kommt mit dem Abruf; der alte gälte sonst noch einige Sekunden.
-            if (connector.RefreshEvery > MinAge && state.Balance is { } known) state.Balance = known with { AskedAtUtc = default };
+            if (!connector.Traits.Live && state.Balance is { } known) state.Balance = known with { AskedAtUtc = default };
             return result;
         }
         catch (ExchangeSyncException ex)
@@ -255,8 +288,18 @@ public sealed class ExchangeHub(
         {
             if (done is not null || problem is not null) await LogAsync(provider, accountId, started, done, problem);
             state.Running = false;
-            _gate.Release();
         }
+    }
+
+    private static async Task<IDisposable> EnterAsync(SemaphoreSlim gate, CancellationToken cancellationToken)
+    {
+        await gate.WaitAsync(cancellationToken);
+        return new Exit(gate);
+    }
+
+    private sealed class Exit(SemaphoreSlim gate) : IDisposable
+    {
+        public void Dispose() => gate.Release();
     }
 
     /// <summary>Hält den Abruf im Protokoll fest. Klappt das nicht, ist der Abruf selbst trotzdem gültig.</summary>
@@ -280,17 +323,17 @@ public sealed class ExchangeHub(
     /// <summary>Fehler und Kontostand vergessen, z. B. nachdem ein neuer Key gespeichert oder der alte entfernt wurde.</summary>
     public async Task ForgetAsync(Guid accountId, CancellationToken cancellationToken)
     {
-        var state = _states.GetOrAdd(accountId, _ => new State());
+        var state = StateOf(accountId);
         await using var scope = scopes.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<IConnectionStore>().DeleteStandingAsync(accountId, cancellationToken);
-        (state.Error, state.NewTransactions, state.Balance, state.Restored, state.SavedAt) = (null, null, null, true, default);
+        (state.Error, state.NewTransactions, state.Balance, state.Restored, state.SavedAt, state.SyncedAt) = (null, null, null, true, default, default);
     }
 
     /// <summary>Nach dem Start gilt zuerst der gespeicherte Stand; die erste Nachfrage ersetzt ihn.</summary>
     private async Task RestoreAsync(Target target, State state)
     {
         // Banken und das Skript legen ihren Stand selbst ab, verschlüsselt beim Zugang.
-        if (state.Restored || IsSlow(target)) return;
+        if (state.Restored || !target.Traits.Live) return;
         try
         {
             await using var scope = scopes.CreateAsyncScope();
@@ -308,7 +351,7 @@ public sealed class ExchangeHub(
     private async Task KeepAsync(Target target, State state, Balance? before, Balance next)
     {
         var now = clock.GetUtcNow();
-        if (IsSlow(target) || next.Error is not null || (before is not null && now - state.SavedAt < SaveEvery && Same(before.Amounts, next.Amounts))) return;
+        if (!target.Traits.Live || next.Error is not null || (before is not null && now - state.SavedAt < SaveEvery && Same(before.Amounts, next.Amounts))) return;
         try
         {
             await using var scope = scopes.CreateAsyncScope();
@@ -329,7 +372,7 @@ public sealed class ExchangeHub(
             foreach (var target in await TargetsAsync(cancellationToken))
             {
                 _ = Ask(target);
-                if (IsSlow(target) && IsDue(target, MinAge)) _ = Task.Run(() => FollowAsync(target), CancellationToken.None);
+                if (!target.Traits.Live && IsDue(target, MinAge)) _ = Task.Run(() => FollowAsync(target, onlyIfDue: true), CancellationToken.None);
             }
         return await StatusAsync(cancellationToken);
     }
@@ -354,18 +397,18 @@ public sealed class ExchangeHub(
 
     private static AccountBalance Valued(Target target, Balance balance, LivePriceList list)
     {
-        if (balance.Error is not null) return new AccountBalance(target.AccountId, balance.AtUtc, balance.Error, [], null, [], target.OnlyCash) { LastKnown = balance.LastKnown };
+        if (balance.Error is not null) return new AccountBalance(target.AccountId, balance.AtUtc, balance.Error, [], null, [], target.Traits.OnlyCash) { LastKnown = balance.LastKnown };
         BalanceItem Item(KeyValuePair<string, decimal> b) => new(b.Key, b.Value, list.Of(b.Key), b.Value * list.Of(b.Key));
         var items = balance.Amounts.Select(Item)
             .OrderByDescending(i => i.EurValue ?? -1).ThenBy(i => i.Asset, StringComparer.Ordinal).ToList();
         var valued = items.Where(i => i.EurValue is not null).ToList();
         return new AccountBalance(target.AccountId, balance.AtUtc, null, items, items.Count == 0 ? 0m : valued.Count == 0 ? null : valued.Sum(i => i.EurValue!.Value),
-            items.Where(i => i.EurValue is null).Select(i => i.Asset).ToList(), target.OnlyCash) { OpenResults = balance.OpenResults.Select(Item).ToList(), Papers = balance.Papers, Covers = balance.Covers };
+            items.Where(i => i.EurValue is null).Select(i => i.Asset).ToList(), target.Traits.OnlyCash) { OpenResults = balance.OpenResults.Select(Item).ToList(), Papers = balance.Papers, Covers = balance.Covers };
     }
 
     private async Task<Balance> BalanceAsync(Target target, CancellationToken cancellationToken)
     {
-        var state = _states.GetOrAdd(target.AccountId, _ => new State());
+        var state = StateOf(target.AccountId);
         await RestoreAsync(target, state);
         var asked = Ask(target);
         await SingleRun.WithinAsync(asked, state.Balance is null ? FirstBalancePatience : BalancePatience, cancellationToken);
@@ -376,7 +419,7 @@ public sealed class ExchangeHub(
     /// <summary>Fragt die Börse, wenn der letzte Stand alt genug ist. Hat er sich geändert, folgen die Buchungen im Hintergrund.</summary>
     private Task Ask(Target target)
     {
-        var state = _states.GetOrAdd(target.AccountId, _ => new State());
+        var state = StateOf(target.AccountId);
         if (state.Balance is { } last && clock.GetUtcNow() - last.AskedAtUtc < BalanceAge) return Task.CompletedTask;
         return state.Asking.Start(async () =>
         {
@@ -385,36 +428,32 @@ public sealed class ExchangeHub(
             if (next.Error is not null) next = next with { LastKnown = state.Balance?.Confirmed };
             var before = Interlocked.Exchange(ref state.Balance, next);
             await KeepAsync(target, state, before, next);
-            if (IsSlow(target)) return;
+            if (!target.Traits.Live) return;
             if (before is { Error: null } && next.Error is null && !Same(before.Amounts, next.Amounts)) state.Pending = Tries;
             if (state.Pending > 0 && clock.GetUtcNow() - state.SyncedAt >= ChangeAge && ExchangeServiceCollectionExtensions.AutoRefreshEnabled(configuration))
-                _ = Task.Run(() => FollowAsync(target));
+                _ = Task.Run(() => FollowAsync(target, onlyIfDue: false));
         });
     }
 
     private static bool Same(IReadOnlyDictionary<string, decimal> a, IReadOnlyDictionary<string, decimal> b) =>
         a.Count == b.Count && a.All(x => b.TryGetValue(x.Key, out var amount) && amount == x.Value);
 
-    /// <summary>Holt nach einer Änderung des Kontostands die Buchungen dazu.</summary>
-    private async Task FollowAsync(Target target)
+    /// <summary>Holt nach einer Änderung des Kontostands die Buchungen dazu; bei Banken und Wallets den Stand, wenn es Zeit ist.</summary>
+    private async Task FollowAsync(Target target, bool onlyIfDue)
     {
-        if (Interlocked.CompareExchange(ref _refreshing, 1, 0) != 0) return;
+        Interlocked.Increment(ref _following);
         try
         {
-            await SyncAsync(target.Provider, target.AccountId, lifetime.ApplicationStopping);
-            await FillPricesAsync(lifetime.ApplicationStopping);
+            await AutomaticAsync(target, onlyIfDue, lifetime.ApplicationStopping);
+            if (target.Traits.Bookings) await FillPricesAsync(lifetime.ApplicationStopping);
         }
-        catch (Exception ex) when (ex is ExchangeSyncException or OperationCanceledException)
+        catch (OperationCanceledException)
         {
-            // Die Meldung steht am Konto.
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "Buchungen nach geändertem Kontostand nicht geholt");
+            // Die App wird beendet.
         }
         finally
         {
-            Volatile.Write(ref _refreshing, 0);
+            Interlocked.Decrement(ref _following);
         }
     }
 
@@ -449,7 +488,7 @@ public sealed class ExchangeHub(
             foreach (var id in await store.AccountsWithCredentialsAsync(connector.Provider, cancellationToken))
                 if (await store.GetCredentialAsync(id, connector.Provider, cancellationToken) is { } c)
                     targets.Add(new Target(id, names.GetValueOrDefault(id, connector.DisplayName), connector.Provider, connector.DisplayName,
-                        c.LastSyncAtUtc, SyncSummary.ErrorOf(c.LastSyncSummary), connector.RefreshEvery, connector.OnlyCash));
+                        c.LastSyncAtUtc, SyncSummary.ErrorOf(c.LastSyncSummary), connector.Traits));
         return targets;
     }
 

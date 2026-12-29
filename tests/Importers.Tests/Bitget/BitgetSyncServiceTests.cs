@@ -50,12 +50,14 @@ public class BitgetSyncServiceTests
 
     private static BitgetCredentials Key => new("my-key", "my-secret", "my-pass");
 
+    private static Dictionary<string, string> Values(BitgetCredentials c) => new() { ["apiKey"] = c.ApiKey, ["secret"] = c.Secret, ["passphrase"] = c.Passphrase };
+
     // ---- Zugangsdaten ------------------------------------------------------------------------------------
 
     [Fact]
     public async Task Speichert_Zugangsdaten_nur_verschluesselt_und_meldet_den_Kontotyp()
     {
-        var check = await _service.SaveCredentialsAsync(_importStore.AccountId, Key, CancellationToken.None);
+        var check = await _service.ConnectAsync(_importStore.AccountId, Values(Key), CancellationToken.None);
 
         check.AccountType.Should().Be("classic");
         check.Warnings.Should().BeEmpty();
@@ -69,7 +71,7 @@ public class BitgetSyncServiceTests
     {
         _client.Route("/api/v2/spot/account/info", "{\"userId\":\"4711\",\"authorities\":[\"readonly\"]}");
 
-        await _service.SaveCredentialsAsync(_importStore.AccountId, Key, CancellationToken.None);
+        await _service.ConnectAsync(_importStore.AccountId, Values(Key), CancellationToken.None);
 
         _syncStore.Identifiers[_importStore.AccountId].Should().Be("UID 4711");
     }
@@ -80,7 +82,7 @@ public class BitgetSyncServiceTests
         _client.Route("/api/v2/spot/account/info", "{\"userId\":\"4711\",\"authorities\":[\"readonly\"]}");
         _syncStore.Identifiers[_importStore.AccountId] = "UID 1234 (von Hand)";
 
-        await _service.SaveCredentialsAsync(_importStore.AccountId, Key, CancellationToken.None);
+        await _service.ConnectAsync(_importStore.AccountId, Values(Key), CancellationToken.None);
         await _service.SyncAsync(_importStore.AccountId, CancellationToken.None);
 
         _syncStore.Identifiers[_importStore.AccountId].Should().Be("UID 1234 (von Hand)");
@@ -91,7 +93,7 @@ public class BitgetSyncServiceTests
     {
         _client.Route("/api/v2/spot/account/info", "{\"authorities\":[\"readonly\",\"spot_trade\"]}");
 
-        var check = await _service.SaveCredentialsAsync(_importStore.AccountId, Key, CancellationToken.None);
+        var check = await _service.ConnectAsync(_importStore.AccountId, Values(Key), CancellationToken.None);
 
         check.Warnings.Should().ContainSingle().Which.Should().Contain("Leserechten");
         _syncStore.Credentials[_importStore.AccountId].PermissionWarnings.Should().Contain("Leserechten");
@@ -103,7 +105,7 @@ public class BitgetSyncServiceTests
         _client.Route("/api/v3/account/info", _ => throw new BitgetApiException("40012", "apikey/password is incorrect"));
         _client.Route("/api/v2/spot/account/info", _ => throw new BitgetApiException("40012", "apikey/password is incorrect"));
 
-        var act = () => _service.SaveCredentialsAsync(_importStore.AccountId, Key, CancellationToken.None);
+        var act = () => _service.ConnectAsync(_importStore.AccountId, Values(Key), CancellationToken.None);
 
         var ex = (await act.Should().ThrowAsync<ExchangeSyncException>()).Which;
         ex.Message.Should().Contain("apikey/password is incorrect").And.NotContain("my-secret").And.NotContain("my-key");
@@ -116,7 +118,7 @@ public class BitgetSyncServiceTests
     [InlineData("k", "s", " ")]
     public async Task Unvollstaendige_Zugangsdaten_werden_abgelehnt(string key, string secret, string pass)
     {
-        var act = () => _service.SaveCredentialsAsync(_importStore.AccountId, new BitgetCredentials(key, secret, pass), CancellationToken.None);
+        var act = () => _service.ConnectAsync(_importStore.AccountId, Values(new BitgetCredentials(key, secret, pass)), CancellationToken.None);
 
         await act.Should().ThrowAsync<ExchangeSyncException>();
     }
@@ -124,7 +126,7 @@ public class BitgetSyncServiceTests
     [Fact]
     public async Task Unbekanntes_Konto_wird_abgelehnt()
     {
-        var act = () => _service.SaveCredentialsAsync(Guid.NewGuid(), Key, CancellationToken.None);
+        var act = () => _service.ConnectAsync(Guid.NewGuid(), Values(Key), CancellationToken.None);
 
         await act.Should().ThrowAsync<ExchangeSyncException>();
     }
@@ -133,7 +135,7 @@ public class BitgetSyncServiceTests
 
     private async Task<ExchangeSyncResult> FirstSync()
     {
-        await _service.SaveCredentialsAsync(_importStore.AccountId, Key, CancellationToken.None);
+        await _service.ConnectAsync(_importStore.AccountId, Values(Key), CancellationToken.None);
         return await _service.SyncAsync(_importStore.AccountId, CancellationToken.None);
     }
 
@@ -214,7 +216,7 @@ public class BitgetSyncServiceTests
     [Fact]
     public async Task Bitget_Fehler_beim_Abruf_wird_gemeldet_und_am_Key_vermerkt()
     {
-        await _service.SaveCredentialsAsync(_importStore.AccountId, Key, CancellationToken.None);
+        await _service.ConnectAsync(_importStore.AccountId, Values(Key), CancellationToken.None);
         _client.Route("/api/v3/account/info", _ => throw new BitgetApiException("429", "rate limited"));
         _client.Route("/api/v2/spot/account/info", _ => throw new BitgetApiException("429", "rate limited"));
 
@@ -300,7 +302,7 @@ public class BitgetSyncServiceTests
             "USDC-FUTURES" => "[{\"marginCoin\":\"USDC\",\"available\":\"60\",\"locked\":\"10\",\"isolatedMargin\":\"30\",\"unrealizedPL\":\"\",\"isolatedUnrealizedPL\":\"5\"}]",
             _ => "[]",
         });
-        await _service.SaveCredentialsAsync(_importStore.AccountId, Key, CancellationToken.None);
+        await _service.ConnectAsync(_importStore.AccountId, Values(Key), CancellationToken.None);
 
         var standing = await ((IExchangeConnector)_service).GetStandingAsync(_importStore.AccountId, CancellationToken.None);
 

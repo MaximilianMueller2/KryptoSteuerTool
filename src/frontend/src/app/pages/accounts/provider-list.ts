@@ -3,8 +3,6 @@ import { AccountType, ApiProviderKey } from '../../core/api/models';
 /** Zugang für den automatischen Abruf, den die App selbst beherrscht. */
 export interface ApiAccess {
   key: ApiProviderKey;
-  /** Ob zum Key eine Passphrase gehört. */
-  passphrase: boolean;
   steps: string[];
 }
 
@@ -93,7 +91,7 @@ export const PROVIDERS: Provider[] = [
     identifierLabel: 'UID',
     identifierHint: 'Wird automatisch übernommen, sobald ein API-Key hinterlegt ist. Sonst steht sie in deinem Bitget-Profil.',
     api: {
-      key: 'bitget', passphrase: true,
+      key: 'bitget',
       steps: [
         'In Bitget unter API-Verwaltung einen neuen API-Key anlegen und nur Leserechte anhaken.',
         'Die Passphrase legst du dabei selbst fest; notiere sie.',
@@ -110,7 +108,7 @@ export const PROVIDERS: Provider[] = [
     identifierLabel: 'Kunden-ID',
     identifierHint: 'Steht in deinem Bitvavo-Konto unter den Einstellungen oder auf Dokumenten von Bitvavo.',
     api: {
-      key: 'bitvavo', passphrase: false,
+      key: 'bitvavo',
       steps: [
         'In Bitvavo in den Einstellungen unter API einen neuen API-Key anlegen und nur das Leserecht anhaken, nicht Handeln oder Auszahlen.',
         'Key und Secret gleich kopieren; das Secret wird später nicht mehr angezeigt.',
@@ -126,7 +124,7 @@ export const PROVIDERS: Provider[] = [
     identifierLabel: 'UID',
     identifierHint: 'Wird automatisch übernommen, sobald ein API-Key hinterlegt ist. Sonst auf der Website mit der Maus auf das Profilsymbol oben rechts gehen; die UID steht im Menü.',
     api: {
-      key: 'bybit', passphrase: false,
+      key: 'bybit',
       steps: [
         'Auf der Website über das Profilsymbol „API“ öffnen und einen neuen Key anlegen. Wähle „System-generated API Keys“.',
         'Als Verwendung „API Transaction“ und als Recht „Read-Only“ wählen. Dann alle Bereiche anhaken, damit keine Buchung fehlt. Bietet dir bybit.eu das nicht an, nimm den Weg per Datei.',

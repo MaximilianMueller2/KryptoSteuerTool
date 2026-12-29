@@ -9,7 +9,7 @@ const ETH = '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045';
 const wallet = { id: 'w1', name: 'Ledger', type: 'Wallet', platform: 'Ledger', country: null, subAccount: null, identifier: BTC };
 const entry = { network: 'Bitcoin' as const, address: BTC, isKey: false, balances: { BTC: 0.5 }, unknown: 0, warning: null };
 const status = (o: Partial<WalletStatus> = {}): WalletStatus => ({ configured: true, addresses: [entry], lastSyncAtUtc: '2026-12-29T10:00:00Z', standingAtUtc: '2026-12-29T10:00:00Z', error: null, differences: [], ...o });
-const linked = { running: false, accounts: [{ accountId: 'w1', account: 'Ledger', provider: 'wallet', providerName: 'Blockchain', running: false, lastSyncAtUtc: '2026-12-29T10:00:00Z', error: null, newTransactions: 0 }] };
+const linked = { running: false, accounts: [{ accountId: 'w1', account: 'Ledger', provider: 'wallet', bookings: false, live: false, providerName: 'Blockchain', running: false, lastSyncAtUtc: '2026-12-29T10:00:00Z', error: null, newTransactions: 0 }] };
 const URL = '/api/accounts/w1/wallet';
 
 async function page(current?: WalletStatus) {
