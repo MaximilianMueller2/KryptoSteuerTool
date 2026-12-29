@@ -20,7 +20,7 @@
           <mat-icon [class.bad]="r.database !== 'Up'">{{ r.database === 'Up' ? 'check_circle' : 'cancel' }}</mat-icon>
           <span><ng-container i18n="@@health.database">Datenbank</ng-container> {{ r.database === 'Up' ? 'läuft' : 'nicht erreichbar' }}</span>
         </p>
-        <p class="muted version"><ng-container i18n="@@health.version">Version</ng-container> {{ r.version }}</p>
+        <p class="muted version"><ng-container i18n="@@health.version">Version</ng-container> {{ r.version.split('+')[0] }}@if (r.version.split('+')[1]; as c) { ({{ c.slice(0, 7) }}) }</p>
       }
     }
   }

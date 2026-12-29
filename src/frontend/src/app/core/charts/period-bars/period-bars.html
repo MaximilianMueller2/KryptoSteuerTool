@@ -11,6 +11,6 @@
     }
   </div>
 </div>
-<div class="labels" aria-hidden="true">
-  @for (b of bars(); track b.key) { <span>{{ b.label }}@if (b.sub) { <small>{{ b.sub }}</small> }</span> }
+<div class="labels" [class.many]="bars().length > 6" aria-hidden="true">
+  @for (b of bars(); track b.key) { <span><span class="long">{{ b.label }}</span><span class="short">{{ b.short }}</span>@if (b.sub) { <small>{{ b.sub }}</small> }</span> }
 </div>

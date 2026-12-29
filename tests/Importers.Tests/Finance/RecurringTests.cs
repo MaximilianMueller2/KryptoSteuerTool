@@ -50,6 +50,14 @@ public class RecurringTests
     }
 
     [Fact]
+    public void Umsaetze_ueber_null_Euro_zaehlen_nicht()
+    {
+        // Ein Kontoabschluss ohne Entgelt: Daraus wird weder ein Vertrag noch eine Teilung durch null.
+        Find([Paid("Kontoabschluss", 0m, new(2026, 6, 30)), Paid("Kontoabschluss", 0m, new(2026, 9, 30)), Paid("Kontoabschluss", -6.50m, new(2026, 12, 28))]).Should().BeEmpty();
+        Find([.. Monthly("Verein", new(2026, 8, 3), -5m, -5m, -5m, -5m, -5m), Paid("Verein", 0m, new(2026, 11, 20))]).Should().ContainSingle().Which.Amount.Should().Be(-5m);
+    }
+
+    [Fact]
     public void Einkaeufe_sind_keine_Vertraege()
     {
         // Unregelmäßiger Abstand, und einmal im Monat mit ganz verschiedenen Beträgen.

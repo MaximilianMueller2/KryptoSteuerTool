@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { Span, moveSpan, zoomSpan } from './span';
+import { zoomOf } from '../screen-zoom';
 
 /** So weit muss die Maus gezogen werden, damit es als Auswahl gilt. */
 const DRAG_PIXELS = 8;
@@ -81,7 +82,8 @@ export class SpanGestures {
 
   private point(event: PointerEvent): void {
     this.hover.set(Math.round(this.target.indexAt(event.clientX)));
-    this.height.set(event.clientY - (event.currentTarget as Element).getBoundingClientRect().top);
+    const area = event.currentTarget as Element;
+    this.height.set((event.clientY - area.getBoundingClientRect().top) / zoomOf(area));
   }
 
   /** Nur mit gedrückter Strg-Taste (oder ⌘); sonst scrollt das Mausrad weiter die Seite. */

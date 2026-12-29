@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MarketApi, MarketWorld } from '../../api/market-api';
 import { NAV_AREAS, NavArea, areaOf, classOf, linkOf, tabTargets } from '../areas';
 import { classScore, verdict } from '../tone';
+import { zoomOf } from '../../screen-zoom';
 
 /** Kurz warten, damit beim Vorbeifahren nichts aufklappt und der Weg ins Menü nicht genau sein muss. */
 export const OPEN_MS = 80;
@@ -117,9 +118,10 @@ export class NavMenu {
   }
 
   private show(id: NavArea['id']): void {
-    const left = this.host.querySelector(`[data-area="${id}"]`)?.getBoundingClientRect().left ?? 0;
+    const zoom = zoomOf(this.host);
+    const left = (this.host.querySelector(`[data-area="${id}"]`)?.getBoundingClientRect().left ?? 0) / zoom;
     const wide = NAV_AREAS.some((a) => a.id === id && a.classes);
-    this.shift.set(Math.max(12 - left, Math.min(0, (this.document.defaultView?.innerWidth ?? 0) - 12 - (wide ? WIDE_WIDTH : PANEL_WIDTH) - left)));
+    this.shift.set(Math.max(12 - left, Math.min(0, (this.document.defaultView?.innerWidth ?? 0) / zoom - 12 - (wide ? WIDE_WIDTH : PANEL_WIDTH) - left)));
     if (wide) this.loadTones();
     this.open.set(id);
   }

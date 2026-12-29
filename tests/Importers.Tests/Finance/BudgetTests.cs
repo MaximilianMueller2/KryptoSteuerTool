@@ -1,4 +1,6 @@
 using KryptoSteuer.Application.Finance;
+using KryptoSteuer.Application.Wealth;
+using KryptoSteuer.Domain.Ledger;
 using C = KryptoSteuer.Application.Finance.PaymentCategory;
 
 namespace KryptoSteuer.Importers.Tests.Finance;
@@ -8,6 +10,17 @@ public class BudgetTests
 {
     private static readonly Guid Giro = Guid.NewGuid(), Savings = Guid.NewGuid();
     private static readonly DateOnly Today = new(2026, 12, 29);
+    [Fact]
+    public void Kredit_aus_dem_Vermoegen_kommt_im_Finanzplan_an()
+    {
+        var giro = new WealthPosition(WealthClass.Cash, "EUR", "EUR", Giro, null, 3_000m, 1m, 3_000m, null, null, WealthBasis.Exchange);
+        // Schulden stehen je Position als positiver Betrag, so liefert sie WealthBuilder.
+        var loan = new WealthPosition(WealthClass.Debt, "Ratenkredit", null, Giro, null, null, null, 5_000m, null, null, WealthBasis.Manual) { Loan = new(12m, 200m, new(2029, 1, 1), 900m) };
+        var money = Holdings.From(new(default, -2_000m, [new(WealthClass.Cash, 3_000m, [giro], []), new(WealthClass.Debt, -5_000m, [loan], [])], [], []));
+        money.Debts.Should().Equal(new OpenDebt("Ratenkredit", 5_000m, 12m, 200m));
+        money.Accounts[Giro].Should().Be(new AccountMoney(3_000m, 3_000m));
+    }
+
     private static readonly Holdings NoMoney = new(null, new Dictionary<Guid, AccountMoney>());
     private int _ids;
 

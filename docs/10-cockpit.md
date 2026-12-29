@@ -80,7 +80,7 @@ Prozente beziehen sich auf den Teil, der sich zerlegen lässt. Reine Anzeige: ge
 
 ## Verlauf
 
-`WealthHistoryBuilder` rechnet Krypto und Wertpapiere für jeden Tag seit der ersten Buchung nach: Bestand laut Buchungen mal Tageskurs. Nach der letzten Buchung eines Kontos gilt der heutige Bestand aus dem Cockpit.
+`WealthHistoryBuilder` rechnet Krypto und Wertpapiere für jeden Tag seit der ersten Buchung nach: Bestand laut Buchungen mal Tageskurs. Nach der letzten Buchung eines Kontos gilt der heutige Bestand aus dem Cockpit; ein Übertrag auf ein eigenes Konto zählt dabei auch für das Zielkonto als Buchung, sonst stünden die Coins bis dahin doppelt da.
 
 **Wert, Eingezahlt, Gewinn.** Die Fläche zwischen den Linien „Wert“ und „Eingezahlt“ ist der Gewinn oder Verlust; die Zahl darüber gilt für die gezeigte Zeitspanne.
 

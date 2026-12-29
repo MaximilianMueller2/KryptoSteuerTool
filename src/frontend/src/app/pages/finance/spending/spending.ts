@@ -41,7 +41,7 @@ export class Spending {
     const [first, last] = [months[0], months[months.length - 1]];
     const name = (m: typeof first) => long.format(dateOf(m.month.slice(0, 7)));
     return {
-      title: months.length === 1 ? `${name(first)}${isWhole(first, this.view()) || first === this.view().months[0] ? '' : ' (bisher)'}` : `${name(first)} – ${name(last)}`,
+      title: months.length === 1 ? `${name(first)}${isWhole(first, this.view()) || first === this.view().months[0] ? '' : ' (bisher)'}` : `${first.month.slice(0, 4) === last.month.slice(0, 4) ? name(first).split(' ')[0] : name(first)} – ${name(last)}`,
       spent: formatEur(s.spent), average: s.average === null ? null : formatEur(s.average), usual: s.usual === null ? null : formatEur(s.usual), saved: s.saved && formatEur(s.saved.spent),
     };
   });

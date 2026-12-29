@@ -59,7 +59,8 @@ public sealed class NewsService(SocialService social, IMarketSeriesStore series,
             state.Error = await social.RefreshChannelsAsync(cancellationToken);
             var now = clock.GetUtcNow();
             var stored = await social.PostsAsync(now - Shown, cancellationToken);
-            string[] wanted = ["BTC", .. state.Asked.Where(a => now - a.Value < AskedFor).Select(a => a.Key), .. stored.Select(p => NewsReader.Read(p.Text).Coins.FirstOrDefault()).OfType<string>()];
+            // Der zuletzt gefragte Coin zuerst; fehlte er unter den sechs, rechnete jede Anfrage alles neu.
+            string[] wanted = ["BTC", .. state.Asked.Where(a => now - a.Value < AskedFor).OrderByDescending(a => a.Value).Select(a => a.Key), .. stored.Select(p => NewsReader.Read(p.Text).Coins.FirstOrDefault()).OfType<string>()];
             await Task.WhenAll(wanted.Distinct().Take(MaxCoins).Select(s => PricesAsync(s, now, cancellationToken)));
             // Aus allen noch gespeicherten Beiträgen, damit auch Tage zählen, an denen die App erst später lief.
             await series.SaveAsync(MarketIds.NewsBalance, NewsBuilder.Days(NewsBuilder.Items(await social.PostsAsync(null, cancellationToken), new Dictionary<string, IReadOnlyList<Candle>>(), now), DateOnly.FromDateTime(now.UtcDateTime)), cancellationToken);

@@ -47,9 +47,10 @@ public static class Liquidity
             var (from, to) = (start.AddMonths(i), start.AddMonths(i + 1).AddDays(-1));
             // Vom laufenden Monat fehlt nur noch der Rest; was schon eingegangen ist, kommt nicht noch einmal.
             var part = i == 0 ? (to.DayNumber - today.DayNumber) / (decimal)to.Day : 1m;
-            var due = Due(running.Where(r => !Categorizer.IsKept(r.Category)), i == 0 ? today.AddDays(1) : from, to);
+            // Fälliges, das noch nicht gebucht ist (Feiertag, Wochenende), geht vom heutigen Guthaben noch ab.
+            var due = Due(running.Where(r => !Categorizer.IsKept(r.Category)), i == 0 ? DateOnly.MinValue : from, to);
             net += (i == 0 ? income * Math.Max(0m, 1m - (view.Months.LastOrDefault(m => m.Month == start)?.Income ?? 0m) / (basis.Income ?? income)) : income) - daily * part - due;
-            saved += Due(running.Where(r => Categorizer.IsKept(r.Category)), i == 0 ? today.AddDays(1) : from, to);
+            saved += Due(running.Where(r => Categorizer.IsKept(r.Category)), i == 0 ? DateOnly.MinValue : from, to);
             ahead += part;
             // Zwei Unsicherheiten: die Monate selbst und der Durchschnitt, aus dem sie geschätzt sind.
             result.Add(new(to, net, saved, (decimal)(deviation * Math.Sqrt((double)(ahead + ahead * ahead / n))), due));

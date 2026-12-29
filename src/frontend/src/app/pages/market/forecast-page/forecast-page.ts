@@ -1,13 +1,14 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DOCUMENT, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { EMPTY, Subscription, expand, switchMap, timer } from 'rxjs';
+import { EMPTY, Subscription, expand, switchMap } from 'rxjs';
 import { ForecastApi, ForecastCoin, ForecastView, ModelId } from '../../../core/api/forecast-api';
 import { LastSeen } from '../../../core/live/remembered';
+import { pauseOf } from '../../../core/live/visible';
 import { lastValue, rememberValue } from '../../../core/navigation/chosen-value';
 import { PageView, currentParts, currentView, grouped } from '../../../core/navigation/current-view';
 import { NextPage } from '../../../core/navigation/next-page/next-page';
@@ -37,6 +38,8 @@ import { WaveScenarios } from '../wave-scenarios/wave-scenarios';
 
 /** Abstand der Nachfragen, solange das Backend noch mit neuen Kursen rechnet. */
 const FOLLOW_MS = 1_500;
+/** Dauert es länger, seltener: Jede Antwort bringt die ganze Prognose mit. */
+const MOST_MS = 10_000;
 
 /** Prognose: Szenarien nach Elliott, Hoch und Tief des Zyklus, Kursspannen, Boden- und Top-Zonen und Muster, jeweils mit der bisherigen Trefferquote; auf Wunsch prüft und korrigiert eine KI die Spannen. */
 @Component({
@@ -50,6 +53,7 @@ export class ForecastPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly seen = inject(LastSeen).values;
+  private readonly document = inject(DOCUMENT);
   private request?: Subscription;
 
   protected readonly coins = signal<ForecastCoin[]>([{ symbol: 'BTC', name: 'Bitcoin' }]);
@@ -131,7 +135,7 @@ export class ForecastPage implements OnInit {
     this.failed.set(false);
     this.request?.unsubscribe();
     const symbol = this.symbol();
-    this.request = this.forecast.view(symbol).pipe(expand((v) => (v?.refreshing ? timer(FOLLOW_MS).pipe(switchMap(() => this.forecast.view(symbol))) : EMPTY))).subscribe({
+    this.request = this.forecast.view(symbol).pipe(expand((v, i) => (v?.refreshing ? pauseOf(this.document, Math.min(MOST_MS, FOLLOW_MS * 1.3 ** i)).pipe(switchMap(() => this.forecast.view(symbol))) : EMPTY))).subscribe({
       next: (v) => {
         if (v) this.show(v);
         if (!v?.refreshing) this.loading.set(false);

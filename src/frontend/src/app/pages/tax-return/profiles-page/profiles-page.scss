@@ -1,6 +1,7 @@
 .head { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
 .new { margin: 12px 0 16px; }
 @media (max-width: 600px) { .head { gap: 0; } .head .page-head { margin-bottom: 0; } }
+.head + .empty { margin-top: 16px; }
 .empty { text-align: center; padding: 40px 24px; }
 .empty > mat-icon { font-size: 48px; width: 48px; height: 48px; color: var(--mat-sys-primary); }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start; }

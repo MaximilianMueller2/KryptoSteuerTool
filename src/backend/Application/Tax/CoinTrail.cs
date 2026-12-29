@@ -228,7 +228,7 @@ public sealed class CoinTrailService(ITaxDataStore store, TaxRunService taxRuns,
         foreach (var reader in readers)
             rows.AddRange(reader.Rows((await store.GetRawRecordsAsync(reader.Source, reader.ExternalIdPrefix, cancellationToken))
                 .Where(r => r.AccountId == outgoing.AccountId).Select(r => r.Record)));
-        var computed = await taxRuns.ComputeAsync(new TaxRunRequest { Year = clock.GetUtcNow().Year }, cancellationToken);
+        var computed = await taxRuns.ComputeAsync(TaxRunRequest.Current(clock), cancellationToken);
         return CoinTrailBuilder.Build(outgoing, assetId, data, computed.Result, rows, (await accounts.ListAsync(cancellationToken)).ToDictionary(a => a.Id));
     }
 }

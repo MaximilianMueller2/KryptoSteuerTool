@@ -1,6 +1,7 @@
 import { AssetChange, LiveAsset, MarketAsset, MarketSignal, MarketView, MarketWorld, WorldId } from '../../core/api/market-api';
 import { ChartLine } from '../../core/charts/time-chart/time-chart';
 import { formatMonth, formatNumber } from '../../core/charts/scales';
+import { signOf } from '../../core/german';
 import { ChartDef } from './market-charts';
 import { daily, indexed } from './market-readings';
 
@@ -21,7 +22,7 @@ export const DETAIL_VIEW = 'genau';
 export const worldDef = (id: WorldId): WorldDef => WORLDS.find((w) => w.id === id)!;
 
 /** „+5,1 %“; `null` ohne Wert. */
-export const signedPercent = (v: number | null): string | null => (v === null ? null : `${v > 0 ? '+' : v < 0 ? '−' : ''}${formatNumber(Math.abs(v), 1)} %`);
+export const signedPercent = (v: number | null): string | null => (v === null ? null : `${signOf(v)}${formatNumber(Math.abs(v), 1)} %`);
 
 /** Kurs mit seiner Einheit: „3.369 € je Unze“, „7.386 Punkte“. */
 export function priceText(price: number, unit: string, currency = 'EUR'): string {

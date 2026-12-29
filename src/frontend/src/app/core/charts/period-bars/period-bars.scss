@@ -1,9 +1,9 @@
-:host { display: block; --axis: 64px; }
+:host { display: block; container-type: inline-size; --axis: 64px; }
 .plot { position: relative; height: 200px; margin-top: 12px; }
 .grid { position: absolute; inset: 0; }
 .tick { position: absolute; left: var(--axis); right: 0; border-top: 1px solid var(--mat-sys-outline-variant); opacity: 0.6; }
 .tick.zero { border-color: var(--mat-sys-outline); opacity: 1; }
-.tick i { position: absolute; right: 100%; top: -9px; width: calc(var(--axis) - 8px); margin-right: 8px; text-align: right; font: var(--mat-sys-label-small); line-height: 18px; color: var(--mat-sys-on-surface-variant); background: var(--mat-sys-surface-container); font-variant-numeric: tabular-nums; }
+.tick i { position: absolute; right: 100%; top: -9px; width: calc(var(--axis) - 4px); margin-right: 4px; white-space: nowrap; text-align: right; font: var(--mat-sys-label-small); line-height: 18px; color: var(--mat-sys-on-surface-variant); background: var(--mat-sys-surface-container); font-variant-numeric: tabular-nums; }
 .bars, .labels { display: flex; margin-left: var(--axis); }
 .bars { position: absolute; inset: 0 0 0 0; }
 .bars button { flex: 1; min-width: 0; padding: 0; border: 0; background: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; border-radius: 6px; }
@@ -19,4 +19,6 @@
 .labels { margin-top: 6px; }
 .labels span { flex: 1; min-width: 0; text-align: center; font: var(--mat-sys-label-small); color: var(--mat-sys-on-surface-variant); }
 .labels small { display: block; font-size: inherit; font-weight: 700; }
-@media (max-width: 600px) { :host { --axis: 52px; } .plot { height: 170px; } }
+.short { display: none; }
+@container (max-width: 430px) { .many .long { display: none; } .many .short { display: inline; } }
+@media (max-width: 600px) { .plot { height: 170px; } }

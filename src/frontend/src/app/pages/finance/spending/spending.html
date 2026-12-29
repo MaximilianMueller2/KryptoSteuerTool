@@ -1,8 +1,8 @@
 <section class="panel" data-testid="spending">
-  <div class="head">
+  <div class="head"><div class="range">
     <button matIconButton type="button" [disabled]="window().older === null" (click)="ownEnd.set(window().older)" aria-label="Früher" i18n-aria-label="@@spending.older" data-testid="older"><mat-icon>chevron_left</mat-icon></button>
     <h2 data-testid="spending-title">{{ figures().title }}</h2>
-    <button matIconButton type="button" [disabled]="window().newer === null" (click)="ownEnd.set(window().newer)" aria-label="Später" i18n-aria-label="@@spending.newer" data-testid="newer"><mat-icon>chevron_right</mat-icon></button>
+    <button matIconButton type="button" [disabled]="window().newer === null" (click)="ownEnd.set(window().newer)" aria-label="Später" i18n-aria-label="@@spending.newer" data-testid="newer"><mat-icon>chevron_right</mat-icon></button></div>
     @if (picked()) { <button matButton type="button" (click)="ownMonth.set(null)" data-testid="all-months" i18n="@@spending.all">Alle zeigen</button> }
   </div>
   <dl data-testid="spending-figures">

@@ -6,6 +6,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .columns li { display: flex; flex: 1; flex-direction: column-reverse; align-items: center; justify-content: flex-start; gap: 6px; min-width: 0; }
 .columns .name { min-height: 32px; font: var(--mat-sys-label-small); text-align: center; }
 .columns strong { font: var(--mat-sys-label-medium); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 480px) { .columns { margin-inline: -12px; } .columns .name { letter-spacing: -0.01em; } }
 /* Die Linie bei 80 % läuft durch alle Säulen. */
 .plot { position: relative; display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 110px; border-bottom: 1px solid var(--mat-sys-outline); }
 .plot::after { content: ''; position: absolute; inset: auto 0 80%; border-top: 2px dashed var(--mat-sys-on-surface); }

@@ -65,6 +65,17 @@ public class LiquidityTests
     }
 
     [Fact]
+    public void Faelliges_ohne_Buchung_geht_noch_ab()
+    {
+        // Die Miete kam bisher am 3.; am 4. ist sie wegen eines Wochenendes noch nicht gebucht, das Geld liegt also noch da.
+        var payments = Household(14).Where(p => p.Day < new DateOnly(2026, 12, 3)).ToList();
+        var look = Look(payments, today: new(2026, 12, 4))!;
+        look.Months[0].Due.Should().Be(850m);
+        look.Months[0].Expected.Should().BeApproximately(5_000m - 850m - 200m * 27 / 31, 0.01m);
+        look.Months[1].Due.Should().Be(850m);
+    }
+
+    [Fact]
     public void Spanne_waechst_mit_der_Schwankung_und_der_Zeit()
     {
         var look = Look(Household(14, i => i % 2 == 0 ? 100m : 300m))!;
