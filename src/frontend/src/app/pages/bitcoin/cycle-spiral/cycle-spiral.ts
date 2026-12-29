@@ -7,6 +7,9 @@ import { cycleYears, extremeLabel, formatRange, lastIndex, lastPrice, strengthLa
 import { CycleYearCards } from '../cycle-years/cycle-years';
 import { MARGIN, OUTER, SIZE, SpiralGeometry, labelArc, polar } from './spiral-geometry';
 
+/** Stelle im sichtbaren Ausschnitt in Prozent, für Elemente über dem Bild. */
+const shareOf = (p: { x: number; y: number }) => ({ left: ((p.x - MARGIN) / (SIZE - 2 * MARGIN)) * 100, top: ((p.y - MARGIN) / (SIZE - 2 * MARGIN)) * 100 });
+
 /** Vierjahreszyklus als Spirale: jedes Viertel ist ein Jahr des Zyklus, die Farbe zeigt, wie stark der Kurs lief, große Punkte sind Hochs und Tiefs. */
 @Component({
   selector: 'ks-cycle-spiral',
@@ -61,7 +64,7 @@ export class CycleSpiral {
     const radius = Math.hypot(p.x - SIZE / 2, p.y - SIZE / 2) || 1;
     const [dx, dy] = [-(p.y - SIZE / 2) / radius, (p.x - SIZE / 2) / radius];
     const side = Math.abs(dx) < 0.4 ? 'middle' : dx > 0 ? 'start' : 'end';
-    return { ...p, price: formatUsd(price), side, lx: p.x + dx * 24, ly: p.y + dy * 38 + 9 };
+    return { ...p, ...shareOf(p), price: formatUsd(price), side, lx: p.x + dx * 24, ly: p.y + dy * 38 + 9 };
   });
 
   protected readonly tip = computed(() => {
@@ -70,7 +73,7 @@ export class CycleSpiral {
     const p = this.geometry().at(index);
     const strength = this.view().lines.strength[index];
     return {
-      x: ((p.x - MARGIN) / (SIZE - 2 * MARGIN)) * 100, y: ((p.y - MARGIN) / (SIZE - 2 * MARGIN)) * 100, point: p, title: formatDay(this.geometry().dayOf(index)), price: formatUsd(this.view().closes[index]),
+      ...shareOf(p), point: p, title: formatDay(this.geometry().dayOf(index)), price: formatUsd(this.view().closes[index]),
       strength: strength === null ? null : strengthLabel(strength),
     };
   });

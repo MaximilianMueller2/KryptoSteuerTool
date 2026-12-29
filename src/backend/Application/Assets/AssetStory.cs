@@ -137,7 +137,7 @@ public sealed class AssetStoryService(IMarketSeriesStore store, IFundReportStore
     {
         if (points.Count == 0 || points[^1].Day < Today.AddMonths(-StaleMonths)) return null;
         var (last, before) = (points[^1], points.FirstOrDefault(p => p.Day == points[^1].Day.AddMonths(-6)));
-        return new(id, last.Day, (double)last.Value, before is null ? null : (double)(last.Value - before.Value), [.. points.Where(p => p.Day > last.Day.AddMonths(-FigureMonths)).Select(p => (double)p.Value)]);
+        return new(id, last.Day, (double)last.Value, before == default ? null : (double)(last.Value - before.Value), [.. points.Where(p => p.Day > last.Day.AddMonths(-FigureMonths)).Select(p => (double)p.Value)]);
     }
 
     private static DividendLevel? DividendOf(IReadOnlyList<SeriesPoint> total, IReadOnlyList<SeriesPoint> value)

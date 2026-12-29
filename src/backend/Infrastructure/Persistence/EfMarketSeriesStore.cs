@@ -18,13 +18,25 @@ public sealed class EfMarketSeriesStore(AppDbContext db, SeriesCache cache) : IM
 
     public async Task PreloadAsync(IEnumerable<string> series, CancellationToken cancellationToken)
     {
-        var missing = series.Distinct().Where(s => cache.Of(s) is null).ToDictionary(s => s, s => (Version: cache.Version(s), Points: new List<SeriesPoint>()));
+        var missing = series.Distinct().Where(s => cache.Of(s) is null).ToDictionary(s => s, s => cache.Version(s));
         if (missing.Count == 0) return;
         string[] ids = [.. missing.Keys];
-        var rows = db.MarketSeries.AsNoTracking().Where(p => ids.Contains(p.Series)).OrderBy(p => p.Series).ThenBy(p => p.Day).Select(p => new { p.Series, p.Day, p.Value }).AsAsyncEnumerable();
-        await foreach (var r in rows.WithCancellation(cancellationToken)) missing[r.Series].Points.Add(new(r.Day, r.Value));
-        foreach (var (id, found) in missing) cache.Keep(id, [.. found.Points], found.Version);
+        // Je Reihe eine Zeile mit zwei Feldern: Einzeln wären es über eine Million Zeilen, jede mit dem Namen ihrer Reihe.
+        var rows = db.Database.SqlQuery<Columns>(
+            $"""
+             SELECT s.id AS "Series", COALESCE(a.days, ARRAY[]::date[]) AS "Days", COALESCE(a.points, ARRAY[]::numeric[]) AS "Points"
+             FROM unnest({ids}) AS s(id),
+                  LATERAL (SELECT array_agg(o."Day") AS days, array_agg(o."Value") AS points FROM (SELECT m."Day", m."Value" FROM "MarketSeries" m WHERE m."Series" = s.id ORDER BY m."Day") o) a
+             """).AsAsyncEnumerable();
+        await foreach (var r in rows.WithCancellation(cancellationToken))
+        {
+            var points = new SeriesPoint[r.Days.Length];
+            for (var i = 0; i < points.Length; i++) points[i] = new(r.Days[i], r.Points[i]);
+            cache.Keep(r.Series, points, missing[r.Series]);
+        }
     }
+
+    private sealed record Columns(string Series, DateOnly[] Days, decimal[] Points);
 
     public async Task<DateOnly?> LastDayAsync(string series, CancellationToken cancellationToken) => cache.Of(series) is { } known ? known.Count == 0 ? null : known[^1].Day
         : await db.MarketSeries.Where(p => p.Series == series).MaxAsync(p => (DateOnly?)p.Day, cancellationToken);
@@ -45,9 +57,25 @@ public sealed class EfMarketSeriesStore(AppDbContext db, SeriesCache cache) : IM
         var values = points.GroupBy(p => p.Day).ToDictionary(g => g.Key, g => g.Last().Value);
         var from = values.Keys.Min();
         var existing = await db.MarketSeries.Where(p => p.Series == series && p.Day >= from).ToDictionaryAsync(p => p.Day, cancellationToken);
+        var changed = false;
         foreach (var (day, value) in values)
-            if (existing.TryGetValue(day, out var point)) point.Value = value;
+        {
+            if (existing.TryGetValue(day, out var point))
+            {
+                if (point.Value == value) continue;
+                point.Value = value;
+            }
             else db.MarketSeries.Add(new MarketSeriesPoint { Series = series, Day = day, Value = value });
+            changed = true;
+        }
+
+        // Meist kommt derselbe Stand noch einmal; dann bleibt die Reihe im Speicher.
+        if (!changed)
+        {
+            db.ChangeTracker.Clear();
+            return;
+        }
+
         try
         {
             await db.SaveChangesAsync(cancellationToken);

@@ -109,9 +109,13 @@ public static class AssetOutlook
     public static IReadOnlyDictionary<string, AssetForecast> Calculate(IReadOnlyList<OutlookMarket> markets, OutlookRules rules)
     {
         if (Grid.Of(markets, rules) is not { } grid) return new Dictionary<string, AssetForecast>();
-        var results = new ConcurrentDictionary<int, (Model? Now, OutlookCase[] Cases)>();
-        Parallel.ForEach(Horizons, months => results[months] = (grid.ModelAt(grid.Last, months), Cases(grid, months)));
-        var dips = DipMonths.AsParallel().AsOrdered().Select(months => (Months: months, Cases: DipCases(grid, months))).ToArray();
+        var results = new ConcurrentDictionary<int, (Model? Now, ILookup<int, OutlookCase> Cases, double InsideAll)>();
+        Parallel.ForEach(Horizons, Cores.Options, months =>
+        {
+            var cases = Cases(grid, months);
+            results[months] = (grid.ModelAt(grid.Last, months), cases.ToLookup(c => c.Market), Math.Round(Inside([.. cases.Where(c => !grid.Markets[c.Market].Extra)]), 3));
+        });
+        var dips = DipMonths.Spread().Select(months => (Months: months, Lows: grid.LowsAt(grid.Last, months), Cases: DipCases(grid, months))).ToArray();
         var lows = DipMonths.ToDictionary(months => months, months => grid.Lows(grid.Last, months));
         var growth = grid.GrowthAt(grid.Last);
 
@@ -123,8 +127,8 @@ public static class AssetOutlook
             var horizons = new List<OutlookHorizon>();
             foreach (var months in Horizons)
             {
-                var (now, cases) = results[months];
-                var record = RecordOf(k, months, cases, c => !grid.Markets[c.Market].Extra);
+                var (now, cases, insideAll) = results[months];
+                var record = RecordOf(months, [.. cases[k]], insideAll);
                 var state = record is not { Periods: >= MinPeriods } ? HorizonState.Thin : record.Inside is >= LeastInside and <= MostInside && record.InsideAll is >= LeastInside and <= MostInside ? HorizonState.Shown : HorizonState.Unsure;
                 var range = state == HorizonState.Shown ? now?.RangeOf(k) : null;
                 horizons.Add(new(months, range is null && state == HorizonState.Shown ? HorizonState.Thin : state, range, record));
@@ -132,7 +136,7 @@ public static class AssetOutlook
 
             var year = results[12].Now;
             var pull = rules.Pull && market.Mark(grid.Last) is { } distance && year?.ShiftOf(k) is { } shift ? new OutlookPull(Change(distance), Change(shift)) : null;
-            found[market.Id] = new(market.Day, Change(growth), market.FastAt(grid.Last), market.SlowAt(grid.Last), pull, horizons, [.. dips.Select(d => DipOf(grid, k, d.Months, d.Cases)).OfType<AssetDip>()])
+            found[market.Id] = new(market.Day, Change(growth), market.FastAt(grid.Last), market.SlowAt(grid.Last), pull, horizons, [.. dips.Select(d => DipOf(grid, k, d.Months, d.Lows, d.Cases)).OfType<AssetDip>()])
             {
                 Reach = (change, months) => change >= 0 ? 1 : lows.TryGetValue(months, out var past) && past.Length >= MinOutcomes && market.Spread(grid.Last, months) is { } spread
                     ? Math.Round(past.Count(l => l * spread <= Math.Log(1 + change)) / (double)past.Length, 3) : null,
@@ -149,9 +153,11 @@ public static class AssetOutlook
     private static OutlookCase[] Cases(Grid grid, int months)
     {
         var found = new List<OutlookCase>();
+        // Ein Feld für alle Monate: Jede Rechnung überschreibt die vorige.
+        var scores = new double[grid.PastOf(months).Count];
         for (var t = 0; t + months <= grid.Complete; t++)
         {
-            if (grid.ModelAt(t, months) is not { } model) continue;
+            if (grid.ModelAt(t, months, scores) is not { } model) continue;
             for (var k = 0; k < grid.Markets.Count; k++)
                 if (grid.Markets[k].Outcome(t, months) is { } actual && model.BandOf(k) is { } b)
                     found.Add(new(k, grid.First + t, actual, b.Low, b.Mid, b.High, grid.Markets[k].GrowthAt(t) * months / 12));
@@ -160,14 +166,14 @@ public static class AssetOutlook
         return [.. found];
     }
 
-    private static HorizonRecord? RecordOf(int market, int months, OutlookCase[] all, Func<OutlookCase, bool> counts)
+    private static double Inside(OutlookCase[] cases) => cases.Count(c => c.Actual >= c.Low && c.Actual <= c.High) / (double)cases.Length;
+
+    private static HorizonRecord? RecordOf(int months, OutlookCase[] own, double insideAll)
     {
-        OutlookCase[] own = [.. all.Where(c => c.Market == market)];
         if (own.Length == 0) return null;
-        static double Inside(OutlookCase[] cases) => cases.Count(c => c.Actual >= c.Low && c.Actual <= c.High) / (double)cases.Length;
         double Middle(Func<OutlookCase, double> value) => Math.Round(Quantile([.. own.Select(value).Order()], 0.5), 4);
         return new(
-            Math.Round(Inside(own), 3), Math.Round(Inside([.. all.Where(counts)]), 3), (own[^1].Month - own[0].Month) / months + 1, own[0].Month / 12,
+            Math.Round(Inside(own), 3), insideAll, (own[^1].Month - own[0].Month) / months + 1, own[0].Month / 12,
             Middle(c => Math.Abs(Math.Exp(c.Actual - c.Mid) - 1)), Middle(c => Math.Abs(Math.Exp(c.Actual - c.Plain) - 1)), Middle(c => Math.Exp(c.High - c.Low) - 1));
     }
 
@@ -176,9 +182,10 @@ public static class AssetOutlook
     private static DipCase[] DipCases(Grid grid, int months)
     {
         var found = new List<DipCase>();
+        var buffer = new double[grid.PastOf(months).Count];
         for (var t = 0; t + months <= grid.Complete; t++)
         {
-            if (grid.LowsAt(t, months) is not { } lows) continue;
+            if (grid.LowsAt(t, months, buffer) is not { } lows) continue;
             for (var k = 0; k < grid.Markets.Count; k++)
                 if (grid.Markets[k].Lowest(t, months) is { } low && grid.Markets[k].Spread(t, months) is { } spread)
                     found.Add(new(k, low <= lows.Half * spread, low <= lows.Quarter * spread, low <= lows.Tenth * spread));
@@ -188,9 +195,9 @@ public static class AssetOutlook
     }
 
     /// <summary>Trefferquote über alle Werte der Gruppe: Einzeln sind es zu wenige getrennte Fälle.</summary>
-    private static AssetDip? DipOf(Grid grid, int market, int months, DipCase[] cases)
+    private static AssetDip? DipOf(Grid grid, int market, int months, (double Half, double Quarter, double Tenth)? past, DipCase[] cases)
     {
-        if (cases.Length == 0 || !cases.Any(c => c.Market == market) || grid.LowsAt(grid.Last, months) is not { } lows || grid.Markets[market].Spread(grid.Last, months) is not { } spread) return null;
+        if (cases.Length == 0 || !cases.Any(c => c.Market == market) || past is not { } lows || grid.Markets[market].Spread(grid.Last, months) is not { } spread) return null;
         DipCase[] counted = [.. cases.Where(c => !grid.Markets[c.Market].Extra)];
         double Share(Func<DipCase, bool> hit) => Math.Round(counted.Count(hit) / (double)counted.Length, 3);
         return new(months, Change(lows.Half * spread), Change(lows.Quarter * spread), Change(lows.Tenth * spread), Share(c => c.Half), Share(c => c.Quarter), Share(c => c.Tenth));
@@ -198,15 +205,30 @@ public static class AssetOutlook
 
     private static double Change(double log) => Math.Round(Math.Exp(log) - 1, 4);
 
-    private static double Quantile(double[] sorted, double q)
+    private static double Quantile(ReadOnlySpan<double> sorted, double q)
     {
         var at = (sorted.Length - 1) * q;
         var low = (int)at;
         return low + 1 < sorted.Length ? sorted[low] + (at - low) * (sorted[low + 1] - sorted[low]) : sorted[low];
     }
 
+    /// <summary>Ordnet nur so weit, dass <see cref="Quantile"/> für diese Anteile stimmt.</summary>
+    /// <param name="quantiles">Aufsteigend.</param>
+    private static void Arrange(Span<double> values, params ReadOnlySpan<double> quantiles)
+    {
+        Span<int> ranks = stackalloc int[quantiles.Length * 2];
+        for (var i = 0; i < quantiles.Length; i++)
+        {
+            ranks[2 * i] = (int)((values.Length - 1) * quantiles[i]);
+            ranks[2 * i + 1] = Math.Min(ranks[2 * i] + 1, values.Length - 1);
+        }
+
+        Ranks.Place(values, ranks);
+    }
+
     /// <summary>Verteilung und Mitte an einem Monat für alle Werte.</summary>
-    private sealed record Model(Grid Grid, int Month, int Months, double Growth, double[] Scores, double Slope, double SlopeAt)
+    /// <param name="Scores">Nur für die Anteile 10, 25, 50, 75 und 90 % geordnet.</param>
+    private sealed record Model(Grid Grid, int Month, int Months, double Growth, ArraySegment<double> Scores, double Slope, double SlopeAt)
     {
         private double Shift(int k) => Grid.Markets[k].Stretch(Month) is { } x ? Slope * (x - SlopeAt) : 0;
 
@@ -227,7 +249,7 @@ public static class AssetOutlook
             double Plain(double score) => Growth * Months / 12 + (score + Shift(k)) * spread;
             var middle = Plain(Quantile(Scores, 0.5));
             double Log(double score) => scale == 1 ? Plain(score) + move : middle + move + (Plain(score) - middle) * scale;
-            double Share(Func<double, bool> hit) => Math.Round(Scores.Count(s => hit(Log(s))) / (double)Scores.Length, 3);
+            double Share(Func<double, bool> hit) => Math.Round(Scores.Count(s => hit(Log(s))) / (double)Scores.Count, 3);
             double At(double q) => Change(Log(Quantile(Scores, q)));
             return new(At(0.1), At(0.25), At(0.5), At(0.75), At(0.9), Share(l => l > 0), Share(l => l >= Math.Log(1.1)), Share(l => l <= Math.Log(0.9)));
         }
@@ -254,45 +276,114 @@ public static class AssetOutlook
             return known.Length == 0 ? 0 : known.Average();
         }
 
+        private readonly ConcurrentDictionary<int, Past> _past = new();
+        public Past PastOf(int months) => _past.GetOrAdd(months, m => new(this, m));
+
         /// <summary>Nur Ausgänge, die bis zu diesem Monat bekannt waren.</summary>
-        public Model? ModelAt(int t, int months)
+        /// <param name="buffer">Platz für die Verteilung; ohne ihn bekommt sie ein eigenes Feld.</param>
+        public Model? ModelAt(int t, int months, double[]? buffer = null)
         {
             var until = Math.Min(t, Complete) - months;
             if (until < MinMonths) return null;
             var growth = GrowthAt(t);
-            var (scores, stretches) = (new List<double>(), new List<double?>());
-            foreach (var m in Markets.Where(m => !m.Extra))
-                for (var o = 0; o <= until; o++)
-                    if (m.Outcome(o, months) is { } y && m.Spread(o, months) is { } spread)
-                    {
-                        scores.Add((y - growth * months / 12) / spread);
-                        stretches.Add(Rules.Pull ? m.Stretch(o) : null);
-                    }
+            var past = PastOf(months);
+            var scores = buffer ?? new double[past.Count];
+            Span<double> stretches = Rules.Pull ? new double[past.Count] : [];
+            var (count, usual) = (0, growth * months / 12);
+            foreach (var (from, to) in past.Markets)
+                for (var i = from; i < to && past.Month[i] <= until; i++)
+                {
+                    if (Rules.Pull) stretches[count] = past.Stretch[i];
+                    scores[count++] = (past.Outcome[i] - usual) / past.Spread[i];
+                }
 
-            if (scores.Count < MinOutcomes) return null;
-            var (slope, at) = Slope(scores, stretches);
-            double[] sorted = [.. scores.Select((s, i) => stretches[i] is { } x ? s - slope * (x - at) : s)];
-            Array.Sort(sorted);
-            return new(this, t, months, growth, sorted, slope, at);
+            if (count < MinOutcomes) return null;
+            var known = new ArraySegment<double>(scores, 0, count);
+            var (slope, at) = Rules.Pull ? Slope(known, stretches[..count]) : (0, 0);
+            if (slope != 0)
+                for (var i = 0; i < count; i++)
+                    if (!double.IsNaN(stretches[i])) scores[i] -= slope * (stretches[i] - at);
+            Arrange(known, 0.1, 0.25, 0.5, 0.75, 0.9);
+            return new(this, t, months, growth, known, slope, at);
         }
 
-        private static (double Slope, double At) Slope(List<double> scores, List<double?> stretches)
+        /// <param name="stretches"><c>NaN</c>, wo der Abstand zum Schnitt noch nicht bekannt war.</param>
+        private static (double Slope, double At) Slope(ReadOnlySpan<double> scores, ReadOnlySpan<double> stretches)
         {
-            var pairs = scores.Zip(stretches).Where(p => p.Second is not null).Select(p => (Y: p.First, X: p.Second!.Value)).ToArray();
-            if (pairs.Length < MinPullOutcomes) return (0, 0);
-            var (x, y) = (pairs.Average(p => p.X), pairs.Average(p => p.Y));
-            var spread = pairs.Sum(p => (p.X - x) * (p.X - x));
-            return spread <= 0 ? (0, x) : (Math.Min(0, pairs.Sum(p => (p.X - x) * (p.Y - y)) / spread * PullShare), x);
+            var (count, x, y) = (0, 0.0, 0.0);
+            for (var i = 0; i < scores.Length; i++)
+                if (!double.IsNaN(stretches[i])) (count, x, y) = (count + 1, x + stretches[i], y + scores[i]);
+            if (count < MinPullOutcomes) return (0, 0);
+            (x, y) = (x / count, y / count);
+            var (spread, both) = (0.0, 0.0);
+            for (var i = 0; i < scores.Length; i++)
+                if (!double.IsNaN(stretches[i])) (spread, both) = (spread + (stretches[i] - x) * (stretches[i] - x), both + (stretches[i] - x) * (scores[i] - y));
+            return spread <= 0 ? (0, x) : (Math.Min(0, both / spread * PullShare), x);
         }
 
-        public (double Half, double Quarter, double Tenth)? LowsAt(int t, int months) => Lows(t, months) is { Length: >= MinOutcomes } lows ? (Quantile(lows, 0.5), Quantile(lows, 0.25), Quantile(lows, 0.1)) : null;
+        public (double Half, double Quarter, double Tenth)? LowsAt(int t, int months, double[]? buffer = null)
+        {
+            var lows = LowsUntil(t, months, buffer ?? new double[PastOf(months).Count]);
+            if (lows.Length < MinOutcomes) return null;
+            Arrange(lows, 0.1, 0.25, 0.5);
+            return (Quantile(lows, 0.5), Quantile(lows, 0.25), Quantile(lows, 0.1));
+        }
 
-        /// <summary>Tiefste Kurse nach allen bis dahin bekannten Monaten, in erwarteten Schwankungen, tiefster zuerst.</summary>
-        public double[] Lows(int t, int months)
+        /// <summary>Tiefste Kurse nach allen bis dahin bekannten Monaten, in erwarteten Schwankungen, ungeordnet.</summary>
+        public double[] Lows(int t, int months) => LowsUntil(t, months, new double[PastOf(months).Count]).ToArray();
+
+        private Span<double> LowsUntil(int t, int months, double[] buffer)
         {
             var until = Math.Min(t, Complete) - months;
-            return until < MinMonths ? [] : [.. Markets.Where(m => !m.Extra).SelectMany(m => Enumerable.Range(0, until + 1).Select(o => m.Lowest(o, months) / m.Spread(o, months))).OfType<double>().Order()];
+            if (until < MinMonths) return [];
+            var (past, count) = (PastOf(months), 0);
+            foreach (var (from, to) in past.Markets)
+                for (var i = from; i < to && past.Month[i] <= until; i++) buffer[count++] = past.Low[i];
+            return buffer.AsSpan(0, count);
         }
+    }
+
+    /// <summary>
+    /// Alle bekannten Ausgänge über einen Zeitraum, Wert für Wert und darin nach Monaten, ohne die Werte außer der Reihe. Jede Rückrechnung geht sie hunderte Male durch; nebeneinander im Speicher kostet das
+    /// einen Bruchteil.
+    /// </summary>
+    private sealed class Past
+    {
+        public Past(Grid grid, int months)
+        {
+            var (at, outcomes, spreads, stretches, lows, markets) = (new List<int>(), new List<double>(), new List<double>(), new List<double>(), new List<double>(), new List<(int, int)>());
+            foreach (var m in grid.Markets.Where(m => !m.Extra))
+            {
+                var from = at.Count;
+                for (var o = 0; o <= grid.Complete - months; o++)
+                    if (m.Outcome(o, months) is { } y && m.Spread(o, months) is { } spread && m.Lowest(o, months) is { } low)
+                    {
+                        at.Add(o);
+                        outcomes.Add(y);
+                        spreads.Add(spread);
+                        stretches.Add(m.Stretch(o) ?? double.NaN);
+                        lows.Add(low / spread);
+                    }
+
+                markets.Add((from, at.Count));
+            }
+
+            (Month, Outcome, Spread, Stretch, Low, Markets) = ([.. at], [.. outcomes], [.. spreads], [.. stretches], [.. lows], [.. markets]);
+        }
+
+        public int Count => Month.Length;
+        public int[] Month { get; }
+        public double[] Outcome { get; }
+        public double[] Spread { get; }
+
+        /// <summary>Abstand zum Schnitt; <c>NaN</c>, solange er nicht bekannt war.</summary>
+        public double[] Stretch { get; }
+
+        /// <summary>Tiefster Kurs in erwarteten Schwankungen.</summary>
+        public double[] Low { get; }
+
+        /// <summary>Je Wert sein Abschnitt in den Feldern.</summary>
+        public (int From, int To)[] Markets { get; }
     }
 
     /// <summary>Ein Wert je Monat: letzter Kurs, tiefster Kurs und Schwankung bis dahin.</summary>

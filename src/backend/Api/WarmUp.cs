@@ -1,3 +1,4 @@
+using System.Runtime;
 using KryptoSteuer.Application.Assets;
 using KryptoSteuer.Application.Bitcoin;
 using KryptoSteuer.Application.Charting;
@@ -40,6 +41,9 @@ public sealed class WarmUp(BitcoinRefresher bitcoin, MarketRefresher market, For
         // Die größte Rechnung beginnt allein: Zusammen mit einer zweiten wartete die Seite Prognose direkt nach dem Start gemessen anderthalb Sekunden länger.
         await RunAsync(Forecast(ForecastService.Coins[0]), stoppingToken);
         await Parallel.ForEachAsync(jobs, new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount / 4, 1, MostAtOnce), CancellationToken = stoppingToken }, async (job, token) => await RunAsync(job, token));
+        // Das Vorrechnen braucht kurz ein Mehrfaches dessen, was bleibt. Einmal aufgeräumt, bekommt das Betriebssystem den Rest zurück.
+        GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
 
         async Task RunAsync((string Name, Func<IServiceProvider, CancellationToken, Task> Run) job, CancellationToken token)
         {

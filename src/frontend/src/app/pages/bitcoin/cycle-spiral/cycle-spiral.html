@@ -27,13 +27,13 @@
         <circle class="extreme" [class.top]="d.isTop" [class.open]="!d.confirmed" [attr.cx]="d.x" [attr.cy]="d.y" r="13" data-testid="spiral-dot"><title>{{ d.label }}: {{ d.price }} am {{ d.date }}</title></circle>
       }
       @for (d of dots(); track d.day) { <text class="extreme-label" [attr.x]="d.lx" [attr.y]="d.ly" [attr.text-anchor]="d.anchor">{{ d.day.slice(0, 4) }}</text> }
-      <circle class="pulse" [attr.cx]="now().x" [attr.cy]="now().y" r="10" />
       <circle class="now" [attr.cx]="now().x" [attr.cy]="now().y" r="10" />
       <text class="now-label" [attr.x]="now().lx" [attr.y]="now().ly" [attr.text-anchor]="now().side" data-testid="spiral-now">{{ now().price }}</text>
       @if (tip(); as t) { <circle class="hover" [attr.cx]="t.point.x" [attr.cy]="t.point.y" r="8" /> }
     </svg>
+    <span class="pulse" aria-hidden="true" [style.left.%]="now().left" [style.top.%]="now().top"></span>
     @if (tip(); as t) {
-      <div class="tip" role="status" [style.left.%]="t.x" [style.top.%]="t.y" [class.left]="t.x > 60">
+      <div class="tip" role="status" [style.left.%]="t.left" [style.top.%]="t.top" [class.left]="t.left > 60">
         <p class="muted">{{ t.title }}</p>
         <p><strong>{{ t.price }}</strong></p>
         @if (t.strength) { <p>{{ t.strength }}</p> }

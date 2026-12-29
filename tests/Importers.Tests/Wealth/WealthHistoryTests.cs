@@ -165,6 +165,9 @@ public class WealthHistoryTests
         Of(h).Values.Should().Equal(1_000m, 1_100m, 1_250m, 1_350m);
         Of(h).Gain.Should().Equal(0m, 100m, 200m, 300m);
         Of(Build(input with { Manual = new Dictionary<WealthClass, IReadOnlyList<SeriesPoint>> { [WealthClass.Crypto] = [new(Day0.AddDays(1), 20m)] } })).Values.Should().Equal(1_000m, 1_120m, 1_220m, 1_350m);
+        // Vor dem ersten festgehaltenen Stand ist der Wert unbekannt, nicht 0: Dann zählt der Eintrag ab seinem Tag.
+        var early = Input(3, [Tx(TransactionType.Buy, 0, (Btc, 1m), (Eur, -1_000m))], Now(Btc, 1m, 1_300m), Own(WealthClass.Crypto, 50m, 0));
+        Of(Build(early with { Manual = new Dictionary<WealthClass, IReadOnlyList<SeriesPoint>> { [WealthClass.Crypto] = [new(Day0.AddDays(1), 20m)] } })).Values.Should().Equal(1_050m, 1_120m, 1_220m, 1_350m);
     }
 
     [Fact]

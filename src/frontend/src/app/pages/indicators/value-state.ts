@@ -1,9 +1,10 @@
-import { DestroyRef, Signal, computed, effect, inject, signal } from '@angular/core';
+import { Signal, computed, effect, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Observable, catchError, distinctUntilChanged, map, of, startWith, switchMap, tap } from 'rxjs';
 import { FactorView, IndicatorApi, IndicatorView, SignalRecord } from '../../core/api/indicator-api';
 import { LastSeen } from '../../core/live/remembered';
 import type { ClassId } from '../../core/navigation/areas';
+import { poll } from '../../core/live/poll';
 import { IndicatorStore } from './indicator-store';
 
 interface Loaded { view: IndicatorView | null; failed: boolean }
@@ -39,11 +40,11 @@ export function valueState(kind: Signal<ClassId>, id: Signal<string>): ValueStat
   const factors = toSignal(toObservable(computed(() => `${kind()}/${id().toLowerCase()}/${rounds()}`)).pipe(distinctUntilChanged(), switchMap(fetchFactors)), { initialValue: null });
 
   effect(() => store.load(kind()));
-  const timer = setInterval(() => {
+  poll(REFRESH_MS, () => {
     store.load(kind());
     if (kind() !== 'crypto' && (!factors() || factors()!.missing.length)) rounds.update((n) => n + 1);
-  }, REFRESH_MS);
-  inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    return null;
+  }, () => undefined);
   return {
     view: computed(() => loaded().view), factors, failed: computed(() => loaded().failed), records: computed(() => (loaded().view?.monthly ? board()?.monthRecords : board()?.records) ?? []), retry: () => tries.update((n) => n + 1),
   };

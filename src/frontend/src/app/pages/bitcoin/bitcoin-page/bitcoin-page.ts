@@ -1,4 +1,4 @@
-import { Component, DOCUMENT, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { BitcoinApi, BitcoinPrice, BitcoinView } from '../../../core/api/bitcoin-api';
@@ -64,7 +64,6 @@ const VIEWS: PageView[] = [
 })
 export class BitcoinPage implements OnInit {
   private readonly api = inject(BitcoinApi);
-  private readonly document = inject(DOCUMENT);
 
   private waiting: ReturnType<typeof setTimeout> | undefined;
 
@@ -90,13 +89,8 @@ export class BitcoinPage implements OnInit {
 
   constructor() {
     poll(PRICE_MS, () => (this.ready() ? this.api.price() : null), (p) => this.price.set(p));
-    const timer = setInterval(() => {
-      if (this.document.visibilityState === 'visible') this.refresh();
-    }, REFRESH_MS);
-    inject(DestroyRef).onDestroy(() => {
-      clearInterval(timer);
-      clearTimeout(this.waiting);
-    });
+    poll(REFRESH_MS, () => (this.refresh(), null), () => undefined);
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.waiting));
   }
 
   ngOnInit(): void {

@@ -1,11 +1,14 @@
 import { DOCUMENT, DestroyRef, Signal, inject, signal } from '@angular/core';
 import { MarketApi, MarketView } from '../../core/api/market-api';
 import { remembered } from '../../core/live/remembered';
+import { whenVisible } from '../../core/live/visible';
 
 /** So oft fragt die geöffnete Seite nach neuen Daten. */
 const REFRESH_MS = 10 * 60_000;
 /** Solange im Hintergrund geladen wird, erscheint neuer Stand in diesem Abstand. */
 const LOADING_MS = 4_000;
+/** Dauert es länger, seltener: Jede Antwort bringt alle Reihen noch einmal mit. */
+const MOST_MS = 15_000;
 
 export interface MarketFeed { view: Signal<MarketView | null>; failed: Signal<boolean>; refresh: () => void }
 
@@ -15,15 +18,22 @@ export function marketFeed(): MarketFeed {
   const view = remembered<MarketView>('market');
   const failed = signal(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
-  inject(DestroyRef).onDestroy(() => clearTimeout(timer));
+  let stop = () => undefined as void;
+  let wait = LOADING_MS;
+  inject(DestroyRef).onDestroy(() => {
+    clearTimeout(timer);
+    stop();
+  });
 
   const load = (request = api.refresh()): void => {
     clearTimeout(timer);
+    stop();
     request.subscribe({
       next: (v) => {
         failed.set(false);
         view.set(v);
-        timer = setTimeout(next, v.refreshing ? LOADING_MS : REFRESH_MS);
+        timer = setTimeout(next, v.refreshing ? wait : REFRESH_MS);
+        wait = v.refreshing ? Math.min(MOST_MS, wait * 1.5) : LOADING_MS;
       },
       error: () => {
         failed.set(true);
@@ -31,10 +41,9 @@ export function marketFeed(): MarketFeed {
       },
     });
   };
+  // Im Hintergrund liegende Seiten laden nicht nach.
   const next = (): void => {
-    // Im Hintergrund liegende Seiten laden nicht nach.
-    if (document.visibilityState !== 'visible') timer = setTimeout(next, LOADING_MS);
-    else load(view()?.refreshing ? api.view() : api.refresh());
+    stop = whenVisible(document, () => load(view()?.refreshing ? api.view() : api.refresh()));
   };
   load();
   return { view, failed, refresh: () => load() };

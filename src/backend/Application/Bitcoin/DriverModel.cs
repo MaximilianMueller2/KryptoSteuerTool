@@ -34,6 +34,9 @@ public sealed class DriverModel
     /// <summary>Je Stützstelle laufende Summen über die Fälle: 1, x, x·x, y, y·y, x·y. So kostet jeder frühere Tag nur eine kleine Gleichung.</summary>
     private readonly double[][][] _sums;
 
+    /// <summary>Mehrere Rückrechnungen fragen dieselben Tage; jeder wird nur einmal gerechnet.</summary>
+    private readonly Tilt?[] _tilts;
+
     public IReadOnlyList<Driver> Drivers { get; }
 
     /// <param name="logs">Logarithmierte Tageskurse.</param>
@@ -47,6 +50,7 @@ public sealed class DriverModel
         _volatility = Volatility(logs);
         _rows = [.. Enumerable.Range(0, logs.Length).Where(t => t % Every == 0 && double.IsFinite(_volatility[t]) && _x.All(c => double.IsFinite(c[t])))];
         _sums = [.. Knots.Select(h => Sums(logs, h))];
+        _tilts = new Tilt?[logs.Length];
     }
 
     private int Width => _x.Length;
@@ -77,7 +81,9 @@ public sealed class DriverModel
     }
 
     /// <summary>Verschiebung aus Sicht des Tages <paramref name="now"/>; ohne genügend Fälle keine.</summary>
-    public Tilt At(int now)
+    public Tilt At(int now) => _tilts[now] ??= Calculate(now);
+
+    private Tilt Calculate(int now)
     {
         if (Width == 0 || !double.IsFinite(_volatility[now]) || _x.Any(c => !double.IsFinite(c[now]))) return None();
         var (shift, scale, pushes) = (new double[Knots.Count], new double[Knots.Count], Drivers.Select(_ => new double[Knots.Count]).ToArray());
@@ -106,21 +112,42 @@ public sealed class DriverModel
     private (double[] Weights, double[] Mean, double[] Deviation, double Spread) Fit(double[] s, int n)
     {
         var k = Width;
-        var mean = Enumerable.Range(0, k).Select(i => s[i] / n).ToArray();
-        var deviation = Enumerable.Range(0, k).Select(i => Math.Sqrt(Math.Max(s[k + i * k + i] / n - mean[i] * mean[i], 1e-12))).ToArray();
+        var (mean, deviation, pair, goal) = (new double[k], new double[k], new double[k * k], new double[k]);
+        for (var i = 0; i < k; i++)
+        {
+            mean[i] = s[i] / n;
+            deviation[i] = Math.Sqrt(Math.Max(s[k + i * k + i] / n - mean[i] * mean[i], 1e-12));
+        }
+
         var (my, vy) = (s[k + k * k] / n, 0d);
         vy = Math.Max(s[k + k * k + 1] / n - my * my, 1e-12);
-        double Pair(int i, int j) => (s[k + i * k + j] / n - mean[i] * mean[j]) / (deviation[i] * deviation[j]);
-        double Goal(int i) => (s[k + k * k + 2 + i] / n - mean[i] * my) / deviation[i];
-        var pair = Enumerable.Range(0, k).Select(i => Enumerable.Range(0, k).Select(j => Pair(i, j)).ToArray()).ToArray();
-        var goal = Enumerable.Range(0, k).Select(Goal).ToArray();
+        for (var i = 0; i < k; i++)
+        {
+            goal[i] = (s[k + k * k + 2 + i] / n - mean[i] * my) / deviation[i];
+            for (var j = 0; j < k; j++) pair[i * k + j] = (s[k + i * k + j] / n - mean[i] * mean[j]) / (deviation[i] * deviation[j]);
+        }
+
         // Koordinatenabstieg; negative Gewichte hießen „wirkt entgegen der üblichen Lesart“ und werden auf 0 gesetzt.
         var weights = new double[k];
         for (var round = 0; round < 60; round++)
             for (var i = 0; i < k; i++)
-                weights[i] = Math.Max(0, (goal[i] - Enumerable.Range(0, k).Where(j => j != i).Sum(j => pair[i][j] * weights[j])) / (1 + Ridge));
-        var left = vy - 2 * weights.Zip(goal).Sum(p => p.First * p.Second) + Enumerable.Range(0, k).Sum(i => weights[i] * pair[i].Zip(weights).Sum(p => p.First * p.Second));
+                weights[i] = Math.Max(0, (goal[i] - Product(i, skip: i)) / (1 + Ridge));
+        var (direct, mutual) = (0d, 0d);
+        for (var i = 0; i < k; i++)
+        {
+            direct += weights[i] * goal[i];
+            mutual += weights[i] * Product(i, skip: -1);
+        }
+
+        var left = vy - 2 * direct + mutual;
         return (weights, mean, deviation, Math.Sqrt(Math.Clamp(left / vy, 0, 1)));
+
+        double Product(int i, int skip)
+        {
+            double sum = 0;
+            for (var j = 0; j < k; j++) if (j != skip) sum += pair[i * k + j] * weights[j];
+            return sum;
+        }
     }
 
     private static double[] Volatility(double[] logs)

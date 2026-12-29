@@ -56,7 +56,7 @@ Nach dem Start rechnet `WarmUp` im Hintergrund vor, was sonst der erste Besuch e
 
 Drei Regeln halten die Seiten schnell:
 
-1. **Reihen und Fonds bleiben im Speicher** (`SeriesCache`, `FundReportCache`, zusammen etwa 60 MB), bis neue Werte gespeichert werden. Wer viele Reihen braucht, ruft zuerst `PreloadAsync` auf: eine Abfrage statt einer je Reihe. In diese Tabellen darf nur die App selbst schreiben; nach einer Wiederherstellung muss sie neu starten.
+1. **Reihen und Fonds bleiben im Speicher** (`SeriesCache`, `FundReportCache`, zusammen etwa 30 MB), bis neue Werte gespeichert werden. Wer viele Reihen braucht, ruft zuerst `PreloadAsync` auf: eine Abfrage statt einer je Reihe. In diese Tabellen darf nur die App selbst schreiben; nach einer Wiederherstellung muss sie neu starten.
 2. **Keine Seite wartet lange auf eine fremde Quelle.** Nach kurzer Geduld (0,3 bis 2,5 s) kommt der bekannte Stand, der Abruf läuft weiter. Fehlt noch etwas, steht `refreshing` oder `waiting` in der Antwort und die Oberfläche fragt nach (`core/live/follow-up`). Ein unvollständiger Stand wird nie als Tageswert im Vermögensverlauf gespeichert.
 3. **Ausnahme:** Kerzencharts, zu denen noch nie Kerzen geladen wurden. Dort gibt es nichts zu zeigen; nach 6 s erscheint eine Fehlermeldung, der nächste Versuch hat die Kerzen meist schon. Auch ein Coin ohne eigenen Steckbrief wartet beim ersten Mal auf CoinGecko.
 
@@ -105,10 +105,36 @@ Im Browser (Produktions-Build, frischer Browser, vorgerechnet) stand der größt
 - Die Aktien-Prognose je Monat auf mehrere Kerne zu verteilen: nicht schneller, wieder entfernt.
 - Mehr als zwei Aufträge zugleich beim Vorwärmen: mit sechs 10,8 statt 13,8 s, dafür 156 statt 111 s Rechenzeit.
 - Beim Quellenabruf alle Reihen vorauszuladen: machte die Bitcoin-Prognose nach dem Start 1,2 s langsamer; jetzt fragt eine Abfrage nur die letzten Tage.
-- Vorübersetzter Code (`PublishReadyToRun`): nur der allererste Aufruf von `/api/overview` war schneller (426 statt 573 ms), andere gleich oder langsamer. Nicht übernommen.
-- Server-GC, `TieredPGO` oder `TieredCompilation` abschalten: 29,2, 26,4 und 26,8 s gegenüber 26,4 s.
+- Vorübersetzter Code (`PublishReadyToRun`), Server-GC oder `TieredPGO` abschalten: Damals zählte nur die Wartezeit, und die änderte sich kaum. Wegen der Rechenzeit und des Speichers sind alle drei seit dem 29.12.2026 übernommen, siehe unten.
 
 Alle Antworten wurden vorher und nachher verglichen. Steuervorschau, Einzelaufstellung und Bestand sind gleich; die Bitcoin-Prognose unterscheidet sich nur so weit wie zwei Läufe des alten Stands, weil sie von der Uhrzeit abhängt. Beim PDF weichen einzelne Bytes ab, wie bei zwei Läufen des alten Stands.
+
+### Ressourcen
+
+Seit dem 29.12.2026 gilt zusätzlich: **dasselbe Ergebnis mit möglichst wenig Rechenzeit, Speicher und Neuzeichnen.** Was dabei zu beachten ist:
+
+1. **Große Rechnungen verteilen sich auf höchstens vier Kerne** (`Cores`, immer `Cores.Options` oder `.Spread()` statt `AsParallel()`). Auf 16 Kernen war das Vorrechnen gleich schnell fertig, kostete aber über ein Drittel mehr Rechenzeit.
+2. **Nur ausrechnen, was gebraucht wird.** Für Mitte und Spannen sucht `Ranks` die nötigen Plätze der Rangfolge, statt alles zu sortieren. Die Reihenfolge von Summen nie ändern: Gleitkommazahlen ergäben sonst andere letzte Stellen.
+3. **`SeriesPoint` ist ein Werttyp.** „Nicht gefunden“ ist `default`, nicht `null`; `MaxBy` und `MinBy` auf einer leeren Liste lösen eine Ausnahme aus. Im Speicher bleibt eine Reihe auch dann, wenn dieselben Werte noch einmal gespeichert werden.
+4. **Im Browser läuft im Ruhezustand nichts.** Regelmäßiges nur über `poll` oder `whenVisible` (`core/live`), nie über `setInterval`: In einem verborgenen Fenster ruht dann alles, beim Zurückkehren kommt sofort der neue Stand. Endlos-Animationen ändern nur `transform` und `opacity` und liegen nie in einem SVG.
+5. **Container:** Prüfungen beim Start alle zwei Sekunden, danach jede Minute (`start_interval`, ab Docker 25); höchstens 30 MB Protokoll je Dienst; Abfragen der Datenbank und Abrufe fremder Quellen stehen nur bei Fehlern im Protokoll.
+
+Gemessen am 29.12.2026 mit einer Kopie echter Buchungen (ohne Zugangsdaten) und 1,2 Mio. Werten in Marktreihen, fremde Quellen gesperrt:
+
+| | vorher | nachher |
+|---|---|---|
+| Rechenzeit für Start und Vorrechnen | 55 s | 23 s |
+| Dauer, bis alles vorgerechnet ist (6 Kerne) | 21 s | 13,5 s |
+| Arbeitsspeicher danach / Spitze | 1.105 / 1.446 MB | 337 / 520 MB |
+| Aus der Datenbank gelesene Zeilen beim Start | 1.045.000 | 10.000 |
+| Rechenzeit nach rund 980 Aufrufen aller Endpunkte, samt Start | 73 s | 35 s |
+| Arbeitsspeicher danach | 1.121 MB | 572 MB |
+| Prognose Bitcoin, erster Aufruf direkt nach dem Start | 3,8 s | 1,2 s |
+| Bilder, die der Browser im Ruhezustand je Sekunde zeichnet (17 Seiten) | 171 | 0 bis 1 |
+
+Alle Antworten von 196 Endpunkten wurden verglichen, darunter die Prognosen aller Coins, Aktienmärkte und Rohstoffe: 187 sind Byte für Byte gleich. Die übrigen neun unterscheiden sich nur in Uhrzeiten, in der KI-Korrektur, die von der Uhrzeit abhängt, und in einzelnen Bytes der PDF-, Excel- und CSV-Dateien; dieselben neun weichen auch zwischen zwei Läufen des alten Stands ab.
+
+Ursache des dauernden Zeichnens war die Autofill-Erkennung von Angular Material: Ihre Animation kann in einem zugeklappten Bereich nie enden (`styles.scss`). Nicht verändert, weil selten gebraucht: der Excel-Report kostet je Aufruf etwa eine Sekunde Rechenzeit.
 
 ### Automatischer Abruf der Börsen
 

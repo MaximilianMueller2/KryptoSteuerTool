@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace KryptoSteuer.Infrastructure.Persistence;
 
-public sealed class EfWealthStore(AppDbContext db, SeriesCache cache) : IWealthStore
+public sealed class EfWealthStore(AppDbContext db, SeriesCache cache, QuoteCache quotes) : IWealthStore
 {
     /// <summary>Eigene Kurse liegen als Marktreihe je Wertpapier, nicht in den Kursen der Steuerberechnung.</summary>
     private const string QuotePrefix = "quote:";
@@ -41,11 +41,29 @@ public sealed class EfWealthStore(AppDbContext db, SeriesCache cache) : IWealthS
         await transaction.CommitAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<Quote>>> QuotesAsync(CancellationToken cancellationToken) =>
-        (await db.MarketSeries.AsNoTracking().Where(p => p.Series.StartsWith(QuotePrefix)).ToListAsync(cancellationToken))
-            .GroupBy(p => p.Series).ToDictionary(
-                g => Guid.ParseExact(g.Key[QuotePrefix.Length..], "N"), g => (IReadOnlyList<Quote>)g.OrderBy(p => p.Day).Select(p => new Quote(p.Value, p.Day)).ToList());
+    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<Quote>>> QuotesAsync(CancellationToken cancellationToken)
+    {
+        if (quotes.Of(QuotePrefix) is not { } known)
+        {
+            var version = quotes.Version(QuotePrefix);
+            var rows = await db.MarketSeries.AsNoTracking().Where(p => p.Series.StartsWith(QuotePrefix)).ToListAsync(cancellationToken);
+            known = [.. rows.GroupBy(p => p.Series).Select(g => KeyValuePair.Create(
+                Guid.ParseExact(g.Key[QuotePrefix.Length..], "N"), (IReadOnlyList<Quote>)[.. g.OrderBy(p => p.Day).Select(p => new Quote(p.Value, p.Day))]))];
+            quotes.Keep(QuotePrefix, known, version);
+        }
 
-    public Task SaveQuoteAsync(Guid assetId, Quote quote, CancellationToken cancellationToken) =>
-        new EfMarketSeriesStore(db, cache).SaveAsync(QuotePrefix + assetId.ToString("N", CultureInfo.InvariantCulture), [new(quote.Day, quote.EurPrice)], cancellationToken);
+        return known.ToDictionary();
+    }
+
+    public async Task SaveQuoteAsync(Guid assetId, Quote quote, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await new EfMarketSeriesStore(db, cache).SaveAsync(QuotePrefix + assetId.ToString("N", CultureInfo.InvariantCulture), [new(quote.Day, quote.EurPrice)], cancellationToken);
+        }
+        finally
+        {
+            quotes.Drop(QuotePrefix);
+        }
+    }
 }

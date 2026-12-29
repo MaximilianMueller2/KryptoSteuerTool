@@ -147,14 +147,22 @@ public static class WaveScenarios
     private static int[][] Arrivals(Counting count, Plan plan, double now, float[][] paths, int days)
     {
         var goals = Relative(count, plan, now);
-        var result = goals.Select(_ => new List<int>()).ToArray();
+        // Je Schritt gezählt, wie viele Verläufe ihn an welchem Tag erreichten; daraus folgt die aufsteigende Liste ohne Sortieren.
+        int[][] counts = [.. goals.Select(_ => new int[days + 1])];
+        Span<int> hits = stackalloc int[goals.Length];
         foreach (var path in paths)
         {
-            var hits = Hits(count.Sign, goals, path, days);
-            for (var i = 0; i < hits.Count; i++) result[i].Add(hits[i]);
+            var reached = Hits(count.Sign, goals, path, days, hits);
+            for (var i = 0; i < reached; i++) counts[i][hits[i]]++;
         }
 
-        return [.. result.Select(r => r.Order().ToArray())];
+        return [.. counts.Select(perDay =>
+        {
+            var sorted = new int[perDay.Sum()];
+            for (int day = 0, at = 0; day < perDay.Length; day++)
+                for (var n = perDay[day]; n > 0; n--) sorted[at++] = day;
+            return sorted;
+        })];
     }
 
     private static (bool Up, double At, double? Fail)[] Relative(Counting count, Plan plan, double now) =>
@@ -163,27 +171,36 @@ public static class WaveScenarios
     /// <summary>Tag je erreichtem Schritt. Es zählen nur Schritte, vor denen der Verlauf alle anderen in dieser Reihenfolge durchlief.</summary>
     private static List<int> Hits(int sign, (bool Up, double At, double? Fail)[] goals, float[] path, int days)
     {
-        var (result, d) = (new List<int>(goals.Length), 0);
+        Span<int> hits = stackalloc int[goals.Length];
+        return [.. hits[..Hits(sign, goals, path, days, hits)]];
+    }
+
+    /// <summary>Dasselbe ohne eigene Liste: füllt <paramref name="result"/> und nennt die Zahl der erreichten Schritte.</summary>
+    private static int Hits(int sign, (bool Up, double At, double? Fail)[] goals, float[] path, int days, Span<int> result)
+    {
+        var (reached, d) = (0, 0);
         foreach (var (up, at, fail) in goals)
         {
+            // Ohne Grenze zum Scheitern wird keine je erreicht.
+            var limit = fail ?? (up ? double.NegativeInfinity : double.PositiveInfinity);
             var hit = false;
             for (; d < days; d++)
             {
-                var v = sign * path[d];
+                double v = sign * path[d];
                 if (up ? v >= at : v <= at)
                 {
                     hit = true;
                     break;
                 }
 
-                if (fail is { } f && (up ? v <= f : v >= f)) break;
+                if (up ? v <= limit : v >= limit) break;
             }
 
             if (!hit) break;
-            result.Add(d + 1);
+            result[reached++] = d + 1;
         }
 
-        return result;
+        return reached;
     }
 
     /// <summary>Die Zählung samt Ankunftstagen je Szenario und Schritt.</summary>
