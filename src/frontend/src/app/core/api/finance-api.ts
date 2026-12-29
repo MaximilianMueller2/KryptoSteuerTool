@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { WealthClass } from './wealth-api';
 
 export type PaymentCategory =
   | 'Housing' | 'Groceries' | 'EatingOut' | 'Transport' | 'Travel' | 'Shopping' | 'Digital' | 'Leisure' | 'Health' | 'Insurance' | 'Education' | 'Government' | 'Cash' | 'Other' | 'Unknown' | 'Income' | 'Moved' | 'Saving';
@@ -72,7 +73,7 @@ export interface Idea { id: string; kind: IdeaKind; name: string | null; amount:
 /** `perYear`: Kosten im Jahr, als der Vorschlag angenommen wurde; `saved`: seitdem weniger bezahlt. `Done` lässt sich nicht nachmessen. */
 export interface AcceptedIdea { id: string; kind: IdeaKind; name: string | null; on: string; perYear: number; outcome: 'Unknown' | 'TooEarly' | 'Unchanged' | 'Saved' | 'Done'; saved: number | null; category?: PaymentCategory | null }
 export interface IdeasView { open: Idea[]; accepted: AcceptedIdea[]; hidden: Idea[]; refreshing: boolean }
-export type HintKind = 'Shortfall' | 'Double' | 'Due' | 'Raised' | 'GoalLate' | 'Idea';
+export type HintKind = 'Shortfall' | 'Double' | 'Due' | 'Raised' | 'GoalLate' | 'Idea' | 'IncomeLow' | 'Slipping' | 'ReviewDue';
 /** `amount`: was fehlt, abgebucht wird, im Jahr mehr kostet oder je Monat nötig wäre; `likely`: das Guthaben reicht voraussichtlich nicht, sonst nur möglicherweise. */
 export interface Hint { id: string; kind: HintKind; name: string | null; amount: number | null; day: string | null; likely: boolean; idea: Idea | null }
 /** `last`: letzter voller Monat; `hints`: höchstens drei, das Dringendste zuerst. */
@@ -117,8 +118,16 @@ export interface GoalForm { id: string; name: string; by: string; months: number
 export interface MarketNote { kind: MoneyKind; mood: 'Cheap' | 'Usual' | 'Far' | null; toAverage: number | null; fromHigh: number | null; year: { low: number; high: number; up: number } | null; rate: number | null }
 /** `crypto`: selbst gewählter Anteil; `plan`: `null` ohne Stufe oder ohne bekannte Reserve. */
 export interface InvestingView { profile: ProfileView; crypto: number | null; conduct: ConductView | null; mixes: MixesView | null; plan: AllocationView | null; goals: GoalForm[]; markets: MarketNote[] }
+export type ReviewSpan = 'Month' | 'Quarter' | 'Year';
+export type ReviewTopic = 'Saved' | 'Reserve' | 'Goals' | 'Raised' | 'Mix' | 'Income' | 'Life' | 'Level';
+/** `ok`: `null` heißt, das weiß nur der Nutzer; `value` und `target` je nach Punkt in Euro, Monaten, als Anzahl oder Anteil. */
+export interface ReviewPoint { topic: ReviewTopic; ok: boolean | null; value: number | null; target: number | null; name: string | null }
+/** Reinvermögen damals und heute. `saved`: davon selbst übrig behalten; `new`: damals noch nicht erfasst, also kein echter Zuwachs. */
+export interface WorthChange { since: string; before: number; now: number; saved: number | null; new: WealthClass[] }
+/** `next`: `null`, solange es noch nie erledigt wurde. */
+export interface ReviewSlot { span: ReviewSpan; last: string | null; next: string | null; due: boolean; points: ReviewPoint[]; worth: WorthChange | null }
 /** Finanzberater; nur mit Bankumsätzen. */
-export interface AdviceView { checkup: CheckupView; balance: BalanceView; protection: ProtectionView; investing: InvestingView; refreshing: boolean }
+export interface AdviceView { checkup: CheckupView; balance: BalanceView; protection: ProtectionView; investing: InvestingView; reviews: ReviewSlot[]; refreshing: boolean }
 
 /** Ohne `income` gelten die gemessenen Einnahmen. */
 export interface PlanSettings { income: number | null; reserveMonths: number }
@@ -214,6 +223,11 @@ export class FinanceApi {
 
   saveCrypto(share: number | null): Observable<unknown> {
     return this.http.put('/api/finance/advice/crypto', { share });
+  }
+
+  /** Wer das Jahr erledigt, hat auch Vierteljahr und Monat gesehen; zurück geht es einzeln. */
+  saveReview(span: ReviewSpan, done: boolean): Observable<unknown> {
+    return this.http.put('/api/finance/advice/reviews', { span, done });
   }
 
   /** Ab jetzt messen, was ein Vorschlag bringt, oder das zurücknehmen. */

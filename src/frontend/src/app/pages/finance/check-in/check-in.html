@@ -1,0 +1,45 @@
+@if (worth().length) {
+  <section class="panel" data-testid="worth">
+    <h3 i18n="@@checkin.worth">Komme ich voran?</h3>
+    <div class="grid">
+      @for (w of worth(); track w.title) {
+        <div data-testid="worth-row">
+          <p class="figure"><span>{{ w.title }}</span><strong [class.ok]="w.change > 0" [class.short]="w.change < 0">{{ w.change > 0 ? '+' : '' }}{{ euros(w.change) }}</strong></p>
+          @if (w.widths; as x) {
+            <dl>
+              <div><dt i18n="@@checkin.before">Damals</dt><dd><span class="bar" aria-hidden="true"><span class="then" [style.width.%]="x[0]"></span></span><span class="sum">{{ euros(w.before) }}</span></dd></div>
+              <div><dt i18n="@@checkin.now">Heute</dt><dd><span class="bar" aria-hidden="true"><span [style.width.%]="x[1]"></span></span><strong class="sum">{{ euros(w.now) }}</strong></dd></div>
+            </dl>
+          } @else { <p>Damals {{ euros(w.before) }}, heute {{ euros(w.now) }}.</p> }
+          <p class="muted small">{{ w.text }}</p>
+        </div>
+      }
+    </div>
+    @if (anyNew(); as n) { <p class="note" data-testid="worth-new"><mat-icon aria-hidden="true">info</mat-icon><span>{{ n }}</span></p> }
+  </section>
+}
+<section class="panel" data-testid="reviews">
+  <h3 i18n="@@checkin.title">Was solltest du regelmäßig ansehen?</h3>
+  <p class="lead" i18n="@@checkin.lead">Ein paar Minuten im Monat genügen. Dazwischen musst du auf keine Kursbewegung reagieren.</p>
+  @for (s of slots(); track s.span) {
+    <details [open]="isOpen(s.span)" [attr.data-testid]="'review-' + s.span">
+      <summary (click)="toggle(s.span, $event)"><span class="grow"><strong>{{ s.title }}</strong><span class="muted">{{ s.about }}</span></span><span class="state small" [class.due]="s.due">{{ s.state }}</span><mat-icon class="arrow" aria-hidden="true">expand_more</mat-icon></summary>
+      <ul>
+        @for (p of s.points; track p.topic) {
+          <li><a routerLink="/finanzplan" [queryParams]="{ ansicht: p.view }" [attr.data-testid]="'point-' + p.topic"><mat-icon aria-hidden="true" [class]="p.tone">{{ p.icon }}</mat-icon><span class="grow"><span class="name">{{ p.name }}</span><span>{{ p.text }}</span></span><span class="word small" [class]="p.tone">{{ p.word }}</span></a></li>
+        }
+      </ul>
+      <p class="done">
+        @if (s.due) { <button matButton="tonal" type="button" [disabled]="busy()" (click)="finish(s.span)" [attr.data-testid]="'done-' + s.span"><mat-icon aria-hidden="true">check</mat-icon>Angesehen</button> }
+        @else { <span class="muted small">{{ s.last }}</span><button matButton type="button" [disabled]="busy()" (click)="finished.emit({ span: s.span, done: false })" [attr.data-testid]="'undo-' + s.span" i18n="@@checkin.undo">Zurücknehmen</button> }
+      </p>
+    </details>
+  }
+  <details class="more"><summary i18n="@@checkin.how">So gerechnet</summary>
+    <div class="muted small">
+      <p i18n="@@checkin.how1">Ein neuer Abschnitt beginnt am Monatsersten. „Angesehen“ beim Jahr gilt auch für Vierteljahr und Monat. Erinnert wirst du erst, wenn du hier einmal etwas abgehakt hast, und nur mit einem Hinweis im Finanzplan.</p>
+      <p i18n="@@checkin.how2">„Damals“ ist der gespeicherte Stand des Tages, der einem Jahr oder drei Monaten am nächsten liegt, höchstens drei Wochen daneben. Schulden sind abgezogen. Selbst gespart ist, was in den vollen Monaten dazwischen übrig blieb.</p>
+      <p i18n="@@checkin.how3">Ist zu einem Punkt nichts bekannt, fehlt er hier. Die Abstände sind gesetzt.</p>
+    </div>
+  </details>
+</section>
