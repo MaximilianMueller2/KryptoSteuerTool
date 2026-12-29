@@ -420,6 +420,24 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                     b.ToTable("ExchangeCredentials");
                 });
 
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.FinanceDocument", b =>
+                {
+                    b.Property<string>("Kind")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("EncryptedData")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Kind");
+
+                    b.ToTable("FinanceDocuments");
+                });
+
             modelBuilder.Entity("KryptoSteuer.Domain.Ledger.ImportRun", b =>
                 {
                     b.Property<Guid>("Id")

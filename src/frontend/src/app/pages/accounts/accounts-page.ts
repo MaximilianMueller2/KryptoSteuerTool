@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { KsApi, errorMessage } from '../../core/api/ks-api';
 import { Subscription } from 'rxjs';
-import { Account, AccountBalance, AccountLedgerStatus, AccountStats, Balances, keepsBookings } from '../../core/api/models';
+import { Account, AccountBalance, AccountLedgerStatus, AccountStats, AccountType, Balances, keepsBookings } from '../../core/api/models';
 import { WealthApi, WealthView } from '../../core/api/wealth-api';
 import { followUp } from '../../core/live/follow-up';
 import { LIVE_MS, LivePrices, LivePricesApi } from '../../core/live/live-prices';
@@ -60,8 +60,10 @@ export class AccountsPage {
   protected readonly loadError = signal<string | null>(null);
   /** Anbieter aus der Adresse (`?anbieter=`), z. B. vom Finder; das Formular ist dann schon ausgefüllt. */
   protected preset = inject(ActivatedRoute).snapshot.queryParamMap.get('anbieter');
+  /** `?art=bank`: Jemand will ein Bankkonto verbinden, z. B. vom Finanzplan aus; die Suche zeigt dann nur Banken. */
+  protected only: AccountType | null = inject(ActivatedRoute).snapshot.queryParamMap.get('art') === 'bank' ? 'Bank' : null;
   private readonly router = inject(Router);
-  protected readonly adding = signal(!!this.preset);
+  protected readonly adding = signal(!!this.preset || !!this.only);
 
   /** Ohne Buchungen steht das große Feld auf der Seite; nach dem ersten Upload bleibt es, sonst verschwände das Ergebnis. */
   protected readonly first = signal(false);
@@ -150,9 +152,9 @@ export class AccountsPage {
 
   protected closeForm(): void {
     this.adding.set(false);
-    if (!this.preset) return;
-    this.preset = null;
-    void this.router.navigate([], { queryParams: { anbieter: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    if (!this.preset && !this.only) return;
+    this.preset = this.only = null;
+    void this.router.navigate([], { queryParams: { anbieter: null, art: null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   protected create(v: AccountFormValue): void {

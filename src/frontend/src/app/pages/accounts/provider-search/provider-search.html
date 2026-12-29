@@ -1,8 +1,8 @@
 <mat-form-field class="search" subscriptSizing="dynamic">
-  <mat-label i18n="@@providerSearch.label">Börse, Broker, Bank oder Wallet suchen</mat-label>
+  <mat-label>@if (only() === 'Bank') { <ng-container i18n="@@providerSearch.bank">Deine Bank suchen</ng-container> } @else { <ng-container i18n="@@providerSearch.label">Börse, Broker, Bank oder Wallet suchen</ng-container> }</mat-label>
   <mat-icon matPrefix>search</mat-icon>
   <input matInput type="text" name="provider" autocomplete="off" [ngModel]="query()" (ngModelChange)="type($event)" [matAutocomplete]="list" #trigger="matAutocompleteTrigger"
-    (keydown.enter)="enter($event, !!trigger.activeOption)" data-testid="provider-search" placeholder="z. B. Bybit, ING, Ledger" i18n-placeholder="@@providerSearch.placeholder" />
+    (keydown.enter)="enter($event, !!trigger.activeOption)" data-testid="provider-search" [placeholder]="only() === 'Bank' ? 'z. B. ING, Sparkasse' : 'z. B. Bybit, ING, Ledger'" />
   <mat-hint i18n="@@providerSearch.hint">Art, Land und die Anleitung für deine Daten kommen danach von selbst.</mat-hint>
 </mat-form-field>
 

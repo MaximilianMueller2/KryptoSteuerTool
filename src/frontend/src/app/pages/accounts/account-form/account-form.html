@@ -60,7 +60,7 @@
       <ng-container [ngTemplateOutlet]="cancel" />
     }
   } @else {
-    <ks-provider-search (chosen)="choose($event)" (custom)="chooseCustom($event)" />
+    <ks-provider-search [only]="only()" (chosen)="choose($event)" (custom)="chooseCustom($event)" />
     <ng-container [ngTemplateOutlet]="cancel" />
   }
 

@@ -5,7 +5,14 @@ using KryptoSteuer.TaxEngine.Time;
 namespace KryptoSteuer.Application.Wealth;
 
 /// <summary>Kartenzahlung laut Export eines Brokers; negativ heißt bezahlt, positiv erstattet. Für die Steuer zählt sie nicht.</summary>
-public sealed record CardPayment(Guid AccountId, DateTimeOffset AtUtc, decimal Amount);
+public sealed record CardPayment(Guid AccountId, DateTimeOffset AtUtc, decimal Amount)
+{
+    /// <summary>Kennung der Rohzeile.</summary>
+    public string? Key { get; init; }
+    public string? Merchant { get; init; }
+    /// <summary>Branchencode (MCC).</summary>
+    public string? Code { get; init; }
+}
 
 /// <summary>Geldfluss eines Monats in Euro; alle Beträge sind positiv, bei Steuern und Ausgaben überwiegen negativ die Erstattungen.</summary>
 /// <param name="Month">Erster Tag des Monats, Berliner Kalender.</param>
@@ -62,7 +69,7 @@ public static class CashFlow
 
     /// <summary>Eine Seite einer möglichen eigenen Überweisung.</summary>
     /// <param name="Partner">Bankumsatz mit bekanntem fremdem Gegenkonto.</param>
-    private sealed record Side(Guid Account, DateOnly Day, decimal Amount, bool Bank, bool Partner)
+    private sealed record Side(Guid Account, DateOnly Day, decimal Amount, bool Bank, bool Partner, string? Key = null)
     {
         public bool Own { get; set; }
     }
@@ -86,17 +93,10 @@ public static class CashFlow
         }
 
         var moves = input.Moves.Where(m => input.Banks.Contains(m.Move.AccountId)).ToList();
-        var own = input.Moves.Select(m => m.Details.OwnIban).Concat(input.OwnIbans).Select(Plain).OfType<string>().ToHashSet(StringComparer.Ordinal);
         without += moves.Count(m => m.Move.Currency != "EUR");
         without += input.Transactions.Count(t => t.Status != TransactionStatus.Ignored && t.Type is TransactionType.Deposit or TransactionType.Withdrawal
             && t.Legs.Any(l => !l.IsFee && input.Assets.GetValueOrDefault(l.AssetId) is { Class: AssetClass.Fiat, Symbol: not "EUR" }));
-        var sides = moves.Where(m => m.Move.Currency == "EUR").Select(m => (Iban: Plain(m.Details.Iban), m.Move))
-            .Select(m => new Side(m.Move.AccountId, m.Move.Day, m.Move.Amount, true, m.Iban is not null) { Own = m.Iban is not null && own.Contains(m.Iban) })
-            .Concat(input.Transactions.Where(t => t.Status != TransactionStatus.Ignored && t.Type is TransactionType.Deposit or TransactionType.Withdrawal)
-                .SelectMany(t => t.Legs.Where(l => !l.IsFee && input.Assets.GetValueOrDefault(l.AssetId) is { Class: AssetClass.Fiat, Symbol: "EUR" })
-                    .Select(l => new Side(t.AccountId, BerlinTime.DateOf(t.TimestampUtc), l.Direction == LegDirection.In ? l.Amount : -l.Amount, false, false)))).ToList();
-        MarkTransfers(sides);
-        foreach (var s in sides)
+        foreach (var s in Sides(input))
         {
             days.Add(s.Day);
             if (!s.Own) found.Add((s.Day, (s.Bank, s.Amount > 0) switch { (true, true) => Bucket.Income, (true, false) => Bucket.Spending, (false, true) => Bucket.PaidIn, _ => Bucket.PaidOut }, Math.Abs(s.Amount)));
@@ -124,6 +124,22 @@ public static class CashFlow
         }
 
         return new(months, moves.Count > 0 ? moves.Min(m => m.Move.Day) : null, input.Cards.Count > 0, without);
+    }
+
+    /// <summary>Bankumsätze, die nur zwischen eigenen Konten wandern (Konto und Kennung).</summary>
+    public static IReadOnlySet<(Guid Account, string Key)> OwnMoves(CashFlowInput input) => Sides(input).Where(s => s is { Bank: true, Own: true, Key: not null }).Select(s => (s.Account, s.Key!)).ToHashSet();
+
+    /// <summary>Alle Bewegungen in Euro auf Bankkonten, Depots und Börsen; eigene Überweisungen sind markiert.</summary>
+    private static List<Side> Sides(CashFlowInput input)
+    {
+        var own = input.Moves.Select(m => m.Details.OwnIban).Concat(input.OwnIbans).Select(Plain).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        var sides = input.Moves.Where(m => input.Banks.Contains(m.Move.AccountId) && m.Move.Currency == "EUR").Select(m => (Iban: Plain(m.Details.Iban), m.Move, m.Key))
+            .Select(m => new Side(m.Move.AccountId, m.Move.Day, m.Move.Amount, true, m.Iban is not null, m.Key) { Own = m.Iban is not null && own.Contains(m.Iban) })
+            .Concat(input.Transactions.Where(t => t.Status != TransactionStatus.Ignored && t.Type is TransactionType.Deposit or TransactionType.Withdrawal)
+                .SelectMany(t => t.Legs.Where(l => !l.IsFee && input.Assets.GetValueOrDefault(l.AssetId) is { Class: AssetClass.Fiat, Symbol: "EUR" })
+                    .Select(l => new Side(t.AccountId, BerlinTime.DateOf(t.TimestampUtc), l.Direction == LegDirection.In ? l.Amount : -l.Amount, false, false)))).ToList();
+        MarkTransfers(sides);
+        return sides;
     }
 
     private static DateOnly First(DateOnly day) => new(day.Year, day.Month, 1);

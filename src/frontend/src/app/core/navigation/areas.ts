@@ -15,13 +15,13 @@ export interface NavSection extends NavEntry { fragment: string }
 
 /** Hauptbereich der App mit seinen Seiten. `group`: eigene Daten oder Markt. `paths` sind die ersten Teile aller Adressen, die dazugehören. `sections` sind Abschnitte einer einzelnen Seite; sie stehen nur in der Suche, weil ein Menü daraus immer auf dieselbe Seite führte. `classes` teilen den Markt in Krypto, Aktien und Rohstoffe. */
 export interface NavArea {
-  id: 'accounts' | 'tax' | 'wealth' | 'market'; group: 'own' | 'market'; label: string; icon: string; purpose: string; paths: string[]; tabs: NavTab[]; sections?: NavSection[]; classes?: NavClass[];
+  id: 'accounts' | 'tax' | 'wealth' | 'plan' | 'market'; group: 'own' | 'market'; label: string; icon: string; purpose: string; paths: string[]; tabs: NavTab[]; sections?: NavSection[]; classes?: NavClass[];
 }
 
-/** Reihenfolge wie der Weg durch die App: Aus den Konten entstehen Steuer und Vermögen; der Markt steht für sich und braucht keine eigenen Daten. */
+/** Reihenfolge wie der Weg durch die App: Aus den Konten entstehen Steuer, Vermögen und Finanzplan; der Markt steht für sich und braucht keine eigenen Daten. */
 export const NAV_AREAS: NavArea[] = [
   {
-    id: 'accounts', group: 'own', label: 'Konten', icon: 'hub', purpose: 'Grundlage für Steuer und Vermögen: deine Börsen, Broker und Wallets', paths: ['konten'],
+    id: 'accounts', group: 'own', label: 'Konten', icon: 'hub', purpose: 'Grundlage für alles Weitere: deine Banken, Börsen, Broker und Wallets', paths: ['konten'],
     tabs: [{ path: '/konten', label: 'Konten', id: 'accounts', icon: 'hub', about: 'Was habe ich bei welcher Börse?' }],
     sections: [
       { fragment: 'hochladen', label: 'Daten hochladen', id: 'upload', icon: 'upload_file', about: 'Wie kommen meine Käufe und Verkäufe hinein?' },
@@ -48,6 +48,10 @@ export const NAV_AREAS: NavArea[] = [
       { fragment: 'verlauf', label: 'Verlauf', id: 'history', icon: 'show_chart', about: 'Wie hat es sich entwickelt?' },
       { fragment: 'geldfluss', label: 'Geldfluss', id: 'cash-flow', icon: 'swap_vert', about: 'Was kommt rein, was geht raus?' },
     ],
+  },
+  {
+    id: 'plan', group: 'own', label: 'Finanzplan', icon: 'savings', purpose: 'Wohin dein Geld geht und was du damit machen kannst', paths: ['finanzplan'],
+    tabs: [{ path: '/finanzplan', label: 'Finanzplan', id: 'plan', icon: 'savings', about: 'Wohin geht mein Geld?' }],
   },
   {
     id: 'market', group: 'market', label: 'Markt', icon: 'monitoring', purpose: 'Zum Nachschauen. Zählt nicht für die Steuer.', paths: ['markt'],
