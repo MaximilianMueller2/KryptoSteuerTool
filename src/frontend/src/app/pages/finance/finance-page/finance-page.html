@@ -25,7 +25,7 @@
           }
         } @else if (p.id === 'frage') { <ks-money-ai /> }
         @else if (p.id === 'monat') { <ks-review [view]="view()!" /> }
-        @else if (p.id === 'ausgaben') { <ks-spending [view]="view()!" [busy]="busy()" (assigned)="assign($event)" /> }
+        @else if (p.id === 'ausgaben') { <ks-spending [view]="view()!" [ideas]="ideas()" [busy]="busy()" (assigned)="assign($event)" (agreed)="saveRate($event)" (habitAdded)="addHabit($event)" (habitRemoved)="deleteHabit($event)" /> }
         @else if (p.id === 'leisten') { <ks-planning [view]="plan()!" /> }
         @else if (p.id === 'aufbauen') {
           @if (plan()?.steps?.length) { <ks-money-steps [view]="plan()!" /> }

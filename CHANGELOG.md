@@ -7,6 +7,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Ausgaben verstehen statt nur auflisten:** Unter „Finanzplan“, „Ausgaben“ siehst du dein Jahr Monat für Monat, den laufenden Monat zuerst, samt dem, was bis Monatsende voraussichtlich dazukommt. Dazu steht, wie viel Prozent deines Einkommens in Wohnen, Lebensmittel, Auto, Einkaufen und Sparen gehen.
+- **Behoben:** Zahlungen über PayPal standen fälschlich unter „Einkaufen“. Nennt PayPal den Laden nicht, sind sie jetzt „Nicht zugeordnet“. Geldautomaten, Restaurants, Parkhäuser, Fitnessstudios und Kinos erkennt die App öfter.
+- **Fragt nach statt zu raten:** Bestimmt eine große unbekannte Zahlung den Monat, fragt die App, ob sie gespart war.
+- **Tacho für deine Sparrate:** Vereinbare mit dir, wie viel übrig bleiben soll. Der Tacho zeigt von Rot bis Grün, ob es klappt, und wie viel du bis Monatsende noch ausgeben kannst. Auch die Startseite sagt es.
+- **Da geht noch was:** Die App erkennt Gewohnheiten wie Zigaretten, Lieferdienst oder Glücksspiel und was teurer geworden ist. Sie rechnet vor, welche Sparrate mit weniger davon möglich wäre, auch wenn du dein Ziel schon hältst. Was sie nicht sehen kann, trägst du selbst ein. Nimmst du dir etwas vor, misst sie nach drei Monaten, was es brachte.
 - **Rechnet nur noch, wenn sich etwas ändert:** Indikatoren und Prognosen für Aktien und Rohstoffe wurden nach jeder Prüfung einer Quelle neu gerechnet, auch wenn kein neuer Kurs kam. Das entfällt, dein Rechner hat weniger zu tun. Die Ergebnisse sind gleich.
 - **Marktseiten springen nicht mehr:** Beim Öffnen rutschte der Inhalt nach unten, weil die zweite Leiste, Hinweise oder deine eigenen Firmen erst später erschienen. Jetzt steht alles gleich an seinem Platz, auch beim Verlauf unter „Vermögen“.
 - **Verständlichere Rendite:** Über mehrere Jahre stand neben dem Verlust eine viel größere Prozentzahl, die nur für Geld von Anfang an galt. Jetzt steht dort der Schnitt je Jahr, die andere Zahl mit Erklärung unter „So gerechnet“.

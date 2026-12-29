@@ -24,7 +24,7 @@ export const CATEGORIES: CategoryInfo[] = [
   { id: 'Saving', label: 'Gespart und angelegt', icon: 'savings' },
   { id: 'Moved', label: 'Umgebucht', icon: 'swap_horiz' },
 ];
-const INFO = new Map(CATEGORIES.map((c) => [c.id, c]));
+export const INFO = new Map(CATEGORIES.map((c) => [c.id, c]));
 /** Das zählt nicht als Ausgabe. */
 export const NOT_SPENT: PaymentCategory[] = ['Income', 'Moved', 'Saving'];
 /** Geld, das dem Nutzer weiter gehört. */
@@ -117,6 +117,8 @@ export interface CategoryRow extends CategoryInfo {
   /** Mittel je Monat (mehrere Monate) oder Vergleich mit dem üblichen Monat (ein Monat). */
   note: { text: string; tone: 'more' | 'less' | 'same' } | null;
   payments: Payment[];
+  /** Anteil am Einkommen oder an den Ausgaben, etwa „12 %“. */
+  share?: string;
 }
 export interface SpendingSummary { spent: number; average: number | null; usual: number | null; rows: CategoryRow[]; others: CategoryRow[]; unknown: number;
   /** Zur Seite gelegt, positiv; `null` ohne solche Überweisungen. */ saved: CategoryRow | null }

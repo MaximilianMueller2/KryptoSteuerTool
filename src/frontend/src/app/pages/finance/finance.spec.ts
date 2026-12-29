@@ -156,6 +156,7 @@ describe('Finanzplan', () => {
     put.flush(null);
     http.match(() => true);
     await showView(fixture, 'ausgaben');
+    await click(fixture, 'all-months');
     expect(text(fixture, 'saved-figure')).toBe('500 €');
     await unfold(fixture, 'spent-Saving');
     expect(text(fixture, 'saved')).toContain('auf „Zweitkonto“: gleicher Betrag am selben Tag');
@@ -178,7 +179,11 @@ describe('Finanzplan', () => {
     const { fixture } = await open(viewOf(steady(), MONTHS), [account('g', 'Bank', 'Giro')]);
     expect(el(fixture, 'connect')!.getAttribute('href')).toBe('/konten?konto=g');
     expect(text(fixture, 'spending-gap')).toContain('Miete, Lastschriften und Überweisungen fehlen');
-    expect(text(fixture, 'spending-figures')).toContain('790 €');
+    expect(text(fixture, 'year-figures')).toContain('790 €');
+    expect(text(fixture, 'spending-title')).toBe('Juni 2026 (bisher)');
+    expect(text(fixture, 'spending-figures')).toContain('120 €');
+    expect(el(fixture, 'saving')).toBeNull();
+    expect(text(fixture, 'shares')).toContain('So verteilen sich deine Ausgaben');
   });
 
   it('mit Bank bleibt nur der Hinweis auf weitere Konten und auf gestörte Verbindungen', async () => {
@@ -231,6 +236,7 @@ describe('Finanzplan', () => {
     const shop = { key: 'REWE', name: 'REWE' };
     const list = [pay('2026-05-07', -40, 'Groceries', 'REWE 1', { shop }), pay('2026-05-06', -10, 'Groceries', 'REWE 2', { shop }), pay('2026-05-05', -5, 'Groceries', 'Hofladen')];
     const { http, fixture } = await open(viewOf(list, MONTHS));
+    await click(fixture, 'all-months');
     await unfold(fixture, 'spent-Groceries');
     const rows = () => text(fixture, 'spent-Groceries');
     expect(rows()).toContain('2 Zahlungen, im Schnitt 25,00 €');
@@ -337,8 +343,7 @@ describe('Finanzplan', () => {
   it('nennt den laufenden Monat unvollständig', async () => {
     const { fixture } = await open(viewOf(steady(), MONTHS, { bankSince: '2025-01-01' }));
     await showView(fixture, 'ausgaben');
-    await click(fixture, 'bar-2026-06');
     expect(text(fixture, 'spending-title')).toBe('Juni 2026 (bisher)');
-    expect(text(fixture, 'spending-gap')).toContain('Vollständig bis 10.06.2026.');
+    expect(text(fixture, 'spending-known')).toContain('Vollständig bis 10.06.2026.');
   });
 });

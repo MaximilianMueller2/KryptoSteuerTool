@@ -1,8 +1,3 @@
-<svg viewBox="0 -12 260 140" role="img" [attr.aria-label]="'Chance eines Absturzes in zwölf Monaten: ' + value() + ', ' + word().word">
-  @for (z of zones; track z.css) { <path [class]="z.css" [attr.d]="z.path" /> }
-  @for (t of ticks(); track t.x) { <text [attr.x]="t.x" [attr.y]="t.y + 4">{{ t.text }}</text> }
-  <path class="needle" [attr.d]="'M' + center.x + ' ' + center.y + 'L' + needle().x + ' ' + needle().y" />
-  <circle [attr.cx]="center.x" [attr.cy]="center.y" r="8" />
-</svg>
+<ks-dial [zones]="zones" [ticks]="ticks()" [position]="position()" [label]="'Chance eines Absturzes in zwölf Monaten: ' + value() + ', ' + word().word" />
 <p class="value" data-testid="risk-value">{{ value() }}</p>
 <p class="word" [class]="word().css" data-testid="risk-level">{{ word().word }}</p>

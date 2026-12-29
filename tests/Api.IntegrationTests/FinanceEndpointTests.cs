@@ -35,7 +35,7 @@ public sealed class FinanceEndpointTests : IAsyncLifetime
             await db.SaveChangesAsync();
             BankMoveEntry Move(string key, int day, decimal amount, string name) => new(key, new(giro.Id, new(2026, 3, day), amount, "EUR"), new(name, null, null, null, null));
             await scope.ServiceProvider.GetRequiredService<IBankMoveStore>().AddAsync(giro.Id,
-                [Move("1", 2, 2_000m, "Arbeitgeber"), Move("2", 3, -40m, "REWE 12"), Move("3", 4, -15m, "Blumen Fantasie 1"), Move("4", 9, -25m, "Blumen Fantasie 2")], CancellationToken.None);
+                [Move("1", 2, 2_000m, "Arbeitgeber"), Move("2", 3, -40m, "REWE 12"), Move("3", 4, -15m, "Laden Fantasie 1"), Move("4", 9, -25m, "Laden Fantasie 2")], CancellationToken.None);
         }
 
         async Task<JsonElement> View() => await client.GetFromJsonAsync<JsonElement>("/api/finance/spending");
@@ -105,6 +105,23 @@ public sealed class FinanceEndpointTests : IAsyncLifetime
         var hints = await client.GetFromJsonAsync<JsonElement>("/api/finance/hints");
         hints.GetProperty("bank").GetBoolean().Should().BeTrue();
         (await Dismiss("short:2030-01", true)).Should().Be(HttpStatusCode.NoContent);
+
+        // Sparrate vereinbaren und eigene Gewohnheit; anderes im Plan bleibt dabei stehen.
+        async Task<JsonElement> Saving() => (await View()).GetProperty("saving");
+        (await Saving()).GetProperty("percent").ValueKind.Should().Be(JsonValueKind.Null);
+        (await Save("saving-rate", new { percent = 20m })).Should().Be(HttpStatusCode.NoContent);
+        (await Saving()).GetProperty("limit").GetDecimal().Should().Be(1_680m);
+        (await Save("saving-rate", new { eur = 300m })).Should().Be(HttpStatusCode.NoContent);
+        ((await Saving()).GetProperty("percent").ValueKind, (await Saving()).GetProperty("eur").GetDecimal(), (await Plan()).GetProperty("income").GetDecimal()).Should().Be((JsonValueKind.Null, 300m, 2_100m));
+        (await Save("saving-rate", new { percent = 95m })).Should().Be(HttpStatusCode.BadRequest);
+        (await Save("saving-rate", new { eur = 0m })).Should().Be(HttpStatusCode.BadRequest);
+        (await client.PostAsJsonAsync("/api/finance/habits", new { name = "Zigaretten", perMonth = 100m })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await client.PostAsJsonAsync("/api/finance/habits", new { name = " ", perMonth = 100m })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        async Task<List<JsonElement>> Own() => [.. (await client.GetFromJsonAsync<JsonElement>("/api/finance/ideas")).GetProperty("open").EnumerateArray().Where(i => i.GetProperty("kind").GetString() == "OwnHabit")];
+        var own = (await Own()).Should().ContainSingle().Subject;
+        own.GetProperty("amount").GetDecimal().Should().Be(1_200m);
+        (await client.DeleteAsync("/api/finance/habits/" + own.GetProperty("id").GetString()!["idea:own:".Length..])).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await Own()).Should().BeEmpty();
 
         await using var check = app.Services.CreateAsyncScope();
         (await check.ServiceProvider.GetRequiredService<AppDbContext>().FinanceDocuments.AsNoTracking().SingleAsync(d => d.Kind == "category-rules")).EncryptedData.Should().NotContainEquivalentOf("blumen");

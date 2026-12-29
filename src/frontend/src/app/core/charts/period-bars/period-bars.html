@@ -3,6 +3,7 @@
     @for (t of ticks(); track t.v) { <span class="tick" [class.zero]="t.v === 0" [style.top.%]="t.top"><i>{{ format()(t.v) }}</i></span> }
   </div>
   <div class="bars">
+    @if (limitTop() !== null) { <span class="limit" [style.top.%]="limitTop()" aria-hidden="true"></span> }
     @for (b of bars(); track b.key) {
       <button type="button" [class.on]="selected() === b.key" [class.off]="selected() !== null && selected() !== b.key" [attr.aria-pressed]="selected() === b.key" [attr.aria-label]="b.text" [title]="b.text" (click)="picked.emit(b.key)" [attr.data-testid]="'bar-' + b.key">
         <span class="column up" [style.height.%]="zero()">@for (p of b.up; track $index) { <span [style.height.%]="(p.height / zero()) * 100" [style.background]="p.color"></span> }</span>

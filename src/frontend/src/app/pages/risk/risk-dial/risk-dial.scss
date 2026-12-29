@@ -1,13 +1,4 @@
 :host { display: block; text-align: center; }
-svg { width: 100%; max-width: 300px; }
-path { fill: none; stroke-width: 20; }
-path.calm { stroke: var(--ks-ok); }
-path.usual { stroke: var(--mat-sys-outline-variant); }
-path.raised { stroke: var(--ks-mid); }
-path.high { stroke: var(--ks-low); }
-.needle { stroke: var(--mat-sys-on-surface); stroke-width: 5; stroke-linecap: round; }
-circle { fill: var(--mat-sys-on-surface); }
-text { font: var(--mat-sys-label-medium); fill: var(--mat-sys-on-surface-variant); text-anchor: middle; }
 p { margin: 0; }
 .value { font: var(--mat-sys-display-small); font-variant-numeric: tabular-nums; }
 .word { font: var(--mat-sys-title-large); }
