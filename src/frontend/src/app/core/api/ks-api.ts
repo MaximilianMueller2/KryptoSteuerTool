@@ -10,6 +10,7 @@ import {
   ApiProviderKey, BankStatus,
   Balances,
   Connections,
+  SyncRunView,
   ConnectionStatus,
   CreateAccountRequest,
   DecisionView,
@@ -193,6 +194,10 @@ export class KsApi {
   /** Prüft im Hintergrund alle Kontostände; ändert sich einer, holt der Server gleich die Buchungen dazu. */
   watchConnections(): Observable<Connections> {
     return this.http.post<Connections>('/api/connections/watch', {});
+  }
+
+  syncRuns(accountId: string): Observable<SyncRunView[]> {
+    return this.http.get<SyncRunView[]>(`/api/connections/${accountId}/runs`);
   }
 
   balances(): Observable<Balances> {

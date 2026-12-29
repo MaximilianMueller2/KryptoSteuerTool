@@ -69,6 +69,28 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                     b.ToTable("Accounts");
                 });
 
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.AccountStanding", b =>
+                {
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("AtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Json")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("AccountId");
+
+                    b.ToTable("AccountStandings");
+                });
+
             modelBuilder.Entity("KryptoSteuer.Domain.Ledger.AiAnalysis", b =>
                 {
                     b.Property<Guid>("Id")
@@ -912,6 +934,49 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                     b.ToTable("FundReports", (string)null);
                 });
 
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.SyncRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Duplicates")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Errors")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("LastAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("New")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Problem")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTimeOffset>("StartedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId", "StartedAtUtc");
+
+                    b.ToTable("SyncRuns");
+                });
+
             modelBuilder.Entity("KryptoSteuer.Domain.Ledger.SyncState", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1224,6 +1289,15 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
                 });
 
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.AccountStanding", b =>
+                {
+                    b.HasOne("KryptoSteuer.Domain.Ledger.Account", null)
+                        .WithOne()
+                        .HasForeignKey("KryptoSteuer.Domain.Ledger.AccountStanding", "AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("KryptoSteuer.Domain.Ledger.Disposal", b =>
                 {
                     b.HasOne("KryptoSteuer.Domain.Ledger.Lot", null)
@@ -1333,6 +1407,15 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("KryptoSteuer.Domain.Ledger.SocialPost", b =>
                 {
                     b.HasOne("KryptoSteuer.Domain.Ledger.SocialAccount", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.SyncRun", b =>
+                {
+                    b.HasOne("KryptoSteuer.Domain.Ledger.Account", null)
                         .WithMany()
                         .HasForeignKey("AccountId")
                         .OnDelete(DeleteBehavior.Cascade)

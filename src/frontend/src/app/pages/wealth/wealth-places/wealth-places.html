@@ -1,0 +1,53 @@
+@let a = all();
+@if (a.places.length + a.empty.length > 0) {
+  <section class="panel" data-testid="places">
+    <h2 i18n="@@places.title">Wo liegt mein Geld?</h2>
+    @if (a.live > 0) { <p class="muted lead" data-testid="places-live"><span class="dot" aria-hidden="true"></span>{{ liveText() }} <ng-container i18n="@@places.live">davon hält sich von selbst aktuell.</ng-container></p> }
+    <ul class="places" [class.steps]="hasSteps()">
+      @for (p of a.places; track p.key) {
+        <li [attr.data-testid]="'place-' + p.name">
+          <details>
+            <summary>
+              @if (p.provider) { <ks-provider-logo [name]="p.provider" [logo]="p.logo" /> } @else { <mat-icon class="kind" aria-hidden="true">{{ p.icon }}</mat-icon> }
+              <span class="who"><b>{{ p.name }}</b>
+                <span class="small stand" [class]="p.tone">@if (p.tone === 'live') { <span class="dot" aria-hidden="true"></span> } @else if (p.tone === 'warn') { <mat-icon inline aria-hidden="true">update</mat-icon> }{{ p.stand }}</span></span>
+              <span class="bar" aria-hidden="true">@if (p.share > 0) { <span [style.width.%]="p.share"></span> }</span>
+              <span class="value"><strong>{{ p.valueEur === null ? '–' : eur(p.valueEur) }}</strong><span class="muted small">{{ p.valueEur === null ? 'kein Kurs' : shareText(p) }}</span></span>
+              <span class="caret" aria-hidden="true">▸</span>
+            </summary>
+            <div class="inside">
+              @for (x of shown(p); track $index) {
+                <div class="row"><span>{{ x.name }}</span><span class="muted">@if (x.quantity !== null) { {{ x.quantity | number: '1.0-6' : 'de' }} }</span><span class="num">{{ x.valueEur === null ? 'kein Kurs' : eur(x.valueEur) }}</span></div>
+              }
+              @if (more(p) > 0) { <p class="muted small">und {{ more(p) }} weitere, alle stehen weiter unten.</p> }
+              @if (p.unpriced > 0 && p.valueEur !== null) { <p class="muted small" data-testid="place-unpriced">{{ p.unpriced }} ohne Kurs, nicht im Wert enthalten.</p> }
+              @if (p.accountId) { <a routerLink="/konten" [queryParams]="{ konto: p.accountId }" data-testid="place-account" i18n="@@places.account">Zum Konto</a> }
+            </div>
+          </details>
+          <ng-container [ngTemplateOutlet]="next" [ngTemplateOutletContext]="{ $implicit: p }" />
+        </li>
+      }
+    </ul>
+    @if (a.empty.length > 0) {
+      <details class="more" data-testid="places-empty">
+        <summary>{{ a.empty.length === 1 ? '1 Konto ohne Bestand' : a.empty.length + ' Konten ohne Bestand' }}</summary>
+        <ul class="places steps">
+          @for (p of a.empty; track p.key) {
+            <li [attr.data-testid]="'place-' + p.name"><div class="flat"><ks-provider-logo [name]="p.provider" [logo]="p.logo" /><span class="who"><b>{{ p.name }}</b><span class="small stand" [class]="p.tone">{{ p.stand }}</span></span></div>
+              <ng-container [ngTemplateOutlet]="next" [ngTemplateOutletContext]="{ $implicit: p }" />
+            </li>
+          }
+        </ul>
+      </details>
+    }
+    @if (a.debt) { <p class="muted small" data-testid="places-debt" i18n="@@places.debt">Schulden sind hier nicht abgezogen.</p> }
+  </section>
+}
+
+<ng-template #next let-p>
+  @if (p.step === 'upload') {
+    <button matButton="tonal" type="button" (click)="upload.open()" data-testid="place-step">{{ steps.upload }}</button>
+  } @else if (p.step) {
+    <a [matButton]="p.step === 'connect' ? 'text' : 'tonal'" routerLink="/konten" [queryParams]="{ konto: p.accountId }" data-testid="place-step">{{ stepText(p) }}</a>
+  }
+</ng-template>

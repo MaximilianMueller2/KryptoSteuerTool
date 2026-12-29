@@ -7,7 +7,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
-- **Konzept: alle Konten an einem Ort.** Was die App schon von selbst abruft, welche offiziellen Wege es zu Scalable, Trade Republic, Banken und Wallets gibt und in welcher Reihenfolge sie kommen: `docs/26-aggregation-konzept.md`. Noch nicht umgesetzt.
+- **Wo liegt mein Geld?** Unter „Vermögen“ steht jetzt jedes Konto und jeder eigene Eintrag mit Wert, Anteil und Stand: live, „laut Export vor 2 Tagen“ oder „gerade nicht erreichbar, Stand heute 09:12“. Wo etwas zu tun ist, steht der passende Knopf daneben. Ein Antippen zeigt, was dort liegt.
+- **Der letzte Kontostand bleibt erhalten:** Nach einem Neustart oder bei einer Störung der Börse zählt der letzte bestätigte Stand mit seiner Uhrzeit. Bisher zeigte die App dann nur den Bestand laut Buchungen.
+- **Letzte Abrufe:** Jedes verbundene Konto hat ein Protokoll, wann abgerufen wurde und was dabei herauskam.
+- **Konzept: alle Konten an einem Ort.** Was die App schon von selbst abruft, welche offiziellen Wege es zu Scalable, Trade Republic, Banken und Wallets gibt und in welcher Reihenfolge sie kommen: `docs/26-aggregation-konzept.md`.
 - **Konten nach Art geordnet:** Die Seite „Konten“ gruppiert in ausklappbare Karten mit Symbol: Bankkonten, Broker, Kryptobörsen, Wallets, Immobilien und weitere Vermögenswerte. Jede zeigt Anzahl, Wert und Logos; Probleme bleiben auch zugeklappt sichtbar. Was du nicht nutzt, erscheint nicht.
 - **Szenarien klar unterscheidbar:** Bei „Wohin könnte es laufen?“ sagt jede Karte, welche Grenze zuerst fällt. Die übliche Erholung nach einem Einbruch steht jetzt getrennt unter „Danach möglich“, und der Pfeil des Sekundärszenarios endet an seinem Ziel. Vorher sahen Aufwärts und Abwärts fast gleich aus. Die Chancen sind unverändert.
 - **Behoben, Auswahl springt nicht mehr zurück:** Wer bei „Wohin könnte es laufen?“ auf „Jahre“ stellte, landete bei den nächsten Kursen wieder bei „Monate“. Zeitraum, Ausschnitt eines Schaubilds, gewählte Muster und begonnene Eingaben bleiben jetzt in der ganzen App stehen, wenn im Hintergrund neue Daten eintreffen.

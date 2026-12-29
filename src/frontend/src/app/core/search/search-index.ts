@@ -12,6 +12,7 @@ const WORDS: Record<string, string> = {
   accounts: 'Börse Broker Wallet Bitget Bitvavo Bybit Trade Republic Scalable API Key verbinden Anmeldung Guthaben Kontostand', 'accounts-upload': 'CSV Export Datei ZIP Import Transaktionen Buchungen Ordner Depot Handy OneDrive', 'wealth-holdings': 'Haltefrist steuerfrei ein Jahr FIFO',
   'tax-overview': 'Schritte Steuerjahr Report Finanzamt', 'tax-check': 'Gewinn Verlust FIFO Kurse fehlen Krypto-Report PDF Verlustvortrag Staking', 'tax-return': 'ELSTER Erstattung Lohn Gehaltsabrechnung Lohnsteuerbescheinigung Werbungskosten Profil Steuer-ID',
   wealth: 'Cockpit Portfolio Depot Besitz', 'wealth-shares': 'Kreisdiagramm Prozent Aufteilung Portfolio', 'wealth-depot': 'ETF Fonds Überschneidung doppelt Klumpenrisiko Diversifikation Streuung Branchen Länder Aktien Look-through',
+  'wealth-places': 'Broker Börse Bank Wallet Konto Ort Aufteilung Stand aktuell live alle Konten',
   'wealth-history': 'Rendite Gewinn Entwicklung',
   'market-overview': 'Marktlage Übersicht Stimmung Börse Vergleich',
   'crypto-now': 'Bitcoin BTC Wale ETF Zinsen Geldmenge Altcoin Season', 'crypto-indicators': 'Bitcoin Charts Kennzahlen', 'crypto-forecast': 'Vorhersage Kursziel Wahrscheinlichkeit', 'crypto-coins': 'Steckbrief Research Projekt',

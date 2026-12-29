@@ -1,0 +1,16 @@
+<details class="more" (toggle)="opened.set($any($event.target).open)" data-testid="sync-runs">
+  <summary i18n="@@runs.title">Letzte Abrufe</summary>
+  @if (failed()) {
+    <p class="muted" i18n="@@runs.failed">Das Protokoll lässt sich gerade nicht laden.</p>
+  } @else if (runs()?.length === 0) {
+    <p class="muted" i18n="@@runs.none">Noch kein Abruf festgehalten.</p>
+  } @else {
+    <ul>
+      @for (r of rows(); track r.startedAtUtc) {
+        <li [class.bad]="r.problem" data-testid="sync-run"><mat-icon inline aria-hidden="true">{{ r.problem ? 'error' : r.new > 0 ? 'add_circle' : 'check' }}</mat-icon>
+          <span class="when">{{ r.lastAtUtc | date: 'dd.MM. HH:mm' }}</span>
+          <span>{{ r.text }}@if (r.count > 1) { <span class="muted"> · {{ r.count }}-mal seit {{ r.startedAtUtc | date: 'dd.MM. HH:mm' }}</span> }</span></li>
+      }
+    </ul>
+  }
+</details>

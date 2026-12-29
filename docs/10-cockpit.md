@@ -15,6 +15,9 @@ Alle Besitztümer an einer Stelle (Bereich „Vermögen“, `/cockpit`). **Reine
 | alles Übrige (Immobilien, Gold, Bargeld, Schulden …) | – | von Hand, mit Datum |
 
 - **Aufbau:** Je Position ein Balken mit ihrem Anteil. Woher die Kurse kommen und was im Verlauf fehlt, steht aufgeklappt darunter.
+- **„Wo liegt mein Geld?“** (`wealth-places`, `places.ts`, `#orte`, Daten: `places` in `/api/wealth`): je Konto und je eigenem Eintrag ohne Konto ein Ort mit Wert, Anteil, Stand und nächstem Schritt. Der Stand hat genau eine Quelle, in dieser Reihenfolge: gerade
+  abgerufen (`Live`, höchstens 15 Minuten alt), letzter bestätigter Stand (`Stored`), Buchungen (`Bookings`). `CashLive` heißt: Das Guthaben kommt vom Anbieter, das Depot aus Buchungen. Der letzte bestätigte Stand gilt nur, solange keine Buchung jünger ist. Schulden liegen
+  nirgends und zählen nicht mit, Konten ohne Bestand sind eingeklappt.
 - **Kreisdiagramm** (`wealth-pie`, `slices.ts`): Anteil jedes Coins, jeder Aktie, jedes Fonds und jedes eigenen Eintrags, über alle Konten zusammengefasst und umschaltbar nach Bereich. Die sieben größten haben eine Farbe, der Rest steht aufklappbar unter „Übrige“.
   Eine Position behält ihre Farbe, auch wenn sich mit den laufenden Kursen die Reihenfolge ändert. Schulden und Positionen ohne Wert sind nicht im Kreis; darunter steht ein Hinweis.
 - **„Dein Bestand heute“** (`holdings-table`, `#bestand`, Daten aus `/api/tax/holdings`): Coins laut Buchungen mit Haltefrist, siehe [05](05-steuerregeln.md). Bis Dezember 2026 stand er bei „Konten“; `/konten#bestand` leitet hierher. Die Menge kann vom Kontostand der Börse abweichen, wenn Buchungen fehlen.
