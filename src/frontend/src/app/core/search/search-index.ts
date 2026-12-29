@@ -50,6 +50,7 @@ export const ENTRIES: SearchEntry[] = [
   view('Freies Geld und Reserve', 'Wie viel ist im Monat frei?', 'savings', '/finanzplan', 'ueberblick', 'Budget Einkommen Gehalt Netto übrig Notgroschen Rücklage Sparquote Haushalt'),
   view('Sparziele', 'Wann habe ich genug gespart?', 'flag', '/finanzplan', 'ueberblick', 'Ziel Urlaub Auto Anzahlung sparen Termin'),
   view('Kann ich mir das leisten?', 'Wie entwickelt sich mein Guthaben?', 'shopping_cart', '/finanzplan', 'leisten', 'Prognose Liquidität Was wäre wenn What-if Kauf Anschaffung Kredit Rate Elternzeit Zukunft planen'),
+  view('Wie baue ich Vermögen auf?', 'Wohin mit dem freien Geld, und was wird daraus?', 'trending_up', '/finanzplan', 'aufbauen', 'Sparplan Altersvorsorge Rente Zinseszins anlegen investieren Schulden tilgen Reihenfolge Notgroschen'),
   view('Was bringt am meisten?', 'Wo kann ich Geld sparen?', 'savings', '/finanzplan', 'sparen', 'Sparen Vorschläge Gebühren Funding Freistellungsauftrag Sparer-Pauschbetrag Freigrenze Verluste verrechnen kündigen vergleichen Dispo'),
   view('Abos und feste Kosten', 'Was wird regelmäßig abgebucht?', 'event_repeat', '/finanzplan', 'regelmaessig', 'Abonnement Vertrag Verträge Fixkosten Lastschrift Preiserhöhung doppelt bezahlt Versicherung kündigen Netflix Spotify'),
   view('Meldungen', 'Was ist gerade passiert?', 'newspaper', '/markt', 'meldungen', 'News Nachrichten Telegram X Twitter Watcher Guru'),

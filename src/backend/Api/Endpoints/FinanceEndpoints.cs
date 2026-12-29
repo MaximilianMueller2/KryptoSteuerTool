@@ -80,6 +80,9 @@ public static class FinanceEndpoints
         group.MapDelete("/goals/{id:guid}", async (Guid id, PlanService plan, CancellationToken cancellationToken) => await SaveAsync(null, async () => { await plan.DeleteGoalAsync(id, cancellationToken); return null; }))
             .WithName("DeleteGoal").WithSummary("Sparziel löschen").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status409Conflict);
 
+        group.MapGet("/growth", async (LongRunService growth, CancellationToken cancellationToken) => await growth.GetAsync(cancellationToken) is { } view ? Results.Ok(view) : Results.NoContent())
+            .WithName("LongRun").WithSummary("Lange Geschichte weltweiter Aktien, dazu Wertpapiere und monatlich Angelegtes; 204, solange die Reihen fehlen").Produces<GrowthView>().Produces(StatusCodes.Status204NoContent);
+
         group.MapGet("/ideas", async (IdeaService ideas, CancellationToken cancellationToken) => await ideas.GetAsync(cancellationToken))
             .WithName("Ideas").WithSummary("Was Geld bringt, aus eigenen Zahlen, und was Umgesetztes gebracht hat").Produces<IdeasView>();
 
