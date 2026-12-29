@@ -1,9 +1,7 @@
 :host { display: block; min-width: 0; }
-:host(.open) { grid-column: 1 / -1; }
-.category { box-sizing: border-box; height: 100%; border: 1px solid var(--mat-sys-outline-variant); border-radius: 16px; }
+.category { border: 1px solid var(--mat-sys-outline-variant); border-radius: 16px; }
 summary { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 12px; padding: 16px 20px; border-radius: 16px; cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
-.category:not([open]) > summary { box-sizing: border-box; min-height: 100%; align-content: flex-start; }
 summary:hover { background: var(--mat-sys-surface-container-low); }
 summary .grow { flex: 1 1 0; display: grid; gap: 2px; }
 .kind { color: var(--mat-sys-primary); }
