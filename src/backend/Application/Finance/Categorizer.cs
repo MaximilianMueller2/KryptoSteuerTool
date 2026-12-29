@@ -3,7 +3,7 @@ using C = KryptoSteuer.Application.Finance.PaymentCategory;
 namespace KryptoSteuer.Application.Finance;
 
 /// <summary>Eigene Zuordnungen des Nutzers; sie gehen allem anderen vor.</summary>
-/// <param name="Merchants">Kategorie je Händler (<see cref="Finance.Merchants.KeyOf"/>).</param>
+/// <param name="Merchants">Kategorie je Laden (<see cref="Shop.Key"/>); ältere Regeln nennen noch <see cref="Finance.Merchants.KeyOf(Payment)"/>.</param>
 /// <param name="Payments">Kategorie einzelner Zahlungen.</param>
 public sealed record CategoryRules(IReadOnlyDictionary<string, C> Merchants, IReadOnlyDictionary<string, C> Payments)
 {
@@ -19,7 +19,8 @@ public static class Categorizer
     public static (C Category, CategoryBasis Basis) Of(Payment p, CategoryRules rules)
     {
         if (rules.Payments.TryGetValue(p.Id, out var one)) return (one, CategoryBasis.ThisPayment);
-        if (Merchants.KeyOf(p) is { } key && rules.Merchants.TryGetValue(key, out var all)) return (all, CategoryBasis.Merchant);
+        if (Merchants.ShopOf(p) is { } shop && rules.Merchants.TryGetValue(shop.Key, out var all)) return (all, CategoryBasis.Merchant);
+        if (Merchants.KeyOf(p) is { } key && rules.Merchants.TryGetValue(key, out all)) return (all, CategoryBasis.Merchant);
         if (p.Own) return (C.Moved, CategoryBasis.Name);
         if (int.TryParse(p.Code, out var code) && OfCode(code) is { } byCode) return (byCode, CategoryBasis.MerchantCode);
         return OfName(p) is { } byName ? (byName, CategoryBasis.Name) : (C.Unknown, CategoryBasis.None);
@@ -31,13 +32,13 @@ public static class Categorizer
     public static IReadOnlyList<(Payment Payment, C Category, CategoryBasis Basis)> All(IReadOnlyList<Payment> payments, CategoryRules rules)
     {
         var found = payments.Select(p => (Payment: p, Of: Of(p, rules))).ToList();
-        var shops = found.Where(f => f.Payment.Amount < 0 && IsSpending(f.Of.Category) && Merchants.KeyOf(f.Payment) is not null)
-            .GroupBy(f => Merchants.KeyOf(f.Payment)!).ToDictionary(g => g.Key, g => g.GroupBy(f => f.Of.Category).MaxBy(c => c.Count())!.Key);
+        var shops = found.Where(f => f.Payment.Amount < 0 && IsSpending(f.Of.Category)).Select(f => (Shop: Merchants.ShopOf(f.Payment)?.Key, f.Of)).Where(f => f.Shop is not null)
+            .GroupBy(f => f.Shop!).ToDictionary(g => g.Key, g => g.GroupBy(f => f.Of.Category).MaxBy(c => c.Count())!.Key);
         return [.. found.Select(f =>
         {
             var (p, (category, basis)) = f;
             if (p.Amount <= 0 || p.Card || p.Own || basis is CategoryBasis.ThisPayment or CategoryBasis.Merchant) return (p, category, basis);
-            return Merchants.KeyOf(p) is { } key && shops.TryGetValue(key, out var shop) ? (p, shop, basis) : (p, C.Income, CategoryBasis.Name);
+            return Merchants.ShopOf(p) is { } at && shops.TryGetValue(at.Key, out var shop) ? (p, shop, basis) : (p, C.Income, CategoryBasis.Name);
         })];
     }
 

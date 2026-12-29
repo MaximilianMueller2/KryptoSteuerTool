@@ -68,6 +68,38 @@ public class SpendingTests
     public void Schreibweisen_desselben_Haendlers_fallen_zusammen(string one, string other) =>
         Merchants.KeyOf(Paid(-1m, one, null)).Should().NotBeNull().And.Be(Merchants.KeyOf(Paid(-1m, other, null)));
 
+    [Theory]
+    [InlineData("Kaufland Beispielstadt//Beispielstadt/DE", "Kaufland")]
+    [InlineData("REWE SAGT DANKE. 12345678/Beispielweg/Musterhausen Nord /DE", "REWE")]
+    [InlineData("Lidl sagt Danke", "Lidl")]
+    [InlineData("EDEKA Muster/Beispielstr. 7/Musterhausen/DE", "EDEKA")]
+    [InlineData("E-Center Muster", "EDEKA")]
+    [InlineData("AMZN Mktp DE*1A2B3C", "Amazon")]
+    [InlineData("AMAZON.DE*4D5E6F", "Amazon")]
+    [InlineData("Amazon Prime*7G8H", "Amazon Prime*7G8H")]
+    [InlineData("ALDI TALK", "ALDI TALK")]
+    [InlineData("McDonald's Deutschland", "McDonald’s")]
+    [InlineData("Shellfisch Bar", "Shellfisch Bar")]
+    [InlineData("Blumen Fantasie/Beispielweg 3/Musterhausen/DE", "Blumen Fantasie")]
+    [InlineData("Backstube Muster Bad Beispiel//Bad Beispiel/DE", "Backstube Muster")]
+    [InlineData("Bad Beispiel//Bad Beispiel/DE", "Bad Beispiel")]
+    [InlineData("1/2 Laden//Musterhausen/DE", "1/2 Laden//Musterhausen/DE")]
+    [InlineData("Miete/Nebenkosten", "Miete/Nebenkosten")]
+    [InlineData("SumUp  *Café Blau", "Café Blau")]
+    public void Filialen_und_Anschriften_gehoeren_zum_selben_Laden(string name, string shop) => Merchants.ShopOf(Paid(-1m, name, null))!.Name.Should().Be(shop);
+
+    [Fact]
+    public void Eine_Regel_gilt_fuer_alle_Filialen_und_alte_Regeln_gelten_weiter()
+    {
+        Payment north = Bank(-3m, "Kaufland Nordheim//Nordheim/DE"), south = Bank(-4m, "Kaufland Suedheim//Suedheim/DE");
+        var both = new[] { north, south };
+        Categorizer.All(both, Rules("KAUFLAND")).Should().OnlyContain(p => p.Category == C.Leisure && p.Basis == CategoryBasis.Merchant);
+        Categorizer.All(both, Rules(Merchants.KeyOf(north))).Select(p => p.Category).Should().Equal(C.Leisure, C.Groceries);
+
+        var view = Spending.Build(both, CategoryRules.Empty, Today, null, 0, Today)!;
+        view.Payments.Should().OnlyContain(p => p.Alike == 2 && p.Shop == new Shop("KAUFLAND", "Kaufland"));
+    }
+
     [Fact]
     public void Haendler_nur_aus_Ziffern_behaelt_seine_Kennung() => Merchants.KeyOf(Bank(-1m, "1&1")).Should().Be("1 1");
 

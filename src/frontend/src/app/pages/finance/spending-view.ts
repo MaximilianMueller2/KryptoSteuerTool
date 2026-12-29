@@ -55,6 +55,36 @@ export function usualOf(view: SpendingView, month: string, value: (m: SpendingMo
   return before.length < MIN_USUAL ? null : medianOf(before.map(value));
 }
 
+/** Zahlungen beim selben Laden, neueste zuerst; `total` mit Vorzeichen. */
+export interface ShopGroup { key: string; name: string; payments: Payment[]; total: number; note: string }
+
+/** Fasst Zahlungen je Laden zusammen, größter Betrag zuerst. */
+export function shopsOf(payments: Payment[], eur: (v: number) => string): ShopGroup[] {
+  const groups = new Map<string, Payment[]>();
+  for (const p of payments) {
+    const key = p.shop?.key ?? p.merchant ?? '';
+    groups.set(key, [...(groups.get(key) ?? []), p]);
+  }
+  return [...groups].map(([key, list]) => {
+    const total = list.reduce((s, p) => s + p.amount, 0);
+    return { key, name: titleOf(list[0], 'Ohne Namen'), payments: list, total, note: `${list.length} Zahlungen, im Schnitt ${eur(Math.abs(total) / list.length)}` };
+  }).sort((a, b) => Math.abs(b.total) - Math.abs(a.total));
+}
+
+/** Banken hängen bei Kartenzahlungen Straße, Ort und Land an den Namen: „Laden/Straße/Ort/DE“. */
+const ADDRESS = /^[^/]+\/(.*)\/\s*[A-Z]{2,3}\s*$/;
+const CARD = /^(\d{4})-(\d\d)-(\d\d)T(\d\d:\d\d)(?::\d\d)?\s+Debitk\.\s*\d+(?:\s+\d{4}-\d\d)?$/;
+
+export const titleOf = (p: Payment, unnamed = p.amount > 0 ? 'Gutschrift' : 'Zahlung'): string => p.shop?.name ?? p.merchant ?? unnamed;
+
+/** Was die Bank sonst noch nennt, lesbar: Schreibweise oder Ort der Filiale, Uhrzeit der Kartenzahlung, Verwendungszweck. */
+export function detailOf(p: Payment): string {
+  const place = p.merchant?.match(ADDRESS)?.[1].split('/').map((s) => s.trim()).filter(Boolean).join(', ');
+  const branch = place ?? (p.merchant !== titleOf(p) ? p.merchant : null);
+  const card = p.purpose?.match(CARD);
+  return [branch, card ? `Karte ${card[3]}.${card[2]}., ${card[4]} Uhr` : p.purpose].filter(Boolean).join(' · ');
+}
+
 export interface CategoryRow extends CategoryInfo {
   spent: number;
   /** Balken im Verhältnis zur größten Kategorie, in Prozent. */
