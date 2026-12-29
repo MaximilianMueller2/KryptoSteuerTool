@@ -133,8 +133,8 @@ public class BudgetTests
     public void Ziel_ohne_Termin_nennt_den_frueheren_Monat_in_dem_es_reicht()
     {
         var b = Budget(View(Household(8)), new(null, 3, [Goal("Rad", 3_100m), Goal("Kamera", 1_000m), Goal("Kurs", 550m, new(2027, 1, 31))]));
-        // 550 € gehen an den Kurs, die übrigen 1.000 € der Reihe nach an Rad und Kamera.
-        b.Goals.Select(g => (g.Goal.Name, g.Reached)).Should().Equal(("Kurs", null), ("Rad", new DateOnly(2027, 4, 1)), ("Kamera", new DateOnly(2027, 5, 1)));
+        // Im ersten Monat gehen 550 € an den Kurs, danach ist alles für Rad und Kamera da.
+        b.Goals.Select(g => (g.Goal.Name, g.Reached)).Should().Equal(("Kurs", null), ("Rad", new DateOnly(2027, 3, 1)), ("Kamera", new DateOnly(2027, 3, 1)));
     }
 
     [Fact]

@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { BudgetView, IdeasView, Payment, PaymentCategory, SpendingMonth, SpendingView } from '../../core/api/finance-api';
+import { BudgetView, GrowthView, IdeasView, Payment, PaymentCategory, SpendingMonth, SpendingView } from '../../core/api/finance-api';
 import { AccountStats, Connection } from '../../core/api/models';
 import { ConnectionStore } from '../../core/stores/connection-store';
 import { OverviewStore } from '../../core/stores/overview-store';
@@ -62,10 +62,10 @@ describe('Finanzplan', () => {
   const account = (id: string, type: AccountStats['type'], name: string): AccountStats => ({ id, name, platform: name, type, transactions: 0, years: [], imports: 0, lastImportAtUtc: null });
   const finished = signal(0);
   const budget: BudgetView = {
-    months: 4, from: '2026-02-01', to: '2026-05-01', readyFrom: null, income: 2000, incomeStated: false, measuredIncome: 2000, fixed: 0, everyday: 120, rare: 0, costs: 120, free: 1880, saving: 0, reserveMonths: 3, reserve: null, goals: [], refreshing: false, outlook: null,
+    months: 4, from: '2026-02-01', to: '2026-05-01', readyFrom: null, income: 2000, incomeStated: false, measuredIncome: 2000, fixed: 0, everyday: 120, rare: 0, costs: 120, free: 1880, saving: 0, reserveMonths: 3, reserve: null, goals: [], refreshing: false, steps: [], outlook: null,
   };
   const NO_IDEAS: IdeasView = { open: [], accepted: [], hidden: [], refreshing: false };
-  async function open(view: SpendingView | null, accounts: AccountStats[] = [], connected: Partial<Connection>[] = [], ideas = NO_IDEAS) {
+  async function open(view: SpendingView | null, accounts: AccountStats[] = [], connected: Partial<Connection>[] = [], ideas = NO_IDEAS, growth: GrowthView | null = null) {
     const { http, create } = setup(FinancePage, [
       { provide: ConnectionStore, useValue: { finished, of: (id: string) => connected.find((c) => c.accountId === id), all: () => connected } },
       { provide: OverviewStore, useValue: { overview: signal({ ...emptyOverview, accountStats: accounts }), refresh: () => undefined } },
@@ -74,6 +74,7 @@ describe('Finanzplan', () => {
     await fixture.whenStable();
     http.expectOne('/api/finance/spending').flush(view);
     http.expectOne('/api/finance/ideas').flush(ideas);
+    http.expectOne('/api/finance/growth').flush(growth);
     await fixture.whenStable();
     if (view?.bankSince) http.expectOne('/api/finance/plan').flush(budget);
     else http.expectNone('/api/finance/plan');
@@ -178,6 +179,16 @@ describe('Finanzplan', () => {
     http.expectOne('/api/finance/ideas').flush({ ...NO_IDEAS, accepted: [{ id: 'idea:fees:x', kind: 'TradingFees', name: 'Börse', on: '2026-12-29', perYear: 90, outcome: 'TooEarly', saved: null }] });
     await fixture.whenStable();
     expect(text(fixture, 'accepted-idea:fees:x')).toContain('Messbar ab dem 29.03.2027');
+  });
+
+  it('zeigt die lange Sicht ohne Bank, sobald es Wertpapiere gibt', async () => {
+    const run = { from: '2000-07-01', to: '2026-11-01', months: 316, growth: 0.061, swing: 0.141, worst: { peak: '2000-08-01', low: '2009-02-01', fall: 0.56, back: '2014-05-01' }, inflation: 1.9 };
+    const { fixture } = await open(null, [], [], NO_IDEAS, { run, securities: 10_000, invested: 300, refreshing: false });
+    expect(text(fixture, 'growth-fall')).toContain('Von August 2000 bis Februar 2009 verloren weltweite Aktien 56 %. Erst im Mai 2014');
+    expect(el(fixture, 'money-steps')).toBeNull();
+    expect(el(fixture, 'bank-step')).not.toBeNull();
+    TestBed.resetTestingModule();
+    expect(el((await open(null, [], [], NO_IDEAS, { run, securities: null, invested: null, refreshing: false })).fixture, 'growth')).toBeNull();
   });
 
   it('nennt den laufenden Monat unvollständig', async () => {
