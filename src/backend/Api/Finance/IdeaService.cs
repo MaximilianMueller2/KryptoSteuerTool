@@ -42,7 +42,7 @@ public sealed class IdeaService(FinanceService finance, WealthService wealth, Ex
         {
             Spending = spending, Costs = costs, Accounts = accounts.ToDictionary(a => a.Id, a => a.Name),
             KnownUntil = last.GroupBy(l => l.Id).ToDictionary(g => g.Key, g => BerlinTime.DateOf(g.Max(l => l.At))),
-            PrivateGain = section.TotalGainEur, PrivateLimit = section.FreigrenzeEur, OpenPoints = computed.Counts.Findings > 0,
+            PrivateGain = section.TotalGainEur, PrivateLimit = section.FreigrenzeEur, Habits = (await store.ReadAsync<FinancePlan>(FinanceDocuments.Plan, cancellationToken))?.Habits ?? [], OpenPoints = computed.Counts.Findings > 0,
             Lots = [.. computed.Result.Lots.Where(l => l.RemainingQuantity > 0 && computed.Input.Assets[l.AssetId].Class is AssetClass.Crypto or AssetClass.Stablecoin).OrderBy(l => l.Sequence)
                 .Select(l => new OpenLot(l.AccountId, l.AssetId, l.TaxFreeFrom, l.RemainingCostEur, l.RemainingQuantity * prices.GetValueOrDefault(l.AssetId)))],
             Dismissed = [.. decisions?.Dismissed.Keys ?? []], Accepted = accepted,

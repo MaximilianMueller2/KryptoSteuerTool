@@ -21,7 +21,7 @@
   <details class="more"><summary i18n="@@ideas.how">So entstehen die Vorschläge</summary>
     <div class="muted small">
       <p i18n="@@ideas.how1">Alle Beträge stammen aus deinen eigenen Buchungen und Umsätzen der letzten zwölf Monate. Zuerst kommt, wo die mögliche Ersparnis feststeht, danach der größte Betrag. Was nur bis zum 31.12. geht, steht ab Oktober ganz oben. Preise anderer Anbieter und ihre Angebote kennt die App nicht.</p>
-      <p i18n="@@ideas.how2">Nimmst du einen Vorschlag an, misst die App ab diesem Tag, was sich ändert: bei Verträgen jede ausgebliebene oder günstigere Zahlung, bei Gebühren nach drei Monaten den Unterschied zum bisherigen Tempo. Sie kündigt nichts und bewegt kein Geld.</p>
+      <p i18n="@@ideas.how2">Nimmst du einen Vorschlag an, misst die App ab diesem Tag, was sich ändert: bei Verträgen jede ausgebliebene oder günstigere Zahlung, bei Gebühren, Gewohnheiten und Kategorien nach drei Monaten den Unterschied zum bisherigen Tempo. Sie kündigt nichts und bewegt kein Geld.</p>
     </div>
   </details>
 </section>
@@ -43,7 +43,7 @@
         <div class="buttons">
           @if (gone) { <button matButton type="button" [disabled]="busy()" (click)="dismissed.emit({ id: x.idea.id, dismissed: false })" data-testid="show" i18n="@@ideas.show">Wieder zeigen</button> }
           @else {
-            <button matButton="tonal" type="button" [disabled]="busy()" (click)="accepted.emit({ id: x.idea.id, accepted: true })" data-testid="accept">{{ isMeasured(x.idea.kind) ? 'Mach ich' : 'Erledigt' }}</button>
+            <button matButton="tonal" type="button" [disabled]="busy()" (click)="accepted.emit({ id: x.idea.id, accepted: true })" data-testid="accept">{{ isMeasured(x.idea.kind) || x.idea.kind === 'OwnHabit' ? 'Mach ich' : 'Erledigt' }}</button>
             <button matButton type="button" [disabled]="busy()" (click)="dismissed.emit({ id: x.idea.id, dismissed: true })" data-testid="hide" i18n="@@regular.fine">Passt so</button>
           }
         </div>

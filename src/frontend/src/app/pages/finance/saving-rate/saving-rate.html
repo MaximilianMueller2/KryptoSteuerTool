@@ -1,0 +1,52 @@
+@let v = view();
+<h3 i18n="@@saving.title">Deine Sparrate</h3>
+@if (reading(); as r) {
+  @if (r.word; as w) {
+    <ks-dial [zones]="zones" [ticks]="r.ticks" [position]="r.position" [label]="'Sparrate ' + percentOf(r.rate) + ', vereinbart ' + percentOf(r.agreed!) + ': ' + w.word" />
+    <p class="value" data-testid="saving-value">{{ percentOf(r.rate) }}</p>
+    <p class="word" [class]="w.css" data-testid="saving-word">{{ w.word }}</p>
+    <p class="muted center" data-testid="saving-basis">@if (r.running) { voraussichtlich am Monatsende, vereinbart {{ agreement() }} } @else if (r.months > 1) { in {{ r.kept }} von {{ r.months }} vollen Monaten gehalten, vereinbart {{ agreement() }} } @else { {{ euros(r.left) }} von {{ euros(r.income) }} nicht ausgegeben, vereinbart {{ agreement() }} }</p>
+  } @else {
+    <p class="value" data-testid="saving-value">{{ percentOf(r.rate) }}</p>
+    <p class="muted center" data-testid="saving-basis">deines Einkommens {{ r.running ? 'bleiben voraussichtlich übrig' : 'blieben übrig, ' + euros(r.left) }}</p>
+  }
+  @if (now(); as n) {
+    @if (n.room !== null) {
+      @if (n.perDay !== null) { <p class="room" data-testid="saving-room"><strong>{{ euros(n.room) }}</strong> kannst du {{ n.daysLeft === 1 ? 'heute noch' : 'bis Monatsende noch' }} ausgeben{{ n.daysLeft > 1 ? ', das sind ' + euros(n.perDay) + ' am Tag' : '' }}.@if (n.due >= 1) { <span class="muted small">Verträge über {{ euros(n.due) }}, die noch abgebucht werden, sind schon abgezogen.</span> }</p> }
+      @else { <p class="room" data-testid="saving-room"><strong>{{ euros(-n.room) }}</strong> mehr als geplant sind schon ausgegeben oder fest verplant. Jeder Euro, den du jetzt nicht ausgibst, bringt dich näher heran.</p> }
+    }
+    @if (n.before !== null) { <p class="small muted" data-testid="saving-before">Bis zum {{ n.last }}. hast du {{ euros(n.spentUntil) }} ausgegeben, im {{ n.previous }} waren es bis dahin {{ euros(n.before) }}.</p> }
+  }
+  @if (lying(); as l) { <p class="small" data-testid="saving-lying">{{ saved() >= 1 ? 'Zur Seite gelegt hast du ' + euros(saved()) + '. ' : '' }}{{ euros(l) }} blieben auf dem Konto liegen. Leg sie zur Seite, damit sie nicht nebenbei verschwinden.</p> }
+} @else {
+  <p class="muted" data-testid="saving-early">{{ v.income === null ? 'Dafür braucht es dein Einkommen und drei volle Monate mit Umsätzen deiner Bank.' : 'Für diesen Zeitraum fehlen noch volle Monate mit Umsätzen deiner Bank.' }}</p>
+}
+
+@if (editing()) {
+  <form (ngSubmit)="save()" autocomplete="off" data-testid="saving-form">
+    <mat-button-toggle-group hideSingleSelectionIndicator [value]="unit()" (change)="unit.set($event.value)" aria-label="Prozent oder Betrag" i18n-aria-label="@@saving.unit">
+      <mat-button-toggle value="percent" i18n="@@saving.percent">Prozent</mat-button-toggle><mat-button-toggle value="eur" data-testid="saving-eur" i18n="@@saving.eur">Fester Betrag</mat-button-toggle>
+    </mat-button-toggle-group>
+    <mat-form-field subscriptSizing="dynamic"><mat-label>{{ unit() === 'eur' ? 'So viel im Monat' : 'So viel vom Einkommen' }}</mat-label>
+      <input matInput name="rate" inputmode="decimal" [ngModel]="text()" (ngModelChange)="text.set($event)" data-testid="saving-input" /><span matTextSuffix>{{ unit() === 'eur' ? '€' : '%' }}</span></mat-form-field>
+    <div class="row">
+      <button matButton="filled" type="submit" [disabled]="busy() || !value()" data-testid="saving-save" i18n="@@saving.save">Vereinbaren</button>
+      @if (agreement()) { <button matButton type="button" [disabled]="busy()" (click)="agree({ percent: null, eur: null })" data-testid="saving-clear" i18n="@@saving.clear">Keine Vereinbarung</button> }
+      <button matButton type="button" (click)="editing.set(false)" i18n="@@saving.cancel">Abbrechen</button>
+    </div>
+  </form>
+} @else if (agreement()) {
+  <button matButton type="button" (click)="edit()" data-testid="saving-edit"><mat-icon>edit</mat-icon><ng-container i18n="@@saving.change">Sparrate ändern</ng-container></button>
+} @else {
+  <div class="agree" data-testid="saving-agree">
+    <p><strong i18n="@@saving.ask">Wie viel willst du sparen?</strong>&ngsp;<span class="muted">{{ v.usual === null ? 'Dann zeigt dir der Tacho jeden Monat, ob es geklappt hat.' : 'Zuletzt blieben im Schnitt ' + percentOf(v.usual) + ' übrig. Dann zeigt dir der Tacho, ob es geklappt hat.' }}</span></p>
+    <div class="chips">@for (c of choices(); track c) { <button matButton="outlined" type="button" [disabled]="busy()" (click)="agree({ percent: c, eur: null })" [attr.data-testid]="'agree-' + c">{{ c }} %</button> }<button matButton type="button" (click)="edit()" data-testid="saving-own" i18n="@@saving.other">Anders …</button></div>
+  </div>
+}
+<details class="more"><summary i18n="@@saving.how">So gerechnet</summary>
+  <div class="muted small">
+    <p i18n="@@saving.how1">Gespart ist, was vom Einkommen nicht ausgegeben wurde, ob es schon zur Seite gelegt ist oder noch auf dem Konto liegt. Was du zurücklegst und mit einer anderen Karte wieder ausgibst, zählt deshalb nicht.</p>
+    <p i18n="@@saving.how2">Grün heißt gehalten (ein paar Euro Unterschied zählen nicht), Gelb mindestens drei Viertel davon, Orange mindestens ein Viertel, Rot weniger. Diese Grenzen sind gesetzt.</p>
+    <p i18n="@@saving.how3">Der laufende Monat ist geschätzt: Bisheriges, dazu Verträge, die noch abgebucht werden, und dein üblicher Alltag für die restlichen Tage. Kommt dein Gehalt einmal ein paar Tage früher oder später, zählt es trotzdem für seinen Monat.</p>
+  </div>
+</details>

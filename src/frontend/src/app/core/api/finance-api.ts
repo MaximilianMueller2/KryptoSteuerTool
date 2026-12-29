@@ -19,8 +19,21 @@ export interface SpendingMonth { month: string; spent: Partial<Record<PaymentCat
 /** `knownUntil`: bis dahin fehlt keine Zahlung; `bankSince`: erster Umsatz eines verbundenen Bankkontos; `withoutValue`: Umsätze in fremder Währung, sie zählen nicht mit. */
 export interface SpendingView {
   months: SpendingMonth[]; payments: Payment[]; knownUntil: string; bankSince: string | null; withoutValue: number;
-  regular: RegularPayment[]; doubles: DoublePayment[]; /** Ausgeblendetes: `regular:…`, `raised:…`, `double:…`. */ dismissed: string[]; main?: MainAccount | null;
+  regular: RegularPayment[]; doubles: DoublePayment[]; /** Ausgeblendetes: `regular:…`, `raised:…`, `double:…`. */ dismissed: string[]; main?: MainAccount | null; /** `null` ohne Bankumsätze. */ saving?: SavingView | null;
 }
+
+/** Vom Schlechtesten zum Besten. */
+export type SavingLevel = 'Missed' | 'Under' | 'Close' | 'Kept';
+/** `left`: nicht ausgegeben; `rate` und Ziel `target` sind `null` ohne Einkommen oder Vereinbarung; `rate` 0,2 = 20 %. */
+export interface SavingMonth { month: string; income: number; spent: number; left: number; rate: number | null; target: number | null; level: SavingLevel | null }
+/** Laufender Monat. `end`: geschätzt am Monatsende; `due`: Verträge, die noch kommen; `room`: darf es noch sein, negativ heißt schon darüber; `before`: bis zum selben Tag im Monat davor. */
+export interface SavingNow { until: string; spent: number; due: number; everyday: number; end: SavingMonth; room: number | null; daysLeft: number; /** Bis `until`, vergleichbar mit `before`. */ spentUntil: number; before: number | null }
+/** Vereinbarte Sparrate in `percent` oder `eur`. `usual`: Schnitt der vollen Monate; `limit`: so viel darf ein üblicher Monat kosten; `drift`: letztes halbes Jahr gegen das davor; `savesAfter`: Tage vom Gehalt bis zum Sparen. */
+export interface SavingView {
+  percent: number | null; eur: number | null; income: number | null; usual: number | null; limit: number | null; months: SavingMonth[]; now: SavingNow | null; fixed: number | null;
+  drift: { incomeBefore: number; incomeNow: number; spentBefore: number; spentNow: number } | null; savesAfter: number | null;
+}
+export interface SavingAgreement { percent: number | null; eur: number | null }
 
 export type Rhythm = 'Weekly' | 'Monthly' | 'Quarterly' | 'HalfYearly' | 'Yearly';
 /** Kommt in festem Abstand wieder. `amount` und `perYear` negativ heißt bezahlt; `fixed`: immer derselbe Betrag; `next`: voraussichtlich; `step`: letzte Preisänderung. */
@@ -53,17 +66,17 @@ export interface BudgetView {
   fixed: number | null; everyday: number | null; rare: number | null; costs: number | null; free: number | null; saving: number; reserveMonths: number; reserve: ReserveState | null; goals: GoalState[]; refreshing: boolean;
   /** `null`, solange Einkommen, Kosten oder Guthaben fehlen. */ outlook: LiquidityView | null; steps: MoneyStep[];
 }
-export type IdeaKind = 'Subscription' | 'Compare' | 'BankFees' | 'TradingFees' | 'Funding' | 'TaxAllowance' | 'LossSale' | 'FreeLimit';
+export type IdeaKind = 'Subscription' | 'Compare' | 'BankFees' | 'TradingFees' | 'Funding' | 'TaxAllowance' | 'LossSale' | 'FreeLimit' | 'Habit' | 'OwnHabit' | 'Rise' | 'Cheaper';
 /** Vorschlag aus eigenen Zahlen. `amount`: worum es geht; `gain`: höchstens zu holen, `null`, wenn das vorab niemand wissen kann; `part`: Teil, der sich mit dem Bestand nutzen ließe; `count`: Zahl der Gebühren. */
-export interface Idea { id: string; kind: IdeaKind; name: string | null; amount: number; gain: number | null; part: number | null; year: number | null; accountId: string | null; count: number | null; uncertain: boolean }
+export interface Idea { id: string; kind: IdeaKind; name: string | null; amount: number; gain: number | null; part: number | null; year: number | null; accountId: string | null; count: number | null; uncertain: boolean; category?: PaymentCategory | null }
 /** `perYear`: Kosten im Jahr, als der Vorschlag angenommen wurde; `saved`: seitdem weniger bezahlt. `Done` lässt sich nicht nachmessen. */
-export interface AcceptedIdea { id: string; kind: IdeaKind; name: string | null; on: string; perYear: number; outcome: 'Unknown' | 'TooEarly' | 'Unchanged' | 'Saved' | 'Done'; saved: number | null }
+export interface AcceptedIdea { id: string; kind: IdeaKind; name: string | null; on: string; perYear: number; outcome: 'Unknown' | 'TooEarly' | 'Unchanged' | 'Saved' | 'Done'; saved: number | null; category?: PaymentCategory | null }
 export interface IdeasView { open: Idea[]; accepted: AcceptedIdea[]; hidden: Idea[]; refreshing: boolean }
 export type HintKind = 'Shortfall' | 'Double' | 'Due' | 'Raised' | 'GoalLate' | 'Idea';
 /** `amount`: was fehlt, abgebucht wird, im Jahr mehr kostet oder je Monat nötig wäre; `likely`: das Guthaben reicht voraussichtlich nicht, sonst nur möglicherweise. */
 export interface Hint { id: string; kind: HintKind; name: string | null; amount: number | null; day: string | null; likely: boolean; idea: Idea | null }
 /** `last`: letzter voller Monat; `hints`: höchstens drei, das Dringendste zuerst. */
-export interface HintsView { bank: boolean; free: number | null; readyFrom: string | null; last: { month: string; left: number } | null; hints: Hint[]; refreshing: boolean }
+export interface HintsView { bank: boolean; free: number | null; readyFrom: string | null; last: { month: string; left: number } | null; hints: Hint[]; refreshing: boolean; /** Laufender Monat; `null` ohne vereinbarte Sparrate. */ saving?: SavingMonth | null }
 /** Ohne `income` gelten die gemessenen Einnahmen. */
 export interface PlanSettings { income: number | null; reserveMonths: number }
 
@@ -89,6 +102,20 @@ export class FinanceApi {
 
   savePlan(settings: PlanSettings): Observable<unknown> {
     return this.http.put('/api/finance/plan', settings);
+  }
+
+  /** Ohne Prozentsatz und Betrag gilt keine Vereinbarung. */
+  saveRate(agreement: SavingAgreement): Observable<unknown> {
+    return this.http.put('/api/finance/saving-rate', agreement);
+  }
+
+  /** Eigene Angabe zu etwas, das in keiner Zahlung einzeln steht. */
+  addHabit(name: string, perMonth: number): Observable<unknown> {
+    return this.http.post('/api/finance/habits', { name, perMonth });
+  }
+
+  deleteHabit(id: string): Observable<unknown> {
+    return this.http.delete(`/api/finance/habits/${id}`);
   }
 
   /** Ohne Konto erkennt die App das Hauptkonto wieder selbst. */

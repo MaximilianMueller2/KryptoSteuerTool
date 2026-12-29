@@ -1,0 +1,17 @@
+h2 { margin: 0; font: var(--mat-sys-title-large); }
+.figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 4px 0 8px; }
+.figure strong { font: var(--mat-sys-headline-medium); color: var(--ks-ok); font-variant-numeric: tabular-nums; }
+.figure > span { flex: 1 1 240px; color: var(--mat-sys-on-surface-variant); }
+ul { list-style: none; margin: 0 0 8px; padding: 0; }
+li { display: flex; align-items: center; gap: 8px; min-height: 56px; }
+li + li { border-top: 1px solid var(--mat-sys-outline-variant); }
+li mat-checkbox { flex: 1; min-width: 0; }
+li strong { font: var(--mat-sys-title-medium); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.what { display: flex; align-items: center; gap: 12px; }
+.what mat-icon { flex: none; color: var(--mat-sys-primary); }
+.name { display: block; font: var(--mat-sys-body-large); overflow-wrap: anywhere; }
+.what .muted { display: block; }
+.own { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 12px 0 0; }
+.own > span { flex: 1 1 260px; }
+form { margin-top: 12px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 12px; margin-bottom: 12px; }

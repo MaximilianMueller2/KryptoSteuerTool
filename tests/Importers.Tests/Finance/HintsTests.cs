@@ -37,6 +37,14 @@ public class HintsTests
     }
 
     [Fact]
+    public void Nennt_die_Sparrate_erst_wenn_eine_vereinbart_ist()
+    {
+        SavingView Saving(SavingLevel? level) => new(20m, null, 2_000m, 0.2m, 1_600m, [], new(Today, 0m, 0m, 0m, new(new(2026, 12, 1), 2_000m, 1_700m, 300m, 0.15m, level is null ? null : 400m, level), null, 3, 0m, null), null, null, null);
+        Hints.Of(View() with { Saving = Saving(SavingLevel.Close) }, Plan(), Found(), Today).Saving!.Rate.Should().Be(0.15m);
+        Hints.Of(View() with { Saving = Saving(null) }, Plan(), Found(), Today).Saving.Should().BeNull();
+    }
+
+    [Fact]
     public void Knappes_Guthaben_nur_wenn_es_absehbar_ist()
     {
         Hint? Short(params (decimal, decimal)[] months) => Hints.Of(View(), Plan(months), Found(), Today).Hints.SingleOrDefault();

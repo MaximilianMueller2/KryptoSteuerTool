@@ -57,6 +57,16 @@ public class SpendingTests
     [InlineData("Shellfisch Bar", null, C.Unknown)]
     [InlineData(null, "Bargeldauszahlung", C.Cash)]
     [InlineData("PayPal Europe S.a.r.l.", "1234567 PP.8901.PP . Netflix.com, Ihr Einkauf bei Netflix.com", C.Digital)]
+    [InlineData("PayPal Beispiel S.a.r.l. et Cie S.C.A.", "1234567/PP.8901.PP/. , Ihr Einkauf bei", C.Unknown)]
+    [InlineData("C&A Mode GmbH", null, C.Shopping)]
+    [InlineData("1&1 Telecom GmbH", null, C.Digital)]
+    [InlineData("Muster/Beispielweg 1 1/Musterhausen/DE", null, C.Unknown)]
+    [InlineData("GA NR00001234 BLZ10020030 2", "01.12/10.00UHR MUSTERHAUSEN", C.Cash)]
+    [InlineData("Gasthof Muster/Dorfplatz 1/Musterdorf/DE", null, C.EatingOut)]
+    [InlineData("PARKHAUS MUSTER//MUSTERSTADT/DE", null, C.Transport)]
+    [InlineData("Muster Sport GmbH", "Fitness Zone Musterhausen", C.Leisure)]
+    [InlineData("MUELLER SAGT DANKE/Musterstr. 3/Musterhausen/DE", null, C.Health)]
+    [InlineData("Erika Müller", null, C.Unknown)]
     [InlineData(null, null, C.Unknown)]
     public void Ohne_Code_zaehlt_der_Name_und_dann_der_Zweck(string? name, string? purpose, C expected) =>
         Categorizer.Of(Bank(-10m, name, purpose), CategoryRules.Empty).Category.Should().Be(expected);

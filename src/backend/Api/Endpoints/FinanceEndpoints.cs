@@ -17,6 +17,13 @@ public sealed record SavePlanRequest(decimal? Income, int ReserveMonths);
 /// <param name="AccountId">Bankkonto, auf dem das Einkommen ankommt; ohne Angabe erkennt die App es selbst.</param>
 public sealed record MainAccountRequest(Guid? AccountId);
 
+/// <param name="Percent">Prozent des Einkommens; geht vor.</param>
+/// <param name="Eur">Betrag im Monat; ohne beides gilt keine Vereinbarung.</param>
+public sealed record SavingRateRequest(decimal? Percent, decimal? Eur);
+
+/// <param name="PerMonth">Euro im Monat, nach eigener Schätzung.</param>
+public sealed record SaveHabitRequest(string? Name, decimal PerMonth);
+
 /// <param name="Id">Ohne Angabe entsteht ein neues Ziel.</param>
 /// <param name="AccountId">Konto, das nur für dieses Ziel da ist; dann zählt sein Stand statt <paramref name="Saved"/>.</param>
 public sealed record SaveGoalRequest(Guid? Id, string? Name, decimal Target, DateOnly? By, decimal Saved, Guid? AccountId);
@@ -84,6 +91,19 @@ public static class FinanceEndpoints
 
         group.MapPut("/main-account", (MainAccountRequest request, PlanService plan, CancellationToken cancellationToken) => SaveAsync(null, () => plan.SaveMainAsync(request.AccountId, cancellationToken)))
             .WithName("SaveMainAccount").WithSummary("Hauptkonto festlegen, von dem aus gespart wird").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPut("/saving-rate", (SavingRateRequest request, PlanService plan, CancellationToken cancellationToken) => SaveAsync(
+                request.Percent is < 1 or > 90 ? "Bitte 1 bis 90 Prozent angeben." : request.Eur is <= 0 or > Largest ? "Bitte einen Betrag über 0 € angeben." : null,
+                async () => { await plan.SaveRateAsync(request.Percent, request.Eur, cancellationToken); return null; }))
+            .WithName("SaveSavingRate").WithSummary("Sparrate vereinbaren, als Prozentsatz oder Betrag im Monat").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPost("/habits", (SaveHabitRequest request, PlanService plan, CancellationToken cancellationToken) => SaveAsync(
+                request.Name?.Trim() is not { Length: > 0 and <= 60 } ? "Bitte einen Namen mit höchstens 60 Zeichen angeben." : request.PerMonth is < 1 or > 100_000 ? "Bitte einen Betrag ab 1 € im Monat angeben." : null,
+                () => plan.SaveHabitAsync(request.Name!.Trim(), request.PerMonth, cancellationToken)))
+            .WithName("SaveHabit").WithSummary("Gewohnheit angeben, die in keiner Zahlung einzeln steht").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapDelete("/habits/{id:guid}", (Guid id, PlanService plan, CancellationToken cancellationToken) => SaveAsync(null, async () => { await plan.DeleteHabitAsync(id, cancellationToken); return null; }))
+            .WithName("DeleteHabit").WithSummary("Eigene Angabe zu einer Gewohnheit löschen").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapPut("/goals", (SaveGoalRequest request, PlanService plan, CancellationToken cancellationToken) => SaveAsync(
                 request.Name?.Trim() is not { Length: > 0 and <= 80 } ? "Bitte einen Namen mit höchstens 80 Zeichen angeben." : request.Target is <= 0 or > Largest ? "Bitte einen Betrag über 0 € angeben."

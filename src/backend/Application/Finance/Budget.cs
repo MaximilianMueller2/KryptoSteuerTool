@@ -14,7 +14,10 @@ public sealed record SavingsGoal(Guid Id, string Name, decimal Target, DateOnly?
 /// <param name="Income">Netto im Monat; <c>null</c>, solange die gemessenen Einnahmen gelten.</param>
 /// <param name="ReserveMonths">So viele Monate soll die Reserve reichen.</param>
 /// <param name="MainAccountId">Bankkonto, auf dem das Einkommen ankommt; <c>null</c>, solange die App es selbst erkennt.</param>
-public sealed record FinancePlan(decimal? Income, int ReserveMonths, IReadOnlyList<SavingsGoal> Goals, Guid? MainAccountId = null)
+/// <param name="SavingPercent">Vereinbarte Sparrate in Prozent des Einkommens; höchstens eins von beiden ist gesetzt.</param>
+/// <param name="SavingEur">Vereinbarter Betrag im Monat.</param>
+/// <param name="Habits">Eigene Angaben zu Gewohnheiten, die in keiner Zahlung einzeln stehen; <c>null</c> in älteren Ständen.</param>
+public sealed record FinancePlan(decimal? Income, int ReserveMonths, IReadOnlyList<SavingsGoal> Goals, Guid? MainAccountId = null, decimal? SavingPercent = null, decimal? SavingEur = null, IReadOnlyList<OwnHabit>? Habits = null)
 {
     public static readonly FinancePlan Empty = new(null, 3, []);
 }
@@ -107,7 +110,7 @@ internal sealed record MonthBasis(IReadOnlyList<SpendingMonth> AllWhole, IReadOn
         return new(all, whole, shown, rest, income > 0 ? income : null, -contracts.Where(r => !r.Ended).Sum(r => r.PerYear) / 12m, everyday, Math.Max(0m, rest.Average() - everyday));
     }
 
-    private static decimal Median(IEnumerable<decimal> values)
+    internal static decimal Median(IEnumerable<decimal> values)
     {
         var sorted = values.Order().ToList();
         return sorted.Count % 2 == 1 ? sorted[sorted.Count / 2] : (sorted[sorted.Count / 2 - 1] + sorted[sorted.Count / 2]) / 2;

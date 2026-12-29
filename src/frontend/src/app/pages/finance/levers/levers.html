@@ -1,0 +1,38 @@
+<section class="panel" data-testid="levers">
+  <h2 i18n="@@levers.title">Da geht noch was</h2>
+  @if (all().length) {
+    <p class="figure" aria-live="polite" data-testid="levers-sum"><strong>{{ euros(sum()) }}</strong>&ngsp;<span>im Monat mehr{{ rates() ? ': Aus ' + rates()!.from + ' Sparrate würden ' + rates()!.to : '' }}. In zehn Jahren sind das {{ euros(sum() * 120) }}, ohne Zinsen gerechnet.</span></p>
+    <ul>
+      @for (l of shown(); track l.id) {
+        <li [attr.data-testid]="'lever-' + l.id">
+          <mat-checkbox [checked]="isOn(l.id)" (change)="toggle(l.id, $event.checked)"><span class="what"><mat-icon aria-hidden="true">{{ l.icon }}</mat-icon><span><span class="name">{{ l.name }}</span><span class="muted small">{{ l.how }}</span></span></span></mat-checkbox>
+          <strong>+{{ euros(l.perMonth) }}</strong>
+          @if (l.habit; as h) { <button matIconButton type="button" [disabled]="busy()" (click)="removed.emit(h)" [attr.aria-label]="l.name + ' löschen'" data-testid="habit-remove"><mat-icon>delete</mat-icon></button> }
+        </li>
+      }
+    </ul>
+    <div class="row">
+      @if (!full() && all().length > shown().length) { <button matButton type="button" (click)="full.set(true)" data-testid="levers-all">Alle {{ all().length }} zeigen</button> }
+      <a matButton="tonal" routerLink="/finanzplan" [queryParams]="{ ansicht: 'sparen' }" data-testid="levers-do" i18n="@@levers.do">Vornehmen und messen</a>
+    </div>
+  } @else { <p class="muted" data-testid="levers-none" i18n="@@levers.none">In deinen Zahlungen fällt gerade nichts auf, was sich leicht senken ließe.</p> }
+  @if (adding()) {
+    <form (ngSubmit)="add()" autocomplete="off" data-testid="habit-form">
+      <div class="fields">
+        <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@levers.name">Was ist es?</mat-label><input matInput name="name" maxlength="60" placeholder="z. B. Zigaretten" i18n-placeholder="@@levers.namePh" [ngModel]="name()" (ngModelChange)="name.set($event)" data-testid="habit-name" /></mat-form-field>
+        <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@levers.amount">Etwa wie viel?</mat-label><input matInput name="amount" inputmode="decimal" [ngModel]="amount()" (ngModelChange)="amount.set($event)" data-testid="habit-amount" /><span matTextSuffix>€</span></mat-form-field>
+        <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@levers.pace">Wie oft?</mat-label>
+          <mat-select name="pace" [ngModel]="pace()" (ngModelChange)="pace.set($event)" data-testid="habit-pace"><mat-option value="day" i18n="@@levers.day">am Tag</mat-option><mat-option value="week" i18n="@@levers.week">in der Woche</mat-option><mat-option value="month" i18n="@@levers.month">im Monat</mat-option></mat-select></mat-form-field>
+      </div>
+      <div class="row"><button matButton="filled" type="submit" [disabled]="busy() || !habit()" data-testid="habit-save" i18n="@@levers.save">Eintragen</button><button matButton type="button" (click)="adding.set(false)" i18n="@@levers.cancel">Abbrechen</button></div>
+    </form>
+  } @else {
+    <p class="small muted own"><span i18n="@@levers.own">Was du an der Supermarktkasse mitkaufst oder bar bezahlst, etwa Zigaretten, sieht die App nicht einzeln.</span> <button matButton type="button" (click)="adding.set(true)" data-testid="habit-add"><mat-icon>add</mat-icon><ng-container i18n="@@levers.add">Selbst eintragen</ng-container></button></p>
+  }
+  <details class="more"><summary i18n="@@levers.how">So gerechnet</summary>
+    <div class="muted small">
+      <p i18n="@@levers.how1">Alles stammt aus deinen eigenen Zahlungen der letzten bis zu zwölf vollen Monate, nichts aus Durchschnitten anderer Haushalte. Gewohnheiten erkennt die App am Laden; sie zählen hier zur Hälfte. Bei Kategorien ist der Vergleich dein eigenes Vorher oder das günstigste Viertel deiner Monate. Kein Euro steht zweimal da.</p>
+      <p i18n="@@levers.how2">Das Häkchen spielt nur durch, was wäre, und speichert nichts. Ob dir etwas sein Geld wert ist, entscheidest du: Unter „Was bringt am meisten?“ blendest du es mit „Passt so“ dauerhaft aus.</p>
+    </div>
+  </details>
+</section>

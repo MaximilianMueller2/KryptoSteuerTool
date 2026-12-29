@@ -59,7 +59,7 @@ public static class Liquidity
         return result;
     }
 
-    private static decimal Due(IEnumerable<RegularPayment> payments, DateOnly from, DateOnly to) => payments.Sum(r =>
+    internal static decimal Due(IEnumerable<RegularPayment> payments, DateOnly from, DateOnly to) => payments.Sum(r =>
         -r.Amount * Enumerable.Range(1, 60).Select(i => Recurring.Following(r.Last, r.Rhythm, i)).SkipWhile(d => d < from).TakeWhile(d => d <= to).Count());
 
     /// <summary>Stellt sich an das Ende früherer Monate, kennt nur, was damals bekannt war, und vergleicht mit dem, was dann kam. Umbuchungen bleiben außen vor.</summary>
