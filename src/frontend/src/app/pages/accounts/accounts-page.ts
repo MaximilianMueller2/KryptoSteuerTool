@@ -3,7 +3,10 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { KsApi, errorMessage } from '../../core/api/ks-api';
+import { Subscription } from 'rxjs';
 import { Account, AccountBalance, AccountLedgerStatus, AccountStats, Balances } from '../../core/api/models';
+import { WealthApi, WealthView } from '../../core/api/wealth-api';
+import { followUp } from '../../core/live/follow-up';
 import { LIVE_MS, LivePrices, LivePricesApi } from '../../core/live/live-prices';
 import { poll } from '../../core/live/poll';
 import { remembered } from '../../core/live/remembered';
@@ -16,12 +19,15 @@ import { UploadService } from '../../core/upload/upload-service';
 import { AccountCard } from './account-card/account-card';
 import { AccountForm, AccountFormValue } from './account-form/account-form';
 import { BatchImport } from '../../core/upload/batch-import/batch-import';
+import { coinsOf, withLive as wealthWithLive } from '../wealth/wealth-classes';
+import { CATEGORY_OF, CategoryId, categoriesOf } from './account-categories';
+import { CategoryCard } from './category-card/category-card';
 import { withLive } from './live-balance/live-values';
 
 /** Konten: Exporte hochladen, Konten mit allen Angaben fürs Finanzamt pflegen und den heutigen Bestand sehen. */
 @Component({
   selector: 'ks-accounts-page',
-  imports: [RouterLink, MatButtonModule, MatIconModule, AccountCard, AccountForm, BatchImport, FolderWatch, StaleNotice],
+  imports: [RouterLink, MatButtonModule, MatIconModule, AccountCard, AccountForm, BatchImport, CategoryCard, FolderWatch, StaleNotice],
   templateUrl: './accounts-page.html',
   styleUrl: './accounts-page.scss',
 })
@@ -38,6 +44,15 @@ export class AccountsPage {
   private readonly stored = remembered<Balances>('balances');
   private readonly live = signal<LivePrices | null>(null);
   private readonly balances = computed(() => (this.stored() ? withLive(this.stored()!, this.live()) : null));
+  /** Werte je Kategorie; dieselben wie unter „Vermögen“. */
+  private readonly wealth = remembered<WealthView>('wealth');
+  private readonly wealthApi = inject(WealthApi);
+  private readonly takeWealth = followUp<WealthView>((w) => !!w.refreshing, () => this.wealthApi.view(), (w) => this.wealth.set(w));
+  private wealthRequest?: Subscription;
+  protected readonly categories = computed(() => categoriesOf(this.accounts(), this.wealth() && wealthWithLive(this.wealth()!, this.live()), this.accounts().flatMap((a) => this.connections.of(a.id) ?? []), this.freshness.ledger() ?? []));
+  /** Selbst auf- oder zugeklappt; bleibt beim Zurückkehren stehen. Vorgabe: Gibt es nur eine Kontoart, steht sie offen. */
+  private readonly own = remembered<Partial<Record<CategoryId, boolean>>>('account-categories');
+  private readonly single = computed(() => new Set(this.accounts().map((a) => a.type)).size === 1);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   /** Störung beim Nachladen; sie verschwindet, sobald es wieder klappt. */
@@ -55,7 +70,10 @@ export class AccountsPage {
   constructor() {
     const livePrices = inject(LivePricesApi);
     this.load();
-    poll(LIVE_MS, () => (this.stored() ? livePrices.get([...this.stored()!.accounts.flatMap((a) => a.items.map((i) => i.asset))]) : null), (p) => this.live.set(p));
+    poll(LIVE_MS, () => {
+      const coins = new Set([...(this.stored()?.accounts ?? []).flatMap((a) => a.items.map((i) => i.asset)), ...(this.wealth() ? coinsOf(this.wealth()!) : [])]);
+      return coins.size ? livePrices.get([...coins]) : null;
+    }, (p) => this.live.set(p));
     // Der automatische Abruf ist fertig: neue Buchungen und Kontostände anzeigen.
     let seen = this.connections.finished();
     effect(() => {
@@ -71,6 +89,14 @@ export class AccountsPage {
       at = next;
       untracked(() => this.loadBalances());
     });
+  }
+
+  protected isOpen(id: CategoryId): boolean {
+    return this.own()?.[id] ?? (this.single() && !!this.categories().find((c) => c.id === id)?.accounts.length);
+  }
+
+  protected setOpen(id: CategoryId, open: boolean): void {
+    this.own.update((o) => ({ ...o, [id]: open }));
   }
 
   protected statsOf(id: string): AccountStats | undefined {
@@ -99,6 +125,8 @@ export class AccountsPage {
   /** Kontostände sind eine Zugabe: Fällt die Abfrage aus, bleibt die Seite ohne Fehlermeldung benutzbar. */
   private loadBalances(): void {
     this.api.balances().subscribe({ next: (b) => this.stored.set(b), error: () => undefined });
+    this.wealthRequest?.unsubscribe();
+    this.wealthRequest = this.wealthApi.view().subscribe({ next: this.takeWealth, error: () => undefined });
   }
 
   /** Nach Änderungen Konten, Datenbestand und Übersicht (Kennzahlen, Navigation) neu laden. */
@@ -123,6 +151,8 @@ export class AccountsPage {
       .subscribe({
         next: () => {
           this.busy.set(false);
+          // Das neue Konto soll zu sehen sein, dort steht der nächste Schritt.
+          this.setOpen(CATEGORY_OF[v.type], true);
           this.closeForm();
           this.reload();
         },
