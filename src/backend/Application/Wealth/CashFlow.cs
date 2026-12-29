@@ -44,6 +44,11 @@ public sealed record CashFlowView(IReadOnlyList<CashFlowMonth> Months, DateOnly?
     public bool Refreshing { get; init; }
 }
 
+public enum CostKind { Fee, Funding, Tax }
+
+/// <summary>Gebühr, Funding oder einbehaltene Steuer eines Kontos; negativ heißt erhalten oder erstattet.</summary>
+public sealed record AccountCost(Guid AccountId, DateOnly Day, CostKind Kind, decimal Eur);
+
 public sealed record CashFlowInput(IReadOnlyList<Transaction> Transactions, IReadOnlyDictionary<Guid, Asset> Assets, DateOnly Today)
 {
     /// <summary>Bankkonten. Umsätze anderer Konten zählen nicht: Dort nennen die Buchungen dasselbe genauer.</summary>
@@ -76,7 +81,10 @@ public static class CashFlow
 
     /// <summary>Coins, deren Tageskurs gebraucht wird, mit erstem und letztem Tag.</summary>
     public static IReadOnlyDictionary<string, (DateOnly From, DateOnly To)> Needs(IReadOnlyList<Transaction> transactions, IReadOnlyDictionary<Guid, Asset> assets) =>
-        Entries(transactions).Where(e => assets.GetValueOrDefault(e.Leg.AssetId) is { Class: AssetClass.Crypto or AssetClass.Stablecoin }).GroupBy(e => assets[e.Leg.AssetId].Symbol.ToUpperInvariant())
+        RangesOf(Entries(transactions).Select(e => (e.Day, e.Leg)), assets);
+
+    private static Dictionary<string, (DateOnly From, DateOnly To)> RangesOf(IEnumerable<(DateOnly Day, TransactionLeg Leg)> entries, IReadOnlyDictionary<Guid, Asset> assets) =>
+        entries.Where(e => assets.GetValueOrDefault(e.Leg.AssetId) is { Class: AssetClass.Crypto or AssetClass.Stablecoin }).GroupBy(e => assets[e.Leg.AssetId].Symbol.ToUpperInvariant())
             .ToDictionary(g => g.Key, g => (g.Min(e => e.Day).AddDays(-PriceDays), g.Max(e => e.Day)), StringComparer.OrdinalIgnoreCase);
 
     /// <param name="coinPrice">Euro-Kurs eines Coins am Ende eines Tages oder <c>null</c>.</param>
@@ -124,6 +132,26 @@ public static class CashFlow
         }
 
         return new(months, moves.Count > 0 ? moves.Min(m => m.Move.Day) : null, input.Cards.Count > 0, without);
+    }
+
+    /// <summary>Gebühren, Funding und einbehaltene Steuern je Konto. Ohne Kurs fehlen sie, statt als 0 zu zählen.</summary>
+    public static IReadOnlyList<AccountCost> Costs(CashFlowInput input, Func<string, DateOnly, decimal?> coinPrice) =>
+        [.. CostEntries(input.Transactions).Select(e => (e, Price: PriceOf(input.Assets.GetValueOrDefault(e.Leg.AssetId), e.Day, coinPrice))).Where(x => x.Price is not null).Select(x => new AccountCost(x.e.Account, x.e.Day, x.e.Kind, x.e.Sign * x.e.Leg.Amount * x.Price!.Value))];
+
+    /// <summary>Coins, deren Tageskurs <see cref="Costs"/> ab einem Tag braucht.</summary>
+    public static IReadOnlyDictionary<string, (DateOnly From, DateOnly To)> CostNeeds(IReadOnlyList<Transaction> transactions, IReadOnlyDictionary<Guid, Asset> assets, DateOnly since) =>
+        RangesOf(CostEntries(transactions).Where(e => e.Day >= since).Select(e => (e.Day, e.Leg)), assets);
+
+    private static IEnumerable<(Guid Account, DateOnly Day, CostKind Kind, TransactionLeg Leg, int Sign)> CostEntries(IReadOnlyList<Transaction> transactions)
+    {
+        foreach (var t in transactions.Where(t => t.Status != TransactionStatus.Ignored))
+        {
+            CostKind? kind = t.Type switch { TransactionType.Fee => CostKind.Fee, TransactionType.FundingFee => CostKind.Funding, TransactionType.Tax => CostKind.Tax, _ => null };
+            var day = BerlinTime.DateOf(t.TimestampUtc);
+            foreach (var leg in t.Legs)
+                if (leg.IsFee) yield return (t.AccountId, day, CostKind.Fee, leg, 1);
+                else if (kind is { } k) yield return (t.AccountId, day, k, leg, leg.Direction == LegDirection.Out ? 1 : -1);
+        }
     }
 
     /// <summary>Bankumsätze, die nur zwischen eigenen Konten wandern (Konto und Kennung).</summary>

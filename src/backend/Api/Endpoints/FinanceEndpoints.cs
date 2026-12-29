@@ -18,6 +18,9 @@ public sealed record SavePlanRequest(decimal? Income, int ReserveMonths);
 /// <param name="AccountId">Konto, das nur für dieses Ziel da ist; dann zählt sein Stand statt <paramref name="Saved"/>.</param>
 public sealed record SaveGoalRequest(Guid? Id, string? Name, decimal Target, DateOnly? By, decimal Saved, Guid? AccountId);
 
+/// <param name="Id">Kennung des Vorschlags, zum Beispiel <c>idea:contract:NETFLIX</c>.</param>
+public sealed record AcceptIdeaRequest(string? Id, bool Accepted);
+
 public static class FinanceEndpoints
 {
     public static IEndpointRouteBuilder MapFinanceEndpoints(this IEndpointRouteBuilder app)
@@ -76,6 +79,14 @@ public static class FinanceEndpoints
 
         group.MapDelete("/goals/{id:guid}", async (Guid id, PlanService plan, CancellationToken cancellationToken) => await SaveAsync(null, async () => { await plan.DeleteGoalAsync(id, cancellationToken); return null; }))
             .WithName("DeleteGoal").WithSummary("Sparziel löschen").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapGet("/ideas", async (IdeaService ideas, CancellationToken cancellationToken) => await ideas.GetAsync(cancellationToken))
+            .WithName("Ideas").WithSummary("Was Geld bringt, aus eigenen Zahlen, und was Umgesetztes gebracht hat").Produces<IdeasView>();
+
+        group.MapPut("/accepted", (AcceptIdeaRequest request, IdeaService ideas, CancellationToken cancellationToken) => SaveAsync(
+                request.Id is { Length: > 0 and <= 300 } ? null : "Unbekannter Vorschlag.", () => ideas.AcceptAsync(request.Id!, request.Accepted, cancellationToken)))
+            .WithName("AcceptIdea").WithSummary("Einen Vorschlag umsetzen und ab heute messen oder das zurücknehmen").Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
         return app;
     }
 
@@ -95,7 +106,7 @@ public static class FinanceEndpoints
         }
     }
 
-    private static readonly string[] Kinds = ["regular:", "raised:", "double:"];
+    private static readonly string[] Kinds = ["regular:", "raised:", "double:", "idea:"];
 
     private static IResult Problem(string text) => Results.Problem(text, statusCode: StatusCodes.Status400BadRequest);
 }

@@ -7,19 +7,21 @@
 @if (state() !== 'loading' && store.overview(); as o) {
   @if (state() === 'ready') { <ks-bank-step [accounts]="o.accountStats" [known]="!!view()?.bankSince" /> }
 }
-@if (view(); as v) {
+@if (views().length) {
   @if (views().length > 1) { <ks-view-tabs [views]="views()" [current]="current()" /> }
   @for (p of parts(); track p.id) {
     <ks-view-part #x [part]="p">
       @if (p.id === 'regelmaessig' && regular()!.hints > 0) { <span aside class="chip warn nowrap" data-testid="regular-hints"><mat-icon aria-hidden="true">notifications</mat-icon>{{ regular()!.hints === 1 ? '1 Hinweis' : regular()!.hints + ' Hinweise' }}</span> }
+      @if (p.id === 'sparen' && ideas()!.open.length > 0) { <span aside class="chip nowrap" data-testid="ideas-count">{{ ideas()!.open.length === 1 ? '1 Vorschlag' : ideas()!.open.length + ' Vorschläge' }}</span> }
       @if (x.open()) {
         @if (p.id === 'ueberblick') {
           @if (plan(); as b) {
             <ks-budget [view]="b" [busy]="busy()" (saved)="savePlan($event)" />
             <ks-goals [view]="b" [busy]="busy()" (saved)="saveGoal($event)" (removed)="deleteGoal($event)" />
           } @else if (!problem()) { <mat-progress-bar mode="indeterminate" /> }
-        } @else if (p.id === 'ausgaben') { <ks-spending [view]="v" [busy]="busy()" (assigned)="assign($event)" /> }
+        } @else if (p.id === 'ausgaben') { <ks-spending [view]="view()!" [busy]="busy()" (assigned)="assign($event)" /> }
         @else if (p.id === 'leisten') { <ks-planning [view]="plan()!" /> }
+        @else if (p.id === 'sparen') { <ks-ideas [view]="ideas()!" [accounts]="store.overview()?.accountStats ?? []" [busy]="busy()" (accepted)="accept($event)" (dismissed)="dismiss($event)" /> }
         @else { <ks-regular [view]="regular()!" [busy]="busy()" (dismissed)="dismiss($event)" /> }
       }
     </ks-view-part>
