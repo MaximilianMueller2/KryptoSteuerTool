@@ -28,7 +28,7 @@ internal static class AiParts
 /// <summary>Bitcoin: Spannen in US-Dollar, dazu Szenarien, günstige Zonen und auf Wunsch Beiträge von X.</summary>
 public sealed class BitcoinSubject(ForecastService forecast, ForecastRefresher forecasts, MarketService market, BitcoinService bitcoin, ChartService charts, ILogger<BitcoinSubject> logger) : IAiSubject
 {
-    public bool Covers(AssetClass kind) => kind == AssetClass.Crypto;
+    public bool Covers(AiKind kind) => kind == AiKind.Crypto;
     public bool TakesPosts => true;
     public string Nothing => "Es sind noch nicht genug Kurse gespeichert. Öffne zuerst die Prognose.";
 

@@ -12,6 +12,7 @@ import { formatDay } from '../../../core/charts/scales';
 import { poll } from '../../../core/live/poll';
 import { NextPage } from '../../../core/navigation/next-page/next-page';
 import { ProviderLogo } from '../../accounts/provider-logo/provider-logo';
+import { AiForecast } from '../../market/ai-forecast/ai-forecast';
 import { ChartAnalysis } from '../../market/chart-analysis/chart-analysis';
 import { CheckRow } from '../check-row/check-row';
 import { QUESTIONS, WARNINGS, answerOf, impliedOf, money } from '../equity-readings';
@@ -28,7 +29,7 @@ const AGAIN_MS = 2500;
 /** Eine Aktie im Check: fünf Fragen mit Skala, was der Kurs verlangt und die Jahreszahlen. */
 @Component({
   selector: 'ks-equity-page',
-  imports: [ChartAnalysis, CheckRow, CompanyEvents, MatButtonModule, MatIconModule, MatProgressBarModule, NextPage, ProviderLogo, SecAccess, StockForces, StockRanges, YearBars],
+  imports: [AiForecast, ChartAnalysis, CheckRow, CompanyEvents, MatButtonModule, MatIconModule, MatProgressBarModule, NextPage, ProviderLogo, SecAccess, StockForces, StockRanges, YearBars],
   templateUrl: './equity-page.html',
   styleUrl: './equity-page.scss',
 })
@@ -48,6 +49,9 @@ export class EquityPage {
   protected readonly chart = signal(false);
   protected readonly value = computed(() => ({ id: this.sheet()!.card.id, name: this.sheet()!.card.name }));
   protected readonly context = computed(() => chartContext(this.sheet()!.influence, this.sheet()!.results));
+  /** Ohne eigene Spanne gibt es nichts, was eine KI prüfen könnte. */
+  protected readonly ai = computed(() => { const s = this.sheet(); return s?.forecast ? [{ kind: 'equities' as const, id: s.card.id, name: s.card.name }] : []; });
+  protected readonly aiOpen = signal(false);
   protected readonly cap = computed(() => {
     const c = this.sheet()?.check.marketCapUsd;
     return c ? money(c, 'USD') : null;

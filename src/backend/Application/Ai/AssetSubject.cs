@@ -11,19 +11,20 @@ public sealed class AssetSubject(AssetForecastService forecasts, IndicatorServic
 {
     public const double Base = 100;
 
-    public bool Covers(AssetClass kind) => kind != AssetClass.Crypto;
+    public bool Covers(AiKind kind) => kind is AiKind.Stocks or AiKind.Commodities;
     public bool TakesPosts => false;
     public string Nothing => "Für diesen Wert nennt die App bis zu einem Jahr keine verlässliche Spanne, die eine KI prüfen könnte.";
 
     public async Task<AiCase?> CollectAsync(AiTarget target, AiRecord? record, IReadOnlyList<PostView> posts, CancellationToken cancellationToken)
     {
-        if (await forecasts.GetAsync(target.Class, target.Id, cancellationToken) is not { } view || AssetAiPrompt.Ranges(view.Outlook) is not { Count: > 0 } app) return null;
-        var kind = target.Class == AssetClass.Stocks ? ChartKind.Stocks : ChartKind.Commodities;
-        var board = await indicators.GetBoardAsync(target.Class, cancellationToken);
+        var asset = target.Group == AiKind.Stocks ? AssetClass.Stocks : AssetClass.Commodities;
+        if (await forecasts.GetAsync(asset, target.Id, cancellationToken) is not { } view || AssetAiPrompt.Ranges(view.Outlook) is not { Count: > 0 } app) return null;
+        var kind = asset == AssetClass.Stocks ? ChartKind.Stocks : ChartKind.Commodities;
+        var board = await indicators.GetBoardAsync(asset, cancellationToken);
         var chart = await logger.OrAsync(() => charts.SummaryAsync(kind, target.Id, cancellationToken), null, "Chartanalyse", cancellationToken);
-        var data = new AssetFacts(target, view, board.Assets.FirstOrDefault(a => a.Id == target.Id)?.Active ?? [], view.Monthly ? board.MonthRecords : board.Records, await factors.GetAsync(target.Class, target.Id, cancellationToken),
+        var data = new AssetFacts(target, view, board.Assets.FirstOrDefault(a => a.Id == target.Id)?.Active ?? [], view.Monthly ? board.MonthRecords : board.Records, await factors.GetAsync(asset, target.Id, cancellationToken),
             chart?.Frames ?? [], ChartStudy.Of(kind), [.. MarketCalendar.Upcoming(clock.GetUtcNow().UtcDateTime).Kinds.Where(k => k.Assets.Contains(target.Id))], record);
-        return new(AssetAiPrompt.InstructionsOf(target.Class), AssetAiPrompt.Input(data), AssetAiPrompt.SchemaOf(target.Class), view.Outlook.Day, Base, app, null, reply => AssetAiPrompt.Read(target.Class, reply, app));
+        return new(AssetAiPrompt.InstructionsOf(asset), AssetAiPrompt.Input(data), AssetAiPrompt.SchemaOf(asset), view.Outlook.Day, Base, app, null, reply => AssetAiPrompt.Read(asset, reply, app));
     }
 
     public async Task<AiQuote?> QuoteAsync(string id, CancellationToken cancellationToken) =>

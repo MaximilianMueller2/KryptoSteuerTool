@@ -7,7 +7,7 @@ Welche Faktoren bewegen Aktien, Fonds und traditionelle Märkte, was davon macht
 1. Die Faktoren sind sinnvoll, um zu **verstehen**, was gerade geschieht. Fast alle zeigt die App schon, nur an anderer Stelle als in der Prognose.
 2. Als **Vorhersage** taugen sie nicht: Keiner von 33 hätte die Kursspannen in beiden Hälften der Geschichte spürbar genauer gemacht, wenn es um ein Jahr geht. Gemischt war es nicht besser.
 3. Die vorgeschlagenen Gewichte sind nur **zum Teil prüfbar**. Der Makro-Teil von 60/25/15 machte Prognosen für drei und sechs Monate ungenauer; 70/20/10 änderte fast nichts. Deshalb haben die Faktoren in der Mitte der Spannen das Gewicht 0, und die Seite zeigt das samt Messwert.
-4. Bei **Einzelaktien** kommt der größte Teil der Bewegung von der Firma selbst. Deshalb zeigt der Aktien-Check diesen Anteil.
+4. Bei **Einzelaktien** kommt der größte Teil der Bewegung von der Firma selbst. Deshalb zeigt der Aktien-Check diesen Anteil, und eine KI kann auf Wunsch nachsehen, was dahintersteckt.
 
 Das passt zur „goldenen Regel“ der Liste: Makro und Geopolitik gehören ins Risikobild, nicht ins Timing. Fürs Risiko gibt es das Black-Swan-Barometer ([22](22-black-swan.md)).
 
@@ -32,9 +32,9 @@ Das passt zur „goldenen Regel“ der Liste: Makro und Geopolitik gehören ins 
 | Staatsschulden, Fiskalpolitik | langsam, kein Zeitpunkt ablesbar | Black Swan | Staatsschulden der USA |
 | Demografie | wirkt über Jahrzehnte | nicht enthalten | nein, zu wenige unabhängige Zeiträume |
 | Quartalszahlen, Ausblick | ja, der wichtigste Einzelauslöser | Aktien-Check ([25](25-einzelaktien.md)) | Kursbewegung danach, je Firma |
-| Kunden, Lieferanten, Branche | ja | Aktien-Check (Anteil der Firma) | nein |
-| geänderte Gewinnschätzungen | ja, gut belegt | keine freie Quelle | nein |
-| Kursziele, tägliche Kommentare, Panik | Rauschen, richtig aussortiert | mit Absicht nicht | nein |
+| Kunden, Lieferanten, Branche | ja | Aktien-Check (Anteil der Firma), KI | nein |
+| geänderte Gewinnschätzungen | ja, gut belegt | KI; keine freie Zahlenreihe | nein |
+| Kursziele, tägliche Kommentare, Panik | Rauschen, richtig aussortiert | mit Absicht nicht; die KI nennt, was sie wegließ | nein |
 
 ## Die Messung (30.12.2026)
 
@@ -125,6 +125,7 @@ Die Faktoren einer Mischung ergeben zusammen einen Punktestand mit drei Zuständ
 - **Kursprognose, „Was steckt in der Prognose?“** (`market/factor-map`, Zahlen in `factor-table.ts`): Einleitung in zwei Sätzen, darunter aufklappbar jeder Faktor mit beiden Messwerten, dazu, was die KI nachsieht und wofür eine Quelle fehlt.
 - **Aktien-Check, „Was bewegt diese Aktie?“** (`StockForces`, `stock-forces`, Feld `influence`): Anteile von Gesamtmarkt, Technologie und Firma, das Beta, die letzten 21 Handelstage und die auffälligsten eigenen Tage, mit Hinweis, wenn kurz zuvor Geschäftszahlen kamen.
 - **Neben der Chartanalyse der Aktie:** der Marktanteil und die nächsten Quartalszahlen samt früherer Bewegung, weil beides jedes Muster überholen kann. Kein Chartmuster hatte einen belegten Vorteil ([14](14-chartanalyse.md)).
+- **Aktien-Check, „Prognose mit KI abgleichen“:** die KI sieht je Aktie zehn Themen nach, die in keiner freien Zahlenreihe stehen, und trennt Signal von Rauschen ([13](13-ki-analyse.md), „Einzelne Aktien“). Ihr Gewicht (höchstens die Hälfte) ist gesetzt, nicht gemessen; eine Bilanz misst ab jetzt mit.
 
 Rechenweg von `StockForces`: Bewegungen zwischen aufeinanderfolgenden US-Handelstagen, an denen es Aktie, `ivv-nav` und `iyw-nav` gibt, höchstens 250, mindestens 100. Anteile aus den drei Korrelationen, Beta aus Korrelation und Schwankung. Ein eigener Tag weicht mehr als 2,5 Standardabweichungen und mindestens 1 % von dem ab, was der Markt erklärt. Ohne genug Kurse, bei veralteten Kursen und bei Aktien außerhalb der USA bleibt das Feld leer.
 

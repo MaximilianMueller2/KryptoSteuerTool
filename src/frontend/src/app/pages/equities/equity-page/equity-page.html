@@ -17,7 +17,8 @@
     @for (q of answered(); track q.id) { <ks-check-row [question]="q" [state]="s.state" [currency]="s.numbers?.currency || 'USD'" [attr.data-testid]="'check-' + q.id" /> }
   </section>
 
-  @if (s.forecast && s.card.priceEur) { <ks-stock-ranges [forecast]="s.forecast" [price]="s.card.priceEur" [day]="s.card.day" [results]="s.results" /> }
+  @for (t of ai(); track t.id) { <ks-ai-forecast class="ai" [target]="t" [blend]="s.ai ?? null" [ready]="true" [(open)]="aiOpen" (changed)="load()" /> }
+  @if (s.forecast && s.card.priceEur) { <ks-stock-ranges [forecast]="s.forecast" [corrected]="s.ai?.stock ?? []" [price]="s.card.priceEur" [day]="s.card.day" [results]="s.results" /> }
   @if (s.influence; as i) { <ks-stock-forces [influence]="i" /> }
   <details class="chart" (toggle)="chart.set($any($event.target).open)" data-testid="chart">
     <summary><span><strong i18n="@@equity.chart">Chartanalyse</strong>&ngsp;<span class="muted" i18n="@@equity.chartAbout">Welche Muster stecken gerade in den Kerzen?</span></span></summary>
@@ -56,7 +57,7 @@
       <li i18n="@@equity.how4">Die Schwankung kommt aus Terminkontrakten bei OKX oder aus Kursen, die die App selbst aufzeichnet.</li>
     </ul>
     @if (until(); as d) { <p class="muted small">Zahlen bis {{ d }}.@if (s.cik) { &ngsp;<a [href]="'https://www.sec.gov/edgar/browse/?CIK=' + s.cik" target="_blank" rel="noopener noreferrer" i18n="@@equity.filings">Alle Meldungen bei der SEC</a> }</p> }
-    <p class="muted small" i18n="@@equity.note">Keine Anlageempfehlung. Zählt nicht für die Steuer und geht nie an eine KI.</p>
+    <p class="muted small" i18n="@@equity.note">Keine Anlageempfehlung. Zählt nicht für die Steuer. An eine KI geht nur etwas, wenn du oben eine Prüfung startest.</p>
   </details>
   <ks-next-page link="/markt/aktien/check" label="Andere Aktie prüfen" i18n-label="@@next.equities" about="Suche nach Name oder Kürzel" i18n-about="@@next.equitiesAbout" />
 } @else if (state() === 'loading') {

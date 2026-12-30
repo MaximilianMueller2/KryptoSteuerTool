@@ -104,6 +104,20 @@ Gewicht, Auslaufen nach sieben Tagen und die Grenzen für Mitte und Breite sind 
 
 Fällig wird eine Erneuerung auch hier nur beim Öffnen der Prognose dieses Werts.
 
+## Einzelne Aktien
+
+Auch eine Aktie im Aktien-Check lässt sich prüfen (`EquitySubject`, `EquityAiPrompt`, `kind=equities`), sobald die App dafür eine Kursspanne zeigt ([25](25-einzelaktien.md)). Bei der mittleren Aktie erklärte der Gesamtmarkt 28 % der Bewegung ([38](38-faktoren.md)). Den Rest sieht die KI nach.
+
+- **Zehn Themen:** Geschäftszahlen und Ausblick, geänderte Gewinnschätzungen, Kunden, Lieferanten und Konkurrenten, Branche, Marktstellung, Regulierung und Klagen, Zölle und Lieferketten, Zinsen, Steuern und staatliche Programme, Kapital, Führung und Bilanz.
+- **Signal und Rauschen:** Tägliche Kommentare, Panik ohne neuen Anlass, einzelne Kursziele und einmalige Sondereffekte dürfen keine Spanne verändern. Bis zu drei verbreitete Meldungen, die sie deshalb wegließ, nennt die KI mit Grund („Viel beachtet, aber nicht gezählt“).
+- **Eigene Tage:** Die App nennt die Tage, die der Gesamtmarkt nicht erklärt. Eine Erklärung bleibt nur stehen, wenn ihre Quelle in der Suche wirklich vorkam und der Tag gefragt war.
+- **Zeiträume:** 7, 14, 30 und 60 Tage. Die App kennt hier keine Richtung, ihre Mitte ist der heutige Kurs. Die KI darf sie nur innerhalb der Spanne der App verschieben. Es gelten dieselben Grenzen, dasselbe Gewicht (höchstens die Hälfte) und dieselbe Frist wie sonst. Der Umschalter „Mit KI“ und „App“ steht unter den Kursspannen.
+- **Gesendet** werden Name, Kürzel, Land und nur Prozente, Einstufungen, Termine und Trefferquoten: Spannen, Anteile von Markt und Firma, eigene Tage, Bewegung nach Geschäftszahlen, Zahl der Käufe und Verkäufe der Führung, Funde der Chartanalyse. Nie Kurse, Messwerte der SEC, Beträge, Namen von Personen, das Gewicht im Fonds oder ob der Nutzer die Aktie besitzt; die Seite weiß das selbst nicht. Ein Test prüft den Text.
+- **Sparsam:** Gemessen an einer großen US-Aktie sind es 7.190 Zeichen für Auftrag und Daten, weniger als bei einem Aktienmarkt (8.271) oder Gold (7.929). Den Gesamtmarkt sucht die KI nicht nach, den misst die App.
+- **Bilanz** getrennt von den Aktienmärkten, das erste Ergebnis nach einer Woche.
+
+Mit nachgestellten Antworten geprüft, nie mit einem echten Schlüssel.
+
 ## Modelle und Kosten
 
 - **Claude:** Listenpreise Stand Dezember 2026: 4 $ je Million Token Eingabe, 20 $ je Million Token Ausgabe, 0,01 $ je Websuche (`ClaudeAnalyst.Cost`). Je Anfrage sind höchstens 12 Suchen und 32.000 Token Ausgabe erlaubt; unterbricht der
@@ -115,7 +129,7 @@ Adressen der Dienste lassen sich über `Ai:BaseUrl` (Anthropic) und `Ai:GeminiUr
 
 ## Sparsam mit Token
 
-Gelesene und geschriebene Token kosten Geld. Mit Websuche zählt Gelesenes mehrfach, weil das Modell nach jeder Suche alles Bisherige noch einmal liest. Deshalb gilt für jeden Auftrag an eine KI (`AiPrompt`, `AssetAiPrompt`, `RiskPrompt`):
+Gelesene und geschriebene Token kosten Geld. Mit Websuche zählt Gelesenes mehrfach, weil das Modell nach jeder Suche alles Bisherige noch einmal liest. Deshalb gilt für jeden Auftrag an eine KI (`AiPrompt`, `AssetAiPrompt`, `EquityAiPrompt`, `RiskPrompt`):
 
 1. **Zwischenspeicher bei Claude.** Hinter Auftrag und Daten steht eine Marke (`cache_control`). Jeder weitere Suchschritt liest den Anfang dann für 0,20 $ statt 4 $ je Million Token; das Ablegen kostet einmal 5 $. Suchtreffer legt der Dienst selbst ab, aber nur, wenn eine Marke gesetzt ist.
    Bei einem einzigen Schritt ohne Suche (Finanzfragen) wäre es ein Aufschlag ohne Nutzen, dort steht keine. Gemini speichert gleiche Anfänge von selbst. Wie viel aus dem Zwischenspeicher kam, steht in `AiUsage.Cached`.

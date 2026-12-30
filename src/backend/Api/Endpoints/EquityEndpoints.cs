@@ -1,4 +1,5 @@
 using KryptoSteuer.Api.Equities;
+using KryptoSteuer.Application.Ai;
 using KryptoSteuer.Application.Equities;
 
 namespace KryptoSteuer.Api.Endpoints;
@@ -14,7 +15,7 @@ public static class EquityEndpoints
         var group = app.MapGroup("/api/equities").WithTags("Aktien-Check");
         group.MapGet("", async (string? q, EquityService equities, CancellationToken cancellationToken) => Results.Ok(await equities.ListAsync(q is { Length: > MaxQuery } ? q[..MaxQuery] : q, cancellationToken)))
             .WithName("Equities").WithSummary("Aktien suchen nach Name oder Kürzel; ohne Suche die größten der Welt").Produces<EquityList>();
-        group.MapGet("/{id}", async (string id, EquityService equities, CancellationToken cancellationToken) => await equities.GetAsync(id, cancellationToken) is { } sheet ? Results.Ok(sheet) : Results.NotFound())
+        group.MapGet("/{id}", async (string id, EquityService equities, AiService ai, CancellationToken cancellationToken) => await equities.GetAsync(id, cancellationToken) is { } sheet ? Results.Ok(await ai.BlendAsync(sheet, cancellationToken)) : Results.NotFound())
             .WithName("Equity").WithSummary("Fünf Fragen zu einer Aktie: Wachstum, Gewinn, Preis, Schulden, Schwankung (nur Anzeige)").Produces<EquitySheet>().Produces(StatusCodes.Status404NotFound);
         group.MapPut("/contact", async (SaveContactRequest request, SecClient sec, EquityState state, CancellationToken cancellationToken) =>
             {

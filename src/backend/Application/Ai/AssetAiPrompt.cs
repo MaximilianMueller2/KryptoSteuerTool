@@ -126,7 +126,7 @@ public static class AssetAiPrompt
     public static IReadOnlyList<AiRange> Ranges(AssetForecast forecast) =>
         [.. forecast.Horizons.Where(h => Months.Contains(h.Months)).Select(h => h.Range is { } r ? new AiRange(DaysOf(h.Months), Level(r.Low), Level(r.Mid), Level(r.High), null) : null).OfType<AiRange>()];
 
-    private static double Level(double change) => AssetSubject.Base * (1 + change);
+    internal static double Level(double change) => AssetSubject.Base * (1 + change);
 
     /// <summary>Text, genau so, wie er gesendet wird. Was sich je Zeile wiederholen würde, steht einmal darüber.</summary>
     public static string Input(AssetFacts facts)
@@ -205,7 +205,7 @@ public static class AssetAiPrompt
         return null;
     }
 
-    private static void Chart(ChartSummary c, ChartStudy study, Action<string> line)
+    internal static void Chart(ChartSummary c, ChartStudy study, Action<string> line)
     {
         string At(double price) => Signed(price / c.Price - 1);
         line(AiPrompt.ChartHead(c, At));
@@ -250,5 +250,5 @@ public static class AssetAiPrompt
     private static string Span(int months) => months switch { 1 => "1 Monat", 12 => "1 Jahr", 36 => "3 Jahren", _ => $"{months} Monaten" };
     private static string Day(DateOnly d) => d.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
     private static string Share(double v) => (v * 100).ToString("N0", German) + " %";
-    private static string Signed(double v) => (v * 100).ToString("+0.0;-0.0", German) + " %";
+    private static string Signed(double v) => (v * 100).ToString("+0.0;-0.0;0.0", German) + " %";
 }

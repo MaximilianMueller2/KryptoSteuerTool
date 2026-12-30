@@ -39,7 +39,7 @@ const RENEWALS: { id: AiRenewal; name: string }[] = [
 export class AiForecast implements OnInit {
   private readonly api = inject(AiApi);
   private readonly keys = inject(AiStore);
-  /** Aktienmarkt oder Rohstoff; ohne Angabe Bitcoin. Für einen anderen Wert wird der Kasten neu angelegt. */
+  /** Aktienmarkt, Rohstoff oder Aktie; ohne Angabe Bitcoin. Für einen anderen Wert wird der Kasten neu angelegt. */
   readonly target = input<AiTarget | null>(null);
   /** Ob die jüngste Analyse noch in der Prognose steckt. */
   readonly blend = input<AiBlend | null>(null);
@@ -75,7 +75,9 @@ export class AiForecast implements OnInit {
   protected readonly older = computed(() => this.view()?.analyses.slice(1) ?? []);
   protected readonly records = computed(() => (this.view()?.records ?? []).map((r) => recordText(this.view()!.providers.find((p) => p.id === r.provider)?.name ?? r.provider, r)));
 
-  protected readonly many = computed(() => (this.target()?.kind === 'stocks' ? 'Aktienmärkte' : 'Rohstoffe'));
+  protected readonly many = computed(() => ({ crypto: 'Coins', stocks: 'Aktienmärkte', commodities: 'Rohstoffe', equities: 'Aktien' })[this.target()!.kind]);
+  /** Eine einzelne Firma statt eines ganzen Markts. */
+  protected readonly company = computed(() => this.target()?.kind === 'equities');
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));

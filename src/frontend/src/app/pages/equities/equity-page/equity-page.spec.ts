@@ -67,6 +67,24 @@ describe('EquityPage', () => {
     expect(el(fixture, 'years')).not.toBeNull();
   });
 
+  it('zeigt die Korrektur der KI und auf Wunsch wieder nur die Rechnung der App', async () => {
+    const ai = { analysisId: 'a', provider: 'gemini' as const, createdAtUtc: '2026-12-28T10:00:00Z', state: 'Active' as const, weight: 0.5, endsAtUtc: '2027-01-04T10:00:00Z', event: null, model: null, stock: [{ days: 7, p10: 0, p25: 5, p75: 10, p90: 15 }] };
+    const { fixture } = await open(equitySheet({ ai }));
+    expect(fixture.nativeElement.querySelector('ks-ai-forecast')).not.toBeNull();
+    expect(text(fixture, 'stock-ranges')).toMatch(/7 Tagen.*84 bis 88.€/);
+    expect(text(fixture, 'stock-ranges')).toMatch(/1 Monat.*76 bis 84.€/);
+    expect(text(fixture, 'stock-ranges')).toContain('höchstens zur Hälfte');
+    el(fixture, 'ai-switch')!.querySelectorAll('button')[1].click();
+    fixture.detectChanges();
+    expect(text(fixture, 'stock-ranges')).toMatch(/7 Tagen.*78 bis 82.€/);
+    expect(text(fixture, 'stock-ranges')).toContain('sagt die Spanne nicht');
+  });
+
+  it('bietet ohne Spanne keine Prüfung durch eine KI an', async () => {
+    const { fixture } = await open(equitySheet({ forecast: null }));
+    expect(fixture.nativeElement.querySelector('ks-ai-forecast')).toBeNull();
+  });
+
   it('nennt unbekannte Aktien und Störungen', async () => {
     const { fixture } = await open(404);
     expect(text(fixture, 'missing')).toContain('kennt die App nicht');

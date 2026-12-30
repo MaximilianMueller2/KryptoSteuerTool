@@ -27,6 +27,14 @@
   </ul>
   @if (unknown(); as u) { <p class="muted small" data-testid="ai-unknown"><ng-container i18n="@@ai.unknown">Nichts Belegtes gefunden zu:</ng-container> {{ u }}</p> }
 }
+@if (moves().length) {
+  <h3 i18n="@@ai.moves">Was hinter auffälligen Tagen stand</h3>
+  <ul class="plain corrections" data-testid="ai-moves">@for (m of moves(); track m.day) { <li><strong>{{ m.day }}</strong><p>{{ m.text }}&ngsp;<a [href]="m.url" target="_blank" rel="noopener noreferrer">{{ host(m.url) }}</a></p></li> }</ul>
+}
+@if (noise().length) {
+  <h3 i18n="@@ai.noise">Viel beachtet, aber nicht gezählt</h3>
+  <ul class="plain" data-testid="ai-noise">@for (n of noise(); track $index) { <li>{{ n }}</li> }</ul>
+}
 @if (coins().length) {
   <h3 i18n="@@ai.coins">Ereignisse bei anderen Coins</h3>
   <ul class="drivers" data-testid="ai-coins">
@@ -75,8 +83,10 @@
 </ul>
 }
 
-<h3 i18n="@@ai.chart">Was der Chart hergibt</h3>
-<p>{{ a.report.chart }}</p>
+@if (a.report.chart) {
+  <h3 i18n="@@ai.chart">Was der Chart hergibt</h3>
+  <p>{{ a.report.chart }}</p>
+}
 
 <div class="cols">
   @if (a.report.risks.length) {

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using KryptoSteuer.Application.Assets;
 using KryptoSteuer.Application.Bitcoin;
+using KryptoSteuer.Application.Equities;
 using KryptoSteuer.Application.Secrets;
 using KryptoSteuer.Application.Social;
 using KryptoSteuer.Domain.Ledger;
@@ -77,7 +78,7 @@ public sealed class AiRunner(IServiceScopeFactory scopes, ILogger<AiRunner> logg
 
 /// <summary>Prüfung und Korrektur der Prognose durch eine KI mit dem eigenen Schlüssel des Nutzers. Läuft nur auf ausdrücklichen Wunsch und erhält nur öffentliche Daten.</summary>
 public sealed class AiService(
-    IAiStore store, IServiceKeyStore keys, IEnumerable<IAiAnalyst> analysts, IEnumerable<IAiSubject> subjects, ISecretProtector protector, SocialService social, AiRunner runner, AiBlendCache blends, TimeProvider clock)
+    IAiStore store, IServiceKeyStore keys, IEnumerable<IAiAnalyst> analysts, IEnumerable<IAiSubject> subjects, ISecretProtector protector, SocialService social, AiRunner runner, AiBlendCache blends, EquityService equities, TimeProvider clock)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -87,7 +88,11 @@ public sealed class AiService(
 
     public IAiAnalyst? Analyst(string provider) => analysts.SingleOrDefault(a => a.Id == provider);
 
-    private IAiSubject SubjectOf(AssetClass kind) => subjects.Single(s => s.Covers(kind));
+    private IAiSubject SubjectOf(AiKind kind) => subjects.Single(s => s.Covers(kind));
+
+    /// <summary>Wert zu den Angaben in einer Adresse; ohne beides Bitcoin, <c>null</c>, wenn die KI ihn nicht prüft.</summary>
+    public async Task<AiTarget?> FindAsync(string? kind, string? id, CancellationToken cancellationToken) =>
+        AiTarget.Of(kind, id) ?? (kind == EquitySubject.Kind && id is not null && await equities.FindAsync(id, cancellationToken) is { } equity ? new(AiKind.Equities, equity.Id, equity.Name) : null);
 
     public async Task<AiView> GetAsync(AiTarget target, CancellationToken cancellationToken)
     {
@@ -95,8 +100,8 @@ public sealed class AiService(
         var (running, error, about) = runner.State;
         var own = target.Equals(about);
         var names = await keys.NamesAsync(cancellationToken);
-        var analyses = await AnalysesAsync(target.Class, cancellationToken);
-        return new(await ProvidersAsync(cancellationToken), SubjectOf(target.Class).TakesPosts && names.Contains(SocialService.KeyName) ? (await social.ForAiAsync(cancellationToken)).Count : null,
+        var analyses = await AnalysesAsync(target.Group, cancellationToken);
+        return new(await ProvidersAsync(cancellationToken), SubjectOf(target.Group).TakesPosts && names.Contains(SocialService.KeyName) ? (await social.ForAiAsync(cancellationToken)).Count : null,
             running && own, running && !own ? (about as AiTarget)?.Name : null, own ? error : null, [.. analyses.Where(a => a.Asset == target.Id)], Records(analyses),
             (await store.SettingsAsync(target, cancellationToken))?.Renewal ?? AiRenewal.Off);
     }
@@ -148,7 +153,7 @@ public sealed class AiService(
     public async Task<bool> RenewAsync(AiTarget target, CancellationToken cancellationToken)
     {
         if (await store.SettingsAsync(target, cancellationToken) is not { Renewal: not AiRenewal.Off } settings || Analyst(settings.Provider) is not { } analyst || !await HasKeyAsync(analyst, cancellationToken)) return false;
-        if (await SubjectOf(target.Class).QuoteAsync(target.Id, cancellationToken) is not { } quote) return false;
+        if (await SubjectOf(target.Group).QuoteAsync(target.Id, cancellationToken) is not { } quote) return false;
         var now = clock.GetUtcNow();
         var latest = await LatestAsync(target, quote, now, cancellationToken);
         if (!AiBlend.IsDue(settings, latest is { } l ? (l.State, l.Analysis.CreatedAtUtc) : null, now) || !runner.Start(target, new(settings.Provider, settings.Model, settings.Posts))) return false;
@@ -169,8 +174,16 @@ public sealed class AiService(
     public async Task<AssetOutlookView> BlendAsync(AssetClass kind, AssetOutlookView view, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        if (await LatestAsync(new(kind, view.Id, view.Name), AssetSubject.QuoteOf(view), now, cancellationToken) is not var (a, state, weight)) return view;
+        if (await LatestAsync(new(AiTarget.KindOf(kind), view.Id, view.Name), AssetSubject.QuoteOf(view), now, cancellationToken) is not var (a, state, weight)) return view;
         return view with { Ai = StateOf(a, state, weight) with { Horizons = weight > 0 ? AiBlend.Horizons(view.Outlook, a, weight, now) : null } };
+    }
+
+    /// <summary>Dasselbe für eine einzelne Aktie.</summary>
+    public async Task<EquitySheet> BlendAsync(EquitySheet sheet, CancellationToken cancellationToken)
+    {
+        var (now, target) = (clock.GetUtcNow(), new AiTarget(AiKind.Equities, sheet.Card.Id, sheet.Card.Name));
+        if (sheet.Forecast is not { } forecast || await SubjectOf(target.Group).QuoteAsync(target.Id, cancellationToken) is not { } quote || await LatestAsync(target, quote, now, cancellationToken) is not var (a, state, weight)) return sheet;
+        return sheet with { Ai = StateOf(a, state, weight) with { Stock = weight > 0 ? AiBlend.Stock(forecast, a, weight, now) : null } };
     }
 
     private static AiBlendView StateOf(AiAnalysisView a, AiFreshness state, double weight) =>
@@ -179,7 +192,7 @@ public sealed class AiService(
     /// <param name="quote">Stand des Werts, um den es geht; die anderen seiner Klasse zählen nur in der Bilanz.</param>
     private async Task<(AiAnalysisView Analysis, AiFreshness State, double Weight)?> LatestAsync(AiTarget target, AiQuote quote, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var all = await AnalysesAsync(target.Class, cancellationToken, (target.Id, quote));
+        var all = await AnalysesAsync(target.Group, cancellationToken, (target.Id, quote));
         if (all.FirstOrDefault(a => a.Asset == target.Id && a.Report.Ranges is { Count: > 0 } && a.AppRanges.Count > 0) is not { } latest) return null;
         // Ohne Kurs vom Tag der Analyse gilt sie als überholt.
         if (quote.Now(latest.Day) is not { } price) return (latest, AiFreshness.Old, 0);
@@ -190,7 +203,7 @@ public sealed class AiService(
     internal async Task AnalyzeAsync(AiTarget target, AiOrder order, CancellationToken cancellationToken)
     {
         var analyst = Analyst(order.Provider) ?? throw new AiException("Diesen Anbieter kennt die App nicht.");
-        var subject = SubjectOf(target.Class);
+        var subject = SubjectOf(target.Group);
         // Fällt X aus, geht mit, was gespeichert ist.
         if (order.Posts && subject.TakesPosts) await social.RefreshAsync(cancellationToken);
         var (data, posts) = await CollectAsync(target, order.Provider, order.Posts, cancellationToken);
@@ -220,14 +233,14 @@ public sealed class AiService(
 
     private async Task<(AiCase? Case, int Posts)> CollectAsync(AiTarget target, string provider, bool withPosts, CancellationToken cancellationToken)
     {
-        var subject = SubjectOf(target.Class);
+        var subject = SubjectOf(target.Group);
         var posts = withPosts && subject.TakesPosts ? await social.ForAiAsync(cancellationToken) : [];
-        var record = Records(await AnalysesAsync(target.Class, cancellationToken)).SingleOrDefault(r => r.Provider == provider);
+        var record = Records(await AnalysesAsync(target.Group, cancellationToken)).SingleOrDefault(r => r.Provider == provider);
         return (await subject.CollectAsync(target, record, posts, cancellationToken), posts.Count);
     }
 
     /// <summary>Alle Analysen einer Klasse, jede am Kurs ihres eigenen Werts gemessen.</summary>
-    private async Task<IReadOnlyList<AiAnalysisView>> AnalysesAsync(AssetClass kind, CancellationToken cancellationToken, (string Id, AiQuote Quote)? known = null)
+    private async Task<IReadOnlyList<AiAnalysisView>> AnalysesAsync(AiKind kind, CancellationToken cancellationToken, (string Id, AiQuote Quote)? known = null)
     {
         var list = await store.ListAsync(new AiTarget(kind, "", "").Kind, cancellationToken);
         var quotes = new Dictionary<string, AiQuote?>();

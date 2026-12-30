@@ -318,6 +318,6 @@ public static class AiPrompt
     private static string Number(double v) => (v * 100).ToString("N0", German);
     private static string Share(double v) => Number(v) + " %";
     private static string Shares(IEnumerable<double> values) => string.Join("/", values.Select(Number)) + " %";
-    private static string Plain(double change) => (change * 100).ToString("+0.0;-0.0", German);
-    private static string Signed(double v) => v.ToString("+0.0;-0.0", German) + " %";
+    private static string Plain(double change) => (change * 100).ToString("+0.0;-0.0;0.0", German);
+    private static string Signed(double v) => v.ToString("+0.0;-0.0;0.0", German) + " %";
 }

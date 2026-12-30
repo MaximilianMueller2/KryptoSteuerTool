@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import type { AiProviderId } from './ai-api';
 import type { WeekCandles } from './bitcoin-api';
+import type { StockRange } from './equities-api';
 
 /** Spannen je Tag ab heute (Index 0 = heute), in USD. */
 export interface OutlookBands { p10: number[]; p25: number[]; p50: number[]; p75: number[]; p90: number[] }
@@ -37,7 +38,7 @@ export interface OutlookComparison { from: string; days: number[]; mix: number[]
 /** Ob die jüngste KI-Analyse noch zählt; sonst der Grund: zu alt, Termin vorbei, Kurs weggelaufen oder bisher schlechter als die App. */
 export type AiFreshness = 'Active' | 'Old' | 'Event' | 'Moved' | 'Worse';
 /** `weight`: Anteil, mit dem die Korrektur eingeht. `event`: Termin, der sie überholt. `model` fehlt, wenn sie nicht mehr zählt. */
-export interface AiBlend { analysisId: string; provider: AiProviderId; createdAtUtc: string; state: AiFreshness; weight: number; endsAtUtc: string; event: string | null; model: OutlookModel | null }
+export interface AiBlend { analysisId: string; provider: AiProviderId; createdAtUtc: string; state: AiFreshness; weight: number; endsAtUtc: string; event: string | null; model: OutlookModel | null; /** Nur bei einzelnen Aktien, siehe `EquitySheet.ai`. */ stock?: StockRange[] | null }
 /** Ohne genügend frühere Zyklen gibt es nur die Rechnung `walk`. `beta`: um wie viel sich ein anderer Coin bewegt, wenn Bitcoin sich um 1 bewegt. */
 export interface Outlook { day: string; price: number; models: OutlookModel[]; cycle: CycleView | null; comparison: OutlookComparison | null; dips: OutlookDip[]; scenarios: ScenarioView[]; beta?: number | null; accuracy?: Accuracy | null }
 

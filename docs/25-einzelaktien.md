@@ -1,6 +1,6 @@
 # 25 Einzelaktien: Kursspanne, Quartalszahlen, Käufe der Führung
 
-Vier Teile auf der Seite einer Aktie im Aktien-Check (`/markt/aktien/check/{id}`, Grundlagen in [24](24-aktien-check.md)). Reine Anzeige, geht nie in die Steuer ein und nie an eine KI. Keine Anlageempfehlung.
+Vier Teile auf der Seite einer Aktie im Aktien-Check (`/markt/aktien/check/{id}`, Grundlagen in [24](24-aktien-check.md)). Reine Anzeige, geht nie in die Steuer ein. Eine KI kann die Kursspanne auf Knopfdruck prüfen und höchstens zur Hälfte korrigieren ([13](13-ki-analyse.md), „Einzelne Aktien“); Track Record und Messwerte hier gelten nur für die App. Keine Anlageempfehlung.
 
 **Stand der Prüfung (28.12.2026):** Die Kursspanne ist mit echten Kursen von 92 US-Aktien gemessen, aber nur aus dem Jahr 2026. Quartalstermine und Käufe der Führung sind **nur mit nachgestellten Antworten** der US-Börsenaufsicht (SEC) geprüft.
 
