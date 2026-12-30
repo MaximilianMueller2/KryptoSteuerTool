@@ -109,7 +109,7 @@ Alles liegt in `Application/Finance/Advice` als reine Funktionen mit Tests zuers
 | **3. Wie lege ich an?** (fertig, #135) | Risikoprofil, Verhalten, Aufteilung, Beträge, Marktlage, Anlageform je Ziel |
 | **4. Bleibe ich dran?** (fertig, #136) | Prüftermine, Abweichungen, Hinweise, Fortschritt |
 | **5. Wie komme ich schneller voran?** (fertig, #137) | Szenarien und Kosten von Ausgaben auf lange Sicht |
-| **6. Sparsam machen** | Tempo, Speicher, Anfragen; KI-Text knapp halten |
+| **6. Sparsam machen** (fertig, #138) | Tempo, Speicher, Anfragen; KI-Text knapp halten |
 
 ## 7. Grenzen
 
