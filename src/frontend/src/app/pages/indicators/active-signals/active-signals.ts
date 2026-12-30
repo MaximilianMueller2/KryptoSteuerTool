@@ -23,7 +23,7 @@ export class ActiveSignals {
   protected readonly headline = computed(() => {
     const [good, bad] = [this.proven().filter((r) => r.up).length, this.proven().filter((r) => !r.up).length];
     if (good && bad) return 'Bewährte Signale widersprechen sich gerade';
-    if (good) return good === 1 ? 'Ein bewährtes Kaufsignal schlägt gerade an' : `${good} bewährte Kaufsignale schlagen gerade an`;
+    if (good) return good === 1 ? 'Ein bewährtes positives Signal schlägt gerade an' : `${good} bewährte positive Signale schlagen gerade an`;
     if (bad) return bad === 1 ? 'Ein bewährtes Warnsignal schlägt gerade an' : `${bad} bewährte Warnsignale schlagen gerade an`;
     return 'Kein bewährtes Signal schlägt gerade an';
   });

@@ -36,6 +36,7 @@ Ziel: Das Finanzamt kann jede Zahl ohne Rückfrage nachvollziehen – vom Ergebn
 | `01-Anschreiben-{jahr}.pdf` | Begleitschreiben: Ergebnis je Anlage, Konten mit Kennung, Ermittlung in Kürze, Anlagenverzeichnis. Bei offenen Punkten rot als ENTWURF markiert. |
 | `02-Steuerreport-{jahr}-Gesamt.pdf` | Gesamtreport mit allen Abschnitten (unten) |
 | `03-…`, `04-…` `Kontonachweis-{jahr}-{Konto}.pdf` | ein Nachweis je Konto mit Buchungen im Jahr oder Beitrag zum Ergebnis |
+| `…-Verfahrensdokumentation-Software.pdf` | Beschreibung des Programms (P27, unten) |
 | `Tabellen/Steuerreport-{jahr}-Gesamt.xlsx`, `Tabellen/Einzelaufstellung-{jahr}-Gesamt.csv` | dieselben Daten als Tabellen |
 | `Datenbestand/Datenbestand-{Konto}-bis-{datum}.csv` | je Konto jede Buchung aller Jahre aus Dateien und API-Abrufen, zusammengeführt und ohne Duplikate, mit Herkunft je Zeile (Aufbau: `docs/04-importe.md`, Datenbestand) |
 | `Rohdaten/{Konto}/{Datei}` | alle festgeschriebenen Originaldateien der Konten (CSV-Exporte, Bitget-API-Abrufe), byte-gleich |
@@ -43,6 +44,16 @@ Ziel: Das Finanzamt kann jede Zahl ohne Rückfrage nachvollziehen – vom Ergebn
 
 Die **Kennung** je Konto (Kunden-ID/UID, Depotnummer, Wallet-Adresse) pflegt man im Schritt „Zusatzangaben“ von „Krypto prüfen“
 (`PATCH /api/accounts/{id}` mit `identifier`, `country`, außerdem `name`, `type`, `subAccount`; Seite „Konten“). Sie steht im Kontenverzeichnis, im Anschreiben und auf dem Deckblatt des Kontonachweises.
+
+## Verfahrensdokumentation der Software (P27)
+
+Der Report sagt, wie die Zahlen eines Jahres entstanden (`ProcedureDocumentation`). Das eigene PDF beschreibt das Programm (`SoftwareDocumentation`, `SoftwareDocumentationRenderer`):
+Zweck, Weg einer Buchung, Aufbau, Unveränderbarkeit, Kontrollen, Prüfung und Änderung, Betrieb und Sicherung. Entschieden am 30.12.2026:
+
+- **Gliederung nach den GoBD** (Rz. 152: allgemeine Beschreibung, Anwendung, Technik, Betrieb), weil Prüfende sie kennen. Pflicht ist das für Privatvermögen nicht, und das Dokument sagt es.
+- **Grenzen stehen darin:** keine Zertifizierung, keine amtliche Prüfung, kein versiegelter Speicher, weil der Nutzer selbst Betreiber der Datenbank ist. Belegkraft haben die Originaldateien.
+- **Kennung des Rechenkerns:** zwölf Zeichen, die der Compiler aus dem Programmcode bildet, dazu Regelsatz und Version. Eine andere Kennung heißt, dass der Kern neu gebaut wurde.
+- **Jeder Satz muss zum Code passen.** Wer Import, Rohdaten, Protokoll oder Betrieb ändert, liest den Text mit.
 
 ## Ein Dokument je Börse (Kontonachweis)
 

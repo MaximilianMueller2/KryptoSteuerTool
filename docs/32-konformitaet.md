@@ -38,6 +38,7 @@ Zwei Prüfungen halten das fest: Ein Architekturtest verbietet den Marktbereiche
 | Aktien-Check mit „Die größten Firmen in deinem Depot“ | entfernt; der Weg dorthin führt über „Vermögen“ |
 | Meldungen mit „hast du: …“ neben „eher gut für Kurse“ | allen dieselbe Auswahl |
 | „Kaufzonen“, „Wann kaufen, wann verkaufen?“, „Nutze die Zonen für zusätzliches Geld“, „Warte nicht nur auf Grün“ | „Günstige Zonen“ (gemessen an der Geschichte), „Wo lägen das nächste Tief und Hoch?“, ohne Aufforderung |
+| „Ein bewährtes Kaufsignal schlägt gerade an“ | „Ein bewährtes positives Signal schlägt gerade an“ |
 | Depot „breit gestreut“ in Grün, „wenige Firmen bestimmen alles“ in Rot | „Auf wenige / einige / viele Firmen“, ohne Farbe und Urteil |
 | Verweis „Wo steht Bitcoin im Zyklus?“ neben den eigenen Coins | entfernt |
 | Börsen-Finder „eine Empfehlung“, „Passt am besten zu dir“ | „Erfüllt deine Angaben am besten“, dazu wie viele Anbieter verglichen sind und dass niemand dafür zahlt |
