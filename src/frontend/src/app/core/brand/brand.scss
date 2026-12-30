@@ -5,5 +5,8 @@ img { flex: none; display: block; }
 .text { display: grid; gap: 3px; }
 .name { font: 600 21px/22px var(--mat-sys-title-large-font, Roboto, sans-serif); letter-spacing: -0.2px; }
 .suffix { margin-left: 6px; font-weight: 400; color: var(--mat-sys-primary); }
-@media (max-width: 350px) { :host { margin-right: 0; } .brand { gap: 8px; } .name { font-size: 18px; } .slogan { display: none; } }
 .slogan { font: 500 12px/14px var(--mat-sys-label-small-font, Roboto, sans-serif); letter-spacing: 0.35px; color: var(--mat-sys-on-surface-variant); white-space: nowrap; }
+
+/* Auf dem Handy teilt sich der Name die Zeile mit Suche, Einstellungen und Konten. */
+@media (max-width: 600px) { :host { margin-right: 0; } .brand { gap: 8px; } img { width: 34px; height: 34px; } .name { font-size: 18px; } .slogan { display: none; } }
+@media (max-width: 370px) { .suffix { display: none; } }

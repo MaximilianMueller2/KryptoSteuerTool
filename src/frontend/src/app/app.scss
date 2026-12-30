@@ -1,62 +1,28 @@
 /* Kopfzeilen beginnen am selben Rand wie der Inhalt, auch auf breiten Bildschirmen. */
 :host { --edge: max(16px, calc((100% - 1168px) / 2)); }
 /* Läuft beim Scrollen mit, damit man immer sieht, wo man ist. */
-.bar {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  gap: 8px;
-  flex-wrap: wrap;
-  height: auto;
-  min-height: 64px;
-  padding: 8px var(--edge);
-  background: var(--mat-sys-surface-container);
-}
-.size { margin-left: auto; }
-.sub {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 20px;
-  padding: 6px var(--edge);
-  background: var(--mat-sys-surface-container);
-  border-top: 1px solid var(--mat-sys-outline-variant);
-}
+.bar { position: sticky; top: 0; z-index: 10; gap: 8px; height: auto; min-height: 64px; padding: 8px var(--edge); background: var(--mat-sys-surface-container); border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.tools { margin-left: auto; }
+.sub { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; padding: 6px var(--edge); background: var(--mat-sys-surface-container); border-bottom: 1px solid var(--mat-sys-outline-variant); }
 /* Mit den Reitern bleibt sichtbar, wo man ist; Verweise auf einen Abschnitt halten darunter an. */
 .stay { position: sticky; top: var(--ks-bar); z-index: 9; }
-.tabs { display: flex; gap: 4px; overflow-x: auto; }
-.tabs a, .switch a { padding: 8px 14px; border-radius: 999px; white-space: nowrap; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-title-small); text-decoration: none; }
+.tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.tabs a, .switch a { padding: 8px 12px; border-radius: 8px; white-space: nowrap; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-title-small); text-decoration: none; }
 .tabs a:hover, .switch a:hover { background: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface); }
 /* Wie im Hauptmenü: eine dezente blaue Fläche, kein Unterstrich. */
-.tabs .active, .switch .active { background: color-mix(in srgb, var(--mat-sys-primary) 14%, transparent); color: var(--mat-sys-primary); }
+.tabs .active, .switch .active { background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent); color: var(--mat-sys-primary); }
 /* Schalter zwischen den Anlageklassen: ein Rahmen um alle drei, damit er nicht wie weitere Seiten aussieht. */
-.switch { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 999px; }
-.switch a { display: flex; align-items: center; justify-content: center; gap: 6px; padding-block: 8px; }
-.switch mat-icon { width: 18px; height: 18px; font-size: 18px; }
-/* Was nicht mehr in die Zeile passt, wird gekürzt, statt die Kopfzeile höher zu machen. */
-.purpose { flex: 1 1 0; min-width: 0; overflow: hidden; margin: 0; padding: 8px 0; text-align: right; text-overflow: ellipsis; white-space: nowrap; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
-/* Passt nicht alles nebeneinander, bekommen die Bereiche eine eigene Zeile. Nur sie bleibt beim Scrollen stehen. */
-@media (max-width: 1080px) { .purpose { display: none; } }
-/* Passt der Satz daneben nicht ganz (große Schrift), rutscht er in eine zweite Zeile, die nicht zu sehen ist: lieber keiner als ein halber. */
-@media (min-width: 1081px) { .sub { max-height: calc(1.375rem + 22px); overflow: hidden; } .purpose { flex: 0 0 auto; margin-left: auto; } }
-@media (min-width: 1201px) { ks-brand { margin-right: 4px; } }
-@media (max-width: 1200px) {
-  .bar { top: -52px; }
-  ks-brand { order: -3; }
-  .size, ks-search-button, ks-accounts-button { order: -1; }
-  ks-nav-menu { flex-basis: 100%; }
-}
-@media (max-width: 600px) {
-  .bar { column-gap: 4px; }
-  ks-brand { margin-right: 0; }
-  .purpose { display: none; }
+.switch { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 10px; }
+.switch a { text-align: center; }
+/* Handy: Die Hauptziele liegen fest am unteren Rand, deshalb darf die Kopfzeile wegscrollen; stehen bleibt nur die zweite Leiste. */
+@media (max-width: 860px) {
+  .bar { top: -200px; min-height: 58px; gap: 4px; }
   .switch { flex: 1 1 100%; margin-bottom: 4px; }
   .switch a { flex: 1; padding-inline: 6px; }
-  /* Vier Seiten passen so auch bei 360 px nebeneinander. */
-  .tabs { gap: 0; scrollbar-width: none; overscroll-behavior-x: contain; }
-  .tabs a { flex: 1 0 auto; padding-inline: 5px; text-align: center; font: 500 min(0.8125rem, 14px)/24px Roboto; letter-spacing: 0; }
+  .tabs { gap: 2px; margin-inline: -8px; }
+  .tabs a { flex: 1 0 auto; padding-inline: 10px; text-align: center; }
+  footer { margin-bottom: calc(62px + env(safe-area-inset-bottom)); }
 }
-@media (max-width: 350px) { .tabs a { padding-inline: 2px; letter-spacing: -0.02em; } }
 /* Solange eine Seite lädt, ist sie leer. Ohne Mindesthöhe stünde die Fußzeile dann oben und spränge weg, sobald der Inhalt da ist. */
 main {
   min-height: calc(100dvh / var(--ks-zoom) - var(--ks-bar));

@@ -1,9 +1,9 @@
 :host { display: block; min-width: 0; --spark-height: 88px; }
-article { display: flex; flex-direction: column; gap: 16px; height: 100%; box-sizing: border-box; padding: 20px; border-radius: 16px; background: var(--mat-sys-surface-container); }
+article { display: flex; flex-direction: column; gap: 16px; height: 100%; box-sizing: border-box; padding: 20px; border-radius: 12px; background: var(--mat-sys-surface-container); box-shadow: var(--ks-card); }
 h2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; font: var(--mat-sys-title-large); }
 h2 a { display: flex; align-items: center; gap: 10px; min-height: 40px; margin-block: -6px; color: inherit; text-decoration: none; }
 h2 a:hover { text-decoration: underline; }
-h2 a mat-icon { color: var(--mat-sys-primary); }
+h2 a mat-icon { color: var(--mat-sys-on-surface-variant); }
 .word { display: inline-flex; align-items: center; gap: 4px; font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface-variant); white-space: nowrap; }
 .word mat-icon { width: 18px; height: 18px; font-size: 18px; }
 .good { color: var(--ks-ok); }

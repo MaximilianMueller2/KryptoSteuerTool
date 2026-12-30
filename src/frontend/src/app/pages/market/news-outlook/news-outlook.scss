@@ -1,6 +1,6 @@
 :host { display: block; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; margin-bottom: 12px; }
-.cards > div { display: grid; align-content: start; gap: 4px; padding: 14px 16px; border-radius: 14px; background: var(--mat-sys-surface-container-high); }
+.cards > div { display: grid; align-content: start; gap: 4px; padding: 14px 16px; border-radius: 12px; background: var(--mat-sys-surface-container-high); }
 .cards strong { font: var(--mat-sys-headline-small); font-variant-numeric: tabular-nums; }
 .good { color: var(--ks-high); }
 .bad { color: var(--ks-low); }
@@ -15,7 +15,7 @@
 /* Strich = üblicher Anteil. */
 .meter i { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--mat-sys-on-surface); }
 .lesson { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
-.lesson mat-icon { flex: none; color: var(--mat-sys-primary); }
+.lesson mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
 .more { margin: 4px 0 8px; padding: 6px 0; border: 0; background: none; color: var(--mat-sys-primary); font: var(--mat-sys-label-large); cursor: pointer; }
 details { margin-top: 12px; }
 details p { max-width: 80ch; }

@@ -1,19 +1,22 @@
 <ks-tile name="Markt" icon="monitoring" link="/markt" testId="market">
   <div class="btc">
     @if (bitcoin(); as b) {
-      <div data-testid="btc-price"><span class="muted small">Bitcoin</span><strong>{{ b.usd }}</strong>@if (b.change) { <span><b [class]="b.up ? 'up' : 'down'">{{ b.change }}</b>&ngsp;<span class="muted small" i18n="@@marketTile.day">in 24 Stunden</span></span> }</div>
+      <div data-testid="btc-price"><span class="muted small">Bitcoin</span><strong>{{ b.usd }}</strong>@if (b.change) { <span><b>{{ b.change }}</b>&ngsp;<span class="muted small" i18n="@@marketTile.day">in 24 Stunden</span></span> }</div>
     }
     @if (stocks(); as s) {
-      <a routerLink="/markt/aktien/lage" data-testid="stocks-world"><span class="muted small" i18n="@@marketTile.stocks">Aktien weltweit</span><strong [class]="s.up ? 'up' : 'down'">{{ s.month }}</strong><span class="muted small"><ng-container i18n="@@marketTile.month">in 30 Tagen</ng-container>@if (s.year) {, <b [class]="s.yearUp ? 'up' : 'down'">{{ s.year }}</b>&ngsp;<ng-container i18n="@@marketTile.year">im Jahr</ng-container> }</span></a>
+      <a routerLink="/markt/aktien/lage" data-testid="stocks-world"><span class="muted small" i18n="@@marketTile.stocks">Aktien weltweit</span><strong>{{ s.month }}</strong><span class="muted small"><ng-container i18n="@@marketTile.month">in 30 Tagen</ng-container>@if (s.year) {, <b>{{ s.year }}</b>&ngsp;<ng-container i18n="@@marketTile.year">im Jahr</ng-container> }</span></a>
     }
     @if (ahead(); as a) {
-      <a routerLink="/markt/krypto/prognose" data-testid="btc-ahead"><span class="muted small" i18n="@@marketTile.ahead">Chance, dass Bitcoin in einem Jahr höher steht</span><strong>{{ a.chance }}</strong><span class="bar" aria-hidden="true"><span [style.width.%]="a.share"></span></span><span class="muted small">Mitte der Prognose {{ a.middle }}</span></a>
+      <a routerLink="/markt/krypto/prognose" data-testid="btc-ahead"><span class="muted small" i18n="@@marketTile.ahead">Bitcoin in einem Jahr, Mitte des Modells</span><strong>{{ a.middle }}</strong><span class="muted small">Wahrscheinlichkeit für einen höheren Kurs: {{ a.chance }}</span></a>
     }
   </div>
   @if (marks().length) {
     <ul data-testid="marks">
-      @for (m of marks(); track m.id) { <li><a [routerLink]="m.path" [attr.data-testid]="'mark-' + m.id"><mat-icon [class]="m.tone" aria-hidden="true">{{ m.mark }}</mat-icon><span><b>{{ m.title }}</b><span class="muted small">{{ m.word }}</span></span></a></li> }
+      @for (m of marks(); track m.id) { <li><a [routerLink]="m.path" [attr.data-testid]="'mark-' + m.id"><mat-icon aria-hidden="true">{{ m.mark }}</mat-icon><span><b>{{ m.title }}</b><span class="muted small">{{ m.word }}</span></span></a></li> }
     </ul>
-    <ks-market-words [coins]="true" />
   }
+  <details class="more"><summary i18n="@@marketTile.how">Was heißt das, und wie wird gerechnet?</summary>
+    <ks-market-words [coins]="true" />
+    <p class="muted small" i18n="@@marketTile.model">Die Mitte des Modells ist kein Kursziel: Bei der Hälfte der berechneten Verläufe liegt der Kurs darüber, bei der anderen Hälfte darunter. Grundlage sind frühere Kursverläufe. Wie oft das Modell früher richtig lag, steht unter „Kursprognose“.</p>
+  </details>
 </ks-tile>

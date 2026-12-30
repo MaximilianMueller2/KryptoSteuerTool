@@ -1,0 +1,10 @@
+<section data-testid="todo">
+  <h2 i18n="@@todo.title">Zu erledigen</h2>
+  @if (items().length) {
+    <ul>
+      @for (i of items(); track i.id) {
+        <li><a [routerLink]="i.link" [queryParams]="i.query" [class.urgent]="i.urgent" [attr.data-testid]="'todo-' + i.id">@if (i.urgent) { <mat-icon aria-hidden="true">error</mat-icon> }{{ i.text }}<mat-icon class="go" aria-hidden="true">chevron_right</mat-icon></a></li>
+      }
+    </ul>
+  } @else { <p class="muted" i18n="@@todo.none">Nichts offen.</p> }
+</section>

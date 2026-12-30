@@ -4,7 +4,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .done { margin: 16px 0 0; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 20px 24px; margin-top: 16px; }
 .tiles li { display: flex; gap: 12px; align-items: flex-start; }
-.tiles li > mat-icon { flex: none; color: var(--mat-sys-primary); }
+.tiles li > mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
 .tiles .muted { display: block; }
 .tiles .chip { margin-top: 6px; }
 .rows li { padding: 12px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }

@@ -1,8 +1,8 @@
 :host { display: block; }
 ul { list-style: none; display: grid; gap: 2px; margin: 0 -8px; padding: 0; }
-li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 10px 8px; border-radius: 14px; }
+li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 10px 8px; border-radius: 12px; }
 li:hover { background: var(--mat-sys-surface-container-high); }
-.topic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; font-size: 20px; background: var(--mat-sys-surface-container-highest); color: var(--mat-sys-primary); }
+.topic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; font-size: 20px; background: var(--mat-sys-surface-container-highest); color: var(--mat-sys-on-surface-variant); }
 .body { min-width: 0; }
 .body > a { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; color: inherit; font: var(--mat-sys-title-small); text-decoration: none; overflow-wrap: anywhere; }
 .body > a:hover { text-decoration: underline; }

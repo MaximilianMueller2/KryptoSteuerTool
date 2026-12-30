@@ -1,7 +1,7 @@
 ul { list-style: none; margin: 0; padding: 0; }
 li { display: grid; grid-template-columns: 24px 130px 250px 1fr; align-items: center; gap: 4px 14px; padding: 12px 0; border-top: 1px solid var(--mat-sys-outline-variant); }
 li:first-child { border-top: 0; }
-mat-icon { color: var(--mat-sys-primary); }
+mat-icon { color: var(--mat-sys-on-surface-variant); }
 .name { font: var(--mat-sys-title-small); }
 .meters { display: grid; gap: 6px; }
 .line { display: flex; align-items: center; gap: 10px; }

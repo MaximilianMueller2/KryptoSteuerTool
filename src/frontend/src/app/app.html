@@ -1,15 +1,15 @@
 <mat-toolbar #bar class="bar">
   <ks-brand />
   <ks-nav-menu [url]="url()" />
-  <ks-text-size-button class="size" />
-  <ks-search-button />
+  <ks-search-button class="tools" />
+  <ks-settings-menu />
   <ks-accounts-button [url]="url()" />
 </mat-toolbar>
 @if (tabs().length || classes().length) {
   <div class="sub" [class.classes]="classes().length" [class.stay]="stays()">
     @if (classes().length) {
       <nav class="switch" aria-label="Anlageklasse" i18n-aria-label="@@nav.classes">
-        @for (c of classes(); track c.id) { <a [routerLink]="c.link" [class.active]="c.current" [attr.aria-current]="c.current ? 'true' : null" [attr.data-testid]="'class-' + c.id"><mat-icon aria-hidden="true">{{ c.icon }}</mat-icon>{{ c.label }}</a> }
+        @for (c of classes(); track c.id) { <a [routerLink]="c.link" [class.active]="c.current" [attr.aria-current]="c.current ? 'true' : null" [attr.data-testid]="'class-' + c.id">{{ c.label }}</a> }
       </nav>
     }
     @if (tabs().length) {
@@ -17,7 +17,6 @@
         @for (t of tabs(); track t.id) { <a [routerLink]="t.link" [queryParams]="t.query" [class.active]="t.current" [attr.aria-current]="t.current ? 'page' : null" [attr.data-testid]="'tab-' + t.id">{{ t.label }}</a> }
       </nav>
     }
-    <p class="purpose" data-testid="purpose">{{ section()!.purpose }}</p>
   </div>
 }
 

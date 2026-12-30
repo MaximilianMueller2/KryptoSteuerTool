@@ -14,9 +14,9 @@ describe('Marktlage über alle Märkte', () => {
   it('zeigt Krypto, Aktien und Rohstoffe mit ihrer Lage und ihren Seiten', () => {
     const { fixture } = open();
     const links = (id: string) => [...el(fixture, id)!.querySelectorAll('nav a')].map((a) => a.getAttribute('href'));
-    expect(text(fixture, 'class-card-crypto')).toMatch(/Krypto.*eher bearish.*Bitcoin.*−16,7 %.*OG-Coins.*−7,2 %/);
+    expect(text(fixture, 'class-card-crypto')).toMatch(/Krypto.*eher negativ.*Bitcoin.*−16,7 %.*OG-Coins.*−7,2 %/);
     expect(links('class-card-crypto')).toEqual(['/markt/krypto/lage', '/markt/krypto/indikatoren', '/markt/krypto/prognose', '/markt/krypto/coins']);
-    expect(text(fixture, 'class-card-stocks')).toMatch(/bullish.*Aktien weltweit.*\+2,7 %.*Vorn: ?USA.*\+3,0 %.*Hinten: ?China.*−4,0 %/);
+    expect(text(fixture, 'class-card-stocks')).toMatch(/positiv.*Aktien weltweit.*\+2,7 %.*Vorn: ?USA.*\+3,0 %.*Hinten: ?China.*−4,0 %/);
     expect(links('class-card-stocks')).toEqual(['/markt/aktien/lage', '/markt/aktien/indikatoren', '/markt/aktien/prognose', '/markt/aktien/check']);
     expect(el(fixture, 'class-card-stocks')!.querySelector('li a')?.getAttribute('href')).toBe('/markt/aktien/lage?wert=us&ansicht=genau');
   });

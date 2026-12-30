@@ -3,7 +3,7 @@
 summary::-webkit-details-marker { display: none; }
 summary:hover { background: var(--mat-sys-surface-container-high); }
 .category > summary > strong { text-align: right; }
-summary > mat-icon:first-child { color: var(--mat-sys-primary); }
+summary > mat-icon:first-child { color: var(--mat-sys-on-surface-variant); }
 .name { font: var(--mat-sys-title-medium); overflow-wrap: anywhere; }
 strong { font: var(--mat-sys-title-medium); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .arrow { color: var(--mat-sys-on-surface-variant); }

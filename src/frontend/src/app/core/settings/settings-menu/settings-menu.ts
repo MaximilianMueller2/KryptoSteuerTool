@@ -1,14 +1,17 @@
 import { Component, ElementRef, inject } from '@angular/core';
-import { TEXT_SIZES, TextSize } from '../text-size';
+import { MatIconModule } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
+import { TEXT_SIZES, TextSize } from '../../text-size/text-size';
 
-/** Knopf „Aa“ in der Kopfzeile: Schrift der ganzen App größer stellen. */
+/** Zahnrad in der Kopfzeile: Schriftgröße der ganzen App und die Seiten, die man nur selten braucht. */
 @Component({
-  selector: 'ks-text-size-button',
-  templateUrl: './text-size-button.html',
-  styleUrl: './text-size-button.scss',
+  selector: 'ks-settings-menu',
+  imports: [MatIconModule, RouterLink],
+  templateUrl: './settings-menu.html',
+  styleUrl: './settings-menu.scss',
   host: { '(document:click)': 'outside($event)', '(document:keydown.escape)': 'close()' },
 })
-export class TextSizeButton {
+export class SettingsMenu {
   protected readonly text = inject(TextSize);
   protected readonly sizes = TEXT_SIZES;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

@@ -16,7 +16,7 @@ describe('Marktlage von OG-Coins und Altcoins', () => {
 
   it('zeigt Lage, Bestandteile und was darauf wirkt; Coins führen zum Steckbrief', () => {
     const { fixture, page } = open('og');
-    expect(text(fixture, 'verdict')).toBe('bearish');
+    expect(text(fixture, 'verdict')).toBe('negativ');
     expect(text(fixture, 'headline')).toBe('1 von 2 Coins über dem 200-Tage-Schnitt');
     expect(page.querySelector('.drivers')?.textContent).toContain('Geparktes Geld');
     expect([...page.querySelectorAll('[data-testid^="asset-"]')].map((a) => a.querySelector('a')?.getAttribute('href'))).toEqual(['/markt/krypto/coins/XRP', '/markt/krypto/coins/ETH']);

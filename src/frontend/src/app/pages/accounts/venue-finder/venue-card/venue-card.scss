@@ -1,5 +1,5 @@
 :host { display: block; }
-.card { padding: 16px 20px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 16px; background: var(--mat-sys-surface-container-low); }
+.card { padding: 16px 20px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 12px; background: var(--mat-sys-surface-container-low); }
 .best { border: 2px solid var(--mat-sys-primary); background: var(--mat-sys-surface-container); }
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; flex: 1; min-width: 0; }
 .name { display: grid; flex: 1 1 180px; min-width: 0; }
@@ -31,7 +31,7 @@ dd { margin: 0; font: var(--mat-sys-body-medium); }
 .bar .on { background: var(--level); }
 .why { color: var(--mat-sys-on-surface-variant); }
 .note { display: flex; gap: 8px; margin: 14px 0 0; font: var(--mat-sys-body-medium); }
-.note mat-icon { flex: none; width: 20px; height: 20px; font-size: 20px; color: var(--mat-sys-primary); }
+.note mat-icon { flex: none; width: 20px; height: 20px; font-size: 20px; color: var(--mat-sys-on-surface-variant); }
 .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: 12px; }
 .foot a[matButton] { margin-left: -12px; }
 .sources summary { font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface-variant); }

@@ -6,7 +6,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .uses span { grid-column: 1 / -1; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-medium); }
 .counts mat-icon { color: var(--ks-ok); }
 .shape mat-icon { color: var(--ks-c1); }
-.ai mat-icon { color: var(--mat-sys-primary); }
+.ai mat-icon { color: var(--mat-sys-on-surface-variant); }
 .tested mat-icon, .missing mat-icon { color: var(--mat-sys-on-surface-variant); }
 .groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 20px 32px; }
 h3 { margin: 12px 0 8px; font: var(--mat-sys-title-medium); }

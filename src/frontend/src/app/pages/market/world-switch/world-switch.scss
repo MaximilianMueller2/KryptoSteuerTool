@@ -1,6 +1,6 @@
 :host { display: block; min-width: 0; }
 nav { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-bottom: 8px; }
-a { display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 999px; color: inherit; font: var(--mat-sys-label-large); text-decoration: none; }
+a { display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; color: inherit; font: var(--mat-sys-label-large); text-decoration: none; }
 a:hover { background: var(--mat-sys-surface-container-high); }
 .on { background: var(--mat-sys-secondary-container); border-color: transparent; color: var(--mat-sys-on-secondary-container); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mat-sys-outline); }
