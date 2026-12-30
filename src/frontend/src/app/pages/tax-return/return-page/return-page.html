@@ -1,5 +1,4 @@
 <div class="page-head">
-  <a matButton routerLink="/steuererklaerung" class="back"><mat-icon>arrow_back</mat-icon> <ng-container i18n="@@return.back">Steuererklärung</ng-container></a>
   @if (view(); as v) {
     <h1 data-testid="title"><ng-container i18n="@@return.title">Steuererklärung {{ v.year }}</ng-container></h1>
     <p>{{ v.profileName }}</p>

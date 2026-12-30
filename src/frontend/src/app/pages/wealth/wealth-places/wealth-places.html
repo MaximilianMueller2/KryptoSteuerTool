@@ -6,13 +6,15 @@
     <ul class="places" [class.steps]="hasSteps()">
       @for (p of a.places; track p.key) {
         <li [attr.data-testid]="'place-' + p.name">
+          @if (p.positions.length === 1 && p.accountId && p.positions[0].basis !== 'Estimated') {
+            <a class="line" routerLink="/konten" [queryParams]="{ konto: p.accountId }" data-testid="place-account">
+              <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: p }" />
+              <mat-icon class="caret" aria-hidden="true">chevron_right</mat-icon>
+            </a>
+          } @else {
           <details>
             <summary>
-              @if (p.provider) { <ks-provider-logo [name]="p.provider" [logo]="p.logo" /> } @else { <mat-icon class="kind" aria-hidden="true">{{ p.icon }}</mat-icon> }
-              <span class="who"><b>{{ p.name }}</b>
-                <span class="small stand" [class]="p.tone">@if (p.tone === 'live') { <span class="dot" aria-hidden="true"></span> } @else if (p.tone === 'warn') { <mat-icon inline aria-hidden="true">update</mat-icon> }{{ p.stand }}</span></span>
-              <span class="bar" aria-hidden="true">@if (p.share > 0) { <span [style.width.%]="p.share"></span> }</span>
-              <span class="value"><strong>{{ p.valueEur === null ? '–' : eur(p.valueEur) }}</strong><span class="muted small">{{ p.valueEur === null ? 'kein Kurs' : shareText(p) }}</span></span>
+              <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: p }" />
               <mat-icon class="caret" aria-hidden="true">expand_more</mat-icon>
             </summary>
             <div class="inside">
@@ -24,13 +26,14 @@
               @if (p.accountId) { <a routerLink="/konten" [queryParams]="{ konto: p.accountId }" data-testid="place-account" i18n="@@places.account">Zum Konto</a> }
             </div>
           </details>
+          }
           <ng-container [ngTemplateOutlet]="next" [ngTemplateOutletContext]="{ $implicit: p }" />
         </li>
       }
     </ul>
     @if (a.empty.length > 0) {
-      <details class="more" data-testid="places-empty">
-        <summary>{{ a.empty.length === 1 ? '1 Konto ohne Bestand' : a.empty.length + ' Konten ohne Bestand' }}</summary>
+      <div data-testid="places-empty">
+        <h3>{{ a.empty.length === 1 ? '1 Konto ohne Bestand' : a.empty.length + ' Konten ohne Bestand' }}</h3>
         <ul class="places steps">
           @for (p of a.empty; track p.key) {
             <li [attr.data-testid]="'place-' + p.name"><div class="flat"><ks-provider-logo [name]="p.provider" [logo]="p.logo" /><span class="who"><b>{{ p.name }}</b><span class="small stand" [class]="p.tone">{{ p.stand }}</span></span></div>
@@ -38,7 +41,7 @@
             </li>
           }
         </ul>
-      </details>
+      </div>
     }
     @for (m of view().openMoves ?? []; track m.accountId) {
       <p class="small open" data-testid="places-open"><mat-icon inline aria-hidden="true">help</mat-icon><span>{{ m.account }}: {{ m.count === 1 ? '1 Bewegung' : m.count + ' Bewegungen' }} seit {{ day(m.since) }} ({{ m.amountEur > 0 ? '+' : '' }}{{ eur(m.amountEur) }}) <ng-container i18n="@@places.open">stehen noch in keinem Export. Waren es Käufe, fehlen sie oben, bis du den nächsten hochlädst.</ng-container></span></p>
@@ -55,4 +58,12 @@
   } @else if (p.step) {
     <a [matButton]="p.step === 'connect' ? 'text' : 'tonal'" routerLink="/konten" [queryParams]="{ konto: p.accountId }" data-testid="place-step">{{ stepText(p) }}</a>
   }
+</ng-template>
+
+<ng-template #row let-p>
+  @if (p.provider) { <ks-provider-logo [name]="p.provider" [logo]="p.logo" /> } @else { <mat-icon class="kind" aria-hidden="true">{{ p.icon }}</mat-icon> }
+  <span class="who"><b>{{ p.name }}</b>
+    <span class="small stand" [class]="p.tone">@if (p.tone === 'live') { <span class="dot" aria-hidden="true"></span> } @else if (p.tone === 'warn') { <mat-icon inline aria-hidden="true">update</mat-icon> }{{ p.stand }}</span></span>
+  <span class="bar" aria-hidden="true">@if (p.share > 0) { <span [style.width.%]="p.share"></span> }</span>
+  <span class="value"><strong>{{ p.valueEur === null ? '–' : eur(p.valueEur) }}</strong><span class="muted small">{{ p.valueEur === null ? 'kein Kurs' : shareText(p) }}</span></span>
 </ng-template>

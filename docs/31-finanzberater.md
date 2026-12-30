@@ -4,7 +4,7 @@ Der Finanzberater (im Programm „Dein Fahrplan“) ist der rote Faden des Finan
 
 ## 1. Dein Fahrplan
 
-Im Überblick steht der eine nächste Schritt, dahinter zum Aufklappen alle Fragen mit ihrem Stand: in Ordnung, noch offen, ansehen, zuerst angehen (`Checkup`).
+Unter „Dein Stand“ steht der eine nächste Schritt, darunter die übrigen Fragen mit ihrem Stand: in Ordnung, noch offen, ansehen, zuerst angehen (`Checkup`).
 
 | Frage | Zuerst angehen | Ansehen | Noch offen |
 |---|---|---|---|

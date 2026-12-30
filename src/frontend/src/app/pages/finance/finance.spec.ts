@@ -182,6 +182,8 @@ describe('Finanzplan', () => {
 
   it('zeigt Kartenzahlungen schon ohne Bank und sagt, was fehlt', async () => {
     const { fixture } = await open(viewOf(steady(), MONTHS), [account('g', 'Bank', 'Giro')]);
+    expect(text(fixture, 'already')).toContain('Kartenzahlungen ansehen');
+    await showView(fixture, 'ausgaben');
     expect(el(fixture, 'connect')!.getAttribute('href')).toBe('/konten?konto=g');
     expect(text(fixture, 'spending-gap')).toContain('Miete, Lastschriften und Überweisungen fehlen');
     expect(text(fixture, 'year-figures')).toContain('790 €');
@@ -217,6 +219,7 @@ describe('Finanzplan', () => {
   it('ordnet einen Händler neu zu; Monat, Aufgeklapptes und Auswahl bleiben dabei stehen', async () => {
     const shop = pay('2026-05-07', -40, 'Unknown', 'Blumen Fantasie', { alike: 3, basis: 'None' });
     const { http, fixture } = await open(viewOf([...steady(), shop], MONTHS));
+    await showView(fixture, 'ausgaben');
     await click(fixture, 'bar-2026-05');
     expect(text(fixture, 'spending-title')).toBe('Mai 2026');
     await unfold(fixture, 'spent-Unknown');
@@ -241,6 +244,7 @@ describe('Finanzplan', () => {
     const shop = { key: 'REWE', name: 'REWE' };
     const list = [pay('2026-05-07', -40, 'Groceries', 'REWE 1', { shop }), pay('2026-05-06', -10, 'Groceries', 'REWE 2', { shop }), pay('2026-05-05', -5, 'Groceries', 'Hofladen')];
     const { http, fixture } = await open(viewOf(list, MONTHS));
+    await showView(fixture, 'ausgaben');
     await click(fixture, 'all-months');
     await unfold(fixture, 'spent-Groceries');
     const rows = () => text(fixture, 'spent-Groceries');
@@ -266,7 +270,7 @@ describe('Finanzplan', () => {
   it('zeigt freies Geld nur mit Bank und lädt nach einer Angabe neu', async () => {
     const without = await open(viewOf(steady(), MONTHS));
     expect(el(without.fixture, 'budget')).toBeNull();
-    expect(el(without.fixture, 'view-ueberblick')).toBeNull();
+    expect(el(without.fixture, 'checkup')).toBeNull();
     TestBed.resetTestingModule();
     const view = viewOf(steady(), MONTHS, { bankSince: '2025-01-01' });
     const { http, fixture } = await open(view);
@@ -330,20 +334,37 @@ describe('Finanzplan', () => {
     expect(el(fixture, 'hint-gone')).toBeNull();
   });
 
-  it('führt über die Adresse zum Rückblick, der ohne vollen Monat fehlt', async () => {
+  it('teilt sich in Unterseiten, deren Abschnitte offen stehen, und führt am Ende weiter', async () => {
     const { fixture } = await open(viewOf(steady(), MONTHS, { bankSince: '2025-01-01' }));
-    expect(el(fixture, 'part-monat')).not.toBeNull();
-    expect(el(fixture, 'review')).toBeNull();
+    expect(text(fixture, 'title')).toBe('Finanzplan');
+    // Ein einzelner Abschnitt wiederholt die Überschrift nicht.
+    expect(el(fixture, 'section-ueberblick')).toBeNull();
+    expect(el(fixture, 'bank-known')).not.toBeNull();
+    await showView(fixture, 'absichern');
+    expect(text(fixture, 'title')).toBe('Schulden und Schutz');
+    expect(text(fixture, 'section-bilanz')).toContain('Was gehört mir wirklich?');
+    expect(text(fixture, 'section-absichern')).toContain('Versicherungen und Schulden');
+    expect(el(fixture, 'balance-net')).not.toBeNull();
+    // Welche Banken zählen, steht nur dort, wo es um die Zahlen selbst geht.
+    expect(el(fixture, 'bank-known')).toBeNull();
+    expect(el(fixture, 'next-page')!.getAttribute('href')).toBe('/finanzplan?ansicht=monat');
+  });
+
+  it('zeigt den Rückblick und sagt ohne vollen Monat, dass noch Daten fehlen', async () => {
+    const { fixture } = await open(viewOf(steady(), MONTHS, { bankSince: '2025-01-01' }));
     await showView(fixture, 'monat');
-    await fixture.whenStable();
     expect(text(fixture, 'review-month')).toBe('Mai 2026');
     TestBed.resetTestingModule();
-    expect(el((await open(viewOf(steady(), MONTHS, { bankSince: '2026-05-20' }))).fixture, 'part-monat')).toBeNull();
+    const early = (await open(viewOf(steady(), MONTHS, { bankSince: '2026-05-20' }))).fixture;
+    await showView(early, 'monat');
+    expect(el(early, 'review')).toBeNull();
+    expect(text(early, 'section-empty')).toContain('noch nicht lange genug');
   });
 
   it('zeigt Vorschläge aus Gebühren auch ohne Bank und Zahlungen', async () => {
     const fees = { id: 'idea:fees:x', kind: 'TradingFees' as const, name: 'Börse', amount: 90, gain: null, year: null, accountId: 'x', count: 9 };
     const { http, fixture } = await open(null, [], [], { ...NO_IDEAS, open: [fees] });
+    await showView(fixture, 'sparen');
     expect(text(fixture, 'bank-step')).toContain('Verbinde zuerst dein Bankkonto');
     expect(text(fixture, 'idea:fees:x')).toContain('Handelsgebühren bei Börse');
     expect(el(fixture, 'spending')).toBeNull();

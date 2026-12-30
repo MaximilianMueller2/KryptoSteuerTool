@@ -18,7 +18,7 @@ describe('App', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  it('zeigt fünf Bereiche und darunter die Schritte zur Steuererklärung in ihrer Reihenfolge', async () => {
+  it('zeigt die Bereiche in ihrer Reihenfolge, die Konten für sich und darunter die Schritte zur Steuererklärung', async () => {
     const router = TestBed.inject(Router);
     router.resetConfig([{ path: '**', children: [] }]);
     const fixture = TestBed.createComponent(App);
@@ -36,7 +36,8 @@ describe('App', () => {
     expect(bar.textContent).toContain('Benouly');
     expect(bar.textContent).toContain('Total Financial Control');
     expect((fixture.nativeElement as HTMLElement).querySelector('footer')!.textContent).toContain('Benouly Financial Assistant');
-    expect([...bar.querySelectorAll('nav a')].map((a) => a.getAttribute('href'))).toEqual(['/', '/konten', '/steuer', '/cockpit', '/finanzplan', '/markt']);
+    expect([...bar.querySelectorAll('nav a')].map((a) => a.getAttribute('href'))).toEqual(['/', '/cockpit', '/finanzplan', '/steuer', '/markt']);
+    expect(bar.querySelector('ks-accounts-button a')?.getAttribute('href')).toBe('/konten');
     const tabs = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.tabs a')];
     expect(tabs.map((a) => a.getAttribute('href'))).toEqual(['/steuer', '/meldung/neu', '/steuererklaerung']);
     expect(tabs.find((a) => a.getAttribute('aria-current') === 'page')?.textContent).toBe('Steuer-Übersicht');
@@ -45,6 +46,22 @@ describe('App', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('footer')!.textContent).toContain('keine Steuer- oder Anlageberatung');
     expect((fixture.nativeElement as HTMLElement).querySelector('footer [data-testid="nav-about"]')?.getAttribute('href')).toBe('/ueber');
     expect((fixture.nativeElement as HTMLElement).querySelector('footer [data-testid="nav-status"]')?.getAttribute('href')).toBe('/status');
+  });
+
+  it('zeigt bei Vermögen und Finanzplan dieselbe zweite Leiste, die dort stehen bleibt, und überall den Pfad', async () => {
+    const router = TestBed.inject(Router);
+    router.resetConfig([{ path: '**', children: [] }]);
+    const fixture = TestBed.createComponent(App);
+    flushOverview(http);
+    await router.navigateByUrl('/finanzplan?ansicht=ausgaben');
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.sub.stay .tabs [aria-current]')?.textContent).toBe('Ausgaben');
+    expect(root.querySelector('.sub.stay .tabs a')?.getAttribute('href')).toBe('/finanzplan');
+    expect(root.querySelector('[data-testid="crumbs"]')?.textContent?.replace(/chevron_right/g, '>').replace(/\s+/g, ' ').trim()).toBe('Überblick>Finanzplan>Ausgaben');
+    await router.navigateByUrl('/');
+    fixture.detectChanges();
+    expect(root.querySelector('[data-testid="crumbs"]')).toBeNull();
   });
 
   it('zeigt die zweite Leiste schon, bevor die Seite geladen ist', () => {
@@ -89,6 +106,13 @@ describe('App', () => {
       await router.navigateByUrl('/markt?ansicht=money');
       await router.navigateByUrl('/konten#hochladen');
       expect(scroll).not.toHaveBeenCalled();
+      // Unterseiten mit gemeinsamer Adresse sind eigene Seiten, ihre Abschnitte nicht.
+      await router.navigateByUrl('/finanzplan?ansicht=ausgaben');
+      scroll.mockClear();
+      await router.navigateByUrl('/finanzplan?ansicht=regelmaessig');
+      expect(scroll).not.toHaveBeenCalled();
+      await router.navigateByUrl('/finanzplan?ansicht=ziele');
+      expect(scroll).toHaveBeenCalledWith(0, 0);
     } finally {
       scroll.mockRestore();
     }
@@ -123,9 +147,8 @@ describe('App', () => {
       const account = { accountId: 'b1', account: 'Bitget', provider: 'bitget', bookings: true, live: true, providerName: 'Bitget', running: false, lastSyncAtUtc: '', error: null, newTransactions: 0, balanceAtUtc: '2026-12-27T20:00:00Z' };
       http.expectOne('/api/connections/refresh').flush({ running: false, accounts: [account] });
       fixture.detectChanges();
-      const live = () => (fixture.nativeElement as HTMLElement).querySelector('[data-testid="live-accounts"]');
-      expect(live()?.textContent).toContain('1 Konto live');
-      expect(live()?.getAttribute('href')).toBe('/konten');
+      const at = (id: string) => (fixture.nativeElement as HTMLElement).querySelector(`[data-testid="accounts-${id}"]`)?.textContent;
+      expect(at('live')).toContain('1 Konto live');
 
       // Eine Wallet bringt nur ab und zu ihren Stand.
       const wallet = { ...account, accountId: 'w1', provider: 'wallet', bookings: false, live: false };
@@ -135,18 +158,11 @@ describe('App', () => {
         fixture.detectChanges();
       };
       next([account, wallet]);
-      expect(live()?.textContent).toContain('1 Konto live');
+      expect(at('live')).toContain('1 Konto live');
       next([wallet]);
-      expect(live()?.textContent).toContain('1 Konto verbunden');
-      expect(live()?.querySelector('mat-icon')).toBeNull();
-
-      vi.advanceTimersByTime(10_000);
-      http.expectOne('/api/connections/watch').flush({ running: false, accounts: [{ ...account, error: 'Key abgelaufen' }] });
-      fixture.detectChanges();
-      expect(live()?.textContent).toContain('Abruf gestört');
-      // Neben dem Menü steht nur das Zeichen: Eine Störung darf nicht allein an der Farbe hängen.
-      expect(live()?.querySelector('mat-icon')?.textContent).toBe('sync_problem');
-      expect(live()?.getAttribute('title')).toBe('Abruf gestört');
+      expect(at('live')).toContain('1 Konto verbunden');
+      next([{ ...account, error: 'Key abgelaufen' }]);
+      expect(at('failed')).toContain('Abruf gestört');
     } finally {
       vi.useRealTimers();
     }
@@ -195,7 +211,7 @@ describe('App', () => {
       flushOverview(http);
       http.expectOne((r) => r.method === 'POST' && r.url === '/api/connections/refresh').flush({ running: true, accounts: [] });
       fixture.detectChanges();
-      const pill = () => (fixture.nativeElement as HTMLElement).querySelector('[data-testid="refreshing"]');
+      const pill = () => (fixture.nativeElement as HTMLElement).querySelector('[data-testid="accounts-running"]');
       expect(pill()?.textContent).toContain('Aktualisiere');
 
       vi.advanceTimersByTime(2000);

@@ -16,7 +16,7 @@ export interface TaxStep {
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString('de-DE')} ${n === 1 ? one : many}`;
 
-/** Die drei Schritte eines Steuerjahres: Daten hochladen, Krypto prüfen, Steuererklärung ausfüllen. */
+/** Die drei Schritte eines Steuerjahres: Konten vollständig machen, Krypto prüfen, Steuererklärung ausfüllen. */
 export function taxSteps(year: number, overview: Overview, filings: FilingListItem[], profiles: ProfileOverview): TaxStep[] {
   return [dataStep(year, overview.years, overview.accounts, overview.transactions), cryptoStep(year, filings), returnStep(year, profiles)];
 }
@@ -24,11 +24,11 @@ export function taxSteps(year: number, overview: Overview, filings: FilingListIt
 function dataStep(year: number, years: number[], accounts: number, transactions: number): TaxStep {
   const done = years.includes(year);
   return {
-    id: 'data', title: 'Daten hochladen', text: 'Exporte deiner Börsen und Broker. Die App ordnet sie von selbst zu.', done,
+    id: 'data', title: 'Konten vollständig machen', text: 'Alle Käufe und Verkäufe deiner Börsen und Broker, abgerufen oder als Datei.', done,
     tone: done ? 'ok' : 'open',
     state: transactions === 0 ? 'Noch keine Daten'
       : done ? `${plural(accounts, 'Konto', 'Konten')}, ${plural(transactions, 'Buchung', 'Buchungen')}` : `Noch keine Buchungen für ${year}`,
-    action: done ? 'Konten ansehen' : 'Daten hochladen', link: ['/konten'],
+    action: done ? 'Konten ansehen' : 'Zu den Konten', link: ['/konten'],
   };
 }
 

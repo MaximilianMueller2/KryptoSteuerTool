@@ -1,7 +1,7 @@
 <header class="page-head head">
   <div class="grow">
-    <h1 i18n="@@wealth.title">Vermögen</h1>
-    <p i18n="@@wealth.lead">Alles, was dir gehört, an einer Stelle.</p>
+    <h1 data-testid="title">{{ title() }}</h1>
+    <p>{{ tab().about }}</p>
   </div>
   @if (!editing()) {
     <button matButton="tonal" (click)="add()" data-testid="add"><mat-icon>add</mat-icon><ng-container i18n="@@wealth.add">Besitz eintragen</ng-container></button>
@@ -29,8 +29,7 @@
         <button matButton type="button" (click)="add()" i18n="@@wealth.byHand">Von Hand eintragen</button></div>
     </section> }
   } @else {
-    <ks-view-tabs [views]="views()" [current]="current()" />
-    @switch (current()) {
+    @switch (tab().view) {
       @case ('bestand') {
         @if (holdings()?.length) { <ks-holdings-table id="bestand" [holdings]="holdings()!" [prices]="prices()" /> }
         <h2 class="section" i18n="@@wealth.byClass">Alles nach Bereichen</h2>
@@ -42,7 +41,14 @@
         <ks-wealth-history id="verlauf" [view]="v" [history]="history()" [state]="historyState()" (retry)="loadHistory()" />
         @if (flow(); as f) { <ks-cash-flow id="geldfluss" [flow]="f" /> }
       }
-      @case ('depot') { <ks-depot-lens id="depot" [stamp]="securities()!" /> }
+      @case ('depot') {
+        @if (securities() !== null) { <ks-depot-lens id="depot" [stamp]="securities()!" /> }
+        @else { <section class="panel" data-testid="no-depot">
+          <h2 i18n="@@wealth.noDepotTitle">Noch keine Aktien oder Fonds</h2>
+          <p class="muted" i18n="@@wealth.noDepot">Sobald dein Depot dabei ist, siehst du hier, welche Firmen und Länder darin stecken und ob du etwas doppelt besitzt.</p>
+          <div class="row-actions"><a matButton="filled" routerLink="/konten" [queryParams]="{ neu: 'ja' }" i18n="@@wealth.addDepot">Depot hinzufügen</a></div>
+        </section> }
+      }
       @default {
         <ks-wealth-summary id="gesamt" [view]="v" [history]="history()" />
         @for (h of v.cashHints; track h.accountId) {
@@ -52,12 +58,13 @@
             <button matButton (click)="add(h)" i18n="@@wealth.cashAdd">Betrag eintragen</button>
           </div>
         }
-        <ks-wealth-equivalent id="gegenwert" [view]="v" [history]="history()" />
         <ks-wealth-places id="orte" [view]="v" (reviewed)="edit($event)" />
         <ks-wealth-pie id="anteile" [view]="v" />
+        <ks-wealth-equivalent id="gegenwert" [view]="v" [history]="history()" />
       }
     }
     <p class="muted small" i18n="@@wealth.note">Richtwerte zu den laufenden Kursen von Bitvavo, Binance, Bitget, Bybit und OKX, sonst von CoinGecko; Edelmetalle zu den Terminkontrakten bei OKX. Für die Steuer verwendet die App diese Werte nicht.</p>
+    @if (next(); as n) { <ks-next-page [link]="n.path" [query]="n.query" [label]="n.title" [about]="n.about" /> }
   }
 } @else if (loading()) {
   <p class="muted" role="status" i18n="@@wealth.loading">Kontostände und Kurse werden geladen …</p>

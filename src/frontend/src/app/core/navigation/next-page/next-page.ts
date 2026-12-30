@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { RouterLink } from '@angular/router';
+import { Params, RouterLink } from '@angular/router';
 
 /** Am Ende einer Seite: wohin es sinnvoll weitergeht und was man dort erfährt. */
 @Component({
@@ -11,6 +11,7 @@ import { RouterLink } from '@angular/router';
 })
 export class NextPage {
   readonly link = input.required<string>();
+  readonly query = input<Params>();
   readonly label = input.required<string>();
   readonly about = input.required<string>();
 }

@@ -2,12 +2,13 @@ import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatStepper, MatStepperModule } from '@angular/material/stepper';
+import { namePage } from '../../../core/navigation/crumbs/page-name';
 import { Alert } from '../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../core/api/ks-api';
 import { ReturnArea, ReturnInputs, TaxReturnView } from '../../../core/api/models';
@@ -23,7 +24,7 @@ import { WageDocuments } from './wage-documents/wage-documents';
   selector: 'ks-return-page',
   imports: [
     Alert,
-    DecimalPipe, RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, MatStepperModule,
+    DecimalPipe, MatButtonModule, MatIconModule, MatProgressBarModule, MatStepperModule,
     ReturnAreas, WageDocuments, ReturnInputsForm, ReturnResult, ReturnHandover,
   ],
   templateUrl: './return-page.html',
@@ -57,6 +58,7 @@ export class ReturnPage {
   protected readonly hasCrypto = computed(() => (['CryptoSpot', 'CryptoIncome', 'Futures'] as ReturnArea[]).some((a) => this.chosen().has(a)));
 
   constructor() {
+    namePage(() => this.view() ? `${this.view()!.year} · ${this.view()!.profileName}` : null);
     this.api.taxReturn(this.id).subscribe({
       next: (v) => {
         this.inputs.set(v.inputs);

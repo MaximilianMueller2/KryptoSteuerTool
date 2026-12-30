@@ -12,7 +12,7 @@ import { followUp } from '../../../core/live/follow-up';
 import { LIVE_MS, LivePrices, LivePricesApi } from '../../../core/live/live-prices';
 import { poll } from '../../../core/live/poll';
 import { remembered } from '../../../core/live/remembered';
-import { NAV_AREAS, linkOf, titleOf } from '../../../core/navigation/areas';
+import { MENU_AREAS, linkOf } from '../../../core/navigation/areas';
 import { ConnectionStore } from '../../../core/stores/connection-store';
 import { OverviewStore } from '../../../core/stores/overview-store';
 import { BatchImport } from '../../../core/upload/batch-import/batch-import';
@@ -82,8 +82,8 @@ export class StartPage {
   /** Ohne Buchungen und ohne Bank steht der Einstieg da, keine Kachel. */
   protected readonly planned = computed(() => (this.hints() && (this.hints()!.bank || this.store.overview()?.transactions) ? this.hints() : null));
 
-  /** Seiten ohne eigene Kachel, mit der Frage, die sie beantworten. */
-  protected readonly more = NAV_AREAS.flatMap((a) => a.classes ?? []).flatMap((c) => c.tabs.map((t) => ({ id: `${c.id}-${t.id}`, link: linkOf(t), icon: t.icon, name: titleOf(t), question: t.about })));
+  /** Wer neu ist, sieht, was aus den Konten entsteht. */
+  protected readonly areas = MENU_AREAS.filter((a) => a.group === 'own').map((a) => ({ id: a.id, label: a.label, icon: a.icon, purpose: a.purpose, link: linkOf(a.tabs[0]) }));
 
   private readonly takeWealth = followUp<WealthView>((w) => !!w.refreshing, () => this.wealthApi.view(), (w) => this.storedWealth.set(w));
   private readonly takeHints = followUp<HintsView>((h) => h.refreshing, () => this.finance.hints(), (h) => this.hints.set(h));

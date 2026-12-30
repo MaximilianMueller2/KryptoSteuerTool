@@ -32,7 +32,7 @@ export function valueState(kind: Signal<ClassId>, id: Signal<string>): ValueStat
     waiting = true;
     const name = `indicators/${k}/${i}`;
     const before: Loaded = { view: (seen.get(name) as IndicatorView | undefined) ?? null, failed: false };
-    return api.view(k as ClassId, i).pipe(tap((v) => seen.set(name, v)), finalize(() => (waiting = false)), map((view): Loaded => ({ view, failed: false })), catchError(() => of<Loaded>({ ...before, failed: !before.view })), startWith(before));
+    return store.view(k as ClassId, i).pipe(tap((v) => seen.set(name, v)), finalize(() => (waiting = false)), map((view): Loaded => ({ view, failed: false })), catchError(() => of<Loaded>({ ...before, failed: !before.view })), startWith(before));
   };
   const loaded: Signal<Loaded> = toSignal(toObservable(computed<Asked>(() => ({ value: `${kind()}/${id().toLowerCase()}/${tries()}`, day: day() }))).pipe(distinctUntilChanged(same), switchMap(fetch)), { initialValue: { view: null, failed: false } });
 

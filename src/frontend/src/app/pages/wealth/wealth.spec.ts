@@ -5,7 +5,6 @@ import { WealthHistoryView, WealthPosition, WealthView } from '../../core/api/we
 import { Holding } from '../../core/api/models';
 import { el, setup, showView, text } from '../../testing';
 import { parseAmount } from './amount';
-import { viewOfSection } from './wealth-views';
 import { changeIn, coinsOf, courseOf, dayWatch, isComparable, isCurrent, isLive, mergeCoins, periods, returnIn, valueOf, withLive } from './wealth-classes';
 
 const position = (over: Partial<WealthPosition>): WealthPosition => ({
@@ -66,20 +65,22 @@ describe('Cockpit', () => {
     expect(el(fixture, 'history-start')).not.toBeNull();
   });
 
-  it('teilt die Seite in Ansichten; Verweise auf einen Abschnitt führen in die richtige', async () => {
+  it('zeigt je Unterseite ihren Namen und ihre Frage; Verweise auf einen Abschnitt führen auf die richtige', async () => {
     const { fixture } = await open(view());
-    const tabs = () => [...fixture.nativeElement.querySelectorAll('ks-view-tabs a')].map((a: Element) => a.textContent!.trim());
-    expect(tabs()).toEqual(['Überblick', 'Bestand', 'Verlauf']);
+    expect(text(fixture, 'title')).toBe('Vermögen');
     expect(el(fixture, 'group-Crypto')).toBeNull();
+    const next = () => el(fixture, 'next-page')!.getAttribute('href');
+    expect(next()).toBe('/cockpit?ansicht=bestand');
     const router = TestBed.inject(Router);
     await router.navigate([], { fragment: 'bereich-Debt' });
     fixture.detectChanges();
+    expect(text(fixture, 'title')).toBe('Bestand');
     expect(el(fixture, 'group-Debt')).not.toBeNull();
-    // Der Reiter gewinnt gegen den alten Abschnitt; ohne Wertpapiere gibt es keine Streuung.
+    // Ohne Wertpapiere sagt die Streuung, was fehlt, statt zu verschwinden.
     await router.navigate([], { fragment: 'depot' });
     fixture.detectChanges();
-    expect(el(fixture, 'pie')).not.toBeNull();
-    expect(['gesamt', 'orte', 'anteile', null, 'bestand', 'bereich-Cash', 'verlauf', 'geldfluss', 'depot'].map(viewOfSection)).toEqual(['ueberblick', 'ueberblick', 'ueberblick', 'ueberblick', 'bestand', 'bestand', 'verlauf', 'verlauf', 'depot']);
+    expect(text(fixture, 'no-depot')).toContain('Sobald dein Depot dabei ist');
+    expect(next()).toBe('/finanzplan');
   });
 
   it('klappt Reste unter 1 € ein, Ungeklärtes und Coins ohne Kurs bleiben sichtbar', async () => {
@@ -142,7 +143,6 @@ describe('Cockpit', () => {
     expect(rows()).toEqual([expect.stringMatching(/^Welt-ETF ?100 % ?400 €$/)]);
     expect(text(fixture, 'pie-middle')).toContain('1 Position');
     expect(el(fixture, 'pie-without')).toBeNull();
-    expect(el(fixture, 'view-depot')).not.toBeNull();
   });
 
   it('nennt über mehrere Jahre die Rendite im Jahr und erklärt die Zahl für den ganzen Zeitraum', async () => {

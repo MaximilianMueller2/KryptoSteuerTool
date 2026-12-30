@@ -5,7 +5,7 @@ import { ViewPart } from './view-part';
 
 const VIEWS: PageView[] = [
   ...grouped('Überblick', [{ id: 'ueberblick', label: 'Überblick' }, { id: 'bilanz', label: 'Bilanz', question: 'Half das?' }]),
-  ...grouped('Trend', [{ id: 'trend', label: 'Trend' }, { id: 'momentum', label: 'Momentum' }]),
+  ...grouped('Trend', [{ id: 'trend', label: 'Trend' }, { id: 'momentum', label: 'Momentum' }, { id: 'monate', label: 'Monate' }]),
   ...grouped('Leer', []),
   { id: 'allein', label: 'Allein' },
 ];
@@ -24,11 +24,12 @@ describe('ViewPart', () => {
     return fixture;
   };
 
-  it('zeigt den Überblick offen und ohne Überschrift, die übrigen Teile zugeklappt', () => {
+  it('zeigt zwei Teile beide offen, den Überblick ohne Überschrift', () => {
     const f = open();
     expect(VIEWS.map((v) => v.label)).toEqual(['Überblick', 'Trend', 'Allein']);
-    expect(partsOf(VIEWS).map((v) => v.id)).toEqual(['ueberblick', 'bilanz', 'trend', 'momentum', 'allein']);
-    expect([!!el(f, 'part-ueberblick'), !!el(f, 'in-ueberblick'), !!el(f, 'in-bilanz')]).toEqual([false, true, false]);
+    expect(partsOf(VIEWS).map((v) => v.id)).toEqual(['ueberblick', 'bilanz', 'trend', 'momentum', 'monate', 'allein']);
+    expect([!!el(f, 'part-ueberblick'), !!el(f, 'in-ueberblick'), !!el(f, 'in-bilanz')]).toEqual([false, true, true]);
+    expect(el(f, 'part-bilanz')!.querySelector('button')).toBeNull();
     expect(text(f, 'part-bilanz')).toContain('Half das?');
   });
 

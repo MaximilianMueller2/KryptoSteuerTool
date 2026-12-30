@@ -1,5 +1,10 @@
 :host { display: block; }
 :host(.framed) { margin-top: 12px; }
+/* Offene Teile sehen aus wie die Abschnitte von ks-page-section. */
+:host(.framed.fixed:not(:first-of-type)) { margin-top: 40px; }
+header { margin: 0 0 12px; }
+header h2 { margin: 0; font: var(--mat-sys-title-large); }
+header p { margin: 2px 0 0; color: var(--mat-sys-on-surface-variant); }
 .part { margin: 0 0 12px; scroll-margin-top: calc(var(--ks-bar) + 64px); }
 button {
   display: flex; align-items: center; gap: 16px; width: 100%; padding: 12px 24px; border: 0; border-radius: 16px; background: var(--mat-sys-surface-container); color: inherit; font: inherit; text-align: start; cursor: pointer;

@@ -69,7 +69,7 @@ describe('Wo liegt mein Geld?', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('geschätzter Sparplan');
   });
 
-  it('zeigt Orte mit Wert, klappt leere Konten weg und verweist aufs Konto', async () => {
+  it('zeigt Orte mit Wert, nennt leere Konten darunter und führt mit nur einem Posten direkt zum Konto', async () => {
     const { create } = setup(WealthPlaces);
     const fixture = create();
     fixture.componentRef.setInput('view', view([position({ quantity: 0.5 })], [place({}), place({ accountId: 'c', account: 'Leer', source: 'Bookings', atUtc: null, lastBookingUtc: null })]));

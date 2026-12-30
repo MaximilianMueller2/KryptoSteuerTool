@@ -1,0 +1,10 @@
+:host { display: block; margin: -12px 0 4px; }
+ol { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+li { display: flex; align-items: center; min-width: 0; font: var(--mat-sys-body-medium); color: var(--mat-sys-on-surface-variant); }
+a, span { display: inline-flex; align-items: center; min-height: 40px; }
+a { color: inherit; text-decoration: none; }
+a:hover { color: var(--mat-sys-primary); text-decoration: underline; }
+span { color: var(--mat-sys-on-surface); overflow-wrap: anywhere; }
+mat-icon { flex: none; width: 18px; height: 18px; margin: 0 4px; font-size: 18px; }
+/* Schmal zählt jeder Pixel, und die Leiste darüber zeigt die Seite schon. */
+@media (max-width: 600px) { :host { margin-top: -16px; } li { font-size: 0.8125rem; } mat-icon { margin: 0; } }

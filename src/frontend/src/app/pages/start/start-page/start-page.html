@@ -16,19 +16,32 @@
   </section>
 }
 
-<div class="grid" [class.pairs]="!!planned()" [class.waiting]="!ready()" data-testid="tiles">
-  @if (wealth(); as w) { <ks-wealth-tile class="wide" [view]="w" [history]="history()" /> }
-  <ks-news-tile class="wide" />
-  @if (planned(); as p) { <ks-finance-tile [view]="p" /> }
-  @if (holdings()?.length) { <ks-tax-free-tile [holdings]="holdings()!" [prices]="prices()" /> }
-  @if (store.overview()?.transactions && steps(); as s) { <ks-tax-tile [year]="year" [steps]="s" [filings]="filings() ?? []" /> }
-  @if (store.overview()?.accountStats; as a) { @if (a.length) { <ks-accounts-tile [accounts]="a" [wealth]="wealth()" /> } }
-  <ks-market-tile class="market" [worlds]="worlds()?.worlds ?? []" />
+<div [class.waiting]="!ready()" data-testid="tiles">
+  @if (!fresh() || planned() || wealth()) {
+    <section class="group" data-testid="own">
+      <header><h2 i18n="@@start.own">Deine Finanzen</h2><p><ng-container i18n="@@start.ownText">Alles hier entsteht aus deinen Konten.</ng-container>&ngsp;<a routerLink="/konten" i18n="@@start.ownLink">Konten ansehen oder hinzufügen</a></p></header>
+      <div class="grid" [class.pairs]="!!planned()">
+        @if (wealth(); as w) { <ks-wealth-tile class="wide" [view]="w" [history]="history()" /> }
+        @if (planned(); as p) { <ks-finance-tile [view]="p" /> }
+        @if (holdings()?.length) { <ks-tax-free-tile [holdings]="holdings()!" [prices]="prices()" /> }
+        @if (store.overview()?.transactions && steps(); as s) { <ks-tax-tile [year]="year" [steps]="s" [filings]="filings() ?? []" /> }
+        @if (store.overview()?.accountStats; as a) { @if (a.length) { <ks-accounts-tile [accounts]="a" [wealth]="wealth()" /> } }
+      </div>
+    </section>
+  }
+  @if (fresh()) {
+    <section class="group" data-testid="areas">
+      <header><h2 i18n="@@start.areas">Das macht die App daraus</h2></header>
+      <ul class="links">
+        @for (a of areas; track a.id) { <li><a [routerLink]="a.link" [attr.data-testid]="'area-' + a.id"><mat-icon aria-hidden="true">{{ a.icon }}</mat-icon><span><strong>{{ a.label }}</strong><span class="muted small">{{ a.purpose }}</span></span></a></li> }
+      </ul>
+    </section>
+  }
+  <section class="group">
+    <header><h2 i18n="@@start.market">Was am Markt passiert</h2><p i18n="@@start.marketText">Zum Nachschauen, für alle gleich. Hat nichts mit deinen Zahlen zu tun.</p></header>
+    <div class="grid">
+      <ks-market-tile class="market" [worlds]="worlds()?.worlds ?? []" />
+      <ks-news-tile class="wide" />
+    </div>
+  </section>
 </div>
-
-<details class="more" [class.waiting]="!ready()" [open]="fresh()">
-<summary i18n="@@start.more">Alle Seiten zum Markt</summary>
-<ul class="links">
-  @for (m of more; track m.id) { <li><a [routerLink]="m.link" [attr.data-testid]="'start-' + m.id"><mat-icon aria-hidden="true">{{ m.icon }}</mat-icon><span><strong>{{ m.question }}</strong><span class="muted small">{{ m.name }}</span></span></a></li> }
-</ul>
-</details>
