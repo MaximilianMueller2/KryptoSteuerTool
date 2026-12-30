@@ -45,7 +45,7 @@ public sealed record SaveWageDocumentRequest(IReadOnlyList<WageEntryEdit> Entrie
 /// Nimmt Gehaltsabrechnungen und Lohnsteuerbescheinigungen an, liest sie auf dem eigenen Rechner und speichert sie verschlüsselt am Steuerprofil.
 /// Beträge und Dateinamen werden nie protokolliert.
 /// </summary>
-public sealed class WageDocumentService(ITaxReturnStore returns, IWageDocumentStore store, IPdfTextReader reader, ProtectedJson json, TimeProvider clock)
+public sealed class WageDocumentService(ITaxReturnStore returns, IWageDocumentStore store, IPdfTextReader reader, IScanTextReader scans, ProtectedJson json, TimeProvider clock)
 {
     public const int MaxFiles = 200;
     public const long MaxFileBytes = 20L * 1024 * 1024;
@@ -93,12 +93,19 @@ public sealed class WageDocumentService(ITaxReturnStore returns, IWageDocumentSt
             WageReading reading;
             try
             {
-                reading = WageDocumentParser.Read(reader.Read(file.Content, string.IsNullOrEmpty(password) ? null : password));
+                reading = await ReadAsync(file.Content, string.IsNullOrEmpty(password) ? null : password, cancellationToken);
             }
             catch (PdfUnreadableException e)
             {
                 Report(e.PasswordNeeded ? WageUploadStatus.PasswordNeeded : WageUploadStatus.Rejected,
                     e.PasswordNeeded ? string.IsNullOrEmpty(password) ? "Diese Datei ist mit einem Passwort geschützt." : "Das Passwort passt nicht zu dieser Datei." : "Die Datei lässt sich nicht öffnen. Lade sie bitte noch einmal bei deinem Arbeitgeber herunter.");
+                continue;
+            }
+
+            catch (ScanException e)
+            {
+                Report(WageUploadStatus.Rejected, e.Missing ? "Fotos und Scans kann diese Installation nicht lesen. Lade die Abrechnung als PDF vom Arbeitgeber hoch."
+                    : "Dieses Bild kann die App nicht lesen. Lade ein scharfes Foto der ganzen Seite hoch, als JPG oder PNG, oder die PDF vom Arbeitgeber.");
                 continue;
             }
 
@@ -133,6 +140,29 @@ public sealed class WageDocumentService(ITaxReturnStore returns, IWageDocumentSt
         return new WageUploadResult(results, filled);
     }
 
+    /// <summary>Liest die PDF oder, wenn sie nur Bilder enthält, mit Texterkennung.</summary>
+    private async Task<WageReading> ReadAsync(byte[] content, string? password, CancellationToken cancellationToken)
+    {
+        if (!IsPdf(content)) return ScanReading.Read(await scans.ReadImageAsync(content, cancellationToken));
+        var pages = reader.Read(content, password);
+        // Ein Beleg hat hunderte Wörter. Weniger heißt: Die Seite ist ein Bild, höchstens mit einem Stempel des Scanners.
+        if (password is not null || pages.Sum(p => p.Words.Count) >= 20) return WageDocumentParser.Read(pages);
+        return ScanReading.Read(await scans.ReadPdfAsync(content, pages.Count, cancellationToken));
+    }
+
+    private static bool IsPdf(byte[] content) => content.AsSpan(0, Math.Min(content.Length, 1024)).IndexOf("%PDF-"u8) >= 0;
+
+    /// <summary>JPG, PNG, TIFF und WebP. HEIC von iPhones liest die Texterkennung nicht.</summary>
+    private static string? ImageType(ReadOnlySpan<byte> c) =>
+        c.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF]) ? "image/jpeg"
+        : c.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47]) ? "image/png"
+        : c.StartsWith("II*\0"u8) || c.StartsWith("MM\0*"u8) ? "image/tiff"
+        : c.Length > 12 && c.StartsWith("RIFF"u8) && c[8..12].SequenceEqual("WEBP"u8) ? "image/webp" : null;
+
+    private static bool IsHeic(byte[] c) => c.Length > 12 && c.AsSpan(4, 4).SequenceEqual("ftyp"u8) && (c.AsSpan(8, 3).SequenceEqual("hei"u8) || c.AsSpan(8, 3).SequenceEqual("mif"u8));
+
+    public static string ContentType(byte[] content) => ImageType(content) ?? "application/pdf";
+
     /// <summary>Berichtigt oder ergänzt die Beträge eines Belegs. Personalnummer, Eintritt und weitere Hinweise bleiben erhalten.</summary>
     public async Task<bool> SaveAsync(Guid returnId, Guid documentId, SaveWageDocumentRequest request, CancellationToken cancellationToken)
     {
@@ -147,8 +177,8 @@ public sealed class WageDocumentService(ITaxReturnStore returns, IWageDocumentSt
             return new WageEntry
             {
                 Kind = e.Kind, Year = e.Year, FromMonth = e.FromMonth, ToMonth = e.ToMonth, Figures = e.Figures, YearFigures = e.YearFigures is { Count: > 0 } y ? y : null,
-                EmployeeNumber = before?.EmployeeNumber, EntryDate = before?.EntryDate, Corrected = true,
-                Notes = before?.Notes.Where(n => n != WageFields.Mismatch && !n.StartsWith(WageFields.NotRecognised, StringComparison.Ordinal)).ToList() ?? [],
+                EmployeeNumber = before?.EmployeeNumber, EntryDate = before?.EntryDate, Scanned = before?.Scanned ?? false, Corrected = true,
+                Notes = before?.Notes.Where(n => n != WageFields.Mismatch && n != WageFields.Scanned && !n.StartsWith(WageFields.NotRecognised, StringComparison.Ordinal)).ToList() ?? [],
             };
         }).ToList();
         document.EncryptedData = json.Write(stored with { Entries = entries });
@@ -254,8 +284,8 @@ public sealed class WageDocumentService(ITaxReturnStore returns, IWageDocumentSt
         void Add(string name, byte[] content)
         {
             if (content.Length > MaxFileBytes) results.Add(new WageUploadItem(name, WageUploadStatus.Rejected, "Die Datei ist zu groß (höchstens 20 MB)."));
-            else if (content.AsSpan(0, Math.Min(content.Length, 1024)).IndexOf("%PDF-"u8) >= 0) files.Add(new WageUpload(name.Length > 200 ? name[^200..] : name, content));
-            else results.Add(new WageUploadItem(name, WageUploadStatus.Rejected, "Das ist keine PDF-Datei. Die App liest Gehaltsabrechnungen als PDF."));
+            else if (IsPdf(content) || ImageType(content) is not null) files.Add(new WageUpload(name.Length > 200 ? name[^200..] : name, content));
+            else results.Add(new WageUploadItem(name, WageUploadStatus.Rejected, IsHeic(content) ? "HEIC-Fotos kann die App nicht lesen. Speichere das Foto als JPG und lade es noch einmal hoch." : "Die App liest Gehaltsabrechnungen als PDF oder als Foto (JPG, PNG)."));
         }
     }
 }

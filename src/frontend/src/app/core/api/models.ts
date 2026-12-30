@@ -846,6 +846,8 @@ export interface WageEntry {
   yearFigures: WageFigures | null;
   notes: string[];
   needsReview: boolean;
+  /** Aus einem Foto oder Scan gelesen. */
+  scanned?: boolean;
   corrected: boolean;
 }
 

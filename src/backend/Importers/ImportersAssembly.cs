@@ -35,6 +35,7 @@ public static class ImportersAssembly
         services.AddSingleton<KryptoSteuer.Application.Securities.ISecurityRowReader, TradeRepublicSecurityRows>();
         services.AddSingleton<KryptoSteuer.Application.Securities.ISecurityRowReader, ScalableSecurityRows>();
         services.AddSingleton<KryptoSteuer.Application.TaxReturns.Wages.IPdfTextReader, Wages.PdfPigTextReader>();
+        services.AddSingleton<KryptoSteuer.Application.TaxReturns.Wages.IScanTextReader, Scans.TesseractReader>();
         return services;
     }
 }

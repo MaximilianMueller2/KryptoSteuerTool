@@ -26,7 +26,7 @@ Aufruf neu gerechnet und nicht gespeichert.
 | `POST /api/tax-returns`, `GET/PUT/DELETE /api/tax-returns/{id}` | Steuererklärung mit Schätzung, Hinweisen und Zeilen |
 | `GET /api/tax-returns/{id}/pdf` | Ausfüllhilfe |
 | `POST /api/tax-returns/{id}/documents` | Krypto-Unterlagen als Krypto-Report (ZIP über `/api/tax/filings/{id}/zip`) |
-| `POST /api/tax-returns/{id}/wage-documents` | Lohnbelege als PDF oder ZIP hochladen (`files`, optional `password`) |
+| `POST /api/tax-returns/{id}/wage-documents` | Lohnbelege als PDF, Foto oder ZIP hochladen (`files`, optional `password`) |
 | `PUT/DELETE /api/tax-returns/{id}/wage-documents/{beleg}`, `GET …/file` | Beträge berichtigen, Beleg entfernen, Datei unverändert herunterladen |
 | `POST /api/tax-returns/{id}/submitted` | als abgegeben markieren |
 
@@ -54,7 +54,24 @@ Pflege- und Arbeitslosenversicherung, von der Bescheinigung zusätzlich Nr. 15, 
 
 Prüfstand: gegen eine veröffentlichte DATEV-Probeabrechnung mit fünf Blättern (alle gelesen, Gegenprobe geht jedes Mal auf). Der Aufbau „Monat/Jahressumme“ ist einem veröffentlichten
 Entgeltnachweis nachgebaut, dessen Text selbst nicht lesbar ist; die Lohnsteuerbescheinigung ist dem amtlichen Muster nachgebaut. Andere Programme können anders
-aussehen. Fotos und Scans ohne Text liest die App nicht (keine Texterkennung); ihre Beträge trägt man am Beleg selbst ein.
+aussehen.
+
+### Fotos und Scans (`Importers/Scans`, `ScanReading`)
+
+- **Texterkennung auf dem eigenen Rechner:** Tesseract (Apache-2.0, deutsches Sprachpaket) als eigenes Programm im Container. PDF-Seiten, die nur ein Bild enthalten (weniger als
+  20 Wörter in der Datei), zeichnet vorher `pdftoppm` (Poppler, GPL-2.0, ebenfalls als eigenes Programm). Bilder gehen über die Eingabe hinein; die App legt keine Datei unverschlüsselt ab.
+- **Dieselbe Auswertung wie bei PDF:** `HocrPage` richtet gedrehte Seiten auf, zieht schief Fotografiertes gerade und rechnet in Punkte einer A4-Seite um. Danach lesen `PayslipParser` und
+  `CertificateParser` wie immer.
+- **Zwei Lesungen je Bild** mit verschiedener Schwelle für Hell und Dunkel: eine verträgt Schatten auf Fotos, die andere liest saubere Scans vollständiger. Was eine übersieht, ergänzt die
+  andere. Widersprechen sie sich, gilt der Betrag als „nicht erkannt“. An Ziffern wird nie etwas berichtigt.
+- **Immer bestätigen:** Ein Beleg aus einem Bild ist so lange ein offener Punkt der Steuererklärung, bis der Nutzer die Beträge verglichen und gespeichert hat; das Foto steht dabei daneben.
+  Geburtsdatum und Konfession übernimmt die App aus Bildern nicht, die Steuer-ID nur mit gültiger Prüfziffer.
+- **Auf der Lohnsteuerbescheinigung** ergänzt die App übersehene Nummern aus der Bezeichnung; ein Betrag ohne Cent gilt als nicht gelesen.
+- **Grenzen:** JPG, PNG, TIFF und WebP bis 20 MB, eingescannte PDF bis 30 Seiten und ohne Passwort. HEIC liest Tesseract nicht; beim Auswählen auf dem iPhone wandelt es das Gerät in der Regel in JPG um.
+
+Gemessen an drei erfundenen Belegen in je vier Fassungen (Scan mit 200 und 300 dpi, nachgestelltes Foto mit Schatten, Unschärfe und 1,7° Neigung, dasselbe quer): in keiner Fassung ein
+falscher Betrag. Die beiden Monatsabrechnungen waren immer vollständig, auf der Bescheinigung fehlten bis zu zwei Beträge und standen dann als „nicht erkannt“ da. Dauer etwa zwei bis vier Sekunden je
+Seite. Echte Fotos und echte Belege sind nicht geprüft; geknicktes Papier oder schräg aufgenommene Seiten werden schlechter gelesen.
 
 ## Paare (Zusammenveranlagung)
 

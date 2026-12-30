@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Gehaltsabrechnung fotografieren:** Die App liest jetzt auch Fotos und eingescannte Lohnbelege, auf deinem Rechner und ohne Internet. Du siehst das Bild neben den gelesenen Beträgen und bestätigst sie einmal.
 - **Steuererklärung für Paare:** Verheiratete und Verpartnerte können jetzt gemeinsam erklären. Jede Person hat ihr eigenes Profil mit Konten und Lohnbelegen, die App rechnet beide zusammen und zeigt, was gemeinsam und was einzeln herauskäme. Die Ausfüllhilfe sagt, welche Anlage für wen ist.
 - **Aktien und Fonds:** Neue Seite unter „Steuer“. Sie zeigt je Jahr und Depot, was du mit Aktien, ETF und anderen Papieren verdient hast, und ob die Steuer dafür schon bezahlt ist. Fehlt etwas, fragt sie genau danach. Depots ohne deutschen Steuerabzug füllen die Steuererklärung von selbst aus. Bei deutschen Brokern gilt weiter die Jahressteuerbescheinigung; die App sagt dir, ob sie zu deinen Buchungen passt.
 - **KI oben im Menü:** Der Knopf „KI“ oben rechts ist jetzt auf jeder Seite da. Dort verbindest du Claude oder Gemini einmal für die ganze App, siehst, ob alles verbunden ist, und findest alle Stellen, an denen die KI hilft. Finanzfragen bleiben ausgeschaltet, bis du ihnen dort zustimmst.

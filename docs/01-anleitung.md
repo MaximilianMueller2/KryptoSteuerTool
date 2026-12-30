@@ -194,9 +194,9 @@ Quellen für Zeilenangaben und Hintergründe (Stand Recherche 20.10.2026, bitte 
 
 1. Reiter „Steuererklärung“, „Neues Profil“: Angaben zur Person einmal eintragen und die eigenen Konten ankreuzen. Für ein Unternehmen ein eigenes Profil anlegen.
 2. Auf der Karte das Jahr wählen und „Steuererklärung starten“. Bereiche mit Daten sind schon ausgewählt.
-   **Lohn:** Im Schritt „Angaben“ deine Gehaltsabrechnungen als PDF oder ZIP hochladen, am schnellsten die Lohnsteuerbescheinigung oder die Dezember-Abrechnung. Die App trägt Lohn,
-   Steuern und Versicherungen ein und zeigt, welche Monate noch fehlen. Monate ohne Job antippen. Steht an einem Beleg „Prüfen“, die Beträge einmal vergleichen. Fotos und Scans kann
-   die App nicht lesen; dort trägst du die Beträge ein. Offen bleibt nur, was kein Beleg weiß, z. B. Arbeitsweg, Homeoffice und private Ausgaben.
+   **Lohn:** Im Schritt „Angaben“ deine Gehaltsabrechnungen als PDF, Foto oder ZIP hochladen, am schnellsten die Lohnsteuerbescheinigung oder die Dezember-Abrechnung. Die App trägt Lohn,
+   Steuern und Versicherungen ein und zeigt, welche Monate noch fehlen. Monate ohne Job antippen. Steht an einem Beleg „Prüfen“, die Beträge einmal vergleichen. Fotos und Scans liest die App
+   auch; dort vergleichst du die Beträge immer einmal mit dem Bild und bestätigst sie. Offen bleibt nur, was kein Beleg weiß, z. B. Arbeitsweg, Homeoffice und private Ausgaben.
 3. Danach aufklappen, was auf dich zutrifft, z. B. die Jahressteuerbescheinigung deines Brokers. Gespeichert wird von selbst; oben steht die Schätzung.
 4. Unter „Ergebnis“ siehst du als Balken, was du schon gezahlt hast und was die Steuer fürs Jahr ist („So gerechnet“ zeigt die Rechnung). Dort die Hinweise klären („Klären“ führt zu den offenen Krypto-Punkten und danach zurück), unter „Abgabe“ die Werte in Mein ELSTER kopieren, dort prüfen und absenden.
 

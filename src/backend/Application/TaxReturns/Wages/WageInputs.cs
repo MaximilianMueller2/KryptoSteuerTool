@@ -30,7 +30,9 @@ public static class WageInputs
 
         var open = wages.Unrecognised.Where(f => !HasOwn(own, f)).Select(WageFields.Label).ToList();
         if (open.Count > 0) yield return new ReturnCheck(CheckSeverity.Error, $"Auf deinen Lohnbelegen nicht erkannt: {string.Join(", ", open)}. Bitte selbst eintragen.", "inputs");
-        if (wages.Documents.Where(d => d.Used).SelectMany(d => d.Entries).Count(e => e.NeedsReview) is > 0 and var n)
+        if (wages.Documents.Count(d => d.Used && d.Entries.Any(e => e.Scanned && !e.Corrected)) is > 0 and var scanned)
+            yield return new ReturnCheck(CheckSeverity.Error, scanned == 1 ? "Ein Lohnbeleg stammt aus einem Bild. Bitte seine Beträge vergleichen und speichern." : $"{scanned} Lohnbelege stammen aus Bildern. Bitte ihre Beträge vergleichen und speichern.", "inputs");
+        if (wages.Documents.Where(d => d.Used).SelectMany(d => d.Entries).Count(e => e.NeedsReview && !e.Scanned) is > 0 and var n)
             yield return new ReturnCheck(CheckSeverity.Warning, n == 1 ? "Ein Lohnbeleg passt rechnerisch nicht. Bitte einmal vergleichen." : $"{n} Lohnbelege passen rechnerisch nicht. Bitte einmal vergleichen.", "inputs");
         if (wages.Documents.Count(d => d.Used && d.Entries.Count == 0) is > 0 and var unread)
             yield return new ReturnCheck(CheckSeverity.Warning, unread == 1 ? "Einen Lohnbeleg konnte die App nicht lesen. Trage seine Beträge ein oder entferne ihn." : $"{unread} Lohnbelege konnte die App nicht lesen. Trage ihre Beträge ein oder entferne sie.", "inputs");
