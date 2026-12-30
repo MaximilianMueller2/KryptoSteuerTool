@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Deine Daten:** Neue Seite, zu finden ganz unten auf jeder Seite. Sie zeigt, was die App über dich gespeichert hat, was davon verschlüsselt ist und wer etwas davon sieht. Du kannst alles als ZIP mitnehmen, alle Zugänge auf einmal widerrufen oder alles löschen.
+- **Besser geschützt:** Fremde Webseiten, die im selben Browser offen sind, können an der App nichts mehr auslösen. Kontostände bleiben nicht mehr im Zwischenspeicher des Browsers liegen.
 - **Das melden deine Börsen:** Ab 2026 melden Börsen Jahressummen je Coin ans Finanzamt. Dein Krypto-Report zeigt jetzt, wie hoch sie nach deinen Buchungen sein müssten. So merkst du früh, wenn ein Export fehlt.
 - **Besondere Vorgänge im Report:** Airdrops, Hard Forks, DeFi und Umstellungen stehen jetzt einzeln da, jeweils mit der Behandlung. In der CSV-Vorlage kannst du sie in der neuen Spalte „note“ kennzeichnen.
 - **Steuertexte ohne Ratschläge:** Die Steuererklärung nennt, was berücksichtigt ist und was noch leer ist, statt Tipps zu geben. An den Beträgen ändert sich nichts.

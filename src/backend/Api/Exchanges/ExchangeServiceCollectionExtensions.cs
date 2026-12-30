@@ -91,6 +91,7 @@ public static class ExchangeServiceCollectionExtensions
         services.AddSingleton<Knowledge.KnowledgeCache>();
         services.AddScoped<Application.Finance.IMoneyFacts, Finance.MoneyFactsSource>();
         services.AddScoped<Wealth.WealthService>();
+        services.AddScoped<Privacy.PrivacyService>();
 
         // EZB-Referenzkurse für die Umrechnung von USD-Stablecoins
         services.AddHttpClient(EcbRatesClient.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(60));

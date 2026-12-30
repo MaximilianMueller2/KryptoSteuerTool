@@ -50,6 +50,14 @@ Data Protection verschlüsselt mit Schlüsseln, die **nicht** in der Datenbank l
   Backups des Schlüsselrings entsprechend schützen.
 - Die Schlüssel rotieren automatisch (Standard 90 Tage); alte Schlüssel bleiben zum Entschlüsseln erhalten.
 
+### Zugriff nur vom eigenen Browser
+
+Der Server beantwortet nur Anfragen an `localhost`, `127.0.0.1` und `[::1]` und nimmt Änderungen nur von der eigenen Oberfläche an. Gründe und Einzelheiten in `docs/32-konformitaet.md`, Abschnitt 3.
+
+- Anderer Name, etwa im Heimnetz: `AllowedHosts` als Umgebungsvariable des Dienstes `api` setzen, Namen mit Semikolon trennen. Die App hat keine Anmeldung; vorher muss davor ein Zugangsschutz stehen.
+- Neue Datei von einem fremden Server (Bild, Schrift, Skript) blockiert der Browser. Dateien immer mitliefern statt verlinken. Die Regeln stehen in `src/frontend/security-headers.conf`; nginx vererbt sie nicht an Blöcke mit eigenem `add_header`, dort wieder einbinden. `ng serve` setzt sie nicht, geprüft wird also mit dem Container.
+- Kritische Stile stehen nicht mehr in `index.html` (`inlineCritical: false`), weil Angular dafür ein Skript in die Seite schreibt, das die Regeln verbieten.
+
 ### Vorwärmen nach dem Start
 
 Nach dem Start rechnet `WarmUp` im Hintergrund vor, was sonst der erste Besuch einer Seite abwarten müsste. Die Bitcoin-Prognose beginnt allein, danach laufen zwei Aufträge zugleich, jeder mit eigenem Datenbankkontext. Das lastet den Rechner kurz stark aus; abschaltbar mit `WarmUp__Enabled=false`. nginx liefert Skripte und Daten gepackt aus (`gzip`); Dateien mit Prüfsumme im Namen behält der Browser.
