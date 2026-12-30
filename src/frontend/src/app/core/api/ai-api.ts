@@ -8,8 +8,10 @@ export interface AiProvider { id: AiProviderId; name: string; hasKey: boolean }
 export interface AiModel { id: string; name: string }
 /** Verbrauch in Token; `cached` ist der Teil von `input`, der aus dem Zwischenspeicher des Anbieters kam und nur einen Bruchteil kostet. */
 export interface AiUsage { input: number; output: number; searches: number; cached?: number }
-/** Aktienmarkt oder Rohstoff, um den es geht; ohne Angabe Bitcoin. */
-export interface AiTarget { kind: ClassId; id: string; name: string }
+/** `equities`: einzelne Aktien, `stocks`: ganze Aktienmärkte. */
+export type AiKind = ClassId | 'equities';
+/** Aktienmarkt, Rohstoff oder Aktie, um die es geht; ohne Angabe Bitcoin. */
+export interface AiTarget { kind: AiKind; id: string; name: string }
 
 /** Kurs nach 90 Tagen: mehr als 10 % höher, dazwischen oder mehr als 10 % tiefer. */
 export type AiDirection = 'up' | 'sideways' | 'down';
@@ -26,7 +28,8 @@ export interface AiZone { low: number; high: number; reason: string }
 export type AiTopic =
   | 'policy' | 'data' | 'liquidity' | 'budget' | 'etf' | 'derivatives' | 'regulation' | 'geopolitics' | 'companies' | 'technology' | 'systemic' | 'sentiment'
   | 'earnings' | 'valuation' | 'trade' | 'politics' | 'currency' | 'flows'
-  | 'supply' | 'inventories' | 'china' | 'weather' | 'shipping' | 'dollar' | 'centralbanks' | 'speculators';
+  | 'supply' | 'inventories' | 'china' | 'weather' | 'shipping' | 'dollar' | 'centralbanks' | 'speculators'
+  | 'results' | 'estimates' | 'customers' | 'industry' | 'position' | 'state' | 'capital' | 'management';
 /** `unknown`: nichts Belegtes gefunden. `term`: wirkt Wochen oder Monate. */
 export interface AiFactor { topic: AiTopic; effect: 'good' | 'neutral' | 'bad' | 'unknown'; term: 'short' | 'long'; text: string; url: string | null }
 /** Ereignis eines anderen Coins der Prognose, immer mit geprüfter Adresse. */
@@ -48,6 +51,10 @@ export interface AiReport {
   zones: AiZone[] | null;
   factors?: AiFactor[] | null;
   coins?: AiCoinNote[] | null;
+  /** Nur bei einzelnen Aktien: was hinter auffälligen Tagen stand, immer mit geprüfter Adresse. */
+  moves?: { day: string; text: string; url: string }[] | null;
+  /** Nur bei einzelnen Aktien: verbreitete Meldungen, die die KI bewusst nicht zählen ließ. */
+  noise?: string[] | null;
 }
 export interface AiSource { title: string; url: string }
 /** Kurs am Ende eines Zeitraums und welche der beiden Spannen ihn enthielt. */
@@ -55,7 +62,7 @@ export interface AiCheck { days: number; price: number; aiInside: boolean; appIn
 export interface AiAnalysis {
   id: string;
   /** Klasse des Werts. */
-  kind: ClassId;
+  kind: AiKind;
   createdAtUtc: string;
   provider: AiProviderId;
   model: string;

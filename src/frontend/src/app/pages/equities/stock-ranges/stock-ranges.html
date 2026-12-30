@@ -1,5 +1,12 @@
 <ks-price-ranges [ranges]="ranges()" [price]="price()" [amounts]="amounts()" data-testid="stock-ranges">
-  <p class="muted" i18n="@@stock.noDirection">Ob der Kurs steigt oder fällt, sagt die Spanne nicht. Sie zeigt nur, wie weit er üblicherweise läuft.</p>
+  @if (corrected().length) {
+    <mat-button-toggle-group class="switch" [value]="picked()" (change)="picked.set($event.value)" hideSingleSelectionIndicator aria-label="Rechnung wählen" i18n-aria-label="@@fc.model" data-testid="ai-switch">
+      <mat-button-toggle value="ai" i18n="@@ol.withAi">Mit KI</mat-button-toggle>
+      <mat-button-toggle value="app" i18n="@@ol.appOnly">App</mat-button-toggle>
+    </mat-button-toggle-group>
+  }
+  @if (withAi()) { <p class="muted" i18n="@@stock.withAi">Die Spannen der App, höchstens zur Hälfte um die Einschätzung der KI korrigiert. Der Track Record gilt nur für die App.</p> }
+  @else { <p class="muted" i18n="@@stock.noDirection">Ob der Kurs steigt oder fällt, sagt die Spanne nicht. Sie zeigt nur, wie weit er üblicherweise läuft.</p> }
   @if (ahead(); as a) { <p class="ahead" data-testid="results-ahead"><mat-icon aria-hidden="true">event</mat-icon><span>{{ a }}</span></p> }
   <details class="more" data-testid="stock-record">
     <summary i18n="@@stock.record">Track Record: Wie oft stimmte das?</summary>

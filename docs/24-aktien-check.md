@@ -1,6 +1,6 @@
 # 24 Aktien-Check
 
-Seite „Aktien-Check“ (`/markt/aktien/check`, je Aktie `/markt/aktien/check/{id}`): fünf Fragen an ein Unternehmen, jede mit einer Skala, einem Wort und dem wichtigsten Beleg. Reine Anzeige, geht nie in die Steuer ein und nie an eine KI (die KI prüft nur Aktienmärkte, [13](13-ki-analyse.md)). Keine Anlageempfehlung. Kursspanne, Quartalszahlen und Käufe der Führung auf derselben Seite: [25](25-einzelaktien.md).
+Seite „Aktien-Check“ (`/markt/aktien/check`, je Aktie `/markt/aktien/check/{id}`): fünf Fragen an ein Unternehmen, jede mit einer Skala, einem Wort und dem wichtigsten Beleg. Reine Anzeige, geht nie in die Steuer ein. An eine KI geht nur auf Knopfdruck etwas, und dann nur Prozente und Einstufungen ([13](13-ki-analyse.md), „Einzelne Aktien“). Keine Anlageempfehlung. Kursspanne, Quartalszahlen und Käufe der Führung auf derselben Seite: [25](25-einzelaktien.md).
 
 **Stand der Prüfung (28.12.2026):** Suche, Kurse und Schwankung sind mit echten Fondsdateien und echten OKX-Kursen geprüft. Die Zahlen der US-Börsenaufsicht (SEC) sind **nur mit nachgestellten Antworten** geprüft, weil sie seit Dezember 2026 jede Anfrage ohne Kontaktangabe ablehnt.
 

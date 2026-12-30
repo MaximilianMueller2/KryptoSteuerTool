@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import type { AiBlend } from './forecast-api';
 
 export type CheckId = 'Growth' | 'Profit' | 'Price' | 'Solid' | 'Calm';
 export type CheckGap = 'NoNumbers' | 'NoPrice' | 'NoPrices' | 'Loss' | 'Shares' | 'Bank' | 'NoRate';
@@ -51,6 +52,8 @@ export interface StockInfluence {
 export interface EquitySheet {
   card: EquityCard; state: NumbersState; numbers: CompanyNumbers | null; check: CompanyCheck; cik: number | null; refreshing: boolean; sec: SecStatus;
   forecast: StockForecast | null; eventsState: NumbersState; results: ResultDates | null; insider: InsiderSummary | null; influence: StockInfluence | null;
+  /** Ob eine Analyse der KI noch zählt; fehlt ohne Analyse. */
+  ai?: AiBlend | null;
 }
 
 @Injectable({ providedIn: 'root' })

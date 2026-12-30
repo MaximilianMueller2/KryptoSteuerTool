@@ -1,6 +1,7 @@
 using System.Globalization;
 using KryptoSteuer.Application.Assets;
 using KryptoSteuer.Application.Bitcoin;
+using KryptoSteuer.Application.Equities;
 using KryptoSteuer.Domain.Ledger;
 using OutlookHorizon = KryptoSteuer.Application.Assets.OutlookHorizon;
 
@@ -24,8 +25,8 @@ public enum AiFreshness
 /// <param name="EndsAtUtc">Spätestens dann zählt die Analyse nicht mehr.</param>
 /// <param name="Event">Termin, der sie überholt.</param>
 /// <param name="Model">Rechnung der App mit eingerechneter Korrektur; <c>null</c>, wenn die Analyse nicht mehr zählt. Nur bei Bitcoin.</param>
-/// <param name="Horizons">Dasselbe bei Aktien und Rohstoffen, nur für Zeiträume, zu denen App und KI eine Spanne nennen.</param>
-public sealed record AiBlendView(Guid AnalysisId, string Provider, DateTimeOffset CreatedAtUtc, AiFreshness State, double Weight, DateTimeOffset EndsAtUtc, string? Event, OutlookModel? Model, IReadOnlyList<OutlookHorizon>? Horizons = null);
+/// <param name="Horizons">Dasselbe bei Aktienmärkten und Rohstoffen, nur für Zeiträume, zu denen App und KI eine Spanne nennen; <paramref name="Stock"/> bei einzelnen Aktien.</param>
+public sealed record AiBlendView(Guid AnalysisId, string Provider, DateTimeOffset CreatedAtUtc, AiFreshness State, double Weight, DateTimeOffset EndsAtUtc, string? Event, OutlookModel? Model, IReadOnlyList<OutlookHorizon>? Horizons = null, IReadOnlyList<StockRange>? Stock = null);
 
 /// <summary>
 /// Rechnet die Korrektur der KI in die Prognose ein. Eine KI kennt aktuelle Ereignisse, ihre Einschätzung veraltet aber schnell. Sie zählt deshalb höchstens zur Hälfte, verliert täglich an Gewicht und fällt nach einer
@@ -54,7 +55,7 @@ public static class AiBlend
         var age = (now - analysis.CreatedAtUtc).TotalDays;
         if (age >= EndsAfterDays) return (AiFreshness.Old, 0);
         if (ValidUntil(analysis) is { } until && DateOnly.FromDateTime(now.UtcDateTime) > until) return (AiFreshness.Event, 0);
-        // Bei Bitcoin sind das sieben Tage, bei Aktien und Rohstoffen ein Monat.
+        // Bei Bitcoin und einzelnen Aktien sind das sieben Tage, bei Aktienmärkten und Rohstoffen ein Monat.
         if (analysis.AppRanges.MinBy(x => x.Days) is { } nearest && (price < nearest.Low || price > nearest.High)) return (AiFreshness.Moved, 0);
         return (AiFreshness.Active, MaxWeight * Math.Min(1, (EndsAfterDays - age) / (EndsAfterDays - FullDays)));
     }
@@ -104,6 +105,19 @@ public static class AiBlend
         var known = (analysis.Report.Ranges ?? []).Select(r => r.Days).ToHashSet();
         return [.. forecast.Horizons.Where(h => h.Range is not null && known.Contains(AssetAiPrompt.DaysOf(h.Months)))
             .Select(h => correction(AssetAiPrompt.DaysOf(h.Months)) is var (shift, scale) && forecast.Corrected(h.Months, shift, scale) is { } range ? h with { Range = range } : null).OfType<OutlookHorizon>()];
+    }
+
+    /// <summary>Dasselbe für eine einzelne Aktie. Die App selbst kennt dort keine Richtung; verschoben wird nur, was die KI begründet, und höchstens zur Hälfte.</summary>
+    public static IReadOnlyList<StockRange> Stock(StockForecast forecast, AiAnalysisView analysis, double weight, DateTimeOffset now)
+    {
+        var correction = Correction(analysis, weight, now);
+        var known = (analysis.Report.Ranges ?? []).Select(r => r.Days).ToHashSet();
+        return [.. forecast.Ranges.Where(r => known.Contains(r.Days)).Select(r =>
+        {
+            var (shift, scale) = correction(r.Days);
+            double At(double percent) => (Math.Exp(shift + scale * Math.Log(1 + percent / 100)) - 1) * 100;
+            return new StockRange(r.Days, At(r.P10), At(r.P25), At(r.P75), At(r.P90));
+        })];
     }
 
     /// <summary>Ob beim Öffnen der Prognose eine neue Analyse fällig ist. Lag der Anbieter bisher daneben, erneuert die App nicht von selbst.</summary>
