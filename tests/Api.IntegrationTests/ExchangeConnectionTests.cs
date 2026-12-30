@@ -166,7 +166,8 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
 
     private static async Task<JsonElement> WaitForSync(HttpClient client)
     {
-        for (var i = 0; i < 100; i++)
+        // Der erste Abruf rechnet danach Kurse und Vermögen; auf einem ausgelasteten Rechner reichten zehn Sekunden dafür nicht.
+        for (var i = 0; i < 600; i++)
         {
             var status = await client.GetFromJsonAsync<JsonElement>("/api/connections");
             if (!status.GetProperty("running").GetBoolean() && status.GetProperty("accounts")[0].GetProperty("lastSyncAtUtc").ValueKind != JsonValueKind.Null)
