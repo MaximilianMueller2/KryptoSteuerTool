@@ -143,25 +143,12 @@ public sealed class WageDocumentService(ITaxReturnStore returns, IWageDocumentSt
     /// <summary>Liest die PDF oder, wenn sie nur Bilder enthält, mit Texterkennung.</summary>
     private async Task<WageReading> ReadAsync(byte[] content, string? password, CancellationToken cancellationToken)
     {
-        if (!IsPdf(content)) return ScanReading.Read(await scans.ReadImageAsync(content, cancellationToken));
+        if (!TaxFiles.IsPdf(content)) return ScanReading.Read(await scans.ReadImageAsync(content, cancellationToken));
         var pages = reader.Read(content, password);
         // Ein Beleg hat hunderte Wörter. Weniger heißt: Die Seite ist ein Bild, höchstens mit einem Stempel des Scanners.
         if (password is not null || pages.Sum(p => p.Words.Count) >= 20) return WageDocumentParser.Read(pages);
         return ScanReading.Read(await scans.ReadPdfAsync(content, pages.Count, cancellationToken));
     }
-
-    private static bool IsPdf(byte[] content) => content.AsSpan(0, Math.Min(content.Length, 1024)).IndexOf("%PDF-"u8) >= 0;
-
-    /// <summary>JPG, PNG, TIFF und WebP. HEIC von iPhones liest die Texterkennung nicht.</summary>
-    private static string? ImageType(ReadOnlySpan<byte> c) =>
-        c.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF]) ? "image/jpeg"
-        : c.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47]) ? "image/png"
-        : c.StartsWith("II*\0"u8) || c.StartsWith("MM\0*"u8) ? "image/tiff"
-        : c.Length > 12 && c.StartsWith("RIFF"u8) && c[8..12].SequenceEqual("WEBP"u8) ? "image/webp" : null;
-
-    private static bool IsHeic(byte[] c) => c.Length > 12 && c.AsSpan(4, 4).SequenceEqual("ftyp"u8) && (c.AsSpan(8, 3).SequenceEqual("hei"u8) || c.AsSpan(8, 3).SequenceEqual("mif"u8));
-
-    public static string ContentType(byte[] content) => ImageType(content) ?? "application/pdf";
 
     /// <summary>Berichtigt oder ergänzt die Beträge eines Belegs. Personalnummer, Eintritt und weitere Hinweise bleiben erhalten.</summary>
     public async Task<bool> SaveAsync(Guid returnId, Guid documentId, SaveWageDocumentRequest request, CancellationToken cancellationToken)
@@ -284,8 +271,8 @@ public sealed class WageDocumentService(ITaxReturnStore returns, IWageDocumentSt
         void Add(string name, byte[] content)
         {
             if (content.Length > MaxFileBytes) results.Add(new WageUploadItem(name, WageUploadStatus.Rejected, "Die Datei ist zu groß (höchstens 20 MB)."));
-            else if (IsPdf(content) || ImageType(content) is not null) files.Add(new WageUpload(name.Length > 200 ? name[^200..] : name, content));
-            else results.Add(new WageUploadItem(name, WageUploadStatus.Rejected, IsHeic(content) ? "HEIC-Fotos kann die App nicht lesen. Speichere das Foto als JPG und lade es noch einmal hoch." : "Die App liest Gehaltsabrechnungen als PDF oder als Foto (JPG, PNG)."));
+            else if (TaxFiles.IsPdf(content) || TaxFiles.ImageType(content) is not null) files.Add(new WageUpload(name.Length > 200 ? name[^200..] : name, content));
+            else results.Add(new WageUploadItem(name, WageUploadStatus.Rejected, TaxFiles.IsHeic(content) ? "HEIC-Fotos kann die App nicht lesen. Speichere das Foto als JPG und lade es noch einmal hoch." : "Die App liest Gehaltsabrechnungen als PDF oder als Foto (JPG, PNG)."));
         }
     }
 }

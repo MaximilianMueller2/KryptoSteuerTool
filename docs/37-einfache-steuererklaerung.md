@@ -29,9 +29,13 @@ führen. Grundlage ist eine Funktionsübersicht einer solchen App (Zasta, Web-Ve
 | Versicherungen, Vermögenswirksame Leistungen | ja | umgesetzt; ohne Riester, die Sparzulage wird beantragt, nicht berechnet | 2 |
 | Behinderung, Pflege | ja | umgesetzt | 2 |
 | Unterhalt an Angehörige (Anlage Unterhalt) | ja | fehlt | offen |
-| Belege zu Ausgaben sammeln | ja | nur Lohnbelege | 3 |
-| Steuerbescheid mit der Erklärung vergleichen | ja | fehlt | 3 |
-| Übersicht der Jahre mit offenen Punkten | ja | Fortschritt je Jahr | 1 und 3 |
+| Belege zu Ausgaben sammeln | ja | umgesetzt: je Frage, ohne Auslesen; Übersicht „Noch ohne Beleg“ und ZIP | 3 |
+| Steuerbescheid mit der Erklärung vergleichen | ja, durch Hochladen | umgesetzt, Zahlen von Hand | 3 |
+| Daten vor der Abgabe bestätigen (Anschrift, IBAN) | ja | umgesetzt | 3 |
+| Stand nach der Abgabe | ja | abgegeben, Bescheid, Einspruchsfrist | 3 |
+| Jahr zurücksetzen | ja | „Von vorn anfangen“ | 3 |
+| Angaben aus dem Vorjahr übernehmen | nicht gesehen | umgesetzt | 3 |
+| Übersicht der Jahre mit offenen Punkten | ja | Fortschritt und voraussichtliche Erstattung je Jahr | 1 und 3 |
 | Registrierung, Vollmacht, Identifizierung, Chat, Auszahlung vorab | ja | gehört zu einem Dienst mit Steuerberatung und passt nicht zu einer App auf dem eigenen Rechner | nie |
 | Absenden ans Finanzamt | ja | nicht möglich ohne Hersteller-ID; die App nennt jede Zeile zum Übertragen | offen |
 
@@ -44,6 +48,17 @@ führen. Grundlage ist eine Funktionsübersicht einer solchen App (Zasta, Web-Ve
 - **Rente** wird nur gefragt, wenn sie bei den Einnahmen gewählt ist; ohne Jahr des Beginns ist der steuerpflichtige Teil unbekannt, sie zählt dann nicht und bleibt offen.
 - **Sparzulage** und **Alleinerziehend** brauchen nur Ja oder Nein (`flag`).
 
+## Etappe 3: Belege, Abgabe, Steuerbescheid
+
+- **Belege** (`receipt-box`, `ReceiptService`, Tabelle `TaxReceipts`) liegen bei ihrer Frage. Die App liest sie nicht: Rechnungen sehen zu verschieden aus, ein falsch gelesener Betrag wäre schlimmer als
+  Abtippen. Unter „Abgabe“ steht, welche Beträge noch ohne Beleg sind (`withoutReceipt`), und alles zum Jahr als ZIP. Eingereicht werden Belege nur auf Nachfrage, das sagt die Seite.
+- **Übertragen** wird Formular für Formular. Der Haken je Formular ist gespeichert, mit einer Prüfsumme der Werte: Ändert sich danach etwas, steht dort „Geändert“ statt „Übertragen“.
+- **Abgegeben** hält die eigenen Zahlen fest (`SubmittedFigures`). Danach tritt der Bescheid an die Stelle von Frist und Datenprüfung, die übertragenen Werte klappen ein.
+- **Steuerbescheid** (`tax-notice`, `AssessmentNotices`): Der Nutzer schreibt ab, was dort steht, die App stellt es den abgegebenen Zahlen gegenüber. Bis 1 € gilt als Rundung. Automatisch gelesen wird er nicht,
+  weil kein geprüftes Muster vorliegt. Die App sagt nie, ob ein Einspruch sinnvoll ist, sie nennt nur die Frist.
+- **Aus dem Vorjahr** (`LastYear`) kommen Kinder, Art der Einnahmen, Entfernung zur Arbeit, Rentenbeginn und Behinderung, nie Beträge oder Tage. Die Antwort heißt `carried` und bleibt offen, bis jemand sie bestätigt.
+- **Übersicht der Jahre:** Offene Jahre rechnet die Seite nacheinander nach, abgegebene zeigen die festgehaltene Zahl oder den Bescheid.
+
 ## Regeln für neue Fragen (`questions.ts`)
 
 1. Eine Frage steht in `CHAPTERS` und hat eine feste Kennung. Gespeicherte Antworten hängen daran, die Kennung ändert sich deshalb nie.
@@ -54,3 +69,4 @@ führen. Grundlage ist eine Funktionsübersicht einer solchen App (Zasta, Web-Ve
 6. Jeder Hinweis des Ergebnisses, den eine Frage klärt, nennt ihre Kennung (`ReturnCheck.Question`) und führt genau dorthin.
 7. Einnahmen, die die App nicht rechnet (Vermietung, Gewerbe, freie Berufe), fragt sie trotzdem ab und nennt die fehlende Anlage. Sonst sähe die Schätzung vollständig aus.
 8. Eine Auswahl mit festen Werten steht in `PICKS`, ein bloßes Ja in `flag`. Alles, was eine Frage erfasst, nennt `keysOf`, damit „Nein“ es vollständig leert. Neue Felder gehören auch in `GROUPS` („Alle Felder“).
+9. Bleibt eine Angabe von Jahr zu Jahr gleich, gehört sie in `LastYear`. Gibt es zu einer Frage keinen Beleg, gehört ihre Kennung in `WITHOUT_PROOF`.

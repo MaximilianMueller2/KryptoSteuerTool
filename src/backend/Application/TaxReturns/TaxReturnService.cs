@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using KryptoSteuer.Application.Accounts;
 using KryptoSteuer.Application.Securities;
 using KryptoSteuer.Application.Tax;
@@ -36,7 +38,11 @@ public sealed class TaxReturnService(
 
     private static readonly StringComparer German = StringComparer.Create(CultureInfo.GetCultureInfo("de-DE"), ignoreCase: true);
 
-    private sealed record StoredInputs(IReadOnlyList<ReturnArea> Areas, ReturnInputs Inputs, bool Separate = false);
+    /// <param name="Submitted">Eigene Zahlen im Augenblick der Abgabe.</param>
+    /// <param name="Transferred">Abgehakte Formulare mit der Prüfsumme ihrer Werte.</param>
+    private sealed record StoredInputs(
+        IReadOnlyList<ReturnArea> Areas, ReturnInputs Inputs, bool Separate = false, SubmittedFigures? Submitted = null, AssessmentNotice? Notice = null,
+        IReadOnlyDictionary<string, string>? Transferred = null);
 
     /// <summary>Alles, was für eine Person und ein Jahr gerechnet wird.</summary>
     private sealed record Case(
@@ -68,7 +74,8 @@ public sealed class TaxReturnService(
                 data?.TaxOffice, data?.LegalForm, data is null ? [] : Missing(p.Kind, data),
                 all.Where(a => a.TaxProfileId == p.Id || (single && a.TaxProfileId is null)).Select(Ref).ToList(),
                 returns.Where(r => r.ProfileId == p.Id).OrderByDescending(r => r.TaxYear)
-                    .Select(r => new ReturnListItem(r.Id, r.TaxYear, r.UpdatedAtUtc, r.SubmittedAtUtc, json.TryRead<StoredInputs>(r.EncryptedInputs)?.Inputs.Progress)).ToList());
+                    .Select(r => (r, s: json.TryRead<StoredInputs>(r.EncryptedInputs)))
+                    .Select(x => new ReturnListItem(x.r.Id, x.r.TaxYear, x.r.UpdatedAtUtc, x.r.SubmittedAtUtc, x.s?.Inputs.Progress, x.s?.Notice?.Result ?? x.s?.Submitted?.Refund, x.s?.Notice is not null, x.s?.Submitted?.Joint ?? false)).ToList());
         }).ToList();
         var unassigned = profiles.Count > 1 ? all.Where(a => a.TaxProfileId is null).Select(Ref).ToList() : [];
         return new ProfileOverview(cards, unassigned, Enumerable.Range(0, 5).Select(n => Today.Year - n).ToList());
@@ -156,22 +163,29 @@ public sealed class TaxReturnService(
         if (profile.Kind == TaxProfileKind.Company)
             throw new TaxReturnException("Für Unternehmen erstellt die App keine Steuererklärung: Im Betriebsvermögen gelten andere Regeln (keine Haltefrist, Körperschaft- und Gewerbesteuer).");
         if (year < 2021 || year > Today.Year) throw new TaxReturnException($"Bitte ein Jahr zwischen 2021 und {Today.Year} wählen.");
-        if ((await store.ListReturnsAsync(cancellationToken)).Any(r => r.ProfileId == profileId && r.TaxYear == year))
+        var existing = await store.ListReturnsAsync(cancellationToken);
+        if (existing.Any(r => r.ProfileId == profileId && r.TaxYear == year))
             throw new TaxReturnException($"Für {year} gibt es schon eine Steuererklärung.", conflict: true);
 
-        // Vorauswahl: alles, wozu es Daten gibt, dazu Job und Ausgaben (dort liegt meist die Erstattung).
-        var preview = await taxRuns.PreviewAsync(await RequestAsync(profileId, year, new ReturnInputs(), cancellationToken), cancellationToken);
-        var areas = Enum.GetValues<ReturnArea>()
-            .Where(a => a is ReturnArea.Employment or ReturnArea.Expenses || Detect(a, preview).HasData).ToList();
+        // Was von Jahr zu Jahr gleich bleibt, steht schon da und muss nur bestätigt werden.
+        var last = existing.FirstOrDefault(r => r.ProfileId == profileId && r.TaxYear == year - 1) is { } previous ? json.TryRead<StoredInputs>(previous.EncryptedInputs) : null;
+        var areas = await AreasAsync(profileId, year, last?.Areas, cancellationToken);
         var partner = await PartnerReturnAsync(json.Read<ProfileData>(profile.EncryptedData), year, cancellationToken);
         var now = clock.GetUtcNow();
         var entity = new TaxReturn
         {
             ProfileId = profileId, TaxYear = year, CreatedAtUtc = now, UpdatedAtUtc = now,
-            EncryptedInputs = json.Write(new StoredInputs(areas, new ReturnInputs(), partner is not null && json.Read<StoredInputs>(partner.EncryptedInputs).Separate)),
+            EncryptedInputs = json.Write(new StoredInputs(areas, last is null ? new ReturnInputs() : LastYear.Carry(last.Inputs, year), partner is not null && json.Read<StoredInputs>(partner.EncryptedInputs).Separate)),
         };
         await store.SaveReturnAsync(entity, cancellationToken);
         return entity.Id;
+    }
+
+    /// <summary>Vorauswahl: alles, wozu es Daten gibt, dazu Job und Ausgaben (dort liegt meist die Erstattung). Wer im Vorjahr keinen Job hatte, hat ihn meist auch jetzt nicht.</summary>
+    private async Task<IReadOnlyList<ReturnArea>> AreasAsync(Guid profileId, int year, IReadOnlyList<ReturnArea>? last, CancellationToken cancellationToken)
+    {
+        var preview = await taxRuns.PreviewAsync(await RequestAsync(profileId, year, new ReturnInputs(), cancellationToken), cancellationToken);
+        return Enum.GetValues<ReturnArea>().Where(a => a == ReturnArea.Expenses || (a == ReturnArea.Employment ? last?.Contains(a) ?? true : Detect(a, preview).HasData)).ToList();
     }
 
     public async Task<bool> SaveReturnAsync(Guid id, SaveReturnRequest request, CancellationToken cancellationToken)
@@ -179,7 +193,7 @@ public sealed class TaxReturnService(
         if (await store.GetReturnAsync(id, cancellationToken) is not { } r) return false;
         if (request.Areas.Count == 0) throw new TaxReturnException("Bitte mindestens einen Bereich auswählen.");
         ValidateInputs(request.Inputs);
-        r.EncryptedInputs = json.Write(new StoredInputs(request.Areas.Distinct().Order().ToList(), Tidy(request.Inputs), json.Read<StoredInputs>(r.EncryptedInputs).Separate));
+        r.EncryptedInputs = json.Write(json.Read<StoredInputs>(r.EncryptedInputs) with { Areas = request.Areas.Distinct().Order().ToList(), Inputs = Tidy(request.Inputs) });
         r.UpdatedAtUtc = clock.GetUtcNow();
         // Unterlagen gehören zum Stand vor der Änderung.
         r.FilingId = null;
@@ -187,14 +201,76 @@ public sealed class TaxReturnService(
         return true;
     }
 
+    /// <summary>Markiert als abgegeben und hält die eigenen Zahlen fest: Später Geändertes soll den Vergleich mit dem Bescheid nicht verfälschen.</summary>
     public async Task<bool> SetSubmittedAsync(Guid id, bool submitted, CancellationToken cancellationToken)
     {
+        var figures = submitted && (await ViewAsync(id, cancellationToken))?.Estimate is { } estimate ? SubmittedFigures.From(estimate) : null;
+        return await ChangeSharedAsync(id, (r, s) =>
+        {
+            r.SubmittedAtUtc = submitted ? clock.GetUtcNow() : null;
+            return s with { Submitted = figures, Notice = submitted ? s.Notice : null };
+        }, cancellationToken);
+    }
+
+    /// <summary>Zahlen des Steuerbescheids eintragen oder entfernen (<c>null</c>).</summary>
+    public Task<bool> SetNoticeAsync(Guid id, AssessmentNotice? notice, CancellationToken cancellationToken)
+    {
+        if (notice is not null)
+        {
+            if (notice is { TaxableIncome: null, IncomeTax: null, Solidarity: null, ChurchTax: null, Result: null }) throw new TaxReturnException("Bitte mindestens einen Betrag aus dem Steuerbescheid eintragen.");
+            if (new[] { notice.TaxableIncome, notice.IncomeTax, notice.Solidarity, notice.ChurchTax }.Any(v => v < 0m)) throw new TaxReturnException("Beträge bitte ohne Minuszeichen eintragen.");
+            if (new[] { notice.TaxableIncome, notice.IncomeTax, notice.Solidarity, notice.ChurchTax, notice.Result }.Any(v => Math.Abs(v ?? 0m) > 100_000_000m)) throw new TaxReturnException("Ein Betrag ist zu groß.");
+            if (notice.IssuedOn is { } day && (day.Year < 2021 || day > Today)) throw new TaxReturnException("Bitte das Datum prüfen, das oben auf dem Steuerbescheid steht.");
+        }
+
+        return ChangeSharedAsync(id, (r, s) =>
+        {
+            // Wer den Bescheid hat, hat auch abgegeben.
+            if (notice is not null) r.SubmittedAtUtc ??= clock.GetUtcNow();
+            return s with { Notice = notice };
+        }, cancellationToken);
+    }
+
+    /// <summary>Hakt ein Formular als übertragen ab. Gemerkt wird die Prüfsumme seiner Werte, damit spätere Änderungen auffallen.</summary>
+    public async Task<bool> SetTransferredAsync(Guid id, TransferredRequest request, CancellationToken cancellationToken)
+    {
+        if (await ViewAsync(id, cancellationToken) is not { } view) return false;
+        if (view.Forms.FirstOrDefault(f => f.Name == request.Form) is not { } form) throw new TaxReturnException("Dieses Formular gibt es nicht mehr. Bitte neu laden.");
+        return await ChangeSharedAsync(id, (_, s) =>
+        {
+            var next = new Dictionary<string, string>(s.Transferred ?? new Dictionary<string, string>());
+            if (request.Done) next[form.Name] = Fingerprint(form);
+            else next.Remove(form.Name);
+            return s with { Transferred = next };
+        }, cancellationToken);
+    }
+
+    /// <summary>Beginnt die Fragen von vorn. Profil, Lohnbelege, Belege, Konten und Buchungen bleiben.</summary>
+    public async Task<bool> ResetAsync(Guid id, CancellationToken cancellationToken)
+    {
         if (await store.GetReturnAsync(id, cancellationToken) is not { } r) return false;
-        // Eine gemeinsame Erklärung ist für beide abgegeben.
+        if (r.SubmittedAtUtc is not null) throw new TaxReturnException("Diese Steuererklärung ist schon abgegeben. Nimm das zuerst zurück.");
+        r.EncryptedInputs = json.Write(new StoredInputs(await AreasAsync(r.ProfileId, r.TaxYear, null, cancellationToken), new ReturnInputs(), json.Read<StoredInputs>(r.EncryptedInputs).Separate));
+        r.FilingId = null;
+        r.UpdatedAtUtc = clock.GetUtcNow();
+        await store.SaveReturnAsync(r, cancellationToken);
+        return true;
+    }
+
+    private static string Fingerprint(ElsterForm form) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', form.Lines.Select(l => $"{l.Line}|{l.Label}|{l.Copy}")))))[..16];
+
+    private static ElsterForm Marked(ElsterForm form, IReadOnlyDictionary<string, string>? transferred) =>
+        transferred?.GetValueOrDefault(form.Name) is not { } known ? form : known == Fingerprint(form) ? form with { Done = true } : form with { Changed = true };
+
+    /// <summary>Ändert, was für eine gemeinsame Erklärung bei beiden Personen gleich ist.</summary>
+    private async Task<bool> ChangeSharedAsync(Guid id, Func<TaxReturn, StoredInputs, StoredInputs> change, CancellationToken cancellationToken)
+    {
+        if (await store.GetReturnAsync(id, cancellationToken) is not { } r) return false;
         var partner = json.Read<StoredInputs>(r.EncryptedInputs).Separate ? null : await PartnerReturnAsync(r, cancellationToken);
         foreach (var each in new[] { r, partner }.OfType<TaxReturn>())
         {
-            each.SubmittedAtUtc = submitted ? clock.GetUtcNow() : null;
+            each.EncryptedInputs = json.Write(change(each, json.Read<StoredInputs>(each.EncryptedInputs)));
             await store.SaveReturnAsync(each, cancellationToken);
         }
 
@@ -250,6 +326,7 @@ public sealed class TaxReturnService(
     public async Task<TaxReturnView?> ViewAsync(Guid id, CancellationToken cancellationToken)
     {
         if (await store.GetReturnAsync(id, cancellationToken) is not { } r) return null;
+        var stored = json.Read<StoredInputs>(r.EncryptedInputs);
         var me = await CaseAsync(r, cancellationToken);
         var (year, profile, data, own, inputs, wages, facts, areas) = (r.TaxYear, me.Profile, me.Data, me.Own, me.Inputs, me.Wages, me.Facts, me.Areas);
 
@@ -272,6 +349,7 @@ public sealed class TaxReturnService(
         var both = me.WageMissing || other is not { WageMissing: false } ? null : IncomeTaxEstimator.EstimateJoint(shared, partnerTax!);
         var joint = married && !me.Separate;
         var estimate = joint ? both : alone;
+        var now = estimate is null ? null : SubmittedFigures.From(estimate);
         const string Limits = "Schätzung ohne Gewähr. Nicht berücksichtigt: Vermietung, Selbstständigkeit, private Renten, Riester, Unterhalt und Verlustvorträge bei Kapitalerträgen";
         var note = me.WageMissing ? "Lade deine Gehaltsabrechnungen hoch oder trage Bruttolohn und Lohnsteuer ein, dann siehst du hier deine voraussichtliche Erstattung."
             : joint && partnerProfile is null ? "Für ein Paar zählen die Einkünfte beider Personen. Lege für die zweite Person ein Profil an und verbinde beide Profile unter „Gemeinsam mit“."
@@ -304,10 +382,12 @@ public sealed class TaxReturnService(
             .Select(c => Deadline(year, c.Facts, c.Inputs, c.Areas.Contains(ReturnArea.Employment) && c.Wages.ParallelJobs)).ToList();
         return new TaxReturnView(r.Id, profile.Id, profile.DisplayName, year, me.Infos, own, checks,
             estimate, note, ReturnEstimate.Benefits(joint ? shared : mine, estimate, areas, inputs, facts, joint ? partnerTax : null, couple?.OwnRefund + couple?.PartnerRefund), ReturnEstimate.Ideas(areas, together is null ? inputs : ElsterForms.Together([inputs, together.Filer.Expenses]), facts),
-            forms, ElsterForms.LinesVerified(year),
+            forms.Select(f => Marked(f, stored.Transferred)).ToList(), ElsterForms.LinesVerified(year),
             wages, deadlines.FirstOrDefault(d => d.LikelyMandatory) ?? deadlines[0], filingId, r.SubmittedAtUtc, r.UpdatedAtUtc, facts.Securities, couple,
             areas.Contains(ReturnArea.Employment) && IncomeTaxRules.For(year) is { } rules
-                ? new WorkCostView(ReturnEstimate.WorkExpenses(year, inputs).Total + (rules.UnionFeesOnTop ? 0m : inputs.UnionFees ?? 0m), rules.WorkAllowance) : null);
+                ? new WorkCostView(ReturnEstimate.WorkExpenses(year, inputs).Total + (rules.UnionFeesOnTop ? 0m : inputs.UnionFees ?? 0m), rules.WorkAllowance) : null,
+            stored.Notice is { } notice ? AssessmentNotices.Compare(notice, stored.Submitted ?? now, Today) : null,
+            stored.Submitted is { } then && then != now);
     }
 
     // ---- Bausteine ----
@@ -318,7 +398,8 @@ public sealed class TaxReturnService(
     {
         var profile = await store.GetProfileAsync(r.ProfileId, cancellationToken) ?? throw new KeyNotFoundException();
         var data = json.Read<ProfileData>(profile.EncryptedData);
-        var (selected, own, separate) = json.Read<StoredInputs>(r.EncryptedInputs);
+        var stored = json.Read<StoredInputs>(r.EncryptedInputs);
+        var (selected, own, separate) = (stored.Areas, stored.Inputs, stored.Separate);
         var areas = selected.ToHashSet();
         var year = r.TaxYear;
         // Eigene Eintragungen gehen vor, sonst gelten die Werte aus den Lohnbelegen.

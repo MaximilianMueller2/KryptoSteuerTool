@@ -1,9 +1,14 @@
-import { Component, input, signal } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ElsterForm, ElsterLine } from '../../../../core/api/models';
 
-/** Zeilen je Anlage mit Kopierknopf und Haken; der Haken merkt nur in dieser Sitzung, was schon übertragen ist. */
+export interface Transfer {
+  form: string;
+  done: boolean;
+}
+
+/** Ein Formular nach dem anderen: Zeilen mit Kopierknopf, danach das ganze Formular abhaken. Der Haken wird gespeichert, der einzelner Zeilen gilt nur in dieser Sitzung. */
 @Component({
   selector: 'ks-elster-lines',
   imports: [MatButtonModule, MatIconModule],
@@ -12,6 +17,11 @@ import { ElsterForm, ElsterLine } from '../../../../core/api/models';
 })
 export class ElsterLines {
   readonly forms = input.required<ElsterForm[]>();
+  readonly transferred = output<Transfer>();
+
+  /** Offen steht nur das nächste Formular. */
+  protected readonly next = computed(() => this.forms().find((f) => !f.done)?.name ?? null);
+  protected readonly finished = computed(() => this.forms().filter((f) => f.done).length);
   protected readonly done = signal<ReadonlySet<string>>(new Set());
 
   protected key(f: ElsterForm, l: ElsterLine): string {

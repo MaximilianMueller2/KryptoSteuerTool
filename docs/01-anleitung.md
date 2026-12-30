@@ -200,7 +200,11 @@ Quellen für Zeilenangaben und Hintergründe (Stand Recherche 20.10.2026, bitte 
    Steuern und Versicherungen ein und zeigt, welche Monate noch fehlen. Monate ohne Job antippen. Steht an einem Beleg „Prüfen“, die Beträge einmal vergleichen. Fotos und Scans liest die App
    auch; dort vergleichst du die Beträge immer einmal mit dem Bild und bestätigst sie.
 3. Wer Formulare lieber mag: „Alle Felder auf einer Seite“ steht unter der Übersicht.
-4. Unter „Ergebnis“ siehst du als Balken, was du schon gezahlt hast und was die Steuer fürs Jahr ist („So gerechnet“ zeigt die Rechnung). Dort die Hinweise klären („Klären“ führt zu den offenen Krypto-Punkten und danach zurück), unter „Abgabe“ die Werte in Mein ELSTER kopieren, dort prüfen und absenden.
+4. Unter „Ergebnis“ siehst du als Balken, was du schon gezahlt hast und was die Steuer fürs Jahr ist („So gerechnet“ zeigt die Rechnung). Dort die Hinweise klären („Klären“ führt zu den offenen Krypto-Punkten und danach zurück), unter „Abgabe“ die Werte in Mein ELSTER kopieren, dort prüfen und absenden. Fertige Formulare hakst du ab, „Als abgegeben markieren“ schließt das Jahr ab.
+5. Kommt der Steuerbescheid, unter „Abgabe“ auf „Bescheid eintragen“ und die Zahlen abschreiben. Die App zeigt, wo das Finanzamt anders gerechnet hat und bis wann ein Einspruch möglich ist.
+
+**Belege:** Bei Fragen zu Ausgaben kannst du Rechnungen und Quittungen als PDF oder Foto dazulegen. Unter „Abgabe“ siehst du, was noch fehlt, und bekommst alles zum Jahr als ZIP. Einreichen musst du sie nur,
+wenn das Finanzamt fragt. **Nächstes Jahr** übernimmt die App, was meist gleich bleibt, und fragt dich, ob es noch stimmt.
 
 **Verheiratet oder verpartnert?** Lege für jede Person ein eigenes Profil an und verbinde beide im Profil unter „Gemeinsam mit“. In der Steuererklärung wechselst du oben zwischen euch beiden. Unter
 „Ergebnis“ steht, was gemeinsam und was einzeln herauskäme; ihr entscheidet. Gemeinsame Ausgaben wie Handwerker tragt ihr nur bei einer Person ein, gemeinsame Kinder ebenso.

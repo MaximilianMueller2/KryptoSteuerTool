@@ -1,0 +1,15 @@
+@if (error(); as e) { <ks-alert data-testid="receipt-error" (closed)="error.set(null)">{{ e }}</ks-alert> }
+@if (mine().length) {
+  <ul data-testid="receipts">
+    @for (r of mine(); track r.id) {
+      <li>
+        <mat-icon>description</mat-icon>
+        <a [href]="'/api/tax-returns/' + returnId() + '/receipts/' + r.id + '/file'" target="_blank" rel="noopener">{{ r.fileName }}</a>
+        <button matIconButton type="button" (click)="remove(r)" [attr.aria-label]="r.fileName + ' löschen'" data-testid="receipt-delete"><mat-icon>delete</mat-icon></button>
+      </li>
+    }
+  </ul>
+}
+<button matButton type="button" (click)="picker.click()" [disabled]="busy()" data-testid="receipt-add"><mat-icon>attach_file</mat-icon> {{ mine().length ? 'Weiterer Beleg' : action() }}</button>
+<input #picker type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,.webp,.heic" hidden (change)="pick($event)" data-testid="receipt-files" />
+@if (busy()) { <mat-progress-bar mode="indeterminate" /> }

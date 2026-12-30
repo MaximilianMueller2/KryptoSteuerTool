@@ -6,15 +6,16 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { Alert } from '../../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../../core/api/ks-api';
-import { Answer, OtherIncomeKind, ProfileData, ProfileDetail, ReturnArea, ReturnChild, ReturnInputs, TaxReturnView } from '../../../../core/api/models';
+import { Answer, OtherIncomeKind, ProfileData, ProfileDetail, Receipt, ReturnArea, ReturnChild, ReturnInputs, TaxReturnView } from '../../../../core/api/models';
 import { InputField, InputKey, PICKS, PickKey, field, pickValue, wageField } from '../../catalog';
 import { ProfileFieldBox } from '../../profile-field/profile-field';
 import { ProfileField, profileField } from '../../profile-fields';
-import { Question, Situation, Step, WORK_WEEKS, answerOf, hasEnough, hasValues, inYear, isOpen, keysOf, knownFrom, profileComplete, progressOf, stepsFor } from '../../questions';
+import { Question, Situation, Step, WORK_WEEKS, answerOf, hasEnough, hasValues, inYear, isOpen, keysOf, knownFrom, profileComplete, progressOf, stepsFor, takesReceipts } from '../../questions';
 import { AmountField } from '../amount-field/amount-field';
 import { ChildList } from '../child-list/child-list';
 import { IncomeChoice } from '../income-choice/income-choice';
 import { QuestionList } from '../question-list/question-list';
+import { ReceiptBox } from '../receipt-box/receipt-box';
 import { WageDocuments } from '../wage-documents/wage-documents';
 
 /**
@@ -25,7 +26,7 @@ import { WageDocuments } from '../wage-documents/wage-documents';
   selector: 'ks-interview',
   imports: [
     Alert, DecimalPipe, NgTemplateOutlet, RouterLink, MatButtonModule, MatIconModule, MatSlideToggleModule,
-    AmountField, ChildList, IncomeChoice, ProfileFieldBox, QuestionList, WageDocuments,
+    AmountField, ChildList, IncomeChoice, ProfileFieldBox, QuestionList, ReceiptBox, WageDocuments,
   ],
   templateUrl: './interview.html',
   styleUrl: './interview.scss',
@@ -42,12 +43,14 @@ export class Interview implements OnInit {
   readonly areas = input.required<ReadonlySet<ReturnArea>>();
   /** Gespeicherte Stammdaten der Person. */
   readonly person = input.required<ProfileDetail>();
+  readonly receipts = input<Receipt[]>([]);
 
   readonly changed = output<Partial<ReturnInputs>>();
   readonly toggled = output<ReturnArea>();
   readonly updated = output<TaxReturnView>();
   /** Stammdaten sind gespeichert; die Seite behält sie, auch wenn die Fragen kurz verschwinden. */
   readonly personSaved = output<ProfileData>();
+  readonly receiptsChange = output<Receipt[]>();
   readonly finished = output<void>();
   readonly allFields = output<void>();
 
@@ -74,8 +77,11 @@ export class Interview implements OnInit {
     if (!q) return null;
     if (this.saidYes() === q.id) return 'yes';
     const saved = answerOf(q, this.situation());
-    return saved === 'later' && hasValues(q, this.situation()) ? 'yes' : saved;
+    return (saved === 'later' || saved === 'carried') && hasValues(q, this.situation()) ? 'yes' : saved;
   });
+  /** Aus dem Vorjahr übernommen: „Weiter“ bestätigt es. */
+  protected readonly carried = computed(() => !!this.step() && this.inputs().answers?.[this.step()!.question.id] === 'carried');
+  protected readonly takesReceipts = takesReceipts;
   /** Beträge, die ein „Nein“ entfernt hat: Ein Wechsel zurück auf „Ja“ stellt sie wieder her. */
   private readonly removed = new Map<string, Partial<ReturnInputs>>();
 
@@ -100,7 +106,7 @@ export class Interview implements OnInit {
   ngOnInit(): void {
     this.known.set(knownFrom(this.person().data));
     // Weiter geht es bei der ersten Frage, die noch niemand gesehen hat.
-    this.current.set(this.steps().find((s) => answerOf(s.question, this.situation()) === null)?.question.id ?? null);
+    this.current.set(this.steps().find((s) => [null, 'carried'].includes(answerOf(s.question, this.situation())))?.question.id ?? null);
   }
 
   /** Öffnet eine bestimmte Frage, etwa von einem Hinweis im Ergebnis aus. */

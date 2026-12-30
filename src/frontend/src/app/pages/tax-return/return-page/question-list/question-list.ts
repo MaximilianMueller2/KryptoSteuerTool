@@ -18,7 +18,7 @@ export class QuestionList {
     const groups = new Map<Chapter, { id: string; short: string; text: string; icon: string; open: boolean }[]>();
     for (const { chapter, question: q } of this.steps()) {
       const open = isOpen(q, this.situation());
-      const icon = !open ? 'check_circle' : answerOf(q, this.situation()) === 'later' ? 'schedule' : 'radio_button_unchecked';
+      const icon = !open ? 'check_circle' : answerOf(q, this.situation()) === 'later' ? 'schedule' : answerOf(q, this.situation()) === 'carried' ? 'history' : 'radio_button_unchecked';
       groups.set(chapter, [...(groups.get(chapter) ?? []), { id: q.id, short: q.short, text: shortAnswer(q, this.situation()), icon, open }]);
     }
     return [...groups].map(([chapter, rows]) => ({ title: chapter.title, icon: chapter.icon, rows, done: rows.filter((r) => !r.open).length }));

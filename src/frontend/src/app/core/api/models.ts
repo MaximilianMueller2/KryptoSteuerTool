@@ -690,6 +690,39 @@ export interface ReturnListItem {
   submittedAtUtc: string | null;
   /** Anteil der beantworteten Fragen in Prozent; null, solange niemand damit begonnen hat. */
   progress?: number | null;
+  /** Laut Steuerbescheid, sonst wie abgegeben; fehlt, solange nichts abgegeben ist. */
+  refund?: number | null;
+  /** Der Steuerbescheid ist eingetragen. */
+  assessed?: boolean;
+  /** Gilt für ein Paar gemeinsam. */
+  joint?: boolean;
+}
+
+/** Beleg zu einer Frage; „notice“ ist der Steuerbescheid. */
+export interface Receipt {
+  id: string;
+  question: string;
+  fileName: string;
+  uploadedAtUtc: string;
+}
+
+/** Abgeschriebene Zahlen des Steuerbescheids; fehlend = nicht eingetragen. */
+export interface AssessmentNotice {
+  issuedOn?: string | null;
+  taxableIncome?: number | null;
+  incomeTax?: number | null;
+  solidarity?: number | null;
+  churchTax?: number | null;
+  /** Erstattung positiv, Nachzahlung negativ. */
+  result?: number | null;
+}
+
+export interface NoticeView {
+  notice: AssessmentNotice;
+  rows: { label: string; own: number | null; notice: number; difference: number | null }[];
+  /** null: Es gibt keine eigene Rechnung zum Vergleichen. */
+  matches: boolean | null;
+  objection: { received: string; until: string; passed: boolean } | null;
 }
 
 export interface ProfileCard {
@@ -718,8 +751,8 @@ export type ReturnArea = 'CryptoSpot' | 'CryptoIncome' | 'Futures' | 'Securities
 /** Angaben in Euro; fehlend = nicht angegeben. */
 /** Einnahmen ohne eigenen Bereich. Bis auf den Minijob gehören sie in die Steuererklärung, die App rechnet sie aber nicht. */
 export type OtherIncomeKind = 'Minijob' | 'Pension' | 'Freelance' | 'Business' | 'Rental' | 'Farming';
-/** Antwort auf eine der geführten Fragen: „later“ ist für später vorgemerkt. */
-export type Answer = 'yes' | 'no' | 'done' | 'later';
+/** Antwort auf eine der geführten Fragen: „later“ ist für später vorgemerkt, „carried“ kommt aus dem Vorjahr und ist noch zu bestätigen. */
+export type Answer = 'yes' | 'no' | 'done' | 'later' | 'carried';
 
 /** Spouse = der eigene Ehepartner, Elsewhere = jemand anderes, None = verstorben oder nicht feststellbar. */
 export type OtherParent = 'Spouse' | 'Elsewhere' | 'None';
@@ -858,6 +891,10 @@ export interface ElsterForm {
   title: string;
   lines: ElsterLine[];
   note: string | null;
+  /** Als übertragen abgehakt. */
+  done?: boolean;
+  /** War abgehakt, seitdem haben sich Werte geändert. */
+  changed?: boolean;
 }
 
 export interface IncomeTaxEstimate {
@@ -967,4 +1004,7 @@ export interface TaxReturnView {
   couple?: CoupleView | null;
   /** Kosten für den Job im Vergleich zum Pauschbetrag; fehlt ohne Job. */
   work?: { total: number; allowance: number } | null;
+  notice?: NoticeView | null;
+  /** Seit der Abgabe wurden Angaben geändert, die das Ergebnis verschieben. */
+  changedSinceSubmission?: boolean;
 }

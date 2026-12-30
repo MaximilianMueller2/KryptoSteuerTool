@@ -14,7 +14,7 @@ public static class PersonalTables
         [typeof(Transaction)] = DataGroup.Bookings, [typeof(TransactionLeg)] = DataGroup.Bookings, [typeof(TransferLink)] = DataGroup.Bookings, [typeof(Asset)] = DataGroup.Bookings,
         [typeof(Price)] = DataGroup.Bookings, [typeof(ReviewItem)] = DataGroup.Bookings, [typeof(ReviewDecision)] = DataGroup.Bookings, [typeof(OpeningBalanceDecision)] = DataGroup.Bookings, [typeof(SecurityDecision)] = DataGroup.Bookings,
         [typeof(BankMovement)] = DataGroup.Bank,
-        [typeof(TaxProfile)] = DataGroup.Tax, [typeof(TaxReturn)] = DataGroup.Tax, [typeof(WageDocument)] = DataGroup.Tax,
+        [typeof(TaxProfile)] = DataGroup.Tax, [typeof(TaxReturn)] = DataGroup.Tax, [typeof(WageDocument)] = DataGroup.Tax, [typeof(TaxReceipt)] = DataGroup.Tax,
         [typeof(TaxRun)] = DataGroup.Tax, [typeof(Lot)] = DataGroup.Tax, [typeof(Disposal)] = DataGroup.Tax,
         [typeof(FinanceDocument)] = DataGroup.Finance,
         [typeof(Possession)] = DataGroup.Wealth, [typeof(WealthSnapshot)] = DataGroup.Wealth,
@@ -29,7 +29,7 @@ public static class PersonalTables
     public static readonly IReadOnlyDictionary<DataGroup, (Type[] Counted, bool Encrypted)> Shown = new Dictionary<DataGroup, (Type[], bool)>
     {
         [DataGroup.Accounts] = ([typeof(Account)], false), [DataGroup.Files] = ([typeof(ImportRun)], false), [DataGroup.Bookings] = ([typeof(Transaction)], false),
-        [DataGroup.Bank] = ([typeof(BankMovement)], true), [DataGroup.Tax] = ([typeof(TaxProfile), typeof(TaxReturn), typeof(WageDocument)], true),
+        [DataGroup.Bank] = ([typeof(BankMovement)], true), [DataGroup.Tax] = ([typeof(TaxProfile), typeof(TaxReturn), typeof(WageDocument), typeof(TaxReceipt)], true),
         [DataGroup.Finance] = ([typeof(FinanceDocument)], true), [DataGroup.Wealth] = ([typeof(Possession)], false),
         [DataGroup.Access] = ([typeof(ExchangeCredential), typeof(ServiceSecret)], true), [DataGroup.Ai] = ([typeof(AiAnalysis), typeof(RiskReview)], false),
     };
