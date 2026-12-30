@@ -214,6 +214,23 @@ describe('AiForecast', () => {
     expect(at('ai-latest')).toContain('50.000 Token gelesen, davon 4.096 verbilligt aus dem Zwischenspeicher, 9.000 geschrieben');
   });
 
+  it('fragt nach, bevor eine frische Analyse noch einmal bezahlt wird; ein anderer Anbieter ist keine Wiederholung', () => {
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    fixture.componentRef.setInput('blend', blendOf());
+    answer(view({ providers: providers('claude', 'gemini'), analyses: [{ ...analysisOf(), createdAtUtc: new Date().toISOString() }] }));
+    find('ai-start')!.click();
+    expect(ask).toHaveBeenCalledOnce();
+    http.expectNone('/api/ai/analyses');
+    find('ai-toggle')!.click();
+    fixture.detectChanges();
+    find('provider-gemini')!.querySelector('button')!.click();
+    fixture.detectChanges();
+    find('ai-start')!.click();
+    expect(ask).toHaveBeenCalledOnce();
+    http.expectOne('/api/ai/analyses');
+    ask.mockRestore();
+  });
+
   it('wechselt zu Gemini, gibt Beiträge von X mit und erfindet keine Kosten', () => {
     fixture.componentRef.setInput('open', true);
     answer(view({ providers: providers('claude', 'gemini'), posts: 12, analyses: [analysisOf({ provider: 'gemini', model: 'gemini-x', costUsd: null, posts: 12 })] }));

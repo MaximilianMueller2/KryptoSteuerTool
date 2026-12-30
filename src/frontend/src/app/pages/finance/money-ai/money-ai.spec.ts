@@ -87,6 +87,20 @@ describe('Fragen an die KI', () => {
     expect(http.expectOne('/api/finance/ai/questions').request.body.mark).toBe('m2');
   });
 
+  it('fragt nach, bevor dieselbe Frage mit denselben Zahlen noch einmal Geld kostet', async () => {
+    const { http, fixture } = await open(view({ consent, answers: [{ ...answer, question: 'kann ich mir ein Auto für 12.000 € leisten', sent: input().data }] }));
+    http.expectOne('/api/finance/ai/input').flush(input());
+    await fixture.whenStable();
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    await click(fixture, 'money-ai-example');
+    await click(fixture, 'money-ai-send');
+    http.expectNone('/api/finance/ai/questions');
+    ask.mockReturnValue(true);
+    await click(fixture, 'money-ai-send');
+    http.expectOne('/api/finance/ai/questions');
+    ask.mockRestore();
+  });
+
   it('kennzeichnet selbst gerechnete Beträge und zeigt, was gesendet wurde', async () => {
     const { http, fixture } = await open(view({ consent, answers: [answer, { ...answer, id: 'a2', question: 'Früher?', unproven: [] }] }));
     http.expectOne('/api/finance/ai/input').flush(input());
