@@ -76,10 +76,15 @@
               @for (r of p.returns; track r.id) {
                 <li>
                   <a [routerLink]="['/steuererklaerung', r.id]" [attr.data-testid]="'return-' + r.year">
-                    <strong>{{ r.year }}</strong>
-                    @if (r.submittedAtUtc) { <span class="chip ok" i18n="@@profiles.submitted">abgegeben {{ r.submittedAtUtc | date: 'dd.MM.yyyy' }}</span> }
-                    @else { <span class="chip" [attr.data-testid]="'progress-' + r.year">@if (r.progress; as done) { {{ done }} % <ng-container i18n="@@profiles.answered">beantwortet</ng-container> } @else { <ng-container i18n="@@profiles.notStarted">noch am Anfang</ng-container> }</span> }
-                    <span class="grow"></span><mat-icon>chevron_right</mat-icon>
+                    <span class="line">
+                      <strong>{{ r.year }}</strong>
+                      @if (r.assessed) { <span class="chip ok" i18n="@@profiles.assessed">Bescheid ist da</span> }
+                      @else if (r.submittedAtUtc) { <span class="chip ok" i18n="@@profiles.submitted">abgegeben {{ r.submittedAtUtc | date: 'dd.MM.yyyy' }}</span> }
+                      @else { <span class="chip" [attr.data-testid]="'progress-' + r.year">@if (r.progress; as done) { {{ done }} % <ng-container i18n="@@profiles.answered">beantwortet</ng-container> } @else { <ng-container i18n="@@profiles.notStarted">noch am Anfang</ng-container> }</span> }
+                      <span class="grow"></span><mat-icon>chevron_right</mat-icon>
+                    </span>
+                    @if (!r.submittedAtUtc && r.progress) { <span class="track" aria-hidden="true"><span [style.width.%]="r.progress"></span></span> }
+                    @if (outcome(r); as o) { <span class="line outcome" [attr.data-testid]="'outcome-' + r.year"><span class="grow muted">{{ o.label }}</span><strong>{{ o.amount | number: '1.0-0' }} €</strong></span> }
                   </a>
                 </li>
               }

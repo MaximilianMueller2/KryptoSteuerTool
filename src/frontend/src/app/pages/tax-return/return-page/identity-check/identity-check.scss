@@ -1,0 +1,8 @@
+.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h2 { margin: 0; }
+dl { margin: 4px 0 24px; }
+dl div { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 2px 16px; padding: 10px 0; border-top: 1px solid var(--mat-sys-outline-variant); }
+dt { color: var(--mat-sys-on-surface-variant); }
+dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap: 6px; }
+.open mat-icon { flex: none; font-size: 20px; width: 20px; height: 20px; color: var(--mat-sys-error); }
+@media (max-width: 600px) { dl div { grid-template-columns: 1fr; } }

@@ -30,7 +30,22 @@ Aufruf neu gerechnet und nicht gespeichert.
 | `POST /api/tax-returns/{id}/documents` | Krypto-Unterlagen als Krypto-Report (ZIP über `/api/tax/filings/{id}/zip`) |
 | `POST /api/tax-returns/{id}/wage-documents` | Lohnbelege als PDF, Foto oder ZIP hochladen (`files`, optional `password`) |
 | `PUT/DELETE /api/tax-returns/{id}/wage-documents/{beleg}`, `GET …/file` | Beträge berichtigen, Beleg entfernen, Datei unverändert herunterladen |
-| `POST /api/tax-returns/{id}/submitted` | als abgegeben markieren |
+| `POST /api/tax-returns/{id}/submitted` | als abgegeben markieren; hält die eigenen Zahlen fest |
+| `PUT/DELETE /api/tax-returns/{id}/notice` | Zahlen des Steuerbescheids eintragen oder entfernen |
+| `PUT /api/tax-returns/{id}/transferred` | Formular als übertragen abhaken |
+| `POST /api/tax-returns/{id}/reset` | Antworten leeren, solange nichts abgegeben ist; Profil und Belege bleiben |
+| `GET/POST /api/tax-returns/{id}/receipts`, `DELETE …/{beleg}`, `GET …/{beleg}/file` | Belege je Frage (`question`, `label`, `files`) |
+| `GET /api/tax-returns/{id}/zip` | Ausfüllhilfe, Lohnbelege und Belege eines Jahres |
+
+## Steuerbescheid und Belege
+
+- **Vergleich** (`AssessmentNotices`): zu versteuerndes Einkommen, Einkommensteuer (samt Steuer auf Kapitalerträge), Soli, Kirchensteuer, Ergebnis. Verglichen wird mit den Zahlen bei der Abgabe, nicht mit späteren
+  Änderungen; gab es dort keine Schätzung, mit der heutigen. Nicht Eingetragenes wird nicht verglichen und zählt nie als 0. Für ein Paar mit gemeinsamer Erklärung steht der Bescheid bei beiden Personen.
+- **Einspruchsfrist:** ein Monat (§ 355 AO) ab Bekanntgabe. Ein Bescheid per Post gilt am vierten Tag nach der Aufgabe zur Post als bekannt gegeben, bis Ende 2024 am dritten (§ 122 Abs. 2 AO). Beide Enden rücken vom
+  Wochenende auf den nächsten Werktag (§ 108 Abs. 3 AO). Feiertage kennt die App nicht, die wirkliche Frist ist dann länger, nie kürzer. Gerechnet wird ab dem Datum auf dem Bescheid. Gelesen in
+  Fachveröffentlichungen (Haufe, DATEV-Magazin, Deubner), nicht im Gesetzestext. Es gilt die Rechtsbehelfsbelehrung.
+- **Belege** liegen in `TaxReceipts`, Datei, Name und Frage verschlüsselt, höchstens 20 MB je Datei und 500 je Jahr. Sie gehören zur Steuererklärung und verschwinden mit ihr. PDF, JPG, PNG, TIFF, WebP und HEIC, erkannt am
+  Inhalt. Seit 2017 werden Belege nur auf Nachfrage eingereicht; Spendenbescheinigungen sind bis ein Jahr nach Bekanntgabe des Bescheids aufzuheben (§ 50 Abs. 8 EStDV, in einem Fachlexikon gelesen).
 
 ## Lohnbelege (`Application/TaxReturns/Wages`)
 

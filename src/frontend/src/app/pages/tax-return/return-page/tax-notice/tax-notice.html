@@ -1,0 +1,56 @@
+@if (error(); as e) { <ks-alert data-testid="notice-error" (closed)="error.set(null)">{{ e }}</ks-alert> }
+<h2 i18n="@@notice.title">Steuerbescheid vergleichen</h2>
+@if (editing()) {
+  <form (submit)="$event.preventDefault(); save()" data-testid="notice-form">
+    <p class="muted" i18n="@@notice.lead">Schreibe ab, was auf dem Bescheid steht. Ein Betrag genügt, je mehr du einträgst, desto genauer ist der Vergleich.</p>
+    <div class="choices" role="group" aria-label="Erstattung oder Nachzahlung" i18n-aria-label="@@notice.kind">
+      <button type="button" class="choice" [class.on]="!pays()" [attr.aria-pressed]="!pays()" (click)="setResult(amount(), false)" data-testid="gets" i18n="@@notice.gets">Ich bekomme Geld zurück</button>
+      <button type="button" class="choice" [class.on]="pays()" [attr.aria-pressed]="pays()" (click)="setResult(amount(), true)" data-testid="pays" i18n="@@notice.pays">Ich muss nachzahlen</button>
+    </div>
+    <div class="grid">
+      <ks-amount-field [field]="amountField()" [value]="amount()" prefix="notice-" (changed)="setResult($event)" />
+      <ks-profile-field [field]="issued" [value]="draft().issuedOn" (changed)="set({ issuedOn: $event || null })" />
+      @for (f of fields; track f.key) { <ks-amount-field [field]="f" [value]="draft()[f.key]" prefix="notice-" (changed)="setFigure(f.key, $event)" /> }
+    </div>
+    <div class="nav">
+      <button matButton type="button" (click)="editing.set(false)" i18n="@@notice.cancel">Abbrechen</button>
+      <button matButton="filled" type="submit" [disabled]="busy() || !ready()" data-testid="notice-save" i18n="@@notice.save">Vergleichen</button>
+    </div>
+  </form>
+} @else if (view().notice; as n) {
+  <p class="verdict" data-testid="notice-verdict">
+    @if (n.matches === true) { <mat-icon class="same">check_circle</mat-icon><strong i18n="@@notice.same">Der Bescheid stimmt mit deinen Zahlen überein.</strong> }
+    @else if (n.matches === false) { <mat-icon>difference</mat-icon><strong i18n="@@notice.differs">Der Bescheid weicht von deinen Zahlen ab.</strong> }
+    @else { <mat-icon>info</mat-icon><strong i18n="@@notice.none">Zu diesem Jahr hat die App keine eigene Rechnung zum Vergleichen.</strong> }
+  </p>
+  <div class="table-wrap">
+    <table class="data" data-testid="notice-rows">
+      <thead><tr><th></th><th class="num" i18n="@@notice.own">Deine Zahl</th><th class="num" i18n="@@notice.theirs">Bescheid</th><th class="num" i18n="@@notice.difference">Unterschied</th></tr></thead>
+      <tbody>
+        @for (r of n.rows; track r.label) {
+          <tr><th scope="row">{{ r.label }}</th><td class="num" data-label="Deine Zahl">{{ r.own === null ? '–' : (r.own | number: '1.2-2') + ' €' }}</td><td class="num" data-label="Bescheid">{{ r.notice | number: '1.2-2' }} €</td>
+            <td class="num" data-label="Unterschied">@if (r.difference === null) { – } @else if (r.difference === 0) { gleich } @else { {{ r.difference > 0 ? '+' : '−' }}{{ (r.difference < 0 ? -r.difference : r.difference) | number: '1.2-2' }} € }</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (n.matches === false) {
+    <p class="muted" i18n="@@notice.why">Ganz am Ende des Bescheids stehen „Erläuterungen“. Dort nennt das Finanzamt, wovon es abgewichen ist. Die Zahlen der App sind eine Schätzung, kleinere Unterschiede können auch daher kommen.</p>
+  }
+  @if (n.objection; as o) {
+    <p data-testid="objection">
+      @if (o.passed) { <ng-container i18n="@@notice.passed">Die Einspruchsfrist endete am {{ day(o.until) }}.</ng-container> }
+      @else { <ng-container i18n="@@notice.until">Ein Einspruch ist bis {{ day(o.until) }} möglich.</ng-container> }
+    </p>
+    <details class="more"><summary i18n="@@notice.rule">Wie die Frist zählt</summary>
+      <p class="muted" i18n="@@notice.ruleText">Ein Bescheid per Post gilt einige Tage nach seinem Datum als zugestellt, hier am {{ day(o.received) }}. Von da an ist es ein Monat (§§ 122, 355 AO). Fällt das Ende auf ein Wochenende, zählt der nächste Werktag. Feiertage rechnet die App nicht mit. Es gilt immer, was in der Rechtsbehelfsbelehrung deines Bescheids steht.</p></details>
+  }
+  <div class="nav">
+    <button matButton type="button" (click)="remove()" [disabled]="busy()" data-testid="notice-remove" i18n="@@notice.remove">Entfernen</button>
+    <button matButton="outlined" type="button" (click)="edit()" data-testid="notice-edit" i18n="@@notice.edit">Zahlen ändern</button>
+  </div>
+} @else {
+  <p class="muted" i18n="@@notice.intro">Ist der Bescheid da? Trage ein paar Zahlen ein, und du siehst sofort, ob das Finanzamt anders gerechnet hat.</p>
+  <button matButton="filled" type="button" (click)="edit()" data-testid="notice-start" i18n="@@notice.start">Bescheid eintragen</button>
+}
+<ks-receipt-box [returnId]="view().id" question="notice" label="Steuerbescheid" action="Bescheid als Datei aufheben" [receipts]="receipts()" (updated)="receiptsChange.emit($event)" />

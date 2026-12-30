@@ -48,3 +48,18 @@ public sealed class WageDocument
     public required string EncryptedData { get; set; }
     public required DateTimeOffset CreatedAtUtc { get; init; }
 }
+
+/// <summary>
+/// Beleg zu einer Frage der Steuererklärung oder der Steuerbescheid. Datei, Dateiname und Frage liegen nur verschlüsselt vor. Die App hebt ihn auf, sie liest ihn nicht.
+/// </summary>
+public sealed class TaxReceipt
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+    public required Guid ReturnId { get; init; }
+    /// <summary>SHA-256 der Datei; erkennt denselben Beleg beim zweiten Hochladen.</summary>
+    public required string ContentHash { get; init; }
+    public required string EncryptedFile { get; init; }
+    /// <summary>Dateiname und Frage als JSON, verschlüsselt.</summary>
+    public required string EncryptedData { get; init; }
+    public required DateTimeOffset CreatedAtUtc { get; init; }
+}

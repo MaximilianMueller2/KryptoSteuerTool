@@ -12,6 +12,7 @@
   <form class="question" (submit)="$event.preventDefault(); confirm(q)" [attr.data-testid]="'question-' + q.id">
     <h2 #heading tabindex="-1">{{ title() }}</h2>
     @if (lead()) { <p class="lead">{{ lead() }}</p> }
+    @if (carried()) { <p class="carried" data-testid="carried"><mat-icon>history</mat-icon><span i18n="@@interview.carried">Aus dem Vorjahr übernommen. Stimmt das für {{ view().year }} noch? Dann einfach „Weiter“.</span></p> }
 
     <ng-template #yesNoButtons>
       <div class="choices" role="group" [attr.aria-label]="title()">
@@ -107,6 +108,9 @@
       }
     }
 
+    @if (takesReceipts(q) && answer() === 'yes') {
+      <ks-receipt-box [returnId]="view().id" [question]="q.id" [label]="q.short" [receipts]="receipts()" (updated)="receiptsChange.emit($event)" />
+    }
     @if (q.more; as m) {
       <details class="more" data-testid="help"><summary>{{ m.title }}</summary><ul>@for (p of m.points; track p) { <li>{{ p }}</li> }</ul></details>
     }

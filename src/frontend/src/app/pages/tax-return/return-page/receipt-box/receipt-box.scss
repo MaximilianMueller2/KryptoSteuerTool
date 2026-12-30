@@ -1,0 +1,5 @@
+:host { display: block; margin-top: 12px; }
+ul { list-style: none; margin: 0 0 4px; padding: 0; max-width: 560px; }
+li { display: flex; align-items: center; gap: 10px; min-height: 44px; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+li mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
+a { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: 10px 0; }

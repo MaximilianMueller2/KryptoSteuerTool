@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<Imports.BatchImportService>();
         services.AddSingleton<TaxReturns.ProtectedJson>();
         services.AddScoped<TaxReturns.Wages.WageDocumentService>();
+        services.AddScoped<TaxReturns.ReceiptService>();
         services.AddScoped<TaxReturns.TaxReturnService>();
         services.AddSingleton<Bitcoin.BitcoinRefreshState>();
         services.AddSingleton<Bitcoin.BitcoinRefresher>();

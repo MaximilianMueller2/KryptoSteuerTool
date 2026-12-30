@@ -339,4 +339,116 @@ public sealed class TaxReturnEndpointTests : IAsyncLifetime
 
         (await _client.PutAsJsonAsync($"/api/tax-profiles/{kim}", Spouse("Kim", kim))).StatusCode.Should().Be(HttpStatusCode.BadRequest, "niemand erklärt mit sich selbst");
     }
+
+    private static readonly byte[] Pdf = [.. "%PDF-1.4 erfunden "u8, 1, 2, 3];
+    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 9, 9];
+
+    private async Task<JsonElement> SendReceipts(Guid id, string question, string label, params (string Name, byte[] Content)[] files)
+    {
+        using var form = new MultipartFormDataContent { { new StringContent(question), "question" }, { new StringContent(label), "label" } };
+        foreach (var (name, content) in files) form.Add(new ByteArrayContent(content), "files", name);
+        return await Json(await _client.PostAsync($"/api/tax-returns/{id}/receipts", form));
+    }
+
+    [Fact]
+    public async Task Belege_liegen_verschluesselt_bei_ihrer_Frage_und_kommen_als_ZIP_zurueck()
+    {
+        var id = await CreateReturn(await CreateProfile(Person()));
+        var first = await SendReceipts(id, "donations", "Spenden", ("tierheim.pdf", Pdf), ("tierheim.png", Png), ("notiz.txt", "Hallo"u8.ToArray()));
+        first.GetProperty("receipts").GetArrayLength().Should().Be(2);
+        first.GetProperty("rejected").EnumerateArray().Single().GetString().Should().Contain("notiz.txt");
+        (await SendReceipts(id, "donations", "Spenden", ("nochmal.pdf", Pdf))).GetProperty("rejected").EnumerateArray().Single().GetString().Should().Contain("schon da");
+        // Dieselbe Rechnung darf bei einer anderen Frage noch einmal liegen; gleicher Name bekommt eine Nummer.
+        await SendReceipts(id, "craftsmen", "Hand/werker", ("tierheim.pdf", Pdf));
+        await SendReceipts(id, "donations", "Spenden", ("tierheim.pdf", [.. Pdf, 4]));
+
+        await using (var db = new NpgsqlConnection(_postgres.GetConnectionString()))
+        {
+            await db.OpenAsync();
+            await using var command = new NpgsqlCommand("SELECT count(*) FROM \"TaxReceipts\" WHERE \"EncryptedData\" LIKE '%tierheim%' OR \"EncryptedFile\" LIKE '%erfunden%'", db);
+            (await command.ExecuteScalarAsync()).Should().Be(0L);
+        }
+
+        using var zip = new System.IO.Compression.ZipArchive(await _client.GetStreamAsync($"/api/tax-returns/{id}/zip"));
+        zip.Entries.Select(e => e.FullName).Should().BeEquivalentTo("Ausfuellhilfe.pdf", "Spenden/tierheim.pdf", "Spenden/tierheim.png", "werker/tierheim.pdf", "Spenden/tierheim-2.pdf");
+
+        var one = first.GetProperty("receipts")[1].GetProperty("id").GetGuid();
+        var file = await _client.GetAsync($"/api/tax-returns/{id}/receipts/{one}/file");
+        file.Content.Headers.ContentType!.MediaType.Should().Be("image/png");
+        (await file.Content.ReadAsByteArrayAsync()).Should().Equal(Png);
+        (await _client.DeleteAsync($"/api/tax-returns/{id}/receipts/{one}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await Json(await _client.GetAsync($"/api/tax-returns/{id}/receipts"))).GetArrayLength().Should().Be(3);
+        (await _client.GetAsync($"/api/tax-returns/{Guid.NewGuid()}/receipts")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        // Beim Löschen der Steuererklärung gehen ihre Belege mit.
+        (await _client.DeleteAsync($"/api/tax-returns/{id}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task Bescheid_wird_mit_den_Zahlen_bei_der_Abgabe_verglichen()
+    {
+        var profile = await CreateProfile(Person());
+        var id = await CreateReturn(profile);
+        object Job(decimal wage) => new { areas = new[] { "Employment" }, inputs = new { grossWage = wage, wageTax = 9000m } };
+        var saved = await Json(await _client.PutAsJsonAsync($"/api/tax-returns/{id}", Job(50_000m)));
+        var estimate = saved.GetProperty("estimate");
+        var refund = estimate.GetProperty("refund").GetDecimal();
+        await Json(await _client.PostAsJsonAsync($"/api/tax-returns/{id}/submitted", new { submitted = true }));
+
+        // Nach der Abgabe geändert: Der Vergleich bleibt bei den abgegebenen Zahlen und sagt es.
+        var changed = await Json(await _client.PutAsJsonAsync($"/api/tax-returns/{id}", Job(52_000m)));
+        changed.GetProperty("changedSinceSubmission").GetBoolean().Should().BeTrue();
+        var view = await Json(await _client.PutAsJsonAsync($"/api/tax-returns/{id}/notice", new { issuedOn = "2026-06-03", incomeTax = estimate.GetProperty("incomeTax").GetDecimal() + 200m, result = refund - 200m }));
+        var notice = view.GetProperty("notice");
+        notice.GetProperty("matches").GetBoolean().Should().BeFalse();
+        notice.GetProperty("rows").EnumerateArray().Select(r => r.GetProperty("difference").GetDecimal()).Should().Equal(200m, -200m);
+        notice.GetProperty("objection").GetProperty("until").GetString().Should().Be("2026-07-08");
+
+        var listed = (await Json(await _client.GetAsync("/api/tax-profiles"))).GetProperty("profiles")[0].GetProperty("returns")[0];
+        listed.GetProperty("refund").GetDecimal().Should().Be(refund - 200m);
+        listed.GetProperty("assessed").GetBoolean().Should().BeTrue();
+
+        (await _client.PutAsJsonAsync($"/api/tax-returns/{id}/notice", new { issuedOn = "2026-06-03" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await _client.PostAsync($"/api/tax-returns/{id}/reset", null)).StatusCode.Should().Be(HttpStatusCode.BadRequest, "abgegeben wird nicht versehentlich geleert");
+        (await Json(await _client.DeleteAsync($"/api/tax-returns/{id}/notice"))).GetProperty("notice").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    [Fact]
+    public async Task Uebertragene_Formulare_bleiben_abgehakt_bis_sich_Werte_aendern()
+    {
+        var id = await CreateReturn(await CreateProfile(Person()));
+        object Job(decimal wage) => new { areas = new[] { "Employment" }, inputs = new { grossWage = wage, wageTax = 9000m } };
+        await Json(await _client.PutAsJsonAsync($"/api/tax-returns/{id}", Job(50_000m)));
+        static JsonElement Form(JsonElement view) => view.GetProperty("forms").EnumerateArray().First(f => f.GetProperty("name").GetString()!.StartsWith("Anlage N"));
+        var name = Form(await Json(await _client.GetAsync($"/api/tax-returns/{id}"))).GetProperty("name").GetString();
+        Form(await Json(await _client.PutAsJsonAsync($"/api/tax-returns/{id}/transferred", new { form = name, done = true }))).GetProperty("done").GetBoolean().Should().BeTrue();
+
+        var after = Form(await Json(await _client.PutAsJsonAsync($"/api/tax-returns/{id}", Job(51_000m))));
+        (after.GetProperty("done").GetBoolean(), after.GetProperty("changed").GetBoolean()).Should().Be((false, true));
+        Form(await Json(await _client.PutAsJsonAsync($"/api/tax-returns/{id}/transferred", new { form = name, done = false }))).GetProperty("changed").GetBoolean().Should().BeFalse();
+        (await _client.PutAsJsonAsync($"/api/tax-returns/{id}/transferred", new { form = "Anlage X", done = true })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Neues_Jahr_uebernimmt_Bleibendes_und_laesst_sich_leeren()
+    {
+        var profile = await CreateProfile(Person());
+        var last = await CreateReturn(profile, 2024);
+        await Json(await _client.PutAsJsonAsync($"/api/tax-returns/{last}", new
+        {
+            areas = new[] { "Expenses" },
+            inputs = new { donations = 90m, commuteKilometres = 12, children = new[] { new { name = "Mia", birthDate = "2016-02-03", otherParent = "Elsewhere", childcare = 500m } } },
+        }));
+        var id = await CreateReturn(profile);
+        var view = await Json(await _client.GetAsync($"/api/tax-returns/{id}"));
+        var inputs = view.GetProperty("inputs");
+        inputs.GetProperty("commuteKilometres").GetInt32().Should().Be(12);
+        inputs.GetProperty("donations").ValueKind.Should().Be(JsonValueKind.Null);
+        inputs.GetProperty("children")[0].GetProperty("childcare").ValueKind.Should().Be(JsonValueKind.Null);
+        inputs.GetProperty("answers").GetProperty("children").GetString().Should().Be("carried");
+        view.GetProperty("areas").EnumerateArray().Single(a => a.GetProperty("area").GetString() == "Employment").GetProperty("selected").GetBoolean().Should().BeFalse();
+
+        var empty = await Json(await _client.PostAsync($"/api/tax-returns/{id}/reset", null));
+        empty.GetProperty("inputs").GetProperty("children").ValueKind.Should().Be(JsonValueKind.Null);
+        (await Json(await _client.GetAsync($"/api/tax-profiles/{profile}"))).GetProperty("data").GetProperty("lastName").GetString().Should().Be("Muster");
+    }
 }

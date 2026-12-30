@@ -10,8 +10,10 @@
 }
 
 @if (view(); as v) {
-  <section class="result" [class.pay]="(v.estimate?.refund ?? 0) < 0" [class.none]="!v.estimate || preliminary()" data-testid="estimate" aria-live="polite">
-    @if (v.estimate; as e) {
+  <section class="result" [class.pay]="(assessed() ?? v.estimate?.refund ?? 0) < 0" [class.none]="assessed() === null && (!v.estimate || preliminary())" data-testid="estimate" aria-live="polite">
+    @if (assessed() !== null) {
+      <div class="grow"><span>{{ assessed()! < 0 ? 'Nachzahlung' : 'Erstattung' }} laut Steuerbescheid</span><strong>{{ abs(assessed()!) | number: '1.0-0' }} €</strong></div>
+    } @else if (v.estimate; as e) {
       <div class="grow">
         <span>{{ e.refund < 0 ? 'Voraussichtliche Nachzahlung' : 'Voraussichtliche Erstattung' }}{{ e.persons === 2 ? ', gemeinsam' : '' }}</span>
         <strong>{{ abs(e.refund) | number: '1.0-0' }} €</strong>
@@ -41,7 +43,7 @@
         <ks-return-inputs [groups]="groups()" [values]="inputs()" [wages]="v.wages" [year]="v.year" [married]="married()" (changed)="change($event)" />
         <div class="nav"><button matButton="filled" matStepperNext data-testid="next-1" i18n="@@return.next2">Weiter</button></div>
       } @else if (person(); as p) {
-        <ks-interview [view]="v" [inputs]="inputs()" [areas]="chosen()" [person]="p" (changed)="answered($event)" (toggled)="toggle($event)" (updated)="view.set($event)"
+        <ks-interview [view]="v" [inputs]="inputs()" [areas]="chosen()" [person]="p" [receipts]="receipts()" (receiptsChange)="receipts.set($event)" (changed)="answered($event)" (toggled)="toggle($event)" (updated)="view.set($event)"
           (personSaved)="savedPerson($event)" (finished)="goTo(1)" (allFields)="allFields.set(true)" />
       } @else if (!error()) {
         <mat-progress-bar mode="indeterminate" />
@@ -60,7 +62,9 @@
     </mat-step>
 
     <mat-step i18n-label="@@return.s4" label="Abgabe">
-      <ks-return-handover [view]="v" [hasCrypto]="hasCrypto()" [busy]="busy() || saving()" (documents)="documents()" (submitted)="submitted($event)" (removed)="remove()" />
+      <ks-return-handover [view]="v" [person]="person()" [receipts]="receipts()" [unproven]="unproven()" [hasCrypto]="hasCrypto()" [busy]="busy() || saving()"
+        (documents)="documents()" (submitted)="submitted($event)" (removed)="remove()" (restarted)="reset()" (ask)="ask($event)" (transferred)="transferred($event.form, $event.done)"
+        (updated)="view.set($event)" (receiptsChange)="receipts.set($event)" />
     </mat-step>
   </mat-stepper>
 } @else if (!error()) {

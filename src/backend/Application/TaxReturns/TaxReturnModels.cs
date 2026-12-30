@@ -50,7 +50,9 @@ public sealed record ProfileCard(
 public sealed record ProfileAccount(Guid Id, string Name, string Platform);
 
 /// <param name="Progress">Anteil der beantworteten Fragen in Prozent; <c>null</c>, solange niemand damit begonnen hat.</param>
-public sealed record ReturnListItem(Guid Id, int Year, DateTimeOffset UpdatedAtUtc, DateTimeOffset? SubmittedAtUtc, int? Progress = null);
+/// <param name="Refund">Laut Steuerbescheid, sonst wie abgegeben; <c>null</c>, solange nichts abgegeben ist.</param>
+/// <param name="Assessed">Der Steuerbescheid ist eingetragen.</param>
+public sealed record ReturnListItem(Guid Id, int Year, DateTimeOffset UpdatedAtUtc, DateTimeOffset? SubmittedAtUtc, int? Progress = null, decimal? Refund = null, bool Assessed = false, bool Joint = false);
 
 public sealed record ProfileOverview(IReadOnlyList<ProfileCard> Profiles, IReadOnlyList<ProfileAccount> UnassignedAccounts, IReadOnlyList<int> Years);
 
@@ -121,8 +123,10 @@ public static class Answer
     /// <summary>Für später vorgemerkt, etwa weil der Beleg noch fehlt.</summary>
     public const string Later = "later";
     public const string No = "no";
+    /// <summary>Aus dem Vorjahr übernommen und noch nicht bestätigt.</summary>
+    public const string Carried = "carried";
     /// <summary>yes = trifft zu, done = ausgefüllt.</summary>
-    public static readonly IReadOnlySet<string> All = new HashSet<string> { "yes", No, "done", Later };
+    public static readonly IReadOnlySet<string> All = new HashSet<string> { "yes", No, "done", Later, Carried };
 }
 
 /// <summary>
@@ -257,7 +261,15 @@ public sealed record CoupleView(
 /// <param name="Copy">Wert zum Einfügen in Mein ELSTER (ohne Tausenderpunkt).</param>
 public sealed record ElsterLine(string? Line, string Label, string Value, string Copy, string? Hint = null);
 
-public sealed record ElsterForm(string Name, string Title, IReadOnlyList<ElsterLine> Lines, string? Note = null);
+public sealed record ElsterForm(string Name, string Title, IReadOnlyList<ElsterLine> Lines, string? Note = null)
+{
+    /// <summary>Vom Nutzer als übertragen abgehakt.</summary>
+    public bool Done { get; init; }
+    /// <summary>War abgehakt, seitdem haben sich Werte geändert.</summary>
+    public bool Changed { get; init; }
+}
+
+public sealed record TransferredRequest(string Form, bool Done);
 
 public enum CheckSeverity { Error, Warning, Info }
 
@@ -303,7 +315,8 @@ public sealed record TaxReturnView(
     Guid Id, Guid ProfileId, string ProfileName, int Year, IReadOnlyList<AreaInfo> Areas, ReturnInputs Inputs,
     IReadOnlyList<ReturnCheck> Checks, IncomeTaxEstimate? Estimate, string? EstimateNote,
     IReadOnlyList<ReturnBenefit> Benefits, IReadOnlyList<string> Ideas, IReadOnlyList<ElsterForm> Forms, bool LinesVerified,
-    WageView Wages, ReturnDeadline Deadline, Guid? FilingId, DateTimeOffset? SubmittedAtUtc, DateTimeOffset UpdatedAtUtc, SecurityFacts? Securities, CoupleView? Couple = null, WorkCostView? Work = null);
+    WageView Wages, ReturnDeadline Deadline, Guid? FilingId, DateTimeOffset? SubmittedAtUtc, DateTimeOffset UpdatedAtUtc, SecurityFacts? Securities, CoupleView? Couple = null, WorkCostView? Work = null,
+    NoticeView? Notice = null, bool ChangedSinceSubmission = false);
 
 /// <summary>Fachlicher Fehler mit Klartext für die Oberfläche.</summary>
 public sealed class TaxReturnException(string message, bool conflict = false) : Exception(message)

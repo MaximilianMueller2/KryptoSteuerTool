@@ -1164,6 +1164,38 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                     b.ToTable("TaxProfiles");
                 });
 
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.TaxReceipt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EncryptedData")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("EncryptedFile")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ReturnId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReturnId");
+
+                    b.ToTable("TaxReceipts");
+                });
+
             modelBuilder.Entity("KryptoSteuer.Domain.Ledger.TaxReturn", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1567,6 +1599,15 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                     b.HasOne("KryptoSteuer.Domain.Ledger.Account", null)
                         .WithMany()
                         .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.TaxReceipt", b =>
+                {
+                    b.HasOne("KryptoSteuer.Domain.Ledger.TaxReturn", null)
+                        .WithMany()
+                        .HasForeignKey("ReturnId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

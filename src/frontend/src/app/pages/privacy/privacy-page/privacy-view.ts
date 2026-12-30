@@ -6,7 +6,7 @@ export const GROUPS: { id: DataGroup; icon: string; label: string; about: string
   { id: 'Bookings', icon: 'swap_horiz', label: 'Buchungen', about: 'Käufe, Verkäufe und Transfers' },
   { id: 'Files', icon: 'description', label: 'Originaldateien', about: 'Exporte und Abrufe, unverändert als Beleg' },
   { id: 'Bank', icon: 'account_balance', label: 'Bankumsätze', about: 'Tag und Betrag; Empfänger und Zweck verschlüsselt' },
-  { id: 'Tax', icon: 'receipt_long', label: 'Steuerangaben und Lohnbelege', about: 'Name, Steuer-ID, Einkommen' },
+  { id: 'Tax', icon: 'receipt_long', label: 'Steuerangaben und Belege', about: 'Name, Steuer-ID, Einkommen' },
   { id: 'Finance', icon: 'savings', label: 'Angaben zum Finanzplan', about: 'Regeln, Ziele, Versicherungen, Fragen an die KI' },
   { id: 'Wealth', icon: 'home', label: 'Besitz und Kredite', about: 'Was du selbst eingetragen hast' },
   { id: 'Access', icon: 'key', label: 'Zugänge', about: 'Schlüssel zum Lesen und öffentliche Adressen' },

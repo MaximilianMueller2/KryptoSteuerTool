@@ -1,31 +1,58 @@
 @let v = view();
-<div class="banner" [class]="v.deadline.mandatoryPassed ? 'warn' : 'info'" data-testid="deadline"><mat-icon>event</mat-icon>
-  <span class="grow">{{ v.deadline.reason }}
-    @if (v.deadline.mandatoryPassed) {
-      <ng-container i18n="@@return.late">Du musst dann abgeben, und die Frist ist am {{ v.deadline.mandatory | date: 'dd.MM.yyyy' }} abgelaufen. Gib möglichst bald ab, das Finanzamt kann einen Verspätungszuschlag verlangen.</ng-container>
-    } @else if (v.deadline.likelyMandatory) {
-      <ng-container i18n="@@return.due">Abgabe bis {{ v.deadline.mandatory | date: 'dd.MM.yyyy' }}.</ng-container>
-    } @else {
-      <ng-container i18n="@@return.voluntary">Du hast bis {{ v.deadline.voluntary | date: 'dd.MM.yyyy' }} Zeit.</ng-container>
-    }
-  </span>
-</div>
+@if (v.submittedAtUtc) {
+  <ks-return-progress [view]="v" />
+  @if (v.changedSinceSubmission) {
+    <div class="banner warn" data-testid="changed-since"><mat-icon>edit_note</mat-icon><span class="grow" i18n="@@return.changedSince">Seit der Abgabe haben sich Angaben geändert, und damit das Ergebnis. Beim Finanzamt liegt der frühere Stand; der Vergleich unten nutzt die Zahlen von damals.</span></div>
+  }
+  <ks-tax-notice [view]="v" [receipts]="receipts()" (updated)="updated.emit($event)" (receiptsChange)="receiptsChange.emit($event)" />
+} @else {
+  <div class="banner" [class]="v.deadline.mandatoryPassed ? 'warn' : 'info'" data-testid="deadline"><mat-icon>event</mat-icon>
+    <span class="grow">{{ v.deadline.reason }}
+      @if (v.deadline.mandatoryPassed) {
+        <ng-container i18n="@@return.late">Du musst dann abgeben, und die Frist ist am {{ v.deadline.mandatory | date: 'dd.MM.yyyy' }} abgelaufen. Gib möglichst bald ab, das Finanzamt kann einen Verspätungszuschlag verlangen.</ng-container>
+      } @else if (v.deadline.likelyMandatory) {
+        <ng-container i18n="@@return.due">Abgabe bis {{ v.deadline.mandatory | date: 'dd.MM.yyyy' }}.</ng-container>
+      } @else {
+        <ng-container i18n="@@return.voluntary">Du hast bis {{ v.deadline.voluntary | date: 'dd.MM.yyyy' }} Zeit.</ng-container>
+      }
+    </span>
+  </div>
 
-<h2 i18n="@@return.elster">Nach Mein ELSTER übertragen</h2>
-<ol class="how">
-  <li i18n="@@return.how1">Mein ELSTER öffnen, anmelden und „Einkommensteuererklärung unbeschränkte Steuerpflicht“ für {{ v.year }} wählen.</li>
-  <li i18n="@@return.how2">Bescheinigungen übernehmen: Lohn und Versicherungen sind dann schon ausgefüllt.</li>
-  <li i18n="@@return.how3">Die übrigen Werte unten kopieren und einfügen, dann in Mein ELSTER prüfen und absenden.</li>
-</ol>
-<div class="row">
-  <a matButton="filled" href="https://www.elster.de/eportal/start" target="_blank" rel="noopener" data-testid="elster"><mat-icon>open_in_new</mat-icon> Mein ELSTER</a>
-  <a matButton="outlined" [href]="'/api/tax-returns/' + v.id + '/pdf'" download data-testid="pdf"><mat-icon>picture_as_pdf</mat-icon> <ng-container i18n="@@return.pdf">Ausfüllhilfe als PDF</ng-container></a>
-</div>
-<p class="muted small" data-testid="no-direct" i18n="@@return.noDirect">Direkt absenden kann die App noch nicht. Dafür verlangt ELSTER, dass sie als Steuersoftware mit eigener Hersteller-ID registriert ist.</p>
-@if (!v.linesVerified) {
-  <div class="banner info" data-testid="no-lines"><mat-icon>info</mat-icon><span class="grow" i18n="@@return.noLines">Die Zeilennummern für {{ v.year }} fehlen noch. Suche in Mein ELSTER nach den Feldnamen.</span></div>
+  @if (person(); as p) { <ks-identity-check [person]="p" /> }
 }
-<ks-elster-lines [forms]="v.forms" />
+
+@if (v.submittedAtUtc) {
+  <details class="more values" data-testid="values"><summary i18n="@@return.values">Übertragene Werte noch einmal ansehen</summary><ng-container [ngTemplateOutlet]="elster" /></details>
+} @else {
+  <h2 i18n="@@return.elster">Nach Mein ELSTER übertragen</h2>
+  <ng-container [ngTemplateOutlet]="elster" />
+}
+<ng-template #elster>
+  <ol class="how">
+    <li i18n="@@return.how1">Mein ELSTER öffnen, anmelden und „Einkommensteuererklärung unbeschränkte Steuerpflicht“ für {{ v.year }} wählen.</li>
+    <li i18n="@@return.how2">Bescheinigungen übernehmen: Lohn und Versicherungen sind dann schon ausgefüllt.</li>
+    <li i18n="@@return.how3">Die übrigen Werte unten kopieren und einfügen, dann in Mein ELSTER prüfen und absenden.</li>
+  </ol>
+  <div class="row">
+    <a matButton="filled" href="https://www.elster.de/eportal/start" target="_blank" rel="noopener" data-testid="elster"><mat-icon>open_in_new</mat-icon> Mein ELSTER</a>
+    <a matButton="outlined" [href]="'/api/tax-returns/' + v.id + '/pdf'" download data-testid="pdf"><mat-icon>picture_as_pdf</mat-icon> <ng-container i18n="@@return.pdf">Ausfüllhilfe als PDF</ng-container></a>
+  </div>
+  <p class="muted small" data-testid="no-direct" i18n="@@return.noDirect">Direkt absenden kann die App noch nicht. Dafür verlangt ELSTER, dass sie als Steuersoftware mit eigener Hersteller-ID registriert ist.</p>
+  @if (!v.linesVerified) {
+    <div class="banner info" data-testid="no-lines"><mat-icon>info</mat-icon><span class="grow" i18n="@@return.noLines">Die Zeilennummern für {{ v.year }} fehlen noch. Suche in Mein ELSTER nach den Feldnamen.</span></div>
+  }
+  <ks-elster-lines [forms]="v.forms" (transferred)="transferred.emit($event)" />
+</ng-template>
+
+<h2 i18n="@@return.receipts">Belege</h2>
+<p class="muted" i18n="@@return.receiptsLead">Belege schickst du nicht mit, das Finanzamt fragt bei Bedarf danach. Halte sie bereit, bis der Bescheid endgültig ist, Spendenbescheinigungen mindestens ein Jahr nach dem Bescheid.</p>
+@if (unproven().length) {
+  <div class="unproven" data-testid="unproven"><span i18n="@@return.unproven">Noch ohne Beleg:</span>
+    @for (q of unproven(); track q.id) { <button matButton="outlined" type="button" (click)="ask.emit(q.id)">{{ q.short }}</button> }
+  </div>
+}
+<a matButton="tonal" [href]="'/api/tax-returns/' + v.id + '/zip'" download data-testid="year-zip"><mat-icon>folder_zip</mat-icon> <ng-container i18n="@@return.yearZip">Alles zu {{ v.year }} als ZIP</ng-container></a>
+<p class="muted small" data-testid="kept">{{ kept() === 0 ? 'Enthält die Ausfüllhilfe und deine Lohnbelege.' : 'Enthält die Ausfüllhilfe, deine Lohnbelege und ' + (kept() === 1 ? 'einen weiteren Beleg.' : kept() + ' weitere Belege.') }}</p>
 
 @if (hasCrypto()) {
   <h2 i18n="@@return.docs">Nachweise für Krypto</h2>
@@ -43,6 +70,7 @@
 
 <div class="nav end">
   <button matButton class="danger" type="button" (click)="removed.emit()" data-testid="delete"><mat-icon>delete</mat-icon> <ng-container i18n="@@return.delete">Löschen</ng-container></button>
+  @if (!v.submittedAtUtc) { <button matButton type="button" (click)="restarted.emit()" [disabled]="busy()" data-testid="reset"><mat-icon>restart_alt</mat-icon> <ng-container i18n="@@return.reset">Von vorn anfangen</ng-container></button> }
   <span class="grow"></span>
   @if (v.submittedAtUtc) {
     <span class="muted" data-testid="submitted"><ng-container i18n="@@return.submittedAt">Abgegeben am</ng-container> {{ v.submittedAtUtc | date: 'dd.MM.yyyy' }}</span>

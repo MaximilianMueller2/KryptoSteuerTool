@@ -1,7 +1,11 @@
-@for (f of forms(); track f.name; let first = $first) {
-  <details class="form" [open]="first" [attr.data-testid]="'form-' + f.name">
+@if (forms().length > 1) { <p class="muted" data-testid="transferred">{{ finished() }} von {{ forms().length }} Formularen übertragen</p> }
+@for (f of forms(); track f.name) {
+  <details class="form" [open]="f.name === next()" [attr.data-testid]="'form-' + f.name">
     <summary><span class="grow"><strong>{{ f.name }}</strong><span class="muted">{{ f.title }}</span></span>
-      <span class="muted count">{{ doneIn(f) }} / {{ f.lines.length }}</span><mat-icon>expand_more</mat-icon></summary>
+      @if (f.done) { <span class="state"><mat-icon>check_circle</mat-icon> <ng-container i18n="@@lines.done">Übertragen</ng-container></span> }
+      @else if (f.changed) { <span class="state changed"><mat-icon>edit_note</mat-icon> <ng-container i18n="@@lines.changed">Geändert</ng-container></span> }
+      @else { <span class="muted count">{{ doneIn(f) }} / {{ f.lines.length }}</span> }<mat-icon>expand_more</mat-icon></summary>
+    @if (f.changed) { <p class="muted note" data-testid="changed-note" i18n="@@lines.changedNote">Dieses Formular war schon übertragen. Seitdem haben sich Werte geändert, vergleiche es noch einmal.</p> }
     @if (f.note) { <p class="muted note">{{ f.note }}</p> }
     <ul>
       @for (l of f.lines; track $index) {
@@ -15,5 +19,9 @@
         </li>
       }
     </ul>
+    <div class="end">
+      @if (f.done) { <button matButton type="button" (click)="transferred.emit({ form: f.name, done: false })" [attr.data-testid]="'undo-' + f.name" i18n="@@lines.undo">Doch noch nicht übertragen</button> }
+      @else { <button matButton="tonal" type="button" (click)="transferred.emit({ form: f.name, done: true })" [attr.data-testid]="'transferred-' + f.name"><mat-icon>check</mat-icon> <ng-container i18n="@@lines.mark">Formular übertragen</ng-container></button> }
+    </div>
   </details>
 }
