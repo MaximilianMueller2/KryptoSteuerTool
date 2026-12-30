@@ -8,5 +8,5 @@
     <ul class="tested">@for (f of tested(); track f.name) { <li><mat-icon aria-hidden="true">block</mat-icon><div><h3>{{ f.name }}</h3><p class="muted">{{ f.about }}</p></div></li> }</ul>
     <p class="muted small" i18n="@@ol.testedHow">Ein Einfluss zählt nur, wenn er frühere Prognosen in der ersten und in der zweiten Hälfte der Jahre genauer machte. Mehr Kennzahlen machen eine Prognose nicht automatisch besser; viele passen nur zufällig zur Vergangenheit.</p>
   </details>
-  <p class="muted small" data-testid="factors-missing"><ng-container i18n="@@ol.missing">Noch nicht dabei:</ng-container>&ngsp;{{ missing() }}. <ng-container i18n="@@ol.missingMore">Auch einen festen Zyklus, Szenarien mit Pfeilen und eine KI gibt es hier noch nicht.</ng-container></p>
+  <ks-factor-map [kind]="kind()" />
 </section>
