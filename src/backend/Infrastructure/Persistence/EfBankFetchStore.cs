@@ -10,13 +10,13 @@ public sealed class EfBankFetchStore(DbContextOptions<AppDbContext> options) : I
     /// <summary>Beliebige feste Nummer der Sperre in PostgreSQL.</summary>
     private const long Lock = 4_120_260_124;
 
-    public async Task<bool> TryTakeAsync(IReadOnlyCollection<string> keys, DateTimeOffset now, CancellationToken cancellationToken)
+    public async Task<bool> TryTakeAsync(IReadOnlyCollection<string> keys, DateTimeOffset now, bool sameFetch, CancellationToken cancellationToken)
     {
         await using var db = new AppDbContext(options);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({Lock})", cancellationToken);
         var taken = await TakenAsync(db, keys, now, cancellationToken);
-        if (taken.Values.Any(t => BankFetchLimit.Left(t, now) == 0)) return false;
+        if (taken.Values.Any(t => !BankFetchLimit.Allows(t, now, sameFetch))) return false;
 
         var old = now - BankFetchLimit.Window - TimeSpan.FromDays(1);
         await db.BankFetches.Where(f => f.AtUtc < old).ExecuteDeleteAsync(cancellationToken);

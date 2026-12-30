@@ -22,7 +22,7 @@
   </div>
   @if (view()?.running) { <mat-progress-bar mode="indeterminate" aria-label="Analyse läuft" i18n-aria-label="@@ai.runningLabel" /> }
   @if (error(); as e) {
-    <div class="banner error" role="alert"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span><button matButton type="button" (click)="load()" i18n="@@app.retry">Erneut versuchen</button></div>
+    <ks-alert (closed)="error.set(null)">{{ e }}<button matButton type="button" (click)="load()" i18n="@@app.retry">Erneut versuchen</button></ks-alert>
   }
   @if (view(); as v) {
     @if (v.error && !v.running) { <div class="banner warn" role="alert" data-testid="ai-error"><mat-icon>warning</mat-icon><span class="grow">{{ v.error }}</span></div> }

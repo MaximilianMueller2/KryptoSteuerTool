@@ -8,7 +8,7 @@ using Testcontainers.PostgreSql;
 
 namespace KryptoSteuer.Api.IntegrationTests;
 
-/// <summary>Das Update darf die Abrufe des Tages nicht vergessen, sonst fragte die App danach noch viermal.</summary>
+/// <summary>Das Update darf die Abrufe des Tages nicht vergessen, sonst fragte die App danach sofort wieder.</summary>
 public sealed class BankFetchesMigrationTests : IAsyncLifetime
 {
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
@@ -35,6 +35,7 @@ public sealed class BankFetchesMigrationTests : IAsyncLifetime
         var key = BankFetchLimit.OfConnection(bank.Id);
         var taken = await new EfBankFetchStore(options).TakenAsync([key, BankFetchLimit.OfConnection(exchange.Id)], now, default);
         taken.Keys.Should().Equal(key);
-        BankFetchLimit.Left(taken[key], now).Should().Be(1, "drei der letzten 25 Stunden zählen");
+        taken[key].Should().HaveCount(3, "so viele waren es in den letzten 25 Stunden");
+        BankFetchLimit.NextAt(taken[key], now).Should().BeCloseTo(now.AddHours(7), TimeSpan.FromSeconds(1));
     }
 }

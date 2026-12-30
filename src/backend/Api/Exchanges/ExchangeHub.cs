@@ -56,7 +56,7 @@ public sealed record BalancesView(DateTimeOffset? PricesAtUtc, IReadOnlyDictiona
 public sealed class ExchangeHub(
     IServiceScopeFactory scopes, ILivePriceSource prices, IConfiguration configuration, TimeProvider clock, IHostApplicationLifetime lifetime, PageLoads loads, ILogger<ExchangeHub> logger)
 {
-    /// <summary>Automatisch wird ein Konto höchstens so oft abgerufen; „Jetzt abrufen“ geht auch vorher, bei Banken nur im Rahmen ihrer Tagesgrenze.</summary>
+    /// <summary>Automatisch wird ein Konto höchstens so oft abgerufen; „Jetzt abrufen“ geht auch vorher, außer bei Banken.</summary>
     public static readonly TimeSpan MinAge = TimeSpan.FromMinutes(15);
 
     /// <summary>So lange gilt ein Kontostand, bevor die Börse erneut gefragt wird.</summary>

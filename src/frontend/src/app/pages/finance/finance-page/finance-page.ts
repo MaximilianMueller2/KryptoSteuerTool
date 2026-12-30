@@ -2,6 +2,7 @@ import { Component, DestroyRef, computed, effect, inject, signal, untracked } fr
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Observable, Subscription } from 'rxjs';
+import { Alert } from '../../../core/alert/alert';
 import { AdviceView, BudgetView, FinanceApi, GoalInput, GrowthView, HintsView, IdeasView, LifeFacts, MixLevel, PlanSettings, RiskAnswers, SavingAgreement, SpendingView } from '../../../core/api/finance-api';
 import { errorMessage } from '../../../core/api/ks-api';
 import { StaleNotice } from '../../../core/freshness/stale-notice/stale-notice';
@@ -41,7 +42,7 @@ import { MoneySteps } from '../steps/money-steps';
 /** Finanzplan: was frei ist und wohin das Geld geht. Grundlage sind die Bankkonten; ohne sie steht zuerst der Weg dorthin. */
 @Component({
   selector: 'ks-finance-page',
-  imports: [BalanceSheet, BankStep, Budget, CheckIn, Checkup, Goals, Growth, Hints, Ideas, Investing, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, Paths, Planning, Protection, Regular, Review, RiskProfile, Spending, StaleNotice, ViewPart, ViewTabs],
+  imports: [Alert, BalanceSheet, BankStep, Budget, CheckIn, Checkup, Goals, Growth, Hints, Ideas, Investing, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, Paths, Planning, Protection, Regular, Review, RiskProfile, Spending, StaleNotice, ViewPart, ViewTabs],
   templateUrl: './finance-page.html',
 })
 export class FinancePage {
@@ -55,6 +56,8 @@ export class FinancePage {
   protected readonly error = signal<string | null>(null);
   private readonly loadError = signal<string | null>(null);
   protected readonly problem = () => this.error() ?? this.loadError();
+  /** Eine geschlossene Störung beim Laden bleibt bekannt, sonst hieße es wieder, die Zahlen seien unterwegs. */
+  protected readonly closed = signal<string | null>(null);
   private readonly requests: Record<string, Subscription> = {};
 
   /** Freies Geld, Reserve und Ziele; nur mit Bankumsätzen. */
@@ -133,6 +136,7 @@ export class FinancePage {
         this.view.set(v);
         this.state.set('ready');
         this.loadError.set(null);
+        this.closed.set(null);
         if (v?.bankSince) this.loadPlan();
         else {
           this.plan.set(null);
@@ -224,6 +228,11 @@ export class FinancePage {
 
   protected dismiss(d: Dismissal): void {
     this.run(this.api.dismiss(d.id, d.dismissed));
+  }
+
+  protected closeProblem(): void {
+    if (this.error()) this.error.set(null);
+    else this.closed.set(this.loadError());
   }
 
   private run(action: Observable<unknown>): void {

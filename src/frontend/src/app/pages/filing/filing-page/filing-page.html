@@ -7,7 +7,7 @@
 </div>
 
 @if (error(); as e) {
-  <div class="banner error" role="alert" data-testid="error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
+  <ks-alert data-testid="error" [closable]="!!filing()" (closed)="error.set(null)">{{ e }}</ks-alert>
 }
 
 @if (filing(); as f) {

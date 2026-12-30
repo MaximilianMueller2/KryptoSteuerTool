@@ -3,6 +3,7 @@ import { Observable, Subscription, forkJoin, map } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Alert } from '../../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../../core/api/ks-api';
 import { OverviewStore } from '../../../../core/stores/overview-store';
 import { Account, ReviewItem, ReviewList, keepsBookings } from '../../../../core/api/models';
@@ -20,7 +21,7 @@ import { TransferQuestion } from './transfer-question/transfer-question';
  */
 @Component({
   selector: 'ks-review-step',
-  imports: [MatButtonModule, MatIconModule, MatProgressBarModule, MissingCoins, MissingPrice, OpeningList, OpeningQuestion, TransferQuestion],
+  imports: [Alert, MatButtonModule, MatIconModule, MatProgressBarModule, MissingCoins, MissingPrice, OpeningList, OpeningQuestion, TransferQuestion],
   templateUrl: './review-step.html',
   styleUrl: './review-step.scss',
 })

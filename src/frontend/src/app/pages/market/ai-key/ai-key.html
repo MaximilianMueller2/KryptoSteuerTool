@@ -4,7 +4,7 @@
   <li><ng-container i18n="@@ai.step1">Melde dich an auf</ng-container>&ngsp;<a [href]="g.url" target="_blank" rel="noopener noreferrer">{{ g.site }}</a>.</li>
   @for (s of g.steps; track s) { <li>{{ s }}</li> }
 </ol>
-@if (error(); as e) { <div class="banner error" role="alert" data-testid="key-error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div> }
+@if (error(); as e) { <ks-alert data-testid="key-error" (closed)="error.set(null)">{{ e }}</ks-alert> }
 <form (ngSubmit)="save()" autocomplete="off">
   <mat-form-field subscriptSizing="dynamic">
     <mat-label i18n="@@ai.key">Schlüssel</mat-label>

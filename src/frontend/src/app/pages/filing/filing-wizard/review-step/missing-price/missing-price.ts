@@ -4,13 +4,14 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { Alert } from '../../../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../../../core/api/ks-api';
 import { ReviewItem } from '../../../../../core/api/models';
 
 /** Euro-Kurs für genau eine Buchung eintragen: Coin und Zeitpunkt stehen fest, es fehlt nur die Zahl. */
 @Component({
   selector: 'ks-missing-price',
-  imports: [DecimalPipe, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [Alert, DecimalPipe, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
   templateUrl: './missing-price.html',
   styleUrl: './missing-price.scss',
 })

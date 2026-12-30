@@ -19,5 +19,5 @@
       </li>
     }
   </ul>
-  @if (error(); as e) { <p class="bad" role="alert">{{ e }}</p> }
+  @if (error(); as e) { <ks-alert (closed)="error.set(null)">{{ e }}</ks-alert> }
 </details>

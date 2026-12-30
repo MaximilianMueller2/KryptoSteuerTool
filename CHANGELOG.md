@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Fehlermeldungen immer im Blick:** Klappt etwas nicht, kommt die Meldung jetzt von oben herein und bleibt stehen, auch wenn du weiter unten auf der Seite bist. Sie verschwindet erst, wenn du sie schließt oder es noch einmal versuchst.
+- **Behoben:** Wurde eine Bank-Anmeldung schon verwendet, führte der Knopf wieder zur alten Anmeldung und damit zum selben Fehler. Jetzt steht dort „Anmeldung neu starten“.
+- **Bankkonten nur noch alle acht Stunden:** Die App fragt deine Bank von selbst alle acht Stunden und nie dazwischen, damit dein Zugang nicht gesperrt wird. Den Knopf „Jetzt abrufen“ gibt es bei Banken deshalb nicht mehr; am Konto steht, wann der nächste Abruf ansteht.
 - **Deine Zahlen bleiben bei dir:** Alle Beispieldateien für die automatischen Prüfungen sind vollständig erfunden, und ein neues Prüfskript sucht vor dem Hochladen nach echten Beträgen. An der App selbst ändert sich nichts.
 - **Dein Fahrplan:** Der Finanzplan geht jetzt vor wie ein guter Berater. Sieben Fragen, von „Wie viel bleibt übrig?“ bis „Arbeitet mein Geld gut verteilt?“, jede mit ihrem Stand, und vorn immer der eine Schritt, der am meisten bringt.
 - **Was bringt dich am schnellsten weiter?** Vergleiche, was weniger Ausgaben, mehr Gehalt oder eine andere Anlage über 5 bis 30 Jahre ausmachen. Ein Satz sagt dir, was am meisten bringt.

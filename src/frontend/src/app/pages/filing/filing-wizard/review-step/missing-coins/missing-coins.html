@@ -6,4 +6,4 @@
   <mat-icon>shield</mat-icon> <ng-container i18n="@@missingCoins.zero">Weiß ich nicht: mit 0 € Kaufpreis rechnen</ng-container>
 </button>
 <p class="muted small" i18n="@@missingCoins.zeroHint">Dann gilt der ganze Verkaufserlös als Gewinn. Das kostet eher zu viel als zu wenig Steuer und lässt sich jederzeit zurücknehmen.</p>
-@if (error(); as e) { <p class="bad" role="alert" data-testid="missing-error">{{ e }}</p> }
+@if (error(); as e) { <ks-alert data-testid="missing-error" (closed)="error.set(null)">{{ e }}</ks-alert> }

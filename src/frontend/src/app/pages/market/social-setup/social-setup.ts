@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Observable } from 'rxjs';
+import { Alert } from '../../../core/alert/alert';
 import { errorMessage } from '../../../core/api/ks-api';
 import { SocialApi, SocialView } from '../../../core/api/social-api';
 import { formatUsd } from '../../../core/charts/scales';
@@ -14,7 +15,7 @@ import { SocialAccounts } from '../social-accounts/social-accounts';
 /** Kanäle auf Telegram; für X Schlüssel, Konten und Tagesgrenze. */
 @Component({
   selector: 'ks-social-setup',
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, SocialAccounts],
+  imports: [Alert, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, SocialAccounts],
   templateUrl: './social-setup.html',
   styleUrl: './social-setup.scss',
 })

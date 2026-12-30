@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Alert } from '../../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../../core/api/ks-api';
 import { OverviewStore } from '../../../../core/stores/overview-store';
 import { AccountStats, keepsBookings } from '../../../../core/api/models';
@@ -14,7 +15,7 @@ import { FilingDraft } from '../../filing-draft';
 /** Schritt 1: Jahr wählen und sehen, welche Konten dafür Daten haben; fehlende Exporte lassen sich gleich hier hochladen. */
 @Component({
   selector: 'ks-data-step',
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, BatchImport, ProviderLogo],
+  imports: [Alert, RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, BatchImport, ProviderLogo],
   templateUrl: './data-step.html',
   styleUrl: './data-step.scss',
 })

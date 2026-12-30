@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { Alert } from '../../../core/alert/alert';
 import { AiApi, AiProviderId } from '../../../core/api/ai-api';
 import { errorMessage } from '../../../core/api/ks-api';
 
@@ -23,7 +24,7 @@ const GUIDES: Record<AiProviderId, { intro: string; site: string; url: string; s
 /** Einmalige Einrichtung: eigenen Schlüssel eines KI-Anbieters hinterlegen. */
 @Component({
   selector: 'ks-ai-key',
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
+  imports: [Alert, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
   templateUrl: './ai-key.html',
   styleUrl: './ai-key.scss',
 })
