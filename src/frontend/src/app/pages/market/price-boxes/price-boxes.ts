@@ -18,14 +18,14 @@ import { chance, roughUsd, zoneName } from '../forecast-readings';
 type Extra = 'phases' | 'grind' | 'averages';
 type Range = 'low' | 'high' | 'cycle' | 'all';
 
-/** Rot kommt am ehesten, Grün ist der beste Preis. Gilt für Käufe und Verkäufe. */
+/** Rot kommt am ehesten, Grün ist der extremste Kurs. Gilt für Tief und Hoch. */
 const STEPS = [{ tone: 'likely', name: 'am ehesten', color: 'var(--ks-low)', adjective: 'roten' }, { tone: 'middle', name: 'besser', color: 'var(--ks-mid)', adjective: 'gelben' }, { tone: 'best', name: 'Best Case', color: 'var(--ks-high)', adjective: 'grünen' }];
 const period = (box: PriceBox): string => monthSpan(box.start, box.end);
 /** So viele Tage zeigt „Zyklus“ vor heute. */
 const CYCLE_DAYS = 4.6 * 365;
 const GRIND = 'color-mix(in srgb, var(--mat-sys-on-surface) 18%, transparent)';
 
-/** Wochenkerzen mit Kaufbereichen am Tief und Verkaufsbereichen am Hoch des Zyklus, dazu dessen Phasen als Kästen. */
+/** Wochenkerzen mit Bereichen für Tief und Hoch des Zyklus, dazu dessen Phasen als Kästen. */
 @Component({
   selector: 'ks-price-boxes',
   imports: [ChartCard, MaPicker, MatButtonModule, MatButtonToggleModule, MatIconModule, TimeChart],
@@ -81,7 +81,7 @@ export class PriceBoxes {
   });
 
   private readonly steps = computed(() => [false, true].flatMap((sell) => this.view().boxes.filter((b) => b.isSell === sell).map((box, i) => ({ box, step: STEPS[i], key: `${sell ? 'sell' : 'buy'}-${i}` }))));
-  protected readonly groups = computed(() => [{ id: 'buy', name: 'Kaufen am Tief', icon: 'south_east', sell: false }, { id: 'sell', name: 'Verkaufen am Hoch', icon: 'north_east', sell: true }].map((g) => {
+  protected readonly groups = computed(() => [{ id: 'buy', name: 'Mögliches Tief', icon: 'south_east', sell: false }, { id: 'sell', name: 'Mögliches Hoch', icon: 'north_east', sell: true }].map((g) => {
     const steps = this.steps().filter((s) => s.box.isSell === g.sell);
     return { ...g, when: steps.length ? period(steps[0].box) : '', rows: steps.map(({ box, step }) => ({ ...step, price: zoneName(box.from, box.to), ...this.state(box) })) };
   }).filter((g) => g.rows.length > 0));
@@ -94,7 +94,7 @@ export class PriceBoxes {
     const name = (b: PriceBox) => (b.isSell ? 'Hoch' : 'Tief');
     return [
       `Nach ${this.follows() ? 'Bitcoins' : 'dem'} Vierjahreszyklus ${first.start <= day ? 'liegt' : 'folgt'} das ${name(first)} im Zeitraum ${period(first)}${second ? `, das nächste ${name(second)} ${period(second)}` : ''}.`,
-      inside ? `Der Kurs liegt gerade im ${inside.step.adjective} ${inside.box.isSell ? 'Verkaufsbereich' : 'Kaufbereich'}.` : '',
+      inside ? `Der Kurs liegt gerade im ${inside.step.adjective} ${inside.box.isSell ? 'Bereich für das Hoch' : 'Bereich für das Tief'}.` : '',
     ].join(' ').trim();
   });
   /** Bisherige Hochs gegenüber dem, was der Zyklus erwarten ließ. */

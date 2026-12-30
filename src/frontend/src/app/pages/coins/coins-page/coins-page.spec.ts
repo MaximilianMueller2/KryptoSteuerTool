@@ -4,8 +4,6 @@ import { el, setup, text } from '../../../testing';
 import { card, cards, facts } from '../testing';
 import { CoinsPage } from './coins-page';
 
-const wealth = { groups: [{ class: 'Crypto', positions: [{ symbol: 'FTM', coin: 'FTM', valueEur: 10, quantity: 3, name: 'Fantom' }, { symbol: 'XYZ', coin: 'XYZ', valueEur: 2, quantity: 3, name: 'Xyz' }] }] };
-
 describe('CoinsPage', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<CoinsPage>;
@@ -19,7 +17,6 @@ describe('CoinsPage', () => {
     fixture.detectChanges();
     if (!answer) return;
     http.expectOne('/api/coins').flush(cards);
-    http.expectOne('/api/wealth').flush(wealth);
     fixture.detectChanges();
   }
 
@@ -33,7 +30,6 @@ describe('CoinsPage', () => {
   it('zeigt ohne Auswahl die 15 größten Coins und den Rest auf Knopfdruck', () => {
     open(false);
     http.expectOne('/api/coins').flush(Array.from({ length: 17 }, (_, i) => card(`C${i}`, [1, 1, 1, 1, 1, 1, 1], { facts: facts({ rank: i + 1 }) })));
-    http.expectOne('/api/wealth').flush(wealth);
     fixture.detectChanges();
     expect(order().length).toBe(15);
     expect(text(fixture, 'show-rest')).toContain('Alle 17 Coins zeigen');
@@ -42,7 +38,7 @@ describe('CoinsPage', () => {
     expect(el(fixture, 'show-rest')).toBeNull();
   });
 
-  it('sortiert nach dem, was wichtig ist', () => {
+  it('sortiert nach den gewählten Merkmalen', () => {
     open();
     click('want-Speed');
     click('want-Quantum');
@@ -53,11 +49,10 @@ describe('CoinsPage', () => {
     expect(order()).toEqual(['BTC', 'NEU', 'S']);
   });
 
-  it('zeigt den eigenen Bestand samt Coins ohne Steckbrief', () => {
+  it('kennt den Bestand des Nutzers nicht: allen dasselbe', () => {
     open();
-    click('show-held');
-    expect(order()).toEqual(['S', 'XYZ']);
-    expect(text(fixture, 'coin-XYZ')).toContain('Noch kein Steckbrief');
+    http.expectNone('/api/wealth');
+    expect(el(fixture, 'show-held')).toBeNull();
   });
 
   it('filtert nach Alter und findet frühere Kürzel', () => {
@@ -77,9 +72,8 @@ describe('CoinsPage', () => {
     expect(el(fixture, 'lookup')!.getAttribute('href')).toBe('/markt/krypto/coins/GIBTESNICHT');
   });
 
-  it('bleibt ohne Cockpit nutzbar und meldet eine Störung', () => {
+  it('meldet eine Störung', () => {
     open(false);
-    http.expectOne('/api/wealth').error(new ProgressEvent('error'));
     http.expectOne('/api/coins').error(new ProgressEvent('error'));
     fixture.detectChanges();
     expect(text(fixture, 'error')).toContain('nicht geladen');

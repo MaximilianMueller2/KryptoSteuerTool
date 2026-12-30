@@ -16,7 +16,7 @@
 | sagt | was war, was ist, was übrig bleibt, was die eigenen Ausgaben kosten | wie es um Märkte steht und stand, für alle gleich |
 | sagt nie | was, wie viel oder wann jemand kaufen, verkaufen oder umschichten soll | was für diese Person passt |
 
-Ein Architekturtest hält das fest: Die Marktbereiche dürfen Konten, Buchungen, Bankumsätze, Vermögen, Finanzplan und Steuer nicht verwenden.
+Zwei Prüfungen halten das fest: Ein Architekturtest verbietet den Marktbereichen im Backend Konten, Buchungen, Bankumsätze, Vermögen, Finanzplan und Steuer. Eine Lint-Regel (`eslint.config.js`) verbietet den Marktseiten der Oberfläche die Schnittstellen dazu.
 
 **Geändert im Finanzplan (#142):**
 
@@ -30,7 +30,19 @@ Ein Architekturtest hält das fest: Die Marktbereiche dürfen Konten, Buchungen,
 | Bewertung, welche Versicherung jemand braucht | Liste, was jede zahlt, ohne Urteil (§ 34d GewO) |
 | Vermögen und Aufteilung an eine KI, nach Einwilligung | gehen nicht mehr hinaus; der Auftrag verbietet Empfehlungen |
 
-**Noch zu prüfen:** Markt, Coins, Börsen-Finder und Kursprognosen (Etappe B).
+**Geändert im Markt und unter Vermögen (#143):**
+
+| Vorher | Jetzt |
+|---|---|
+| Coin-Check „welcher passt zu dir?“, „passt 4,5 von 5“, Filter „In deinem Bestand“ | sortiert nach gewählten Merkmalen, kennt den Bestand nicht |
+| Aktien-Check mit „Die größten Firmen in deinem Depot“ | entfernt; der Weg dorthin führt über „Vermögen“ |
+| Meldungen mit „hast du: …“ neben „eher gut für Kurse“ | allen dieselbe Auswahl |
+| „Kaufzonen“, „Wann kaufen, wann verkaufen?“, „Nutze die Zonen für zusätzliches Geld“, „Warte nicht nur auf Grün“ | „Günstige Zonen“ (gemessen an der Geschichte), „Wo lägen das nächste Tief und Hoch?“, ohne Aufforderung |
+| Depot „breit gestreut“ in Grün, „wenige Firmen bestimmen alles“ in Rot | „Auf wenige / einige / viele Firmen“, ohne Farbe und Urteil |
+| Verweis „Wo steht Bitcoin im Zyklus?“ neben den eigenen Coins | entfernt |
+| Börsen-Finder „eine Empfehlung“, „Passt am besten zu dir“ | „Erfüllt deine Angaben am besten“, dazu wie viele Anbieter verglichen sind und dass niemand dafür zahlt |
+
+**Bewusst geblieben:** Kursprognosen, Signale und günstige Zonen. Sie stützen sich nur auf öffentliche Daten, gelten für alle gleich, nennen ihre Trefferquote und fordern zu nichts auf. Gibt jemand die App an andere weiter, ist zusätzlich zu klären, ob Teile davon als Anlagestrategieempfehlung nach Art. 20 der Marktmissbrauchsverordnung gelten (Abschnitt „Vor der Weitergabe“).
 
 ## 2. Quellen
 

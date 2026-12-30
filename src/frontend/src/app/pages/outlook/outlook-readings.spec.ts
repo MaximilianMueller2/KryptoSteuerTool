@@ -46,7 +46,7 @@ describe('Deutungen der Kursprognose', () => {
     expect(swingReading(outlookView({ outlook: { ...outlookView().outlook, swing: null } }))).toBeNull();
   });
 
-  it('nennt die Kaufzone als Preis oder als Abstand', () => {
+  it('nennt die günstige Zone als Preis oder als Abstand', () => {
     const tile = (v = outlookView()) => { const t = tilesOf(v).find((x) => x.view === 'kaufen')!; return plain(`${t.value}, ${t.about}`); };
     expect(tile()).toBe('ab −36 %, gegenüber heute');
     expect(tile(outlookView({ unit: 'Barrel' }))).toBe('ab 64,00 €, −36 % bis dahin');

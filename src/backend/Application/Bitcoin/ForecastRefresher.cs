@@ -26,7 +26,7 @@ public sealed class ForecastRefresher(IServiceScopeFactory scopes, BitcoinRefres
     public async Task<ForecastView?> GetAsync(ChartCoin coin, CancellationToken cancellationToken)
     {
         var view = await LastAsync(coin, cancellationToken);
-        // Beim ersten Start laden die Marktdaten noch: Dann fehlen Kaufzonen, Signale und Einflüsse, und die Seite soll nachfragen.
+        // Beim ersten Start laden die Marktdaten noch: Dann fehlen günstige Zonen, Signale und Einflüsse, und die Seite soll nachfragen.
         return view is { Buy: null } && coin == ForecastService.Coins[0] && market.Running ? view with { Refreshing = true } : view;
     }
 

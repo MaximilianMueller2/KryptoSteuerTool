@@ -7,12 +7,12 @@ const list = (over: Partial<EquityList> = {}): EquityList => ({ items: [equityCa
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 describe('EquitiesPage', () => {
-  async function open(depot: object | null = null) {
+  async function open() {
     const { http, create } = setup(EquitiesPage);
     const fixture = create();
     fixture.detectChanges();
     await wait(5);
-    http.expectOne('/api/wealth/depot').flush(depot);
+    http.expectNone('/api/wealth/depot');
     http.expectOne('/api/equities').flush(list());
     fixture.detectChanges();
     return { http, fixture };
@@ -25,14 +25,7 @@ describe('EquitiesPage', () => {
     expect(text(fixture, 'equity-muster')).toContain('1,5 % der Weltbörse');
     expect(text(fixture, 'equity-muster')).toContain('80,00');
     expect(text(fixture, 'equity-klein')).not.toContain('Weltbörse');
-    expect(el(fixture, 'own')).toBeNull();
     expect(el(fixture, 'sec-setup')?.hasAttribute('open')).toBe(false);
-  });
-
-  it('nennt die eigenen Firmen zuerst, aber nur auffindbare', async () => {
-    const { fixture } = await open({ firms: [{ id: 'muster', name: 'Muster' }, { id: null, name: 'Unbekannt' }] });
-    expect(text(fixture, 'own')).toContain('Muster');
-    expect(text(fixture, 'own')).not.toContain('Unbekannt');
   });
 
   it('sucht nach dem Tippen und erklärt, wenn nichts passt', async () => {

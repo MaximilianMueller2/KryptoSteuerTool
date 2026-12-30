@@ -41,7 +41,7 @@ interface Loaded { view: AssetOutlookView | null; failed: boolean }
 /** Neue Schlusskurse kommen einmal am Tag, beim ersten Start fehlende Werte nach und nach. */
 const REFRESH_MS = 60_000;
 
-/** Kursprognose eines Aktienmarkts oder Rohstoffs: Spannen, Kaufzonen und wie gut dieselbe Rechnung früher traf. */
+/** Kursprognose eines Aktienmarkts oder Rohstoffs: Spannen, günstige Zonen und wie gut dieselbe Rechnung früher traf. */
 @Component({
   selector: 'ks-outlook-page',
   imports: [AiForecast, BuyZones, ChartOutlook, GlanceTiles, LiveBadge, MatButtonModule, MatButtonToggleModule, MatIconModule, NextPage, OutlookChart, OutlookCompare, OutlookFactors, OutlookMoves, OutlookRecord, PriceRanges, RouterLink, ValuePick, ViewPart, ViewTabs],
@@ -80,7 +80,7 @@ export class OutlookPage {
       { id: 'gruende', label: 'Einflüsse', question: 'Was steckt in der Rechnung, und was half früher nicht?' },
       { id: 'bilanz', label: 'Track Record', question: 'Wie oft stimmte das früher?' },
     ]),
-    { id: 'kaufen', label: 'Kaufzonen', question: 'Welche Kurse waren gemessen an der Geschichte selten so günstig?' },
+    { id: 'kaufen', label: 'Günstige Zonen', question: 'Welche Kurse waren gemessen an der Geschichte selten so günstig?' },
   ]);
   protected readonly current = currentView(() => this.views());
   protected readonly parts = currentParts(() => this.views());

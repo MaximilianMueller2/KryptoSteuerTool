@@ -1,6 +1,6 @@
 # Börsen-Finder
 
-Seite `/konten/finden` („Passende Börse finden“), erreichbar über „Konten“ und die Suche. Sie empfiehlt nach Wohnort, Zweck, benötigten Funktionen, Betrag und Wunsch eine Börse oder einen Broker
+Seite `/konten/finden` („Passende Börse finden“), erreichbar über „Konten“ und die Suche. Sie vergleicht nach Wohnort, Zweck, benötigten Funktionen, Betrag und Wunsch Börsen und Broker und stellt voran, wer die Angaben am besten erfüllt. Das ist ein Vergleich nach selbst eingetippten Merkmalen, keine Anlageempfehlung: Eigene Bestände und Umsätze gehen nicht ein, und die Seite nennt, wie viele Anbieter verglichen sind
 und ein zweites Konto als Reserve. Reine Anzeige im Frontend: kein Backend, keine Standortabfrage, keine Anfrage an Dritte, keine Provision, keine Anlageberatung.
 
 ## Aufbau
