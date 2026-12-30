@@ -78,7 +78,8 @@ public sealed class AiRunner(IServiceScopeFactory scopes, ILogger<AiRunner> logg
 
 /// <summary>Prüfung und Korrektur der Prognose durch eine KI mit dem eigenen Schlüssel des Nutzers. Läuft nur auf ausdrücklichen Wunsch und erhält nur öffentliche Daten.</summary>
 public sealed class AiService(
-    IAiStore store, IServiceKeyStore keys, IEnumerable<IAiAnalyst> analysts, IEnumerable<IAiSubject> subjects, ISecretProtector protector, SocialService social, AiRunner runner, AiBlendCache blends, EquityService equities, TimeProvider clock)
+    IAiStore store, IServiceKeyStore keys, IEnumerable<IAiAnalyst> analysts, IEnumerable<IAiSubject> subjects, ISecretProtector protector, SocialService social, AiRunner runner, AiBlendCache blends, EquityService equities, AiFindings findings,
+    TimeProvider clock)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -208,7 +209,7 @@ public sealed class AiService(
         if (order.Posts && subject.TakesPosts) await social.RefreshAsync(cancellationToken);
         var (data, posts) = await CollectAsync(target, order.Provider, order.Posts, cancellationToken);
         if (data is null) throw new AiException(subject.Nothing);
-        var reply = await AskAsync(analyst, order.Model, data.Instructions, data.Input, data.Schema, cancellationToken);
+        var reply = data.Resolve!(await AskAsync(analyst, order.Model, data.Instructions, data.Input, data.Schema, cancellationToken));
         var stored = new Stored(data.Read(reply), data.Base, data.App, analyst.Id, reply.Usage, [.. reply.Sources.Where(s => AiPrompt.IsWeb(s.Url)).Take(20)], reply.Queries, posts);
         await store.AddAsync(new AiAnalysis
         {
@@ -236,7 +237,9 @@ public sealed class AiService(
         var subject = SubjectOf(target.Group);
         var posts = withPosts && subject.TakesPosts ? await social.ForAiAsync(cancellationToken) : [];
         var record = Records(await AnalysesAsync(target.Group, cancellationToken)).SingleOrDefault(r => r.Provider == provider);
-        return (await subject.CollectAsync(target, record, posts, cancellationToken), posts.Count);
+        if (await subject.CollectAsync(target, record, posts, cancellationToken) is not { } data) return (null, posts.Count);
+        var seen = await findings.ForAsync(provider, target.Kind, cancellationToken);
+        return (data with { Input = AiFindings.Append(data.Input, seen), Resolve = reply => AiFindings.Resolve(reply, seen) }, posts.Count);
     }
 
     /// <summary>Alle Analysen einer Klasse, jede am Kurs ihres eigenen Werts gemessen.</summary>
