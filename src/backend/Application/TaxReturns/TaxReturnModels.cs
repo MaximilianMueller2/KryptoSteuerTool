@@ -49,7 +49,8 @@ public sealed record ProfileCard(
 
 public sealed record ProfileAccount(Guid Id, string Name, string Platform);
 
-public sealed record ReturnListItem(Guid Id, int Year, DateTimeOffset UpdatedAtUtc, DateTimeOffset? SubmittedAtUtc);
+/// <param name="Progress">Anteil der beantworteten Fragen in Prozent; <c>null</c>, solange niemand damit begonnen hat.</param>
+public sealed record ReturnListItem(Guid Id, int Year, DateTimeOffset UpdatedAtUtc, DateTimeOffset? SubmittedAtUtc, int? Progress = null);
 
 public sealed record ProfileOverview(IReadOnlyList<ProfileCard> Profiles, IReadOnlyList<ProfileAccount> UnassignedAccounts, IReadOnlyList<int> Years);
 
@@ -58,12 +59,31 @@ public sealed record ProfileDetail(Guid Id, TaxProfileKind Kind, string DisplayN
 /// <summary>Bereiche, die in die Steuererklärung kommen.</summary>
 public enum ReturnArea { CryptoSpot, CryptoIncome, Futures, Securities, Employment, Expenses }
 
+/// <summary>Einnahmen, die keinen eigenen Bereich haben. Bis auf den Minijob gehören sie in die Steuererklärung, die App rechnet sie aber nicht.</summary>
+public enum OtherIncomeKind { Minijob, Pension, Freelance, Business, Rental, Farming }
+
+/// <summary>Antwort auf eine der geführten Fragen.</summary>
+public static class Answer
+{
+    /// <summary>Für später vorgemerkt, etwa weil der Beleg noch fehlt.</summary>
+    public const string Later = "later";
+    public const string No = "no";
+    /// <summary>yes = trifft zu, done = ausgefüllt.</summary>
+    public static readonly IReadOnlySet<string> All = new HashSet<string> { "yes", No, "done", Later };
+}
+
 /// <summary>
 /// Angaben zur Steuererklärung, alles in EUR und freiwillig: <c>null</c> heißt „nicht angegeben“. Verluste und Abzüge sind positive Beträge.
 /// Die Nummern im Kommentar sind die Felder der Lohnsteuerbescheinigung bzw. die Zeilen der Steuerbescheinigung.
 /// </summary>
 public sealed record ReturnInputs
 {
+    /// <summary>Antworten der geführten Fragen je Kennung. Sie steuern nur, was noch gefragt wird; gerechnet wird mit den Beträgen darunter.</summary>
+    public IReadOnlyDictionary<string, string>? Answers { get; init; }
+    /// <summary>Anteil der beantworteten Fragen in Prozent, für die Übersicht der Jahre.</summary>
+    public int? Progress { get; init; }
+    public IReadOnlyList<OtherIncomeKind>? OtherIncomeKinds { get; init; }
+
     // Job
     public decimal? GrossWage { get; init; }            // Nr. 3
     public decimal? WageTax { get; init; }              // Nr. 4
@@ -176,7 +196,11 @@ public sealed record CryptoFacts
 }
 
 /// <param name="Target">Wohin der Hinweis führt: profile, partner, inputs, data, securities oder null.</param>
-public sealed record ReturnCheck(CheckSeverity Severity, string Text, string? Target = null);
+/// <param name="Question">Kennung der Frage, die den Punkt klärt; so landet niemand vor dem ganzen Formular.</param>
+public sealed record ReturnCheck(CheckSeverity Severity, string Text, string? Target = null, string? Question = null);
+
+/// <summary>Kosten für den Job im Vergleich zum Pauschbetrag, der ohne Nachweis gilt.</summary>
+public sealed record WorkCostView(decimal Total, decimal Allowance);
 
 /// <param name="EffectEur">Geschätzte Wirkung auf die Erstattung; <c>null</c>, wenn sie sich nicht beziffern lässt.</param>
 public sealed record ReturnBenefit(string Title, string Text, string LegalBasis, decimal? EffectEur);
@@ -189,7 +213,7 @@ public sealed record TaxReturnView(
     Guid Id, Guid ProfileId, string ProfileName, int Year, IReadOnlyList<AreaInfo> Areas, ReturnInputs Inputs,
     IReadOnlyList<ReturnCheck> Checks, IncomeTaxEstimate? Estimate, string? EstimateNote,
     IReadOnlyList<ReturnBenefit> Benefits, IReadOnlyList<string> Ideas, IReadOnlyList<ElsterForm> Forms, bool LinesVerified,
-    WageView Wages, ReturnDeadline Deadline, Guid? FilingId, DateTimeOffset? SubmittedAtUtc, DateTimeOffset UpdatedAtUtc, SecurityFacts? Securities, CoupleView? Couple = null);
+    WageView Wages, ReturnDeadline Deadline, Guid? FilingId, DateTimeOffset? SubmittedAtUtc, DateTimeOffset UpdatedAtUtc, SecurityFacts? Securities, CoupleView? Couple = null, WorkCostView? Work = null);
 
 /// <summary>Fachlicher Fehler mit Klartext für die Oberfläche.</summary>
 public sealed class TaxReturnException(string message, bool conflict = false) : Exception(message)

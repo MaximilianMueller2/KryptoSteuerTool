@@ -40,7 +40,7 @@ Unter **Steuer** führt die Übersicht durch das gewählte Jahr und hebt den nä
 
 1. **Konten vollständig machen** (**Konten**): alle Käufe und Verkäufe deiner Börsen und Broker, abgerufen oder als Datei.
 2. **Krypto prüfen**: Die App rechnet und fragt nach, wenn etwas unklar ist. Ergebnis ist der **Krypto-Report** mit den Unterlagen fürs Finanzamt.
-3. **Steuererklärung ausfüllen** (Reiter **Steuererklärung**): Lohn und Ausgaben ergänzen, Erstattung sehen, Werte nach Mein ELSTER übertragen.
+3. **Steuererklärung ausfüllen** (Reiter **Steuererklärung**): ein paar Fragen beantworten, Erstattung sehen, Werte nach Mein ELSTER übertragen.
 
 Darunter stehen die gespeicherten Krypto-Reports. Ein Report fasst **alle Konten** eines Jahres zusammen. Haben sich die Daten seit dem Speichern geändert
 (neuer Import, Kurse, Entscheidungen), steht das dabei; „Neu berechnen“ übernimmt die Angaben und ersetzt den alten Report beim Speichern.
@@ -193,12 +193,13 @@ Quellen für Zeilenangaben und Hintergründe (Stand Recherche 20.10.2026, bitte 
 
 ## 8. Steuererklärung vorbereiten
 
-1. Reiter „Steuererklärung“, „Neues Profil“: Angaben zur Person einmal eintragen und die eigenen Konten ankreuzen. Für ein Unternehmen ein eigenes Profil anlegen.
-2. Auf der Karte das Jahr wählen und „Steuererklärung starten“. Bereiche mit Daten sind schon ausgewählt.
-   **Lohn:** Im Schritt „Angaben“ deine Gehaltsabrechnungen als PDF, Foto oder ZIP hochladen, am schnellsten die Lohnsteuerbescheinigung oder die Dezember-Abrechnung. Die App trägt Lohn,
+1. Reiter „Steuererklärung“: Name und Jahr eintragen, „Los geht’s“. Hast du schon ein Profil, öffnest du auf der Karte das Jahr oder fügst ein weiteres hinzu.
+2. Die App stellt eine Frage nach der anderen. Was sie aus deinen Konten, Belegen und dem Profil kennt, fragt sie nicht. **„Später“** merkt eine Frage vor, etwa weil der Beleg fehlt. Gespeichert wird
+   von selbst; du kannst jederzeit aufhören und machst beim nächsten Mal an derselben Stelle weiter. „Übersicht“ zeigt alle Antworten, ein Klick ändert sie.
+   **Lohn:** Bei der Frage nach dem Lohn deine Gehaltsabrechnungen als PDF, Foto oder ZIP hochladen, am schnellsten die Lohnsteuerbescheinigung oder die Dezember-Abrechnung. Die App trägt Lohn,
    Steuern und Versicherungen ein und zeigt, welche Monate noch fehlen. Monate ohne Job antippen. Steht an einem Beleg „Prüfen“, die Beträge einmal vergleichen. Fotos und Scans liest die App
-   auch; dort vergleichst du die Beträge immer einmal mit dem Bild und bestätigst sie. Offen bleibt nur, was kein Beleg weiß, z. B. Arbeitsweg, Homeoffice und private Ausgaben.
-3. Danach aufklappen, was auf dich zutrifft, z. B. die Jahressteuerbescheinigung deines Brokers. Gespeichert wird von selbst; oben steht die Schätzung.
+   auch; dort vergleichst du die Beträge immer einmal mit dem Bild und bestätigst sie.
+3. Wer Formulare lieber mag: „Alle Felder auf einer Seite“ steht unter der Übersicht.
 4. Unter „Ergebnis“ siehst du als Balken, was du schon gezahlt hast und was die Steuer fürs Jahr ist („So gerechnet“ zeigt die Rechnung). Dort die Hinweise klären („Klären“ führt zu den offenen Krypto-Punkten und danach zurück), unter „Abgabe“ die Werte in Mein ELSTER kopieren, dort prüfen und absenden.
 
 **Verheiratet oder verpartnert?** Lege für jede Person ein eigenes Profil an und verbinde beide im Profil unter „Gemeinsam mit“. In der Steuererklärung wechselst du oben zwischen euch beiden. Unter

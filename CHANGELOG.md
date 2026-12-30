@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Steuererklärung ohne Formular:** Die App stellt dir jetzt eine einfache Frage nach der anderen, etwa „Bist du 2025 zur Arbeit gefahren?“. Was sie aus deinen Konten, Lohnbelegen und dem Profil schon weiß, fragt sie nicht. Fehlt ein Beleg, tippst du auf „Später“ und wirst am Ende daran erinnert. Oben siehst du, wie viel schon beantwortet ist, und die voraussichtliche Erstattung. Zum Anfangen genügen Name und Jahr. Wer lieber alles auf einmal sieht, findet das bisherige Formular weiter unter der Übersicht.
+- **Berichtigt:** In der Ausfüllhilfe standen Arbeitsweg und weitere Kosten für den Job in den falschen Zeilen der Anlage N 2025. Richtig sind 29, 30, 31 oder 33 und 62. Die Beträge stimmten.
 - **Zweite Bank verbinden:** Kommt nach der Anmeldung kein Konto an, sagt die App jetzt den richtigen Grund: Das Konto muss zuerst bei Enable Banking mit „Link accounts“ verknüpft werden. Vorher schickte die Meldung dich vergeblich noch einmal zur Bank.
 - **Ruhigere Kopfzeile:** „Konten“ steht jetzt ohne Symbol da, und die grünen Punkte sind weg. Ein Zeichen erscheint nur noch, wenn ein Abruf läuft oder gestört ist. Die Sterne bei „KI“ sind feiner gezeichnet und gefüllt, sobald eine KI verbunden ist.
 - **Debuggen ohne ständige Abbrüche:** Hängt ein Debugger an der App, laufen Abrufe zu Ende, auch wenn du an einem Haltepunkt stehst oder die Seite wechselst. Im normalen Betrieb ändert sich nichts.

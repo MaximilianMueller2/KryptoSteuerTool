@@ -25,18 +25,18 @@ public static class WageInputs
         if (wages.Values.Count > 0 && own.GrossWage is null && wages.Missing.Count > 0)
         {
             var text = $"Für {WageYear.MonthList(wages.Missing)} fehlt noch die Gehaltsabrechnung. Lohn und Steuern sind bis dahin zu niedrig.";
-            yield return new ReturnCheck(year < today.Year ? CheckSeverity.Error : CheckSeverity.Info, text, "inputs");
+            yield return new ReturnCheck(year < today.Year ? CheckSeverity.Error : CheckSeverity.Info, text, "inputs", "wages");
         }
 
         var open = wages.Unrecognised.Where(f => !HasOwn(own, f)).Select(WageFields.Label).ToList();
-        if (open.Count > 0) yield return new ReturnCheck(CheckSeverity.Error, $"Auf deinen Lohnbelegen nicht erkannt: {string.Join(", ", open)}. Bitte selbst eintragen.", "inputs");
+        if (open.Count > 0) yield return new ReturnCheck(CheckSeverity.Error, $"Auf deinen Lohnbelegen nicht erkannt: {string.Join(", ", open)}. Bitte selbst eintragen.", "inputs", "wages");
         if (wages.Documents.Count(d => d.Used && d.Entries.Any(e => e.Scanned && !e.Corrected)) is > 0 and var scanned)
-            yield return new ReturnCheck(CheckSeverity.Error, scanned == 1 ? "Ein Lohnbeleg stammt aus einem Bild. Bitte seine Beträge vergleichen und speichern." : $"{scanned} Lohnbelege stammen aus Bildern. Bitte ihre Beträge vergleichen und speichern.", "inputs");
+            yield return new ReturnCheck(CheckSeverity.Error, scanned == 1 ? "Ein Lohnbeleg stammt aus einem Bild. Bitte seine Beträge vergleichen und speichern." : $"{scanned} Lohnbelege stammen aus Bildern. Bitte ihre Beträge vergleichen und speichern.", "inputs", "wages");
         if (wages.Documents.Where(d => d.Used).SelectMany(d => d.Entries).Count(e => e.NeedsReview && !e.Scanned) is > 0 and var n)
-            yield return new ReturnCheck(CheckSeverity.Warning, n == 1 ? "Ein Lohnbeleg passt rechnerisch nicht. Bitte einmal vergleichen." : $"{n} Lohnbelege passen rechnerisch nicht. Bitte einmal vergleichen.", "inputs");
+            yield return new ReturnCheck(CheckSeverity.Warning, n == 1 ? "Ein Lohnbeleg passt rechnerisch nicht. Bitte einmal vergleichen." : $"{n} Lohnbelege passen rechnerisch nicht. Bitte einmal vergleichen.", "inputs", "wages");
         if (wages.Documents.Count(d => d.Used && d.Entries.Count == 0) is > 0 and var unread)
-            yield return new ReturnCheck(CheckSeverity.Warning, unread == 1 ? "Einen Lohnbeleg konnte die App nicht lesen. Trage seine Beträge ein oder entferne ihn." : $"{unread} Lohnbelege konnte die App nicht lesen. Trage ihre Beträge ein oder entferne sie.", "inputs");
-        foreach (var note in wages.Notes) yield return new ReturnCheck(CheckSeverity.Info, note, "inputs");
+            yield return new ReturnCheck(CheckSeverity.Warning, unread == 1 ? "Einen Lohnbeleg konnte die App nicht lesen. Trage seine Beträge ein oder entferne ihn." : $"{unread} Lohnbelege konnte die App nicht lesen. Trage ihre Beträge ein oder entferne sie.", "inputs", "wages");
+        foreach (var note in wages.Notes) yield return new ReturnCheck(CheckSeverity.Info, note, "inputs", "wages");
     }
 
     private static bool HasOwn(ReturnInputs own, WageField f) => f switch

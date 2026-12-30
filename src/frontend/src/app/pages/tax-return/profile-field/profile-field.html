@@ -1,0 +1,13 @@
+@let f = field();
+<mat-form-field subscriptSizing="dynamic">
+  <mat-label>{{ f.label }}</mat-label>
+  @if (f.type === 'select') {
+    <mat-select [value]="shown()" (valueChange)="changed.emit($event)" [attr.data-testid]="'f-' + f.key">
+      @for (o of f.options; track o[0]) { <mat-option [value]="o[0]">{{ o[1] }}</mat-option> }
+    </mat-select>
+  } @else {
+    <input matInput #box [type]="f.type ?? 'text'" [attr.name]="f.key" [attr.autocomplete]="f.autocomplete ?? 'off'" [value]="shown()"
+      (input)="changed.emit(box.value)" [attr.data-testid]="'f-' + f.key" />
+  }
+  @if (f.hint) { <mat-hint>{{ f.hint }}</mat-hint> }
+</mat-form-field>

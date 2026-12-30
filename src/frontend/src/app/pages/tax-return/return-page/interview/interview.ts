@@ -1,0 +1,217 @@
+import { Component, ElementRef, OnInit, afterNextRender, computed, inject, Injector, input, output, signal, viewChild } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { Alert } from '../../../../core/alert/alert';
+import { KsApi, errorMessage } from '../../../../core/api/ks-api';
+import { Answer, OtherIncomeKind, ProfileData, ProfileDetail, ReturnArea, ReturnInputs, TaxReturnView } from '../../../../core/api/models';
+import { InputField, InputKey, field, wageField } from '../../catalog';
+import { ProfileFieldBox } from '../../profile-field/profile-field';
+import { ProfileField, profileField } from '../../profile-fields';
+import { Question, Situation, Step, WORK_WEEKS, answerOf, hasEnough, hasValues, inYear, isOpen, knownFrom, profileComplete, progressOf, stepsFor } from '../../questions';
+import { AmountField } from '../amount-field/amount-field';
+import { IncomeChoice } from '../income-choice/income-choice';
+import { QuestionList } from '../question-list/question-list';
+import { WageDocuments } from '../wage-documents/wage-documents';
+
+/**
+ * Führt durch die Steuererklärung: immer eine Frage je Bildschirm, mit Fortschritt, „Nein“ und „Später“. Jede Antwort wird sofort gespeichert,
+ * man kann also jederzeit aufhören und an derselben Stelle weitermachen. Gefragt wird nur, was zur Person passt und noch nicht bekannt ist.
+ */
+@Component({
+  selector: 'ks-interview',
+  imports: [
+    Alert, DecimalPipe, RouterLink, MatButtonModule, MatIconModule, MatSlideToggleModule,
+    AmountField, IncomeChoice, ProfileFieldBox, QuestionList, WageDocuments,
+  ],
+  templateUrl: './interview.html',
+  styleUrl: './interview.scss',
+})
+export class Interview implements OnInit {
+  private readonly api = inject(KsApi);
+  private readonly injector = inject(Injector);
+  private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
+
+  private readonly top = viewChild.required<ElementRef<HTMLElement>>('top');
+
+  readonly view = input.required<TaxReturnView>();
+  readonly inputs = input.required<ReturnInputs>();
+  readonly areas = input.required<ReadonlySet<ReturnArea>>();
+  /** Gespeicherte Stammdaten der Person. */
+  readonly person = input.required<ProfileDetail>();
+
+  readonly changed = output<Partial<ReturnInputs>>();
+  readonly toggled = output<ReturnArea>();
+  readonly updated = output<TaxReturnView>();
+  /** Stammdaten sind gespeichert; die Seite behält sie, auch wenn die Fragen kurz verschwinden. */
+  readonly personSaved = output<ProfileData>();
+  readonly finished = output<void>();
+  readonly allFields = output<void>();
+
+  /** Eigene, noch nicht gespeicherte Eingaben zu den Stammdaten. */
+  private readonly typed = signal<ProfileData>({});
+  protected readonly profile = computed<ProfileData>(() => ({ ...this.person().data, ...this.typed() }));
+  /** Was beim Öffnen schon im Profil stand. Später Beantwortetes bleibt in der Liste, damit man zurückblättern kann. */
+  private readonly known = signal<ReadonlySet<string>>(new Set());
+
+  protected readonly situation = computed<Situation>(() => ({ view: this.view(), inputs: this.inputs(), areas: this.areas(), profile: this.profile() }));
+  protected readonly steps = computed(() => stepsFor(this.situation(), this.known()));
+  protected readonly progress = computed(() => progressOf(this.steps(), this.situation()));
+
+  /** Gewählte Frage; null = Übersicht der Antworten. */
+  private readonly current = signal<string | null>(null);
+  protected readonly step = computed<Step | null>(() => this.steps().find((s) => s.question.id === this.current()) ?? null);
+  protected readonly number = computed(() => this.steps().findIndex((s) => s.question.id === this.current()) + 1);
+  protected readonly openCount = computed(() => this.steps().filter((s) => isOpen(s.question, this.situation())).length);
+
+  /** „Ja“ ist angetippt, aber noch nicht mit „Weiter“ bestätigt. */
+  private readonly saidYes = signal<string | null>(null);
+  protected readonly answer = computed(() => {
+    const q = this.step()?.question;
+    if (!q) return null;
+    if (this.saidYes() === q.id) return 'yes';
+    const saved = answerOf(q, this.situation());
+    return saved === 'later' && hasValues(q, this.situation()) ? 'yes' : saved;
+  });
+  /** Beträge, die ein „Nein“ entfernt hat: Ein Wechsel zurück auf „Ja“ stellt sie wieder her. */
+  private readonly removed = new Map<string, Partial<ReturnInputs>>();
+
+  protected readonly error = signal<string | null>(null);
+  protected readonly busy = signal(false);
+
+  protected readonly title = computed(() => inYear(this.step()!.question.title, this.view().year));
+  protected readonly lead = computed(() => inYear(this.step()!.question.lead ?? '', this.view().year));
+  protected readonly fields = computed(() => (this.step()?.question.fields ?? []).map(field));
+  protected readonly rare = computed(() => (this.step()?.question.rare ?? []).map(field));
+  protected readonly boxes = computed<ProfileField[]>(() => (this.step()?.question.profile ?? []).map(profileField));
+  protected readonly summaries = computed(() => Object.fromEntries(this.view().areas.filter((a) => a.hasData).map((a) => [a.area, a.summary])) as Partial<Record<ReturnArea, string>>);
+  protected readonly coins = computed(() => this.view().areas.filter((a) => (['CryptoSpot', 'CryptoIncome', 'Futures'] as ReturnArea[]).includes(a.area) && this.areas().has(a.area)));
+  protected readonly coinChecks = computed(() => this.view().checks.filter((c) => c.target === 'data'));
+  protected readonly hasIncome = computed(() => [...this.areas()].some((a) => a !== 'Expenses') || (this.inputs().otherIncomeKinds ?? []).length > 0);
+  protected readonly married = computed(() => this.profile().maritalStatus === 'married');
+  protected readonly days = [1, 2, 3, 4, 5];
+  protected readonly weeks = WORK_WEEKS;
+  protected readonly marriedSince: ProfileField = { key: 'marriedSince', label: 'Verheiratet oder verpartnert seit', type: 'date' };
+
+  ngOnInit(): void {
+    this.known.set(knownFrom(this.person().data));
+    // Weiter geht es bei der ersten Frage, die noch niemand gesehen hat.
+    this.current.set(this.steps().find((s) => answerOf(s.question, this.situation()) === null)?.question.id ?? null);
+  }
+
+  /** Öffnet eine bestimmte Frage, etwa von einem Hinweis im Ergebnis aus. */
+  open(id: string | null): void {
+    this.saidYes.set(null);
+    this.error.set(null);
+    this.current.set(id && this.steps().some((s) => s.question.id === id) ? id : null);
+    // Vorlesen und Tastatur beginnen bei der neuen Frage statt beim Knopf der alten.
+    afterNextRender(() => {
+      this.heading()?.nativeElement.focus({ preventScroll: true });
+      // Auf dem Handy steht man nach „Weiter“ unten; die neue Frage soll oben zu sehen sein.
+      if (this.top().nativeElement.getBoundingClientRect().top < 0) this.top().nativeElement.scrollIntoView();
+    }, { injector: this.injector });
+  }
+
+  protected found(f: InputField): number | null {
+    const value = this.view().wages.values[wageField(f.key)];
+    return value === undefined ? null : Math.max(0, value);
+  }
+
+  protected set(key: InputKey, value: number | null): void {
+    const q = this.step()?.question;
+    // Ein eingetragener Betrag ist ein Ja, auch wenn niemand mehr „Weiter“ drückt.
+    if (q?.kind === 'yesno' && value !== null) this.record(q, 'yes', { [key]: value });
+    else this.changed.emit({ [key]: value });
+  }
+
+  protected perWeek(q: Question, n: number): void {
+    this.set(q.weekly!, n * WORK_WEEKS);
+  }
+
+  protected setKinds(kinds: OtherIncomeKind[]): void {
+    this.changed.emit({ otherIncomeKinds: kinds });
+  }
+
+  protected yes(q: Question): void {
+    this.saidYes.set(q.id);
+    const before = this.removed.get(q.id);
+    if (before) this.changed.emit(before);
+    this.removed.delete(q.id);
+  }
+
+  protected no(q: Question): void {
+    const keys = [...(q.fields ?? []), ...(q.rare ?? [])].filter((k) => (this.inputs()[k] ?? null) !== null);
+    if (keys.length) this.removed.set(q.id, Object.fromEntries(keys.map((k) => [k, this.inputs()[k]])));
+    this.record(q, 'no', Object.fromEntries(keys.map((k) => [k, null])));
+    this.next(q);
+  }
+
+  /** Bestätigt die Frage. Ohne Betrag bleibt sie für später vorgemerkt, damit nichts unbemerkt fehlt. */
+  protected confirm(q: Question): void {
+    if (q.kind === 'profile') this.saveProfile(q);
+    else if (q.kind === 'yesno' && this.answer() === 'no') this.next(q);
+    else {
+      this.record(q, this.complete(q) ? (q.kind === 'yesno' ? 'yes' : 'done') : 'later');
+      this.next(q);
+    }
+  }
+
+  protected complete(q: Question): boolean {
+    if (q.kind === 'profile') return profileComplete(q, this.profile()) && !(q.id === 'marital' && this.married() && !this.profile().marriedSince);
+    if (q.kind === 'crypto') return this.coinChecks().every((c) => c.severity !== 'Error');
+    return q.kind === 'income' || hasEnough(q, this.situation());
+  }
+
+  protected later(q: Question): void {
+    this.record(q, 'later');
+    this.next(q);
+  }
+
+  protected back(): void {
+    this.open(this.steps()[this.number() - 2]?.question.id ?? null);
+  }
+
+  protected setProfile(key: keyof ProfileData, value: string | null): void {
+    this.typed.update((v) => ({ ...v, [key]: value || null }));
+  }
+
+  /** Auswahl per Knopf: Damit ist die Frage meist schon beantwortet. */
+  protected pick(q: Question, value: string): void {
+    this.setProfile(q.profile![0], value);
+    if (!(q.id === 'marital' && value === 'married')) this.saveProfile(q);
+  }
+
+  private saveProfile(q: Question): void {
+    const data = this.profile();
+    this.busy.set(true);
+    this.error.set(null);
+    this.api.saveTaxProfile(this.person().id, { kind: this.person().kind, data, accountIds: this.person().accountIds }).subscribe({
+      next: () => {
+        this.busy.set(false);
+        // Erst werten, dann die eigenen Eingaben leeren: Die gespeicherten Stammdaten kommen erst mit dem nächsten Bildaufbau zurück.
+        this.record(q, this.complete(q) ? 'done' : 'later');
+        this.next(q);
+        this.personSaved.emit(data);
+        this.typed.set({});
+      },
+      error: (e: unknown) => {
+        this.busy.set(false);
+        this.error.set(errorMessage(e));
+      },
+    });
+  }
+
+  private record(q: Question, answer: Answer, values: Partial<ReturnInputs> = {}): void {
+    const inputs = { ...this.inputs(), ...values, answers: { ...this.inputs().answers, [q.id]: answer } };
+    const after = { ...this.situation(), inputs };
+    this.changed.emit({ ...values, answers: inputs.answers, progress: progressOf(stepsFor(after, this.known()), after) });
+  }
+
+  /** Weiter zur nächsten Frage, die noch offen ist; danach folgt die Übersicht. */
+  private next(q: Question): void {
+    const at = this.steps().findIndex((s) => s.question.id === q.id);
+    this.open(this.steps().slice(at + 1).find((s) => isOpen(s.question, this.situation()))?.question.id ?? null);
+  }
+}

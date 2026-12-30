@@ -688,6 +688,8 @@ export interface ReturnListItem {
   year: number;
   updatedAtUtc: string;
   submittedAtUtc: string | null;
+  /** Anteil der beantworteten Fragen in Prozent; null, solange niemand damit begonnen hat. */
+  progress?: number | null;
 }
 
 export interface ProfileCard {
@@ -714,7 +716,17 @@ export interface ProfileOverview {
 export type ReturnArea = 'CryptoSpot' | 'CryptoIncome' | 'Futures' | 'Securities' | 'Employment' | 'Expenses';
 
 /** Angaben in Euro; fehlend = nicht angegeben. */
+/** Einnahmen ohne eigenen Bereich. Bis auf den Minijob gehören sie in die Steuererklärung, die App rechnet sie aber nicht. */
+export type OtherIncomeKind = 'Minijob' | 'Pension' | 'Freelance' | 'Business' | 'Rental' | 'Farming';
+/** Antwort auf eine der geführten Fragen: „later“ ist für später vorgemerkt. */
+export type Answer = 'yes' | 'no' | 'done' | 'later';
+
 export interface ReturnInputs {
+  /** Antworten je Frage; sie steuern nur, was noch gefragt wird. */
+  answers?: Record<string, Answer> | null;
+  /** Anteil der beantworteten Fragen in Prozent. */
+  progress?: number | null;
+  otherIncomeKinds?: OtherIncomeKind[] | null;
   grossWage?: number | null;
   wageTax?: number | null;
   wageSoli?: number | null;
@@ -778,6 +790,8 @@ export interface ReturnCheck {
   severity: 'Error' | 'Warning' | 'Info';
   text: string;
   target: 'profile' | 'partner' | 'inputs' | 'areas' | 'data' | 'securities' | null;
+  /** Kennung der Frage, die den Punkt klärt. */
+  question?: string | null;
 }
 
 export interface ReturnBenefit {
@@ -901,4 +915,6 @@ export interface TaxReturnView {
   updatedAtUtc: string;
   /** Fehlt ohne verbundenes Profil der anderen Person. */
   couple?: CoupleView | null;
+  /** Kosten für den Job im Vergleich zum Pauschbetrag; fehlt ohne Job. */
+  work?: { total: number; allowance: number } | null;
 }

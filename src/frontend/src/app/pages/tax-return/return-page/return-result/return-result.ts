@@ -1,5 +1,5 @@
 import { Component, computed, input, output } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -8,14 +8,14 @@ import { ReturnCheck, TaxReturnView } from '../../../../core/api/models';
 /** Ergebnis: Hinweise zum Klären, Zusammensetzung der Schätzung und was die App zugunsten des Nutzers ansetzt. */
 @Component({
   selector: 'ks-return-result',
-  imports: [DecimalPipe, RouterLink, MatButtonModule, MatIconModule],
+  imports: [DecimalPipe, NgTemplateOutlet, RouterLink, MatButtonModule, MatIconModule],
   templateUrl: './return-result.html',
   styleUrl: './return-result.scss',
 })
 export class ReturnResult {
   readonly view = input.required<TaxReturnView>();
-  /** Springt zu einem Schritt der Strecke. */
-  readonly goTo = output<number>();
+  /** Öffnet die Frage, die einen Punkt klärt. */
+  readonly ask = output<string>();
   /** Öffnet die Angaben der anderen Person eines Paares. */
   readonly partner = output<void>();
 
@@ -28,6 +28,10 @@ export class ReturnResult {
     const max = Math.max(this.view().estimate?.withheld ?? 0, this.due());
     return max > 0 ? (value / max) * 100 : 0;
   }
+
+  /** Was das Ergebnis in Frage stellt, steht offen; reine Hinweise klappen auf. */
+  protected readonly open = computed(() => this.view().checks.filter((c) => c.severity !== 'Info'));
+  protected readonly hints = computed(() => this.view().checks.filter((c) => c.severity === 'Info'));
 
   protected tone(c: ReturnCheck): string {
     return c.severity === 'Error' ? 'error' : c.severity === 'Warning' ? 'warn' : 'info';
