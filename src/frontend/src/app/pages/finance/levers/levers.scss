@@ -1,14 +1,5 @@
-h2 { margin: 0; font: var(--mat-sys-title-large); }
-.figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 4px 0 8px; }
-.figure strong { font: var(--mat-sys-headline-medium); color: var(--ks-ok); font-variant-numeric: tabular-nums; }
-.figure > span { flex: 1 1 240px; color: var(--mat-sys-on-surface-variant); }
-.long { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 8px; padding: 12px; border-radius: 12px; background: var(--mat-sys-surface-container-high); }
-.long > span:last-child { flex: 1 1 260px; }
-.long strong { font-weight: 600; font-variant-numeric: tabular-nums; }
-.spans { display: flex; flex-wrap: wrap; gap: 6px; }
-.spans button { min-height: 40px; padding: 6px 12px; border: 1px solid var(--mat-sys-outline); border-radius: 20px; background: none; color: inherit; font: var(--mat-sys-label-large); cursor: pointer; }
-.spans .on { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); border-color: transparent; }
-.spans button:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
+:host { display: block; margin-top: 20px; }
+h3 { margin: 0; font: var(--mat-sys-title-large); }
 ul { list-style: none; margin: 0 0 8px; padding: 0; }
 li { display: flex; align-items: center; gap: 8px; min-height: 56px; }
 li + li { border-top: 1px solid var(--mat-sys-outline-variant); }
@@ -16,6 +7,7 @@ li mat-checkbox { flex: 1; min-width: 0; }
 li strong { font: var(--mat-sys-title-medium); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .what { display: flex; align-items: center; gap: 12px; }
 .what mat-icon { flex: none; color: var(--mat-sys-primary); }
+.planned { color: var(--ks-ok); }
 .name { display: block; font: var(--mat-sys-body-large); overflow-wrap: anywhere; }
 .what .muted { display: block; }
 .own { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 12px 0 0; }

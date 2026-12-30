@@ -262,12 +262,12 @@ Am schnellsten kommst du über die Kachel **Krypto steuerfrei** auf der Startsei
 
 Unter **Finanzplan** siehst du, wohin dein Geld geht und was dir im Monat bleibt.
 
-**Dein Fahrplan** steht ganz oben: Er nennt den einen Schritt, der gerade am meisten bringt, und auf Wunsch alle sieben Fragen, die ein guter Berater stellt. „Ansehen“ führt an die passende Stelle. Unter **Was gehört mir wirklich?** steht deine Bilanz aus Besitz und Schulden, unter **Planen**, **Bin ich gut abgesichert?**, welche Versicherungen du brauchst und wie du Schulden schneller loswirst. Alle Angaben dort sind freiwillig. **Wie lege ich an?** fragt in fünf Schritten, wie viel Schwankung zu dir passt, und verteilt danach dein freies Geld auf Tagesgeld, Anleihen, Aktien und Gold. Bestimmte Papiere nennt die App nicht. **Bleibe ich dran?** (Ansicht „Überblick“) zeigt deinen Fortschritt und was regelmäßig einen Blick wert ist; mit „Angesehen“ hakst du es ab. Unter **Wie baue ich Vermögen auf?** vergleichst du, ob dich weniger Ausgaben, mehr Gehalt oder eine andere Anlage schneller weiterbringen.
+**Dein Fahrplan** steht ganz oben: Er nennt den einen Schritt, der gerade am meisten bringt, und auf Wunsch alle sechs Fragen zu deinem Haushalt. „Ansehen“ führt an die passende Stelle. Unter **Was gehört mir wirklich?** steht deine Bilanz aus Besitz und Schulden, unter **Planen**, **Versicherungen und Schulden**, welche Versicherungen die App in deinen Umsätzen gefunden hat und wie du Schulden schneller loswirst. Alle Angaben dort sind freiwillig. **Bleibe ich dran?** (Ansicht „Überblick“) zeigt deinen Fortschritt und was regelmäßig einen Blick wert ist; mit „Angesehen“ hakst du es ab. Wie du dein Geld anlegst, sagt dir die App nicht; das entscheidest du.
 
 1. **Bankkonto verbinden.** Der Knopf oben führt zur Suche nach deiner Bank. Verbinde am besten alle Konten, über die du bezahlst; Gehalt, Miete und Abos kennt die App nur von dort.
 2. **Sparrate vereinbaren** unter „Ausgaben“: Wie viel vom Einkommen willst du behalten? Danach zeigt der Tacho von Rot bis Grün, ob du auf Kurs bist und wie viel du bis Monatsende noch ausgeben kannst.
 3. **Monat antippen** im Diagramm. Darunter steht, wie viel Prozent wohin gingen und ob es mehr war als üblich. „Alle 12 Monate zusammen“ zeigt das ganze Jahr.
-4. **„Da geht noch was“ ansehen:** Zigaretten, Lieferdienst, Abos oder was teurer geworden ist, mit dem, was weniger davon für deine Sparrate bedeutet. Was die App nicht sehen kann, etwa Zigaretten vom Supermarkt, fügst du mit „Selbst eintragen“ hinzu.
+4. **„Wie viel kann ich sparen?“ ansehen** (unter „Sparen“): Blaue Balken zeigen, wie viel in den nächsten Monaten voraussichtlich übrig bleibt, grüne, wie viel es mit weniger Lieferdienst, Abos oder Zigaretten wäre. Hake an, was für dich in Frage kommt, die Balken rechnen sofort mit. Was die App nicht sehen kann, etwa Zigaretten vom Supermarkt, fügst du mit „Selbst eintragen“ hinzu.
 5. **Hauptkonto wählen**, wenn du mehrere Bankkonten hast: das Konto, auf dem dein Gehalt ankommt. Meist hat die App es schon erkannt. Was von dort auf ein anderes eigenes Konto geht, steht unter „Ausgaben“ als „Zur Seite gelegt“.
 6. **Kategorie aufklappen** (unter „Ausgaben“), um die einzelnen Zahlungen zu sehen. Zahlungen beim selben Laden stehen zusammen. Der Stift ändert eine Zuordnung, auf Wunsch gleich für alle Zahlungen bei diesem Händler.
 
@@ -279,15 +279,17 @@ Unter **Planen** beantwortet die App „Kann ich mir das leisten?“: Betrag und
 
 Im **Überblick** stehen oben höchstens drei Hinweise, die gerade wichtig sind, zum Beispiel eine doppelte Abbuchung oder ein teurer gewordenes Abo. Mit **Ausblenden** verschwindet ein Hinweis dauerhaft. Weiter unten zeigt **Wie war der letzte Monat?**, was übrig blieb und was anders war als sonst.
 
-Unter **Planen** zeigt **Wie baue ich Vermögen auf?**, wohin dein freies Geld der Reihe nach gehen könnte und was aus regelmäßigem Anlegen in 5 bis 30 Jahren werden kann, in schlechten, üblichen und guten Zeiten.
+Unter **Planen** zeigt **Was kommt zuerst?**, wie lange dein freies Geld für Polster, teure Schulden, Ziele und Reserve braucht. Was danach frei ist, verplant die App nicht.
 
-Unter **Sparen** steht, was am meisten bringt: Abos, Verträge zum Vergleichen, Gebühren, Funding und Hinweise zur Steuer, jeweils mit dem Betrag aus deinen eigenen Zahlen. Mit „Mach ich“ misst die App ab diesem Tag, was es wirklich gebracht hat; „Passt so“ blendet einen Vorschlag aus. Kündigen oder wechseln musst du selbst.
+Unter **Sparen**, **Was bringt am meisten?**, stehen Abos, Verträge zum Vergleichen, Gebühren und Funding, jeweils mit dem Betrag aus deinen eigenen Zahlen. Mit „Mach ich“ misst die App ab diesem Tag, was es wirklich gebracht hat; „Passt so“ blendet einen Vorschlag aus. Kündigen oder wechseln musst du selbst.
 
 **Eigene Frage an eine KI** (unten im Überblick) ist ausgeschaltet, bis du zustimmst. Vorher siehst du, was hinausginge: gerundete Summen, nie Namen, Banken, Kontonummern oder einzelne Zahlungen. Du brauchst einen Schlüssel von Claude oder Gemini, jede Frage kann dort Geld kosten. Mit **Ausschalten** ist sofort Schluss. Schreib keine Namen oder Kontonummern in deine Frage, denn sie geht so hinaus, wie sie dasteht.
 
 Ohne Bankkonto stehen hier nur Kartenzahlungen aus dem Export von Trade Republic und Vorschläge zu Gebühren und Steuer. Für die Steuer zählt nichts davon.
 
 ## 11. Markt: Lage und Kursprognose
+
+**Geldanlage verstehen** zeigt, was Aktien, Anleihen, Gold und Tagesgeld seit 2000 brachten und wie tief sie fielen. Die Seite ist für alle gleich und kennt deine Zahlen nicht.
 
 **Alle Märkte** (ein Klick auf „Markt“) zeigt je eine Kachel für Krypto, Aktien und Rohstoffe, darunter „Was lief zuletzt am besten?“ in Euro. In jeder Klasse bauen die Seiten aufeinander auf: **Marktlage** (steigt oder fällt es?), **Indikatoren** (teuer oder günstig?), **Kursprognose** (wohin könnte es gehen?). „Weiter“ am Ende jeder Seite führt zur nächsten.
 

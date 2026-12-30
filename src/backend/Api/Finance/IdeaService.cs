@@ -1,11 +1,8 @@
 using KryptoSteuer.Api.Exchanges;
 using KryptoSteuer.Api.Wealth;
 using KryptoSteuer.Application.Finance;
-using KryptoSteuer.Application.Tax;
 using KryptoSteuer.Application.Wealth;
-using KryptoSteuer.TaxEngine.Model;
 using KryptoSteuer.TaxEngine.Time;
-using KryptoSteuer.Domain.Ledger;
 
 namespace KryptoSteuer.Api.Finance;
 
@@ -15,16 +12,16 @@ public sealed class IdeaService(FinanceService finance, WealthService wealth, Ex
     public async Task<IdeasView> GetAsync(CancellationToken cancellationToken) => (await FindAsync(cancellationToken)).View;
 
     /// <summary>Dasselbe aus schon Geladenem.</summary>
-    public async Task<IdeasView> GetAsync(FinanceData data, WealthView money, TaxRunService.ComputedRun computed, CancellationToken cancellationToken) => (await FindAsync(data, money, computed, cancellationToken)).View;
+    public async Task<IdeasView> GetAsync(FinanceData data, WealthView money, CancellationToken cancellationToken) => (await FindAsync(data, money, cancellationToken)).View;
 
     private async Task<(IdeasView View, DateOnly Today)> FindAsync(CancellationToken cancellationToken)
     {
         var data = await finance.LoadAsync(cancellationToken);
-        var (money, computed) = await wealth.WithTaxAsync(cancellationToken);
-        return await FindAsync(data, money, computed, cancellationToken);
+        var money = await wealth.GetAsync(cancellationToken);
+        return await FindAsync(data, money, cancellationToken);
     }
 
-    private async Task<(IdeasView View, DateOnly Today)> FindAsync(FinanceData data, WealthView money, TaxRunService.ComputedRun computed, CancellationToken cancellationToken)
+    private async Task<(IdeasView View, DateOnly Today)> FindAsync(FinanceData data, WealthView money, CancellationToken cancellationToken)
     {
         var today = BerlinTime.DateOf(clock.GetUtcNow());
         var decisions = await store.ReadAsync<FinanceDecisions>(FinanceDocuments.Decisions, cancellationToken);
@@ -32,19 +29,15 @@ public sealed class IdeaService(FinanceService finance, WealthService wealth, Ex
         var (input, accounts, spending) = data;
         // Ein Jahr für die Vorschläge, für die Messung ab der ältesten Zusage.
         var (costs, complete) = await wealth.CostsAsync(input, accounts, accepted.Values.Select(a => a.On).Append(today.AddYears(-1)).Min(), cancellationToken);
-        var section = computed.Summary.Section23;
 
         var last = accounts.Where(a => a.CheckedAtUtc is not null).Select(a => (a.Id, At: a.CheckedAtUtc!.Value))
             .Concat(input.Transactions.GroupBy(t => t.AccountId).Select(g => (Id: g.Key, At: g.Max(t => t.TimestampUtc))))
             .Concat((await hub.StatusAsync(cancellationToken)).Accounts.Where(c => c is { Bookings: true, Error: null, LastSyncAtUtc: not null }).Select(c => (Id: c.AccountId, At: c.LastSyncAtUtc!.Value)));
-        var prices = money.Groups.SelectMany(g => g.Positions).Where(p => p is { AssetId: not null, PriceEur: not null, Basis: not WealthBasis.OpenFutures }).GroupBy(p => p.AssetId!.Value).ToDictionary(g => g.Key, g => g.First().PriceEur);
         var view = Ideas.Find(new IdeaInput(today)
         {
             Spending = spending, Costs = costs, Accounts = accounts.ToDictionary(a => a.Id, a => a.Name),
             KnownUntil = last.GroupBy(l => l.Id).ToDictionary(g => g.Key, g => BerlinTime.DateOf(g.Max(l => l.At))),
-            PrivateGain = section.TotalGainEur, PrivateLimit = section.FreigrenzeEur, Habits = (await store.ReadAsync<FinancePlan>(FinanceDocuments.Plan, cancellationToken))?.Habits ?? [], OpenPoints = computed.Counts.Findings > 0,
-            Lots = [.. computed.Result.Lots.Where(l => l.RemainingQuantity > 0 && computed.Input.Assets[l.AssetId].Class is AssetClass.Crypto or AssetClass.Stablecoin).OrderBy(l => l.Sequence)
-                .Select(l => new OpenLot(l.AccountId, l.AssetId, l.TaxFreeFrom, l.RemainingCostEur, l.RemainingQuantity * prices.GetValueOrDefault(l.AssetId)))],
+            Habits = (await store.ReadAsync<FinancePlan>(FinanceDocuments.Plan, cancellationToken))?.Habits ?? [],
             Dismissed = [.. decisions?.Dismissed.Keys ?? []], Accepted = accepted,
         });
         return (view with { Refreshing = money.Refreshing || !complete }, today);

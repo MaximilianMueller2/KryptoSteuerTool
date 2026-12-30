@@ -20,7 +20,7 @@
   }
   <details class="more"><summary i18n="@@ideas.how">So entstehen die Vorschläge</summary>
     <div class="muted small">
-      <p i18n="@@ideas.how1">Alle Beträge stammen aus deinen eigenen Buchungen und Umsätzen der letzten zwölf Monate. Zuerst kommt, wo die mögliche Ersparnis feststeht, danach der größte Betrag. Was nur bis zum 31.12. geht, steht ab Oktober ganz oben. Preise anderer Anbieter und ihre Angebote kennt die App nicht.</p>
+      <p i18n="@@ideas.how1">Alle Beträge stammen aus deinen eigenen Buchungen und Umsätzen der letzten zwölf Monate. Zuerst kommt, wo die mögliche Ersparnis feststeht, danach der größte Betrag. Preise anderer Anbieter und ihre Angebote kennt die App nicht.</p>
       <p i18n="@@ideas.how2">Nimmst du einen Vorschlag an, misst die App ab diesem Tag, was sich ändert: bei Verträgen jede ausgebliebene oder günstigere Zahlung, bei Gebühren, Gewohnheiten und Kategorien nach drei Monaten den Unterschied zum bisherigen Tempo. Sie kündigt nichts und bewegt kein Geld.</p>
     </div>
   </details>
@@ -35,7 +35,6 @@
         <span class="value"><strong>{{ x.text.value }}</strong><span class="muted small">{{ x.text.unit }}</span></span>
         <mat-icon class="arrow" aria-hidden="true">expand_more</mat-icon>
         <span class="muted small fact">{{ x.text.fact }}</span>
-        @if (x.text.caution; as c) { <span class="small caution"><mat-icon aria-hidden="true">warning</mat-icon>{{ c }}</span> }
       </summary>
       <div class="inside">
         <p class="small">{{ x.text.advice }}</p>

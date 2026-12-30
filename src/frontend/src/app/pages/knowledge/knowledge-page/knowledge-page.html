@@ -1,0 +1,70 @@
+<header class="page-head">
+  <h1 i18n="@@knowledge.title">Geldanlage verstehen</h1>
+  <p i18n="@@knowledge.lead">Was Aktien, Anleihen, Gold und Tagesgeld früher brachten und wie tief sie fielen.</p>
+</header>
+<p class="same" data-testid="knowledge-same"><mat-icon aria-hidden="true">groups</mat-icon><span i18n="@@knowledge.same">Diese Seite ist für alle gleich. Sie kennt deine Zahlen nicht und empfiehlt dir nichts: weder eine Mischung noch einen Zeitpunkt.</span></p>
+@if (error(); as e) { <ks-alert data-testid="error" (closed)="error.set(null)">{{ e }}</ks-alert> }
+@if (view(); as v) {
+  <section class="panel" data-testid="mixes">
+    <h2 i18n="@@knowledge.mixes">Fünf Beispiele im Vergleich</h2>
+    <p class="sub">Gemessen von {{ monthOf(v.mixes.from) }} bis {{ monthOf(v.mixes.to) }}. Mehr Aktien brachten mehr, fielen aber auch tiefer.</p>
+    <ul class="legend">@for (c of classes; track c.id) { <li><span class="dot" [style.background]="c.color" aria-hidden="true"></span>{{ c.label }}</li> }</ul>
+    <ul class="mixes">
+      @for (r of rows(); track r.id) {
+        <li [attr.data-testid]="'mix-' + r.id">
+          <div class="mix"><strong>{{ r.name }}</strong><div class="stack" role="img" [attr.aria-label]="r.text">@for (p of r.parts; track p.label) { <span [style.width.%]="p.share * 100" [style.background]="p.color"></span> }</div><span class="muted small">{{ r.text }}</span></div>
+          <div class="fact"><span class="small muted" i18n="@@knowledge.growth">Zuwachs im Jahr</span><span class="line"><span class="track" aria-hidden="true"><span class="up" [style.width.%]="r.growthWidth"></span></span><strong>{{ r.growth }}</strong></span></div>
+          <div class="fact"><span class="small muted" i18n="@@knowledge.fall">Größter Rückschlag</span><span class="line"><span class="track" aria-hidden="true"><span class="down" [style.width.%]="r.fallWidth"></span></span><strong>{{ r.fall }}</strong></span></div>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="panel" data-testid="knowledge-history">
+    <h2 i18n="@@knowledge.history">So verlief es wirklich</h2>
+    <p class="sub">Was aus 1 € wurde, ohne Steuern gerechnet. Die Vergangenheit sagt nicht, wie es weitergeht.</p>
+    <ks-time-chart label="Wert von einem Euro" i18n-label="@@knowledge.chart" [lines]="lines()" [start]="v.mixes.from" [format]="times" [axisFormat]="times" [height]="320" />
+  </section>
+
+  <section class="panel" data-testid="knowledge-losses">
+    <h2 i18n="@@knowledge.losses">Wie oft stand am Ende weniger da?</h2>
+    <p class="sub" i18n="@@knowledge.lossesAbout">Für jeden möglichen Startmonat nachgerechnet. Wer länger dabeiblieb, stand seltener im Minus.</p>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col" i18n="@@knowledge.example">Beispiel</th><th scope="col" class="num" i18n="@@knowledge.after1">1 Jahr</th><th scope="col" class="num" i18n="@@knowledge.after3">3 Jahre</th><th scope="col" class="num" i18n="@@knowledge.after5">5 Jahre</th><th scope="col" class="num" i18n="@@knowledge.after10">10 Jahre</th></tr></thead>
+      <tbody>@for (r of rows(); track r.id) { <tr><th scope="row">{{ r.name }}</th>@for (l of r.losses; track $index) { <td class="num">{{ l }}</td> }</tr> }</tbody>
+    </table></div>
+    <details class="more" data-testid="knowledge-once"><summary i18n="@@knowledge.once">Auf einmal oder in zwölf Raten?</summary>
+      <p class="muted small" i18n="@@knowledge.onceAbout">Verglichen nach einem Jahr. Was noch wartete, lag auf dem Tagesgeld.</p>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col" i18n="@@knowledge.example">Beispiel</th><th scope="col" class="num" i18n="@@knowledge.better">Auf einmal war besser</th><th scope="col" class="num" i18n="@@knowledge.worstNow">Schlimmster Fall auf einmal</th><th scope="col" class="num" i18n="@@knowledge.worstSplit">Schlimmster Fall in Raten</th></tr></thead>
+        <tbody>@for (r of rows(); track r.id) { <tr><th scope="row">{{ r.name }}</th><td class="num">{{ r.better }}</td><td class="num">{{ r.worstNow }}</td><td class="num">{{ r.worstSplit }}</td></tr> }</tbody>
+      </table></div>
+    </details>
+  </section>
+
+  @let w = v.world;
+  <section class="panel" data-testid="knowledge-world">
+    <h2 i18n="@@knowledge.world">Wie lange kann ein Rückschlag dauern?</h2>
+    <p class="big"><strong>−{{ percent(w.worst.fall) }}</strong>&ngsp;<span>verloren weltweite Aktien von {{ monthOf(w.worst.peak) }} bis {{ monthOf(w.worst.low) }}.</span></p>
+    <p data-testid="knowledge-back">{{ w.worst.back ? 'Erst im ' + monthOf(w.worst.back) + ' war der alte Stand wieder erreicht.' : 'Der alte Stand ist bis heute nicht wieder erreicht.' }}@if (w.inflation !== null) {&ngsp;Die Preise in Deutschland stiegen seit {{ monthOf(w.from) }} um {{ percent(w.inflation / 100, 1) }} im Jahr: Geld ohne Zinsen verlor also jedes Jahr an Kaufkraft. }</p>
+  </section>
+
+  <details class="panel" data-testid="knowledge-words"><summary i18n="@@knowledge.words">Was ist was?</summary>
+    <dl>@for (c of classes; track c.id) { <div><dt>{{ c.label }}</dt><dd>{{ c.what }}</dd></div> }</dl>
+    <p class="muted small" i18n="@@knowledge.noCrypto">Coins sind nicht dabei: Für sie gibt es keine so lange Geschichte, und sie schwanken viel stärker.</p>
+  </details>
+  <details class="panel" data-testid="knowledge-how"><summary i18n="@@knowledge.how">So gemessen</summary>
+    <div class="muted small">
+      <p>Grundlage sind {{ v.mixes.months }} Monate: ein Fonds auf Aktien vieler Industrieländer mit Ausschüttungen und nach Kosten, deutsche Staatsanleihen, nachgerechnet aus den Zinsen zehnjähriger Papiere, kurzfristige Zinsen im Euroraum als Tagesgeld und der Goldpreis in Euro. Einmal im Jahr wird die Mischung wieder auf ihre Anteile gebracht.</p>
+      <p i18n="@@knowledge.how1">Steuern, Kaufgebühren und Kosten für Gold oder Anleihen sind nicht abgezogen. Die Anteile sind frei gewählte Beispiele in gleichen Schritten, keine Vorschläge. Rund 25 Jahre sind für lange Zeiträume wenig: Wer nach zehn Jahren „nie“ liest, hat nur wenige unabhängige Fälle vor sich.</p>
+      <p i18n="@@knowledge.how2">Die Seite beschreibt Vergangenes und ist keine Anlageberatung. Ob und wie jemand anlegt, hängt von Dingen ab, die eine Person mit Erlaubnis zur Anlageberatung klären darf; unabhängige Grundlagen bieten zum Beispiel Verbraucherzentralen.</p>
+    </div>
+  </details>
+  <ks-next-page link="/markt" label="Alle Märkte" i18n-label="@@next.markets" about="Wie stehen Krypto, Aktien und Rohstoffe gerade?" i18n-about="@@next.marketsAbout" />
+} @else if (stuck() || error()) {
+  <p data-testid="knowledge-stuck" i18n="@@knowledge.stuck">Die langen Kursreihen sind noch nicht vollständig da. Die App lädt sie im Hintergrund weiter.</p>
+  <button matButton="tonal" type="button" (click)="load()" data-testid="knowledge-again" i18n="@@knowledge.again">Noch einmal nachsehen</button>
+} @else {
+  <p class="muted" role="status" data-testid="knowledge-loading">{{ waiting() ? 'Die Kurse seit 2000 werden geladen …' : 'Wird geladen …' }}</p>
+  <mat-progress-bar mode="indeterminate" />
+}

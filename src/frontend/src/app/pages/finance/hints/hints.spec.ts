@@ -15,8 +15,8 @@ describe('Hinweise in Worten', () => {
     expect(hintText(hint({ kind: 'Shortfall', day: '2027-02-28', amount: null })).text).not.toContain('€');
   });
 
-  it('übernimmt Vorschläge mit ihrem Betrag und sagt, wenn er vorläufig ist', () => {
-    const idea: Idea = { id: 'idea:limit:2026', kind: 'FreeLimit', name: null, amount: 600.9, gain: null, part: 320.9, year: 2026, accountId: null, count: null, uncertain: true };
-    expect(hintText(hint({ kind: 'Idea', name: null, day: null, idea }))).toMatchObject({ title: 'Freigrenze ausnutzen', text: 'bis 320 € steuerfrei. Vorläufig, es sind noch Punkte offen.', view: 'sparen' });
+  it('übernimmt Vorschläge mit ihrem Betrag', () => {
+    const idea: Idea = { id: 'idea:allowance:2026', kind: 'TaxAllowance', name: 'Beispiel', amount: 280, gain: 263.75, year: 2026, accountId: null, count: null };
+    expect(hintText(hint({ kind: 'Idea', name: null, day: null, idea }))).toMatchObject({ text: 'bis 264 € zurück.', view: 'sparen' });
   });
 });

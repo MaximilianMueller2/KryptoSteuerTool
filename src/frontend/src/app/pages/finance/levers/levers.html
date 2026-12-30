@@ -1,22 +1,18 @@
-<section class="panel" data-testid="levers">
-  <h2 i18n="@@levers.title">Da geht noch was</h2>
-  @if (all().length) {
-    <p class="figure" aria-live="polite" data-testid="levers-sum"><strong>{{ euros(sum()) }}</strong>&ngsp;<span>im Monat mehr{{ rates() ? ': Aus ' + rates()!.from + ' Sparrate würden ' + rates()!.to : '' }}.</span></p>
-    <div class="long" data-testid="levers-long">
-      <span class="spans" role="group" aria-label="Wie lange?" i18n-aria-label="@@levers.long">@for (y of spans; track y) { <button type="button" [class.on]="years() === y" [attr.aria-pressed]="years() === y" (click)="years.set(y)" [attr.data-testid]="'levers-' + y">{{ y }} Jahre</button> }</span>
-      <span aria-live="polite">Das sind etwa <strong>{{ long().paid }}</strong>@if (long().grown) {, angelegt in deiner Stufe „{{ long().level }}“ üblicherweise <strong>{{ long().grown }}</strong>}.</span>
-    </div>
+<section data-testid="levers">
+  <h3 i18n="@@levers.title">Was sich ändern ließe</h3>
+  @if (levers().length) {
+    <p class="muted" data-testid="levers-sum">Hake an, was für dich in Frage kommt. Zusammen: <strong>{{ euros(sum()) }}</strong> im Monat.</p>
     <ul>
       @for (l of shown(); track l.id) {
         <li [attr.data-testid]="'lever-' + l.id">
-          <mat-checkbox [checked]="isOn(l.id)" (change)="toggle(l.id, $event.checked)"><span class="what"><mat-icon aria-hidden="true">{{ l.icon }}</mat-icon><span><span class="name">{{ l.name }}</span><span class="muted small">{{ l.how }}</span></span></span></mat-checkbox>
+          <mat-checkbox [checked]="isOn(l.id)" (change)="toggle(l.id, $event.checked)"><span class="what"><mat-icon aria-hidden="true">{{ l.icon }}</mat-icon><span><span class="name">{{ l.name }}</span><span class="muted small">{{ l.how }}@if (l.planned) { <span class="planned"> · schon vorgenommen</span> }</span></span></span></mat-checkbox>
           <strong>+{{ euros(l.perMonth) }}</strong>
           @if (l.habit; as h) { <button matIconButton type="button" [disabled]="busy()" (click)="removed.emit(h)" [attr.aria-label]="l.name + ' löschen'" data-testid="habit-remove"><mat-icon>delete</mat-icon></button> }
         </li>
       }
     </ul>
     <div class="row">
-      @if (!full() && all().length > shown().length) { <button matButton type="button" (click)="full.set(true)" data-testid="levers-all">Alle {{ all().length }} zeigen</button> }
+      @if (!full() && levers().length > shown().length) { <button matButton type="button" (click)="full.set(true)" data-testid="levers-all">Alle {{ levers().length }} zeigen</button> }
       <a matButton="tonal" routerLink="/finanzplan" [queryParams]="{ ansicht: 'sparen' }" data-testid="levers-do" i18n="@@levers.do">Vornehmen und messen</a>
     </div>
   } @else { <p class="muted" data-testid="levers-none" i18n="@@levers.none">In deinen Zahlungen fällt gerade nichts auf, was sich leicht senken ließe.</p> }
@@ -33,9 +29,9 @@
   } @else {
     <p class="small muted own"><span i18n="@@levers.own">Was du an der Supermarktkasse mitkaufst oder bar bezahlst, etwa Zigaretten, sieht die App nicht einzeln.</span> <button matButton type="button" (click)="adding.set(true)" data-testid="habit-add"><mat-icon>add</mat-icon><ng-container i18n="@@levers.add">Selbst eintragen</ng-container></button></p>
   }
-  <details class="more"><summary i18n="@@levers.how">So gerechnet</summary>
+  <details class="more"><summary i18n="@@levers.how">Woher kommen die Beträge?</summary>
     <div class="muted small">
-      <p i18n="@@levers.how1">Alles stammt aus deinen eigenen Zahlungen der letzten bis zu zwölf vollen Monate, nichts aus Durchschnitten anderer Haushalte. Gewohnheiten erkennt die App am Laden; sie zählen hier zur Hälfte. Bei Kategorien ist der Vergleich dein eigenes Vorher oder das günstigste Viertel deiner Monate. Kein Euro steht zweimal da. Der angelegte Betrag folgt dem, was deine Stufe seit 2000 im Schnitt brachte, vor Steuern und ohne Zusage.</p>
+      <p i18n="@@levers.how1">Alles stammt aus deinen eigenen Zahlungen der letzten bis zu zwölf vollen Monate, nichts aus Durchschnitten anderer Haushalte. Gewohnheiten erkennt die App am Laden; sie zählen hier zur Hälfte. Bei Kategorien ist der Vergleich dein eigenes Vorher oder das günstigste Viertel deiner Monate. Kein Euro steht zweimal da.</p>
       <p i18n="@@levers.how2">Das Häkchen spielt nur durch, was wäre, und speichert nichts. Ob dir etwas sein Geld wert ist, entscheidest du: Unter „Was bringt am meisten?“ blendest du es mit „Passt so“ dauerhaft aus.</p>
     </div>
   </details>

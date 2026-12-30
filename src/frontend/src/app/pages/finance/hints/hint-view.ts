@@ -23,7 +23,7 @@ export function hintText(h: Hint): HintText {
     case 'ReviewDue': return say('event_available', 'Zeit für deinen kurzen Blick auf die Finanzen', 'Fünf Minuten genügen. Das meiste hat die App schon nachgesehen.');
     case 'Idea': {
       const t = textOf(h.idea!);
-      return say(t.icon, titleOf(h.idea!), `${t.value} ${t.unit}.${t.caution ? ' Vorläufig, es sind noch Punkte offen.' : ''}`);
+      return say(t.icon, titleOf(h.idea!), `${t.value} ${t.unit}.`);
     }
   }
 }

@@ -86,11 +86,9 @@ public static class ExchangeServiceCollectionExtensions
         services.AddScoped<Finance.PlanService>();
         services.AddScoped<Finance.IdeaService>();
         services.AddScoped<Finance.HintService>();
-        services.AddScoped<Finance.LongRunService>();
-        services.AddSingleton<Finance.LongRunCache>();
         services.AddScoped<Finance.AdviceService>();
-        services.AddSingleton<Finance.AdviceCache>();
-        services.AddSingleton<Application.Finance.Advice.MarketOutlooks>();
+        services.AddScoped<Knowledge.KnowledgeService>();
+        services.AddSingleton<Knowledge.KnowledgeCache>();
         services.AddScoped<Application.Finance.IMoneyFacts, Finance.MoneyFactsSource>();
         services.AddScoped<Wealth.WealthService>();
 

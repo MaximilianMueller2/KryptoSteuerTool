@@ -1,0 +1,40 @@
+# 32 – Rechtlicher Rahmen
+
+**Stand 30.12.2026.** Der Nutzer hat vorgegeben, die ganze App auf fünf Bereiche zu prüfen: Aufsichtsrecht, Steuerrecht, Datenschutz, Zivil- und Wettbewerbsrecht samt Datenlizenzen, Abschluss-Check. Dieses Kapitel hält fest, was gilt, was geändert wurde und was offen ist.
+
+**Keine Rechtsberatung.** Geprüft hat hier niemand mit juristischer Zulassung, sondern ein Programm anhand öffentlich auffindbarer Texte, zum Teil nur in Auszügen. Vor einer Weitergabe der App an andere müssen eine Steuerberatung und eine Fachanwältin oder ein Fachanwalt prüfen (Abschnitt „Vor der Weitergabe“).
+
+## 1. Keine persönliche Anlageberatung
+
+**Regel.** Anlageberatung ist eine Empfehlung an eine Person zu Geschäften mit bestimmten Finanzinstrumenten, die sich auf ihre persönlichen Umstände stützt oder als für sie geeignet dargestellt wird (§ 2 Abs. 2 Nr. 4 WpIG). Die App zieht die Grenze bewusst enger als das Gesetz: Auch Anlageklassen, Quoten und Zeitpunkte verknüpft sie nie mit den Zahlen des Nutzers.
+
+**Zwei getrennte Seiten:**
+
+| | Eigene Zahlen (Konten, Steuer, Vermögen, Finanzplan) | Markt |
+|---|---|---|
+| kennt | Buchungen, Umsätze, Bestand | nur öffentliche Daten |
+| sagt | was war, was ist, was übrig bleibt, was die eigenen Ausgaben kosten | wie es um Märkte steht und stand, für alle gleich |
+| sagt nie | was, wie viel oder wann jemand kaufen, verkaufen oder umschichten soll | was für diese Person passt |
+
+Ein Architekturtest hält das fest: Die Marktbereiche dürfen Konten, Buchungen, Bankumsätze, Vermögen, Finanzplan und Steuer nicht verwenden.
+
+**Geändert im Finanzplan (#142):**
+
+| Vorher | Jetzt |
+|---|---|
+| Vermögen in 5 bis 30 Jahren, „Wege im Vergleich“ | Sparrate der nächsten Monate, „Vorher“ und „Nach Optimierungen“ ([28](28-finanzplan.md), Abschnitt 7) |
+| fünf Fragen zum Risiko, Stufe, Aufteilung mit Beträgen | entfernt |
+| Marktlage und Prognosen neben den eigenen Beträgen | entfernt |
+| „Verluste verrechnen“, „Freigrenze ausnutzen“ | entfernt |
+| Reihenfolge fürs freie Geld endet mit „langfristig anlegen“ | endet mit „Frei für dich“ |
+| Bewertung, welche Versicherung jemand braucht | Liste, was jede zahlt, ohne Urteil (§ 34d GewO) |
+| Vermögen und Aufteilung an eine KI, nach Einwilligung | gehen nicht mehr hinaus; der Auftrag verbietet Empfehlungen |
+
+**Noch zu prüfen:** Markt, Coins, Börsen-Finder und Kursprognosen (Etappe B).
+
+## 2. Quellen
+
+- Deutsche Bundesbank und BaFin, Informationsblatt zum Tatbestand der Anlageberatung: https://bundesbank.de/resource/blob/598312/f39e5ee8c04f323690cc8ca1b5fdfa26/mL/informationsblatt-zum-tatbestand-der-anlageberatung-data.pdf
+- Zur Fassung des BaFin-Merkblatts vom Februar 2025: https://www.gvw.com/aktuelles/blog/detail/aktualisiertes-merkblatt-der-bafin-zur-anlageberatung-und-einordnung-von-finfluencern
+
+Gelesen wurden Auszüge aus einer Websuche, nicht die vollständigen Texte.

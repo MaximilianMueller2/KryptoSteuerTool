@@ -6,7 +6,7 @@
     } @else if (consent(); as c) {
       <div class="state" data-testid="money-ai-on">
         <span class="chip ok"><mat-icon aria-hidden="true">check</mat-icon><ng-container i18n="@@moneyAi.on">Eingeschaltet</ng-container></span>
-        <span class="muted small grow">{{ nameOf(c.provider) }}, {{ c.wealth ? 'mit Vermögen' : 'ohne Vermögen' }}, seit {{ c.givenAtUtc | date: 'dd.MM.yyyy' }}</span>
+        <span class="muted small grow">{{ nameOf(c.provider) }}, seit {{ c.givenAtUtc | date: 'dd.MM.yyyy' }}</span>
         <button matButton type="button" [disabled]="busy()" (click)="decide()" data-testid="money-ai-change" i18n="@@moneyAi.change">Ändern</button>
         <button matButton type="button" class="danger" [disabled]="busy()" (click)="revoke()" data-testid="money-ai-revoke" i18n="@@moneyAi.revoke">Ausschalten</button>
       </div>
@@ -85,10 +85,9 @@
           <li i18n="@@moneyAi.stays1">dein Name, deine Banken, Konten und Kontonummern</li>
           <li i18n="@@moneyAi.stays2">einzelne Zahlungen, Händler und Verwendungszwecke</li>
           <li i18n="@@moneyAi.stays3">Ausgaben für Gesundheit, Kinder und Ämter: Sie stecken nur unerkannt in „Übriges“</li>
-          <li i18n="@@moneyAi.stays4">Namen deiner Sparziele, einzelne Coins und Wertpapiere</li>
+          <li i18n="@@moneyAi.stays4">Namen deiner Sparziele und alles über deine Geldanlage: Coins, Wertpapiere, Edelmetalle und Immobilien</li>
         </ul></div>
     </div>
-    <mat-checkbox [checked]="wealth()" (change)="setWealth($event.checked)" data-testid="money-ai-wealth"><ng-container i18n="@@moneyAi.wealth">Zusätzlich auch mein Vermögen nach Arten senden, etwa „Kryptowerte: 18.000 €“, dazu deine Stufe beim Anlegen mit der Aufteilung in Prozent und was der App bei Handelsgebühren und Steuern auffällt</ng-container></mat-checkbox>
     <details class="more" data-testid="money-ai-preview"><summary i18n="@@moneyAi.exact">Genauen Text ansehen</summary><p class="muted small" i18n="@@moneyAi.local">Die Vorschau entsteht auf deinem Rechner. Dabei wird nichts gesendet.</p><ng-container [ngTemplateOutlet]="sent" /></details>
 
     <h3 i18n="@@moneyAi.decideTitle">3. Deine Entscheidung</h3>
@@ -112,10 +111,10 @@
 <ng-template #answer let-a>
   <div class="answer" [attr.data-testid]="'answer-' + a.id">
     <p class="text">{{ a.answer }}</p>
-    @if (a.steps.length) { <h4 i18n="@@moneyAi.steps">Das kannst du tun</h4><ul>@for (s of a.steps; track $index) { <li>{{ s }}</li> }</ul> }
+    @if (a.steps.length) { <h4 i18n="@@moneyAi.steps">Mögliche Schritte</h4><ul>@for (s of a.steps; track $index) { <li>{{ s }}</li> }</ul> }
     @if (a.unproven.length) { <p class="small caution" data-testid="money-ai-unproven"><mat-icon aria-hidden="true">warning</mat-icon><span>Von der KI selbst gerechnet, bitte nachprüfen: {{ a.unproven.join(', ') }}</span></p> }
     @if (a.missing; as m) { <p class="muted"><strong i18n="@@moneyAi.missing">Dafür fehlt noch:</strong> {{ m }}</p> }
-    <p class="muted small" i18n="@@moneyAi.limits">Eine KI kann sich irren. Das ist keine Anlage-, Steuer- oder Rechtsberatung.</p>
+    <p class="muted small" i18n="@@moneyAi.limits">Eine KI kann sich irren. Das ist keine Anlage-, Steuer- oder Rechtsberatung. Fragen zu Geldanlagen soll sie nur allgemein beantworten.</p>
     <details class="more"><summary i18n="@@moneyAi.about">Was wurde gesendet?</summary>
       <p class="muted small">{{ a.atUtc | date: 'dd.MM.yyyy, HH:mm' }} Uhr an {{ nameOf(a.provider) }} ({{ a.model }})@if (a.costUsd !== null) {, etwa {{ a.costUsd | number: '1.2-2' }} $}</p>
       <pre tabindex="0">{{ a.sent }}</pre>

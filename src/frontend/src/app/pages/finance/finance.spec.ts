@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { AdviceView, BudgetView, GrowthView, Hint, HintsView, IdeasView, Payment, PaymentCategory, SpendingMonth, SpendingView } from '../../core/api/finance-api';
+import { AdviceView, BudgetView, Hint, HintsView, IdeasView, Payment, PaymentCategory, SpendingMonth, SpendingView } from '../../core/api/finance-api';
 import { AccountStats, Connection } from '../../core/api/models';
 import { ConnectionStore } from '../../core/stores/connection-store';
 import { OverviewStore } from '../../core/stores/overview-store';
@@ -111,13 +111,12 @@ describe('Finanzplan', () => {
   };
   const NO_HINTS: HintsView = { bank: true, free: 1880, readyFrom: null, last: null, hints: [], refreshing: false };
   const advice: AdviceView = {
-    checkup: { checks: [{ topic: 'Safety', state: 'Open', reason: 'CoversOpen', value: null, target: null, name: null, covers: [], readyFrom: null }], next: ['Safety'] },
-    balance: { cash: 5000, invested: 0, tied: 0, debts: 0, net: 5000, kinds: [{ kind: 'Cash', value: 5000 }], lump: null, unpriced: [] }, protection: { life: null, covers: [{ kind: 'Liability', need: 'Must', state: 'Unknown', stated: false, seen: null, perYear: null }], small: [], perYear: 0, debts: [] }, refreshing: false,
-    investing: { profile: { answers: null, suggested: null, limits: [], own: null, level: null }, crypto: null, conduct: null, mixes: null, plan: null, goals: [], markets: [] },
+    checkup: { checks: [{ topic: 'Safety', state: 'Open', reason: 'NotKnown', value: null, target: null, name: null, readyFrom: null }], next: ['Safety'] },
+    balance: { cash: 5000, invested: 0, tied: 0, debts: 0, net: 5000, kinds: [{ kind: 'Cash', value: 5000 }], unpriced: [] }, protection: { covers: [{ kind: 'Liability', state: 'Unknown', stated: false, seen: null, perYear: null }], small: [], perYear: 0, debts: [] }, refreshing: false,
     reviews: [],
   };
   const NO_IDEAS: IdeasView = { open: [], accepted: [], hidden: [], refreshing: false };
-  async function open(view: SpendingView | null, accounts: AccountStats[] = [], connected: Partial<Connection>[] = [], ideas = NO_IDEAS, growth: GrowthView | null = null, hints = NO_HINTS) {
+  async function open(view: SpendingView | null, accounts: AccountStats[] = [], connected: Partial<Connection>[] = [], ideas = NO_IDEAS, hints = NO_HINTS) {
     const { http, create } = setup(FinancePage, [
       { provide: ConnectionStore, useValue: { finished, of: (id: string) => connected.find((c) => c.accountId === id), all: () => connected } },
       { provide: OverviewStore, useValue: { overview: signal({ ...emptyOverview, accountStats: accounts }), refresh: () => undefined } },
@@ -126,7 +125,6 @@ describe('Finanzplan', () => {
     await fixture.whenStable();
     http.expectOne('/api/finance/spending').flush(view);
     http.expectOne('/api/finance/ideas').flush(ideas);
-    http.expectOne('/api/finance/growth').flush(growth);
     await fixture.whenStable();
     if (view?.bankSince) {
       http.expectOne('/api/finance/plan').flush(budget);
@@ -285,10 +283,10 @@ describe('Finanzplan', () => {
     expect(text(fixture, 'budget')).toContain('von dir angegeben');
   });
 
-  it('nennt den nächsten Schritt und speichert Angaben zur Absicherung', async () => {
+  it('nennt den nächsten Schritt und speichert Angaben zu Versicherungen', async () => {
     const { http, fixture } = await open(viewOf(steady(), MONTHS, { bankSince: '2025-01-01' }));
-    expect(text(fixture, 'checkup-next')).toContain('Bin ich gut abgesichert?');
-    expect(el(fixture, 'checkup-next')!.querySelector('a')!.getAttribute('href')).toBe('/finanzplan?ansicht=absichern');
+    expect(text(fixture, 'checkup-next')).toContain('Reicht meine Reserve?');
+    expect(el(fixture, 'checkup-next')!.querySelector('a')!.getAttribute('href')).toBe('/finanzplan?ansicht=reihenfolge');
     await showView(fixture, 'absichern');
     await click(fixture, 'cover-no');
     const saved = http.expectOne('/api/finance/advice/covers');
@@ -296,15 +294,21 @@ describe('Finanzplan', () => {
     saved.flush(null);
     await showView(fixture, 'bilanz');
     expect(text(fixture, 'balance-net')).toBe('5.000 €');
+    // Wie jemand anlegen soll, sagt der Finanzplan nicht, auch nicht über eine alte Adresse.
     await showView(fixture, 'anlegen');
-    await click(fixture, 'level-Cautious');
-    expect(http.match('/api/finance/advice/level').map((r) => r.request.body)).toEqual([{ level: 'Cautious' }]);
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toMatch(/Deine Stufe|Wie lege ich an/);
+  });
+
+  it('führt von den Ausgaben zur Vorhersage der Sparrate', async () => {
+    const { fixture } = await open(viewOf(steady(), MONTHS, { bankSince: '2025-01-01' }));
+    await showView(fixture, 'sparrate');
+    expect(text(fixture, 'forecast-early')).toContain('fehlt dein Einkommen');
   });
 
   it('zeigt im Überblick, was wichtig ist, und nimmt ein Ausblenden zurück', async () => {
     const view = viewOf(steady(), MONTHS, { bankSince: '2025-01-01' });
     const hint: Hint = { id: 'double:a+b', kind: 'Double', name: 'Möbel', amount: 89, day: '2026-06-04', likely: false, idea: null };
-    const { http, fixture } = await open(view, [], [], NO_IDEAS, null, { ...NO_HINTS, hints: [hint] });
+    const { http, fixture } = await open(view, [], [], NO_IDEAS, { ...NO_HINTS, hints: [hint] });
     expect(text(fixture, 'double:a+b')).toContain('Vielleicht doppelt bezahlt: Möbel');
     expect(el(fixture, 'hint-open')!.getAttribute('href')).toBe('/finanzplan?ansicht=regelmaessig');
     const answer = async (dismissed: boolean, hints: Hint[]) => {
@@ -338,7 +342,7 @@ describe('Finanzplan', () => {
   });
 
   it('zeigt Vorschläge aus Gebühren auch ohne Bank und Zahlungen', async () => {
-    const fees = { id: 'idea:fees:x', kind: 'TradingFees' as const, name: 'Börse', amount: 90, gain: null, part: null, year: null, accountId: 'x', count: 9, uncertain: false };
+    const fees = { id: 'idea:fees:x', kind: 'TradingFees' as const, name: 'Börse', amount: 90, gain: null, year: null, accountId: 'x', count: 9 };
     const { http, fixture } = await open(null, [], [], { ...NO_IDEAS, open: [fees] });
     expect(text(fixture, 'bank-step')).toContain('Verbinde zuerst dein Bankkonto');
     expect(text(fixture, 'idea:fees:x')).toContain('Handelsgebühren bei Börse');
@@ -351,16 +355,6 @@ describe('Finanzplan', () => {
     http.expectOne('/api/finance/ideas').flush({ ...NO_IDEAS, accepted: [{ id: 'idea:fees:x', kind: 'TradingFees', name: 'Börse', on: '2026-12-29', perYear: 90, outcome: 'TooEarly', saved: null }] });
     await fixture.whenStable();
     expect(text(fixture, 'accepted-idea:fees:x')).toContain('Messbar ab dem 29.03.2027');
-  });
-
-  it('zeigt die lange Sicht ohne Bank, sobald es Wertpapiere gibt', async () => {
-    const run = { from: '2000-07-01', to: '2026-11-01', months: 316, growth: 0.061, swing: 0.141, worst: { peak: '2000-08-01', low: '2009-02-01', fall: 0.56, back: '2014-05-01' }, inflation: 1.9 };
-    const { fixture } = await open(null, [], [], NO_IDEAS, { run, securities: 10_000, invested: 300, refreshing: false });
-    expect(text(fixture, 'growth-fall')).toContain('Von August 2000 bis Februar 2009 verloren weltweite Aktien 56 %. Erst im Mai 2014');
-    expect(el(fixture, 'money-steps')).toBeNull();
-    expect(el(fixture, 'bank-step')).not.toBeNull();
-    TestBed.resetTestingModule();
-    expect(el((await open(null, [], [], NO_IDEAS, { run, securities: null, invested: null, refreshing: false })).fixture, 'growth')).toBeNull();
   });
 
   it('nennt den laufenden Monat unvollständig', async () => {
