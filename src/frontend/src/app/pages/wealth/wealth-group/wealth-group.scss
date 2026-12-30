@@ -2,7 +2,7 @@
 .panel { scroll-margin-top: 16px; }
 .panel > summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; color: inherit; }
 .panel > summary::-webkit-details-marker { display: none; }
-.panel > summary mat-icon:not(.arrow) { color: var(--mat-sys-primary); }
+.panel > summary mat-icon:not(.arrow) { color: var(--mat-sys-on-surface-variant); }
 .panel > summary h2 { margin: 0; }
 .panel[open] > summary .arrow { transform: rotate(180deg); }
 .panel > summary strong { font: var(--mat-sys-title-large); font-variant-numeric: tabular-nums; }

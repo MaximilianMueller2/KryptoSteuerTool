@@ -17,7 +17,7 @@ Der Verweis „Weiter“ am Ende jeder eigenen Seite folgt derselben Reihenfolge
 
 ## Wo bin ich?
 
-- **Hauptmenü** zeigt den Bereich, die **zweite Leiste** seine Seiten, in allen Bereichen gleich. Wo sich Seiten eine Adresse teilen (Vermögen, Finanzplan), bleibt sie beim Scrollen stehen (`.sub.stay`).
+- **Hauptmenü** zeigt den Bereich, ohne Aufklappmenü, auf dem Handy als Leiste am unteren Rand (`docs/35-design.md`), die **zweite Leiste** seine Seiten, in allen Bereichen gleich. Wo sich Seiten eine Adresse teilen (Vermögen, Finanzplan), bleibt sie beim Scrollen stehen (`.sub.stay`).
 - **Pfad** (`ks-crumbs`) über jeder Seite außer dem Überblick. Er ersetzt die einzelnen „Zurück“-Verweise. Seiten mit eigenem Namen (Coin, Aktie, Report) melden ihn mit `namePage`.
 - **Überschrift und Frage** kommen aus `areas.ts`: Seite, Menü, Suche und Pfad heißen dadurch immer gleich.
 

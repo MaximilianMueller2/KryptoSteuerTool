@@ -25,7 +25,7 @@ describe('Deutungen der Prognose', () => {
   });
 
   it('nennt den Stand eines Einflusses in einem Wort', () => {
-    expect([1.2, -0.2, -0.5, null].map((s) => driverState(s)?.name)).toEqual(['bullish', 'neutral', 'bearish', undefined]);
+    expect([1.2, -0.2, -0.5, null].map((s) => driverState(s)?.name)).toEqual(['positiv', 'neutral', 'negativ', undefined]);
   });
 
   it('vergleicht den Fehler mit einer Rechnung nur aus der Schwankung', () => {

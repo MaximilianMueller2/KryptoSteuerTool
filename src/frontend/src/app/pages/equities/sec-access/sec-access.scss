@@ -1,6 +1,6 @@
 summary { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
-summary mat-icon { flex: none; color: var(--mat-sys-primary); }
+summary mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
 .action { color: var(--mat-sys-primary); font: var(--mat-sys-label-large); }
 details[open] .action { display: none; }
 details[open] summary { margin-bottom: 12px; }

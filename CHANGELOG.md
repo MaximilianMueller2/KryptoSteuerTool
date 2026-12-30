@@ -7,6 +7,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Ruhigeres Aussehen:** Die ganze App ist jetzt überwiegend weiß, grau und anthrazit mit einem einzigen Blau. Grün, Ocker und Rot stehen nur noch da, wo sie etwas bedeuten. Es fehlt keine Funktion.
+- **Einfacheres Menü:** Fünf Bereiche ohne Aufklappmenü. Auf dem Handy liegen sie als Leiste am unteren Rand. Schriftgröße, „Deine Daten“ und „Über die App“ findest du hinter dem Zahnrad oben rechts.
+- **Klarerer Überblick:** Oben dein Nettovermögen, mit Besitz und Schulden getrennt, daneben dein freier Betrag im Monat. „Zu erledigen“ sammelt alles Offene an einer Stelle. Meldungen sind nur noch eine Zeile, ein Klick zeigt die Schlagzeilen.
+- **Genauer benannt:** Der steuerfreie Anteil deiner Coins heißt jetzt „Haltefrist“ und gilt nur für den geprüften Bestand. Die Marktlage heißt „positiv“ oder „negativ“ statt „bullish“ oder „bearish“.
 - **Konten steht jetzt oben rechts:** Aus deinen Konten entsteht alles andere, deshalb stehen sie auf jeder Seite für sich. Der Knopf „Hochladen“ ist dort aufgegangen. Dateien kannst du weiterhin überall in die App ziehen.
 - **Immer wissen, wo du bist:** Über jeder Seite steht der Weg dorthin, und jeder Teil davon führt zurück. Das Menü folgt einer klaren Reihenfolge: Vermögen, Finanzplan, Steuer. Der Markt steht für sich.
 - **Finanzplan aufgeräumt:** Statt vieler zugeklappter Zeilen gibt es sieben klar benannte Seiten: Dein Stand, Ausgaben, Sparen, Ziele und Pläne, Schulden und Schutz, Rückblick, KI fragen. Was dort steht, siehst du sofort.

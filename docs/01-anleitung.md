@@ -22,17 +22,19 @@ Die Startseite zeigt das Wichtigste auf einen Blick: dein **Vermögen** mit Verl
 
 **Wo bin ich?** Der Pfad über jeder Seite („Überblick > Finanzplan > Sparen“) sagt es dir, jeder Teil davon führt zurück. Die Leiste darunter im Kopf zeigt, was es im selben Bereich noch gibt, und am Ende einer Seite steht, wie es weitergeht: Konten, Vermögen, Finanzplan, Steuer. Der Markt steht für sich.
 
-**Vielleicht nicht mehr aktuell:** Kommt ein Konto ohne Anbindung länger als 30 Tage ohne neuen Export aus, steht das auf Startseite, Konten, Vermögen und Steuer. Dasselbe gilt, wenn der Abruf einer Börse seit Tagen gestört ist oder deine Bank Bewegungen meldet, die im letzten Export fehlen. Gab es einfach nichts Neues, genügt ein Klick auf „Es gab nichts Neues“; ein Export ohne neue Buchungen zählt genauso.
+**Vielleicht nicht mehr aktuell:** Kommt ein Konto ohne Anbindung länger als 30 Tage ohne neuen Export aus, steht das auf dem Überblick unter „Zu erledigen“ und auf Konten, Vermögen und Steuer. Dasselbe gilt, wenn der Abruf einer Börse seit Tagen gestört ist oder deine Bank Bewegungen meldet, die im letzten Export fehlen. Gab es einfach nichts Neues, genügt ein Klick auf „Es gab nichts Neues“; ein Export ohne neue Buchungen zählt genauso.
 
 - **Deine Finanzen:** **Vermögen** (Wie viel ist alles zusammen wert?), **Finanzplan** (Wohin geht mein Geld, und was kann ich daraus machen?), **Steuer** (Was muss ich versteuern?). Alle drei entstehen von selbst aus deinen **Konten**.
 - **Der Markt:** getrennt nach **Krypto** (Marktlage, Indikatoren, Kursprognose, Coin-Check), **Aktien** (dazu der Aktien-Check) und **Rohstoffe** (jeweils Marktlage, Indikatoren, Kursprognose). Dafür brauchst du keine eigenen Daten, und nichts davon fließt in die Steuer ein.
 
-**Schrift zu klein?** „Aa“ oben neben der Suche stellt die ganze App auf „Groß“ oder „Sehr groß“. Die Wahl gilt für alle Seiten und bleibt in diesem Browser gemerkt.
+**Schrift zu klein?** Das Zahnrad oben rechts stellt die ganze App auf „Groß“ oder „Sehr groß“. Die Wahl gilt für alle Seiten und bleibt in diesem Browser gemerkt.
 
 **Suchen** (oben rechts oder Strg+K) findet Seiten, Themen und Coins, auch über andere Begriffe: „Haltefrist“, „Gold“, „DAX“ oder „SOL“.
 Die Leiste oben bleibt beim Scrollen stehen und hebt den Bereich hervor, in dem du gerade bist. Das Logo links und „Überblick“ führen zur Startseite.
 
-Fährst du mit der Maus über einen Bereich, klappt ein Menü mit seinen Seiten auf. Mit der Tastatur öffnet Pfeil nach unten das Menü, auf dem Handy führt Antippen direkt in den Bereich. Unter **Markt** stehen Krypto, Aktien und Rohstoffe nebeneinander; der Punkt daneben zeigt, ob die Lage gerade gut oder schlecht ist. In der zweiten Leiste wechselst du zwischen ihnen.
+Ein Klick auf einen Bereich öffnet ihn; seine Seiten stehen dann in der zweiten Leiste. Auf dem Handy liegen die Bereiche als feste Leiste am unteren Rand. Unter **Markt** wechselst du in der zweiten Leiste zwischen Krypto, Aktien und Rohstoffen.
+
+**Zu erledigen** auf dem Überblick sammelt alles, was noch offen ist: unvollständige Coins, Konten mit altem Stand, Hinweise aus dem Finanzplan und offene Schritte der Steuer. Jeder Punkt führt direkt an seine Stelle.
 
 Unter **Steuer** führt die Übersicht durch das gewählte Jahr und hebt den nächsten Schritt hervor:
 
@@ -230,7 +232,7 @@ In der Spirale hebt ein Klick auf einen Zeitraum diesen Zyklus hervor.
 
 **Monthly Returns:** Die Tabelle zeigt je Jahr und Monat, wie viel Prozent Bitcoin, der Nasdaq 100 oder ein großer ETF gewann oder verlor. Unter „Jahre“ wählst du zum Beispiel nur „Midterm Years“.
 
-Unter **Patterns & Structure** steht der Kerzenchart. Wähle Coin und Kerzendauer: Ein Wort sagt dir, ob die Lage eher bullish, eher bearish oder unklar ist, und bis zu welchem Kurs das gilt. Pfeile zeigen bis zu vier mögliche Fortsetzungen, gestrichelt heißt: gilt erst ab einem bestimmten Kurs.
+Unter **Patterns & Structure** steht der Kerzenchart. Wähle Coin und Kerzendauer: Ein Wort sagt dir, ob die Lage eher positiv, eher negativ oder unklar ist, und bis zu welchem Kurs das gilt. Pfeile zeigen bis zu vier mögliche Fortsetzungen, gestrichelt heißt: gilt erst ab einem bestimmten Kurs.
 Ein Klick auf eine Karte darunter zeigt nur diese Theorie, mit Ziel, Stopp und der Quote, mit der sie früher aufging. Alles Weitere steht unter **Details**: jedes Muster, Trends (Higher Highs, Lower Lows …), Unterstützungen, die Anzeichen für Böden und Hochs und die Rückrechnung. „Vorteil nicht belegt“ heißt dort: Verlass dich nicht darauf. Einzelheiten: `docs/14-chartanalyse.md`.
 
 Bei **Aktien und Rohstoffen** liegt derselbe Chart unter „Trend“ → „Patterns & Structure“, in der Kursprognose unter „Kursspannen“ → „Chartanalyse“ und bei einzelnen Aktien im Aktien-Check. Er zeigt nur Zeiten, zu denen die Börse offen hat. Für manche Märkte, etwa den DAX, gibt es frei keine Kerzen, dann steht der Grund da. Kein Muster hatte hier früher einen belegten Vorteil.

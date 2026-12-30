@@ -204,7 +204,7 @@ Die Chance war meist zu vorsichtig: Seit 2019 kam binnen zwei Jahren fast immer 
 
 Gut 30 Kennzahlen gehen zusammengefasst als neun Einflüsse ein, ein zehnter (News) sammelt noch. Sie verschieben die Mitte der Spannen und machen sie enger, so weit sie sich früher bewährt haben.
 
-| Einfluss | Kennzahlen (Vorzeichen: üblich bullish) |
+| Einfluss | Kennzahlen (Vorzeichen: üblich positiv) |
 |---|---|
 | Valuation | − Abstand zum 200-Week MA, − MVRV, − Abstand vom langfristigen Wachstum (Potenzgesetz) |
 | Trend & Moving Averages | + Abstand zum 50-Day MA, + Veränderung in 90 Tagen, + 50- zu 200-Day MA (Golden/Death Cross) |

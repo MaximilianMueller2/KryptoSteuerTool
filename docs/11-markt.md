@@ -14,7 +14,7 @@ Krypto, Aktien und Rohstoffe, klar getrennt und jeweils mit eigener Marktlage. Z
 
 ### Bitcoin
 
-- **Lage:** Barometer, die drei stärksten Kennzahlen je Richtung und je Bereich eine Skala von bearish nach bullish. Jeder Bereich zählt gleich viel, egal wie viele Kennzahlen er hat.
+- **Lage:** Barometer, die drei stärksten Kennzahlen je Richtung und je Bereich eine Skala von negativ nach positiv. Jeder Bereich zählt gleich viel, egal wie viele Kennzahlen er hat.
 - **Bereiche:** Je Bereich steht eine Zeile mit Frage, Skala und Lesart; ein Klick klappt Aussagen und Schaubilder darunter auf (`?ansicht=` öffnet einen direkt).
 - **Unzen:** Edelmetalle werden je Feinunze gehandelt. Die App schreibt „je Unze“ und nennt daneben den Preis je Gramm (`ounceNote`, 31,1034768 g).
 - **Je Bereich:** Karten mit Wert, Lesart und Skala. Das mittlere Drittel der Skala liegt zwischen den Grenzen aus der Tabelle unten, außerhalb geht es im selben Maßstab weiter bis zum Rand (`SignalScale`).
@@ -185,7 +185,7 @@ Geprüft mit den echten Kanälen am 28.12.2026: 24 Beiträge aus drei Tagen, dav
 
 Die Grenzen sind gängige Faustregeln, keine Ergebnisse einer Optimierung. Fehlt ein Wert, fehlt die Aussage.
 
-| Aussage | bullish | bearish |
+| Aussage | positiv | negativ |
 |---|---|---|
 | Käufe über den BlackRock-Fonds, 30 Tage | ab +1 % des Bestands | ab −1 % |
 | Bitcoin auf Börsen, 90 Tage | ab −1 % | ab +1 % |
@@ -211,7 +211,7 @@ Die Grenzen sind gängige Faustregeln, keine Ergebnisse einer Optimierung. Fehlt
 
 Verschuldung, Gleichlauf mit dem Nasdaq, Dominanz und Altcoin-Season stehen ohne Wertung da, weil es für Bitcoin keine eindeutige Lesart gibt.
 
-**Vierjahreszyklus:** bullish vor dem erwarteten Hoch, bearish vor dem erwarteten Tief, sonst neutral. Ist das Fenster für das Tief verstrichen, ohne dass es bestätigt ist, sagt die App genau das.
+**Vierjahreszyklus:** positiv vor dem erwarteten Hoch, negativ vor dem erwarteten Tief, sonst neutral. Ist das Fenster für das Tief verstrichen, ohne dass es bestätigt ist, sagt die App genau das.
 
 **Sprünge im Börsenbestand:** An 99 % der Tage seit 2016 änderte sich der Bestand um weniger als 1,5 %. Liegt in den letzten 90 Tagen eine Änderung über 2 % an einem Tag, gibt es keine Wertung.
 Solche Sprünge entstehen, wenn Börsen Coins auf Adressen verschieben, die Coin Metrics noch nicht zugeordnet hat. Im Dezember 2026 war das der Fall: Der Bestand fiel um rund 300.000 BTC,
@@ -231,7 +231,7 @@ kleinste Klasse nennt sie nur die Zahl der Adressen. Schaubilder zeigen die Zahl
 | Aktien | MSCI World, S&P 500, US-Technologie, Europa, Deutschland, Schwellenländer, über Fonds in US-Dollar | vier Bereiche: Konjunktur, Geldpolitik, Bewertung, Ruhe an den Börsen |
 | Rohstoffe | Gold, Silber, Öl (Brent), Korb vieler Rohstoffe | vier Bereiche: Dollar und Zinsen, Nachfrage, Angebot und Lager, Stimmung |
 
-- **Rechnung** außer bei Bitcoin: je zur Hälfte Trend und Umfeld. Trend ist der Abstand zum Schnitt der letzten 200 Tage, gemittelt über die Bestandteile; ab ±1 % (Aktien) bis ±4 % (Coins) gilt er als bullish oder bearish. Fehlt das Umfeld, zählt nur der Trend; die Seite nennt bei Aktien und Rohstoffen, was gerade fehlt. Ohne 200 Tage Kurse gibt es keine Lage.
+- **Rechnung** außer bei Bitcoin: je zur Hälfte Trend und Umfeld. Trend ist der Abstand zum Schnitt der letzten 200 Tage, gemittelt über die Bestandteile; ab ±1 % (Aktien) bis ±4 % (Coins) gilt er als positiv oder negativ. Fehlt das Umfeld, zählt nur der Trend; die Seite nennt bei Aktien und Rohstoffen, was gerade fehlt. Ohne 200 Tage Kurse gibt es keine Lage.
 - Diese Gewichte sind gesetzt, nicht zurückgerechnet. Die Lage beschreibt die Gegenwart und ist keine Vorhersage.
 - **Körbe:** tägliche Veränderung, gewichtet mit dem Marktwert vom Vortag. Sprünge auf mehr als das Dreifache oder unter ein Drittel an einem Tag gelten als Datenfehler und fallen samt Rücksprung heraus (so geschehen bei drei kleinen Coins).
 - Fonds: Kurs ohne Ausschüttungen und nach Kosten. Der Vergleich von Fonds und Öl mit Coins ist deshalb nur ungefähr.

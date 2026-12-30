@@ -1,8 +1,8 @@
 .lead { margin: 0 0 16px; }
-.group { padding: 16px 20px; border-radius: 16px; background: var(--mat-sys-surface-container-high); margin-bottom: 12px; }
+.group { padding: 16px 20px; border-radius: 12px; background: var(--mat-sys-surface-container-high); margin-bottom: 12px; }
 .group-head { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 12px; }
 .group h3 { margin: 0; font: var(--mat-sys-title-medium); }
-.kind-icon { color: var(--mat-sys-primary); margin-top: 2px; }
+.kind-icon { color: var(--mat-sys-on-surface-variant); margin-top: 2px; }
 .count {
   display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; margin-left: 6px;
   border-radius: 11px; background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); font: var(--mat-sys-label-medium); vertical-align: middle;

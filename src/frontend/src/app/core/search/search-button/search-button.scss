@@ -1,14 +1,12 @@
 :host { display: block; }
 button {
-  display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px 0 12px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 999px; background: none; color: var(--mat-sys-on-surface-variant);
+  display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px 0 12px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; background: none; color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-medium); cursor: pointer; text-align: left;
 }
 button:hover { background: var(--mat-sys-surface-container-high); }
 button:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
 mat-icon { flex: none; }
 :host(.wide) button { width: 100%; min-height: 56px; padding-inline: 20px; gap: 14px; background: var(--mat-sys-surface-container); font: var(--mat-sys-body-large); }
-/* Auf breiten Bildschirmen teilt sich die Suche die Zeile mit Logo, Menü und Stand der Konten. */
-@media (max-width: 1000px), (min-width: 1201px) {
-  :host(:not(.wide)) .hint { display: none; }
-  :host(:not(.wide)) button { justify-content: center; width: 40px; padding: 0; }
-}
+/* In der Kopfzeile nur ein Symbol; das Kürzel steht im Hinweis. */
+:host(:not(.wide)) .hint { display: none; }
+:host(:not(.wide)) button { justify-content: center; width: 40px; padding: 0; border: 0; border-radius: 8px; }

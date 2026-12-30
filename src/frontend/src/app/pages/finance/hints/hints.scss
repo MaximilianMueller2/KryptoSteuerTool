@@ -1,6 +1,6 @@
 .hint { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 0; }
 .hint + .hint { border-top: 1px solid var(--mat-sys-outline-variant); }
-.hint > mat-icon { flex: none; color: var(--mat-sys-primary); }
+.hint > mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
 .urgent > mat-icon { color: var(--ks-warn); }
 .grow { display: grid; flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
 .grow strong { font: var(--mat-sys-title-medium); }

@@ -1,15 +1,18 @@
-<ks-tile name="Vermögen" icon="account_balance_wallet" link="/cockpit" testId="wealth">
+<ks-tile name="Nettovermögen" icon="account_balance_wallet" link="/cockpit" testId="wealth">
   <div class="top">
     <div class="sum"><strong class="total" data-testid="total">{{ known() ? eur(view().totalEur) : '–' }}</strong>@if (live()) { <ks-live-badge [atUtc]="view().atUtc" /> }</div>
     @if (year().length > 1) { <figure><ks-sparkline [values]="year()" label="Verlauf deines Vermögens im letzten Jahr" /><figcaption class="muted small">{{ year().length > 360 ? 'letztes Jahr' : 'seit ' + year().length + ' Tagen' }}</figcaption></figure> }
   </div>
   @if (changes().length > 0) {
-    <dl data-testid="changes">
+    <dl class="changes" data-testid="changes">
       @for (c of changes(); track c.label) { <div><dt class="muted small">{{ c.label }}</dt><dd><b [class]="c.up ? 'up' : 'down'">{{ c.eur }}</b>&ngsp;<span class="muted small">{{ c.percent }}</span></dd></div> }
     </dl>
   }
-  <div class="bar" aria-hidden="true">@for (p of parts(); track p.id) { @if (p.share) { <span [style.flex-grow]="p.share" [style.background]="p.color"></span> } }</div>
-  <ul data-testid="parts">
-    @for (p of parts(); track p.id) { <li><span class="dot" [style.background]="p.color"></span><span>{{ p.label }}</span><b>{{ p.value === null ? 'kein Kurs' : eur(p.value) }}</b><span class="muted">{{ p.shareText }}</span></li> }
-  </ul>
+  <table data-testid="parts">
+    <tbody>
+      @if (owned(); as o) { <tr class="head"><th scope="row" i18n="@@wealthTile.owned">Besitz</th><td></td><td>{{ o }}</td><td></td></tr> }
+      @for (p of parts(); track p.id) { <tr><th scope="row">{{ p.label }}</th><td class="track"><span aria-hidden="true"><span [style.width.%]="p.share ?? 0"></span></span></td><td>{{ p.value === null ? 'kein Kurs' : eur(p.value) }}</td><td class="muted">{{ p.shareText }}</td></tr> }
+      @if (debt(); as d) { <tr class="head" data-testid="debt"><th scope="row" i18n="@@wealthTile.debt">Schulden</th><td></td><td>{{ d }}</td><td></td></tr> }
+    </tbody>
+  </table>
 </ks-tile>

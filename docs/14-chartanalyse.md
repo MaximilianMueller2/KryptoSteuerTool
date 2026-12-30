@@ -74,7 +74,7 @@ Der Überblick fasst die Funde einer Zeitebene zusammen, er rechnet nichts Neues
   ab der Linie. Fehlt eine Richtung ganz, steht dort der nächste frühere Wendepunkt als „Support bricht“ oder „Resistance bricht“.
 - **Läuft oder wartet:** Laufende Theorien haben einen durchgezogenen Pfeil, wartende einen gestrichelten über den Kurs, ab dem sie gelten. Für Zonen und Trends ist das Ziel der nächste frühere Wendepunkt. Die Länge eines Pfeils sagt nichts über die Dauer.
 - **Karten:** höchstens vier, laufende zuerst; eine Gegenrichtung fällt nie weg. Alle Muster stehen in den Details.
-- **Das Wort:** Überwiegen laufende Theorien nach oben, heißt es „Eher bullish“, nach unten „Eher bearish“, bei Gleichstand „Unklar“. Jede zählt gleich viel, auch die ohne Karte. Es gibt also die Lage wieder und ist keine Wahrscheinlichkeit; für dieses
+- **Das Wort:** Überwiegen laufende Theorien nach oben, heißt es „Eher positiv“, nach unten „Eher negativ“, bei Gleichstand „Unklar“. Jede zählt gleich viel, auch die ohne Karte. Es gibt also die Lage wieder und ist keine Wahrscheinlichkeit; für dieses
   Abzählen selbst gibt es keine Rückrechnung.
 - **Grenze im Satz:** der nächste Kurs, an dem eine der überwiegenden Theorien hinfällig wird.
 

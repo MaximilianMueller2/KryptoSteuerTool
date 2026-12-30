@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 
-/** Waagerechte Skala von „bearish“ (links) nach „bullish“ (rechts) mit Feldern und einem Zeiger. */
+/** Waagerechte Skala von „negativ“ (links) nach „positiv“ (rechts) mit Feldern und einem Zeiger. */
 @Component({
   selector: 'ks-tone-scale',
   templateUrl: './tone-scale.html',

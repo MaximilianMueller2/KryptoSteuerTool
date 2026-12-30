@@ -1,6 +1,6 @@
 .top { display: flex; gap: 16px; align-items: flex-start; }
 .top p { margin: 0; max-width: 70ch; color: var(--mat-sys-on-surface-variant); }
-.big { flex: none; width: 40px; height: 40px; font-size: 40px; color: var(--mat-sys-primary); }
+.big { flex: none; width: 40px; height: 40px; font-size: 40px; color: var(--mat-sys-on-surface-variant); }
 .actions { margin: 16px 0 0 56px; }
 .main { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 8px 0 16px; }
 .main p { margin: 0; flex: 1 1 260px; max-width: 70ch; }

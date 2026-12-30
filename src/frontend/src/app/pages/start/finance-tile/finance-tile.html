@@ -1,7 +1,7 @@
 @let v = view();
 <ks-tile name="Finanzplan" icon="savings" link="/finanzplan" testId="finance">
   @if (v.free !== null) {
-    <div class="head" [class.short]="v.free < 0" data-testid="finance-free"><strong>{{ euros(v.free < 0 ? -v.free : v.free) }}</strong><span class="muted">{{ v.free < 0 ? 'fehlen dir in einem üblichen Monat' : 'sind in einem üblichen Monat frei' }}</span></div>
+    <div class="head" [class.short]="v.free < 0" data-testid="finance-free"><strong>{{ euros(v.free < 0 ? -v.free : v.free) }}</strong><span class="muted">{{ v.free < 0 ? 'fehlen im üblichen Monat' : 'sind im üblichen Monat frei' }}</span></div>
   } @else if (v.readyFrom) {
     <p class="muted" data-testid="finance-early">Ab {{ monthOf(v.readyFrom) }} steht hier, was dir im Monat bleibt.</p>
   } @else if (!v.bank) {
@@ -13,8 +13,5 @@
   @if (v.last; as l) {
     <a class="row" routerLink="/finanzplan" [queryParams]="{ ansicht: 'monat' }" data-testid="finance-last"><mat-icon aria-hidden="true">calendar_month</mat-icon><span>{{ monthOf(l.month) }}: {{ l.left < 0 ? euros(-l.left) + ' mehr ausgegeben als eingenommen' : euros(l.left) + ' übrig' }}</span></a>
   }
-  @for (h of hints(); track h.id) {
-    <a class="row" [class.urgent]="h.urgent" routerLink="/finanzplan" [queryParams]="{ ansicht: h.view }" data-testid="finance-hint"><mat-icon aria-hidden="true">{{ h.icon }}</mat-icon><span><b>{{ h.title }}</b><span class="muted small">{{ h.text }}</span></span></a>
-  }
-  @if (!v.bank) { <a matButton="filled" class="connect" routerLink="/konten" [queryParams]="{ art: 'bank' }" data-testid="finance-connect" i18n="@@financeTile.connect">Bankkonto verbinden</a> }
+  @if (!v.bank) { <a matButton="tonal" class="connect" routerLink="/konten" [queryParams]="{ art: 'bank' }" data-testid="finance-connect" i18n="@@financeTile.connect">Bankkonto verbinden</a> }
 </ks-tile>

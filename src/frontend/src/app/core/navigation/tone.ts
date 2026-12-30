@@ -6,7 +6,7 @@ export interface Verdict { word: string; tone: 'good' | 'neutral' | 'bad' }
 /** Lage von -1 bis 1 in Worten. */
 export function verdict(value: number): Verdict {
   if (Math.abs(value) < 0.15) return { word: 'gemischt', tone: 'neutral' };
-  return { word: `${Math.abs(value) < 0.5 ? 'eher ' : ''}${value > 0 ? 'bullish' : 'bearish'}`, tone: value > 0 ? 'good' : 'bad' };
+  return { word: `${Math.abs(value) < 0.5 ? 'eher ' : ''}${value > 0 ? 'positiv' : 'negativ'}`, tone: value > 0 ? 'good' : 'bad' };
 }
 
 /** Lage einer Anlageklasse: Mittel ihrer Märkte, bei Krypto also aus Bitcoin, OG-Coins und Altcoins; `null` ohne Daten. */

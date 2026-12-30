@@ -32,7 +32,7 @@ describe('Marktlage Aktien und Rohstoffe', () => {
   it('beginnt mit Lage, Treibern und Landkarte und lädt den Hintergrund erst auf Wunsch', () => {
     const { http, fixture, page } = open('commodities');
     http.expectNone('/api/market/assets/goods/history');
-    expect(text(fixture, 'verdict')).toBe('eher bearish');
+    expect(text(fixture, 'verdict')).toBe('eher negativ');
     expect(text(fixture, 'world-gaps')).toContain('Gerade ohne Dollar, Realzins. Die Lage ist deshalb nur ein Teilbild.');
     expect(text(fixture, 'driver-money')).toContain('Dazu fehlen gerade Daten.');
     expect([...page.querySelectorAll('ks-asset-map h3')].map((h) => h.textContent)).toEqual(['Edelmetalle', 'Industriemetalle']);

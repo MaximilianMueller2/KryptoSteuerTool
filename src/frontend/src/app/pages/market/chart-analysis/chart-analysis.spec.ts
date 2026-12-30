@@ -24,7 +24,7 @@ describe('ChartAnalysis', () => {
     const { http, fixture } = await open();
     http.expectOne('/api/charts/BTC/4h').flush(chartView());
     await fixture.whenStable();
-    expect(text(fixture, 'glance-word')).toBe('Eher bullish');
+    expect(text(fixture, 'glance-word')).toBe('Eher positiv');
     expect(text(fixture, 'trend')).toContain('Uptrend');
     expect(text(fixture, 'glance-bottom')).toContain('4');
     expect(text(fixture, 'theory')).toContain('Double Bottom');

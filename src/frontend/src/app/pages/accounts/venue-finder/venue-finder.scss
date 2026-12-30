@@ -3,23 +3,23 @@ h2 { font: var(--mat-sys-title-large); margin: 24px 0 8px; }
 .ask { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 12px 24px; }
 .ask strong { font: var(--mat-sys-title-small); }
 .pills { display: flex; flex-wrap: wrap; gap: 8px; }
-.pills button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 999px; background: none; color: inherit; font: var(--mat-sys-label-large); cursor: pointer; }
+.pills button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; background: none; color: inherit; font: var(--mat-sys-label-large); cursor: pointer; }
 .pills button:hover { background: var(--mat-sys-surface-container-high); }
 .pills .on, .pills button.on:hover { background: var(--mat-sys-secondary-container); border-color: transparent; color: var(--mat-sys-on-secondary-container); }
 .pills mat-icon { width: 18px; height: 18px; font-size: 18px; }
 .tied { display: flex; gap: 10px; margin: 12px 0 0; font: var(--mat-sys-body-medium); }
-.tied mat-icon { flex: none; color: var(--mat-sys-primary); }
+.tied mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
 .tied .warn, .facts .warn { color: var(--ks-warn); }
 .tied ul { margin: 4px 0 0; padding-left: 18px; }
 .facts { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; font: var(--mat-sys-body-medium); }
 .facts li { display: flex; gap: 10px; }
-.facts mat-icon { flex: none; color: var(--mat-sys-primary); }
+.facts mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
 p.muted { margin: 0 0 12px; max-width: 80ch; }
 .panel { margin-top: 24px; }
 .ask.panel { margin-top: 0; }
 .cases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 12px; }
 .cases > div { display: grid; gap: 4px; align-content: start; }
-.cases mat-icon { color: var(--mat-sys-primary); }
+.cases mat-icon { color: var(--mat-sys-on-surface-variant); }
 .cases span { font: var(--mat-sys-body-medium); color: var(--mat-sys-on-surface-variant); }
 .warn-line { display: flex; gap: 10px; margin: 16px 0 0; font: var(--mat-sys-body-medium); }
 .warn-line mat-icon { flex: none; color: var(--ks-warn); }

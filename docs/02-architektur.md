@@ -95,11 +95,13 @@ Aufbau von `src/frontend/src/app`:
 core/api/       HTTP-Dienste und Modelle (KsApi, HealthApi)
 core/stores/    gemeinsamer Zustand (Übersicht, Börsen-Abruf)
 core/live/       laufende Abfragen (poll; ruht in einem verborgenen Fenster, visible), letzter Stand je Seite nur im Arbeitsspeicher (remembered)
-core/navigation/ Bereiche und Seiten (areas.ts; „Markt“ mit den Klassen Krypto, Aktien, Rohstoffe), Lage als Wort (tone.ts), Hauptmenü (nav-menu; klappt nur Bereiche mit mehreren Seiten auf), Sprung zu Abschnitten (scroll-to.ts), Ansichten einer Seite (current-view.ts, view-tabs), Weiter-Verweis (next-page)
+core/navigation/ Bereiche und Seiten (areas.ts; „Markt“ mit den Klassen Krypto, Aktien, Rohstoffe), Lage als Wort (tone.ts), Hauptmenü (nav-menu; fünf Punkte ohne Aufklappen, bis 860 px als Leiste am unteren Rand), Sprung zu Abschnitten (scroll-to.ts), Ansichten einer Seite (current-view.ts, view-tabs), Weiter-Verweis (next-page)
 core/charts/     Schaubilder (dial ist der gemeinsame Tacho für Sparrate und Black-Swan-Barometer); time-axis teilt die Zeitachse ein (Monate über Jahren, Tage über Monaten, Stunden über Tagen; time-scale.ts ohne Angular)
 core/upload/     Hochladen: Fenster (öffnet sich auch, wenn man eine Datei irgendwo ablegt), Sammel-Upload, Export-Ordner
 core/freshness/  Stand der Konten (FreshnessStore) und Hinweis auf veraltete Daten (stale-notice)
-core/text-size/  Schriftgröße der ganzen App (TextSize, Knopf „Aa“ in der Kopfzeile)
+core/text-size/  Schriftgröße der ganzen App (TextSize)
+core/settings/   Einstellungen hinter dem Zahnrad (settings-menu: Schriftgröße, Verweise auf Daten, App und Status)
+core/news/       Meldungen (news-feed, news-items) und das Fenster am Rand dazu (news-sheet)
 core/search/     Suche über Seiten, Themen und Coins (search-index.ts mit Suchwörtern, Knopf, Fenster; Strg+K)
 pages/<bereich>/<seite>/     start, tax-overview, wealth (Vermögen), bitcoin (Ansichten nur für Bitcoin), indicators (Indikatoren für alle Coins, Aktienmärkte und Rohstoffe), outlook (Kursprognose für Aktienmärkte und Rohstoffe), market (Marktlage je Anlageklasse, Meldungen, Kursprognose für Coins mit KI), coins (Coin-Check), accounts, filing (Krypto prüfen, Krypto-Report), tax-return, health
 ```
@@ -110,7 +112,7 @@ pages/<bereich>/<seite>/     start, tax-overview, wealth (Vermögen), bitcoin (A
   gegenseitig aus. Die Seiten werden über `app.routes.ts` einzeln nachgeladen.
 - Seiten laden Daten und kennen die Adressen; Teilkomponenten bekommen sie per `input()` und melden Änderungen per `output()`. Reine Logik steht in Dateien ohne Komponente
   (`home-steps.ts`, `review-kinds.ts`, `account-catalog.ts`).
-- **Kopfzeile:** Sie läuft beim Scrollen mit; `--ks-bar` (`styles.scss`) ist ihre stehende Höhe, daran halten sich mitlaufende Elemente und Sprungmarken. Unter 1200 px bleibt nur die Zeile mit den Bereichen stehen.
+- **Kopfzeile:** Sie läuft beim Scrollen mit; `--ks-bar` (`styles.scss`) ist ihre stehende Höhe, daran halten sich mitlaufende Elemente und Sprungmarken. Bis 860 px läuft die Kopfzeile mit dem Inhalt weg (`--ks-bar` ist 0), dafür steht das Hauptmenü fest am unteren Rand.
 - **Teile einer Ansicht:** Eine Marktseite hat höchstens vier Ansichten, in jeder Klasse mit denselben Namen. Verwandtes fasst `grouped` zusammen; `ks-view-part` zeigt es als aufklappbare Abschnitte und lädt Zugeklapptes nicht. Neues kommt in eine vorhandene Gruppe, nicht in eine neue Ansicht.
   `?ansicht=` nennt weiter den einzelnen Teil (`momentum`): `currentView` findet die Ansicht dazu, `currentParts` öffnet genau diesen Teil und die Seite springt hin. Eine Gruppe heißt in der Adresse wie ihr erster Teil.
 - **Ansichten:** Seiten mit viel Inhalt zeigen immer nur eine Ansicht. `currentView` liest sie aus `?ansicht=`, `ks-view-tabs` ist das mitlaufende Menü. Verweise von anderen Seiten nennen die Ansicht mit, „Zurück“ funktioniert.
@@ -121,9 +123,11 @@ pages/<bereich>/<seite>/     start, tax-overview, wealth (Vermögen), bitcoin (A
 - **Alle Größen:** Jede Seite muss von 320 px bis zum Fernseher stimmen: nichts ragt hinaus, nichts überlappt, kein Satz ist mittendrin abgeschnitten. Geprüft wird bei 320, 360, 390, 600, 768, 900, 1024 × 600, 1280, 1366, 1920, 2560 und 3840 px, dazu „Sehr groß“ ab 360 px und alles aufgeklappt.
   Auf großen Bildschirmen wächst die ganze Oberfläche mit: `--ks-zoom` in `styles.scss` ist 1, ab 2200 × 1100 px 1,25, ab 2900 × 1350 px 1,5 und ab 3500 × 1750 px 2, gesetzt als CSS-`zoom` an `ks-root` und an Fenstern. Dabei gilt:
   `getBoundingClientRect` und `clientX` zählen Fensterpixel, `offsetWidth`, ResizeObserver und CSS die unvergrößerten. Wer beides mischt (Mauszeiger im Schaubild, Lage eines Menüs), teilt durch `zoomOf` (`core/screen-zoom.ts`). `vh` und `vw` wachsen mit und brauchen `/ var(--ks-zoom)`. Auswahllisten von Material hängen in `ks-root` und werden deshalb zurückgerechnet.
+- **Farben und Formen:** Regeln in `docs/35-design.md`; alle Werte stehen in `styles.scss`.
+- **Fenster am Rand:** `panelClass: 'side-sheet'` öffnet einen Dialog rechts, auf dem Handy von unten. Nachgeladen wird es erst beim Öffnen (`import()`).
 - **Umschalter** (`mat-button-toggle-group`) brechen in `styles.scss` zentral um, statt aus dem Bild zu laufen. Umrandete Suchfelder mit Symbol davor bekommen `floatLabel="always"`, sonst sitzt ihre Beschriftung auf dem Fernseher falsch.
 - **Nachfragen enden mit der Seite:** Wer nach einer Antwort die nächste Anfrage plant, bestellt beim Verlassen auch die laufende ab (`takeUntilDestroyed` oder gemerktes Abo), sonst fragt die verlassene Seite endlos weiter. Wartezeiten über `poll`, `followUp` oder `pauseOf`, damit das verborgene Fenster ruht.
-- **Fachwörter** erklärt `ks-market-words` (`core/navigation/market-words`) in einem Satz: „bullish“ und „bearish“, mit `coins` auch OG-Coins und Altcoins. Überall einbinden, wo die Wörter ohne Erklärung stehen.
+- **Fachwörter** erklärt `ks-market-words` (`core/navigation/market-words`) in einem Satz: „positiv“ und „negativ“, mit `coins` auch OG-Coins und Altcoins. Überall einbinden, wo die Wörter ohne Erklärung stehen.
 - **Störungen** meldet `ks-broken-sources`: zuerst die Folge für den Nutzer, die Namen der Quellen aufklappbar. Deutsche Zahlen kommen aus `core/german.ts` (Minuszeichen statt Bindestrich).
 - Gemeinsame Bausteine (Panel, Banner, Chip, Tabelle, Schrittleiste) stehen in `src/styles.scss`.
 

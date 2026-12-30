@@ -20,7 +20,7 @@ const arc = (from: number, to: number): string => `M${at(from, R)}A${R} ${R} 0 0
   styleUrl: './market-dial.scss',
 })
 export class MarketDial {
-  /** -1 (alles bearish) bis 1 (alles bullish). */
+  /** -1 (alles negativ) bis 1 (alles positiv). */
   readonly score = input.required<number>();
   /** Wovon die Lage gezeigt wird, für Vorleseprogramme. */
   readonly name = input.required<string>();

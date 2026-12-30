@@ -1,5 +1,5 @@
 .today { display: flex; align-items: center; gap: 10px; margin: 4px 0 16px; }
-.today mat-icon { flex: none; color: var(--mat-sys-primary); }
+.today mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
 .today strong { font: var(--mat-sys-title-medium); }
 .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px; }
 .group { --tone: var(--ks-high); padding: 16px; border-radius: 12px; background: var(--mat-sys-surface-container-low); }

@@ -1,6 +1,9 @@
 :host { display: block; }
-ks-tile { height: 100%; }
-p { margin: 0; }
-b { font-weight: 500; }
-.good { color: var(--ks-high); }
-.bad { color: var(--ks-low); }
+section { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 56px; box-sizing: border-box; padding: 8px 12px 8px 20px; border-radius: 12px; background: var(--mat-sys-surface-container); box-shadow: var(--ks-card); }
+mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
+h3 { margin: 0; font: var(--mat-sys-title-medium); }
+span { color: var(--mat-sys-on-surface-variant); }
+button { min-height: 40px; margin-left: auto; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--mat-sys-primary); font: var(--mat-sys-label-large); cursor: pointer; }
+button:hover { background: var(--mat-sys-surface-container-high); }
+button:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
+@media (max-width: 600px) { section { padding-left: 16px; } span { flex: 1 1 60%; } }

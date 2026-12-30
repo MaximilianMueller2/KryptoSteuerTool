@@ -2,19 +2,20 @@ import { newsItem, newsView } from '../../../core/news/testing';
 import { el, setup, text } from '../../../testing';
 import { NewsTile } from './news-tile';
 
-describe('Kachel „Was gerade passiert“', () => {
-  it('zeigt höchstens vier Nachrichten mit Kursbewegung', () => {
+describe('Zeile „Meldungen“', () => {
+  it('fasst die Meldungen in einer Zeile zusammen und zeigt sie erst im Fenster', async () => {
     const { http, create } = setup(NewsTile);
     const fixture = create();
     fixture.detectChanges();
-    const items = [newsItem({ title: 'Meinung', isNews: false }), newsItem({ title: 'Solana ETF', topic: 'Funds', coins: ['SOL'], move: { symbol: 'SOL', percent: -2 } }), ...Array.from({ length: 5 }, (_, i) => newsItem({ title: `Fed ${i}` }))];
+    const items = [newsItem({ title: 'Meinung', isNews: false }), newsItem({ title: 'Solana ETF', topic: 'Funds', coins: ['SOL'], move: { symbol: 'SOL', percent: -2 } }), ...Array.from({ length: 15 }, (_, i) => newsItem({ title: `Fed ${i}` }))];
     http.expectOne('/api/news/BTC').flush(newsView({ items, balance: { good: 5, bad: 1, open: 2 } }));
     fixture.detectChanges();
-    const shown = [...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="news-item"]')].map((n) => n.textContent!.replace(/\s+/g, ' '));
-    expect(shown).toHaveLength(4);
-    expect(shown[0]).toMatch(/Solana ETF.*vor 2 Std.*Große Käufer.*Watcher Guru.*SOL −2,0 %.*seit der Meldung.*eher gut für Kurse/);
-    expect(text(fixture, 'mood')).toContain('eher gut (5 gut, 1 schlecht');
-    expect(el(fixture, 'tile-link')?.getAttribute('href')).toBe('/markt?ansicht=meldungen');
+    expect(text(fixture, 'mood')).toBe('8 Meldungen in 48 Stunden · für Kurse eher gut');
+    el(fixture, 'news-open')!.click();
+    await vi.waitFor(() => expect(document.querySelectorAll('[data-testid="news-item"]')).toHaveLength(12), { timeout: 5000 });
+    expect(document.querySelector('[data-testid="news-item"]')!.textContent!.replace(/\s+/g, ' ')).toMatch(/Solana ETF.*vor 2 Std.*Große Käufer.*Watcher Guru.*SOL −2,0 %.*seit der Meldung.*eher gut für Kurse/);
+    expect(document.querySelector('[data-testid="news-all"]')!.getAttribute('href')).toBe('/markt?ansicht=meldungen');
+    document.querySelector<HTMLElement>('[data-testid="news-close"]')!.click();
   });
 
   it('fragt nach, solange geladen wird, und sagt, warum nichts da ist', () => {

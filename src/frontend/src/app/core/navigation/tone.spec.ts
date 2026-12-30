@@ -12,6 +12,6 @@ describe('Lage einer Anlageklasse', () => {
   });
 
   it('nennt sie beim Namen', () => {
-    expect([0.6, 0.2, 0.1, -0.3, -0.8].map((v) => verdict(v).word)).toEqual(['bullish', 'eher bullish', 'gemischt', 'eher bearish', 'bearish']);
+    expect([0.6, 0.2, 0.1, -0.3, -0.8].map((v) => verdict(v).word)).toEqual(['positiv', 'eher positiv', 'gemischt', 'eher negativ', 'negativ']);
   });
 });

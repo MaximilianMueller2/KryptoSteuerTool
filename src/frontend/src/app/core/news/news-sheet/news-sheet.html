@@ -1,0 +1,6 @@
+<header><h2 i18n="@@newsSheet.title">Was gerade passiert</h2><button matIconButton type="button" mat-dialog-close aria-label="Schließen" i18n-aria-label="@@newsSheet.close" data-testid="news-close"><mat-icon>close</mat-icon></button></header>
+<div class="body" data-testid="news-sheet">
+  <p class="muted small" i18n="@@newsSheet.note">Schlagzeilen im Original, meist englisch. Ob eine Meldung gut oder schlecht für Kurse ist, schätzt die App nach festen Regeln.</p>
+  <ks-news-items [items]="items()" />
+</div>
+<footer><a matButton routerLink="/markt" [queryParams]="{ ansicht: 'meldungen' }" mat-dialog-close data-testid="news-all" i18n="@@newsSheet.all">Alle Meldungen</a></footer>

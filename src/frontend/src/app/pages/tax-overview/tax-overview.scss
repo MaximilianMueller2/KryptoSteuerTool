@@ -1,12 +1,12 @@
 .years { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .years button {
-  min-height: 40px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--mat-sys-outline-variant); background: none; color: inherit; cursor: pointer;
+  min-height: 40px; padding: 0 18px; border-radius: 8px; border: 1px solid var(--mat-sys-outline-variant); background: none; color: inherit; cursor: pointer;
   font: var(--mat-sys-label-large);
 }
 .years .on { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); border-color: transparent; }
 .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .step {
-  display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding: 20px 24px; border-radius: 16px;
+  display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding: 20px 24px; border-radius: 12px;
   background: var(--mat-sys-surface-container); border: 2px solid transparent;
 }
 .step.next { border-color: var(--mat-sys-primary); }
@@ -18,7 +18,7 @@
   background: var(--mat-sys-surface-container-highest);
 }
 .next .no { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
-.done .no { background: color-mix(in srgb, #2e7d32 25%, transparent); color: var(--ks-ok); }
+.done .no { background: var(--ks-ok-soft); color: var(--ks-ok); }
 .state { font: var(--mat-sys-label-large); }
 .state.ok { color: var(--ks-ok); }
 .state.warn { color: var(--ks-warn); }
