@@ -7,6 +7,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Konten steht jetzt oben rechts:** Aus deinen Konten entsteht alles andere, deshalb stehen sie auf jeder Seite für sich. Der Knopf „Hochladen“ ist dort aufgegangen. Dateien kannst du weiterhin überall in die App ziehen.
+- **Immer wissen, wo du bist:** Über jeder Seite steht der Weg dorthin, und jeder Teil davon führt zurück. Das Menü folgt einer klaren Reihenfolge: Vermögen, Finanzplan, Steuer. Der Markt steht für sich.
+- **Finanzplan aufgeräumt:** Statt vieler zugeklappter Zeilen gibt es sieben klar benannte Seiten: Dein Stand, Ausgaben, Sparen, Ziele und Pläne, Schulden und Schutz, Rückblick, KI fragen. Was dort steht, siehst du sofort.
+- **Weniger aufklappen:** In der ganzen App stehen kurze und wichtige Inhalte jetzt offen da. Zugeklappt bleiben Rechenwege, Erklärungen und lange Listen.
+- **Neuer Überblick:** Oben deine Finanzen, darunter der Markt. Wer neu ist, sieht auch, was die App aus den Konten macht.
 - **Über die App:** Neue Seite, zu finden ganz unten auf jeder Seite. Sie sagt in wenigen Sätzen, was die App für dich tut, was sie nicht ist und was deine Sache bleibt, dazu alle Quellen der Marktdaten.
 - **Ehrlicher benannt:** „Genauere Prognose mit KI“ heißt jetzt „Prognose mit KI abgleichen“. Ob die KI hilft, misst die App weiterhin mit.
 - **Deine Daten:** Neue Seite, zu finden ganz unten auf jeder Seite. Sie zeigt, was die App über dich gespeichert hat, was davon verschlüsselt ist und wer etwas davon sieht. Du kannst alles als ZIP mitnehmen, alle Zugänge auf einmal widerrufen oder alles löschen.

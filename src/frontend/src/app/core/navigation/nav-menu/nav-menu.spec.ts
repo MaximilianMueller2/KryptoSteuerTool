@@ -43,17 +43,16 @@ describe('Hauptnavigation', () => {
     expect(el(f, 'menu-tax')).toBeNull();
   });
 
-  it('klappt nichts auf, wo es nur eine Seite gibt', () => {
-    const f = open();
-    for (const id of ['accounts', 'wealth']) {
-      pointer(f, id, 'pointerenter', OPEN_MS);
-      expect(el(f, `menu-${id}`), id).toBeNull();
-      expect(area(f, id).querySelector('.caret'), id).toBeNull();
-      expect(el(f, `nav-${id}`)?.hasAttribute('aria-expanded'), id).toBe(false);
-    }
-    pointer(f, 'tax', 'pointerenter', OPEN_MS);
-    pointer(f, 'wealth', 'pointerenter', 0);
-    expect(el(f, 'menu-tax')).toBeNull();
+  it('nennt auch bei Vermögen und Finanzplan die Unterseiten mit ihrer Frage und lässt die Konten draußen', () => {
+    const f = open('/cockpit?ansicht=verlauf');
+    expect(el(f, 'nav-accounts')).toBeNull();
+    pointer(f, 'wealth', 'pointerenter', OPEN_MS);
+    expect(el(f, 'menu-wealth-history')?.getAttribute('aria-current')).toBe('page');
+    expect(el(f, 'menu-wealth-history')?.getAttribute('href')).toBe('/cockpit?ansicht=verlauf');
+    pointer(f, 'plan', 'pointerenter', 0);
+    expect(el(f, 'menu-wealth')).toBeNull();
+    expect(text(f, 'menu-plan-spending')).toContain('Wohin geht mein Geld');
+    expect(el(f, 'menu-plan-now')?.getAttribute('href')).toBe('/finanzplan');
   });
 
   it('zeigt unter „Markt“ drei Spalten mit ihrer Lage und fragt sie nicht bei jedem Öffnen neu ab', () => {

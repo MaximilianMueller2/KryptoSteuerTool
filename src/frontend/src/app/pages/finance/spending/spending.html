@@ -49,10 +49,6 @@
   </div>
 </section>
 
-@if (view().saving) {
-  <a class="panel onward" routerLink="/finanzplan" [queryParams]="{ ansicht: 'sparrate' }" data-testid="to-forecast"><mat-icon aria-hidden="true">savings</mat-icon><span class="grow"><strong i18n="@@spending.toForecast">Wie viel kann ich sparen?</strong><span class="muted small" i18n="@@spending.toForecastAbout">Deine Sparrate in den nächsten Monaten, vorher und nach Optimierungen</span></span><mat-icon aria-hidden="true">chevron_right</mat-icon></a>
-}
-
 <section class="panel" data-testid="categories">
   @if (summary().rows.length) {
     <h2>Wofür: {{ figures().title }}</h2>

@@ -2,11 +2,11 @@ import { Signal, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 
-/** Ansicht einer Seite, die zu viel für eine einzige Fläche zeigt. `question`: was man hier erfährt; `tone` färbt den Punkt davor; `parts`: verwandte Teile, die dort als aufklappbare Abschnitte untereinander stehen. */
+/** Ansicht einer Seite, die zu viel für eine einzige Fläche zeigt. `question`: was man hier erfährt; `tone` färbt den Punkt davor; `parts`: verwandte Teile, die dort als Abschnitte untereinander stehen. */
 export interface PageView { id: string; label: string; question?: string; tone?: 'good' | 'neutral' | 'bad'; parts?: readonly PageView[] }
 
-/** Teil der gewählten Ansicht. `framed`: mit eigener Überschrift zum Auf- und Zuklappen; `target`: die Adresse nennt genau ihn. */
-export interface ShownPart extends PageView { framed: boolean; open: boolean; target: boolean }
+/** Teil der gewählten Ansicht. `framed`: mit eigener Überschrift; `fixed`: sie klappt nicht, der Teil steht immer offen; `target`: die Adresse nennt genau ihn. */
+export interface ShownPart extends PageView { framed: boolean; fixed: boolean; open: boolean; target: boolean }
 
 /** Der Überblick steht immer offen und braucht keine Überschrift. */
 export const OVERVIEW = 'ueberblick';
@@ -31,14 +31,15 @@ export function currentView(views: () => readonly PageView[]): Signal<string> {
   });
 }
 
-/** Teile der gewählten Ansicht. Offen ist der aus der Adresse, sonst der erste; mit `closed` keiner. */
+/** Teile der gewählten Ansicht. Zwei stehen beide offen: Ein einzelnes Klappfeld sieht aus wie eine leere Zeile. Ab drei klappen sie, offen ist der aus der Adresse, sonst der erste; mit `closed` keiner. */
 export function currentParts(views: () => readonly PageView[], closed = false): Signal<ShownPart[]> {
   const params = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
   return computed(() => {
     const [all, id] = [views(), params().get(VIEW_PARAM)];
     const view = all.find((v) => holds(v, id)) ?? all[0];
     const parts = view?.parts ?? (view ? [view] : []);
+    const fixed = !closed && parts.length < 3;
     const wanted = parts.some((p) => p.id === id) ? id : closed ? null : parts[0]?.id;
-    return parts.map((p, i) => ({ ...p, framed: (closed || parts.length > 1) && p.id !== OVERVIEW, open: p.id === wanted || p.id === OVERVIEW, target: p.id === id && (closed || i > 0) }));
+    return parts.map((p, i) => ({ ...p, framed: (closed || parts.length > 1) && p.id !== OVERVIEW, fixed, open: fixed || p.id === wanted || p.id === OVERVIEW, target: p.id === id && (closed || i > 0) }));
   });
 }

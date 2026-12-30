@@ -18,11 +18,13 @@ Zugriffsschutz (VPN, Reverse-Proxy mit Login) ins Netz. Beim ersten Start legt d
 
 Die Startseite zeigt das Wichtigste auf einen Blick: dein **Vermögen** mit Verlauf, wie viel deiner Coins du heute **steuerfrei** verkaufen könntest, deinen nächsten Schritt zur **Steuer**, den Stand deiner **Konten**, was dir laut **Finanzplan** im Monat bleibt, die wichtigsten **Meldungen** und die Lage am **Markt**. Jede Kachel führt zu ihren Einzelheiten. Ohne Daten fragt sie „Wo liegt dein Geld?“: Füge ein Konto hinzu, trag etwas von Hand ein oder lade gleich deine Exporte hoch.
 
-**Hochladen** steht auf jeder Seite oben rechts. Du kannst Exporte auch irgendwo in die App ziehen, sie öffnet dann das passende Fenster.
+**Konten** steht auf jeder Seite oben rechts, weil alles andere daraus entsteht: Dort verbindest du Banken, Börsen und Broker und lädst Dateien hoch. Exporte kannst du auch irgendwo in die App ziehen, sie öffnet dann das passende Fenster.
+
+**Wo bin ich?** Der Pfad über jeder Seite („Überblick > Finanzplan > Sparen“) sagt es dir, jeder Teil davon führt zurück. Die Leiste darunter im Kopf zeigt, was es im selben Bereich noch gibt, und am Ende einer Seite steht, wie es weitergeht: Konten, Vermögen, Finanzplan, Steuer. Der Markt steht für sich.
 
 **Vielleicht nicht mehr aktuell:** Kommt ein Konto ohne Anbindung länger als 30 Tage ohne neuen Export aus, steht das auf Startseite, Konten, Vermögen und Steuer. Dasselbe gilt, wenn der Abruf einer Börse seit Tagen gestört ist oder deine Bank Bewegungen meldet, die im letzten Export fehlen. Gab es einfach nichts Neues, genügt ein Klick auf „Es gab nichts Neues“; ein Export ohne neue Buchungen zählt genauso.
 
-- **Deine Daten:** **Konten** (Was habe ich bei welcher Börse?), **Steuer** (Was muss ich versteuern?), **Vermögen** (Wie viel ist alles zusammen wert?). Aus den Konten entstehen Steuer und Vermögen von selbst.
+- **Deine Finanzen:** **Vermögen** (Wie viel ist alles zusammen wert?), **Finanzplan** (Wohin geht mein Geld, und was kann ich daraus machen?), **Steuer** (Was muss ich versteuern?). Alle drei entstehen von selbst aus deinen **Konten**.
 - **Der Markt:** getrennt nach **Krypto** (Marktlage, Indikatoren, Kursprognose, Coin-Check), **Aktien** (dazu der Aktien-Check) und **Rohstoffe** (jeweils Marktlage, Indikatoren, Kursprognose). Dafür brauchst du keine eigenen Daten, und nichts davon fließt in die Steuer ein.
 
 **Schrift zu klein?** „Aa“ oben neben der Suche stellt die ganze App auf „Groß“ oder „Sehr groß“. Die Wahl gilt für alle Seiten und bleibt in diesem Browser gemerkt.
@@ -30,11 +32,11 @@ Die Startseite zeigt das Wichtigste auf einen Blick: dein **Vermögen** mit Verl
 **Suchen** (oben rechts oder Strg+K) findet Seiten, Themen und Coins, auch über andere Begriffe: „Haltefrist“, „Gold“, „DAX“ oder „SOL“.
 Die Leiste oben bleibt beim Scrollen stehen und hebt den Bereich hervor, in dem du gerade bist. Das Logo links und „Überblick“ führen zur Startseite.
 
-Bei **Steuer** und **Markt** klappt ein Menü mit den Seiten auf, wenn du mit der Maus darüberfährst; die übrigen Bereiche haben nur eine Seite und öffnen sie direkt. Mit der Tastatur öffnet Pfeil nach unten das Menü, auf dem Handy führt Antippen direkt in den Bereich. Unter **Markt** stehen Krypto, Aktien und Rohstoffe nebeneinander; der Punkt daneben zeigt, ob die Lage gerade gut oder schlecht ist. In der zweiten Leiste wechselst du zwischen ihnen.
+Fährst du mit der Maus über einen Bereich, klappt ein Menü mit seinen Seiten auf. Mit der Tastatur öffnet Pfeil nach unten das Menü, auf dem Handy führt Antippen direkt in den Bereich. Unter **Markt** stehen Krypto, Aktien und Rohstoffe nebeneinander; der Punkt daneben zeigt, ob die Lage gerade gut oder schlecht ist. In der zweiten Leiste wechselst du zwischen ihnen.
 
 Unter **Steuer** führt die Übersicht durch das gewählte Jahr und hebt den nächsten Schritt hervor:
 
-1. **Daten hochladen** (**Konten**): Exporte deiner Börsen und Broker.
+1. **Konten vollständig machen** (**Konten**): alle Käufe und Verkäufe deiner Börsen und Broker, abgerufen oder als Datei.
 2. **Krypto prüfen**: Die App rechnet und fragt nach, wenn etwas unklar ist. Ergebnis ist der **Krypto-Report** mit den Unterlagen fürs Finanzamt.
 3. **Steuererklärung ausfüllen** (Reiter **Steuererklärung**): Lohn und Ausgaben ergänzen, Erstattung sehen, Werte nach Mein ELSTER übertragen.
 
@@ -203,7 +205,7 @@ Unter **Markt** hat jede Klasse (Krypto, Aktien, Rohstoffe) eine Seite „Indika
 
 ### Bitcoin
 
-Alle Indikatoren sind gleich geordnet: **Überblick**, **Bewertung**, **Trend** und, außer bei anderen Coins als Bitcoin, **Stimmung & Umfeld**. Darin klappst du einzelne Teile auf. Bei Aktien und Rohstoffen gibt es zusätzlich:
+Alle Indikatoren sind gleich geordnet: **Überblick**, **Bewertung**, **Trend** und, außer bei anderen Coins als Bitcoin, **Stimmung & Umfeld**. Hat eine Ansicht viele Teile, klappst du sie einzeln auf. Bei Aktien und Rohstoffen gibt es zusätzlich:
 
 - **Valuation & Risk:** Ist der Markt teuer? Bei Aktien Buffett Indicator, CAPE, Equity Risk Premium und Dividend Yield, bei Rohstoffen der Preis nach Abzug der Inflation. Die Balken „Was in den folgenden Jahren kam“ zeigen, wie es nach günstigen und teuren Zeiten weiterging. Für das nächste Jahr sagt die Bewertung fast nichts.
 - **Sentiment:** Wie ängstlich oder gierig sind die Anleger, und worauf setzen große Spekulanten?
@@ -237,11 +239,11 @@ Mit der Steuer hat der Bereich nichts zu tun, und er ist keine Empfehlung. Quell
 
 ## 10. Vermögen
 
-Die Seite zeigt dein gesamtes Vermögen in vier Ansichten: **Überblick** (wie viel ist es, und wo liegt es?), **Bestand** (was gehört dir im Einzelnen?), **Verlauf** (wie hat es sich entwickelt, was kam rein und ging raus?) und **Streuung** (was steckt in deinen Fonds?, nur mit Wertpapieren). Krypto und Wertpapiere kommen aus deinen Konten. Über „Besitz eintragen“ ergänzt du den Rest, zum Beispiel Tagesgeld, Immobilie, Gold oder einen Kredit.
+Die Seite zeigt dein gesamtes Vermögen auf vier Seiten: **Gesamtwert** (wie viel ist es, und wo liegt es?), **Bestand** (was gehört dir im Einzelnen?), **Verlauf** (wie hat es sich entwickelt, was kam rein und ging raus?) und **Streuung** (was steckt in deinen Fonds und Aktien?). Krypto und Wertpapiere kommen aus deinen Konten. Über „Besitz eintragen“ ergänzt du den Rest, zum Beispiel Tagesgeld, Immobilie, Gold oder einen Kredit.
 Die Kurse deiner Coins laufen mit („Live“). Sind die Kursquellen gestört, gilt der letzte bekannte Kurs mit seinem Datum. Fonds auf einen Coin folgen geschätzt dessen Kurs. Bei anderen Wertpapieren gilt der Kurs von Scalable, wenn du es verbunden hast, sonst der deines letzten Kaufs oder Verkaufs; über den Stift trägst du den heutigen ein. Der Verlauf reicht bis zu deiner ersten Buchung zurück: Die Linie „Wert“ zeigt, was du hattest, „Eingezahlt“ dein eigenes Geld, dazwischen liegt der Gewinn oder Verlust. Beim ersten Mal lädt die App dafür frühere Kurse, das kann eine Minute dauern. Mit der Steuer hat das
 Vermögen nichts zu tun. Einzelheiten: `docs/10-cockpit.md`.
 
-**Größenvergleich:** Unter deinem Vermögen zeigt ein Foto, was ungefähr so viel kostet, wie du besitzt. „Anderer Vergleich“ zeigt weitere Dinge in ähnlicher Größe, „Woher kommt der Preis?“ nennt Quelle und Stand. Magst du die Karte nicht, blende sie aus; der Browser merkt sich das.
+**Größenvergleich:** Unter **Gesamtwert** ganz unten zeigt ein Foto, was ungefähr so viel kostet, wie du besitzt. „Anderer Vergleich“ zeigt weitere Dinge in ähnlicher Größe, „Woher kommt der Preis?“ nennt Quelle und Stand. Magst du die Karte nicht, blende sie aus; der Browser merkt sich das.
 
 **Gold, Kredite und Schätzwerte:** Gold, Silber, Platin und Palladium trägst du am besten nach Gewicht ein, dann folgt der Wert dem Kurs. Barren haben meist den Feingehalt 999,9, Schmuck einen Stempel wie 585. Gibst du bei einem Kredit Rate und Zins an, sinkt die Restschuld jeden Monat von selbst, und du siehst, wann er voraussichtlich abbezahlt ist.
 Bei allem anderen fragt die App nach einer Weile, ob der Wert noch stimmt; „Stimmt noch“ genügt.
@@ -255,14 +257,14 @@ Tippst du auf eine Säule, stehen oben die Zahlen dieses Monats. Überweisungen 
 
 **Was steckt wirklich in deinem Depot?** zerlegt deine Fonds in ihre Firmen und zählt sie mit deinen Aktien zusammen. Du siehst die größten Firmen (antippen zeigt, über welche Fonds du sie hältst), Länder und Branchen mit einem Strich für den Weltmarkt und Fonds, die sich stark überschneiden. „Nicht mitgezählt“ nennt, was sich nicht zerlegen lässt, zum Beispiel Gold.
 
-**Dein Bestand heute** steht unter dem Kreisdiagramm: je Coin ein Balken, wie viel davon die Haltefrist schon hinter sich hat und ab wann der Rest. Kaufkosten und Konten stehen aufgeklappt darunter. „Noch Punkte offen“ heißt: Die Menge kann falsch sein, bis du die Punkte geklärt hast. Der Wert ist ein Richtwert und wird nicht für die Steuer verwendet.
+**Dein Bestand heute** (Seite **Bestand**) zeigt je Coin ein Balken, wie viel davon die Haltefrist schon hinter sich hat und ab wann der Rest. Kaufkosten und Konten stehen aufgeklappt darunter. „Noch Punkte offen“ heißt: Die Menge kann falsch sein, bis du die Punkte geklärt hast. Der Wert ist ein Richtwert und wird nicht für die Steuer verwendet.
 Am schnellsten kommst du über die Kachel **Krypto steuerfrei** auf der Startseite dorthin, über **„Wann ist was steuerfrei?“** bei den Konten oder über die Suche.
 
 ## Finanzplan
 
-Unter **Finanzplan** siehst du, wohin dein Geld geht und was dir im Monat bleibt.
+Unter **Finanzplan** siehst du, wohin dein Geld geht und was dir im Monat bleibt. Er hat sieben Seiten: **Dein Stand**, **Ausgaben**, **Sparen**, **Ziele und Pläne**, **Schulden und Schutz**, **Rückblick** und **KI fragen**. Du musst sie nicht alle nutzen; „Dein Stand“ sagt, was gerade am meisten bringt.
 
-**Dein Fahrplan** steht ganz oben: Er nennt den einen Schritt, der gerade am meisten bringt, und auf Wunsch alle sechs Fragen zu deinem Haushalt. „Ansehen“ führt an die passende Stelle. Unter **Was gehört mir wirklich?** steht deine Bilanz aus Besitz und Schulden, unter **Planen**, **Versicherungen und Schulden**, welche Versicherungen die App in deinen Umsätzen gefunden hat und wie du Schulden schneller loswirst. Alle Angaben dort sind freiwillig. **Bleibe ich dran?** (Ansicht „Überblick“) zeigt deinen Fortschritt und was regelmäßig einen Blick wert ist; mit „Angesehen“ hakst du es ab. Wie du dein Geld anlegst, sagt dir die App nicht; das entscheidest du.
+**Dein Fahrplan** steht unter „Dein Stand“ ganz oben: Er nennt den einen Schritt, der gerade am meisten bringt, darunter die übrigen Fragen zu deinem Haushalt. „Ansehen“ führt an die passende Stelle. Unter **Schulden und Schutz** steht deine Bilanz aus Besitz und Schulden und welche Versicherungen die App in deinen Umsätzen gefunden hat und wie du Schulden schneller loswirst. Alle Angaben dort sind freiwillig. **Bleibe ich dran?** (unter „Rückblick“) zeigt deinen Fortschritt und was regelmäßig einen Blick wert ist; mit „Angesehen“ hakst du es ab. Wie du dein Geld anlegst, sagt dir die App nicht; das entscheidest du.
 
 1. **Bankkonto verbinden.** Der Knopf oben führt zur Suche nach deiner Bank. Verbinde am besten alle Konten, über die du bezahlst; Gehalt, Miete und Abos kennt die App nur von dort.
 2. **Sparrate vereinbaren** unter „Ausgaben“: Wie viel vom Einkommen willst du behalten? Danach zeigt der Tacho von Rot bis Grün, ob du auf Kurs bist und wie viel du bis Monatsende noch ausgeben kannst.
@@ -273,17 +275,17 @@ Unter **Finanzplan** siehst du, wohin dein Geld geht und was dir im Monat bleibt
 
 **Was läuft regelmäßig?** darunter zeigt Abos, Verträge und feste Kosten mit Betrag im Jahr und nächster Abbuchung. Wird etwas teurer oder vielleicht doppelt abgebucht, steht dort ein Hinweis. Was nicht stimmt, blendest du aus.
 
-Der **Überblick** erscheint, sobald dein Bankkonto verbunden ist. Nach drei vollen Monaten steht dort, was in einem üblichen Monat frei ist und wie lange deine Reserve reicht. Stimmt das Einkommen nicht, ändert es der Stift. Unter **Deine Ziele** trägst du ein, worauf du sparst; mit Termin sagt die App, wie viel es im Monat braucht und ob das passt.
+**Dein Stand** füllt sich, sobald dein Bankkonto verbunden ist. Nach drei vollen Monaten steht dort, was in einem üblichen Monat frei ist und wie lange deine Reserve reicht. Stimmt das Einkommen nicht, ändert es der Stift. Unter **Ziele und Pläne** trägst du ein, worauf du sparst; mit Termin sagt die App, wie viel es im Monat braucht und ob das passt.
 
-Unter **Planen** beantwortet die App „Kann ich mir das leisten?“: Betrag und Monat eintragen, die Antwort steht sofort darunter, bei einem Kauf auch, ab wann er passt. Mit „Noch etwas dazu“ rechnest du mehrere Dinge zusammen. Nichts davon wird gespeichert.
+Dort beantwortet die App auch „Kann ich mir das leisten?“: Betrag und Monat eintragen, die Antwort steht sofort darunter, bei einem Kauf auch, ab wann er passt. Mit „Noch etwas dazu“ rechnest du mehrere Dinge zusammen. Nichts davon wird gespeichert.
 
-Im **Überblick** stehen oben höchstens drei Hinweise, die gerade wichtig sind, zum Beispiel eine doppelte Abbuchung oder ein teurer gewordenes Abo. Mit **Ausblenden** verschwindet ein Hinweis dauerhaft. Weiter unten zeigt **Wie war der letzte Monat?**, was übrig blieb und was anders war als sonst.
+Unter **Dein Stand** stehen höchstens drei Hinweise, die gerade wichtig sind, zum Beispiel eine doppelte Abbuchung oder ein teurer gewordenes Abo. Mit **Ausblenden** verschwindet ein Hinweis dauerhaft. Der **Rückblick** zeigt mit **Wie war der letzte Monat?**, was übrig blieb und was anders war als sonst.
 
-Unter **Planen** zeigt **Was kommt zuerst?**, wie lange dein freies Geld für Polster, teure Schulden, Ziele und Reserve braucht. Was danach frei ist, verplant die App nicht.
+Unter **Ziele und Pläne** zeigt **Was kommt zuerst?**, wie lange dein freies Geld für Polster, teure Schulden, Ziele und Reserve braucht. Was danach frei ist, verplant die App nicht.
 
 Unter **Sparen**, **Was bringt am meisten?**, stehen Abos, Verträge zum Vergleichen, Gebühren und Funding, jeweils mit dem Betrag aus deinen eigenen Zahlen. Mit „Mach ich“ misst die App ab diesem Tag, was es wirklich gebracht hat; „Passt so“ blendet einen Vorschlag aus. Kündigen oder wechseln musst du selbst.
 
-**Eigene Frage an eine KI** (unten im Überblick) ist ausgeschaltet, bis du zustimmst. Vorher siehst du, was hinausginge: gerundete Summen, nie Namen, Banken, Kontonummern oder einzelne Zahlungen. Du brauchst einen Schlüssel von Claude oder Gemini, jede Frage kann dort Geld kosten. Mit **Ausschalten** ist sofort Schluss. Schreib keine Namen oder Kontonummern in deine Frage, denn sie geht so hinaus, wie sie dasteht.
+**Eigene Frage an eine KI** (Seite „KI fragen“) ist ausgeschaltet, bis du zustimmst. Vorher siehst du, was hinausginge: gerundete Summen, nie Namen, Banken, Kontonummern oder einzelne Zahlungen. Du brauchst einen Schlüssel von Claude oder Gemini, jede Frage kann dort Geld kosten. Mit **Ausschalten** ist sofort Schluss. Schreib keine Namen oder Kontonummern in deine Frage, denn sie geht so hinaus, wie sie dasteht.
 
 Ohne Bankkonto stehen hier nur Kartenzahlungen aus dem Export von Trade Republic und Vorschläge zu Gebühren und Steuer. Für die Steuer zählt nichts davon.
 
@@ -308,7 +310,7 @@ Der **Aktien-Check** beantwortet zu über 4.000 Aktien fünf Fragen: Wächst es?
 
 Die **Kursprognose für Aktien und Rohstoffe** zeigt, wo der Kurs nach einem Monat bis fünf Jahren am ehesten steht. Unter **Track Record** siehst du, wie oft das früher stimmte. Trafen die Spannen für einen Zeitraum nicht verlässlich, zeigt die App sie nicht und sagt das. **Einflüsse** nennt, was mitgerechnet wird und was geprüft und verworfen wurde. Bei Aktien stehen Prozente statt Preisen, weil der Preis eines Fondsanteils nichts über den Markt sagt. Rechenweg: `docs/21-kursprognose.md`.
 
-Die **Kursprognose für Krypto** hat drei Ansichten: **Überblick**, **Kursspannen** (samt Einflüssen) und **Zonen & Zyklus** (günstige Zonen, Zyklus, Signale). Innerhalb einer Ansicht klappst du die Teile auf, die dich interessieren.
+Die **Kursprognose für Krypto** hat drei Ansichten: **Überblick**, **Kursspannen** (samt Einflüssen) und **Zonen & Zyklus** (günstige Zonen, Zyklus, Signale). Hat eine Ansicht viele Teile, klappst du auf, was dich interessiert.
 
 **„Wohin könnte es laufen?“** (Überblick) zeigt mögliche Wege als Pfeile. Der dicke Pfeil ist das **Primärszenario**, gestrichelt sind die anderen. Am Zielkasten stehen Chance und Kursbereich, seine Breite ist der Zeitraum. Oben wechselst du zwischen Wochen, Monaten und Jahren.
 Kreuzt der Kurs die Linie „Hinfällig“, gilt das Primärszenario nicht mehr. „Rückblick“ sagt, wie oft solche Szenarien früher eintraten.

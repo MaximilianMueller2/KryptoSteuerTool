@@ -80,12 +80,12 @@
 }
 
 @if (inputs().length > 0) {
-  <details class="more">
-    <summary i18n="@@summary.inputs">Deine Zusatzangaben</summary>
+  <section>
+    <h3 i18n="@@summary.inputs">Deine Zusatzangaben</h3>
     <dl class="inputs" data-testid="inputs">
       @for (i of inputs(); track i.label) { <div><dt>{{ i.label }}</dt><dd>{{ i.value }}</dd></div> }
     </dl>
-  </details>
+  </section>
 }
 
 @if (d.nonCrypto?.length) {

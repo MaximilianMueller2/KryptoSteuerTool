@@ -44,7 +44,8 @@ describe('Startseite', () => {
     for (const id of ['wealth', 'finance', 'free', 'tax', 'accounts', 'stale']) expect(el(fixture, id === 'stale' ? id : `start-${id}`), id).toBeNull();
     expect(text(fixture, 'btc-price')).toContain('50.000 $');
     expect(text(fixture, 'stocks-world')).toMatch(/Aktien weltweit[+−].*in 30 Tagen/);
-    expect(['crypto-indicators', 'crypto-forecast', 'crypto-coins', 'stocks-now', 'commodities-now'].map((id) => href(`start-${id}`))).toEqual(['/markt/krypto/indikatoren', '/markt/krypto/prognose', '/markt/krypto/coins', '/markt/aktien/lage', '/markt/rohstoffe/lage']);
+    expect(el(fixture, 'own')).toBeNull();
+    expect(['wealth', 'plan', 'tax'].map((id) => href(`area-${id}`))).toEqual(['/cockpit', '/finanzplan', '/steuer']);
   });
 
   it('zeigt mit Daten die wichtigsten Zahlen, jede Kachel führt zu den Einzelheiten', () => {
@@ -57,7 +58,7 @@ describe('Startseite', () => {
     expect(text(fixture, 'free-next')).toContain('BTC ganz ab 02.01.2099');
     expect(text(fixture, 'start-tax')).toContain(`Steuer ${year}`);
     expect(el(fixture, 'next-step')?.getAttribute('href')).toBe(`/meldung/neu?jahr=${year}`);
-    expect([...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="tile-link"]')].map((a) => a.getAttribute('href'))).toEqual(['/cockpit', '/markt?ansicht=meldungen', '/finanzplan', '/cockpit#bestand', '/steuer', '/konten', '/markt']);
+    expect([...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="tile-link"]')].map((a) => a.getAttribute('href'))).toEqual(['/cockpit', '/finanzplan', '/cockpit?ansicht=bestand', '/steuer', '/konten', '/markt', '/markt?ansicht=meldungen']);
   });
 
   it('zeigt vom Finanzplan ohne Bank den Weg dorthin, mit Bank freies Geld und den letzten Monat', () => {

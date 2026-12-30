@@ -2,7 +2,6 @@ import { Component, computed } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { RouterLink } from '@angular/router';
 import { PageView, currentParts, currentView, grouped } from '../../../core/navigation/current-view';
 import { ViewPart } from '../../../core/navigation/view-part/view-part';
 import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
@@ -33,7 +32,7 @@ const VIEWS: PageView[] = [
 /** Black-Swan-Tacho mit Frühwarn-Score, Vergleich mit früheren Krisen, Kombinationen, Weltlage und Stresstest. */
 @Component({
   selector: 'ks-risk-page',
-  imports: [MatButtonModule, MatIconModule, MatProgressBarModule, RiskCard, RiskChecklist, RiskCombos, RiskCompare, RiskProof, RiskReviewPanel, RiskScore, RiskSigns, RiskStress, RouterLink, ViewPart, ViewTabs],
+  imports: [MatButtonModule, MatIconModule, MatProgressBarModule, RiskCard, RiskChecklist, RiskCombos, RiskCompare, RiskProof, RiskReviewPanel, RiskScore, RiskSigns, RiskStress, ViewPart, ViewTabs],
   templateUrl: './risk-page.html',
   styleUrl: './risk-page.scss',
 })

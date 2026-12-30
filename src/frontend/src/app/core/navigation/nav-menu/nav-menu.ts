@@ -3,7 +3,7 @@ import { Component, DOCUMENT, DestroyRef, ElementRef, computed, inject, input, s
 import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MarketApi, MarketWorld } from '../../api/market-api';
-import { NAV_AREAS, NavArea, areaOf, classOf, linkOf, tabTargets } from '../areas';
+import { MENU_AREAS, NavArea, areaOf, classOf, linkOf, tabTargets } from '../areas';
 import { classScore, verdict } from '../tone';
 import { zoomOf } from '../../screen-zoom';
 
@@ -38,7 +38,7 @@ export class NavMenu {
   protected readonly open = signal<NavArea['id'] | null>(null);
   /** Verschiebt das Menü nach links, wenn es sonst über den Rand ragte. */
   protected readonly shift = signal(0);
-  protected readonly areas = computed(() => NAV_AREAS.map((a) => {
+  protected readonly areas = computed(() => MENU_AREAS.map((a) => {
     const kinds = (a.classes ?? []).map((c) => {
       const score = classScore(this.worlds(), c);
       // Außerhalb der Klasse ist keine ihrer Seiten offen.
@@ -120,7 +120,7 @@ export class NavMenu {
   private show(id: NavArea['id']): void {
     const zoom = zoomOf(this.host);
     const left = (this.host.querySelector(`[data-area="${id}"]`)?.getBoundingClientRect().left ?? 0) / zoom;
-    const wide = NAV_AREAS.some((a) => a.id === id && a.classes);
+    const wide = MENU_AREAS.some((a) => a.id === id && a.classes);
     this.shift.set(Math.max(12 - left, Math.min(0, (this.document.defaultView?.innerWidth ?? 0) / zoom - 12 - (wide ? WIDE_WIDTH : PANEL_WIDTH) - left)));
     if (wide) this.loadTones();
     this.open.set(id);

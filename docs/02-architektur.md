@@ -97,7 +97,7 @@ core/stores/    gemeinsamer Zustand (Übersicht, Börsen-Abruf)
 core/live/       laufende Abfragen (poll; ruht in einem verborgenen Fenster, visible), letzter Stand je Seite nur im Arbeitsspeicher (remembered)
 core/navigation/ Bereiche und Seiten (areas.ts; „Markt“ mit den Klassen Krypto, Aktien, Rohstoffe), Lage als Wort (tone.ts), Hauptmenü (nav-menu; klappt nur Bereiche mit mehreren Seiten auf), Sprung zu Abschnitten (scroll-to.ts), Ansichten einer Seite (current-view.ts, view-tabs), Weiter-Verweis (next-page)
 core/charts/     Schaubilder (dial ist der gemeinsame Tacho für Sparrate und Black-Swan-Barometer); time-axis teilt die Zeitachse ein (Monate über Jahren, Tage über Monaten, Stunden über Tagen; time-scale.ts ohne Angular)
-core/upload/     Hochladen von jeder Seite: Knopf in der Kopfzeile, Fenster, Sammel-Upload, Export-Ordner
+core/upload/     Hochladen: Fenster (öffnet sich auch, wenn man eine Datei irgendwo ablegt), Sammel-Upload, Export-Ordner
 core/freshness/  Stand der Konten (FreshnessStore) und Hinweis auf veraltete Daten (stale-notice)
 core/text-size/  Schriftgröße der ganzen App (TextSize, Knopf „Aa“ in der Kopfzeile)
 core/search/     Suche über Seiten, Themen und Coins (search-index.ts mit Suchwörtern, Knopf, Fenster; Strg+K)

@@ -9,6 +9,7 @@
       <span class="grow"><strong>{{ b.name }}</strong>&ngsp;<ng-container i18n="@@bankStep.cut">ist nicht mehr verbunden. Die bisherigen Umsätze zählen weiter, neue kommen nicht dazu.</ng-container></span>
       <a matButton routerLink="/konten" [queryParams]="{ konto: b.id }" i18n="@@bankStep.again">Wieder verbinden</a></div>
   }
+  @if (!brief()) {
   <p class="muted small" data-testid="bank-known"><ng-container i18n="@@bankStep.from">Aus:</ng-container>&ngsp;{{ names() }}. <ng-container i18n="@@bankStep.more">Hast du weitere Bankkonten? Erst mit allen stimmt die Rechnung.</ng-container>&ngsp;
     @if (unconnected(); as u) { <a routerLink="/konten" [queryParams]="{ konto: u.id }" data-testid="connect">{{ u.name }} verbinden</a> } @else { <a routerLink="/konten" [queryParams]="{ art: 'bank' }" data-testid="connect" i18n="@@bankStep.another">Weiteres Konto verbinden</a> }</p>
   @if (main(); as m) {
@@ -25,6 +26,7 @@
       }
       <p class="muted small">@if (choices().length > 1) {<ng-container i18n="@@bankStep.mainWhy">Hier kommt dein Gehalt an.</ng-container>&ngsp;} @else {<ng-container i18n="@@bankStep.mainOnly">Dein Hauptkonto:</ng-container>&ngsp;{{ mainName() }}.&ngsp;}<ng-container i18n="@@bankStep.mainSaved">Was von dort auf ein anderes eigenes Konto geht, zählt als gespart.</ng-container></p>
     </div>
+  }
   }
 } @else if (waiting()) {
   <div class="banner info" role="status" data-testid="bank-waiting"><mat-icon>hourglass_top</mat-icon><span class="grow" i18n="@@bankStep.waiting">Dein Bankkonto ist verbunden. Sobald die ersten Umsätze da sind, stehen sie hier.</span></div>

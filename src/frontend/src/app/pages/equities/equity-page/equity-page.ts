@@ -4,8 +4,9 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { catchError, combineLatest, map, of, switchMap } from 'rxjs';
+import { namePage } from '../../../core/navigation/crumbs/page-name';
 import { EquitiesApi, EquitySheet } from '../../../core/api/equities-api';
 import { formatDay } from '../../../core/charts/scales';
 import { poll } from '../../../core/live/poll';
@@ -25,7 +26,7 @@ const AGAIN_MS = 2500;
 /** Eine Aktie im Check: fünf Fragen mit Skala, was der Kurs verlangt und die Jahreszahlen. */
 @Component({
   selector: 'ks-equity-page',
-  imports: [ChartAnalysis, CheckRow, CompanyEvents, MatButtonModule, MatIconModule, MatProgressBarModule, NextPage, ProviderLogo, RouterLink, SecAccess, StockRanges, YearBars],
+  imports: [ChartAnalysis, CheckRow, CompanyEvents, MatButtonModule, MatIconModule, MatProgressBarModule, NextPage, ProviderLogo, SecAccess, StockRanges, YearBars],
   templateUrl: './equity-page.html',
   styleUrl: './equity-page.scss',
 })
@@ -66,6 +67,7 @@ export class EquityPage {
   });
 
   constructor() {
+    namePage(() => this.sheet()?.card.name);
     combineLatest([inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? '')), toObservable(this.round)]).pipe(
       switchMap(([id]) => {
         if (this.sheet()?.card.id !== id) {

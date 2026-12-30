@@ -3,6 +3,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { namePage } from '../../../core/navigation/crumbs/page-name';
 import { Alert } from '../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../core/api/ks-api';
 import { OverviewStore } from '../../../core/stores/overview-store';
@@ -42,6 +43,7 @@ export class FilingPage {
   });
 
   constructor() {
+    namePage(() => this.filing() ? reportName(this.filing()!) : null);
     const id = this.route.snapshot.paramMap.get('id') ?? '';
     this.api.filing(id).subscribe({ next: (f) => this.show(f), error: (e: unknown) => this.error.set(errorMessage(e)) });
   }
