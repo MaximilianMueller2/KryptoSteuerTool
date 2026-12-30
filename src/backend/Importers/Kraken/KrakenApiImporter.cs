@@ -101,7 +101,10 @@ public sealed class KrakenApiImporter : EntryBundleImporter
             "margin" when amount == 0 => b.Build(TransactionType.Fee, time, [Fee(b, coin, fee, isFee: false)], note: "Gebühr für eine Margin-Position"),
             "margin" => b.Build(TransactionType.FuturesPnL, time, legs, note: "Ergebnis einer Margin-Position"),
             "rollover" or "interest" when amount <= 0 && fee >= 0 => b.Build(TransactionType.Fee, time, [Fee(b, coin, fee - amount, isFee: false)], note: "Zinsen für eine Margin-Position"),
-            "transfer" => b.Review(time, label, legs, $"Übertrag {coin} bei Kraken: vermutlich Kraken Futures, ein anderes eigenes Konto oder eine Gutschrift nach einer Abspaltung"),
+            // Die Gegenseite steht im Konto „Kraken Futures“; ohne dieses Konto fragt die Prüfung nach dem Übertrag.
+            "transfer" when subtype == "spottofutures" && amount < 0 => b.Build(TransactionType.Withdrawal, time, legs, note: $"Übertrag {coin} zu Kraken Futures"),
+            "transfer" when subtype == "spotfromfutures" && amount > 0 => b.Build(TransactionType.Deposit, time, legs, note: $"Übertrag {coin} von Kraken Futures oder Gutschrift nach einer Abspaltung"),
+            "transfer" => b.Review(time, label, legs, $"Übertrag {coin} bei Kraken: vermutlich ein anderes eigenes Konto oder eine Gutschrift nach einer Abspaltung"),
             _ => b.Review(time, label, legs, $"Unbekannte Buchungsart '{label}' bei Kraken"),
         });
     }

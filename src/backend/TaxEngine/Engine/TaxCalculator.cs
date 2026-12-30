@@ -226,9 +226,9 @@ public static class TaxCalculator
             var outTracked = IsTracked(outA);
 
             if (!inTracked && !outTracked) return; // z. B. Wertpapiere gegen EUR: Aktien/ETF-Modul
-            if ((inTracked && !outTracked && !IsEur(outA)) || (outTracked && !inTracked && !IsEur(inA)))
+            if ((inTracked && !outTracked && !IsFiat(outA)) || (outTracked && !inTracked && !IsFiat(inA)))
             {
-                Finding(FindingKind.UnsupportedAsset, $"Tausch zwischen {Sym(outA)} und {Sym(inA)} wird nicht unterstützt (nur Krypto, Stablecoins und EUR).", tx, inTracked ? inA : outA);
+                Finding(FindingKind.UnsupportedAsset, $"Tausch zwischen {Sym(outA)} und {Sym(inA)} wird nicht unterstützt (nur Krypto, Stablecoins und Landeswährungen).", tx, inTracked ? inA : outA);
                 return;
             }
 
@@ -248,7 +248,11 @@ public static class TaxCalculator
             if (feeLeg is not null)
             {
                 var fa = feeLeg.AssetId;
-                if (IsEur(fa)) feeEur = feeLeg.Amount;
+                if (IsFiat(fa))
+                {
+                    if (ValueOf(fa, feeLeg.Amount, time) is not { } paid) { MissingRate(tx, fa, "Gebühr", inA, outA); return; }
+                    feeEur = paid.Value;
+                }
                 else if (fa == inA && inTracked) inQtyNet = inQty - feeLeg.Amount;
                 else if (fa == outA && outTracked) outQtyTotal = outQty + feeLeg.Amount;
                 else if (IsTracked(fa))
@@ -275,17 +279,19 @@ public static class TaxCalculator
 
             if (inQtyNet <= 0 || outQtyTotal <= 0) { Finding(FindingKind.Other, "Menge nach Abzug der Gebühr ist nicht positiv.", tx); return; }
 
-            if (IsEur(outA) && inTracked)
+            if (IsFiat(outA) && inTracked)
             {
-                // Kauf gegen EUR: Anschaffungskosten = EUR-Betrag plus Gebühr.
+                // Kauf gegen Geld: Anschaffungskosten = Betrag plus Gebühr, eine fremde Währung zum Kurs des Tages.
+                if (ValueOf(outA, outQty, time) is not { } paid) { MissingRate(tx, outA, $"Kauf {Sym(inA)}", inA, outA); return; }
                 // Gebühr in der gekauften Coin: deren Anteil am Kaufpreis ist Kaufgebühr.
-                var inCoinFee = inQtyNet < inQty ? outQty * (inQty - inQtyNet) / inQty : 0m;
-                Acquire(tx, inA, inQtyNet, outQty + feeEur, LotKind.Purchase, time, feeEur + inCoinFee);
+                var inCoinFee = inQtyNet < inQty ? paid.Value * (inQty - inQtyNet) / inQty : 0m;
+                Acquire(tx, inA, inQtyNet, paid.Value + feeEur, LotKind.Purchase, time, feeEur + inCoinFee);
             }
-            else if (IsEur(inA) && outTracked)
+            else if (IsFiat(inA) && outTracked)
             {
-                // Verkauf gegen EUR: Gebühr mindert den Erlös.
-                Dispose(tx, tx.AccountId, outA, outQtyTotal, inQty, feeEur, "EUR", null);
+                // Verkauf gegen Geld: Gebühr mindert den Erlös.
+                if (ValueOf(inA, inQty, time) is not { } got) { MissingRate(tx, inA, $"Verkauf {Sym(outA)}", inA, outA); return; }
+                Dispose(tx, tx.AccountId, outA, outQtyTotal, got.Value, feeEur, got.Source, IsEur(inA) ? null : $"Verkauf gegen {Sym(inA)}");
             }
             else if (inTracked && outTracked)
             {
@@ -306,6 +312,13 @@ public static class TaxCalculator
                     Acquire(tx, inA, inQtyNet, v.Value.Value + feeEur, LotKind.Swap, time, feeEur + inCoinFee);
                 }
             }
+        }
+
+        /// <summary>Ohne den Kurs einer fremden Währung ist der Handel nicht bewertbar; die beteiligten Coins warten.</summary>
+        private void MissingRate(Transaction tx, Guid currency, string purpose, params Guid[] involved)
+        {
+            MissingPrice(tx, currency, purpose);
+            foreach (var asset in involved.Where(IsTracked)) Block(asset);
         }
 
         private void DisposeFee(Transaction tx, TransactionLeg fee, (decimal Value, string Source) worth)

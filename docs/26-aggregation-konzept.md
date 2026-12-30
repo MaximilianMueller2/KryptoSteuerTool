@@ -17,7 +17,7 @@ Ziel: Unter „Vermögen“ steht jederzeit, wie viel da ist und **wo** es liegt
 
 | Vorgabe | Stand | Was fehlt |
 |---|---|---|
-| Kryptobörsen | **ja**: Bitget, Bybit, Bitvavo, Kraken, Coinbase mit Buchungen und Kontostand; offene Futures bei Bitget und Bybit | weitere Börsen; Kraken Futures |
+| Kryptobörsen | **ja**: Bitget, Bybit, Bitvavo, Kraken, Coinbase mit Buchungen und Kontostand; offene Futures bei Bitget, Bybit und Kraken Futures | weitere Börsen |
 | Broker | **teilweise**: Buchungen per Datei; Depot und Kurse von selbst bei Scalable (Etappe B), Guthaben bei Trade Republic (Etappe C) | Depot von Trade Republic, dafür gibt es keinen erlaubten Weg |
 | Bankkonten | **ja**: Stand und Umsätze nach Anmeldung bei der Bank (Etappe C) | – |
 | Wallets | **ja**: Bitcoin, Ethereum und Solana aus der Blockchain (Etappe F) | andere Netze |
@@ -48,7 +48,7 @@ Geprüft am 29.12.2026. „Gelesen“ heißt: Doku oder Quelltext des Anbieters 
 | Girokonto und andere Konten bei Banken | Enable Banking, für [eigene Konten privat ohne Vertrag](https://enablebanking.com/docs/api/linked-accounts/) | Guthaben, Umsätze | genannt sind Deutsche Bank, Commerzbank, Postbank, HypoVereinsbank, DKB, ING, Volksbanken, Sparkassen, Trade Republic; andere dort nachsehen. Kreditkarten der Sparkassen fehlen. Tagesgeld ist nicht zugesichert | gelesen |
 | comdirect | [eigene Schnittstelle für Kunden](https://www.comdirect.de/cms/kontakt-zugaenge-api.html) | Depotübersicht, Salden, Umsätze | je Sitzung eine TAN | Suche |
 | ING, Depot | [FinTS](https://www.ing.de/hilfe/log-in/fints/), Direkt-Depot genannt | vermutlich Depotbestand | die App bräuchte die Zugangsdaten zum Online-Banking | Suche |
-| Kraken | [API-Schlüssel mit Leserecht](https://docs.kraken.com/exchange/guides/rest/api-keys.md) | Kontostand, alle Buchungen | – | Doku |
+| Kraken | [API-Schlüssel mit Leserecht](https://docs.kraken.com/exchange/guides/rest/api-keys.md) | Kontostand, alle Buchungen; Kraken Futures mit eigenem Key | – | Doku |
 | Coinbase | [Schlüssel mit Leserecht](https://docs.cdp.coinbase.com/coinbase-app/oauth2-integration/available-apis) | Kontostand, Buchungen | Anlegen des Schlüssels prüfen | Doku |
 | Binance | – | – | laut [Berichten](https://cryptonews.com/de/news/binance-mica-lizenz-rueckzug-ewr/) vom Sommer 2026 ohne EU-Zulassung; nur alte Daten per Datei | Suche |
 | Bitcoin-Wallet | öffentliche Adresse, [mempool.space](https://mempool.space/docs/api/rest) | Stand, Bewegungen | begrenzte Zahl an Abfragen; der Dienst sieht die Adresse | Suche |

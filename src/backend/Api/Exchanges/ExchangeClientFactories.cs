@@ -47,6 +47,14 @@ public sealed class KrakenClientFactory(IHttpClientFactory httpClients, TimeProv
     public IKrakenClient Create(KeyValues key) => new KrakenHttpClient(httpClients.CreateClient(HttpClientName), key, clock, KrakenPace.Of(key.ApiKey));
 }
 
+/// <summary>Baut Clients für Kraken Futures über <see cref="IHttpClientFactory"/>.</summary>
+public sealed class KrakenFuturesClientFactory(IHttpClientFactory httpClients) : IKrakenFuturesClientFactory
+{
+    public const string HttpClientName = "kraken-futures";
+
+    public IKrakenFuturesClient Create(KeyValues key) => new KrakenFuturesHttpClient(httpClients.CreateClient(HttpClientName), key);
+}
+
 /// <summary>Baut Coinbase-Clients über <see cref="IHttpClientFactory"/>.</summary>
 public sealed class CoinbaseClientFactory(IHttpClientFactory httpClients, TimeProvider clock) : ICoinbaseClientFactory
 {

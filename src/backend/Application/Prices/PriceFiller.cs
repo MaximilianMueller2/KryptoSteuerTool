@@ -22,7 +22,7 @@ public sealed class PriceFillState
 }
 
 /// <summary>
-/// Ermittelt fehlende EUR-Kurse selbst: USD-Stablecoins über die EZB, alle anderen Coins über die Kurshistorie der Börsen, zuerst die des Kontos.
+/// Ermittelt fehlende EUR-Kurse selbst: USD-Stablecoins und fremde Währungen über die EZB, alle anderen Coins über die Kurshistorie der Börsen, zuerst die des Kontos.
 /// Gerechnet und nachgeladen wird abwechselnd, weil ein gelöster Punkt den nächsten erst sichtbar macht. Jeder Kurs wird mit seiner Quelle gespeichert.
 /// Findet sich nichts, bleibt der Punkt offen und lässt sich von Hand eintragen; es wird nie 0 EUR angenommen.
 /// </summary>
@@ -32,6 +32,12 @@ public sealed class PriceFiller(
 {
     /// <summary>Anfang der Quellenangabe aller selbst ermittelten Börsenkurse; von Hand eingetragene Kurse gehen ihnen vor.</summary>
     public const string SourcePrefix = "Börsenkurs ";
+
+    /// <summary>
+    /// Ende der Quellenangabe von Tageskursen für Futures, die in einem Coin abgerechnet werden. Finanzierungskosten fallen dort bis zu stündlich an; ein Tageskurs je Buchung
+    /// genügt, gilt aber nur für sie und nie für einen Kauf oder Verkauf kurz danach.
+    /// </summary>
+    public const string FuturesDay = ", Tageskurs für Futures";
 
     private const int MaxRounds = 40;
     private const int Parallel = 4;
@@ -59,14 +65,23 @@ public sealed class PriceFiller(
             var attempt = new Attempt();
             var asked = new HashSet<(Guid, DateTimeOffset)>();
             var added = 0;
+            var futuresTried = false;
             for (var round = 0; round < MaxRounds; round++)
             {
                 var data = await taxRuns.DataAsync(cancellationToken);
                 var computed = await taxRuns.ComputeAsync(TaxRunRequest.Current(clock), cancellationToken);
                 var wants = Wants(computed, data, platforms).Where(w => !asked.Contains((w.AssetId, w.At)) && !KnownMissing(w)).ToList();
-                if (!attempt.EcbTried && NeedsEcb(computed, data, wants))
+                var futures = futuresTried ? [] : OpenFutures(computed, data);
+                if (!attempt.EcbTried && NeedsEcb(computed, data, [.. wants.Select(w => w.At), .. futures.Select(f => f.At)]))
                 {
                     added += await LoadEcbAsync(attempt, cancellationToken);
+                    continue;
+                }
+
+                futuresTried = true;
+                if (futures.Count > 0 && await FillFuturesAsync(futures, data, platforms, attempt, cancellationToken) is var filled and > 0)
+                {
+                    added += filled;
                     continue;
                 }
 
@@ -101,13 +116,71 @@ public sealed class PriceFiller(
         return names.Count == 0 ? null : $"Nicht erreichbar: {string.Join(", ", names)}. Prüfe deine Internetverbindung.";
     }
 
-    private bool KnownMissing(Want w) => state.NotFound.TryGetValue((w.AssetId, w.At), out var at) && clock.GetUtcNow() - at < PriceFillState.RetryAfter;
+    /// <summary>Futures, die in einem schwankenden Coin abgerechnet sind und noch keinen Kurs haben.</summary>
+    private List<(Guid Asset, DateTimeOffset At, Guid Account)> OpenFutures(TaxRunService.ComputedRun computed, TaxData data) =>
+        computed.Input.Transactions
+            .Where(t => t.Status == TransactionStatus.Ok && t.Type is TransactionType.FuturesPnL or TransactionType.FundingFee or TransactionType.Liquidation or TransactionType.Fee)
+            .SelectMany(t => t.Legs.Select(l => l.AssetId).Distinct().Select(a => (Asset: a, At: t.TimestampUtc, Account: t.AccountId)))
+            .Where(x => data.AssetsById[x.Asset].Class is AssetClass.Crypto or AssetClass.Stablecoin && !FollowsEcb(x.Asset, data)
+                && data.PriceBook.Find(x.Asset, x.At) is null && !KnownMissing(x.Asset, x.At))
+            .ToList();
 
-    /// <summary>Fehlt der EZB-Kurs für einen USD-Stablecoin (auch in der Sammelmeldung der Futures) oder für die Umrechnung eines Börsenkurses?</summary>
-    private static bool NeedsEcb(TaxRunService.ComputedRun computed, TaxData data, IReadOnlyList<Want> wants) =>
-        (UsdStable(data) is { } stable && wants.Any(w => data.PriceBook.Find(stable.Id, w.At) is null))
+    /// <summary>Tageskurse für diese Futures: je Coin eine Reihe statt einer Frage je Buchung.</summary>
+    private async Task<int> FillFuturesAsync(
+        List<(Guid Asset, DateTimeOffset At, Guid Account)> open, TaxData data, Dictionary<Guid, string> platforms, Attempt attempt, CancellationToken cancellationToken)
+    {
+        var found = new List<Price>();
+        foreach (var coin in open.GroupBy(x => x.Asset))
+        {
+            var missing = coin.DistinctBy(x => x.At).ToDictionary(x => x.At, x => DateOnly.FromDateTime(x.At.UtcDateTime));
+            var own = platforms.GetValueOrDefault(coin.First().Account);
+            foreach (var market in markets.OrderBy(m => !m.Platform.Equals(own, StringComparison.OrdinalIgnoreCase)))
+            {
+                if (missing.Count == 0) break;
+                if (attempt.Unreachable.ContainsKey(market.Platform)) continue;
+                var closes = await DailyAsync(market, data.AssetsById[coin.Key].Symbol, missing.Values.Min(), missing.Values.Max(), attempt, cancellationToken);
+                foreach (var (at, day) in missing.ToList())
+                    if (closes.TryGetValue(day, out var close) && InEur(new MarketPrice(close, market.DailyQuote, at, "", ""), data) is { } eur && eur > 0)
+                    {
+                        found.Add(new Price
+                        {
+                            AssetId = coin.Key, TimestampUtc = at, EurPrice = decimal.Round(eur, 18),
+                            Source = $"{SourcePrefix}{market.Platform} {data.AssetsById[coin.Key].Symbol}/{market.DailyQuote}{(market.DailyQuote == "EUR" ? "" : " × EZB-Kurs")}{FuturesDay}",
+                        });
+                        missing.Remove(at);
+                    }
+            }
+
+            if (attempt.Unreachable.IsEmpty && !attempt.EcbFailed)
+                foreach (var at in missing.Keys) state.NotFound[(coin.Key, at)] = clock.GetUtcNow();
+        }
+
+        return found.Count == 0 ? 0 : await store.UpsertAsync(found, cancellationToken);
+    }
+
+    private async Task<Dictionary<DateOnly, decimal>> DailyAsync(IMarketPriceSource market, string symbol, DateOnly from, DateOnly to, Attempt attempt, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return (await market.DailyAsync(symbol, from, to, cancellationToken)).Where(c => c.Price > 0).GroupBy(c => c.Day).ToDictionary(g => g.Key, g => g.First().Price);
+        }
+        catch (Exception ex) when (IsUnreachable(ex, cancellationToken))
+        {
+            logger.LogWarning("Tageskurse von {Market} nicht abrufbar: {Message}", market.Platform, ex.Message);
+            attempt.Unreachable[market.Platform] = true;
+            return [];
+        }
+    }
+
+    private bool KnownMissing(Want w) => KnownMissing(w.AssetId, w.At);
+
+    private bool KnownMissing(Guid asset, DateTimeOffset at) => state.NotFound.TryGetValue((asset, at), out var asked) && clock.GetUtcNow() - asked < PriceFillState.RetryAfter;
+
+    /// <summary>Fehlt der EZB-Kurs für einen USD-Stablecoin oder eine fremde Währung (auch in der Sammelmeldung der Futures) oder für die Umrechnung eines Börsenkurses?</summary>
+    private static bool NeedsEcb(TaxRunService.ComputedRun computed, TaxData data, IReadOnlyList<DateTimeOffset> times) =>
+        (Dollar(data) is { } stable && times.Any(t => data.PriceBook.Find(stable.Id, t) is null))
         || computed.Result.Findings.Any(f => f.Kind == FindingKind.MissingPrice && f.AssetId is { } id
-            && (OpeningBalances.IsAutomatic(data.AssetsById[id]) || SwapCandidates(f, computed, data).Any(c => OpeningBalances.IsAutomatic(data.AssetsById[c]))));
+            && (FollowsEcb(id, data) || SwapCandidates(f, computed, data).Any(c => FollowsEcb(c, data))));
 
     private async Task<int> LoadEcbAsync(Attempt attempt, CancellationToken cancellationToken)
     {
@@ -133,8 +206,9 @@ public sealed class PriceFiller(
             // Für die offene Frage nach dem Kauf hilft der Kurs des ersten bekannten Tags als Vorschlag.
             if (f.Kind is FindingKind.UnknownAcquisition or FindingKind.UnknownInflow && computed.Input.Prices.Find(asset, at) is not null) continue;
             var candidates = f.Kind == FindingKind.MissingPrice ? SwapCandidates(f, computed, data) : [asset];
-            // Stablecoins bewertet die EZB, nicht eine Börse.
-            candidates = candidates.Where(c => !OpeningBalances.IsAutomatic(data.AssetsById[c])).ToList();
+            // Stablecoins und fremde Währungen bewertet die EZB, nicht eine Börse.
+            if (data.AssetsById[asset].Class == AssetClass.Fiat) continue;
+            candidates = candidates.Where(c => !FollowsEcb(c, data)).ToList();
             if (candidates.Count > 0)
                 wants.TryAdd((asset, at), new Want(asset, at, candidates, f.AccountId is { } a ? platforms.GetValueOrDefault(a) : null,
                     f.Kind is FindingKind.UnknownAcquisition or FindingKind.UnknownInflow ? SwapOf(f, asset, at, data) : null));
@@ -214,10 +288,12 @@ public sealed class PriceFiller(
     private static decimal? InEur(MarketPrice p, TaxData data)
     {
         if (p.Quote == "EUR") return p.Price;
-        return UsdStable(data) is { } stable ? data.PriceBook.Find(stable.Id, p.QuotedAtUtc)?.EurPrice * p.Price : null;
+        return Dollar(data) is { } stable ? data.PriceBook.Find(stable.Id, p.QuotedAtUtc)?.EurPrice * p.Price : null;
     }
 
-    private static Asset? UsdStable(TaxData data) => data.Assets.FirstOrDefault(OpeningBalances.IsAutomatic);
+    private static Asset? Dollar(TaxData data) => data.Assets.FirstOrDefault(a => PriceService.EcbCurrency(a) == "USD");
+
+    private static bool FollowsEcb(Guid asset, TaxData data) => PriceService.EcbCurrency(data.AssetsById[asset]) is not null;
 
     private static bool IsUnreachable(Exception ex, CancellationToken cancellationToken) =>
         !cancellationToken.IsCancellationRequested && ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException;

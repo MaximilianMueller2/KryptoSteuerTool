@@ -663,11 +663,11 @@ public class LivePriceParserTests
         var usdt = LiveFeeds.Bitget("{\"code\":\"00000\",\"data\":[{\"symbol\":\"BTCUSDT\",\"lastPr\":\"100000\"},{\"symbol\":\"NEUUSDT\",\"lastPr\":\"2\"},{\"symbol\":\"ETHBTC\",\"lastPr\":\"0.03\"}]}");
         var prices = ExchangeLivePrices.Merge(new Dictionary<string, decimal> { ["BTC"] = 90000m }, usdt);
 
-        prices.Should().BeEquivalentTo(new Dictionary<string, decimal> { ["BTC"] = 90000m, ["USDT"] = 0.9m, ["NEU"] = 1.8m });
+        prices.Should().BeEquivalentTo(new Dictionary<string, decimal> { ["BTC"] = 90000m, ["USDT"] = 0.9m, ["USD"] = 0.9m, ["NEU"] = 1.8m });
         // Ohne Bitcoin-Kurs gibt es keine Umrechnung, also auch keinen erfundenen Wert.
         ExchangeLivePrices.Merge(new Dictionary<string, decimal>(), usdt).Should().BeEmpty();
         // Notfalls genügt der Kurs des Euro selbst.
         ExchangeLivePrices.Merge(new Dictionary<string, decimal>(), new Dictionary<string, decimal> { ["EUR"] = 1.25m, ["NEU"] = 2m })
-            .Should().BeEquivalentTo(new Dictionary<string, decimal> { ["USDT"] = 0.8m, ["NEU"] = 1.6m });
+            .Should().BeEquivalentTo(new Dictionary<string, decimal> { ["USDT"] = 0.8m, ["USD"] = 0.8m, ["NEU"] = 1.6m });
     }
 }

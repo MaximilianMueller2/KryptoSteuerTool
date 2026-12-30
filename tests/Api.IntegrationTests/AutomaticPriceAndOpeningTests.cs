@@ -33,6 +33,21 @@ public sealed class AutomaticPriceAndOpeningTests : IAsyncLifetime
         }
     }
 
+    /// <summary>Zweite Börse, die nur ganze Reihen von Tageskursen nennt.</summary>
+    private sealed class Daily : IMarketPriceSource
+    {
+        public int Calls;
+        public string Platform => "Reihe";
+        public string DailyQuote => "USDT";
+        public Task<MarketPrice?> FindAsync(string symbol, DateTimeOffset at, bool nearest, CancellationToken cancellationToken) => Task.FromResult<MarketPrice?>(null);
+
+        public Task<IReadOnlyList<DailyClose>> DailyAsync(string symbol, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Task.FromResult<IReadOnlyList<DailyClose>>(symbol != "BTC" ? [] : [.. Enumerable.Range(0, to.DayNumber - from.DayNumber + 1).Select(d => new DailyClose(from.AddDays(d), 100_000m + 1_000m * from.AddDays(d).Day))]);
+        }
+    }
+
     private sealed class Ecb : IEcbRateSource
     {
         public Task<string> FetchCsvAsync(CancellationToken cancellationToken) =>
@@ -41,6 +56,7 @@ public sealed class AutomaticPriceAndOpeningTests : IAsyncLifetime
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
     private readonly Market _market = new();
+    private readonly Daily _daily = new();
     private WebApplicationFactory<Program> _app = null!;
     private HttpClient _client = null!;
 
@@ -51,6 +67,7 @@ public sealed class AutomaticPriceAndOpeningTests : IAsyncLifetime
         {
             foreach (var d in s.Where(d => d.ServiceType == typeof(IMarketPriceSource)).ToList()) s.Remove(d);
             s.AddSingleton<IMarketPriceSource>(_market);
+            s.AddSingleton<IMarketPriceSource>(_daily);
             s.AddSingleton<IEcbRateSource>(new Ecb());
         }));
         _client = _app.CreateClient();
@@ -89,6 +106,33 @@ public sealed class AutomaticPriceAndOpeningTests : IAsyncLifetime
         var id = (await (await _client.PostAsync("/api/imports", form)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
         (await _client.PostAsync($"/api/imports/{id}/commit", null)).StatusCode.Should().Be(HttpStatusCode.OK);
         return account;
+    }
+
+    [Fact]
+    public async Task Futures_in_Bitcoin_oder_Dollar_bekommen_ihren_Tageskurs_mit_einem_Abruf()
+    {
+        var account = (await (await _client.PostAsJsonAsync("/api/accounts", new { name = "Futures", type = "Exchange", platform = "Kraken Futures", country = "IE" }))
+            .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var csv = """
+            id,timestamp,type,asset,amount,counter_asset,counter_amount,fee_asset,fee
+            f1,2025-01-10T10:00:00Z,FundingFee,BTC,-0.01,,,,
+            f2,2025-01-10T11:00:00Z,FundingFee,BTC,-0.01,,,,
+            f3,2025-01-20T10:00:00Z,FuturesPnL,BTC,0.1,,,,
+            f4,2025-01-20T12:00:00Z,FuturesPnL,USD,100,,,USD,5
+            """;
+        using var form = new MultipartFormDataContent();
+        form.Add(new ByteArrayContent(Encoding.UTF8.GetBytes(csv)), "file", "futures.csv");
+        form.Add(new StringContent(account.ToString()), "accountId");
+        var run = await (await _client.PostAsync("/api/imports", form)).Content.ReadFromJsonAsync<JsonElement>();
+        (await _client.PostAsync($"/api/imports/{run.GetProperty("id").GetGuid()}/commit", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await Fill()).GetProperty("problem").ValueKind.Should().Be(JsonValueKind.Null);
+
+        Open(await Review()).Should().BeEmpty();
+        _daily.Calls.Should().Be(1);
+        // 0,8 € je Dollar: −0,02 BTC zu 110.000 $, +0,1 BTC zu 120.000 $, +100 $ und −5 $ Gebühr
+        var preview = await (await _client.PostAsJsonAsync("/api/tax/preview", new { year = 2025 })).Content.ReadFromJsonAsync<JsonElement>();
+        preview.GetProperty("summary").GetProperty("futures").GetProperty("netEur").GetDecimal().Should().Be(-1_760m + 9_600m + 80m - 4m);
     }
 
     private Task<JsonElement> Review() => _client.GetFromJsonAsync<JsonElement>("/api/review?year=2025");

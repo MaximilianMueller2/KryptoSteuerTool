@@ -111,7 +111,7 @@ Ein Test verlangt, dass jede Tabelle als eigen oder öffentlich eingeordnet ist 
 | Coin Metrics | ja, CC BY-NC 4.0 | nein | [Bedingungen](https://coinmetrics.io/?p=16175), Auszug |
 | CoinGecko | ja, mit Nennung | nur mit bezahltem Tarif | [Preise](https://www.coingecko.com/en/api/pricing), Auszug |
 | Binance (Datensätze) | ja, CC BY-NC-SA 4.0 | nein, eigener Vertrag | [Bedingungen](https://data.binance.vision/Binance_Vision-Terms_of_Use.pdf), Auszug |
-| Bitvavo, Bitget, Bybit, Kraken, Coinbase | ja, eigene Konten | offen, vermutlich nur mit Vertrag | [Bitvavo](https://www.bitvavo.com/de/developer-agreement), Auszug; die übrigen nicht gelesen |
+| Bitvavo, Bitget, Bybit, Kraken (auch Futures), Coinbase | ja, eigene Konten | offen, vermutlich nur mit Vertrag | [Bitvavo](https://www.bitvavo.com/de/developer-agreement), Auszug; die übrigen nicht gelesen |
 | alternative.me | ja | ja, wenn die Quelle direkt neben dem Wert steht (umgesetzt) | [Seite des Index](https://alternative.me/crypto/fear-and-greed-index/), Auszug |
 | Bitview | ja, CC BY 4.0 | ja, mit Nennung | Angabe des Projekts |
 | Enable Banking | ja, eigene verknüpfte Konten | nur mit Vertrag | [Bedingungen](https://enablebanking.com/terms), Auszug |

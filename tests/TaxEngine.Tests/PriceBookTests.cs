@@ -31,6 +31,16 @@ public sealed class PriceBookTests
     }
 
     [Fact]
+    public void Kurs_fuer_genau_eine_Buchung_gilt_nur_dort_und_verdeckt_keinen_anderen()
+    {
+        var book = new InMemoryPriceBook().Add(Usdt, Day(2), 1m, "minute").Add(Usdt, Day(2, 5), 9m, "nur hier", TimeSpan.Zero);
+
+        book.Find(Usdt, Day(2, 5))!.EurPrice.Should().Be(9m);
+        book.Find(Usdt, Day(2, 6))!.EurPrice.Should().Be(1m);
+        new InMemoryPriceBook().Add(Usdt, Day(2), 9m, "nur hier", TimeSpan.Zero).Find(Usdt, Day(3)).Should().BeNull();
+    }
+
+    [Fact]
     public void Volle_EZB_Historie_laesst_sich_in_unter_zwei_Sekunden_laden_und_abfragen()
     {
         // Früher wurde nach jedem Kurs neu sortiert: bei 7.300 Kursen je Stablecoin dauerte das viele Sekunden, und zwar bei jeder Berechnung.

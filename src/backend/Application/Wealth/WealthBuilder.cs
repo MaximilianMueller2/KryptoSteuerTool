@@ -1,3 +1,4 @@
+using KryptoSteuer.Application.Imports;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.TaxEngine.Model;
 using KryptoSteuer.TaxEngine.Time;
@@ -66,8 +67,7 @@ public static class WealthBuilder
                 var money = input.CashOnly.Contains(account.Id) || input.Papers.ContainsKey(account.Id);
                 // Ein überzogenes Konto mindert das Vermögen. Bei Börsen sind kleine negative Reste nur Rundung.
                 if (quantity == 0 || (quantity < 0 && !money)) continue;
-                var euro = symbol.Equals("EUR", StringComparison.OrdinalIgnoreCase);
-                var cash = euro || input.CashOnly.Contains(account.Id);
+                var cash = AssetCatalog.IsCurrency(symbol) || input.CashOnly.Contains(account.Id);
                 var asset = bySymbol.GetValueOrDefault(symbol);
                 var (price, day) = cash ? (input.LivePrice(symbol), null) : CoinPrice(input, symbol);
                 yield return new WealthPosition(
