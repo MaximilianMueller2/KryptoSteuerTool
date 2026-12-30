@@ -200,6 +200,9 @@ Quellen für Zeilenangaben und Hintergründe (Stand Recherche 20.10.2026, bitte 
 3. Danach aufklappen, was auf dich zutrifft, z. B. die Jahressteuerbescheinigung deines Brokers. Gespeichert wird von selbst; oben steht die Schätzung.
 4. Unter „Ergebnis“ siehst du als Balken, was du schon gezahlt hast und was die Steuer fürs Jahr ist („So gerechnet“ zeigt die Rechnung). Dort die Hinweise klären („Klären“ führt zu den offenen Krypto-Punkten und danach zurück), unter „Abgabe“ die Werte in Mein ELSTER kopieren, dort prüfen und absenden.
 
+**Verheiratet oder verpartnert?** Lege für jede Person ein eigenes Profil an und verbinde beide im Profil unter „Gemeinsam mit“. In der Steuererklärung wechselst du oben zwischen euch beiden. Unter
+„Ergebnis“ steht, was gemeinsam und was einzeln herauskäme; ihr entscheidet. Gemeinsame Ausgaben wie Handwerker tragt ihr nur bei einer Person ein.
+
 Direkt senden kann die App nicht (siehe `docs/08-steuererklaerung.md`).
 
 ## 9. Indikatoren

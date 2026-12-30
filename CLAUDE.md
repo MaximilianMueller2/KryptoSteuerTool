@@ -313,7 +313,9 @@ Der Weg des Nutzers: Konten füllen, „Krypto prüfen“ (offene Punkte klären
 - **Abgleich mit den Meldungen der Börsen.** Zeigt ab 2026, welche Jahressummen Börsen nach den eigenen Buchungen melden müssten, und kennzeichnet besondere Vorgänge.
   Abgleich (#144; `ReportedTotals`, `SpecialEvents`, `/api/tax/filings/{id}/reported`, `filing-page`) ist umgesetzt; siehe `docs/06-berichte.md`. Reiner Vergleich, geht nie in die Steuer ein; seine Kursabfragen nie über das aufzeichnende Kursbuch (`Unrecorded`), sonst ändert sich der Kursnachweis. Nie gegen eine echte Meldung geprüft, die ersten kommen 2027.
 - **Steuererklärung.** Führt durch die ganze Einkommensteuererklärung, schätzt die Erstattung und nennt die Zeilen in ELSTER.
-  Steuererklärung ist umgesetzt; siehe `docs/08-steuererklaerung.md`: Steuerprofile (Personen, Unternehmen nur Stammdaten) als Karten, Konten je Profil, Einkommensteuererklärung mit Schätzung (Einzelveranlagung), ELSTER-Zeilen (nur 2025 mit dem amtlichen Vordruck abgeglichen), Ausfüllhilfe als PDF (deckt P26 ab). Jährlich neu abgleichen: `ElsterForms` (Zeilen) und `IncomeTaxRules` (Tarif). Offen: direktes Senden (ERiC, Hersteller-ID nötig), Zusammenveranlagung, Erklärung für Unternehmen.
+  Steuererklärung ist umgesetzt; siehe `docs/08-steuererklaerung.md`: Steuerprofile (Personen, Unternehmen nur Stammdaten) als Karten, Konten je Profil, Einkommensteuererklärung mit Schätzung für eine Person oder ein Paar, ELSTER-Zeilen (nur 2025 mit dem amtlichen Vordruck abgeglichen), Ausfüllhilfe als PDF (deckt P26 ab). Jährlich neu abgleichen: `ElsterForms` (Zeilen) und `IncomeTaxRules` (Tarif). Offen: direktes Senden (ERiC, Hersteller-ID nötig). Eine Erklärung für Unternehmen ist bewusst nicht vorgesehen.
+- **Paare.** Zwei Personen erklären gemeinsam oder einzeln, und die App zeigt beide Ergebnisse nebeneinander.
+  Zusammenveranlagung (#151; `EstimateJoint`, `ProfileData.PartnerId`, `CoupleView`, `ElsterForms.Filer`, `/api/tax-returns/{id}/assessment`, `couple-switch`, `couple-choice`) ist umgesetzt; siehe `docs/08-steuererklaerung.md`. Je Person ein Profil und eine `TaxReturn`; Verbindung und Wahl stehen immer auf beiden Seiten. Freigrenzen nach § 23 und § 22 Nr. 3 nie zusammenlegen. Beide Wege nur nennen, nie zu einem raten.
 - **Lohnbelege.** Liest Lohnsteuerbescheinigung und Gehaltsabrechnung aus dem PDF, damit niemand Zahlen abtippt.
   Lohnbelege in der Steuererklärung (`Application/TaxReturns/Wages`, `Importers/Wages/PdfPigTextReader`, `wage-documents`) sind umgesetzt; siehe `docs/08-steuererklaerung.md`. Mit einer veröffentlichten DATEV-Probeabrechnung geprüft, sonst nur mit nachgebauten Belegen; nie mit einer echten Lohnsteuerbescheinigung. Offen: Texterkennung für Fotos und Scans. Echte Belege nie ins Repository.
 
@@ -448,7 +450,7 @@ Was fehlt oder nur eingeschränkt geprüft ist. Wer hier weiterbaut, streicht de
 **Es fehlt:**
 
 - Wertpapiere: Fonds mit Kauf vor 2018, Quellensteuer, andere Broker als Trade Republic und Scalable; automatische Kurse für alle Wertpapiere (keine freie amtliche Quelle).
-- Direktes Senden an ELSTER (ERiC, Hersteller-ID nötig), Zusammenveranlagung, Erklärung für Unternehmen.
+- Direktes Senden an ELSTER (ERiC, Hersteller-ID nötig), Kinder in der Steuererklärung.
 - Texterkennung für fotografierte oder gescannte Lohnbelege; Import von PDF-Abrechnungen von Trade Republic.
 - Dateien von Kraken, Coinbase und Bybit; Kraken Futures; offene Futures bei Bybit und im Bitget-Unified-Konto; Earn-, Margin-, Onchain- und Unified-Exporte von Bitget.
 - Anmeldung an der App: Sie ist nur auf dem eigenen Rechner erreichbar. Soll sie von außen erreichbar sein, muss das zuerst kommen.

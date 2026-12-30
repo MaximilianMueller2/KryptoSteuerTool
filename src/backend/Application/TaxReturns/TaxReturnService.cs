@@ -34,7 +34,19 @@ public sealed class TaxReturnService(
 {
     private static readonly CultureInfo De = CultureInfo.GetCultureInfo("de-DE");
 
-    private sealed record StoredInputs(IReadOnlyList<ReturnArea> Areas, ReturnInputs Inputs);
+    private static readonly StringComparer German = StringComparer.Create(CultureInfo.GetCultureInfo("de-DE"), ignoreCase: true);
+
+    private sealed record StoredInputs(IReadOnlyList<ReturnArea> Areas, ReturnInputs Inputs, bool Separate = false);
+
+    /// <summary>Alles, was für eine Person und ein Jahr gerechnet wird.</summary>
+    private sealed record Case(
+        TaxReturn Return, TaxProfile Profile, ProfileData Data, IReadOnlySet<ReturnArea> Areas, bool Separate, ReturnInputs Own, ReturnInputs Inputs, WageView Wages,
+        TaxRunResult Preview, CryptoFacts Facts, IncomeTaxInput Tax, IReadOnlyList<AreaInfo> Infos)
+    {
+        public string FirstName => Data.FirstName ?? Profile.DisplayName;
+        public bool WageMissing => Areas.Contains(ReturnArea.Employment) && Inputs.GrossWage is null;
+        public ElsterForms.Filer Filer => new(FirstName, Data, Areas, Inputs, Facts);
+    }
 
     private DateOnly Today => BerlinTime.DateOf(clock.GetUtcNow());
 
@@ -79,6 +91,8 @@ public sealed class TaxReturnService(
         if (string.IsNullOrWhiteSpace(name)) throw new TaxReturnException("Bitte einen Namen eintragen.");
         if (name.Length > 200) throw new TaxReturnException("Der Name ist zu lang (höchstens 200 Zeichen).");
 
+        var partner = await PartnerAsync(id, request.Kind, data, cancellationToken);
+
         var known = (await accounts.ListAsync(cancellationToken)).Select(a => a.Id).ToHashSet();
         if (request.AccountIds?.Any(a => !known.Contains(a)) == true) throw new TaxReturnException("Ein ausgewähltes Konto gibt es nicht mehr. Bitte neu laden.");
 
@@ -98,10 +112,41 @@ public sealed class TaxReturnService(
         }
 
         await store.SaveProfileAsync(profile, request.AccountIds, cancellationToken);
+        await LinkAsync(profile.Id, data, partner, cancellationToken);
         return profile.Id;
     }
 
-    public Task<bool> DeleteProfileAsync(Guid id, CancellationToken cancellationToken) => store.DeleteProfileAsync(id, cancellationToken);
+    public async Task<bool> DeleteProfileAsync(Guid id, CancellationToken cancellationToken)
+    {
+        if (!await store.DeleteProfileAsync(id, cancellationToken)) return false;
+        await LinkAsync(id, null, null, cancellationToken);
+        return true;
+    }
+
+    private async Task<TaxProfile?> PartnerAsync(Guid? id, TaxProfileKind kind, ProfileData data, CancellationToken cancellationToken)
+    {
+        if (data.PartnerId is not { } partnerId) return null;
+        if (kind == TaxProfileKind.Company || partnerId == id) throw new TaxReturnException("Gemeinsam erklären können nur zwei verschiedene Personen.");
+        var partner = await store.GetProfileAsync(partnerId, cancellationToken) ?? throw new TaxReturnException("Das Profil der anderen Person gibt es nicht mehr. Bitte neu laden.");
+        if (partner.Kind == TaxProfileKind.Company) throw new TaxReturnException("Gemeinsam erklären können nur zwei verschiedene Personen.");
+        if (json.TryRead<ProfileData>(partner.EncryptedData) is null) throw new TaxReturnException($"Das Profil „{partner.DisplayName}“ ist nicht lesbar.");
+        return partner;
+    }
+
+    /// <summary>Hält die Verbindung eines Paares auf beiden Seiten gleich und löst alte Verbindungen zu dieser Person.</summary>
+    private async Task LinkAsync(Guid id, ProfileData? data, TaxProfile? partner, CancellationToken cancellationToken)
+    {
+        foreach (var listed in await store.ListProfilesAsync(cancellationToken))
+        {
+            if (listed.Id == id || json.TryRead<ProfileData>(listed.EncryptedData) is not { } other) continue;
+            var next = listed.Id == partner?.Id ? other with { PartnerId = id, MaritalStatus = "married", MarriedSince = data!.MarriedSince, FormColumn = data.FormColumn switch { "A" => "B", "B" => "A", _ => null } }
+                : other.PartnerId == id || (partner is not null && other.PartnerId == partner.Id) ? other with { PartnerId = null, FormColumn = null } : other;
+            if (next == other || await store.GetProfileAsync(listed.Id, cancellationToken) is not { } profile) continue;
+            profile.EncryptedData = json.Write(next);
+            profile.UpdatedAtUtc = clock.GetUtcNow();
+            await store.SaveProfileAsync(profile, null, cancellationToken);
+        }
+    }
 
     // ---- Steuererklärungen ----
 
@@ -118,11 +163,12 @@ public sealed class TaxReturnService(
         var preview = await taxRuns.PreviewAsync(await RequestAsync(profileId, year, new ReturnInputs(), cancellationToken), cancellationToken);
         var areas = Enum.GetValues<ReturnArea>()
             .Where(a => a is ReturnArea.Employment or ReturnArea.Expenses || Detect(a, preview).HasData).ToList();
+        var partner = await PartnerReturnAsync(json.Read<ProfileData>(profile.EncryptedData), year, cancellationToken);
         var now = clock.GetUtcNow();
         var entity = new TaxReturn
         {
             ProfileId = profileId, TaxYear = year, CreatedAtUtc = now, UpdatedAtUtc = now,
-            EncryptedInputs = json.Write(new StoredInputs(areas, new ReturnInputs())),
+            EncryptedInputs = json.Write(new StoredInputs(areas, new ReturnInputs(), partner is not null && json.Read<StoredInputs>(partner.EncryptedInputs).Separate)),
         };
         await store.SaveReturnAsync(entity, cancellationToken);
         return entity.Id;
@@ -133,7 +179,7 @@ public sealed class TaxReturnService(
         if (await store.GetReturnAsync(id, cancellationToken) is not { } r) return false;
         if (request.Areas.Count == 0) throw new TaxReturnException("Bitte mindestens einen Bereich auswählen.");
         ValidateInputs(request.Inputs);
-        r.EncryptedInputs = json.Write(new StoredInputs(request.Areas.Distinct().Order().ToList(), request.Inputs));
+        r.EncryptedInputs = json.Write(new StoredInputs(request.Areas.Distinct().Order().ToList(), request.Inputs, json.Read<StoredInputs>(r.EncryptedInputs).Separate));
         r.UpdatedAtUtc = clock.GetUtcNow();
         // Unterlagen gehören zum Stand vor der Änderung.
         r.FilingId = null;
@@ -144,10 +190,43 @@ public sealed class TaxReturnService(
     public async Task<bool> SetSubmittedAsync(Guid id, bool submitted, CancellationToken cancellationToken)
     {
         if (await store.GetReturnAsync(id, cancellationToken) is not { } r) return false;
-        r.SubmittedAtUtc = submitted ? clock.GetUtcNow() : null;
-        await store.SaveReturnAsync(r, cancellationToken);
+        // Eine gemeinsame Erklärung ist für beide abgegeben.
+        var partner = json.Read<StoredInputs>(r.EncryptedInputs).Separate ? null : await PartnerReturnAsync(r, cancellationToken);
+        foreach (var each in new[] { r, partner }.OfType<TaxReturn>())
+        {
+            each.SubmittedAtUtc = submitted ? clock.GetUtcNow() : null;
+            await store.SaveReturnAsync(each, cancellationToken);
+        }
+
         return true;
     }
+
+    /// <summary>Gemeinsam oder einzeln erklären; die Wahl gilt immer für beide (§ 26 Abs. 2 EStG).</summary>
+    public async Task<bool> SetSeparateAsync(Guid id, bool separate, CancellationToken cancellationToken)
+    {
+        if (await store.GetReturnAsync(id, cancellationToken) is not { } r) return false;
+        foreach (var each in new[] { r, await PartnerReturnAsync(r, cancellationToken) }.OfType<TaxReturn>())
+        {
+            each.EncryptedInputs = json.Write(json.Read<StoredInputs>(each.EncryptedInputs) with { Separate = separate });
+            each.UpdatedAtUtc = clock.GetUtcNow();
+            await store.SaveReturnAsync(each, cancellationToken);
+        }
+
+        return true;
+    }
+
+    private async Task<TaxReturn?> PartnerReturnAsync(TaxReturn r, CancellationToken cancellationToken) =>
+        await store.GetProfileAsync(r.ProfileId, cancellationToken) is { } p ? await PartnerReturnAsync(json.Read<ProfileData>(p.EncryptedData), r.TaxYear, cancellationToken) : null;
+
+    private async Task<TaxReturn?> PartnerReturnAsync(ProfileData data, int year, CancellationToken cancellationToken)
+    {
+        if (!IsMarried(data, year) || data.PartnerId is not { } partner) return null;
+        var found = (await store.ListReturnsAsync(cancellationToken)).FirstOrDefault(r => r.ProfileId == partner && r.TaxYear == year);
+        return found is null ? null : await store.GetReturnAsync(found.Id, cancellationToken);
+    }
+
+    /// <summary>Gemeinsam erklären darf ein Paar schon für das Jahr der Hochzeit (§ 26 Abs. 1 EStG).</summary>
+    private static bool IsMarried(ProfileData d, int year) => d.MaritalStatus == "married" && (d.MarriedSince is null || d.MarriedSince.Value.Year <= year);
 
     public Task<bool> DeleteReturnAsync(Guid id, CancellationToken cancellationToken) => store.DeleteReturnAsync(id, cancellationToken);
 
@@ -171,9 +250,62 @@ public sealed class TaxReturnService(
     public async Task<TaxReturnView?> ViewAsync(Guid id, CancellationToken cancellationToken)
     {
         if (await store.GetReturnAsync(id, cancellationToken) is not { } r) return null;
+        var me = await CaseAsync(r, cancellationToken);
+        var (year, profile, data, own, inputs, wages, facts, areas) = (r.TaxYear, me.Profile, me.Data, me.Own, me.Inputs, me.Wages, me.Facts, me.Areas);
+
+        var married = IsMarried(data, year);
+        var partnerProfile = married && data.PartnerId is { } pid ? await store.GetProfileAsync(pid, cancellationToken) : null;
+        var other = partnerProfile is not null && await PartnerReturnAsync(data, year, cancellationToken) is { } pr ? await CaseAsync(pr, cancellationToken) : null;
+
+        var alone = me.WageMissing ? null : IncomeTaxEstimator.Estimate(me.Tax);
+        var both = me.WageMissing || other is not { WageMissing: false } ? null : IncomeTaxEstimator.EstimateJoint(me.Tax, other.Tax);
+        var joint = married && !me.Separate;
+        var estimate = joint ? both : alone;
+        const string Limits = "Schätzung ohne Gewähr. Nicht berücksichtigt: Kinder, weitere Einkünfte, Elterngeld, Krankengeld und Verlustvorträge bei Kapitalerträgen";
+        var note = me.WageMissing ? "Lade deine Gehaltsabrechnungen hoch oder trage Bruttolohn und Lohnsteuer ein, dann siehst du hier deine voraussichtliche Erstattung."
+            : joint && partnerProfile is null ? "Für ein Paar zählen die Einkünfte beider Personen. Lege für die zweite Person ein Profil an und verbinde beide Profile unter „Gemeinsam mit“."
+            : joint && other is null ? $"Für das gemeinsame Ergebnis fehlen noch die Angaben von {NameOf(partnerProfile!)}."
+            : joint && other!.WageMissing ? $"Für das gemeinsame Ergebnis fehlt noch der Lohn von {other.FirstName}. Ohne Job im Jahr wählst du dort den Bereich „Job“ ab."
+            : estimate is null ? $"Für {year} sind die Tarifwerte noch nicht hinterlegt."
+            : areas.Contains(ReturnArea.Employment) && own.GrossWage is null && wages.Missing.Count > 0 ? $"Vorläufig: Für {WageYear.MonthList(wages.Missing)} fehlt noch die Gehaltsabrechnung."
+            : joint && (me.Tax.ChurchTaxRate > 0m) != (other!.Tax.ChurchTaxRate > 0m) ? Limits + ", ebenso das besondere Kirchgeld, das manche Kirchen verlangen, wenn nur eine Person Mitglied ist."
+            : Limits + ".";
+
+        // Die Unterlagen können inzwischen als Krypto-Report gelöscht oder ersetzt worden sein.
+        var filingId = r.FilingId is { } f && await taxRuns.FilingExistsAsync(f, cancellationToken) ? r.FilingId : null;
+        var together = joint ? other : null;
+        var checks = await ChecksAsync(me, estimate, cancellationToken);
+        CoupleView? couple = null;
+        if (partnerProfile is not null)
+        {
+            var open = other is null ? 0 : (await ChecksAsync(other, estimate, cancellationToken)).Count(c => c.Severity == CheckSeverity.Error);
+            couple = new CoupleView(partnerProfile.Id, NameOf(partnerProfile), other?.Return.Id, me.Separate, both, alone?.Refund,
+                other is null || other.WageMissing ? null : IncomeTaxEstimator.Estimate(other.Tax)?.Refund, open);
+        }
+
+        checks = checks.Concat(CoupleChecks(year, joint, me, other, couple)).OrderBy(c => c.Severity).ToList();
+
+        // Person A laut Anleitung zum Hauptvordruck: der Ehemann (eigene Angabe), sonst Nachname, Vorname, ältere Person. Von beiden Seiten gleich.
+        var forms = together is null ? ElsterForms.Build(year, [me.Filer], estimate, married && me.Separate)
+            : ElsterForms.Build(year, new[] { me, together }.OrderBy(c => c.Data.FormColumn ?? "", StringComparer.Ordinal).ThenBy(c => c.Data.LastName, German).ThenBy(c => c.Data.FirstName, German)
+                .ThenBy(c => c.Data.BirthDate).ThenBy(c => c.Profile.Id).Select(c => c.Filer).ToList(), estimate);
+        var deadlines = new[] { me, together }.OfType<Case>()
+            .Select(c => Deadline(year, c.Facts, c.Inputs, c.Areas.Contains(ReturnArea.Employment) && c.Wages.ParallelJobs)).ToList();
+        return new TaxReturnView(r.Id, profile.Id, profile.DisplayName, year, me.Infos, own, checks,
+            estimate, note, ReturnEstimate.Benefits(me.Tax, estimate, areas, inputs, facts, joint ? other?.Tax : null), ReturnEstimate.Ideas(areas, together is null ? inputs : ElsterForms.Together([inputs, together.Filer.Expenses]), facts),
+            forms, ElsterForms.LinesVerified(year),
+            wages, deadlines.FirstOrDefault(d => d.LikelyMandatory) ?? deadlines[0], filingId, r.SubmittedAtUtc, r.UpdatedAtUtc, facts.Securities, couple);
+    }
+
+    // ---- Bausteine ----
+
+    private string NameOf(TaxProfile p) => json.TryRead<ProfileData>(p.EncryptedData)?.FirstName ?? p.DisplayName;
+
+    private async Task<Case> CaseAsync(TaxReturn r, CancellationToken cancellationToken)
+    {
         var profile = await store.GetProfileAsync(r.ProfileId, cancellationToken) ?? throw new KeyNotFoundException();
         var data = json.Read<ProfileData>(profile.EncryptedData);
-        var (selected, own) = json.Read<StoredInputs>(r.EncryptedInputs);
+        var (selected, own, separate) = json.Read<StoredInputs>(r.EncryptedInputs);
         var areas = selected.ToHashSet();
         var year = r.TaxYear;
         // Eigene Eintragungen gehen vor, sonst gelten die Werte aus den Lohnbelegen.
@@ -185,31 +317,30 @@ public sealed class TaxReturnService(
         var computed = await taxRuns.ComputeAsync(request, cancellationToken, throughYearEnd: true);
         var names = (await accounts.ListAsync(cancellationToken)).ToDictionary(a => a.Id, a => a.Name);
         var disposals = DisposalReport.Build(year, computed.Result, computed.Input.Assets, names);
-        var paper = await SecuritiesAsync(profile.Id, year, cancellationToken);
-        var facts = Facts(year, preview.Summary, computed.Result, disposals) with { Securities = paper };
-
-        var single = data.MaritalStatus is not "married";
-        var input = ReturnEstimate.Input(year, data, areas, inputs, facts);
-        var missingWage = areas.Contains(ReturnArea.Employment) && inputs.GrossWage is null;
-        var estimate = single && !missingWage ? IncomeTaxEstimator.Estimate(input) : null;
-        var note = !single ? "Für verheiratete Paare rechnet die App keine Schätzung, weil die Einkünfte beider Personen zählen. Mein ELSTER zeigt sie dir vor dem Absenden."
-            : missingWage ? "Lade deine Gehaltsabrechnungen hoch oder trage Bruttolohn und Lohnsteuer ein, dann siehst du hier deine voraussichtliche Erstattung."
-            : estimate is null ? $"Für {year} sind die Tarifwerte noch nicht hinterlegt."
-            : areas.Contains(ReturnArea.Employment) && own.GrossWage is null && wages.Missing.Count > 0 ? $"Vorläufig: Für {WageYear.MonthList(wages.Missing)} fehlt noch die Gehaltsabrechnung."
-            : "Schätzung ohne Gewähr. Nicht berücksichtigt: Kinder, weitere Einkünfte, Elterngeld, Krankengeld und Verlustvorträge bei Kapitalerträgen.";
-
-        // Die Unterlagen können inzwischen als Krypto-Report gelöscht oder ersetzt worden sein.
-        var filingId = r.FilingId is { } f && await taxRuns.FilingExistsAsync(f, cancellationToken) ? r.FilingId : null;
+        var facts = Facts(year, preview.Summary, computed.Result, disposals) with { Securities = await SecuritiesAsync(profile.Id, year, cancellationToken) };
         var infos = Enum.GetValues<ReturnArea>().Select(a => (a == ReturnArea.Employment ? WageInfo(wages) : Detect(a, preview)) with { Selected = areas.Contains(a) }).ToList();
-        var checks = await ChecksAsync(profile, data, year, areas, inputs, infos, preview, facts, estimate, cancellationToken);
-        if (areas.Contains(ReturnArea.Employment)) checks = checks.Concat(WageInputs.Checks(year, own, wages, Today)).OrderBy(c => c.Severity).ToList();
-        return new TaxReturnView(r.Id, profile.Id, profile.DisplayName, year, infos, own, checks,
-            estimate, note, ReturnEstimate.Benefits(input, estimate, areas, inputs, facts), ReturnEstimate.Ideas(areas, inputs, facts),
-            ElsterForms.Build(year, data, areas, inputs, facts, estimate), ElsterForms.LinesVerified(year),
-            wages, Deadline(year, facts, inputs, areas.Contains(ReturnArea.Employment) && wages.ParallelJobs), filingId, r.SubmittedAtUtc, r.UpdatedAtUtc, paper);
+        return new Case(r, profile, data, areas, separate, own, inputs, wages, preview, facts, ReturnEstimate.Input(year, data, areas, inputs, facts), infos);
     }
 
-    // ---- Bausteine ----
+    private static IEnumerable<ReturnCheck> CoupleChecks(int year, bool joint, Case me, Case? other, CoupleView? couple)
+    {
+        if (couple is { Separate: true } && me.Areas.Contains(ReturnArea.Expenses))
+            yield return new ReturnCheck(CheckSeverity.Info, "Bei der Einzelveranlagung zählen nur Ausgaben, die jede Person selbst getragen hat, bei gemeinsamen Rechnungen der eigene Anteil.", "inputs");
+        if (!joint) yield break;
+        if (me.Data.MarriedSince is null) yield return new ReturnCheck(CheckSeverity.Warning, $"Im Profil fehlt der Tag der Hochzeit. Gemeinsam erklären geht ab diesem Jahr; die App nimmt an, dass das für {year} gilt.", "profile");
+        if (couple is null)
+        {
+            yield return new ReturnCheck(CheckSeverity.Warning, "Ein Paar gibt in der Regel eine gemeinsame Steuererklärung ab. Dafür fehlt noch das Profil der zweiten Person.", "profile");
+            yield break;
+        }
+
+        if (couple.PartnerReturnId is null) yield return new ReturnCheck(CheckSeverity.Error, $"Die Angaben von {couple.PartnerName} für {year} fehlen noch.", "partner");
+        else if (couple.PartnerOpen > 0) yield return new ReturnCheck(CheckSeverity.Error, $"{(couple.PartnerOpen == 1 ? "Ein Punkt" : $"{couple.PartnerOpen} Punkte")} bei {couple.PartnerName} noch offen.", "partner");
+        if (me.Inputs.GrossWage > 0m && other?.Inputs.GrossWage > 0m)
+            yield return new ReturnCheck(CheckSeverity.Info, "Ihr hattet beide Arbeitslohn. Mit den Steuerklassen III und V oder IV mit Faktor ist die Abgabe Pflicht (§ 46 Abs. 2 Nr. 3a EStG).");
+        if (other is not null && me.Areas.Contains(ReturnArea.Expenses) && other.Areas.Contains(ReturnArea.Expenses))
+            yield return new ReturnCheck(CheckSeverity.Info, "Gemeinsame Ausgaben wie Handwerker nur bei einer Person eintragen. Die App zählt beide zusammen.", "inputs");
+    }
 
     /// <summary>Konten des Profils. Gibt es nur ein Profil, gehören ihm auch nicht zugeordnete Konten.</summary>
     private async Task<IReadOnlyList<Account>> OwnAccountsAsync(Guid profileId, CancellationToken cancellationToken)
@@ -274,9 +405,9 @@ public sealed class TaxReturnService(
     }
 
     private async Task<IReadOnlyList<ReturnCheck>> ChecksAsync(
-        TaxProfile profile, ProfileData data, int year, IReadOnlySet<ReturnArea> areas, ReturnInputs i, IReadOnlyList<AreaInfo> infos, TaxRunResult run,
-        CryptoFacts facts, IncomeTaxEstimate? estimate, CancellationToken cancellationToken)
+        Case me, IncomeTaxEstimate? estimate, CancellationToken cancellationToken)
     {
+        var (profile, data, year, areas, i, infos, run, facts) = (me.Profile, me.Data, me.Return.TaxYear, me.Areas, me.Inputs, me.Infos, me.Preview, me.Facts);
         var list = new List<ReturnCheck>();
         void Error(string text, string? target = null) => list.Add(new ReturnCheck(CheckSeverity.Error, text, target));
         void Warn(string text, string? target = null) => list.Add(new ReturnCheck(CheckSeverity.Warning, text, target));
@@ -331,8 +462,8 @@ public sealed class TaxReturnService(
 
         if (areas.Contains(ReturnArea.CryptoSpot) && facts.LossCarryIn > 0m && i.AssessedLossCarry is null)
             Warn($"Aus deinen Daten ergeben sich {facts.LossCarryIn.ToString("N2", De)} € Krypto-Verluste aus Vorjahren. Sie zählen nur, wenn sie in den Vorjahren erklärt und festgestellt wurden. Trage den Betrag aus dem Bescheid ein, sonst 0.", "inputs");
-        if (data.MaritalStatus == "married") Info("Bei Zusammenveranlagung trägst du die Angaben der zweiten Person direkt in Mein ELSTER ein.");
-        return list.OrderBy(c => c.Severity).ToList();
+        if (areas.Contains(ReturnArea.Employment)) list.AddRange(WageInputs.Checks(year, me.Own, me.Wages, Today));
+        return list;
     }
 
     private static AreaInfo WageInfo(WageView wages) => new(ReturnArea.Employment, false, wages.Values.Count > 0,
@@ -366,8 +497,10 @@ public sealed class TaxReturnService(
     private static ProfileData Normalize(ProfileData d)
     {
         static string? T(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
+        var married = d.MaritalStatus?.Trim() == "married";
         return d with
         {
+            PartnerId = married ? d.PartnerId : null, MarriedSince = married ? d.MarriedSince : null, FormColumn = married && d.PartnerId is not null && d.FormColumn is "A" or "B" ? d.FormColumn : null,
             FirstName = T(d.FirstName), LastName = T(d.LastName), Occupation = T(d.Occupation), TaxId = TaxIdentifiers.Compact(d.TaxId), TaxNumber = T(d.TaxNumber),
             TaxOffice = T(d.TaxOffice), Street = T(d.Street), HouseNumber = T(d.HouseNumber), PostalCode = T(d.PostalCode), City = T(d.City), State = T(d.State),
             Religion = T(d.Religion), MaritalStatus = T(d.MaritalStatus), Iban = TaxIdentifiers.Compact(d.Iban), CompanyName = T(d.CompanyName),
@@ -381,6 +514,7 @@ public sealed class TaxReturnService(
         if (d.Iban is not null && !TaxIdentifiers.IsIban(d.Iban)) throw new TaxReturnException("Die IBAN stimmt nicht. Bitte vergleichen.");
         if (d.PostalCode is not null && (d.PostalCode.Length != 5 || !d.PostalCode.All(char.IsAsciiDigit))) throw new TaxReturnException("Die Postleitzahl hat 5 Ziffern.");
         if (d.BirthDate is { } b && (b.Year < 1900 || b > Today)) throw new TaxReturnException("Das Geburtsdatum stimmt nicht.");
+        if (d.MarriedSince is { } m && (m.Year < 1930 || m > Today)) throw new TaxReturnException("Der Tag der Hochzeit stimmt nicht.");
         var texts = new[] { d.FirstName, d.LastName, d.Occupation, d.TaxNumber, d.TaxOffice, d.Street, d.HouseNumber, d.City, d.State, d.Religion, d.MaritalStatus, d.CompanyName, d.LegalForm, d.VatId, d.BusinessId };
         if (texts.Any(t => t?.Length > 200)) throw new TaxReturnException("Eine Angabe ist zu lang (höchstens 200 Zeichen).");
     }

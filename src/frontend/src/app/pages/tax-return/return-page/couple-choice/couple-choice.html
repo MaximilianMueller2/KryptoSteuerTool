@@ -1,0 +1,22 @@
+@let c = couple();
+<h2 i18n="@@couple.title">Gemeinsam oder einzeln?</h2>
+<p class="muted lead" i18n="@@couple.lead">Gemeinsam geht nur, wenn beide es wollen. Wählt eine Person einzeln, gilt das für beide.</p>
+<mat-radio-group class="ways" [value]="c.separate" (change)="separate.emit($event.value)" [disabled]="busy()" aria-label="Gemeinsam oder einzeln" i18n-aria-label="@@couple.label">
+  <mat-radio-button class="way" [class.on]="!c.separate" [value]="false" data-testid="joint">
+    <span class="name" i18n="@@couple.joint">Gemeinsam</span>
+    @if (c.joint; as j) { <strong>{{ j.refund < 0 ? '−' : '+' }}{{ abs(j.refund) | number: '1.0-0' }} €</strong> }
+    @else { <span class="muted" i18n="@@couple.missing">Es fehlen noch Angaben</span> }
+  </mat-radio-button>
+  <mat-radio-button class="way" [class.on]="c.separate" [value]="true" data-testid="separate">
+    <span class="name" i18n="@@couple.separate">Einzeln, zusammengezählt</span>
+    @if (alone(); as a) { <strong>{{ a < 0 ? '−' : '+' }}{{ abs(a) | number: '1.0-0' }} €</strong> }
+    @else if (alone() === 0) { <strong>0 €</strong> }
+    @else { <span class="muted" i18n="@@couple.missing2">Es fehlen noch Angaben</span> }
+  </mat-radio-button>
+</mat-radio-group>
+@if (alone() !== null) {
+  <p class="muted small" data-testid="couple-difference">
+    {{ name() }} {{ c.ownRefund | number: '1.0-0' }} €, {{ c.partnerName }} {{ c.partnerRefund | number: '1.0-0' }} €.
+    @if (difference(); as d) { <ng-container i18n="@@couple.difference">Unterschied zwischen beiden Wegen: {{ abs(d) | number: '1.0-0' }} €.</ng-container> }
+  </p>
+}
