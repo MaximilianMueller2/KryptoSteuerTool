@@ -29,10 +29,33 @@ Einkommen, freies Geld und Prognose erscheinen nur mit Bankumsätzen. Ohne sie b
 2. eigene Regel für den Laden
 3. eigene Überweisung: vom oder aufs Hauptkonto „Gespart und angelegt“, sonst „Umgebucht“
 4. Branchencode der Karte (MCC, ISO 18245)
-5. bekannter Name, bei Bankumsätzen auch Wörter im Verwendungszweck
-6. „Nicht zugeordnet“
+5. bekannter Name aus den eigenen Listen
+6. eine von rund 2.500 Marken aus `brands.txt` (`Brands`)
+7. bei Bankumsätzen Wörter im Verwendungszweck, etwa „Kreditrate“ oder „Spende“
+8. „Nicht zugeordnet“: Dann fragt die Liste „Was war das?“
 
 Namen aus einzelnen Buchstaben („C&A“, „1&1“) zählen nur am Anfang; sonst machte die Rechtsform „S.C.A.“ jede PayPal-Zahlung zu C&A. Nennt PayPal den Laden nicht, bleibt die Zahlung nicht zugeordnet. Den Geldautomaten nennen Sparkassen und Volksbanken „GA NR…“. Allgemeine Wörter wie „Restaurant“, „Parkhaus“ oder „Fitness“ ordnen auch Läden zu, die in keiner Liste stehen.
+
+### Marken und die Liste „Was war das?“ (#166)
+
+Ziel ist, dass jede Ausgabe zugeordnet ist. Was die App nicht erkennt, fragt sie genau einmal.
+
+**Marken** (`Brands`, `brands.txt`): Namen und Branchen aus dem name-suggestion-index von OpenStreetMap (BSD-3-Clause, Hinweis steht in der Datei), nur was es in Deutschland geben kann. `scripts/marken-erzeugen.mjs` erzeugt die Liste neu.
+
+- Eine falsche Zuordnung ist schlimmer als eine Frage, weil sie niemandem auffällt. Der ganze Name darf immer passen, der Anfang nur bei Unternehmen (Karte oder Rechtsform). Marken, die auch Nachname oder gewöhnliches Wort sind, gelten nie nur am Anfang (`NotAlone`): „Adler Reinigung“ ist kein Modehaus.
+- 37 Marken mit mehreren Branchen fehlen absichtlich.
+- **Keine Suche im Internet durch die App.** Die Bedingungen des naheliegenden Dienstes (Nominatim) ließen sich nicht lesen, und jede Anfrage verriete, wo jemand einkauft. Stattdessen öffnet „Im Internet suchen“ DuckDuckGo im Browser des Nutzers, nur auf Tippen und nur mit dem Namen.
+
+**Liste** (`pages/finance/unclear`, `?ansicht=ungeklaert`): steht zuerst unter „Ausgaben“, solange etwas offen ist.
+
+- Eine Zeile je Laden, die teuerste zuerst, Beträge auf den Cent, weil man die Zahlung daran wiedererkennt. Die Antwort speichert sofort und gilt für alle Zahlungen dort, auch künftige.
+- Bei Zahlungsdiensten (`Shop.Service`: PayPal, Klarna und andere) steht jede Zahlung einzeln; hinter ihnen steckt jedes Mal ein anderer Laden.
+- „Sonstiges oder weiß ich nicht mehr“ gilt als Antwort; die App fragt nicht noch einmal.
+- Beantwortetes bleibt während des Besuchs stehen, damit nichts springt, und lässt sich ändern oder umbenennen.
+- **Eigene Namen** (`CategoryRules.Names`, höchstens 60 Zeichen) erscheinen überall statt der Schreibweise der Bank, auch bei Verträgen und doppelten Zahlungen. Eingesetzt werden sie erst am Ende von `Spending.Build`, weil an den Namen der Bank gespeicherte Kennungen hängen.
+- Unter „Zu erledigen“ steht, wie viele Ausgaben offen sind (`HintsView.Unclear`).
+
+Drei Kategorien kamen dazu: Haustiere, Geschenke mit Familie und Spenden, Kredite mit Bankgebühren. An eine KI gehen sie wie bisher nur in der Summe „Übriges“.
 
 Besonderheiten:
 
@@ -258,7 +281,7 @@ Unterseite „KI fragen“ (`?ansicht=frage`, `money-ai`, `MoneyAiService`). **A
 - Tabelle `FinanceDocuments`: je Art ein verschlüsseltes Dokument (`IFinanceStore`). Bisher `category-rules`, `decisions` (Ausgeblendetes, angenommene Vorschläge), `plan` (eigenes Einkommen, Reserve, Ziele, Sparrate, eigene Angaben zu Gewohnheiten), `ai-consent` (Einwilligung) und `ai-answers` (Fragen und Antworten). Zahlungen werden dort nie abgelegt.
 - `GET /api/finance/spending`: Monate, Zahlungen mit Kategorie und Grundlage, bekannt bis, dazu `saving` mit Sparrate je Monat und Vorschau (ohne Bank `null`); 204 ohne Zahlungen.
 - `PUT /api/finance/saving-rate`: `percent` (1 bis 90) oder `eur`; ohne beides gilt keine Vereinbarung. `POST /api/finance/habits` (`name`, `perMonth`), `DELETE /api/finance/habits/{id}`: eigene Angaben.
-- `PUT /api/finance/categories`: `paymentId`, `category`, `all`. Ohne Kategorie gilt wieder, was die App erkennt.
+- `PUT /api/finance/categories`: `paymentId`, `category`, `all`, `name`. Ohne Kategorie gilt wieder, was die App erkennt; ohne `name` bleibt der eigene Name, leer nimmt ihn zurück.
 - `PUT /api/finance/dismissed`: `id` (`regular:`, `raised:`, `double:`, `idea:`, `short:`, `due:`, `goal:`) und `dismissed`.
 - `GET /api/finance/hints`: freies Geld, letzter voller Monat, höchstens drei Hinweise; antwortet immer, `bank` sagt, ob Bankumsätze da sind.
 - `GET /api/finance/ideas`: Vorschläge, angenommene mit gemessener Ersparnis, ausgeblendete. `PUT /api/finance/accepted`: `id` und `accepted`; die Kosten als Ausgangspunkt bestimmt der Server.
@@ -279,4 +302,5 @@ Unterseite „KI fragen“ (`?ansicht=frage`, `money-ai`, `MoneyAiService`). **A
 - Kommt später ein zweites Bankkonto dazu, fehlen dessen Umsätze in den Monaten davor; bis genug neue da sind, wirkt das freie Geld zu hoch oder zu niedrig.
 - Fragen an eine KI: Text, Einwilligung und Ablauf mit nachgestellten Antworten geprüft, nie mit einem echten Schlüssel. Wie gut und wie teuer die Antworten sind, ist nicht bekannt; „wenige Cent“ ist geschätzt.
 - Umsätze einer echten Bank liegen seit dem 29.12.2026 vor; was darüber hinaus nur mit erfundenen Daten geprüft ist, steht bei den einzelnen Punkten.
+- Marken, eigene Namen und die Liste „Was war das?“ nur mit erfundenen Umsätzen geprüft. Wie viele echte Umsätze offen bleiben, ist nicht gemessen.
 - Der Branchencode beschreibt den Händler, nicht den Einkauf.

@@ -49,7 +49,7 @@ export const NAV_AREAS: NavArea[] = [
     id: 'plan', group: 'own', label: 'Finanzplan', icon: 'savings', purpose: 'Wohin dein Geld geht und was du daraus machen kannst', paths: ['finanzplan'],
     tabs: [
       { path: '/finanzplan', view: 'ueberblick', label: 'Dein Stand', title: 'Finanzplan', id: 'now', icon: 'route', about: 'Wo stehe ich, und was ist der nächste Schritt?' },
-      { path: '/finanzplan', view: 'ausgaben', parts: ['regelmaessig'], label: 'Ausgaben', id: 'spending', icon: 'receipt', about: 'Wohin geht mein Geld, und was läuft regelmäßig?' },
+      { path: '/finanzplan', view: 'ausgaben', parts: ['ungeklaert', 'regelmaessig'], label: 'Ausgaben', id: 'spending', icon: 'receipt', about: 'Wohin geht mein Geld, und was läuft regelmäßig?' },
       { path: '/finanzplan', view: 'sparrate', parts: ['sparen'], label: 'Sparen', id: 'saving', icon: 'savings', about: 'Wie viel kann ich sparen, und was bringt am meisten?' },
       { path: '/finanzplan', view: 'ziele', parts: ['leisten', 'reihenfolge'], label: 'Ziele und Pläne', id: 'planning', icon: 'flag', about: 'Was will ich erreichen, und kann ich es mir leisten?' },
       { path: '/finanzplan', view: 'bilanz', parts: ['absichern'], label: 'Schulden und Schutz', id: 'protection', icon: 'shield', about: 'Was gehört mir nach allen Schulden, und wie bin ich versichert?' },

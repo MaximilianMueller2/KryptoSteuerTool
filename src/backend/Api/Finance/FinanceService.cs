@@ -84,8 +84,8 @@ public sealed class FinanceService(PaymentSource source, IFinanceStore store, IE
         return new(all, before?.Accepted);
     }, cancellationToken);
 
-    /// <summary>Ordnet eine Zahlung zu, mit <paramref name="all"/> alle desselben Ladens. Ohne Kategorie gilt wieder, was die App erkennt. <c>false</c>, wenn es die Zahlung nicht gibt.</summary>
-    public async Task<bool> AssignAsync(string paymentId, PaymentCategory? category, bool all, CancellationToken cancellationToken)
+    /// <summary>Ordnet eine Zahlung zu, mit <paramref name="all"/> alle desselben Ladens. Ohne Kategorie gilt wieder, was die App erkennt. <paramref name="name"/>: eigener Name, leer nimmt ihn zurück, <c>null</c> lässt ihn, wie er ist. <c>false</c>, wenn es die Zahlung nicht gibt.</summary>
+    public async Task<bool> AssignAsync(string paymentId, PaymentCategory? category, bool all, string? name, CancellationToken cancellationToken)
     {
         var payment = Payments.From((await source.LoadAsync(cancellationToken)).Input).FirstOrDefault(p => p.Id == paymentId);
         if (payment is null) return false;
@@ -103,7 +103,15 @@ public sealed class FinanceService(PaymentSource source, IFinanceStore store, IE
             }
             else if (merchant is not null) merchants[merchant] = category.Value;
             else payments[paymentId] = category.Value;
-            return new(merchants, payments);
+            var names = new Dictionary<string, string>(before?.Names ?? new Dictionary<string, string>());
+            if (name is not null)
+            {
+                names.Remove(paymentId);
+                if (merchant is not null) names.Remove(merchant);
+                if (name.Length > 0) names[merchant ?? paymentId] = name;
+            }
+
+            return new(merchants, payments, names);
         }, cancellationToken);
         return true;
     }

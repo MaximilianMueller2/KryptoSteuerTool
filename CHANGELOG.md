@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Was war das?** Der Finanzplan erkennt jetzt rund 2.500 Marken von selbst. Was übrig bleibt, steht in einer kurzen Liste unter „Ausgaben“: Du wählst einmal, wofür die Zahlung war, und die App merkt sich das für immer. Kryptische Namen vom Kontoauszug kannst du umbenennen, etwa in „Garage“.
+- **Neue Kategorien:** Haustiere, Geschenke mit Familie und Spenden, Kredite und Bankgebühren.
 - **Freigrenze verlässlich erklärt:** Bleibt ein Gewinn aus Coins steuerfrei, siehst du jetzt, was zur Grenze gezählt hat, wie viele Konten berücksichtigt sind und was noch offen ist. Fehlen von einem Konto Buchungen bis Silvester, nennt dir die App das Konto. Aktien, Fonds und Futures nutzen diese Grenze nicht.
 - **Berichtigt:** Deine Angabe zu anderen Verkäufen, etwa Goldmünzen, hat bisher Verkäufe von Gold-Papieren aus deinen Depots ersetzt statt sie zu ergänzen. Außerdem fehlten andere Verkäufe in der Anlage SO, und bei manchen Gold-Papieren fragte die App nicht nach, ob du dir das Metall liefern lassen kannst. Hattest du solche Verkäufe, sieh dir das Ergebnis bitte noch einmal an.
 - **KI kostet weniger doppelt:** Hat Claude gerade erst zu Zinsen, Zöllen oder Weltlage nachgesehen, bekommt es diese belegten Befunde beim nächsten Wert mit, statt neu zu suchen. Und bevor du dieselbe Analyse oder Frage zweimal bezahlst, fragt die App nach.

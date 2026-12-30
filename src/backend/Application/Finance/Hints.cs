@@ -19,6 +19,10 @@ public sealed record Hint(string Id, HintKind Kind, string? Name, decimal? Amoun
     public Idea? Idea { get; init; }
 }
 
+/// <summary>Ausgaben, die nur der Nutzer zuordnen kann.</summary>
+/// <param name="Count">Fragen; Zahlungen beim selben Laden sind eine.</param>
+public sealed record OpenPayments(int Count, decimal Spent);
+
 /// <param name="Left">Einnahmen minus Ausgaben, ohne Umbuchungen.</param>
 public sealed record MonthResult(DateOnly Month, decimal Left);
 
@@ -29,6 +33,8 @@ public sealed record HintsView(bool Bank, decimal? Free, DateOnly? ReadyFrom, Mo
 {
     /// <summary>Kurse oder Kontostände werden noch geladen; gleich noch einmal fragen.</summary>
     public bool Refreshing { get; init; }
+    /// <summary><c>null</c>, wenn alles zugeordnet ist.</summary>
+    public OpenPayments? Unclear { get; init; }
     /// <summary>Laufender Monat, bis zum Ende gedacht; <c>null</c>, solange keine Sparrate vereinbart ist.</summary>
     public SavingMonth? Saving { get; init; }
 }
@@ -56,7 +62,13 @@ public static class Hints
         var regular = (view?.Regular ?? []).Where(r => !r.Ended && r.Amount < 0 && !Categorizer.IsKept(r.Category) && !gone.Contains($"regular:{r.Id}")).ToList();
         var all = Shortfall(plan?.Outlook).Concat((view?.Doubles ?? []).Select(d => new Hint($"double:{d.Id}", HintKind.Double, d.Merchant, -d.Amount, d.Second))).Concat(IncomeLow(view?.Saving)).Concat(Due(regular, today)).Concat(Raised(regular, today)).Concat(Late(plan)).Concat(Slipping(view?.Saving)).Concat(open)
             .Concat(plan is not null && nextReview <= today ? [new Hint($"review:{nextReview:yyyy-MM}", HintKind.ReviewDue, null, null, nextReview)] : []);
-        return new(plan is not null, plan?.Free, plan?.ReadyFrom, plan is not null && view is { Months.Count: > 0 } ? LastOf(view) : null, [.. all.Where(h => !gone.Contains(h.Id)).Take(Most)]) { Refreshing = ideas.Refreshing || plan?.Refreshing == true, Saving = view?.Saving?.Now?.End is { Level: not null } end ? end : null };
+        return new(plan is not null, plan?.Free, plan?.ReadyFrom, plan is not null && view is { Months.Count: > 0 } ? LastOf(view) : null, [.. all.Where(h => !gone.Contains(h.Id)).Take(Most)]) { Unclear = UnclearOf(view), Refreshing = ideas.Refreshing || plan?.Refreshing == true, Saving = view?.Saving?.Now?.End is { Level: not null } end ? end : null };
+    }
+
+    private static OpenPayments? UnclearOf(SpendingView? view)
+    {
+        var open = (view?.Payments ?? []).Where(p => p.Category == C.Unknown && p.Amount < 0).ToList();
+        return open.Count == 0 ? null : new(open.Select(p => p.Shop is { Service: false } s ? s.Key : p.Id).Distinct().Count(), -open.Sum(p => p.Amount));
     }
 
     private static IEnumerable<Hint> IncomeLow(SavingView? saving)
