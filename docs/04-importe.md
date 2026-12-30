@@ -434,7 +434,7 @@ synthetisch.
 | `Export spot transactions`, `Exported … Futures transactions` | Buchungen, werden importiert |
 | Spot- und Futures-Orderverlauf, Orderdetails, Positionen | Übersicht derselben Trades, wird übersprungen |
 | `deposit/withdrawal records` | übersprungen, wenn alle Zeilen das Spot-Konto betreffen (stehen dort als `Deposit`), sonst Fehler |
-| Margin, Kleinstbeträge, Onchain, Earn, Unified Account | leer: übersprungen; mit Zeilen: Fehler „kann die App noch nicht auswerten“ (Format der Zeilen lag nie vor) |
+| Margin, Kleinstbeträge, Onchain, Earn, Unified Account | leer: übersprungen; mit Zeilen: Fehler „kann die App noch nicht auswerten“ (Format der Zeilen lag nie vor; im echten Export waren diese Dateien leer, geraten wird nicht) |
 
 - **Zeitraum:** Der Sammelexport begann genau zwei Jahre vor dem Exporttag und endete am Vortag. Ältere Käufe fehlen darin; jüngste Buchungen kommen über die API
   oder den nächsten Export. Liegt zu Beginn schon Bestand auf dem Konto, nennt der Bericht Coins und Mengen.
@@ -686,7 +686,21 @@ und es gab keinen Key. Testdaten sind synthetisch und den Beispielen der Doku na
 | Funding-Konto: Zinsen; On-Chain-Ertrag; Gutscheine; Euro-Ein- und Auszahlung | `Interest`; `Staking`; `Bonus`; `Deposit`/`Withdrawal` (nach der englischen Beschreibung) |
 | Optionen, Kredite, Karte, P2P und alles Unbekannte | zur Prüfung |
 
-Offen: Dateien von Bybit (Export der Website, Tax API mit CSV), weil Beispieldateien fehlen; Unterkonten brauchen einen eigenen Key und ein eigenes Konto.
+- **Offene Futures:** `unrealisedPnl` je Coin aus `wallet-balance` steht getrennt vom Guthaben (`ExchangeStanding.OpenResults`), wie bei Bitget. Der Wert offener Optionen zählt nicht mit.
+
+Offen: Dateien der Tax API; Unterkonten brauchen einen eigenen Key und ein eigenes Konto.
+
+## Bybit: Protokoll des Handelskontos (`bybit-csv`)
+
+Datei `AssetChangeDetails_uta` aus „Transaction Log“, „Export“. **Nie mit einer echten Datei geprüft.** Die Spalten nennt eine Anleitung eines Steuerprogramms, Vorspann und fehlende Spalte `Uid` in älteren
+Dateien bestätigen zwei Projekte auf GitHub (gelesen nur als Auszüge aus Suchergebnissen, 30.12.2026).
+
+- **Aufbau:** eine Zeile „UID: …“, dann die Kopfzeile `Uid, Currency, Contract, Type, Direction, Quantity, Position, Filled Price, Funding, Fee Paid, Cash Flow, Change, Wallet Balance, Action, Time(UTC)`. Spalten werden am Namen erkannt.
+- **Dieselben Regeln wie beim Abruf:** `BybitCsvImporter` bringt jede Zeile in die Form der Schnittstelle, gebucht wird in `BybitApiImporter`.
+- **Was die Datei nicht sagt:** Eine Nummer der Ausführung fehlt. Beide Seiten eines Kaufs finden über Zeitpunkt, Markt und Kurs zusammen; was übrig bleibt, wird geprüft. Ob Spot oder Futures, folgt aus dem Coin: Bei Futures ändert sich nur
+  USDT oder USDC, bei „inverse“ nur der Coin selbst.
+- **Vorzeichen:** In der Datei ist eine bezahlte Gebühr negativ, bei der Schnittstelle positiv. Es gilt, was mit `Change` aufgeht; geht nichts auf, ist die Zeile ein Fehler.
+- **Ein- und Auszahlungen** stehen nicht darin, nur Überträge vom Funding-Konto. Die zählen nicht als Bewegung, der Importbericht weist darauf hin, und Coins ohne Herkunft erfragt der Schritt „Prüfen“.
 
 ## Kraken-API (`kraken-api`)
 
@@ -713,7 +727,16 @@ die Signatur ist mit dem veröffentlichten Beispiel der Doku geprüft.
 | Übertrag zu Futures, Karte, Aktien als Token, alles Unbekannte | zur Prüfung |
 
 - **Annahmen:** Margin-Positionen zählen als Termingeschäft. Staking zählt mit dem Betrag, der ankam. Fehlt einem Handel in den ersten fünf Minuten eine Seite, kommt er mit dem nächsten Abruf; danach steht er zur Prüfung an.
-- **Offen:** Kraken Futures ist ein eigenes Konto mit eigenem Key und wird nicht abgerufen. Die CSV-Datei von Kraken liest die App nicht direkt.
+- **Offen:** Kraken Futures ist ein eigenes Konto mit eigenem Key und wird nicht abgerufen. Auch seine Protokolldatei liest die App nicht: Belegt sind nur einzelne Spalten, und je Handel stehen zwei Zeilen darin (Guthaben und Position).
+
+## Kraken: Kontobuch (`kraken-csv`)
+
+Export „Ledgers“ unter „Documents“ als CSV. **Nie mit einer echten Datei geprüft**; die Spalten beschreibt die Hilfe von Kraken (als Auszug gelesen, 30.12.2026).
+
+- **Aufbau:** `txid, refid, time, type, subtype, aclass, asset, wallet, amount, fee, balance`; ältere Dateien ohne `wallet`. Zeiten in UTC.
+- **Dieselben Buchungen wie beim Abruf:** `KrakenCsvImporter` bringt die Zeilen in die Form der Schnittstelle, gebucht wird in `KrakenApiImporter.Book`. Die Nummern sind gleich, deshalb zählt nichts doppelt, wer beides nutzt.
+- **Vorläufige Zeilen:** Eine Ein- oder Auszahlung steht zuerst ohne `txid` da und später noch einmal mit. Ohne abgeschlossenes Gegenstück nennt der Bericht die Zeile, gebucht wird sie nicht.
+- **„Trades“:** Diese Datei zeigt nur Käufe und Verkäufe; die App erklärt, dass das Kontobuch nötig ist.
 
 ## Coinbase-API (`coinbase-api`)
 
@@ -739,7 +762,31 @@ Quelle ist die offizielle Dokumentation (`docs.cdp.coinbase.com`, gelesen am 29.
 
 - **Annahmen:** Ob das Euro-Konto beim Kauf dieselbe Nummer trägt wie das Coin-Konto, ist nicht belegt; stimmt das nicht, steht die Euro-Seite zur Prüfung an. Ob der Betrag einer Ausführung die Gebühr enthält, entscheidet der Vergleich mit Menge mal Kurs.
   Bei Kauf und Verkauf ohne Order nennt Coinbase die Gebühr nicht, sie steckt im Betrag.
-- **Offen:** Coinbase Pro, Futures und Wallet; die CSV-Datei von Coinbase liest die App nicht direkt.
+- **Offen:** Coinbase Pro, Futures und Wallet.
+
+## Coinbase: Transaktionsbericht (`coinbase-csv`)
+
+Eigener Auszug unter „Statements“ als CSV. **Nie mit einer echten Datei geprüft**; der Aufbau stammt aus Anleitungen und Beispielen, die den Bericht von 2021 bis heute zeigen (30.12.2026).
+
+- **Aufbau:** einige Zeilen mit Titel und Nutzer, dann die Kopfzeile. Ältere Berichte haben keine `ID`, nennen `Spot Price Currency` statt `Price Currency` und jede Menge positiv. Die Richtung folgt deshalb aus der Buchungsart.
+- **Betrag und Gebühr:** `Subtotal` ist der Betrag, `Fees and/or Spread` die Gebühr, `Total` muss dazu passen, sonst kommt die Buchung zur Prüfung.
+- **Umtausch:** eine Zeile für den abgegebenen Coin, der erhaltene steht nur im Text („Converted 0.02 BTC to 0.4 ETH“). Ist er nicht lesbar, fragt die App.
+- **Handel gegen einen anderen Coin:** Preis und Summe stehen in Euro, bezahlt wurde aber etwa mit USDC. Das sagt nur der Text; ob dessen Betrag die Gebühr enthält, ist nicht belegt, deshalb wird immer nachgefragt.
+- **Zahlen:** Währungszeichen und Tausenderkommas sind erlaubt, Mehrdeutiges wie `0,01` ist ein Fehler.
+
+| Coinbase | Buchung |
+|---|---|
+| `Buy`, `Sell`, `Advanced Trade Buy/Sell` | `Buy`, `Sell`, Gebühr getrennt |
+| `Convert` | `Trade` |
+| `Send`, `Withdrawal`; `Receive`, `Deposit` | `Withdrawal`; `Deposit` |
+| `Staking Income`, `Inflation Reward` | `Staking` |
+| `Rewards Income`, `Interest` | `Interest` |
+| `Learning Reward`, `Coinbase Earn`, `Subscription Rebate` | `Bonus` |
+| Umbuchung ins Staking und zurück | keine Bewegung |
+| alles Unbekannte | zur Prüfung |
+
+- **Datei und Abruf zusammen:** Die Nummern unterscheiden sich bei Käufen, und die Schnittstelle nennt den Betrag samt Gebühr. Als dieselbe Buchung gilt deshalb schon, wenn innerhalb von zehn Sekunden (Ein- und Auszahlungen: zwei Stunden)
+  dieselbe Menge desselben Coins in dieselbe Richtung ging (`IImporter.MatchesByCoin`). Landeswährungen zählen dabei nicht. Es bleibt stehen, was zuerst da war.
 
 ## Scalable verbinden (`scalable`)
 

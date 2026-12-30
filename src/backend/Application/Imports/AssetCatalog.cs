@@ -21,6 +21,8 @@ public sealed class AssetCatalog(IEnumerable<Asset> existing)
 
     public IReadOnlyList<Asset> NewAssets => _created;
 
+    public bool IsFiat(Guid assetId) => _bySymbol.Values.Any(a => a.Id == assetId && a.Class == AssetClass.Fiat);
+
     /// <summary>Wie <see cref="Resolve(string)"/>, aber mit bekannter Klasse (z. B. Aktie, Fonds) sowie Name und ISIN für neue Assets.</summary>
     public Guid Resolve(string symbol, AssetClass assetClass, string? name = null, string? isin = null)
     {

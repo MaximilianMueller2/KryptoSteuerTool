@@ -388,9 +388,10 @@ describe('AccountsPage', () => {
     expect(text(fixture, 'guide-note')).toContain('getrennte Plattformen');
     expect(text(fixture, 'guide-file')).toContain('Transaction Log');
     expect(el(fixture, 'guide-help')?.getAttribute('href')).toContain('https://www.bybit.com/');
-    // Der Abruf geht direkt, die Datei von Bybit braucht dagegen die Vorlage.
+    // Abruf und Datei gehen direkt.
     expect(text(fixture, 'guide-api')).toContain('Read-Only');
-    expect(el(fixture, 'template')?.getAttribute('href')).toBe('vorlagen/buchungen.csv');
+    expect(el(fixture, 'guide-direct')).not.toBeNull();
+    expect(el(fixture, 'template')).toBeNull();
     expect(el(fixture, 'guide-no-api')).toBeNull();
 
     (el(fixture, 'change-provider') as HTMLButtonElement).click();
@@ -399,6 +400,7 @@ describe('AccountsPage', () => {
     await pick(fixture, 'okx', 'provider-OKX');
     expect(text(fixture, 'guide-no-api')).toContain('noch nicht nutzen');
     expect(el(fixture, 'guide-api')).toBeNull();
+    expect(el(fixture, 'template')?.getAttribute('href')).toBe('vorlagen/buchungen.csv');
 
     (el(fixture, 'change-provider') as HTMLButtonElement).click();
     await fixture.whenStable();

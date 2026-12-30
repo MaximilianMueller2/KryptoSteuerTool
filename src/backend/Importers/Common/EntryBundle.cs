@@ -76,6 +76,12 @@ public abstract class EntryBundleImporter : IImporter
         return Normalize([.. doc.RootElement.GetProperty("entries").EnumerateArray()], new ImportTxBuilder(record, context));
     }
 
+    /// <inheritdoc cref="IImporter.TwinsOf"/>
+    public virtual IReadOnlyList<SourceId> TwinsOf(string externalId) => [];
+
+    /// <inheritdoc cref="IImporter.MatchesByCoin"/>
+    public virtual bool MatchesByCoin => false;
+
     private protected abstract IReadOnlyList<Transaction> Normalize(IReadOnlyList<JsonElement> entries, ImportTxBuilder b);
 
     /// <summary>Guthaben hinein oder hinaus, je nach Vorzeichen. Landeswährungen gelten nie als Coin.</summary>

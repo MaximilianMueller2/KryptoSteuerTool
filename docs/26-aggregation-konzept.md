@@ -17,7 +17,7 @@ Ziel: Unter „Vermögen“ steht jederzeit, wie viel da ist und **wo** es liegt
 
 | Vorgabe | Stand | Was fehlt |
 |---|---|---|
-| Kryptobörsen | **ja**: Bitget, Bybit, Bitvavo, Kraken, Coinbase mit Buchungen und Kontostand; offene Futures bei Bitget | weitere Börsen; offene Futures bei Bybit und Kraken |
+| Kryptobörsen | **ja**: Bitget, Bybit, Bitvavo, Kraken, Coinbase mit Buchungen und Kontostand; offene Futures bei Bitget und Bybit | weitere Börsen; Kraken Futures |
 | Broker | **teilweise**: Buchungen per Datei; Depot und Kurse von selbst bei Scalable (Etappe B), Guthaben bei Trade Republic (Etappe C) | Depot von Trade Republic, dafür gibt es keinen erlaubten Weg |
 | Bankkonten | **ja**: Stand und Umsätze nach Anmeldung bei der Bank (Etappe C) | – |
 | Wallets | **ja**: Bitcoin, Ethereum und Solana aus der Blockchain (Etappe F) | andere Netze |

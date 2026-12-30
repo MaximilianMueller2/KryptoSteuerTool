@@ -58,6 +58,16 @@ public static class BitgetBalances
                 foreach (var a in assets.EnumerateArray())
                     Add(a, "coin", "balance");
 
+            // Das Konto nennt nur die Summe in Dollar; je Coin steht das offene Ergebnis bei den Positionen.
+            if (Dec(unified, "unrealisedPnl") != 0)
+                foreach (var category in FuturesProductTypes)
+                {
+                    var data = await client.GetAsync("/api/v3/position/current-position", [new("category", category)], cancellationToken);
+                    if (data.ValueKind != JsonValueKind.Object || !data.TryGetProperty("list", out var positions) || positions.ValueKind != JsonValueKind.Array) continue;
+                    foreach (var p in positions.EnumerateArray())
+                        if (Str(p, "marginCoin") is { Length: > 0 } coin && Dec(p, "unrealisedPnl") is not 0m and var result) open[coin] = open.GetValueOrDefault(coin) + result;
+                }
+
             foreach (var a in (await client.GetAsync("/api/v3/account/funding-assets", [], cancellationToken)).EnumerateArray())
                 Add(a, "coin", "balance");
         }
