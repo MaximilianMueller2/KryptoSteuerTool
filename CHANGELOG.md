@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Aktien und Fonds:** Neue Seite unter „Steuer“. Sie zeigt je Jahr und Depot, was du mit Aktien, ETF und anderen Papieren verdient hast, und ob die Steuer dafür schon bezahlt ist. Fehlt etwas, fragt sie genau danach. Depots ohne deutschen Steuerabzug füllen die Steuererklärung von selbst aus. Bei deutschen Brokern gilt weiter die Jahressteuerbescheinigung; die App sagt dir, ob sie zu deinen Buchungen passt.
 - **KI oben im Menü:** Der Knopf „KI“ oben rechts ist jetzt auf jeder Seite da. Dort verbindest du Claude oder Gemini einmal für die ganze App, siehst, ob alles verbunden ist, und findest alle Stellen, an denen die KI hilft. Finanzfragen bleiben ausgeschaltet, bis du ihnen dort zustimmst.
 - **Ruhigeres Aussehen:** Die ganze App ist jetzt überwiegend weiß, grau und anthrazit mit einem einzigen Blau. Grün, Ocker und Rot stehen nur noch da, wo sie etwas bedeuten. Es fehlt keine Funktion.
 - **Einfacheres Menü:** Fünf Bereiche ohne Aufklappmenü. Auf dem Handy liegen sie als Leiste am unteren Rand. Schriftgröße, „Deine Daten“ und „Über die App“ findest du hinter dem Zahnrad oben rechts.

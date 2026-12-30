@@ -28,6 +28,7 @@ public static class ReturnEstimate
         var job = areas.Contains(ReturnArea.Employment);
         var expenses = areas.Contains(ReturnArea.Expenses);
         var sec = areas.Contains(ReturnArea.Securities);
+        var foreign = sec ? ForeignCapital.Of(i, c) : ForeignCapital.None;
         decimal If(bool on, decimal? v) => on ? v ?? 0m : 0m;
         return new IncomeTaxInput
         {
@@ -48,8 +49,7 @@ public static class ReturnEstimate
                 FuturesNet = If(areas.Contains(ReturnArea.Futures), c.FuturesNet),
                 DomesticIncome = If(sec, i.DomesticIncome), DomesticStockGains = If(sec, i.DomesticStockGains),
                 DomesticLossesOther = If(sec, i.DomesticLossesOther), DomesticLossesStocks = If(sec, i.DomesticLossesStocks),
-                ForeignIncome = If(sec, i.ForeignIncome), ForeignStockGains = If(sec, i.ForeignStockGains), ForeignStockLosses = If(sec, i.ForeignStockLosses),
-                ForeignEquityFunds = If(sec, i.ForeignFundDistributions) + If(sec, i.ForeignFundGains),
+                ForeignIncome = foreign.Income, ForeignStockGains = foreign.StockGains, ForeignStockLosses = foreign.StockLosses, ForeignFunds = foreign.FundsTaxable,
                 WithheldTax = If(sec, i.WithheldTax), WithheldSoli = If(sec, i.WithheldSoli), WithheldChurchTax = If(sec, i.WithheldChurchTax),
                 CreditableForeignTax = If(sec, i.CreditableForeignTax), AllowanceUsedElsewhere = If(sec, i.AllowanceUsedElsewhere),
             },

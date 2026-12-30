@@ -574,7 +574,7 @@ original_amount, original_currency, fx_rate, description, transaction_id, counte
 | category / type | Buchung | Hinweis |
 |---|---|---|
 | `TRADING` / `BUY`, `SELL` (Krypto) | `Buy`/`Sell`: Coin gegen EUR, Gebühr als Gebührenbein | Grundlage der Krypto-Steuerberechnung |
-| `TRADING` / `BUY`, `SELL` (Aktie, Fonds, Derivat) | `Buy`/`Sell` mit Wertpapier (ISIN, Klasse Stock/Etf/Derivative) | wird im Aktien/ETF-Modul (P20) ausgewertet |
+| `TRADING` / `BUY`, `SELL` (Aktie, Fonds, Derivat) | `Buy`/`Sell` mit Wertpapier (ISIN, Klasse Stock/Etf/Derivative) | Auswertung in `docs/36-wertpapiere.md` |
 | Steuer in `tax` (Verkauf, Zinsen, Dividende, Steueroptimierung, Vorabpauschale) | zusätzliche `Tax`-Buchung (negativ: einbehalten = Out, positiv: erstattet = In) | für den Abgleich mit der Jahressteuerbescheinigung |
 | `DELIVERY` / `FREE_DELIVERY` (Krypto) | `TransferOut` (bzw. `TransferIn`) | Auslieferung an eine eigene Wallet/Börse, **kein Verkauf**; Zuordnung in P10 |
 | `CASH` / `INTEREST_PAYMENT` | `Interest` (+ `Tax`) | |
@@ -803,5 +803,5 @@ Spalten: `date;time;status;reference;description;assetType;type;isin;shares;pric
 | alles andere, auch direkter Krypto-Handel | zur Prüfung |
 
 - Der Betrag wird gegen Stückzahl mal Kurs gerechnet (mit und ohne Gebühr und Steuer); passt nichts, kommt die Buchung zur Prüfung.
-- ETF und ETC/ETN erkennt die App am Namen, sonst gilt „Aktie“. Wertpapiere fließen nicht in die Krypto-Berechnung ein (P20).
+- ETF und ETC/ETN erkennt die App am Namen, sonst gilt „Aktie“. Wertpapiere fließen nicht in die Krypto-Berechnung ein; ihre Steuer rechnet `docs/36-wertpapiere.md`.
 - Börsengehandelte Krypto-Produkte (ETP) sind Wertpapiere und keine Coins; die Vorschau weist darauf hin.

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using KryptoSteuer.Application.Imports;
+using KryptoSteuer.Application.Securities;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.Importers.Common;
 
@@ -171,6 +172,20 @@ public sealed partial class ScalableCsvImporter : IImporter
         // Auch direkter Krypto-Handel landet hier: wie der Export ihn darstellt, ist nicht bekannt.
         return b.One(b.Review(time, $"{assetType}/{type}", amount == 0 ? [] : [Cash(amount, signed > 0 ? LegDirection.In : LegDirection.Out)],
             $"Unbekannte Buchungsart {assetType}/{type}: {name}".TrimEnd(' ', ':')));
+    }
+
+    /// <summary>Papier und Vorgang einer Rohzeile für die Steuer auf Wertpapiere; <c>null</c> ohne ISIN.</summary>
+    public static SecurityRow? SecurityRowOf(RawRecord record)
+    {
+        var rows = CsvReader.Read(Encoding.UTF8.GetBytes(record.Payload)).ToList();
+        string F(string column) => Field(rows[0], rows[1], column).Trim();
+        var isin = F("isin").ToUpperInvariant();
+        if (isin.Length == 0) return null;
+        var name = F("description");
+        decimal? shares;
+        try { shares = Dec(F("shares"), "shares"); }
+        catch (ImportRowException) { shares = null; }
+        return new(record.Id, isin, name.Length > 0 ? name : null, ClassOf(name), shares is 0m ? null : shares, F("type"));
     }
 
     /// <summary>Der Export nennt nur „Security“; ETF und ETC/ETN sind am Namen erkennbar.</summary>

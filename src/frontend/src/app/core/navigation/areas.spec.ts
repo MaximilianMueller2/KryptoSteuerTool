@@ -6,6 +6,7 @@ describe('Bereiche der Navigation', () => {
 
   it('ordnet jede Seite genau einem Bereich und einem Reiter zu', () => {
     expect(current('/steuer')).toBe('Steuer-Übersicht');
+    expect(current('/steuer/wertpapiere?jahr=2025')).toBe('Aktien und Fonds');
     expect(current('/konten')).toBe('Konten');
     expect(current('/meldung/neu?jahr=2025')).toBe('Krypto prüfen');
     expect(current('/steuererklaerung/profil/neu')).toBe('Steuererklärung');
@@ -29,7 +30,7 @@ describe('Bereiche der Navigation', () => {
 
   it('nennt die Seiten eines Bereichs mit der Frage dazu, jede mit eigener Adresse', () => {
     const targets = (id: string, url: string) => tabTargets(NAV_AREAS.find((a) => a.id === id)!, url);
-    expect(targets('tax', '/meldung/neu').map((t) => [t.link, t.current])).toEqual([['/steuer', false], ['/meldung/neu', true], ['/steuererklaerung', false]]);
+    expect(targets('tax', '/meldung/neu').map((t) => [t.link, t.current])).toEqual([['/steuer', false], ['/meldung/neu', true], ['/steuer/wertpapiere', false], ['/steuererklaerung', false]]);
     for (const a of NAV_AREAS) {
       const pages = pagesOf(a);
       expect(new Set(pages.map((t) => linkOf(t) + JSON.stringify(queryOf(t)))).size).toBe(pages.length);
@@ -62,6 +63,6 @@ describe('Bereiche der Navigation', () => {
   it('führt am Ende jeder eigenen Seite zur nächsten, von den Konten bis zur Steuererklärung', () => {
     const way: string[] = [];
     for (let t: NavTab | null = NAV_AREAS[0].tabs[0]; t; t = nextTab(t)) way.push(titleOf(t));
-    expect(way).toEqual(['Konten', 'Vermögen', 'Bestand', 'Verlauf', 'Streuung', 'Finanzplan', 'Ausgaben', 'Sparen', 'Ziele und Pläne', 'Schulden und Schutz', 'Rückblick', 'KI fragen', 'Steuer-Übersicht', 'Krypto prüfen', 'Steuererklärung']);
+    expect(way).toEqual(['Konten', 'Vermögen', 'Bestand', 'Verlauf', 'Streuung', 'Finanzplan', 'Ausgaben', 'Sparen', 'Ziele und Pläne', 'Schulden und Schutz', 'Rückblick', 'KI fragen', 'Steuer-Übersicht', 'Krypto prüfen', 'Aktien und Fonds', 'Steuererklärung']);
   });
 });

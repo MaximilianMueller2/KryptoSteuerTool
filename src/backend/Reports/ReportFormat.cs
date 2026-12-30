@@ -38,7 +38,7 @@ internal static class ReportFormat
 
     public const string WertpapiereHinweis =
         "Wertpapiere (z. B. Trade Republic): Die Jahressteuerbescheinigung des Brokers ist maßgeblich. Eine Anlage KAP ist nur nötig, wenn Erträge dort nicht oder " +
-        "unvollständig versteuert wurden (z. B. Günstigerprüfung, Verlustbescheinigung). Diese App wertet Wertpapiere noch nicht aus (P20).";
+        "unvollständig versteuert wurden (z. B. Günstigerprüfung, Verlustbescheinigung). Dieser Bericht enthält nur Krypto; Wertpapiere stehen in einer eigenen Aufstellung.";
 
     /// <summary>Titel: Gesamtbericht oder Nachweis eines Kontos.</summary>
     public static string Title(TaxReportData d) =>

@@ -62,6 +62,7 @@ export const NAV_AREAS: NavArea[] = [
     tabs: [
       { path: '/steuer', label: 'Steuer-Übersicht', id: 'overview', icon: 'flag', about: 'Was muss ich als Nächstes tun?' },
       { path: '/meldung', link: '/meldung/neu', label: 'Krypto prüfen', id: 'check', icon: 'fact_check', about: 'Wie viel Gewinn muss ich versteuern?' },
+      { path: '/steuer/wertpapiere', label: 'Aktien und Fonds', id: 'securities', icon: 'candlestick_chart', about: 'Was habe ich damit verdient, und ist die Steuer schon bezahlt?' },
       { path: '/steuererklaerung', label: 'Steuererklärung', id: 'return', icon: 'description', about: 'Wie viel bekomme ich zurück?' },
     ],
   },

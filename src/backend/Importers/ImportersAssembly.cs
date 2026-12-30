@@ -4,6 +4,7 @@ using KryptoSteuer.Application.Imports;
 using KryptoSteuer.Importers.Bitget;
 using KryptoSteuer.Importers.Bitvavo;
 using KryptoSteuer.Importers.Bybit;
+using KryptoSteuer.Importers.Common;
 using KryptoSteuer.Importers.GenericCsv;
 using KryptoSteuer.Importers.Scalable;
 using KryptoSteuer.Importers.TradeRepublic;
@@ -31,6 +32,8 @@ public static class ImportersAssembly
         services.AddSingleton<IImporter, Coinbase.CoinbaseApiImporter>();
         services.AddSingleton<IImporter, ScalableCsvImporter>();
         services.AddSingleton<KryptoSteuer.Application.Tax.IOpeningBalanceReader, BitgetOpeningBalances>();
+        services.AddSingleton<KryptoSteuer.Application.Securities.ISecurityRowReader, TradeRepublicSecurityRows>();
+        services.AddSingleton<KryptoSteuer.Application.Securities.ISecurityRowReader, ScalableSecurityRows>();
         services.AddSingleton<KryptoSteuer.Application.TaxReturns.Wages.IPdfTextReader, Wages.PdfPigTextReader>();
         return services;
     }
