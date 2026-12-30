@@ -9,6 +9,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatStepper, MatStepperModule } from '@angular/material/stepper';
 import { StepperSelectionEvent } from '@angular/cdk/stepper';
+import { Alert } from '../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../core/api/ks-api';
 import { OverviewStore } from '../../../core/stores/overview-store';
 import { TaxRunResult } from '../../../core/api/models';
@@ -30,6 +31,7 @@ export const STEP = { data: 0, review: 1, extras: 2, result: 3 } as const;
   selector: 'ks-filing-wizard',
   providers: [FilingDraft],
   imports: [
+    Alert,
     DecimalPipe, RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, MatStepperModule, TaxSummary,
     DataStep, ReviewStep, ExtrasStep,
   ],

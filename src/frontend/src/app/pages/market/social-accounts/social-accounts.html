@@ -1,5 +1,5 @@
 @let id = platform().toLowerCase();
-@if (error(); as e) { <div class="banner error" role="alert" [attr.data-testid]="id + '-account-error'"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div> }
+@if (error(); as e) { <ks-alert [attr.data-testid]="id + '-account-error'" (closed)="error.set(null)">{{ e }}</ks-alert> }
 <ul>
   @for (a of accounts(); track a.handle) {
     <li [attr.data-testid]="id + '-account'"><span class="grow"><strong>{{ a.name ?? a.handle }}</strong>&ngsp;<a [href]="texts().site + a.handle" target="_blank" rel="noopener noreferrer">{{ '@' + a.handle }}</a>@if (a.error) { <span class="problem">{{ a.error }}</span> }</span>

@@ -38,7 +38,7 @@
   <mat-step i18n-label="@@wizard.s4" label="Ergebnis">
     @if (busy()) { <mat-progress-bar mode="indeterminate" /> }
     @if (error(); as e) {
-      <div class="banner error" role="alert" data-testid="error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
+      <ks-alert data-testid="error" (closed)="error.set(null)">{{ e }}</ks-alert>
     }
     @if (summary(); as s) {
       @if (draft.lossCarryDiffers() && draft.lossCarryAuto()?.years?.length) {

@@ -26,14 +26,13 @@
   </div>
 }
 
-@if (store.unreachable()) {
-  <div class="banner error offline" role="alert" data-testid="offline">
-    <mat-icon>cloud_off</mat-icon>
-    <span class="grow" i18n="@@app.offline">
+@if (offline()) {
+  <ks-alert icon="cloud_off" data-testid="offline" (closed)="offline.set(false)">
+    <span i18n="@@app.offline">
       Die App erreicht ihre Daten nicht. Meist hilft es, Docker Desktop zu starten und eine Minute zu warten. Technisch: Backend auf Port 5080, Datenbank über „docker compose up -d postgres“.
     </span>
-    <button matButton (click)="store.refresh()" i18n="@@app.retry">Erneut versuchen</button>
-  </div>
+    <button matButton type="button" (click)="store.refresh()" i18n="@@app.retry">Erneut versuchen</button>
+  </ks-alert>
 }
 
 <main>

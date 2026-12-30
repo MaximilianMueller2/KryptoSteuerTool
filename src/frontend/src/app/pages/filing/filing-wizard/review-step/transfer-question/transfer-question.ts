@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { Alert } from '../../../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../../../core/api/ks-api';
 import { Account, ReviewItem } from '../../../../../core/api/models';
 
@@ -12,7 +13,7 @@ const NEW_ACCOUNT = '__new__';
 /** Auszahlung ohne Gegenstück: auf welches eigene Konto ging sie? Auf Wunsch legt die App das Wallet gleich an. */
 @Component({
   selector: 'ks-transfer-question',
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
+  imports: [Alert, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
   templateUrl: './transfer-question.html',
   styleUrl: './transfer-question.scss',
 })

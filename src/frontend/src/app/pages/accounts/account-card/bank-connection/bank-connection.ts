@@ -82,8 +82,8 @@ export class BankConnection {
     this.api.bankStatus(this.account().id).subscribe({ next: (s) => this.status.set(s), error: (e: unknown) => this.failed.emit(errorMessage(e)) });
   }
 
-  /** Führt eine Anfrage aus und zeigt, dass sie läuft; Fehler erscheinen oben auf der Seite. */
-  private run<T>(request: Observable<T>, next: (value: T) => void): void {
+  /** Führt eine Anfrage aus und zeigt, dass sie läuft; Fehler meldet die Seite. */
+  private run<T>(request: Observable<T>, next: (value: T) => void, failed?: () => void): void {
     this.busy.set(true);
     this.failed.emit(null);
     request.subscribe({
@@ -94,6 +94,7 @@ export class BankConnection {
       error: (e: unknown) => {
         this.busy.set(false);
         this.failed.emit(errorMessage(e));
+        failed?.();
       },
     });
   }
@@ -122,7 +123,10 @@ export class BankConnection {
     this.run(this.api.startBank(this.account().id, this.key, bank), (r) => {
       this.loginUrl.set(r.url);
       this.banks.set(r.banks ?? []);
-      if (r.url) this.key = undefined;
+      if (!r.url) return;
+      this.key = undefined;
+      // Eine Adresse von einem früheren Versuch passt nicht zur neuen Anmeldung.
+      this.address.set('');
     });
   }
 
@@ -138,6 +142,10 @@ export class BankConnection {
       // Der erste Abruf folgt gleich; danach fragt nur noch die App selbst, alle acht Stunden.
       if (s.nextFetchAtUtc) this.refresh();
       else this.run(this.api.syncAccount(this.account().id, 'bank'), () => this.refresh());
+    }, () => {
+      // Jede Anmeldung gilt nur einmal. Der alte Link führte immer wieder zum selben Fehler, deshalb steht dort jetzt „Anmeldung neu starten“.
+      this.loginUrl.set(null);
+      this.status.update((s) => s && { ...s, waiting: true });
     });
   }
 

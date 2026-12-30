@@ -14,7 +14,7 @@
         <li i18n="@@fred.step2">Fordere unter „API Keys“ einen Schlüssel an. Als Zweck genügt ein Satz, zum Beispiel „Personal charts at home“.</li>
         <li i18n="@@fred.step3">Füge ihn hier ein.</li>
       </ol>
-      @if (error(); as e) { <div class="banner error" role="alert" data-testid="fred-error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div> }
+      @if (error(); as e) { <ks-alert data-testid="fred-error" (closed)="error.set(null)">{{ e }}</ks-alert> }
       <form (ngSubmit)="save()" autocomplete="off">
         <mat-form-field subscriptSizing="dynamic">
           <mat-label i18n="@@ai.key">Schlüssel</mat-label>

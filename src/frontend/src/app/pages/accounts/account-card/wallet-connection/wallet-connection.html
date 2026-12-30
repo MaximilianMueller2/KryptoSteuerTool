@@ -38,7 +38,7 @@
     <button matButton="filled" type="submit" [disabled]="busy() || !address().trim() || !!secret()" data-testid="wallet-save">{{ s?.configured ? 'Hinzufügen' : 'Stand holen' }}</button>
   </form>
   @if (secretText(); as t) { <div class="banner error" role="alert" data-testid="wallet-secret"><mat-icon>gpp_bad</mat-icon><span class="grow">{{ t }}</span></div> }
-  @if (problem(); as t) { <div class="banner error" role="alert" data-testid="wallet-problem"><mat-icon>error</mat-icon><span class="grow">{{ t }}</span></div> }
+  @if (problem(); as t) { <ks-alert data-testid="wallet-problem" (closed)="problem.set(null)">{{ t }}</ks-alert> }
   @if (busy()) { <p class="muted wait" role="status"><mat-icon aria-hidden="true">hourglass_empty</mat-icon><ng-container i18n="@@wallet.wait">Frage die Blockchain ab. Bei einem Kontoschlüssel dauert das eine halbe Minute oder länger.</ng-container></p> }
 
   @if (s?.configured) {

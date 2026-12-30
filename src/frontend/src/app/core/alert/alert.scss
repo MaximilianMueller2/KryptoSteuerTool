@@ -1,0 +1,36 @@
+:host {
+  position: fixed;
+  z-index: 1000; /* nur für Browser ohne popover */
+  inset: calc(var(--top) + var(--shift)) 12px auto;
+  box-sizing: border-box;
+  width: auto;
+  max-width: 720px;
+  max-height: calc(50vh / var(--ks-zoom));
+  margin: 0 auto;
+  padding: 8px 8px 8px 16px;
+  overflow: auto;
+  border: 1px solid color-mix(in srgb, currentcolor 30%, transparent);
+  border-radius: 12px;
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+  box-shadow: var(--mat-sys-level4);
+  font: var(--mat-sys-body-large);
+  text-align: left;
+  animation: drop 260ms cubic-bezier(0.2, 0, 0, 1);
+  /* Blau auf Rot ist kaum lesbar. */
+  --mat-button-text-label-text-color: currentcolor;
+  --mat-icon-button-icon-color: currentcolor;
+}
+:host(:popover-open) { display: flex; align-items: center; gap: 12px; }
+mat-icon, button { flex: none; }
+.grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+@keyframes drop { from { transform: translateY(-100%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { :host { animation: none; } }
+/* Auf dem Handy rutscht ein eigener Knopf unter den Text, sonst bliebe für ihn kaum Breite. */
+@media (max-width: 600px) {
+  :host { font: var(--mat-sys-body-medium); }
+  :host(:popover-open) { flex-wrap: wrap; gap: 0 12px; }
+  .grow { flex-basis: calc(100% - 100px); }
+  [data-testid='alert-close'] { order: 1; }
+  :host ::ng-deep > button:not([data-testid='alert-close']) { order: 2; margin-left: 24px; }
+}

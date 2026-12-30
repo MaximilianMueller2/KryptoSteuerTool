@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Observable, switchMap, tap } from 'rxjs';
+import { Alert } from '../../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../../core/api/ks-api';
 import { TaxReturnView, WageDocument, WageEntryEdit, WageMonthState, WageUploadResult, WageView } from '../../../../core/api/models';
 import { MONTHS, monthList } from '../../catalog';
@@ -22,7 +23,7 @@ const STATES: Record<WageMonthState, { icon: string; text: string }> = {
 /** Gehaltsabrechnungen hochladen: Welche Monate sind da, welche fehlen, was stand auf den Belegen? */
 @Component({
   selector: 'ks-wage-documents',
-  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, WageEntryForm],
+  imports: [Alert, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, WageEntryForm],
   templateUrl: './wage-documents.html',
   styleUrl: './wage-documents.scss',
 })

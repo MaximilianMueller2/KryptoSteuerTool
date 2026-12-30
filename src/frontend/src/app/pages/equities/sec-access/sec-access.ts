@@ -4,13 +4,14 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { Alert } from '../../../core/alert/alert';
 import { EquitiesApi, SecStatus } from '../../../core/api/equities-api';
 import { errorMessage } from '../../../core/api/ks-api';
 
 /** Einmalige Angabe der E-Mail-Adresse, ohne die die US-Börsenaufsicht keine Zahlen herausgibt. */
 @Component({
   selector: 'ks-sec-access',
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
+  imports: [Alert, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
   templateUrl: './sec-access.html',
   styleUrl: './sec-access.scss',
 })

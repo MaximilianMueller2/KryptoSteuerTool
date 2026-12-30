@@ -4,7 +4,7 @@
 
 @if (open()) {
   @if (error(); as e) {
-    <p class="bad" role="alert" data-testid="trail-error">{{ e }}</p>
+    <ks-alert data-testid="trail-error" (closed)="error.set(null)">{{ e }}</ks-alert>
   } @else if (trail(); as t) {
     <div class="trail" data-testid="trail">
       <dl class="sum">

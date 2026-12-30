@@ -34,7 +34,7 @@
 
 @if (busy()) { <mat-progress-bar mode="indeterminate" /> }
 @if (error(); as e) {
-  <div class="banner error" role="alert" data-testid="batch-error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
+  <ks-alert data-testid="batch-error" (closed)="error.set(null)">{{ e }}</ks-alert>
 }
 
 @if (results().length > 0) {

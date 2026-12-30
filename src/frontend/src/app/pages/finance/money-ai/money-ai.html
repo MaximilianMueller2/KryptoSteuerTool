@@ -1,5 +1,5 @@
 <section class="panel" data-testid="money-ai">
-  @if (error(); as e) { <div class="banner error" role="alert" data-testid="money-ai-error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div> }
+  @if (error(); as e) { <ks-alert data-testid="money-ai-error" (closed)="error.set(null)">{{ e }}</ks-alert> }
   @if (view(); as v) {
     @if (deciding()) {
       <ng-container [ngTemplateOutlet]="form" />
