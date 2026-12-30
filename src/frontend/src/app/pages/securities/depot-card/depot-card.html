@@ -1,0 +1,18 @@
+@let d = depot();
+<h3>{{ d.account }}</h3>
+<dl>
+  <div><dt i18n="@@depot.income">Zu versteuern</dt><dd data-testid="depot-income">{{ euros(d.values.income) }}</dd></div>
+  <div><dt i18n="@@depot.paid">Steuer schon abgeführt</dt><dd data-testid="depot-paid">{{ euros(paid()) }}</dd></div>
+</dl>
+<p class="state" [class]="state().tone" data-testid="depot-state">{{ state().text }}</p>
+@if (d.values.unknown) { <p class="state warn">{{ d.values.unknown === 1 ? '1 Verkauf fehlt' : d.values.unknown + ' Verkäufe fehlen' }} in der Rechnung, weil der Gewinn unbekannt ist.</p> }
+@if (lines().length) {
+  <details class="more"><summary i18n="@@depot.details">Woraus es besteht</summary>
+    <ul data-testid="depot-lines">
+      @for (l of lines(); track l.label) { <li><span>{{ l.label }}@if (l.note) { <span class="muted small">{{ l.note }}</span> }</span><strong>{{ euros(l.value) }}</strong></li> }
+    </ul>
+    @if (d.values.income > 0) { <p class="muted small">Darauf fallen rechnerisch {{ euros(d.flatTaxEur) }} Steuer an (25 % und Solidaritätszuschlag), vor deinem Sparer-Pauschbetrag und ohne Kirchensteuer.</p> }
+    @if (d.values.privateSales) { <p class="muted small">Dazu {{ euros(d.values.privateSales) }} aus Papieren mit Lieferanspruch, die du innerhalb eines Jahres verkauft hast. Sie zählen wie Gold oder Coins und stehen auf keiner Steuerbescheinigung.</p> }
+    @if (d.bonusEur) { <p class="muted small">Prämien von {{ euros(d.bonusEur) }} sind nicht mitgezählt. Wie sie besteuert werden, hängt vom Angebot des Brokers ab.</p> }
+  </details>
+}

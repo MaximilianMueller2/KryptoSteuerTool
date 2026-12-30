@@ -43,6 +43,7 @@ erDiagram
 | `ExchangeCredential` | Börsen-Zugang je Konto; Key, Secret und Passphrase nur verschlüsselt (P5). Bei Bank, Scalable und Wallet steht dort der zuletzt gemeldete Stand, ebenfalls verschlüsselt, bei Wallets samt den öffentlichen Adressen |
 | `SyncState` | letzter erfolgreicher Zeitpunkt je Konto und Endpunkt (P5) |
 | `OpeningBalanceDecision` | Angabe zum Kauf von Coins ohne Kaufbeleg je Konto, Coin und Zeitpunkt (Datum, Betrag oder keines von beiden = Kurs dieses Tags) mit Menge; `Unexplained` kennzeichnet Coins, die keine Quelle nennt |
+| `SecurityDecision` | Angabe zu einem Wertpapier (Art, Kapitalmaßnahme, fehlender Kauf, Kurse eines Fonds), ein Eintrag je Gegenstand (`Subject`), jede Änderung im Audit-Log, siehe [36](36-wertpapiere.md) |
 | `StoredFundReport` | Bestandsliste je iShares-Fonds (Firma, Branche, Land, Gewicht) mit Stichtag; nur der letzte Stand, nur Anzeige |
 | `EquityDocument` | Zwischenspeicher des Aktien-Checks (Firmenliste, Zahlen je Unternehmen, Tageskurse), siehe [24](24-aktien-check.md); nur Anzeige |
 | `MarketSeriesPoint` | Tageswert einer Marktreihe für den Bitcoin-Bereich und eigene Kurse von Wertpapieren, frühere Coin-Kurse (`eur-day:`), Kurse von Edelmetall (`metal:`) und eigene Einträge (`manual:`) im Cockpit; nur Anzeige |

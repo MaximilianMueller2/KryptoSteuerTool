@@ -108,7 +108,7 @@ export const GROUPS: InputGroup[] = [
   {
     area: 'Securities',
     title: 'Depot im Ausland (ohne deutschen Steuerabzug)',
-    lead: 'Nur nötig, wenn dein Broker keine deutsche Steuer abführt.',
+    lead: 'Füllt sich aus deinen Buchungen, zu sehen unter „Aktien und Fonds“. Was du hier einträgst, geht vor.',
     fields: [
       { key: 'foreignIncome', label: 'Dividenden und Zinsen' },
       { key: 'foreignStockGains', label: 'Gewinne aus Aktien' },

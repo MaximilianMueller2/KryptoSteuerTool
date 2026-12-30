@@ -12,7 +12,7 @@ public static class PersonalTables
         [typeof(Account)] = DataGroup.Accounts, [typeof(AccountStanding)] = DataGroup.Accounts, [typeof(SyncRun)] = DataGroup.Log, [typeof(SyncState)] = DataGroup.Log,
         [typeof(ImportRun)] = DataGroup.Files, [typeof(RawRecord)] = DataGroup.Files,
         [typeof(Transaction)] = DataGroup.Bookings, [typeof(TransactionLeg)] = DataGroup.Bookings, [typeof(TransferLink)] = DataGroup.Bookings, [typeof(Asset)] = DataGroup.Bookings,
-        [typeof(Price)] = DataGroup.Bookings, [typeof(ReviewItem)] = DataGroup.Bookings, [typeof(ReviewDecision)] = DataGroup.Bookings, [typeof(OpeningBalanceDecision)] = DataGroup.Bookings,
+        [typeof(Price)] = DataGroup.Bookings, [typeof(ReviewItem)] = DataGroup.Bookings, [typeof(ReviewDecision)] = DataGroup.Bookings, [typeof(OpeningBalanceDecision)] = DataGroup.Bookings, [typeof(SecurityDecision)] = DataGroup.Bookings,
         [typeof(BankMovement)] = DataGroup.Bank,
         [typeof(TaxProfile)] = DataGroup.Tax, [typeof(TaxReturn)] = DataGroup.Tax, [typeof(WageDocument)] = DataGroup.Tax,
         [typeof(TaxRun)] = DataGroup.Tax, [typeof(Lot)] = DataGroup.Tax, [typeof(Disposal)] = DataGroup.Tax,

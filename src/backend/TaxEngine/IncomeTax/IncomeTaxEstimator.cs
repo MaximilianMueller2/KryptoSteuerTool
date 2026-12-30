@@ -14,8 +14,8 @@ public sealed record CapitalInput
     public decimal ForeignStockGains { get; init; }
     public decimal ForeignStockLosses { get; init; }
 
-    /// <summary>Ausschüttungen und Gewinne ausländisch verwahrter Aktienfonds vor Teilfreistellung (30 % bleiben steuerfrei, § 20 InvStG).</summary>
-    public decimal ForeignEquityFunds { get; init; }
+    /// <summary>Steuerpflichtiger Teil der Erträge aus Fonds ohne deutschen Steuerabzug, also nach der Teilfreistellung (§ 20 InvStG).</summary>
+    public decimal ForeignFunds { get; init; }
 
     public decimal WithheldTax { get; init; }
     public decimal WithheldSoli { get; init; }
@@ -114,7 +114,7 @@ public static class IncomeTaxEstimator
         // Kapitalerträge: Aktienverluste nur gegen Aktiengewinne, übrige Verluste gegen alles; danach der Sparer-Pauschbetrag.
         var c = i.Capital;
         var stocks = c.DomesticStockGains - c.DomesticLossesStocks + c.ForeignStockGains - c.ForeignStockLosses;
-        var rest = c.DomesticIncome - c.DomesticStockGains - c.DomesticLossesOther + c.FuturesNet + c.ForeignIncome + (c.ForeignEquityFunds * 0.70m);
+        var rest = c.DomesticIncome - c.DomesticStockGains - c.DomesticLossesOther + c.FuturesNet + c.ForeignIncome + c.ForeignFunds;
         var stockLossCarry = Math.Max(0m, -stocks);
         var beforeAllowance = Math.Max(0m, stocks) + rest;
         var otherLossCarry = Math.Max(0m, -beforeAllowance);

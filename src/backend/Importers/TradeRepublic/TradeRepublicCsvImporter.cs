@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using KryptoSteuer.Application.Imports;
+using KryptoSteuer.Application.Securities;
 using KryptoSteuer.Application.Wealth;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.Importers.Common;
@@ -288,6 +289,18 @@ public sealed partial class TradeRepublicCsvImporter : IImporter
         if (!CardTypes.Contains(F("type")) || !F("currency").Equals(Eur, StringComparison.OrdinalIgnoreCase) || Dec(F("amount"), "amount") is not { } amount || amount == 0) return null;
         return DateTimeOffset.TryParse(F("datetime"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var at)
             ? new(accountId, at, amount) { Key = $"{accountId:N}:{record.ExternalId ?? record.ContentHash}", Merchant = F("name") is { Length: > 0 } name ? name : null, Code = F("mcc_code") is { Length: > 0 } code ? code : null } : null;
+    }
+
+    /// <summary>Papier und Vorgang einer Rohzeile für die Steuer auf Wertpapiere; <c>null</c> ohne Papier oder bei Krypto.</summary>
+    public static SecurityRow? SecurityRowOf(RawRecord record)
+    {
+        var rows = CsvReader.Read(Encoding.UTF8.GetBytes(record.Payload)).ToList();
+        string F(string column) => Field(rows[0], rows[1], column).Trim();
+        var isin = F("symbol").ToUpperInvariant();
+        AssetClass? cls = F("asset_class").ToUpperInvariant() switch { "STOCK" => AssetClass.Stock, "FUND" => AssetClass.Etf, "DERIVATIVE" => AssetClass.Derivative, "CRYPTO" => AssetClass.Crypto, _ => null };
+        if (isin.Length == 0 || cls == AssetClass.Crypto) return null;
+        return new(record.Id, isin, F("name") is { Length: > 0 } name ? name : null, cls,
+            decimal.TryParse(F("shares"), NumberStyles.Float, CultureInfo.InvariantCulture, out var shares) && shares != 0m ? shares : null, F("type").ToUpperInvariant());
     }
 
     // ---- Hilfen ------------------------------------------------------------------------------------------

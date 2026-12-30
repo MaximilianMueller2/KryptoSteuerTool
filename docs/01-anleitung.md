@@ -68,7 +68,7 @@ Vier Schritte; „Weiter“ und „Zurück“ führen durch, jeder Schritt läss
    Darunter ergänzt du fehlende **Kennungen** (Kunden-ID/UID, Depotnummer, Wallet-Adresse), damit das Finanzamt die Konten dir zuordnen kann. Der Reform-Entwurf 2027 (nur Vorschau)
    erscheint erst für Jahre ab 2027.
 4. **Ergebnis:** was in die Steuererklärung kommt. Balken zeigen, wie viel von der Freigrenze verbraucht ist; „Je Konto“ und „Deine Zusatzangaben“ klappst du auf. **Nicht-Krypto-Buchungen** (Wertpapiere, Dividenden, Zinsen, Euro-Ein- und Auszahlungen …)
-   stehen zugeklappt darunter: importiert, aber nicht Teil der Krypto-Berechnung. Wertpapiere und Kapitalerträge erklärst du über die Jahressteuerbescheinigung deines Brokers
+   stehen zugeklappt darunter: importiert, aber nicht Teil der Krypto-Berechnung. Was du mit Wertpapieren verdient hast, zeigt „Aktien und Fonds“; maßgeblich ist die Jahressteuerbescheinigung deines Brokers
    (Anlage KAP). **Speichern** legt den Report als festen Stand ab; mit offenen Punkten heißt der Knopf „Als Entwurf speichern“.
 
 Nach dem Speichern öffnet sich der Report mit den Downloads. Das **Paket (ZIP)** enthält ein Anschreiben ans Finanzamt, den Gesamtreport,
@@ -181,6 +181,8 @@ Die folgenden Hinweise sind allgemeine Orientierung aus öffentlichen Quellen, *
 - **Staking, Lending und ähnliche Einnahmen (§ 22 Nr. 3 EStG):** ebenfalls Anlage SO, eigener Abschnitt „Einkünfte aus sonstigen Leistungen“; Freigrenze 256 €.
 - **Futures (Bitget):** gelten als Termingeschäfte, also Einkünfte aus Kapitalvermögen: Anlage KAP (ausländischer Anbieter ohne inländischen Steuerabzug). Die frühere 20.000-€-Grenze für Terminverluste ist
   durch das Jahressteuergesetz 2024 rückwirkend ab 2024 entfallen. Weil du hauptsächlich Futures handelst, lohnt sich hier eine kurze Rücksprache mit Steuerberatung oder Finanzamt, vor allem zur Einordnung und zu Verlusten.
+- **Aktien, ETF und andere Wertpapiere:** Die Seite „Aktien und Fonds“ unter „Steuer“ zeigt je Jahr und Depot Gewinne, Dividenden, Zinsen und die schon abgeführte Steuer. Beantworte die Fragen unter „Fragen an dich“; freiwillige sind eingeklappt.
+  Führt dein Broker keine deutsche Steuer ab, trägt die App die Werte selbst in die Steuererklärung ein. Regeln und Grenzen: [36](36-wertpapiere.md).
 - **Trade Republic (Wertpapiere):** Die Jahressteuerbescheinigung des Brokers ist maßgeblich; Krypto bei Trade Republic ist dort nicht enthalten und gehört in die Anlage SO.
 - **Belege:** Einzelaufstellung (PDF/Excel) bereithalten oder beifügen. Eine automatische Übermittlung an ELSTER gibt es nicht.
 

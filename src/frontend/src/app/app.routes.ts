@@ -40,6 +40,11 @@ export const routes: Routes = [
     title: 'Steuer',
   },
   {
+    path: 'steuer/wertpapiere',
+    loadComponent: () => import('./pages/securities/securities-page/securities-page').then((m) => m.SecuritiesPage),
+    title: 'Aktien und Fonds',
+  },
+  {
     path: 'meldung/neu',
     loadComponent: () => import('./pages/filing/filing-wizard/filing-wizard').then((m) => m.FilingWizard),
     title: 'Krypto prüfen',

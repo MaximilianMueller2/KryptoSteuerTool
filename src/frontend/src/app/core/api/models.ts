@@ -772,7 +772,7 @@ export interface AreaInfo {
 export interface ReturnCheck {
   severity: 'Error' | 'Warning' | 'Info';
   text: string;
-  target: 'profile' | 'inputs' | 'areas' | 'data' | null;
+  target: 'profile' | 'inputs' | 'areas' | 'data' | 'securities' | null;
 }
 
 export interface ReturnBenefit {

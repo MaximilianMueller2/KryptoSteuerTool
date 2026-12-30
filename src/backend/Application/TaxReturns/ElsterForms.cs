@@ -1,5 +1,6 @@
 using System.Globalization;
 using KryptoSteuer.TaxEngine.IncomeTax;
+using KryptoSteuer.TaxEngine.Securities;
 
 namespace KryptoSteuer.Application.TaxReturns;
 
@@ -23,7 +24,7 @@ public static class ElsterForms
             areas.Contains(ReturnArea.Employment) ? Provisions(i) : null,
             areas.Contains(ReturnArea.CryptoSpot) || areas.Contains(ReturnArea.CryptoIncome) ? Other(areas, crypto) : null,
             areas.Contains(ReturnArea.Futures) || areas.Contains(ReturnArea.Securities) ? Capital(areas, i, crypto, estimate) : null,
-            areas.Contains(ReturnArea.Securities) ? Funds(i) : null,
+            areas.Contains(ReturnArea.Securities) ? Funds(ForeignCapital.Of(i, crypto)) : null,
             areas.Contains(ReturnArea.Expenses) ? Special(i) : null,
             areas.Contains(ReturnArea.Expenses) ? Household(i) : null,
             areas.Contains(ReturnArea.Expenses) ? Burden(i) : null,
@@ -146,7 +147,8 @@ public static class ElsterForms
         var securities = areas.Contains(ReturnArea.Securities);
         var futures = areas.Contains(ReturnArea.Futures) && (c.FuturesNet != 0m || c.FuturesLosses != 0m);
         var domestic = securities && (i.DomesticIncome > 0m || i.DomesticLossesOther > 0m || i.DomesticLossesStocks > 0m || i.WithheldTax > 0m);
-        var foreign = securities && (i.ForeignIncome is > 0m || i.ForeignStockGains is > 0m || i.ForeignStockLosses is > 0m);
+        var abroad = securities ? ForeignCapital.Of(i, c) : ForeignCapital.None;
+        var foreign = abroad is not { Income: 0m, StockGains: 0m, StockLosses: 0m, OtherLosses: 0m };
         if (estimate is { TariffForCapital: true } && (domestic || futures || foreign))
             f.Yes("4", "Günstigerprüfung beantragen", "Dein persönlicher Steuersatz ist günstiger als 25 %. Dafür müssen alle Kapitalerträge erklärt sein.");
         else if (domestic)
@@ -166,12 +168,12 @@ public static class ElsterForms
 
         if (futures || foreign)
         {
-            var net = (futures ? c.FuturesNet : 0m) + (foreign ? (i.ForeignIncome ?? 0m) + (i.ForeignStockGains ?? 0m) - (i.ForeignStockLosses ?? 0m) : 0m);
+            var net = (futures ? c.FuturesNet : 0m) + abroad.Net;
             f.Down("19", "Ausländische Kapitalerträge ohne deutschen Steuerabzug", net,
                 futures ? "Ergebnis der Krypto-Futures nach Gebühren und Funding" + (foreign ? " zusammen mit dem Auslandsdepot." : ".") : null, always: true);
-            if (foreign) f.Down("20", "darin Gewinne aus Aktien", i.ForeignStockGains);
-            if (futures) f.Up("22", "darin Verluste ohne Aktien", c.FuturesLosses, "Summe der Verlust-Positionen; in Zeile 19 bereits abgezogen.");
-            if (foreign) f.Up("23", "darin Verluste aus Aktien", i.ForeignStockLosses);
+            f.Down("20", "darin Gewinne aus Aktien", abroad.StockGains);
+            f.Up("22", "darin Verluste ohne Aktien", (futures ? c.FuturesLosses : 0m) + abroad.OtherLosses, "Summe der Verlust-Positionen; in Zeile 19 bereits abgezogen.");
+            f.Up("23", "darin Verluste aus Aktien", abroad.StockLosses);
         }
 
         if (domestic)
@@ -186,12 +188,21 @@ public static class ElsterForms
         return f.Form("Anlage KAP", "Kapitalerträge: Futures, Aktien und ETF");
     }
 
-    private static ElsterForm Funds(ReturnInputs i)
+    /// <summary>Fondsarten in der Reihenfolge des Vordrucks: Zeilen für Ausschüttung, Vorabpauschale und Verkauf.</summary>
+    private static readonly (SecurityKind Kind, string Name, string Paid, string Advance, string Sold)[] FundLines =
+    [
+        (SecurityKind.EquityFund, "Aktienfonds", "4", "9", "14"), (SecurityKind.MixedFund, "Mischfonds", "5", "10", "17"), (SecurityKind.PropertyFund, "Immobilienfonds", "6", "11", "20"),
+        (SecurityKind.ForeignPropertyFund, "Auslands-Immobilienfonds", "7", "12", "23"), (SecurityKind.OtherFund, "sonstigen Investmentfonds", "8", "13", "26"),
+    ];
+
+    private static ElsterForm Funds(ForeignCapital abroad)
     {
         var f = new Lines();
-        f.Down("4", "Ausschüttungen aus Aktienfonds", i.ForeignFundDistributions);
-        f.Down("14", "Gewinne / Verluste aus dem Verkauf von Aktienfonds", i.ForeignFundGains);
-        return f.Form("Anlage KAP-INV", "ETF und Fonds in einem Depot im Ausland", "Vor Teilfreistellung; die 30 % für Aktienfonds zieht das Finanzamt ab.");
+        var rows = FundLines.Select(l => (Line: l, Year: abroad.Funds.FirstOrDefault(x => x.Kind == l.Kind))).Where(x => x.Year is not null).ToList();
+        foreach (var (l, y) in rows) f.Down(l.Paid, $"Ausschüttungen aus {l.Name}", y!.Distributions);
+        foreach (var (l, y) in rows) f.Down(l.Advance, $"Vorabpauschalen aus {l.Name}", y!.Advance);
+        foreach (var (l, y) in rows) f.Down(l.Sold, $"Gewinne / Verluste aus dem Verkauf von {l.Name}", y!.Gains - y.Losses);
+        return f.Form("Anlage KAP-INV", "ETF und Fonds in einem Depot ohne deutschen Steuerabzug", "Vor Teilfreistellung; den steuerfreien Teil zieht das Finanzamt ab.");
     }
 
     private static ElsterForm Special(ReturnInputs i)
