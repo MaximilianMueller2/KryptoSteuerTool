@@ -4,12 +4,19 @@
     <summary><span class="grow"><strong>{{ g.title }}</strong><span class="muted">{{ g.lead }}</span></span>
       @if (filled(g); as n) { <span class="chip ok" data-testid="filled">{{ n }} ausgefüllt</span> }
       <mat-icon>expand_more</mat-icon></summary>
+    @if (g.children) { <ks-child-list [children]="values().children ?? []" [year]="year()" [married]="married()" (changed)="changed.emit({ children: $event })" /> }
     <div class="grid">
+      @for (k of g.picks; track k) { <ks-profile-field [field]="pickField(k)" [value]="values()[k]" (changed)="setPick(k, $event)" /> }
       @for (f of g.fields; track f.key) {
         <ks-amount-field [field]="f" [value]="values()[f.key]" [found]="found(f)" (changed)="set(f.key, $event)" />
       }
-      @if (g.fields[0].key === 'commuteDays') {
+      @if (g.fields[0]?.key === 'commuteDays') {
         <mat-slide-toggle [checked]="values().commuteByCar !== false" (change)="changed.emit({ commuteByCar: $event.checked })" data-testid="in-commuteByCar" i18n="@@return.car">Ich fahre mit dem eigenen Auto</mat-slide-toggle>
+      }
+      @for (f of g.flags; track f.key) {
+        @if (f.key !== 'singleParent' || !married()) {
+          <mat-slide-toggle [checked]="!!values()[f.key]" (change)="setFlag(f.key, $event.checked)" [attr.data-testid]="'in-' + f.key">{{ f.label }}</mat-slide-toggle>
+        }
       }
     </div>
   </details>

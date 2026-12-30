@@ -1,14 +1,32 @@
-import { ReturnArea, ReturnInputs, WageField } from '../../core/api/models';
+import { DisabilityMark, ReturnArea, ReturnInputs, WageField } from '../../core/api/models';
 
-export type InputKey = Exclude<keyof ReturnInputs, 'commuteByCar' | 'monthsWithoutJob' | 'answers' | 'progress' | 'otherIncomeKinds'>;
+/** Angaben, die man aus einer Liste wählt. */
+export type PickKey = 'disabilityGrade' | 'disabilityMark' | 'careGrade';
+/** Angaben, die nur zutreffen oder nicht. */
+export type FlagKey = 'singleParent' | 'savingsBonus';
+export type InputKey = Exclude<keyof ReturnInputs, 'commuteByCar' | 'monthsWithoutJob' | 'answers' | 'progress' | 'otherIncomeKinds' | 'children' | PickKey | FlagKey>;
 
-export interface InputField {
-  key: InputKey;
+export interface NumberField {
+  key: string;
   label: string;
   hint?: string;
   /** Ganze Zahl (Tage, Kilometer) statt Eurobetrag. */
-  unit?: 'Tage' | 'km';
+  unit?: 'Tage' | 'km' | 'Monate' | 'Jahr';
   signed?: boolean;
+}
+
+export interface InputField extends NumberField {
+  key: InputKey;
+}
+
+/** Text, Datum oder Auswahl. */
+export interface BoxField {
+  key: string;
+  label: string;
+  hint?: string;
+  type?: 'date' | 'select';
+  options?: [string, string][];
+  autocomplete?: string;
 }
 
 export interface InputGroup {
@@ -16,6 +34,10 @@ export interface InputGroup {
   title: string;
   lead: string;
   fields: InputField[];
+  picks?: PickKey[];
+  flags?: { key: FlagKey; label: string }[];
+  /** Die Liste der Kinder. */
+  children?: boolean;
 }
 
 export const AREAS: Record<ReturnArea, { title: string; icon: string }> = {
@@ -57,8 +79,11 @@ export const GROUPS: InputGroup[] = [
       { key: 'workEquipment', label: 'Arbeitsmittel', hint: 'Laptop, Schreibtisch, Fachbücher (beruflicher Anteil)' },
       { key: 'training', label: 'Fortbildung' },
       { key: 'unionFees', label: 'Gewerkschaftsbeitrag' },
-      { key: 'otherWorkExpenses', label: 'Weitere Kosten', hint: 'Bewerbungen, Dienstreisen, beruflicher Umzug' },
+      { key: 'travelCosts', label: 'Dienstreisen', hint: 'Fahrt, Übernachtung, Nebenkosten' },
+      { key: 'otherWorkExpenses', label: 'Weitere Kosten', hint: 'Bewerbungen, beruflicher Umzug, Gehaltskonto' },
+      { key: 'homeStudy', label: 'Arbeitszimmer', hint: 'Nur als Mittelpunkt deiner Arbeit: 1.260 € im Jahr oder echte Kosten' },
     ],
+    flags: [{ key: 'savingsBonus', label: 'Mein Arbeitgeber zahlt vermögenswirksame Leistungen' }],
   },
   {
     area: 'Employment',
@@ -75,6 +100,14 @@ export const GROUPS: InputGroup[] = [
   },
   {
     area: 'Expenses',
+    title: 'Kinder',
+    lead: 'Kindergeld, Freibeträge, Betreuung und Schulgeld.',
+    fields: [],
+    flags: [{ key: 'singleParent', label: 'Ich bin alleinerziehend' }],
+    children: true,
+  },
+  {
+    area: 'Expenses',
     title: 'Private Ausgaben',
     lead: 'Trage nur ein, was du belegen kannst.',
     fields: [
@@ -85,6 +118,45 @@ export const GROUPS: InputGroup[] = [
       { key: 'medicalReimbursed', label: 'davon erstattet', hint: 'Von Krankenkasse oder Versicherung' },
       { key: 'churchTaxPaid', label: 'Kirchensteuer nachgezahlt', hint: 'Laut Steuerbescheid, nicht vom Lohn' },
       { key: 'churchTaxRefunded', label: 'Kirchensteuer erstattet', hint: 'Laut Steuerbescheid' },
+    ],
+  },
+  {
+    area: 'Expenses',
+    title: 'Behinderung, Pflege, große Ausgaben',
+    lead: 'Pauschbeträge zählen immer, Kosten erst über deiner zumutbaren Belastung.',
+    picks: ['disabilityGrade', 'disabilityMark', 'careGrade'],
+    fields: [
+      { key: 'careCosts', label: 'Pflegekosten', hint: 'Pflegedienst oder Heim, nach Erstattungen' },
+      { key: 'funeralCosts', label: 'Bestattung', hint: 'Soweit höher als der Nachlass' },
+      { key: 'otherBurdens', label: 'Andere Kosten', hint: 'Zum Beispiel nach Brand oder Hochwasser' },
+    ],
+  },
+  {
+    area: 'Expenses',
+    title: 'Lohnersatz und Rente',
+    lead: 'Elterngeld, Krankengeld, Arbeitslosengeld und die gesetzliche Rente.',
+    fields: [
+      { key: 'transferPayments', label: 'Lohnersatz', hint: 'Summe laut Bescheinigung, etwa der Elterngeldstelle' },
+      { key: 'pensionGross', label: 'Rente im Jahr', hint: 'Brutto, vor Kranken- und Pflegeversicherung' },
+      { key: 'pensionStartYear', label: 'Beginn der Rente', hint: 'Zum Beispiel 2019', unit: 'Jahr' },
+      { key: 'pensionIncrease', label: 'Rentenanpassungsbetrag', hint: 'In der Rente enthaltene Erhöhungen' },
+    ],
+  },
+  {
+    area: 'Expenses',
+    title: 'Versicherungen',
+    lead: 'Beiträge vom Lohn stehen schon auf der Lohnsteuerbescheinigung.',
+    fields: [
+      { key: 'liabilityInsurance', label: 'Haftpflicht und Unfall', hint: 'Privat, Kfz-Haftpflicht, Unfall, Risikoleben' },
+      { key: 'disabilityInsurance', label: 'Berufsunfähigkeit' },
+      { key: 'healthExtra', label: 'Zusatzversicherung', hint: 'Zähne, Krankenhaus, Krankentagegeld' },
+      { key: 'basicPension', label: 'Rürup-Rente', hint: 'Basisrente, Beiträge im Jahr' },
+      { key: 'healthSelf', label: 'Krankenkasse', hint: 'Selbst gezahlt, nicht vom Lohn' },
+      { key: 'careSelf', label: 'Pflegeversicherung', hint: 'Selbst gezahlt, nicht vom Lohn' },
+      { key: 'healthSelfSubsidy', label: 'Zuschuss dazu', hint: 'Von der Rentenversicherung' },
+      { key: 'privateHealth', label: 'Basisbeitrag, privat', hint: 'Private Krankenversicherung, laut Bescheinigung' },
+      { key: 'privateCare', label: 'Pflege, privat', hint: 'Pflege-Pflichtversicherung' },
+      { key: 'privateSubsidy', label: 'Zuschuss, privat', hint: 'Vom Arbeitgeber (Nr. 24 b) oder von der Rentenversicherung' },
     ],
   },
   {
@@ -136,6 +208,20 @@ export const GROUPS: InputGroup[] = [
 
 const FIELDS = new Map(GROUPS.flatMap((g) => g.fields).map((f) => [f.key, f]));
 export const field = (key: InputKey): InputField => FIELDS.get(key)!;
+
+export const MARKS: [DisabilityMark, string][] = [
+  ['None', 'Keins davon'], ['Walking', 'G'], ['SevereWalking', 'aG'], ['Helpless', 'H, Bl, TBl oder Pflegegrad 4 und 5'],
+];
+export const GRADES: [string, string][] = [20, 30, 40, 50, 60, 70, 80, 90, 100].map((n) => [String(n), String(n)]);
+
+/** Angaben mit fester Auswahl. */
+export const PICKS: Record<PickKey, BoxField> = {
+  disabilityGrade: { key: 'disabilityGrade', label: 'Grad der Behinderung', type: 'select', options: GRADES },
+  disabilityMark: { key: 'disabilityMark', label: 'Merkzeichen', type: 'select', options: MARKS },
+  careGrade: { key: 'careGrade', label: 'Pflegegrad', hint: 'Der gepflegten Person', type: 'select', options: [['2', 'Pflegegrad 2'], ['3', 'Pflegegrad 3'], ['4', 'Pflegegrad 4'], ['5', 'Pflegegrad 5']] },
+};
+/** Alle Auswahlen liefern Text, nur das Merkzeichen ist auch einer. */
+export const pickValue = (key: PickKey, value: string | null): number | string | null => (value === null || key === 'disabilityMark' ? value : Number(value));
 
 export const STATES: [string, string][] = [
   ['BW', 'Baden-Württemberg'], ['BY', 'Bayern'], ['BE', 'Berlin'], ['BB', 'Brandenburg'], ['HB', 'Bremen'], ['HH', 'Hamburg'], ['HE', 'Hessen'],

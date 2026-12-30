@@ -174,6 +174,45 @@ public sealed class TaxReturnEndpointTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Kinder_und_Rente_zaehlen_mit_und_unklare_Angaben_werden_genannt()
+    {
+        var profile = await CreateProfile(new { kind = "Person", data = new { firstName = "Kim", lastName = "Muster", maritalStatus = "single" } });
+        var id = await CreateReturn(profile);
+        async Task<JsonElement> Save(object inputs) => await Json(await _client.PutAsJsonAsync($"/api/tax-returns/{id}", new { areas = new[] { "Employment", "Expenses" }, inputs }));
+        static string[] Asked(JsonElement view) => view.GetProperty("checks").EnumerateArray().Where(c => c.GetProperty("question").ValueKind == JsonValueKind.String).Select(c => c.GetProperty("question").GetString()!).ToArray();
+
+        var child = new { name = "Mia", birthDate = "2018-05-04", taxId = "86095742719", otherParent = "Elsewhere", childcare = 2000m };
+        var view = await Save(new { grossWage = 120000m, wageTax = 34000m, children = new[] { child }, singleParent = true });
+        var estimate = view.GetProperty("estimate");
+        estimate.GetProperty("childAllowances").GetDecimal().Should().Be(4800m);
+        view.GetProperty("benefits").EnumerateArray().Select(b => b.GetProperty("title").GetString()).Should().Contain(["Kinderfreibetrag", "Alleinerziehend", "Betreuung und Schulgeld"]);
+        view.GetProperty("inputs").GetProperty("children")[0].GetProperty("name").GetString().Should().Be("Mia");
+        Asked(view).Should().NotContain("children");
+
+        view = await Save(new { grossWage = 40000m, children = new object[] { new { name = "Ben", birthDate = "2001-05-04", otherParent = "Elsewhere" }, new { name = "Lea", otherParent = "Spouse" }, new { name = " Ida ", birthDate = "2019-05-04", taxId = "123 456", otherParent = "Elsewhere" } }, otherIncomeKinds = new[] { "Pension" } });
+        view.GetProperty("checks").EnumerateArray().Select(c => c.GetProperty("text").GetString()).Should().Contain(t => t!.Contains("Steuer-ID von Ida stimmt nicht"), "eine halb getippte Nummer hält das Speichern nicht auf");
+        Asked(view).Should().Contain(["children", "pension"]);
+        view.GetProperty("estimate").GetProperty("childAllowances").GetDecimal().Should().Be(0m);
+
+        view = await Json(await _client.PutAsJsonAsync($"/api/tax-returns/{id}", new { areas = new[] { "Expenses" }, inputs = new { otherIncomeKinds = new[] { "Pension" }, pensionGross = 30000m, pensionStartYear = 2020, transferPayments = 100m } }));
+        view.GetProperty("estimate").GetProperty("taxableIncome").GetDecimal().Should().Be(23862m); // 30.000 · 80 % − 102 − 36
+        view.GetProperty("deadline").GetProperty("likelyMandatory").GetBoolean().Should().BeTrue();
+        Asked(view).Should().NotContain("pension");
+    }
+
+    [Theory]
+    [InlineData("""{ "careGrade": 1 }""")]
+    [InlineData("""{ "disabilityGrade": 10 }""")]
+    [InlineData("""{ "pensionStartYear": 19 }""")]
+    [InlineData("""{ "children": [{ "name": "Mia", "childcare": -5 }] }""")]
+    public async Task Unmoegliche_Angaben_zu_Familie_und_Rente_werden_abgelehnt(string inputs)
+    {
+        var id = await CreateReturn(await CreateProfile(new { kind = "Person", data = new { firstName = "Kim" } }));
+        var body = new StringContent($$"""{ "areas": ["Expenses"], "inputs": {{inputs}} }""", System.Text.Encoding.UTF8, "application/json");
+        (await _client.PutAsync($"/api/tax-returns/{id}", body)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task Jedes_Profil_rechnet_nur_mit_seinen_Konten()
     {
         var a = await ImportTrades("Börse A");

@@ -90,6 +90,7 @@ Seite. Echte Fotos und echte Belege sind nicht geprüft; geknicktes Papier oder 
 | Freigrenzen § 23 (1.000 EUR) und § 22 Nr. 3 (256 EUR); so steht es auch in der Anleitung zur Anlage SO | Höchstbeträge der Vorsorge, Sonderausgaben-Pauschbetrag, Sparer-Pauschbetrag und Freigrenze des Soli: doppelt |
 | Kirchensteuersatz; gehört nur eine Person einer Kirche an, zählt ihr Anteil nach dem Grundtarif | Höchstbeträge § 35a und Härteausgleich: einfach |
 | Abgeltungsteuer | Verluste bei Kapitalerträgen auch übergreifend (§ 20 Abs. 6 EStG, seit 2022), Aktienverluste weiter nur gegen Aktiengewinne |
+| Freibetrag für ein gemeinsames Kind: je die Hälfte | Freibetrag für ein gemeinsames Kind: ganz |
 | | Zumutbare Belastung ohne Kinder: 4, 5 und 6 statt 5, 6 und 7 % |
 
 - **Verlust aus privaten Verkäufen** (§ 23) mindert den steuerpflichtigen Gewinn der anderen Person im selben Jahr (BMF 05.10.2000, Rz. 41, nur in Auszügen gelesen).
@@ -98,8 +99,8 @@ Seite. Echte Fotos und echte Belege sind nicht geprüft; geknicktes Papier oder 
   Spalte je Person. In der Anlage SO ist nur Platz für einen einzelnen Verkauf, die der zweiten Person stehen deshalb als Summe in Z. 59.
 - **Person A** ist bei Mann und Frau der Ehemann, sonst entscheiden Nachname, Vorname und Alter (Anleitung zum Hauptvordruck 2025). Weil die App das Geschlecht nicht
   kennt, nimmt sie das Alphabet; „Im Vordruck zuerst“ im Profil ändert es.
-- **Nicht enthalten:** Verlustvorträge der einen Person gegen Gewinne der anderen, das besondere Kirchgeld (die App weist darauf hin), das Sondersplitting im Todesjahr,
-  Kinder. Bei der Einzelveranlagung rechnet die App die Höchstbeträge nach § 35a je Person voll, sie gelten aber nur einmal je Haushalt.
+- **Nicht enthalten:** Verlustvorträge der einen Person gegen Gewinne der anderen, das besondere Kirchgeld (die App weist darauf hin), das Sondersplitting im Todesjahr.
+  Kosten für ein gemeinsames Kind zählen bei der Einzelveranlagung nur bei der Person, die sie eingetragen hat. Bei der Einzelveranlagung rechnet die App die Höchstbeträge nach § 35a je Person voll, sie gelten aber nur einmal je Haushalt.
 
 ## Zeilen der Vordrucke (`ElsterForms`)
 
@@ -115,6 +116,11 @@ App nur Feldnamen, bis `ElsterForms.LinesVerified` nach einem Abgleich erweitert
   aber nur in der Steuererklärung; ein davon getrennt gespeicherter Krypto-Report kennt sie nur, wenn man sie dort selbst angibt.
 - Lohn: Anlage N Z. 5–8, 20 (Kurzarbeitergeld), 51 (Fahrtkostenzuschüsse); Anlage Vorsorgeaufwand Z. 4, 9 (Arbeitgeberanteil), 11, 13, 34, 36 (Zuschüsse), 43.
 - Werbungskosten: Anlage N Z. 29 (Tage zur Arbeit), 30 (Kilometer), 31 (davon Pkw) oder 33 (andere Verkehrsmittel), 62 (Sonstiges). Bis #157 stand hier alles in Z. 27, das war falsch.
+- Lohnersatz, Rente, Versicherungen (#159): Hauptvordruck Z. 34 (Sparzulage) und 35 (Einkommensersatzleistungen); Anlage R Z. 4 bis 6; Vorsorgeaufwand Z. 8 (Rürup), 16, 18, 21 (selbst gezahlt, Zuschuss),
+  22 oder 27 (Zusatz), 23, 24, 35 (privat), 45 (Berufsunfähigkeit), 46 (Haftpflicht, Unfall, Risikoleben).
+- Anlage Kind, je Kind ein Vordruck: Z. 4 bis 6 (Steuer-ID, Name, Geburtstag, Anspruch auf Kindergeld), 10, 11 oder 14, 16, 45 bis 48 (Alleinerziehende), 52, 56, 59 bis 61, 64, 65, 67. Was die App nicht fragt
+  (Zeiträume, Name des anderen Elternteils), nennt sie als „eintragen“.
+- Außergewöhnliche Belastungen: Behinderung Z. 4 bis 6 und 7 bis 9 (zweite Person), Pflege 11, 15, 18, Fahrtkostenpauschale 21 oder 22, Krankheit 24 und 25, Pflegekosten 27, Bestattung 33, Sonstiges 37.
 - Volle Euro werden zugunsten gerundet (Einnahmen ab, Kosten auf), Steuerbeträge behalten Cent.
 - Werbungskosten erscheinen nur, wenn sie über dem Pauschbetrag von 1.230 EUR liegen.
 
@@ -124,7 +130,24 @@ Reine Funktion mit Jahreswerten für 2024 bis 2026: Tarif § 32a EStG, Soli mit 
 Krankheitskosten, § 35a, Progressionsvorbehalt für Kurzarbeitergeld (§ 32b EStG, Steuersatz auf vier Dezimalstellen), Härteausgleich, Verlustverrechnung bei Kapitalerträgen (Aktienverluste nur mit Aktiengewinnen) und Günstigerprüfung.
 „In der Rechnung berücksichtigt“ (früher „Das nutzt die App für dich“) ist jeweils der Unterschied zur selben Rechnung ohne den Punkt. Titel und Texte nennen Tatsachen und allgemeine Regeln, nie einen Rat („nutzen“, „sichern“, „lohnt sich“); siehe `docs/32-konformitaet.md`, Abschnitt 2.
 
-Nicht enthalten: Kinder, Elterngeld und andere Leistungen außerhalb der Lohnsteuerbescheinigung, weitere Einkunftsarten, Verlustvorträge bei Kapitalerträgen.
+### Familie, Rente, Versicherungen (#159)
+
+| Punkt | Regel |
+| --- | --- |
+| Kinder (§§ 31, 32 Abs. 6 EStG) | Je Kind, beginnend beim ältesten: Bringt der Freibetrag (2025: 4.800 € je Elternteil samt 1.464 € für Betreuung und Ausbildung) mehr als das Kindergeld, zählt er, und das Kindergeld wird der Steuer hinzugerechnet. Soli und Kirchensteuer rechnen immer mit den Freibeträgen (§ 51a EStG) |
+| Monate mit Anspruch | Bis 18 jeder Monat ab der Geburt, danach bis 25 so viele Monate in Ausbildung, wie eingetragen sind. Behinderte Kinder über 25 und Arbeitssuchende bis 21 kennt die App nicht |
+| Betreuung, Schulgeld (§ 10 Abs. 1 Nr. 5 und 9) | 80 % bis 4.800 € je Kind (2024: zwei Drittel bis 4.000 €); 30 % bis 5.000 €. Bei zwei getrennten Eltern gilt je der halbe Höchstbetrag |
+| Alleinerziehende (§ 24b) | 4.260 € und 240 € je weiterem Kind, nach Monaten; nie bei Verheirateten |
+| Kind auswärts in Ausbildung (§ 33a Abs. 2) | 100 € je Monat, bei getrennten Eltern die Hälfte |
+| Gesetzliche Rente (§ 22 Nr. 1) | Anteil nach dem Jahr des Beginns (`PensionShare`), der Rentenanpassungsbetrag zählt ganz, minus 102 € |
+| Altersentlastungsbetrag (§ 24a) | ab dem Jahr nach dem 64. Geburtstag auf Lohn und andere Einkünfte ohne Rente, aus dem Geburtstag im Profil |
+| Versicherungen (§ 10 Abs. 1 Nr. 3, 3a) | Basisbeiträge zählen immer ganz; Haftpflicht, Berufsunfähigkeit, Zusatz nur bis 1.900 € je Person zusammen mit ihnen. Rürup zählt mit der gesetzlichen Rente bis zum Höchstbetrag |
+| Lohnersatz (§ 32b) | Elterngeld, Krankengeld, Arbeitslosengeld erhöhen nur den Steuersatz |
+| Behinderung, Pflege (§ 33b) | Pauschbeträge ohne zumutbare Belastung; die Fahrtkostenpauschale (§ 33 Abs. 2a) erst darüber |
+| Zumutbare Belastung (§ 33 Abs. 3) | mit ein oder zwei Kindern 2, 3 und 4 %, ab drei Kindern 1, 1 und 2 % |
+
+Nicht enthalten: Vermietung, Selbstständigkeit, private Renten und Versorgungsbezüge, Riester, Unterhalt an Angehörige, doppelte Haushaltsführung, Hinterbliebenen-Pauschbetrag, Beiträge zur Kranken- und
+Pflegeversicherung des Kindes, die Höhe der Arbeitnehmer-Sparzulage, Verlustvorträge bei Kapitalerträgen.
 Prüfstand: Tarif 2025 und 2026 gegen Sekundärquellen (NWB, buzer.de, finanz-tools.de); 2024 sowie die Höchstbeträge der Altersvorsorge sind nicht
 gegen eine Quelle geprüft. Ein Test prüft für alle Jahre, dass die Tarifzonen ohne Sprung ineinander übergehen.
 
@@ -138,4 +161,4 @@ und eine Hersteller-ID (<https://www.elster.de/eportal/infoseite/entwickler>), d
 
 Pflichtabgabe bis 31. Juli des Folgejahres (am Wochenende der nächste Werktag; bis 2023 verlängert), freiwillig bis 31.12. des vierten Folgejahres.
 Als Pflicht gewertet: mehr als 410 EUR Einkünfte neben dem Lohn, Kapitalerträge ohne Steuerabzug über dem Pauschbetrag, festgestellter Verlustvortrag,
-mehr als 410 EUR Kurzarbeitergeld u. Ä., laut Belegen zwei Jobs zur selben Zeit. Andere Gründe (z. B. Elterngeld) kennt die App nicht.
+mehr als 410 EUR Lohnersatz (Kurzarbeitergeld, Elterngeld, Krankengeld u. Ä.), laut Belegen zwei Jobs zur selben Zeit, eine Rente über 410 EUR neben dem Lohn oder ohne Lohn über dem Grundfreibetrag.
