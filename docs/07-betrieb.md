@@ -19,6 +19,19 @@ Stand: P3. Deployment (Caddy, GHCR, `docker-compose.prod.yml`) folgt in einem sp
   (Node-Version laut `src/frontend/.nvmrc`). Mit npm 10 bricht `npm install` wegen eines npm-Bugs ab
   (`Cannot read properties of null (reading 'edgesOut')`); Node 24 bringt npm 11 mit, dort läuft es.
 
+## Programmversionen
+
+Dependabot schlägt wöchentlich Updates vor. Regeln (30.12.2026):
+
+- **.NET und Node** bleiben auf der Fassung mit langer Unterstützung (.NET 10, Node 24). Andere Hauptversionen blendet `dependabot.yml` aus; der Wechsel ist eine eigene Aufgabe.
+- **FluentAssertions** bleibt bei 7: Ab 8 ist die Lizenz kostenpflichtig.
+- **Pakete im Frontend** erst übernehmen, wenn die Fassung etwa eine Woche alt ist (`npm install --before=JJJJ-MM-TT`), außer sie schließt eine Lücke. Danach soll `npm audit` nichts mehr melden.
+- **TypeScript** bleibt bei 6.0, solange Angular 22 nichts Neueres unterstützt.
+- **nginx** nach einem Wechsel mit der fertigen Oberfläche und `security-headers.conf` starten und die Kopfzeilen ansehen.
+
+**Browser:** Geprüft wird mit Chromium, am 30.12.2026 auch mit Firefox und WebKit (Safari, alle Browser auf dem iPhone). Beide stecken im Image `mcr.microsoft.com/playwright` mit derselben
+Fassung wie das installierte Playwright.
+
 ## Branch-Schutz (Empfehlung für `main`)
 
 Zurzeit wird je Aufgabe ein Zweig nach grünen Prüfungen direkt in `main` zusammengeführt (Wunsch des Nutzers, siehe `CLAUDE.md`, Abschnitt 2). Arbeiten einmal mehrere Personen mit, gilt:
