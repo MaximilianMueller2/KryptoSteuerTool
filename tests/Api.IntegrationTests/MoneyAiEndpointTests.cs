@@ -166,9 +166,9 @@ public sealed class MoneyAiEndpointTests : IAsyncLifetime
             text.Should().Be($"{input.GetProperty("data").GetString()}\nFrage: {Question}").And.Contain("2.300 €").And.NotContain("Geheim").And.NotContain("DE89").And.NotContain("912").And.NotContain("2.345");
         }
 
-        // Fragen und Antworten liegen nur verschlüsselt in der Datenbank.
+        // Fragen und Antworten liegen nur verschlüsselt in der Datenbank. Das Leerzeichen gehört dazu: Geheimtext enthält nie eins, drei Siebenen aber manchmal zufällig.
         await using (var scope = _app.Services.CreateAsyncScope())
-            foreach (var d in await scope.ServiceProvider.GetRequiredService<AppDbContext>().FinanceDocuments.AsNoTracking().ToListAsync()) d.EncryptedData.Should().NotContain("Reise").And.NotContain("777").And.NotContain("gemini");
+            foreach (var d in await scope.ServiceProvider.GetRequiredService<AppDbContext>().FinanceDocuments.AsNoTracking().ToListAsync()) d.EncryptedData.Should().NotContain("Reise").And.NotContain("777 ").And.NotContain("gemini");
 
         (await _client.DeleteAsync(Url + "/consent")).StatusCode.Should().Be(HttpStatusCode.NoContent);
         var after = await View();
