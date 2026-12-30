@@ -34,26 +34,24 @@ async function open(v: WealthView, history: WealthHistoryView | null = null) {
     (el(fixture, id) as HTMLElement).click();
     await fixture.whenStable();
   };
-  return { fixture, set, click, name: () => text(fixture, 'equivalent-name') };
+  return { fixture, set, click, names: () => [...(fixture.nativeElement as HTMLElement).querySelectorAll('.bars .name')].map((e) => e.textContent!.trim()) };
 }
 
 const [a, b] = [EQUIVALENTS[3], EQUIVALENTS[4]];
 const border = Math.sqrt(a.eur * b.eur);
+/** Namen der Karte, wenn dieser Preis am nächsten liegt; das Vermögen steht der Größe nach dazwischen. */
+const names = (nearest: number, eur: number) => [...EQUIVALENTS.slice(nearest - 1, nearest + 2), { name: 'Dein Vermögen', eur }].sort((x, y) => x.eur - y.eur).map((e) => e.name);
 
-describe('Gegenwert: Karte', () => {
+describe('Größenordnung: Karte', () => {
   beforeEach(() => localStorage.clear());
 
-  it('zeigt Bild, Name, Preis und Verhältnis zur Summe der Seite und sagt, dass es nur ein Vergleich ist', async () => {
-    const { fixture, name } = await open(wealth(b.eur));
-    expect(name()).toBe(b.as);
-    expect(text(fixture, 'equivalent')).toContain('Dein Vermögen entspricht ungefähr');
-    expect(text(fixture, 'equivalent')).toContain('keine Kaufempfehlung');
-    expect(text(fixture, 'equivalent-price')).toContain('rund');
-    const img = el(fixture, 'equivalent-photo') as HTMLImageElement;
-    expect(img.getAttribute('src')).toBe(`vergleich/${b.id}.webp`);
-    expect(img.getAttribute('loading')).toBe('lazy');
-    expect(img.alt).toBe(b.photo.alt);
-    expect(fixture.nativeElement.querySelectorAll('img').length).toBe(1);
+  it('zeigt das Vermögen zwischen bekannten Preisen und nennt Quellen und Zweck', async () => {
+    const { fixture, names: shown } = await open(wealth(b.eur * 1.1));
+    expect(shown()).toEqual(names(4, b.eur * 1.1));
+    expect(fixture.nativeElement.querySelectorAll('.own')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelectorAll('img')).toHaveLength(0);
+    expect(text(fixture, 'equivalent-sources')).toContain('keine Kaufempfehlung');
+    expect(el(fixture, 'equivalent-sources')!.querySelectorAll('a')).toHaveLength(3);
   });
 
   it('zeigt nichts ohne bekannten Wert, bei Schulden und bei sehr kleinen Beträgen', async () => {
@@ -66,45 +64,35 @@ describe('Gegenwert: Karte', () => {
   });
 
   it('wechselt bei laufenden Kursen nicht hin und her, bei einem deutlichen Unterschied aber schon', async () => {
-    const { set, name } = await open(wealth(a.eur));
+    const { set, names: shown } = await open(wealth(a.eur));
     for (const f of [1.02, 0.98, 1.05]) {
       await set(wealth(border * f));
-      expect(name()).toBe(a.as);
+      expect(shown()).toEqual(names(3, border * f));
     }
-    await set(wealth(b.eur));
-    expect(name()).toBe(b.as);
+    await set(wealth(b.eur * 1.1));
+    expect(shown()).toEqual(names(4, b.eur * 1.1));
   });
 
-  it('zeigt nach dem Neuladen denselben Gegenstand, weil der Verlauf nachgespielt wird', async () => {
-    expect((await open(wealth(border * 1.04), past(a.eur, border * 1.03))).name()).toBe(a.as);
+  it('zeigt nach dem Neuladen dieselben Preise, weil der Verlauf nachgespielt wird', async () => {
+    expect((await open(wealth(border * 1.04), past(a.eur, border * 1.03))).names()).toEqual(names(3, border * 1.04));
   });
 
   it('wechselt nicht, solange Kurse fehlen', async () => {
-    const { set, name } = await open(wealth(b.eur));
+    const { set, names: shown } = await open(wealth(b.eur * 1.1));
     await set(wealth(a.eur / 3, { refreshing: true }));
-    expect(name()).toBe(b.as);
+    expect(shown()).toEqual(names(4, a.eur / 3));
   });
 
-  it('blättert zu anderen Gegenständen; neue Kurse und ein neuer Verlauf setzen die Wahl nicht zurück', async () => {
-    const { click, set, name } = await open(wealth(b.eur));
-    await click('equivalent-next');
-    const chosen = name();
-    expect(chosen).not.toBe(b.as);
-    await set(wealth(b.eur * 1.01), past(b.eur, b.eur * 1.01));
-    expect(name()).toBe(chosen);
-  });
-
-  it('lässt sich ausblenden und merkt sich nur das, nie den Gegenstand', async () => {
-    const first = await open(wealth(b.eur));
-    await first.click('equivalent-next');
+  it('lässt sich ausblenden und merkt sich nur das, nie die Auswahl', async () => {
+    const first = await open(wealth(b.eur * 1.1));
     expect(localStorage.length).toBe(0);
     await first.click('equivalent-hide');
     expect(el(first.fixture, 'equivalent')).toBeNull();
     expect(Object.values(localStorage)).toEqual(['aus']);
-    const second = await open(wealth(b.eur));
+    const second = await open(wealth(b.eur * 1.1));
     expect(el(second.fixture, 'equivalent')).toBeNull();
     await second.click('equivalent-show');
-    expect(second.name()).toBe(b.as);
+    expect(second.names()).toEqual(names(4, b.eur * 1.1));
     expect(localStorage.length).toBe(0);
   });
 });

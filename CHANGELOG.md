@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Dein Vermögen sachlich eingeordnet:** Statt eines großen Fotos zeigt „Größenordnung“ jetzt schlichte Balken: dein Vermögen neben bekannten Preisen in Deutschland, etwa Neuwagen oder Eigentumswohnung. Quellen und Stand klappst du bei Bedarf auf.
 - **KI prüft einzelne Aktien:** Im Aktien-Check kann jetzt eine KI nachsehen, was hinter einer Aktie steckt: Geschäftszahlen und Ausblick, Kunden, Verfahren, Zölle und mehr. Sie erklärt auffällige Tage, nennt dir, was sie als unwichtig weglässt, und korrigiert die Kursspanne ein Stück. Nur wenn du es startest, mit deinem eigenen Schlüssel. Deine Bestände gehen dabei nie hinaus.
 - **Was bewegt diese Aktie?** Im Aktien-Check siehst du jetzt, wie viel der Kursbewegung vom Gesamtmarkt kam, wie viel von Technologie-Aktien und wie viel von der Firma selbst. Dazu die Tage, an denen die Aktie ganz anders lief als der Markt. Neben der Chartanalyse stehen die nächsten Quartalszahlen und wie stark der Kurs sonst darauf reagierte.
 - **Zinsen, Konjunktur und Weltlage geprüft:** Die Kursprognose für Aktien und Rohstoffe zeigt jetzt, welche Faktoren die App an der Vergangenheit geprüft hat und was herauskam. Keiner machte die Prognosen verlässlich genauer, auch nicht gemischt. Deshalb rechnet die App sie nicht heimlich ein, sondern sagt es dir.
@@ -89,7 +90,6 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Lesbarer:** Lange PayPal-Nummern und doppelte Texte sind aus den Zahlungen verschwunden.
 - **Schneller und ruhiger:** Der Finanzplan rechnet fast doppelt so schnell, seine Hinweise auf der Startseite viermal so schnell. Beim Öffnen schieben sich die Kacheln und die Fußzeile nicht mehr gegenseitig weg.
 - **Behoben:** War die Verbindung zur Bank getrennt, stand im Finanzplan „Aus: .“ ohne den Namen des Kontos.
-- **Was ist dein Vermögen wert, zum Anfassen:** Unter „Vermögen“ zeigt ein Foto, was ungefähr so viel kostet, wie du besitzt, vom Kopfhörer über Auto, Haus und Gemälde bis zum Flughafen. Dabei stehen der geschätzte Preis, das Verhältnis und auf Wunsch die Quelle. „Anderer Vergleich“ blättert weiter, „Ausblenden“ nimmt die Karte weg. Es ist nur ein Größenvergleich, keine Kaufempfehlung, und kein Betrag verlässt dafür deinen Rechner.
 - **Gespartes wird von selbst erkannt:** Geht Geld von deinem Hauptkonto auf ein anderes eigenes Konto, zählt es als gespart, auch ohne Verwendungszweck. Die App sucht denselben Betrag am selben Tag oder bis zu drei Banktage später auf deinen anderen Konten, in den Exporten deiner Broker und bei deinen Börsen. Unter „Wohin geht mein Geld?“ steht, wie viel du zur Seite gelegt hast, auf welches Konto und woran die App es erkannt hat.
 - **Hauptkonto wählen:** Oben im Finanzplan legst du fest, wo dein Gehalt ankommt. Meist hat die App es schon erkannt.
 - **Behoben:** Holst du Geld vom Broker zurück, zählt das nicht mehr als Einkommen.
