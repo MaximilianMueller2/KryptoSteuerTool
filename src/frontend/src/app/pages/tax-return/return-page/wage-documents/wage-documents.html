@@ -40,13 +40,13 @@
     <div class="drop" role="group" aria-label="Gehaltsabrechnungen hochladen" i18n-aria-label="@@wages.region" [class.over]="dragOver()"
       (dragover)="$event.preventDefault(); dragOver.set(true)" (dragleave)="dragOver.set(false)" (drop)="drop($event)" data-testid="wage-drop">
       <mat-icon>upload_file</mat-icon>
-      <strong i18n="@@wages.drop">PDF-Dateien hierher ziehen</strong>
+      <strong i18n="@@wages.drop">PDF oder Fotos hierher ziehen</strong>
       <span class="muted" i18n="@@wages.dropHint">Monatsabrechnungen, Lohnsteuerbescheinigung oder alles zusammen als ZIP</span>
       <button matButton="filled" type="button" (click)="picker.click()" [disabled]="busy()" data-testid="wage-pick" i18n="@@wages.pick">Dateien wählen</button>
       <span class="muted small lock"><mat-icon>lock</mat-icon><ng-container i18n="@@wages.local">Bleibt auf deinem Rechner und wird verschlüsselt gespeichert.</ng-container></span>
     </div>
   }
-  <input #picker type="file" multiple accept=".pdf,.zip" hidden (change)="pick($event)" data-testid="wage-files" />
+  <input #picker type="file" multiple accept=".pdf,.zip,.jpg,.jpeg,.png,.tif,.tiff,.webp" hidden (change)="pick($event)" data-testid="wage-files" />
 
   @if (busy()) { <mat-progress-bar mode="indeterminate" /> }
   @if (error(); as e) {
@@ -98,6 +98,9 @@
             @for (n of d.used ? e.notes : []; track n) { <p class="note small">{{ n }}</p> }
           }
           @if (editing() === d.id) {
+            @if (picture(d); as url) {
+              <a class="picture" [href]="url" target="_blank" rel="noopener"><img [src]="url" [alt]="'Dein Beleg ' + d.fileName" data-testid="wage-picture" /></a>
+            }
             <ks-wage-entry-form [entries]="d.entries" [year]="year()" [busy]="busy()" (save)="save(d, $event)" />
           }
         </div>

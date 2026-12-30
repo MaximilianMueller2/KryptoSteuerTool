@@ -147,7 +147,7 @@ Solange die App nur auf dem eigenen Rechner einer Person läuft, ist hiervon nic
 
 12. Anmeldung, getrennte Nutzer und Rechte, Verschlüsselung der ganzen Datenbank. Heute sieht jeder alles, der den Rechner benutzt.
 13. Datenquellen nach Abschnitt 5 ersetzen oder lizenzieren, vor allem OKX, iShares, Coin Metrics und Binance.
-14. Lizenz für das Repository festlegen: Es ist öffentlich, enthält aber keine; ohne Angabe darf es niemand nutzen. QuestPDF ist nur für kleine Unternehmen kostenlos.
+14. Lizenz für das Repository festlegen: Es ist öffentlich, enthält aber keine; ohne Angabe darf es niemand nutzen. QuestPDF ist nur für kleine Unternehmen kostenlos. Das Image der App enthält Poppler (GPL-2.0) als eigenes Programm; wer das Image weitergibt, muss dessen Quelltext anbieten.
 
 ## Quellen
 

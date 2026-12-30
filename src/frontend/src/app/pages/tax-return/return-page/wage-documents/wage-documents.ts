@@ -117,6 +117,11 @@ export class WageDocuments {
     return `/api/tax-returns/${this.returnId()}/wage-documents/${document.id}/file`;
   }
 
+  /** Ein Foto zeigt der Browser selbst; PDF und TIFF öffnet der Nutzer über das Herunterladen. */
+  protected picture(document: WageDocument): string | null {
+    return /\.(jpe?g|png|webp)$/i.test(document.fileName) ? this.fileUrl(document) : null;
+  }
+
   private title(d: WageDocument): string {
     if (d.entries.length === 0) return 'Nicht erkannt';
     const slips = d.entries.filter((e) => e.kind === 'Payslip' && e.year === this.year()).map((e) => e.fromMonth);

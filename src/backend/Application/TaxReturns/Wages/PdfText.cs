@@ -8,11 +8,29 @@ public sealed record PdfWord(string Text, double X0, double X1, double Y);
 
 public sealed record PdfPageText(IReadOnlyList<PdfWord> Words);
 
-/// <summary>Port: liest den Text einer PDF samt Positionen, ohne Netz und ohne Texterkennung für Bilder.</summary>
+/// <summary>Port: liest den Text einer PDF samt Positionen, ohne Netz. Bilder ergeben hier keinen Text.</summary>
 public interface IPdfTextReader
 {
     /// <exception cref="PdfUnreadableException">Die Datei ist geschützt oder keine lesbare PDF.</exception>
     IReadOnlyList<PdfPageText> Read(byte[] pdf, string? password);
+}
+
+/// <summary>Port: Texterkennung für Fotos und eingescannte PDF, auf dem eigenen Rechner. Liefert dieselben Wörter mit Positionen wie <see cref="IPdfTextReader"/>,
+/// und das in mehreren Lesungen, die sich gegenseitig prüfen (<see cref="ScanReading"/>).</summary>
+public interface IScanTextReader
+{
+    /// <exception cref="ScanException">Das Bild lässt sich nicht lesen, oder die Texterkennung ist nicht eingerichtet.</exception>
+    Task<IReadOnlyList<IReadOnlyList<PdfPageText>>> ReadImageAsync(byte[] image, CancellationToken cancellationToken);
+
+    /// <param name="pages">Seitenzahl der PDF.</param>
+    /// <exception cref="ScanException">Die Datei lässt sich nicht lesen, oder die Texterkennung ist nicht eingerichtet.</exception>
+    Task<IReadOnlyList<IReadOnlyList<PdfPageText>>> ReadPdfAsync(byte[] pdf, int pages, CancellationToken cancellationToken);
+}
+
+public sealed class ScanException(bool missing) : Exception
+{
+    /// <summary>Die Texterkennung fehlt auf diesem Rechner.</summary>
+    public bool Missing { get; } = missing;
 }
 
 public sealed class PdfUnreadableException(bool passwordNeeded) : Exception

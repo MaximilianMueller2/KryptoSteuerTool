@@ -97,6 +97,31 @@ public sealed class WageDocumentEndpointTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Foto_wird_gelesen_und_gilt_erst_nach_dem_Vergleichen_als_geprueft()
+    {
+        var (_, id) = await Create();
+        var photo = await WagePdf.Picture(Slip("Dezember 2025", 12));
+        Status(await Upload(id, ("dezember.png", photo), ("kaputt.jpg", [0xFF, 0xD8, 0xFF, 0x01]), ("handy.heic", [0, 0, 0, 24, .. "ftypheic0000"u8]))).Should().BeEquivalentTo("Added", "Rejected", "Rejected");
+
+        var view = await View(id);
+        view.GetProperty("wages").GetProperty("values").GetProperty("GrossWage").GetDecimal().Should().Be(36_000m);
+        static IEnumerable<string?> Errors(JsonElement v) => v.GetProperty("checks").EnumerateArray().Where(c => c.GetProperty("severity").GetString() == "Error").Select(c => c.GetProperty("text").GetString());
+        Errors(view).Should().Contain(t => t!.StartsWith("Ein Lohnbeleg stammt aus einem Bild"));
+
+        var document = view.GetProperty("wages").GetProperty("documents")[0];
+        var entry = document.GetProperty("entries")[0];
+        (entry.GetProperty("scanned").GetBoolean(), entry.GetProperty("needsReview").GetBoolean()).Should().Be((true, true));
+        var url = $"/api/tax-returns/{id}/wage-documents/{document.GetProperty("id").GetGuid()}";
+        var file = await _client.GetAsync($"{url}/file");
+        file.Content.Headers.ContentType!.MediaType.Should().Be("image/png");
+        (await file.Content.ReadAsByteArrayAsync()).Should().Equal(photo);
+
+        view = await Json(await _client.PutAsJsonAsync(url, new { entries = new[] { entry } }));
+        Errors(view).Should().NotContain(t => t!.Contains("Bild"));
+        view.GetProperty("wages").GetProperty("documents")[0].GetProperty("entries")[0].GetProperty("notes").EnumerateArray().Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Nicht_lesbarer_Beleg_laesst_sich_ausfuellen_herunterladen_und_entfernen()
     {
         var (_, id) = await Create();
