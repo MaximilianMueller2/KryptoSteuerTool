@@ -395,6 +395,8 @@ ks-root .cdk-overlay-popover { zoom: calc(1 / var(--ks-zoom)); }
 
 /* Teil der Kopfzeile, der beim Scrollen stehen bleibt; Sprungmarken halten darunter. */
 html { --ks-bar: 64px; scroll-padding-top: calc(var(--ks-bar) * var(--ks-zoom)); }
+/* Bei Vermögen und Finanzplan bleibt auch die zweite Leiste stehen. */
+html:has(.sub.stay) { scroll-padding-top: calc((var(--ks-bar) + 56px) * var(--ks-zoom)); }
 @media (max-width: 1200px) { html { --ks-bar: 48px; } }
 @media (max-width: 600px) { html { --ks-bar: 62px; } }
 

@@ -52,7 +52,7 @@ export class ValueIndicators {
   protected readonly topics = computed(() => partsOf(this.views()).slice(1));
   protected readonly current = currentView(() => this.views());
   private readonly chosen = currentParts(() => this.views());
-  protected readonly parts = computed<ShownPart[]>(() => (this.only() ? [{ id: this.only()!, label: '', framed: false, open: true, target: false }] : this.chosen()));
+  protected readonly parts = computed<ShownPart[]>(() => (this.only() ? [{ id: this.only()!, label: '', framed: false, fixed: true, open: true, target: false }] : this.chosen()));
   protected readonly glances = computed(() => valueGlances(this.view()!, this.everything(), this.factors()));
   /** Die Bewertung über Jahre steht vor den Kennzahlen aus dem Kurs. */
   private readonly all = computed(() => [...factorCharts(this.factors()), ...chartsOf(this.view()!)]);

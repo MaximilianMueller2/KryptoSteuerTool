@@ -31,21 +31,18 @@ describe('BitcoinPage', () => {
     expect(el(fixture, 'spiral-window')).not.toBeNull();
     expect(text(fixture, 'spiral-now')).toBe('100.000 $');
     expect(text(fixture, 'cycle-years')).toContain('Bear Year');
-    const titles = () => [...fixture.nativeElement.querySelectorAll('h2:not(.part)')].map((h: Element) => h.textContent);
-    expect(titles()).toEqual(['4-Year Cycle Spiral', 'Cycle Comparison', 'Monthly Returns']);
+    const titles = () => [...fixture.nativeElement.querySelectorAll('h2:not(.part, header[id^="teil-"] h2)')].map((h: Element) => h.textContent);
+    expect(titles()).toEqual(['Rainbow Chart', 'Bitcoin Balanced Price', '2-Year MA Multiplier', '4-Year Cycle Spiral', 'Cycle Comparison', 'Monthly Returns']);
     http.expectNone('/api/bitcoin/liquidations');
 
-    await showView(fixture, 'bewertung');
-    expect(titles()).toEqual(['Rainbow Chart', 'Bitcoin Balanced Price', '2-Year MA Multiplier']);
     await showView(fixture, 'trend');
     expect(titles()).toEqual(['Moving Averages', 'Bull Market Support Band', 'Pi Cycle Top']);
-    await showView(fixture, 'stimmung');
-    expect(titles()).toEqual(['Fear & Greed Index', 'Fed Funds Rate', 'ROI After Fed Rate Moves', 'Fed Balance Sheet']);
-    expect(fixture.nativeElement.textContent).toContain('Heute 22 von 100: Extreme Fear.');
     await showView(fixture, 'muster');
     expect(titles()).toEqual(['Chart Patterns & Market Structure']);
+    await showView(fixture, 'stimmung');
+    expect(titles()).toEqual(['Fear & Greed Index', 'Fed Funds Rate', 'ROI After Fed Rate Moves', 'Fed Balance Sheet', 'Liquidation Heatmap (Schätzung)']);
+    expect(fixture.nativeElement.textContent).toContain('Heute 22 von 100: Extreme Fear.');
     await showView(fixture, 'hebel');
-    expect(titles()).toEqual(['Liquidation Heatmap (Schätzung)']);
     http.expectOne('/api/bitcoin/liquidations').flush({
       price: 100000, fromUtc: '', toUtc: '', leverages: [], levels: [{ from: 95000, to: 95500, longUsd: 5e6, shortUsd: 0 }, { from: 104000, to: 104500, longUsd: 0, shortUsd: 9e6 }],
     });

@@ -17,7 +17,7 @@ Alle Besitztümer an einer Stelle (Bereich „Vermögen“, `/cockpit`). **Reine
 | Kredit mit Rate und Zins | – | Restschuld heute laut Tilgungsplan |
 | alles Übrige (Immobilien, Bargeld, Schulden …) | – | von Hand, mit Datum |
 
-- **Ansichten** (`wealth-views.ts`, `?ansicht=`): Überblick (Summe, `#orte`, `#anteile`), Bestand (`#bestand`, `#bereich-…`), Verlauf (`#verlauf`, `#geldfluss`) und Streuung (`#depot`, nur mit Wertpapieren). Ein Verweis auf einen Abschnitt öffnet die passende Ansicht (`viewOfSection`); neue Abschnitte dort eintragen. `?neu=ja` öffnet das Formular für einen Eintrag, ebenso auf `/konten` die Suche nach dem Anbieter.
+- **Unterseiten** (`core/navigation/areas.ts`, `?ansicht=`): Gesamtwert (Summe, `#orte`, `#anteile`, `#gegenwert`), Bestand (`#bestand`, `#bereich-…`), Verlauf (`#verlauf`, `#geldfluss`) und Streuung (`#depot`, ohne Wertpapiere mit einem Hinweis, wie sie dazukommen). Ein Verweis auf einen Abschnitt öffnet die passende Seite (`subPage`); neue Abschnitte dort unter `parts` eintragen. Ein Konto mit nur einem Posten führt direkt zum Konto, die übrigen klappen auf.
 - **Ohne laufenden Kurs** gilt für Coins und offene Futures der letzte gespeicherte Tageskurs, höchstens sieben Tage alt (`WealthInput.LastPrices`, `DailyCoinPrices.LatestAsync`), mit Datum und ohne „Live“. Gibt es auch den nicht, heißt es „kein Kurs“: Ein Bereich ganz ohne Kurs hat keinen Wert statt 0 € (`valueOf`), und der letzte Tag des Verlaufs wird nicht mit einer unvollständigen Summe überschrieben (`courseOf`, `isComparable`).
 - **Reste unter 1 €** stehen in „Dein Bestand heute“ eingeklappt am Ende (`holding-groups.ts`); mitgezählt werden sie.
 - **Aufbau:** Je Position ein Balken mit ihrem Anteil. Woher die Kurse kommen und was im Verlauf fehlt, steht aufgeklappt darunter.
@@ -52,7 +52,7 @@ Alle Besitztümer an einer Stelle (Bereich „Vermögen“, `/cockpit`). **Reine
 
 ## Größenvergleich
 
-`pages/wealth/wealth-equivalent` (`#gegenwert`, Ansicht „Überblick“) zeigt zum Gesamtvermögen einen Gegenstand, der ungefähr so viel kostet, mit großem Foto, geschätztem Preis und Verhältnis. Nur Frontend, ohne KI, ohne Abruf: Preise, Quellen und Fotonachweise stehen fest in `equivalents.ts`, die Fotos in `public/vergleich`.
+`pages/wealth/wealth-equivalent` (`#gegenwert`, Seite „Gesamtwert“, ganz unten) zeigt zum Gesamtvermögen einen Gegenstand, der ungefähr so viel kostet, mit großem Foto, geschätztem Preis und Verhältnis. Nur Frontend, ohne KI, ohne Abruf: Preise, Quellen und Fotonachweise stehen fest in `equivalents.ts`, die Fotos in `public/vergleich`.
 
 - **Keine eigene Rechnung.** Es zählt `totalEur` der Seite. Ist die Summe nicht bekannt oder kleiner als der halbe Preis des günstigsten Gegenstands, fehlt die Karte.
 - **Welcher Gegenstand?** Der mit dem nächsten Preis, gemessen in Vielfachen (`pick-equivalent.ts`): Die Grenze zwischen zwei Nachbarn liegt bei der Wurzel aus dem Produkt ihrer Preise. Kein Nachbar kostet mehr als das 5,5-Fache des vorigen (Test).

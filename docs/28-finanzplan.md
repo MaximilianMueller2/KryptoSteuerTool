@@ -2,6 +2,8 @@
 
 Bereich „Finanzplan“ (`/finanzplan`). Konzept und Etappen: `docs/27-finanzplan-konzept.md`. Reine Anzeige: Nichts davon geht in Steuer, Haltefristen oder Report ein. An eine KI gehen gerundete Summen nur, wenn du dem ausdrücklich zustimmst ([Abschnitt 9](#9-eigene-frage-an-eine-ki)).
 
+**Aufbau seit #147:** sieben Unterseiten unter `/finanzplan` (`?ansicht=`): Dein Stand, Ausgaben, Sparen, Ziele und Pläne, Schulden und Schutz, Rückblick, KI fragen. Ihre Abschnitte stehen immer offen (`ks-page-section`). Festgelegt in `core/navigation/areas.ts`, Gründe in `docs/34-bedienkonzept.md`. Fehlt etwas noch, sagt die Unterseite, warum.
+
 ## 1. Grundlage: die Bankkonten
 
 Beraten kann die App nur, wenn sie die Bankkonten kennt. Gehalt, Miete, Abos und Lastschriften stehen nur dort.
@@ -66,7 +68,7 @@ Fristen und Wörter sind gesetzt, nicht gemessen.
 
 ### Jahr, Monat und Sparrate
 
-Ansicht „Ausgaben“, von oben nach unten:
+Unterseite „Ausgaben“, von oben nach unten:
 
 1. **Das Jahr** als Säulen: zusammen ausgegeben, Schnitt je vollem Monat, teuerster Monat. Der laufende Monat steht mit dem da, was schon ausgegeben ist, und gestreift mit dem, was bis Monatsende voraussichtlich dazukommt. Eine gestrichelte Linie zeigt, bis wohin die Sparrate hält. Dieselben Zahlen stehen als Tabelle darunter.
 2. **Der gewählte Monat**, zuerst der laufende: Tacho, Anteile am Einkommen, Einordnung. Eine eigene Wahl bleibt bei neuen Daten stehen.
@@ -119,7 +121,7 @@ Alle Grenzen sind gesetzt, nicht gemessen.
 
 ## 4. Wie viel ist frei?
 
-Ansicht „Überblick“, nur mit Bankumsätzen. `Budgets.Build` rechnet aus den letzten vollen Monaten:
+Unterseite „Dein Stand“, nur mit Bankumsätzen. `Budgets.Build` rechnet aus den letzten vollen Monaten:
 
 | Zeile | Rechnung |
 |---|---|
@@ -144,7 +146,7 @@ Alle Grenzen sind gesetzt, nicht gemessen.
 
 ## 5. Kann ich mir das leisten?
 
-Ansicht „Planen“, sobald Einkommen, Kosten und Guthaben bekannt sind. `Liquidity.Build` rechnet das Guthaben zum Ende des laufenden und der zwölf folgenden Monate:
+Unterseite „Ziele und Pläne“, sobald Einkommen, Kosten und Guthaben bekannt sind. `Liquidity.Build` rechnet das Guthaben zum Ende des laufenden und der zwölf folgenden Monate:
 
 - **Start:** alles Geld laut „Vermögen“.
 - **Einkommen und Alltag:** dieselben Werte wie im Überblick, Alltag samt Seltenem und Großem. Vom laufenden Monat zählen nur die restlichen Tage; ist das Gehalt schon da, kommt es nicht noch einmal.
@@ -166,7 +168,7 @@ Bei einem Kauf nennt sie den ersten Monat, ab dem er passt.
 
 ## 6. Was bringt am meisten?
 
-Ansicht „Sparen“, sobald es einen Vorschlag gibt, auch ohne Bank. `Ideas.Find` ist eine reine Funktion über eigene Zahlen der letzten zwölf Monate. Fremde Preise kennt die App nicht und nennt deshalb keine; sie kündigt nichts und bewegt kein Geld.
+Unterseite „Sparen“, sobald es einen Vorschlag gibt, auch ohne Bank. `Ideas.Find` ist eine reine Funktion über eigene Zahlen der letzten zwölf Monate. Fremde Preise kennt die App nicht und nennt deshalb keine; sie kündigt nichts und bewegt kein Geld.
 
 | Vorschlag | Wann | Genannter Betrag |
 |---|---|---|
@@ -192,7 +194,7 @@ Alle Grenzen sind gesetzt, nicht gemessen. Ablaufende Haltefristen zeigt schon d
 
 ## 7. Wie viel kann ich sparen?
 
-Erster Teil der Ansicht „Sparen“ (`SavingForecasts`, `forecast` in `/api/finance/plan`, `pages/finance/saving-forecast`). Er beantwortet: Was bleibt in den nächsten Monaten übrig, wenn alles so weitergeht, und was, wenn ich etwas ändere? Vorausgesagt wird nur das eigene Sparen. **Wie viel daraus angelegt würde, sagt die App nicht:** Das kann niemand vorhersagen, und auf eine Person bezogen wäre es ein Schritt zur Anlageberatung ([32](32-konformitaet.md)).
+Erster Abschnitt der Unterseite „Sparen“ (`SavingForecasts`, `forecast` in `/api/finance/plan`, `pages/finance/saving-forecast`). Er beantwortet: Was bleibt in den nächsten Monaten übrig, wenn alles so weitergeht, und was, wenn ich etwas ändere? Vorausgesagt wird nur das eigene Sparen. **Wie viel daraus angelegt würde, sagt die App nicht:** Das kann niemand vorhersagen, und auf eine Person bezogen wäre es ein Schritt zur Anlageberatung ([32](32-konformitaet.md)).
 
 **„Vorher“** schreibt fort, was die App aus den vollen Monaten gelernt hat (mindestens drei): übliches Einkommen, Verträge in dem Monat, in dem sie fällig werden, üblicher Alltag und ein gleichmäßiger Anteil für Seltenes. Gelerntes heißt gemessene Mitte, kein lernendes Modell.
 
@@ -204,7 +206,7 @@ Erster Teil der Ansicht „Sparen“ (`SavingForecasts`, `forecast` in `/api/fin
 - **Teure Monate:** Werden irgendwo Verträge für deutlich mehr fällig als sonst, sagt ein Satz, warum der Balken dort kürzer ist.
 - **Nicht enthalten:** Gehaltserhöhungen, Weihnachtsgeld, neue Verträge, steigende Preise.
 
-**Was kommt zuerst?** (`MoneySteps`, `steps`, Ansicht „Planen“) verteilt das freie Geld Monat für Monat und nennt je Schritt Betrag, Beginn und voraussichtliches Ende: ein Monat Polster, Kredite ab 5 % Sollzins (der teuerste zuerst), Ziele mit Termin, volle Reserve, Ziele ohne Termin. Danach steht „Frei für dich“; wofür, entscheidet der Nutzer. Das Konzept sah die volle Reserve ganz vorn. Dann käme ein Urlaub in sechs Monaten nie an die Reihe, solange die Reserve wächst. Reihenfolge und 5 % sind gesetzt.
+**Was kommt zuerst?** (`MoneySteps`, `steps`, Unterseite „Ziele und Pläne“) verteilt das freie Geld Monat für Monat und nennt je Schritt Betrag, Beginn und voraussichtliches Ende: ein Monat Polster, Kredite ab 5 % Sollzins (der teuerste zuerst), Ziele mit Termin, volle Reserve, Ziele ohne Termin. Danach steht „Frei für dich“; wofür, entscheidet der Nutzer. Das Konzept sah die volle Reserve ganz vorn. Dann käme ein Urlaub in sechs Monaten nie an die Reihe, solange die Reserve wächst. Reihenfolge und 5 % sind gesetzt.
 
 **Entfallen mit #142:** „Was kann daraus werden?“ und „Wege im Vergleich“ (Vermögen in 5 bis 30 Jahren aus eigenen Zahlen) sowie „Wie lege ich an?“ (Risikostufe und Aufteilung). Die gemessene Geschichte steht ohne jeden Bezug zur Person unter „Geldanlage verstehen“ ([33](33-geldanlage-verstehen.md)).
 
@@ -228,7 +230,7 @@ Ausblenden gilt dauerhaft und an allen Stellen, an denen derselbe Hinweis steht;
 
 ## 9. Eigene Frage an eine KI
 
-Teil „Eigene Frage an eine KI“ in der Ansicht „Überblick“ (`?ansicht=frage`, `money-ai`, `MoneyAiService`). **Ausgeschaltet als Vorgabe** (ausdrücklicher Wunsch): Ohne Einwilligung geht nichts hinaus, und die App fragt nie von selbst.
+Unterseite „KI fragen“ (`?ansicht=frage`, `money-ai`, `MoneyAiService`). **Ausgeschaltet als Vorgabe** (ausdrücklicher Wunsch): Ohne Einwilligung geht nichts hinaus, und die App fragt nie von selbst.
 
 **Einwilligung**
 - Drei Schritte: Anbieter wählen, sehen, was hinausgeht (samt genauem Text), zustimmen. Nichts ist vorbelegt. Wer Anbieter oder Umfang ändert, muss neu zustimmen.

@@ -1,4 +1,5 @@
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Observable, Subscription } from 'rxjs';
@@ -8,10 +9,11 @@ import { errorMessage } from '../../../core/api/ks-api';
 import { StaleNotice } from '../../../core/freshness/stale-notice/stale-notice';
 import { followUp } from '../../../core/live/follow-up';
 import { remembered } from '../../../core/live/remembered';
-import { OVERVIEW, PageView, currentParts, currentView, grouped } from '../../../core/navigation/current-view';
+import { titleOf } from '../../../core/navigation/areas';
+import { OVERVIEW } from '../../../core/navigation/current-view';
 import { NextPage } from '../../../core/navigation/next-page/next-page';
-import { ViewPart } from '../../../core/navigation/view-part/view-part';
-import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
+import { PageSection } from '../../../core/navigation/page-section/page-section';
+import { nextLink, subPage } from '../../../core/navigation/sub-page';
 import { ConnectionStore } from '../../../core/stores/connection-store';
 import { OverviewStore } from '../../../core/stores/overview-store';
 import { BalanceSheet } from '../balance/balance-sheet';
@@ -35,10 +37,13 @@ import { SavingForecastPanel } from '../saving-forecast/saving-forecast';
 import { Spending } from '../spending/spending';
 import { MoneySteps } from '../steps/money-steps';
 
+/** Abschnitt einer Unterseite. */
+interface Section { id: string; label: string; question?: string }
+
 /** Finanzplan: was frei ist und wohin das Geld geht. Grundlage sind die Bankkonten; ohne sie steht zuerst der Weg dorthin. */
 @Component({
   selector: 'ks-finance-page',
-  imports: [Alert, BalanceSheet, BankStep, Budget, CheckIn, Checkup, Goals, Hints, Ideas, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, Planning, Protection, Regular, Review, SavingForecastPanel, Spending, StaleNotice, ViewPart, ViewTabs],
+  imports: [Alert, RouterLink, BalanceSheet, BankStep, Budget, CheckIn, Checkup, Goals, Hints, Ideas, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, PageSection, Planning, Protection, Regular, Review, SavingForecastPanel, Spending, StaleNotice],
   templateUrl: './finance-page.html',
 })
 export class FinancePage {
@@ -74,33 +79,43 @@ export class FinancePage {
 
   protected readonly regular = computed(() => (this.view() ? regularOf(this.view()!) : null));
   private readonly anyIdeas = computed(() => !!this.ideas() && this.ideas()!.open.length + this.ideas()!.accepted.length + this.ideas()!.hidden.length > 0);
-  protected readonly views = computed<PageView[]>(() => [
-    ...grouped('Überblick', this.view()?.bankSince ? [
-      { id: OVERVIEW, label: 'Überblick' },
-      ...(this.plan() ? [{ id: 'ziele', label: 'Wo möchte ich hin?', question: 'Deine Ziele, und ob das Geld bis dahin reicht' }] : []),
-      ...(this.advice() ? [{ id: 'bilanz', label: 'Was gehört mir wirklich?', question: 'Dein Besitz, deine Schulden und was unterm Strich bleibt' }] : []),
-      ...(reviewable(this.view()!).length ? [{ id: 'monat', label: 'Wie war der letzte Monat?', question: 'Was übrig blieb und was anders war als sonst' }] : []),
-      ...(this.advice()?.reviews?.length ? [{ id: 'kontrolle', label: 'Bleibe ich dran?', question: 'Was sich im Monat, im Vierteljahr und im Jahr anzusehen lohnt' }] : []),
-      { id: 'frage', label: 'Eigene Frage an eine KI', question: 'Nur wenn du zustimmst, dass gerundete Zahlen hinausgehen' },
-    ] : [], 'Wo stehe ich, und was ist der nächste Schritt?'),
-    ...grouped('Ausgaben', this.view() ? [
-      { id: 'ausgaben', label: 'Wohin geht mein Geld?', question: 'Dein Jahr, jeder Monat und deine Sparrate' },
-      ...(this.regular()?.any ? [{ id: 'regelmaessig', label: 'Was läuft regelmäßig?', question: 'Abos, Verträge und feste Kosten' }] : []),
-    ] : [], 'Wohin geht mein Geld?'),
-    ...grouped('Planen', [
-      ...(this.plan()?.outlook ? [{ id: 'leisten', label: 'Kann ich mir das leisten?', question: 'Dein Guthaben in den nächsten zwölf Monaten' }] : []),
-      ...(this.advice() ? [{ id: 'absichern', label: 'Versicherungen und Schulden', question: 'Was du dafür zahlst und wie Schulden schneller weg sind' }] : []),
-      ...(this.plan()?.steps.length ? [{ id: 'reihenfolge', label: 'Was kommt zuerst?', question: 'Reserve, Schulden, Ziele: was dein freies Geld im Monat schafft' }] : []),
-    ], 'Was kommt in den nächsten Jahren?'),
-    ...grouped('Sparen', [
-      ...(this.plan() ? [{ id: 'sparrate', label: 'Wie viel kann ich sparen?', question: 'Deine Sparrate in den nächsten Monaten, vorher und nach Optimierungen' }] : []),
-      ...(this.anyIdeas() ? [{ id: 'sparen', label: 'Was bringt am meisten?', question: 'Vorschläge aus deinen eigenen Zahlen' }] : []),
-    ], 'Was bleibt übrig, und was ließe sich ändern?'),
-  ]);
-  protected readonly current = currentView(this.views);
-  protected readonly parts = currentParts(this.views);
-  /** Hinweise und freies Geld erscheinen zusammen, sonst schöbe das eine das andere weg. */
-  protected readonly gathering = computed(() => this.parts().some((p) => p.id === OVERVIEW) && !(this.hints() && this.plan() && this.advice()) && !this.problem());
+  private readonly page = subPage('plan');
+  protected readonly tab = this.page.tab;
+  protected readonly target = this.page.target;
+  protected readonly title = computed(() => titleOf(this.tab()));
+  protected readonly next = computed(() => nextLink(this.tab()));
+  /** Abschnitte je Unterseite, soweit es Daten dafür gibt. Sie stehen offen untereinander, damit man sieht, was da ist. */
+  protected readonly sections = computed<Section[]>(() => {
+    const [view, plan, advice] = [this.view(), this.plan(), this.advice()];
+    const all: Record<string, (Section | false)[]> = {
+      ueberblick: [!!view?.bankSince && { id: OVERVIEW, label: 'Überblick' }],
+      ausgaben: [
+        !!view && { id: 'ausgaben', label: 'Wohin geht mein Geld?', question: 'Dein Jahr, jeder Monat und deine Sparrate' },
+        !!this.regular()?.any && { id: 'regelmaessig', label: 'Was läuft regelmäßig?', question: 'Abos, Verträge und feste Kosten' },
+      ],
+      sparrate: [
+        !!plan && { id: 'sparrate', label: 'Wie viel kann ich sparen?', question: 'Deine Sparrate in den nächsten Monaten, vorher und nach Optimierungen' },
+        this.anyIdeas() && { id: 'sparen', label: 'Was bringt am meisten?', question: 'Vorschläge aus deinen eigenen Zahlen' },
+      ],
+      ziele: [
+        !!plan && { id: 'ziele', label: 'Wo möchte ich hin?', question: 'Deine Ziele, und ob das Geld bis dahin reicht' },
+        !!plan?.outlook && { id: 'leisten', label: 'Kann ich mir das leisten?', question: 'Dein Guthaben in den nächsten zwölf Monaten' },
+        !!plan?.steps.length && { id: 'reihenfolge', label: 'Was kommt zuerst?', question: 'Reserve, Schulden, Ziele: was dein freies Geld im Monat schafft' },
+      ],
+      bilanz: [
+        !!advice && { id: 'bilanz', label: 'Was gehört mir wirklich?', question: 'Dein Besitz, deine Schulden und was unterm Strich bleibt' },
+        !!advice && { id: 'absichern', label: 'Versicherungen und Schulden', question: 'Was du dafür zahlst und wie Schulden schneller weg sind' },
+      ],
+      monat: [
+        !!view?.bankSince && reviewable(view).length > 0 && { id: 'monat', label: 'Wie war der letzte Monat?', question: 'Was übrig blieb und was anders war als sonst' },
+        !!advice?.reviews?.length && { id: 'kontrolle', label: 'Bleibe ich dran?', question: 'Was sich im Monat, im Vierteljahr und im Jahr anzusehen lohnt' },
+      ],
+      frage: [!!view?.bankSince && { id: 'frage', label: 'Eigene Frage an eine KI' }],
+    };
+    return (all[this.tab().view!] ?? []).filter((s): s is Section => !!s);
+  });
+  /** Alles mit Bank erscheint zusammen, sonst schöbe das eine das andere weg. */
+  protected readonly gathering = computed(() => !!this.view()?.bankSince && !(this.hints() && this.plan() && this.advice()) && !this.problem());
 
   constructor() {
     this.load();
