@@ -8,6 +8,7 @@ public enum PaymentCategory
     Housing, Groceries, EatingOut, Transport, Travel, Shopping, Digital, Leisure, Health, Insurance, Education, Government, Cash, Other, Unknown, Income, Moved,
     /// <summary>Vom Hauptkonto zur Seite gelegt oder angelegt; ein Eingang heißt zurückgeholt.</summary>
     Saving,
+    Gifts, Loans, Pets,
 }
 
 /// <summary>Woran die App die Kategorie erkannt hat.</summary>

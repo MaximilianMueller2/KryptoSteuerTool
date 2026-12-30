@@ -15,6 +15,11 @@ describe('Zu erledigen', () => {
     expect(todoItems({ ...none, steps: null, hints: null })).toEqual([]);
   });
 
+  it('führt von ungeklärten Ausgaben direkt zur Liste', () => {
+    const [item] = todoItems({ ...none, hints: { ...none.hints!, unclear: { count: 2, spent: 90 } } });
+    expect(item).toEqual({ id: 'unclear', text: '2 Ausgaben noch nicht zugeordnet', link: ['/finanzplan'], query: { ansicht: 'ungeklaert' }, urgent: false });
+  });
+
   it('sammelt Offenes aus allen Bereichen, Dringendes zuerst', () => {
     const holding = (asset: string, open: boolean) => ({ asset, open }) as Holding;
     const items = todoItems({

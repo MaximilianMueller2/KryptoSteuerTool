@@ -25,6 +25,8 @@ export function todoItems({ year, steps, holdings, stale, hints }: TodoInput): T
     const t = hintText(h);
     items.push({ id: h.id, text: t.title, link: ['/finanzplan'], query: { ansicht: t.view }, urgent: t.urgent });
   }
+  const unclear = hints?.unclear?.count ?? 0;
+  if (unclear) items.push({ id: 'unclear', text: `${count(unclear, 'Ausgabe', 'Ausgaben')} noch nicht zugeordnet`, link: ['/finanzplan'], query: { ansicht: 'ungeklaert' }, urgent: false });
   const next = steps?.filter((s) => !s.done) ?? [];
   if (next.length) items.push({ id: 'tax', text: `Steuer ${year}: ${count(next.length, 'Schritt', 'Schritte')} offen`, link: next[0].link, query: next[0].query, urgent: false });
   return items.sort((a, b) => Number(b.urgent) - Number(a.urgent));

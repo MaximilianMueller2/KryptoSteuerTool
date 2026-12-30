@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Charting/study*.json" />
+    <EmbeddedResource Include="Finance/brands.txt" />
     <EmbeddedResource Include="Coins/Profiles/*.json" />
     <EmbeddedResource Include="Assets/Profiles/*.json" />
   </ItemGroup>

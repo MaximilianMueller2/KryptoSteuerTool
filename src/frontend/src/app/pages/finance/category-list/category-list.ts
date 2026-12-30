@@ -6,13 +6,14 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Payment, PaymentCategory } from '../../../core/api/finance-api';
 import { OverviewStore } from '../../../core/stores/overview-store';
 import { formatEur } from '../../../core/charts/scales';
 import { CATEGORIES, CategoryRow, detailOf, shopsOf, titleOf } from '../spending-view';
 
-export interface Assignment { payment: Payment; category: PaymentCategory | null; all: boolean }
+export interface Assignment { payment: Payment; category: PaymentCategory | null; all: boolean; /** Eigener Name; leer nimmt ihn zurück, ohne Angabe bleibt er. */ name?: string }
 
 /** So viele Läden oder Zahlungen stehen zuerst da. */
 const FIRST = 15;
@@ -20,7 +21,7 @@ const FIRST = 15;
 /** Kategorien als Balken; aufgeklappt ihre Zahlungen, je Laden zusammengefasst oder nach Datum. Dort lassen sie sich anders zuordnen. */
 @Component({
   selector: 'ks-category-list',
-  imports: [DatePipe, FormsModule, NgTemplateOutlet, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatSelectModule],
+  imports: [DatePipe, FormsModule, NgTemplateOutlet, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
   templateUrl: './category-list.html',
   styleUrl: './category-list.scss',
 })
@@ -45,7 +46,7 @@ export class CategoryList {
   private readonly openShops = signal<ReadonlySet<string>>(new Set());
   protected readonly byShop = signal(true);
   protected readonly editing = signal<string | null>(null);
-  protected readonly draft = signal<{ category: PaymentCategory; all: boolean }>({ category: 'Other', all: true });
+  protected readonly draft = signal<{ category: PaymentCategory; all: boolean; name: string }>({ category: 'Other', all: true, name: '' });
 
   protected isOpen(id: PaymentCategory): boolean {
     return this.open().has(id);
@@ -80,11 +81,12 @@ export class CategoryList {
 
   protected edit(p: Payment): void {
     this.editing.set(this.editing() === p.id ? null : p.id);
-    this.draft.set({ category: p.category, all: p.merchant !== null && p.basis !== 'ThisPayment' });
+    this.draft.set({ category: p.category, all: p.merchant !== null && p.basis !== 'ThisPayment', name: p.named ? titleOf(p) : '' });
   }
 
   protected save(p: Payment, category: PaymentCategory | null): void {
-    this.assigned.emit({ payment: p, category, all: p.merchant !== null && this.draft().all });
+    const name = this.draft().name.trim();
+    this.assigned.emit({ payment: p, category, all: p.merchant !== null && this.draft().all, ...(name === (p.named ? titleOf(p) : '') ? {} : { name }) });
     this.editing.set(null);
   }
 
