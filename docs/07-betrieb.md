@@ -251,8 +251,6 @@ Gemessen am 29.12.2026 (Release-Build, Kopie echter Buchungen, fremde Quellen ge
 
 Ursachen: Die zweite Leiste kannte ihr Ziel erst nach dem Laden der Seite (`App.url` beginnt jetzt mit der Adresse des Browsers), der Hinweis zu FRED und die eigenen Firmen im Aktien-Check kamen nach dem Inhalt darunter, der Weiter-Verweis stand vor dem Inhalt da.
 
-Der Größenvergleich unter „Vermögen“ kostet ein Foto (20 bis 170 KB, danach eine Woche im Zwischenspeicher); Aufbau und Ruhezustand sind mit und ohne ihn gleich schnell.
-
 ### Automatischer Abruf der Börsen
 
 Alle Konten mit hinterlegtem API-Key werden beim Start, beim Öffnen der Oberfläche und täglich um 03:30 UTC abgerufen, dazu alle 5 Minuten auf einen geänderten Kontostand geprüft; abschaltbar mit
