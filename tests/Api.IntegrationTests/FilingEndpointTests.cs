@@ -372,10 +372,17 @@ public sealed class FilingEndpointTests : IAsyncLifetime
         zip.Entries.Select(e => e.FullName).Where(n => !n.StartsWith("Datenbestand/", StringComparison.Ordinal)).Should().BeEquivalentTo(
             "01-Anschreiben-2024.pdf", "02-Steuerreport-2024-Gesamt.pdf",
             "03-Kontonachweis-2024-Bitvavo.pdf", "04-Kontonachweis-2024-Trade-Republic.pdf",
+            "05-Verfahrensdokumentation-Software.pdf",
             "Tabellen/Steuerreport-2024-Gesamt.xlsx", "Tabellen/Einzelaufstellung-2024-Gesamt.csv",
             "Rohdaten/Trade-Republic/tr.csv", "Rohdaten/Bitvavo/bitvavo.csv",
             "Pruefsummen-SHA256.txt");
         zip.Entries.Where(e => e.FullName.EndsWith(".pdf", StringComparison.Ordinal)).Should().OnlyContain(e => e.Length > 1000);
+
+        // Die Beschreibung der Software nennt Regelsatz und Kennung des Rechenkerns und verschweigt ihre Grenzen nicht.
+        using var software = UglyToad.PdfPig.PdfDocument.Open(Read(zip, "05-Verfahrensdokumentation-Software.pdf"));
+        var words = string.Join(' ', software.GetPages().SelectMany(p => p.GetWords()).Select(w => w.Text));
+        words.Should().Contain(KryptoSteuer.Application.Reports.SoftwareDocumentation.EngineId).And.Contain("Steuerreport 2024")
+            .And.Contain("Regelsatz").And.Contain("kein versiegelter Speicher").And.Contain("weder zertifiziert noch amtlich geprüft");
 
         // Rohdaten unverändert, Prüfsummen für jede Datei
         var raw = Read(zip, "Rohdaten/Bitvavo/bitvavo.csv");

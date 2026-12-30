@@ -89,6 +89,8 @@ public static class ReportEndpoints
                 foreach (var (accountId, account) in accounts)
                     if (await FilingReport(id, accountId, runs, service, ct) is { } scoped)
                         entries.Add(($"{number++:00}-{FileName("Steuerreport", scoped, "pdf")}", $"Kontonachweis {account}: nur die Buchungen dieses Kontos", PdfReportRenderer.Render(scoped)));
+                entries.Add(($"{number:00}-Verfahrensdokumentation-Software.pdf", "Beschreibung des Programms: Weg der Daten, Unveränderbarkeit, Kontrollen und Betrieb",
+                    SoftwareDocumentationRenderer.Render(total.Cover)));
                 entries.Add(($"Tabellen/{FileName("Steuerreport", total, "xlsx")}", "Steuerreport als Excel-Tabelle (alle Abschnitte, Beträge als Zahlen)", XlsxReportRenderer.Render(total)));
                 entries.Add(($"Tabellen/{FileName("Einzelaufstellung", total, "csv")}", "Einzelaufstellung aller Veräußerungen als CSV", Csv(total)));
                 foreach (var (accountId, account) in accounts)
