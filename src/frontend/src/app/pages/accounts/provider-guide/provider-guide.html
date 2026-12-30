@@ -41,7 +41,7 @@
         <a matButton="outlined" href="vorlagen/buchungen.csv" download="buchungen.csv" data-testid="template"><mat-icon>download</mat-icon> <ng-container i18n="@@guide.download">Vorlage herunterladen</ng-container></a>
         <details class="more">
           <summary i18n="@@guide.fill">So füllst du sie aus</summary>
-          <p i18n="@@guide.columns">Jede Buchung ist eine Zeile: zuerst steht, was du bekommen hast, dann, was du dafür gegeben hast. Zahlen mit Punkt statt Komma. Die Spalte id darf leer bleiben.</p>
+          <p i18n="@@guide.columns">Jede Buchung ist eine Zeile: zuerst steht, was du bekommen hast, dann, was du dafür gegeben hast. Zahlen mit Punkt statt Komma. Die Spalte id darf leer bleiben. In note kannst du „Airdrop“, „Hard Fork“ oder „DeFi“ schreiben, dann ist der Vorgang im Report gekennzeichnet.</p>
           <dl>@for (e of examples; track e.line) { <dt>{{ e.what }}</dt> <dd>{{ e.line }}</dd> }</dl>
         </details>
       </div>

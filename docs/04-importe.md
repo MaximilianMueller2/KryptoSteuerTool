@@ -139,6 +139,7 @@ t-2,2026-01-11T10:00:00+01:00,buy,BTC,0.05,EUR,2500,EUR,2.5
 - Buy, Sell, Trade: `asset/amount` = Erhaltenes, `counter_asset/counter_amount` = Gegebenes.
 - Futures-Typen: Vorzeichen von `amount` bestimmt die Richtung (Gewinn = In, Verlust = Out).
 - Gebühr: `fee` und `fee_asset` (immer ausgehend).
+- `note` (freiwillig): Vermerk zur Buchung. „Airdrop“, „Hard Fork“, „DeFi“ oder „Wrapping“ kennzeichnet den Vorgang im Report. Ältere Dateien ohne diese Spalte bleiben gültig.
 
 Beispieldateien: `tests/fixtures/generic-csv/`.
 

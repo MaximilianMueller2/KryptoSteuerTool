@@ -46,6 +46,13 @@ public static class ReportEndpoints
         // Mit ?account=<id> der Nachweis eines einzelnen Kontos (Börse, Broker, Wallet).
         var filing = app.MapGroup("/api/tax/filings/{id:guid}").WithTags("Berichte");
 
+        filing.MapGet("/reported", async (Guid id, TaxRunService runs, ReportService service, CancellationToken ct) =>
+                await runs.GetFilingAsync(id, ct) is { } saved ? Results.Ok(await service.ReportedAsync(saved.Request, ct)) : Results.NotFound())
+            .WithName("FilingReported")
+            .WithSummary("Jahressummen je Börse und Coin zum Vergleich mit den Meldungen der Anbieter (KStTG, ab 2026)")
+            .Produces<IReadOnlyList<ReportedRow>>()
+            .Produces(StatusCodes.Status404NotFound);
+
         filing.MapGet("/pdf", async (Guid id, Guid? account, TaxRunService runs, ReportService service, CancellationToken ct) =>
                 await FilingReport(id, account, runs, service, ct) is { } d
                     ? Results.File(PdfReportRenderer.Render(d), "application/pdf", FileName("Steuerreport", d, "pdf"))

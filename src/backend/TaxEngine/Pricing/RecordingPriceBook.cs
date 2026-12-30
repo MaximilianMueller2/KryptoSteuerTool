@@ -10,6 +10,9 @@ public sealed class RecordingPriceBook(IPriceBook inner) : IPriceBook
 
     public IReadOnlyList<PriceUse> Uses => _uses;
 
+    /// <summary>Dieselben Kurse ohne Aufzeichnung, für Abfragen, die nicht zur Steuerberechnung gehören.</summary>
+    public IPriceBook Unrecorded => inner;
+
     public PriceLookup? Find(Guid assetId, DateTimeOffset at)
     {
         var price = inner.Find(assetId, at);

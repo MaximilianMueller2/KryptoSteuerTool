@@ -29,7 +29,7 @@ export const NAV_AREAS: NavArea[] = [
     ],
   },
   {
-    id: 'tax', group: 'own', label: 'Steuer', icon: 'receipt_long', purpose: 'Vom Börsen-Export zur fertigen Steuererklärung', paths: ['steuer', 'meldung', 'steuererklaerung'],
+    id: 'tax', group: 'own', label: 'Steuer', icon: 'receipt_long', purpose: 'Vom Börsen-Export zur ausgefüllten Steuererklärung', paths: ['steuer', 'meldung', 'steuererklaerung'],
     tabs: [
       { path: '/steuer', label: 'Steuer-Übersicht', id: 'overview', icon: 'flag', about: 'Was muss ich als Nächstes tun?' },
       { path: '/meldung', link: '/meldung/neu', label: 'Krypto prüfen', id: 'check', icon: 'fact_check', about: 'Wie viel Gewinn muss ich versteuern?' },
