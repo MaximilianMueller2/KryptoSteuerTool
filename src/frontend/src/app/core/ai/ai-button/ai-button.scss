@@ -1,11 +1,13 @@
 :host { display: block; }
 button {
-  display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 40px; height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--mat-sys-on-surface-variant);
+  display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 40px; height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--mat-sys-on-surface-variant);
   font: 500 min(0.9375rem, 16px)/22px Roboto; cursor: pointer;
 }
 button:hover { background: var(--mat-sys-surface-container-high); }
 button:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
-.word { position: relative; }
-.on { position: absolute; right: -9px; top: 1px; width: 7px; height: 7px; border-radius: 50%; background: var(--ks-ok); }
+/* Umriss: noch keine KI verbunden. Gefüllt: verbunden. Ein eigener Punkt daneben wäre ein Signal zu viel. */
+svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+.on svg { fill: currentColor; }
 /* Wird es eng, bleibt das Wort: Es sagt mehr als das Symbol. */
-@media (max-width: 1000px) { button { padding: 0; } mat-icon { display: none; } }
+@media (max-width: 1000px) { button { padding: 0 4px; } }
+@media (min-width: 861px) and (max-width: 1000px), (max-width: 384px) { button { padding: 0; } svg { display: none; } }

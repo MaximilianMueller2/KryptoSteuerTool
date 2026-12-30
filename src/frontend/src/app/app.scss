@@ -14,6 +14,8 @@
 /* Schalter zwischen den Anlageklassen: ein Rahmen um alle drei, damit er nicht wie weitere Seiten aussieht. */
 .switch { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 10px; }
 .switch a { text-align: center; }
+/* Knapp über der Handyansicht ist in „Sehr groß“ sonst kein Platz für alle Knöpfe. */
+@media (max-width: 1000px) { .bar { gap: 4px; } }
 /* Handy: Die Hauptziele liegen fest am unteren Rand, deshalb darf die Kopfzeile wegscrollen; stehen bleibt nur die zweite Leiste. */
 @media (max-width: 860px) {
   .bar { top: -200px; min-height: 58px; gap: 4px; }

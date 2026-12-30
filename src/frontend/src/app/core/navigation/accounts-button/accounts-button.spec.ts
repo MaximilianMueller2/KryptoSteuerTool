@@ -43,6 +43,8 @@ describe('Weg zu den Konten in der Kopfzeile', () => {
     live.set({ text: '2 Konten live', failed: false });
     fixture.detectChanges();
     expect(text(fixture, 'accounts-live')).toBe('2 Konten live');
+    // Läuft alles, steht kein Zeichen am Knopf.
+    expect(el(fixture, 'nav-accounts')!.querySelector('mat-icon')).toBeNull();
     live.set({ text: '2 Konten live', failed: true });
     fixture.detectChanges();
     expect(text(fixture, 'accounts-failed')).toContain('Abruf gestört');

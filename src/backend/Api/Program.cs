@@ -26,12 +26,14 @@ builder.Services.AddMarketSources();
 builder.Services.AddAi();
 builder.Services.AddSocial();
 builder.Services.AddHostedService<WarmUp>();
+builder.Services.AddQuietDebugging(builder.Configuration);
 builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 
 var app = builder.Build();
 
 app.UseOwnBrowserOnly();
+app.UseQuietDebugging();
 
 // Migrationen beim Start anwenden (in docker-compose.yml aktiviert); sonst bleibt die DB unberührt.
 if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))

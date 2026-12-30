@@ -150,7 +150,10 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
         var session = await FriendlyAsync(() => clients.Create(key).PostAsync("/sessions", new { code }, cancellationToken));
         var accounts = BankJson.List(session, "accounts").ToList();
         var uids = accounts.Select(a => BankJson.Text(a, "uid")).OfType<string>().ToArray();
-        if (uids.Length == 0) throw new ExchangeSyncException($"{bank} hat kein Konto freigegeben. Bitte noch einmal starten und dein Konto auswählen.");
+        // Für den privaten Zugang streicht der Dienst jedes Konto, das dort nicht mit der Anwendung verknüpft ist, und meldet das nicht als Fehler. An der Anmeldung bei der Bank liegt es dann nicht.
+        if (accounts.Count == 0)
+            throw new ExchangeSyncException($"Die Anmeldung hat geklappt, aber dein Konto bei {bank} ist bei Enable Banking noch nicht verknüpft. Öffne dort unter „API applications“ deine Anwendung, klicke auf „Link accounts“ und wähle {bank}. Starte danach hier die Anmeldung neu.");
+        if (uids.Length == 0) throw new ExchangeSyncException($"{bank} gibt für dieses Konto weder Guthaben noch Umsätze heraus. Verbinden lässt es sich deshalb nicht.");
         var until = session.TryGetProperty("access", out var access) && DateTimeOffset.TryParse(BankJson.Text(access, "valid_until"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at)
             ? at.ToUniversalTime() : clock.GetUtcNow().AddDays(HistoryDays);
 

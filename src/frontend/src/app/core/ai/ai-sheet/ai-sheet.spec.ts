@@ -65,10 +65,11 @@ describe('Knopf „KI“ in der Kopfzeile', () => {
     const fixture = create();
     fixture.detectChanges();
     const label = () => el(fixture, 'ai-open')!.getAttribute('aria-label');
-    expect(label()).toBe('KI verbinden');
+    const filled = () => el(fixture, 'ai-open')!.classList.contains('on');
+    expect([label(), filled()]).toEqual(['KI verbinden', false]);
     http.expectOne('/api/ai/providers').flush(list('claude', 'gemini'));
     fixture.detectChanges();
     expect(label()).toBe('KI: verbunden mit Claude und Gemini');
-    expect(el(fixture, 'ai-on')).not.toBeNull();
+    expect(filled()).toBe(true);
   });
 });
