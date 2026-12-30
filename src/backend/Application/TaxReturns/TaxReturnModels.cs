@@ -62,6 +62,59 @@ public enum ReturnArea { CryptoSpot, CryptoIncome, Futures, Securities, Employme
 /// <summary>Einnahmen, die keinen eigenen Bereich haben. Bis auf den Minijob gehören sie in die Steuererklärung, die App rechnet sie aber nicht.</summary>
 public enum OtherIncomeKind { Minijob, Pension, Freelance, Business, Rental, Farming }
 
+/// <summary>Wer der andere Elternteil ist; danach richtet sich, ob die Freibeträge halb oder ganz zählen.</summary>
+public enum OtherParent
+{
+    /// <summary>Die Person, mit der man verheiratet oder verpartnert ist.</summary>
+    Spouse,
+    /// <summary>Jemand anderes; beide haben je die Hälfte der Freibeträge.</summary>
+    Elsewhere,
+    /// <summary>Verstorben oder nicht feststellbar: Die Freibeträge zählen ganz (§ 32 Abs. 6 Satz 3 EStG).</summary>
+    None,
+}
+
+/// <summary>Ein Kind in der Steuererklärung. Gemeinsame Kinder eines Paares stehen nur bei einer Person.</summary>
+public sealed record ReturnChild
+{
+    public string? Name { get; init; }
+    public DateOnly? BirthDate { get; init; }
+    public string? TaxId { get; init; }
+    public OtherParent OtherParent { get; init; }
+    /// <summary>Monate des Jahres, in denen ein volljähriges Kind in Schule, Ausbildung oder Studium war.</summary>
+    public int? TrainingMonths { get; init; }
+    /// <summary>Davon Monate mit eigener Wohnung am Ausbildungsort.</summary>
+    public int? AwayMonths { get; init; }
+    public decimal? Childcare { get; init; }
+    public decimal? SchoolFees { get; init; }
+    public int? DisabilityGrade { get; init; }
+    public DisabilityMark? DisabilityMark { get; init; }
+
+    /// <summary>Monate mit Anspruch auf Kindergeld: bis zur Volljährigkeit immer, danach bis 25 nur in Ausbildung (§ 32 Abs. 3 und 4 EStG).</summary>
+    public int Months(int year)
+    {
+        if (BirthDate is not { } born) return 0;
+        var minor = Before(born, year, 18);
+        var young = Before(born, year, 25);
+        return minor + Math.Min(TrainingMonths ?? 0, young - minor);
+    }
+
+    /// <summary>Volljährig in mindestens einem Monat des Jahres.</summary>
+    public bool Adult(int year) => BirthDate is { } born && Before(born, year, 18) < Before(born, year, 200);
+
+    /// <summary>Betreuungskosten zählen bis zum 14. Geburtstag (§ 10 Abs. 1 Nr. 5 EStG).</summary>
+    public bool CareCounts(int year) => BirthDate is { } born && Before(born, year, 14) > 0;
+
+    /// <summary>Monate des Jahres ab der Geburt, zu deren Beginn das Lebensjahr noch nicht vollendet war.</summary>
+    private static int Before(DateOnly born, int year, int age)
+    {
+        var from = born.Year == year ? born.Month : 1;
+        if (born.Year > year) return 0;
+        // Vollendet ist es am Tag vor dem Geburtstag.
+        var done = born.AddYears(age).AddDays(-1);
+        return Enumerable.Range(from, 13 - from).Count(m => new DateOnly(year, m, 1) <= done);
+    }
+}
+
 /// <summary>Antwort auf eine der geführten Fragen.</summary>
 public static class Answer
 {
@@ -113,6 +166,43 @@ public sealed record ReturnInputs
     public decimal? Training { get; init; }
     public decimal? UnionFees { get; init; }
     public decimal? OtherWorkExpenses { get; init; }
+    /// <summary>Arbeitszimmer als Mittelpunkt der Arbeit: Jahrespauschale von 1.260 EUR oder echte Kosten.</summary>
+    public decimal? HomeStudy { get; init; }
+    public decimal? TravelCosts { get; init; }
+    /// <summary>Vermögenswirksame Leistungen: Antrag auf die Arbeitnehmer-Sparzulage.</summary>
+    public bool? SavingsBonus { get; init; }
+
+    // Lohnersatz und Rente
+    /// <summary>Elterngeld, Krankengeld, Arbeitslosengeld und Ähnliches, das nicht vom Arbeitgeber kam (§ 32b EStG).</summary>
+    public decimal? TransferPayments { get; init; }
+    public decimal? PensionGross { get; init; }
+    /// <summary>In der Rente enthaltene Erhöhungen seit der Festsetzung des steuerfreien Teils (Rentenanpassungsbetrag).</summary>
+    public decimal? PensionIncrease { get; init; }
+    public int? PensionStartYear { get; init; }
+
+    // Versicherungen
+    public decimal? HealthSelf { get; init; }
+    public decimal? CareSelf { get; init; }
+    public decimal? HealthSelfSubsidy { get; init; }
+    public decimal? PrivateHealth { get; init; }
+    public decimal? PrivateCare { get; init; }
+    public decimal? PrivateSubsidy { get; init; }
+    public decimal? HealthExtra { get; init; }
+    public decimal? LiabilityInsurance { get; init; }
+    public decimal? DisabilityInsurance { get; init; }
+    public decimal? BasicPension { get; init; }
+
+    // Familie und Gesundheit
+    public IReadOnlyList<ReturnChild>? Children { get; init; }
+    /// <summary>Allein mit Kind im Haushalt, ohne eine andere erwachsene Person (§ 24b EStG).</summary>
+    public bool? SingleParent { get; init; }
+    public int? DisabilityGrade { get; init; }
+    public DisabilityMark? DisabilityMark { get; init; }
+    /// <summary>Pflegegrad einer Person, die unentgeltlich gepflegt wird.</summary>
+    public int? CareGrade { get; init; }
+    public decimal? CareCosts { get; init; }
+    public decimal? FuneralCosts { get; init; }
+    public decimal? OtherBurdens { get; init; }
 
     // Private Ausgaben
     public decimal? CraftsmenLabour { get; init; }

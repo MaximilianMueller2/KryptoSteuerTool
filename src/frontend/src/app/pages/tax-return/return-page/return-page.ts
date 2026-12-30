@@ -57,6 +57,7 @@ export class ReturnPage {
   protected readonly areas = computed<AreaChoice[]>(() =>
     AREA_ORDER.map((area) => ({ area, ...AREAS[area], selected: this.chosen().has(area), summary: this.view()?.areas.find((a) => a.area === area)?.summary ?? '' })));
   protected readonly groups = computed(() => GROUPS.filter((g) => this.chosen().has(g.area)));
+  protected readonly married = computed(() => this.person()?.data.maritalStatus === 'married');
   protected readonly hasJob = computed(() => this.chosen().has('Employment'));
   /** Solange Abrechnungen fehlen, ist auch die Schätzung nur ein Zwischenstand. */
   protected readonly preliminary = computed(() => {

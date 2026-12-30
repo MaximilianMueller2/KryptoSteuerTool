@@ -30,6 +30,7 @@
     <tbody>
       <tr><td i18n="@@return.withheld">Schon gezahlte Steuern</td><td class="num">{{ e.withheld | number: '1.2-2' }} €</td></tr>
       <tr><td i18n="@@return.incomeTax">Einkommensteuer</td><td class="num">− {{ e.incomeTax | number: '1.2-2' }} €</td></tr>
+      @if (e.childBenefit) { <tr><td class="muted" i18n="@@return.childBenefit">darin angerechnetes Kindergeld, weil der Freibetrag mehr bringt</td><td class="num muted">{{ e.childBenefit | number: '1.2-2' }} €</td></tr> }
       @if (e.capitalTax > 0) { <tr><td i18n="@@return.capitalTax">Steuer auf Kapitalerträge</td><td class="num">− {{ e.capitalTax | number: '1.2-2' }} €</td></tr> }
       @if (e.solidarity > 0) { <tr><td i18n="@@return.soli">Solidaritätszuschlag</td><td class="num">− {{ e.solidarity | number: '1.2-2' }} €</td></tr> }
       @if (e.churchTax > 0) { <tr><td i18n="@@return.church">Kirchensteuer</td><td class="num">− {{ e.churchTax | number: '1.2-2' }} €</td></tr> }

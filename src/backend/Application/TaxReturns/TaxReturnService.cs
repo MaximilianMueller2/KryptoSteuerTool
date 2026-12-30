@@ -179,7 +179,7 @@ public sealed class TaxReturnService(
         if (await store.GetReturnAsync(id, cancellationToken) is not { } r) return false;
         if (request.Areas.Count == 0) throw new TaxReturnException("Bitte mindestens einen Bereich auswählen.");
         ValidateInputs(request.Inputs);
-        r.EncryptedInputs = json.Write(new StoredInputs(request.Areas.Distinct().Order().ToList(), request.Inputs, json.Read<StoredInputs>(r.EncryptedInputs).Separate));
+        r.EncryptedInputs = json.Write(new StoredInputs(request.Areas.Distinct().Order().ToList(), Tidy(request.Inputs), json.Read<StoredInputs>(r.EncryptedInputs).Separate));
         r.UpdatedAtUtc = clock.GetUtcNow();
         // Unterlagen gehören zum Stand vor der Änderung.
         r.FilingId = null;
@@ -258,10 +258,21 @@ public sealed class TaxReturnService(
         var other = partnerProfile is not null && await PartnerReturnAsync(data, year, cancellationToken) is { } pr ? await CaseAsync(pr, cancellationToken) : null;
 
         var alone = me.WageMissing ? null : IncomeTaxEstimator.Estimate(me.Tax);
-        var both = me.WageMissing || other is not { WageMissing: false } ? null : IncomeTaxEstimator.EstimateJoint(me.Tax, other.Tax);
+        // Gemeinsame Kinder stehen nur bei einer Person. Zusammen zählt der ganze Freibetrag, einzeln je die Hälfte.
+        var (mine, theirs) = (me.Tax, other?.Tax);
+        if (other is not null)
+        {
+            mine = mine with { Children = ReturnEstimate.Children(year, false, inputs.Children, other.Inputs.Children) };
+            theirs = other.Tax with { Children = ReturnEstimate.Children(year, false, other.Inputs.Children, inputs.Children) };
+            alone = me.WageMissing ? null : IncomeTaxEstimator.Estimate(mine);
+        }
+
+        var shared = me.Tax with { Children = ReturnEstimate.Children(year, true, inputs.Children, other?.Inputs.Children), SingleParentMonths = 0 };
+        var partnerTax = theirs is null ? null : theirs with { Children = [], SingleParentMonths = 0 };
+        var both = me.WageMissing || other is not { WageMissing: false } ? null : IncomeTaxEstimator.EstimateJoint(shared, partnerTax!);
         var joint = married && !me.Separate;
         var estimate = joint ? both : alone;
-        const string Limits = "Schätzung ohne Gewähr. Nicht berücksichtigt: Kinder, weitere Einkünfte, Elterngeld, Krankengeld und Verlustvorträge bei Kapitalerträgen";
+        const string Limits = "Schätzung ohne Gewähr. Nicht berücksichtigt: Vermietung, Selbstständigkeit, private Renten, Riester, Unterhalt und Verlustvorträge bei Kapitalerträgen";
         var note = me.WageMissing ? "Lade deine Gehaltsabrechnungen hoch oder trage Bruttolohn und Lohnsteuer ein, dann siehst du hier deine voraussichtliche Erstattung."
             : joint && partnerProfile is null ? "Für ein Paar zählen die Einkünfte beider Personen. Lege für die zweite Person ein Profil an und verbinde beide Profile unter „Gemeinsam mit“."
             : joint && other is null ? $"Für das gemeinsame Ergebnis fehlen noch die Angaben von {NameOf(partnerProfile!)}."
@@ -280,7 +291,7 @@ public sealed class TaxReturnService(
         {
             var open = other is null ? 0 : (await ChecksAsync(other, estimate, cancellationToken)).Count(c => c.Severity == CheckSeverity.Error);
             couple = new CoupleView(partnerProfile.Id, NameOf(partnerProfile), other?.Return.Id, me.Separate, both, alone?.Refund,
-                other is null || other.WageMissing ? null : IncomeTaxEstimator.Estimate(other.Tax)?.Refund, open);
+                other is null || other.WageMissing ? null : IncomeTaxEstimator.Estimate(theirs!)?.Refund, open);
         }
 
         checks = checks.Concat(CoupleChecks(year, joint, me, other, couple)).OrderBy(c => c.Severity).ToList();
@@ -292,7 +303,7 @@ public sealed class TaxReturnService(
         var deadlines = new[] { me, together }.OfType<Case>()
             .Select(c => Deadline(year, c.Facts, c.Inputs, c.Areas.Contains(ReturnArea.Employment) && c.Wages.ParallelJobs)).ToList();
         return new TaxReturnView(r.Id, profile.Id, profile.DisplayName, year, me.Infos, own, checks,
-            estimate, note, ReturnEstimate.Benefits(me.Tax, estimate, areas, inputs, facts, joint ? other?.Tax : null), ReturnEstimate.Ideas(areas, together is null ? inputs : ElsterForms.Together([inputs, together.Filer.Expenses]), facts),
+            estimate, note, ReturnEstimate.Benefits(joint ? shared : mine, estimate, areas, inputs, facts, joint ? partnerTax : null, couple?.OwnRefund + couple?.PartnerRefund), ReturnEstimate.Ideas(areas, together is null ? inputs : ElsterForms.Together([inputs, together.Filer.Expenses]), facts),
             forms, ElsterForms.LinesVerified(year),
             wages, deadlines.FirstOrDefault(d => d.LikelyMandatory) ?? deadlines[0], filingId, r.SubmittedAtUtc, r.UpdatedAtUtc, facts.Securities, couple,
             areas.Contains(ReturnArea.Employment) && IncomeTaxRules.For(year) is { } rules
@@ -431,6 +442,13 @@ public sealed class TaxReturnService(
         if (Skipped(ReturnArea.Futures)) Warn("Du hast Futures abgewählt. Gewinne ohne deutschen Steuerabzug müssen immer erklärt werden.", "areas", "income");
         if (!areas.Contains(ReturnArea.Securities) && facts.Securities is { ForeignAccounts.Count: > 0 }) Warn("Du hast Aktien und ETF abgewählt. Erträge ohne deutschen Steuerabzug müssen immer erklärt werden.", "areas", "income");
 
+        if ((i.OtherIncomeKinds ?? []).Contains(OtherIncomeKind.Pension) && (i.PensionGross is null || i.PensionStartYear is null))
+            Warn("Deine gesetzliche Rente zählt erst mit Betrag und Beginn. Eine private Rente rechnet die App nicht mit, sie gehört auch in die Anlage R.", "inputs", "pension");
+        if (i.PensionIncrease > (i.PensionGross ?? 0m)) Error("Der Rentenanpassungsbetrag ist ein Teil der Rente und kann nicht höher sein.", "inputs", "pension");
+        ChildChecks(year, data, i, Error, Warn, Info);
+        if (i.HomeStudy > 0m && i.HomeOfficeDays > 0) Info("Arbeitszimmer und Homeoffice-Tage zählen nicht für dieselbe Zeit.", "inputs", "homeoffice");
+        if (i.CareGrade is not null && i.CareCosts > 0m) Info("Für die Pflege derselben Person zählt entweder der Pauschbetrag oder die Kosten.", "inputs", "care");
+        if (i.SavingsBonus == true) Info($"Arbeitnehmer-Sparzulage gibt es in der Regel bis zu einem zu versteuernden Einkommen von {(IsMarried(data, year) ? "80.000 € zu zweit" : "40.000 €")}. Den Betrag setzt das Finanzamt fest, die Schätzung enthält ihn nicht.");
         foreach (var kind in (i.OtherIncomeKinds ?? []).Distinct().Where(Uncounted.ContainsKey))
             Warn($"{Uncounted[kind].Income} rechnet die App nicht mit, die Schätzung ist deshalb unvollständig. In Mein ELSTER gehört dafür die {Uncounted[kind].Form} dazu.", "areas", "income");
         if ((i.Answers ?? new Dictionary<string, string>()).Where(a => a.Value == Answer.Later).Select(a => a.Key).ToList() is { Count: > 0 } later)
@@ -473,10 +491,27 @@ public sealed class TaxReturnService(
         return list;
     }
 
+    private static void ChildChecks(int year, ProfileData data, ReturnInputs i, Action<string, string?, string?> error, Action<string, string?, string?> warn, Action<string, string?, string?> info)
+    {
+        foreach (var c in i.Children ?? [])
+        {
+            var name = string.IsNullOrWhiteSpace(c.Name) ? "ein Kind" : c.Name;
+            if (c.BirthDate is null) error($"Für {name} fehlt der Geburtstag.", "inputs", "children");
+            else if (c.Months(year) == 0)
+                warn(c.BirthDate.Value.Year > year ? $"{name} ist erst nach {year} geboren und zählt noch nicht." : $"{name} zählt nicht: Ab 18 gibt es Kindergeld nur in Ausbildung und bis 25.", "inputs", "children");
+            else if (c.TaxId is null) warn($"Für {name} fehlt die Steuer-ID. Ohne sie gibt es weder Kindergeld noch Freibetrag.", "inputs", "children");
+            if (c.TaxId is not null && !TaxIdentifiers.IsTaxId(c.TaxId)) error($"Die Steuer-ID von {name} stimmt nicht: Sie hat 11 Ziffern mit einer Prüfziffer.", "inputs", "children");
+            if (c.Childcare > 0m && c.BirthDate is not null && !c.CareCounts(year)) info($"Betreuungskosten zählen nur bis zum 14. Geburtstag, bei {name} also nicht mehr.", "inputs", "children");
+            if (c.OtherParent == OtherParent.Spouse && !IsMarried(data, year)) warn($"Bei {name} steht als anderer Elternteil die Person, mit der du verheiratet bist. Im Profil steht das nicht.", "inputs", "children");
+        }
+
+        if (i.SingleParent == true && IsMarried(data, year)) warn("Der Entlastungsbetrag für Alleinerziehende gilt nicht für Paare, die gemeinsam erklären.", "inputs", "singleparent");
+    }
+
     /// <summary>Einnahmen, die erklärt werden müssen, für die es hier aber keine Rechnung gibt.</summary>
     private static readonly Dictionary<OtherIncomeKind, (string Income, string Form)> Uncounted = new()
     {
-        [OtherIncomeKind.Pension] = ("Deine Rente", "Anlage R"), [OtherIncomeKind.Freelance] = ("Deine freiberuflichen Einnahmen", "Anlage S"),
+        [OtherIncomeKind.Freelance] = ("Deine freiberuflichen Einnahmen", "Anlage S"),
         [OtherIncomeKind.Business] = ("Dein Gewerbe", "Anlage G"), [OtherIncomeKind.Rental] = ("Deine Einnahmen aus Vermietung", "Anlage V"),
         [OtherIncomeKind.Farming] = ("Deine Land- und Forstwirtschaft", "Anlage L"),
     };
@@ -490,8 +525,12 @@ public sealed class TaxReturnService(
         var other = c.Section23Taxable + c.Section22Taxable;
         var abroad = ForeignCapital.Of(i, c);
         var untaxedCapital = c.FuturesNet + abroad.Net + abroad.FundsTaxable;
+        var increase = Math.Min(i.PensionIncrease ?? 0m, i.PensionGross ?? 0m);
+        var pension = i.PensionStartYear is { } since ? (((i.PensionGross ?? 0m) - increase) * IncomeTaxRules.PensionShare(since)) + increase - IncomeTaxRules.PensionExpenses + other : 0m;
         var (mandatory, reason) = untaxedCapital > 1000m ? (true, "Du hast Kapitalerträge ohne deutschen Steuerabzug (z. B. Futures).")
-            : i.WageReplacement > 410m ? (true, "Du hast mehr als 410 € Kurzarbeitergeld oder ähnliche Leistungen bekommen.")
+            : (i.WageReplacement ?? 0m) + (i.TransferPayments ?? 0m) > 410m ? (true, "Du hast mehr als 410 € Lohnersatz bekommen, etwa Elterngeld oder Krankengeld.")
+            : pension > (i.GrossWage > 0m ? 410m : IncomeTaxRules.For(year)?.BasicAllowance ?? 0m)
+                ? (true, i.GrossWage > 0m ? "Du hast neben dem Lohn eine Rente bekommen." : "Der steuerpflichtige Teil deiner Rente liegt über dem Grundfreibetrag.")
             : parallelJobs ? (true, "Du hattest mehrere Jobs zur selben Zeit.")
             : other > 410m ? (true, "Du hast mehr als 410 € steuerpflichtige Einkünfte neben dem Lohn.")
             : i.AssessedLossCarry > 0m ? (true, "Für dich wurde ein Verlustvortrag festgestellt.")
@@ -537,6 +576,9 @@ public sealed class TaxReturnService(
     /// <summary>Nur diese Felder dürfen negativ sein (Verlust); alles andere sind positive Beträge oder Anzahlen.</summary>
     private static readonly HashSet<string> Signed = [nameof(ReturnInputs.ForeignFundGains), nameof(ReturnInputs.OtherPrivateSales)];
 
+    private static ReturnInputs Tidy(ReturnInputs i) => i.Children is null ? i
+        : i with { Children = [.. i.Children.Select(c => c with { Name = string.IsNullOrWhiteSpace(c.Name) ? null : c.Name.Trim(), TaxId = TaxIdentifiers.Compact(c.TaxId) })] };
+
     private static void ValidateInputs(ReturnInputs inputs)
     {
         foreach (var p in typeof(ReturnInputs).GetProperties())
@@ -550,6 +592,20 @@ public sealed class TaxReturnService(
         if (inputs.Progress > 100 || inputs.Answers is { } answers && (answers.Count > 200 || answers.Any(a => a.Key.Length is 0 or > 40 || !Answer.All.Contains(a.Value))))
             throw new TaxReturnException("Eine Antwort ist nicht lesbar. Bitte neu laden.");
         if (inputs.MonthsWithoutJob?.Any(m => m is < 1 or > 12) == true) throw new TaxReturnException("Ein Monat liegt zwischen 1 und 12.");
+        if (inputs.PensionStartYear is < 1950 or > 2100) throw new TaxReturnException("Bitte das Jahr eintragen, in dem die Rente begann, z. B. 2019.");
+        if (inputs.CareGrade is < 2 or > 5) throw new TaxReturnException("Der Pflegegrad liegt zwischen 2 und 5.");
+        if (inputs.DisabilityGrade is < 20 or > 100) throw new TaxReturnException("Der Grad der Behinderung liegt zwischen 20 und 100.");
+        if (inputs.Children is { Count: > 20 }) throw new TaxReturnException("Es sind höchstens 20 Kinder möglich.");
+        foreach (var c in inputs.Children ?? [])
+        {
+            if (c.Name?.Length > 200 || c.TaxId?.Length > 50) throw new TaxReturnException("Eine Angabe ist zu lang (höchstens 200 Zeichen).");
+            if (c.BirthDate is { Year: < 1930 or > 2100 }) throw new TaxReturnException("Das Geburtsdatum eines Kindes stimmt nicht.");
+            if (c.Childcare < 0m || c.SchoolFees < 0m) throw new TaxReturnException("Beträge bitte ohne Minuszeichen eintragen.");
+            if (c.Childcare > 1_000_000m || c.SchoolFees > 1_000_000m) throw new TaxReturnException("Ein Betrag ist zu groß.");
+            if (c.TrainingMonths is < 0 or > 12 || c.AwayMonths is < 0 or > 12) throw new TaxReturnException("Ein Jahr hat 12 Monate.");
+            if (c.DisabilityGrade is < 20 or > 100) throw new TaxReturnException("Der Grad der Behinderung liegt zwischen 20 und 100.");
+        }
+
         if (inputs.CommuteDays > 366 || inputs.HomeOfficeDays > 366) throw new TaxReturnException("Ein Jahr hat höchstens 366 Tage.");
         if (inputs.CommuteKilometres > 2000) throw new TaxReturnException("Bitte die einfache Entfernung zur Arbeit in Kilometern eintragen.");
     }

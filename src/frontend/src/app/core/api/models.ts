@@ -721,6 +721,24 @@ export type OtherIncomeKind = 'Minijob' | 'Pension' | 'Freelance' | 'Business' |
 /** Antwort auf eine der geführten Fragen: „later“ ist für später vorgemerkt. */
 export type Answer = 'yes' | 'no' | 'done' | 'later';
 
+/** Spouse = der eigene Ehepartner, Elsewhere = jemand anderes, None = verstorben oder nicht feststellbar. */
+export type OtherParent = 'Spouse' | 'Elsewhere' | 'None';
+export type DisabilityMark = 'None' | 'Walking' | 'SevereWalking' | 'Helpless';
+
+export interface ReturnChild {
+  name?: string | null;
+  birthDate?: string | null;
+  taxId?: string | null;
+  otherParent: OtherParent;
+  /** Volljährig: Monate in Schule, Ausbildung oder Studium. */
+  trainingMonths?: number | null;
+  awayMonths?: number | null;
+  childcare?: number | null;
+  schoolFees?: number | null;
+  disabilityGrade?: number | null;
+  disabilityMark?: DisabilityMark | null;
+}
+
 export interface ReturnInputs {
   /** Antworten je Frage; sie steuern nur, was noch gefragt wird. */
   answers?: Record<string, Answer> | null;
@@ -751,6 +769,32 @@ export interface ReturnInputs {
   training?: number | null;
   unionFees?: number | null;
   otherWorkExpenses?: number | null;
+  homeStudy?: number | null;
+  travelCosts?: number | null;
+  /** Vermögenswirksame Leistungen: Antrag auf die Arbeitnehmer-Sparzulage. */
+  savingsBonus?: boolean | null;
+  transferPayments?: number | null;
+  pensionGross?: number | null;
+  pensionIncrease?: number | null;
+  pensionStartYear?: number | null;
+  healthSelf?: number | null;
+  careSelf?: number | null;
+  healthSelfSubsidy?: number | null;
+  privateHealth?: number | null;
+  privateCare?: number | null;
+  privateSubsidy?: number | null;
+  healthExtra?: number | null;
+  liabilityInsurance?: number | null;
+  disabilityInsurance?: number | null;
+  basicPension?: number | null;
+  children?: ReturnChild[] | null;
+  singleParent?: boolean | null;
+  disabilityGrade?: number | null;
+  disabilityMark?: DisabilityMark | null;
+  careGrade?: number | null;
+  careCosts?: number | null;
+  funeralCosts?: number | null;
+  otherBurdens?: number | null;
   craftsmenLabour?: number | null;
   householdServices?: number | null;
   donations?: number | null;
@@ -827,6 +871,12 @@ export interface IncomeTaxEstimate {
   refund: number;
   /** 2 = gemeinsames Ergebnis eines Paares. */
   persons: number;
+  /** Freibeträge der Kinder, bei denen sie mehr bringen als das Kindergeld. */
+  childAllowances?: number;
+  /** Kindergeld, das dafür in der Einkommensteuer angerechnet ist. */
+  childBenefit?: number;
+  /** Was von Haftpflicht und anderen Versicherungen noch zählen würde. */
+  provisionsRoom?: number;
 }
 
 /** Die andere Person eines Paares und der Vergleich beider Wege. */

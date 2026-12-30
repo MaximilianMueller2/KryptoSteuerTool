@@ -13,6 +13,13 @@
     <h2 #heading tabindex="-1">{{ title() }}</h2>
     @if (lead()) { <p class="lead">{{ lead() }}</p> }
 
+    <ng-template #yesNoButtons>
+      <div class="choices" role="group" [attr.aria-label]="title()">
+        <button type="button" class="choice" [class.on]="answer() === 'yes'" [attr.aria-pressed]="answer() === 'yes'" (click)="yes(q)" data-testid="yes" i18n="@@interview.yes">Ja</button>
+        <button type="button" class="choice" [class.on]="answer() === 'no'" [attr.aria-pressed]="answer() === 'no'" (click)="no(q)" data-testid="no" i18n="@@interview.no">Nein</button>
+      </div>
+    </ng-template>
+
     @switch (q.kind) {
       @case ('income') {
         <ks-income-choice [areas]="areas()" [kinds]="inputs().otherIncomeKinds ?? []" [summaries]="summaries()" (toggled)="toggled.emit($event)" (kindsChange)="setKinds($event)" />
@@ -31,11 +38,15 @@
           </div>
         </details>
       }
+      @case ('children') {
+        <ng-container [ngTemplateOutlet]="yesNoButtons" />
+        @if (answer() === 'yes') {
+          <ks-child-list [children]="inputs().children ?? []" [year]="view().year" [married]="married()" (changed)="setChildren(q, $event)" />
+          @if (!complete(q)) { <p class="muted small" data-testid="no-child" i18n="@@interview.noChild">Ein Kind zählt, sobald Vorname und Geburtstag eingetragen sind.</p> }
+        }
+      }
       @case ('yesno') {
-        <div class="choices" role="group" [attr.aria-label]="title()">
-          <button type="button" class="choice" [class.on]="answer() === 'yes'" [attr.aria-pressed]="answer() === 'yes'" (click)="yes(q)" data-testid="yes" i18n="@@interview.yes">Ja</button>
-          <button type="button" class="choice" [class.on]="answer() === 'no'" [attr.aria-pressed]="answer() === 'no'" (click)="no(q)" data-testid="no" i18n="@@interview.no">Nein</button>
-        </div>
+        <ng-container [ngTemplateOutlet]="yesNoButtons" />
         @if (answer() === 'yes') {
           @if (q.weekly) {
             <div class="week">
@@ -48,19 +59,20 @@
           }
           <div class="grid">
             @for (f of fields(); track f.key) { <ks-amount-field [field]="f" [value]="inputs()[f.key]" (changed)="set(f.key, $event)" /> }
+            @for (p of picks(); track p.key) { <ks-profile-field [field]="p.field" [value]="inputs()[p.key]" (changed)="setPick(q, p.key, $event)" /> }
             @if (q.id === 'commute') {
               <mat-slide-toggle [checked]="inputs().commuteByCar !== false" (change)="changed.emit({ commuteByCar: $event.checked })" data-testid="by-car" i18n="@@interview.car">Mit dem eigenen Auto</mat-slide-toggle>
             }
           </div>
           @if (rare().length) {
-            <details class="more">
-              <summary i18n="@@interview.rare">Weitere Zeilen der Bescheinigung</summary>
+            <details class="more" data-testid="rare">
+              <summary>{{ q.rareTitle ?? 'Weitere Zeilen der Bescheinigung' }}</summary>
               <div class="grid">
                 @for (f of rare(); track f.key) { <ks-amount-field [field]="f" [value]="inputs()[f.key]" (changed)="set(f.key, $event)" /> }
               </div>
             </details>
           }
-          @if (!complete(q)) { <p class="muted small" data-testid="no-amount" i18n="@@interview.noAmount">Betrag gerade nicht zur Hand? Mit „Weiter“ merkt sich die App die Frage für später.</p> }
+          @if (!q.flag && !complete(q)) { <p class="muted small" data-testid="no-amount" i18n="@@interview.noAmount">Betrag gerade nicht zur Hand? Mit „Weiter“ merkt sich die App die Frage für später.</p> }
         }
       }
       @case ('profile') {
@@ -114,7 +126,7 @@
       <button matButton type="button" (click)="open(null)" data-testid="to-list" i18n="@@interview.list">Übersicht</button>
       <span class="grow"></span>
       @if (q.kind !== 'income') { <button matButton type="button" (click)="later(q)" data-testid="later" i18n="@@interview.later">Später</button> }
-      @if (q.kind !== 'yesno' || answer() === 'yes' || answer() === 'no') {
+      @if (!yesNo(q) || answer() === 'yes' || answer() === 'no') {
         <button matButton="filled" type="submit" [disabled]="busy() || (q.kind === 'income' && !hasIncome())" data-testid="question-next" i18n="@@interview.next">Weiter</button>
       }
     </div>

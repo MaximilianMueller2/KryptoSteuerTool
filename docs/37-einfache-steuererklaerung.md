@@ -23,16 +23,26 @@ führen. Grundlage ist eine Funktionsübersicht einer solchen App (Zasta, Web-Ve
 | Lohn, Arbeitsweg, Homeoffice, Arbeitsmittel, Fortbildung, Gewerkschaft, Bewerbung | ja | umgesetzt | 1 |
 | Haushaltshilfe, Handwerker, Krankheitskosten, Spenden | ja | umgesetzt | 1 |
 | Kapitalerträge und Krypto | nur Beträge | aus den eigenen Konten gerechnet | vorhanden |
-| Kinder, Betreuung, Schulgeld, Alleinerziehende | ja | fehlt | 2 |
-| Elterngeld, Arbeitslosengeld und andere Lohnersatzleistungen | ja | nur Kurzarbeitergeld | 2 |
-| Rente | ja | fehlt | 2 |
-| Versicherungen, Vermögenswirksame Leistungen | ja | nur Beiträge vom Lohn | 2 |
-| Behinderung, Pflege, Unterstützung von Angehörigen | ja | fehlt | 2 |
+| Kinder, Betreuung, Schulgeld, Alleinerziehende | ja | umgesetzt | 2 |
+| Elterngeld, Arbeitslosengeld und andere Lohnersatzleistungen | ja | umgesetzt | 2 |
+| Rente | ja | gesetzliche Rente umgesetzt, private nicht | 2 |
+| Versicherungen, Vermögenswirksame Leistungen | ja | umgesetzt; ohne Riester, die Sparzulage wird beantragt, nicht berechnet | 2 |
+| Behinderung, Pflege | ja | umgesetzt | 2 |
+| Unterhalt an Angehörige (Anlage Unterhalt) | ja | fehlt | offen |
 | Belege zu Ausgaben sammeln | ja | nur Lohnbelege | 3 |
 | Steuerbescheid mit der Erklärung vergleichen | ja | fehlt | 3 |
 | Übersicht der Jahre mit offenen Punkten | ja | Fortschritt je Jahr | 1 und 3 |
 | Registrierung, Vollmacht, Identifizierung, Chat, Auszahlung vorab | ja | gehört zu einem Dienst mit Steuerberatung und passt nicht zu einer App auf dem eigenen Rechner | nie |
 | Absenden ans Finanzamt | ja | nicht möglich ohne Hersteller-ID; die App nennt jede Zeile zum Übertragen | offen |
+
+## Etappe 2: Familie, Rente, Versicherungen
+
+- **Kinder** haben eine eigene Liste (`child-list`, `ReturnChild`). Das Alter entscheidet, was gefragt wird: Betreuung bis 14, Ausbildung und eigene Wohnung ab 18. Gemeinsame Kinder eines
+  Paares stehen nur bei einer Person; steht dasselbe Kind (Name und Geburtstag) bei beiden, zählt es einmal.
+- **Andere Versicherungen** erscheinen nur, solange der Höchstbetrag noch Platz hat (`IncomeTaxEstimate.ProvisionsRoom`). Bei den meisten Angestellten ist er durch die Krankenversicherung verbraucht,
+  und die Frage entfällt. Ohne Schätzung wird gefragt.
+- **Rente** wird nur gefragt, wenn sie bei den Einnahmen gewählt ist; ohne Jahr des Beginns ist der steuerpflichtige Teil unbekannt, sie zählt dann nicht und bleibt offen.
+- **Sparzulage** und **Alleinerziehend** brauchen nur Ja oder Nein (`flag`).
 
 ## Regeln für neue Fragen (`questions.ts`)
 
@@ -43,3 +53,4 @@ führen. Grundlage ist eine Funktionsübersicht einer solchen App (Zasta, Web-Ve
 5. Texte nennen Tatsachen, nie einen Rat. „Tage je Woche“ schlägt eine Zahl mit 46 Arbeitswochen vor; eingetragen wird, was der Nutzer stehen lässt.
 6. Jeder Hinweis des Ergebnisses, den eine Frage klärt, nennt ihre Kennung (`ReturnCheck.Question`) und führt genau dorthin.
 7. Einnahmen, die die App nicht rechnet (Vermietung, Gewerbe, freie Berufe), fragt sie trotzdem ab und nennt die fehlende Anlage. Sonst sähe die Schätzung vollständig aus.
+8. Eine Auswahl mit festen Werten steht in `PICKS`, ein bloßes Ja in `flag`. Alles, was eine Frage erfasst, nennt `keysOf`, damit „Nein“ es vollständig leert. Neue Felder gehören auch in `GROUPS` („Alle Felder“).
