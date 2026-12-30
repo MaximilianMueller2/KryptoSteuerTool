@@ -8,7 +8,7 @@ const DEPOT: PageView = { id: 'depot', label: 'Streuung', question: 'Welche Firm
 /** Ansichten der Seite „Vermögen“; die Streuung gibt es nur mit Wertpapieren. */
 export const wealthViews = (securities: boolean): PageView[] => [
   { id: OVERVIEW, label: 'Überblick', question: 'Wie viel ist alles zusammen wert, und wo liegt es?' },
-  { id: 'bestand', label: 'Bestand', question: 'Was besitze ich genau, und wann kann ich es steuerfrei verkaufen?' },
+  { id: 'bestand', label: 'Bestand', question: 'Was besitze ich genau, und welche Haltefristen laufen noch?' },
   { id: 'verlauf', label: 'Verlauf', question: 'Wie hat es sich entwickelt, und was kam rein oder ging raus?' },
   ...(securities ? [DEPOT] : []),
 ];

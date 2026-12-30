@@ -34,10 +34,10 @@ export class ForecastGlance {
       },
       typeof outlook.beta === 'number' && { view: 'gruende', title: 'Folgt Bitcoin', value: `× ${formatNumber(outlook.beta, 1)}`, about: `Steigt Bitcoin um 10 %, bewegt sich ${coin.name} meist um ${formatNumber(outlook.beta * 10)} %` },
       !!buy && (buy.trust === 'None'
-        ? { view: 'kaufen', title: 'Kaufzone', value: 'keine verlässliche', about: 'Günstige Kurse fielen früher weiter' }
+        ? { view: 'kaufen', title: 'Günstige Zone', value: 'keine verlässliche', about: 'Günstige Kurse fielen früher weiter' }
         : buy.zone >= 0
-          ? { view: 'kaufen', title: 'Kaufzone', value: `Zone ${buy.zone + 1} von ${buy.zones.length}`, about: 'Der Kurs ist gerade selten günstig' }
-          : { view: 'kaufen', title: 'Nächste Kaufzone', value: `ab ${roughUsd(buy.zones[0].to)}`, about: `${move(buy.zones[0].to, outlook.price)} bis dahin` }),
+          ? { view: 'kaufen', title: 'Günstige Zone', value: `Zone ${buy.zone + 1} von ${buy.zones.length}`, about: 'Der Kurs ist gerade selten günstig' }
+          : { view: 'kaufen', title: 'Nächste günstige Zone', value: `ab ${roughUsd(buy.zones[0].to)}`, about: `${move(buy.zones[0].to, outlook.price)} bis dahin` }),
       !!grade && { id: 'accuracy', view: 'spannen', title: 'Genauigkeit', value: grade.name, rows: [{ name: '', on: grade.of, all: 4, color: 'var(--ks-c1)' }], about: outlook.accuracy!.grade === 'Rough' ? `${outlook.accuracy!.years < 2.5 ? `Erst ${formatNumber(outlook.accuracy!.years, 1)} Jahre prüfbar` : 'Früher oft außerhalb der Spannen'}, nur eine grobe Richtung` : typicalReading(outlook.models[0].horizons) },
     ];
     return tiles.filter((t) => !!t);

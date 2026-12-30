@@ -64,7 +64,7 @@ public static class AiPrompt
         Felder der Antwort:
         - summary: die Lage in drei bis fünf Sätzen, das Wichtigste zuerst.
         - ranges: genau sechs, für days 7, 30, 60, 90, 180 und 365. Der Kurs liegt deiner Einschätzung nach zu 80 % zwischen low und high, middle ist die Mitte, in US-Dollar. reason: warum du abweichst; leer, wenn du die Spanne der App übernimmst.
-        - zones: ein bis drei Kursbereiche nahe oder unter dem heutigen Kurs, die gemessen an der Geschichte wirklich günstig sind, der höchste zuerst; bloß unter einem Durchschnitt oder früheren Hoch zu liegen, reicht nicht. Gehe von den Kaufzonen der App aus und prüfe sie an Unterstützungen, Zyklus und Lage.
+        - zones: ein bis drei Kursbereiche nahe oder unter dem heutigen Kurs, die gemessen an der Geschichte wirklich günstig sind, der höchste zuerst; bloß unter einem Durchschnitt oder früheren Hoch zu liegen, reicht nicht. Gehe von den günstigen Zonen der App aus und prüfe sie an Unterstützungen, Zyklus und Lage.
           low und high in US-Dollar, high höchstens 35 % über low. reason: was dort zusammenkommt, wie wahrscheinlich der Kurs den Bereich in den nächsten Monaten erreicht und was dagegen spricht.
         - corrections: null bis fünf Punkte, an denen die Rechnung der App in die Irre führt. app: was die App sagt. ai: was du stattdessen annimmst. reason: Beleg.
         - signals: dein Urteil zu den wichtigsten Boden- und Top-Zonen und Mustern der Chartanalyse, höchstens acht, reason je ein Satz. name als üblicher englischer Name, timeframe wie in den Daten.
@@ -132,7 +132,7 @@ public static class AiPrompt
 
         if (forecast.Buy is { } buy)
         {
-            Head("Kaufzonen: gemessen an der Geschichte selten günstige Kurse");
+            Head("Günstige Zonen: gemessen an der Geschichte seltene Kurse");
             Text($"Vergleichswert: {(buy.Mark == "realized" ? "Realized Price" : "200-Week MA")} {Usd(buy.MarkPrice)}. Heute {(buy.Zone < 0 ? "in keiner Zone" : $"in Zone {buy.Zone + 1} von {buy.Zones.Count}")}.{(buy.Trust == BuyTrust.Good ? "" : " Für diese Zonen gibt es wenige oder keine guten früheren Fälle.")}");
             Text($"Zone: Preis | so günstig an höchstens so viel der Tage | ein Jahr später höher, Mitte (sonst {Share(buy.UsualUp)}, {Signed(buy.UsualGain * 100)}) | getrennte Phasen | Chance, sie in {string.Join("/", BuyZones.ReachDays)} Tagen zu erreichen");
             foreach (var (z, i) in buy.Zones.Select((z, i) => (z, i)))

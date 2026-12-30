@@ -255,7 +255,7 @@ Tippst du auf eine Säule, stehen oben die Zahlen dieses Monats. Überweisungen 
 
 **Was steckt wirklich in deinem Depot?** zerlegt deine Fonds in ihre Firmen und zählt sie mit deinen Aktien zusammen. Du siehst die größten Firmen (antippen zeigt, über welche Fonds du sie hältst), Länder und Branchen mit einem Strich für den Weltmarkt und Fonds, die sich stark überschneiden. „Nicht mitgezählt“ nennt, was sich nicht zerlegen lässt, zum Beispiel Gold.
 
-**Dein Bestand heute** steht unter dem Kreisdiagramm: je Coin ein Balken, wie viel davon schon steuerfrei verkauft werden kann und ab wann der Rest. Kaufkosten und Konten stehen aufgeklappt darunter. „Noch Punkte offen“ heißt: Die Menge kann falsch sein, bis du die Punkte geklärt hast. Der Wert ist ein Richtwert und wird nicht für die Steuer verwendet.
+**Dein Bestand heute** steht unter dem Kreisdiagramm: je Coin ein Balken, wie viel davon die Haltefrist schon hinter sich hat und ab wann der Rest. Kaufkosten und Konten stehen aufgeklappt darunter. „Noch Punkte offen“ heißt: Die Menge kann falsch sein, bis du die Punkte geklärt hast. Der Wert ist ein Richtwert und wird nicht für die Steuer verwendet.
 Am schnellsten kommst du über die Kachel **Krypto steuerfrei** auf der Startseite dorthin, über **„Wann ist was steuerfrei?“** bei den Konten oder über die Suche.
 
 ## Finanzplan
@@ -304,11 +304,11 @@ Die Seite **Bitcoin** sammelt, was gerade auf Bitcoin wirkt: Käufe großer Anle
 Das ist die übliche Lesart eines Werts, keine Vorhersage. Ein Klick auf eine Karte erklärt ihn und sagt, wie es Bitcoin früher in ähnlicher Lage erging.
 „Schaubilder anzeigen“ öffnet die Verläufe. Beim ersten Öffnen lädt die App viele Jahre an Daten, das dauert etwa eine Minute. Quellen, Grenzwerte und Rechenweg: `docs/11-markt.md`.
 
-Der **Aktien-Check** beantwortet zu über 4.000 Aktien fünf Fragen: Wächst es? Verdient es gut? Ist es teuer? Ist es solide? Wie stark schwankt es? Such nach Name oder Kürzel, die größten Firmen aus deinem Depot stehen oben. „Wie viel Wachstum steckt schon im Kurs?“ zeigt, was das Unternehmen leisten müsste, damit der Kurs passt. Darunter steht, wo der Kurs in den nächsten Wochen liegen könnte und wie oft solche Spannen früher stimmten; ob er steigt oder fällt, sagt sie nicht. Bei US-Firmen siehst du außerdem, wann etwa die nächsten Quartalszahlen kommen und ob die Führung selbst Aktien kauft (`docs/25-einzelaktien.md`). Für Umsatz, Gewinn, Schulden, Termine und Käufe fragt die Seite einmal nach deiner E-Mail-Adresse: Die US-Börsenaufsicht verlangt sie bei jeder Abfrage, sonst bekommt sie niemand. Für viele Firmen außerhalb der USA gibt es dort keine Zahlen, dann steht das da.
+Der **Aktien-Check** beantwortet zu über 4.000 Aktien fünf Fragen: Wächst es? Verdient es gut? Ist es teuer? Ist es solide? Wie stark schwankt es? Such nach Name oder Kürzel, die Firmen aus deinem Depot erreichst du unter „Vermögen“, „Streuung“. „Wie viel Wachstum steckt schon im Kurs?“ zeigt, was das Unternehmen leisten müsste, damit der Kurs passt. Darunter steht, wo der Kurs in den nächsten Wochen liegen könnte und wie oft solche Spannen früher stimmten; ob er steigt oder fällt, sagt sie nicht. Bei US-Firmen siehst du außerdem, wann etwa die nächsten Quartalszahlen kommen und ob die Führung selbst Aktien kauft (`docs/25-einzelaktien.md`). Für Umsatz, Gewinn, Schulden, Termine und Käufe fragt die Seite einmal nach deiner E-Mail-Adresse: Die US-Börsenaufsicht verlangt sie bei jeder Abfrage, sonst bekommt sie niemand. Für viele Firmen außerhalb der USA gibt es dort keine Zahlen, dann steht das da.
 
 Die **Kursprognose für Aktien und Rohstoffe** zeigt, wo der Kurs nach einem Monat bis fünf Jahren am ehesten steht. Unter **Track Record** siehst du, wie oft das früher stimmte. Trafen die Spannen für einen Zeitraum nicht verlässlich, zeigt die App sie nicht und sagt das. **Einflüsse** nennt, was mitgerechnet wird und was geprüft und verworfen wurde. Bei Aktien stehen Prozente statt Preisen, weil der Preis eines Fondsanteils nichts über den Markt sagt. Rechenweg: `docs/21-kursprognose.md`.
 
-Die **Kursprognose für Krypto** hat drei Ansichten: **Überblick**, **Kursspannen** (samt Einflüssen) und **Kaufen & Verkaufen** (Kaufzonen, Zyklus, Signale). Innerhalb einer Ansicht klappst du die Teile auf, die dich interessieren.
+Die **Kursprognose für Krypto** hat drei Ansichten: **Überblick**, **Kursspannen** (samt Einflüssen) und **Zonen & Zyklus** (günstige Zonen, Zyklus, Signale). Innerhalb einer Ansicht klappst du die Teile auf, die dich interessieren.
 
 **„Wohin könnte es laufen?“** (Überblick) zeigt mögliche Wege als Pfeile. Der dicke Pfeil ist das **Primärszenario**, gestrichelt sind die anderen. Am Zielkasten stehen Chance und Kursbereich, seine Breite ist der Zeitraum. Oben wechselst du zwischen Wochen, Monaten und Jahren.
 Kreuzt der Kurs die Linie „Hinfällig“, gilt das Primärszenario nicht mehr. „Rückblick“ sagt, wie oft solche Szenarien früher eintraten.
@@ -317,14 +317,14 @@ Die Meldungen selbst rechnet die Prognose erst ein, wenn ein Jahr gesammelt ist 
 
 Oben wählst du den **Coin**: Neben Bitcoin gibt es die Prognose für 18 weitere etablierte Coins. Sie folgen in der Rechnung der Bitcoin-Prognose, so stark wie bisher. Zyklus, KI-Prüfung und einzelne Marktkennzahlen gelten nur für Bitcoin.
 
-**„Wann kaufen, wann verkaufen?“** (Zyklus) zeigt Bitcoin als Wochenkerzen mit farbigen Kästen am Tief (kaufen) und am Hoch (verkaufen) des Zyklus: Rot wird am ehesten erreicht, Gelb ist besser, Grün ist der Best Case.
+**„Wo lägen das nächste Tief und Hoch?“** (Zyklus) zeigt Bitcoin als Wochenkerzen mit farbigen Kästen am Tief und am Hoch des Zyklus: Rot wird am ehesten erreicht, Gelb ist besser, Grün ist der Best Case.
 Die Breite ist der Zeitraum, in dem der Zyklus das Tief oder Hoch erwarten lässt. Die Liste darunter nennt die Chance oder den Tag, an dem der Kurs dort war.
 Die blassen Kästen dahinter sind Bärenmarkt, Übergang und Bullenmarkt des Vierjahreszyklus. „Moving Averages“ blendet deine Linien ein.
 
 **„Was schiebt den Kurs?“** (Einflüsse) zeigt, was die Prognose nach oben oder unten zieht: Bewertung, Trend, Geldpolitik der Fed, Aktienmarkt, Wale, öffentliches Interesse, Fear & Greed und Halving. Das ist in den Spannen schon enthalten.
 **Signale** hakt bei Bitcoin ab, welche bewährten Kennzahlen gerade auf einen Boden oder ein Top des Zyklus deuten, und sagt, wie oft der Kurs ein Jahr danach höher stand. Darunter steht, ob gerade viel Geld in Altcoins fließt und was das früher für Bitcoin hieß. „Was zeigt der Kerzenchart?“ fasst für jeden Coin Trend, mögliche Böden und Hochs und laufende Muster zusammen.
 
-**Kaufzonen** nennt nur Kurse, die gemessen an der Geschichte wirklich günstig waren: rot am ehesten erreichbar, gelb sehr günstig, grün der Best Case. Je Zone siehst du die Chance, dass der Kurs dorthin kommt, und was früher ein Jahr nach dem Kauf herauskam.
+**Günstige Zonen** nennt nur Kurse, die gemessen an der Geschichte wirklich günstig waren: rot am ehesten erreichbar, gelb sehr günstig, grün der Best Case. Je Zone siehst du die Chance, dass der Kurs dorthin kommt, und was früher ein Jahr nach dem Kauf herauskam.
 Waren günstige Kurse bei einem Coin früher eine Falle, nennt die App keine Zonen. Unter „Wie tief könnte es zwischendurch gehen?“ stehen Kurse für Limit-Käufe.
 Niemand kennt den künftigen Kurs; die Seite ersetzt keine eigene Entscheidung. Rechenweg: `docs/12-prognose.md`.
 
@@ -338,7 +338,7 @@ Beiträge von X sind zusätzlich möglich; X verlangt dafür einen eigenen Schl�
 
 ## 12. Coin-Check
 
-Der Coin-Check erklärt 43 Coins so, dass du sie ohne lange Recherche verstehst. In der Übersicht filterst du nach deinem Bestand, nach Art oder Alter. Unter **„Was ist dir wichtig?“** wählst du z. B. Tempo und Quantenschutz; dann stehen die Coins oben, die dort am stärksten sind.
+Der Coin-Check erklärt 43 Coins so, dass du sie ohne lange Recherche verstehst. In der Übersicht filterst du nach Art oder Alter; zu deinen eigenen Coins kommst du unter „Vermögen“ über ihren Namen. Unter **„Wonach sortieren?“** wählst du z. B. Tempo und Quantenschutz; dann stehen die Coins oben, die dort am stärksten sind.
 
 Ein Tipp auf einen Coin öffnet den Steckbrief mit drei Ansichten:
 

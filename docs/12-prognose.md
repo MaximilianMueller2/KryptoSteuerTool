@@ -9,19 +9,19 @@ Was hält die Vergangenheit für wahrscheinlich, und wie oft lag jede Methode bi
 
 ## Aufbau der Seite
 
-Drei Ansichten: Überblick, Kursspannen (mit Einflüssen) und Kaufen & Verkaufen (Kaufzonen, Zyklus, Signale); die Teile klappen einzeln auf. Oben stehen der Coin und die Ansichten, darunter immer nur eine davon (`?ansicht=` in der Adresse, `core/navigation/current-view.ts`). Ansichten ohne Inhalt für einen Coin fehlen.
+Drei Ansichten: Überblick, Kursspannen (mit Einflüssen) und Zonen & Zyklus (günstige Zonen, Zyklus, Signale); die Teile klappen einzeln auf. Oben stehen der Coin und die Ansichten, darunter immer nur eine davon (`?ansicht=` in der Adresse, `core/navigation/current-view.ts`). Ansichten ohne Inhalt für einen Coin fehlen.
 
-Jede Ansicht zeigt zuerst Bilder und Zahlen. Erklärungen, Grenzen und Bilanzen stehen darunter zum Aufklappen, auch je Signal, Kaufzone, Einfluss und Muster.
+Jede Ansicht zeigt zuerst Bilder und Zahlen. Erklärungen, Grenzen und Bilanzen stehen darunter zum Aufklappen, auch je Signal, günstiger Zone, Einfluss und Muster.
 
 **Überblick**
 
-- **Kacheln** (`forecast-glance`): Chance auf einen höheren Kurs in einem Jahr, Hoch oder Tief dieses Zyklus, Signale, nächste Kaufzone; bei anderen Coins, wie stark sie Bitcoin folgen und ob eine zermürbende Phase läuft oder droht; zuletzt, wie genau die Prognose für diesen Coin früher war. Jede führt zu ihrer Ansicht.
+- **Kacheln** (`forecast-glance`): Chance auf einen höheren Kurs in einem Jahr, Hoch oder Tief dieses Zyklus, Signale, nächste günstige Zone; bei anderen Coins, wie stark sie Bitcoin folgen und ob eine zermürbende Phase läuft oder droht; zuletzt, wie genau die Prognose für diesen Coin früher war. Jede führt zu ihrer Ansicht.
 - **Wohin könnte es laufen?** (`wave-scenarios`): Primär- und Sekundärszenario als Pfeile mit Kursbereich, Zeitraum und Chance, für Wochen, Monate und Jahre. Die Pfeile schwingen wie ein echter Kurs und drehen an früheren Wendekursen; die Fläche dahinter zeigt, wo 8 von 10 dieser Verläufe liegen.
 
 **Zyklus**
 
 - **Karten:** Tief (oder Hoch) dieses Zyklus mit der Chance, dass es das schon war, das nächste Hoch, bei Bitcoin auch das Tief danach. Jeweils mit Zeitraum und Spanne.
-- **Wann kaufen, wann verkaufen?** Wochenkerzen mit Kaufbereichen am Tief und Verkaufsbereichen am Hoch des Zyklus, dazu dessen Phasen; bei anderen Coins sind auch die zermürbenden Phasen markiert.
+- **Wo lägen das nächste Tief und Hoch?** Wochenkerzen mit Bereichen für Tief und Hoch des Zyklus, dazu dessen Phasen; bei anderen Coins sind auch die zermürbenden Phasen markiert.
 - **Zermürbende Phasen** (`grind-phases`, nicht bei Bitcoin): Bitcoins heutige Phase, die Chance auf die nächste und alle bisherigen, Bitcoin und Coin nebeneinander.
 
 **Kursspannen**
@@ -36,9 +36,9 @@ Jede Ansicht zeigt zuerst Bilder und Zahlen. Erklärungen, Grenzen und Bilanzen 
 - **Boden oder Top des Zyklus?** (nur Bitcoin) Welche klaren Signale gerade anliegen und was früher ein Jahr danach geschah, dazu die Altcoin Rotation.
 - **Was zeigt der Kerzenchart?** Trend, Anzeichen, Support und Resistance je Zeitebene und laufende Muster.
 
-**Kaufzonen**
+**Günstige Zonen**
 
-- **Kaufzonen:** selten günstige Kurse mit Chance und früherem Ergebnis, dazu tiefe Kurse für Limit-Käufe.
+- **Günstige Zonen:** selten günstige Kurse mit Chance und früherem Ergebnis, dazu mögliche tiefe Kurse.
 - **Wo wird als Nächstes abgeräumt?** Liquidationsbereiche je Marktphase (nur Bitcoin).
 
 **Einflüsse**
@@ -138,7 +138,7 @@ Die Zyklus-Regel für sich, jeweils aus Sicht vor dem Wendepunkt:
 **Einordnung:** Seit 2011 gab es nur vier Zyklen; aus so wenigen Fällen folgt keine verlässliche Regel. Die geprüften Zeiträume überlappen sich stark, und Blocklänge, Rückblick, Anteil des Anstiegs und die
 hälftige Mischung, ihre Verengung und die Auswahl der Einflüsse stammen aus denselben Jahren; künftig wird der Vorsprung deshalb eher kleiner sein. Für drei und vier Jahre fehlen unabhängige Fälle, deshalb steht dort keine Trefferquote.
 
-## Kauf- und Verkaufsbereiche (`PriceBox`, `price-boxes`)
+## Bereiche für Tief und Hoch (`PriceBox`, `price-boxes`)
 
 Wochenkerzen (`GET /api/forecast/{Kürzel}/candles`, höchstens alle zehn Minuten geladen): Bitcoin seit 2010 von Bitview, andere Coins und bei einem Ausfall auch Bitcoin von Binance seit 2017. Die Kästen stehen am Tief (Kaufen) und am Hoch (Verkaufen) des Zyklus, auch wenn dieser Zeitraum schon läuft
 und über bereits gezeichneten Kerzen liegt. Rot wird am ehesten erreicht, Grün ist der Best Case.
@@ -160,7 +160,7 @@ Gezählt sind nur Bereiche, die der Kurs damals noch nicht erreicht hatte:
 | Grün | 34 % | 11 von 33 | 31 % | 3 von 26 |
 
 Dahinter stehen nur fünf Wendepunkte, viele Tage gehören zum selben. Deshalb hebt die App die Chancen nicht an, sondern nennt den Befund daneben.
-Die Kaufzonen (unten) entstehen unabhängig davon aus der Bewertung.
+Die günstigen Zonen (unten) entstehen unabhängig davon aus der Bewertung.
 
 ## Zyklus und zermürbende Phasen anderer Coins (`LedCycle`, `GrindPhases`, `BitcoinPhase`)
 
@@ -321,12 +321,12 @@ Schätzung und Quelle sind dieselben wie bei der Heatmap (`docs/09-bitcoin.md`).
 - **Nach großen Liquidationswellen** (offene Kontrakte −10 %, Kurs −5 % in 24 Stunden, 27 Fälle, darunter der 10.10.2025) stand der Kurs 30 Tage später in 74 % der Fälle höher, sonst in 55 %; in der jüngeren Hälfte nur noch in 57 %. Das ist nicht eingerechnet.
 - **Wer solche Bewegungen auslöst,** zeigen die Daten nicht. Echte Positionen veröffentlicht keine Börse. Zurückgerechnet wurde mit Binance, der laufende Stand kommt von OKX.
 
-## Kaufzonen (`BuyZones`)
+## Günstige Zonen (`BuyZones`)
 
 Wo lohnte sich ein Kauf wirklich? Bis Dezember 2026 teilte die Seite den ganzen Kursbereich in Raten; dabei galt auch ein Kurs über dem 200-Week MA als Zone, obwohl er im Rückblick kaum besser war als ein beliebiger Tag.
 
 - **Vergleichswert:** Bitcoin gegen den Realized Price (Kurs geteilt durch MVRV, Coin Metrics; höchstens 30 Tage alt; danach gegen den 200-Week MA, ganz ohne Werte gibt es keine Zonen), alle anderen gegen den 200-Week MA (bei jüngeren Coins der Durchschnitt seit Beginn, ab zwei Jahren).
-- **Zonen:** Kurse, die gemessen am Vergleichswert zu den günstigsten 10, 5 und 2 % aller Tage seit 2014 gehören. Alles darüber ist ausdrücklich keine Kaufzone. Schwankt ein Coin zu wenig, gibt es keine Zonen.
+- **Zonen:** Kurse, die gemessen am Vergleichswert zu den günstigsten 10, 5 und 2 % aller Tage seit 2014 gehören. Alles darüber ist ausdrücklich keine günstige Zone. Schwankt ein Coin zu wenig, gibt es keine Zonen.
 - **Chance:** Anteil der Verläufe ohne Zyklus, die die obere Grenze in 3 Monaten oder 1 Jahr berühren.
 - **Verlässlichkeit (`BuyTrust`):** gut ab drei getrennten Phasen und bestandener Gegenprobe; dünn bei weniger Phasen; keine Zonen, wenn der Kurs ein Jahr später in weniger als 75 % der Fälle höher stand, auch in der Gegenprobe
   mit den jeweils damals bekannten Kursen. Phasen gelten als getrennt, wenn mehr als 180 Tage dazwischen liegen.

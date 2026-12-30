@@ -165,7 +165,7 @@ Aus den Beiträgen der Kanäle macht die App Meldungen mit Thema, üblicher Lesa
 - **Lesart:** „eher gut“ oder „eher schlecht für Kurse“ nur bei eindeutigen Wörtern (z. B. „cuts rates“, „military strike“). Verneinungen, Warnungen und Vermutungen bleiben offen, ebenso Gesetze, Angriffe und Käufe ohne Bezug zu Krypto. Wortregeln irren sich; deshalb steht die gemessene Kursbewegung daneben.
 - **Dieselbe Meldung** aus zwei Kanälen binnen zwölf Stunden erscheint einmal, mit beiden Quellen.
 - **Kursbewegung:** aus Stundenkerzen, für den genannten Coin, sonst für Bitcoin. Sie zeigt, was seither geschah, nicht, dass die Meldung der Grund war.
-- **Auswahl auf der Startseite:** eigene Coins zuerst, dann Coins, Zinsen und alles mit klarer Lesart; jeder Tag Alter kostet eine Stufe. Deine Bestände bleiben dafür im Browser.
+- **Auswahl auf der Startseite:** Coins, Zinsen und alles mit klarer Lesart zuerst; jeder Tag Alter kostet eine Stufe. Eigene Coins spielen bewusst keine Rolle ([32](32-konformitaet.md)).
 - **Kein X:** Der Hintergrundabruf fragt nur Telegram, weil X jeden Beitrag berechnet. Was unter „Meldungen“ von X geladen wurde, zählt mit.
 - **Gespeichert** wird je abgeschlossenem Tag die Lage von −1 bis 1 (Reihe `news-balance`), auch nachdem die Beiträge nach 30 Tagen gelöscht sind. Wozu: `docs/12-prognose.md`.
 

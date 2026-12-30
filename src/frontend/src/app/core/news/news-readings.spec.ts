@@ -9,13 +9,12 @@ describe('Meldungen lesen', () => {
     expect(['2026-12-28T11:59:40Z', '2026-12-28T11:18:00Z', '2026-12-28T00:00:00Z', '2026-12-27T01:00:00Z', '2026-12-26T01:00:00Z'].map((t) => ago(t, now))).toEqual(['gerade eben', 'vor 42 Min.', 'vor 12 Std.', 'vor 1 Tag', 'vor 2 Tagen']);
   });
 
-  it('zieht eigene Coins und Marktbewegendes vor, zeigt aber nach Zeit', () => {
+  it('zieht Marktbewegendes vor, zeigt aber nach Zeit', () => {
     const items = [
       newsItem({ title: 'Meinung', isNews: false, atUtc: at(0) }), newsItem({ title: 'Bunker', topic: 'Other', tone: 'Open', atUtc: at(1) }), newsItem({ title: 'Somalia', topic: 'Law', tone: 'Open', atUtc: at(2) }),
       newsItem({ title: 'Fed', atUtc: at(3) }), newsItem({ title: 'Solana', topic: 'Funds', coins: ['SOL'], atUtc: at(30) }), newsItem({ title: 'alt', atUtc: at(60) }),
     ];
-    expect(headlines(items, ['SOL'], 2).map((i) => i.title)).toEqual(['Fed', 'Solana']);
-    expect(headlines(items, [], 2).map((i) => i.title)).toEqual(['Somalia', 'Fed']);
+    expect(headlines(items, 2).map((i) => i.title)).toEqual(['Somalia', 'Fed']);
   });
 
   it('zeigt je Coin, was ihn oder alle betrifft', () => {

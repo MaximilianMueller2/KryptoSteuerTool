@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Markt für alle gleich:** Coin-Check, Aktien-Check und Meldungen zeigen allen dasselbe und kennen deinen Bestand nicht mehr. Zu deinen eigenen Coins und Firmen kommst du unter „Vermögen“ über ihren Namen. So wird aus einer allgemeinen Einordnung nie eine persönliche Empfehlung.
+- **Neue Namen, gleicher Inhalt:** „Kaufzonen“ heißen jetzt „Günstige Zonen“, „Wann kaufen, wann verkaufen?“ heißt „Wo lägen das nächste Tief und Hoch?“. Die App fordert nirgends zu einem Kauf oder Verkauf auf. Der Börsen-Finder sagt, wie viele Anbieter er vergleicht.
 - **Wie viel kann ich sparen?** Der Finanzplan zeigt jetzt als Balken, wie viel von deinem Einkommen in den nächsten 6 oder 12 Monaten übrig bleibt: „Vorher“, wenn alles so weitergeht, und „Nach Optimierungen“, wenn du änderst, was du anhakst. Gelernt aus deinen eigenen Monaten, samt Verträgen, die nur einmal im Jahr fällig werden.
 - **Der Finanzplan sagt nichts mehr zur Geldanlage:** Die Fragen zum Risiko, die Aufteilung in Aktien, Anleihen und Gold, die Vorhersage deines Vermögens und die Vorschläge zu Verkäufen sind weg. Solche Empfehlungen dürfen nicht auf eine einzelne Person zugeschnitten sein, und niemand kann vorhersagen, wie dein Vermögen wächst. Bei Versicherungen steht, was jede zahlt; was du brauchst, bewertet die App nicht mehr.
 - **Geldanlage verstehen:** Neue Seite unter „Markt“. Fünf Beispiele zeigen, was mehr oder weniger Aktien seit 2000 brachten und wie tief sie fielen. Für alle gleich, ohne deine Zahlen.

@@ -29,7 +29,7 @@ export class BuyZones {
   })));
   protected readonly today = computed(() => {
     const zone = this.buy().zone;
-    return zone < 0 ? { title: 'Gerade keine Kaufzone', detail: `Die erste beginnt ${move(this.buy().zones[0].to, this.price()).slice(1)} tiefer.` } : { title: `In Zone ${zone + 1} von ${this.buy().zones.length}`, detail: `${ROLES[zone].name[0].toUpperCase()}${ROLES[zone].name.slice(1)}.` };
+    return zone < 0 ? { title: 'Gerade in keiner günstigen Zone', detail: `Die erste beginnt ${move(this.buy().zones[0].to, this.price()).slice(1)} tiefer.` } : { title: `In Zone ${zone + 1} von ${this.buy().zones.length}`, detail: `${ROLES[zone].name[0].toUpperCase()}${ROLES[zone].name.slice(1)}.` };
   });
   protected readonly highText = computed(() => (this.high() ? `${this.amounts().price(this.high()!.p50)} um ${this.high()!.middle.slice(0, 4)}` : ''));
   protected readonly usual = computed(() => ({ up: chance(this.buy().usualUp), gain: move(1 + this.buy().usualGain, 1) }));

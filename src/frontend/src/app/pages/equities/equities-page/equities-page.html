@@ -11,14 +11,7 @@
   <input matInput type="search" autocomplete="off" placeholder="Name oder Kürzel, z. B. Apple" [value]="query()" (input)="query.set($any($event.target).value)" data-testid="search" />
 </mat-form-field>
 
-@if (own().length && !query().trim()) {
-  <section class="own" data-testid="own">
-    <h2 i18n="@@equities.own">Die größten Firmen in deinem Depot</h2>
-    <div class="pills">@for (f of own(); track f.id) { <a [routerLink]="['/markt/aktien/check', f.id]">{{ f.name }}</a> }</div>
-  </section>
-}
-
-@if (shown(); as l) {
+@if (list(); as l) {
   @if (rows().length) {
     <h2>{{ query().trim() ? 'Treffer' : 'Die größten Firmen der Welt' }}</h2>
     <section class="list" data-testid="list">
@@ -42,4 +35,4 @@
 } @else if (!failed()) {
   <mat-progress-bar mode="indeterminate" aria-label="Aktien werden geladen" i18n-aria-label="@@equities.loading" />
 }
-@if (shown() || failed()) { <ks-next-page link="/markt/aktien/lage" label="Marktlage Aktien" i18n-label="@@next.stocksNow" about="Welche Länder laufen gut, welche schlecht?" i18n-about="@@next.stocksNowAbout" /> }
+@if (list() || failed()) { <ks-next-page link="/markt/aktien/lage" label="Marktlage Aktien" i18n-label="@@next.stocksNow" about="Welche Länder laufen gut, welche schlecht?" i18n-about="@@next.stocksNowAbout" /> }

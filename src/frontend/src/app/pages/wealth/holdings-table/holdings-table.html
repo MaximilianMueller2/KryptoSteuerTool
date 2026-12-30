@@ -16,7 +16,7 @@
           @if (g.open) {
             <span class="todo" data-testid="holding-open"><mat-icon>help</mat-icon><ng-container i18n="@@holdings.open">Noch Punkte offen, Menge kann falsch sein</ng-container></span>
           } @else {
-            <span class="meter" role="img" [attr.aria-label]="(g.freePercent | number: '1.0-0') + ' % steuerfrei verkaufbar'"><span [style.width.%]="g.freePercent"></span></span>
+            <span class="meter" role="img" [attr.aria-label]="(g.freePercent | number: '1.0-0') + ' % über der Haltefrist'"><span [style.width.%]="g.freePercent"></span></span>
             <span class="small">@if (g.freePercent > 0 && g.freePercent < 100) { {{ g.freePercent | number: '1.0-0' }} % steuerfrei, }{{ g.freeText }}</span>
           }
         </span>
