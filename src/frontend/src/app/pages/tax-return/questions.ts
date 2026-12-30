@@ -165,7 +165,7 @@ export const CHAPTERS: Chapter[] = [
       },
       { id: 'crypto', kind: 'crypto', title: 'Deine Coins {jahr}', short: 'Krypto', lead: 'Käufe, Verkäufe und Erträge kommen aus deinen Konten. Eintragen musst du hier nichts.', when: crypto },
       { id: 'losscarry', kind: 'yesno', title: 'Hat das Finanzamt bei dir einen Verlustvortrag festgestellt?', short: 'Verlustvortrag', lead: 'Gemeint ist ein eigener Bescheid über Verluste aus privaten Veräußerungsgeschäften, etwa mit Coins, aus einem früheren Jahr.', fields: ['assessedLossCarry'], when: has('CryptoSpot') },
-      { id: 'othersales', kind: 'yesno', title: 'Hast du noch etwas innerhalb eines Jahres gekauft und verkauft?', short: 'Andere Verkäufe', lead: 'Zum Beispiel Gold. Alltagsgegenstände wie Auto oder Möbel zählen nicht.', fields: ['otherPrivateSales'], when: has('CryptoSpot') },
+      { id: 'othersales', kind: 'yesno', title: 'Hast du außerhalb deiner Konten etwas innerhalb eines Jahres gekauft und verkauft?', short: 'Andere Verkäufe', lead: 'Zum Beispiel Goldmünzen oder Coins auf einem Konto, das hier fehlt. Was auf deinen Konten in der App liegt, zählt schon. Auto und Möbel zählen nicht.', fields: ['otherPrivateSales'], when: has('CryptoSpot') },
       { id: 'stakingcosts', kind: 'yesno', title: 'Hattest du Kosten für Staking oder Lending?', short: 'Kosten für Staking', lead: 'Nur Kosten, die direkt mit diesen Erträgen zusammenhängen.', fields: ['section22Expenses'], when: has('CryptoIncome') },
     ],
   },

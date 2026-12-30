@@ -37,13 +37,15 @@ export const euros = (v: number): string => `${v < 0 && Math.abs(v) >= 0.005 ? '
 export const pieces = (v: number): string => Math.abs(v).toLocaleString('de-DE', { maximumFractionDigits: 6 });
 export const day = (iso: string): string => iso.split('-').reverse().join('.');
 
+const METAL = /\b(xetra-?gold|gold|silber|silver|platin|platinum|palladium)\b/i;
+
 /** Frage in einem Satz, dazu die Folge in einem zweiten. */
 export function wording(v: SecurityQuestionView): { title: string; text: string } {
   const q = v.question;
   const paper = v.paper ?? 'dieses Papier';
   const at = v.account ? ` bei ${v.account}` : '';
   switch (q.type) {
-    case 'Kind': return { title: `Was für ein Papier ist ${paper}?`, text: 'Davon hängt ab, wie viel steuerfrei bleibt. Es steht im Factsheet des Anbieters, oft unter „Teilfreistellung“ oder „Aktienquote“. Bis dahin rechnet die App ohne steuerfreien Teil.' };
+    case 'Kind': return { title: `Was für ein Papier ist ${paper}?`, text: METAL.test(paper) ? 'Kannst du dir das Metall liefern lassen, zählt ein Verkauf wie bei Goldmünzen und steht auf keiner Steuerbescheinigung. Es steht im Factsheet oder in den Fragen und Antworten des Anbieters unter „Lieferanspruch“ oder „Auslieferung“.' : 'Davon hängt ab, wie viel steuerfrei bleibt. Es steht im Factsheet des Anbieters, oft unter „Teilfreistellung“ oder „Aktienquote“. Bis dahin rechnet die App ohne steuerfreien Teil.' };
     case 'Action': return { title: `Was geschah am ${day(q.on!)} mit ${paper}?`, text: `${moved(q)}${at}. Der Broker nennt dazu nur „${q.event}“; die Abrechnung in deinem Postfach dort erklärt es.` };
     case 'Booking':
       return q.amountEur === null

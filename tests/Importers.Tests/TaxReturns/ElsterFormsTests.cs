@@ -197,4 +197,43 @@ public sealed class ElsterFormsTests
         ElsterForms.LinesVerified(2025).Should().BeTrue();
         ElsterForms.LinesVerified(2026).Should().BeFalse();
     }
+
+    [Fact]
+    public void Andere_private_Verkaeufe_stehen_auch_ohne_Coins_in_der_Anlage_SO()
+    {
+        var gold = Build(new CryptoFacts { OtherPrivateSales = 1500.90m });
+        gold.Single(f => f.Name == "Anlage SO").Lines.Select(l => (l.Line, l.Copy)).Should().Equal(("59", "1500"));
+        gold.Single(f => f.Name == "Anlage SO").Lines[0].Hint.Should().Contain("eigenen Aufstellung");
+
+        var both = Build(new CryptoFacts { Disposals = [Sale("BTC", 5000m, 3000m)], OtherPrivateSales = 700m });
+        Value(both, "Anlage SO", "58").Should().Be("2000");
+        Value(both, "Anlage SO", "59").Should().Be("700");
+        Build(new CryptoFacts { OtherPrivateSales = 300m, Section23BelowLimit = true }).Should().NotContain(f => f.Name == "Anlage SO", "unter der Freigrenze entfällt die Eintragung");
+    }
+
+    private static ReturnBenefit Limit(CryptoFacts facts, ReturnInputs inputs)
+    {
+        var areas = new HashSet<ReturnArea> { ReturnArea.CryptoSpot };
+        return ReturnEstimate.Benefits(ReturnEstimate.Input(2025, Person, areas, inputs, facts), null, areas, inputs, facts).Single(b => b.LegalBasis == "§ 23 Abs. 3 Satz 5 EStG");
+    }
+
+    [Fact]
+    public void Freigrenze_nennt_was_mitzaehlt_und_was_noch_offen_ist()
+    {
+        var facts = new CryptoFacts { Disposals = [Sale("BTC", 1500m, 1300m)], Section23BelowLimit = true, Basis = new(1000m, 3, [], [], false) };
+        var sure = Limit(facts, new ReturnInputs { Answers = new Dictionary<string, string> { ["othersales"] = Answer.No } });
+        sure.Title.Should().Be("Krypto-Gewinn bleibt steuerfrei");
+        sure.Text.Should().Be("200,00 € von weniger als 1.000 €. Gezählt sind 3 Konten in der App. Aktien, Fonds und Futures nutzen diese Grenze nicht.");
+        sure.Question.Should().BeNull();
+
+        var asked = Limit(facts, new ReturnInputs());
+        asked.Title.Should().Be("Krypto-Gewinn liegt bisher unter der Freigrenze");
+        asked.Text.Should().EndWith("Offen ist, ob du außerhalb der App etwas verkauft hast, zum Beispiel Gold.");
+        asked.Question.Should().Be("othersales");
+
+        var parts = Limit(facts with { OtherPrivateSales = 450m, Basis = new(1000m, 1, ["Börse A"], ["Wallet B"], false) }, new ReturnInputs { OtherPrivateSales = 300m });
+        parts.Title.Should().Be("Gewinn aus privaten Verkäufen liegt bisher unter der Freigrenze");
+        parts.Text.Should().StartWith("650,00 € von weniger als 1.000 €: Coins 200,00 €, Gold-Papiere und Ähnliches aus deinen Depots 150,00 €, deine Angabe zu anderen Verkäufen 300,00 €. Gezählt ist 1 Konto")
+            .And.Contain("Es fehlen noch Buchungen von Börse A.").And.Contain("Ohne Buchungen: Wallet B.");
+    }
 }

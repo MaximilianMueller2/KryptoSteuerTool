@@ -124,11 +124,12 @@ App nur Feldnamen, bis `ElsterForms.LinesVerified` nach einem Abgleich erweitert
 
 - Hauptvordruck: Z. 18 (verheiratet seit), 19 (Veranlagungsart), 20 bis 24 (zweite Person), 30 (IBAN).
 - Anlage SO: erster Verkauf einzeln (Z. 45–51, 58), weitere als Summe (Z. 59) mit Einzelaufstellung im Report; Staking u. a. Z. 14–20.
+  Andere private Verkäufe (Gold, Papiere mit Lieferanspruch) stehen als Summe in Z. 59; dafür nennt die App dem Nutzer die nötige eigene Aufstellung (bis #164 fehlten sie im Formular).
   Unter der Freigrenze (§ 23: unter 1.000 EUR, § 22 Nr. 3: unter 256 EUR) entfällt die Eintragung, Verluste werden immer eingetragen.
 - Anlage KAP: Futures netto in Z. 19, Verlust-Positionen zusätzlich in Z. 22; Steuerbescheinigung Z. 7–17 und 37–41; Z. 4 nur, wenn die
   Günstigerprüfung laut Schätzung etwas bringt, sonst Z. 5. Fonds im Auslandsdepot in Anlage KAP-INV vor Teilfreistellung, je Fondsart.
 - Depots ohne deutschen Steuerabzug füllt die App aus den Buchungen (`SecurityFacts`, [36](36-wertpapiere.md)). Eigene Eintragungen gehen vor. Papiere mit Lieferanspruch zählen als andere private Verkäufe,
-  aber nur in der Steuererklärung; ein davon getrennt gespeicherter Krypto-Report kennt sie nur, wenn man sie dort selbst angibt.
+  aber nur in der Steuererklärung. Die Frage nach anderen Verkäufen meint nur, was außerhalb der Konten in der App liegt, und kommt hinzu (bis #164 ersetzte sie den Betrag aus den Depots, das war falsch); ein davon getrennt gespeicherter Krypto-Report kennt sie nur, wenn man sie dort selbst angibt.
 - Lohn: Anlage N Z. 5–8, 20 (Kurzarbeitergeld), 51 (Fahrtkostenzuschüsse); Anlage Vorsorgeaufwand Z. 4, 9 (Arbeitgeberanteil), 11, 13, 34, 36 (Zuschüsse), 43.
 - Werbungskosten: Anlage N Z. 29 (Tage zur Arbeit), 30 (Kilometer), 31 (davon Pkw) oder 33 (andere Verkehrsmittel), 62 (Sonstiges). Bis #157 stand hier alles in Z. 27, das war falsch.
 - Lohnersatz, Rente, Versicherungen (#159): Hauptvordruck Z. 34 (Sparzulage) und 35 (Einkommensersatzleistungen); Anlage R Z. 4 bis 6; Vorsorgeaufwand Z. 8 (Rürup), 16, 18, 21 (selbst gezahlt, Zuschuss),
@@ -177,3 +178,16 @@ und eine Hersteller-ID (<https://www.elster.de/eportal/infoseite/entwickler>), d
 Pflichtabgabe bis 31. Juli des Folgejahres (am Wochenende der nächste Werktag; bis 2023 verlängert), freiwillig bis 31.12. des vierten Folgejahres.
 Als Pflicht gewertet: mehr als 410 EUR Einkünfte neben dem Lohn, Kapitalerträge ohne Steuerabzug über dem Pauschbetrag, festgestellter Verlustvortrag,
 mehr als 410 EUR Lohnersatz (Kurzarbeitergeld, Elterngeld, Krankengeld u. Ä.), laut Belegen zwei Jobs zur selben Zeit, eine Rente über 410 EUR neben dem Lohn oder ohne Lohn über dem Grundfreibetrag.
+
+## Freigrenze nach § 23: worauf die Aussage beruht (#165)
+
+Die Freigrenze gilt je Person für alle privaten Verkäufe zusammen, also Coins, Gold und Papiere mit Lieferanspruch. Aktien, Fonds, Zinsen und Futures fallen unter § 20 EStG und können sie nicht aufbrauchen.
+Die App zählt alle Konten des Profils von selbst zusammen. Von einem Verkauf auf einem unbekannten Konto kann sie nichts wissen. Deshalb nennt „In der Rechnung berücksichtigt“ immer Betrag, Grenze, Teile und Zahl der gezählten Konten (`Section23Basis`, `ReturnEstimate.BelowLimit`).
+
+„Bleibt steuerfrei“ steht dort nur, wenn nichts mehr offen ist. Sonst heißt es „liegt bisher unter der Freigrenze“, mit dem Grund:
+
+- Das Jahr läuft noch, oder in den Krypto-Daten oder bei den Wertpapieren ist etwas ungeklärt.
+- Bei einem Konto reichen die Buchungen nicht bis Silvester, oder sie haben im Jahr eine Lücke. Ein Abruf, eine Datei oder „nichts Neues“ nach Silvester genügt. Das steht auch unter „Noch zu klären“, mit Namen und Verweis auf die Konten.
+- Die Frage nach Verkäufen außerhalb der App ist nicht beantwortet; ein Knopf führt dorthin.
+
+Konten ohne eine einzige Buchung (etwa eine Wallet, von der nur der Stand bekannt ist) werden genannt, ändern den Titel aber nicht.

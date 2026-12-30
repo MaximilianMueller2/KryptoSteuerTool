@@ -147,9 +147,9 @@ public static class ReturnEstimate
                 Add("Krypto-Verluste aus Vorjahren", $"{E(c.LossCarryUsed)} Verlustvortrag mindern den Gewinn dieses Jahres.", "§ 23 Abs. 3 EStG",
                     Effect(input with { OtherIncome = input.OtherIncome + c.LossCarryUsed }), evenWithoutEffect: true);
             if (c.Section23BelowLimit && c.Section23Total > 0m)
-                Add("Krypto-Gewinn bleibt steuerfrei", $"{E(c.Section23Total)} liegen unter der Freigrenze.", "§ 23 Abs. 3 Satz 5 EStG", null, evenWithoutEffect: true);
+                list.Add(BelowLimit(i, c));
             if (c.Section23Total < 0m)
-                Add("Verlust aus Krypto-Verkäufen", $"{E(-c.Section23Total)} Verlust werden festgestellt und mindern Krypto-Gewinne anderer Jahre.", "§ 23 Abs. 3 Satz 7 und 8 EStG", null, evenWithoutEffect: true);
+                Add(c.OtherPrivateSales == 0m ? "Verlust aus Krypto-Verkäufen" : "Verlust aus privaten Verkäufen", $"{E(-c.Section23Total)} Verlust werden festgestellt und mindern Gewinne aus privaten Verkäufen anderer Jahre.", "§ 23 Abs. 3 Satz 7 und 8 EStG", null, evenWithoutEffect: true);
         }
 
         if (areas.Contains(ReturnArea.CryptoIncome) && c.Section22BelowLimit && c.Section22Income > 0m)
@@ -157,6 +157,28 @@ public static class ReturnEstimate
         if (estimate is { OtherCapitalLossCarry: > 0m })
             Add("Verlust aus Futures", $"{E(estimate.OtherCapitalLossCarry)} werden festgestellt und mindern künftige Kapitalerträge.", "§ 20 Abs. 6 EStG", null, evenWithoutEffect: true);
         return list.OrderByDescending(b => b.EffectEur ?? 0m).ToList();
+    }
+
+    /// <summary>
+    /// Nennt, was zur Freigrenze gezählt hat und was die Aussage noch ändern könnte. Aktien, Fonds und Futures fallen unter § 20 EStG und
+    /// können sie nicht aufbrauchen, ein Verkauf auf einem Konto außerhalb der App schon.
+    /// </summary>
+    private static ReturnBenefit BelowLimit(ReturnInputs i, CryptoFacts c)
+    {
+        var coins = c.Disposals.Sum(d => d.GainEur);
+        var stated = i.OtherPrivateSales ?? 0m;
+        var papers = c.OtherPrivateSales - stated;
+        var parts = new[] { (coins, "Coins"), (papers, "Gold-Papiere und Ähnliches aus deinen Depots"), (stated, "deine Angabe zu anderen Verkäufen") }.Where(p => p.Item1 != 0m).ToList();
+        var asked = i.OtherPrivateSales is null && i.Answers?.GetValueOrDefault("othersales") is not Answer.No;
+        var basis = c.Basis;
+        var open = asked || basis is { Open: true } or { Behind.Count: > 0 };
+        var name = parts is [(_, "Coins")] ? "Krypto-Gewinn" : "Gewinn aus privaten Verkäufen";
+        var text = $"{E(c.Section23Total)}{(basis is null ? "" : $" von weniger als {basis.LimitEur.ToString("N0", De)} €")}{(parts.Count > 1 ? $": {string.Join(", ", parts.Select(p => $"{p.Item2} {E(p.Item1)}"))}" : "")}."
+            + (basis is null ? "" : $" Gezählt {(basis.Accounts == 1 ? "ist 1 Konto" : $"sind {basis.Accounts} Konten")} in der App. Aktien, Fonds und Futures nutzen diese Grenze nicht.")
+            + (basis is { Behind: { Count: > 0 } behind } ? $" Es fehlen noch Buchungen von {string.Join(", ", behind)}." : "")
+            + (basis is { Empty: { Count: > 0 } empty } ? $" Ohne Buchungen: {string.Join(", ", empty)}." : "")
+            + (asked ? " Offen ist, ob du außerhalb der App etwas verkauft hast, zum Beispiel Gold." : "");
+        return new ReturnBenefit($"{name} {(open ? "liegt bisher unter der Freigrenze" : "bleibt steuerfrei")}", text, "§ 23 Abs. 3 Satz 5 EStG", null, asked ? "othersales" : null);
     }
 
     /// <summary>Felder, die bisher leer sind, mit der allgemeinen Regel dazu. Ob etwas zutrifft, entscheidet der Nutzer.</summary>
