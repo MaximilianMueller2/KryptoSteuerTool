@@ -77,8 +77,13 @@ public sealed class EquityService(
         var clean = StockCloses.Unsplit(points).Closes;
         var check = CompanyChecks.Of(new(known, equity.PriceUsd, known is null ? null : await UsdPerAsync(known.Currency, cancellationToken), equity.Sector, points));
         return new(CardOf(equity, await EuroAsync(cancellationToken)), StateOf(known is not null, numbersKey, numbers), known, check, cik, new[] { numbers, events, closes }.Any(t => t is { IsCompleted: false }), await sec.StatusAsync(cancellationToken),
-            StockOutlook.Of(clean, today), StateOf(told is not null, eventsKey, events), told is null ? null : CompanyFilings.DatesOf(told.Results, clean, today), told is null ? null : CompanyFilings.InsiderOf(told, today));
+            StockOutlook.Of(clean, today), StateOf(told is not null, eventsKey, events), told is null ? null : CompanyFilings.DatesOf(told.Results, clean, today), told is null ? null : CompanyFilings.InsiderOf(told, today),
+            equity.American ? StockForces.Of(clean, await FundAsync(MarketIds.LargeCapEtf, cancellationToken), await FundAsync(MarketIds.TechEtf, cancellationToken), told?.Results ?? [], today) : null);
     }
+
+    /// <summary>Ein Fonds zum Vergleich, um Splits bereinigt: Hier zählt der reine Wert, wie beim Kurs der Aktie.</summary>
+    private async Task<IReadOnlyList<SeriesPoint>> FundAsync(string id, CancellationToken cancellationToken) =>
+        StockCloses.Unsplit([.. (await series.LoadAsync(id, cancellationToken)).Where(p => p.Day >= DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime).AddYears(-2))]).Closes;
 
     /// <summary>Startet den Abruf im Hintergrund, wenn der Stand fehlt oder zu alt ist; <c>null</c>, wenn nichts zu tun ist.</summary>
     private Task? Start(string key, TimeSpan age, Func<IServiceProvider, CancellationToken, Task<string>> fetch, (DateTimeOffset AtUtc, string Json)? known)

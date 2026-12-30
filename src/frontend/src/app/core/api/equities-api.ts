@@ -43,9 +43,14 @@ export interface InsiderSummary {
   days: number; buyers: number; boughtUsd: number; sellers: number; soldUsd: number; plannedSoldUsd: number; unpriced: number; skipped: number;
   buys: { day: string; role: string; usd: number | null }[];
 }
+/** Woher die täglichen Bewegungen kamen, in Prozent; die drei Anteile ergeben 100. `beta`: So stark ging die Aktie mit, wenn sich der S&P 500 um 1 % bewegte. `market` bei einem Tag oder Zeitraum: So viel erklärt der Gesamtmarkt. `results`: kurz nach Geschäftszahlen. */
+export interface StockInfluence {
+  days: number; from: string; through: string; market: number; tech: number; own: number; beta: number;
+  ownDays: { day: string; percent: number; market: number; results: boolean }[]; recent: { from: string; percent: number; market: number };
+}
 export interface EquitySheet {
   card: EquityCard; state: NumbersState; numbers: CompanyNumbers | null; check: CompanyCheck; cik: number | null; refreshing: boolean; sec: SecStatus;
-  forecast: StockForecast | null; eventsState: NumbersState; results: ResultDates | null; insider: InsiderSummary | null;
+  forecast: StockForecast | null; eventsState: NumbersState; results: ResultDates | null; insider: InsiderSummary | null; influence: StockInfluence | null;
 }
 
 @Injectable({ providedIn: 'root' })

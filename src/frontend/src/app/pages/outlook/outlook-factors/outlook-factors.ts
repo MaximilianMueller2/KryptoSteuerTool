@@ -1,10 +1,11 @@
 import { Component, computed, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { AssetOutlookView } from '../../../core/api/outlook-api';
+import { FactorMap } from '../../market/factor-map/factor-map';
 import { change, factorsOf, swingReading } from '../outlook-readings';
 
 /** Was in der Rechnung steckt, wie es gerade wirkt und was in der Rückrechnung nicht half. */
-@Component({ selector: 'ks-outlook-factors', imports: [MatIconModule], templateUrl: './outlook-factors.html', styleUrl: './outlook-factors.scss' })
+@Component({ selector: 'ks-outlook-factors', imports: [FactorMap, MatIconModule], templateUrl: './outlook-factors.html', styleUrl: './outlook-factors.scss' })
 export class OutlookFactors {
   readonly view = input.required<AssetOutlookView>();
   readonly kind = input.required<'stocks' | 'commodities'>();
@@ -21,5 +22,4 @@ export class OutlookFactors {
   private readonly all = computed(() => factorsOf(this.kind(), this.view().monthly));
   protected readonly counts = computed(() => this.all().filter((f) => f.counts).map((f) => ({ ...f, now: this.now()[f.name] ?? '' })));
   protected readonly tested = computed(() => this.all().filter((f) => !f.counts));
-  protected readonly missing = computed(() => (this.kind() === 'stocks' ? 'Gewinne und Bewertung der Unternehmen (KGV), Zinsen und Konjunktur' : 'Lagerbestände, Förderung und Ernten, Käufe der Zentralbanken und Zinsen'));
 }
