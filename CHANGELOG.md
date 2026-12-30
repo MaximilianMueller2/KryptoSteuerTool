@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Deine Zahlen bleiben bei dir:** Alle Beispieldateien für die automatischen Prüfungen sind vollständig erfunden, und ein neues Prüfskript sucht vor dem Hochladen nach echten Beträgen. An der App selbst ändert sich nichts.
 - **Dein Fahrplan:** Der Finanzplan geht jetzt vor wie ein guter Berater. Sieben Fragen, von „Wie viel bleibt übrig?“ bis „Arbeitet mein Geld gut verteilt?“, jede mit ihrem Stand, und vorn immer der eine Schritt, der am meisten bringt.
 - **Was bringt dich am schnellsten weiter?** Vergleiche, was weniger Ausgaben, mehr Gehalt oder eine andere Anlage über 5 bis 30 Jahre ausmachen. Ein Satz sagt dir, was am meisten bringt.
 - **Finanzplan lädt sparsamer:** Beim Öffnen braucht dein Rechner etwa halb so viel Rechenzeit wie vorher, bei gleichen Zahlen.
