@@ -43,6 +43,12 @@ public interface IImporter
     IReadOnlyList<SourceId> TwinsOf(string externalId) => [];
 
     /// <summary>
+    /// Datei und Schnittstelle dieser Börse stellen Gebühren verschieden dar. Dann gilt eine Buchung schon als dieselbe, wenn zum selben Zeitpunkt dieselbe Menge
+    /// desselben Coins in dieselbe Richtung ging.
+    /// </summary>
+    bool MatchesByCoin => false;
+
+    /// <summary>
     /// Konto, zu dem Dateien dieser Quelle gehören (Plattform, Vorgaben fürs Anlegen); <c>null</c> bei Quellen ohne feste Plattform
     /// wie dem allgemeinen CSV. Damit ordnet der Sammel-Upload Dateien ohne Rückfrage zu.
     /// </summary>

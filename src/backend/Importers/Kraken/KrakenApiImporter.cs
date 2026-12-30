@@ -57,6 +57,10 @@ public sealed class KrakenApiImporter : EntryBundleImporter
     public override string Source => SourceName;
     public override AccountPreset Preset { get; } = new("Kraken", "Kraken", AccountType.Exchange, "IE");
     protected override string Prefix => "kraken";
+    public override IReadOnlyList<SourceId> TwinsOf(string externalId) => [new(KrakenCsvImporter.SourceName, externalId)];
+
+    /// <summary>Ob Einträge dieser Art paarweise kommen und über die <c>refid</c> zusammengehören.</summary>
+    internal static bool IsPaired(string type) => Paired.Contains(type);
 
     /// <summary>Fasst die Einträge je Vorgang zusammen. Fehlt einem ganz frischen Handel noch eine Seite, kommt er erst mit dem nächsten Abruf.</summary>
     public static IEnumerable<EntryGroup> Group(IReadOnlyDictionary<string, JsonElement> ledger, DateTimeOffset now) => ledger
@@ -67,7 +71,9 @@ public sealed class KrakenApiImporter : EntryBundleImporter
 
     private static DateTimeOffset TimeOf(JsonElement e) => DateTimeOffset.FromUnixTimeMilliseconds((long)(Number(e, "time") * 1000m));
 
-    private protected override IReadOnlyList<Transaction> Normalize(IReadOnlyList<JsonElement> entries, ImportTxBuilder b)
+    private protected override IReadOnlyList<Transaction> Normalize(IReadOnlyList<JsonElement> entries, ImportTxBuilder b) => Book(entries, b);
+
+    internal static IReadOnlyList<Transaction> Book(IReadOnlyList<JsonElement> entries, ImportTxBuilder b)
     {
         var rows = entries.Select(e => (Coin: KrakenAssets.Coin(Text(e, "asset") ?? ""), Amount: Number(e, "amount"), Fee: Number(e, "fee"), Credit: KrakenAssets.IsFeeCredit(Text(e, "asset") ?? "")))
             .Where(r => !r.Credit).ToList();

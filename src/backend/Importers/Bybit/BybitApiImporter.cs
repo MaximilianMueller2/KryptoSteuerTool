@@ -120,7 +120,7 @@ public sealed class BybitApiImporter : IImporter
     // ---- Kauf, Verkauf, Tausch ---------------------------------------------------------------------------
 
     /// <summary>Eine Ausführung am Spotmarkt: je Coin eine Zeile; die Gebühr steckt in <c>change</c> und wird getrennt ausgewiesen.</summary>
-    private static Transaction Fill(ImportTxBuilder b, List<JsonElement> rows)
+    internal static Transaction Fill(ImportTxBuilder b, List<JsonElement> rows)
     {
         var time = BybitBundle.LogTime(rows[0]);
         var symbol = BybitJson.Text(rows[0], "symbol") ?? "";
@@ -148,7 +148,7 @@ public sealed class BybitApiImporter : IImporter
         return Math.Abs(quote / basis - price) <= price * PriceTolerance;
     }
 
-    private static Transaction Exchange(
+    internal static Transaction Exchange(
         ImportTxBuilder b, DateTimeOffset time, string note, string fromCoin, decimal from, string toCoin, decimal to, TransactionLeg[]? fees = null, bool plausible = true)
     {
         var type = IsFiat(fromCoin) ? TransactionType.Buy : IsFiat(toCoin) ? TransactionType.Sell : TransactionType.Trade;
@@ -172,7 +172,7 @@ public sealed class BybitApiImporter : IImporter
 
     // ---- Handelskonto ------------------------------------------------------------------------------------
 
-    private static IReadOnlyList<Transaction> LogRow(ImportTxBuilder b, JsonElement row, bool matched)
+    internal static IReadOnlyList<Transaction> LogRow(ImportTxBuilder b, JsonElement row, bool matched)
     {
         var type = BybitJson.Text(row, "type") ?? "";
         var category = BybitJson.Text(row, "category") ?? "";

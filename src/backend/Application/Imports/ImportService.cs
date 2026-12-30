@@ -190,7 +190,7 @@ public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore
         }
 
         // Dieselbe Buchung aus einer anderen Quelle (z. B. Bitget-CSV und Bitget-API) nicht doppelt zählen.
-        var crossSource = await RemoveCrossSourceDuplicatesAsync(run, raws, transactions, cancellationToken);
+        var crossSource = await RemoveCrossSourceDuplicatesAsync(run, importer, assets, raws, transactions, cancellationToken);
         if (crossSource > 0)
         {
             duplicates += crossSource;
@@ -274,35 +274,60 @@ public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore
     /// </summary>
     private static readonly TimeSpan CrossSourceTransferTolerance = TimeSpan.FromHours(2);
 
-    private static TimeSpan ToleranceOf(Transaction tx) =>
-        tx.Type is TransactionType.Deposit or TransactionType.Withdrawal ? CrossSourceTransferTolerance : CrossSourceTolerance;
+    /// <summary>Umtausch: Auftrag und Gutschrift liegen einige Sekunden auseinander, und jede Quelle nennt einen anderen der beiden Zeitpunkte.</summary>
+    private static readonly TimeSpan CrossSourceTradeTolerance = TimeSpan.FromSeconds(10);
+
+    private static TimeSpan ToleranceOf(Transaction tx) => tx.Type switch
+    {
+        TransactionType.Deposit or TransactionType.Withdrawal => CrossSourceTransferTolerance,
+        TransactionType.Buy or TransactionType.Sell or TransactionType.Trade => CrossSourceTradeTolerance,
+        _ => CrossSourceTolerance,
+    };
 
     private async Task<int> RemoveCrossSourceDuplicatesAsync(
-        ImportRun run, List<RawRecord> raws, List<Transaction> transactions, CancellationToken cancellationToken)
+        ImportRun run, IImporter importer, AssetCatalog assets, List<RawRecord> raws, List<Transaction> transactions, CancellationToken cancellationToken)
     {
         if (transactions.Count == 0)
             return 0;
 
         var from = transactions.Min(t => t.TimestampUtc - ToleranceOf(t));
         var to = transactions.Max(t => t.TimestampUtc + ToleranceOf(t));
-        var others = await store.FindOtherSourceFingerprintsAsync(run.AccountId, run.Source, from, to, cancellationToken);
+        var others = await store.FindOtherSourcesAsync(run.AccountId, run.Source, from, to, cancellationToken);
         if (others.Count == 0)
             return 0;
 
         // Jede bestehende Buchung kann nur einmal "verbraucht" werden: zwei gleiche neue Zeilen bei einer bestehenden
         // ergeben ein Duplikat und eine neue Buchung.
-        var pool = others.GroupBy(o => o.Fingerprint).ToDictionary(g => g.Key, g => g.Select(o => o.TimestampUtc).ToList());
+        var pool = others.GroupBy(o => o.Fingerprint()).ToDictionary(g => g.Key, g => g.ToList());
+        var used = new HashSet<Transaction>();
         var drop = new HashSet<Transaction>();
         foreach (var tx in transactions)
         {
-            if (!pool.TryGetValue(tx.Fingerprint(), out var times))
-                continue;
-            var near = times.Where(t => (t - tx.TimestampUtc).Duration() <= ToleranceOf(tx)).ToList();
-            if (near.Count == 0)
-                continue;
-            times.Remove(near.MinBy(t => (t - tx.TimestampUtc).Duration()));
-            drop.Add(tx);
+            if (pool.TryGetValue(tx.Fingerprint(), out var same) && Nearest(tx, same) is { } twin)
+            {
+                used.Add(twin);
+                drop.Add(tx);
+            }
         }
+
+        if (importer.MatchesByCoin)
+        {
+            var moves = others.ToDictionary(o => o, o => CoinMoves(o, assets));
+            foreach (var tx in transactions.Where(t => !drop.Contains(t)))
+            {
+                var own = CoinMoves(tx, assets);
+                if (own.Count == 0 || Nearest(tx, others.Where(o => own.Overlaps(moves[o]))) is not { } twin) continue;
+                used.Add(twin);
+                drop.Add(tx);
+            }
+
+            // Ein Kauf mit Karte bringt seine Einzahlung mit; beide stammen aus derselben Zeile.
+            var rows = drop.SelectMany(t => t.RawRecordIds).ToHashSet();
+            drop.UnionWith(transactions.Where(t => t.RawRecordIds.Any(rows.Contains)));
+        }
+
+        Transaction? Nearest(Transaction tx, IEnumerable<Transaction> candidates) => candidates
+            .Where(o => !used.Contains(o) && (o.TimestampUtc - tx.TimestampUtc).Duration() <= ToleranceOf(tx)).MinBy(o => (o.TimestampUtc - tx.TimestampUtc).Duration());
 
         if (drop.Count == 0)
             return 0;
@@ -311,6 +336,20 @@ public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore
         transactions.RemoveAll(drop.Contains);
         raws.RemoveAll(r => droppedRaw.Contains(r.Id));
         return drop.Count;
+    }
+
+    /// <summary>Welche Coins in welcher Menge kamen oder gingen, je einmal ohne und mit der Gebühr im selben Coin. Landeswährungen zählen nicht, gleiche Beträge sind dort alltäglich.</summary>
+    private static HashSet<(Guid Asset, LegDirection Direction, decimal Amount)> CoinMoves(Transaction tx, AssetCatalog assets)
+    {
+        var moves = new HashSet<(Guid, LegDirection, decimal)>();
+        foreach (var leg in tx.Legs.Where(l => !l.IsFee && !assets.IsFiat(l.AssetId)))
+        {
+            var fee = tx.Legs.Where(l => l.IsFee && l.AssetId == leg.AssetId).Sum(l => l.Amount);
+            moves.Add((leg.AssetId, leg.Direction, leg.Amount));
+            moves.Add((leg.AssetId, leg.Direction, leg.Direction == LegDirection.Out ? leg.Amount + fee : leg.Amount - fee));
+        }
+
+        return moves;
     }
 
     private static ImportReport ReadReport(ImportRun run) =>

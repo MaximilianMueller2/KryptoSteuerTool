@@ -53,13 +53,12 @@ public sealed class EfImportStore(AppDbContext db) : IImportStore, IAccountRepos
         await db.RawRecords.AsNoTracking().Where(r => r.Source == source && r.ExternalId != null && externalIds.Contains(r.ExternalId))
             .Select(r => r.ExternalId!).ToHashSetAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<(DateTimeOffset TimestampUtc, string Fingerprint)>> FindOtherSourceFingerprintsAsync(
+    public async Task<IReadOnlyList<Transaction>> FindOtherSourcesAsync(
         Guid accountId, string excludeSource, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
-        var existing = await db.Transactions.AsNoTracking().Include(t => t.Legs)
+        return await db.Transactions.AsNoTracking().Include(t => t.Legs)
             .Where(t => t.AccountId == accountId && t.Source != excludeSource && t.TimestampUtc >= from && t.TimestampUtc <= to)
             .ToListAsync(cancellationToken);
-        return existing.Select(t => (t.TimestampUtc, t.Fingerprint())).ToList();
     }
 
     public async Task CommitAsync(
