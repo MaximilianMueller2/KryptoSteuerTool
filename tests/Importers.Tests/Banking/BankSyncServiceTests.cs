@@ -15,6 +15,8 @@ namespace KryptoSteuer.Importers.Tests.Banking;
 public class BankSyncServiceTests
 {
     private const string App = "7b0f4a52-6b1e-4a6e-9f0c-1f2e3d4c5b6a", Landing = "https://localhost/zurueck";
+    /// <summary>Das „ü“ kommt in verschlüsseltem Text nie zufällig vor.</summary>
+    private const string Pem = "PEM-Schlüssel";
 
     /// <param name="more">Weitere Felder, jeweils mit führendem Komma.</param>
     private static string Move(string day, string amount, string direction = "CRDT", string more = "") =>
@@ -145,7 +147,7 @@ public class BankSyncServiceTests
 
     private async Task Connect(string bank = "TradeRepublic")
     {
-        await Start(new BankKey(App, "PEM"), bank);
+        await Start(new BankKey(App, Pem), bank);
         await _service.ConfirmAsync(_imports.AccountId, $"{Landing}?state={_bank.Auth.GetProperty("state").GetString()}&code=abc%2B1", default);
     }
 
@@ -163,7 +165,7 @@ public class BankSyncServiceTests
         (status.Configured, status.Waiting).Should().Be((false, true));
         _store.Credentials.Should().BeEmpty("vor der Bestätigung gibt es nichts abzurufen");
         var stored = _store.Setups[_imports.AccountId];
-        (stored.EncryptedApiKey + stored.EncryptedSecret).Should().NotContain(App).And.NotContain("PEM");
+        (stored.EncryptedApiKey + stored.EncryptedSecret).Should().NotContain(App).And.NotContain(Pem);
     }
 
     [Fact]
@@ -189,13 +191,13 @@ public class BankSyncServiceTests
     public async Task Passt_der_Name_auf_mehrere_Banken_waehlt_der_Nutzer()
     {
         _bank.Answers["/aspsps"] = "{\"aspsps\":[{\"name\":\"Sparkasse Süd\"},{\"name\":\"ING\"},{\"name\":\"Sparkasse Nord\"}]}";
-        var several = await _service.StartAsync(_imports.AccountId, new BankKey(App, "PEM"), "Sparkasse", default);
+        var several = await _service.StartAsync(_imports.AccountId, new BankKey(App, Pem), "Sparkasse", default);
         several.Should().BeEquivalentTo(new BankStart(null, ["Sparkasse Nord", "Sparkasse Süd"]), o => o.WithStrictOrdering());
         _store.Setups.Should().BeEmpty("geraten wird nie");
         _bank.Calls.Should().NotContain("/auth");
 
-        (await _service.StartAsync(_imports.AccountId, new BankKey(App, "PEM"), "Andere Bank", default)).Banks.Should().HaveCount(3, "ein unbekannter Name führt zur ganzen Liste");
-        (await Fails(() => Start(new BankKey(App, "PEM")))).Should().Contain("Trade Republic");
+        (await _service.StartAsync(_imports.AccountId, new BankKey(App, Pem), "Andere Bank", default)).Banks.Should().HaveCount(3, "ein unbekannter Name führt zur ganzen Liste");
+        (await Fails(() => Start(new BankKey(App, Pem)))).Should().Contain("Trade Republic");
 
         await Connect("Sparkasse Süd");
         _bank.Auth.GetProperty("aspsp").GetProperty("name").GetString().Should().Be("Sparkasse Süd");
@@ -217,7 +219,7 @@ public class BankSyncServiceTests
 
         (await _service.StatusAsync(_imports.AccountId, default)).Should().BeEquivalentTo(new { Configured = false, KeyKnown = true });
         (await Start(null, "ING")).Should().StartWith("https://");
-        _bank.Keys[^1].Should().Be(new BankKey(App, "PEM"));
+        _bank.Keys[^1].Should().Be(new BankKey(App, Pem));
     }
 
     [Fact]
@@ -272,7 +274,7 @@ public class BankSyncServiceTests
     [Fact]
     public async Task Falsche_Adressen_werden_erklaert_und_veraendern_nichts()
     {
-        await Start(new BankKey(App, "PEM"));
+        await Start(new BankKey(App, Pem));
         (await Fails(() => _service.ConfirmAsync(_imports.AccountId, Landing, default))).Should().Contain("code=");
         (await Fails(() => _service.ConfirmAsync(_imports.AccountId, $"{Landing}?code=1&state=fremd", default))).Should().Contain("anderen Anmeldung");
         (await Fails(() => _service.ConfirmAsync(_imports.AccountId, $"{Landing}?error=access_denied&state=x", default))).Should().Contain("abgebrochen");
@@ -287,7 +289,7 @@ public class BankSyncServiceTests
     public async Task Unfertige_Anwendungen_nennen_den_naechsten_Schritt(string app, string expected)
     {
         _bank.Answers["/application"] = app;
-        (await Fails(() => Start(new BankKey(App, "PEM")))).Should().Contain(expected);
+        (await Fails(() => Start(new BankKey(App, Pem)))).Should().Contain(expected);
         _store.Setups.Should().BeEmpty();
     }
 
@@ -295,8 +297,8 @@ public class BankSyncServiceTests
     public async Task Nur_eine_sichere_Webadresse_darf_im_Browser_landen()
     {
         _bank.Answers["/auth"] = "{\"url\":\"javascript:alert(1)\"}";
-        (await Fails(() => Start(new BankKey(App, "PEM")))).Should().Contain("Anmeldeseite");
-        (await Fails(() => Start(new BankKey("datei", "PEM")))).Should().Contain(".pem");
+        (await Fails(() => Start(new BankKey(App, Pem)))).Should().Contain("Anmeldeseite");
+        (await Fails(() => Start(new BankKey("datei", Pem)))).Should().Contain(".pem");
     }
 
     [Fact]
@@ -313,7 +315,7 @@ public class BankSyncServiceTests
         (await _service.GetBalancesAsync(_imports.AccountId, default)).Should().ContainKey("EUR", "der letzte Stand bleibt mit seinem Datum sichtbar");
 
         await Start(null);
-        _bank.Keys[^1].Should().Be(new BankKey(App, "PEM"));
+        _bank.Keys[^1].Should().Be(new BankKey(App, Pem));
         (await _service.StatusAsync(_imports.AccountId, default)).Should().BeEquivalentTo(new { Configured = true, Waiting = true });
     }
 
