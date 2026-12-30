@@ -29,6 +29,7 @@ public static class ImportersAssembly
         services.AddSingleton<IImporter, BitvavoApiImporter>();
         services.AddSingleton<IImporter, BybitApiImporter>();
         services.AddSingleton<IImporter, Kraken.KrakenApiImporter>();
+        services.AddSingleton<IImporter, Kraken.KrakenFuturesImporter>();
         services.AddSingleton<IImporter, Coinbase.CoinbaseApiImporter>();
         services.AddSingleton<IImporter, Bybit.BybitCsvImporter>();
         services.AddSingleton<IImporter, Kraken.KrakenCsvImporter>();

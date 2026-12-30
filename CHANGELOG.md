@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Kraken Futures verbinden:** Mit einem Key, der nur lesen darf, holt die App Gewinne, Verluste, Gebühren und Finanzierungskosten von selbst und zeigt offene Positionen unter „Vermögen“. Lege dafür ein eigenes Konto „Kraken Futures“ an. Bisher nur mit nachgestellten Antworten geprüft.
+- **Dollar richtig gerechnet:** Käufe und Verkäufe gegen Dollar und andere Währungen zählen jetzt in der Steuer, umgerechnet mit dem Kurs der Europäischen Zentralbank. Vorher hieß es „nicht unterstützt“. Dollar auf einer Börse stehen unter „Vermögen“ beim Geld.
+- **Futures in Bitcoin und anderen Coins:** Die App holt die nötigen Kurse jetzt selbst.
 - **Firefox und Safari geprüft:** Alle wichtigen Seiten sind jetzt auch dort in allen Größen durchgesehen. Dazu sind die Bausteine der App auf dem neuesten Stand; bekannte Sicherheitslücken in Hilfsprogrammen sind geschlossen.
 - **Programm fürs Finanzamt beschrieben:** Das Unterlagenpaket enthält jetzt ein eigenes PDF, das erklärt, wie die App mit Buchungen umgeht, wie sie Änderungen verhindert und was sie selbst prüft.
 - **Dateien von Kraken, Coinbase und Bybit:** Du kannst den Export dieser Börsen jetzt direkt hochladen, ohne Vorlage. Hast du schon einen API-Key hinterlegt, zählt trotzdem nichts doppelt. Was die Datei nicht eindeutig sagt, fragt die App nach.

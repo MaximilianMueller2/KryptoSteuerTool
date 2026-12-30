@@ -7,7 +7,7 @@ Alle Besitztümer an einer Stelle (Bereich „Vermögen“, `/cockpit`). **Reine
 | Bereich | Menge | Wert |
 |---|---|---|
 | Krypto auf angebundenen Börsen | Kontostand direkt von der Börse (ersetzt den Bestand laut Buchungen) | aktueller Kurs |
-| Offene Futures bei Bitget und Bybit | Gewinn oder Verlust, den die Börse noch nicht gebucht hat; die Sicherheiten stehen beim Guthaben | aktueller Kurs, auch negativ |
+| Offene Futures bei Bitget, Bybit und Kraken Futures | Gewinn oder Verlust, den die Börse noch nicht gebucht hat; die Sicherheiten stehen beim Guthaben | aktueller Kurs, auch negativ |
 | Krypto auf anderen Konten | alle Buchungen samt Futures-Ergebnissen und Anfangsbeständen (`StockBook`), unabhängig von Kursen und offenen Prüfpunkten der Steuer | aktueller Kurs |
 | Geld auf angebundenen Börsen | EUR-Kontostand der Börse | Betrag |
 | Fonds auf genau einen Coin (z. B. XRP- oder Bitcoin-ETP) | Summe der Buchungen | geschätzt aus dem aktuellen Kurs des Coins |
@@ -18,6 +18,7 @@ Alle Besitztümer an einer Stelle (Bereich „Vermögen“, `/cockpit`). **Reine
 | alles Übrige (Immobilien, Bargeld, Schulden …) | – | von Hand, mit Datum |
 
 - **Unterseiten** (`core/navigation/areas.ts`, `?ansicht=`): Gesamtwert (Summe, `#orte`, `#anteile`, `#gegenwert`), Bestand (`#bestand`, `#bereich-…`), Verlauf (`#verlauf`, `#geldfluss`) und Streuung (`#depot`, ohne Wertpapiere mit einem Hinweis, wie sie dazukommen). Ein Verweis auf einen Abschnitt öffnet die passende Seite (`subPage`); neue Abschnitte dort unter `parts` eintragen. Ein Konto mit nur einem Posten führt direkt zum Konto, die übrigen klappen auf.
+- **Dollar und andere Währungen** auf einer Börse zählen als Geld, nicht als Coin. Der Dollar folgt dem Kurs von USDT (nur Anzeige); andere Währungen heißen „kein Kurs“. Bei CoinGecko fragt die App nie danach, dort tragen auch Coins solche Kürzel.
 - **Ohne laufenden Kurs** gilt für Coins und offene Futures der letzte gespeicherte Tageskurs, höchstens sieben Tage alt (`WealthInput.LastPrices`, `DailyCoinPrices.LatestAsync`), mit Datum und ohne „Live“. Gibt es auch den nicht, heißt es „kein Kurs“: Ein Bereich ganz ohne Kurs hat keinen Wert statt 0 € (`valueOf`), und der letzte Tag des Verlaufs wird nicht mit einer unvollständigen Summe überschrieben (`courseOf`, `isComparable`).
 - **Reste unter 1 €** stehen in „Dein Bestand heute“ eingeklappt am Ende (`holding-groups.ts`); mitgezählt werden sie.
 - **Aufbau:** Je Position ein Balken mit ihrem Anteil. Woher die Kurse kommen und was im Verlauf fehlt, steht aufgeklappt darunter.

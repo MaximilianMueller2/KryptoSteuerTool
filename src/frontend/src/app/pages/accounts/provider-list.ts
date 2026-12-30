@@ -151,7 +151,21 @@ export const PROVIDERS: Provider[] = [
     direct: true,
     steps: ['Auf der Website über das Profilsymbol „Documents“ öffnen und einen neuen Export anlegen.', '„Ledgers“, den ganzen Zeitraum und CSV wählen. Die Datei steht nach Minuten bis Tagen dort zum Download.'],
     help: 'https://support.kraken.com/de/articles/208267878-how-to-export-your-account-history',
-    note: 'Der erste Abruf holt deinen ganzen Verlauf. Kraken erlaubt nur wenige Anfragen, bei tausenden Buchungen dauert das einige Minuten. Kraken Futures ist ein eigenes Konto und kommt weder mit dem Abruf noch mit dieser Datei.',
+    note: 'Der erste Abruf holt deinen ganzen Verlauf. Kraken erlaubt nur wenige Anfragen, bei tausenden Buchungen dauert das einige Minuten. Handelst du auch bei Kraken Futures, lege dafür ein eigenes Konto „Kraken Futures“ an.',
+  }),
+  exchange({
+    name: 'Kraken Futures', country: 'IE', logo: 'kraken', aliases: ['Kraken Derivatives', 'Crypto Facilities'], identifierLabel: 'Konto-ID',
+    identifierHint: 'Wird automatisch übernommen, sobald ein API-Key hinterlegt ist.',
+    api: {
+      key: 'kraken-futures',
+      steps: [
+        'Bei Kraken das Konto für Futures („Derivatives“) öffnen, oben rechts auf deinen Namen, dann „Settings“ und „Create Key“. Ein Key von Kraken selbst passt hier nicht.',
+        'Bei „General API“ die Einstellung „Read Only“ wählen, bei „Withdrawal API“ die Einstellung „No Access“.',
+        'API-Key und Private Key gleich kopieren und hier eintragen; den Private Key zeigt Kraken nur einmal.',
+      ],
+    },
+    steps: ['Auf Kraken Pro die Seite für Exporte öffnen und bei „Product“ „Derivatives“ wählen.', 'Den ganzen Zeitraum wählen und den Export anfordern.'],
+    note: 'Coins und Geld, die du zwischen Kraken und Kraken Futures verschiebst, ordnet die App zu, wenn beide Konten hier stehen.',
   }),
   exchange({
     name: 'Coinbase', country: 'LU', logo: 'coinbase',

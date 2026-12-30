@@ -87,7 +87,7 @@ Alle anderen Börsen, Broker und Wallets legst du mit **„Konto hinzufügen“*
 3. **Anleitung daneben lesen:** wo deine Kennung (UID, Kunden- oder Depotnummer) steht, wie du an die CSV mit allen Buchungen kommst und ob die App die Buchungen per API selbst abrufen kann.
    Menüs ändern sich; der Link führt zur Hilfeseite des Anbieters. Für Anbieter, deren Datei die App noch nicht kennt, lädst du dort eine Vorlage samt Beispielen herunter.
 
-Solange ein Konto leer ist, steht die Anleitung offen am Konto, bei Bitget, Bitvavo, Bybit, Kraken und Coinbase samt den Feldern für den API-Key. Bei Wallets trägst du nur die **öffentliche** Adresse ein, niemals die Seed-Phrase.
+Solange ein Konto leer ist, steht die Anleitung offen am Konto, bei Bitget, Bitvavo, Bybit, Kraken, Kraken Futures und Coinbase samt den Feldern für den API-Key. Bei Wallets trägst du nur die **öffentliche** Adresse ein, niemals die Seed-Phrase.
 Liegen in der Wallet Bitcoin, Ethereum oder Solana, holt **„Verbinden“** am Konto den Bestand direkt aus der Blockchain und hält ihn alle 30 Minuten aktuell. Bei Bitcoin nimmst du am besten den öffentlichen Kontoschlüssel (xpub, ypub oder zpub) aus den
 Kontoeinstellungen deiner Wallet, weil viele Wallets für jede Zahlung eine neue Adresse nehmen. Für die Steuer ordnest du Überweisungen an die Wallet weiter unter „Krypto prüfen“ zu.
 Fehlt etwas fürs Finanzamt, steht am Konto genau ein Knopf dafür, z. B. „UID ergänzen“ oder bei einem Broker „Depotnummer ergänzen“ (eine Kunden-ID ist dort nicht nötig). Der Stift ändert Name, Art, Land,
@@ -135,12 +135,12 @@ Lücke nur mit einem CSV-Export, der den Zeitraum enthält. Bei Trade Republic u
 **Trade Republic verbinden:** Am Konto auf „Verbinden“ klicken und den Schritten folgen (einmalig etwa zehn Minuten, dann alle 90 Tage kurz erneuern). Danach kommt dein Guthaben von selbst, und die App sagt dir, wenn es Bewegungen gibt, die im letzten Export noch fehlen.
 Was in deinem Depot liegt, gibt Trade Republic auf diesem Weg nicht heraus; das kommt aus dem Export. Läuft ein Sparplan, zählt die App ihn bis dahin geschätzt mit und kennzeichnet das. Alle anderen Bewegungen stehen unter „Vermögen“ als noch nicht zugeordnet.
 
-**Von selbst aktuell:** Ist bei Bitget, Bitvavo, Bybit, Kraken oder Coinbase ein API-Key hinterlegt, holt die App neue Buchungen beim Start und beim Öffnen. Danach prüft sie alle zehn Sekunden den
+**Von selbst aktuell:** Ist bei Bitget, Bitvavo, Bybit, Kraken, Kraken Futures oder Coinbase ein API-Key hinterlegt, holt die App neue Buchungen beim Start und beim Öffnen. Danach prüft sie alle zehn Sekunden den
 Kontostand und holt bei einer Änderung sofort die Buchungen dazu. Oben steht, wie viele Konten live sind; ein Klick führt zu den Konten. Am Konto steht **Live**, **Live möglich** (es fehlt nur der Key) oder **Nur per Datei**.
 Dein Passwort braucht die App nie, nur einen eigenen Key mit Leserecht. Am Konto siehst du den **Kontostand direkt von der Börse** mit ungefährem Euro-Wert; klappt ein Abruf nicht, steht dort der Grund.
 „Lückenlos bis“ ist bei Dateien vorsichtig gerechnet: die letzte Buchung der Datei, weil das Exportdatum nicht in der Datei steht.
 
-Bei Bitget, Bitvavo, Bybit, Kraken und Coinbase verbindest du dort auch die API („Live verbinden“ im Konto aufklappen); bei Bitget, Bybit und Kraken wird die Nummer des Kontos dabei als Kennung übernommen.
+Bei Bitget, Bitvavo, Bybit, Kraken, Kraken Futures und Coinbase verbindest du dort auch die API („Live verbinden“ im Konto aufklappen); bei Bitget, Bybit und Kraken wird die Nummer des Kontos dabei als Kennung übernommen.
 **Löschen** gibt es nur für Konten ohne Buchungen, z. B. ein
 versehentlich doppelt angelegtes Konto.
 
@@ -155,6 +155,7 @@ versehentlich doppelt angelegtes Konto.
 | Bybit API | Reiter **Konten**, beim Bybit-Konto: auf der Website einen Key vom Typ „System-generated“ mit „API Transaction“ und „Read-Only“ anlegen, alle Bereiche anhaken und eintragen. Reicht zwei Jahre zurück; ohne feste IP-Adresse nach drei Monaten erneuern |
 | Bitvavo API | Reiter **Konten**, beim Bitvavo-Konto: API-Key **nur mit Leserecht** anlegen und eintragen |
 | Kraken API | Reiter **Konten**, beim Kraken-Konto: Key nur mit „Query Funds“ und „Query ledger entries“ anlegen und eintragen. Der erste Abruf kann einige Minuten dauern |
+| Kraken Futures | Reiter **Konten**, eigenes Konto „Kraken Futures“: dort bei „General API“ „Read Only“ und bei „Withdrawal API“ „No Access“ wählen, Key eintragen. Ein Key von Kraken selbst passt nicht |
 | Coinbase API | Reiter **Konten**, beim Coinbase-Konto: im Portal für Entwickler einen Key nur mit „View“ und der Signatur „ECDSA“ anlegen, Name und privaten Schlüssel eintragen |
 | Scalable Capital | Im Webzugang die Transaktionen als CSV exportieren (Aufbau noch nicht mit einer echten Datei geprüft; Zahlen bitte vergleichen) |
 | Bitvavo | Im Webzugang (nicht in der App): Profil → Transaktionsverlauf → Exportieren → CSV, am besten „Gesamter Verlauf“ |

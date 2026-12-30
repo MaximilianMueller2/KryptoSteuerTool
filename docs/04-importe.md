@@ -195,6 +195,7 @@ Die Abhängigkeitsregeln prüft der Architekturtest: `Importers` kennt weder `In
 | Bitvavo | ja, über die offizielle API | siehe [Bitvavo-API](#bitvavo-api-bitvavo-api) |
 | Bybit | ja, über die offizielle API | siehe [Bybit-API](#bybit-api-bybit-api) |
 | Kraken | ja, über die offizielle API | siehe [Kraken-API](#kraken-api-kraken-api) |
+| Kraken Futures | ja, über die offizielle API | eigenes Konto mit eigenem Key, siehe [Kraken Futures](#kraken-futures-kraken-futures-api) |
 | Coinbase | ja, über die offizielle API | siehe [Coinbase-API](#coinbase-api-coinbase-api) |
 | Scalable Capital | Depot, Guthaben und Kurse ja, Buchungen nein | Ein Skript auf dem Rechner fragt das offizielle Programm des Brokers, siehe [Scalable verbinden](#scalable-verbinden-scalable). Buchungen kommen aus dem Export |
 | Wallets | Stand ja, Buchungen nein | Über die öffentliche Adresse aus der Blockchain (Bitcoin, Ethereum, Solana), siehe [Wallets](#wallets-über-die-blockchain-wallet) |
@@ -724,10 +725,11 @@ die Signatur ist mit dem veröffentlichten Beispiel der Doku geprüft.
 | `reward` | `Bonus` |
 | `margin`, `rollover`, `interest` | `FuturesPnL` bzw. `Fee` |
 | Umbuchung ins Staking und zurück, Betrag 0 | keine Bewegung |
-| Übertrag zu Futures, Karte, Aktien als Token, alles Unbekannte | zur Prüfung |
+| Übertrag zu Kraken Futures (`spottofutures`) und zurück (`spotfromfutures`) | `Withdrawal`, `Deposit`; die Gegenseite steht im Konto „Kraken Futures“ |
+| Übrige Überträge, Karte, Aktien als Token, alles Unbekannte | zur Prüfung |
 
 - **Annahmen:** Margin-Positionen zählen als Termingeschäft. Staking zählt mit dem Betrag, der ankam. Fehlt einem Handel in den ersten fünf Minuten eine Seite, kommt er mit dem nächsten Abruf; danach steht er zur Prüfung an.
-- **Offen:** Kraken Futures ist ein eigenes Konto mit eigenem Key und wird nicht abgerufen. Auch seine Protokolldatei liest die App nicht: Belegt sind nur einzelne Spalten, und je Handel stehen zwei Zeilen darin (Guthaben und Position).
+- `spotfromfutures` nennt Kraken auch Gutschriften nach einer Abspaltung. Findet sich keine Gegenseite, fragt die Prüfung nach der Herkunft.
 
 ## Kraken: Kontobuch (`kraken-csv`)
 
@@ -737,6 +739,35 @@ Export „Ledgers“ unter „Documents“ als CSV. **Nie mit einer echten Datei
 - **Dieselben Buchungen wie beim Abruf:** `KrakenCsvImporter` bringt die Zeilen in die Form der Schnittstelle, gebucht wird in `KrakenApiImporter.Book`. Die Nummern sind gleich, deshalb zählt nichts doppelt, wer beides nutzt.
 - **Vorläufige Zeilen:** Eine Ein- oder Auszahlung steht zuerst ohne `txid` da und später noch einmal mit. Ohne abgeschlossenes Gegenstück nennt der Bericht die Zeile, gebucht wird sie nicht.
 - **„Trades“:** Diese Datei zeigt nur Käufe und Verkäufe; die App erklärt, dass das Kontobuch nötig ist.
+
+## Kraken Futures (`kraken-futures-api`)
+
+Eigene Plattform mit eigener Adresse (`futures.kraken.com`), eigenem Key und eigener Signatur; in der App deshalb ein eigenes Konto. Quelle ist die offizielle Dokumentation (`docs.kraken.com`, gelesen am 30.12.2026).
+**Nie mit einem echten Konto ausgeführt**; Testdaten sind erfunden, und ein Beispiel für die Signatur veröffentlicht Kraken nicht.
+
+- **Endpunkte (nur lesend, `GET`):** `/api/auth/v1/api-keys/v3/check` (Rechte), `/api/history/v3/account-log` (Kontobuch), `/derivatives/api/v3/accounts` (Guthaben und offenes Ergebnis).
+- **Signatur:** HMAC-SHA512 über den SHA-256 von Anfrage und Pfad. Beim Handels-Pfad zählt `/derivatives` nicht mit.
+- **Zugang:** „General API“ auf „Read Only“, „Withdrawal API“ auf „No Access“. Ohne Leserecht lehnt die App den Key ab, bei zu vielen Rechten warnt sie. Die Kennung des Kontos wird übernommen.
+- **Tempo:** Kraken gibt 100 Punkte je zehn Minuten; 1.000 Einträge kosten 3, 5.000 kosten 6. Reichen sie nicht, speichert die App das Gelesene, und der nächste Abruf macht dort weiter. Der Abgleich mit dem Kontostand wartet so lange.
+- **Ende des Kontobuchs:** erst eine leere Antwort. Eine kürzere könnte an einer Obergrenze liegen, die Kraken nicht nennt.
+- **Betrag:** immer `new_balance − old_balance`, gerundet auf zwölf Stellen. Gebühr und Funding werden daraus getrennt ausgewiesen; der Rest ist das Ergebnis. So stimmt die Summe auch dann, wenn eine Annahme zu den Einzelfeldern falsch wäre.
+
+| Kraken Futures (`info`) | Buchung |
+|---|---|
+| `futures trade`, `settlement`, `futures assign…`, `futures unwind…` | `FuturesPnL`, Gebühr getrennt, Funding als `FundingFee` |
+| `futures liquidation`, `futures partial liquidation`, `covered liquidation` | `Liquidation`, sonst ebenso |
+| `funding rate change`, `funding rate payment …` | `FundingFee` |
+| `deposit`, `withdrawal`, `cross-exchange transfer` | `Deposit`, `Withdrawal`; Gegenseite ist meist das Konto „Kraken“ |
+| `conversion` (gleiche `execution`) | `Buy`, `Sell` oder `Trade` |
+| `transfers fee`, `interest payment` (bezahlt) | `Fee` |
+| Zinsen und Gutschriften in Coins | `Interest`, `Bonus` |
+| Zinsen und Gutschriften in Dollar oder Euro | zur Prüfung, sie gehören nicht in die Krypto-Berechnung |
+| Zeile zur Größe der Position, `transfer`, KFEE, Betrag 0 | keine Bewegung |
+| Optionen, Margin, Unterkonten, alles Unbekannte | zur Prüfung |
+
+- **Reine Gebühr:** In Dollar zählt sie als Futures-Ergebnis. Als allgemeine Gebühr in einer Landeswährung bliebe sie in der Berechnung außen vor.
+- **Kontostand:** alle Guthaben zusammen (`cash`, `flex`, ältere Einzelkonten). Offene Ergebnisse samt Funding nennt `totalUnrealized` in Dollar.
+- **Offen:** die Protokolldatei („Product“: „Derivatives“). Ihre Kopfzeile ist nicht belegt; die App rät sie nicht.
 
 ## Coinbase-API (`coinbase-api`)
 

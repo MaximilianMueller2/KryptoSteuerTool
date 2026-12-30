@@ -49,6 +49,13 @@ public class WealthBuilderTests
     private static WealthPosition Only(WealthInput input, WealthClass c) => WealthBuilder.Build(input).Groups.Single(g => g.Class == c).Positions.Should().ContainSingle().Subject;
 
     [Fact]
+    public void Dollar_auf_einer_Boerse_sind_Geld_und_kein_Coin()
+    {
+        var input = Input(live: new() { ["USD"] = 200m }) with { LivePrice = s => s == "USD" ? 0.9m : null };
+        Only(input, WealthClass.Cash).Should().BeEquivalentTo(new { Symbol = "USD", Quantity = 200m, ValueEur = 180m, Coin = (string?)null });
+    }
+
+    [Fact]
     public void Edelmetall_folgt_dem_Kurs_und_bleibt_ohne_ihn_offen()
     {
         var today = new DateOnly(2026, 12, 29);

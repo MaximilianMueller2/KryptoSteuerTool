@@ -67,20 +67,22 @@ public class KrakenImporterTests
         Entry("staking", "FLR", "5", subtype: "airdrop");
         Entry("transfer", "DOT", "-10", subtype: "spottostaking");
         Entry("transfer", "DOT.S", "10", subtype: "stakingfromspot");
+        Entry("transfer", "XXBT", "-0.1", subtype: "spottofutures");
+        Entry("transfer", "XXBT", "0.12", subtype: "spotfromfutures");
         Entry("reward", "ZEUR", "10");
         Entry("margin", "ZEUR", "0", "2");
         Entry("margin", "ZEUR", "-25", "1");
         Entry("rollover", "ZEUR", "0", "0.5");
 
         (await Import()).Should().Equal(
-            "Deposit +100 EUR", "Withdrawal -0.2 BTC fee-0.0002 BTC", "Staking +0.8 DOT", "Staking +0.001 BTC", "Airdrop +5 FLR", "~Unknown", "~Unknown", "Bonus +10 EUR",
+            "Deposit +100 EUR", "Withdrawal -0.2 BTC fee-0.0002 BTC", "Staking +0.8 DOT", "Staking +0.001 BTC", "Airdrop +5 FLR", "~Unknown", "~Unknown", "Withdrawal -0.1 BTC", "Deposit +0.12 BTC", "Bonus +10 EUR",
             "Fee -2 EUR", "FuturesPnL -25 EUR fee-1 EUR", "Fee -0.5 EUR");
     }
 
     [Fact]
     public async Task Unbekanntes_und_Unklares_steht_zur_Pruefung_an_statt_zu_fehlen()
     {
-        Entry("transfer", "XXBT", "-0.1", subtype: "spottofutures");
+        Entry("transfer", "XXBT", "-0.1", subtype: "unterkonto");
         Entry("krakcard", "ZEUR", "-12");
         Entry("withdrawal", "XXBT", "0.2");
         Entry("trade", "ZEUR", "-10", refid: "ALT");

@@ -87,15 +87,23 @@ Regime (Alt/Neu), damit ein späteres Einschalten nur eine Neuberechnung ist. Ei
   *Nicht berücksichtigt:* Verlustrücktrag ins Vorjahr (§ 10d Abs. 1, auf den man verzichten kann) und Verluste aus Jahren ohne Daten. Maßgeblich ist der
   Feststellungsbescheid; der Wert ist nur ein Vorschlag.
 
-## Futures (Bitget), Termingeschäfte
+## Futures, Termingeschäfte
 
-Auch in Euro abgerechnete Futures zählen; reine Euro-Gebühren ohne Futures-Bezug nicht.
+Auch in Euro, Dollar oder einem Coin abgerechnete Futures zählen; reine Gebühren in einer Landeswährung ohne Futures-Bezug nicht.
 
-- Eigenes Modul, **nie mit Spot-Lots vermischt**, keine Haltefrist. Realisierter Gewinn/Verlust, Funding, Gebühren und Liquidationen werden je Buchung mit dem EUR-Kurs des Buchungstags (USDT→EUR) umgerechnet und je Steuerjahr summiert. Test: Golden 16.
+- Eigenes Modul, **nie mit Spot-Lots vermischt**, keine Haltefrist. Realisierter Gewinn/Verlust, Funding, Gebühren und Liquidationen werden je Buchung mit dem EUR-Kurs des Buchungstags (USDT, USD oder Coin → EUR) umgerechnet und je Steuerjahr summiert. Test: Golden 16.
 - Fehlt der Kurs, entsteht **eine** Sammelmeldung je Coin mit Anzahl und Zeitraum; diese Buchungen fehlen dann in der Summe (nie 0 EUR).
 - Zuordnung: Einkünfte aus Kapitalvermögen (Termingeschäfte), Ausweis in **Anlage KAP**, getrennt von § 23. Bei ausländischen Anbietern ohne Steuerabzug ist der Eintrag in der Anlage KAP nötig.
   Die frühere Verlustverrechnungsgrenze von 20.000 € für Termingeschäfte ist durch das Jahressteuergesetz 2024 rückwirkend ab 2024 entfallen; die App wendet keine Beschränkung an (Jahre bis 2023: vor Abgabe prüfen). Die Einordnung von Krypto-Futures als Termingeschäfte vor Abgabe mit einer Beraterin klären.
 - Hinweis zur Methode: Die Summe der Futures-Buchungen ist die Veränderung des Futures-Kontos; interne Umbuchungen (Transfers Spot ↔ Futures, Margin-Umverteilung) sind nicht steuerrelevant und werden ignoriert.
+- **Abgerechnet in einem Coin** (z. B. Bitcoin): Gewinn und Verlust zählen zum Tageskurs. In den Kryptobestand gehen sie nicht ein: Wer mehr Coins abzieht, als eingezahlt wurden, bekommt die Frage nach der Herkunft.
+
+## Fremde Währungen
+
+Käufe und Verkäufe gegen Dollar oder eine andere Währung zählen wie gegen Euro, umgerechnet mit dem EZB-Kurs des Tages; Gebühren ebenso. Test: Golden 19.
+
+- Führt die EZB eine Währung nicht, fragt die App nach dem Kurs.
+- **Nicht berechnet:** Kursgewinne der Währung selbst (Dollar gekauft und später teurer zurückgetauscht) und Zinsen in fremder Währung. Zinsen und Gutschriften bei Kraken Futures stehen dafür zur Prüfung an.
 
 ## Reform-Entwurf 2027 (nicht beschlossen)
 
@@ -108,10 +116,10 @@ Die Engine meldet, was sie nicht sicher rechnen kann: fehlender Kurs, negativer 
 
 ## Golden Tests (P19) und ADR
 
-`tests/TaxEngine.Tests/Golden/` enthält **22 Szenarien** als JSON (Eingabebuchungen und erwartetes Ergebnis) mit der Hand-Rechnung als Markdown daneben:
+`tests/TaxEngine.Tests/Golden/` enthält **23 Szenarien** als JSON (Eingabebuchungen und erwartetes Ergebnis) mit der Hand-Rechnung als Markdown daneben:
 01 Kauf/Verkauf in 1 Jahr, 02 nach 1 Jahr + 1 Tag, 03 am Jahrestag, 04 Teilverkauf über drei Lots (FIFO), 05 Tausch BTC→ETH→USDT, 06 Transfer mit Gebühr, 07 Staking, 08a/b Freigrenze,
 09a/b Verluste und Vortrag, 10 Gebühr in drittem Coin, 11 Wrapping, 12 Schaltjahr, 13a/b Stichtag 2027 mit Reform AUS/AN, 14a/b Alt-/Neu-Lots, 15 Negativer Bestand, 16 Futures,
-17 Durchschnittsmethode, 18 Transfer ohne Gegenstück und fehlender Kurs. Die Golden Tests laufen in der CI. Eine Änderung des erwarteten Ergebnisses braucht einen ADR ([ADR 0003](adr/0003-golden-tests.md)).
+17 Durchschnittsmethode, 18 Transfer ohne Gegenstück und fehlender Kurs, 19 Kauf und Verkauf gegen US-Dollar. Die Golden Tests laufen in der CI. Eine Änderung des erwarteten Ergebnisses braucht einen ADR ([ADR 0003](adr/0003-golden-tests.md)).
 Die Zeilenabdeckung der TaxEngine liegt bei 99 % (CI-Mindestwert 95 %).
 
 ## Anfangsbestand
@@ -158,13 +166,13 @@ Bitget gibt online nur 24 Monate heraus, Älteres nur über ein Support-Ticket (
 
 - **Kursquellen** (`PriceFiller`), Quelle und Genauigkeit stehen je Kurs in der Datenbank und im Report:
   1. Handkurse gehen vor.
-  2. USD-Stablecoins: EZB-Referenzkurs EUR/USD (Annahme: 1 Stablecoin = 1 USD).
+  2. USD-Stablecoins und fremde Währungen: EZB-Referenzkurs (Annahme: 1 Stablecoin = 1 USD).
   3. Andere Coins: Kurshistorie von Bitvavo, Bitget, Binance, Bybit und OKX, zuerst die Börse des Kontos. Minutenkerze, sonst Stunde, sonst Tag; notfalls der nächstliegende Kurs
      innerhalb von drei Tagen. Der Startpreis einer Börseneinführung zählt nicht als Kurs. Kurse in USDT werden mit dem EZB-Kurs umgerechnet. Bei einem Tausch genügt der Kurs einer Seite.
   4. Hat ein Coin nirgends mehr einen Kurs (z. B. FTM nach der Umstellung auf S), leitet die App ihn aus einem Tausch innerhalb von drei Tagen ab.
 - Ein Coin-Kurs gilt höchstens eine Stunde neben dem Zeitpunkt der Buchung, ein EZB-Kurs fünf Tage (Wochenende, Feiertage). Fehlt ein Kurs, entsteht ein Befund, nie 0 EUR.
 - Gesucht wird nach dem automatischen Abruf der Börsen und beim Öffnen des Schritts „Prüfen“ (`POST /api/prices/fill`); erfolglose Suchen merkt sich der Server eine Zeit lang.
-- Grenze: Futures mit anderer Abrechnungswährung als einem USD-Stablecoin (Coin-M) melden fehlende Kurse nur gesammelt; dafür sucht die App nicht selbst.
+- Futures, die in einem schwankenden Coin abgerechnet werden (Coin-M), bekommen den Tageskurs (Schluss, UTC): je Coin ein Abruf für die ganze Zeit statt einer Frage je Buchung. Ein solcher Kurs trägt den Zusatz „Tageskurs für Futures“ und gilt nur für genau diese Buchung, nie für einen Kauf oder Verkauf in der Nähe.
 - Ein Lauf speichert Parameter, Regelsatz-Version, Eingabe-Hash und Ergebnis-Snapshot. Gleiche Eingabe ergibt gleichen Hash; Änderungen
   werden gegenüber dem letzten Lauf desselben Jahres aufgelistet.
 

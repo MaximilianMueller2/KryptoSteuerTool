@@ -8,7 +8,11 @@ namespace KryptoSteuer.Application.Imports;
 /// </summary>
 public sealed class AssetCatalog(IEnumerable<Asset> existing)
 {
-    private static readonly HashSet<string> Fiat = new(StringComparer.OrdinalIgnoreCase) { "EUR", "USD", "GBP", "CHF" };
+    private static readonly HashSet<string> Fiat = new(StringComparer.OrdinalIgnoreCase)
+        { "EUR", "USD", "GBP", "CHF", "CAD", "AUD", "JPY", "PLN", "CZK", "SEK", "DKK", "NOK", "HUF", "RON", "BGN", "TRY", "SGD", "AED", "BRL", "MXN" };
+
+    /// <summary>Landeswährung und kein Coin.</summary>
+    public static bool IsCurrency(string symbol) => Fiat.Contains(symbol);
 
     private static readonly HashSet<string> Stablecoins = new(StringComparer.OrdinalIgnoreCase)
         { "USDT", "USDC", "DAI", "BUSD", "TUSD", "FDUSD", "USDE", "PYUSD" };

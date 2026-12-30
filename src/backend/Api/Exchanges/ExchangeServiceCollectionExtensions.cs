@@ -47,6 +47,14 @@ public static class ExchangeServiceCollectionExtensions
         services.AddSingleton<IKrakenClientFactory, KrakenClientFactory>();
         services.AddConnector<KrakenSyncService>();
 
+        services.AddHttpClient(KrakenFuturesClientFactory.HttpClientName, client =>
+        {
+            client.BaseAddress = new Uri("https://futures.kraken.com");
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+        services.AddSingleton<IKrakenFuturesClientFactory, KrakenFuturesClientFactory>();
+        services.AddConnector<KrakenFuturesSyncService>();
+
         services.AddHttpClient(CoinbaseClientFactory.HttpClientName, client =>
         {
             client.BaseAddress = new Uri("https://api.coinbase.com");
