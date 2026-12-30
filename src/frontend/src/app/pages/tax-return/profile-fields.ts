@@ -1,13 +1,8 @@
 import { ProfileData } from '../../core/api/models';
-import { MARITAL, RELIGIONS, STATES } from './catalog';
+import { BoxField, MARITAL, RELIGIONS, STATES } from './catalog';
 
-export interface ProfileField {
+export interface ProfileField extends BoxField {
   key: keyof ProfileData;
-  label: string;
-  hint?: string;
-  type?: 'date' | 'select';
-  options?: [string, string][];
-  autocomplete?: string;
 }
 
 /** Stammdaten einer Person in der Reihenfolge des Profils. */

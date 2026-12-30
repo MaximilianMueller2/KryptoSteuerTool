@@ -46,15 +46,17 @@ public static class ElsterForms
         var costs = Together(filers.Select(f => f.Expenses).ToList());
         List<ElsterForm?> forms =
         [
-            Main(filers[0].Profile, both ? filers[1].Profile : null, separate),
+            Main(filers, separate),
             .. filers.Where(f => f.Has(ReturnArea.Employment)).Select(f => Own(f, Employment(year, f.Inputs))),
-            Shared(ReturnArea.Employment, f => Provisions(f.Inputs)),
+            .. filers.Select(f => Own(f, Pension(f.Inputs))),
+            Provisions(filers),
+            .. Children(year, filers),
             Other(filers),
             .. filers.Where(f => f.Has(ReturnArea.Futures) || f.Has(ReturnArea.Securities)).SelectMany(f => new[]
             {
                 Own(f, Capital(f.Areas, f.Inputs, f.Crypto, estimate)), Own(f, f.Has(ReturnArea.Securities) ? Funds(ForeignCapital.Of(f.Inputs, f.Crypto)) : new ElsterForm("", "", [])),
             }),
-            Special(costs), Household(costs), Burden(costs),
+            Special(costs), Household(costs), Burden(filers, costs),
             Shared(ReturnArea.CryptoSpot, f => LossCarry(year, f.Crypto)),
         ];
         var result = forms.Where(f => f is { Lines.Count: > 0 }).Select(f => f!).ToList();
@@ -69,11 +71,13 @@ public static class ElsterForms
         {
             CraftsmenLabour = Sum(i => i.CraftsmenLabour), HouseholdServices = Sum(i => i.HouseholdServices), Donations = Sum(i => i.Donations), MedicalCosts = Sum(i => i.MedicalCosts),
             MedicalReimbursed = Sum(i => i.MedicalReimbursed), ChurchTaxPaid = Sum(i => i.ChurchTaxPaid), ChurchTaxRefunded = Sum(i => i.ChurchTaxRefunded),
+            CareCosts = Sum(i => i.CareCosts), FuneralCosts = Sum(i => i.FuneralCosts), OtherBurdens = Sum(i => i.OtherBurdens),
         };
     }
 
-    private static ElsterForm Main(ProfileData p, ProfileData? partner, bool separate)
+    private static ElsterForm Main(IReadOnlyList<Filer> filers, bool separate)
     {
+        var (p, partner) = (filers[0].Profile, filers.Count > 1 ? filers[1].Profile : null);
         var f = new Lines();
         f.Text("4", "Steuernummer", p.TaxNumber);
         f.Text("5", "Finanzamt", p.TaxOffice);
@@ -105,6 +109,13 @@ public static class ElsterForms
         }
 
         f.Text("30", "IBAN (für die Erstattung)", p.Iban);
+        foreach (var each in filers)
+        {
+            var who = filers.Count > 1 ? $"{each.Name}: " : "";
+            if (each.Inputs.SavingsBonus == true) f.Yes("34", $"{who}Arbeitnehmer-Sparzulage beantragen", "Die Daten schickt dein Anbieter ans Finanzamt.");
+            f.Down("35", $"{who}Einkommensersatzleistungen", each.Inputs.TransferPayments, "Elterngeld, Krankengeld, Arbeitslosengeld und Ähnliches. Steht meist schon beim Finanzamt.");
+        }
+
         return f.Form("Hauptvordruck ESt 1 A", "Persönliche Angaben und Bankverbindung", "Mein ELSTER füllt viele dieser Felder aus deinem Benutzerkonto vor.");
     }
 
@@ -139,29 +150,123 @@ public static class ElsterForms
         if (needed)
         {
             f.Up("54", "Arbeitsmittel", i.WorkEquipment, "Bezeichnung eintragen, z. B. Notebook, Fachliteratur.");
+            f.Up("57", "Arbeitszimmer", i.HomeStudy, "Die Jahrespauschale beträgt 1.260 €. Für dieselbe Zeit zählen keine Homeoffice-Tage.");
             f.Number("58", "Homeoffice: Anzahl Tage", i.HomeOfficeDays, "Ohne eigenen Arbeitsplatz im Betrieb gehört die Zahl in die nächste Zeile (59).");
             f.Up("60", "Fortbildungskosten", i.Training);
             f.Up("62", "Weitere Werbungskosten", i.OtherWorkExpenses, "Bezeichnung eintragen, z. B. Bewerbungen.");
+            f.Up("69", "Reisekosten: Gesamtsumme", i.TravelCosts, "In den Zeilen 66 bis 68 nach Fahrt, Übernachtung und Nebenkosten aufteilen. Verpflegung rechnet das Finanzamt aus den Tagen in den Zeilen 72 bis 74.");
         }
 
         return f.Form("Anlage N", "Arbeitslohn und Werbungskosten",
             needed ? null : $"Deine Werbungskosten liegen unter dem Pauschbetrag von {rules!.WorkAllowance.ToString("N0", De)} €. Den zieht das Finanzamt von selbst ab, einzutragen ist dafür nichts.");
     }
 
-    private static ElsterForm Provisions(ReturnInputs i)
+    private static ElsterForm Pension(ReturnInputs i)
+    {
+        var f = new Lines();
+        if (i.PensionGross > 0m)
+        {
+            const string Known = "Steht im Brief „Information über die Meldung an die Finanzverwaltung“ der Rentenversicherung und meist schon beim Finanzamt.";
+            f.Down("4", "Rentenbetrag", i.PensionGross, Known);
+            f.Down("5", "Rentenanpassungsbetrag (in Zeile 4 enthalten)", i.PensionIncrease, Known);
+            if (i.PensionStartYear is { } start) f.Text("6", "Beginn der Rente", start.ToString(De), "Das genaue Datum steht im Rentenbescheid.");
+        }
+
+        return f.Form("Anlage R", "Gesetzliche Rente");
+    }
+
+    /// <summary>Beiträge beider Personen stehen in einem Vordruck, die übrigen Versicherungen nur als gemeinsame Summe.</summary>
+    private static ElsterForm Provisions(IReadOnlyList<Filer> filers)
     {
         const string Known = "Aus der Lohnsteuerbescheinigung; steht meist schon beim Finanzamt.";
         var f = new Lines();
-        f.Up("4", "Rentenversicherung, Arbeitnehmeranteil", i.PensionEmployee, Known);
-        f.Up("9", "Rentenversicherung, Arbeitgeberanteil", i.PensionEmployer ?? i.PensionEmployee,
-            i.PensionEmployer is null ? "Nr. 22 der Lohnsteuerbescheinigung, in der Regel gleich hoch wie dein Anteil. " + Known : Known);
-        f.Up("11", "Gesetzliche Krankenversicherung", i.HealthEmployee, Known);
-        f.Up("13", "Pflegeversicherung", i.CareEmployee, Known);
-        f.Down("34", "Steuerfreier Zuschuss zur gesetzlichen Krankenversicherung", i.HealthSubsidy, "Nr. 24 a der Lohnsteuerbescheinigung. " + Known);
-        f.Down("36", "Steuerfreier Zuschuss zur Pflegeversicherung", i.CareSubsidy, "Nr. 24 c der Lohnsteuerbescheinigung. " + Known);
-        f.Up("43", "Arbeitslosenversicherung", i.UnemploymentEmployee, Known);
+        foreach (var filer in filers)
+        {
+            var i = filer.Inputs;
+            var who = filers.Count > 1 ? $"{filer.Name}: " : "";
+            var job = filer.Has(ReturnArea.Employment);
+            if (job) f.Up("4", who + "Rentenversicherung, Arbeitnehmeranteil", i.PensionEmployee, Known);
+            f.Up("8", who + "Basisrente (Rürup)", i.BasicPension);
+            if (job)
+            {
+                f.Up("9", who + "Rentenversicherung, Arbeitgeberanteil", i.PensionEmployer ?? i.PensionEmployee,
+                    i.PensionEmployer is null ? "Nr. 22 der Lohnsteuerbescheinigung, in der Regel gleich hoch wie dein Anteil. " + Known : Known);
+                f.Up("11", who + "Gesetzliche Krankenversicherung", i.HealthEmployee, Known);
+                f.Up("13", who + "Pflegeversicherung", i.CareEmployee, Known);
+            }
+
+            f.Up("16", who + "Krankenversicherung, selbst gezahlt", i.HealthSelf, "Etwa als Rentner oder freiwillig Versicherter.");
+            f.Up("18", who + "Pflegeversicherung, selbst gezahlt", i.CareSelf);
+            f.Down("21", who + "Zuschuss dazu", i.HealthSelfSubsidy, "Zum Beispiel von der Deutschen Rentenversicherung.");
+            var privately = i.PrivateHealth > 0m;
+            if (!privately) f.Up("22", who + "Zusatzversicherungen (Zähne, Krankenhaus)", i.HealthExtra);
+            f.Up("23", who + "Private Krankenversicherung, Basisbeitrag", i.PrivateHealth, "Steht auf der Bescheinigung deiner Versicherung.");
+            f.Up("24", who + "Private Pflege-Pflichtversicherung", i.PrivateCare);
+            if (privately) f.Up("27", who + "Beiträge über die Basis hinaus", i.HealthExtra);
+            if (job) f.Down("34", who + "Steuerfreier Zuschuss zur gesetzlichen Krankenversicherung", i.HealthSubsidy, "Nr. 24 a der Lohnsteuerbescheinigung. " + Known);
+            f.Down("35", who + "Zuschuss zur privaten Krankenversicherung", i.PrivateSubsidy, "Vom Arbeitgeber, Nr. 24 b der Lohnsteuerbescheinigung. Kommt der Zuschuss von der Rentenversicherung, gehört er in Zeile 26.");
+            if (job)
+            {
+                f.Down("36", who + "Steuerfreier Zuschuss zur Pflegeversicherung", i.CareSubsidy, "Nr. 24 c der Lohnsteuerbescheinigung. " + Known);
+                f.Up("43", who + "Arbeitslosenversicherung", i.UnemploymentEmployee, Known);
+            }
+        }
+
+        f.Up("45", "Berufsunfähigkeitsversicherung", filers.Sum(x => x.Inputs.DisabilityInsurance ?? 0m));
+        f.Up("46", "Haftpflicht, Unfall, Risikoleben", filers.Sum(x => x.Inputs.LiabilityInsurance ?? 0m));
         return f.Form("Anlage Vorsorgeaufwand", "Versicherungen");
     }
+
+    /// <summary>Je Kind ein eigener Vordruck; gemeinsame Kinder eines Paares nur einmal.</summary>
+    private static IEnumerable<ElsterForm> Children(int year, IReadOnlyList<Filer> filers)
+    {
+        var joint = filers.Count > 1;
+        var seen = new List<ReturnChild>();
+        foreach (var filer in filers)
+        {
+            foreach (var c in filer.Inputs.Children ?? [])
+            {
+                if (c.Months(year) == 0 || seen.Any(s => ReturnEstimate.Same(s, c))) continue;
+                seen.Add(c);
+                yield return Child(year, c, joint, filer.Inputs.SingleParent == true && !joint);
+            }
+        }
+    }
+
+    private static ElsterForm Child(int year, ReturnChild c, bool joint, bool singleParent)
+    {
+        var f = new Lines();
+        var months = c.Months(year);
+        var full = c.OtherParent == OtherParent.None || (joint && c.OtherParent == OtherParent.Spouse);
+        f.Text("4", "Identifikationsnummer", c.TaxId);
+        f.Text("5", "Vorname", c.Name);
+        f.Text("6", "Geburtsdatum", c.BirthDate?.ToString("dd.MM.yyyy", De));
+        if (IncomeTaxRules.For(year) is { } rules)
+            f.Down("6", "Anspruch auf Kindergeld", rules.ChildBenefit * months * (full ? 1m : 0.5m),
+                $"{months} Monate zu {rules.ChildBenefit.ToString("N0", De)} €{(full ? "" : ", davon die Hälfte")}. Es zählt der Anspruch, auch wenn nichts ausgezahlt wurde.");
+        f.Text("10", "Kindschaftsverhältnis", "1 = leibliches Kind / Adoptivkind", "Pflegekind 2, Enkel- oder Stiefkind 3.");
+        if (!full) f.Text("11", "Anderer Elternteil", "Name und Geburtsdatum eintragen", "In Zeile 12 gehört die Art des Kindschaftsverhältnisses.");
+        if (c.OtherParent == OtherParent.None) f.Text("14", "Anderer Elternteil", "Datum eintragen, wenn verstorben", "Nicht zu ermitteln oder amtlich nicht feststellbar: Zeile 15.");
+        if (c.Adult(year) && c.TrainingMonths > 0) f.Text("16", "Schule, Ausbildung oder Studium", $"{c.TrainingMonths} Monate", "Als Zeitraum von – bis eintragen. Zeile 22 fragt nach einer schon abgeschlossenen Ausbildung.");
+        if (singleParent)
+        {
+            f.Text("45", "Gemeinsam gemeldet im Zeitraum", "Zeitraum eintragen", "Für den Entlastungsbetrag für Alleinerziehende.");
+            f.Text("46", "Kindergeld an dich ausgezahlt im Zeitraum", "Zeitraum eintragen");
+            f.Text("47", "Andere Erwachsene in der Wohnung", "2 = Nein");
+            f.Text("48", "Haushaltsgemeinschaft mit einer anderen erwachsenen Person", "2 = Nein");
+        }
+
+        if (c.Adult(year) && c.AwayMonths > 0) f.Text("52", "Auswärtig untergebracht", $"{c.AwayMonths} Monate", "Als Zeitraum von – bis eintragen, die Anschrift in Zeile 53.");
+        f.Up("56", "Schulgeld", c.SchoolFees, "Ohne Betreuung und Verpflegung." + (full ? "" : " Deinen Teil auch in Zeile 57."));
+        if (c.DisabilityGrade > 0) f.Text("59", "Grad der Behinderung", c.DisabilityGrade.Value.ToString(De), "Gültigkeit laut Ausweis eintragen. Der Pauschbetrag des Kindes geht damit auf die Eltern über.");
+        if (c.DisabilityMark is DisabilityMark.Walking or DisabilityMark.SevereWalking) f.Yes("60", "Merkzeichen G oder aG");
+        if (c.DisabilityMark == DisabilityMark.Helpless) f.Yes("61", "Merkzeichen H, Bl, TBl oder Pflegegrad 4 oder 5");
+        if (Travel(c.DisabilityGrade, c.DisabilityMark) is { } travel) f.Yes(travel == 4500m ? "65" : "64", "Fahrtkostenpauschale übertragen");
+        if (c.CareCounts(year)) f.Up("67", "Kinderbetreuung", c.Childcare, "Nur mit Rechnung und Überweisung, ohne Essen, Unterricht und Sport." + (full ? "" : " Deinen Teil auch in Zeile 72."));
+        return f.Form($"Anlage Kind · {c.Name ?? "ohne Namen"}", "Kindergeld, Freibeträge und Kosten");
+    }
+
+    private static decimal? Travel(int? grade, DisabilityMark? mark) => new Disability(grade ?? 0, mark ?? DisabilityMark.None).Travel is > 0m and var t ? t : null;
 
     private static ElsterForm Other(IReadOnlyList<Filer> filers)
     {
@@ -296,16 +401,38 @@ public static class ElsterForms
         return f.Form("Anlage Haushaltsnahe Aufwendungen", "Handwerker und Hilfe im Haushalt");
     }
 
-    private static ElsterForm Burden(ReturnInputs i)
+    private static ElsterForm Burden(IReadOnlyList<Filer> filers, ReturnInputs i)
     {
         var f = new Lines();
+        // Je Person ein eigener Block: die erste in den Zeilen 4 bis 6, die zweite in 7 bis 9.
+        foreach (var (e, who, at) in filers.Select((x, n) => (x.Expenses, filers.Count > 1 ? $"{x.Name}: " : "", 4 + (3 * n))))
+        {
+            if (e.DisabilityGrade > 0) f.Text($"{at}", who + "Grad der Behinderung", e.DisabilityGrade.Value.ToString(De), "Gültigkeit laut Ausweis oder Bescheid eintragen.");
+            if (e.DisabilityMark is DisabilityMark.Walking or DisabilityMark.SevereWalking) f.Yes($"{at + 1}", who + "Merkzeichen G oder aG");
+            if (e.DisabilityMark == DisabilityMark.Helpless) f.Yes($"{at + 2}", who + "Merkzeichen H, Bl, TBl oder Pflegegrad 4 oder 5");
+        }
+
+        foreach (var (e, who) in filers.Select(x => (x.Expenses, filers.Count > 1 ? $"{x.Name}: " : "")))
+        {
+            if (e.CareGrade is not { } grade) continue;
+            f.Text("11", who + "Pflegebedürftige Person", "Name, Anschrift, Geburtsdatum und Verwandtschaft eintragen", "Die Steuer-ID gehört in Zeile 13.");
+            f.Text("15", who + "Pflegegrad der gepflegten Person", grade >= 4 ? "4 = Pflegegrad 4 oder 5" : $"{grade} = Pflegegrad {grade}");
+            f.Text("18", who + "Weitere Pflegende", "Anzahl eintragen, sonst 0", "Pflegen mehrere, teilen sie sich den Pauschbetrag.");
+        }
+
+        foreach (var (e, who) in filers.Select(x => (x.Expenses, filers.Count > 1 ? $"{x.Name}: " : "")))
+            if (Travel(e.DisabilityGrade, e.DisabilityMark) is { } travel) f.Yes(travel == 4500m ? "22" : "21", who + "Fahrtkostenpauschale beantragen");
         if (i.MedicalCosts > 0m)
         {
             f.Up("24", "Krankheitskosten: Summe der Aufwendungen", i.MedicalCosts);
             f.Down("25", "Krankheitskosten: Erstattungen", i.MedicalReimbursed ?? 0m, null, always: true);
         }
 
-        return f.Form("Anlage Außergewöhnliche Belastungen", "Krankheitskosten");
+        const string Net = "Nach Erstattungen. Die Zeile darunter fragt nach Erstattungen, dort 0 eintragen.";
+        f.Up("27", "Pflegekosten", i.CareCosts, Net);
+        f.Up("33", "Bestattungskosten", i.FuneralCosts, "Soweit sie höher sind als der Nachlass. " + Net);
+        f.Up("37", "Sonstige außergewöhnliche Belastungen", i.OtherBurdens, Net);
+        return f.Form("Anlage Außergewöhnliche Belastungen", "Gesundheit, Behinderung und Pflege");
     }
 
     private static ElsterForm LossCarry(int year, CryptoFacts c)

@@ -379,13 +379,13 @@ describe('ReturnPage', () => {
   const at = (fixture: Awaited<ReturnType<typeof open>>['fixture'], id: string) => expect(el(fixture, 'question-' + id), id).not.toBeNull();
 
   it('stellt eine Frage nach der anderen und speichert jede Antwort sofort', async () => {
-    const { http, fixture } = await open(view({ inputs: { answers: { income: 'done', wages: 'later' } } }), complete);
+    const { http, fixture } = await open(view({ inputs: { answers: { income: 'done', children: 'no', wages: 'later' } } }), complete);
     // Bekanntes aus dem Profil und schon Gesehenes kommt nicht noch einmal.
     at(fixture, 'commute');
     expect(el(fixture, 'question-next')).toBeNull();
     el(fixture, 'no')!.click();
     let request = put(http);
-    expect(request.request.body.inputs.answers).toEqual({ income: 'done', wages: 'later', commute: 'no' });
+    expect(request.request.body.inputs.answers).toEqual({ income: 'done', children: 'no', wages: 'later', commute: 'no' });
     expect(request.request.body.inputs.progress).toBeGreaterThan(0);
     // Private Ausgaben zählen immer mit, sobald jemand die Fragen beantwortet.
     expect(request.request.body.areas).toContain('Expenses');
@@ -426,7 +426,7 @@ describe('ReturnPage', () => {
   });
 
   it('merkt ein Ja ohne Betrag für später vor', async () => {
-    const { http, fixture } = await open(view({ inputs: { answers: { income: 'done', wages: 'later', commute: 'no', homeoffice: 'no' } } }), complete);
+    const { http, fixture } = await open(view({ inputs: { answers: { income: 'done', children: 'no', wages: 'later', commute: 'no', homeoffice: 'no' } } }), complete);
     at(fixture, 'equipment');
     el(fixture, 'yes')!.click();
     await fixture.whenStable();
@@ -437,6 +437,36 @@ describe('ReturnPage', () => {
     request.flush(view({ inputs: request.request.body.inputs }));
     await fixture.whenStable();
     at(fixture, 'training');
+  });
+
+  it('fragt bei Kindern nur, was zum Alter passt, und nimmt mehrere auf', async () => {
+    const small = { name: 'Mia', birthDate: '2018-05-04', otherParent: 'Elsewhere' as const };
+    const grown = { name: 'Ben', birthDate: '2004-05-04', otherParent: 'Elsewhere' as const, trainingMonths: 12 };
+    const { http, fixture } = await open(view({ inputs: { children: [small, grown], answers: { income: 'done' } } }), complete);
+    // Was schon eingetragen ist, gilt als beantwortet.
+    el(fixture, 'to-list')!.click();
+    await fixture.whenStable();
+    expect(text(fixture, 'answer-children')).toContain('Mia, Ben');
+    el(fixture, 'answer-children')!.click();
+    await fixture.whenStable();
+    const rows = [...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="child"]')];
+    const has = (row: Element, id: string) => !!row.querySelector(`[data-testid="${id}"]`);
+    expect([has(rows[0], 'child-childcare'), has(rows[0], 'child-trainingMonths')]).toEqual([true, false]);
+    expect([has(rows[1], 'child-childcare'), has(rows[1], 'child-trainingMonths'), has(rows[1], 'child-awayMonths')]).toEqual([false, true, true]);
+
+    const care = rows[0].querySelector<HTMLInputElement>('[data-testid="child-childcare"]')!;
+    care.value = '2.400';
+    care.dispatchEvent(new Event('change'));
+    let request = put(http);
+    expect(request.request.body.inputs.children).toEqual([{ ...small, childcare: 2400 }, grown]);
+    request.flush(view({ inputs: request.request.body.inputs }));
+    await fixture.whenStable();
+    el(fixture, 'add-child')!.click();
+    request = put(http);
+    expect(request.request.body.inputs.children).toHaveLength(3);
+    request.flush(view({ inputs: request.request.body.inputs }));
+    await fixture.whenStable();
+    expect(el(fixture, 'no-child')).not.toBeNull();
   });
 
   it('speichert Stammdaten im Profil und zeigt Fehler an der Frage', async () => {

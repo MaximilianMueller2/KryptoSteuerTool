@@ -1,17 +1,18 @@
 import { Component, ElementRef, OnInit, afterNextRender, computed, inject, Injector, input, output, signal, viewChild } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { Alert } from '../../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../../core/api/ks-api';
-import { Answer, OtherIncomeKind, ProfileData, ProfileDetail, ReturnArea, ReturnInputs, TaxReturnView } from '../../../../core/api/models';
-import { InputField, InputKey, field, wageField } from '../../catalog';
+import { Answer, OtherIncomeKind, ProfileData, ProfileDetail, ReturnArea, ReturnChild, ReturnInputs, TaxReturnView } from '../../../../core/api/models';
+import { InputField, InputKey, PICKS, PickKey, field, pickValue, wageField } from '../../catalog';
 import { ProfileFieldBox } from '../../profile-field/profile-field';
 import { ProfileField, profileField } from '../../profile-fields';
-import { Question, Situation, Step, WORK_WEEKS, answerOf, hasEnough, hasValues, inYear, isOpen, knownFrom, profileComplete, progressOf, stepsFor } from '../../questions';
+import { Question, Situation, Step, WORK_WEEKS, answerOf, hasEnough, hasValues, inYear, isOpen, keysOf, knownFrom, profileComplete, progressOf, stepsFor } from '../../questions';
 import { AmountField } from '../amount-field/amount-field';
+import { ChildList } from '../child-list/child-list';
 import { IncomeChoice } from '../income-choice/income-choice';
 import { QuestionList } from '../question-list/question-list';
 import { WageDocuments } from '../wage-documents/wage-documents';
@@ -23,8 +24,8 @@ import { WageDocuments } from '../wage-documents/wage-documents';
 @Component({
   selector: 'ks-interview',
   imports: [
-    Alert, DecimalPipe, RouterLink, MatButtonModule, MatIconModule, MatSlideToggleModule,
-    AmountField, IncomeChoice, ProfileFieldBox, QuestionList, WageDocuments,
+    Alert, DecimalPipe, NgTemplateOutlet, RouterLink, MatButtonModule, MatIconModule, MatSlideToggleModule,
+    AmountField, ChildList, IncomeChoice, ProfileFieldBox, QuestionList, WageDocuments,
   ],
   templateUrl: './interview.html',
   styleUrl: './interview.scss',
@@ -85,6 +86,7 @@ export class Interview implements OnInit {
   protected readonly lead = computed(() => inYear(this.step()!.question.lead ?? '', this.view().year));
   protected readonly fields = computed(() => (this.step()?.question.fields ?? []).map(field));
   protected readonly rare = computed(() => (this.step()?.question.rare ?? []).map(field));
+  protected readonly picks = computed(() => (this.step()?.question.picks ?? []).map((key) => ({ key, field: PICKS[key] })));
   protected readonly boxes = computed<ProfileField[]>(() => (this.step()?.question.profile ?? []).map(profileField));
   protected readonly summaries = computed(() => Object.fromEntries(this.view().areas.filter((a) => a.hasData).map((a) => [a.area, a.summary])) as Partial<Record<ReturnArea, string>>);
   protected readonly coins = computed(() => this.view().areas.filter((a) => (['CryptoSpot', 'CryptoIncome', 'Futures'] as ReturnArea[]).includes(a.area) && this.areas().has(a.area)));
@@ -126,6 +128,14 @@ export class Interview implements OnInit {
     else this.changed.emit({ [key]: value });
   }
 
+  protected setPick(q: Question, key: PickKey, value: string | null): void {
+    this.record(q, 'yes', { [key]: pickValue(key, value) });
+  }
+
+  protected setChildren(q: Question, children: ReturnChild[]): void {
+    this.record(q, 'yes', { children });
+  }
+
   protected perWeek(q: Question, n: number): void {
     this.set(q.weekly!, n * WORK_WEEKS);
   }
@@ -135,6 +145,12 @@ export class Interview implements OnInit {
   }
 
   protected yes(q: Question): void {
+    if (q.flag) {
+      this.record(q, 'yes', { [q.flag]: true });
+      this.next(q);
+      return;
+    }
+
     this.saidYes.set(q.id);
     const before = this.removed.get(q.id);
     if (before) this.changed.emit(before);
@@ -142,7 +158,7 @@ export class Interview implements OnInit {
   }
 
   protected no(q: Question): void {
-    const keys = [...(q.fields ?? []), ...(q.rare ?? [])].filter((k) => (this.inputs()[k] ?? null) !== null);
+    const keys = keysOf(q).filter((k) => (this.inputs()[k] ?? null) !== null);
     if (keys.length) this.removed.set(q.id, Object.fromEntries(keys.map((k) => [k, this.inputs()[k]])));
     this.record(q, 'no', Object.fromEntries(keys.map((k) => [k, null])));
     this.next(q);
@@ -151,12 +167,14 @@ export class Interview implements OnInit {
   /** Bestätigt die Frage. Ohne Betrag bleibt sie für später vorgemerkt, damit nichts unbemerkt fehlt. */
   protected confirm(q: Question): void {
     if (q.kind === 'profile') this.saveProfile(q);
-    else if (q.kind === 'yesno' && this.answer() === 'no') this.next(q);
+    else if (this.yesNo(q) && this.answer() === 'no') this.next(q);
     else {
-      this.record(q, this.complete(q) ? (q.kind === 'yesno' ? 'yes' : 'done') : 'later');
+      this.record(q, this.complete(q) ? (this.yesNo(q) ? 'yes' : 'done') : 'later');
       this.next(q);
     }
   }
+
+  protected readonly yesNo = (q: Question): boolean => q.kind === 'yesno' || q.kind === 'children';
 
   protected complete(q: Question): boolean {
     if (q.kind === 'profile') return profileComplete(q, this.profile()) && !(q.id === 'marital' && this.married() && !this.profile().marriedSince);

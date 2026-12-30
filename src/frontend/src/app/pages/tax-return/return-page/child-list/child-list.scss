@@ -1,0 +1,5 @@
+.child { border-top: 1px solid var(--mat-sys-outline-variant); padding: 8px 0 16px; }
+header { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
+h3 { font: var(--mat-sys-title-medium); margin: 0; overflow-wrap: anywhere; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 16px; align-items: start; }
+.more .grid { padding-top: 8px; }
