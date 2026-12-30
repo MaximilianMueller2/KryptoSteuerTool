@@ -1,19 +1,19 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { Alert } from '../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../core/api/ks-api';
 import { OverviewStore } from '../../../core/stores/overview-store';
-import { FilingDetail } from '../../../core/api/models';
+import { FilingDetail, ReportedRow } from '../../../core/api/models';
 import { reportName } from '../report-name';
 import { SummaryData, TaxSummary } from '../tax-summary/tax-summary';
 
 /** Ein gespeicherter Krypto-Report: Stand, Ergebnis, Unterlagen zum Herunterladen. */
 @Component({
   selector: 'ks-filing-page',
-  imports: [Alert, DatePipe, RouterLink, MatButtonModule, MatIconModule, TaxSummary],
+  imports: [Alert, DatePipe, DecimalPipe, RouterLink, MatButtonModule, MatIconModule, TaxSummary],
   templateUrl: './filing-page.html',
   styleUrl: './filing-page.scss',
 })
@@ -26,6 +26,9 @@ export class FilingPage {
   protected readonly filing = signal<FilingDetail | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly justSaved = signal(this.route.snapshot.queryParamMap.has('neu'));
+
+  /** Summen zum Vergleich mit den Meldungen der Börsen; vor 2026 leer. */
+  protected readonly reported = signal<ReportedRow[]>([]);
 
   protected readonly name = reportName;
 
@@ -40,7 +43,12 @@ export class FilingPage {
 
   constructor() {
     const id = this.route.snapshot.paramMap.get('id') ?? '';
-    this.api.filing(id).subscribe({ next: (f) => this.filing.set(f), error: (e: unknown) => this.error.set(errorMessage(e)) });
+    this.api.filing(id).subscribe({ next: (f) => this.show(f), error: (e: unknown) => this.error.set(errorMessage(e)) });
+  }
+
+  private show(f: FilingDetail): void {
+    this.filing.set(f);
+    if (f.year >= 2026) this.api.filingReported(f.id).subscribe({ next: (rows) => this.reported.set(rows), error: (e: unknown) => this.error.set(errorMessage(e)) });
   }
 
   /** Konten mit Buchungen im Jahr – für jedes gibt es einen eigenen Nachweis. */

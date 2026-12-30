@@ -85,6 +85,9 @@ und **„Verkaufsgebühren“** aus; die Zusammenfassung zeigt beide Summen für
    Ausbuchungen, Prämien; Dividenden; Zinsen; Steuern; Euro-Ein- und Auszahlungen; Gebühren; zur Prüfung; ignoriert, z. B. Kartenzahlungen; Sonstige)
    die Anzahl und die Summen der Euro-Beine (`NonCryptoSummary`). Nicht-Krypto ist eine Buchung ohne Krypto- oder Stablecoin-Bein. Sie dient der
    Übersicht und Vollständigkeit; Wertpapiere und Kapitalerträge gehören in die Anlage KAP (Jahressteuerbescheinigung des Brokers).
+5c2. **Besondere Vorgänge** (nur wenn es welche gibt, `SpecialEvents`): Airdrops, Hard Forks, DeFi, Umstellungen und Wrapping mit der angewendeten Behandlung. Erkannt an
+   Buchungsart und Vermerk der Quelle; in der CSV-Vorlage dient dafür die Spalte `note`. Staking und Lending stehen unter „Laufende Einkünfte“.
+5c3. **Abgleich mit Meldungen der Anbieter** (erst ab 2026, `ReportedTotals`): siehe „Abgleich mit den Meldungen der Börsen“.
 5d. **Kursnachweis** (nur Gesamtreport): jeder verwendete EUR-Kurs mit Kursdatum, Quelle, Anzahl und Zeitraum der Verwendung
    (die Engine zeichnet jede Kursabfrage über `RecordingPriceBook` auf).
 6. **Manuelle Korrekturen** aus dem Audit-Log (Entscheidungen der Review-Queue) mit Begründung.
@@ -94,8 +97,45 @@ und **„Verkaufsgebühren“** aus; die Zusammenfassung zeigt beide Summen für
    Einstellungen der Berechnung (`ProcedureDocumentation`). Im Excel als Blatt „Verfahren“.
 
 Excel-Blätter: Deckblatt, Zusammenfassung, Kontenverzeichnis, Konten (nur gesamt), Veräußerungen, Laufende Einkünfte, Futures je Monat, Futures, Transfers,
-Bestandsentwicklung, Bestände ohne Kaufbeleg, Bestand 31.12., Nicht-Krypto, Kurse (nur gesamt), Korrekturen, Quellen, Verfahren. Datenblätter sind reine Tabellen ohne Erläuterungszeilen.
+Bestandsentwicklung, Bestände ohne Kaufbeleg, Bestand 31.12., Besondere Vorgänge, Abgleich Meldungen, Nicht-Krypto, Kurse (nur gesamt), Korrekturen, Quellen, Verfahren. Datenblätter sind reine Tabellen ohne Erläuterungszeilen.
 Arten (Einkünfte, Futures) und Behandlung stehen auf Deutsch im Klartext.
+
+## Abgleich mit den Meldungen der Börsen (DAC8, KStTG)
+
+Ab dem Meldezeitraum 2026 melden Anbieter von Kryptowerte-Dienstleistungen Jahressummen je Coin an das Bundeszentralamt für Steuern (BGBl. 2025 I Nr. 352), die ersten bis
+31.07.2027. `ReportedTotals` rechnet aus den eigenen Buchungen dieselben Gruppen nach, damit ein Unterschied auffällt, bevor das Finanzamt fragt:
+
+| Gruppe | Buchungen | Betrag |
+|---|---|---|
+| Gekauft, verkauft gegen Euro oder andere Währung | Kauf, Verkauf | gezahlter oder erhaltener Betrag |
+| Im Tausch erhalten, gegeben | Tausch, auch gegen Stablecoins | Marktwert des Coins, ersatzweise der Gegenseite |
+| Eingezahlt; Staking, Zinsen, Boni; Airdrop; ausgezahlt oder bezahlt | Übertragungen, nach Art getrennt | Marktwert |
+
+- Je Gruppe Anzahl, Menge und Summe in Euro, ohne Gebühren. Fehlt ein Kurs, steht dort „unbekannt“, nie 0.
+- Nur Börsen und Broker, keine eigenen Wallets, keine Futures, keine reinen Euro-Bewegungen. Das Jahr zählt nach deutscher Zeit.
+- Zu sehen im gespeicherten Krypto-Report („Das melden deine Börsen“, `GET /api/tax/filings/{id}/reported`), im PDF und im Excel-Blatt „Abgleich Meldungen“.
+- Reiner Vergleich, geht nie in die Steuer ein. **Nicht geprüft:** Eine echte Meldung hat noch niemand gesehen, die ersten kommen 2027. Wie einzelne Anbieter Gebühren, Kurse und
+  Stablecoins zählen, ist offen (§ 11 KStTG nennt den „Gesamtbruttobetrag“ und sagt nichts zu Gebühren); darum nennt die App kleine Unterschiede üblich.
+
+## Was das BMF-Schreiben vom 06.03.2025 verlangt und wo es steht
+
+Grundlage sind Auszüge und Fachartikel; das Schreiben selbst war beim Bauen nicht erreichbar (Fehler 503). Vor der Abnahme durch eine Steuerberatung mit dem Volltext abgleichen.
+
+| Anforderung | Im Report |
+|---|---|
+| Zeitpunkt jeder Anschaffung und Veräußerung | Einzelaufstellung, Haltetage in deutscher Zeit |
+| Kurse und ihre Quelle | Kursnachweis, Spalte „Kursquelle“ |
+| Bezug zu Wallet oder Börse | Kontenverzeichnis mit Kennung, Kontonachweis je Konto |
+| Trennung eigener Überträge | Transfers zwischen eigenen Konten mit Zuordnung und IDs |
+| Verbrauchsfolge | Verfahrensdokumentation; FIFO je Konto als Vorgabe |
+| Haltefrist ein Jahr, Freigrenzen 1.000 und 256 EUR | Einzelaufstellung, Zusammenfassung |
+| Staking, Lending | Laufende Einkünfte mit Kurs bei Zufluss |
+| Airdrops, Hard Forks, DeFi | Besondere Vorgänge |
+| von Hand geänderte Angaben | Manuelle Korrekturen und Entscheidungen |
+| Rohdaten auf Nachfrage | Ordner „Rohdaten“ und „Datenbestand“ mit Prüfsummen |
+
+**Betriebsvermögen:** Die Rechnung gilt für Privatvermögen; Verfahrensdokumentation und Unternehmensprofil sagen das. Im Betrieb gibt es weder Haltefrist noch Freigrenze, und die
+Aufzeichnungspflichten sind strenger (GoBD). Excel, CSV und Originaldateien taugen als Belege für eine Buchführung, die App ersetzt sie nicht.
 
 ## Regeln
 

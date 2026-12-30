@@ -1,1 +1,1 @@
-id,timestamp,type,asset,amount,counter_asset,counter_amount,fee_asset,fee
+id,timestamp,type,asset,amount,counter_asset,counter_amount,fee_asset,fee,note

@@ -64,6 +64,8 @@ Regime (Alt/Neu), damit ein späteres Einschalten nur eine Neuberechnung ist. Ei
 
 - Staking, Lending, Zinsen, Bonus/Referral und Airdrops **mit** Gegenleistung: Einnahme = EUR-Marktwert im Zuflusszeitpunkt; zugleich Anschaffung (Lot mit diesen Kosten, Frist beginnt mit dem Zufluss).
 - Airdrop **ohne** Gegenleistung (Standard): Einnahme 0, Kosten 0, Frist beginnt mit dem Zufluss; je Airdrop über die Einstellung klassifizierbar.
+- **Hard Fork, DeFi, Umstellung:** Der Report führt sie unter „Besondere Vorgänge“ (Vermerk der Quelle, Spalte `note` der Vorlage). Beim Hard Fork teilt die App die Anschaffungskosten des
+  ursprünglichen Coins nicht auf, sondern führt den neuen Coin wie einen Airdrop mit Kosten 0. DeFi folgt der Buchungsart: Token gegen Token ist ein Tausch.
 - Jahressumme abzüglich Werbungskosten (Eingabe): Freigrenze **256 EUR** (unter 256 steuerfrei, sonst voll). Test: Golden 07.
 - Mining oder Validator-Betrieb erzeugt einen Hinweis (möglicherweise gewerblich, außerhalb des Umfangs).
 - Unter dem Reform-Regelsatz zählen Einkünfte mit Regime Neu zum Kapitalertrags-Topf.

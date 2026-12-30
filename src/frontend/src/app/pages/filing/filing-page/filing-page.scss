@@ -3,3 +3,10 @@
 .files li { display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--mat-sys-outline-variant); }
 .files span:first-child { flex: 1 1 200px; padding: 8px 0; }
 .end { justify-content: flex-end; }
+.scroll { overflow-x: auto; }
+td small { display: block; color: var(--mat-sys-on-surface-variant); }
+@media (max-width: 600px) {
+  .scroll th, .scroll td { padding-inline: 4px; }
+  .scroll td { white-space: normal; }
+  .scroll td.num { white-space: nowrap; }
+}

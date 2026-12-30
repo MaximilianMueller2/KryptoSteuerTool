@@ -51,6 +51,21 @@ describe('FilingPage', () => {
     expect(el(fixture, 'account-pdf-Trade Republic')?.getAttribute('href')).toBe('/api/tax/filings/f1/pdf?account=t1');
     expect(el(fixture, 'final')).not.toBeNull();
     expect(el(fixture, 'changed')).toBeNull();
+    expect(el(fixture, 'reported')).toBeNull();
+  });
+
+  it('zeigt ab 2026 die Summen zum Vergleich mit den Meldungen der Börsen, ohne Kurs nie 0 €', async () => {
+    const { http, fixture } = create();
+    http.expectOne('/api/tax/filings/f1').flush(detail({ year: 2026 }));
+    http.expectOne('/api/tax/filings/f1/reported').flush([
+      { accountId: 'b1', account: 'Bitget', asset: 'BTC', kind: 'BoughtForFiat', label: 'Gekauft', count: 2, quantity: 0.3, valueEur: 14000 },
+      { accountId: 'b1', account: 'Bitget', asset: 'XYZ', kind: 'TransferredIn', label: 'Eingegangen', count: 1, quantity: 5, valueEur: null },
+    ]);
+    await fixture.whenStable();
+
+    expect(text(fixture, 'reported')).toContain('Bitget');
+    expect(text(fixture, 'reported')).toContain('14.000,00 €');
+    expect(text(fixture, 'reported')).toContain('unbekannt');
   });
 
   it('weist auf geänderte Daten hin und bietet „Neu berechnen“ an', async () => {

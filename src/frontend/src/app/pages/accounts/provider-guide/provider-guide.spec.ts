@@ -23,7 +23,7 @@ describe('ProviderGuide', () => {
     const fixture = await show('OKX');
     const lines = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('dd')).map((d) => d.textContent ?? '');
     expect(lines.length).toBeGreaterThan(3);
-    for (const line of lines) expect(line.split(','), line).toHaveLength(9);
+    for (const line of lines) expect(line.split(','), line).toHaveLength(10);
   });
 
   it('wiederholt beim angelegten Konto die API-Schritte nicht', async () => {

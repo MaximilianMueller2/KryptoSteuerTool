@@ -92,6 +92,39 @@ public sealed class FilingEndpointTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Ab_2026_stehen_Summen_zum_Abgleich_und_besondere_Vorgaenge_im_Report()
+    {
+        var accountId = (await (await _client.PostAsJsonAsync("/api/accounts", new { name = "Testbörse", type = "Exchange", platform = "Generic", country = "DE" }))
+            .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        using var form = new MultipartFormDataContent();
+        form.Add(new ByteArrayContent(Encoding.UTF8.GetBytes(
+            "id,timestamp,type,asset,amount,counter_asset,counter_amount,fee_asset,fee,note\n" +
+            "a,2026-02-10T09:00:00Z,buy,SOL,5,EUR,900,EUR,1,\nb,2026-03-12T09:00:00Z,sell,EUR,400,SOL,2,,,\nc,2026-04-05T09:00:00Z,airdrop,ZZZ,7,,,,,Hard Fork\n")), "file", "test.csv");
+        form.Add(new StringContent(accountId.ToString()), "accountId");
+        var importId = (await (await _client.PostAsync("/api/imports", form)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        (await _client.PostAsync($"/api/imports/{importId}/commit", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+        async Task<Guid> Save(int year) => (await (await _client.PostAsJsonAsync("/api/tax/filings", new { request = new { year } })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var filing = await Save(2026);
+
+        var rows = (await _client.GetFromJsonAsync<JsonElement>($"/api/tax/filings/{filing}/reported")).EnumerateArray()
+            .Select(r => (r.GetProperty("asset").GetString(), r.GetProperty("kind").GetString(), r.GetProperty("count").GetInt32(), r.GetProperty("quantity").GetDecimal(),
+                r.GetProperty("valueEur").ValueKind == JsonValueKind.Null ? (decimal?)null : r.GetProperty("valueEur").GetDecimal()));
+        rows.Should().Equal(("SOL", "BoughtForFiat", 1, 5m, 900m), ("SOL", "SoldForFiat", 1, 2m, 400m), ("ZZZ", "AirdropIn", 1, 7m, null));
+
+        using var wb = await Xlsx($"/api/tax/filings/{filing}/xlsx");
+        Column(wb.Worksheet("Abgleich Meldungen"), "Summe EUR").Should().Contain("unbekannt");
+        Column(wb.Worksheet("Besondere Vorgänge"), "Vorgang").Should().Contain("Hard Fork");
+        var method = wb.Worksheet("Verfahren").CellsUsed().Select(c => c.GetString()).ToList();
+        method.Should().Contain(v => v.Contains("Airdrops ohne Gegenleistung", StringComparison.Ordinal) && v.Contains("Anschaffungskosten von 0 EUR", StringComparison.Ordinal));
+        method.Should().Contain(v => v.Contains("Betriebsvermögen", StringComparison.Ordinal));
+        (await _client.GetAsync($"/api/tax/filings/{filing}/pdf")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // Vor 2026 meldet niemand; ohne gespeicherten Report gibt es nichts zu vergleichen.
+        (await _client.GetFromJsonAsync<JsonElement>($"/api/tax/filings/{await Save(2025)}/reported")).GetArrayLength().Should().Be(0);
+        (await _client.GetAsync($"/api/tax/filings/{Guid.NewGuid()}/reported")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task Ein_Konto_mit_gleichem_Namen_wird_nicht_doppelt_angelegt()
     {
         (await CreateAccount("Bitget", "Bitget")).StatusCode.Should().Be(HttpStatusCode.Created);

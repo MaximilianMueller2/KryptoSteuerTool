@@ -27,6 +27,8 @@ public static class XlsxReportRenderer
         Movements(wb.AddWorksheet("Bestandsentwicklung"), data);
         if (data.OpeningRows.Count > 0) Openings(wb.AddWorksheet("Anfangsbestände"), data);
         Holdings(wb.AddWorksheet("Bestand 31.12."), data);
+        if (data.SpecialRows.Count > 0) Special(wb.AddWorksheet("Besondere Vorgänge"), data);
+        if (data.ReportedRows.Count > 0) Reported(wb.AddWorksheet("Abgleich Meldungen"), data);
         NonCrypto(wb.AddWorksheet("Nicht-Krypto"), data);
         if (data.Scope is null) Prices(wb.AddWorksheet("Kurse"), data);
         Audit(wb.AddWorksheet("Korrekturen"), data);
@@ -411,6 +413,44 @@ public static class XlsxReportRenderer
         if (d.NonCryptoRows.Count == 0) ws.Cell(2, 1).Value = "Keine Buchungen ohne Krypto-Bezug in diesem Jahr.";
         ws.SheetView.FreezeRows(1);
         ws.Columns().AdjustToContents();
+    }
+
+    private static void Special(IXLWorksheet ws, TaxReportData d)
+    {
+        Header(ws, 1, "Datum", "Konto", "Vorgang", "Coins", "Behandlung", "Vermerk der Quelle", "Transaktion");
+        var row = 2;
+        foreach (var s in d.SpecialRows)
+        {
+            Date(ws.Cell(row, 1), s.Date);
+            string[] texts = [s.Account, s.Label, s.Assets, s.Treatment, s.Note ?? "", s.TransactionId];
+            for (var i = 0; i < texts.Length; i++) ws.Cell(row, i + 2).Value = texts[i];
+            row++;
+        }
+
+        ws.SheetView.FreezeRows(1);
+        ws.Columns().AdjustToContents();
+        ws.Cell(row + 1, 1).Value = ReportFormat.SpecialNote;
+    }
+
+    private static void Reported(IXLWorksheet ws, TaxReportData d)
+    {
+        Header(ws, 1, "Konto", "Coin", "Gruppe", "Buchungen", "Menge", "Summe EUR");
+        var row = 2;
+        foreach (var r in d.ReportedRows)
+        {
+            ws.Cell(row, 1).Value = r.Account;
+            ws.Cell(row, 2).Value = r.Asset;
+            ws.Cell(row, 3).Value = r.Label;
+            ws.Cell(row, 4).Value = r.Count;
+            Qty(ws.Cell(row, 5), r.Quantity);
+            if (r.ValueEur is { } value) Eur(ws.Cell(row, 6), value);
+            else ws.Cell(row, 6).Value = ReportFormat.EurOrUnknown(null);
+            row++;
+        }
+
+        ws.SheetView.FreezeRows(1);
+        ws.Columns().AdjustToContents();
+        ws.Cell(row + 1, 1).Value = ReportFormat.ReportedNote;
     }
 
     private static void Movements(IXLWorksheet ws, TaxReportData d)

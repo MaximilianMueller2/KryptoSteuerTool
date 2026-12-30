@@ -85,7 +85,7 @@ public static class CoverLetterRenderer
                     $"Verbrauchsfolge {(c.Method == "Fifo" ? "FIFO getrennt je Konto" : "Durchschnittsmethode je Konto")}, in allen Jahren gleich angewendet; Haltefrist nach deutscher Zeit (Europe/Berlin).",
                     "Tausch zwischen Kryptowerten (auch gegen Stablecoins) als Veräußerung und Neuanschaffung; Transfers zwischen eigenen Konten steuerneutral.",
                     "Kaufgebühren als Anschaffungsnebenkosten, Verkaufsgebühren als Veräußerungskosten; Staking und vergleichbare Zuflüsse mit dem Marktwert bei Zufluss.",
-                    "Fehlende Kurse oder Anschaffungskosten werden nie mit 0 EUR angesetzt. Die Originaldateien der Plattformen liegen unverändert bei (SHA-256-Prüfsummen).",
+                    "Fehlende Kurse oder Anschaffungskosten werden nie ungefragt mit 0 EUR angesetzt. Die Originaldateien der Plattformen liegen unverändert bei (SHA-256-Prüfsummen).",
                 })
                     col.Item().Text("• " + line).FontSize(8.5f);
                 col.Item().Text("Die vollständige Verfahrensdokumentation steht am Ende des Steuerreports.").FontSize(9);

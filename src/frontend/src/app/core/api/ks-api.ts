@@ -18,6 +18,7 @@ import {
   EcbImportResult,
   ExchangeSyncResult,
   FilingDetail,
+  ReportedRow,
   FilingListItem,
   Holding,
   OpeningAnswer,
@@ -96,6 +97,11 @@ export class KsApi {
 
   deleteFiling(id: string): Observable<void> {
     return this.http.delete<void>(`/api/tax/filings/${id}`);
+  }
+
+  /** Jahressummen je Börse und Coin zum Vergleich mit den Meldungen der Anbieter (ab 2026). */
+  filingReported(id: string): Observable<ReportedRow[]> {
+    return this.http.get<ReportedRow[]>(`/api/tax/filings/${id}/reported`);
   }
 
   /** Download-Adresse eines Berichts; mit `accountId` nur der Nachweis dieses Kontos (je Börse ein Dokument). */
