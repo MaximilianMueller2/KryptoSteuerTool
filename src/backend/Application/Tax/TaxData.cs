@@ -42,7 +42,8 @@ public sealed class TaxData
         AssetsById = assets.ToDictionary(a => a.Id);
         // Bei gleichem Zeitpunkt gilt der zuletzt hinzugefügte: Von Hand eingetragene Kurse gehen selbst ermittelten vor.
         foreach (var p in prices.OrderBy(p => !p.Source.StartsWith(PriceFiller.SourcePrefix, StringComparison.Ordinal)).ThenBy(p => p.Source, StringComparer.Ordinal))
-            _prices.Add(p.AssetId, p.TimestampUtc, p.EurPrice, p.Source, AssetsById.GetValueOrDefault(p.AssetId)?.Class == AssetClass.Crypto ? CoinPriceMaxAge : null);
+            _prices.Add(p.AssetId, p.TimestampUtc, p.EurPrice, p.Source, 
+                p.Source.EndsWith(PriceFiller.FuturesDay, StringComparison.Ordinal) ? TimeSpan.Zero : AssetsById.GetValueOrDefault(p.AssetId)?.Class == AssetClass.Crypto ? CoinPriceMaxAge : null);
         EngineDecisions = new EngineDecisions(
             decisions.Where(d => d is { Kind: ReviewDecisionKind.TransferToOwnAccount, TargetAccountId: not null }).ToDictionary(d => d.TransactionId, d => d.TargetAccountId!.Value),
             decisions.Where(d => d.Kind == ReviewDecisionKind.Acknowledged).Select(d => d.TransactionId).ToHashSet());

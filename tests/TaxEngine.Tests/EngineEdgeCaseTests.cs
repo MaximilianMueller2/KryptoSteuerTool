@@ -13,6 +13,7 @@ public class EngineEdgeCaseTests
     private static readonly Asset Eth = Asset("ETH", AssetClass.Crypto);
     private static readonly Asset Eur = Asset("EUR", AssetClass.Fiat);
     private static readonly Asset Usdt = Asset("USDT", AssetClass.Stablecoin);
+    private static readonly Asset Usd = Asset("USD", AssetClass.Fiat);
     private static readonly Asset Stock = Asset("DE0000000001", AssetClass.Stock);
     private static readonly Asset Sol = Asset("SOL", AssetClass.Crypto);
     private static readonly Guid A = GoldenScenario.AccountId("A");
@@ -31,7 +32,7 @@ public class EngineEdgeCaseTests
     private static Transaction BuyEur(Guid acc, string at, Asset a, decimal qty, decimal eur, string? id = null) => Tx(TransactionType.Buy, acc, at, id, TransactionStatus.Ok, In(a, qty), Out(Eur, eur));
 
     private static TaxEngineInput Input(IEnumerable<Transaction> txs, InMemoryPriceBook? prices = null, TaxSettings? settings = null) =>
-        TaxEngineInput.Create([.. txs], [Btc, Eth, Eur, Usdt, Stock, Sol], prices, settings);
+        TaxEngineInput.Create([.. txs], [Btc, Eth, Eur, Usdt, Usd, Stock, Sol], prices, settings);
 
     private static IEnumerable<FindingKind> Kinds(TaxEngineResult r) => r.Findings.Select(f => f.Kind);
 
@@ -113,6 +114,31 @@ public class EngineEdgeCaseTests
         var r = TaxCalculator.Calculate(Input([Tx(TransactionType.Trade, A, "2025-01-01T10:00:00Z", legs: [In(Btc, 1), Out(Stock, 5)])]));
 
         Kinds(r).Should().Equal(FindingKind.UnsupportedAsset);
+    }
+
+    [Fact]
+    public void Handel_gegen_eine_fremde_Waehrung_zaehlt_mit_ihrem_Tageskurs()
+    {
+        var prices = new InMemoryPriceBook().Add(Usd.Id, T("2025-01-01T00:00:00Z"), 0.9m, "ecb").Add(Usd.Id, T("2025-02-01T00:00:00Z"), 0.8m, "ecb");
+        var r = TaxCalculator.Calculate(Input([
+            Tx(TransactionType.Buy, A, "2025-01-01T10:00:00Z", legs: [In(Btc, 1), Out(Usd, 10_000), Out(Usd, 10, fee: true)]),
+            Tx(TransactionType.Sell, A, "2025-02-01T10:00:00Z", legs: [Out(Btc, 1), In(Usd, 20_000), Out(Usd, 20, fee: true)])], prices));
+
+        // Kauf 9.000 + 9 EUR, Verkauf 16.000 − 16 EUR
+        r.Disposals.Should().ContainSingle().Which.Should().Match<DisposalRecord>(d => d.GainEur == 6_975m && d.CostEur == 9_009m);
+        r.Findings.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(TransactionType.Buy)]
+    [InlineData(TransactionType.Sell)]
+    public void Ohne_Kurs_der_fremden_Waehrung_wird_gefragt_und_nichts_geraten(TransactionType type)
+    {
+        var trade = type == TransactionType.Buy ? new[] { In(Btc, 1), Out(Usd, 10_000) } : [Out(Btc, 1), In(Usd, 10_000)];
+        var r = TaxCalculator.Calculate(Input([BuyEur(A, "2025-01-01T10:00:00Z", Btc, 1, 9_000), Tx(type, A, "2025-02-01T10:00:00Z", legs: trade)]));
+
+        r.Findings.Should().Contain(f => f.Kind == FindingKind.MissingPrice && f.AssetId == Usd.Id);
+        r.Disposals.Should().BeEmpty();
     }
 
     [Fact]
@@ -364,6 +390,18 @@ public class EngineEdgeCaseTests
 
         result.Futures.Should().ContainSingle().Which.Should().Match<FuturesRecord>(f => f.AmountEur == -100m && f.FeeEur == 5m);
         result.Findings.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void In_Dollar_abgerechnete_Futures_zaehlen_mit_dem_Kurs_des_Tages()
+    {
+        var prices = new InMemoryPriceBook().Add(Usd.Id, T("2025-03-01T00:00:00Z"), 0.9m, "ecb");
+        var result = TaxCalculator.Calculate(Input([
+            Tx(TransactionType.FuturesPnL, A, "2025-03-02T10:00:00Z", legs: [In(Usd, 100), Out(Usd, 10, fee: true)]),
+            Tx(TransactionType.FundingFee, A, "2025-04-02T10:00:00Z", legs: Out(Usd, 1))], prices));
+
+        result.Futures.Should().ContainSingle().Which.Should().Match<FuturesRecord>(f => f.AmountEur == 90m && f.FeeEur == 9m);
+        result.Findings.Should().ContainSingle(f => f.Kind == FindingKind.MissingPrice && f.AssetId == Usd.Id);
     }
 
     [Fact]

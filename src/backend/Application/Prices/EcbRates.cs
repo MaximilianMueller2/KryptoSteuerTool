@@ -12,6 +12,13 @@ public static class EcbRates
 
     public static IReadOnlyList<Rate> ParseUsd(string csv) => [.. Parse(csv, "USD").Select(r => new Rate(r.Date, r.PerEur))];
 
+    /// <summary>Ob die Datei diese Währung führt; die EZB nennt nicht alle.</summary>
+    public static bool Has(string csv, string currency)
+    {
+        var end = csv.IndexOfAny(['\r', '\n']);
+        return (end < 0 ? csv : csv[..end]).Split(',').Any(h => h.Trim().Equals(currency, StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>Einheiten einer Währung je Euro, ältester Tag zuerst.</summary>
     /// <exception cref="FormatException">Die Datei hat keine Spalte für die Währung.</exception>
     public static IReadOnlyList<(DateOnly Date, decimal PerEur)> Parse(string csv, string currency)

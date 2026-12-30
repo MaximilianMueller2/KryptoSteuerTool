@@ -1,0 +1,97 @@
+{
+  "name": "19-verkauf-gegen-dollar",
+  "title": "Kauf und Verkauf gegen US-Dollar",
+  "year": 2025,
+  "assets": [
+    {
+      "key": "BTC",
+      "class": "Crypto"
+    },
+    {
+      "key": "USD",
+      "class": "Fiat"
+    }
+  ],
+  "prices": [
+    {
+      "asset": "USD",
+      "at": "2025-01-10T00:00:00Z",
+      "eur": "0.95"
+    },
+    {
+      "asset": "USD",
+      "at": "2025-06-10T00:00:00Z",
+      "eur": "0.88"
+    }
+  ],
+  "transactions": [
+    {
+      "id": "t1",
+      "at": "2025-01-10T10:00:00Z",
+      "account": "A",
+      "type": "Buy",
+      "legs": [
+        {
+          "asset": "BTC",
+          "dir": "In",
+          "amount": "0.5"
+        },
+        {
+          "asset": "USD",
+          "dir": "Out",
+          "amount": "40000"
+        },
+        {
+          "asset": "USD",
+          "dir": "Out",
+          "amount": "100",
+          "fee": true
+        }
+      ]
+    },
+    {
+      "id": "t2",
+      "at": "2025-06-10T10:00:00Z",
+      "account": "A",
+      "type": "Sell",
+      "legs": [
+        {
+          "asset": "USD",
+          "dir": "In",
+          "amount": "50000"
+        },
+        {
+          "asset": "BTC",
+          "dir": "Out",
+          "amount": "0.5"
+        },
+        {
+          "asset": "USD",
+          "dir": "Out",
+          "amount": "125",
+          "fee": true
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "section23": {
+      "gains": "5795",
+      "losses": "0",
+      "net": "5795",
+      "taxable": "5795"
+    },
+    "disposals": [
+      {
+        "tx": "t2",
+        "qty": "0.5",
+        "proceeds": "44000",
+        "cost": "38095",
+        "gain": "5795",
+        "holdingDays": 151
+      }
+    ],
+    "lots": [],
+    "findings": []
+  }
+}
