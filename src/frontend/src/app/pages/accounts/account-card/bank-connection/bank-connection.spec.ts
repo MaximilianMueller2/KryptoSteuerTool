@@ -66,6 +66,7 @@ describe('BankConnection', () => {
     await fixture.whenStable();
     expect(el(fixture, 'bank-login')!.getAttribute('href')).toBe('https://auth.example/start');
     expect(text(fixture, 'bank-confirm')).toContain('Das ist richtig so');
+    expect(text(fixture, 'bank-link-first')).toContain('Link accounts');
 
     const address = el(fixture, 'bank-address') as HTMLInputElement;
     address.value = ` ${RETURN_URL}?code=1&state=2 `;

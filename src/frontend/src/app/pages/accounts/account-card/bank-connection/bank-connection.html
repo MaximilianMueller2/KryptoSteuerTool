@@ -73,10 +73,11 @@
         </form>
       </li>
     </ol>
+    <p class="muted" data-testid="bank-link-first"><ng-container i18n="@@bank.linkFirst">Voraussetzung: Dein Konto ist bei Enable Banking mit deiner Anwendung verknüpft (dort „API applications“, dann „Link accounts“). Das gilt für jede Bank einzeln.</ng-container>&ngsp;<a href="https://enablebanking.com/sign-in/" target="_blank" rel="noopener noreferrer" i18n="@@bank.s1link">Enable Banking öffnen</a></p>
     <button matButton type="button" [disabled]="busy()" (click)="remove()" data-testid="bank-cancel" i18n="@@bank.cancel">Abbrechen und Schlüssel löschen</button>
   } @else if (s && !s.configured && s.keyKnown) {
     <ol class="steps" data-testid="bank-known">
-      <li i18n="@@bank.known1">Dein Schlüssel für Enable Banking ist schon hinterlegt. Gib dort in deiner Anwendung auch dieses Konto frei, so wie beim ersten Mal.
+      <li i18n="@@bank.known2">Dein Schlüssel für Enable Banking ist schon hinterlegt. Verknüpfe dort auch dieses Konto: unter „API applications“ deine Anwendung öffnen, „Link accounts“ anklicken und deine Bank wählen. Ohne diesen Schritt kommt kein Konto an.
         <a href="https://enablebanking.com/sign-in/" target="_blank" rel="noopener noreferrer">Enable Banking öffnen <mat-icon class="inline">open_in_new</mat-icon></a></li>
       <li><button matButton="filled" type="button" [disabled]="busy()" (click)="start()" data-testid="bank-start"><mat-icon>login</mat-icon> <ng-container i18n="@@bank.go">Weiter zur Anmeldung</ng-container></button></li>
     </ol>
@@ -91,7 +92,7 @@
         <span class="copy"><code>{{ returnUrl }}</code><button matIconButton type="button" (click)="copy()" aria-label="Adresse kopieren" data-testid="bank-copy"><mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon></button></span>
         <span class="muted small" i18n="@@bank.s2note">Name und Beschreibung sind frei. Gefragt sind auch deine E-Mail-Adresse und zwei Links (Datenschutz, Nutzungsbedingungen); die Anwendung nutzt nur du selbst. Beim Speichern lädt der Browser eine Schlüsseldatei herunter.</span>
       </li>
-      <li i18n="@@bank.s3b">Dort „Activate by linking accounts“ anklicken und deine Bank auswählen. Damit gibst du nur dein eigenes Konto frei.</li>
+      <li i18n="@@bank.s3c">Dort „Activate by linking accounts“ anklicken und deine Bank auswählen. Damit gibst du nur dein eigenes Konto frei. Weitere Banken verknüpfst du dort später mit „Link accounts“.</li>
       <li>
         <button matButton="filled" type="button" [disabled]="busy()" (click)="picker.click()" data-testid="bank-pick"><mat-icon>key</mat-icon> <ng-container i18n="@@bank.pick">Schlüsseldatei (.pem) auswählen</ng-container></button>
         <input #picker type="file" accept=".pem" hidden (change)="pick($event)" data-testid="bank-file" />
