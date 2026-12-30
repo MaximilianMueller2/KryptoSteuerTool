@@ -64,7 +64,7 @@ export const ENTRIES: SearchEntry[] = [
   view('Wie viel kann ich sparen?', 'Wie entwickelt sich meine Sparrate, vorher und nach Optimierungen?', 'savings', '/finanzplan', 'sparrate', 'Sparrate Sparquote Vorhersage Prognose Vorschau Zukunft Vorher Nachher Optimierung Gewohnheiten Zigaretten Tabak Lieferdienst senken'),
   view('Was bringt am meisten?', 'Wo kann ich Geld sparen?', 'savings', '/finanzplan', 'sparen', 'Sparen Vorschläge Gebühren Funding Freistellungsauftrag Sparer-Pauschbetrag kündigen vergleichen Dispo'),
   view('Abos und feste Kosten', 'Was wird regelmäßig abgebucht?', 'event_repeat', '/finanzplan', 'regelmaessig', 'Abonnement Vertrag Verträge Fixkosten Lastschrift Preiserhöhung doppelt bezahlt Versicherung kündigen Netflix Spotify'),
-  view('Meldungen', 'Was ist gerade passiert?', 'newspaper', '/markt', 'meldungen', 'News Nachrichten Telegram X Twitter Watcher Guru'),
+  view('Meldungen', 'Was ist gerade passiert?', 'newspaper', '/markt', 'meldungen', 'News Nachrichten Telegram X Twitter Watcher Guru Bloomberg Fed EZB Notenbank'),
   view('Nachrichten und die nächsten Tage', 'Lohnt es sich, auf eine Meldung sofort zu reagieren?', 'newspaper', FORECAST, 'ueberblick', 'News Reaktion Kurssprung Absturz kurzfristig Trend'),
   view('Große Anleger und Wale', 'Kaufen Fonds, Firmen und Wale?', 'groups', '/markt/krypto/lage', 'investors', 'ETF BlackRock MicroStrategy Strategy Exchange Reserves'),
   view('Geld und Zinsen', 'Wie viel Geld ist im Umlauf, und was kostet es?', 'account_balance', '/markt/krypto/lage', 'money', 'Fed Notenbank Geldmenge M2 Leitzins Inflation Liquidität'),

@@ -115,6 +115,9 @@ Ein Test verlangt, dass jede Tabelle als eigen oder öffentlich eingeordnet ist 
 | alternative.me | ja | ja, wenn die Quelle direkt neben dem Wert steht (umgesetzt) | [Seite des Index](https://alternative.me/crypto/fear-and-greed-index/), Auszug |
 | Bitview | ja, CC BY 4.0 | ja, mit Nennung | Angabe des Projekts |
 | Enable Banking | ja, eigene verknüpfte Konten | nur mit Vertrag | [Bedingungen](https://enablebanking.com/terms), Auszug |
+| US-Notenbank (Mitteilungen) | ja | ja, gemeinfrei, mit Nennung der Fed als Quelle | [Hinweise der Fed](https://www.federalreserve.gov/disclaimer.htm), gelesen |
+| EZB (Mitteilungen) | ja | ja, mit Nennung und unverändert | [Hinweise der EZB](https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html), gelesen |
+| FinancialJuice | nein, nicht eingebaut: Sammeln und Anzeigen nur mit schriftlicher Erlaubnis | nein | [Nutzungsbedingungen](https://www.financialjuice.com/tos.aspx), gelesen |
 | Telegram, X | nur Anzeige; Telegram nie an eine KI | eigene Prüfung nötig | [11](11-markt.md) |
 | name-suggestion-index (Markennamen, OpenStreetMap) | ja, BSD-3-Clause | ja, mit Lizenzhinweis (steht in `brands.txt`) | Lizenzdatei im Paket, gelesen; die Markenrechte bleiben bei den Inhabern |
 | EZB, OECD, Weltbank, SEC, CFTC, EIA, USDA, US-Finanzministerium | ja | voraussichtlich ja, mit Nennung | nicht einzeln nachgelesen |

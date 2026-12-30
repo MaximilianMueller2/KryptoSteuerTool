@@ -505,6 +505,7 @@ internal sealed class SocialPostConfiguration : IEntityTypeConfiguration<SocialP
     public void Configure(EntityTypeBuilder<SocialPost> b)
     {
         b.Property(x => x.Id).HasMaxLength(64);
+        b.Property(x => x.Url).HasMaxLength(500);
         b.HasIndex(x => x.AtUtc);
         b.HasOne<SocialAccount>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Cascade);
     }

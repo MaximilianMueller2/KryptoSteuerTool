@@ -10,11 +10,11 @@ public static class SocialEndpoints
 {
     public static void MapSocialEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/social").WithTags("Beiträge von X und Telegram");
+        var group = app.MapGroup("/api/social").WithTags("Beiträge von X, Telegram und amtlichen Quellen");
         group.MapGet("", async (SocialService social, CancellationToken cancellationToken) => Results.Ok(await social.GetAsync(cancellationToken)))
             .WithName("Social").WithSummary("Gespeicherte Beiträge, Konten und Verbrauch; der Schlüssel wird nie ausgeliefert").Produces<SocialView>();
         group.MapPost("/refresh", async (SocialService social, CancellationToken cancellationToken) => Results.Ok(await social.RefreshAsync(cancellationToken)))
-            .WithName("RefreshSocial").WithSummary("Neue Beiträge holen: Telegram höchstens alle 5 Minuten, X alle 30 Minuten und bis zur Tagesgrenze, das kostet Geld").Produces<SocialView>();
+            .WithName("RefreshSocial").WithSummary("Neue Beiträge holen: Telegram höchstens alle 5 Minuten, amtliche Quellen alle 10, X alle 30 Minuten und bis zur Tagesgrenze, das kostet Geld").Produces<SocialView>();
         group.MapPut("/key", (SaveKeyRequest request, SocialService social, CancellationToken cancellationToken) => Try(async () =>
             {
                 if (request.Clean() is not { } key) return "Der Schlüssel enthält Leerzeichen oder ungültige Zeichen.";
@@ -36,7 +36,7 @@ public static class SocialEndpoints
             }))
             .WithName("SaveSocialSettings").WithSummary("Höchstzahl gelesener Beiträge je Tag").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest);
         group.MapPost("/accounts", (AddSocialAccountRequest request, SocialService social, CancellationToken cancellationToken) => Try(() => social.AddAsync(request.Platform, request.Handle, cancellationToken)))
-            .WithName("AddSocialAccount").WithSummary("Konto auf X oder Kanal auf Telegram hinzufügen").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest);
+            .WithName("AddSocialAccount").WithSummary("Konto auf X, Kanal auf Telegram oder amtliche Quelle hinzufügen").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest);
         group.MapDelete("/accounts/{platform}/{handle}", async (SocialPlatform platform, string handle, SocialService social, CancellationToken cancellationToken) =>
                 await social.RemoveAsync(platform, handle, cancellationToken) ? Results.NoContent() : Results.NotFound())
             .WithName("RemoveSocialAccount").WithSummary("Konto samt Beiträgen entfernen").Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound);

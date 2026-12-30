@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Meldungen aus echten Quellen:** Mitteilungen der US-Notenbank und der Europäischen Zentralbank kommen jetzt direkt von dort, dazu Bloomberg über den bestätigten Kanal. Ash Crypto ist entfernt. Beim Verwalten siehst du, ob Telegram einen Kanal als echt bestätigt hat.
+- **Weniger Doppeltes:** Berichten mehrere über denselben Vorgang, steht nur die schnellste Meldung da, die übrigen klappst du darunter auf. Ähnlich klingende Zahlen eines Kanals, etwa zu Rohöl und Benzin, gehen nicht mehr verloren.
 - **Was war das?** Der Finanzplan erkennt jetzt rund 2.500 Marken von selbst. Was übrig bleibt, steht in einer kurzen Liste unter „Ausgaben“: Du wählst einmal, wofür die Zahlung war, und die App merkt sich das für immer. Kryptische Namen vom Kontoauszug kannst du umbenennen, etwa in „Garage“.
 - **Neue Kategorien:** Haustiere, Geschenke mit Familie und Spenden, Kredite und Bankgebühren.
 - **Freigrenze verlässlich erklärt:** Bleibt ein Gewinn aus Coins steuerfrei, siehst du jetzt, was zur Grenze gezählt hat, wie viele Konten berücksichtigt sind und was noch offen ist. Fehlen von einem Konto Buchungen bis Silvester, nennt dir die App das Konto. Aktien, Fonds und Futures nutzen diese Grenze nicht.

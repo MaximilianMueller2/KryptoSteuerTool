@@ -1,4 +1,7 @@
 p { max-width: 80ch; }
+.feeds { display: grid; gap: 8px; margin: 0 0 12px -11px; }
+.feeds p { margin: -4px 0 0 40px; }
+.problem { color: var(--ks-low); }
 ol { margin: 0 0 16px; padding-left: 20px; }
 ol li { padding: 4px 0; }
 form { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }

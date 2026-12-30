@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -12,10 +13,10 @@ import { SocialApi, SocialView } from '../../../core/api/social-api';
 import { formatUsd } from '../../../core/charts/scales';
 import { SocialAccounts } from '../social-accounts/social-accounts';
 
-/** Kanäle auf Telegram; für X Schlüssel, Konten und Tagesgrenze. */
+/** Amtliche Quellen, Kanäle auf Telegram; für X Schlüssel, Konten und Tagesgrenze. */
 @Component({
   selector: 'ks-social-setup',
-  imports: [Alert, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, SocialAccounts],
+  imports: [Alert, FormsModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, SocialAccounts],
   templateUrl: './social-setup.html',
   styleUrl: './social-setup.scss',
 })
@@ -37,6 +38,10 @@ export class SocialSetup {
 
   protected removeKey(): void {
     if (confirm('Schlüssel für X entfernen? Bei X bleibt er gültig, bis du ihn dort löschst.')) this.run(this.api.removeKey());
+  }
+
+  protected toggle(handle: string, on: boolean): void {
+    this.run(on ? this.api.addAccount('Feed', handle) : this.api.removeAccount('Feed', handle));
   }
 
   protected limit(posts: number): void {

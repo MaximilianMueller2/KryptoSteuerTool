@@ -1,6 +1,6 @@
 <section class="panel" id="x" data-testid="x">
   <h2 i18n="@@x.title">Aktuelle Meldungen</h2>
-  <p class="sub" i18n="@@x.intro">Schlagzeilen von Telegram und X im Original, meist englisch, letzte drei Tage. Ungeprüft und manchmal falsch; Thema und Richtung bestimmen feste Wortregeln.</p>
+  <p class="sub" i18n="@@x.intro">Schlagzeilen im Original, meist englisch, letzte drei Tage. Berichten mehrere über dasselbe, steht nur die schnellste da. Nicht jede stimmt; Thema und Richtung bestimmen feste Wortregeln.</p>
   @if (error() ?? view()?.error; as e) {
     <div class="banner warn" role="status" data-testid="x-failed"><mat-icon>cloud_off</mat-icon><span class="grow">{{ e }}</span><button matButton type="button" (click)="load()" i18n="@@app.retry">Erneut versuchen</button></div>
   }
@@ -15,7 +15,7 @@
   }
   @if (view(); as v) {
     <button matButton="outlined" type="button" class="toggle" [attr.aria-expanded]="setup()" (click)="setup.set(!setup())" data-testid="x-setup"><mat-icon>{{ setup() ? 'expand_less' : 'tune' }}</mat-icon>
-      @if (setup()) { <ng-container i18n="@@x.close">Schließen</ng-container> } @else { <ng-container i18n="@@x.manage">Kanäle verwalten</ng-container> }</button>
+      @if (setup()) { <ng-container i18n="@@x.close">Schließen</ng-container> } @else { <ng-container i18n="@@x.manage">Quellen verwalten</ng-container> }</button>
     @if (setup()) { <div class="setup"><ks-social-setup [view]="v" (changed)="load()" /></div> }
   }
 </section>

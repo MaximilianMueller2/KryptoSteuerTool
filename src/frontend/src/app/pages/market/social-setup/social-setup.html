@@ -1,6 +1,16 @@
 @let v = view();
+<h3 i18n="@@feeds.title">Direkt von der Quelle</h3>
+<p class="muted small" i18n="@@feeds.about">Amtliche Mitteilungen, kostenlos und ohne Konto.</p>
+<div class="feeds">
+  @for (f of v.feeds; track f.handle) {
+    <div data-testid="feed"><mat-checkbox [checked]="f.on" [disabled]="busy()" (change)="toggle(f.handle, $event.checked)" [attr.data-testid]="'feed-' + f.handle">{{ f.name }}</mat-checkbox>
+      <p class="muted small">{{ f.about }}. <a [href]="f.site" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Zur Seite: ' + f.name" i18n="@@feeds.site">Zur Seite</a></p>
+      @if (f.error) { <p class="problem small">{{ f.error }}</p> }</div>
+  }
+</div>
+
 <h3>Telegram</h3>
-<p class="muted small" i18n="@@tg.about">Kostenlos und ohne Konto: Die App liest die öffentliche Vorschau, die jeder im Browser sieht. Prüfe den Namen genau, Kanäle werden oft nachgeahmt.</p>
+<p class="muted small" i18n="@@tg.about">Kostenlos und ohne Konto: Die App liest die öffentliche Vorschau, die jeder im Browser sieht. Kanäle werden oft nachgeahmt. „Bestätigt“ heißt: Telegram hat geprüft, dass der Kanal dem gehört, dessen Namen er trägt.</p>
 <ks-social-accounts platform="Telegram" [all]="v.accounts" (changed)="changed.emit()" />
 
 <h3>X</h3>

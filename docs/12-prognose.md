@@ -234,6 +234,7 @@ Gut 30 Kennzahlen gehen zusammengefasst als neun Einflüsse ein, ein zehnter (Ne
 **Nachrichten (`NewsBuilder`, `MoveAftermath`, `news-outlook`):**
 
 - **Kein Archiv:** Nachrichten mit ihrer damaligen Lesart gibt es nicht frei. Die App zählt deshalb selbst mit: je Tag die Lage der Meldungen von −1 bis 1. Erst nach 365 Tagen mit Meldungen lernt die Rechnung daraus wie aus jedem anderen Einfluss, wieder nur in der üblichen Richtung. Bis dahin fehlt er ganz.
+  Seit #167 zählen andere Quellen mit (Bloomberg und Notenbanken statt Ash Crypto). Schon gespeicherte Tage bleiben, wie sie waren; vorher und nachher sind deshalb nicht ganz vergleichbar.
   Fallen die Meldungen länger als sieben Tage aus, zählt er ebenfalls nicht. Die Übersicht zeigt, wie viele Tage gesammelt sind und wie oft Bitcoin am Tag danach in ihre Richtung ging.
 - **Was sofort wirkt:** der Kurs. Alle Spannen beginnen beim laufenden Kurs und werden breiter, wenn er stärker schwankt.
 - **Lohnt es sich, sofort zu reagieren?** Bei starken Bewegungen (ab dem 1-, 1,5- oder 2,5-Fachen der üblichen Tagesschwankung) zeigt die App, wie oft der Kurs 1, 7 und 30 Tage später höher stand, verglichen mit allen Tagen. Unterschiede unter 10 Punkten nennt sie „kaum anders“.

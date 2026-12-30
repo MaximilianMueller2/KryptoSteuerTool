@@ -30,6 +30,41 @@ public sealed class NewsBuilderTests
     }
 
     [Fact]
+    public void Ein_Kanal_verliert_keine_aehnlich_klingende_Meldung()
+    {
+        const string crude = "BREAKING: US crude stock change actual 8.1M, forecast 2.2M", gasoline = "BREAKING: US gasoline stock change actual 1.4M, forecast 2.2M";
+        NewsBuilder.Items([Post(1, gasoline), Post(1.1, crude)], NoPrices, Now).Should().HaveCount(2, "es sind zwei verschiedene Zahlen");
+        NewsBuilder.Items([Post(1, crude + " https://news.example/a"), Post(1.1, crude)], NoPrices, Now).Should().ContainSingle("dieselbe Meldung noch einmal, nur mit Verweis");
+    }
+
+    [Fact]
+    public void Vorgang_aus_mehreren_Kanaelen_steht_einmal_da_und_die_schnellste_Meldung_oben()
+    {
+        IReadOnlyList<NewsItem> items = NewsBuilder.Items(
+        [
+            Post(1, "BREAKING: Island leader says ready to talk after military strikes", "Kanal B"),
+            Post(2, "JUST IN: Solana falls after military strikes on island harbour", "Kanal C"),
+            Post(3, "BREAKING: Military strikes hit island harbour overnight"),
+            Post(4, "JUST IN: Chipmaker unveils factory plan", "Kanal B"),
+        ], NoPrices, Now);
+        items.Should().HaveCount(4);
+
+        var stories = NewsBuilder.Stories(items);
+        stories.Select(s => s.Title).Should().Equal("Military strikes hit island harbour overnight", "Chipmaker unveils factory plan");
+        stories[0].More.Select(m => m.Name).Should().Equal("Kanal C", "Kanal B");
+        stories[0].Coins.Should().Equal("SOL");
+        stories[1].More.Should().BeEmpty();
+        NewsBuilder.Balance(items, Now).Bad.Should().Be(3, "gezählt wird weiter jede einzeln");
+    }
+
+    [Fact]
+    public void Meinungen_haengen_an_keiner_Nachricht()
+    {
+        var items = NewsBuilder.Items([Post(1, "Military strikes on island harbour will move Bitcoin, trust me", "Kanal B"), Post(2, "BREAKING: Military strikes hit island harbour")], NoPrices, Now);
+        NewsBuilder.Stories(items).Should().HaveCount(2);
+    }
+
+    [Fact]
     public void Eine_Meinung_davor_verdraengt_die_Nachricht_nicht()
     {
         var items = NewsBuilder.Items([Post(1, "JUST IN: Federal Reserve cuts interest rates today by surprise."), Post(2, "Federal Reserve cuts interest rates today by surprise, mark my words.", "Kanal B")], NoPrices, Now);
