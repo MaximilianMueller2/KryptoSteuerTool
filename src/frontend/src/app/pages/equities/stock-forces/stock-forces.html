@@ -1,0 +1,19 @@
+@let v = view();
+<section class="panel" data-testid="forces">
+  <h2 i18n="@@forces.title">Was bewegt diese Aktie?</h2>
+  <p class="verdict">{{ v.headline }}</p>
+  <div class="bar" aria-hidden="true">@for (s of v.shares; track s.id) { @if (s.share > 0) { <span [class]="s.id" [style.flex-grow]="s.share"></span> } }</div>
+  <ul class="shares">@for (s of v.shares; track s.id) { <li><span class="dot" [class]="s.id" aria-hidden="true"></span><span>{{ s.label }}</span><strong>{{ s.text }}</strong></li> }</ul>
+  <p>{{ v.beta }}</p>
+  <p data-testid="forces-recent">{{ v.recent }}</p>
+  @if (v.days.length) {
+    <h3 i18n="@@forces.days">Tage, die der Markt nicht erklärt</h3>
+    <ul class="days">@for (d of v.days; track d.day) { <li><span>{{ d.day }}<span class="muted small">{{ d.reason }}</span></span><span class="move"><strong>{{ d.text }}</strong><span class="muted small"><ng-container i18n="@@forces.market">Markt:</ng-container>&ngsp;{{ d.market }}</span></span></li> }</ul>
+  }
+  <details>
+    <summary i18n="@@forces.how">Wie wird das gemessen, und wo sind Zinsen, Dollar und Öl?</summary>
+    <p>{{ v.period }} <ng-container i18n="@@forces.howText">Die App vergleicht, wie oft und wie stark sich die Aktie am selben Tag wie der S&P 500 und wie US-Technologie-Aktien bewegte. Was dann übrig bleibt, kam von der Firma, ihrer Branche oder dem Zufall.</ng-container></p>
+    <p i18n="@@forces.macro">Zinsen, Dollar und Öl bewegen vor allem den Gesamtmarkt. Von 67 geprüften US-Aktien liefen nur wenige an Tagen mit steigenden Werten klar anders als an Tagen mit fallenden: bei Zinsen 5, bei Öl 9, beim Dollar 18. Deshalb stehen sie hier nicht einzeln.</p>
+    <p i18n="@@forces.past">Das beschreibt die Vergangenheit und sagt nicht, wohin der Kurs läuft.</p>
+  </details>
+</section>

@@ -33,6 +33,8 @@ describe('EquityPage', () => {
     expect(text(fixture, 'stock-ranges')).not.toContain('höher als heute');
     expect(text(fixture, 'results')).toContain('um den');
     expect(text(fixture, 'insider')).toContain('Keine Käufe');
+    expect(text(fixture, 'forces')).toMatch(/Vor allem die Firma und ihre Branche.*Gesamtmarkt.*31.%.*nach Quartalszahlen/);
+    expect(text(fixture, 'chart-context')).toContain('vom Gesamtmarkt');
   });
 
   it('sagt ohne E-Mail-Adresse, was fehlt, und lädt nach dem Speichern neu', async () => {

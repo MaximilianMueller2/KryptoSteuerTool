@@ -18,8 +18,10 @@
   </section>
 
   @if (s.forecast && s.card.priceEur) { <ks-stock-ranges [forecast]="s.forecast" [price]="s.card.priceEur" [day]="s.card.day" [results]="s.results" /> }
+  @if (s.influence; as i) { <ks-stock-forces [influence]="i" /> }
   <details class="chart" (toggle)="chart.set($any($event.target).open)" data-testid="chart">
     <summary><span><strong i18n="@@equity.chart">Chartanalyse</strong>&ngsp;<span class="muted" i18n="@@equity.chartAbout">Welche Muster stecken gerade in den Kerzen?</span></span></summary>
+    @if (context(); as c) { <p class="context" data-testid="chart-context">{{ c }}</p> }
     @if (chart()) { <ks-chart-analysis kind="equities" [value]="value()" /> }
   </details>
   @if (s.eventsState !== 'NoContact' && s.eventsState !== 'NotListed') { <ks-company-events [state]="s.eventsState" [results]="s.results" [insider]="s.insider" [today]="today" /> }

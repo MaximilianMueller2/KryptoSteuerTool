@@ -1,6 +1,6 @@
 # 25 Einzelaktien: Kursspanne, Quartalszahlen, Käufe der Führung
 
-Drei Teile auf der Seite einer Aktie im Aktien-Check (`/markt/aktien/check/{id}`, Grundlagen in [24](24-aktien-check.md)). Reine Anzeige, geht nie in die Steuer ein und nie an eine KI. Keine Anlageempfehlung.
+Vier Teile auf der Seite einer Aktie im Aktien-Check (`/markt/aktien/check/{id}`, Grundlagen in [24](24-aktien-check.md)). Reine Anzeige, geht nie in die Steuer ein und nie an eine KI. Keine Anlageempfehlung.
 
 **Stand der Prüfung (28.12.2026):** Die Kursspanne ist mit echten Kursen von 92 US-Aktien gemessen, aber nur aus dem Jahr 2026. Quartalstermine und Käufe der Führung sind **nur mit nachgestellten Antworten** der US-Börsenaufsicht (SEC) geprüft.
 
@@ -34,6 +34,10 @@ psql … -Atc "select \"Json\" from \"EquityDocuments\" where \"Key\" like 'okx:
 dotnet run -c Release --project tools/ChartStudy -- aktien kurse.jsonl
 ```
 
+## Was bewegt diese Aktie? (`StockForces`)
+
+Zeigt bei US-Aktien, welcher Teil der täglichen Bewegungen vom Gesamtmarkt, von Technologie-Aktien und von der Firma selbst kam, das Beta und die auffälligsten eigenen Tage. Beschreibt die Vergangenheit, sagt keine Richtung voraus und ändert die Kursspanne nicht. Rechenweg und Messung an 67 Aktien in [38](38-faktoren.md).
+
 ## Nächste Quartalszahlen (`CompanyFilings.DatesOf`)
 
 - **Frühere Termine:** Ad-hoc-Meldungen (8-K) mit Punkt 2.02. Zu jedem Quartals- und Jahresbericht zählt die letzte in den 45 Tagen davor, weil manche Firmen unter demselben Punkt auch Zwischenstände melden.
@@ -54,7 +58,7 @@ dotnet run -c Release --project tools/ChartStudy -- aktien kurse.jsonl
 
 - `data.sec.gov/submissions/CIK##########.json` und `www.sec.gov/Archives/edgar/data/…`, nur für geöffnete Aktien und nur mit hinterlegter E-Mail-Adresse ([24](24-aktien-check.md)). Rhythmus zwölf Stunden, eine gelesene Meldung wird nie erneut geholt.
 - Tabelle `EquityDocuments`, Schlüssel `sec-events:{cik}`.
-- `GET /api/equities/{id}` liefert `forecast`, `eventsState`, `results` und `insider`.
+- `GET /api/equities/{id}` liefert `forecast`, `influence`, `eventsState`, `results` und `insider`.
 
 ## Offen
 

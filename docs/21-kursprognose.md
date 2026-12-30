@@ -86,7 +86,7 @@ Fehler der Spannen gegenüber der Rechnung ohne den Einfluss, erste Hälfte der 
 
 Der Zug zum 200-Week MA wird aus den damals bekannten Kursen geschätzt und nur zur Hälfte angesetzt, weil wenige unabhängige Fälle dahinterstehen.
 
-**Noch nicht geprüft:** Bewertung (CAPE), Zinsen, Konjunktur, Lagerbestände, Positionen der Händler. Sie folgen mit Etappe 4 ([17](17-markt-konzept.md)).
+**Zinsen, Konjunktur, Kredit, Dollar, Rohstoffe, Politik und Bewertung** sind am 30.12.2026 geprüft (33 Faktoren, einzeln und gemischt): Keiner half in beiden Hälften, auch nicht mit Gewichten. Messwerte und Abgleich in [38](38-faktoren.md), auf der Seite unter „Alle geprüften Faktoren“. Noch nicht geprüft: Lagerbestände und Positionen der Händler.
 
 Nach jeder Änderung an der Rechnung oder den Einflüssen: diese Tabellen neu messen und `factorsOf` in `outlook-readings.ts` anpassen.
 

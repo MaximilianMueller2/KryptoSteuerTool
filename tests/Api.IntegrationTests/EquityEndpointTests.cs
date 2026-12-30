@@ -222,6 +222,34 @@ public sealed class EquityEndpointTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Die_Aktie_wird_mit_dem_Gesamtmarkt_und_der_Technologie_verglichen()
+    {
+        (await Sheet("muster")).GetProperty("influence").ValueKind.Should().Be(JsonValueKind.Null, "ohne Vergleich gibt es keine Aussage");
+        _web.ContractPrice = 250;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var (store, series) = (scope.ServiceProvider.GetRequiredService<IEquityStore>(), scope.ServiceProvider.GetRequiredService<IMarketSeriesStore>());
+            var (market, tech) = (new List<SeriesPoint>(), new List<SeriesPoint>());
+            for (var i = 200; i > 0; i--)
+            {
+                var (day, m, t) = (Today.AddDays(-i), 100m + i * 7 % 5, 100m + i * 3 % 4);
+                await store.SaveDayAsync(day, new Dictionary<string, decimal> { ["muster"] = m, ["fernost-japan"] = m }, DateTimeOffset.UtcNow, CancellationToken.None);
+                if (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) continue;
+                market.Add(new(day, m));
+                tech.Add(new(day, t));
+            }
+
+            await series.SaveAsync(MarketIds.LargeCapEtf, market, CancellationToken.None);
+            await series.SaveAsync(MarketIds.TechEtf, tech, CancellationToken.None);
+        }
+
+        var influence = (await Sheet("muster")).GetProperty("influence");
+        influence.GetProperty("market").GetDouble().Should().BeApproximately(100, 0.1, "die erfundene Aktie folgt genau dem Markt");
+        influence.GetProperty("beta").GetDouble().Should().BeApproximately(1, 0.01);
+        (await Sheet("fernost-japan")).GetProperty("influence").ValueKind.Should().Be(JsonValueKind.Null, "der S&P 500 ist nicht ihr Heimatmarkt");
+    }
+
+    [Fact]
     public async Task Eine_alte_Firmenliste_wird_im_Hintergrund_erneuert()
     {
         await Save(Contact);
