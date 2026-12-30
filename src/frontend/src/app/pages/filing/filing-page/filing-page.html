@@ -1,5 +1,4 @@
 <div class="page-head">
-  <a matButton routerLink="/steuer" class="back"><mat-icon>arrow_back</mat-icon> <ng-container i18n="@@view.back">Übersicht</ng-container></a>
   @if (filing(); as f) {
     <h1 data-testid="title">{{ name(f) }}</h1>
     <p><ng-container i18n="@@view.saved">Gespeichert am</ng-container> {{ f.createdAtUtc | date: 'dd.MM.yyyy, HH:mm' }} <ng-container i18n="@@view.clock">Uhr</ng-container></p>

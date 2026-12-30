@@ -8,6 +8,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, map, of, switchMap } from 'rxjs';
+import { namePage } from '../../../core/navigation/crumbs/page-name';
 import { CoinCard, CoinProfile, CoinSheet, CoinsApi } from '../../../core/api/coins-api';
 import { ForecastApi } from '../../../core/api/forecast-api';
 import { formatDay } from '../../../core/charts/scales';
@@ -87,6 +88,7 @@ export class CoinPage {
   private readonly take = followUp<CoinSheet>((s) => s.symbol === this.sheet()?.symbol && !s.facts, () => this.api.get(this.sheet()!.symbol), (s) => this.sheet()?.symbol === s.symbol && this.sheet.set(s));
 
   constructor() {
+    namePage(() => this.sheet() ? this.name() : null);
     this.api.list().subscribe({ next: (c) => this.cards.set(c), error: () => undefined });
     inject(ForecastApi).coins().subscribe({ next: (c) => this.forecasts.set(c.map((x) => x.symbol)), error: () => undefined });
     poll(LIVE_MS, () => (this.sheet() ? this.prices.get([this.sheet()!.symbol]) : null), (l) => this.live.set(l));

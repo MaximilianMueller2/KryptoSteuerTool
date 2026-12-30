@@ -1,9 +1,12 @@
+import { Params } from '@angular/router';
 import type { WorldId } from '../api/market-api';
+import { OVERVIEW, VIEW_PARAM } from './current-view';
 
 interface NavEntry { label: string; id: string; icon: string; /** Frage, die man dort beantwortet bekommt. Steht im Menü, auf der Startseite und in der Suche. */ about: string }
 
-/** Seite eines Bereichs. `link` ist das Ziel, wenn es von `path` abweicht; `title` der volle Name, wenn `label` allein nicht sagt, worum es geht („Marktlage“ gibt es dreimal). */
-export interface NavTab extends NavEntry { path: string; link?: string; title?: string }
+/** Seite eines Bereichs. `link` ist das Ziel, wenn es von `path` abweicht; `title` der volle Name, wenn `label` allein nicht sagt, worum es geht („Marktlage“ gibt es dreimal).
+ * Teilen sich mehrere Seiten eine Adresse, nennt `view` ihre Angabe `?ansicht=`; sie heißt wie der erste Abschnitt, `parts` sind die übrigen, damit Verweise auf einen Abschnitt zur richtigen Seite führen (mit „-“ am Ende: alles, was so beginnt). */
+export interface NavTab extends NavEntry { path: string; link?: string; title?: string; view?: string; parts?: string[] }
 
 export type ClassId = 'crypto' | 'stocks' | 'commodities';
 
@@ -13,45 +16,54 @@ export interface NavClass { id: ClassId; label: string; icon: string; path: stri
 /** Abschnitt einer Seite; `fragment` ist seine Sprungmarke. */
 export interface NavSection extends NavEntry { fragment: string }
 
-/** Hauptbereich der App mit seinen Seiten. `group`: eigene Daten oder Markt. `paths` sind die ersten Teile aller Adressen, die dazugehören. `sections` sind Abschnitte einer einzelnen Seite; sie stehen nur in der Suche, weil ein Menü daraus immer auf dieselbe Seite führte. `classes` teilen den Markt in Krypto, Aktien und Rohstoffe. */
+/** Hauptbereich der App mit seinen Seiten. `group`: Grundlage (die Konten, oben rechts), eigene Daten oder Markt. `paths` sind die ersten Teile aller Adressen, die dazugehören. `sections` sind Abschnitte einer einzelnen Seite; sie stehen nur in der Suche, weil ein Menü daraus immer auf dieselbe Seite führte. `classes` teilen den Markt in Krypto, Aktien und Rohstoffe. */
 export interface NavArea {
-  id: 'accounts' | 'tax' | 'wealth' | 'plan' | 'market'; group: 'own' | 'market'; label: string; icon: string; purpose: string; paths: string[]; tabs: NavTab[]; sections?: NavSection[]; classes?: NavClass[];
+  id: 'accounts' | 'tax' | 'wealth' | 'plan' | 'market'; group: 'base' | 'own' | 'market'; label: string; icon: string; purpose: string; paths: string[]; tabs: NavTab[]; sections?: NavSection[]; classes?: NavClass[];
 }
 
-/** Reihenfolge wie der Weg durch die App: Aus den Konten entstehen Steuer, Vermögen und Finanzplan; der Markt steht für sich und braucht keine eigenen Daten. */
+/** Reihenfolge wie der Weg durch die App: Aus den Konten entsteht alles Weitere. Zuerst, was man hat, dann, was man daraus machen kann, dann die Steuer. Der Markt steht für sich und braucht keine eigenen Daten. */
 export const NAV_AREAS: NavArea[] = [
   {
-    id: 'accounts', group: 'own', label: 'Konten', icon: 'hub', purpose: 'Grundlage für alles Weitere: deine Banken, Börsen, Broker und Wallets', paths: ['konten'],
-    tabs: [{ path: '/konten', label: 'Konten', id: 'accounts', icon: 'hub', about: 'Was habe ich bei welcher Börse?' }],
+    id: 'accounts', group: 'base', label: 'Konten', icon: 'hub', purpose: 'Grundlage für alles Weitere: deine Banken, Börsen, Broker und Wallets', paths: ['konten'],
+    tabs: [{ path: '/konten', label: 'Konten', id: 'accounts', icon: 'hub', about: 'Welche Banken, Börsen und Broker sind dabei, und wie kommt eins dazu?' }],
     sections: [
       { fragment: 'hochladen', label: 'Daten hochladen', id: 'upload', icon: 'upload_file', about: 'Wie kommen meine Käufe und Verkäufe hinein?' },
       { fragment: 'konten', label: 'Meine Konten', id: 'list', icon: 'bolt', about: 'Was liegt gerade wo?' },
     ],
   },
   {
-    id: 'tax', group: 'own', label: 'Steuer', icon: 'receipt_long', purpose: 'Vom Börsen-Export zur ausgefüllten Steuererklärung', paths: ['steuer', 'meldung', 'steuererklaerung'],
+    id: 'wealth', group: 'own', label: 'Vermögen', icon: 'account_balance_wallet', purpose: 'Was du besitzt, mit laufenden Kursen', paths: ['cockpit'],
+    tabs: [
+      { path: '/cockpit', view: 'ueberblick', label: 'Gesamtwert', title: 'Vermögen', id: 'total', icon: 'account_balance_wallet', about: 'Wie viel ist alles zusammen wert, und wo liegt es?' },
+      { path: '/cockpit', view: 'bestand', parts: ['bereich-'], label: 'Bestand', id: 'holdings', icon: 'event_available', about: 'Was besitze ich genau, und wann ist es steuerfrei?' },
+      { path: '/cockpit', view: 'verlauf', parts: ['geldfluss'], label: 'Verlauf', id: 'history', icon: 'show_chart', about: 'Wie hat es sich entwickelt, und was kam rein oder ging raus?' },
+      { path: '/cockpit', view: 'depot', label: 'Streuung', id: 'depot', icon: 'layers', about: 'Welche Firmen und Länder stecken in meinen Fonds und Aktien?' },
+    ],
+    sections: [
+      { fragment: 'orte', label: 'Wo liegt mein Geld?', id: 'places', icon: 'pin_drop', about: 'Welches Konto hält wie viel, und wie aktuell ist es?' },
+      { fragment: 'anteile', label: 'Anteile', id: 'shares', icon: 'donut_small', about: 'Was macht wie viel davon aus?' },
+      { fragment: 'geldfluss', label: 'Geldfluss', id: 'cash-flow', icon: 'swap_vert', about: 'Was kommt rein, was geht raus?' },
+    ],
+  },
+  {
+    id: 'plan', group: 'own', label: 'Finanzplan', icon: 'savings', purpose: 'Wohin dein Geld geht und was du daraus machen kannst', paths: ['finanzplan'],
+    tabs: [
+      { path: '/finanzplan', view: 'ueberblick', label: 'Dein Stand', title: 'Finanzplan', id: 'now', icon: 'route', about: 'Wo stehe ich, und was ist der nächste Schritt?' },
+      { path: '/finanzplan', view: 'ausgaben', parts: ['regelmaessig'], label: 'Ausgaben', id: 'spending', icon: 'receipt', about: 'Wohin geht mein Geld, und was läuft regelmäßig?' },
+      { path: '/finanzplan', view: 'sparrate', parts: ['sparen'], label: 'Sparen', id: 'saving', icon: 'savings', about: 'Wie viel kann ich sparen, und was bringt am meisten?' },
+      { path: '/finanzplan', view: 'ziele', parts: ['leisten', 'reihenfolge'], label: 'Ziele und Pläne', id: 'planning', icon: 'flag', about: 'Was will ich erreichen, und kann ich es mir leisten?' },
+      { path: '/finanzplan', view: 'bilanz', parts: ['absichern'], label: 'Schulden und Schutz', id: 'protection', icon: 'shield', about: 'Was gehört mir nach allen Schulden, und wie bin ich versichert?' },
+      { path: '/finanzplan', view: 'monat', parts: ['kontrolle'], label: 'Rückblick', id: 'review', icon: 'calendar_month', about: 'Wie war der letzte Monat, und komme ich voran?' },
+      { path: '/finanzplan', view: 'frage', label: 'KI fragen', id: 'ai', icon: 'auto_awesome', about: 'Was sagt eine KI zu meiner eigenen Frage?' },
+    ],
+  },
+  {
+    id: 'tax', group: 'own', label: 'Steuer', icon: 'receipt_long', purpose: 'In drei Schritten zur ausgefüllten Steuererklärung', paths: ['steuer', 'meldung', 'steuererklaerung'],
     tabs: [
       { path: '/steuer', label: 'Steuer-Übersicht', id: 'overview', icon: 'flag', about: 'Was muss ich als Nächstes tun?' },
       { path: '/meldung', link: '/meldung/neu', label: 'Krypto prüfen', id: 'check', icon: 'fact_check', about: 'Wie viel Gewinn muss ich versteuern?' },
       { path: '/steuererklaerung', label: 'Steuererklärung', id: 'return', icon: 'description', about: 'Wie viel bekomme ich zurück?' },
     ],
-  },
-  {
-    id: 'wealth', group: 'own', label: 'Vermögen', icon: 'account_balance_wallet', purpose: 'Was du besitzt, mit laufenden Kursen', paths: ['cockpit'],
-    tabs: [{ path: '/cockpit', label: 'Vermögen', id: 'cockpit', icon: 'account_balance_wallet', about: 'Wie viel ist alles zusammen wert?' }],
-    sections: [
-      { fragment: 'gesamt', label: 'Gesamtwert', id: 'total', icon: 'payments', about: 'Wie viel ist alles zusammen wert?' },
-      { fragment: 'orte', label: 'Wo liegt mein Geld?', id: 'places', icon: 'pin_drop', about: 'Welches Konto hält wie viel, und wie aktuell ist es?' },
-      { fragment: 'anteile', label: 'Anteile', id: 'shares', icon: 'donut_small', about: 'Was macht wie viel davon aus?' },
-      { fragment: 'bestand', label: 'Bestand heute', id: 'holdings', icon: 'event_available', about: 'Welche Haltefristen laufen noch?' },
-      { fragment: 'depot', label: 'Was steckt in deinem Depot?', id: 'depot', icon: 'layers', about: 'Welche Firmen und Länder besitze ich wirklich?' },
-      { fragment: 'verlauf', label: 'Verlauf', id: 'history', icon: 'show_chart', about: 'Wie hat es sich entwickelt?' },
-      { fragment: 'geldfluss', label: 'Geldfluss', id: 'cash-flow', icon: 'swap_vert', about: 'Was kommt rein, was geht raus?' },
-    ],
-  },
-  {
-    id: 'plan', group: 'own', label: 'Finanzplan', icon: 'savings', purpose: 'Wohin dein Geld geht und was du damit machen kannst', paths: ['finanzplan'],
-    tabs: [{ path: '/finanzplan', label: 'Finanzplan', id: 'plan', icon: 'savings', about: 'Wohin geht mein Geld?' }],
   },
   {
     id: 'market', group: 'market', label: 'Markt', icon: 'monitoring', purpose: 'Zum Nachschauen. Zählt nicht für die Steuer.', paths: ['markt'],
@@ -88,11 +100,14 @@ export const NAV_AREAS: NavArea[] = [
   },
 ];
 
+/** Bereiche im Hauptmenü. Die Konten sind die Grundlage für alle und stehen deshalb für sich oben rechts. */
+export const MENU_AREAS: NavArea[] = NAV_AREAS.filter((a) => a.group !== 'base');
+
 /** Ziel eines Menüpunkts. */
-export interface NavTarget extends NavEntry { link: string; current: boolean }
+export interface NavTarget extends NavEntry { link: string; query: Params; current: boolean }
 
 /** Seiten eines Bereichs oder einer Klasse, als Reiter und im Menü. */
-export const tabTargets = (area: { tabs: NavTab[] }, url: string): NavTarget[] => area.tabs.map((t) => ({ ...t, link: linkOf(t), current: t === currentTab(area, url) }));
+export const tabTargets = (area: { tabs: NavTab[] }, url: string): NavTarget[] => area.tabs.map((t) => ({ ...t, link: linkOf(t), query: queryOf(t), current: t === currentTab(area, url) }));
 
 /** Klasse, zu der eine Adresse gehört; die Übersicht über alle Märkte gehört zu keiner. */
 export const classOf = (area: NavArea, url: string): NavClass | null => {
@@ -117,14 +132,29 @@ const pathOf = (url: string): string => url.split(/[?#]/)[0];
 
 export const linkOf = (tab: NavTab): string => tab.link ?? tab.path;
 
+/** Angabe hinter der Adresse. Die erste Ansicht ist die Vorgabe und braucht keine. */
+export const queryOf = (tab: NavTab): Params => (tab.view && tab.view !== OVERVIEW ? { [VIEW_PARAM]: tab.view } : {});
+
 /** Erster Teil einer Adresse, ohne Abfrage und Anker. */
 const firstPart = (url: string): string => url.split(/[?#]/)[0].split('/')[1] ?? '';
 
 /** Bereich, zu dem eine Adresse gehört; die Startseite und Technisches wie der Systemstatus gehören zu keinem. */
 export const areaOf = (url: string): NavArea | null => NAV_AREAS.find((a) => a.paths.includes(firstPart(url))) ?? null;
 
-/** Seite des Bereichs oder der Klasse, unter der eine Adresse liegt; passen mehrere, gilt die genaueste. */
+/** Seite, zu der eine Ansicht oder ein Abschnitt gehört. */
+const holding = (tabs: NavTab[], name: string | null): NavTab | undefined =>
+  name ? tabs.find((t) => t.view === name || t.parts?.some((p) => p === name || (p.endsWith('-') && name.startsWith(p)))) : undefined;
+
+/** Seite des Bereichs oder der Klasse, unter der eine Adresse liegt; passen mehrere, gilt die genaueste, bei gleicher Adresse die genannte Ansicht. */
 export function currentTab(area: { tabs: NavTab[] }, url: string): NavTab | null {
   const path = pathOf(url);
-  return area.tabs.filter((t) => path === t.path || path.startsWith(`${t.path}/`)).sort((a, b) => b.path.length - a.path.length)[0] ?? null;
+  const [address, section] = url.split('#');
+  const fitting = area.tabs.filter((t) => path === t.path || path.startsWith(`${t.path}/`)).sort((a, b) => b.path.length - a.path.length);
+  return holding(fitting, new URLSearchParams(address.split('?')[1]).get(VIEW_PARAM)) ?? holding(fitting, section ?? null) ?? fitting[0] ?? null;
+}
+
+/** Die Seite, mit der es nach dieser weitergeht: durch die eigenen Bereiche in der Reihenfolge des Menüs. Nach der letzten geht es nicht weiter. */
+export function nextTab(tab: NavTab): NavTab | null {
+  const way = NAV_AREAS.filter((a) => a.group !== 'market').flatMap((a) => a.tabs);
+  return way[way.indexOf(tab) + 1] ?? null;
 }

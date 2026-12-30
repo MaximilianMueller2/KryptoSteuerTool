@@ -1,5 +1,5 @@
 import { Params } from '@angular/router';
-import { NAV_AREAS, linkOf, titleOf } from '../navigation/areas';
+import { NAV_AREAS, linkOf, queryOf, titleOf } from '../navigation/areas';
 
 /** Ein Ziel der Suche. `words`: Begriffe, unter denen jemand danach sucht, ohne den Namen der Seite zu kennen. */
 export interface SearchEntry { title: string; about: string; icon: string; link: string; query?: Params; fragment?: string; words?: string; action?: 'text-size' }
@@ -11,11 +11,12 @@ const [INDICATORS, FORECAST] = ['/markt/krypto/indikatoren', '/markt/krypto/prog
 const WORDS: Record<string, string> = {
   accounts: 'Börse Broker Wallet Bitget Bitvavo Bybit Trade Republic Scalable API Key verbinden Anmeldung Guthaben Kontostand', 'accounts-upload': 'CSV Export Datei ZIP Import Transaktionen Buchungen Ordner Depot Handy OneDrive', 'wealth-holdings': 'Haltefrist steuerfrei ein Jahr FIFO',
   'tax-overview': 'Schritte Steuerjahr Report Finanzamt', 'tax-check': 'Gewinn Verlust FIFO Kurse fehlen Krypto-Report PDF Verlustvortrag Staking', 'tax-return': 'ELSTER Erstattung Lohn Gehaltsabrechnung Lohnsteuerbescheinigung Werbungskosten Profil Steuer-ID',
-  wealth: 'Cockpit Portfolio Depot Besitz Gegenwert Größenvergleich', 'wealth-shares': 'Kreisdiagramm Prozent Aufteilung Portfolio', 'wealth-depot': 'ETF Fonds Überschneidung doppelt Klumpenrisiko Diversifikation Streuung Branchen Länder Aktien Look-through',
+  'wealth-total': 'Cockpit Gesamtwert Portfolio Depot Besitz Gegenwert Größenvergleich', 'wealth-shares': 'Kreisdiagramm Prozent Aufteilung Portfolio', 'wealth-depot': 'ETF Fonds Überschneidung doppelt Klumpenrisiko Diversifikation Streuung Branchen Länder Aktien Look-through',
   'wealth-places': 'Broker Börse Bank Wallet Konto Ort Aufteilung Stand aktuell live alle Konten',
   'wealth-cash-flow': 'Einnahmen Ausgaben Dividenden Zinsen Gebühren Sparquote Einzahlungen Cashflow Haushaltsbuch monatlich',
   'wealth-history': 'Rendite Gewinn Entwicklung',
-  plan: 'Ausgaben Haushaltsbuch Budget Kategorien Einkäufe Lebensmittel Miete Bankkonto Girokonto Hauptkonto Gehaltskonto Händler sparen gespart Tagesgeld',
+  'plan-now': 'Freies Geld Fahrplan Gehaltskonto Hauptkonto',
+  'plan-spending': 'Haushaltsbuch Budget Kategorien Einkäufe Lebensmittel Miete Bankkonto Girokonto Händler sparen gespart Tagesgeld',
   'market-knowledge': 'Grundlagen Wissen anlegen investieren Aktien ETF Anleihen Tagesgeld Rendite Risiko Rückschlag Verlust Geschichte Sparplan Einmalanlage Raten Altersvorsorge Vermögensaufbau',
   'market-overview': 'Marktlage Übersicht Stimmung Börse Vergleich',
   'crypto-now': 'Bitcoin BTC Wale ETF Zinsen Geldmenge Altcoin Season', 'crypto-indicators': 'Bitcoin Charts Kennzahlen', 'crypto-forecast': 'Vorhersage Kursziel Wahrscheinlichkeit', 'crypto-coins': 'Steckbrief Research Projekt',
@@ -29,7 +30,7 @@ const WORDS: Record<string, string> = {
 };
 
 const MENU: SearchEntry[] = NAV_AREAS.flatMap((a) => [
-  ...a.tabs.map((t) => ({ title: titleOf(t), about: t.about, icon: t.icon, link: linkOf(t), words: WORDS[a.tabs.length > 1 || a.classes ? `${a.id}-${t.id}` : a.id] })),
+  ...a.tabs.map((t) => ({ title: titleOf(t), about: t.about, icon: t.icon, link: linkOf(t), query: queryOf(t), words: WORDS[a.tabs.length > 1 || a.classes ? `${a.id}-${t.id}` : a.id] })),
   ...(a.classes ?? []).flatMap((c) => c.tabs.map((t) => ({ title: titleOf(t), about: t.about, icon: t.icon, link: linkOf(t), words: WORDS[`${c.id}-${t.id}`] }))),
   ...(a.sections ?? []).map((s) => ({ title: s.label, about: s.about, icon: s.icon, link: linkOf(a.tabs[0]), fragment: s.fragment, words: WORDS[`${a.id}-${s.id}`] })),
 ]);

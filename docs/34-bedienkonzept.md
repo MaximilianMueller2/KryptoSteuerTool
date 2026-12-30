@@ -1,0 +1,50 @@
+# 34 – Bedienkonzept: der rote Faden
+
+Wunsch des Nutzers (30.12.2026): Jeder soll sofort verstehen, was wo ist und warum, und sich nie verloren vorkommen. Umgesetzt mit #147.
+
+## Reihenfolge
+
+| Platz | Bereich | Warum dort |
+| --- | --- | --- |
+| Logo und erster Punkt | **Überblick** | Alles auf einen Blick, Ausgangspunkt für alles |
+| oben rechts, für sich | **Konten** | Grundlage für alle Bereiche, deshalb kein Bereich unter anderen. Der Knopf zeigt auch, ob der Abruf läuft oder gestört ist |
+| 1 | **Vermögen** | Was habe ich? |
+| 2 | **Finanzplan** | Was kann ich daraus machen? |
+| 3 | **Steuer** | Einmal im Jahr, am Ende: Sie braucht vollständige Konten |
+| abgesetzt | **Markt** | Zum Nachschauen, für alle gleich, ohne eigene Zahlen |
+
+Der Verweis „Weiter“ am Ende jeder eigenen Seite folgt derselben Reihenfolge (`nextTab`).
+
+## Wo bin ich?
+
+- **Hauptmenü** zeigt den Bereich, die **zweite Leiste** seine Seiten, in allen Bereichen gleich. Wo sich Seiten eine Adresse teilen (Vermögen, Finanzplan), bleibt sie beim Scrollen stehen (`.sub.stay`).
+- **Pfad** (`ks-crumbs`) über jeder Seite außer dem Überblick. Er ersetzt die einzelnen „Zurück“-Verweise. Seiten mit eigenem Namen (Coin, Aktie, Report) melden ihn mit `namePage`.
+- **Überschrift und Frage** kommen aus `areas.ts`: Seite, Menü, Suche und Pfad heißen dadurch immer gleich.
+
+## Aufklappen: ja oder nein?
+
+Geprüft wurden alle Klappfelder der App. Seitdem gilt:
+
+| Inhalt | Regel |
+| --- | --- |
+| Eigene Frage, eigenes Ergebnis | Steht offen als Abschnitt (`ks-page-section`), nie als geschlossene Zeile |
+| Zu viel für eine Seite | Eigene Unterseite in der zweiten Leiste, nicht ein Klappfeld |
+| Ein bis drei Zeilen | Offen hinschreiben |
+| Zwei Teile einer Marktansicht | Beide offen; ab drei Teilen klappen sie, weil jeder mehrere große Schaubilder enthält |
+| Rechenweg, Quellen, Hilfe („So gerechnet“, „Wie lese ich das?“) | Bleibt zugeklappt |
+| Einzelheiten zu einer Zeile, die selbst schon antwortet (Konto, Position, Laden) | Bleibt aufklappbar |
+| Lange Listen und Seltenes | Bleibt zugeklappt, mit Zahl in der Überschrift |
+
+Offen stehen seitdem: alle Abschnitte des Finanzplans, die sechs Fragen des Fahrplans, Konten ohne Bestand, Zusatzangaben im Krypto-Report, Track Record, Cycle, Einflüsse und Checkliste unter „Markt“. Ein Konto mit nur einem Posten führt direkt zum Konto. „Alle Seiten zum Markt“ auf dem Überblick ist entfallen, weil Menü und Suche dasselbe zeigen.
+
+Bewusst geblieben: die Kategorien unter „Konten“ (ausdrücklicher Wunsch), die Bereiche der Marktlage mit ihrer Skala in der Zeile und die Schritte der Steuererklärung.
+
+## Neue Seiten
+
+1. Gehört es zu einer vorhandenen Frage? Dann ein Abschnitt auf deren Seite.
+2. Sonst eine Seite in `NAV_AREAS`: Menü, zweite Leiste, Pfad, Suche und „Weiter“ entstehen daraus.
+3. Fehlen Daten, bleibt die Seite im Menü und sagt, was fehlt und wie es dazukommt.
+
+## Nicht geprüft
+
+Mit Menschen, die die App zum ersten Mal sehen, wurde das Konzept nicht erprobt. Es beruht auf der Durchsicht aller Seiten im Browser mit erfundenen Daten.

@@ -1,23 +1,21 @@
 <header class="page-head">
-  <h1 i18n="@@finance.title">Finanzplan</h1>
-  <p i18n="@@finance.lead">Wohin dein Geld geht, was dir bleibt und was du als Nächstes tun kannst.</p>
+  <h1 data-testid="title">{{ title() }}</h1>
+  <p>{{ tab().about }}</p>
 </header>
 <ks-stale-notice />
 @if (problem(); as e) { @if (e !== closed()) { <ks-alert data-testid="error" [closable]="!!view()" (closed)="closeProblem()">{{ e }}</ks-alert> } }
 @if (state() !== 'loading' && store.overview(); as o) {
-  @if (state() === 'ready') { <ks-bank-step [accounts]="o.accountStats" [known]="!!view()?.bankSince" [main]="view()?.main ?? null" [busy]="busy()" (mainChosen)="saveMain($event)" /> }
+  @if (state() === 'ready') { <ks-bank-step [accounts]="o.accountStats" [known]="!!view()?.bankSince" [main]="view()?.main ?? null" [brief]="tab().id !== 'now' && tab().id !== 'spending'" [busy]="busy()" (mainChosen)="saveMain($event)" /> }
 }
 <!-- Erst wenn die Zahlungen da sind, stehen Ansichten und Reihenfolge fest; vorher schöbe jede Antwort den Rest weg. -->
-@if (state() !== 'loading' && views().length) {
-  @if (views().length > 1) { <ks-view-tabs [views]="views()" [current]="current()" /> }
+@if (state() !== 'loading') {
   @if (gathering()) { <mat-progress-bar mode="indeterminate" data-testid="gathering" /> }
   @else {
-  @for (p of parts(); track p.id) {
-    <ks-view-part #x [part]="p">
+  @for (p of sections(); track p.id) {
+    <ks-page-section [name]="p.id" [label]="p.label" [question]="p.question" [target]="target() === p.id" [alone]="sections().length === 1">
       @if (p.id === 'regelmaessig' && regular()!.hints > 0) { <span aside class="chip warn nowrap" data-testid="regular-hints"><mat-icon aria-hidden="true">notifications</mat-icon>{{ regular()!.hints === 1 ? '1 Hinweis' : regular()!.hints + ' Hinweise' }}</span> }
       @if (p.id === 'sparen' && ideas()!.open.length > 0) { <span aside class="chip nowrap" data-testid="ideas-count">{{ ideas()!.open.length === 1 ? '1 Vorschlag' : ideas()!.open.length + ' Vorschläge' }}</span> }
-      @if (x.open()) {
-        @if (p.id === 'ueberblick') {
+      @if (p.id === 'ueberblick') {
           @if (advice(); as a) { <ks-checkup [view]="a.checkup" /> }
           @if (hints(); as h) { <ks-hints [hints]="h.hints" [busy]="busy()" (dismissed)="dismiss($event)" /> }
           @if (plan(); as b) { <ks-budget [view]="b" [busy]="busy()" (saved)="savePlan($event)" /> }
@@ -33,10 +31,19 @@
         @else if (p.id === 'sparrate') { <ks-saving-forecast [plan]="plan()!" [saving]="view()!.saving ?? null" [ideas]="ideas()" [busy]="busy()" (added)="addHabit($event)" (removed)="deleteHabit($event)" /> }
         @else if (p.id === 'sparen') { <ks-ideas [view]="ideas()!" [accounts]="store.overview()?.accountStats ?? []" [busy]="busy()" (accepted)="accept($event)" (dismissed)="dismiss($event)" /> }
         @else { <ks-regular [view]="regular()!" [busy]="busy()" (dismissed)="dismiss($event)" /> }
-      }
-    </ks-view-part>
+    </ks-page-section>
   }
-  <ks-next-page link="/cockpit" label="Vermögen" i18n-label="@@next.cockpit" about="Was du selbst besitzt und wie es sich entwickelt" i18n-about="@@next.cockpitAbout" />
+  @if (!sections().length) {
+    @if (view()?.bankSince) { <section class="panel" data-testid="section-empty"><p i18n="@@finance.early">Hier steht noch nichts, weil die App deine Zahlen dafür noch nicht lange genug kennt. Sie sammelt weiter und zeigt es, sobald es reicht.</p></section> }
+    @else if (view() || ideas()?.open?.length) {
+      <section class="panel" data-testid="already"><h2 i18n="@@finance.already">Das geht schon jetzt</h2>
+        <ul class="plain">
+          @if (view()) { <li><a routerLink="/finanzplan" [queryParams]="{ ansicht: 'ausgaben' }" i18n="@@finance.alreadySpent">Deine Kartenzahlungen ansehen</a></li> }
+          @if (ideas()?.open?.length) { <li><a routerLink="/finanzplan" [queryParams]="{ ansicht: 'sparen' }" i18n="@@finance.alreadyIdeas">Vorschläge aus deinen Gebühren ansehen</a></li> }
+        </ul></section>
+    }
+  }
+  @if (next(); as n) { <ks-next-page [link]="n.path" [query]="n.query" [label]="n.title" [about]="n.about" /> }
   }
 } @else if (state() === 'loading') {
   <p class="muted" role="status" i18n="@@finance.loading">Zahlungen werden geladen …</p>

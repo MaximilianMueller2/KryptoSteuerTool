@@ -1,4 +1,4 @@
-import { NAV_AREAS, areaOf, classOf, classTargets, currentTab, pagesOf, tabTargets, titleOf } from './areas';
+import { MENU_AREAS, NAV_AREAS, NavTab, areaOf, classOf, classTargets, currentTab, linkOf, nextTab, pagesOf, queryOf, tabTargets, titleOf } from './areas';
 
 describe('Bereiche der Navigation', () => {
   const market = NAV_AREAS.find((a) => a.id === 'market')!;
@@ -10,7 +10,8 @@ describe('Bereiche der Navigation', () => {
     expect(current('/meldung/neu?jahr=2025')).toBe('Krypto prüfen');
     expect(current('/steuererklaerung/profil/neu')).toBe('Steuererklärung');
     expect(current('/cockpit')).toBe('Vermögen');
-    expect(current('/finanzplan?ansicht=ausgaben')).toBe('Finanzplan');
+    expect(current('/finanzplan?ansicht=ausgaben')).toBe('Ausgaben');
+    expect(current('/finanzplan')).toBe('Finanzplan');
     expect(current('/markt?ansicht=meldungen')).toBe('Alle Märkte');
     expect(current('/markt/krypto/lage/og-coins')).toBe('Marktlage Krypto');
     expect(current('/markt/rohstoffe/lage')).toBe('Marktlage Rohstoffe');
@@ -18,8 +19,9 @@ describe('Bereiche der Navigation', () => {
     expect(current('/markt/krypto/coins/BTC')).toBe('Coin-Check');
   });
 
-  it('beginnt mit den Konten, trennt eigene Daten vom Markt und lässt Start und Technisches draußen', () => {
-    expect(NAV_AREAS.map((a) => `${a.group}:${a.id}`)).toEqual(['own:accounts', 'own:tax', 'own:wealth', 'own:plan', 'market:market']);
+  it('beginnt mit den Konten als Grundlage, trennt eigene Daten vom Markt und lässt Start und Technisches draußen', () => {
+    expect(NAV_AREAS.map((a) => `${a.group}:${a.id}`)).toEqual(['base:accounts', 'own:wealth', 'own:plan', 'own:tax', 'market:market']);
+    expect(MENU_AREAS.map((a) => a.label)).toEqual(['Vermögen', 'Finanzplan', 'Steuer', 'Markt']);
     expect(areaOf('/')).toBeNull();
     expect(areaOf('/status')).toBeNull();
     expect(areaOf('/konten#hochladen')?.id).toBe('accounts');
@@ -30,7 +32,7 @@ describe('Bereiche der Navigation', () => {
     expect(targets('tax', '/meldung/neu').map((t) => [t.link, t.current])).toEqual([['/steuer', false], ['/meldung/neu', true], ['/steuererklaerung', false]]);
     for (const a of NAV_AREAS) {
       const pages = pagesOf(a);
-      expect(new Set(pages.map((t) => t.path)).size).toBe(pages.length);
+      expect(new Set(pages.map((t) => linkOf(t) + JSON.stringify(queryOf(t)))).size).toBe(pages.length);
       for (const t of pages) expect(t.about, t.label).toMatch(/\?$/);
     }
     const names = NAV_AREAS.flatMap(pagesOf).map(titleOf);
@@ -44,5 +46,22 @@ describe('Bereiche der Navigation', () => {
     expect(links('/markt/krypto/prognose')).toEqual([['/markt/krypto/prognose', true], ['/markt/aktien/prognose', false], ['/markt/rohstoffe/prognose', false]]);
     expect(links('/markt/krypto/indikatoren')).toEqual([['/markt/krypto/indikatoren', true], ['/markt/aktien/indikatoren', false], ['/markt/rohstoffe/indikatoren', false]]);
     expect(classTargets(areaOf('/steuer')!, '/steuer')).toEqual([]);
+  });
+
+  it('findet zu einer Ansicht oder einem Abschnitt die Seite, auf der er steht', () => {
+    expect(current('/finanzplan?ansicht=regelmaessig')).toBe('Ausgaben');
+    expect(current('/finanzplan?ansicht=bilanz')).toBe('Schulden und Schutz');
+    expect(current('/finanzplan?ansicht=gibtesnicht')).toBe('Finanzplan');
+    expect(current('/cockpit#geldfluss')).toBe('Verlauf');
+    expect(current('/cockpit#bereich-Crypto')).toBe('Bestand');
+    expect(current('/cockpit?ansicht=depot#orte')).toBe('Streuung');
+    // Jeder Abschnitt gehört nur zu einer Seite.
+    for (const a of NAV_AREAS) { const names = a.tabs.flatMap((t) => [t.view, ...(t.parts ?? [])]).filter(Boolean); expect(new Set(names).size, a.id).toBe(names.length); }
+  });
+
+  it('führt am Ende jeder eigenen Seite zur nächsten, von den Konten bis zur Steuererklärung', () => {
+    const way: string[] = [];
+    for (let t: NavTab | null = NAV_AREAS[0].tabs[0]; t; t = nextTab(t)) way.push(titleOf(t));
+    expect(way).toEqual(['Konten', 'Vermögen', 'Bestand', 'Verlauf', 'Streuung', 'Finanzplan', 'Ausgaben', 'Sparen', 'Ziele und Pläne', 'Schulden und Schutz', 'Rückblick', 'KI fragen', 'Steuer-Übersicht', 'Krypto prüfen', 'Steuererklärung']);
   });
 });

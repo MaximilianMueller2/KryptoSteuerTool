@@ -17,6 +17,8 @@ export class BankStep {
   readonly known = input.required<boolean>();
   /** Konto, von dem aus gespart wird. */
   readonly main = input<MainAccount | null>(null);
+  /** Nur Störungen melden; welche Konten zählen, steht auf einer anderen Seite. */
+  readonly brief = input(false);
   readonly busy = input(false);
   /** `null`: Die App soll es selbst erkennen. */
   readonly mainChosen = output<string | null>();

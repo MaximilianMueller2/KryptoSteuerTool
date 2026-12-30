@@ -1,0 +1,9 @@
+@if (trail().length) {
+  <nav aria-label="Pfad" i18n-aria-label="@@crumbs.label" data-testid="crumbs">
+    <ol>
+      @for (c of trail(); track $index) {
+        <li>@if ($index) { <mat-icon aria-hidden="true">chevron_right</mat-icon> }@if (c.link) { <a [routerLink]="c.link" [queryParams]="c.query">{{ c.label }}</a> } @else { <span aria-current="page">{{ c.label }}</span> }</li>
+      }
+    </ol>
+  </nav>
+}

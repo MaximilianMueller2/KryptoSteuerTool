@@ -1,7 +1,6 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { RouterLink } from '@angular/router';
 import { SavingAgreement, SpendingMonth, SpendingView } from '../../../core/api/finance-api';
 import { BarPeriod, PeriodBars } from '../../../core/charts/period-bars/period-bars';
 import { formatDay, formatEur, formatEurShort } from '../../../core/charts/scales';
@@ -23,7 +22,7 @@ const nameOf = (key: string) => long.format(dateOf(key));
 const UNCLEAR_EUR = 200, UNCLEAR_PART = 0.2;
 
 /** Das Jahr in Säulen, darunter der gewählte Monat mit Sparrate, Anteilen und Kategorien. */
-@Component({ selector: 'ks-spending', imports: [CategoryList, MatButtonModule, MatIconModule, PeriodBars, RouterLink, SavingRate, SharesBar], templateUrl: './spending.html', styleUrl: './spending.scss' })
+@Component({ selector: 'ks-spending', imports: [CategoryList, MatButtonModule, MatIconModule, PeriodBars, SavingRate, SharesBar], templateUrl: './spending.html', styleUrl: './spending.scss' })
 export class Spending {
   readonly view = input.required<SpendingView>();
   readonly busy = input(false);

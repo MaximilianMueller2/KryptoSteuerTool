@@ -12,23 +12,23 @@ import { Brand } from './core/brand/brand';
 import { OverviewStore } from './core/stores/overview-store';
 import { ConnectionStore } from './core/stores/connection-store';
 import { ExportFolder } from './core/inbox/export-folder';
-import { areaOf, classOf, classTargets, tabTargets } from './core/navigation/areas';
+import { AccountsButton } from './core/navigation/accounts-button/accounts-button';
+import { areaOf, classOf, classTargets, currentTab, tabTargets } from './core/navigation/areas';
+import { Crumbs } from './core/navigation/crumbs/crumbs';
 import { scrollToSection } from './core/navigation/scroll-to';
 import { NavMenu } from './core/navigation/nav-menu/nav-menu';
 import { SearchButton } from './core/search/search-button/search-button';
 import { TextSizeButton } from './core/text-size/text-size-button/text-size-button';
-import { UploadButton } from './core/upload/upload-button/upload-button';
 
 @Component({
   selector: 'ks-root',
-  imports: [Alert, RouterOutlet, RouterLink, MatToolbarModule, MatButtonModule, MatIconModule, Brand, NavMenu, SearchButton, TextSizeButton, UploadButton],
+  imports: [AccountsButton, Alert, RouterOutlet, RouterLink, MatToolbarModule, MatButtonModule, MatIconModule, Brand, Crumbs, NavMenu, SearchButton, TextSizeButton],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App {
   protected readonly app = APP;
   protected readonly store = inject(OverviewStore);
-  protected readonly connections = inject(ConnectionStore);
   /** Geschlossen bleibt der Hinweis zu, bis die Daten wieder da waren und erneut fehlen. */
   protected readonly offline = linkedSignal(() => this.store.unreachable());
 
@@ -44,6 +44,9 @@ export class App {
   /** Eine einzelne Seite braucht keinen Reiter; in einer Klasse steht er trotzdem da, damit klar ist, was man sieht. */
   protected readonly tabs = computed(() => { const s = this.section(); return s && (s.tabs.length > 1 || s !== this.area()) ? tabTargets(s, this.url()) : []; });
 
+  /** Teilen sich die Seiten eine Adresse, ist die zweite Leiste ihr einziger Umschalter und bleibt beim Scrollen stehen. */
+  protected readonly stays = computed(() => !!this.section()?.tabs.some((t) => t.view));
+
   private readonly strip = viewChild<ElementRef<HTMLElement>>('strip');
   private readonly bar = viewChild.required('bar', { read: ElementRef<HTMLElement> });
 
@@ -57,7 +60,7 @@ export class App {
     });
     inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-outlined');
     this.store.refresh();
-    this.connections.start();
+    inject(ConnectionStore).start();
     void inject(ExportFolder).start();
     this.placePage();
     this.measureBar();
@@ -78,20 +81,20 @@ export class App {
     });
   }
 
-  /** Eine andere Seite beginnt oben, ein Verweis auf einen Abschnitt springt dorthin; ein Wechsel der Ansicht und „Zurück“ behalten die Stelle. */
+  /** Eine andere Seite beginnt oben, auch wenn sie sich ihre Adresse mit anderen teilt; ein Verweis auf einen Abschnitt springt dorthin. Ein Wechsel innerhalb der Seite und „Zurück“ behalten die Stelle. */
   private placePage(): void {
     const document = inject(DOCUMENT);
-    const pathOf = (url: string) => url.split(/[?#]/)[0];
-    let path = pathOf(this.router.url);
+    const pageOf = (url: string) => { const area = areaOf(url); return `${url.split(/[?#]/)[0]} ${(area && currentTab(area, url)?.id) ?? ''}`; };
+    let page = pageOf(this.router.url);
     let back = false;
     this.router.events.pipe(takeUntilDestroyed()).subscribe((e) => {
       if (e instanceof NavigationStart) back = e.navigationTrigger === 'popstate';
       // Übersprungen wird ein Verweis auf die Adresse, auf der man schon ist.
       if (e instanceof NavigationSkipped) this.jump(document, e.url);
       if (!(e instanceof NavigationEnd)) return;
-      const next = pathOf(e.urlAfterRedirects);
-      if (!back && !this.jump(document, e.urlAfterRedirects) && next !== path) document.defaultView?.scrollTo(0, 0);
-      path = next;
+      const next = pageOf(e.urlAfterRedirects);
+      if (!back && !this.jump(document, e.urlAfterRedirects) && next !== page) document.defaultView?.scrollTo(0, 0);
+      page = next;
     });
   }
 

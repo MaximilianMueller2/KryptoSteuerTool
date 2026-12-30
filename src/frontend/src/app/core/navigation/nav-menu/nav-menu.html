@@ -19,7 +19,7 @@
                   </section>
                 }
               </div>
-              @for (t of a.targets; track t.id) { <a class="whole" [routerLink]="t.link" [class.current]="t.current" [attr.aria-current]="t.current ? 'page' : null" (click)="close()" [attr.data-testid]="'menu-' + a.id + '-' + t.id"><mat-icon aria-hidden="true">{{ t.icon }}</mat-icon><strong>{{ t.label }}</strong><span>{{ t.about }}</span></a> }
+              @for (t of a.targets; track t.id) { <a class="whole" [routerLink]="t.link" [queryParams]="t.query" [class.current]="t.current" [attr.aria-current]="t.current ? 'page' : null" (click)="close()" [attr.data-testid]="'menu-' + a.id + '-' + t.id"><mat-icon aria-hidden="true">{{ t.icon }}</mat-icon><strong>{{ t.label }}</strong><span>{{ t.about }}</span></a> }
             } @else { <ng-container [ngTemplateOutlet]="list" [ngTemplateOutletContext]="{ area: a.id, key: a.id, targets: a.targets }" /> }
           </div>
         </div>
@@ -31,7 +31,7 @@
 <ng-template #list let-area="area" let-key="key" let-targets="targets">
   <ul>
     @for (t of targets; track t.id) {
-      <li><a class="item" [routerLink]="t.link" [class.current]="t.current" [attr.aria-current]="t.current ? 'page' : null" (click)="close()" (keydown.arrowDown)="arrow($event, area, 1)" (keydown.arrowUp)="arrow($event, area, -1)" (keydown.arrowLeft)="side($event, area, -1)" (keydown.arrowRight)="side($event, area, 1)" [attr.data-testid]="'menu-' + key + '-' + t.id">
+      <li><a class="item" [routerLink]="t.link" [queryParams]="t.query" [class.current]="t.current" [attr.aria-current]="t.current ? 'page' : null" (click)="close()" (keydown.arrowDown)="arrow($event, area, 1)" (keydown.arrowUp)="arrow($event, area, -1)" (keydown.arrowLeft)="side($event, area, -1)" (keydown.arrowRight)="side($event, area, 1)" [attr.data-testid]="'menu-' + key + '-' + t.id">
         <mat-icon aria-hidden="true">{{ t.icon }}</mat-icon><span class="text"><strong>{{ t.label }}</strong><span>{{ t.about }}</span></span>
       </a></li>
     }

@@ -12,7 +12,7 @@ describe('Suche', () => {
     expect(titles('DAX')).toEqual(['Marktlage Aktien', 'Indikatoren Aktien', 'Kursprognose Aktien']);
     expect(titles('macd')[0]).toBe('RSI, MACD und Bollinger Bands');
     expect(titles('indikatoren').slice(0, 3)).toEqual(['Indikatoren Krypto', 'Indikatoren Aktien', 'Indikatoren Rohstoffe']);
-    expect(titles('haltefrist')[0]).toBe('Bestand heute');
+    expect(titles('haltefrist')[0]).toBe('Bestand');
     expect(titles('fear greed').slice(0, 2)).toEqual(['Sentiment & Fed', 'Sentiment Aktien']);
     expect(titles('cockpit')[0]).toBe('Vermögen');
     expect(titles('mica')).toEqual(['Passende Börse finden']);

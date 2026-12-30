@@ -1,5 +1,4 @@
 import { Component, computed } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { remembered } from '../../../core/live/remembered';
@@ -10,7 +9,7 @@ import { AS_OF, Home, LEFT_OUT, Need, Purpose, VENUES } from './venues';
 /** Sucht nach Wohnort, Zweck und Wünschen die passende Börse oder den passenden Broker. Fragt keinen Standort ab und sendet nichts. */
 @Component({
   selector: 'ks-venue-finder',
-  imports: [RouterLink, MatButtonModule, MatIconModule, VenueCard],
+  imports: [MatButtonModule, MatIconModule, VenueCard],
   templateUrl: './venue-finder.html',
   styleUrl: './venue-finder.scss',
 })

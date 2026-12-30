@@ -1,11 +1,10 @@
 .areas { display: flex; gap: 4px; }
 .area { position: relative; }
-/* Trennt die eigenen Daten vom Markt. */
 .first { margin-left: 9px; }
 .first::before { content: ''; position: absolute; left: -7px; top: 25%; bottom: 25%; width: 1px; background: var(--mat-sys-outline-variant); }
 .nav-link {
   display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; border-radius: 999px; color: var(--mat-sys-on-surface-variant); text-decoration: none;
-  /* Sechs Punkte müssen in eine Zeile passen, deshalb wächst die Schrift hier nur bis 16 Pixel. */
+  /* Alle Punkte müssen in eine Zeile passen, deshalb wächst die Schrift hier nur bis 16 Pixel. */
   font: 500 min(0.9375rem, 16px)/22px Roboto;
   transition: background 0.15s;
 }
@@ -53,8 +52,8 @@ section + section { margin-left: 8px; padding-left: 8px; border-left: 1px solid 
 @media (prefers-reduced-motion: reduce) { .drop { animation: none; } .caret { transition: none; } }
 /* Ohne Maus gibt es kein Aufklappen: Antippen führt direkt in den Bereich. */
 @media (hover: none) { .caret { display: none; } .nav-link { padding-right: 14px; } }
-/* Fünf Bereiche, Suche, Hochladen und der Stand der Konten passen nur eng in eine Zeile. */
-@media (min-width: 1201px) { .areas { gap: 2px; } .nav-link { gap: 6px; padding: 8px 5px 8px 8px; } .plain { padding-right: 8px; } }
+/* Fünf Punkte, Suche und der Knopf zu den Konten teilen sich eine Zeile. */
+@media (min-width: 1201px) { .areas { gap: 2px; } .nav-link { gap: 6px; padding: 8px 8px 8px 12px; } .plain { padding-right: 8px; } }
 @media (max-width: 820px) { .areas { gap: 0; } .nav-link, .plain { gap: 5px; padding-inline: 8px; } }
 @media (max-width: 600px) {
   .area { flex: 1 1 auto; min-width: 0; }
