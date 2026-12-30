@@ -1,17 +1,27 @@
 version: 2
+# Hauptversionen, die bewusst nicht wöchentlich vorgeschlagen werden (docs/07-betrieb.md, „Programmversionen“):
+# .NET und Node bleiben auf der Fassung mit langer Unterstützung, FluentAssertions ab 8 ist kostenpflichtig lizenziert.
 updates:
   - package-ecosystem: nuget
     directory: /
     schedule: { interval: weekly }
+    ignore:
+      - { dependency-name: "Microsoft.*", update-types: ["version-update:semver-major"] }
+      - { dependency-name: "Npgsql.*", update-types: ["version-update:semver-major"] }
+      - { dependency-name: "FluentAssertions", update-types: ["version-update:semver-major"] }
   - package-ecosystem: npm
     directory: /src/frontend
     schedule: { interval: weekly }
   - package-ecosystem: docker
     directory: /src/backend
     schedule: { interval: weekly }
+    ignore:
+      - { dependency-name: "dotnet/*", update-types: ["version-update:semver-major"] }
   - package-ecosystem: docker
     directory: /src/frontend
     schedule: { interval: weekly }
+    ignore:
+      - { dependency-name: "node", update-types: ["version-update:semver-major"] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

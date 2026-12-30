@@ -9,7 +9,7 @@ RUN npm run build
 # Einmal stark packen statt bei jedem Abruf neu.
 RUN find dist/krypto-steuer/browser -type f \( -name '*.js' -o -name '*.css' -o -name '*.svg' -o -name '*.html' \) -size +1k -exec sh -c 'for f; do gzip -9 -c "$f" > "$f.gz"; done' _ {} +
 
-FROM nginx:1.29-alpine AS runtime
+FROM nginx:1.31-alpine AS runtime
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY security-headers.conf /etc/nginx/security-headers.conf
 # Für eine Person genügen zwei Prozesse; sonst startet nginx einen je Prozessorkern.
