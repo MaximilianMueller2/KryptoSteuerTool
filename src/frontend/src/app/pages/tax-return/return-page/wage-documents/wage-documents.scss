@@ -28,7 +28,7 @@ button.month:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-
 .drop.over { border-color: var(--mat-sys-primary); background: var(--mat-sys-surface-container-high); }
 .drop button { margin: 8px 0; }
 .lock { display: inline-flex; align-items: center; gap: 4px; }
-.lock mat-icon { font-size: 16px; width: 16px; height: 16px; }
+.lock mat-icon { flex: none; font-size: 16px; width: 16px; height: 16px; }
 .password { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
 .password button { margin-top: 8px; }
 .banner { margin-bottom: 8px; }

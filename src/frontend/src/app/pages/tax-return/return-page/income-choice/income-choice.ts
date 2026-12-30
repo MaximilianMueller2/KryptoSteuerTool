@@ -19,7 +19,7 @@ const TILES: Omit<Tile, 'selected'>[] = [
   { id: 'staking', area: 'CryptoIncome', title: 'Staking, Lending, Boni', icon: 'savings', text: 'Coins, die du bekommen hast' },
   { id: 'futures', area: 'Futures', title: 'Krypto-Futures', icon: 'candlestick_chart', text: 'Handel mit Hebel' },
   { id: 'minijob', kind: 'Minijob', title: 'Minijob', icon: 'schedule', text: 'Bis zur Minijob-Grenze' },
-  { id: 'pension', kind: 'Pension', title: 'Rente', icon: 'elderly', text: 'Gesetzlich oder privat' },
+  { id: 'pension', kind: 'Pension', title: 'Rente', icon: 'elderly', text: 'Gesetzliche Rente' },
   { id: 'rental', kind: 'Rental', title: 'Vermietung', icon: 'apartment', text: 'Wohnung, Haus, Garage' },
   { id: 'freelance', kind: 'Freelance', title: 'Freiberuflich', icon: 'edit_note', text: 'Etwa Design, Beratung, Unterricht' },
   { id: 'business', kind: 'Business', title: 'Gewerbe', icon: 'storefront', text: 'Auch nebenbei, etwa ein Onlineshop' },
@@ -27,7 +27,7 @@ const TILES: Omit<Tile, 'selected'>[] = [
 ];
 
 /** Diese Einnahmen rechnet die App nicht mit. */
-const UNCOUNTED: OtherIncomeKind[] = ['Pension', 'Rental', 'Freelance', 'Business', 'Farming'];
+const UNCOUNTED: OtherIncomeKind[] = ['Rental', 'Freelance', 'Business', 'Farming'];
 
 /** „Womit hast du Geld verdient?“ als große Knöpfe zum Antippen; mehrere sind möglich. */
 @Component({

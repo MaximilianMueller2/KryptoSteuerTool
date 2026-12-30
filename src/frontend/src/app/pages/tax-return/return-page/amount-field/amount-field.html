@@ -4,7 +4,7 @@
     [attr.data-testid]="prefix() + field().key" [attr.aria-invalid]="invalid() ? true : null" />
   @if (differs()) {
     <button matIconButton matSuffix type="button" (click)="changed.emit(null)" [attr.aria-label]="'Betrag aus dem Beleg übernehmen: ' + field().label" data-testid="use-found"><mat-icon>undo</mat-icon></button>
-  } @else {
+  } @else if (field().unit !== 'Jahr') {
     <span matTextSuffix>{{ field().unit ?? '€' }}</span>
   }
   <mat-hint [class.bad]="invalid()">{{ hint() }}</mat-hint>

@@ -1,0 +1,29 @@
+@for (r of rows(); track $index) {
+  @let c = r.child;
+  <section class="child" [attr.aria-label]="c.name || 'Kind ' + ($index + 1)" data-testid="child">
+    <header><h3>{{ c.name || 'Kind ' + ($index + 1) }}</h3>
+      @if (children().length) { <button matIconButton type="button" (click)="remove($index)" [attr.aria-label]="(c.name || 'Kind ' + ($index + 1)) + ' entfernen'" data-testid="remove-child"><mat-icon>delete</mat-icon></button> }
+    </header>
+    <div class="grid">
+      @for (f of main; track f.key) { <ks-profile-field [field]="f" [value]="$any(c)[f.key]" (changed)="setText($index, f.key, $event)" /> }
+      <ks-profile-field [field]="parent()" [value]="c.otherParent" (changed)="set($index, { otherParent: $any($event) })" />
+      @if (r.adult) {
+        <ks-amount-field prefix="child-" [field]="training" [value]="c.trainingMonths" (changed)="set($index, { trainingMonths: $event })" />
+        @if (c.trainingMonths) { <ks-amount-field prefix="child-" [field]="away" [value]="c.awayMonths" (changed)="set($index, { awayMonths: $event })" /> }
+      }
+      @if (r.care) { <ks-amount-field prefix="child-" [field]="childcare" [value]="c.childcare" (changed)="set($index, { childcare: $event })" /> }
+      <ks-amount-field prefix="child-" [field]="school" [value]="c.schoolFees" (changed)="set($index, { schoolFees: $event })" />
+    </div>
+    <details class="more">
+      <summary i18n="@@child.disability">Behinderung des Kindes</summary>
+      <div class="grid">
+        <ks-profile-field [field]="grade" [value]="c.disabilityGrade" (changed)="set($index, { disabilityGrade: $any(pickValue('disabilityGrade', $event)) })" />
+        <ks-profile-field [field]="mark" [value]="c.disabilityMark" (changed)="set($index, { disabilityMark: $any($event) })" />
+      </div>
+    </details>
+  </section>
+}
+@if (children().length) {
+  <button matButton type="button" (click)="add()" data-testid="add-child"><mat-icon>add</mat-icon> <ng-container i18n="@@child.add">Weiteres Kind</ng-container></button>
+}
+@if (married()) { <p class="muted small" i18n="@@child.once">Gemeinsame Kinder trägst du nur bei einer Person ein. Die App rechnet sie für beide.</p> }

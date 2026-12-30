@@ -1,8 +1,8 @@
 import { Answer, ProfileData, ReturnArea, ReturnInputs, TaxReturnView } from '../../core/api/models';
-import { InputKey, field, wageField } from './catalog';
+import { FlagKey, InputKey, PICKS, PickKey, field, wageField } from './catalog';
 import { formatAmount } from './money';
 
-export type QuestionKind = 'income' | 'wages' | 'yesno' | 'profile' | 'crypto';
+export type QuestionKind = 'income' | 'wages' | 'yesno' | 'profile' | 'crypto' | 'children';
 
 /** Eine Frage der geführten Strecke, immer genau eine je Bildschirm. `{jahr}` steht für das Steuerjahr. */
 export interface Question {
@@ -21,6 +21,11 @@ export interface Question {
   needsAll?: boolean;
   /** Selten gebraucht, zum Aufklappen. */
   rare?: InputKey[];
+  rareTitle?: string;
+  /** Angaben mit fester Auswahl. */
+  picks?: PickKey[];
+  /** Hier genügt Ja oder Nein, es gibt nichts einzutragen. */
+  flag?: FlagKey;
   /** Arbeitstage je Woche lassen sich antippen statt ausrechnen. */
   weekly?: InputKey;
   /** Kosten für den Job: zeigt, wie weit sie vom Pauschbetrag entfernt sind. */
@@ -45,7 +50,10 @@ export interface Situation {
   profile: ProfileData;
 }
 
+const filled = (value: unknown): boolean => value !== null && value !== undefined && value !== '';
+const amount = (c: Situation, k: InputKey): number | null => c.inputs[k] ?? c.view.wages.values[wageField(k)] ?? null;
 const has = (area: ReturnArea) => (c: Situation) => c.areas.has(area);
+const pensioner = (c: Situation) => (c.inputs.otherIncomeKinds ?? []).includes('Pension');
 const crypto = (c: Situation) => (['CryptoSpot', 'CryptoIncome', 'Futures'] as ReturnArea[]).some((a) => c.areas.has(a));
 
 export const CHAPTERS: Chapter[] = [
@@ -60,11 +68,21 @@ export const CHAPTERS: Chapter[] = [
     ],
   },
   {
-    title: 'Dein Job', icon: 'work',
+    title: 'Familie', icon: 'family_restroom',
+    questions: [
+      {
+        id: 'children', kind: 'children', title: 'Hast du Kinder?', short: 'Kinder', lead: 'Alle Kinder, für die es {jahr} Kindergeld gab: bis 18 immer, danach bis 25 in Schule, Ausbildung oder Studium.',
+        more: { title: 'Was bringt das?', points: ['Das Finanzamt prüft von selbst, ob das Kindergeld oder der Kinderfreibetrag mehr bringt', 'Betreuung in Kita, Hort oder bei Tageseltern und Schulgeld zählen extra', 'Die Steuer-ID deines Kindes steht im Brief, der nach der Geburt kam, und im Bescheid der Familienkasse'] },
+      },
+      { id: 'singleparent', kind: 'yesno', flag: 'singleParent', title: 'Lebst du mit deinem Kind ohne eine andere erwachsene Person?', short: 'Alleinerziehend', lead: 'Dann gibt es einen Entlastungsbetrag. Erwachsene Kinder in Ausbildung stören dabei nicht.', when: (c) => (c.inputs.children ?? []).length > 0 && c.profile.maritalStatus !== 'married' },
+    ],
+  },
+  {
+    title: 'Job und Rente', icon: 'work',
     questions: [
       { id: 'wages', kind: 'wages', title: 'Was hast du {jahr} im Job verdient?', short: 'Lohn', when: has('Employment'), fields: ['grossWage', 'wageTax', 'wageSoli', 'wageChurchTax', 'pensionEmployee', 'healthEmployee', 'careEmployee', 'unemploymentEmployee'], rare: ['pensionEmployer', 'wageReplacement', 'commuteTaxFree', 'commuteFlatTaxed', 'healthSubsidy', 'careSubsidy'] },
       { id: 'commute', kind: 'yesno', jobCost: true, title: 'Bist du {jahr} zur Arbeit gefahren?', short: 'Weg zur Arbeit', lead: 'Jeder Kilometer zählt, egal ob mit Auto, Bahn, Rad oder zu Fuß.', fields: ['commuteKilometres', 'commuteDays'], needsAll: true, weekly: 'commuteDays', when: has('Employment') },
-      { id: 'homeoffice', kind: 'yesno', jobCost: true, title: 'Hast du von zu Hause aus gearbeitet?', short: 'Homeoffice', lead: 'Je Tag zählen 6 €, höchstens 210 Tage im Jahr. Ein eigenes Arbeitszimmer ist dafür nicht nötig.', fields: ['homeOfficeDays'], weekly: 'homeOfficeDays', when: has('Employment') },
+      { id: 'homeoffice', kind: 'yesno', jobCost: true, title: 'Hast du von zu Hause aus gearbeitet?', short: 'Homeoffice', lead: 'Je Tag zählen 6 €, höchstens 210 Tage im Jahr. Ein eigenes Arbeitszimmer ist dafür nicht nötig.', fields: ['homeOfficeDays'], weekly: 'homeOfficeDays', rare: ['homeStudy'], rareTitle: 'Eigenes Arbeitszimmer als Mittelpunkt deiner Arbeit', when: has('Employment') },
       {
         id: 'equipment', kind: 'yesno', jobCost: true, title: 'Hast du etwas für die Arbeit gekauft?', short: 'Arbeitsmittel', lead: 'Nur, was dein Arbeitgeber nicht erstattet hat. Bei gemischter Nutzung zählt der berufliche Anteil.', fields: ['workEquipment'], when: has('Employment'),
         more: { title: 'Was zählt dazu?', points: ['Laptop, Bildschirm, Drucker, Software', 'Schreibtisch, Stuhl, Lampe', 'Fachbücher und Werkzeug', 'Typische Arbeitskleidung, etwa Kittel oder Sicherheitsschuhe'] },
@@ -75,9 +93,34 @@ export const CHAPTERS: Chapter[] = [
       },
       { id: 'union', kind: 'yesno', jobCost: true, title: 'Zahlst du Beiträge an eine Gewerkschaft oder einen Berufsverband?', short: 'Gewerkschaft', fields: ['unionFees'], when: has('Employment') },
       {
-        id: 'otherwork', kind: 'yesno', jobCost: true, title: 'Hattest du noch andere Kosten für den Job?', short: 'Weitere Jobkosten', lead: 'Nur, was dein Arbeitgeber nicht erstattet hat.', fields: ['otherWorkExpenses'], when: has('Employment'),
-        more: { title: 'Was zählt dazu?', points: ['Bewerbungen: Mappen, Fotos, Fahrten zum Gespräch', 'Dienstreisen', 'Umzug aus beruflichen Gründen', 'Gebühren für das Gehaltskonto'] },
+        id: 'otherwork', kind: 'yesno', jobCost: true, title: 'Hattest du noch andere Kosten für den Job?', short: 'Weitere Jobkosten', lead: 'Nur, was dein Arbeitgeber nicht erstattet hat.', fields: ['travelCosts', 'otherWorkExpenses'], when: has('Employment'),
+        more: { title: 'Was zählt dazu?', points: ['Bewerbungen: Mappen, Fotos, Fahrten zum Gespräch', 'Dienstreisen: Fahrt, Hotel, Parken', 'Umzug aus beruflichen Gründen', 'Gebühren für das Gehaltskonto'] },
       },
+      { id: 'savingsbonus', kind: 'yesno', flag: 'savingsBonus', title: 'Zahlt dein Arbeitgeber vermögenswirksame Leistungen?', short: 'Sparzulage', lead: 'Steht auf der Gehaltsabrechnung als „VL“. Bis zu einer Einkommensgrenze gibt es dafür die Arbeitnehmer-Sparzulage.', when: has('Employment') },
+      {
+        id: 'benefits', kind: 'yesno', title: 'Hast du {jahr} Elterngeld, Krankengeld oder Arbeitslosengeld bekommen?', short: 'Lohnersatz', lead: 'Das ist steuerfrei, ändert aber den Steuersatz für alles andere. Kurzarbeitergeld vom Arbeitgeber steht schon beim Lohn.', fields: ['transferPayments'],
+        more: { title: 'Was zählt dazu?', points: ['Elterngeld und Mutterschaftsgeld', 'Krankengeld der gesetzlichen Krankenkasse, Verletztengeld', 'Arbeitslosengeld, nicht aber Bürgergeld oder Grundsicherung', 'Den Betrag nennt der Jahresbescheid der Stelle, die gezahlt hat'] },
+      },
+      {
+        id: 'pension', kind: 'yesno', title: 'Hast du {jahr} eine gesetzliche Rente bekommen?', short: 'Rente', lead: 'Das Jahr, in dem sie begann, entscheidet, welcher Teil steuerpflichtig ist. Private Renten rechnet die App nicht mit.', fields: ['pensionGross', 'pensionStartYear'], needsAll: true, rare: ['pensionIncrease'], rareTitle: 'Rentenanpassungsbetrag', when: pensioner,
+        more: { title: 'Wo steht das?', points: ['Im Brief „Information über die Meldung an die Finanzverwaltung“, den die Rentenversicherung auf Antrag jedes Jahr schickt', 'Das Jahr des Beginns steht im Rentenbescheid', 'Ohne den Rentenanpassungsbetrag fällt die Schätzung etwas zu günstig aus'] },
+      },
+    ],
+  },
+  {
+    title: 'Versicherungen', icon: 'shield',
+    questions: [
+      {
+        id: 'healthself', kind: 'yesno', title: 'Hast du deine Krankenversicherung selbst bezahlt?', short: 'Krankenversicherung', lead: 'Zum Beispiel in der Rente, freiwillig oder privat versichert. Beiträge vom Lohn kennt die App schon.', fields: ['healthSelf', 'careSelf', 'healthSelfSubsidy'], rare: ['privateHealth', 'privateCare', 'privateSubsidy'], rareTitle: 'Privat versichert',
+        when: (c) => pensioner(c) || !((amount(c, 'healthEmployee') ?? 0) > 0),
+        more: { title: 'Wo steht das?', points: ['Gesetzlich: in der Beitragsbescheinigung deiner Krankenkasse', 'Rente: im Brief „Information über die Meldung an die Finanzverwaltung“', 'Privat: in der Jahresbescheinigung der Versicherung, dort der Basisbeitrag'] },
+      },
+      {
+        id: 'insurance', kind: 'yesno', title: 'Hast du noch andere Versicherungen für dich?', short: 'Andere Versicherungen', lead: 'Sie zählen, soweit die Krankenversicherung den Höchstbetrag nicht schon verbraucht.', fields: ['liabilityInsurance', 'disabilityInsurance', 'healthExtra'],
+        when: (c) => (c.view.estimate?.provisionsRoom ?? 1) > 0 || (['liabilityInsurance', 'disabilityInsurance', 'healthExtra'] as const).some((k) => filled(c.inputs[k])),
+        more: { title: 'Was zählt dazu?', points: ['Privathaftpflicht, Kfz-Haftpflicht, Tierhaftpflicht', 'Unfall, Berufsunfähigkeit, Risikoleben', 'Zahnzusatz, Krankenhaus, Krankentagegeld', 'Nicht: Kasko, Hausrat, Rechtsschutz'] },
+      },
+      { id: 'basicpension', kind: 'yesno', title: 'Zahlst du in eine Rürup-Rente ein?', short: 'Rürup-Rente', lead: 'Sie heißt auch Basisrente. Riester und Betriebsrente gehören nicht hierher.', fields: ['basicPension'] },
     ],
   },
   {
@@ -94,6 +137,15 @@ export const CHAPTERS: Chapter[] = [
       {
         id: 'medical', kind: 'yesno', title: 'Hast du Krankheitskosten selbst bezahlt?', short: 'Krankheitskosten', lead: 'Sie zählen erst über einer Grenze, die von deinem Einkommen abhängt. Die App rechnet das aus.', fields: ['medicalCosts', 'medicalReimbursed'],
         more: { title: 'Was zählt dazu?', points: ['Brille, Zahnersatz, Hörgerät', 'Zuzahlungen und Medikamente auf Rezept', 'Krankenhaus, Kur, Physiotherapie auf Verordnung', 'Fahrten zu Behandlungen'] },
+      },
+      {
+        id: 'disability', kind: 'yesno', title: 'Hast du eine anerkannte Behinderung?', short: 'Behinderung', lead: 'Ab einem Grad von 20 gibt es einen Pauschbetrag, ganz ohne Belege über Kosten.', picks: ['disabilityGrade', 'disabilityMark'],
+        more: { title: 'Wo steht das?', points: ['Im Schwerbehindertenausweis oder im Bescheid des Versorgungsamts', 'Bei Pflegegrad 4 oder 5 im Bescheid der Pflegekasse'] },
+      },
+      { id: 'care', kind: 'yesno', title: 'Pflegst du jemanden, ohne Geld dafür zu bekommen?', short: 'Pflege', lead: 'Zu Hause bei dir oder bei der gepflegten Person, ab Pflegegrad 2. Pflegegeld, das du bekommst und behältst, schließt den Pauschbetrag aus.', picks: ['careGrade'] },
+      {
+        id: 'burdens', kind: 'yesno', title: 'Hattest du andere große Ausgaben, die unvermeidbar waren?', short: 'Große Ausgaben', lead: 'Nach Abzug von allem, was dir jemand erstattet hat.', fields: ['careCosts', 'funeralCosts', 'otherBurdens'],
+        more: { title: 'Was zählt dazu?', points: ['Pflegeheim oder Pflegedienst, für dich oder nahe Angehörige', 'Bestattung, wenn der Nachlass nicht reicht', 'Schäden durch Brand oder Hochwasser an Notwendigem'] },
       },
       { id: 'donations', kind: 'yesno', title: 'Hast du gespendet?', short: 'Spenden', lead: 'An anerkannte Organisationen, auch Mitgliedsbeiträge für wohltätige Zwecke. Beiträge zum Sportverein zählen nicht.', fields: ['donations'] },
       { id: 'churchtax', kind: 'yesno', title: 'Hast du {jahr} Kirchensteuer nachgezahlt oder zurückbekommen?', short: 'Kirchensteuer', lead: 'Steht auf dem Steuerbescheid, den du {jahr} bekommen hast. Die Kirchensteuer vom Lohn zählt hier nicht.', fields: ['churchTaxPaid', 'churchTaxRefunded'], when: (c) => !!c.profile.religion && c.profile.religion !== 'VD' },
@@ -132,8 +184,6 @@ export const CHAPTERS: Chapter[] = [
 const ALL = CHAPTERS.flatMap((chapter) => chapter.questions.map((question) => ({ chapter, question })));
 export type Step = (typeof ALL)[number];
 
-const filled = (value: unknown): boolean => value !== null && value !== undefined && value !== '';
-
 /** Ob alle Stammdaten einer Frage vorhanden sind. */
 export const profileComplete = (q: Question, p: ProfileData): boolean => (q.profile ?? []).every((k) => filled(p[k]));
 
@@ -145,18 +195,22 @@ export function stepsFor(c: Situation, known: ReadonlySet<string>): Step[] {
 /** Fragen zu Stammdaten, die im Profil schon vollständig beantwortet sind. */
 export const knownFrom = (p: ProfileData): ReadonlySet<string> => new Set(ALL.filter(({ question: q }) => q.kind === 'profile' && profileComplete(q, p)).map((s) => s.question.id));
 
-const amount = (c: Situation, k: InputKey): number | null => c.inputs[k] ?? c.view.wages.values[wageField(k)] ?? null;
-export const hasValues = (q: Question, c: Situation): boolean => [...(q.fields ?? []), ...(q.rare ?? [])].some((k) => amount(c, k) !== null);
+/** Alle Angaben, die zu einer Frage gehören; ein „Nein“ leert sie. */
+export const keysOf = (q: Question): (keyof ReturnInputs)[] => [...(q.fields ?? []), ...(q.rare ?? []), ...(q.picks ?? []), ...(q.flag ? [q.flag] : []), ...(q.kind === 'children' ? ['children' as const] : [])];
+
+export const hasValues = (q: Question, c: Situation): boolean =>
+  [...(q.fields ?? []), ...(q.rare ?? [])].some((k) => amount(c, k) !== null) || (q.picks ?? []).some((k) => filled(c.inputs[k])) || (!!q.flag && c.inputs[q.flag] === true)
+  || (q.kind === 'children' && (c.inputs.children ?? []).length > 0);
 
 /** Ob genug eingetragen ist, damit die Antwort zählt. */
-export const hasEnough = (q: Question, c: Situation): boolean => (q.needsAll ? (q.fields ?? []).every((k) => amount(c, k) !== null) : hasValues(q, c));
+export const hasEnough = (q: Question, c: Situation): boolean => (q.kind === 'children' ? hasValues(q, c) && c.inputs.children!.every((k) => !!k.name && !!k.birthDate) : q.needsAll ? (q.fields ?? []).every((k) => amount(c, k) !== null) : hasValues(q, c));
 
 /** Gespeicherte Antwort. Wer Beträge schon anders eingetragen hat, etwa über Belege, muss sie nicht noch einmal bestätigen. */
 export function answerOf(q: Question, c: Situation): Answer | null {
   const saved = c.inputs.answers?.[q.id];
   if (q.kind === 'wages') return amount(c, 'grossWage') !== null ? (saved === 'later' ? 'later' : 'done') : saved === 'later' ? 'later' : null;
   // Ein Ja mit halben Angaben bleibt vorgemerkt, sonst fehlte der Betrag unbemerkt.
-  if (q.kind === 'yesno' && saved !== 'no' && hasValues(q, c)) return hasEnough(q, c) ? (saved ?? 'yes') : 'later';
+  if (['yesno', 'children'].includes(q.kind) && saved !== 'no' && hasValues(q, c)) return hasEnough(q, c) ? (saved ?? 'yes') : 'later';
   return saved ?? null;
 }
 
@@ -178,8 +232,11 @@ export function shortAnswer(q: Question, c: Situation): string {
     return `${n} ausgewählt`;
   }
   if (q.kind === 'wages') return `${formatAmount(amount(c, 'grossWage'))} € brutto`;
+  if (q.kind === 'children') return (c.inputs.children ?? []).map((k) => k.name).join(', ');
+  if (q.flag) return 'Ja';
+  if (q.picks) return q.picks.filter((k) => filled(c.inputs[k]) && c.inputs[k] !== 'None').map((k) => k === 'careGrade' ? `Pflegegrad ${c.inputs[k]}` : k === 'disabilityGrade' ? `Grad ${c.inputs[k]}` : PICKS[k].options!.find((o) => o[0] === c.inputs[k])![1]).join(', ');
   const values = (q.fields ?? []).map((k) => ({ f: field(k), value: c.inputs[k] ?? null })).filter((x) => x.value !== null);
-  return values.length ? values.slice(0, 2).map(({ f, value }) => `${formatAmount(value, !!f.unit)} ${f.unit ?? '€'}`).join(', ') : 'Erledigt';
+  return values.length ? values.slice(0, 2).map(({ f, value }) => f.unit === 'Jahr' ? `seit ${value}` : `${formatAmount(value, !!f.unit)} ${f.unit ?? '€'}`).join(', ') : 'Erledigt';
 }
 
 export const inYear = (text: string, year: number): string => text.replaceAll('{jahr}', String(year));

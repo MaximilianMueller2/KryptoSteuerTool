@@ -319,7 +319,7 @@ Der Weg des Nutzers: Konten füllen, „Krypto prüfen“ (offene Punkte klären
 - **Steuererklärung.** Führt durch die ganze Einkommensteuererklärung, schätzt die Erstattung und nennt die Zeilen in ELSTER.
   Steuererklärung ist umgesetzt; siehe `docs/08-steuererklaerung.md`: Steuerprofile (Personen, Unternehmen nur Stammdaten) als Karten, Konten je Profil, Einkommensteuererklärung mit Schätzung für eine Person oder ein Paar, ELSTER-Zeilen (nur 2025 mit dem amtlichen Vordruck abgeglichen), Ausfüllhilfe als PDF (deckt P26 ab). Jährlich neu abgleichen: `ElsterForms` (Zeilen) und `IncomeTaxRules` (Tarif). Offen: direktes Senden (ERiC, Hersteller-ID nötig). Eine Erklärung für Unternehmen ist bewusst nicht vorgesehen.
 - **Geführte Fragen.** Eine Frage je Bildschirm statt eines Formulars, mit „Später“ und Fortschritt (ausdrücklicher Wunsch: niemand soll verzweifeln wie an ELSTER).
-  Geführte Steuererklärung (#158; `questions.ts`, `return-page/interview`, `question-list`, `income-choice`, `ReturnInputs.Answers`, `ReturnCheck.Question`) ist umgesetzt; Konzept, Abgleich und Regeln für neue Fragen in `docs/37-einfache-steuererklaerung.md`. Kennungen der Fragen nie ändern, gespeicherte Antworten hängen daran. Antworten steuern nur, was gefragt wird, gerechnet wird mit Beträgen. Ein Ja ohne Betrag gilt als „Später“.
+  Geführte Steuererklärung (#158; `questions.ts`, `return-page/interview`, `question-list`, `income-choice`, `ReturnInputs.Answers`, `ReturnCheck.Question`) ist umgesetzt; Konzept, Abgleich und Regeln für neue Fragen in `docs/37-einfache-steuererklaerung.md`. Kinder, Rente, Lohnersatz, Versicherungen, Behinderung und Pflege (#159; `child-list`, `ReturnChild`, `Family.cs`, `PICKS`, `flag`) rechnet `IncomeTaxEstimator` mit; Regeln und Lücken in `docs/08-steuererklaerung.md`. Gemeinsame Kinder stehen nur bei einer Person. Kennungen der Fragen nie ändern, gespeicherte Antworten hängen daran. Antworten steuern nur, was gefragt wird, gerechnet wird mit Beträgen. Ein Ja ohne Betrag gilt als „Später“.
 - **Paare.** Zwei Personen erklären gemeinsam oder einzeln, und die App zeigt beide Ergebnisse nebeneinander.
   Zusammenveranlagung (#151; `EstimateJoint`, `ProfileData.PartnerId`, `CoupleView`, `ElsterForms.Filer`, `/api/tax-returns/{id}/assessment`, `couple-switch`, `couple-choice`) ist umgesetzt; siehe `docs/08-steuererklaerung.md`. Je Person ein Profil und eine `TaxReturn`; Verbindung und Wahl stehen immer auf beiden Seiten. Freigrenzen nach § 23 und § 22 Nr. 3 nie zusammenlegen. Beide Wege nur nennen, nie zu einem raten.
 - **Lohnbelege.** Liest Lohnsteuerbescheinigung und Gehaltsabrechnung aus PDF oder Foto, damit niemand Zahlen abtippt.
@@ -456,7 +456,7 @@ Was fehlt oder nur eingeschränkt geprüft ist. Wer hier weiterbaut, streicht de
 **Es fehlt:**
 
 - Wertpapiere: Fonds mit Kauf vor 2018, Quellensteuer, andere Broker als Trade Republic und Scalable; automatische Kurse für alle Wertpapiere (keine freie amtliche Quelle).
-- Direktes Senden an ELSTER (ERiC, Hersteller-ID nötig), Kinder in der Steuererklärung.
+- Direktes Senden an ELSTER (ERiC, Hersteller-ID nötig); in der Steuererklärung private Renten, Riester, Unterhalt an Angehörige, Vermietung und Selbstständigkeit.
 - Datei von Kraken Futures (Aufbau nicht belegt, der Abruf mit Key geht); Kursgewinne und Zinsen fremder Währungen; Earn-, Margin-, Onchain- und Unified-Exporte von Bitget (Beispielzeilen fehlen, im echten Export leer).
 - Anmeldung an der App: Sie ist nur auf dem eigenen Rechner erreichbar. Soll sie von außen erreichbar sein, muss das zuerst kommen.
 
@@ -468,7 +468,7 @@ Was fehlt oder nur eingeschränkt geprüft ist. Wer hier weiterbaut, streicht de
 
 | Was | Wo | Wann |
 | --- | --- | --- |
-| Zeilen der ELSTER-Vordrucke, Tarif der Einkommensteuer | `ElsterForms`, `IncomeTaxRules`, `docs/08-steuererklaerung.md` | sobald Vordrucke und Tarif des Jahres amtlich sind |
+| Zeilen der ELSTER-Vordrucke, Tarif der Einkommensteuer, Kindergeld und Kinderfreibetrag | `ElsterForms`, `IncomeTaxRules`, `docs/08-steuererklaerung.md` | sobald Vordrucke und Tarif des Jahres amtlich sind |
 | Basiszins der Vorabpauschale (Januar), Neuregelung der Aktienverluste (spätestens Ende 2027), Zeilen der Anlage KAP-INV | `SecurityRules`, `ElsterForms`, `docs/36-wertpapiere.md` | jährlich |
 | Hauptversionen von .NET (LTS), Node (LTS), Angular; Prüfung in Firefox und WebKit | `docs/07-betrieb.md`, „Programmversionen“ | jährlich |
 | Stand des Reform-Entwurfs | Abschnitt 6, `docs/05-steuerregeln.md` | laufend; einschalten erst nach Verkündung |

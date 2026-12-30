@@ -1,5 +1,5 @@
 .lead { margin-top: 0; }
-.group .grow { display: grid; gap: 2px; }
+.group .grow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; hyphens: auto; overflow-wrap: anywhere; }
 .group strong { font: var(--mat-sys-title-medium); }
 .group { border-top: 1px solid var(--mat-sys-outline-variant); }
 .group .chip { white-space: nowrap; }
