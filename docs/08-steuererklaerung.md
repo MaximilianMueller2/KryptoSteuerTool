@@ -1,6 +1,6 @@
 # 08 – Steuererklärung (Reiter „Steuererklärung“)
 
-Die App bereitet die Einkommensteuererklärung einer Person vor: Stammdaten einmal im Profil, Krypto und Futures aus der Steuer-Engine, wenige
+Die App bereitet die Einkommensteuererklärung einer Person oder eines Paares vor: Stammdaten einmal im Profil, Krypto und Futures aus der Steuer-Engine, wenige
 weitere Zahlen, dann eine Ausfüllhilfe mit den Zeilen der amtlichen Vordrucke. Sie ersetzt keine Steuerberatung; maßgeblich ist der Bescheid.
 
 ## Profile
@@ -11,7 +11,8 @@ weitere Zahlen, dann eine Ausfüllhilfe mit den Zeilen der amtlichen Vordrucke. 
 - Ein Konto gehört zu höchstens einem Profil (`Account.TaxProfileId`). Gibt es nur ein Profil, zählen nicht zugeordnete Konten mit; bei mehreren
   Profilen werden sie gemeldet und nicht gerechnet. `TaxRunRequest.AccountIds` schränkt Berechnung, Report und Unterlagen auf diese Konten ein.
 - Für Unternehmen gibt es nur Stammdaten und Kontenzuordnung. Im Betriebsvermögen gelten andere Regeln (keine Haltefrist, Körperschaft- und
-  Gewerbesteuer); eine Steuererklärung lehnt die API deshalb mit Begründung ab.
+  Gewerbesteuer, Bilanz oder Einnahmenüberschuss, Umsatzsteuer); eine Steuererklärung lehnt die API deshalb mit Begründung ab. Das bleibt so:
+  Die App ist für eine Person und ihren Haushalt gebaut, und eine halbe Unternehmenssteuer wäre schlechter als keine.
 
 ## Ablauf
 
@@ -55,11 +56,38 @@ Prüfstand: gegen eine veröffentlichte DATEV-Probeabrechnung mit fünf Blätter
 Entgeltnachweis nachgebaut, dessen Text selbst nicht lesbar ist; die Lohnsteuerbescheinigung ist dem amtlichen Muster nachgebaut. Andere Programme können anders
 aussehen. Fotos und Scans ohne Text liest die App nicht (keine Texterkennung); ihre Beträge trägt man am Beleg selbst ein.
 
+## Paare (Zusammenveranlagung)
+
+- **Zwei Profile, eine Verbindung.** Jede Person hat ihr eigenes Profil mit Konten, Lohnbelegen und Krypto-Report. `ProfileData.PartnerId` verbindet beide;
+  der Dienst trägt die Verbindung samt Hochzeitstag immer auf beiden Seiten ein und löst sie beim Löschen. Eine dritte Person gibt es nicht.
+- **Ab wann.** Gemeinsam geht ab dem Jahr der Hochzeit (§ 26 Abs. 1 EStG), nicht mehr bei dauernd Getrennten. Fehlt der Tag, sagt die App das und rechnet gemeinsam.
+- **Gemeinsam oder einzeln.** Vorgabe ist gemeinsam (§ 26 Abs. 3 EStG). Die Wahl gilt immer für beide, weil eine einzelne Erklärung schon zur Einzelveranlagung
+  führt. Im Schritt „Ergebnis“ stehen beide Beträge nebeneinander, ohne Rat. Fehlen die Angaben der zweiten Person, gibt es keinen gemeinsamen Betrag, nie eine 0.
+- **Rechnung** (`IncomeTaxEstimator.EstimateJoint`), dieselbe Funktion wie für eine Person:
+
+| Je Person | Gemeinsam |
+| --- | --- |
+| Werbungskosten samt Pauschbetrag | Tarif: das Doppelte der Steuer auf die Hälfte (§ 32a Abs. 5 EStG), auch beim Progressionsvorbehalt |
+| Freigrenzen § 23 (1.000 EUR) und § 22 Nr. 3 (256 EUR); so steht es auch in der Anleitung zur Anlage SO | Höchstbeträge der Vorsorge, Sonderausgaben-Pauschbetrag, Sparer-Pauschbetrag und Freigrenze des Soli: doppelt |
+| Kirchensteuersatz; gehört nur eine Person einer Kirche an, zählt ihr Anteil nach dem Grundtarif | Höchstbeträge § 35a und Härteausgleich: einfach |
+| Abgeltungsteuer | Verluste bei Kapitalerträgen auch übergreifend (§ 20 Abs. 6 EStG, seit 2022), Aktienverluste weiter nur gegen Aktiengewinne |
+| | Zumutbare Belastung ohne Kinder: 4, 5 und 6 statt 5, 6 und 7 % |
+
+- **Verlust aus privaten Verkäufen** (§ 23) mindert den steuerpflichtigen Gewinn der anderen Person im selben Jahr (BMF 05.10.2000, Rz. 41, nur in Auszügen gelesen).
+  Bleibt deren Gewinn unter der Freigrenze, wird nichts verrechnet.
+- **Vordrucke.** Anlage N, KAP und KAP-INV gibt es je Person; Hauptvordruck, Vorsorgeaufwand, SO, Sonderausgaben und die übrigen füllt das Paar gemeinsam aus, mit einer
+  Spalte je Person. In der Anlage SO ist nur Platz für einen einzelnen Verkauf, die der zweiten Person stehen deshalb als Summe in Z. 59.
+- **Person A** ist bei Mann und Frau der Ehemann, sonst entscheiden Nachname, Vorname und Alter (Anleitung zum Hauptvordruck 2025). Weil die App das Geschlecht nicht
+  kennt, nimmt sie das Alphabet; „Im Vordruck zuerst“ im Profil ändert es.
+- **Nicht enthalten:** Verlustvorträge der einen Person gegen Gewinne der anderen, das besondere Kirchgeld (die App weist darauf hin), das Sondersplitting im Todesjahr,
+  Kinder. Bei der Einzelveranlagung rechnet die App die Höchstbeträge nach § 35a je Person voll, sie gelten aber nur einmal je Haushalt.
+
 ## Zeilen der Vordrucke (`ElsterForms`)
 
 Abgeglichen mit den amtlichen Vordrucken und Anleitungen **2025** (www.formulare-bfinv.de). Zeilen ändern sich jedes Jahr; für andere Jahre zeigt die
 App nur Feldnamen, bis `ElsterForms.LinesVerified` nach einem Abgleich erweitert wird.
 
+- Hauptvordruck: Z. 18 (verheiratet seit), 19 (Veranlagungsart), 20 bis 24 (zweite Person), 30 (IBAN).
 - Anlage SO: erster Verkauf einzeln (Z. 45–51, 58), weitere als Summe (Z. 59) mit Einzelaufstellung im Report; Staking u. a. Z. 14–20.
   Unter der Freigrenze (§ 23: unter 1.000 EUR, § 22 Nr. 3: unter 256 EUR) entfällt die Eintragung, Verluste werden immer eingetragen.
 - Anlage KAP: Futures netto in Z. 19, Verlust-Positionen zusätzlich in Z. 22; Steuerbescheinigung Z. 7–17 und 37–41; Z. 4 nur, wenn die
@@ -76,7 +104,7 @@ Reine Funktion mit Jahreswerten für 2024 bis 2026: Tarif § 32a EStG, Soli mit 
 Krankheitskosten, § 35a, Progressionsvorbehalt für Kurzarbeitergeld (§ 32b EStG, Steuersatz auf vier Dezimalstellen), Härteausgleich, Verlustverrechnung bei Kapitalerträgen (Aktienverluste nur mit Aktiengewinnen) und Günstigerprüfung.
 „In der Rechnung berücksichtigt“ (früher „Das nutzt die App für dich“) ist jeweils der Unterschied zur selben Rechnung ohne den Punkt. Titel und Texte nennen Tatsachen und allgemeine Regeln, nie einen Rat („nutzen“, „sichern“, „lohnt sich“); siehe `docs/32-konformitaet.md`, Abschnitt 2.
 
-Nicht enthalten: Zusammenveranlagung (dann keine Schätzung), Kinder, Elterngeld und andere Leistungen außerhalb der Lohnsteuerbescheinigung, weitere Einkunftsarten, Verlustvorträge bei Kapitalerträgen.
+Nicht enthalten: Kinder, Elterngeld und andere Leistungen außerhalb der Lohnsteuerbescheinigung, weitere Einkunftsarten, Verlustvorträge bei Kapitalerträgen.
 Prüfstand: Tarif 2025 und 2026 gegen Sekundärquellen (NWB, buzer.de, finanz-tools.de); 2024 sowie die Höchstbeträge der Altersvorsorge sind nicht
 gegen eine Quelle geprüft. Ein Test prüft für alle Jahre, dass die Tarifzonen ohne Sprung ineinander übergehen.
 

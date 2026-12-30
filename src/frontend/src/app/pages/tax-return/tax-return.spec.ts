@@ -1,4 +1,5 @@
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { ProfilesPage } from './profiles-page/profiles-page';
 import { ProfilePage } from './profile-page/profile-page';
 import { ReturnPage } from './return-page/return-page';
@@ -11,7 +12,8 @@ const card = (over: Partial<ProfileCard> = {}): ProfileCard => ({
 });
 const overview = (profiles: ProfileCard[], over: Partial<ProfileOverview> = {}): ProfileOverview => ({ profiles, unassignedAccounts: [], years: [2026, 2025, 2024], ...over });
 
-const route = (id: string | null) => [{ provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(id ? { id } : {}) } } }];
+const route = (id: string | null, query: Record<string, string> = {}, params = new BehaviorSubject(convertToParamMap(id ? { id } : {}))) =>
+  [{ provide: ActivatedRoute, useValue: { paramMap: params, snapshot: { paramMap: params.value, queryParamMap: convertToParamMap(query) } } }];
 
 /** Zwölf Monate als Kürzel: d = da, i = enthalten, f = fehlt, k = kein Job, s = später. */
 const wages = (over: Partial<WageView> = {}, months = 'ffffffffffff'): WageView => {
@@ -94,6 +96,21 @@ describe('ProfilePage', () => {
     await fixture.whenStable();
     expect(text(fixture, 'error')).toContain('Die Steuer-ID stimmt nicht.');
   });
+
+  it('übernimmt für die zweite Person eines Paares das Gemeinsame, aber nicht den Nachnamen', async () => {
+    const { http, create } = setup(ProfilePage, route(null, { mit: 'p1' }));
+    const fixture = create();
+    http.expectOne('/api/accounts').flush([]);
+    http.expectOne('/api/tax-profiles').flush(overview([card()]));
+    http.expectOne('/api/tax-profiles/p1').flush({
+      id: 'p1', kind: 'Person', displayName: 'Alex Muster', accountIds: [], data: { firstName: 'Alex', lastName: 'Muster', maritalStatus: 'married', marriedSince: '2020-05-02', city: 'Musterstadt' },
+    });
+    await fixture.whenStable();
+    expect(el(fixture, 'couple')).not.toBeNull();
+    (el(fixture, 'save') as HTMLButtonElement).click();
+    expect(http.expectOne({ method: 'POST', url: '/api/tax-profiles' }).request.body.data)
+      .toEqual({ maritalStatus: 'married', partnerId: 'p1', marriedSince: '2020-05-02', city: 'Musterstadt' });
+  });
 });
 
 describe('ReturnPage', () => {
@@ -125,9 +142,49 @@ describe('ReturnPage', () => {
     first.flush(view());
     const second = http.expectOne({ method: 'PUT', url: '/api/tax-returns/r1' });
     expect(second.request.body.inputs).toMatchObject({ grossWage: 41234.56, wageTax: 5000 });
-    second.flush(view({ estimate: { taxableIncome: 0, incomeTax: 4000, capitalTax: 0, solidarity: 0, churchTax: 0, withheld: 5000, refund: 1000 } }));
+    second.flush(view({ estimate: { taxableIncome: 0, incomeTax: 4000, capitalTax: 0, solidarity: 0, churchTax: 0, withheld: 5000, refund: 1000, persons: 1 } }));
     await fixture.whenStable();
     expect(text(fixture, 'estimate')).toMatch(/Voraussichtliche Erstattung\s*1\.000 €/);
+  });
+
+  const estimate = (refund: number, persons = 1) => ({ taxableIncome: 0, incomeTax: 4000, capitalTax: 0, solidarity: 0, churchTax: 0, withheld: 5000, refund, persons });
+  const couple = { partnerProfileId: 'p2', partnerName: 'Kim', partnerReturnId: 'r2', separate: false, joint: estimate(1500, 2), ownRefund: 1200, partnerRefund: -300, partnerOpen: 2 };
+
+  it('vergleicht gemeinsam und einzeln und merkt sich die Wahl für beide', async () => {
+    const { http, fixture } = await open(view({ estimate: estimate(1500, 2), couple }));
+    expect(text(fixture, 'estimate')).toMatch(/Erstattung, gemeinsam\s*1\.500 €/);
+    expect(text(fixture, 'other-person')).toContain('2 offen');
+    expect(text(fixture, 'joint')).toContain('+1.500 €');
+    expect(text(fixture, 'separate')).toContain('+900 €');
+    expect(text(fixture, 'couple-difference')).toContain('600 €');
+
+    el(fixture, 'separate')!.querySelector('input')!.click();
+    const request = http.expectOne({ method: 'PUT', url: '/api/tax-returns/r1/assessment' });
+    expect(request.request.body).toEqual({ separate: true });
+    request.flush(view({ estimate: estimate(1200), couple: { ...couple, separate: true } }));
+    await fixture.whenStable();
+    expect(text(fixture, 'estimate')).not.toContain('gemeinsam');
+  });
+
+  it('legt die Angaben der anderen Person an und lädt sie beim Wechsel neu', async () => {
+    const params = new BehaviorSubject(convertToParamMap({ id: 'r1' }));
+    const { http, create } = setup(ReturnPage, route('r1', {}, params));
+    const fixture = create();
+    http.expectOne('/api/tax-returns/r1').flush(view({ couple: { ...couple, partnerReturnId: null, joint: null, partnerRefund: null } }));
+    await fixture.whenStable();
+    expect(text(fixture, 'joint')).toContain('Es fehlen noch Angaben');
+    const go = vi.spyOn(fixture.debugElement.injector.get(Router), 'navigate').mockResolvedValue(true);
+    (el(fixture, 'start-partner') as HTMLButtonElement).click();
+    const request = http.expectOne('/api/tax-returns');
+    expect(request.request.body).toEqual({ profileId: 'p2', year: 2025 });
+    request.flush({ id: 'r2' });
+    expect(go).toHaveBeenCalledWith(['/steuererklaerung', 'r2']);
+
+    params.next(convertToParamMap({ id: 'r2' }));
+    http.expectOne('/api/tax-returns/r2').flush(view({ id: 'r2', profileName: 'Kim Muster', inputs: { grossWage: 20000 } }));
+    await fixture.whenStable();
+    type(fixture, 'wageTax', '100');
+    expect(http.expectOne({ method: 'PUT', url: '/api/tax-returns/r2' }).request.body.inputs).toEqual({ grossWage: 20000, wageTax: 100 });
   });
 
   it('öffnet nur die Gruppe, die Belege nicht füllen, und zeigt bei den anderen, was ausgefüllt ist', async () => {
@@ -193,7 +250,7 @@ describe('ReturnPage', () => {
   });
 
   it('nennt die Schätzung einen Zwischenstand, solange Monate fehlen, und lässt entbehrliche Belege ruhen', async () => {
-    const estimate = { taxableIncome: 0, incomeTax: 4000, capitalTax: 0, solidarity: 0, churchTax: 0, withheld: 5000, refund: 1000 };
+    const estimate = { taxableIncome: 0, incomeTax: 4000, capitalTax: 0, solidarity: 0, churchTax: 0, withheld: 5000, refund: 1000, persons: 1 };
     const { fixture } = await open(view({ estimate, wages: wages({ values: { GrossWage: 9000, WageReplacement: 0 }, documents: [slip({ entries: [], used: false })] }) }));
     expect(text(fixture, 'preliminary')).toContain('Zwischenstand');
     expect(el(fixture, 'attention')).toBeNull();

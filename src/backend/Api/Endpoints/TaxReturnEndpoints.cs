@@ -58,6 +58,9 @@ public static class TaxReturnEndpoints
         returns.MapPost("/{id:guid}/submitted", async (Guid id, SubmittedRequest r, TaxReturnService s, CancellationToken ct) =>
                 await s.SetSubmittedAsync(id, r.Submitted, ct) ? await View(id, s, ct) : Results.NotFound())
             .WithName("MarkTaxReturnSubmitted").WithSummary("Als abgegeben markieren oder zurücknehmen").Produces<TaxReturnView>().Produces(StatusCodes.Status404NotFound);
+        returns.MapPut("/{id:guid}/assessment", async (Guid id, AssessmentRequest r, TaxReturnService s, CancellationToken ct) =>
+                await s.SetSeparateAsync(id, r.Separate, ct) ? await View(id, s, ct) : Results.NotFound())
+            .WithName("SetTaxReturnAssessment").WithSummary("Als Paar gemeinsam oder einzeln erklären; gilt für beide Personen").Produces<TaxReturnView>().Produces(StatusCodes.Status404NotFound);
         returns.MapPost("/{id:guid}/documents", async (Guid id, TaxReturnService s, CancellationToken ct) =>
                 await s.CreateDocumentsAsync(id, ct) is { } filing ? Results.Ok(new CreatedId(filing)) : Results.NotFound())
             .WithName("CreateTaxReturnDocuments").WithSummary("Unterlagen fürs Finanzamt als Krypto-Report speichern; Download über /api/tax/filings/{id}/zip")

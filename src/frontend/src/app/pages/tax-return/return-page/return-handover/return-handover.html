@@ -30,6 +30,7 @@
 @if (hasCrypto()) {
   <h2 i18n="@@return.docs">Nachweise für Krypto</h2>
   <p class="muted" i18n="@@return.docsLead">Reiche den Steuerreport (PDF) aus dem Paket in Mein ELSTER als Beleg ein. Den Rest hebst du für Rückfragen auf.</p>
+  @if (v.couple; as c) { <p class="muted small" i18n="@@return.docsEach">Die Nachweise gelten für {{ v.profileName }}. Hat auch {{ c.partnerName }} Krypto, liegen sie dort.</p> }
   @if (v.filingId) {
     <div class="row">
       <a matButton="tonal" [href]="'/api/tax/filings/' + v.filingId + '/zip'" download data-testid="zip"><mat-icon>folder_zip</mat-icon> <ng-container i18n="@@return.zip">Nachweise herunterladen</ng-container></a>

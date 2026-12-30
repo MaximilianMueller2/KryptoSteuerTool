@@ -44,6 +44,8 @@ public static class ReturnEstimate
             MedicalCosts = Math.Max(0m, If(expenses, i.MedicalCosts) - If(expenses, i.MedicalReimbursed)),
             CraftsmenLabour = If(expenses, i.CraftsmenLabour), HouseholdServices = If(expenses, i.HouseholdServices),
             OtherIncome = If(areas.Contains(ReturnArea.CryptoSpot), c.Section23Taxable) + If(areas.Contains(ReturnArea.CryptoIncome), c.Section22Taxable),
+            PrivateSaleGain = If(areas.Contains(ReturnArea.CryptoSpot), c.Section23Taxable),
+            PrivateSaleLoss = If(areas.Contains(ReturnArea.CryptoSpot), Math.Max(0m, -c.Section23Total)),
             Capital = new CapitalInput
             {
                 FuturesNet = If(areas.Contains(ReturnArea.Futures), c.FuturesNet),
@@ -57,14 +59,22 @@ public static class ReturnEstimate
     }
 
     /// <summary>Was in der Rechnung berücksichtigt ist, als Tatsache benannt und nie als Rat. Die Wirkung ist der Unterschied zur selben Rechnung ohne den jeweiligen Punkt.</summary>
-    public static IReadOnlyList<ReturnBenefit> Benefits(IncomeTaxInput input, IncomeTaxEstimate? estimate, IReadOnlySet<ReturnArea> areas, ReturnInputs i, CryptoFacts c)
+    /// <param name="partner">Angaben der anderen Person, wenn gemeinsam gerechnet wird; <paramref name="estimate"/> ist dann das gemeinsame Ergebnis.</param>
+    public static IReadOnlyList<ReturnBenefit> Benefits(
+        IncomeTaxInput input, IncomeTaxEstimate? estimate, IReadOnlySet<ReturnArea> areas, ReturnInputs i, CryptoFacts c, IncomeTaxInput? partner = null)
     {
         var list = new List<ReturnBenefit>();
-        decimal? Effect(IncomeTaxInput without) => estimate is null ? null : estimate.Refund - IncomeTaxEstimator.Estimate(without)!.Refund;
+        IncomeTaxEstimate Run(IncomeTaxInput x) => (partner is null ? IncomeTaxEstimator.Estimate(x) : IncomeTaxEstimator.EstimateJoint(x, partner))!;
+        decimal? Effect(IncomeTaxInput without) => estimate is null ? null : estimate.Refund - Run(without).Refund;
         void Add(string title, string text, string law, decimal? effect, bool evenWithoutEffect = false)
         {
             if (effect is > 0m || evenWithoutEffect || estimate is null) list.Add(new ReturnBenefit(title, text, law, effect is > 0m ? effect : null));
         }
+
+        var alone = partner is null ? estimate : IncomeTaxEstimator.Estimate(input);
+        if (estimate is not null && partner is not null && alone is not null)
+            Add("Gemeinsame Steuererklärung", "Beide Einkommen werden zusammengezählt und mit dem Splittingtarif versteuert. Verglichen mit zwei einzelnen Erklärungen.",
+                "§§ 26b, 32a Abs. 5 EStG", estimate.Refund - alone.Refund - IncomeTaxEstimator.Estimate(partner)!.Refund);
 
         var cap = input.Capital;
         if (cap.FuturesNet < 0m && cap.DomesticIncome > 0m)
@@ -75,8 +85,8 @@ public static class ReturnEstimate
                 "§ 20 Abs. 9 EStG", Effect(input with { Capital = cap with { AllowanceUsedElsewhere = Math.Min(1000m, cap.AllowanceUsedElsewhere + 1000m - (i.AllowanceUsed ?? 0m)) } }));
         if (estimate is { TariffForCapital: true })
             Add("Günstigerprüfung", "Dein persönlicher Steuersatz ist niedriger als 25 % auf Kapitalerträge.", "§ 32d Abs. 6 EStG", estimate.Refund - estimate.RefundWithoutTariff);
-        if (estimate is { UsesWorkAllowance: false })
-            Add("Werbungskosten über dem Pauschbetrag", $"{E(estimate.WorkExpenses)} statt pauschal 1.230 €.", "§ 9 EStG", Effect(input with { WorkExpenses = 0m, UnionFees = 0m }));
+        if (alone is { UsesWorkAllowance: false })
+            Add("Werbungskosten über dem Pauschbetrag", $"{E(alone.WorkExpenses)} statt pauschal 1.230 €.", "§ 9 EStG", Effect(input with { WorkExpenses = 0m, UnionFees = 0m }));
         if (input.CraftsmenLabour + input.HouseholdServices > 0m)
             Add("Handwerker und Haushaltshilfe", "20 % der Kosten gehen direkt von der Steuer ab.", "§ 35a EStG", Effect(input with { CraftsmenLabour = 0m, HouseholdServices = 0m }));
         if (input.Donations + input.ChurchTaxPaidExtra > 0m)

@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
@@ -14,6 +14,8 @@ import { KsApi, errorMessage } from '../../../core/api/ks-api';
 import { ReturnArea, ReturnInputs, TaxReturnView } from '../../../core/api/models';
 import { AREAS, AREA_ORDER, GROUPS } from '../catalog';
 import { AreaChoice, ReturnAreas } from './return-areas/return-areas';
+import { CoupleChoice } from './couple-choice/couple-choice';
+import { CoupleSwitch } from './couple-switch/couple-switch';
 import { ReturnHandover } from './return-handover/return-handover';
 import { ReturnInputsForm } from './return-inputs/return-inputs';
 import { ReturnResult } from './return-result/return-result';
@@ -25,7 +27,7 @@ import { WageDocuments } from './wage-documents/wage-documents';
   imports: [
     Alert,
     DecimalPipe, MatButtonModule, MatIconModule, MatProgressBarModule, MatStepperModule,
-    ReturnAreas, WageDocuments, ReturnInputsForm, ReturnResult, ReturnHandover,
+    CoupleSwitch, CoupleChoice, ReturnAreas, WageDocuments, ReturnInputsForm, ReturnResult, ReturnHandover,
   ],
   templateUrl: './return-page.html',
   styleUrl: './return-page.scss',
@@ -33,7 +35,8 @@ import { WageDocuments } from './wage-documents/wage-documents';
 export class ReturnPage {
   private readonly api = inject(KsApi);
   private readonly router = inject(Router);
-  private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
+  /** Wechselt beim Sprung zur anderen Person eines Paares; die Seite bleibt dabei dieselbe. */
+  private id = '';
   private readonly stepper = viewChild<MatStepper>('stepper');
 
   protected readonly vertical = toSignal(inject(BreakpointObserver).observe('(max-width: 800px)').pipe(map((s) => s.matches)), { initialValue: false });
@@ -59,8 +62,19 @@ export class ReturnPage {
 
   constructor() {
     namePage(() => this.view() ? `${this.view()!.year} · ${this.view()!.profileName}` : null);
-    this.api.taxReturn(this.id).subscribe({
+    inject(ActivatedRoute).paramMap.pipe(takeUntilDestroyed()).subscribe((p) => this.load(p.get('id')!));
+  }
+
+  private load(id: string): void {
+    // Noch nicht gespeicherte Eingaben der bisherigen Person gehen vorher hinaus.
+    if (this.again) this.api.saveTaxReturn(this.id, [...this.chosen()], this.inputs()).subscribe({ error: (e: unknown) => this.error.set(errorMessage(e)) });
+    this.id = id;
+    this.again = false;
+    this.saving.set(false);
+    this.view.set(null);
+    this.api.taxReturn(id).subscribe({
       next: (v) => {
+        if (id !== this.id) return;
         this.inputs.set(v.inputs);
         this.chosen.set(new Set(v.areas.filter((a) => a.selected).map((a) => a.area)));
         this.view.set(v);
@@ -70,6 +84,8 @@ export class ReturnPage {
   }
 
   protected readonly abs = Math.abs;
+  /** Der Anzeigename beginnt mit dem Vornamen. */
+  protected readonly firstName = computed(() => this.view()?.profileName.split(' ')[0] ?? '');
 
   protected goTo(index: number): void {
     this.stepper()!.selectedIndex = index;
@@ -95,15 +111,17 @@ export class ReturnPage {
     }
     this.again = false;
     this.saving.set(true);
-    this.api.saveTaxReturn(this.id, [...this.chosen()], this.inputs()).subscribe({
+    const id = this.id;
+    this.api.saveTaxReturn(id, [...this.chosen()], this.inputs()).subscribe({
       next: (v) => {
+        if (id !== this.id) return;
         this.error.set(null);
         this.view.set(v);
         this.saved();
       },
       error: (e: unknown) => {
         this.error.set(errorMessage(e));
-        this.saved();
+        if (id === this.id) this.saved();
       },
     });
   }
@@ -111,6 +129,40 @@ export class ReturnPage {
   private saved(): void {
     this.saving.set(false);
     if (this.again) this.save();
+  }
+
+  /** Legt die Angaben der anderen Person für dasselbe Jahr an oder öffnet sie. */
+  protected startPartner(): void {
+    const v = this.view()!;
+    if (v.couple!.partnerReturnId) {
+      void this.router.navigate(['/steuererklaerung', v.couple!.partnerReturnId]);
+      return;
+    }
+    this.busy.set(true);
+    this.api.createTaxReturn(v.couple!.partnerProfileId, v.year).subscribe({
+      next: (r) => {
+        this.busy.set(false);
+        void this.router.navigate(['/steuererklaerung', r.id]);
+      },
+      error: (e: unknown) => {
+        this.busy.set(false);
+        this.error.set(errorMessage(e));
+      },
+    });
+  }
+
+  protected assess(separate: boolean): void {
+    this.busy.set(true);
+    this.api.setAssessment(this.id, separate).subscribe({
+      next: (v) => {
+        this.busy.set(false);
+        this.view.set(v);
+      },
+      error: (e: unknown) => {
+        this.busy.set(false);
+        this.error.set(errorMessage(e));
+      },
+    });
   }
 
   protected documents(): void {

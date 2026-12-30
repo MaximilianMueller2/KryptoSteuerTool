@@ -650,6 +650,11 @@ export interface ProfileData {
   state?: string | null;
   religion?: string | null;
   maritalStatus?: string | null;
+  marriedSince?: string | null;
+  /** Steuerprofil der anderen Person; der Server trägt es in beiden Profilen ein. */
+  partnerId?: string | null;
+  /** Spalte im Vordruck: A oder B; leer heißt nach Alphabet. */
+  formColumn?: string | null;
   iban?: string | null;
   companyName?: string | null;
   legalForm?: string | null;
@@ -772,7 +777,7 @@ export interface AreaInfo {
 export interface ReturnCheck {
   severity: 'Error' | 'Warning' | 'Info';
   text: string;
-  target: 'profile' | 'inputs' | 'areas' | 'data' | 'securities' | null;
+  target: 'profile' | 'partner' | 'inputs' | 'areas' | 'data' | 'securities' | null;
 }
 
 export interface ReturnBenefit {
@@ -806,6 +811,21 @@ export interface IncomeTaxEstimate {
   withheld: number;
   /** Positiv = Erstattung, negativ = Nachzahlung. */
   refund: number;
+  /** 2 = gemeinsames Ergebnis eines Paares. */
+  persons: number;
+}
+
+/** Die andere Person eines Paares und der Vergleich beider Wege. */
+export interface CoupleView {
+  partnerProfileId: string;
+  partnerName: string;
+  /** null, solange es für das Jahr keine Angaben gibt. */
+  partnerReturnId: string | null;
+  separate: boolean;
+  joint: IncomeTaxEstimate | null;
+  ownRefund: number | null;
+  partnerRefund: number | null;
+  partnerOpen: number;
 }
 
 export type WageField =
@@ -877,4 +897,6 @@ export interface TaxReturnView {
   filingId: string | null;
   submittedAtUtc: string | null;
   updatedAtUtc: string;
+  /** Fehlt ohne verbundenes Profil der anderen Person. */
+  couple?: CoupleView | null;
 }

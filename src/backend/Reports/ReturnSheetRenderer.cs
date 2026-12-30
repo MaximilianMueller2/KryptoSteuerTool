@@ -15,19 +15,20 @@ public static class ReturnSheetRenderer
 
     public static byte[] Render(TaxReturnView v) => Document.Create(doc => doc.Page(page =>
     {
+        var name = v.Couple is { Separate: false, PartnerReturnId: not null } c ? $"{v.ProfileName} und {c.PartnerName}" : v.ProfileName;
         page.Size(PageSizes.A4);
         page.Margin(45);
         page.DefaultTextStyle(t => t.FontSize(9.5f));
         page.Footer().Row(r =>
         {
-            r.RelativeItem().Text($"Ausfüllhilfe {v.Year} · {v.ProfileName} · keine Steuererklärung, keine Steuerberatung").FontSize(7);
+            r.RelativeItem().Text($"Ausfüllhilfe {v.Year} · {name} · keine Steuererklärung, keine Steuerberatung").FontSize(7);
             r.AutoItem().Text(t => { t.CurrentPageNumber().FontSize(7); t.Span(" / ").FontSize(7); t.TotalPages().FontSize(7); });
         });
         page.Content().Column(col =>
         {
             col.Spacing(5);
             col.Item().Text($"Ausfüllhilfe Einkommensteuererklärung {v.Year}").FontSize(15).Bold();
-            col.Item().Text($"{v.ProfileName} · Stand {ReportFormat.Berlin(v.UpdatedAtUtc)}");
+            col.Item().Text($"{name} · Stand {ReportFormat.Berlin(v.UpdatedAtUtc)}");
             foreach (var c in v.Checks.Where(c => c.Severity == CheckSeverity.Error))
                 col.Item().Background(Colors.Red.Lighten4).Padding(5).Text("Noch offen: " + c.Text);
             col.Item().Text("Die Werte in Mein ELSTER (www.elster.de) in das Formular „Einkommensteuererklärung unbeschränkte Steuerpflicht“ übertragen. " +

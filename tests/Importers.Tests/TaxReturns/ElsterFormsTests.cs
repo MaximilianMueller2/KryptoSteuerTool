@@ -46,6 +46,33 @@ public sealed class ElsterFormsTests
     }
 
     [Fact]
+    public void Paar_fuellt_manche_Vordrucke_gemeinsam_und_andere_je_Person_aus()
+    {
+        var all = Enum.GetValues<ReturnArea>().ToHashSet();
+        var kim = new ElsterForms.Filer("Kim", Person with { FirstName = "Kim", MarriedSince = new DateOnly(2020, 5, 2) }, all,
+            new ReturnInputs { GrossWage = 40_000m, PensionEmployee = 3_000m, CraftsmenLabour = 500m, DomesticIncome = 100m },
+            new CryptoFacts { Disposals = [Sale("BTC", 5000m, 3000m)], LossCarryIn = 50m });
+        var alex = new ElsterForms.Filer("Alex", Person, all,
+            new ReturnInputs { GrossWage = 30_000m, PensionEmployee = 2_000m, CraftsmenLabour = 300m, Donations = 80m },
+            new CryptoFacts { Disposals = [Sale("ETH", 2000m, 900m), Sale("SOL", 700m, 500m)] });
+        var f = ElsterForms.Build(2025, [kim, alex], null);
+
+        Value(f, "Hauptvordruck ESt 1 A", "10").Should().Be("Kim");
+        Value(f, "Hauptvordruck ESt 1 A", "18").Should().Be("02.05.2020");
+        Value(f, "Hauptvordruck ESt 1 A", "22").Should().Be("Alex");
+        Value(f, "Anlage N · Kim", "5").Should().Be("40000");
+        Value(f, "Anlage N · Alex", "5").Should().Be("30000");
+        f.Single(x => x.Name == "Anlage Vorsorgeaufwand").Lines.Where(l => l.Line == "4").Select(l => (l.Label, l.Copy))
+            .Should().Equal(("Kim: Rentenversicherung, Arbeitnehmeranteil", "3000"), ("Alex: Rentenversicherung, Arbeitnehmeranteil", "2000"));
+        // Ein Verkauf steht einzeln, die der zweiten Person als Summe in ihrer Spalte.
+        f.Single(x => x.Name == "Anlage SO").Lines.Where(l => l.Line is "48" or "58" or "59").Select(l => l.Copy).Should().Equal("5000", "2000", "1300");
+        f.Should().ContainSingle(x => x.Name == "Anlage KAP · Kim").And.NotContain(x => x.Name == "Anlage KAP · Alex");
+        Value(f, "Anlage Haushaltsnahe Aufwendungen", "6").Should().Be("800");
+        Value(f, "Anlage Sonderausgaben", "5").Should().Be("80");
+        f.Single(x => x.Name == "Anlage Sonstiges").Lines.Should().ContainSingle().Which.Label.Should().StartWith("Kim:");
+    }
+
+    [Fact]
     public void Hauptvordruck_kommt_aus_dem_Profil()
     {
         var f = Build(new CryptoFacts());

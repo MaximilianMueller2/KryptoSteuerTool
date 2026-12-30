@@ -1,0 +1,10 @@
+@let c = couple();
+<nav class="people" aria-label="Person" i18n-aria-label="@@couple.people" data-testid="people">
+  <span class="person on" aria-current="page"><mat-icon>person</mat-icon> {{ name() }}</span>
+  @if (c.partnerReturnId; as other) {
+    <a class="person" [routerLink]="['/steuererklaerung', other]" data-testid="other-person"><mat-icon>person</mat-icon> {{ c.partnerName }}
+      @if (c.partnerOpen) { <span class="open">{{ c.partnerOpen }} offen</span> }</a>
+  } @else {
+    <button class="person" type="button" (click)="start.emit()" [disabled]="busy()" data-testid="start-partner"><mat-icon>person_add</mat-icon> <ng-container i18n="@@couple.start">{{ c.partnerName }} ausfüllen</ng-container></button>
+  }
+</nav>

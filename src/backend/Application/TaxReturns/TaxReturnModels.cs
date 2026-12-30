@@ -25,6 +25,12 @@ public sealed record ProfileData
     public string? Religion { get; init; }
     /// <summary>single, married, separated, divorced, widowed.</summary>
     public string? MaritalStatus { get; init; }
+    /// <summary>Hochzeit oder Verpartnerung; ab diesem Jahr dürfen beide gemeinsam erklären (§ 26 EStG).</summary>
+    public DateOnly? MarriedSince { get; init; }
+    /// <summary>Steuerprofil der anderen Person. Steht immer in beiden Profilen.</summary>
+    public Guid? PartnerId { get; init; }
+    /// <summary>Spalte im Vordruck: „A“ oder „B“; leer heißt nach Alphabet. Bei Mann und Frau ist der Ehemann Person A.</summary>
+    public string? FormColumn { get; init; }
     public string? Iban { get; init; }
 
     // Unternehmen
@@ -127,6 +133,16 @@ public sealed record ReturnInputs
 
 public sealed record SaveReturnRequest(IReadOnlyList<ReturnArea> Areas, ReturnInputs Inputs);
 
+/// <param name="Separate">Einzelveranlagung statt der gemeinsamen; gilt immer für beide Personen.</param>
+public sealed record AssessmentRequest(bool Separate);
+
+/// <summary>Die andere Person eines Paares und der Vergleich beider Wege.</summary>
+/// <param name="PartnerReturnId">Ihre Angaben für dasselbe Jahr; <c>null</c>, solange sie fehlen.</param>
+/// <param name="Joint">Gemeinsames Ergebnis, auch wenn einzeln gewählt ist.</param>
+/// <param name="PartnerOpen">Offene Punkte bei der anderen Person.</param>
+public sealed record CoupleView(
+    Guid PartnerProfileId, string PartnerName, Guid? PartnerReturnId, bool Separate, IncomeTaxEstimate? Joint, decimal? OwnRefund, decimal? PartnerRefund, int PartnerOpen);
+
 /// <summary>Eine Eintragung im Vordruck. <paramref name="Line"/> fehlt, wenn die Zeilen des Jahres noch nicht mit dem amtlichen Vordruck abgeglichen sind.</summary>
 /// <param name="Copy">Wert zum Einfügen in Mein ELSTER (ohne Tausenderpunkt).</param>
 public sealed record ElsterLine(string? Line, string Label, string Value, string Copy, string? Hint = null);
@@ -159,7 +175,7 @@ public sealed record CryptoFacts
     public decimal Section23Total => Disposals.Sum(d => d.GainEur) + OtherPrivateSales;
 }
 
-/// <param name="Target">Wohin der Hinweis führt: profile, inputs, data oder null.</param>
+/// <param name="Target">Wohin der Hinweis führt: profile, partner, inputs, data, securities oder null.</param>
 public sealed record ReturnCheck(CheckSeverity Severity, string Text, string? Target = null);
 
 /// <param name="EffectEur">Geschätzte Wirkung auf die Erstattung; <c>null</c>, wenn sie sich nicht beziffern lässt.</param>
@@ -173,7 +189,7 @@ public sealed record TaxReturnView(
     Guid Id, Guid ProfileId, string ProfileName, int Year, IReadOnlyList<AreaInfo> Areas, ReturnInputs Inputs,
     IReadOnlyList<ReturnCheck> Checks, IncomeTaxEstimate? Estimate, string? EstimateNote,
     IReadOnlyList<ReturnBenefit> Benefits, IReadOnlyList<string> Ideas, IReadOnlyList<ElsterForm> Forms, bool LinesVerified,
-    WageView Wages, ReturnDeadline Deadline, Guid? FilingId, DateTimeOffset? SubmittedAtUtc, DateTimeOffset UpdatedAtUtc, SecurityFacts? Securities);
+    WageView Wages, ReturnDeadline Deadline, Guid? FilingId, DateTimeOffset? SubmittedAtUtc, DateTimeOffset UpdatedAtUtc, SecurityFacts? Securities, CoupleView? Couple = null);
 
 /// <summary>Fachlicher Fehler mit Klartext für die Oberfläche.</summary>
 public sealed class TaxReturnException(string message, bool conflict = false) : Exception(message)
