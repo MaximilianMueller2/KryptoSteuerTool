@@ -1,17 +1,21 @@
 @let v = view();
-@for (c of v.checks; track c.text) {
-  <div class="banner" [class]="tone(c)" [attr.data-testid]="'check-' + c.severity">
+<ng-template #row let-c>
+  <li [class]="tone(c)" [attr.data-testid]="'check-' + c.severity">
     <mat-icon>{{ c.severity === 'Error' ? 'error' : c.severity === 'Warning' ? 'warning' : 'info' }}</mat-icon>
     <span class="grow">{{ c.text }}</span>
     @switch (c.target) {
-      @case ('profile') { <a matButton [routerLink]="['/steuererklaerung/profil', v.profileId]" i18n="@@return.toProfile">Zum Profil</a> }
+      @case ('profile') { <a matButton [routerLink]="['/steuererklaerung/profil', v.profileId]" i18n="@@return.toProfile">Ergänzen</a> }
       @case ('partner') { <button matButton type="button" (click)="partner.emit()" data-testid="to-partner" i18n="@@return.toPartner">Öffnen</button> }
       @case ('data') { <a matButton routerLink="/meldung/neu" [queryParams]="{ jahr: v.year, schritt: 'pruefen', zurueck: v.id }" data-testid="to-data" i18n="@@return.toData">Klären</a> }
       @case ('securities') { <a matButton routerLink="/steuer/wertpapiere" [queryParams]="{ jahr: v.year }" data-testid="to-securities" i18n="@@return.toSecurities">Ansehen</a> }
-      @case ('inputs') { <button matButton type="button" (click)="goTo.emit(1)" i18n="@@return.toInputs">Zu den Angaben</button> }
-      @case ('areas') { <button matButton type="button" (click)="goTo.emit(0)" i18n="@@return.toAreas">Zur Auswahl</button> }
+      @default { @if (c.question; as q) { <button matButton type="button" (click)="ask.emit(q)" data-testid="to-question" i18n="@@return.toQuestion">Zur Frage</button> } }
     }
-  </div>
+  </li>
+</ng-template>
+
+@if (open().length) {
+  <h2 i18n="@@return.toClear">Noch zu klären</h2>
+  <ul class="checks">@for (c of open(); track c.text) { <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: c }" /> }</ul>
 }
 
 @if (v.estimate; as e) {
@@ -50,4 +54,10 @@
   <ul class="benefits" data-testid="ideas">
     @for (i of v.ideas; track i) { <li><mat-icon>radio_button_unchecked</mat-icon><span class="grow">{{ i }}</span></li> }
   </ul>
+}
+@if (hints().length) {
+  <details class="more" data-testid="hints">
+    <summary>{{ hints().length === 1 ? '1 Hinweis' : hints().length + ' Hinweise' }}</summary>
+    <ul class="checks">@for (c of hints(); track c.text) { <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: c }" /> }</ul>
+  </details>
 }

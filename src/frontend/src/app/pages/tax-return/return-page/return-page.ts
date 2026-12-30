@@ -11,23 +11,24 @@ import { MatStepper, MatStepperModule } from '@angular/material/stepper';
 import { namePage } from '../../../core/navigation/crumbs/page-name';
 import { Alert } from '../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../core/api/ks-api';
-import { ReturnArea, ReturnInputs, TaxReturnView } from '../../../core/api/models';
+import { ProfileData, ProfileDetail, ReturnArea, ReturnInputs, TaxReturnView } from '../../../core/api/models';
 import { AREAS, AREA_ORDER, GROUPS } from '../catalog';
 import { AreaChoice, ReturnAreas } from './return-areas/return-areas';
 import { CoupleChoice } from './couple-choice/couple-choice';
 import { CoupleSwitch } from './couple-switch/couple-switch';
+import { Interview } from './interview/interview';
 import { ReturnHandover } from './return-handover/return-handover';
 import { ReturnInputsForm } from './return-inputs/return-inputs';
 import { ReturnResult } from './return-result/return-result';
 import { WageDocuments } from './wage-documents/wage-documents';
 
-/** Eine Steuererklärung: Bereiche wählen, wenige Zahlen eintragen, Ergebnis ansehen, Werte nach Mein ELSTER übertragen. Speichert von selbst. */
+/** Eine Steuererklärung: Fragen beantworten, Ergebnis ansehen, Werte nach Mein ELSTER übertragen. Speichert von selbst. */
 @Component({
   selector: 'ks-return-page',
   imports: [
     Alert,
     DecimalPipe, MatButtonModule, MatIconModule, MatProgressBarModule, MatStepperModule,
-    CoupleSwitch, CoupleChoice, ReturnAreas, WageDocuments, ReturnInputsForm, ReturnResult, ReturnHandover,
+    CoupleSwitch, CoupleChoice, Interview, ReturnAreas, WageDocuments, ReturnInputsForm, ReturnResult, ReturnHandover,
   ],
   templateUrl: './return-page.html',
   styleUrl: './return-page.scss',
@@ -38,11 +39,15 @@ export class ReturnPage {
   /** Wechselt beim Sprung zur anderen Person eines Paares; die Seite bleibt dabei dieselbe. */
   private id = '';
   private readonly stepper = viewChild<MatStepper>('stepper');
+  private readonly interview = viewChild(Interview);
 
   protected readonly vertical = toSignal(inject(BreakpointObserver).observe('(max-width: 800px)').pipe(map((s) => s.matches)), { initialValue: false });
   protected readonly view = signal<TaxReturnView | null>(null);
   protected readonly inputs = signal<ReturnInputs>({});
-  private readonly chosen = signal<ReadonlySet<ReturnArea>>(new Set());
+  protected readonly person = signal<ProfileDetail | null>(null);
+  /** Alle Felder auf einer Seite statt einer Frage nach der anderen. */
+  protected readonly allFields = signal(false);
+  protected readonly chosen = signal<ReadonlySet<ReturnArea>>(new Set());
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly saving = signal(false);
@@ -72,12 +77,14 @@ export class ReturnPage {
     this.again = false;
     this.saving.set(false);
     this.view.set(null);
+    this.person.set(null);
     this.api.taxReturn(id).subscribe({
       next: (v) => {
         if (id !== this.id) return;
         this.inputs.set(v.inputs);
         this.chosen.set(new Set(v.areas.filter((a) => a.selected).map((a) => a.area)));
         this.view.set(v);
+        this.api.taxProfile(v.profileId).subscribe({ next: (p) => { if (id === this.id) this.person.set(p); }, error: (e: unknown) => this.error.set(errorMessage(e)) });
       },
       error: (e: unknown) => this.error.set(errorMessage(e)),
     });
@@ -102,6 +109,24 @@ export class ReturnPage {
   protected change(values: Partial<ReturnInputs>): void {
     this.inputs.update((i) => ({ ...i, ...values }));
     this.save();
+  }
+
+  /** Eine Antwort der geführten Fragen. Private Ausgaben gehören dort immer dazu, sonst zählten sie nicht mit. */
+  protected answered(values: Partial<ReturnInputs>): void {
+    if (!this.chosen().has('Expenses')) this.chosen.update((c) => new Set([...c, 'Expenses' as ReturnArea]));
+    this.change(values);
+  }
+
+  protected savedPerson(data: ProfileData): void {
+    this.person.update((p) => p && { ...p, data });
+  }
+
+  /** Von einem Hinweis zur Frage, die ihn klärt. */
+  protected ask(question: string): void {
+    this.allFields.set(false);
+    this.goTo(0);
+    // Die Fragen stehen erst nach dem nächsten Zeichnen wieder da, wenn vorher alle Felder offen waren.
+    setTimeout(() => this.interview()?.open(question));
   }
 
   private save(): void {

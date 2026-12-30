@@ -4,7 +4,7 @@ import { ProfilesPage } from './profiles-page/profiles-page';
 import { ProfilePage } from './profile-page/profile-page';
 import { ReturnPage } from './return-page/return-page';
 import { el, setup, text } from '../../testing';
-import { ProfileCard, ProfileOverview, TaxReturnView, WageDocument, WageMonthState, WageView } from '../../core/api/models';
+import { ProfileCard, ProfileData, ProfileDetail, ProfileOverview, TaxReturnView, WageDocument, WageMonthState, WageView } from '../../core/api/models';
 
 const card = (over: Partial<ProfileCard> = {}): ProfileCard => ({
   id: 'p1', kind: 'Person', displayName: 'Alex Muster', readable: true, maskedTaxId: '•••• 719', maskedTaxNumber: null, taxOffice: 'Musterstadt', legalForm: null,
@@ -44,13 +44,14 @@ describe('ProfilesPage', () => {
     const { http, create } = setup(ProfilesPage);
     const fixture = create();
     http.expectOne('/api/tax-profiles').flush(overview([
-      card({ returns: [{ id: 'r1', year: 2025, updatedAtUtc: '2026-12-01T00:00:00Z', submittedAtUtc: null }] }),
+      card({ returns: [{ id: 'r1', year: 2025, updatedAtUtc: '2026-12-01T00:00:00Z', submittedAtUtc: null, progress: 40 }] }),
       card({ id: 'p2', kind: 'Company', displayName: 'Muster GmbH', legalForm: 'GmbH', missing: ['Steuernummer'], accounts: [] }),
     ], { unassignedAccounts: [{ id: 'a2', name: 'Bitvavo', platform: 'Bitvavo' }] }));
     await fixture.whenStable();
 
     const person = el(fixture, 'profile-p1')!;
     expect(person.textContent).toContain('•••• 719');
+    expect(text(fixture, 'progress-2025')).toContain('40 %');
     expect(person.querySelector('[data-testid="return-2025"]')?.getAttribute('href')).toBe('/steuererklaerung/r1');
     // Ein weiteres Jahr ist die Ausnahme und klappt erst auf Wunsch auf; leere Angaben fehlen ganz.
     expect(person.querySelector('[data-testid="create"]')).toBeNull();
@@ -68,13 +69,28 @@ describe('ProfilesPage', () => {
     expect(request.request.body).toEqual({ profileId: 'p1', year: 2024 });
   });
 
-  it('ohne Profil führt sie zum Anlegen', async () => {
+  it('ohne Profil genügen Name und Jahr, um anzufangen', async () => {
     const { http, create } = setup(ProfilesPage);
     const fixture = create();
-    http.expectOne('/api/tax-profiles').flush(overview([]));
+    http.expectOne('/api/tax-profiles').flush(overview([], { unassignedAccounts: [{ id: 'a2', name: 'Bitvavo', platform: 'Bitvavo' }] }));
     await fixture.whenStable();
-    expect(text(fixture, 'empty')).toContain('Lege zuerst dein Profil an');
     expect(el(fixture, 'new-profile')?.getAttribute('href')).toBe('/steuererklaerung/profil/neu');
+    expect((el(fixture, 'start') as HTMLButtonElement).disabled).toBe(true);
+    for (const [id, value] of [['start-first', 'Alex'], ['start-last', ' Muster ']]) {
+      const input = el(fixture, id) as HTMLInputElement;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }
+    await fixture.whenStable();
+    const go = vi.spyOn(fixture.debugElement.injector.get(Router), 'navigate').mockResolvedValue(true);
+    el(fixture, 'start')!.click();
+    const profile = http.expectOne({ method: 'POST', url: '/api/tax-profiles' });
+    expect(profile.request.body).toEqual({ kind: 'Person', data: { firstName: 'Alex', lastName: 'Muster' }, accountIds: ['a2'] });
+    profile.flush({ id: 'p9' });
+    const created = http.expectOne('/api/tax-returns');
+    expect(created.request.body).toEqual({ profileId: 'p9', year: 2025 });
+    created.flush({ id: 'r9' });
+    expect(go).toHaveBeenCalledWith(['/steuererklaerung', 'r9']);
   });
 });
 
@@ -114,12 +130,24 @@ describe('ProfilePage', () => {
 });
 
 describe('ReturnPage', () => {
-  async function open(v = view()) {
+  const person = (data: ProfileData = {}, id = 'p1'): ProfileDetail => ({ id, kind: 'Person', displayName: 'Alex Muster', data, accountIds: ['a1'] });
+
+  /** Öffnet die Seite mit allen Feldern; `questions` lässt die geführten Fragen stehen. */
+  async function open(v = view(), questions: ProfileData | null = null) {
     const { http, create } = setup(ReturnPage, route('r1'));
     const fixture = create();
     http.expectOne('/api/tax-returns/r1').flush(v);
+    http.expectOne('/api/tax-profiles/p1').flush(person(questions ?? {}));
     await fixture.whenStable();
+    if (!questions) await toFields(fixture);
     return { http, fixture };
+  }
+
+  async function toFields(fixture: { whenStable(): Promise<unknown> } & Parameters<typeof el>[0]): Promise<void> {
+    el(fixture, 'to-list')?.click();
+    await fixture.whenStable();
+    el(fixture, 'all-fields')!.click();
+    await fixture.whenStable();
   }
 
   function type(fixture: Awaited<ReturnType<typeof open>>['fixture'], key: string, value: string): void {
@@ -171,6 +199,7 @@ describe('ReturnPage', () => {
     const { http, create } = setup(ReturnPage, route('r1', {}, params));
     const fixture = create();
     http.expectOne('/api/tax-returns/r1').flush(view({ couple: { ...couple, partnerReturnId: null, joint: null, partnerRefund: null } }));
+    http.expectOne('/api/tax-profiles/p1').flush(person());
     await fixture.whenStable();
     expect(text(fixture, 'joint')).toContain('Es fehlen noch Angaben');
     const go = vi.spyOn(fixture.debugElement.injector.get(Router), 'navigate').mockResolvedValue(true);
@@ -181,8 +210,10 @@ describe('ReturnPage', () => {
     expect(go).toHaveBeenCalledWith(['/steuererklaerung', 'r2']);
 
     params.next(convertToParamMap({ id: 'r2' }));
-    http.expectOne('/api/tax-returns/r2').flush(view({ id: 'r2', profileName: 'Kim Muster', inputs: { grossWage: 20000 } }));
+    http.expectOne('/api/tax-returns/r2').flush(view({ id: 'r2', profileName: 'Kim Muster', profileId: 'p2', inputs: { grossWage: 20000 } }));
+    http.expectOne('/api/tax-profiles/p2').flush(person({}, 'p2'));
     await fixture.whenStable();
+    await toFields(fixture);
     type(fixture, 'wageTax', '100');
     expect(http.expectOne({ method: 'PUT', url: '/api/tax-returns/r2' }).request.body.inputs).toEqual({ grossWage: 20000, wageTax: 100 });
   });
@@ -341,5 +372,97 @@ describe('ReturnPage', () => {
     await fixture.whenStable();
     expect(gross().value).toContain('3.210');
     expect((el(fixture, 'wage-save') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  const complete: ProfileData = { firstName: 'Alex', lastName: 'Muster', birthDate: '1990-01-01', street: 'Weg', houseNumber: '1', postalCode: '12345', city: 'Musterstadt', state: 'BY', maritalStatus: 'single', religion: 'VD', taxId: '86095742719', iban: 'DE02120300000000202051' };
+  const put = (http: Awaited<ReturnType<typeof open>>['http']) => http.expectOne({ method: 'PUT', url: '/api/tax-returns/r1' });
+  const at = (fixture: Awaited<ReturnType<typeof open>>['fixture'], id: string) => expect(el(fixture, 'question-' + id), id).not.toBeNull();
+
+  it('stellt eine Frage nach der anderen und speichert jede Antwort sofort', async () => {
+    const { http, fixture } = await open(view({ inputs: { answers: { income: 'done', wages: 'later' } } }), complete);
+    // Bekanntes aus dem Profil und schon Gesehenes kommt nicht noch einmal.
+    at(fixture, 'commute');
+    expect(el(fixture, 'question-next')).toBeNull();
+    el(fixture, 'no')!.click();
+    let request = put(http);
+    expect(request.request.body.inputs.answers).toEqual({ income: 'done', wages: 'later', commute: 'no' });
+    expect(request.request.body.inputs.progress).toBeGreaterThan(0);
+    // Private Ausgaben zählen immer mit, sobald jemand die Fragen beantwortet.
+    expect(request.request.body.areas).toContain('Expenses');
+    request.flush(view({ inputs: request.request.body.inputs }));
+    await fixture.whenStable();
+
+    at(fixture, 'homeoffice');
+    el(fixture, 'yes')!.click();
+    await fixture.whenStable();
+    el(fixture, 'week-2')!.click();
+    request = put(http);
+    expect(request.request.body.inputs).toMatchObject({ homeOfficeDays: 92, answers: { homeoffice: 'yes' } });
+    request.flush(view({ inputs: request.request.body.inputs }));
+    await fixture.whenStable();
+    at(fixture, 'homeoffice');
+  });
+
+  it('entfernt bei „Nein“ die Beträge und stellt sie bei „Ja“ wieder her', async () => {
+    const { http, fixture } = await open(view({ inputs: { donations: 50, answers: { income: 'done' } } }), complete);
+    el(fixture, 'to-list')!.click();
+    await fixture.whenStable();
+    expect(text(fixture, 'answer-donations')).toContain('50 €');
+    el(fixture, 'answer-donations')!.click();
+    await fixture.whenStable();
+    el(fixture, 'no')!.click();
+    let request = put(http);
+    expect(request.request.body.inputs).toMatchObject({ donations: null, answers: { donations: 'no' } });
+    request.flush(view({ inputs: request.request.body.inputs }));
+    await fixture.whenStable();
+    el(fixture, 'to-list')!.click();
+    await fixture.whenStable();
+    el(fixture, 'answer-donations')!.click();
+    await fixture.whenStable();
+    el(fixture, 'yes')!.click();
+    request = put(http);
+    expect(request.request.body.inputs.donations).toBe(50);
+    request.flush(view());
+  });
+
+  it('merkt ein Ja ohne Betrag für später vor', async () => {
+    const { http, fixture } = await open(view({ inputs: { answers: { income: 'done', wages: 'later', commute: 'no', homeoffice: 'no' } } }), complete);
+    at(fixture, 'equipment');
+    el(fixture, 'yes')!.click();
+    await fixture.whenStable();
+    expect(el(fixture, 'no-amount')).not.toBeNull();
+    el(fixture, 'question-next')!.click();
+    const request = put(http);
+    expect(request.request.body.inputs.answers.equipment).toBe('later');
+    request.flush(view({ inputs: request.request.body.inputs }));
+    await fixture.whenStable();
+    at(fixture, 'training');
+  });
+
+  it('speichert Stammdaten im Profil und zeigt Fehler an der Frage', async () => {
+    const { http, fixture } = await open(view({ areas: [], inputs: { answers: { income: 'done' } } }), { ...complete, maritalStatus: null });
+    at(fixture, 'marital');
+    el(fixture, 'pick-single')!.click();
+    const wrong = http.expectOne({ method: 'PUT', url: '/api/tax-profiles/p1' });
+    expect(wrong.request.body).toMatchObject({ kind: 'Person', accountIds: ['a1'], data: { firstName: 'Alex', maritalStatus: 'single' } });
+    wrong.flush({ detail: 'Das passt nicht.' }, { status: 400, statusText: 'Bad Request' });
+    await fixture.whenStable();
+    expect(text(fixture, 'interview-error')).toContain('Das passt nicht.');
+    at(fixture, 'marital');
+    el(fixture, 'pick-single')!.click();
+    http.expectOne({ method: 'PUT', url: '/api/tax-profiles/p1' }).flush({ id: 'p1' });
+    const request = put(http);
+    expect(request.request.body.inputs.answers.marital).toBe('done');
+    request.flush(view());
+  });
+
+  it('springt von einem Hinweis im Ergebnis zur passenden Frage', async () => {
+    const { fixture } = await open(view({ checks: [{ severity: 'Warning', text: 'Für den Arbeitsweg braucht es Kilometer und Tage.', target: 'inputs', question: 'commute' }, { severity: 'Info', text: 'Nur ein Hinweis.', target: null }] }), complete);
+    expect(text(fixture, 'hints')).toContain('Nur ein Hinweis.');
+    el(fixture, 'to-question')!.click();
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      at(fixture, 'commute');
+    });
   });
 });

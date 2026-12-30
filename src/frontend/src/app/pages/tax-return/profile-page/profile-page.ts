@@ -12,51 +12,10 @@ import { forkJoin } from 'rxjs';
 import { Alert } from '../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../core/api/ks-api';
 import { Account, ProfileCard, ProfileData, TaxProfileKind, keepsBookings } from '../../../core/api/models';
-import { MARITAL, RELIGIONS, STATES } from '../catalog';
+import { ProfileFieldBox } from '../profile-field/profile-field';
+import { PERSON, ProfileField } from '../profile-fields';
 
-interface Field {
-  key: keyof ProfileData;
-  label: string;
-  hint?: string;
-  type?: 'date' | 'select';
-  options?: [string, string][];
-  autocomplete?: string;
-}
-
-const PERSON: { title: string; fields: Field[] }[] = [
-  {
-    title: 'Zu dir',
-    fields: [
-      { key: 'firstName', label: 'Vorname', autocomplete: 'given-name' },
-      { key: 'lastName', label: 'Nachname', autocomplete: 'family-name' },
-      { key: 'birthDate', label: 'Geburtsdatum', type: 'date' },
-      { key: 'maritalStatus', label: 'Familienstand', type: 'select', options: MARITAL },
-      { key: 'religion', label: 'Religion', type: 'select', options: RELIGIONS },
-      { key: 'occupation', label: 'Beruf (optional)' },
-    ],
-  },
-  {
-    title: 'Steuer',
-    fields: [
-      { key: 'taxId', label: 'Steuer-ID', hint: '11 Ziffern, steht auf der Lohnsteuerbescheinigung' },
-      { key: 'taxNumber', label: 'Steuernummer (optional)', hint: 'Steht auf dem letzten Steuerbescheid; beim ersten Mal leer lassen' },
-      { key: 'taxOffice', label: 'Finanzamt (optional)' },
-      { key: 'iban', label: 'IBAN', hint: 'Hierhin geht die Erstattung' },
-    ],
-  },
-  {
-    title: 'Anschrift',
-    fields: [
-      { key: 'street', label: 'Straße', autocomplete: 'address-line1' },
-      { key: 'houseNumber', label: 'Hausnummer' },
-      { key: 'postalCode', label: 'Postleitzahl', autocomplete: 'postal-code' },
-      { key: 'city', label: 'Ort', autocomplete: 'address-level2' },
-      { key: 'state', label: 'Bundesland', type: 'select', options: STATES },
-    ],
-  },
-];
-
-const COMPANY: { title: string; fields: Field[] }[] = [
+const COMPANY: { title: string; fields: ProfileField[] }[] = [
   {
     title: 'Unternehmen',
     fields: [
@@ -77,7 +36,7 @@ const SHARED: (keyof ProfileData)[] = ['marriedSince', 'taxOffice', 'iban', 'str
 /** Steuerprofil anlegen oder bearbeiten: Stammdaten einmal eintragen, dann gelten sie für jedes Jahr. */
 @Component({
   selector: 'ks-profile-page',
-  imports: [Alert, FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
+  imports: [Alert, ProfileFieldBox, FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
   templateUrl: './profile-page.html',
   styleUrl: './profile-page.scss',
 })

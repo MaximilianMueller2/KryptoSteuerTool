@@ -1,8 +1,8 @@
 <div class="head">
   <div class="page-head">
     <h1 i18n="@@profiles.title">Steuererklärung</h1>
-    <p i18n="@@profiles.lead">
-      Trage pro Jahr ein paar Zahlen ein und sieh sofort deine Erstattung. Krypto übernimmt die App aus deinen Konten.
+    <p i18n="@@profiles.lead2">
+      Beantworte ein paar einfache Fragen und sieh sofort, was du voraussichtlich zurückbekommst. Krypto und Wertpapiere übernimmt die App aus deinen Konten.
     </p>
   </div>
   @if (data()?.profiles?.length) {
@@ -15,7 +15,7 @@
 }
 
 @if (data(); as d) {
-  @if (d.unassignedAccounts.length) {
+  @if (d.unassignedAccounts.length && d.profiles.length) {
     <div class="banner warn" data-testid="unassigned"><mat-icon>link_off</mat-icon>
       <span class="grow"><ng-container i18n="@@profiles.unassigned">Noch keinem Profil zugeordnet:</ng-container> {{ names(d.unassignedAccounts) }}.
         <ng-container i18n="@@profiles.unassigned2">Wähle die Konten im passenden Profil aus.</ng-container></span>
@@ -23,10 +23,20 @@
   }
   @if (d.profiles.length === 0) {
     <section class="panel empty" data-testid="empty">
-      <mat-icon>badge</mat-icon>
-      <h2 i18n="@@profiles.emptyTitle">Lege zuerst dein Profil an</h2>
-      <p class="muted" i18n="@@profiles.emptyText">Name, Anschrift, Steuer-ID und IBAN. Das dauert etwa 3 Minuten und muss nur einmal sein.</p>
-      <a matButton="filled" routerLink="/steuererklaerung/profil/neu" data-testid="new-profile"><mat-icon>add</mat-icon> <ng-container i18n="@@profiles.first">Profil anlegen</ng-container></a>
+      <h2 i18n="@@profiles.emptyTitle2">Für wen und welches Jahr?</h2>
+      <p class="muted" i18n="@@profiles.emptyText2">Danach stellt dir die App eine Frage nach der anderen. Was sie aus deinen Konten und Belegen kennt, fragt sie nicht. Du kannst jederzeit aufhören und später weitermachen.</p>
+      <form class="start" (ngSubmit)="begin(d)">
+        <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@profiles.firstName">Vorname</mat-label><input matInput name="firstName" autocomplete="given-name" [ngModel]="firstName()" (ngModelChange)="firstName.set($event)" data-testid="start-first" /></mat-form-field>
+        <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@profiles.lastName">Nachname</mat-label><input matInput name="lastName" autocomplete="family-name" [ngModel]="lastName()" (ngModelChange)="lastName.set($event)" data-testid="start-last" /></mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label i18n="@@profiles.year">Steuerjahr</mat-label>
+          <mat-select name="year" [ngModel]="firstYear() ?? lastFullYear(d)" (ngModelChange)="firstYear.set($event)">
+            @for (y of d.years; track y) { <mat-option [value]="y">{{ y }}{{ y === d.years[0] ? ' (Vorschau)' : '' }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <button matButton="filled" type="submit" [disabled]="busy() || !firstName().trim() || !lastName().trim()" data-testid="start" i18n="@@profiles.begin">Los geht’s</button>
+      </form>
+      <a routerLink="/steuererklaerung/profil/neu" data-testid="new-profile" i18n="@@profiles.full">Lieber alle Stammdaten auf einmal eintragen oder ein Unternehmen anlegen</a>
     </section>
   }
   <div class="cards">
@@ -52,7 +62,7 @@
           </dl>
           @if (p.missing.length) {
             <a class="missing" [routerLink]="['/steuererklaerung/profil', p.id]" data-testid="missing"><mat-icon>info</mat-icon>
-              <span><ng-container i18n="@@profiles.missing">Es fehlt noch:</ng-container> {{ p.missing.join(', ') }}</span></a>
+              <span>@if (p.missing.length > 2) { {{ p.missing.length }} <ng-container i18n="@@profiles.missingMany">Angaben fehlen noch</ng-container> } @else { <ng-container i18n="@@profiles.missing">Es fehlt noch:</ng-container> {{ p.missing.join(', ') }} }</span></a>
           }
         }
 
@@ -68,7 +78,7 @@
                   <a [routerLink]="['/steuererklaerung', r.id]" [attr.data-testid]="'return-' + r.year">
                     <strong>{{ r.year }}</strong>
                     @if (r.submittedAtUtc) { <span class="chip ok" i18n="@@profiles.submitted">abgegeben {{ r.submittedAtUtc | date: 'dd.MM.yyyy' }}</span> }
-                    @else { <span class="chip" i18n="@@profiles.inProgress">in Arbeit</span> }
+                    @else { <span class="chip" [attr.data-testid]="'progress-' + r.year">@if (r.progress; as done) { {{ done }} % <ng-container i18n="@@profiles.answered">beantwortet</ng-container> } @else { <ng-container i18n="@@profiles.notStarted">noch am Anfang</ng-container> }</span> }
                     <span class="grow"></span><mat-icon>chevron_right</mat-icon>
                   </a>
                 </li>

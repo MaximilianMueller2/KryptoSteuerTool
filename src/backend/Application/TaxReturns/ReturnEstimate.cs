@@ -115,13 +115,15 @@ public static class ReturnEstimate
     public static IReadOnlyList<string> Ideas(IReadOnlySet<ReturnArea> areas, ReturnInputs i, CryptoFacts c)
     {
         var ideas = new List<string>();
-        if (areas.Contains(ReturnArea.Employment) && i.CommuteDays is null && i.HomeOfficeDays is null)
+        // Mit Nein beantwortet heißt geklärt und nicht vergessen.
+        bool Open(params string[] questions) => questions.Any(q => i.Answers?.GetValueOrDefault(q) is not Answer.No);
+        if (areas.Contains(ReturnArea.Employment) && i.CommuteDays is null && i.HomeOfficeDays is null && Open("commute", "homeoffice"))
             ideas.Add("Arbeitsweg und Homeoffice-Tage: Bis 1.230 € im Jahr gilt ohne Nachweis der Pauschbetrag, darüber zählen die Kosten selbst.");
-        if (areas.Contains(ReturnArea.Employment) && i.UnionFees is null) ideas.Add("Gewerkschaftsbeitrag, falls du Mitglied bist.");
-        if (i.CraftsmenLabour is null && i.HouseholdServices is null)
+        if (areas.Contains(ReturnArea.Employment) && i.UnionFees is null && Open("union")) ideas.Add("Gewerkschaftsbeitrag, falls du Mitglied bist.");
+        if (i.CraftsmenLabour is null && i.HouseholdServices is null && Open("craftsmen", "household"))
             ideas.Add("Handwerker und Haushaltshilfe: Dazu gehören auch Hausmeister, Treppenreinigung und Wartung aus der Nebenkostenabrechnung (§ 35a EStG).");
-        if (i.Donations is null) ideas.Add("Spenden und Mitgliedsbeiträge an gemeinnützige Vereine.");
-        if (areas.Contains(ReturnArea.Futures) && c.FuturesNet < 0m && i.DomesticIncome is null)
+        if (i.Donations is null && Open("donations")) ideas.Add("Spenden und Mitgliedsbeiträge an gemeinnützige Vereine.");
+        if (areas.Contains(ReturnArea.Futures) && c.FuturesNet < 0m && i.DomesticIncome is null && Open("broker"))
             ideas.Add("Jahressteuerbescheinigung deines Brokers: Futures-Verluste werden mit Kapitalerträgen verrechnet, dafür braucht die Rechnung diese Zahlen.");
         return ideas;
     }

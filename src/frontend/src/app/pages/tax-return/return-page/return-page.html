@@ -31,30 +31,31 @@
   <mat-stepper #stepper class="panel stepper" [orientation]="vertical() ? 'vertical' : 'horizontal'" labelPosition="bottom">
     <ng-template matStepperIcon="edit"><mat-icon>check</mat-icon></ng-template>
 
-    <mat-step i18n-label="@@return.s1" label="Auswahl">
-      <ks-return-areas [areas]="areas()" (toggled)="toggle($event)" />
-      <div class="nav"><button matButton="filled" matStepperNext data-testid="next-1" i18n="@@return.next">Weiter</button></div>
-    </mat-step>
-
-    <mat-step i18n-label="@@return.s2" label="Angaben">
-      @if (hasJob()) {
-        <ks-wage-documents [returnId]="v.id" [year]="v.year" [wages]="v.wages" [without]="inputs().monthsWithoutJob ?? []" (withoutChange)="change({ monthsWithoutJob: $event })" (updated)="view.set($event)" />
+    <mat-step i18n-label="@@return.questions" label="Fragen">
+      @if (allFields()) {
+        <div class="nav top"><button matButton type="button" (click)="allFields.set(false)" data-testid="to-questions"><mat-icon>arrow_back</mat-icon> <ng-container i18n="@@return.toQuestions">Zurück zu den Fragen</ng-container></button></div>
+        <ks-return-areas [areas]="areas()" (toggled)="toggle($event)" />
+        @if (hasJob()) {
+          <ks-wage-documents [returnId]="v.id" [year]="v.year" [wages]="v.wages" [without]="inputs().monthsWithoutJob ?? []" (withoutChange)="change({ monthsWithoutJob: $event })" (updated)="view.set($event)" />
+        }
+        <ks-return-inputs [groups]="groups()" [values]="inputs()" [wages]="v.wages" (changed)="change($event)" />
+        <div class="nav"><button matButton="filled" matStepperNext data-testid="next-1" i18n="@@return.next2">Weiter</button></div>
+      } @else if (person(); as p) {
+        <ks-interview [view]="v" [inputs]="inputs()" [areas]="chosen()" [person]="p" (changed)="answered($event)" (toggled)="toggle($event)" (updated)="view.set($event)"
+          (personSaved)="savedPerson($event)" (finished)="goTo(1)" (allFields)="allFields.set(true)" />
+      } @else if (!error()) {
+        <mat-progress-bar mode="indeterminate" />
       }
-      <ks-return-inputs [groups]="groups()" [values]="inputs()" [wages]="v.wages" (changed)="change($event)" />
-      <div class="nav">
-        <button matButton matStepperPrevious i18n="@@return.prev">Zurück</button>
-        <button matButton="filled" matStepperNext data-testid="next-2" i18n="@@return.next2">Weiter</button>
-      </div>
     </mat-step>
 
     <mat-step i18n-label="@@return.s3" label="Ergebnis">
       @if (v.couple; as c) {
         <ks-couple-choice [couple]="c" [name]="firstName()" [busy]="busy() || saving()" (separate)="assess($event)" />
       }
-      <ks-return-result [view]="v" (goTo)="goTo($event)" (partner)="startPartner()" />
+      <ks-return-result [view]="v" (ask)="ask($event)" (partner)="startPartner()" />
       <div class="nav">
         <button matButton matStepperPrevious i18n="@@return.prev2">Zurück</button>
-        <button matButton="filled" matStepperNext data-testid="next-3" i18n="@@return.next3">Weiter zur Abgabe</button>
+        <button matButton="filled" matStepperNext data-testid="next-2" i18n="@@return.next3">Weiter zur Abgabe</button>
       </div>
     </mat-step>
 
