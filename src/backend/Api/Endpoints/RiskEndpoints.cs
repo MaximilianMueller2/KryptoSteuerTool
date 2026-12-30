@@ -13,8 +13,8 @@ public static class RiskEndpoints
         var group = app.MapGroup("/api/risk").WithTags("Black-Swan-Barometer");
         group.MapGet("", async (RiskService risk, CancellationToken cancellationToken) => Results.Ok(await risk.GetAsync(cancellationToken)))
             .WithName("Risk").WithSummary("Chance eines Absturzes der Aktienmärkte mit Rechenweg, Bilanz und allen Prüfungen durch die KI").Produces<RiskView>();
-        group.MapGet("/input", async (RiskService risk, CancellationToken cancellationToken) =>
-                await risk.InputAsync(cancellationToken) is { } input ? Results.Ok(new AiInputView(RiskPrompt.Instructions, input)) : Results.NoContent())
+        group.MapGet("/input", async (string? provider, RiskService risk, CancellationToken cancellationToken) =>
+                await risk.InputAsync(provider, cancellationToken) is { } input ? Results.Ok(new AiInputView(RiskPrompt.Instructions, input)) : Results.NoContent())
             .WithName("RiskInput").WithSummary("Genauer Text, der an die KI ginge").Produces<AiInputView>().Produces(StatusCodes.Status204NoContent);
         group.MapPost("/reviews", async (RiskOrder order, AiService ai, RiskRunner runner, CancellationToken cancellationToken) =>
                 ai.Analyst(order.Provider) is not { } analyst || !await ai.HasKeyAsync(analyst, cancellationToken) ? Bad("Für diesen Anbieter ist kein Schlüssel hinterlegt.")

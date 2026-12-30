@@ -866,7 +866,7 @@ export interface AreaInfo {
 export interface ReturnCheck {
   severity: 'Error' | 'Warning' | 'Info';
   text: string;
-  target: 'profile' | 'partner' | 'inputs' | 'areas' | 'data' | 'securities' | null;
+  target: 'profile' | 'partner' | 'inputs' | 'areas' | 'data' | 'accounts' | 'securities' | null;
   /** Kennung der Frage, die den Punkt klärt. */
   question?: string | null;
 }
@@ -876,6 +876,8 @@ export interface ReturnBenefit {
   text: string;
   legalBasis: string;
   effectEur: number | null;
+  /** Kennung einer noch offenen Frage, an der die Aussage hängt. */
+  question?: string | null;
 }
 
 export interface ElsterLine {

@@ -93,6 +93,10 @@ public class SecurityLedgerTests
     [InlineData(AssetClass.Etf, "Beispiel EUR Overnight Rate Swap", SecurityKind.OtherFund, KindSource.Named)]
     [InlineData(AssetClass.Etf, "Beispiel Robotik UCITS ETF", SecurityKind.OtherFund, KindSource.Unknown)]
     [InlineData(AssetClass.Etn, "Beispiel Physical Gold ETC", SecurityKind.Note, KindSource.Unknown)]
+    [InlineData(AssetClass.Derivative, "Beispiel Gold Inhaberschuldverschreibung", SecurityKind.Derivative, KindSource.Unknown)]
+    [InlineData(AssetClass.Etf, "Beispiel Physical Silver", SecurityKind.Note, KindSource.Unknown)]
+    [InlineData(AssetClass.Derivative, "Gold Turbo Open End", SecurityKind.Derivative, KindSource.Named)]
+    [InlineData(AssetClass.Etf, "Beispiel Gold Miners UCITS ETF", SecurityKind.OtherFund, KindSource.Unknown)]
     [InlineData(AssetClass.Stock, "Muster AG", SecurityKind.Stock, KindSource.Named)]
     public void Nur_eindeutige_Namen_bestimmen_die_Art(AssetClass cls, string name, SecurityKind kind, KindSource source) =>
         SecurityLedger.KindByName(cls, name).Should().Be((kind, source));

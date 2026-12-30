@@ -293,13 +293,18 @@ public static class ElsterForms
             f.Down("20", "Einkünfte", Math.Floor(c.Section22Income) - Math.Ceiling(c.Section22Expenses));
         }
 
-        if (areas.Contains(ReturnArea.CryptoSpot) && c.Disposals.Count > 0 && !(c.Section23BelowLimit && c.Section23Total >= 0m))
+        if (areas.Contains(ReturnArea.CryptoSpot) && (c.Disposals.Count > 0 || c.OtherPrivateSales != 0m) && !(c.Section23BelowLimit && c.Section23Total >= 0m))
         {
             const string Sheet = "Laut Einzelaufstellung im Steuerreport; den Report als Beleg mitschicken.";
-            if (onlySum)
+            const string OtherSheet = "Gold und andere Wirtschaftsgüter; dem Finanzamt je Verkauf Kauf, Preis und Kosten in einer eigenen Aufstellung nennen.";
+            var others = c.OtherPrivateSales != 0m;
+            // Coins und andere Wirtschaftsgüter teilen sich die Zeile für alle weiteren Verkäufe.
+            string Note(int coins) => !others ? Sheet : coins == 0 ? OtherSheet : $"{Sheet} Darin {c.OtherPrivateSales.ToString("N2", De)} € aus Gold und anderen Verkäufen, dafür eine eigene Aufstellung.";
+            if (onlySum || c.Disposals.Count == 0)
             {
-                f.Down("59", c.Disposals.Count == 1 ? "Gewinn / Verlust aus einer Veräußerung" : $"Gewinne / Verluste aus {c.Disposals.Count} Veräußerungen", c.Disposals.Sum(d => d.GainEur), Sheet);
-                return f.Form("Anlage SO", "");
+                f.Down("59", others ? "Gewinne / Verluste aus privaten Verkäufen" : c.Disposals.Count == 1 ? "Gewinn / Verlust aus einer Veräußerung" : $"Gewinne / Verluste aus {c.Disposals.Count} Veräußerungen",
+                    c.Section23Total, Note(c.Disposals.Count));
+                return f.Form("Anlage SO", "Private Verkäufe (§ 23) und Zuflüsse (§ 22 Nr. 3)");
             }
 
             var first = c.Disposals[0];
@@ -313,7 +318,9 @@ public static class ElsterForms
             f.Up("50", "Werbungskosten", first.FeeEur, "Verkaufsgebühren.");
             f.Down("51", "Gewinn / Verlust", gain);
             f.Down("58", "Zurechnung des Betrags aus Zeile 51", gain);
-            if (rest.Count > 0)
+            if (others)
+                f.Down("59", "Gewinne / Verluste aus weiteren Veräußerungen", rest.Sum(d => d.GainEur) + c.OtherPrivateSales, Note(rest.Count));
+            else if (rest.Count > 0)
                 f.Down("59", rest.Count == 1 ? "Gewinn / Verlust aus einer weiteren Veräußerung" : $"Gewinne / Verluste aus {rest.Count} weiteren Veräußerungen", rest.Sum(d => d.GainEur), Sheet);
         }
 

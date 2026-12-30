@@ -15,6 +15,7 @@ import { AiAnalysis, AiApi, AiInput, AiModel, AiProviderId, AiRenewal, AiTarget,
 import { AiBlend } from '../../../core/api/forecast-api';
 import { errorMessage } from '../../../core/api/ks-api';
 import { AiKey } from '../../../core/ai/ai-key/ai-key';
+import { payAgain } from '../../../core/ai/pay-again';
 import { AiStore, removeQuestion } from '../../../core/ai/ai-store';
 import { AiStatus } from '../ai-status/ai-status';
 import { AiReport } from '../ai-report/ai-report';
@@ -133,6 +134,8 @@ export class AiForecast implements OnInit {
 
   /** Danach steht das Ergebnis gleich da. */
   protected start(): void {
+    const last = this.latest();
+    if (this.blend()?.state === 'Active' && last?.provider === this.provider().id && !payAgain(last.createdAtUtc)) return;
     this.open.set(true);
     this.run(this.api.start(this.target(), this.provider().id, this.chosen(), this.sendsPosts()));
   }

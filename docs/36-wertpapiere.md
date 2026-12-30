@@ -6,7 +6,7 @@ Seite „Aktien und Fonds“ unter „Steuer“ (`/steuer/wertpapiere`). Sie bea
 
 - **Depot mit deutschem Steuerabzug:** Maßgeblich ist die Jahressteuerbescheinigung. Die App rechnet nach und sagt, ob die einbehaltene Steuer zu den Buchungen passt. In die Steuererklärung übernimmt sie von hier nichts.
 - **Depot ohne deutschen Steuerabzug:** Niemand hat gerechnet, also gehören die Werte in die Anlagen KAP und KAP-INV. Die App füllt sie aus den Buchungen. Eigene Eintragungen gehen vor.
-- **Papiere mit Lieferanspruch** (etwa manche Gold-ETC): Sie zählen wie Gold oder Coins (§ 23 EStG) und stehen auf keiner Steuerbescheinigung. Verkäufe innerhalb eines Jahres gehen in der Steuererklärung in dieselbe Freigrenze wie Krypto. Wer den Krypto-Report für sich speichert, gibt sie dort unter „Zusatzangaben“ selbst an.
+- **Papiere mit Lieferanspruch** (etwa manche Gold-ETC): Sie zählen wie Gold oder Coins (§ 23 EStG) und stehen auf keiner Steuerbescheinigung. Verkäufe innerhalb eines Jahres gehen in der Steuererklärung in dieselbe Freigrenze wie Krypto. Broker liefern solche Papiere mal als Derivat, mal als Fonds; bei einem Edelmetall im Namen (ohne Minen und Hebelprodukte) fragt die App deshalb nach der Art (#165). Wer den Krypto-Report für sich speichert, gibt sie dort unter „Zusatzangaben“ selbst an.
 
 Ob ein Broker Steuer abführt, erkennt die App an Steuerbuchungen oder am Land des Kontos (Broker oder Bank in Deutschland).
 

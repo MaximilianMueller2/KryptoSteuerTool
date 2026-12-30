@@ -294,10 +294,19 @@ public sealed record CryptoFacts
     /// <summary>Beitrag der Wertpapiere; <c>null</c> ohne Buchungen im Jahr.</summary>
     public SecurityFacts? Securities { get; init; }
 
+    /// <summary>Worauf die Aussage zur Freigrenze nach § 23 beruht; <c>null</c>, wenn sie niemand braucht.</summary>
+    public Section23Basis? Basis { get; init; }
+
     public decimal Section23Total => Disposals.Sum(d => d.GainEur) + OtherPrivateSales;
 }
 
-/// <param name="Target">Wohin der Hinweis führt: profile, partner, inputs, data, securities oder null.</param>
+/// <summary>Die Freigrenze gilt je Person für alle privaten Verkäufe zusammen. Sicher ist sie nur, wenn alle Konten bis zum Jahresende bekannt sind.</summary>
+/// <param name="Behind">Konten, deren Buchungen nicht bis zum Jahresende reichen oder im Jahr eine Lücke haben.</param>
+/// <param name="Empty">Konten, zu denen es nur einen Stand oder noch gar nichts gibt.</param>
+/// <param name="Open">Es sind noch Punkte offen, oder das Jahr läuft noch.</param>
+public sealed record Section23Basis(decimal LimitEur, int Accounts, IReadOnlyList<string> Behind, IReadOnlyList<string> Empty, bool Open);
+
+/// <param name="Target">Wohin der Hinweis führt: profile, partner, inputs, data, accounts, securities oder null.</param>
 /// <param name="Question">Kennung der Frage, die den Punkt klärt; so landet niemand vor dem ganzen Formular.</param>
 public sealed record ReturnCheck(CheckSeverity Severity, string Text, string? Target = null, string? Question = null);
 
@@ -305,7 +314,8 @@ public sealed record ReturnCheck(CheckSeverity Severity, string Text, string? Ta
 public sealed record WorkCostView(decimal Total, decimal Allowance);
 
 /// <param name="EffectEur">Geschätzte Wirkung auf die Erstattung; <c>null</c>, wenn sie sich nicht beziffern lässt.</param>
-public sealed record ReturnBenefit(string Title, string Text, string LegalBasis, decimal? EffectEur);
+/// <param name="Question">Kennung einer noch offenen Frage, an der die Aussage hängt.</param>
+public sealed record ReturnBenefit(string Title, string Text, string LegalBasis, decimal? EffectEur, string? Question = null);
 
 public sealed record AreaInfo(ReturnArea Area, bool Selected, bool HasData, string Summary);
 
