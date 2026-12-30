@@ -11,7 +11,7 @@
         <button matButton type="button" class="danger" [disabled]="busy()" (click)="revoke()" data-testid="money-ai-revoke" i18n="@@moneyAi.revoke">Ausschalten</button>
       </div>
       @if (!provider()?.hasKey) {
-        <ks-ai-key [provider]="c.provider" (saved)="load()" />
+        <ks-ai-key [provider]="c.provider" />
       } @else {
         <form (ngSubmit)="ask()" autocomplete="off">
           <mat-form-field class="question" subscriptSizing="dynamic">

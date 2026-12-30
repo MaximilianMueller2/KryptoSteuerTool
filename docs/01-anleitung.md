@@ -332,6 +332,8 @@ Die blassen Kästen dahinter sind Bärenmarkt, Übergang und Bullenmarkt des Vie
 Waren günstige Kurse bei einem Coin früher eine Falle, nennt die App keine Zonen. Unter „Wie tief könnte es zwischendurch gehen?“ stehen Kurse für Limit-Käufe.
 Niemand kennt den künftigen Kurs; die Seite ersetzt keine eigene Entscheidung. Rechenweg: `docs/12-prognose.md`.
 
+Eine KI verbindest du auf jeder Seite über **„KI“** oben rechts, einmal für die ganze App. Dort siehst du auch, wobei sie hilft, und trennst sie wieder.
+
 Bei Bitcoin, Aktienmärkten und Rohstoffen steht über allen Ansichten **„Prognose mit KI abgleichen“**: Eine KI prüft die Prognose und kann die Kursspannen korrigieren, weil sie aktuelle Ereignisse aus dem Web kennt. Einstellungen, Analyse und Bilanz klappst du dort auf. Du wählst zwischen Claude und Gemini und brauchst dafür einen eigenen Schlüssel des Anbieters; das kann dort Geld kosten.
 Beide Rechnungen stehen nebeneinander, und später zeigt die App, wer näher lag. Gesendet werden nur öffentliche Daten, nie deine Konten oder Bestände. Einzelheiten: `docs/13-ki-analyse.md`.
 Solange die Analyse aktuell ist, steht dort „KI-Korrektur eingerechnet“. Nach spätestens sieben Tagen, nach einem wichtigen Termin oder einem großen Kurssprung zählt sie nicht mehr; dann gilt nur die Rechnung aus Kursen und Indikatoren.
