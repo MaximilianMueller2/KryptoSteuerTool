@@ -37,9 +37,6 @@ public sealed class WealthService(
 
     public async Task<WealthView> GetAsync(CancellationToken cancellationToken) => (await LoadAsync(cancellationToken)).View;
 
-    /// <summary>Vermögen heute zusammen mit der Berechnung nach § 23 EStG für das laufende Jahr, auf der es beruht.</summary>
-    public async Task<(WealthView View, TaxRunService.ComputedRun Computed)> WithTaxAsync(CancellationToken cancellationToken) => await LoadAsync(cancellationToken) is var loaded ? (loaded.View, loaded.Computed) : default;
-
     /// <summary>Geteilt mit allen, die gerade dasselbe laden.</summary>
     private Task<Loaded> LoadAsync(CancellationToken cancellationToken) => loads.WealthAsync(cancellationToken);
 

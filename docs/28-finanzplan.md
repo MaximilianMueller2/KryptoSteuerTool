@@ -70,7 +70,7 @@ Ansicht „Ausgaben“, von oben nach unten:
 
 1. **Das Jahr** als Säulen: zusammen ausgegeben, Schnitt je vollem Monat, teuerster Monat. Der laufende Monat steht mit dem da, was schon ausgegeben ist, und gestreift mit dem, was bis Monatsende voraussichtlich dazukommt. Eine gestrichelte Linie zeigt, bis wohin die Sparrate hält. Dieselben Zahlen stehen als Tabelle darunter.
 2. **Der gewählte Monat**, zuerst der laufende: Tacho, Anteile am Einkommen, Einordnung. Eine eigene Wahl bleibt bei neuen Daten stehen.
-3. **„Da geht noch was“:** was sich senken ließe und was das für die Sparrate bedeutet.
+3. **„Wie viel kann ich sparen?“:** Verweis auf die Vorausschau unter „Sparen“ (Abschnitt 7).
 4. **Wofür:** die Kategorien mit Prozent, wie bisher mit Läden und Korrektur.
 
 **Sparrate** (`SavingRate`, reine Funktion; `pages/finance/saving-rate`): Der Nutzer vereinbart mit sich selbst einen Prozentsatz oder festen Betrag. Ohne Vereinbarung zeigt die App nur, was üblich übrig blieb, und keine Bewertung.
@@ -93,8 +93,6 @@ Ansicht „Ausgaben“, von oben nach unten:
 | Mehr Einkommen, mehr Ausgaben | Vergleich der letzten sechs vollen Monate mit den sechs davor: Wie viel vom Mehr blieb? |
 | Erst sparen, dann ausgeben | zwischen Gehalt und erstem Sparen vergehen üblicherweise mehrere Tage |
 | Gebundenes Einkommen | Anteil der Verträge und festen Kosten |
-
-**„Da geht noch was“** (`leversOf`, `pages/finance/levers`) nimmt die Vorschläge aus Abschnitt 6, die sich im Alltag steuern lassen, und rechnet um: „Aus 25 % Sparrate würden 32 %“. Es erscheint auch, wenn die Sparrate gehalten ist. Häkchen nehmen einzelne Punkte heraus. Gewohnheiten zählen nur zur Hälfte, weil kaum jemand ganz verzichten will. Die Summe über zehn Jahre rechnet ohne Zinsen.
 
 Bewusst weggelassen: Durchschnitte fremder Haushalte und Faustregeln wie 50/30/20 (sagen nichts über den eigenen Fall), ein Hebel „viele kleine Beträge“ (träfe auch den Wocheneinkauf) und „In wie vielen Jahren bin ich finanziell unabhängig?“ (bräuchte eine angenommene Rendite).
 
@@ -182,54 +180,33 @@ Ansicht „Sparen“, sobald es einen Vorschlag gibt, auch ohne Bank. `Ideas.Fin
 | Handelsgebühren | ab 50 € je Konto | Summe, Anzahl und Schnitt |
 | Funding | ab 20 € je Konto, Erhaltenes abgezogen | Summe |
 | Freistellungsauftrag prüfen | ab 10 € einbehaltener Steuer im Jahr; das Vorjahr bis Ende Juli | höchstens 263,75 € (1.000 € Pauschbetrag · 26,375 %) |
-| Verluste verrechnen | Gewinn nach § 23 EStG erreicht die Freigrenze und im Bestand stecken ab 50 € Verlust innerhalb der Haltefrist | Verlust, höchstens der Gewinn |
-| Freigrenze ausnutzen | nur Oktober bis Dezember, wenn darunter noch Platz ist und Gewinne im Bestand stecken | Gewinn, der darunter bleibt, abgerundet |
 
-- **FIFO gilt auch hier:** Je Konto und Coin zählt nur, was sich erreichen lässt, wenn das Älteste zuerst verkauft wird. Fehlt der Kurs, zählt der Coin nicht. Bei offenen Punkten im Schritt „Prüfen“ steht der Betrag sichtbar als vorläufig da. Kein Vorschlag empfiehlt einen Verkauf.
-- **Reihenfolge:** zuerst, wo die Ersparnis feststeht, dann nach Betrag; im letzten Quartal steht ganz oben, was nur bis zum 31.12. geht. Drei stehen offen da, der Rest klappt auf.
+- **Keine Vorschläge zu Käufen, Verkäufen oder Steuern auf Coins.** „Verluste verrechnen“ und „Freigrenze ausnutzen“ gab es bis #141. Sie hätten aus dem eigenen Bestand abgeleitet, wann jemand etwas verkaufen sollte ([32](32-konformitaet.md)). Früher Angenommenes bleibt lesbar.
+- **Reihenfolge:** zuerst, wo die Ersparnis feststeht, dann nach Betrag. Drei stehen offen da, der Rest klappt auf.
 - **Gewohnheiten** (`Habits`) erkennt die App an Branchencode oder Namen des Ladens, nie am Einkauf. Jede Zahlung zählt höchstens in einem Vorschlag: Vertrag, Gewohnheit oder Kategorie. Lebensmittel, Essen gehen, Verkehr, Einkaufen, Digitales und Freizeit gelten als steuerbar; Reisen und Gesundheit fallen zu unregelmäßig an. Ob etwas „unnötig“ ist, entscheidet der Nutzer; die App nennt nur, was es kostet.
 - Die Schlüssel in `Habits` (`tobacco`, `delivery` …) sind Teil gespeicherter Kennungen und bleiben, wie sie sind.
 - **„Mach ich“** merkt sich Tag und Kosten. Danach misst die App: bei Verträgen jede ausgebliebene oder günstigere Zahlung, bei Gebühren, Funding, Gewohnheiten und Kategorien nach 90 Tagen den Unterschied zum alten Tempo, soweit Buchungen bekannt sind. Fehlen die Zahlungen, heißt es „nicht messbar“, nie 0 €. Hinweise zur Steuer und eigene Angaben lassen sich nur abhaken.
 - **„Passt so“** blendet dauerhaft aus; Hinweise zur Steuer gelten je Jahr.
 
-Alle Grenzen sind gesetzt, nicht gemessen. Zinsen für ruhendes Guthaben und Kredite folgen in Etappe 6; ablaufende Haltefristen zeigt schon die Startseite.
+Alle Grenzen sind gesetzt, nicht gemessen. Ablaufende Haltefristen zeigt schon die Startseite.
 
-## 7. Wie baue ich Vermögen auf?
+## 7. Wie viel kann ich sparen?
 
-Zweiter Teil der Ansicht „Planen“.
+Erster Teil der Ansicht „Sparen“ (`SavingForecasts`, `forecast` in `/api/finance/plan`, `pages/finance/saving-forecast`). Er beantwortet: Was bleibt in den nächsten Monaten übrig, wenn alles so weitergeht, und was, wenn ich etwas ändere? Vorausgesagt wird nur das eigene Sparen. **Wie viel daraus angelegt würde, sagt die App nicht:** Das kann niemand vorhersagen, und auf eine Person bezogen wäre es ein Schritt zur Anlageberatung ([32](32-konformitaet.md)).
 
-**Wohin mit dem freien Geld?** (`MoneySteps`, nur mit freiem Geld aus Bankumsätzen) verteilt es Monat für Monat und nennt je Schritt Betrag, Beginn und voraussichtliches Ende:
+**„Vorher“** schreibt fort, was die App aus den vollen Monaten gelernt hat (mindestens drei): übliches Einkommen, Verträge in dem Monat, in dem sie fällig werden, üblicher Alltag und ein gleichmäßiger Anteil für Seltenes. Gelerntes heißt gemessene Mitte, kein lernendes Modell.
 
-1. ein Monat Polster
-2. Kredite ab 5 % Sollzins, der teuerste zuerst (eingetragen unter „Vermögen“, die laufende Rate steckt schon in den festen Kosten)
-3. Ziele mit Termin, das früheste zuerst, je Monat der nötige Anteil
-4. Reserve bis zur gewünschten Höhe
-5. Ziele ohne Termin
-6. langfristig anlegen
+**„Nach Optimierungen“** zieht ab, was angehakt ist (`leversOf`, `pages/finance/levers`): Gewohnheiten zur Hälfte, weil kaum jemand ganz verzichten will, Abos und Bankgebühren ganz, Verteuerungen zurück auf den Stand davor. Verträge zum Vergleichen fehlen, weil niemand weiß, was ein Wechsel bringt. Schon Vorgenommenes zählt bis zu 90 Tage als „schon vorgenommen“; danach steckt es in den Zahlungen selbst. Welche Häkchen gesetzt sind, merkt sich der Browser.
 
-Das Konzept sah die volle Reserve ganz vorn. Dann käme ein Urlaub in sechs Monaten nie an die Reihe, solange die Reserve wächst; deshalb steht vorn nur ein Monat. Reihenfolge und 5 % sind gesetzt.
+- **Bild:** oben „Vorher → Nach Optimierungen“ und der Unterschied im Jahr. Darunter Balken (`core/charts/group-bars`): grau die gemessenen Monate, gestreift der laufende, dann je Monat zwei Balken nebeneinander. Gestrichelt ist die vereinbarte Sparrate. Antippen nennt die Zahlen, eine Tabelle steht aufgeklappt darunter.
+- **Farben:** Blau und Grün sind auch bei Farbfehlsichtigkeit getrennt (OKLab-Abstand ab 12, gerechnet mit der Simulation nach Machado); im Dunklen ist das Grün dafür heller als sonst. Reihenfolge und Legende sagen dasselbe ohne Farbe.
+- **Spanne:** Je Monat acht von zehn Fällen, aus den eigenen Schwankungen. Nachgerechnet wird an früheren Monaten nur mit damals Bekanntem. Liegt weniger als erwartet darin, steht das sichtbar da.
+- **Teure Monate:** Werden irgendwo Verträge für deutlich mehr fällig als sonst, sagt ein Satz, warum der Balken dort kürzer ist.
+- **Nicht enthalten:** Gehaltserhöhungen, Weihnachtsgeld, neue Verträge, steigende Preise.
 
-**Was kann daraus werden?** (`LongRun`, `growth-view.ts`), sobald es Wertpapiere oder freies Geld gibt, auch ohne Bank. Gemessen an weltweiten Aktien in Euro mit Ausschüttungen, nach Kosten der Fonds, vor Steuern:
+**Was kommt zuerst?** (`MoneySteps`, `steps`, Ansicht „Planen“) verteilt das freie Geld Monat für Monat und nennt je Schritt Betrag, Beginn und voraussichtliches Ende: ein Monat Polster, Kredite ab 5 % Sollzins (der teuerste zuerst), Ziele mit Termin, volle Reserve, Ziele ohne Termin. Danach steht „Frei für dich“; wofür, entscheidet der Nutzer. Das Konzept sah die volle Reserve ganz vorn. Dann käme ein Urlaub in sechs Monaten nie an die Reihe, solange die Reserve wächst. Reihenfolge und 5 % sind gesetzt.
 
-| | Juli 2000 bis November 2026 |
-|---|---|
-| Anstieg im Jahr | 6,1 % |
-| Schwankung im Jahr | 14 % |
-| größter Rückschlag (Monatsenden) | −56 %, August 2000 bis Februar 2009, aufgeholt im Mai 2014 |
-| Preisanstieg in Deutschland | 1,9 % im Jahr |
-
-- **Der Weltfonds beginnt erst 2012,** und seither ging es fast nur aufwärts (13,0 % im Jahr). Davor stehen USA (55 %), Europa (30 %) und Japan (15 %), monatlich ausgeglichen. Ab 2012 kam dieser Korb auf 12,9 %, die Abweichung schwankt um 1,5 % im Jahr. Mit 50/35/15 oder 60/25/15 ändert sich der Anstieg über alles nur um 0,02 Punkte.
-- **Spanne (80 %):** Schwankung · √(1/T + 1/N) für die Rendite im Jahr, T gerechnete und N gemessene Jahre. Der zweite Teil steht dafür, dass auch der Durchschnitt unsicher ist. Gegen 20.000 simulierte Verläufe mit Sparrate wichen die Ränder höchstens um gut 5 % ab.
-- **Zurückgerechnet** mit damals Bekanntem, Abweichung vom Ziel 80 % (10 % darunter):
-
-| Reihe | 5 Jahre drin / darunter | 10 Jahre | 15 Jahre |
-|---|---|---|---|
-| 15 Länder seit 1996, gleich gewichtet | 92 % / 7 % | 95 % / 5 % | 87 % / 13 % |
-| USA seit 1957, ohne Dividenden | 76 % / 9 % | 72 % / 7 % | 71 % / 3 % |
-
-  Das untere Ende war also verlässlich, das obere in den USA zu niedrig. Es sind nur ein bis zehn Zeiträume, die sich nicht überschneiden; ein Beweis ist das nicht.
-- **Coins** sind nicht enthalten: Eine Geschichte über Jahrzehnte gibt es nicht. Die App nennt keine Wertpapiere und empfiehlt nichts.
-- Vorbelegt sind der Wert der Wertpapiere und die Käufe minus Verkäufe der letzten zwölf Monate; sonst gilt, was die Bankumsätze als regelmäßig angelegt zeigen, und ohne beides ein Beispiel über 100 €. Gespeichert wird nichts.
+**Entfallen mit #142:** „Was kann daraus werden?“ und „Wege im Vergleich“ (Vermögen in 5 bis 30 Jahren aus eigenen Zahlen) sowie „Wie lege ich an?“ (Risikostufe und Aufteilung). Die gemessene Geschichte steht ohne jeden Bezug zur Person unter „Geldanlage verstehen“ ([33](33-geldanlage-verstehen.md)).
 
 ## 8. Was ist gerade wichtig, und wie war der Monat?
 
@@ -237,7 +214,7 @@ Das Konzept sah die volle Reserve ganz vorn. Dann käme ein Urlaub in sechs Mona
 
 1. Das Guthaben fällt voraussichtlich unter null; bloß möglich zählt nur für den laufenden und die zwei folgenden Monate, weil die Spanne später fast immer so weit reicht.
 2. vielleicht doppelt bezahlt
-3. Steuervorschläge, die nur bis zum 31.12. gehen (ab Oktober)
+3. Im letzten Monat kam deutlich weniger herein als sonst
 4. eine seltene Abbuchung ab 100 € in den nächsten 30 Tagen
 5. teurer geworden in den letzten 120 Tagen
 6. ein Ziel, das bis zum Termin nicht zu schaffen ist
@@ -261,7 +238,7 @@ Teil „Eigene Frage an eine KI“ in der Ansicht „Überblick“ (`?ansicht=fr
 
 **Was gesendet wird** (`MoneyBrief`, der einzige Weg für eigene Daten)
 - Gerundete Beträge, zwei Stellen genau: Einkommen, feste Kosten, Alltag, freies Geld; Ausgaben und Verträge nur als Summe je Art; Reserve; Sparziele ohne Namen; teure Kredite; die Schätzung des Guthabens; Auffälligkeiten als Summe. Unbekanntes heißt „unbekannt“, nie 0.
-- Nur mit eigenem Häkchen: Vermögen nach Arten, die gewählte Stufe beim Anlegen mit der Aufteilung in Prozent (heute und Ziel) und dem Betrag im Monat, Handelsgebühren, Funding und Hinweise zur Steuer. Stufe und Aufteilung kamen mit Fassung 2 dazu (#138); wer vorher eingewilligt hatte, wird neu gefragt.
+- **Kein Vermögen und keine Geldanlage** (seit Fassung 3, #142): Aufteilung, Risikostufe, Handelsgebühren, Funding und Steuerhinweise gehen nicht mehr hinaus, und der Auftrag verbietet der KI Empfehlungen zu Anlagen, Versicherungen und Steuern. Wer vorher eingewilligt hatte, wird neu gefragt.
 - **Nie:** Namen von Händlern, Banken, Konten und Zielen, Verwendungszwecke, Kontonummern, einzelne Zahlungen, einzelne Coins und Wertpapiere. Gesundheit, Bildung und Kinder, Ämter und Unklares stecken namenlos in „Übriges“.
 - Die Frage geht so hinaus, wie sie geschrieben ist. IBAN, Kartennummern, geheime Schlüssel und E-Mail-Adressen weist der Server ab; Namen erkennt er nicht, deshalb der Hinweis am Feld.
 - Gesendet wird nur, was zu sehen war: Der angezeigte Text trägt ein Kennzeichen (`mark`). Haben sich die Zahlen geändert, lehnt der Server ab und zeigt den neuen Text.
@@ -282,10 +259,9 @@ Teil „Eigene Frage an eine KI“ in der Ansicht „Überblick“ (`?ansicht=fr
 - `PUT /api/finance/categories`: `paymentId`, `category`, `all`. Ohne Kategorie gilt wieder, was die App erkennt.
 - `PUT /api/finance/dismissed`: `id` (`regular:`, `raised:`, `double:`, `idea:`, `short:`, `due:`, `goal:`) und `dismissed`.
 - `GET /api/finance/hints`: freies Geld, letzter voller Monat, höchstens drei Hinweise; antwortet immer, `bank` sagt, ob Bankumsätze da sind.
-- `GET /api/finance/growth`: lange Geschichte, Wertpapiere, monatlich Angelegtes; 204, solange die Reihen fehlen.
 - `GET /api/finance/ideas`: Vorschläge, angenommene mit gemessener Ersparnis, ausgeblendete. `PUT /api/finance/accepted`: `id` und `accepted`; die Kosten als Ausgangspunkt bestimmt der Server.
-- `/api/finance/ai`: `GET` Zustand und Antworten; `GET /input?wealth=` der genaue Text mit Kennzeichen; `PUT`, `DELETE /consent` einwilligen, widerrufen; `POST /questions` (`question`, `mark`): 403 ohne Einwilligung, 409 bei geändertem Text oder laufender Frage; `DELETE /answers[/{id}]`.
-- `GET /api/finance/plan`: freies Geld, Reserve und Ziele; dazu `outlook` mit dem Guthaben der nächsten Monate und `steps` mit der Reihenfolge fürs freie Geld; 204 ohne Bankumsätze. `refreshing`, solange Kontostände noch laden.
+- `/api/finance/ai`: `GET` Zustand und Antworten; `GET /input` der genaue Text mit Kennzeichen; `PUT`, `DELETE /consent` einwilligen, widerrufen; `POST /questions` (`question`, `mark`): 403 ohne Einwilligung, 409 bei geändertem Text oder laufender Frage; `DELETE /answers[/{id}]`.
+- `GET /api/finance/plan`: freies Geld, Reserve und Ziele; dazu `outlook` mit dem Guthaben der nächsten Monate, `steps` mit der Reihenfolge fürs freie Geld und `forecast` mit der Vorausschau der Sparrate; 204 ohne Bankumsätze. `refreshing`, solange Kontostände noch laden.
 - `PUT /api/finance/plan`: `income` (ohne: gemessen) und `reserveMonths`. `PUT /api/finance/goals`, `DELETE /api/finance/goals/{id}`: Ziele, höchstens zwanzig.
 
 ## 11. Geprüft und offen
@@ -295,7 +271,7 @@ Teil „Eigene Frage an eine KI“ in der Ansicht „Überblick“ (`?ansicht=fr
 - Freies Geld, Reserve und Ziele nur mit erfundenen Daten geprüft, weil noch keine Bank verbunden ist.
 - Vorschläge: Gebühren, Funding und einbehaltene Steuern mit einer Kopie echter Buchungen geprüft und getrennt mit SQL nachgerechnet; gemeldet wurde nur, was über den Grenzen lag. Verträge, Bankgebühren und gemessene Ersparnis nur mit erfundenen Daten.
 - Sparrate, Anteile und Zuordnung an einer Kopie echter Bankumsätze durchgesehen: Gehalt, Sparen und Läden mit bekanntem Namen stimmten, PayPal und kleine örtliche Läden bleiben offen. Von den Gewohnheiten kam dort nur Fast Food vor; die übrigen sind nur mit erfundenen Umsätzen geprüft. Grenzen und Stufen sind gesetzt, nicht gemessen.
-- Lange Sicht mit den echten Fondsreihen gerechnet und mit einem getrennten Skript bestätigt; die Reihenfolge fürs freie Geld nur mit erfundenen Daten.
+- Vorausschau der Sparrate und Reihenfolge fürs freie Geld nur mit erfundenen Daten geprüft. Wie gut die Vorausschau bei echten Monaten trifft, zeigt die App selbst an.
 - Hinweise und Rückblick nur mit erfundenen Daten; mit der Kopie echter Buchungen erschien wie erwartet allein der Vorschlag zu Handelsgebühren.
 - Die Spanne an 250 erfundenen Haushalten geprüft: 79,6 % von 1.425 nachgerechneten Prognosen lagen darin, gewollt sind 80 %. Echte Haushalte haben Sprünge, die niemand vorhersieht; dafür ist die eigene Nachrechnung da.
 - Kommt später ein zweites Bankkonto dazu, fehlen dessen Umsätze in den Monaten davor; bis genug neue da sind, wirkt das freie Geld zu hoch oder zu niedrig.

@@ -1,8 +1,5 @@
 using KryptoSteuer.Application.Ai;
 using KryptoSteuer.Application.Finance;
-using KryptoSteuer.Application.Finance.Advice;
-using KryptoSteuer.Application.Wealth;
-using KryptoSteuer.Domain.Ledger;
 using C = KryptoSteuer.Application.Finance.PaymentCategory;
 
 namespace KryptoSteuer.Importers.Tests.Finance;
@@ -17,7 +14,7 @@ public class MoneyBriefTests
     private static SpendingMonth Month(int month, decimal health = 137m) =>
         new(new(2026, month, 1), new Dictionary<C, decimal> { [C.Housing] = 912m, [C.Groceries] = month == 11 ? 555m : 343m, [C.Health] = health, [C.Government] = 41m, [C.Unknown] = 22m }, 2_345.67m);
 
-    private static MoneyFacts Facts(int from = 5, WealthGroup[]? groups = null)
+    private static MoneyFacts Facts(int from = 5)
     {
         RegularPayment Contract(string id, C category, decimal amount, Rhythm rhythm = Rhythm.Monthly, bool ended = false) => new(id, Secret + id, category, rhythm, amount, true, 6, new(2026, 1, 1), new(2026, 12, 1), new(2027, 1, 1), ended, null);
         var spending = new SpendingView([.. Enumerable.Range(from, 13 - from).Select(m => Month(m))], [new("p1", Guid.NewGuid(), new(2026, 11, 3), -54.32m, Secret + "laden", Secret + "zweck", C.Groceries, CategoryBasis.Name, 1, null)], Today, new DateOnly(2026, 1, 1), 0)
@@ -34,13 +31,13 @@ public class MoneyBriefTests
         var ideas = new IdeasView([new("a", IdeaKind.Subscription, Secret + "abo", 155.88m, 155.88m), new("b", IdeaKind.Subscription, Secret + "abo2", 60m, 60m), new("c", IdeaKind.TradingFees, Secret + "börse", 444m, null), new("d", IdeaKind.LossSale, null, 1_500m, null),
             // Gewohnheiten nennt die Einwilligung nicht; sie bleiben auf dem Rechner.
             new("f", IdeaKind.Habit, Secret + "tabak", 777m, 777m), new("g", IdeaKind.OwnHabit, Secret + "eigen", 777m, 777m), new("h", IdeaKind.Rise, null, 777m, 777m) { Category = C.EatingOut }, new("i", IdeaKind.Cheaper, null, 777m, 777m) { Category = C.EatingOut }], [], [new("e", IdeaKind.BankFees, null, 99m, null)]);
-        return new(spending, plan, ideas, new WealthView(default, 0m, groups ?? [], [], []), Today);
+        return new(spending, plan, ideas, Today);
     }
 
     [Fact]
     public void Nur_gerundete_Summen_und_nie_ein_Name()
     {
-        var text = MoneyBrief.Write(Facts(), wealth: false);
+        var text = MoneyBrief.Write(Facts());
         text.Should().NotContain(Secret).And.NotContain("54").And.NotContain("2.345").And.NotContain("4.321").And.NotContain("p1");
         text.Should().Contain("Stand: Dezember 2026.").And.Contain("- Einkommen: 2.300 € (gemessen)").And.Contain("- Verträge und feste Kosten: 960 €").And.Contain("- Es bleibt frei: 810 €");
         text.Should().Contain("dahinter im November 2026").And.Contain("- Lebensmittel: 380 €, 560 €");
@@ -53,38 +50,25 @@ public class MoneyBriefTests
     [Fact]
     public void Gesundheit_Aemter_und_Unklares_stehen_nur_zusammengefasst()
     {
-        var text = MoneyBrief.Write(Facts(), wealth: true);
+        var text = MoneyBrief.Write(Facts());
         text.Should().NotContain("Gesundheit").And.NotContain("Ämter").And.NotContain("137").And.NotContain("140 €");
         text.Should().Contain("- Übriges: 200 €, 200 €").And.Contain("- Übriges: 1, zusammen 480 € im Jahr");
     }
 
     [Fact]
-    public void Vermoegen_Boersen_und_Steuer_nur_mit_eigener_Zustimmung()
+    public void Angelegtes_geht_nie_mit()
     {
-        WealthPosition Position(string name) => new(WealthClass.Crypto, name, null, null, null, 1m, null, null, null, null, WealthBasis.Bookings);
-        var facts = Facts(groups: [new(WealthClass.Crypto, 17_598m, [Position(Secret + "coin")], []), new(WealthClass.Securities, 2_011m, [Position(Secret + "fonds"), Position("x")], [Secret + "ohne"]), new(WealthClass.Metals, 0m, [], []), new(WealthClass.Other, 0m, [Position("y")], ["y"])]);
-        MoneyBrief.Write(facts, wealth: false).Should().NotContain("Kryptowerte").And.NotContain("Handelsgebühren").And.NotContain("Verkäufen");
-        var text = MoneyBrief.Write(facts, wealth: true);
-        text.Should().Contain("- Kryptowerte: 18.000 €\n").And.Contain("- Aktien und Fonds: 2.000 €, nicht alles davon hat einen bekannten Wert").And.Contain("- Handelsgebühren an Börsen: 440 € im letzten Jahr").And.Contain("Verkäufen in diesem Jahr: 1.500 €");
-        text.Should().NotContain(Secret).And.NotContain("Edelmetalle").And.Contain("- Sonstiger Besitz: unbekannt");
-    }
-
-    [Fact]
-    public void Stufe_und_Aufteilung_nur_in_Prozent_und_nur_mit_eigener_Zustimmung()
-    {
-        var allocation = new AllocationView(7_654m, [new(MoneyKind.Cash, 4_567m, 0.5967m, 0.4m, 0m, 0m), new(MoneyKind.Stocks, 3_087m, 0.4033m, 0.6m, 0m, 187m)], false, 0m, 0m, 0m, 187m, Today, MoneyKind.Cash, 12);
-        var facts = Facts() with { Level = MixLevel.Balanced, Allocation = allocation };
-        MoneyBrief.Write(facts, wealth: false).Should().NotContain("Stufe").And.NotContain("60 %");
-        MoneyBrief.Write(facts, wealth: true).Should().EndWith("\nAnlegen, gewählte Stufe „Ausgewogen“: Anteil heute, dahinter Ziel, ohne die Reserve\n- Tagesgeld: 60 %, 40 %\n- Aktien: 40 %, 60 %\n- Im Monat dafür übrig: 190 €\n").And.NotContain("7.6").And.NotContain("4.5");
-        MoneyBrief.Write(facts with { Allocation = null }, wealth: true).Should().EndWith("\nAnlegen, gewählte Stufe „Ausgewogen“\n");
-        MoneyBrief.Write(Facts(), wealth: true).Should().NotContain("Stufe");
+        // Mit Geldanlagen in der Hand läge es nahe, dass die KI zu ihnen rät. Das wäre Anlageberatung.
+        MoneyBrief.Write(Facts()).Should().NotContain("Vermögen").And.NotContain("Aktien").And.NotContain("Krypto").And.NotContain("Handelsgebühren").And.NotContain("Verkäufe").And.NotContain("Stufe");
+        typeof(MoneyFacts).GetProperties().Select(p => p.PropertyType.Name).Should().NotContain(n => n.StartsWith("Wealth", StringComparison.Ordinal));
+        MoneyPrompt.Instructions.Should().Contain("keine Anlageberatung").And.Contain("keinen Zeitpunkt");
     }
 
     [Fact]
     public void Unbekanntes_heisst_unbekannt_und_nie_null_Euro()
     {
         var facts = Facts(from: 11);
-        var text = MoneyBrief.Write(facts with { Plan = facts.Plan with { Months = 1, Income = null, Fixed = null, Everyday = null, Rare = null, Free = null, Reserve = null, Goals = [], Steps = [], Outlook = null } }, wealth: false);
+        var text = MoneyBrief.Write(facts with { Plan = facts.Plan with { Months = 1, Income = null, Fixed = null, Everyday = null, Rare = null, Free = null, Reserve = null, Goals = [], Steps = [], Outlook = null } });
         text.Should().Contain("- Einkommen: unbekannt\n").And.Contain("- Es bleibt frei: unbekannt").And.Contain("erst ein voller Monat, nötig sind 3").And.NotContain("Ausgaben je Monat");
     }
 

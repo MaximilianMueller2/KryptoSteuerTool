@@ -2,26 +2,20 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using KryptoSteuer.Application.Finance.Advice;
-using KryptoSteuer.Application.Wealth;
-using KryptoSteuer.Domain.Ledger;
 using C = KryptoSteuer.Application.Finance.PaymentCategory;
 
 namespace KryptoSteuer.Application.Finance;
 
 /// <summary>Woraus der Text für die KI entsteht. Enthält noch Namen und genaue Beträge und verlässt die App nie; senden darf sie nur, was <see cref="MoneyBrief.Write"/> daraus macht.</summary>
-public sealed record MoneyFacts(SpendingView Spending, BudgetView Plan, IdeasView Ideas, WealthView Wealth, DateOnly Today)
+public sealed record MoneyFacts(SpendingView Spending, BudgetView Plan, IdeasView Ideas, DateOnly Today)
 {
-    /// <summary>Stufe beim Anlegen, <c>null</c> ohne Angabe, und die Aufteilung dazu.</summary>
-    public MixLevel? Level { get; init; }
-    public AllocationView? Allocation { get; init; }
-
     /// <summary>Kurse oder Kontostände werden noch geladen.</summary>
-    public bool Refreshing => Plan.Refreshing || Ideas.Refreshing || Wealth.Refreshing;
+    public bool Refreshing => Plan.Refreshing || Ideas.Refreshing;
 }
 
 /// <summary>
-/// Der einzige Weg, auf dem eigene Finanzdaten an eine KI gehen: gerundete Summen, nur nach Einwilligung.
+/// Der einzige Weg, auf dem eigene Finanzdaten an eine KI gehen: gerundete Summen zu Einnahmen, Ausgaben und Rücklagen, nur nach Einwilligung.
+/// Was jemand angelegt hat, geht nie mit. Sonst läge es nahe, dass die KI zu eigenen Anlagen rät, und das wäre Anlageberatung.
 /// Nie dabei: Namen von Händlern, Konten, Banken und Zielen, einzelne Zahlungen, Verwendungszwecke, Kontonummern, einzelne Coins und Wertpapiere.
 /// </summary>
 public static partial class MoneyBrief
@@ -40,24 +34,7 @@ public static partial class MoneyBrief
     ];
     private const string Rest = "Übriges";
 
-    private static readonly (WealthClass Class, string Name)[] Classes =
-    [
-        (WealthClass.Crypto, "Kryptowerte"), (WealthClass.Securities, "Aktien und Fonds"), (WealthClass.Cash, "Geld auf Konten"), (WealthClass.RealEstate, "Immobilien"), (WealthClass.Metals, "Edelmetalle"),
-        (WealthClass.Other, "Sonstiger Besitz"), (WealthClass.Debt, "Schulden"),
-    ];
-
-    /// <summary>Wie die Stufen und Klassen auf der Seite heißen.</summary>
-    private static readonly Dictionary<MixLevel, string> Levels = new()
-    {
-        [MixLevel.Savings] = "Nur Tagesgeld", [MixLevel.Cautious] = "Vorsichtig", [MixLevel.Balanced] = "Ausgewogen", [MixLevel.Growth] = "Wachstum", [MixLevel.Bold] = "Offensiv",
-    };
-    private static readonly Dictionary<MoneyKind, string> Kinds = new()
-    {
-        [MoneyKind.Cash] = "Tagesgeld", [MoneyKind.Bonds] = "Anleihen", [MoneyKind.Stocks] = "Aktien", [MoneyKind.Gold] = "Gold", [MoneyKind.Crypto] = "Krypto",
-    };
-
-    /// <param name="wealth">Auch das Vermögen nach Arten, Stufe und Aufteilung beim Anlegen und Vorschläge zu Depot, Börsen und Steuer; dafür braucht es eine eigene Zustimmung.</param>
-    public static string Write(MoneyFacts facts, bool wealth)
+    public static string Write(MoneyFacts facts)
     {
         var text = new StringBuilder();
         void Line(string line) => text.Append(line).Append('\n');
@@ -121,23 +98,11 @@ public static partial class MoneyBrief
             Line($"- Am Ende: {Money(end.Expected)}, in acht von zehn Fällen zwischen {Money(end.Low)} und {Money(end.High)}");
         }
 
-        var ideas = facts.Ideas.Open.GroupBy(i => i.Kind).OrderBy(g => g.Key).Select(g => Idea(g.Key, [.. g], wealth)).OfType<string>().ToList();
+        var ideas = facts.Ideas.Open.GroupBy(i => i.Kind).OrderBy(g => g.Key).Select(g => Idea(g.Key, [.. g])).OfType<string>().ToList();
         if (ideas.Count > 0)
         {
             Head("Was der App auffällt");
             ideas.ForEach(i => Line("- " + i));
-        }
-
-        if (wealth)
-        {
-            Head("Vermögen nach Arten");
-            foreach (var (kind, name) in Classes) if (facts.Wealth.Groups.FirstOrDefault(g => g.Class == kind) is { Positions.Count: > 0 } group) Line($"- {name}: {Money(group.WithoutValue.Count == group.Positions.Count ? null : group.ValueEur)}{(group.WithoutValue.Count > 0 ? ", nicht alles davon hat einen bekannten Wert" : "")}");
-            if (facts.Level is { } level)
-            {
-                Head($"Anlegen, gewählte Stufe „{Levels[level]}“{(facts.Allocation is null ? "" : ": Anteil heute, dahinter Ziel, ohne die Reserve")}");
-                foreach (var row in facts.Allocation?.Rows ?? []) Line($"- {Kinds[row.Kind]}: {Percent(row.Share)}, {Percent(row.Target)}");
-                if (facts.Allocation is { } a) Line($"- Im Monat dafür übrig: {Money(a.PerMonth)}");
-            }
         }
 
         return text.ToString();
@@ -147,7 +112,7 @@ public static partial class MoneyBrief
 
     private static string NameOf(C category) => Named.FirstOrDefault(n => n.Category == category).Name ?? Rest;
 
-    private static string? Idea(IdeaKind kind, IReadOnlyList<Idea> all, bool wealth)
+    private static string? Idea(IdeaKind kind, IReadOnlyList<Idea> all)
     {
         var amount = Money(all.Sum(i => i.Amount));
         return kind switch
@@ -155,16 +120,9 @@ public static partial class MoneyBrief
             IdeaKind.Subscription => $"Abos, auf die man verzichten könnte: {all.Count}, zusammen {amount} im Jahr",
             IdeaKind.Compare => $"Verträge, bei denen sich ein Vergleich lohnen kann: {all.Count}, zusammen {amount} im Jahr",
             IdeaKind.BankFees => $"Gebühren der Bank: {amount} im Jahr",
-            IdeaKind.TradingFees when wealth => $"Handelsgebühren an Börsen: {amount} im letzten Jahr",
-            IdeaKind.Funding when wealth => $"Finanzierungskosten für gehebelte Geschäfte: {amount} im letzten Jahr",
-            IdeaKind.TaxAllowance when wealth => $"Einbehaltene Steuer auf Kapitalerträge, für die ein Freistellungsauftrag fehlen könnte: {amount}",
-            IdeaKind.LossSale when wealth => $"Steuerpflichtiger Gewinn aus privaten Verkäufen in diesem Jahr: {amount}, Verluste ließen sich dagegen rechnen",
-            IdeaKind.FreeLimit when wealth => $"Von der Freigrenze für private Verkäufe sind in diesem Jahr noch frei: {amount}",
             _ => null,
         };
     }
-
-    private static string Percent(decimal share) => $"{Math.Round(share * 100, MidpointRounding.AwayFromZero):0} %";
 
     private static string Month(DateOnly day) => day.ToString("MMMM yyyy", German);
 

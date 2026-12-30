@@ -62,12 +62,6 @@ describe('Was wäre wenn', () => {
     fixture.componentRef.setInput('view', view());
     await fixture.whenStable();
     expect(text(fixture, 'answer')).toContain('Das passt');
-    // Ohne eigene Stufe gibt es keinen Vergleich mit dem Anlegen.
-    expect(el(fixture, 'planning-instead')).toBeNull();
-    fixture.componentRef.setInput('mixes', { from: '2000-07-01', to: '2026-11-01', months: 316, mixes: [{ level: 'Balanced', growth: 0.05, swing: 0.058 }] });
-    fixture.componentRef.setInput('level', 'Balanced');
-    await fixture.whenStable();
-    expect(text(fixture, 'planning-instead')).toContain('in deiner Stufe „Ausgewogen“ würden daraus in zehn Jahren üblicherweise etwa 1.600 €');
     (el(fixture, 'planning-keep') as HTMLElement).click();
     await fixture.whenStable();
     expect(text(fixture, 'planning-kept')).toContain('1.000 € im Dezember 2026 ausgeben');

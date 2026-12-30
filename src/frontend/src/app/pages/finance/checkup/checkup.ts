@@ -6,7 +6,7 @@ import { CheckupView } from '../../../core/api/finance-api';
 import { Segments } from '../../../core/charts/segments/segments';
 import { rowsOf } from './checkup-view';
 
-/** Fahrplan: vorn der eine nächste Schritt, dahinter alle Fragen eines Beraters mit ihrem Stand. */
+/** Fahrplan: vorn der eine nächste Schritt, dahinter alle Fragen mit ihrem Stand. */
 @Component({ selector: 'ks-checkup', imports: [MatButtonModule, MatIconModule, RouterLink, Segments], templateUrl: './checkup.html', styleUrl: './checkup.scss' })
 export class Checkup {
   readonly view = input.required<CheckupView>();

@@ -24,7 +24,7 @@ describe('Suchfenster', () => {
   it('zeigt zuerst alle Seiten mit ihrer Frage', () => {
     const { hits } = open();
     expect(hits()[0].textContent).toContain('Was habe ich bei welcher Börse?');
-    expect(hits().map((h) => h.getAttribute('href'))).toEqual(['/konten', '/steuer', '/meldung/neu', '/steuererklaerung', '/cockpit', '/finanzplan', '/markt', '/markt/krypto/lage', '/markt/krypto/indikatoren', '/markt/krypto/prognose', '/markt/krypto/coins', '/markt/aktien/lage', '/markt/aktien/indikatoren', '/markt/aktien/prognose', '/markt/aktien/check', '/markt/rohstoffe/lage', '/markt/rohstoffe/indikatoren', '/markt/rohstoffe/prognose']);
+    expect(hits().map((h) => h.getAttribute('href'))).toEqual(['/konten', '/steuer', '/meldung/neu', '/steuererklaerung', '/cockpit', '/finanzplan', '/markt', '/markt/wissen', '/markt/krypto/lage', '/markt/krypto/indikatoren', '/markt/krypto/prognose', '/markt/krypto/coins', '/markt/aktien/lage', '/markt/aktien/indikatoren', '/markt/aktien/prognose', '/markt/aktien/check', '/markt/rohstoffe/lage', '/markt/rohstoffe/indikatoren', '/markt/rohstoffe/prognose']);
   });
 
   it('öffnet die Auswahl der Schriftgröße, ohne die Seite zu wechseln', () => {

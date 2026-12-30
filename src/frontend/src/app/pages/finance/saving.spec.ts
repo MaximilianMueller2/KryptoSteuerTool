@@ -1,4 +1,4 @@
-import { Idea, IdeasView, PaymentCategory, SavingMonth, SavingView, SpendingView } from '../../core/api/finance-api';
+import { AcceptedIdea, Idea, IdeasView, PaymentCategory, SavingMonth, SavingView, SpendingView } from '../../core/api/finance-api';
 import { el, setup, text } from '../../testing';
 import { textOf, acceptedTitle, outcomeOf } from './ideas/ideas-view';
 import { leversOf, perMonth } from './levers/levers-view';
@@ -17,7 +17,7 @@ const view = (extra: Partial<SpendingView> = {}): SpendingView => ({
   payments: ([['Housing', '2026-06-02', -500], ['Groceries', '2026-06-04', -200], ['Housing', '2026-04-02', -1000], ['Groceries', '2026-04-04', -500], ['Saving', '2026-04-05', -300]] as const).map(([category, day, amount], i) => ({ id: `p${i}`, accountId: 'a', day, amount, merchant: 'Laden', purpose: null, category, basis: 'Name' as const, alike: 1 })),
   knownUntil: '2026-06-10', bankSince: '2026-02-01', withoutValue: 0, regular: [], doubles: [], dismissed: [], saving: saving(), ...extra,
 });
-const idea = (id: string, kind: Idea['kind'], amount: number, gain: number | null, extra: Partial<Idea> = {}): Idea => ({ id, kind, name: null, amount, gain, part: null, year: null, accountId: null, count: null, uncertain: false, ...extra });
+const idea = (id: string, kind: Idea['kind'], amount: number, gain: number | null, extra: Partial<Idea> = {}): Idea => ({ id, kind, name: null, amount, gain, year: null, accountId: null, count: null, ...extra });
 const ideas = (...open: Idea[]): IdeasView => ({ open, accepted: [], hidden: [], refreshing: false });
 
 describe('Sparrate lesen', () => {
@@ -93,6 +93,14 @@ describe('Da geht noch was', () => {
     expect([perMonth(8, 'day'), perMonth(12, 'week'), perMonth(30, 'month')]).toEqual([243.33, 52.14, 30]);
   });
 
+  it('zählt Vorgenommenes mit, bis es sich in den Zahlungen zeigt', () => {
+    const taken = (id: string, extra: Partial<AcceptedIdea>): AcceptedIdea => ({ id, kind: 'Habit', name: id, on: '2026-06-01', perYear: 1200, outcome: 'TooEarly', saved: null, gain: 1200, ...extra });
+    const view: IdeasView = { ...ideas(idea('idea:own:abc', 'OwnHabit', 240, 240, { name: 'Kaffee' })), accepted: [
+      taken('neu', {}), taken('abo', { kind: 'Subscription', outcome: 'Unchanged', gain: 120 }), taken('gemessen', { outcome: 'Saved', saved: 50 }), taken('alt', { on: '2026-01-05', outcome: 'Unchanged' }), taken('früher', { gain: undefined }),
+    ] };
+    expect(leversOf(view, '2026-07-01').map((l) => [l.id, l.perMonth, l.planned])).toEqual([['neu', 50, true], ['abo', 10, true], ['idea:own:abc', 10, false]]);
+  });
+
   it('nennt in Vorschlägen Kategorie, Vergleich und was messbar ist', () => {
     const rise = textOf(idea('idea:category:Shopping', 'Rise', 2400, 600, { category: 'Shopping' }));
     expect(rise.fact).toContain('200 € im Monat, davor 150 €');
@@ -104,10 +112,9 @@ describe('Da geht noch was', () => {
 });
 
 describe('Ausgaben mit Sparrate', () => {
-  async function show(v = view(), i: IdeasView | null = null) {
+  async function show(v = view()) {
     const fixture = setup(Spending).create();
     fixture.componentRef.setInput('view', v);
-    fixture.componentRef.setInput('ideas', i);
     await fixture.whenStable();
     const click = async (id: string) => { (el(fixture, id) as HTMLElement).click(); await fixture.whenStable(); };
     const type = async (id: string, value: string) => { const f = el(fixture, id) as HTMLInputElement; f.value = value; f.dispatchEvent(new Event('input')); await fixture.whenStable(); };
@@ -170,26 +177,5 @@ describe('Ausgaben mit Sparrate', () => {
     await type('saving-input', '350');
     await click('saving-save');
     expect(sent).toEqual([{ percent: 15, eur: null }, { percent: null, eur: 350 }]);
-  });
-
-  it('spielt durch, wie sich die Sparrate heben ließe, und nimmt eigene Gewohnheiten an', async () => {
-    const list = ideas(idea('idea:habit:tobacco', 'Habit', 2400, 2400, { name: 'Zigaretten und Tabak' }), idea('idea:own:abc', 'OwnHabit', 480, 480, { name: 'Kaffee' }));
-    const { fixture, click, type } = await show(view(), list);
-    expect(text(fixture, 'levers-sum')).toContain('120 € im Monat mehr: Aus 25 % Sparrate würden 31 %');
-    (el(fixture, 'lever-idea:own:abc')!.querySelector('input') as HTMLInputElement).click();
-    await fixture.whenStable();
-    expect(text(fixture, 'levers-sum')).toContain('100 € im Monat mehr');
-    fixture.componentRef.setInput('ideas', { ...list });
-    await fixture.whenStable();
-    expect(text(fixture, 'levers-sum'), 'neue Daten setzen das Häkchen nicht zurück').toContain('100 € im Monat mehr');
-    const [added, removed]: unknown[][] = [[], []];
-    fixture.componentInstance.habitAdded.subscribe((h) => added.push(h));
-    fixture.componentInstance.habitRemoved.subscribe((h) => removed.push(h));
-    await click('habit-remove');
-    await click('habit-add');
-    await type('habit-name', 'Zigaretten');
-    await type('habit-amount', '12');
-    await click('habit-save');
-    expect([added, removed]).toEqual([[{ name: 'Zigaretten', perMonth: 52.14 }], ['abc']]);
   });
 });

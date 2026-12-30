@@ -63,7 +63,7 @@ describe('App', () => {
     fixture.detectChanges();
     expect(links('.switch a')).toEqual(['/markt/krypto/lage', '/markt/aktien/lage', '/markt/rohstoffe/lage']);
     expect(links('.switch [aria-current]')).toEqual([]);
-    expect(links('.tabs a')).toEqual([]);
+    expect(links('.tabs a')).toEqual(['/markt', '/markt/wissen']);
 
     await router.navigateByUrl('/markt/krypto/indikatoren');
     fixture.detectChanges();

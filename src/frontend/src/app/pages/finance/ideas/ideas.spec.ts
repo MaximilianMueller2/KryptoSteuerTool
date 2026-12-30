@@ -3,9 +3,9 @@ import { AccountStats } from '../../../core/api/models';
 import { el, setup, text } from '../../../testing';
 import { Dismissal } from '../regular/regular';
 import { Acceptance, Ideas } from './ideas';
-import { outcomeOf, textOf } from './ideas-view';
+import { acceptedTitle, outcomeOf, textOf } from './ideas-view';
 
-const idea = (kind: IdeaKind, amount: number, extra: Partial<Idea> = {}): Idea => ({ id: `idea:${kind}`, kind, name: 'Beispiel', amount, gain: null, part: null, year: null, accountId: null, count: null, uncertain: false, ...extra });
+const idea = (kind: IdeaKind, amount: number, extra: Partial<Idea> = {}): Idea => ({ id: `idea:${kind}`, kind, name: 'Beispiel', amount, gain: null, year: null, accountId: null, count: null, ...extra });
 const accepted = (outcome: AcceptedIdea['outcome'], saved: number | null = null): AcceptedIdea => ({ id: `a:${outcome}`, kind: 'Subscription', name: 'Film', on: '2026-08-20', perYear: 144, outcome, saved });
 
 describe('Vorschläge', () => {
@@ -18,15 +18,11 @@ describe('Vorschläge', () => {
     expect(textOf(idea('TaxAllowance', 280, { gain: 263.75, year: 2026 }))).toMatchObject({ value: 'bis 264 €', fact: '2026 wurden 280 € Steuern einbehalten (Beispiel).' });
   });
 
-  it('nennt Hinweise zur Steuer nie eine Empfehlung und sagt, wenn der Betrag vorläufig ist', () => {
-    for (const kind of ['LossSale', 'FreeLimit'] as const) {
-      const t = textOf(idea(kind, 1500, { part: 500, year: 2026, uncertain: true }));
-      expect(t.advice).toContain('keine Empfehlung zu verkaufen');
-      expect([t.value, !!t.caution]).toEqual(['bis 500 €', true]);
-      expect(textOf(idea(kind, 1500, { part: 500 })).caution).toBeNull();
-    }
-    const limit = textOf(idea('FreeLimit', 799.99, { part: 799.99, year: 2026 }));
-    expect([limit.value, limit.fact.includes('799 € Gewinn')]).toEqual(['bis 799 €', true]);
+  it('gibt keinen Rat zu Steuer oder Handel, der eine Fachperson braucht', () => {
+    expect(textOf(idea('TaxAllowance', 280, { year: 2026 })).advice).toContain('Steuerberatung');
+    for (const kind of ['TradingFees', 'Funding'] as const) expect(textOf(idea(kind, 90, { count: 9 })).advice).not.toMatch(/günstiger als|Kürzer halten|kleiner handeln/);
+    // Früher angenommene Vorschläge behalten ihren Namen, auch wenn es die Art nicht mehr gibt.
+    expect(acceptedTitle({ ...accepted('Done'), kind: 'LossSale' })).toBe('Verluste mit Gewinnen verrechnen');
   });
 
   it('sagt ehrlich, was ein angenommener Vorschlag gebracht hat', () => {

@@ -1,0 +1,13 @@
+<ul class="legend">@for (s of used(); track s.name) { <li><span class="key" [style.background]="s.color" aria-hidden="true"></span>{{ s.name }}</li> }</ul>
+<div class="plot">
+  <div class="grid" aria-hidden="true">@for (t of ticks(); track t.v) { <span class="tick" [class.zero]="t.v === 0" [style.top.%]="t.top"><i>{{ format()(t.v) }}</i></span> }</div>
+  <div class="groups">
+    @if (limit() !== null) { <span class="limit" [style.top.%]="topOf(limit()!)" aria-hidden="true"></span> }
+    @for (g of columns(); track g.key) {
+      <button type="button" [class.on]="selected() === g.key" [class.divide]="divide() === g.key" [attr.aria-pressed]="selected() === g.key" [attr.aria-label]="g.text" (click)="picked.emit(g.key)" (mouseenter)="picked.emit(g.key)" (focus)="picked.emit(g.key)" [attr.data-testid]="'group-' + g.key">
+        @for (b of g.bars; track b.series) { <span class="slot"><span class="bar" [class.down]="b.down" [class.open]="g.open" [style.top.%]="b.top" [style.height.%]="b.height" [style.--bar]="b.color"></span></span> }
+      </button>
+    }
+  </div>
+</div>
+<div class="labels" [class.many]="columns().length > 8" aria-hidden="true">@for (g of columns(); track g.key) { <span><span class="long">{{ g.label }}</span><span class="short">{{ g.short }}</span>@if (g.sub) { <small>{{ g.sub }}</small> }</span> }</div>

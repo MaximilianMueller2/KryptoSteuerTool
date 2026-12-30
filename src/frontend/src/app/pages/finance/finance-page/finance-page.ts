@@ -3,7 +3,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Observable, Subscription } from 'rxjs';
 import { Alert } from '../../../core/alert/alert';
-import { AdviceView, BudgetView, FinanceApi, GoalInput, GrowthView, HintsView, IdeasView, LifeFacts, MixLevel, PlanSettings, RiskAnswers, SavingAgreement, SpendingView } from '../../../core/api/finance-api';
+import { AdviceView, BudgetView, FinanceApi, GoalInput, HintsView, IdeasView, PlanSettings, SavingAgreement, SpendingView } from '../../../core/api/finance-api';
 import { errorMessage } from '../../../core/api/ks-api';
 import { StaleNotice } from '../../../core/freshness/stale-notice/stale-notice';
 import { followUp } from '../../../core/live/follow-up';
@@ -21,28 +21,24 @@ import { Assignment } from '../category-list/category-list';
 import { CheckIn, ReviewDone } from '../check-in/check-in';
 import { Checkup } from '../checkup/checkup';
 import { Goals } from '../goals/goals';
-import { Growth } from '../growth/growth';
 import { Hints } from '../hints/hints';
 import { Acceptance, Ideas } from '../ideas/ideas';
-import { Investing } from '../investing/investing';
 import { NewHabit } from '../levers/levers';
 import { MoneyAi } from '../money-ai/money-ai';
-import { leversOf } from '../levers/levers-view';
-import { Paths } from '../paths/paths';
 import { Planning } from '../planning/planning';
 import { CoverAnswer, Protection } from '../protection/protection';
 import { Dismissal, Regular } from '../regular/regular';
 import { regularOf } from '../regular/regular-view';
 import { Review } from '../review/review';
-import { RiskProfile } from '../risk-profile/risk-profile';
 import { reviewable } from '../review/review-view';
+import { SavingForecastPanel } from '../saving-forecast/saving-forecast';
 import { Spending } from '../spending/spending';
 import { MoneySteps } from '../steps/money-steps';
 
 /** Finanzplan: was frei ist und wohin das Geld geht. Grundlage sind die Bankkonten; ohne sie steht zuerst der Weg dorthin. */
 @Component({
   selector: 'ks-finance-page',
-  imports: [Alert, BalanceSheet, BankStep, Budget, CheckIn, Checkup, Goals, Growth, Hints, Ideas, Investing, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, Paths, Planning, Protection, Regular, Review, RiskProfile, Spending, StaleNotice, ViewPart, ViewTabs],
+  imports: [Alert, BalanceSheet, BankStep, Budget, CheckIn, Checkup, Goals, Hints, Ideas, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, Planning, Protection, Regular, Review, SavingForecastPanel, Spending, StaleNotice, ViewPart, ViewTabs],
   templateUrl: './finance-page.html',
 })
 export class FinancePage {
@@ -64,7 +60,7 @@ export class FinancePage {
   protected readonly plan = remembered<BudgetView>('finance-plan');
   private readonly takePlan = followUp<BudgetView | null>((p) => !!p?.refreshing, () => this.api.plan(), (p) => this.plan.set(p));
 
-  /** Fahrplan, Bilanz, Absicherung und Anlegen; nur mit Bankumsätzen. */
+  /** Fahrplan, Bilanz, Versicherungen und Schulden; nur mit Bankumsätzen. */
   protected readonly advice = remembered<AdviceView>('finance-advice');
   private readonly takeAdvice = followUp<AdviceView | null>((a) => !!a?.refreshing, () => this.api.advice(), (a) => this.advice.set(a));
 
@@ -75,17 +71,6 @@ export class FinancePage {
   /** Die drei wichtigsten Hinweise; ohne Bank stehen sie nur auf der Startseite. */
   protected readonly hints = remembered<HintsView>('finance-hints');
   private readonly takeHints = followUp<HintsView>((h) => h.refreshing, () => this.api.hints(), (h) => this.hints.set(h));
-
-  /** Lange Sicht; sie erscheint, sobald es etwas anzulegen gibt. */
-  protected readonly growth = remembered<GrowthView>('finance-growth');
-  private readonly takeGrowth = followUp<GrowthView | null>((g) => !!g?.refreshing, () => this.api.growth(), (g) => this.growth.set(g));
-
-  /** Grundlage für den Vergleich der Wege; `null`, solange nichts übrig bleibt oder noch etwas fehlt. */
-  protected readonly pathInput = computed(() => {
-    const [advice, free] = [this.advice(), this.plan()?.free ?? null];
-    if (!advice?.investing.mixes || free === null || free <= 0) return null;
-    return { mixes: advice.investing.mixes, level: advice.investing.profile.level, start: advice.balance.cash + advice.balance.invested, monthly: free, possible: this.ideas() ? leversOf(this.ideas()!).reduce((s, l) => s + l.perMonth, 0) : 0 };
-  });
 
   protected readonly regular = computed(() => (this.view() ? regularOf(this.view()!) : null));
   private readonly anyIdeas = computed(() => !!this.ideas() && this.ideas()!.open.length + this.ideas()!.accepted.length + this.ideas()!.hidden.length > 0);
@@ -99,16 +84,18 @@ export class FinancePage {
       { id: 'frage', label: 'Eigene Frage an eine KI', question: 'Nur wenn du zustimmst, dass gerundete Zahlen hinausgehen' },
     ] : [], 'Wo stehe ich, und was ist der nächste Schritt?'),
     ...grouped('Ausgaben', this.view() ? [
-      { id: 'ausgaben', label: 'Wohin geht mein Geld?', question: 'Dein Jahr, jeder Monat, deine Sparrate und was sich senken ließe' },
+      { id: 'ausgaben', label: 'Wohin geht mein Geld?', question: 'Dein Jahr, jeder Monat und deine Sparrate' },
       ...(this.regular()?.any ? [{ id: 'regelmaessig', label: 'Was läuft regelmäßig?', question: 'Abos, Verträge und feste Kosten' }] : []),
     ] : [], 'Wohin geht mein Geld?'),
     ...grouped('Planen', [
       ...(this.plan()?.outlook ? [{ id: 'leisten', label: 'Kann ich mir das leisten?', question: 'Dein Guthaben in den nächsten zwölf Monaten' }] : []),
-      ...(this.advice() ? [{ id: 'absichern', label: 'Bin ich gut abgesichert?', question: 'Welche Versicherungen du brauchst und wie du Schulden schneller loswirst' }] : []),
-      ...(this.advice() ? [{ id: 'anlegen', label: 'Wie lege ich an?', question: 'Deine Stufe, eine passende Aufteilung und Beträge im Monat' }] : []),
-      ...(this.plan()?.steps.length || this.growth()?.securities ? [{ id: 'aufbauen', label: 'Wie baue ich Vermögen auf?', question: 'Wohin mit dem freien Geld, und was daraus werden kann' }] : []),
+      ...(this.advice() ? [{ id: 'absichern', label: 'Versicherungen und Schulden', question: 'Was du dafür zahlst und wie Schulden schneller weg sind' }] : []),
+      ...(this.plan()?.steps.length ? [{ id: 'reihenfolge', label: 'Was kommt zuerst?', question: 'Reserve, Schulden, Ziele: was dein freies Geld im Monat schafft' }] : []),
     ], 'Was kommt in den nächsten Jahren?'),
-    ...grouped('Sparen', this.anyIdeas() ? [{ id: 'sparen', label: 'Was bringt am meisten?', question: 'Vorschläge aus deinen eigenen Zahlen' }] : [], 'Was bringt am meisten?'),
+    ...grouped('Sparen', [
+      ...(this.plan() ? [{ id: 'sparrate', label: 'Wie viel kann ich sparen?', question: 'Deine Sparrate in den nächsten Monaten, vorher und nach Optimierungen' }] : []),
+      ...(this.anyIdeas() ? [{ id: 'sparen', label: 'Was bringt am meisten?', question: 'Vorschläge aus deinen eigenen Zahlen' }] : []),
+    ], 'Was bleibt übrig, und was ließe sich ändern?'),
   ]);
   protected readonly current = currentView(this.views);
   protected readonly parts = currentParts(this.views);
@@ -153,8 +140,6 @@ export class FinancePage {
   private loadRest(): void {
     this.requests['ideas']?.unsubscribe();
     this.requests['ideas'] = this.api.ideas().subscribe({ next: this.takeIdeas, error: (e: unknown) => this.loadError.set(errorMessage(e)) });
-    this.requests['growth']?.unsubscribe();
-    this.requests['growth'] = this.api.growth().subscribe({ next: this.takeGrowth, error: (e: unknown) => this.loadError.set(errorMessage(e)) });
   }
 
   private loadPlan(): void {
@@ -182,24 +167,8 @@ export class FinancePage {
     this.run(this.api.deleteHabit(id));
   }
 
-  protected saveLife(life: LifeFacts | null): void {
-    this.run(this.api.saveLife(life));
-  }
-
   protected saveCover(a: CoverAnswer): void {
     this.run(this.api.saveCover(a.kind, a.has));
-  }
-
-  protected saveRisk(answers: RiskAnswers | null): void {
-    this.run(this.api.saveRisk(answers));
-  }
-
-  protected saveLevel(level: MixLevel | null): void {
-    this.run(this.api.saveLevel(level));
-  }
-
-  protected saveCrypto(share: number | null): void {
-    this.run(this.api.saveCrypto(share));
   }
 
   protected saveReview(r: ReviewDone): void {

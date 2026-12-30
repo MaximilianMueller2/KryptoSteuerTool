@@ -1,18 +1,15 @@
-import { MixLevel, MoneyKind, ReviewPoint, ReviewSlot, ReviewSpan, ReviewTopic, WorthChange } from '../../../core/api/finance-api';
+import { ReviewPoint, ReviewSlot, ReviewSpan, ReviewTopic, WorthChange } from '../../../core/api/finance-api';
 import { formatDay } from '../../../core/charts/scales';
 import { classInfo } from '../../wealth/wealth-classes';
-import { KINDS } from '../balance/balance-sheet';
 import { euros, monthOf, monthsText } from '../budget/budget-view';
-import { levelOf } from '../investing/investing-view';
 
 export const SPANS: Record<ReviewSpan, { title: string; about: string }> = {
-  Month: { title: 'Jeden Monat', about: 'Halte ich meinen Plan?' }, Quarter: { title: 'Jedes Vierteljahr', about: 'Stimmen Ziele, Verträge und Aufteilung noch?' }, Year: { title: 'Jedes Jahr', about: 'Hat sich mein Leben verändert?' },
+  Month: { title: 'Jeden Monat', about: 'Halte ich meinen Plan?' }, Quarter: { title: 'Jedes Vierteljahr', about: 'Stimmen Ziele und Verträge noch?' }, Year: { title: 'Jedes Jahr', about: 'Hat sich mein Leben verändert?' },
 };
 
 /** Wo die Einzelheiten stehen. */
-const VIEWS: Record<ReviewTopic, string> = { Saved: 'monat', Reserve: 'ueberblick', Goals: 'ziele', Raised: 'regelmaessig', Mix: 'anlegen', Income: 'ausgaben', Life: 'absichern', Level: 'anlegen' };
+const VIEWS: Record<ReviewTopic, string> = { Saved: 'monat', Reserve: 'ueberblick', Goals: 'ziele', Raised: 'regelmaessig', Income: 'ausgaben', Covers: 'absichern' };
 
-const share = (v: number | null): string => `${((v ?? 0) * 100).toLocaleString('de-DE', { maximumFractionDigits: 0 })} %`;
 
 function textOf(p: ReviewPoint): string {
   const [v, t] = [p.value ?? 0, p.target ?? 0];
@@ -21,14 +18,12 @@ function textOf(p: ReviewPoint): string {
     case 'Reserve': return p.ok ? `Deine Reserve reicht ${monthsText(v)}, das ist genug.` : `Deine Reserve reicht ${monthsText(v)}, dein Ziel sind ${monthsText(t)}.`;
     case 'Goals': return p.ok ? (t === 1 ? 'Dein Ziel ist zu schaffen.' : `Alle ${t} Ziele sind zu schaffen.`) : `„${p.name}“ wird so nicht rechtzeitig fertig${t > 1 ? `; ${v} von ${t} Zielen sind im Plan` : ''}.`;
     case 'Raised': return p.ok ? 'Kein Vertrag ist teurer geworden.' : `${t === 1 ? `${p.name} ist` : `${t} Verträge sind`} teurer geworden, zusammen ${euros(v)} im Jahr${t === 1 ? '' : `; am meisten ${p.name}`}.`;
-    case 'Mix': return p.ok ? 'Deine Aufteilung passt zu deiner Stufe.' : `${KINDS[p.name as MoneyKind].label}: ${share(v)} statt ${share(t)}. Neues Geld kann das ausgleichen.`;
     case 'Income': return p.ok ? 'Dein Einkommen hält mit den Preisen Schritt.' : 'Dein Einkommen wächst langsamer als die Preise.';
-    case 'Life': return v > 0 ? `${v === 1 ? 'Eine wichtige Versicherung fehlt' : `${v} wichtige Versicherungen fehlen`} dir noch.` : 'Neuer Beruf, Kinder, Umzug oder Auto? Dann ändere deine Angaben.';
-    case 'Level': return `Passt „${levelOf(p.name as MixLevel).label}“ noch zu dir? Wer sein Geld bald braucht, sollte vorsichtiger werden.`;
+    case 'Covers': return `${p.value === null ? '' : `Beiträge in zwölf Monaten: ${euros(v)}. `}Hat sich etwas geändert, etwa Beruf, Kinder, Umzug oder Auto? Dann lohnt ein Blick in deine Verträge.`;
   }
 }
 
-const NAMES: Record<ReviewTopic, string> = { Saved: 'Sparen', Reserve: 'Reserve', Goals: 'Ziele', Raised: 'Verträge', Mix: 'Aufteilung', Income: 'Einkommen', Life: 'Lebenslage und Versicherungen', Level: 'Deine Stufe' };
+const NAMES: Record<ReviewTopic, string> = { Saved: 'Sparen', Reserve: 'Reserve', Goals: 'Ziele', Raised: 'Verträge', Income: 'Einkommen', Covers: 'Versicherungen' };
 
 export interface PointRow { topic: ReviewTopic; name: string; text: string; view: string; icon: string; tone: 'ok' | 'warn' | ''; word: string }
 export interface WorthRow { title: string; before: number; now: number; change: number; text: string; caution: string | null; /** Breiten in Prozent; `null`, wenn einer der Werte negativ ist. */ widths: [number, number] | null }
