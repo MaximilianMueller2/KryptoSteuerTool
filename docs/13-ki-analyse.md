@@ -5,6 +5,14 @@ Zur Wahl stehen Claude (Anthropic) und Gemini (Google). Reine Anzeige, geht nie 
 
 Dieselben Anbieter und Schlüssel nutzen auch die Prüfung der Weltlage im Black-Swan-Barometer ([22](22-black-swan.md)) und, nur nach eigener Einwilligung und ohne Websuche (`AiQuestion.Search`), Fragen zu den eigenen Finanzen ([28](28-finanzplan.md#9-eigene-frage-an-eine-ki)). Was auf dieser Seite steht, gilt für die Prognose: Dorthin gehen nie eigene Daten.
 
+## Verbinden (#149)
+
+Der Knopf **„KI“** in der Kopfzeile öffnet auf jeder Seite dasselbe Fenster (`core/ai/ai-sheet`): Claude und Gemini mit ihrem Stand, das Formular für den Schlüssel und alle Stellen, an denen die KI hilft (`AI_USES`). Die Kästen auf den einzelnen Seiten behalten ihre eigene Einrichtung.
+
+- Alle speichern und entfernen Schlüssel über `AiStore`. Er sagt offenen Seiten Bescheid (`changed`), damit überall sofort derselbe Stand steht.
+- Die Kopfzeile fragt nur `/api/ai/providers` ab: Namen und ob ein Schlüssel da ist, ohne Analysen und nie den Schlüssel.
+- Ein Schlüssel allein schickt nichts hinaus. Eigene Finanzfragen bleiben aus, bis man ihnen im Finanzplan zustimmt.
+
 ## Ablauf
 
 1. Eigenen Schlüssel des Anbieters eintragen. Die App prüft ihn mit einer kostenlosen Abfrage (Modell bzw. Modellliste) und speichert ihn verschlüsselt (`ISecretProtector`, Tabelle `ServiceSecrets`, je Anbieter einer).

@@ -1,12 +1,13 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { Alert } from '../../../core/alert/alert';
-import { AiApi, AiProviderId } from '../../../core/api/ai-api';
-import { errorMessage } from '../../../core/api/ks-api';
+import { Alert } from '../../alert/alert';
+import { AiProviderId } from '../../api/ai-api';
+import { errorMessage } from '../../api/ks-api';
+import { AiStore } from '../ai-store';
 
 const GUIDES: Record<AiProviderId, { intro: string; site: string; url: string; steps: string[]; placeholder: string }> = {
   claude: {
@@ -21,7 +22,7 @@ const GUIDES: Record<AiProviderId, { intro: string; site: string; url: string; s
   },
 };
 
-/** Einmalige Einrichtung: eigenen Schlüssel eines KI-Anbieters hinterlegen. */
+/** Einmalige Einrichtung: eigenen Schlüssel eines KI-Anbieters hinterlegen. Wer davon wissen muss, hört auf `AiStore.changed`. */
 @Component({
   selector: 'ks-ai-key',
   imports: [Alert, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
@@ -29,10 +30,9 @@ const GUIDES: Record<AiProviderId, { intro: string; site: string; url: string; s
   styleUrl: './ai-key.scss',
 })
 export class AiKey {
-  private readonly api = inject(AiApi);
+  private readonly store = inject(AiStore);
 
   readonly provider = input.required<AiProviderId>();
-  readonly saved = output<void>();
 
   protected readonly guide = computed(() => GUIDES[this.provider()]);
   protected readonly key = signal('');
@@ -42,12 +42,11 @@ export class AiKey {
   protected save(): void {
     this.busy.set(true);
     this.error.set(null);
-    this.api.saveKey(this.provider(), this.key().trim()).subscribe({
+    this.store.save(this.provider(), this.key().trim()).subscribe({
       next: () => {
         // Nicht länger als nötig im Browser behalten.
         this.key.set('');
         this.busy.set(false);
-        this.saved.emit();
       },
       error: (e: unknown) => {
         this.error.set(errorMessage(e));

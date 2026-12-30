@@ -1,5 +1,6 @@
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -15,7 +16,8 @@ import { errorMessage } from '../../../core/api/ks-api';
 import { MoneyAiApi, MoneyAiInput, MoneyAiView, MoneyAnswer } from '../../../core/api/money-ai-api';
 import { followUp } from '../../../core/live/follow-up';
 import { poll } from '../../../core/live/poll';
-import { AiKey } from '../../market/ai-key/ai-key';
+import { AiKey } from '../../../core/ai/ai-key/ai-key';
+import { AiStore } from '../../../core/ai/ai-store';
 
 const RUNNING_MS = 3000;
 export const LONGEST = 500;
@@ -72,6 +74,7 @@ export class MoneyAi {
   private readonly takeInput = followUp<MoneyAiInput | null>((i) => !!i?.refreshing, () => this.api.input(), (i) => this.input.set(i));
 
   constructor() {
+    inject(AiStore).changed.pipe(takeUntilDestroyed()).subscribe(() => this.load());
     this.load();
     poll(RUNNING_MS, () => (this.view()?.running ? this.api.get() : null), (v) => this.view.set(v));
     inject(DestroyRef).onDestroy(() => [this.asked, this.preview].forEach((s) => s?.unsubscribe()));

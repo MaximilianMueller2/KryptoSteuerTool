@@ -173,6 +173,10 @@ public sealed class AiEndpointTests : IAsyncLifetime
         await using (var scope = _factory.Services.CreateAsyncScope())
             (await scope.ServiceProvider.GetRequiredService<AppDbContext>().ServiceSecrets.SingleAsync()).EncryptedValue.Should().NotContain(Key);
 
+        // Die Kopfzeile fragt auf jeder Seite nur nach den Anbietern, ohne alle Analysen zu laden.
+        var providers = await _client.GetStringAsync("/api/ai/providers");
+        providers.Should().Be("""[{"id":"claude","name":"Claude","hasKey":true},{"id":"gemini","name":"Gemini","hasKey":false}]""");
+
         (await _client.DeleteAsync("/api/ai/claude/key")).StatusCode.Should().Be(HttpStatusCode.NoContent);
         HasKey(await View(), "claude").Should().BeFalse();
     }

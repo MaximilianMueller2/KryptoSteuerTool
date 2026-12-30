@@ -6,6 +6,7 @@ import { NavigationEnd, NavigationSkipped, NavigationStart, Router, RouterLink, 
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule, MatIconRegistry } from '@angular/material/icon';
+import { AiButton } from './core/ai/ai-button/ai-button';
 import { Alert } from './core/alert/alert';
 import { APP } from './core/app-name';
 import { Brand } from './core/brand/brand';
@@ -22,7 +23,7 @@ import { SettingsMenu } from './core/settings/settings-menu/settings-menu';
 
 @Component({
   selector: 'ks-root',
-  imports: [AccountsButton, Alert, RouterOutlet, RouterLink, MatToolbarModule, MatButtonModule, MatIconModule, Brand, Crumbs, NavMenu, SearchButton, SettingsMenu],
+  imports: [AccountsButton, AiButton, Alert, RouterOutlet, RouterLink, MatToolbarModule, MatButtonModule, MatIconModule, Brand, Crumbs, NavMenu, SearchButton, SettingsMenu],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

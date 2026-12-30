@@ -2,7 +2,7 @@ import { Params } from '@angular/router';
 import { NAV_AREAS, linkOf, queryOf, titleOf } from '../navigation/areas';
 
 /** Ein Ziel der Suche. `words`: Begriffe, unter denen jemand danach sucht, ohne den Namen der Seite zu kennen. */
-export interface SearchEntry { title: string; about: string; icon: string; link: string; query?: Params; fragment?: string; words?: string; action?: 'text-size' }
+export interface SearchEntry { title: string; about: string; icon: string; link: string; query?: Params; fragment?: string; words?: string; action?: 'text-size' | 'ai' }
 
 const view = (title: string, about: string, icon: string, link: string, ansicht: string, words = ''): SearchEntry => ({ title, about, icon, link, query: { ansicht }, words });
 const [INDICATORS, FORECAST] = ['/markt/krypto/indikatoren', '/markt/krypto/prognose'];
@@ -94,6 +94,7 @@ export const ENTRIES: SearchEntry[] = [
   view('Macro Rohstoffe', 'Was machen Zinsen, US-Dollar und Inflation?', 'account_balance', '/markt/rohstoffe/indikatoren', 'makro', 'Real Yield Realzins Dollar Copper/Gold Ratio'),
   view('Chartanalyse Rohstoffe', 'Welche Muster stecken in den Kerzen von Gold, Öl und Co.?', 'candlestick_chart', '/markt/rohstoffe/indikatoren', 'muster', 'Patterns Structure Kerzen Unterstützung Widerstand Gold Silber Kupfer'),
   view('Seasonality Rohstoffe', 'Welche Monate liefen früher gut?', 'calendar_month', '/markt/rohstoffe/indikatoren', 'monate', 'Saison Monthly Returns Heizperiode Ernte'),
+  { title: 'KI verbinden', about: 'Wo trage ich den Schlüssel für Claude oder Gemini ein?', icon: 'auto_awesome', link: '/', words: 'API Key künstliche Intelligenz Anthropic Google einrichten trennen entfernen', action: 'ai' },
   { title: 'Schriftgröße', about: 'Ist die Schrift zu klein?', icon: 'format_size', link: '/', words: 'Schrift größer kleiner Text lesen Zoom Augen Brille Darstellung Einstellungen', action: 'text-size' },
   { title: 'Über die App', about: 'Was leistet die App, und wofür bin ich selbst verantwortlich?', icon: 'info', link: '/ueber', words: 'Haftung Hinweise Impressum AGB Quellen Lizenz Steuerberatung Anlageberatung KI Verantwortung Datenquellen' },
   { title: 'Deine Daten', about: 'Was weiß die App über mich, und wer sieht etwas davon?', icon: 'lock', link: '/daten', words: 'Datenschutz DSGVO Datenschutzerklärung löschen Export mitnehmen Widerruf Schlüssel API Key Sicherheit Verschlüsselung Backup Privatsphäre' },

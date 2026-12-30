@@ -73,7 +73,7 @@
             }
           </div>
           @if (!provider().hasKey) {
-            <ks-ai-key [provider]="provider().id" (saved)="load()" />
+            <ks-ai-key [provider]="provider().id" />
           } @else {
             @if (v.posts !== null) {
               <mat-checkbox [checked]="posts()" (change)="setPosts($event.checked)" data-testid="ai-posts"><ng-container i18n="@@ai.posts">Beiträge von X der letzten drei Tage mitgeben</ng-container> ({{ v.posts }})</mat-checkbox>

@@ -14,7 +14,8 @@ import { Alert } from '../../../core/alert/alert';
 import { AiAnalysis, AiApi, AiInput, AiModel, AiProviderId, AiRenewal, AiTarget, AiView } from '../../../core/api/ai-api';
 import { AiBlend } from '../../../core/api/forecast-api';
 import { errorMessage } from '../../../core/api/ks-api';
-import { AiKey } from '../ai-key/ai-key';
+import { AiKey } from '../../../core/ai/ai-key/ai-key';
+import { AiStore, removeQuestion } from '../../../core/ai/ai-store';
 import { AiStatus } from '../ai-status/ai-status';
 import { AiReport } from '../ai-report/ai-report';
 import { recordText } from '../ai-readings';
@@ -37,6 +38,7 @@ const RENEWALS: { id: AiRenewal; name: string }[] = [
 })
 export class AiForecast implements OnInit {
   private readonly api = inject(AiApi);
+  private readonly keys = inject(AiStore);
   /** Aktienmarkt oder Rohstoff; ohne Angabe Bitcoin. Für einen anderen Wert wird der Kasten neu angelegt. */
   readonly target = input<AiTarget | null>(null);
   /** Ob die jüngste Analyse noch in der Prognose steckt. */
@@ -86,6 +88,7 @@ export class AiForecast implements OnInit {
   }
 
   ngOnInit(): void {
+    this.keys.changed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
     this.load();
   }
 
@@ -144,7 +147,7 @@ export class AiForecast implements OnInit {
 
   protected removeKey(): void {
     const { id, name } = this.provider();
-    if (confirm(`Schlüssel für ${name} entfernen? Gespeicherte Analysen bleiben. Beim Anbieter bleibt der Schlüssel gültig, bis du ihn dort löschst.`)) this.run(this.api.removeKey(id));
+    if (confirm(removeQuestion(name))) this.keys.remove(id).subscribe({ error: (e: unknown) => this.error.set(errorMessage(e)) });
   }
 
   protected remove(analysis: AiAnalysis): void {

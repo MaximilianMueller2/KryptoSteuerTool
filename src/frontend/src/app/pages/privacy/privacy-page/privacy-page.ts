@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
+import { AiStore } from '../../../core/ai/ai-store';
 import { Alert } from '../../../core/alert/alert';
 import { errorMessage } from '../../../core/api/ks-api';
 import { PrivacyApi, PrivacyView } from '../../../core/api/privacy-api';
@@ -40,6 +41,8 @@ export class PrivacyPage {
   protected readonly connections = computed(() => (this.view() ? connectionsOf(this.view()!) : []));
   protected readonly sure = computed(() => this.word().trim().toLocaleUpperCase('de') === WORD);
 
+  private readonly keys = inject(AiStore);
+
   constructor() {
     this.run(this.api.get(), (v) => this.view.set(v));
   }
@@ -49,6 +52,7 @@ export class PrivacyPage {
     this.run(this.api.revoke(), (v) => {
       this.view.set(v);
       this.revoked.set(true);
+      this.keys.load();
     });
   }
 

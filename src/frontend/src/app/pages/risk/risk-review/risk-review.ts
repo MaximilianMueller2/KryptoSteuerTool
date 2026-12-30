@@ -1,5 +1,6 @@
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -10,7 +11,8 @@ import { Alert } from '../../../core/alert/alert';
 import { AiInput, AiProviderId } from '../../../core/api/ai-api';
 import { errorMessage } from '../../../core/api/ks-api';
 import { RiskAi, RiskApi, RiskReview } from '../../../core/api/risk-api';
-import { AiKey } from '../../market/ai-key/ai-key';
+import { AiKey } from '../../../core/ai/ai-key/ai-key';
+import { AiStore } from '../../../core/ai/ai-store';
 import { TOPICS, TRENDS, percent, reviewText, weightOf } from '../risk-readings';
 import { GAUGES, GAUGE_STATES } from '../warning-readings';
 
@@ -36,6 +38,10 @@ export class RiskReviewPanel {
   /** Einrichtung geöffnet, solange noch kein Anbieter verbunden ist. */
   protected readonly setup = signal(false);
   private readonly picked = signal<AiProviderId | null>(null);
+
+  constructor() {
+    inject(AiStore).changed.pipe(takeUntilDestroyed()).subscribe(() => this.changed.emit());
+  }
 
   protected readonly connected = computed(() => this.ai().providers.some((p) => p.hasKey));
   /** Gewählt, sonst zuletzt benutzt, sonst der erste mit Schlüssel. */
