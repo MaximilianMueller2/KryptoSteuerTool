@@ -1,6 +1,7 @@
 using KryptoSteuer.Application.Tax;
 using KryptoSteuer.Application.TaxReturns;
 using KryptoSteuer.TaxEngine.IncomeTax;
+using KryptoSteuer.TaxEngine.Securities;
 
 namespace KryptoSteuer.Importers.Tests.TaxReturns;
 
@@ -22,6 +23,27 @@ public sealed class ElsterFormsTests
 
     private static string? Value(IReadOnlyList<ElsterForm> forms, string form, string line) =>
         forms.FirstOrDefault(f => f.Name == form)?.Lines.FirstOrDefault(l => l.Line == line)?.Copy;
+
+    private static CryptoFacts WithForeign(ForeignCapital foreign) => new() { Securities = new(foreign, ["Depot B"], 0m, [], 0m, 0, 0, false) };
+
+    [Fact]
+    public void Depot_ohne_Steuerabzug_fuellt_KAP_und_KAP_INV_je_Fondsart()
+    {
+        var foreign = new ForeignCapital(120m, 300m, 50m, 30m, [new(SecurityKind.EquityFund, 10m, 5m, 200m, 20m), new(SecurityKind.OtherFund, 7m, 0m, 0m, 9m)]);
+        var f = Build(WithForeign(foreign));
+        new[] { "19", "20", "22", "23" }.Select(l => Value(f, "Anlage KAP", l)).Should().Equal("370", "300", "30", "50");
+        new[] { "4", "8", "9", "14", "26" }.Select(l => Value(f, "Anlage KAP-INV", l)).Should().Equal("10", "7", "5", "180", "-9");
+        ReturnEstimate.Input(2025, Person, Enum.GetValues<ReturnArea>().ToHashSet(), new(), WithForeign(foreign)).Capital.ForeignFunds.Should().Be((195m * 0.7m) - 2m);
+    }
+
+    [Fact]
+    public void Eigene_Eintragungen_zum_Auslandsdepot_gehen_vor()
+    {
+        var f = Build(WithForeign(new(120m, 300m, 0m, 0m, [])), new ReturnInputs { ForeignIncome = 40m, ForeignFundGains = -15m });
+        Value(f, "Anlage KAP", "19").Should().Be("40");
+        Value(f, "Anlage KAP", "20").Should().BeNull();
+        Value(f, "Anlage KAP-INV", "14").Should().Be("-15");
+    }
 
     [Fact]
     public void Hauptvordruck_kommt_aus_dem_Profil()

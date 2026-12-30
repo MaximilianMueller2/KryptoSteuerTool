@@ -1,0 +1,15 @@
+:host { display: block; padding: 20px 24px; border-radius: 12px; background: var(--mat-sys-surface-container); box-shadow: var(--ks-card); }
+h3 { margin: 0; font: var(--mat-sys-title-medium); overflow-wrap: anywhere; }
+p { margin: 4px 0 12px; max-width: 80ch; }
+.form { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+.form:empty { display: none; }
+.form > *, .purchase > mat-form-field { flex: 1 1 200px; max-width: 320px; }
+.form > mat-radio-group, .form > .purchase { flex: 1 1 100%; max-width: none; }
+.form > .wide { max-width: 420px; }
+.form > .add { flex: 0 0 auto; }
+mat-radio-group { display: grid; gap: 4px; }
+mat-radio-button { padding: 2px 0; }
+mat-radio-button strong, mat-radio-button .muted { display: block; }
+strong { font-weight: 500; }
+.purchase { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+@media (max-width: 600px) { :host { padding: 16px; } }

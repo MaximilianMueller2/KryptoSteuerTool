@@ -1,12 +1,13 @@
 using KryptoSteuer.Application.Prices;
 using KryptoSteuer.Application.Reports;
+using KryptoSteuer.Application.Securities;
 using KryptoSteuer.Application.Tax;
 using KryptoSteuer.Domain.Ledger;
 using Microsoft.EntityFrameworkCore;
 
 namespace KryptoSteuer.Infrastructure.Persistence;
 
-public sealed class EfTaxStore(AppDbContext db) : ITaxDataStore, IPriceStore, IReviewStore, IReportStore
+public sealed class EfTaxStore(AppDbContext db) : ITaxDataStore, IPriceStore, IReviewStore, IReportStore, ISecurityDecisionStore
 {
     public Task<Guid> GetStampAsync(CancellationToken cancellationToken) =>
         db.Database.SqlQueryRaw<Guid>("SELECT \"Stamp\" AS \"Value\" FROM \"TaxDataStamp\"").SingleAsync(cancellationToken);
@@ -48,6 +49,28 @@ public sealed class EfTaxStore(AppDbContext db) : ITaxDataStore, IPriceStore, IR
         db.AuditLog.Add(audit);
         db.OpeningBalanceDecisions.Remove(decision);
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<SecurityDecision>> ListSecurityDecisionsAsync(CancellationToken cancellationToken) =>
+        await db.SecurityDecisions.AsNoTracking().ToListAsync(cancellationToken);
+
+    public async Task SaveAsync(SecurityDecision decision, AuditLogEntry audit, CancellationToken cancellationToken)
+    {
+        await using var dbTransaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.SecurityDecisions.Where(d => d.Subject == decision.Subject).ExecuteDeleteAsync(cancellationToken);
+        db.SecurityDecisions.Add(decision);
+        db.AuditLog.Add(audit);
+        await db.SaveChangesAsync(cancellationToken);
+        await dbTransaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task<bool> RemoveSecurityDecisionAsync(string subject, AuditLogEntry audit, CancellationToken cancellationToken)
+    {
+        if (await db.SecurityDecisions.FirstOrDefaultAsync(d => d.Subject == subject, cancellationToken) is not { } decision) return false;
+        db.SecurityDecisions.Remove(decision);
+        db.AuditLog.Add(audit);
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
     }
 
     public Task<Transaction?> GetTransactionAsync(Guid id, CancellationToken cancellationToken) =>

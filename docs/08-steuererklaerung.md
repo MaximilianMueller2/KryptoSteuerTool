@@ -63,7 +63,9 @@ App nur Feldnamen, bis `ElsterForms.LinesVerified` nach einem Abgleich erweitert
 - Anlage SO: erster Verkauf einzeln (Z. 45–51, 58), weitere als Summe (Z. 59) mit Einzelaufstellung im Report; Staking u. a. Z. 14–20.
   Unter der Freigrenze (§ 23: unter 1.000 EUR, § 22 Nr. 3: unter 256 EUR) entfällt die Eintragung, Verluste werden immer eingetragen.
 - Anlage KAP: Futures netto in Z. 19, Verlust-Positionen zusätzlich in Z. 22; Steuerbescheinigung Z. 7–17 und 37–41; Z. 4 nur, wenn die
-  Günstigerprüfung laut Schätzung etwas bringt, sonst Z. 5. Fonds im Auslandsdepot in Anlage KAP-INV vor Teilfreistellung.
+  Günstigerprüfung laut Schätzung etwas bringt, sonst Z. 5. Fonds im Auslandsdepot in Anlage KAP-INV vor Teilfreistellung, je Fondsart.
+- Depots ohne deutschen Steuerabzug füllt die App aus den Buchungen (`SecurityFacts`, [36](36-wertpapiere.md)). Eigene Eintragungen gehen vor. Papiere mit Lieferanspruch zählen als andere private Verkäufe,
+  aber nur in der Steuererklärung; ein davon getrennt gespeicherter Krypto-Report kennt sie nur, wenn man sie dort selbst angibt.
 - Lohn: Anlage N Z. 5–8, 20 (Kurzarbeitergeld), 51 (Fahrtkostenzuschüsse); Anlage Vorsorgeaufwand Z. 4, 9 (Arbeitgeberanteil), 11, 13, 34, 36 (Zuschüsse), 43.
 - Volle Euro werden zugunsten gerundet (Einnahmen ab, Kosten auf), Steuerbeträge behalten Cent.
 - Werbungskosten erscheinen nur, wenn sie über dem Pauschbetrag von 1.230 EUR liegen.

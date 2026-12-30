@@ -181,7 +181,7 @@ Bitget gibt online nur 24 Monate heraus, Älteres nur über ein Support-Ticket (
 
 - Rechtsstand und BMF-Rn. sind aus dem Katalog übernommen, nicht online geprüft.
 - EUR-Kurse sind Eingabe der Engine. Buchungen aus Trade Republic tragen ihren EUR-Betrag selbst.
-- Wertpapiere (Aktien, ETFs, Derivate) werden von der Krypto-Engine bewusst ignoriert (P20).
+- Wertpapiere (Aktien, ETFs, Derivate) werden von der Krypto-Engine bewusst ignoriert; sie haben eine eigene Rechnung (`docs/36-wertpapiere.md`).
 - Schenkungen/Erbschaften von Krypto, Wrapping-Ausnahmen je Paar, Claiming-Bewertung, Kirchensteuer: nicht umgesetzt.
 
 ## Anzeige „Dein Bestand heute“

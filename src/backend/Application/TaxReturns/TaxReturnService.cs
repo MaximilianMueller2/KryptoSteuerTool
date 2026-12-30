@@ -1,5 +1,6 @@
 using System.Globalization;
 using KryptoSteuer.Application.Accounts;
+using KryptoSteuer.Application.Securities;
 using KryptoSteuer.Application.Tax;
 using KryptoSteuer.Application.TaxReturns.Wages;
 using KryptoSteuer.Domain.Ledger;
@@ -29,7 +30,7 @@ public interface ITaxReturnStore
 /// Ergebnis, Hinweise und Formularzeilen werden bei jedem Aufruf frisch gerechnet.
 /// </summary>
 public sealed class TaxReturnService(
-    ITaxReturnStore store, IAccountRepository accounts, TaxRunService taxRuns, WageDocumentService wageDocuments, ProtectedJson json, TimeProvider clock)
+    ITaxReturnStore store, IAccountRepository accounts, TaxRunService taxRuns, WageDocumentService wageDocuments, SecurityService securities, ProtectedJson json, TimeProvider clock)
 {
     private static readonly CultureInfo De = CultureInfo.GetCultureInfo("de-DE");
 
@@ -184,7 +185,8 @@ public sealed class TaxReturnService(
         var computed = await taxRuns.ComputeAsync(request, cancellationToken, throughYearEnd: true);
         var names = (await accounts.ListAsync(cancellationToken)).ToDictionary(a => a.Id, a => a.Name);
         var disposals = DisposalReport.Build(year, computed.Result, computed.Input.Assets, names);
-        var facts = Facts(year, preview.Summary, computed.Result, disposals);
+        var paper = await SecuritiesAsync(profile.Id, year, cancellationToken);
+        var facts = Facts(year, preview.Summary, computed.Result, disposals) with { Securities = paper };
 
         var single = data.MaritalStatus is not "married";
         var input = ReturnEstimate.Input(year, data, areas, inputs, facts);
@@ -204,7 +206,7 @@ public sealed class TaxReturnService(
         return new TaxReturnView(r.Id, profile.Id, profile.DisplayName, year, infos, own, checks,
             estimate, note, ReturnEstimate.Benefits(input, estimate, areas, inputs, facts), ReturnEstimate.Ideas(areas, inputs, facts),
             ElsterForms.Build(year, data, areas, inputs, facts, estimate), ElsterForms.LinesVerified(year),
-            wages, Deadline(year, facts, inputs, areas.Contains(ReturnArea.Employment) && wages.ParallelJobs), filingId, r.SubmittedAtUtc, r.UpdatedAtUtc);
+            wages, Deadline(year, facts, inputs, areas.Contains(ReturnArea.Employment) && wages.ParallelJobs), filingId, r.SubmittedAtUtc, r.UpdatedAtUtc, paper);
     }
 
     // ---- Bausteine ----
@@ -216,13 +218,16 @@ public sealed class TaxReturnService(
         return (await accounts.ListAsync(cancellationToken)).Where(a => a.TaxProfileId == profileId || (single && a.TaxProfileId is null)).ToList();
     }
 
+    private async Task<SecurityFacts?> SecuritiesAsync(Guid profileId, int year, CancellationToken cancellationToken) =>
+        SecurityFacts.From(await securities.GetAsync(year, (await OwnAccountsAsync(profileId, cancellationToken)).Select(a => a.Id).ToHashSet(), cancellationToken));
+
     private async Task<TaxRunRequest> RequestAsync(Guid profileId, int year, ReturnInputs inputs, CancellationToken cancellationToken)
     {
         var own = await OwnAccountsAsync(profileId, cancellationToken);
         var all = await accounts.ListAsync(cancellationToken);
         var request = new TaxRunRequest
         {
-            Year = year, OtherPrivateSalesGainEur = inputs.OtherPrivateSales ?? 0m, Section22ExpensesEur = inputs.Section22Expenses ?? 0m,
+            Year = year, OtherPrivateSalesGainEur = inputs.OtherPrivateSales ?? (await SecuritiesAsync(profileId, year, cancellationToken))?.PrivateSales ?? 0m, Section22ExpensesEur = inputs.Section22Expenses ?? 0m,
             // Gehören alle Konten dem Profil, bleibt der Filter leer: Dann sind Ergebnis und Prüfsumme gleich wie im Krypto-Report.
             AccountIds = own.Count == all.Count ? null : own.Select(a => a.Id).Order().ToList(),
         };
@@ -283,11 +288,15 @@ public sealed class TaxReturnService(
         if (crypto && OpenPoints.Count(run.Findings) is > 0 and var unresolved)
             Error($"{(unresolved == 1 ? "1 Punkt" : $"{unresolved.ToString("N0", De)} Punkte")} in deinen Krypto-Daten noch offen. Bis dahin stimmen die Beträge nicht.", "data");
 
+        if (facts.Securities is { OpenNeeded: > 0 and var asked } && !ForeignCapital.Stated(i) && (areas.Contains(ReturnArea.Securities) || areas.Contains(ReturnArea.CryptoSpot)))
+            Error($"{(asked == 1 ? "1 Frage" : $"{asked} Fragen")} zu deinen Wertpapieren noch offen. Bis dahin fehlen Beträge.", "securities");
+
         // Alle Einkünfte gehören in die Erklärung: abgewählte Bereiche mit steuerpflichtigem Ergebnis melden.
         bool Skipped(ReturnArea a) => !areas.Contains(a) && infos.First(x => x.Area == a).HasData;
         if (Skipped(ReturnArea.CryptoSpot) && !(facts.Section23BelowLimit && facts.Section23Total >= 0m)) Warn("Du hast Krypto-Verkäufe abgewählt, sie müssen aber erklärt werden.", "areas");
         if (Skipped(ReturnArea.CryptoIncome) && !facts.Section22BelowLimit) Warn("Du hast Staking und Boni abgewählt, sie müssen aber erklärt werden.", "areas");
         if (Skipped(ReturnArea.Futures)) Warn("Du hast Futures abgewählt. Gewinne ohne deutschen Steuerabzug müssen immer erklärt werden.", "areas");
+        if (!areas.Contains(ReturnArea.Securities) && facts.Securities is { ForeignAccounts.Count: > 0 }) Warn("Du hast Aktien und ETF abgewählt. Erträge ohne deutschen Steuerabzug müssen immer erklärt werden.", "areas");
 
         if ((await store.ListProfilesAsync(cancellationToken)).Count > 1 && (await accounts.ListAsync(cancellationToken)).Count(a => a.TaxProfileId is null && a.Type != AccountType.Bank) is > 0 and var open)
             Warn(open == 1 ? "Ein Konto gehört noch zu keinem Profil und fehlt deshalb in der Rechnung." : $"{open} Konten gehören noch zu keinem Profil und fehlen deshalb in der Rechnung.", "profile");
@@ -303,7 +312,14 @@ public sealed class TaxReturnService(
 
         if (areas.Contains(ReturnArea.Securities))
         {
-            if (i.DomesticIncome is null && infos.First(x => x.Area == ReturnArea.Securities).HasData)
+            if (facts.Securities is { ForeignAccounts.Count: > 0 } s && !ForeignCapital.Stated(i))
+                Info($"Die Werte ohne deutschen Steuerabzug kommen aus deinen Buchungen bei {string.Join(", ", s.ForeignAccounts)}.", "securities");
+            if (facts.Securities is { DomesticAccounts.Count: > 0 } d && i.DomesticIncome is { } stated && Math.Abs(stated - d.DomesticIncome) is var gap && gap > Math.Max(5m, stated * 0.02m))
+                Info($"Deine Buchungen ergeben {d.DomesticIncome.ToString("N2", De)} € Kapitalerträge, die Steuerbescheinigung {stated.ToString("N2", De)} €. Es gilt die Bescheinigung."
+                    + (d.OpenCompare > 0 ? " Für einen genauen Vergleich sind noch Fragen zu deinen Papieren offen." : ""), "securities");
+            if (facts.Securities is { LossOffsetOpen: true } && i.DomesticLossesOther is null && i.DomesticLossesStocks is null)
+                Info("Bei einem Broker blieb ein Verlust übrig, bei einem anderen fiel Steuer an. Beides zusammen verrechnet nur das Finanzamt, und nur mit einer Verlustbescheinigung.", "securities");
+            if (i.DomesticIncome is null && (facts.Securities is null ? infos.First(x => x.Area == ReturnArea.Securities).HasData : facts.Securities.DomesticAccounts.Count > 0))
                 Info("Aktien und ETF: Werte aus der Jahressteuerbescheinigung deines Brokers eintragen. Hat der Broker alles versteuert, darfst du sie auch weglassen.", "inputs");
             if (i.WithheldTax > ((i.DomesticIncome ?? 0m) * 0.25m) + 1m) Warn("Die Kapitalertragsteuer ist höher als 25 % der Kapitalerträge. Bitte mit der Steuerbescheinigung vergleichen.", "inputs");
             if (i.DomesticStockGains > (i.DomesticIncome ?? 0m)) Warn("Die Aktiengewinne sind höher als die gesamten Kapitalerträge. Bitte prüfen.", "inputs");
@@ -326,7 +342,8 @@ public sealed class TaxReturnService(
     private ReturnDeadline Deadline(int year, CryptoFacts c, ReturnInputs i, bool parallelJobs)
     {
         var other = c.Section23Taxable + c.Section22Taxable;
-        var untaxedCapital = c.FuturesNet + (i.ForeignIncome ?? 0m) + (i.ForeignStockGains ?? 0m) - (i.ForeignStockLosses ?? 0m) + (i.ForeignFundDistributions ?? 0m) + (i.ForeignFundGains ?? 0m);
+        var abroad = ForeignCapital.Of(i, c);
+        var untaxedCapital = c.FuturesNet + abroad.Net + abroad.FundsTaxable;
         var (mandatory, reason) = untaxedCapital > 1000m ? (true, "Du hast Kapitalerträge ohne deutschen Steuerabzug (z. B. Futures).")
             : i.WageReplacement > 410m ? (true, "Du hast mehr als 410 € Kurzarbeitergeld oder ähnliche Leistungen bekommen.")
             : parallelJobs ? (true, "Du hattest mehrere Jobs zur selben Zeit.")

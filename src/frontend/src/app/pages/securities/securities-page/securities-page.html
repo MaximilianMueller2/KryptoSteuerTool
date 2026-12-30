@@ -1,0 +1,124 @@
+@let v = view();
+<div class="page-head">
+  <h1>Aktien und Fonds {{ v?.year }}</h1>
+  <p i18n="@@sec.lead">Was du mit Aktien, ETF und anderen Papieren verdient hast, und ob dafür schon Steuer bezahlt ist.</p>
+  @if (v && v.years.length > 1) {
+    <div class="years" role="group" aria-label="Steuerjahr wählen" i18n-aria-label="@@sec.years">
+      @for (y of v.years; track y) { <button type="button" [class.on]="y === v.year" [attr.aria-pressed]="y === v.year" (click)="pick(y)" [attr.data-testid]="'year-' + y">{{ y }}</button> }
+    </div>
+  }
+</div>
+
+@if (error(); as e) { <ks-alert data-testid="error" (closed)="error.set(null)">{{ e }}</ks-alert> }
+<ks-stale-notice />
+<div class="bar">@if (busy()) { <mat-progress-bar mode="indeterminate" /> }</div>
+
+@if (v) {
+  @if (!v.years.length) {
+    <section class="panel empty" data-testid="empty">
+      <h2 i18n="@@sec.empty">Noch keine Wertpapiere in deinen Buchungen</h2>
+      <p class="muted" i18n="@@sec.emptyText">Lade den Export deines Brokers hoch, zum Beispiel von Trade Republic oder Scalable Capital. Danach stehen hier Gewinne, Dividenden und Steuer je Jahr.</p>
+      <a matButton="filled" routerLink="/konten" fragment="hochladen" i18n="@@sec.upload">Datei hochladen</a>
+    </section>
+  } @else {
+    @let s = summary();
+    <section class="panel figures" data-testid="summary">
+      <div class="figure"><span class="muted" i18n="@@sec.income">Zu versteuern</span><strong data-testid="income">{{ euros(s.income) }}</strong><span class="muted small" i18n="@@sec.incomeNote">vor dem Sparer-Pauschbetrag</span></div>
+      <div class="figure"><span class="muted" i18n="@@sec.paid">Steuer schon abgeführt</span><strong data-testid="paid">{{ euros(s.paid) }}</strong><span class="muted small" i18n="@@sec.paidNote">von deinen Brokern</span></div>
+      @if (s.unpaid) { <div class="figure"><span class="muted" i18n="@@sec.unpaid">Davon noch ohne Steuer</span><strong data-testid="unpaid">{{ euros(s.unpaid) }}</strong><span class="muted small" i18n="@@sec.unpaidNote">kommt in die Steuererklärung</span></div> }
+      @if (s.privateSales) { <div class="figure"><span class="muted" i18n="@@sec.private">Wie Gold oder Coins</span><strong data-testid="private">{{ euros(s.privateSales) }}</strong><span class="muted small" i18n="@@sec.privateNote">innerhalb eines Jahres verkauft, § 23 EStG</span></div> }
+    </section>
+    @if (needed().length) {
+      <section class="block" data-testid="needed">
+        <h2>{{ needed().length === 1 ? 'Eine Frage' : needed().length + ' Fragen' }} an dich</h2>
+        <p class="muted" i18n="@@sec.neededText">Ohne diese Antworten fehlt etwas in deiner Steuererklärung.</p>
+        @for (q of needed(); track key(q.question)) { <ks-security-question [item]="q" [papers]="v.papers" [depots]="v.accounts" [busy]="busy()" (answered)="answer($event)" /> }
+      </section>
+    }
+
+    @if (v.accounts.length) {
+      <section class="block">
+        <h2 i18n="@@sec.depots">Deine Depots</h2>
+        <div class="depots">@for (d of v.accounts; track d.accountId) { <ks-depot-card [depot]="d" [open]="asks(d.accountId)" [attr.data-testid]="'depot-' + d.account" /> }</div>
+        @if (v.lossOffsetOpen) {
+          <div class="banner info" data-testid="offset"><mat-icon>info</mat-icon><span class="grow" i18n="@@sec.offset">Bei einem Broker blieb ein Verlust übrig, bei einem anderen fiel Steuer an. Broker verrechnen das nicht untereinander, das macht nur das Finanzamt. Dafür verlangt es eine Verlustbescheinigung; Broker stellen sie nur aus, wenn man sie bis zum 15. Dezember des Jahres beantragt.</span></div>
+        }
+      </section>
+    } @else { <p class="muted" data-testid="quiet">In diesem Jahr gab es keine Verkäufe, Dividenden oder Zinsen.</p> }
+
+    @if (optional().length) {
+      <details class="more block" data-testid="optional">
+        <summary>{{ optional().length === 1 ? 'Eine freiwillige Frage' : optional().length + ' freiwillige Fragen' }} für den genauen Vergleich mit dem Broker</summary>
+        <p class="muted" i18n="@@sec.optionalText">Diese Depots versteuert der Broker selbst. Deine Antworten ändern nichts an der Steuererklärung, sie machen nur den Vergleich genauer.</p>
+        @for (q of optional(); track key(q.question)) { <ks-security-question [item]="q" [papers]="v.papers" [depots]="v.accounts" [busy]="busy()" (answered)="answer($event)" /> }
+      </details>
+    }
+
+    @if (v.sales.length) {
+      <section class="block" data-testid="sales">
+        <h2 i18n="@@sec.sales">Verkäufe</h2>
+        <div class="table-wrap panel"><table class="data narrow">
+          <thead><tr><th i18n="@@sec.hPaper">Papier</th><th class="optional" i18n="@@sec.hBought">Gekauft</th><th i18n="@@sec.hSold">Verkauft</th><th class="num optional" i18n="@@sec.hCount">Stück</th><th class="num optional" i18n="@@sec.hCost">Kaufpreis</th><th class="num optional" i18n="@@sec.hProceeds">Erlös</th><th class="num" i18n="@@sec.hGain">Gewinn</th></tr></thead>
+          <tbody>
+            @for (r of v.sales; track $index) {
+              <tr><td class="paper">{{ r.paper }}<span class="muted small">{{ r.account }}</span></td><td class="optional">{{ r.acquiredOn ? day(r.acquiredOn) : 'unbekannt' }}</td><td>{{ day(r.disposedOn) }}</td><td class="num optional">{{ pieces(r.quantity) }}</td>
+                <td class="num optional">{{ r.costEur === null ? 'unbekannt' : euros(r.costEur) }}</td><td class="num optional">{{ euros(r.proceedsEur) }}</td>
+                <td class="num">{{ r.gainEur === null ? 'unbekannt' : euros(r.gainEur) }}@if (r.taxFree) { <span class="muted small" i18n="@@sec.free">steuerfrei</span> } @else if (r.advanceMissing) { <span class="muted small" i18n="@@sec.advanceMissing">ohne Vorabpauschalen</span> }</td></tr>
+            }
+          </tbody>
+        </table></div>
+        <p class="muted small" i18n="@@sec.salesNote">Verkauft gilt immer das zuerst Gekaufte (FIFO), je Depot für sich. Bei Fonds steht der Gewinn vor dem steuerfreien Teil.</p>
+      </section>
+    }
+
+    @if (v.incomes.length) {
+      <details class="more block" data-testid="incomes"><summary>Dividenden, Ausschüttungen und Zinsen ({{ v.incomes.length }})</summary>
+        <div class="table-wrap panel"><table class="data narrow">
+          <thead><tr><th i18n="@@sec.hDay">Tag</th><th i18n="@@sec.hWhat">Was</th><th class="num" i18n="@@sec.hAmount">Betrag</th></tr></thead>
+          <tbody>@for (r of v.incomes; track $index) { <tr><td>{{ day(r.on) }}</td><td class="paper">{{ r.paper ?? INCOME[r.type] }}<span class="muted small">{{ r.paper ? INCOME[r.type] + ', ' : '' }}{{ r.account }}</span></td><td class="num">{{ euros(r.amountEur) }}</td></tr> }</tbody>
+        </table></div>
+      </details>
+    }
+
+    <details class="more block" data-testid="papers"><summary i18n="@@sec.papers">Wie die App deine Papiere einordnet</summary>
+      <p class="muted" i18n="@@sec.papersText">Die Art entscheidet, wie viel steuerfrei bleibt. Erkannt wird sie am Namen; stimmt sie nicht, kannst du sie ändern.</p>
+      <ul class="panel rows">
+        @for (p of v.papers; track p.id) {
+          <li><span class="grow"><strong>{{ p.name }}</strong><span class="muted small">{{ p.kindSource === 'Stated' ? 'von dir angegeben' : p.kindSource === 'Named' ? 'am Namen erkannt' : 'noch offen' }}</span></span>
+            <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@sec.kind">Art</mat-label><mat-select [value]="p.kindSource === 'Unknown' ? null : p.kind" [disabled]="busy()" (selectionChange)="kind(p, $event.value)">@for (k of kindsOf(p); track k) { <mat-option [value]="k">{{ KINDS[k].name }}</mat-option> }</mat-select></mat-form-field>
+          </li>
+        }
+      </ul>
+    </details>
+
+    @if (v.actions.length || v.given.length) {
+      <details class="more block" data-testid="settled"><summary i18n="@@sec.settled">Schon geklärt</summary>
+        <ul class="panel rows">
+          @for (a of v.actions; track a.action.transactionId) {
+            <li><span class="grow"><strong>{{ a.paper }}: {{ a.action.trade ? 'Buchung bestätigt' : ACTIONS[a.action.action].name }}</strong><span class="muted small">{{ day(a.action.on) }}, {{ a.account }}{{ a.action.quantity ? ', ' + pieces(a.action.quantity) + ' Stück' : '' }}{{ a.action.amountEur ? ', ' + euros(a.action.amountEur) : '' }}, {{ a.action.stated ? 'von dir angegeben' : 'von der App erkannt' }}</span></span>
+              @if (a.action.stated) { <button matButton type="button" [disabled]="busy()" (click)="answer({ type: 'Action', transactionId: a.action.transactionId, value: null })" data-testid="undo" i18n="@@sec.undo">Zurücknehmen</button> }</li>
+          }
+          @for (g of v.given; track $index) {
+            <li><span class="grow"><strong>{{ g.paper }}: {{ g.type === 'Purchase' ? 'Käufe ergänzt' : g.value.start ? 'Kurse ' + g.year : 'Vorabpauschale ' + g.year }}</strong>
+              <span class="muted small">@if (g.type === 'Purchase') { @for (p of g.value.purchases; track $index) { {{ day(p.on) }}: {{ pieces(p.quantity) }} Stück für {{ euros(p.costEur) }}{{ $last ? '' : '; ' }} } } @else if (g.value.start) { {{ euros(g.value.start) }} am Jahresanfang, {{ euros(g.value.end!) }} am Jahresende } @else { {{ euros(g.value.amountEur!) }}, {{ g.account }} }</span></span>
+              <button matButton type="button" [disabled]="busy()" (click)="answer({ type: g.type, assetId: g.assetId, accountId: g.accountId, year: g.year, value: null })" i18n="@@sec.undo2">Zurücknehmen</button></li>
+          }
+        </ul>
+      </details>
+    }
+
+    <details class="more block"><summary i18n="@@sec.how">So wird gerechnet</summary>
+      <div class="muted how">
+        <p i18n="@@sec.how1">Auf Gewinne, Dividenden und Zinsen fallen 25 % Steuer und Solidaritätszuschlag an, wenn sie zusammen über dem Sparer-Pauschbetrag von 1.000 € im Jahr liegen (bis 2022: 801 €). Broker mit Sitz in Deutschland ziehen sie gleich ab.</p>
+        <p i18n="@@sec.how2">Verluste mit Aktien zählen nur gegen Gewinne mit Aktien. Das Bundesverfassungsgericht hat diese Regel am 17. November 2026 für unvereinbar mit dem Grundgesetz erklärt; sie gilt aber weiter, bis es ein neues Gesetz gibt, längstens bis Ende 2027.</p>
+        <p i18n="@@sec.how3">Bei Fonds bleibt ein Teil steuerfrei, bei Aktienfonds 30 %. Dafür werden sie jedes Jahr ein wenig versteuert, auch ohne Verkauf. Diese Vorabpauschale zieht die App beim Verkauf vom Gewinn ab, damit nichts doppelt zählt.</p>
+        <p i18n="@@sec.how4">Es gilt die Jahressteuerbescheinigung des Brokers. Die Rechnung hier zeigt, ob sie zu deinen Buchungen passt, und liefert die Zahlen für Depots ohne deutschen Steuerabzug. Sie ersetzt keine Steuerberatung.</p>
+      </div>
+    </details>
+
+    <div class="actions">
+      @if (v.sales.length || v.incomes.length) { <a matButton="outlined" [href]="csv()" download data-testid="csv"><mat-icon>download</mat-icon><ng-container i18n="@@sec.csv">Als Tabelle (CSV)</ng-container></a> }
+    </div>
+  }
+  <ks-next-page link="/steuererklaerung" label="Steuererklärung" i18n-label="@@next.return" about="Wie viel bekomme ich zurück?" i18n-about="@@next.returnAbout" />
+}

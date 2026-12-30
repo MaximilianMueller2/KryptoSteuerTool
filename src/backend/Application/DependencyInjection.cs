@@ -23,6 +23,8 @@ public static class DependencyInjection
         services.AddSingleton<TaxDataCache>();
         services.AddScoped<TaxRunService>();
         services.AddScoped<ReviewService>();
+        services.AddSingleton<Securities.SecurityRowCache>();
+        services.AddScoped<Securities.SecurityService>();
         services.AddScoped<CoinTrailService>();
         services.AddScoped<ReportService>();
         services.AddScoped<OverviewService>();

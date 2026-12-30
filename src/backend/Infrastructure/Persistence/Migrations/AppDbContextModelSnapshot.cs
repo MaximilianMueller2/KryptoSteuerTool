@@ -904,6 +904,32 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                     b.ToTable("RiskSettings");
                 });
 
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.SecurityDecision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("ValueJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Subject")
+                        .IsUnique();
+
+                    b.ToTable("SecurityDecisions");
+                });
+
             modelBuilder.Entity("KryptoSteuer.Domain.Ledger.ServiceSecret", b =>
                 {
                     b.Property<string>("Name")
