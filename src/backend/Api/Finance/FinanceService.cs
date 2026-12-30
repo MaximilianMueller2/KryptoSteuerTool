@@ -34,11 +34,14 @@ public sealed class PaymentSource(TaxRunService tax, ITaxDataStore data, IAccoun
 public sealed record FinanceData(CashFlowInput Input, IReadOnlyList<Account> Accounts, SpendingView? Spending);
 
 /// <summary>Finanzplan: Zahlungen des Alltags mit Kategorie. Nur Anzeige, geht nie in Steuer oder Report ein, an eine KI nur über <see cref="MoneyBrief"/> nach Einwilligung.</summary>
-public sealed class FinanceService(PaymentSource source, IFinanceStore store, IExchangeSyncStore connections, TimeProvider clock)
+public sealed class FinanceService(PaymentSource source, IFinanceStore store, IExchangeSyncStore connections, PageLoads loads, TimeProvider clock)
 {
     public async Task<SpendingView?> SpendingAsync(CancellationToken cancellationToken) => (await LoadAsync(cancellationToken)).Spending;
 
-    public async Task<FinanceData> LoadAsync(CancellationToken cancellationToken)
+    /// <summary>Geteilt mit allen, die gerade dasselbe laden.</summary>
+    public Task<FinanceData> LoadAsync(CancellationToken cancellationToken) => loads.FinanceAsync(cancellationToken);
+
+    internal async Task<FinanceData> ReadAsync(CancellationToken cancellationToken)
     {
         var (input, list) = await source.LoadAsync(cancellationToken);
         return new(input, list, await SpendingOfAsync(input, cancellationToken));

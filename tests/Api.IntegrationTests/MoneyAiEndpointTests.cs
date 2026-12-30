@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using KryptoSteuer.Application.Finance;
 using KryptoSteuer.Api.Ai;
 using KryptoSteuer.Application.Banking;
 using KryptoSteuer.Domain.Ledger;
@@ -122,10 +123,10 @@ public sealed class MoneyAiEndpointTests : IAsyncLifetime
         var mark = await Mark();
         (await Ask(mark)).Should().Be(HttpStatusCode.Forbidden);
         // Ohne ausdrückliches Ja, zu einem alten Text oder bei einem fremden Anbieter bleibt es aus.
-        (await Agree(new { provider = "gemini", terms = 1, wealth = false })).Should().Be(HttpStatusCode.BadRequest);
-        (await Agree(new { provider = "gemini", terms = 1, agreed = false })).Should().Be(HttpStatusCode.BadRequest);
+        (await Agree(new { provider = "gemini", terms = MoneyAiService.Terms, wealth = false })).Should().Be(HttpStatusCode.BadRequest);
+        (await Agree(new { provider = "gemini", terms = MoneyAiService.Terms, agreed = false })).Should().Be(HttpStatusCode.BadRequest);
         (await Agree(new { provider = "gemini", terms = 0, agreed = true })).Should().Be(HttpStatusCode.Conflict);
-        (await Agree(new { provider = "andere", terms = 1, agreed = true })).Should().Be(HttpStatusCode.BadRequest);
+        (await Agree(new { provider = "andere", terms = MoneyAiService.Terms, agreed = true })).Should().Be(HttpStatusCode.BadRequest);
         (await Ask(mark)).Should().Be(HttpStatusCode.Forbidden);
         (_gemini.Sent.Count, _claude.Sent.Count).Should().Be((0, 0));
     }
@@ -135,7 +136,7 @@ public sealed class MoneyAiEndpointTests : IAsyncLifetime
     {
         (await _client.GetAsync(Url + "/input?wealth=false")).StatusCode.Should().Be(HttpStatusCode.NoContent, "ohne Bank gibt es nichts zu senden");
         await AddBank();
-        (await Agree(new { provider = "gemini", terms = 1, wealth = false, agreed = true })).Should().Be(HttpStatusCode.NoContent);
+        (await Agree(new { provider = "gemini", terms = MoneyAiService.Terms, wealth = false, agreed = true })).Should().Be(HttpStatusCode.NoContent);
         (await Ask(await Mark())).Should().Be(HttpStatusCode.BadRequest, "ohne Schlüssel geht es nicht");
         await SaveKey();
         var consent = (await View()).GetProperty("consent");
@@ -186,7 +187,7 @@ public sealed class MoneyAiEndpointTests : IAsyncLifetime
     {
         await AddBank();
         await SaveKey();
-        await Agree(new { provider = "gemini", terms = 1, wealth = false, agreed = true });
+        await Agree(new { provider = "gemini", terms = MoneyAiService.Terms, wealth = false, agreed = true });
         var gate = _gemini.ModelGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
         (await Ask(await Mark())).Should().Be(HttpStatusCode.Accepted);
         await _client.DeleteAsync(Url + "/consent");
@@ -201,7 +202,7 @@ public sealed class MoneyAiEndpointTests : IAsyncLifetime
     {
         await AddBank();
         await SaveKey("claude", "sk-ant-test-0123456789");
-        await Agree(new { provider = "claude", terms = 1, wealth = false, agreed = true });
+        await Agree(new { provider = "claude", terms = MoneyAiService.Terms, wealth = false, agreed = true });
         (await Ask(await Mark())).Should().Be(HttpStatusCode.Accepted);
         (await Finished()).GetProperty("error").GetString().Should().Contain("Anthropic hat die Anfrage abgelehnt");
         using var sent = JsonDocument.Parse(_claude.Sent.Should().ContainSingle().Subject);

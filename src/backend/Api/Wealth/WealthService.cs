@@ -18,7 +18,7 @@ namespace KryptoSteuer.Api.Wealth;
 /// <summary>Cockpit: holt Kontostände und Kurse, stellt alle Besitztümer zusammen und hält den Stand des Tages für den Verlauf fest.</summary>
 public sealed class WealthService(
     ExchangeHub hub, ILivePriceSource livePrices, CoinHistory history, DailyCoinPrices daily, DailyPriceState dailyState, IServiceScopeFactory scopes, TaxRunService tax, ITaxDataStore data, IAccountRepository accounts, IWealthStore store,
-    IMarketSeriesStore series, IFundReportStore funds, IBankMoveStore moves, PaymentSource payments, MetalPrices metals, TimeProvider clock)
+    IMarketSeriesStore series, IFundReportStore funds, IBankMoveStore moves, PaymentSource payments, MetalPrices metals, PageLoads loads, TimeProvider clock)
 {
     /// <summary>Reihe mit der Summe der eigenen Einträge in Bereichen, die auch Buchungen haben: Der Rest des Bereichs lässt sich nachrechnen, sie nicht.</summary>
     private const string ManualPrefix = "manual:";
@@ -32,7 +32,7 @@ public sealed class WealthService(
     private static readonly TimeSpan LiveFor = TimeSpan.FromMinutes(15);
     private static readonly WealthClass[] Booked = [WealthClass.Crypto, WealthClass.Securities];
 
-    private sealed record Loaded(
+    internal sealed record Loaded(
         WealthView View, TaxRunService.ComputedRun Computed, IReadOnlyList<Transaction> Transactions, IReadOnlyList<Account> Accounts, IReadOnlyDictionary<Guid, IReadOnlyList<Quote>> Quotes, bool OpenFuturesKnown);
 
     public async Task<WealthView> GetAsync(CancellationToken cancellationToken) => (await LoadAsync(cancellationToken)).View;
@@ -40,7 +40,10 @@ public sealed class WealthService(
     /// <summary>Vermögen heute zusammen mit der Berechnung nach § 23 EStG für das laufende Jahr, auf der es beruht.</summary>
     public async Task<(WealthView View, TaxRunService.ComputedRun Computed)> WithTaxAsync(CancellationToken cancellationToken) => await LoadAsync(cancellationToken) is var loaded ? (loaded.View, loaded.Computed) : default;
 
-    private async Task<Loaded> LoadAsync(CancellationToken cancellationToken)
+    /// <summary>Geteilt mit allen, die gerade dasselbe laden.</summary>
+    private Task<Loaded> LoadAsync(CancellationToken cancellationToken) => loads.WealthAsync(cancellationToken);
+
+    internal async Task<Loaded> ReadAsync(CancellationToken cancellationToken)
     {
         var balancesTask = hub.BalancesAsync(cancellationToken);
         // Der DbContext verträgt keine gleichzeitigen Abfragen; der Hub nutzt eigene.

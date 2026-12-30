@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using KryptoSteuer.Application.Finance.Advice;
 using KryptoSteuer.Application.Wealth;
 using KryptoSteuer.Domain.Ledger;
 using C = KryptoSteuer.Application.Finance.PaymentCategory;
@@ -11,6 +12,10 @@ namespace KryptoSteuer.Application.Finance;
 /// <summary>Woraus der Text für die KI entsteht. Enthält noch Namen und genaue Beträge und verlässt die App nie; senden darf sie nur, was <see cref="MoneyBrief.Write"/> daraus macht.</summary>
 public sealed record MoneyFacts(SpendingView Spending, BudgetView Plan, IdeasView Ideas, WealthView Wealth, DateOnly Today)
 {
+    /// <summary>Stufe beim Anlegen, <c>null</c> ohne Angabe, und die Aufteilung dazu.</summary>
+    public MixLevel? Level { get; init; }
+    public AllocationView? Allocation { get; init; }
+
     /// <summary>Kurse oder Kontostände werden noch geladen.</summary>
     public bool Refreshing => Plan.Refreshing || Ideas.Refreshing || Wealth.Refreshing;
 }
@@ -41,7 +46,17 @@ public static partial class MoneyBrief
         (WealthClass.Other, "Sonstiger Besitz"), (WealthClass.Debt, "Schulden"),
     ];
 
-    /// <param name="wealth">Auch das Vermögen nach Arten und Vorschläge zu Depot, Börsen und Steuer; dafür braucht es eine eigene Zustimmung.</param>
+    /// <summary>Wie die Stufen und Klassen auf der Seite heißen.</summary>
+    private static readonly Dictionary<MixLevel, string> Levels = new()
+    {
+        [MixLevel.Savings] = "Nur Tagesgeld", [MixLevel.Cautious] = "Vorsichtig", [MixLevel.Balanced] = "Ausgewogen", [MixLevel.Growth] = "Wachstum", [MixLevel.Bold] = "Offensiv",
+    };
+    private static readonly Dictionary<MoneyKind, string> Kinds = new()
+    {
+        [MoneyKind.Cash] = "Tagesgeld", [MoneyKind.Bonds] = "Anleihen", [MoneyKind.Stocks] = "Aktien", [MoneyKind.Gold] = "Gold", [MoneyKind.Crypto] = "Krypto",
+    };
+
+    /// <param name="wealth">Auch das Vermögen nach Arten, Stufe und Aufteilung beim Anlegen und Vorschläge zu Depot, Börsen und Steuer; dafür braucht es eine eigene Zustimmung.</param>
     public static string Write(MoneyFacts facts, bool wealth)
     {
         var text = new StringBuilder();
@@ -117,6 +132,12 @@ public static partial class MoneyBrief
         {
             Head("Vermögen nach Arten");
             foreach (var (kind, name) in Classes) if (facts.Wealth.Groups.FirstOrDefault(g => g.Class == kind) is { Positions.Count: > 0 } group) Line($"- {name}: {Money(group.WithoutValue.Count == group.Positions.Count ? null : group.ValueEur)}{(group.WithoutValue.Count > 0 ? ", nicht alles davon hat einen bekannten Wert" : "")}");
+            if (facts.Level is { } level)
+            {
+                Head($"Anlegen, gewählte Stufe „{Levels[level]}“{(facts.Allocation is null ? "" : ": Anteil heute, dahinter Ziel, ohne die Reserve")}");
+                foreach (var row in facts.Allocation?.Rows ?? []) Line($"- {Kinds[row.Kind]}: {Percent(row.Share)}, {Percent(row.Target)}");
+                if (facts.Allocation is { } a) Line($"- Im Monat dafür übrig: {Money(a.PerMonth)}");
+            }
         }
 
         return text.ToString();
@@ -142,6 +163,8 @@ public static partial class MoneyBrief
             _ => null,
         };
     }
+
+    private static string Percent(decimal share) => $"{Math.Round(share * 100, MidpointRounding.AwayFromZero):0} %";
 
     private static string Month(DateOnly day) => day.ToString("MMMM yyyy", German);
 
