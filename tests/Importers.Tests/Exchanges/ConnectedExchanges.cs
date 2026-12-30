@@ -137,6 +137,34 @@ public sealed class KrakenContract : ExchangeContract
     protected override bool ReadsByPost(Uri uri) => uri.AbsolutePath is "/0/private/GetApiKeyInfo" or "/0/private/BalanceEx" or "/0/private/Ledgers";
 }
 
+public sealed class KrakenFuturesContract : ExchangeContract
+{
+    private sealed class Factory(Parts p) : IKrakenFuturesClientFactory
+    {
+        public IKrakenFuturesClient Create(KeyValues key) => new KrakenFuturesHttpClient(p.Http, key, p.Wait);
+    }
+
+    protected override IImporter Importer => new KrakenFuturesImporter();
+
+    protected override IKeyConnector Create(Parts p)
+    {
+        p.Http.BaseAddress = new Uri("https://futures.kraken.test");
+        return new KrakenFuturesSyncService(p.Store, p.ImportStore, p.Imports, p.Secrets, new Factory(p), p.Clock);
+    }
+
+    protected override string? Answer(HttpRequestMessage request, string body) => request.RequestUri!.AbsolutePath switch
+    {
+        "/api/auth/v1/api-keys/v3/check" => "{\"apiKey\":\"x\",\"accountUid\":\"00000000-0000-0000-0000-000000000001\",\"iiban\":null,\"permissions\":{\"general\":\"READ_ONLY\",\"transfer\":\"NO_ACCESS\"}}",
+        "/derivatives/api/v3/accounts" => "{\"result\":\"success\",\"accounts\":{\"cash\":{\"type\":\"cashAccount\",\"balances\":{}},\"flex\":{\"type\":\"multiCollateralMarginAccount\",\"currencies\":{\"XBT\":{\"quantity\":0.5}},\"totalUnrealized\":0}}}",
+        "/api/history/v3/account-log" => request.RequestUri.Query.Contains("from=") ? "{\"logs\":[]}"
+            : $"{{\"accountUid\":\"a\",\"logs\":[{{\"id\":7,\"booking_uid\":\"b7\",\"date\":\"{Now.AddDays(-2):yyyy-MM-ddTHH:mm:ss.fffZ}\",\"asset\":\"xbt\",\"info\":\"cross-exchange transfer\",\"contract\":null,\"old_balance\":0,\"new_balance\":0.5,\"fee\":null}}]}}",
+        _ => null,
+    };
+
+    protected override (HttpStatusCode, string) Expired => (HttpStatusCode.Unauthorized, $"{{\"error\":\"Unauthorized\",\"message\":\"{Key}\"}}");
+    protected override bool IsBalance(Uri uri) => uri.AbsolutePath == "/derivatives/api/v3/accounts";
+}
+
 public sealed class CoinbaseContract : ExchangeContract
 {
     private static readonly string Pem = CoinbaseKeys.New();

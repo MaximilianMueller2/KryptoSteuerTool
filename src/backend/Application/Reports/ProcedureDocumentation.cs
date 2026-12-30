@@ -83,11 +83,11 @@ public static class ProcedureDocumentation
             ]),
             new("Futures und Termingeschäfte",
             [
-                "Futures werden getrennt vom Kryptobestand erfasst und nie mit Anschaffungen vermischt. Realisierte Gewinne und Verluste, Funding-Zahlungen, Handelsgebühren und Liquidationen werden je Buchung mit dem EUR-Kurs des Buchungszeitpunkts umgerechnet und als Einkünfte aus Kapitalvermögen (Anlage KAP) zusammengefasst.",
+                "Futures werden getrennt vom Kryptobestand erfasst und nie mit Anschaffungen vermischt. Realisierte Gewinne und Verluste, Funding-Zahlungen, Handelsgebühren und Liquidationen werden je Buchung mit dem EUR-Kurs des Buchungstags umgerechnet und als Einkünfte aus Kapitalvermögen (Anlage KAP) zusammengefasst.",
             ]),
             new("EUR-Kurse",
             [
-                "Buchungen in EUR werden mit ihrem EUR-Betrag angesetzt. Für USD-Stablecoins gilt der Referenzkurs USD/EUR der Europäischen Zentralbank des Tages; für andere Werte der Kurs einer Börse zum Zeitpunkt der Buchung, zuerst der Börse, bei der das Konto geführt wird (Minutenkurs, sonst Stunden- oder Tageskurs). Kurse in USDT werden mit dem Referenzkurs der EZB in EUR umgerechnet.",
+                "Buchungen in EUR werden mit ihrem EUR-Betrag angesetzt. Für andere Währungen und USD-Stablecoins gilt der Referenzkurs der Europäischen Zentralbank des Tages; für andere Werte der Kurs einer Börse zum Zeitpunkt der Buchung, zuerst der Börse, bei der das Konto geführt wird (Minutenkurs, sonst Stunden- oder Tageskurs). Futures, die in einem anderen Coin als einem USD-Stablecoin abgerechnet werden, werden mit dem Tageskurs dieses Coins umgerechnet. Kurse in USDT werden mit dem Referenzkurs der EZB in EUR umgerechnet.",
                 "Wurde ein Coin zum Zeitpunkt der Buchung nicht gehandelt, gilt der zeitlich nächste Kurs höchstens drei Tage davor oder danach; die Quelle nennt dann dessen Zeitpunkt. Von Hand eingetragene Kurse sind mit der angegebenen Quelle aufgeführt.",
                 "Tageskurse der EZB gelten bis zum nächsten veröffentlichten Kurs, höchstens fünf Tage (Wochenenden und Feiertage); Kurse anderer Werte höchstens eine Stunde. Fehlt ein Kurs, wird nie 0 EUR angenommen; die Buchung bleibt als offener Befund stehen.",
                 "Alle verwendeten Kurse stehen mit Quelle und Kursdatum im Kursnachweis.",

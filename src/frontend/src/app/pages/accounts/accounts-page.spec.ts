@@ -410,7 +410,7 @@ describe('AccountsPage', () => {
     expect(el(fixture, 'template')).toBeNull();
   });
 
-  it('nimmt mit der Eingabetaste den einzigen Treffer und rät sonst nichts', async () => {
+  it('nimmt mit der Eingabetaste den genauen Namen und rät sonst nichts', async () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();
     http.expectOne('/api/accounts').flush([]);
@@ -424,9 +424,26 @@ describe('AccountsPage', () => {
     await search(fixture, 'bit');
     await enter();
     expect(el(fixture, 'chosen')).toBeNull();
+    // Kraken oder Kraken Futures? Erst der ganze Name ist eindeutig.
     await search(fixture, 'krak');
     await enter();
-    expect(text(fixture, 'chosen-type')).toBe('Börse · Irland');
+    expect(el(fixture, 'chosen')).toBeNull();
+    await search(fixture, 'kraken');
+    await enter();
+    expect(text(fixture, 'chosen')).toContain('Kraken');
+    expect(text(fixture, 'chosen')).not.toContain('Futures');
+  });
+
+  it('nimmt mit der Eingabetaste den einzigen Treffer auch beim halben Namen', async () => {
+    const { http, create } = setup(AccountsPage);
+    const fixture = create();
+    http.expectOne('/api/accounts').flush([]);
+    await fixture.whenStable();
+    await openForm(fixture);
+    await search(fixture, 'coinb');
+    el(fixture, 'provider-search')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+    await fixture.whenStable();
+    expect(text(fixture, 'chosen-type')).toBe('Börse · Luxemburg');
   });
 
   it('fragt bei unbekannten Anbietern nach der Art und erklärt den Unterschied', async () => {

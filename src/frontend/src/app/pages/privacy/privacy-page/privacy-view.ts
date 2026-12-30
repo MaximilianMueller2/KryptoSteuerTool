@@ -18,7 +18,7 @@ interface Provider { name: string; sees: string }
 const EXCHANGE = 'Sieht nur, dass deine eigenen Daten abgeholt werden.';
 const PROVIDERS: Record<string, Provider> = {
   bitget: { name: 'Bitget', sees: EXCHANGE }, bitvavo: { name: 'Bitvavo', sees: EXCHANGE }, bybit: { name: 'Bybit', sees: EXCHANGE },
-  kraken: { name: 'Kraken', sees: EXCHANGE }, coinbase: { name: 'Coinbase', sees: EXCHANGE },
+  kraken: { name: 'Kraken', sees: EXCHANGE }, 'kraken-futures': { name: 'Kraken Futures', sees: EXCHANGE }, coinbase: { name: 'Coinbase', sees: EXCHANGE },
   bank: { name: 'Enable Banking', sees: 'Holt Kontostand und Umsätze bei deiner Bank und reicht sie an deinen Rechner weiter.' },
   scalable: { name: 'Scalable Capital', sees: 'Das Programm des Brokers läuft auf deinem Rechner und liefert den Stand.' },
   wallet: { name: 'Blockchain-Dienste', sees: 'Sehen deine öffentlichen Adressen und könnten sie einander zuordnen.' },

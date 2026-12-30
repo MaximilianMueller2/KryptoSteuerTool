@@ -31,6 +31,10 @@ public abstract class KeyConnector(IExchangeSyncStore store, IImportStore import
     protected abstract Task<FetchedHistory> FetchAsync(KeyValues key, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     protected abstract Task<IReadOnlyDictionary<string, decimal>> FetchBalancesAsync(KeyValues key, CancellationToken cancellationToken);
 
+    /// <summary>Kontostand samt offener Futures; nur nötig, wo die Börse welche nennt.</summary>
+    protected virtual async Task<ExchangeStanding> FetchStandingAsync(KeyValues key, CancellationToken cancellationToken) =>
+        new(await FetchBalancesAsync(key, cancellationToken), new Dictionary<string, decimal>());
+
     /// <summary>Bringt die Angaben in die Form, die die Börse erwartet.</summary>
     protected virtual KeyValues Prepare(KeyValues key) => key;
 
@@ -91,8 +95,13 @@ public abstract class KeyConnector(IExchangeSyncStore store, IImportStore import
         string? skipped = null;
         try
         {
-            mismatches = BalanceReconciler.Compare(await FetchBalancesAsync(key, cancellationToken), await store.GetHoldingsAsync(accountId, cancellationToken));
-            await store.ApplyBalanceMismatchesAsync(accountId, DisplayName, mismatches, to, cancellationToken);
+            // Fehlen noch Buchungen, wäre jeder Unterschied zum Kontostand falscher Alarm.
+            if (fetched.Reached < to) skipped = $"{DisplayName} hat noch nicht alle Buchungen geliefert. Der nächste Abruf macht dort weiter, danach folgt der Abgleich mit dem Kontostand.";
+            else
+            {
+                mismatches = BalanceReconciler.Compare(await FetchBalancesAsync(key, cancellationToken), await store.GetHoldingsAsync(accountId, cancellationToken));
+                await store.ApplyBalanceMismatchesAsync(accountId, DisplayName, mismatches, to, cancellationToken);
+            }
         }
         catch (ExchangeApiException ex)
         {
@@ -104,12 +113,15 @@ public abstract class KeyConnector(IExchangeSyncStore store, IImportStore import
         return result;
     }
 
-    public async Task<IReadOnlyDictionary<string, decimal>> GetBalancesAsync(Guid accountId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<string, decimal>> GetBalancesAsync(Guid accountId, CancellationToken cancellationToken) =>
+        (await GetStandingAsync(accountId, cancellationToken)).Balances;
+
+    public async Task<ExchangeStanding> GetStandingAsync(Guid accountId, CancellationToken cancellationToken)
     {
         var key = KeyOf(await RequireAsync(accountId, cancellationToken));
         try
         {
-            return await FetchBalancesAsync(key, cancellationToken);
+            return await FetchStandingAsync(key, cancellationToken);
         }
         catch (ExchangeApiException ex)
         {

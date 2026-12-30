@@ -12,7 +12,7 @@ public interface IPriceBook
 
 /// <summary>
 /// Kurse im Speicher. <see cref="Find"/> liefert den letzten Kurs zum Zeitpunkt oder davor, höchstens <see cref="MaxAge"/> alt
-/// (Standard 5 Tage, damit Wochenenden und Feiertage bei EZB-Tageskursen überbrückt werden; je Kurs kürzer einstellbar). Bei gleichem Zeitpunkt gilt der zuletzt hinzugefügte.
+/// (Standard 5 Tage, damit Wochenenden und Feiertage bei EZB-Tageskursen überbrückt werden; je Kurs kürzer einstellbar; mit 0 gilt er nur für genau seinen Zeitpunkt). Bei gleichem Zeitpunkt gilt der zuletzt hinzugefügte.
 /// Sortiert wird erst bei der ersten Abfrage; danach darf aus mehreren Threads gelesen werden.
 /// </summary>
 public sealed class InMemoryPriceBook(TimeSpan? maxAge = null) : IPriceBook
@@ -49,6 +49,8 @@ public sealed class InMemoryPriceBook(TimeSpan? maxAge = null) : IPriceBook
             else high = mid;
         }
 
+        // Ein Kurs für genau eine frühere Buchung verdeckt die Kurse davor nicht.
+        while (low > 0 && quotes[low - 1] is { MaxAge: 0 } only && only.Ticks != ticks) low--;
         if (low == 0) return null;
         var q = quotes[low - 1];
         return ticks - q.Ticks <= q.MaxAge ? new PriceLookup(q.Price, q.Source, q.At) : null;

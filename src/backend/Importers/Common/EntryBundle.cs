@@ -112,8 +112,5 @@ public abstract class EntryBundleImporter : IImporter
 /// <summary>Landeswährungen der europäischen Börsen.</summary>
 internal static class Fiat
 {
-    private static readonly HashSet<string> Codes =
-        new(StringComparer.Ordinal) { "EUR", "USD", "GBP", "CHF", "CAD", "AUD", "JPY", "PLN", "CZK", "SEK", "DKK", "NOK", "HUF", "RON", "BGN", "TRY", "SGD", "AED", "BRL", "MXN" };
-
-    public static bool Is(string symbol) => Codes.Contains(symbol);
+    public static bool Is(string symbol) => AssetCatalog.IsCurrency(symbol);
 }

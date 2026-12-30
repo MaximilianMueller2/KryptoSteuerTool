@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using KryptoSteuer.Application;
+using KryptoSteuer.Application.Imports;
 
 namespace KryptoSteuer.Api.Exchanges;
 
@@ -125,6 +126,8 @@ public sealed class ExchangeLivePrices(IHttpClientFactory httpClients, CoinGecko
             missing = Missing(list);
         }
 
+        // CoinGecko kennt Coins, die wie eine Währung heißen; danach fragen ergäbe einen falschen Kurs.
+        missing.RemoveAll(AssetCatalog.IsCurrency);
         if (missing.Count == 0) return list with { Waiting = waiting && list.AtUtc is null };
         var search = Task.Run(() => gecko.FindAsync(missing, CancellationToken.None), CancellationToken.None);
         waiting |= !await SingleRun.WithinAsync(search, Patience, cancellationToken);
@@ -205,6 +208,8 @@ public sealed class ExchangeLivePrices(IHttpClientFactory httpClients, CoinGecko
             merged["USDT"] = rate;
         }
 
+        // Ein Dollar gilt wie überall in der App als ein USDT.
+        merged.TryAdd("USD", rate);
         foreach (var (symbol, price) in usdt)
             if (!symbol.Equals("EUR", StringComparison.OrdinalIgnoreCase)) merged.TryAdd(symbol, price * rate);
         return merged;

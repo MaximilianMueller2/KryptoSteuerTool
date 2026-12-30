@@ -394,7 +394,7 @@ export interface ConnectionStatus {
 export interface KeyField { name: string; label: string; secret: boolean; lines: boolean }
 
 /** Börsen, die sich über eine API abrufen lassen. */
-export type ApiProviderKey = 'bitget' | 'bitvavo' | 'bybit' | 'kraken' | 'coinbase';
+export type ApiProviderKey = 'bitget' | 'bitvavo' | 'bybit' | 'kraken' | 'kraken-futures' | 'coinbase';
 
 /** Verbindung zu Trade Republic über die gesetzliche Kontoschnittstelle. */
 export interface BankStatus {
