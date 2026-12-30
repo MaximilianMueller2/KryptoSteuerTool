@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using KryptoSteuer.Application.Ai;
 using KryptoSteuer.Application.Assets;
 using KryptoSteuer.Application.Bitcoin;
 using KryptoSteuer.Application.Equities;
@@ -21,6 +22,7 @@ public sealed class EquityEndpointTests : IAsyncLifetime
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
     private readonly FakeWeb _web = new();
+    private readonly FakeAi _ai = new();
     private WebApplicationFactory<Program> _factory = null!;
     private HttpClient _client = null!;
 
@@ -70,6 +72,27 @@ public sealed class EquityEndpointTests : IAsyncLifetime
         }
     }
 
+    /// <summary>Antwortet, statt einen kostenpflichtigen Dienst zu fragen, und merkt sich, was gesendet würde.</summary>
+    private sealed class FakeAi : IAiAnalyst
+    {
+        public AiQuestion? Asked { get; private set; }
+        public string Id => "probe";
+        public string Name => "Probe";
+        public string? Reject(string apiKey) => null;
+        public Task<IReadOnlyList<AiModel>> ModelsAsync(string apiKey, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<AiModel>>([new("m", "M")]);
+
+        public Task<AiReply> AskAsync(AiQuestion question, CancellationToken cancellationToken)
+        {
+            Asked = question;
+            var json = JsonSerializer.Serialize(new
+            {
+                summary = "Neuer Auftrag.", ranges = new[] { 7, 14, 30, 60, 90 }.Select(days => new { days, low = -1.0, middle = 0.2, high = 1.4, reason = "r" }), factors = new[] { new { topic = "position", effect = "good", term = "long", text = "x", url = "" } },
+                moves = Array.Empty<object>(), noise = new[] { "Ein Kursziel." }, signals = Array.Empty<object>(), risks = new[] { "r" }, events = Array.Empty<object>(), validUntil = "", validReason = "",
+            });
+            return Task.FromResult(new AiReply(json, "m", new(1, 1, 1), null, [], []));
+        }
+    }
+
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();
@@ -77,6 +100,7 @@ public sealed class EquityEndpointTests : IAsyncLifetime
         {
             foreach (var name in KryptoSteuer.Api.Bitcoin.BitcoinSourceExtensions.ClientNames.Concat(KryptoSteuer.Api.Market.MarketSourceExtensions.ClientNames).Append(KryptoSteuer.Api.Prices.EcbRatesClient.HttpClientName))
                 services.AddHttpClient(name).ConfigurePrimaryHttpMessageHandler(() => _web);
+            services.AddSingleton<IAiAnalyst>(_ai);
         }));
         _client = _factory.CreateClient();
         using var scope = _factory.Services.CreateScope();
@@ -247,6 +271,40 @@ public sealed class EquityEndpointTests : IAsyncLifetime
         influence.GetProperty("market").GetDouble().Should().BeApproximately(100, 0.1, "die erfundene Aktie folgt genau dem Markt");
         influence.GetProperty("beta").GetDouble().Should().BeApproximately(1, 0.01);
         (await Sheet("fernost-japan")).GetProperty("influence").ValueKind.Should().Be(JsonValueKind.Null, "der S&P 500 ist nicht ihr Heimatmarkt");
+    }
+
+    [Fact]
+    public async Task Eine_KI_prueft_eine_einzelne_Aktie_und_ihre_Korrektur_steht_neben_der_Spanne_der_App()
+    {
+        (await _client.PutAsJsonAsync("/api/ai/probe/key", new { key = "test" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var plain = await Sheet("muster");
+        plain.GetProperty("ai").ValueKind.Should().Be(JsonValueKind.Null);
+        var shown = plain.GetProperty("forecast").GetProperty("ranges").EnumerateArray().Select(r => r.GetProperty("days").GetInt32()).ToArray();
+
+        foreach (var unknown in new[] { "?kind=equities&id=gibt-es-nicht", "?kind=equities", "?kind=stocks&id=muster" }) (await _client.GetAsync("/api/ai" + unknown)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await _client.PostAsJsonAsync("/api/ai/analyses", new { provider = "probe", posts = true, kind = "equities", id = "muster" })).StatusCode.Should().Be(HttpStatusCode.Accepted);
+        JsonElement view;
+        do
+        {
+            await Task.Delay(50);
+            view = await _client.GetFromJsonAsync<JsonElement>("/api/ai?kind=equities&id=muster");
+        }
+        while (view.GetProperty("running").GetBoolean());
+
+        view.GetProperty("error").ValueKind.Should().Be(JsonValueKind.Null, view.GetRawText());
+        view.GetProperty("posts").ValueKind.Should().Be(JsonValueKind.Null);
+        var report = view.GetProperty("analyses")[0].GetProperty("report");
+        report.GetProperty("ranges").EnumerateArray().Select(r => r.GetProperty("days").GetInt32()).Should().BeSubsetOf(shown).And.NotBeEmpty();
+        report.GetProperty("noise")[0].GetString().Should().Be("Ein Kursziel.");
+        (await _client.GetFromJsonAsync<JsonElement>("/api/ai?kind=equities&id=leer")).GetProperty("analyses").GetArrayLength().Should().Be(0);
+        var input = await _client.GetFromJsonAsync<JsonElement>("/api/ai/input?provider=probe&posts=true&kind=equities&id=muster");
+        (_ai.Asked!.Input, _ai.Asked.Instructions).Should().Be((input.GetProperty("input").GetString()!, input.GetProperty("instructions").GetString()!), "gezeigt wird genau, was hinausgeht");
+        (await _client.GetAsync("/api/ai/input?provider=probe&posts=true&kind=equities&id=leer")).StatusCode.Should().Be(HttpStatusCode.NoContent, "ohne Kurse gibt es nichts zu prüfen");
+
+        var blended = await Sheet("muster");
+        blended.GetProperty("forecast").GetRawText().Should().Be(plain.GetProperty("forecast").GetRawText(), "die Rechnung der App bleibt daneben stehen");
+        blended.GetProperty("ai").GetProperty("state").GetString().Should().Be("Active");
+        blended.GetProperty("ai").GetProperty("stock").GetArrayLength().Should().Be(report.GetProperty("ranges").GetArrayLength());
     }
 
     [Fact]

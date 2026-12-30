@@ -3,7 +3,7 @@ import { Component, computed, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { AiAnalysis } from '../../../core/api/ai-api';
-import { formatNumber, formatUsd } from '../../../core/charts/scales';
+import { formatDay, formatNumber, formatUsd } from '../../../core/charts/scales';
 import { AiRanges } from '../ai-ranges/ai-ranges';
 import { DIRECTIONS, TOPICS, VERDICTS, outcomeText } from '../ai-readings';
 import { zoneName } from '../forecast-readings';
@@ -29,6 +29,8 @@ export class AiReport {
     .sort((a, b) => Number(a.effect === 'neutral') - Number(b.effect === 'neutral')));
   protected readonly unknown = computed(() => (this.analysis().report.factors ?? []).filter((f) => f.effect === 'unknown').map((f) => TOPICS[f.topic]).join(', '));
   protected readonly coins = computed(() => (this.analysis().report.coins ?? []).map((c) => ({ ...c, ...TONES[c.effect] })));
+  protected readonly moves = computed(() => (this.analysis().report.moves ?? []).map((m) => ({ ...m, day: formatDay(m.day) })));
+  protected readonly noise = computed(() => this.analysis().report.noise ?? []);
   protected readonly signals = computed(() => (this.analysis().report.signals ?? []).map((s) => ({ ...s, title: s.name, ...VERDICTS[s.verdict] })));
   protected readonly zones = computed(() => (this.analysis().report.zones ?? []).map((z) => ({ name: zoneName(z.low, z.high), reason: z.reason })));
   protected readonly outcome = computed(() => outcomeText(this.analysis()));

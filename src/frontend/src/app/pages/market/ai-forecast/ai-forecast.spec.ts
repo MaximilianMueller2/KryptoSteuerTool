@@ -183,6 +183,20 @@ describe('AiForecast', () => {
     expect(http.expectOne('/api/ai/analyses').request.body).toEqual({ provider: 'claude', model: '', posts: false, kind: 'commodities', id: 'gold' });
   });
 
+  it('nennt bei einer Aktie eigene Tage mit Quelle und was nicht zählte', () => {
+    fixture.componentRef.setInput('target', { kind: 'equities', id: 'muster', name: 'Muster' });
+    fixture.componentRef.setInput('open', true);
+    fixture.detectChanges();
+    for (const r of http.match((q) => q.url === '/api/ai')) if (!r.cancelled) r.flush(view({ analyses: [analysisOf({ kind: 'equities', price: 100, report: { ...analysisOf().report, scenarios: [], chart: '', ranges: [], factors: [{ topic: 'results', effect: 'good', term: 'short', text: 'Ausblick angehoben', url: 'https://a.example/1' }], moves: [{ day: '2026-08-12', text: 'Großauftrag', url: 'https://a.example/1' }], noise: ['Kursziel eines Hauses'] } })] }));
+    fixture.detectChanges();
+    expect(at('ai-moves')).toMatch(/12\.08\.2026.*Großauftrag.*a\.example/);
+    expect(at('ai-noise')).toContain('Kursziel');
+    expect(at('ai-latest')).toContain('Geschäftszahlen & Ausblick');
+    expect(at('ai-latest')).not.toContain('Was der Chart hergibt');
+    expect(at('ai-no-record')).toContain('nach einer Woche. Rückwirkend');
+    expect(at('ai')).toContain('gilt nur für Muster');
+  });
+
   it('startet nichts, solange ein anderer Wert geprüft wird', () => {
     vi.useFakeTimers();
     answer(view({ busy: 'Gold' }));

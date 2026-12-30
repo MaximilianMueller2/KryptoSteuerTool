@@ -19,7 +19,7 @@ describe('KI verbinden', () => {
   it('nennt alle Stellen, an denen die KI hilft, mit einem Weg dorthin', () => {
     const { fixture } = open();
     expect([...(fixture.nativeElement as HTMLElement).querySelectorAll('.uses a')].map((a) => a.getAttribute('href'))).toEqual([
-      '/markt/krypto/prognose?coin=BTC&ki=offen', '/markt/aktien/prognose?ki=offen', '/markt/rohstoffe/prognose?ki=offen', '/markt/aktien/lage/black-swan?ansicht=weltlage', '/finanzplan?ansicht=frage',
+      '/markt/krypto/prognose?coin=BTC&ki=offen', '/markt/aktien/prognose?ki=offen', '/markt/rohstoffe/prognose?ki=offen', '/markt/aktien/check', '/markt/aktien/lage/black-swan?ansicht=weltlage', '/finanzplan?ansicht=frage',
     ]);
     expect(text(fixture, 'ai-sheet')).toContain('bis du dort ausdrücklich zustimmst');
   });

@@ -33,6 +33,10 @@ public sealed record AiZone(double Low, double High, string Reason);
 /// <param name="Url">Nur geprüfte Adressen, siehe <see cref="AiNews"/>.</param>
 public sealed record AiFactor(string Topic, string Effect, string Term, string Text, string? Url);
 
+/// <summary>Was hinter einem Tag stand, an dem eine Aktie sich anders bewegte als der Markt.</summary>
+/// <param name="Url">Nur geprüfte Adressen, siehe <see cref="AiNews"/>.</param>
+public sealed record AiMove(DateOnly Day, string Text, string? Url);
+
 /// <summary>Ereignis, das nur einen der anderen Coins der Prognose betrifft, etwa eine große Freigabe gesperrter Coins.</summary>
 public sealed record AiCoinNote(string Symbol, string Effect, string Text, string? Url);
 
@@ -40,11 +44,13 @@ public sealed record AiCoinNote(string Symbol, string Effect, string Text, strin
 /// <param name="Factors">Befunde zu allem, was die App nicht messen kann; <paramref name="Coins"/> nennt Ereignisse einzelner anderer Coins. Beides fehlt bei Analysen vor dem 27.12.2026.</param>
 /// <param name="Zones">Kursbereiche für gestaffelte Käufe; bei älteren Analysen <c>null</c>.</param>
 /// <param name="ValidUntil">Tag des nächsten Termins, der die Einschätzung überholt (JJJJ-MM-TT); <paramref name="ValidReason"/> nennt ihn. Fehlt bei älteren Analysen.</param>
+/// <param name="Moves">Nur bei einzelnen Aktien, ebenso <paramref name="Noise"/>: verbreitete Meldungen, die die KI bewusst nicht zählen ließ.</param>
 /// <param name="Ranges">Von der KI korrigierte Spannen; unplausible fehlen. Bei Analysen vor Dezember 2026 <c>null</c>, ebenso die beiden folgenden.</param>
 public sealed record AiReport(
     string Summary, IReadOnlyList<AiScenario> Scenarios, IReadOnlyList<AiDriver> Drivers, string Chart, IReadOnlyList<string> Risks, IReadOnlyList<AiEvent> Events, IReadOnlyList<AiNews> News,
     IReadOnlyList<AiRange>? Ranges = null, IReadOnlyList<AiCorrection>? Corrections = null, IReadOnlyList<AiSignal>? Signals = null, IReadOnlyList<AiZone>? Zones = null, string? ValidUntil = null, string? ValidReason = null,
-    IReadOnlyList<AiFactor>? Factors = null, IReadOnlyList<AiCoinNote>? Coins = null);
+    IReadOnlyList<AiFactor>? Factors = null, IReadOnlyList<AiCoinNote>? Coins = null,
+    IReadOnlyList<AiMove>? Moves = null, IReadOnlyList<string>? Noise = null);
 
 /// <summary>Verbrauch in Token, samt Zwischenspeicher und Denken, und Zahl der Websuchen.</summary>
 /// <param name="Cached">So viel von <paramref name="Input"/> kam aus dem Zwischenspeicher des Anbieters und kostete nur einen Bruchteil.</param>
@@ -120,21 +126,26 @@ public sealed record AiProviderView(string Id, string Name, bool HasKey);
 /// <param name="Records">Bilanz über alle Werte der Klasse.</param>
 public sealed record AiView(IReadOnlyList<AiProviderView> Providers, int? Posts, bool Running, string? Busy, string? Error, IReadOnlyList<AiAnalysisView> Analyses, IReadOnlyList<AiRecord> Records, AiRenewal Renewal);
 
+/// <summary>Was eine KI prüfen kann. Der Name steht klein in Adressen und in der Datenbank.</summary>
+public enum AiKind { Crypto, Stocks, Commodities, Equities }
+
 /// <summary>Wert, dessen Prognose die KI prüft.</summary>
-public sealed record AiTarget(AssetClass Class, string Id, string Name)
+public sealed record AiTarget(AiKind Group, string Id, string Name)
 {
-    public static readonly AiTarget Bitcoin = new(AssetClass.Crypto, ForecastService.Coins[0].Symbol, ForecastService.Coins[0].Name);
+    public static readonly AiTarget Bitcoin = new(AiKind.Crypto, ForecastService.Coins[0].Symbol, ForecastService.Coins[0].Name);
 
     /// <summary>Kennung der Klasse in Adressen und in der Datenbank.</summary>
-    public string Kind { get; } = Class.ToString().ToLowerInvariant();
+    public string Kind { get; } = Group.ToString().ToLowerInvariant();
 
-    /// <summary>Ohne Angabe Bitcoin; <c>null</c>, wenn die KI diesen Wert nicht prüft.</summary>
+    /// <summary>Ohne Angabe Bitcoin; <c>null</c>, wenn die KI diesen Wert nicht prüft. Einzelne Aktien kennt nur <see cref="AiService.FindAsync"/>.</summary>
     public static AiTarget? Of(string? kind, string? id)
     {
         if (kind is null && id is null) return Bitcoin;
         if (kind == Bitcoin.Kind) return Bitcoin.Id.Equals(id, StringComparison.OrdinalIgnoreCase) ? Bitcoin : null;
-        return id is not null && AssetCatalog.Find(id.ToLowerInvariant()) is { } asset && new AiTarget(asset.Class, asset.Id, asset.Name) is var target && target.Kind == kind ? target : null;
+        return id is not null && AssetCatalog.Find(id.ToLowerInvariant()) is { } asset && new AiTarget(KindOf(asset.Class), asset.Id, asset.Name) is var target && target.Kind == kind ? target : null;
     }
+
+    public static AiKind KindOf(AssetClass kind) => kind switch { AssetClass.Crypto => AiKind.Crypto, AssetClass.Stocks => AiKind.Stocks, _ => AiKind.Commodities };
 }
 
 /// <summary>Stand eines Werts, an dem gespeicherte Analysen gemessen werden.</summary>
@@ -149,7 +160,7 @@ public sealed record AiCase(string Instructions, string Input, string Schema, Da
 /// <summary>Was sich je Klasse unterscheidet: Auftrag, Daten, Antwortform und Kursverlauf.</summary>
 public interface IAiSubject
 {
-    bool Covers(AssetClass kind);
+    bool Covers(AiKind kind);
 
     /// <summary>Beiträge von X können mitgehen.</summary>
     bool TakesPosts { get; }
