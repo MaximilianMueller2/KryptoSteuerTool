@@ -1,6 +1,6 @@
 import { ReturnArea, ReturnInputs, WageField } from '../../core/api/models';
 
-export type InputKey = Exclude<keyof ReturnInputs, 'commuteByCar' | 'monthsWithoutJob'>;
+export type InputKey = Exclude<keyof ReturnInputs, 'commuteByCar' | 'monthsWithoutJob' | 'answers' | 'progress' | 'otherIncomeKinds'>;
 
 export interface InputField {
   key: InputKey;
@@ -52,7 +52,7 @@ export const GROUPS: InputGroup[] = [
     lead: 'Bis 1.230 € im Jahr zieht das Finanzamt von selbst den Pauschbetrag ab. Darüber zählen deine tatsächlichen Kosten.',
     fields: [
       { key: 'commuteDays', label: 'Tage im Betrieb', unit: 'Tage' },
-      { key: 'commuteKilometres', label: 'Entfernung zur Arbeit', hint: 'Einfache Strecke, volle Kilometer', unit: 'km' },
+      { key: 'commuteKilometres', label: 'Entfernung', hint: 'Einfache Strecke, volle Kilometer', unit: 'km' },
       { key: 'homeOfficeDays', label: 'Tage im Homeoffice', hint: '6 € je Tag, höchstens 210 Tage', unit: 'Tage' },
       { key: 'workEquipment', label: 'Arbeitsmittel', hint: 'Laptop, Schreibtisch, Fachbücher (beruflicher Anteil)' },
       { key: 'training', label: 'Fortbildung' },
@@ -133,6 +133,9 @@ export const GROUPS: InputGroup[] = [
     fields: [{ key: 'section22Expenses', label: 'Werbungskosten' }],
   },
 ];
+
+const FIELDS = new Map(GROUPS.flatMap((g) => g.fields).map((f) => [f.key, f]));
+export const field = (key: InputKey): InputField => FIELDS.get(key)!;
 
 export const STATES: [string, string][] = [
   ['BW', 'Baden-Württemberg'], ['BY', 'Bayern'], ['BE', 'Berlin'], ['BB', 'Brandenburg'], ['HB', 'Bremen'], ['HH', 'Hamburg'], ['HE', 'Hessen'],

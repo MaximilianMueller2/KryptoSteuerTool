@@ -25,18 +25,7 @@
       <h2>{{ s.title }}</h2>
       <div class="grid">
         @for (f of s.fields; track f.key) {
-          <mat-form-field subscriptSizing="dynamic">
-            <mat-label>{{ f.label }}</mat-label>
-            @if (f.type === 'select') {
-              <mat-select [name]="f.key" [ngModel]="values()[f.key]" (ngModelChange)="set(f.key, $event)" [attr.data-testid]="'f-' + f.key">
-                @for (o of f.options; track o[0]) { <mat-option [value]="o[0]">{{ o[1] }}</mat-option> }
-              </mat-select>
-            } @else {
-              <input matInput [type]="f.type ?? 'text'" [name]="f.key" [attr.autocomplete]="f.autocomplete ?? 'off'" [ngModel]="values()[f.key]"
-                (ngModelChange)="set(f.key, $event)" [attr.data-testid]="'f-' + f.key" />
-            }
-            @if (f.hint) { <mat-hint>{{ f.hint }}</mat-hint> }
-          </mat-form-field>
+          <ks-profile-field [field]="f" [value]="values()[f.key]" (changed)="set(f.key, $event)" />
         }
       </div>
       @if ($first && married()) {

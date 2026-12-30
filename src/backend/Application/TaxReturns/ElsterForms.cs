@@ -124,9 +124,9 @@ public static class ElsterForms
         var needed = rules is null || e.Total + (unionOnTop ? 0m : i.UnionFees ?? 0m) > rules.WorkAllowance;
         if (needed && i is { CommuteKilometres: > 0, CommuteDays: > 0 })
         {
-            f.Number("27", "Weg zur Arbeit: Arbeitstage", i.CommuteDays, "Adresse der Arbeitsstätte dort eintragen; das Finanzamt berechnet die Pauschale.");
-            f.Number("27", "Weg zur Arbeit: Entfernung in km (einfach)", i.CommuteKilometres);
-            f.Number("27", i.CommuteByCar ? "davon mit eigenem oder überlassenem Pkw (km)" : "davon mit Bus, Bahn, Fahrrad oder zu Fuß (km)", i.CommuteKilometres);
+            f.Number("29", "Weg zur Arbeit: aufgesucht an Tagen", i.CommuteDays, "Die Adresse der Arbeitsstätte gehört in Zeile 27. Das Finanzamt berechnet die Pauschale.");
+            f.Number("30", "Weg zur Arbeit: Entfernung in km (einfach)", i.CommuteKilometres);
+            f.Number(i.CommuteByCar ? "31" : "33", i.CommuteByCar ? "davon mit eigenem oder überlassenem Pkw (km)" : "davon mit Bus, Bahn, Fahrrad oder zu Fuß (km)", i.CommuteKilometres);
         }
 
         if (needed)
@@ -141,7 +141,7 @@ public static class ElsterForms
             f.Up("54", "Arbeitsmittel", i.WorkEquipment, "Bezeichnung eintragen, z. B. Notebook, Fachliteratur.");
             f.Number("58", "Homeoffice: Anzahl Tage", i.HomeOfficeDays, "Ohne eigenen Arbeitsplatz im Betrieb gehört die Zahl in die nächste Zeile (59).");
             f.Up("60", "Fortbildungskosten", i.Training);
-            f.Up("61", "Weitere Werbungskosten", i.OtherWorkExpenses);
+            f.Up("62", "Weitere Werbungskosten", i.OtherWorkExpenses, "Bezeichnung eintragen, z. B. Bewerbungen.");
         }
 
         return f.Form("Anlage N", "Arbeitslohn und Werbungskosten",

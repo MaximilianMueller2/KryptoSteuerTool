@@ -175,6 +175,10 @@ public sealed class ElsterFormsTests
         Value(Build(new CryptoFacts(), wage), "Anlage N", "6").Should().Be("4300,55");
         Value(Build(new CryptoFacts(), wage), "Anlage N", "54").Should().BeNull();
         Value(Build(new CryptoFacts(), wage with { CommuteKilometres = 30, CommuteDays = 200 }), "Anlage N", "54").Should().Be("300");
+        // Amtlicher Vordruck 2025: Tage in Zeile 29, Kilometer in 30, davon Pkw in 31 oder andere Verkehrsmittel in 33, Sonstiges ab 62.
+        var trip = Build(new CryptoFacts(), wage with { CommuteKilometres = 30, CommuteDays = 200, OtherWorkExpenses = 45 });
+        new[] { "29", "30", "31", "33", "62" }.Select(l => Value(trip, "Anlage N", l)).Should().Equal("200", "30", "30", null, "45");
+        Value(Build(new CryptoFacts(), wage with { CommuteKilometres = 30, CommuteDays = 200, CommuteByCar = false }), "Anlage N", "33").Should().Be("30");
     }
 
     [Fact]

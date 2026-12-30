@@ -136,6 +136,44 @@ public sealed class TaxReturnEndpointTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Antworten_der_gefuehrten_Fragen_bleiben_gespeichert_und_nennen_was_offen_ist()
+    {
+        var id = await CreateReturn(await CreateProfile(Person()));
+        var view = await Json(await _client.PutAsJsonAsync($"/api/tax-returns/{id}", new
+        {
+            areas = new[] { "Employment", "Expenses" },
+            inputs = new
+            {
+                grossWage = 40000, wageTax = 4300, homeOfficeDays = 50, otherIncomeKinds = new[] { "Rental", "Minijob" }, progress = 40,
+                answers = new Dictionary<string, string> { ["donations"] = "no", ["medical"] = "later" },
+            },
+        }));
+
+        view.GetProperty("inputs").GetProperty("answers").GetProperty("donations").GetString().Should().Be("no");
+        view.GetProperty("work").GetProperty("total").GetDecimal().Should().Be(300m);
+        view.GetProperty("work").GetProperty("allowance").GetDecimal().Should().Be(1230m);
+        var checks = view.GetProperty("checks").EnumerateArray().Select(c => (Text: c.GetProperty("text").GetString()!, Question: c.GetProperty("question").GetString())).ToList();
+        checks.Should().Contain(c => c.Text.Contains("Vermietung") && c.Text.Contains("Anlage V") && c.Question == "income");
+        checks.Should().Contain(c => c.Text.Contains("für später") && c.Question == "medical");
+        checks.Should().NotContain(c => c.Text.Contains("Minijob"));
+        // Was mit Nein beantwortet ist, wird nicht noch einmal vorgeschlagen.
+        view.GetProperty("ideas").EnumerateArray().Select(i => i.GetString()).Should().NotContain(i => i!.Contains("Spenden"));
+
+        var card = (await _client.GetFromJsonAsync<JsonElement>("/api/tax-profiles")).GetProperty("profiles")[0].GetProperty("returns")[0];
+        card.GetProperty("progress").GetInt32().Should().Be(40);
+    }
+
+    [Theory]
+    [InlineData("""{"answers":{"donations":"vielleicht"}}""")]
+    [InlineData("""{"progress":140}""")]
+    public async Task Unbekannte_Antworten_werden_abgelehnt(string inputs)
+    {
+        var id = await CreateReturn(await CreateProfile(Person()));
+        var response = await _client.PutAsync($"/api/tax-returns/{id}", new StringContent($$"""{"areas":["Employment"],"inputs":{{inputs}}}""", Encoding.UTF8, "application/json"));
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task Jedes_Profil_rechnet_nur_mit_seinen_Konten()
     {
         var a = await ImportTrades("Börse A");

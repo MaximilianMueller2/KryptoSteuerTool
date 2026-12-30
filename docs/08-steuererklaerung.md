@@ -16,7 +16,9 @@ weitere Zahlen, dann eine Ausfüllhilfe mit den Zeilen der amtlichen Vordrucke. 
 
 ## Ablauf
 
-`TaxReturn` (eine je Profil und Jahr, Angaben verschlüsselt). Schritte: Auswahl, Angaben, Ergebnis, Abgabe. Bereiche mit Daten sind vorausgewählt;
+`TaxReturn` (eine je Profil und Jahr, Angaben verschlüsselt). Schritte: Fragen, Ergebnis, Abgabe. Die Fragen stellt `Interview` einzeln und nur, wenn sie zur Person passen;
+Konzept und Regeln stehen in [37](37-einfache-steuererklaerung.md). Antworten (`ReturnInputs.Answers`) steuern nur, was noch gefragt wird, gerechnet wird mit den Beträgen. „Alle Felder auf
+einer Seite“ zeigt weiter das ganze Formular. Zum Anfangen genügen Name und Jahr. Bereiche mit Daten sind vorausgewählt;
 abgewählte Bereiche mit steuerpflichtigem Ergebnis werden gemeldet, weil alle Einkünfte erklärt werden müssen. Ergebnis und Zeilen werden bei jedem
 Aufruf neu gerechnet und nicht gespeichert.
 
@@ -112,6 +114,7 @@ App nur Feldnamen, bis `ElsterForms.LinesVerified` nach einem Abgleich erweitert
 - Depots ohne deutschen Steuerabzug füllt die App aus den Buchungen (`SecurityFacts`, [36](36-wertpapiere.md)). Eigene Eintragungen gehen vor. Papiere mit Lieferanspruch zählen als andere private Verkäufe,
   aber nur in der Steuererklärung; ein davon getrennt gespeicherter Krypto-Report kennt sie nur, wenn man sie dort selbst angibt.
 - Lohn: Anlage N Z. 5–8, 20 (Kurzarbeitergeld), 51 (Fahrtkostenzuschüsse); Anlage Vorsorgeaufwand Z. 4, 9 (Arbeitgeberanteil), 11, 13, 34, 36 (Zuschüsse), 43.
+- Werbungskosten: Anlage N Z. 29 (Tage zur Arbeit), 30 (Kilometer), 31 (davon Pkw) oder 33 (andere Verkehrsmittel), 62 (Sonstiges). Bis #157 stand hier alles in Z. 27, das war falsch.
 - Volle Euro werden zugunsten gerundet (Einnahmen ab, Kosten auf), Steuerbeträge behalten Cent.
 - Werbungskosten erscheinen nur, wenn sie über dem Pauschbetrag von 1.230 EUR liegen.
 

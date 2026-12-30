@@ -1,0 +1,16 @@
+<div class="chapters" data-testid="question-list">
+  @for (c of chapters(); track c.title) {
+    <section>
+      <h3><mat-icon>{{ c.icon }}</mat-icon><span class="grow">{{ c.title }}</span><span class="muted count">{{ c.done }} von {{ c.rows.length }}</span></h3>
+      <ul>
+        @for (r of c.rows; track r.id) {
+          <li>
+            <button type="button" (click)="picked.emit(r.id)" [class.open]="r.open" [attr.data-testid]="'answer-' + r.id">
+              <mat-icon>{{ r.icon }}</mat-icon><span class="grow">{{ r.short }}</span><span class="answer">{{ r.text }}</span><mat-icon class="go">chevron_right</mat-icon>
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</div>

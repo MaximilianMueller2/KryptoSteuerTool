@@ -318,6 +318,8 @@ Der Weg des Nutzers: Konten füllen, „Krypto prüfen“ (offene Punkte klären
   Abgleich (#144; `ReportedTotals`, `SpecialEvents`, `/api/tax/filings/{id}/reported`, `filing-page`) ist umgesetzt; siehe `docs/06-berichte.md`. Reiner Vergleich, geht nie in die Steuer ein; seine Kursabfragen nie über das aufzeichnende Kursbuch (`Unrecorded`), sonst ändert sich der Kursnachweis. Nie gegen eine echte Meldung geprüft, die ersten kommen 2027.
 - **Steuererklärung.** Führt durch die ganze Einkommensteuererklärung, schätzt die Erstattung und nennt die Zeilen in ELSTER.
   Steuererklärung ist umgesetzt; siehe `docs/08-steuererklaerung.md`: Steuerprofile (Personen, Unternehmen nur Stammdaten) als Karten, Konten je Profil, Einkommensteuererklärung mit Schätzung für eine Person oder ein Paar, ELSTER-Zeilen (nur 2025 mit dem amtlichen Vordruck abgeglichen), Ausfüllhilfe als PDF (deckt P26 ab). Jährlich neu abgleichen: `ElsterForms` (Zeilen) und `IncomeTaxRules` (Tarif). Offen: direktes Senden (ERiC, Hersteller-ID nötig). Eine Erklärung für Unternehmen ist bewusst nicht vorgesehen.
+- **Geführte Fragen.** Eine Frage je Bildschirm statt eines Formulars, mit „Später“ und Fortschritt (ausdrücklicher Wunsch: niemand soll verzweifeln wie an ELSTER).
+  Geführte Steuererklärung (#158; `questions.ts`, `return-page/interview`, `question-list`, `income-choice`, `ReturnInputs.Answers`, `ReturnCheck.Question`) ist umgesetzt; Konzept, Abgleich und Regeln für neue Fragen in `docs/37-einfache-steuererklaerung.md`. Kennungen der Fragen nie ändern, gespeicherte Antworten hängen daran. Antworten steuern nur, was gefragt wird, gerechnet wird mit Beträgen. Ein Ja ohne Betrag gilt als „Später“.
 - **Paare.** Zwei Personen erklären gemeinsam oder einzeln, und die App zeigt beide Ergebnisse nebeneinander.
   Zusammenveranlagung (#151; `EstimateJoint`, `ProfileData.PartnerId`, `CoupleView`, `ElsterForms.Filer`, `/api/tax-returns/{id}/assessment`, `couple-switch`, `couple-choice`) ist umgesetzt; siehe `docs/08-steuererklaerung.md`. Je Person ein Profil und eine `TaxReturn`; Verbindung und Wahl stehen immer auf beiden Seiten. Freigrenzen nach § 23 und § 22 Nr. 3 nie zusammenlegen. Beide Wege nur nennen, nie zu einem raten.
 - **Lohnbelege.** Liest Lohnsteuerbescheinigung und Gehaltsabrechnung aus PDF oder Foto, damit niemand Zahlen abtippt.
@@ -489,6 +491,7 @@ Was fehlt oder nur eingeschränkt geprüft ist. Wer hier weiterbaut, streicht de
 | Datenmodell | `docs/03-datenmodell.md` |
 | Importe, Börsen, Banken, Broker, Wallets | `docs/04-importe.md`; Konzept `docs/26-aggregation-konzept.md` |
 | Steuerregeln, Berichte, Steuererklärung | `docs/05-steuerregeln.md`, `docs/06-berichte.md`, `docs/08-steuererklaerung.md` |
+| Einfache Steuererklärung: Konzept, Regeln für neue Fragen | `docs/37-einfache-steuererklaerung.md` |
 | Steuer auf Aktien und Fonds | `docs/36-wertpapiere.md` |
 | Betrieb, CI, Tempo und Messwerte, Backup und Restore | `docs/07-betrieb.md`, `scripts/` |
 | Vermögen | `docs/10-cockpit.md` |
