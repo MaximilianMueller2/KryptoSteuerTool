@@ -54,7 +54,7 @@ public sealed class EquityService(
 
         var cik = directory?.Find(equity.Ticker, equity.FullName, equity.American);
         var symbol = StockContracts.SymbolOf(equity);
-        var (numbersKey, eventsKey, closesKey) = ($"sec:{cik}", $"sec-events:{cik}", $"okx:{symbol}");
+        var (numbersKey, eventsKey, closesKey) = ($"sec:{cik}", $"sec-events:{cik}", ClosesKey(equity));
         var numbers = cik is null ? null : Start(numbersKey, NumbersAge, async (sp, token) => JsonSerializer.Serialize(await sp.GetRequiredService<ISecSource>().NumbersAsync(cik.Value, token)), await store.LoadAsync(numbersKey, cancellationToken));
         var before = cik is null ? null : await store.LoadAsync(eventsKey, cancellationToken);
         var events = cik is null ? null : Start(eventsKey, EventsAge, async (sp, token) => JsonSerializer.Serialize(await sp.GetRequiredService<ISecSource>().EventsAsync(cik.Value, Read<CompanyEvents>(before), token)), before);
@@ -63,10 +63,7 @@ public sealed class EquityService(
 
         var known = cik is null ? null : Read<CompanyNumbers>(await store.LoadAsync(numbersKey, cancellationToken));
         if (known?.Latest is null) known = null;
-        var points = equity.American ? Checked(Read<SeriesPoint[]>(await store.LoadAsync(closesKey, cancellationToken)) ?? [], equity) : [];
-        // Die eigene Aufzeichnung springt ein, wenn es keinen Kontrakt gibt oder sie länger reicht.
-        var recorded = await store.ClosesAsync(equity.Id, cancellationToken);
-        if (recorded.Count > points.Count) points = recorded;
+        var points = await PointsAsync(equity, cancellationToken);
 
         var told = cik is null ? null : Read<CompanyEvents>(await store.LoadAsync(eventsKey, cancellationToken));
         NumbersState StateOf(bool there, string key, Task? running) => !status.HasContact ? NumbersState.NoContact
@@ -80,6 +77,20 @@ public sealed class EquityService(
             StockOutlook.Of(clean, today), StateOf(told is not null, eventsKey, events), told is null ? null : CompanyFilings.DatesOf(told.Results, clean, today), told is null ? null : CompanyFilings.InsiderOf(told, today),
             equity.American ? StockForces.Of(clean, await FundAsync(MarketIds.LargeCapEtf, cancellationToken), await FundAsync(MarketIds.TechEtf, cancellationToken), told?.Results ?? [], today) : null);
     }
+
+    /// <summary>Gespeicherte Schlusskurse einer Aktie in US-Dollar, um Splits bereinigt, ältester zuerst; fragt keine fremde Quelle.</summary>
+    public async Task<IReadOnlyList<SeriesPoint>> ClosesAsync(string id, CancellationToken cancellationToken) =>
+        await FindAsync(id, cancellationToken) is { } equity ? StockCloses.Unsplit(await PointsAsync(equity, cancellationToken)).Closes : [];
+
+    private async Task<IReadOnlyList<SeriesPoint>> PointsAsync(EquityRef equity, CancellationToken cancellationToken)
+    {
+        var points = equity.American ? Checked(Read<SeriesPoint[]>(await store.LoadAsync(ClosesKey(equity), cancellationToken)) ?? [], equity) : [];
+        // Die eigene Aufzeichnung springt ein, wenn es keinen Kontrakt gibt oder sie länger reicht.
+        var recorded = await store.ClosesAsync(equity.Id, cancellationToken);
+        return recorded.Count > points.Count ? recorded : points;
+    }
+
+    private static string ClosesKey(EquityRef equity) => $"okx:{StockContracts.SymbolOf(equity)}";
 
     /// <summary>Ein Fonds zum Vergleich, um Splits bereinigt: Hier zählt der reine Wert, wie beim Kurs der Aktie.</summary>
     private async Task<IReadOnlyList<SeriesPoint>> FundAsync(string id, CancellationToken cancellationToken) =>

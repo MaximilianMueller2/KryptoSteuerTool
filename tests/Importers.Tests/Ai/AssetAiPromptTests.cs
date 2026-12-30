@@ -45,7 +45,7 @@ public partial class AssetAiPromptTests
         text.Should().StartWith("# Gold (Fonds mit Goldbarren), Stand: Schlusskurs vom 24.12.2026, gerechnet in Euro\n");
         text.Should().Contain(", 3: +7,9 %, ").And.Contain("12: +7,9 %.").And.NotContain("36: ");
         text.Should().Contain("Abstand zum höchsten Stand der letzten fünf Jahre: -12,6 %").And.Contain("Schwankung zuletzt 21 % im Jahr, üblich 16 %.");
-        text.Should().Contain("- 12: -18,1 % bis +22,1 %, Mitte +0,0 % | 50 %, 30 %, 30 % | 81 % (24 seit 2004)\n");
+        text.Should().Contain("- 12: -18,1 % bis +22,1 %, Mitte 0,0 % | 50 %, 30 %, 30 % | 81 % (24 seit 2004)\n");
         text.Should().NotContain("\n- 6: ").And.NotContain("\n- 24: ", "gesperrte und lange Zeiträume gehen nicht mit");
         text.Should().Contain("- [+] Über dem 200-Day MA: 1990 bis 2010 +3,0 %, 2011 bis 2025 +2,0 %; beide\n");
         text.Should().Contain("- [-] RSI über 70: nie\n").And.NotContain("RSI unter 30", "es besteht gerade nicht");

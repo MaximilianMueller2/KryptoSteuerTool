@@ -1,4 +1,4 @@
-import { InsiderSummary, ResultDates, StockForecast } from '../../core/api/equities-api';
+import { InsiderSummary, ResultDates, StockForecast, StockRange } from '../../core/api/equities-api';
 import { formatDay } from '../../core/charts/scales';
 import { horizonName } from '../market/forecast-readings';
 import { PriceRange } from '../market/price-ranges/price-ranges';
@@ -9,9 +9,9 @@ const daysTo = (day: string, today: string) => Math.round((Date.parse(day) - Dat
 const percent = (v: number) => `${v < 0 ? '−' : ''}${Math.abs(v).toLocaleString('de-DE', { maximumFractionDigits: 1 })}\u00a0%`;
 const people = (n: number) => (n === 1 ? '1 Person' : `${n} Personen`);
 
-/** Spannen in Euro. Eine Richtung kennt die Rechnung nicht, die Mitte ist der heutige Kurs. */
-export const stockRanges = (f: StockForecast, price: number): PriceRange[] =>
-  f.ranges.map((r) => ({ days: r.days, up: null, prices: [price * (1 + r.p10 / 100), price * (1 + r.p25 / 100), price, price * (1 + r.p75 / 100), price * (1 + r.p90 / 100)] }));
+/** Spannen in Euro, wo vorhanden mit der Korrektur der KI. Eine Richtung kennt die Rechnung der App nicht, die Mitte ist der heutige Kurs. */
+export const stockRanges = (f: StockForecast, price: number, corrected: StockRange[] = []): PriceRange[] =>
+  f.ranges.map((r) => corrected.find((c) => c.days === r.days) ?? r).map((r) => ({ days: r.days, up: null, prices: [price * (1 + r.p10 / 100), price * (1 + r.p25 / 100), price, price * (1 + r.p75 / 100), price * (1 + r.p90 / 100)] }));
 
 export const recordRows = (f: StockForecast): { name: string; outer: string; inner: string; periods: number }[] =>
   f.records.map((r) => ({ name: horizonName(r.days, false), outer: percent(r.outer), inner: percent(r.inner), periods: r.periods }));

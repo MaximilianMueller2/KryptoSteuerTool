@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **KI prüft einzelne Aktien:** Im Aktien-Check kann jetzt eine KI nachsehen, was hinter einer Aktie steckt: Geschäftszahlen und Ausblick, Kunden, Verfahren, Zölle und mehr. Sie erklärt auffällige Tage, nennt dir, was sie als unwichtig weglässt, und korrigiert die Kursspanne ein Stück. Nur wenn du es startest, mit deinem eigenen Schlüssel. Deine Bestände gehen dabei nie hinaus.
 - **Was bewegt diese Aktie?** Im Aktien-Check siehst du jetzt, wie viel der Kursbewegung vom Gesamtmarkt kam, wie viel von Technologie-Aktien und wie viel von der Firma selbst. Dazu die Tage, an denen die Aktie ganz anders lief als der Markt. Neben der Chartanalyse stehen die nächsten Quartalszahlen und wie stark der Kurs sonst darauf reagierte.
 - **Zinsen, Konjunktur und Weltlage geprüft:** Die Kursprognose für Aktien und Rohstoffe zeigt jetzt, welche Faktoren die App an der Vergangenheit geprüft hat und was herauskam. Keiner machte die Prognosen verlässlich genauer, auch nicht gemischt. Deshalb rechnet die App sie nicht heimlich ein, sondern sagt es dir.
 - **Steuererklärung bis zum Bescheid:** Zu jeder Ausgabe kannst du jetzt den Beleg aufheben, verschlüsselt auf deinem Rechner, und am Ende alles als ZIP mitnehmen. Vor der Abgabe zeigt dir die App deine Daten noch einmal und merkt sich, welche Formulare du schon übertragen hast. Kommt der Steuerbescheid, trägst du ein paar Zahlen ein und siehst sofort, wo das Finanzamt anders gerechnet hat und bis wann ein Einspruch möglich ist.

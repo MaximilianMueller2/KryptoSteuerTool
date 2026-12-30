@@ -55,4 +55,5 @@ public enum NumbersState { Ready, Loading, NoContact, NotListed, Unreachable }
 /// <param name="EventsState">Woran es liegt, wenn Termine und Käufe fehlen.</param>
 /// <param name="Results"><c>null</c>, wenn sich in den Meldungen keine Termine erkennen lassen, etwa bei ausländischen Firmen.</param>
 /// <param name="Influence">Woher die Bewegungen kamen; nur bei Aktien, die an US-Börsen gehandelt werden, und ab etwa fünf Monaten Kursen.</param>
-public sealed record EquitySheet(EquityCard Card, NumbersState State, CompanyNumbers? Numbers, CompanyCheck Check, int? Cik, bool Refreshing, SecStatus Sec, StockForecast? Forecast, NumbersState EventsState, ResultDates? Results, InsiderSummary? Insider, StockInfluence? Influence);
+/// <param name="Ai">Ob eine Analyse der KI noch zählt; <c>null</c> ohne Analyse.</param>
+public sealed record EquitySheet(EquityCard Card, NumbersState State, CompanyNumbers? Numbers, CompanyCheck Check, int? Cik, bool Refreshing, SecStatus Sec, StockForecast? Forecast, NumbersState EventsState, ResultDates? Results, InsiderSummary? Insider, StockInfluence? Influence, Ai.AiBlendView? Ai = null);
