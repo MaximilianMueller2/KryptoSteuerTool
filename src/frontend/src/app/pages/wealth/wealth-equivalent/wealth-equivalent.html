@@ -1,28 +1,29 @@
-@if (shown(); as e) {
+@if (prices().length) {
   @if (hidden()) {
-    <button matButton type="button" class="again" (click)="show(true)" data-testid="equivalent-show"><mat-icon>image</mat-icon><ng-container i18n="@@equivalent.show">Größenvergleich zeigen</ng-container></button>
+    <button matButton type="button" (click)="show(true)" data-testid="equivalent-show" i18n="@@equivalent.show">Größenordnung zeigen</button>
   } @else {
-    <section class="panel equivalent" aria-labelledby="gegenwert-titel" data-testid="equivalent">
-      <div class="frame">
-        @for (x of [e]; track x.id) {
-          <img [src]="'vergleich/' + x.id + '.webp'" [alt]="x.photo.alt" width="1080" height="720" loading="lazy" decoding="async" data-testid="equivalent-photo" />
+    <section class="panel" aria-labelledby="gegenwert-titel" data-testid="equivalent">
+      <div class="head">
+        <h2 id="gegenwert-titel" i18n="@@equivalent.title">Größenordnung</h2>
+        <button matButton type="button" (click)="show(false)" data-testid="equivalent-hide" i18n="@@equivalent.hide">Ausblenden</button>
+      </div>
+      <p class="muted" i18n="@@equivalent.about">Dein Vermögen neben bekannten Preisen in Deutschland.</p>
+      <ul class="bars">
+        @for (b of bars(); track b.id) {
+          <li [class.own]="b.own" data-testid="equivalent-bar">
+            <span class="name">{{ b.name }}</span>
+            <span class="track" aria-hidden="true"><span [style.width.%]="b.width"></span></span>
+            <span class="eur">{{ price(b.eur) }}</span>
+          </li>
         }
-      </div>
-      <div class="text">
-        <h2 id="gegenwert-titel" aria-live="polite"><span class="ratio">{{ ratio() }}</span>&ngsp;<span class="name" data-testid="equivalent-name">{{ e.as }}</span></h2>
-        <p class="price"><ng-container i18n="@@equivalent.price">Geschätzter Preis:</ng-container>&ngsp;<strong data-testid="equivalent-price">rund {{ price(e.eur) }}</strong></p>
-        <p class="muted small" i18n="@@equivalent.note">Nur ein Größenvergleich, keine Kaufempfehlung.</p>
-        <div class="actions">
-          @if (more()) { <button matButton="tonal" type="button" (click)="another()" data-testid="equivalent-next"><mat-icon>autorenew</mat-icon><ng-container i18n="@@equivalent.next">Anderer Vergleich</ng-container></button> }
-          <button matButton type="button" (click)="show(false)" data-testid="equivalent-hide" i18n="@@equivalent.hide">Ausblenden</button>
-        </div>
-        <details>
-          <summary i18n="@@equivalent.why">Woher kommt der Preis?</summary>
-          <p>{{ kindOf(e) }}: {{ e.basis }}. <ng-container i18n="@@equivalent.source">Quelle:</ng-container>&ngsp;<a [href]="e.source.url" target="_blank" rel="noopener noreferrer">{{ e.source.name }}</a>, Stand {{ stand(e) }}.</p>
-          <p i18n="@@equivalent.how">Die App nimmt aus einer festen Liste den Gegenstand, dessen Preis deinem Vermögen am nächsten kommt. Bei kleinen Schwankungen bleibt er derselbe. Die Preise sind gerundet und werden einmal im Jahr geprüft.</p>
-          <p><ng-container i18n="@@equivalent.photo">Beispielfoto, zugeschnitten:</ng-container>&ngsp;<a [href]="e.photo.url" target="_blank" rel="noopener noreferrer">{{ e.photo.by }}</a>, {{ e.photo.license }}</p>
-        </details>
-      </div>
+      </ul>
+      <details data-testid="equivalent-sources">
+        <summary i18n="@@equivalent.why">Woher kommen die Preise?</summary>
+        <ul class="plain">
+          @for (e of prices(); track e.id) { <li><strong>{{ e.name }}:</strong>&ngsp;{{ e.basis }}. <a [href]="e.source.url" target="_blank" rel="noopener noreferrer">{{ e.source.name }}</a>, Stand {{ stand(e) }}.</li> }
+        </ul>
+        <p i18n="@@equivalent.how">Die App nimmt aus einer festen Liste die Preise, die deinem Vermögen am nächsten liegen. Sie dienen nur der Einordnung und sind keine Kaufempfehlung.</p>
+      </details>
     </section>
   }
 }
