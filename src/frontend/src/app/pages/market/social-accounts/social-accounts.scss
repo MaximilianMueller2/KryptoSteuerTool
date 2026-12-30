@@ -3,3 +3,5 @@ li { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var
 .problem { display: block; color: var(--ks-low); font: var(--mat-sys-body-small); }
 form { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 mat-form-field { flex: 1 1 260px; max-width: 460px; }
+.checked { display: flex; align-items: center; gap: 4px; }
+.checked mat-icon { width: 16px; height: 16px; font-size: 16px; }

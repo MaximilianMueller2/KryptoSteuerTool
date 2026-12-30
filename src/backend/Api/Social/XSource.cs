@@ -86,6 +86,12 @@ public static class SocialExtensions
             c.MaxResponseContentBufferSize = 5_000_000;
         }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, AutomaticDecompression = System.Net.DecompressionMethods.All });
         services.AddSingleton<IChannelSource, TelegramSource>();
+        services.AddHttpClient(FeedSource.ClientName, c =>
+        {
+            c.Timeout = TimeSpan.FromSeconds(20);
+            c.MaxResponseContentBufferSize = 5_000_000;
+        }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AutomaticDecompression = System.Net.DecompressionMethods.All });
+        services.AddSingleton<IFeedSource, FeedSource>();
         return services;
     }
 }

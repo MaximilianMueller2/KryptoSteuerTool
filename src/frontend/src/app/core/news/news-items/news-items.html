@@ -5,6 +5,10 @@
       <div class="body">
         <a [href]="r.url" target="_blank" rel="noopener noreferrer" lang="en">{{ r.title }}</a>
         <p class="muted small"><span>{{ r.age }}</span><span>{{ r.about.label }}</span><span>{{ r.from }}</span></p>
+        @if (r.more.length) {
+          <details data-testid="news-related"><summary>{{ r.moreLabel }}</summary>
+            <ul class="related">@for (m of r.more; track m.url) { <li><a [href]="m.url" target="_blank" rel="noopener noreferrer" lang="en">{{ m.title }}</a><span class="muted small">{{ m.name }}, {{ m.age }}</span></li> }</ul></details>
+        }
         @if (r.rest) { <details><summary i18n="@@news.full">Ganzer Beitrag</summary><p class="rest" lang="en">{{ r.rest }}</p></details> }
       </div>
       <div class="side">

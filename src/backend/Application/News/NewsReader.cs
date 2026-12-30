@@ -10,7 +10,8 @@ public enum NewsTone { Bad = -1, Open = 0, Good = 1 }
 
 /// <param name="IsNews">Eine Meldung, keine Meinung und keine Werbung.</param>
 /// <param name="Coins">Genannte Coins, Reihenfolge wie in <see cref="NewsReader"/>.</param>
-public sealed record NewsReading(string Title, bool IsNews, NewsTopic Topic, NewsTone Tone, IReadOnlyList<string> Coins);
+/// <param name="IsAdvert">Werbung oder Einladung, nie eine Meldung.</param>
+public sealed record NewsReading(string Title, bool IsNews, NewsTopic Topic, NewsTone Tone, IReadOnlyList<string> Coins, bool IsAdvert = false);
 
 /// <summary>Ordnet englische Kurzmeldungen nach festen Wortregeln ein, auf dem eigenen Rechner und ohne KI: Telegram untersagt, Beiträge an eine KI zu geben.</summary>
 public static partial class NewsReader
@@ -34,7 +35,7 @@ public static partial class NewsReader
         (NewsTopic.Conflict, Words("wars?|military|missiles?|airstrikes?|invasion|invades?|troops|nuclear weapons?|tariffs?|sanctions?|cease-?fire|peace (?:deal|agreement|talks)"), false,
             Words("cease-?fire|peace (?:deal|agreement)|(?:removes?|lifts?|cuts?|lowers?|suspends?) (?:all )?(?:tariffs|sanctions)"),
             Words("war|military strikes?|missiles?|airstrikes?|invasion|invades?|(?:announces?|imposes?|raises?|new|\\d+%) .{0,20}(?:tariffs?|sanctions)")),
-        (NewsTopic.Rates, Words("fed|federal reserve|fomc|ecb|interest rates?|rate (?:cuts?|hikes?)|cpi|ppi|pce|inflation|money supply|quantitative (?:easing|tightening)"), false,
+        (NewsTopic.Rates, Words("fed|federal reserve|federal open market committee|fomc|ecb|monetary policy|discount rate|interest rates?|rate (?:cuts?|hikes?)|cpi|ppi|pce|inflation|money supply|quantitative (?:easing|tightening)"), false,
             Words("(?:cuts?|lowers?|slashes) (?:interest )?rates?|rate cuts?|(?:cpi|ppi|pce|inflation) (?:falls|drops|cools|slows)|lower than expect(?:ed|ations)|ends? quantitative tightening|quantitative easing"),
             Words("(?:raises?|hikes?) (?:interest )?rates?|rate hikes?|(?:cpi|ppi|pce|inflation) (?:rises|jumps|climbs|surges)|higher than expect(?:ed|ations)|quantitative tightening")),
         (NewsTopic.Law, Words("sec|cftc|senate|congress|bill|laws?|regulat(?:ion|ions|or|ors)|bans?|banned|approv(?:es|ed|al)|lawsuit|sues|court|licen[cs]e|executive order|mica|legal tender"), true,
@@ -51,7 +52,7 @@ public static partial class NewsReader
     [GeneratedRegex(@"^\W*(?:just in|breaking(?: news)?|new|update|alert|latest)\s*:\s*", RegexOptions.IgnoreCase)]
     private static partial Regex Prefix { get; }
 
-    [GeneratedRegex(@"#ad\b|#sponsored|\bsponsored\b|\bpromo(?:tion)?\b|sign up|referral|giveaway|\bairdrop is live|join (?:now|our)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"#ad\b|#sponsored|\bsponsored\b|\bpromo(?:tion)?\b|sign up|referral|giveaway|\bairdrop is live|\blive now\b|join (?:now|our)", RegexOptions.IgnoreCase)]
     private static partial Regex Advert { get; }
 
     [GeneratedRegex(@"\bnot\b|\bno\b|\bnever\b|n['’]t\b|\bdenies\b|\bunlikely\b|\bwithout\b|\bwarns?\b|\bcould\b|\bmay\b|\?", RegexOptions.IgnoreCase)]
@@ -73,7 +74,8 @@ public static partial class NewsReader
     private static readonly ConcurrentDictionary<string, HashSet<string>> Keys = new();
     private const int Remembered = 5000;
 
-    public static NewsReading Read(string text) => Known(Readings, text, Interpret);
+    /// <param name="newsroom">Beitrag einer Redaktion oder Behörde: zählt auch ohne „JUST IN“ als Nachricht.</param>
+    public static NewsReading Read(string text, bool newsroom = false) => Known(Readings, text, Interpret) is var r && newsroom && !r.IsNews && !r.IsAdvert ? r with { IsNews = true } : r;
 
     private static T Known<T>(ConcurrentDictionary<string, T> known, string text, Func<string, T> make)
     {
@@ -92,26 +94,35 @@ public static partial class NewsReader
         if (title.EndsWith(':')) title += " " + string.Join(", ", lines.Skip(1).TakeWhile(l => l.StartsWith('•')).Take(4).Select(l => l.TrimStart('•', ' ')));
         string[] coins = [.. Coins.Where(c => c.Pattern.IsMatch(text)).Select(c => c.Symbol)];
         var crypto = coins.Length > 0 || Crypto.IsMatch(text);
-        var isNews = prefix.Success && !Advert.IsMatch(text);
+        var advert = Advert.IsMatch(text);
+        var isNews = prefix.Success && !advert;
         foreach (var (topic, pattern, onlyCrypto, good, bad) in Rules)
         {
             if (!pattern.IsMatch(title) || topic == NewsTopic.Price && !crypto) continue;
             var (up, down) = (good?.IsMatch(title) == true, bad?.IsMatch(title) == true);
             var tone = up == down || onlyCrypto && !crypto || Doubt.IsMatch(title) ? NewsTone.Open : up ? NewsTone.Good : NewsTone.Bad;
-            return new(title, isNews, topic, tone, coins);
+            return new(title, isNews, topic, tone, coins, advert);
         }
 
-        return new(title, isNews, NewsTopic.Other, NewsTone.Open, coins);
+        return new(title, isNews, NewsTopic.Other, NewsTone.Open, coins, advert);
     }
 
     /// <summary>Zwei Kanäle melden dasselbe: Mindestens vier bedeutsame Wörter oder Zahlen und zwei Drittel der kürzeren Meldung stimmen überein.</summary>
-    public static bool Same(string a, string b)
+    public static bool Same(string a, string b) => Shared(a, b) is var (shared, shorter) && shared >= 4 && shared * 3 >= shorter * 2;
+
+    /// <summary>Ein Kanal wiederholt sich: Die kürzere Meldung steckt ganz in der längeren. Strenger als <see cref="Same"/>, weil Zahlenreihen desselben Kanals („Rohöl …“, „Benzin …“) fast gleich klingen.</summary>
+    public static bool Repeats(string a, string b) => Shared(a, b) is var (shared, shorter) && shared >= 4 && shared == shorter;
+
+    /// <summary>Zwei Kanäle berichten über denselben Vorgang, nicht unbedingt dasselbe: mindestens drei gemeinsame Wörter und die Hälfte der kürzeren Meldung. An rund 400 echten Beiträgen geprüft, siehe docs/11.</summary>
+    public static bool SameStory(string a, string b) => Shared(a, b) is var (shared, shorter) && shared >= 3 && shared * 2 >= shorter;
+
+    private static (int Shared, int Shorter) Shared(string a, string b)
     {
         var (x, y) = (Known(Keys, a, Key), Known(Keys, b, Key));
         var shared = 0;
         foreach (var word in x)
             if (y.Contains(word)) shared++;
-        return shared >= 4 && shared * 3 >= Math.Min(x.Count, y.Count) * 2;
+        return (shared, Math.Min(x.Count, y.Count));
 
         // „announces“ und „announced“ sollen gleich zählen: Es genügen die ersten fünf Zeichen.
         static HashSet<string> Key(string text) => [.. Token.Matches(text).Select(m => m.Value.ToUpperInvariant()).Where(w => !Filler.Contains(w)).Select(w => char.IsDigit(w[0]) || w.Length <= 5 ? w : w[..5])];
