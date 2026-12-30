@@ -1,0 +1,133 @@
+@if (error(); as e) {
+  <ks-alert data-testid="interview-error" (closed)="error.set(null)">{{ e }}</ks-alert>
+}
+<div class="progress" #top>
+  <span class="grow"><strong>{{ step()?.chapter?.title ?? 'Deine Antworten' }}</strong></span>
+  <span class="muted" data-testid="percent">{{ progress() }} % beantwortet</span>
+  <span class="track" role="progressbar" aria-label="Beantwortete Fragen" i18n-aria-label="@@interview.progress" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="progress()"><span [style.width.%]="progress()"></span></span>
+</div>
+
+@if (step(); as s) {
+  @let q = s.question;
+  <form class="question" (submit)="$event.preventDefault(); confirm(q)" [attr.data-testid]="'question-' + q.id">
+    <h2 #heading tabindex="-1">{{ title() }}</h2>
+    @if (lead()) { <p class="lead">{{ lead() }}</p> }
+
+    @switch (q.kind) {
+      @case ('income') {
+        <ks-income-choice [areas]="areas()" [kinds]="inputs().otherIncomeKinds ?? []" [summaries]="summaries()" (toggled)="toggled.emit($event)" (kindsChange)="setKinds($event)" />
+      }
+      @case ('wages') {
+        <ks-wage-documents [returnId]="view().id" [year]="view().year" [wages]="view().wages" [without]="inputs().monthsWithoutJob ?? []" (withoutChange)="changed.emit({ monthsWithoutJob: $event })" (updated)="updated.emit($event)" />
+        <details class="more" data-testid="by-hand">
+          <summary i18n="@@interview.byHand">Beträge ansehen oder von Hand eintragen</summary>
+          <p class="muted" i18n="@@interview.numbers">Die Nummern stehen links auf der Lohnsteuerbescheinigung.</p>
+          <div class="grid">
+            @for (f of fields(); track f.key) { <ks-amount-field [field]="f" [value]="inputs()[f.key]" [found]="found(f)" (changed)="set(f.key, $event)" /> }
+          </div>
+          <h3 i18n="@@interview.rareWages">Nur, wenn es dort steht</h3>
+          <div class="grid">
+            @for (f of rare(); track f.key) { <ks-amount-field [field]="f" [value]="inputs()[f.key]" [found]="found(f)" (changed)="set(f.key, $event)" /> }
+          </div>
+        </details>
+      }
+      @case ('yesno') {
+        <div class="choices" role="group" [attr.aria-label]="title()">
+          <button type="button" class="choice" [class.on]="answer() === 'yes'" [attr.aria-pressed]="answer() === 'yes'" (click)="yes(q)" data-testid="yes" i18n="@@interview.yes">Ja</button>
+          <button type="button" class="choice" [class.on]="answer() === 'no'" [attr.aria-pressed]="answer() === 'no'" (click)="no(q)" data-testid="no" i18n="@@interview.no">Nein</button>
+        </div>
+        @if (answer() === 'yes') {
+          @if (q.weekly) {
+            <div class="week">
+              <span i18n="@@interview.week">Tage je Woche:</span>
+              @for (n of days; track n) {
+                <button type="button" class="day" [class.on]="inputs()[q.weekly] === n * weeks" [attr.aria-pressed]="inputs()[q.weekly] === n * weeks" (click)="perWeek(q, n)" [attr.data-testid]="'week-' + n">{{ n }}</button>
+              }
+              <span class="muted small" i18n="@@interview.weekHint">Vorschlag mit {{ weeks }} Arbeitswochen im Jahr. Kennst du die genaue Zahl, trage sie unten ein.</span>
+            </div>
+          }
+          <div class="grid">
+            @for (f of fields(); track f.key) { <ks-amount-field [field]="f" [value]="inputs()[f.key]" (changed)="set(f.key, $event)" /> }
+            @if (q.id === 'commute') {
+              <mat-slide-toggle [checked]="inputs().commuteByCar !== false" (change)="changed.emit({ commuteByCar: $event.checked })" data-testid="by-car" i18n="@@interview.car">Mit dem eigenen Auto</mat-slide-toggle>
+            }
+          </div>
+          @if (rare().length) {
+            <details class="more">
+              <summary i18n="@@interview.rare">Weitere Zeilen der Bescheinigung</summary>
+              <div class="grid">
+                @for (f of rare(); track f.key) { <ks-amount-field [field]="f" [value]="inputs()[f.key]" (changed)="set(f.key, $event)" /> }
+              </div>
+            </details>
+          }
+          @if (!complete(q)) { <p class="muted small" data-testid="no-amount" i18n="@@interview.noAmount">Betrag gerade nicht zur Hand? Mit „Weiter“ merkt sich die App die Frage für später.</p> }
+        }
+      }
+      @case ('profile') {
+        @if (q.tiles) {
+          <div class="choices wide" role="group" [attr.aria-label]="title()">
+            @for (o of boxes()[0].options; track o[0]) {
+              <button type="button" class="choice" [class.on]="profile()[q.profile![0]] === o[0]" [attr.aria-pressed]="profile()[q.profile![0]] === o[0]" [disabled]="busy()" (click)="pick(q, o[0])" [attr.data-testid]="'pick-' + o[0]">{{ o[1] }}</button>
+            }
+          </div>
+          @if (q.id === 'marital' && married()) {
+            <div class="grid"><ks-profile-field [field]="marriedSince" [value]="profile().marriedSince" (changed)="setProfile('marriedSince', $event)" /></div>
+            @if (!profile().partnerId) {
+              <p class="muted" data-testid="add-partner"><ng-container i18n="@@interview.partner">Paare geben meist eine gemeinsame Steuererklärung ab. Die zweite Person bekommt ein eigenes Profil:</ng-container>&ngsp;<a routerLink="/steuererklaerung/profil/neu" [queryParams]="{ mit: person().id }" i18n="@@interview.addPartner">zweite Person anlegen</a></p>
+            }
+          }
+        } @else {
+          <div class="grid">
+            @for (f of boxes(); track f.key) { <ks-profile-field [field]="f" [value]="profile()[f.key]" (changed)="setProfile(f.key, $event)" /> }
+          </div>
+        }
+      }
+      @case ('crypto') {
+        <ul class="coins">
+          @for (a of coins(); track a.area) { <li><mat-icon>{{ a.hasData ? 'check_circle' : 'info' }}</mat-icon><span>{{ a.summary }}</span></li> }
+          @for (c of coinChecks(); track c.text) { <li class="open"><mat-icon>error</mat-icon><span>{{ c.text }}</span></li> }
+        </ul>
+        @if (coinChecks().length) {
+          <a matButton="tonal" routerLink="/meldung/neu" [queryParams]="{ jahr: view().year, schritt: 'pruefen', zurueck: view().id }" data-testid="check-coins"><mat-icon>fact_check</mat-icon> <ng-container i18n="@@interview.checkCoins">Krypto prüfen</ng-container></a>
+        } @else {
+          <a routerLink="/konten" i18n="@@interview.toAccounts">Fehlt ein Konto? Zu den Konten</a>
+        }
+      }
+    }
+
+    @if (q.more; as m) {
+      <details class="more" data-testid="help"><summary>{{ m.title }}</summary><ul>@for (p of m.points; track p) { <li>{{ p }}</li> }</ul></details>
+    }
+    @if (q.jobCost && view().work; as w) {
+      <div class="allowance" data-testid="allowance">
+        <span class="track" aria-hidden="true"><span [style.width.%]="(w.total / w.allowance) * 100"></span></span>
+        @if (w.total > w.allowance) {
+          <span><ng-container i18n="@@interview.over">Deine Kosten für den Job: {{ w.total | number: '1.0-0' }} €. Das ist mehr als der Pauschbetrag von {{ w.allowance | number: '1.0-0' }} €, deshalb zählen die echten Kosten.</ng-container></span>
+        } @else {
+          <span><ng-container i18n="@@interview.under">Deine Kosten für den Job: {{ w.total | number: '1.0-0' }} € von {{ w.allowance | number: '1.0-0' }} €. Bis dahin gilt der Pauschbetrag, den das Finanzamt von selbst abzieht.</ng-container></span>
+        }
+      </div>
+    }
+
+    <div class="nav">
+      @if (number() > 1) { <button matButton type="button" (click)="back()" data-testid="question-back" i18n="@@interview.back">Zurück</button> }
+      <button matButton type="button" (click)="open(null)" data-testid="to-list" i18n="@@interview.list">Übersicht</button>
+      <span class="grow"></span>
+      @if (q.kind !== 'income') { <button matButton type="button" (click)="later(q)" data-testid="later" i18n="@@interview.later">Später</button> }
+      @if (q.kind !== 'yesno' || answer() === 'yes' || answer() === 'no') {
+        <button matButton="filled" type="submit" [disabled]="busy() || (q.kind === 'income' && !hasIncome())" data-testid="question-next" i18n="@@interview.next">Weiter</button>
+      }
+    </div>
+  </form>
+} @else {
+  <div class="question" data-testid="overview">
+    <h2 #heading tabindex="-1">{{ openCount() === 0 ? 'Alle Fragen sind beantwortet' : openCount() === 1 ? 'Eine Frage ist noch offen' : openCount() + ' Fragen sind noch offen' }}</h2>
+    <p class="lead" i18n="@@interview.overview">Tippe eine Antwort an, um sie zu ändern. Alles ist gespeichert, du kannst jederzeit später weitermachen.</p>
+    <ks-question-list [steps]="steps()" [situation]="situation()" (picked)="open($event)" />
+    <div class="nav">
+      <button matButton type="button" (click)="allFields.emit()" data-testid="all-fields" i18n="@@interview.allFields">Alle Felder auf einer Seite</button>
+      <span class="grow"></span>
+      <button matButton="filled" type="button" (click)="finished.emit()" data-testid="to-result" i18n="@@interview.toResult">Zum Ergebnis</button>
+    </div>
+  </div>
+}

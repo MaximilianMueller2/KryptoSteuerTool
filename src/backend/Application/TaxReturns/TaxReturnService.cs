@@ -68,7 +68,7 @@ public sealed class TaxReturnService(
                 data?.TaxOffice, data?.LegalForm, data is null ? [] : Missing(p.Kind, data),
                 all.Where(a => a.TaxProfileId == p.Id || (single && a.TaxProfileId is null)).Select(Ref).ToList(),
                 returns.Where(r => r.ProfileId == p.Id).OrderByDescending(r => r.TaxYear)
-                    .Select(r => new ReturnListItem(r.Id, r.TaxYear, r.UpdatedAtUtc, r.SubmittedAtUtc)).ToList());
+                    .Select(r => new ReturnListItem(r.Id, r.TaxYear, r.UpdatedAtUtc, r.SubmittedAtUtc, json.TryRead<StoredInputs>(r.EncryptedInputs)?.Inputs.Progress)).ToList());
         }).ToList();
         var unassigned = profiles.Count > 1 ? all.Where(a => a.TaxProfileId is null).Select(Ref).ToList() : [];
         return new ProfileOverview(cards, unassigned, Enumerable.Range(0, 5).Select(n => Today.Year - n).ToList());
@@ -294,7 +294,9 @@ public sealed class TaxReturnService(
         return new TaxReturnView(r.Id, profile.Id, profile.DisplayName, year, me.Infos, own, checks,
             estimate, note, ReturnEstimate.Benefits(me.Tax, estimate, areas, inputs, facts, joint ? other?.Tax : null), ReturnEstimate.Ideas(areas, together is null ? inputs : ElsterForms.Together([inputs, together.Filer.Expenses]), facts),
             forms, ElsterForms.LinesVerified(year),
-            wages, deadlines.FirstOrDefault(d => d.LikelyMandatory) ?? deadlines[0], filingId, r.SubmittedAtUtc, r.UpdatedAtUtc, facts.Securities, couple);
+            wages, deadlines.FirstOrDefault(d => d.LikelyMandatory) ?? deadlines[0], filingId, r.SubmittedAtUtc, r.UpdatedAtUtc, facts.Securities, couple,
+            areas.Contains(ReturnArea.Employment) && IncomeTaxRules.For(year) is { } rules
+                ? new WorkCostView(ReturnEstimate.WorkExpenses(year, inputs).Total + (rules.UnionFeesOnTop ? 0m : inputs.UnionFees ?? 0m), rules.WorkAllowance) : null);
     }
 
     // ---- Bausteine ----
@@ -409,9 +411,9 @@ public sealed class TaxReturnService(
     {
         var (profile, data, year, areas, i, infos, run, facts) = (me.Profile, me.Data, me.Return.TaxYear, me.Areas, me.Inputs, me.Infos, me.Preview, me.Facts);
         var list = new List<ReturnCheck>();
-        void Error(string text, string? target = null) => list.Add(new ReturnCheck(CheckSeverity.Error, text, target));
-        void Warn(string text, string? target = null) => list.Add(new ReturnCheck(CheckSeverity.Warning, text, target));
-        void Info(string text, string? target = null) => list.Add(new ReturnCheck(CheckSeverity.Info, text, target));
+        void Error(string text, string? target = null, string? question = null) => list.Add(new ReturnCheck(CheckSeverity.Error, text, target, question));
+        void Warn(string text, string? target = null, string? question = null) => list.Add(new ReturnCheck(CheckSeverity.Warning, text, target, question));
+        void Info(string text, string? target = null, string? question = null) => list.Add(new ReturnCheck(CheckSeverity.Info, text, target, question));
 
         if (Missing(profile.Kind, data) is { Count: > 0 } missing) Error($"Im Profil fehlt noch: {string.Join(", ", missing)}.", "profile");
         if (year >= Today.Year) Warn($"{year} ist noch nicht vorbei. Das ist eine Vorschau; abgeben kannst du ab Januar {year + 1}.");
@@ -424,21 +426,26 @@ public sealed class TaxReturnService(
 
         // Alle Einkünfte gehören in die Erklärung: abgewählte Bereiche mit steuerpflichtigem Ergebnis melden.
         bool Skipped(ReturnArea a) => !areas.Contains(a) && infos.First(x => x.Area == a).HasData;
-        if (Skipped(ReturnArea.CryptoSpot) && !(facts.Section23BelowLimit && facts.Section23Total >= 0m)) Warn("Du hast Krypto-Verkäufe abgewählt, sie müssen aber erklärt werden.", "areas");
-        if (Skipped(ReturnArea.CryptoIncome) && !facts.Section22BelowLimit) Warn("Du hast Staking und Boni abgewählt, sie müssen aber erklärt werden.", "areas");
-        if (Skipped(ReturnArea.Futures)) Warn("Du hast Futures abgewählt. Gewinne ohne deutschen Steuerabzug müssen immer erklärt werden.", "areas");
-        if (!areas.Contains(ReturnArea.Securities) && facts.Securities is { ForeignAccounts.Count: > 0 }) Warn("Du hast Aktien und ETF abgewählt. Erträge ohne deutschen Steuerabzug müssen immer erklärt werden.", "areas");
+        if (Skipped(ReturnArea.CryptoSpot) && !(facts.Section23BelowLimit && facts.Section23Total >= 0m)) Warn("Du hast Krypto-Verkäufe abgewählt, sie müssen aber erklärt werden.", "areas", "income");
+        if (Skipped(ReturnArea.CryptoIncome) && !facts.Section22BelowLimit) Warn("Du hast Staking und Boni abgewählt, sie müssen aber erklärt werden.", "areas", "income");
+        if (Skipped(ReturnArea.Futures)) Warn("Du hast Futures abgewählt. Gewinne ohne deutschen Steuerabzug müssen immer erklärt werden.", "areas", "income");
+        if (!areas.Contains(ReturnArea.Securities) && facts.Securities is { ForeignAccounts.Count: > 0 }) Warn("Du hast Aktien und ETF abgewählt. Erträge ohne deutschen Steuerabzug müssen immer erklärt werden.", "areas", "income");
+
+        foreach (var kind in (i.OtherIncomeKinds ?? []).Distinct().Where(Uncounted.ContainsKey))
+            Warn($"{Uncounted[kind].Income} rechnet die App nicht mit, die Schätzung ist deshalb unvollständig. In Mein ELSTER gehört dafür die {Uncounted[kind].Form} dazu.", "areas", "income");
+        if ((i.Answers ?? new Dictionary<string, string>()).Where(a => a.Value == Answer.Later).Select(a => a.Key).ToList() is { Count: > 0 } later)
+            Warn(later.Count == 1 ? "1 Frage ist für später vorgemerkt." : $"{later.Count} Fragen sind für später vorgemerkt.", "inputs", later[0]);
 
         if ((await store.ListProfilesAsync(cancellationToken)).Count > 1 && (await accounts.ListAsync(cancellationToken)).Count(a => a.TaxProfileId is null && a.Type != AccountType.Bank) is > 0 and var open)
             Warn(open == 1 ? "Ein Konto gehört noch zu keinem Profil und fehlt deshalb in der Rechnung." : $"{open} Konten gehören noch zu keinem Profil und fehlen deshalb in der Rechnung.", "profile");
 
         if (areas.Contains(ReturnArea.Employment))
         {
-            if (i.GrossWage is null) Info("Bruttolohn und Lohnsteuer fehlen noch. Am einfachsten lädst du deine Gehaltsabrechnungen hoch.", "inputs");
-            if (i.WageTax > i.GrossWage) Error("Die Lohnsteuer ist höher als der Bruttolohn. Bitte prüfen.", "inputs");
-            if (i is { CommuteKilometres: > 0 } != i is { CommuteDays: > 0 }) Warn("Für den Arbeitsweg braucht es Kilometer und Tage.", "inputs");
-            if ((i.CommuteDays ?? 0) + (i.HomeOfficeDays ?? 0) > 260) Warn("Arbeitsweg und Homeoffice ergeben zusammen mehr als 260 Tage. Bitte prüfen.", "inputs");
-            if (i.HomeOfficeDays > IncomeTaxRules.HomeOfficeMaxDays) Info($"Homeoffice zählt höchstens an {IncomeTaxRules.HomeOfficeMaxDays} Tagen.", "inputs");
+            if (i.GrossWage is null) Info("Bruttolohn und Lohnsteuer fehlen noch. Am einfachsten lädst du deine Gehaltsabrechnungen hoch.", "inputs", "wages");
+            if (i.WageTax > i.GrossWage) Error("Die Lohnsteuer ist höher als der Bruttolohn. Bitte prüfen.", "inputs", "wages");
+            if (i is { CommuteKilometres: > 0 } != i is { CommuteDays: > 0 }) Warn("Für den Arbeitsweg braucht es Kilometer und Tage.", "inputs", "commute");
+            if ((i.CommuteDays ?? 0) + (i.HomeOfficeDays ?? 0) > 260) Warn("Arbeitsweg und Homeoffice ergeben zusammen mehr als 260 Tage. Bitte prüfen.", "inputs", "commute");
+            if (i.HomeOfficeDays > IncomeTaxRules.HomeOfficeMaxDays) Info($"Homeoffice zählt höchstens an {IncomeTaxRules.HomeOfficeMaxDays} Tagen.", "inputs", "homeoffice");
         }
 
         if (areas.Contains(ReturnArea.Securities))
@@ -451,20 +458,28 @@ public sealed class TaxReturnService(
             if (facts.Securities is { LossOffsetOpen: true } && i.DomesticLossesOther is null && i.DomesticLossesStocks is null)
                 Info("Bei einem Broker blieb ein Verlust übrig, bei einem anderen fiel Steuer an. Beides zusammen verrechnet nur das Finanzamt, und nur mit einer Verlustbescheinigung.", "securities");
             if (i.DomesticIncome is null && (facts.Securities is null ? infos.First(x => x.Area == ReturnArea.Securities).HasData : facts.Securities.DomesticAccounts.Count > 0))
-                Info("Aktien und ETF: Werte aus der Jahressteuerbescheinigung deines Brokers eintragen. Hat der Broker alles versteuert, darfst du sie auch weglassen.", "inputs");
-            if (i.WithheldTax > ((i.DomesticIncome ?? 0m) * 0.25m) + 1m) Warn("Die Kapitalertragsteuer ist höher als 25 % der Kapitalerträge. Bitte mit der Steuerbescheinigung vergleichen.", "inputs");
-            if (i.DomesticStockGains > (i.DomesticIncome ?? 0m)) Warn("Die Aktiengewinne sind höher als die gesamten Kapitalerträge. Bitte prüfen.", "inputs");
-            if ((i.AllowanceUsed ?? 0m) + (i.AllowanceUsedElsewhere ?? 0m) > 1000m && data.MaritalStatus != "married") Warn("Der Sparer-Pauschbetrag beträgt für eine Person höchstens 1.000 €.", "inputs");
+                Info("Aktien und ETF: Werte aus der Jahressteuerbescheinigung deines Brokers eintragen. Hat der Broker alles versteuert, darfst du sie auch weglassen.", "inputs", "broker");
+            if (i.WithheldTax > ((i.DomesticIncome ?? 0m) * 0.25m) + 1m) Warn("Die Kapitalertragsteuer ist höher als 25 % der Kapitalerträge. Bitte mit der Steuerbescheinigung vergleichen.", "inputs", "broker");
+            if (i.DomesticStockGains > (i.DomesticIncome ?? 0m)) Warn("Die Aktiengewinne sind höher als die gesamten Kapitalerträge. Bitte prüfen.", "inputs", "broker");
+            if ((i.AllowanceUsed ?? 0m) + (i.AllowanceUsedElsewhere ?? 0m) > 1000m && data.MaritalStatus != "married") Warn("Der Sparer-Pauschbetrag beträgt für eine Person höchstens 1.000 €.", "inputs", "broker");
             if (estimate is { TariffForCapital: true } && i.AllowanceUsedElsewhere > 0m)
-                Warn("Für die Günstigerprüfung müssen alle Kapitalerträge erklärt sein. Trage auch die Erträge ein, für die der Pauschbetrag schon genutzt wurde.", "inputs");
+                Warn("Für die Günstigerprüfung müssen alle Kapitalerträge erklärt sein. Trage auch die Erträge ein, für die der Pauschbetrag schon genutzt wurde.", "inputs", "broker");
             if (i.DomesticLossesOther > 0m || i.DomesticLossesStocks > 0m) Info("Für diese Verluste braucht das Finanzamt die Verlustbescheinigung deines Brokers.");
         }
 
         if (areas.Contains(ReturnArea.CryptoSpot) && facts.LossCarryIn > 0m && i.AssessedLossCarry is null)
-            Warn($"Aus deinen Daten ergeben sich {facts.LossCarryIn.ToString("N2", De)} € Krypto-Verluste aus Vorjahren. Sie zählen nur, wenn sie in den Vorjahren erklärt und festgestellt wurden. Trage den Betrag aus dem Bescheid ein, sonst 0.", "inputs");
+            Warn($"Aus deinen Daten ergeben sich {facts.LossCarryIn.ToString("N2", De)} € Krypto-Verluste aus Vorjahren. Sie zählen nur, wenn sie in den Vorjahren erklärt und festgestellt wurden. Trage den Betrag aus dem Bescheid ein, sonst 0.", "inputs", "losscarry");
         if (areas.Contains(ReturnArea.Employment)) list.AddRange(WageInputs.Checks(year, me.Own, me.Wages, Today));
         return list;
     }
+
+    /// <summary>Einnahmen, die erklärt werden müssen, für die es hier aber keine Rechnung gibt.</summary>
+    private static readonly Dictionary<OtherIncomeKind, (string Income, string Form)> Uncounted = new()
+    {
+        [OtherIncomeKind.Pension] = ("Deine Rente", "Anlage R"), [OtherIncomeKind.Freelance] = ("Deine freiberuflichen Einnahmen", "Anlage S"),
+        [OtherIncomeKind.Business] = ("Dein Gewerbe", "Anlage G"), [OtherIncomeKind.Rental] = ("Deine Einnahmen aus Vermietung", "Anlage V"),
+        [OtherIncomeKind.Farming] = ("Deine Land- und Forstwirtschaft", "Anlage L"),
+    };
 
     private static AreaInfo WageInfo(WageView wages) => new(ReturnArea.Employment, false, wages.Values.Count > 0,
         wages.Values.Count == 0 ? "Aus deinen Gehaltsabrechnungen"
@@ -532,6 +547,8 @@ public sealed class TaxReturnService(
             if (Math.Abs(value.Value) > 1_000_000_000m) throw new TaxReturnException("Ein Betrag ist zu groß.");
         }
 
+        if (inputs.Progress > 100 || inputs.Answers is { } answers && (answers.Count > 200 || answers.Any(a => a.Key.Length is 0 or > 40 || !Answer.All.Contains(a.Value))))
+            throw new TaxReturnException("Eine Antwort ist nicht lesbar. Bitte neu laden.");
         if (inputs.MonthsWithoutJob?.Any(m => m is < 1 or > 12) == true) throw new TaxReturnException("Ein Monat liegt zwischen 1 und 12.");
         if (inputs.CommuteDays > 366 || inputs.HomeOfficeDays > 366) throw new TaxReturnException("Ein Jahr hat höchstens 366 Tage.");
         if (inputs.CommuteKilometres > 2000) throw new TaxReturnException("Bitte die einfache Entfernung zur Arbeit in Kilometern eintragen.");

@@ -40,6 +40,8 @@ Offen stehen seitdem: alle Abschnitte des Finanzplans, die sechs Fragen des Fahr
 
 Bewusst geblieben: die Kategorien unter „Konten“ (ausdrücklicher Wunsch), die Bereiche der Marktlage mit ihrer Skala in der Zeile und die Schritte der Steuererklärung.
 
+Viele Angaben auf einmal (Steuererklärung) stellt die App als einzelne Fragen mit „Ja“, „Nein“ und „Später“, nie als langes Formular; siehe [37](37-einfache-steuererklaerung.md).
+
 ## Neue Seiten
 
 1. Gehört es zu einer vorhandenen Frage? Dann ein Abschnitt auf deren Seite.
