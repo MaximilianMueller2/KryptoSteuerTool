@@ -1,7 +1,7 @@
 namespace KryptoSteuer.TaxEngine.IncomeTax;
 
 /// <summary>
-/// Jahreswerte für die Schätzung der Einkommensteuer (Einzelveranlagung): Tarif § 32a EStG, Solidaritätszuschlag, Pauschalen und Höchstbeträge.
+/// Jahreswerte für die Schätzung der Einkommensteuer, je Person: Tarif § 32a EStG, Solidaritätszuschlag, Pauschalen und Höchstbeträge.
 /// Quellen und Prüfstand: docs/08-steuererklaerung.md.
 /// </summary>
 public sealed record IncomeTaxRules
@@ -65,13 +65,16 @@ public sealed record IncomeTaxRules
     /// <summary>Tarifliche Einkommensteuer: Einkommen und Ergebnis auf volle Euro abgerundet (§ 32a Abs. 1 Satz 6 EStG).</summary>
     public decimal Tax(decimal taxableIncome) => Math.Floor(Exact(Math.Floor(Math.Max(0m, taxableIncome))));
 
+    /// <summary>Splittingverfahren (§ 32a Abs. 5 EStG): das Zweifache der Steuer auf die Hälfte des gemeinsamen Einkommens. Mit einer Person der Grundtarif.</summary>
+    public decimal Split(decimal taxableIncome, int persons) => persons * Tax(Math.Floor(Math.Max(0m, taxableIncome)) / persons);
+
     /// <summary>Tarif mit Progressionsvorbehalt (§ 32b EStG); der besondere Steuersatz wird auf vier Dezimalstellen abgerundet.</summary>
-    public decimal Tax(decimal taxableIncome, decimal progression)
+    public decimal Tax(decimal taxableIncome, decimal progression, int persons = 1)
     {
         var income = Math.Floor(Math.Max(0m, taxableIncome));
-        if (progression <= 0m || income == 0m) return Tax(income);
+        if (progression <= 0m || income == 0m) return Split(income, persons);
         var total = Math.Floor(income + progression);
-        var percent = Math.Floor(Tax(total) / total * 1_000_000m) / 10_000m;
+        var percent = Math.Floor(Split(total, persons) / total * 1_000_000m) / 10_000m;
         return Math.Floor(income * percent / 100m);
     }
 
@@ -94,9 +97,12 @@ public sealed record IncomeTaxRules
         return x <= Zone4End ? (0.42m * x) - Zone4Offset : (0.45m * x) - Zone5Offset;
     }
 
-    /// <summary>Solidaritätszuschlag auf die tarifliche Steuer: 5,5 %, höchstens 11,9 % des Betrags über der Freigrenze (§ 4 SolzG).</summary>
-    public decimal Solidarity(decimal incomeTax) =>
-        incomeTax <= SolidarityThreshold ? 0m : Cent(Math.Min(incomeTax * 0.055m, (incomeTax - SolidarityThreshold) * 0.119m));
+    /// <summary>Solidaritätszuschlag auf die tarifliche Steuer: 5,5 %, höchstens 11,9 % des Betrags über der Freigrenze (§ 4 SolzG), die beim Splitting doppelt gilt.</summary>
+    public decimal Solidarity(decimal incomeTax, int persons = 1)
+    {
+        var over = incomeTax - (SolidarityThreshold * persons);
+        return over <= 0m ? 0m : Cent(Math.Min(incomeTax * 0.055m, over * 0.119m));
+    }
 
     /// <summary>Entfernungspauschale für ganze Kilometer; ohne eigenes Auto höchstens 4.500 EUR.</summary>
     public decimal Commute(int kilometres, int days, bool ownCar)

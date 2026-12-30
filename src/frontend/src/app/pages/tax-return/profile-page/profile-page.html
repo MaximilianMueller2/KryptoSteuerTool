@@ -39,6 +39,45 @@
           </mat-form-field>
         }
       </div>
+      @if ($first && married()) {
+        <div class="couple" data-testid="couple">
+          <h3 i18n="@@profile.couple">Gemeinsam mit</h3>
+          <p class="sub" i18n="@@profile.coupleSub">Paare geben in der Regel eine gemeinsame Steuererklärung ab. Jede Person hat ihr eigenes Profil mit ihren Konten und Lohnbelegen, die App rechnet beide zusammen.</p>
+          <div class="grid">
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label i18n="@@profile.marriedSince">Verheiratet oder verpartnert seit</mat-label>
+              <input matInput type="date" name="marriedSince" [ngModel]="values().marriedSince" (ngModelChange)="set('marriedSince', $event)" data-testid="f-marriedSince" />
+            </mat-form-field>
+            @if (partners().length) {
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label i18n="@@profile.partner">Profil der anderen Person</mat-label>
+                <mat-select name="partnerId" [ngModel]="values().partnerId ?? ''" (ngModelChange)="set('partnerId', $event)" data-testid="f-partnerId">
+                  <mat-option value="" i18n="@@profile.noPartner">Nicht verbunden</mat-option>
+                  @for (p of partners(); track p.id) { <mat-option [value]="p.id">{{ p.displayName }}</mat-option> }
+                </mat-select>
+              </mat-form-field>
+            }
+            @if (values().partnerId) {
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label i18n="@@profile.column">Im Vordruck zuerst</mat-label>
+                <mat-select name="formColumn" [ngModel]="values().formColumn ?? ''" (ngModelChange)="set('formColumn', $event)" data-testid="f-formColumn">
+                  <mat-option value="" i18n="@@profile.byName">Nach Alphabet</mat-option>
+                  <mat-option value="A" i18n="@@profile.meFirst">Diese Person</mat-option>
+                  <mat-option value="B" i18n="@@profile.otherFirst">Die andere Person</mat-option>
+                </mat-select>
+                <mat-hint i18n="@@profile.columnHint">Bei Mann und Frau steht der Ehemann zuerst, sonst zählt das Alphabet.</mat-hint>
+              </mat-form-field>
+            }
+          </div>
+          @if (!values().partnerId) {
+            @if (id) {
+              <a matButton="outlined" routerLink="/steuererklaerung/profil/neu" [queryParams]="{ mit: id }" data-testid="add-partner"><mat-icon>person_add</mat-icon> <ng-container i18n="@@profile.addPartner">Zweite Person anlegen</ng-container></a>
+            } @else if (!partners().length) {
+              <p class="muted small" i18n="@@profile.partnerLater">Speichere zuerst dieses Profil. Danach legst du die zweite Person an.</p>
+            }
+          }
+        </div>
+      }
     </section>
   }
 

@@ -1,0 +1,9 @@
+.people { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.person {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px;
+  background: none; color: var(--mat-sys-on-surface); font: var(--mat-sys-label-large); text-decoration: none; cursor: pointer;
+}
+.person.on { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); border-color: transparent; cursor: default; }
+.person:not(.on):hover { background: var(--mat-sys-surface-container-high); }
+.person mat-icon { font-size: 20px; width: 20px; height: 20px; }
+.open { color: var(--mat-sys-on-surface-variant); }

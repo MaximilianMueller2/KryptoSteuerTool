@@ -324,6 +324,11 @@ export class KsApi {
     return this.http.post<TaxReturnView>(`/api/tax-returns/${id}/submitted`, { submitted });
   }
 
+  /** Gemeinsam oder einzeln erklären; gilt für beide Personen. */
+  setAssessment(id: string, separate: boolean): Observable<TaxReturnView> {
+    return this.http.put<TaxReturnView>(`/api/tax-returns/${id}/assessment`, { separate });
+  }
+
   /** Speichert die Krypto-Unterlagen als Krypto-Report; die Antwort ist dessen ID. */
   createTaxReturnDocuments(id: string): Observable<{ id: string }> {
     return this.http.post<{ id: string }>(`/api/tax-returns/${id}/documents`, {});

@@ -13,7 +13,7 @@
   <section class="result" [class.pay]="(v.estimate?.refund ?? 0) < 0" [class.none]="!v.estimate || preliminary()" data-testid="estimate" aria-live="polite">
     @if (v.estimate; as e) {
       <div class="grow">
-        <span>{{ e.refund < 0 ? 'Voraussichtliche Nachzahlung' : 'Voraussichtliche Erstattung' }}</span>
+        <span>{{ e.refund < 0 ? 'Voraussichtliche Nachzahlung' : 'Voraussichtliche Erstattung' }}{{ e.persons === 2 ? ', gemeinsam' : '' }}</span>
         <strong>{{ abs(e.refund) | number: '1.0-0' }} €</strong>
         @if (preliminary()) { <span class="muted" data-testid="preliminary" i18n="@@return.preliminary">Zwischenstand, es fehlen noch Monate</span> }
       </div>
@@ -23,6 +23,10 @@
     <span class="state muted" data-testid="state">{{ saving() ? 'speichert …' : 'gespeichert' }}</span>
   </section>
   @if (saving()) { <mat-progress-bar mode="indeterminate" class="bar" /> }
+
+  @if (v.couple; as c) {
+    <ks-couple-switch [couple]="c" [name]="firstName()" [busy]="busy() || saving()" (start)="startPartner()" />
+  }
 
   <mat-stepper #stepper class="panel stepper" [orientation]="vertical() ? 'vertical' : 'horizontal'" labelPosition="bottom">
     <ng-template matStepperIcon="edit"><mat-icon>check</mat-icon></ng-template>
@@ -44,7 +48,10 @@
     </mat-step>
 
     <mat-step i18n-label="@@return.s3" label="Ergebnis">
-      <ks-return-result [view]="v" (goTo)="goTo($event)" />
+      @if (v.couple; as c) {
+        <ks-couple-choice [couple]="c" [name]="firstName()" [busy]="busy() || saving()" (separate)="assess($event)" />
+      }
+      <ks-return-result [view]="v" (goTo)="goTo($event)" (partner)="startPartner()" />
       <div class="nav">
         <button matButton matStepperPrevious i18n="@@return.prev2">Zurück</button>
         <button matButton="filled" matStepperNext data-testid="next-3" i18n="@@return.next3">Weiter zur Abgabe</button>

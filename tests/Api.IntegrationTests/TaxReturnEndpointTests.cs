@@ -181,4 +181,85 @@ public sealed class TaxReturnEndpointTests : IAsyncLifetime
         (await _client.DeleteAsync($"/api/tax-returns/{id}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await _client.GetAsync($"/api/tax-returns/{id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
+
+    private static object Spouse(string first, Guid? partnerId = null, string since = "2024-06-01", string? column = null) => new
+    {
+        kind = "Person",
+        accountIds = Array.Empty<Guid>(),
+        data = new
+        {
+            firstName = first, lastName = "Muster", birthDate = "1990-05-17", taxId = TaxId, street = "Musterweg", houseNumber = "1", postalCode = "12345", city = "Musterstadt",
+            state = "BY", religion = "VD", maritalStatus = "married", marriedSince = since, partnerId, formColumn = column, iban = "DE89370400440532013000",
+        },
+    };
+
+    private Task<JsonElement> View(Guid id) => _client.GetFromJsonAsync<JsonElement>($"/api/tax-returns/{id}");
+
+    private async Task<JsonElement> Wage(Guid id, decimal wage, decimal tax) =>
+        await Json(await _client.PutAsJsonAsync($"/api/tax-returns/{id}", new { areas = new[] { "Employment" }, inputs = new { grossWage = wage, wageTax = tax } }));
+
+    [Fact]
+    public async Task Paar_erklaert_gemeinsam_oder_einzeln_und_die_Wahl_gilt_fuer_beide()
+    {
+        var kim = await CreateProfile(Spouse("Kim"));
+        var alex = await CreateProfile(Spouse("Alex", kim));
+        (await _client.GetFromJsonAsync<JsonElement>($"/api/tax-profiles/{kim}")).GetProperty("data").GetProperty("partnerId").GetGuid().Should().Be(alex, "die Verbindung steht in beiden Profilen");
+
+        var a = await CreateReturn(alex);
+        var view = await Wage(a, 80_000m, 20_000m);
+        view.GetProperty("estimate").ValueKind.Should().Be(JsonValueKind.Null, "die Angaben von Kim fehlen noch");
+        view.GetProperty("estimateNote").GetString().Should().Contain("Kim");
+        view.GetProperty("couple").GetProperty("partnerReturnId").ValueKind.Should().Be(JsonValueKind.Null);
+
+        var k = await CreateReturn(kim);
+        (await Wage(k, 20_000m, 100m)).GetProperty("couple").GetProperty("partnerReturnId").GetGuid().Should().Be(a);
+        view = await View(a);
+        var joint = view.GetProperty("estimate");
+        joint.GetProperty("persons").GetInt32().Should().Be(2);
+        var couple = view.GetProperty("couple");
+        joint.GetProperty("refund").GetDecimal().Should().BeGreaterThan(couple.GetProperty("ownRefund").GetDecimal() + couple.GetProperty("partnerRefund").GetDecimal());
+        (await View(k)).GetProperty("estimate").GetProperty("refund").GetDecimal().Should().Be(joint.GetProperty("refund").GetDecimal());
+        view.GetProperty("benefits").EnumerateArray().Select(b => b.GetProperty("title").GetString()).Should().Contain("Gemeinsame Steuererklärung");
+        Line(view, "Anlage N · Kim", "5").Should().Be("20000");
+        Line(view, "Anlage N · Alex", "5").Should().Be("80000");
+        Line(view, "Hauptvordruck ESt 1 A", "22").Should().Be("Kim", "ohne eigene Angabe zählt das Alphabet");
+        Line(await View(k), "Hauptvordruck ESt 1 A", "22").Should().Be("Kim", "die Reihenfolge ist auf beiden Seiten gleich");
+        await Json(await _client.PutAsJsonAsync($"/api/tax-profiles/{kim}", Spouse("Kim", alex, column: "A")));
+        view = await View(a);
+        Line(view, "Hauptvordruck ESt 1 A", "22").Should().Be("Alex", "Kim steht jetzt als Person A in beiden Profilen");
+        Encoding.ASCII.GetString(await _client.GetByteArrayAsync($"/api/tax-returns/{a}/pdf"), 0, 4).Should().Be("%PDF");
+
+        view = await Json(await _client.PutAsJsonAsync($"/api/tax-returns/{a}/assessment", new { separate = true }));
+        view.GetProperty("estimate").GetProperty("persons").GetInt32().Should().Be(1);
+        view.GetProperty("estimate").GetProperty("refund").GetDecimal().Should().Be(couple.GetProperty("ownRefund").GetDecimal());
+        view.GetProperty("couple").GetProperty("joint").GetProperty("persons").GetInt32().Should().Be(2, "der Vergleich bleibt sichtbar");
+        Line(view, "Anlage N", "5").Should().Be("80000");
+        (await Wage(k, 20_000m, 100m)).GetProperty("couple").GetProperty("separate").GetBoolean().Should().BeTrue("die Wahl gilt für beide und übersteht das Speichern");
+    }
+
+    [Fact]
+    public async Task Abgabe_zaehlt_fuer_beide_und_geloeschte_Profile_loesen_die_Verbindung()
+    {
+        var kim = await CreateProfile(Spouse("Kim"));
+        var alex = await CreateProfile(Spouse("Alex", kim));
+        var (a, k) = (await CreateReturn(alex), await CreateReturn(kim));
+        await Json(await _client.PostAsJsonAsync($"/api/tax-returns/{a}/submitted", new { submitted = true }));
+        (await View(k)).GetProperty("submittedAtUtc").ValueKind.Should().Be(JsonValueKind.String);
+
+        (await _client.DeleteAsync($"/api/tax-profiles/{alex}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _client.GetFromJsonAsync<JsonElement>($"/api/tax-profiles/{kim}")).GetProperty("data").GetProperty("partnerId").ValueKind.Should().Be(JsonValueKind.Null);
+        (await View(k)).GetProperty("couple").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    [Fact]
+    public async Task Vor_dem_Jahr_der_Hochzeit_rechnet_jede_Person_fuer_sich()
+    {
+        var kim = await CreateProfile(Spouse("Kim", since: "2026-06-01"));
+        await CreateProfile(Spouse("Alex", kim, "2026-06-01"));
+        var view = await Wage(await CreateReturn(kim), 40_000m, 4_000m);
+        view.GetProperty("couple").ValueKind.Should().Be(JsonValueKind.Null);
+        view.GetProperty("estimate").GetProperty("persons").GetInt32().Should().Be(1);
+
+        (await _client.PutAsJsonAsync($"/api/tax-profiles/{kim}", Spouse("Kim", kim))).StatusCode.Should().Be(HttpStatusCode.BadRequest, "niemand erklärt mit sich selbst");
+    }
 }
