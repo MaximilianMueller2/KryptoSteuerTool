@@ -11,7 +11,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { forkJoin } from 'rxjs';
 import { Alert } from '../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../core/api/ks-api';
-import { Account, ProfileData, TaxProfileKind, keepsBookings } from '../../../core/api/models';
+import { Account, ProfileCard, ProfileData, TaxProfileKind, keepsBookings } from '../../../core/api/models';
 import { MARITAL, RELIGIONS, STATES } from '../catalog';
 
 interface Field {
@@ -71,6 +71,9 @@ const COMPANY: { title: string; fields: Field[] }[] = [
   { title: 'Anschrift', fields: PERSON[2].fields },
 ];
 
+/** Was die zweite Person eines Paares meist gleich hat. Der Nachname wird nicht vermutet. */
+const SHARED: (keyof ProfileData)[] = ['marriedSince', 'taxOffice', 'iban', 'street', 'houseNumber', 'postalCode', 'city', 'state'];
+
 /** Steuerprofil anlegen oder bearbeiten: Stammdaten einmal eintragen, dann gelten sie für jedes Jahr. */
 @Component({
   selector: 'ks-profile-page',
@@ -82,7 +85,10 @@ export class ProfilePage {
   private readonly api = inject(KsApi);
   private readonly router = inject(Router);
 
-  protected readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id');
+  private readonly route = inject(ActivatedRoute).snapshot;
+  protected readonly id = this.route.paramMap.get('id');
+  /** `?mit=`: Dieses neue Profil ist für die zweite Person eines Paares. */
+  private readonly partnerOf = this.route.queryParamMap?.get('mit') ?? null;
   protected readonly kind = signal<TaxProfileKind>('Person');
   protected readonly values = signal<ProfileData>({});
   protected readonly accounts = signal<Account[]>([]);
@@ -92,6 +98,9 @@ export class ProfilePage {
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly sections = computed(() => (this.kind() === 'Company' ? COMPANY : PERSON));
+  private readonly profiles = signal<ProfileCard[]>([]);
+  protected readonly married = computed(() => this.kind() === 'Person' && this.values().maritalStatus === 'married');
+  protected readonly partners = computed(() => this.profiles().filter((p) => p.kind === 'Person' && p.id !== this.id && p.readable));
 
   constructor() {
     const fail = (e: unknown) => this.error.set(errorMessage(e));
@@ -99,6 +108,7 @@ export class ProfilePage {
       next: ([all, overview]) => {
         const accounts = all.filter(keepsBookings);
         this.accounts.set(accounts);
+        this.profiles.set(overview.profiles);
         const others = overview.profiles.filter((p) => p.id !== this.id);
         this.takenBy.set(Object.fromEntries(others.flatMap((p) => p.accounts.map((a) => [a.id, p.displayName]))));
         // Beim ersten Profil sind alle Konten vorausgewählt.
@@ -113,6 +123,14 @@ export class ProfilePage {
           this.values.set(p.data);
           this.selected.set(new Set(p.accountIds));
         },
+        error: fail,
+      });
+    } else if (this.partnerOf) {
+      const partnerId = this.partnerOf;
+      this.api.taxProfile(partnerId).subscribe({
+        next: (p) => this.values.update((v) => ({
+          ...Object.fromEntries(SHARED.filter((k) => p.data[k]).map((k) => [k, p.data[k]])), maritalStatus: 'married', partnerId, ...v,
+        })),
         error: fail,
       });
     }

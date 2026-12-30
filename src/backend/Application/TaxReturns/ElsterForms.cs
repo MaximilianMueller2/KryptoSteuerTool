@@ -14,27 +14,65 @@ public static class ElsterForms
 
     public static bool LinesVerified(int year) => year == 2025;
 
-    public static IReadOnlyList<ElsterForm> Build(
-        int year, ProfileData profile, IReadOnlySet<ReturnArea> areas, ReturnInputs i, CryptoFacts crypto, IncomeTaxEstimate? estimate)
+    /// <summary>Was die Vordrucke über eine Person brauchen.</summary>
+    /// <param name="Name">Vorname, damit in einer gemeinsamen Erklärung klar ist, wessen Wert es ist.</param>
+    public sealed record Filer(string Name, ProfileData Profile, IReadOnlySet<ReturnArea> Areas, ReturnInputs Inputs, CryptoFacts Crypto)
     {
-        var forms = new List<ElsterForm?>
+        public bool Has(ReturnArea area) => Areas.Contains(area);
+        public ReturnInputs Expenses => Has(ReturnArea.Expenses) ? Inputs : new ReturnInputs();
+    }
+
+    public static IReadOnlyList<ElsterForm> Build(
+        int year, ProfileData profile, IReadOnlySet<ReturnArea> areas, ReturnInputs i, CryptoFacts crypto, IncomeTaxEstimate? estimate, bool separate = false) =>
+        Build(year, [new Filer("", profile, areas, i, crypto)], estimate, separate);
+
+    /// <summary>
+    /// Eine Erklärung für eine Person oder ein Paar. Je Person gibt es eigene Anlagen N, KAP und KAP-INV; Hauptvordruck, Vorsorgeaufwand, SO und private Ausgaben
+    /// füllt ein Paar gemeinsam aus.
+    /// </summary>
+    /// <param name="separate">Verheiratet, aber jede Person gibt eine eigene Erklärung ab.</param>
+    public static IReadOnlyList<ElsterForm> Build(int year, IReadOnlyList<Filer> filers, IncomeTaxEstimate? estimate, bool separate = false)
+    {
+        var both = filers.Count > 1;
+        ElsterForm Own(Filer f, ElsterForm form) => both ? form with { Name = $"{form.Name} · {f.Name}" } : form;
+        // Gemeinsame Vordrucke haben je Person eine Spalte; das Feld nennt dann den Namen.
+        ElsterForm? Shared(ReturnArea area, Func<Filer, ElsterForm> of)
         {
-            Main(profile),
-            areas.Contains(ReturnArea.Employment) ? Employment(year, i) : null,
-            areas.Contains(ReturnArea.Employment) ? Provisions(i) : null,
-            areas.Contains(ReturnArea.CryptoSpot) || areas.Contains(ReturnArea.CryptoIncome) ? Other(areas, crypto) : null,
-            areas.Contains(ReturnArea.Futures) || areas.Contains(ReturnArea.Securities) ? Capital(areas, i, crypto, estimate) : null,
-            areas.Contains(ReturnArea.Securities) ? Funds(ForeignCapital.Of(i, crypto)) : null,
-            areas.Contains(ReturnArea.Expenses) ? Special(i) : null,
-            areas.Contains(ReturnArea.Expenses) ? Household(i) : null,
-            areas.Contains(ReturnArea.Expenses) ? Burden(i) : null,
-            areas.Contains(ReturnArea.CryptoSpot) && crypto.LossCarryIn > 0m ? LossCarry(year, crypto) : null,
-        };
+            var parts = filers.Where(f => f.Has(area)).Select(f => (f.Name, Form: of(f))).ToList();
+            if (parts.Count == 0) return null;
+            return parts[0].Form with { Lines = parts.SelectMany(p => both ? p.Form.Lines.Select(l => l with { Label = $"{p.Name}: {l.Label}" }) : p.Form.Lines).ToList() };
+        }
+
+        var costs = Together(filers.Select(f => f.Expenses).ToList());
+        List<ElsterForm?> forms =
+        [
+            Main(filers[0].Profile, both ? filers[1].Profile : null, separate),
+            .. filers.Where(f => f.Has(ReturnArea.Employment)).Select(f => Own(f, Employment(year, f.Inputs))),
+            Shared(ReturnArea.Employment, f => Provisions(f.Inputs)),
+            Other(filers),
+            .. filers.Where(f => f.Has(ReturnArea.Futures) || f.Has(ReturnArea.Securities)).SelectMany(f => new[]
+            {
+                Own(f, Capital(f.Areas, f.Inputs, f.Crypto, estimate)), Own(f, f.Has(ReturnArea.Securities) ? Funds(ForeignCapital.Of(f.Inputs, f.Crypto)) : new ElsterForm("", "", [])),
+            }),
+            Special(costs), Household(costs), Burden(costs),
+            Shared(ReturnArea.CryptoSpot, f => LossCarry(year, f.Crypto)),
+        ];
         var result = forms.Where(f => f is { Lines.Count: > 0 }).Select(f => f!).ToList();
         return LinesVerified(year) ? result : result.Select(f => f with { Lines = f.Lines.Select(l => l with { Line = null }).ToList() }).ToList();
     }
 
-    private static ElsterForm Main(ProfileData p)
+    /// <summary>Private Ausgaben beider Personen; bei einem Paar zählt nur die Summe.</summary>
+    internal static ReturnInputs Together(IReadOnlyList<ReturnInputs> all)
+    {
+        decimal? Sum(Func<ReturnInputs, decimal?> of) => all.Any(i => of(i) is not null) ? all.Sum(i => of(i) ?? 0m) : null;
+        return all[0] with
+        {
+            CraftsmenLabour = Sum(i => i.CraftsmenLabour), HouseholdServices = Sum(i => i.HouseholdServices), Donations = Sum(i => i.Donations), MedicalCosts = Sum(i => i.MedicalCosts),
+            MedicalReimbursed = Sum(i => i.MedicalReimbursed), ChurchTaxPaid = Sum(i => i.ChurchTaxPaid), ChurchTaxRefunded = Sum(i => i.ChurchTaxRefunded),
+        };
+    }
+
+    private static ElsterForm Main(ProfileData p, ProfileData? partner, bool separate)
     {
         var f = new Lines();
         f.Text("4", "Steuernummer", p.TaxNumber);
@@ -49,6 +87,23 @@ public static class ElsterForms
         f.Text("14", "Hausnummer", p.HouseNumber);
         f.Text("15", "Postleitzahl", p.PostalCode);
         f.Text("16", "Wohnort", p.City);
+        if (partner is not null || separate)
+        {
+            f.Text("18", "Verheiratet oder verpartnert seit", p.MarriedSince?.ToString("dd.MM.yyyy", De));
+            f.Yes("19", separate ? "Einzelveranlagung von Ehegatten / Lebenspartnern" : "Zusammenveranlagung",
+                separate ? "Beide geben eine eigene Erklärung ab und kreuzen hier dasselbe an." : null);
+        }
+
+        if (partner is not null)
+        {
+            f.Text("20", "Zweite Person: Identifikationsnummer", partner.TaxId);
+            f.Text("20", "Zweite Person: Geburtsdatum", partner.BirthDate?.ToString("dd.MM.yyyy", De));
+            f.Text("21", "Zweite Person: Name", partner.LastName);
+            f.Text("22", "Zweite Person: Vorname", partner.FirstName);
+            f.Text("23", "Zweite Person: Religion", partner.Religion, partner.Religion == "VD" ? "Bedeutet: keine Kirchensteuer." : null);
+            f.Text("24", "Zweite Person: Ausgeübter Beruf", partner.Occupation);
+        }
+
         f.Text("30", "IBAN (für die Erstattung)", p.Iban);
         return f.Form("Hauptvordruck ESt 1 A", "Persönliche Angaben und Bankverbindung", "Mein ELSTER füllt viele dieser Felder aus deinem Benutzerkonto vor.");
     }
@@ -108,7 +163,19 @@ public static class ElsterForms
         return f.Form("Anlage Vorsorgeaufwand", "Versicherungen");
     }
 
-    private static ElsterForm Other(IReadOnlySet<ReturnArea> areas, CryptoFacts c)
+    private static ElsterForm Other(IReadOnlyList<Filer> filers)
+    {
+        var form = Other(filers[0].Areas, filers[0].Crypto, false);
+        if (filers.Count == 1) return form;
+        // Verkäufe: Der Vordruck hat Platz für einen einzelnen Verkauf, alle weiteren beider Personen stehen als Summe in ihrer Spalte.
+        var second = Other(filers[1].Areas, filers[1].Crypto, form.Lines.Any(l => l.Line == "45"));
+        return form with { Lines = [.. Named(filers[0], form), .. Named(filers[1], second)] };
+
+        static IEnumerable<ElsterLine> Named(Filer p, ElsterForm f) => f.Lines.Select(l => l with { Label = $"{p.Name}: {l.Label}" });
+    }
+
+    /// <param name="onlySum">Der Platz für den einzelnen Verkauf ist schon belegt.</param>
+    private static ElsterForm Other(IReadOnlySet<ReturnArea> areas, CryptoFacts c, bool onlySum)
     {
         var f = new Lines();
         var net22 = c.Section22Income - c.Section22Expenses;
@@ -123,6 +190,13 @@ public static class ElsterForms
 
         if (areas.Contains(ReturnArea.CryptoSpot) && c.Disposals.Count > 0 && !(c.Section23BelowLimit && c.Section23Total >= 0m))
         {
+            const string Sheet = "Laut Einzelaufstellung im Steuerreport; den Report als Beleg mitschicken.";
+            if (onlySum)
+            {
+                f.Down("59", c.Disposals.Count == 1 ? "Gewinn / Verlust aus einer Veräußerung" : $"Gewinne / Verluste aus {c.Disposals.Count} Veräußerungen", c.Disposals.Sum(d => d.GainEur), Sheet);
+                return f.Form("Anlage SO", "");
+            }
+
             var first = c.Disposals[0];
             var rest = c.Disposals.Skip(1).ToList();
             var gain = Math.Floor(first.ProceedsEur) - Math.Ceiling(first.CostEur) - Math.Ceiling(first.FeeEur);
@@ -135,7 +209,7 @@ public static class ElsterForms
             f.Down("51", "Gewinn / Verlust", gain);
             f.Down("58", "Zurechnung des Betrags aus Zeile 51", gain);
             if (rest.Count > 0)
-                f.Down("59", rest.Count == 1 ? "Gewinn / Verlust aus einer weiteren Veräußerung" : $"Gewinne / Verluste aus {rest.Count} weiteren Veräußerungen", rest.Sum(d => d.GainEur), "Laut Einzelaufstellung im Steuerreport; den Report als Beleg mitschicken.");
+                f.Down("59", rest.Count == 1 ? "Gewinn / Verlust aus einer weiteren Veräußerung" : $"Gewinne / Verluste aus {rest.Count} weiteren Veräußerungen", rest.Sum(d => d.GainEur), Sheet);
         }
 
         return f.Form("Anlage SO", "Kryptowerte: Verkäufe (§ 23) und Zuflüsse (§ 22 Nr. 3)");
@@ -237,7 +311,7 @@ public static class ElsterForms
     private static ElsterForm LossCarry(int year, CryptoFacts c)
     {
         var f = new Lines();
-        f.Yes("17", $"Verlustvortrag zum 31.12.{year - 1} wurde festgestellt",
+        if (c.LossCarryIn > 0m) f.Yes("17", $"Verlustvortrag zum 31.12.{year - 1} wurde festgestellt",
             $"Verlust aus privaten Veräußerungsgeschäften: {c.LossCarryIn.ToString("N2", De)} €. Nur ankreuzen, wenn es dazu einen Feststellungsbescheid gibt.");
         return f.Form("Anlage Sonstiges", "Verlustvortrag aus dem Vorjahr");
     }

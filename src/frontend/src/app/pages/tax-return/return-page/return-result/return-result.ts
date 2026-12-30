@@ -16,6 +16,8 @@ export class ReturnResult {
   readonly view = input.required<TaxReturnView>();
   /** Springt zu einem Schritt der Strecke. */
   readonly goTo = output<number>();
+  /** Öffnet die Angaben der anderen Person eines Paares. */
+  readonly partner = output<void>();
 
   protected readonly abs = Math.abs;
   /** Alle Steuern des Jahres zusammen: was gezahlt wurde, minus Erstattung. */

@@ -4,3 +4,6 @@ mat-button-toggle mat-icon { margin-right: 4px; vertical-align: middle; }
 .panel mat-checkbox { display: block; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .grow { flex: 1; }
+.couple { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--mat-sys-outline-variant); }
+.couple h3 { margin: 0 0 4px; font: var(--mat-sys-title-medium); }
+.couple a { margin-top: 16px; }
