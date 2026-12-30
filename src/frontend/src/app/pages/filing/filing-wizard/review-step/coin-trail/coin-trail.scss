@@ -1,5 +1,5 @@
 :host { display: block; margin: 4px 0 12px; }
-.trail { margin-top: 12px; padding: 16px; border-radius: 12px; background: var(--mat-sys-surface-container); }
+.trail { margin-top: 12px; padding: 16px; border-radius: 12px; background: var(--mat-sys-surface-container); box-shadow: var(--ks-card); }
 .sum { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0 0 12px; }
 .sum dt { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
 .sum dd { margin: 0; font: var(--mat-sys-title-medium); font-variant-numeric: tabular-nums; }

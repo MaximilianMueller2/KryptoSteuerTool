@@ -50,10 +50,10 @@ describe('Theorien zum Chart', () => {
       const g = chartGlance(v, theories(v, null));
       return [g.word, plain(g.text)];
     };
-    expect(glance({ ...quiet, patterns: [patternOf()] })).toEqual(['Eher bullish', 'Double Bottom läuft. Das gilt, solange der Kurs über 105 $ bleibt.']);
-    expect(glance({ patterns: [patternOf()], zones: [] })).toEqual(['Eher bullish', 'Double Bottom und Uptrend laufen. Das gilt, solange der Kurs über 105 $ bleibt.']);
+    expect(glance({ ...quiet, patterns: [patternOf()] })).toEqual(['Eher positiv', 'Double Bottom läuft. Das gilt, solange der Kurs über 105 $ bleibt.']);
+    expect(glance({ patterns: [patternOf()], zones: [] })).toEqual(['Eher positiv', 'Double Bottom und Uptrend laufen. Das gilt, solange der Kurs über 105 $ bleibt.']);
     const bat = patternOf({ id: 'BearishBat', up: false, stop: 118, target: 100 });
-    expect(glance({ patterns: [patternOf(), bat], zones: [] })).toEqual(['Eher bullish', 'Double Bottom und Uptrend laufen, dagegen spricht: Bearish Bat. Das gilt, solange der Kurs über 105 $ bleibt.']);
+    expect(glance({ patterns: [patternOf(), bat], zones: [] })).toEqual(['Eher positiv', 'Double Bottom und Uptrend laufen, dagegen spricht: Bearish Bat. Das gilt, solange der Kurs über 105 $ bleibt.']);
     const forming = [patternOf({ state: 'Forming', entry: null, trigger: 115, stop: 100 }), patternOf({ id: 'DoubleTop', up: false, state: 'Forming', entry: null, trigger: 104, stop: 114, target: 96 })];
     expect(glance({ ...quiet, patterns: forming })).toEqual(['Unklar', 'Gerade gibt nichts die Richtung vor. Klarer wird es über 115 $ oder unter 104 $.']);
     expect(glance({ ...quiet, patterns: [patternOf(), patternOf({ id: 'BearishBat', up: false, stop: 118, target: 100 })] })).toEqual(['Unklar', 'Die Zeichen widersprechen sich. Klarer wird es über 118 $ oder unter 105 $.']);

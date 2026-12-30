@@ -1,13 +1,13 @@
 /* Geprüfte Reihenfolge: Nachbarn bleiben auch bei Farbfehlsichtigkeit unterscheidbar. */
 :host {
-  --p1: light-dark(#257de0, #338ced);
-  --p2: light-dark(#f47230, #e76624);
-  --p3: light-dark(#00b894, #00a888);
-  --p4: light-dark(#f2a600, #d28e05);
-  --p5: light-dark(#ee7fac, #e24d8b);
-  --p6: light-dark(#008a17, #0aac23);
-  --p7: light-dark(#6a4ce2, #9887ef);
-  --rest: light-dark(#8f9296, #7d8085);
+  --p1: light-dark(#1f5fa8, #4b90da);
+  --p2: light-dark(#35a39a, #5fd6c2);
+  --p3: light-dark(#9a7fd4, #b3a0ec);
+  --p4: light-dark(#0f5a50, #1f7a6c);
+  --p5: light-dark(#8fb8e0, #a9c9ea);
+  --p6: light-dark(#4a3488, #6a55b8);
+  --p7: light-dark(#6b6f78, #858b94);
+  --rest: light-dark(#c3c9d1, #4a525c);
 }
 .choose { overflow-x: auto; margin: 4px 0 12px; }
 mat-button-toggle { white-space: nowrap; }

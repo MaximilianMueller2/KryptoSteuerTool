@@ -1,6 +1,8 @@
-<ks-tile name="Was gerade passiert" icon="newspaper" link="/markt" [query]="{ ansicht: 'meldungen' }" testId="news">
-  @if (mood(); as m) { <p class="mood" data-testid="mood"><span class="muted" i18n="@@newsTile.mood">Meldungen der letzten 48 Stunden:</span>&ngsp;<b [class]="m.tone">{{ m.word }}</b>&ngsp;<span class="muted small">({{ m.good }} gut, {{ m.bad }} schlecht für Kurse)</span></p> }
-  @if (items().length) { <ks-news-items [items]="items()" /> }
-  @else if (view()?.refreshing) { <p class="muted" role="status" i18n="@@newsTile.loading">Meldungen werden geladen …</p> }
-  @else if (view()) { <p class="muted" data-testid="no-news">{{ view()!.error ?? 'In den letzten drei Tagen gab es keine Meldung.' }}</p> }
-</ks-tile>
+<section data-testid="start-news">
+  <mat-icon aria-hidden="true">newspaper</mat-icon>
+  <h3 i18n="@@newsTile.title">Meldungen</h3>
+  @if (line(); as l) { <span data-testid="mood">{{ l }}</span> }
+  @else if (view()?.refreshing) { <span role="status" i18n="@@newsTile.loading">werden geladen …</span> }
+  @else if (view()) { <span data-testid="no-news">{{ view()!.error ?? 'In den letzten drei Tagen gab es keine Meldung.' }}</span> }
+  @if (any()) { <button type="button" (click)="open()" aria-haspopup="dialog" data-testid="news-open" i18n="@@newsTile.open">Ansehen</button> }
+</section>

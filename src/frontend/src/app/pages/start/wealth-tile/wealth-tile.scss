@@ -2,7 +2,7 @@
 ks-tile { height: 100%; }
 .top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 32px; }
 .sum { display: grid; gap: 4px; }
-.total { font: var(--mat-sys-display-medium); font-variant-numeric: tabular-nums; }
+.total { font: var(--mat-sys-display-small); font-variant-numeric: tabular-nums; }
 figure { flex: 1 1 200px; max-width: 420px; margin: 0; display: grid; }
 figure { --spark-height: 64px; }
 figcaption { text-align: right; }
@@ -10,17 +10,18 @@ dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
 dd { margin: 0; font-variant-numeric: tabular-nums; }
 .up { color: var(--ks-high); }
 .down { color: var(--ks-low); }
-.bar { display: flex; gap: 2px; height: 10px; }
-.bar span { flex-basis: 0; min-width: 3px; }
-.bar span:first-child { border-radius: 4px 0 0 4px; }
-.bar span:last-child { border-radius: 0 4px 4px 0; }
-.bar span:only-child { border-radius: 4px; }
-ul { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0; padding: 0; font: var(--mat-sys-body-medium); }
-li { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
-li b { font-weight: 500; }
-.dot { width: 10px; height: 10px; border-radius: 3px; }
+table { width: 100%; border-collapse: collapse; font: var(--mat-sys-body-medium); }
+th { padding: 5px 12px 5px 0; text-align: left; font-weight: 400; }
+td { padding: 5px 0 5px 12px; text-align: right; white-space: nowrap; }
+td:last-child { width: 48px; }
+.track { width: 40%; }
+.track > span { display: block; height: 6px; border-radius: 3px; overflow: hidden; background: var(--mat-sys-surface-container-high); }
+.track span span { display: block; height: 100%; border-radius: 3px; background: var(--ks-c1); }
+.head > * { font-weight: 500; }
+.head + tr > *, tr + .head > * { border-top: 1px solid var(--mat-sys-outline-variant); }
 @media (max-width: 600px) {
-  .total { font: var(--mat-sys-display-small); }
+  .total { font: var(--mat-sys-headline-large); }
   dl { grid-template-columns: 1fr 1fr; }
   figure { max-width: none; }
+  .track { width: 20%; }
 }

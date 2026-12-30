@@ -7,8 +7,7 @@ p { margin: 0; }
 .row { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
 .row:hover { text-decoration: underline; }
 .row:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 4px; border-radius: 6px; }
-.row mat-icon { flex: none; color: var(--mat-sys-primary); }
-.urgent mat-icon { color: var(--ks-warn); }
+.row mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
 .row > span { display: grid; min-width: 0; overflow-wrap: anywhere; }
 b { font-weight: 500; }
 .connect { align-self: flex-start; }

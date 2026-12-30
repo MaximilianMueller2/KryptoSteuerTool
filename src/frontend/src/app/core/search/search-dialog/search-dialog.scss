@@ -6,7 +6,7 @@ input::placeholder { color: var(--mat-sys-on-surface-variant); opacity: 1; }
 .list { overflow-y: auto; padding: 8px; }
 a { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 12px; color: var(--mat-sys-on-surface); text-decoration: none; }
 a.on { background: var(--mat-sys-surface-container-highest); }
-a mat-icon { flex: none; color: var(--mat-sys-primary); }
+a mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
 a > span { display: grid; min-width: 0; }
 strong { font: var(--mat-sys-title-small); }
 .about { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

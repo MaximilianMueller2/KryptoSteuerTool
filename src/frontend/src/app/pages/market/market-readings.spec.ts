@@ -39,7 +39,7 @@ describe('Aussagen des Markt-Bereichs', () => {
     const at = (area: MarketSignal['area'], position: number) => signalOf({ area, scale: { position, bad: null, good: null } });
     expect(score([at('money', 0.5), at('money', -0.1), signalOf({ scale: null, tone: null })])).toBeCloseTo(0.2);
     expect(score([signalOf({ scale: null, tone: null })])).toBeNull();
-    expect([0.7, 0.2, 0.1, -0.2, -0.9].map((v) => verdict(v).word)).toEqual(['bullish', 'eher bullish', 'gemischt', 'eher bearish', 'bearish']);
+    expect([0.7, 0.2, 0.1, -0.2, -0.9].map((v) => verdict(v).word)).toEqual(['positiv', 'eher positiv', 'gemischt', 'eher negativ', 'negativ']);
   });
 
   it('nennt die stärksten Kennzahlen je Richtung zuerst', () => {

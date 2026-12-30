@@ -7,7 +7,7 @@ import { FinanceApi, HintsView } from '../../../core/api/finance-api';
 import { MarketApi, WorldsView } from '../../../core/api/market-api';
 import { Balances, FilingListItem, Holding, ProfileOverview } from '../../../core/api/models';
 import { WealthApi, WealthHistoryView, WealthView } from '../../../core/api/wealth-api';
-import { StaleNotice } from '../../../core/freshness/stale-notice/stale-notice';
+import { FreshnessStore } from '../../../core/freshness/freshness-store';
 import { followUp } from '../../../core/live/follow-up';
 import { LIVE_MS, LivePrices, LivePricesApi } from '../../../core/live/live-prices';
 import { poll } from '../../../core/live/poll';
@@ -24,6 +24,8 @@ import { MarketTile } from '../market-tile/market-tile';
 import { NewsTile } from '../news-tile/news-tile';
 import { TaxFreeTile } from '../tax-free-tile/tax-free-tile';
 import { TaxTile } from '../tax-tile/tax-tile';
+import { Todo } from '../todo/todo';
+import { todoItems } from '../todo/todo-items';
 import { WealthTile } from '../wealth-tile/wealth-tile';
 
 /** Solange im Hintergrund Marktdaten laden, fragt die Seite so oft nach. */
@@ -34,7 +36,7 @@ const PATIENCE_MS = 1_000;
 /** Startseite: das Wichtigste aus allen Bereichen auf einen Blick. Jede Kachel führt zu ihren Einzelheiten; ohne Daten steht hier der Einstieg. */
 @Component({
   selector: 'ks-start-page',
-  imports: [MatIconModule, RouterLink, AccountsTile, BatchImport, FinanceTile, MarketTile, NewsTile, StaleNotice, TaxFreeTile, TaxTile, WealthTile],
+  imports: [MatIconModule, RouterLink, AccountsTile, BatchImport, FinanceTile, MarketTile, NewsTile, TaxFreeTile, TaxTile, Todo, WealthTile],
   templateUrl: './start-page.html',
   styleUrl: './start-page.scss',
 })
@@ -44,6 +46,7 @@ export class StartPage {
   private readonly finance = inject(FinanceApi);
   private readonly market = inject(MarketApi);
   private readonly connections = inject(ConnectionStore);
+  private readonly freshness = inject(FreshnessStore);
   private asked = new Subscription();
   private askedHistory: Subscription | undefined;
   protected readonly store = inject(OverviewStore);
@@ -71,6 +74,8 @@ export class StartPage {
     const [overview, filings, profiles] = [this.store.overview(), this.filings(), this.profiles()];
     return overview && filings && profiles ? taxSteps(this.year, overview, filings, profiles) : null;
   });
+  /** Offenes aus allen Bereichen; ohne Buchungen steht der Einstieg da. */
+  protected readonly todo = computed(() => (this.fresh() || !this.store.overview() ? null : todoItems({ year: this.year, steps: this.steps(), holdings: this.holdings() ?? [], stale: this.freshness.stale(), hints: this.planned() })));
   /** Beim ersten Öffnen erscheinen die Kacheln zusammen, sonst schöbe jede neue die anderen weg. Fehlt nach einer Sekunde noch etwas, geht es ohne weiter. */
   protected readonly ready = signal(this.storedWealth() !== null);
   private readonly open = signal(0);
@@ -91,6 +96,7 @@ export class StartPage {
 
   constructor() {
     const livePrices = inject(LivePricesApi);
+    this.freshness.load();
     this.load();
     this.loadWorlds();
     const patience = setTimeout(() => this.ready.set(true), PATIENCE_MS);

@@ -6,7 +6,7 @@ li + li { border-top: 1px solid var(--mat-sys-outline-variant); }
 li mat-checkbox { flex: 1; min-width: 0; }
 li strong { font: var(--mat-sys-title-medium); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .what { display: flex; align-items: center; gap: 12px; }
-.what mat-icon { flex: none; color: var(--mat-sys-primary); }
+.what mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
 .planned { color: var(--ks-ok); }
 .name { display: block; font: var(--mat-sys-body-large); overflow-wrap: anywhere; }
 .what .muted { display: block; }

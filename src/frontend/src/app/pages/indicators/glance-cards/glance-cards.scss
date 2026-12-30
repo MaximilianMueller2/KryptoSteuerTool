@@ -3,7 +3,7 @@
 .panel:hover { background: var(--mat-sys-surface-container-high); }
 .panel:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
 h2 { display: flex; justify-content: space-between; margin: 0 0 8px; font: var(--mat-sys-title-large); }
-h2 mat-icon { color: var(--mat-sys-primary); }
+h2 mat-icon { color: var(--mat-sys-on-surface-variant); }
 .line { display: flex; align-items: center; gap: 16px; min-height: 40px; margin: 0; border-top: 1px solid var(--mat-sys-outline-variant); }
 .name { flex: 1; min-width: 0; display: grid; padding: 6px 0; }
 .meter { position: relative; flex: none; width: 104px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--ks-r0), var(--ks-r2), var(--ks-r5), var(--ks-r7), var(--ks-r8)); }

@@ -19,7 +19,7 @@ li { display: flex; gap: 10px; }
 li mat-icon { flex: none; }
 .yes { color: var(--ks-ok); }
 .no { color: var(--ks-warn); }
-.answers .panel > mat-icon { color: var(--mat-sys-primary); }
+.answers .panel > mat-icon { color: var(--mat-sys-on-surface-variant); }
 .answers h2 { margin-top: 4px; }
 .answers p { margin: 8px 0 0; max-width: 68ch; }
 ks-coin-numbers { display: block; margin-top: 12px; }

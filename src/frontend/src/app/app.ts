@@ -18,11 +18,11 @@ import { Crumbs } from './core/navigation/crumbs/crumbs';
 import { scrollToSection } from './core/navigation/scroll-to';
 import { NavMenu } from './core/navigation/nav-menu/nav-menu';
 import { SearchButton } from './core/search/search-button/search-button';
-import { TextSizeButton } from './core/text-size/text-size-button/text-size-button';
+import { SettingsMenu } from './core/settings/settings-menu/settings-menu';
 
 @Component({
   selector: 'ks-root',
-  imports: [AccountsButton, Alert, RouterOutlet, RouterLink, MatToolbarModule, MatButtonModule, MatIconModule, Brand, Crumbs, NavMenu, SearchButton, TextSizeButton],
+  imports: [AccountsButton, Alert, RouterOutlet, RouterLink, MatToolbarModule, MatButtonModule, MatIconModule, Brand, Crumbs, NavMenu, SearchButton, SettingsMenu],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -75,7 +75,7 @@ export class App {
       const Sizes = view?.ResizeObserver as typeof ResizeObserver | undefined;
       if (!view || !Sizes) return;
       const bar = this.bar().nativeElement;
-      const observer = new Sizes(() => root.style.setProperty('--ks-bar', `${Math.round(bar.offsetHeight + (parseFloat(view.getComputedStyle(bar).top) || 0))}px`));
+      const observer = new Sizes(() => root.style.setProperty('--ks-bar', `${Math.max(0, Math.round(bar.offsetHeight + (parseFloat(view.getComputedStyle(bar).top) || 0)))}px`));
       observer.observe(bar);
       destroyed.onDestroy(() => { observer.disconnect(); root.style.removeProperty('--ks-bar'); });
     });

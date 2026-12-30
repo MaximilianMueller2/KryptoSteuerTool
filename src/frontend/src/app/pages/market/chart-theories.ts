@@ -106,7 +106,7 @@ export function chartGlance(view: ChartView, list: Theory[]): ChartGlance {
   const join = (list: string[]) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} und ${list.at(-1)}` : list[0]);
   const stops = lead.flatMap((t) => t.stop ?? []);
   const until = stops.length ? ` Das gilt, solange der Kurs ${up ? 'über' : 'unter'} ${formatPrice(up ? Math.max(...stops) : Math.min(...stops))} bleibt.` : '';
-  return { word: up ? 'Eher bullish' : 'Eher bearish', tone: up ? 'good' : 'bad', text: `${join(names)} ${names.length > 1 ? 'laufen' : 'läuft'}${against.length ? `, dagegen spricht: ${join(against)}` : ''}.${until}` };
+  return { word: up ? 'Eher positiv' : 'Eher negativ', tone: up ? 'good' : 'bad', text: `${join(names)} ${names.length > 1 ? 'laufen' : 'läuft'}${against.length ? `, dagegen spricht: ${join(against)}` : ''}.${until}` };
 }
 
 /** Nächster Kurs über oder unter dem heutigen, an dem eine Theorie beginnt oder endet. */

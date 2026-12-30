@@ -41,7 +41,6 @@ describe('App', () => {
     const tabs = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.tabs a')];
     expect(tabs.map((a) => a.getAttribute('href'))).toEqual(['/steuer', '/meldung/neu', '/steuererklaerung']);
     expect(tabs.find((a) => a.getAttribute('aria-current') === 'page')?.textContent).toBe('Steuer-Übersicht');
-    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="purpose"]')?.textContent).toContain('Steuererklärung');
     // Technisches steht in der Fußzeile, nicht neben den Aufgaben.
     expect((fixture.nativeElement as HTMLElement).querySelector('footer')!.textContent).toContain('keine Steuer- oder Anlageberatung');
     expect((fixture.nativeElement as HTMLElement).querySelector('footer [data-testid="nav-about"]')?.getAttribute('href')).toBe('/ueber');
@@ -91,7 +90,6 @@ describe('App', () => {
     await router.navigateByUrl('/markt/aktien/lage');
     fixture.detectChanges();
     expect(links('.tabs a')).toEqual(['/markt/aktien/lage', '/markt/aktien/indikatoren', '/markt/aktien/prognose', '/markt/aktien/check']);
-    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="purpose"]')?.textContent).toContain('42 Aktienmärkte');
   });
 
   it('beginnt eine andere Seite oben und lässt beim Wechsel der Ansicht die Stelle stehen', async () => {

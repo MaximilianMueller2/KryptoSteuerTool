@@ -1,0 +1,19 @@
+<button type="button" class="open" (click)="toggle()" [attr.aria-expanded]="text.open()" aria-label="Einstellungen und Schriftgröße" i18n-aria-label="@@settings.open" title="Einstellungen und Schriftgröße" i18n-title="@@settings.open" data-testid="settings-open"><mat-icon aria-hidden="true">settings</mat-icon></button>
+@if (text.open()) {
+  <div class="sheet" data-testid="settings-panel">
+    <fieldset>
+      <legend i18n="@@text.title">Schriftgröße</legend>
+      @for (s of sizes; track s.id) {
+        <label [class.on]="text.size() === s.id" [style.font-size.px]="16 * s.percent / 100">
+          <input type="radio" name="schriftgroesse" [value]="s.id" [checked]="text.size() === s.id" (change)="text.choose(s.id)" [attr.data-testid]="'text-size-' + s.id" />{{ s.label }}
+        </label>
+      }
+      <p i18n="@@text.note">Gilt für alle Seiten und bleibt gemerkt.</p>
+    </fieldset>
+    <ul>
+      <li><a routerLink="/daten" (click)="close()" i18n="@@nav.privacy">Deine Daten</a></li>
+      <li><a routerLink="/ueber" (click)="close()" i18n="@@nav.about">Über die App</a></li>
+      <li><a routerLink="/status" (click)="close()" i18n="@@nav.status">Systemstatus</a></li>
+    </ul>
+  </div>
+}

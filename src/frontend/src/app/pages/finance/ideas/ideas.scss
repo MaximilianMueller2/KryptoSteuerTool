@@ -6,7 +6,7 @@ h3 { margin: 20px 0 4px; font: var(--mat-sys-title-medium); }
 .item > summary { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 24px; gap: 2px 12px; align-items: center; padding: 12px 4px; cursor: pointer; list-style: none; border-radius: 8px; }
 .item > summary::-webkit-details-marker { display: none; }
 .item > summary:hover { background: var(--mat-sys-surface-container-high); }
-.item mat-icon:first-child { color: var(--mat-sys-primary); }
+.item mat-icon:first-child { color: var(--mat-sys-on-surface-variant); }
 .name { font: var(--mat-sys-title-medium); overflow-wrap: anywhere; hyphens: auto; }
 .value { display: grid; justify-items: end; text-align: right; }
 .value strong { font: var(--mat-sys-title-medium); font-variant-numeric: tabular-nums; white-space: nowrap; }
