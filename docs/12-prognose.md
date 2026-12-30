@@ -44,7 +44,7 @@ Jede Ansicht zeigt zuerst Bilder und Zahlen. Erklärungen, Grenzen und Bilanzen 
 **Einflüsse**
 
 - **Was schiebt den Kurs?** Wirkung jedes Einflusses auf die Mitte nach einem Jahr und nach drei Monaten, auf Wunsch die einzelnen Kennzahlen in ähnlicher Lage (`docs/11-markt.md`).
-- **Genauere Prognose mit KI** (`docs/13-ki-analyse.md`), nur Bitcoin, steht nicht hier, sondern über allen Ansichten. Was die KI dabei zu einzelnen anderen Coins fand (Token Unlocks, Upgrades, Verfahren), steht unter **„Was ist los bei …?“** (`coin-notes`) bei diesen Coins.
+- **Prognose mit KI abgleichen** (`docs/13-ki-analyse.md`), nur Bitcoin, steht nicht hier, sondern über allen Ansichten. Was die KI dabei zu einzelnen anderen Coins fand (Token Unlocks, Upgrades, Verfahren), steht unter **„Was ist los bei …?“** (`coin-notes`) bei diesen Coins.
 - **Was ist berücksichtigt?** (`forecast-factors`, Liste in `factor-list.ts`) Alle geprüften Faktoren: zählt mit, formt nur Pfeile und Zonen, geprüft ohne Nutzen, sieht die KI nach, fehlt.
 
 **Rechnung wählen** („Mit KI“, solange eine Analyse aktuell ist, sonst „Beides“ als Vorgabe, „Nur Zyklus“, „Ohne Zyklus“) steht bei Kursspannen und Einflüssen. Die Wahl gilt für alle Ansichten außer den Szenarien; sie nutzen immer „Beides“.

@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Über die App:** Neue Seite, zu finden ganz unten auf jeder Seite. Sie sagt in wenigen Sätzen, was die App für dich tut, was sie nicht ist und was deine Sache bleibt, dazu alle Quellen der Marktdaten.
+- **Ehrlicher benannt:** „Genauere Prognose mit KI“ heißt jetzt „Prognose mit KI abgleichen“. Ob die KI hilft, misst die App weiterhin mit.
 - **Deine Daten:** Neue Seite, zu finden ganz unten auf jeder Seite. Sie zeigt, was die App über dich gespeichert hat, was davon verschlüsselt ist und wer etwas davon sieht. Du kannst alles als ZIP mitnehmen, alle Zugänge auf einmal widerrufen oder alles löschen.
 - **Besser geschützt:** Fremde Webseiten, die im selben Browser offen sind, können an der App nichts mehr auslösen. Kontostände bleiben nicht mehr im Zwischenspeicher des Browsers liegen.
 - **Das melden deine Börsen:** Ab 2026 melden Börsen Jahressummen je Coin ans Finanzamt. Dein Krypto-Report zeigt jetzt, wie hoch sie nach deinen Buchungen sein müssten. So merkst du früh, wenn ein Export fehlt.

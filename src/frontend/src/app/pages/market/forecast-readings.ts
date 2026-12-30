@@ -63,7 +63,7 @@ export const DRIVERS: Record<DriverId, { name: string; about: string }> = {
   risk: { name: 'Stocks & Economy', about: 'Nasdaq, VIX, Konjunktur, Arbeitsmarkt und Rezessionsrisiko.' },
   investors: { name: 'Whales & Retail', about: 'Ob große und kleine Adressen Bitcoin aufstocken und neue hinzukommen.' },
   attention: { name: 'Public Attention', about: 'Wie viele Menschen sich gerade über Bitcoin informieren.' },
-  mood: { name: 'Fear & Greed', about: 'Große Angst gilt als Kaufgelegenheit, große Gier als Warnzeichen.' },
+  mood: { name: 'Fear & Greed', about: 'Stimmung der Anleger laut alternative.me: große Angst oder große Gier.' },
   news: { name: 'News', about: 'Ob in den letzten sieben Tagen gute oder schlechte Meldungen überwogen.' },
   signals: { name: 'Bottom & Top Signals', about: 'Wie viele der klaren Boden- und Top-Signale gerade anliegen.' },
   halving: { name: 'Halving Cycle', about: 'Wie viel Zeit seit dem letzten Halving vergangen ist.' },

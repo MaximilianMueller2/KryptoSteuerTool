@@ -55,7 +55,7 @@ function trend(v: BitcoinView): Glance[] {
 function sentiment(v: BitcoinView): Glance[] {
   const rows: Glance[] = [];
   const fear = v.fearGreed[v.fearGreed.length - 1];
-  if (fear) rows.push({ name: 'Fear & Greed', value: `${formatNumber(fear.value)} · ${fearLabel(fear.value)}`, meter: fear.value });
+  if (fear) rows.push({ name: 'Fear & Greed (alternative.me)', value: `${formatNumber(fear.value)} · ${fearLabel(fear.value)}`, meter: fear.value });
   const now = v.fedRate[v.fedRate.length - 1];
   if (now) {
     const before = v.fedRate.filter((r) => r.value !== now.value).at(-1);
