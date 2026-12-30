@@ -166,6 +166,23 @@ Gemessen am 29.12.2026 (Release-Build, Kopie echter Buchungen, fremde Quellen ge
 - Die Kacheln der Startseite erscheinen beim ersten Öffnen zusammen, spätestens nach einer Sekunde (`StartPage.ready`). Beim Zurückkehren steht wie bisher sofort der letzte Stand da.
 - Der Finanzplan legt Ansichten erst fest, wenn die Zahlungen da sind; im Überblick erscheinen Hinweise und freies Geld zusammen.
 
+#### Gleichzeitiges Laden teilen (#138)
+
+Der Finanzplan fragt beim Öffnen sechs Auswertungen in zwei Schüben ab. Jede entschlüsselte dafür dieselben Bankumsätze und rechnete dasselbe Vermögen aus. Jetzt entsteht beides einmal für alle, die gerade warten (`PageLoads`, `SharedRun`). „Wie baue ich Vermögen auf?“ liest keine Bankumsätze mehr, weil es nur Buchungen braucht, und behält die Rechnung aus 26 Jahren Geschichte, bis sich eine Reihe ändert oder ein Tag beginnt (`LongRunCache`).
+
+- **Fertiges wird nicht behalten.** Sobald die Rechnung steht, vergisst die App sie; Entschlüsseltes bleibt so weiter nicht im Speicher.
+- **Nach dem Speichern sieht niemand den Stand davor.** Jede Anfrage, die etwas ändert, ruft vor ihrer Antwort `PageLoads.Changed()` auf (in `Program.cs` für alle Endpunkte), ebenso jeder Abruf einer Börse oder Bank. Wer danach fragt, bekommt eine neue Rechnung.
+- Die geteilte Arbeit hat einen eigenen Datenbankkontext und bricht nicht ab, wenn eine der Seiten geschlossen wird.
+
+Gemessen am 30.12.2026 (Release-Build, Kopie echter Buchungen, fremde Quellen gesperrt, dreimal 20 Seitenaufrufe, Rechenzeit des Servers für alle sechs Antworten zusammen):
+
+| | vorher | nachher |
+|---|---|---|
+| Rechenzeit je Seitenaufruf | 284 bis 325 ms | 119 bis 197 ms |
+| Wartezeit für beide Schübe, samt Start des Messprogramms | 203 bis 209 ms | 158 bis 165 ms |
+
+Der jeweils höchste Wert stammt vom ersten Durchgang. Sieben Antworten verglichen, gleichzeitig abgerufen: Byte für Byte gleich.
+
 #### Nur Geändertes neu rechnen (#131)
 
 Jede Prüfung einer Quelle, auch eine gescheiterte, galt bisher als „neue Daten“. Danach rechnete die App Indikatoren, Fach-Indikatoren, Prognosen, Ländertabelle und Barometer vollständig neu, obwohl fast immer dieselben Werte herauskamen.

@@ -261,7 +261,7 @@ Teil „Eigene Frage an eine KI“ in der Ansicht „Überblick“ (`?ansicht=fr
 
 **Was gesendet wird** (`MoneyBrief`, der einzige Weg für eigene Daten)
 - Gerundete Beträge, zwei Stellen genau: Einkommen, feste Kosten, Alltag, freies Geld; Ausgaben und Verträge nur als Summe je Art; Reserve; Sparziele ohne Namen; teure Kredite; die Schätzung des Guthabens; Auffälligkeiten als Summe. Unbekanntes heißt „unbekannt“, nie 0.
-- Nur mit eigenem Häkchen: Vermögen nach Arten, Handelsgebühren, Funding und Hinweise zur Steuer.
+- Nur mit eigenem Häkchen: Vermögen nach Arten, die gewählte Stufe beim Anlegen mit der Aufteilung in Prozent (heute und Ziel) und dem Betrag im Monat, Handelsgebühren, Funding und Hinweise zur Steuer. Stufe und Aufteilung kamen mit Fassung 2 dazu (#138); wer vorher eingewilligt hatte, wird neu gefragt.
 - **Nie:** Namen von Händlern, Banken, Konten und Zielen, Verwendungszwecke, Kontonummern, einzelne Zahlungen, einzelne Coins und Wertpapiere. Gesundheit, Bildung und Kinder, Ämter und Unklares stecken namenlos in „Übriges“.
 - Die Frage geht so hinaus, wie sie geschrieben ist. IBAN, Kartennummern, geheime Schlüssel und E-Mail-Adressen weist der Server ab; Namen erkennt er nicht, deshalb der Hinweis am Feld.
 - Gesendet wird nur, was zu sehen war: Der angezeigte Text trägt ein Kennzeichen (`mark`). Haben sich die Zahlen geändert, lehnt der Server ab und zeigt den neuen Text.

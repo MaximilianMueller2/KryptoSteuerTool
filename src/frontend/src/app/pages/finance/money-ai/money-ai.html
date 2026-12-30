@@ -88,7 +88,7 @@
           <li i18n="@@moneyAi.stays4">Namen deiner Sparziele, einzelne Coins und Wertpapiere</li>
         </ul></div>
     </div>
-    <mat-checkbox [checked]="wealth()" (change)="setWealth($event.checked)" data-testid="money-ai-wealth"><ng-container i18n="@@moneyAi.wealth">Zusätzlich auch mein Vermögen nach Arten senden, etwa „Kryptowerte: 18.000 €“, und was der App bei Handelsgebühren und Steuern auffällt</ng-container></mat-checkbox>
+    <mat-checkbox [checked]="wealth()" (change)="setWealth($event.checked)" data-testid="money-ai-wealth"><ng-container i18n="@@moneyAi.wealth">Zusätzlich auch mein Vermögen nach Arten senden, etwa „Kryptowerte: 18.000 €“, dazu deine Stufe beim Anlegen mit der Aufteilung in Prozent und was der App bei Handelsgebühren und Steuern auffällt</ng-container></mat-checkbox>
     <details class="more" data-testid="money-ai-preview"><summary i18n="@@moneyAi.exact">Genauen Text ansehen</summary><p class="muted small" i18n="@@moneyAi.local">Die Vorschau entsteht auf deinem Rechner. Dabei wird nichts gesendet.</p><ng-container [ngTemplateOutlet]="sent" /></details>
 
     <h3 i18n="@@moneyAi.decideTitle">3. Deine Entscheidung</h3>

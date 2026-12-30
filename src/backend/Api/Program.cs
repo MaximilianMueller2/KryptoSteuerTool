@@ -71,6 +71,18 @@ app.MapGet("/api/health", async (GetHealthUseCase getHealth, CancellationToken c
     .Produces<HealthResponse>(StatusCodes.Status200OK)
     .Produces<HealthResponse>(StatusCodes.Status503ServiceUnavailable);
 
+// Gespeichertes gilt, bevor die Antwort hinausgeht.
+app.Use((context, next) =>
+{
+    if (!HttpMethods.IsGet(context.Request.Method))
+        context.Response.OnStarting(() =>
+        {
+            context.RequestServices.GetRequiredService<PageLoads>().Changed();
+            return Task.CompletedTask;
+        });
+    return next(context);
+});
+
 app.MapAccountEndpoints();
 app.MapImportEndpoints();
 app.MapLedgerEndpoints();

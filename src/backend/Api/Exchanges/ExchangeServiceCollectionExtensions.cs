@@ -82,10 +82,12 @@ public static class ExchangeServiceCollectionExtensions
         services.AddScoped<Wealth.MetalPrices>();
         services.AddScoped<Finance.PaymentSource>();
         services.AddScoped<Finance.FinanceService>();
+        services.AddSingleton<PageLoads>();
         services.AddScoped<Finance.PlanService>();
         services.AddScoped<Finance.IdeaService>();
         services.AddScoped<Finance.HintService>();
         services.AddScoped<Finance.LongRunService>();
+        services.AddSingleton<Finance.LongRunCache>();
         services.AddScoped<Finance.AdviceService>();
         services.AddSingleton<Finance.AdviceCache>();
         services.AddSingleton<Application.Finance.Advice.MarketOutlooks>();

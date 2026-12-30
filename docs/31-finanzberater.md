@@ -74,6 +74,11 @@ Die Vermögensbilanz (`Balance`) stellt Besitz und Schulden im selben Maßstab g
 
 Alles rechnet der Browser aus Zahlen, die schon da sind: kein weiterer Abruf, nichts wird gespeichert.
 
+## 7. Sparsam bei gleichem Ergebnis
+
+- **Laden:** Fahrplan, Hinweise, freies Geld und Vorschläge teilen sich Zahlungen und Vermögen, wenn sie gleichzeitig gefragt werden (`PageLoads`). Regeln und Messwerte in [07](07-betrieb.md).
+- **KI:** Der ganze Finanzberater kommt ohne KI aus. Nur wer der eigenen Frage an eine KI samt Vermögen zugestimmt hat, schickt auch Stufe und Aufteilung mit: höchstens sieben kurze Zeilen, nur Prozente und der gerundete Betrag im Monat. So passt die Antwort zur eigenen Aufteilung, ohne dass jemand sie abtippt. Fahrplan, Versicherungen, Antworten zum Risiko und Verhalten bleiben auf dem Rechner.
+
 ## 10. Speicherung und Schnittstelle
 
 - Dokument `advice` in `FinanceDocuments`, verschlüsselt: Lebenslage, Angaben zu Versicherungen, Antworten zum Risiko, eigene Stufe, eigener Anteil an Krypto, Tage der letzten Prüfung.
