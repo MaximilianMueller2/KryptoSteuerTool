@@ -1,5 +1,4 @@
-import { CoinAspect, CoinCard, CoinFacts, CoinGroup, CoinRating } from '../../core/api/coins-api';
-import { WealthView } from '../../core/api/wealth-api';
+import { CoinAspect, CoinFacts, CoinGroup, CoinRating } from '../../core/api/coins-api';
 import { formatEur, formatNumber } from '../../core/charts/scales';
 
 /** `scale`: was die niedrigste und die höchste Stufe bedeuten. */
@@ -53,19 +52,4 @@ export function supplyReading(f: CoinFacts): { share: number | null; text: strin
   // Ohne Grenze und ohne gesperrte Coins sagt ein Anteil nichts.
   const share = all === null || (f.maxSupply === null && f.circulating >= all * 0.995) ? null : Math.min(1, f.circulating / all);
   return { share, text: f.maxSupply === null ? 'Keine feste Obergrenze.' : `Mehr als ${bigText(f.maxSupply)} wird es nie geben.` };
-}
-
-/** Eigene Coins mit ihrem Wert, größter zuerst. Frühere Kürzel stehen unter dem heutigen. `null`: Wert unbekannt. */
-export function holdings(view: WealthView, cards: readonly CoinCard[]): Map<string, number | null> {
-  const current = new Map(cards.flatMap((c) => c.aliases.map((a) => [a, c.symbol] as const)));
-  const held = new Map<string, number | null>();
-  for (const g of view.groups)
-    for (const p of g.positions) {
-      const symbol = p.coin ?? (g.class === 'Crypto' ? p.symbol : null);
-      if (!symbol || !p.quantity || p.quantity <= 0) continue;
-      const key = current.get(symbol) ?? symbol;
-      const before = held.get(key);
-      held.set(key, before == null ? p.valueEur : before + (p.valueEur ?? 0));
-    }
-  return held;
 }

@@ -65,7 +65,7 @@ export interface BuyZone { from: number | null; to: number; rarity: number; days
 export interface BuyCheck { days: number; phases: number; upShare: number; gain: number }
 /** Nur in den Zonen kaufen gegen wöchentlich gleich viel: Anteil der Zeiträume mit mehr Vermögen und mittlerer Unterschied. */
 export interface BuyWaiting { years: number; windows: number; better: number; median: number }
-/** Kaufzonen, höchste zuerst; `zone` ist −1, wenn der Kurs über allen liegt. `trust`: wie gut frühere Fälle die Zonen belegen. */
+/** Günstige Zonen, höchste zuerst; `zone` ist −1, wenn der Kurs über allen liegt. `trust`: wie gut frühere Fälle die Zonen belegen. */
 export interface BuyView {
   mark: 'realized' | '200-week'; markPrice: number; trust: 'Good' | 'Thin' | 'None'; zone: number; zones: BuyZone[]; past: BuyCheck; check: BuyCheck | null; usualUp: number; usualGain: number; waiting: BuyWaiting[]; since: string;
 }

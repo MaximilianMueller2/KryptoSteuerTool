@@ -1,7 +1,7 @@
 import { BuyView, ForecastView, OutlookDip } from '../../../core/api/forecast-api';
 import { Amounts, usdAmounts } from '../forecast-readings';
 
-/** Was die Kaufzonen eines Coins, Aktienmarkts oder Rohstoffs brauchen. */
+/** Was die günstigen Zonen eines Coins, Aktienmarkts oder Rohstoffs brauchen. */
 export interface BuyModel {
   name: string; price: number; buy: BuyView; amounts: Amounts;
   /** Nächstes erwartetes Hoch; gibt es nur mit Vierjahreszyklus. */

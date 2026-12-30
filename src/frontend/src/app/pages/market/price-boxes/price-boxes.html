@@ -1,5 +1,5 @@
-<ks-chart-card heading="Wann kaufen, wann verkaufen?" i18n-heading="@@box.title" [reading]="reading()" [source]="candles() ?? undefined" i18n-help="@@box.help"
-  help="Die farbigen Kästen stehen dort, wo der Vierjahreszyklus das Tief (Kaufen) und das Hoch (Verkaufen) erwarten lässt, auch wenn dieser Zeitraum schon läuft. Rot wird am ehesten erreicht, Grün ist der Best Case mit dem besten Preis. Zeitraum und Preise folgen aus den früheren Zyklen: Hochs liegen etwa gleich lange nach dem Halving, Tiefs etwa ein Jahr nach dem Hoch, und jede Bewegung fiel kleiner aus als die vorige. Die Chance zählt alle Verläufe der Rechnung „Beides“. Die Zonen unter „Kaufzonen“ kommen auf anderem Weg zustande, nämlich aus der Bewertung. Die blassen Kästen sind die Phasen nach Kalenderjahren: ein Jahr Bärenmarkt, ein Jahr Übergang, zwei Jahre Bullenmarkt. Bei künftigen Jahren zeigen sie, wo die Hälfte der Verläufe liegt. Das ist keine Anlageempfehlung.">
+<ks-chart-card heading="Wo lägen das nächste Tief und Hoch?" i18n-heading="@@box.title" [reading]="reading()" [source]="candles() ?? undefined" i18n-help="@@box.help"
+  help="Die farbigen Kästen stehen dort, wo der Vierjahreszyklus das Tief und das Hoch erwarten lässt, auch wenn dieser Zeitraum schon läuft. Rot wird am ehesten erreicht, Grün ist der Best Case mit dem extremsten Kurs. Zeitraum und Preise folgen aus den früheren Zyklen: Hochs liegen etwa gleich lange nach dem Halving, Tiefs etwa ein Jahr nach dem Hoch, und jede Bewegung fiel kleiner aus als die vorige. Die Chance zählt alle Verläufe der Rechnung „Beides“. Die Zonen unter „Günstige Zonen“ kommen auf anderem Weg zustande, nämlich aus der Bewertung. Die blassen Kästen sind die Phasen nach Kalenderjahren: ein Jahr Bärenmarkt, ein Jahr Übergang, zwei Jahre Bullenmarkt. Bei künftigen Jahren zeigen sie, wo die Hälfte der Verläufe liegt. Das ist keine Anlageempfehlung.">
   @if (candles()) {
     @if (follows()) { <p class="muted small" data-testid="box-follows"><ng-container i18n="@@box.follows">Die Zeiträume gibt Bitcoin vor, Preise und Chancen stammen aus den Verläufen von</ng-container>&ngsp;{{ coin().name }}.</p> }
     <div class="controls">
@@ -16,7 +16,7 @@
       </mat-button-toggle-group>
     </div>
     @if (extras().includes('averages')) { <ks-ma-picker /> }
-    <ks-time-chart [label]="'Wochenkerzen von ' + coin().name + ' mit Kauf- und Verkaufsbereichen'" [lines]="lines()" [candles]="series()" [boxes]="boxes()" [bands]="bands()" [events]="events()" [start]="start()" [last]="last()" [choice]="choice()" (choiceChange)="own.set($event)" [presets]="false" [log]="true"
+    <ks-time-chart [label]="'Wochenkerzen von ' + coin().name + ' mit Bereichen für Tief und Hoch'" [lines]="lines()" [candles]="series()" [boxes]="boxes()" [bands]="bands()" [events]="events()" [start]="start()" [last]="last()" [choice]="choice()" (choiceChange)="own.set($event)" [presets]="false" [log]="true"
       [height]="480" [axisFormat]="axis" />
     <div class="groups">
       @for (g of groups(); track g.id) {
@@ -35,7 +35,7 @@
         <p class="muted small" data-testid="box-record" i18n="@@box.record">Rückrechnung für 18 Coins seit 2018, nur mit damals Bekanntem. Hoch: Rot sollte in 70 % der Fälle erreicht werden und wurde es in 79 %, Gelb 42 % und 40 %, Grün 20 % und 16 %. Tief: Rot 76 % und 67 %, Gelb 51 % und 37 %, Grün 25 % und 11 %. Die Tiefs setzte die Rechnung also eher zu tief an, vor allem Jahre im Voraus. Dahinter stehen nur zwei bis drei Zyklen.</p>
       </details>
     } @else {
-    <p class="tip" data-testid="box-tip"><mat-icon inline aria-hidden="true">lightbulb</mat-icon><span i18n="@@box.tip">Warte nicht nur auf Grün: Rot und Gelb wurden seit 2018 jedes Mal erreicht, Grün selten.</span></p>
+    <p class="tip" data-testid="box-tip"><mat-icon inline aria-hidden="true">lightbulb</mat-icon><span i18n="@@box.tip">Rot und Gelb wurden seit 2018 jedes Mal erreicht, Grün selten.</span></p>
     @if (tops(); as t) { <details class="more"><summary i18n="@@box.past">Hat das früher gestimmt?</summary><p class="muted small" data-testid="box-tops"><ng-container i18n="@@box.tops">So lag der Zyklus bei früheren Hochs:</ng-container> {{ t }}. <ng-container i18n="@@box.few">Aus so wenigen Fällen (drei Tiefs, zwei Hochs) folgt keine sichere Regel.</ng-container></p></details> }
     }
   } @else if (failed()) {

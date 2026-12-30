@@ -43,7 +43,7 @@ describe('Suchfenster', () => {
     const { type, key, hits, close } = open();
     type('sol');
     expect(hits().map((h) => h.getAttribute('href'))).toContain('/markt/krypto/coins/SOL');
-    type('kauf');
+    type('günstige zonen');
     key('ArrowDown');
     key('ArrowUp');
     expect(hits()[0].getAttribute('aria-selected')).toBe('true');

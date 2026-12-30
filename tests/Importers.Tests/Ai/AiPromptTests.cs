@@ -159,7 +159,7 @@ public class AiPromptTests
     }
 
     [Fact]
-    public void Eingabe_nennt_Kaufzonen_und_tiefe_Kurse_mit_ihrer_Chance()
+    public void Eingabe_nennt_guenstige_Zonen_und_tiefe_Kurse_mit_ihrer_Chance()
     {
         var buy = new BuyView("realized", 80_000, BuyTrust.Good, -1, [new(70_000, 82_000, 0.1, 300, 4, 0.98, 0.9, -0.1, [0.2, 0.45]), new(null, 70_000, 0.05, 0, 0, 0, 0, 0, [0.05, 0.2])], new(300, 4, 0.98, 0.9), null, 0.7, 0.5, [], Start);
         var text = AiPrompt.Input(Forecast() with { Buy = buy }, Market(), null, Charts, [], null);

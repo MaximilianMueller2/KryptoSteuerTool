@@ -72,7 +72,7 @@ Bewusst weggelassen: ein Fortschrittsbalken bis zum nächsten Gegenstand (wirkt 
 - **Ungefähr:** Folgt der Fonds einem ähnlichen Index (FTSE All-World statt MSCI ACWI, CAC 40 statt MSCI France), steht „ungefähr“ dabei. Bei Branchenfonds auf World und S&P 500 zählt nur diese Branche.
 - **Lieber keine als eine falsche Aufschlüsselung:** Dividenden-, Faktor-, Themen-, Hebel- und gleichgewichtete Fonds erkennt die App nicht. Sie stehen mit Grund und Wert unter „Nicht mitgezählt“, ebenso Edelmetalle, Coin-Produkte, Anleihen, Derivate und alles ohne Kurs.
 - **Einzelaktien** werden über den Namen einer Firma aus den Fondsdateien zugeordnet, bei gleichen Namen entscheidet das Land der ISIN. Passt keine, zählt die Aktie trotzdem mit, Branche dann „Unbekannt“.
-- **„Gestreut wie N gleich große Firmen“** ist der Kehrwert der Summe der quadrierten Anteile. Die Grenzen 20 und 50 für die Worte daneben sind gesetzt.
+- **„Gestreut wie N gleich große Firmen“** ist der Kehrwert der Summe der quadrierten Anteile. Die Grenzen 20 und 50 für die Worte daneben („Auf wenige / einige / viele Firmen“) sind gesetzt. Die Worte beschreiben nur; bewusst keine Farbe und kein Urteil, was besser wäre ([32](32-konformitaet.md)).
 - **Überschneidung:** Summe der jeweils kleineren Anteile zweier Fonds, gezeigt ab 25 %.
 - **Vergleich:** Der Strich in Ländern und Branchen ist der Weltmarkt nach `acwi`.
 

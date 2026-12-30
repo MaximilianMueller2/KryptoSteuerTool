@@ -1,8 +1,8 @@
 <section class="panel">
-  <h2 i18n="@@buy.title">Kaufzonen</h2>
+  <h2 i18n="@@buy.title">Günstige Zonen</h2>
   @if (buy().trust === 'None') {
-    <p class="today" data-testid="buy-today"><strong i18n="@@buy.none">Keine verlässlichen Kaufzonen</strong><span class="muted">{{ amounts().now }}</span></p>
-    <p data-testid="buy-none"><ng-container i18n="@@buy.noneText">Günstig wirkende Kurse waren hier früher kein verlässlicher Einstieg: Der Kurs fiel danach oft weiter, oder es gibt noch keinen Fall, nach dem ein Jahr vergangen ist. Deshalb nennt die App keine Zonen für</ng-container>&ngsp;{{ name() }}.</p>
+    <p class="today" data-testid="buy-today"><strong i18n="@@buy.none">Keine verlässlichen günstigen Zonen</strong><span class="muted">{{ amounts().now }}</span></p>
+    <p data-testid="buy-none"><ng-container i18n="@@buy.noneText">Günstig wirkende Kurse waren hier früher kein verlässliches Zeichen: Der Kurs fiel danach oft weiter, oder es gibt noch keinen Fall, nach dem ein Jahr vergangen ist. Deshalb nennt die App keine Zonen für</ng-container>&ngsp;{{ name() }}.</p>
   } @else {
     <p class="today" data-testid="buy-today"><strong>{{ today().title }}</strong><span class="muted">@if (amounts().now; as n) { <ng-container i18n="@@buy.now">Kurs</ng-container> {{ n }}. }&ngsp;{{ today().detail }}</span></p>
     @if (amounts().note; as n) { <p class="muted small">{{ n }}</p> }
@@ -30,13 +30,13 @@
         </li>
       }
     </ol>
-    @if (waitingLost()) { <p class="tip" data-testid="buy-tip"><mat-icon inline aria-hidden="true">lightbulb</mat-icon><span i18n="@@buy.tip">Nur zu warten brachte früher meist weniger als ein Sparplan. Nutze die Zonen für zusätzliches Geld.</span></p> }
+    @if (waitingLost()) { <p class="tip" data-testid="buy-tip"><mat-icon inline aria-hidden="true">lightbulb</mat-icon><span i18n="@@buy.tip">Nur auf solche Kurse zu warten brachte früher meist weniger, als wöchentlich gleich viel zu kaufen.</span></p> }
   }
 
   @if (lows().length) {
     <details class="more">
       <summary i18n="@@buy.lows">Wie tief könnte es zwischendurch gehen?</summary>
-      <p class="muted" i18n="@@buy.lowsIntro">Für Limit-Käufe: Chance, dass der Kurs bis dahin mindestens einmal so tief fällt.</p>
+      <p class="muted" i18n="@@buy.lowsIntro">Chance, dass der Kurs bis dahin mindestens einmal so tief fällt.</p>
       <table data-testid="buy-dips">
         <thead><tr><th scope="col" i18n="@@buy.until">Zeitraum</th><th scope="col">50 %</th><th scope="col">25 %</th><th scope="col">10 %</th></tr></thead>
         <tbody>@for (l of lows(); track l.name) { <tr><th scope="row">{{ l.name }}</th>@for (c of l.cells; track $index) { <td>@if (c.price) { {{ c.price }}<span class="muted small">{{ c.move }}</span> } @else { {{ c.move }} }</td> }</tr> }</tbody>
@@ -49,7 +49,7 @@
     @if (buy().trust !== 'None') {
       <p data-testid="buy-usual"><ng-container i18n="@@buy.usualA">An einem beliebigen Tag gekauft, stand der Kurs ein Jahr später in</ng-container> {{ usual().up }} <ng-container i18n="@@buy.usualB">der Fälle höher, im Mittel</ng-container> {{ usual().gain }}.@if (highText()) { &ngsp;<ng-container i18n="@@buy.highNote">Das nächste Hoch ist nach dem Vierjahreszyklus geschätzt:</ng-container> {{ highText() }}. }</p>
     }
-    <p><ng-container i18n="@@buy.howA">Die App vergleicht jeden Tageskurs mit einem langsamen Vergleichswert. In einer Zone liegt ein Kurs nur, wenn er gemessen daran zu den günstigsten 10, 5 oder 2 % aller Tage gehört, seit</ng-container> {{ since() }}. <ng-container i18n="@@buy.howB">Alles darüber ist keine Kaufzone, auch wenn es unter dem letzten Hoch liegt.</ng-container></p>
+    <p><ng-container i18n="@@buy.howA">Die App vergleicht jeden Tageskurs mit einem langsamen Vergleichswert. In einer Zone liegt ein Kurs nur, wenn er gemessen daran zu den günstigsten 10, 5 oder 2 % aller Tage gehört, seit</ng-container> {{ since() }}. <ng-container i18n="@@buy.howB">Alles darüber zählt hier nicht als günstig, auch wenn es unter dem letzten Hoch liegt.</ng-container></p>
     <p><strong>{{ mark().name }}: {{ mark().price }}</strong> {{ mark().about }}</p>
     @if (check(); as c) { <p data-testid="buy-check"><ng-container i18n="@@buy.checkA">Gegenprobe, jeweils nur mit den damals bekannten Kursen: Ein Jahr nach dem Kauf stand der Kurs</ng-container> {{ c.up }} <ng-container i18n="@@buy.checkB">höher, im Mittel</ng-container> {{ c.gain }} ({{ c.phases }}).</p> }
     @if (waiting().length) {

@@ -22,7 +22,7 @@ export const FACTORS: FactorGroup[] = [
   ] },
   { name: 'Chart & Handel', factors: [
     ...list('counts', '50- und 200-Tage-Schnitt', '200-Wochen-Schnitt', 'Trend über 90 Tage'),
-    ...list('shape', ['Support & Resistance', 'formen die Pfeile'], 'Trendlinien & Kanäle', 'Higher Highs / Higher Lows', 'Elliott-Wellen', ['Open Interest & Liquidationen', 'geschätzte Bereiche unter „Kaufzonen“']),
+    ...list('shape', ['Support & Resistance', 'formen die Pfeile'], 'Trendlinien & Kanäle', 'Higher Highs / Higher Lows', 'Elliott-Wellen', ['Open Interest & Liquidationen', 'geschätzte Bereiche unter „Günstige Zonen“']),
     ...list('tested', 'RSI', 'MACD', '100-Tage-Schnitt', 'Handelsvolumen', 'Death Cross allein'),
     ...list('ai', 'Funding Rates'),
     ...list('missing', ['Orderbook', 'keine frei verfügbare Vergangenheit'], ['Volumenprofil', 'braucht Handelsdaten je Kurs']),

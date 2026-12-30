@@ -11,7 +11,7 @@ namespace KryptoSteuer.Application.Bitcoin;
 /// <param name="Ai">Stand der jüngsten KI-Analyse und die Rechnung mit ihrer Korrektur; <c>null</c> ohne Analyse. Die übrigen Rechnungen bleiben davon unberührt.</param>
 /// <param name="Signals">Klare Signale für Boden und Top; nur bei Bitcoin.</param>
 /// <param name="Grind">Zermürbende Phasen, wenn Bitcoin korrigiert; nur bei anderen Coins.</param>
-/// <param name="Buy">Kaufzonen; <c>null</c>, solange Vorgeschichte fehlt oder der Kurs kaum schwankt.</param>
+/// <param name="Buy">Günstige Zonen; <c>null</c>, solange Vorgeschichte fehlt oder der Kurs kaum schwankt.</param>
 public sealed record ForecastView(
     ChartCoin Coin, DateOnly Start, IReadOnlyList<double> Closes, IReadOnlyList<DateOnly> Halvings, DateOnly Since, OutlookResult Outlook, IReadOnlyList<PriceBox> Boxes, BuyView? Buy = null, AiBlendView? Ai = null, SignalsView? Signals = null, GrindView? Grind = null)
 {
@@ -80,7 +80,7 @@ public sealed class ForecastCache
     public void Expire(string symbol) => Of(symbol).CheckedAt = default;
 }
 
-/// <summary>Kursspannen, Szenarien und Kaufzonen aus Tageskursen. Nur Anzeige, keine Empfehlung.</summary>
+/// <summary>Kursspannen, Szenarien und günstige Zonen aus Tageskursen. Nur Anzeige, keine Empfehlung.</summary>
 public sealed class ForecastService(IMarketSeriesStore store, ForecastCache cache, ICoinCloseSource history, ICandleSource candles, MarketState market, TimeProvider clock)
 {
     internal const string Prefix = "usd-day:";

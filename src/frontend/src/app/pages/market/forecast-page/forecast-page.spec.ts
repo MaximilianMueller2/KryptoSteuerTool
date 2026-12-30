@@ -100,24 +100,24 @@ describe('ForecastPage', () => {
     expect(at('ranges')).toContain('100 – 400 $');
   });
 
-  it('nennt nur günstige Kurse als Kaufzone, mit Chance, früherem Ergebnis und Abstand', async () => {
+  it('nennt nur günstige Kurse als günstige Zone, mit Chance, früherem Ergebnis und Abstand', async () => {
     await show('kaufen');
-    expect(at('buy-today')).toMatch(/Gerade keine Kaufzone.*200 \$.*10 % tiefer/);
+    expect(at('buy-today')).toMatch(/Gerade in keiner günstigen Zone.*200 \$.*10 % tiefer/);
     expect(at('buy-zones')).toMatch(/170 – 180 \$.*79 %.*\+103 %.*62 % Chance binnen 3 Monaten.*98 % gestiegen, 4 Phasen.*−13 %.*Hoch: ?\+233 %.*immer gestiegen, 1 Phase.*unter 160 \$.*Best Case.*noch kein früherer Fall.*noch nie lange genug her/);
-    expect(at('buy-tip')).toContain('weniger als ein Sparplan');
+    expect(at('buy-tip')).toContain('als wöchentlich gleich viel zu kaufen');
     expect(at('buy-dips')).toMatch(/1 Monat.*190 \$.*−5 %.*3 Monate.*120 \$/);
     expect(at('buy-check')).toMatch(/immer höher, im Mittel \+131 % \(2 Phasen\)/);
     expect(at('buy-waiting')).toMatch(/2 Jahren in 37 %.*−17 %.*4 Jahren in 3 %/);
   });
 
-  it('nennt keine Kaufzonen, wenn günstige Kurse früher weiter fielen', async () => {
+  it('nennt keine günstigen Zonen, wenn günstige Kurse früher weiter fielen', async () => {
     const view = forecastView();
     await show('kaufen', { ...view, buy: { ...view.buy!, trust: 'None' } });
-    expect(at('buy-none')).toContain('kein verlässlicher Einstieg');
+    expect(at('buy-none')).toContain('kein verlässliches Zeichen');
     expect(at('buy-zones')).toBeUndefined();
   });
 
-  it('lässt die Kaufzonen weg, solange Vorgeschichte fehlt', async () => {
+  it('lässt die Günstige Zonen weg, solange Vorgeschichte fehlt', async () => {
     await show('kaufen', forecastView({ buy: null }));
     expect(at('buy-today')).toBeUndefined();
   });

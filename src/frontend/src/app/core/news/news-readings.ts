@@ -21,9 +21,9 @@ export function ago(atUtc: string, now = Date.now()): string {
   return minutes < 48 * 60 ? 'vor 1 Tag' : `vor ${Math.floor(minutes / 1440)} Tagen`;
 }
 
-/** Auswahl nach Wichtigkeit: eigene Coins, dann Coins, Zinsen und alles mit klarer Richtung, dann der Rest; jeder Tag Alter kostet eine Stufe. Angezeigt wird sie nach Zeit. */
-export function headlines(items: NewsItem[], held: string[], max: number, now = Date.now()): NewsItem[] {
-  const rank = (i: NewsItem) => (i.topic === 'Other' ? 3 : i.coins.some((c) => held.includes(c)) ? 0 : i.coins.length || i.topic === 'Rates' || i.tone !== 'Open' ? 1 : 2) + Math.floor((now - Date.parse(i.atUtc)) / (24 * HOUR));
+/** Auswahl nach Wichtigkeit: Coins, Zinsen und alles mit klarer Richtung, dann der Rest; jeder Tag Alter kostet eine Stufe. Angezeigt wird sie nach Zeit. */
+export function headlines(items: NewsItem[], max: number, now = Date.now()): NewsItem[] {
+  const rank = (i: NewsItem) => (i.topic === 'Other' ? 3 : i.coins.length || i.topic === 'Rates' || i.tone !== 'Open' ? 1 : 2) + Math.floor((now - Date.parse(i.atUtc)) / (24 * HOUR));
   const fresh = items.filter((i) => i.isNews);
   const picked = fresh.map((item, at) => ({ item, at })).sort((a, b) => rank(a.item) - rank(b.item) || a.at - b.at).slice(0, max);
   return picked.sort((a, b) => a.at - b.at).map((p) => p.item);

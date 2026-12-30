@@ -16,6 +16,7 @@ import { AS_OF, Home, LEFT_OUT, Need, Purpose, VENUES } from './venues';
 })
 export class VenueFinder {
   protected readonly asOf = AS_OF;
+  protected readonly count = VENUES.length;
   protected readonly homes: { id: Home; label: string }[] = [
     { id: 'DE', label: 'Deutschland' }, { id: 'AT', label: 'Österreich' }, { id: 'CH', label: 'Schweiz' }, { id: 'EEA', label: 'Anderes EU-Land' },
   ];

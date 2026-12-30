@@ -1,7 +1,7 @@
 <ks-tile name="Krypto steuerfrei" icon="event_available" link="/cockpit" fragment="bestand" testId="free">
   @if (free(); as f) {
     @if (f.percent !== null) {
-      <div class="head"><strong data-testid="free-percent">{{ round(f.percent) }} %</strong><span class="muted">deiner Coins könntest du heute steuerfrei verkaufen</span></div>
+      <div class="head"><strong data-testid="free-percent">{{ round(f.percent) }} %</strong><span class="muted">deiner Coins hältst du schon länger als ein Jahr</span></div>
       <span class="meter big" aria-hidden="true"><span [style.width.%]="f.percent"></span></span>
     }
     <ul>

@@ -17,7 +17,7 @@ public sealed record OutlookBoard(AssetClass Class, string Currency, IReadOnlyLi
 /// <param name="Price">Kurs, von dem aus gerechnet wird.</param>
 /// <param name="Start">Tag 0 des Verlaufs.</param>
 /// <param name="Ai">Stand der jüngsten KI-Analyse und die Spannen mit ihrer Korrektur; <c>null</c> ohne Analyse.</param>
-/// <param name="Buy">Kaufzonen, gemessen am 200-Week MA; <c>null</c>, solange Vorgeschichte fehlt oder der Kurs kaum schwankt.</param>
+/// <param name="Buy">Günstige Zonen, gemessen am 200-Week MA; <c>null</c>, solange Vorgeschichte fehlt oder der Kurs kaum schwankt.</param>
 public sealed record AssetOutlookView(
     string Id, string Name, string Note, string Group, bool Monthly, string Currency, string? Unit, double Price, DateOnly Start, IReadOnlyList<int> Days, IReadOnlyList<double> Closes, AssetForecast Outlook, BuyView? Buy, Ai.AiBlendView? Ai = null);
 
@@ -87,7 +87,7 @@ public sealed class AssetForecastService(IServiceScopeFactory scopes, AssetForec
         double Price(SeriesPoint p) => double.Parse(((double)p.Value * factor).ToString("G5", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
     }
 
-    /// <summary>Kaufzonen rechnen mit Kalendertagen; an Tagen ohne Handel gilt der letzte Kurs.</summary>
+    /// <summary>Günstige Zonen rechnen mit Kalendertagen; an Tagen ohne Handel gilt der letzte Kurs.</summary>
     private static BuyView? BuyOf(SeriesPoint[] points, double factor, AssetForecast forecast)
     {
         var closes = new double[points[^1].Day.DayNumber - points[0].Day.DayNumber + 1];

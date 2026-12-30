@@ -25,7 +25,7 @@ internal static class AiParts
     }
 }
 
-/// <summary>Bitcoin: Spannen in US-Dollar, dazu Szenarien, Kaufzonen und auf Wunsch Beiträge von X.</summary>
+/// <summary>Bitcoin: Spannen in US-Dollar, dazu Szenarien, günstige Zonen und auf Wunsch Beiträge von X.</summary>
 public sealed class BitcoinSubject(ForecastService forecast, ForecastRefresher forecasts, MarketService market, BitcoinService bitcoin, ChartService charts, ILogger<BitcoinSubject> logger) : IAiSubject
 {
     public bool Covers(AssetClass kind) => kind == AssetClass.Crypto;
