@@ -135,6 +135,7 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/equities/equity-page/equity-page').then((m) => m.EquityPage),
     title: 'Aktien-Check',
   },
+  { path: 'ueber', title: 'Über die App', loadComponent: () => import('./pages/about/about-page/about-page').then((m) => m.AboutPage) },
   { path: 'daten', title: 'Deine Daten', loadComponent: () => import('./pages/privacy/privacy-page/privacy-page').then((m) => m.PrivacyPage) },
   {
     path: 'status',

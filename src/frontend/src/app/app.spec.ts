@@ -42,6 +42,8 @@ describe('App', () => {
     expect(tabs.find((a) => a.getAttribute('aria-current') === 'page')?.textContent).toBe('Steuer-Übersicht');
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="purpose"]')?.textContent).toContain('Steuererklärung');
     // Technisches steht in der Fußzeile, nicht neben den Aufgaben.
+    expect((fixture.nativeElement as HTMLElement).querySelector('footer')!.textContent).toContain('keine Steuer- oder Anlageberatung');
+    expect((fixture.nativeElement as HTMLElement).querySelector('footer [data-testid="nav-about"]')?.getAttribute('href')).toBe('/ueber');
     expect((fixture.nativeElement as HTMLElement).querySelector('footer [data-testid="nav-status"]')?.getAttribute('href')).toBe('/status');
   });
 

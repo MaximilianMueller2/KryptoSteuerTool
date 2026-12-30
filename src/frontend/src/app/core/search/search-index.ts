@@ -94,6 +94,7 @@ export const ENTRIES: SearchEntry[] = [
   view('Chartanalyse Rohstoffe', 'Welche Muster stecken in den Kerzen von Gold, Öl und Co.?', 'candlestick_chart', '/markt/rohstoffe/indikatoren', 'muster', 'Patterns Structure Kerzen Unterstützung Widerstand Gold Silber Kupfer'),
   view('Seasonality Rohstoffe', 'Welche Monate liefen früher gut?', 'calendar_month', '/markt/rohstoffe/indikatoren', 'monate', 'Saison Monthly Returns Heizperiode Ernte'),
   { title: 'Schriftgröße', about: 'Ist die Schrift zu klein?', icon: 'format_size', link: '/', words: 'Schrift größer kleiner Text lesen Zoom Augen Brille Darstellung Einstellungen', action: 'text-size' },
+  { title: 'Über die App', about: 'Was leistet die App, und wofür bin ich selbst verantwortlich?', icon: 'info', link: '/ueber', words: 'Haftung Hinweise Impressum AGB Quellen Lizenz Steuerberatung Anlageberatung KI Verantwortung Datenquellen' },
   { title: 'Deine Daten', about: 'Was weiß die App über mich, und wer sieht etwas davon?', icon: 'lock', link: '/daten', words: 'Datenschutz DSGVO Datenschutzerklärung löschen Export mitnehmen Widerruf Schlüssel API Key Sicherheit Verschlüsselung Backup Privatsphäre' },
   { title: 'Systemstatus', about: 'Laufen Backend und Datenbank?', icon: 'dns', link: '/status', words: 'Fehler Verbindung offline' },
 ];

@@ -1,0 +1,56 @@
+<header class="page-head">
+  <h1 i18n="@@about.title">Über die App</h1>
+  <p i18n="@@about.lead">Was sie für dich tut, was nicht und was deine Sache bleibt.</p>
+</header>
+
+<div class="pair">
+  <section class="panel" data-testid="about-does">
+    <h2 i18n="@@about.does">Das macht die App</h2>
+    <ul class="marks yes">
+      <li><mat-icon aria-hidden="true">check</mat-icon><span i18n="@@about.does1">Führt deine Konten, Buchungen und Werte zusammen</span></li>
+      <li><mat-icon aria-hidden="true">check</mat-icon><span i18n="@@about.does2">Rechnet Gewinne, Haltefristen und Freigrenzen nach festen Regeln aus</span></li>
+      <li><mat-icon aria-hidden="true">check</mat-icon><span i18n="@@about.does3">Zeigt, was in welche Zeile bei ELSTER gehört, und stellt Belege zusammen</span></li>
+      <li><mat-icon aria-hidden="true">check</mat-icon><span i18n="@@about.does4">Zeigt, wohin dein Geld geht und was dir übrig bleibt</span></li>
+      <li><mat-icon aria-hidden="true">check</mat-icon><span i18n="@@about.does5">Ordnet Märkte ein, für alle gleich und mit früherer Trefferquote</span></li>
+    </ul>
+  </section>
+  <section class="panel" data-testid="about-not">
+    <h2 i18n="@@about.not">Das macht sie nicht</h2>
+    <ul class="marks no">
+      <li><mat-icon aria-hidden="true">close</mat-icon><span i18n="@@about.not1">Keine Steuerberatung: Sie rechnet und hilft beim Ausfüllen, prüft aber nicht deinen Einzelfall</span></li>
+      <li><mat-icon aria-hidden="true">close</mat-icon><span i18n="@@about.not2">Keine Anlageberatung: Sie sagt nie, was du kaufen oder verkaufen sollst</span></li>
+      <li><mat-icon aria-hidden="true">close</mat-icon><span i18n="@@about.not3">Keine Rechts- oder Versicherungsberatung</span></li>
+      <li><mat-icon aria-hidden="true">close</mat-icon><span i18n="@@about.not4">Kein Handel, keine Überweisung, keine Verwahrung: Sie liest nur</span></li>
+      <li><mat-icon aria-hidden="true">close</mat-icon><span i18n="@@about.not5">Kein Senden ans Finanzamt: Abgeben musst du selbst</span></li>
+    </ul>
+  </section>
+</div>
+
+<section class="panel" data-testid="about-yours">
+  <h2 i18n="@@about.yours">Das bleibt deine Sache</h2>
+  <p i18n="@@about.yoursLead">Für deine Steuererklärung bist du verantwortlich, auch wenn ein Programm sie vorbereitet hat.</p>
+  <ol class="duties">
+    <li><strong i18n="@@about.duty1">Vollständig sein.</strong>&ngsp;<span i18n="@@about.duty1Text">Die App kennt nur, was du verbindest oder hochlädst. Ein vergessenes Konto fehlt auch in der Rechnung.</span></li>
+    <li><strong i18n="@@about.duty2">Vor dem Abgeben prüfen.</strong>&ngsp;<span i18n="@@about.duty2Text">Sieh dir die Zahlen und offenen Punkte an. Bei DeFi, Mining, hohen Beträgen, Wohnsitz im Ausland oder Coins in einem Betrieb frag eine Steuerberaterin oder einen Steuerberater.</span></li>
+    <li><strong i18n="@@about.duty3">Fristen einhalten und Belege aufheben.</strong>&ngsp;<span i18n="@@about.duty3Text">Das Finanzamt kann noch Jahre später nach Nachweisen fragen.</span></li>
+    <li><strong i18n="@@about.duty4">Fehler melden.</strong>&ngsp;<span i18n="@@about.duty4Text">Fällt dir später auf, dass etwas falsch war, muss die Erklärung berichtigt werden (§ 153 Abgabenordnung).</span></li>
+  </ol>
+</section>
+
+<section class="panel" data-testid="about-more">
+  <h2 i18n="@@about.more">Gut zu wissen</h2>
+  <details class="more"><summary i18n="@@about.forecast">Wie verlässlich sind Prognosen?</summary>
+    <p i18n="@@about.forecastText">Eine Prognose ist eine Rechnung aus früheren Kursen, kein Versprechen. Daneben steht immer, wie oft sie früher stimmte. Kurse können stark fallen, bis zum Totalverlust. In die Steuer geht davon nichts ein.</p></details>
+  <details class="more"><summary i18n="@@about.ai">Wo arbeitet eine KI mit?</summary>
+    <p i18n="@@about.aiText">Nur bei Kursprognosen, beim Black-Swan-Barometer und bei eigenen Finanzfragen, und nur, wenn du sie einrichtest. Was von ihr stammt, steht dabei. Eine KI kann sich irren und Dinge erfinden. Alles andere, auch die Steuer, rechnet die App mit festen Regeln.</p></details>
+  <details class="more" data-testid="about-sources"><summary i18n="@@about.sources">Woher kommen die Marktdaten?</summary>
+    <dl>
+      @for (s of sources; track s.title) { <dt>{{ s.title }}</dt><dd>{{ s.from }}</dd> }
+    </dl>
+    <p i18n="@@about.private">Mehrere Anbieter erlauben ihre Daten nur für dich selbst: nicht gewerblich nutzen, nicht veröffentlichen oder weitergeben. Alle Angaben sind ohne Gewähr und können verspätet oder falsch sein.</p>
+    <p class="muted small" lang="en">This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.</p></details>
+  <details class="more"><summary i18n="@@about.brands">Wem gehören Namen, Logos und Fotos?</summary>
+    <p i18n="@@about.brandsText">Namen und Logos gehören den jeweiligen Anbietern und dienen nur zum Erkennen. Keiner davon steht hinter dieser App. Urheber und Lizenz der Fotos stehen direkt am Bild.</p>
+    <p><a href="/logos/LICENSE.txt" target="_blank" i18n="@@about.logos">Lizenzen der Logos</a></p></details>
+  <p><ng-container i18n="@@about.data">Was gespeichert ist und wer etwas davon sieht:</ng-container>&ngsp;<a routerLink="/daten" i18n="@@nav.privacy">Deine Daten</a></p>
+</section>

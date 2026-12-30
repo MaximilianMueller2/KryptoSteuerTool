@@ -88,6 +88,67 @@ Ein Test verlangt, dass jede Tabelle als eigen oder öffentlich eingeordnet ist 
 
 **Auftragsverarbeitung.** Für die eigene Nutzung braucht es keinen Vertrag nach Art. 28. KI-Anbieter verarbeiten Anfragen nach ihren Bedingungen; die Seite sagt das.
 
+## 4. Verträge, Werbung, KI
+
+| Punkt | Stand |
+|---|---|
+| Leistungsbeschreibung | Seite „Über die App“ (`/ueber`, Link in der Fußzeile): was die App tut, was nicht, was Sache des Nutzers bleibt (vollständige Angaben, Prüfen, Fristen, Belege, Berichtigung nach § 153 AO). Die Fußzeile sagt auf jeder Seite „Rechen- und Ausfüllhilfe, keine Steuer- oder Anlageberatung“ |
+| AGB, Impressum | Für die eigene Nutzung nicht nötig, es gibt keinen Vertragspartner. Vor einer Weitergabe siehe unten |
+| Versprechen | Oberfläche, README und Berichte nach „garantiert“, „100 %“, „finanzamtssicher“, „risikolos“ durchsucht: keine Treffer. „Genauere Prognose mit KI“ heißt jetzt „Prognose mit KI abgleichen“, weil nicht belegt ist, dass sie genauer wird |
+| KI erkennbar (Art. 50 KI-Verordnung) | Die KI wird nur auf Wunsch eingerichtet; ihre Antworten stehen in eigenen Kästen, nennen das Modell und den Hinweis, dass sie sich irren kann |
+| Namen, Logos, Fotos | nur zum Erkennen des Anbieters; Lizenzen in `public/logos/LICENSE.txt`, Urheber der Fotos am Bild |
+
+## 5. Lizenzen der Daten
+
+**Ergebnis: Die App darf privat genutzt, aber so nicht verkauft oder als Dienst angeboten werden.** Mehrere Quellen erlauben nur die eigene, nicht gewerbliche Nutzung. Die Angabe „gelesen“ meint den Text der Bedingungen, „Auszug“ nur das, was eine Websuche zeigte.
+
+| Quelle | Privat | Gewerblich oder für andere | Grundlage (30.12.2026) |
+|---|---|---|---|
+| OKX | ja | nein, nur mit schriftlicher Zustimmung; auch Anzeigen und Weitergeben untersagt | [Abschnitt 9.3 und 9.4](https://www.okx.com/en-eu/help/okx-api-agreement), gelesen |
+| iShares (Fondsdateien) | mit Vorbehalt: Kopieren und Anzeigen sind weit gefasst untersagt | nein | [britische Fassung](https://www.ishares.com/uk/individual/en/compliance/terms-and-conditions), zum größten Teil gelesen; die deutsche nicht. Dazu Rechte der Indexanbieter (MSCI, S&P) |
+| FRED | ja, mit Pflichthinweis (steht auf „Über die App“ und beim Schlüssel) | je Reihe: fremde Rechteinhaber müssen zustimmen; dann auch Link auf die Bedingungen | [Bedingungen der Schnittstelle](https://fred.stlouisfed.org/docs/api/terms_of_use.html), gelesen. Die [allgemeinen Bedingungen](https://fred.stlouisfed.org/legal/terms/) schränken Speichern und automatisches Auslesen weiter ein (Auszug); der Weg mit eigenem Schlüssel ist deshalb dem Abruf über CSV vorzuziehen |
+| Coin Metrics | ja, CC BY-NC 4.0 | nein | [Bedingungen](https://coinmetrics.io/?p=16175), Auszug |
+| CoinGecko | ja, mit Nennung | nur mit bezahltem Tarif | [Preise](https://www.coingecko.com/en/api/pricing), Auszug |
+| Binance (Datensätze) | ja, CC BY-NC-SA 4.0 | nein, eigener Vertrag | [Bedingungen](https://data.binance.vision/Binance_Vision-Terms_of_Use.pdf), Auszug |
+| Bitvavo, Bitget, Bybit, Kraken, Coinbase | ja, eigene Konten | offen, vermutlich nur mit Vertrag | [Bitvavo](https://www.bitvavo.com/de/developer-agreement), Auszug; die übrigen nicht gelesen |
+| alternative.me | ja | ja, wenn die Quelle direkt neben dem Wert steht (umgesetzt) | [Seite des Index](https://alternative.me/crypto/fear-and-greed-index/), Auszug |
+| Bitview | ja, CC BY 4.0 | ja, mit Nennung | Angabe des Projekts |
+| Enable Banking | ja, eigene verknüpfte Konten | nur mit Vertrag | [Bedingungen](https://enablebanking.com/terms), Auszug |
+| Telegram, X | nur Anzeige; Telegram nie an eine KI | eigene Prüfung nötig | [11](11-markt.md) |
+| EZB, OECD, Weltbank, SEC, CFTC, EIA, USDA, US-Finanzministerium | ja | voraussichtlich ja, mit Nennung | nicht einzeln nachgelesen |
+
+Neue Quelle: hier und in `pages/about/about-page/sources.ts` eintragen.
+
+## Vor der Weitergabe
+
+Solange die App nur auf dem eigenen Rechner einer Person läuft, ist hiervon nichts Pflicht. **Bevor sie jemand anders bekommt**, auch kostenlos, sind diese Punkte zu klären. Sie lassen sich nicht im Code erledigen.
+
+**Steuerberatung (fachliche Abnahme)**
+
+1. Rechenlogik an echten Fällen: FIFO je Konto, Haltefristen, Freigrenzen, Transfers, Futures, Airdrops und Hard Forks (`docs/05-steuerregeln.md`, Golden Tests).
+2. ELSTER-Zeilen des Jahres gegen die amtlichen Vordrucke, Schätzung der Einkommensteuer.
+3. Unterlagenpaket gegen das BMF-Schreiben vom 06.03.2025 im vollen Wortlaut; hier lagen nur Auszüge vor.
+4. Betriebsvermögen: Die GoBD gelten dort uneingeschränkt. Die App ist dafür nicht gebaut und sagt das im Report.
+
+**Anwalt für Bank- und Kapitalmarktrecht**
+
+5. Sind Prognosen, Signale und günstige Zonen für andere eine Anlagestrategieempfehlung (Art. 20 Marktmissbrauchsverordnung) mit Offenlegungspflichten? Reicht die Trennung zwischen Markt und eigenen Zahlen, auch nach MiCA? Nach MiCA kann schon der Anschein einer persönlichen Empfehlung genügen.
+6. Kontozugriff für andere: eigener Vertrag mit Enable Banking oder eigene Erlaubnis als Kontoinformationsdienst.
+7. Börsen-Finder: Werden je Provisionen gezahlt, ändert sich die Einordnung.
+
+**Anwalt für IT-, Medien- und Berufsrecht**
+
+8. Grenze zum Steuerberatungsgesetz bei „Steuererklärung“ und Lohnbelegen; Grenze zur Versicherungsvermittlung (§ 34d GewO).
+9. AGB mit Leistungsbeschreibung und Haftung, Impressum, Widerruf, Preisangaben, Barrierefreiheit.
+10. Datenschutz: eigene Datenschutzerklärung, Verzeichnis der Verarbeitungen, Folgenabschätzung, Verträge zur Auftragsverarbeitung mit Hosting und KI-Anbietern, Übermittlung in Drittländer.
+11. Markenrecherche zum Namen „Benouly“.
+
+**Technik und Lizenzen**
+
+12. Anmeldung, getrennte Nutzer und Rechte, Verschlüsselung der ganzen Datenbank. Heute sieht jeder alles, der den Rechner benutzt.
+13. Datenquellen nach Abschnitt 5 ersetzen oder lizenzieren, vor allem OKX, iShares, Coin Metrics und Binance.
+14. Lizenz für das Repository festlegen: Es ist öffentlich, enthält aber keine; ohne Angabe darf es niemand nutzen. QuestPDF ist nur für kleine Unternehmen kostenlos.
+
 ## Quellen
 
 - Deutsche Bundesbank und BaFin, Informationsblatt zum Tatbestand der Anlageberatung: https://bundesbank.de/resource/blob/598312/f39e5ee8c04f323690cc8ca1b5fdfa26/mL/informationsblatt-zum-tatbestand-der-anlageberatung-data.pdf
@@ -96,3 +157,8 @@ Ein Test verlangt, dass jede Tabelle als eigen oder öffentlich eingeordnet ist 
 - BMF-Schreiben vom 06.03.2025: https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Einkommensteuer/2025-03-06-einzelfragen-kryptowerte.html
 
 § 11 KStTG ist im Wortlaut gelesen. Von allen anderen Texten wurden nur Auszüge aus einer Websuche gelesen; das BMF-Schreiben war mehrmals nicht erreichbar.
+- Haushaltsausnahme der DSGVO: https://www.activemind.legal/guides/dsgvo-haushaltsausnahme/
+- Beratung zu Kryptowerten nach MiCA: https://www.wko.at/information-consulting/finanzdienstleister/kryptowerte-leitfaden-gewerbliche-beratung
+- Steuerberatungsgesetz: https://www.gesetze-im-internet.de/stberg/BJNR013010961.html
+- Fristen der KI-Verordnung nach der Verordnung (EU) 2026/1744: https://www.frankfurt-main.ihk.de/recht/uebersicht-alle-rechtsthemen/digitalisierung2/neue-ki-omnibus-verordnung-eu-2026-1744-7137020
+- GoBD und Coins im Betrieb: https://www.taxandbytes.de/360/neues-zu-kryptowerten-mehr-pflichten-mehr-unsicherheiten
