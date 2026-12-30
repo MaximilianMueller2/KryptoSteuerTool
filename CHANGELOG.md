@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **KI oben im Menü:** Der Knopf „KI“ oben rechts ist jetzt auf jeder Seite da. Dort verbindest du Claude oder Gemini einmal für die ganze App, siehst, ob alles verbunden ist, und findest alle Stellen, an denen die KI hilft. Finanzfragen bleiben ausgeschaltet, bis du ihnen dort zustimmst.
 - **Ruhigeres Aussehen:** Die ganze App ist jetzt überwiegend weiß, grau und anthrazit mit einem einzigen Blau. Grün, Ocker und Rot stehen nur noch da, wo sie etwas bedeuten. Es fehlt keine Funktion.
 - **Einfacheres Menü:** Fünf Bereiche ohne Aufklappmenü. Auf dem Handy liegen sie als Leiste am unteren Rand. Schriftgröße, „Deine Daten“ und „Über die App“ findest du hinter dem Zahnrad oben rechts.
 - **Klarerer Überblick:** Oben dein Nettovermögen, mit Besitz und Schulden getrennt, daneben dein freier Betrag im Monat. „Zu erledigen“ sammelt alles Offene an einer Stelle. Meldungen sind nur noch eine Zeile, ein Klick zeigt die Schlagzeilen.

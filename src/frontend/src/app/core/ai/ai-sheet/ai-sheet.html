@@ -1,0 +1,32 @@
+<header><h2 i18n="@@aiSheet.title">KI verbinden</h2><button matIconButton type="button" mat-dialog-close aria-label="Schließen" i18n-aria-label="@@aiSheet.close" data-testid="ai-close"><mat-icon>close</mat-icon></button></header>
+<div class="body" data-testid="ai-sheet">
+  @if (error(); as e) { <ks-alert (closed)="error.set(null)">{{ e }}</ks-alert> }
+  <p i18n="@@aiSheet.intro">Einmal verbinden, überall nutzen. Eine KI ist freiwillig, alles andere in der App funktioniert auch ohne.</p>
+  @if (store.providers(); as list) {
+    <ul class="providers">
+      @for (p of list; track p.id) {
+        <li [attr.data-testid]="'ai-provider-' + p.id">
+          <div class="row">
+            <strong>{{ p.name }}</strong>
+            @if (p.hasKey) {
+              <span class="chip ok"><mat-icon aria-hidden="true">check</mat-icon><ng-container i18n="@@aiSheet.on">Verbunden</ng-container></span>
+              <button matButton type="button" (click)="remove(p)" [attr.aria-label]="p.name + ' trennen'" [attr.data-testid]="'ai-remove-' + p.id" i18n="@@aiSheet.remove">Trennen</button>
+            } @else if (adding() === p.id) {
+              <button matButton type="button" (click)="adding.set(null)" i18n="@@aiSheet.cancel">Abbrechen</button>
+            } @else {
+              <button matButton="outlined" type="button" (click)="adding.set(p.id)" [attr.aria-label]="p.name + ' verbinden'" [attr.data-testid]="'ai-add-' + p.id" i18n="@@aiSheet.add">Verbinden</button>
+            }
+          </div>
+          @if (!p.hasKey && adding() === p.id) { <ks-ai-key [provider]="p.id" /> }
+        </li>
+      }
+    </ul>
+  }
+  <h3 i18n="@@aiSheet.uses">Wobei sie hilft</h3>
+  <ul class="uses">
+    @for (u of uses; track u.title) {
+      <li><a [routerLink]="u.link" [queryParams]="u.query" mat-dialog-close><span><strong>{{ u.title }}</strong><span class="muted small">{{ u.about }}</span></span><mat-icon aria-hidden="true">chevron_right</mat-icon></a></li>
+    }
+  </ul>
+  <p class="muted small" i18n="@@aiSheet.cost">Jede Anfrage kann beim Anbieter Geld kosten. Die App fragt nur, wenn du es dort auslöst oder eine regelmäßige Prüfung einschaltest. Kontonummern, einzelne Buchungen und deinen Namen schickt die App nie an eine KI.</p>
+</div>

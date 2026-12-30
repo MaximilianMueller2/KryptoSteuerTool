@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { MatDialogRef } from '@angular/material/dialog';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
+import { Subject } from 'rxjs';
 import { el, setup } from '../../../testing';
 import { card } from '../../../pages/coins/testing';
 import { TextSize } from '../../text-size/text-size';
@@ -9,7 +10,8 @@ import { SearchDialog } from './search-dialog';
 describe('Suchfenster', () => {
   function open() {
     const close = vi.fn();
-    const { http, create } = setup(SearchDialog, [{ provide: MatDialogRef, useValue: { close } }]);
+    const closed = new Subject<void>();
+    const { http, create } = setup(SearchDialog, [{ provide: MatDialogRef, useValue: { close, afterClosed: () => closed } }]);
     TestBed.inject(Router).resetConfig([{ path: '**', children: [] }]);
     const fixture = create();
     http.expectOne('/api/coins').flush([card('SOL', [1, 1, 1, 1, 1, 1, 1], { name: 'Solana' })]);
@@ -18,7 +20,7 @@ describe('Suchfenster', () => {
     const type = (value: string) => { input.value = value; input.dispatchEvent(new Event('input')); fixture.detectChanges(); };
     const key = (name: string) => { input.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true })); fixture.detectChanges(); };
     const hits = () => [...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="search-hit"]')];
-    return { fixture, close, type, key, hits };
+    return { fixture, close, closed, type, key, hits };
   }
 
   it('zeigt zuerst alle Seiten mit ihrer Frage', () => {
@@ -37,6 +39,17 @@ describe('Suchfenster', () => {
     expect(close).toHaveBeenCalled();
     expect(TestBed.inject(TextSize).open()).toBe(true);
     expect(TestBed.inject(Router).url).toBe(before);
+  });
+
+  it('führt zur Einrichtung der KI, sobald das Suchfenster zu ist', async () => {
+    const { type, key, close, closed } = open();
+    const dialog = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({} as never);
+    type('ki verbinden');
+    key('Enter');
+    expect(close).toHaveBeenCalled();
+    expect(dialog).not.toHaveBeenCalled();
+    closed.next();
+    await vi.waitFor(() => expect(dialog).toHaveBeenCalledTimes(1));
   });
 
   it('findet Coins und Ansichten und öffnet die Auswahl mit der Tastatur', async () => {

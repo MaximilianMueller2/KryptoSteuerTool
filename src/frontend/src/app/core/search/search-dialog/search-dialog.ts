@@ -1,4 +1,4 @@
-import { Component, DOCUMENT, computed, inject, signal } from '@angular/core';
+import { ApplicationRef, Component, DOCUMENT, computed, inject, signal } from '@angular/core';
 import { MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
@@ -24,6 +24,8 @@ export class SearchDialog {
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly text = inject(TextSize);
+  /** Bleibt bestehen, wenn das Fenster schon zu ist. */
+  private readonly injector = inject(ApplicationRef).injector;
   private readonly cards = remembered<CoinCard[]>('coins');
 
   protected readonly query = signal('');
@@ -72,7 +74,9 @@ export class SearchDialog {
   }
 
   private go(e: SearchEntry): void {
+    if (e.action === 'ai') this.ref.afterClosed().subscribe(async () => (await import('../../ai/ai-sheet/open')).openAi(this.injector));
     this.ref.close();
+    if (e.action === 'ai') return;
     if (e.action) return this.text.open.set(true);
     void this.router.navigate([e.link], { queryParams: e.query, fragment: e.fragment }).then(() => { if (e.fragment) scrollToSection(this.document, e.fragment); });
   }
