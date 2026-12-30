@@ -17,6 +17,8 @@ import { CheckRow } from '../check-row/check-row';
 import { QUESTIONS, WARNINGS, answerOf, impliedOf, money } from '../equity-readings';
 import { CompanyEvents } from '../company-events/company-events';
 import { SecAccess } from '../sec-access/sec-access';
+import { chartContext } from '../force-readings';
+import { StockForces } from '../stock-forces/stock-forces';
 import { StockRanges } from '../stock-ranges/stock-ranges';
 import { YearBars } from '../year-bars/year-bars';
 
@@ -26,7 +28,7 @@ const AGAIN_MS = 2500;
 /** Eine Aktie im Check: fünf Fragen mit Skala, was der Kurs verlangt und die Jahreszahlen. */
 @Component({
   selector: 'ks-equity-page',
-  imports: [ChartAnalysis, CheckRow, CompanyEvents, MatButtonModule, MatIconModule, MatProgressBarModule, NextPage, ProviderLogo, SecAccess, StockRanges, YearBars],
+  imports: [ChartAnalysis, CheckRow, CompanyEvents, MatButtonModule, MatIconModule, MatProgressBarModule, NextPage, ProviderLogo, SecAccess, StockForces, StockRanges, YearBars],
   templateUrl: './equity-page.html',
   styleUrl: './equity-page.scss',
 })
@@ -45,6 +47,7 @@ export class EquityPage {
   /** Der Chart lädt erst, wenn man ihn aufklappt. */
   protected readonly chart = signal(false);
   protected readonly value = computed(() => ({ id: this.sheet()!.card.id, name: this.sheet()!.card.name }));
+  protected readonly context = computed(() => chartContext(this.sheet()!.influence, this.sheet()!.results));
   protected readonly cap = computed(() => {
     const c = this.sheet()?.check.marketCapUsd;
     return c ? money(c, 'USD') : null;

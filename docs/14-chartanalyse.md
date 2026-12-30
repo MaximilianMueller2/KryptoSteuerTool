@@ -8,6 +8,8 @@ Die App sucht selbst nach Chartmustern, Kerzenmustern, Trends (HH, HL, LH, LL), 
 - **Aktien und Rohstoffe:** dieselbe Auswertung für 7 Aktienmärkte und 7 Rohstoffe, als aufklappbarer Teil unter Indikatoren („Trend“ → „Patterns & Structure“) und Kursprognose („Kursspannen“ → „Chartanalyse“), dazu eingeklappt je Einzelaktie im Aktien-Check.
 - **Die KI in der Prognose** bekommt dieselben Funde samt Trefferquote, bei Aktien und Rohstoffen ohne Kurse, nur als Abstand in Prozent ([13-ki-analyse.md](13-ki-analyse.md)).
 
+**Was ein Muster überholen kann:** Bei Einzelaktien steht über dem Chart, wie viel der Bewegung vom Gesamtmarkt kam und wann die nächsten Quartalszahlen erwartet werden ([38](38-faktoren.md)).
+
 ## Ehrliche Kurzfassung
 
 Von 175 Kombinationen aus Muster, Richtung und Zeitebene war in der Rückrechnung **eine** klar besser als beliebige Einstiege, drei waren leicht besser, 67 hatten zu wenige Fälle. Muster eignen sich dazu,

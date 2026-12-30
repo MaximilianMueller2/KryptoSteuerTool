@@ -1,4 +1,4 @@
-import { CheckQuestion, CompanyPeriod, EquityCard, EquitySheet, InsiderSummary, ResultDates } from '../../core/api/equities-api';
+import { CheckQuestion, CompanyPeriod, EquityCard, EquitySheet, InsiderSummary, ResultDates, StockInfluence } from '../../core/api/equities-api';
 
 export const equityCard = (over: Partial<EquityCard> = {}): EquityCard =>
   ({ id: 'muster', name: 'Muster', ticker: 'MSTR', country: 'USA', sector: 'Technologie', weight: 1.5, priceUsd: 100, priceEur: 80, day: '2026-12-24', ...over });
@@ -13,6 +13,11 @@ export const resultDates = (over: Partial<ResultDates> = {}): ResultDates =>
 
 export const insider = (over: Partial<InsiderSummary> = {}): InsiderSummary =>
   ({ days: 180, buyers: 0, boughtUsd: 0, sellers: 3, soldUsd: 12e6, plannedSoldUsd: 9e6, unpriced: 0, skipped: 0, buys: [], ...over });
+
+export const influence = (over: Partial<StockInfluence> = {}): StockInfluence => ({
+  days: 210, from: '2026-03-03', through: '2026-12-28', market: 31.4, tech: 8.2, own: 60.4, beta: 1.62, recent: { from: '2026-11-27', percent: -8.3, market: -5.1 },
+  ownDays: [{ day: '2026-10-29', percent: -6.4, market: 0.3, results: true }, { day: '2026-08-12', percent: 9.1, market: 1.2, results: false }], ...over,
+});
 
 /** Alle fünf Fragen beantwortet. */
 export const equitySheet = (over: Partial<EquitySheet> = {}): EquitySheet => ({
@@ -32,6 +37,6 @@ export const equitySheet = (over: Partial<EquitySheet> = {}): EquitySheet => ({
     ranges: [{ days: 7, p10: -5, p25: -3, p75: 3, p90: 5 }, { days: 30, p10: -10, p25: -5, p75: 5, p90: 11 }],
     records: [{ days: 7, outer: 81, inner: 53, periods: 38 }, { days: 30, outer: 80, inner: 53, periods: 8 }], stocks: 92, measuredOn: '2026-12-28', through: '2026-12-27',
   },
-  eventsState: 'Ready', results: resultDates(), insider: insider(),
+  eventsState: 'Ready', results: resultDates(), insider: insider(), influence: influence(),
   ...over,
 });
