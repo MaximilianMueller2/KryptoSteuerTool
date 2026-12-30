@@ -3,9 +3,9 @@
 @media (max-width: 600px) { .head { gap: 0; } .head .page-head { margin-bottom: 0; } }
 .head + .empty { margin-top: 16px; }
 .empty { text-align: center; padding: 40px 24px; }
-.empty > mat-icon { font-size: 48px; width: 48px; height: 48px; color: var(--mat-sys-primary); }
+.empty > mat-icon { font-size: 48px; width: 48px; height: 48px; color: var(--mat-sys-on-surface-variant); }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start; }
-.card { background: var(--mat-sys-surface-container); border-radius: 16px; padding: 20px; display: grid; gap: 16px; }
+.card { background: var(--mat-sys-surface-container); border-radius: 12px; padding: 20px; display: grid; gap: 16px; }
 header { display: flex; align-items: center; gap: 12px; }
 h2 { font: var(--mat-sys-title-large); margin: 0; overflow-wrap: anywhere; }
 .avatar { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); flex: none; }

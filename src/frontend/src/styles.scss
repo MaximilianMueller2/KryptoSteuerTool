@@ -37,17 +37,49 @@ html {
   // Beschriftung in Schaubildern: Der Platz dort ist fest, deshalb wächst sie nur begrenzt mit.
   --ks-axis: min(0.8125rem, 14px);
 
-  // Statusfarben, in hell und dunkel gut lesbar (Text und Symbole).
-  --ks-ok: light-dark(#246b28, #66bb6a);
-  --ks-warn: light-dark(#8a5200, #ffb74d);
+  // Neutrale Flächen: helles Grau und Weiß, dunkel Anthrazit. Farbe trägt nur, was man drücken kann oder was vom Üblichen abweicht (docs/35-design.md).
+  --mat-sys-surface: light-dark(#ffffff, #181c21);
+  --mat-sys-surface-container-lowest: light-dark(#f5f6f8, #101317);
+  --mat-sys-surface-container-low: light-dark(#fafbfc, #15191d);
+  --mat-sys-surface-container: light-dark(#ffffff, #1a1e23);
+  --mat-sys-surface-container-high: light-dark(#f1f3f6, #22272d);
+  --mat-sys-surface-container-highest: light-dark(#e7eaef, #2c3239);
+  --mat-sys-surface-variant: light-dark(#e7eaef, #2c3239);
+  --mat-sys-on-surface: light-dark(#191c20, #e6e8eb);
+  --mat-sys-on-surface-variant: light-dark(#535a64, #a9b0b9);
+  --mat-sys-outline: light-dark(#767e89, #8a929c);
+  --mat-sys-outline-variant: light-dark(#dde1e7, #313840);
+  // Eine Farbe für alles, was man drücken kann.
+  --mat-sys-primary: light-dark(#1f4f8c, #8db8ea);
+  --mat-sys-on-primary: light-dark(#ffffff, #0c2540);
+  --mat-sys-primary-container: light-dark(#dce7f4, #213f60);
+  --mat-sys-on-primary-container: light-dark(#12335c, #d3e4f7);
+  --mat-sys-secondary-container: light-dark(#e5eaf1, #2b3542);
+  --mat-sys-on-secondary-container: light-dark(#253346, #d5dde7);
+  // Karten: feine Linie statt grauer Fläche.
+  --ks-card: 0 0 0 1px var(--mat-sys-outline-variant);
 
-  // Schaubilder: Linienfarben in fester Reihenfolge (auch bei Farbfehlsichtigkeit unterscheidbar), Kurs in Schriftfarbe.
+  // Knöpfe und Fenster mit kleinen Ecken statt Pillen.
+  @each $kind in (filled, outlined, protected, text, tonal) {
+    --mat-button-#{$kind}-container-shape: 8px;
+  }
+  --mat-button-toggle-shape: 8px;
+  --mat-chip-container-shape-radius: 8px;
+  --mat-dialog-container-shape: 14px;
+
+  // Statusfarben, in hell und dunkel gut lesbar (Text und Symbole).
+  --ks-ok: light-dark(#1b6a4e, #5cba95);
+  --ks-warn: light-dark(#84530c, #e2b066);
+  --ks-ok-soft: color-mix(in srgb, var(--ks-ok) 12%, transparent);
+  --ks-warn-soft: color-mix(in srgb, var(--ks-mid) 14%, transparent);
+
+  // Schaubilder: eine kühle Farbfamilie von Blau über Petrol bis Grau in fester Reihenfolge. Nachgerechnet, auch bei Farbfehlsichtigkeit unterscheidbar; der Kurs hat die Schriftfarbe.
   --ks-price: var(--mat-sys-on-surface);
-  --ks-c1: light-dark(#257de0, #338ced);
-  --ks-c2: light-dark(#f47230, #e76624);
-  --ks-c3: light-dark(#00b894, #00a888);
-  --ks-c4: light-dark(#8a4fd0, #a06be0);
-  --ks-c5: light-dark(#b8860b, #b58a1c);
+  --ks-c1: light-dark(#1f5fa8, #4f94dc);
+  --ks-c2: light-dark(#35a39a, #62d9c5);
+  --ks-c3: light-dark(#9a7fd4, #b7a6ee);
+  --ks-c4: light-dark(#0f5a50, #24796c);
+  --ks-c5: light-dark(#6b6f78, #8b9098);
   // Rainbow Chart von „Ausverkauf“ (blau) bis „Blase“ (rot).
   --ks-r0: #3f5fd0;
   --ks-r1: #3a8fd6;
@@ -59,10 +91,10 @@ html {
   --ks-r7: #ee7a37;
   --ks-r8: #dc4437;
   // Hoch und Tief, Gewinn und Verlust.
-  --ks-high: light-dark(#0a6a51, #38bd96);
-  --ks-low: light-dark(#a3231b, #f0705f);
+  --ks-high: light-dark(#1b6a4e, #5cba95);
+  --ks-low: light-dark(#9c3029, #e58377);
   /* Gelb zwischen Rot und Grün, nur für Flächen und Ränder, nie für Text. */
-  --ks-mid: light-dark(#d69a00, #ffc24d);
+  --ks-mid: light-dark(#c2912f, #dcb364);
 }
 
 body {
@@ -70,6 +102,13 @@ body {
   background: var(--mat-sys-surface-container-lowest);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-large);
+  // Alle Ziffern gleich breit: Beträge stehen genau untereinander und zittern beim Aktualisieren nicht.
+  font-variant-numeric: tabular-nums;
+}
+
+// Dünne, einheitliche Strich-Symbole.
+.mat-icon {
+  font-variation-settings: 'wght' 300;
 }
 
 a {
@@ -102,7 +141,8 @@ a {
 
 .panel {
   background: var(--mat-sys-surface-container);
-  border-radius: 16px;
+  border-radius: 12px;
+  box-shadow: var(--ks-card);
   padding: 20px 24px;
   margin-bottom: 16px;
 
@@ -134,7 +174,7 @@ a {
   }
 
   &.ok {
-    background: color-mix(in srgb, #2e7d32 22%, transparent);
+    background: var(--ks-ok-soft);
 
     mat-icon {
       color: var(--ks-ok);
@@ -142,7 +182,7 @@ a {
   }
 
   &.warn {
-    background: color-mix(in srgb, #f9a825 22%, transparent);
+    background: var(--ks-warn-soft);
 
     mat-icon {
       color: var(--ks-warn);
@@ -189,7 +229,7 @@ a {
   align-items: center;
   gap: 4px;
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: 6px;
   font: var(--mat-sys-label-medium);
   background: var(--mat-sys-secondary-container);
   color: var(--mat-sys-on-secondary-container);
@@ -201,7 +241,7 @@ a {
   }
 
   &.ok {
-    background: color-mix(in srgb, #2e7d32 22%, transparent);
+    background: var(--ks-ok-soft);
     color: inherit;
 
     mat-icon {
@@ -210,7 +250,7 @@ a {
   }
 
   &.warn {
-    background: color-mix(in srgb, #f9a825 22%, transparent);
+    background: var(--ks-warn-soft);
     color: inherit;
 
     mat-icon {
@@ -397,8 +437,7 @@ ks-root .cdk-overlay-popover { zoom: calc(1 / var(--ks-zoom)); }
 html { --ks-bar: 64px; scroll-padding-top: calc(var(--ks-bar) * var(--ks-zoom)); }
 /* Bei Vermögen und Finanzplan bleibt auch die zweite Leiste stehen. */
 html:has(.sub.stay) { scroll-padding-top: calc((var(--ks-bar) + 56px) * var(--ks-zoom)); }
-@media (max-width: 1200px) { html { --ks-bar: 48px; } }
-@media (max-width: 600px) { html { --ks-bar: 62px; } }
+@media (max-width: 860px) { html { --ks-bar: 0px; } }
 
 /* Nur für Vorleseprogramme. Angular lädt diese Regel sonst nur mit einzelnen Bauteilen; ohne sie stünde der Text sichtbar da. */
 .cdk-visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -408,3 +447,11 @@ html:has(.sub.stay) { scroll-padding-top: calc((var(--ks-bar) + 56px) * var(--ks
  * obwohl sich nichts bewegt. Gebraucht wird sie nur an Feldern, die gerade ausgefüllt sind oder waren; die tragen die zweite Klasse.
  */
 .cdk-text-field-autofill-monitored:not(:-webkit-autofill, .cdk-text-field-autofilled) { animation: none !important; }
+
+/* Fenster am Rand für Einzelheiten zu einer Zeile: am Rechner rechts in voller Höhe, auf dem Handy von unten. */
+.cdk-overlay-pane.side-sheet.mat-mdc-dialog-panel {
+  position: fixed !important; inset: 0 0 0 auto; width: min(480px, 100vw / var(--ks-zoom)); max-width: none; height: calc(100dvh / var(--ks-zoom)); max-height: none;
+  --mat-dialog-container-shape: 14px 0 0 14px;
+
+  @media (max-width: 600px) { inset: auto 0 0; width: 100%; height: 85dvh; --mat-dialog-container-shape: 14px 14px 0 0; }
+}

@@ -1,5 +1,5 @@
 // Im Dunklen heller als --ks-c3, sonst sind Blau und Grün bei Blau-Gelb-Schwäche kaum zu trennen.
-:host { --after: light-dark(#00b894, #4fd9b8); }
+:host { --after: var(--ks-c2); }
 .hero { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
 .hero p { display: grid; margin: 0; }
 .hero p > strong { font: var(--mat-sys-display-medium); font-variant-numeric: tabular-nums; }
@@ -12,7 +12,7 @@
 .gain strong { font: var(--mat-sys-title-large); font-variant-numeric: tabular-nums; }
 .lead { margin: 12px 0; }
 .spans { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-.spans button { min-height: 40px; padding: 6px 14px; border: 1px solid var(--mat-sys-outline); border-radius: 20px; background: none; color: inherit; font: var(--mat-sys-label-large); cursor: pointer; }
+.spans button { min-height: 40px; padding: 6px 14px; border: 1px solid var(--mat-sys-outline); border-radius: 12px; background: none; color: inherit; font: var(--mat-sys-label-large); cursor: pointer; }
 .spans .on { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); border-color: transparent; }
 .spans button:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
 .month { display: grid; align-content: start; gap: 2px; min-height: 68px; margin: 12px 0 8px; padding: 10px 12px; border-radius: 12px; background: var(--mat-sys-surface-container-high); }

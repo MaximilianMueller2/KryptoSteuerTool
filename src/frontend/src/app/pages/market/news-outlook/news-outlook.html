@@ -1,7 +1,7 @@
 @if (view(); as v) {
   <section class="panel" data-testid="news-outlook">
     <h2 i18n="@@newsOut.title">Nachrichten und die nächsten Tage</h2>
-    <p class="sub" i18n="@@newsOut.intro">Was wird gemeldet, und lohnt es sich, sofort zu reagieren?</p>
+    <p class="sub" i18n="@@newsOut.intro">Was wird gemeldet, und lohnt es sich, sofort zu reagieren? Schlagzeilen im Original, meist englisch.</p>
     <div class="cards">
       @if (mood(); as m) {
         <div data-testid="news-mood"><span class="muted small" i18n="@@newsOut.mood">Meldungen der letzten 48 Stunden</span><strong [class]="m.tone">{{ m.word }}</strong>

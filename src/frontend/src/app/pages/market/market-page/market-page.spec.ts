@@ -28,7 +28,7 @@ describe('MarketPage', () => {
 
     expect(element().querySelector('[data-testid="verdict"]')?.textContent).toBe('gemischt');
     expect(element().querySelector('.drivers')?.textContent?.replace(/\s+/g, ' ')).toMatch(/Hilft: MVRV.*Bremst: VIX/);
-    expect(element().querySelector('[data-testid="area-valuation"]')?.textContent).toContain('eher bullish');
+    expect(element().querySelector('[data-testid="area-valuation"]')?.textContent).toContain('eher positiv');
     expect(element().querySelector('[data-testid="area-economy"]')).toBeNull();
     const shown = () => [...element().querySelectorAll('.area')].map((h) => h.id);
     expect([...element().querySelectorAll('.part .name')].map((a) => a.textContent)).toEqual(['Bewertung und Zyklus', 'Wirtschaft', 'Aktienmarkt']);

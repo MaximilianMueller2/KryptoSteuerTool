@@ -9,7 +9,7 @@ h1 { margin: 0; font: var(--mat-sys-headline-medium); }
 mat-progress-bar { margin-bottom: 16px; }
 .panel h2 { margin-bottom: 12px; }
 .open { display: flex; gap: 12px; padding: 14px 0; border-top: 1px solid var(--mat-sys-outline-variant); }
-.open mat-icon { flex: none; color: var(--mat-sys-primary); }
+.open mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
 .open p { margin: 0; }
 .open strong { display: block; font: var(--mat-sys-title-medium); }
 .verdict { margin: 0 0 12px; font: var(--mat-sys-title-medium); }
@@ -29,6 +29,6 @@ details p, .plain { max-width: 75ch; }
   .bars li { grid-template-columns: minmax(0, 1fr) auto; }
   .bars .track { grid-column: 1 / -1; grid-row: 2; }
 }
-.chart { margin-bottom: 16px; border-radius: 16px; background: var(--mat-sys-surface-container); }
+.chart { margin-bottom: 16px; border-radius: 12px; background: var(--mat-sys-surface-container); box-shadow: var(--ks-card); }
 .chart > summary { padding: 16px 24px; font: var(--mat-sys-body-medium); }
 .chart > summary strong { font: var(--mat-sys-title-medium); }

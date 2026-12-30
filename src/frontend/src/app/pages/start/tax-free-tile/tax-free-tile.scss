@@ -2,9 +2,9 @@
 ks-tile { height: 100%; }
 .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
 .head strong { font: var(--mat-sys-headline-large); font-variant-numeric: tabular-nums; }
-.meter { display: block; height: 8px; border-radius: 4px; overflow: hidden; background: var(--mat-sys-surface-container-highest); }
-.meter span { display: block; height: 100%; border-radius: 4px; background: var(--ks-ok); }
-.big { height: 12px; border-radius: 6px; }
+.meter { display: block; height: 6px; border-radius: 4px; overflow: hidden; background: var(--mat-sys-surface-container-highest); }
+.meter span { display: block; height: 100%; border-radius: 4px; background: var(--ks-c1); }
+.big { height: 8px; }
 ul { list-style: none; display: grid; gap: 8px; margin: 4px 0 0; padding: 0; }
 li { display: grid; grid-template-columns: 56px minmax(40px, 1fr) minmax(0, auto); gap: 12px; align-items: center; }
 b { font-weight: 500; }

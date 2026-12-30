@@ -1,8 +1,8 @@
 .result {
-  position: sticky; top: calc(var(--ks-bar) + 8px); z-index: 5; display: flex; align-items: center; gap: 16px; padding: 16px 24px; border-radius: 16px; margin-bottom: 16px;
-  background: color-mix(in srgb, #2e7d32 30%, var(--mat-sys-surface-container));
+  position: sticky; top: calc(var(--ks-bar) + 8px); z-index: 5; display: flex; align-items: center; gap: 16px; padding: 16px 24px; border-radius: 12px; margin-bottom: 16px;
+  background: color-mix(in srgb, var(--ks-ok) 12%, var(--mat-sys-surface-container));
 }
-.result.pay { background: color-mix(in srgb, #f9a825 26%, var(--mat-sys-surface-container)); }
+.result.pay { background: color-mix(in srgb, var(--ks-mid) 14%, var(--mat-sys-surface-container)); }
 // Ohne Betrag gibt es nichts im Blick zu behalten, der lange Hinweis würde auf dem Handy nur verdecken.
 .result.none { position: static; background: var(--mat-sys-surface-container-high); }
 .result div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }

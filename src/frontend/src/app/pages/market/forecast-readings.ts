@@ -75,7 +75,7 @@ export const DRIVERS: Record<DriverId, { name: string; about: string }> = {
 /** Stand eines Einflusses in einem Wort; ohne feste Richtung keins. */
 export function driverState(score: number | null): { name: string; tone: 'good' | 'neutral' | 'bad' } | null {
   if (score === null) return null;
-  return score >= 0.5 ? { name: 'bullish', tone: 'good' } : score <= -0.5 ? { name: 'bearish', tone: 'bad' } : { name: 'neutral', tone: 'neutral' };
+  return score >= 0.5 ? { name: 'positiv', tone: 'good' } : score <= -0.5 ? { name: 'negativ', tone: 'bad' } : { name: 'neutral', tone: 'neutral' };
 }
 
 /** „47.300 – 54.400 $“; die Einheit steht nur einmal. */

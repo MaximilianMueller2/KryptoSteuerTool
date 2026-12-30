@@ -55,9 +55,9 @@ export function score(signals: MarketSignal[]): number | null {
 }
 
 export const TONES = {
-  good: { icon: 'arrow_upward', word: 'bullish' },
+  good: { icon: 'arrow_upward', word: 'positiv' },
   neutral: { icon: 'remove', word: 'neutral' },
-  bad: { icon: 'arrow_downward', word: 'bearish' },
+  bad: { icon: 'arrow_downward', word: 'negativ' },
   info: { icon: 'info', word: 'zur Einordnung' },
 } as const;
 

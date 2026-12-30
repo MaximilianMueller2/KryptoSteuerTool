@@ -1,12 +1,12 @@
 :host { display: block; }
 a {
-  display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 18px 0 14px; border: 1px solid var(--mat-sys-primary); border-radius: 999px; color: var(--mat-sys-primary);
+  display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px 0 12px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; color: var(--mat-sys-primary);
   font: 500 min(0.9375rem, 16px)/22px Roboto; text-decoration: none; white-space: nowrap;
 }
 a:hover { background: var(--mat-sys-surface-container-high); }
 a:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
-.active { background: color-mix(in srgb, var(--mat-sys-primary) 14%, transparent); }
-.active:hover { background: color-mix(in srgb, var(--mat-sys-primary) 20%, transparent); }
+.active { background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent); }
+.active:hover { background: color-mix(in srgb, var(--mat-sys-primary) 14%, transparent); }
 .dragging { box-shadow: 0 0 0 6px color-mix(in srgb, var(--mat-sys-primary) 35%, transparent); }
 .icon { position: relative; display: grid; }
 .icon > mat-icon { width: 22px; height: 22px; font-size: 22px; }
@@ -20,7 +20,4 @@ a:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @keyframes turn { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
 @media (prefers-reduced-motion: reduce) { .running mat-icon { animation: none; } }
-/* Auf dem Handy wie die Punkte im Menü: Symbol mit dem Namen darunter. */
-@media (max-width: 600px) {
-  a { flex-direction: column; justify-content: center; gap: 0; min-height: 44px; padding: 2px 6px; border-radius: 12px; font: 500 13px/16px Roboto; }
-}
+@media (max-width: 600px) { a { gap: 6px; padding: 0 10px 0 8px; font-size: 14px; } }

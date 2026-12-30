@@ -1,5 +1,4 @@
 <header class="page-head"><h1 i18n="@@start.title">Dein Überblick</h1></header>
-<ks-stale-notice />
 
 @if (fresh()) {
   <section class="panel first" data-testid="first">
@@ -19,10 +18,10 @@
 <div [class.waiting]="!ready()" data-testid="tiles">
   @if (!fresh() || planned() || wealth()) {
     <section class="group" data-testid="own">
-      <header><h2 i18n="@@start.own">Deine Finanzen</h2><p><ng-container i18n="@@start.ownText">Alles hier entsteht aus deinen Konten.</ng-container>&ngsp;<a routerLink="/konten" i18n="@@start.ownLink">Konten ansehen oder hinzufügen</a></p></header>
-      <div class="grid" [class.pairs]="!!planned()">
-        @if (wealth(); as w) { <ks-wealth-tile class="wide" [view]="w" [history]="history()" /> }
-        @if (planned(); as p) { <ks-finance-tile [view]="p" /> }
+      <div class="grid">
+        @if (wealth(); as w) { <ks-wealth-tile class="main" [class.wide]="!planned()" [view]="w" [history]="history()" /> }
+        @if (planned(); as p) { <ks-finance-tile [class.wide]="!wealth()" [view]="p" /> }
+        @if (todo(); as t) { <ks-todo [class.wide]="!wealth() || !planned()" [items]="t" /> }
         @if (holdings()?.length) { <ks-tax-free-tile [holdings]="holdings()!" [prices]="prices()" /> }
         @if (store.overview()?.transactions && steps(); as s) { <ks-tax-tile [year]="year" [steps]="s" [filings]="filings() ?? []" /> }
         @if (store.overview()?.accountStats; as a) { @if (a.length) { <ks-accounts-tile [accounts]="a" [wealth]="wealth()" /> } }
@@ -38,7 +37,7 @@
     </section>
   }
   <section class="group">
-    <header><h2 i18n="@@start.market">Was am Markt passiert</h2><p i18n="@@start.marketText">Zum Nachschauen, für alle gleich. Hat nichts mit deinen Zahlen zu tun.</p></header>
+    <header><h2 i18n="@@start.market">Markt</h2><p i18n="@@start.marketText">Zum Nachschauen, für alle gleich. Hat nichts mit deinen Zahlen zu tun.</p></header>
     <div class="grid">
       <ks-market-tile class="market" [worlds]="worlds()?.worlds ?? []" />
       <ks-news-tile class="wide" />

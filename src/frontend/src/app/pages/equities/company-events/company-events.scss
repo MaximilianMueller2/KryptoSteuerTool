@@ -2,7 +2,7 @@
 p { margin: 8px 0 0; }
 h3 { margin: 18px 0 8px; font: var(--mat-sys-title-small); }
 .headline { display: flex; align-items: center; gap: 10px; font: var(--mat-sys-headline-small); }
-.headline mat-icon { flex: none; color: var(--mat-sys-primary); }
+.headline mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
 .headline.good mat-icon { color: var(--ks-ok); }
 .moves, .buys { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .moves li { display: grid; grid-template-columns: 90px minmax(0, 1fr) 64px; align-items: center; gap: 12px; }

@@ -16,7 +16,7 @@ describe('CoinNotes', () => {
     return text(f, 'coin-notes');
   };
 
-  it('zeigt das Ereignis dieses Coins mit Quelle', async () => expect(await open('SOL')).toMatch(/bearish.*Große Freigabe.*a\.example/));
+  it('zeigt das Ereignis dieses Coins mit Quelle', async () => expect(await open('SOL')).toMatch(/negativ.*Große Freigabe.*a\.example/));
   it('sagt, wenn für den Coin nichts gefunden wurde', async () => expect(await open('XRP')).toContain('kein belegtes Ereignis'));
   it('zeigt nach zwei Wochen nichts mehr', async () => expect(await open('SOL', '2024-01-01T00:00:00Z')).toContain('keine aktuelle KI-Analyse'));
   it('erklärt ohne KI, was fehlt', async () => expect(await open('SOL', '2024-01-01T00:00:00Z', false)).toContain('Verbindest du'));
