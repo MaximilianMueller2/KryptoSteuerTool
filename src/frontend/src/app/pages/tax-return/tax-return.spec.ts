@@ -495,4 +495,16 @@ describe('ReturnPage', () => {
       at(fixture, 'commute');
     });
   });
+
+  it('sagt bei der Freigrenze, was noch offen ist, und führt zur Frage', async () => {
+    const benefit = { title: 'Krypto-Gewinn liegt bisher unter der Freigrenze', text: 'Offen ist, ob du außerhalb der App etwas verkauft hast.', legalBasis: '§ 23 Abs. 3 Satz 5 EStG', effectEur: null, question: 'othersales' };
+    const { fixture } = await open(view({ benefits: [benefit], checks: [{ severity: 'Warning', text: 'Von Börse A fehlen Buchungen aus 2025.', target: 'accounts' }] }), complete);
+    expect(text(fixture, 'benefits')).toContain('bisher unter der Freigrenze');
+    expect(el(fixture, 'to-accounts')!.getAttribute('href')).toBe('/konten');
+    el(fixture, 'benefit-question')!.click();
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      at(fixture, 'othersales');
+    });
+  });
 });

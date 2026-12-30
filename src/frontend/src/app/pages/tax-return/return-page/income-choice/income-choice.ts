@@ -15,7 +15,7 @@ interface Tile {
 const TILES: Omit<Tile, 'selected'>[] = [
   { id: 'job', area: 'Employment', title: 'Lohn oder Gehalt', icon: 'work', text: 'Angestellt, Ausbildung, Werkstudent' },
   { id: 'securities', area: 'Securities', title: 'Zinsen, Aktien, ETF', icon: 'show_chart', text: 'Auch Dividenden und Fonds' },
-  { id: 'crypto', area: 'CryptoSpot', title: 'Coins gekauft oder verkauft', icon: 'currency_bitcoin', text: 'Auch getauscht oder damit bezahlt' },
+  { id: 'crypto', area: 'CryptoSpot', title: 'Coins oder Gold verkauft', icon: 'currency_bitcoin', text: 'Auch getauscht oder damit bezahlt' },
   { id: 'staking', area: 'CryptoIncome', title: 'Staking, Lending, Boni', icon: 'savings', text: 'Coins, die du bekommen hast' },
   { id: 'futures', area: 'Futures', title: 'Krypto-Futures', icon: 'candlestick_chart', text: 'Handel mit Hebel' },
   { id: 'minijob', kind: 'Minijob', title: 'Minijob', icon: 'schedule', text: 'Bis zur Minijob-Grenze' },
