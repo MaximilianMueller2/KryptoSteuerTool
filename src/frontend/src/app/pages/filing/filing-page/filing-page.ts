@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { Alert } from '../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../core/api/ks-api';
 import { OverviewStore } from '../../../core/stores/overview-store';
 import { FilingDetail } from '../../../core/api/models';
@@ -12,7 +13,7 @@ import { SummaryData, TaxSummary } from '../tax-summary/tax-summary';
 /** Ein gespeicherter Krypto-Report: Stand, Ergebnis, Unterlagen zum Herunterladen. */
 @Component({
   selector: 'ks-filing-page',
-  imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, TaxSummary],
+  imports: [Alert, DatePipe, RouterLink, MatButtonModule, MatIconModule, TaxSummary],
   templateUrl: './filing-page.html',
   styleUrl: './filing-page.scss',
 })

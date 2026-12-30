@@ -9,6 +9,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { forkJoin } from 'rxjs';
+import { Alert } from '../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../core/api/ks-api';
 import { Account, ProfileData, TaxProfileKind, keepsBookings } from '../../../core/api/models';
 import { MARITAL, RELIGIONS, STATES } from '../catalog';
@@ -73,7 +74,7 @@ const COMPANY: { title: string; fields: Field[] }[] = [
 /** Steuerprofil anlegen oder bearbeiten: Stammdaten einmal eintragen, dann gelten sie für jedes Jahr. */
 @Component({
   selector: 'ks-profile-page',
-  imports: [FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
+  imports: [Alert, FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
   templateUrl: './profile-page.html',
   styleUrl: './profile-page.scss',
 })
@@ -138,7 +139,6 @@ export class ProfilePage {
       error: (e: unknown) => {
         this.busy.set(false);
         this.error.set(errorMessage(e));
-        window.scrollTo?.({ top: 0, behavior: 'smooth' });
       },
     });
   }

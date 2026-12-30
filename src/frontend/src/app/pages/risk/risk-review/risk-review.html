@@ -2,7 +2,8 @@
   <h2 i18n="@@risk.world">Was droht in der Welt?</h2>
   <p class="sub" i18n="@@risk.worldAbout">Kriege, Drohungen und Politik lassen sich nur grob messen. Eine KI sucht dazu im Internet nach aktuellen Belegen und schätzt 15 Gefahren ein. Außerdem sieht sie Messwerte nach, die es nicht frei als Reihe gibt, etwa CDS von Banken und den MOVE Index.</p>
 
-  @if (error() ?? ai().error; as e) { <div class="banner warn" role="alert" data-testid="risk-error"><mat-icon>warning</mat-icon><span class="grow">{{ e }}</span></div> }
+  @if (error(); as e) { <ks-alert data-testid="risk-failed" (closed)="error.set(null)">{{ e }}</ks-alert> }
+  @if (ai().error; as e) { <div class="banner warn" role="status" data-testid="risk-error"><mat-icon>warning</mat-icon><span class="grow">{{ e }}</span></div> }
 
   @if (latest(); as r) {
     <p class="lead" data-testid="risk-summary">{{ r.report.summary }}</p>

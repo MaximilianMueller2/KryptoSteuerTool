@@ -1,0 +1,4 @@
+<mat-icon aria-hidden="true">{{ icon() }}</mat-icon>
+<span class="grow"><ng-content /></span>
+<ng-content select="button" />
+@if (closable()) { <button matIconButton type="button" (click)="closed.emit()" aria-label="Meldung schließen" i18n-aria-label="@@alert.close" data-testid="alert-close"><mat-icon>close</mat-icon></button> }

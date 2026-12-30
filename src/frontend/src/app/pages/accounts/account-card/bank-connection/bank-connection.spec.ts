@@ -81,6 +81,28 @@ describe('BankConnection', () => {
     expect(el(fixture, 'bank-setup')).toBeNull();
   });
 
+  it('bietet nach einer schon verwendeten Adresse eine neue Anmeldung an, statt wieder zur alten zu führen', async () => {
+    const { http, fixture, click } = await page(true);
+    answer(http, status({ configured: true, validUntil: inDays(5) }));
+    await fixture.whenStable();
+    await click('bank-renew');
+    http.expectOne('/api/accounts/t1/bank/start').flush({ url: 'https://auth.example/alt' });
+    await fixture.whenStable();
+    const address = el(fixture, 'bank-address') as HTMLInputElement;
+    address.value = `${RETURN_URL}?code=1&state=2`;
+    address.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    await click('bank-finish');
+    http.expectOne('/api/accounts/t1/bank/confirm').flush({ detail: 'Diese Adresse wurde schon verwendet.' }, { status: 400, statusText: 'Bad Request' });
+    await fixture.whenStable();
+    expect(el(fixture, 'bank-login')).toBeNull();
+    await click('bank-restart');
+    http.expectOne('/api/accounts/t1/bank/start').flush({ url: 'https://auth.example/neu' });
+    await fixture.whenStable();
+    expect(el(fixture, 'bank-login')!.getAttribute('href')).toBe('https://auth.example/neu');
+    expect((el(fixture, 'bank-address') as HTMLInputElement).value).toBe('');
+  });
+
   it('sagt, wenn im Export Bewegungen fehlen, und zeigt das Guthaben mit seinem Datum', async () => {
     const { http, fixture } = await page(true);
     answer(http, status({ configured: true, validUntil: inDays(60), newerCount: 3, newestOn: '2026-12-24' }));

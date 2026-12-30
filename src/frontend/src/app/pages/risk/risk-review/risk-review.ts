@@ -6,6 +6,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Observable, of, switchMap } from 'rxjs';
+import { Alert } from '../../../core/alert/alert';
 import { AiInput, AiProviderId } from '../../../core/api/ai-api';
 import { errorMessage } from '../../../core/api/ks-api';
 import { RiskAi, RiskApi, RiskReview } from '../../../core/api/risk-api';
@@ -20,7 +21,7 @@ const ORDER = ['high', 'raised', 'calm', 'unknown'];
 /** Prüfung der Weltlage durch eine KI: 15 Gefahren mit Chance und Belegen, dazu Messwerte ohne freie Reihe. Läuft auf Knopfdruck, auf Wunsch jede Woche. */
 @Component({
   selector: 'ks-risk-review',
-  imports: [AiKey, DatePipe, DecimalPipe, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatIconModule, MatProgressBarModule, NgTemplateOutlet],
+  imports: [Alert, AiKey, DatePipe, DecimalPipe, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatIconModule, MatProgressBarModule, NgTemplateOutlet],
   templateUrl: './risk-review.html',
   styleUrl: './risk-review.scss',
 })

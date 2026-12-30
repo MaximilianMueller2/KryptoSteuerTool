@@ -10,6 +10,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { Observable, Subscription, of, switchMap } from 'rxjs';
+import { Alert } from '../../../core/alert/alert';
 import { AiAnalysis, AiApi, AiInput, AiModel, AiProviderId, AiRenewal, AiTarget, AiView } from '../../../core/api/ai-api';
 import { AiBlend } from '../../../core/api/forecast-api';
 import { errorMessage } from '../../../core/api/ks-api';
@@ -30,7 +31,7 @@ const RENEWALS: { id: AiRenewal; name: string }[] = [
 /** KI als Ergänzung der Prognose: prüft und korrigiert die Rechnung der App. Läuft auf Knopfdruck, auf Wunsch auch regelmäßig, und zeigt vorher, was gesendet wird. */
 @Component({
   selector: 'ks-ai-forecast',
-  imports: [AiKey, AiReport, AiStatus, DatePipe, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, RouterLink],
+  imports: [Alert, AiKey, AiReport, AiStatus, DatePipe, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, RouterLink],
   templateUrl: './ai-forecast.html',
   styleUrl: './ai-forecast.scss',
 })

@@ -21,10 +21,6 @@
 .refreshing mat-icon { font-size: 18px; width: 18px; height: 18px; animation: turn 1.5s linear infinite; }
 @keyframes turn { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
 @media (prefers-reduced-motion: reduce) { .refreshing mat-icon { animation: none; } }
-.offline {
-  max-width: 1168px;
-  margin: 16px auto 0;
-}
 .sub {
   display: flex;
   flex-wrap: wrap;

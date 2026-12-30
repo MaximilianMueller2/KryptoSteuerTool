@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
+import { Alert } from '../../alert/alert';
 import { KsApi, UploadFile, errorMessage, relativePath } from '../../api/ks-api';
 import { BatchFileResult } from '../../api/models';
 import { droppedFiles } from '../dropped-files';
@@ -25,7 +26,7 @@ const SOURCES = [
  */
 @Component({
   selector: 'ks-batch-import',
-  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, MatSelectModule, ImportResults],
+  imports: [Alert, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, MatSelectModule, ImportResults],
   templateUrl: './batch-import.html',
   styleUrl: './batch-import.scss',
 })

@@ -179,6 +179,11 @@ describe('App', () => {
     await fixture.whenStable();
 
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="offline"]')?.textContent).toContain('docker compose up -d postgres');
+
+    const close = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="offline"] [data-testid="alert-close"]');
+    close!.click();
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="offline"]')).toBeNull();
   });
 
   it('ruft beim Öffnen alle angebundenen Konten ab und zeigt das nur, solange es läuft', async () => {

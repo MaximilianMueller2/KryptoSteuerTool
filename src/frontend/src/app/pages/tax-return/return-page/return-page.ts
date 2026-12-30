@@ -8,6 +8,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatStepper, MatStepperModule } from '@angular/material/stepper';
+import { Alert } from '../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../core/api/ks-api';
 import { ReturnArea, ReturnInputs, TaxReturnView } from '../../../core/api/models';
 import { AREAS, AREA_ORDER, GROUPS } from '../catalog';
@@ -21,6 +22,7 @@ import { WageDocuments } from './wage-documents/wage-documents';
 @Component({
   selector: 'ks-return-page',
   imports: [
+    Alert,
     DecimalPipe, RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, MatStepperModule,
     ReturnAreas, WageDocuments, ReturnInputsForm, ReturnResult, ReturnHandover,
   ],

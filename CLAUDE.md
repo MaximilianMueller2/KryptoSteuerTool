@@ -164,6 +164,7 @@ Maßstab ist jemand, der die App zum ersten Mal sieht, kein Fachmann ist und vie
 - **Einfache Sprache.** Fachwörter der Indikatoren bleiben englisch, weil man sie überall so findet; erklärt werden sie auf Deutsch in einem Satz. Bei Störungen steht zuerst die Folge für den Nutzer, dann die Technik.
 - **Lesbar:** kein Text unter 13 px, Schriften nur über `--mat-sys-*` oder `rem`, Klickflächen ab 40 px, Kontrast ab 4,5 zu 1, hell wie dunkel. Farbe steht nie allein, immer mit Wort oder Zeichen.
 - **Ruhig:** keine Endlos-Animation außer `transform` und `opacity`, kein `setInterval`; im verborgenen Fenster ruht die App.
+- **Fehlermeldungen fliegen oben ein** (ausdrücklicher Wunsch): immer `ks-alert` (`core/alert`), nie ein eigener Kasten oben auf der Seite. Ausnahmen in `docs/02-architektur.md`.
 - **Nichts springt:** Aufklappen, neue Daten und Live-Anzeigen verschieben den Rest der Seite nicht.
 
 Aufbau und Bausteine:

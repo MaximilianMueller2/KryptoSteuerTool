@@ -9,4 +9,4 @@
   <summary i18n="@@opening.better">Ich weiß es genauer</summary>
   <ks-opening-form [accountId]="i.accountId!" [assetId]="i.assetId!" [heldAt]="i.atUtc!" (saved)="saved.emit()" />
 </details>
-@if (error(); as e) { <p class="bad" role="alert" data-testid="opening-take-error">{{ e }}</p> }
+@if (error(); as e) { <ks-alert data-testid="opening-take-error" (closed)="error.set(null)">{{ e }}</ks-alert> }

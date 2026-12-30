@@ -6,6 +6,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { Alert } from '../../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../../core/api/ks-api';
 import { OverviewStore } from '../../../../core/stores/overview-store';
 import { AccountStats } from '../../../../core/api/models';
@@ -15,7 +16,7 @@ import { FilingDraft } from '../../filing-draft';
 /** Schritt 3: Angaben, die nicht aus den Importen kommen (alle optional), und fehlende Kennungen fürs Kontenverzeichnis. */
 @Component({
   selector: 'ks-extras-step',
-  imports: [DecimalPipe, FormsModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule],
+  imports: [Alert, DecimalPipe, FormsModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule],
   templateUrl: './extras-step.html',
   styleUrl: './extras-step.scss',
 })
