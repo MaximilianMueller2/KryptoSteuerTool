@@ -61,6 +61,33 @@ Zwei Prüfungen halten das fest: Ein Architekturtest verbietet den Marktbereiche
 
 Welche Vorgabe des BMF-Schreibens wo im Report steht, zeigt `docs/06-berichte.md`. Für Richtigkeit und Vollständigkeit der Erklärung bleibt der Nutzer verantwortlich; das sagt jede Seite des Reports.
 
+## 3. Datenschutz und Sicherheit
+
+**Regel.** Wer die App nur für sich nutzt, verarbeitet Daten im persönlichen Bereich; dafür gilt die DSGVO nicht (Art. 2 Abs. 2 Buchst. c). Die App erfüllt ihre wichtigsten Pflichten trotzdem, weil sie das gesamte Vermögen eines Menschen kennt. Betreibt sie jemand für andere, gilt die DSGVO ganz (Abschnitt „Vor der Weitergabe“).
+
+| Vorgabe | Umsetzung |
+|---|---|
+| Auskunft (Art. 15) | Seite „Deine Daten“ (`/daten`, Link in der Fußzeile): was gespeichert ist, was davon verschlüsselt liegt, welche Verbindungen nach außen bestehen und was jede sieht |
+| Mitnehmen (Art. 20) | ZIP mit allen eigenen Tabellen als JSON, Originaldateien und Lohnbelegen im Klartext, ohne Schlüssel |
+| Berichtigen (Art. 16) | Konten, Profile und eigene Einträge an Ort und Stelle; Originaldateien bleiben als Beleg unverändert |
+| Widerruf (Art. 7 Abs. 3) | je Zugang einzeln oder alle auf einmal; Freigaben der Banken werden auch dort beendet |
+| Löschen (Art. 17) | „Alles löschen“ mit eingetipptem Wort. Es bleiben öffentliche Marktdaten und die Zählung der Bankabrufe ohne Namen und IBAN, sonst ließe sich die Acht-Stunden-Regel umgehen |
+| Zweckbindung | Umsätze nie in Steuer oder Markt, Marktbereiche ohne Zugriff auf eigene Daten (Architekturtest) |
+| Sparsamkeit | keine Nutzungsauswertung, keine Werbung, keine fremden Skripte oder Schriften; an eine KI nur nach Einwilligung und nur gerundete Summen |
+| Verschlüsselung bei der Übertragung | alle fremden Dienste über HTTPS; die Oberfläche spricht nur mit dem eigenen Rechner |
+| Verschlüsselung der Ablage | Zugänge, Steuerprofile, Steuererklärungen, Lohnbelege, Finanzplan, Empfänger und Zweck von Bankumsätzen. **Nicht:** Buchungen, Originaldateien, Kontonamen, Tag und Betrag der Umsätze. Dafür empfiehlt die Seite die Verschlüsselung der Festplatte |
+| Zugriffsschutz | nur an `127.0.0.1`; keine Anmeldung, wer am Rechner angemeldet ist, sieht alles |
+
+Ein Test verlangt, dass jede Tabelle als eigen oder öffentlich eingeordnet ist (`PersonalTables`). So kann keine neue Tabelle in Auskunft und Löschung fehlen.
+
+**Schutz vor fremden Webseiten (#145).** Ohne Anmeldung könnte jede im selben Browser geöffnete Seite Anfragen an `localhost` schicken. Bisher hätte sie zwar nichts lesen, aber etwas auslösen können. Jetzt gilt:
+
+- Änderungen nimmt der Server nur von der eigenen Oberfläche an (`OwnBrowserOnly`: `Sec-Fetch-Site`, sonst `Origin`). Programme ohne diese Kopfzeilen, etwa das Skript für Scalable, gehen weiter.
+- Umgelenkte Namen (DNS-Rebinding) weist `AllowedHosts` ab: nur `localhost`, `127.0.0.1` und `[::1]`.
+- Die Oberfläche lädt nur eigene Skripte und verbindet sich nur mit dem eigenen Rechner (Content-Security-Policy in `security-headers.conf`), lässt sich in keine fremde Seite einbetten, und Antworten mit eigenen Zahlen bleiben nicht im Zwischenspeicher des Browsers (`no-store`).
+
+**Auftragsverarbeitung.** Für die eigene Nutzung braucht es keinen Vertrag nach Art. 28. KI-Anbieter verarbeiten Anfragen nach ihren Bedingungen; die Seite sagt das.
+
 ## Quellen
 
 - Deutsche Bundesbank und BaFin, Informationsblatt zum Tatbestand der Anlageberatung: https://bundesbank.de/resource/blob/598312/f39e5ee8c04f323690cc8ca1b5fdfa26/mL/informationsblatt-zum-tatbestand-der-anlageberatung-data.pdf

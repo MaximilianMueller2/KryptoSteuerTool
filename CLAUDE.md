@@ -115,7 +115,7 @@ docker compose up --build                      # alles, Oberfläche auf http://l
 | --- | --- |
 | **`decimal` statt `double` für Geld und Mengen** | `double` kann 0,1 nicht genau darstellen, bei tausenden Buchungen fehlen am Ende Cent. Gerundet wird erst in der Ausgabe. Für Statistik über Kurse ist `double` richtig |
 | **Zeit in UTC speichern, Steuertage in `Europe/Berlin` rechnen** | Ein Verkauf am 31.12. um 23:30 Uhr UTC gehört in Deutschland schon ins nächste Jahr |
-| **Rohdaten nie ändern oder löschen** | Sie sind der Beleg für das Finanzamt. Korrekturen sind eigene Overrides mit Audit-Log (`docs/adr/0002-rohdaten-unveraenderlich.md`) |
+| **Rohdaten nie ändern oder löschen** | Sie sind der Beleg für das Finanzamt. Korrekturen sind eigene Overrides mit Audit-Log (`docs/adr/0002-rohdaten-unveraenderlich.md`). Einzige Ausnahme: Der Nutzer löscht auf „Deine Daten“ alles |
 | **Fehlendes nie stillschweigend als 0** | Ein fehlender Kurs oder Kaufpreis würde den Gewinn verfälschen. Er kommt in die Review-Queue, in der Anzeige heißt er „kein Kurs“ oder „unbekannt“ (`null`) |
 | **Geschätztes nie in die Steuer** | Schätzungen sind nur für die Anzeige erlaubt und tragen dort ihre Kennzeichnung |
 | **Importe sind wiederholbar** | Dieselbe Datei zweimal darf nichts verdoppeln: externe Nummer, sonst Inhalts-Hash, dazu Zwillinge aus Datei und API |
@@ -246,6 +246,11 @@ Projektgerüst (P1, `docs/02-architektur.md`), Datenmodell (P2, `docs/03-datenmo
 
 - **Gleichzeitiges Laden teilen.** Fragt eine Seite mehrere Auswertungen auf einmal ab, entstehen Zahlungen und Vermögen nur einmal.
   Geteilte Rechnungen (#138; `PageLoads`, `SharedRun`): Zahlungen und Vermögen immer über `FinanceService.LoadAsync` und `WealthService` holen, nie an `PageLoads` vorbei. Fertiges wird nie behalten, weil es Entschlüsseltes enthält. Was außerhalb einer Anfrage oder eines Abrufs etwas speichert, ruft `PageLoads.Changed()` auf. Siehe `docs/07-betrieb.md`.
+
+- **Deine Daten.** Der Nutzer sieht, was gespeichert ist, nimmt alles mit, widerruft alle Zugänge oder löscht alles.
+  Datenschutz (#145; `Application/Privacy`, `EfPersonalDataStore`, `PersonalTables`, `PrivacyService`, `/api/privacy`, `pages/privacy`, `/daten`) ist umgesetzt; siehe `docs/32-konformitaet.md`. Jede neue Tabelle in `PersonalTables` eintragen (Test), jeden neuen Dienst in `privacy-view.ts`. Schlüssel nie in den Export. `BankFetches` übersteht das Löschen, damit die Grenze der Banken gilt.
+- **Nur der eigene Browser.** Fremde Webseiten können an der App nichts auslösen.
+  Schutz (#145; `OwnBrowserOnly`, `AllowedHosts`, `security-headers.conf`) ist umgesetzt; siehe `docs/07-betrieb.md`. Nie CORS öffnen, nie Skripte, Schriften oder Bilder von fremden Servern einbinden, kein Skript in `index.html`.
 
 - **Alle Bildschirmgrößen.** Vom kleinen Handy bis zum Fernseher ragt nichts hinaus und überlappt nichts (ausdrücklicher Wunsch).
   Alle Größen (#129; `--ks-zoom` in `styles.scss`, `zoomOf` in `core/screen-zoom.ts`): Auf großen Bildschirmen wächst die ganze App über CSS-`zoom`. Wer Fensterpixel (`clientX`, `getBoundingClientRect`) mit CSS-Maßen mischt, teilt durch `zoomOf`; `vh` und `vw` durch `--ks-zoom`. Neue Seiten von 320 bis 3840 px prüfen, auch 1024 × 600, aufgeklappt und in „Sehr groß“. Regeln in `docs/02-architektur.md`.

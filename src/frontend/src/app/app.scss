@@ -85,4 +85,5 @@ footer {
   color: var(--mat-sys-on-surface-variant);
 }
 footer .about { margin: 0 0 4px; }
-footer a { margin-left: 8px; color: inherit; }
+footer .links { margin: 4px 0 0; }
+footer a { display: inline-block; padding: 10px 8px; color: inherit; }

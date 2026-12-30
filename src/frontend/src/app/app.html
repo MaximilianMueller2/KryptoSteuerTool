@@ -41,5 +41,5 @@
 <footer>
   <p class="about" data-testid="about"><strong>{{ app.name }}</strong> · {{ app.slogan }}</p>
   <ng-container i18n="@@app.disclaimer">Berechnungshilfe, keine Steuerberatung. Bitte die Ergebnisse vor der Abgabe prüfen.</ng-container>
-  <a routerLink="/status" data-testid="nav-status" i18n="@@nav.status">Systemstatus</a>
+  <p class="links"><a routerLink="/daten" data-testid="nav-privacy" i18n="@@nav.privacy">Deine Daten</a> <a routerLink="/status" data-testid="nav-status" i18n="@@nav.status">Systemstatus</a></p>
 </footer>

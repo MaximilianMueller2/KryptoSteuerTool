@@ -71,10 +71,10 @@
         <summary i18n="@@view.reportedShow">Summen vergleichen</summary>
         <div class="scroll">
           <table class="data">
-            <thead><tr><th i18n="@@view.rCoin">Coin</th><th i18n="@@view.rKind">Was</th><th class="num" i18n="@@view.rCount">Anzahl</th><th class="num" i18n="@@view.rQuantity">Menge</th><th class="num" i18n="@@view.rValue">Summe</th></tr></thead>
+            <thead><tr><th i18n="@@view.rCoin">Coin</th><th i18n="@@view.rKind">Was</th><th class="num" i18n="@@view.rQuantity">Menge</th><th class="num" i18n="@@view.rValue">Summe</th></tr></thead>
             <tbody>
               @for (r of reported(); track r.accountId + r.asset + r.kind) {
-                <tr><td><strong>{{ r.asset }}</strong><small>{{ r.account }}</small></td><td>{{ r.label }}</td><td class="num">{{ r.count }}</td><td class="num">{{ r.quantity | number: '1.0-8' }}</td>
+                <tr><td><strong>{{ r.asset }}</strong><small>{{ r.account }}</small></td><td>{{ r.label }}<small>{{ r.count }} {{ r.count === 1 ? 'Buchung' : 'Buchungen' }}</small></td><td class="num">{{ r.quantity | number: '1.0-8' }}</td>
                   <td class="num">@if (r.valueEur !== null) { {{ r.valueEur | number: '1.2-2' }} € } @else { <ng-container i18n="@@view.rUnknown">unbekannt</ng-container> }</td></tr>
               }
             </tbody>
