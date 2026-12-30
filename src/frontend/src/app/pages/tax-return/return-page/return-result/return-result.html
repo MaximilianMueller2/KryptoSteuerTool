@@ -35,7 +35,7 @@
 }
 
 @if (v.benefits.length) {
-  <h2 i18n="@@return.benefits">Das nutzt die App für dich</h2>
+  <h2 i18n="@@return.benefits">In der Rechnung berücksichtigt</h2>
   <ul class="benefits" data-testid="benefits">
     @for (b of v.benefits; track b.title) {
       <li><mat-icon>task_alt</mat-icon><span class="grow"><strong>{{ b.title }}</strong><span class="muted">{{ b.text }} {{ b.legalBasis }}</span></span>
@@ -44,8 +44,8 @@
   </ul>
 }
 @if (v.ideas.length) {
-  <h2 i18n="@@return.ideas">Da geht vielleicht noch mehr</h2>
+  <h2 i18n="@@return.ideas">Noch nicht ausgefüllt</h2>
   <ul class="benefits" data-testid="ideas">
-    @for (i of v.ideas; track i) { <li><mat-icon>lightbulb</mat-icon><span class="grow">{{ i }}</span></li> }
+    @for (i of v.ideas; track i) { <li><mat-icon>radio_button_unchecked</mat-icon><span class="grow">{{ i }}</span></li> }
   </ul>
 }

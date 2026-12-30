@@ -7,6 +7,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Das melden deine Börsen:** Ab 2026 melden Börsen Jahressummen je Coin ans Finanzamt. Dein Krypto-Report zeigt jetzt, wie hoch sie nach deinen Buchungen sein müssten. So merkst du früh, wenn ein Export fehlt.
+- **Besondere Vorgänge im Report:** Airdrops, Hard Forks, DeFi und Umstellungen stehen jetzt einzeln da, jeweils mit der Behandlung. In der CSV-Vorlage kannst du sie in der neuen Spalte „note“ kennzeichnen.
+- **Steuertexte ohne Ratschläge:** Die Steuererklärung nennt, was berücksichtigt ist und was noch leer ist, statt Tipps zu geben. An den Beträgen ändert sich nichts.
+- **Behoben:** Der Text im Steuerreport sagte, Airdrops ohne Gegenleistung würden mit dem Marktwert als Kaufpreis geführt. Gerechnet wurde immer mit 0 €. Jetzt stimmt auch der Text; deine Zahlen bleiben gleich.
 - **Markt für alle gleich:** Coin-Check, Aktien-Check und Meldungen zeigen allen dasselbe und kennen deinen Bestand nicht mehr. Zu deinen eigenen Coins und Firmen kommst du unter „Vermögen“ über ihren Namen. So wird aus einer allgemeinen Einordnung nie eine persönliche Empfehlung.
 - **Neue Namen, gleicher Inhalt:** „Kaufzonen“ heißen jetzt „Günstige Zonen“, „Wann kaufen, wann verkaufen?“ heißt „Wo lägen das nächste Tief und Hoch?“. Die App fordert nirgends zu einem Kauf oder Verkauf auf. Der Börsen-Finder sagt, wie viele Anbieter er vergleicht.
 - **Wie viel kann ich sparen?** Der Finanzplan zeigt jetzt als Balken, wie viel von deinem Einkommen in den nächsten 6 oder 12 Monaten übrig bleibt: „Vorher“, wenn alles so weitergeht, und „Nach Optimierungen“, wenn du änderst, was du anhakst. Gelernt aus deinen eigenen Monaten, samt Verträgen, die nur einmal im Jahr fällig werden.

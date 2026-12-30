@@ -288,6 +288,26 @@ public static class PdfReportRenderer
                             }).ToList(), rightAligned: [2, 5]));
                     }
 
+                    if (d.SpecialRows.Count > 0)
+                    {
+                        col.Item().PaddingTop(12).Text("Besondere Vorgänge").FontSize(16).Bold();
+                        col.Item().Text(ReportFormat.SpecialNote).FontSize(8).Italic();
+                        col.Item().Element(e => Table(e, ["Datum", "Konto", "Vorgang", "Coins", "Behandlung", "Vermerk der Quelle", "Transaktion"],
+                            [0.8f, 1.1f, 1.1f, 1.6f, 3f, 2f, 1.4f],
+                            d.SpecialRows.Select(s => new[] { ReportFormat.Date(s.Date), s.Account, s.Label, s.Assets, s.Treatment, s.Note ?? "", s.TransactionId }).ToList()));
+                    }
+
+                    if (d.ReportedRows.Count > 0)
+                    {
+                        col.Item().PaddingTop(12).Text("Abgleich mit Meldungen der Anbieter").FontSize(16).Bold();
+                        col.Item().Text(ReportFormat.ReportedNote).FontSize(8).Italic();
+                        col.Item().Element(e => Table(e, ["Konto", "Coin", "Gruppe", "Buchungen", "Menge", "Summe EUR"], [1.4f, 0.8f, 3f, 0.9f, 1.4f, 1.2f],
+                            d.ReportedRows.Select(r => new[]
+                            {
+                                r.Account, r.Asset, r.Label, r.Count.ToString(ReportFormat.De), ReportFormat.Qty(r.Quantity), ReportFormat.EurOrUnknown(r.ValueEur),
+                            }).ToList(), rightAligned: [3, 4, 5]));
+                    }
+
                     col.Item().PaddingTop(12).Text("Nicht-Krypto-Buchungen (nicht Teil dieser Berechnung)").FontSize(16).Bold();
                     col.Item().Text(ReportFormat.NonCryptoNote).FontSize(8).Italic();
                     if (d.NonCryptoRows.Count == 0) col.Item().Text("Keine Buchungen ohne Krypto-Bezug in diesem Jahr.");
@@ -379,6 +399,8 @@ public static class PdfReportRenderer
         yield return "Transfers zwischen eigenen Konten";
         yield return "Bestandsentwicklung";
         if (d.OpeningRows.Count > 0) yield return "Bestände ohne Kaufbeleg";
+        if (d.SpecialRows.Count > 0) yield return "Besondere Vorgänge";
+        if (d.ReportedRows.Count > 0) yield return "Abgleich mit Meldungen der Anbieter";
         yield return "Nicht-Krypto-Buchungen (getrennt, nicht Teil der Berechnung)";
         if (!scoped) yield return "Kursnachweis";
         yield return "Korrekturen und Entscheidungen";

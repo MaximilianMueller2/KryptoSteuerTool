@@ -49,7 +49,7 @@ export const GROUPS: InputGroup[] = [
   {
     area: 'Employment',
     title: 'Was dich der Job gekostet hat',
-    lead: 'Lohnt sich ab 1.230 € im Jahr. Darunter zieht das Finanzamt automatisch den Pauschbetrag ab.',
+    lead: 'Bis 1.230 € im Jahr zieht das Finanzamt von selbst den Pauschbetrag ab. Darüber zählen deine tatsächlichen Kosten.',
     fields: [
       { key: 'commuteDays', label: 'Tage im Betrieb', unit: 'Tage' },
       { key: 'commuteKilometres', label: 'Entfernung zur Arbeit', hint: 'Einfache Strecke, volle Kilometer', unit: 'km' },

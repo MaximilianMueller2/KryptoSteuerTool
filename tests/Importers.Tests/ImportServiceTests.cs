@@ -209,8 +209,10 @@ public class ImportServiceTests
         run.Report.Errors.Should().BeEmpty();
         run.Report.NeedsReview.Should().Be(0);
         _store.Transactions.Select(t => t.Type).Should().BeEquivalentTo([
-            TransactionType.Buy, TransactionType.Sell, TransactionType.Trade, TransactionType.TransferOut, TransactionType.Staking,
+            TransactionType.Buy, TransactionType.Sell, TransactionType.Trade, TransactionType.TransferOut, TransactionType.Staking, TransactionType.Airdrop,
         ]);
+        _store.Transactions.Single(t => t.Type == TransactionType.Airdrop).Note.Should().Be("Hard Fork");
+        _store.Transactions.Single(t => t.Type == TransactionType.Buy).Note.Should().BeNull();
         var sale = _store.Transactions.Single(t => t.Type == TransactionType.Sell);
         sale.Legs.Should().Contain(l => l.Direction == LegDirection.In && l.Amount == 3000m);
         sale.Legs.Should().Contain(l => l.Direction == LegDirection.Out && l.Amount == 0.05m);

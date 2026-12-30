@@ -71,9 +71,15 @@ public static class ProcedureDocumentation
             [
                 "Staking, Lending, Zinsen und vergleichbare Zuflüsse werden mit dem EUR-Marktwert im Zeitpunkt des Zuflusses angesetzt. Dieser Wert ist zugleich die Anschaffung der zugeflossenen Einheiten.",
                 s.Airdrops == AirdropTreatment.WithoutConsideration
-                    ? "Airdrops ohne Gegenleistung sind keine Einkünfte; die Einheiten werden mit dem Marktwert als Anschaffung geführt."
-                    : "Airdrops werden als Einkünfte mit Gegenleistung behandelt.",
+                    ? "Airdrops ohne Gegenleistung sind keine Einkünfte. Die Einheiten werden mit Anschaffungskosten von 0 EUR geführt, die Haltefrist beginnt mit dem Eingang."
+                    : "Airdrops werden als Einkünfte mit Gegenleistung behandelt und mit dem Marktwert bei Zufluss angesetzt.",
                 $"Freigrenze: Einkünfte unter {Eur(freigrenze22)} im Jahr bleiben steuerfrei; wird sie erreicht, ist der gesamte Betrag steuerpflichtig.",
+            ]),
+            new("Airdrops, Hard Forks, DeFi und Umstellungen",
+            [
+                "Diese Vorgänge stehen einzeln im Abschnitt „Besondere Vorgänge“, jeweils mit der angewendeten Behandlung. Erkannt werden sie an der Buchungsart und am Vermerk der Quelle; was die Plattform nicht als solches bezeichnet, erscheint dort unter seiner allgemeinen Buchungsart.",
+                "Bei einem Hard Fork werden die Anschaffungskosten des ursprünglichen Coins nicht automatisch auf den neuen Coin aufgeteilt. Der neue Coin wird wie ein Airdrop geführt; eine abweichende Aufteilung ist gesondert zu erklären.",
+                "Vorgänge bei DeFi (zum Beispiel Einlagen in einen Liquiditätspool) werden nach ihrer Buchungsart behandelt: Wird ein Token gegen einen anderen getauscht, ist das eine Veräußerung.",
             ]),
             new("Futures und Termingeschäfte",
             [
@@ -94,7 +100,12 @@ public static class ProcedureDocumentation
             new("Vollständigkeit und Abstimmung",
             [
                 "Die Bestandsentwicklung zeigt je Konto und Coin: Anfangsbestand + Zugänge − Abgänge = Endbestand zum 31.12. Der Endbestand lässt sich mit dem Kontoauszug der Plattform abgleichen.",
+                "Ab dem Jahr 2026 melden Anbieter von Kryptowerte-Dienstleistungen Jahressummen je Coin an die Finanzverwaltung (KStTG). Der Abschnitt „Abgleich mit Meldungen der Anbieter“ stellt die entsprechenden Summen aus den eigenen Buchungen gegenüber; er dient nur dem Vergleich und geht nicht in die Berechnung ein.",
                 "Sachverhalte, die nicht sicher berechnet werden können (fehlender Kurs, Ein- oder Auszahlung ohne Gegenstück, unbekannte Buchungsart), werden als offene Befunde aufgeführt. Der Bericht trägt erst ohne offene Befunde den Status „final“.",
+            ]),
+            new("Privatvermögen",
+            [
+                "Die Berechnung gilt für Kryptowerte im Privatvermögen. Für Betriebsvermögen gelten andere Regeln (keine Haltefrist, keine Freigrenze) und strengere Aufzeichnungspflichten (GoBD); dafür sind diese Unterlagen keine Gewinnermittlung. Tabellen und Originaldateien können als Belege in eine Buchführung übernommen werden.",
             ]),
             new("Rechenweise und Software",
             [

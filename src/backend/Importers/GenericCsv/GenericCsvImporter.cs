@@ -8,7 +8,8 @@ namespace KryptoSteuer.Importers.GenericCsv;
 /// <summary>
 /// Allgemeines CSV-Format für Broker ohne eigenen Importer und als Referenz für neue Importer
 /// (siehe docs/04-importe.md). Spalten:
-/// <c>id,timestamp,type,asset,amount,counter_asset,counter_amount,fee_asset,fee</c>.
+/// <c>id,timestamp,type,asset,amount,counter_asset,counter_amount,fee_asset,fee,note</c>.
+/// <c>note</c> ist freiwillig, etwa „Hard Fork“ oder „DeFi“; der Report kennzeichnet solche Vorgänge.
 /// Bei Buy, Sell und Trade ist <c>asset/amount</c> das Erhaltene und <c>counter_asset/counter_amount</c> das Gegebene.
 /// </summary>
 public sealed class GenericCsvImporter : IImporter
@@ -144,8 +145,10 @@ public sealed class GenericCsvImporter : IImporter
             }
         }
 
-        return [Build(record, context, type.Value, timestamp, legs, TransactionStatus.Ok, null)];
+        return [Build(record, context, type.Value, timestamp, legs, TransactionStatus.Ok, Note(header, row))];
     }
+
+    private static string? Note(CsvRow header, CsvRow row) => Field(header, row, "note").Trim() is { Length: > 0 } text ? text : null;
 
     private static Transaction Build(
         RawRecord record, ImportContext context, TransactionType type, DateTimeOffset timestamp,

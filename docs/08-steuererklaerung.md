@@ -72,7 +72,7 @@ App nur Feldnamen, bis `ElsterForms.LinesVerified` nach einem Abgleich erweitert
 
 Reine Funktion mit Jahreswerten für 2024 bis 2026: Tarif § 32a EStG, Soli mit Milderungszone, Kirchensteuer, Vorsorge, Sonderausgaben,
 Krankheitskosten, § 35a, Progressionsvorbehalt für Kurzarbeitergeld (§ 32b EStG, Steuersatz auf vier Dezimalstellen), Härteausgleich, Verlustverrechnung bei Kapitalerträgen (Aktienverluste nur mit Aktiengewinnen) und Günstigerprüfung.
-„Das nutzt die App für dich“ ist jeweils der Unterschied zur selben Rechnung ohne den Punkt.
+„In der Rechnung berücksichtigt“ (früher „Das nutzt die App für dich“) ist jeweils der Unterschied zur selben Rechnung ohne den Punkt. Titel und Texte nennen Tatsachen und allgemeine Regeln, nie einen Rat („nutzen“, „sichern“, „lohnt sich“); siehe `docs/32-konformitaet.md`, Abschnitt 2.
 
 Nicht enthalten: Zusammenveranlagung (dann keine Schätzung), Kinder, Elterngeld und andere Leistungen außerhalb der Lohnsteuerbescheinigung, weitere Einkunftsarten, Verlustvorträge bei Kapitalerträgen.
 Prüfstand: Tarif 2025 und 2026 gegen Sekundärquellen (NWB, buzer.de, finanz-tools.de); 2024 sowie die Höchstbeträge der Altersvorsorge sind nicht

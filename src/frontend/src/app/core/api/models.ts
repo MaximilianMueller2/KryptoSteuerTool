@@ -152,6 +152,18 @@ export interface FilingListItem {
   dataChanged: boolean;
 }
 
+/** Eine Jahressumme, wie sie Börsen melden; `valueEur` fehlt ohne bekannten Kurs. */
+export interface ReportedRow {
+  accountId: string;
+  account: string;
+  asset: string;
+  kind: string;
+  label: string;
+  count: number;
+  quantity: number;
+  valueEur: number | null;
+}
+
 export interface FilingDetail {
   id: string;
   year: number;

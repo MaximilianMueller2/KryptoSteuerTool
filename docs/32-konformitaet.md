@@ -44,9 +44,28 @@ Zwei Prüfungen halten das fest: Ein Architekturtest verbietet den Marktbereiche
 
 **Bewusst geblieben:** Kursprognosen, Signale und günstige Zonen. Sie stützen sich nur auf öffentliche Daten, gelten für alle gleich, nennen ihre Trefferquote und fordern zu nichts auf. Gibt jemand die App an andere weiter, ist zusätzlich zu klären, ob Teile davon als Anlagestrategieempfehlung nach Art. 20 der Marktmissbrauchsverordnung gelten (Abschnitt „Vor der Weitergabe“).
 
-## 2. Quellen
+## 2. Steuer: rechnen und ausfüllen helfen, nicht beraten
+
+**Regel.** Hilfe in Steuersachen im Einzelfall ist Steuerberatern vorbehalten (Steuerberatungsgesetz). Die App führt Daten zusammen, rechnet nach festen Regeln und zeigt, in welche Zeile was gehört. Sie rät nicht, was jemand steuerlich tun sollte.
+
+**Geändert (#144):**
+
+| Vorher | Jetzt |
+|---|---|
+| „Das nutzt die App für dich“, „Sparer-Pauschbetrag voll nutzen“, „Verlust sichern“ | „In der Rechnung berücksichtigt“, sachliche Titel |
+| „Da geht vielleicht noch mehr“, „lohnt es sich ab 1.230 €“ | „Noch nicht ausgefüllt“ mit der allgemeinen Regel |
+| „fertige Steuererklärung“, „enthält alles, was das Finanzamt braucht“, „die Zahlen sind vollständig“ | Ausfüllhilfe, nachvollziehbar bis zur Originaldatei, keine offenen Punkte in den hinterlegten Daten |
+| Airdrops ohne eigene Kennzeichnung, falscher Satz zu ihren Kosten | „Besondere Vorgänge“, Text und Rechnung stimmen überein |
+| kein Vergleich mit Meldungen nach dem KStTG | „Das melden deine Börsen“ ab 2026 |
+| kein Wort zu Betriebsvermögen im Report | Hinweis in der Verfahrensdokumentation |
+
+Welche Vorgabe des BMF-Schreibens wo im Report steht, zeigt `docs/06-berichte.md`. Für Richtigkeit und Vollständigkeit der Erklärung bleibt der Nutzer verantwortlich; das sagt jede Seite des Reports.
+
+## Quellen
 
 - Deutsche Bundesbank und BaFin, Informationsblatt zum Tatbestand der Anlageberatung: https://bundesbank.de/resource/blob/598312/f39e5ee8c04f323690cc8ca1b5fdfa26/mL/informationsblatt-zum-tatbestand-der-anlageberatung-data.pdf
 - Zur Fassung des BaFin-Merkblatts vom Februar 2025: https://www.gvw.com/aktuelles/blog/detail/aktualisiertes-merkblatt-der-bafin-zur-anlageberatung-und-einordnung-von-finfluencern
+- KStTG, § 11: https://www.gesetze-im-internet.de/ksttg/__11.html
+- BMF-Schreiben vom 06.03.2025: https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Einkommensteuer/2025-03-06-einzelfragen-kryptowerte.html
 
-Gelesen wurden Auszüge aus einer Websuche, nicht die vollständigen Texte.
+§ 11 KStTG ist im Wortlaut gelesen. Von allen anderen Texten wurden nur Auszüge aus einer Websuche gelesen; das BMF-Schreiben war mehrmals nicht erreichbar.

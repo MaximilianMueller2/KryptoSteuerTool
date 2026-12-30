@@ -79,6 +79,16 @@ internal static class ReportFormat
         "Mengen je Konto und Coin aus den Buchungen: Anfang + Käufe/Tausch + Zuflüsse + Einzahlungen − Verkäufe/Tausch − Auszahlungen − Gebühren ± Futures = Ende. " +
         "Der Endbestand lässt sich mit dem Kontoauszug der Plattform zum 31.12. abgleichen. „Bestand laut Berechnung“ ist die Restmenge der Anschaffungen (FIFO).";
 
+    public const string ReportedNote =
+        "Ab 2026 melden Börsen und Broker diese Jahressummen je Coin an das Bundeszentralamt für Steuern (KStTG). Die Tabelle zeigt dieselben Gruppen, gerechnet aus den eigenen Buchungen: " +
+        "„Gekauft“ und „Verkauft“ gegen Euro oder eine andere Währung mit dem Handelsbetrag, alles andere mit dem Marktwert, jeweils ohne Gebühren. Kleine Unterschiede sind üblich, weil Anbieter andere Kurse nutzen oder Gebühren und Stablecoins anders zählen. " +
+        "„unbekannt“ heißt: Für mindestens eine Buchung fehlt der Kurs. Futures und eigene Wallets gehören nicht dazu. Der Abgleich ändert nichts an der Berechnung.";
+
+    public const string SpecialNote =
+        "Airdrops, Hard Forks, DeFi, Umstellungen und Wrapping, erkannt an Buchungsart und Vermerk der Quelle, mit der angewendeten Behandlung. Staking und Lending stehen unter „Laufende Einkünfte“.";
+
+    public static string EurOrUnknown(decimal? v) => v is { } x ? Eur(x) : "unbekannt";
+
     public const string OpeningNote =
         "Diese Coins waren nachweislich da, ihr Kauf steht aber nicht in den Daten: Sie lagen schon vor der ersten Buchung auf dem Konto oder kamen später ohne Buchung dazu (siehe Grundlage). " +
         "„Erster Nachweis“ ist die erste Buchung, die sie belegt. " +

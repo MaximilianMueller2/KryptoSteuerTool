@@ -39,7 +39,7 @@
 
   <section class="panel downloads">
     <h2 i18n="@@view.download">Unterlagen fürs Finanzamt</h2>
-    <p class="sub" i18n="@@view.downloadSub">Das Paket enthält alles, was das Finanzamt zum Nachvollziehen braucht. Meist genügt der Report als PDF, den Rest hebst du auf.</p>
+    <p class="sub" i18n="@@view.downloadSub">Das Paket macht jede Zahl bis zur Originaldatei nachvollziehbar. Bewahre es auf: Das Finanzamt darf auch später danach fragen.</p>
     <div class="row">
       <a matButton="filled" [href]="url('zip')" download data-testid="zip"><mat-icon>folder_zip</mat-icon> <ng-container i18n="@@view.zip">Alles als Paket (ZIP)</ng-container></a>
       <a matButton="outlined" [href]="url('pdf')" download data-testid="pdf"><mat-icon>picture_as_pdf</mat-icon> <ng-container i18n="@@view.pdf">Report (PDF)</ng-container></a>
@@ -62,6 +62,28 @@
       </ul>
     </details>
   </section>
+
+  @if (reported().length) {
+    <section class="panel">
+      <h2 i18n="@@view.reported">Das melden deine Börsen</h2>
+      <p class="sub" i18n="@@view.reportedSub">Ab 2026 melden Börsen Jahressummen je Coin ans Finanzamt. So hoch müssten sie nach deinen Buchungen sein.</p>
+      <details class="more" data-testid="reported">
+        <summary i18n="@@view.reportedShow">Summen vergleichen</summary>
+        <div class="scroll">
+          <table class="data">
+            <thead><tr><th i18n="@@view.rCoin">Coin</th><th i18n="@@view.rKind">Was</th><th class="num" i18n="@@view.rCount">Anzahl</th><th class="num" i18n="@@view.rQuantity">Menge</th><th class="num" i18n="@@view.rValue">Summe</th></tr></thead>
+            <tbody>
+              @for (r of reported(); track r.accountId + r.asset + r.kind) {
+                <tr><td><strong>{{ r.asset }}</strong><small>{{ r.account }}</small></td><td>{{ r.label }}</td><td class="num">{{ r.count }}</td><td class="num">{{ r.quantity | number: '1.0-8' }}</td>
+                  <td class="num">@if (r.valueEur !== null) { {{ r.valueEur | number: '1.2-2' }} € } @else { <ng-container i18n="@@view.rUnknown">unbekannt</ng-container> }</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="muted small" i18n="@@view.reportedNote">Kleine Unterschiede sind üblich: Börsen nutzen andere Kurse und zählen Gebühren oder Stablecoins manchmal anders. Fehlt eine ganze Gruppe oder weicht die Menge ab, fehlt meist ein Export. Was eine Börse über dich gemeldet hat, muss sie dir auf Anfrage sagen (Art. 15 DSGVO).</p>
+      </details>
+    </section>
+  }
 
   <div class="row end">
     <button matButton type="button" class="danger" (click)="remove(f)" data-testid="delete"><mat-icon>delete</mat-icon> <ng-container i18n="@@view.delete">Löschen</ng-container></button>
