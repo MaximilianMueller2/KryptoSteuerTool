@@ -1,0 +1,35 @@
+.same { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 12px 16px; border-radius: 12px; background: var(--mat-sys-surface-container-high); }
+.same mat-icon { flex: none; color: var(--mat-sys-primary); }
+ul { list-style: none; margin: 0; padding: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font: var(--mat-sys-body-small); }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.dot { width: 12px; height: 12px; border-radius: 3px; }
+.mixes li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px 32px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.mixes li:last-child { border-bottom: 0; }
+.mix { display: grid; gap: 6px; }
+.stack { display: flex; gap: 2px; height: 16px; border-radius: 4px; overflow: hidden; }
+.fact { display: grid; gap: 4px; }
+.line { display: flex; align-items: center; gap: 10px; }
+.line strong { min-width: 5ch; text-align: right; font-variant-numeric: tabular-nums; }
+.track { flex: 1; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--mat-sys-on-surface) 10%, transparent); }
+.track span { display: block; height: 100%; border-radius: 4px; }
+.up { background: var(--ks-ok); }
+.down { background: var(--ks-c2); }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 10px 12px 10px 0; text-align: left; border-bottom: 1px solid var(--mat-sys-outline-variant); font-variant-numeric: tabular-nums; }
+tbody th { font-weight: 500; }
+.num { text-align: right; }
+.big { margin: 8px 0; }
+.big strong { font: var(--mat-sys-display-small); }
+details.panel > summary { cursor: pointer; font: var(--mat-sys-title-medium); }
+dl { margin: 0; }
+dl div { padding: 8px 0; }
+dt { font-weight: 500; }
+dd { margin: 0; max-width: 70ch; }
+@media (max-width: 700px) {
+  th, td { padding-right: 6px; }
+  td { white-space: nowrap; }
+  .mixes li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 20px; }
+  .mix { grid-column: 1 / -1; }
+}

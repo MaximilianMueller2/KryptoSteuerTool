@@ -55,7 +55,6 @@ export class MoneyAi {
   /** Formular der Einwilligung. Nichts darin ist vorbelegt. */
   protected readonly deciding = signal(false);
   protected readonly picked = signal<AiProviderId | null>(null);
-  protected readonly wealth = signal(false);
   protected readonly agreed = signal(false);
 
   protected readonly consent = computed(() => this.view()?.consent ?? null);
@@ -70,7 +69,7 @@ export class MoneyAi {
 
   private asked: Subscription | undefined;
   private preview: Subscription | undefined;
-  private readonly takeInput = followUp<MoneyAiInput | null>((i) => !!i?.refreshing, () => this.api.input(this.scope()), (i) => this.input.set(i));
+  private readonly takeInput = followUp<MoneyAiInput | null>((i) => !!i?.refreshing, () => this.api.input(), (i) => this.input.set(i));
 
   constructor() {
     this.load();
@@ -80,11 +79,6 @@ export class MoneyAi {
 
   protected nameOf(id: AiProviderId): string {
     return this.view()?.providers.find((p) => p.id === id)?.name ?? id;
-  }
-
-  /** Im Formular gilt das Häkchen dort, sonst die Einwilligung. */
-  private scope(): boolean {
-    return this.deciding() ? this.wealth() : (this.consent()?.wealth ?? false);
   }
 
   protected load(): void {
@@ -100,13 +94,12 @@ export class MoneyAi {
 
   private loadInput(): void {
     this.preview?.unsubscribe();
-    this.preview = this.api.input(this.scope()).subscribe({ next: this.takeInput, error: (e: unknown) => this.error.set(errorMessage(e)) });
+    this.preview = this.api.input().subscribe({ next: this.takeInput, error: (e: unknown) => this.error.set(errorMessage(e)) });
   }
 
   /** Öffnet das Formular, immer ohne Häkchen: Auch eine Änderung ist eine neue Entscheidung. */
   protected decide(): void {
     this.picked.set(null);
-    this.wealth.set(false);
     this.agreed.set(false);
     this.error.set(null);
     this.deciding.set(true);
@@ -118,13 +111,6 @@ export class MoneyAi {
     if (this.consent()) this.loadInput();
   }
 
-  protected setWealth(on: boolean): void {
-    this.wealth.set(on);
-    // Die Zustimmung galt für weniger oder mehr als jetzt.
-    this.agreed.set(false);
-    this.loadInput();
-  }
-
   protected pick(id: AiProviderId): void {
     this.picked.set(id);
     this.agreed.set(false);
@@ -132,7 +118,7 @@ export class MoneyAi {
 
   protected agree(): void {
     const [id, view] = [this.picked(), this.view()];
-    if (id && view && this.agreed()) this.run(this.api.agree(id, view.terms, this.wealth()), () => this.deciding.set(false));
+    if (id && view && this.agreed()) this.run(this.api.agree(id, view.terms), () => this.deciding.set(false));
   }
 
   protected revoke(): void {

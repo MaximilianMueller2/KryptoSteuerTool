@@ -5,13 +5,13 @@ namespace KryptoSteuer.Application.Finance.Advice;
 
 public enum ReviewSpan { Month, Quarter, Year }
 
-/// <summary><see cref="Raised"/>: teurer gewordene Verträge. <see cref="Life"/>: Lebenslage und Versicherungen. <see cref="Level"/>: ob die Stufe noch passt.</summary>
-public enum ReviewTopic { Saved, Reserve, Goals, Raised, Mix, Income, Life, Level }
+/// <summary><see cref="Raised"/>: teurer gewordene Verträge. <see cref="Covers"/>: Versicherungen durchsehen.</summary>
+public enum ReviewTopic { Saved, Reserve, Goals, Raised, Income, Covers }
 
 /// <param name="Ok"><c>null</c>: Das weiß nur der Nutzer selbst.</param>
-/// <param name="Value">Je nach Punkt Euro, Monate, Anzahl oder Anteil.</param>
+/// <param name="Value">Je nach Punkt Euro, Monate oder Anzahl.</param>
 /// <param name="Target">Vergleichswert dazu.</param>
-/// <param name="Name">Klasse, Ziel oder Vertrag, um den es geht.</param>
+/// <param name="Name">Ziel oder Vertrag, um den es geht.</param>
 public sealed record ReviewPoint(ReviewTopic Topic, bool? Ok, decimal? Value = null, decimal? Target = null, string? Name = null);
 
 /// <summary>Reinvermögen damals und heute.</summary>
@@ -32,7 +32,7 @@ public sealed record Review(ReviewSpan Span, DateOnly? Last, DateOnly? Next, boo
 }
 
 /// <summary>
-/// Was ein Berater jeden Monat, jedes Vierteljahr und jedes Jahr nachsieht. Was die App selbst prüfen kann, steht mit Ergebnis da, der Rest als Frage. Reine Funktion; Abstände und Grenzen sind gesetzt.
+/// Was sich jeden Monat, jedes Vierteljahr und jedes Jahr anzusehen lohnt. Was die App selbst prüfen kann, steht mit Ergebnis da, der Rest als Frage. Reine Funktion; Abstände und Grenzen sind gesetzt.
 /// </summary>
 public static class Reviews
 {
@@ -46,7 +46,7 @@ public static class Reviews
     public static DateOnly NextOf(ReviewSpan span, DateOnly last) => new DateOnly(last.Year, last.Month, 1).AddMonths(MonthsOf(span));
 
     /// <param name="now">Heutige Werte je Klasse; <c>null</c>, solange sie noch laden oder lückenhaft sind.</param>
-    public static IReadOnlyList<Review> Of(SpendingView spending, BudgetView budget, SavingView? saving, ProtectionView protection, CheckupView checkup, MixLevel? level, AllocationView? plan,
+    public static IReadOnlyList<Review> Of(SpendingView spending, BudgetView budget, SavingView? saving, ProtectionView protection, CheckupView checkup,
         WorthDay? now, IReadOnlyList<WorthDay> days, AdviceNotes notes, DateOnly today)
     {
         Review Is(ReviewSpan span, params ReviewPoint?[] points)
@@ -57,8 +57,8 @@ public static class Reviews
         }
         return [
             Is(ReviewSpan.Month, Saved(saving), Reserve(budget)),
-            Is(ReviewSpan.Quarter, Goals(budget), Raised(spending, today), Mix(plan)),
-            Is(ReviewSpan.Year, Income(checkup), Life(protection), level is { } own ? new(ReviewTopic.Level, null, Name: own.ToString()) : null),
+            Is(ReviewSpan.Quarter, Goals(budget), Raised(spending, today)),
+            Is(ReviewSpan.Year, Income(checkup), new(ReviewTopic.Covers, null, protection.PerYear > 0 ? protection.PerYear : null)),
         ];
     }
 
@@ -80,26 +80,12 @@ public static class Reviews
         return new(ReviewTopic.Raised, up.Count == 0, up.Sum(r => r.PerYear), up.Count, up.Count > 0 ? up[0].Merchant : null);
     }
 
-    private static ReviewPoint? Mix(AllocationView? plan) => plan switch
-    {
-        null => null,
-        { Off: { } off } when plan.Rows.First(r => r.Kind == off) is var row => new(ReviewTopic.Mix, false, row.Share, row.Target, off.ToString()),
-        _ => new(ReviewTopic.Mix, true),
-    };
-
     private static ReviewPoint? Income(CheckupView checkup) => checkup.Checks.FirstOrDefault(c => c.Topic == CheckTopic.Growth) switch
     {
         null or { State: CheckState.Open } or { Reason: CheckReason.Creep } => null,
         { Reason: CheckReason.IncomeBehind } c => new(ReviewTopic.Income, false, c.Value, c.Target),
         var c => new(ReviewTopic.Income, true, c.Value),
     };
-
-    /// <summary>Ob Kinder, Haus oder Beruf dazukamen, weiß die App nicht; fehlende Versicherungen schon.</summary>
-    private static ReviewPoint Life(ProtectionView p)
-    {
-        var missing = p.Covers.Count(c => c is { State: CoverState.Missing, Need: not CoverNeed.Optional });
-        return new(ReviewTopic.Life, missing > 0 ? false : null, missing);
-    }
 
     private static WorthChange? Worth(IReadOnlyList<WorthDay> days, WorthDay? now, SavingView? saving, int months)
     {

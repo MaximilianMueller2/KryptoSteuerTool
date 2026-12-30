@@ -1,39 +1,25 @@
 @let v = view();
 <section class="panel" data-testid="covers">
-  <h3 i18n="@@covers.title">Welche Versicherung brauchst du wirklich?</h3>
-  @if (lifeText() && !editing()) {
-    <p class="life" data-testid="life"><span><span class="muted">Deine Angaben:</span> {{ lifeText() }}</span><button matButton type="button" (click)="editing.set(true)" data-testid="life-edit" i18n="@@covers.edit">Ändern</button></p>
-  } @else {
-    <form (ngSubmit)="save()" data-testid="life-form">
-      <p i18n="@@covers.ask">Vier kurze Angaben genügen. Sie sind freiwillig, bleiben verschlüsselt auf diesem Rechner und lassen sich jederzeit löschen.</p>
-      <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@covers.work">Wovon lebst du?</mat-label>
-        <mat-select [value]="draft().work" (selectionChange)="set({ work: $event.value })" data-testid="life-work">@for (w of work; track w.id) { <mat-option [value]="w.id">{{ w.label }}</mat-option> }</mat-select></mat-form-field>
-      <mat-checkbox [checked]="draft().dependants" (change)="set({ dependants: $event.checked })" data-testid="life-dependants" i18n="@@covers.dependants">Andere leben von meinem Einkommen, zum Beispiel Kinder</mat-checkbox>
-      <mat-checkbox [checked]="draft().home" (change)="set({ home: $event.checked })" data-testid="life-home" i18n="@@covers.home">Ich besitze eine Wohnung oder ein Haus</mat-checkbox>
-      <mat-checkbox [checked]="draft().car" (change)="set({ car: $event.checked })" data-testid="life-car" i18n="@@covers.car">Ich habe ein eigenes Auto oder Motorrad</mat-checkbox>
-      <div class="row"><button matButton="filled" type="submit" [disabled]="busy()" data-testid="life-save" i18n="@@covers.save">Übernehmen</button>
-        @if (editing()) { <button matButton type="button" (click)="editing.set(false)" i18n="@@covers.cancel">Abbrechen</button><button matButton type="button" [disabled]="busy()" (click)="lifeSaved.emit(null); editing.set(false)" data-testid="life-delete" i18n="@@covers.delete">Angaben löschen</button> }</div>
-    </form>
-  }
+  <h3 i18n="@@covers.title">Welche Versicherungen hast du?</h3>
   <ul>
     @for (r of rows(); track r.cover.kind) {
       <li [attr.data-testid]="'cover-' + r.cover.kind">
         <mat-icon aria-hidden="true" [class]="r.tone">{{ r.icon }}</mat-icon>
-        <span class="grow"><span><strong>{{ r.name }}</strong>&ngsp;<span class="small need" [class.must]="r.cover.need === 'Must'">{{ r.need }}</span></span><span class="muted">{{ r.why }}</span>@if (r.note) { <span class="small" [class]="r.tone">{{ r.note }}</span> }</span>
+        <span class="grow"><span><strong>{{ r.name }}</strong></span><span class="muted">{{ r.why }}</span>@if (r.note) { <span class="small" [class]="r.tone">{{ r.note }}</span> }</span>
         <span class="answers" role="group" [attr.aria-label]="r.name + ': Hast du sie?'">
           <button type="button" [disabled]="busy()" [class.on]="r.cover.state === 'Has'" [attr.aria-pressed]="r.cover.state === 'Has'" (click)="answered.emit({ kind: r.cover.kind, has: r.cover.stated && r.cover.state === 'Has' ? null : true })" data-testid="cover-yes" i18n="@@covers.yes">Habe ich</button>
-          <button type="button" [disabled]="busy()" [class.on]="r.cover.state === 'Missing'" [attr.aria-pressed]="r.cover.state === 'Missing'" (click)="answered.emit({ kind: r.cover.kind, has: r.cover.state === 'Missing' ? null : false })" data-testid="cover-no" i18n="@@covers.no">Fehlt mir</button>
+          <button type="button" [disabled]="busy()" [class.on]="r.cover.state === 'Missing'" [attr.aria-pressed]="r.cover.state === 'Missing'" (click)="answered.emit({ kind: r.cover.kind, has: r.cover.state === 'Missing' ? null : false })" data-testid="cover-no" i18n="@@covers.no">Habe ich nicht</button>
         </span>
       </li>
     }
   </ul>
   @if (v.small.length) {
-    <div class="note" data-testid="covers-small"><mat-icon inline aria-hidden="true">lightbulb</mat-icon><span><strong>Vielleicht verzichtbar: {{ euros(smallSum()) }} im Jahr.</strong> @for (s of v.small; track s.name) { {{ s.name }} ({{ euros(s.perYear) }}){{ $last ? '.' : ', ' }} } Diese Schäden könntest du meist aus der Reserve zahlen. Prüfe vor dem Kündigen, was genau versichert ist.</span></div>
+    <div class="note" data-testid="covers-small"><mat-icon inline aria-hidden="true">info</mat-icon><span><strong>Kleine Zusatzversicherungen: {{ euros(smallSum()) }} im Jahr.</strong> @for (s of v.small; track s.name) { {{ s.name }} ({{ euros(s.perYear) }}){{ $last ? '.' : ', ' }} } Wofür sie zahlen und bis wann sie laufen, steht im Vertrag.</span></div>
   }
-  <details class="more"><summary i18n="@@covers.how">So eingeschätzt</summary>
+  <details class="more"><summary i18n="@@covers.how">Woher weiß die App das?</summary>
     <div class="muted small">
-      <p i18n="@@covers.how1">Versichere, was dich ruinieren könnte, und trage selbst, was du verkraftest. Diese Faustregel nutzen auch Verbraucherschützer. Was du brauchst, folgt aus deinen Angaben, die Einstufung ist gesetzt.</p>
-      <p i18n="@@covers.how2">Beiträge erkennt die App am Text deiner Umsätze. Findet sie keinen, heißt das nicht, dass du nicht versichert bist: Vieles läuft über Familie, Arbeitgeber oder ein anderes Konto. Anbieter und Tarife nennt sie nicht, weil es dafür keine freie, verlässliche Quelle gibt. Verbraucherzentralen beraten unabhängig.</p>
+      <p i18n="@@covers.how1">Die Liste zeigt die verbreitetsten Arten und ist für alle gleich. Welche davon du brauchst, sagt die App nicht: Das hängt von deinem Leben ab, und eine solche Beratung ist Fachleuten mit Erlaubnis vorbehalten. Unabhängig beraten zum Beispiel Verbraucherzentralen.</p>
+      <p i18n="@@covers.how2">Beiträge erkennt die App am Text deiner Umsätze. Findet sie keinen, heißt das nicht, dass du nicht versichert bist: Vieles läuft über Familie, Arbeitgeber oder ein anderes Konto.</p>
       @if (v.perYear > 0) { <p>Für Versicherungen gingen in den letzten zwölf Monaten {{ euros(v.perYear) }} von deinen Konten ab.</p> }
     </div>
   </details>

@@ -24,10 +24,17 @@ public static class Liquidity
 
     private sealed record Flow(DateOnly Day, decimal Net, decimal Saved, decimal Spread, decimal Due);
 
-    internal static LiquidityView? Build(SpendingView view, MonthBasis basis, decimal? income, bool stated, decimal? cash, DateOnly today)
+    /// <summary>Halbe Breite des Bereichs, in dem acht von zehn Monaten liegen.</summary>
+    internal static double Spread(IReadOnlyList<double> values)
+    {
+        var (mean, n) = (values.Average(), values.Count);
+        return Math.Sqrt(values.Sum(v => (v - mean) * (v - mean)) / (n - 1)) * Wide[Math.Min(n - 2, Wide.Length - 1)];
+    }
+
+    internal static LiquidityView? Build(SpendingView view, MonthBasis basis, IReadOnlyList<Hindsight> before, decimal? income, bool stated, decimal? cash, DateOnly today)
     {
         if (cash is not { } money || income is not { } earns || !basis.Enough) return null;
-        return new(today, money, [.. Flows(view, basis, earns, stated, today, Ahead).Select(f => new LiquidityMonth(f.Day, money + f.Net - f.Saved, money + f.Net - f.Saved - f.Spread, money + f.Net - f.Saved + f.Spread, f.Due))], Check(view, basis));
+        return new(today, money, [.. Flows(view, basis, earns, stated, today, Ahead).Select(f => new LiquidityMonth(f.Day, money + f.Net - f.Saved, money + f.Net - f.Saved - f.Spread, money + f.Net - f.Saved + f.Spread, f.Due))], Check(basis, before));
     }
 
     /// <summary>Was ab <paramref name="today"/> bis zum Ende jedes Monats zusammenkommt.</summary>
@@ -37,8 +44,7 @@ public static class Liquidity
         var running = basis.Shown.Where(r => !r.Ended && r.Amount < 0).ToList();
         var daily = basis.Everyday!.Value + basis.Rare!.Value;
         var values = basis.Whole.Zip(basis.Rest, (m, rest) => (double)((stated ? 0m : m.Income) - rest)).ToList();
-        var (mean, n) = (values.Average(), values.Count);
-        var deviation = Math.Sqrt(values.Sum(v => (v - mean) * (v - mean)) / (n - 1)) * Wide[Math.Min(n - 2, Wide.Length - 1)];
+        var (deviation, n) = (Spread(values), values.Count);
 
         var result = new List<Flow>();
         var (net, saved, ahead) = (0m, 0m, 0m);
@@ -62,20 +68,16 @@ public static class Liquidity
     internal static decimal Due(IEnumerable<RegularPayment> payments, DateOnly from, DateOnly to) => payments.Sum(r =>
         -r.Amount * Enumerable.Range(1, 60).Select(i => Recurring.Following(r.Last, r.Rhythm, i)).SkipWhile(d => d < from).TakeWhile(d => d <= to).Count());
 
-    /// <summary>Stellt sich an das Ende früherer Monate, kennt nur, was damals bekannt war, und vergleicht mit dem, was dann kam. Umbuchungen bleiben außen vor.</summary>
-    private static LiquidityChecks? Check(SpendingView view, MonthBasis basis)
+    /// <summary>Vergleicht frühere Prognosen mit dem, was dann kam. Umbuchungen bleiben außen vor.</summary>
+    private static LiquidityChecks? Check(MonthBasis basis, IReadOnlyList<Hindsight> before)
     {
         var whole = basis.AllWhole;
         var (count, hits) = (0, 0);
-        for (var i = Math.Max(Budgets.LeastMonths, whole.Count - CheckAhead - MostChecks + 1); i + CheckAhead <= whole.Count; i++)
+        foreach (var b in before.Where(b => b.Index + CheckAhead <= whole.Count).TakeLast(MostChecks))
         {
-            var then = whole[i].Month.AddDays(-1);
-            var known = Spending.Of([.. view.Known.Where(k => k.Payment.Day <= then)], then, view.BankSince, 0, then) with { Dismissed = view.Dismissed };
-            var before = MonthBasis.Of(known);
-            if (before is not { Enough: true, Income: { } income }) continue;
             // Der letzte Tag eines Monats: Der laufende Monat hat nichts mehr übrig.
-            var expected = Flows(known, before, income, false, then, CheckAhead)[^1];
-            var actual = whole.Skip(i).Take(CheckAhead).Sum(m => m.Income - m.Spent.Values.Sum());
+            var expected = Flows(b.View, b.Basis, b.Income, false, whole[b.Index].Month.AddDays(-1), CheckAhead)[^1];
+            var actual = whole.Skip(b.Index).Take(CheckAhead).Sum(m => m.Income - m.Spent.Values.Sum());
             count++;
             if (Math.Abs(actual - expected.Net) <= expected.Spread + Rounding) hits++;
         }
@@ -85,4 +87,25 @@ public static class Liquidity
 
     /// <summary>Ohne jede Schwankung wäre die Spanne null, und ein Cent Unterschied zählte als Fehler.</summary>
     private const decimal Rounding = 1m;
+}
+
+/// <summary>Der Stand am Ende eines früheren Monats, nur mit dem, was damals bekannt war.</summary>
+/// <param name="Index">Der Monat danach in <see cref="MonthBasis.AllWhole"/>.</param>
+internal sealed record Hindsight(int Index, SpendingView View, MonthBasis Basis, decimal Income)
+{
+    private const int Most = 14;
+
+    /// <summary>Einmal für alle Prüfungen: Jeder Stand rechnet die Zahlungen neu.</summary>
+    public static IReadOnlyList<Hindsight> Of(SpendingView view, MonthBasis basis)
+    {
+        var (whole, result) = (basis.AllWhole, new List<Hindsight>());
+        for (var i = Math.Max(Budgets.LeastMonths, whole.Count - Most); i < whole.Count; i++)
+        {
+            var then = whole[i].Month.AddDays(-1);
+            var known = Spending.Of([.. view.Known.Where(k => k.Payment.Day <= then)], then, view.BankSince, 0, then) with { Dismissed = view.Dismissed };
+            if (MonthBasis.Of(known) is { Enough: true, Income: { } income } before) result.Add(new(i, known, before, income));
+        }
+
+        return result;
+    }
 }

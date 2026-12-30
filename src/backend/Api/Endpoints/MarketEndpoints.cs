@@ -1,6 +1,8 @@
+using KryptoSteuer.Api.Knowledge;
 using KryptoSteuer.Api.Market;
 using KryptoSteuer.Application.Ai;
 using KryptoSteuer.Application.Assets;
+using KryptoSteuer.Application.Knowledge;
 using KryptoSteuer.Application.Market;
 
 namespace KryptoSteuer.Api.Endpoints;
@@ -43,6 +45,8 @@ public static class MarketEndpoints
         group.MapGet("/outlook/{kind}/{id}", async (string kind, string id, AssetForecastService forecasts, AiService ai, CancellationToken cancellationToken) =>
             KindOf(kind) is { } k and not AssetClass.Crypto && await forecasts.GetAsync(k, id, cancellationToken) is { } view ? Results.Ok(await ai.BlendAsync(k, view, cancellationToken)) : Results.NotFound())
             .WithName("AssetOutlook").WithSummary("Kursspannen, Kaufzonen und Rückrechnung eines Aktienmarkts oder Rohstoffs, dazu der Stand der KI-Korrektur").Produces<AssetOutlookView>().Produces(StatusCodes.Status404NotFound);
+        group.MapGet("/knowledge", async (KnowledgeService knowledge, CancellationToken cancellationToken) => await knowledge.GetAsync(cancellationToken) is { } view ? Results.Ok(view) : Results.NoContent())
+            .WithName("Knowledge").WithSummary("Allgemeines zur Geldanlage aus gemessener Geschichte, für alle gleich und ohne eigene Daten; 204, solange die Reihen fehlen").Produces<KnowledgeView>().Produces(StatusCodes.Status204NoContent);
         group.MapPost("/refresh", async (MarketService market, CancellationToken cancellationToken) => Results.Ok(await market.RefreshAsync(cancellationToken)))
             .WithName("RefreshMarket").WithSummary("Fällige Marktdaten im Hintergrund laden; liefert sofort den bisherigen Stand (Feld refreshing)").Produces<MarketView>();
     }

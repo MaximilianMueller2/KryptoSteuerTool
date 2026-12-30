@@ -20,19 +20,18 @@ public class HintsTests
 
     private static IdeasView Found(params Idea[] open) => new(open, [], []);
 
-    private static readonly Idea Fees = new("idea:fees:x", IdeaKind.TradingFees, "Börse", 90m, null), Loss = new("idea:loss:2026", IdeaKind.LossSale, null, 1_500m, null) { Year = 2026 };
+    private static readonly Idea Fees = new("idea:fees:x", IdeaKind.TradingFees, "Börse", 90m, null), Tax = new("idea:tax:2026", IdeaKind.TaxAllowance, null, 280m, 264m) { Year = 2026 };
 
     [Fact]
     public void Hoechstens_drei_und_das_Dringende_zuerst()
     {
         var view = View(Contract("Kfz", -412m, Rhythm.Yearly, new(2027, 1, 4)), Contract("Film", -12.99m, Rhythm.Monthly, new(2027, 1, 3), new(9.99m, 12.99m, new(2026, 12, 3)))) with { Doubles = [new("a+b", "Möbel", -89m, new(2026, 12, 3), new(2026, 12, 4))] };
-        var hints = Hints.Of(view, Plan((1_000m, 900m), (200m, -50m)), Found(Loss, Fees), Today).Hints;
-        hints.Select(h => h.Kind).Should().Equal(HintKind.Shortfall, HintKind.Double, HintKind.Idea);
-        hints.Select(h => h.Id).Should().Equal("short:2027-01", "double:a+b", "idea:loss:2026");
+        var hints = Hints.Of(view, Plan((1_000m, 900m), (200m, -50m)), Found(Tax, Fees), Today).Hints;
+        hints.Select(h => h.Kind).Should().Equal(HintKind.Shortfall, HintKind.Double, HintKind.Due);
+        hints.Select(h => h.Id).Should().Equal("short:2027-01", "double:a+b", "due:Kfz:2027-01-04");
         hints[1].Amount.Should().Be(89m);
-        hints[2].Idea.Should().Be(Loss);
         // Ausgeblendetes macht Platz; vom Rest kommt zuerst, was einen Termin hat.
-        var after = Hints.Of(view with { Dismissed = ["short:2027-01", "double:a+b", "idea:loss:2026"] }, Plan((1_000m, 900m), (200m, -50m)), Found(Fees), Today).Hints;
+        var after = Hints.Of(view with { Dismissed = ["short:2027-01", "double:a+b", "idea:tax:2026"] }, Plan((1_000m, 900m), (200m, -50m)), Found(Fees), Today).Hints;
         after.Select(h => (h.Id, h.Amount)).Should().Equal(("due:Kfz:2027-01-04", 412m), ("raised:Film:2026-12-03", 36m), ("idea:fees:x", 90m));
     }
 

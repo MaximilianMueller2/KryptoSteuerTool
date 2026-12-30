@@ -55,7 +55,7 @@ export const NAV_AREAS: NavArea[] = [
   },
   {
     id: 'market', group: 'market', label: 'Markt', icon: 'monitoring', purpose: 'Zum Nachschauen. Zählt nicht für die Steuer.', paths: ['markt'],
-    tabs: [{ path: '/markt', label: 'Alle Märkte', id: 'overview', icon: 'dashboard', about: 'Wie stehen Krypto, Aktien und Rohstoffe gerade?' }],
+    tabs: [{ path: '/markt', label: 'Alle Märkte', id: 'overview', icon: 'dashboard', about: 'Wie stehen Krypto, Aktien und Rohstoffe gerade?' }, { path: '/markt/wissen', label: 'Geldanlage verstehen', id: 'knowledge', icon: 'school', about: 'Was brachten Geldanlagen früher, und wie tief fielen sie?' }],
     // Eine Seite steht hier erst, wenn sie etwas zeigt; der Plan für die übrigen steht in docs/17-markt-konzept.md.
     classes: [
       {

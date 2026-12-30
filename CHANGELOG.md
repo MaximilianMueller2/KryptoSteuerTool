@@ -7,21 +7,20 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Wie viel kann ich sparen?** Der Finanzplan zeigt jetzt als Balken, wie viel von deinem Einkommen in den nächsten 6 oder 12 Monaten übrig bleibt: „Vorher“, wenn alles so weitergeht, und „Nach Optimierungen“, wenn du änderst, was du anhakst. Gelernt aus deinen eigenen Monaten, samt Verträgen, die nur einmal im Jahr fällig werden.
+- **Der Finanzplan sagt nichts mehr zur Geldanlage:** Die Fragen zum Risiko, die Aufteilung in Aktien, Anleihen und Gold, die Vorhersage deines Vermögens und die Vorschläge zu Verkäufen sind weg. Solche Empfehlungen dürfen nicht auf eine einzelne Person zugeschnitten sein, und niemand kann vorhersagen, wie dein Vermögen wächst. Bei Versicherungen steht, was jede zahlt; was du brauchst, bewertet die App nicht mehr.
+- **Geldanlage verstehen:** Neue Seite unter „Markt“. Fünf Beispiele zeigen, was mehr oder weniger Aktien seit 2000 brachten und wie tief sie fielen. Für alle gleich, ohne deine Zahlen.
+- **Eigene Frage an eine KI:** Dein Vermögen wird nicht mehr gesendet, auch nicht auf Wunsch. Weil sich damit der Umfang ändert, fragt die App dich noch einmal um Erlaubnis.
 - **Fehlermeldungen immer im Blick:** Klappt etwas nicht, kommt die Meldung jetzt von oben herein und bleibt stehen, auch wenn du weiter unten auf der Seite bist. Sie verschwindet erst, wenn du sie schließt oder es noch einmal versuchst.
 - **Behoben:** Wurde eine Bank-Anmeldung schon verwendet, führte der Knopf wieder zur alten Anmeldung und damit zum selben Fehler. Jetzt steht dort „Anmeldung neu starten“.
 - **Bankkonten nur noch alle acht Stunden:** Die App fragt deine Bank von selbst alle acht Stunden und nie dazwischen, damit dein Zugang nicht gesperrt wird. Den Knopf „Jetzt abrufen“ gibt es bei Banken deshalb nicht mehr; am Konto steht, wann der nächste Abruf ansteht.
 - **Deine Zahlen bleiben bei dir:** Alle Beispieldateien für die automatischen Prüfungen sind vollständig erfunden, und ein neues Prüfskript sucht vor dem Hochladen nach echten Beträgen. An der App selbst ändert sich nichts.
-- **Dein Fahrplan:** Der Finanzplan geht jetzt vor wie ein guter Berater. Sieben Fragen, von „Wie viel bleibt übrig?“ bis „Arbeitet mein Geld gut verteilt?“, jede mit ihrem Stand, und vorn immer der eine Schritt, der am meisten bringt.
-- **Was bringt dich am schnellsten weiter?** Vergleiche, was weniger Ausgaben, mehr Gehalt oder eine andere Anlage über 5 bis 30 Jahre ausmachen. Ein Satz sagt dir, was am meisten bringt.
+- **Dein Fahrplan:** Der Finanzplan geht jetzt vor wie ein guter Berater. Sechs Fragen, von „Wo stehe ich?“ bis „Wie entwickelt sich mein Einkommen?“, jede mit ihrem Stand, und vorn immer der eine Schritt, der am meisten bringt.
 - **Finanzplan lädt sparsamer:** Beim Öffnen braucht dein Rechner etwa halb so viel Rechenzeit wie vorher, bei gleichen Zahlen.
-- **Eigene Frage an eine KI:** Hast du zugestimmt, auch dein Vermögen nach Arten zu senden, gehen jetzt deine Stufe beim Anlegen und die Aufteilung in Prozent mit. Weil sich damit ändert, was gesendet wird, fragt die App dich vorher noch einmal um Erlaubnis.
-- **Ausgaben auf lange Sicht:** Du siehst, was eine Gewohnheit oder eine Anschaffung über Jahre kostet und was daraus angelegt geworden wäre.
 - **Bleibe ich dran?** Der Finanzplan sagt, was sich jeden Monat, jedes Vierteljahr und jedes Jahr anzusehen lohnt, und hat das meiste davon schon nachgesehen. Du siehst auch, wie sich dein Vermögen seit drei Monaten und seit einem Jahr verändert hat und wie viel davon du selbst gespart hast.
 - **Neue Hinweise:** wenn in einem Monat deutlich weniger hereinkam als sonst oder deine Sparrate zweimal hintereinander klar verfehlt wurde.
-- **Wie lege ich an?** Fünf kurze Fragen zeigen, wie viel Schwankung zu dir passt. Daraus entsteht eine Aufteilung in Tagesgeld, Anleihen, Aktien und Gold mit Beträgen im Monat, samt dem, was sie früher brachte und wie tief sie fiel. Du kannst die Stufe jederzeit selbst wählen. Krypto schlägt die App nie von selbst vor.
-- **Wie stehen die Märkte gerade?** Neben jeder Anlageklasse steht, ob sie gemessen an ihrer Geschichte günstig oder weit gelaufen ist.
 - **Was gehört mir wirklich?** Eine Bilanz stellt Besitz und Schulden gegenüber und zeigt, was davon sofort verfügbar ist.
-- **Bin ich gut abgesichert?** Nach vier freiwilligen Angaben siehst du, welche Versicherungen für dich unverzichtbar sind, welche die App in deinen Umsätzen gefunden hat und welche kleinen du vielleicht nicht brauchst. Dazu rechnet sie vor, wie viele Zinsen eine höhere Kreditrate spart.
+- **Versicherungen und Schulden:** Du siehst, welche Versicherungen die App in deinen Umsätzen gefunden hat und wie viele Zinsen eine höhere Kreditrate spart.
 - **Ziele an eigener Stelle:** Deine Sparziele stehen im Finanzplan jetzt unter „Wo möchte ich hin?“.
 - **Ausgaben verstehen statt nur auflisten:** Unter „Finanzplan“, „Ausgaben“ siehst du dein Jahr Monat für Monat, den laufenden Monat zuerst, samt dem, was bis Monatsende voraussichtlich dazukommt. Dazu steht, wie viel Prozent deines Einkommens in Wohnen, Lebensmittel, Auto, Einkaufen und Sparen gehen.
 - **Behoben:** Zahlungen über PayPal standen fälschlich unter „Einkaufen“. Nennt PayPal den Laden nicht, sind sie jetzt „Nicht zugeordnet“. Geldautomaten, Restaurants, Parkhäuser, Fitnessstudios und Kinos erkennt die App öfter.

@@ -4,7 +4,7 @@ using KryptoSteuer.Domain.Ledger;
 
 namespace KryptoSteuer.Importers.Tests.Finance;
 
-/// <summary>Finanzberater: Prüftermine und Hinweise auf Veränderungen; alle Daten sind erfunden.</summary>
+/// <summary>Prüftermine und Hinweise auf Veränderungen; alle Daten sind erfunden.</summary>
 public class ReviewTests
 {
     private static readonly DateOnly Today = new(2026, 12, 29);
@@ -20,23 +20,22 @@ public class ReviewTests
     private static GoalState Goal(string name, bool? fits) => new(new(Guid.NewGuid(), name, 1_000m, new(2027, 6, 1), 0m, Today, null), 0m, 1_000m, false, 200m, fits, null, false);
     private static BudgetView Budget(decimal months, params GoalState[] goals) => new(6, null, null, null, 3_000m, false, 3_000m, 1_000m, 1_300m, 100m, 2_400m, 600m, 0m, 3,
         new(months * 2_400m, 0m, months * 2_400m, months, 3, 7_200m, Math.Max(0m, 7_200m - months * 2_400m)), goals);
-    private static ProtectionView Protected(CoverState state) => new(new(WorkKind.Employee, false, false, false), [new(CoverKind.Liability, CoverNeed.Must, state, true, null, null)], [], 0m, []);
+    private static ProtectionView Paying(decimal perYear) => new([new(CoverKind.Liability, CoverState.Has, true, null, null)], [], perYear, []);
     private static CheckupView Growing(CheckState state, CheckReason reason, decimal value, decimal? target = null) => new([new(CheckTopic.Growth, state, reason, value, target)], []);
-    private static AllocationView Plan(MoneyKind? off) => new(10_000m, [new(MoneyKind.Stocks, 7_000m, 0.7m, 0.4m, 0m, 0m), new(MoneyKind.Cash, 3_000m, 0.3m, 0.6m, 0m, 100m)], false, 0m, 0m, 0m, 100m, Today, off, 12);
     private static WorthDay Day(DateOnly day, params (WealthClass Class, decimal Value)[] values) => new(day, values.ToDictionary(v => v.Class, v => v.Value));
 
-    private static IReadOnlyList<Review> Look(SpendingView? view = null, BudgetView? budget = null, SavingView? saving = null, ProtectionView? protection = null, CheckupView? checkup = null, AllocationView? plan = null, WorthDay? now = null, IReadOnlyList<WorthDay>? days = null, AdviceNotes? notes = null) =>
-        Reviews.Of(view ?? View(), budget ?? Budget(3m), saving, protection ?? Protected(CoverState.Has), checkup ?? Growing(CheckState.Open, CheckReason.NotKnown, 0m), MixLevel.Balanced, plan, now, days ?? [], notes ?? AdviceNotes.Empty, Today);
+    private static IReadOnlyList<Review> Look(SpendingView? view = null, BudgetView? budget = null, SavingView? saving = null, ProtectionView? protection = null, CheckupView? checkup = null, WorthDay? now = null, IReadOnlyList<WorthDay>? days = null, AdviceNotes? notes = null) =>
+        Reviews.Of(view ?? View(), budget ?? Budget(3m), saving, protection ?? Paying(0m), checkup ?? Growing(CheckState.Open, CheckReason.NotKnown, 0m), now, days ?? [], notes ?? AdviceNotes.Empty, Today);
 
     [Fact]
     public void Prueft_selbst_was_sich_pruefen_laesst_und_fragt_den_Rest()
     {
         var r = Look(View(Contract("Strom", -90m, new(80m, 90m, new(2026, 11, 3))), Contract("Film", -13m, new(10m, 13m, new(2026, 10, 3))), Contract("Alt", -9m, new(8m, 9m, new(2026, 2, 3)))),
-            Budget(2m, Goal("Reise", true), Goal("Auto", false)), Saving(Month(10, 3_000m, 700m, SavingLevel.Kept), Month(11, 3_000m, 300m, SavingLevel.Under)), Protected(CoverState.Missing), Growing(CheckState.Watch, CheckReason.IncomeBehind, 0m, 0.01m), Plan(MoneyKind.Stocks));
+            Budget(2m, Goal("Reise", true), Goal("Auto", false)), Saving(Month(10, 3_000m, 700m, SavingLevel.Kept), Month(11, 3_000m, 300m, SavingLevel.Under)), Paying(480m), Growing(CheckState.Watch, CheckReason.IncomeBehind, 0m, 0.01m));
         r.Select(x => x.Span).Should().Equal(ReviewSpan.Month, ReviewSpan.Quarter, ReviewSpan.Year);
         r[0].Points.Should().Equal(new ReviewPoint(ReviewTopic.Saved, false, 300m, 600m, "2026-11-01"), new(ReviewTopic.Reserve, false, 2m, 3));
-        r[1].Points.Should().Equal(new ReviewPoint(ReviewTopic.Goals, false, 1, 2, "Auto"), new(ReviewTopic.Raised, false, 156m, 2, "Strom"), new(ReviewTopic.Mix, false, 0.7m, 0.4m, "Stocks"));
-        r[2].Points.Should().Equal(new ReviewPoint(ReviewTopic.Income, false, 0m, 0.01m), new(ReviewTopic.Life, false, 1), new(ReviewTopic.Level, null, Name: "Balanced"));
+        r[1].Points.Should().Equal(new ReviewPoint(ReviewTopic.Goals, false, 1, 2, "Auto"), new(ReviewTopic.Raised, false, 156m, 2, "Strom"));
+        r[2].Points.Should().Equal(new ReviewPoint(ReviewTopic.Income, false, 0m, 0.01m), new(ReviewTopic.Covers, null, 480m));
     }
 
     [Fact]
@@ -45,7 +44,7 @@ public class ReviewTests
         var r = Look(budget: Budget(3m, Goal("Offen", null)));
         r[0].Points.Should().Equal(new ReviewPoint(ReviewTopic.Reserve, true, 3m, 3));
         r[1].Points.Should().Equal(new ReviewPoint(ReviewTopic.Raised, true, 0m, 0));
-        r[2].Points.Should().Equal(new ReviewPoint(ReviewTopic.Life, null, 0), new(ReviewTopic.Level, null, Name: "Balanced"));
+        r[2].Points.Should().Equal(new ReviewPoint(ReviewTopic.Covers, null));
         r.Should().OnlyContain(x => x.Worth == null && x.Due && x.Next == null);
     }
 

@@ -74,6 +74,8 @@ public sealed record BudgetView(int Months, DateOnly? From, DateOnly? To, DateOn
     public IReadOnlyList<MoneyStep> Steps { get; init; } = [];
     /// <summary>Guthaben der nächsten zwölf Monate; <c>null</c>, solange Einkommen, Kosten oder Guthaben fehlen.</summary>
     public LiquidityView? Outlook { get; init; }
+    /// <summary>Sparrate der nächsten zwölf Monate, wenn alles bleibt wie bisher; <c>null</c>, solange Einkommen oder Kosten fehlen.</summary>
+    public SavingForecast? Forecast { get; init; }
 }
 
 /// <summary>Was die vollen Monate hergeben; <c>null</c> heißt unbekannt.</summary>
@@ -132,11 +134,13 @@ public static class Budgets
         var free = income - costs;
         var (reserve, goals) = (ReserveOf(plan, money, costs), GoalsOf(plan.Goals, money, today));
         IReadOnlyList<MoneyStep> steps = free is null ? [] : MoneySteps.Build(free.Value, costs!.Value, reserve, money.Debts, [.. goals.Where(g => g.Missing > 0).Select(g => (g.Overdue ? g.Goal with { By = null } : g.Goal, g.Missing!.Value))], today);
+        var before = basis.Enough && income is not null ? Hindsight.Of(view, basis) : [];
         return new(basis.Whole.Count, basis.Enough ? basis.Whole[0].Month : null, basis.Enough ? basis.Whole[^1].Month : null, basis.Enough ? null : ReadyFrom(view, basis.Whole.Count, today), income, plan.Income is not null, basis.Income,
             basis.Fixed, basis.Everyday, basis.Rare, costs, free, SavingOf(basis), plan.ReserveMonths, reserve, [.. goals.Select(g => Judged(g, steps.FirstOrDefault(s => s.GoalId == g.Goal.Id), free))])
         {
             Steps = steps,
-            Outlook = Liquidity.Build(view, basis, income, plan.Income is not null, money.Cash, today),
+            Outlook = Liquidity.Build(view, basis, before, income, plan.Income is not null, money.Cash, today),
+            Forecast = SavingForecasts.Build(basis, before, income, today),
         };
     }
 

@@ -141,6 +141,7 @@ export const routes: Routes = [
     title: 'Status',
   },
   // Anlageklasse ohne Seite: ihre erste.
+  { path: 'markt/wissen', title: 'Geldanlage verstehen', loadComponent: () => import('./pages/knowledge/knowledge-page/knowledge-page').then((m) => m.KnowledgePage) },
   { path: 'markt/krypto', pathMatch: 'full', redirectTo: 'markt/krypto/lage' },
   { path: 'markt/aktien', pathMatch: 'full', redirectTo: 'markt/aktien/lage' },
   { path: 'markt/rohstoffe', pathMatch: 'full', redirectTo: 'markt/rohstoffe/lage' },

@@ -11,9 +11,9 @@ public sealed class HintService(FinanceService finance, PlanService plan, IdeaSe
     public async Task<HintsView> GetAsync(CancellationToken cancellationToken)
     {
         var data = await finance.LoadAsync(cancellationToken);
-        var (money, computed) = await wealth.WithTaxAsync(cancellationToken);
+        var money = await wealth.GetAsync(cancellationToken);
         var last = (await store.ReadAsync<AdviceNotes>(FinanceDocuments.Advice, cancellationToken))?.Reviewed?.GetValueOrDefault(ReviewSpan.Month);
-        return Hints.Of(data.Spending, await plan.GetAsync(data.Spending, money, cancellationToken), await ideas.GetAsync(data, money, computed, cancellationToken), BerlinTime.DateOf(clock.GetUtcNow()),
+        return Hints.Of(data.Spending, await plan.GetAsync(data.Spending, money, cancellationToken), await ideas.GetAsync(data, money, cancellationToken), BerlinTime.DateOf(clock.GetUtcNow()),
             last is { } day && day != default ? Reviews.NextOf(ReviewSpan.Month, day) : null);
     }
 }

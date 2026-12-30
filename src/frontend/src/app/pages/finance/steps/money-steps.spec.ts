@@ -6,7 +6,7 @@ import { earlySaving, stepsOf } from './money-steps-view';
 const step = (kind: MoneyStep['kind'], extra: Partial<MoneyStep> = {}): MoneyStep => ({ kind, name: null, missing: 500, perMonth: 250, from: '2026-12-01', doneFrom: '2027-02-01', late: false, goalId: null, rate: null, ...extra });
 const STEPS = [
   step('Cushion', { missing: 0, from: null, doneFrom: null, perMonth: 0 }), step('Debt', { name: 'Autokredit', rate: 7.9 }), step('DatedGoal', { name: 'Reise', late: true, from: '2027-02-01' }),
-  step('Goal', { name: 'Rad', from: null, doneFrom: null }), step('Invest', { missing: null, from: '2027-05-01', doneFrom: null, perMonth: 489 }),
+  step('Goal', { name: 'Rad', from: null, doneFrom: null }), step('Rest', { missing: null, from: '2027-05-01', doneFrom: null, perMonth: 489 }),
 ];
 
 describe('Wohin mit dem freien Geld', () => {
@@ -14,7 +14,7 @@ describe('Wohin mit dem freien Geld', () => {
     const rows = stepsOf(STEPS, '2026-12-29');
     expect(rows.map((r) => [r.state, r.title, r.value, r.note])).toEqual([
       ['done', 'Ein Monat Polster', 'Erledigt', null], ['now', 'Autokredit tilgen', '250 € im Monat', 'geschafft im Februar 2027'], ['later', 'Reise', 'ab Februar 2027', 'Bis zum Termin reicht es so nicht'],
-      ['later', 'Rad', 'noch nicht dran', null], ['later', 'Langfristig anlegen', 'ab Mai 2027', 'dann 489 € im Monat'],
+      ['later', 'Rad', 'noch nicht dran', null], ['later', 'Frei für dich', 'ab Mai 2027', 'dann 489 € im Monat'],
     ]);
     expect(rows[1].why).toContain('7,9 % Zinsen');
   });
@@ -23,7 +23,7 @@ describe('Wohin mit dem freien Geld', () => {
     const rows = stepsOf(STEPS, '2026-12-29');
     expect(earlySaving({ saving: 300 } as BudgetView, rows)).toContain('zuerst hier hinein: Autokredit tilgen');
     expect(earlySaving({ saving: 0 } as BudgetView, rows)).toBeNull();
-    expect(earlySaving({ saving: 300 } as BudgetView, stepsOf([step('Invest', { missing: null })], '2026-12-29'))).toBeNull();
+    expect(earlySaving({ saving: 300 } as BudgetView, stepsOf([step('Rest', { missing: null })], '2026-12-29'))).toBeNull();
   });
 
   it('zeigt die Schritte der Reihe nach', async () => {

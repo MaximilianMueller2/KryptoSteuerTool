@@ -32,26 +32,14 @@ public sealed record SaveGoalRequest(Guid? Id, string? Name, decimal Target, Dat
 /// <param name="Id">Kennung des Vorschlags, zum Beispiel <c>idea:contract:NETFLIX</c>.</param>
 public sealed record AcceptIdeaRequest(string? Id, bool Accepted);
 
-/// <param name="Life">Lebenslage; ohne Angabe wird sie gelöscht.</param>
-public sealed record SaveLifeRequest(LifeFacts? Life);
-
 /// <param name="Has">Vorhanden oder nicht; ohne Angabe gilt wieder, was die Umsätze sagen.</param>
 public sealed record SaveCoverRequest(CoverKind Kind, bool? Has);
 
-/// <param name="Answers"><c>null</c> löscht die Antworten.</param>
-public sealed record SaveRiskRequest(RiskAnswers? Answers);
-
-/// <param name="Level"><c>null</c>: wieder aus den Antworten.</param>
-public sealed record SaveLevelRequest(MixLevel? Level);
-
-/// <param name="Share">Anteil, 0,05 = 5 %; <c>null</c> ohne eigene Wahl.</param>
-public sealed record SaveCryptoRequest(decimal? Share);
 public sealed record SaveReviewRequest(ReviewSpan Span, bool Done);
 
 /// <param name="Agreed">Ausdrückliche Zustimmung; ohne sie bleibt alles aus.</param>
 /// <param name="Terms">Fassung des Textes, den der Nutzer gelesen hat.</param>
-/// <param name="Wealth">Auch das Vermögen nach Arten senden.</param>
-public sealed record AiConsentRequest(string? Provider, int Terms, bool Wealth, bool Agreed);
+public sealed record AiConsentRequest(string? Provider, int Terms, bool Agreed);
 
 /// <param name="Mark">Kennzeichen des angezeigten Textes aus <c>/api/finance/ai/input</c>.</param>
 public sealed record AskMoneyRequest(string? Question, string? Mark);
@@ -131,9 +119,6 @@ public static class FinanceEndpoints
         group.MapDelete("/goals/{id:guid}", async (Guid id, PlanService plan, CancellationToken cancellationToken) => await SaveAsync(null, async () => { await plan.DeleteGoalAsync(id, cancellationToken); return null; }))
             .WithName("DeleteGoal").WithSummary("Sparziel löschen").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status409Conflict);
 
-        group.MapGet("/growth", async (LongRunService growth, CancellationToken cancellationToken) => await growth.GetAsync(cancellationToken) is { } view ? Results.Ok(view) : Results.NoContent())
-            .WithName("LongRun").WithSummary("Lange Geschichte weltweiter Aktien, dazu Wertpapiere und monatlich Angelegtes; 204, solange die Reihen fehlen").Produces<GrowthView>().Produces(StatusCodes.Status204NoContent);
-
         group.MapGet("/hints", async (HintService hints, CancellationToken cancellationToken) => await hints.GetAsync(cancellationToken))
             .WithName("FinanceHints").WithSummary("Freies Geld, letzter voller Monat und höchstens drei Hinweise, das Dringendste zuerst").Produces<HintsView>();
 
@@ -149,27 +134,14 @@ public static class FinanceEndpoints
         return app;
     }
 
-    /// <summary>Der Finanzberater. Alle Angaben sind freiwillig.</summary>
+    /// <summary>Fahrplan, Bilanz, Versicherungen und Prüftermine. Alle Angaben sind freiwillig.</summary>
     private static void MapAdvice(RouteGroupBuilder group)
     {
         group.MapGet("", async (AdviceService advice, CancellationToken cancellationToken) => await advice.GetAsync(cancellationToken) is { } view ? Results.Ok(view) : Results.NoContent())
-            .WithName("Advice").WithSummary("Fahrplan, Vermögensbilanz, Absicherung, Anlegen und Prüftermine; 204 ohne Bankumsätze").Produces<AdviceView>().Produces(StatusCodes.Status204NoContent);
-        group.MapPut("/life", (SaveLifeRequest request, AdviceService advice, CancellationToken cancellationToken) => SaveAsync(
-                request.Life is { } l && !Enum.IsDefined(l.Work) ? "Unbekannte Angabe." : null, async () => { await advice.SaveLifeAsync(request.Life, cancellationToken); return null; }))
-            .WithName("SaveLife").WithSummary("Freiwillige Angaben zur Lebenslage speichern oder löschen").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
+            .WithName("Advice").WithSummary("Fahrplan, Vermögensbilanz, Versicherungen und Prüftermine; 204 ohne Bankumsätze").Produces<AdviceView>().Produces(StatusCodes.Status204NoContent);
         group.MapPut("/covers", (SaveCoverRequest request, AdviceService advice, CancellationToken cancellationToken) => SaveAsync(
                 Enum.IsDefined(request.Kind) ? null : "Unbekannte Versicherung.", async () => { await advice.SaveCoverAsync(request.Kind, request.Has, cancellationToken); return null; }))
             .WithName("SaveCover").WithSummary("Angeben, ob eine Versicherung vorhanden ist").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
-        group.MapPut("/risk", (SaveRiskRequest request, AdviceService advice, CancellationToken cancellationToken) => SaveAsync(
-                request.Answers is { } a && !(Enum.IsDefined(a.Horizon) && Enum.IsDefined(a.Reaction) && Enum.IsDefined(a.Bearable) && Enum.IsDefined(a.Experience) && Enum.IsDefined(a.Income)) ? "Unbekannte Antwort." : null,
-                async () => { await advice.SaveRiskAsync(request.Answers, cancellationToken); return null; }))
-            .WithName("SaveRisk").WithSummary("Antworten zum Risiko speichern oder löschen").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
-        group.MapPut("/level", (SaveLevelRequest request, AdviceService advice, CancellationToken cancellationToken) => SaveAsync(
-                request.Level is { } l && !Enum.IsDefined(l) ? "Unbekannte Stufe." : null, async () => { await advice.SaveLevelAsync(request.Level, cancellationToken); return null; }))
-            .WithName("SaveLevel").WithSummary("Stufe selbst wählen oder wieder aus den Antworten ableiten").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
-        group.MapPut("/crypto", (SaveCryptoRequest request, AdviceService advice, CancellationToken cancellationToken) => SaveAsync(
-                request.Share is < 0 or > Allocation.MostCrypto ? $"Möglich sind 0 bis {Allocation.MostCrypto:P0}." : null, async () => { await advice.SaveCryptoAsync(request.Share, cancellationToken); return null; }))
-            .WithName("SaveCrypto").WithSummary("Eigenen Anteil an Krypto wählen").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
         group.MapPut("/reviews", (SaveReviewRequest request, AdviceService advice, CancellationToken cancellationToken) => SaveAsync(
                 Enum.IsDefined(request.Span) ? null : "Unbekannter Abschnitt.", async () => { await advice.SaveReviewAsync(request.Span, request.Done, cancellationToken); return null; }))
             .WithName("SaveReview").WithSummary("Den Blick auf Monat, Vierteljahr oder Jahr als erledigt merken oder das zurücknehmen").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
@@ -180,10 +152,10 @@ public static class FinanceEndpoints
     {
         group.MapGet("", async (MoneyAiService ai, CancellationToken cancellationToken) => Results.Ok(await ai.GetAsync(cancellationToken)))
             .WithName("MoneyAi").WithSummary("Einwilligung, Anbieter und gespeicherte Antworten; sendet nichts").Produces<MoneyAiView>();
-        group.MapGet("/input", async (bool wealth, MoneyAiService ai, CancellationToken cancellationToken) => await ai.InputAsync(wealth, cancellationToken) is { } input ? Results.Ok(input) : Results.NoContent())
+        group.MapGet("/input", async (MoneyAiService ai, CancellationToken cancellationToken) => await ai.InputAsync(cancellationToken) is { } input ? Results.Ok(input) : Results.NoContent())
             .WithName("MoneyAiInput").WithSummary("Genauer Text, der an die KI ginge, auf dem eigenen Rechner erstellt; sendet nichts. 204 ohne Bankumsätze").Produces<MoneyAiInput>().Produces(StatusCodes.Status204NoContent);
         group.MapPut("/consent", (AiConsentRequest request, MoneyAiService ai, CancellationToken cancellationToken) => AiAsync(async () =>
-                request.Agreed ? await ai.AgreeAsync(request.Provider, request.Terms, request.Wealth, cancellationToken) : new(MoneyAiObstacle.Invalid, "Ohne deine Zustimmung bleibt die Funktion aus."), Results.NoContent()))
+                request.Agreed ? await ai.AgreeAsync(request.Provider, request.Terms, cancellationToken) : new(MoneyAiObstacle.Invalid, "Ohne deine Zustimmung bleibt die Funktion aus."), Results.NoContent()))
             .WithName("GiveAiConsent").WithSummary("Ausdrücklich einwilligen, gerundete eigene Finanzdaten an einen Anbieter zu senden").Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
         group.MapDelete("/consent", (MoneyAiService ai, CancellationToken cancellationToken) => AiAsync(async () => { await ai.RevokeAsync(cancellationToken); return null; }, Results.NoContent()))

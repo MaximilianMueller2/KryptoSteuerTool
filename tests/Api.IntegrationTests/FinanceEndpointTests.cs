@@ -73,35 +73,21 @@ public sealed class FinanceEndpointTests : IAsyncLifetime
         (await Dismiss("anderes:x", true)).Should().Be(HttpStatusCode.BadRequest);
         view.GetProperty("regular").EnumerateArray().Should().BeEmpty();
 
-        // Finanzberater: Angaben sind freiwillig, gespeichert und wieder zurückgenommen.
+        // Fahrplan: Angaben sind freiwillig, gespeichert und wieder zurückgenommen.
         async Task<JsonElement> Advice() => await client.GetFromJsonAsync<JsonElement>("/api/finance/advice");
         async Task<HttpStatusCode> Advise(string part, object body) => (await client.PutAsJsonAsync($"/api/finance/advice/{part}", body)).StatusCode;
         static string? Cover(JsonElement advice, string kind) => advice.GetProperty("protection").GetProperty("covers").EnumerateArray().Where(c => c.GetProperty("kind").GetString() == kind).Select(c => c.GetProperty("state").GetString()).SingleOrDefault();
         var advice = await Advice();
-        advice.GetProperty("checkup").GetProperty("checks").GetArrayLength().Should().Be(7);
-        (Cover(advice, "Liability"), Cover(advice, "TermLife")).Should().Be(("Unknown", null));
-        (await Advise("life", new { life = new { work = "Employee", dependants = true, home = false, car = false } })).Should().Be(HttpStatusCode.NoContent);
+        advice.GetProperty("checkup").GetProperty("checks").GetArrayLength().Should().Be(6);
+        (Cover(advice, "Liability"), Cover(advice, "TermLife")).Should().Be(("Unknown", "Unknown"));
         (await Advise("covers", new { kind = "TermLife", has = false })).Should().Be(HttpStatusCode.NoContent);
         Cover(await Advice(), "TermLife").Should().Be("Missing");
         (await Advise("covers", new { kind = "TermLife" })).Should().Be(HttpStatusCode.NoContent);
         Cover(await Advice(), "TermLife").Should().Be("Unknown");
         (await Advise("covers", new { kind = "Unsinn", has = true })).Should().Be(HttpStatusCode.BadRequest);
-        // Wie lege ich an? Ohne Angaben gibt es keine Stufe, die eigene Wahl geht vor, neue Antworten ersetzen sie.
-        async Task<string?> Level() => (await Advice()).GetProperty("investing").GetProperty("profile").GetProperty("level").GetString();
-        var risk = new { horizon = "Long", reaction = "Wait", bearable = "Fifth", experience = "Years", income = "Safe" };
-        (await Level()).Should().BeNull();
-        (await Advise("risk", new { answers = risk })).Should().Be(HttpStatusCode.NoContent);
-        (await Level()).Should().Be("Balanced");
-        (await Advise("level", new { level = "Cautious" })).Should().Be(HttpStatusCode.NoContent);
-        (await Level()).Should().Be("Cautious");
-        (await Advise("risk", new { answers = risk })).Should().Be(HttpStatusCode.NoContent);
-        (await Level()).Should().Be("Balanced");
-        (await Advise("crypto", new { share = 0.05 })).Should().Be(HttpStatusCode.NoContent);
-        (await Advice()).GetProperty("investing").GetProperty("crypto").GetDecimal().Should().Be(0.05m);
-        (await Advise("crypto", new { share = 0.5 })).Should().Be(HttpStatusCode.BadRequest);
-        (await Advise("level", new { level = "Unsinn" })).Should().Be(HttpStatusCode.BadRequest);
-        (await Advise("risk", new { })).Should().Be(HttpStatusCode.NoContent);
-        (await Level()).Should().BeNull();
+        // Zur Geldanlage nimmt der Finanzplan nichts mehr an und sagt nichts.
+        foreach (var gone in new[] { "life", "risk", "level", "crypto" }) (await Advise(gone, new { })).Should().Be(HttpStatusCode.NotFound);
+        (await client.GetAsync("/api/finance/growth")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         // Prüftermine: Wer das Jahr erledigt, hat auch Vierteljahr und Monat gesehen; zurück geht es einzeln.
         async Task<bool[]> Due() => [.. (await Advice()).GetProperty("reviews").EnumerateArray().Select(r => r.GetProperty("due").GetBoolean())];
         (await Due()).Should().Equal(true, true, true);
@@ -110,8 +96,6 @@ public sealed class FinanceEndpointTests : IAsyncLifetime
         (await Advise("reviews", new { span = "Quarter", done = false })).Should().Be(HttpStatusCode.NoContent);
         (await Due()).Should().Equal(false, true, false);
         (await Advise("reviews", new { span = "Unsinn", done = true })).Should().Be(HttpStatusCode.BadRequest);
-        (await Advise("life", new { })).Should().Be(HttpStatusCode.NoContent);
-        (await Advice()).GetProperty("protection").GetProperty("life").ValueKind.Should().Be(JsonValueKind.Null);
 
         // Hauptkonto: erkannt, festgelegt und wieder der App überlassen.
         async Task<HttpStatusCode> Save(string path, object body) => (await client.PutAsJsonAsync("/api/finance/" + path, body)).StatusCode;
@@ -187,20 +171,6 @@ public sealed class FinanceEndpointTests : IAsyncLifetime
         Ids(await View(), "open").Should().BeEmpty();
         var none = await client.GetFromJsonAsync<JsonElement>("/api/finance/hints");
         (none.GetProperty("bank").GetBoolean(), none.GetProperty("free").ValueKind, none.GetProperty("hints").GetArrayLength()).Should().Be((false, JsonValueKind.Null, 0));
-        // Ohne gespeicherte Reihen keine Aussage zur langen Sicht.
-        (await client.GetAsync("/api/finance/growth")).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        await using (var scope = app.Services.CreateAsyncScope())
-        {
-            var series = scope.ServiceProvider.GetRequiredService<IMarketSeriesStore>();
-            var end = DateOnly.FromDateTime(DateTime.UtcNow);
-            SeriesPoint[] points = [.. Enumerable.Range(0, 300).Select(i => new SeriesPoint(new DateOnly(end.Year, end.Month, 1).AddDays(-1).AddMonths(i - 299), 100m + i % 3)).OrderBy(p => p.Day).DistinctBy(p => p.Day)];
-            foreach (var fund in new[] { "ivv-total", "iev-total", "ewj-total" }) await series.SaveAsync(fund, points, CancellationToken.None);
-            await series.SaveAsync("ecb-usd", [new(points[0].Day, 1m)], CancellationToken.None);
-        }
-
-        var growth = await client.GetFromJsonAsync<JsonElement>("/api/finance/growth");
-        growth.GetProperty("run").GetProperty("months").GetInt32().Should().BeGreaterThan(240);
-        growth.GetProperty("securities").ValueKind.Should().Be(JsonValueKind.Null);
         var (now, exchange) = (DateTimeOffset.UtcNow, new Account { Name = "Börse", Type = AccountType.Exchange, Platform = "Testbörse" });
         await using (var scope = app.Services.CreateAsyncScope())
         {

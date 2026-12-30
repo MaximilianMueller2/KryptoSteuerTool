@@ -96,7 +96,7 @@ public sealed class MoneyAiEndpointTests : IAsyncLifetime
     }
 
     private Task<JsonElement> View() => _client.GetFromJsonAsync<JsonElement>(Url);
-    private async Task<string> Mark(bool wealth = false) => (await _client.GetFromJsonAsync<JsonElement>($"{Url}/input?wealth={(wealth ? "true" : "false")}")).GetProperty("mark").GetString()!;
+    private async Task<string> Mark() => (await _client.GetFromJsonAsync<JsonElement>(Url + "/input")).GetProperty("mark").GetString()!;
     private async Task<HttpStatusCode> Agree(object body) => (await _client.PutAsJsonAsync(Url + "/consent", body)).StatusCode;
     private async Task<HttpStatusCode> Ask(string? mark, string question = Question) => (await _client.PostAsJsonAsync(Url + "/questions", new { question, mark })).StatusCode;
     private Task SaveKey(string provider = "gemini", string key = "AIzaTestTestTestTestTest") => _client.PutAsJsonAsync($"/api/ai/{provider}/key", new { key });
@@ -123,7 +123,7 @@ public sealed class MoneyAiEndpointTests : IAsyncLifetime
         var mark = await Mark();
         (await Ask(mark)).Should().Be(HttpStatusCode.Forbidden);
         // Ohne ausdrückliches Ja, zu einem alten Text oder bei einem fremden Anbieter bleibt es aus.
-        (await Agree(new { provider = "gemini", terms = MoneyAiService.Terms, wealth = false })).Should().Be(HttpStatusCode.BadRequest);
+        (await Agree(new { provider = "gemini", terms = MoneyAiService.Terms })).Should().Be(HttpStatusCode.BadRequest);
         (await Agree(new { provider = "gemini", terms = MoneyAiService.Terms, agreed = false })).Should().Be(HttpStatusCode.BadRequest);
         (await Agree(new { provider = "gemini", terms = 0, agreed = true })).Should().Be(HttpStatusCode.Conflict);
         (await Agree(new { provider = "andere", terms = MoneyAiService.Terms, agreed = true })).Should().Be(HttpStatusCode.BadRequest);
@@ -134,22 +134,22 @@ public sealed class MoneyAiEndpointTests : IAsyncLifetime
     [Fact]
     public async Task Mit_Einwilligung_geht_genau_der_gezeigte_Text_hinaus_und_nach_dem_Widerruf_nichts_mehr()
     {
-        (await _client.GetAsync(Url + "/input?wealth=false")).StatusCode.Should().Be(HttpStatusCode.NoContent, "ohne Bank gibt es nichts zu senden");
+        (await _client.GetAsync(Url + "/input")).StatusCode.Should().Be(HttpStatusCode.NoContent, "ohne Bank gibt es nichts zu senden");
         await AddBank();
-        (await Agree(new { provider = "gemini", terms = MoneyAiService.Terms, wealth = false, agreed = true })).Should().Be(HttpStatusCode.NoContent);
+        (await Agree(new { provider = "gemini", terms = MoneyAiService.Terms, agreed = true })).Should().Be(HttpStatusCode.NoContent);
         (await Ask(await Mark())).Should().Be(HttpStatusCode.BadRequest, "ohne Schlüssel geht es nicht");
         await SaveKey();
         var consent = (await View()).GetProperty("consent");
-        (consent.GetProperty("provider").GetString(), consent.GetProperty("wealth").GetBoolean()).Should().Be(("gemini", false));
+        consent.GetProperty("provider").GetString().Should().Be("gemini");
+        consent.TryGetProperty("wealth", out _).Should().BeFalse("Vermögen geht nie mit");
 
-        // Anderer Text als gezeigt, auch der mit Vermögen, dem niemand zugestimmt hat; unzulässige Frage.
+        // Anderer Text als gezeigt; unzulässige Frage.
         (await Ask("falsch")).Should().Be(HttpStatusCode.Conflict);
-        (await Ask(await Mark(wealth: true))).Should().Be(HttpStatusCode.Conflict);
         (await Ask(await Mark(), "Was ist mit DE89 3704 0044 0532 0130 00?")).Should().Be(HttpStatusCode.BadRequest);
         _gemini.Sent.Should().BeEmpty();
 
         _gemini.Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        var input = await _client.GetFromJsonAsync<JsonElement>(Url + "/input?wealth=false");
+        var input = await _client.GetFromJsonAsync<JsonElement>(Url + "/input");
         (await Ask(input.GetProperty("mark").GetString())).Should().Be(HttpStatusCode.Accepted);
         (await Ask(await Mark())).Should().Be(HttpStatusCode.Conflict, "es läuft immer nur eine Frage");
         _gemini.Gate.SetResult();
@@ -187,7 +187,7 @@ public sealed class MoneyAiEndpointTests : IAsyncLifetime
     {
         await AddBank();
         await SaveKey();
-        await Agree(new { provider = "gemini", terms = MoneyAiService.Terms, wealth = false, agreed = true });
+        await Agree(new { provider = "gemini", terms = MoneyAiService.Terms, agreed = true });
         var gate = _gemini.ModelGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
         (await Ask(await Mark())).Should().Be(HttpStatusCode.Accepted);
         await _client.DeleteAsync(Url + "/consent");
@@ -202,7 +202,7 @@ public sealed class MoneyAiEndpointTests : IAsyncLifetime
     {
         await AddBank();
         await SaveKey("claude", "sk-ant-test-0123456789");
-        await Agree(new { provider = "claude", terms = MoneyAiService.Terms, wealth = false, agreed = true });
+        await Agree(new { provider = "claude", terms = MoneyAiService.Terms, agreed = true });
         (await Ask(await Mark())).Should().Be(HttpStatusCode.Accepted);
         (await Finished()).GetProperty("error").GetString().Should().Contain("Anthropic hat die Anfrage abgelehnt");
         using var sent = JsonDocument.Parse(_claude.Sent.Should().ContainSingle().Subject);

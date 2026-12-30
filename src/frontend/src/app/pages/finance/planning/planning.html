@@ -31,7 +31,6 @@
   } @else {
     <p data-testid="planning-end">Bleibt alles wie bisher, hast du im {{ monthOf(end().day) }} etwa <strong>{{ euros(end().expected) }}</strong>, in acht von zehn Fällen zwischen {{ euros(end().low) }} und {{ euros(end().high) }}.</p>
   }
-  @if (instead(); as i) { <p class="small dear" data-testid="planning-instead">Zum Vergleich: Angelegt in deiner Stufe „{{ i.level }}“ würden daraus in zehn Jahren üblicherweise etwa {{ i.sum }}, ohne Zusage und vor Steuern. Ob es dir das wert ist, entscheidest du.</p> }
   @if (doubtful()) { <p class="small doubt" data-testid="planning-doubt"><mat-icon inline aria-hidden="true">warning</mat-icon><span>Deine Monate sind schwer vorherzusagen: Nur {{ o.checks!.hits }} von {{ o.checks!.count }} früheren Prognosen lagen in der Spanne.</span></p> }
   <ks-time-chart label="Guthaben der nächsten zwölf Monate" i18n-label="@@planning.chart" [lines]="lines()" [areas]="areas()" [guides]="guides()" [start]="o.today" [height]="280" [presets]="false" [format]="euros" [axisFormat]="axis" />
   @if (dear(); as d) { <p class="small dear" data-testid="planning-dear">Teuerster Monat: Im {{ monthOf(d.day) }} werden Verträge für {{ euros(d.due) }} fällig, sonst meist {{ euros(d.usual) }}.</p> }

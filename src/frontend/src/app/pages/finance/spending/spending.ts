@@ -1,12 +1,12 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { IdeasView, MixLevel, MixesView, SavingAgreement, SpendingMonth, SpendingView } from '../../../core/api/finance-api';
+import { RouterLink } from '@angular/router';
+import { SavingAgreement, SpendingMonth, SpendingView } from '../../../core/api/finance-api';
 import { BarPeriod, PeriodBars } from '../../../core/charts/period-bars/period-bars';
 import { formatDay, formatEur, formatEurShort } from '../../../core/charts/scales';
 import { isCovered, windowOf } from '../../wealth/cash-flow/flow-topics';
 import { Assignment, CategoryList } from '../category-list/category-list';
-import { Levers, NewHabit } from '../levers/levers';
 import { SavingRate } from '../saving-rate/saving-rate';
 import { notesOf, percentOf, wordOf } from '../saving-rate/saving-view';
 import { SharesBar } from '../shares/shares';
@@ -23,18 +23,12 @@ const nameOf = (key: string) => long.format(dateOf(key));
 const UNCLEAR_EUR = 200, UNCLEAR_PART = 0.2;
 
 /** Das Jahr in Säulen, darunter der gewählte Monat mit Sparrate, Anteilen und Kategorien. */
-@Component({ selector: 'ks-spending', imports: [CategoryList, Levers, MatButtonModule, MatIconModule, PeriodBars, SavingRate, SharesBar], templateUrl: './spending.html', styleUrl: './spending.scss' })
+@Component({ selector: 'ks-spending', imports: [CategoryList, MatButtonModule, MatIconModule, PeriodBars, RouterLink, SavingRate, SharesBar], templateUrl: './spending.html', styleUrl: './spending.scss' })
 export class Spending {
   readonly view = input.required<SpendingView>();
-  readonly ideas = input<IdeasView | null>(null);
   readonly busy = input(false);
-  /** Gemessene Stufen und die eigene; nur für den Blick auf lange Sicht. */
-  readonly mixes = input<MixesView | null>(null);
-  readonly level = input<MixLevel | null>(null);
   readonly assigned = output<Assignment>();
   readonly agreed = output<SavingAgreement>();
-  readonly habitAdded = output<NewHabit>();
-  readonly habitRemoved = output<string>();
 
   protected readonly series = [{ name: 'Ausgaben', color: 'var(--ks-c2)' }, { name: 'Voraussichtlich noch', color: 'repeating-linear-gradient(135deg, var(--ks-c2) 0 2px, transparent 2px 6px)' }];
   // Eigene Wahl; neue Daten setzen sie nie zurück. `undefined`: noch nichts gewählt, `null`: alle Monate.

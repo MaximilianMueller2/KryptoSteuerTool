@@ -59,32 +59,6 @@ public class IdeasTests
         Ideas.Find(Input() with { Today = new(2026, 3, 1), Costs = [new(Broker, new(2025, 6, 2), CostKind.Tax, 90m)] }).Open.Should().ContainSingle().Which.Id.Should().Be("idea:tax:2025");
     }
 
-    private static OpenLot Lot(decimal cost, decimal? value, int freeInDays = 100) => new(Exchange, Btc, Today.AddDays(freeInDays), cost, value);
-
-    [Fact]
-    public void Verluste_mindern_einen_Gewinn_ueber_der_Freigrenze_soweit_FIFO_es_zulaesst()
-    {
-        var input = Input() with { PrivateGain = 1_500m, PrivateLimit = 1_000m, Lots = [Lot(500m, 300m), Lot(400m, 500m), Lot(900m, 500m), Lot(100m, 200m)] };
-        // Verkauft wird immer das Älteste zuerst: −200, dann −100, dann −500.
-        var idea = Ideas.Find(input).Open.Should().ContainSingle().Subject;
-        (idea.Id, idea.Kind, idea.Amount, idea.Part, idea.Gain).Should().Be(("idea:loss:2026", IdeaKind.LossSale, 1_500m, 500m, null));
-        // Nach der Haltefrist zählt ein Verlust nicht mehr.
-        Ideas.Find(input with { Lots = [Lot(500m, 100m, -1)] }).Open.Should().BeEmpty();
-        Ideas.Find(input with { Lots = [Lot(500m, null), Lot(500m, 100m)] }).Open.Should().BeEmpty();
-        Ideas.Find(input with { OpenPoints = true }).Open.Should().ContainSingle().Which.Uncertain.Should().BeTrue();
-    }
-
-    [Fact]
-    public void Freigrenze_ausnutzen_nur_im_letzten_Quartal()
-    {
-        var input = Input() with { PrivateGain = 200m, PrivateLimit = 1_000m, Lots = [Lot(500m, 900m)] };
-        var idea = Ideas.Find(input).Open.Should().ContainSingle().Subject;
-        (idea.Kind, idea.Amount, idea.Part).Should().Be((IdeaKind.FreeLimit, 799.99m, 400m));
-        Ideas.Find(input with { Today = new(2026, 9, 1) }).Open.Should().BeEmpty();
-        // Die Frist geht vor dem größeren Betrag.
-        Ideas.Find(input with { Costs = [new(Broker, new(2026, 5, 2), CostKind.Tax, 200m)] }).Open.Select(i => i.Kind).Should().Equal(IdeaKind.FreeLimit, IdeaKind.TaxAllowance);
-    }
-
     [Fact]
     public void Ausgeblendetes_und_Angenommenes_steht_getrennt()
     {
@@ -92,6 +66,7 @@ public class IdeasTests
         var all = Ideas.Find(input).Open;
         var view = Ideas.Find(input with { Dismissed = [all[0].Id], Accepted = new Dictionary<string, AcceptedIdea> { [all[1].Id] = Ideas.Accept(all[1], Today) } });
         (view.Open.Count, view.Hidden.Single().Name, view.Accepted.Single().Name).Should().Be((0, "Netflix", "Spotify"));
+        view.Accepted.Single().Gain.Should().Be(all[1].Gain).And.BePositive("die Vorausschau rechnet damit weiter, solange die Ersparnis in den Zahlungen noch nicht zu sehen ist");
     }
 
     [Fact]
