@@ -1,4 +1,4 @@
-.wages { display: grid; gap: 12px; padding: 4px 0 20px; }
+.wages { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 4px 0 20px; }
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .head .grow { flex: 1 1 260px; }
 h3 { margin: 0; font: var(--mat-sys-title-large); }
@@ -44,6 +44,9 @@ mat-icon.ok { color: var(--ks-ok); }
 mat-icon.review, mat-icon.unread { color: var(--ks-warn); }
 mat-icon.spare { color: var(--mat-sys-on-surface-variant); }
 .note { padding: 0 0 6px 32px; }
+/* Der Beleg steht beim Vergleichen über den Beträgen und scrollt in sich, damit die Schrift lesbar bleibt. */
+.picture { display: block; max-height: 60vh; overflow: auto; margin-bottom: 12px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; }
+.picture img { display: block; width: 100%; min-width: 640px; }
 
 @media (max-width: 800px) { .months { grid-template-columns: repeat(6, 1fr); } }
 @media (max-width: 420px) { .months { grid-template-columns: repeat(4, 1fr); } }

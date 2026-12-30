@@ -12,6 +12,9 @@ Stand: P3. Deployment (Caddy, GHCR, `docker-compose.prod.yml`) folgt in einem sp
 
 - **Mindestabdeckung TaxEngine 95 %:** `scripts/check-coverage.py` liest die Cobertura-Berichte. Solange die
   TaxEngine noch keinen Code hat, wird die Prüfung übersprungen.
+- **Texterkennung:** Fotos und Scans von Lohnbelegen lesen `tesseract` (mit `deu`) und `pdftoppm`. Der Container der App und die CI bringen beide mit. Wer die Tests
+  ohne Container ausführt, braucht sie auf dem Rechner (Debian und Ubuntu: `apt-get install tesseract-ocr tesseract-ocr-deu poppler-utils`), sonst schlagen fünf Tests fehl.
+  Fehlen sie im Betrieb, sagt die App das beim Hochladen; alles andere geht weiter.
 - Lokal: `dotnet test src/backend/KryptoSteuer.sln`, im Frontend `npm run lint`, `npm test`, `npm run build`
   (Node-Version laut `src/frontend/.nvmrc`). Mit npm 10 bricht `npm install` wegen eines npm-Bugs ab
   (`Cannot read properties of null (reading 'edgesOut')`); Node 24 bringt npm 11 mit, dort läuft es.

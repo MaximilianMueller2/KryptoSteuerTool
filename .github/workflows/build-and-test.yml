@@ -20,6 +20,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      # Dieselben Programme wie im Container der App (src/backend/Dockerfile), für Fotos und Scans von Lohnbelegen.
+      - name: Texterkennung einrichten
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-deu poppler-utils
       # Testcontainers nutzt den Docker-Daemon des Runners.
       - name: Build
         run: dotnet build src/backend/KryptoSteuer.sln -c Release

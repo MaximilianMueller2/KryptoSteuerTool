@@ -272,7 +272,7 @@ Ziel: alle Konten an einem Ort, möglichst ohne Hochladen. Zwei Wege führen hin
 - **Bitget aus Dateien.** Liest den Futures-Export und den Sammelexport (ZIP), auch für die Zeit, die die Schnittstelle nicht mehr hergibt.
   P6 (Bitget-CSV) ist für den Futures-Export umgesetzt und mit einer echten Datei geprüft (5.009 Zeilen); siehe `docs/04-importe.md`. Der Sammelexport (ZIP) ist mit einer echten Datei geprüft: Spot und USDT-M-Futures werden importiert (80 und 5.273 Zeilen), leere Dateien und Übersichten übersprungen. Earn-, Margin-, Onchain- und Unified-Exporte mit Zeilen werden nur gemeldet, weil Beispielzeilen fehlen.
 - **Trade Republic aus Dateien.** Liest den CSV-Export mit Käufen, Verkäufen, Sparplänen und Kartenzahlungen.
-  P7 (Trade Republic CSV) ist umgesetzt und mit einer echten Datei geprüft (753 Zeilen); siehe `docs/04-importe.md`. Wertpapiere und Kapitalmaßnahmen werden gespeichert bzw. zur Prüfung vorgemerkt, ausgewertet werden sie unter „Aktien und Fonds“. Das PDF-Fallback fehlt mangels Beispiel-PDFs.
+  P7 (Trade Republic CSV) ist umgesetzt und mit einer echten Datei geprüft (753 Zeilen); siehe `docs/04-importe.md`. Wertpapiere und Kapitalmaßnahmen werden gespeichert bzw. zur Prüfung vorgemerkt, ausgewertet werden sie unter „Aktien und Fonds“. PDF-Abrechnungen werden bewusst nicht gelesen: Die CSV reicht bis zur Kontoeröffnung zurück.
 - **Scalable Capital.** Buchungen aus der Datei, dazu Depot, Guthaben und Kurse über das offizielle Programm des Brokers.
   Scalable Capital: Vorlage und CSV-Import (`scalable-csv`) sind umgesetzt, der Aufbau der Datei ist nicht mit einer echten Datei geprüft. Verbinden (Etappe B; `ScalableCli`, `ScalableSyncService`, `scalable-abruf.ps1`, `scalable-connection`, `StandingPaper`) ist umgesetzt: Das Skript übergibt Depot, Guthaben und Kurse aus dem offiziellen Programm `sc`, nur mit Schreibsperre; die App hält nie dessen Anmeldung. Käufe werden gezählt, nie importiert, bis eine echte Ausgabe vorliegt. Nie mit einem echten Zugang ausgeführt; siehe `docs/04-importe.md`.
 - **Bitvavo.** Buchungen aus dem CSV-Export oder selbst abgeholt.
@@ -316,8 +316,8 @@ Der Weg des Nutzers: Konten füllen, „Krypto prüfen“ (offene Punkte klären
   Steuererklärung ist umgesetzt; siehe `docs/08-steuererklaerung.md`: Steuerprofile (Personen, Unternehmen nur Stammdaten) als Karten, Konten je Profil, Einkommensteuererklärung mit Schätzung für eine Person oder ein Paar, ELSTER-Zeilen (nur 2025 mit dem amtlichen Vordruck abgeglichen), Ausfüllhilfe als PDF (deckt P26 ab). Jährlich neu abgleichen: `ElsterForms` (Zeilen) und `IncomeTaxRules` (Tarif). Offen: direktes Senden (ERiC, Hersteller-ID nötig). Eine Erklärung für Unternehmen ist bewusst nicht vorgesehen.
 - **Paare.** Zwei Personen erklären gemeinsam oder einzeln, und die App zeigt beide Ergebnisse nebeneinander.
   Zusammenveranlagung (#151; `EstimateJoint`, `ProfileData.PartnerId`, `CoupleView`, `ElsterForms.Filer`, `/api/tax-returns/{id}/assessment`, `couple-switch`, `couple-choice`) ist umgesetzt; siehe `docs/08-steuererklaerung.md`. Je Person ein Profil und eine `TaxReturn`; Verbindung und Wahl stehen immer auf beiden Seiten. Freigrenzen nach § 23 und § 22 Nr. 3 nie zusammenlegen. Beide Wege nur nennen, nie zu einem raten.
-- **Lohnbelege.** Liest Lohnsteuerbescheinigung und Gehaltsabrechnung aus dem PDF, damit niemand Zahlen abtippt.
-  Lohnbelege in der Steuererklärung (`Application/TaxReturns/Wages`, `Importers/Wages/PdfPigTextReader`, `wage-documents`) sind umgesetzt; siehe `docs/08-steuererklaerung.md`. Mit einer veröffentlichten DATEV-Probeabrechnung geprüft, sonst nur mit nachgebauten Belegen; nie mit einer echten Lohnsteuerbescheinigung. Offen: Texterkennung für Fotos und Scans. Echte Belege nie ins Repository.
+- **Lohnbelege.** Liest Lohnsteuerbescheinigung und Gehaltsabrechnung aus PDF oder Foto, damit niemand Zahlen abtippt.
+  Lohnbelege in der Steuererklärung (`Application/TaxReturns/Wages`, `Importers/Wages/PdfPigTextReader`, `wage-documents`) sind umgesetzt; siehe `docs/08-steuererklaerung.md`. Fotos und Scans liest `TesseractReader` in zwei Lesungen (`ScanReading`, #152); sie bleiben ein offener Punkt, bis der Nutzer sie bestätigt, und an Ziffern wird nie etwas berichtigt. Mit einer veröffentlichten DATEV-Probeabrechnung geprüft, sonst nur mit nachgebauten Belegen und Bildern; nie mit einer echten Lohnsteuerbescheinigung. Echte Belege nie ins Repository.
 
 ### 10.4 Vermögen
 
@@ -451,7 +451,6 @@ Was fehlt oder nur eingeschränkt geprüft ist. Wer hier weiterbaut, streicht de
 
 - Wertpapiere: Fonds mit Kauf vor 2018, Quellensteuer, andere Broker als Trade Republic und Scalable; automatische Kurse für alle Wertpapiere (keine freie amtliche Quelle).
 - Direktes Senden an ELSTER (ERiC, Hersteller-ID nötig), Kinder in der Steuererklärung.
-- Texterkennung für fotografierte oder gescannte Lohnbelege; Import von PDF-Abrechnungen von Trade Republic.
 - Dateien von Kraken, Coinbase und Bybit; Kraken Futures; offene Futures bei Bybit und im Bitget-Unified-Konto; Earn-, Margin-, Onchain- und Unified-Exporte von Bitget.
 - Anmeldung an der App: Sie ist nur auf dem eigenen Rechner erreichbar. Soll sie von außen erreichbar sein, muss das zuerst kommen.
 - Eigenständige Verfahrensdokumentation der Software (P27).

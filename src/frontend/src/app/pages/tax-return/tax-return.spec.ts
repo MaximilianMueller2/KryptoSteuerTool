@@ -221,6 +221,17 @@ describe('ReturnPage', () => {
     http.expectOne({ method: 'PUT', url: '/api/tax-returns/r1' }).flush(view());
   });
 
+  it('zeigt beim Vergleichen das Foto neben den Beträgen', async () => {
+    const entry = { ...slip().entries[0], scanned: true, needsReview: true, notes: ['Aus einem Bild gelesen.'] };
+    const { http, fixture } = await open(view({ wages: wages({ documents: [slip({ fileName: 'maerz.JPG', entries: [entry] })] }) }));
+    expect(text(fixture, 'attention')).toContain('1 prüfen');
+    el(fixture, 'edit-d1')!.click();
+    await fixture.whenStable();
+    expect(el(fixture, 'wage-picture')?.getAttribute('src')).toBe('/api/tax-returns/r1/wage-documents/d1/file');
+    el(fixture, 'wage-save')!.click();
+    expect(http.expectOne({ method: 'PUT', url: '/api/tax-returns/r1/wage-documents/d1' }).request.body.entries[0].figures).toEqual({ GrossWage: 3000, WageTax: 160 });
+  });
+
   function choose(fixture: Awaited<ReturnType<typeof open>>['fixture'], ...names: string[]): void {
     const input = el(fixture, 'wage-files') as HTMLInputElement;
     Object.defineProperty(input, 'files', { configurable: true, value: names.map((n) => new File(['%PDF-'], n)) });

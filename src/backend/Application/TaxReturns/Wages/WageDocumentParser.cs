@@ -15,7 +15,8 @@ public static partial class WageDocumentParser
     [GeneratedRegex(@"(steuer-?\s?id|identifikationsnummer|idnr|id-nr)", RegexOptions.IgnoreCase)]
     private static partial Regex TaxIdLabel();
 
-    public static WageReading Read(IReadOnlyList<PdfPageText> pages)
+    /// <param name="scanned">Aus einem Foto oder Scan gelesen. Dann gilt jeder Beleg als ungeprüft, und Angaben zur Person bleiben bis auf die Steuer-ID (mit Prüfziffer) außen vor.</param>
+    public static WageReading Read(IReadOnlyList<PdfPageText> pages, bool scanned = false)
     {
         var entries = new List<WageEntry>();
         var person = new WagePerson();
@@ -36,7 +37,7 @@ public static partial class WageDocumentParser
             if (CertificateParser.IsCertificate(layout))
             {
                 Flush();
-                if (CertificateParser.Read(layout) is { } certificate) entries.Add(certificate);
+                if (CertificateParser.Read(layout, scanned) is { } certificate) entries.Add(certificate);
                 continue;
             }
 
@@ -53,6 +54,7 @@ public static partial class WageDocumentParser
         // Mehrere Blätter für denselben Monat: Es zählt das letzte mit Beträgen (Folgeblatt oder Korrektur).
         var kept = entries.GroupBy(e => (e.Kind, e.Year, e.FromMonth, e.ToMonth, e.EmployeeNumber))
             .SelectMany(g => g.Key.Kind == WageDocumentKind.Certificate ? g.ToList() : [g.LastOrDefault(e => e.Figures.GetValueOrDefault(WageField.GrossWage) != 0m) ?? g.Last()]);
+        if (scanned) return new WageReading(kept.Select(e => e with { Scanned = true, NeedsReview = true, Notes = [WageFields.Scanned, .. e.Notes] }).ToList(), new WagePerson(person.TaxId));
         return new WageReading(kept.ToList(), person);
     }
 
