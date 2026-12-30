@@ -7,13 +7,14 @@ namespace KryptoSteuer.Application.Finance;
 /// <summary>Eigene Zuordnungen des Nutzers; sie gehen allem anderen vor.</summary>
 /// <param name="Merchants">Kategorie je Laden (<see cref="Shop.Key"/>); ältere Regeln nennen noch <see cref="Finance.Merchants.KeyOf(Payment)"/>.</param>
 /// <param name="Payments">Kategorie einzelner Zahlungen.</param>
-public sealed record CategoryRules(IReadOnlyDictionary<string, C> Merchants, IReadOnlyDictionary<string, C> Payments)
+/// <param name="Names">Eigene Namen je Laden oder Zahlung, für Kürzel, die niemand versteht.</param>
+public sealed record CategoryRules(IReadOnlyDictionary<string, C> Merchants, IReadOnlyDictionary<string, C> Payments, IReadOnlyDictionary<string, string>? Names = null)
 {
     public static readonly CategoryRules Empty = new(new Dictionary<string, C>(), new Dictionary<string, C>());
 }
 
 /// <summary>
-/// Ordnet Zahlungen zu, in dieser Reihenfolge: eigene Angabe zur Zahlung, eigene Regel zum Händler, eigene Überweisung, Branchencode, bekannter Name, sonst „nicht zugeordnet“.
+/// Ordnet Zahlungen zu, in dieser Reihenfolge: eigene Angabe zur Zahlung, eigene Regel zum Händler, eigene Überweisung, Branchencode, bekannter Name oder Marke, sonst „nicht zugeordnet“.
 /// Nur feste Regeln, damit sich jede Zuordnung erklären lässt.
 /// </summary>
 public static partial class Categorizer
@@ -84,17 +85,21 @@ public static partial class Categorizer
     /// <summary>Bekannte Namen für Bankumsätze, die keinen Branchencode haben. Es zählt nur ein ganzes Wort oder eine ganze Wortfolge.</summary>
     private static readonly NameTable Names = new(
     [
-        (C.Groceries, ["REWE", "EDEKA", "LIDL", "ALDI", "KAUFLAND", "PENNY", "NETTO", "NORMA", "TEGUT", "GLOBUS", "HIT MARKT", "DENNS", "ALNATURA", "BIO COMPANY", "FLINK", "PICNIC", "GORILLAS", "METRO"]),
+        (C.Groceries, ["REWE", "EDEKA", "LIDL", "ALDI", "KAUFLAND", "PENNY", "NETTO", "NORMA", "TEGUT", "GLOBUS", "HIT MARKT", "DENNS", "ALNATURA", "BIO COMPANY", "FLINK", "PICNIC", "GORILLAS", "METRO", "BAECKEREI", "KONDITOREI", "METZGEREI", "FLEISCHEREI", "HOFLADEN", "GETRAENKEMARKT", "SUPERMARKT", "HELLOFRESH", "KNUSPR", "GEFRO"]),
         (C.EatingOut, ["MCDONALDS", "MC DONALDS", "BURGER KING", "SUBWAY", "STARBUCKS", "LIEFERANDO", "WOLT", "UBER EATS", "VAPIANO", "KFC", "DOMINOS", "LOSTERIA", "NORDSEE", "RESTAURANT", "RISTORANTE", "PIZZERIA", "GASTHOF", "GASTHAUS", "BRAUHAUS", "BIERGARTEN", "GASTRO", "IMBISS", "KANTINE", "CAFE", "EISCAFE", "DOENER", "KEBAP", "KEBAB", "SUSHI", "BAECKEREI"]),
-        (C.Transport, ["DB VERTRIEB", "DEUTSCHE BAHN", "ARAL", "SHELL", "ESSO", "JET TANKSTELLE", "TOTALENERGIES", "TOTAL ENERGIES", "AGIP", "ENBW MOBILITY", "ADAC", "FREE NOW", "UBER", "BOLT", "TIER", "LIME", "FLIXBUS", "FLIXTRAIN", "BVG", "MVG", "HVV", "KVB", "RMV", "VRR", "VVS", "MILES", "SHARE NOW", "SIXT", "OMV", "TANKSTELLE", "PARKEN", "PARKHAUS", "TIEFGARAGE", "EASYPARK", "VERKEHRSGESELLSCHAFT", "VERKEHRSBETRIEBE", "VERKEHRSVERBUND"]),
-        (C.Travel, ["BOOKING COM", "AIRBNB", "LUFTHANSA", "EUROWINGS", "RYANAIR", "EASYJET", "CONDOR", "EXPEDIA", "TUI", "HOTEL", "HOSTEL"]),
-        (C.Digital, ["NETFLIX", "SPOTIFY", "DISNEY", "DAZN", "SKY DEUTSCHLAND", "WOW TV", "AMAZON PRIME", "AUDIBLE", "YOUTUBE", "GOOGLE", "APPLE COM", "ITUNES", "MICROSOFT", "ADOBE", "OPENAI", "ANTHROPIC", "TELEKOM", "VODAFONE", "O2", "TELEFONICA", "1 1", "1UND1", "CONGSTAR", "FREENET", "DRILLISCH", "WINSIM", "ALDI TALK", "PLAYSTATION", "STEAM", "NINTENDO", "DROPBOX", "GITHUB"]),
-        (C.Shopping, ["AMAZON", "AMZN", "ZALANDO", "EBAY", "OTTO", "H M", "ABOUT YOU", "MEDIAMARKT", "MEDIA MARKT", "SATURN", "DECATHLON", "PRIMARK", "C A", "TK MAXX", "SHEIN", "TEMU", "KLEINANZEIGEN", "ACTION", "TEDI", "BREUNINGER", "SEPHORA", "FLACONI", "PARFUEMERIE", "BLUMEN"]),
-        (C.Housing, ["IKEA", "OBI", "BAUHAUS", "HORNBACH", "TOOM", "HAGEBAU", "VONOVIA", "DEUTSCHE WOHNEN", "HAUSVERWALTUNG", "WOHNUNGSBAU", "STADTWERKE", "VATTENFALL", "EON", "E ON", "ENBW", "LICHTBLICK", "OCTOPUS ENERGY", "RUNDFUNK ARD ZDF", "BEITRAGSSERVICE", "GEZ"]),
-        (C.Health, ["APOTHEKE", "DM DROGERIE", "DM DROGERIEMARKT", "ROSSMANN", "MUELLER DROGERIE", "MUELLER SAGT DANKE", "ZAHNARZT", "PRAXIS", "OPTIK", "FIELMANN", "APOLLO OPTIK", "FRISEUR"]),
+        (C.Transport, ["DB VERTRIEB", "DB FERNVERKEHR", "DB REGIO", "HAMBURGER HOCHBAHN", "RHEINBAHN", "STADTMOBIL", "EASYPARK", "PARKSTER", "PAYBYPHONE", "APCOA", "CONTIPARK", "Q PARK", "SHARE NOW", "MILES MOBILITY", "NEXTBIKE", "BLABLACAR", "TUEV", "AUTOHAUS", "KFZ WERKSTATT", "FAHRSCHULE", "DEUTSCHLANDTICKET", "DEUTSCHE BAHN", "ARAL", "SHELL", "ESSO", "JET TANKSTELLE", "TOTALENERGIES", "TOTAL ENERGIES", "AGIP", "ENBW MOBILITY", "ADAC", "FREE NOW", "UBER", "BOLT", "TIER", "LIME", "FLIXBUS", "FLIXTRAIN", "BVG", "MVG", "HVV", "KVB", "RMV", "VRR", "VVS", "MILES", "SHARE NOW", "SIXT", "OMV", "TANKSTELLE", "PARKEN", "PARKHAUS", "TIEFGARAGE", "EASYPARK", "VERKEHRSGESELLSCHAFT", "VERKEHRSBETRIEBE", "VERKEHRSVERBUND"]),
+        (C.Travel, ["BOOKING COM", "AIRBNB", "LUFTHANSA", "EUROWINGS", "RYANAIR", "EASYJET", "CONDOR", "EXPEDIA", "TUI", "HOTEL", "HOSTEL", "REISEBUERO", "FERIENWOHNUNG", "CAMPINGPLATZ", "JUGENDHERBERGE", "FLIGHTRIGHT", "OPODO", "HOLIDAYCHECK", "TRIVAGO", "INTERRAIL"]),
+        (C.Digital, ["NETFLIX", "DEEZER", "TIDAL", "PARAMOUNT", "CRUNCHYROLL", "JOYN", "RTL PLUS", "MAGENTATV", "CONGSTAR", "WINSIM", "DRILLISCH", "KLARMOBIL", "ALDI TALK", "LIDL CONNECT", "TCHIBO MOBIL", "IONOS", "STRATO", "HETZNER", "NETCUP", "GODADDY", "NAMECHEAP", "CLOUDFLARE", "GITHUB", "DROPBOX", "CANVA", "NOTION", "NORDVPN", "DUOLINGO", "LINKEDIN", "SPOTIFY", "DISNEY", "DAZN", "SKY DEUTSCHLAND", "WOW TV", "AMAZON PRIME", "AUDIBLE", "YOUTUBE", "GOOGLE", "APPLE COM", "ITUNES", "MICROSOFT", "ADOBE", "OPENAI", "ANTHROPIC", "TELEKOM", "VODAFONE", "O2", "TELEFONICA", "1 1", "1UND1", "CONGSTAR", "FREENET", "DRILLISCH", "WINSIM", "ALDI TALK", "PLAYSTATION", "STEAM", "NINTENDO", "DROPBOX", "GITHUB"]),
+        (C.Shopping, ["AMAZON", "JUWELIER", "JUWELIERE", "ETSY", "VINTED", "ALIEXPRESS", "NOTEBOOKSBILLIGER", "ALTERNATE", "REBUY", "MOMOX", "MEDIMOPS", "BAUR VERSAND", "ASOS", "BESTSECRET", "GALAXUS", "BUTTINETTE", "AMZN", "ZALANDO", "EBAY", "OTTO", "H M", "ABOUT YOU", "MEDIAMARKT", "MEDIA MARKT", "SATURN", "DECATHLON", "PRIMARK", "C A", "TK MAXX", "SHEIN", "TEMU", "KLEINANZEIGEN", "ACTION", "TEDI", "BREUNINGER", "SEPHORA", "FLACONI", "PARFUEMERIE", "BLUMEN"]),
+        (C.Housing, ["IKEA", "MOEBELHAUS", "BAUMARKT", "GARTENCENTER", "GAERTNEREI", "BLUMEN", "SCHORNSTEINFEGER", "SCHLUESSELDIENST", "WOHNUNGSGENOSSENSCHAFT", "WOHNBAU", "HAUSVERWALTUNGS", "WESTWING", "WAYFAIR", "EWE", "MAINOVA", "RHEINENERGIE", "ENERCITY", "YELLO", "EPRIMO", "LEKKER ENERGIE", "POLARSTERN", "NATURSTROM", "TIBBER", "OSTROM", "ENTEGA", "MVV ENERGIE", "SUEWAG", "BADENOVA", "OBI", "BAUHAUS", "HORNBACH", "TOOM", "HAGEBAU", "VONOVIA", "DEUTSCHE WOHNEN", "HAUSVERWALTUNG", "WOHNUNGSBAU", "STADTWERKE", "VATTENFALL", "EON", "E ON", "ENBW", "LICHTBLICK", "OCTOPUS ENERGY", "RUNDFUNK ARD ZDF", "BEITRAGSSERVICE", "GEZ"]),
+        (C.Health, ["APOTHEKE", "DOCMORRIS", "SHOP APOTHEKE", "MEDPEX", "PHYSIOTHERAPIE", "SANITAETSHAUS", "KRANKENHAUS", "KLINIK", "KLINIKUM", "KIEFERORTHOPAEDIE", "PVS", "KOSMETIKSTUDIO", "NAGELSTUDIO", "BARBERSHOP", "DROGERIE", "DM DROGERIE", "DM DROGERIEMARKT", "ROSSMANN", "MUELLER DROGERIE", "MUELLER SAGT DANKE", "ZAHNARZT", "PRAXIS", "OPTIK", "FIELMANN", "APOLLO OPTIK", "FRISEUR"]),
         (C.Leisure, ["EVENTIM", "TICKETMASTER", "KINO", "CINEMAXX", "CINESTAR", "UCI KINOWELT", "CINEPLEX", "KINOPOLIS", "THERME", "FREIZEITPARK", "EUROPA PARK", "PHANTASIALAND", "LEGOLAND", "SPIELBANK", "SCHWIMMBAD", "MUSEUM", "THEATER", "MCFIT", "FITX", "FITNESS", "URBAN SPORTS", "WELLPASS", "JOHN REED", "THALIA"]),
         (C.Insurance, ["ALLIANZ", "HUK COBURG", "HUK24", "ERGO", "AXA", "GENERALI", "COSMOSDIREKT", "DEVK", "LVM", "GOTHAER", "SIGNAL IDUNA", "DEBEKA", "VERSICHERUNG", "VERSICHERUNGEN", "ARAG", "HANSEMERKUR", "HANNOVERSCHE", "TECHNIKER KRANKENKASSE", "AOK", "BARMER", "DAK"]),
-        (C.Government, ["FINANZAMT", "BUNDESKASSE", "LANDESKASSE", "STADTKASSE", "HAUPTZOLLAMT", "KRAFTFAHRT BUNDESAMT"]),
+        (C.Government, ["FINANZAMT", "STADTVERWALTUNG", "GEMEINDEKASSE", "KREISKASSE", "LANDRATSAMT", "JUSTIZKASSE", "LANDESJUSTIZKASSE", "BUNDESZENTRALAMT", "BUERGERAMT", "GERICHTSKASSE", "BUNDESKASSE", "LANDESKASSE", "STADTKASSE", "HAUPTZOLLAMT", "KRAFTFAHRT BUNDESAMT"]),
+        (C.Education, ["VOLKSHOCHSCHULE", "UNIVERSITAET", "HOCHSCHULE", "STUDIERENDENWERK", "STUDENTENWERK", "KINDERGARTEN", "KINDERTAGESSTAETTE", "MUSIKSCHULE", "UDEMY", "COURSERA", "BABBEL"]),
+        (C.Gifts, ["UNICEF", "WWF", "GREENPEACE", "BROT FUER DIE WELT", "AERZTE OHNE GRENZEN", "AKTION DEUTSCHLAND HILFT", "AKTION MENSCH", "SOS KINDERDORF", "SOS KINDERDOERFER", "MISEREOR", "PLAN INTERNATIONAL", "WELTHUNGERHILFE", "WIKIMEDIA", "BETTERPLACE", "GOFUNDME", "AMNESTY INTERNATIONAL"]),
+        (C.Loans, ["SANTANDER CONSUMER", "CONSORS FINANZ", "TEAMBANK", "EASYCREDIT", "CREDITPLUS", "AUXMONEY", "SMAVA", "SWK BANK", "BANK11"]),
+        (C.Pets, ["FRESSNAPF", "ZOOPLUS", "FUTTERHAUS", "DAS FUTTERHAUS", "ZOOROYAL", "TIERARZT", "TIERARZTPRAXIS", "TIERAERZTIN", "TIERAERZTLICHE", "TIERKLINIK", "KLEINTIERPRAXIS", "HUNDESCHULE", "HUNDESALON"]),
         (C.Saving, ["TRADE REPUBLIC", "SCALABLE", "COINBASE", "BITPANDA", "BITVAVO", "BITGET", "BYBIT", "KRAKEN", "BINANCE", "FLATEX", "COMDIRECT DEPOT"]),
     ]);
 
@@ -106,11 +111,16 @@ public static partial class Categorizer
         (C.Cash, ["BARGELDAUSZAHLUNG", "GELDAUTOMAT", "GA NR", "BARGELD"]),
         (C.Education, ["KITA", "SCHULGELD", "SEMESTERBEITRAG", "STUDIENBEITRAG"]),
         (C.Leisure, ["FITNESS", "FITNESSSTUDIO"]),
+        (C.Government, ["GRUNDSTEUER", "KFZ STEUER", "HUNDESTEUER", "BUSSGELD", "VERWARNUNGSGELD", "EINKOMMENSTEUER"]),
+        (C.Gifts, ["SPENDE", "GESCHENK", "GEBURTSTAGSGESCHENK"]),
+        (C.Loans, ["KREDITRATE", "RATENKREDIT", "DARLEHEN", "DARLEHENSRATE", "TILGUNG", "KONTOFUEHRUNG", "KONTOFUEHRUNGSGEBUEHR", "KONTOFUEHRUNGSENTGELT", "ENTGELTABSCHLUSS", "SOLLZINSEN", "DISPOZINSEN", "KARTENENTGELT"]),
         (C.Digital, ["MOBILFUNK", "INTERNET", "FESTNETZ"]),
         (C.Saving, ["SPAREN", "SPARPLAN", "SPARRATE", "SPARBUCH", "SPARKONTO", "SPARZIEL", "TAGESGELD", "TAGESGELDKONTO", "FESTGELD", "RUECKLAGE", "RUECKLAGEN", "NOTGROSCHEN", "BAUSPAREN", "BAUSPARVERTRAG", "BAUSPARKASSE", "WERTPAPIERSPARPLAN", "ETF SPARPLAN", "DEPOT", "GELDANLAGE"]),
     ]);
 
-    private static C? OfName(Payment p) => Names.Find(Merchants.NameOf(p)) ?? (p.Merchant is { } name && CashMachine().IsMatch(name) ? C.Cash : (C?)null) ?? Purposes.Find(p.Purpose) ?? Purposes.Find(p.Merchant);
+    private static C? OfName(Payment p) => Names.Find(Merchants.NameOf(p)) ?? (p.Merchant is { } name && CashMachine().IsMatch(name) ? C.Cash : (C?)null) ?? BrandOf(p) ?? Purposes.Find(p.Purpose) ?? Purposes.Find(p.Merchant);
+
+    private static C? BrandOf(Payment p) => Merchants.ShopOf(p) is { Service: false } shop ? Brands.Find(shop.Key, Merchants.IsBusiness(p)) : null;
 
     /// <summary>So nennen Sparkassen und Volksbanken den Geldautomaten: „GA NR00001234 BLZ…“.</summary>
     [GeneratedRegex(@"^GA\s*NR\s*\d", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]

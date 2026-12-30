@@ -57,6 +57,7 @@ export const ENTRIES: SearchEntry[] = [
   view('Wie war der letzte Monat?', 'Was blieb übrig, und was war anders als sonst?', 'calendar_month', '/finanzplan', 'monat', 'Rückblick Monatsbericht Monatsabschluss Bilanz Vormonat Einnahmen Ausgaben Vergleich'),
   view('Eigene Frage an eine KI', 'Was sagt eine KI zu meinen Finanzen?', 'auto_awesome', '/finanzplan', 'frage', 'Claude Gemini künstliche Intelligenz Berater Assistent Einwilligung Datenschutz widerrufen ausschalten'),
   view('Sparziele', 'Wann habe ich genug gespart?', 'flag', '/finanzplan', 'ziele', 'Ziel Urlaub Auto Anzahlung sparen Termin'),
+  view('Was war das?', 'Welche Ausgaben kennt die App nicht?', 'help', '/finanzplan', 'ungeklaert', 'ungeklärt nicht zugeordnet unbekannte Zahlung Abbuchung Kategorie zuordnen umbenennen PayPal Klarna'),
   view('Sparrate und Ausgaben im Jahr', 'Halte ich meine Sparrate, und wohin geht mein Geld?', 'speed', '/finanzplan', 'ausgaben', 'Barometer Sparquote Tacho Monatsvergleich Jahresübersicht Prozent Anteile'),
   view('Kann ich mir das leisten?', 'Wie entwickelt sich mein Guthaben?', 'shopping_cart', '/finanzplan', 'leisten', 'Prognose Liquidität Was wäre wenn What-if Kauf Anschaffung Kredit Rate Elternzeit Zukunft planen'),
   view('Was kommt zuerst?', 'Wohin mit dem freien Geld: Reserve, Schulden oder Ziele?', 'low_priority', '/finanzplan', 'reihenfolge', 'Reihenfolge Notgroschen Rücklage Schulden tilgen Ziele freies Geld verteilen'),

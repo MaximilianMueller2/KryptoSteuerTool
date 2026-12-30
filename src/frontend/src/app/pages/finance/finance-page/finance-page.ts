@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -37,13 +37,16 @@ import { SavingForecastPanel } from '../saving-forecast/saving-forecast';
 import { Spending } from '../spending/spending';
 import { MoneySteps } from '../steps/money-steps';
 
+import { Unclear } from '../unclear/unclear';
+import { anyUnclear } from '../unclear/unclear-view';
+
 /** Abschnitt einer Unterseite. */
 interface Section { id: string; label: string; question?: string }
 
 /** Finanzplan: was frei ist und wohin das Geld geht. Grundlage sind die Bankkonten; ohne sie steht zuerst der Weg dorthin. */
 @Component({
   selector: 'ks-finance-page',
-  imports: [Alert, RouterLink, BalanceSheet, BankStep, Budget, CheckIn, Checkup, Goals, Hints, Ideas, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, PageSection, Planning, Protection, Regular, Review, SavingForecastPanel, Spending, StaleNotice],
+  imports: [Alert, RouterLink, BalanceSheet, BankStep, Budget, CheckIn, Checkup, Goals, Hints, Ideas, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, PageSection, Planning, Protection, Regular, Review, SavingForecastPanel, Spending, Unclear, StaleNotice],
   templateUrl: './finance-page.html',
 })
 export class FinancePage {
@@ -90,6 +93,7 @@ export class FinancePage {
     const all: Record<string, (Section | false)[]> = {
       ueberblick: [!!view?.bankSince && { id: OVERVIEW, label: 'Überblick' }],
       ausgaben: [
+        this.asked() && { id: 'ungeklaert', label: 'Was war das?', question: 'Ausgaben, die nur du kennst' },
         !!view && { id: 'ausgaben', label: 'Wohin geht mein Geld?', question: 'Dein Jahr, jeder Monat und deine Sparrate' },
         !!this.regular()?.any && { id: 'regelmaessig', label: 'Was läuft regelmäßig?', question: 'Abos, Verträge und feste Kosten' },
       ],
@@ -114,6 +118,8 @@ export class FinancePage {
     };
     return (all[this.tab().view!] ?? []).filter((s): s is Section => !!s);
   });
+  /** Bleibt für den Besuch stehen: Nach der letzten Antwort darf die Liste nicht unter dem Finger verschwinden. */
+  private readonly asked = linkedSignal<boolean, boolean>({ source: computed(() => anyUnclear(this.view()?.payments ?? [])), computation: (any, before) => any || !!before?.value });
   /** Alles mit Bank erscheint zusammen, sonst schöbe das eine das andere weg. */
   protected readonly gathering = computed(() => !!this.view()?.bankSince && !(this.hints() && this.plan() && this.advice()) && !this.problem());
 
@@ -203,7 +209,7 @@ export class FinancePage {
   }
 
   protected assign(a: Assignment): void {
-    this.run(this.api.assign(a.payment.id, a.category, a.all));
+    this.run(this.api.assign(a.payment.id, a.category, a.all, a.name));
   }
 
   protected accept(a: Acceptance): void {

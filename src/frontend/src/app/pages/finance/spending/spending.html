@@ -33,8 +33,8 @@
   @if (known(); as k) { <p class="small muted" data-testid="spending-known">{{ k }}</p> }
   @if (unclear(); as u) {
     <div class="ask" data-testid="unclear"><mat-icon aria-hidden="true">help</mat-icon>
-      <p><strong>Was waren die {{ u.amount }} am {{ u.day }}?</strong>&ngsp;<span>„{{ u.name }}“ kennt die App nicht, deshalb zählt es als Ausgabe und drückt deine Sparrate. Hast du das Geld gespart oder angelegt, tippe auf den Knopf. Sonst wähle unten unter „Nicht zugeordnet“ eine Kategorie.</span></p>
-      <button matButton="tonal" type="button" [disabled]="busy()" (click)="kept()" data-testid="unclear-kept" i18n="@@spending.kept">Das war gespart</button>
+      <p><strong>Was waren die {{ u.amount }} am {{ u.day }}?</strong>{{ ' ' }}<span>„{{ u.name }}“ kennt die App nicht. Bis du es zuordnest, zählt es als Ausgabe und drückt deine Sparrate.</span></p>
+      <a matButton="tonal" routerLink="/finanzplan" [queryParams]="{ ansicht: 'ungeklaert' }" data-testid="unclear-open" i18n="@@spending.toUnclear">Zuordnen</a>
     </div>
   }
   <div class="columns">
@@ -53,7 +53,7 @@
   @if (summary().rows.length) {
     <h2>Wofür: {{ figures().title }}</h2>
     @if (summary().unknown > 0) {
-      <p class="small muted" data-testid="unknown-hint">{{ summary().unknown === 1 ? '1 Zahlung konnte' : summary().unknown + ' Zahlungen konnten' }} nicht zugeordnet werden. Wähle ganz unten eine Kategorie, dann merkt sich die App den Laden.@if (viaPayPal()) { <span data-testid="paypal-hint">&ngsp;Bei Zahlungen über PayPal nennt der Kontoauszug den Laden oft nicht.</span> }</p>
+      <p class="small muted" data-testid="unknown-hint">{{ summary().unknown === 1 ? '1 Zahlung ist' : summary().unknown + ' Zahlungen sind' }} noch nicht zugeordnet. <a routerLink="/finanzplan" [queryParams]="{ ansicht: 'ungeklaert' }" i18n="@@spending.toUnclear">Zuordnen</a></p>
     }
     <ks-category-list [rows]="summary().rows" [busy]="busy()" (assigned)="assigned.emit($event)" />
   } @else { <p class="muted" i18n="@@spending.none">In diesem Zeitraum gab es keine Ausgaben.</p> }
@@ -68,7 +68,7 @@
   }
   <details class="more" data-testid="spending-how"><summary i18n="@@spending.how">So gerechnet</summary>
     <div class="muted small">
-      <p i18n="@@spending.how1">Die Kategorie kommt aus dem Branchencode, den Händler bei Kartenzahlungen mitschicken, sonst aus dem Namen. Deine eigene Zuordnung geht immer vor. Erstattungen sind abgezogen.</p>
+      <p i18n="@@spending.how1">Die Kategorie kommt aus dem Branchencode, den Händler bei Kartenzahlungen mitschicken, sonst aus dem Namen: Rund 2.500 Marken kennt die App selbst, ohne im Internet nachzusehen. Deine eigene Zuordnung geht immer vor. Erstattungen sind abgezogen.</p>
       <p i18n="@@spending.how2">Überweisungen zwischen deinen eigenen Konten und Einzahlungen bei Brokern und Börsen sind keine Ausgaben. „Üblich“ ist die Mitte deiner bis zu zwölf vollen Monate davor; dafür braucht es mindestens drei.</p>
       @if (view().withoutValue > 0) { <p>{{ view().withoutValue === 1 ? '1 Umsatz' : view().withoutValue + ' Umsätze' }} in fremder Währung {{ view().withoutValue === 1 ? 'zählt' : 'zählen' }} nicht mit.</p> }
       <p i18n="@@spending.how4">Als gespart zählt, was von deinem Hauptkonto auf ein anderes eigenes Konto geht: erkannt am Gegenkonto, sonst daran, dass dort derselbe Betrag am selben Tag oder bis zu drei Banktage später ankommt. Auch Einzahlungen bei Brokern und Börsen und Zwecke wie „Sparplan“ oder „Tagesgeld“ gehören dazu. Holst du Geld zurück, wird es abgezogen. Die Uhrzeit nennen Banken nicht. Passt etwas nicht, ändere die Kategorie mit dem Stift.</p>

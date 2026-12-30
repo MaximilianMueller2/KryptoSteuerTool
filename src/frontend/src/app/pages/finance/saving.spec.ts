@@ -145,12 +145,9 @@ describe('Ausgaben mit Sparrate', () => {
   it('fragt nach, wenn eine große Zahlung ohne Zuordnung den Monat bestimmt', async () => {
     const v = view();
     const paid = (amount: number) => ({ ...v.payments[0], id: 'x', amount, day: '2026-06-05', merchant: 'Erika Muster', category: 'Unknown' as const });
-    const { fixture, click } = await show({ ...v, payments: [...v.payments, paid(-600)] });
+    const { fixture } = await show({ ...v, payments: [...v.payments, paid(-600)] });
     expect(text(fixture, 'unclear')).toContain('Was waren die 600 € am 05.06.2026?');
-    const sent: unknown[] = [];
-    fixture.componentInstance.assigned.subscribe((a) => sent.push([a.payment.id, a.category, a.all]));
-    await click('unclear-kept');
-    expect(sent).toEqual([['x', 'Saving', false]]);
+    expect(el(fixture, 'unclear-open')!.getAttribute('href')).toBe('/finanzplan?ansicht=ungeklaert');
     fixture.componentRef.setInput('view', { ...v, payments: [...v.payments, paid(-90)] });
     await fixture.whenStable();
     expect(el(fixture, 'unclear')).toBeNull();

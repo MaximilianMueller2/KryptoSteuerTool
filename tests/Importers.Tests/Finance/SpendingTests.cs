@@ -196,4 +196,43 @@ public class SpendingTests
         payments[0].Day.Should().Be(new DateOnly(2026, 12, 5));
         payments.Select(p => p.Id).Should().OnlyHaveUniqueItems();
     }
+
+    // Zweitname im Zweck der Bank nur, wo er etwas sagt. Alle Namen sind erfunden oder Marken.
+    [Theory]
+    [InlineData("Kaufhaus Muster", false, C.Unknown)]
+    [InlineData("HUGENDUBEL MUSTERSTADT", true, C.Leisure)]
+    [InlineData("Intersport Beispiel e.K./Musterweg 1/Musterstadt/DE", false, C.Leisure)]
+    [InlineData("INTERSPORT MUSTER GMBH", false, C.Leisure)]
+    [InlineData("INTERSPORT MUSTER", false, C.Unknown)]
+    [InlineData("Adler Reinigung", true, C.Unknown)]
+    [InlineData("Müller, Anna", false, C.Unknown)]
+    [InlineData("Christ Juweliere", true, C.Shopping)]
+    [InlineData("Tierarztpraxis Muster", false, C.Pets)]
+    [InlineData("Klarna Bank AB", false, C.Unknown)]
+    public void Marken_aus_der_Liste_gelten_nur_fuer_Unternehmen(string merchant, bool card, C category) =>
+        Categorizer.Of(new("p", Guid.Empty, new(2026, 1, 5), -20m) { Merchant = merchant, Card = card }, CategoryRules.Empty).Category.Should().Be(category);
+
+    [Theory]
+    [InlineData("Kreditrate 01/2026", C.Loans)]
+    [InlineData("Spende Tierheim", C.Gifts)]
+    [InlineData("Grundsteuer 1. Quartal", C.Government)]
+    public void Der_Zweck_hilft_wenn_der_Name_nichts_verraet(string purpose, C category) =>
+        Categorizer.Of(new("p", Guid.Empty, new(2026, 1, 5), -20m) { Merchant = "Fantasie Nord", Purpose = purpose }, CategoryRules.Empty).Category.Should().Be(category);
+
+    [Fact]
+    public void Eigene_Namen_ersetzen_die_Schreibweise_der_Bank_ueberall()
+    {
+        var garage = Enumerable.Range(1, 5).Select(m => new Payment($"g{m}", Guid.Empty, new(2026, m, 3), -60m) { Merchant = "FNTS 4711 Nord" });
+        var paypal = new[] { new Payment("x1", Guid.Empty, new(2026, 5, 4), -12m) { Merchant = "PayPal Europe" }, new Payment("x2", Guid.Empty, new(2026, 5, 9), -30m) { Merchant = "PayPal Europe" } };
+        var rules = CategoryRules.Empty with { Names = new Dictionary<string, string> { ["FNTS NORD"] = "Garage", ["x1"] = "Buch für Kim" } };
+
+        var view = Spending.Build([.. garage, .. paypal], rules, new(2026, 5, 20), null, 0, new(2026, 5, 21))!;
+
+        view.Payments.Where(p => p.Id.StartsWith('g')).Should().OnlyContain(p => p.Named && p.Shop!.Name == "Garage" && p.Merchant == "FNTS 4711 Nord");
+        view.Regular.Should().ContainSingle().Which.Should().Match<RegularPayment>(r => r.Merchant == "Garage" && r.Id == "FNTS NORD");
+        view.Payments.Single(p => p.Id == "x1").Shop.Should().Be(new Shop("payment:x1", "Buch für Kim"));
+        view.Payments.Single(p => p.Id == "x2").Named.Should().BeFalse();
+        // Hinter einem Zahlungsdienst kann jedes Mal ein anderer Laden stecken: zwei Fragen, der Rest ist eine.
+        Hints.Of(view, null, new IdeasView([], [], []), new(2026, 5, 21)).Unclear.Should().Be(new OpenPayments(3, 342m));
+    }
 }

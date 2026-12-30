@@ -5,7 +5,11 @@ using System.Text.RegularExpressions;
 namespace KryptoSteuer.Application.Finance;
 
 /// <param name="Key">Gleich für alle Filialen und Schreibweisen.</param>
-public sealed record Shop(string Key, string Name);
+public sealed record Shop(string Key, string Name)
+{
+    /// <summary>Nur der Zahlungsdienst ist bekannt, nicht der Laden dahinter. Jede Zahlung kann etwas anderes sein.</summary>
+    public bool Service { get; init; }
+}
 
 /// <summary>Macht aus der Schreibweise auf der Abrechnung den Händler dahinter: „REWE Markt 1234“ und „REWE MARKT 0815“ sind derselbe.</summary>
 public static partial class Merchants
@@ -32,8 +36,16 @@ public static partial class Merchants
         if (NameOf(p) is not { } name) return null;
         name = Thanks().Replace(WithoutAddress(name), "").Trim();
         if (ChainOf(Plain(name)) is { } chain) return new(Plain(chain), chain);
-        return KeyOf(name) is { } key ? new(key, name) : null;
+        return KeyOf(name) is { } key ? new(key, name) { Service = PayServices.Contains(key.Split(' ')[0]) } : null;
     }
+
+    /// <summary>Dienste, die für viele Läden abbuchen.</summary>
+    private static readonly HashSet<string> PayServices = new(StringComparer.Ordinal) { "PAYPAL", "KLARNA", "RIVERTY", "AFTERPAY", "RATEPAY", "UNZER", "MOLLIE", "ADYEN", "STRIPE", "SUMUP", "ZETTLE", "PAYONE", "NEXI", "WORLDLINE", "COMPUTOP", "HEIDELPAY", "BILLPAY", "SECUPAY" };
+
+    /// <summary>Hier steht sicher ein Unternehmen, kein Mensch: Karte oder Rechtsform.</summary>
+    public static bool IsBusiness(Payment p) => p.Card || IsCard(p.Merchant, p.Purpose) || (NameOf(p) is { } name && Plain(name).Split(' ').Any(Companies.Contains));
+
+    private static readonly HashSet<string> Companies = new(StringComparer.Ordinal) { "GMBH", "MBH", "AG", "KG", "KGAA", "SE", "UG", "OHG", "LTD", "INC", "SARL", "BV" };
 
     /// <summary>Zahlung mit der Girokarte, erkennbar am Zeitstempel der Karte oder an der Anschrift des Ladens.</summary>
     public static bool IsCard(string? name, string? purpose) => (purpose is not null && Debit().IsMatch(purpose)) || (name is not null && Address().IsMatch(name));
@@ -82,7 +94,7 @@ public static partial class Merchants
         return null;
     }
 
-    private static string? KeyOf(string name)
+    internal static string? KeyOf(string name)
     {
         var words = Plain(name).Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
         var kept = words.Where(w => !w.Any(char.IsDigit) && !LegalForms.Contains(w)).ToList();

@@ -1,11 +1,13 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { AdviceView, BudgetView, Hint, HintsView, IdeasView, Payment, PaymentCategory, SpendingMonth, SpendingView } from '../../core/api/finance-api';
 import { AccountStats, Connection } from '../../core/api/models';
 import { ConnectionStore } from '../../core/stores/connection-store';
 import { OverviewStore } from '../../core/stores/overview-store';
 import { el, emptyOverview, setup, showView, text } from '../../testing';
 import { FinancePage } from './finance-page/finance-page';
+import { Unclear } from './unclear/unclear';
 import { detailOf, isWhole, shopsOf, summaryOf, usualOf } from './spending-view';
 
 let ids = 0;
@@ -238,6 +240,54 @@ describe('Finanzplan', () => {
     await click(fixture, 'edit');
     await click(fixture, 'auto');
     expect(http.expectOne('/api/finance/categories').request.body).toEqual({ paymentId: shop.id, category: null, all: true });
+  });
+
+  it('fragt unbekannte Ausgaben einmal je Laden ab und lässt Beantwortetes stehen', async () => {
+    const shop = { key: 'FNTS NORD', name: 'FNTS 4711 Nord' }, paypal = { key: 'PAYPAL', name: 'PayPal', service: true };
+    const list = [
+      pay('2026-05-07', -60, 'Unknown', 'FNTS 4711 Nord', { id: 'g1', shop }), pay('2026-04-07', -60, 'Unknown', 'FNTS 4711 Nord', { id: 'g2', shop }),
+      pay('2026-05-06', -30, 'Unknown', 'PayPal', { id: 'p1', shop: paypal }), pay('2026-05-05', -10, 'Unknown', 'PayPal', { id: 'p2', shop: paypal }), pay('2026-05-04', 25, 'Unknown', 'Gutschrift'),
+    ];
+    const { http, fixture } = await open(viewOf(list, MONTHS));
+    await showView(fixture, 'ungeklaert');
+    expect(text(fixture, 'unclear-summary')).toBe('3 Ausgaben über zusammen 160,00 €');
+    expect(text(fixture, 'unclear-FNTS NORD')).toContain('2 Zahlungen, zuletzt am 07.05.2026');
+    // Nur der Name geht hinaus, und nur, wenn der Nutzer tippt; hinter PayPal gibt es nichts zu suchen.
+    expect(el(fixture, 'unclear-FNTS NORD')!.querySelector('a')!.getAttribute('href')).toBe('https://duckduckgo.com/?q=FNTS%204711%20Nord');
+    expect(el(fixture, 'unclear-p1')!.querySelector('a')).toBeNull();
+
+    const page = fixture.debugElement.query(By.directive(Unclear)).componentInstance as Unclear;
+    const answer = async (key: string, category: PaymentCategory, body: object, next: Payment[]) => {
+      page['answer'](page['rows']().find((r) => r.key === key)!, category);
+      const put = http.expectOne('/api/finance/categories');
+      expect(put.request.body).toEqual(body);
+      put.flush(null);
+      http.expectOne('/api/finance/spending').flush(viewOf(next, MONTHS));
+      await fixture.whenStable();
+    };
+    const housed = list.map((p) => (p.shop === shop ? { ...p, category: 'Housing' as const, basis: 'Merchant' as const } : p));
+    await answer('FNTS NORD', 'Housing', { paymentId: 'g1', category: 'Housing', all: true }, housed);
+    expect(text(fixture, 'unclear-summary')).toBe('2 Ausgaben über zusammen 40,00 €');
+    expect(text(fixture, 'answered')).toBe('Wohnen und Garten');
+    await click(fixture, 'rename');
+    (el(fixture, 'name') as HTMLInputElement).value = ' Garage ';
+    await click(fixture, 'name-save');
+    expect(http.expectOne('/api/finance/categories').request.body).toEqual({ paymentId: 'g1', category: 'Housing', all: true, name: 'Garage' });
+  });
+
+  it('zeigt nach der letzten Antwort, dass nichts mehr offen ist', async () => {
+    const one = pay('2026-05-07', -60, 'Unknown', 'Fantasie Nord', { id: 'g1' });
+    const { http, fixture } = await open(viewOf([one], MONTHS));
+    await showView(fixture, 'ungeklaert');
+    const page = fixture.debugElement.query(By.directive(Unclear)).componentInstance as Unclear;
+    page['answer'](page['rows']()[0], 'Gifts');
+    const put = http.expectOne('/api/finance/categories');
+    expect(put.request.body).toEqual({ paymentId: 'g1', category: 'Gifts', all: false });
+    put.flush(null);
+    http.expectOne('/api/finance/spending').flush(viewOf([{ ...one, category: 'Gifts', basis: 'ThisPayment' }], MONTHS));
+    await fixture.whenStable();
+    expect(text(fixture, 'unclear-done')).toContain('Alles zugeordnet');
+    expect(text(fixture, 'unclear-g1')).toContain('Geschenke, Familie und Spenden');
   });
 
   it('zeigt je Laden eine Zeile, auf Wunsch wieder jede Zahlung nach Datum', async () => {
