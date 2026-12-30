@@ -43,7 +43,7 @@ describe('ForecastPage', () => {
 
   it('stellt die KI über alle Ansichten und klappt sie über die Adresse auf', async () => {
     await show('kaufen');
-    expect(at('ai')).toContain('Genauere Prognose mit KI');
+    expect(at('ai')).toContain('Prognose mit KI abgleichen');
     expect(at('ai-body')).toBeUndefined();
     await TestBed.inject(Router).navigate([], { queryParams: { ki: 'offen' } });
     http.match('/api/ai').forEach((r) => r.flush({ providers: [{ id: 'claude', name: 'Claude', hasKey: false }], analyses: [], records: [], posts: null, running: false, error: null, renewal: 'Off' }));

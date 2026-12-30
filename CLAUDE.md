@@ -249,6 +249,8 @@ Projektgerüst (P1, `docs/02-architektur.md`), Datenmodell (P2, `docs/03-datenmo
 
 - **Deine Daten.** Der Nutzer sieht, was gespeichert ist, nimmt alles mit, widerruft alle Zugänge oder löscht alles.
   Datenschutz (#145; `Application/Privacy`, `EfPersonalDataStore`, `PersonalTables`, `PrivacyService`, `/api/privacy`, `pages/privacy`, `/daten`) ist umgesetzt; siehe `docs/32-konformitaet.md`. Jede neue Tabelle in `PersonalTables` eintragen (Test), jeden neuen Dienst in `privacy-view.ts`. Schlüssel nie in den Export. `BankFetches` übersteht das Löschen, damit die Grenze der Banken gilt.
+- **Über die App.** Sagt, was die App leistet, was sie nicht ist und was Sache des Nutzers bleibt.
+  Leistungsbeschreibung (#146; `pages/about`, `/ueber`) ist umgesetzt; siehe `docs/32-konformitaet.md`. Jede neue Datenquelle in `sources.ts` und in Abschnitt 5 der Doku eintragen, mit gelesenen Bedingungen. Der Wortlaut für FRED bleibt unverändert, „alternative.me“ steht immer direkt neben dem Fear & Greed Index. Mehrere Quellen erlauben nur private Nutzung: Vor jeder Weitergabe der App gilt die Liste „Vor der Weitergabe“.
 - **Nur der eigene Browser.** Fremde Webseiten können an der App nichts auslösen.
   Schutz (#145; `OwnBrowserOnly`, `AllowedHosts`, `security-headers.conf`) ist umgesetzt; siehe `docs/07-betrieb.md`. Nie CORS öffnen, nie Skripte, Schriften oder Bilder von fremden Servern einbinden, kein Skript in `index.html`.
 
@@ -456,6 +458,7 @@ Was fehlt oder nur eingeschränkt geprüft ist. Wer hier weiterbaut, streicht de
 | Steckbriefe der Coins | `Coins/Profiles/*.json` | jährlich |
 | Anbieter, Wege zum Export, Länder; Gebühren im Börsen-Finder | `provider-list.ts`, `account-catalog.ts`, `venues.ts` | jährlich |
 | Rückrechnung der Chartmuster und Einzelaktien | `tools/ChartStudy` (ohne Zusatz, `-- maerkte`, `-- aktien`) | jährlich und nach jeder Änderung an den Regeln |
+| Bedingungen der Datenquellen | `docs/32-konformitaet.md`, Abschnitt 5 | jährlich und vor jeder neuen Quelle |
 | Preise der Gegenstände im Größenvergleich | `equivalents.ts` | jährlich |
 | Preise, Modellnamen und Bedingungen der KI-Anbieter, Preis je Beitrag bei X | `ClaudeAnalyst.Cost`, `PostUsd`, `docs/13-ki-analyse.md` | jährlich |
 
