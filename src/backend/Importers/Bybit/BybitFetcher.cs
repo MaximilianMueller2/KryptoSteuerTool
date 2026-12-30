@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using KryptoSteuer.Application.Exchanges;
 
 namespace KryptoSteuer.Importers.Bybit;
 
@@ -47,15 +48,17 @@ public sealed class BybitFetcher(IBybitClient client)
     }
 
     /// <summary>Handelskonto, Funding-Konto und angelegte Bestände (Earn). Fehlt ein Teil, gibt es keinen Kontostand statt eines falschen.</summary>
-    public async Task<IReadOnlyDictionary<string, decimal>> BalancesAsync(CancellationToken cancellationToken)
+    public async Task<ExchangeStanding> StandingAsync(CancellationToken cancellationToken)
     {
         var totals = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
-        void Add(JsonElement row, params (string Field, int Sign)[] fields)
+        var open = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        void Add(JsonElement row, params (string Field, int Sign)[] fields) => Sum(totals, row, fields);
+        void Sum(Dictionary<string, decimal> target, JsonElement row, params (string Field, int Sign)[] fields)
         {
             try
             {
                 var amount = fields.Sum(f => f.Sign * (BybitJson.Number(row, f.Field) ?? (f.Sign < 0 ? 0m : throw new FormatException($"Feld {f.Field} fehlt."))));
-                if (amount != 0) totals[BybitJson.Coin(row, "coin")] = totals.GetValueOrDefault(BybitJson.Coin(row, "coin")) + amount;
+                if (amount != 0) target[BybitJson.Coin(row, "coin")] = target.GetValueOrDefault(BybitJson.Coin(row, "coin")) + amount;
             }
             catch (FormatException ex)
             {
@@ -65,7 +68,12 @@ public sealed class BybitFetcher(IBybitClient client)
 
         var trading = await client.GetAsync("/v5/account/wallet-balance", [new("accountType", "UNIFIED")], cancellationToken);
         foreach (var account in Rows(trading, "list"))
-            foreach (var coin in Rows(account, "coin")) Add(coin, ("walletBalance", 1), ("spotBorrow", -1));
+            foreach (var coin in Rows(account, "coin"))
+            {
+                Add(coin, ("walletBalance", 1), ("spotBorrow", -1));
+                // Laut Doku nicht im walletBalance enthalten; leer oder fehlend heißt: nichts offen.
+                if (BybitJson.Text(coin, "unrealisedPnl") is { Length: > 0 }) Sum(open, coin, ("unrealisedPnl", 1));
+            }
 
         var fund = await client.GetAsync("/v5/asset/transfer/query-account-coins-balance", [new("accountType", "FUND")], cancellationToken);
         foreach (var coin in Rows(fund, "balance")) Add(coin, ("walletBalance", 1));
@@ -73,7 +81,7 @@ public sealed class BybitFetcher(IBybitClient client)
         foreach (var category in new[] { "FlexibleSaving", "OnChain" })
             foreach (var position in Rows(await client.GetAsync("/v5/earn/position", [new("category", category)], cancellationToken), "list")) Add(position, ("amount", 1));
 
-        return totals;
+        return new ExchangeStanding(totals, open);
     }
 
     private static async Task<IReadOnlyList<JsonElement>?> OptionalAsync(Func<Task<List<JsonElement>>> fetch)

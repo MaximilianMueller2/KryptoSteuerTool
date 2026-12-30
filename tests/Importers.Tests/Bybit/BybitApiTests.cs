@@ -348,6 +348,18 @@ public class BybitSyncServiceTests
     }
 
     [Fact]
+    public async Task Der_Gewinn_offener_Futures_steht_getrennt_vom_Guthaben()
+    {
+        await SaveKey();
+        _client.Trading = "{\"list\":[{\"coin\":[{\"coin\":\"USDT\",\"walletBalance\":\"150\",\"unrealisedPnl\":\"-12.5\"},{\"coin\":\"BTC\",\"walletBalance\":\"0.1\",\"unrealisedPnl\":\"0\"},{\"coin\":\"SOL\",\"walletBalance\":\"2\",\"unrealisedPnl\":\"\"}]}]}";
+
+        var standing = await _service.GetStandingAsync(_importStore.AccountId, CancellationToken.None);
+
+        standing.Balances.Should().Equal(new Dictionary<string, decimal> { ["USDT"] = 150m, ["BTC"] = 0.1m, ["SOL"] = 2m });
+        standing.OpenResults.Should().Equal(new Dictionary<string, decimal> { ["USDT"] = -12.5m });
+    }
+
+    [Fact]
     public async Task Kontostand_zaehlt_Handels_und_Funding_Konto_ohne_Geliehenes_und_nie_Unlesbares_als_0()
     {
         await SaveKey();

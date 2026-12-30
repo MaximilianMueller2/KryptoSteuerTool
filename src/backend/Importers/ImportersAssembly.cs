@@ -30,6 +30,9 @@ public static class ImportersAssembly
         services.AddSingleton<IImporter, BybitApiImporter>();
         services.AddSingleton<IImporter, Kraken.KrakenApiImporter>();
         services.AddSingleton<IImporter, Coinbase.CoinbaseApiImporter>();
+        services.AddSingleton<IImporter, Bybit.BybitCsvImporter>();
+        services.AddSingleton<IImporter, Kraken.KrakenCsvImporter>();
+        services.AddSingleton<IImporter, Coinbase.CoinbaseCsvImporter>();
         services.AddSingleton<IImporter, ScalableCsvImporter>();
         services.AddSingleton<KryptoSteuer.Application.Tax.IOpeningBalanceReader, BitgetOpeningBalances>();
         services.AddSingleton<KryptoSteuer.Application.Securities.ISecurityRowReader, TradeRepublicSecurityRows>();

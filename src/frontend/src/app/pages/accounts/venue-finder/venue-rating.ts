@@ -90,11 +90,11 @@ export function criteria(v: Venue, w: Wishes): Criterion[] {
     });
   }
   const provider = knownProvider(v.name);
-  // Der Abruf der Börsen versteht nur Coins.
+  // Abruf und Datei der Kryptobörsen verstehen nur Coins.
   list.push(
     provider?.api && w.purpose === 'both' ? { id: 'app', label: 'Passt zu dieser App', level: 2, text: 'Krypto kommt von selbst in die App, Aktien nicht.' }
     : provider?.api && w.purpose === 'crypto' ? { id: 'app', label: 'Passt zu dieser App', level: 3, text: 'Buchungen kommen von selbst in die App.' }
-    : provider?.export.direct ? { id: 'app', label: 'Passt zu dieser App', level: 2, text: 'Die App liest den Export des Anbieters direkt.' }
+    : provider?.export.direct && !provider.api ? { id: 'app', label: 'Passt zu dieser App', level: 2, text: 'Die App liest den Export des Anbieters direkt.' }
     : { id: 'app', label: 'Passt zu dieser App', level: 1, text: 'Buchungen kommen nur über die allgemeine Vorlage in die App.' },
   );
   return list;

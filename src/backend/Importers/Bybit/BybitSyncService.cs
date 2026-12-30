@@ -112,7 +112,7 @@ public sealed class BybitSyncService(
         string? skipped = null;
         try
         {
-            mismatches = BalanceReconciler.Compare(await fetcher.BalancesAsync(cancellationToken), await store.GetHoldingsAsync(accountId, cancellationToken));
+            mismatches = BalanceReconciler.Compare((await fetcher.StandingAsync(cancellationToken)).Balances, await store.GetHoldingsAsync(accountId, cancellationToken));
             await store.ApplyBalanceMismatchesAsync(accountId, DisplayName, mismatches, to, cancellationToken);
         }
         catch (BybitApiException ex)
@@ -125,13 +125,16 @@ public sealed class BybitSyncService(
         return result;
     }
 
-    public async Task<IReadOnlyDictionary<string, decimal>> GetBalancesAsync(Guid accountId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<string, decimal>> GetBalancesAsync(Guid accountId, CancellationToken cancellationToken) =>
+        (await GetStandingAsync(accountId, cancellationToken)).Balances;
+
+    public async Task<ExchangeStanding> GetStandingAsync(Guid accountId, CancellationToken cancellationToken)
     {
         var credential = await RequireCredentialAsync(accountId, cancellationToken);
         var credentials = CredentialsOf(credential);
         try
         {
-            return await new BybitFetcher(clients.Create(credentials, BybitSite.Of(credential.AccountType))).BalancesAsync(cancellationToken);
+            return await new BybitFetcher(clients.Create(credentials, BybitSite.Of(credential.AccountType))).StandingAsync(cancellationToken);
         }
         catch (BybitApiException ex)
         {
