@@ -79,7 +79,7 @@ public static class MarketSignals
         if (Cycle(data) is { } cycle) result.Add(cycle);
 
         // Stimmung
-        Add("fear", Mood, "Fear & Greed Index", MarketMath.Align(Points(MarketSeries.FearGreed), data.Start, closes.Length), v => N(v),
+        Add("fear", Mood, "Fear & Greed Index (alternative.me)", MarketMath.Align(Points(MarketSeries.FearGreed), data.Start, closes.Length), v => N(v),
             v => $"Der Index steht bei {N(v)} von 100: {(v < 25 ? "extreme Angst" : v < 45 ? "Angst" : v <= 55 ? "neutral" : v <= 75 ? "Gier" : "extreme Gier")}.",
             new(25, 75), "Viele Anleger lesen den Index umgekehrt: Bei großer Angst ist der Kurs oft schon gefallen, bei großer Gier schon gestiegen.");
 

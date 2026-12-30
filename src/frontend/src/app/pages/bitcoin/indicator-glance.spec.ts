@@ -12,7 +12,7 @@ describe('Indikatoren auf einen Blick', () => {
     expect(r.get('200-Day MA')).toMatchObject({ value: '+25,1 %', arrow: 'up', tone: 'good' });
     expect(r.get('Bull Market Support Band')).toMatchObject({ value: 'darüber', tone: 'good' });
     expect(r.get('Pi Cycle Top')).toMatchObject({ value: 'kein Signal', meter: 80 });
-    expect(r.get('Fear & Greed')).toMatchObject({ value: '22 · Extreme Fear', meter: 22 });
+    expect(r.get('Fear & Greed (alternative.me)')).toMatchObject({ value: '22 · Extreme Fear', meter: 22 });
   });
 
   it('wertet steigende Zinsen als Bremse', () => {
@@ -23,7 +23,7 @@ describe('Indikatoren auf einen Blick', () => {
 
   it('lässt weg, wozu Daten fehlen', () => {
     const r = rows(bitcoinView({ rainbow: null, rainbowPosition: null, fearGreed: [], fedRate: [], fedBalance: [], gauge: null }));
-    for (const name of ['Rainbow Chart', '2-Year MA Multiplier', 'Fear & Greed', 'Fed Funds Rate', 'Fed Balance Sheet']) expect(r.has(name), name).toBe(false);
+    for (const name of ['Rainbow Chart', '2-Year MA Multiplier', 'Fear & Greed (alternative.me)', 'Fed Funds Rate', 'Fed Balance Sheet']) expect(r.has(name), name).toBe(false);
   });
 
   it('ordnet die Jahre des Zyklus ab dem Halving', () => {
