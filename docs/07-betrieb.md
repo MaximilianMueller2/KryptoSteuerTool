@@ -19,6 +19,15 @@ Stand: P3. Deployment (Caddy, GHCR, `docker-compose.prod.yml`) folgt in einem sp
   (Node-Version laut `src/frontend/.nvmrc`). Mit npm 10 bricht `npm install` wegen eines npm-Bugs ab
   (`Cannot read properties of null (reading 'edgesOut')`); Node 24 bringt npm 11 mit, dort läuft es.
 
+## Debuggen
+
+- **Abbrüche.** Ist ein Debugger angehängt, verlängert die App ihre Zeitlimits auf eine Stunde und lässt Anfragen zu Ende laufen, auch wenn der Browser die Seite verlässt
+  (`QuietDebugging`, #157). Sonst hielte die IDE ständig bei `OperationCanceledException` an, denn Zeitlimits laufen an einem Haltepunkt weiter. `Debugging:Quiet` schaltet das von Hand
+  (`true` oder `false`); ohne Debugger bleibt alles wie im Betrieb.
+- **Ohne Hintergrundabrufe.** Das Startprofil „KryptoSteuer.Api (ohne Hintergrundabrufe)“ ruft keine Konten ab und rechnet nichts vor. Praktisch, wenn man nur eine Stelle untersucht.
+- **Hält die IDE trotzdem an,** etwa beim Beenden der App: in den Ausnahmeeinstellungen das Anhalten bei `System.OperationCanceledException` und
+  `System.Threading.Tasks.TaskCanceledException` ausschalten.
+
 ## Programmversionen
 
 Dependabot schlägt wöchentlich Updates vor. Regeln (30.12.2026):
