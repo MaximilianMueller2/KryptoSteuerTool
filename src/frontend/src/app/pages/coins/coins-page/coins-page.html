@@ -1,6 +1,6 @@
 <header class="page-head">
   <h1 i18n="@@coins.title">Coin-Check</h1>
-  <p i18n="@@coins.intro">Was steckt hinter einem Coin, und welcher passt zu dir? Tippe an, was dir wichtig ist, und dann auf einen Coin für den ganzen Steckbrief. Keine Anlageempfehlung.</p>
+  <p i18n="@@coins.intro">Was steckt hinter einem Coin? Tippe auf einen Coin für den ganzen Steckbrief. Für alle gleich, keine Anlageempfehlung.</p>
 </header>
 
 @if (failed()) {
@@ -23,11 +23,11 @@
         </mat-select>
       </mat-form-field>
       <div class="pills" role="group" aria-label="Welche Coins zeigen" i18n-aria-label="@@coins.show">
-        @for (s of shows(); track s.id) { <button type="button" [class.on]="filter.show() === s.id" [attr.aria-pressed]="filter.show() === s.id" (click)="filter.show.set(s.id)" [attr.data-testid]="'show-' + s.id">{{ s.label }}</button> }
+        @for (s of shows; track s.id) { <button type="button" [class.on]="filter.show() === s.id" [attr.aria-pressed]="filter.show() === s.id" (click)="filter.show.set(s.id)" [attr.data-testid]="'show-' + s.id">{{ s.label }}</button> }
       </div>
     </div>
     <div class="want">
-      <strong id="want" i18n="@@coins.want">Was ist dir wichtig?</strong>
+      <strong id="want" i18n="@@coins.want">Wonach sortieren?</strong>
       <div class="pills" role="group" aria-labelledby="want">
         @for (a of aspects; track a.id) { <button type="button" [class.on]="wants(a.id)" [attr.aria-pressed]="wants(a.id)" (click)="toggle(a.id)" [title]="a.question" [attr.data-testid]="'want-' + a.id"><mat-icon aria-hidden="true">{{ a.icon }}</mat-icon>{{ a.label }}</button> }
       </div>
@@ -46,7 +46,7 @@
           <span class="who">
             <ks-provider-logo [name]="r.symbol" />
             <span class="text">
-              <span class="name"><strong>{{ r.name }}</strong><span class="muted">{{ r.symbol }}</span>@if (r.held) { <mat-icon class="held" title="In deinem Bestand" i18n-title="@@coins.heldTitle" aria-label="In deinem Bestand" i18n-aria-label="@@coins.heldTitle">account_balance_wallet</mat-icon> }@if (r.match !== null && r.scores) { <span class="match" [attr.data-testid]="'match-' + r.symbol">passt&ngsp;{{ score(r.match) }}&ngsp;von 5</span> }</span>
+              <span class="name"><strong>{{ r.name }}</strong><span class="muted">{{ r.symbol }}</span>@if (r.match !== null) { <span class="match" [attr.data-testid]="'match-' + r.symbol">{{ score(r.match) }}&ngsp;von 5</span> }</span>
               <span class="summary">{{ r.summary }}</span>
             </span>
           </span>
@@ -60,11 +60,11 @@
         <button type="button" class="row all" (click)="all.set(true)" data-testid="show-rest"><mat-icon>expand_more</mat-icon><span>Alle {{ rows().length }} Coins zeigen</span></button>
       }
     </section>
-    <p class="small muted" i18n="@@coins.legend">1 = schwach, 5 = sehr stark, ? = dazu fehlt eine belastbare Quelle. Der Maßstab steht in jedem Steckbrief. Oben auswählen, was dir wichtig ist, sortiert die Liste neu. Zahlen: CoinGecko.</p>
+    <p class="small muted" i18n="@@coins.legend">1 = schwach, 5 = sehr stark, ? = dazu fehlt eine belastbare Quelle. Der Maßstab steht in jedem Steckbrief. Oben gewählte Merkmale sortieren die Liste neu. Zahlen: CoinGecko.</p>
     @if (unranked()) { <p class="small muted" role="status" data-testid="unranked" i18n="@@coins.unranked">CoinGecko antwortet gerade nicht. Die Liste steht deshalb nach dem Alphabet statt nach der Größe.</p> }
   } @else {
     <section class="panel" data-testid="none">
-      <p i18n="@@coins.none">Kein Coin mit Steckbrief passt zu dieser Auswahl.</p>
+      <p i18n="@@coins.none">Kein Coin mit Steckbrief hat diese Merkmale.</p>
       <div class="row-actions">
         @if (lookup(); as s) { <a matButton="filled" [routerLink]="['/markt/krypto/coins', s]" data-testid="lookup">{{ s }}&ngsp;<ng-container i18n="@@coins.lookup">bei CoinGecko nachschlagen</ng-container></a> }
         <button matButton (click)="reset()" i18n="@@coins.reset">Alle Coins zeigen</button>

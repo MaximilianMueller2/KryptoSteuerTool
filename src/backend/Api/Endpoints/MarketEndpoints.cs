@@ -44,7 +44,7 @@ public static class MarketEndpoints
             .WithName("OutlookBoard").WithSummary("Kursprognose aller Aktienmärkte (stocks) oder Rohstoffe (commodities) für ein Jahr").Produces<OutlookBoard>().Produces(StatusCodes.Status404NotFound);
         group.MapGet("/outlook/{kind}/{id}", async (string kind, string id, AssetForecastService forecasts, AiService ai, CancellationToken cancellationToken) =>
             KindOf(kind) is { } k and not AssetClass.Crypto && await forecasts.GetAsync(k, id, cancellationToken) is { } view ? Results.Ok(await ai.BlendAsync(k, view, cancellationToken)) : Results.NotFound())
-            .WithName("AssetOutlook").WithSummary("Kursspannen, Kaufzonen und Rückrechnung eines Aktienmarkts oder Rohstoffs, dazu der Stand der KI-Korrektur").Produces<AssetOutlookView>().Produces(StatusCodes.Status404NotFound);
+            .WithName("AssetOutlook").WithSummary("Kursspannen, günstige Zonen und Rückrechnung eines Aktienmarkts oder Rohstoffs, dazu der Stand der KI-Korrektur").Produces<AssetOutlookView>().Produces(StatusCodes.Status404NotFound);
         group.MapGet("/knowledge", async (KnowledgeService knowledge, CancellationToken cancellationToken) => await knowledge.GetAsync(cancellationToken) is { } view ? Results.Ok(view) : Results.NoContent())
             .WithName("Knowledge").WithSummary("Allgemeines zur Geldanlage aus gemessener Geschichte, für alle gleich und ohne eigene Daten; 204, solange die Reihen fehlen").Produces<KnowledgeView>().Produces(StatusCodes.Status204NoContent);
         group.MapPost("/refresh", async (MarketService market, CancellationToken cancellationToken) => Results.Ok(await market.RefreshAsync(cancellationToken)))

@@ -1,6 +1,5 @@
-import { ageOf, holdings, match, percentText, priceText, supplyReading } from './coin-readings';
-import { card, cards, facts } from './testing';
-import { WealthView } from '../../core/api/wealth-api';
+import { ageOf, match, percentText, priceText, supplyReading } from './coin-readings';
+import { cards, facts } from './testing';
 
 const clean = (t: string | null) => t?.replace(/\s+/g, ' ');
 
@@ -30,17 +29,5 @@ describe('Lesart der Coin-Steckbriefe', () => {
     expect(clean(priceText(0.00008123))).toBe('0,0000812 €');
     expect(clean(percentText(-43.21))).toBe('−43 %');
     expect(clean(percentText(0.74))).toBe('+0,7 %');
-  });
-
-  it('erkennt den eigenen Bestand, auch über ein früheres Kürzel und Fonds auf einen Coin', () => {
-    const position = (symbol: string | null, coin: string | null, valueEur: number | null, quantity = 1) => ({ symbol, coin, valueEur, quantity, name: symbol ?? '' });
-    const view = {
-      groups: [
-        { class: 'Crypto', positions: [position('FTM', 'FTM', 10), position('BTC', 'BTC', 5), position('LEER', 'LEER', 0, 0), position('XYZ', null, null)] },
-        { class: 'Securities', positions: [position('ETF', 'BTC', 7), position('AKTIE', null, 99)] },
-      ],
-    } as unknown as WealthView;
-    expect([...holdings(view, cards)]).toEqual([['S', 10], ['BTC', 12], ['XYZ', null]]);
-    expect(holdings(view, [card('BTC', [])]).has('FTM')).toBe(true);
   });
 });

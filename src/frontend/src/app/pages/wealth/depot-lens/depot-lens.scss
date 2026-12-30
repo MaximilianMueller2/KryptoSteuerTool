@@ -4,8 +4,6 @@ ul { list-style: none; margin: 0; padding: 0; }
 .facts > span { display: grid; gap: 2px; align-content: start; }
 .facts strong { font: var(--mat-sys-title-large); font-variant-numeric: tabular-nums; }
 .word { font-weight: 600; }
-.good { color: var(--ks-ok); }
-.bad { color: var(--ks-low); }
 .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; }
 .wide { grid-column: 1 / -1; }
 .firms summary { display: grid; grid-template-columns: minmax(0, 13em) minmax(40px, 1fr) 4.5em 24px; align-items: center; gap: 12px; min-height: 36px; font: var(--mat-sys-body-medium); cursor: pointer; list-style: none; }

@@ -240,7 +240,7 @@ Eine einfache Rechnung nur aus damals bekannten Kursen: halber bisheriger Anstie
 - **Einflüsse** zählen nur nach der Regel in Abschnitt 6.
 - **Bilanz:** Neben jeder Prognose steht, wie gut die einfache Annahme „wie im langjährigen Schnitt“ gewesen wäre.
 
-### 5.3 Kaufzonen
+### 5.3 Kaufzonen (in der App heute „Günstige Zonen“)
 
 Die Idee von Bitcoin gilt auch hier: nur die günstigsten 10, 5 und 2 % der Tage. Gemessen wird bei Aktienindizes am 200-Week MA, bei Rohstoffen am realen Preis. Für Einzelaktien gibt es keine Kaufzonen.
 

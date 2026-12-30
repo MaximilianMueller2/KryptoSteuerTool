@@ -19,6 +19,13 @@ module.exports = tseslint.config(
     },
   },
   {
+    // Markt und eigene Daten bleiben getrennt (docs/32-konformitaet.md): Marktseiten zeigen allen dasselbe.
+    files: ['market', 'coins', 'equities', 'outlook', 'indicators', 'risk', 'bitcoin', 'knowledge'].map((p) => `src/app/pages/${p}/**/*.ts`).concat('src/app/core/news/**/*.ts'),
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [{ group: ['**/api/wealth-api', '**/api/finance-api', '**/api/money-ai-api', '**/core/stores/**', '**/core/freshness/**', '**/pages/wealth/**', '**/wealth/**', '**/finance/**', '**/filing/**'], message: 'Marktseiten kennen keine Daten des Nutzers (docs/32-konformitaet.md).' }, { group: ['**/api/ks-api'], importNames: ['KsApi'], message: 'Marktseiten kennen keine Daten des Nutzers (docs/32-konformitaet.md).' }] }],
+    },
+  },
+  {
     files: ['**/*.html'],
     extends: [...angular.configs.templateRecommended, ...angular.configs.templateAccessibility],
     rules: {},

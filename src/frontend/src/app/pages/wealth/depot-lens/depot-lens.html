@@ -4,7 +4,7 @@
     @if (firms().length) {
       <p class="sub" i18n="@@depot.lead">Deine Fonds in ihre Firmen zerlegt und mit deinen Aktien zusammengezählt.</p>
       <div class="facts">
-        @for (f of facts(); track f.id) { <span [attr.data-testid]="'depot-' + f.id"><span class="muted small">{{ f.name }}</span><strong [class]="f.id === 'spread' ? 'word ' + spread().tone : ''">{{ f.value }}</strong>@if (f.note) { <span class="small">{{ f.note }}</span> }</span> }
+        @for (f of facts(); track f.id) { <span [attr.data-testid]="'depot-' + f.id"><span class="muted small">{{ f.name }}</span><strong [class.word]="f.id === 'spread'">{{ f.value }}</strong>@if (f.note) { <span class="small">{{ f.note }}</span> }</span> }
       </div>
       <div class="columns">
         <div class="wide">
@@ -39,13 +39,13 @@
     }
     <details>
       <summary i18n="@@depot.how">Wie wird das gerechnet?</summary>
-      <p i18n="@@depot.howText">Die App erkennt am Namen, welchem Index ein Fonds folgt, und nimmt dessen Firmen aus der Fondsdatei von iShares. Prozente beziehen sich auf die {{ eur(d.analysedEur) }}, die sich zerlegen lassen, von {{ eur(d.valueEur) }} in Wertpapieren. „Breit gestreut“ heißt hier: wie mindestens 50 gleich große Firmen, unter 20 bestimmen wenige alles. Diese Grenzen sind gesetzt.</p>
-      <p i18n="@@depot.howOverlap">Überschneidung 70 % heißt: 70 von 100 Euro liegen in beiden Fonds in denselben Firmen. Das ist nicht schlecht, streut aber nicht zusätzlich.</p>
+      <p i18n="@@depot.howText">Die App erkennt am Namen, welchem Index ein Fonds folgt, und nimmt dessen Firmen aus der Fondsdatei von iShares. Prozente beziehen sich auf die {{ eur(d.analysedEur) }}, die sich zerlegen lassen, von {{ eur(d.valueEur) }} in Wertpapieren. „Viele Firmen“ heißt hier: wie mindestens 50 gleich große, „wenige“: unter 20. Diese Grenzen sind gesetzt und kein Urteil.</p>
+      <p i18n="@@depot.howOverlap">Überschneidung 70 % heißt: 70 von 100 Euro liegen in beiden Fonds in denselben Firmen. Zusammen verteilen sie das Geld dann kaum auf weitere Firmen.</p>
       @if (funds().length) {
         <ul class="plain" data-testid="depot-funds">@for (f of funds(); track f.name) { <li>{{ f.name }}: {{ f.like }} {{ f.index }}, Stand {{ f.day }}</li> }</ul>
       }
       @if (similar()) { <p class="muted small" i18n="@@depot.similar">„Ungefähr“: Der Index ist nicht derselbe, seine großen Firmen und Gewichte sind aber ähnlich.</p> }
-      <p class="muted small" i18n="@@depot.note">Richtwerte, keine Anlageempfehlung. Zählt nicht für die Steuer und geht nie an eine KI.</p>
+      <p class="muted small" i18n="@@depot.note">Beschreibt nur, was da ist. Keine Anlageempfehlung. Zählt nicht für die Steuer und geht nie an eine KI.</p>
     </details>
     @if (failed()) { <p class="muted small" role="status" i18n="@@depot.old">Gerade nicht erreichbar, du siehst den letzten Stand.</p> }
   </section>

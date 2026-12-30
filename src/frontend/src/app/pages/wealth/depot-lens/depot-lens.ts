@@ -13,11 +13,8 @@ const GAPS: Record<DepotGap, string> = {
 };
 const FEW = 8;
 
-/** Wie breit gestreut das Depot ist. Die Grenzen sind gesetzt, nicht gemessen. */
-export const spread = (effective: number): { text: string; tone: string } =>
-  effective < 20 ? { text: 'wenige Firmen bestimmen alles', tone: 'bad' } : effective < 50 ? { text: 'mittel gestreut', tone: 'mid' } : { text: 'breit gestreut', tone: 'good' };
-
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** Auf wie viele Firmen sich das Depot verteilt. Beschreibt nur, bewertet nicht: keine Farbe und kein Rat (docs/32-konformitaet.md). Die Grenzen sind gesetzt, nicht gemessen. */
+export const spread = (effective: number): string => (effective < 20 ? 'Auf wenige Firmen' : effective < 50 ? 'Auf einige Firmen' : 'Auf viele Firmen');
 
 /** „Was steckt wirklich in deinem Depot?“: Firmen, Länder und Branchen über alle Fonds und Aktien zusammen. */
 @Component({ selector: 'ks-depot-lens', imports: [MatButtonModule, MatIconModule, RouterLink, ShareBars], templateUrl: './depot-lens.html', styleUrl: './depot-lens.scss' })
@@ -30,14 +27,13 @@ export class DepotLens {
   protected readonly eur = formatEur;
   protected readonly percent = (v: number) => formatPercent(v);
 
-  protected readonly spread = computed(() => spread(this.depot()?.effective ?? 0));
   protected readonly facts = computed(() => {
     const d = this.depot();
     if (!d?.firms.length) return [];
     const [firm, land, world] = [d.firms[0], d.countries[0], d.world];
     const of = (name: string) => world?.countries.find((c) => c.name === name)?.weight;
     return [
-      { id: 'spread', name: 'Streuung', value: capital(this.spread().text), note: `so verteilt wie auf ${Math.round(d.effective).toLocaleString('de')} gleich große Firmen${world ? ` (Weltmarkt: ${Math.round(world.effective)})` : ''}` },
+      { id: 'spread', name: 'Verteilt', value: spread(d.effective), note: `so verteilt wie auf ${Math.round(d.effective).toLocaleString('de')} gleich große Firmen${world ? ` (Weltmarkt: ${Math.round(world.effective)})` : ''}` },
       { id: 'firm', name: 'Größte Firma', value: `${firm.name} ${formatPercent(firm.weight)}`, note: firm.via.length > 1 ? `steckt in ${firm.via.length} deiner Positionen` : '' },
       { id: 'country', name: 'Größtes Land', value: `${land.name} ${formatPercent(land.weight)}`, note: of(land.name) === undefined ? '' : `Weltmarkt: ${formatPercent(of(land.name)!)}` },
     ];

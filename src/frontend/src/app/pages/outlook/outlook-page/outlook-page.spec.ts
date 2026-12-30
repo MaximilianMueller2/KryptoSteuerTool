@@ -48,7 +48,7 @@ describe('OutlookPage', () => {
     expect(at('hidden')).toContain('Für 3 Jahre trafen');
     expect(at('moves')).toMatch(/in 1 Jahr.*12 %.*40 %/);
     await to('kaufen');
-    expect(at('buy-today')).toMatch(/Gerade keine Kaufzone.*36 % tiefer/);
+    expect(at('buy-today')).toMatch(/Gerade in keiner günstigen Zone.*36 % tiefer/);
     expect(at('buy-zones')).toMatch(/−46 % bis −36 %.*5 %.*−55 % und tiefer/);
     expect(at('buy-dips')).toMatch(/3 Monate ?−6 % ?−13 %/);
     await to('gruende');
@@ -72,7 +72,7 @@ describe('OutlookPage', () => {
     await to('spannen');
     expect(at('ranges')).toMatch(/heute \(11\.300 €\).*Preise je Tonne.*11\.100 – 13\.400 €/);
     await to('kaufen');
-    expect(at('no-zones')).toContain('keine Kaufzonen');
+    expect(at('no-zones')).toContain('keine günstigen Zonen');
     await to('gruende');
     expect(at('factors-counts')).toMatch(/200-Week MA.*\+29 % zum Schnitt.*−2 %/);
   });

@@ -1,6 +1,6 @@
 <ks-tile name="Was gerade passiert" icon="newspaper" link="/markt" [query]="{ ansicht: 'meldungen' }" testId="news">
   @if (mood(); as m) { <p class="mood" data-testid="mood"><span class="muted" i18n="@@newsTile.mood">Meldungen der letzten 48 Stunden:</span>&ngsp;<b [class]="m.tone">{{ m.word }}</b>&ngsp;<span class="muted small">({{ m.good }} gut, {{ m.bad }} schlecht für Kurse)</span></p> }
-  @if (items().length) { <ks-news-items [items]="items()" [held]="held()" /> }
+  @if (items().length) { <ks-news-items [items]="items()" /> }
   @else if (view()?.refreshing) { <p class="muted" role="status" i18n="@@newsTile.loading">Meldungen werden geladen …</p> }
   @else if (view()) { <p class="muted" data-testid="no-news">{{ view()!.error ?? 'In den letzten drei Tagen gab es keine Meldung.' }}</p> }
 </ks-tile>

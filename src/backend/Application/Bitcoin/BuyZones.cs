@@ -40,7 +40,7 @@ public sealed record BuyView(
     string Mark, double MarkPrice, BuyTrust Trust, int Zone, IReadOnlyList<BuyZone> Zones, BuyCheck Past, BuyCheck? Check, double UsualUp, double UsualGain, IReadOnlyList<BuyWaiting> Waiting, DateOnly Since);
 
 /// <summary>
-/// Kaufzonen: nur Kurse, die gemessen an einem langsamen Vergleichswert zu den günstigsten zehn Prozent aller Tage gehören. Für Bitcoin ist das der Realized Price, sonst der 200-Week MA.
+/// Günstige Zonen: nur Kurse, die gemessen an einem langsamen Vergleichswert zu den günstigsten zehn Prozent aller Tage gehören. Für Bitcoin ist das der Realized Price, sonst der 200-Week MA.
 /// Reine Funktion, nur Anzeige, keine Empfehlung.
 /// </summary>
 public static class BuyZones

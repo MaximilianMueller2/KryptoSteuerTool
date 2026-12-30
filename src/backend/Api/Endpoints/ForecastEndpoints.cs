@@ -24,7 +24,7 @@ public static class ForecastEndpoints
                     return Results.Problem("Die Kurse dieses Coins sind gerade nicht erreichbar.", statusCode: StatusCodes.Status502BadGateway);
                 }
             })
-            .WithName("Forecast").WithSummary("Wahrscheinliche Kursspannen, Szenarien nach Elliott und Kaufzonen mit ihrer bisherigen Trefferquote; ein neuerer Stand entsteht im Hintergrund (Feld refreshing)")
+            .WithName("Forecast").WithSummary("Wahrscheinliche Kursspannen, Szenarien nach Elliott und günstige Zonen mit ihrer bisherigen Trefferquote; ein neuerer Stand entsteht im Hintergrund (Feld refreshing)")
             .Produces<ForecastView>().Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status502BadGateway);
         group.MapGet("/{symbol}/candles", async (string symbol, WeekCandles candles, ILogger<WeekCandles> logger, CancellationToken cancellationToken) =>
             {

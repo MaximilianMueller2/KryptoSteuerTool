@@ -26,7 +26,7 @@ Dieselben Anbieter und Schlüssel nutzen auch die Prüfung der Weltlage im Black
 - **Momentane Unsicherheit** wie eine offene Abstimmung oder eine einzelne Schlagzeile darf laut Auftrag nur die Spannen für 7 und 30 Tage verändern.
 - **Vergleich:** Gespeichert und in der Bilanz verglichen wird immer die reine Rechnung der App; auch die KI bekommt nur diese zu sehen. Sonst würde sie ihre eigene Korrektur bestätigen.
 
-Hoch und Tief des Zyklus, Kauf- und Verkaufsbereiche, Kaufzonen und die Rückrechnung beruhen weiter allein auf der App. 50 %, sieben Tage und 20 Fälle sind vorsichtig gesetzt, nicht aus Daten gelernt: Für eine Rückrechnung gibt es keine früheren Analysen.
+Hoch und Tief des Zyklus, Bereiche für Tief und Hoch, günstige Zonen und die Rückrechnung beruhen weiter allein auf der App. 50 %, sieben Tage und 20 Fälle sind vorsichtig gesetzt, nicht aus Daten gelernt: Für eine Rückrechnung gibt es keine früheren Analysen.
 
 ## Regelmäßig erneuern
 
@@ -39,7 +39,7 @@ letzten selbst gestarteten Analyse. Die Einstellung gilt je Coin, Markt oder Roh
 | Teil | Inhalt |
 | --- | --- |
 | Spannen | für 7 Tage, 1, 2, 3 und 6 Monate und 1 Jahr neben denen der App, jeweils mit Begründung |
-| Kaufzonen | ein bis drei Kursbereiche, in denen Kaufzonen der App, Unterstützungen, Zyklus und aktuelle Lage zusammenfallen, mit Begründung und Gegenargument |
+| Günstige Zonen | ein bis drei Kursbereiche, in denen günstige Zonen der App, Unterstützungen, Zyklus und aktuelle Lage zusammenfallen, mit Begründung und Gegenargument |
 | Korrekturen | wo die Rechnung in die Irre führt: was die App sagt, was die KI annimmt, warum |
 | Zonen und Muster | Urteil zu Boden- und Top-Zonen und Mustern der Chartanalyse: spricht dafür, unklar, spricht dagegen |
 | Szenarien | mehr als 10 % höher, dazwischen, mehr als 10 % tiefer in 90 Tagen, neben den Anteilen der App |
@@ -52,7 +52,7 @@ Welche Faktoren die App selbst rechnet, welche nichts brachten und welche nur di
 ## Was die App prüft
 
 - **Spannen** sind Korrekturen, keine neue Welt: Die Mitte muss in der 80-%-Spanne der App liegen, die Breite darf höchstens dreimal so groß oder ein Drittel so groß sein (`AiPrompt.Plausible`). Sonst fällt die Spanne weg, und die Seite sagt das.
-- **Kaufzonen** müssen zwischen dem 0,4- und dem 1,02-Fachen des Kurses liegen und höchstens 35 % breit sein (`AiPrompt.Sensible`), sonst fallen sie weg.
+- **Günstige Zonen** müssen zwischen dem 0,4- und dem 1,02-Fachen des Kurses liegen und höchstens 35 % breit sein (`AiPrompt.Sensible`), sonst fallen sie weg.
 - **Szenarien** müssen genau drei sein und ungefähr 100 % ergeben, sonst wird die Antwort verworfen.
 - **Adressen** erscheinen nur, wenn sie in den Suchtreffern oder unter den mitgegebenen Beiträgen vorkamen. Ob die Meldung den Inhalt richtig wiedergibt, prüft die App nicht. Gemini nennt Quellen meist nur als Weiterleitung von Google;
   sie stehen dann gesammelt unter „Suche der KI“, und einzelne Meldungen tragen „ohne geprüfte Quelle“.
@@ -84,9 +84,9 @@ Jeder der 42 Aktienmärkte und 14 Rohstoffe wird einzeln geprüft (`AssetSubject
 | Zeiträume | 7 Tage bis 1 Jahr | 1, 3, 6 und 12 Monate, nur wo die App selbst eine freigegebene Spanne zeigt. Zu gesperrten Zeiträumen verwirft die App jede Angabe der KI |
 | Angaben | Kurse in Dollar | nur Prozent gegenüber dem letzten Schlusskurs |
 | Überholt durch Kurssprung | 7-Tage-Spanne verlassen | 1-Monats-Spanne verlassen |
-| Szenarien, Kaufzonen, andere Coins | ja | nein |
+| Szenarien, günstige Zonen, andere Coins | ja | nein |
 | Beiträge von X | auf Wunsch | nie |
-| Wirkung | Rechnung „Mit KI“ | Umschalter „Mit KI“ und „App“ in Überblick und Kursspannen; Spannen über ein Jahr, Kaufzonen, Einflüsse und Track Record bleiben die der App |
+| Wirkung | Rechnung „Mit KI“ | Umschalter „Mit KI“ und „App“ in Überblick und Kursspannen; Spannen über ein Jahr, günstige Zonen, Einflüsse und Track Record bleiben die der App |
 
 Gewicht, Auslaufen nach sieben Tagen und die Grenzen für Mitte und Breite sind dieselben wie bei Bitcoin.
 

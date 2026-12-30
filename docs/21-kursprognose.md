@@ -9,11 +9,11 @@ Der Grundsatz: Ein Zeitraum erscheint nur, wenn dieselbe Rechnung früher verlä
 ## Aufbau
 
 - **Auswahl:** `?wert=`, geteilt mit Marktlage und Indikatoren.
-- **Ansichten** (`?ansicht=`): Überblick (Kacheln, Trichter, alle Werte im Vergleich), Kursspannen (darin aufklappbar Einflüsse und Track Record), Kaufzonen.
+- **Ansichten** (`?ansicht=`): Überblick (Kacheln, Trichter, alle Werte im Vergleich), Kursspannen (darin aufklappbar Einflüsse und Track Record), günstige Zonen.
 - **KI:** Über allen Ansichten steht der Kasten „Genauere Prognose mit KI“ ([13](13-ki-analyse.md)). Zählt eine Analyse, schaltest du in Überblick und Kursspannen zwischen „Mit KI“ und „App“ um. Alle Trefferquoten auf dieser Seite gelten nur für die App.
 - **Aktienmärkte** stehen als Fonds mit Ausschüttungen in den Daten. Ihr Preis je Anteil sagt nichts, deshalb nennt die Seite Prozente gegenüber heute. Rohstoffe haben einen Preis in Euro je üblicher Einheit.
 - **Hinweis bei Energie, Industriemetallen und Ernten:** Ein Fonds auf den Rohstoff kann deutlich schlechter laufen als sein Preis.
-- Frontend: `pages/outlook` (`outlook-page`, `outlook-chart`, `outlook-moves`, `outlook-compare`, `outlook-record`, `outlook-factors`, Deutungen in `outlook-readings.ts`). Spannen, Kaufzonen und Kacheln teilen sich die Seiten für Coins, Aktien und Rohstoffe (`price-ranges`, `buy-zones` über `BuyModel`, `glance-tiles`).
+- Frontend: `pages/outlook` (`outlook-page`, `outlook-chart`, `outlook-moves`, `outlook-compare`, `outlook-record`, `outlook-factors`, Deutungen in `outlook-readings.ts`). Spannen, günstige Zonen und Kacheln teilen sich die Seiten für Coins, Aktien und Rohstoffe (`price-ranges`, `buy-zones` über `BuyModel`, `glance-tiles`).
 - `GET /api/market/outlook/{Klasse}` nennt alle Werte mit ihrer Spanne in einem Jahr, `GET /api/market/outlook/{Klasse}/{id}` einen Wert vollständig. Gerechnet wird im Hintergrund, die Seite zeigt sofort den letzten Stand (`AssetForecastService`).
 
 ## Berechnung (`Application/Assets/AssetOutlook`)
@@ -37,7 +37,7 @@ Für jeden Monat rechnet die App die Prognose nach, die sie damals gestellt hät
 
 Zu enge Spannen fallen damit ebenso durch wie zu weite.
 
-### Kaufzonen
+### Günstige Zonen
 
 Dieselbe Rechnung wie bei Coins (`BuyZones`): die günstigsten 10, 5 und 2 % der Tage, gemessen am 200-Week MA. Waren günstige Kurse früher eine Falle, nennt die App keine Zone. Die Chance, eine Zone zu erreichen, kommt aus den tiefsten Kursen früherer Zeiträume.
 

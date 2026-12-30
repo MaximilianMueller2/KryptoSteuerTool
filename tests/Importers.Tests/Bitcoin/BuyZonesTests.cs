@@ -2,7 +2,7 @@ using KryptoSteuer.Application.Bitcoin;
 
 namespace KryptoSteuer.Importers.Tests.Bitcoin;
 
-/// <summary>Kaufzonen, mit erfundenen Kursen.</summary>
+/// <summary>Günstige Zonen, mit erfundenen Kursen.</summary>
 public class BuyZonesTests
 {
     private static readonly DateOnly Start = new(2013, 1, 1);

@@ -1,7 +1,7 @@
 <header class="page-head">
   <a class="back" routerLink="/konten"><mat-icon aria-hidden="true">arrow_back</mat-icon><ng-container i18n="@@finder.back">Konten</ng-container></a>
   <h1 i18n="@@finder.title">Passende Börse finden</h1>
-  <p i18n="@@finder.lead">Ein paar Antworten, eine Empfehlung: Wo kaufst du Krypto, Aktien oder beides am besten?</p>
+  <p i18n="@@finder.lead">Ein Vergleich nach deinen Angaben: Welcher Anbieter kann, was du brauchst, und was kostet er?</p>
 </header>
 
 <section class="panel ask" aria-label="Deine Antworten" i18n-aria-label="@@finder.answers">
@@ -35,12 +35,12 @@
 </section>
 
 @if (best(); as b) {
-  <h2 i18n="@@finder.best">Passt am besten zu dir</h2>
+  <h2 i18n="@@finder.best">Erfüllt deine Angaben am besten</h2>
   <ks-venue-card kind="best" [ranked]="b" [currency]="currency()" />
   @if (gaps().length) {
     <div class="tied" data-testid="gaps"><mat-icon class="warn" aria-hidden="true">warning</mat-icon><div><strong i18n="@@finder.gaps">Kein Anbieter kann hier nachweislich alles, was du brauchst.</strong>
       <ul>@for (g of gaps(); track g.id) {
-        <li>{{ g.label }}: @if (g.absent) { <ng-container i18n="@@finder.gapAbsent">gibt es bei {{ b.venue.name }} nicht oder kaum</ng-container> } @else { <ng-container i18n="@@finder.gapOpen">bei {{ b.venue.name }} nicht belegt</ng-container> }@if (g.who) {<ng-container i18n="@@finder.gapWho">, dafür passt {{ g.who }}</ng-container>}.</li>
+        <li>{{ g.label }}: @if (g.absent) { <ng-container i18n="@@finder.gapAbsent">gibt es bei {{ b.venue.name }} nicht oder kaum</ng-container> } @else { <ng-container i18n="@@finder.gapOpen">bei {{ b.venue.name }} nicht belegt</ng-container> }@if (g.who) {<ng-container i18n="@@finder.gapWho">, das kann {{ g.who }}</ng-container>}.</li>
       }</ul></div></div>
   }
   @if (tied(); as t) { <p class="tied" data-testid="tied"><mat-icon aria-hidden="true">drag_handle</mat-icon><span i18n="@@finder.tied"><strong>Gleichauf: {{ t }}.</strong> Nach diesem Maßstab passen sie genauso gut.</span></p> }
@@ -52,7 +52,7 @@
         <li><mat-icon class="warn" aria-hidden="true">trending_down</mat-icon><span i18n="@@finder.leverageLoss"><strong>Bei 10-fachem Hebel reichen rund 10 % gegen dich,</strong> und der ganze Einsatz ist weg. Der Preis oben gilt für normale Käufe; beim Hebeln kommen laufende Kosten dazu.</span></li>
         @if (wishes().purpose !== 'stocks' && wishes().home !== 'CH') {
           <li><mat-icon aria-hidden="true">gavel</mat-icon><span i18n="@@finder.leverageCap"><strong>Die Grenze könnte sinken.</strong> Die EU-Aufsicht ESMA zählt solche Futures wahrscheinlich zu den CFDs (Februar 2026). Dann wären für Privatkunden bei Krypto nur noch 2-fach erlaubt. <a href="https://www.esma.europa.eu/node/228326" target="_blank" rel="noopener noreferrer">ESMA</a></span></li>
-          <li><mat-icon aria-hidden="true">help</mat-icon><span i18n="@@finder.leverageBitget"><strong>Und Bitget?</strong> Dort geht mit bis zu 150-fach viel mehr als bei Bitvavo oder den Börsen hier. Bitget führt Deutschland, Österreich und Frankreich aber selbst als gesperrt, und seine EU-Lizenz deckt keine Futures ab. Deshalb empfiehlt die App es nicht. <a href="https://cryptoticker.io/en/bitget-eu-mica-licence/" target="_blank" rel="noopener noreferrer">Cryptoticker</a></span></li>
+          <li><mat-icon aria-hidden="true">help</mat-icon><span i18n="@@finder.leverageBitget"><strong>Und Bitget?</strong> Dort geht mit bis zu 150-fach viel mehr als bei Bitvavo oder den Börsen hier. Bitget führt Deutschland, Österreich und Frankreich aber selbst als gesperrt, und seine EU-Lizenz deckt keine Futures ab. Deshalb steht es hier nicht zur Wahl. <a href="https://cryptoticker.io/en/bitget-eu-mica-licence/" target="_blank" rel="noopener noreferrer">Cryptoticker</a></span></li>
         }
       </ul>
     </section>
@@ -86,7 +86,7 @@
 </section>
 
 @if (others().length) {
-  <h2 i18n="@@finder.others">Weitere Anbieter, passendste zuerst</h2>
+  <h2 i18n="@@finder.others">Weitere Anbieter, höchste Punktzahl zuerst</h2>
   <p class="muted" data-testid="legend"><ng-container i18n="@@finder.legend">Punkte von links:</ng-container> {{ labels() }}.</p>
   <div class="others">@for (r of others(); track r.venue.name) { <ks-venue-card kind="other" [ranked]="r" [currency]="currency()" /> }</div>
 }
@@ -105,9 +105,10 @@
     <li i18n="@@finder.howCost"><strong>Kosten:</strong> Gebühr für deinen Betrag. Krypto gilt bis 0,4 % als gut und bis 1 % als mittel, Aktien bis 0,15 % und bis 0,6 %. Nennt ein Anbieter seinen Kursaufschlag nicht, gibt es höchstens „mittel“.</li>
     <li i18n="@@finder.howSafety"><strong>Schutz bei Pleite:</strong> gut mit gesetzlicher Einlagensicherung für dein Guthaben, mittel bei getrennter Verwahrung ohne diese Garantie.</li>
     <li i18n="@@finder.howStress"><strong>Erreichbar im Ansturm:</strong> schwach, wenn der Anbieter an einem Tag mit großem Ansturm gestört war; mittel, wenn nur kleinere Störungen belegt sind. „Gut“ vergibt die App nicht, weil niemand das neutral misst.</li>
+    <li i18n="@@finder.howApp"><strong>Passt zu dieser App:</strong> gut, wenn Buchungen von selbst kommen, mittel bei direkt lesbarem Export, sonst schwach.</li>
     <li i18n="@@finder.howOpen"><strong>Nicht belegt</strong> zählt zwischen schwach und mittel.</li>
     <li i18n="@@finder.howWeight">Was dir am wichtigsten ist, zählt dreifach.</li>
   </ul>
 </details>
 
-<p class="asof" data-testid="asof"><mat-icon aria-hidden="true">event</mat-icon><span i18n="@@finder.asof">Stand {{ asOf }}, zusammengetragen aus Websuchen, nicht in echten Konten geprüft. Preise ändern sich: Sieh vor dem Eröffnen in die Preisliste des Anbieters. Die App bekommt keine Provision, und das ist keine Anlageberatung.</span></p>
+<p class="asof" data-testid="asof"><mat-icon aria-hidden="true">event</mat-icon><span i18n="@@finder.asof">Stand {{ asOf }}, zusammengetragen aus Websuchen, nicht in echten Konten geprüft. Preise ändern sich: Sieh vor dem Eröffnen in die Preisliste des Anbieters. Verglichen sind {{ count }} Anbieter, nicht der ganze Markt. Kein Anbieter zahlt dafür, und das ist keine Anlageberatung.</span></p>

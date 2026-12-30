@@ -11,13 +11,13 @@ describe('Passende Börse finden', () => {
   const click = (f: ComponentFixture<VenueFinder>, id: string) => { el(f, id)!.click(); f.detectChanges(); };
   const best = (f: ComponentFixture<VenueFinder>) => el(f, 'best')!.getAttribute('data-venue');
 
-  it('empfiehlt ohne Eingabe sofort einen Anbieter mit Kosten, Reserve und Stand', () => {
+  it('nennt ohne Eingabe sofort einen Anbieter mit Kosten, Reserve und Stand', () => {
     const f = open();
     expect(best(f)).toBeTruthy();
     expect(text(f, 'best')).toMatch(/\d,\d\d €/);
     expect(el(f, 'reserve')!.getAttribute('data-venue')).not.toBe(best(f));
     expect(text(f, 'asof')).toContain('28.12.2026');
-    expect(text(f, 'asof')).toContain('keine Provision');
+    expect(text(f, 'asof')).toContain('nicht der ganze Markt');
   });
 
   it('richtet sich nach Wohnort, Zweck und Betrag', () => {

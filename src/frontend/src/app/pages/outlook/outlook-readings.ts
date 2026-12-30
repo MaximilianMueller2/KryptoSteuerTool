@@ -84,10 +84,10 @@ export function tilesOf(v: AssetOutlookView): Tile[] {
     main && { view: 'spannen', title: `In ${when === '1 Jahr' ? 'einem Jahr' : when}`, value: longChance(main.range.up), about: `Chance auf mehr als heute, Mitte der Prognose ${change(main.range.mid)}`, bar: main.range.up },
     main && { id: 'span', view: 'spannen', title: 'Weiter Bereich', value: `${change(main.range.low)} bis ${change(main.range.high)}`, about: `Darin liegt der Kurs in ${when} mit 80 % Chance` },
     !!buy && (buy.trust === 'None'
-      ? { view: 'kaufen', title: 'Kaufzone', value: 'keine verlässliche', about: 'Günstige Kurse fielen früher weiter' }
+      ? { view: 'kaufen', title: 'Günstige Zone', value: 'keine verlässliche', about: 'Günstige Kurse fielen früher weiter' }
       : buy.zone >= 0
-        ? { view: 'kaufen', title: 'Kaufzone', value: `Zone ${buy.zone + 1} von ${buy.zones.length}`, about: 'Der Kurs ist gerade selten günstig' }
-        : { view: 'kaufen', title: 'Nächste Kaufzone', value: `ab ${amounts.price(buy.zones[0].to)}`, about: amounts.now ? `${move(buy.zones[0].to, v.price)} bis dahin` : 'gegenüber heute' }),
+        ? { view: 'kaufen', title: 'Günstige Zone', value: `Zone ${buy.zone + 1} von ${buy.zones.length}`, about: 'Der Kurs ist gerade selten günstig' }
+        : { view: 'kaufen', title: 'Nächste günstige Zone', value: `ab ${amounts.price(buy.zones[0].to)}`, about: amounts.now ? `${move(buy.zones[0].to, v.price)} bis dahin` : 'gegenüber heute' }),
     swing && { id: 'swing', view: 'gruende', title: 'Schwankung', value: swing.name, about: swing.about },
     !!main?.record && { view: 'bilanz', title: 'Traf früher zu', value: chance(main.record.inside), about: `So oft lag der Kurs nach ${when} im weiten Bereich; 80 % wären genau richtig`, bar: main.record.inside },
   ];

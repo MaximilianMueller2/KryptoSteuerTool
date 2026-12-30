@@ -13,7 +13,7 @@
     </details>
   }
   @switch (group().class) {
-    @case ('Crypto') { <p class="links small"><a routerLink="/cockpit" fragment="bestand" i18n="@@wealth.toHoldings">Wann ist was steuerfrei?</a>&ngsp;<a routerLink="/markt/krypto/indikatoren" [queryParams]="{ ansicht: 'zyklus' }" i18n="@@wealth.toBitcoin">Wo steht Bitcoin im Zyklus?</a></p> }
+    @case ('Crypto') { <p class="links small"><a routerLink="/cockpit" fragment="bestand" i18n="@@wealth.toHoldings">Wann ist was steuerfrei?</a></p> }
     @case ('Securities') { <details class="more"><summary i18n="@@wealth.securitiesWhy">Woher kommen die Kurse?</summary><p class="muted small" i18n="@@wealth.securitiesNote">Fonds auf einen Coin folgen dem aktuellen Kurs dieses Coins. Für andere Wertpapiere gibt es keine freie amtliche Kursquelle: Dort gilt der Kurs deines letzten Kaufs oder Verkaufs, über den Stift trägst du den heutigen ein.</p></details> }
   }
 </details>

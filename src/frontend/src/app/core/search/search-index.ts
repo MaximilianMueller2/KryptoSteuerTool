@@ -37,7 +37,7 @@ const MENU: SearchEntry[] = NAV_AREAS.flatMap((a) => [
 /** Alles, was man in der App finden kann, außer den einzelnen Coins. */
 export const ENTRIES: SearchEntry[] = [
   ...MENU,
-  { title: 'Passende Börse finden', about: 'Welche Börse oder welcher Broker passt zu mir?', icon: 'travel_explore', link: '/konten/finden', words: 'Empfehlung Vergleich Gebühren MiCA Lizenz Insolvenz Pleite Einlagensicherung sicher günstig Anbieter Broker' },
+  { title: 'Passende Börse finden', about: 'Welche Börse oder welcher Broker kann, was ich brauche?', icon: 'travel_explore', link: '/konten/finden', words: 'Vergleich Gebühren MiCA Lizenz Insolvenz Pleite Einlagensicherung sicher günstig Anbieter Broker' },
   { title: 'Marktlage OG-Coins', about: 'Wie steht es um Ethereum, XRP und die anderen alten Coins?', icon: 'history_edu', link: '/markt/krypto/lage/og-coins', words: 'ETH Litecoin Cardano Dogecoin Urgesteine' },
   { title: 'Marktlage Altcoins', about: 'Wie steht es um die neueren Coins?', icon: 'scatter_plot', link: '/markt/krypto/lage/altcoins', words: 'Solana BNB Dominanz Altcoin Season Stablecoins' },
   view('Ein Aktienmarkt genau', 'Woher kam die Entwicklung, und was steckt drin?', 'pie_chart', '/markt/aktien/lage', 'genau', 'Steckbrief Termine Fed EZB Zinsentscheid Währung Wechselkurs Ausschüttungen Dividende größte Firmen Branchen Inflation Arbeitslosigkeit OECD ETF Zusammensetzung'),
@@ -75,10 +75,10 @@ export const ENTRIES: SearchEntry[] = [
   view('Sentiment & Fed', 'Wie gierig sind die Anleger?', 'mood', INDICATORS, 'stimmung', 'Fear & Greed Index Angst Gier Leitzins Bilanz'),
   view('Chartanalyse', 'Welche Muster stecken in den Kerzen?', 'candlestick_chart', INDICATORS, 'muster', 'Patterns Structure Kerzen Unterstützung Widerstand Elliott'),
   view('Liquidations', 'Wo würden gehebelte Wetten geschlossen?', 'local_fire_department', INDICATORS, 'hebel', 'Hebel Leverage Futures Liquidation Heatmap'),
-  view('Kaufzonen', 'Welche Kurse waren selten so günstig?', 'shopping_cart', FORECAST, 'kaufen', 'DCA Sparplan einsteigen nachkaufen'),
+  view('Günstige Zonen', 'Welche Kurse waren selten so günstig?', 'savings', FORECAST, 'kaufen', 'Kaufzone DCA'),
   view('Kursspannen', 'Wo könnte der Kurs wann stehen?', 'expand', FORECAST, 'spannen', 'Kursziel Wahrscheinlichkeit Hoch Tief'),
   view('Signale für Boden und Top', 'Deutet etwas auf eine Wende hin?', 'notifications_active', FORECAST, 'signale', 'Boden Top verkaufen'),
-  view('Zyklus und zermürbende Phasen', 'Wann wären Kauf oder Verkauf nach dem Zyklus günstig?', 'hourglass_top', FORECAST, 'zyklus', 'Korrektur Bullenmarkt Bärenmarkt'),
+  view('Zyklus und zermürbende Phasen', 'Wo lägen Tief und Hoch nach dem Zyklus?', 'hourglass_top', FORECAST, 'zyklus', 'Korrektur Bullenmarkt Bärenmarkt'),
   { title: 'Prognose mit KI prüfen', about: 'Was sagt eine KI zu aktuellen Ereignissen?', icon: 'auto_awesome', link: FORECAST, query: { coin: 'BTC', ki: 'offen' }, words: 'Claude Gemini künstliche Intelligenz Analyse genauer API Key' },
   { title: 'Kursprognose Aktien mit KI prüfen', about: 'Was ändern Gewinne, Zinsen und Zölle an der Prognose?', icon: 'auto_awesome', link: '/markt/aktien/prognose', query: { ki: 'offen' }, words: 'Claude Gemini künstliche Intelligenz Analyse Aktienmarkt Zölle' },
   { title: 'Kursprognose Rohstoffe mit KI prüfen', about: 'Was ändern Förderung, Lager und Wetter an der Prognose?', icon: 'auto_awesome', link: '/markt/rohstoffe/prognose', query: { ki: 'offen' }, words: 'Claude Gemini künstliche Intelligenz Analyse OPEC' },

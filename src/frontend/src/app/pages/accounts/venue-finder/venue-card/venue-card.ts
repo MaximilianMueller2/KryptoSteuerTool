@@ -15,7 +15,7 @@ export function costText(cost: Cost, currency: string): string {
   return [crypto, cost.stocks === null ? '' : `${money(cost.stocks)}${both ? ' Aktien' : ''}`].filter((t) => !!t).join(' · ');
 }
 
-/** Ein Anbieter: groß als Empfehlung, sonst als Zeile zum Aufklappen. */
+/** Ein Anbieter: groß an erster Stelle, sonst als Zeile zum Aufklappen. */
 @Component({
   selector: 'ks-venue-card',
   imports: [NgTemplateOutlet, RouterLink, MatButtonModule, MatIconModule, ProviderLogo],

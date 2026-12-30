@@ -82,9 +82,9 @@ export class ForecastPage implements OnInit {
         { id: 'spannen', label: 'Wo könnte der Kurs wann stehen?' },
         { id: 'gruende', label: 'Einflüsse', question: 'Was schiebt den Kurs?' },
       ]),
-      ...grouped('Kaufen & Verkaufen', [
-        ...(v?.buy || bitcoin ? [{ id: 'kaufen', label: 'Kaufzonen', question: 'Welche Kurse waren gemessen an der Geschichte selten so günstig?' }] : []),
-        ...(v?.outlook.cycle || (!v && bitcoin) ? [{ id: 'zyklus', label: 'Zyklus', question: bitcoin ? 'Wann wären Kauf oder Verkauf nach dem Vierjahreszyklus günstig?' : 'Wann wären Kauf oder Verkauf günstig, und was, wenn Bitcoin korrigiert?' }] : []),
+      ...grouped('Zonen & Zyklus', [
+        ...(v?.buy || bitcoin ? [{ id: 'kaufen', label: 'Günstige Zonen', question: 'Welche Kurse waren gemessen an der Geschichte selten so günstig?' }] : []),
+        ...(v?.outlook.cycle || (!v && bitcoin) ? [{ id: 'zyklus', label: 'Zyklus', question: bitcoin ? 'Wo lägen Tief und Hoch nach dem Vierjahreszyklus?' : 'Wo lägen Tief und Hoch, und was, wenn Bitcoin korrigiert?' }] : []),
         { id: 'signale', label: 'Signale', question: 'Deutet etwas auf einen Boden oder ein Top?' },
       ]),
     ];

@@ -65,9 +65,6 @@ export class StartPage {
     return stored?.pricesAtUtc || live?.atUtc ? { ...stored?.eurPrices, ...(live?.atUtc ? live.eurPrices : {}) } : null;
   });
 
-  /** Coins, zu denen Meldungen vorgehen. */
-  protected readonly held = computed(() => [...new Set([...(this.holdings() ?? []).map((h) => h.asset), ...(this.storedWealth() ? coinsOf(this.storedWealth()!) : [])])]);
-
   /** Abgegeben wird meist für das letzte abgeschlossene Jahr. */
   protected readonly year = new Date().getFullYear() - 1;
   protected readonly steps = computed(() => {

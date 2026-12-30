@@ -51,7 +51,8 @@ describe('Startseite', () => {
     const { fixture } = open({ years: [year], accounts: 2, transactions: 18, accountStats: [account('b', 'Bitget'), account('a', 'Bitvavo')] });
     expect(el(fixture, 'first')).toBeNull();
     expect(text(fixture, 'start-wealth')).toContain('1.235 €');
-    expect(text(fixture, 'news-item')).toContain('hast du: BTC');
+    // Meldungen stehen für alle gleich da, ohne Verbindung zum eigenen Bestand.
+    expect(text(fixture, 'news-item')).not.toContain('hast du');
     expect(text(fixture, 'free-percent')).toBe('50 %');
     expect(text(fixture, 'free-next')).toContain('BTC ganz ab 02.01.2099');
     expect(text(fixture, 'start-tax')).toContain(`Steuer ${year}`);
