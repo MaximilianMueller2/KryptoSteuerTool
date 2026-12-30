@@ -56,7 +56,7 @@ public static class ReturnEstimate
         };
     }
 
-    /// <summary>Genutzte gesetzliche Möglichkeiten. Die Wirkung ist der Unterschied zur selben Rechnung ohne den jeweiligen Punkt.</summary>
+    /// <summary>Was in der Rechnung berücksichtigt ist, als Tatsache benannt und nie als Rat. Die Wirkung ist der Unterschied zur selben Rechnung ohne den jeweiligen Punkt.</summary>
     public static IReadOnlyList<ReturnBenefit> Benefits(IncomeTaxInput input, IncomeTaxEstimate? estimate, IReadOnlySet<ReturnArea> areas, ReturnInputs i, CryptoFacts c)
     {
         var list = new List<ReturnBenefit>();
@@ -68,10 +68,10 @@ public static class ReturnEstimate
 
         var cap = input.Capital;
         if (cap.FuturesNet < 0m && cap.DomesticIncome > 0m)
-            Add("Futures-Verluste mit Broker-Gewinnen verrechnen", $"{E(-cap.FuturesNet)} Verlust mindern die beim Broker versteuerten Erträge.",
+            Add("Futures-Verluste und Broker-Erträge", $"{E(-cap.FuturesNet)} Verlust mindern die beim Broker versteuerten Erträge.",
                 "§ 20 Abs. 6, § 32d Abs. 4 EStG", Effect(input with { Capital = cap with { FuturesNet = 0m } }));
         if (cap.WithheldTax > 0m && (i.AllowanceUsed ?? 0m) < 1000m)
-            Add("Sparer-Pauschbetrag voll nutzen", $"Beim Broker sind erst {E(i.AllowanceUsed ?? 0m)} von 1.000 € genutzt.",
+            Add("Sparer-Pauschbetrag", $"Beim Broker sind erst {E(i.AllowanceUsed ?? 0m)} von 1.000 € genutzt.",
                 "§ 20 Abs. 9 EStG", Effect(input with { Capital = cap with { AllowanceUsedElsewhere = Math.Min(1000m, cap.AllowanceUsedElsewhere + 1000m - (i.AllowanceUsed ?? 0m)) } }));
         if (estimate is { TariffForCapital: true })
             Add("Günstigerprüfung", "Dein persönlicher Steuersatz ist niedriger als 25 % auf Kapitalerträge.", "§ 32d Abs. 6 EStG", estimate.Refund - estimate.RefundWithoutTariff);
@@ -91,28 +91,28 @@ public static class ReturnEstimate
             if (c.Section23BelowLimit && c.Section23Total > 0m)
                 Add("Krypto-Gewinn bleibt steuerfrei", $"{E(c.Section23Total)} liegen unter der Freigrenze.", "§ 23 Abs. 3 Satz 5 EStG", null, evenWithoutEffect: true);
             if (c.Section23Total < 0m)
-                Add("Krypto-Verlust sichern", $"{E(-c.Section23Total)} Verlust werden festgestellt und mindern Krypto-Gewinne anderer Jahre.", "§ 23 Abs. 3 Satz 7 und 8 EStG", null, evenWithoutEffect: true);
+                Add("Verlust aus Krypto-Verkäufen", $"{E(-c.Section23Total)} Verlust werden festgestellt und mindern Krypto-Gewinne anderer Jahre.", "§ 23 Abs. 3 Satz 7 und 8 EStG", null, evenWithoutEffect: true);
         }
 
         if (areas.Contains(ReturnArea.CryptoIncome) && c.Section22BelowLimit && c.Section22Income > 0m)
             Add("Staking und Boni bleiben steuerfrei", $"{E(c.Section22Income)} liegen unter der Freigrenze von 256 €.", "§ 22 Nr. 3 Satz 2 EStG", null, evenWithoutEffect: true);
         if (estimate is { OtherCapitalLossCarry: > 0m })
-            Add("Futures-Verlust sichern", $"{E(estimate.OtherCapitalLossCarry)} werden festgestellt und mindern künftige Kapitalerträge.", "§ 20 Abs. 6 EStG", null, evenWithoutEffect: true);
+            Add("Verlust aus Futures", $"{E(estimate.OtherCapitalLossCarry)} werden festgestellt und mindern künftige Kapitalerträge.", "§ 20 Abs. 6 EStG", null, evenWithoutEffect: true);
         return list.OrderByDescending(b => b.EffectEur ?? 0m).ToList();
     }
 
-    /// <summary>Was noch Geld bringen könnte und bisher leer ist.</summary>
+    /// <summary>Felder, die bisher leer sind, mit der allgemeinen Regel dazu. Ob etwas zutrifft, entscheidet der Nutzer.</summary>
     public static IReadOnlyList<string> Ideas(IReadOnlySet<ReturnArea> areas, ReturnInputs i, CryptoFacts c)
     {
         var ideas = new List<string>();
         if (areas.Contains(ReturnArea.Employment) && i.CommuteDays is null && i.HomeOfficeDays is null)
-            ideas.Add("Arbeitsweg und Homeoffice-Tage: zusammen mit Arbeitsmitteln lohnt es sich ab 1.230 €.");
+            ideas.Add("Arbeitsweg und Homeoffice-Tage: Bis 1.230 € im Jahr gilt ohne Nachweis der Pauschbetrag, darüber zählen die Kosten selbst.");
         if (areas.Contains(ReturnArea.Employment) && i.UnionFees is null) ideas.Add("Gewerkschaftsbeitrag, falls du Mitglied bist.");
         if (i.CraftsmenLabour is null && i.HouseholdServices is null)
-            ideas.Add("Nebenkostenabrechnung: Hausmeister, Treppenreinigung und Wartung zählen auch für Mieter (20 % zurück).");
+            ideas.Add("Handwerker und Haushaltshilfe: Dazu gehören auch Hausmeister, Treppenreinigung und Wartung aus der Nebenkostenabrechnung (§ 35a EStG).");
         if (i.Donations is null) ideas.Add("Spenden und Mitgliedsbeiträge an gemeinnützige Vereine.");
         if (areas.Contains(ReturnArea.Futures) && c.FuturesNet < 0m && i.DomesticIncome is null)
-            ideas.Add("Jahressteuerbescheinigung deines Brokers: Deine Futures-Verluste können dort gezahlte Steuer zurückholen.");
+            ideas.Add("Jahressteuerbescheinigung deines Brokers: Futures-Verluste werden mit Kapitalerträgen verrechnet, dafür braucht die Rechnung diese Zahlen.");
         return ideas;
     }
 

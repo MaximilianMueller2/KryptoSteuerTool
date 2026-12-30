@@ -1,6 +1,7 @@
-id,timestamp,type,asset,amount,counter_asset,counter_amount,fee_asset,fee
-,2026-01-11T10:00:00+01:00,buy,BTC,0.05,EUR,2500,EUR,2.5
-,2026-03-02T18:30:00+01:00,sell,EUR,3000,BTC,0.05,,
-,2026-02-01T09:00:00+01:00,trade,ETH,1.5,BTC,0.02,,
-,2026-04-05T12:00:00+02:00,transfer_out,BTC,0.01,,,,
-,2026-02-15T12:00:00+01:00,staking,ETH,0.001,,,,
+id,timestamp,type,asset,amount,counter_asset,counter_amount,fee_asset,fee,note
+,2026-01-11T10:00:00+01:00,buy,BTC,0.05,EUR,2500,EUR,2.5,
+,2026-03-02T18:30:00+01:00,sell,EUR,3000,BTC,0.05,,,
+,2026-02-01T09:00:00+01:00,trade,ETH,1.5,BTC,0.02,,,
+,2026-04-05T12:00:00+02:00,transfer_out,BTC,0.01,,,,,
+,2026-02-15T12:00:00+01:00,staking,ETH,0.001,,,,,
+,2026-05-10T12:00:00+02:00,airdrop,XYZ,0.5,,,,,Hard Fork

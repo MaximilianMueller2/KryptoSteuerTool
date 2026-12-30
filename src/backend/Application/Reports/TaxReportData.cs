@@ -90,11 +90,17 @@ public sealed record TaxReportData(
     IReadOnlyList<PriceRow>? Prices = null,
     IReadOnlyList<ProcedureSection>? Procedure = null,
     IReadOnlyList<KryptoSteuer.Application.Tax.NonCryptoRow>? NonCrypto = null,
-    IReadOnlyList<OpeningRow>? Openings = null)
+    IReadOnlyList<OpeningRow>? Openings = null,
+    IReadOnlyList<ReportedRow>? Reported = null,
+    IReadOnlyList<SpecialRow>? Special = null)
 {
     /// <summary>Buchungen ohne Krypto-Bezug (Wertpapiere, Dividenden, Zinsen, Euro-Bewegungen), getrennt aufgeführt und nicht Teil der Berechnung.</summary>
     public IReadOnlyList<KryptoSteuer.Application.Tax.NonCryptoRow> NonCryptoRows => NonCrypto ?? [];
     public IReadOnlyList<OpeningRow> OpeningRows => Openings ?? [];
+    /// <summary>Summen zum Vergleich mit den Meldungen der Anbieter (KStTG), erst ab dem Meldezeitraum 2026.</summary>
+    public IReadOnlyList<ReportedRow> ReportedRows => Reported ?? [];
+    /// <summary>Airdrops, Hard Forks, DeFi, Umstellungen und Wrapping mit ihrer Behandlung.</summary>
+    public IReadOnlyList<SpecialRow> SpecialRows => Special ?? [];
     public IReadOnlyList<AccountDirectoryRow> DirectoryRows => Directory ?? [];
     public IReadOnlyList<MovementRow> MovementRows => Movements ?? [];
     public IReadOnlyList<TransferRow> TransferRows => Transfers ?? [];

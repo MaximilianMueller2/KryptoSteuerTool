@@ -215,10 +215,24 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
 
         var procedure = ProcedureDocumentation.Build(year, computed.Input, s23.FreigrenzeEur, computed.Summary.Section22.FreigrenzeEur);
 
+        var reported = year < ReportedTotals.FirstYear ? [] : ReportedOf(year, scopedTx, computed.Input, accountList);
+        var special = SpecialEvents.Build(year, scopedTx, assets, Acc, computed.Input.Settings.Airdrops == TaxEngine.Rules.AirdropTreatment.WithConsideration);
+
         return new TaxReportData(cover, so23, so22, futuresSummary, disposals, incomes, holdings, audit, sources, findings,
             scope, accountRows, futuresMonths, futuresRecords, directory, movements, transfers, prices, procedure,
-            Tax.NonCryptoSummary.Build(year, scopedTx, assets, accountNames), openingRows);
+            Tax.NonCryptoSummary.Build(year, scopedTx, assets, accountNames), openingRows, reported, special);
     }
+
+    /// <summary>Summen eines Jahres je Börse und Coin zum Vergleich mit dem, was die Anbieter melden (KStTG).</summary>
+    public async Task<IReadOnlyList<ReportedRow>> ReportedAsync(TaxRunRequest request, CancellationToken cancellationToken)
+    {
+        if (request.Year < ReportedTotals.FirstYear) return [];
+        var computed = await taxRuns.ComputeAsync(request, cancellationToken, throughYearEnd: true);
+        return ReportedOf(request.Year, computed.Input.Transactions, computed.Input, await accounts.ListAsync(cancellationToken));
+    }
+
+    private static IReadOnlyList<ReportedRow> ReportedOf(int year, IReadOnlyList<Transaction> transactions, TaxEngineInput input, IReadOnlyList<Account> accounts) =>
+        ReportedTotals.Build(year, transactions, input.Assets, input.Prices is TaxEngine.Pricing.RecordingPriceBook r ? r.Unrecorded : input.Prices, accounts);
 
     /// <summary>Betrifft ein Eintrag des Audit-Logs Buchungen oder Konten dieses Berichts? Die IDs stehen im protokollierten Stand davor oder danach.</summary>
     private static bool BelongsTo(AuditLogEntry entry, HashSet<Guid> transactions, Func<Guid, bool> includesAccount)
