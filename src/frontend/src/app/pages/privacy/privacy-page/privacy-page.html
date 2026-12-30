@@ -1,0 +1,77 @@
+<header class="page-head">
+  <h1 i18n="@@privacy.title">Deine Daten</h1>
+  <p i18n="@@privacy.lead">Was die App über dich weiß, wer davon etwas sieht und wie du alles mitnimmst oder löschst.</p>
+</header>
+<p class="local" data-testid="privacy-local"><mat-icon aria-hidden="true">lock</mat-icon><span i18n="@@privacy.local">Alles liegt auf deinem eigenen Rechner. Es gibt keinen Server von uns, keine Werbung und keine Auswertung deiner Nutzung.</span></p>
+@if (error(); as e) { <ks-alert data-testid="error" (closed)="error.set(null)">{{ e }}</ks-alert> }
+
+@if (view()) {
+  <section class="panel" data-testid="privacy-stored">
+    <h2 i18n="@@privacy.stored">Das ist gespeichert</h2>
+    @if (groups().length) {
+      <ul class="tiles">
+        @for (g of groups(); track g.id) {
+          <li [attr.data-testid]="'stored-' + g.id"><mat-icon aria-hidden="true">{{ g.icon }}</mat-icon>
+            <div><strong>{{ g.count | number: '1.0-0' : 'de' }}</strong> {{ g.label }}<span class="muted small">{{ g.about }}</span>
+              @if (g.encrypted) { <span class="chip ok"><mat-icon aria-hidden="true">lock</mat-icon><ng-container i18n="@@privacy.encrypted">verschlüsselt</ng-container></span> }</div></li>
+        }
+      </ul>
+    } @else { <p i18n="@@privacy.nothing">Noch nichts. Die App kennt dich nicht.</p> }
+  </section>
+
+  <section class="panel" data-testid="privacy-connections">
+    <h2 i18n="@@privacy.connections">Diese Verbindungen hast du eingerichtet</h2>
+    @if (connections().length) {
+      <ul class="rows">
+        @for (c of connections(); track c.id) { <li><strong>{{ c.name }}</strong>@if (c.detail) { <span class="muted"> · {{ c.detail }}</span> }<span class="sees">{{ c.sees }}</span></li> }
+      </ul>
+    } @else { <p data-testid="no-connections" i18n="@@privacy.noConnections">Keine. Kein Dienst kennt deine Konten über diese App.</p> }
+    @if (revoked()) { <p class="done" role="status" data-testid="revoked"><mat-icon aria-hidden="true">check_circle</mat-icon><span i18n="@@privacy.revoked">Alle Zugänge sind gelöscht. Lösche die Schlüssel zusätzlich in den Einstellungen deiner Börse oder deines KI-Anbieters, dann sind sie überall ungültig.</span></p> }
+    <details class="more" data-testid="privacy-public"><summary i18n="@@privacy.public">Was geht sonst hinaus?</summary>
+      <p i18n="@@privacy.publicText">Für Kurse und Marktdaten fragt die App öffentliche Quellen, etwa Börsen, Notenbanken und Statistikämter. Sie sehen wie bei jeder Webseite deine Internetadresse und welcher Kurs gefragt ist, zum Beispiel „Bitcoin in Euro“. Namen, Beträge und Bestände gehen nie mit.</p>
+    </details>
+  </section>
+
+  <section class="panel" data-testid="privacy-rights">
+    <h2 i18n="@@privacy.rights">Das kannst du tun</h2>
+    <ul class="acts">
+      <li><div><strong i18n="@@privacy.take">Alles mitnehmen</strong><span class="muted" i18n="@@privacy.takeAbout">Ein ZIP mit allen Angaben und deinen Originaldateien, lesbar auch ohne diese App. Schlüssel fehlen darin. Bewahre es sicher auf.</span></div>
+        <a matButton="filled" [href]="api.exportUrl" download data-testid="export"><mat-icon>download</mat-icon> <ng-container i18n="@@privacy.download">Herunterladen</ng-container></a></li>
+      <li><div><strong i18n="@@privacy.correct">Etwas berichtigen</strong><span class="muted" i18n="@@privacy.correctAbout">Konten, Steuerprofil und eigene Einträge änderst du direkt dort, wo sie stehen. Originaldateien bleiben als Beleg unverändert.</span></div>
+        <span class="links"><a matButton="outlined" routerLink="/konten" i18n="@@privacy.toAccounts">Konten</a><a matButton="outlined" routerLink="/steuererklaerung" i18n="@@privacy.toProfiles">Steuerprofil</a></span></li>
+      <li><div><strong i18n="@@privacy.revokeTitle">Zugänge widerrufen</strong><span class="muted" i18n="@@privacy.revokeAbout">Löscht alle Schlüssel, beendet Freigaben deiner Banken und schaltet Finanzfragen an die KI aus. Buchungen bleiben.</span></div>
+        <button matButton="outlined" type="button" [disabled]="busy() || !connections().length" (click)="revoke()" data-testid="revoke"><mat-icon>link_off</mat-icon> <ng-container i18n="@@privacy.revoke">Alle widerrufen</ng-container></button></li>
+    </ul>
+    <details class="more erase" data-testid="erase"><summary i18n="@@privacy.erase">Alles löschen</summary>
+      <p i18n="@@privacy.eraseAbout">Das entfernt alle Konten, Buchungen, Dateien, Steuerangaben und Zugänge. Es lässt sich nicht rückgängig machen. Lade deine Daten vorher herunter: Das Finanzamt kann noch Jahre später nach Nachweisen fragen.</p>
+      <p class="muted small" i18n="@@privacy.eraseKept">Öffentliche Kurse bleiben, ebenso ein Zähler ohne Namen, wie oft Banken heute schon gefragt wurden. Sicherungen, die du selbst angelegt hast, löschst du bitte selbst.</p>
+      <form (ngSubmit)="erase()" autocomplete="off">
+        <mat-form-field subscriptSizing="dynamic"><mat-label>Zur Bestätigung {{ expected }} eintippen</mat-label><input matInput name="word" [ngModel]="word()" (ngModelChange)="word.set($event)" data-testid="erase-word" /></mat-form-field>
+        <button matButton="filled" class="danger" type="submit" [disabled]="busy() || !sure()" data-testid="erase-button"><mat-icon>delete_forever</mat-icon> <ng-container i18n="@@privacy.eraseNow">Endgültig löschen</ng-container></button>
+      </form>
+    </details>
+  </section>
+}
+
+<section class="panel" data-testid="privacy-notice">
+  <h2 i18n="@@privacy.notice">Datenschutzhinweise</h2>
+  <details class="more"><summary i18n="@@privacy.who">Wer ist verantwortlich, und wozu dienen die Daten?</summary>
+    <p i18n="@@privacy.whoText">Die App läuft nur bei dir. Niemand sonst betreibt sie oder kann hineinsehen. Du entscheidest, was hineinkommt, und bist selbst verantwortlich, auch für Daten anderer Personen, etwa in Bankumsätzen oder einem zweiten Steuerprofil.</p>
+    <p i18n="@@privacy.purpose">Buchungen und Steuerangaben dienen der Steuerberechnung, Bankumsätze nur dem Finanzplan, eingetragener Besitz nur der Übersicht. Umsätze und Vermögen fließen nie in Markt oder Prognosen ein.</p>
+  </details>
+  <details class="more"><summary i18n="@@privacy.ai">Was bekommt eine KI?</summary>
+    <p i18n="@@privacy.aiText">Von selbst nichts. Analysen zum Markt enthalten nur öffentliche Marktdaten. Eigene Finanzfragen sind ausgeschaltet, bis du zustimmst, und enthalten dann nur gerundete Summen. Du siehst den Text vor dem Senden. Der Anbieter verarbeitet ihn nach seinen eigenen Bedingungen, meist auch außerhalb der EU.</p>
+  </details>
+  <details class="more"><summary i18n="@@privacy.long">Wie lange bleiben die Daten?</summary>
+    <p i18n="@@privacy.longText">Bis du sie löschst. Die App wirft nichts von selbst weg, weil Buchungen und Originaldateien deine Belege fürs Finanzamt sind.</p>
+  </details>
+  <details class="more" data-testid="privacy-safety"><summary i18n="@@privacy.safety">Wie sind sie geschützt, und was solltest du selbst tun?</summary>
+    <p i18n="@@privacy.safetyApp">Die App ist nur auf diesem Rechner erreichbar und weist Anfragen fremder Webseiten ab. Zugänge, Steuerangaben, Lohnbelege, Finanzplan sowie Empfänger und Zweck deiner Bankumsätze liegen zusätzlich verschlüsselt in der Datenbank. Buchungen und Originaldateien nicht.</p>
+    <ul class="tips">
+      <li i18n="@@privacy.tipDisk">Schalte die Verschlüsselung der Festplatte ein. In Windows heißt sie BitLocker oder „Geräteverschlüsselung“. Dann nützt ein gestohlener Rechner niemandem.</li>
+      <li i18n="@@privacy.tipLogin">Sperre den Rechner, wenn du weggehst. Wer angemeldet davorsitzt, sieht alles: Die App hat keine eigene Anmeldung.</li>
+      <li i18n="@@privacy.tipKeys">Gib Börsen-Schlüsseln nur Leserechte. Die App braucht nie Handel oder Auszahlung.</li>
+      <li i18n="@@privacy.tipBackup">Lege Sicherungen und heruntergeladene Daten verschlüsselt ab.</li>
+    </ul>
+  </details>
+</section>

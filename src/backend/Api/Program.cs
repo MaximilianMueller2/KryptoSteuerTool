@@ -4,6 +4,7 @@ using KryptoSteuer.Api.Bitcoin;
 using KryptoSteuer.Api.Exchanges;
 using KryptoSteuer.Api.Endpoints;
 using KryptoSteuer.Api.Market;
+using KryptoSteuer.Api.Security;
 using KryptoSteuer.Api.Social;
 using KryptoSteuer.Application;
 using KryptoSteuer.Application.Health;
@@ -29,6 +30,8 @@ builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 
 var app = builder.Build();
+
+app.UseOwnBrowserOnly();
 
 // Migrationen beim Start anwenden (in docker-compose.yml aktiviert); sonst bleibt die DB unberührt.
 if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
@@ -104,6 +107,7 @@ app.MapWealthEndpoints();
 app.MapFinanceEndpoints();
 app.MapCoinEndpoints();
 app.MapEquityEndpoints();
+app.MapPrivacyEndpoints();
 app.MapGet("/api/overview", async (KryptoSteuer.Application.Overview.OverviewService overview, CancellationToken cancellationToken) =>
         Results.Ok(await overview.GetAsync(cancellationToken)))
     .WithTags("Übersicht")

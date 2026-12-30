@@ -61,6 +61,8 @@ erDiagram
 | `BankFetch` | Verbrauchter Abruf bei einer Bank mit Zeitpunkt, für die acht Stunden Pause und die Grenze von vier am Tag. Bewusst ohne Verweis auf ein Konto, damit Löschen und Neuverbinden sie nicht umgeht; Zeilen älter als zwei Tage fallen weg |
 | `ReviewItem` | Eintrag der Review-Queue, z. B. Saldo-Abweichung; Ausbau in P11 (P5) |
 
+Eine neue Tabelle immer in `PersonalTables` als eigen oder öffentlich eintragen, sonst fehlt sie in Export und Löschung (Test).
+
 `TaxProfile` (Person oder Unternehmen, Stammdaten verschlüsselt) und `TaxReturn` (eine je Profil und Jahr, Angaben verschlüsselt) gehören zur
 Steuererklärung, siehe `docs/08-steuererklaerung.md`. `WageDocument` hält Gehaltsabrechnungen und Lohnsteuerbescheinigungen eines Profils (Datei, Name und Beträge verschlüsselt). `Account.TaxProfileId` ordnet ein Konto einem Profil zu; beim Löschen des Profils wird nur die Zuordnung gelöst.
 
