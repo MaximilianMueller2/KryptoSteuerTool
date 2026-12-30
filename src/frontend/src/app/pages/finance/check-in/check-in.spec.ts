@@ -15,9 +15,8 @@ describe('Prüftermine in Worten', () => {
     expect(pointOf(point('Goals', false, { value: 1, target: 2, name: 'Auto' })).text).toBe('„Auto“ wird so nicht rechtzeitig fertig; 1 von 2 Zielen sind im Plan.');
     expect(pointOf(point('Raised', false, { value: 156, target: 2, name: 'Strom' })).text).toBe('2 Verträge sind teurer geworden, zusammen 156 € im Jahr; am meisten Strom.');
     expect(pointOf(point('Raised', false, { value: 36, target: 1, name: 'Film' })).text).toBe('Film ist teurer geworden, zusammen 36 € im Jahr.');
-    expect(pointOf(point('Mix', false, { value: 0.7, target: 0.4, name: 'Stocks' })).text).toContain('70 % statt 40 %');
-    expect(pointOf(point('Level', null, { name: 'Balanced' }))).toMatchObject({ word: 'Deine Frage', tone: '' });
-    expect(pointOf(point('Life', null, { value: 0 })).text).toContain('Neuer Beruf');
+    expect(pointOf(point('Covers', null, { value: 240 }))).toMatchObject({ word: 'Deine Frage', tone: '', view: 'absichern' });
+    expect([pointOf(point('Covers', null, { value: 240 })).text.startsWith('Beiträge in zwölf Monaten: 240 €. '), pointOf(point('Covers', null)).text.startsWith('Hat sich etwas geändert')]).toEqual([true, true]);
   });
 
   it('spricht nie von einem Versäumnis', () => {

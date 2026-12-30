@@ -19,8 +19,8 @@
   </section>
 }
 <section class="panel" data-testid="reviews">
-  <h3 i18n="@@checkin.title">Was solltest du regelmäßig ansehen?</h3>
-  <p class="lead" i18n="@@checkin.lead">Ein paar Minuten im Monat genügen. Dazwischen musst du auf keine Kursbewegung reagieren.</p>
+  <h3 i18n="@@checkin.title">Dein kurzer Blick auf die Finanzen</h3>
+  <p class="lead" i18n="@@checkin.lead">Ein paar Minuten im Monat genügen. Das meiste hat die App schon nachgesehen.</p>
   @for (s of slots(); track s.span) {
     <details [open]="isOpen(s.span)" [attr.data-testid]="'review-' + s.span">
       <summary (click)="toggle(s.span, $event)"><span class="grow"><strong>{{ s.title }}</strong><span class="muted">{{ s.about }}</span></span><span class="state small" [class.due]="s.due">{{ s.state }}</span><mat-icon class="arrow" aria-hidden="true">expand_more</mat-icon></summary>

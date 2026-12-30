@@ -1,5 +1,7 @@
 # 30 – Konzept: Finanzberater
 
+> **Seit #142 gilt ein Teil nicht mehr.** Risikoprofil, Aufteilung nach Anlageklassen, Marktlage im Plan, Anlageform je Ziel, Szenarien zum Vermögen und die Bewertung von Versicherungen sind entfernt, weil Vorschläge zur Geldanlage nicht mit den persönlichen Zahlen verknüpft sein sollen (Wunsch des Nutzers, [32](32-konformitaet.md)). Die Messungen in Abschnitt 3 bleiben richtig und stehen ohne Bezug zur Person unter „Geldanlage verstehen“. Dieses Konzept bleibt als Protokoll stehen.
+
 **Stand 30.12.2026.** Der Finanzplan ([28](28-finanzplan.md)) beantwortet einzelne Fragen. Ein guter Berater geht anders vor: Er macht eine Bestandsaufnahme, sichert ab, klärt Ziele, legt eine Strategie fest, setzt sie um und prüft regelmäßig nach. Dieses Konzept vergleicht die Vorgabe „Muster-Finanzberater“ (acht Phasen, sieben Zusatzpunkte) mit der App und legt fest, was dazukommt, wie es wirkt und in welcher Reihenfolge.
 
 ## 1. Das Wichtigste in Kürze

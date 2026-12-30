@@ -8,8 +8,7 @@ namespace KryptoSteuer.Application.Finance;
 
 /// <summary>Einwilligung, gerundete eigene Finanzdaten an genau einen Anbieter zu senden. Ohne sie geht nichts hinaus.</summary>
 /// <param name="Version">Fassung des Einwilligungstextes (<see cref="MoneyAiService.Terms"/>); ändert sich, was gesendet wird, gilt eine alte nicht mehr.</param>
-/// <param name="Wealth">Auch das Vermögen nach Arten.</param>
-public sealed record AiConsent(string Provider, int Version, DateTimeOffset GivenAtUtc, bool Wealth);
+public sealed record AiConsent(string Provider, int Version, DateTimeOffset GivenAtUtc);
 
 /// <param name="Consent"><c>null</c>: ausgeschaltet. Das ist die Vorgabe.</param>
 public sealed record MoneyAiSettings(AiConsent? Consent);
@@ -33,7 +32,7 @@ public enum MoneyAiObstacle { Invalid, NoConsent, Conflict }
 
 public sealed record MoneyAiRefusal(MoneyAiObstacle Kind, string Text);
 
-/// <summary>Port: eigene Zahlen aus Bank, Plan und Vermögen.</summary>
+/// <summary>Port: eigene Zahlen aus Bank und Plan.</summary>
 public interface IMoneyFacts
 {
     /// <returns><c>null</c> ohne Umsätze einer verbundenen Bank.</returns>
@@ -50,7 +49,7 @@ public sealed class MoneyAiRunner(IServiceScopeFactory scopes, ILogger<MoneyAiRu
 public sealed class MoneyAiService(IFinanceStore store, IMoneyFacts facts, AiService ai, MoneyAiRunner runner, TimeProvider clock)
 {
     /// <summary>Erhöhen, sobald mehr oder anderes gesendet wird oder der Einwilligungstext sich ändert. Dann muss der Nutzer neu zustimmen.</summary>
-    public const int Terms = 2;
+    public const int Terms = 3;
     private const int Kept = 30;
 
     public async Task<MoneyAiView> GetAsync(CancellationToken cancellationToken)
@@ -61,19 +60,19 @@ public sealed class MoneyAiService(IFinanceStore store, IMoneyFacts facts, AiSer
     }
 
     /// <summary>Genau das, was hinausginge. Entsteht auf dem eigenen Rechner und geht auch ohne Einwilligung, damit man vorher sieht, worum es geht.</summary>
-    public async Task<MoneyAiInput?> InputAsync(bool wealth, CancellationToken cancellationToken)
+    public async Task<MoneyAiInput?> InputAsync(CancellationToken cancellationToken)
     {
         if (await facts.LoadAsync(cancellationToken) is not { } known) return null;
-        var data = MoneyBrief.Write(known, wealth);
+        var data = MoneyBrief.Write(known);
         return new(MoneyPrompt.Instructions, data, MoneyBrief.Mark(MoneyPrompt.Instructions, data), known.Refreshing);
     }
 
     /// <param name="terms">Fassung, die der Nutzer gelesen hat.</param>
-    public async Task<MoneyAiRefusal?> AgreeAsync(string? provider, int terms, bool wealth, CancellationToken cancellationToken)
+    public async Task<MoneyAiRefusal?> AgreeAsync(string? provider, int terms, CancellationToken cancellationToken)
     {
         if (provider is null || ai.Analyst(provider) is null) return new(MoneyAiObstacle.Invalid, "Diesen Anbieter kennt die App nicht.");
         if (terms != Terms) return new(MoneyAiObstacle.Conflict, "Der Text der Einwilligung hat sich geändert. Bitte lade die Seite neu und lies ihn noch einmal.");
-        await store.UpdateAsync<MoneyAiSettings>(FinanceDocuments.AiConsent, _ => new(new(provider, Terms, clock.GetUtcNow(), wealth)), cancellationToken);
+        await store.UpdateAsync<MoneyAiSettings>(FinanceDocuments.AiConsent, _ => new(new(provider, Terms, clock.GetUtcNow())), cancellationToken);
         return null;
     }
 
@@ -85,7 +84,7 @@ public sealed class MoneyAiService(IFinanceStore store, IMoneyFacts facts, AiSer
         if (await ConsentAsync(cancellationToken) is not { } consent) return new(MoneyAiObstacle.NoConsent, "Fragen an die KI sind ausgeschaltet. Dafür brauchen wir zuerst deine Einwilligung.");
         if (MoneyBrief.Reject(question) is { } reason) return new(MoneyAiObstacle.Invalid, reason);
         if (ai.Analyst(consent.Provider) is not { } analyst || !await ai.HasKeyAsync(analyst, cancellationToken)) return new(MoneyAiObstacle.Invalid, "Für diesen Anbieter ist kein Schlüssel hinterlegt.");
-        if (await InputAsync(consent.Wealth, cancellationToken) is not { } input) return new(MoneyAiObstacle.Invalid, "Dafür braucht die App zuerst die Umsätze deines Bankkontos.");
+        if (await InputAsync(cancellationToken) is not { } input) return new(MoneyAiObstacle.Invalid, "Dafür braucht die App zuerst die Umsätze deines Bankkontos.");
         if (input.Mark != mark) return new(MoneyAiObstacle.Conflict, "Deine Zahlen haben sich gerade geändert. Sieh dir den neuen Text an und sende die Frage noch einmal.");
         return runner.Start(consent, question!.Trim(), input.Data) ? null : new(MoneyAiObstacle.Conflict, "Es läuft schon eine Frage.");
     }
@@ -117,7 +116,7 @@ public static partial class MoneyPrompt
     private const int MostSteps = 5, LongestAnswer = 4_000, LongestStep = 600;
 
     public const string Instructions = """
-        Du beantwortest eine einzelne Frage einer Privatperson in Deutschland zu ihren eigenen Finanzen. Sie hat kein Fachwissen. Du bekommst gerundete Summen, die ihre Finanz-App berechnet hat, und die Frage.
+        Du beantwortest eine einzelne Frage einer Privatperson in Deutschland zu ihrem Haushalt: Einnahmen, Ausgaben, Verträge, Rücklagen und Sparziele. Sie hat kein Fachwissen. Du bekommst gerundete Summen, die ihre Finanz-App berechnet hat, und die Frage.
         Du kannst nicht im Web suchen und weißt nichts über die Person außer dem, was hier steht.
 
         Regeln:
@@ -125,7 +124,8 @@ public static partial class MoneyPrompt
         - Verwende die Beträge so, wie sie dastehen. Rechnest du damit weiter, nenne den Rechenweg im selben Satz. Erfinde keine Zahl.
         - Steht etwas nicht in den Daten oder als „unbekannt“, sage das, statt zu schätzen.
         - Nenne keine Vergleichspreise, keine heutigen Zinssätze, keine Fristen und keine Gesetze als Tatsache, die du nicht aus den Daten kennst. Sage stattdessen, wo man das nachsieht.
-        - Nenne keine bestimmten Wertpapiere, Coins, Banken, Versicherer oder anderen Anbieter und rate nicht zum Kaufen, Verkaufen oder Halten. Erkläre stattdessen, worauf es ankommt.
+        - Gib keine Anlageberatung. Empfiehl keine Anlageklasse wie Aktien, Fonds, Anleihen, Gold oder Krypto, keinen Anteil am Vermögen, keinen Zeitpunkt und kein Produkt, und rate nicht zum Kaufen, Verkaufen oder Halten. Sage voraus, was jemand sparen kann, nie, was eine Anlage bringt. Fragt die Person danach, sage in einem Satz, dass du dazu nichts sagst, und nenne die Verbraucherzentrale oder eine zugelassene Beratung.
+        - Nenne keine Banken, Versicherer oder anderen Anbieter und beurteile nicht, welche Versicherung die Person braucht.
         - Gib keine Steuer- oder Rechtsberatung. Verweise dafür auf Steuerberatung, Lohnsteuerhilfe oder Verbraucherzentrale.
         - Klingt die Frage nach einer Notlage, etwa Schulden, die nicht mehr zu bezahlen sind, nenne als Erstes die kostenlose Schuldnerberatung von Wohlfahrtsverbänden oder Verbraucherzentrale.
         - Hat die Frage nichts mit den eigenen Finanzen zu tun, sage kurz, dass du nur dazu etwas sagen kannst.

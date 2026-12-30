@@ -39,8 +39,8 @@ Ziel: Die App beantwortet drei Fragen des Alltags, ohne dass man ein Haushaltsbu
 | What-if | **ja** | beantwortet „kann ich mir das leisten?“ direkt |
 | Günstigere Alternativen nennen | **nein, nur der Hinweis zum Vergleichen** | Dafür gibt es keine freie, verlässliche Quelle; erfundene Preise wären schlimmer als keine |
 | Ersparnis gemessen statt nur versprochen | **ja** | die App sieht an späteren Zahlungen, ob sich etwas geändert hat |
-| Verteilung des freien Geldes | **ja**, als Reihenfolge: Reserve, teure Schulden, nahe Ziele, langfristig anlegen | feste, erklärbare Regel |
-| Bestimmte Wertpapiere empfehlen | **nein** | Anlageberatung; außerdem fehlt jeder Beleg, dass es hilft. Eine Aufteilung nach Anlageklassen gibt es seit #135 auf ausdrücklichen Wunsch ([30](30-finanzberater-konzept.md)) |
+| Verteilung des freien Geldes | **ja**, als Reihenfolge: Reserve, teure Schulden, nahe Ziele, langfristig anlegen | feste, erklärbare Regel. Seit #142 endet die Reihenfolge bei „frei für dich“ |
+| Bestimmte Wertpapiere empfehlen | **nein** | Anlageberatung; außerdem fehlt jeder Beleg, dass es hilft. Auch keine Aufteilung nach Anlageklassen: Es gab sie von #135 bis #141, sie ist auf Wunsch des Nutzers entfernt ([32](32-konformitaet.md)) |
 | Fragen in freier Sprache (KI) | **umgesetzt, ausgeschaltet als Vorgabe** (Abschnitt 6) | gerundete Summen gehen nur nach Einwilligung an einen fremden Dienst |
 | Überweisen, kündigen, umschichten | **nein** | Zahlungen auszulösen braucht eine Zulassung oder Zugangsdaten zur Bank; beides ist ausgeschlossen ([26](26-aggregation-konzept.md)) |
 | Hinweise dosieren | **ja**: höchstens drei zugleich, jeder lässt sich abstellen | sonst liest sie niemand |
@@ -100,7 +100,7 @@ Jede Etappe ist für sich nützlich, getestet und dokumentiert, bevor die nächs
 | **3. Wie viel ist frei?** (umgesetzt) | wenige eigene Angaben, freies Geld im Monat, Reserve in Monaten, Ziele | Phase 2, 3, 5 |
 | **4. Was kann ich mir leisten?** (umgesetzt) | zwölf Monate voraus mit Spanne und Rückrechnung, Was-wäre-wenn | Phase 3 |
 | **5. Was bringt am meisten?** (umgesetzt) | Vorschläge aus Abos, Gebühren, Funding, Zinsen und Steuer; gemessene Ersparnis; dauerhaft abstellbar | Phase 4 |
-| **6. Vermögen aufbauen** (umgesetzt, Reihenfolge leicht geändert) | Reihenfolge für freies Geld, langer Verlauf mit guten und schlechten Zeiten | Phase 5 |
+| **6. Vermögen aufbauen** (umgesetzt; seit #142 nur noch die Reihenfolge, statt des langen Verlaufs die Sparrate „Vorher / Nach Optimierungen“) | Reihenfolge für freies Geld | Phase 5 |
 | **7. Hinweise und Monatsbericht** (umgesetzt) | drei wichtigste Hinweise, Kachel auf der Startseite, Rückblick je Monat | Phase 6, 7 |
 | **8. Fragen an die KI** (umgesetzt) | eigene Frage mit gerundeten Summen, nur nach Einwilligung, jederzeit widerrufbar | Phase 6 |
 

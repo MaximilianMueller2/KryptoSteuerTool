@@ -1,4 +1,4 @@
-import { AcceptedIdea, Idea, IdeaKind } from '../../../core/api/finance-api';
+import { AcceptedIdea, FormerIdeaKind, Idea, IdeaKind } from '../../../core/api/finance-api';
 import { formatEur } from '../../../core/charts/scales';
 import { INFO } from '../spending-view';
 
@@ -12,29 +12,25 @@ export interface IdeaText {
   /** Betrag rechts und wofür er steht. */
   value: string; unit: string;
   fact: string; advice: string;
-  /** Stellt den Betrag in Frage und bleibt sichtbar. */
-  caution: string | null;
   link: IdeaLink | null;
 }
 
 /** Vorschläge, deren Wirkung sich an späteren Zahlungen ablesen lässt. */
-const MEASURED: IdeaKind[] = ['Subscription', 'Compare', 'BankFees', 'TradingFees', 'Funding', 'Habit', 'Rise', 'Cheaper'];
-export const isMeasured = (kind: IdeaKind): boolean => MEASURED.includes(kind);
+const MEASURED: AcceptedIdea['kind'][] = ['Subscription', 'Compare', 'BankFees', 'TradingFees', 'Funding', 'Habit', 'Rise', 'Cheaper'];
+export const isMeasured = (kind: AcceptedIdea['kind']): boolean => MEASURED.includes(kind);
 
 const CONTRACTS: IdeaLink = { label: 'Regelmäßige Zahlungen', path: '/finanzplan', view: 'regelmaessig' };
 const SPENT: IdeaLink = { label: 'Deine Ausgaben ansehen', path: '/finanzplan', view: 'ausgaben' };
-const STOCK: IdeaLink = { label: 'Bestand mit Haltefristen', path: '/cockpit', fragment: 'bestand' };
 const FINDER: IdeaLink = { label: 'Gebühren im Börsen-Finder vergleichen', path: '/konten/finden' };
-const NO_ADVICE = 'Das ist ein Hinweis, keine Empfehlung zu verkaufen. Im Zweifel hilft eine Steuerberatung.';
-const OPEN_POINTS = 'Vorläufig: Beim Prüfen deiner Krypto-Buchungen sind noch Punkte offen, der Gewinn kann sich ändern.';
 
-const TITLES: Record<IdeaKind, (name: string) => string> = {
+const TITLES: Record<IdeaKind | FormerIdeaKind, (name: string) => string> = {
   Subscription: (n) => `Brauchst du ${n} noch?`,
   Compare: (n) => `${n} vergleichen`,
   BankFees: () => 'Gebühren und Zinsen deiner Bank',
   TradingFees: (n) => `Handelsgebühren bei ${n}`,
   Funding: (n) => `Funding bei ${n}`,
   TaxAllowance: () => 'Freistellungsauftrag prüfen',
+  // Beide gibt es nur noch als früher angenommene.
   LossSale: () => 'Verluste mit Gewinnen verrechnen',
   FreeLimit: () => 'Freigrenze ausnutzen',
   Habit: (n) => n,
@@ -43,7 +39,7 @@ const TITLES: Record<IdeaKind, (name: string) => string> = {
   Cheaper: (n) => `${n}: geht auch günstiger`,
 };
 const nameOf = (i: Pick<Idea, 'name' | 'category'>): string => i.name || (i.category ? INFO.get(i.category)!.label : 'diesem Konto');
-export const titleOf = (i: Pick<Idea, 'kind' | 'name' | 'category'>): string => TITLES[i.kind](nameOf(i));
+export const titleOf = (i: Pick<AcceptedIdea, 'kind' | 'name' | 'category'>): string => TITLES[i.kind](nameOf(i));
 
 /** Angenommen ist die Frage beantwortet; dann genügt der Name. */
 export const acceptedTitle = (a: AcceptedIdea): string => ((a.kind === 'Subscription' || a.kind === 'Compare') && a.name) || (a.category ? nameOf(a) : titleOf(a));
@@ -51,9 +47,7 @@ export const acceptedTitle = (a: AcceptedIdea): string => ((a.kind === 'Subscrip
 /** @param exchange Das Konto liegt bei einer Börse, nicht bei einem Broker. */
 export function textOf(i: Idea, exchange = false): IdeaText {
   const eur = (v: number | null) => formatEur(v ?? 0);
-  // Aufgerundet wäre die Freigrenze schon gerissen.
-  const below = (v: number | null) => eur(Math.floor(v ?? 0));
-  const base = { title: titleOf(i), caution: null, link: null };
+  const base = { title: titleOf(i), link: null };
   switch (i.kind) {
     case 'Subscription':
       return { ...base, icon: 'subscriptions', value: eur(i.amount), unit: 'im Jahr', link: CONTRACTS, fact: `So viel sparst du im Jahr, wenn du darauf verzichtest.`, advice: 'Kündigen musst du selbst beim Anbieter. Bleibt die Abbuchung aus, zählt die App das als gespart.' };
@@ -70,15 +64,11 @@ export function textOf(i: Idea, exchange = false): IdeaText {
     case 'BankFees':
       return { ...base, icon: 'account_balance', value: eur(i.amount), unit: 'in zwölf Monaten', fact: 'Kontoführung, Karten oder Zinsen für überzogenes Guthaben, erkannt am Verwendungszweck.', advice: 'Frag deine Bank nach einem Konto ohne diese Gebühren oder vergleiche. Zinsen fürs Überziehen fallen weg, sobald das Konto im Plus bleibt.' };
     case 'TradingFees':
-      return { ...base, icon: 'receipt_long', value: eur(i.amount), unit: 'in zwölf Monaten', link: exchange ? FINDER : null, fact: `${i.count === 1 ? 'Eine Gebühr' : `${i.count} Gebühren, im Schnitt ${eur(i.amount / (i.count || 1))}`}.`, advice: 'Kostet jeder Auftrag einen festen Betrag, sind wenige größere Käufe günstiger als viele kleine. Wird ein Prozentsatz berechnet, kostet eine Limit-Order oft weniger als ein sofortiger Kauf.' };
+      return { ...base, icon: 'receipt_long', value: eur(i.amount), unit: 'in zwölf Monaten', link: exchange ? FINDER : null, fact: `${i.count === 1 ? 'Eine Gebühr' : `${i.count} Gebühren, im Schnitt ${eur(i.amount / (i.count || 1))}`}.`, advice: 'Manche Anbieter nehmen je Auftrag einen festen Betrag, andere einen Prozentsatz, oft mit unterschiedlichen Sätzen je Auftragsart. Was für dich gilt, steht im Preisverzeichnis deines Anbieters.' };
     case 'Funding':
-      return { ...base, icon: 'schedule', value: eur(i.amount), unit: 'in zwölf Monaten', link: exchange ? FINDER : null, fact: 'Unterm Strich bezahlt; was du an Funding erhalten hast, ist abgezogen.', advice: 'Funding fällt an, solange ein Future offen ist, und richtet sich nach der ganzen Position samt Hebel. Kürzer halten oder kleiner handeln senkt es.' };
+      return { ...base, icon: 'schedule', value: eur(i.amount), unit: 'in zwölf Monaten', link: exchange ? FINDER : null, fact: 'Unterm Strich bezahlt; was du an Funding erhalten hast, ist abgezogen.', advice: 'Funding fällt an, solange ein Future offen ist, und richtet sich nach der ganzen Position samt Hebel.' };
     case 'TaxAllowance':
-      return { ...base, icon: 'savings', value: `bis ${eur(i.gain)}`, unit: 'zurück', link: { label: 'Zur Steuererklärung', path: '/steuererklaerung' }, fact: `${i.year} wurden ${eur(i.amount)} Steuern einbehalten${i.name ? ` (${i.name})` : ''}.`, advice: 'Bis 1.000 € Kapitalerträge im Jahr sind steuerfrei (Sparer-Pauschbetrag, § 20 Abs. 9 EStG), wenn ein Freistellungsauftrag vorliegt. Schon Einbehaltenes holst du mit der Anlage KAP zurück, soweit der Betrag nicht woanders verbraucht ist.' };
-    case 'LossSale':
-      return { ...base, icon: 'balance', value: `bis ${eur(i.part)}`, unit: 'weniger Gewinn', link: STOCK, caution: i.uncertain ? OPEN_POINTS : null, fact: `Dein Gewinn aus privaten Verkäufen liegt ${i.year} bei ${eur(i.amount)} und ist damit steuerpflichtig. In deinem Bestand stecken Verluste, die ihn mindern, wenn du sie bis zum 31.12. realisierst.`, advice: `Es zählen nur Coins innerhalb der Haltefrist, je Konto die ältesten zuerst. Bleibt der Gewinn danach unter der Freigrenze, ist er ganz steuerfrei. ${NO_ADVICE}` };
-    case 'FreeLimit':
-      return { ...base, icon: 'event_available', value: `bis ${below(i.part)}`, unit: 'steuerfrei', link: STOCK, caution: i.uncertain ? OPEN_POINTS : null, fact: `${i.year} kannst du noch ${below(i.amount)} Gewinn aus privaten Verkäufen steuerfrei mitnehmen; so viel davon steckt in deinem Bestand.`, advice: `Die Freigrenze gilt nur, solange der Gewinn im Jahr darunter bleibt; wird sie erreicht, ist alles steuerpflichtig. Andere private Verkäufe wie Gold zählen mit. Nach der Haltefrist wäre der Verkauf ohnehin steuerfrei. ${NO_ADVICE}` };
+      return { ...base, icon: 'savings', value: `bis ${eur(i.gain)}`, unit: 'zurück', link: { label: 'Zur Steuererklärung', path: '/steuererklaerung' }, fact: `${i.year} wurden ${eur(i.amount)} Steuern einbehalten${i.name ? ` (${i.name})` : ''}.`, advice: 'Bis 1.000 € Kapitalerträge im Jahr sind steuerfrei (Sparer-Pauschbetrag, § 20 Abs. 9 EStG), wenn ein Freistellungsauftrag vorliegt. Schon Einbehaltenes lässt sich mit der Anlage KAP zurückholen, soweit der Betrag nicht woanders verbraucht ist. Ob das bei dir so ist, klärt im Zweifel eine Steuerberatung oder ein Lohnsteuerhilfeverein.' };
   }
 }
 

@@ -3,8 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import type { AiProvider, AiProviderId } from './ai-api';
 
-/** Einwilligung in das Senden gerundeter Zahlen an genau diesen Anbieter; `wealth`: auch das Vermögen nach Arten. */
-export interface AiConsent { provider: AiProviderId; version: number; givenAtUtc: string; wealth: boolean }
+/** Einwilligung in das Senden gerundeter Zahlen aus dem Finanzplan an genau diesen Anbieter. */
+export interface AiConsent { provider: AiProviderId; version: number; givenAtUtc: string }
 /** `unproven`: Beträge, die weder in den Daten noch in der Frage stehen; `sent`: die Daten, die mitgingen. */
 export interface MoneyAnswer {
   id: string; atUtc: string; provider: AiProviderId; model: string; question: string; answer: string; steps: string[]; missing: string | null; unproven: string[]; costUsd: number | null; sent: string;
@@ -24,13 +24,13 @@ export class MoneyAiApi {
   }
 
   /** Genau der Text, der hinausginge; das Ansehen sendet nichts. `null` ohne Bankumsätze. */
-  input(wealth: boolean): Observable<MoneyAiInput | null> {
-    return this.http.get<MoneyAiInput | null>('/api/finance/ai/input', { params: { wealth } });
+  input(): Observable<MoneyAiInput | null> {
+    return this.http.get<MoneyAiInput | null>('/api/finance/ai/input');
   }
 
   /** Nur nach einem Häkchen des Nutzers aufrufen. */
-  agree(provider: AiProviderId, terms: number, wealth: boolean): Observable<unknown> {
-    return this.http.put('/api/finance/ai/consent', { provider, terms, wealth, agreed: true });
+  agree(provider: AiProviderId, terms: number): Observable<unknown> {
+    return this.http.put('/api/finance/ai/consent', { provider, terms, agreed: true });
   }
 
   revoke(): Observable<unknown> {

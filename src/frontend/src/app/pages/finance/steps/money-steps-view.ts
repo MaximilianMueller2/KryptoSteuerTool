@@ -5,12 +5,12 @@ export type StepState = 'done' | 'now' | 'later';
 export interface StepRow { step: MoneyStep; state: StepState; title: string; why: string; value: string; note: string | null }
 
 const TITLES: Record<MoneyStepKind, (s: MoneyStep) => string> = {
-  Cushion: () => 'Ein Monat Polster', Debt: (s) => `${s.name} tilgen`, DatedGoal: (s) => s.name!, Reserve: () => 'Reserve auffüllen', Goal: (s) => s.name!, Invest: () => 'Langfristig anlegen',
+  Cushion: () => 'Ein Monat Polster', Debt: (s) => `${s.name} tilgen`, DatedGoal: (s) => s.name!, Reserve: () => 'Reserve auffüllen', Goal: (s) => s.name!, Rest: () => 'Frei für dich',
 };
 const WHY: Record<MoneyStepKind, (s: MoneyStep) => string> = {
   Cushion: () => 'Damit eine kaputte Waschmaschine keine neuen Schulden macht.',
   Debt: (s) => `Spart sicher ${(s.rate ?? 0).toLocaleString('de-DE')} % Zinsen im Jahr.`,
-  DatedGoal: () => 'Ziel mit Termin.', Reserve: () => 'Bis zu der Reserve, die du dir wünschst.', Goal: () => 'Ziel ohne Termin.', Invest: () => 'Was dann noch übrig ist.',
+  DatedGoal: () => 'Ziel mit Termin.', Reserve: () => 'Bis zu der Reserve, die du dir wünschst.', Goal: () => 'Ziel ohne Termin.', Rest: () => 'Was dann noch übrig ist. Wofür, entscheidest du.',
 };
 
 /** @param today Tag in der Form JJJJ-MM-TT. */
@@ -24,8 +24,8 @@ export function stepsOf(steps: MoneyStep[], today = new Date().toISOString().sli
   });
 }
 
-/** Es wird schon angelegt, obwohl früheres noch offen ist. */
+/** Es wird schon anderes zurückgelegt, obwohl früheres noch offen ist. */
 export function earlySaving(view: BudgetView, rows: StepRow[]): string | null {
   const first = rows.find((r) => r.state === 'now');
-  return view.saving > 0 && first && first.step.kind !== 'Invest' ? `Du legst schon ${euros(view.saving)} im Monat an oder buchst sie um. Nach dieser Reihenfolge ginge das Geld zuerst hier hinein: ${first.title}.` : null;
+  return view.saving > 0 && first && first.step.kind !== 'Rest' ? `${euros(view.saving)} im Monat legst du schon zur Seite. Nach dieser Reihenfolge ginge das Geld zuerst hier hinein: ${first.title}.` : null;
 }
