@@ -45,9 +45,9 @@ public class BankSyncServiceTests
     {
         private readonly List<(string Key, DateTimeOffset At)> _all = [];
 
-        public async Task<bool> TryTakeAsync(IReadOnlyCollection<string> keys, DateTimeOffset now, CancellationToken cancellationToken)
+        public async Task<bool> TryTakeAsync(IReadOnlyCollection<string> keys, DateTimeOffset now, bool sameFetch, CancellationToken cancellationToken)
         {
-            if ((await TakenAsync(keys, now, cancellationToken)).Values.Any(t => BankFetchLimit.Left(t, now) == 0)) return false;
+            if ((await TakenAsync(keys, now, cancellationToken)).Values.Any(t => !BankFetchLimit.Allows(t, now, sameFetch))) return false;
             _all.AddRange(keys.Select(k => (k, now)));
             return true;
         }
@@ -234,7 +234,7 @@ public class BankSyncServiceTests
         _moves.All.Select(m => m.Move.Amount).Should().Equal(-3m, -3m, 50m);
         _moves.All[0].Details.Should().Be(new BankMoveDetails("Laden", "Einkauf Nr. 7", "DE00999", "DE00123", "Kartenzahlung"));
 
-        _clock.Advance(TimeSpan.FromMinutes(5));
+        _clock.Advance(BankFetchLimit.Pause);
         await _service.SyncAsync(_imports.AccountId, default);
         _bank.Calls[^1].Should().Be("/accounts/u-1/transactions?date_from=2026-12-07", "Banken tragen Umsätze nach");
         _moves.All.Should().HaveCount(3);
@@ -249,6 +249,16 @@ public class BankSyncServiceTests
         await _service.SyncAsync(_imports.AccountId, default);
         _bank.Calls.Should().Contain("/accounts/u-1/transactions?date_from=2026-09-29");
         _moves.All.Should().HaveCount(3);
+        // Der zweite Versuch gehört zum selben Abruf, zählt aber mit: Nach zwei weiteren ist für diesen Tag Schluss.
+        for (var i = 0; i < 2; i++)
+        {
+            _clock.Advance(BankFetchLimit.Pause);
+            (await Sync()).Should().BeTrue();
+        }
+
+        _clock.Advance(BankFetchLimit.Pause);
+        (await Sync()).Should().BeFalse();
+        (await _service.RestsUntilAsync(_imports.AccountId, default)).Should().Be(_clock.GetUtcNow().AddHours(1));
     }
 
     [Fact]
@@ -308,7 +318,7 @@ public class BankSyncServiceTests
     }
 
     [Fact]
-    public async Task Mehr_als_vier_Abrufe_am_Tag_gehen_auf_keinem_Weg_hinaus()
+    public async Task Zwischen_zwei_Abrufen_liegen_auf_jedem_Weg_acht_Stunden()
     {
         await Connect();
         _moves.All.Add(new("alt", new(_imports.AccountId, new(2026, 12, 1), 1m, "EUR"), new(null, null, null, null, null)));
@@ -325,7 +335,8 @@ public class BankSyncServiceTests
             for (var n = before; n < _bank.Asked("balances"); n++) asked.Add(_clock.GetUtcNow());
         }
 
-        asked.Count.Should().BeInRange(9, 12, "erlaubte Abrufe sollen auch stattfinden");
+        asked.Count.Should().BeInRange(8, 9, "erlaubte Abrufe sollen auch stattfinden");
+        asked.Zip(asked.Skip(1), (a, b) => b - a).Should().OnlyContain(gap => gap >= TimeSpan.FromHours(8));
         asked.Should().OnlyContain(t => asked.Count(o => o >= t && o < t.AddHours(24)) <= 4);
         _bank.Asked("transactions").Should().BeLessThanOrEqualTo(asked.Count);
     }
@@ -336,22 +347,22 @@ public class BankSyncServiceTests
         await Connect();
         _bank.Errors["/accounts/u-1/balances"] = new HttpRequestException("kein Netz");
         (await Sync()).Should().BeFalse();
-        (await _service.StatusAsync(_imports.AccountId, default)).FetchesLeft.Should().Be(3);
+        (await _service.StatusAsync(_imports.AccountId, default)).NextFetchAtUtc.Should().Be(_clock.GetUtcNow().AddHours(8));
         _store.Credentials[_imports.AccountId].LastSyncAtUtc.Should().Be(_clock.GetUtcNow(), "sonst fragte die App alle fünf Minuten erneut");
     }
 
     [Fact]
-    public async Task Sind_alle_verbraucht_nennt_die_App_die_naechste_Uhrzeit_und_fragt_nicht()
+    public async Task Vor_Ablauf_von_acht_Stunden_nennt_die_App_die_naechste_Uhrzeit_und_fragt_nicht()
     {
         await Connect();
-        for (var i = 0; i < 4; i++, _clock.Advance(TimeSpan.FromHours(1))) (await Sync()).Should().BeTrue();
-        var calls = _bank.Calls.Count;
+        (await Sync()).Should().BeTrue();
+        var (calls, next) = (_bank.Calls.Count, new DateTimeOffset(2026, 12, 27, 20, 0, 0, TimeSpan.Zero));
 
-        // Der erste Abruf war um 12 Uhr UTC, also 13 Uhr in Deutschland; nach 25 Stunden ist er wieder frei.
-        (await Fails(() => _service.SyncAsync(_imports.AccountId, default))).Should().Contain("vier Abrufe").And.Contain("28.12., 14:00 Uhr");
+        // Der Abruf war um 12 Uhr UTC, also 13 Uhr in Deutschland.
+        _clock.SetUtcNow(next.AddSeconds(-1));
+        (await Fails(() => _service.SyncAsync(_imports.AccountId, default))).Should().Contain("acht Stunden").And.Contain("27.12., 21:00 Uhr");
         _bank.Calls.Should().HaveCount(calls);
-        var next = new DateTimeOffset(2026, 12, 28, 13, 0, 0, TimeSpan.Zero);
-        (await _service.StatusAsync(_imports.AccountId, default)).Should().BeEquivalentTo(new { FetchesLeft = 0, NextFetchAtUtc = next, Error = (string?)null });
+        (await _service.StatusAsync(_imports.AccountId, default)).Should().BeEquivalentTo(new { NextFetchAtUtc = next, Error = (string?)null });
         (await _service.RestsUntilAsync(_imports.AccountId, default)).Should().Be(next);
 
         _clock.SetUtcNow(next);
@@ -364,8 +375,6 @@ public class BankSyncServiceTests
     {
         _bank.Answers["/sessions"] = _bank.Answers["/sessions"].Replace("\"uid\":\"u-1\"", "\"uid\":\"u-1\",\"identification_hash\":\"h-1\"");
         await Connect();
-        for (var i = 0; i < 3; i++, _clock.Advance(TimeSpan.FromHours(1))) (await Sync()).Should().BeTrue();
-
         var second = Guid.NewGuid();
         var stored = _store.Credentials[_imports.AccountId];
         _store.Credentials[second] = new()
@@ -373,10 +382,10 @@ public class BankSyncServiceTests
             AccountId = second, Provider = stored.Provider, CreatedAtUtc = stored.CreatedAtUtc, EncryptedApiKey = stored.EncryptedApiKey, EncryptedSecret = stored.EncryptedSecret, EncryptedPassphrase = stored.EncryptedPassphrase,
         };
         await _service.SyncAsync(second, default);
-        _clock.Advance(TimeSpan.FromMinutes(5));
-        (await Fails(() => _service.SyncAsync(second, default))).Should().Contain("vier Abrufe");
+        _clock.Advance(TimeSpan.FromHours(7));
+        (await Fails(() => _service.SyncAsync(second, default))).Should().Contain("acht Stunden");
         (await Sync()).Should().BeFalse();
-        (await _service.StatusAsync(_imports.AccountId, default)).FetchesLeft.Should().Be(0);
+        (await _service.StatusAsync(_imports.AccountId, default)).NextFetchAtUtc.Should().Be(_clock.GetUtcNow().AddHours(1));
     }
 
     [Fact]
@@ -391,10 +400,11 @@ public class BankSyncServiceTests
     public async Task Nach_dem_Erneuern_gilt_der_letzte_Kontostand_weiter()
     {
         await Connect();
-        for (var i = 0; i < 4; i++, _clock.Advance(TimeSpan.FromHours(1))) (await Sync()).Should().BeTrue();
+        (await Sync()).Should().BeTrue();
+        _clock.Advance(TimeSpan.FromHours(1));
         await Connect();
         (await _service.GetBalancesAsync(_imports.AccountId, default)).Should().ContainKey("EUR");
-        (await _service.StatusAsync(_imports.AccountId, default)).FetchesLeft.Should().Be(0);
+        (await _service.StatusAsync(_imports.AccountId, default)).NextFetchAtUtc.Should().Be(_clock.GetUtcNow().AddHours(7));
     }
 
     [Fact]
@@ -408,7 +418,7 @@ public class BankSyncServiceTests
         _bank.Errors.Clear();
         var calls = _bank.Calls.Count;
         _clock.Advance(TimeSpan.FromHours(24));
-        (await Fails(() => _service.SyncAsync(_imports.AccountId, default))).Should().Contain("vier Abrufe");
+        (await Fails(() => _service.SyncAsync(_imports.AccountId, default))).Should().Contain("28.12., 14:00 Uhr");
         _bank.Calls.Should().HaveCount(calls);
 
         (await _service.RemoveAsync(_imports.AccountId, default)).Should().BeTrue();

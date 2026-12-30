@@ -425,24 +425,24 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
         for (var i = 0; i < 50 && _bank.BalanceCalls < 2; i++) await Task.Delay(100);
         _bank.BalanceCalls.Should().Be(2);
 
-        // Der Knopf darf den Rest verbrauchen, danach fragt niemand mehr: auch nicht nach Trennen und Neuverbinden.
+        // Dazwischen fragt niemand: weder von Hand noch nach Trennen und Neuverbinden.
         await Task.Delay(200);
-        for (var i = 0; i < 3; i++)
-        {
-            _clock.Offset += TimeSpan.FromMinutes(5);
-            (await client.PostAsync($"{url}/sync", null)).IsSuccessStatusCode.Should().Be(i < 2);
-        }
-
+        _clock.Offset += TimeSpan.FromMinutes(5);
+        (await client.PostAsync($"{url}/sync", null)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await client.DeleteAsync(url)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await client.PostAsJsonAsync($"{url}/start", new { applicationId = Guid.NewGuid().ToString(), privateKey = "SCHLUESSEL-1" })).EnsureSuccessStatusCode();
         (await client.PostAsJsonAsync($"{url}/confirm", new { address = $"https://localhost/zurueck?code=c&state={_bank.State}" })).EnsureSuccessStatusCode();
         (await client.PostAsync($"{url}/sync", null)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        _clock.Offset += TimeSpan.FromHours(9);
+        _clock.Offset += TimeSpan.FromHours(7);
         (await client.PostAsync("/api/connections/watch", null)).EnsureSuccessStatusCode();
         await Task.Delay(300);
-        _bank.BalanceCalls.Should().Be(4);
-        var status = await client.GetFromJsonAsync<JsonElement>(url);
-        (status.GetProperty("fetchesLeft").GetInt32(), status.GetProperty("nextFetchAtUtc").ValueKind).Should().Be((0, JsonValueKind.String));
+        _bank.BalanceCalls.Should().Be(2);
+        (await client.GetFromJsonAsync<JsonElement>(url)).GetProperty("nextFetchAtUtc").ValueKind.Should().Be(JsonValueKind.String);
+
+        _clock.Offset += TimeSpan.FromHours(1);
+        (await client.PostAsync("/api/connections/watch", null)).EnsureSuccessStatusCode();
+        for (var i = 0; i < 50 && _bank.BalanceCalls < 3; i++) await Task.Delay(100);
+        _bank.BalanceCalls.Should().Be(3, "nach acht Stunden geht es von selbst weiter");
         (await client.DeleteAsync(url)).StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
@@ -460,7 +460,7 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
         choice.GetProperty("banks").EnumerateArray().Select(b => b.GetString()).Should().Equal("ING", "Trade Republic");
         (await client.PostAsJsonAsync($"{url}/start", key with { bank = "ING" })).EnsureSuccessStatusCode();
         (await client.PostAsJsonAsync($"{url}/confirm", new { address = $"https://localhost/zurueck?code=c&state={_bank.State}" })).EnsureSuccessStatusCode();
-        for (var i = 0; i < 2; i++, _clock.Offset += TimeSpan.FromMinutes(2)) (await client.PostAsync($"{url}/sync", null)).EnsureSuccessStatusCode();
+        for (var i = 0; i < 2; i++, _clock.Offset += TimeSpan.FromHours(8)) (await client.PostAsync($"{url}/sync", null)).EnsureSuccessStatusCode();
         _bank.BalanceCalls.Should().Be(2);
 
         var move = (await client.GetFromJsonAsync<JsonElement>($"{url}/moves")).EnumerateArray().Should().ContainSingle("derselbe Umsatz kommt bei jedem Abruf wieder").Subject;
@@ -485,10 +485,10 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
         async Task<bool> Take(params string[] keys)
         {
             using var scope = app.Services.CreateScope();
-            return await scope.ServiceProvider.GetRequiredService<IBankFetchStore>().TryTakeAsync(keys, now, default);
+            return await scope.ServiceProvider.GetRequiredService<IBankFetchStore>().TryTakeAsync(keys, now, sameFetch: false, default);
         }
 
-        (await Task.WhenAll(Enumerable.Range(0, 12).Select(_ => Take("a", "b")))).Count(ok => ok).Should().Be(4);
+        (await Task.WhenAll(Enumerable.Range(0, 12).Select(_ => Take("a", "b")))).Count(ok => ok).Should().Be(1);
         (await Take("b", "c")).Should().BeFalse();
         using var check = app.Services.CreateScope();
         (await check.ServiceProvider.GetRequiredService<IBankFetchStore>().TakenAsync(["c"], now, default)).Should().BeEmpty("eine Absage verbraucht nichts");
