@@ -35,7 +35,7 @@ import {
   ReviewList,
   TaxRunRequest,
   TaxRunResult,
-  UpdateAccountRequest,
+  UpdateAccountRequest, AssessmentNotice, Receipt,
 } from './models';
 
 /** Liest die Fehlermeldung einer Problem-Antwort der API (`detail`) oder fällt auf einen Standardtext zurück. */
@@ -332,6 +332,39 @@ export class KsApi {
   /** Speichert die Krypto-Unterlagen als Krypto-Report; die Antwort ist dessen ID. */
   createTaxReturnDocuments(id: string): Observable<{ id: string }> {
     return this.http.post<{ id: string }>(`/api/tax-returns/${id}/documents`, {});
+  }
+
+  /** Fragen von vorn beginnen; Profil, Belege und Konten bleiben. */
+  resetTaxReturn(id: string): Observable<TaxReturnView> {
+    return this.http.post<TaxReturnView>(`/api/tax-returns/${id}/reset`, {});
+  }
+
+  markFormTransferred(id: string, form: string, done: boolean): Observable<TaxReturnView> {
+    return this.http.put<TaxReturnView>(`/api/tax-returns/${id}/transferred`, { form, done });
+  }
+
+  saveNotice(id: string, notice: AssessmentNotice): Observable<TaxReturnView> {
+    return this.http.put<TaxReturnView>(`/api/tax-returns/${id}/notice`, notice);
+  }
+
+  deleteNotice(id: string): Observable<TaxReturnView> {
+    return this.http.delete<TaxReturnView>(`/api/tax-returns/${id}/notice`);
+  }
+
+  receipts(id: string): Observable<Receipt[]> {
+    return this.http.get<Receipt[]>(`/api/tax-returns/${id}/receipts`);
+  }
+
+  uploadReceipts(id: string, question: string, label: string, files: File[]): Observable<{ receipts: Receipt[]; rejected: string[] }> {
+    const form = new FormData();
+    form.append('question', question);
+    form.append('label', label);
+    for (const f of files) form.append('files', f, f.name);
+    return this.http.post<{ receipts: Receipt[]; rejected: string[] }>(`/api/tax-returns/${id}/receipts`, form);
+  }
+
+  deleteReceipt(id: string, receiptId: string): Observable<void> {
+    return this.http.delete<void>(`/api/tax-returns/${id}/receipts/${receiptId}`);
   }
 
   deleteTaxReturn(id: string): Observable<void> {

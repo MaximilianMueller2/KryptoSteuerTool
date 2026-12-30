@@ -6,6 +6,8 @@
 h2 { font: var(--mat-sys-headline-small); margin: 0 0 8px; outline: none; hyphens: auto; overflow-wrap: anywhere; }
 h3 { font: var(--mat-sys-title-medium); margin: 16px 0 12px; }
 .lead { margin: 0 0 20px; color: var(--mat-sys-on-surface-variant); max-width: 70ch; }
+.carried { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 20px; }
+.carried mat-icon { flex: none; color: var(--mat-sys-primary); }
 .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 200px)); gap: 12px; margin-bottom: 20px; }
 .choices.wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
 .choice, .day {

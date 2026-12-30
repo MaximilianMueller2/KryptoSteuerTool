@@ -1,0 +1,5 @@
+<ol data-testid="phases">
+  @for (s of steps(); track s.title) {
+    <li [class.done]="s.done"><mat-icon>{{ s.done ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon><span><strong>{{ s.title }}</strong><span class="muted">{{ s.text }}</span></span></li>
+  }
+</ol>

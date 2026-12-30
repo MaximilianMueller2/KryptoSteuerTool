@@ -61,6 +61,7 @@ public static class DependencyInjection
         services.AddScoped<KryptoSteuer.Application.Ledger.ILedgerStore, EfLedgerStore>();
         services.AddScoped<KryptoSteuer.Application.TaxReturns.ITaxReturnStore, EfTaxReturnStore>();
         services.AddScoped<KryptoSteuer.Application.TaxReturns.Wages.IWageDocumentStore, EfWageDocumentStore>();
+        services.AddScoped<KryptoSteuer.Application.TaxReturns.IReceiptStore, EfReceiptStore>();
         services.AddScoped<EfTaxStore>();
         services.AddScoped<ITaxDataStore>(sp => sp.GetRequiredService<EfTaxStore>());
         services.AddScoped<IPriceStore>(sp => sp.GetRequiredService<EfTaxStore>());

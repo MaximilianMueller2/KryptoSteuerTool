@@ -1,0 +1,9 @@
+<div class="head">
+  <h2 i18n="@@identity.title">Stimmen deine Daten?</h2>
+  <a matButton [routerLink]="['/steuererklaerung/profil', person().id]" data-testid="identity-edit"><mat-icon>edit</mat-icon> <ng-container i18n="@@identity.edit">Ändern</ng-container></a>
+</div>
+<dl data-testid="identity">
+  @for (r of rows(); track r.label) {
+    <div><dt>{{ r.label }}</dt><dd [class.open]="!r.value">@if (r.value) { {{ r.value }} } @else { <mat-icon>error</mat-icon> <ng-container i18n="@@identity.missing">fehlt noch</ng-container> }</dd></div>
+  }
+</dl>

@@ -1,4 +1,4 @@
-import { Answer, ProfileData, ReturnArea, ReturnInputs, TaxReturnView } from '../../core/api/models';
+import { Answer, ProfileData, Receipt, ReturnArea, ReturnInputs, TaxReturnView } from '../../core/api/models';
 import { FlagKey, InputKey, PICKS, PickKey, field, wageField } from './catalog';
 import { formatAmount } from './money';
 
@@ -208,13 +208,14 @@ export const hasEnough = (q: Question, c: Situation): boolean => (q.kind === 'ch
 /** Gespeicherte Antwort. Wer Beträge schon anders eingetragen hat, etwa über Belege, muss sie nicht noch einmal bestätigen. */
 export function answerOf(q: Question, c: Situation): Answer | null {
   const saved = c.inputs.answers?.[q.id];
+  if (saved === 'carried') return saved;
   if (q.kind === 'wages') return amount(c, 'grossWage') !== null ? (saved === 'later' ? 'later' : 'done') : saved === 'later' ? 'later' : null;
   // Ein Ja mit halben Angaben bleibt vorgemerkt, sonst fehlte der Betrag unbemerkt.
   if (['yesno', 'children'].includes(q.kind) && saved !== 'no' && hasValues(q, c)) return hasEnough(q, c) ? (saved ?? 'yes') : 'later';
   return saved ?? null;
 }
 
-export const isOpen = (q: Question, c: Situation): boolean => [null, 'later'].includes(answerOf(q, c));
+export const isOpen = (q: Question, c: Situation): boolean => [null, 'later', 'carried'].includes(answerOf(q, c));
 
 /** Anteil der beantworteten Fragen; Vorgemerktes zählt nicht als beantwortet. */
 export function progressOf(steps: Step[], c: Situation): number {
@@ -225,6 +226,7 @@ export function progressOf(steps: Step[], c: Situation): number {
 export function shortAnswer(q: Question, c: Situation): string {
   const answer = answerOf(q, c);
   if (answer === 'later') return 'Für später';
+  if (answer === 'carried') return 'Vorjahr, bitte prüfen';
   if (answer === null) return 'Offen';
   if (answer === 'no') return 'Nein';
   if (q.kind === 'income') {
@@ -238,6 +240,16 @@ export function shortAnswer(q: Question, c: Situation): string {
   const values = (q.fields ?? []).map((k) => ({ f: field(k), value: c.inputs[k] ?? null })).filter((x) => x.value !== null);
   return values.length ? values.slice(0, 2).map(({ f, value }) => f.unit === 'Jahr' ? `seit ${value}` : `${formatAmount(value, !!f.unit)} ${f.unit ?? '€'}`).join(', ') : 'Erledigt';
 }
+
+/** Hier gibt es keinen Beleg: Die Tage stehen im eigenen Kalender. Kinder und Lohnersatz kennt das Finanzamt. */
+const WITHOUT_PROOF: ReadonlySet<string> = new Set(['commute', 'homeoffice', 'children', 'benefits']);
+
+/** Ob sich zu einer Frage Belege aufheben lassen. */
+export const takesReceipts = (q: Question): boolean => ['yesno', 'children'].includes(q.kind) && !q.flag;
+
+/** Fragen mit Beträgen, zu denen noch kein Beleg aufgehoben ist. */
+export const withoutReceipt = (steps: Step[], c: Situation, receipts: Receipt[]): Question[] =>
+  steps.map((s) => s.question).filter((q) => takesReceipts(q) && !WITHOUT_PROOF.has(q.id) && answerOf(q, c) !== 'no' && hasValues(q, c) && !receipts.some((r) => r.question === q.id));
 
 export const inYear = (text: string, year: number): string => text.replaceAll('{jahr}', String(year));
 

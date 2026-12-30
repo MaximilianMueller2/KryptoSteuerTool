@@ -69,14 +69,14 @@ Welche Vorgabe des BMF-Schreibens wo im Report steht, zeigt `docs/06-berichte.md
 | Vorgabe | Umsetzung |
 |---|---|
 | Auskunft (Art. 15) | Seite „Deine Daten“ (`/daten`, Link in der Fußzeile): was gespeichert ist, was davon verschlüsselt liegt, welche Verbindungen nach außen bestehen und was jede sieht |
-| Mitnehmen (Art. 20) | ZIP mit allen eigenen Tabellen als JSON, Originaldateien und Lohnbelegen im Klartext, ohne Schlüssel |
+| Mitnehmen (Art. 20) | ZIP mit allen eigenen Tabellen als JSON, Originaldateien, Lohnbelegen und Steuerbelegen im Klartext, ohne Schlüssel |
 | Berichtigen (Art. 16) | Konten, Profile und eigene Einträge an Ort und Stelle; Originaldateien bleiben als Beleg unverändert |
 | Widerruf (Art. 7 Abs. 3) | je Zugang einzeln oder alle auf einmal; Freigaben der Banken werden auch dort beendet |
 | Löschen (Art. 17) | „Alles löschen“ mit eingetipptem Wort. Es bleiben öffentliche Marktdaten und die Zählung der Bankabrufe ohne Namen und IBAN, sonst ließe sich die Acht-Stunden-Regel umgehen |
 | Zweckbindung | Umsätze nie in Steuer oder Markt, Marktbereiche ohne Zugriff auf eigene Daten (Architekturtest) |
 | Sparsamkeit | keine Nutzungsauswertung, keine Werbung, keine fremden Skripte oder Schriften; an eine KI nur nach Einwilligung und nur gerundete Summen |
 | Verschlüsselung bei der Übertragung | alle fremden Dienste über HTTPS; die Oberfläche spricht nur mit dem eigenen Rechner |
-| Verschlüsselung der Ablage | Zugänge, Steuerprofile, Steuererklärungen, Lohnbelege, Finanzplan, Empfänger und Zweck von Bankumsätzen. **Nicht:** Buchungen, Originaldateien, Kontonamen, Tag und Betrag der Umsätze. Dafür empfiehlt die Seite die Verschlüsselung der Festplatte |
+| Verschlüsselung der Ablage | Zugänge, Steuerprofile, Steuererklärungen, Lohnbelege, Belege zur Steuer, Finanzplan, Empfänger und Zweck von Bankumsätzen. **Nicht:** Buchungen, Originaldateien, Kontonamen, Tag und Betrag der Umsätze. Dafür empfiehlt die Seite die Verschlüsselung der Festplatte |
 | Zugriffsschutz | nur an `127.0.0.1`; keine Anmeldung, wer am Rechner angemeldet ist, sieht alles |
 
 Ein Test verlangt, dass jede Tabelle als eigen oder öffentlich eingeordnet ist (`PersonalTables`). So kann keine neue Tabelle in Auskunft und Löschung fehlen.
