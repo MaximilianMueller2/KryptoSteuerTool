@@ -399,9 +399,7 @@ export interface BankStatus {
   bank?: string | null;
   /** Der Schlüssel für Enable Banking liegt schon vor, von diesem oder einem anderen Konto. */
   keyKnown?: boolean;
-  /** Banken erlauben vier Abrufe am Tag; so viele sind noch frei. */
-  fetchesLeft?: number;
-  /** Wann wieder einer frei wird, wenn alle verbraucht sind. */
+  /** Vorher fragt die App die Bank nicht; fehlt, wenn der nächste Abruf schon fällig ist. */
   nextFetchAtUtc?: string | null;
 }
 

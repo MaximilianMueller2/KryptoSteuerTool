@@ -20,9 +20,7 @@ public sealed record BankStatus(bool Configured, bool Waiting, DateTimeOffset? V
     public string? Bank { get; init; }
     /// <summary>Ein Schlüssel für Enable Banking liegt schon vor, von diesem oder einem anderen Konto; er gilt für alle Banken.</summary>
     public bool KeyKnown { get; init; }
-    /// <summary>So viele Abrufe sind gerade noch frei.</summary>
-    public int FetchesLeft { get; init; } = BankFetchLimit.PerDay;
-    /// <summary>Wann wieder einer frei wird; <c>null</c>, solange noch welche übrig sind.</summary>
+    /// <summary>Vorher fragt die App die Bank nicht; <c>null</c>, wenn der nächste Abruf schon fällig ist.</summary>
     public DateTimeOffset? NextFetchAtUtc { get; init; }
 }
 
@@ -80,18 +78,16 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
     public string Provider => ProviderKey;
     public string DisplayName => "Die Bank";
 
-    /// <summary>Von selbst dreimal am Tag: So bleibt von den vier erlaubten Abrufen (<see cref="BankFetchLimit"/>) einer für den Knopf.</summary>
-    public ConnectorTraits Traits { get; } = ConnectorTraits.StandingOnly(TimeSpan.FromHours(8), onlyCash: true);
+    public ConnectorTraits Traits { get; } = ConnectorTraits.StandingOnly(BankFetchLimit.Pause, onlyCash: true);
 
     public async Task<DateTimeOffset?> RestsUntilAsync(Guid accountId, CancellationToken cancellationToken) =>
-        await store.GetCredentialAsync(accountId, ProviderKey, cancellationToken) is { } c ? (await BudgetAsync(accountId, AccessOf(c), cancellationToken)).Next : null;
+        await store.GetCredentialAsync(accountId, ProviderKey, cancellationToken) is { } c ? await NextAsync(accountId, AccessOf(c), cancellationToken) : null;
 
-    /// <summary>Es zählt immer das Konto mit den wenigsten freien Abrufen.</summary>
-    private async Task<(int Left, DateTimeOffset? Next)> BudgetAsync(Guid accountId, Access access, CancellationToken cancellationToken)
+    /// <summary>Es zählt immer das Konto, das am längsten warten muss.</summary>
+    private async Task<DateTimeOffset?> NextAsync(Guid accountId, Access access, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        var taken = (await fetches.TakenAsync(access.FetchKeys(accountId), now, cancellationToken)).Values;
-        return (taken.Select(t => BankFetchLimit.Left(t, now)).DefaultIfEmpty(BankFetchLimit.PerDay).Min(), taken.Max(t => BankFetchLimit.NextAt(t, now)));
+        return (await fetches.TakenAsync(access.FetchKeys(accountId), now, cancellationToken)).Values.Max(t => BankFetchLimit.NextAt(t, now));
     }
 
     /// <summary>
@@ -160,7 +156,7 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
 
         var saved = new Access(BankJson.Text(session, "session_id") ?? "", until, uids, [], null, bank,
             accounts.Where(a => BankJson.Text(a, "uid") is not null).ToDictionary(a => BankJson.Text(a, "uid")!, a => new Detail(BankJson.Text(a, "identification_hash"), IbanOf(a), BankJson.Text(a, "cash_account_type"))));
-        // Nach dem Erneuern gilt der bisherige Stand weiter: Sind die Abrufe des Tages verbraucht, fehlte er sonst bis morgen.
+        // Nach dem Erneuern gilt der bisherige Stand weiter: Bis zum nächsten erlaubten Abruf fehlte er sonst.
         if (await store.GetCredentialAsync(accountId, ProviderKey, cancellationToken) is { } earlier && AccessOf(earlier) is var before && before.Details is not null
             && before.FetchKeys(accountId).Order().SequenceEqual(saved.FetchKeys(accountId).Order()))
             saved = saved with { Balances = before.Balances, BalancesAtUtc = before.BalancesAtUtc };
@@ -178,9 +174,8 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
         var access = AccessOf(credential);
         // Ohne eine einzige Buchung fehlt der ganze Export; das sagt schon das Konto selbst.
         var last = await store.LastBookingAsync(accountId, cancellationToken);
-        var (left, next) = await BudgetAsync(accountId, access, cancellationToken);
         var newer = last is { } l ? (await moves.AmountsAsync(accountId, NewSince(l), cancellationToken)).Select(m => m.Day).ToArray() : [];
-        return new(true, waiting, access.ValidUntil, credential.LastSyncAtUtc, SyncSummary.ErrorOf(credential.LastSyncSummary), newer.Length, newer.Length == 0 ? null : newer.Max()) { Bank = access.BankName, KeyKnown = true, FetchesLeft = left, NextFetchAtUtc = next };
+        return new(true, waiting, access.ValidUntil, credential.LastSyncAtUtc, SyncSummary.ErrorOf(credential.LastSyncSummary), newer.Length, newer.Length == 0 ? null : newer.Max()) { Bank = access.BankName, KeyKnown = true, NextFetchAtUtc = await NextAsync(accountId, access, cancellationToken) };
     }
 
     /// <summary>Ab diesem Tag gilt eine Bewegung als neuer als die letzte Buchung der App.</summary>
@@ -213,7 +208,7 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
         var keys = access.FetchKeys(accountId);
         var expired = now >= access.ValidUntil;
         // Gezählt wird vor der ersten Anfrage und in jedem Fall: Auch ein Fehlversuch ist für die Bank ein Abruf.
-        if (!expired && !await fetches.TryTakeAsync(keys, now, cancellationToken)) throw new ExchangeSyncException(Exhausted((await BudgetAsync(accountId, access, cancellationToken)).Next));
+        if (!expired && !await fetches.TryTakeAsync(keys, now, sameFetch: false, cancellationToken)) throw new ExchangeSyncException(TooEarly(await NextAsync(accountId, access, cancellationToken)));
         credential.LastSyncAtUtc = now;
         await store.SaveCredentialAsync(credential, cancellationToken);
         try
@@ -254,7 +249,7 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
 
     private static ExchangeSyncResult Nothing() => new(new ImportReport(0, 0, 0, 0, [], []), [], [], [], null);
 
-    private static string Exhausted(DateTimeOffset? next) => "Banken erlauben nur vier Abrufe am Tag, und die sind verbraucht. Damit dein Zugang nicht gesperrt wird, fragt die App erst wieder"
+    private static string TooEarly(DateTimeOffset? next) => "Banken erlauben nur wenige Abrufe am Tag. Damit dein Zugang nicht gesperrt wird, fragt die App nur alle acht Stunden, das nächste Mal"
         + (next is { } n ? $" ab {TimeZoneInfo.ConvertTime(n, Berlin).ToString("dd.MM., HH:mm", CultureInfo.InvariantCulture)} Uhr." : " später.");
 
     public async Task<IReadOnlyDictionary<string, decimal>> GetBalancesAsync(Guid accountId, CancellationToken cancellationToken) =>
@@ -283,7 +278,7 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
         catch (BankApiException ex) when (whole && !ex.SessionEnded && !ex.LimitReached)
         {
             // Der zweite Versuch ist für die Bank ein weiterer Abruf der Umsätze.
-            if (!await fetches.TryTakeAsync([detail?.Identity is { } id ? BankFetchLimit.OfBankAccount(id) : BankFetchLimit.OfConnection(accountId)], clock.GetUtcNow(), cancellationToken)) throw;
+            if (!await fetches.TryTakeAsync([detail?.Identity is { } id ? BankFetchLimit.OfBankAccount(id) : BankFetchLimit.OfConnection(accountId)], clock.GetUtcNow(), sameFetch: true, cancellationToken)) throw;
             return await PagesAsync($"date_from={from:yyyy-MM-dd}");
         }
 
