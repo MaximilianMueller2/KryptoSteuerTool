@@ -93,6 +93,7 @@ app.MapExchangeEndpoints();
 app.MapTaxEndpoints();
 app.MapTaxReturnEndpoints();
 app.MapReviewEndpoints();
+app.MapSecurityEndpoints();
 app.MapReportEndpoints();
 app.MapBitcoinEndpoints();
 app.MapForecastEndpoints();

@@ -150,6 +150,6 @@ Aufzeichnungspflichten sind strenger (GoBD). Excel, CSV und Originaldateien taug
 
 ## Noch offen
 
-- Wertpapiere (P20): nur ein Hinweistext, keine Auswertung. Reform-Abschnitt (Neu-Krypto) fehlt im Bericht, solange der Regelsatz aus ist.
+- Wertpapiere: nur ein Hinweistext; ausgewertet werden sie auf der Seite „Aktien und Fonds“ mit eigener CSV-Datei (`docs/36-wertpapiere.md`). Reform-Abschnitt (Neu-Krypto) fehlt im Bericht, solange der Regelsatz aus ist.
 - Wallet-Adressen einzelner Auszahlungen stehen nur in den Rohdaten (z. B. Bitvavo-Spalte „Address“), nicht in einer eigenen Spalte.
 - Die Ausfüllhilfe mit Zeilennummern und Kopier-Knopf (P26) gehört zur Steuererklärung, siehe `docs/08-steuererklaerung.md`.

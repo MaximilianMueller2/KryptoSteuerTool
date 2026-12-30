@@ -309,6 +309,16 @@ internal sealed class OpeningBalanceDecisionConfiguration : IEntityTypeConfigura
     }
 }
 
+internal sealed class SecurityDecisionConfiguration : IEntityTypeConfiguration<SecurityDecision>
+{
+    public void Configure(EntityTypeBuilder<SecurityDecision> b)
+    {
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Subject).HasMaxLength(120);
+        b.HasIndex(x => x.Subject).IsUnique();
+    }
+}
+
 internal sealed class TaxProfileConfiguration : IEntityTypeConfiguration<TaxProfile>
 {
     public void Configure(EntityTypeBuilder<TaxProfile> b)

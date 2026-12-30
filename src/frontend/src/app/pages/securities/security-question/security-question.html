@@ -1,0 +1,62 @@
+@let t = text();
+<h3>{{ t.title }}</h3>
+<p class="muted">{{ t.text }}</p>
+<div class="form">
+  @switch (q().type) {
+    @case ('Kind') {
+      <mat-form-field subscriptSizing="dynamic" class="wide"><mat-label i18n="@@secq.kind">Art des Papiers</mat-label>
+        <mat-select [value]="kind()" (valueChange)="kind.set($event)" data-testid="kind">
+          <mat-select-trigger>{{ kind() ? KINDS[kind()!].name : '' }}</mat-select-trigger>
+          @for (k of kinds(); track k) { <mat-option [value]="k"><strong>{{ KINDS[k].name }}</strong><br /><span class="muted small">{{ KINDS[k].note }}</span></mat-option> }
+        </mat-select>
+      </mat-form-field>
+    }
+    @case ('Action') {
+      <mat-radio-group [value]="action()" (change)="action.set($event.value)" [attr.aria-label]="t.title" data-testid="actions">
+        @for (o of options(); track o) { <mat-radio-button [value]="o"><strong>{{ ACTIONS[o].name }}</strong><span class="muted small">{{ ACTIONS[o].note }}</span></mat-radio-button> }
+      </mat-radio-group>
+      @if (action() === 'Exchange') {
+        <mat-form-field subscriptSizing="dynamic" class="wide"><mat-label i18n="@@secq.old">Altes Papier</mat-label>
+          <mat-select [value]="otherAsset()" (valueChange)="otherAsset.set($event)">@for (p of others(); track p.id) { <mat-option [value]="p.id">{{ p.name }}</mat-option> }</mat-select>
+        </mat-form-field>
+      }
+      @if (action() === 'FromOwnAccount') {
+        <mat-form-field subscriptSizing="dynamic" class="wide"><mat-label i18n="@@secq.depot">Aus welchem Depot?</mat-label>
+          <mat-select [value]="otherAccount()" (valueChange)="otherAccount.set($event)">@for (d of otherDepots(); track d.accountId) { <mat-option [value]="d.accountId">{{ d.account }}</mat-option> }</mat-select>
+        </mat-form-field>
+      }
+    }
+    @case ('Purchase') {
+      @for (p of purchases(); track $index; let i = $index) {
+        <div class="purchase">
+          <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@secq.on">Gekauft am</mat-label><input matInput type="date" [name]="'on' + i" [ngModel]="p.on" (ngModelChange)="set(i, { on: $event })" data-testid="bought-on" /></mat-form-field>
+          <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@secq.count">Stück</mat-label><input matInput inputmode="decimal" autocomplete="off" [name]="'count' + i" [ngModel]="p.quantity" (ngModelChange)="set(i, { quantity: $event })" data-testid="bought-count" /></mat-form-field>
+          <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@secq.cost">Bezahlt mit Gebühren</mat-label><input matInput inputmode="decimal" autocomplete="off" [name]="'cost' + i" [ngModel]="p.cost" (ngModelChange)="set(i, { cost: $event })" data-testid="bought-cost" /><span matTextSuffix>€</span></mat-form-field>
+          @if (purchases().length > 1) { <button matIconButton type="button" (click)="remove(i)" aria-label="Kauf entfernen" i18n-aria-label="@@secq.remove"><mat-icon>close</mat-icon></button> }
+        </div>
+      }
+      <button matButton type="button" class="add" (click)="add()"><mat-icon>add</mat-icon><ng-container i18n="@@secq.add">Weiterer Kauf</ng-container></button>
+    }
+    @case ('FundPrice') {
+      <mat-radio-group [value]="byPrice()" (change)="byPrice.set($event.value)" [attr.aria-label]="t.title">
+        <mat-radio-button [value]="true"><strong i18n="@@secq.byPrice">Ich kenne den Kurs</strong><span class="muted small" i18n="@@secq.byPriceNote">Steht im Kursverlauf des Fonds, in Euro je Stück</span></mat-radio-button>
+        <mat-radio-button [value]="false"><strong i18n="@@secq.byAmount">Ich habe die Abrechnung</strong><span class="muted small">Vorabpauschale {{ q().year }}, meist vom Januar {{ q().year! + 1 }}, vor Teilfreistellung; 0, wenn keine anfiel</span></mat-radio-button>
+      </mat-radio-group>
+      @if (byPrice()) {
+        <mat-form-field subscriptSizing="dynamic"><mat-label>Erster Kurs {{ q().year }}</mat-label><input matInput inputmode="decimal" autocomplete="off" name="start" [ngModel]="start()" (ngModelChange)="start.set($event)" data-testid="price-start" /><span matTextSuffix>€</span></mat-form-field>
+        <mat-form-field subscriptSizing="dynamic"><mat-label>Letzter Kurs {{ q().year }}</mat-label><input matInput inputmode="decimal" autocomplete="off" name="end" [ngModel]="end()" (ngModelChange)="end.set($event)" data-testid="price-end" /><span matTextSuffix>€</span></mat-form-field>
+      } @else {
+        <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@secq.advance">Vorabpauschale</mat-label><input matInput inputmode="decimal" autocomplete="off" name="advance" [ngModel]="amount()" (ngModelChange)="amount.set($event)" data-testid="advance" /><span matTextSuffix>€</span></mat-form-field>
+      }
+    }
+  }
+  @if (quantityLabel(); as label) {
+    <mat-form-field subscriptSizing="dynamic" class="wide"><mat-label>{{ label }}</mat-label><input matInput inputmode="decimal" autocomplete="off" name="quantity" [ngModel]="quantity()" (ngModelChange)="quantity.set($event)" data-testid="quantity" /></mat-form-field>
+  }
+  @if (amountLabel(); as label) {
+    <mat-form-field subscriptSizing="dynamic" class="wide"><mat-label>{{ label }}</mat-label><input matInput inputmode="decimal" autocomplete="off" name="amount" [ngModel]="amount()" (ngModelChange)="amount.set($event)" data-testid="amount" /><span matTextSuffix>€</span></mat-form-field>
+  }
+</div>
+@if (q().type !== 'OldFund') {
+  <button matButton="tonal" type="button" [disabled]="busy() || !value()" (click)="save()" data-testid="save">{{ q().type === 'Booking' && !amountLabel() ? 'Ja, stimmt so' : 'Speichern' }}</button>
+}

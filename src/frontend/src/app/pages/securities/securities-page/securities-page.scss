@@ -1,0 +1,26 @@
+.years { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.years button { min-height: 40px; padding: 0 18px; border-radius: 8px; border: 1px solid var(--mat-sys-outline-variant); background: none; color: inherit; cursor: pointer; font: var(--mat-sys-label-large); }
+.years .on { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); border-color: transparent; }
+// Platz für den Balken, damit beim Nachladen nichts springt.
+.bar { height: 4px; margin-bottom: 12px; }
+.figures { display: flex; flex-wrap: wrap; gap: 20px 48px; }
+.figure { display: grid; }
+.figure strong { font: var(--mat-sys-headline-medium); }
+.block { display: block; margin-top: 32px; }
+.block h2 { margin: 0 0 4px; font: var(--mat-sys-title-large); }
+details.block { margin-top: 8px; }
+.block > p { margin: 0 0 12px; max-width: 80ch; }
+ks-security-question { margin-bottom: 12px; }
+.depots { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: start; gap: 16px; margin: 12px 0; }
+.table-wrap { margin-top: 12px; padding: 8px 16px; }
+.paper { white-space: normal; min-width: 140px; overflow-wrap: anywhere; }
+td .muted { display: block; }
+.rows { list-style: none; margin: 12px 0 0; padding: 8px 24px; }
+.rows li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 0; }
+.rows li + li { border-top: 1px solid var(--mat-sys-outline-variant); }
+.rows .grow { flex: 1 1 220px; display: grid; overflow-wrap: anywhere; }
+.rows strong { font-weight: 500; }
+.rows mat-form-field { flex: 0 1 260px; }
+.how p { max-width: 80ch; }
+.actions { margin: 24px 0; }
+@media (max-width: 600px) { .rows { padding: 4px 16px; } .rows mat-form-field { flex: 1 1 100%; } .table-wrap { padding: 8px; } }

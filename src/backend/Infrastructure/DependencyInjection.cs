@@ -65,6 +65,7 @@ public static class DependencyInjection
         services.AddScoped<ITaxDataStore>(sp => sp.GetRequiredService<EfTaxStore>());
         services.AddScoped<IPriceStore>(sp => sp.GetRequiredService<EfTaxStore>());
         services.AddScoped<IReviewStore>(sp => sp.GetRequiredService<EfTaxStore>());
+        services.AddScoped<KryptoSteuer.Application.Securities.ISecurityDecisionStore>(sp => sp.GetRequiredService<EfTaxStore>());
         services.AddScoped<IReportStore>(sp => sp.GetRequiredService<EfTaxStore>());
         services.AddSingleton<SeriesCache>();
         services.AddSingleton<QuoteCache>();

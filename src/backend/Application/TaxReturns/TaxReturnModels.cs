@@ -153,6 +153,9 @@ public sealed record CryptoFacts
     public decimal FuturesNet { get; init; }
     public decimal FuturesLosses { get; init; }
 
+    /// <summary>Beitrag der Wertpapiere; <c>null</c> ohne Buchungen im Jahr.</summary>
+    public SecurityFacts? Securities { get; init; }
+
     public decimal Section23Total => Disposals.Sum(d => d.GainEur) + OtherPrivateSales;
 }
 
@@ -170,7 +173,7 @@ public sealed record TaxReturnView(
     Guid Id, Guid ProfileId, string ProfileName, int Year, IReadOnlyList<AreaInfo> Areas, ReturnInputs Inputs,
     IReadOnlyList<ReturnCheck> Checks, IncomeTaxEstimate? Estimate, string? EstimateNote,
     IReadOnlyList<ReturnBenefit> Benefits, IReadOnlyList<string> Ideas, IReadOnlyList<ElsterForm> Forms, bool LinesVerified,
-    WageView Wages, ReturnDeadline Deadline, Guid? FilingId, DateTimeOffset? SubmittedAtUtc, DateTimeOffset UpdatedAtUtc);
+    WageView Wages, ReturnDeadline Deadline, Guid? FilingId, DateTimeOffset? SubmittedAtUtc, DateTimeOffset UpdatedAtUtc, SecurityFacts? Securities);
 
 /// <summary>Fachlicher Fehler mit Klartext für die Oberfläche.</summary>
 public sealed class TaxReturnException(string message, bool conflict = false) : Exception(message)

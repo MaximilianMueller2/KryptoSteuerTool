@@ -26,7 +26,7 @@ describe('Suchfenster', () => {
   it('zeigt zuerst alle Seiten mit ihrer Frage', () => {
     const { hits } = open();
     expect(hits()[0].textContent).toContain('Welche Banken, Börsen und Broker sind dabei');
-    expect(hits().map((h) => h.getAttribute('href'))).toEqual(['/konten', '/cockpit', '/cockpit?ansicht=bestand', '/cockpit?ansicht=verlauf', '/cockpit?ansicht=depot', '/finanzplan', '/finanzplan?ansicht=ausgaben', '/finanzplan?ansicht=sparrate', '/finanzplan?ansicht=ziele', '/finanzplan?ansicht=bilanz', '/finanzplan?ansicht=monat', '/finanzplan?ansicht=frage', '/steuer', '/meldung/neu', '/steuererklaerung', '/markt', '/markt/wissen', '/markt/krypto/lage', '/markt/krypto/indikatoren', '/markt/krypto/prognose', '/markt/krypto/coins', '/markt/aktien/lage', '/markt/aktien/indikatoren', '/markt/aktien/prognose', '/markt/aktien/check', '/markt/rohstoffe/lage', '/markt/rohstoffe/indikatoren', '/markt/rohstoffe/prognose']);
+    expect(hits().map((h) => h.getAttribute('href'))).toEqual(['/konten', '/cockpit', '/cockpit?ansicht=bestand', '/cockpit?ansicht=verlauf', '/cockpit?ansicht=depot', '/finanzplan', '/finanzplan?ansicht=ausgaben', '/finanzplan?ansicht=sparrate', '/finanzplan?ansicht=ziele', '/finanzplan?ansicht=bilanz', '/finanzplan?ansicht=monat', '/finanzplan?ansicht=frage', '/steuer', '/meldung/neu', '/steuer/wertpapiere', '/steuererklaerung', '/markt', '/markt/wissen', '/markt/krypto/lage', '/markt/krypto/indikatoren', '/markt/krypto/prognose', '/markt/krypto/coins', '/markt/aktien/lage', '/markt/aktien/indikatoren', '/markt/aktien/prognose', '/markt/aktien/check', '/markt/rohstoffe/lage', '/markt/rohstoffe/indikatoren', '/markt/rohstoffe/prognose']);
   });
 
   it('öffnet die Auswahl der Schriftgröße, ohne die Seite zu wechseln', () => {

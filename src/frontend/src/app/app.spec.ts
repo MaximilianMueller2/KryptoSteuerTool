@@ -39,7 +39,7 @@ describe('App', () => {
     expect([...bar.querySelectorAll('nav a')].map((a) => a.getAttribute('href'))).toEqual(['/', '/cockpit', '/finanzplan', '/steuer', '/markt']);
     expect(bar.querySelector('ks-accounts-button a')?.getAttribute('href')).toBe('/konten');
     const tabs = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.tabs a')];
-    expect(tabs.map((a) => a.getAttribute('href'))).toEqual(['/steuer', '/meldung/neu', '/steuererklaerung']);
+    expect(tabs.map((a) => a.getAttribute('href'))).toEqual(['/steuer', '/meldung/neu', '/steuer/wertpapiere', '/steuererklaerung']);
     expect(tabs.find((a) => a.getAttribute('aria-current') === 'page')?.textContent).toBe('Steuer-Übersicht');
     // Technisches steht in der Fußzeile, nicht neben den Aufgaben.
     expect((fixture.nativeElement as HTMLElement).querySelector('footer')!.textContent).toContain('keine Steuer- oder Anlageberatung');

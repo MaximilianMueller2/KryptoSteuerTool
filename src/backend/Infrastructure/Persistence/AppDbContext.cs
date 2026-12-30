@@ -28,6 +28,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Disposal> Disposals => Set<Disposal>();
     public DbSet<TaxRun> TaxRuns => Set<TaxRun>();
     public DbSet<ReviewDecision> ReviewDecisions => Set<ReviewDecision>();
+    public DbSet<SecurityDecision> SecurityDecisions => Set<SecurityDecision>();
     public DbSet<OpeningBalanceDecision> OpeningBalanceDecisions => Set<OpeningBalanceDecision>();
     public DbSet<TaxProfile> TaxProfiles => Set<TaxProfile>();
     public DbSet<TaxReturn> TaxReturns => Set<TaxReturn>();
