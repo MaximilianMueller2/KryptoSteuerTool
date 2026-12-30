@@ -34,7 +34,7 @@ describe('IndicatorPage', () => {
     const { fixture } = page;
     expect(text(fixture, 'value-now')).toContain('Deutschland');
     expect(text(fixture, 'value-now')).toContain('Schlusskursen bis 24.12.2026');
-    expect(text(fixture, 'active-signals')).toContain('Ein bewährtes Kaufsignal schlägt gerade an');
+    expect(text(fixture, 'active-signals')).toContain('Ein bewährtes positives Signal schlägt gerade an');
     expect(text(fixture, 'verdict-mayer-low')).toContain('In 21 von 22 Aktienmärkten');
     expect(text(fixture, 'signals-rest')).toContain('RSI über 70 Warnung');
     expect(text(fixture, 'glance-momentum')).toContain('74 · überkauft');
@@ -60,7 +60,7 @@ describe('IndicatorPage', () => {
     page.http.match((r) => r.url === '/api/market/factors/stocks/germany').filter((r) => !r.cancelled).forEach((r) => r.flush(factorOf({ missing: ['cape'] })));
     await answer(page, '/api/market/indicators/stocks/germany');
     const { fixture } = page;
-    expect(text(fixture, 'active-signals')).toContain('2 bewährte Kaufsignale');
+    expect(text(fixture, 'active-signals')).toContain('2 bewährte positive Signale');
     expect(text(fixture, 'signals-rest')).toContain('Deutschland: hier umgekehrt');
     expect(text(fixture, 'glance-stimmung')).toContain('18 · Angst');
     expect(text(fixture, 'factors-missing')).toContain('CAPE');

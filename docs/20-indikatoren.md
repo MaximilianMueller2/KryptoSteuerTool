@@ -68,7 +68,7 @@ Fett: half in beiden Zeiträumen. Bei Monatswerten half keines der vier Signale.
 
 - **Wenige unabhängige Fälle.** Die Werte fallen gemeinsam, die Signale häufen sich in wenigen Krisen. „22 von 22“ ist deshalb viel weniger Beleg, als es klingt. Die Seite sagt das.
 - **Viele Signale, wenige Treffer:** Bei 16 geprüften Signalen je Klasse kann eines auch zufällig in beiden Zeiträumen passen. Bei Rohstoffen beruht das Zeugnis auf nur drei bis vier Werten.
-- **Nur Überlebende:** Coins und Märkte, die verschwanden, fehlen. Das schönt Kaufsignale nach starken Einbrüchen, bei Coins besonders.
+- **Nur Überlebende:** Coins und Märkte, die verschwanden, fehlen. Das schönt positive Signale nach starken Einbrüchen, bei Coins besonders.
 - Trendsignale sagen nicht, wohin es geht; sie begrenzen Verluste (siehe [17](17-markt-konzept.md)). Das misst das Zeugnis nicht.
 
 ## API

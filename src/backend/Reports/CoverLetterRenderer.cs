@@ -88,7 +88,7 @@ public static class CoverLetterRenderer
                     "Fehlende Kurse oder Anschaffungskosten werden nie ungefragt mit 0 EUR angesetzt. Die Originaldateien der Plattformen liegen unverändert bei (SHA-256-Prüfsummen).",
                 })
                     col.Item().Text("• " + line).FontSize(8.5f);
-                col.Item().Text("Die vollständige Verfahrensdokumentation steht am Ende des Steuerreports.").FontSize(9);
+                col.Item().Text("Die vollständige Verfahrensdokumentation steht am Ende des Steuerreports; das verwendete Programm ist in einer eigenen Anlage beschrieben.").FontSize(9);
 
                 col.Item().PaddingTop(8).Text("Anlagen").Bold();
                 col.Item().Table(t =>

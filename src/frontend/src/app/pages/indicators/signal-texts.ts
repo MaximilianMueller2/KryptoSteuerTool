@@ -65,7 +65,7 @@ export function signalName(r: SignalRecord, kind: ClassId): string {
 export const usualReading = (r: SignalRecord): string => (r.up ? 'gilt als gutes Zeichen' : 'gilt als Warnung');
 
 /** Art des Signals in einem Wort. */
-export const signalKind = (r: SignalRecord): string => (r.up ? 'Kaufsignal' : 'Warnung');
+export const signalKind = (r: SignalRecord): string => (r.up ? 'Positives Signal' : 'Warnung');
 
 /** Um so viel Prozent stand der Kurs ein Jahr später höher als nach einem beliebigen Tag. */
 export const gainPercent = (h: SignalHalf): number => (Math.exp(h.gain / 100) - 1) * 100;

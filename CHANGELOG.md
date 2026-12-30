@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Firefox und Safari geprüft:** Alle wichtigen Seiten sind jetzt auch dort in allen Größen durchgesehen. Dazu sind die Bausteine der App auf dem neuesten Stand; bekannte Sicherheitslücken in Hilfsprogrammen sind geschlossen.
+- **Programm fürs Finanzamt beschrieben:** Das Unterlagenpaket enthält jetzt ein eigenes PDF, das erklärt, wie die App mit Buchungen umgeht, wie sie Änderungen verhindert und was sie selbst prüft.
 - **Dateien von Kraken, Coinbase und Bybit:** Du kannst den Export dieser Börsen jetzt direkt hochladen, ohne Vorlage. Hast du schon einen API-Key hinterlegt, zählt trotzdem nichts doppelt. Was die Datei nicht eindeutig sagt, fragt die App nach.
 - **Offene Futures bei Bybit und im Unified-Konto von Bitget:** Gewinn oder Verlust laufender Positionen steht jetzt auch dort als eigene Zeile unter „Vermögen“.
 - **Gehaltsabrechnung fotografieren:** Die App liest jetzt auch Fotos und eingescannte Lohnbelege, auf deinem Rechner und ohne Internet. Du siehst das Bild neben den gelesenen Beträgen und bestätigst sie einmal.
