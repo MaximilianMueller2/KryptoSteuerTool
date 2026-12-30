@@ -35,7 +35,7 @@
   <div class="banner warn" data-testid="folder-open"><mat-icon>rule</mat-icon><span class="grow"><ng-container i18n="@@folder.open">Nicht übernommen, weil die App hier nachfragen muss:</ng-container>&ngsp;{{ f.open().join(', ') }}. <ng-container i18n="@@folder.openHow">Wenn es Exporte sind, ziehe sie oben hinein.</ng-container></span></div>
 }
 @if (f.error(); as e) {
-  <div class="banner error" role="alert" data-testid="folder-error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
+  <ks-alert data-testid="folder-error" (closed)="f.error.set(null)">{{ e }}</ks-alert>
 }
 @if (f.mode() !== 'unsupported') {
   <details class="more">

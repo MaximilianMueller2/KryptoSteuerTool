@@ -1,6 +1,7 @@
 import { Component, inject, input, output, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
+import { Alert } from '../../../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../../../core/api/ks-api';
 import { Opening } from '../../../../../core/api/models';
 import { germanDay } from '../../../../../core/dates';
@@ -13,7 +14,7 @@ const BASIS: Record<Opening['basis'], string> = {
 /** Angesetzte Anfangsbestände mit ihrer Grundlage; eigene Angaben lassen sich zurücknehmen, automatische ändern. */
 @Component({
   selector: 'ks-opening-list',
-  imports: [DecimalPipe, MatButtonModule, OpeningForm],
+  imports: [Alert, DecimalPipe, MatButtonModule, OpeningForm],
   templateUrl: './opening-list.html',
   styleUrl: './opening-list.scss',
 })

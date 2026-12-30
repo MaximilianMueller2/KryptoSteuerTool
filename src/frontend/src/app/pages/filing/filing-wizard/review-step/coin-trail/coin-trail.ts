@@ -3,6 +3,7 @@ import { DecimalPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { Alert } from '../../../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../../../core/api/ks-api';
 import { CoinTrail, TrailEntry } from '../../../../../core/api/models';
 import { germanDay } from '../../../../../core/dates';
@@ -20,7 +21,7 @@ const STATES: Record<TrailEntry['state'], string> = {
 /** Spur fehlender Coins: Was sagen die Dateien, woher könnten sie stammen und wo lässt sich das nachsehen? Lädt erst auf Klick. */
 @Component({
   selector: 'ks-coin-trail',
-  imports: [DecimalPipe, MatButtonModule, MatIconModule, MatProgressBarModule],
+  imports: [Alert, DecimalPipe, MatButtonModule, MatIconModule, MatProgressBarModule],
   templateUrl: './coin-trail.html',
   styleUrl: './coin-trail.scss',
 })

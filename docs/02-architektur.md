@@ -127,6 +127,19 @@ pages/<bereich>/<seite>/     start, tax-overview, wealth (Vermögen), bitcoin (A
 - **Störungen** meldet `ks-broken-sources`: zuerst die Folge für den Nutzer, die Namen der Quellen aufklappbar. Deutsche Zahlen kommen aus `core/german.ts` (Minuszeichen statt Bindestrich).
 - Gemeinsame Bausteine (Panel, Banner, Chip, Tabelle, Schrittleiste) stehen in `src/styles.scss`.
 
+### Fehlermeldungen
+
+Was gerade nicht geklappt hat, meldet `ks-alert` (`core/alert`): Die Meldung kommt von oben herein, bleibt beim Scrollen stehen und verschwindet nie von selbst.
+
+```html
+@if (error(); as e) { <ks-alert data-testid="error" (closed)="error.set(null)">{{ e }}</ks-alert> }
+```
+
+- `(closed)` muss den Fehlertext löschen, sonst erscheint derselbe Fehler beim nächsten Mal nicht mehr.
+- Wäre die Seite ohne die Meldung leer, bleibt sie stehen: `[closable]="!!view()"`.
+- Mehrere Meldungen stapelt `AlertStack`. Sie liegen als `popover` über allem, auch über offenen Fenstern.
+- **An ihrem Platz bleiben** (`banner`): Hinweise direkt an einem Eingabefeld, die Störung eines Kontos an seiner Karte, Warnungen zu Zahlen und Bereiche, in denen ohne Daten nur die Meldung mit „Erneut versuchen“ steht.
+
 ### Neue Daten setzen nie eine Auswahl zurück
 
 Fast jede Seite lädt im Hintergrund nach, und jede Antwort ist ein neues Objekt. Was jemand gewählt, gezoomt, aufgeklappt oder eingetippt hat, muss das überstehen:

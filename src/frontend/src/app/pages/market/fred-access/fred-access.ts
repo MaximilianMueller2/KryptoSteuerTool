@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { Alert } from '../../../core/alert/alert';
 import { FRED, FredApi, FredStatus } from '../../../core/api/fred-api';
 import { errorMessage } from '../../../core/api/ks-api';
 import { MarketSource } from '../../../core/api/market-api';
@@ -13,7 +14,7 @@ import { remembered } from '../../../core/live/remembered';
 /** Hinweis, wenn die Daten der US-Notenbank ausbleiben, samt Einrichtung des kostenlosen Schlüssels. Mit Schlüssel der vorgeschriebene Hinweis von FRED. */
 @Component({
   selector: 'ks-fred-access',
-  imports: [DatePipe, NgTemplateOutlet, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
+  imports: [Alert, DatePipe, NgTemplateOutlet, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
   templateUrl: './fred-access.html',
   styleUrl: './fred-access.scss',
 })

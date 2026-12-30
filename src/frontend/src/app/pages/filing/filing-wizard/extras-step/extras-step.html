@@ -12,7 +12,7 @@
     <h2 i18n="@@extrasStep.idsTitle">Welche Konten gehören dir?</h2>
     <p class="muted" data-testid="identifier-missing" i18n="@@extrasStep.idsLead">Mit Kundennummer oder Wallet-Adresse kann das Finanzamt diese Konten dir zuordnen.</p>
     @if (error(); as e) {
-      <div class="banner error" role="alert" data-testid="identifier-error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div>
+      <ks-alert data-testid="identifier-error" (closed)="error.set(null)">{{ e }}</ks-alert>
     }
     <div class="fields">
       @for (a of accounts(); track a.id) {

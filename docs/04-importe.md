@@ -200,7 +200,7 @@ Die Abhängigkeitsregeln prüft der Architekturtest: `Importers` kennt weder `In
 | Trade Republic | Guthaben ja, Depot nein | Über die gesetzliche Kontoschnittstelle, siehe [unten](#trade-republic-verbinden-bank). Käufe, Verkäufe und Depotbestand gibt es dort nicht, sie kommen aus dem Export. Inoffizielle Programme geben sich als App von Trade Republic aus und brauchen Telefonnummer und PIN; das verbietet die Kundenvereinbarung, die App baut es nicht ein |
 
 - **Wann:** beim Start der App, beim Öffnen der Oberfläche bzw. bei der Rückkehr zu ihr (`POST /api/connections/refresh`) und täglich um 03:30 UTC
-  (`ExchangeRefreshService`). Automatisch wird ein Konto höchstens alle 15 Minuten abgerufen, „Jetzt abrufen“ geht immer. Verschiedene Anbieter werden gleichzeitig abgerufen
+  (`ExchangeRefreshService`). Automatisch wird ein Konto höchstens alle 15 Minuten abgerufen, „Jetzt abrufen“ geht immer, außer bei [Banken](#bankabruf-nur-alle-acht-stunden). Verschiedene Anbieter werden gleichzeitig abgerufen
   (`ExchangeHub`), ein Fehler betrifft nur sein Konto und steht dort im Klartext. Abschaltbar mit `Exchanges:AutoRefresh:Enabled=false`.
 - **Laufend:** Die geöffnete App prüft alle 10 Sekunden die Kontostände (`POST /api/connections/watch`, antwortet sofort), im Hintergrund prüft sie der Server alle 5 Minuten. Ändert sich
   einer, holt die App gleich die Buchungen dazu, höchstens einmal je Minute und bis zu dreimal, weil manche Börse eine Buchung etwas später nennt als den neuen Kontostand. Ein Handel, der den
@@ -244,26 +244,29 @@ Für Trade Republic gilt außerdem:
 - **Warum nicht direkt:** Die [Kundenvereinbarung](https://assets.traderepublic.com/assets/files/CA_DE-de.pdf) (Ziffer 1.3) untersagt Zugänge über fremde Programme und droht mit Kündigung; ausgenommen sind Dritte über die dafür vorgesehene Schnittstelle.
 - **Was ankommt:** Guthaben, dazu Betrag und Tag der Umsätze ([Stand August 2026](https://enablebanking.com/docs/markets/de/)). Ohne Art, Papier und Stückzahl lässt sich daraus keine Buchung machen, deshalb **importiert die App nichts**. Sie zeigt das Guthaben (Konten, Vermögen) und zählt
   Umsätze, die mehr als drei Tage nach der letzten Buchung liegen: „seit deinem letzten Export“. Bis zu drei Tage Abstand können dieselbe Buchung sein (Handelstag und Wertstellung).
-- **Takt:** von selbst alle acht Stunden, dazu die feste Obergrenze [unten](#höchstens-vier-abrufe-am-tag). Die Freigabe gilt höchstens 90 Tage; ab 14 Tagen vorher steht „Verbindung erneuern“ vorn.
+- **Takt:** von selbst alle acht Stunden und [nie öfter](#bankabruf-nur-alle-acht-stunden). Die Freigabe gilt höchstens 90 Tage; ab 14 Tagen vorher steht „Verbindung erneuern“ vorn.
 - **Rücksprung:** Enable Banking verlangt eine https-Adresse. Die App hat keine, deshalb springt der Browser auf `https://localhost/zurueck` (Fehlerseite), und die Adresse wird eingefügt. `state` muss zur eigenen Anmeldung passen.
 - **Schlüssel:** Kennung, privater Schlüssel, Sitzung und letzter Stand liegen nur verschlüsselt (`ISecretProtector`) in der Datenbank. „Trennen“ beendet die Freigabe und löscht sie. Meldungen des Dienstes werden nie angezeigt, weil Kontodaten darin stehen können.
 - **Im Vermögen:** Ein von Hand eingetragenes Bargeld desselben Kontos wird durch das Guthaben ersetzt. Coins und Wertpapiere kommen weiter aus den Buchungen (`CashOnly`).
 - **Lücke zwischen zwei Exporten** (`PendingMoves`): siehe [10](10-cockpit.md#lücke-zwischen-zwei-exporten).
 - **Geprüft** mit nachgestellten Antworten nach der Doku. Am 29.12.2026 wurde erstmals eine echte Bank verbunden; der erste Abruf gelang und lieferte Umsätze mit Händler und Zweck. Trade Republic wurde nie mit einem echten Konto ausgeführt.
 
-#### Höchstens vier Abrufe am Tag
+#### Bankabruf nur alle acht Stunden
 
-Ausdrücklicher Wunsch: Die App darf nie öfter fragen, als Banken erlauben, sonst droht eine Sperre. Viele Banken lassen [vier Abrufe am Tag](https://enablebanking.com/docs/faq/) zu, wenn der Kunde nicht am Bildschirm sitzt.
+Ausdrücklicher Wunsch: Zwischen zwei Abrufen liegen immer acht Stunden, und niemand kann dazwischen von Hand abrufen. Die App darf nie öfter fragen, als Banken erlauben, sonst droht eine Sperre. Viele Banken lassen [vier Abrufe am Tag](https://enablebanking.com/docs/faq/) zu, wenn der Kunde nicht am Bildschirm sitzt.
 
 - **Eine Stelle für alle Wege:** `BankSyncService.SyncAsync` verbraucht über `IBankFetchStore.TryTakeAsync` einen Abruf, **bevor** die Bank gefragt wird (Tabelle `BankFetches`). So zählen auch Fehlversuche, Netzfehler, Abstürze, Neustarts und gleichzeitige Aufrufe. Wer Kontodaten auf einem neuen Weg holt, muss dieselbe Stelle benutzen.
 - **Was zählt:** je Verbindung und je echtem Bankkonto (Hash aus der Kennung der Bank oder der IBAN). Trennen, Löschen, Neuverbinden oder dasselbe Konto zweimal zu verbinden bringt keine neuen Abrufe.
-- **Gleitend über 25 Stunden**, weil keine Bank sagt, wann ihr Tag beginnt, und der Tag der Zeitumstellung 25 Stunden hat.
-- **Von selbst dreimal am Tag**, der vierte Abruf bleibt für den Knopf. Sind alle verbraucht, ist der Knopf gesperrt und nennt die Uhrzeit (`FetchesLeft`, `NextFetchAtUtc`); der automatische Abruf wartet bis dahin (`RestsUntilAsync`).
+- **Je Bank, nicht über alle Banken zusammen:** Die Grenze setzt nach der [Doku von Enable Banking](https://enablebanking.com/docs/faq/) die Bank selbst („target ASPSP“); eine eigene Grenze des Dienstes steht dort nicht. Mehrere Banken nehmen sich also nichts weg. Grundlage ist
+  Artikel 36 Absatz 5 der [Verordnung (EU) 2018/389](https://eur-lex.europa.eu/eli/reg_del/2018/389/oj/eng): viermal in 24 Stunden, wenn der Kunde nicht selbst fragt. Worauf genau eine Bank zählt (Freigabe, Konto oder Art der Abfrage), ist je Bank verschieden. Verordnung und Angaben der Banken nur in
+  Suchauszügen gelesen (30.12.2026). Zwei getrennte Freigaben bei derselben Bank zählt die App einzeln.
+- **Zweite Sicherung:** höchstens vier in 25 Stunden (`BankFetchLimit.PerDay`), falls ein Abruf doppelt zählt. Gleitend, weil keine Bank sagt, wann ihr Tag beginnt, und der Tag der Zeitumstellung 25 Stunden hat.
+- **Kein Knopf „Jetzt abrufen“:** Die Karte nennt stattdessen den nächsten Abruf (`NextFetchAtUtc`), der automatische wartet bis dahin (`RestsUntilAsync`), auch nach einem Netzfehler. Nur nach dem ersten Verbinden fragt die App sofort. Wer trennt und in den acht Stunden neu verbindet, wartet auf den Kontostand.
 - **Sagt die Bank selbst, dass Schluss ist** (`ASPSP_RATE_LIMIT_EXCEEDED` oder 429), ruht die Verbindung 25 Stunden. Der Dienst rät zu sechs, hier geht Vorsicht vor.
-- **Ein Abruf** fragt je Konto einmal nach dem Stand und einmal nach den Umsätzen. Lehnt die Bank beim allerersten Mal die ganze Geschichte ab, kostet der zweite Versuch einen weiteren.
+- **Ein Abruf** fragt je Konto einmal nach dem Stand und einmal nach den Umsätzen. Lehnt die Bank beim allerersten Mal die ganze Geschichte ab, kostet der zweite Versuch einen weiteren. Er gehört zum selben Abruf und wartet keine Pause ab (`sameFetch`).
 - **Was der Dienst offenlässt:** ob Banken Stand und Umsätze einzeln zählen und ob Folgeseiten langer Umsatzlisten mitzählen. Angenommen ist das Übliche: jede Art für sich, Folgeseiten nicht. Viele Folgeseiten gibt es nur beim ersten Abruf, danach fragt die App 14 Tage zurück.
-- **Kopfzeilen für „Nutzer ist anwesend“** (`Psu-Ip-Address` und andere) höben die Grenze beim Knopf auf. Die App kennt die öffentliche Adresse des Nutzers nicht und erfindet keine; deshalb gilt die Grenze auch dort.
-- **Nach dem Erneuern** gilt der letzte Kontostand weiter, bis wieder ein Abruf frei ist.
+- **Kopfzeilen für „Nutzer ist anwesend“** (`Psu-Ip-Address` und andere) höben die Grenze auf. Die App kennt die öffentliche Adresse des Nutzers nicht und erfindet keine.
+- **Nach dem Erneuern** gilt der letzte Kontostand weiter, bis der nächste Abruf erlaubt ist.
 
 ### Export-Ordner
 

@@ -4,7 +4,7 @@
 <ks-social-accounts platform="Telegram" [all]="v.accounts" (changed)="changed.emit()" />
 
 <h3>X</h3>
-@if (error(); as e) { <div class="banner error" role="alert" data-testid="x-error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div> }
+@if (error(); as e) { <ks-alert data-testid="x-error" (closed)="error.set(null)">{{ e }}</ks-alert> }
 @if (!v.hasKey) {
   <p i18n="@@x.about">X verkauft den Zugang zu Beiträgen einzeln, etwa einen halben Cent je Beitrag. Du brauchst dafür einen eigenen Schlüssel; einen kostenlosen offiziellen Weg gibt es nicht. Die App liest höchstens so viele Beiträge am Tag, wie du erlaubst.</p>
   <ol>

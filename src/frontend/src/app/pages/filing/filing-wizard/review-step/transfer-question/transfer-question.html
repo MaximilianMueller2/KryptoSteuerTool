@@ -17,4 +17,4 @@
     <mat-icon>check</mat-icon> <ng-container i18n="@@reviewStep.confirm">Ging an mich</ng-container>
   </button>
 </div>
-@if (error(); as e) { <p class="bad" role="alert" data-testid="error">{{ e }}</p> }
+@if (error(); as e) { <ks-alert data-testid="error" (closed)="error.set(null)">{{ e }}</ks-alert> }

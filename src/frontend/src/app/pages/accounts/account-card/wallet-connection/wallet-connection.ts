@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { Observable } from 'rxjs';
+import { Alert } from '../../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../../core/api/ks-api';
 import { Account, WalletStatus } from '../../../../core/api/models';
 import { ConnectionStore } from '../../../../core/stores/connection-store';
@@ -19,7 +20,7 @@ const shorten = (text: string) => (text.length > LONGEST_ADDRESS ? `${text.slice
 /** Eigene Wallet über ihre öffentliche Adresse ansehen: Der Stand kommt aus der Blockchain, Geheimes braucht es dafür nie. */
 @Component({
   selector: 'ks-wallet-connection',
-  imports: [DatePipe, DecimalPipe, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, SyncRuns],
+  imports: [Alert, DatePipe, DecimalPipe, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, SyncRuns],
   templateUrl: './wallet-connection.html',
   styleUrl: './wallet-connection.scss',
 })

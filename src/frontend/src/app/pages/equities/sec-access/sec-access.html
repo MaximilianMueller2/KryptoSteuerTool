@@ -11,7 +11,7 @@
     </summary>
     <p i18n="@@sec.why">Die Zahlen stehen in den Pflichtmeldungen bei der SEC, der US-Börsenaufsicht. Sie verlangt von jedem Programm eine E-Mail-Adresse, damit sie sich bei zu vielen Anfragen melden kann.</p>
     <p i18n="@@sec.where"><strong>Die Adresse geht bei jeder Abfrage an die SEC mit, sonst an niemanden.</strong> Auf deinem Rechner liegt sie verschlüsselt. Du kannst auch eine Zweitadresse nehmen.</p>
-    @if (error(); as e) { <div class="banner error" role="alert" data-testid="sec-error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div> }
+    @if (error(); as e) { <ks-alert data-testid="sec-error" (closed)="error.set(null)">{{ e }}</ks-alert> }
     <form (ngSubmit)="save()">
       <mat-form-field subscriptSizing="dynamic">
         <mat-label i18n="@@sec.mail">E-Mail-Adresse</mat-label>

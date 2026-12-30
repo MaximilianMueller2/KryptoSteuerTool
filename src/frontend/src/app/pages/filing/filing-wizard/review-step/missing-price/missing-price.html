@@ -11,4 +11,4 @@
   </mat-form-field>
   <button matButton="filled" type="submit" [disabled]="busy() || !value()" data-testid="save-price" i18n="@@price.save">Speichern</button>
 </form>
-@if (error(); as e) { <p class="bad" role="alert" data-testid="price-error">{{ e }}</p> }
+@if (error(); as e) { <ks-alert data-testid="price-error" (closed)="error.set(null)">{{ e }}</ks-alert> }

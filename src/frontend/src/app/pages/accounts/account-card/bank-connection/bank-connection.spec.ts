@@ -81,6 +81,28 @@ describe('BankConnection', () => {
     expect(el(fixture, 'bank-setup')).toBeNull();
   });
 
+  it('bietet nach einer schon verwendeten Adresse eine neue Anmeldung an, statt wieder zur alten zu führen', async () => {
+    const { http, fixture, click } = await page(true);
+    answer(http, status({ configured: true, validUntil: inDays(5) }));
+    await fixture.whenStable();
+    await click('bank-renew');
+    http.expectOne('/api/accounts/t1/bank/start').flush({ url: 'https://auth.example/alt' });
+    await fixture.whenStable();
+    const address = el(fixture, 'bank-address') as HTMLInputElement;
+    address.value = `${RETURN_URL}?code=1&state=2`;
+    address.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    await click('bank-finish');
+    http.expectOne('/api/accounts/t1/bank/confirm').flush({ detail: 'Diese Adresse wurde schon verwendet.' }, { status: 400, statusText: 'Bad Request' });
+    await fixture.whenStable();
+    expect(el(fixture, 'bank-login')).toBeNull();
+    await click('bank-restart');
+    http.expectOne('/api/accounts/t1/bank/start').flush({ url: 'https://auth.example/neu' });
+    await fixture.whenStable();
+    expect(el(fixture, 'bank-login')!.getAttribute('href')).toBe('https://auth.example/neu');
+    expect((el(fixture, 'bank-address') as HTMLInputElement).value).toBe('');
+  });
+
   it('sagt, wenn im Export Bewegungen fehlen, und zeigt das Guthaben mit seinem Datum', async () => {
     const { http, fixture } = await page(true);
     answer(http, status({ configured: true, validUntil: inDays(60), newerCount: 3, newestOn: '2026-12-24' }));
@@ -108,7 +130,6 @@ describe('BankConnection', () => {
     start.flush({ url: 'https://auth.example/neu' });
     await fixture.whenStable();
     expect(el(fixture, 'bank-login')).not.toBeNull();
-    expect(el(fixture, 'bank-sync')).toBeNull();
   });
 
   it('fragt bei einem Bankkonto nach der genauen Bank und behält so lange den Schlüssel', async () => {
@@ -141,33 +162,35 @@ describe('BankConnection', () => {
     expect(http.expectOne('/api/accounts/t1/bank/start').request.body).toEqual({});
   });
 
-  it('sagt, wie viele Abrufe noch frei sind, und sperrt den Knopf, wenn keiner mehr übrig ist', async () => {
+  it('nennt den nächsten Abruf und bietet keinen von Hand an', async () => {
     const { http, fixture } = await page(true, giro);
-    answer(http, status({ configured: true, validUntil: inDays(60), fetchesLeft: 1, nextFetchAtUtc: null }));
+    answer(http, status({ configured: true, validUntil: inDays(60), nextFetchAtUtc: '2026-12-30T19:05:00' }));
     await fixture.whenStable();
-    const button = () => el(fixture, 'bank-sync') as HTMLButtonElement;
-    expect(text(fixture, 'bank-limit')).toContain('Noch 1 Abruf frei.');
-    expect(button().disabled).toBe(false);
-
-    button().click();
-    http.expectOne('/api/accounts/t1/bank/sync').flush({});
-    answer(http, status({ configured: true, validUntil: inDays(60), fetchesLeft: 0, nextFetchAtUtc: '2026-12-30T12:05:00' }));
-    await fixture.whenStable();
-    expect(text(fixture, 'bank-limit')).toContain('verbraucht');
-    expect(text(fixture, 'bank-limit')).toMatch(/ab 30\.12\., 12:05.Uhr/);
-    expect(button().disabled).toBe(true);
+    expect(text(fixture, 'bank-limit')).toMatch(/Nächster Abruf ab 30\.12\., 19:05.Uhr/);
+    expect(text(fixture, 'bank-limit')).toContain('alle acht Stunden');
+    expect((el(fixture, 'bank-connection') as HTMLElement).textContent).not.toContain('Jetzt abrufen');
   });
 
-  it('fragt nach dem Erneuern nicht ab, wenn heute nichts mehr frei ist', async () => {
+  it('verspricht keinen Abruf, wenn die Freigabe abgelaufen ist, und sagt sonst, wenn er fällig ist', async () => {
+    for (const [days, due] of [[-1, false], [60, true]] as const) {
+      TestBed.resetTestingModule();
+      const { http, fixture } = await page(true, giro);
+      answer(http, status({ configured: true, validUntil: inDays(days), nextFetchAtUtc: null }));
+      await fixture.whenStable();
+      expect(text(fixture, 'bank-limit').includes('ist fällig')).toBe(due);
+    }
+  });
+
+  it('fragt nach dem Erneuern erst wieder ab, wenn acht Stunden um sind', async () => {
     const { http, fixture, click } = await page(true, giro);
-    answer(http, status({ configured: true, waiting: true, validUntil: inDays(3), fetchesLeft: 0 }));
+    answer(http, status({ configured: true, waiting: true, validUntil: inDays(3) }));
     await fixture.whenStable();
     const address = el(fixture, 'bank-address') as HTMLInputElement;
     address.value = RETURN_URL + '?code=1&state=2';
     address.dispatchEvent(new Event('input'));
     await fixture.whenStable();
     await click('bank-finish');
-    http.expectOne('/api/accounts/t1/bank/confirm').flush(status({ configured: true, validUntil: inDays(89), fetchesLeft: 0 }));
+    http.expectOne('/api/accounts/t1/bank/confirm').flush(status({ configured: true, validUntil: inDays(89), nextFetchAtUtc: inDays(0.2) }));
     http.expectNone('/api/accounts/t1/bank/sync');
   });
 

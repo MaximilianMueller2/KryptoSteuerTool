@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Observable, Subscription } from 'rxjs';
+import { Alert } from '../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../core/api/ks-api';
 import { Holding } from '../../../core/api/models';
 import { CashFlowView, CashHint, PossessionValue, WealthApi, WealthHistoryView, WealthPosition, WealthView } from '../../../core/api/wealth-api';
@@ -36,7 +37,7 @@ interface Editing { id: string | null; value: Partial<PossessionValue> }
 /** Cockpit: alle Besitztümer mit aktuellem Wert, Aufteilung und Verlauf. */
 @Component({
   selector: 'ks-wealth-page',
-  imports: [RouterLink, CashFlow, DepotLens, HoldingsTable, MatButtonModule, MatIconModule, MatProgressBarModule, PossessionForm, StaleNotice, ViewTabs, WealthEquivalent, WealthGroup, WealthHistory, WealthPie, WealthPlaces, WealthSummary],
+  imports: [Alert, RouterLink, CashFlow, DepotLens, HoldingsTable, MatButtonModule, MatIconModule, MatProgressBarModule, PossessionForm, StaleNotice, ViewTabs, WealthEquivalent, WealthGroup, WealthHistory, WealthPie, WealthPlaces, WealthSummary],
   templateUrl: './wealth-page.html',
   styleUrl: './wealth-page.scss',
 })
@@ -67,6 +68,10 @@ export class WealthPage {
   private readonly viewError = signal<string | null>(null);
   private readonly holdingsError = signal<string | null>(null);
   protected readonly problem = computed(() => this.error() ?? this.viewError() ?? this.holdingsError());
+  protected closeProblem(): void {
+    for (const e of [this.error, this.viewError, this.holdingsError]) e.set(null);
+  }
+
   protected readonly editing = signal<Editing | null>(null);
   protected readonly today = computed(() => dayIn(this.view()?.atUtc ?? Date.now()));
   protected readonly empty = computed(() => this.view()?.groups.length === 0);

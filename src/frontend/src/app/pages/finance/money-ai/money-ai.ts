@@ -9,6 +9,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Observable, Subscription } from 'rxjs';
+import { Alert } from '../../../core/alert/alert';
 import { AiProviderId } from '../../../core/api/ai-api';
 import { errorMessage } from '../../../core/api/ks-api';
 import { MoneyAiApi, MoneyAiInput, MoneyAiView, MoneyAnswer } from '../../../core/api/money-ai-api';
@@ -36,7 +37,7 @@ const EXAMPLES = ['Kann ich mir ein Auto für 12.000 € leisten?', 'Wie komme i
 /** Eigene Fragen an eine KI. Ausgeschaltet, bis der Nutzer ausdrücklich einwilligt; danach geht nur auf Knopfdruck etwas hinaus. */
 @Component({
   selector: 'ks-money-ai',
-  imports: [AiKey, DatePipe, DecimalPipe, FormsModule, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, NgTemplateOutlet],
+  imports: [Alert, AiKey, DatePipe, DecimalPipe, FormsModule, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, NgTemplateOutlet],
   templateUrl: './money-ai.html',
   styleUrl: './money-ai.scss',
 })

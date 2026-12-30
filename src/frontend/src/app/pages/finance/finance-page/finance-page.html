@@ -3,7 +3,7 @@
   <p i18n="@@finance.lead">Wohin dein Geld geht, was dir bleibt und was du als Nächstes tun kannst.</p>
 </header>
 <ks-stale-notice />
-@if (problem(); as e) { <div class="banner error" role="alert" data-testid="error"><mat-icon>error</mat-icon><span class="grow">{{ e }}</span></div> }
+@if (problem(); as e) { @if (e !== closed()) { <ks-alert data-testid="error" [closable]="!!view()" (closed)="closeProblem()">{{ e }}</ks-alert> } }
 @if (state() !== 'loading' && store.overview(); as o) {
   @if (state() === 'ready') { <ks-bank-step [accounts]="o.accountStats" [known]="!!view()?.bankSince" [main]="view()?.main ?? null" [busy]="busy()" (mainChosen)="saveMain($event)" /> }
 }

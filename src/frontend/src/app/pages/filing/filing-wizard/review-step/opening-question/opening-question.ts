@@ -2,6 +2,7 @@ import { Component, inject, input, output, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { Alert } from '../../../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../../../core/api/ks-api';
 import { ReviewItem } from '../../../../../core/api/models';
 import { germanDay } from '../../../../../core/dates';
@@ -11,7 +12,7 @@ import { OpeningForm } from '../opening-form/opening-form';
 /** Coins ohne Kauf in den Daten: Kurs des ersten bekannten Tags übernehmen oder den Kauf selbst angeben. */
 @Component({
   selector: 'ks-opening-question',
-  imports: [CoinTrailView, DecimalPipe, MatButtonModule, MatIconModule, OpeningForm],
+  imports: [Alert, CoinTrailView, DecimalPipe, MatButtonModule, MatIconModule, OpeningForm],
   templateUrl: './opening-question.html',
   styleUrl: './opening-question.scss',
 })

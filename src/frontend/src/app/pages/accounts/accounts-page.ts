@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { Alert } from '../../core/alert/alert';
 import { KsApi, errorMessage } from '../../core/api/ks-api';
 import { Subscription, map } from 'rxjs';
 import { Account, AccountBalance, AccountLedgerStatus, AccountStats, AccountType, Balances, keepsBookings } from '../../core/api/models';
@@ -29,7 +30,7 @@ import { withLive } from './live-balance/live-values';
 /** Konten: Exporte hochladen, Konten mit allen Angaben fürs Finanzamt pflegen und den heutigen Bestand sehen. */
 @Component({
   selector: 'ks-accounts-page',
-  imports: [RouterLink, MatButtonModule, MatIconModule, AccountCard, AccountForm, BatchImport, CategoryCard, FolderWatch, StaleNotice],
+  imports: [Alert, RouterLink, MatButtonModule, MatIconModule, AccountCard, AccountForm, BatchImport, CategoryCard, FolderWatch, StaleNotice],
   templateUrl: './accounts-page.html',
   styleUrl: './accounts-page.scss',
 })

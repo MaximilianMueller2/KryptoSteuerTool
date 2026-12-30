@@ -12,4 +12,4 @@
   <button matButton="filled" type="submit" [disabled]="busy() || !valid()" data-testid="opening-save" i18n="@@opening.save">Speichern</button>
 </form>
 <p class="muted small" i18n="@@opening.hint">Eine Angabe genügt. Hebe einen Beleg auf, falls das Finanzamt nachfragt.</p>
-@if (error(); as e) { <p class="bad" role="alert" data-testid="opening-error">{{ e }}</p> }
+@if (error(); as e) { <ks-alert data-testid="opening-error" (closed)="error.set(null)">{{ e }}</ks-alert> }

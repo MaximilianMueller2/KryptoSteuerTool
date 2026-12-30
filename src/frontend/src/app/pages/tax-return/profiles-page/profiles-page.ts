@@ -7,13 +7,14 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
+import { Alert } from '../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../core/api/ks-api';
 import { ProfileCard, ProfileOverview } from '../../../core/api/models';
 
 /** Reiter „Steuererklärung“: je Person oder Unternehmen eine Karte mit Steuer-ID, Konten und den Steuererklärungen je Jahr. */
 @Component({
   selector: 'ks-profiles-page',
-  imports: [DatePipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule],
+  imports: [Alert, DatePipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule],
   templateUrl: './profiles-page.html',
   styleUrl: './profiles-page.scss',
 })

@@ -4,13 +4,14 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { Alert } from '../../../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../../../core/api/ks-api';
 import { parsePrice } from '../missing-price/missing-price';
 
 /** Eigene Angaben zum Kauf eines Anfangsbestands: Datum, Betrag oder beides. */
 @Component({
   selector: 'ks-opening-form',
-  imports: [DecimalPipe, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [Alert, DecimalPipe, FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
   templateUrl: './opening-form.html',
   styleUrl: './opening-form.scss',
 })

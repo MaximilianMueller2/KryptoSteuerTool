@@ -5,6 +5,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { Observable } from 'rxjs';
+import { Alert } from '../../../core/alert/alert';
 import { errorMessage } from '../../../core/api/ks-api';
 import { SocialAccount, SocialApi, SocialPlatform } from '../../../core/api/social-api';
 
@@ -16,7 +17,7 @@ const PLATFORMS = {
 /** Gelesene Konten einer Plattform: ansehen, hinzufügen, entfernen. */
 @Component({
   selector: 'ks-social-accounts',
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
+  imports: [Alert, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
   templateUrl: './social-accounts.html',
   styleUrl: './social-accounts.scss',
 })
