@@ -43,7 +43,7 @@ export class LedgerCard {
     }
   });
 
-  /** „97 Buchungen seit 27.03.2024 · Stand des letzten API-Abrufs“. */
+  /** „97 Buchungen seit 01.02.2025 · Stand des letzten API-Abrufs“. */
   protected readonly metaText = computed(() => {
     const s = this.status();
     const since = s.firstTransactionUtc ? ` seit ${day(s.firstTransactionUtc)}` : '';

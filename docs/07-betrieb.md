@@ -241,6 +241,22 @@ git config core.hooksPath .githooks
 
 Der Hook bricht den Commit ab, wenn gitleaks fehlt oder ein Geheimnis findet.
 
+### Keine echten Finanzdaten im Repository
+
+Das Repository ist öffentlich. gitleaks erkennt Schlüssel, aber keine Beträge. Dafür gibt es ein eigenes Skript; die Datenbank muss laufen:
+
+```bash
+node scripts/echte-daten-suchen.mjs
+```
+
+Es vergleicht Beträge, Zeitpunkte und Kennungen der eigenen Datenbank mit allen Dateien des Projekts. Es liest nur, schickt nichts hinaus
+und nennt nur Datei und Zeile, nie den Wert. Bei Funden endet es mit Fehler 1.
+
+- **Nicht zu erkennen:** runde und kurze Beträge (unter fünf Ziffern), Namen und Orte. Die muss ein Mensch ansehen.
+- **Zufallstreffer** gibt es; dann einen anderen erfundenen Wert nehmen, damit das Skript ohne Fund endet.
+- **In der CI läuft es nicht,** weil dort die Datenbank fehlt, ebenso nicht bei Arbeiten außerhalb dieses Rechners. Dort gilt nur die Regel:
+  Aus einem echten Export kommt der Aufbau, jeder Wert wird neu erfunden.
+
 ## Pull Requests
 
 `.github/pull_request_template.md` enthält die Checkliste: Tests, Doku, CHANGELOG, Steuerregel betroffen ja/nein.
