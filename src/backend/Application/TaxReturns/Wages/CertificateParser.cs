@@ -54,8 +54,40 @@ internal static partial class CertificateParser
         page.Text.Contains("Lohnsteuerbescheinigung", StringComparison.OrdinalIgnoreCase) && page.Text.Contains("Bruttoarbeitslohn", StringComparison.OrdinalIgnoreCase)
         && page.Text.Contains("Bescheinigungszeitraum", StringComparison.OrdinalIgnoreCase);
 
-    public static WageEntry? Read(PageLayout page)
+    /// <summary>Woran eine Zeile auch ohne ihre Nummer zu erkennen ist; einzelne Ziffern am Rand übersieht die Texterkennung öfter.</summary>
+    private static readonly (int Number, string Label)[] Lines =
+    [
+        (3, "Bruttoarbeitslohn"), (4, "EinbehalteneLohnsteuer"), (5, "Solidaritätszuschlag"), (6, "KirchensteuerdesArbeitnehmers"), (7, "KirchensteuerdesEhegatten"),
+        (8, "enthalteneVersorgungsbez"), (10, "Arbeitslohnfürmehrere"), (15, "Kurzarbeitergeld"), (17, "Entfernungspauschale"), (18, "Pauschalmit15"), (20, "Verpflegungszusch"),
+        (22, "Arbeitgeberanteil"), (23, "Arbeitnehmeranteil"), (24, "Arbeitgeberzusch"), (25, "zurgesetzlichenKrankenversicherung"), (26, "zursozialenPflegeversicherung"),
+        (27, "Arbeitslosenversicherung"), (28, "privatenKrankenundPflege"),
+    ];
+
+    /// <summary>Ergänzt fehlende Nummern links neben ihrer Bezeichnung, jede höchstens einmal und nur in der Reihenfolge des Vordrucks.</summary>
+    private static PageLayout WithNumbers(PageLayout page)
     {
+        var found = page.Rows.SelectMany(r => r).Select(w => (Word: w, Match: NumberPattern().Match(w.Text))).Where(n => n.Match.Success)
+            .Select(n => (n.Word, Number: int.Parse(n.Match.Groups[1].Value, CultureInfo.InvariantCulture))).Where(n => n.Number is >= 3 and <= 34).ToList();
+        if (found.Count == 0) return page;
+        var left = found.Select(n => n.Word.X0).MaxBy(x => found.Where(n => Math.Abs(n.Word.X0 - x) < 7).Select(n => n.Number).Distinct().Count());
+        var known = found.Where(n => Math.Abs(n.Word.X0 - left) < 7).Select(n => n.Number).ToHashSet();
+        var added = new List<PdfWord>();
+        var from = 0;
+        foreach (var (number, label) in Lines)
+        {
+            var at = page.Rows.ToList().FindIndex(from, r => string.Concat(r.Where(w => w.X0 > left - 1).Select(w => w.Text)).Replace("-", "", StringComparison.Ordinal).Contains(label, StringComparison.OrdinalIgnoreCase));
+            if (at < 0) continue;
+            from = at;
+            if (!known.Contains(number)) added.Add(new PdfWord($"{number}.", left, left + 6, page.Rows[at].Where(w => w.X0 > left - 1).Min(w => w.Y)));
+        }
+
+        return added.Count == 0 ? page : new PageLayout(page.Rows.SelectMany(r => r).Concat(added));
+    }
+
+    /// <param name="scanned">Aus einem Bild gelesen: Nummern können fehlen, und ein Betrag ohne Cent gilt als nicht gelesen.</param>
+    public static WageEntry? Read(PageLayout page, bool scanned = false)
+    {
+        if (scanned) page = WithNumbers(page);
         if (YearPattern().Match(page.Text) is not { Success: true } y) return null;
         var year = int.Parse(y.Groups[1].Value, CultureInfo.InvariantCulture);
         var words = page.Rows.SelectMany(r => r).ToList();
@@ -67,7 +99,7 @@ internal static partial class CertificateParser
         var left = numbers.Select(n => n.Word.X0).MaxBy(x => numbers.Where(n => Math.Abs(n.Word.X0 - x) < 7).Select(n => n.Number).Distinct().Count());
         var anchors = numbers.Where(n => Math.Abs(n.Word.X0 - left) < 7).OrderBy(n => n.Word.Y).ToList();
 
-        var euro = words.Where(w => w.Text is "EUR" && w.X0 > left && page.Rows.First(r => r.Contains(w)).Any(c => c.Text is "Ct" or "Cent")).Select(w => (double?)w.X0).FirstOrDefault();
+        var euro = words.Where(w => w.Text is "EUR" && w.X0 > left && words.Any(c => c.Text is "Ct" or "Cent" && Math.Abs(c.Y - w.Y) <= (scanned ? 8 : 3.5))).Select(w => (double?)w.X0).FirstOrDefault();
         var cent = words.Where(w => w.Text is "Ct" or "Cent" && w.X0 > left).Select(w => (double?)w.X0).FirstOrDefault();
 
         var figures = new Dictionary<WageField, decimal>();
@@ -83,7 +115,7 @@ internal static partial class CertificateParser
 
             if (sub == "" && Items.TryGetValue(number, out var item) && Says(item.Keyword))
             {
-                var (amount, readable) = Amount(region, euro, cent);
+                var (amount, readable) = Amount(region, euro, cent, scanned);
                 if (item.Field is { } field)
                 {
                     seen.Add(field);
@@ -96,7 +128,7 @@ internal static partial class CertificateParser
             {
                 foreach (var (letter, rows) in sub != "" ? [(sub[0], region)] : Subitems(region))
                 {
-                    var (amount, readable) = Amount(rows, euro, cent);
+                    var (amount, readable) = Amount(rows, euro, cent, scanned);
                     var target = letter switch { 'a' => parts.A, 'b' => parts.B, _ => parts.C };
                     if (target is { } field)
                     {
@@ -108,14 +140,15 @@ internal static partial class CertificateParser
             }
         }
 
-        if (!figures.ContainsKey(WageField.GrossWage)) return null;
-        var missing = Enum.GetValues<WageField>().Where(f => !figures.ContainsKey(f) && (WageFields.Core.Contains(f) || seen.Contains(f))).ToList();
+        // Auf einem Bild fehlt manchmal nur der Bruttolohn; der Rest erspart trotzdem das Abtippen.
+        if (!figures.ContainsKey(WageField.GrossWage) && (!scanned || !figures.Values.Any(v => v > 0m))) return null;
+        var missing = Enum.GetValues<WageField>().Where(f => !figures.ContainsKey(f) && (scanned || WageFields.Core.Contains(f) || seen.Contains(f))).ToList();
         if (missing.Count > 0) notes.Add($"{WageFields.NotRecognised}{string.Join(", ", missing.Select(WageFields.Label))}.");
 
         var (from, to, known) = Period(page);
         if (!known) notes.Add("Den Bescheinigungszeitraum konnte die App nicht lesen und nimmt das ganze Jahr an.");
         var tax = figures.GetValueOrDefault(WageField.WageTax);
-        var review = !known || tax > figures[WageField.GrossWage] * 0.5m || figures.GetValueOrDefault(WageField.WageSoli) > (tax * 0.056m) + 0.02m
+        var review = !known || tax > figures.GetValueOrDefault(WageField.GrossWage) * 0.5m || figures.GetValueOrDefault(WageField.WageSoli) > (tax * 0.056m) + 0.02m
             || figures.GetValueOrDefault(WageField.WageChurchTax) > (tax * 0.1m) + 0.02m;
         return new WageEntry
         {
@@ -164,9 +197,11 @@ internal static partial class CertificateParser
     }
 
     /// <summary>Betrag eines Feldes. Ein leeres oder gestrichenes Feld ergibt <c>null</c>; <c>Readable</c> ist falsch, wenn Ziffern dastehen, die keinen Betrag ergeben.</summary>
-    private static (decimal? Value, bool Readable) Amount(IReadOnlyList<IReadOnlyList<PdfWord>> rows, double? euro, double? cent)
+    private static (decimal? Value, bool Readable) Amount(IReadOnlyList<IReadOnlyList<PdfWord>> rows, double? euro, double? cent, bool needsCents)
     {
         var readable = true;
+        // Auf Bildern liegen Euro und Cent eines Feldes manchmal in zwei Zeilen.
+        if (needsCents && rows.Count > 1) rows = [rows.SelectMany(r => r).OrderBy(w => w.X0).ToList()];
         foreach (var row in rows)
         {
             if (row.LastOrDefault(w => PayAmount.Parse(w.Text) is not null) is { } whole) return (PayAmount.Parse(whole.Text), true);
@@ -176,7 +211,7 @@ internal static partial class CertificateParser
             // Letzte Zahl in der Cent-Spalte, davor die Euro, höchstens in Dreiergruppen getrennt.
             var cents = cent is { } c0 && tokens[^1].X1 >= c0 - 2 ? tokens[^1].Text : null;
             var euros = string.Join('.', tokens.SkipLast(cents is null ? 0 : 1).Select(t => t.Text));
-            if (cents is null or { Length: 2 } && Euros().IsMatch(euros))
+            if ((cents is { Length: 2 } || (cents is null && !needsCents)) && Euros().IsMatch(euros))
                 return (decimal.Parse(euros.Replace(".", "", StringComparison.Ordinal), CultureInfo.InvariantCulture) + (decimal.Parse(cents ?? "0", CultureInfo.InvariantCulture) / 100m), true);
             readable = false;
         }

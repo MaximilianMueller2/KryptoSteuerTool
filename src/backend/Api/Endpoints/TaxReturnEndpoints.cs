@@ -90,7 +90,7 @@ public static class TaxReturnEndpoints
 
                 return await s.UploadAsync(id, uploads, form["password"], ct) is { } r ? Results.Ok(r) : Results.NotFound();
             })
-            .WithName("UploadWageDocuments").WithSummary("Gehaltsabrechnungen und Lohnsteuerbescheinigungen als PDF oder ZIP lesen und verschlüsselt speichern")
+            .WithName("UploadWageDocuments").WithSummary("Gehaltsabrechnungen und Lohnsteuerbescheinigungen als PDF, Foto oder ZIP lesen und verschlüsselt speichern")
             .DisableAntiforgery().WithMetadata(new RequestSizeLimitAttribute(WageDocumentService.MaxTotalBytes))
             .Produces<WageUploadResult>().ProducesProblem(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound);
         returns.MapPut("/{id:guid}/wage-documents/{documentId:guid}", async (Guid id, Guid documentId, SaveWageDocumentRequest r, WageDocumentService w, TaxReturnService s, CancellationToken ct) =>
@@ -98,7 +98,7 @@ public static class TaxReturnEndpoints
             .WithName("SaveWageDocument").WithSummary("Beträge eines Lohnbelegs berichtigen oder eintragen")
             .Produces<TaxReturnView>().ProducesProblem(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound);
         returns.MapGet("/{id:guid}/wage-documents/{documentId:guid}/file", async (Guid id, Guid documentId, WageDocumentService s, CancellationToken ct) =>
-                await s.FileAsync(id, documentId, ct) is { } f ? Results.File(f.Content, "application/pdf", f.FileName) : Results.NotFound())
+                await s.FileAsync(id, documentId, ct) is { } f ? Results.File(f.Content, WageDocumentService.ContentType(f.Content), f.FileName) : Results.NotFound())
             .WithName("WageDocumentFile").WithSummary("Hochgeladenen Lohnbeleg unverändert herunterladen");
         returns.MapDelete("/{id:guid}/wage-documents/{documentId:guid}", async (Guid id, Guid documentId, WageDocumentService w, TaxReturnService s, CancellationToken ct) =>
                 await w.DeleteAsync(id, documentId, ct) ? await View(id, s, ct) : Results.NotFound())

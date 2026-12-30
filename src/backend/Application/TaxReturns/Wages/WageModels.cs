@@ -48,6 +48,9 @@ public sealed record WageEntry
     /// <summary>Die Beträge passen nicht zueinander: bitte mit dem Beleg vergleichen.</summary>
     public bool NeedsReview { get; init; }
 
+    /// <summary>Aus einem Foto oder Scan gelesen: Ziffern können verwechselt sein, deshalb zählt der Beleg erst als geprüft, wenn der Nutzer die Beträge bestätigt.</summary>
+    public bool Scanned { get; init; }
+
     /// <summary>Vom Nutzer eingetragen oder berichtigt.</summary>
     public bool Corrected { get; init; }
 }
@@ -61,6 +64,8 @@ public static class WageFields
 {
     public const string NotRecognised = "Nicht erkannt: ";
     public const string Mismatch = "Brutto, Abzüge und Netto passen nicht zueinander. Bitte mit der Abrechnung vergleichen.";
+
+    public const string Scanned = "Aus einem Bild gelesen. Bitte jeden Betrag mit dem Beleg vergleichen und speichern.";
 
     /// <summary>Stehen auf jeder Abrechnung und jeder Bescheinigung; fehlt eines, muss der Nutzer nachsehen.</summary>
     public static readonly IReadOnlyList<WageField> Core =

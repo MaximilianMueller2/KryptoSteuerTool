@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using KryptoSteuer.Application.TaxReturns.Wages;
@@ -70,6 +71,19 @@ internal static class WagePdf
         foreach (var o in offsets) file.Append(CultureInfo.InvariantCulture, $"{o:0000000000} 00000 n \n");
         file.Append(CultureInfo.InvariantCulture, $"trailer\n<< /Size {objects.Count + 1} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n");
         return Encoding.Latin1.GetBytes(file.ToString());
+    }
+
+    /// <summary>Die erste Seite als Bild, wie eingescannt.</summary>
+    public static async Task<byte[]> Picture(byte[] pdf)
+    {
+        using var process = Process.Start(new ProcessStartInfo("pdftoppm", ["-r", "250", "-gray", "-png", "-singlefile", "-"]) { RedirectStandardInput = true, RedirectStandardOutput = true })!;
+        using var output = new MemoryStream();
+        var reading = process.StandardOutput.BaseStream.CopyToAsync(output);
+        await process.StandardInput.BaseStream.WriteAsync(pdf);
+        process.StandardInput.Close();
+        await reading;
+        await process.WaitForExitAsync();
+        return output.ToArray();
     }
 
     public static WageReading Read(params Action<Sheet>[] pages) => WageDocumentParser.Read(new PdfPigTextReader().Read(Build(pages), null));

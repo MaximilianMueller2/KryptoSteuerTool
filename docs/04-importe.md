@@ -604,8 +604,8 @@ unveränderten Rohdaten.
 
 ### Noch nicht abgedeckt
 
-- **PDF-Abrechnungen** als Ersatz für Zeiträume vor dem CSV-Export (PdfPig): nicht umgesetzt, da keine Beispiel-PDFs vorliegen. Die
-  Beispieldatei beginnt bei der Kontoeröffnung, daher aktuell nicht nötig.
+- **PDF-Abrechnungen** werden bewusst nicht gelesen (entschieden am 30.12.2026): Der CSV-Export reicht bis zur Kontoeröffnung zurück und enthält jede Buchung mit
+  eigener Nummer. PDF hätten diese Nummer nicht, dieselbe Buchung könnte doppelt zählen, und ohne Beispiele wäre der Aufbau geraten. Als Beleg fürs Finanzamt hebt man sie selbst auf.
 - Andere Sprachen oder Formatversionen des Exports: nicht bekannt.
 - Kontostand-Prüfung wie bei Bitget: Die Datei hat keine Kontostand-Spalte.
 

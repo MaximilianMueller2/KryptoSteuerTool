@@ -18,9 +18,9 @@ COPY src/backend/ src/backend/
 RUN dotnet publish src/backend/Api/KryptoSteuer.Api.csproj -c Release -o /app --no-restore --use-current-runtime --self-contained false -p:PublishReadyToRun=true
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
-# curl für den Compose-Healthcheck
+# curl für den Compose-Healthcheck; tesseract und pdftoppm (poppler-utils) lesen Fotos und Scans von Lohnbelegen
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl \
+    && apt-get install -y --no-install-recommends curl tesseract-ocr tesseract-ocr-deu poppler-utils \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app .
