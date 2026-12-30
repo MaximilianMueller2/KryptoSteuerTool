@@ -7,7 +7,7 @@ Alle Besitztümer an einer Stelle (Bereich „Vermögen“, `/cockpit`). **Reine
 | Bereich | Menge | Wert |
 |---|---|---|
 | Krypto auf angebundenen Börsen | Kontostand direkt von der Börse (ersetzt den Bestand laut Buchungen) | aktueller Kurs |
-| Offene Futures bei Bitget | Gewinn oder Verlust, den die Börse noch nicht gebucht hat; die Sicherheiten stehen beim Guthaben | aktueller Kurs, auch negativ |
+| Offene Futures bei Bitget und Bybit | Gewinn oder Verlust, den die Börse noch nicht gebucht hat; die Sicherheiten stehen beim Guthaben | aktueller Kurs, auch negativ |
 | Krypto auf anderen Konten | alle Buchungen samt Futures-Ergebnissen und Anfangsbeständen (`StockBook`), unabhängig von Kursen und offenen Prüfpunkten der Steuer | aktueller Kurs |
 | Geld auf angebundenen Börsen | EUR-Kontostand der Börse | Betrag |
 | Fonds auf genau einen Coin (z. B. XRP- oder Bitcoin-ETP) | Summe der Buchungen | geschätzt aus dem aktuellen Kurs des Coins |

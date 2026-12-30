@@ -20,6 +20,8 @@ public sealed class CoinbaseApiImporter : EntryBundleImporter
     public override string Source => SourceName;
     public override AccountPreset Preset { get; } = new("Coinbase", "Coinbase", AccountType.Exchange, "LU");
     protected override string Prefix => "coinbase";
+    public override bool MatchesByCoin => true;
+    public override IReadOnlyList<SourceId> TwinsOf(string externalId) => [new(CoinbaseCsvImporter.SourceName, externalId)];
 
     public static DateTimeOffset? TimeOf(JsonElement e) =>
         DateTimeOffset.TryParse(Text(e, "created_at"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var t) ? t : null;

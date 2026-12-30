@@ -26,10 +26,10 @@ public interface IImportStore
     Task<IReadOnlySet<string>> FindExistingIdsAsync(string source, IReadOnlyCollection<string> externalIds, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Bereits gespeicherte Buchungen des Kontos aus <b>anderen</b> Quellen im Zeitraum, als (Zeitstempel, Fingerabdruck),
-    /// um dieselbe Buchung aus zwei Quellen (z. B. CSV und API) nicht doppelt zu zählen.
+    /// Bereits gespeicherte Buchungen des Kontos aus <b>anderen</b> Quellen im Zeitraum, um dieselbe Buchung aus zwei Quellen (z. B. CSV und API)
+    /// nicht doppelt zu zählen.
     /// </summary>
-    Task<IReadOnlyList<(DateTimeOffset TimestampUtc, string Fingerprint)>> FindOtherSourceFingerprintsAsync(
+    Task<IReadOnlyList<Transaction>> FindOtherSourcesAsync(
         Guid accountId, string excludeSource, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 
     /// <summary>Schreibt Assets, Rohdaten, Buchungen und den Lauf in einer Transaktion.</summary>

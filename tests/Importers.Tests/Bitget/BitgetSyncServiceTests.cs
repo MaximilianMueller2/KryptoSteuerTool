@@ -332,6 +332,28 @@ public class BitgetSyncServiceTests
         standing.OpenResults.Should().BeEquivalentTo(new Dictionary<string, decimal> { ["USDT"] = -120m, ["USDC"] = 5m });
     }
 
+    [Theory]
+    [InlineData("-20", 3)]
+    [InlineData("0", 0)]
+    public async Task Im_Unified_Konto_kommt_der_offene_Gewinn_von_den_Positionen(string total, int calls)
+    {
+        const string Positions = "/api/v3/position/current-position";
+        _client.Route("/api/v3/account/assets", $"{{\"unrealisedPnl\":\"{total}\",\"assets\":[{{\"coin\":\"USDT\",\"equity\":\"480\",\"balance\":\"500\"}}]}}")
+            .Route("/api/v3/account/funding-assets", "[]")
+            .Route(Positions, q => q["category"] switch
+            {
+                "USDT-FUTURES" => "{\"list\":[{\"marginCoin\":\"USDT\",\"unrealisedPnl\":\"-30\"},{\"marginCoin\":\"USDT\",\"unrealisedPnl\":\"8\"}]}",
+                "COIN-FUTURES" => "{\"list\":[{\"marginCoin\":\"BTC\",\"unrealisedPnl\":\"0.001\"}]}",
+                _ => "{\"list\":null}",
+            });
+
+        var standing = await BitgetBalances.FetchAsync(_client, BitgetAccountType.Unified, CancellationToken.None);
+
+        standing.Balances.Should().Equal(new Dictionary<string, decimal> { ["USDT"] = 500m });
+        standing.OpenResults.Should().BeEquivalentTo(calls == 0 ? [] : new Dictionary<string, decimal> { ["USDT"] = -22m, ["BTC"] = 0.001m });
+        _client.CallsTo(Positions).Should().HaveCount(calls);
+    }
+
     // ---- Abgleich-Logik ----------------------------------------------------------------------------------
 
     [Fact]

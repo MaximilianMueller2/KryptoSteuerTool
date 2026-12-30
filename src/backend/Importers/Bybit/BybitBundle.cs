@@ -26,6 +26,8 @@ public static class BybitBundle
     private static readonly TimeSpan MaxDistance = TimeSpan.FromDays(1);
     private static readonly string[] ConversionTypes = ["CURRENCY_BUY", "CURRENCY_SELL", "CONVERT"];
 
+    internal static bool IsConversionType(string type) => ConversionTypes.Contains(type);
+
     private sealed class Movement(string coin, decimal amount, DateTimeOffset time)
     {
         /// <summary>Vorzeichen aus Sicht des Kontos, zu dem die gesuchte Zeile gehört.</summary>

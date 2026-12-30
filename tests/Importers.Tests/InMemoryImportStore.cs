@@ -47,11 +47,10 @@ internal sealed class InMemoryImportStore : IImportStore
     public Task<IReadOnlySet<string>> FindExistingIdsAsync(string source, IReadOnlyCollection<string> externalIds, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlySet<string>>(RawRecords.Where(r => r.Source == source && r.ExternalId is not null && externalIds.Contains(r.ExternalId)).Select(r => r.ExternalId!).ToHashSet());
 
-    public Task<IReadOnlyList<(DateTimeOffset TimestampUtc, string Fingerprint)>> FindOtherSourceFingerprintsAsync(
+    public Task<IReadOnlyList<Transaction>> FindOtherSourcesAsync(
         Guid accountId, string excludeSource, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<(DateTimeOffset, string)>>(Transactions
+        Task.FromResult<IReadOnlyList<Transaction>>(Transactions
             .Where(t => t.AccountId == accountId && t.Source != excludeSource && t.TimestampUtc >= from && t.TimestampUtc <= to)
-            .Select(t => (t.TimestampUtc, t.Fingerprint()))
             .ToList());
 
     public Task CommitAsync(

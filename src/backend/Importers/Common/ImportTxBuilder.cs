@@ -4,8 +4,12 @@ using KryptoSteuer.Domain.Ledger;
 namespace KryptoSteuer.Importers.Common;
 
 /// <summary>Baut Buchungen aus einer Rohzeile; gemeinsam für alle Importer.</summary>
-internal sealed class ImportTxBuilder(RawRecord record, ImportContext context)
+/// <param name="part">Zusatz zur externen Nummer, wenn aus einer Rohzeile mehrere gleichartige Buchungen entstehen.</param>
+internal sealed class ImportTxBuilder(RawRecord record, ImportContext context, string? part = null)
 {
+    /// <summary>Für die n-te Buchung derselben Rohzeile; die erste behält deren Nummer.</summary>
+    public ImportTxBuilder Part(int number) => number == 0 ? this : new(record, context, $":{number + 1}");
+
     public IReadOnlyList<Transaction> One(Transaction t) => [t];
 
     public TransactionLeg Leg(string symbol, decimal amount, LegDirection direction, bool isFee = false) =>
@@ -20,7 +24,7 @@ internal sealed class ImportTxBuilder(RawRecord record, ImportContext context)
         TransactionStatus status = TransactionStatus.Ok, string? note = null, string? externalIdSuffix = null) => new()
     {
         Type = type, TimestampUtc = time, AccountId = context.AccountId, Source = record.Source,
-        ExternalId = record.ExternalId is null ? null : record.ExternalId + externalIdSuffix,
+        ExternalId = record.ExternalId is null ? null : record.ExternalId + part + externalIdSuffix,
         // Mehrere Buchungen aus einer Zeile brauchen verschiedene externe IDs (Index auf Quelle + externe ID).
         ContentHash = record.ContentHash, Status = status, Note = note,
         Legs = legs, RawRecordIds = [record.Id],
