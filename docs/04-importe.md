@@ -160,8 +160,10 @@ Neuer Anbieter: Eintrag in `provider-list.ts`, Logo als quadratisches SVG in `pu
 
 ## Wie füge ich einen neuen Broker hinzu?
 
-1. **Fixture anlegen:** echte (anonymisierte) Beispieldatei unter `tests/fixtures/<quelle>/`, auch mit Sonderfällen
-   (unbekannter Typ, kaputte Zeile, Duplikat).
+1. **Fixture anlegen:** **erfundene** Beispieldatei unter `tests/fixtures/<quelle>/`, auch mit Sonderfällen
+   (unbekannter Typ, kaputte Zeile, Duplikat). Aus einem echten Export wird nur der Aufbau übernommen (Spalten, Buchungsarten,
+   Vorzeichen, Zahlenformat), nie ein Betrag, Zeitpunkt, Wertpapier oder eine Kennung. Namen und Kennungen zu entfernen reicht nicht.
+   Vor dem Commit `node scripts/echte-daten-suchen.mjs` ausführen (siehe [07-betrieb.md](07-betrieb.md)).
 2. **Tests zuerst:** in `tests/Importers.Tests` ein Test, der die Datei über `ImportService` mit `InMemoryImportStore`
    einliest und erwartete Buchungen, Fehlerzeilen und `NeedsReview`-Fälle prüft.
 3. **Importer schreiben:** Ordner `src/backend/Importers/<Quelle>/` mit einer Klasse, die `IImporter` implementiert:
@@ -387,8 +389,8 @@ würde doppelt zählen.
 2. Erkennung des UTA-Kontos über die beiden V3-Konto-Endpunkte und Rückfall auf V2.
 3. Die Auszahlungs-`size` enthält die Gebühr **nicht** (Gebühr kommt zusätzlich). Stimmt das nicht, fällt es beim Saldo-Abgleich auf.
 4. Rechte-Erkennung per Stichwort in `authorities`/`permissions`.
-5. Die Testdaten (`tests/fixtures/bitget/synthetic-*.json`) sind **aus dem Schema abgeleitet, nicht aufgezeichnet**. Sobald
-   echte, anonymisierte Antworten vorliegen, gehören sie dorthin.
+5. Die Testdaten (`tests/fixtures/bitget/synthetic-*.json`) sind **aus dem Schema abgeleitet, nicht aufgezeichnet**. Liegen
+   echte Antworten vor, wird nur ihr Aufbau übernommen, nie ihr Inhalt.
 
 ### Saldo-Abgleich
 
@@ -462,7 +464,7 @@ Ein- und Auszahlungen aus API und CSV gelten bei gleicher Menge bis zu 2 Stunden
 Code: `Importers/Bitget/BitgetCsvImporter.cs`, `ExportTimeZone.cs`, gemeinsame Zuordnung in `BitgetBooking.cs`.
 Getestet mit einem echten USDT-M-Futures-Export (5.009 Zeilen): alle Zeilen gelesen, keine
 Fehler, Zeitzone erkannt, Kontostand lückenlos, Bestand gleich Endkontostand minus Transfers. In `tests/fixtures/bitget/`
-liegen nur die ersten 100 Zeilen davon (Order-Nummern durch Platzhalter ersetzt).
+liegen 100 erfundene Zeilen mit demselben Aufbau.
 
 ### Export im Bitget-Webinterface
 
@@ -541,7 +543,7 @@ als eigene Erkennung ergänzt, sobald echte Dateien da sind.
 ## Trade Republic: Transaktionsexport (P7)
 
 Code: `Importers/TradeRepublic/TradeRepublicCsvImporter.cs`. Getestet mit einem echten Export (753 Zeilen): alle Zeilen gelesen, keine Fehler; Krypto-Bestände je Coin und Steuersummen stimmen exakt mit der Datei überein.
-In `tests/fixtures/traderepublic/` liegt ein anonymisierter Ausschnitt (91 Zeilen).
+In `tests/fixtures/traderepublic/` liegen 91 erfundene Zeilen mit demselben Aufbau.
 
 ### Export in der Trade-Republic-App
 

@@ -275,6 +275,6 @@ public sealed class TaxEndpointTests : IAsyncLifetime
         var rows = holdings.EnumerateArray().ToList();
         rows.Should().NotBeEmpty();
         rows.Should().OnlyContain(r => r.GetProperty("account").GetString() == "Trade Republic" && r.GetProperty("quantity").GetDecimal() > 0 && r.GetProperty("costEur").GetDecimal() > 0);
-        rows.Select(r => r.GetProperty("asset").GetString()).Should().OnlyHaveUniqueItems().And.Contain("XRP");
+        rows.Select(r => r.GetProperty("asset").GetString()).Should().OnlyHaveUniqueItems().And.Contain("ADA");
     }
 }

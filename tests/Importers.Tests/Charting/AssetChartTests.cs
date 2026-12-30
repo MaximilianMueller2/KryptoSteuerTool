@@ -24,7 +24,7 @@ public class AssetChartTests
 
         public Task<IReadOnlyList<Candle>> GetAsync(string contract, bool hourly, DateTimeOffset from, CancellationToken cancellationToken)
         {
-            Calls.Add((contract, hourly, from));
+            lock (Calls) Calls.Add((contract, hourly, from)); // Stunden und Tage kommen gleichzeitig
             if (Down) throw new HttpRequestException("offline");
             var step = hourly ? TimeSpan.FromHours(1) : TimeSpan.FromDays(1);
             var list = new List<Candle>();
