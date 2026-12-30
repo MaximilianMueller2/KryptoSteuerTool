@@ -1,5 +1,6 @@
 using KryptoSteuer.Application.Ai;
 using KryptoSteuer.Application.Finance;
+using KryptoSteuer.Application.Finance.Advice;
 using KryptoSteuer.Application.Wealth;
 using KryptoSteuer.Domain.Ledger;
 using C = KryptoSteuer.Application.Finance.PaymentCategory;
@@ -66,6 +67,17 @@ public class MoneyBriefTests
         var text = MoneyBrief.Write(facts, wealth: true);
         text.Should().Contain("- Kryptowerte: 18.000 €\n").And.Contain("- Aktien und Fonds: 2.000 €, nicht alles davon hat einen bekannten Wert").And.Contain("- Handelsgebühren an Börsen: 440 € im letzten Jahr").And.Contain("Verkäufen in diesem Jahr: 1.500 €");
         text.Should().NotContain(Secret).And.NotContain("Edelmetalle").And.Contain("- Sonstiger Besitz: unbekannt");
+    }
+
+    [Fact]
+    public void Stufe_und_Aufteilung_nur_in_Prozent_und_nur_mit_eigener_Zustimmung()
+    {
+        var allocation = new AllocationView(7_654m, [new(MoneyKind.Cash, 4_567m, 0.5967m, 0.4m, 0m, 0m), new(MoneyKind.Stocks, 3_087m, 0.4033m, 0.6m, 0m, 187m)], false, 0m, 0m, 0m, 187m, Today, MoneyKind.Cash, 12);
+        var facts = Facts() with { Level = MixLevel.Balanced, Allocation = allocation };
+        MoneyBrief.Write(facts, wealth: false).Should().NotContain("Stufe").And.NotContain("60 %");
+        MoneyBrief.Write(facts, wealth: true).Should().EndWith("\nAnlegen, gewählte Stufe „Ausgewogen“: Anteil heute, dahinter Ziel, ohne die Reserve\n- Tagesgeld: 60 %, 40 %\n- Aktien: 40 %, 60 %\n- Im Monat dafür übrig: 190 €\n").And.NotContain("7.6").And.NotContain("4.5");
+        MoneyBrief.Write(facts with { Allocation = null }, wealth: true).Should().EndWith("\nAnlegen, gewählte Stufe „Ausgewogen“\n");
+        MoneyBrief.Write(Facts(), wealth: true).Should().NotContain("Stufe");
     }
 
     [Fact]

@@ -32,10 +32,7 @@ public sealed class AdviceService(FinanceService finance, PlanService plan, Weal
         var budget = (await plan.GetAsync(spending, money, cancellationToken))!;
         var notes = await store.ReadAsync<AdviceNotes>(FinanceDocuments.Advice, cancellationToken) ?? AdviceNotes.Empty;
         var (today, history) = (BerlinTime.DateOf(clock.GetUtcNow()), await HistoryAsync(cancellationToken));
-        var balance = Balance.Of(money, id => data.Input.Assets.TryGetValue(id, out var asset) ? asset.Class : null);
-        var protection = Protection.Of(spending, notes, Holdings.From(money).Debts);
-        var profile = RiskProfile.Of(notes.Risk, notes.Level);
-        var allocation = profile.Level is { } level ? Allocation.Of(balance, budget, protection.Debts, level, notes.Crypto, today) : null;
+        var (balance, protection, profile, allocation) = AllocationOf(data, spending, budget, money, notes, today);
         var investing = new InvestingView(profile, notes.Crypto, Conduct.Of(data.Input.Transactions, data.Input.Assets, history.World, notes.Risk, today), history.Mixes, allocation, Allocation.FormsOf(budget, profile.Level, today),
             [.. history.Markets.Select(m => m with { Year = YearOf(m.Kind) })]);
         var checkup = Checkup.Of(balance, budget, spending.Saving, protection, history.Inflation, profile.Level, allocation);
@@ -43,6 +40,22 @@ public sealed class AdviceService(FinanceService finance, PlanService plan, Weal
         var worth = money.Refreshing || money.Problems.Count > 0 || money.Groups.Count == 0 ? null : new WorthDay(today, money.Groups.ToDictionary(g => g.Class, g => g.ValueEur));
         var reviews = Reviews.Of(spending, budget, spending.Saving, protection, checkup, profile.Level, allocation, worth, Reviews.Days(await days.SnapshotsAsync(cancellationToken)), notes, today);
         return new(checkup, balance, protection, investing, reviews) { Refreshing = money.Refreshing };
+    }
+
+    /// <summary>Nur Stufe und Aufteilung, aus schon Geladenem.</summary>
+    public async Task<(MixLevel? Level, AllocationView? Allocation)> AllocationAsync(FinanceData data, SpendingView spending, BudgetView budget, WealthView money, CancellationToken cancellationToken)
+    {
+        var notes = await store.ReadAsync<AdviceNotes>(FinanceDocuments.Advice, cancellationToken) ?? AdviceNotes.Empty;
+        var (_, _, profile, allocation) = AllocationOf(data, spending, budget, money, notes, BerlinTime.DateOf(clock.GetUtcNow()));
+        return (profile.Level, allocation);
+    }
+
+    private static (BalanceView Balance, ProtectionView Protection, ProfileView Profile, AllocationView? Allocation) AllocationOf(FinanceData data, SpendingView spending, BudgetView budget, WealthView money, AdviceNotes notes, DateOnly today)
+    {
+        var balance = Balance.Of(money, id => data.Input.Assets.TryGetValue(id, out var asset) ? asset.Class : null);
+        var protection = Protection.Of(spending, notes, Holdings.From(money).Debts);
+        var profile = RiskProfile.Of(notes.Risk, notes.Level);
+        return (balance, protection, profile, profile.Level is { } level ? Allocation.Of(balance, budget, protection.Debts, level, notes.Crypto, today) : null);
     }
 
     /// <summary>Prognosen entstehen unabhängig davon und werden deshalb jedes Mal frisch gelesen.</summary>

@@ -50,7 +50,7 @@ public sealed class MoneyAiRunner(IServiceScopeFactory scopes, ILogger<MoneyAiRu
 public sealed class MoneyAiService(IFinanceStore store, IMoneyFacts facts, AiService ai, MoneyAiRunner runner, TimeProvider clock)
 {
     /// <summary>Erhöhen, sobald mehr oder anderes gesendet wird oder der Einwilligungstext sich ändert. Dann muss der Nutzer neu zustimmen.</summary>
-    public const int Terms = 1;
+    public const int Terms = 2;
     private const int Kept = 30;
 
     public async Task<MoneyAiView> GetAsync(CancellationToken cancellationToken)

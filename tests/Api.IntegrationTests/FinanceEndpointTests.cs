@@ -135,6 +135,15 @@ public sealed class FinanceEndpointTests : IAsyncLifetime
         (await Save("goals", new { id = Guid.NewGuid(), name = "Auto", target = 900m })).Should().Be(HttpStatusCode.BadRequest);
         var plan = await Plan();
         plan.GetProperty("income").GetDecimal().Should().Be(2_100m);
+        // Gleichzeitige Anfragen teilen sich das Laden; nach jedem Speichern sehen trotzdem alle den neuen Stand.
+        foreach (var income in new[] { 1_900m, 2_000m, 2_100m })
+        {
+            var running = Task.WhenAll(View(), Plan(), Advice());
+            (await Save("plan", new { income, reserveMonths = 4 })).Should().Be(HttpStatusCode.NoContent);
+            foreach (var p in await Task.WhenAll(Plan(), Plan(), Plan(), Plan())) p.GetProperty("income").GetDecimal().Should().Be(income);
+            await running;
+        }
+
         var goal = plan.GetProperty("goals").EnumerateArray().Should().ContainSingle().Subject.GetProperty("goal");
         var goalId = goal.GetProperty("id").GetGuid();
         (await Save("goals", new { id = goalId, name = "Geheime Reise", target = 950m, saved = 100m })).Should().Be(HttpStatusCode.NoContent);
