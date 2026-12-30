@@ -7,7 +7,8 @@ namespace KryptoSteuer.Api.Endpoints;
 
 /// <param name="Category">Ohne Angabe gilt wieder, was die App selbst erkennt.</param>
 /// <param name="All">Für alle Zahlungen bei diesem Händler, auch künftige.</param>
-public sealed record AssignCategoryRequest(string? PaymentId, PaymentCategory? Category, bool All);
+/// <param name="Name">Eigener Name statt der Schreibweise der Bank; leer nimmt ihn zurück.</param>
+public sealed record AssignCategoryRequest(string? PaymentId, PaymentCategory? Category, bool All, string? Name = null);
 
 /// <param name="Id">Art und Kennung, zum Beispiel <c>regular:NETFLIX</c>.</param>
 public sealed record DismissRequest(string? Id, bool Dismissed);
@@ -57,9 +58,10 @@ public static class FinanceEndpoints
             {
                 if (string.IsNullOrWhiteSpace(request.PaymentId)) return Problem("Bitte eine Zahlung angeben.");
                 if (request.Category is { } c && !Enum.IsDefined(c)) return Problem("Unbekannte Kategorie.");
+                if (request.Name?.Length > 60) return Problem("Der Name darf höchstens 60 Zeichen haben.");
                 try
                 {
-                    return await finance.AssignAsync(request.PaymentId, request.Category, request.All, cancellationToken) ? Results.NoContent() : Results.NotFound();
+                    return await finance.AssignAsync(request.PaymentId, request.Category, request.All, request.Name?.Trim(), cancellationToken) ? Results.NoContent() : Results.NotFound();
                 }
                 catch (TaxReturnException e)
                 {

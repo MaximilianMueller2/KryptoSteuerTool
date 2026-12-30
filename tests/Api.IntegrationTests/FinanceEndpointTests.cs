@@ -56,6 +56,14 @@ public sealed class FinanceEndpointTests : IAsyncLifetime
         (await Put(new { paymentId = flowers[0], category = "Leisure", all = false })).Should().Be(HttpStatusCode.NoContent);
         March(await View()).Should().BeEquivalentTo(new Dictionary<string, decimal> { ["Groceries"] = 40m, ["Shopping"] = 15m, ["Leisure"] = 25m });
 
+        // Einmal beantwortet und benannt: gilt für den ganzen Laden; ein leerer Name nimmt ihn zurück.
+        async Task<List<string?>> Names() => [.. (await View()).GetProperty("payments").EnumerateArray().Where(p => flowers.Contains(p.GetProperty("id").GetString())).Select(p => p.GetProperty("shop").GetProperty("name").GetString())];
+        (await Put(new { paymentId = flowers[0], category = "Leisure", all = true, name = " Blumen fürs Grab " })).Should().Be(HttpStatusCode.NoContent);
+        (await Names()).Should().Equal("Blumen fürs Grab", "Blumen fürs Grab");
+        (await Put(new { paymentId = flowers[0], category = "Leisure", all = true, name = new string('x', 61) })).Should().Be(HttpStatusCode.BadRequest);
+        (await Put(new { paymentId = flowers[0], category = "Leisure", all = true, name = "" })).Should().Be(HttpStatusCode.NoContent);
+        (await Names()).Should().NotContain("Blumen fürs Grab");
+
         (await Put(new { paymentId = flowers[0] })).Should().Be(HttpStatusCode.NoContent);
         March(await View()).Should().ContainKey("Unknown").WhoseValue.Should().Be(40m);
 

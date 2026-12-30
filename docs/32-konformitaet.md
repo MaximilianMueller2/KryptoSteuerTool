@@ -116,6 +116,7 @@ Ein Test verlangt, dass jede Tabelle als eigen oder öffentlich eingeordnet ist 
 | Bitview | ja, CC BY 4.0 | ja, mit Nennung | Angabe des Projekts |
 | Enable Banking | ja, eigene verknüpfte Konten | nur mit Vertrag | [Bedingungen](https://enablebanking.com/terms), Auszug |
 | Telegram, X | nur Anzeige; Telegram nie an eine KI | eigene Prüfung nötig | [11](11-markt.md) |
+| name-suggestion-index (Markennamen, OpenStreetMap) | ja, BSD-3-Clause | ja, mit Lizenzhinweis (steht in `brands.txt`) | Lizenzdatei im Paket, gelesen; die Markenrechte bleiben bei den Inhabern |
 | EZB, OECD, Weltbank, SEC, CFTC, EIA, USDA, US-Finanzministerium | ja | voraussichtlich ja, mit Nennung | nicht einzeln nachgelesen |
 
 Neue Quelle: hier und in `pages/about/about-page/sources.ts` eintragen.

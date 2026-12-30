@@ -1,6 +1,7 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
 import { SavingAgreement, SpendingMonth, SpendingView } from '../../../core/api/finance-api';
 import { BarPeriod, PeriodBars } from '../../../core/charts/period-bars/period-bars';
 import { formatDay, formatEur, formatEurShort } from '../../../core/charts/scales';
@@ -22,7 +23,7 @@ const nameOf = (key: string) => long.format(dateOf(key));
 const UNCLEAR_EUR = 200, UNCLEAR_PART = 0.2;
 
 /** Das Jahr in Säulen, darunter der gewählte Monat mit Sparrate, Anteilen und Kategorien. */
-@Component({ selector: 'ks-spending', imports: [CategoryList, MatButtonModule, MatIconModule, PeriodBars, SavingRate, SharesBar], templateUrl: './spending.html', styleUrl: './spending.scss' })
+@Component({ selector: 'ks-spending', imports: [CategoryList, MatButtonModule, MatIconModule, PeriodBars, RouterLink, SavingRate, SharesBar], templateUrl: './spending.html', styleUrl: './spending.scss' })
 export class Spending {
   readonly view = input.required<SpendingView>();
   readonly busy = input(false);
@@ -116,16 +117,6 @@ export class Spending {
     return null;
   });
   protected readonly known = computed(() => (this.picked() && this.picked()! >= this.view().knownUntil.slice(0, 7) ? `Vollständig bis ${formatDay(this.view().knownUntil)}.` : null));
-
-  protected readonly viaPayPal = computed(() => {
-    const keys = new Set(this.keys());
-    return this.view().payments.some((p) => p.category === 'Unknown' && p.amount < 0 && keys.has(p.day.slice(0, 7)) && /^paypal/i.test(p.merchant ?? ''));
-  });
-
-  protected kept(): void {
-    const u = this.unclear();
-    if (u) this.assigned.emit({ payment: u.payment, category: 'Saving', all: false });
-  }
 
   protected pick(key: string): void {
     this.ownMonth.set(this.picked() === key ? null : key);

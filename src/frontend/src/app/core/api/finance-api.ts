@@ -4,17 +4,18 @@ import { Observable } from 'rxjs';
 import { WealthClass } from './wealth-api';
 
 export type PaymentCategory =
-  | 'Housing' | 'Groceries' | 'EatingOut' | 'Transport' | 'Travel' | 'Shopping' | 'Digital' | 'Leisure' | 'Health' | 'Insurance' | 'Education' | 'Government' | 'Cash' | 'Other' | 'Unknown' | 'Income' | 'Moved' | 'Saving';
+  | 'Housing' | 'Groceries' | 'EatingOut' | 'Transport' | 'Travel' | 'Shopping' | 'Digital' | 'Leisure' | 'Health' | 'Insurance' | 'Education' | 'Government' | 'Cash' | 'Other' | 'Unknown' | 'Gifts' | 'Loans' | 'Pets' | 'Income' | 'Moved' | 'Saving';
 /** Woran die App die Kategorie erkannt hat; `ThisPayment` und `Merchant` sind eigene Angaben. */
 export type CategoryBasis = 'None' | 'ThisPayment' | 'Merchant' | 'MerchantCode' | 'Name';
 
 /** `amount` in Euro, negativ heißt bezahlt; `alike`: Zahlungen beim selben Händler. */
-export interface Payment { id: string; accountId: string; day: string; amount: number; merchant: string | null; purpose: string | null; category: PaymentCategory; basis: CategoryBasis; alike: number; /** Laden über alle Filialen. */ shop?: Shop | null; /** Eigene Überweisung. */ move?: OwnMove | null }
+export interface Payment { id: string; accountId: string; day: string; amount: number; merchant: string | null; purpose: string | null; category: PaymentCategory; basis: CategoryBasis; alike: number; /** Laden über alle Filialen. */ shop?: Shop | null; /** Eigene Überweisung. */ move?: OwnMove | null; /** Trägt einen eigenen Namen. */ named?: boolean }
 /** `other`: das andere eigene Konto; `otherDay`: Buchungstag dort; `likely`: nur Betrag und Zeitraum passen. */
 export interface OwnMove { other: string | null; otherDay: string | null; basis: 'Iban' | 'SameDay' | 'Later'; likely: boolean }
 /** Bankkonto, auf dem das Einkommen ankommt; `chosen`: vom Nutzer festgelegt, sonst erkannt. */
 export interface MainAccount { accountId: string; chosen: boolean; banks: string[] }
-export interface Shop { key: string; name: string }
+/** `service`: nur der Zahlungsdienst ist bekannt, nicht der Laden dahinter. */
+export interface Shop { key: string; name: string; service?: boolean }
 /** `month` ist sein erster Tag; `spent` positiv, Erstattungen schon abgezogen; `saved`: zur Seite gelegt, abzüglich Zurückgeholtem. */
 export interface SpendingMonth { month: string; spent: Partial<Record<PaymentCategory, number>>; income: number; saved?: number }
 /** `knownUntil`: bis dahin fehlt keine Zahlung; `bankSince`: erster Umsatz eines verbundenen Bankkontos; `withoutValue`: Umsätze in fremder Währung, sie zählen nicht mit. */
@@ -79,7 +80,7 @@ export type HintKind = 'Shortfall' | 'Double' | 'Due' | 'Raised' | 'GoalLate' | 
 /** `amount`: was fehlt, abgebucht wird, im Jahr mehr kostet oder je Monat nötig wäre; `likely`: das Guthaben reicht voraussichtlich nicht, sonst nur möglicherweise. */
 export interface Hint { id: string; kind: HintKind; name: string | null; amount: number | null; day: string | null; likely: boolean; idea: Idea | null }
 /** `last`: letzter voller Monat; `hints`: höchstens drei, das Dringendste zuerst. */
-export interface HintsView { bank: boolean; free: number | null; readyFrom: string | null; last: { month: string; left: number } | null; hints: Hint[]; refreshing: boolean; /** Laufender Monat; `null` ohne vereinbarte Sparrate. */ saving?: SavingMonth | null }
+export interface HintsView { /** Ausgaben, die nur der Nutzer zuordnen kann. */ unclear?: { count: number; spent: number } | null; bank: boolean; free: number | null; readyFrom: string | null; last: { month: string; left: number } | null; hints: Hint[]; refreshing: boolean; /** Laufender Monat; `null` ohne vereinbarte Sparrate. */ saving?: SavingMonth | null }
 /** Klassen der Beratung; `Cash` umfasst auch Geldmarktfonds, `Gold` alle Edelmetalle. */
 export type MoneyKind = 'Cash' | 'Bonds' | 'Stocks' | 'Gold' | 'Crypto';
 /** `cash`: sofort verfügbar; `tied`: Immobilien und sonstiger Besitz; `debts` positiv; `unpriced`: ohne Wert, nicht mitgezählt. */
@@ -124,8 +125,8 @@ export class FinanceApi {
   }
 
   /** `all`: für alle Zahlungen bei diesem Händler, auch künftige; ohne Kategorie gilt wieder, was die App erkennt. */
-  assign(paymentId: string, category: PaymentCategory | null, all: boolean): Observable<unknown> {
-    return this.http.put('/api/finance/categories', { paymentId, category, all });
+  assign(paymentId: string, category: PaymentCategory | null, all: boolean, name?: string): Observable<unknown> {
+    return this.http.put('/api/finance/categories', { paymentId, category, all, name });
   }
 
   /** `null` ohne Bankumsätze. */

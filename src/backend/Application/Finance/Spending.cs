@@ -8,6 +8,8 @@ namespace KryptoSteuer.Application.Finance;
 /// <param name="Shop">Laden über alle Filialen; danach fasst die Oberfläche zusammen.</param>
 public sealed record PaymentView(string Id, Guid AccountId, DateOnly Day, decimal Amount, string? Merchant, string? Purpose, PaymentCategory Category, CategoryBasis Basis, int Alike, Shop? Shop)
 {
+    /// <summary>Eigener Name statt der Schreibweise der Bank.</summary>
+    public bool Named { get; init; }
     /// <summary>Eigene Überweisung: wohin oder woher und woran erkannt.</summary>
     public OwnMove? Move { get; init; }
 }
@@ -69,7 +71,27 @@ public static class Spending
     {
         var main = MainAccount.Of(payments, mainAccount, today);
         var known = Categorizer.All([.. payments.Where(p => p.Day <= today).Select(p => p.Own && p.AccountId == main?.AccountId ? p with { Saves = true } : p)], rules);
-        return known.Count == 0 ? null : Of(known, knownUntil, bankSince, withoutValue, today) with { Doubles = Recurring.Doubles(known, today), Main = main };
+        return known.Count == 0 ? null : Named(Of(known, knownUntil, bankSince, withoutValue, today) with { Doubles = Recurring.Doubles(known, today), Main = main }, rules.Names ?? new Dictionary<string, string>());
+    }
+
+    /// <summary>Setzt eigene Namen ein. Erst hier: An der Schreibweise der Bank hängen Kennungen.</summary>
+    private static SpendingView Named(SpendingView view, IReadOnlyDictionary<string, string> names)
+    {
+        if (names.Count == 0) return view;
+        var own = new Dictionary<string, string>();
+        var payments = view.Payments.Select(p =>
+        {
+            // Eine einzelne Zahlung steht für sich, auch wenn der Laden dahinter viele hat.
+            var shop = names.TryGetValue(p.Id, out var one) ? new Shop($"payment:{p.Id}", one) : p.Shop is { } s && names.TryGetValue(s.Key, out var all) ? s with { Name = all } : null;
+            if (shop is null) return p;
+            own[p.Id] = shop.Name;
+            return p with { Shop = shop, Named = true };
+        }).ToList();
+        string NameOf(IEnumerable<string> ids, string bank) => ids.Select(own.GetValueOrDefault).FirstOrDefault(n => n is not null) ?? bank;
+        return view with
+        {
+            Payments = payments, Regular = [.. view.Regular.Select(r => r with { Merchant = NameOf(r.PaymentIds, r.Merchant) })], Doubles = [.. view.Doubles.Select(d => d with { Merchant = NameOf(d.Id.Split('+'), d.Merchant) })],
+        };
     }
 
     internal static SpendingView Of(IReadOnlyList<(Payment Payment, PaymentCategory Category, CategoryBasis Basis)> known, DateOnly knownUntil, DateOnly? bankSince, int withoutValue, DateOnly today)

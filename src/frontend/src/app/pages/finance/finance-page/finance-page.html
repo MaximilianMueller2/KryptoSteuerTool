@@ -25,6 +25,7 @@
         @else if (p.id === 'kontrolle') { <ks-check-in [reviews]="advice()!.reviews" [busy]="busy()" (finished)="saveReview($event)" /> }
         @else if (p.id === 'absichern') { <ks-protection [view]="advice()!.protection" [free]="plan()?.free ?? null" [busy]="busy()" (answered)="saveCover($event)" /> }
         @else if (p.id === 'monat') { <ks-review [view]="view()!" /> }
+        @else if (p.id === 'ungeklaert') { <ks-unclear [view]="view()!" [busy]="busy()" (assigned)="assign($event)" /> }
         @else if (p.id === 'ausgaben') { <ks-spending [view]="view()!" [busy]="busy()" (assigned)="assign($event)" (agreed)="saveRate($event)" /> }
         @else if (p.id === 'leisten') { <ks-planning [view]="plan()!" /> }
         @else if (p.id === 'reihenfolge') { <ks-money-steps [view]="plan()!" /> }
