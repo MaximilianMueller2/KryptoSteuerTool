@@ -26,8 +26,8 @@ public class PendingMovesTests
     [Fact]
     public void Drei_gleiche_Kaeufe_im_Monatsabstand_sind_ein_Sparplan()
     {
-        Plans(Buy(World, 100m, "2026-09-02"), Buy(World, 35m, "2026-09-20"), Buy(World, 100.01m, "2026-10-02"), Buy(World, 99.99m, "2026-11-04"))
-            .Should().BeEquivalentTo([new { AssetId = World.Id, Amount = 99.99m, Months = 1, Last = new DateOnly(2026, 11, 4) }]);
+        Plans(Buy(World, 80m, "2026-09-07"), Buy(World, 45m, "2026-09-22"), Buy(World, 80.02m, "2026-10-07"), Buy(World, 79.98m, "2026-11-09"))
+            .Should().BeEquivalentTo([new { AssetId = World.Id, Amount = 79.98m, Months = 1, Last = new DateOnly(2026, 11, 9) }]);
         Plans(Buy(World, 25m, "2026-11-02"), Buy(World, 25m, "2026-11-09"), Buy(World, 25m, "2026-11-16")).Should().ContainSingle().Which.Days.Should().Be(7);
     }
 

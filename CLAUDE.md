@@ -125,7 +125,7 @@ docker compose up --build                      # alles, Oberfläche auf http://l
 | **Sparsam rechnen, gleiches Ergebnis** | Nach Eingriffen ins Tempo alle Antworten mit dem alten Stand vergleichen; Regeln in `docs/07-betrieb.md` |
 | **Verständlicher Code** | Namen sagen, was gemeint ist. Kommentare erklären das Warum, nicht das Was. Kommentare, Doku und Texte sind deutsch |
 | **Unlesbares einer Börse geht nie verloren** | Eine Zeile, die der Importer nicht versteht, wird als Buchung zur Prüfung gespeichert (`KeepUnreadableAsync`); den Abruf gibt es für diese Tage bald nicht mehr |
-| **Tests mit erfundenen Daten** | Keine echten Beträge, Bestände, Kennungen oder Belege in Code, Tests, Doku oder Pull Requests |
+| **Tests mit erfundenen Daten** | Keine echten Beträge, Bestände, Zeitpunkte, Wertpapiere des Nutzers, Kennungen oder Belege in Code, Tests, Beispieldateien, Doku, Commits oder Pull Requests: **Das Repository ist öffentlich.** Aus einem echten Export kommt nur der Aufbau, jeder Wert wird neu erfunden; Namen und Kennungen zu schwärzen reicht nicht. Wo die Datenbank läuft, vor dem Commit `node scripts/echte-daten-suchen.mjs` ausführen (`docs/07-betrieb.md`) |
 
 ## 5. Datenschutz und Sicherheit
 

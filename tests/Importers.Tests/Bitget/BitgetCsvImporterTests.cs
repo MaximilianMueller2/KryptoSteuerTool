@@ -40,7 +40,7 @@ public class BitgetCsvImporterTests
             .Where(l => l.AssetId == id).Sum(l => l.Direction == LegDirection.In ? l.Amount : -l.Amount);
     }
 
-    // ---- echte Zeilen vom Anfang eines Exports ----------------------------------------------------------
+    // ---- erfundene Zeilen, Aufbau wie am Anfang eines Exports ----------------------------------------------------------
 
     [Fact]
     public async Task Erkennt_das_Format_an_der_Kopfzeile_und_waehlt_den_richtigen_Importer()
@@ -56,7 +56,7 @@ public class BitgetCsvImporterTests
     }
 
     [Fact]
-    public async Task Echte_Datei_wird_ohne_Fehler_gelesen_Zeitzone_erkannt_Kontostand_lueckenlos()
+    public async Task Datei_wird_ohne_Fehler_gelesen_Zeitzone_erkannt_Kontostand_lueckenlos()
     {
         var run = await Preview("futures-usdtm-start.csv");
 
@@ -69,7 +69,7 @@ public class BitgetCsvImporterTests
     }
 
     [Fact]
-    public async Task Echte_Datei_Buchungsarten_Zeitstempel_und_Bestand_stimmen_mit_der_Datei_ueberein()
+    public async Task Buchungsarten_Zeitstempel_und_Bestand_stimmen_mit_der_Datei_ueberein()
     {
         await Commit("futures-usdtm-start.csv");
 
@@ -84,8 +84,8 @@ public class BitgetCsvImporterTests
             });
         _store.Transactions.Where(t => t.Type == TransactionType.Unknown).Should().OnlyContain(t => t.Status == TransactionStatus.Ignored);
 
-        // Zeitzone: 2024-11-12 17:27:25 in UTC+2 ist 15:27:25 UTC.
-        _store.Transactions.Min(t => t.TimestampUtc).Should().Be(new DateTimeOffset(2024, 11, 12, 15, 27, 25, TimeSpan.Zero));
+        // Zeitzone: 2025-02-03 17:30:10 in UTC+2 ist 15:30:10 UTC.
+        _store.Transactions.Min(t => t.TimestampUtc).Should().Be(new DateTimeOffset(2025, 2, 3, 15, 30, 10, TimeSpan.Zero));
         _store.Transactions.Should().OnlyContain(t => t.TimestampUtc.Offset == TimeSpan.Zero && t.Validate().Count == 0);
 
         // Unabhängige Gegenprobe: Endkontostand der Datei minus Transfers vom Spot-Konto = Bestand aus den Buchungen.
@@ -97,7 +97,7 @@ public class BitgetCsvImporterTests
     }
 
     [Fact]
-    public async Task Echte_Datei_Liquidation_besteht_aus_Verlust_und_Risk_Capital_Zeile_mit_Gebuehr()
+    public async Task Liquidation_besteht_aus_Verlust_und_Risk_Capital_Zeile_mit_Gebuehr()
     {
         await Commit("futures-usdtm-start.csv");
 

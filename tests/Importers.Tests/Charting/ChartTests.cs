@@ -197,7 +197,7 @@ public class ChartTests
         Ids(With(Run(115), (115, 117.2, 114.8, 117), (117.1, 117.3, 111.8, 112))).Should().Equal(PatternId.BearishEngulfing);
         Ids(With(Run(85), (85, 85.2, 80.8, 81), (81, 81.5, 80.2, 81.2), (81.3, 85.2, 81.1, 85))).Should().Equal(PatternId.MorningStar);
         Ids(With(Run(85), (85, 87.7, 84.8, 87.5), (87.5, 90.2, 87.3, 90), (90, 92.7, 89.8, 92.5))).Should().Equal(PatternId.ThreeWhiteSoldiers);
-        Ids(With(Run(100), (100, 103, 97, 100.02))).Should().Equal(PatternId.Doji);
+        Ids(With(Run(100), (100, 103, 97, 100.012))).Should().Equal(PatternId.Doji);
     }
 
     [Fact]

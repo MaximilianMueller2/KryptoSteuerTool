@@ -59,10 +59,10 @@ public class TradeRepublicCsvImporterTests
         (await Preview("traderepublic-sample.csv")).Source.Should().Be("traderepublic-csv");
     }
 
-    // ---- echte Zeilen ------------------------------------------------------------------------------------
+    // ---- erfundene Zeilen, Aufbau wie im Export ------------------------------------------------------------------------------------
 
     [Fact]
-    public async Task Echte_Zeilen_werden_ohne_Fehler_gelesen_und_Steuerbuchungen_zusaetzlich_erzeugt()
+    public async Task Zeilen_werden_ohne_Fehler_gelesen_und_Steuerbuchungen_zusaetzlich_erzeugt()
     {
         var rows = FixtureRows("traderepublic-sample.csv");
         var run = await Preview("traderepublic-sample.csv");
@@ -79,7 +79,7 @@ public class TradeRepublicCsvImporterTests
     }
 
     [Fact]
-    public async Task Echte_Zeilen_Buchungsarten_und_Statuswerte()
+    public async Task Buchungsarten_und_Statuswerte()
     {
         var rows = FixtureRows("traderepublic-sample.csv");
         await Commit("traderepublic-sample.csv");
@@ -128,21 +128,21 @@ public class TradeRepublicCsvImporterTests
     {
         await Commit("traderepublic-sample.csv");
 
-        // Optionsschein DE000HS5QAL2: 75 Stück zu 1,89 = 141,75 EUR, Gebühr 1,00, einbehaltene Steuer 32,90
+        // Optionsschein DE0000000202: 40 Stück zu 2,50 = 100 EUR, Gebühr 1,00, einbehaltene Steuer 20,50
         var sell = _store.Transactions.Single(t => t.Type == TransactionType.Sell
-            && t.Legs.Any(l => l.Direction == LegDirection.In && !l.IsFee && l.Amount == 141.75m));
-        sell.Legs.Single(l => !l.IsFee && l.Direction == LegDirection.Out).Amount.Should().Be(75m);
-        Symbol(sell.Legs.Single(l => !l.IsFee && l.Direction == LegDirection.Out).AssetId).Should().Be("DE000HS5QAL2");
+            && t.Legs.Any(l => l.Direction == LegDirection.In && !l.IsFee && l.Amount == 100m));
+        sell.Legs.Single(l => !l.IsFee && l.Direction == LegDirection.Out).Amount.Should().Be(40m);
+        Symbol(sell.Legs.Single(l => !l.IsFee && l.Direction == LegDirection.Out).AssetId).Should().Be("DE0000000202");
         sell.Legs.Single(l => l.IsFee).Amount.Should().Be(1m);
         sell.Legs.Single(l => l.IsFee).Direction.Should().Be(LegDirection.Out);
 
         var tax = _store.Transactions.Single(t => t.ExternalId == sell.ExternalId + ":tax");
         tax.Type.Should().Be(TransactionType.Tax);
         tax.Legs.Single().Direction.Should().Be(LegDirection.Out);
-        tax.Legs.Single().Amount.Should().Be(32.90m);
+        tax.Legs.Single().Amount.Should().Be(20.50m);
         tax.TimestampUtc.Should().Be(sell.TimestampUtc);
         tax.RawRecordIds.Should().Equal(sell.RawRecordIds);
-        _store.Assets.Single(a => a.Symbol == "DE000HS5QAL2").Class.Should().Be(AssetClass.Derivative);
+        _store.Assets.Single(a => a.Symbol == "DE0000000202").Class.Should().Be(AssetClass.Derivative);
     }
 
     [Fact]
@@ -152,9 +152,9 @@ public class TradeRepublicCsvImporterTests
 
         var buy = _store.Transactions.Where(t => t.Type == TransactionType.Buy)
             .Single(t => t.Legs.Any(l => !l.IsFee && l.Direction == LegDirection.In && Symbol(l.AssetId) == "BTC") && t.TimestampUtc.Year == 2024 && t.TimestampUtc.Month == 7);
-        buy.TimestampUtc.Should().Be(new DateTimeOffset(2024, 7, 31, 10, 20, 46, 656, TimeSpan.Zero));
-        buy.Legs.Single(l => !l.IsFee && l.Direction == LegDirection.In).Amount.Should().Be(0.008108m);
-        buy.Legs.Single(l => !l.IsFee && l.Direction == LegDirection.Out).Amount.Should().Be(499.96m);
+        buy.TimestampUtc.Should().Be(new DateTimeOffset(2024, 7, 19, 10, 24, 43, 281, TimeSpan.Zero));
+        buy.Legs.Single(l => !l.IsFee && l.Direction == LegDirection.In).Amount.Should().Be(0.006m);
+        buy.Legs.Single(l => !l.IsFee && l.Direction == LegDirection.Out).Amount.Should().Be(360m);
         buy.Legs.Single(l => l.IsFee).Amount.Should().Be(1m);
         Symbol(buy.Legs.Single(l => !l.IsFee && l.Direction == LegDirection.Out).AssetId).Should().Be("EUR");
         _store.Assets.Single(a => a.Symbol == "BTC").Name.Should().Be("Bitcoin");
@@ -166,11 +166,11 @@ public class TradeRepublicCsvImporterTests
     {
         await Commit("traderepublic-sample.csv");
 
-        var fund = _store.Assets.Single(a => a.Symbol == "IE00B4L5Y983");
+        var fund = _store.Assets.Single(a => a.Symbol == "IE0000000101");
         fund.Class.Should().Be(AssetClass.Etf);
-        fund.Isin.Should().Be("IE00B4L5Y983");
-        fund.Name.Should().Be("Core MSCI World USD (Acc)");
-        _store.Assets.Single(a => a.Symbol == "US36467W1099").Class.Should().Be(AssetClass.Stock);
+        fund.Isin.Should().Be("IE0000000101");
+        fund.Name.Should().Be("Beispiel Welt USD (Acc)");
+        _store.Assets.Single(a => a.Symbol == "US0000000104").Class.Should().Be(AssetClass.Stock);
         _store.Assets.Where(a => a.Class == AssetClass.Crypto).Should().OnlyContain(a => a.Isin == null);
     }
 
@@ -182,7 +182,7 @@ public class TradeRepublicCsvImporterTests
         var delivery = _store.Transactions.Single(t => t.Type == TransactionType.TransferOut);
         delivery.Legs.Should().ContainSingle().Which.Direction.Should().Be(LegDirection.Out);
         Symbol(delivery.Legs[0].AssetId).Should().Be("SOL");
-        delivery.Legs[0].Amount.Should().Be(1.115573m);
+        delivery.Legs[0].Amount.Should().Be(0.75m);
         _store.Transactions.Count(t => t.Type == TransactionType.Sell && t.Legs.Any(l => Symbol(l.AssetId) == "SOL"))
             .Should().Be(0, "in der Stichprobe gibt es keinen SOL-Verkauf");
     }
@@ -194,11 +194,11 @@ public class TradeRepublicCsvImporterTests
 
         var saveback = _store.Transactions.First(t => t.Type == TransactionType.Bonus && t.Note!.Contains("Saveback"));
         saveback.Legs.Single().Direction.Should().Be(LegDirection.In);
-        saveback.Legs.Single().Amount.Should().Be(0.94m);
+        saveback.Legs.Single().Amount.Should().Be(1.61m);
 
         var interest = _store.Transactions.First(t => t.Type == TransactionType.Interest);
-        interest.Legs.Single().Amount.Should().Be(1.11m);
-        _store.Transactions.Single(t => t.ExternalId == interest.ExternalId + ":tax").Legs.Single().Amount.Should().Be(0.29m);
+        interest.Legs.Single().Amount.Should().Be(4.54m);
+        _store.Transactions.Single(t => t.ExternalId == interest.ExternalId + ":tax").Legs.Single().Amount.Should().Be(1.14m);
     }
 
     [Fact]
