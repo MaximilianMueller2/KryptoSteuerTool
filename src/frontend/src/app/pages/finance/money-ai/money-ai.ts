@@ -36,6 +36,9 @@ export const PROVIDERS: Record<AiProviderId, { firm: string; keeps: string; url:
 
 const EXAMPLES = ['Kann ich mir ein Auto für 12.000 € leisten?', 'Wie komme ich schneller auf drei Monate Reserve?', 'Wofür gebe ich auffällig viel aus?'];
 
+/** Groß- und Kleinschreibung, Leerzeichen und Satzzeichen am Ende ändern eine Frage nicht. */
+const plain = (question: string) => question.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[?.! ]+$/, '');
+
 /** Eigene Fragen an eine KI. Ausgeschaltet, bis der Nutzer ausdrücklich einwilligt; danach geht nur auf Knopfdruck etwas hinaus. */
 @Component({
   selector: 'ks-money-ai',
@@ -130,7 +133,10 @@ export class MoneyAi {
 
   protected ask(): void {
     const seen = this.input();
-    if (seen && this.ready()) this.run(this.api.ask(this.question().trim(), seen.mark), () => this.question.set(''));
+    if (!seen || !this.ready()) return;
+    const same = this.view()?.answers.find((a) => a.sent === seen.data && plain(a.question) === plain(this.question()));
+    if (same && !confirm('Diese Frage hast du mit denselben Zahlen schon gestellt, die Antwort steht auf dieser Seite. Noch einmal zu fragen kann beim Anbieter wieder Geld kosten. Trotzdem senden?')) return;
+    this.run(this.api.ask(this.question().trim(), seen.mark), () => this.question.set(''));
   }
 
   protected remove(answer: MoneyAnswer): void {

@@ -153,4 +153,27 @@ public sealed class SecurityEndpointTests : IAsyncLifetime
         view.GetProperty("securities").GetProperty("domesticIncome").GetDecimal().Should().Be(300m);
         view.GetProperty("checks").EnumerateArray().Select(c => c.GetProperty("text").GetString()).Should().Contain(t => t!.Contains("Depot B"));
     }
+
+    [Fact]
+    public async Task Gold_mit_Lieferanspruch_und_eigene_Angabe_teilen_sich_die_Freigrenze()
+    {
+        await Import("Depot A", "DE", Row("2025-01-10", "TRADING", "BUY", "DERIVATIVE", "Beispiel Gold", "DE000TEST0G1", "10.0", "-1000.00"), Row("2025-05-10", "TRADING", "SELL", "DERIVATIVE", "Beispiel Gold", "DE000TEST0G1", "-10.0", "1700.00"));
+        var q = (await Get(2025)).GetProperty("questions").EnumerateArray().Single();
+        q.GetProperty("needed").GetBoolean().Should().BeTrue("ein Verkauf mit Lieferanspruch steht auf keiner Steuerbescheinigung");
+        var asset = q.GetProperty("question").GetProperty("assetId").GetGuid();
+        (await Answer(new { type = "Kind", assetId = asset, value = new { kind = "DeliveryNote" } })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var profile = (await (await _client.PostAsJsonAsync("/api/tax-profiles", new { kind = "Person", data = new { firstName = "Alex", lastName = "Muster", maritalStatus = "single" } })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var id = (await (await _client.PostAsJsonAsync("/api/tax-returns", new { profileId = profile, year = 2025 })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        var view = await _client.GetFromJsonAsync<JsonElement>($"/api/tax-returns/{id}");
+        view.GetProperty("areas").EnumerateArray().Single(a => a.GetProperty("area").GetString() == "CryptoSpot").GetProperty("selected").GetBoolean().Should().BeTrue("auch ohne Coins gehört der Verkauf in die Anlage SO");
+        var benefit = view.GetProperty("benefits").EnumerateArray().Single(b => b.GetProperty("legalBasis").GetString() == "§ 23 Abs. 3 Satz 5 EStG");
+        benefit.GetProperty("text").GetString().Should().StartWith("700,00 € von weniger als 1.000 €").And.Contain("1 Konto");
+        benefit.GetProperty("question").GetString().Should().Be("othersales");
+
+        // 400 € mehr aus Münzen: zusammen 1.100 € und damit ganz steuerpflichtig.
+        view = await (await _client.PutAsJsonAsync($"/api/tax-returns/{id}", new { areas = new[] { "CryptoSpot" }, inputs = new { otherPrivateSales = 400 } })).Content.ReadFromJsonAsync<JsonElement>();
+        view.GetProperty("forms").EnumerateArray().Single(f => f.GetProperty("name").GetString() == "Anlage SO").GetProperty("lines").EnumerateArray().Single().GetProperty("copy").GetString().Should().Be("1100");
+        view.GetProperty("checks").EnumerateArray().Select(c => c.GetProperty("text").GetString()).Should().Contain(t => t!.Contains("700,00 € aus deinen Depots hinzu"));
+    }
 }

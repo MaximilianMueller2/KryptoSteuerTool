@@ -155,7 +155,8 @@ public sealed record AiQuote(Func<DateOnly, double?> Now, Func<DateOnly, int, do
 
 /// <summary>Alles für eine Prüfung: was gesendet wird, wovon sie ausgeht und wie die Antwort zu lesen ist.</summary>
 /// <param name="App">Spannen der Rechnung der App, ohne Korrektur einer KI.</param>
-public sealed record AiCase(string Instructions, string Input, string Schema, DateOnly Day, double Price, IReadOnlyList<AiRange> App, AiBase? Base, Func<AiReply, AiReport> Read);
+/// <param name="Resolve">Setzt Kennungen mitgegebener Befunde wieder in Adressen um (<see cref="AiFindings"/>).</param>
+public sealed record AiCase(string Instructions, string Input, string Schema, DateOnly Day, double Price, IReadOnlyList<AiRange> App, AiBase? Base, Func<AiReply, AiReport> Read, Func<AiReply, AiReply>? Resolve = null);
 
 /// <summary>Was sich je Klasse unterscheidet: Auftrag, Daten, Antwortform und Kursverlauf.</summary>
 public interface IAiSubject

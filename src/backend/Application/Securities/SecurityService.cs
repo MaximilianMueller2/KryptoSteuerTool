@@ -132,7 +132,7 @@ public sealed class SecurityService(
             var used = result.Disposals.Where(d => d.AssetId == q.AssetId).Select(d => d.AccountId).Concat(result.Incomes.Where(i => i.AssetId == q.AssetId).Select(i => i.AccountId)).ToHashSet();
             if (used.Count == 0) continue;
             // Papiere mit Lieferanspruch stehen auf keiner Steuerbescheinigung, der Verkauf gehört in die eigene Erklärung.
-            var maybePrivateSale = ledger.Papers[q.AssetId!.Value].Class == AssetClass.Etn && result.Disposals.Any(d => d.AssetId == q.AssetId && d.TaxYear == year);
+            var maybePrivateSale = ledger.Papers[q.AssetId!.Value] is var paper && (paper.Class == AssetClass.Etn || SecurityLedger.IsMetal(paper.Name)) && result.Disposals.Any(d => d.AssetId == q.AssetId && d.TaxYear == year);
             Add(q, maybePrivateSale || used.Any(a => !withholds(a)));
         }
 

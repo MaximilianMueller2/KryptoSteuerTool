@@ -7,6 +7,7 @@
       @case ('profile') { <a matButton [routerLink]="['/steuererklaerung/profil', v.profileId]" i18n="@@return.toProfile">Ergänzen</a> }
       @case ('partner') { <button matButton type="button" (click)="partner.emit()" data-testid="to-partner" i18n="@@return.toPartner">Öffnen</button> }
       @case ('data') { <a matButton routerLink="/meldung/neu" [queryParams]="{ jahr: v.year, schritt: 'pruefen', zurueck: v.id }" data-testid="to-data" i18n="@@return.toData">Klären</a> }
+      @case ('accounts') { <a matButton routerLink="/konten" data-testid="to-accounts" i18n="@@return.toAccounts">Zu den Konten</a> }
       @case ('securities') { <a matButton routerLink="/steuer/wertpapiere" [queryParams]="{ jahr: v.year }" data-testid="to-securities" i18n="@@return.toSecurities">Ansehen</a> }
       @default { @if (c.question; as q) { <button matButton type="button" (click)="ask.emit(q)" data-testid="to-question" i18n="@@return.toQuestion">Zur Frage</button> } }
     }
@@ -45,7 +46,8 @@
   <h2 i18n="@@return.benefits">In der Rechnung berücksichtigt</h2>
   <ul class="benefits" data-testid="benefits">
     @for (b of v.benefits; track b.title) {
-      <li><mat-icon>task_alt</mat-icon><span class="grow"><strong>{{ b.title }}</strong><span class="muted">{{ b.text }} {{ b.legalBasis }}</span></span>
+      <li><mat-icon>{{ b.question ? 'help_outline' : 'task_alt' }}</mat-icon><span class="grow"><strong>{{ b.title }}</strong><span class="muted">{{ b.text }} {{ b.legalBasis }}</span></span>
+        @if (b.question; as q) { <button matButton type="button" (click)="ask.emit(q)" data-testid="benefit-question" i18n="@@return.toQuestion">Zur Frage</button> }
         @if (b.effectEur) { <span class="plus">+{{ b.effectEur | number: '1.0-0' }} €</span> }</li>
     }
   </ul>

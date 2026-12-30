@@ -13,6 +13,7 @@ import { errorMessage } from '../../../core/api/ks-api';
 import { RiskAi, RiskApi, RiskReview } from '../../../core/api/risk-api';
 import { AiKey } from '../../../core/ai/ai-key/ai-key';
 import { AiStore } from '../../../core/ai/ai-store';
+import { payAgain } from '../../../core/ai/pay-again';
 import { TOPICS, TRENDS, percent, reviewText, weightOf } from '../risk-readings';
 import { GAUGES, GAUGE_STATES } from '../warning-readings';
 
@@ -69,6 +70,8 @@ export class RiskReviewPanel {
   }
 
   protected start(): void {
+    const last = this.latest();
+    if (this.ai().state === 'Active' && last?.provider === this.provider().id && !payAgain(last.createdAtUtc)) return;
     this.run(this.api.start(this.provider().id));
   }
 
@@ -78,7 +81,7 @@ export class RiskReviewPanel {
 
   protected showInput(open: boolean): void {
     if (!open) this.sent.set(null);
-    else this.api.input().subscribe({ next: (i) => this.sent.set(i), error: (e: unknown) => this.error.set(errorMessage(e)) });
+    else this.api.input(this.provider().id).subscribe({ next: (i) => this.sent.set(i), error: (e: unknown) => this.error.set(errorMessage(e)) });
   }
 
   protected remove(review: RiskReview): void {

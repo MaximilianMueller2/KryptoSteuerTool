@@ -222,12 +222,23 @@ public static partial class SecurityLedger
     public static (SecurityKind Kind, KindSource Source) KindByName(AssetClass cls, string name) => cls switch
     {
         AssetClass.Stock => (SecurityKind.Stock, KindSource.Named),
+        // Broker führen Gold-Papiere mal als Derivat, mal als Fonds. Mit Anspruch auf Lieferung gelten sie als privater Verkauf, das muss der Nutzer sagen.
+        AssetClass.Derivative or AssetClass.Etf when IsMetal(name) => (cls == AssetClass.Derivative ? SecurityKind.Derivative : SecurityKind.Note, KindSource.Unknown),
         AssetClass.Derivative => (SecurityKind.Derivative, KindSource.Named),
         AssetClass.Etf when Interest().IsMatch(name) => (SecurityKind.OtherFund, KindSource.Named),
         AssetClass.Etf when !Mixed().IsMatch(name) && FundIndexes.Of(name) is not null => (SecurityKind.EquityFund, KindSource.Named),
         AssetClass.Etf => (SecurityKind.OtherFund, KindSource.Unknown),
         _ => (SecurityKind.Note, KindSource.Unknown),
     };
+
+    /// <summary>Ein Papier auf das Metall selbst, kein Minenfonds und kein Hebelprodukt.</summary>
+    public static bool IsMetal(string name) => Metal().IsMatch(name) && !NotMetal().IsMatch(name);
+
+    [GeneratedRegex(@"\b(xetra[- ]?gold|gold|silber|silver|platin|platinum|palladium)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Metal();
+
+    [GeneratedRegex(@"\b(min(ers?|ing|en)|producers?|turbo|knock|call|put|long|short|open[- ]?end|optionsschein|faktor|factor|mini|bull|bear)\b|goldm|\d+x\b|\bx\d+", RegexOptions.IgnoreCase)]
+    private static partial Regex NotMetal();
 
     [GeneratedRegex(@"\b(bonds?|anleihen?|overnight|geldmarkt|money market|treasur(y|ies)|govt|government|€str|estr|fed funds)\b|overnight", RegexOptions.IgnoreCase)]
     private static partial Regex Interest();

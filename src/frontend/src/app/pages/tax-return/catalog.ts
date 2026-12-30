@@ -41,7 +41,7 @@ export interface InputGroup {
 }
 
 export const AREAS: Record<ReturnArea, { title: string; icon: string }> = {
-  CryptoSpot: { title: 'Krypto: Käufe und Verkäufe', icon: 'currency_bitcoin' },
+  CryptoSpot: { title: 'Coins und Gold: Käufe und Verkäufe', icon: 'currency_bitcoin' },
   Futures: { title: 'Krypto-Futures', icon: 'candlestick_chart' },
   CryptoIncome: { title: 'Staking, Lending, Boni', icon: 'savings' },
   Securities: { title: 'Aktien und ETF', icon: 'show_chart' },
@@ -195,7 +195,7 @@ export const GROUPS: InputGroup[] = [
     lead: 'Alle Käufe und Verkäufe kommen aus deinen Importen. Hier fehlt nur, was die App nicht wissen kann.',
     fields: [
       { key: 'assessedLossCarry', label: 'Verlustvortrag', hint: 'Laut Bescheid, private Veräußerungsgeschäfte. Kein Bescheid: 0' },
-      { key: 'otherPrivateSales', label: 'Andere private Verkäufe', hint: 'Innerhalb eines Jahres, z. B. Gold; Verlust mit Minuszeichen', signed: true },
+      { key: 'otherPrivateSales', label: 'Andere private Verkäufe', hint: 'Nur außerhalb deiner Konten in der App, innerhalb eines Jahres, z. B. Gold; Verlust mit Minuszeichen', signed: true },
     ],
   },
   {

@@ -136,6 +136,21 @@ Gelesene und geschriebene Token kosten Geld. Mit Websuche zählt Gelesenes mehrf
 2. **Was sich je Zeile wiederholt, steht einmal darüber.** Tabellen mit Erklärung statt ganzer Sätze. Weggelassen wird nur, was nichts sagt, etwa „Unterstützung keine“ oder ein Erklärsatz zu einem unauffälligen Anzeichen; dessen Name und Zahlen bleiben.
 3. **Jede Aussage nur einmal.** Schreiben ist fünfmal so teuer wie Lesen. Textfelder haben höchstens zwei Sätze, wenn nichts anderes dasteht, eine übernommene Spanne braucht keine Begründung, und Einflüsse und Meldungen nennen nur, was sonst nirgends steht.
 4. **Nicht suchen, was schon in den Daten steht**, und verwandte Themen mit einer Suche abdecken.
+5. **Nichts doppelt bezahlen.** Siehe den nächsten Abschnitt.
+
+### Nichts doppelt abfragen
+
+Am 30.12.2026 wurden alle fünf Aufträge (Bitcoin, Aktienmärkte, Rohstoffe, einzelne Aktien, Black-Swan-Barometer) und die Finanzfragen nebeneinandergelegt. Zwei Überschneidungen kosteten unnötig:
+
+- **Dieselben Themen für jeden Wert.** Zinsen, Konjunktur, Zölle, Weltlage und Haushalt sucht die KI für Bitcoin, jeden Aktienmarkt, viele Rohstoffe und das Barometer. `AiFindings` gibt deshalb belegte Befunde der letzten zwei Tage als „Schon nachgesehen“ mit, höchstens zwei je Thema.
+  Die KI sucht dann nur, was für diesen Wert fehlt oder seitdem neu ist. Mit geht nur die Tatsache mit Stand und Herkunft, nie die frühere Wirkung: Die beurteilt sie je Wert neu. Unbelegtes und Beiträge von X gehen nicht mit.
+  Statt der Adresse steht eine kurze Kennung („B1“), die App setzt die Adresse wieder ein. Einzelne Aktien bekommen nichts, weil sie ausdrücklich nach der Firma fragen. „Was wird gesendet?“ zeigt den Abschnitt mit.
+- **Dieselbe Analyse zweimal.** Zählt die letzte Prüfung noch und ist sie keinen Tag alt, fragt die App vor dem Start nach (`core/ai/pay-again.ts`). Bei Finanzfragen fragt sie nach, wenn dieselbe Frage mit denselben Zahlen schon beantwortet ist. Ein anderer Anbieter gilt nicht als Wiederholung.
+
+**Nur bei Claude, nicht bei Gemini.** Googles Zusatzbedingungen zur Gemini-API erlauben Antworten mit Google-Suche nur für die Person, die gefragt hat, und schränken Speichern und Weiterverwenden eng ein. Die Anleitung von Anthropic zur Websuche nennt keine solche Regel, nur die Pflicht, Quellen anzuzeigen.
+Die Bedingungen von Google ließen sich nur in Auszügen einer Suche lesen, die sich je nach Fassung unterscheiden (eine nennt bis zu sechs Monate für den eigenen Verlauf, ältere keine Frist). Offen ist deshalb, ob ältere Gemini-Analysen gelöscht werden müssten und ob die Suchvorschläge von Google mit angezeigt werden müssen; vor einer Weitergabe der App klären.
+
+Wie viele Token das spart, ist nicht gemessen, weil es dafür echte, kostenpflichtige Anfragen bräuchte.
 
 Gemessen am 29.12.2026 mit denselben Marktdaten, in Zeichen (Auftrag und Daten):
 
@@ -150,7 +165,7 @@ Gemessen am 29.12.2026 mit denselben Marktdaten, in Zeichen (Auftrag und Daten):
 Die Daten allein schrumpften um 42 %. Ein Skript verglich alle Zahlen beider Fassungen: Abweichungen gab es nur, wo sich Kurse zwischen den beiden Abrufen bewegt hatten. Token lassen sich ohne Schlüssel nicht zählen, deshalb stehen hier Zeichen.
 Was der Zwischenspeicher bringt, ist nur gerechnet: Bei zwölf Suchen kosten Auftrag und Daten etwa so viel wie zweimal statt dreizehnmal Lesen. Das setzt voraus, dass der Dienst jeden Suchschritt einzeln berechnet; so ergibt es sich aus seinen Verbrauchsangaben, ausdrücklich steht es in der Doku nicht.
 
-**Geprüft und verworfen**, weil das Ergebnis leiden könnte: ein kleineres Modell oder weniger Denkaufwand bei Claude (die Vorgabe `medium` ist die empfohlene), eine niedrigere Denkstufe bei Gemini (für diese Schnittstelle nicht dokumentiert), weniger als zwölf Suchen und das Übernehmen von Befunden eines Werts für einen anderen (sie wären dann nicht für diesen Wert gesucht).
+**Geprüft und verworfen**, weil das Ergebnis leiden könnte: ein kleineres Modell oder weniger Denkaufwand bei Claude (die Vorgabe `medium` ist die empfohlene), eine niedrigere Denkstufe bei Gemini (für diese Schnittstelle nicht dokumentiert), weniger als zwölf Suchen und das Übernehmen fertiger Urteile eines Werts für einen anderen (sie wären dann nicht für diesen Wert gefällt; mitgegeben wird nur die Tatsache, siehe oben).
 
 ## Schnittstelle
 

@@ -460,6 +460,36 @@ public sealed class AiEndpointTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Belegtes_zu_gemeinsamen_Themen_geht_bei_Claude_an_den_naechsten_Wert_und_nie_an_Gemini()
+    {
+        await SaveGoods();
+        async Task Save(string provider, string text) => await Edit(db =>
+        {
+            db.Add(new AiAnalysis
+            {
+                CreatedAtUtc = DateTimeOffset.UtcNow.AddHours(-3), Model = "m", Day = Today, Price = 1, CostUsd = null,
+                Report = JsonSerializer.Serialize(new
+                {
+                    provider,
+                    report = new
+                    {
+                        summary = "s", scenarios = Array.Empty<object>(), drivers = Array.Empty<object>(), chart = "", risks = Array.Empty<string>(), events = Array.Empty<object>(), news = Array.Empty<object>(),
+                        factors = new[] { new { topic = "policy", effect = "bad", term = "long", text, url = "https://a.example/fed" }, new { topic = "etf", effect = "good", term = "short", text = "Zuflüsse", url = "https://a.example/etf" } },
+                    },
+                }),
+            });
+            return Task.CompletedTask;
+        });
+        await Save("claude", "Zins unverändert.");
+        await Save("gemini", "Aus der Google-Suche.");
+
+        async Task<string> Input(string provider) => (await _client.GetFromJsonAsync<JsonElement>($"/api/ai/input?provider={provider}&posts=false&kind=commodities&id=gold")).GetProperty("input").GetString()!;
+        var sent = await Input("claude");
+        sent.Should().Contain("## Schon nachgesehen").And.Contain("B1 Bitcoin").And.Contain("Zins unverändert.").And.NotContain("Zuflüsse").And.NotContain("Google-Suche").And.NotContain("a.example");
+        (await Input("gemini")).Should().NotContain("Schon nachgesehen", "Google erlaubt das Weiterverwenden nicht");
+    }
+
+    [Fact]
     public async Task Jeder_Wert_hat_seine_eigene_Erneuerung_und_ohne_Einstellung_keine()
     {
         await SaveKey();

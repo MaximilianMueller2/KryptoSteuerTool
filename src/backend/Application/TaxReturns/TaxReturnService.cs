@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using KryptoSteuer.Application.Accounts;
+using KryptoSteuer.Application.Ledger;
 using KryptoSteuer.Application.Securities;
 using KryptoSteuer.Application.Tax;
 using KryptoSteuer.Application.TaxReturns.Wages;
@@ -32,7 +33,7 @@ public interface ITaxReturnStore
 /// Ergebnis, Hinweise und Formularzeilen werden bei jedem Aufruf frisch gerechnet.
 /// </summary>
 public sealed class TaxReturnService(
-    ITaxReturnStore store, IAccountRepository accounts, TaxRunService taxRuns, WageDocumentService wageDocuments, SecurityService securities, ProtectedJson json, TimeProvider clock)
+    ITaxReturnStore store, IAccountRepository accounts, TaxRunService taxRuns, WageDocumentService wageDocuments, SecurityService securities, LedgerService ledger, ProtectedJson json, TimeProvider clock)
 {
     private static readonly CultureInfo De = CultureInfo.GetCultureInfo("de-DE");
 
@@ -412,6 +413,7 @@ public sealed class TaxReturnService(
         var names = (await accounts.ListAsync(cancellationToken)).ToDictionary(a => a.Id, a => a.Name);
         var disposals = DisposalReport.Build(year, computed.Result, computed.Input.Assets, names);
         var facts = Facts(year, preview.Summary, computed.Result, disposals) with { Securities = await SecuritiesAsync(profile.Id, year, cancellationToken) };
+        if (facts.Section23Total != 0m || disposals.Rows.Count > 0) facts = facts with { Basis = await BasisAsync(profile.Id, year, preview, facts, cancellationToken) };
         var infos = Enum.GetValues<ReturnArea>().Select(a => (a == ReturnArea.Employment ? WageInfo(wages) : Detect(a, preview)) with { Selected = areas.Contains(a) }).ToList();
         return new Case(r, profile, data, areas, separate, own, inputs, wages, preview, facts, ReturnEstimate.Input(year, data, areas, inputs, facts), infos);
     }
@@ -452,12 +454,29 @@ public sealed class TaxReturnService(
         var all = await accounts.ListAsync(cancellationToken);
         var request = new TaxRunRequest
         {
-            Year = year, OtherPrivateSalesGainEur = inputs.OtherPrivateSales ?? (await SecuritiesAsync(profileId, year, cancellationToken))?.PrivateSales ?? 0m, Section22ExpensesEur = inputs.Section22Expenses ?? 0m,
+            // Die eigene Angabe meint Verkäufe außerhalb der App und kommt zu denen aus den Depots hinzu: Die Freigrenze gilt für alle zusammen.
+            Year = year, OtherPrivateSalesGainEur = (inputs.OtherPrivateSales ?? 0m) + ((await SecuritiesAsync(profileId, year, cancellationToken))?.PrivateSales ?? 0m),
+            Section22ExpensesEur = inputs.Section22Expenses ?? 0m,
             // Gehören alle Konten dem Profil, bleibt der Filter leer: Dann sind Ergebnis und Prüfsumme gleich wie im Krypto-Report.
             AccountIds = own.Count == all.Count ? null : own.Select(a => a.Id).Order().ToList(),
         };
         var carry = inputs.AssessedLossCarry ?? Math.Round((await taxRuns.LossCarryAsync(request, cancellationToken)).CarryInEur, 2, MidpointRounding.AwayFromZero);
         return request with { LossCarryForwardInEur = carry };
+    }
+
+    /// <summary>Welche Konten für die Freigrenze zählen und bei welchen bis zum Jahresende etwas fehlen kann.</summary>
+    private async Task<Section23Basis> BasisAsync(Guid profileId, int year, TaxRunResult run, CryptoFacts facts, CancellationToken cancellationToken)
+    {
+        var own = (await OwnAccountsAsync(profileId, cancellationToken)).Where(a => a.Type != AccountType.Bank).Select(a => a.Id).ToHashSet();
+        var states = (await ledger.StatusAsync(cancellationToken)).Where(s => own.Contains(s.AccountId)).ToList();
+        var (start, end) = (BerlinTime.ToUtc(new DateOnly(year, 1, 1), TimeOnly.MinValue), BerlinTime.ToUtc(new DateOnly(year + 1, 1, 1), TimeOnly.MinValue));
+        var known = states.Where(s => s.TransactionCount > 0).ToList();
+        // Ein Abruf oder eine Datei nach Silvester gilt als vollständig, auch wenn die letzte Buchung älter ist.
+        bool Reaches(AccountLedgerStatus s) => clock.GetUtcNow() < end || new[] { s.CompleteUntilUtc, s.LastUpdatedUtc, s.CheckedAtUtc }.Any(t => t >= end);
+        return new Section23Basis(run.Summary.Section23.FreigrenzeEur, known.Count,
+            [.. known.Where(s => !Reaches(s) || s.Gaps.Any(g => g.FromUtc < end && g.ToUtc > start)).Select(s => s.Account)],
+            [.. states.Where(s => s.TransactionCount == 0).Select(s => s.Account)],
+            clock.GetUtcNow() < end || OpenPoints.Count(run.Findings) > 0 || facts.Securities is { OpenNeeded: > 0 });
     }
 
     private static CryptoFacts Facts(int year, YearSummary s, TaxEngineResult result, DisposalReport disposals)
@@ -484,10 +503,12 @@ public sealed class TaxReturnService(
         var disposals = run.ByAccount.Sum(a => a.Disposals);
         var incomes = run.ByAccount.Sum(a => a.Incomes);
         static string E(decimal v) => v.ToString("N2", De) + " €";
+        // Auch ohne Coins: Gold-Papiere mit Lieferanspruch gehören in dieselbe Anlage und zur selben Freigrenze.
+        var others = run.Summary.Section23.OtherPrivateSalesEur;
         return area switch
         {
-            ReturnArea.CryptoSpot => new AreaInfo(area, false, disposals > 0,
-                disposals == 0 ? "Keine Verkäufe im Jahr" : $"{disposals.ToString("N0", De)} Verkäufe, Ergebnis {E(run.Summary.Section23.NetEur)}"),
+            ReturnArea.CryptoSpot => new AreaInfo(area, false, disposals > 0 || others != 0m,
+                disposals == 0 ? (others == 0m ? "Keine Verkäufe im Jahr" : $"Andere private Verkäufe, Ergebnis {E(others)}") : $"{disposals.ToString("N0", De)} Verkäufe, Ergebnis {E(run.Summary.Section23.NetEur)}"),
             ReturnArea.CryptoIncome => new AreaInfo(area, false, incomes > 0,
                 incomes == 0 ? "Keine Zuflüsse im Jahr" : $"{incomes.ToString("N0", De)} Zuflüsse, {E(run.Summary.Section22.IncomeEur)}"),
             ReturnArea.Futures => new AreaInfo(area, false, run.Summary.Futures.Records > 0,
@@ -516,9 +537,14 @@ public sealed class TaxReturnService(
         if (facts.Securities is { OpenNeeded: > 0 and var asked } && !ForeignCapital.Stated(i) && (areas.Contains(ReturnArea.Securities) || areas.Contains(ReturnArea.CryptoSpot)))
             Error($"{(asked == 1 ? "1 Frage" : $"{asked} Fragen")} zu deinen Wertpapieren noch offen. Bis dahin fehlen Beträge.", "securities");
 
+        if (facts.Basis is { Behind: { Count: > 0 } behind } && (crypto || facts.OtherPrivateSales != 0m))
+            Warn($"Von {string.Join(", ", behind)} fehlen Buchungen aus {year}. Verkäufe von dort zählen noch nicht mit.", "accounts");
+        if (i.OtherPrivateSales is not null && facts.Securities is { PrivateSales: not 0m and var papers } && areas.Contains(ReturnArea.CryptoSpot))
+            Info($"Deine Angabe zu anderen Verkäufen kommt zu {papers.ToString("N2", De)} € aus deinen Depots hinzu. Gold-Papiere aus den Depots hier also nicht noch einmal eintragen.", "inputs", "othersales");
+
         // Alle Einkünfte gehören in die Erklärung: abgewählte Bereiche mit steuerpflichtigem Ergebnis melden.
         bool Skipped(ReturnArea a) => !areas.Contains(a) && infos.First(x => x.Area == a).HasData;
-        if (Skipped(ReturnArea.CryptoSpot) && !(facts.Section23BelowLimit && facts.Section23Total >= 0m)) Warn("Du hast Krypto-Verkäufe abgewählt, sie müssen aber erklärt werden.", "areas", "income");
+        if (Skipped(ReturnArea.CryptoSpot) && !(facts.Section23BelowLimit && facts.Section23Total >= 0m)) Warn("Du hast Verkäufe von Coins und Gold abgewählt, sie müssen aber erklärt werden.", "areas", "income");
         if (Skipped(ReturnArea.CryptoIncome) && !facts.Section22BelowLimit) Warn("Du hast Staking und Boni abgewählt, sie müssen aber erklärt werden.", "areas", "income");
         if (Skipped(ReturnArea.Futures)) Warn("Du hast Futures abgewählt. Gewinne ohne deutschen Steuerabzug müssen immer erklärt werden.", "areas", "income");
         if (!areas.Contains(ReturnArea.Securities) && facts.Securities is { ForeignAccounts.Count: > 0 }) Warn("Du hast Aktien und ETF abgewählt. Erträge ohne deutschen Steuerabzug müssen immer erklärt werden.", "areas", "income");
