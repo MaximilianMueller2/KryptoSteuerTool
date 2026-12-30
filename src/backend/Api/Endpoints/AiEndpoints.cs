@@ -28,6 +28,8 @@ public static class AiEndpoints
         var group = app.MapGroup("/api/ai").WithTags("KI in der Prognose");
         group.MapGet("", async (string? kind, string? id, AiService ai, CancellationToken cancellationToken) => AiTarget.Of(kind, id) is { } target ? Results.Ok(await ai.GetAsync(target, cancellationToken)) : Results.NotFound())
             .WithName("Ai").WithSummary("Anbieter, Stand und alle gespeicherten Analysen eines Werts (kind und id wie bei /api/market/outlook, ohne beides Bitcoin); Schlüssel werden nie ausgeliefert").Produces<AiView>().Produces(StatusCodes.Status404NotFound);
+        group.MapGet("/providers", (AiService ai, CancellationToken cancellationToken) => ai.ProvidersAsync(cancellationToken))
+            .WithName("AiProviders").WithSummary("Anbieter und ob ein Schlüssel hinterlegt ist, ohne Analysen und nie mit dem Schlüssel");
         group.MapPut("/{provider}/key", async (string provider, SaveKeyRequest request, AiService ai, CancellationToken cancellationToken) =>
             {
                 if (ai.Analyst(provider) is not { } analyst) return Results.NotFound();

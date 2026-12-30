@@ -69,7 +69,7 @@
       }
     </div>
     @if (!provider().hasKey) {
-      <ks-ai-key [provider]="provider().id" (saved)="changed.emit()" />
+      <ks-ai-key [provider]="provider().id" />
     } @else {
       <p class="muted small" i18n="@@risk.price">Jede Prüfung kann beim Anbieter Geld kosten, bei Claude grob geschätzt 0,30 bis 1,50 $. Von selbst prüft die App nur, wenn du diese Seite oder die Marktlage Aktien öffnest.</p>
       <details class="more" (toggle)="showInput($any($event.target).open)" data-testid="risk-input">

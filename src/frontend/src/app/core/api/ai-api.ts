@@ -93,6 +93,11 @@ export class AiApi {
     return this.http.get<AiView>('/api/ai', { params: about(target) });
   }
 
+  /** Alle Anbieter und ob ein Schlüssel hinterlegt ist. */
+  providers(): Observable<AiProvider[]> {
+    return this.http.get<AiProvider[]>('/api/ai/providers');
+  }
+
   saveKey(provider: AiProviderId, key: string): Observable<unknown> {
     return this.http.put(`/api/ai/${provider}/key`, { key });
   }

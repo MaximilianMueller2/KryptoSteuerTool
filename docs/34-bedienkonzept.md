@@ -8,6 +8,7 @@ Wunsch des Nutzers (30.12.2026): Jeder soll sofort verstehen, was wo ist und war
 | --- | --- | --- |
 | Logo und erster Punkt | **Überblick** | Alles auf einen Blick, Ausgangspunkt für alles |
 | oben rechts, für sich | **Konten** | Grundlage für alle Bereiche, deshalb kein Bereich unter anderen. Der Knopf zeigt auch, ob der Abruf läuft oder gestört ist |
+| daneben | **KI** | Ein Schlüssel gilt für alle Stellen, die eine KI nutzen. Früher ließ er sich nur in den Kästen einzelner Unterseiten eintragen; wer dort nicht nachsah, fand ihn nicht (Wunsch des Nutzers, #149) |
 | 1 | **Vermögen** | Was habe ich? |
 | 2 | **Finanzplan** | Was kann ich daraus machen? |
 | 3 | **Steuer** | Einmal im Jahr, am Ende: Sie braucht vollständige Konten |
