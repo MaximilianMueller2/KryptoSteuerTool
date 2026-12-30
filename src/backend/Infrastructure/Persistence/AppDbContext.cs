@@ -33,6 +33,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<TaxProfile> TaxProfiles => Set<TaxProfile>();
     public DbSet<TaxReturn> TaxReturns => Set<TaxReturn>();
     public DbSet<WageDocument> WageDocuments => Set<WageDocument>();
+    public DbSet<TaxReceipt> TaxReceipts => Set<TaxReceipt>();
     public DbSet<MarketSeriesPoint> MarketSeries => Set<MarketSeriesPoint>();
     public DbSet<EquityDocument> EquityDocuments => Set<EquityDocument>();
     public DbSet<StoredFundReport> FundReports => Set<StoredFundReport>();

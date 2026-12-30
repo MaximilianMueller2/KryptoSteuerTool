@@ -1,0 +1,17 @@
+:host { display: block; margin-bottom: 32px; }
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 240px)); gap: 12px; margin: 16px 0 20px; }
+.choice { min-height: 56px; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: inherit; font: var(--mat-sys-title-medium); cursor: pointer; }
+.choice:hover { background: var(--mat-sys-surface-container-high); }
+.choice.on { border-color: var(--mat-sys-primary); box-shadow: inset 0 0 0 1px var(--mat-sys-primary); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 16px; align-items: start; }
+.verdict { display: flex; gap: 10px; align-items: flex-start; }
+.verdict mat-icon { flex: none; }
+.same { color: var(--ks-ok); }
+.nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+// Auf dem Handy steht jede Zeile für sich, sonst wäre der Unterschied nur durch Schieben zu sehen.
+@media (max-width: 600px) {
+  table.data thead { display: none; }
+  table.data tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+  table.data th, table.data td { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; border: 0; white-space: normal; }
+  table.data td::before { content: attr(data-label); color: var(--mat-sys-on-surface-variant); }
+}

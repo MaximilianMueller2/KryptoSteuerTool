@@ -16,7 +16,8 @@ public static class ReturnDeadlines
         return new ReturnDeadline(mandatory, new DateOnly(year + 4, 12, 31), likelyMandatory, likelyMandatory && today > mandatory, reason);
     }
 
-    private static DateOnly NextWorkday(DateOnly d) => d.DayOfWeek switch
+    /// <summary>Am Wochenende der folgende Montag (§ 108 Abs. 3 AO).</summary>
+    public static DateOnly NextWorkday(DateOnly d) => d.DayOfWeek switch
     {
         DayOfWeek.Saturday => d.AddDays(2),
         DayOfWeek.Sunday => d.AddDays(1),

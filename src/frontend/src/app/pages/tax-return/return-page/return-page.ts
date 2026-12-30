@@ -11,8 +11,9 @@ import { MatStepper, MatStepperModule } from '@angular/material/stepper';
 import { namePage } from '../../../core/navigation/crumbs/page-name';
 import { Alert } from '../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../core/api/ks-api';
-import { ProfileData, ProfileDetail, ReturnArea, ReturnInputs, TaxReturnView } from '../../../core/api/models';
+import { ProfileData, ProfileDetail, Receipt, ReturnArea, ReturnInputs, TaxReturnView } from '../../../core/api/models';
 import { AREAS, AREA_ORDER, GROUPS } from '../catalog';
+import { Situation, stepsFor, withoutReceipt } from '../questions';
 import { AreaChoice, ReturnAreas } from './return-areas/return-areas';
 import { CoupleChoice } from './couple-choice/couple-choice';
 import { CoupleSwitch } from './couple-switch/couple-switch';
@@ -45,6 +46,7 @@ export class ReturnPage {
   protected readonly view = signal<TaxReturnView | null>(null);
   protected readonly inputs = signal<ReturnInputs>({});
   protected readonly person = signal<ProfileDetail | null>(null);
+  protected readonly receipts = signal<Receipt[]>([]);
   /** Alle Felder auf einer Seite statt einer Frage nach der anderen. */
   protected readonly allFields = signal(false);
   protected readonly chosen = signal<ReadonlySet<ReturnArea>>(new Set());
@@ -66,6 +68,14 @@ export class ReturnPage {
   });
   protected readonly hasCrypto = computed(() => (['CryptoSpot', 'CryptoIncome', 'Futures'] as ReturnArea[]).some((a) => this.chosen().has(a)));
 
+  /** Ausgaben, zu denen noch kein Beleg aufgehoben ist. */
+  protected readonly unproven = computed(() => {
+    const [view, person] = [this.view(), this.person()];
+    if (!view || !person) return [];
+    const situation: Situation = { view, inputs: this.inputs(), areas: this.chosen(), profile: person.data };
+    return withoutReceipt(stepsFor(situation, new Set()), situation, this.receipts()).map((q) => ({ id: q.id, short: q.short }));
+  });
+
   constructor() {
     namePage(() => this.view() ? `${this.view()!.year} · ${this.view()!.profileName}` : null);
     inject(ActivatedRoute).paramMap.pipe(takeUntilDestroyed()).subscribe((p) => this.load(p.get('id')!));
@@ -79,6 +89,8 @@ export class ReturnPage {
     this.saving.set(false);
     this.view.set(null);
     this.person.set(null);
+    this.receipts.set([]);
+    this.api.receipts(id).subscribe({ next: (r) => { if (id === this.id) this.receipts.set(r); }, error: (e: unknown) => this.error.set(errorMessage(e)) });
     this.api.taxReturn(id).subscribe({
       next: (v) => {
         if (id !== this.id) return;
@@ -92,6 +104,8 @@ export class ReturnPage {
   }
 
   protected readonly abs = Math.abs;
+  /** Der Bescheid geht der eigenen Schätzung vor, sobald er da ist. */
+  protected readonly assessed = computed(() => this.view()?.notice?.notice.result ?? null);
   /** Der Anzeigename beginnt mit dem Vornamen. */
   protected readonly firstName = computed(() => this.view()?.profileName.split(' ')[0] ?? '');
 
@@ -205,12 +219,32 @@ export class ReturnPage {
     });
   }
 
+  protected transferred(form: string, done: boolean): void {
+    this.api.markFormTransferred(this.id, form, done).subscribe({ next: (v) => this.view.set(v), error: (e: unknown) => this.error.set(errorMessage(e)) });
+  }
+
+  protected reset(): void {
+    if (!confirm('Alle Antworten dieser Steuererklärung leeren und von vorn beginnen? Profil, Lohnbelege, Belege, Konten und Buchungen bleiben erhalten.')) return;
+    this.busy.set(true);
+    this.api.resetTaxReturn(this.id).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.goTo(0);
+        this.load(this.id);
+      },
+      error: (e: unknown) => {
+        this.busy.set(false);
+        this.error.set(errorMessage(e));
+      },
+    });
+  }
+
   protected submitted(value: boolean): void {
     this.api.markTaxReturnSubmitted(this.id, value).subscribe({ next: (v) => this.view.set(v), error: (e: unknown) => this.error.set(errorMessage(e)) });
   }
 
   protected remove(): void {
-    if (!confirm('Diese Steuererklärung mit allen Angaben löschen? Profil, Lohnbelege, Konten und Buchungen bleiben erhalten.')) return;
+    if (!confirm('Diese Steuererklärung mit allen Angaben und den dazu aufgehobenen Belegen löschen? Profil, Lohnbelege, Konten und Buchungen bleiben erhalten.')) return;
     this.api.deleteTaxReturn(this.id).subscribe({ next: () => void this.router.navigate(['/steuererklaerung']), error: (e: unknown) => this.error.set(errorMessage(e)) });
   }
 }

@@ -33,8 +33,8 @@ export class ChildList {
     key: 'otherParent', label: 'Anderer Elternteil', type: 'select',
     options: [...(this.married() || this.children().some((c) => c.otherParent === 'Spouse') ? [['Spouse', 'Mein Ehepartner'] as [string, string]] : []), ['Elsewhere', this.married() ? 'Jemand anderes' : 'Es gibt einen anderen Elternteil'], ['None', 'Verstorben oder unbekannt']],
   }));
-  protected readonly training: NumberField = { key: 'trainingMonths', label: 'In Schule, Ausbildung, Studium', hint: 'Monate im Jahr, ab 18', unit: 'Monate' };
-  protected readonly away: NumberField = { key: 'awayMonths', label: 'Davon mit eigener Wohnung', hint: 'Zum Beispiel am Studienort', unit: 'Monate' };
+  protected readonly training: NumberField = { key: 'trainingMonths', label: 'In Ausbildung', hint: 'Schule, Lehre oder Studium, ab 18', unit: 'Monate' };
+  protected readonly away: NumberField = { key: 'awayMonths', label: 'Eigene Wohnung', hint: 'Davon auswärts, etwa am Studienort', unit: 'Monate' };
   protected readonly childcare: NumberField = { key: 'childcare', label: 'Betreuung', hint: 'Kita, Hort, Tageseltern, ohne Essen' };
   protected readonly school: NumberField = { key: 'schoolFees', label: 'Schulgeld', hint: 'Privatschule, ohne Essen' };
   protected readonly grade = PICKS.disabilityGrade;

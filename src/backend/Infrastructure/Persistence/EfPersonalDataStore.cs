@@ -6,6 +6,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using KryptoSteuer.Application.Privacy;
 using KryptoSteuer.Application.Secrets;
+using KryptoSteuer.Application.TaxReturns;
 using KryptoSteuer.Domain.Ledger;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -77,8 +78,11 @@ public sealed class EfPersonalDataStore(AppDbContext db, ISecretProtector secret
         await foreach (var run in db.ImportRuns.AsNoTracking().OrderBy(r => r.CreatedAtUtc).AsAsyncEnumerable().WithCancellation(cancellationToken))
             await AddAsync(zip, $"dateien/{run.CreatedAtUtc:yyyy-MM-dd}-{run.Id.ToString("N")[..8]}-{Clean(run.FileName)}", run.Content, cancellationToken);
         await foreach (var document in db.WageDocuments.AsNoTracking().OrderBy(d => d.CreatedAtUtc).AsAsyncEnumerable().WithCancellation(cancellationToken))
-            if (FileOf(document) is { } file)
-                await AddAsync(zip, $"lohnbelege/{document.CreatedAtUtc:yyyy-MM-dd}-{document.Id.ToString("N")[..8]}.pdf", file, cancellationToken);
+            if (FileOf(document.EncryptedFile) is { } file)
+                await AddAsync(zip, $"lohnbelege/{document.CreatedAtUtc:yyyy-MM-dd}-{document.Id.ToString("N")[..8]}.{TaxFiles.Extension(file)}", file, cancellationToken);
+        await foreach (var receipt in db.TaxReceipts.AsNoTracking().OrderBy(r => r.CreatedAtUtc).AsAsyncEnumerable().WithCancellation(cancellationToken))
+            if (FileOf(receipt.EncryptedFile) is { } file)
+                await AddAsync(zip, $"steuerbelege/{receipt.CreatedAtUtc:yyyy-MM-dd}-{receipt.Id.ToString("N")[..8]}.{TaxFiles.Extension(file)}", file, cancellationToken);
     }
 
     public async Task EraseAsync(CancellationToken cancellationToken)
@@ -115,7 +119,7 @@ public sealed class EfPersonalDataStore(AppDbContext db, ISecretProtector secret
             // Zugänge bleiben zurück. Nur die Adressen einer Wallet sind selbst eine Angabe der Person.
             if (row is ServiceSecret || (row is ExchangeCredential c && (c.Provider != "wallet" || property.Name != nameof(ExchangeCredential.EncryptedPassphrase)))) return;
             // Die Datei liegt als eigene Datei im ZIP.
-            if (row is WageDocument && property.Name == nameof(WageDocument.EncryptedFile)) return;
+            if (row is WageDocument or TaxReceipt && property.Name == nameof(WageDocument.EncryptedFile)) return;
             json.WritePropertyName(row is ExchangeCredential ? "Addresses" : property.Name[Prefix.Length..]);
             WriteText(json, Decrypt(value as string));
             return;
@@ -168,11 +172,11 @@ public sealed class EfPersonalDataStore(AppDbContext db, ISecretProtector secret
         }
     }
 
-    private byte[]? FileOf(WageDocument document)
+    private byte[]? FileOf(string encrypted)
     {
         try
         {
-            using var json = JsonDocument.Parse(secrets.Unprotect(document.EncryptedFile));
+            using var json = JsonDocument.Parse(secrets.Unprotect(encrypted));
             return json.RootElement.EnumerateObject().First().Value.GetBytesFromBase64();
         }
         catch (CryptographicException)

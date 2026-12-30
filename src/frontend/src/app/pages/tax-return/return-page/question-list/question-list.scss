@@ -10,3 +10,5 @@ button mat-icon { flex: none; font-size: 20px; width: 20px; height: 20px; color:
 button.open mat-icon { color: var(--mat-sys-on-surface-variant); }
 button .go { color: var(--mat-sys-on-surface-variant); }
 .answer { color: var(--mat-sys-on-surface-variant); text-align: right; overflow-wrap: anywhere; }
+// Der Name der Frage wird nie von der Antwort überdeckt, eher bricht die Antwort um.
+button .grow { min-width: min-content; }

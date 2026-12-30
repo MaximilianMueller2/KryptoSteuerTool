@@ -72,23 +72,50 @@ public static class TaxReturnEndpoints
                 await s.DeleteReturnAsync(id, ct) ? Results.NoContent() : Results.NotFound())
             .WithName("DeleteTaxReturn").WithSummary("Steuererklärung löschen").Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound);
 
+        returns.MapPost("/{id:guid}/reset", async (Guid id, TaxReturnService s, CancellationToken ct) =>
+                await s.ResetAsync(id, ct) ? await View(id, s, ct) : Results.NotFound())
+            .WithName("ResetTaxReturn").WithSummary("Fragen von vorn beginnen; Profil, Belege und Konten bleiben").Produces<TaxReturnView>()
+            .ProducesProblem(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound);
+        returns.MapPut("/{id:guid}/transferred", async (Guid id, TransferredRequest r, TaxReturnService s, CancellationToken ct) =>
+                await s.SetTransferredAsync(id, r, ct) ? await View(id, s, ct) : Results.NotFound())
+            .WithName("MarkFormTransferred").WithSummary("Formular als nach Mein ELSTER übertragen abhaken").Produces<TaxReturnView>()
+            .ProducesProblem(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound);
+        returns.MapPut("/{id:guid}/notice", async (Guid id, AssessmentNotice r, TaxReturnService s, CancellationToken ct) =>
+                await s.SetNoticeAsync(id, r, ct) ? await View(id, s, ct) : Results.NotFound())
+            .WithName("SaveAssessmentNotice").WithSummary("Zahlen des Steuerbescheids eintragen und mit der eigenen Rechnung vergleichen").Produces<TaxReturnView>()
+            .ProducesProblem(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound);
+        returns.MapDelete("/{id:guid}/notice", async (Guid id, TaxReturnService s, CancellationToken ct) =>
+                await s.SetNoticeAsync(id, null, ct) ? await View(id, s, ct) : Results.NotFound())
+            .WithName("DeleteAssessmentNotice").WithSummary("Zahlen des Steuerbescheids entfernen").Produces<TaxReturnView>().Produces(StatusCodes.Status404NotFound);
+
+        // Belege zu Ausgaben: Die App hebt sie auf, sie liest sie nicht.
+        returns.MapGet("/{id:guid}/receipts", async (Guid id, ReceiptService s, CancellationToken ct) =>
+                await s.ListAsync(id, ct) is { } list ? Results.Ok(list) : Results.NotFound())
+            .WithName("ListReceipts").WithSummary("Belege zur Steuererklärung").Produces<IReadOnlyList<ReceiptView>>().Produces(StatusCodes.Status404NotFound);
+        returns.MapPost("/{id:guid}/receipts", async (Guid id, HttpRequest request, ReceiptService s, CancellationToken ct) =>
+            {
+                if (await FilesAsync(request, ct) is not { } uploads) return Results.Problem(detail: "Keine Datei ausgewählt.", statusCode: StatusCodes.Status400BadRequest);
+                var form = await request.ReadFormAsync(ct);
+                return await s.UploadAsync(id, form["question"].ToString(), form["label"], uploads, ct) is { } r ? Results.Ok(r) : Results.NotFound();
+            })
+            .WithName("UploadReceipts").WithSummary("Belege zu einer Frage verschlüsselt aufheben").DisableAntiforgery().WithMetadata(new RequestSizeLimitAttribute(WageDocumentService.MaxTotalBytes))
+            .Produces<ReceiptUploadResult>().ProducesProblem(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound);
+        returns.MapGet("/{id:guid}/receipts/{receiptId:guid}/file", async (Guid id, Guid receiptId, ReceiptService s, CancellationToken ct) =>
+                await s.FileAsync(id, receiptId, ct) is { } f ? Results.File(f.Content, TaxFiles.ContentType(f.Content), f.FileName) : Results.NotFound())
+            .WithName("ReceiptFile").WithSummary("Beleg unverändert herunterladen");
+        returns.MapDelete("/{id:guid}/receipts/{receiptId:guid}", async (Guid id, Guid receiptId, ReceiptService s, CancellationToken ct) =>
+                await s.DeleteAsync(id, receiptId, ct) ? Results.NoContent() : Results.NotFound())
+            .WithName("DeleteReceipt").WithSummary("Beleg entfernen").Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound);
+        returns.MapGet("/{id:guid}/zip", async (Guid id, TaxReturnService s, ReceiptService receipts, CancellationToken ct) =>
+                await s.ViewAsync(id, ct) is { } v && await receipts.ZipAsync(id, v.Wages, ReturnSheetRenderer.Render(v), ct) is { } zip
+                    ? Results.File(zip, "application/zip", $"Steuererklaerung-{v.Year}.zip") : Results.NotFound())
+            .WithName("TaxReturnZip").WithSummary("Ausfüllhilfe, Lohnbelege und Belege eines Jahres als ZIP");
+
         // Lohnbelege: gehören zum Steuerprofil, hochgeladen wird aus der Steuererklärung des Jahres.
         returns.MapPost("/{id:guid}/wage-documents", async (Guid id, HttpRequest request, WageDocumentService s, CancellationToken ct) =>
             {
-                if (!request.HasFormContentType) return Results.Problem(detail: "Bitte Dateien als multipart/form-data senden.", statusCode: StatusCodes.Status400BadRequest);
-                var form = await request.ReadFormAsync(ct);
-                if (form.Files.Count == 0) return Results.Problem(detail: "Keine Datei ausgewählt.", statusCode: StatusCodes.Status400BadRequest);
-                var uploads = new List<WageUpload>();
-                foreach (var file in form.Files)
-                {
-                    await using var stream = file.OpenReadStream();
-                    using var buffer = new MemoryStream();
-                    await stream.CopyToAsync(buffer, ct);
-                    var name = Path.GetFileName(file.FileName.Replace('\\', '/'));
-                    uploads.Add(new WageUpload(string.IsNullOrWhiteSpace(name) ? "abrechnung.pdf" : name, buffer.ToArray()));
-                }
-
-                return await s.UploadAsync(id, uploads, form["password"], ct) is { } r ? Results.Ok(r) : Results.NotFound();
+                if (await FilesAsync(request, ct) is not { } uploads) return Results.Problem(detail: "Keine Datei ausgewählt.", statusCode: StatusCodes.Status400BadRequest);
+                return await s.UploadAsync(id, uploads, (await request.ReadFormAsync(ct))["password"], ct) is { } r ? Results.Ok(r) : Results.NotFound();
             })
             .WithName("UploadWageDocuments").WithSummary("Gehaltsabrechnungen und Lohnsteuerbescheinigungen als PDF, Foto oder ZIP lesen und verschlüsselt speichern")
             .DisableAntiforgery().WithMetadata(new RequestSizeLimitAttribute(WageDocumentService.MaxTotalBytes))
@@ -98,12 +125,28 @@ public static class TaxReturnEndpoints
             .WithName("SaveWageDocument").WithSummary("Beträge eines Lohnbelegs berichtigen oder eintragen")
             .Produces<TaxReturnView>().ProducesProblem(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound);
         returns.MapGet("/{id:guid}/wage-documents/{documentId:guid}/file", async (Guid id, Guid documentId, WageDocumentService s, CancellationToken ct) =>
-                await s.FileAsync(id, documentId, ct) is { } f ? Results.File(f.Content, WageDocumentService.ContentType(f.Content), f.FileName) : Results.NotFound())
+                await s.FileAsync(id, documentId, ct) is { } f ? Results.File(f.Content, TaxFiles.ContentType(f.Content), f.FileName) : Results.NotFound())
             .WithName("WageDocumentFile").WithSummary("Hochgeladenen Lohnbeleg unverändert herunterladen");
         returns.MapDelete("/{id:guid}/wage-documents/{documentId:guid}", async (Guid id, Guid documentId, WageDocumentService w, TaxReturnService s, CancellationToken ct) =>
                 await w.DeleteAsync(id, documentId, ct) ? await View(id, s, ct) : Results.NotFound())
             .WithName("DeleteWageDocument").WithSummary("Lohnbeleg entfernen").Produces<TaxReturnView>().Produces(StatusCodes.Status404NotFound);
         return app;
+    }
+
+    /// <summary>Hochgeladene Dateien; <c>null</c>, wenn keine dabei ist.</summary>
+    private static async Task<IReadOnlyList<WageUpload>?> FilesAsync(HttpRequest request, CancellationToken cancellationToken)
+    {
+        if (!request.HasFormContentType) return null;
+        var uploads = new List<WageUpload>();
+        foreach (var file in (await request.ReadFormAsync(cancellationToken)).Files)
+        {
+            using var buffer = new MemoryStream();
+            await file.CopyToAsync(buffer, cancellationToken);
+            var name = Path.GetFileName(file.FileName.Replace('\\', '/'));
+            uploads.Add(new WageUpload(string.IsNullOrWhiteSpace(name) ? "beleg.pdf" : name, buffer.ToArray()));
+        }
+
+        return uploads.Count == 0 ? null : uploads;
     }
 
     private static async Task<IResult> View(Guid id, TaxReturnService s, CancellationToken ct) =>
