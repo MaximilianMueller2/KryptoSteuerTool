@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Zweite Bank verbinden:** Kommt nach der Anmeldung kein Konto an, sagt die App jetzt den richtigen Grund: Das Konto muss zuerst bei Enable Banking mit „Link accounts“ verknüpft werden. Vorher schickte die Meldung dich vergeblich noch einmal zur Bank.
+- **Ruhigere Kopfzeile:** „Konten“ steht jetzt ohne Symbol da, und die grünen Punkte sind weg. Ein Zeichen erscheint nur noch, wenn ein Abruf läuft oder gestört ist. Die Sterne bei „KI“ sind feiner gezeichnet und gefüllt, sobald eine KI verbunden ist.
+- **Debuggen ohne ständige Abbrüche:** Hängt ein Debugger an der App, laufen Abrufe zu Ende, auch wenn du an einem Haltepunkt stehst oder die Seite wechselst. Im normalen Betrieb ändert sich nichts.
 - **Kraken Futures verbinden:** Mit einem Key, der nur lesen darf, holt die App Gewinne, Verluste, Gebühren und Finanzierungskosten von selbst und zeigt offene Positionen unter „Vermögen“. Lege dafür ein eigenes Konto „Kraken Futures“ an. Bisher nur mit nachgestellten Antworten geprüft.
 - **Dollar richtig gerechnet:** Käufe und Verkäufe gegen Dollar und andere Währungen zählen jetzt in der Steuer, umgerechnet mit dem Kurs der Europäischen Zentralbank. Vorher hieß es „nicht unterstützt“. Dollar auf einer Börse stehen unter „Vermögen“ beim Geld.
 - **Futures in Bitcoin und anderen Coins:** Die App holt die nötigen Kurse jetzt selbst.

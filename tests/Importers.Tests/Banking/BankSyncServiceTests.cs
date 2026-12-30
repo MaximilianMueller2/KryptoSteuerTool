@@ -153,6 +153,21 @@ public class BankSyncServiceTests
 
     private async Task<string> Fails(Func<Task> action) => (await action.Should().ThrowAsync<ExchangeSyncException>()).Which.Message;
 
+    [Theory]
+    // Der Dienst streicht Konten, die dort nicht verknüpft sind, und schickt ohne Fehler eine leere Liste.
+    [InlineData("[]", "Link accounts")]
+    // Ein Konto ohne Kennung lässt sich nicht abfragen; Verknüpfen hülfe dann nicht.
+    [InlineData("[{\"uid\":null,\"identification_hash\":\"h\"}]", "weder Guthaben noch Umsätze")]
+    public async Task Kommt_kein_Konto_an_nennt_die_Meldung_den_wahren_Grund(string accounts, string expected)
+    {
+        await _service.StartAsync(_imports.AccountId, new BankKey(App, Pem), "Trade Republic", default);
+        var state = _bank.Auth.GetProperty("state").GetString();
+        _bank.Answers["/sessions"] = $"{{\"session_id\":\"s-1\",\"accounts\":{accounts}}}";
+        (await _service.Invoking(s => s.ConfirmAsync(_imports.AccountId, $"{Landing}?state={state}&code=c", default)).Should().ThrowAsync<ExchangeSyncException>())
+            .Which.Message.Should().Contain(expected).And.Contain("Trade Republic");
+        (await _service.StatusAsync(_imports.AccountId, default)).Should().Match<BankStatus>(s => !s.Configured && s.Waiting, "die Anmeldung lässt sich danach neu starten");
+    }
+
     [Fact]
     public async Task Anmeldung_fuehrt_auf_die_Seite_der_Bank_und_speichert_nichts_im_Klartext()
     {

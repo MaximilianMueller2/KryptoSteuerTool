@@ -462,7 +462,7 @@ public sealed class ExchangeHub(
     private async Task<Balance> FetchAsync(Target target)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime.ApplicationStopping);
-        timeout.CancelAfter(BalanceTimeout);
+        timeout.CancelAfter(QuietDebugging.IsOn(configuration) ? QuietDebugging.Limit : BalanceTimeout);
         try
         {
             await using var scope = scopes.CreateAsyncScope();
