@@ -55,6 +55,7 @@ public static class DependencyInjection
 
         services.AddScoped<IExchangeSyncStore, EfExchangeSyncStore>();
         services.AddScoped<IConnectionStore, EfConnectionStore>();
+        services.AddScoped<Application.Privacy.IPersonalDataStore, EfPersonalDataStore>();
         services.AddScoped<Application.Banking.IBankMoveStore, EfBankMoveStore>();
         services.AddScoped<Application.Banking.IBankFetchStore, EfBankFetchStore>();
         services.AddScoped<KryptoSteuer.Application.Ledger.ILedgerStore, EfLedgerStore>();

@@ -14,6 +14,9 @@ public sealed class DailyPriceState
     /// <summary>Abruf für den Verlauf; er läuft weiter, auch wenn die Seite nicht mehr darauf wartet.</summary>
     internal SingleRun Run { get; } = new();
     internal ConcurrentDictionary<string, (DateOnly From, DateTimeOffset RetryAt)> Asked { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Nach dem Löschen aller Daten wieder von vorn fragen.</summary>
+    internal void Forget() => Asked.Clear();
 }
 
 /// <summary>

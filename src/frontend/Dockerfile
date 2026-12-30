@@ -11,6 +11,7 @@ RUN find dist/krypto-steuer/browser -type f \( -name '*.js' -o -name '*.css' -o 
 
 FROM nginx:1.29-alpine AS runtime
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY security-headers.conf /etc/nginx/security-headers.conf
 # Für eine Person genügen zwei Prozesse; sonst startet nginx einen je Prozessorkern.
 RUN sed -i 's/^worker_processes .*/worker_processes 2;/' /etc/nginx/nginx.conf
 COPY --from=build /app/dist/krypto-steuer/browser /usr/share/nginx/html
