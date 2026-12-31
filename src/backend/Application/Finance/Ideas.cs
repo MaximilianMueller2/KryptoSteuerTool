@@ -70,10 +70,12 @@ public static partial class Ideas
     private const decimal MostTaxBack = 263.75m;
     /// <summary>Vorher ist ein Vergleich von Gebühren Zufall.</summary>
     private const int LeastDays = 90;
-    /// <summary>Gewohnheiten im Jahr, Kategorien im Monat; darunter lohnt es das Nachdenken nicht.</summary>
+    /// <summary>Gewohnheiten im Jahr, Kategorien im Monat; darunter lohnt es das Nachdenken nicht. Alle Beträge gelten beim Bezugswert von <see cref="Yardstick"/>.</summary>
     private const decimal LeastHabit = 120m, LeastRise = 30m, LeastCheaper = 20m;
     /// <summary>„Zuletzt“ sind drei Monate, verglichen wird mit mindestens sechs.</summary>
     private const int RecentMonths = 3, LeastCompared = 6;
+
+    private static Yardstick Of(IdeaInput input) => input.Spending?.Yardstick ?? new(1m);
 
     public static IdeasView Find(IdeaInput input)
     {
@@ -110,7 +112,7 @@ public static partial class Ideas
         {
             var (year, count) = (-topic.Sum(t => t.Payment.Amount) * 12m / months.Count, topic.Count(t => t.Payment.Amount < 0));
             // Ein einzelner Besuch ist keine Gewohnheit.
-            if (year >= LeastHabit && topic.Where(t => t.Payment.Amount < 0).Select(t => (t.Payment.Day.Year, t.Payment.Day.Month)).Distinct().Count() * 2 >= months.Count)
+            if (year >= view.Yardstick.Of(LeastHabit) && topic.Where(t => t.Payment.Amount < 0).Select(t => (t.Payment.Day.Year, t.Payment.Day.Month)).Distinct().Count() * 2 >= months.Count)
                 yield return new(HabitPrefix + topic.Key.Key, IdeaKind.Habit, topic.Key.Name, year, year) { Count = (int)Math.Round(count / (decimal)months.Count, MidpointRounding.AwayFromZero), Proof = IdeaProofs.Total(view, [.. topic.Select(t => t.Payment)], months) };
         }
     }
@@ -124,14 +126,14 @@ public static partial class Ideas
         {
             var values = months.Select(m => spent[(category, m)].Sum()).ToList();
             var (before, recent) = (MonthBasis.Median(values.SkipLast(RecentMonths)), MonthBasis.Median(values.TakeLast(RecentMonths)));
-            if (values.Count >= LeastCompared + RecentMonths && recent - before >= LeastRise && recent >= before * 1.2m)
+            if (values.Count >= LeastCompared + RecentMonths && recent - before >= view.Yardstick.Of(LeastRise) && recent >= before * 1.2m)
             {
                 yield return new(CategoryPrefix + category, IdeaKind.Rise, null, recent * 12m, (recent - before) * 12m) { Category = category, Proof = Proof(category, months.TakeLast(RecentMonths), high: true) };
                 continue;
             }
 
             var (usual, cheap) = (MonthBasis.Median(values), values.Order().ElementAt(values.Count / 4));
-            if (cheap > 0 && usual - cheap >= LeastCheaper && usual >= cheap * 1.15m) yield return new(CategoryPrefix + category, IdeaKind.Cheaper, null, usual * 12m, (usual - cheap) * 12m) { Category = category, Proof = Proof(category, months.Where((_, i) => values[i] <= cheap), high: false) };
+            if (cheap > 0 && usual - cheap >= view.Yardstick.Of(LeastCheaper) && usual >= cheap * 1.15m) yield return new(CategoryPrefix + category, IdeaKind.Cheaper, null, usual * 12m, (usual - cheap) * 12m) { Category = category, Proof = Proof(category, months.Where((_, i) => values[i] <= cheap), high: false) };
         }
     }
 
@@ -151,9 +153,9 @@ public static partial class Ideas
             // Im ersten Jahr läuft oft noch die Mindestlaufzeit.
             if (r.Category == C.Insurance || Comparable().IsMatch(Merchants.Plain(r.Merchant)))
             {
-                if (cost >= LeastCompare && r.First <= input.Today.AddYears(-1)) yield return new(ContractPrefix + r.Id, IdeaKind.Compare, r.Merchant, cost, null) { Proof = Proof(r) };
+                if (cost >= view.Yardstick.AtMost(LeastCompare) && r.First <= input.Today.AddYears(-1)) yield return new(ContractPrefix + r.Id, IdeaKind.Compare, r.Merchant, cost, null) { Proof = Proof(r) };
             }
-            else if (IsSubscription(r) && cost >= LeastSubscription) yield return new(ContractPrefix + r.Id, IdeaKind.Subscription, r.Merchant, cost, cost) { Proof = Proof(r) };
+            else if (IsSubscription(r) && cost >= view.Yardstick.AtMost(LeastSubscription)) yield return new(ContractPrefix + r.Id, IdeaKind.Subscription, r.Merchant, cost, cost) { Proof = Proof(r) };
         }
     }
 
@@ -168,7 +170,7 @@ public static partial class Ideas
     {
         var paid = FeesOfBank(input).Where(p => p.Day > input.Today.AddYears(-1)).ToList();
         var sum = -paid.Sum(p => p.Amount);
-        if (sum >= LeastBankFees) yield return new(BankFeesId, IdeaKind.BankFees, null, sum, sum) { Proof = IdeaProofs.Total(input.Spending!, paid, LastYear(input)) };
+        if (sum >= Of(input).AtMost(LeastBankFees)) yield return new(BankFeesId, IdeaKind.BankFees, null, sum, sum) { Proof = IdeaProofs.Total(input.Spending!, paid, LastYear(input)) };
     }
 
     private static IEnumerable<Idea> AccountFees(IdeaInput input)
@@ -177,8 +179,8 @@ public static partial class Ideas
         {
             var (fees, funding) = (account.Where(c => c.Kind == CostKind.Fee).Sum(c => c.Eur), account.Where(c => c.Kind == CostKind.Funding).Sum(c => c.Eur));
             IdeaProof Proof(CostKind kind) => IdeaProofs.OfCosts(input.Accounts.GetValueOrDefault(account.Key), [.. account.Where(c => c.Kind == kind)], input.Today);
-            if (fees >= LeastTradingFees) yield return new($"{FeesPrefix}{account.Key:N}", IdeaKind.TradingFees, input.Accounts.GetValueOrDefault(account.Key), fees, null) { AccountId = account.Key, Count = account.Count(c => c.Kind == CostKind.Fee), Proof = Proof(CostKind.Fee) };
-            if (funding >= LeastFunding) yield return new($"{FundingPrefix}{account.Key:N}", IdeaKind.Funding, input.Accounts.GetValueOrDefault(account.Key), funding, null) { AccountId = account.Key, Proof = Proof(CostKind.Funding) };
+            if (fees >= Of(input).AtMost(LeastTradingFees)) yield return new($"{FeesPrefix}{account.Key:N}", IdeaKind.TradingFees, input.Accounts.GetValueOrDefault(account.Key), fees, null) { AccountId = account.Key, Count = account.Count(c => c.Kind == CostKind.Fee), Proof = Proof(CostKind.Fee) };
+            if (funding >= Of(input).AtMost(LeastFunding)) yield return new($"{FundingPrefix}{account.Key:N}", IdeaKind.Funding, input.Accounts.GetValueOrDefault(account.Key), funding, null) { AccountId = account.Key, Proof = Proof(CostKind.Funding) };
         }
     }
 
@@ -189,7 +191,7 @@ public static partial class Ideas
         {
             var paid = input.Costs.Where(c => c.Kind == CostKind.Tax && c.Day.Year == year).GroupBy(c => c.AccountId).Select(g => (Account: g.Key, Eur: g.Sum(c => c.Eur))).Where(a => a.Eur > 0).ToList();
             var sum = paid.Sum(a => a.Eur);
-            if (sum >= LeastTax) yield return new($"idea:tax:{year}", IdeaKind.TaxAllowance, string.Join(", ", paid.Select(a => input.Accounts.GetValueOrDefault(a.Account)).OfType<string>().Order(StringComparer.CurrentCulture)), sum, Math.Min(sum, MostTaxBack)) { Year = year };
+            if (sum >= Of(input).AtMost(LeastTax)) yield return new($"idea:tax:{year}", IdeaKind.TaxAllowance, string.Join(", ", paid.Select(a => input.Accounts.GetValueOrDefault(a.Account)).OfType<string>().Order(StringComparer.CurrentCulture)), sum, Math.Min(sum, MostTaxBack)) { Year = year };
         }
     }
 

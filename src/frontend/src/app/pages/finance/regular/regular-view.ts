@@ -1,7 +1,7 @@
 import { DoublePayment, RegularPayment, Rhythm, SpendingView } from '../../../core/api/finance-api';
 import { isKept } from '../spending-view';
 
-export const RHYTHMS: Record<Rhythm, string> = { Weekly: 'wöchentlich', Monthly: 'monatlich', Quarterly: 'alle drei Monate', HalfYearly: 'halbjährlich', Yearly: 'jährlich' };
+export const RHYTHMS: Record<Rhythm, string> = { Weekly: 'wöchentlich', TwoWeekly: 'alle zwei Wochen', FourWeekly: 'alle vier Wochen', Monthly: 'monatlich', TwoMonthly: 'alle zwei Monate', Quarterly: 'alle drei Monate', HalfYearly: 'halbjährlich', Yearly: 'jährlich' };
 export const regularKey = (r: RegularPayment): string => `regular:${r.id}`;
 /** Gilt nur für diese eine Erhöhung; die nächste meldet sich wieder. */
 export const raisedKey = (r: RegularPayment): string => `raised:${r.id}:${r.step?.since}`;

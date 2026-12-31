@@ -14,14 +14,23 @@ namespace KryptoSteuer.Application.Finance;
 /// <param name="Left">Rest; negativ, wenn dort auch Geld von früher verwendet wurde.</param>
 public sealed record SavingUse(DateOnly Until, decimal PaidIn, decimal Invested, decimal Spent, decimal Back, decimal Left);
 
-/// <summary>Jeden Monat etwa derselbe Betrag vom Hauptkonto auf ein anderes eigenes Konto.</summary>
+/// <summary><see cref="Fixed"/>: immer etwa derselbe Betrag. <see cref="Share"/>: immer etwa derselbe Anteil vom Einkommen. <see cref="Varying"/>: fast jeden Monat, aber jedes Mal anders viel.</summary>
+public enum SavingPattern { Fixed, Share, Varying }
+
+/// <summary>Wiederkehrendes Sparen von den Konten des Alltags auf ein anderes eigenes Konto, umgerechnet auf den Monat.</summary>
 /// <param name="AccountId">Zielkonto; <c>null</c>, wenn die App es nicht kennt.</param>
 /// <param name="Name">Empfänger laut Bank, für ein unbekanntes Konto.</param>
 /// <param name="Since">Erster Monat mit diesem Betrag.</param>
 /// <param name="Kept">Davon im Schnitt nicht wieder ausgegeben oder zurückgeholt; ohne Buchungen des Ziels gleich <paramref name="PerMonth"/>.</param>
 /// <param name="BookedUntil">Bis wann es Buchungen des Zielkontos gibt; <c>null</c> ohne.</param>
 /// <param name="Use"><c>null</c>, solange die Buchungen des Ziels fehlen oder zu alt sind.</param>
-public sealed record StandingSaving(Guid? AccountId, string? Name, DateOnly Since, decimal PerMonth, decimal Kept, DateOnly? BookedUntil, SavingUse? Use);
+public sealed record StandingSaving(Guid? AccountId, string? Name, DateOnly Since, decimal PerMonth, decimal Kept, DateOnly? BookedUntil, SavingUse? Use)
+{
+    public SavingPattern Pattern { get; init; }
+    public Rhythm Rhythm { get; init; } = Rhythm.Monthly;
+    /// <summary>Betrag je Mal; bei <see cref="SavingPattern.Share"/> der Anteil am Einkommen, bei <see cref="SavingPattern.Varying"/> der Schnitt.</summary>
+    public decimal Each { get; init; } = PerMonth;
+}
 
 /// <summary>Findet die letzte Höhe, auf der ein monatlicher Betrag geblieben ist, z. B. das Gehalt seit der letzten Erhöhung.</summary>
 internal static class Level
@@ -66,13 +75,16 @@ public static class StandingSavings
     /// <summary>Reichen die Buchungen des Ziels kürzer, sagen sie über das Geld noch nichts.</summary>
     private const int LeastDays = 25;
     private const decimal DaysPerMonth = 365.25m / 12;
-    private const decimal Least = 10m;
+    /// <summary>Darunter ist es Rundung, kein Sparen.</summary>
+    private const decimal Least = 5m;
+    /// <summary>Ohne festen Betrag braucht es mehr Monate, bis es eine Gewohnheit ist.</summary>
+    private const int LeastShares = 4, VaryingMonths = 12;
 
     /// <returns>Größter Betrag zuerst.</returns>
     public static IReadOnlyList<StandingSaving> Of(SpendingView view, CashFlowInput input)
     {
         if (view.Main is not { } main) return [];
-        var bank = view.Known.Where(k => k.Payment.AccountId == main.AccountId).ToList();
+        var bank = view.Known.Where(k => main.Everyday.Contains(k.Payment.AccountId)).ToList();
         if (bank.Count == 0) return [];
         // Das Hauptkonto ist oft weiter bekannt als die Karte des Brokers; für die Überweisungen zählt nur die Bank.
         var (first, last) = (bank.Min(k => k.Payment.Day), bank.Max(k => k.Payment.Day));
@@ -85,12 +97,12 @@ public static class StandingSavings
     {
         var byMonth = paid.GroupBy(p => new DateOnly(p.Day.Year, p.Day.Month, 1)).ToDictionary(g => g.Key, g => -g.Sum(p => p.Amount));
         var sums = months.Select(m => byMonth.GetValueOrDefault(m)).ToList();
-        if (sums.All(s => s == 0m) || Level.Of(Level.Evened(sums, MonthBasis.Median(sums.Where(s => s > 0m))), Tolerance) is not { } level || level.Value < Least) return null;
-        var (account, since) = (paid[0].Move?.Other, months[level.From]);
+        if ((InBeat(paid, view.KnownUntil, true) ?? Monthly(sums, months) ?? InBeat(paid, view.KnownUntil, false) ?? ShareOf(sums, months, view) ?? Varying(sums, months)) is not { } found) return null;
+        var (account, since, perMonth) = (paid[0].Move?.Other, found.Since, found.PerMonth);
         var bank = account is { } target && input.Banks.Contains(target);
         var booked = account is { } id ? bank ? view.KnownUntil : BookedUntil(id, input) : null;
         var use = booked is { } until && until.DayNumber - since.DayNumber >= LeastDays ? UseOf(account!.Value, paid, since, until, view, input) : null;
-        var kept = level.Value;
+        var kept = perMonth;
         if (use is not null)
         {
             // Ein Haushaltskonto, von dem bezahlt wird, ist kein Sparen.
@@ -100,8 +112,50 @@ public static class StandingSavings
             kept = Math.Max(0m, kept - (Math.Max(0m, use.Spent) + returned) * DaysPerMonth / (use.Until.DayNumber - since.DayNumber + 1));
         }
 
-        return new(account, account is null ? Merchants.ShopOf(paid[0])?.Name : null, since, level.Value, kept, booked, use);
+        return new(account, account is null ? Merchants.ShopOf(paid[0])?.Name : null, since, perMonth, kept, booked, use) { Pattern = found.Pattern, Rhythm = found.Rhythm, Each = found.Each };
     }
+
+    private sealed record Found(SavingPattern Pattern, Rhythm Rhythm, decimal Each, decimal PerMonth, DateOnly Since);
+
+    private static Found? Monthly(List<decimal> sums, List<DateOnly> months) =>
+        sums.Any(s => s > 0m) && Level.Of(Level.Evened(sums, MonthBasis.Median(sums.Where(s => s > 0m))), Tolerance) is { } level && level.Value >= Least ? new(SavingPattern.Fixed, Rhythm.Monthly, level.Value, level.Value, months[level.From]) : null;
+
+    /// <summary>Jede Woche, alle drei Monate oder einmal im Jahr. Es gilt der letzte Betrag, sobald er sich einmal wiederholt hat.</summary>
+    /// <param name="uneven">Zuerst Abstände, bei denen in manche Monate mehr fallen: Monatssummen allein nennten dort zu wenig.</param>
+    private static Found? InBeat(List<Payment> paid, DateOnly knownUntil, bool uneven)
+    {
+        var days = paid.GroupBy(p => p.Day).Select(g => (Day: g.Key, Eur: -g.Sum(p => p.Amount))).OrderBy(d => d.Day).ToList();
+        // Nur was seit der letzten Änderung des Betrags gilt.
+        var from = days.Count - 1;
+        while (from > 0 && Math.Abs(days[from - 1].Eur - days[^1].Eur) <= Tolerance * days[^1].Eur) from--;
+        if (days.Count - from < 2 || Recurring.RhythmOf([.. days.Select(d => d.Day)]) is not { } rhythm || rhythm == Rhythm.Monthly || Recurring.IsUneven(rhythm) != uneven || Recurring.IsOver(days[^1].Day, rhythm, knownUntil)) return null;
+        var each = MonthBasis.Median(days.Skip(from).Select(d => d.Eur));
+        var perMonth = each * Recurring.TimesPerYear(rhythm) / 12m;
+        return perMonth < Least ? null : new(SavingPattern.Fixed, rhythm, each, perMonth, First(days[from].Day));
+    }
+
+    /// <summary>Wer immer den gleichen Teil seines schwankenden Einkommens zurücklegt.</summary>
+    private static Found? ShareOf(List<decimal> sums, List<DateOnly> months, SpendingView view)
+    {
+        var income = view.Months.ToDictionary(m => m.Month, m => m.Income);
+        var earned = months.Select((m, i) => (Month: m, Saved: sums[i], Income: income.GetValueOrDefault(m))).Where(m => m.Income > 0m || m.Saved > 0m).ToList();
+        if (earned.Count < LeastShares || Level.Of([.. earned.Select(m => m.Income > 0m ? m.Saved / m.Income : 0m)], Tolerance) is not { } share || earned.Count - share.From < LeastShares) return null;
+        var perMonth = share.Value * MonthBasis.Of(view).Income;
+        return perMonth >= Least ? new(SavingPattern.Share, Rhythm.Monthly, share.Value, perMonth.Value, earned[share.From].Month) : null;
+    }
+
+    /// <summary>In mindestens zwei von drei Monaten etwas, auch zuletzt: Dann zählt der Schnitt samt den leeren Monaten.</summary>
+    private static Found? Varying(List<decimal> sums, List<DateOnly> months)
+    {
+        var from = Math.Max(sums.FindIndex(s => s > 0m), sums.Count - VaryingMonths);
+        if (from < 0) return null;
+        var window = sums.Skip(from).ToList();
+        if (window.Count < LeastShares || 3 * window.Count(s => s > 0m) < 2 * window.Count || window.TakeLast(3).Count(s => s > 0m) < 2) return null;
+        var perMonth = window.Average();
+        return perMonth < Least ? null : new(SavingPattern.Varying, Rhythm.Monthly, perMonth, perMonth, months[from]);
+    }
+
+    private static DateOnly First(DateOnly day) => new(day.Year, day.Month, 1);
 
     private static DateOnly? BookedUntil(Guid account, CashFlowInput input)
     {

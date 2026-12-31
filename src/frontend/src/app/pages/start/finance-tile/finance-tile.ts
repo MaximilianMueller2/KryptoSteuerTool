@@ -18,6 +18,6 @@ export class FinanceTile {
     const s = this.view().saving;
     if (!s?.level || s.rate === null || !s.target) return null;
     const word = wordOf(s.level, true).word;
-    return { word: word.charAt(0).toLowerCase() + word.slice(1), text: `Im ${monthOf(s.month).split(' ')[0]} voraussichtlich ${percentOf(s.rate)}, vereinbart ${percentOf(s.target / s.income)}.` };
+    return { word: word.charAt(0).toLowerCase() + word.slice(1), text: `Im ${monthOf(s.month).split(' ')[0]} voraussichtlich ${percentOf(s.rate)}, dein Ziel ${percentOf(s.target / s.income)}.` };
   });
 }

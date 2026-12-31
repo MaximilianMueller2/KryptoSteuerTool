@@ -42,7 +42,7 @@
     <details class="more" data-testid="budget-how"><summary i18n="@@budget.how">So gerechnet</summary>
       <div class="muted small">
         @if (v.from && v.to) { <p>Aus {{ v.months }} vollen Monaten, {{ monthOf(v.from) }} bis {{ monthOf(v.to) }}.</p> }
-        <p i18n="@@budget.how1">Einkommen und Alltag sind die Mitte deiner Monate: Ein einzelner teurer Monat oder das Weihnachtsgeld verschiebt sie nicht. Beim Einkommen zählen die Monate seit der letzten Gehaltsänderung, sonst die letzten sechs, bei den Ausgaben bis zu zwölf.</p>
+        <p i18n="@@budget.how1">Einkommen und Alltag sind die Mitte deiner Monate: Ein einzelner teurer Monat oder das Weihnachtsgeld verschiebt sie nicht. Beim Einkommen zählen die Monate seit der letzten Gehaltsänderung. Schwankt es, zum Beispiel bei Selbstständigen oder Saisonarbeit, gilt der Schnitt von bis zu zwölf Monaten. Lohn, der alle ein, zwei oder vier Wochen kommt, ist auf den Monat umgerechnet.</p>
         <p i18n="@@budget.how2">Damit große Ausgaben trotzdem zählen, kommt ihr Schnitt als „Seltenes und Großes“ dazu. Kommt eine davon nie wieder, ordne sie unter „Wohin geht mein Geld?“ als „Umgebucht“ ein.</p>
       </div>
     </details>
@@ -59,15 +59,17 @@
       } @else { <p class="figure"><strong>{{ euros(r.available) }}</strong>&ngsp;<span i18n="@@reserve.cash">sind verfügbar. Wie lange das reicht, steht hier, sobald deine Ausgaben bekannt sind.</span></p> }
       <mat-form-field subscriptSizing="dynamic">
         <mat-label i18n="@@reserve.target">So lange soll sie reichen</mat-label>
-        <mat-select [value]="r.targetMonths" [disabled]="busy()" (selectionChange)="setMonths($event.value)" data-testid="reserve-target">
-          @for (m of choices; track m) { <mat-option [value]="m">{{ m === 1 ? '1 Monat' : m + ' Monate' }}</mat-option> }
+        <mat-select [value]="v.reserveAutomatic ? 'auto' : r.targetMonths" [disabled]="busy()" (selectionChange)="setMonths($event.value === 'auto' ? null : $event.value)" data-testid="reserve-target">
+          <mat-select-trigger>{{ monthsWord(r.targetMonths) }}{{ v.reserveAutomatic ? ' (ermittelt)' : '' }}</mat-select-trigger>
+          <mat-option value="auto" i18n="@@reserve.auto">Aus meinen Monaten ermitteln</mat-option>
+          @for (m of choices; track m) { <mat-option [value]="m">{{ monthsWord(m) }}</mat-option> }
         </mat-select>
       </mat-form-field>
       <details class="more"><summary i18n="@@reserve.how">Was zählt dazu?</summary>
         <div class="muted small">
           <p i18n="@@reserve.how1">Alles Geld auf Bankkonten und Verrechnungskonten und was du als Bargeld eingetragen hast. Coins und Wertpapiere nicht: Ihr Kurs kann gerade dann tief stehen, wenn du das Geld brauchst.</p>
           @if (r.forGoals > 0) { <p>{{ euros(r.forGoals) }} sind schon für deine Ziele gedacht und deshalb abgezogen.</p> }
-          <p i18n="@@reserve.how2">Üblich ist der Rat, drei Monate zurückzulegen, bei schwankendem Einkommen mehr.</p>
+          <p i18n="@@reserve.how2">Ohne eigene Wahl sind es drei Monate und zusätzlich so viele, wie dir im letzten Jahr am Stück gefehlt haben. Wer schwankend verdient, bekommt so ein höheres Ziel.</p>
         </div>
       </details>
     </section>

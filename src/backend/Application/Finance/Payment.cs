@@ -31,8 +31,6 @@ public sealed record Payment(string Id, Guid AccountId, DateOnly Day, decimal Am
     public bool Own => Move is not null;
     /// <summary>Wie die eigene Überweisung erkannt ist und wohin sie ging; sonst <c>null</c>.</summary>
     public OwnMove? Move { get; init; }
-    /// <summary>Eigene Überweisung vom Hauptkonto weg oder dorthin zurück.</summary>
-    public bool Saves { get; init; }
 
     private NamesMemo names;
 

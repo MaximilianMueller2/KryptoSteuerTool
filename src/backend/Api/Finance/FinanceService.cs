@@ -58,7 +58,7 @@ public sealed class FinanceService(PaymentSource source, IFinanceStore store, IE
         var view = Spending.Build(payments, rules, await KnownUntilAsync(input, payments, cancellationToken), bank.Count > 0 ? bank.Min(m => m.Move.Day) : null, bank.Count(m => m.Move.Currency != "EUR"), input.Today, plan.MainAccountId);
         if (view is null) return null;
         view = view with { Dismissed = [.. dismissed ?? []] };
-        return view with { Saving = SavingRate.Of(view, plan, input.Today) is { } saving ? saving with { Standing = StandingSavings.Of(view, input) } : null };
+        return view with { Saving = SavingRate.Of(view, plan, input.Today, StandingSavings.Of(view, input)) };
     }
 
     /// <summary>Die Quelle, die am weitesten zurückliegt, bestimmt, bis wann nichts fehlt. Eine Bank ist bis zum Tag vor dem letzten Abruf vollständig, auch ohne neue Umsätze; der Tag selbst läuft noch.</summary>
@@ -133,10 +133,11 @@ public sealed class PlanService(FinanceService finance, WealthService wealth, IF
         return Budgets.Build(spending, plan, Holdings.From(money), BerlinTime.DateOf(clock.GetUtcNow()))! with { Refreshing = money.Refreshing };
     }
 
-    public Task SaveAsync(decimal? income, int reserveMonths, CancellationToken cancellationToken) => ChangeAsync(p => p with { Income = income, ReserveMonths = reserveMonths }, cancellationToken);
+    /// <param name="reserveMonths">Ohne Angabe bemisst die App die Reserve selbst.</param>
+    public Task SaveAsync(decimal? income, int? reserveMonths, CancellationToken cancellationToken) => ChangeAsync(p => p with { Income = income, ReserveMonths = reserveMonths ?? FinancePlan.Empty.ReserveMonths, ReserveChosen = reserveMonths is not null }, cancellationToken);
 
-    /// <summary>Vereinbart die Sparrate als Prozentsatz oder Betrag; ohne beides gilt keine.</summary>
-    public Task SaveRateAsync(decimal? percent, decimal? eur, CancellationToken cancellationToken) => ChangeAsync(p => p with { SavingPercent = percent, SavingEur = percent is null ? eur : null }, cancellationToken);
+    /// <summary>Vereinbart die Sparrate als Prozentsatz oder Betrag; ohne beides gilt, was die App selbst erkennt, mit <paramref name="off"/> gar keine.</summary>
+    public Task SaveRateAsync(decimal? percent, decimal? eur, bool off, CancellationToken cancellationToken) => ChangeAsync(p => p with { SavingPercent = percent, SavingEur = percent is null ? eur : null, SavingOff = off && percent is null && eur is null }, cancellationToken);
 
     /// <returns>Was dagegen spricht, sonst <c>null</c>.</returns>
     public async Task<string?> SaveHabitAsync(string name, decimal perMonth, CancellationToken cancellationToken)

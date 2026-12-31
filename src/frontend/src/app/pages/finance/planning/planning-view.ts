@@ -1,6 +1,6 @@
 import { BudgetView, LiquidityMonth, LiquidityView } from '../../../core/api/finance-api';
 import { dayNumber } from '../../../core/charts/scales';
-import { euros, monthOf } from '../budget/budget-view';
+import { euros, monthOf, noticeable } from '../budget/budget-view';
 
 export type ChangeKind = 'once' | 'monthly' | 'less' | 'more';
 /** Gedachte Änderung. `from`: Monat (JJJJ-MM); `months`: Dauer, `null` für immer; bei einer einmaligen Ausgabe ohne Bedeutung. */
@@ -82,9 +82,9 @@ export function daily(o: LiquidityView, months: LiquidityMonth[], value: (m: Liq
 }
 
 /** Monat, in dem deutlich mehr Verträge fällig werden als sonst. */
-export function dearest(o: LiquidityView): { day: string; due: number; usual: number } | null {
+export function dearest(o: LiquidityView, income: number | null = null): { day: string; due: number; usual: number } | null {
   const full = o.months.slice(1);
   const usual = [...full].sort((a, b) => a.due - b.due)[full.length >> 1].due;
   const top = full.reduce((a, b) => (b.due > a.due ? b : a));
-  return top.due > usual * 1.2 && top.due - usual >= 50 ? { day: top.day, due: top.due, usual } : null;
+  return top.due > usual * 1.2 && top.due - usual >= noticeable(income) ? { day: top.day, due: top.due, usual } : null;
 }

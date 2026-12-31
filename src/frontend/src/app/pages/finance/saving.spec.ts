@@ -21,7 +21,7 @@ const idea = (id: string, kind: Idea['kind'], amount: number, gain: number | nul
 const ideas = (...open: Idea[]): IdeasView => ({ open, accepted: [], hidden: [], refreshing: false });
 
 describe('Sparrate lesen', () => {
-  it('stuft wie der Server ein und zeigt die Vereinbarung am Anfang von Grün', () => {
+  it('stuft wie der Server ein und zeigt das Ziel am Anfang von Grün', () => {
     expect([400, 395, 330, 120, 90, -50].map((l) => levelOf(l, 400))).toEqual(['Kept', 'Kept', 'Close', 'Under', 'Missed', 'Missed']);
     expect([positionOf(-50, 400), positionOf(300, 400), positionOf(900, 400)]).toEqual([0, 0.5, 1]);
   });
@@ -159,7 +159,24 @@ describe('Ausgaben mit Sparrate', () => {
     expect(text(fixture, 'saving-room')).toContain('130 € mehr als geplant');
   });
 
-  it('fragt ohne Vereinbarung nach einer und nimmt Prozent oder Betrag', async () => {
+  it('nimmt die eigene Gewohnheit als Ziel, sagt das dazu und lässt sich abschalten', async () => {
+    const standing = [{ accountId: 'd', name: null, since: '2026-03-01', perMonth: 450, kept: 400, bookedUntil: null, use: null }];
+    const { fixture, click } = await show(view({ saving: saving({ percent: null, eur: 400, automatic: true, standing }) }));
+    const sent: unknown[] = [];
+    fixture.componentInstance.agreed.subscribe((a) => sent.push(a));
+    expect(text(fixture, 'saving-basis')).toContain('dein Ziel 400 € im Monat');
+    expect(text(fixture, 'saving-auto')).toContain('an deinen regelmäßigen Überweisungen erkannt');
+    await click('saving-edit');
+    expect(el(fixture, 'saving-found')).toBeNull();
+    await click('saving-clear');
+    fixture.componentRef.setInput('view', view({ saving: saving({ percent: null, off: true, limit: null, standing, months: [month('2026-05', 1500, 2000, null)], now: { ...saving().now!, room: null, end: month('2026-06', 1200, 2000, null) } }) }));
+    await fixture.whenStable();
+    expect(text(fixture, 'agree-found')).toBe('Wie erkannt: 400 €');
+    await click('agree-found');
+    expect(sent).toEqual([{ percent: null, eur: null, off: true }, { percent: null, eur: null }]);
+  });
+
+  it('fragt ohne Ziel nach einem und nimmt Prozent oder Betrag', async () => {
     const open = saving({ percent: null, limit: null, months: [month('2026-05', 1500, 2000, null)], now: { ...saving().now!, room: null, end: month('2026-06', 1200, 2000, null) } });
     const { fixture, click, type } = await show(view({ saving: open }));
     const sent: unknown[] = [];

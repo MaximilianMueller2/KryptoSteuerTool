@@ -14,7 +14,7 @@
   <p class="small muted legend">@if (legend()) { {{ legend() }}&ngsp;}<ng-container i18n="@@spending.tap">Tippe auf einen Monat, um ihn dir anzusehen.</ng-container></p>
   <details class="more" data-testid="year-table"><summary i18n="@@spending.table">Alle Monate als Tabelle</summary>
     <div class="scroll"><table>
-      <thead><tr><th scope="col" i18n="@@spending.month">Monat</th><th scope="col" class="num" i18n="@@spending.income">Einkommen</th><th scope="col" class="num" i18n="@@spending.spent">Ausgegeben</th><th scope="col" class="num" i18n="@@spending.rate">Sparrate</th><th scope="col" i18n="@@spending.agreed">Vereinbarung</th></tr></thead>
+      <thead><tr><th scope="col" i18n="@@spending.month">Monat</th><th scope="col" class="num" i18n="@@spending.income">Einkommen</th><th scope="col" class="num" i18n="@@spending.spent">Ausgegeben</th><th scope="col" class="num" i18n="@@spending.rate">Sparrate</th><th scope="col" i18n="@@spending.agreed">Sparziel</th></tr></thead>
       <tbody>@for (m of table(); track m.key) { <tr><th scope="row">{{ m.name }}{{ m.whole ? '' : ' (nicht vollständig)' }}</th><td class="num">{{ m.income }}</td><td class="num">{{ m.spent }}</td><td class="num">{{ m.rate }}</td><td>@if (m.word; as w) { <span [class]="w.css">{{ w.word }}</span> } @else { – }</td></tr> }</tbody>
     </table></div>
   </details>
@@ -71,7 +71,7 @@
       <p i18n="@@spending.how1">Die Kategorie kommt aus dem Branchencode, den Händler bei Kartenzahlungen mitschicken, sonst aus dem Namen: Rund 2.500 Marken kennt die App selbst, ohne im Internet nachzusehen. Deine eigene Zuordnung geht immer vor. Erstattungen sind abgezogen.</p>
       <p i18n="@@spending.how2">Überweisungen zwischen deinen eigenen Konten und Einzahlungen bei Brokern und Börsen sind keine Ausgaben. „Üblich“ ist die Mitte deiner bis zu zwölf vollen Monate davor; dafür braucht es mindestens drei.</p>
       @if (view().withoutValue > 0) { <p>{{ view().withoutValue === 1 ? '1 Umsatz' : view().withoutValue + ' Umsätze' }} in fremder Währung {{ view().withoutValue === 1 ? 'zählt' : 'zählen' }} nicht mit.</p> }
-      <p i18n="@@spending.how4">Als gespart zählt, was von deinem Hauptkonto auf ein anderes eigenes Konto geht: erkannt am Gegenkonto, sonst daran, dass dort derselbe Betrag am selben Tag oder bis zu drei Banktage später ankommt. Auch Einzahlungen bei Brokern und Börsen und Zwecke wie „Sparplan“ oder „Tagesgeld“ gehören dazu. Holst du Geld zurück, wird es abgezogen. Die Uhrzeit nennen Banken nicht. Passt etwas nicht, ändere die Kategorie mit dem Stift.</p>
+      <p i18n="@@spending.how4">Als gespart zählt, was von den Konten, von denen du lebst, auf ein anderes eigenes Konto geht: erkannt am Gegenkonto, sonst daran, dass dort derselbe Betrag am selben Tag oder bis zu drei Banktage später ankommt. Auch Einzahlungen bei Brokern und Börsen und Zwecke wie „Sparplan“ oder „Tagesgeld“ gehören dazu. Holst du Geld zurück, wird es abgezogen. Die Uhrzeit nennen Banken nicht. Passt etwas nicht, ändere die Kategorie mit dem Stift.</p>
       <p i18n="@@spending.how5">Was du von einem anderen Konto wieder ausgibst, etwa mit der Karte deines Brokers, zählt dort als Ausgabe und wird hier nicht noch einmal abgezogen.</p>
       <p i18n="@@spending.how3">Alles bleibt auf deinem Rechner und geht nicht in die Steuer ein.</p>
     </div>
