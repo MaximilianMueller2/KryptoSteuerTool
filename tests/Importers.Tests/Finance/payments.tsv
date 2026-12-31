@@ -1,0 +1,160 @@
+# Erfundene Zahlungen in den Schreibweisen vieler Banken. Name <Tab> Zweck <Tab> Karte (k) oder Lastschrift/Überweisung (-) <Tab> Kategorie <Tab> Vertrag (v), Kauf (e) oder beides möglich (?)
+# Supermarkt, Bäcker, Getränke
+REWE Markt 1234//Musterstadt/DE	2026-03-07T14:12 Debitk.2 2029-12	-	Groceries	e
+REWE SAGT DANKE. 41234567//MUSTERSTADT/DE	2026-03-07T14:12 Debitk.2 2029-12	-	Groceries	e
+LIDL DIENSTL//Musterstadt/DE	2026-03-07T18:02 Debitk.2 2029-12	-	Groceries	e
+Lidl sagt Danke		k	Groceries	e
+VISA LIDL	NR XXXX 1234 MUSTERSTADT KAUFUMSATZ 07.03	-	Groceries	e
+ALDI SUED//Musterdorf/DE	2026-03-07T18:02 Debitk.2 2029-12	-	Groceries	e
+ALDI Nord 77 Musterstadt		k	Groceries	e
+EDEKA CENTER MUSTERMANN//MUSTERSTADT/DE	2026-03-07T18:02 Debitk.2 2029-12	-	Groceries	e
+E-Center Beispiel//Musterstadt/DE	2026-03-07T18:02 Debitk.2 2029-12	-	Groceries	e
+Kaufland Musterstadt 4711		k	Groceries	e
+PENNY MARKT GMBH//Musterstadt/DE	2026-03-07T18:02 Debitk.2 2029-12	-	Groceries	e
+Netto Marken-Discount//Musterstadt/DE	2026-03-07T18:02 Debitk.2 2029-12	-	Groceries	e
+NORMA SAGT DANKE//Musterstadt/DE	2026-03-07T18:02 Debitk.2 2029-12	-	Groceries	e
+tegut... gute Lebensmittel//Musterstadt/DE	2026-03-07T18:02 Debitk.2 2029-12	-	Groceries	e
+Denns Biomarkt GmbH//Musterstadt/DE	2026-03-07T18:02 Debitk.2 2029-12	-	Groceries	e
+Alnatura Musterstadt		k	Groceries	e
+Dorfladen Musterdorf eG//Musterdorf/DE	2026-03-07T18:02 Debitk.2 2029-12	-	Groceries	e
+Bäckerei Muster//Musterstadt/DE	2026-03-07T08:02 Debitk.2 2029-12	-	Groceries	e
+B.ckerei Muster//Musterstadt/DE	2026-03-07T08:02 Debitk.2 2029-12	-	Groceries	e
+B?CKEREI MUSTER		k	Groceries	e
+Dorfbäckerei Beispiel		k	Groceries	e
+Metzgerei Muster GmbH//Musterstadt/DE	2026-03-07T08:02 Debitk.2 2029-12	-	Groceries	e
+Landmetzgerei Beispiel		k	Groceries	e
+Getr.nkemarkt Muster//Musterstadt/DE	2026-03-07T08:02 Debitk.2 2029-12	-	Groceries	e
+Getränke Beispiel		k	Groceries	e
+Muster Feinkost		k	Groceries	e
+Obst und Gemüse Muster		k	Groceries	e
+Muster Weinhandlung		k	Groceries	e
+Backshop Beispiel//Musterstadt/DE	2026-03-07T08:02 Debitk.2 2029-12	-	Groceries	e
+Asia Markt Beispiel		k	Groceries	e
+SUMUP *HOFLADEN MUSTER		k	Groceries	e
+REMA 1000 Musterby//Musterby/NO	2026-03-07T08:02 Debitk.2 2029-12	-	Groceries	e
+KIWI//Musterby/NO	2026-03-07T08:02 Debitk.2 2029-12	-	Groceries	e
+WALMART SUPERCENTER	CARD PURCHASE 03/07	-	Groceries	e
+KROGER	CARD PURCHASE 03/07	-	Groceries	e
+Trader Joe's	CARD PURCHASE 03/07	-	Groceries	e
+MERCADONA		k	Groceries	e
+CARREFOUR		k	Groceries	e
+Albert Heijn		k	Groceries	e
+永辉超市		k	Groceries	e
+Muster Supermarket		k	Groceries	e
+Example Grocery	POS PURCHASE	-	Groceries	e
+HELLOFRESH DEUTSCHLAND SE	Kochbox	-	Groceries	v
+# Essen und Trinken
+Pizzeria Muster//Musterstadt/DE	2026-03-07T19:02 Debitk.2 2029-12	-	EatingOut	e
+Gasthof zum Muster		k	EatingOut	e
+Gaststätte Beispiel		k	EatingOut	e
+Trattoria Beispiel//Musterstadt/DE	2026-03-07T19:02 Debitk.2 2029-12	-	EatingOut	e
+Bistro Muster		k	EatingOut	e
+Muster Grill		k	EatingOut	e
+Eiscafe Beispiel		k	EatingOut	e
+Cafe Muster//Musterstadt/DE	2026-03-07T19:02 Debitk.2 2029-12	-	EatingOut	e
+SumUp *Café Beispiel		k	EatingOut	e
+MCDONALDS 1234		k	EatingOut	e
+BURGER KING//Musterstadt/DE	2026-03-07T19:02 Debitk.2 2029-12	-	EatingOut	e
+Kantine Muster AG		k	EatingOut	e
+Mensa Musterstadt		k	EatingOut	e
+LIEFERANDO.DE		k	EatingOut	e
+Irish Pub Beispiel		k	EatingOut	e
+Bar Beispiel//Musterstadt/DE	2026-03-07T19:02 Debitk.2 2029-12	-	EatingOut	e
+Kebap Haus Muster		k	EatingOut	e
+Restaurant Example	CARD PURCHASE 03/07	-	EatingOut	e
+CHIPOTLE	CARD PURCHASE 03/07	-	EatingOut	e
+TIM HORTONS		k	EatingOut	e
+# Tanken, Parken, Fahren
+ARAL AG//Musterstadt/DE	2026-03-07T19:02 Debitk.2 2029-12	-	Transport	e
+SHELL 1234//Musterstadt/DE	2026-03-07T19:02 Debitk.2 2029-12	-	Transport	e
+JET TANKSTELLE		k	Transport	e
+ESSO STATION MUSTER		k	Transport	e
+STAR TANKSTELLE//Musterstadt/DE	2026-03-07T19:02 Debitk.2 2029-12	-	Transport	e
+Freie Tankstelle Beispiel		k	Transport	e
+Muster TS 123//Musterstadt/DE	2026-03-07T19:02 Debitk.2 2029-12	-	Transport	e
+Autohof Muster		k	Transport	e
+Muster Waschpark		k	Transport	e
+Parkhaus Stadtmitte//Musterstadt/DE	2026-03-07T19:02 Debitk.2 2029-12	-	Transport	e
+Tiefgarage Beispiel		k	Transport	e
+Autohaus Muster GmbH	Rechnung 123	-	Transport	e
+Reifenservice Beispiel		k	Transport	e
+KFZ Muster//Musterstadt/DE	2026-03-07T19:02 Debitk.2 2029-12	-	Transport	e
+CIRCLE K	CARD PURCHASE 03/07	-	Transport	e
+CHEVRON	CARD PURCHASE 03/07	-	Transport	e
+Example Gas Station		k	Transport	e
+DB Vertrieb GmbH	Fahrkarte 123	-	Transport	e
+DB Vertrieb GmbH	Deutschlandticket Abo 123	-	Transport	v
+Verkehrsbetriebe Musterstadt	Jobticket	-	Transport	v
+# Läden
+IKEA Deutschland		k	Housing	e
+OBI Bau- und Heimwerkermarkt//Musterstadt/DE	2026-03-07T10:02 Debitk.2 2029-12	-	Housing	e
+Baumarkt Beispiel		k	Housing	e
+Gärtnerei Muster		k	Housing	e
+Blumen Beispiel		k	Shopping	e
+AMAZON EU S.A R.L.	302-123 Amazon.de	-	Shopping	e
+AMZN Mktp DE		k	Shopping	e
+ZALANDO SE	Bestellung 123	-	Shopping	e
+H&M 123//Musterstadt/DE	2026-03-07T10:02 Debitk.2 2029-12	-	Shopping	e
+C+A Mode		k	Shopping	e
+MEDIA MARKT//Musterstadt/DE	2026-03-07T10:02 Debitk.2 2029-12	-	Shopping	e
+Modehaus Beispiel		k	Shopping	e
+Schuhhaus Muster		k	Shopping	e
+Muster Boutique		k	Shopping	e
+TARGET	CARD PURCHASE 03/07	-	Groceries	e
+Best Buy	CARD PURCHASE 03/07	-	Shopping	e
+# Gesundheit
+Apotheke am Markt//Musterstadt/DE	2026-03-07T10:02 Debitk.2 2029-12	-	Health	e
+Marktapotheke Muster		k	Health	e
+DM DROGERIEMARKT//Musterstadt/DE	2026-03-07T10:02 Debitk.2 2029-12	-	Health	e
+ROSSMANN 1234		k	Health	e
+Friseur Beispiel		k	Health	e
+Salon Muster		k	Health	e
+Zahnarztpraxis Dr. Muster	Rechnung 4711	-	Health	e
+WALGREENS	CARD PURCHASE 03/07	-	Health	e
+Apotek Muster		k	Health	e
+# Freizeit und Reisen
+Kino Muster		k	Leisure	e
+Hallenbad Musterstadt		k	Leisure	e
+Bergbahnen Beispiel		k	Leisure	e
+Kletterhalle Muster		k	Leisure	e
+Buchhandlung Beispiel		k	Leisure	e
+Thalia//Musterstadt/DE	2026-03-07T10:02 Debitk.2 2029-12	-	Leisure	e
+Hotel Beispiel//Musterstadt/DE	2026-03-07T10:02 Debitk.2 2029-12	-	Travel	e
+BOOKING.COM		k	Travel	e
+Pension Muster		k	Travel	e
+Campingplatz Beispiel		k	Travel	e
+RYANAIR		k	Travel	e
+Fitnessstudio Muster GmbH	Mitgliedsbeitrag März	-	Leisure	v
+McFIT GMBH	Mitglied 123	-	Leisure	v
+Urban Sports GmbH	Mitgliedschaft	-	Leisure	v
+# Verträge
+NETFLIX.COM		k	Digital	v
+NETFLIX.COM//Musterstadt/NL	2026-03-07T10:02 Debitk.2 2029-12	-	Digital	v
+Spotify AB		k	Digital	v
+PayPal Europe S.a.r.l. et Cie S.C.A	PP.1234.PP . SPOTIFY, Ihr Einkauf bei SPOTIFY	-	Digital	v
+Telekom Deutschland GmbH	Festnetz Vertragskonto 123	-	Digital	v
+Vodafone GmbH	Kundennr 123	-	Digital	v
+congstar - eine Marke der Telekom	Rechnung	-	Digital	v
+O2 / Telefonica	Mobilfunk	-	Digital	v
+1&1 Telecom GmbH	Internet	-	Digital	v
+Disney Plus		k	Digital	v
+APPLE.COM/BILL		k	Digital	v
+Allianz Versicherungs-AG	Beitrag KFZ 123	-	Insurance	v
+HUK-COBURG	Haftpflicht Beitrag	-	Insurance	v
+Debeka Krankenversicherungsverein	Beitrag	-	Insurance	v
+Hausverwaltung Muster GmbH	Miete März	-	Housing	v
+Max Muster	Miete Wohnung 3	-	Housing	v
+Stadtwerke Musterstadt GmbH	Abschlag Strom	-	Housing	v
+E.ON Energie Deutschland GmbH	Abschlag	-	Housing	v
+Rundfunk ARD, ZDF, DRadio	Rundfunkbeitrag	-	Housing	v
+Musterbank AG	Kreditrate Darlehen 123	-	Loans	v
+Finanzamt Musterstadt	Kfz-Steuer	-	Government	v
+# Niemand kann das wissen: Die App fragt einmal
+Muster Handels GmbH//Musterstadt/DE	2026-03-07T10:02 Debitk.2 2029-12	-	Unknown	e
+MB 4711//Musterstadt/DE	2026-03-07T10:02 Debitk.2 2029-12	-	Unknown	e
+Beispiel & Partner		k	Unknown	e
+Anna Beispiel	Danke	-	Unknown	?
+Beispiel Bar	Danke	-	Unknown	?
+Muster GmbH	Rechnung 77	-	Unknown	?
+PayPal Europe S.a.r.l. et Cie S.C.A	1234 Zahlung	-	Unknown	?
+SPARKASSE MUSTERSTADT//MUSTERSTADT/DE	2026-03-07T10:02 Debitk.2 2029-12	-	Cash	e

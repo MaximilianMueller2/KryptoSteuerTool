@@ -3,11 +3,13 @@ using System.Collections.Frozen;
 namespace KryptoSteuer.Application.Finance;
 
 /// <summary>
-/// Rund 2.500 Marken mit ihrer Branche, mitgeliefert in <c>brands.txt</c>: So erkennt die App Läden, ohne einen Namen nach außen zu geben. Eigene Listen in <see cref="Categorizer"/> gehen vor.
+/// Marken mit ihrer Branche, erzeugt aus einer offenen Datenbank: rund 2.500 in Deutschland (<c>brands.txt</c>) und 15.000 in allen übrigen Ländern (<c>brands-world.txt</c>). So erkennt die App Läden, ohne einen Namen nach außen zu geben. Eigene Listen in <see cref="Categorizer"/> gehen vor.
 /// </summary>
 internal static class Brands
 {
-    private static readonly Lazy<FrozenDictionary<string, PaymentCategory>> Known = new(Read);
+    private static readonly Lazy<FrozenDictionary<string, PaymentCategory>> Known = new(() => Read("brands.txt"));
+    /// <summary>Marken anderer Länder; erst gelesen, wenn eine gebraucht wird.</summary>
+    private static readonly Lazy<FrozenDictionary<string, PaymentCategory>> World = new(() => Read("brands-world.txt"));
 
     /// <summary>Marken, die auch Nachnamen, Vornamen oder gewöhnliche Wörter sind. Sie gelten nur, wenn sonst nichts dabeisteht: „Adler Reinigung“ ist kein Modehaus.</summary>
     private static readonly FrozenSet<string> NotAlone = new[]
@@ -30,12 +32,20 @@ internal static class Brands
         // Der längste Anfang sagt am meisten; dahinter stehen Ort oder Straße.
         for (var end = key.LastIndexOf(' '); end > 0; end = key.LastIndexOf(' ', end - 1))
             if (names.TryGetValue(key.AsSpan(0, end), out var start) && (key.IndexOf(' ') < end || (end >= 5 && !NotAlone.Contains(key[..end])))) return start;
+        // Unter so vielen Namen ist ein kurzer schnell ein Zufall: Mit Ort oder Straße dahinter zählen nur mehrere Wörter.
+        if (World.Value.TryGetValue(key, out whole)) return whole;
+        names = World.Value.GetAlternateLookup<ReadOnlySpan<char>>();
+        for (var end = key.LastIndexOf(' '); end > 0 && key.IndexOf(' ') < end; end = key.LastIndexOf(' ', end - 1))
+            if (names.TryGetValue(key.AsSpan(0, end), out var start)) return start;
         return null;
     }
 
-    private static FrozenDictionary<string, PaymentCategory> Read()
+    /// <summary>Alle Wörter der deutschen Liste, um unleserliche Umlaute zu ergänzen.</summary>
+    public static IEnumerable<string> Words => Known.Value.Keys.SelectMany(k => k.Split(' '));
+
+    private static FrozenDictionary<string, PaymentCategory> Read(string file)
     {
-        using var reader = new StreamReader(typeof(Brands).Assembly.GetManifestResourceStream("KryptoSteuer.Application.Finance.brands.txt")!);
+        using var reader = new StreamReader(typeof(Brands).Assembly.GetManifestResourceStream($"KryptoSteuer.Application.Finance.{file}")!);
         var all = new Dictionary<string, PaymentCategory>(StringComparer.Ordinal);
         while (reader.ReadLine() is { } line)
         {

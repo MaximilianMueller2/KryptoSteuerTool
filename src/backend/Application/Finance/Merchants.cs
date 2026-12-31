@@ -35,15 +35,20 @@ public static partial class Merchants
     {
         if (NameOf(p) is not { } name) return null;
         name = Thanks().Replace(WithoutAddress(name), "").Trim();
-        if (ChainOf(Plain(name)) is { } chain) return new(Plain(chain), chain);
-        return KeyOf(name) is { } key ? new(key, name) { Service = PayServices.Contains(key.Split(' ')[0]) } : null;
+        var readable = Umlauts.Restore(name);
+        if (ChainOf(Plain(readable)) is { } chain) return new(Plain(chain), chain);
+        // Die Kennung folgt der Schreibweise der Bank, sonst gälten gespeicherte Regeln nicht mehr.
+        return KeyOf(name) is { } key ? new(key, readable) { Service = PayServices.Contains(key.Split(' ')[0]) } : null;
     }
+
+    /// <summary>Name zum Erkennen: wie die Bank ihn schreibt, mit ergänzten Umlauten.</summary>
+    public static string? ReadableOf(Payment p) => NameOf(p) is { } name ? Umlauts.Restore(name) : null;
 
     /// <summary>Dienste, die für viele Läden abbuchen.</summary>
     private static readonly HashSet<string> PayServices = new(StringComparer.Ordinal) { "PAYPAL", "KLARNA", "RIVERTY", "AFTERPAY", "RATEPAY", "UNZER", "MOLLIE", "ADYEN", "STRIPE", "SUMUP", "ZETTLE", "PAYONE", "NEXI", "WORLDLINE", "COMPUTOP", "HEIDELPAY", "BILLPAY", "SECUPAY" };
 
     /// <summary>Hier steht sicher ein Unternehmen, kein Mensch: Karte oder Rechtsform.</summary>
-    public static bool IsBusiness(Payment p) => p.Card || IsCard(p.Merchant, p.Purpose) || (NameOf(p) is { } name && Plain(name).Split(' ').Any(Companies.Contains));
+    public static bool IsBusiness(Payment p) => p.Card || IsCard(p.Merchant, p.Purpose) || (p.Purpose is { } purpose && CardWords().IsMatch(purpose)) || (NameOf(p) is { } name && Plain(name).Split(' ').Any(Companies.Contains));
 
     private static readonly HashSet<string> Companies = new(StringComparer.Ordinal) { "GMBH", "MBH", "AG", "KG", "KGAA", "SE", "UG", "OHG", "LTD", "INC", "SARL", "BV" };
 
@@ -145,6 +150,10 @@ public static partial class Merchants
 
     [GeneratedRegex(@"^\d{4}-\d\d-\d\dT\d\d:\d\d.*\bDebitk", RegexOptions.CultureInvariant)]
     private static partial Regex Debit();
+
+    /// <summary>So nennen Banken Kartenumsätze, an der Kasse wie im Netz.</summary>
+    [GeneratedRegex(@"\b(?:KARTENZAHLUNG|KARTENUMSATZ|DEBITKARTENUMSATZ|KARTENKAUF|VISA|MASTERCARD|MAESTRO|GIROCARD|CARD PURCHASE|CARD PAYMENT|POS PURCHASE|DEBIT CARD|PAIEMENT PAR CARTE|PAGO CON TARJETA)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex CardWords();
 
     [GeneratedRegex(@"\s+(?:sagt\s+danke|dankt)\b.*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Thanks();

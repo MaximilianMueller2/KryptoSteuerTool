@@ -1,4 +1,4 @@
-// Erzeugt src/backend/Application/Finance/brands.txt: Markennamen mit Kategorie für den Finanzplan.
+// Erzeugt src/backend/Application/Finance/brands.txt (Marken in Deutschland) und brands-world.txt (alle übrigen Länder) mit Kategorie für den Finanzplan.
 // Quelle: name-suggestion-index von OpenStreetMap (BSD-3-Clause, Hinweis bleibt in der Datei stehen).
 //   npm pack name-suggestion-index --ignore-scripts && tar xzf name-suggestion-index-*.tgz
 //   node scripts/marken-erzeugen.mjs package
@@ -30,19 +30,42 @@ const kindOf = new Map(Object.entries(KINDS).flatMap(([c, list]) => list.split('
 const plain = (t) => t.replace(/ß|ẞ/g, 'ss').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/Ä/g, 'Ae').replace(/Ö/g, 'Oe').replace(/Ü/g, 'Ue').toUpperCase().normalize('NFD').replace(/\p{Mn}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const inGermany = ({ include = ['001'], exclude = [] } = {}) => include.some((x) => ['de', '001', '150', '155', 'eu'].includes(String(x).toLowerCase())) && !exclude.map(String).includes('de');
 
-const found = new Map();
-for (const [kind, { items }] of Object.entries(JSON.parse(readFileSync(join(from, 'dist/json/nsi.min.json'), 'utf8')).nsi)) {
-  const category = kindOf.get(kind);
-  if (!category) continue;
-  for (const { displayName, locationSet, matchNames = [], tags } of items) {
-    if (!inGermany(locationSet)) continue;
-    for (const name of [displayName.split(' (')[0], tags.brand, tags.name, ...matchNames].filter(Boolean).map(plain))
-      if (/^[A-Z0-9 ]+$/.test(name) && /[A-Z]/.test(name) && name.replaceAll(' ', '').length >= 3 && !LEFT_OUT.has(name)) found.set(name, new Set([...(found.get(name) ?? []), category]));
+const { nsi } = JSON.parse(readFileSync(join(from, 'dist/json/nsi.min.json'), 'utf8'));
+/** Name → Kategorien, für alle Einträge, deren Verbreitung passt. */
+function collect(wanted, letters, taken = new Map()) {
+  const found = new Map(), kinds = new Map();
+  for (const [kind, { items }] of Object.entries(nsi)) {
+    const category = kindOf.get(kind);
+    if (!category) continue;
+    for (const { displayName, locationSet, matchNames = [], tags } of items) {
+      if (!wanted(locationSet)) continue;
+      for (const name of [displayName.split(' (')[0], tags.brand, tags.name, tags['name:en'], tags['brand:en'], ...matchNames].filter(Boolean).map(plain))
+        if (letters.test(name) && /\p{L}/u.test(name) && name.replaceAll(' ', '').length >= (/[A-Z]/.test(name) ? 3 : 2) && !LEFT_OUT.has(name) && !(taken.get(name)?.size === 1)) {
+          found.set(name, new Set([...(found.get(name) ?? []), category]));
+          kinds.set(name, new Set([...(kinds.get(name) ?? []), kind]));
+        }
+    }
   }
+  return [found, kinds];
 }
-const lines = Object.keys(KINDS).map((c) => `${c}|${[...found].filter(([, of]) => of.size === 1 && of.has(c)).map(([n]) => n).sort().join('|')}`);
 const version = JSON.parse(readFileSync(join(from, 'package.json'), 'utf8')).version;
 const licence = readFileSync(join(from, 'LICENSE.md'), 'utf8').trim().split('\n');
-writeFileSync(new URL('../src/backend/Application/Finance/brands.txt', import.meta.url),
-  [`Erzeugt mit scripts/marken-erzeugen.mjs aus name-suggestion-index ${version}. Lizenz der Namensliste:`, ...licence].map((l) => `# ${l}`.trimEnd()).concat(lines, '').join('\n'));
-console.log(lines.map((l) => `${l.split('|')[0]} ${l.split('|').length - 1}`).join(', '), 'mehrdeutig:', [...found].filter(([, of]) => of.size > 1).map(([n]) => n).join(', '));
+function write(file, found) {
+  const lines = Object.keys(KINDS).map((c) => `${c}|${[...found].filter(([, of]) => of.size === 1 && of.has(c)).map(([n]) => n).sort().join('|')}`);
+  writeFileSync(new URL(`../src/backend/Application/Finance/${file}`, import.meta.url),
+    [`Erzeugt mit scripts/marken-erzeugen.mjs aus name-suggestion-index ${version}. Lizenz der Namensliste:`, ...licence].map((l) => `# ${l}`.trimEnd()).concat(lines, '').join('\n'));
+  console.log(file, lines.map((l) => `${l.split('|')[0]} ${l.split('|').length - 1}`).join(', '), 'mehrdeutig:', [...found].filter(([, of]) => of.size > 1).length);
+}
+const [german] = collect(inGermany, /^[A-Z0-9 ]+$/);
+const [, every] = collect(() => true, /^[A-Z0-9 ]+$/);
+const hasMarket = (kinds) => kinds.has('brands/shop/supermarket') || kinds.has('brands/shop/wholesale');
+// Weltweit eingetragen ist von manchem Supermarkt nur die Tankstelle.
+for (const [name, of] of german) if (of.size === 1 && of.has('Transport') && hasMarket(every.get(name))) { german.set(name, new Set(['Groceries'])); console.log('Supermarkt:', name); }
+write('brands.txt', german);
+const [world, kinds] = collect(() => true, /^[\p{L}\p{N} ]+$/u, german);
+// Große Ketten verkaufen auch Reifen, Brillen und Benzin. Wer einen Supermarkt hat, ist einer; wer Zapfsäulen hat, ist sonst eine Tankstelle.
+for (const [name, of] of world)
+  if (of.size > 1)
+    if (hasMarket(kinds.get(name))) world.set(name, new Set(['Groceries']));
+    else if (kinds.get(name).has('brands/amenity/fuel')) world.set(name, new Set(['Transport']));
+write('brands-world.txt', world);
