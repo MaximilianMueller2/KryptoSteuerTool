@@ -30,9 +30,10 @@ Einkommen, freies Geld und Prognose erscheinen nur mit Bankumsätzen. Ohne sie b
 3. eigene Überweisung: vom oder aufs Hauptkonto „Gespart und angelegt“, sonst „Umgebucht“
 4. Branchencode der Karte (MCC, ISO 18245)
 5. bekannter Name aus den eigenen Listen
-6. eine von rund 2.500 Marken aus `brands.txt` (`Brands`)
-7. bei Bankumsätzen Wörter im Verwendungszweck, etwa „Kreditrate“ oder „Spende“
-8. „Nicht zugeordnet“: Dann fragt die Liste „Was war das?“
+6. eine von rund 2.500 Marken in Deutschland oder 15.000 in anderen Ländern (`Brands`)
+7. ein Wort im Namen, das das Geschäft nennt (`TradeWords`, `Umlauts.StemOf`): „Dorfbäckerei“ verrät es immer, kurze Wörter wie „Bar“ oder „Tank“ nur bei Unternehmen
+8. bei Bankumsätzen Wörter im Verwendungszweck, etwa „Kreditrate“ oder „Spende“
+9. „Nicht zugeordnet“: Dann fragt die Liste „Was war das?“
 
 Namen aus einzelnen Buchstaben („C&A“, „1&1“) zählen nur am Anfang; sonst machte die Rechtsform „S.C.A.“ jede PayPal-Zahlung zu C&A. Nennt PayPal den Laden nicht, bleibt die Zahlung nicht zugeordnet. Den Geldautomaten nennen Sparkassen und Volksbanken „GA NR…“. Allgemeine Wörter wie „Restaurant“, „Parkhaus“ oder „Fitness“ ordnen auch Läden zu, die in keiner Liste stehen.
 
@@ -40,7 +41,11 @@ Namen aus einzelnen Buchstaben („C&A“, „1&1“) zählen nur am Anfang; son
 
 Ziel ist, dass jede Ausgabe zugeordnet ist. Was die App nicht erkennt, fragt sie genau einmal.
 
-**Marken** (`Brands`, `brands.txt`): Namen und Branchen aus dem name-suggestion-index von OpenStreetMap (BSD-3-Clause, Hinweis steht in der Datei), nur was es in Deutschland geben kann. `scripts/marken-erzeugen.mjs` erzeugt die Liste neu.
+**Marken** (`Brands`): Namen und Branchen aus dem name-suggestion-index von OpenStreetMap (BSD-3-Clause, Hinweis steht in den Dateien). `scripts/marken-erzeugen.mjs` erzeugt beide Listen neu: `brands.txt` mit allem, was es in Deutschland geben kann, und seit #168 `brands-world.txt` mit den übrigen Ländern.
+
+- **Keine Läden von Hand eintragen** (ausdrücklicher Wunsch, #168): Eine gepflegte Liste hilft nur in einer Gegend. Was die offene Datenbank nicht kennt, etwa kleine örtliche Ketten, fragt die App einmal.
+- Die weltweite Liste gilt nur für Unternehmen und nur mit dem ganzen Namen oder mindestens zwei Wörtern am Anfang; unter so vielen Namen wäre ein einzelnes Wort schnell Zufall. Ketten mit mehreren Branchen gelten als Supermarkt, wenn sie einen haben, sonst als Tankstelle.
+- **Unlesbare Umlaute** („B.ckerei“): `Umlauts` ergänzt sie nur, wenn danach ein bekanntes Wort entsteht. Kennungen folgen weiter der Schreibweise der Bank, sonst gälten gespeicherte Antworten nicht mehr.
 
 - Eine falsche Zuordnung ist schlimmer als eine Frage, weil sie niemandem auffällt. Der ganze Name darf immer passen, der Anfang nur bei Unternehmen (Karte oder Rechtsform). Marken, die auch Nachname oder gewöhnliches Wort sind, gelten nie nur am Anfang (`NotAlone`): „Adler Reinigung“ ist kein Modehaus.
 - 37 Marken mit mehreren Branchen fehlen absichtlich.
@@ -123,7 +128,17 @@ Bewusst weggelassen: Durchschnitte fremder Haushalte und Faustregeln wie 50/30/2
 
 ## 3. Was läuft regelmäßig?
 
-`Recurring.Find` erkennt Abos, Verträge, feste Kosten und regelmäßige Einnahmen allein an Abstand und Betrag, je Händler:
+`Recurring.Find` erkennt Abos, Verträge, feste Kosten und regelmäßige Einnahmen je Händler. **Zuerst zählt, wer das Geld bekommt, dann erst der Abstand** (#168, `Contracts`): Wer jeden Samstag einkauft oder tankt, hat keinen Vertrag, auch wenn der Betrag zufällig zweimal gleich ist.
+
+| Empfänger | gilt als regelmäßig |
+|---|---|
+| Zahlung an der Kasse, Supermarkt, Restaurant, Tankstelle, Parkplatz, Taxi, Zigaretten, Bargeld | nie |
+| Läden, Freizeit, Gesundheit, Reisen, Fahrkarten | nur bei festem Betrag und mindestens viermal, nie mit Preissprung |
+| Unbekannter Empfänger einer Überweisung | nach der Tabelle unten, jährlich erst ab dreimal, wöchentlich nur mit festem Betrag |
+| Anbieter von Verträgen (Wohnen, Handy und Netz, Versicherung, Steuern, Kredit, Bildung) | nach der Tabelle unten |
+| Zweck oder Name nennt einen Vertrag („Mitgliedsbeitrag“, „Abo“, „Deutschlandticket“, „Subscription“) | nach der Tabelle unten, auch bei Läden |
+
+Nichts davon hängt an einem Land: Ob eine Karte an der Kasse steckte, sieht man am Umsatz selbst, die Branche kommt vom Kartencode oder aus der Markenliste.
 
 | Rhythmus | Abstand | Spielraum | mindestens |
 |---|---|---|---|
@@ -135,12 +150,22 @@ Bewusst weggelassen: Durchschnitte fremder Haushalte und Faustregeln wie 50/30/2
 
 - **Fester Betrag:** gleich bis auf 1 %. Springt er einmal um höchstens die Hälfte und bleibt dann, ist es eine Preisänderung desselben Vertrags.
 - **Schwankender Betrag** (Strom, Handy): mindestens fünfmal, höchstens 35 % von der Mitte entfernt und nur drei Tage Spielraum. Sonst sähe jeder monatliche Einkauf aus wie ein Vertrag.
-- **Mehrere Verträge** beim selben Anbieter trennt der Betrag.
+- **Mehrere Verträge** beim selben Anbieter trennt der Betrag. Nur zwei gleiche Beträge zählen dabei nicht, wenn es dort noch mehr als zwei andere Zahlungen gibt.
 - **Beendet** ist, was länger als der doppelte Spielraum ausblieb, aber nur, soweit die Daten reichen.
 - **Preiserhöhung:** Hinweis für 120 Tage, bis man ihn wegklickt. **Vielleicht doppelt bezahlt:** derselbe Betrag ab 20 € beim selben Händler binnen zwei Tagen, in den letzten 120 Tagen. Kommt das dort öfter vor oder kam das Geld zurück, schweigt die App.
 - Alles lässt sich dauerhaft ausblenden und wieder zeigen. Hinweise bleiben auch am zugeklappten Teil sichtbar.
 
-Alle Grenzen sind gesetzt, nicht gemessen.
+**Gemessen** (#168, `HouseholdTests`: 30 erfundene Haushalte, je zwei Jahre, 222 Verträge, jeder dritte Einkauf mit glattem Betrag):
+
+| | vorher | jetzt |
+|---|---|---|
+| echte Verträge gefunden | 222 | 222 |
+| fälschlich als regelmäßig gemeldet | 103 | 0 |
+| Ausgaben eines Monats lagen in der vorausgesagten Spanne | 81 % | 88 % |
+
+Dazu prüft `PaymentCollectionTests` rund 150 erfundene Zahlungen aus `payments.tsv` in den Schreibweisen vieler Banken und Länder. **Jeder gemeldete Fehlgriff wird dort eine Zeile**, mit erfundenem Namen. Wie viele echte Zahlungen offen bleiben, ist nicht gemessen.
+
+Die Grenzen selbst sind gesetzt.
 
 ## 4. Wie viel ist frei?
 

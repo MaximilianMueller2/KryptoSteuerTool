@@ -118,9 +118,43 @@ public static partial class Categorizer
         (C.Saving, ["SPAREN", "SPARPLAN", "SPARRATE", "SPARBUCH", "SPARKONTO", "SPARZIEL", "TAGESGELD", "TAGESGELDKONTO", "FESTGELD", "RUECKLAGE", "RUECKLAGEN", "NOTGROSCHEN", "BAUSPAREN", "BAUSPARVERTRAG", "BAUSPARKASSE", "WERTPAPIERSPARPLAN", "ETF SPARPLAN", "DEPOT", "GELDANLAGE"]),
     ]);
 
-    private static C? OfName(Payment p) => Names.Find(Merchants.NameOf(p)) ?? (p.Merchant is { } name && CashMachine().IsMatch(name) ? C.Cash : (C?)null) ?? BrandOf(p) ?? Purposes.Find(p.Purpose) ?? Purposes.Find(p.Merchant);
+    private static C? OfName(Payment p)
+    {
+        var name = Merchants.ReadableOf(p);
+        return Names.Find(name) ?? (p.Merchant is { } m && CashMachine().IsMatch(m) ? C.Cash : (C?)null) ?? BrandOf(p) ?? TradeOf(p, name) ?? Purposes.Find(p.Purpose) ?? Purposes.Find(p.Merchant);
+    }
 
-    private static C? BrandOf(Payment p) => Merchants.ShopOf(p) is { Service: false } shop ? Brands.Find(shop.Key, Merchants.IsBusiness(p)) : null;
+    private static C? BrandOf(Payment p) => Merchants.ShopOf(p) is { Service: false } shop && Merchants.KeyOf(shop.Name) is { } key ? Brands.Find(key, Merchants.IsBusiness(p)) : null;
+
+    /// <summary>Was der Name über das Geschäft sagt: „Dorfbäckerei“ immer, ein kurzes Wort wie „Bar“ nur, wenn sicher kein Mensch dahintersteht.</summary>
+    private static C? TradeOf(Payment p, string? name)
+    {
+        if (name is null) return null;
+        var business = Merchants.IsBusiness(p);
+        // Geld von der fremden Bank: Der Automat gibt nur Scheine aus.
+        if (Merchants.IsCard(p.Merchant, p.Purpose) && p.Amount % 10 == 0 && Bank().IsMatch(Merchants.Plain(name))) return C.Cash;
+        return (business ? TradeWords.Find(Merchants.ShopOf(p)?.Name) : null) ?? Umlauts.StemOf(name);
+    }
+
+    /// <summary>Wörter aller Listen, um unleserliche Umlaute zu ergänzen.</summary>
+    internal static IEnumerable<string> Words => Names.Words.Concat(TradeWords.Words);
+
+    /// <summary>Wörter, die das Geschäft nennen. Manche sind auch Nachnamen, deshalb gelten sie nur bei Unternehmen.</summary>
+    private static readonly NameTable TradeWords = new(
+    [
+        (C.Groceries, ["LEBENSMITTEL", "FRISCHMARKT", "FRISCHEMARKT", "VERBRAUCHERMARKT", "EINKAUFSMARKT", "NAHVERSORGER", "EINKAUFSZENTRUM", "DORFLADEN", "BIOLADEN", "BIOMARKT", "NATURKOST", "REFORMHAUS", "FEINKOST", "DELIKATESSEN", "OBST", "GEMUESE", "KAESE", "WURST", "METZGER", "FLEISCHER", "FISCH", "BACKSTUBE", "BACKSHOP", "BACKHAUS", "BAECKER", "BROT", "KONDITOR", "GETRAENKE", "GETRAENKEHANDEL", "WEINHANDLUNG", "WEINHANDEL", "WEINE", "VINOTHEK", "SPIRITUOSEN", "MINIMARKT", "ASIAMARKT", "ASIA MARKT", "WOCHENMARKT", "SUESSWAREN", "SUPERMARKET", "GROCERY", "GROCERIES", "FOODS", "FOOD MART", "BAKERY", "BUTCHER", "LIQUOR", "SUPERMERCADO", "SUPERMARCHE", "BOULANGERIE", "PANADERIA"]),
+        (C.EatingOut, ["BISTRO", "GRILL", "BAR", "PUB", "KNEIPE", "LOUNGE", "TAVERNE", "TAVERNA", "TRATTORIA", "OSTERIA", "WIRTSHAUS", "WIRTSCHAFT", "GASTSTAETTE", "GASTWIRTSCHAFT", "WEINSTUBE", "BURGER", "PIZZA", "PASTA", "RAMEN", "POKE", "BOWL", "WOK", "CAFETERIA", "CAFFE", "COFFEE", "KAFFEE", "KAFFEEROESTEREI", "KAFFEEHAUS", "EISDIELE", "EISMANUFAKTUR", "GELATO", "GELATERIA", "MENSA", "CATERING", "STEAKHOUSE", "BRAUEREI", "BRAEUSTUBE", "BRAEU", "DINER", "FOODTRUCK", "SNACK", "KITCHEN", "CANTINA", "CREPERIE", "PATISSERIE", "RESTAURANTE", "RISTORANTE", "TAQUERIA", "TEA HOUSE", "STEAK"]),
+        (C.Transport, ["TANK", "TANKEN", "TANKHOF", "TANKCENTER", "AUTOHOF", "RASTHOF", "RASTSTAETTE", "RASTANLAGE", "WASCHPARK", "WASCHANLAGE", "WASCHSTRASSE", "CARWASH", "CAR WASH", "PARKPLATZ", "PARKGARAGE", "PARKSCHEIN", "PARKSCHEINAUTOMAT", "PARKRAUM", "PARKING", "TS", "SB TANKSTELLE", "REIFEN", "REIFENSERVICE", "REIFENHANDEL", "KFZ", "KFZ SERVICE", "AUTOTEILE", "AUTOSERVICE", "AUTOREPARATUR", "VERKEHRSBETRIEB", "NAHVERKEHR", "TAXI", "TAXIBETRIEB", "FAEHRE", "FAHRRAD", "FAHRRADLADEN", "ZWEIRAD", "LADESTATION", "CHARGING", "GAS STATION", "FUEL", "PETROL", "PETROLEUM", "SERVICE STATION", "TANKSTATION", "STATION SERVICE", "GASOLINERA", "TRANSIT", "METRO", "RAILWAY"]),
+        (C.Travel, ["PENSION", "CAMPING", "FLUGHAFEN", "AIRPORT", "RESORT", "FERIENPARK", "FERIENWOHNUNGEN", "APARTMENTS", "REISEN", "MOTEL", "HOSTEL", "INN", "AIRLINES"]),
+        (C.Leisure, ["KIOSK", "LOTTO", "TABAK", "TABAKWAREN", "BERGBAHN", "BERGBAHNEN", "SEILBAHN", "SKIPASS", "SKISCHULE", "GOLF", "GOLFCLUB", "BOWLING", "MINIGOLF", "ZOO", "TIERPARK", "FREIBAD", "HALLENBAD", "SAUNA", "THERMEN", "KLETTERHALLE", "BOULDERHALLE", "BUCHHANDLUNG", "BUECHER", "BUCHLADEN", "SPIELWAREN", "FESTIVAL", "TICKETS", "KULTURZENTRUM", "KONZERTHAUS", "SPORTVEREIN", "TENNISCLUB", "YOGA", "TANZSCHULE", "SPORTPARK", "VERANSTALTUNGS", "GYM"]),
+        (C.Shopping, ["MODEHAUS", "MODEN", "FASHION", "SCHUHE", "SCHUHHAUS", "BOUTIQUE", "KAUFHAUS", "TEXTILIEN", "GESCHENKE", "SCHREIBWAREN", "ELEKTRONIK", "UHREN", "SCHMUCK", "SECONDHAND", "OUTLET", "SOUVENIR", "SOUVENIRS", "DEPOT", "STORE"]),
+        (C.Housing, ["MOEBEL", "KUECHEN", "KUECHENSTUDIO", "BAUSTOFFE", "EISENWAREN", "HAUSHALTSWAREN", "FLORISTIK", "PFLANZEN", "REINIGUNG", "TEXTILREINIGUNG", "WAESCHEREI", "WASCHSALON", "SCHREINEREI", "WERTSTOFFHOF"]),
+        (C.Health, ["SALON", "HAIR", "HAIRSTYLING", "FRISEURE", "FRISEURSALON", "FRISOER", "COIFFEUR", "BARBER", "KOSMETIK", "BEAUTY", "NAILS", "MASSAGE", "PHYSIO", "ARZTPRAXIS", "ZAHNARZTPRAXIS", "GEMEINSCHAFTSPRAXIS", "HOERAKUSTIK", "HOERGERAETE", "OPTIKER", "AUGENOPTIK", "BRILLEN", "TATTOO", "PHARMACY", "PHARMACIE", "FARMACIA", "APOTEK", "DENTAL", "CLINIC"]),
+        (C.Pets, ["ZOOFACHMARKT", "TIERBEDARF", "TIERNAHRUNG", "TIERFUTTER"]),
+    ]);
+
+    [GeneratedRegex(@"\b(SPARKASSE|VOLKSBANK|RAIFFEISENBANK|VR BANK|SPARDA BANK|COMMERZBANK|DEUTSCHE BANK|POSTBANK|REISEBANK|EURONET|CARDTRONICS)\b", RegexOptions.CultureInvariant)]
+    private static partial Regex Bank();
 
     /// <summary>So nennen Sparkassen und Volksbanken den Geldautomaten: „GA NR00001234 BLZ…“.</summary>
     [GeneratedRegex(@"^GA\s*NR\s*\d", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
@@ -130,6 +164,8 @@ public static partial class Categorizer
     private sealed class NameTable
     {
         private readonly Dictionary<string, (string Name, C Category, int Rank)[]>.AlternateLookup<ReadOnlySpan<char>> byFirst;
+
+        public IEnumerable<string> Words => byFirst.Dictionary.Values.SelectMany(v => v).SelectMany(n => n.Name.Split(' '));
 
         public NameTable((C Category, string[] Names)[] rows) =>
             byFirst = rows.SelectMany(r => r.Names.Select(n => (Name: n, r.Category))).Select((n, rank) => (n.Name, n.Category, Rank: rank)).GroupBy(n => n.Name.Split(' ')[0])
