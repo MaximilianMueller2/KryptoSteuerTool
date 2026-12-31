@@ -7,6 +7,7 @@
   <mat-progress-bar mode="indeterminate" />
 }
 @if (shown(); as l) {
+  @if (wantedDone()) { <p class="muted" data-testid="wanted-done">Zu {{ coin() }} ist für {{ draft.year() }} nichts mehr offen.</p> }
   @if (count() === 0 && blocked().length === 0) {
     <div class="banner ok" data-testid="empty"><mat-icon>task_alt</mat-icon>
       <span class="grow" i18n="@@reviewStep.empty">Alles klar: Für {{ draft.year() }} ist nichts offen.</span>
@@ -53,7 +54,7 @@
 
       <ul class="items">
         @for (item of visible(g.kind, g.items); track item.id) {
-          <li data-testid="item">
+          <li data-testid="item" [class.wanted]="isWanted(item)" [attr.id]="item.id === firstWanted() ? wantedAnchor : null">
             @if (headline(item); as h) {
               <p class="headline" data-testid="headline"><strong>{{ h.what }}</strong>&ngsp;<span class="muted">{{ h.where }}</span></p>
             }

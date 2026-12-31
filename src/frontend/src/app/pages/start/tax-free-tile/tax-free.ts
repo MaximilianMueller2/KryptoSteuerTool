@@ -9,7 +9,7 @@ export interface TaxFree {
   percent: number | null;
   coins: HoldingGroup[]; more: number;
   /** Coins mit ungeklärten Punkten; sie zählen nicht mit, weil ihre Menge falsch sein kann. */
-  open: string[];
+  open: HoldingGroup[];
   /** Was als Nächstes steuerfrei wird. */
   next: { asset: string; day: string; all: boolean } | null;
 }
@@ -26,7 +26,7 @@ export function taxFree(holdings: Holding[], prices: Record<string, number> | nu
   const coming = sure.flatMap((g) => g.parts.flatMap((h) => [h.nextTaxFreeFrom, h.allTaxFreeFrom].filter((d) => Date.parse(d) > now).map((day) => ({ asset: g.asset, day, all: day === g.parts.map((p) => p.allTaxFreeFrom).sort().at(-1) }))));
   return {
     percent: totalEur > 0 ? (freeEur / totalEur) * 100 : null,
-    coins: listed, more: sure.length - listed.length, open: groups.filter((g) => g.open).map((g) => g.asset),
+    coins: listed, more: sure.length - listed.length, open: groups.filter((g) => g.open),
     next: coming.sort((a, b) => a.day.localeCompare(b.day))[0] ?? null,
   };
 }

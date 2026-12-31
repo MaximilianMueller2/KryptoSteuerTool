@@ -378,6 +378,8 @@ export interface Holding {
   allTaxFreeFrom: string;
   /** Zu diesem Coin sind Punkte ungeklärt: Menge und Kaufpreis können noch falsch sein. */
   open: boolean;
+  /** Was genau offen ist, in welchem Jahr und bei welchem Coin man es klärt: Fehlt bei einem Tausch der Kurs des einen, wartet auch der andere. */
+  gap?: { kind: string; year: number | null; asset: string } | null;
 }
 
 export interface ConnectionStatus {

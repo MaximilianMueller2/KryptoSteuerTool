@@ -364,7 +364,7 @@ describe('Finanzplan', () => {
     const hint: Hint = { id: 'double:a+b', kind: 'Double', name: 'Möbel', amount: 89, day: '2026-06-04', likely: false, idea: null };
     const { http, fixture } = await open(view, [], [], NO_IDEAS, { ...NO_HINTS, hints: [hint] });
     expect(text(fixture, 'double:a+b')).toContain('Vielleicht doppelt bezahlt: Möbel');
-    expect(el(fixture, 'hint-open')!.getAttribute('href')).toBe('/finanzplan?ansicht=regelmaessig');
+    expect(el(fixture, 'hint-open')!.getAttribute('href')).toBe('/finanzplan?ansicht=regelmaessig&eintrag=double:a%2Bb');
     const answer = async (dismissed: boolean, hints: Hint[]) => {
       const put = http.expectOne('/api/finance/dismissed');
       expect(put.request.body).toEqual({ id: 'double:a+b', dismissed });

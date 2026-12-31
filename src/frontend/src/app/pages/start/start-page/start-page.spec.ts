@@ -68,19 +68,19 @@ describe('Startseite', () => {
     expect(without.href('finance-connect')).toBe('/konten?art=bank');
     expect(el(without.fixture, 'finance-free')).toBeNull();
     TestBed.resetTestingModule();
-    const { fixture, href } = open(data, [], undefined, { bank: true, free: 1256.7, last: { month: '2026-11-01', left: -80 }, hints: [{ id: 'due:x', kind: 'Due', name: 'Kfz', amount: 412, day: '2027-01-04', likely: false, idea: null }] });
+    const { fixture, href } = open(data, [], undefined, { bank: true, free: 1256.7, last: { month: '2026-11-01', left: -80 }, hints: [{ id: 'due:kfz:2027-01-04', kind: 'Due', name: 'Kfz', amount: 412, day: '2027-01-04', likely: false, idea: null }] });
     expect(text(fixture, 'finance-free')).toBe('1.257 €sind im üblichen Monat frei');
     expect(text(fixture, 'finance-last')).toContain('November 2026: 80 € mehr ausgegeben als eingenommen');
     expect(href('finance-last')).toBe('/finanzplan?ansicht=monat');
-    expect(text(fixture, 'todo-due:x')).toContain('Kfz wird bald abgebucht');
-    expect(href('todo-due:x')).toBe('/finanzplan?ansicht=regelmaessig');
+    expect(text(fixture, 'todo-due:kfz:2027-01-04')).toContain('Kfz wird bald abgebucht');
+    expect(href('todo-due:kfz:2027-01-04')).toBe('/finanzplan?ansicht=regelmaessig&eintrag=regular:kfz');
     expect(el(fixture, 'finance-connect')).toBeNull();
   });
 
   it('nennt Konten nach Wert mit ihrem Stand und meldet veraltete unter „Zu erledigen“', () => {
     const { fixture } = open({ years: [year], accounts: 2, transactions: 18, accountStats: [account('b', 'Bitget'), account('a', 'Bitvavo')] });
     expect(text(fixture, 'start-accounts')).toMatch(/Bitvavo.*Stand vor 3 Monaten.*1\.000 €.*Bitget.*Stand heute.*235 €/);
-    expect(text(fixture, 'todo-stale')).toContain('1 Konto vielleicht nicht aktuell');
+    expect(text(fixture, 'todo')).toMatch(/Bitvavo: zuletzt vor 3 Monaten aktualisiert/);
   });
 
   it('trennt Besitz und Schulden und bündelt alles Offene', () => {
@@ -88,7 +88,7 @@ describe('Startseite', () => {
     const { http, fixture, href } = open({ years: [year], accounts: 2, transactions: 18, accountStats: [account('a', 'Bitvavo')] });
     expect(el(fixture, 'debt')).toBeNull();
     expect([href('todo-tax'), href('todo-bank')]).toEqual([`/meldung/neu?jahr=${year}`, '/konten?art=bank']);
-    expect(text(fixture, 'todo-tax')).toContain(`Steuer ${year}: 2 Schritte offen`);
+    expect(text(fixture, 'todo-tax')).toContain(`Steuer ${year}: Krypto prüfen`);
     (fixture.componentInstance as unknown as { load(): void }).load();
     http.expectOne('/api/wealth').flush({ atUtc: days(0), totalEur: 834.5, groups: [{ class: 'Crypto', valueEur: 1234.5, positions: [position('a', 'BTC', 1234.5)], withoutValue: [] }, debt], cashHints: [], problems: [] });
     fixture.detectChanges();

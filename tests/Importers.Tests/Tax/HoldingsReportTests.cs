@@ -25,7 +25,7 @@ public class HoldingsReportTests
     private static IReadOnlyList<HoldingView> Build(params Transaction[] transactions)
     {
         var result = new TaxData(transactions, [Sol, Eth, Eur], [], [], null).Run(new TaxRunRequest { Year = 2025 }, null).Result;
-        return HoldingsReport.Build(result, new[] { Sol, Eth, Eur }.ToDictionary(a => a.Id), new Dictionary<Guid, string> { [Account] = "Kraken" }, Today);
+        return HoldingsReport.Build(result, new[] { Sol, Eth, Eur }.ToDictionary(a => a.Id), new Dictionary<Guid, string> { [Account] = "Kraken" }, transactions, Today);
     }
 
     [Fact]
@@ -72,5 +72,6 @@ public class HoldingsReportTests
             Tx("2025-02-01T10:00:00Z", TransactionType.Trade, (Sol, -15), (Eth, 1)));
 
         holdings.Single(h => h.Asset == "SOL").Open.Should().BeTrue();
+        holdings.Single(h => h.Asset == "SOL").Gap.Should().Be(new HoldingGap(FindingKind.MissingPrice, 2025, "ETH"), "geklärt wird es beim anderen Coin des Tauschs, und dorthin führt der Hinweis");
     }
 }

@@ -238,6 +238,15 @@ Unterseite „Sparen“, sobald es einen Vorschlag gibt, auch ohne Bank. `Ideas.
 - **„Mach ich“** merkt sich Tag und Kosten. Danach misst die App: bei Verträgen jede ausgebliebene oder günstigere Zahlung, bei Gebühren, Funding, Gewohnheiten und Kategorien nach 90 Tagen den Unterschied zum alten Tempo, soweit Buchungen bekannt sind. Fehlen die Zahlungen, heißt es „nicht messbar“, nie 0 €. Hinweise zur Steuer und eigene Angaben lassen sich nur abhaken.
 - **„Passt so“** blendet dauerhaft aus; Hinweise zur Steuer gelten je Jahr.
 
+**Was steckt dahinter? (#170, `IdeaProofs`, `Idea.Proof`, `pages/finance/idea-proof`)** Wer einen Vorschlag antippt, sieht sofort den Grund und muss nirgends suchen:
+
+- **Monate** als kleine Balken; hervorgehoben sind beim Anstieg die letzten drei, bei „ging schon günstiger“ die eigenen günstigen Monate.
+- **Läden** mit Betrag im Monat und dem Stand davor, geordnet nach dem Unterschied: bei „Teurer geworden“ die, bei denen mehr zusammenkam, bei „ging schon günstiger“ die, die in den übrigen Monaten dazukamen. Höchstens vier, der Rest als Zahl.
+- **Tage und Beträge** der neuesten sechs Zahlungen je Laden.
+- Bei eigenen Angaben und dem Freistellungsauftrag gibt es keine einzelnen Zahlungen, dann fehlt der Teil. An eine KI geht davon nichts.
+
+**Eine Liste statt zwei.** Bis #169 standen dieselben Vorschläge unter der Vorausschau noch einmal zum Anhaken. Jetzt hat jeder Vorschlag vorn einen Haken: Er rechnet nur in der Vorausschau darüber mit und speichert nichts. „Mach ich“ ist der Vorsatz, den die App nachmisst. Eigenes trägt man direkt darunter ein (`own-habit`).
+
 Alle Grenzen sind gesetzt, nicht gemessen. Ablaufende Haltefristen zeigt schon die Startseite.
 
 ## 7. Wie viel kann ich sparen?
@@ -260,7 +269,7 @@ Alle Grenzen sind gesetzt. Kursgewinne, Zinsen und Dividenden stehen bewusst nic
 
 **„Vorher“** schreibt fort, was die App aus den vollen Monaten gelernt hat (mindestens drei): übliches Einkommen, Verträge in dem Monat, in dem sie fällig werden, üblicher Alltag und ein gleichmäßiger Anteil für Seltenes. Gelerntes heißt gemessene Mitte, kein lernendes Modell.
 
-**„Nach Optimierungen“** zieht ab, was angehakt ist (`leversOf`, `pages/finance/levers`): Gewohnheiten zur Hälfte, weil kaum jemand ganz verzichten will, Abos und Bankgebühren ganz, Verteuerungen zurück auf den Stand davor. Verträge zum Vergleichen fehlen, weil niemand weiß, was ein Wechsel bringt. Schon Vorgenommenes zählt bis zu 90 Tage als „schon vorgenommen“; danach steckt es in den Zahlungen selbst. Welche Häkchen gesetzt sind, merkt sich der Browser.
+**„Nach Optimierungen“** zieht ab, was angehakt ist (`leversOf` in `pages/finance/ideas/levers-view.ts`): Gewohnheiten zur Hälfte, weil kaum jemand ganz verzichten will, Abos und Bankgebühren ganz, Verteuerungen zurück auf den Stand davor. Verträge zum Vergleichen fehlen, weil niemand weiß, was ein Wechsel bringt. Schon Vorgenommenes zählt bis zu 90 Tage als „schon vorgenommen“; danach steckt es in den Zahlungen selbst. Welche Häkchen gesetzt sind, merkt sich der Browser.
 
 - **Bild:** oben „Vorher → Nach Optimierungen“ und der Unterschied im Jahr. Darunter Balken (`core/charts/group-bars`): grau die gemessenen Monate, gestreift der laufende, dann je Monat zwei Balken nebeneinander. Gestrichelt ist die vereinbarte Sparrate. Antippen nennt die Zahlen, eine Tabelle steht aufgeklappt darunter.
 - **Farben:** Blau und Grün sind auch bei Farbfehlsichtigkeit getrennt (OKLab-Abstand ab 12, gerechnet mit der Simulation nach Machado); im Dunklen ist das Grün dafür heller als sonst. Reihenfolge und Legende sagen dasselbe ohne Farbe.
@@ -283,6 +292,8 @@ Alle Grenzen sind gesetzt. Kursgewinne, Zinsen und Dividenden stehen bewusst nic
 5. teurer geworden in den letzten 120 Tagen
 6. ein Ziel, das bis zum Termin nicht zu schaffen ist
 7. übrige Vorschläge, ohne „vergleichen“ und „ging schon günstiger“: Was sich nur vielleicht lohnt, drängt sich nicht auf
+
+**Jeder Hinweis führt genau zu seiner Ursache** (#170, `entryOf` und `queryFor` in `hint-view.ts`): Die Adresse nennt mit `eintrag=` den Vorschlag, den Vertrag, das Ziel oder den Monat. Die Seite springt dorthin, klappt ihn auf und hebt ihn hervor; siehe [34](34-bedienkonzept.md). Auch „Was war anders?“ im Rückblick klappt je Kategorie die Zahlungen auf.
 
 Ausblenden gilt dauerhaft und an allen Stellen, an denen derselbe Hinweis steht; gleich danach lässt es sich zurücknehmen. Eine neue Preiserhöhung oder ein neuer Termin meldet sich wieder.
 

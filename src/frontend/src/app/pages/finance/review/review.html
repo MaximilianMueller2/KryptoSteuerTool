@@ -15,7 +15,10 @@
     @if (r.changes.length || r.contracts.length) {
       <ul data-testid="review-changes">
         @for (c of r.changes; track c.id) {
-          <li><mat-icon aria-hidden="true">{{ c.icon }}</mat-icon><span class="grow"><span>{{ c.label }}</span>@if (c.main?.merchant; as m) { <span class="muted small">vor allem {{ m }}, {{ eur(-c.main!.amount) }}</span> }</span><span class="change">{{ c.change > 0 ? eur(c.change) + ' mehr' : eur(-c.change) + ' weniger' }}</span></li>
+          <li class="open"><details [attr.data-testid]="'change-' + c.id"><summary><mat-icon aria-hidden="true">{{ c.icon }}</mat-icon><span class="grow"><span>{{ c.label }}</span>@if (c.main?.merchant; as m) { <span class="muted small">vor allem {{ m }}, {{ eur(-c.main!.amount) }}</span> }</span><span class="change">{{ c.change > 0 ? eur(c.change) + ' mehr' : eur(-c.change) + ' weniger' }}</span><mat-icon class="arrow" aria-hidden="true">expand_more</mat-icon></summary>
+            <div class="inside small"><p>Üblich sind {{ eur(c.usual) }} im Monat, diesmal waren es {{ eur(c.usual + c.change) }}.</p>
+              @if (c.payments.length) { <ul>@for (p of c.payments.slice(0, 8); track p.id) { <li><span class="muted day">{{ p.day | date: 'dd.MM.' }}</span><span class="grow">{{ titleOf(p) }}</span><span class="change">{{ eur(-p.amount) }}</span></li> }</ul> }
+              @if (c.payments.length > 8) { <p class="muted">und {{ c.payments.length - 8 }} kleinere</p> }</div></details></li>
         }
         @for (n of r.contracts; track n.id) { <li><mat-icon aria-hidden="true">{{ n.icon }}</mat-icon><span class="grow">{{ n.text }}</span></li> }
       </ul>
@@ -23,7 +26,7 @@
 
     @if (r.largest.length) {
       <h4 i18n="@@review.largest">Größte einzelne Ausgaben</h4>
-      <ul data-testid="review-largest">@for (p of r.largest; track p.id) { <li><span class="muted day">{{ p.day | date: 'dd.MM.' }}</span><span class="grow">{{ p.merchant ?? 'Ohne Namen' }}</span><span class="change">{{ eur(-p.amount) }}</span></li> }</ul>
+      <ul data-testid="review-largest">@for (p of r.largest; track p.id) { <li><span class="muted day">{{ p.day | date: 'dd.MM.' }}</span><span class="grow">{{ titleOf(p) }}</span><span class="change">{{ eur(-p.amount) }}</span></li> }</ul>
     }
     <p class="small"><a routerLink="/finanzplan" [queryParams]="{ ansicht: 'ausgaben' }" data-testid="review-all" i18n="@@review.all">Alle Ausgaben ansehen</a></p>
     <details class="more"><summary i18n="@@review.how">So gerechnet</summary>

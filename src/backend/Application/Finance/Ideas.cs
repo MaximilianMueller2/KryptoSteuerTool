@@ -23,6 +23,8 @@ public sealed record Idea(string Id, IdeaKind Kind, string? Name, decimal Amount
     public int? Count { get; init; }
     /// <summary>Kategorie, um die es geht.</summary>
     public C? Category { get; init; }
+    /// <summary>Welche Läden und Tage dahinterstecken; <c>null</c> bei eigenen Angaben und Steuern.</summary>
+    public IdeaProof? Proof { get; init; }
 }
 
 /// <summary>Vorschlag, den der Nutzer umsetzt.</summary>
@@ -109,7 +111,7 @@ public static partial class Ideas
             var (year, count) = (-topic.Sum(t => t.Payment.Amount) * 12m / months.Count, topic.Count(t => t.Payment.Amount < 0));
             // Ein einzelner Besuch ist keine Gewohnheit.
             if (year >= LeastHabit && topic.Where(t => t.Payment.Amount < 0).Select(t => (t.Payment.Day.Year, t.Payment.Day.Month)).Distinct().Count() * 2 >= months.Count)
-                yield return new(HabitPrefix + topic.Key.Key, IdeaKind.Habit, topic.Key.Name, year, year) { Count = (int)Math.Round(count / (decimal)months.Count, MidpointRounding.AwayFromZero) };
+                yield return new(HabitPrefix + topic.Key.Key, IdeaKind.Habit, topic.Key.Name, year, year) { Count = (int)Math.Round(count / (decimal)months.Count, MidpointRounding.AwayFromZero), Proof = IdeaProofs.Total(view, [.. topic.Select(t => t.Payment)], months) };
         }
     }
 
@@ -117,35 +119,46 @@ public static partial class Ideas
     {
         if (input.Spending is not { } view || MonthsOf(view) is not { Count: >= LeastCompared } months) yield break;
         var spent = steered.Where(s => s.Habit is null).ToLookup(s => (s.Category, new DateOnly(s.Payment.Day.Year, s.Payment.Day.Month, 1)), s => -s.Payment.Amount);
+        IdeaProof Proof(C category, IEnumerable<DateOnly> marked, bool high) => IdeaProofs.Compare(view, [.. steered.Where(s => s.Habit is null && s.Category == category).Select(s => s.Payment)], months, marked.ToHashSet(), high);
         foreach (var category in Habits.Steerable)
         {
             var values = months.Select(m => spent[(category, m)].Sum()).ToList();
             var (before, recent) = (MonthBasis.Median(values.SkipLast(RecentMonths)), MonthBasis.Median(values.TakeLast(RecentMonths)));
             if (values.Count >= LeastCompared + RecentMonths && recent - before >= LeastRise && recent >= before * 1.2m)
             {
-                yield return new(CategoryPrefix + category, IdeaKind.Rise, null, recent * 12m, (recent - before) * 12m) { Category = category };
+                yield return new(CategoryPrefix + category, IdeaKind.Rise, null, recent * 12m, (recent - before) * 12m) { Category = category, Proof = Proof(category, months.TakeLast(RecentMonths), high: true) };
                 continue;
             }
 
             var (usual, cheap) = (MonthBasis.Median(values), values.Order().ElementAt(values.Count / 4));
-            if (cheap > 0 && usual - cheap >= LeastCheaper && usual >= cheap * 1.15m) yield return new(CategoryPrefix + category, IdeaKind.Cheaper, null, usual * 12m, (usual - cheap) * 12m) { Category = category };
+            if (cheap > 0 && usual - cheap >= LeastCheaper && usual >= cheap * 1.15m) yield return new(CategoryPrefix + category, IdeaKind.Cheaper, null, usual * 12m, (usual - cheap) * 12m) { Category = category, Proof = Proof(category, months.Where((_, i) => values[i] <= cheap), high: false) };
         }
     }
 
     private static IEnumerable<Idea> Contracts(IdeaInput input)
     {
         if (input.Spending is not { } view) yield break;
+        var months = LastYear(input);
+        IdeaProof Proof(RegularPayment r)
+        {
+            var ids = r.PaymentIds.ToHashSet();
+            return IdeaProofs.Total(view, [.. view.Known.Select(k => k.Payment).Where(p => p.Day >= months[0] && ids.Contains(p.Id))], months);
+        }
+
         foreach (var r in view.Regular.Where(r => !r.Ended && r.Amount < 0 && !Categorizer.IsKept(r.Category) && !view.Dismissed.Contains($"regular:{r.Id}")))
         {
             var cost = -r.PerYear;
             // Im ersten Jahr läuft oft noch die Mindestlaufzeit.
             if (r.Category == C.Insurance || Comparable().IsMatch(Merchants.Plain(r.Merchant)))
             {
-                if (cost >= LeastCompare && r.First <= input.Today.AddYears(-1)) yield return new(ContractPrefix + r.Id, IdeaKind.Compare, r.Merchant, cost, null);
+                if (cost >= LeastCompare && r.First <= input.Today.AddYears(-1)) yield return new(ContractPrefix + r.Id, IdeaKind.Compare, r.Merchant, cost, null) { Proof = Proof(r) };
             }
-            else if (IsSubscription(r) && cost >= LeastSubscription) yield return new(ContractPrefix + r.Id, IdeaKind.Subscription, r.Merchant, cost, cost);
+            else if (IsSubscription(r) && cost >= LeastSubscription) yield return new(ContractPrefix + r.Id, IdeaKind.Subscription, r.Merchant, cost, cost) { Proof = Proof(r) };
         }
     }
+
+    /// <summary>Der laufende und die elf Monate davor.</summary>
+    private static List<DateOnly> LastYear(IdeaInput input) => [.. Enumerable.Range(0, 12).Select(i => new DateOnly(input.Today.Year, input.Today.Month, 1).AddMonths(i - 11))];
 
     private static bool IsSubscription(RegularPayment r) => r.Fixed && r.Category is C.Digital or C.Leisure or C.Shopping;
 
@@ -153,8 +166,9 @@ public static partial class Ideas
 
     private static IEnumerable<Idea> BankFees(IdeaInput input)
     {
-        var sum = -FeesOfBank(input).Where(p => p.Day > input.Today.AddYears(-1)).Sum(p => p.Amount);
-        if (sum >= LeastBankFees) yield return new(BankFeesId, IdeaKind.BankFees, null, sum, sum);
+        var paid = FeesOfBank(input).Where(p => p.Day > input.Today.AddYears(-1)).ToList();
+        var sum = -paid.Sum(p => p.Amount);
+        if (sum >= LeastBankFees) yield return new(BankFeesId, IdeaKind.BankFees, null, sum, sum) { Proof = IdeaProofs.Total(input.Spending!, paid, LastYear(input)) };
     }
 
     private static IEnumerable<Idea> AccountFees(IdeaInput input)
@@ -162,8 +176,9 @@ public static partial class Ideas
         foreach (var account in input.Costs.Where(c => c.Day > input.Today.AddYears(-1) && c.Day <= input.Today).GroupBy(c => c.AccountId))
         {
             var (fees, funding) = (account.Where(c => c.Kind == CostKind.Fee).Sum(c => c.Eur), account.Where(c => c.Kind == CostKind.Funding).Sum(c => c.Eur));
-            if (fees >= LeastTradingFees) yield return new($"{FeesPrefix}{account.Key:N}", IdeaKind.TradingFees, input.Accounts.GetValueOrDefault(account.Key), fees, null) { AccountId = account.Key, Count = account.Count(c => c.Kind == CostKind.Fee) };
-            if (funding >= LeastFunding) yield return new($"{FundingPrefix}{account.Key:N}", IdeaKind.Funding, input.Accounts.GetValueOrDefault(account.Key), funding, null) { AccountId = account.Key };
+            IdeaProof Proof(CostKind kind) => IdeaProofs.OfCosts(input.Accounts.GetValueOrDefault(account.Key), [.. account.Where(c => c.Kind == kind)], input.Today);
+            if (fees >= LeastTradingFees) yield return new($"{FeesPrefix}{account.Key:N}", IdeaKind.TradingFees, input.Accounts.GetValueOrDefault(account.Key), fees, null) { AccountId = account.Key, Count = account.Count(c => c.Kind == CostKind.Fee), Proof = Proof(CostKind.Fee) };
+            if (funding >= LeastFunding) yield return new($"{FundingPrefix}{account.Key:N}", IdeaKind.Funding, input.Accounts.GetValueOrDefault(account.Key), funding, null) { AccountId = account.Key, Proof = Proof(CostKind.Funding) };
         }
     }
 

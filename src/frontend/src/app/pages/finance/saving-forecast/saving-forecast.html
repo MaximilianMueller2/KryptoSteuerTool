@@ -19,7 +19,6 @@
     @if (heavy(); as h) { <p class="small" data-testid="forecast-heavy"><mat-icon inline aria-hidden="true">event</mat-icon> Im {{ monthOf(h.month) }} werden Verträge für {{ euros(h.due) }} fällig, sonst meist {{ euros(h.usual) }}. Deshalb ist der Balken dort kürzer.</p> }
     @if (doubtful()) { <p class="small doubt" data-testid="forecast-doubt"><mat-icon inline aria-hidden="true">warning</mat-icon> Deine Monate sind schwer vorherzusagen: Nur {{ f.checks!.hits }} von {{ f.checks!.count }} früheren Vorhersagen lagen in der Spanne.</p> }
 
-    @if (ideas()) { <ks-levers [levers]="levers()" [off]="off() ?? []" [busy]="busy()" (offChange)="off.set($event)" (added)="added.emit($event)" (removed)="removed.emit($event)" /> }
 
     <details class="more" data-testid="forecast-table"><summary i18n="@@savingForecast.table">Alle Monate als Tabelle</summary>
       <div class="scroll"><table>
@@ -30,7 +29,7 @@
     <details class="more" data-testid="forecast-how"><summary i18n="@@savingForecast.how">So gerechnet</summary>
       <div class="muted small">
         <p>Gelernt aus {{ f.basis }} vollen Monaten. „Vorher“ schreibt sie fort: übliches Einkommen, Verträge in dem Monat, in dem sie fällig werden, dein üblicher Alltag und ein gleichmäßiger Anteil für Seltenes wie Urlaub und Reparaturen.</p>
-        <p i18n="@@savingForecast.how1">„Nach Optimierungen“ zieht ab, was du unten angehakt hast, gleichmäßig auf alle Monate verteilt. Gewohnheiten zählen zur Hälfte, ein Abo ganz. Ob es so kommt, liegt an dir: Unter „Was bringt am meisten?“ nimmst du dir etwas vor, und die App misst nach, was es gebracht hat.</p>
+        <p i18n="@@savingForecast.how1">„Nach Optimierungen“ zieht ab, was unten bei „Was bringt am meisten?“ angehakt ist, gleichmäßig auf alle Monate verteilt. Gewohnheiten zählen zur Hälfte, ein Abo ganz. Ob es so kommt, liegt an dir: Nimmst du dir dort etwas vor, misst die App nach, was es gebracht hat.</p>
         <p>{{ f.checks ? 'Nachgerechnet mit dem, was damals bekannt war: In ' + f.checks.hits + ' von ' + f.checks.count + ' früheren Monaten lagen die Ausgaben in der vorhergesagten Spanne.' : 'Zum Nachrechnen früherer Vorhersagen reichen deine Monate noch nicht.' }}</p>
         <p i18n="@@savingForecast.how2">Künftige Gehaltserhöhungen, Weihnachtsgeld, neue Verträge und steigende Preise kennt die Rechnung nicht. Sie zeigt nur, was übrig bleibt. Was aus dem Geld wird, wenn du es anlegst, sagt sie nicht, denn das kann niemand vorhersagen.</p>
       </div>
@@ -38,8 +37,7 @@
   </section>
 } @else {
   <section class="panel" data-testid="forecast-early">
-    <p>@if (plan().readyFrom; as from) { Die App lernt dein Ausgabeverhalten noch kennen: {{ plan().months }} von 3 vollen Monaten sind da. Voraussichtlich ab {{ monthOf(from) }} siehst du hier, wie sich deine Sparrate entwickelt. } @else { <ng-container i18n="@@savingForecast.noIncome">Für eine Vorausschau fehlt dein Einkommen. Trage es im Überblick unter „Dein Monat“ ein oder verbinde dein Gehaltskonto.</ng-container> }</p>
-    @if (!plan().readyFrom) { <a matButton="tonal" routerLink="/finanzplan" [queryParams]="{ ansicht: 'ueberblick' }" i18n="@@savingForecast.toIncome">Zum Überblick</a> }
-    @if (ideas()) { <ks-levers [levers]="levers()" [off]="off() ?? []" [busy]="busy()" (offChange)="off.set($event)" (added)="added.emit($event)" (removed)="removed.emit($event)" /> }
+    <p>@if (plan().readyFrom; as from) { Die App lernt dein Ausgabeverhalten noch kennen: {{ plan().months }} von 3 vollen Monaten sind da. Voraussichtlich ab {{ monthOf(from) }} siehst du hier, wie sich deine Sparrate entwickelt. } @else { <ng-container i18n="@@savingForecast.noIncome">Für eine Vorausschau fehlt dein Einkommen. Trage es unter „Dein Stand“ bei „Dein Monat“ ein oder verbinde dein Gehaltskonto.</ng-container> }</p>
+    @if (!plan().readyFrom) { <a matButton="tonal" routerLink="/finanzplan" [queryParams]="{ ansicht: 'ueberblick' }" i18n="@@savingForecast.toIncome">Zu „Dein Stand“</a> }
   </section>
 }

@@ -7,14 +7,14 @@ let stop: (() => void) | undefined;
 /** So lange rückt die Seite nach, wenn darüber noch etwas dazukommt. */
 const FOLLOW_MS = 6000;
 
-/** Springt zu einem Abschnitt, auch wenn die Seite ihn erst nach dem Laden zeigt oder darüber noch etwas lädt. Bewegt man die Seite selbst, bleibt sie dort. */
-export function scrollToSection(document: Document, id: string): void {
+/** Springt zu einem Abschnitt, auch wenn die Seite ihn erst nach dem Laden zeigt oder darüber noch etwas lädt. Bewegt man die Seite selbst, bleibt sie dort. Von mehreren zählt der erste, den es gibt. */
+export function scrollToSection(document: Document, ...ids: string[]): void {
   stop?.();
   const view = document.defaultView;
   const Sizes = view?.ResizeObserver as typeof ResizeObserver | undefined;
   let at: number | null = null;
   const jump = (): boolean => {
-    const target = document.getElementById(id);
+    const target = ids.map((id) => document.getElementById(id)).find((e) => !!e);
     if (!target) return false;
     // Nur wenn sich der Abschnitt verschoben hat; sonst begänne die laufende Bewegung von vorn.
     const top = Math.round(target.getBoundingClientRect().top + (view?.scrollY ?? 0));

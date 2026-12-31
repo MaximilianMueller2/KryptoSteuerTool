@@ -30,6 +30,8 @@ describe('Rückblick auf einen Monat', () => {
     const r = reviewOf(viewOf([pay('2026-05-10', -480, 'Travel', 'Reisebüro'), pay('2026-05-11', -20, 'Travel', 'Bus'), pay('2026-05-12', 150, 'Groceries', 'Markt'), pay('2026-05-13', -10, 'Leisure')]), '2026-05-01');
     expect([r.income, r.spent, r.left, r.usualLeft]).toEqual([2000, 1360, 640, 1000]);
     expect(r.changes.map((c) => [c.id, c.change, c.main?.merchant])).toEqual([['Travel', 500, 'Reisebüro'], ['Groceries', -150, undefined]]);
+    // Jede Abweichung bringt ihre Zahlungen mit, damit niemand suchen muss.
+    expect(r.changes[0].payments.map((p) => p.merchant)).toContain('Reisebüro');
     expect(r.largest.map((p) => p.merchant)).toEqual(['Miete', 'Reisebüro', 'Markt']);
   });
 

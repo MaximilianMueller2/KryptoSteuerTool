@@ -8,7 +8,7 @@ export const STATES: Record<CheckState, { word: string; icon: string; tone: 'ok'
 /** `view`: wo es weitergeht. */
 const QUESTIONS: Record<CheckTopic, { question: string; view: string }> = {
   Standing: { question: 'Wo stehe ich?', view: 'bilanz' }, Surplus: { question: 'Wie viel bleibt übrig?', view: 'sparrate' }, Safety: { question: 'Reicht meine Reserve?', view: 'reihenfolge' }, Goals: { question: 'Wo möchte ich hin?', view: 'ziele' },
-  Routine: { question: 'Läuft das Sparen von selbst?', view: 'ausgaben' }, Growth: { question: 'Wie entwickelt sich mein Einkommen?', view: 'ausgaben' },
+  Routine: { question: 'Läuft das Sparen von selbst?', view: 'sparrate' }, Growth: { question: 'Wie entwickelt sich mein Einkommen?', view: 'ausgaben' },
 };
 
 const share = (v: number | null): string => `${((v ?? 0) * 100).toLocaleString('de-DE', { maximumFractionDigits: 0 })} %`;

@@ -1,5 +1,6 @@
 import { Component, DOCUMENT, effect, inject, input } from '@angular/core';
 import { scrollToSection } from '../scroll-to';
+import { entryId } from '../sub-page';
 
 /** Abschnitt einer Seite mit Überschrift und dem Satz, was man dort erfährt. Immer offen; `target`: die Adresse nennt genau ihn. `aside` steht rechts in der Überschrift. */
 @Component({
@@ -12,6 +13,8 @@ export class PageSection {
   readonly label = input.required<string>();
   readonly question = input<string>();
   readonly target = input(false);
+  /** Eintrag dieses Abschnitts, zu dem es genau geht. */
+  readonly entry = input<string | null>(null);
   /** Allein auf der Seite braucht ein Abschnitt keine eigene Überschrift. */
   readonly alone = input(false);
 
@@ -19,7 +22,8 @@ export class PageSection {
     const document = inject(DOCUMENT);
     effect(() => {
       // Erst nach dem Wechsel der Seite, der selbst an deren Anfang springt.
-      if (this.target()) setTimeout(() => scrollToSection(document, `teil-${this.name()}`));
+      const entry = this.entry();
+      if (this.target() || entry) setTimeout(() => scrollToSection(document, ...(entry ? [entryId(entry)] : []), `teil-${this.name()}`));
     });
   }
 }

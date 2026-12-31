@@ -4,8 +4,8 @@ import { isCovered } from '../../wealth/cash-flow/flow-topics';
 import { RHYTHMS } from '../regular/regular-view';
 import { CATEGORIES, CategoryInfo, NOT_SPENT, isKept, isUnusual, isWhole, totalOf, usualOf } from '../spending-view';
 
-/** Kategorie, die deutlich vom Üblichen abwich. `main`: Zahlung, die den größten Teil ausmacht. */
-export interface ReviewChange extends CategoryInfo { change: number; main: Payment | null }
+/** Kategorie, die deutlich vom Üblichen abwich. `main`: Zahlung, die den größten Teil ausmacht; `payments`: alle dieses Monats, die größten zuerst. */
+export interface ReviewChange extends CategoryInfo { change: number; usual: number; main: Payment | null; payments: Payment[] }
 export interface ReviewNews { id: string; icon: string; text: string }
 export interface Review {
   month: string; income: number; spent: number; left: number; /** Davon zur Seite gelegt. */ saved: number;
@@ -31,8 +31,9 @@ export function reviewOf(view: SpendingView, month: string): Review {
   const changes = CATEGORIES.filter((c) => !NOT_SPENT.includes(c.id)).flatMap((c): ReviewChange[] => {
     const usual = usualOf(view, month, (x) => x.spent[c.id] ?? 0);
     if (usual === null || !isUnusual(spentOn(c.id), usual)) return [];
-    const [change, first] = [spentOn(c.id) - usual, paid.find((p) => p.category === c.id)];
-    return [{ ...c, change, main: change > 0 && first && -first.amount >= change / 2 ? first : null }];
+    const payments = paid.filter((p) => p.category === c.id);
+    const [change, first] = [spentOn(c.id) - usual, payments.at(0)];
+    return [{ ...c, change, usual, payments, main: change > 0 && first && -first.amount >= change / 2 ? first : null }];
   }).sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, MOST_CHANGES);
 
   const contracts = view.regular.filter((r) => r.amount < 0 && !isKept(r.category) && !view.dismissed.includes(`regular:${r.id}`));

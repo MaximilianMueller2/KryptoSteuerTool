@@ -1,10 +1,11 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { SavingAgreement, SpendingMonth, SpendingView } from '../../../core/api/finance-api';
 import { BarPeriod, PeriodBars } from '../../../core/charts/period-bars/period-bars';
 import { formatDay, formatEur, formatEurShort } from '../../../core/charts/scales';
+import { entryId } from '../../../core/navigation/sub-page';
 import { isCovered, windowOf } from '../../wealth/cash-flow/flow-topics';
 import { Assignment, CategoryList } from '../category-list/category-list';
 import { SavingRate } from '../saving-rate/saving-rate';
@@ -27,13 +28,16 @@ const UNCLEAR_EUR = 200, UNCLEAR_PART = 0.2;
 export class Spending {
   readonly view = input.required<SpendingView>();
   readonly busy = input(false);
+  /** Monat, um den es laut Adresse geht (`2026-11`). */
+  readonly wanted = input<string | null>(null);
   readonly assigned = output<Assignment>();
   readonly agreed = output<SavingAgreement>();
 
   protected readonly series = [{ name: 'Ausgaben', color: 'var(--ks-c2)' }, { name: 'Voraussichtlich noch', color: 'repeating-linear-gradient(135deg, var(--ks-c2) 0 2px, transparent 2px 6px)' }];
   // Eigene Wahl; neue Daten setzen sie nie zurück. `undefined`: noch nichts gewählt, `null`: alle Monate.
   protected readonly ownEnd = signal<string | null>(null);
-  protected readonly ownMonth = signal<string | null | undefined>(undefined);
+  protected readonly ownMonth = linkedSignal<string | null | undefined>(() => this.wanted() ?? undefined);
+  protected readonly entryId = entryId;
 
   protected readonly window = computed(() => windowOf(this.view().months.map((m) => ({ key: keyOf(m), values: [totalOf(m)] })), this.ownEnd()));
   /** Zuerst steht der laufende Monat da; ist von ihm noch nichts bekannt, der davor. */

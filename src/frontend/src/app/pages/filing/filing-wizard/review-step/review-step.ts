@@ -1,10 +1,12 @@
-import { Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { Component, DOCUMENT, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { Observable, Subscription, forkJoin, map } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Alert } from '../../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../../core/api/ks-api';
+import { scrollToSection } from '../../../../core/navigation/scroll-to';
+import { entryId } from '../../../../core/navigation/sub-page';
 import { OverviewStore } from '../../../../core/stores/overview-store';
 import { Account, ReviewItem, ReviewList, keepsBookings } from '../../../../core/api/models';
 import { FilingDraft } from '../../filing-draft';
@@ -31,6 +33,8 @@ export class ReviewStep {
   protected readonly draft = inject(FilingDraft);
 
   readonly active = input(false);
+  /** Coin, um den es laut Adresse geht: Seine Punkte stehen zuerst und hervorgehoben. */
+  readonly coin = input<string | null>(null);
   /** Der Nutzer will fehlende Exporte hochladen. */
   readonly toData = output<void>();
 
@@ -45,8 +49,21 @@ export class ReviewStep {
     const open = (this.list()?.open ?? []).filter((i) => i.kind !== BLOCKED);
     const order = Object.keys(KINDS);
     const kinds = [...new Set(open.map((i) => i.kind))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
-    return kinds.map((kind) => ({ kind, info: KINDS[kind] ?? OTHER, items: open.filter((i) => i.kind === kind) }));
+    const first = (i: ReviewItem) => (this.isWanted(i) ? 0 : 1);
+    return kinds.map((kind) => ({ kind, info: KINDS[kind] ?? OTHER, items: open.filter((i) => i.kind === kind).sort((a, b) => first(a) - first(b)) }))
+      .sort((a, b) => first(a.items[0]) - first(b.items[0]));
   });
+
+  protected isWanted(i: ReviewItem): boolean {
+    return !!this.coin() && i.symbol === this.coin();
+  }
+  /** Der Coin ist in diesem Jahr schon geklärt; ohne Hinweis sucht man ihn vergeblich. */
+  protected readonly wantedDone = computed(() => !!this.coin() && !!this.shown() && !this.shown()!.open.some((i) => this.isWanted(i)));
+
+  /** Der erste Punkt zu diesem Coin; dorthin springt die Seite einmal. */
+  protected readonly firstWanted = computed(() => this.groups().flatMap((g) => g.items).find((i) => this.isWanted(i))?.id ?? null);
+  protected readonly wantedAnchor = entryId('coin');
+  private jumped = false;
 
   protected readonly count = computed(() => this.groups().reduce((sum, g) => sum + g.items.length, 0));
   protected readonly blocked = computed(() => (this.list()?.open ?? []).filter((i) => i.kind === BLOCKED));
@@ -71,6 +88,8 @@ export class ReviewStep {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.request?.unsubscribe());
+    const document = inject(DOCUMENT);
+    effect(() => this.jump(document));
     effect(() => {
       if (this.active()) {
         this.draft.year();
@@ -81,6 +100,12 @@ export class ReviewStep {
         });
       }
     });
+  }
+
+  private jump(document: Document): void {
+    if (this.jumped || !this.shown() || !this.firstWanted()) return;
+    this.jumped = true;
+    setTimeout(() => scrollToSection(document, this.wantedAnchor));
   }
 
   private needsPrices(list: ReviewList | null): boolean {
