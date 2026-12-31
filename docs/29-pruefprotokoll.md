@@ -8,6 +8,14 @@ So sieht ein Eintrag aus: Datum, Aufgabe mit Nummer, Zahl der Tests je Suite, Li
 
 ## Einträge
 
+### 31.12.2026: Schneller und sparsamer: Finanzplan, Steuerreport, Speicher (#172)
+
+- **Backend:** Domain 33, TaxEngine 242, Importers 1.927 und Api 315 Tests bestanden. Neu geprüft: Rechnet die Vorausschau einen früheren Monat nach, kennt sie nur, was bis dahin bezahlt war; eine kopierte Zahlung mit anderem Händler behält nicht dessen Namen.
+- **Ein wackliger Test behoben:** In der CI zu #171 lief `QuietDebuggingTests` auf `main` in eine Zeitüberschreitung. Der Test verließ die Seite nach festen 500 ms, auch wenn die Anfrage noch nicht angekommen war. Jetzt wartet er, bis sie läuft. An der App lag es nicht.
+- **Frontend:** nicht geändert; 913 Tests, Lint und Build ohne Fehler.
+- **Gemessen und verglichen:** alter und neuer Stand gleichzeitig, Release-Build, Datenbank mit erfundenen Daten, Quellen gesperrt. 63 Antworten verglichen, alle Zahlen gleich; beim Steuerreport alle 46 Seiten als Bild. Werte und Verworfenes in `docs/07-betrieb.md`.
+- **Im Browser** 17 Seiten auf doppelte Abrufe und Arbeit im Leerlauf geprüft: nichts, was sich lohnt.
+- **Nicht geprüft:** der Gewinn auf dem Rechner des Nutzers, mit echten Buchungen und erreichbaren Quellen.
 ### 31.12.2026: Einmal KI einschalten, nur noch Gemini, unbekannte Läden zuordnen (#171)
 
 - **Backend:** Domain 33, TaxEngine 242, Importers 1.925 und Api 315 Tests bestanden. Neu geprüft: Ein alter Schlüssel für Claude wird nie benutzt, auch nicht von einer Erneuerung, die noch mit Claude eingerichtet war, und lässt sich entfernen; eine Einwilligung für den früheren Anbieter gilt nicht für Google; von unbekannten Läden gehen nur Namen ohne Nummern hinaus, jeder nur einmal, nie Menschen, Praxen oder Vereine; gesendet wird genau der angezeigte Text.

@@ -12,7 +12,11 @@ public sealed record HabitTopic(string Key, string Name);
 /// <summary>Erkennt Gewohnheiten am Laden, nie am Einkauf: Was im Supermarkt im Wagen lag, weiß keine Bank. Feste Regeln.</summary>
 public static class Habits
 {
-    private sealed record Rule(HabitTopic Topic, int[] Codes, string[] Names);
+    private sealed record Rule(HabitTopic Topic, int[] Codes, string[] Names)
+    {
+        /// <summary>Mit Leerzeichen, damit nur ganze Wörter zählen.</summary>
+        public string[] Words { get; } = [.. Names.Select(n => $" {n} ")];
+    }
 
     /// <summary>Der erste Treffer gilt: „Tabak &amp; Lotto“ ist zuerst ein Tabakladen.</summary>
     private static readonly Rule[] Rules =
@@ -35,7 +39,7 @@ public static class Habits
         var code = int.TryParse(p.Code, out var c) ? c : 0;
         var name = $" {(Merchants.NameOf(p) is { } n ? Merchants.Plain(n) : "")} ";
         foreach (var rule in Rules)
-            if (rule.Codes.Contains(code) || rule.Names.Any(x => name.Contains($" {x} ", StringComparison.Ordinal))) return rule.Topic;
+            if (rule.Codes.Contains(code) || rule.Words.Any(w => name.Contains(w, StringComparison.Ordinal))) return rule.Topic;
         return null;
     }
 }

@@ -251,6 +251,41 @@ Gemessen am 29.12.2026 (Release-Build, Kopie echter Buchungen, fremde Quellen ge
 
 Ursachen: Die zweite Leiste kannte ihr Ziel erst nach dem Laden der Seite (`App.url` beginnt jetzt mit der Adresse des Browsers), der Hinweis zu FRED und die eigenen Firmen im Aktien-Check kamen nach dem Inhalt darunter, der Weiter-Verweis stand vor dem Inhalt da.
 
+#### Finanzplan, Steuerreport und Speicher (#172)
+
+**Finanzplan: Namen einmal deuten, frühere Monate nicht neu gruppieren.**
+
+- Name, Kennung und Laden einer Zahlung merkt sich die Zahlung selbst (`Payment.Names`), und gleiche Namen einer Rechnung werden einmal gedeutet (`NameBook`). Beides lebt nur so lange wie die Rechnung, denn die Namen sind entschlüsselt. Wer auf Name, Laden oder Kennung schaut, nimmt immer `Merchants.NameOf(p)`, `KeyOf(p)` oder `ShopOf(p)`, nie den Text von vorn.
+- Die Vorausschau prüft sich an früheren Monaten. Dafür gruppiert `Recurring.Group` die Zahlungen einmal je Empfänger; `Recurring.Find(payees, …, last)` schneidet nur noch ab, was damals niemand wusste.
+- Was in jeder Zahlung geprüft wird, baut in der Schleife keine Texte zusammen (`Habits.Rule.Words`).
+
+**Steuerreport als PDF:** ein Trennstrich je Tabellenzeile statt je Zelle. Die Seiten sehen gleich aus.
+
+**Speicher:** Von den Trend-Indikatoren aller Werte bleiben nur Ergebnis und Kurse liegen. Die fertigen Linien (über 60 MB) rechnet `IndicatorCache.Entry.Lines()` erst, wenn jemand einen Wert öffnet.
+
+Gemessen am 31.12.2026: Release-Build, Datenbank mit erfundenen Daten (5.689 Buchungen, 5.044 Bankumsätze, 1,04 Mio. Werte in Marktreihen), fremde Quellen gesperrt, vier Kerne, Mitte aus mehreren Läufen nach dem Aufwärmen.
+
+| | vorher | nachher |
+|---|---|---|
+| Hinweise des Finanzplans | 879 ms | 259 ms |
+| Finanzberater | 860 ms | 238 ms |
+| Plan mit Vorausschau | 844 ms | 237 ms |
+| Vorschläge | 315 ms | 220 ms |
+| Ausgaben | 269 ms | 138 ms |
+| Geldfluss | 177 ms | 103 ms |
+| Steuerreport als PDF | 555 ms, 556 kB | 399 ms, 446 kB |
+| Belegte Objekte nach allen Endpunkten | 222 MB | 152 MB |
+
+Die Rechenzeit sank im selben Verhältnis. 63 Antworten verglichen: Der Finanzplan ist Byte für Byte gleich, die übrigen auch, bis auf Uhrzeiten, Meldungen und die PDF- und Excel-Datei. Beim PDF wurden alle 46 Seiten als Bild verglichen; anders war nur der Zeitpunkt der Erstellung. Im Leerlauf braucht der Server 10 ms Rechenzeit in 25 Sekunden.
+
+**Was nichts brachte oder bewusst bleibt:**
+
+- Bankumsätze auf mehreren Kernen entschlüsseln: 30 bis 40 ms schneller, aber 15 bis 20 % mehr Rechenzeit. Entschlüsseln ist jetzt der größte Posten; Entschlüsseltes bleibt trotzdem nie im Speicher.
+- Den Blick ins Depot (rund 60 ms) merken: Der Gewinn ist nicht zu spüren.
+- `/api/overview` und die Tafel der Indikatoren fragt der Browser auf einigen Seiten zweimal ab, je unter 30 ms. Der zweite Abruf hält den Stand frisch.
+
+**Beim Messen beachten:** Nach dem Start übersetzt .NET noch und braucht bis zu doppelt so viel Rechenzeit. Erst zwei bis drei Durchläufe verwerfen, dann vergleichen.
+
 ### Automatischer Abruf der Börsen
 
 Alle Konten mit hinterlegtem API-Key werden beim Start, beim Öffnen der Oberfläche und täglich um 03:30 UTC abgerufen, dazu alle 5 Minuten auf einen geänderten Kontostand geprüft; abschaltbar mit

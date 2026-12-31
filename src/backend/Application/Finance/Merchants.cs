@@ -15,25 +15,34 @@ public sealed record Shop(string Key, string Name)
 public static partial class Merchants
 {
     /// <summary>Händler hinter einem Zahlungsdienst, sonst der Name, wie er ist; <c>null</c>, wenn ihn die Quelle nicht nennt.</summary>
-    public static string? NameOf(Payment p)
+    public static string? NameOf(Payment p) => p.Names.Name;
+
+    internal static PaymentNames NamesOf(string? merchant, string? purpose)
     {
-        var name = p.Merchant?.Trim();
+        var name = NameOf(merchant, purpose);
+        return new(merchant, purpose, name, name is null ? null : KeyOf(name), name is null ? null : ShopOf(name), name is null ? null : Umlauts.Restore(name));
+    }
+
+    private static string? NameOf(string? merchant, string? text)
+    {
+        var name = merchant?.Trim();
         if (string.IsNullOrEmpty(name)) return null;
         // PayPal nennt den Händler auf dem Kontoauszug nur im Verwendungszweck.
-        if (name.StartsWith("PayPal", StringComparison.OrdinalIgnoreCase) && p.Purpose is { } purpose && PayPalShop().Match(purpose) is { Success: true } shop) name = shop.Groups[1].Value.Trim();
+        if (name.StartsWith("PayPal", StringComparison.OrdinalIgnoreCase) && text is { } purpose && PayPalShop().Match(purpose) is { Success: true } shop) name = shop.Groups[1].Value.Trim();
         var plain = Service().Replace(name, "").Trim();
         return plain.Length >= 3 ? plain : name;
     }
 
     /// <summary>Kennung eines Vertragspartners: ohne Zahlungsdienst, Filialnummer, Rechtsform und Schreibweise. Aus ihr entstehen Kennungen, die der Nutzer gespeichert hat; nie ändern.</summary>
-    public static string? KeyOf(Payment p) => NameOf(p) is { } name ? KeyOf(name) : null;
+    public static string? KeyOf(Payment p) => p.Names.Key;
 
     /// <summary>
     /// Laden hinter der Zahlung, über alle Filialen: Banken hängen Straße und Ort an („Kaufland Beispielstadt//Beispielstadt/DE“), Ketten ihre Filialnummer. Für eigene Regeln und zum Zusammenfassen.
     /// </summary>
-    public static Shop? ShopOf(Payment p)
+    public static Shop? ShopOf(Payment p) => p.Names.Shop;
+
+    private static Shop? ShopOf(string name)
     {
-        if (NameOf(p) is not { } name) return null;
         name = Thanks().Replace(WithoutAddress(name), "").Trim();
         var readable = Umlauts.Restore(name);
         if (ChainOf(Plain(readable)) is { } chain) return new(Plain(chain), chain);
@@ -42,7 +51,7 @@ public static partial class Merchants
     }
 
     /// <summary>Name zum Erkennen: wie die Bank ihn schreibt, mit ergänzten Umlauten.</summary>
-    public static string? ReadableOf(Payment p) => NameOf(p) is { } name ? Umlauts.Restore(name) : null;
+    public static string? ReadableOf(Payment p) => p.Names.Readable;
 
     /// <summary>Dienste, die für viele Läden abbuchen.</summary>
     private static readonly HashSet<string> PayServices = new(StringComparer.Ordinal) { "PAYPAL", "KLARNA", "RIVERTY", "AFTERPAY", "RATEPAY", "UNZER", "MOLLIE", "ADYEN", "STRIPE", "SUMUP", "ZETTLE", "PAYONE", "NEXI", "WORLDLINE", "COMPUTOP", "HEIDELPAY", "BILLPAY", "SECUPAY" };

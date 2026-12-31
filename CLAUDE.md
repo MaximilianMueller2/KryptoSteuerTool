@@ -261,6 +261,9 @@ Projektgerüst (P1, `docs/02-architektur.md`), Datenmodell (P2, `docs/03-datenmo
 - **Gleichzeitiges Laden teilen.** Fragt eine Seite mehrere Auswertungen auf einmal ab, entstehen Zahlungen und Vermögen nur einmal.
   Geteilte Rechnungen (#138; `PageLoads`, `SharedRun`): Zahlungen und Vermögen immer über `FinanceService.LoadAsync` und `WealthService` holen, nie an `PageLoads` vorbei. Fertiges wird nie behalten, weil es Entschlüsseltes enthält. Was außerhalb einer Anfrage oder eines Abrufs etwas speichert, ruft `PageLoads.Changed()` auf. Siehe `docs/07-betrieb.md`.
 
+- **Namen einmal deuten.** Finanzplan und Report rechnen Gleiches nicht mehrfach, der Speicher hält nur, was gebraucht wird.
+  Sparsamer (#172; `Payment.Names`, `NameBook`, `Recurring.Group`, `IndicatorCache.Entry.Lines`) ist umgesetzt; siehe `docs/07-betrieb.md`. Name, Kennung und Laden einer Zahlung immer über `Merchants.NameOf(p)`, `KeyOf(p)` und `ShopOf(p)`; Gemerktes lebt nie länger als die Rechnung. Vor dem Messen zwei bis drei Durchläufe verwerfen.
+
 - **Deine Daten.** Der Nutzer sieht, was gespeichert ist, nimmt alles mit, widerruft alle Zugänge oder löscht alles.
   Datenschutz (#145; `Application/Privacy`, `EfPersonalDataStore`, `PersonalTables`, `PrivacyService`, `/api/privacy`, `pages/privacy`, `/daten`) ist umgesetzt; siehe `docs/32-konformitaet.md`. Jede neue Tabelle in `PersonalTables` eintragen (Test), jeden neuen Dienst in `privacy-view.ts`. Schlüssel nie in den Export. `BankFetches` übersteht das Löschen, damit die Grenze der Banken gilt.
 - **Über die App.** Sagt, was die App leistet, was sie nicht ist und was Sache des Nutzers bleibt.
