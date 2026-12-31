@@ -17,4 +17,13 @@ li mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
 .grow { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .change { font: var(--mat-sys-title-medium); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .day { flex: none; min-width: 44px; font-variant-numeric: tabular-nums; }
+li.open { padding: 0; }
+li.open > details { flex: 1; min-width: 0; }
+summary { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 0; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+li.open > details[open] > summary .arrow { transform: rotate(180deg); }
+.inside { padding: 0 0 12px 36px; }
+.inside p { margin: 0 0 4px; }
+.inside li { padding: 4px 0; min-height: 0; }
+.inside .change { font: var(--mat-sys-body-medium); }
 @media (max-width: 600px) { dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }

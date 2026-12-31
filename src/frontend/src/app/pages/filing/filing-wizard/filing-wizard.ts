@@ -53,6 +53,8 @@ export class FilingWizard {
   protected readonly step = signal<number>(this.start);
   /** Steuererklärung, aus der man zum Klären hierher gekommen ist. */
   protected readonly returnTo = this.route.snapshot.queryParamMap.get('zurueck');
+  /** Coin, zu dem ein Hinweis geführt hat. */
+  protected readonly coin = this.route.snapshot.queryParamMap.get('coin');
   protected readonly uploading = signal(false);
   protected readonly busy = signal(false);
   protected readonly saving = signal(false);

@@ -6,7 +6,7 @@
       <ul>
         @for (a of store.stale(); track a.id) {
           <li [attr.data-testid]="'stale-' + a.name"><span><b>{{ a.name }}</b> {{ a.text }}</span>
-            @if (a.reason === 'failed') { <a routerLink="/konten" i18n="@@stale.check">Abruf prüfen</a> }
+            @if (a.reason === 'failed') { <a routerLink="/konten" [queryParams]="{ konto: a.id }" i18n="@@stale.check">Abruf prüfen</a> }
             @else if (a.reason === 'old') { <button type="button" (click)="store.confirm(a.id)" data-testid="stale-confirm" i18n="@@stale.nothing">Es gab nichts Neues</button> }
           </li>
         }

@@ -17,5 +17,7 @@
 .offline { margin: 0 0 12px; }
 .items { list-style: none; padding: 0; margin: 12px 0 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .items li { padding: 12px 16px; border-radius: 12px; background: var(--mat-sys-surface-container-highest); }
+/* Darum geht es laut dem Hinweis, von dem man kam. */
+.items li.wanted { outline: 2px solid var(--mat-sys-primary); scroll-margin-top: calc(var(--ks-bar, 0px) + 16px); }
 .message { margin: 0 0 8px; font: var(--mat-sys-body-medium); color: var(--mat-sys-on-surface-variant); }
 @media (max-width: 600px) { .group { padding: 12px; } .group-head { gap: 8px; } }

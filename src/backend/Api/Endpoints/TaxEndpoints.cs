@@ -109,7 +109,7 @@ public static class TaxEndpoints
                 // Bestand heute: alle Buchungen, ohne Jahresgrenze.
                 var computed = await service.ComputeAsync(TaxRunRequest.Current(clock), cancellationToken);
                 var names = (await accounts.ListAsync(cancellationToken)).ToDictionary(a => a.Id, a => a.Name);
-                return Results.Ok(HoldingsReport.Build(computed.Result, computed.Input.Assets, names, KryptoSteuer.TaxEngine.Time.BerlinTime.DateOf(clock.GetUtcNow())));
+                return Results.Ok(HoldingsReport.Build(computed.Result, computed.Input.Assets, names, computed.Input.Transactions, KryptoSteuer.TaxEngine.Time.BerlinTime.DateOf(clock.GetUtcNow())));
             })
             .WithName("Holdings")
             .WithSummary("Aktueller Bestand je Konto und Asset (offene Lots, Kosten in EUR)")

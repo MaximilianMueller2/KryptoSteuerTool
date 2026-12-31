@@ -1,5 +1,5 @@
 import { AcceptedIdea, Idea, IdeaKind, IdeasView } from '../../../core/api/finance-api';
-import { acceptedTitle, habitIcon, titleOf } from '../ideas/ideas-view';
+import { acceptedTitle, habitIcon, titleOf } from './ideas-view';
 
 /** `perMonth`: so viel bliebe im Monat mehr übrig; `how`: was dafür anders wäre. `habit`: Kennung einer eigenen Angabe; `planned`: schon vorgenommen, in den Zahlungen aber noch nicht zu sehen. */
 export interface Lever { id: string; icon: string; name: string; how: string; perMonth: number; habit: string | null; planned: boolean }

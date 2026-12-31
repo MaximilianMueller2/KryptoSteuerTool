@@ -1,28 +1,25 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { BudgetView, IdeasView, SavingView } from '../../../core/api/finance-api';
 import { GroupBars } from '../../../core/charts/group-bars/group-bars';
-import { remembered } from '../../../core/live/remembered';
 import { euros, monthOf } from '../budget/budget-view';
-import { Levers, NewHabit } from '../levers/levers';
-import { leversOf } from '../levers/levers-view';
+import { leversOf } from '../ideas/levers-view';
 import { percentOf } from '../saving-rate/saving-view';
 import { Ahead, SERIES, agreedOf, groupsOf, heaviest, totalOf } from './saving-forecast-view';
 
 /** So wenig ist keine Verbesserung, sondern Rundung. */
 const LEAST = 0.5;
 
-/** Vorausschau der eigenen Sparrate: wie bisher und mit den angehakten Einsparungen. Sie sagt nichts darüber, was aus dem Geld wird. Das Durchspielen speichert nichts. */
-@Component({ selector: 'ks-saving-forecast', imports: [GroupBars, Levers, MatButtonModule, MatIconModule, RouterLink], templateUrl: './saving-forecast.html', styleUrl: './saving-forecast.scss' })
+/** Vorausschau der eigenen Sparrate: wie bisher und mit den angehakten Vorschlägen. Sie sagt nichts darüber, was aus dem Geld wird. */
+@Component({ selector: 'ks-saving-forecast', imports: [GroupBars, MatButtonModule, MatIconModule, RouterLink], templateUrl: './saving-forecast.html', styleUrl: './saving-forecast.scss' })
 export class SavingForecastPanel {
   readonly plan = input.required<BudgetView>();
   readonly saving = input<SavingView | null>(null);
   readonly ideas = input<IdeasView | null>(null);
-  readonly busy = input(false);
-  readonly added = output<NewHabit>();
-  readonly removed = output<string>();
+  /** Abgewählte Vorschläge; die übrigen zählen unter „Nach Optimierungen“. */
+  readonly off = input<readonly string[]>([]);
 
   protected readonly euros = euros;
   protected readonly monthOf = monthOf;
@@ -30,13 +27,11 @@ export class SavingForecastPanel {
   protected readonly series = SERIES;
   protected readonly spans: Ahead[] = [6, 12];
 
-  // Eigene Wahl; Abgewähltes wird gemerkt, so ist ein neuer Vorschlag von selbst dabei.
-  protected readonly off = remembered<string[]>('levers-off');
   protected readonly ahead = signal<Ahead>(6);
   private readonly ownMonth = signal<string | null>(null);
 
   protected readonly levers = computed(() => (this.ideas() ? leversOf(this.ideas()!) : []));
-  protected readonly more = computed(() => this.levers().filter((l) => !this.off()?.includes(l.id)).reduce((s, l) => s + l.perMonth, 0));
+  protected readonly more = computed(() => this.levers().filter((l) => !this.off().includes(l.id)).reduce((s, l) => s + l.perMonth, 0));
   protected readonly forecast = computed(() => this.plan().forecast ?? null);
   protected readonly total = computed(() => (this.forecast() ? totalOf(this.forecast()!, this.more()) : null));
   protected readonly better = computed(() => this.more() >= LEAST);

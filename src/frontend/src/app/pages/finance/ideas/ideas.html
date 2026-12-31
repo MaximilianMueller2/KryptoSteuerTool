@@ -1,10 +1,12 @@
 <section class="panel" data-testid="ideas">
   @if (saved(); as s) { <dl data-testid="ideas-saved"><div><dt i18n="@@ideas.saved">Schon gespart</dt><dd>{{ s }}</dd></div></dl> }
+  @if (counting() && levers().size) { <p class="muted" data-testid="ideas-sum">Mit den Haken rechnest du oben durch, was es brächte: zusammen <strong>{{ euros(sum()) }}</strong> im Monat.</p> }
   @if (top().length) { <ng-container [ngTemplateOutlet]="list" [ngTemplateOutletContext]="{ $implicit: top(), gone: false }" /> }
   @else { <p class="muted" data-testid="ideas-none" i18n="@@ideas.none">Gerade gibt es keinen neuen Vorschlag.</p> }
   @if (rest().length) {
-    <details class="more" data-testid="ideas-rest"><summary>Weitere Vorschläge ({{ rest().length }})</summary><ng-container [ngTemplateOutlet]="list" [ngTemplateOutletContext]="{ $implicit: rest(), gone: false }" /></details>
+    <details class="more" data-testid="ideas-rest" [open]="restWanted()"><summary>Weitere Vorschläge ({{ rest().length }})</summary><ng-container [ngTemplateOutlet]="list" [ngTemplateOutletContext]="{ $implicit: rest(), gone: false }" /></details>
   }
+  @if (habits()) { <ks-own-habit [busy]="busy()" (added)="added.emit($event)" /> }
   @if (view().accepted.length) {
     <h3 i18n="@@ideas.accepted">Das setzt du um</h3>
     @for (a of view().accepted; track a.id) {
@@ -20,7 +22,7 @@
   }
   <details class="more"><summary i18n="@@ideas.how">So entstehen die Vorschläge</summary>
     <div class="muted small">
-      <p i18n="@@ideas.how1">Alle Beträge stammen aus deinen eigenen Buchungen und Umsätzen der letzten zwölf Monate. Zuerst kommt, wo die mögliche Ersparnis feststeht, danach der größte Betrag. Preise anderer Anbieter und ihre Angebote kennt die App nicht.</p>
+      <p i18n="@@ideas.how1">Alle Beträge stammen aus deinen eigenen Buchungen und Umsätzen der letzten zwölf Monate, nichts aus Durchschnitten anderer Haushalte. Gewohnheiten erkennt die App am Laden; in der Vorausschau zählen sie zur Hälfte. Kein Euro steht zweimal da. Zuerst kommt, wo die mögliche Ersparnis feststeht, danach der größte Betrag. Preise anderer Anbieter und ihre Angebote kennt die App nicht.</p>
       <p i18n="@@ideas.how2">Nimmst du einen Vorschlag an, misst die App ab diesem Tag, was sich ändert: bei Verträgen jede ausgebliebene oder günstigere Zahlung, bei Gebühren, Gewohnheiten und Kategorien nach drei Monaten den Unterschied zum bisherigen Tempo. Sie kündigt nichts und bewegt kein Geld.</p>
     </div>
   </details>
@@ -28,6 +30,9 @@
 
 <ng-template #list let-items let-gone="gone">
   @for (x of items; track x.idea.id) {
+    @let lever = gone ? undefined : levers().get(x.idea.id);
+    <div class="row" [id]="entryId(x.idea.id)">
+    @if (counting() && !gone) { <span class="tick">@if (lever) { <mat-checkbox [checked]="isOn(x.idea.id)" (change)="count(x.idea.id, $event.checked)" [aria-label]="x.text.title + ' in der Vorausschau mitrechnen'" [attr.data-testid]="'lever-' + x.idea.id" /> }</span> }
     <details class="item" [open]="open() === x.idea.id" (toggle)="follow(x.idea.id, $event)" [attr.data-testid]="x.idea.id">
       <summary>
         <mat-icon aria-hidden="true">{{ x.text.icon }}</mat-icon>
@@ -37,16 +42,20 @@
         <span class="muted small fact">{{ x.text.fact }}</span>
       </summary>
       <div class="inside">
+        <ks-idea-proof [idea]="x.idea" />
         <p class="small">{{ x.text.advice }}</p>
+        @if (lever && counting()) { <p class="small muted">Oben mitgerechnet: {{ euros(lever.perMonth) }} im Monat, {{ lever.how }}.</p> }
         @if (x.text.link; as l) { <p class="small"><a [routerLink]="l.path" [queryParams]="l.view ? { ansicht: l.view } : null" [fragment]="l.fragment">{{ l.label }}</a></p> }
         <div class="buttons">
           @if (gone) { <button matButton type="button" [disabled]="busy()" (click)="dismissed.emit({ id: x.idea.id, dismissed: false })" data-testid="show" i18n="@@ideas.show">Wieder zeigen</button> }
           @else {
             <button matButton="tonal" type="button" [disabled]="busy()" (click)="accepted.emit({ id: x.idea.id, accepted: true })" data-testid="accept">{{ isMeasured(x.idea.kind) || x.idea.kind === 'OwnHabit' ? 'Mach ich' : 'Erledigt' }}</button>
             <button matButton type="button" [disabled]="busy()" (click)="dismissed.emit({ id: x.idea.id, dismissed: true })" data-testid="hide" i18n="@@regular.fine">Passt so</button>
+            @if (lever?.habit; as h) { <button matButton type="button" [disabled]="busy()" (click)="removed.emit(h)" data-testid="habit-remove" i18n="@@ideas.removeHabit">Löschen</button> }
           }
         </div>
       </div>
     </details>
+    </div>
   }
 </ng-template>

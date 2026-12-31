@@ -48,9 +48,10 @@ describe('Vorher und nach Optimierungen', () => {
     fixture.componentRef.setInput('saving', saving());
     fixture.componentRef.setInput('ideas', i);
     await fixture.whenStable();
-    const click = async (id: string, inner?: string) => { const x = el(fixture, id)!; (inner ? x.querySelector<HTMLElement>(inner)! : x).click(); await fixture.whenStable(); };
-    const type = async (id: string, value: string) => { const f = el(fixture, id) as HTMLInputElement; f.value = value; f.dispatchEvent(new Event('input')); await fixture.whenStable(); };
-    return { fixture, click, type };
+    fixture.componentRef.setInput('off', []);
+    await fixture.whenStable();
+    const click = async (id: string) => { el(fixture, id)!.click(); await fixture.whenStable(); };
+    return { fixture, click };
   }
 
   it('zeigt die Wirkung des Angehakten; Auswahl, Monat und Zeitraum überstehen neue Daten', async () => {
@@ -59,7 +60,8 @@ describe('Vorher und nach Optimierungen', () => {
     expect(text(fixture, 'rate-gain')).toContain('+1.440 €');
     expect(text(fixture, 'forecast-month')).toContain('Juli 2026');
     expect(text(fixture, 'forecast-heavy')).toContain('Im Januar 2027 werden Verträge für 1.500 € fällig');
-    await click('lever-idea:own:abc', 'input');
+    fixture.componentRef.setInput('off', ['idea:own:abc']);
+    await fixture.whenStable();
     await click('ahead-12');
     await click('group-2027-01');
     fixture.componentRef.setInput('plan', plan(forecast()));
@@ -68,7 +70,8 @@ describe('Vorher und nach Optimierungen', () => {
     expect(text(fixture, 'rate-gain')).toContain('+1.200 €');
     expect(text(fixture, 'forecast-month')).toContain('Januar 2027vorher −15 % (−300 €)');
     expect(el(fixture, 'ahead-12')!.getAttribute('aria-pressed')).toBe('true');
-    await click('lever-idea:habit:tobacco', 'input');
+    fixture.componentRef.setInput('off', ['idea:own:abc', 'idea:habit:tobacco']);
+    await fixture.whenStable();
     expect([el(fixture, 'rate-after'), el(fixture, 'rate-gain')]).toEqual([null, null]);
   });
 
@@ -87,17 +90,8 @@ describe('Vorher und nach Optimierungen', () => {
     expect(el(fixture, 'forecast-doubt')).toBeNull();
   });
 
-  it('nennt ohne Vorhersage den Grund und nimmt trotzdem eigene Gewohnheiten an', async () => {
-    const { fixture, click, type } = await show(plan(null, { months: 1, readyFrom: '2026-09-01' }));
+  it('nennt ohne Vorhersage den Grund', async () => {
+    const { fixture } = await show(plan(null, { months: 1, readyFrom: '2026-09-01' }));
     expect(text(fixture, 'forecast-early')).toContain('1 von 3 vollen Monaten sind da. Voraussichtlich ab September 2026');
-    const [added, removed]: unknown[][] = [[], []];
-    fixture.componentInstance.added.subscribe((h) => added.push(h));
-    fixture.componentInstance.removed.subscribe((h) => removed.push(h));
-    await click('habit-remove');
-    await click('habit-add');
-    await type('habit-name', 'Zigaretten');
-    await type('habit-amount', '12');
-    await click('habit-save');
-    expect([added, removed]).toEqual([[{ name: 'Zigaretten', perMonth: 52.14 }], ['abc']]);
   });
 });

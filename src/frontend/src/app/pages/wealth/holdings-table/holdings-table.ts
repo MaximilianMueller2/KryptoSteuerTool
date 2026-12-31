@@ -22,7 +22,7 @@ export class HoldingsTable {
   protected readonly groups = computed(() => holdingGroups(this.holdings(), this.prices()));
   protected readonly main = computed(() => this.groups().filter((g) => !isRest(g)));
   protected readonly rest = computed(() => this.groups().filter(isRest));
-  protected readonly anyOpen = computed(() => this.groups().some((g) => g.open));
+  protected readonly firstOpen = computed(() => this.groups().find((g) => g.open) ?? null);
 
   /** Ab wann ein Verkauf steuerfrei ist; bei mehreren Käufen gilt das Datum nur für den ältesten Teil. */
   protected freeText(h: Holding): string {

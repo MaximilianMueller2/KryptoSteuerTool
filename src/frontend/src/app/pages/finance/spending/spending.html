@@ -20,7 +20,7 @@
   </details>
 </section>
 
-<section class="panel" data-testid="month">
+<section class="panel" [id]="entryId(picked() ?? 'alle')" data-testid="month">
   <div class="title"><h2 data-testid="spending-title">{{ figures().title }}</h2>
     @if (picked() && window().shown.length > 1) { <button matButton type="button" (click)="ownMonth.set(null)" data-testid="all-months">Alle {{ window().shown.length }} Monate zusammen</button> }
   </div>

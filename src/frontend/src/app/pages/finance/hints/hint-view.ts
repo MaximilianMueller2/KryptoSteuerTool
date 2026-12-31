@@ -1,16 +1,30 @@
 import { Hint, HintKind } from '../../../core/api/finance-api';
 import { formatEur } from '../../../core/charts/scales';
+import { ENTRY_PARAM } from '../../../core/navigation/sub-page';
 import { euros, monthOf } from '../budget/budget-view';
 import { textOf, titleOf } from '../ideas/ideas-view';
 
-export interface HintText { icon: string; title: string; text: string; /** Ansicht des Finanzplans mit den Einzelheiten. */ view: string; urgent: boolean }
+export interface HintText { icon: string; title: string; text: string; /** Ansicht des Finanzplans mit den Einzelheiten. */ view: string; /** Eintrag darin, um den es geht. */ entry: string | null; urgent: boolean }
 
 const date = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
 const VIEWS: Record<HintKind, string> = { Shortfall: 'leisten', Double: 'regelmaessig', Due: 'regelmaessig', Raised: 'regelmaessig', GoalLate: 'ziele', Idea: 'sparen', IncomeLow: 'ausgaben', Slipping: 'ausgaben', ReviewDue: 'kontrolle' };
 
+function entryOf(h: Hint): string | null {
+  switch (h.kind) {
+    // Abgebucht wird ein Vertrag; der Termin gehört nicht zu seiner Kennung.
+    case 'Due': return h.id.replace(/^due:(.*):\d{4}-\d\d-\d\d$/, 'regular:$1');
+    case 'GoalLate': return h.id.replace(/^(goal:.*):\d{4}-\d\d-\d\d$/, '$1');
+    case 'Double': case 'Raised': case 'Idea': return h.id;
+    case 'IncomeLow': case 'Slipping': return h.day?.slice(0, 7) ?? null;
+    case 'Shortfall': case 'ReviewDue': return null;
+  }
+}
+/** Adresse, die genau zu diesem Hinweis führt. */
+export const queryFor = (t: Pick<HintText, 'view' | 'entry'>): Record<string, string> => ({ ansicht: t.view, ...(t.entry ? { [ENTRY_PARAM]: t.entry } : {}) });
+
 export function hintText(h: Hint): HintText {
   const [name, day, amount] = [h.name ?? '', h.day ? date.format(new Date(`${h.day}T00:00:00Z`)) : '', formatEur(h.amount ?? 0)];
-  const say = (icon: string, title: string, text: string, urgent = false): HintText => ({ icon, title, text, view: VIEWS[h.kind], urgent });
+  const say = (icon: string, title: string, text: string, urgent = false): HintText => ({ icon, title, text, view: VIEWS[h.kind], entry: entryOf(h), urgent });
   switch (h.kind) {
     case 'Shortfall':
       return say('trending_down', h.likely ? `Im ${monthOf(h.day!)} reicht dein Geld wahrscheinlich nicht` : `Im ${monthOf(h.day!)} könnte dein Geld knapp werden`, h.likely ? `Geht alles so weiter, fehlen am Monatsende etwa ${euros(h.amount ?? 0)}.` : 'Läuft es ungünstig, fällt dein Guthaben unter null.', true);

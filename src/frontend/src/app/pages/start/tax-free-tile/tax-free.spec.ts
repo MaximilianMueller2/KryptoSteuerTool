@@ -17,7 +17,7 @@ describe('Steuerfreier Anteil', () => {
   it('lässt Coins mit offenen Punkten und ohne Kurs aus der Zahl heraus', () => {
     const f = taxFree([holding('AAA', 1, 1, '2026-01-01', '2026-01-01'), holding('BBB', 1, 0, '2027-02-01', '2027-02-01', { open: true }), holding('CCC', 1, 0, '2027-04-01', '2027-04-01')], { AAA: 10, BBB: 100 }, now)!;
     expect(f.percent).toBe(100);
-    expect(f.open).toEqual(['BBB']);
+    expect(f.open.map((g) => g.asset)).toEqual(['BBB']);
     expect(f.next).toEqual({ asset: 'CCC', day: '2027-04-01', all: true });
   });
 

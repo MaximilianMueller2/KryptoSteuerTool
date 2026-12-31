@@ -14,7 +14,7 @@
         <span class="coin"><strong>{{ g.asset }}</strong><span class="muted small">{{ g.quantity | number: '1.0-8' }} · {{ g.parts.length === 1 ? g.parts[0].account : g.parts.length + ' Konten' }}</span></span>
         <span class="free">
           @if (g.open) {
-            <span class="todo" data-testid="holding-open"><mat-icon>help</mat-icon><ng-container i18n="@@holdings.open">Noch Punkte offen, Menge kann falsch sein</ng-container></span>
+            <span class="todo" data-testid="holding-open"><mat-icon>help</mat-icon>{{ g.gap }}<ng-container i18n="@@holdings.openMay">, Menge kann falsch sein</ng-container></span>
           } @else {
             <span class="meter" role="img" [attr.aria-label]="(g.freePercent | number: '1.0-0') + ' % über der Haltefrist'"><span [style.width.%]="g.freePercent"></span></span>
             <span class="small">@if (g.freePercent > 0 && g.freePercent < 100) { {{ g.freePercent | number: '1.0-0' }} % steuerfrei, }{{ g.freeText }}</span>
@@ -35,10 +35,11 @@
           }
         </tbody>
       </table>
+      @if (g.open) { <a matButton="tonal" routerLink="/meldung/neu" [queryParams]="g.fix" [attr.data-testid]="'fix-' + g.asset">{{ g.asset }} klären</a> }
     </details>
 </ng-template>
-@if (anyOpen()) {
-  <a matButton routerLink="/meldung/neu" data-testid="holdings-fix"><ng-container i18n="@@holdings.fix">Offene Punkte klären</ng-container> <mat-icon iconPositionEnd>arrow_forward</mat-icon></a>
+@if (firstOpen(); as f) {
+  <a matButton routerLink="/meldung/neu" [queryParams]="f.fix" data-testid="holdings-fix"><ng-container i18n="@@holdings.fix">Offene Punkte klären</ng-container> <mat-icon iconPositionEnd>arrow_forward</mat-icon></a>
 }
 <details class="more">
   <summary i18n="@@holdings.how">Was heißt das?</summary>

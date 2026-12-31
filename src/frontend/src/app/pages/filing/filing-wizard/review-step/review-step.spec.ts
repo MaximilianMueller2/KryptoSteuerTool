@@ -310,4 +310,21 @@ describe('ReviewStep', () => {
     await fixture.whenStable();
     expect(el(fixture, 'empty')).not.toBeNull();
   });
+
+  it('stellt den Coin aus dem Hinweis nach vorn und sagt, wenn er schon geklärt ist', async () => {
+    const { http, create } = setup(ReviewStep, [FilingDraft]);
+    const fixture = create();
+    fixture.componentRef.setInput('active', true);
+    fixture.componentRef.setInput('coin', 'XRP');
+    await fixture.whenStable();
+    const many = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ ...item('TransactionNeedsReview', ['acknowledge'], `t${n}`), id: `i${n}`, symbol: n === 7 ? 'XRP' : 'ETH' }));
+    review(http).flush({ open: [{ ...item('UnmatchedTransferOut', ['transfer-to-own-account'], 'x'), id: 'x', symbol: 'SOL' }, ...many], decisions: [], openings: [] });
+    await fixture.whenStable();
+    const first = (fixture.nativeElement as HTMLElement).querySelector('[data-testid=item]')!;
+    expect([first.id, first.classList.contains('wanted'), first.parentElement!.children.length]).toEqual(['eintrag-coin', true, 3]);
+    expect(el(fixture, 'wanted-done')).toBeNull();
+    fixture.componentRef.setInput('coin', 'ADA');
+    await fixture.whenStable();
+    expect(text(fixture, 'wanted-done')).toContain('Zu ADA ist für');
+  });
 });

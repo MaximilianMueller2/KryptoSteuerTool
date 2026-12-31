@@ -79,7 +79,11 @@ export type IdeaKind = 'Subscription' | 'Compare' | 'BankFees' | 'TradingFees' |
 /** Früher angenommen; neu entstehen diese Vorschläge nicht mehr. */
 export type FormerIdeaKind = 'LossSale' | 'FreeLimit';
 /** Vorschlag aus eigenen Zahlen. `amount`: worum es geht; `gain`: höchstens zu holen, `null`, wenn das vorab niemand wissen kann; `count`: Zahl der Gebühren. */
-export interface Idea { id: string; kind: IdeaKind; name: string | null; amount: number; gain: number | null; year: number | null; accountId: string | null; count: number | null; category?: PaymentCategory | null }
+export interface Idea { id: string; kind: IdeaKind; name: string | null; amount: number; gain: number | null; year: number | null; accountId: string | null; count: number | null; category?: PaymentCategory | null; proof?: IdeaProof | null }
+/** Welche Monate, Läden und Tage hinter einem Vorschlag stecken. `marked`: beim Anstieg die letzten drei Monate, sonst die eigenen günstigen; `more`: weitere Läden, die weniger ausmachen. */
+export interface IdeaProof { months: { month: string; spent: number; marked: boolean }[]; shops: ProofShop[]; more: number }
+/** `now` und `before`: im Monat; `before` ist `null`, wo es nichts zu vergleichen gibt. `payments`: die neuesten von `count`. */
+export interface ProofShop { name: string | null; now: number; before: number | null; count: number; payments: { day: string; amount: number }[] }
 /** `perYear`: Kosten im Jahr, als der Vorschlag angenommen wurde; `gain`: was damals höchstens zu holen war; `saved`: seitdem weniger bezahlt. `Done` lässt sich nicht nachmessen. */
 export interface AcceptedIdea { id: string; kind: IdeaKind | FormerIdeaKind; name: string | null; on: string; perYear: number; outcome: 'Unknown' | 'TooEarly' | 'Unchanged' | 'Saved' | 'Done'; saved: number | null; gain?: number | null; category?: PaymentCategory | null }
 export interface IdeasView { open: Idea[]; accepted: AcceptedIdea[]; hidden: Idea[]; refreshing: boolean }

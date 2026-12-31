@@ -12,7 +12,7 @@
   @if (gathering()) { <mat-progress-bar mode="indeterminate" data-testid="gathering" /> }
   @else {
   @for (p of sections(); track p.id) {
-    <ks-page-section [name]="p.id" [label]="p.label" [question]="p.question" [target]="target() === p.id" [alone]="sections().length === 1">
+    <ks-page-section [name]="p.id" [label]="p.label" [question]="p.question" [target]="target() === p.id" [entry]="owner() === p.id ? entry() : null" [alone]="sections().length === 1">
       @if (p.id === 'regelmaessig' && regular()!.hints > 0) { <span aside class="chip warn nowrap" data-testid="regular-hints"><mat-icon aria-hidden="true">notifications</mat-icon>{{ regular()!.hints === 1 ? '1 Hinweis' : regular()!.hints + ' Hinweise' }}</span> }
       @if (p.id === 'sparen' && ideas()!.open.length > 0) { <span aside class="chip nowrap" data-testid="ideas-count">{{ ideas()!.open.length === 1 ? '1 Vorschlag' : ideas()!.open.length + ' Vorschläge' }}</span> }
       @if (p.id === 'ueberblick') {
@@ -26,15 +26,15 @@
         @else if (p.id === 'absichern') { <ks-protection [view]="advice()!.protection" [free]="plan()?.free ?? null" [busy]="busy()" (answered)="saveCover($event)" /> }
         @else if (p.id === 'monat') { <ks-review [view]="view()!" /> }
         @else if (p.id === 'ungeklaert') { <ks-unclear [view]="view()!" [busy]="busy()" (assigned)="assign($event)" /> }
-        @else if (p.id === 'ausgaben') { <ks-spending [view]="view()!" [busy]="busy()" (assigned)="assign($event)" (agreed)="saveRate($event)" /> }
+        @else if (p.id === 'ausgaben') { <ks-spending [view]="view()!" [wanted]="month()" [busy]="busy()" (assigned)="assign($event)" (agreed)="saveRate($event)" /> }
         @else if (p.id === 'leisten') { <ks-planning [view]="plan()!" /> }
         @else if (p.id === 'reihenfolge') { <ks-money-steps [view]="plan()!" /> }
         @else if (p.id === 'sparrate') {
           <ks-saving-now [plan]="plan()!" [saving]="view()!.saving ?? null" [accounts]="store.overview()?.accountStats ?? []" />
-          <ks-saving-forecast [plan]="plan()!" [saving]="view()!.saving ?? null" [ideas]="ideas()" [busy]="busy()" (added)="addHabit($event)" (removed)="deleteHabit($event)" />
+          <ks-saving-forecast [plan]="plan()!" [saving]="view()!.saving ?? null" [ideas]="ideas()" [off]="off() ?? []" />
         }
-        @else if (p.id === 'sparen') { <ks-ideas [view]="ideas()!" [accounts]="store.overview()?.accountStats ?? []" [busy]="busy()" (accepted)="accept($event)" (dismissed)="dismiss($event)" /> }
-        @else { <ks-regular [view]="regular()!" [busy]="busy()" (dismissed)="dismiss($event)" /> }
+        @else if (p.id === 'sparen') { <ks-ideas [view]="ideas()!" [wanted]="entry()" [counting]="!!plan()?.forecast" [habits]="!!plan()" [off]="off() ?? []" (offChange)="off.set([...$event])" (added)="addHabit($event)" (removed)="deleteHabit($event)" [accounts]="store.overview()?.accountStats ?? []" [busy]="busy()" (accepted)="accept($event)" (dismissed)="dismiss($event)" /> }
+        @else { <ks-regular [view]="regular()!" [wanted]="entry()" [busy]="busy()" (dismissed)="dismiss($event)" /> }
     </ks-page-section>
   }
   @if (!sections().length) {
