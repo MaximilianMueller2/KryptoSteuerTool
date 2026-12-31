@@ -214,6 +214,51 @@ public sealed class EquityEndpointTests : IAsyncLifetime
         _web.Requests.Count(r => r.Path.EndsWith("form4.xml", StringComparison.Ordinal)).Should().Be(1);
     }
 
+    /// <summary>Liest einmal den alten Stand und kommt damit erst zurück, wenn der Abruf dahinter fertig ist.</summary>
+    private sealed class LateStore(IEquityStore inner, LateStore.Moment moment) : IEquityStore
+    {
+        public sealed class Moment { public int Reads; public TaskCompletionSource Saved { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously); }
+
+        public async Task<(DateTimeOffset AtUtc, string Json)?> LoadAsync(string key, CancellationToken cancellationToken)
+        {
+            var known = await inner.LoadAsync(key, cancellationToken);
+            if (key != "sec-events:77" || Interlocked.Increment(ref moment.Reads) != 2 || known is not null) return known;
+            await moment.Saved.Task.WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
+            await Task.Delay(300, cancellationToken);
+            return known;
+        }
+
+        public async Task SaveAsync(string key, string json, DateTimeOffset atUtc, CancellationToken cancellationToken)
+        {
+            if (key == "sec-events:77") await WaitForReader(cancellationToken);
+            await inner.SaveAsync(key, json, atUtc, cancellationToken);
+            if (key == "sec-events:77") moment.Saved.TrySetResult();
+        }
+
+        // Gespeichert wird erst, wenn der alte Stand gelesen ist; sonst gäbe es den Moment nicht.
+        private async Task WaitForReader(CancellationToken cancellationToken)
+        {
+            for (var i = 0; i < 200 && Volatile.Read(ref moment.Reads) < 2; i++) await Task.Delay(50, cancellationToken);
+        }
+
+        public Task SaveDayAsync(DateOnly day, IReadOnlyDictionary<string, decimal> closes, DateTimeOffset atUtc, CancellationToken cancellationToken) => inner.SaveDayAsync(day, closes, atUtc, cancellationToken);
+        public Task<IReadOnlyList<SeriesPoint>> ClosesAsync(string id, CancellationToken cancellationToken) => inner.ClosesAsync(id, cancellationToken);
+    }
+
+    [Fact]
+    public async Task Wird_der_Abruf_genau_beim_Antworten_fertig_fragt_die_Seite_nach_statt_nicht_gelistet_zu_melden()
+    {
+        await Save(Contact);
+        var moment = new LateStore.Moment();
+        await using var factory = _factory.WithWebHostBuilder(b => b.ConfigureTestServices(services =>
+            services.AddScoped<IEquityStore>(sp => new LateStore(ActivatorUtilities.CreateInstance<KryptoSteuer.Infrastructure.Persistence.EfEquityStore>(sp), moment))));
+
+        var sheet = await factory.CreateClient().GetFromJsonAsync<JsonElement>("/api/equities/muster");
+
+        moment.Saved.Task.IsCompletedSuccessfully.Should().BeTrue();
+        (sheet.GetProperty("eventsState").GetString(), sheet.GetProperty("refreshing").GetBoolean()).Should().Be(("Loading", true));
+    }
+
     [Fact]
     public async Task Abgelehnte_und_unbrauchbare_Angaben_werden_nicht_gespeichert()
     {

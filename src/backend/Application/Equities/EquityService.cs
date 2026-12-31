@@ -61,20 +61,23 @@ public sealed class EquityService(
         var closes = !equity.American ? null : Start(closesKey, ClosesAge, async (sp, token) => JsonSerializer.Serialize(await sp.GetRequiredService<IStockCandles>().GetAsync(symbol, token)), await store.LoadAsync(closesKey, cancellationToken));
         if (numbers is not null || closes is not null) await SingleRun.WithinAsync(Task.WhenAll(numbers ?? Task.CompletedTask, closes ?? Task.CompletedTask), Patience, cancellationToken);
 
+        // Vor dem Lesen festhalten: Wird ein Abruf danach fertig, ist das Gelesene alt, und die Seite muss noch einmal fragen.
+        var (numbersRun, eventsRun, closesRun) = (Runs(numbers), Runs(events), Runs(closes));
         var known = cik is null ? null : Read<CompanyNumbers>(await store.LoadAsync(numbersKey, cancellationToken));
         if (known?.Latest is null) known = null;
         var points = await PointsAsync(equity, cancellationToken);
 
         var told = cik is null ? null : Read<CompanyEvents>(await store.LoadAsync(eventsKey, cancellationToken));
-        NumbersState StateOf(bool there, string key, Task? running) => !status.HasContact ? NumbersState.NoContact
+        static bool Runs(Task? work) => work is { IsCompleted: false };
+        NumbersState StateOf(bool there, string key, bool running) => !status.HasContact ? NumbersState.NoContact
             : there ? NumbersState.Ready
             : unreachable || state.Failed.ContainsKey(key) ? NumbersState.Unreachable
-            : running is { IsCompleted: false } ? NumbersState.Loading : NumbersState.NotListed;
+            : running ? NumbersState.Loading : NumbersState.NotListed;
         var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
         var clean = StockCloses.Unsplit(points).Closes;
         var check = CompanyChecks.Of(new(known, equity.PriceUsd, known is null ? null : await UsdPerAsync(known.Currency, cancellationToken), equity.Sector, points));
-        return new(CardOf(equity, await EuroAsync(cancellationToken)), StateOf(known is not null, numbersKey, numbers), known, check, cik, new[] { numbers, events, closes }.Any(t => t is { IsCompleted: false }), await sec.StatusAsync(cancellationToken),
-            StockOutlook.Of(clean, today), StateOf(told is not null, eventsKey, events), told is null ? null : CompanyFilings.DatesOf(told.Results, clean, today), told is null ? null : CompanyFilings.InsiderOf(told, today),
+        return new(CardOf(equity, await EuroAsync(cancellationToken)), StateOf(known is not null, numbersKey, numbersRun), known, check, cik, numbersRun || eventsRun || closesRun, await sec.StatusAsync(cancellationToken),
+            StockOutlook.Of(clean, today), StateOf(told is not null, eventsKey, eventsRun), told is null ? null : CompanyFilings.DatesOf(told.Results, clean, today), told is null ? null : CompanyFilings.InsiderOf(told, today),
             equity.American ? StockForces.Of(clean, await FundAsync(MarketIds.LargeCapEtf, cancellationToken), await FundAsync(MarketIds.TechEtf, cancellationToken), told?.Results ?? [], today) : null);
     }
 
