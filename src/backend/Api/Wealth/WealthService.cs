@@ -75,7 +75,7 @@ public sealed class WealthService(
         var (estimated, openMoves) = await PendingAsync(accountList.Where(a => a.Type == AccountType.Broker && live.ContainsKey(a.Id) && lastBooking.ContainsKey(a.Id) && balances.Accounts.Any(b => b.AccountId == a.Id && b.OnlyCash)),
             transactions, assets, lastBooking, cancellationToken);
         var metalPrices = await metals.GetAsync([.. possessions.Select(p => p.Metal).OfType<Metal>()], cancellationToken);
-        var (groups, hints) = WealthBuilder.Build(new WealthInput(
+        var wealth = new WealthInput(
             accountList, computed.Result, transactions, assets, live, prices.Of, quotes, possessions, then)
         {
             OpenResults = balances.Accounts.Where(a => a.Error is null || stored.ContainsKey(a.AccountId)).ToDictionary(a => a.AccountId, a => stored.TryGetValue(a.AccountId, out var known)
@@ -85,7 +85,9 @@ public sealed class WealthService(
             Covers = balances.Accounts.Where(a => a.Covers is not null).ToDictionary(a => a.AccountId, a => a.Covers!),
             Estimated = estimated, Metals = metalPrices, Today = Today,
             CashOnly = balances.Accounts.Where(a => a.OnlyCash).Select(a => a.AccountId).ToHashSet(),
-        });
+            Positions = balances.Accounts.Where(a => live.ContainsKey(a.AccountId)).Select(a => (a.AccountId, Positions: stored.TryGetValue(a.AccountId, out var known) ? known.Standing.Positions : a.Positions)).Where(a => a.Positions is not null).ToDictionary(a => a.AccountId, a => a.Positions!),
+        };
+        var (groups, hints) = WealthBuilder.Build(wealth);
 
         var problems = balances.Accounts.Where(a => a.Error is not null)
             .Select(a => $"{accountList.FirstOrDefault(x => x.Id == a.AccountId)?.Name}: {a.Error} Angezeigt wird der {(stored.ContainsKey(a.AccountId) ? "letzte bekannte Stand" : "Bestand laut Buchungen")}.").ToList();
@@ -107,7 +109,7 @@ public sealed class WealthService(
             }
         }
 
-        var view = new WealthView(prices.AtUtc ?? clock.GetUtcNow(), groups.Sum(g => g.ValueEur), groups, hints, problems) { Refreshing = refreshing, Places = [.. accountList.Select(Place)], OpenMoves = openMoves };
+        var view = new WealthView(prices.AtUtc ?? clock.GetUtcNow(), groups.Sum(g => g.ValueEur), groups, hints, problems) { Refreshing = refreshing, Places = [.. accountList.Select(Place)], OpenMoves = openMoves, Futures = WealthBuilder.Futures(wealth) };
         WealthPlace Place(Account a)
         {
             var balance = balances.Accounts.FirstOrDefault(b => b.AccountId == a.Id);

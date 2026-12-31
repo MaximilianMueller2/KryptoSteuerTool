@@ -307,4 +307,34 @@ public class WealthBuilderTests
     [InlineData("iShares MSCI World", null)]
     [InlineData(null, null)]
     public void Erkennt_nur_Produkte_auf_genau_einen_Coin(string? name, string? coin) => CoinProducts.CoinOf(name).Should().Be(coin);
+
+    [Fact]
+    public void Offene_Futures_stehen_je_Konto_mit_Sicherheit_und_Ergebnis_in_Euro()
+    {
+        var input = Input(live: []) with
+        {
+            Positions = new Dictionary<Guid, IReadOnlyList<FuturesPosition>>
+            {
+                [_exchange.Id] = [new("ETHZZZ", false, "ZZZ", 1m, 5m, 2m, 1m, 1m, 1m), new("BTCUSD", true, "BTC", 1m, 0.01m, 3m, 48_000m, 50_000m, -0.001m)],
+            },
+        };
+
+        var account = WealthBuilder.Futures(input).Should().ContainSingle().Subject;
+
+        account.Should().BeEquivalentTo(new { AccountId = _exchange.Id, Account = "Börse", Connected = true });
+        account.Positions!.Select(p => (p.Market, p.MarginEur, p.ResultEur)).Should().Equal(("BTCUSD", 500m, -50m), ("ETHZZZ", null, null));
+        WealthBuilder.Futures(input with { Positions = new Dictionary<Guid, IReadOnlyList<FuturesPosition>> { [_exchange.Id] = [] } }).Should().BeEmpty("die Börse sagt, dass nichts offen ist");
+    }
+
+    [Fact]
+    public void Ohne_Angabe_der_Boerse_sind_offene_Futures_unbekannt_und_nicht_leer()
+    {
+        var input = Input() with { Today = DateOnly.FromDateTime(T0.Date) };
+        FuturesRecord Traded(int daysAgo) => new(Guid.NewGuid(), null, T0.AddDays(-daysAgo), 2026, _exchange.Id, Btc.Id, FuturesKind.RealizedPnl, 1m, 1m, 0m, "test", null);
+        WealthInput After(int daysAgo) => input with { Ledger = input.Ledger with { Futures = [Traded(daysAgo)] } };
+
+        WealthBuilder.Futures(input).Should().BeEmpty("hier wurde nie mit Futures gehandelt");
+        WealthBuilder.Futures(After(5)).Single().Should().BeEquivalentTo(new { Connected = false, Positions = (object?)null });
+        WealthBuilder.Futures(After(200)).Should().BeEmpty();
+    }
 }

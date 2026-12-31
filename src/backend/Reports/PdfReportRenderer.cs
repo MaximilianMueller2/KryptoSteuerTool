@@ -55,6 +55,12 @@ public static class PdfReportRenderer
                         foreach (var f in d.OpenFindings.Take(30)) col.Item().Text("• " + f).FontSize(8);
                         if (d.OpenFindings.Count > 30) col.Item().Text($"… und {d.OpenFindings.Count - 30} weitere (siehe App, Schritt „Prüfen“).").FontSize(8);
                     }
+
+                    if (d.HintLines.Count > 0)
+                    {
+                        col.Item().PaddingTop(10).Text("Hinweise zu den Daten").Bold();
+                        foreach (var h in d.HintLines) col.Item().Text("• " + h).FontSize(8);
+                    }
                 });
             });
 

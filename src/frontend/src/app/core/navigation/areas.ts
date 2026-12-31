@@ -35,13 +35,14 @@ export const NAV_AREAS: NavArea[] = [
     id: 'wealth', group: 'own', label: 'Vermögen', icon: 'account_balance_wallet', purpose: 'Was du besitzt, mit laufenden Kursen', paths: ['cockpit'],
     tabs: [
       { path: '/cockpit', view: 'ueberblick', label: 'Gesamtwert', title: 'Vermögen', id: 'total', icon: 'account_balance_wallet', about: 'Wie viel ist alles zusammen wert, und wo liegt es?' },
-      { path: '/cockpit', view: 'bestand', parts: ['bereich-'], label: 'Bestand', id: 'holdings', icon: 'event_available', about: 'Was besitze ich genau, und wann ist es steuerfrei?' },
+      { path: '/cockpit', view: 'bestand', parts: ['bereich-', 'futures'], label: 'Bestand', id: 'holdings', icon: 'event_available', about: 'Was besitze ich genau, und wann ist es steuerfrei?' },
       { path: '/cockpit', view: 'verlauf', parts: ['geldfluss'], label: 'Verlauf', id: 'history', icon: 'show_chart', about: 'Wie hat es sich entwickelt, und was kam rein oder ging raus?' },
       { path: '/cockpit', view: 'depot', label: 'Streuung', id: 'depot', icon: 'layers', about: 'Welche Firmen und Länder stecken in meinen Fonds und Aktien?' },
     ],
     sections: [
       { fragment: 'orte', label: 'Wo liegt mein Geld?', id: 'places', icon: 'pin_drop', about: 'Welches Konto hält wie viel, und wie aktuell ist es?' },
       { fragment: 'anteile', label: 'Anteile', id: 'shares', icon: 'donut_small', about: 'Was macht wie viel davon aus?' },
+      { fragment: 'futures', label: 'Offene Futures', id: 'futures', icon: 'speed', about: 'Wie viel steckt gerade in Futures, und wie steht es?' },
       { fragment: 'geldfluss', label: 'Geldfluss', id: 'cash-flow', icon: 'swap_vert', about: 'Was kommt rein, was geht raus?' },
     ],
   },

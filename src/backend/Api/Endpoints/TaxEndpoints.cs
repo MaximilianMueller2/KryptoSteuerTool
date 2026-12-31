@@ -1,3 +1,4 @@
+using KryptoSteuer.Api.Exchanges;
 using System.Text;
 using KryptoSteuer.Api.Prices;
 using KryptoSteuer.Application.Accounts;
@@ -104,15 +105,17 @@ public static class TaxEndpoints
             .WithSummary("Einzelaufstellung der Veräußerungen eines Jahres (JSON, auf Cent gerundet)")
             .Produces<DisposalReport>();
 
-        tax.MapGet("/holdings", async (TaxRunService service, IAccountRepository accounts, TimeProvider clock, CancellationToken cancellationToken) =>
+        tax.MapGet("/holdings", async (TaxRunService service, IAccountRepository accounts, ExchangeHub hub, TimeProvider clock, CancellationToken cancellationToken) =>
             {
                 // Bestand heute: alle Buchungen, ohne Jahresgrenze.
                 var computed = await service.ComputeAsync(TaxRunRequest.Current(clock), cancellationToken);
                 var names = (await accounts.ListAsync(cancellationToken)).ToDictionary(a => a.Id, a => a.Name);
-                return Results.Ok(HoldingsReport.Build(computed.Result, computed.Input.Assets, names, computed.Input.Transactions, KryptoSteuer.TaxEngine.Time.BerlinTime.DateOf(clock.GetUtcNow())));
+                var lastBooking = computed.Input.Transactions.GroupBy(t => t.AccountId).ToDictionary(g => g.Key, g => g.Max(t => t.TimestampUtc));
+                var standings = await hub.StandingsAsync(lastBooking, cancellationToken);
+                return Results.Ok(HoldingsReport.Build(computed.Result, computed.Input.Assets, names, computed.Input.Transactions, KryptoSteuer.TaxEngine.Time.BerlinTime.DateOf(clock.GetUtcNow()), standings));
             })
             .WithName("Holdings")
-            .WithSummary("Aktueller Bestand je Konto und Asset (offene Lots, Kosten in EUR)")
+            .WithSummary("Aktueller Bestand je Konto und Asset: Menge von der Börse, wenn sie verbunden ist, Kaufpreis und Haltefrist aus den Buchungen")
             .Produces<IReadOnlyList<HoldingView>>();
 
         var prices = app.MapGroup("/api/prices").WithTags("Kurse");

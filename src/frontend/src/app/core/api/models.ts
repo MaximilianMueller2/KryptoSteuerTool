@@ -342,7 +342,7 @@ export interface Opening {
   /** Automatic: Stablecoin zum EZB-Kurs; Estimated: Kurs des ersten bekannten Tags übernommen; Stated: eigene Angabe. */
   basis: 'Automatic' | 'Estimated' | 'Stated';
   priceSource: string | null;
-  origin: 'BeforeExport' | 'MissingRows' | 'OtherArea' | 'ReviewedBooking' | 'Unexplained';
+  origin: 'BeforeExport' | 'MissingRows' | 'OtherArea' | 'ReviewedBooking' | 'Unexplained' | 'FuturesWallet' | 'FuturesLost';
 }
 
 export interface OpeningAnswer {
@@ -380,6 +380,10 @@ export interface Holding {
   open: boolean;
   /** Was genau offen ist, in welchem Jahr und bei welchem Coin man es klärt: Fehlt bei einem Tausch der Kurs des einen, wartet auch der andere. */
   gap?: { kind: string; year: number | null; asset: string } | null;
+  /** Menge laut Buchungen, wenn die Börse eine andere nennt; `quantity` ist dann die der Börse. */
+  booked?: number | null;
+  /** Teil der Menge, der als Sicherheit in offenen Futures steckt. */
+  inFutures?: number;
 }
 
 export interface ConnectionStatus {

@@ -181,7 +181,7 @@ Die folgenden Hinweise sind allgemeine Orientierung aus öffentlichen Quellen, *
   Gewinne unter 1.000 € im Jahr (bis 2023: 600 €) sind steuerfrei (Freigrenze); wird sie erreicht, ist der **gesamte** Gewinn steuerpflichtig. Verkäufe nach mehr als einem Jahr Haltedauer sind steuerfrei.
 - **Staking, Lending und ähnliche Einnahmen (§ 22 Nr. 3 EStG):** ebenfalls Anlage SO, eigener Abschnitt „Einkünfte aus sonstigen Leistungen“; Freigrenze 256 €.
 - **Futures (Bitget):** gelten als Termingeschäfte, also Einkünfte aus Kapitalvermögen: Anlage KAP (ausländischer Anbieter ohne inländischen Steuerabzug). Die frühere 20.000-€-Grenze für Terminverluste ist
-  durch das Jahressteuergesetz 2024 rückwirkend ab 2024 entfallen. Weil du hauptsächlich Futures handelst, lohnt sich hier eine kurze Rücksprache mit Steuerberatung oder Finanzamt, vor allem zur Einordnung und zu Verlusten.
+  durch das Jahressteuergesetz 2024 in allen noch offenen Fällen entfallen. Eine Haltefrist gibt es für Futures nicht. Für die USDT, mit denen du handelst, gilt sie dagegen schon: Ein Verlust wird mit ihnen bezahlt, das ist ein Abgang nach § 23. Bei Zweifeln hilft eine Steuerberatung oder das Finanzamt.
 - **Aktien, ETF und andere Wertpapiere:** Die Seite „Aktien und Fonds“ unter „Steuer“ zeigt je Jahr und Depot Gewinne, Dividenden, Zinsen und die schon abgeführte Steuer. Beantworte die Fragen unter „Fragen an dich“; freiwillige sind eingeklappt.
   Führt dein Broker keine deutsche Steuer ab, trägt die App die Werte selbst in die Steuererklärung ein. Regeln und Grenzen: [36](36-wertpapiere.md).
 - **Trade Republic (Wertpapiere):** Die Jahressteuerbescheinigung des Brokers ist maßgeblich; Krypto bei Trade Republic ist dort nicht enthalten und gehört in die Anlage SO.
@@ -273,7 +273,9 @@ Tippst du auf eine Säule, stehen oben die Zahlen dieses Monats. Überweisungen 
 
 **Was steckt wirklich in deinem Depot?** zerlegt deine Fonds in ihre Firmen und zählt sie mit deinen Aktien zusammen. Du siehst die größten Firmen (antippen zeigt, über welche Fonds du sie hältst), Länder und Branchen mit einem Strich für den Weltmarkt und Fonds, die sich stark überschneiden. „Nicht mitgezählt“ nennt, was sich nicht zerlegen lässt, zum Beispiel Gold.
 
-**Dein Bestand heute** (Seite **Bestand**) zeigt je Coin ein Balken, wie viel davon die Haltefrist schon hinter sich hat und ab wann der Rest. Kaufkosten und Konten stehen aufgeklappt darunter. „Noch Punkte offen“ heißt: Die Menge kann falsch sein, bis du die Punkte geklärt hast. Der Wert ist ein Richtwert und wird nicht für die Steuer verwendet.
+**Dein Bestand heute** (Seite **Bestand**) zeigt je Coin ein Balken, wie viel davon die Haltefrist schon hinter sich hat und ab wann der Rest. Kaufkosten und Konten stehen aufgeklappt darunter. „Noch Punkte offen“ heißt: Die Menge kann falsch sein, bis du die Punkte geklärt hast. Der Wert ist ein Richtwert und wird nicht für die Steuer verwendet. Ist die Börse verbunden, nennt sie die Menge selbst; weicht sie von deinen Buchungen ab, steht das dabei.
+
+**Offene Futures** stehen darunter als eigener Bereich: Richtung, Hebel, Sicherheit und Ergebnis bis jetzt. Dafür muss die Börse mit einem Leseschlüssel verbunden sein, denn in den Dateien stehen offene Positionen nicht.
 Am schnellsten kommst du über die Kachel **Krypto steuerfrei** auf der Startseite dorthin, über **„Wann ist was steuerfrei?“** bei den Konten oder über die Suche.
 
 ## Finanzplan

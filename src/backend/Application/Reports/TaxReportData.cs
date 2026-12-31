@@ -92,8 +92,12 @@ public sealed record TaxReportData(
     IReadOnlyList<KryptoSteuer.Application.Tax.NonCryptoRow>? NonCrypto = null,
     IReadOnlyList<OpeningRow>? Openings = null,
     IReadOnlyList<ReportedRow>? Reported = null,
-    IReadOnlyList<SpecialRow>? Special = null)
+    IReadOnlyList<SpecialRow>? Special = null,
+    IReadOnlyList<string>? Hints = null)
 {
+    /// <summary>Hinweise zur Datenlage, die das Ergebnis nicht zum Entwurf machen.</summary>
+    public IReadOnlyList<string> HintLines => Hints ?? [];
+
     /// <summary>Buchungen ohne Krypto-Bezug (Wertpapiere, Dividenden, Zinsen, Euro-Bewegungen), getrennt aufgeführt und nicht Teil der Berechnung.</summary>
     public IReadOnlyList<KryptoSteuer.Application.Tax.NonCryptoRow> NonCryptoRows => NonCrypto ?? [];
     public IReadOnlyList<OpeningRow> OpeningRows => Openings ?? [];

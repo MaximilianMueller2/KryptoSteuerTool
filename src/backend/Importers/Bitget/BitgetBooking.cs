@@ -53,10 +53,19 @@ internal static class BitgetFuturesMapper
                 : b.Review(time, label, amount == 0 ? [] : [Signed()]);
 
         // Umbuchungen innerhalb des Kontos: Transfers zwischen Spot und Futures, Margin- und Hebelanpassungen.
-        if (t.StartsWith("adjust", StringComparison.Ordinal) || t.Contains("transfer")
-            || t.StartsWith("trans_", StringComparison.Ordinal) || t.Contains("margin"))
+        if (t.StartsWith("adjust", StringComparison.Ordinal) || IsTransfer(t))
             return b.Ignored(time, label, "interne Buchung (Transfer/Margin) zwischen Bitget-Konten");
 
         return b.Review(time, label.Length > 0 ? label : "futures-bill", amount == 0 ? [] : [Signed()]);
+    }
+
+    private static readonly string[] Results = ["risk_capt", "force", "burst", "liq", "settle_fee", "funding", "_close_", "grant", "bonus", "cash_gift"];
+
+    /// <summary>Umbuchung zwischen den Bereichen von Bitget. „contract_margin_settle_fee“ ist trotz „margin“ eine Funding-Gebühr.</summary>
+    public static bool IsTransfer(string type)
+    {
+        var t = type.ToLowerInvariant();
+        return !Results.Any(t.Contains) && !t.StartsWith("open_", StringComparison.Ordinal) && !t.StartsWith("close_", StringComparison.Ordinal)
+            && (t.Contains("transfer") || t.StartsWith("trans_", StringComparison.Ordinal) || t.Contains("margin"));
     }
 }

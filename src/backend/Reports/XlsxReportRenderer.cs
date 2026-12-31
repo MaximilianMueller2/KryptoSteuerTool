@@ -166,6 +166,12 @@ public static class XlsxReportRenderer
             foreach (var f in d.OpenFindings) { ws.Cell(row++, 1).Value = f; }
         }
 
+        if (d.HintLines.Count > 0)
+        {
+            Section("Hinweise zu den Daten");
+            foreach (var h in d.HintLines) { ws.Cell(row++, 1).Value = h; }
+        }
+
         ws.Column(1).Width = 110;
         ws.Column(2).Width = 18;
     }

@@ -55,7 +55,17 @@ public sealed record ExchangeStanding(IReadOnlyDictionary<string, decimal> Balan
 
     /// <summary>Coins (Großbuchstaben), für die der Stand verbindlich ist; alle anderen kommen weiter aus den Buchungen. <c>null</c>: Er nennt alles, was auf dem Konto liegt.</summary>
     public IReadOnlySet<string>? Covers { get; init; }
+
+    /// <summary>Offene Futures; <c>null</c>, wenn der Anbieter keine nennt oder sie gerade nicht lesbar sind. Eine leere Liste heißt: Nichts ist offen.</summary>
+    public IReadOnlyList<FuturesPosition>? Positions { get; init; }
 }
+
+/// <summary>Eine offene Futures-Position, wie die Börse sie nennt.</summary>
+/// <param name="Market">Handelspaar, z. B. BTCUSDT.</param>
+/// <param name="Coin">Coin, in dem Sicherheit und Ergebnis zählen.</param>
+/// <param name="Margin">Hinterlegte Sicherheit; sie gehört weiter zum Guthaben, ist aber nicht frei.</param>
+/// <param name="Result">Gewinn oder Verlust bis jetzt, noch nicht gebucht.</param>
+public sealed record FuturesPosition(string Market, bool Long, string Coin, decimal? Size, decimal? Margin, decimal? Leverage, decimal? EntryPrice, decimal? MarkPrice, decimal? Result);
 
 /// <summary>Ein Wertpapier im Depot, wie der Anbieter es nennt.</summary>
 /// <param name="EurPrice">Kurs je Stück; <c>null</c>, wenn er fehlt oder nicht in Euro ist.</param>

@@ -1,5 +1,6 @@
 using System.Globalization;
 using FluentAssertions;
+using KryptoSteuer.Application.Exchanges;
 using KryptoSteuer.Application.Tax;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.TaxEngine.Model;
@@ -22,10 +23,13 @@ public class HoldingsReportTests
         Legs = legs.Select(l => new TransactionLeg { AssetId = l.Asset.Id, Direction = l.Amount > 0 ? LegDirection.In : LegDirection.Out, Amount = Math.Abs(l.Amount) }).ToList(),
     };
 
-    private static IReadOnlyList<HoldingView> Build(params Transaction[] transactions)
+    private static IReadOnlyList<HoldingView> Build(params Transaction[] transactions) => BuildWith(null, transactions);
+
+    private static IReadOnlyList<HoldingView> BuildWith(ExchangeStanding? standing, params Transaction[] transactions)
     {
         var result = new TaxData(transactions, [Sol, Eth, Eur], [], [], null).Run(new TaxRunRequest { Year = 2025 }, null).Result;
-        return HoldingsReport.Build(result, new[] { Sol, Eth, Eur }.ToDictionary(a => a.Id), new Dictionary<Guid, string> { [Account] = "Kraken" }, transactions, Today);
+        return HoldingsReport.Build(result, new[] { Sol, Eth, Eur }.ToDictionary(a => a.Id), new Dictionary<Guid, string> { [Account] = "Kraken" }, transactions, Today,
+            standing is null ? null : new Dictionary<Guid, ExchangeStanding> { [Account] = standing });
     }
 
     [Fact]
@@ -36,6 +40,42 @@ public class HoldingsReportTests
             Tx("2025-06-10T10:00:00Z", TransactionType.Buy, (Sol, 1), (Eur, -150))).Single();
 
         sol.Should().BeEquivalentTo(new { Quantity = 4m, TaxFreeQuantity = 3m, AllTaxFreeFrom = new DateOnly(2026, 6, 11), Open = false });
+    }
+
+    private static ExchangeStanding Standing(decimal sol, params FuturesPosition[] positions) =>
+        new(new Dictionary<string, decimal> { ["SOL"] = sol }, new Dictionary<string, decimal>()) { Positions = positions };
+
+    private static readonly Transaction[] TwoBuys =
+    [
+        Tx("2024-05-02T10:00:00Z", TransactionType.Buy, (Sol, 3), (Eur, -300)),
+        Tx("2025-06-10T10:00:00Z", TransactionType.Buy, (Sol, 1), (Eur, -150)),
+    ];
+
+    [Fact]
+    public void Nennt_die_Boerse_weniger_gilt_ihre_Menge_und_das_zuerst_Gekaufte_ist_weg()
+    {
+        BuildWith(Standing(1.5m), TwoBuys).Single().Should().BeEquivalentTo(new { Quantity = 1.5m, Booked = 4m, TaxFreeQuantity = 0.5m, CostEur = 200m, Lots = 2, InFutures = 0m });
+        BuildWith(Standing(0m), TwoBuys).Single().Should().BeEquivalentTo(new { Quantity = 0m, Booked = 4m, TaxFreeQuantity = 0m, CostEur = 0m });
+    }
+
+    [Fact]
+    public void Nennt_die_Boerse_mehr_bleibt_die_Haltefrist_des_Ueberschusses_offen()
+    {
+        BuildWith(Standing(6m), TwoBuys).Single().Should().BeEquivalentTo(new { Quantity = 6m, Booked = 4m, TaxFreeQuantity = 3m, CostEur = 450m });
+    }
+
+    [Fact]
+    public void Kleine_Unterschiede_zur_Boerse_sind_keine_Abweichung()
+    {
+        BuildWith(Standing(3.999m), TwoBuys).Single().Should().BeEquivalentTo(new { Quantity = 3.999m, Booked = (decimal?)null });
+    }
+
+    [Fact]
+    public void Sicherheiten_offener_Futures_sind_Teil_des_Bestands_aber_nicht_frei()
+    {
+        FuturesPosition Open(string coin, decimal? margin) => new("BTCUSDT", true, coin, 1, margin, 5, 100, 101, 1);
+        BuildWith(Standing(4m, Open("sol", 2.5m), Open("ETH", 9m), Open("SOL", null)), TwoBuys).Single().InFutures.Should().Be(2.5m);
+        BuildWith(Standing(4m, Open("SOL", 7m)), TwoBuys).Single().InFutures.Should().Be(4m, "nie mehr als der Bestand");
     }
 
     [Fact]

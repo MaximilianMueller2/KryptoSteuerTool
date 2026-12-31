@@ -7,10 +7,11 @@ namespace KryptoSteuer.Application.Tax;
 
 /// <summary>
 /// Coins, die laut Rohzeile <paramref name="RawRecordId"/> da waren, ohne dass die Quelle einen Zugang nennt: vor der ersten Buchung oder später
-/// (dann seit der Zeile <paramref name="PreviousRawRecordId"/>).
+/// (dann seit der Zeile <paramref name="PreviousRawRecordId"/>). Eine negative Menge ist verschwunden, ohne dass eine Buchung es nennt.
 /// </summary>
+/// <param name="AllAreas">Die Quelle kennt alle Bereiche, in denen der Coin lag (Spot und Futures); ihre Kontostände gehen zusammen genau auf.</param>
 public sealed record CoinOpening(
-    Guid RawRecordId, string Symbol, decimal Quantity, OpeningOrigin Origin = OpeningOrigin.BeforeExport, Guid? PreviousRawRecordId = null);
+    Guid RawRecordId, string Symbol, decimal Quantity, OpeningOrigin Origin = OpeningOrigin.BeforeExport, Guid? PreviousRawRecordId = null, bool AllAreas = false);
 
 /// <summary>Port: Quelle, deren Rohdaten den Bestand nach jeder Buchung nennen. Neue Quelle: implementieren und in <c>AddImporters</c> registrieren.</summary>
 public interface IOpeningBalanceReader
@@ -46,6 +47,8 @@ public static class OpeningBalances
         var result = new List<OpeningBalance>();
         foreach (var reader in readers)
             foreach (var account in records.Where(r => r.Record.Source == reader.Source).GroupBy(r => r.AccountId))
+            {
+                var complete = new List<OpeningBalance>();
                 foreach (var o in reader.Read(account.Select(r => r.Record)))
                 {
                     if (!byRaw.TryGetValue(o.RawRecordId, out var first)) continue;
@@ -54,7 +57,13 @@ public static class OpeningBalances
                     if ((leg?.AssetId ?? (coins.TryGetValue(o.Symbol, out var known) ? known : null)) is not { } asset) continue;
                     var held = first.TimestampUtc;
                     var quantity = o.Quantity;
-                    DateTimeOffset? after = null;
+                    var after = o.PreviousRawRecordId is { } p && byRaw.TryGetValue(p, out var previous) ? previous.TimestampUtc : (DateTimeOffset?)null;
+                    if (o.AllAreas)
+                    {
+                        complete.Add(new OpeningBalance(account.Key, asset, quantity, held, null, o.Origin, after));
+                        continue;
+                    }
+
                     if (o.Origin == OpeningOrigin.BeforeExport)
                     {
                         // Kennt die App ältere Buchungen des Coins aus einer anderen Quelle, erklären sie den Bestand; er käme sonst doppelt vor.
@@ -67,7 +76,6 @@ public static class OpeningBalances
                     {
                         // Dollar-Stablecoins wandern ständig zwischen Spot und Futures, samt Gewinnen: Das ist kein fehlender Kauf.
                         if (IsAutomatic(assets[asset])) continue;
-                        after = o.PreviousRawRecordId is { } p && byRaw.TryGetValue(p, out var previous) ? previous.TimestampUtc : null;
                         quantity = Rest(quantity, transactions.Where(t => t.AccountId == account.Key && t.Source != reader.Source && t.TimestampUtc <= held
                             && (after is null || t.TimestampUtc >= after)), asset);
                     }
@@ -75,6 +83,10 @@ public static class OpeningBalances
                     if (quantity <= 0) continue;
                     Add(result, new OpeningBalance(account.Key, asset, quantity, held, null, o.Origin, after));
                 }
+
+                foreach (var coin in complete.GroupBy(o => o.AssetId))
+                    foreach (var o in Unexplained(coin, transactions.Where(t => t.AccountId == account.Key && t.Source != reader.Source).ToList())) Add(result, o);
+            }
 
         // Bestätigte Buchungen wertet die Engine nicht aus. Brachten sie Coins, dürfen die nicht einfach verschwinden.
         var acknowledged = (reviewed ?? []).Where(d => d.Kind == ReviewDecisionKind.Acknowledged).Select(d => d.TransactionId).ToHashSet();
@@ -88,12 +100,28 @@ public static class OpeningBalances
         [
             .. result.Select(o => o with
             {
-                Purchase = decided.TryGetValue((o.AccountId, o.AssetId, o.HeldAtUtc), out var d) && d.Quantity == o.Quantity ? PurchaseOf(d)
+                Purchase = o.Quantity < 0 ? null : decided.TryGetValue((o.AccountId, o.AssetId, o.HeldAtUtc), out var d) && d.Quantity == o.Quantity ? PurchaseOf(d)
                     : IsAutomatic(assets[o.AssetId]) ? OpeningPurchase.Estimate : null,
             }),
             .. decisions.Where(d => d.Unexplained && assets.ContainsKey(d.AssetId))
                 .Select(d => new OpeningBalance(d.AccountId, d.AssetId, d.Quantity, d.HeldAtUtc, PurchaseOf(d), OpeningOrigin.Unexplained)),
         ];
+    }
+
+    /// <summary>
+    /// Kennt die Quelle alle Bereiche, bleibt nur abzuziehen, was andere Quellen bis dahin belegen (z. B. der Abruf für die Zeit vor dem Export), und das je Buchung nur einmal.
+    /// </summary>
+    private static IEnumerable<OpeningBalance> Unexplained(IGrouping<Guid, OpeningBalance> coin, IReadOnlyList<Transaction> others)
+    {
+        var legs = others.SelectMany(t => t.Legs.Where(l => l.AssetId == coin.Key).Select(l => (t.TimestampUtc, Amount: l.Direction == LegDirection.In ? l.Amount : -l.Amount))).ToList();
+        var used = 0m;
+        foreach (var o in coin.OrderBy(o => o.HeldAtUtc))
+        {
+            var known = legs.Where(l => l.TimestampUtc < o.HeldAtUtc).Sum(l => l.Amount) - used;
+            var explained = o.Quantity > 0 ? Math.Clamp(known, 0m, o.Quantity) : Math.Clamp(known, o.Quantity, 0m);
+            used += explained;
+            if (Math.Abs(o.Quantity - explained) > Math.Abs(o.Quantity) * 0.000001m) yield return o with { Quantity = o.Quantity - explained };
+        }
     }
 
     /// <summary>Was nach den bekannten Buchungen von der Menge unerklärt bleibt; Rundungsreste zählen nicht.</summary>
@@ -104,10 +132,10 @@ public static class OpeningBalances
         return rest > quantity * 0.000001m ? rest : 0m;
     }
 
-    /// <summary>Mehrere Zugänge eines Coins zum selben Zeitpunkt sind eine Frage.</summary>
+    /// <summary>Mehrere Zugänge eines Coins zum selben Zeitpunkt sind eine Frage; Verschwundenes bleibt getrennt davon.</summary>
     private static void Add(List<OpeningBalance> result, OpeningBalance o)
     {
-        var i = result.FindIndex(r => r.AccountId == o.AccountId && r.AssetId == o.AssetId && r.HeldAtUtc == o.HeldAtUtc);
+        var i = result.FindIndex(r => r.AccountId == o.AccountId && r.AssetId == o.AssetId && r.HeldAtUtc == o.HeldAtUtc && (r.Quantity < 0) == (o.Quantity < 0));
         if (i < 0) result.Add(o);
         else result[i] = result[i] with { Quantity = result[i].Quantity + o.Quantity };
     }

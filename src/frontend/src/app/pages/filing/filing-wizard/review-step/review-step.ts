@@ -14,7 +14,7 @@ import { MissingCoins } from './missing-coins/missing-coins';
 import { MissingPrice } from './missing-price/missing-price';
 import { OpeningList } from './opening-list/opening-list';
 import { OpeningQuestion } from './opening-question/opening-question';
-import { BLOCKED, KINDS, OPENING_KINDS, OTHER } from './review-kinds';
+import { BLOCKED, HINTS, KINDS, OPENING_KINDS, OTHER } from './review-kinds';
 import { TransferQuestion } from './transfer-question/transfer-question';
 
 /**
@@ -46,7 +46,7 @@ export class ReviewStep {
 
   /** Befunde nach Art gruppiert, in der Reihenfolge der Erklärungen (Transfers zuerst). */
   protected readonly groups = computed(() => {
-    const open = (this.list()?.open ?? []).filter((i) => i.kind !== BLOCKED);
+    const open = (this.list()?.open ?? []).filter((i) => i.kind !== BLOCKED && !(i.kind in HINTS));
     const order = Object.keys(KINDS);
     const kinds = [...new Set(open.map((i) => i.kind))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
     const first = (i: ReviewItem) => (this.isWanted(i) ? 0 : 1);
@@ -67,6 +67,7 @@ export class ReviewStep {
 
   protected readonly count = computed(() => this.groups().reduce((sum, g) => sum + g.items.length, 0));
   protected readonly blocked = computed(() => (this.list()?.open ?? []).filter((i) => i.kind === BLOCKED));
+  protected readonly hints = computed(() => (this.list()?.open ?? []).filter((i) => i.kind in HINTS).map((i) => ({ id: i.id, title: HINTS[i.kind], message: i.message })));
   protected readonly blockedText = computed(() => {
     const coins = [...new Set(this.blocked().map((i) => i.symbol).filter((s) => !!s))];
     const which = coins.length > 0 ? `Für ${coins.join(', ')}` : 'Für einzelne Coins';

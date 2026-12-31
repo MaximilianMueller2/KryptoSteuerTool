@@ -91,12 +91,17 @@ Regime (Alt/Neu), damit ein späteres Einschalten nur eine Neuberechnung ist. Ei
 
 Auch in Euro, Dollar oder einem Coin abgerechnete Futures zählen; reine Gebühren in einer Landeswährung ohne Futures-Bezug nicht.
 
-- Eigenes Modul, **nie mit Spot-Lots vermischt**, keine Haltefrist. Realisierter Gewinn/Verlust, Funding, Gebühren und Liquidationen werden je Buchung mit dem EUR-Kurs des Buchungstags (USDT, USD oder Coin → EUR) umgerechnet und je Steuerjahr summiert. Test: Golden 16.
+- Das Ergebnis hat **keine Haltefrist** und zählt nicht zur Freigrenze nach § 23. Realisierter Gewinn/Verlust, Funding, Gebühren und Liquidationen werden je Buchung mit dem EUR-Kurs des Buchungstags (USDT, USD oder Coin → EUR) umgerechnet und je Steuerjahr summiert. Test: Golden 16.
+- Steuersatz für das Ergebnis: 25 % und 5,5 % Soli darauf (zusammen 26,375 %), gegebenenfalls Kirchensteuer, nach Abzug des Sparer-Pauschbetrags von 1.000 € (Paare 2.000 €).
 - Fehlt der Kurs, entsteht **eine** Sammelmeldung je Coin mit Anzahl und Zeitraum; diese Buchungen fehlen dann in der Summe (nie 0 EUR).
 - Zuordnung: Einkünfte aus Kapitalvermögen (Termingeschäfte), Ausweis in **Anlage KAP**, getrennt von § 23. Bei ausländischen Anbietern ohne Steuerabzug ist der Eintrag in der Anlage KAP nötig.
-  Die frühere Verlustverrechnungsgrenze von 20.000 € für Termingeschäfte ist durch das Jahressteuergesetz 2024 rückwirkend ab 2024 entfallen; die App wendet keine Beschränkung an (Jahre bis 2023: vor Abgabe prüfen). Die Einordnung von Krypto-Futures als Termingeschäfte vor Abgabe mit einer Beraterin klären.
+  Die frühere Verlustverrechnungsgrenze von 20.000 € für Termingeschäfte ist durch das Jahressteuergesetz 2024 in allen noch offenen Fällen entfallen; die App wendet keine Beschränkung an. Die Einordnung von Krypto-Futures als Termingeschäfte vor Abgabe mit einer Beraterin klären.
+- **Der Bestand folgt** ([ADR 0005](adr/0005-futures-aendern-den-bestand.md), Test: Golden 20): Futures werden in Coins abgerechnet. Je Konto, Coin und Berliner Tag zählt die Summe aus Gewinn, Verlust, Gebühren und Funding (`SettleFutures`). Ein Plus ist
+  eine Anschaffung zum Tageskurs (`LotKind.Futures`), ein Minus ein Abgang zum Marktwert nach FIFO, Ergebnis nach § 23. Das ist eine Übertragung der Regel „Bezahlen mit Krypto ist eine Veräußerung“, keine ausdrückliche Aussage der Finanzverwaltung. Bis Dezember 2026 blieben die Coins im Bestand stehen,
+  die App zeigte dadurch zu viel USDT.
+- **Reicht der bekannte Bestand eines Stablecoins nicht,** entsteht ein Hinweis je Coin und Jahr (`FuturesUncovered`), der nichts anhält und nicht als offener Punkt zählt. Meist fehlt dann der ältere Export. Bei anderen Coins fragt die App nach der Herkunft. Fehlt ein Abgang laut Kontostand der Datei, heißt der Hinweis `MissingFutures`; diese Coins verlassen den Bestand ohne Gewinn oder Verlust.
 - Hinweis zur Methode: Die Summe der Futures-Buchungen ist die Veränderung des Futures-Kontos; interne Umbuchungen (Transfers Spot ↔ Futures, Margin-Umverteilung) sind nicht steuerrelevant und werden ignoriert.
-- **Abgerechnet in einem Coin** (z. B. Bitcoin): Gewinn und Verlust zählen zum Tageskurs. In den Kryptobestand gehen sie nicht ein: Wer mehr Coins abzieht, als eingezahlt wurden, bekommt die Frage nach der Herkunft.
+- **Abgerechnet in einem Coin** (z. B. Bitcoin): Gewinn und Verlust zählen zum Tageskurs. Für den Bestand gilt dasselbe wie bei USDT.
 
 ## Fremde Währungen
 
@@ -119,7 +124,7 @@ Die Engine meldet, was sie nicht sicher rechnen kann: fehlender Kurs, negativer 
 `tests/TaxEngine.Tests/Golden/` enthält **23 Szenarien** als JSON (Eingabebuchungen und erwartetes Ergebnis) mit der Hand-Rechnung als Markdown daneben:
 01 Kauf/Verkauf in 1 Jahr, 02 nach 1 Jahr + 1 Tag, 03 am Jahrestag, 04 Teilverkauf über drei Lots (FIFO), 05 Tausch BTC→ETH→USDT, 06 Transfer mit Gebühr, 07 Staking, 08a/b Freigrenze,
 09a/b Verluste und Vortrag, 10 Gebühr in drittem Coin, 11 Wrapping, 12 Schaltjahr, 13a/b Stichtag 2027 mit Reform AUS/AN, 14a/b Alt-/Neu-Lots, 15 Negativer Bestand, 16 Futures,
-17 Durchschnittsmethode, 18 Transfer ohne Gegenstück und fehlender Kurs, 19 Kauf und Verkauf gegen US-Dollar. Die Golden Tests laufen in der CI. Eine Änderung des erwarteten Ergebnisses braucht einen ADR ([ADR 0003](adr/0003-golden-tests.md)).
+17 Durchschnittsmethode, 18 Transfer ohne Gegenstück und fehlender Kurs, 19 Kauf und Verkauf gegen US-Dollar, 20 Futures-Verlust, der in Coins bezahlt wird. Die Golden Tests laufen in der CI. Eine Änderung des erwarteten Ergebnisses braucht einen ADR ([ADR 0003](adr/0003-golden-tests.md)).
 Die Zeilenabdeckung der TaxEngine liegt bei 99 % (CI-Mindestwert 95 %).
 
 ## Anfangsbestand
@@ -144,12 +149,14 @@ Auch mitten im Export können Coins dazukommen, deren Kauf nicht in der Datei st
 | `OtherArea` | „Transfer in“ übersteigt die früheren „Transfer out“ desselben Coins | Frage, sobald die belegten Coins nicht reichen |
 | `MissingRows` | Der Bestand laut Datei steigt zwischen zwei Zeilen ohne passende Buchung | wie oben; der Zeitraum steht in der Frage |
 | `ReviewedBooking` | Buchung unbekannter Art, die als „Geprüft“ bestätigt wurde und Krypto gutschreibt | wie oben |
+| `FuturesWallet` | Guthaben im Futures-Bereich laut Kontostand der Datei, das weder ein Übertrag noch ein Ergebnis erklärt (`BitgetAreas`) | wie `BeforeExport` |
+| `FuturesLost` | Der Kontostand im Futures-Bereich sinkt ohne Buchung (negative Menge) | verlässt den Bestand ohne Gewinn oder Verlust, dazu ein Hinweis |
 | `Unexplained` | Ein Verkauf braucht mehr Coins, als irgendeine Quelle nennt | eigene Angabe (Datum, Betrag) oder ausdrücklich 0 € Kaufpreis |
 
 - Gefragt wird nur, wenn das Ergebnis davon abhängt: Belegte Käufe werden zuerst geprüft; reichen sie, bleibt der spätere Zugang ohne Folgen und ohne Frage.
 - **0 €** setzt die App nie selbst an. Die Person kann es bei `Unexplained` bewusst wählen: Dann gilt der ganze Erlös als Gewinn, die für die Steuer ungünstigste Annahme.
 - Es wird nur die fehlende Menge genau dieses Verkaufs ergänzt. Taucht später ein Export mit dem Kauf auf, entfällt die Annahme oder die Frage stellt sich neu.
-- Bei USD-Stablecoins setzt die App nur `BeforeExport` selbst an.
+- Bei USD-Stablecoins setzt die App nur `BeforeExport` und `FuturesWallet` selbst an.
 
 - Nennt eine ältere Quelle desselben Kontos nur einen Teil des Bestands, bleibt der Rest als Zugang ohne Kauf stehen; früher galt dann alles als erklärt.
 
