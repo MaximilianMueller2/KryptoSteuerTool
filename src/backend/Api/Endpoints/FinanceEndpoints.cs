@@ -14,14 +14,14 @@ public sealed record AssignCategoryRequest(string? PaymentId, PaymentCategory? C
 public sealed record DismissRequest(string? Id, bool Dismissed);
 
 /// <param name="Income">Netto im Monat; ohne Angabe gelten die gemessenen Einnahmen.</param>
-public sealed record SavePlanRequest(decimal? Income, int ReserveMonths);
+public sealed record SavePlanRequest(decimal? Income, int? ReserveMonths);
 
 /// <param name="AccountId">Bankkonto, auf dem das Einkommen ankommt; ohne Angabe erkennt die App es selbst.</param>
 public sealed record MainAccountRequest(Guid? AccountId);
 
 /// <param name="Percent">Prozent des Einkommens; geht vor.</param>
 /// <param name="Eur">Betrag im Monat; ohne beides gilt keine Vereinbarung.</param>
-public sealed record SavingRateRequest(decimal? Percent, decimal? Eur);
+public sealed record SavingRateRequest(decimal? Percent, decimal? Eur, bool Off = false);
 
 /// <param name="PerMonth">Euro im Monat, nach eigener Schätzung.</param>
 public sealed record SaveHabitRequest(string? Name, decimal PerMonth);
@@ -104,7 +104,7 @@ public static class FinanceEndpoints
 
         group.MapPut("/saving-rate", (SavingRateRequest request, PlanService plan, CancellationToken cancellationToken) => SaveAsync(
                 request.Percent is < 1 or > 90 ? "Bitte 1 bis 90 Prozent angeben." : request.Eur is <= 0 or > Largest ? "Bitte einen Betrag über 0 € angeben." : null,
-                async () => { await plan.SaveRateAsync(request.Percent, request.Eur, cancellationToken); return null; }))
+                async () => { await plan.SaveRateAsync(request.Percent, request.Eur, request.Off, cancellationToken); return null; }))
             .WithName("SaveSavingRate").WithSummary("Sparrate vereinbaren, als Prozentsatz oder Betrag im Monat").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapPost("/habits", (SaveHabitRequest request, PlanService plan, CancellationToken cancellationToken) => SaveAsync(

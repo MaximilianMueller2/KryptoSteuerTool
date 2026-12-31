@@ -27,7 +27,7 @@ public static partial class Categorizer
         if (rules.Payments.TryGetValue(p.Id, out var one)) return (one, CategoryBasis.ThisPayment);
         if (Merchants.ShopOf(p) is { } shop && rules.Merchants.TryGetValue(shop.Key, out var all)) return (all, CategoryBasis.Merchant);
         if (Merchants.KeyOf(p) is { } key && rules.Merchants.TryGetValue(key, out all)) return (all, CategoryBasis.Merchant);
-        if (p.Own) return (p.Saves ? C.Saving : C.Moved, CategoryBasis.Name);
+        if (p.Own) return (C.Moved, CategoryBasis.Name);
         if (int.TryParse(p.Code, out var code) && OfCode(code) is { } byCode) return (byCode, CategoryBasis.MerchantCode);
         if (OfName(p) is { } byName) return (byName, CategoryBasis.Name);
         return rules.Sorted is { Count: > 0 } sorted && Merchants.ShopOf(p) is { } unknown && sorted.TryGetValue(unknown.Key, out var guess) && guess != C.Unknown ? (guess, CategoryBasis.Ai) : (C.Unknown, CategoryBasis.None);
@@ -39,6 +39,10 @@ public static partial class Categorizer
     public static IReadOnlyList<(Payment Payment, C Category, CategoryBasis Basis)> All(IReadOnlyList<Payment> payments, CategoryRules rules)
     {
         var found = payments.Select(p => (Payment: p, Of: Of(p, rules))).ToList();
+        // Zurück kommt nie mehr, als dort bezahlt wurde. Wer im Supermarkt arbeitet und einkauft, bekommt Lohn und keine Erstattung.
+        var (paid, got) = (new Dictionary<string, decimal>(), new Dictionary<string, decimal>());
+        foreach (var (p, _) in found.Where(f => f.Payment is { Own: false, Card: false }))
+            if (Merchants.ShopOf(p)?.Key is { } at) (p.Amount < 0 ? paid : got)[at] = (p.Amount < 0 ? paid : got).GetValueOrDefault(at) + Math.Abs(p.Amount);
         var shops = found.Where(f => f.Payment.Amount < 0 && IsSpending(f.Of.Category)).Select(f => (Shop: Merchants.ShopOf(f.Payment)?.Key, f.Of)).Where(f => f.Shop is not null)
             .GroupBy(f => f.Shop!).ToDictionary(g => g.Key, g => g.GroupBy(f => f.Of.Category).MaxBy(c => c.Count())!.Key);
         return [.. found.Select(f =>
@@ -47,7 +51,7 @@ public static partial class Categorizer
             if (p.Amount <= 0 || p.Card || p.Own || basis is CategoryBasis.ThisPayment or CategoryBasis.Merchant) return (p, category, basis);
             // Vom Broker zurück aufs Konto ist kein Einkommen. Der Zweck allein genügt nicht: „Zinsen Tagesgeld“ ist eins.
             if (Names.Find(Merchants.NameOf(p)) == C.Saving) return (p, C.Saving, CategoryBasis.Name);
-            return Merchants.ShopOf(p) is { } at && shops.TryGetValue(at.Key, out var shop) ? (p, shop, basis) : (p, C.Income, CategoryBasis.Name);
+            return Merchants.ShopOf(p) is { } at && shops.TryGetValue(at.Key, out var shop) && got.GetValueOrDefault(at.Key) <= paid.GetValueOrDefault(at.Key) && !MainAccount.IsWage(p) ? (p, shop, basis) : (p, C.Income, CategoryBasis.Name);
         })];
     }
 

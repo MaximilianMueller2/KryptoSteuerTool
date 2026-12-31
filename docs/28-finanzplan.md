@@ -4,6 +4,33 @@ Bereich „Finanzplan“ (`/finanzplan`). Konzept und Etappen: `docs/27-finanzpl
 
 **Aufbau seit #147:** sieben Unterseiten unter `/finanzplan` (`?ansicht=`): Dein Stand, Ausgaben, Sparen, Ziele und Pläne, Schulden und Schutz, Rückblick, KI fragen. Ihre Abschnitte stehen immer offen (`ks-page-section`). Festgelegt in `core/navigation/areas.ts`, Gründe in `docs/34-bedienkonzept.md`. Fehlt etwas noch, sagt die Unterseite, warum.
 
+## Für jeden Haushalt aus seinen eigenen Daten (#174)
+
+Ausdrücklicher Wunsch: Die App darf auf niemanden zugeschnitten sein. Was sie über einen Haushalt annimmt, ermittelt sie aus dessen Zahlungen, für jeden neu. Eine eigene Angabe geht immer vor.
+
+| Was | Früher für alle gleich | Jetzt aus den eigenen Daten |
+|---|---|---|
+| Sparziel | nur, wenn eingetragen | die eigene Gewohnheit: fester Betrag in jedem Rhythmus, Anteil vom Einkommen oder schwankend |
+| Einkommen | monatliches Gehalt | auch Lohn alle ein, zwei oder vier Wochen, Honorare, Schichten, Saisonarbeit, zwei Gehälter |
+| Konten des Alltags | ein Hauptkonto | alle Bankkonten, von denen gelebt wird, auch ein gemeinsames |
+| Was viel Geld ist | feste Euro-Beträge | Verhältnis zum eigenen Einkommen (`Yardstick`) |
+| Reserve | drei Monate | drei Monate und so viele, wie im letzten Jahr am Stück fehlten |
+| Ob genug übrig bleibt | 10 % vom Einkommen | wie lange die eigene Reserve damit noch bräuchte |
+
+**Maßstab** (`Yardstick`): Die Euro-Grenzen in diesem Kapitel gelten bei 2.500 € Einkommen im Monat und wachsen oder schrumpfen mit dem eigenen, höchstens auf ein Fünftel und das Sechsfache. „Groß“ ist also eine Zahlung ab etwa 8 % des Einkommens. Wo etwas nachweislich falsch oder vermeidbar ist, etwa eine doppelte Zahlung oder Bankgebühren, sinkt die Grenze bei kleinem Einkommen, steigt aber nie. Ohne bekanntes Einkommen gilt der Bezugswert.
+
+**Geprüft an 1.000 erfundenen Haushalten** (`PopulationTests`, läuft bei jedem Testlauf mit): zehn Arten von Einkommen mal elf Gewohnheiten beim Sparen, verschiedene Höhen, Verträge und Banken. Die Wahrheit ist beim Erfinden bekannt.
+
+| | vorher | jetzt |
+|---|---|---|
+| Hauptkonto richtig | 100 % | 100 % |
+| Einkommen höchstens 10 % daneben | 81 % | 99 % |
+| Gespartes höchstens 15 % daneben | 71 % | 98 % |
+| Verträge gefunden, falsche | 87 %, 0 | 94 %, 0 |
+| schwächste Gruppen | Vierteljährlich und jährlich Sparende: 0 % | Selbstständige beim Einkommen: 91 %, unregelmäßig Sparende: 85 % |
+
+Die fehlenden Verträge waren im ganzen Zeitraum meist erst einmal fällig. Erfundene Haushalte sind ordentlicher als echte: Die Zahlen zeigen, dass keine Gruppe vergessen ist, nicht, wie gut die App bei echten Umsätzen trifft.
+
 ## 1. Grundlage: die Bankkonten
 
 Beraten kann die App nur, wenn sie die Bankkonten kennt. Gehalt, Miete, Abos und Lastschriften stehen nur dort.
@@ -77,7 +104,9 @@ Besonderheiten:
 
 Das **Hauptkonto** ist das Bankkonto, auf dem das Einkommen ankommt. Der Nutzer wählt es oben auf der Seite; ohne Wahl nimmt die App das Konto mit dem meisten Gehalt der letzten zwölf Monate (Wörter wie „Gehalt“, „Lohn“, „Rente“), sonst das mit den meisten Eingängen (`MainAccount.Of`). Gibt es nur ein Bankkonto, ist es das. Wählbar sind nur Bankkonten.
 
-**Gespart** ist, was vom Hauptkonto weg auf ein anderes eigenes Konto geht; kommt etwas zurück, wird es abgezogen. Gezählt wird nur auf der Seite des Hauptkontos. Erkannt wird es so, der stärkste Beleg zuerst (`CashFlow.MarkTransfers`):
+**Konten des Alltags** (`MainAccount.Everyday`): das Hauptkonto und jedes andere Bankkonto, von dem mehr als die Hälfte des Eingezahlten wieder ausgegeben wird, etwa ein gemeinsames Haushaltskonto. Geld dorthin ist nicht gespart; was von dort weggelegt wird, schon.
+
+**Gespart** ist, was von den Konten des Alltags weg auf ein anderes eigenes Konto geht; kommt etwas zurück, wird es abgezogen. Gezählt wird nur auf der Seite dieser Konten. Erkannt wird es so, der stärkste Beleg zuerst (`CashFlow.MarkTransfers`):
 
 | Beleg | Anzeige |
 |---|---|
@@ -103,13 +132,13 @@ Unterseite „Ausgaben“, von oben nach unten:
 3. **„Wie viel kann ich sparen?“:** Verweis auf die Vorausschau unter „Sparen“ (Abschnitt 7).
 4. **Wofür:** die Kategorien mit Prozent, wie bisher mit Läden und Korrektur.
 
-**Sparrate** (`SavingRate`, reine Funktion; `pages/finance/saving-rate`): Der Nutzer vereinbart mit sich selbst einen Prozentsatz oder festen Betrag. Ohne Vereinbarung zeigt die App nur, was üblich übrig blieb, und keine Bewertung.
+**Sparrate** (`SavingRate`, reine Funktion; `pages/finance/saving-rate`): Ziel ist, was der Nutzer angibt, als Prozentsatz oder fester Betrag. Gibt er nichts an, ist es seine eigene Gewohnheit aus Abschnitt 7 nach Abzug dessen, was er davon wieder ausgibt; das steht dabei und folgt jeder Änderung. Für Monate vor der ersten Überweisung gibt es dann kein Ziel. Ein bloßer Durchschnitt wird nie zum Ziel. „Kein Ziel“ schaltet es ab (`SavingOff`); dann zeigt die App nur, was üblich übrig blieb, und keine Bewertung.
 
 - **Gespart ist, was nicht ausgegeben wurde:** Einkommen minus Ausgaben, egal ob es schon zur Seite gelegt ist. Zählte nur die Überweisung aufs Sparkonto, ließe sich die Rate schönrechnen: erst weglegen, dann mit der Karte des Brokers wieder ausgeben. Blieb Geld auf dem Konto liegen, steht das dabei.
-- **Stufen des Tachos**, gemessen an der Vereinbarung: ab 98 % gehalten (grün), ab 75 % knapp verfehlt, ab 25 % deutlich verfehlt, darunter weit verfehlt (rot). Das Wort steht immer dabei. Die Skala endet beim Anderthalbfachen der Vereinbarung.
-- **Laufender Monat:** ausgegeben + noch fällige Verträge + üblicher Alltag für die Tage, zu denen noch keine Umsätze bekannt sind. Das ist geschätzt und heißt „voraussichtlich“. „Kannst du noch ausgeben“ zieht Vereinbarung und fällige Verträge schon ab. Dazu der Vergleich mit demselben Tag im Vormonat, nur über Tage, die ganz bekannt sind.
-- **Unklare große Zahlung:** Macht eine nicht zugeordnete Zahlung ab 200 € mindestens ein Fünftel des Monats aus, fragt die App nach, statt still zu urteilen. „Das war gespart“ ordnet genau diese Zahlung zu.
-- **Vorschläge zum Vereinbaren** liegen rund um das, was bisher übrig blieb, von zehn Punkten weniger bis 15 mehr.
+- **Stufen des Tachos**, gemessen am Ziel: ab 98 % gehalten (grün), ab 75 % knapp verfehlt, ab 25 % deutlich verfehlt, darunter weit verfehlt (rot). Das Wort steht immer dabei. Die Skala endet beim Anderthalbfachen des Ziels.
+- **Laufender Monat:** ausgegeben + noch fällige Verträge + üblicher Alltag für die Tage, zu denen noch keine Umsätze bekannt sind. Das ist geschätzt und heißt „voraussichtlich“. „Kannst du noch ausgeben“ zieht Ziel und fällige Verträge schon ab. Dazu der Vergleich mit demselben Tag im Vormonat, nur über Tage, die ganz bekannt sind.
+- **Unklare große Zahlung:** Macht eine nicht zugeordnete Zahlung mindestens ein Fünftel des Monats aus, fragt die App nach, statt still zu urteilen. „Das war gespart“ ordnet genau diese Zahlung zu.
+- **Vorschläge für ein eigenes Ziel** liegen rund um das, was bisher übrig blieb, von zehn Punkten weniger bis 15 mehr.
 - **Gehalt am Monatswechsel:** Kommt es einmal am 31. und einmal am 1., hätte ein Monat zwei Gehälter und der nächste keins. Dann rückt eins hinüber (`Evened`).
 - **Mehrere Monate:** Es zählen nur volle Monate mit Bankumsätzen.
 
@@ -119,7 +148,7 @@ Unterseite „Ausgaben“, von oben nach unten:
 
 | Hinweis | Wann |
 |---|---|
-| Die Vereinbarung ließe sich anheben | in den letzten drei vollen Monaten war sie gehalten, und es blieben immer mindestens 3 Prozentpunkte mehr übrig |
+| Das Ziel ließe sich anheben | in den letzten drei vollen Monaten war es gehalten, und es blieben immer mindestens 3 Prozentpunkte mehr übrig |
 | Mehr Einkommen, mehr Ausgaben | Vergleich der letzten sechs vollen Monate mit den sechs davor: Wie viel vom Mehr blieb? |
 | Erst sparen, dann ausgeben | zwischen Gehalt und erstem Sparen vergehen üblicherweise mehrere Tage |
 | Gebundenes Einkommen | Anteil der Verträge und festen Kosten |
@@ -143,7 +172,10 @@ Nichts davon hängt an einem Land: Ob eine Karte an der Kasse steckte, sieht man
 | Rhythmus | Abstand | Spielraum | mindestens |
 |---|---|---|---|
 | wöchentlich | 7 Tage | 2 Tage | 6-mal |
+| alle zwei Wochen | 14 Tage | 2 Tage | 5-mal |
+| alle vier Wochen | 28 Tage | 1 Tag | 5-mal |
 | monatlich | 30 Tage | 5 Tage | 3-mal |
+| alle zwei Monate | 61 Tage | 6 Tage | 3-mal |
 | alle drei Monate | 91 Tage | 8 Tage | 3-mal |
 | halbjährlich | 182 Tage | 10 Tage | 3-mal |
 | jährlich | 365 Tage | 12 Tage | 2-mal derselbe Betrag |
@@ -173,20 +205,21 @@ Unterseite „Dein Stand“, nur mit Bankumsätzen. `Budgets.Build` rechnet aus 
 
 | Zeile | Rechnung |
 |---|---|
-| Einkommen | eigene Angabe, sonst die Höhe seit der letzten Gehaltsänderung (mindestens drei Monate, höchstens 2 % Unterschied, ein Ausreißer wie Weihnachtsgeld stört nicht); schwankt es, die Mitte (Median) der letzten sechs vollen Monate |
+| Einkommen | eigene Angabe, sonst die Höhe seit der letzten Gehaltsänderung (mindestens drei Monate, höchstens 2 % Unterschied, ein Ausreißer wie Weihnachtsgeld stört nicht); Lohn alle ein, zwei oder vier Wochen auf den Monat umgerechnet; schwankt es, der Schnitt: ähnliche Monate ohne bis zu zwei Ausreißer, sonst alle aus bis zu zwölf. Gab es dieselbe Höhe schon vor einer Pause von mindestens drei Monaten, ist es Saisonarbeit und zählt mit dem Schnitt |
 | Feste Kosten | laufende Verträge aus Abschnitt 3, Jahresbetrag durch zwölf |
 | Alltag | Mitte der übrigen Ausgaben aus bis zu zwölf vollen Monaten |
 | Seltenes und Großes | Schnitt minus Mitte derselben Monate |
 | **Frei** | Einkommen minus alle drei |
 
 - **Mindestens drei volle Monate** mit Bankumsätzen. Vorher nennt die Seite, wie viele da sind und ab wann es voraussichtlich reicht. Auch eine eigene Angabe zum Einkommen ersetzt die Monate nicht.
-- Die Mitte lässt Sonderzahlungen wie das Weihnachtsgeld weg, das freie Geld ist also eher zu niedrig als zu hoch.
+- **Lohn vom eigenen Laden:** Wer bei einem Händler arbeitet, bei dem er auch einkauft, bekommt Lohn und keine Erstattung. Eine Erstattung ist nur, was als Lohn nicht erkennbar ist und zusammen nicht mehr ausmacht, als dort bezahlt wurde.
+- Die Rechnung lässt bei festem Gehalt Sonderzahlungen wie das Weihnachtsgeld weg, das freie Geld ist also eher zu niedrig als zu hoch.
 - Eine einmalige Anschaffung, die nicht wiederkommt, ordnet man als „Umgebucht“ ein, dann zählt sie nicht mit.
 - Beendete Verträge zählen weder zu den festen Kosten noch zum Alltag. Ausgeblendetes zählt zum Alltag.
 - Was im Schnitt der vollen Monate gespart wird, ist Teil des freien Geldes und steht dabei. Ist nichts als gespart erkannt, gilt, was regelmäßig umgebucht wird.
 - Kommt kein regelmäßiges Einkommen an, gibt es kein freies Geld, sondern die Frage nach dem Gehaltskonto.
 
-**Reserve:** alles Geld laut „Vermögen“ (Bank- und Verrechnungskonten, eingetragenes Bargeld) ohne das Geld für Ziele, geteilt durch die Kosten im Monat. Coins und Wertpapiere zählen nicht. Vorgabe sind drei Monate, wählbar bis zwölf.
+**Reserve:** alles Geld laut „Vermögen“ (Bank- und Verrechnungskonten, eingetragenes Bargeld) ohne das Geld für Ziele, geteilt durch die Kosten im Monat. Coins und Wertpapiere zählen nicht. Ohne eigene Wahl sind es drei Monate und dazu so viele Monatskosten, wie im letzten Jahr am Stück gefehlt haben, höchstens zwölf (`ReserveChosen`, „ermittelt“). Wer schon einmal einen Plan gespeichert hat, behält seine Angabe.
 
 **Ziele:** Name, Betrag, Termin (optional) und Stand. Den Stand gibt man selbst an oder wählt ein Konto, das nur dafür da ist; ein Konto gehört höchstens zu einem Ziel. Ziele mit Termin kommen zuerst, das früheste zuerst: Die Seite nennt den nötigen Betrag im Monat und ob das freie Geld dafür reicht. Wann ein Ziel erreicht ist und ob ein Termin zu halten ist, folgt aus der Reihenfolge in Abschnitt 7: Polster und teure Kredite kommen vorher, Ziele ohne Termin erst nach der vollen Reserve.
 
@@ -257,11 +290,12 @@ Erster Abschnitt der Unterseite „Sparen“ (`SavingForecasts`, `forecast` in `
 
 Steht zuerst (`StandingSavings`, `CostMakeup`, `pages/finance/saving-now`). Drei Fragen auf einen Blick: Wie viel geht fest weg, was wurde daraus, was ginge noch?
 
-- **Feste Überweisung:** jeden Monat etwa derselbe Betrag vom Hauptkonto auf dasselbe andere eigene Konto, mindestens drei Monate, höchstens 10 % Unterschied. Ein Monat darf abweichen. „Seit“ ist der erste Monat auf dieser Höhe (`Level.Of`). Kommt die Überweisung einmal am 31. statt am 1., rückt sie in den richtigen Monat.
+- **Eigene Gewohnheit** (`SavingPattern`), je Zielkonto, die erste passende zählt: derselbe Betrag jede Woche, alle zwei oder vier Wochen; derselbe Betrag jeden Monat; derselbe Betrag alle zwei, drei, sechs oder zwölf Monate; derselbe Anteil vom Einkommen (mindestens vier Monate); schwankend in mindestens zwei von drei Monaten, dann der Schnitt samt den leeren. Alles auf den Monat umgerechnet, ab 5 €. Einmaliges und Beendetes zählt nicht.
+- **Jeden Monat derselbe Betrag** heißt: mindestens drei Monate, höchstens 10 % Unterschied. Ein Monat darf abweichen. „Seit“ ist der erste Monat auf dieser Höhe (`Level.Of`). Kommt die Überweisung einmal am 31. statt am 1., rückt sie in den richtigen Monat.
 - **Was daraus wurde:** aus den Buchungen des Zielkontos, also bei Trade Republic aus dessen CSV: angelegt (Käufe minus Verkäufe), mit der Karte ausgegeben, abgehoben, noch da. Der Tag, bis zu dem die Buchungen reichen, steht dabei. Reichen sie nicht mindestens 25 Tage in die Zeit hinein, fragt die App nach einer neueren Datei, statt zu raten.
 - **Wirklich zurückgelegt** ist die Überweisung minus Kartenzahlungen von dort und Rücküberweisungen. Ein zweites Bankkonto, von dem mehr als die Hälfte wieder ausgegeben wird, ist ein Haushaltskonto und kein Sparen.
-- **Noch möglich** ist das freie Geld aus Abschnitt 4 minus wirklich Zurückgelegtes. Wird mehr überwiesen, als übrig bleibt, steht das ebenso da.
-- **Woraus die Kosten bestehen:** Verträge, Alltag, Urlaub und Größeres. Reisezahlungen mit höchstens zehn Tagen Abstand gelten als eine Reise, „groß“ ist eine einzelne Zahlung ab 200 € (Wocheneinkauf und Bargeld nicht). Die Teile ergeben zusammen genau die Kosten des Budgets.
+- **Noch möglich** ist das freie Geld aus Abschnitt 4 minus wirklich Zurückgelegtes. Wird mehr überwiesen, als übrig bleibt, steht das ebenso da, und zwar erst, nachdem das dort wieder Ausgegebene abgezogen ist; der Satz nennt beides getrennt.
+- **Woraus die Kosten bestehen:** Verträge, Alltag, Urlaub und Größeres. Reisezahlungen mit höchstens zehn Tagen Abstand gelten als eine Reise, „groß“ ist eine einzelne Zahlung ab 8 % des Einkommens (Wocheneinkauf und Bargeld nicht); die Seite nennt den Betrag. Die Teile ergeben zusammen genau die Kosten des Budgets.
 
 Alle Grenzen sind gesetzt. Kursgewinne, Zinsen und Dividenden stehen bewusst nicht dabei.
 
@@ -288,7 +322,7 @@ Alle Grenzen sind gesetzt. Kursgewinne, Zinsen und Dividenden stehen bewusst nic
 1. Das Guthaben fällt voraussichtlich unter null; bloß möglich zählt nur für den laufenden und die zwei folgenden Monate, weil die Spanne später fast immer so weit reicht.
 2. vielleicht doppelt bezahlt
 3. Im letzten Monat kam deutlich weniger herein als sonst
-4. eine seltene Abbuchung ab 100 € in den nächsten 30 Tagen
+4. eine seltene Abbuchung ab 100 € (bei 2.500 € Einkommen) in den nächsten 30 Tagen
 5. teurer geworden in den letzten 120 Tagen
 6. ein Ziel, das bis zum Termin nicht zu schaffen ist
 7. übrige Vorschläge, ohne „vergleichen“ und „ging schon günstiger“: Was sich nur vielleicht lohnt, drängt sich nicht auf
@@ -336,14 +370,14 @@ Unterseite „KI fragen“ (`?ansicht=frage`, `money-ai`, `MoneyAiService`). **A
 
 - Tabelle `FinanceDocuments`: je Art ein verschlüsseltes Dokument (`IFinanceStore`). Bisher `category-rules`, `decisions` (Ausgeblendetes, angenommene Vorschläge), `plan` (eigenes Einkommen, Reserve, Ziele, Sparrate, eigene Angaben zu Gewohnheiten), `ai-consent` (Einwilligung) und `ai-answers` (Fragen und Antworten). Zahlungen werden dort nie abgelegt.
 - `GET /api/finance/spending`: Monate, Zahlungen mit Kategorie und Grundlage, bekannt bis, dazu `saving` mit Sparrate je Monat und Vorschau (ohne Bank `null`); 204 ohne Zahlungen.
-- `PUT /api/finance/saving-rate`: `percent` (1 bis 90) oder `eur`; ohne beides gilt keine Vereinbarung. `POST /api/finance/habits` (`name`, `perMonth`), `DELETE /api/finance/habits/{id}`: eigene Angaben.
+- `PUT /api/finance/saving-rate`: `percent` (1 bis 90) oder `eur`; ohne beides gilt die erkannte Gewohnheit, mit `off` kein Ziel. `POST /api/finance/habits` (`name`, `perMonth`), `DELETE /api/finance/habits/{id}`: eigene Angaben.
 - `PUT /api/finance/categories`: `paymentId`, `category`, `all`, `name`. Ohne Kategorie gilt wieder, was die App erkennt; ohne `name` bleibt der eigene Name, leer nimmt ihn zurück.
 - `PUT /api/finance/dismissed`: `id` (`regular:`, `raised:`, `double:`, `idea:`, `short:`, `due:`, `goal:`) und `dismissed`.
 - `GET /api/finance/hints`: freies Geld, letzter voller Monat, höchstens drei Hinweise; antwortet immer, `bank` sagt, ob Bankumsätze da sind.
 - `GET /api/finance/ideas`: Vorschläge, angenommene mit gemessener Ersparnis, ausgeblendete. `PUT /api/finance/accepted`: `id` und `accepted`; die Kosten als Ausgangspunkt bestimmt der Server.
 - `/api/finance/ai`: `GET` Zustand und Antworten; `GET /input` der genaue Text mit Kennzeichen; `PUT`, `DELETE /consent` einwilligen, widerrufen; `POST /questions` (`question`, `mark`): 403 ohne Einwilligung, 409 bei geändertem Text oder laufender Frage; `DELETE /answers[/{id}]`. `GET`, `POST /shops`: unbekannte Läden samt genauem Text ansehen, zuordnen lassen (`mark`).
 - `GET /api/finance/plan`: freies Geld, Reserve und Ziele; dazu `outlook` mit dem Guthaben der nächsten Monate, `steps` mit der Reihenfolge fürs freie Geld und `forecast` mit der Vorausschau der Sparrate; 204 ohne Bankumsätze. `refreshing`, solange Kontostände noch laden.
-- `PUT /api/finance/plan`: `income` (ohne: gemessen) und `reserveMonths`. `PUT /api/finance/goals`, `DELETE /api/finance/goals/{id}`: Ziele, höchstens zwanzig.
+- `PUT /api/finance/plan`: `income` (ohne: gemessen) und `reserveMonths` (ohne: ermittelt). `PUT /api/finance/goals`, `DELETE /api/finance/goals/{id}`: Ziele, höchstens zwanzig.
 
 ## 11. Geprüft und offen
 

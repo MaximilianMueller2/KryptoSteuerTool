@@ -40,6 +40,10 @@ public sealed record SavingView(decimal? Percent, decimal? Eur, decimal? Income,
 {
     /// <summary>Feste Überweisungen vom Hauptkonto auf andere eigene Konten; größter Betrag zuerst.</summary>
     public IReadOnlyList<StandingSaving> Standing { get; init; } = [];
+    /// <summary><see cref="Eur"/> stammt nicht vom Nutzer, sondern aus <see cref="Standing"/>: was er von selbst regelmäßig zurücklegt.</summary>
+    public bool Automatic { get; init; }
+    /// <summary>Der Nutzer will kein Ziel.</summary>
+    public bool Off { get; init; }
 }
 
 /// <summary>
@@ -55,24 +59,32 @@ public static class SavingRate
     public static SavingLevel LevelOf(decimal left, decimal target) => left >= KeptFrom * target ? SavingLevel.Kept : left >= CloseFrom * target ? SavingLevel.Close : left >= UnderFrom * target ? SavingLevel.Under : SavingLevel.Missed;
 
     /// <returns><c>null</c> ohne Umsätze einer Bank.</returns>
-    public static SavingView? Of(SpendingView view, FinancePlan plan, DateOnly today)
+    /// <param name="standing">Gewohnheiten des Nutzers; ohne eigene Angabe werden sie zum Ziel.</param>
+    public static SavingView? Of(SpendingView view, FinancePlan plan, DateOnly today, IReadOnlyList<StandingSaving>? standing = null)
     {
         if (view.BankSince is null) return null;
+        standing ??= [];
+        var own = plan.SavingPercent is not null || plan.SavingEur is not null;
+        // Was mit der Karte des Depots wieder ausgegeben oder zurückgeholt wird, war nie das Ziel.
+        decimal? kept = own || plan.SavingOff ? null : Math.Round(standing.Sum(s => s.Kept)) is > 0m and var sum ? sum : null;
+        if (kept is not null) plan = plan with { SavingEur = kept };
+        decimal? TargetIn(DateOnly month, decimal? income) => kept is null ? TargetOf(plan, income) : standing.Where(s => s.Since <= month).Sum(s => s.Kept) is > 0m and var then ? Math.Round(then) : null;
         var basis = MonthBasis.Of(view);
         var usual = plan.Income ?? basis.Income;
         var incomes = plan.Income is { } stated ? [.. basis.AllWhole.Select(_ => stated)] : Level.Evened(basis.AllWhole.Select(m => m.Income), basis.Income);
-        var months = basis.AllWhole.Select((m, i) => MonthOf(plan, m.Month, incomes[i], m.Spent.Values.Sum())).ToList();
+        var months = basis.AllWhole.Select((m, i) => MonthOf(TargetIn(m.Month, incomes[i]), m.Month, incomes[i], m.Spent.Values.Sum())).ToList();
         var last = months.TakeLast(basis.Whole.Count).ToList();
         var earned = last.Sum(m => m.Income);
         return new(plan.SavingPercent, plan.SavingEur, usual, basis.Enough && earned > 0 ? last.Sum(m => m.Left) / earned : null, usual - TargetOf(plan, usual), months,
-            usual is { } income && basis.Enough ? NowOf(view, plan, basis, income, today) : null, basis.Fixed, DriftOf(months), SavesAfter(view, basis));
+            usual is { } income && basis.Enough ? NowOf(view, plan, basis, income, today) : null, basis.Fixed, DriftOf(months), SavesAfter(view, basis)) { Standing = standing, Automatic = kept is not null, Off = plan.SavingOff };
     }
 
     private static decimal? TargetOf(FinancePlan plan, decimal? income) => plan.SavingEur ?? income * plan.SavingPercent / 100m;
 
-    private static SavingMonth MonthOf(FinancePlan plan, DateOnly month, decimal income, decimal spent)
+    private static SavingMonth MonthOf(decimal? target, DateOnly month, decimal income, decimal spent)
     {
-        var (left, target) = (income - spent, income > 0 ? TargetOf(plan, income) : null);
+        var left = income - spent;
+        if (income <= 0) target = null;
         return new(month, income, spent, left, income > 0 ? left / income : null, target, target > 0 ? LevelOf(left, target.Value) : null);
     }
 
@@ -87,7 +99,7 @@ public static class SavingRate
         var due = Liquidity.Due(basis.Shown.Where(r => !r.Ended && r.Amount < 0 && !Categorizer.IsKept(r.Category)), DateOnly.MinValue, end);
         var everyday = basis.Everyday!.Value * (end.DayNumber - until.DayNumber) / end.Day;
         var income = plan.Income ?? Math.Max(usual, view.Months.LastOrDefault(m => m.Month == start)?.Income ?? 0m);
-        var month = MonthOf(plan, start, income, Math.Max(spent, spentUntil + due + everyday));
+        var month = MonthOf(TargetOf(plan, income), start, income, Math.Max(spent, spentUntil + due + everyday));
         var before = start.AddMonths(-1);
         return new(until, spent, due, everyday, month, month.Target is { } target ? income - target - spent - due : null, end.DayNumber - today.DayNumber + 1, spentUntil,
             until >= start && view.Months[0].Month <= before && MonthBasis.Counts(view, before) ? SpentIn(before, until == end ? start.AddDays(-1) : Min(before.AddDays(until.Day - 1), start.AddDays(-1))) : null);

@@ -18,7 +18,8 @@ export class Budget {
 
   protected readonly euros = euros;
   protected readonly monthOf = monthOf;
-  protected readonly choices = [1, 2, 3, 4, 5, 6, 9, 12];
+  protected readonly choices = Array.from({ length: 12 }, (_, i) => i + 1);
+  protected readonly monthsWord = (m: number): string => (m === 1 ? '1 Monat' : `${m} Monate`);
   protected readonly parts = computed(() => partsOf(this.view()));
   protected readonly lasts = computed(() => (this.view().reserve?.months == null ? null : monthsText(this.view().reserve!.months!)));
   protected readonly filled = computed(() => {
@@ -39,11 +40,11 @@ export class Budget {
 
   protected save(income: number | null): void {
     if (this.busy() || income === 0) return;
-    this.saved.emit({ income, reserveMonths: this.view().reserve?.targetMonths ?? this.view().reserveMonths });
+    this.saved.emit({ income, reserveMonths: this.view().reserveAutomatic ? null : (this.view().reserve?.targetMonths ?? this.view().reserveMonths) });
     this.editing.set(false);
   }
 
-  protected setMonths(reserveMonths: number): void {
+  protected setMonths(reserveMonths: number | null): void {
     this.saved.emit({ income: this.view().incomeStated ? this.view().income : null, reserveMonths });
   }
 }

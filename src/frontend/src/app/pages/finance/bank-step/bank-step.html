@@ -24,7 +24,7 @@
           </mat-select>
         </mat-form-field>
       }
-      <p class="muted small">@if (choices().length > 1) {<ng-container i18n="@@bankStep.mainWhy">Hier kommt dein Gehalt an.</ng-container>&ngsp;} @else {<ng-container i18n="@@bankStep.mainOnly">Dein Hauptkonto:</ng-container>&ngsp;{{ mainName() }}.&ngsp;}<ng-container i18n="@@bankStep.mainSaved">Was von dort auf ein anderes eigenes Konto geht, zählt als gespart.</ng-container></p>
+      <p class="muted small">@if (choices().length > 1) {<ng-container i18n="@@bankStep.mainWhy">Hier kommt dein Gehalt an.</ng-container>&ngsp;} @else {<ng-container i18n="@@bankStep.mainOnly">Dein Hauptkonto:</ng-container>&ngsp;{{ mainName() }}.&ngsp;}<ng-container i18n="@@bankStep.mainSaved">Was von dort auf ein anderes eigenes Konto geht, zählt als gespart. Ein Konto, von dem du auch bezahlst, etwa ein gemeinsames Haushaltskonto, gehört dazu und nicht zum Sparen.</ng-container></p>
     </div>
   }
   }

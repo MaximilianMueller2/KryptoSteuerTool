@@ -101,7 +101,10 @@ public class AdviceTests
     {
         State(Look(budget: Budget(-50m)), CheckTopic.Surplus).Should().Be((CheckState.Urgent, CheckReason.NothingLeft));
         State(Look(saving: Saves with { Percent = 30m }), CheckTopic.Surplus).Should().Be((CheckState.Watch, CheckReason.BelowAgreement));
-        State(Look(saving: Saves with { Usual = 0.05m }), CheckTopic.Surplus).Should().Be((CheckState.Watch, CheckReason.LowRate));
+        // Kein fester Prozentsatz: 5 % reichen, solange die Reserve steht; fehlt sie, zählt, wie lange es noch dauert.
+        State(Look(saving: Saves with { Usual = 0.05m }), CheckTopic.Surplus).Should().Be((CheckState.Good, CheckReason.Fine));
+        Look(Fine, Budget(100m, Reserve(2_500m)), Saves with { Usual = 0.05m }).Checks.Single(x => x.Topic == CheckTopic.Surplus).Should().BeEquivalentTo(new { State = CheckState.Watch, Reason = CheckReason.LowRate, Value = 0.05m, Target = 47m });
+        State(Look(budget: Budget(fixedCosts: 2_000m)), CheckTopic.Surplus).Should().Be((CheckState.Good, CheckReason.Fine));
         State(Look(saving: Saves with { SavesAfter = null }), CheckTopic.Routine).Should().Be((CheckState.Watch, CheckReason.NoRoutine));
         State(Look(saving: Saves with { Drift = new(3_000m, 3_300m, 2_400m, 2_600m) }), CheckTopic.Growth).Should().Be((CheckState.Watch, CheckReason.Creep));
         State(Look(saving: Saves with { Drift = new(3_000m, 3_000m, 2_400m, 2_400m) }, inflation: 5), CheckTopic.Growth).Should().Be((CheckState.Watch, CheckReason.IncomeBehind));

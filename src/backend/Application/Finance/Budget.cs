@@ -19,7 +19,12 @@ public sealed record SavingsGoal(Guid Id, string Name, decimal Target, DateOnly?
 /// <param name="Habits">Eigene Angaben zu Gewohnheiten, die in keiner Zahlung einzeln stehen; <c>null</c> in älteren Ständen.</param>
 public sealed record FinancePlan(decimal? Income, int ReserveMonths, IReadOnlyList<SavingsGoal> Goals, Guid? MainAccountId = null, decimal? SavingPercent = null, decimal? SavingEur = null, IReadOnlyList<OwnHabit>? Habits = null)
 {
-    public static readonly FinancePlan Empty = new(null, 3, []);
+    /// <summary>Kein Sparziel, auch nicht das von selbst erkannte.</summary>
+    public bool SavingOff { get; init; }
+    /// <summary><c>false</c>: Wie lange die Reserve reichen soll, hat noch niemand festgelegt; dann richtet sie sich nach den eigenen Schwankungen. In älteren Ständen <c>null</c>, dort gilt die Angabe.</summary>
+    public bool? ReserveChosen { get; init; }
+
+    public static readonly FinancePlan Empty = new(null, Budgets.UsualReserve, []) { ReserveChosen = false };
 }
 
 /// <param name="Value">Alles auf dem Konto.</param>
@@ -76,6 +81,8 @@ public sealed record BudgetView(int Months, DateOnly? From, DateOnly? To, DateOn
     public LiquidityView? Outlook { get; init; }
     /// <summary>Sparrate der nächsten zwölf Monate, wenn alles bleibt wie bisher; <c>null</c>, solange Einkommen oder Kosten fehlen.</summary>
     public SavingForecast? Forecast { get; init; }
+    /// <summary>Die Reserve hat die App selbst bemessen.</summary>
+    public bool ReserveAutomatic { get; init; }
     /// <summary>Woraus <see cref="Costs"/> besteht; <c>null</c>, solange die Kosten nicht bekannt sind.</summary>
     public CostMakeup? Makeup { get; init; }
 }
@@ -92,6 +99,8 @@ internal sealed record MonthBasis(IReadOnlyList<SpendingMonth> AllWhole, IReadOn
     private const int IncomeMonths = 6;
     /// <summary>So weit darf ein Gehalt schwanken und gilt noch als dasselbe.</summary>
     private const decimal SameWage = 0.02m;
+    /// <summary>Urlaubs- und Weihnachtsgeld im Jahr.</summary>
+    private const int MostExtras = 2;
     /// <summary>Beginnen die Umsätze der Bank bis zum fünften, gilt der Monat als bekannt; dieselbe Grenze wie im Geldfluss.</summary>
     private const int BankSlack = 4;
 
@@ -112,15 +121,41 @@ internal sealed record MonthBasis(IReadOnlyList<SpendingMonth> AllWhole, IReadOn
         var ids = contracts.SelectMany(r => r.PaymentIds).ToHashSet();
         var byMonth = view.Payments.Where(p => ids.Contains(p.Id)).GroupBy(p => new DateOnly(p.Day.Year, p.Day.Month, 1)).ToDictionary(g => g.Key, g => -g.Sum(p => p.Amount));
         var rest = whole.Select(m => m.Spent.Values.Sum() - byMonth.GetValueOrDefault(m.Month)).ToList();
-        var (income, everyday) = (IncomeOf(all), Math.Max(0m, Median(rest)));
+        var (income, everyday) = (IncomeOf(view, all, shown), Math.Max(0m, Median(rest)));
         return new(all, whole, shown, rest, income > 0 ? income : null, -contracts.Where(r => !r.Ended).Sum(r => r.PerYear) / 12m, everyday, Math.Max(0m, rest.Average() - everyday));
     }
 
-    /// <summary>Seit einer Gehaltserhöhung zählen nur die Monate danach; schwankt das Einkommen, gilt die Mitte des letzten halben Jahres.</summary>
-    private static decimal IncomeOf(IReadOnlyList<SpendingMonth> months)
+    /// <summary>
+    /// Seit einer Gehaltserhöhung zählen nur die Monate danach. Wochenlöhne zählen über das Jahr, weil in manche Monate fünf fallen.
+    /// Schwankt der Rest, gilt der Schnitt des letzten Jahres: Bei Selbstständigen gehören gute Monate ebenso dazu wie leere.
+    /// </summary>
+    private static decimal IncomeOf(SpendingView view, IReadOnlyList<SpendingMonth> months, IReadOnlyList<RegularPayment> shown)
     {
-        var usual = Median(months.TakeLast(IncomeMonths).Select(m => m.Income));
-        return Level.Of(Level.Evened(months.TakeLast(CostMonths).Select(m => m.Income), usual), SameWage)?.Value ?? usual;
+        var uneven = shown.Where(r => r is { Amount: > 0, Ended: false, Category: C.Income } && Recurring.IsUneven(r.Rhythm)).ToList();
+        var ids = uneven.SelectMany(r => r.PaymentIds).ToHashSet();
+        var counted = ids.Count == 0 ? [] : view.Payments.Where(p => ids.Contains(p.Id)).GroupBy(p => new DateOnly(p.Day.Year, p.Day.Month, 1)).ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
+        var rest = months.TakeLast(CostMonths).Select(m => m.Income - counted.GetValueOrDefault(m.Month)).ToList();
+        return uneven.Sum(r => r.PerYear) / 12m + UsualOf(rest, Seasonal([.. months.Select(m => m.Income)]));
+    }
+
+    /// <summary>Dasselbe Gehalt gab es schon einmal, dazwischen mindestens drei Monate lang ein anderes: Saisonarbeit, keine Gehaltserhöhung.</summary>
+    private static bool Seasonal(IReadOnlyList<decimal> months)
+    {
+        if (Level.Of(Level.Evened(months, Median(months.TakeLast(IncomeMonths))), SameWage) is not { } level || level.From <= months.Count - CostMonths) return false;
+        bool Same(decimal m) => Math.Abs(m - level.Value) <= SameWage * level.Value;
+        var (gap, before) = (0, months.Take(level.From).Reverse().ToList());
+        while (gap < before.Count && !Same(before[gap])) gap++;
+        return gap is >= 3 and <= CostMonths && before.Skip(gap).Count(Same) >= 2;
+    }
+
+    private static decimal UsualOf(IReadOnlyList<decimal> months, bool seasonal)
+    {
+        var usual = Median(months.TakeLast(IncomeMonths));
+        if (!seasonal && Level.Of(Level.Evened(months, usual), SameWage) is { } level) return level.Value;
+        // Eine Sonderzahlung hebt den Schnitt nur, wenn ohnehin jeder Monat anders ist.
+        var middle = Median(months);
+        var near = months.Where(m => Math.Abs(m - middle) <= 0.3m * middle).ToList();
+        return months.Count - near.Count <= MostExtras ? near.Average() : months.Average();
     }
 
     internal static decimal Median(IEnumerable<decimal> values)
@@ -134,6 +169,9 @@ internal sealed record MonthBasis(IReadOnlyList<SpendingMonth> AllWhole, IReadOn
 public static class Budgets
 {
     public const int LeastMonths = 3;
+    /// <summary>Reserve bei gleichmäßigem Einkommen, in Monaten; und so viele höchstens, wenn es stark schwankt.</summary>
+    internal const int UsualReserve = 3;
+    private const int MostReserve = 12;
 
     /// <returns><c>null</c> ohne Umsätze einer Bank: Dann fehlen Gehalt und Miete, und jede Zahl wäre falsch.</returns>
     public static BudgetView? Build(SpendingView view, FinancePlan plan, Holdings money, DateOnly today)
@@ -143,6 +181,7 @@ public static class Budgets
         var income = plan.Income ?? basis.Income;
         var costs = basis.Fixed + basis.Everyday + basis.Rare;
         var free = income - costs;
+        if (plan.ReserveChosen == false) plan = plan with { ReserveMonths = ReserveFor(basis, costs) };
         var (reserve, goals) = (ReserveOf(plan, money, costs), GoalsOf(plan.Goals, money, today));
         IReadOnlyList<MoneyStep> steps = free is null ? [] : MoneySteps.Build(free.Value, costs!.Value, reserve, money.Debts, [.. goals.Where(g => g.Missing > 0).Select(g => (g.Overdue ? g.Goal with { By = null } : g.Goal, g.Missing!.Value))], today);
         var before = basis.Enough && income is not null ? Hindsight.Of(view, basis) : [];
@@ -153,7 +192,22 @@ public static class Budgets
             Outlook = Liquidity.Build(view, basis, before, income, plan.Income is not null, money.Cash, today),
             Forecast = SavingForecasts.Build(basis, before, income, today),
             Makeup = CostMakeup.Of(view, basis),
+            ReserveAutomatic = plan.ReserveChosen == false,
         };
+    }
+
+    /// <summary>Drei Monate, dazu so viele, wie im letzten Jahr am Stück gefehlt haben. Ein Selbstständiger mit langen Flauten braucht mehr als eine Beamtin.</summary>
+    private static int ReserveFor(MonthBasis basis, decimal? costs)
+    {
+        if (costs is not > 0m) return UsualReserve;
+        var (missing, deepest) = (0m, 0m);
+        foreach (var month in basis.Whole)
+        {
+            missing = Math.Max(0m, missing + month.Spent.Values.Sum() - month.Income);
+            deepest = Math.Max(deepest, missing);
+        }
+
+        return Math.Min(MostReserve, UsualReserve + (int)Math.Round(deepest / costs.Value, MidpointRounding.AwayFromZero));
     }
 
     /// <summary>Gemessen an den vollen Monaten; ohne erkanntes Sparen gilt, was regelmäßig umgebucht wird.</summary>
