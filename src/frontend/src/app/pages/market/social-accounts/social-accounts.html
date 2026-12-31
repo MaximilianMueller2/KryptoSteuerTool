@@ -2,7 +2,7 @@
 @if (error(); as e) { <ks-alert [attr.data-testid]="id + '-account-error'" (closed)="error.set(null)">{{ e }}</ks-alert> }
 <ul>
   @for (a of accounts(); track a.handle) {
-    <li [attr.data-testid]="id + '-account'"><span class="grow"><strong>{{ a.name ?? a.handle }}</strong>&ngsp;<a [href]="texts().site + a.handle" target="_blank" rel="noopener noreferrer">{{ '@' + a.handle }}</a>@if (a.error) { <span class="problem">{{ a.error }}</span> }</span>
+    <li [attr.data-testid]="id + '-account'"><span class="grow"><strong>{{ a.name ?? a.handle }}</strong>&ngsp;<a [href]="texts().site + a.handle" target="_blank" rel="noopener noreferrer">{{ '@' + a.handle }}</a>@if (a.verified !== null) { <span class="checked muted small"><mat-icon aria-hidden="true">{{ a.verified ? 'verified' : 'help' }}</mat-icon>{{ a.verified ? 'bestätigt' : 'nicht bestätigt' }}</span> }@if (a.error) { <span class="problem">{{ a.error }}</span> }</span>
       <button matIconButton type="button" [disabled]="busy()" (click)="remove(a.handle)" [attr.aria-label]="'Entfernen: ' + a.handle"><mat-icon>close</mat-icon></button></li>
   }
 </ul>

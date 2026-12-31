@@ -43,7 +43,7 @@ public sealed class NewsService(SocialService social, IMarketSeriesStore series,
         var items = NewsBuilder.Items(await social.PostsAsync(now - Shown, cancellationToken), state.Prices.ToDictionary(p => p.Key, p => p.Value.Candles), now);
         var days = await series.LoadAsync(MarketIds.NewsBalance, cancellationToken);
         var (start, closes, _) = BitcoinService.Combine(await series.LoadAsync(MarketSeries.History, cancellationToken), await series.LoadAsync(MarketSeries.Recent, cancellationToken));
-        return new(items, NewsBuilder.Balance(items, now), NewsBuilder.Record(days, start, closes), await ReactionAsync(coin.Symbol, closes, cancellationToken), state.CheckedAt, state.Error, !ready);
+        return new(NewsBuilder.Stories(items), NewsBuilder.Balance(items, now), NewsBuilder.Record(days, start, closes), await ReactionAsync(coin.Symbol, closes, cancellationToken), state.CheckedAt, state.Error, !ready);
     }
 
     private async Task RunAsync()
@@ -60,7 +60,7 @@ public sealed class NewsService(SocialService social, IMarketSeriesStore series,
             var now = clock.GetUtcNow();
             var stored = await social.PostsAsync(now - Shown, cancellationToken);
             // Der zuletzt gefragte Coin zuerst; fehlte er unter den sechs, rechnete jede Anfrage alles neu.
-            string[] wanted = ["BTC", .. state.Asked.Where(a => now - a.Value < AskedFor).OrderByDescending(a => a.Value).Select(a => a.Key), .. stored.Select(p => NewsReader.Read(p.Text).Coins.FirstOrDefault()).OfType<string>()];
+            string[] wanted = ["BTC", .. state.Asked.Where(a => now - a.Value < AskedFor).OrderByDescending(a => a.Value).Select(a => a.Key), .. stored.Select(p => NewsReader.Read(p.Text, p.Newsroom).Coins.FirstOrDefault()).OfType<string>()];
             await Task.WhenAll(wanted.Distinct().Take(MaxCoins).Select(s => PricesAsync(s, now, cancellationToken)));
             // Aus allen noch gespeicherten Beiträgen, damit auch Tage zählen, an denen die App erst später lief.
             await series.SaveAsync(MarketIds.NewsBalance, NewsBuilder.Days(NewsBuilder.Items(await social.PostsAsync(null, cancellationToken), new Dictionary<string, IReadOnlyList<Candle>>(), now), DateOnly.FromDateTime(now.UtcDateTime)), cancellationToken);

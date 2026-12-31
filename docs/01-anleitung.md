@@ -353,7 +353,7 @@ Beide Rechnungen stehen nebeneinander, und später zeigt die App, wer näher lag
 Solange die Analyse aktuell ist, steht dort „KI-Korrektur eingerechnet“. Nach spätestens sieben Tagen, nach einem wichtigen Termin oder einem großen Kurssprung zählt sie nicht mehr; dann gilt nur die Rechnung aus Kursen und Indikatoren.
 Unter „Analyse erneuern“ legst du fest, ob die App beim Öffnen der Seite von selbst eine neue startet, für jeden Markt und Rohstoff einzeln. Mit „Mit KI“ und „App“ vergleichst du bei Aktien und Rohstoffen beide Rechnungen. Ob die KI dort hilft, zeigt sich frühestens nach einem Monat.
 
-Unter **Marktlage** zeigt die Ansicht „Meldungen“ Schlagzeilen und die Meldungen der Telegram-Kanäle Watcher Guru und Ash Crypto aus drei Tagen, kostenlos und ohne Anmeldung, nach Thema sortierbar und getrennt von Meinungen und Werbung. Über „Kanäle verwalten“ fügst du weitere hinzu oder entfernst sie.
+Unter **Marktlage** zeigt die Ansicht „Meldungen“ Meldungen aus drei Tagen: direkt von der US-Notenbank und der Europäischen Zentralbank, dazu von Bloomberg und Watcher Guru über Telegram. Das ist kostenlos und ohne Anmeldung, nach Thema sortierbar und getrennt von Meinungen und Werbung. Berichten mehrere über dasselbe, steht die schnellste Meldung oben, die anderen hängen darunter. Über „Quellen verwalten“ fügst du Kanäle hinzu oder schaltest Quellen ab; dort steht auch, ob Telegram einen Kanal als echt bestätigt hat.
 Beiträge von X sind zusätzlich möglich; X verlangt dafür einen eigenen Schlüssel und etwa einen halben Cent je Beitrag.
 
 ## 12. Coin-Check

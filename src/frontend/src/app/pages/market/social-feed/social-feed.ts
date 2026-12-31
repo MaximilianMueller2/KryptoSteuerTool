@@ -15,7 +15,7 @@ const FIRST = 8;
 
 type Filter = NewsTopic | 'all' | 'opinions';
 
-/** Neueste Beiträge ausgewählter Kanäle auf Telegram und Konten auf X, nach Thema sortierbar; Meinungen und Werbung stehen getrennt. */
+/** Neueste Mitteilungen von Notenbanken, Beiträge ausgewählter Kanäle auf Telegram und Konten auf X, nach Thema sortierbar; Meinungen und Werbung stehen getrennt. */
 @Component({
   selector: 'ks-social-feed',
   imports: [MatButtonModule, MatIconModule, NewsItems, SocialSetup],

@@ -6,7 +6,8 @@ import { el, setup, text } from '../../../testing';
 import { SocialFeed } from './social-feed';
 
 const view = (change: Partial<SocialView> = {}): SocialView => ({
-  hasKey: true, accounts: [{ platform: 'X', handle: 'WatcherGuru', name: 'Watcher.Guru', checkedAtUtc: null, error: null }, { platform: 'X', handle: 'weg', name: null, checkedAtUtc: null, error: 'Gibt es auf X nicht oder nicht öffentlich.' }],
+  hasKey: true, accounts: [{ platform: 'X', handle: 'WatcherGuru', name: 'Watcher.Guru', checkedAtUtc: null, error: null, verified: null }, { platform: 'X', handle: 'weg', name: null, checkedAtUtc: null, error: 'Gibt es auf X nicht oder nicht öffentlich.', verified: null }],
+  feeds: [{ handle: 'fed', name: 'US-Notenbank (Fed)', about: 'Zinsentscheide', site: 'https://www.federalreserve.gov/', on: true, error: null }],
   posts: [], dailyPosts: 50, readToday: 12, readMonth: 340, costUsd: 1.7, postUsd: 0.005, error: null, ...change,
 });
 
@@ -77,11 +78,11 @@ describe('SocialFeed', () => {
   });
 
   it('fügt Telegram-Kanäle ohne Schlüssel hinzu', async () => {
-    const channel = { platform: 'Telegram' as const, handle: 'AshCryptoTG', name: 'Ash Crypto', checkedAtUtc: null, error: null };
+    const channel = { platform: 'Telegram' as const, handle: 'bloomberg', name: 'Bloomberg', checkedAtUtc: null, error: null, verified: true };
     const { http, fixture, answer } = open(view({ hasKey: false, accounts: [channel] }));
     el(fixture, 'x-setup')!.click();
     fixture.detectChanges();
-    expect(text(fixture, 'telegram-account')).toContain('@AshCryptoTG');
+    expect(text(fixture, 'telegram-account')).toContain('@bloomberg');
     expect(el(fixture, 'x-account')).toBeNull();
     await fixture.whenStable();
     const field = el(fixture, 'telegram-handle') as HTMLInputElement;
@@ -91,8 +92,31 @@ describe('SocialFeed', () => {
     fixture.detectChanges();
     el(fixture, 'telegram-add')!.click();
     http.expectOne((r) => r.url === '/api/social/accounts' && r.body.platform === 'Telegram' && r.body.handle === 't.me/neu').flush(null);
-    answer(view({ accounts: [channel, { ...channel, handle: 'neu' }] }));
-    expect(fixture.nativeElement.querySelectorAll('[data-testid="telegram-account"]')).toHaveLength(2);
+    answer(view({ accounts: [channel, { ...channel, handle: 'neu', verified: false }] }));
+    const rows = [...fixture.nativeElement.querySelectorAll('[data-testid="telegram-account"]')].map((r) => (r as HTMLElement).textContent);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toContain('bestätigt');
+    expect(rows[0]).not.toContain('nicht bestätigt');
+    expect(rows[1]).toContain('nicht bestätigt');
+  });
+
+  it('hängt spätere Meldungen zum selben Vorgang an die schnellste', () => {
+    const more = [{ title: 'Island leader ready to talk', name: 'Bloomberg', url: 'https://t.me/bloomberg/1', atUtc: new Date().toISOString() }];
+    const { fixture } = open(view(), null, [newsItem({ title: 'Strikes hit island', more }), newsItem({ title: 'Allein' })]);
+    expect(fixture.nativeElement.querySelectorAll('[data-testid="news-item"]')).toHaveLength(2);
+    expect(fixture.nativeElement.querySelectorAll('[data-testid="news-related"]')).toHaveLength(1);
+    expect(text(fixture, 'news-related')).toContain('Eine weitere Meldung dazu');
+    expect(text(fixture, 'news-related')).toContain('Island leader ready to talk');
+  });
+
+  it('schaltet amtliche Quellen ab', () => {
+    const { http, fixture, answer } = open(view());
+    el(fixture, 'x-setup')!.click();
+    fixture.detectChanges();
+    el(fixture, 'feed-fed')!.querySelector('input')!.click();
+    http.expectOne({ method: 'DELETE', url: '/api/social/accounts/Feed/fed' }).flush(null);
+    answer(view({ feeds: [{ ...view().feeds[0], on: false }] }));
+    expect(el(fixture, 'feed-fed')!.querySelector('input')!.checked).toBe(false);
   });
 
   it('meldet ein leeres Guthaben und zeigt weiter, was gespeichert ist', () => {

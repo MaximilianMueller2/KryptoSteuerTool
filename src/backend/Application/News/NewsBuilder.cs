@@ -8,11 +8,18 @@ namespace KryptoSteuer.Application.News;
 /// <summary>Veränderung seit der Meldung in Prozent.</summary>
 public sealed record NewsMove(string Symbol, double Percent);
 
+/// <summary>Spätere Meldung eines anderen Kanals zum selben Vorgang.</summary>
+public sealed record NewsFollowUp(string Title, string Name, string Url, DateTimeOffset AtUtc);
+
 /// <param name="Also">Weitere Kanäle mit derselben Meldung.</param>
+/// <param name="More">Was andere Kanäle danach zum selben Vorgang meldeten, älteste zuerst.</param>
 /// <param name="Move">Kurs des ersten genannten Coins, sonst Bitcoin; <c>null</c> ohne Kurse.</param>
 /// <param name="Text">Voller Beitrag, wie er im Kanal steht.</param>
 public sealed record NewsItem(
-    string Title, string Text, string Name, string Handle, SocialPlatform Platform, string Url, DateTimeOffset AtUtc, IReadOnlyList<string> Also, bool IsNews, NewsTopic Topic, NewsTone Tone, IReadOnlyList<string> Coins, NewsMove? Move);
+    string Title, string Text, string Name, string Handle, SocialPlatform Platform, string Url, DateTimeOffset AtUtc, IReadOnlyList<string> Also, bool IsNews, NewsTopic Topic, NewsTone Tone, IReadOnlyList<string> Coins, NewsMove? Move)
+{
+    public IReadOnlyList<NewsFollowUp> More { get; init; } = [];
+}
 
 /// <summary>Meldungen der letzten 48 Stunden nach üblicher Lesart, ohne Meinungen und Werbung.</summary>
 public sealed record NewsBalance(int Good, int Bad, int Open);
@@ -28,7 +35,7 @@ public static class NewsBuilder
     /// <summary>Beiträge werden nach 30 Tagen gelöscht; der angebrochene letzte Tag soll seine Zahl nicht mehr ändern.</summary>
     private const int CountedDays = 28;
 
-    /// <summary>In dieser Zeit gilt eine ähnliche Meldung als dieselbe.</summary>
+    /// <summary>In dieser Zeit gilt eine ähnliche Meldung als dieselbe oder als Teil desselben Vorgangs.</summary>
     private static readonly TimeSpan SameWithin = TimeSpan.FromHours(12);
 
     /// <param name="posts">Neueste zuerst.</param>
@@ -36,9 +43,10 @@ public static class NewsBuilder
     public static IReadOnlyList<NewsItem> Items(IReadOnlyList<PostView> posts, IReadOnlyDictionary<string, IReadOnlyList<Candle>> prices, DateTimeOffset now)
     {
         var items = new List<NewsItem>();
-        foreach (var (post, reading) in posts.OrderBy(p => p.AtUtc).Select(p => (p, NewsReader.Read(p.Text))))
+        foreach (var (post, reading) in posts.OrderBy(p => p.AtUtc).Select(p => (p, NewsReader.Read(p.Text, p.Newsroom))))
         {
-            var known = items.FindLastIndex(i => post.AtUtc - i.AtUtc <= SameWithin && NewsReader.Same(i.Title, reading.Title));
+            // Nennt die spätere einen Coin, der vorher fehlte, sagt sie etwas Neues.
+            var known = items.FindLastIndex(i => post.AtUtc - i.AtUtc <= SameWithin && (i.Handle == post.Handle ? NewsReader.Repeats(i.Title, reading.Title) : NewsReader.Same(i.Title, reading.Title) && !reading.Coins.Except(i.Coins).Any()));
             if (known >= 0 && (items[known].IsNews || !reading.IsNews))
             {
                 if (items[known].Handle != post.Handle && !items[known].Also.Contains(post.Name)) items[known] = items[known] with { Also = [.. items[known].Also, post.Name] };
@@ -50,6 +58,22 @@ public static class NewsBuilder
 
         items.Reverse();
         return items;
+    }
+
+    /// <summary>Für die Anzeige: Berichten mehrere Kanäle über denselben Vorgang, steht nur die schnellste Meldung da, spätere hängen daran. Gezählt wird weiter jede einzeln.</summary>
+    /// <param name="items">Neueste zuerst, aus <see cref="Items"/>.</param>
+    public static IReadOnlyList<NewsItem> Stories(IReadOnlyList<NewsItem> items)
+    {
+        var stories = new List<NewsItem>();
+        foreach (var item in items.Reverse())
+        {
+            var known = item.IsNews ? stories.FindLastIndex(s => s.IsNews && s.Handle != item.Handle && item.AtUtc - s.AtUtc <= SameWithin && NewsReader.SameStory(s.Title, item.Title)) : -1;
+            if (known < 0) stories.Add(item);
+            else stories[known] = stories[known] with { More = [.. stories[known].More, new(item.Title, item.Name, item.Url, item.AtUtc)], Coins = [.. stories[known].Coins.Union(item.Coins)] };
+        }
+
+        stories.Reverse();
+        return stories;
     }
 
     public static NewsBalance Balance(IReadOnlyList<NewsItem> items, DateTimeOffset now)
