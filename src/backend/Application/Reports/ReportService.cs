@@ -148,12 +148,13 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
         var priceSources = result.Disposals.Select(d => d.PriceSource).Concat(result.Incomes.Select(i => i.PriceSource))
             .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
         var allFindings = computed.Result.Findings;
-        var findings = allFindings.Where(f => scope is null || f.AccountId is null || f.AccountId == scope.AccountId).Select(f => f.Message).ToList();
+        var messages = allFindings.Where(f => scope is null || f.AccountId is null || f.AccountId == scope.AccountId).ToLookup(f => OpenPoints.IsHint(f.Kind), f => f.Message);
+        var findings = messages[false].ToList();
 
         // Status (Entwurf/final) gilt für die ganze Meldung, auch im Kontonachweis.
         var cover = new ReportCover(
             string.IsNullOrWhiteSpace(taxpayerName) ? null : taxpayerName.Trim(), year, clock.GetUtcNow(), $"{computed.Input.Law.Id}@{computed.Input.Law.Version}",
-            request.Method.ToString(), request.ApplyReform2027, priceSources, allFindings.Count > 0, OpenPoints.Count(allFindings), computed.InputHash);
+            request.Method.ToString(), request.ApplyReform2027, priceSources, OpenPoints.Count(allFindings) > 0, OpenPoints.Count(allFindings), computed.InputHash);
 
         var futuresSummary = scope is null ? computed.Summary.Futures : YearlyAggregator.SummarizeFutures(year, result.Futures);
         var txById = computed.Input.Transactions.ToDictionary(t => t.Id);
@@ -220,7 +221,7 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
 
         return new TaxReportData(cover, so23, so22, futuresSummary, disposals, incomes, holdings, audit, sources, findings,
             scope, accountRows, futuresMonths, futuresRecords, directory, movements, transfers, prices, procedure,
-            Tax.NonCryptoSummary.Build(year, scopedTx, assets, accountNames), openingRows, reported, special);
+            Tax.NonCryptoSummary.Build(year, scopedTx, assets, accountNames), openingRows, reported, special, messages[true].ToList());
     }
 
     /// <summary>Summen eines Jahres je Börse und Coin zum Vergleich mit dem, was die Anbieter melden (KStTG).</summary>
@@ -292,7 +293,8 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
         foreach (var o in openings)
         {
             if (!rows.TryGetValue((o.AccountId, o.AssetId), out var r)) rows[(o.AccountId, o.AssetId)] = r = new decimal[8];
-            r[o.Origin == OpeningOrigin.BeforeExport || BerlinTime.YearOf(o.HeldAtUtc) < year ? 0 : 3] += o.Quantity;
+            if (o.Quantity < 0 && BerlinTime.YearOf(o.HeldAtUtc) >= year) r[5] -= o.Quantity;
+            else r[o.Origin == OpeningOrigin.BeforeExport || BerlinTime.YearOf(o.HeldAtUtc) < year ? 0 : 3] += o.Quantity;
         }
 
         foreach (var (account, assetId, quantity, at) in decidedInflows)
@@ -309,10 +311,8 @@ public sealed class ReportService(TaxRunService taxRuns, IReportStore store, IAc
                 var closing = r[0] + r[1] + r[2] + r[3] - r[4] - r[5] - r[6] + r[7];
                 var calculated = lots.Where(l => l.AccountId == kv.Key.Account && l.AssetId == kv.Key.Asset).Sum(l => l.RemainingQuantity);
                 string? note = null;
-                if (futuresAccounts.Contains(kv.Key))
-                    note = "Futures-Konto: Margin und Futures-Ergebnisse werden nicht als Anschaffung geführt (Anlage KAP).";
-                else if (Math.Abs(closing - calculated) > Dust)
-                    note = "Abweichung zum Bestand laut Berechnung – siehe offene Befunde (z. B. Ein- oder Auszahlung ohne Gegenstück).";
+                if (Math.Abs(closing - calculated) > Dust)
+                    note = futuresAccounts.Contains(kv.Key) ? "Abweichung zum Bestand laut Berechnung: Futures nahmen mehr Coins vom Konto, als laut den Daten da waren, siehe Hinweise." : "Abweichung zum Bestand laut Berechnung – siehe offene Befunde (z. B. Ein- oder Auszahlung ohne Gegenstück).";
                 return new MovementRow(acc(kv.Key.Account), sym(kv.Key.Asset), r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], closing, calculated, note);
             })
             .Where(m => new[] { m.Opening, m.Bought, m.Inflows, m.Deposits, m.Sold, m.Withdrawals, m.Fees, m.Futures, m.Closing }.Any(v => v != 0))

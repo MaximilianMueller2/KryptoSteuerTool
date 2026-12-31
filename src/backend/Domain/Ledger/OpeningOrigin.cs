@@ -13,4 +13,8 @@ public enum OpeningOrigin
     ReviewedBooking,
     /// <summary>Kein Hinweis in den Daten; der Nutzer hat für den fehlenden Rest eines Abgangs selbst etwas angegeben. Gilt nur, solange der Rest wirklich fehlt.</summary>
     Unexplained,
+    /// <summary>Guthaben im Futures-Bereich, das laut Kontostand da war, ohne dass eine Buchung es erklärt.</summary>
+    FuturesWallet,
+    /// <summary>Abgang (Menge negativ): Was laut Kontostand im Futures-Bereich verschwand, ohne dass eine Buchung es erklärt; meist fehlen Verluste aus der Zeit vor dem Export.</summary>
+    FuturesLost,
 }

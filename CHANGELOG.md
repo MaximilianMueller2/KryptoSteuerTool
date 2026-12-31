@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Offene Futures auf einen Blick:** Unter „Vermögen“, „Bestand“ siehst du jetzt, was gerade in Futures steckt: Markt, Richtung, Hebel, Sicherheit und Ergebnis bis jetzt. Dafür muss die Börse verbunden sein. Eine Haltefrist gibt es für Futures nicht, das steht dort dabei.
+- **Berichtigt, bitte ansehen:** Verluste und Gebühren aus Futures haben deinen Bestand an USDT bisher nicht gemindert, Gewinne ihn nicht erhöht. Die App zeigte deshalb mehr USDT, als auf dem Konto lagen. Jetzt stimmt der Bestand, und ist die Börse verbunden, nennt sie die Menge selbst. Die Beträge der Futures in der Anlage KAP ändern sich nicht, die Beträge nach § 23 ein wenig. Hast du schon einen Krypto-Report gespeichert, berechne ihn bitte neu.
 - **Schneller und sparsamer:** Finanzplan, Hinweise und Finanzberater rechnen etwa dreimal so schnell, der Steuerreport als PDF entsteht rund ein Viertel schneller und ist kleiner. Die App belegt weniger Arbeitsspeicher. An den Ergebnissen ändert sich nichts.
 - **Einmal KI, überall KI:** Mit einem Klick auf „KI“ oben rechts schaltest du alle KI-Funktionen der App auf einmal ein. Für deine eigenen Finanzen gibt es dort ein eigenes Häkchen, das du jederzeit wieder ausschaltest. Auf den einzelnen Seiten musst du nichts mehr einrichten.
 - **Nur noch Gemini:** Die App arbeitet mit Gemini von Google, die Auswahl zwischen zwei Anbietern entfällt. Hattest du einen Schlüssel für Claude hinterlegt, benutzt die App ihn nicht mehr; unter „KI“ kannst du ihn entfernen. Frühere Analysen bleiben lesbar.

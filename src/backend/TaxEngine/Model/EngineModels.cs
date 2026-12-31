@@ -40,7 +40,8 @@ public sealed record EngineDecisions(IReadOnlyDictionary<Guid, Guid> OwnAccountT
     public static readonly EngineDecisions None = new(new Dictionary<Guid, Guid>(), new HashSet<Guid>());
 }
 
-/// <summary>Anfangsbestand: Menge, die laut Quelldatei bei der ersten Buchung (<paramref name="HeldAtUtc"/>) schon auf dem Konto lag, ohne dass der Kauf bekannt ist.</summary>
+/// <summary>Anfangsbestand: Menge, die laut Quelldatei bei der ersten Buchung (<paramref name="HeldAtUtc"/>) schon auf dem Konto lag, ohne dass der Kauf bekannt ist.
+/// Bei <see cref="OpeningOrigin.FuturesLost"/> ist die Menge negativ: So viel ist verschwunden.</summary>
 /// <param name="Purchase">Womit gerechnet wird; <c>null</c>: noch offen, die Engine meldet einen Befund, sobald der Coin verkauft wird.</param>
 public sealed record OpeningBalance(
     Guid AccountId, Guid AssetId, decimal Quantity, DateTimeOffset HeldAtUtc, OpeningPurchase? Purchase = null,
@@ -59,7 +60,12 @@ public sealed record OpeningRecord(
     Guid AccountId, Guid AssetId, decimal Quantity, DateTimeOffset HeldAtUtc, DateTimeOffset AcquiredAtUtc, decimal CostEur, OpeningPurchase Purchase, string? PriceSource,
     OpeningOrigin Origin = OpeningOrigin.BeforeExport);
 
-public enum LotKind { Purchase, Swap, Income, Airdrop, Transfer, Opening }
+public enum LotKind
+{
+    Purchase, Swap, Income, Airdrop, Transfer, Opening,
+    /// <summary>Coins, die ein Futures-Gewinn aufs Konto brachte.</summary>
+    Futures,
+}
 
 /// <summary>Anschaffungslos mit Restmenge. Beträge in EUR, ungerundet.</summary>
 public sealed record LotRecord(
@@ -98,7 +104,7 @@ public sealed record IncomeRecord(
 
 public enum FuturesKind { RealizedPnl, FundingFee, Liquidation, TradingFee }
 
-/// <summary>Einzelne Futures-Position der Buchungen, umgerechnet in EUR (Termingeschäfte, Anlage KAP; nie mit Spot-Lots vermischt).</summary>
+/// <summary>Einzelne Futures-Position der Buchungen, umgerechnet in EUR (Termingeschäfte, Anlage KAP). Was dabei an Coins zu- oder abgeht, führen die Lots getrennt davon.</summary>
 public sealed record FuturesRecord(
     Guid TransactionId, string? TransactionExternalId, DateTimeOffset TimestampUtc, int TaxYear, Guid AccountId, Guid AssetId,
     FuturesKind Kind, decimal AmountInAsset, decimal AmountEur, decimal FeeEur, string PriceSource, string? Note);
@@ -119,6 +125,10 @@ public enum FindingKind
     UnknownAcquisition,
     /// <summary>Coins kamen später ohne Kauf in den Daten dazu; Antwort wie bei <see cref="UnknownAcquisition"/>.</summary>
     UnknownInflow,
+    /// <summary>Hinweis: Futures-Verluste nahmen mehr Coins, als laut Daten da waren. Hält nichts an.</summary>
+    FuturesUncovered,
+    /// <summary>Hinweis: Im Futures-Bereich verschwanden Coins, zu denen die Buchungen fehlen. Hält nichts an.</summary>
+    MissingFutures,
 }
 
 /// <summary>Etwas, das die Engine nicht sicher berechnen kann (Review-Queue). Es wird nie stillschweigend 0 EUR angenommen.</summary>

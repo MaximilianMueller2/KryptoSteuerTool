@@ -33,7 +33,7 @@ internal static class ReportFormat
 
     public const string KapHinweis =
         "Futures/Termingeschäfte (z. B. bei Bitget) gehören nicht zu § 23, sondern gelten als Einkünfte aus Kapitalvermögen (Anlage KAP, ausländischer Anbieter ohne inländischen Steuerabzug). " +
-        "Die frühere Verlustverrechnungsgrenze von 20.000 EUR für Termingeschäfte ist durch das Jahressteuergesetz 2024 rückwirkend ab 2024 entfallen; für Jahre bis 2023 galt sie noch. " +
+        "Die frühere Verlustverrechnungsgrenze von 20.000 EUR für Termingeschäfte ist durch das Jahressteuergesetz 2024 in allen noch offenen Fällen entfallen. " +
         "Funding- und Handelsgebühren sind in der Summe berücksichtigt. Die steuerliche Einordnung von Krypto-Futures bitte mit dem Steuerberater oder Finanzamt klären.";
 
     public const string WertpapiereHinweis =

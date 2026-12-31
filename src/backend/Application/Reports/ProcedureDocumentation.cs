@@ -83,7 +83,9 @@ public static class ProcedureDocumentation
             ]),
             new("Futures und Termingeschäfte",
             [
-                "Futures werden getrennt vom Kryptobestand erfasst und nie mit Anschaffungen vermischt. Realisierte Gewinne und Verluste, Funding-Zahlungen, Handelsgebühren und Liquidationen werden je Buchung mit dem EUR-Kurs des Buchungstags umgerechnet und als Einkünfte aus Kapitalvermögen (Anlage KAP) zusammengefasst.",
+                "Das Ergebnis von Futures wird getrennt von privaten Veräußerungsgeschäften ermittelt; eine Haltefrist gibt es dafür nicht. Realisierte Gewinne und Verluste, Funding-Zahlungen, Handelsgebühren und Liquidationen werden je Buchung mit dem EUR-Kurs des Buchungstags umgerechnet und als Einkünfte aus Kapitalvermögen (Anlage KAP) zusammengefasst.",
+                "Abgerechnet wird in Coins, meist in USDT. Deshalb verändert das Ergebnis auch den Bestand: Je Konto, Coin und Tag wird die Summe aus Gewinn, Verlust, Gebühren und Funding gebildet. Ein Überschuss ist eine Anschaffung zum Kurs des Tages mit eigener Haltefrist. Ein Fehlbetrag wurde mit vorhandenen Coins bezahlt und ist ein Abgang zum Marktwert (§ 23 EStG); angesetzt wird dort nur der Unterschied zwischen Marktwert und Anschaffungskosten dieser Coins, der Verlust selbst zählt allein in der Anlage KAP.",
+                "Diese Behandlung überträgt die Regel für das Bezahlen mit Kryptowerten (BMF-Schreiben vom 06.03.2025) auf Futures. Eine ausdrückliche Aussage der Finanzverwaltung dazu ist nicht bekannt.",
             ]),
             new("EUR-Kurse",
             [

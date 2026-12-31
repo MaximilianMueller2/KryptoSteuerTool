@@ -87,6 +87,12 @@ public static class CoinTrailBuilder
             while (openings.TryPeek(out var o) && o.HeldAtUtc <= until)
             {
                 openings.Dequeue();
+                if (o.Quantity < 0)
+                {
+                    Entry(o.HeldAtUtc, OriginLabel(o.Origin), o.Quantity, TrailState.Counted, null);
+                    continue;
+                }
+
                 Entry(o.HeldAtUtc, OriginLabel(o.Origin), o.Quantity, o.Purchase is null ? TrailState.Open : TrailState.Counted, null);
                 if (o.Purchase is null) clues.Add(new TrailClue(o.Origin == OpeningOrigin.BeforeExport ? TrailClueKind.BeforeExport : TrailClueKind.Inflow, o.HeldAtUtc, o.Quantity, OriginText(o, symbol), false));
             }
@@ -181,6 +187,7 @@ public static class CoinTrailBuilder
                 $"Zwischen dem {Day(after)} und dem {day} stieg der Bestand laut Datei um {coins}. Eine Buchung dazu fehlt.",
             OpeningOrigin.MissingRows => $"Am {day} stieg der Bestand laut Datei um {coins}. Eine Buchung dazu fehlt.",
             OpeningOrigin.OtherArea => $"Am {day} kamen {coins} aus einem anderen Bereich der Plattform, z. B. Funding (P2P, Kartenkauf) oder Earn. Dieser Bereich hat einen eigenen Export.",
+            OpeningOrigin.FuturesWallet => $"Im Futures-Bereich lagen am {day} {coins} mehr, als die Buchungen erklären. Ein älterer Export der Futures-Buchungen zeigt, woher sie kamen.",
             _ => $"{coins} lagen am {day} schon auf dem Konto. Der Kauf war davor und steht nicht in deinem Export.",
         };
     }
@@ -189,6 +196,8 @@ public static class CoinTrailBuilder
     {
         OpeningOrigin.BeforeExport => "Bestand vor dem Export",
         OpeningOrigin.OtherArea => "Zugang aus anderem Bereich",
+        OpeningOrigin.FuturesWallet => "Guthaben im Futures-Bereich",
+        OpeningOrigin.FuturesLost => "Im Futures-Bereich ohne Buchung verschwunden",
         _ => "Zugang ohne Buchung",
     };
 

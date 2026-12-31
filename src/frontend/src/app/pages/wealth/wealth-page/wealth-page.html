@@ -32,6 +32,7 @@
     @switch (tab().view) {
       @case ('bestand') {
         @if (holdings()?.length) { <ks-holdings-table id="bestand" [holdings]="holdings()!" [prices]="prices()" /> }
+        @if (v.futures?.length) { <ks-open-futures id="futures" [accounts]="v.futures!" /> }
         <h2 class="section" i18n="@@wealth.byClass">Alles nach Bereichen</h2>
         @for (g of v.groups; track g.class) {
           <ks-wealth-group [group]="g" [busy]="busy()" [today]="today()" (confirmed)="confirmValue($event)" (edited)="edit($event)" (removed)="remove($event)" (quoted)="saveQuote($event)" />

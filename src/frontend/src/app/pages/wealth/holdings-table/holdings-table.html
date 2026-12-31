@@ -11,7 +11,9 @@
 <ng-template #coin let-g>
     <details [class.single]="g.parts.length === 1">
       <summary [attr.data-testid]="'holding-' + g.asset">
-        <span class="coin"><strong>{{ g.asset }}</strong><span class="muted small">{{ g.quantity | number: '1.0-8' }} · {{ g.parts.length === 1 ? g.parts[0].account : g.parts.length + ' Konten' }}</span></span>
+        <span class="coin"><strong>{{ g.asset }}</strong><span class="muted small">{{ g.quantity | number: '1.0-8' }} · {{ g.parts.length === 1 ? g.parts[0].account : g.parts.length + ' Konten' }}</span>
+          @if (g.inFutures > 0) { <span class="small" data-testid="in-futures">davon {{ g.inFutures | number: '1.0-2' }} als Sicherheit in Futures</span> }
+          @if (g.booked !== null) { <span class="small differs" data-testid="booked">laut Buchungen {{ g.booked | number: '1.0-8' }}</span> }</span>
         <span class="free">
           @if (g.open) {
             <span class="todo" data-testid="holding-open"><mat-icon>help</mat-icon>{{ g.gap }}<ng-container i18n="@@holdings.openMay">, Menge kann falsch sein</ng-container></span>
@@ -35,6 +37,9 @@
           }
         </tbody>
       </table>
+      @if (g.booked !== null) { <p class="small" data-testid="booked-why">{{ g.quantity < g.booked
+        ? 'Die Börse nennt weniger, als deine Buchungen ergeben. Gezeigt wird ihre Menge. Meist fehlt eine Auszahlung oder ein Verkauf in den Daten; ein neuer Abruf oder Export klärt das.'
+        : 'Die Börse nennt mehr, als deine Buchungen ergeben. Für den Unterschied kennt die App weder Kaufpreis noch Kaufdatum. Ein neuer Abruf oder ein älterer Export klärt das.' }}</p> }
       @if (g.open) { <a matButton="tonal" routerLink="/meldung/neu" [queryParams]="g.fix" [attr.data-testid]="'fix-' + g.asset">{{ g.asset }} klären</a> }
     </details>
 </ng-template>
@@ -43,7 +48,7 @@
 }
 <details class="more">
   <summary i18n="@@holdings.how">Was heißt das?</summary>
-  <p class="muted small" i18n="@@holdings.lead">So viel besitzt du laut deinen Buchungen. Nach einem Jahr Haltedauer ist ein Verkauf steuerfrei; der grüne Balken zeigt, welcher Teil das schon ist. Gerechnet wird je Konto: Was du dort zuerst gekauft hast, gilt als zuerst verkauft.</p>
+  <p class="muted small" i18n="@@holdings.lead">Die Menge nennt die Börse selbst, wenn das Konto verbunden ist, sonst kommt sie aus deinen Buchungen. Nach einem Jahr Haltedauer ist ein Verkauf steuerfrei; der grüne Balken zeigt, welcher Teil das schon ist. Gerechnet wird je Konto: Was du dort zuerst gekauft hast, gilt als zuerst verkauft.</p>
   @if (hasPrices()) {
     <p class="muted small" data-testid="price-note" i18n="@@holdings.priceNote">Der Wert ist ein Richtwert zum aktuellen Kurs großer Börsen. Für die Steuer verwendet die App ihn nicht.</p>
   }

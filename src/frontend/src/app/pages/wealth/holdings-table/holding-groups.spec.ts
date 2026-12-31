@@ -19,4 +19,13 @@ describe('holdingGroups', () => {
     const [group] = holdingGroups([holding({ open: true })], {});
     expect(group).toMatchObject({ open: true, freeText: '', valueEur: null });
   });
+
+  it('nimmt die Menge der Börse und sagt, wo die Buchungen abweichen', () => {
+    const [less] = holdingGroups([holding({ quantity: 2, taxFreeQuantity: 1, booked: 10, inFutures: 1.5 }), holding({ quantity: 1, taxFreeQuantity: 0 })], { BTC: 1 });
+    expect(less).toMatchObject({ quantity: 3, booked: 11, inFutures: 1.5, valueEur: 3, freeText: 'alles ab 02.01.2025' });
+    const [more] = holdingGroups([holding({ quantity: 4, taxFreeQuantity: 1, booked: 1 })], null);
+    expect(more).toMatchObject({ freePercent: 25, freeText: 'beim Rest fehlt der Kauf' });
+    expect(holdingGroups([holding({ quantity: 0, taxFreeQuantity: 0, booked: 1 })], null)[0].freeText).toBe('nichts mehr da');
+    expect(holdingGroups([holding({})], null)[0]).toMatchObject({ booked: null, inFutures: 0 });
+  });
 });

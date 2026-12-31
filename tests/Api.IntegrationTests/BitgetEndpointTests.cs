@@ -21,8 +21,12 @@ public sealed class BitgetEndpointTests : IAsyncLifetime
     private readonly FakeTimeProvider _clock = new(new DateTimeOffset(2026, 10, 20, 12, 0, 0, TimeSpan.Zero));
     private sealed class ScriptedBitgetClient : IBitgetClient
     {
+        private const string Positions = "/api/v2/mix/position/all-position";
+        private const string Empty = "leer";
+
         public Dictionary<string, string> Routes { get; } = new()
         {
+            [Empty] = "[]",
             ["/api/v3/account/info"] = "!40084",
             ["/api/v2/spot/account/info"] = "{\"authorities\":[\"readonly\"]}",
             ["/api/v2/spot/public/symbols"] = "[{\"symbol\":\"BTCUSDT\",\"baseCoin\":\"BTC\",\"quoteCoin\":\"USDT\"}]",
@@ -45,7 +49,7 @@ public sealed class BitgetEndpointTests : IAsyncLifetime
         };
 
         public Task<JsonElement> GetAsync(string path, IReadOnlyList<KeyValuePair<string, string>> query, CancellationToken cancellationToken) =>
-            Respond(path);
+            Respond(path == Positions && query.Any(q => q is { Key: "productType", Value: not "USDT-FUTURES" }) ? Empty : path);
 
         public Task<JsonElement> GetPublicAsync(string path, IReadOnlyList<KeyValuePair<string, string>> query, CancellationToken cancellationToken) =>
             Respond(path);
@@ -202,6 +206,37 @@ public sealed class BitgetEndpointTests : IAsyncLifetime
 
         var status = await _client.GetFromJsonAsync<JsonElement>($"/api/accounts/{accountId}/bitget");
         status.GetProperty("lastSyncSummary").GetString().Should().Contain("2 neue Buchungen");
+    }
+
+    [Fact]
+    public async Task Bestand_nennt_die_Menge_der_Boerse_und_Vermoegen_die_offenen_Futures()
+    {
+        // Ein Kauf gegen Euro braucht keinen Kurs, sonst wäre der Coin angehalten.
+        foreach (var path in new[] { "/api/v2/spot/public/symbols", "/api/v2/spot/trade/history-orders", "/api/v2/spot/trade/fills" })
+            _bitget.Routes[path] = _bitget.Routes[path].Replace("BTCUSDT", "BTCEUR").Replace("\"quoteCoin\":\"USDT\"", "\"quoteCoin\":\"EUR\"");
+        _bitget.Routes["/api/v2/mix/account/accounts"] = "[{\"marginCoin\":\"USDT\",\"available\":\"5\",\"locked\":\"0\",\"crossedMargin\":\"40\",\"accountEquity\":\"55\",\"unrealizedPL\":\"5\"}]";
+        _bitget.Routes["/api/v2/mix/position/all-position"] =
+            "[{\"symbol\":\"ADAUSDT\",\"marginCoin\":\"USDT\",\"holdSide\":\"long\",\"marginSize\":\"40\",\"total\":\"200\",\"leverage\":\"5\",\"openPriceAvg\":\"1\",\"markPrice\":\"1.025\",\"unrealizedPL\":\"5\"}]";
+        var accountId = await CreateAccount();
+        (await PutKey(accountId)).EnsureSuccessStatusCode();
+        (await _client.PostAsync($"/api/accounts/{accountId}/bitget/sync", null)).EnsureSuccessStatusCode();
+
+        // Die Börse fragt die App im Hintergrund; der erste Aufruf kann noch ohne ihren Stand kommen.
+        JsonElement futures = default, btc = default;
+        for (var i = 0; i < 40; i++)
+        {
+            var wealth = await _client.GetFromJsonAsync<JsonElement>("/api/wealth");
+            futures = wealth.GetProperty("futures").EnumerateArray().FirstOrDefault(f => f.GetProperty("positions").ValueKind == JsonValueKind.Array);
+            btc = (await _client.GetFromJsonAsync<JsonElement>("/api/tax/holdings")).EnumerateArray().FirstOrDefault(h => h.GetProperty("asset").GetString() == "BTC");
+            if (futures.ValueKind == JsonValueKind.Object && btc.ValueKind == JsonValueKind.Object) break;
+            await Task.Delay(250);
+        }
+
+        var position = futures.GetProperty("positions").EnumerateArray().Should().ContainSingle().Subject;
+        position.GetProperty("market").GetString().Should().Be("ADAUSDT");
+        position.GetProperty("margin").GetDecimal().Should().Be(40m);
+        btc.GetProperty("quantity").GetDecimal().Should().Be(0.5m, "so viel nennt die Börse");
+        btc.GetProperty("booked").GetDecimal().Should().Be(0.00999m, "so viel ergeben die Buchungen");
     }
 
     [Fact]
