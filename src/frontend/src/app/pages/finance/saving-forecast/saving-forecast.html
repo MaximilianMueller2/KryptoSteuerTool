@@ -1,6 +1,7 @@
 @if (forecast(); as f) {
   @let t = total()!;
   <section class="panel" data-testid="saving-forecast">
+    <h2 i18n="@@savingForecast.title">Die nächsten Monate</h2>
     <div class="hero" aria-live="polite">
       <p data-testid="rate-before"><span class="tag" i18n="@@savingForecast.before">Vorher</span><strong>{{ percentOf(t.before) }}</strong><span class="muted">{{ euros(t.left) }} im Jahr übrig</span></p>
       @if (better()) {
@@ -31,7 +32,7 @@
         <p>Gelernt aus {{ f.basis }} vollen Monaten. „Vorher“ schreibt sie fort: übliches Einkommen, Verträge in dem Monat, in dem sie fällig werden, dein üblicher Alltag und ein gleichmäßiger Anteil für Seltenes wie Urlaub und Reparaturen.</p>
         <p i18n="@@savingForecast.how1">„Nach Optimierungen“ zieht ab, was du unten angehakt hast, gleichmäßig auf alle Monate verteilt. Gewohnheiten zählen zur Hälfte, ein Abo ganz. Ob es so kommt, liegt an dir: Unter „Was bringt am meisten?“ nimmst du dir etwas vor, und die App misst nach, was es gebracht hat.</p>
         <p>{{ f.checks ? 'Nachgerechnet mit dem, was damals bekannt war: In ' + f.checks.hits + ' von ' + f.checks.count + ' früheren Monaten lagen die Ausgaben in der vorhergesagten Spanne.' : 'Zum Nachrechnen früherer Vorhersagen reichen deine Monate noch nicht.' }}</p>
-        <p i18n="@@savingForecast.how2">Gehaltserhöhungen, Weihnachtsgeld, neue Verträge und steigende Preise kennt die Rechnung nicht. Sie zeigt nur, was übrig bleibt. Was aus dem Geld wird, wenn du es anlegst, sagt sie nicht, denn das kann niemand vorhersagen.</p>
+        <p i18n="@@savingForecast.how2">Künftige Gehaltserhöhungen, Weihnachtsgeld, neue Verträge und steigende Preise kennt die Rechnung nicht. Sie zeigt nur, was übrig bleibt. Was aus dem Geld wird, wenn du es anlegst, sagt sie nicht, denn das kann niemand vorhersagen.</p>
       </div>
     </details>
   </section>
