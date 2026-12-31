@@ -90,7 +90,7 @@ public static partial class ShopSorting
     /// <summary>Läden ohne Kategorie, nach denen noch nie gefragt wurde, nach Namen geordnet, damit die Reihenfolge nichts verrät. Nur sichere Unternehmen, nie Menschen, Praxen oder Zahlungsdienste.</summary>
     public static IReadOnlyList<Shop> Unknown(IReadOnlyList<(Payment Payment, C Category, CategoryBasis Basis)> known, CategoryRules rules) =>
     [
-        .. known.Where(k => k is { Category: C.Unknown, Payment.Amount: < 0 } && Merchants.IsBusiness(k.Payment)).Select(k => Merchants.ShopOf(k.Payment)).OfType<Shop>()
+        .. known.Where(k => k.Payment.Amount < 0 && (k.Category == C.Unknown || k is { Basis: CategoryBasis.Likely, Category: C.Shopping or C.Groceries or C.EatingOut or C.Other }) && Merchants.IsBusiness(k.Payment)).Select(k => Merchants.ShopOf(k.Payment)).OfType<Shop>()
             .Where(s => !s.Service && rules.Sorted?.ContainsKey(s.Key) != true).DistinctBy(s => s.Key).Select(s => s with { Name = WithoutNumbers(s.Name) })
             .Where(s => s.Name.Count(char.IsLetter) >= 3 && s.Name.Length <= Longest && !s.Name.Contains('@') && !Private().IsMatch(Merchants.Plain(s.Name)))
             .OrderBy(s => s.Name, StringComparer.Ordinal).Take(Most),

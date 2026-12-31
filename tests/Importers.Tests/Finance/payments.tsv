@@ -149,6 +149,18 @@ E.ON Energie Deutschland GmbH	Abschlag	-	Housing	v
 Rundfunk ARD, ZDF, DRadio	Rundfunkbeitrag	-	Housing	v
 Musterbank AG	Kreditrate Darlehen 123	-	Loans	v
 Finanzamt Musterstadt	Kfz-Steuer	-	Government	v
+# Leicht herauszulesen: Vereinskürzel, abgeschnittene Namen, Marken, Gemeinden
+Muster Stadtverkehrsgesellscha	Deutschlandticket Abo	-	Transport	v
+Beispieltaler Verkehrsbetrieb	Abo 123	-	Transport	v
+HSV Musterstadt Handball GmbH	Tickets	-	Leisure	?
+TSV Beispielhausen	Beitrag	-	Leisure	v
+SV SparkassenVersicherung Beispiel AG	Beitrag 12	-	Insurance	?
+Miele Beispiel GmbH	Rechnung 4711	-	Shopping	?
+EKZ Musterstadt//Musterstadt/DE	2026-03-07T10:02 Debitk.2 2029-12	-	Groceries	e
+Vorwerk Beispiel GmbH	Rechnung	-	Shopping	?
+PayPal Europe S.a.r.l. et Cie S.C.A	1234/PP.8901.PP/. ROSSMANN GMBH, Ihr Einkauf bei	-	Health	?
+Gemeinde Musterhausen	Bescheid 12	-	Government	?
+Musterdorfer Wohnungsbaugesells	Nutzungsentgelt	-	Housing	v
 # Niemand kann das wissen: Die App fragt einmal
 Muster Handels GmbH//Musterstadt/DE	2026-03-07T10:02 Debitk.2 2029-12	-	Unknown	e
 MB 4711//Musterstadt/DE	2026-03-07T10:02 Debitk.2 2029-12	-	Unknown	e

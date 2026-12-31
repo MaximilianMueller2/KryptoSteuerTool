@@ -95,7 +95,9 @@ public static partial class Ideas
         if (input.Spending is not { } view) return [];
         var contracts = view.Regular.Where(r => r.Amount < 0 && !view.Dismissed.Contains($"regular:{r.Id}")).SelectMany(r => r.PaymentIds.Select(id => (Id: id, Sub: IsSubscription(r)))).DistinctBy(c => c.Id).ToDictionary(c => c.Id, c => c.Sub);
         var fees = FeesOfBank(input).Select(p => p.Id).ToHashSet();
-        return [.. view.Known.Where(k => Categorizer.IsSpending(k.Category) && !fees.Contains(k.Payment.Id)).Select(k => (k.Payment, k.Category, Habit: Habits.Of(k.Payment)))
+        return [.. view.Known.Where(k => Categorizer.IsSpending(k.Category) && !fees.Contains(k.Payment.Id)).Select(k => (k.Payment, k.Category, k.Basis, Habit: Habits.Of(k.Payment)))
+            // Auf eine Vermutung baut kein Vorschlag.
+            .Where(k => k.Habit is not null || k.Basis != CategoryBasis.Likely).Select(k => (k.Payment, k.Category, k.Habit))
             // Die wöchentliche Stange Zigaretten sieht aus wie ein Vertrag, ist aber keiner. Abos haben ihren eigenen Vorschlag.
             .Where(k => !contracts.TryGetValue(k.Payment.Id, out var subscription) || (k.Habit is not null && !subscription))];
     }

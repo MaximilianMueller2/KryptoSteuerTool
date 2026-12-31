@@ -13,6 +13,9 @@ public sealed record CategoryRules(IReadOnlyDictionary<string, C> Merchants, IRe
     /// <summary>Was eine KI zu Läden gesagt hat, die sonst niemand erkennt (<see cref="ShopSorting"/>); <see cref="C.Unknown"/>: gefragt, aber sie kannte ihn nicht. Zählt nur, wo keine feste Regel greift.</summary>
     public IReadOnlyDictionary<string, C>? Sorted { get; init; }
 
+    /// <summary>Ob es Regeln für gleiche Beträge an denselben Menschen gibt (<see cref="People.SeriesKey"/>).</summary>
+    internal bool HasSeries => Merchants.Keys.Any(k => k.Contains('='));
+
     public static readonly CategoryRules Empty = new(new Dictionary<string, C>(), new Dictionary<string, C>());
 }
 
@@ -25,6 +28,7 @@ public static partial class Categorizer
     public static (C Category, CategoryBasis Basis) Of(Payment p, CategoryRules rules)
     {
         if (rules.Payments.TryGetValue(p.Id, out var one)) return (one, CategoryBasis.ThisPayment);
+        if (p is { Card: false, Amount: < 0 } && rules.HasSeries && Merchants.ShopOf(p) is { } person && rules.Merchants.TryGetValue(People.SeriesKey(person.Key, p.Amount), out var same)) return (same, CategoryBasis.Merchant);
         if (Merchants.ShopOf(p) is { } shop && rules.Merchants.TryGetValue(shop.Key, out var all)) return (all, CategoryBasis.Merchant);
         if (Merchants.KeyOf(p) is { } key && rules.Merchants.TryGetValue(key, out all)) return (all, CategoryBasis.Merchant);
         if (p.Own) return (C.Moved, CategoryBasis.Name);
@@ -55,7 +59,7 @@ public static partial class Categorizer
         })];
     }
 
-    public static bool IsSpending(C category) => category is not (C.Income or C.Moved or C.Saving);
+    public static bool IsSpending(C category) => category is not (C.Income or C.Moved or C.Saving or C.Borrowed);
 
     /// <summary>Geld, das dem Nutzer weiter gehört.</summary>
     public static bool IsKept(C category) => category is C.Moved or C.Saving;
@@ -129,7 +133,42 @@ public static partial class Categorizer
     private static C? OfName(Payment p)
     {
         var name = Merchants.ReadableOf(p);
-        return Names.Find(name) ?? (p.Merchant is { } m && CashMachine().IsMatch(m) ? C.Cash : (C?)null) ?? BrandOf(p) ?? TradeOf(p, name) ?? Purposes.Find(p.Purpose) ?? Purposes.Find(p.Merchant);
+        return OfNameOnly(p, name) ?? Purposes.Find(p.Purpose) ?? Purposes.Find(p.Merchant) ?? (name is not null && Office().IsMatch(Merchants.Plain(name)) ? C.Government : null);
+    }
+
+    private static C? OfNameOnly(Payment p, string? name) => Names.Find(name) ?? (p.Merchant is { } m && CashMachine().IsMatch(m) ? C.Cash : (C?)null) ?? BrandOf(p) ?? TradeOf(p, name) ?? (name is null ? null : Club().IsMatch(Merchants.Plain(name)) ? C.Leisure : CutOff.Find(p));
+
+    /// <summary>Ob der Name allein schon sagt, wofür bezahlt wurde.</summary>
+    internal static bool KnowsName(Payment p) => OfNameOnly(p, Merchants.ReadableOf(p)) is not null;
+
+    /// <summary>Sportvereine und ihre Gesellschaften beginnen mit ihrem Kürzel; kein Nachname tut das.</summary>
+    [GeneratedRegex(@"^(1 )?(EHC|ERC|ESV|ESC|HC|FC|SC|SV|TSV|TUS|TSG|TSC|VFB|VFL|VFR|SSV|SPVGG|SPVG|FSV|BSC|BVB|HSV|ASV|DJK|TC|RSV|PSV|MTV|ATSV|SPIELVEREINIGUNG|TURNVEREIN|SPORTCLUB|SKICLUB|TENNISCLUB|FUSSBALLCLUB)( \d+)? \w{3,}", RegexOptions.CultureInvariant)]
+    private static partial Regex Club();
+
+    [GeneratedRegex(@"^(STADT|GEMEINDE|MARKTGEMEINDE|SAMTGEMEINDE|VERBANDSGEMEINDE|LANDKREIS|KREISVERWALTUNG|KREISSTADT|LANDESHAUPTSTADT|HANSESTADT|BEZIRKSAMT|MAGISTRAT|LANDESAMT|BUNDESAMT) \w{3,}", RegexOptions.CultureInvariant)]
+    private static partial Regex Office();
+
+    /// <summary>Banken schneiden lange Namen ab: „Muster Stadtverkehrsgesellsc“. Das letzte Wort zählt dann, wenn nur eine Kategorie dazu passt.</summary>
+    private static class CutOff
+    {
+        /// <summary>Kürzer ist kein abgeschnittener Name, und weniger Buchstaben verraten kein Wort.</summary>
+        private const int LeastName = 20, LeastStart = 8;
+        private static readonly Lazy<(string Word, C Category)[]> Known = new(() =>
+            [.. Names.Single.Concat(TradeWords.Single).Concat(Umlauts.Endings).Where(w => w.Word.Length > LeastStart).Distinct()]);
+
+        public static C? Find(Payment p)
+        {
+            if (p.Merchant is not { Length: >= LeastName } merchant || merchant.Contains('/')) return null;
+            var plain = Merchants.Plain(merchant);
+            var last = plain[(plain.LastIndexOf(' ') + 1)..];
+            for (var start = 0; start <= last.Length - LeastStart; start++)
+            {
+                var found = Known.Value.Where(k => k.Word.AsSpan().StartsWith(last.AsSpan(start), StringComparison.Ordinal)).Select(k => k.Category).Distinct().ToList();
+                if (found.Count > 0) return found.Count == 1 ? found[0] : null;
+            }
+
+            return null;
+        }
     }
 
     private static C? BrandOf(Payment p) => p.Names.Brand is { } key ? Brands.Find(key, Merchants.IsBusiness(p)) : null;
@@ -150,12 +189,12 @@ public static partial class Categorizer
     /// <summary>Wörter, die das Geschäft nennen. Manche sind auch Nachnamen, deshalb gelten sie nur bei Unternehmen.</summary>
     private static readonly NameTable TradeWords = new(
     [
-        (C.Groceries, ["LEBENSMITTEL", "FRISCHMARKT", "FRISCHEMARKT", "VERBRAUCHERMARKT", "EINKAUFSMARKT", "NAHVERSORGER", "EINKAUFSZENTRUM", "DORFLADEN", "BIOLADEN", "BIOMARKT", "NATURKOST", "REFORMHAUS", "FEINKOST", "DELIKATESSEN", "OBST", "GEMUESE", "KAESE", "WURST", "METZGER", "FLEISCHER", "FISCH", "BACKSTUBE", "BACKSHOP", "BACKHAUS", "BAECKER", "BROT", "KONDITOR", "GETRAENKE", "GETRAENKEHANDEL", "WEINHANDLUNG", "WEINHANDEL", "WEINE", "VINOTHEK", "SPIRITUOSEN", "MINIMARKT", "ASIAMARKT", "ASIA MARKT", "WOCHENMARKT", "SUESSWAREN", "SUPERMARKET", "GROCERY", "GROCERIES", "FOODS", "FOOD MART", "BAKERY", "BUTCHER", "LIQUOR", "SUPERMERCADO", "SUPERMARCHE", "BOULANGERIE", "PANADERIA"]),
+        (C.Groceries, ["LEBENSMITTEL", "FRISCHMARKT", "FRISCHEMARKT", "VERBRAUCHERMARKT", "EINKAUFSMARKT", "NAHVERSORGER", "EINKAUFSZENTRUM", "EKZ", "DORFLADEN", "BIOLADEN", "BIOMARKT", "NATURKOST", "REFORMHAUS", "FEINKOST", "DELIKATESSEN", "OBST", "GEMUESE", "KAESE", "WURST", "METZGER", "FLEISCHER", "FISCH", "BACKSTUBE", "BACKSHOP", "BACKHAUS", "BAECKER", "BROT", "KONDITOR", "GETRAENKE", "GETRAENKEHANDEL", "WEINHANDLUNG", "WEINHANDEL", "WEINE", "VINOTHEK", "SPIRITUOSEN", "MINIMARKT", "ASIAMARKT", "ASIA MARKT", "WOCHENMARKT", "SUESSWAREN", "SUPERMARKET", "GROCERY", "GROCERIES", "FOODS", "FOOD MART", "BAKERY", "BUTCHER", "LIQUOR", "SUPERMERCADO", "SUPERMARCHE", "BOULANGERIE", "PANADERIA"]),
         (C.EatingOut, ["BISTRO", "GRILL", "BAR", "PUB", "KNEIPE", "LOUNGE", "TAVERNE", "TAVERNA", "TRATTORIA", "OSTERIA", "WIRTSHAUS", "WIRTSCHAFT", "GASTSTAETTE", "GASTWIRTSCHAFT", "WEINSTUBE", "BURGER", "PIZZA", "PASTA", "RAMEN", "POKE", "BOWL", "WOK", "CAFETERIA", "CAFFE", "COFFEE", "KAFFEE", "KAFFEEROESTEREI", "KAFFEEHAUS", "EISDIELE", "EISMANUFAKTUR", "GELATO", "GELATERIA", "MENSA", "CATERING", "STEAKHOUSE", "BRAUEREI", "BRAEUSTUBE", "BRAEU", "DINER", "FOODTRUCK", "SNACK", "KITCHEN", "CANTINA", "CREPERIE", "PATISSERIE", "RESTAURANTE", "RISTORANTE", "TAQUERIA", "TEA HOUSE", "STEAK"]),
         (C.Transport, ["TANK", "TANKEN", "TANKHOF", "TANKCENTER", "AUTOHOF", "RASTHOF", "RASTSTAETTE", "RASTANLAGE", "WASCHPARK", "WASCHANLAGE", "WASCHSTRASSE", "CARWASH", "CAR WASH", "PARKPLATZ", "PARKGARAGE", "PARKSCHEIN", "PARKSCHEINAUTOMAT", "PARKRAUM", "PARKING", "TS", "SB TANKSTELLE", "REIFEN", "REIFENSERVICE", "REIFENHANDEL", "KFZ", "KFZ SERVICE", "AUTOTEILE", "AUTOSERVICE", "AUTOREPARATUR", "VERKEHRSBETRIEB", "NAHVERKEHR", "TAXI", "TAXIBETRIEB", "FAEHRE", "FAHRRAD", "FAHRRADLADEN", "ZWEIRAD", "LADESTATION", "CHARGING", "GAS STATION", "FUEL", "PETROL", "PETROLEUM", "SERVICE STATION", "TANKSTATION", "STATION SERVICE", "GASOLINERA", "TRANSIT", "METRO", "RAILWAY"]),
         (C.Travel, ["PENSION", "CAMPING", "FLUGHAFEN", "AIRPORT", "RESORT", "FERIENPARK", "FERIENWOHNUNGEN", "APARTMENTS", "REISEN", "MOTEL", "HOSTEL", "INN", "AIRLINES"]),
-        (C.Leisure, ["KIOSK", "LOTTO", "TABAK", "TABAKWAREN", "BERGBAHN", "BERGBAHNEN", "SEILBAHN", "SKIPASS", "SKISCHULE", "GOLF", "GOLFCLUB", "BOWLING", "MINIGOLF", "ZOO", "TIERPARK", "FREIBAD", "HALLENBAD", "SAUNA", "THERMEN", "KLETTERHALLE", "BOULDERHALLE", "BUCHHANDLUNG", "BUECHER", "BUCHLADEN", "SPIELWAREN", "FESTIVAL", "TICKETS", "KULTURZENTRUM", "KONZERTHAUS", "SPORTVEREIN", "TENNISCLUB", "YOGA", "TANZSCHULE", "SPORTPARK", "VERANSTALTUNGS", "GYM"]),
-        (C.Shopping, ["MODEHAUS", "MODEN", "FASHION", "SCHUHE", "SCHUHHAUS", "BOUTIQUE", "KAUFHAUS", "TEXTILIEN", "GESCHENKE", "SCHREIBWAREN", "ELEKTRONIK", "UHREN", "SCHMUCK", "SECONDHAND", "OUTLET", "SOUVENIR", "SOUVENIRS", "DEPOT", "STORE"]),
+        (C.Leisure, ["KIOSK", "LOTTO", "TABAK", "TABAKWAREN", "BERGBAHN", "BERGBAHNEN", "SEILBAHN", "SKIPASS", "SKISCHULE", "GOLF", "GOLFCLUB", "BOWLING", "MINIGOLF", "ZOO", "TIERPARK", "FREIBAD", "HALLENBAD", "SAUNA", "THERMEN", "KLETTERHALLE", "BOULDERHALLE", "BUCHHANDLUNG", "BUECHER", "BUCHLADEN", "SPIELWAREN", "FESTIVAL", "TICKETS", "KULTURZENTRUM", "KONZERTHAUS", "SPORTVEREIN", "MUSIKVEREIN", "EISHOCKEY", "HOCKEY", "HANDBALL", "BASKETBALL", "EISSTADION", "STADION", "ARENA", "TENNISCLUB", "YOGA", "TANZSCHULE", "SPORTPARK", "VERANSTALTUNGS", "GYM"]),
+        (C.Shopping, ["MODEHAUS", "MODEN", "FASHION", "SCHUHE", "SCHUHHAUS", "BOUTIQUE", "KAUFHAUS", "TEXTILIEN", "GESCHENKE", "SCHREIBWAREN", "ELEKTRONIK", "UHREN", "SCHMUCK", "SECONDHAND", "OUTLET", "SOUVENIR", "SOUVENIRS", "DEPOT", "STORE", "SHOPPING", "SHOPPINGCENTER", "ELEKTROGERAETE", "HAUSHALTSGERAETE"]),
         (C.Housing, ["MOEBEL", "KUECHEN", "KUECHENSTUDIO", "BAUSTOFFE", "EISENWAREN", "HAUSHALTSWAREN", "FLORISTIK", "PFLANZEN", "REINIGUNG", "TEXTILREINIGUNG", "WAESCHEREI", "WASCHSALON", "SCHREINEREI", "WERTSTOFFHOF"]),
         (C.Health, ["SALON", "HAIR", "HAIRSTYLING", "FRISEURE", "FRISEURSALON", "FRISOER", "COIFFEUR", "BARBER", "KOSMETIK", "BEAUTY", "NAILS", "MASSAGE", "PHYSIO", "ARZTPRAXIS", "ZAHNARZTPRAXIS", "GEMEINSCHAFTSPRAXIS", "HOERAKUSTIK", "HOERGERAETE", "OPTIKER", "AUGENOPTIK", "BRILLEN", "TATTOO", "PHARMACY", "PHARMACIE", "FARMACIA", "APOTEK", "DENTAL", "CLINIC"]),
         (C.Pets, ["ZOOFACHMARKT", "TIERBEDARF", "TIERNAHRUNG", "TIERFUTTER"]),
@@ -169,9 +208,12 @@ public static partial class Categorizer
     private static partial Regex CashMachine();
 
     /// <summary>Bekannte Namen, nach dem ersten Wort abgelegt: So wird je Wort des Textes nur verglichen, was dort beginnen kann.</summary>
-    private sealed class NameTable
+    internal sealed class NameTable
     {
         private readonly Dictionary<string, (string Name, C Category, int Rank)[]>.AlternateLookup<ReadOnlySpan<char>> byFirst;
+
+        /// <summary>Namen aus einem Wort.</summary>
+        public IEnumerable<(string Word, C Category)> Single => byFirst.Dictionary.Values.SelectMany(v => v).Where(n => !n.Name.Contains(' ')).Select(n => (n.Name, n.Category));
 
         public IEnumerable<string> Words => byFirst.Dictionary.Values.SelectMany(v => v).SelectMany(n => n.Name.Split(' '));
 

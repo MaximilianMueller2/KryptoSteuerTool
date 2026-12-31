@@ -19,6 +19,7 @@ export const CATEGORIES: CategoryInfo[] = [
   { id: 'Pets', label: 'Haustiere', icon: 'pets' },
   { id: 'Gifts', label: 'Geschenke, Familie und Spenden', icon: 'redeem' },
   { id: 'Loans', label: 'Kredite und Bankgebühren', icon: 'credit_card' },
+  { id: 'Repayment', label: 'Geliehenes Geld zurückzahlen', icon: 'handshake' },
   { id: 'Government', label: 'Ämter und Steuern', icon: 'account_balance' },
   { id: 'Cash', label: 'Bargeld', icon: 'payments' },
   { id: 'Other', label: 'Sonstiges', icon: 'more_horiz' },
@@ -26,10 +27,11 @@ export const CATEGORIES: CategoryInfo[] = [
   { id: 'Income', label: 'Einnahmen', icon: 'south_west' },
   { id: 'Saving', label: 'Gespart und angelegt', icon: 'savings' },
   { id: 'Moved', label: 'Umgebucht', icon: 'swap_horiz' },
+  { id: 'Borrowed', label: 'Geliehen bekommen', icon: 'handshake' },
 ];
 export const INFO = new Map(CATEGORIES.map((c) => [c.id, c]));
 /** Das zählt nicht als Ausgabe. */
-export const NOT_SPENT: PaymentCategory[] = ['Income', 'Moved', 'Saving'];
+export const NOT_SPENT: PaymentCategory[] = ['Income', 'Moved', 'Saving', 'Borrowed'];
 /** Geld, das dem Nutzer weiter gehört. */
 export const isKept = (id: PaymentCategory): boolean => id === 'Moved' || id === 'Saving';
 /** So viele volle Monate braucht es, bevor „üblich“ etwas sagt. */
@@ -40,6 +42,10 @@ const [MIN_CHANGE, MIN_CHANGE_EUR] = [0.2, 15];
 export const isUnusual = (spent: number, usual: number): boolean => Math.abs(spent - usual) >= MIN_CHANGE_EUR && Math.abs(spent - usual) >= MIN_CHANGE * usual;
 
 export const totalOf = (m: SpendingMonth): number => Object.values(m.spent).reduce((s, v) => s + v, 0);
+
+const exact = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
+/** Auf den Cent genau: Am Betrag erkennt man die Zahlung wieder. */
+export const exactEur = (v: number): string => exact.format(v);
 
 const lastDay = (month: string): string => new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).toISOString().slice(0, 10);
 
@@ -88,6 +94,9 @@ const CARD = /^(\d{4})-(\d\d)-(\d\d)T(\d\d:\d\d)(?::\d\d)?\s+Debitk\.\s*\d+(?:\s
 /** Nummern, die PayPal vor den Zweck setzt; sie sagen niemandem etwas und verdrängen den Rest aus der Zeile. */
 const PAYPAL = /^\d{10,}[ /]PP\.\d+\.PP[ /]\.?[\s,]*/;
 
+/** Dahinter hätte der Laden stehen sollen. */
+const NO_SHOP = /^Ihr Einkauf bei\s*$/i;
+
 export const titleOf = (p: Payment, unnamed = p.move ? 'Überweisung' : p.amount > 0 ? 'Gutschrift' : 'Zahlung'): string => p.shop?.name ?? p.merchant ?? unnamed;
 
 /** Was die Bank sonst noch nennt, lesbar: Schreibweise oder Ort der Filiale, Uhrzeit der Kartenzahlung, Verwendungszweck. */
@@ -96,8 +105,8 @@ export function detailOf(p: Payment, accounts: AccountNames = NO_NAMES): string 
   const branch = place ?? (p.merchant !== titleOf(p) ? p.merchant : null);
   const card = p.purpose?.match(CARD);
   // Ohne Uhrzeit schicken Banken Mitternacht.
-  const paid = card ? [`Karte ${card[3]}.${card[2]}.${card[4] === '00:00' ? '' : `, ${card[4]} Uhr`}`, card[5]] : [p.purpose?.replace(PAYPAL, '')];
-  const parts = [branch, ...paid, moveOf(p, accounts), p.basis === 'Ai' ? 'von der KI zugeordnet' : null].filter((x): x is string => !!x);
+  const paid = card ? [`Karte ${card[3]}.${card[2]}.${card[4] === '00:00' ? '' : `, ${card[4]} Uhr`}`, card[5]] : [p.purpose?.replace(PAYPAL, '').replace(NO_SHOP, '')];
+  const parts = [branch, ...paid, moveOf(p, accounts), p.basis === 'Ai' ? 'von der KI zugeordnet' : p.basis === 'Likely' ? 'vermutet' : null].filter((x): x is string => !!x);
   // Manche Läden schreiben ihren Namen auch in den Zweck.
   return parts.filter((x, i) => parts.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === i).join(' · ');
 }
@@ -123,7 +132,7 @@ export interface CategoryRow extends CategoryInfo {
   /** Anteil am Einkommen oder an den Ausgaben, etwa „12 %“. */
   share?: string;
 }
-export interface SpendingSummary { spent: number; average: number | null; usual: number | null; rows: CategoryRow[]; others: CategoryRow[]; unknown: number;
+export interface SpendingSummary { spent: number; average: number | null; usual: number | null; rows: CategoryRow[]; others: CategoryRow[]; unknown: number; /** Ausgaben, deren Kategorie die App nur vermutet. */ likely: number;
   /** Zur Seite gelegt, positiv; `null` ohne solche Überweisungen. */ saved: CategoryRow | null }
 
 /** Kategorien der gewählten Monate, größte zuerst; Nicht Zugeordnetes steht am Ende. */
@@ -145,7 +154,7 @@ export function summaryOf(view: SpendingView, months: SpendingMonth[], eur: (v: 
     rows: rows.map((r) => ({ ...r, bar: largest > 0 ? (Math.max(0, r.spent) / largest) * 100 : 0 })),
     saved: payments.has('Saving') ? { ...INFO.get('Saving')!, spent: months.reduce((s, m) => s + (m.saved ?? 0), 0), bar: 0, note: noteOf(0, mean((m) => m.saved ?? 0), null, eur), payments: payments.get('Saving')! } : null,
     others: NOT_SPENT.flatMap((id) => (id !== 'Saving' && payments.has(id) ? [{ ...INFO.get(id)!, spent: payments.get(id)!.reduce((s, p) => s + p.amount, 0), bar: 0, note: null, payments: payments.get(id)! }] : [])),
-    unknown: payments.get('Unknown')?.length ?? 0,
+    unknown: payments.get('Unknown')?.length ?? 0, likely: rows.reduce((s, r) => s + r.payments.filter((p) => p.basis === 'Likely').length, 0),
   };
 }
 
