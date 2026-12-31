@@ -1,51 +1,64 @@
 <section class="panel" data-testid="unclear-list">
   @if (summary(); as s) {
-    <p class="lead"><strong data-testid="unclear-summary">{{ s }}</strong><span class="muted" i18n="@@unclear.lead">Eine Antwort je Laden genügt, sie gilt auch für künftige Zahlungen.</span></p>
+    <p class="lead"><strong data-testid="unclear-summary">{{ s }}</strong><span class="muted" i18n="@@unclear.lead">Eine Antwort je Laden genügt, auch für künftige Zahlungen. Bei Überweisungen an Menschen gilt sie nur für diese eine.</span></p>
   } @else {
     <p class="lead" role="status" data-testid="unclear-done"><strong i18n="@@unclear.done">Alles zugeordnet</strong><span class="muted" i18n="@@unclear.doneAbout">Kommt etwas Neues dazu, das die App nicht kennt, steht es hier.</span></p>
   }
   <ks-shop-sort [payments]="view().payments" (sorted)="takeSorted()" />
-  <ul>
-    @for (r of rows(); track r.key) {
-      <li [attr.data-testid]="'unclear-' + r.key" [class.done]="r.category !== 'Unknown'">
-        <span class="who"><strong>{{ r.name }}</strong><span class="muted small">{{ r.note }}</span></span>
-        <strong class="num">{{ eur(r.spent) }}</strong>
-        @if (naming() === r.key) {
-          <form class="name" (submit)="$event.preventDefault(); rename(r, own.value)">
-            <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@unclear.name">Eigener Name</mat-label><input matInput #own maxlength="60" [value]="r.payment.named ? r.name : ''" data-testid="name" /></mat-form-field>
-            <button matButton="tonal" type="submit" [disabled]="busy()" data-testid="name-save" i18n="@@spending.save">Speichern</button>
-            <button matButton type="button" (click)="naming.set(null)" i18n="@@spending.cancel">Abbrechen</button>
-          </form>
-        } @else if (r.category === 'Unknown' || changing() === r.key) {
-          <span class="answer">
-            <mat-form-field subscriptSizing="dynamic">
-              <mat-label i18n="@@unclear.what">Wofür war das?</mat-label>
-              <mat-select [value]="r.category === 'Unknown' ? null : r.category" [disabled]="busy()" (selectionChange)="answer(r, $event.value)" [attr.data-testid]="'answer-' + r.key">
-                @for (c of spent; track c.id) { <mat-option [value]="c.id">{{ c.label }}</mat-option> }
-                <mat-optgroup label="Keine Ausgabe" i18n-label="@@unclear.notSpent">
-                  <mat-option value="Saving" i18n="@@unclear.saving">Gespart oder angelegt</mat-option>
-                  <mat-option value="Moved" i18n="@@unclear.moved">Auf ein eigenes Konto</mat-option>
-                </mat-optgroup>
-                <mat-option value="Other" i18n="@@unclear.other">Sonstiges oder weiß ich nicht mehr</mat-option>
-              </mat-select>
-            </mat-form-field>
-            @if (r.search; as q) { <a matButton [href]="searchOf(q)" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'„' + q + '“ im Internet suchen'" data-testid="search" i18n="@@unclear.search">Im Internet suchen</a> }
-          </span>
-        } @else {
-          <span class="answer"><mat-icon aria-hidden="true">check</mat-icon><span data-testid="answered">{{ labelOf(r.category) }}</span>
-            <button matButton type="button" [disabled]="busy()" (click)="changing.set(r.key)" [attr.aria-label]="r.name + ': Antwort ändern'" data-testid="change" i18n="@@unclear.change">Ändern</button>
-            <button matButton type="button" [disabled]="busy()" (click)="naming.set(r.key)" [attr.aria-label]="r.name + ' umbenennen'" data-testid="rename" i18n="@@unclear.rename">Umbenennen</button>
-          </span>
-        }
-      </li>
-    }
-  </ul>
+  <ul class="rows">@for (r of rows(); track r.key) { <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: r }" /> }</ul>
   @if (more() > 0) { <button matButton type="button" (click)="full.set(true)" data-testid="unclear-all">{{ more() === 1 ? '1 weitere' : more() + ' weitere' }} zeigen</button> }
+  @if (guesses().length) {
+    <details class="more" data-testid="guessed"><summary>Das hat die App selbst eingeschätzt ({{ guessSummary() }})</summary>
+      <p class="muted small" i18n="@@unclear.guessed">Hier ist nichts zu tun. Ändere nur, was nicht stimmt.</p>
+      <ul class="rows">@for (r of guesses(); track r.key) { <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: r, guess: true }" /> }</ul>
+      @if (moreGuesses() > 0) { <button matButton type="button" (click)="allGuesses.set(true)" data-testid="guessed-all">{{ moreGuesses() }} weitere zeigen</button> }
+    </details>
+  }
   <details class="more" data-testid="unclear-how"><summary i18n="@@unclear.how">Warum fragt die App?</summary>
     <div class="muted small">
-      <p i18n="@@unclear.how1">Diese Namen stehen in keiner Liste der App und verraten nicht, worum es geht. Bis du antwortest, zählen die Zahlungen als Ausgabe ohne Kategorie.</p>
-      <p i18n="@@unclear.how2">Bei PayPal, Klarna und ähnlichen Diensten nennt der Kontoauszug den Laden oft nicht. Deshalb steht dort jede Zahlung einzeln.</p>
+      <p i18n="@@unclear.how1">Fast alles ordnet die App selbst zu: am Namen, am Zweck, am Betrag und daran, wie oft du dort bezahlst. Gefragt wird nur, was für dich viel Geld ist und nichts davon verrät. Bis du antwortest, zählt es als Ausgabe ohne Kategorie.</p>
+      <p i18n="@@unclear.how2">Einer Person schickst du einmal Geld für Pizza und einmal für den Urlaub. Deshalb steht dort jede Zahlung einzeln, außer es ist immer derselbe Betrag. Bei PayPal und Klarna ohne Namen des Ladens nimmt die App einen Einkauf an.</p>
+      <p i18n="@@unclear.how4">Hast du dir Geld geliehen, wähle bei einer Rate „Geliehenes Geld zurückzahlen“. Die App sucht dann den Eingang und die übrigen Raten dazu: Das Geliehene zählt nicht als Einkommen, und die Raten enden, wenn alles zurückgezahlt ist.</p>
       <p i18n="@@unclear.how3">„Im Internet suchen“ öffnet DuckDuckGo in deinem Browser und übergibt nur den Namen, keinen Betrag und kein Konto. Von selbst fragt die App nirgends nach, auch keine KI.</p>
     </div>
   </details>
 </section>
+
+<ng-template #row let-r let-guess="guess">
+    <li [attr.data-testid]="'unclear-' + r.key" [class.done]="r.category !== 'Unknown'">
+      <span class="who"><strong>{{ r.name }}</strong><span class="muted small">{{ r.note }}</span></span>
+      <strong class="num">{{ eur(r.spent) }}</strong>
+      @if (naming() === r.key) {
+        <form class="name" (submit)="$event.preventDefault(); rename(r, own.value)">
+          <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@unclear.name">Eigener Name</mat-label><input matInput #own maxlength="60" [value]="r.payment.named ? r.name : ''" data-testid="name" /></mat-form-field>
+          <button matButton="tonal" type="submit" [disabled]="busy()" data-testid="name-save" i18n="@@spending.save">Speichern</button>
+          <button matButton type="button" (click)="naming.set(null)" i18n="@@spending.cancel">Abbrechen</button>
+        </form>
+      } @else if (r.category === 'Unknown' || changing() === r.key) {
+        <span class="answer">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label i18n="@@unclear.what">Wofür war das?</mat-label>
+            <mat-select [value]="r.category === 'Unknown' ? null : r.category" [disabled]="busy()" (selectionChange)="answer(r, $event.value)" [attr.data-testid]="'answer-' + r.key">
+              @for (c of spent; track c.id) { <mat-option [value]="c.id">{{ c.label }}</mat-option> }
+              <mat-optgroup label="Keine Ausgabe" i18n-label="@@unclear.notSpent">
+                <mat-option value="Saving" i18n="@@unclear.saving">Gespart oder angelegt</mat-option>
+                <mat-option value="Moved" i18n="@@unclear.moved">Auf ein eigenes Konto</mat-option>
+              </mat-optgroup>
+              <mat-option value="Other" i18n="@@unclear.other">Sonstiges oder weiß ich nicht mehr</mat-option>
+            </mat-select>
+          </mat-form-field>
+          @if (r.search; as q) { <a matButton [href]="searchOf(q)" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'„' + q + '“ im Internet suchen'" data-testid="search" i18n="@@unclear.search">Im Internet suchen</a> }
+        </span>
+      } @else {
+        <span class="answer">@if (!guess) { <mat-icon aria-hidden="true">check</mat-icon> }<span data-testid="answered">{{ labelOf(r.category) }}</span>
+          <button matButton type="button" [disabled]="busy()" (click)="changing.set(r.key)" [attr.aria-label]="r.name + ': Antwort ändern'" data-testid="change" i18n="@@unclear.change">Ändern</button>
+          @if (!guess) { <button matButton type="button" [disabled]="busy()" (click)="naming.set(r.key)" [attr.aria-label]="r.name + ' umbenennen'" data-testid="rename" i18n="@@unclear.rename">Umbenennen</button> }
+        </span>
+      }
+      @if (r.parts.length) {
+        <details class="more parts" data-testid="parts"><summary i18n="@@unclear.parts">Alle Zahlungen ansehen</summary>
+          <ul>@for (p of r.parts; track p.id) { <li class="small"><span class="muted">{{ p.day }}</span><span class="num">{{ p.amount }}</span>@if (p.detail) { <span class="what">{{ p.detail }}</span> }</li> }</ul>
+        </details>
+      }
+    </li>
+</ng-template>

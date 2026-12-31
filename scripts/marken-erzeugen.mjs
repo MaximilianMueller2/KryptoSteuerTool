@@ -22,13 +22,23 @@ const KINDS = {
   Insurance: 'office/insurance',
   Education: 'amenity/kindergarten amenity/language_school amenity/prep_school office/educational_institution',
 };
+// Zweite Wahl: Betreiber und seltenere Arten. Sie zählen nur für Namen, die oben fehlen, und bei Widerspruch gilt die frühere Zeile.
+const MORE = [
+  ['Transport', 'transit/route/bus transit/route/train transit/route/tram transit/route/subway transit/route/light_rail transit/route/ferry transit/route/trolleybus transit/route/monorail transit/route/funicular transit/railway/station operators/amenity/car_sharing operators/amenity/parking'],
+  ['Shopping', 'brands/shop/vacuum_cleaner brands/shop/hairdresser_supply brands/shop/electrical brands/amenity/post_office brands/amenity/post_depot brands/amenity/parcel_locker'],
+  ['Transport', 'brands/shop/truck brands/shop/truck_repair brands/shop/caravan brands/shop/boat brands/shop/fuel'],
+  ['Housing', 'operators/office/energy_supplier operators/power/substation operators/power/transformer operators/man_made/water_works operators/man_made/wastewater_plant'],
+  ['Health', 'operators/amenity/hospital operators/amenity/clinic operators/amenity/doctors'],
+  ['Government', 'brands/office/tax_advisor'],
+  ['Gifts', 'brands/office/political_party'],
+].map(([c, list]) => [c, new Set(list.split(' '))]);
 // Trägt mehrere Branchen oder ist zugleich eine Bank, ein Verein oder ein Allerweltswort.
-const LEFT_OUT = new Set(['RAIFFEISEN', 'AWO', 'DRK', 'ASB', 'DIAKONIE', 'LEBENSHILFE', 'ARBEITERWOHLFAHRT', 'KINDERSCHUTZBUND', 'VOLKSSOLIDARITAET', 'JOHANNITER', 'MALTESER', 'CARITAS', 'HOME', 'LOGO', 'BEST', 'NATIONAL', 'MOBILE', 'TRADEMARK', 'ONLY', 'NEXT', 'LOCKE', 'MAX', 'EMMA', 'EVA', 'ALEX', 'MER', 'API', 'LAP', 'BEE', 'CAP', 'WASH', 'LOOP', 'PINK']);
+const LEFT_OUT = new Set(['RAIFFEISEN', 'AWO', 'DRK', 'ASB', 'DIAKONIE', 'LEBENSHILFE', 'ARBEITERWOHLFAHRT', 'KINDERSCHUTZBUND', 'VOLKSSOLIDARITAET', 'JOHANNITER', 'MALTESER', 'CARITAS', 'HOME', 'LOGO', 'BEST', 'NATIONAL', 'MOBILE', 'TRADEMARK', 'ONLY', 'NEXT', 'LOCKE', 'MAX', 'EMMA', 'EVA', 'ALEX', 'MER', 'API', 'LAP', 'BEE', 'CAP', 'WASH', 'LOOP', 'PINK', 'KIM', 'PUB', 'JES', 'KONRAD', 'EDWIN', 'MEINRAD', 'NEW', 'INFRA', 'IRC', 'ROSA', 'LIMBURG', 'MAN', 'WDR', 'TEC', 'FLOTTE']);
 const kindOf = new Map(Object.entries(KINDS).flatMap(([c, list]) => list.split(' ').map((k) => [`brands/${k}`, c])));
 
 /** Wie Merchants.Plain. */
 const plain = (t) => t.replace(/ß|ẞ/g, 'ss').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/Ä/g, 'Ae').replace(/Ö/g, 'Oe').replace(/Ü/g, 'Ue').toUpperCase().normalize('NFD').replace(/\p{Mn}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-const inGermany = ({ include = ['001'], exclude = [] } = {}) => include.some((x) => ['de', '001', '150', '155', 'eu'].includes(String(x).toLowerCase())) && !exclude.map(String).includes('de');
+const inGermany = ({ include = ['001'], exclude = [] } = {}) => include.some((x) => ['de', '001', '150', '155', 'eu'].includes(String(x).toLowerCase()) || /^de-\w+\.geojson$/.test(String(x))) && !exclude.map(String).includes('de');
 
 const { nsi } = JSON.parse(readFileSync(join(from, 'dist/json/nsi.min.json'), 'utf8'));
 /** Name → Kategorien, für alle Einträge, deren Verbreitung passt. */
@@ -56,11 +66,28 @@ function write(file, found) {
     [`Erzeugt mit scripts/marken-erzeugen.mjs aus name-suggestion-index ${version}. Lizenz der Namensliste:`, ...licence].map((l) => `# ${l}`.trimEnd()).concat(lines, '').join('\n'));
   console.log(file, lines.map((l) => `${l.split('|')[0]} ${l.split('|').length - 1}`).join(', '), 'mehrdeutig:', [...found].filter(([, of]) => of.size > 1).length);
 }
+/** Ämter erkennt die App am Wort, und Konzerne, die nur eine eigene Anlage betreiben, haben hier nichts zu suchen. */
+const PUBLIC = /^(STADT|GEMEINDE|LANDKREIS|LANDESHAUPTSTADT|BUNDESSTADT|HANSESTADT|FREISTAAT|LAND|KREIS|AMT|BEZIRKSAMT|SAMTGEMEINDE|VERBANDSGEMEINDE|CITY OF|AJUNTAMENT|COMUNE|MAIRIE)\b/;
+function addMore(found, taken) {
+  let count = 0;
+  // An Umspannwerken stehen auch Bahnen und Fabriken; Strom und Wasser liefert, wer so heißt.
+  const supplies = /WERKE?\b|ENERG|STROM|VERSORGUNG|WASSER|ELEKTRI/;
+  for (const [category, kinds] of MORE)
+    for (const [kind, { items }] of Object.entries(nsi))
+      if (kinds.has(kind))
+        for (const { displayName, locationSet, matchNames = [], tags } of items)
+          if (inGermany(locationSet))
+            for (const name of [displayName.split(' (')[0], tags.brand, tags.operator, tags.network, tags.name, ...matchNames].filter(Boolean).map(plain))
+              if (/^[A-Z0-9 ]+$/.test(name) && /[A-Z]/.test(name) && name.replaceAll(' ', '').length >= 3 && !LEFT_OUT.has(name) && !PUBLIC.test(name) && !found.has(name) && !taken.has(name) && (category !== 'Housing' || (supplies.test(name) && !/^DB |VERKEHR|BAHN/.test(name)))) { found.set(name, new Set([category])); count++; }
+  console.log('zweite Wahl:', count);
+}
 const [german] = collect(inGermany, /^[A-Z0-9 ]+$/);
 const [, every] = collect(() => true, /^[A-Z0-9 ]+$/);
 const hasMarket = (kinds) => kinds.has('brands/shop/supermarket') || kinds.has('brands/shop/wholesale');
 // Weltweit eingetragen ist von manchem Supermarkt nur die Tankstelle.
 for (const [name, of] of german) if (of.size === 1 && of.has('Transport') && hasMarket(every.get(name))) { german.set(name, new Set(['Groceries'])); console.log('Supermarkt:', name); }
+const [shops] = collect(() => true, /^[A-Z0-9 ]+$/, german);
+addMore(german, shops);
 write('brands.txt', german);
 const [world, kinds] = collect(() => true, /^[\p{L}\p{N} ]+$/u, german);
 // Große Ketten verkaufen auch Reifen, Brillen und Benzin. Wer einen Supermarkt hat, ist einer; wer Zapfsäulen hat, ist sonst eine Tankstelle.

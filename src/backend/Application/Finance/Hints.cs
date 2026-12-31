@@ -68,7 +68,7 @@ public static class Hints
     private static OpenPayments? UnclearOf(SpendingView? view)
     {
         var open = (view?.Payments ?? []).Where(p => p.Category == C.Unknown && p.Amount < 0).ToList();
-        return open.Count == 0 ? null : new(open.Select(p => p.Shop is { Service: false } s ? s.Key : p.Id).Distinct().Count(), -open.Sum(p => p.Amount));
+        return open.Count == 0 ? null : new(open.Select(p => p.Shop is not { Service: false } s || (p.Private && !p.Series) ? p.Id : p.Private ? People.SeriesKey(s.Key, p.Amount) : s.Key).Distinct().Count(), -open.Sum(p => p.Amount));
     }
 
     private static IEnumerable<Hint> IncomeLow(SavingView? saving)

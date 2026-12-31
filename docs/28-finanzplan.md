@@ -60,28 +60,60 @@ Einkommen, freies Geld und Prognose erscheinen nur mit Bankumsätzen. Ohne sie b
 6. eine von rund 2.500 Marken in Deutschland oder 15.000 in anderen Ländern (`Brands`)
 7. ein Wort im Namen, das das Geschäft nennt (`TradeWords`, `Umlauts.StemOf`): „Dorfbäckerei“ verrät es immer, kurze Wörter wie „Bar“ oder „Tank“ nur bei Unternehmen
 8. bei Bankumsätzen Wörter im Verwendungszweck, etwa „Kreditrate“ oder „Spende“
-9. „Nicht zugeordnet“: Dann fragt die Liste „Was war das?“
+9. Vereinskürzel am Anfang („TSV“, „SV“), abgeschnittene Namen, Gemeinden und Ämter (#175)
+10. auf Wunsch die Antwort einer KI
+11. Einschätzung aus Zweck, Zahlungsart, Betrag und Häufigkeit, gekennzeichnet als „vermutet“ (`Guesses`, #175)
+12. „Nicht zugeordnet“: Dann fragt die Liste „Was war das?“
 
-Namen aus einzelnen Buchstaben („C&A“, „1&1“) zählen nur am Anfang; sonst machte die Rechtsform „S.C.A.“ jede PayPal-Zahlung zu C&A. Nennt PayPal den Laden nicht, bleibt die Zahlung nicht zugeordnet. Den Geldautomaten nennen Sparkassen und Volksbanken „GA NR…“. Allgemeine Wörter wie „Restaurant“, „Parkhaus“ oder „Fitness“ ordnen auch Läden zu, die in keiner Liste stehen.
+Namen aus einzelnen Buchstaben („C&A“, „1&1“) zählen nur am Anfang; sonst machte die Rechtsform „S.C.A.“ jede PayPal-Zahlung zu C&A. Nennt PayPal den Laden nicht, gilt die Zahlung als vermuteter Einkauf. Den Geldautomaten nennen Sparkassen und Volksbanken „GA NR…“. Allgemeine Wörter wie „Restaurant“, „Parkhaus“ oder „Fitness“ ordnen auch Läden zu, die in keiner Liste stehen.
+
+### Selbst einschätzen, nur im Notfall fragen (#175)
+
+Ausdrücklicher Wunsch: Die App findet das meiste im Hintergrund selbst heraus, auch ohne KI. Der Nutzer soll nur im Notfall etwas angeben.
+
+`Guesses.Fill` läuft nach allen sicheren Regeln und nur für das, was übrig bleibt. Jede Einschätzung trägt `CategoryBasis.Likely`, heißt in der Oberfläche „vermutet“ und lässt sich mit einem Tippen ändern. In dieser Reihenfolge:
+
+1. **Der Zweck sagt es:** „Pizza“, „Urlaub Anteil“, „Netflix Anteil“. Diese Wörter gelten nur hier und nie in `Categorizer.OfName`, sonst sähe „Urlaub“ auf das eigene Sparkonto aus wie eine Reise.
+2. **Zahlungsdienst ohne Laden** (PayPal, Klarna): Einkaufen.
+3. **Karte an unbekannter Kasse:** mindestens sechsmal im Jahr und im Schnitt wenig gilt als Lebensmittel, bei Zeiten rund ums Essen als Essen gehen, sonst als Einkaufen.
+4. **Vereine** (e. V.): Freizeit. **Alles andere:** Sonstiges.
+
+**Gefragt wird nur**, was für diesen Haushalt viel Geld ist (`Yardstick`) und sich nicht herauslesen lässt: eine Zahlung an einen Menschen ab 6 % eines Monatseinkommens, ein einzelner Einkauf oder ein Unternehmen im ganzen Jahr ab 12 %. Nach Zahlungen, die über ein Jahr her sind, fragt niemand mehr. Diese Grenzen sind gesetzt.
+
+Eine Einschätzung bleibt vorsichtig: Sie verdeckt keinen Vertrag (`Contracts.Of`), auf ihr baut kein Vorschlag auf (`Ideas`), und die KI darf unbekannte Läden weiter genauer nachsehen (`ShopSorting`).
+
+**Menschen** (`People`): Wer wie eine Person heißt, bekommt jede Zahlung einzeln zugeordnet, denn einmal ist es Pizza und einmal der Urlaub. Vorher zeigte die Liste die Summe aller Zahlungen an eine Person, aber nur den letzten Zweck; das las sich, als habe allein dieser so viel gekostet. Ab drei gleichen Beträgen genügt eine Antwort; die Regel heißt dann „Laden=Betrag“ (`People.SeriesKey`). Bei mehreren Zahlungen steht jede mit Tag, Betrag und Zweck unter „Alle Zahlungen ansehen“.
+
+**Geliehenes Geld** (`Lending`): zwei Kategorien, „Geliehenes Geld zurückzahlen“ (Ausgabe) und „Geliehen bekommen“ (weder Einkommen noch Ausgabe). Erkannt wird es
+
+- an der Antwort des Nutzers: Dann sucht die App den Eingang davor und die übrigen Raten,
+- am Zweck („Darlehen“, „geliehen“, „Rückzahlung“) oder
+- am Muster: viel auf einmal von einem Menschen, danach zwischen 25 und 130 % in Teilen zurück. Wer öfter als dreimal Geld schickt, beteiligt sich wohl an Kosten und verleiht nichts.
+
+Raten laufen in der Vorausschau nur, bis das Geliehene zurückgezahlt ist (`RegularPayment.Left`), und zählen nicht zum Alltag. Lag der Eingang vor den ersten bekannten Umsätzen, bleibt das Ende offen. Eine einzelne Rate ohne Regel sagt die Vorausschau nicht voraus. Der Geldfluss unter „Vermögen“ zeigt Geliehenes weiter als Geld, das hereinkam.
+
+**Gemessen** an 1.000 erfundenen Haushalten mit Zahlungen an Freunde, PayPal ohne Laden, unbekannten Kassen und bei jedem vierten geliehenem Geld (`QuestionsTests`): Von 181 Zahlungen ohne sicheren Namen je Haushalt schätzt die App 179 ein, es bleiben 1,6 Fragen (höchstens 7). Geliehenes erkennt sie bei 250 von 250, fälschlich bei keinem der 750 anderen. Ob eine Einschätzung im Alltag stimmt, sagt diese Messung nicht.
 
 ### Marken und die Liste „Was war das?“ (#166)
 
-Ziel ist, dass jede Ausgabe zugeordnet ist. Was die App nicht erkennt, fragt sie genau einmal.
+Ziel ist, dass jede Ausgabe zugeordnet ist. Was die App weder erkennt noch einschätzen kann, fragt sie genau einmal.
 
 **Marken** (`Brands`): Namen und Branchen aus dem name-suggestion-index von OpenStreetMap (BSD-3-Clause, Hinweis steht in den Dateien). `scripts/marken-erzeugen.mjs` erzeugt beide Listen neu: `brands.txt` mit allem, was es in Deutschland geben kann, und seit #168 `brands-world.txt` mit den übrigen Ländern.
 
 - **Keine Läden von Hand eintragen** (ausdrücklicher Wunsch, #168): Eine gepflegte Liste hilft nur in einer Gegend. Was die offene Datenbank nicht kennt, etwa kleine örtliche Ketten, fragt die App einmal.
+- **Zweite Wahl** (#175, `MORE` im Skript): Betreiber von Bus und Bahn, Versorger, Kliniken, Parkhäuser, Haushaltsgeräte und Paketdienste. Sie füllen nur Lücken und ändern keinen Namen, der schon vergeben ist.
 - Die weltweite Liste gilt nur für Unternehmen und nur mit dem ganzen Namen oder mindestens zwei Wörtern am Anfang; unter so vielen Namen wäre ein einzelnes Wort schnell Zufall. Ketten mit mehreren Branchen gelten als Supermarkt, wenn sie einen haben, sonst als Tankstelle.
 - **Unlesbare Umlaute** („B.ckerei“): `Umlauts` ergänzt sie nur, wenn danach ein bekanntes Wort entsteht. Kennungen folgen weiter der Schreibweise der Bank, sonst gälten gespeicherte Antworten nicht mehr.
 
-- Eine falsche Zuordnung ist schlimmer als eine Frage, weil sie niemandem auffällt. Der ganze Name darf immer passen, der Anfang nur bei Unternehmen (Karte oder Rechtsform). Marken, die auch Nachname oder gewöhnliches Wort sind, gelten nie nur am Anfang (`NotAlone`): „Adler Reinigung“ ist kein Modehaus.
+- Eine falsche Zuordnung, die als sicher gilt, fällt niemandem auf. Unsicheres heißt deshalb immer „vermutet“. Der ganze Name darf immer passen, der Anfang nur bei Unternehmen (Karte oder Rechtsform). Marken, die auch Nachname oder gewöhnliches Wort sind, gelten nie nur am Anfang (`NotAlone`): „Adler Reinigung“ ist kein Modehaus.
 - 37 Marken mit mehreren Branchen fehlen absichtlich.
 - **Keine Suche im Internet durch die App.** Die Bedingungen des naheliegenden Dienstes (Nominatim) ließen sich nicht lesen, und jede Anfrage verriete, wo jemand einkauft. Stattdessen öffnet „Im Internet suchen“ DuckDuckGo im Browser des Nutzers, nur auf Tippen und nur mit dem Namen.
 
 **Liste** (`pages/finance/unclear`, `?ansicht=ungeklaert`): steht zuerst unter „Ausgaben“, solange etwas offen ist.
 
-- Eine Zeile je Laden, die teuerste zuerst, Beträge auf den Cent, weil man die Zahlung daran wiedererkennt. Die Antwort speichert sofort und gilt für alle Zahlungen dort, auch künftige.
+- Eine Zeile je Laden, bei Menschen je Zahlung, die teuerste zuerst, Beträge auf den Cent, weil man die Zahlung daran wiedererkennt. Die Antwort speichert sofort und gilt für alle Zahlungen dort, auch künftige.
 - Bei Zahlungsdiensten (`Shop.Service`: PayPal, Klarna und andere) steht jede Zahlung einzeln; hinter ihnen steckt jedes Mal ein anderer Laden.
+- Darunter, zugeklappt: was die App selbst eingeschätzt hat, zum Ändern.
 - „Sonstiges oder weiß ich nicht mehr“ gilt als Antwort; die App fragt nicht noch einmal.
 - Beantwortetes bleibt während des Besuchs stehen, damit nichts springt, und lässt sich ändern oder umbenennen.
 - **Eigene Namen** (`CategoryRules.Names`, höchstens 60 Zeichen) erscheinen überall statt der Schreibweise der Bank, auch bei Verträgen und doppelten Zahlungen. Eingesetzt werden sie erst am Ende von `Spending.Build`, weil an den Namen der Bank gespeicherte Kennungen hängen.
@@ -358,9 +390,9 @@ Unterseite „KI fragen“ (`?ansicht=frage`, `money-ai`, `MoneyAiService`). **A
 - Die letzten 30 Antworten liegen verschlüsselt auf dem eigenen Rechner, jeweils mit dem gesendeten Text, und lassen sich löschen.
 
 **Unbekannte Läden zuordnen** (#171, `ShopSorting`, `UnknownShops`, `pages/finance/shop-sort` unter „Was war das?“)
-- Freiwillig: Alles, was die App selbst erkennt, geht ohne KI, und jede Zuordnung geht weiter von Hand. Die KI hilft nur bei Läden, die in keiner Markenliste stehen, gleich in welchem Land.
+- Freiwillig: Alles, was die App selbst erkennt, geht ohne KI, und jede Zuordnung geht weiter von Hand. Die KI hilft nur bei Läden, die in keiner Markenliste stehen, gleich in welchem Land, seit #175 auch dort, wo die App nur etwas vermutet.
 - Gesendet werden nur nummerierte Namen, alle in einer Anfrage, höchstens 150, nach dem Alphabet: keine Beträge, Tage oder Häufigkeit. Nummern fallen weg. Nach Menschen, Praxen, Kanzleien, Kirchen, Vereinen und Zahlungsdiensten fragt die App nie, sie könnten etwas über den Nutzer verraten.
-- **Jeder Name nur einmal.** Auch was die KI nicht kannte, merkt sich die App und fragt nicht wieder; es bleibt in der Liste.
+- **Jeder Name nur einmal.** Auch was die KI nicht kannte, merkt sich die App und fragt nicht wieder; dann gilt weiter die Einschätzung der App.
 - Die Antwort steht als eigene Herkunft da (`CategoryBasis.Ai`). Eine eigene Wahl des Nutzers und die Marken der App gehen immer vor.
 - Nur mit nachgestellten Antworten geprüft. Wie viele Läden Gemini richtig zuordnet, ist nicht gemessen.
 
@@ -393,4 +425,5 @@ Unterseite „KI fragen“ (`?ansicht=frage`, `money-ai`, `MoneyAiService`). **A
 - Fragen an eine KI: Text, Einwilligung und Ablauf mit nachgestellten Antworten geprüft, nie mit einem echten Schlüssel. Wie gut und wie teuer die Antworten sind, ist nicht bekannt; „wenige Cent“ ist geschätzt.
 - Umsätze einer echten Bank liegen seit dem 29.12.2026 vor; was darüber hinaus nur mit erfundenen Daten geprüft ist, steht bei den einzelnen Punkten.
 - Marken, eigene Namen und die Liste „Was war das?“ nur mit erfundenen Umsätzen geprüft. Wie viele echte Umsätze offen bleiben, ist nicht gemessen.
+- Einschätzungen, Zahlungen an Menschen und geliehenes Geld nur mit erfundenen Umsätzen geprüft. Wie Menschen ihre Zwecke wirklich schreiben, ist angenommen.
 - Der Branchencode beschreibt den Händler, nicht den Einkauf.

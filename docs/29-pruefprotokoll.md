@@ -8,6 +8,14 @@ So sieht ein Eintrag aus: Datum, Aufgabe mit Nummer, Zahl der Tests je Suite, Li
 
 ## Einträge
 
+### 31.12.2026: Ausgaben selbst einschätzen, Menschen einzeln, geliehenes Geld (#175)
+
+- **Anlass:** Die Liste „Was war das?“ stellte Hunderte Fragen, auch zu leicht erkennbaren Namen. Bei Personen stand die Summe aller Zahlungen neben nur dem letzten Zweck, und geliehenes Geld galt als Einkommen.
+- **Neu gemessen** an 1.000 erfundenen Haushalten (`QuestionsTests`): 181 Zahlungen ohne sicheren Namen je Haushalt, davon 179 selbst eingeschätzt, 1,6 Fragen im Schnitt, höchstens 7. Geliehenes bei 250 von 250 erkannt, bei 0 von 750 fälschlich. `PopulationTests` weiter bestanden.
+- **Dabei gefundene Fehler, behoben:** „Musterbank Kredit“ galt als Mensch und die Kreditrate damit als privat geliehen (430 von 750). Eine Regel je Betrag wirkte nicht, weil ihr Vorhandensein beim Kopieren der Regeln eingefroren war.
+- **Backend:** Domain 33, TaxEngine 250, Importers 1.996 und Api 316 Tests bestanden. Vier ältere Erwartungen bewusst geändert: Kleine Beträge an unbekannte Empfänger heißen jetzt vermutet „Sonstiges“ statt „Nicht zugeordnet“.
+- **Frontend:** 924 Tests, Lint und Build ohne Fehler. **Im Browser** „Ausgaben“ mit erfundenen Zahlen, alles aufgeklappt: 320, 360 in großer Schrift, 390 hell und dunkel, 900, 1280 hell und dunkel, 3840 px. Nichts ragt hinaus.
+- **Nicht geprüft:** echte Umsätze. Namen und Zwecke in der Messung sind ausgedacht, die Trefferquote im Alltag ist damit nicht belegt. Alle Grenzen sind gesetzt, nicht gemessen.
 ### 31.12.2026: Finanzplan für jeden Haushalt aus seinen eigenen Daten (#174)
 
 - **Anlass:** Sparziel, Grenzen in Euro und Faustregeln galten für alle gleich, und ein Sparplan zählte nur, wenn er monatlich lief.

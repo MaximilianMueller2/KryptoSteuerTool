@@ -140,7 +140,7 @@ public class SpendingTests
         view.Months.Select(m => m.Month).Should().Equal(new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 1), new DateOnly(2026, 12, 1));
         view.Months[0].Spent.Should().BeEquivalentTo(new Dictionary<C, decimal> { [C.Groceries] = 40m });
         view.Months[1].Spent.Should().BeEmpty();
-        view.Months[2].Spent.Should().BeEquivalentTo(new Dictionary<C, decimal> { [C.Unknown] = 30m });
+        view.Months[2].Spent.Should().BeEquivalentTo(new Dictionary<C, decimal> { [C.Other] = 30m });
         view.Months[2].Income.Should().Be(1_000m);
         view.Payments.Should().HaveCount(5);
         view.Payments.First(p => p.Merchant == "Markt").Alike.Should().Be(2);
@@ -239,7 +239,7 @@ public class SpendingTests
         view.Regular.Should().ContainSingle().Which.Should().Match<RegularPayment>(r => r.Merchant == "Garage" && r.Id == "FNTS NORD");
         view.Payments.Single(p => p.Id == "x1").Shop.Should().Be(new Shop("payment:x1", "Buch für Kim"));
         view.Payments.Single(p => p.Id == "x2").Named.Should().BeFalse();
-        // Hinter einem Zahlungsdienst kann jedes Mal ein anderer Laden stecken: zwei Fragen, der Rest ist eine.
-        Hints.Of(view, null, new IdeasView([], [], []), new(2026, 5, 21)).Unclear.Should().Be(new OpenPayments(3, 342m));
+        // Hinter einem Zahlungsdienst steckt immer ein Einkauf: Danach fragt niemand, nur nach der Garage.
+        Hints.Of(view, null, new IdeasView([], [], []), new(2026, 5, 21)).Unclear.Should().Be(new OpenPayments(1, 300m));
     }
 }

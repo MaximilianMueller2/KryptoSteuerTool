@@ -3,17 +3,24 @@ using KryptoSteuer.Application.Wealth;
 
 namespace KryptoSteuer.Application.Finance;
 
-/// <summary>Wofür Geld ausgegeben wurde. <see cref="Income"/>, <see cref="Moved"/> und <see cref="Saving"/> sind keine Ausgaben, <see cref="Unknown"/> zählt als Ausgabe ohne Zuordnung.</summary>
+/// <summary>Wofür Geld ausgegeben wurde. <see cref="Income"/>, <see cref="Moved"/>, <see cref="Saving"/> und <see cref="Borrowed"/> sind keine Ausgaben, <see cref="Unknown"/> zählt als Ausgabe ohne Zuordnung.</summary>
 public enum PaymentCategory
 {
     Housing, Groceries, EatingOut, Transport, Travel, Shopping, Digital, Leisure, Health, Insurance, Education, Government, Cash, Other, Unknown, Income, Moved,
     /// <summary>Vom Hauptkonto zur Seite gelegt oder angelegt; ein Eingang heißt zurückgeholt.</summary>
     Saving,
     Gifts, Loans, Pets,
+    /// <summary>Von einem Menschen geliehenes Geld zurückgezahlt.</summary>
+    Repayment,
+    /// <summary>Von einem Menschen geliehen: weder Einkommen noch Erstattung.</summary>
+    Borrowed,
 }
 
 /// <summary>Woran die App die Kategorie erkannt hat.</summary>
-public enum CategoryBasis { None, ThisPayment, Merchant, MerchantCode, Name, Ai }
+public enum CategoryBasis { None, ThisPayment, Merchant, MerchantCode, Name, Ai,
+    /// <summary>Aus Zweck, Betrag und Häufigkeit eingeschätzt (<see cref="Guesses"/>, <see cref="Lending"/>); die Oberfläche nennt es vermutet.</summary>
+    Likely,
+}
 
 /// <summary>Eine Zahlung des Alltags, aus der Kartenabrechnung eines Brokers oder dem Umsatz einer Bank. Entsteht immer frisch aus den Rohdaten.</summary>
 /// <param name="Id">Bleibt bei jedem Abruf gleich.</param>

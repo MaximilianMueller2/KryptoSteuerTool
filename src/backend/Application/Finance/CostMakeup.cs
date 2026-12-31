@@ -22,7 +22,7 @@ public sealed record CostMakeup(decimal Fixed, decimal Everyday, decimal Travel,
         var (largeFrom, tripFrom) = (view.Yardstick.Of(LargeAtReference), view.Yardstick.Of(TripAtReference));
         var months = basis.Whole.Select(m => m.Month).ToHashSet();
         var contracts = basis.Shown.Where(r => r.Amount < 0).SelectMany(r => r.PaymentIds).ToHashSet();
-        var rest = view.Known.Where(k => Categorizer.IsSpending(k.Category) && !contracts.Contains(k.Payment.Id) && months.Contains(new(k.Payment.Day.Year, k.Payment.Day.Month, 1))).ToList();
+        var rest = view.Known.Where(k => Categorizer.IsSpending(k.Category) && k.Category != C.Repayment && !contracts.Contains(k.Payment.Id) && months.Contains(new(k.Payment.Day.Year, k.Payment.Day.Month, 1))).ToList();
         var travel = rest.Where(k => k.Category == C.Travel).Select(k => k.Payment).OrderBy(p => p.Day).ToList();
         var large = rest.Where(k => k.Category is not (C.Travel or C.Groceries or C.Cash) && k.Payment.Amount <= -largeFrom).ToList();
         var total = fixedCosts + basis.Everyday!.Value + basis.Rare!.Value;

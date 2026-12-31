@@ -11,9 +11,9 @@ import { MatSelectModule } from '@angular/material/select';
 import { Payment, PaymentCategory } from '../../../core/api/finance-api';
 import { OverviewStore } from '../../../core/stores/overview-store';
 import { formatEur } from '../../../core/charts/scales';
-import { CATEGORIES, CategoryRow, detailOf, shopsOf, titleOf } from '../spending-view';
+import { CATEGORIES, CategoryRow, detailOf, exactEur, shopsOf, titleOf } from '../spending-view';
 
-export interface Assignment { payment: Payment; category: PaymentCategory | null; all: boolean; /** Eigener Name; leer nimmt ihn zurück, ohne Angabe bleibt er. */ name?: string }
+export interface Assignment { payment: Payment; category: PaymentCategory | null; all: boolean; /** Gilt für denselben Betrag an denselben Empfänger. */ same?: boolean; /** Eigener Name; leer nimmt ihn zurück, ohne Angabe bleibt er. */ name?: string }
 
 /** So viele Läden oder Zahlungen stehen zuerst da. */
 const FIRST = 15;
@@ -81,13 +81,20 @@ export class CategoryList {
 
   protected edit(p: Payment): void {
     this.editing.set(this.editing() === p.id ? null : p.id);
-    this.draft.set({ category: p.category, all: p.merchant !== null && p.basis !== 'ThisPayment', name: p.named ? titleOf(p) : '' });
+    this.draft.set({ category: p.category, all: p.merchant !== null && p.basis !== 'ThisPayment' && (!p.private || !!p.series), name: p.named ? titleOf(p) : '' });
   }
 
   protected save(p: Payment, category: PaymentCategory | null): void {
     const name = this.draft().name.trim();
-    this.assigned.emit({ payment: p, category, all: p.merchant !== null && this.draft().all, ...(name === (p.named ? titleOf(p) : '') ? {} : { name }) });
+    const all = p.merchant !== null && this.draft().all;
+    this.assigned.emit({ payment: p, category, all: all && !p.series, ...(all && p.series ? { same: true } : {}), ...(name === (p.named ? titleOf(p) : '') ? {} : { name }) });
     this.editing.set(null);
+  }
+
+  /** An einen Menschen kann jede Zahlung etwas anderes sein; bei einer Reihe gilt die Antwort nur für diesen Betrag. */
+  protected forAll(p: Payment): string {
+    const count = p.alike > 1 ? ` (${p.alike} Zahlungen)` : '';
+    return p.series ? `Für jede Zahlung über ${exactEur(-p.amount)} an „${titleOf(p)}“, auch künftige` : `Für alle bei „${titleOf(p)}“${count}, auch künftige`;
   }
 
   /** Eigene Angaben lassen sich zurücknehmen. */

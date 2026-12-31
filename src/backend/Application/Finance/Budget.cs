@@ -119,7 +119,8 @@ internal sealed record MonthBasis(IReadOnlyList<SpendingMonth> AllWhole, IReadOn
         // Verträge zählen über ihren Jahresbetrag, auch beendete stehen sonst weiter im Alltag.
         var contracts = shown.Where(r => r.Amount < 0 && !Categorizer.IsKept(r.Category)).ToList();
         var ids = contracts.SelectMany(r => r.PaymentIds).ToHashSet();
-        var byMonth = view.Payments.Where(p => ids.Contains(p.Id)).GroupBy(p => new DateOnly(p.Day.Year, p.Day.Month, 1)).ToDictionary(g => g.Key, g => -g.Sum(p => p.Amount));
+        // Geliehenes zahlt man zurück, bis es weg ist; danach gehören die Raten nicht zum Alltag.
+        var byMonth = view.Payments.Where(p => ids.Contains(p.Id) || p.Category == C.Repayment).GroupBy(p => new DateOnly(p.Day.Year, p.Day.Month, 1)).ToDictionary(g => g.Key, g => -g.Sum(p => p.Amount));
         var rest = whole.Select(m => m.Spent.Values.Sum() - byMonth.GetValueOrDefault(m.Month)).ToList();
         var (income, everyday) = (IncomeOf(view, all, shown), Math.Max(0m, Median(rest)));
         return new(all, whole, shown, rest, income > 0 ? income : null, -contracts.Where(r => !r.Ended).Sum(r => r.PerYear) / 12m, everyday, Math.Max(0m, rest.Average() - everyday));

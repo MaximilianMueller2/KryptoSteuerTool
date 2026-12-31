@@ -17,6 +17,9 @@ public sealed record RegularPayment(string Id, string Merchant, C Category, Rhyt
 {
     public decimal PerYear => Amount * Recurring.TimesPerYear(Rhythm);
 
+    /// <summary>So viele Raten fehlen noch, bis geliehenes Geld zurückgezahlt ist; <c>null</c>, wenn kein Ende bekannt ist.</summary>
+    public int? Left { get; init; }
+
     /// <summary>Die Zahlungen selbst, damit sie an anderer Stelle nicht doppelt zählen.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<string> PaymentIds { get; init; } = [];
@@ -77,7 +80,7 @@ public static class Recurring
         // Umsätze über 0 € (etwa ein Kontoabschluss) sind keine Zahlung.
         // Eine Erstattung ist keine Einnahme, auch wenn sie sich wiederholt.
         [.. payments.Where(p => p.Payment.Amount != 0 && !p.Payment.Own && Merchants.KeyOf(p.Payment) is not null && (p.Payment.Amount < 0 || p.Category is C.Income or C.Moved or C.Saving))
-            .Select(p => new Entry(p.Payment, p.Category, p.Payment.Amount > 0 ? ContractHint.Likely : Contracts.Of(p.Payment, p.Category))).Where(e => e.Hint != ContractHint.Never)
+            .Select(p => new Entry(p.Payment, p.Category, p.Payment.Amount > 0 ? ContractHint.Likely : Contracts.Of(p.Payment, p.Category, p.Basis))).Where(e => e.Hint != ContractHint.Never)
             .GroupBy(e => (Key: Merchants.KeyOf(e.Payment)!, In: e.Payment.Amount > 0)).Select(g => new Payee(g.Key.Key + (g.Key.In ? "|+" : ""), [.. g.OrderBy(e => e.Payment.Day)]))];
 
     /// <param name="last">Spätere Zahlungen zählen nicht mit; so entsteht der Stand eines früheren Tages.</param>
