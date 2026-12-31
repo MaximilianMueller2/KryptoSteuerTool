@@ -22,7 +22,7 @@ Alle Werte stehen in `styles.scss`. Eine Komponente legt keine eigenen Farben an
 
 - **Am Rechner** fünf einfache Punkte (Überblick, Vermögen, Finanzplan, Steuer, Markt) ohne Aufklappmenü. Die Unterseiten stehen erst im jeweiligen Bereich, in der zweiten Leiste.
 - **Bis 860 px** wandern die fünf Punkte in eine feste Leiste am unteren Rand. Die zweite Leiste lässt sich seitlich schieben.
-- **Rechts oben** Suche, „KI“ und Einstellungen als stille Knöpfe, daneben Konten. „KI“ verbindet Claude oder Gemini für die ganze App; gefüllte Sterne und der Hinweis am Knopf sagen, ob das schon so ist, sonst sind sie nur ein Umriss. „Konten“ steht ohne Symbol; ein Zeichen auf der Ecke erscheint nur, solange ein Abruf läuft oder gestört ist (ausdrücklicher Wunsch: nicht verspielt, #157). Wird es eng (861 bis 1000 px, unter 385 px), bleibt das Wort „KI“ ohne Sterne, bis 370 px steht das Logo ohne Namen.  Die Einstellungen enthalten die Schriftgröße und führen zu „Deine Daten“, „Über die App“ und dem Systemstatus.
+- **Rechts oben** Suche, „KI“ und Einstellungen als stille Knöpfe, daneben Konten. „KI“ schaltet Gemini für die ganze App ein; gefüllte Sterne und der Hinweis am Knopf sagen, ob das schon so ist, sonst sind sie nur ein Umriss. „Konten“ steht ohne Symbol; ein Zeichen auf der Ecke erscheint nur, solange ein Abruf läuft oder gestört ist (ausdrücklicher Wunsch: nicht verspielt, #157). Wird es eng (861 bis 1000 px, unter 385 px), bleibt das Wort „KI“ ohne Sterne, bis 370 px steht das Logo ohne Namen.  Die Einstellungen enthalten die Schriftgröße und führen zu „Deine Daten“, „Über die App“ und dem Systemstatus.
 
 ## Überblick
 

@@ -89,7 +89,7 @@ const modelOf = (id: ModelId, spread: number): OutlookModel => {
 
 /** Stand der KI-Korrektur, solange sie zählt. */
 export const blendOf = (change: Partial<AiBlend> = {}): AiBlend => ({
-  analysisId: 'a1', provider: 'claude', createdAtUtc: '2027-01-20T09:00:00Z', state: 'Active', weight: 0.42, endsAtUtc: '2027-01-27T00:00:00Z', event: 'Fed-Sitzung', model: { ...modelOf('ai', 2.5), drivers: [{ id: 'ai', score: null, push: [0.02, 0.05, 0] }] }, ...change,
+  analysisId: 'a1', provider: 'gemini', createdAtUtc: '2027-01-20T09:00:00Z', state: 'Active', weight: 0.42, endsAtUtc: '2027-01-27T00:00:00Z', event: 'Fed-Sitzung', model: { ...modelOf('ai', 2.5), drivers: [{ id: 'ai', score: null, push: [0.02, 0.05, 0] }] }, ...change,
 });
 
 export const clearSignalOf = (change: Partial<ClearSignal> = {}): ClearSignal => ({
@@ -153,7 +153,7 @@ export const forecastView = (change: Partial<ForecastView> = {}): ForecastView =
 });
 
 export const analysisOf = (change: Partial<AiAnalysis> = {}): AiAnalysis => ({
-  id: 'a1', kind: 'crypto', createdAtUtc: '2026-12-26T18:00:00Z', provider: 'claude', model: 'claude-opus-5-6', day: '2026-12-26', price: 87_500, costUsd: 0.42, usage: { input: 50_000, output: 9_000, searches: 5 },
+  id: 'a1', kind: 'crypto', createdAtUtc: '2026-12-26T18:00:00Z', provider: 'gemini', model: 'gemini-3.8-flash', day: '2026-12-26', price: 87_500, costUsd: 0.42, usage: { input: 50_000, output: 9_000, searches: 5 },
   report: {
     summary: 'Ruhige Lage.',
     scenarios: [

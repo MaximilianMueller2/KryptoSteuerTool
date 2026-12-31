@@ -306,12 +306,12 @@ Ausblenden gilt dauerhaft und an allen Stellen, an denen derselbe Hinweis steht;
 Unterseite „KI fragen“ (`?ansicht=frage`, `money-ai`, `MoneyAiService`). **Ausgeschaltet als Vorgabe** (ausdrücklicher Wunsch): Ohne Einwilligung geht nichts hinaus, und die App fragt nie von selbst.
 
 **Einwilligung**
-- Drei Schritte: Anbieter wählen, sehen, was hinausgeht (samt genauem Text), zustimmen. Nichts ist vorbelegt. Wer Anbieter oder Umfang ändert, muss neu zustimmen.
-- Sie gilt für genau einen Anbieter und eine Fassung des Textes (`MoneyAiService.Terms`). **Wird mehr oder anderes gesendet oder ändert sich der Einwilligungstext, muss die Fassung erhöht werden**; dann gilt die alte nicht mehr.
+- Ein eigenes Häkchen im Fenster „KI“ (#171), nie vorbelegt, daneben aufklappbar, was hinausgeht, samt genauem Text. Es lässt sich beim Einschalten der KI setzen oder später. Die Seite selbst hat keine Einrichtung mehr.
+- Sie gilt für genau einen Empfänger und eine Fassung des Textes (`MoneyAiService.Terms`, zurzeit 4). **Wird mehr oder anderes gesendet oder ändert sich der Einwilligungstext, muss die Fassung erhöht werden**; dann gilt die alte nicht mehr. Fassung 4 nennt Google als einzigen Empfänger und die Namen unbekannter Läden.
 - Mit „Ausschalten“ endet sie sofort. Geprüft wird beim Absenden und noch einmal unmittelbar vor dem Senden. Bereits Gesendetes lässt sich nicht zurückholen; das steht dabei.
 - Der Schlüssel ist derselbe wie bei der Prognose ([13](13-ki-analyse.md)). Ein hinterlegter Schlüssel ist keine Einwilligung.
 
-**Was gesendet wird** (`MoneyBrief`, der einzige Weg für eigene Daten)
+**Was mit einer Frage gesendet wird** (`MoneyBrief`, der einzige Weg für eigene Zahlen)
 - Gerundete Beträge, zwei Stellen genau: Einkommen, feste Kosten, Alltag, freies Geld; Ausgaben und Verträge nur als Summe je Art; Reserve; Sparziele ohne Namen; teure Kredite; die Schätzung des Guthabens; Auffälligkeiten als Summe. Unbekanntes heißt „unbekannt“, nie 0.
 - **Kein Vermögen und keine Geldanlage** (seit Fassung 3, #142): Aufteilung, Risikostufe, Handelsgebühren, Funding und Steuerhinweise gehen nicht mehr hinaus, und der Auftrag verbietet der KI Empfehlungen zu Anlagen, Versicherungen und Steuern. Wer vorher eingewilligt hatte, wird neu gefragt.
 - **Nie:** Namen von Händlern, Banken, Konten und Zielen, Verwendungszwecke, Kontonummern, einzelne Zahlungen, einzelne Coins und Wertpapiere. Gesundheit, Bildung und Kinder, Ämter und Unklares stecken namenlos in „Übriges“.
@@ -319,12 +319,18 @@ Unterseite „KI fragen“ (`?ansicht=frage`, `money-ai`, `MoneyAiService`). **A
 - Gesendet wird nur, was zu sehen war: Der angezeigte Text trägt ein Kennzeichen (`mark`). Haben sich die Zahlen geändert, lehnt der Server ab und zeigt den neuen Text.
 
 **Antwort**
-- Ohne Zwischenspeicher des Anbieters: Es gibt nur einen Schritt, das Ablegen wäre ein Aufschlag ohne Nutzen ([13](13-ki-analyse.md#sparsam-mit-token)).
 - Keine Websuche: Die Zahlen gelangen so nicht in Suchanfragen. Die KI soll daher keine Zinssätze, Preise, Fristen oder Gesetze als Tatsache nennen, auch keine bestimmten Wertpapiere oder Anbieter.
 - Beträge, die weder in den Daten noch in der Frage stehen, markiert die App als „von der KI selbst gerechnet, bitte nachprüfen“.
 - Die letzten 30 Antworten liegen verschlüsselt auf dem eigenen Rechner, jeweils mit dem gesendeten Text, und lassen sich löschen.
 
-**Bedingungen der Anbieter** (gelesen am 29.12.2026, jährlich prüfen; ändern sie sich, Text und `Terms` anpassen): Anthropic trainiert mit Daten der Schnittstelle in der Regel nicht und löscht nach 30 Tagen, bei Verstößen gegen die Nutzungsregeln erst nach bis zu zwei Jahren. Google verwendet Anfragen aus der EU, der Schweiz und dem Vereinigten Königreich auch bei kostenlosen Schlüsseln nicht zur Verbesserung seiner Produkte, protokolliert sie aber eine nicht genannte Zeit lang gegen Missbrauch.
+**Unbekannte Läden zuordnen** (#171, `ShopSorting`, `UnknownShops`, `pages/finance/shop-sort` unter „Was war das?“)
+- Freiwillig: Alles, was die App selbst erkennt, geht ohne KI, und jede Zuordnung geht weiter von Hand. Die KI hilft nur bei Läden, die in keiner Markenliste stehen, gleich in welchem Land.
+- Gesendet werden nur nummerierte Namen, alle in einer Anfrage, höchstens 150, nach dem Alphabet: keine Beträge, Tage oder Häufigkeit. Nummern fallen weg. Nach Menschen, Praxen, Kanzleien, Kirchen, Vereinen und Zahlungsdiensten fragt die App nie, sie könnten etwas über den Nutzer verraten.
+- **Jeder Name nur einmal.** Auch was die KI nicht kannte, merkt sich die App und fragt nicht wieder; es bleibt in der Liste.
+- Die Antwort steht als eigene Herkunft da (`CategoryBasis.Ai`). Eine eigene Wahl des Nutzers und die Marken der App gehen immer vor.
+- Nur mit nachgestellten Antworten geprüft. Wie viele Läden Gemini richtig zuordnet, ist nicht gemessen.
+
+**Bedingungen von Google** (gelesen am 29.12.2026, jährlich prüfen; ändern sie sich, Text und `Terms` anpassen): Google verwendet Anfragen aus der EU, der Schweiz und dem Vereinigten Königreich auch bei kostenlosen Schlüsseln nicht zur Verbesserung seiner Produkte, protokolliert sie aber eine nicht genannte Zeit lang gegen Missbrauch.
 
 ## 10. Speicherung und Schnittstelle
 
@@ -335,7 +341,7 @@ Unterseite „KI fragen“ (`?ansicht=frage`, `money-ai`, `MoneyAiService`). **A
 - `PUT /api/finance/dismissed`: `id` (`regular:`, `raised:`, `double:`, `idea:`, `short:`, `due:`, `goal:`) und `dismissed`.
 - `GET /api/finance/hints`: freies Geld, letzter voller Monat, höchstens drei Hinweise; antwortet immer, `bank` sagt, ob Bankumsätze da sind.
 - `GET /api/finance/ideas`: Vorschläge, angenommene mit gemessener Ersparnis, ausgeblendete. `PUT /api/finance/accepted`: `id` und `accepted`; die Kosten als Ausgangspunkt bestimmt der Server.
-- `/api/finance/ai`: `GET` Zustand und Antworten; `GET /input` der genaue Text mit Kennzeichen; `PUT`, `DELETE /consent` einwilligen, widerrufen; `POST /questions` (`question`, `mark`): 403 ohne Einwilligung, 409 bei geändertem Text oder laufender Frage; `DELETE /answers[/{id}]`.
+- `/api/finance/ai`: `GET` Zustand und Antworten; `GET /input` der genaue Text mit Kennzeichen; `PUT`, `DELETE /consent` einwilligen, widerrufen; `POST /questions` (`question`, `mark`): 403 ohne Einwilligung, 409 bei geändertem Text oder laufender Frage; `DELETE /answers[/{id}]`. `GET`, `POST /shops`: unbekannte Läden samt genauem Text ansehen, zuordnen lassen (`mark`).
 - `GET /api/finance/plan`: freies Geld, Reserve und Ziele; dazu `outlook` mit dem Guthaben der nächsten Monate, `steps` mit der Reihenfolge fürs freie Geld und `forecast` mit der Vorausschau der Sparrate; 204 ohne Bankumsätze. `refreshing`, solange Kontostände noch laden.
 - `PUT /api/finance/plan`: `income` (ohne: gemessen) und `reserveMonths`. `PUT /api/finance/goals`, `DELETE /api/finance/goals/{id}`: Ziele, höchstens zwanzig.
 

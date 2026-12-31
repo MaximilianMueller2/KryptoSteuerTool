@@ -7,6 +7,7 @@ import { ConnectionStore } from '../../core/stores/connection-store';
 import { OverviewStore } from '../../core/stores/overview-store';
 import { el, emptyOverview, setup, showView, text } from '../../testing';
 import { FinancePage } from './finance-page/finance-page';
+import { ShopSort } from './shop-sort/shop-sort';
 import { Unclear } from './unclear/unclear';
 import { detailOf, isWhole, shopsOf, summaryOf, usualOf } from './spending-view';
 
@@ -273,6 +274,17 @@ describe('Finanzplan', () => {
     (el(fixture, 'name') as HTMLInputElement).value = ' Garage ';
     await click(fixture, 'name-save');
     expect(http.expectOne('/api/finance/categories').request.body).toEqual({ paymentId: 'g1', category: 'Housing', all: true, name: 'Garage' });
+  });
+
+  it('lässt stehen, was die KI gerade zugeordnet hat, sagt es dazu und lässt es ändern', async () => {
+    const one = pay('2026-05-07', -60, 'Unknown', 'Zwirbelix', { id: 'g1', shop: { key: 'ZWIRBELIX', name: 'Zwirbelix' } });
+    const { http, fixture } = await open(viewOf([one], MONTHS));
+    await showView(fixture, 'ungeklaert');
+    (fixture.debugElement.query(By.directive(ShopSort)).componentInstance as ShopSort).sorted.emit();
+    http.expectOne('/api/finance/spending').flush(viewOf([{ ...one, category: 'Leisure', basis: 'Ai' }], MONTHS));
+    await fixture.whenStable();
+    expect(text(fixture, 'unclear-ZWIRBELIX')).toMatch(/von der KI zugeordnet.*Freizeit/);
+    expect(el(fixture, 'change')).not.toBeNull();
   });
 
   it('zeigt nach der letzten Antwort, dass nichts mehr offen ist', async () => {

@@ -48,11 +48,7 @@ public static class AiEndpoints
             .WithName("SaveAiKey").WithSummary("Schlüssel beim Anbieter prüfen und verschlüsselt speichern").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status404NotFound);
         group.MapDelete("/{provider}/key", async (string provider, AiService ai, CancellationToken cancellationToken) =>
-            {
-                if (ai.Analyst(provider) is not { } analyst) return Results.NotFound();
-                await ai.DeleteKeyAsync(analyst, cancellationToken);
-                return Results.NoContent();
-            })
+                await ai.DeleteKeyAsync(provider, cancellationToken) ? Results.NoContent() : Results.NotFound())
             .WithName("DeleteAiKey").WithSummary("Schlüssel löschen; gespeicherte Analysen bleiben").Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound);
         group.MapGet("/{provider}/models", async (string provider, AiService ai, CancellationToken cancellationToken) =>
             {

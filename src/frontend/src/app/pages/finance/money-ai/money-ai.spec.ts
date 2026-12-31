@@ -1,12 +1,13 @@
-import { ComponentFixture } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { AiStore } from '../../../core/ai/ai-store';
 import { AiConsent, MoneyAiInput, MoneyAiView, MoneyAnswer } from '../../../core/api/money-ai-api';
 import { el, setup, text } from '../../../testing';
 import { MoneyAi } from './money-ai';
 
-const consent: AiConsent = { provider: 'claude', version: 1, givenAtUtc: '2026-12-29T10:00:00Z' };
-const view = (extra: Partial<MoneyAiView> = {}): MoneyAiView => ({ providers: [{ id: 'claude', name: 'Claude', hasKey: true }, { id: 'gemini', name: 'Gemini', hasKey: false }], terms: 1, consent: null, running: false, error: null, answers: [], ...extra });
+const consent: AiConsent = { provider: 'gemini', version: 1, givenAtUtc: '2026-12-29T10:00:00Z' };
+const view = (extra: Partial<MoneyAiView> = {}): MoneyAiView => ({ providers: [{ id: 'gemini', name: 'Gemini', hasKey: true }], terms: 1, consent: null, running: false, error: null, answers: [], ...extra });
 const input = (extra: Partial<MoneyAiInput> = {}): MoneyAiInput => ({ instructions: 'Auftrag', data: 'Einkommen: 2.300 €', mark: 'm1', refreshing: false, ...extra });
-const answer: MoneyAnswer = { id: 'a1', atUtc: '2026-12-29T10:00:00Z', provider: 'claude', model: 'claude-x', question: 'Reicht es?', answer: 'Ja.', steps: ['Warte noch.'], missing: null, unproven: ['777 €'], costUsd: 0.03, sent: 'Damals gesendet' };
+const answer: MoneyAnswer = { id: 'a1', atUtc: '2026-12-29T10:00:00Z', provider: 'gemini', model: 'gemini-x', question: 'Reicht es?', answer: 'Ja.', steps: ['Warte noch.'], missing: null, unproven: ['777 €'], costUsd: 0.03, sent: 'Damals gesendet' };
 
 describe('Fragen an die KI', () => {
   async function open(v: MoneyAiView) {
@@ -23,46 +24,19 @@ describe('Fragen an die KI', () => {
   };
   const isOff = (f: ComponentFixture<unknown>, id: string) => (el(f, id) as HTMLButtonElement).disabled;
 
-  it('ist ausgeschaltet, auch wenn schon ein Schlüssel da ist, und lädt dann nicht einmal die Zahlen', async () => {
+  it('ist ausgeschaltet, auch wenn schon ein Schlüssel da ist, lädt dann nicht einmal die Zahlen und führt zum Fenster „KI“', async () => {
     const { http, fixture } = await open(view());
-    expect(text(fixture, 'money-ai-off')).toContain('Ausgeschaltet');
+    expect(text(fixture, 'money-ai-off')).toContain('ausdrücklich zustimmst');
+    expect(el(fixture, 'ai-enable')).not.toBeNull();
     expect(el(fixture, 'money-ai-question')).toBeNull();
     http.expectNone((r) => r.url.includes('input'));
-    http.verify();
-  });
 
-  it('schaltet erst mit gewähltem Anbieter und eigenem Häkchen ein; nichts ist vorbelegt', async () => {
-    const { http, fixture } = await open(view());
-    await click(fixture, 'money-ai-decide');
+    // Dort eingeschaltet: Die Seite macht ohne Neuladen weiter.
+    TestBed.inject(AiStore).changed.next();
+    http.expectOne('/api/finance/ai').flush(view({ consent }));
     http.expectOne('/api/finance/ai/input').flush(input());
     await fixture.whenStable();
-    const box = (id: string) => el(fixture, id)!.querySelector('input')!;
-    expect([box('money-ai-agree').checked, box('money-ai-agree').disabled, isOff(fixture, 'money-ai-enable')]).toEqual([false, true, true]);
-    // Vermögen und Geldanlage gehen nie hinaus, auch nicht auf Wunsch.
-    expect(el(fixture, 'money-ai-wealth')).toBeNull();
-    await click(fixture, 'money-ai-claude', 'button');
-    expect(text(fixture, 'money-ai-keeps')).toContain('Anthropic');
-    expect(isOff(fixture, 'money-ai-enable')).toBe(true);
-    await click(fixture, 'money-ai-agree', 'input');
-    expect(isOff(fixture, 'money-ai-enable')).toBe(false);
-
-    // Ein anderer Empfänger: Die Zustimmung gilt nicht einfach weiter.
-    await click(fixture, 'money-ai-gemini', 'button');
-    expect(isOff(fixture, 'money-ai-enable')).toBe(true);
-    http.expectNone('/api/finance/ai/consent');
-
-    await click(fixture, 'money-ai-agree', 'input');
-    await click(fixture, 'money-ai-enable');
-    const put = http.expectOne('/api/finance/ai/consent');
-    expect([put.request.method, put.request.body]).toEqual(['PUT', { provider: 'gemini', terms: 1, agreed: true }]);
-  });
-
-  it('lässt sich abbrechen, ohne etwas zu speichern', async () => {
-    const { http, fixture } = await open(view());
-    await click(fixture, 'money-ai-decide');
-    http.expectOne('/api/finance/ai/input').flush(input());
-    await click(fixture, 'money-ai-cancel');
-    expect(el(fixture, 'money-ai-off')).not.toBeNull();
+    expect(el(fixture, 'money-ai-question')).not.toBeNull();
     http.verify();
   });
 
@@ -111,30 +85,11 @@ describe('Fragen an die KI', () => {
     expect((el(fixture, 'money-ai-input') as HTMLDetailsElement).open).toBe(false);
   });
 
-  it('widerruft nach Rückfrage; die Antworten bleiben', async () => {
-    const { http, fixture } = await open(view({ consent, answers: [answer] }));
-    http.expectOne('/api/finance/ai/input').flush(input());
-    await fixture.whenStable();
-    const ask = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
-    await click(fixture, 'money-ai-revoke');
-    http.expectNone('/api/finance/ai/consent');
-    await click(fixture, 'money-ai-revoke');
-    const del = http.expectOne('/api/finance/ai/consent');
-    expect(del.request.method).toBe('DELETE');
-    del.flush(null);
-    http.expectOne('/api/finance/ai').flush(view({ answers: [answer] }));
-    await fixture.whenStable();
-    expect(el(fixture, 'money-ai-off')).not.toBeNull();
-    expect(el(fixture, 'answer-a1')).not.toBeNull();
-    expect(ask).toHaveBeenCalledTimes(2);
-    ask.mockRestore();
-  });
-
-  it('fragt ohne Schlüssel danach, statt senden zu lassen', async () => {
-    const { http, fixture } = await open(view({ consent: { ...consent, provider: 'gemini' } }));
-    http.expectOne('/api/finance/ai/input').flush(input());
-    await fixture.whenStable();
-    expect(el(fixture, 'ai-key')).not.toBeNull();
+  it('bleibt ohne Schlüssel aus, auch mit alter Einwilligung; frühere Antworten bleiben lesbar', async () => {
+    const { http, fixture } = await open(view({ providers: [{ id: 'gemini', name: 'Gemini', hasKey: false }], consent, answers: [{ ...answer, provider: 'claude' }] }));
+    http.expectNone('/api/finance/ai/input');
+    expect(el(fixture, 'ai-enable')).not.toBeNull();
     expect(el(fixture, 'money-ai-send')).toBeNull();
+    expect(text(fixture, 'answer-a1')).toContain('an Claude');
   });
 });

@@ -4,6 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
 import { CoinCard, CoinsApi } from '../../api/coins-api';
 import { remembered } from '../../live/remembered';
+import { showAi } from '../../ai/show-ai';
 import { NAV_AREAS, pagesOf, titleOf } from '../../navigation/areas';
 import { scrollToSection } from '../../navigation/scroll-to';
 import { TextSize } from '../../text-size/text-size';
@@ -74,7 +75,7 @@ export class SearchDialog {
   }
 
   private go(e: SearchEntry): void {
-    if (e.action === 'ai') this.ref.afterClosed().subscribe(async () => (await import('../../ai/ai-sheet/open')).openAi(this.injector));
+    if (e.action === 'ai') this.ref.afterClosed().subscribe(() => void showAi(this.injector));
     this.ref.close();
     if (e.action === 'ai') return;
     if (e.action) return this.text.open.set(true);

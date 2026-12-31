@@ -20,7 +20,6 @@ public sealed class MoneyAiEndpointTests : IAsyncLifetime
     private const string Url = "/api/finance/ai", Question = "Reicht mein Geld für eine Reise?";
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
     private readonly FakeGemini _gemini = new();
-    private readonly CountingClaude _claude = new();
     private WebApplicationFactory<Program> _app = null!;
     private HttpClient _client = null!;
 
@@ -30,6 +29,7 @@ public sealed class MoneyAiEndpointTests : IAsyncLifetime
         public List<string> Sent { get; } = [];
         public TaskCompletionSource? Gate { get; set; }
         public TaskCompletionSource? ModelGate { get; set; }
+        public string Answer { get; set; } = """{"answer":"Das reicht für 777 €.","steps":["Lege etwas zurück."],"missing":""}""";
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -43,24 +43,12 @@ public sealed class MoneyAiEndpointTests : IAsyncLifetime
             if (Gate is { } gate) await gate.Task;
             return Json(JsonSerializer.Serialize(new
             {
-                candidates = new[] { new { finishReason = "STOP", content = new { parts = new[] { new { text = """{"answer":"Das reicht für 777 €.","steps":["Lege etwas zurück."],"missing":""}""" } } } } },
+                candidates = new[] { new { finishReason = "STOP", content = new { parts = new[] { new { text = Answer } } } } },
                 usageMetadata = new { promptTokenCount = 10, candidatesTokenCount = 5 }, modelVersion = "gemini-test",
             }));
         }
 
         private static HttpResponseMessage Json(string body) => new(HttpStatusCode.OK) { Content = new StringContent(body, null, "application/json") };
-    }
-
-    private sealed class CountingClaude : HttpMessageHandler
-    {
-        public List<string> Sent { get; } = [];
-
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            if (request.Method == HttpMethod.Get) return new(HttpStatusCode.OK) { Content = new StringContent($$"""{"type":"model","id":"{{ClaudeAnalyst.Model}}","display_name":"x","created_at":"2026-12-01T00:00:00Z"}""", null, "application/json") };
-            Sent.Add(await request.Content!.ReadAsStringAsync(cancellationToken));
-            return new(HttpStatusCode.BadRequest) { Content = new StringContent("""{"type":"error","error":{"type":"invalid_request_error","message":"nein"}}""", null, "application/json") };
-        }
     }
 
     public async Task InitializeAsync()
@@ -69,7 +57,6 @@ public sealed class MoneyAiEndpointTests : IAsyncLifetime
         _app = new ApiFactory(_postgres.GetConnectionString(), migrate: true).WithWebHostBuilder(b => b.ConfigureTestServices(services =>
         {
             services.AddHttpClient(GeminiAnalyst.ClientName).ConfigurePrimaryHttpMessageHandler(() => _gemini);
-            services.AddHttpClient(ClaudeAnalyst.ClientName).ConfigurePrimaryHttpMessageHandler(() => _claude);
         }));
         _client = _app.CreateClient();
     }
@@ -128,7 +115,7 @@ public sealed class MoneyAiEndpointTests : IAsyncLifetime
         (await Agree(new { provider = "gemini", terms = 0, agreed = true })).Should().Be(HttpStatusCode.Conflict);
         (await Agree(new { provider = "andere", terms = MoneyAiService.Terms, agreed = true })).Should().Be(HttpStatusCode.BadRequest);
         (await Ask(mark)).Should().Be(HttpStatusCode.Forbidden);
-        (_gemini.Sent.Count, _claude.Sent.Count).Should().Be((0, 0));
+        _gemini.Sent.Should().BeEmpty();
     }
 
     [Fact]
@@ -198,17 +185,62 @@ public sealed class MoneyAiEndpointTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Claude_bekommt_eigene_Zahlen_nur_ohne_Websuche()
+    public async Task Eine_Einwilligung_fuer_den_frueheren_Anbieter_gilt_nicht_fuer_Gemini()
     {
         await AddBank();
-        await SaveKey("claude", "sk-ant-test-0123456789");
-        await Agree(new { provider = "claude", terms = MoneyAiService.Terms, agreed = true });
-        (await Ask(await Mark())).Should().Be(HttpStatusCode.Accepted);
-        (await Finished()).GetProperty("error").GetString().Should().Contain("Anthropic hat die Anfrage abgelehnt");
-        using var sent = JsonDocument.Parse(_claude.Sent.Should().ContainSingle().Subject);
-        sent.RootElement.TryGetProperty("tools", out _).Should().BeFalse();
-        sent.RootElement.GetProperty("messages").GetRawText().Should().Contain("Reise").And.NotContain("Geheim").And.NotContain("DE89");
-        sent.RootElement.GetRawText().Should().NotContain("cache_control", "bei einem einzigen Schritt wäre das Speichern nur ein Aufschlag");
-        _gemini.Sent.Should().BeEmpty("die Einwilligung gilt nur für den gewählten Anbieter");
+        await SaveKey();
+        await using (var scope = _app.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<IFinanceStore>().UpdateAsync<MoneyAiSettings>(FinanceDocuments.AiConsent, _ => new(new("claude", MoneyAiService.Terms, DateTimeOffset.UtcNow)), CancellationToken.None);
+        (await View()).GetProperty("consent").ValueKind.Should().Be(JsonValueKind.Null);
+        (await Ask(await Mark())).Should().Be(HttpStatusCode.Forbidden);
+        (await Agree(new { provider = "claude", terms = MoneyAiService.Terms, agreed = true })).Should().Be(HttpStatusCode.BadRequest);
+        _gemini.Sent.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Unbekannte_Laeden_gehen_nur_mit_Einwilligung_und_nur_einmal_hinaus()
+    {
+        await AddBank();
+        await using (var scope = _app.Services.CreateAsyncScope())
+        {
+            var giro = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Accounts.SingleAsync();
+            var day = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-9);
+            await scope.ServiceProvider.GetRequiredService<IBankMoveStore>().AddAsync(giro.Id,
+            [
+                new("z1", new(giro.Id, day, -23.45m, "EUR"), new("Zwirbelix GmbH", null, null, "Rechnung für Erika Muster", null)), new("z2", new(giro.Id, day, -5.67m, "EUR"), new("Quastelwerk AG", null, null, null, null)),
+                new("z3", new(giro.Id, day, -40m, "EUR"), new("Erika Muster", null, null, null, null)),
+            ], CancellationToken.None);
+        }
+
+        var shops = await _client.GetFromJsonAsync<JsonElement>(Url + "/shops");
+        shops.GetProperty("data").GetString().Should().Be("1 Quastelwerk AG\n2 Zwirbelix GmbH");
+        async Task<HttpStatusCode> Sort(string? mark) => (await _client.PostAsJsonAsync(Url + "/shops", new { mark })).StatusCode;
+        var mark = shops.GetProperty("mark").GetString();
+        await SaveKey();
+        (await Sort(mark)).Should().Be(HttpStatusCode.Forbidden);
+        await Agree(new { provider = "gemini", terms = MoneyAiService.Terms, agreed = true });
+        shops.GetProperty("provider").ValueKind.Should().Be(JsonValueKind.Null);
+        (await _client.GetFromJsonAsync<JsonElement>(Url + "/shops")).GetProperty("provider").GetString().Should().Contain("Gemini");
+        (await Sort("falsch")).Should().Be(HttpStatusCode.Conflict);
+        _gemini.Sent.Should().BeEmpty();
+
+        _gemini.Answer = """{"items":[{"n":2,"c":"Leisure"}]}""";
+        (await Sort(mark)).Should().Be(HttpStatusCode.Accepted);
+        for (var i = 0; i < 200 && (shops = await _client.GetFromJsonAsync<JsonElement>(Url + "/shops")).GetProperty("running").GetBoolean(); i++) await Task.Delay(50);
+        (shops.GetProperty("count").GetInt32(), shops.GetProperty("error").ValueKind).Should().Be((0, JsonValueKind.Null), "auch der Laden, den die KI nicht kannte, wird nicht noch einmal gefragt");
+        (await Sort(shops.GetProperty("mark").GetString())).Should().Be(HttpStatusCode.BadRequest);
+        var sent = _gemini.Sent.Should().ContainSingle().Subject;
+        sent.Should().Contain("Zwirbelix").And.NotContain("Erika").And.NotContain("23").And.NotContain("Geheim").And.NotContain("\"tools\"");
+
+        async Task<JsonElement> Paid(string name) => (await _client.GetFromJsonAsync<JsonElement>("/api/finance/spending")).GetProperty("payments").EnumerateArray().Single(p => p.GetProperty("merchant").GetString() == name);
+        var sorted = await Paid("Zwirbelix GmbH");
+        (sorted.GetProperty("category").GetString(), sorted.GetProperty("basis").GetString()).Should().Be(("Leisure", "Ai"));
+        (await Paid("Quastelwerk AG")).GetProperty("category").GetString().Should().Be("Unknown");
+        // Die eigene Antwort geht vor, und eine andere eigene Angabe lässt die Antworten der KI stehen.
+        async Task Set(string id, string category) => (await _client.PutAsJsonAsync("/api/finance/categories", new { paymentId = id, category, all = true })).IsSuccessStatusCode.Should().BeTrue();
+        await Set((await Paid("Quastelwerk AG")).GetProperty("id").GetString()!, "Pets");
+        (await Paid("Zwirbelix GmbH")).GetProperty("category").GetString().Should().Be("Leisure");
+        await Set(sorted.GetProperty("id").GetString()!, "Shopping");
+        (await Paid("Zwirbelix GmbH")).GetProperty("category").GetString().Should().Be("Shopping");
     }
 }

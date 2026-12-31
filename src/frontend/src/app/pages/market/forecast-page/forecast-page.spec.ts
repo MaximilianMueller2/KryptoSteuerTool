@@ -46,7 +46,7 @@ describe('ForecastPage', () => {
     expect(at('ai')).toContain('Prognose mit KI abgleichen');
     expect(at('ai-body')).toBeUndefined();
     await TestBed.inject(Router).navigate([], { queryParams: { ki: 'offen' } });
-    http.match('/api/ai').forEach((r) => r.flush({ providers: [{ id: 'claude', name: 'Claude', hasKey: false }], analyses: [], records: [], posts: null, running: false, error: null, renewal: 'Off' }));
+    http.match('/api/ai').forEach((r) => r.flush({ providers: [{ id: 'gemini', name: 'Gemini', hasKey: true }], analyses: [], records: [], posts: null, running: false, error: null, renewal: 'Off' }));
     await fixture.whenStable();
     fixture.detectChanges();
     expect(at('ai-body')).toContain('Einstellungen');
@@ -214,14 +214,14 @@ describe('ForecastPage', () => {
       vi.advanceTimersByTime(1_500);
       http.expectOne('/api/forecast/BTC').flush(forecastView());
       fixture.detectChanges();
-      http.match('/api/ai').forEach((r) => r.flush({ providers: [{ id: 'claude', name: 'Claude', hasKey: true }], analyses: [], records: [], posts: null, running: false, error: null, renewal: 'Stale' }));
+      http.match('/api/ai').forEach((r) => r.flush({ providers: [{ id: 'gemini', name: 'Gemini', hasKey: true }], analyses: [], records: [], posts: null, running: false, error: null, renewal: 'Stale' }));
       http.expectOne('/api/ai/renew').flush({ started: true });
       fixture.detectChanges();
-      http.expectOne('/api/ai').flush({ providers: [{ id: 'claude', name: 'Claude', hasKey: true }], analyses: [], records: [], posts: null, running: true, error: null, renewal: 'Stale' });
+      http.expectOne('/api/ai').flush({ providers: [{ id: 'gemini', name: 'Gemini', hasKey: true }], analyses: [], records: [], posts: null, running: true, error: null, renewal: 'Stale' });
       fixture.detectChanges();
       expect(at('ai-running')).toContain('Die KI arbeitet');
       vi.advanceTimersByTime(5_000);
-      http.expectOne('/api/ai').flush({ providers: [{ id: 'claude', name: 'Claude', hasKey: true }], analyses: [analysisOf()], records: [], posts: null, running: false, error: null, renewal: 'Stale' });
+      http.expectOne('/api/ai').flush({ providers: [{ id: 'gemini', name: 'Gemini', hasKey: true }], analyses: [analysisOf()], records: [], posts: null, running: false, error: null, renewal: 'Stale' });
       http.expectOne('/api/forecast/BTC').flush(forecastView({ ai: blendOf() }));
       fixture.detectChanges();
       expect(at('ai-running')).toBeUndefined();

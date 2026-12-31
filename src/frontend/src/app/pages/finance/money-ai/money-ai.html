@@ -1,54 +1,42 @@
 <section class="panel" data-testid="money-ai">
   @if (error(); as e) { <ks-alert data-testid="money-ai-error" (closed)="error.set(null)">{{ e }}</ks-alert> }
   @if (view(); as v) {
-    @if (deciding()) {
-      <ng-container [ngTemplateOutlet]="form" />
-    } @else if (consent(); as c) {
-      <div class="state" data-testid="money-ai-on">
-        <span class="chip ok"><mat-icon aria-hidden="true">check</mat-icon><ng-container i18n="@@moneyAi.on">Eingeschaltet</ng-container></span>
-        <span class="muted small grow">{{ nameOf(c.provider) }}, seit {{ c.givenAtUtc | date: 'dd.MM.yyyy' }}</span>
-        <button matButton type="button" [disabled]="busy()" (click)="decide()" data-testid="money-ai-change" i18n="@@moneyAi.change">Ändern</button>
-        <button matButton type="button" class="danger" [disabled]="busy()" (click)="revoke()" data-testid="money-ai-revoke" i18n="@@moneyAi.revoke">Ausschalten</button>
-      </div>
-      @if (!provider()?.hasKey) {
-        <ks-ai-key [provider]="c.provider" />
-      } @else {
-        <form (ngSubmit)="ask()" autocomplete="off">
-          <mat-form-field class="question" subscriptSizing="dynamic">
-            <mat-label i18n="@@moneyAi.question">Deine Frage</mat-label>
-            <textarea matInput name="question" rows="3" [maxlength]="longest" [ngModel]="question()" (ngModelChange)="question.set($event)" data-testid="money-ai-question"></textarea>
-            <mat-hint i18n="@@moneyAi.hint">Bitte keine Namen, Adressen oder Kontonummern hineinschreiben.</mat-hint>
-          </mat-form-field>
-          @if (!question()) {
-            <div class="examples"><span class="muted small" i18n="@@moneyAi.examples">Zum Beispiel:</span>
-              @for (x of examples; track x) { <button matButton="outlined" type="button" (click)="question.set(x)" data-testid="money-ai-example">{{ x }}</button> }
-            </div>
-          }
-          <details class="more" [open]="!latest()" data-testid="money-ai-input">
-            <summary i18n="@@moneyAi.goes">Das wird mit deiner Frage gesendet</summary>
-            <ng-container [ngTemplateOutlet]="sent" />
-          </details>
-          @if (v.running) {
-            <p role="status" data-testid="money-ai-running" i18n="@@moneyAi.running">Die KI antwortet gerade. Das dauert meist weniger als eine Minute.</p>
-            <mat-progress-bar mode="indeterminate" aria-label="Antwort kommt" i18n-aria-label="@@moneyAi.runningLabel" />
-          } @else {
-            <div class="send">
-              <button matButton="filled" type="submit" [disabled]="!ready()" data-testid="money-ai-send"><mat-icon>send</mat-icon> An {{ nameOf(c.provider) }} senden</button>
-              <span class="muted small" i18n="@@moneyAi.cost">Jede Frage kann beim Anbieter Geld kosten, geschätzt wenige Cent. Die App sendet nie von selbst.</span>
-            </div>
-          }
-        </form>
-        @if (v.error; as e) { <div class="banner warn failed" role="status" data-testid="money-ai-failed"><mat-icon>warning</mat-icon><span class="grow">{{ e }}</span></div> }
-      }
+    @if (on(); as c) {
+      <p class="muted small state" data-testid="money-ai-on"><mat-icon aria-hidden="true">check</mat-icon><span>{{ nameOf(c.provider) }} antwortet. Ein- und ausschalten kannst du das oben rechts unter „KI“.</span></p>
+      <form (ngSubmit)="ask()" autocomplete="off">
+        <mat-form-field class="question" subscriptSizing="dynamic">
+          <mat-label i18n="@@moneyAi.question">Deine Frage</mat-label>
+          <textarea matInput name="question" rows="3" [maxlength]="longest" [ngModel]="question()" (ngModelChange)="question.set($event)" data-testid="money-ai-question"></textarea>
+          <mat-hint i18n="@@moneyAi.hint">Bitte keine Namen, Adressen oder Kontonummern hineinschreiben.</mat-hint>
+        </mat-form-field>
+        @if (!question()) {
+          <div class="examples"><span class="muted small" i18n="@@moneyAi.examples">Zum Beispiel:</span>
+            @for (x of examples; track x) { <button matButton="outlined" type="button" (click)="question.set(x)" data-testid="money-ai-example">{{ x }}</button> }
+          </div>
+        }
+        <details class="more" [open]="!latest()" data-testid="money-ai-input">
+          <summary i18n="@@moneyAi.goes">Das wird mit deiner Frage gesendet</summary>
+          <ng-container [ngTemplateOutlet]="sent" />
+        </details>
+        @if (v.running) {
+          <p role="status" data-testid="money-ai-running" i18n="@@moneyAi.running">Die KI antwortet gerade. Das dauert meist weniger als eine Minute.</p>
+          <mat-progress-bar mode="indeterminate" aria-label="Antwort kommt" i18n-aria-label="@@moneyAi.runningLabel" />
+        } @else {
+          <div class="send">
+            <button matButton="filled" type="submit" [disabled]="!ready()" data-testid="money-ai-send"><mat-icon>send</mat-icon> An {{ nameOf(c.provider) }} senden</button>
+            <span class="muted small" i18n="@@moneyAi.cost">Jede Frage kann beim Anbieter Geld kosten, geschätzt wenige Cent. Die App sendet nie von selbst.</span>
+          </div>
+        }
+      </form>
+      @if (v.error; as e) { <div class="banner warn failed" role="status" data-testid="money-ai-failed"><mat-icon>warning</mat-icon><span class="grow">{{ e }}</span></div> }
     } @else {
-      <div class="state" data-testid="money-ai-off">
-        <span class="chip"><mat-icon aria-hidden="true">block</mat-icon><ng-container i18n="@@moneyAi.off">Ausgeschaltet</ng-container></span>
+      <div data-testid="money-ai-off">
+        <p i18n="@@moneyAi.what">Stell eine eigene Frage, etwa „Kann ich mir ein Auto für 12.000 € leisten?“. Eine KI antwortet anhand deiner Zahlen.</p>
+        <p class="muted" i18n="@@moneyAi.why">Dafür gehen gerundete Summen aus deinem Finanzplan an den Anbieter, aber erst, wenn du unter „KI“ ausdrücklich zustimmst. Alles andere im Finanzplan funktioniert auch ohne.</p>
+        <ks-ai-enable />
       </div>
-      <p i18n="@@moneyAi.what">Stell eine eigene Frage, etwa „Kann ich mir ein Auto für 12.000 € leisten?“. Eine KI antwortet anhand deiner Zahlen.</p>
-      <p i18n="@@moneyAi.why">Dafür müssten gerundete Beträge aus deinem Finanzplan an einen fremden Anbieter gehen. Das passiert nur, wenn du ausdrücklich zustimmst. Alles andere im Finanzplan funktioniert auch ohne.</p>
-      <button matButton="outlined" type="button" (click)="decide()" data-testid="money-ai-decide" i18n="@@moneyAi.decide">Ansehen und entscheiden</button>
     }
-    @if (!deciding() && latest(); as a) {
+    @if (latest(); as a) {
       <div class="answers">
         <h3 class="asked">{{ a.question }}</h3>
         <ng-container [ngTemplateOutlet]="answer" [ngTemplateOutletContext]="{ $implicit: a }" />
@@ -62,43 +50,6 @@
     }
   } @else if (!error()) { <mat-progress-bar mode="indeterminate" /> }
 </section>
-
-<ng-template #form>
-  <div data-testid="money-ai-form">
-    <h3 i18n="@@moneyAi.who">1. Wer soll antworten?</h3>
-    <mat-button-toggle-group [value]="picked()" (change)="pick($event.value)" hideSingleSelectionIndicator aria-label="Anbieter wählen" i18n-aria-label="@@moneyAi.provider">
-      @for (p of view()!.providers; track p.id) { <mat-button-toggle [value]="p.id" [attr.data-testid]="'money-ai-' + p.id">{{ p.name }}</mat-button-toggle> }
-    </mat-button-toggle-group>
-    @if (choice(); as x) { <p class="keeps" data-testid="money-ai-keeps"><strong>{{ x.firm }}.</strong> {{ x.keeps }} <a [href]="x.url" target="_blank" rel="noopener noreferrer" i18n="@@moneyAi.terms">Bedingungen lesen (Englisch)</a></p> }
-
-    <h3 i18n="@@moneyAi.what2">2. Was geht hinaus?</h3>
-    <div class="lists">
-      <div><h4><mat-icon aria-hidden="true">north_east</mat-icon><ng-container i18n="@@moneyAi.out">Das wird gesendet</ng-container></h4>
-        <ul>
-          <li i18n="@@moneyAi.out1">deine Frage, so wie du sie schreibst</li>
-          <li i18n="@@moneyAi.out2">Einkommen, Ausgaben und freies Geld im Monat, gerundet</li>
-          <li i18n="@@moneyAi.out3">Ausgaben und Verträge nur als Summe je Art, etwa „Lebensmittel: 380 €“</li>
-          <li i18n="@@moneyAi.out4">Reserve, Kredite, Beträge deiner Sparziele und die Schätzung deines Guthabens</li>
-        </ul></div>
-      <div><h4><mat-icon aria-hidden="true">lock</mat-icon><ng-container i18n="@@moneyAi.stays">Das bleibt bei dir</ng-container></h4>
-        <ul>
-          <li i18n="@@moneyAi.stays1">dein Name, deine Banken, Konten und Kontonummern</li>
-          <li i18n="@@moneyAi.stays2">einzelne Zahlungen, Händler und Verwendungszwecke</li>
-          <li i18n="@@moneyAi.stays3">Ausgaben für Gesundheit, Kinder und Ämter: Sie stecken nur unerkannt in „Übriges“</li>
-          <li i18n="@@moneyAi.stays4">Namen deiner Sparziele und alles über deine Geldanlage: Coins, Wertpapiere, Edelmetalle und Immobilien</li>
-        </ul></div>
-    </div>
-    <details class="more" data-testid="money-ai-preview"><summary i18n="@@moneyAi.exact">Genauen Text ansehen</summary><p class="muted small" i18n="@@moneyAi.local">Die Vorschau entsteht auf deinem Rechner. Dabei wird nichts gesendet.</p><ng-container [ngTemplateOutlet]="sent" /></details>
-
-    <h3 i18n="@@moneyAi.decideTitle">3. Deine Entscheidung</h3>
-    <mat-checkbox [checked]="agreed()" [disabled]="!choice()" (change)="agreed.set($event.checked)" data-testid="money-ai-agree">@if (choice(); as x) { Ich willige ein, dass die App diese Angaben an {{ x.firm }} sendet, sobald ich eine Frage abschicke. } @else { <ng-container i18n="@@moneyAi.first">Wähle zuerst oben einen Anbieter.</ng-container> }</mat-checkbox>
-    <p class="muted small" i18n="@@moneyAi.free">Das ist freiwillig. Du kannst es jederzeit mit „Ausschalten“ widerrufen; ab dann geht nichts mehr hinaus. Bereits Gesendetes kann die App nicht zurückholen.</p>
-    <div class="send">
-      <button matButton="filled" type="button" [disabled]="!agreed() || !choice() || busy()" (click)="agree()" data-testid="money-ai-enable" i18n="@@moneyAi.enable">Einwilligen und einschalten</button>
-      <button matButton type="button" (click)="cancel()" data-testid="money-ai-cancel" i18n="@@moneyAi.cancel">Abbrechen</button>
-    </div>
-  </div>
-</ng-template>
 
 <ng-template #sent>
   @if (input(); as i) {

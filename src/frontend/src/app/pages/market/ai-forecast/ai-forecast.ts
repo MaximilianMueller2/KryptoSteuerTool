@@ -2,7 +2,6 @@ import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -11,12 +10,12 @@ import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { Observable, Subscription, of, switchMap } from 'rxjs';
 import { Alert } from '../../../core/alert/alert';
-import { AiAnalysis, AiApi, AiInput, AiModel, AiProviderId, AiRenewal, AiTarget, AiView } from '../../../core/api/ai-api';
+import { AI_NAMES, AiAnalysis, AiApi, AiInput, AiModel, AiRenewal, AiTarget, AiView } from '../../../core/api/ai-api';
 import { AiBlend } from '../../../core/api/forecast-api';
 import { errorMessage } from '../../../core/api/ks-api';
-import { AiKey } from '../../../core/ai/ai-key/ai-key';
+import { AiEnable } from '../../../core/ai/ai-enable/ai-enable';
 import { payAgain } from '../../../core/ai/pay-again';
-import { AiStore, removeQuestion } from '../../../core/ai/ai-store';
+import { AiStore, activeOf } from '../../../core/ai/ai-store';
 import { AiStatus } from '../ai-status/ai-status';
 import { AiReport } from '../ai-report/ai-report';
 import { recordText } from '../ai-readings';
@@ -33,7 +32,7 @@ const RENEWALS: { id: AiRenewal; name: string }[] = [
 /** KI als Ergänzung der Prognose: prüft und korrigiert die Rechnung der App. Läuft auf Knopfdruck, auf Wunsch auch regelmäßig, und zeigt vorher, was gesendet wird. */
 @Component({
   selector: 'ks-ai-forecast',
-  imports: [Alert, AiKey, AiReport, AiStatus, DatePipe, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, RouterLink],
+  imports: [Alert, AiEnable, AiReport, AiStatus, DatePipe, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, RouterLink],
   templateUrl: './ai-forecast.html',
   styleUrl: './ai-forecast.scss',
 })
@@ -63,18 +62,11 @@ export class AiForecast implements OnInit {
   protected readonly models = signal<AiModel[]>([]);
   protected readonly chosen = signal('');
 
-  private readonly picked = signal<AiProviderId | null>(null);
-  /** Gewählt, sonst zuletzt benutzt, sonst der erste mit Schlüssel. */
-  protected readonly provider = computed(() => {
-    const v = this.view()!;
-    const byId = (id: AiProviderId | null | undefined) => v.providers.find((p) => p.id === id);
-    const last = byId(v.analyses[0]?.provider);
-    return byId(this.picked()) ?? (last?.hasKey ? last : undefined) ?? v.providers.find((p) => p.hasKey) ?? v.providers[0];
-  });
-  protected readonly connected = computed(() => this.view()!.providers.some((p) => p.hasKey));
+  /** `null`, solange die KI nicht eingeschaltet ist. */
+  protected readonly provider = computed(() => activeOf(this.view()?.providers ?? null));
   protected readonly latest = computed(() => this.view()?.analyses[0] ?? null);
   protected readonly older = computed(() => this.view()?.analyses.slice(1) ?? []);
-  protected readonly records = computed(() => (this.view()?.records ?? []).map((r) => recordText(this.view()!.providers.find((p) => p.id === r.provider)?.name ?? r.provider, r)));
+  protected readonly records = computed(() => (this.view()?.records ?? []).map((r) => recordText(AI_NAMES[r.provider], r)));
 
   protected readonly many = computed(() => ({ crypto: 'Coins', stocks: 'Aktienmärkte', commodities: 'Rohstoffe', equities: 'Aktien' })[this.target()!.kind]);
   /** Eine einzelne Firma statt eines ganzen Markts. */
@@ -91,7 +83,13 @@ export class AiForecast implements OnInit {
   }
 
   ngOnInit(): void {
-    this.keys.changed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
+    this.keys.changed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      // Modelle und gesendeter Text gehören zum bisherigen Anbieter.
+      this.chosen.set('');
+      this.models.set([]);
+      this.input.set(null);
+      this.load();
+    });
     this.load();
   }
 
@@ -115,16 +113,9 @@ export class AiForecast implements OnInit {
     });
   }
 
-  protected pick(id: AiProviderId): void {
-    this.picked.set(id);
-    this.chosen.set('');
-    this.models.set([]);
-    this.input.set(null);
-  }
-
   /** Die Liste fragt die App erst ab, wenn jemand sie öffnet. */
   protected loadModels(open: boolean): void {
-    if (open && this.models().length === 0) this.api.models(this.provider().id).subscribe({ next: (m) => this.models.set(m), error: (e: unknown) => this.error.set(errorMessage(e)) });
+    if (open && this.models().length === 0) this.api.models(this.provider()!.id).subscribe({ next: (m) => this.models.set(m), error: (e: unknown) => this.error.set(errorMessage(e)) });
   }
 
   protected setPosts(on: boolean): void {
@@ -135,24 +126,18 @@ export class AiForecast implements OnInit {
   /** Danach steht das Ergebnis gleich da. */
   protected start(): void {
     const last = this.latest();
-    if (this.blend()?.state === 'Active' && last?.provider === this.provider().id && !payAgain(last.createdAtUtc)) return;
+    if (this.blend()?.state === 'Active' && last?.provider === this.provider()!.id && !payAgain(last.createdAtUtc)) return;
     this.open.set(true);
-    this.run(this.api.start(this.target(), this.provider().id, this.chosen(), this.sendsPosts()));
+    this.run(this.api.start(this.target(), this.provider()!.id, this.chosen(), this.sendsPosts()));
   }
 
-  /** Gilt für die gerade gewählte KI. */
   protected setRenewal(renewal: AiRenewal): void {
-    this.run(this.api.saveRenewal(this.target(), renewal, this.provider().id, this.chosen(), this.sendsPosts()).pipe(switchMap(() => (renewal === 'Off' ? of(null) : this.api.renew(this.target())))));
+    this.run(this.api.saveRenewal(this.target(), renewal, this.provider()!.id, this.chosen(), this.sendsPosts()).pipe(switchMap(() => (renewal === 'Off' ? of(null) : this.api.renew(this.target())))));
   }
 
   protected showInput(open: boolean): void {
     if (!open) this.input.set(null);
-    else this.api.input(this.target(), this.provider().id, this.sendsPosts()).subscribe({ next: (i) => this.input.set(i), error: (e: unknown) => this.error.set(errorMessage(e)) });
-  }
-
-  protected removeKey(): void {
-    const { id, name } = this.provider();
-    if (confirm(removeQuestion(name))) this.keys.remove(id).subscribe({ error: (e: unknown) => this.error.set(errorMessage(e)) });
+    else this.api.input(this.target(), this.provider()!.id, this.sendsPosts()).subscribe({ next: (i) => this.input.set(i), error: (e: unknown) => this.error.set(errorMessage(e)) });
   }
 
   protected remove(analysis: AiAnalysis): void {
