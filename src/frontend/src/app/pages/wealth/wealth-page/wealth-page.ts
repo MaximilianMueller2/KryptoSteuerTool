@@ -20,6 +20,7 @@ import { ConnectionStore } from '../../../core/stores/connection-store';
 import { CashFlow } from '../cash-flow/cash-flow';
 import { DepotLens } from '../depot-lens/depot-lens';
 import { HoldingsTable } from '../holdings-table/holdings-table';
+import { OpenFutures } from '../open-futures/open-futures';
 import { PossessionForm } from '../possession-form/possession-form';
 import { WealthEquivalent } from '../wealth-equivalent/wealth-equivalent';
 import { WealthGroup } from '../wealth-group/wealth-group';
@@ -38,7 +39,7 @@ interface Editing { id: string | null; value: Partial<PossessionValue> }
 /** Cockpit: alle Besitztümer mit aktuellem Wert, Aufteilung und Verlauf. */
 @Component({
   selector: 'ks-wealth-page',
-  imports: [Alert, RouterLink, CashFlow, DepotLens, HoldingsTable, MatButtonModule, MatIconModule, MatProgressBarModule, NextPage, PossessionForm, StaleNotice, WealthEquivalent, WealthGroup, WealthHistory, WealthPie, WealthPlaces, WealthSummary],
+  imports: [Alert, RouterLink, CashFlow, DepotLens, HoldingsTable, MatButtonModule, MatIconModule, MatProgressBarModule, NextPage, OpenFutures, PossessionForm, StaleNotice, WealthEquivalent, WealthGroup, WealthHistory, WealthPie, WealthPlaces, WealthSummary],
   templateUrl: './wealth-page.html',
   styleUrl: './wealth-page.scss',
 })
@@ -55,7 +56,7 @@ export class WealthPage {
   private flowRequest?: Subscription;
   private readonly live = signal<LivePrices | null>(null);
   protected readonly view = computed(() => (this.stored() ? withLive(this.stored()!, this.live()) : null));
-  /** Bestand laut Buchungen mit Haltefristen; die Mengen darüber kommen dagegen von der Börse, wo es geht. */
+  /** Bestand mit Haltefristen; die Menge nennt die Börse, wo es geht. */
   protected readonly holdings = remembered<Holding[]>('holdings');
   protected readonly prices = computed(() => (this.view() ? pricesOf(this.view()!, this.live()) : null));
   protected readonly history = remembered<WealthHistoryView>('wealth-history');
@@ -126,7 +127,7 @@ export class WealthPage {
       const next = this.connections.balancesAt();
       if (next === at) return;
       at = next;
-      untracked(() => this.load());
+      untracked(() => (this.load(), this.loadHoldings()));
     });
   }
 
@@ -135,6 +136,10 @@ export class WealthPage {
     this.loadHistory();
     this.flowRequest?.unsubscribe();
     this.flowRequest = this.api.cashFlow().subscribe({ next: this.takeFlow, error: () => undefined });
+    this.loadHoldings();
+  }
+
+  private loadHoldings(): void {
     this.holdingsRequest?.unsubscribe();
     this.holdingsRequest = this.ksApi.holdings().subscribe({
       next: (h) => {

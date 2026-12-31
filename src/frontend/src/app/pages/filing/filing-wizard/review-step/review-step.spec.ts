@@ -327,4 +327,15 @@ describe('ReviewStep', () => {
     await fixture.whenStable();
     expect(text(fixture, 'wanted-done')).toContain('Zu ADA ist für');
   });
+
+  it('zeigt Hinweise zu Futures, ohne sie als offen zu zählen', async () => {
+    const { http, fixture } = create();
+    await fixture.whenStable();
+    http.expectOne('/api/accounts').flush(accounts);
+    review(http).flush({ open: [item('MissingFutures', [], 't1')], decisions: [], openings: [] });
+    await fixture.whenStable();
+    expect(el(fixture, 'empty')).not.toBeNull();
+    expect(text(fixture, 'data-hint')).toContain('Ein Teil deiner Futures-Geschichte fehlt');
+    expect(fixture.nativeElement.querySelector('section.group')).toBeNull();
+  });
 });

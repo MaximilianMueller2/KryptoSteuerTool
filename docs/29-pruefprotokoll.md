@@ -8,6 +8,14 @@ So sieht ein Eintrag aus: Datum, Aufgabe mit Nummer, Zahl der Tests je Suite, Li
 
 ## Einträge
 
+### 31.12.2026: Bestand ohne verbrauchte Coins, offene Futures sichtbar (#173)
+
+- **Gemeldet:** Der Bestand an USDT war viel zu hoch, offene Futures fehlten. **Ursache:** Verluste, Gebühren und Funding aus Futures gingen in die Anlage KAP ein, minderten aber nie den Bestand; Gewinne erhöhten ihn nicht. „Vermögen“ kannte außerdem das Anfangsguthaben im Futures-Bereich nicht. So gab es drei verschiedene Mengen.
+- **Backend:** Domain 33, TaxEngine 250, Importers 1.941 und Api 316 Tests bestanden. Neu geprüft: Golden-Szenario 20 (von Hand gerechnet), Verrechnung je Tag, fehlende Coins bei Stablecoins (Hinweis) und bei Bitcoin (Frage), gleiche Menge in Steuer, Vermögen und Datei, Menge der Börse geht vor, offene Positionen bei Bitget (beide Kontoarten) und Bybit, dazu einmal die ganze Kette über HTTP.
+- **Ein Test angepasst:** Futures in Bitcoin ohne bekannten Kauf fragen jetzt nach der Herkunft; der ältere Test bekam deshalb einen Kauf.
+- **Mit einem echten Bitget-Export** (nur lokal): Bestand in „Steuer“ und „Vermögen“ gleich und genau so hoch wie der letzte Kontostand der Dateien aus Spot und Futures.
+- **Frontend:** 918 Tests, Lint und Build ohne Fehler. **Im Browser** die Seite „Bestand“ mit erfundenen Positionen: 320, 360 in „Sehr groß“, 390 hell und dunkel, 900, 1280 hell und dunkel, 3840 px. Nichts ragt hinaus.
+- **Nicht geprüft:** offene Positionen mit einem echten Schlüssel, nur mit nachgestellten Antworten. Kraken Futures nennt sie noch nicht einzeln. Die Regel, dass in Coins bezahlte Verluste ein Abgang nach § 23 sind, ist eine Übertragung ohne ausdrückliche amtliche Aussage (ADR 0005).
 ### 31.12.2026: Schneller und sparsamer: Finanzplan, Steuerreport, Speicher (#172)
 
 - **Backend:** Domain 33, TaxEngine 242, Importers 1.927 und Api 315 Tests bestanden. Neu geprüft: Rechnet die Vorausschau einen früheren Monat nach, kennt sie nur, was bis dahin bezahlt war; eine kopierte Zahlung mit anderem Händler behält nicht dessen Namen.

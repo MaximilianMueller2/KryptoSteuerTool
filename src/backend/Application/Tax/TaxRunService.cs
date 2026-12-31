@@ -39,7 +39,7 @@ public sealed class TaxRunService(ITaxDataStore store, TaxDataCache cache, IAcco
             counts = computed.Counts,
             findings = computed.Result.Findings.Select(f => new { kind = f.Kind.ToString(), f.Message, f.TransactionId, f.AssetId, f.TaxYear }),
             byAccount,
-            isDraft = computed.Result.Findings.Count > 0,
+            isDraft = OpenPoints.Count(computed.Result.Findings) > 0,
         };
         var snapshotJson = JsonSerializer.Serialize(snapshot, Json);
 
@@ -259,7 +259,7 @@ public sealed class TaxRunService(ITaxDataStore store, TaxDataCache cache, IAcco
     private static TaxRunResult Build(
         Guid id, int year, DateTimeOffset createdAt, string ruleSet, ComputedRun c, IReadOnlyList<TaxRunDiffEntry>? diff, bool unchanged,
         IReadOnlyList<AccountBreakdown> byAccount, IReadOnlyDictionary<Guid, string> names) =>
-        new(id, year, createdAt, ruleSet, c.InputHash, unchanged, c.Counts, c.Summary, c.Result.Findings, diff, IsDraft: c.Result.Findings.Count > 0, byAccount,
+        new(id, year, createdAt, ruleSet, c.InputHash, unchanged, c.Counts, c.Summary, c.Result.Findings, diff, IsDraft: OpenPoints.Count(c.Result.Findings) > 0, byAccount,
             NonCryptoSummary.Build(year, c.Input.Transactions, c.Input.Assets, names));
 
     private static string RuleSetLabel(TaxEngineInput input) =>

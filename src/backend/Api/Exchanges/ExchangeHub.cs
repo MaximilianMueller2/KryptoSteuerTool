@@ -37,6 +37,10 @@ public sealed record AccountBalance(
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlySet<string>? Covers { get; init; }
 
+    /// <summary>Siehe <see cref="ExchangeStanding.Positions"/>.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<FuturesPosition>? Positions { get; init; }
+
     /// <summary>Letzter bestätigter Stand, solange der Anbieter gestört ist (<see cref="Error"/>); sonst <c>null</c>.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public StoredStanding? LastKnown { get; init; }
@@ -104,10 +108,12 @@ public sealed class ExchangeHub(
 
         public IReadOnlySet<string>? Covers { get; init; }
 
+        public IReadOnlyList<FuturesPosition>? Positions { get; init; }
+
         /// <summary>Bei einer Störung der letzte Stand, den der Anbieter noch genannt hat.</summary>
         public StoredStanding? LastKnown { get; init; }
 
-        public StoredStanding? Confirmed => Error is null ? new(AtUtc, new ExchangeStanding(Amounts, OpenResults) { Papers = Papers, Covers = Covers }) : LastKnown;
+        public StoredStanding? Confirmed => Error is null ? new(AtUtc, new ExchangeStanding(Amounts, OpenResults) { Papers = Papers, Covers = Covers, Positions = Positions }) : LastKnown;
     }
 
     private readonly ConcurrentDictionary<Guid, State> _states = new();
@@ -340,7 +346,7 @@ public sealed class ExchangeHub(
         {
             await using var scope = scopes.CreateAsyncScope();
             if (await scope.ServiceProvider.GetRequiredService<IConnectionStore>().StandingAsync(target.AccountId, target.Provider, CancellationToken.None) is { } s && !state.Restored)
-                Interlocked.CompareExchange(ref state.Balance, new Balance(s.AtUtc, null, s.Standing.Balances, default) { OpenResults = s.Standing.OpenResults }, null);
+                Interlocked.CompareExchange(ref state.Balance, new Balance(s.AtUtc, null, s.Standing.Balances, default) { OpenResults = s.Standing.OpenResults, Positions = s.Standing.Positions }, null);
         }
         catch (Exception ex)
         {
@@ -379,6 +385,18 @@ public sealed class ExchangeHub(
         return await StatusAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Kontostände der Börsen, die auch die Buchungen liefern, ohne Werte in Euro. Bei einer Störung gilt der letzte bestätigte Stand,
+    /// solange keine Buchung jünger ist (<paramref name="lastBooking"/>); sonst fehlt das Konto und die Buchungen gelten.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, ExchangeStanding>> StandingsAsync(IReadOnlyDictionary<Guid, DateTimeOffset> lastBooking, CancellationToken cancellationToken)
+    {
+        var targets = (await TargetsAsync(cancellationToken)).Where(t => t.Traits is { Bookings: true, Live: true }).ToList();
+        var known = await Task.WhenAll(targets.Select(t => BalanceAsync(t, cancellationToken)));
+        return targets.Zip(known, (t, b) => (t.AccountId, Standing: b.Error is null || b.LastKnown?.AtUtc >= lastBooking.GetValueOrDefault(t.AccountId) ? b.Confirmed?.Standing : null))
+            .Where(x => x.Standing is not null).ToDictionary(x => x.AccountId, x => x.Standing!);
+    }
+
     /// <summary>Kontostände direkt von den Börsen, mit ungefährem EUR-Wert. Antwortet eine Börse langsam, gilt so lange ihr voriger Stand mit seiner Uhrzeit.</summary>
     public async Task<BalancesView> BalancesAsync(CancellationToken cancellationToken)
     {
@@ -405,7 +423,7 @@ public sealed class ExchangeHub(
             .OrderByDescending(i => i.EurValue ?? -1).ThenBy(i => i.Asset, StringComparer.Ordinal).ToList();
         var valued = items.Where(i => i.EurValue is not null).ToList();
         return new AccountBalance(target.AccountId, balance.AtUtc, null, items, items.Count == 0 ? 0m : valued.Count == 0 ? null : valued.Sum(i => i.EurValue!.Value),
-            items.Where(i => i.EurValue is null).Select(i => i.Asset).ToList(), target.Traits.OnlyCash) { OpenResults = balance.OpenResults.Select(Item).ToList(), Papers = balance.Papers, Covers = balance.Covers };
+            items.Where(i => i.EurValue is null).Select(i => i.Asset).ToList(), target.Traits.OnlyCash) { OpenResults = balance.OpenResults.Select(Item).ToList(), Papers = balance.Papers, Covers = balance.Covers, Positions = balance.Positions };
     }
 
     private async Task<Balance> BalanceAsync(Target target, CancellationToken cancellationToken)
@@ -469,7 +487,7 @@ public sealed class ExchangeHub(
             var connector = Connector(scope, target.Provider);
             var standing = await FriendlyAsync(connector, () => connector.GetStandingAsync(target.AccountId, timeout.Token), CancellationToken.None);
             var storedAt = await connector.BalancesStoredAtAsync(target.AccountId, timeout.Token);
-            return new(storedAt ?? clock.GetUtcNow(), null, Coins(standing.Balances), clock.GetUtcNow()) { OpenResults = Coins(standing.OpenResults), Papers = standing.Papers, Covers = standing.Covers };
+            return new(storedAt ?? clock.GetUtcNow(), null, Coins(standing.Balances), clock.GetUtcNow()) { OpenResults = Coins(standing.OpenResults), Papers = standing.Papers, Covers = standing.Covers, Positions = standing.Positions };
         }
         catch (ExchangeSyncException ex)
         {

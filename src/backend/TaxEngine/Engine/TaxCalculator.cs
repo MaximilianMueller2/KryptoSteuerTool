@@ -140,11 +140,19 @@ public static class TaxCalculator
             var openings = new Queue<OpeningBalance>(input.Openings.Where(o => o.Origin != OpeningOrigin.Unexplained).OrderBy(o => o.HeldAtUtc));
             foreach (var tx in ordered)
             {
+                SettleFutures(tx);
                 while (openings.TryPeek(out var next) && next.HeldAtUtc <= tx.TimestampUtc) SeedOpening(openings.Dequeue());
                 Process(tx);
             }
 
+            SettleFutures();
             foreach (var opening in openings) SeedOpening(opening);
+
+            foreach (var ((asset, year), missing) in _uncovered)
+                _findings.Add(new ReviewFinding(FindingKind.FuturesUncovered,
+                    $"Futures-Verluste, Gebühren und Funding nahmen {year} insgesamt {Amount(missing)} {Sym(asset)} mehr vom Konto, als laut den Daten da waren. " +
+                    "Die Einzahlung dazu fehlt. Für diese Coins ist weder Gewinn noch Verlust angesetzt; das Ergebnis der Futures selbst ist vollständig enthalten.",
+                    AssetId: asset, TaxYear: year, Quantity: missing));
 
             foreach (var (asset, range) in _missingFuturesRates)
                 _findings.Add(new ReviewFinding(FindingKind.MissingPrice,
@@ -436,7 +444,58 @@ public static class TaxCalculator
                 var feeEur = fee * rate.Value.Value;
                 _futures.Add(new FuturesRecord(tx.Id, tx.ExternalId, tx.TimestampUtc, BerlinTime.YearOf(tx.TimestampUtc), tx.AccountId, group.Key,
                     kind, main, amountEur, feeEur, rate.Value.Source, tx.Note));
+                if (!IsTracked(group.Key)) continue;
+                var key = (tx.AccountId, group.Key);
+                _unsettled[key] = new Unsettled((_unsettled.GetValueOrDefault(key)?.Net ?? 0m) + main - fee, tx, rate.Value.Value, rate.Value.Source);
             }
+        }
+
+        /// <summary>Was Futures seit der letzten anderen Buchung des Tages an Coins gebracht oder genommen haben.</summary>
+        private sealed record Unsettled(decimal Net, Transaction Last, decimal Rate, string Source);
+
+        private readonly Dictionary<(Guid Account, Guid Asset), Unsettled> _unsettled = [];
+
+        /// <summary>Coins, die Futures verbrauchten, ohne dass ein Zugang bekannt ist, je Coin und Jahr.</summary>
+        private readonly Dictionary<(Guid Asset, int Year), decimal> _uncovered = [];
+
+        /// <summary>
+        /// Futures werden in Coins abgerechnet: Ein Gewinn ist ein Zugang zum Marktwert, ein Verlust bezahlt mit Coins und ist damit ihr Abgang zum Marktwert.
+        /// Zusammengefasst wird je Tag und Coin, aber nie über eine andere Buchung des Kontos hinweg, damit jeder Handel den Bestand vorfindet, der da war.
+        /// </summary>
+        private void SettleFutures(Transaction? next = null)
+        {
+            if (_unsettled.Count == 0) return;
+            var futures = next?.Type is TransactionType.FuturesPnL or TransactionType.FundingFee or TransactionType.Liquidation or TransactionType.Fee;
+            var day = next is null ? default : BerlinTime.DateOf(next.TimestampUtc);
+            foreach (var (key, u) in _unsettled.ToList())
+            {
+                // Umbuchungen innerhalb der Börse haben keine Beine und ändern den Bestand nicht.
+                if (next is not null && (futures || next.AccountId != key.Account || next.Legs.Count == 0) && BerlinTime.DateOf(u.Last.TimestampUtc) == day) continue;
+                _unsettled.Remove(key);
+                if (u.Net == 0 || IsBlocked(u.Last, key.Asset)) continue;
+                if (u.Net > 0) Acquire(u.Last, key.Asset, u.Net, u.Net * u.Rate, LotKind.Futures, u.Last.TimestampUtc);
+                else PayFutures(u, key.Asset, -u.Net);
+            }
+        }
+
+        private void PayFutures(Unsettled u, Guid asset, decimal quantity)
+        {
+            if (AssetOf(asset)?.Class == AssetClass.Stablecoin)
+            {
+                // Bei Stablecoins hielte eine fehlende Einzahlung sonst jede spätere Buchung an, obwohl fast nichts am Ergebnis hängt.
+                if (OpeningUnresolved(u.Last, asset, quantity)) return;
+                var held = Pool(u.Last.AccountId, asset).Sum(l => l.Remaining);
+                if (held + Dust < quantity)
+                {
+                    var year = (asset, BerlinTime.YearOf(u.Last.TimestampUtc));
+                    _uncovered[year] = _uncovered.GetValueOrDefault(year) + quantity - held;
+                    quantity = held;
+                }
+
+                if (quantity <= Dust) return;
+            }
+
+            Dispose(u.Last, u.Last.AccountId, asset, quantity, quantity * u.Rate, 0m, u.Source, "Futures: Verlust, Gebühren und Funding des Tages, mit Coins bezahlt (Abgang zum Marktwert)");
         }
 
         // ---- Transfers ----
@@ -555,9 +614,29 @@ public static class TaxCalculator
         private readonly List<OpeningRecord> _openings = [];
         private readonly List<OpeningBalance> _unresolvedOpenings = [];
 
+        /// <summary>
+        /// Im Futures-Bereich verschwanden Coins, bevor die Buchungen dort beginnen oder in einer Lücke. Sie sind weg, aber wann und wofür, ist unbekannt:
+        /// Sie verlassen den Bestand ohne Verkauf, und ein Hinweis nennt den Zeitraum.
+        /// </summary>
+        private void RemoveLost(OpeningBalance o)
+        {
+            SettleFutures();
+            var pool = Pool(o.AccountId, o.AssetId);
+            _strategy.Consume(Ordered(pool), Math.Min(-o.Quantity, pool.Sum(l => l.Remaining)));
+            var until = Day(o.HeldAtUtc);
+            _findings.Add(new ReviewFinding(FindingKind.MissingFutures,
+                $"{(o.AfterUtc is { } after && Day(after) != until ? $"Zwischen dem {Day(after)} und dem {until}" : $"Bis zum {until}")} gingen im Futures-Bereich {Amount(-o.Quantity)} {Sym(o.AssetId)} ab, " +
+                "zu denen die Buchungen fehlen. Wahrscheinlich sind es Verluste, Gebühren oder Funding. Sie fehlen in der Futures-Summe. Ein älterer Export der Futures-Buchungen schließt die Lücke.",
+                AssetId: o.AssetId, AccountId: o.AccountId, TaxYear: BerlinTime.YearOf(o.HeldAtUtc), AtUtc: o.HeldAtUtc, Quantity: -o.Quantity));
+        }
+
+        private static string Amount(decimal quantity) => quantity.ToString("0.########", German);
+
         private void SeedOpening(OpeningBalance o)
         {
-            if (!IsTracked(o.AssetId) || o.Quantity <= 0) return;
+            if (!IsTracked(o.AssetId)) return;
+            if (o.Quantity < 0) { RemoveLost(o); return; }
+            if (o.Quantity == 0) return;
             var at = o.Purchase?.AcquiredAtUtc ?? o.HeldAtUtc;
             var market = o.Purchase is { CostEur: null } ? ValueOf(o.AssetId, o.Quantity, at) : null;
             if (o.Purchase is null || (o.Purchase.CostEur ?? market?.Value) is not { } cost)
@@ -604,6 +683,7 @@ public static class TaxCalculator
                     ? $"Am {day} stieg der Bestand laut Datei um {coins}, ohne dass die Datei einen Kauf oder eine Einzahlung nennt."
                     : $"Zwischen dem {Day(after)} und dem {day} stieg der Bestand laut Datei um {coins}, ohne dass die Datei einen Kauf oder eine Einzahlung nennt.",
                 OpeningOrigin.OtherArea => $"Am {day} kamen {coins} aus einem anderen Bereich der Plattform (z. B. Funding, Earn, Futures) in den Spot-Bereich. Wie sie dorthin kamen, steht nicht in der Datei.",
+                OpeningOrigin.FuturesWallet => $"Im Futures-Bereich lagen am {day} {coins} mehr, als die Buchungen erklären.",
                 OpeningOrigin.ReviewedBooking => $"Am {day} kamen {coins} über eine Buchung dazu, die du nur als geprüft bestätigt hast. Ohne Kaufpreis zählen sie nicht mit.",
                 _ => $"{coins} lagen am {day} schon auf dem Konto.",
             };

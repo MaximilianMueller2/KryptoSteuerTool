@@ -81,7 +81,27 @@ public sealed class BybitFetcher(IBybitClient client)
         foreach (var category in new[] { "FlexibleSaving", "OnChain" })
             foreach (var position in Rows(await client.GetAsync("/v5/earn/position", [new("category", category)], cancellationToken), "list")) Add(position, ("amount", 1));
 
-        return new ExchangeStanding(totals, open);
+        return new ExchangeStanding(totals, open) { Positions = await PositionsAsync(open.Keys, cancellationToken) };
+    }
+
+    /// <summary>Offene Futures der Coins, die ein offenes Ergebnis haben; <c>null</c>, wenn Bybit sie nicht nennt.</summary>
+    private async Task<IReadOnlyList<FuturesPosition>?> PositionsAsync(IEnumerable<string> coins, CancellationToken cancellationToken)
+    {
+        var positions = new List<FuturesPosition>();
+        foreach (var coin in coins)
+        {
+            var category = coin is "USDT" or "USDC" ? "linear" : "inverse";
+            var rows = await OptionalAsync(async () => Rows(await client.GetAsync("/v5/position/list", [new("category", category), new("settleCoin", coin)], cancellationToken), "list").ToList());
+            if (rows is null) return null;
+            foreach (var p in rows)
+            {
+                decimal? Of(string field) => decimal.TryParse(BybitJson.Text(p, field), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : null;
+                if (Of("size") is null or 0) continue;
+                positions.Add(new(BybitJson.Text(p, "symbol") ?? "?", BybitJson.Text(p, "side") != "Sell", coin, Of("size"), Of("positionIM"), Of("leverage"), Of("avgPrice"), Of("markPrice"), Of("unrealisedPnl")));
+            }
+        }
+
+        return positions;
     }
 
     private static async Task<IReadOnlyList<JsonElement>?> OptionalAsync(Func<Task<List<JsonElement>>> fetch)

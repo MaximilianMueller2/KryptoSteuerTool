@@ -27,6 +27,7 @@ export class HoldingsTable {
   /** Ab wann ein Verkauf steuerfrei ist; bei mehreren Käufen gilt das Datum nur für den ältesten Teil. */
   protected freeText(h: Holding): string {
     if (h.open) return 'Punkte offen';
+    if (h.quantity === 0) return 'nichts mehr da';
     const from = new Date(h.nextTaxFreeFrom);
     const date = from.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
     if (from.getTime() <= Date.now()) return h.lots === 1 || h.taxFreeQuantity >= h.quantity ? 'steuerfrei' : 'ein Teil steuerfrei';

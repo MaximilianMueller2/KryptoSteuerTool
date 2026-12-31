@@ -451,4 +451,22 @@ describe('laufende Kurse im Cockpit', () => {
     expect(el(fixture, 'error')).toBeNull();
     expect(click).toBeDefined();
   });
+
+  it('zeigt offene Futures getrennt vom Bestand und nennt Unbekanntes unbekannt', async () => {
+    const futures: WealthView['futures'] = [
+      { accountId: 'a1', account: 'Börse', connected: true, positions: [{ market: 'BTCUSDT', long: true, coin: 'USDT', size: 0.01, margin: 100, marginEur: 90, leverage: 5, entryPrice: 50000, markPrice: 49000, result: -10, resultEur: -9 }] },
+      { accountId: 'a2', account: 'Zweite', connected: false, positions: null },
+    ];
+    const { fixture } = await open(view({ futures }), null, [holding({ asset: 'USDT', quantity: 130, booked: 900, inFutures: 100 })], 'bestand');
+    expect(text(fixture, 'futures-margin')).toContain('90,00 €');
+    expect(text(fixture, 'futures-position')).toContain('BTC/USDT');
+    expect(text(fixture, 'futures-position')).toContain('Long (setzt auf steigend) · 5-fach · Börse');
+    expect(text(fixture, 'futures')).toContain('in Futures. Stand jetzt:');
+    expect(text(fixture, 'futures-unknown')).toContain('steht in keiner Datei');
+    expect(el(fixture, 'futures-unknown')!.querySelector('a')!.getAttribute('href')).toBe('/konten?konto=a2');
+    expect(text(fixture, 'futures')).toContain('keine Haltefrist');
+    expect(text(fixture, 'in-futures')).toBe('davon 100 als Sicherheit in Futures');
+    expect(text(fixture, 'booked')).toBe('laut Buchungen 900');
+    expect(text(fixture, 'booked-why')).toContain('nennt weniger');
+  });
 });

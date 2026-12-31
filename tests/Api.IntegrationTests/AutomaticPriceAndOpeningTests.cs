@@ -115,6 +115,7 @@ public sealed class AutomaticPriceAndOpeningTests : IAsyncLifetime
             .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
         var csv = """
             id,timestamp,type,asset,amount,counter_asset,counter_amount,fee_asset,fee
+            b1,2025-01-05T10:00:00Z,Buy,BTC,0.02,EUR,2000,,
             f1,2025-01-10T10:00:00Z,FundingFee,BTC,-0.01,,,,
             f2,2025-01-10T11:00:00Z,FundingFee,BTC,-0.01,,,,
             f3,2025-01-20T10:00:00Z,FuturesPnL,BTC,0.1,,,,

@@ -69,7 +69,18 @@ public sealed record WealthView(
 
     /// <summary>Bewegungen seit dem letzten Export, die noch niemandem zugeordnet sind; waren es Käufe, fehlen sie im Vermögen.</summary>
     public IReadOnlyList<OpenMoves> OpenMoves { get; init; } = [];
+
+    /// <summary>Offene Futures je Konto, auch Konten mit Futures-Handel, bei denen die App keine Positionen kennt.</summary>
+    public IReadOnlyList<FuturesAccount> Futures { get; init; } = [];
 }
+
+/// <param name="Connected">Die Börse ist verbunden; ohne Verbindung kann die App offene Positionen nicht kennen, weil keine Datei sie nennt.</param>
+/// <param name="Positions"><c>null</c>, wenn sie unbekannt sind; das heißt nicht, dass nichts offen ist.</param>
+public sealed record FuturesAccount(Guid AccountId, string Account, bool Connected, IReadOnlyList<OpenPosition>? Positions);
+
+/// <summary>Offene Futures-Position mit Werten in Euro, soweit ein Kurs bekannt ist.</summary>
+public sealed record OpenPosition(
+    string Market, bool Long, string Coin, decimal? Size, decimal? Margin, decimal? MarginEur, decimal? Leverage, decimal? EntryPrice, decimal? MarkPrice, decimal? Result, decimal? ResultEur);
 
 /// <summary>Alles, was der <see cref="WealthBuilder"/> braucht.</summary>
 /// <param name="Live">Kontostände der erreichbaren Börsen; sie ersetzen den Bestand laut Buchungen.</param>
@@ -82,6 +93,9 @@ public sealed record WealthInput(
     IReadOnlyDictionary<Guid, Quote> Quotes, IReadOnlyList<Possession> Possessions,
     IReadOnlyDictionary<Guid, decimal>? CoinThen = null)
 {
+    /// <summary>Offene Futures je Konto, soweit die Börse sie nennt; fehlt ein Konto, sind sie unbekannt.</summary>
+    public IReadOnlyDictionary<Guid, IReadOnlyList<FuturesPosition>> Positions { get; init; } = new Dictionary<Guid, IReadOnlyList<FuturesPosition>>();
+
     /// <summary>Letzter bekannter Tageskurs je Coin; er gilt nur, solange kein laufender Kurs da ist.</summary>
     public IReadOnlyDictionary<string, Quote> LastPrices { get; init; } = new Dictionary<string, Quote>();
     /// <summary>Konten, deren Kontostand nur das Geld nennt: Coins und Wertpapiere kommen dort weiter aus den Buchungen.</summary>

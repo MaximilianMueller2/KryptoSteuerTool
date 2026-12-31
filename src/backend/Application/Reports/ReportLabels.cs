@@ -40,6 +40,7 @@ public static class ReportLabels
     {
         OpeningOrigin.MissingRows => "Bestand steigt laut Datei ohne Buchung. ",
         OpeningOrigin.OtherArea => "Umbuchung aus einem Bereich der Plattform, der nicht im Export steht. ",
+        OpeningOrigin.FuturesWallet => "Guthaben im Futures-Bereich laut Kontostand der Datei. ",
         OpeningOrigin.ReviewedBooking => "Zugang aus einer Buchung ohne Gegenbuchung. ",
         OpeningOrigin.Unexplained => "Herkunft in den Daten nicht erkennbar. ",
         _ => "",

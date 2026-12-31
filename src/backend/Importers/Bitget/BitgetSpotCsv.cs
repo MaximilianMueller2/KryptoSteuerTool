@@ -201,19 +201,29 @@ internal static class BitgetSpotCsv
 
     /// <summary>
     /// Bestände ohne Zugang in der Datei, je Coin über alle Dateien eines Kontos: vor der ersten Zeile, zwischen zwei Zeilen oder aus einem anderen Bereich von
-    /// Bitget. Was vorher auf demselben Weg verschwand (z. B. in Earn angelegt), wird gegengerechnet. Die Nummern steigen mit der Zeit und hängen nicht von der Zeitzone ab.
+    /// Bitget. Was vorher auf demselben Weg verschwand (z. B. in Earn angelegt), wird gegengerechnet. Lag der Coin auch in Futures, zählen beide Kontostände
+    /// zusammen (<see cref="BitgetAreas"/>). Die Nummern steigen mit der Zeit und hängen nicht von der Zeitzone ab.
     /// </summary>
-    public static IReadOnlyList<CoinOpening> Openings(IEnumerable<RawRecord> records) =>
-        InOrder(records).Where(x => x.Row.Available is not null)
-            .GroupBy(x => x.Row.Coin, StringComparer.OrdinalIgnoreCase)
-            .SelectMany(coin => Unexplained(coin.Key, [.. coin]))
-            .ToList();
+    public static IReadOnlyList<CoinOpening> Openings(IReadOnlyCollection<RawRecord> records, IReadOnlyList<BitgetStep> futures)
+    {
+        var inFutures = futures.ToLookup(s => s.Coin, StringComparer.OrdinalIgnoreCase);
+        var spot = InOrder(records).Where(x => x.Row.Available is not null).ToLookup(x => x.Row.Coin, StringComparer.OrdinalIgnoreCase);
+        return
+        [
+            .. spot.Where(coin => !inFutures.Contains(coin.Key)).SelectMany(coin => Unexplained(coin.Key, [.. coin])),
+            .. inFutures.SelectMany(coin => BitgetAreas.Walk(coin.Key, [.. spot[coin.Key].Select(StepOf), .. coin], UsdStablecoins.Contains(coin.Key))),
+        ];
+    }
+
+    private static BitgetStep StepOf((RawRecord Raw, Row Row) x) =>
+        new(x.Raw.Id, x.Row.Id, x.Row.Coin, Futures: false, Before(x.Row).Before, x.Row.Available!.Value,
+            Is(x.Row, "Transfer out") ? -Math.Abs(x.Row.Amount) : Is(x.Row, "Transfer in") ? Math.Abs(x.Row.Amount) : 0m);
 
     public static IReadOnlyList<SourceRow> SourceRows(IEnumerable<RawRecord> records) =>
         InOrder(records).Select(x => new SourceRow(x.Raw.Id, x.Row.Coin, x.Row.Type, x.Row.Amount + x.Row.Fee, x.Row.Available)).ToList();
 
     private static IEnumerable<(RawRecord Raw, Row Row)> InOrder(IEnumerable<RawRecord> records) =>
-        records.SelectMany(raw => CsvReader.Read(System.Text.Encoding.UTF8.GetBytes(raw.Payload)).Skip(1).Select(csv => (Raw: raw, Row: Read(csv))))
+        records.Where(raw => raw.ExternalId!.StartsWith(IdPrefix, StringComparison.Ordinal)).SelectMany(raw => CsvReader.Read(System.Text.Encoding.UTF8.GetBytes(raw.Payload)).Skip(1).Select(csv => (Raw: raw, Row: Read(csv))))
             .DistinctBy(x => (x.Row.Id, x.Row.Coin)).OrderBy(x => x.Row.Id.Length).ThenBy(x => x.Row.Id, StringComparer.Ordinal);
 
     private static IEnumerable<CoinOpening> Unexplained(string coin, List<(RawRecord Raw, Row Row)> rows)
