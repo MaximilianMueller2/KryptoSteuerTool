@@ -2,10 +2,11 @@
   <div class="columns">
     <section class="panel" data-testid="saving-now">
       <h2 i18n="@@savingNow.title">Was du heute zurücklegst</h2>
-      @if (v.fixed) { <p class="figure" data-testid="now-fixed"><strong>{{ euros(v.fixed) }}</strong>{{ ' ' }}<span>gehen jeden Monat auf {{ v.to }}@if (v.since) {, seit {{ monthOf(v.since) }}}. Das sind {{ percentOf(v.fixed / plan().income!) }} deines Einkommens.</span></p> }
-      @else { <p class="figure" data-testid="now-average"><strong>{{ euros(v.kept) }}</strong>{{ ' ' }}<span i18n="@@savingNow.average">legst du im Schnitt der Monate zurück. Eine feste Überweisung jeden Monat hat die App nicht gefunden.</span></p> }
+      @if (v.fixed) { <p class="figure" data-testid="now-fixed"><strong>{{ euros(v.fixed) }}</strong>{{ ' ' }}<span>{{ v.how }} auf {{ v.to }}@if (v.since) {, seit {{ monthOf(v.since) }}}. Das sind {{ percentOf(v.fixed / plan().income!) }} deines Einkommens.</span></p>
+        @if (v.returned) { <p class="small" data-testid="now-returned">{{ euros(v.returned) }} davon hast du im Schnitt dort wieder ausgegeben oder zurückgeholt. Zurückgelegt sind also {{ euros(v.kept) }} im Monat.</p> } }
+      @else { <p class="figure" data-testid="now-average"><strong>{{ euros(v.kept) }}</strong>{{ ' ' }}<span i18n="@@savingNow.average">legst du im Schnitt der Monate zurück. Eine Regel dahinter hat die App nicht gefunden.</span></p> }
       @if (v.more) { <p class="more-line" data-testid="now-more"><mat-icon aria-hidden="true">add</mat-icon><span><strong>{{ euros(v.more) }}</strong> im Monat wären nach deinen üblichen Kosten zusätzlich möglich.</span></p> }
-      @else if (v.over) { <p class="more-line" data-testid="now-over"><mat-icon aria-hidden="true">info</mat-icon><span>Das sind {{ euros(v.over) }} mehr, als nach deinen üblichen Kosten im Monat übrig bleibt. Der Rest kommt aus früherem Guthaben.</span></p> }
+      @else if (v.over) { <p class="more-line" data-testid="now-over"><mat-icon aria-hidden="true">info</mat-icon><span>{{ v.returned ? 'Auch ohne das wieder Ausgegebene sind das ' : 'Das sind ' }}{{ euros(v.over) }} mehr, als nach deinen üblichen Kosten im Monat übrig bleibt. So viel kommt im Schnitt aus früherem Guthaben.</span></p> }
       @else { <p class="more-line" data-testid="now-all"><mat-icon aria-hidden="true">check</mat-icon><span i18n="@@savingNow.all">Damit legst du alles zurück, was nach deinen üblichen Kosten übrig bleibt. Mehr geht nur, wenn du an den Ausgaben etwas änderst.</span></p> }
       <h3>So verteilen sich deine {{ euros(plan().income!) }} im Monat</h3>
       <ks-split-bar [parts]="v.parts" />

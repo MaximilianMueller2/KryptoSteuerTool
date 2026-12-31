@@ -7,6 +7,7 @@ import { BarPeriod, PeriodBars } from '../../../core/charts/period-bars/period-b
 import { formatDay, formatEur, formatEurShort } from '../../../core/charts/scales';
 import { entryId } from '../../../core/navigation/sub-page';
 import { isCovered, windowOf } from '../../wealth/cash-flow/flow-topics';
+import { noticeable } from '../budget/budget-view';
 import { Assignment, CategoryList } from '../category-list/category-list';
 import { SavingRate } from '../saving-rate/saving-rate';
 import { notesOf, percentOf, wordOf } from '../saving-rate/saving-view';
@@ -21,7 +22,7 @@ const keyOf = (m: SpendingMonth) => m.month.slice(0, 7);
 const nameOf = (key: string) => long.format(dateOf(key));
 
 /** Ab diesem Betrag und Teil des Monats fragt die App nach einer Zahlung, die sie nicht zuordnen konnte. */
-const UNCLEAR_EUR = 200, UNCLEAR_PART = 0.2;
+const UNCLEAR_TIMES = 4, UNCLEAR_PART = 0.2;
 
 /** Das Jahr in Säulen, darunter der gewählte Monat mit Sparrate, Anteilen und Kategorien. */
 @Component({ selector: 'ks-spending', imports: [CategoryList, MatButtonModule, MatIconModule, PeriodBars, RouterLink, SavingRate, SharesBar], templateUrl: './spending.html', styleUrl: './spending.scss' })
@@ -104,7 +105,7 @@ export class Spending {
     const key = this.picked();
     if (!key || !this.view().saving) return null;
     const p = this.view().payments.filter((x) => x.category === 'Unknown' && x.amount < 0 && x.day.startsWith(key)).sort((a, b) => a.amount - b.amount)[0];
-    return p && -p.amount >= Math.max(UNCLEAR_EUR, UNCLEAR_PART * totalOf(this.chosen()[0])) ? { payment: p, amount: formatEur(-p.amount), name: titleOf(p), day: formatDay(p.day) } : null;
+    return p && -p.amount >= Math.max(UNCLEAR_TIMES * noticeable(this.view().saving?.income), UNCLEAR_PART * totalOf(this.chosen()[0])) ? { payment: p, amount: formatEur(-p.amount), name: titleOf(p), day: formatDay(p.day) } : null;
   });
   protected readonly figures = computed(() => {
     const [months, s] = [this.chosen(), this.summary()];

@@ -33,7 +33,7 @@ export function hintText(h: Hint): HintText {
     case 'Raised': return say('trending_up', `${name} ist teurer geworden`, `Seit dem ${day}, das sind ${amount} mehr im Jahr.`);
     case 'GoalLate': return say('flag', `„${name}“ wird bis ${monthOf(h.day!)} nicht fertig`, `Dafür müsstest du ${euros(h.amount ?? 0)} im Monat zurücklegen, so viel ist nicht frei.`);
     case 'IncomeLow': return say('south_east', `Im ${monthOf(h.day!)} kam deutlich weniger herein`, `${euros(h.amount ?? 0)} weniger als sonst. Bleibt das so, lohnt ein Blick auf die festen Kosten.`);
-    case 'Slipping': return say('savings', 'Zwei Monate unter deiner Sparrate', `Im Schnitt fehlten ${euros(h.amount ?? 0)} im Monat. Passt die Vereinbarung noch, oder ist sie zu streng?`);
+    case 'Slipping': return say('savings', 'Zwei Monate unter deinem Sparziel', `Im Schnitt fehlten ${euros(h.amount ?? 0)} im Monat. Passt das Ziel noch, oder ist es zu streng?`);
     case 'ReviewDue': return say('event_available', 'Zeit für deinen kurzen Blick auf die Finanzen', 'Fünf Minuten genügen. Das meiste hat die App schon nachgesehen.');
     case 'Idea': {
       const t = textOf(h.idea!);

@@ -5,6 +5,9 @@ export const euros = (v: number): string => `${(Math.round(v) || 0).toLocaleStri
 const long = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 export const monthOf = (day: string): string => long.format(new Date(`${day}T00:00:00Z`));
 
+/** Ab hier fällt ein Unterschied auf: 2 % vom Einkommen, also 50 € bei 2.500 €. Ohne bekanntes Einkommen 50 €. */
+export const noticeable = (income: number | null | undefined): number => (income && income > 0 ? Math.max(5, income * 0.02) : 50);
+
 export interface BudgetPart { id: string; label: string; note: string; color: string; value: number; /** Breite im Balken in Prozent. */ width: number }
 
 /** Wohin das Einkommen geht. Reicht es nicht, füllen die Kosten den Balken allein. Leer, solange die Kosten nicht bekannt sind. */

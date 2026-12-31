@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Der Finanzplan richtet sich nach dir:** Die App erkennt jetzt selbst, wie du sparst, ob jede Woche, jeden Monat, alle drei Monate, als Teil deines Einkommens oder mal mehr, mal weniger. Das ist dein Sparziel, bis du ein eigenes setzt, und du kannst es abschalten. Auch Lohn alle zwei Wochen, Schichtarbeit, Saisonarbeit, Selbstständigkeit und ein gemeinsames Haushaltskonto rechnet sie richtig.
+- **Was für dich viel Geld ist:** Ob eine Ausgabe groß ist oder ein Hinweis erscheint, hängt jetzt von deinem Einkommen ab und nicht mehr von festen Beträgen. Auch die Länge deiner Reserve ermittelt die App aus deinen Monaten, solange du nichts anderes wählst.
+- **Klarer Satz statt Rätsel:** Überweist du mehr aufs Depot, als übrig bleibt, steht jetzt dabei, wie viel du dort wieder ausgegeben hast und was wirklich zurückgelegt ist.
 - **Offene Futures auf einen Blick:** Unter „Vermögen“, „Bestand“ siehst du jetzt, was gerade in Futures steckt: Markt, Richtung, Hebel, Sicherheit und Ergebnis bis jetzt. Dafür muss die Börse verbunden sein. Eine Haltefrist gibt es für Futures nicht, das steht dort dabei.
 - **Berichtigt, bitte ansehen:** Verluste und Gebühren aus Futures haben deinen Bestand an USDT bisher nicht gemindert, Gewinne ihn nicht erhöht. Die App zeigte deshalb mehr USDT, als auf dem Konto lagen. Jetzt stimmt der Bestand, und ist die Börse verbunden, nennt sie die Menge selbst. Die Beträge der Futures in der Anlage KAP ändern sich nicht, die Beträge nach § 23 ein wenig. Hast du schon einen Krypto-Report gespeichert, berechne ihn bitte neu.
 - **Schneller und sparsamer:** Finanzplan, Hinweise und Finanzberater rechnen etwa dreimal so schnell, der Steuerreport als PDF entsteht rund ein Viertel schneller und ist kleiner. Die App belegt weniger Arbeitsspeicher. An den Ergebnissen ändert sich nichts.

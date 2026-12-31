@@ -14,7 +14,7 @@ describe('Fahrplan', () => {
   it('sagt je Grund in einem Satz, woran es liegt', () => {
     expect(textOf(check('Safety', 'Urgent', 'DearDebt', { value: 11.9, target: 4000, name: 'Ratenkredit' }))).toBe('„Ratenkredit“ kostet 11,9 % Zinsen, 4.000 € sind offen. Jeder zusätzlich getilgte Euro spart dir diese Zinsen.');
     expect(textOf(check('Safety', 'Watch', 'ReserveShort', { value: 1.5, target: 3 }))).toBe('Deine Reserve reicht 1,5 Monate, dein Ziel sind 3 Monate.');
-    expect(textOf(check('Surplus', 'Watch', 'BelowAgreement', { value: 0.12, target: 0.3 }))).toContain('12 % deines Einkommens, vorgenommen hast du dir 30 %');
+    expect(textOf(check('Surplus', 'Watch', 'BelowAgreement', { value: 0.12, target: 0.3 }))).toContain('12 % deines Einkommens, dein Sparziel sind 30 %');
     expect(textOf(check('Surplus', 'Open', 'NotKnown', { readyFrom: '2027-02-01' }))).toContain('ab Februar 2027');
     expect(textOf(check('Goals', 'Watch', 'GoalLate', { name: 'Reise' }))).toBe('„Reise“ ist bis zum Termin so nicht zu schaffen.');
   });

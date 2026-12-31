@@ -17,7 +17,7 @@ export interface Review {
 const [MOST_CHANGES, LARGEST] = [4, 3];
 const DAY_MS = 86_400_000;
 /** So lange nach den ersten Umsätzen ließe sich nicht sagen, ob ein Vertrag neu ist. */
-const CYCLE: Record<RegularPayment['rhythm'], number> = { Weekly: 14, Monthly: 40, Quarterly: 100, HalfYearly: 195, Yearly: 380 };
+const CYCLE: Record<RegularPayment['rhythm'], number> = { Weekly: 14, TwoWeekly: 21, FourWeekly: 35, Monthly: 40, TwoMonthly: 70, Quarterly: 100, HalfYearly: 195, Yearly: 380 };
 
 /** Monate, die ganz bekannt sind und in denen die Bank schon verbunden war, älteste zuerst. */
 export const reviewable = (view: SpendingView): string[] => view.months.filter((m) => isWhole(m, view) && isCovered(m.month.slice(0, 7), view.bankSince)).map((m) => m.month);

@@ -35,7 +35,7 @@ describe('Sparrate voraus', () => {
     expect(groupsOf(forecast(), null, 0, 6).every((g) => g.bars.length === 1)).toBe(true);
   });
 
-  it('kennt die Vereinbarung in Prozent und als Betrag', () => {
+  it('kennt das Ziel in Prozent und als Betrag', () => {
     expect([agreedOf(forecast(), saving()), agreedOf(forecast(), saving({ percent: null, eur: 500 })), agreedOf(forecast(), saving({ percent: null })), agreedOf(forecast(), null)]).toEqual([0.2, 0.25, null, null]);
   });
 });
