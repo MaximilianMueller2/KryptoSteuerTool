@@ -44,7 +44,7 @@
         @if (r.rhythm !== 'Yearly') { <span class="muted small year">{{ eur(r.perYear) }} im Jahr</span> }
       </summary>
       <div class="inside">
-        <p class="small">{{ r.count }}-mal seit dem {{ r.first | date: 'dd.MM.yyyy' }}.@if (r.step; as s) { Bis {{ s.since | date: 'dd.MM.yyyy' }} waren es {{ eur(s.from) }}.}</p>
+        <p class="small">{{ r.count }}-mal seit dem {{ r.first | date: 'dd.MM.yyyy' }}.@if (r.step; as s) { Bis {{ s.since | date: 'dd.MM.yyyy' }} waren es {{ eur(s.from) }}.}@if (r.left; as n) { <span data-testid="left">{{ n === 1 ? 'Noch eine Rate' : 'Noch ' + n + ' Raten' }}, dann ist das Geliehene zurückgezahlt.</span>}</p>
         <button matButton type="button" [disabled]="busy()" (click)="dismissed.emit({ id: regularKey(r), dismissed: !gone })" data-testid="hide">{{ gone ? 'Wieder zeigen' : 'Das ist nichts Regelmäßiges' }}</button>
       </div>
     </details>

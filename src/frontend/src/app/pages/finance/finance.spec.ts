@@ -252,7 +252,7 @@ describe('Finanzplan', () => {
     const { http, fixture } = await open(viewOf(list, MONTHS));
     await showView(fixture, 'ungeklaert');
     expect(text(fixture, 'unclear-summary')).toBe('3 Ausgaben über zusammen 160,00 €');
-    expect(text(fixture, 'unclear-FNTS NORD')).toContain('2 Zahlungen, zuletzt am 07.05.2026');
+    expect(text(fixture, 'unclear-FNTS NORD')).toContain('2 Zahlungen zusammen, zuletzt am 07.05.2026');
     // Nur der Name geht hinaus, und nur, wenn der Nutzer tippt; hinter PayPal gibt es nichts zu suchen.
     expect(el(fixture, 'unclear-FNTS NORD')!.querySelector('a')!.getAttribute('href')).toBe('https://duckduckgo.com/?q=FNTS%204711%20Nord');
     expect(el(fixture, 'unclear-p1')!.querySelector('a')).toBeNull();
@@ -285,6 +285,49 @@ describe('Finanzplan', () => {
     await fixture.whenStable();
     expect(text(fixture, 'unclear-ZWIRBELIX')).toMatch(/von der KI zugeordnet.*Freizeit/);
     expect(el(fixture, 'change')).not.toBeNull();
+  });
+
+  it('fragt bei Menschen jede Zahlung einzeln, außer es ist immer derselbe Betrag', async () => {
+    const shop = { key: 'ANNA BEISPIEL', name: 'Anna Beispiel' };
+    const to = (id: string, day: string, amount: number, extra: Partial<Payment> = {}) => pay(day, amount, 'Unknown', 'Anna Beispiel', { id, shop, private: true, basis: 'None', ...extra });
+    const list = [to('a', '2026-05-07', -400, { purpose: 'Danke' }), to('b', '2026-04-07', -520), to('m1', '2026-05-03', -300, { series: true, purpose: 'Mai' }), to('m2', '2026-04-03', -300, { series: true, purpose: 'April' })];
+    const { http, fixture } = await open(viewOf(list, MONTHS));
+    await showView(fixture, 'ungeklaert');
+    expect(text(fixture, 'unclear-summary')).toBe('3 Ausgaben über zusammen 1.520,00 €');
+    expect(text(fixture, 'unclear-a')).toMatch(/07\.05\.2026 · Danke.*400,00 €/);
+    // Der letzte Zweck erklärt nicht die Summe; jede Zahlung steht mit Tag, Zweck und Betrag darunter.
+    const series = text(fixture, 'unclear-ANNA BEISPIEL=300.00');
+    expect(series).toContain('2 Zahlungen zusammen, zuletzt am 03.05.2026');
+    expect(series).toMatch(/03\.05\.2026\s*300,00 €\s*Mai\s*03\.04\.2026\s*300,00 €\s*April/);
+    expect(el(fixture, 'search')).toBeNull();
+    const page = fixture.debugElement.query(By.directive(Unclear)).componentInstance as Unclear;
+    page['answer'](page['rows']().find((r) => r.key === 'a')!, 'Repayment');
+    expect(http.expectOne('/api/finance/categories').request.body).toEqual({ paymentId: 'a', category: 'Repayment', all: false });
+    page['answer'](page['rows']().find((r) => r.key.endsWith('=300.00'))!, 'Housing');
+    expect(http.expectOne('/api/finance/categories').request.body).toEqual({ paymentId: 'm1', category: 'Housing', all: false, same: true });
+  });
+
+  it('zeigt zugeklappt, was die App selbst eingeschätzt hat, und lässt es ändern', async () => {
+    const list = [pay('2026-05-07', -700, 'Unknown', 'Fantasie Nord', { id: 'g1' }), pay('2026-05-06', -30, 'Shopping', 'PayPal', { id: 'p1', basis: 'Likely' }), pay('2026-05-05', -20, 'Leisure', 'Kino Muster')];
+    const { fixture } = await open(viewOf(list, MONTHS));
+    await showView(fixture, 'ungeklaert');
+    expect(text(fixture, 'unclear-summary')).toBe('1 Ausgabe über zusammen 700,00 €');
+    expect((el(fixture, 'guessed') as HTMLDetailsElement).open).toBe(false);
+    expect(text(fixture, 'guessed')).toContain('30,00 €');
+    expect(text(fixture, 'unclear-p1')).toMatch(/vermutet.*Einkaufen/);
+    await click(fixture, 'bar-2026-05');
+    expect(text(fixture, 'likely-hint')).toContain('1 Zahlung hat die App selbst eingeschätzt');
+  });
+
+  it('gilt bei Menschen als Vorgabe nur für diese eine Zahlung', async () => {
+    const shop = { key: 'ANNA BEISPIEL', name: 'Anna Beispiel' };
+    const { http, fixture } = await open(viewOf([pay('2026-05-07', -40, 'Other', 'Anna Beispiel', { id: 'a', shop, private: true, basis: 'Likely' })], MONTHS));
+    await showView(fixture, 'ausgaben');
+    await click(fixture, 'bar-2026-05');
+    await unfold(fixture, 'spent-Other');
+    await click(fixture, 'edit');
+    await click(fixture, 'save');
+    expect(http.expectOne('/api/finance/categories').request.body).toEqual({ paymentId: 'a', category: 'Other', all: false });
   });
 
   it('zeigt nach der letzten Antwort, dass nichts mehr offen ist', async () => {

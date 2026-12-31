@@ -84,13 +84,15 @@ public sealed class FinanceService(PaymentSource source, IFinanceStore store, IE
         return new(all, before?.Accepted);
     }, cancellationToken);
 
-    /// <summary>Ordnet eine Zahlung zu, mit <paramref name="all"/> alle desselben Ladens. Ohne Kategorie gilt wieder, was die App erkennt. <paramref name="name"/>: eigener Name, leer nimmt ihn zurück, <c>null</c> lässt ihn, wie er ist. <c>false</c>, wenn es die Zahlung nicht gibt.</summary>
-    public async Task<bool> AssignAsync(string paymentId, PaymentCategory? category, bool all, string? name, CancellationToken cancellationToken)
+    /// <summary>Ordnet eine Zahlung zu, mit <paramref name="all"/> alle desselben Ladens, mit <paramref name="same"/> alle mit diesem Betrag beim selben Empfänger. Ohne Kategorie gilt wieder, was die App erkennt. <paramref name="name"/>: eigener Name, leer nimmt ihn zurück, <c>null</c> lässt ihn, wie er ist. <c>false</c>, wenn es die Zahlung nicht gibt.</summary>
+    public async Task<bool> AssignAsync(string paymentId, PaymentCategory? category, bool all, bool same, string? name, CancellationToken cancellationToken)
     {
         var payment = Payments.From((await source.LoadAsync(cancellationToken)).Input).FirstOrDefault(p => p.Id == paymentId);
         if (payment is null) return false;
         // Ohne Namen lässt sich keine Regel bilden; dann gilt die Zuordnung nur hier.
-        var merchant = all || category is null ? Merchants.ShopOf(payment)?.Key : null;
+        var shop = Merchants.ShopOf(payment)?.Key;
+        var series = shop is null ? null : People.SeriesKey(shop, payment.Amount);
+        var merchant = category is null || (all && !same) ? shop : same ? series : null;
         await store.UpdateAsync<CategoryRules>(FinanceDocuments.CategoryRules, before =>
         {
             var (merchants, payments) = (new Dictionary<string, PaymentCategory>(before?.Merchants ?? CategoryRules.Empty.Merchants), new Dictionary<string, PaymentCategory>(before?.Payments ?? CategoryRules.Empty.Payments));
@@ -98,6 +100,7 @@ public sealed class FinanceService(PaymentSource source, IFinanceStore store, IE
             if (category is null)
             {
                 if (merchant is not null) merchants.Remove(merchant);
+                if (series is not null) merchants.Remove(series);
                 // Regeln aus der Zeit, als jede Filiale einzeln zählte.
                 if (Merchants.KeyOf(payment) is { } former) merchants.Remove(former);
             }
@@ -107,8 +110,9 @@ public sealed class FinanceService(PaymentSource source, IFinanceStore store, IE
             if (name is not null)
             {
                 names.Remove(paymentId);
-                if (merchant is not null) names.Remove(merchant);
-                if (name.Length > 0) names[merchant ?? paymentId] = name;
+                var whole = all || same || category is null ? shop : null;
+                if (whole is not null) names.Remove(whole);
+                if (name.Length > 0) names[whole ?? paymentId] = name;
             }
 
             return new(merchants, payments, names) { Sorted = before?.Sorted };

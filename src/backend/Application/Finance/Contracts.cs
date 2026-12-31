@@ -23,8 +23,10 @@ public static class Contracts
     /// <summary>Fahrkarten kann man abonnieren, Benzin und Parkplätze nicht.</summary>
     private static readonly string[] Transit = ["BVG", "MVG", "HVV", "KVB", "RMV", "VRR", "VVS", "RHEINBAHN", "HOCHBAHN", "DB VERTRIEB", "DEUTSCHE BAHN", "VERKEHRSGESELLSCHAFT", "VERKEHRSBETRIEBE", "VERKEHRSVERBUND", "VERKEHRSBETRIEB", "STADTMOBIL", "CARSHARING", "FINN AUTO", "FINN GMBH", "SWAPFIETS"];
 
-    public static ContractHint Of(Payment p, C category)
+    /// <param name="basis">Bloß eingeschätzte Einkäufe und Sonstiges sagen nichts über einen Vertrag.</param>
+    public static ContractHint Of(Payment p, C category, CategoryBasis basis = CategoryBasis.Name)
     {
+        if (basis == CategoryBasis.Likely && category is C.Shopping or C.Groceries or C.EatingOut or C.Other) category = C.Unknown;
         if (category == C.Cash) return ContractHint.Never;
         var text = $" {Merchants.Plain($"{Merchants.ReadableOf(p)} {p.Purpose}")} ";
         if (Has(text, Words)) return ContractHint.Likely;

@@ -66,7 +66,7 @@
       </mat-form-field>
       <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@spending.name">Eigener Name (freiwillig)</mat-label><input matInput maxlength="60" [value]="draft().name" (input)="draft.set({ category: draft().category, all: draft().all, name: $any($event.target).value })" data-testid="own-name" /></mat-form-field>
       @if (p.merchant) {
-        <mat-checkbox [checked]="draft().all" (change)="draft.set({ category: draft().category, all: $event.checked, name: draft().name })" data-testid="for-all">Für alle bei „{{ title(p) }}“{{ p.alike > 1 ? ' (' + p.alike + ' Zahlungen)' : '' }}, auch künftige</mat-checkbox>
+        <mat-checkbox [checked]="draft().all" (change)="draft.set({ category: draft().category, all: $event.checked, name: draft().name })" data-testid="for-all">{{ forAll(p) }}</mat-checkbox>
       }
       <div class="row">
         <button matButton="filled" type="button" (click)="save(p, draft().category)" data-testid="save" i18n="@@spending.save">Speichern</button>

@@ -44,10 +44,10 @@ public sealed class FinanceEndpointTests : IAsyncLifetime
         async Task<HttpStatusCode> Put(object body) => (await client.PutAsJsonAsync("/api/finance/categories", body)).StatusCode;
 
         var view = await View();
-        March(view).Should().BeEquivalentTo(new Dictionary<string, decimal> { ["Groceries"] = 40m, ["Unknown"] = 40m });
+        March(view).Should().BeEquivalentTo(new Dictionary<string, decimal> { ["Groceries"] = 40m, ["Other"] = 40m });
         view.GetProperty("months")[0].GetProperty("income").GetDecimal().Should().Be(2_000m);
         view.GetProperty("bankSince").GetString().Should().Be("2026-03-02");
-        var flowers = view.GetProperty("payments").EnumerateArray().Where(p => p.GetProperty("category").GetString() == "Unknown").Select(p => p.GetProperty("id").GetString()).ToList();
+        var flowers = view.GetProperty("payments").EnumerateArray().Where(p => p.GetProperty("basis").GetString() == "Likely").Select(p => p.GetProperty("id").GetString()).ToList();
 
         (await Put(new { paymentId = flowers[0], category = "Shopping", all = true })).Should().Be(HttpStatusCode.NoContent);
         March(await View()).Should().BeEquivalentTo(new Dictionary<string, decimal> { ["Groceries"] = 40m, ["Shopping"] = 40m });
@@ -65,7 +65,13 @@ public sealed class FinanceEndpointTests : IAsyncLifetime
         (await Names()).Should().NotContain("Blumen fürs Grab");
 
         (await Put(new { paymentId = flowers[0] })).Should().Be(HttpStatusCode.NoContent);
-        March(await View()).Should().ContainKey("Unknown").WhoseValue.Should().Be(40m);
+        March(await View()).Should().ContainKey("Other").WhoseValue.Should().Be(40m);
+
+        // Nur für gleiche Beträge beim selben Empfänger; „Automatisch“ nimmt auch das zurück.
+        (await Put(new { paymentId = flowers[0], category = "Gifts", all = false, same = true })).Should().Be(HttpStatusCode.NoContent);
+        March(await View()).Should().BeEquivalentTo(new Dictionary<string, decimal> { ["Groceries"] = 40m, ["Other"] = 15m, ["Gifts"] = 25m });
+        (await Put(new { paymentId = flowers[0] })).Should().Be(HttpStatusCode.NoContent);
+        March(await View())["Other"].Should().Be(40m);
 
         (await Put(new { paymentId = "gibt es nicht", category = "Leisure" })).Should().Be(HttpStatusCode.NotFound);
         (await Put(new { category = "Leisure" })).Should().Be(HttpStatusCode.BadRequest);

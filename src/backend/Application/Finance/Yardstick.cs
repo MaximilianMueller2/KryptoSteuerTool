@@ -13,12 +13,15 @@ public readonly record struct Yardstick(decimal Factor)
     private const int Months = 12;
 
     /// <summary>Ohne bekanntes Einkommen gilt der Bezugswert: Die Zahlungen einer Karte allein sagen nichts über den Haushalt.</summary>
-    public static Yardstick Of(IReadOnlyList<SpendingMonth> months)
+    public static Yardstick Of(IReadOnlyList<SpendingMonth> months) => Of([.. months.Select(m => m.Income)]);
+
+    /// <param name="incomes">Einkommen je Monat, auch leere.</param>
+    internal static Yardstick Of(IReadOnlyList<decimal> incomes)
     {
         // Der erste und der laufende Monat sind selten vollständig.
-        var whole = (months.Count > 2 ? months.Skip(1).SkipLast(1) : months).TakeLast(Months).ToList();
+        var whole = (incomes.Count > 2 ? incomes.Skip(1).SkipLast(1) : incomes).TakeLast(Months).ToList();
         if (whole.Count == 0) return new(1m);
-        return whole.Average(m => m.Income) is > 0m and var income ? new(Math.Clamp(income / Reference, Lowest, Highest)) : new(1m);
+        return whole.Average() is > 0m and var income ? new(Math.Clamp(income / Reference, Lowest, Highest)) : new(1m);
     }
 
     /// <summary>Glatter Betrag, der so viel bedeutet wie <paramref name="eur"/> beim Bezugswert.</summary>

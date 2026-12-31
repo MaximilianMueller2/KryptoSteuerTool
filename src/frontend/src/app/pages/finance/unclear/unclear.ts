@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -8,14 +9,14 @@ import { PaymentCategory, SpendingView } from '../../../core/api/finance-api';
 import { OverviewStore } from '../../../core/stores/overview-store';
 import { ShopSort } from '../shop-sort/shop-sort';
 import { Assignment } from '../category-list/category-list';
-import { CATEGORIES, INFO, NOT_SPENT } from '../spending-view';
-import { exactEur, totalText, UnclearRow, unclearRows } from './unclear-view';
+import { CATEGORIES, exactEur, INFO, NOT_SPENT } from '../spending-view';
+import { guessedRows, totalText, UnclearRow, unclearRows } from './unclear-view';
 
 /** So viele Fragen stehen zuerst da. */
 const FIRST = 5;
 
-/** „Was war das?“: Ausgaben, die nur der Nutzer kennt. Eine Antwort gilt für den ganzen Laden und für immer. */
-@Component({ selector: 'ks-unclear', imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, ShopSort], templateUrl: './unclear.html', styleUrl: './unclear.scss' })
+/** „Was war das?“: Ausgaben, die nur der Nutzer kennt, darunter zum Nachsehen, was die App selbst eingeschätzt hat. Eine Antwort gilt für den ganzen Laden und für immer, bei Menschen nur für diese Zahlung. */
+@Component({ selector: 'ks-unclear', imports: [NgTemplateOutlet, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, ShopSort], templateUrl: './unclear.html', styleUrl: './unclear.scss' })
 export class Unclear {
   readonly view = input.required<SpendingView>();
   readonly busy = input(false);
@@ -31,6 +32,7 @@ export class Unclear {
   private readonly answered = signal<ReadonlySet<string>>(new Set());
   private readonly byAi = signal(false);
   protected readonly full = signal(false);
+  protected readonly allGuesses = signal(false);
   protected readonly changing = signal<string | null>(null);
   protected readonly naming = signal<string | null>(null);
 
@@ -39,6 +41,11 @@ export class Unclear {
   protected readonly more = computed(() => this.all().length - this.rows().length);
   private readonly open = computed(() => this.all().filter((r) => r.category === 'Unknown'));
   protected readonly summary = computed(() => (this.open().length ? `${this.open().length === 1 ? '1 Ausgabe' : `${this.open().length} Ausgaben`} über zusammen ${totalText(this.open())}` : null));
+
+  private readonly guessed = computed(() => guessedRows(this.view().payments, this.accounts(), this.answered()));
+  protected readonly guesses = computed(() => (this.allGuesses() ? this.guessed() : this.guessed().slice(0, 2 * FIRST)));
+  protected readonly moreGuesses = computed(() => this.guessed().length - this.guesses().length);
+  protected readonly guessSummary = computed(() => totalText(this.guessed()));
 
   protected takeSorted(): void {
     this.byAi.set(true);
@@ -56,11 +63,11 @@ export class Unclear {
   protected answer(r: UnclearRow, category: PaymentCategory): void {
     this.answered.update((a) => new Set([...a, r.key]));
     this.changing.set(null);
-    this.assigned.emit({ payment: r.payment, category, all: r.all });
+    this.assigned.emit({ payment: r.payment, category, all: r.all, ...(r.same ? { same: true } : {}) });
   }
 
   protected rename(r: UnclearRow, name: string): void {
     this.naming.set(null);
-    this.assigned.emit({ payment: r.payment, category: r.category, all: r.all, name: name.trim() });
+    this.assigned.emit({ payment: r.payment, category: r.category, all: r.all, ...(r.same ? { same: true } : {}), name: name.trim() });
   }
 }

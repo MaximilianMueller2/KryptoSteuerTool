@@ -8,7 +8,7 @@
   } @else if (v.count > 0) {
     <div class="box" data-testid="sort">
       <div class="row">
-        <p class="grow"><strong>{{ v.count === 1 ? 'Einen Laden davon' : v.count + ' Läden davon' }} kann die KI für dich nachsehen.</strong>{{ ' ' }}<span class="muted" i18n="@@sort.once">Jeder Name wird nur einmal gefragt. Was sie nicht sicher weiß, bleibt in deiner Liste.</span></p>
+        <p class="grow"><strong>{{ v.count === 1 ? 'Bei einem Laden' : 'Bei ' + v.count + ' Läden' }} kann die KI genauer nachsehen.</strong>{{ ' ' }}<span class="muted" i18n="@@sort.once">Jeder Name wird nur einmal gefragt. Was sie nicht sicher weiß, bleibt, wie es ist.</span></p>
         @if (v.provider; as name) { <button matButton="outlined" type="button" [disabled]="busy()" (click)="start()" data-testid="sort-start">{{ name }} fragen</button> }
         @else { <ks-ai-enable look="outlined" /> }
       </div>

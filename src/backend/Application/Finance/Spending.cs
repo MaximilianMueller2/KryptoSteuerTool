@@ -12,6 +12,10 @@ public sealed record PaymentView(string Id, Guid AccountId, DateOnly Day, decima
     public bool Named { get; init; }
     /// <summary>Eigene Überweisung: wohin oder woher und woran erkannt.</summary>
     public OwnMove? Move { get; init; }
+    /// <summary>An einen Menschen: Jede Zahlung kann etwas anderes sein und wird einzeln zugeordnet.</summary>
+    public bool Private { get; init; }
+    /// <summary>Mindestens drei Mal derselbe Betrag an denselben Menschen; dafür genügt eine Antwort.</summary>
+    public bool Series { get; init; }
 }
 
 /// <summary>Ausgaben eines Monats je Kategorie; positiv heißt ausgegeben, Erstattungen sind schon abgezogen.</summary>
@@ -105,7 +109,9 @@ public static class Spending
         var known = Categorizer.All([.. payments.Where(p => p.Day <= today)], rules);
         if ((main = main?.WithEveryday(known)) is not null) known = [.. known.Select(k => k is { Category: PaymentCategory.Moved, Basis: CategoryBasis.Name } && main.Saves(k.Payment) ? (k.Payment, PaymentCategory.Saving, k.Basis) : k)];
         if (known.Count == 0) return null;
-        var view = Of(known, knownUntil, bankSince, withoutValue, today);
+        var (people, yardstick) = (new People(known), YardstickOf(known, today));
+        known = Guesses.Fill(Lending.Apply(known, people, yardstick), people, yardstick, today);
+        var view = Of(known, people, knownUntil, bankSince, withoutValue, today);
         return Named(view with { Doubles = Recurring.Doubles(known, today, view.Yardstick), Main = main }, rules.Names ?? new Dictionary<string, string>());
     }
 
@@ -129,7 +135,16 @@ public static class Spending
         };
     }
 
-    private static SpendingView Of(IReadOnlyList<(Payment Payment, PaymentCategory Category, CategoryBasis Basis)> known, DateOnly knownUntil, DateOnly? bankSince, int withoutValue, DateOnly today)
+    /// <summary>Vorab nur aus den Einnahmen: Die Einschätzung braucht den Maßstab, bevor alles zugeordnet ist.</summary>
+    private static Yardstick YardstickOf(IReadOnlyList<(Payment Payment, PaymentCategory Category, CategoryBasis Basis)> known, DateOnly today)
+    {
+        var income = known.Where(k => k.Category == PaymentCategory.Income).GroupBy(k => First(k.Payment.Day)).ToDictionary(g => g.Key, g => g.Sum(k => k.Payment.Amount));
+        var months = new List<decimal>();
+        for (var month = First(known.Min(k => k.Payment.Day)); month <= today; month = month.AddMonths(1)) months.Add(income.GetValueOrDefault(month));
+        return Yardstick.Of(months);
+    }
+
+    private static SpendingView Of(IReadOnlyList<(Payment Payment, PaymentCategory Category, CategoryBasis Basis)> known, People people, DateOnly knownUntil, DateOnly? bankSince, int withoutValue, DateOnly today)
     {
         var payees = Recurring.Group(known);
         var shops = known.Select(k => Merchants.ShopOf(k.Payment)).ToList();
@@ -141,7 +156,7 @@ public static class Spending
                 byMonth[month].Where(k => Categorizer.IsSpending(k.Category)).GroupBy(k => k.Category).ToDictionary(g => g.Key, g => -g.Sum(k => k.Payment.Amount)),
                 byMonth[month].Where(k => k.Category == PaymentCategory.Income).Sum(k => k.Payment.Amount)) { Saved = -byMonth[month].Where(k => k.Category == PaymentCategory.Saving).Sum(k => k.Payment.Amount) });
         return new(months, [.. known.Select((k, i) => new PaymentView(k.Payment.Id, k.Payment.AccountId, k.Payment.Day, k.Payment.Amount, Merchants.NameOf(k.Payment), k.Payment.Purpose, k.Category, k.Basis,
-            shops[i] is { } shop ? alike[shop.Key] : 1, shops[i]) { Move = k.Payment.Move })], knownUntil, bankSince, withoutValue) { Regular = Recurring.Find(payees, knownUntil, DateOnly.MaxValue), Known = known, Payees = payees };
+            shops[i] is { } shop ? alike[shop.Key] : 1, shops[i]) { Move = k.Payment.Move, Private = people.Has(k.Payment), Series = people.InSeries(k.Payment) })], knownUntil, bankSince, withoutValue) { Regular = Lending.Bounded(Recurring.Find(payees, knownUntil, DateOnly.MaxValue), known, DateOnly.MaxValue), Known = known, Payees = payees };
     }
 
     private static DateOnly First(DateOnly day) => new(day.Year, day.Month, 1);

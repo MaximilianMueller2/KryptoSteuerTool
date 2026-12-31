@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Ausgaben ordnen sich selbst:** Die App findet jetzt fast alles allein heraus, auch ohne KI: am Namen, am Zweck, am Betrag und daran, wie oft du dort bezahlst. Sie erkennt Sportvereine, Verkehrsbetriebe, Versorger, abgeschnittene Namen und nimmt bei PayPal ohne Laden einen Einkauf an. Was sie nur annimmt, heißt „vermutet“ und lässt sich ändern. Fragen stellt sie nur noch zu großen Beträgen, die nichts verraten.
+- **Zahlungen an Personen einzeln:** Schickst du jemandem einmal Geld für Pizza und einmal für den Urlaub, steht jetzt jede Zahlung für sich, mit Tag, Betrag und Zweck. Vorher stand dort die Summe aller Zahlungen, aber nur der letzte Zweck.
+- **Geliehenes Geld:** Neu in der Auswahl ist „Geliehenes Geld zurückzahlen“. Leihst du dir etwas und zahlst es in Raten zurück, erkennt die App das meist selbst. Das Geliehene zählt nicht mehr als Einkommen, und regelmäßige Raten enden in der Vorausschau, wenn alles zurückgezahlt ist.
 - **Der Finanzplan richtet sich nach dir:** Die App erkennt jetzt selbst, wie du sparst, ob jede Woche, jeden Monat, alle drei Monate, als Teil deines Einkommens oder mal mehr, mal weniger. Das ist dein Sparziel, bis du ein eigenes setzt, und du kannst es abschalten. Auch Lohn alle zwei Wochen, Schichtarbeit, Saisonarbeit, Selbstständigkeit und ein gemeinsames Haushaltskonto rechnet sie richtig.
 - **Was für dich viel Geld ist:** Ob eine Ausgabe groß ist oder ein Hinweis erscheint, hängt jetzt von deinem Einkommen ab und nicht mehr von festen Beträgen. Auch die Länge deiner Reserve ermittelt die App aus deinen Monaten, solange du nichts anderes wählst.
 - **Klarer Satz statt Rätsel:** Überweist du mehr aufs Depot, als übrig bleibt, steht jetzt dabei, wie viel du dort wieder ausgegeben hast und was wirklich zurückgelegt ist.

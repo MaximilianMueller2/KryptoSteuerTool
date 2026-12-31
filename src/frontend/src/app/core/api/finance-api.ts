@@ -4,12 +4,12 @@ import { Observable } from 'rxjs';
 import { WealthClass } from './wealth-api';
 
 export type PaymentCategory =
-  | 'Housing' | 'Groceries' | 'EatingOut' | 'Transport' | 'Travel' | 'Shopping' | 'Digital' | 'Leisure' | 'Health' | 'Insurance' | 'Education' | 'Government' | 'Cash' | 'Other' | 'Unknown' | 'Gifts' | 'Loans' | 'Pets' | 'Income' | 'Moved' | 'Saving';
-/** Woran die App die Kategorie erkannt hat; `ThisPayment` und `Merchant` sind eigene Angaben. */
-export type CategoryBasis = 'None' | 'ThisPayment' | 'Merchant' | 'MerchantCode' | 'Name' | 'Ai';
+  | 'Housing' | 'Groceries' | 'EatingOut' | 'Transport' | 'Travel' | 'Shopping' | 'Digital' | 'Leisure' | 'Health' | 'Insurance' | 'Education' | 'Government' | 'Cash' | 'Other' | 'Unknown' | 'Gifts' | 'Loans' | 'Pets' | 'Repayment' | 'Income' | 'Moved' | 'Saving' | 'Borrowed';
+/** Woran die App die Kategorie erkannt hat; `ThisPayment` und `Merchant` sind eigene Angaben, `Likely` ist aus Zweck, Betrag und Häufigkeit eingeschätzt. */
+export type CategoryBasis = 'None' | 'ThisPayment' | 'Merchant' | 'MerchantCode' | 'Name' | 'Ai' | 'Likely';
 
 /** `amount` in Euro, negativ heißt bezahlt; `alike`: Zahlungen beim selben Händler. */
-export interface Payment { id: string; accountId: string; day: string; amount: number; merchant: string | null; purpose: string | null; category: PaymentCategory; basis: CategoryBasis; alike: number; /** Laden über alle Filialen. */ shop?: Shop | null; /** Eigene Überweisung. */ move?: OwnMove | null; /** Trägt einen eigenen Namen. */ named?: boolean }
+export interface Payment { id: string; accountId: string; day: string; amount: number; merchant: string | null; purpose: string | null; category: PaymentCategory; basis: CategoryBasis; alike: number; /** Laden über alle Filialen. */ shop?: Shop | null; /** Eigene Überweisung. */ move?: OwnMove | null; /** Trägt einen eigenen Namen. */ named?: boolean; /** An einen Menschen: Jede Zahlung steht für sich. */ private?: boolean; /** Reihe gleicher Beträge an denselben Menschen; eine Antwort genügt. */ series?: boolean }
 /** `other`: das andere eigene Konto; `otherDay`: Buchungstag dort; `likely`: nur Betrag und Zeitraum passen. */
 export interface OwnMove { other: string | null; otherDay: string | null; basis: 'Iban' | 'SameDay' | 'Later'; likely: boolean }
 /** Bankkonto, auf dem das Einkommen ankommt; `chosen`: vom Nutzer festgelegt, sonst erkannt. */
@@ -54,6 +54,7 @@ export type Rhythm = 'Weekly' | 'TwoWeekly' | 'FourWeekly' | 'Monthly' | 'TwoMon
 export interface RegularPayment {
   id: string; merchant: string; category: PaymentCategory; rhythm: Rhythm; amount: number; perYear: number; fixed: boolean; count: number; first: string; last: string; next: string; ended: boolean;
   step: { from: number; to: number; since: string } | null;
+  /** So viele Raten fehlen noch, bis Geliehenes zurückgezahlt ist. */ left?: number | null;
 }
 export interface DoublePayment { id: string; merchant: string; amount: number; first: string; second: string }
 
@@ -142,8 +143,8 @@ export class FinanceApi {
   }
 
   /** `all`: für alle Zahlungen bei diesem Händler, auch künftige; ohne Kategorie gilt wieder, was die App erkennt. */
-  assign(paymentId: string, category: PaymentCategory | null, all: boolean, name?: string): Observable<unknown> {
-    return this.http.put('/api/finance/categories', { paymentId, category, all, name });
+  assign(paymentId: string, category: PaymentCategory | null, all: boolean, name?: string, same?: boolean): Observable<unknown> {
+    return this.http.put('/api/finance/categories', { paymentId, category, all, name, same });
   }
 
   /** `null` ohne Bankumsätze. */
