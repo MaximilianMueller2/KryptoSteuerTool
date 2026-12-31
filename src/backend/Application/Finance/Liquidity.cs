@@ -66,7 +66,7 @@ public static class Liquidity
     }
 
     internal static decimal Due(IEnumerable<RegularPayment> payments, DateOnly from, DateOnly to) => payments.Sum(r =>
-        -r.Amount * Enumerable.Range(1, 60).Select(i => Recurring.Following(r.Last, r.Rhythm, i)).SkipWhile(d => d < from).TakeWhile(d => d <= to).Count());
+        -r.Amount * Enumerable.Range(1, r.Left ?? 60).Select(i => Recurring.Following(r.Last, r.Rhythm, i)).SkipWhile(d => d < from).TakeWhile(d => d <= to).Count());
 
     /// <summary>Vergleicht frühere Prognosen mit dem, was dann kam. Umbuchungen bleiben außen vor.</summary>
     private static LiquidityChecks? Check(MonthBasis basis, IReadOnlyList<Hindsight> before)
@@ -103,7 +103,7 @@ internal sealed record Hindsight(int Index, SpendingView View, MonthBasis Basis,
         {
             var then = whole[i].Month.AddDays(-1);
             // Volle Monate ändern sich nicht mehr; neu ist nur, was damals als regelmäßig galt.
-            var known = view with { Months = [.. view.Months.TakeWhile(m => m.Month <= then)], KnownUntil = then, Regular = Recurring.Find(view.Payees, then, then) };
+            var known = view with { Months = [.. view.Months.TakeWhile(m => m.Month <= then)], KnownUntil = then, Regular = Lending.Bounded(Recurring.Find(view.Payees, then, then), view.Known, then) };
             if (MonthBasis.Of(known) is { Enough: true, Income: { } income } before) result.Add(new(i, known, before, income));
         }
 

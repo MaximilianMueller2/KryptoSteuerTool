@@ -217,7 +217,7 @@ export class FinancePage {
   }
 
   protected assign(a: Assignment): void {
-    this.run(this.api.assign(a.payment.id, a.category, a.all, a.name));
+    this.run(this.api.assign(a.payment.id, a.category, a.all, a.name, a.same));
   }
 
   protected accept(a: Acceptance): void {

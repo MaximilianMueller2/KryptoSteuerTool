@@ -1,12 +1,17 @@
 .lead { display: grid; gap: 2px; margin: 0 0 8px; }
 .lead strong { font: var(--mat-sys-title-medium); }
 ul { list-style: none; margin: 0; padding: 0; }
-li { display: grid; grid-template-columns: minmax(0, 1fr) 112px minmax(0, 380px); gap: 4px 24px; align-items: center; min-height: 72px; padding: 8px 0; border-top: 1px solid var(--mat-sys-outline-variant); }
+.rows > li { display: grid; grid-template-columns: minmax(0, 1fr) 112px minmax(0, 380px); gap: 4px 24px; align-items: center; min-height: 72px; padding: 8px 0; border-top: 1px solid var(--mat-sys-outline-variant); }
 .who { display: grid; overflow-wrap: anywhere; }
 .who .muted { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.parts { grid-column: 1 / -1; }
+.parts li { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 0 16px; padding: 4px 0; }
+.parts .num { min-width: 5.5rem; }
+.what { overflow-wrap: anywhere; }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .answer, .name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .answer mat-form-field, .name mat-form-field { flex: 1 1 200px; min-width: 0; }
 .answer mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
 .done .who strong, .done .num { font-weight: 400; }
-@media (max-width: 860px) { li { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; padding: 12px 0; } .answer, .name { grid-column: 1 / -1; } }
+@media (max-width: 860px) { .rows > li { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; padding: 12px 0; } .answer, .name { grid-column: 1 / -1; } }
+@media (max-width: 860px) { .parts li { grid-template-columns: minmax(0, 1fr) auto; } .what { grid-column: 1 / -1; } }

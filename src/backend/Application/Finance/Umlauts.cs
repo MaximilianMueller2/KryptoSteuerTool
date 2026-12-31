@@ -18,8 +18,14 @@ internal static partial class Umlauts
         ("GASTHOF", C.EatingOut), ("GASTHAUS", C.EatingOut), ("WIRTSHAUS", C.EatingOut), ("RESTAURANT", C.EatingOut), ("PIZZERIA", C.EatingOut), ("BIERGARTEN", C.EatingOut), ("BRAUHAUS", C.EatingOut), ("GASTSTAETTE", C.EatingOut), ("GASTRONOMIE", C.EatingOut),
         ("TANKSTELLE", C.Transport), ("TANKSTELLEN", C.Transport), ("PARKHAUS", C.Transport), ("TIEFGARAGE", C.Transport), ("RASTSTAETTE", C.Transport), ("AUTOWERKSTATT", C.Transport), ("FAHRSCHULE", C.Transport), ("VERKEHRSBETRIEBE", C.Transport), ("WASCHANLAGE", C.Transport),
         ("APOTHEKE", C.Health), ("ARZTPRAXIS", C.Health), ("FRISEURSALON", C.Health), ("BUCHHANDLUNG", C.Leisure), ("SCHWIMMBAD", C.Leisure), ("FITNESSSTUDIO", C.Leisure), ("HAUSVERWALTUNG", C.Housing), ("GAERTNEREI", C.Housing), ("BAUMARKT", C.Housing), ("TIERARZTPRAXIS", C.Pets),
+        ("VERSICHERUNG", C.Insurance), ("VERSICHERUNGEN", C.Insurance), ("VERSICHERUNGSVEREIN", C.Insurance), ("KRANKENKASSE", C.Insurance),
+        ("VERKEHRSGESELLSCHAFT", C.Transport), ("VERKEHRSBETRIEB", C.Transport), ("VERKEHRSVERBUND", C.Transport), ("VERKEHRSAKTIENGESELLSCHAFT", C.Transport), ("BUSGESELLSCHAFT", C.Transport), ("STRASSENBAHN", C.Transport), ("NAHVERKEHR", C.Transport),
+        ("STADTWERKE", C.Housing), ("GEMEINDEWERKE", C.Housing), ("ENERGIEVERSORGUNG", C.Housing), ("WASSERVERSORGUNG", C.Housing), ("WOHNUNGSBAU", C.Housing), ("WOHNUNGSGESELLSCHAFT", C.Housing), ("WOHNUNGSGENOSSENSCHAFT", C.Housing), ("WOHNUNGSBAUGESELLSCHAFT", C.Housing),
+        ("SPORTVEREIN", C.Leisure), ("TURNVEREIN", C.Leisure), ("MUSIKVEREIN", C.Leisure), ("SCHUETZENVEREIN", C.Leisure),
         ("KAUFHAUS", C.Shopping), ("MODEHAUS", C.Shopping), ("SCHUHHAUS", C.Shopping),
     ];
+
+    public static IEnumerable<(string Word, C Category)> Endings => Stems;
 
     private static readonly string[] Towns = ["MUENCHEN", "KOELN", "DUESSELDORF", "NUERNBERG", "WUERZBURG", "LUEBECK", "GOETTINGEN", "OSNABRUECK", "SAARBRUECKEN", "TUEBINGEN", "FUERTH", "MUENSTER", "MOENCHENGLADBACH", "MUELHEIM", "GUETERSLOH", "LUENEBURG", "GOERLITZ", "KOENIGSTEIN", "ZUERICH", "OESTERREICH"];
     private static readonly string[] Common = ["MUELLER", "KOENIG", "BRAEU", "BUERO", "FUER", "SUED", "GRUEN", "SCHOEN", "STUEBERL", "MUEHLE", "KUECHE", "BUECHEREI", "GEBUEHR", "UEBERWEISUNG", "STRASSE", "GROSS", "SUESS", "MOEBEL", "BLUETE", "KRAEUTER", "GAERTEN", "HAEUSER"];

@@ -22,7 +22,7 @@ describe('Unbekannte Läden zuordnen lassen', () => {
     const done = vi.fn();
     fixture.componentInstance.sorted.subscribe(done);
     expect(text(fixture, 'sort-data')).toContain('Zwirbelix');
-    expect(text(fixture, 'sort')).toContain('2 Läden davon');
+    expect(text(fixture, 'sort')).toContain('Bei 2 Läden');
     el(fixture, 'sort-start')!.click();
     const post = http.expectOne((r) => r.method === 'POST' && r.url === URL);
     expect(post.request.body).toEqual({ mark: 'm1' });

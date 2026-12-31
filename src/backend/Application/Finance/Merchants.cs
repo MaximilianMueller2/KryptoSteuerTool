@@ -28,7 +28,7 @@ public static partial class Merchants
         var name = merchant?.Trim();
         if (string.IsNullOrEmpty(name)) return null;
         // PayPal nennt den Händler auf dem Kontoauszug nur im Verwendungszweck.
-        if (name.StartsWith("PayPal", StringComparison.OrdinalIgnoreCase) && text is { } purpose && PayPalShop().Match(purpose) is { Success: true } shop) name = shop.Groups[1].Value.Trim();
+        if (name.StartsWith("PayPal", StringComparison.OrdinalIgnoreCase) && text is { } purpose && PayPalShop().Match(purpose) is { Success: true } shop) name = (shop.Groups[1].Success ? shop.Groups[1] : shop.Groups[2]).Value.Trim();
         var plain = Service().Replace(name, "").Trim();
         return plain.Length >= 3 ? plain : name;
     }
@@ -63,6 +63,14 @@ public static partial class Merchants
 
     /// <summary>Zahlung mit der Girokarte, erkennbar am Zeitstempel der Karte oder an der Anschrift des Ladens.</summary>
     public static bool IsCard(string? name, string? purpose) => (purpose is not null && Debit().IsMatch(purpose)) || (name is not null && Address().IsMatch(name));
+
+    /// <summary>Eingetragener Verein. In <see cref="NameOf(Payment)"/> steht der Zusatz nicht mehr.</summary>
+    internal static bool IsAssociation(Payment p) => p.Merchant is { } name && Association().IsMatch(name);
+
+    [GeneratedRegex(@"\be\.? ?v\.?(?=\s|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Association();
+
+    internal static bool IsCardWord(string purpose) => CardWords().IsMatch(purpose);
 
     private static string WithoutAddress(string name)
     {
@@ -150,7 +158,7 @@ public static partial class Merchants
     [GeneratedRegex(@"^(?:PAYPAL|PP|SUMUP|SUM UP|SQ|ZETTLE|IZ|STRIPE|KLARNA|GOOGLE PAY|LS|NYX)\s*[*_]+\s*", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Service();
 
-    [GeneratedRegex(@"(?:Ihr Einkauf bei|Einkauf bei)\s+([^,;]{2,60})", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?:Ihr Einkauf bei|Einkauf bei)\s+([^,;]{2,60})|PP\.\d+\.PP[\s/.]*(\w[^,;]{1,60}),\s*Ihr Eink", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex PayPalShop();
 
     /// <summary>Anhang der Kartenzahlungen auf dem Kontoauszug: „/Straße/Ort/DE“.</summary>

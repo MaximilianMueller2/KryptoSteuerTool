@@ -235,7 +235,8 @@ public sealed class MoneyAiEndpointTests : IAsyncLifetime
         async Task<JsonElement> Paid(string name) => (await _client.GetFromJsonAsync<JsonElement>("/api/finance/spending")).GetProperty("payments").EnumerateArray().Single(p => p.GetProperty("merchant").GetString() == name);
         var sorted = await Paid("Zwirbelix GmbH");
         (sorted.GetProperty("category").GetString(), sorted.GetProperty("basis").GetString()).Should().Be(("Leisure", "Ai"));
-        (await Paid("Quastelwerk AG")).GetProperty("category").GetString().Should().Be("Unknown");
+        // Was die KI nicht kennt, bleibt bei der Einschätzung der App.
+        (await Paid("Quastelwerk AG")).GetProperty("basis").GetString().Should().Be("Likely");
         // Die eigene Antwort geht vor, und eine andere eigene Angabe lässt die Antworten der KI stehen.
         async Task Set(string id, string category) => (await _client.PutAsJsonAsync("/api/finance/categories", new { paymentId = id, category, all = true })).IsSuccessStatusCode.Should().BeTrue();
         await Set((await Paid("Quastelwerk AG")).GetProperty("id").GetString()!, "Pets");
