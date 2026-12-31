@@ -12,13 +12,13 @@ export interface UnclearRow { key: string; payment: Payment; /** Gilt für alle 
 const known = (p: Payment): boolean => !!p.shop && !p.shop.service && !p.shop.key.startsWith('payment:');
 export const rowKey = (p: Payment): string => (known(p) ? p.shop!.key : p.id);
 
-/** Offene Fragen, die teuerste zuerst. `answered`: in diesem Besuch beantwortet; sie bleiben stehen, damit nichts springt. */
-export function unclearRows(payments: Payment[], accounts: AccountNames, answered: ReadonlySet<string> = new Set()): UnclearRow[] {
+/** Offene Fragen, die teuerste zuerst. `answered`: in diesem Besuch beantwortet; sie bleiben stehen, damit nichts springt. `sorted`: ebenso, was die KI gerade zugeordnet hat. */
+export function unclearRows(payments: Payment[], accounts: AccountNames, answered: ReadonlySet<string> = new Set(), sorted = false): UnclearRow[] {
   const groups = new Map<string, Payment[]>();
   for (const p of payments) {
     if (p.amount >= 0) continue;
     const key = rowKey(p);
-    if (p.category === 'Unknown' || answered.has(key)) groups.set(key, [...(groups.get(key) ?? []), p]);
+    if (p.category === 'Unknown' || answered.has(key) || (sorted && p.basis === 'Ai')) groups.set(key, [...(groups.get(key) ?? []), p]);
   }
   return [...groups].map(([key, list]) => {
     const last = list.reduce((a, b) => (b.day > a.day ? b : a));

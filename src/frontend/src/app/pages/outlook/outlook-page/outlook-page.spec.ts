@@ -78,9 +78,9 @@ describe('OutlookPage', () => {
   });
 
   it('stellt die KI über alle Ansichten und lässt zwischen ihr und der App wählen', async () => {
-    const ai = { analysisId: 'a', provider: 'claude' as const, createdAtUtc: '2026-12-28T10:00:00Z', state: 'Active' as const, weight: 0.5, endsAtUtc: '2027-01-04T10:00:00Z', event: null, model: null, horizons: [horizonOf(12, { range: rangeOf(1, { mid: 0.03, lowMid: -0.05, highMid: 0.11, up: 0.6 }) })] };
+    const ai = { analysisId: 'a', provider: 'gemini' as const, createdAtUtc: '2026-12-28T10:00:00Z', state: 'Active' as const, weight: 0.5, endsAtUtc: '2027-01-04T10:00:00Z', event: null, model: null, horizons: [horizonOf(12, { range: rangeOf(1, { mid: 0.03, lowMid: -0.05, highMid: 0.11, up: 0.6 }) })] };
     const { at, to, fixture, http } = await open('stocks', { wert: 'germany', ki: 'offen' }, outlookView({ ai }));
-    http.expectOne('/api/ai?kind=stocks&id=germany').flush({ providers: [{ id: 'claude', name: 'Claude', hasKey: false }], posts: null, running: false, busy: null, error: null, analyses: [], records: [], renewal: 'Off' });
+    http.expectOne('/api/ai?kind=stocks&id=germany').flush({ providers: [{ id: 'gemini', name: 'Gemini', hasKey: true }], posts: null, running: false, busy: null, error: null, analyses: [], records: [], renewal: 'Off' });
     fixture.detectChanges();
     expect(at('ai')).toContain('Gewicht 50 %');
     expect(el(fixture, 'ai-body')).not.toBeNull();

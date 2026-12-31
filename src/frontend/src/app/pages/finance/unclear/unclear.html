@@ -4,6 +4,7 @@
   } @else {
     <p class="lead" role="status" data-testid="unclear-done"><strong i18n="@@unclear.done">Alles zugeordnet</strong><span class="muted" i18n="@@unclear.doneAbout">Kommt etwas Neues dazu, das die App nicht kennt, steht es hier.</span></p>
   }
+  <ks-shop-sort [payments]="view().payments" (sorted)="takeSorted()" />
   <ul>
     @for (r of rows(); track r.key) {
       <li [attr.data-testid]="'unclear-' + r.key" [class.done]="r.category !== 'Unknown'">
@@ -44,7 +45,7 @@
     <div class="muted small">
       <p i18n="@@unclear.how1">Diese Namen stehen in keiner Liste der App und verraten nicht, worum es geht. Bis du antwortest, zählen die Zahlungen als Ausgabe ohne Kategorie.</p>
       <p i18n="@@unclear.how2">Bei PayPal, Klarna und ähnlichen Diensten nennt der Kontoauszug den Laden oft nicht. Deshalb steht dort jede Zahlung einzeln.</p>
-      <p i18n="@@unclear.how3">„Im Internet suchen“ öffnet DuckDuckGo in deinem Browser und übergibt nur den Namen, keinen Betrag und kein Konto. Von selbst fragt die App nirgends nach.</p>
+      <p i18n="@@unclear.how3">„Im Internet suchen“ öffnet DuckDuckGo in deinem Browser und übergibt nur den Namen, keinen Betrag und kein Konto. Von selbst fragt die App nirgends nach, auch keine KI.</p>
     </div>
   </details>
 </section>

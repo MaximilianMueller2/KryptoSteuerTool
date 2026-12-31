@@ -144,7 +144,7 @@ export class FinancePage {
     });
   }
 
-  private load(): void {
+  protected load(): void {
     this.loadRest();
     this.requests['spending']?.unsubscribe();
     this.requests['spending'] = this.api.spending().subscribe({

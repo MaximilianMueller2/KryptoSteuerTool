@@ -10,12 +10,15 @@ namespace KryptoSteuer.Application.Finance;
 /// <param name="Names">Eigene Namen je Laden oder Zahlung, für Kürzel, die niemand versteht.</param>
 public sealed record CategoryRules(IReadOnlyDictionary<string, C> Merchants, IReadOnlyDictionary<string, C> Payments, IReadOnlyDictionary<string, string>? Names = null)
 {
+    /// <summary>Was eine KI zu Läden gesagt hat, die sonst niemand erkennt (<see cref="ShopSorting"/>); <see cref="C.Unknown"/>: gefragt, aber sie kannte ihn nicht. Zählt nur, wo keine feste Regel greift.</summary>
+    public IReadOnlyDictionary<string, C>? Sorted { get; init; }
+
     public static readonly CategoryRules Empty = new(new Dictionary<string, C>(), new Dictionary<string, C>());
 }
 
 /// <summary>
-/// Ordnet Zahlungen zu, in dieser Reihenfolge: eigene Angabe zur Zahlung, eigene Regel zum Händler, eigene Überweisung, Branchencode, bekannter Name oder Marke, sonst „nicht zugeordnet“.
-/// Nur feste Regeln, damit sich jede Zuordnung erklären lässt.
+/// Ordnet Zahlungen zu, in dieser Reihenfolge: eigene Angabe zur Zahlung, eigene Regel zum Händler, eigene Überweisung, Branchencode, bekannter Name oder Marke, auf Wunsch die Antwort einer KI, sonst „nicht zugeordnet“.
+/// Die Rechnung selbst besteht nur aus festen Regeln, damit sich jede Zuordnung erklären lässt.
 /// </summary>
 public static partial class Categorizer
 {
@@ -26,7 +29,8 @@ public static partial class Categorizer
         if (Merchants.KeyOf(p) is { } key && rules.Merchants.TryGetValue(key, out all)) return (all, CategoryBasis.Merchant);
         if (p.Own) return (p.Saves ? C.Saving : C.Moved, CategoryBasis.Name);
         if (int.TryParse(p.Code, out var code) && OfCode(code) is { } byCode) return (byCode, CategoryBasis.MerchantCode);
-        return OfName(p) is { } byName ? (byName, CategoryBasis.Name) : (C.Unknown, CategoryBasis.None);
+        if (OfName(p) is { } byName) return (byName, CategoryBasis.Name);
+        return rules.Sorted is { Count: > 0 } sorted && Merchants.ShopOf(p) is { } unknown && sorted.TryGetValue(unknown.Key, out var guess) && guess != C.Unknown ? (guess, CategoryBasis.Ai) : (C.Unknown, CategoryBasis.None);
     }
 
     /// <summary>

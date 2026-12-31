@@ -6,7 +6,7 @@ import { WealthClass } from './wealth-api';
 export type PaymentCategory =
   | 'Housing' | 'Groceries' | 'EatingOut' | 'Transport' | 'Travel' | 'Shopping' | 'Digital' | 'Leisure' | 'Health' | 'Insurance' | 'Education' | 'Government' | 'Cash' | 'Other' | 'Unknown' | 'Gifts' | 'Loans' | 'Pets' | 'Income' | 'Moved' | 'Saving';
 /** Woran die App die Kategorie erkannt hat; `ThisPayment` und `Merchant` sind eigene Angaben. */
-export type CategoryBasis = 'None' | 'ThisPayment' | 'Merchant' | 'MerchantCode' | 'Name';
+export type CategoryBasis = 'None' | 'ThisPayment' | 'Merchant' | 'MerchantCode' | 'Name' | 'Ai';
 
 /** `amount` in Euro, negativ heißt bezahlt; `alike`: Zahlungen beim selben Händler. */
 export interface Payment { id: string; accountId: string; day: string; amount: number; merchant: string | null; purpose: string | null; category: PaymentCategory; basis: CategoryBasis; alike: number; /** Laden über alle Filialen. */ shop?: Shop | null; /** Eigene Überweisung. */ move?: OwnMove | null; /** Trägt einen eigenen Namen. */ named?: boolean }

@@ -116,3 +116,18 @@ public sealed class GeminiAnalyst(IHttpClientFactory http) : IAiAnalyst
         _ => "Google hat die Anfrage abgelehnt.",
     };
 }
+
+public static class AiExtensions
+{
+    public static IServiceCollection AddAi(this IServiceCollection services)
+    {
+        services.AddHttpClient(GeminiAnalyst.ClientName, (sp, c) =>
+        {
+            var url = sp.GetRequiredService<IConfiguration>()["Ai:GeminiUrl"];
+            c.BaseAddress = new Uri(string.IsNullOrWhiteSpace(url) ? "https://generativelanguage.googleapis.com" : url);
+            c.Timeout = TimeSpan.FromMinutes(15);
+        });
+        services.AddSingleton<IAiAnalyst, GeminiAnalyst>();
+        return services;
+    }
+}

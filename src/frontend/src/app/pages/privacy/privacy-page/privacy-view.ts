@@ -24,8 +24,8 @@ const PROVIDERS: Record<string, Provider> = {
   wallet: { name: 'Blockchain-Dienste', sees: 'Sehen deine öffentlichen Adressen und könnten sie einander zuordnen.' },
 };
 const SERVICES: Record<string, Provider> = {
-  anthropic: { name: 'Claude (Anthropic)', sees: 'Bekommt Marktdaten, wenn du eine Analyse startest.' },
-  gemini: { name: 'Gemini (Google)', sees: 'Bekommt Marktdaten, wenn du eine Analyse startest.' },
+  anthropic: { name: 'Claude (Anthropic)', sees: 'Wird nicht mehr benutzt. Entfernen kannst du den Schlüssel oben rechts unter „KI“.' },
+  gemini: { name: 'Gemini (Google)', sees: 'Bekommt öffentliche Marktdaten, wenn du eine Analyse startest.' },
   fred: { name: 'FRED (US-Notenbank)', sees: 'Sieht nur Abrufe von Wirtschaftsdaten.' },
   x: { name: 'X', sees: 'Sieht, welche Konten du verfolgst.' },
   'sec-contact': { name: 'US-Börsenaufsicht SEC', sees: 'Bekommt deine E-Mail-Adresse, weil sie das verlangt.' },
@@ -45,5 +45,5 @@ export function connectionsOf(view: PrivacyView): Connection[] {
     const s = SERVICES[id] ?? unknown(id);
     return { id, name: s.name, detail: null, sees: s.sees };
   });
-  return [...accounts, ...services, ...(consent ? [{ id: 'ai-consent', name: 'Eigene Finanzfragen an eine KI', detail: 'erlaubt', sees: 'Bekommt mit jeder Frage gerundete Summen aus deinem Finanzplan.' }] : [])];
+  return [...accounts, ...services, ...(consent ? [{ id: 'ai-consent', name: 'Eigene Finanzfragen an eine KI', detail: 'erlaubt', sees: 'Bekommt mit jeder Frage gerundete Summen aus deinem Finanzplan und auf Knopfdruck die Namen unbekannter Läden.' }] : [])];
 }

@@ -70,8 +70,8 @@ export class RiskApi {
   }
 
   /** Genau der Text, der an die KI ginge; `null` ohne genügend Daten. */
-  input(provider: AiProviderId): Observable<AiInput | null> {
-    return this.http.get<AiInput | null>('/api/risk/input', { params: { provider } });
+  input(): Observable<AiInput | null> {
+    return this.http.get<AiInput | null>('/api/risk/input');
   }
 
   start(provider: AiProviderId): Observable<unknown> {

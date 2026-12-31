@@ -97,7 +97,7 @@ export function detailOf(p: Payment, accounts: AccountNames = NO_NAMES): string 
   const card = p.purpose?.match(CARD);
   // Ohne Uhrzeit schicken Banken Mitternacht.
   const paid = card ? [`Karte ${card[3]}.${card[2]}.${card[4] === '00:00' ? '' : `, ${card[4]} Uhr`}`, card[5]] : [p.purpose?.replace(PAYPAL, '')];
-  const parts = [branch, ...paid, moveOf(p, accounts)].filter((x): x is string => !!x);
+  const parts = [branch, ...paid, moveOf(p, accounts), p.basis === 'Ai' ? 'von der KI zugeordnet' : null].filter((x): x is string => !!x);
   // Manche Läden schreiben ihren Namen auch in den Zweck.
   return parts.filter((x, i) => parts.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === i).join(' · ');
 }

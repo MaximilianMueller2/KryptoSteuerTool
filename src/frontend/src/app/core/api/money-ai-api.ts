@@ -13,6 +13,8 @@ export interface MoneyAnswer {
 export interface MoneyAiView { providers: AiProvider[]; terms: number; consent: AiConsent | null; running: boolean; error: string | null; answers: MoneyAnswer[] }
 /** `mark` geht mit der Frage zurück: Gesendet wird nur, was hier zu sehen war. */
 export interface MoneyAiInput { instructions: string; data: string; mark: string; refreshing: boolean }
+/** Läden, die die KI zuordnen könnte. `provider`: wer gefragt würde, `null` ohne Einwilligung; `data`: genau der Text, der hinausgeht. */
+export interface ShopSortView { count: number; provider: string | null; running: boolean; error: string | null; instructions: string; data: string; mark: string }
 
 /** Fragen an die KI zu den eigenen Finanzen. Ausgeschaltet, bis der Nutzer einwilligt. */
 @Injectable({ providedIn: 'root' })
@@ -39,6 +41,15 @@ export class MoneyAiApi {
 
   ask(question: string, mark: string): Observable<unknown> {
     return this.http.post('/api/finance/ai/questions', { question, mark });
+  }
+
+  /** Sendet nichts. */
+  shops(): Observable<ShopSortView> {
+    return this.http.get<ShopSortView>('/api/finance/ai/shops');
+  }
+
+  sortShops(mark: string): Observable<unknown> {
+    return this.http.post('/api/finance/ai/shops', { mark });
   }
 
   /** Ohne `id` alle. */

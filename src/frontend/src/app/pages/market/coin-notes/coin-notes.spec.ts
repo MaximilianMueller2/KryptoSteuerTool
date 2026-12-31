@@ -11,7 +11,7 @@ describe('CoinNotes', () => {
     const f = TestBed.createComponent(CoinNotes);
     f.componentRef.setInput('symbol', symbol);
     f.componentRef.setInput('name', symbol);
-    TestBed.inject(HttpTestingController).expectOne((r) => r.url.endsWith('/api/ai')).flush({ providers: [{ id: 'claude', name: 'Claude', hasKey }], analyses: [analysisOf({ createdAtUtc })], records: [], posts: null, running: false, error: null, renewal: 'Off' });
+    TestBed.inject(HttpTestingController).expectOne((r) => r.url.endsWith('/api/ai')).flush({ providers: [{ id: 'gemini', name: 'Gemini', hasKey }], analyses: [analysisOf({ createdAtUtc })], records: [], posts: null, running: false, error: null, renewal: 'Off' });
     await f.whenStable();
     return text(f, 'coin-notes');
   };
