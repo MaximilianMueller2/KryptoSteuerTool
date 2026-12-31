@@ -24,7 +24,7 @@ const PLATFORMS = {
 export class SocialAccounts {
   private readonly api = inject(SocialApi);
 
-  readonly platform = input.required<SocialPlatform>();
+  readonly platform = input.required<Exclude<SocialPlatform, 'Feed'>>();
   readonly all = input.required<SocialAccount[]>();
   readonly changed = output<void>();
 

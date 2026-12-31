@@ -19,6 +19,7 @@ public sealed class TelegramSource(IHttpClientFactory http) : IChannelSource
     {
         var known = knownId is null ? 0 : Number(knownId);
         (string Handle, string Name)? channel = null;
+        var verified = false;
         var items = new Dictionary<long, SocialItem>();
         long? before = null;
         for (var i = 0; i < Pages; i++)
@@ -27,6 +28,7 @@ public sealed class TelegramSource(IHttpClientFactory http) : IChannelSource
             var page = new HtmlParser().ParseDocument(html);
             if (page.QuerySelector(".tgme_channel_info_header_title")?.TextContent.Trim() is not { Length: > 0 } name) break;
             channel ??= (page.QuerySelector(".tgme_channel_info_header_username")?.TextContent.Trim().TrimStart('@') is { Length: > 0 } own ? own : handle, name.Length > 200 ? name[..200] : name);
+            verified |= page.QuerySelector(".tgme_channel_info_header_labels .verified-icon") is not null;
             var posts = page.QuerySelectorAll(".tgme_widget_message[data-post]").Select(m => (Id: m.GetAttribute("data-post")!, At: At(m), Message: m)).Where(p => p.At is not null).ToList();
             foreach (var p in posts)
                 if (p.At >= from && Number(p.Id) > known && Text(p.Message, channel.Value.Handle) is { Length: > 0 } text) items[Number(p.Id)] = new($"{channel.Value.Handle}/{Number(p.Id)}", p.At!.Value, text);
@@ -34,7 +36,7 @@ public sealed class TelegramSource(IHttpClientFactory http) : IChannelSource
             before = Number(posts[0].Id);
         }
 
-        return channel is { } c ? new(c.Handle, c.Name, [.. items.OrderByDescending(p => p.Key).Select(p => p.Value)]) : null;
+        return channel is { } c ? new(c.Handle, c.Name, [.. items.OrderByDescending(p => p.Key).Select(p => p.Value)], verified) : null;
     }
 
     private static long Number(string id) => long.TryParse(id[(id.LastIndexOf('/') + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : 0;

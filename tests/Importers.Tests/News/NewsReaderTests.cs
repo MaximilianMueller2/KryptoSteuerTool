@@ -40,6 +40,19 @@ public sealed class NewsReaderTests
     public void Meinung_und_Werbung_sind_keine_Nachricht(string text) => NewsReader.Read(text).IsNews.Should().BeFalse();
 
     [Theory]
+    [InlineData("Monetary policy decisions", true, NewsTopic.Rates)]
+    [InlineData("Minutes of the Federal Open Market Committee, December", true, NewsTopic.Rates)]
+    [InlineData("Minutes of the Board's discount rate meetings", true, NewsTopic.Rates)]
+    [InlineData("LIVE NOW: Reporters answer your questions on Bitcoin", false, NewsTopic.Price)]
+    public void Bei_Redaktionen_und_Behoerden_ist_jeder_Beitrag_eine_Nachricht_ausser_Werbung(string text, bool isNews, NewsTopic topic)
+    {
+        NewsReader.Read(text).IsNews.Should().BeFalse();
+        var reading = NewsReader.Read(text, newsroom: true);
+        reading.IsNews.Should().Be(isNews);
+        if (isNews) reading.Topic.Should().Be(topic);
+    }
+
+    [Theory]
     [InlineData("JUST IN: $ETH and Bitcoin rise.", "BTC,ETH")]
     [InlineData("JUST IN: Ripple signs deal, XRP up.", "XRP")]
     [InlineData("JUST IN: Bitcoin Cash is up 10%.", "BCH")]

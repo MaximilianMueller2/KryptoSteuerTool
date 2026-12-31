@@ -15,7 +15,7 @@ using Testcontainers.PostgreSql;
 
 namespace KryptoSteuer.Api.IntegrationTests;
 
-/// <summary>Beiträge von X über nachgestellte Antworten der offiziellen Schnittstelle, von Telegram über nachgebaute Seiten der öffentlichen Vorschau.</summary>
+/// <summary>Beiträge von X über nachgestellte Antworten der offiziellen Schnittstelle, von Telegram über nachgebaute Seiten der öffentlichen Vorschau, von Notenbanken über nachgebaute Listen.</summary>
 public sealed class SocialEndpointTests : IAsyncLifetime
 {
     private const string Token = "AAAAtest%3Dtoken";
@@ -23,6 +23,7 @@ public sealed class SocialEndpointTests : IAsyncLifetime
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
     private readonly FakeX _x = new();
     private readonly FakeTelegram _telegram = new();
+    private readonly FakeFeeds _feeds = new();
     private Rising _candles = null!;
     private readonly Clock _clock = new();
     private WebApplicationFactory<Program> _factory = null!;
@@ -70,7 +71,7 @@ public sealed class SocialEndpointTests : IAsyncLifetime
     /// <summary>Baut die Seiten so auf wie t.me am 26.12.2026: 20 Beiträge je Seite, <c>?before=</c> für ältere, Weiterleitung bei unbekannten Kanälen.</summary>
     private sealed class FakeTelegram : HttpMessageHandler
     {
-        public Dictionary<string, List<(long Id, DateTimeOffset At, string Html)>> Channels { get; } = new(StringComparer.OrdinalIgnoreCase) { ["WatcherGuru"] = [], ["AshCryptoTG"] = [] };
+        public Dictionary<string, List<(long Id, DateTimeOffset At, string Html)>> Channels { get; } = new(StringComparer.OrdinalIgnoreCase) { ["WatcherGuru"] = [], ["bloomberg"] = [] };
         public HttpStatusCode? Failure { get; set; }
         public List<Uri> Requests { get; } = [];
 
@@ -88,11 +89,30 @@ public sealed class SocialEndpointTests : IAsyncLifetime
                 <div class="tgme_widget_message_footer"><a class="tgme_widget_message_date" href="https://t.me/{handle}/{p.Id}"><time datetime="{p.At:yyyy-MM-dd'T'HH:mm:sszzz}" class="time">10:00</time></a></div></div></div>
                 """);
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($"""
-                <!DOCTYPE html><html><body><div class="tgme_channel_info"><div class="tgme_channel_info_header_title"><span dir="auto">Kanal {handle}</span></div>
+                <!DOCTYPE html><html><body><div class="tgme_channel_info"><div class="tgme_channel_info_header_title"><span dir="auto">Kanal {handle}</span></div>{(handle == "bloomberg" ? """<div class="tgme_channel_info_header_labels"><i class="verified-icon"> ✔</i></div>""" : "")}
                 <div class="tgme_channel_info_header_username"><a href="https://t.me/{handle}">@{handle}</a></div></div>{string.Concat(page)}</body></html>
                 """, null, "text/html") });
         }
     }
+
+    /// <summary>Baut die Listen so auf wie Fed und EZB am 30.12.2026.</summary>
+    private sealed class FakeFeeds : HttpMessageHandler
+    {
+        public Dictionary<string, string> Items { get; } = new() { ["/feeds/press_monetary.xml"] = "", ["/rss/press.html"] = "" };
+        public List<string> Requests { get; } = [];
+        public string? Broken { get; set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            Requests.Add(path);
+            return Task.FromResult(path == Broken ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+                : new(HttpStatusCode.OK) { Content = new StringContent($"""<?xml version="1.0" encoding="utf-8" ?><rss version="2.0"><channel><title>Liste</title>{Items[path]}</channel></rss>""", null, "text/xml") });
+        }
+    }
+
+    private void Release(string list, string link, double hoursAgo, string title) =>
+        _feeds.Items[list] += $"<item><title> {title}</title><link><![CDATA[{link}]]></link><pubDate>{_clock.Now.AddHours(-hoursAgo):ddd, dd MMM yyyy HH:mm:ss} +0000</pubDate></item>";
 
     /// <summary>Kurs steigt je Stunde um 1.</summary>
     private sealed class Rising(TimeProvider clock) : ICandleSource
@@ -118,6 +138,7 @@ public sealed class SocialEndpointTests : IAsyncLifetime
             services.AddSingleton<TimeProvider>(_clock);
             services.AddHttpClient(XSource.ClientName).ConfigurePrimaryHttpMessageHandler(() => _x);
             services.AddHttpClient(TelegramSource.ClientName).ConfigurePrimaryHttpMessageHandler(() => _telegram);
+            services.AddHttpClient(FeedSource.ClientName).ConfigurePrimaryHttpMessageHandler(() => _feeds);
             services.AddSingleton<ICandleSource>(_candles);
         }));
         _client = _factory.CreateClient();
@@ -163,14 +184,22 @@ public sealed class SocialEndpointTests : IAsyncLifetime
         var accounts = Accounts(view, "X").ToDictionary(a => a.GetProperty("handle").GetString()!, a => a.GetProperty("error").GetString());
         accounts["WatcherGuru"].Should().BeNull();
         accounts["KryptoWolfGER"].Should().Contain("nicht");
+        accounts.Should().ContainKeys("financialjuice", "KobeissiLetter");
         await using var scope = _factory.Services.CreateAsyncScope();
         (await scope.ServiceProvider.GetRequiredService<AppDbContext>().ServiceSecrets.SingleAsync()).EncryptedValue.Should().NotContain(Token);
+    }
+
+    /// <summary>Die beiden Konten, für die es hier Beiträge gibt; die Zahl der Konten bestimmt, wie sich die Tagesgrenze verteilt.</summary>
+    private async Task OnlyTwo()
+    {
+        foreach (var other in new[] { "financialjuice", "KobeissiLetter" }) (await _client.DeleteAsync($"/api/social/accounts/X/{other}")).EnsureSuccessStatusCode();
     }
 
     [Fact]
     public async Task Abruf_holt_nur_Neues_hoechstens_alle_30_Minuten()
     {
         await SaveKey();
+        await OnlyTwo();
         Post("11", 100, 80, "zu alt für den ersten Abruf");
         Post("11", 101, 2, "Bitcoin &amp; Gold");
         Post("22", 102, 1, new string('y', 400));
@@ -197,6 +226,7 @@ public sealed class SocialEndpointTests : IAsyncLifetime
     public async Task Tagesgrenze_gilt_fuer_alle_Konten_zusammen_und_am_naechsten_Tag_neu()
     {
         await SaveKey();
+        await OnlyTwo();
         (await _client.PutAsJsonAsync("/api/social/settings", new { dailyPosts = 21 })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await _client.PutAsJsonAsync("/api/social/settings", new { dailyPosts = 20 })).StatusCode.Should().Be(HttpStatusCode.NoContent);
         for (var i = 0; i < 60; i++) Post(i % 2 == 0 ? "11" : "22", 1000 + i, 1);
@@ -264,19 +294,19 @@ public sealed class SocialEndpointTests : IAsyncLifetime
         Channel("WatcherGuru", 12, 2, Body(Body("Zweite Meldung")));
         Channel("WatcherGuru", 13, 1.5, """<a class="tgme_widget_message_photo_wrap"></a>""");
         Channel("WatcherGuru", 14, 1.2, """<div class="tgme_widget_message_forwarded_from">Von Werbung</div>""" + Body("Weitergeleitet"));
-        Channel("AshCryptoTG", 5, 1, """<div class="tgme_widget_message_text js-message_reply_text">Alter Beitrag</div>""" + Body("Antwort &lt;script&gt;"));
+        Channel("bloomberg", 5, 1, """<div class="tgme_widget_message_text js-message_reply_text">Alter Beitrag</div>""" + Body("Antwort &lt;script&gt;"));
 
         var view = await Refresh();
 
         Texts(view).Should().Equal("Antwort <script>", "Zweite Meldung", "JUST IN: 🇷🇺 Bank & Co.");
         var post = view.GetProperty("posts")[0];
-        (post.GetProperty("platform").GetString(), post.GetProperty("name").GetString(), post.GetProperty("url").GetString()).Should().Be(("Telegram", "Kanal AshCryptoTG", "https://t.me/AshCryptoTG/5"));
+        (post.GetProperty("platform").GetString(), post.GetProperty("name").GetString(), post.GetProperty("url").GetString()).Should().Be(("Telegram", "Kanal bloomberg", "https://t.me/bloomberg/5"));
         view.GetProperty("readToday").GetInt32().Should().Be(0);
         view.GetProperty("hasKey").GetBoolean().Should().BeFalse();
         _x.Requests.Should().BeEmpty();
 
         var before = _telegram.Requests.Count;
-        Channel("AshCryptoTG", 6, 0, Body("neu"));
+        Channel("bloomberg", 6, 0, Body("neu"));
         await Refresh();
         _telegram.Requests.Count.Should().Be(before, "höchstens alle 5 Minuten");
         _clock.Now = _clock.Now.AddMinutes(6);
@@ -304,11 +334,11 @@ public sealed class SocialEndpointTests : IAsyncLifetime
 
         _telegram.Failure = null;
         Channel("WatcherGuru", 7, 1, Body("von Telegram"));
-        _telegram.Channels.Remove("AshCryptoTG");
+        _telegram.Channels.Remove("bloomberg");
         view = await Refresh();
         view.GetProperty("error").ValueKind.Should().Be(JsonValueKind.Null);
         Texts(view).Should().Equal("von Telegram", "von X");
-        Accounts(view, "Telegram").Single(a => a.GetProperty("handle").GetString() == "AshCryptoTG").GetProperty("error").GetString().Should().Contain("nicht öffentlich");
+        Accounts(view, "Telegram").Single(a => a.GetProperty("handle").GetString() == "bloomberg").GetProperty("error").GetString().Should().Contain("nicht öffentlich");
     }
 
     private async Task<JsonElement> News(string coin = "BTC")
@@ -330,7 +360,7 @@ public sealed class SocialEndpointTests : IAsyncLifetime
         var asked = _x.Requests.Count;
         Channel("WatcherGuru", 11, 26, Body("JUST IN: Federal Reserve cuts interest rates.<br/><br/>@WatcherGuru"));
         Channel("WatcherGuru", 12, 2, Body("BREAKING: Missiles hit harbour, Solana falls."));
-        Channel("AshCryptoTG", 5, 1, Body("Manifesting a bull run."));
+        Channel("WatcherGuru", 13, 1, Body("Manifesting a bull run."));
 
         var view = await News();
 
@@ -365,6 +395,59 @@ public sealed class SocialEndpointTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Notenbanken_melden_direkt_ohne_Reden_und_ohne_fremde_Verweise()
+    {
+        const string fed = "/feeds/press_monetary.xml", ecb = "/rss/press.html";
+        Release(fed, "https://www.federalreserve.gov/newsevents/pressreleases/monetary1a.htm", 2, "Federal Reserve issues FOMC statement");
+        Release(fed, "https://www.federalreserve.gov/newsevents/pressreleases/monetary0a.htm", 100, "Zu alt");
+        Release(fed, "https://evil.example/a.htm", 1, "Fremder Verweis");
+        Release(ecb, "https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.mp1.en.html", 3, "Monetary policy decisions");
+        Release(ecb, "https://www.ecb.europa.eu//press/key/date/2026/html/ecb.sp1.en.html", 1, "Someone: A speech");
+
+        var view = await News();
+        var items = view.GetProperty("items").EnumerateArray().ToArray();
+        items.Select(i => (i.GetProperty("title").GetString(), i.GetProperty("name").GetString(), i.GetProperty("url").GetString(), i.GetProperty("isNews").GetBoolean(), i.GetProperty("topic").GetString())).Should().Equal(
+            ("Federal Reserve issues FOMC statement", "US-Notenbank (Fed)", "https://www.federalreserve.gov/newsevents/pressreleases/monetary1a.htm", true, "Rates"),
+            ("Monetary policy decisions", "Europäische Zentralbank", "https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp1.en.html", true, "Rates"));
+        view.GetProperty("error").ValueKind.Should().Be(JsonValueKind.Null);
+
+        var asked = _feeds.Requests.Count;
+        _clock.Now = _clock.Now.AddMinutes(6);
+        await News();
+        _feeds.Requests.Count.Should().Be(asked, "höchstens alle 10 Minuten");
+        _clock.Now = _clock.Now.AddMinutes(6);
+        _feeds.Broken = fed;
+        view = await News();
+        view.GetProperty("error").GetString().Should().Contain("Fed");
+        view.GetProperty("items").GetArrayLength().Should().Be(2, "schon Gelesenes bleibt und kommt nicht doppelt");
+    }
+
+    [Fact]
+    public async Task Amtliche_Quellen_lassen_sich_ab_und_wieder_anschalten()
+    {
+        async Task<Dictionary<string, bool>> Feeds() => (await _client.GetFromJsonAsync<JsonElement>("/api/social")).GetProperty("feeds").EnumerateArray().ToDictionary(f => f.GetProperty("handle").GetString()!, f => f.GetProperty("on").GetBoolean());
+        (await Feeds()).Should().BeEquivalentTo(new Dictionary<string, bool> { ["fed"] = true, ["ecb"] = true });
+        (await _client.DeleteAsync("/api/social/accounts/Feed/ecb")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await Feeds())["ecb"].Should().BeFalse();
+        await Refresh();
+        _feeds.Requests.Should().Equal("/feeds/press_monetary.xml");
+        (await _client.PostAsJsonAsync("/api/social/accounts", new { platform = "Feed", handle = "ecb" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await Feeds())["ecb"].Should().BeTrue();
+        (await _client.PostAsJsonAsync("/api/social/accounts", new { platform = "Feed", handle = "https://evil.example/rss" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Bestaetigte_Kanaele_sind_gekennzeichnet_und_Bloomberg_braucht_kein_JUST_IN()
+    {
+        Channel("bloomberg", 5, 1, Body("Chipmaker unveils new factory plan."));
+        Channel("bloomberg", 6, 0.5, Body("LIVE NOW: Reporters answer your questions."));
+        var items = (await News()).GetProperty("items").EnumerateArray().Select(i => i.GetProperty("isNews").GetBoolean());
+        items.Should().Equal(false, true);
+        Accounts(await _client.GetFromJsonAsync<JsonElement>("/api/social"), "Telegram").ToDictionary(a => a.GetProperty("handle").GetString()!, a => a.GetProperty("verified").GetBoolean())
+            .Should().BeEquivalentTo(new Dictionary<string, bool> { ["WatcherGuru"] = false, ["bloomberg"] = true });
+    }
+
+    [Fact]
     public async Task An_die_KI_gehen_nur_Beitraege_von_X()
     {
         await SaveKey();
@@ -385,7 +468,7 @@ public sealed class SocialEndpointTests : IAsyncLifetime
         (await Add("https://t.me/s/neuer_kanal")).StatusCode.Should().Be(HttpStatusCode.NoContent);
         var view = await _client.GetFromJsonAsync<JsonElement>("/api/social");
         Texts(view).Should().Equal("hallo");
-        Accounts(view, "Telegram").Select(a => a.GetProperty("handle").GetString()).Should().BeEquivalentTo("WatcherGuru", "AshCryptoTG", "Neuer_Kanal");
+        Accounts(view, "Telegram").Select(a => a.GetProperty("handle").GetString()).Should().BeEquivalentTo("WatcherGuru", "bloomberg", "Neuer_Kanal");
 
         (await _client.DeleteAsync("/api/social/accounts/Telegram/WatcherGuru")).StatusCode.Should().Be(HttpStatusCode.NoContent);
         await SaveKey();
@@ -394,8 +477,8 @@ public sealed class SocialEndpointTests : IAsyncLifetime
 
     [Theory]
     [InlineData("t.me/WatcherGuru", "WatcherGuru")]
-    [InlineData("https://t.me/s/AshCryptoTG", "AshCryptoTG")]
-    [InlineData("https://t.me/AshCryptoTG/8378", "AshCryptoTG")]
+    [InlineData("https://t.me/s/bloomberg", "bloomberg")]
+    [InlineData("https://t.me/bloomberg/8378", "bloomberg")]
     [InlineData("@abc", null)]
     [InlineData("https://t.me/+geheim", null)]
     [InlineData("https://x.com/WatcherGuru", null)]
