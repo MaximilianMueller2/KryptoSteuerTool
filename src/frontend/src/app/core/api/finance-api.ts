@@ -26,25 +26,30 @@ export interface SpendingView {
 
 /** Vom Schlechtesten zum Besten. */
 export type SavingLevel = 'Missed' | 'Under' | 'Close' | 'Kept';
-/** `left`: nicht ausgegeben; `rate` und Ziel `target` sind `null` ohne Einkommen oder Vereinbarung; `rate` 0,2 = 20 %. */
+/** `left`: nicht ausgegeben; `rate` und Ziel `target` sind `null` ohne Einkommen oder Ziel; `rate` 0,2 = 20 %. */
 export interface SavingMonth { month: string; income: number; spent: number; left: number; rate: number | null; target: number | null; level: SavingLevel | null }
 /** Laufender Monat. `end`: geschätzt am Monatsende; `due`: Verträge, die noch kommen; `room`: darf es noch sein, negativ heißt schon darüber; `before`: bis zum selben Tag im Monat davor. */
 export interface SavingNow { until: string; spent: number; due: number; everyday: number; end: SavingMonth; room: number | null; daysLeft: number; /** Bis `until`, vergleichbar mit `before`. */ spentUntil: number; before: number | null }
-/** Vereinbarte Sparrate in `percent` oder `eur`. `usual`: Schnitt der vollen Monate; `limit`: so viel darf ein üblicher Monat kosten; `drift`: letztes halbes Jahr gegen das davor; `savesAfter`: Tage vom Gehalt bis zum Sparen. */
+/** Sparziel in `percent` oder `eur`. `usual`: Schnitt der vollen Monate; `limit`: so viel darf ein üblicher Monat kosten; `drift`: letztes halbes Jahr gegen das davor; `savesAfter`: Tage vom Gehalt bis zum Sparen. */
 export interface SavingView {
   percent: number | null; eur: number | null; income: number | null; usual: number | null; limit: number | null; months: SavingMonth[]; now: SavingNow | null; fixed: number | null;
   drift: { incomeBefore: number; incomeNow: number; spentBefore: number; spentNow: number } | null; savesAfter: number | null; /** Feste Überweisungen auf eigene Konten, größter Betrag zuerst. */ standing?: StandingSaving[];
+  /** `eur` stammt aus `standing`, nicht vom Nutzer. */ automatic?: boolean; /** Der Nutzer will kein Ziel. */ off?: boolean;
 }
-/** Seit `since` jeden Monat etwa derselbe Betrag. `kept`: davon nicht wieder ausgegeben oder zurückgeholt; `bookedUntil`: so weit reichen die Buchungen dort; `use`: was daraus wurde, `left` negativ heißt, es wurde auch früheres Guthaben verwendet. */
+/** `Fixed`: immer derselbe Betrag; `Share`: immer derselbe Anteil vom Einkommen; `Varying`: fast jeden Monat, aber verschieden viel. */
+export type SavingPattern = 'Fixed' | 'Share' | 'Varying';
+/** Seit `since` regelmäßig zurückgelegt, umgerechnet auf den Monat. `each`: je Mal, bei `Share` der Anteil. `kept`: davon nicht wieder ausgegeben oder zurückgeholt; `bookedUntil`: so weit reichen die Buchungen dort; `use`: was daraus wurde, `left` negativ heißt, es wurde auch früheres Guthaben verwendet. */
 export interface StandingSaving {
+  pattern?: SavingPattern; rhythm?: Rhythm; each?: number;
   accountId: string | null; name: string | null; since: string; perMonth: number; kept: number; bookedUntil: string | null;
   use: { until: string; paidIn: number; invested: number; spent: number; back: number; left: number } | null;
 }
 /** Woraus die Kosten bestehen, je Monat. `trips` und `largeCount`: Anzahl in `months` Monaten. */
-export interface CostMakeup { fixed: number; everyday: number; travel: number; trips: number; large: number; largeCount: number; months: number }
-export interface SavingAgreement { percent: number | null; eur: number | null }
+export interface CostMakeup { fixed: number; everyday: number; travel: number; trips: number; large: number; largeCount: number; months: number; /** Ab hier ist eine Zahlung für diesen Haushalt groß. */ largeFrom: number }
+/** `off`: gar kein Ziel, auch kein erkanntes. Ohne alles gilt, was die App erkennt. */
+export interface SavingAgreement { percent: number | null; eur: number | null; off?: boolean }
 
-export type Rhythm = 'Weekly' | 'Monthly' | 'Quarterly' | 'HalfYearly' | 'Yearly';
+export type Rhythm = 'Weekly' | 'TwoWeekly' | 'FourWeekly' | 'Monthly' | 'TwoMonthly' | 'Quarterly' | 'HalfYearly' | 'Yearly';
 /** Kommt in festem Abstand wieder. `amount` und `perYear` negativ heißt bezahlt; `fixed`: immer derselbe Betrag; `next`: voraussichtlich; `step`: letzte Preisänderung. */
 export interface RegularPayment {
   id: string; merchant: string; category: PaymentCategory; rhythm: Rhythm; amount: number; perYear: number; fixed: boolean; count: number; first: string; last: string; next: string; ended: boolean;
@@ -72,7 +77,7 @@ export interface SavingForecast { months: ForecastMonth[]; basis: number; checks
 /** Euro im Monat; `null` heißt unbekannt. `months`: volle Monate, aus denen gerechnet ist; `readyFrom`: ab dann sind es voraussichtlich genug; `saving` ist in `free` enthalten. */
 export interface BudgetView {
   months: number; from: string | null; to: string | null; readyFrom: string | null; income: number | null; incomeStated: boolean; measuredIncome: number | null;
-  fixed: number | null; everyday: number | null; rare: number | null; costs: number | null; free: number | null; saving: number; reserveMonths: number; reserve: ReserveState | null; goals: GoalState[]; refreshing: boolean;
+  fixed: number | null; everyday: number | null; rare: number | null; costs: number | null; free: number | null; saving: number; reserveMonths: number; /** Von der App bemessen. */ reserveAutomatic?: boolean; reserve: ReserveState | null; goals: GoalState[]; refreshing: boolean;
   /** `null`, solange Einkommen, Kosten oder Guthaben fehlen. */ outlook: LiquidityView | null; steps: MoneyStep[]; makeup?: CostMakeup | null; /** `null` ohne Einkommen oder mit weniger als drei vollen Monaten. */ forecast?: SavingForecast | null;
 }
 export type IdeaKind = 'Subscription' | 'Compare' | 'BankFees' | 'TradingFees' | 'Funding' | 'TaxAllowance' | 'Habit' | 'OwnHabit' | 'Rise' | 'Cheaper';
@@ -123,7 +128,8 @@ export interface ReviewSlot { span: ReviewSpan; last: string | null; next: strin
 export interface AdviceView { checkup: CheckupView; balance: BalanceView; protection: ProtectionView; reviews: ReviewSlot[]; refreshing: boolean }
 
 /** Ohne `income` gelten die gemessenen Einnahmen. */
-export interface PlanSettings { income: number | null; reserveMonths: number }
+/** `reserveMonths` `null`: Die App bemisst die Reserve selbst. */
+export interface PlanSettings { income: number | null; reserveMonths: number | null }
 
 /** Finanzplan: Ausgaben mit Kategorien. Nur Anzeige, geht nie in Steuer oder Report ein. */
 @Injectable({ providedIn: 'root' })
@@ -149,7 +155,7 @@ export class FinanceApi {
     return this.http.put('/api/finance/plan', settings);
   }
 
-  /** Ohne Prozentsatz und Betrag gilt keine Vereinbarung. */
+  /** Ohne Prozentsatz und Betrag gilt, was die App selbst erkennt. */
   saveRate(agreement: SavingAgreement): Observable<unknown> {
     return this.http.put('/api/finance/saving-rate', agreement);
   }

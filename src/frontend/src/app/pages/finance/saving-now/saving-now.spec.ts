@@ -4,7 +4,7 @@ import { el, setup, text } from '../../../testing';
 import { SavingNow } from './saving-now';
 import { savingNowOf } from './saving-now-view';
 
-const plan = (extra: Partial<BudgetView> = {}) => ({ income: 2500, free: 700, saving: 80, makeup: { fixed: 1000, everyday: 500, travel: 200, trips: 2, large: 100, largeCount: 1, months: 10 }, ...extra }) as BudgetView;
+const plan = (extra: Partial<BudgetView> = {}) => ({ income: 2500, free: 700, saving: 80, makeup: { fixed: 1000, everyday: 500, travel: 200, trips: 2, large: 100, largeCount: 1, months: 10, largeFrom: 200 }, ...extra }) as BudgetView;
 const standing = (extra: Partial<StandingSaving> = {}): StandingSaving => ({ accountId: 'depot', name: null, since: '2026-08-01', perMonth: 500, kept: 450, bookedUntil: '2026-11-30', use: { until: '2026-11-30', paidIn: 2000, invested: 1600, spent: 200, back: 0, left: 200 }, ...extra });
 const saving = (...s: StandingSaving[]) => ({ standing: s }) as unknown as SavingView;
 const accounts = [{ id: 'depot', name: 'Mein Depot' }] as AccountStats[];
@@ -23,6 +23,20 @@ describe('Was heute zurückgelegt wird', () => {
     expect([over.more, over.over, over.parts.find((p) => p.id === 'kept')!.value]).toEqual([0, 150, 300]);
     expect(savingNowOf(plan(), saving(), accounts)).toMatchObject({ fixed: 0, kept: 80, more: 620, places: [] });
     expect(savingNowOf(plan({ free: null }), saving(), accounts)).toBeNull();
+  });
+
+  it('sagt, was dort wieder ausgegeben wurde, statt nur ein Minus zu nennen', async () => {
+    const f = await show(saving(standing({ perMonth: 800, kept: 600 })), plan({ free: 500 }));
+    expect(text(f, 'now-returned')).toContain('200 € davon hast du im Schnitt dort wieder ausgegeben oder zurückgeholt. Zurückgelegt sind also 600 €');
+    expect(text(f, 'now-over')).toContain('Auch ohne das wieder Ausgegebene sind das 100 € mehr');
+  });
+
+  it('nennt die Gewohnheit, wie sie ist: wöchentlich, vierteljährlich, als Anteil oder schwankend', () => {
+    const how = (extra: Partial<StandingSaving>) => savingNowOf(plan(), saving(standing(extra)), accounts)!.how;
+    expect(how({ rhythm: 'Weekly', each: 50 })).toBe('im Monat: Jede Woche gehen 50 €');
+    expect(how({ rhythm: 'Quarterly', each: 600 })).toBe('im Monat: Alle drei Monate gehen 600 €');
+    expect(how({ pattern: 'Share', each: 0.1 })).toContain('immer etwa 10 % von dem, was hereinkommt');
+    expect(how({ pattern: 'Varying', each: 190 })).toContain('mal mehr, mal weniger');
   });
 
   async function show(s: SavingView, p = plan()) {

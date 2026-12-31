@@ -31,8 +31,10 @@ public sealed record CheckupView(IReadOnlyList<Check> Checks, IReadOnlyList<Chec
 public static class Checkup
 {
     private const int Most = 3;
-    /// <summary>Unter 10 % Sparrate wächst wenig; über 60 % feste Kosten bleibt kaum Spielraum.</summary>
-    private const decimal LeastRate = 0.10m, MostFixed = 0.60m, Agreed = 0.9m;
+    /// <summary>Hohe feste Kosten zählen nur, solange die Reserve fehlt: Dann bleibt bei einem Ausfall wenig zu kürzen.</summary>
+    private const decimal MostFixed = 0.60m, Agreed = 0.9m;
+    /// <summary>Ob eine Sparrate reicht, sagt kein fester Prozentsatz, sondern wie lange die eigene Reserve damit noch bräuchte.</summary>
+    private const decimal MostMonths = 24m;
     /// <summary>So viele Tage nach dem Gehalt gilt Sparen noch als „zuerst“.</summary>
     private const int Soon = 7;
     /// <summary>Kleinere Änderungen gehen im Rauschen der Monate unter.</summary>
@@ -62,8 +64,9 @@ public static class Checkup
         if (free <= 0) return Is(CheckState.Urgent, CheckReason.NothingLeft, -free);
         if (s?.Usual is not { } rate) return Is(CheckState.Good, CheckReason.Fine, free);
         if ((s.Percent / 100m ?? s.Eur / s.Income) is { } agreed && rate < Agreed * agreed) return Is(CheckState.Watch, CheckReason.BelowAgreement, rate, agreed);
-        if (rate < LeastRate) return Is(CheckState.Watch, CheckReason.LowRate, rate, LeastRate);
-        return b.Income > 0 && b.Fixed / b.Income > MostFixed ? Is(CheckState.Watch, CheckReason.HighFixed, b.Fixed / b.Income, MostFixed) : Is(CheckState.Good, CheckReason.Fine, free, rate);
+        var missing = b.Reserve?.Missing ?? 0m;
+        if (missing / free > MostMonths) return Is(CheckState.Watch, CheckReason.LowRate, rate, Math.Ceiling(missing / free));
+        return missing > 0 && b.Income > 0 && b.Fixed / b.Income > MostFixed ? Is(CheckState.Watch, CheckReason.HighFixed, b.Fixed / b.Income, MostFixed) : Is(CheckState.Good, CheckReason.Fine, free, rate);
     }
 
     private static Check Safety(BudgetView b, IReadOnlyList<OpenDebt> debts)

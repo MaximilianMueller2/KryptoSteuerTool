@@ -42,12 +42,12 @@ public class StandingSavingTests
     }
 
     [Fact]
-    public void Weihnachtsgeld_und_ein_verschobenes_Gehalt_aendern_nichts_schwankender_Lohn_gilt_mit_seiner_Mitte()
+    public void Weihnachtsgeld_und_ein_verschobenes_Gehalt_aendern_nichts_schwankender_Lohn_gilt_mit_seinem_Schnitt()
     {
         decimal? Income(Func<int, decimal> pay) => Budgets.Build(View(Household(pay)), FinancePlan.Empty, new Holdings(null, new Dictionary<Guid, AccountMoney>()), Today)!.Income;
         Income(ago => ago == 1 ? 3_900m : 2_000m).Should().Be(2_000m);
         Income(ago => ago == 2 ? 4_000m : ago == 1 ? 0m : 2_000m).Should().Be(2_000m);
-        Income(ago => 1_800m + 100m * (ago % 5)).Should().Be(1_950m);
+        Income(ago => 1_800m + 100m * (ago % 5)).Should().Be(2_000m);
     }
 
     [Fact]
@@ -110,5 +110,58 @@ public class StandingSavingTests
         (m.Months, m.Trips, m.LargeCount, m.Travel * m.Months).Should().Be((8, 2, 1 + 0, 900m));
         (m.Large * m.Months).Should().Be(800m);
         (m.Fixed + m.Everyday + m.Travel + m.Large).Should().BeApproximately(plan.Costs!.Value, 0.01m);
+    }
+
+    private StandingSaving? Only(params Payment[] payments) => StandingSavings.Of(View([.. Household(ago => 2_500m), .. payments]), Input()).SingleOrDefault();
+
+    [Fact]
+    public void Auch_woechentlich_vierteljaehrlich_und_unregelmaessig_ist_eine_Gewohnheit()
+    {
+        var weekly = Only([.. Enumerable.Range(0, 20).Select(i => ToDepot(50m, new DateOnly(2026, 12, 7).AddDays(-7 * i)))])!;
+        (weekly.Rhythm, weekly.Each, Math.Round(weekly.PerMonth, 2)).Should().Be((Rhythm.Weekly, 50m, 216.67m));
+        var quarterly = Only(ToDepot(600m, new(2026, 5, 4)), ToDepot(600m, new(2026, 8, 4)), ToDepot(600m, new(2026, 11, 4)))!;
+        (quarterly.Rhythm, quarterly.Each, quarterly.PerMonth).Should().Be((Rhythm.Quarterly, 600m, 200m));
+        decimal[] amounts = [100m, 400m, 0m, 250m, 90m, 330m, 180m];
+        var varying = Only([.. amounts.Select((a, i) => (a, i)).Where(x => x.a > 0m).Select(x => ToDepot(x.a, new(2026, 5 + x.i, 9)))])!;
+        (varying.Pattern, Math.Round(varying.PerMonth, 2)).Should().Be((SavingPattern.Varying, 192.86m));
+    }
+
+    [Fact]
+    public void Wer_einen_Anteil_seines_schwankenden_Einkommens_spart_bekommt_den_Anteil_genannt()
+    {
+        decimal Pay(int ago) => 1_500m + 400m * (ago * 3 % 7);
+        var payments = Household(Pay);
+        payments.AddRange([.. Enumerable.Range(1, 8).Select(ago => ToDepot(Pay(ago) * 0.1m, new DateOnly(2026, 12, 20).AddMonths(-ago)))]);
+        var share = StandingSavings.Of(View(payments), Input()).Single();
+        (share.Pattern, share.Each).Should().Be((SavingPattern.Share, 0.1m));
+    }
+
+    [Fact]
+    public void Ohne_eigene_Angabe_ist_die_Gewohnheit_das_Ziel()
+    {
+        var payments = Household(ago => 2_500m);
+        payments.AddRange([.. Enumerable.Range(6, 6).Select(m => ToDepot(500m, new(2026, m, 3)))]);
+        var view = View(payments);
+        var standing = StandingSavings.Of(view, Input());
+        var own = SavingRate.Of(view, FinancePlan.Empty, Today, standing)!;
+        (own.Automatic, own.Eur, own.Limit).Should().Be((true, 500m, 2_000m));
+        // Vor der ersten Überweisung gab es noch kein Ziel.
+        own.Months.Where(m => m.Target is null).Select(m => m.Month.Month).Should().Equal(4, 5);
+        SavingRate.Of(view, FinancePlan.Empty with { SavingPercent = 10m }, Today, standing)!.Should().BeEquivalentTo(new { Automatic = false, Percent = 10m, Eur = (decimal?)null });
+        SavingRate.Of(view, FinancePlan.Empty with { SavingOff = true }, Today, standing)!.Should().BeEquivalentTo(new { Automatic = false, Off = true, Eur = (decimal?)null });
+    }
+
+    [Fact]
+    public void Lohn_vom_eigenen_Supermarkt_ist_keine_Erstattung()
+    {
+        var view = View([.. Household(ago => 0.01m), .. Enumerable.Range(3, 9).Select(m => Paid("REWE", 1_900m, new(2026, m, 28), "Verdienst"))]);
+        Budgets.Build(view, FinancePlan.Empty, new Holdings(null, new Dictionary<Guid, AccountMoney>()), Today)!.Income.Should().BeApproximately(1_900m, 1m);
+    }
+
+    [Fact]
+    public void Was_gross_ist_haengt_vom_eigenen_Einkommen_ab()
+    {
+        decimal From(decimal income) => Budgets.Build(View(Household(ago => income)), FinancePlan.Empty, new Holdings(null, new Dictionary<Guid, AccountMoney>()), Today)!.Makeup!.LargeFrom;
+        (From(2_500m), From(900m), From(8_000m)).Should().Be((200m, 70m, 640m));
     }
 }

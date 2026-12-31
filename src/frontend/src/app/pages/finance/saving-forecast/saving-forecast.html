@@ -15,7 +15,7 @@
     <div class="spans" role="group" aria-label="Wie weit voraus?" i18n-aria-label="@@savingForecast.spans">@for (s of spans; track s) { <button type="button" [class.on]="ahead() === s" [attr.aria-pressed]="ahead() === s" (click)="ahead.set(s)" [attr.data-testid]="'ahead-' + s">{{ s }} Monate</button> }</div>
     <ks-group-bars [groups]="groups()" [series]="series" [selected]="shown()?.key ?? null" [limit]="agreed()" [divide]="divide()" [format]="axis" (picked)="pick($event)" />
     @if (shown(); as m) { <div class="month" data-testid="forecast-month"><strong>{{ m.title }}</strong><span>@for (x of m.facts; track x) { <span class="fact">{{ x }}</span> }</span></div> }
-    <p class="small muted">@if (agreed() !== null) { Gestrichelt: deine vereinbarte Sparrate von {{ percentOf(agreed()!) }}.&ngsp;}Ein einzelner Monat kann leicht {{ spread() }} besser oder schlechter ausfallen, über das Jahr gleicht sich vieles aus.</p>
+    <p class="small muted">@if (agreed() !== null) { Gestrichelt: dein Sparziel von {{ percentOf(agreed()!) }}.&ngsp;}Ein einzelner Monat kann leicht {{ spread() }} besser oder schlechter ausfallen, über das Jahr gleicht sich vieles aus.</p>
     @if (heavy(); as h) { <p class="small" data-testid="forecast-heavy"><mat-icon inline aria-hidden="true">event</mat-icon> Im {{ monthOf(h.month) }} werden Verträge für {{ euros(h.due) }} fällig, sonst meist {{ euros(h.usual) }}. Deshalb ist der Balken dort kürzer.</p> }
     @if (doubtful()) { <p class="small doubt" data-testid="forecast-doubt"><mat-icon inline aria-hidden="true">warning</mat-icon> Deine Monate sind schwer vorherzusagen: Nur {{ f.checks!.hits }} von {{ f.checks!.count }} früheren Vorhersagen lagen in der Spanne.</p> }
 

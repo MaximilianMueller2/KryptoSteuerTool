@@ -26,9 +26,12 @@ public sealed record SpendingMonth(DateOnly Month, IReadOnlyDictionary<PaymentCa
 /// <param name="Banks">Alle Bankkonten mit Umsätzen.</param>
 public sealed record MainAccount(Guid AccountId, bool Chosen, IReadOnlyList<Guid> Banks)
 {
-    private static readonly string[] Wages = ["GEHALT", "LOHN", "BEZUEGE", "BESOLDUNG", "RENTE", "PENSION", "SALARY", "ENTGELT"];
+    private static readonly string[] Wages = ["GEHALT", "LOHN", "BEZUEGE", "BESOLDUNG", "RENTE", "PENSION", "SALARY", "ENTGELT", "WAGES", "PAYROLL"];
 
-    /// <summary>Ohne eigene Wahl das Konto, auf dem im letzten Jahr am meisten Gehalt einging, sonst am meisten überhaupt.</summary>
+    /// <summary>Konten, von denen gelebt wird: das Hauptkonto, weitere mit Gehalt und gemeinsame Haushaltskonten. Geld zwischen ihnen ist nicht gespart.</summary>
+    public IReadOnlyCollection<Guid> Everyday { get; init; } = [AccountId];
+
+    /// <summary>Ohne eigene Wahl das Konto, auf dem im letzten Jahr am meisten Gehalt einging, sonst das mit den meisten regelmäßigen Eingängen, gleich in welcher Sprache.</summary>
     public static MainAccount? Of(IReadOnlyList<Payment> payments, Guid? chosen, DateOnly today)
     {
         var banks = payments.Where(p => !p.Card).GroupBy(p => p.AccountId).ToList();
@@ -37,11 +40,35 @@ public sealed record MainAccount(Guid AccountId, bool Chosen, IReadOnlyList<Guid
         if (chosen is { } own && ids.Contains(own)) return new(own, true, ids);
         var since = today.AddYears(-1);
         var likely = banks.Select(b => (b.Key, In: b.Where(p => p.Amount > 0 && !p.Own && p.Day >= since).ToList()))
-            .OrderByDescending(b => b.In.Where(IsWage).Sum(p => p.Amount)).ThenByDescending(b => b.In.Sum(p => p.Amount)).ThenBy(b => b.Key).First();
+            .OrderByDescending(b => b.In.Where(IsWage).Sum(p => p.Amount)).ThenByDescending(b => b.In.GroupBy(Merchants.KeyOf).Where(g => MonthsIn(g) >= LeastMonths).Sum(g => g.Sum(p => p.Amount))).ThenByDescending(b => b.In.Sum(p => p.Amount)).ThenBy(b => b.Key).First();
         return new(likely.Key, false, ids);
     }
 
-    private static bool IsWage(Payment p) => Finance.Merchants.Plain($"{p.Merchant} {p.Purpose}").Split(' ').Any(Wages.Contains);
+    private const int LeastMonths = 3;
+    private static readonly string[] Interest = ["ZINSEN", "ZINS", "HABENZINSEN", "ZINSGUTSCHRIFT", "INTEREST"];
+
+    private static int MonthsIn(IEnumerable<Payment> payments) => payments.Select(p => (p.Day.Year, p.Day.Month)).Distinct().Count();
+
+    /// <summary>Ergänzt die Konten, von denen gelebt wird, erkannt an Gehalt oder laufenden Ausgaben. Ein Sparkonto, von dem einmal ein Auto bezahlt wird, bleibt ein Sparkonto.</summary>
+    internal MainAccount WithEveryday(IReadOnlyList<(Payment Payment, PaymentCategory Category, CategoryBasis Basis)> known) => this with
+    {
+        Everyday = [.. Banks.Where(id =>
+        {
+            if (id == AccountId) return true;
+            var all = known.Where(k => k.Payment.AccountId == id).ToList();
+            var received = all.Where(k => k.Payment is { Amount: > 0, Own: false } && !Has(k.Payment, Interest)).Select(k => k.Payment).ToList();
+            var (moved, spent) = (all.Where(k => k.Payment is { Amount: > 0, Own: true }).Sum(k => k.Payment.Amount), all.Where(k => k.Payment.Amount < 0 && Categorizer.IsSpending(k.Category)).Select(k => k.Payment).ToList());
+            if (MonthsIn(received) >= LeastMonths && (received.Any(IsWage) || received.Sum(p => p.Amount) > moved)) return true;
+            return MonthsIn(spent) >= 2 && 2 * MonthsIn(spent) >= MonthsIn(all.Select(k => k.Payment)) && -2 * spent.Sum(p => p.Amount) > moved + received.Sum(p => p.Amount);
+        })],
+    };
+
+    /// <summary>Verlässt die Konten, von denen gelebt wird, oder kommt von einem Sparkonto oder Depot dorthin zurück.</summary>
+    internal bool Saves(Payment p) => p.Move is { } move && Everyday.Contains(p.AccountId) && !(move.Other is { } other && Everyday.Contains(other));
+
+    internal static bool IsWage(Payment p) => Has(p, Wages);
+
+    private static bool Has(Payment p, string[] words) => Finance.Merchants.Plain($"{p.Merchant} {p.Purpose}").Split(' ').Any(words.Contains);
 }
 
 /// <param name="Months">Alle Monate von der ersten Zahlung bis heute, auch leere.</param>
@@ -59,6 +86,9 @@ public sealed record SpendingView(IReadOnlyList<SpendingMonth> Months, IReadOnly
     public MainAccount? Main { get; init; }
     /// <summary>Vereinbarte Sparrate und was daraus wurde; <c>null</c> ohne Bankumsätze.</summary>
     public SavingView? Saving { get; init; }
+    /// <summary>Was für diesen Haushalt viel Geld ist.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Yardstick Yardstick => Yardstick.Of(Months);
     /// <summary>Dieselben Zahlungen für weitere Rechnungen.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<(Payment Payment, PaymentCategory Category, CategoryBasis Basis)> Known { get; init; } = [];
@@ -72,8 +102,11 @@ public static class Spending
     public static SpendingView? Build(IReadOnlyList<Payment> payments, CategoryRules rules, DateOnly knownUntil, DateOnly? bankSince, int withoutValue, DateOnly today, Guid? mainAccount = null)
     {
         var main = MainAccount.Of(payments, mainAccount, today);
-        var known = Categorizer.All([.. payments.Where(p => p.Day <= today).Select(p => p.Own && p.AccountId == main?.AccountId ? p with { Saves = true } : p)], rules);
-        return known.Count == 0 ? null : Named(Of(known, knownUntil, bankSince, withoutValue, today) with { Doubles = Recurring.Doubles(known, today), Main = main }, rules.Names ?? new Dictionary<string, string>());
+        var known = Categorizer.All([.. payments.Where(p => p.Day <= today)], rules);
+        if ((main = main?.WithEveryday(known)) is not null) known = [.. known.Select(k => k is { Category: PaymentCategory.Moved, Basis: CategoryBasis.Name } && main.Saves(k.Payment) ? (k.Payment, PaymentCategory.Saving, k.Basis) : k)];
+        if (known.Count == 0) return null;
+        var view = Of(known, knownUntil, bankSince, withoutValue, today);
+        return Named(view with { Doubles = Recurring.Doubles(known, today, view.Yardstick), Main = main }, rules.Names ?? new Dictionary<string, string>());
     }
 
     /// <summary>Setzt eigene Namen ein. Erst hier: An der Schreibweise der Bank hängen Kennungen.</summary>

@@ -8,6 +8,14 @@ So sieht ein Eintrag aus: Datum, Aufgabe mit Nummer, Zahl der Tests je Suite, Li
 
 ## Einträge
 
+### 31.12.2026: Finanzplan für jeden Haushalt aus seinen eigenen Daten (#174)
+
+- **Anlass:** Sparziel, Grenzen in Euro und Faustregeln galten für alle gleich, und ein Sparplan zählte nur, wenn er monatlich lief.
+- **Neu gemessen** an 1.000 erfundenen Haushalten (`PopulationTests`, zehn Arten von Einkommen mal elf Gewohnheiten beim Sparen): Einkommen höchstens 10 % daneben bei 99 % statt 81 %, Gespartes höchstens 15 % daneben bei 98 % statt 71 %, Verträge 94 % statt 87 %, kein falscher. Der Test läuft ab jetzt immer mit und prüft jede Gruppe einzeln.
+- **Dabei gefundene Fehler, behoben:** Wer bei einem Händler arbeitet, bei dem er auch einkauft, hatte laut App kein Einkommen, weil der Lohn als Erstattung galt. Wochenlohn und Saisonarbeit wurden falsch auf den Monat umgerechnet, Geld aufs gemeinsame Haushaltskonto galt als gespart.
+- **Backend:** Domain 33, TaxEngine 250, Importers 1.947 und Api 316 Tests bestanden. Zwei ältere Erwartungen bewusst geändert: Schwankender Lohn gilt mit seinem Schnitt statt mit der Mitte, und 5 % Sparrate sind in Ordnung, solange die Reserve voll ist.
+- **Frontend:** 921 Tests, Lint und Build ohne Fehler. **Im Browser** vier Seiten des Finanzplans mit erfundenen Zahlen: 320, 360 in großer Schrift, 390 hell und dunkel, 900, 1280 hell und dunkel, 3840 px. Nichts ragt hinaus.
+- **Nicht geprüft:** echte Umsätze. Erfundene Haushalte sind ordentlicher als echte; die Messung zeigt, dass keine Gruppe vergessen ist, nicht die Trefferquote im Alltag. Die Anteile in `Yardstick` sind gesetzt, nicht gemessen.
 ### 31.12.2026: Bestand ohne verbrauchte Coins, offene Futures sichtbar (#173)
 
 - **Gemeldet:** Der Bestand an USDT war viel zu hoch, offene Futures fehlten. **Ursache:** Verluste, Gebühren und Funding aus Futures gingen in die Anlage KAP ein, minderten aber nie den Bestand; Gewinne erhöhten ihn nicht. „Vermögen“ kannte außerdem das Anfangsguthaben im Futures-Bereich nicht. So gab es drei verschiedene Mengen.

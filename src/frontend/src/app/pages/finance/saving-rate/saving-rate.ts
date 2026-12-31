@@ -7,10 +7,11 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { SavingAgreement, SavingView } from '../../../core/api/finance-api';
 import { Dial } from '../../../core/charts/dial/dial';
+import { noticeable } from '../budget/budget-view';
 import { parseAmount } from '../../wealth/amount';
 import { ZONES, agreedText, choicesOf, euros, monthOf, percentOf, positionOf, readingOf, wordOf } from './saving-view';
 
-/** Barometer der Sparrate: von Rot (weit verfehlt) bis Grün (wie vereinbart gehalten). */
+/** Barometer der Sparrate: von Rot (weit verfehlt) bis Grün (Ziel gehalten). */
 @Component({
   selector: 'ks-saving-rate',
   imports: [Dial, FormsModule, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule],
@@ -30,6 +31,8 @@ export class SavingRate {
   protected readonly percentOf = percentOf;
   protected readonly zones = ZONES;
   protected readonly choices = computed(() => choicesOf(this.view().usual));
+  /** Was der Nutzer von sich aus regelmäßig zurücklegt. */
+  protected readonly found = computed(() => Math.round((this.view().standing ?? []).reduce((s, x) => s + x.kept, 0)));
   protected readonly agreement = computed(() => agreedText(this.view()));
 
   protected readonly reading = computed(() => {
@@ -47,7 +50,7 @@ export class SavingRate {
   /** Übrig, aber noch nicht zur Seite gelegt; im laufenden Monat weiß das niemand. */
   protected readonly lying = computed(() => {
     const r = this.reading();
-    return r && !r.running && r.left - this.saved() >= 50 ? r.left - this.saved() : null;
+    return r && !r.running && r.left - this.saved() >= noticeable(r.income / r.months) ? r.left - this.saved() : null;
   });
 
   // Eigene Eingabe; neue Daten setzen sie nie zurück.

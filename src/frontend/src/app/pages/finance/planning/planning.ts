@@ -44,7 +44,7 @@ export class Planning {
 
   protected readonly answer = computed(() => (this.all().length ? answerOf(this.view(), this.all(), this.draft()) : null));
   protected readonly end = computed(() => this.outlook().months[this.outlook().months.length - 1]);
-  protected readonly dear = computed(() => dearest(this.outlook()));
+  protected readonly dear = computed(() => dearest(this.outlook(), this.view().income));
   /** Frühere Prognosen trafen zu selten: Das stellt das Ergebnis in Frage und bleibt sichtbar. */
   protected readonly doubtful = computed(() => {
     const c = this.outlook().checks;

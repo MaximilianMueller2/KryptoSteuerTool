@@ -60,7 +60,7 @@ public static class Hints
         // Was sich nur vielleicht lohnt, drängt sich nicht auf; es steht unter „Sparen“.
         var open = ideas.Open.Where(i => i.Kind is not (IdeaKind.Compare or IdeaKind.Cheaper)).Select(i => new Hint(i.Id, HintKind.Idea, i.Name, i.Amount, null) { Idea = i }).ToList();
         var regular = (view?.Regular ?? []).Where(r => !r.Ended && r.Amount < 0 && !Categorizer.IsKept(r.Category) && !gone.Contains($"regular:{r.Id}")).ToList();
-        var all = Shortfall(plan?.Outlook).Concat((view?.Doubles ?? []).Select(d => new Hint($"double:{d.Id}", HintKind.Double, d.Merchant, -d.Amount, d.Second))).Concat(IncomeLow(view?.Saving)).Concat(Due(regular, today)).Concat(Raised(regular, today)).Concat(Late(plan)).Concat(Slipping(view?.Saving)).Concat(open)
+        var all = Shortfall(plan?.Outlook).Concat((view?.Doubles ?? []).Select(d => new Hint($"double:{d.Id}", HintKind.Double, d.Merchant, -d.Amount, d.Second))).Concat(IncomeLow(view?.Saving)).Concat(Due(regular, today, view?.Yardstick ?? new(1m))).Concat(Raised(regular, today)).Concat(Late(plan)).Concat(Slipping(view?.Saving)).Concat(open)
             .Concat(plan is not null && nextReview <= today ? [new Hint($"review:{nextReview:yyyy-MM}", HintKind.ReviewDue, null, null, nextReview)] : []);
         return new(plan is not null, plan?.Free, plan?.ReadyFrom, plan is not null && view is { Months.Count: > 0 } ? LastOf(view) : null, [.. all.Where(h => !gone.Contains(h.Id)).Take(Most)]) { Unclear = UnclearOf(view), Refreshing = ideas.Refreshing || plan?.Refreshing == true, Saving = view?.Saving?.Now?.End is { Level: not null } end ? end : null };
     }
@@ -94,8 +94,8 @@ public static class Hints
         yield return new($"short:{month.Day:yyyy-MM}", HintKind.Shortfall, null, month.Expected < 0 ? -month.Expected : null, month.Day) { Likely = month.Expected < 0 };
     }
 
-    private static IEnumerable<Hint> Due(IEnumerable<RegularPayment> regular, DateOnly today) => regular
-        .Where(r => r.Rhythm is not (Rhythm.Weekly or Rhythm.Monthly) && -r.Amount >= LeastDue && r.Next >= today && r.Next <= today.AddDays(DueDays)).OrderBy(r => r.Next)
+    private static IEnumerable<Hint> Due(IEnumerable<RegularPayment> regular, DateOnly today, Yardstick yardstick) => regular
+        .Where(r => Recurring.TimesPerYear(r.Rhythm) <= 4 && -r.Amount >= yardstick.Of(LeastDue) && r.Next >= today && r.Next <= today.AddDays(DueDays)).OrderBy(r => r.Next)
         .Select(r => new Hint($"due:{r.Id}:{r.Next:yyyy-MM-dd}", HintKind.Due, r.Merchant, -r.Amount, r.Next));
 
     private static IEnumerable<Hint> Raised(IEnumerable<RegularPayment> regular, DateOnly today) => regular

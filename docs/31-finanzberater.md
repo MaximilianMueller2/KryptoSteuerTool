@@ -9,7 +9,7 @@ Unter „Dein Stand“ steht der eine nächste Schritt, darunter die übrigen Fr
 | Frage | Zuerst angehen | Ansehen | Noch offen |
 |---|---|---|---|
 | Wo stehe ich? | | Schulden größer als Besitz | nichts bekannt |
-| Wie viel bleibt übrig? | nichts übrig | unter 90 % der vereinbarten Sparrate, unter 10 % vom Einkommen, über 60 % feste Kosten | weniger als drei volle Monate |
+| Wie viel bleibt übrig? | nichts übrig | unter 90 % des Sparziels; bis zur vollen Reserve dauert es so noch über zwei Jahre; über 60 % feste Kosten, solange die Reserve fehlt | weniger als drei volle Monate |
 | Reicht meine Reserve? / Was kosten meine Schulden? | Reserve unter einem Monat, Kredit ab 5 % Zinsen | Reserve unter dem Ziel | Guthaben unbekannt |
 | Wo möchte ich hin? | | Ziel bis zum Termin nicht zu schaffen | kein Ziel |
 | Läuft das Sparen von selbst? | | kein regelmäßiges Sparen, später als eine Woche nach dem Gehalt | |

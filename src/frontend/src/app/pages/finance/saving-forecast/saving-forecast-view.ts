@@ -1,6 +1,6 @@
 import { SavingForecast, SavingView } from '../../../core/api/finance-api';
 import { BarGroup } from '../../../core/charts/group-bars/group-bars';
-import { euros, monthOf } from '../budget/budget-view';
+import { euros, monthOf, noticeable } from '../budget/budget-view';
 import { percentOf } from '../saving-rate/saving-view';
 
 /** Reihen im Schaubild, in fester Reihenfolge. */
@@ -22,7 +22,7 @@ export function totalOf(f: SavingForecast, more: number): ForecastTotal {
   return { before: left / income, after: leftAfter / income, left, leftAfter };
 }
 
-/** Vereinbarte Sparrate als Anteil; ein fester Betrag gemessen am vorausgeschätzten Einkommen. */
+/** Sparziel als Anteil; ein fester Betrag gemessen am vorausgeschätzten Einkommen. */
 export function agreedOf(f: SavingForecast, saving: SavingView | null): number | null {
   if (!saving) return null;
   return saving.percent !== null ? saving.percent / 100 : saving.eur !== null ? saving.eur / f.months[0].income : null;
@@ -56,5 +56,5 @@ const group = (month: string, bars: BarGroup['bars'], facts: string[], open = fa
 export function heaviest(f: SavingForecast): { month: string; due: number; usual: number } | null {
   const due = f.months.map((m) => m.due).sort((a, b) => a - b);
   const [usual, top] = [due[Math.floor(due.length / 2)], f.months.reduce((a, b) => (b.due > a.due ? b : a))];
-  return top.due - usual >= Math.max(50, 0.05 * top.income) ? { month: top.month, due: top.due, usual } : null;
+  return top.due - usual >= Math.max(noticeable(top.income), 0.05 * top.income) ? { month: top.month, due: top.due, usual } : null;
 }
