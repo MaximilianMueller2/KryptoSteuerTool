@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using KryptoSteuer.Application.Wealth;
 
 namespace KryptoSteuer.Application.Finance;
@@ -32,6 +33,50 @@ public sealed record Payment(string Id, Guid AccountId, DateOnly Day, decimal Am
     public OwnMove? Move { get; init; }
     /// <summary>Eigene Überweisung vom Hauptkonto weg oder dorthin zurück.</summary>
     public bool Saves { get; init; }
+
+    private NamesMemo names;
+
+    /// <summary>Teilt die Namen mit den anderen Zahlungen derselben Rechnung.</summary>
+    internal NameBook Book { init => names = new(null, value); }
+
+    /// <summary>Name, Kennung und Laden. Fast jede Rechnung fragt mehrmals danach; gemerkt nur hier, also nie länger als die Zahlung selbst.</summary>
+    internal PaymentNames Names
+    {
+        get
+        {
+            // Eine Kopie mit anderem Händler oder Zweck darf nicht die alten Namen behalten.
+            if (names.Known is not { } known || !ReferenceEquals(known.Merchant, Merchant) || !ReferenceEquals(known.Purpose, Purpose)) names = new(known = names.Book?.Of(Merchant, Purpose) ?? Merchants.NamesOf(Merchant, Purpose), names.Book);
+            return known;
+        }
+    }
+
+    /// <summary>Gemerktes macht zwei gleiche Zahlungen nicht verschieden.</summary>
+    private readonly struct NamesMemo(PaymentNames? known, NameBook? book) : IEquatable<NamesMemo>
+    {
+        public PaymentNames? Known { get; } = known;
+        public NameBook? Book { get; } = book;
+        public bool Equals(NamesMemo other) => true;
+        public override bool Equals(object? obj) => obj is NamesMemo;
+        public override int GetHashCode() => 0;
+    }
+}
+
+/// <param name="Merchant">Woraus die Namen entstanden sind, zusammen mit <paramref name="Purpose"/>.</param>
+/// <param name="Name">Siehe <see cref="Merchants.NameOf"/>; ebenso <see cref="Merchants.KeyOf(Payment)"/>, <see cref="Merchants.ShopOf"/> und <see cref="Merchants.ReadableOf"/>.</param>
+internal sealed record PaymentNames(string? Merchant, string? Purpose, string? Name, string? Key, Shop? Shop, string? Readable)
+{
+    /// <summary>Unter dieser Kennung stünde der Laden in der Liste der Marken.</summary>
+    public string? Brand { get; } = Shop is { Service: false } ? Merchants.KeyOf(Shop.Name) : null;
+}
+
+/// <summary>Wer tausendmal im selben Laden zahlt, bekommt den Namen einmal gedeutet. Gehört zu einer Rechnung und verschwindet mit ihr, denn die Namen sind entschlüsselt.</summary>
+internal sealed class NameBook
+{
+    private readonly ConcurrentDictionary<string, PaymentNames> known = new(StringComparer.Ordinal);
+
+    public PaymentNames Of(string? merchant, string? purpose) =>
+        // Bei PayPal steht der Laden im Zweck, der Name allein sagt nichts.
+        merchant is null || merchant.Contains("PayPal", StringComparison.OrdinalIgnoreCase) ? Merchants.NamesOf(merchant, purpose) : known.GetOrAdd(merchant, m => Merchants.NamesOf(m, null)) with { Merchant = merchant, Purpose = purpose };
 }
 
 public static class Payments
@@ -40,9 +85,9 @@ public static class Payments
     public static IReadOnlyList<Payment> From(CashFlowInput input)
     {
         var own = CashFlow.OwnMoves(input);
-        return [.. input.Cards.Select(c => new Payment(c.Key ?? $"{c.AccountId:N}:{c.AtUtc:O}:{c.Amount}", c.AccountId, TaxEngine.Time.BerlinTime.DateOf(c.AtUtc), c.Amount) { Merchant = c.Merchant, Code = c.Code, Card = true })
+        return [.. input.Cards.Select(c => new Payment(c.Key ?? $"{c.AccountId:N}:{c.AtUtc:O}:{c.Amount}", c.AccountId, TaxEngine.Time.BerlinTime.DateOf(c.AtUtc), c.Amount) { Merchant = c.Merchant, Code = c.Code, Card = true, Book = input.Names })
             .Concat(input.Moves.Where(m => input.Banks.Contains(m.Move.AccountId) && m.Move.Currency == "EUR")
-                .Select(m => new Payment($"{m.Move.AccountId:N}:{m.Key}", m.Move.AccountId, m.Move.Day, m.Move.Amount) { Merchant = m.Details.Name, Purpose = m.Details.Purpose, Move = own.GetValueOrDefault((m.Move.AccountId, m.Key)) }))
+                .Select(m => new Payment($"{m.Move.AccountId:N}:{m.Key}", m.Move.AccountId, m.Move.Day, m.Move.Amount) { Merchant = m.Details.Name, Purpose = m.Details.Purpose, Book = input.Names, Move = own.GetValueOrDefault((m.Move.AccountId, m.Key)) }))
             .OrderByDescending(p => p.Day).ThenBy(p => p.Id, StringComparer.Ordinal)];
     }
 }

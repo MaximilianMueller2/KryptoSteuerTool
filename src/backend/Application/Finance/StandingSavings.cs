@@ -75,8 +75,8 @@ public static class StandingSavings
         var bank = view.Known.Where(k => k.Payment.AccountId == main.AccountId).ToList();
         if (bank.Count == 0) return [];
         // Das Hauptkonto ist oft weiter bekannt als die Karte des Brokers; für die Überweisungen zählt nur die Bank.
-        var last = bank.Max(k => k.Payment.Day);
-        var months = view.Months.Where(m => m.Month > new DateOnly(bank.Min(k => k.Payment.Day).Year, bank.Min(k => k.Payment.Day).Month, 1) && m.Month.AddMonths(1).AddDays(-1) <= (last > view.KnownUntil ? last : view.KnownUntil)).Select(m => m.Month).ToList();
+        var (first, last) = (bank.Min(k => k.Payment.Day), bank.Max(k => k.Payment.Day));
+        var months = view.Months.Where(m => m.Month > new DateOnly(first.Year, first.Month, 1) && m.Month.AddMonths(1).AddDays(-1) <= (last > view.KnownUntil ? last : view.KnownUntil)).Select(m => m.Month).ToList();
         return [.. bank.Where(k => k is { Category: C.Saving, Payment.Amount: < 0 }).GroupBy(k => k.Payment.Move?.Other is { } other ? other.ToString() : Merchants.ShopOf(k.Payment)?.Key ?? "")
             .Select(g => Habit([.. g.Select(k => k.Payment)], months, view, input)).OfType<StandingSaving>().OrderByDescending(s => s.PerMonth)];
     }

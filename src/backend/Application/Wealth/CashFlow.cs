@@ -58,6 +58,7 @@ public sealed record CashFlowInput(IReadOnlyList<Transaction> Transactions, IRea
     public IReadOnlyList<CardPayment> Cards { get; init; } = [];
     /// <summary>Weitere eigene Konten je IBAN, z. B. aus der Kennung eines angelegten Kontos.</summary>
     public IReadOnlyDictionary<string, Guid> OwnIbans { get; init; } = new Dictionary<string, Guid>();
+    internal Finance.NameBook Names { get; } = new();
 }
 
 /// <summary>Woran eine eigene Überweisung erkannt ist: am Gegenkonto, am gleichen Betrag am selben Tag oder am gleichen Betrag wenige Tage versetzt.</summary>
@@ -188,10 +189,10 @@ public static class CashFlow
             .Select(m =>
             {
                 Guid? other = m.Iban is not null && own.TryGetValue(m.Iban, out var account) ? account : null;
-                var hint = Categorizer.HintsAtSaving(m.Details);
+                var (hint, everyday) = Categorizer.HintsOf(m.Details, input.Names);
                 return new Side(m.Move.AccountId, m.Move.Day, m.Move.Amount, true, m.Iban is not null, m.Key)
                 {
-                    Hint = hint, Everyday = !hint && Categorizer.IsEveryday(m.Details), Own = other is not null, Found = other is null ? null : new(other == m.Move.AccountId ? null : other, null, OwnMoveBasis.Iban, false),
+                    Hint = hint, Everyday = everyday, Own = other is not null, Found = other is null ? null : new(other == m.Move.AccountId ? null : other, null, OwnMoveBasis.Iban, false),
                 };
             })
             .Concat(input.Transactions.Where(t => t.Status != TransactionStatus.Ignored && t.Type is TransactionType.Deposit or TransactionType.Withdrawal)
