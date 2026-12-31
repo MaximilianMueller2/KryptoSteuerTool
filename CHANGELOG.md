@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Regelmäßiges stimmt jetzt:** Einkäufe im Supermarkt, an der Tankstelle oder im Restaurant hält die App nicht mehr für Verträge, auch wenn der Betrag zufällig zweimal gleich war. Sie sieht zuerst, wer das Geld bekommt, und dann erst auf den Abstand. Dadurch wird auch die Vorschau deiner Ausgaben genauer.
+- **Mehr Läden erkannt, in jedem Land:** Die App kennt jetzt zusätzlich rund 15.000 Ketten außerhalb Deutschlands, ohne dafür ins Internet zu gehen. Unleserliche Namen wie „B.ckerei“ schreibt sie wieder richtig.
 - **Meldungen aus echten Quellen:** Mitteilungen der US-Notenbank und der Europäischen Zentralbank kommen jetzt direkt von dort, dazu Bloomberg über den bestätigten Kanal. Ash Crypto ist entfernt. Beim Verwalten siehst du, ob Telegram einen Kanal als echt bestätigt hat.
 - **Weniger Doppeltes:** Berichten mehrere über denselben Vorgang, steht nur die schnellste Meldung da, die übrigen klappst du darunter auf. Ähnlich klingende Zahlen eines Kanals, etwa zu Rohöl und Benzin, gehen nicht mehr verloren.
 - **Was war das?** Der Finanzplan erkennt jetzt rund 2.500 Marken von selbst. Was übrig bleibt, steht in einer kurzen Liste unter „Ausgaben“: Du wählst einmal, wofür die Zahlung war, und die App merkt sich das für immer. Kryptische Namen vom Kontoauszug kannst du umbenennen, etwa in „Garage“.
