@@ -173,7 +173,7 @@ Unterseite „Dein Stand“, nur mit Bankumsätzen. `Budgets.Build` rechnet aus 
 
 | Zeile | Rechnung |
 |---|---|
-| Einkommen | eigene Angabe, sonst Mitte (Median) der letzten sechs vollen Monate |
+| Einkommen | eigene Angabe, sonst die Höhe seit der letzten Gehaltsänderung (mindestens drei Monate, höchstens 2 % Unterschied, ein Ausreißer wie Weihnachtsgeld stört nicht); schwankt es, die Mitte (Median) der letzten sechs vollen Monate |
 | Feste Kosten | laufende Verträge aus Abschnitt 3, Jahresbetrag durch zwölf |
 | Alltag | Mitte der übrigen Ausgaben aus bis zu zwölf vollen Monaten |
 | Seltenes und Großes | Schnitt minus Mitte derselben Monate |
@@ -243,6 +243,20 @@ Alle Grenzen sind gesetzt, nicht gemessen. Ablaufende Haltefristen zeigt schon d
 ## 7. Wie viel kann ich sparen?
 
 Erster Abschnitt der Unterseite „Sparen“ (`SavingForecasts`, `forecast` in `/api/finance/plan`, `pages/finance/saving-forecast`). Er beantwortet: Was bleibt in den nächsten Monaten übrig, wenn alles so weitergeht, und was, wenn ich etwas ändere? Vorausgesagt wird nur das eigene Sparen. **Wie viel daraus angelegt würde, sagt die App nicht:** Das kann niemand vorhersagen, und auf eine Person bezogen wäre es ein Schritt zur Anlageberatung ([32](32-konformitaet.md)).
+
+### Was du heute zurücklegst (#169)
+
+Steht zuerst (`StandingSavings`, `CostMakeup`, `pages/finance/saving-now`). Drei Fragen auf einen Blick: Wie viel geht fest weg, was wurde daraus, was ginge noch?
+
+- **Feste Überweisung:** jeden Monat etwa derselbe Betrag vom Hauptkonto auf dasselbe andere eigene Konto, mindestens drei Monate, höchstens 10 % Unterschied. Ein Monat darf abweichen. „Seit“ ist der erste Monat auf dieser Höhe (`Level.Of`). Kommt die Überweisung einmal am 31. statt am 1., rückt sie in den richtigen Monat.
+- **Was daraus wurde:** aus den Buchungen des Zielkontos, also bei Trade Republic aus dessen CSV: angelegt (Käufe minus Verkäufe), mit der Karte ausgegeben, abgehoben, noch da. Der Tag, bis zu dem die Buchungen reichen, steht dabei. Reichen sie nicht mindestens 25 Tage in die Zeit hinein, fragt die App nach einer neueren Datei, statt zu raten.
+- **Wirklich zurückgelegt** ist die Überweisung minus Kartenzahlungen von dort und Rücküberweisungen. Ein zweites Bankkonto, von dem mehr als die Hälfte wieder ausgegeben wird, ist ein Haushaltskonto und kein Sparen.
+- **Noch möglich** ist das freie Geld aus Abschnitt 4 minus wirklich Zurückgelegtes. Wird mehr überwiesen, als übrig bleibt, steht das ebenso da.
+- **Woraus die Kosten bestehen:** Verträge, Alltag, Urlaub und Größeres. Reisezahlungen mit höchstens zehn Tagen Abstand gelten als eine Reise, „groß“ ist eine einzelne Zahlung ab 200 € (Wocheneinkauf und Bargeld nicht). Die Teile ergeben zusammen genau die Kosten des Budgets.
+
+Alle Grenzen sind gesetzt. Kursgewinne, Zinsen und Dividenden stehen bewusst nicht dabei.
+
+### Vorausschau
 
 **„Vorher“** schreibt fort, was die App aus den vollen Monaten gelernt hat (mindestens drei): übliches Einkommen, Verträge in dem Monat, in dem sie fällig werden, üblicher Alltag und ein gleichmäßiger Anteil für Seltenes. Gelerntes heißt gemessene Mitte, kein lernendes Modell.
 

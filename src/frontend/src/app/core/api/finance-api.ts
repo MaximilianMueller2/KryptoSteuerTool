@@ -33,8 +33,15 @@ export interface SavingNow { until: string; spent: number; due: number; everyday
 /** Vereinbarte Sparrate in `percent` oder `eur`. `usual`: Schnitt der vollen Monate; `limit`: so viel darf ein üblicher Monat kosten; `drift`: letztes halbes Jahr gegen das davor; `savesAfter`: Tage vom Gehalt bis zum Sparen. */
 export interface SavingView {
   percent: number | null; eur: number | null; income: number | null; usual: number | null; limit: number | null; months: SavingMonth[]; now: SavingNow | null; fixed: number | null;
-  drift: { incomeBefore: number; incomeNow: number; spentBefore: number; spentNow: number } | null; savesAfter: number | null;
+  drift: { incomeBefore: number; incomeNow: number; spentBefore: number; spentNow: number } | null; savesAfter: number | null; /** Feste Überweisungen auf eigene Konten, größter Betrag zuerst. */ standing?: StandingSaving[];
 }
+/** Seit `since` jeden Monat etwa derselbe Betrag. `kept`: davon nicht wieder ausgegeben oder zurückgeholt; `bookedUntil`: so weit reichen die Buchungen dort; `use`: was daraus wurde, `left` negativ heißt, es wurde auch früheres Guthaben verwendet. */
+export interface StandingSaving {
+  accountId: string | null; name: string | null; since: string; perMonth: number; kept: number; bookedUntil: string | null;
+  use: { until: string; paidIn: number; invested: number; spent: number; back: number; left: number } | null;
+}
+/** Woraus die Kosten bestehen, je Monat. `trips` und `largeCount`: Anzahl in `months` Monaten. */
+export interface CostMakeup { fixed: number; everyday: number; travel: number; trips: number; large: number; largeCount: number; months: number }
 export interface SavingAgreement { percent: number | null; eur: number | null }
 
 export type Rhythm = 'Weekly' | 'Monthly' | 'Quarterly' | 'HalfYearly' | 'Yearly';
@@ -66,7 +73,7 @@ export interface SavingForecast { months: ForecastMonth[]; basis: number; checks
 export interface BudgetView {
   months: number; from: string | null; to: string | null; readyFrom: string | null; income: number | null; incomeStated: boolean; measuredIncome: number | null;
   fixed: number | null; everyday: number | null; rare: number | null; costs: number | null; free: number | null; saving: number; reserveMonths: number; reserve: ReserveState | null; goals: GoalState[]; refreshing: boolean;
-  /** `null`, solange Einkommen, Kosten oder Guthaben fehlen. */ outlook: LiquidityView | null; steps: MoneyStep[]; /** `null` ohne Einkommen oder mit weniger als drei vollen Monaten. */ forecast?: SavingForecast | null;
+  /** `null`, solange Einkommen, Kosten oder Guthaben fehlen. */ outlook: LiquidityView | null; steps: MoneyStep[]; makeup?: CostMakeup | null; /** `null` ohne Einkommen oder mit weniger als drei vollen Monaten. */ forecast?: SavingForecast | null;
 }
 export type IdeaKind = 'Subscription' | 'Compare' | 'BankFees' | 'TradingFees' | 'Funding' | 'TaxAllowance' | 'Habit' | 'OwnHabit' | 'Rise' | 'Cheaper';
 /** Früher angenommen; neu entstehen diese Vorschläge nicht mehr. */

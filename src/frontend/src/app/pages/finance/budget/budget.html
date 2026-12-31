@@ -42,7 +42,7 @@
     <details class="more" data-testid="budget-how"><summary i18n="@@budget.how">So gerechnet</summary>
       <div class="muted small">
         @if (v.from && v.to) { <p>Aus {{ v.months }} vollen Monaten, {{ monthOf(v.from) }} bis {{ monthOf(v.to) }}.</p> }
-        <p i18n="@@budget.how1">Einkommen und Alltag sind die Mitte deiner Monate: Ein einzelner teurer Monat oder das Weihnachtsgeld verschiebt sie nicht. Beim Einkommen zählen die letzten sechs Monate, bei den Ausgaben bis zu zwölf.</p>
+        <p i18n="@@budget.how1">Einkommen und Alltag sind die Mitte deiner Monate: Ein einzelner teurer Monat oder das Weihnachtsgeld verschiebt sie nicht. Beim Einkommen zählen die Monate seit der letzten Gehaltsänderung, sonst die letzten sechs, bei den Ausgaben bis zu zwölf.</p>
         <p i18n="@@budget.how2">Damit große Ausgaben trotzdem zählen, kommt ihr Schnitt als „Seltenes und Großes“ dazu. Kommt eine davon nie wieder, ordne sie unter „Wohin geht mein Geld?“ als „Umgebucht“ ein.</p>
       </div>
     </details>

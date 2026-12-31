@@ -1,0 +1,7 @@
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 0 16px; align-items: start; }
+h3 { margin: 20px 0 12px; font: var(--mat-sys-title-medium); }
+.figure { margin: 0; }
+.figure strong { font: var(--mat-sys-display-small); font-variant-numeric: tabular-nums; }
+.more-line { display: flex; gap: 10px; margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--mat-sys-surface-container-high); }
+.more-line mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
+.more-line strong { font-variant-numeric: tabular-nums; }

@@ -1,0 +1,28 @@
+@if (view(); as v) {
+  <div class="columns">
+    <section class="panel" data-testid="saving-now">
+      <h2 i18n="@@savingNow.title">Was du heute zurücklegst</h2>
+      @if (v.fixed) { <p class="figure" data-testid="now-fixed"><strong>{{ euros(v.fixed) }}</strong>{{ ' ' }}<span>gehen jeden Monat auf {{ v.to }}@if (v.since) {, seit {{ monthOf(v.since) }}}. Das sind {{ percentOf(v.fixed / plan().income!) }} deines Einkommens.</span></p> }
+      @else { <p class="figure" data-testid="now-average"><strong>{{ euros(v.kept) }}</strong>{{ ' ' }}<span i18n="@@savingNow.average">legst du im Schnitt der Monate zurück. Eine feste Überweisung jeden Monat hat die App nicht gefunden.</span></p> }
+      @if (v.more) { <p class="more-line" data-testid="now-more"><mat-icon aria-hidden="true">add</mat-icon><span><strong>{{ euros(v.more) }}</strong> im Monat wären nach deinen üblichen Kosten zusätzlich möglich.</span></p> }
+      @else if (v.over) { <p class="more-line" data-testid="now-over"><mat-icon aria-hidden="true">info</mat-icon><span>Das sind {{ euros(v.over) }} mehr, als nach deinen üblichen Kosten im Monat übrig bleibt. Der Rest kommt aus früherem Guthaben.</span></p> }
+      @else { <p class="more-line" data-testid="now-all"><mat-icon aria-hidden="true">check</mat-icon><span i18n="@@savingNow.all">Damit legst du alles zurück, was nach deinen üblichen Kosten übrig bleibt. Mehr geht nur, wenn du an den Ausgaben etwas änderst.</span></p> }
+      <h3>So verteilen sich deine {{ euros(plan().income!) }} im Monat</h3>
+      <ks-split-bar [parts]="v.parts" />
+    </section>
+    @for (p of v.places; track p.id) {
+      <section class="panel" [attr.data-testid]="'place-' + $index">
+        <h2>Was auf „{{ p.name }}“ aus dem Geld wurde</h2>
+        @if (p.until) {
+          <p>{{ euros(p.paidIn) }} sind seit {{ monthOf(p.since) }} dort angekommen.</p>
+          <ks-split-bar [parts]="p.parts" />
+          @if (p.more) { <p class="small muted">{{ p.more }}</p> }
+          <p class="small muted">Laut deinen Buchungen bis {{ dayOf(p.until) }}, ohne Kursgewinne, Zinsen und Dividenden.</p>
+        } @else if (p.missing) {
+          <p>{{ p.missing }}</p>
+          <a matButton="tonal" routerLink="/konten" i18n="@@savingNow.accounts">Zu den Konten</a>
+        } @else { <p i18n="@@savingNow.bank">Für dieses Konto hat die App noch keine Buchungen.</p> }
+      </section>
+    }
+  </div>
+}

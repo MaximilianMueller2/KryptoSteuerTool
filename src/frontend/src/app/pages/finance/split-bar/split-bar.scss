@@ -1,0 +1,9 @@
+:host { display: block; }
+.bar { display: flex; gap: 2px; height: 24px; border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
+.bar span { min-width: 3px; flex-basis: 0; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 0; }
+li + li { border-top: 1px solid var(--mat-sys-outline-variant); }
+.dot { width: 12px; height: 12px; border-radius: 3px; }
+.grow { display: grid; overflow-wrap: break-word; hyphens: auto; }
+strong { font: var(--mat-sys-title-medium); font-variant-numeric: tabular-nums; white-space: nowrap; }
