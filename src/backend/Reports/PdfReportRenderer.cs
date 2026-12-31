@@ -448,12 +448,19 @@ public static class PdfReportRenderer
                     (right.Contains(i) ? cell.AlignRight() : cell).Text(headers[i]).Bold().FontSize(7);
                 }
             });
+            uint line = 0;
             foreach (var row in rows)
+            {
+                line++;
                 for (var i = 0; i < row.Length; i++)
                 {
-                    var cell = t.Cell().BorderBottom(0.25f).BorderColor(Colors.Grey.Lighten1).Padding(2);
+                    var cell = t.Cell().Row(line).Column((uint)i + 1).Padding(2);
                     (right.Contains(i) ? cell.AlignRight() : cell).Text(row[i]).FontSize(7);
                 }
+
+                // Ein Strich je Zeile statt je Zelle: sieht gleich aus und spart beim Zeichnen.
+                t.Cell().Row(line).Column(1).ColumnSpan((uint)widths.Length).BorderBottom(0.25f).BorderColor(Colors.Grey.Lighten1);
+            }
         });
     }
 }

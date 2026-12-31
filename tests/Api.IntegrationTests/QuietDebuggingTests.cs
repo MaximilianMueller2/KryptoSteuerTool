@@ -13,7 +13,7 @@ namespace KryptoSteuer.Api.IntegrationTests;
 /// <summary>Beim Debuggen sollen weder Zeitlimits noch der Browser Anfragen abbrechen; im Betrieb schon.</summary>
 public sealed class QuietDebuggingTests
 {
-    private static async Task<(WebApplication App, HttpClient Client, TaskCompletionSource<bool> Aborted)> StartAsync(bool quiet)
+    private static async Task<(WebApplication App, HttpClient Client, TaskCompletionSource Started, TaskCompletionSource<bool> Aborted)> StartAsync(bool quiet)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -23,8 +23,10 @@ public sealed class QuietDebuggingTests
         var app = builder.Build();
         app.UseQuietDebugging();
         var aborted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         app.MapGet("/langsam", async (CancellationToken token) =>
         {
+            started.TrySetResult();
             try
             {
                 await Task.Delay(TimeSpan.FromSeconds(2), token);
@@ -37,7 +39,7 @@ public sealed class QuietDebuggingTests
         });
         await app.StartAsync();
         var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
-        return (app, new HttpClient { BaseAddress = new Uri(address) }, aborted);
+        return (app, new HttpClient { BaseAddress = new Uri(address) }, started, aborted);
     }
 
     [Theory]
@@ -45,11 +47,15 @@ public sealed class QuietDebuggingTests
     [InlineData(false, true)]
     public async Task Verlaesst_der_Browser_die_Seite_laeuft_die_Anfrage_beim_Debuggen_zu_Ende(bool quiet, bool expected)
     {
-        var (app, client, aborted) = await StartAsync(quiet);
+        var (app, client, started, aborted) = await StartAsync(quiet);
         await using var _ = app;
         using var __ = client;
-        using var leaving = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
-        await client.Invoking(c => c.GetAsync("/langsam", leaving.Token)).Should().ThrowAsync<OperationCanceledException>();
+        using var leaving = new CancellationTokenSource();
+        var request = client.GetAsync("/langsam", leaving.Token);
+        // Erst gehen, wenn die Anfrage wirklich läuft: Auf einem ausgelasteten Rechner käme sie sonst nie an.
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(60));
+        await leaving.CancelAsync();
+        await request.Invoking(r => r).Should().ThrowAsync<OperationCanceledException>();
         (await aborted.Task.WaitAsync(TimeSpan.FromSeconds(20))).Should().Be(expected);
     }
 
@@ -58,7 +64,7 @@ public sealed class QuietDebuggingTests
     [InlineData(false)]
     public async Task Zeitlimits_fremder_Quellen_sind_nur_beim_Debuggen_verlaengert(bool quiet)
     {
-        var (app, client, _) = await StartAsync(quiet);
+        var (app, client, _, _) = await StartAsync(quiet);
         await using var __ = app;
         using var ___ = client;
         app.Services.GetRequiredService<IHttpClientFactory>().CreateClient("quelle").Timeout.Should().Be(quiet ? QuietDebugging.Limit : TimeSpan.FromSeconds(5));

@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Schneller und sparsamer:** Finanzplan, Hinweise und Finanzberater rechnen etwa dreimal so schnell, der Steuerreport als PDF entsteht rund ein Viertel schneller und ist kleiner. Die App belegt weniger Arbeitsspeicher. An den Ergebnissen ändert sich nichts.
 - **Einmal KI, überall KI:** Mit einem Klick auf „KI“ oben rechts schaltest du alle KI-Funktionen der App auf einmal ein. Für deine eigenen Finanzen gibt es dort ein eigenes Häkchen, das du jederzeit wieder ausschaltest. Auf den einzelnen Seiten musst du nichts mehr einrichten.
 - **Nur noch Gemini:** Die App arbeitet mit Gemini von Google, die Auswahl zwischen zwei Anbietern entfällt. Hattest du einen Schlüssel für Claude hinterlegt, benutzt die App ihn nicht mehr; unter „KI“ kannst du ihn entfernen. Frühere Analysen bleiben lesbar.
 - **Unbekannte Läden zuordnen lassen:** Kennt die App einen Laden nicht, kann auf deinen Knopfdruck die KI nachsehen, in welche Kategorie er gehört. Es gehen nur die Namen der Läden hinaus, jeder nur einmal, nie Beträge oder Tage.

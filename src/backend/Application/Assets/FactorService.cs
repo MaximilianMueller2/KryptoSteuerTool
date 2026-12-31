@@ -90,7 +90,7 @@ public sealed class FactorBuilder(IMarketSeriesStore store, IndicatorService ind
 
         var split = IndicatorService.SplitOf(AssetClass.Stocks);
         var markets = entries.Where(e => e.Asset != AssetCatalog.World && !e.Asset.Extra).ToArray();
-        var beside = entries.ToDictionary(e => e.Asset.Id, e => FactorMath.Beside(e.Lines, own[e.Asset.Id]));
+        var beside = entries.ToDictionary(e => e.Asset.Id, e => FactorMath.Beside(e.Lines(), own[e.Asset.Id]));
         var records = FactorSignals.Records(FactorSignals.Stocks, [.. markets.Select(e => (e.Asset.Id, beside[e.Asset.Id]))]);
         var months = entries.ToDictionary(e => e.Asset.Id, e => MonthlyReturns.Calculate(e.Points, today));
         var winter = Seasonality.Winter([.. markets.Select(e => months[e.Asset.Id])], split);

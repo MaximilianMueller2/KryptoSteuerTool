@@ -116,4 +116,33 @@ public class RecurringTests
         Recurring.Doubles([Paid("Kino", -24m, Day(3)), Paid("Kino", -24m, Day(4)), Paid("Kino", -24m, Day(20)), Paid("Kino", -24m, Day(21))], Today).Should().BeEmpty();
         Recurring.Doubles([Paid("Laden", -50m, new(2026, 3, 3)), Paid("Laden", -50m, new(2026, 3, 3))], Today).Should().BeEmpty();
     }
+
+    /// <summary>Die Prognose rechnet frühere Monate nach. Was sie dafür vorab zusammenstellt, darf nichts verraten, was damals niemand wusste.</summary>
+    [Fact]
+    public void Ein_frueherer_Tag_kennt_nur_was_bis_dahin_bezahlt_war()
+    {
+        (Payment Payment, C Category, CategoryBasis Basis)[] list =
+        [
+            .. Monthly("Musikdienst", new(2025, 9, 15), [.. Enumerable.Range(0, 15).Select(i => i < 8 ? -10.99m : -12.99m)]), .. Monthly("Werk GmbH", new(2025, 10, 27), [.. Enumerable.Repeat(2000m, 14)]),
+            .. Monthly("Versicherer AG", new(2025, 9, 3), [.. Enumerable.Repeat(-31m, 9)]), .. Monthly("Versicherer AG", new(2025, 9, 20), [.. Enumerable.Repeat(-54m, 14)]), .. Enumerable.Range(0, 40).Select(i => Paid("Edeka", -20m - i % 7, new DateOnly(2025, 9, 6).AddDays(7 * i), C.Groceries)),
+            Paid("Musikdienst", 10.99m, new(2026, 4, 2), C.Digital),
+        ];
+        var payees = Recurring.Group(list);
+        for (var month = new DateOnly(2025, 12, 1); month < Today; month = month.AddMonths(1))
+        {
+            var then = month.AddDays(-1);
+            Recurring.Find(payees, then, then).Should().BeEquivalentTo(Recurring.Find([.. list.Where(p => p.Payment.Day <= then)], then), o => o.WithStrictOrdering().Including(r => r.Id).Including(r => r.Amount).Including(r => r.Count).Including(r => r.Next).Including(r => r.Ended).Including(r => r.Step).Including(r => r.PaymentIds));
+        }
+    }
+
+    [Fact]
+    public void Eine_Kopie_mit_anderem_Haendler_behaelt_nicht_dessen_Namen()
+    {
+        var payment = new Payment("p", Giro, Today, -5m) { Merchant = "REWE Markt 12" };
+        Merchants.KeyOf(payment).Should().Be("REWE MARKT");
+        var other = payment with { Merchant = "Lidl 7" };
+        (Merchants.KeyOf(other), Merchants.ShopOf(other)!.Name).Should().Be(("LIDL", "Lidl"));
+        (payment == payment with { }, payment == new Payment("p", Giro, Today, -5m) { Merchant = "REWE Markt 12" }).Should().Be((true, true));
+        Merchants.NameOf(payment with { Merchant = "PayPal Europe", Purpose = "Ihr Einkauf bei Probeladen, 1" }).Should().Be("Probeladen");
+    }
 }

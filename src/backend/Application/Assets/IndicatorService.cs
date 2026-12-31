@@ -26,7 +26,13 @@ public sealed record IndicatorView(
 /// <summary>Hält die Rechnung je Klasse, bis neue Kurse da sind.</summary>
 public sealed class IndicatorCache
 {
-    internal sealed record Entry(Asset Asset, TrendLines Lines, IReadOnlyList<SeriesPoint> Points, IReadOnlyList<string> Active);
+    /// <param name="Whole">Der ganze Markt zum Vergleich.</param>
+    internal sealed record Entry(Asset Asset, DateOnly Day, IReadOnlyList<SeriesPoint> Points, IReadOnlyList<SeriesPoint>? Whole, IReadOnlyList<string> Active)
+    {
+        /// <summary>Rechnet jedes Mal neu: ein Wert braucht wenige Millisekunden, die Linien aller Werte lägen sonst mit über 60 MB im Speicher.</summary>
+        public TrendLines Lines() => TrendIndicators.Calculate(Points, Asset.Monthly, Whole)!;
+    }
+
     /// <param name="Current">Gelten die gelesenen Kurse noch unverändert?</param>
     internal sealed record Result(Func<bool> Current, DateTimeOffset At, string Currency, IReadOnlyList<Entry> Entries, IndicatorBoard Board);
 
@@ -59,7 +65,7 @@ public sealed class IndicatorService(IMarketSeriesStore store, IndicatorCache ca
     {
         var result = await ResultAsync(kind, cancellationToken);
         if (result.Entries.FirstOrDefault(e => e.Asset.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) is not { } entry) return null;
-        var (asset, lines) = (entry.Asset, entry.Lines);
+        var (asset, lines) = (entry.Asset, entry.Lines());
         var index = kind != AssetClass.Crypto && AssetPoints.IsIndex(asset);
         var factor = index ? 100 / lines.Closes[^1] : (double)(asset.Factor ?? 1);
         var start = lines.Days[0];
@@ -101,15 +107,20 @@ public sealed class IndicatorService(IMarketSeriesStore store, IndicatorCache ca
         var (series, currency) = kind == AssetClass.Crypto ? (await CoinsAsync(cancellationToken), "USD") : await AssetPoints.LoadAsync(store, Of(kind), cancellationToken);
         var signals = new Dictionary<bool, IReadOnlyList<TrendSignal>> { [false] = SignalRecords.Of(kind, false), [true] = SignalRecords.Of(kind, true) };
         var entries = new List<IndicatorCache.Entry>();
+        var all = new List<(Asset Asset, TrendLines Lines)>();
         foreach (var asset in Of(kind))
-            if (TrendIndicators.Calculate(series[asset.Id], asset.Monthly, asset == whole || asset.Monthly ? null : series[whole.Id]) is { } lines)
-                entries.Add(new(asset, lines, series[asset.Id], [.. signals[asset.Monthly].Where(s => s.Active(lines, lines.Days.Count - 1) is true).Select(s => s.Id)]));
+        {
+            var beside = asset == whole || asset.Monthly ? null : series[whole.Id];
+            if (TrendIndicators.Calculate(series[asset.Id], asset.Monthly, beside) is not { } lines) continue;
+            all.Add((asset, lines));
+            entries.Add(new(asset, lines.Days[^1], series[asset.Id], beside, [.. signals[asset.Monthly].Where(s => s.Active(lines, lines.Days.Count - 1) is true).Select(s => s.Id)]));
+        }
 
         // Der ganze Markt ist nur die Summe der übrigen und zählt im Zeugnis nicht als eigener Fall.
-        IReadOnlyList<SignalRecord> Records(bool monthly) => entries.Where(e => e.Asset.Monthly == monthly && (kind == AssetClass.Crypto || e.Asset != whole && !e.Asset.Extra)).Select(e => e.Lines).ToArray() is { Length: > 0 } markets
+        IReadOnlyList<SignalRecord> Records(bool monthly) => all.Where(e => e.Asset.Monthly == monthly && (kind == AssetClass.Crypto || e.Asset != whole && !e.Asset.Extra)).Select(e => e.Lines).ToArray() is { Length: > 0 } markets
             ? SignalRecords.Calculate(signals[monthly], markets, SplitOf(kind)) : [];
         return new(store.Unchanged(kind == AssetClass.Crypto ? [MarketSeries.History, MarketSeries.Recent, .. Coins.Select(c => c.Series)] : [MarketIds.UsdPerEur, .. Of(kind).Select(a => a.Series)]), now, currency, entries, new(
-            kind, currency, [.. entries.Select(e => new BoardAsset(e.Asset.Id, e.Asset.Name, e.Asset.Note, e.Asset.Group, e.Asset.Monthly, e.Lines.Days[^1], e.Active))], Records(false), Records(true),
+            kind, currency, [.. entries.Select(e => new BoardAsset(e.Asset.Id, e.Asset.Name, e.Asset.Note, e.Asset.Group, e.Asset.Monthly, e.Day, e.Active))], Records(false), Records(true),
             [.. Of(kind).Where(a => entries.All(e => e.Asset != a)).Select(a => a.Name)]));
     }
 

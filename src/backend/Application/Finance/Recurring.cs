@@ -55,15 +55,31 @@ public static class Recurring
 
     /// <summary>Wiederkehrende Ausgaben und Einnahmen, größte im Jahr zuerst.</summary>
     /// <param name="knownUntil">Bis dahin fehlt keine Zahlung. Später Fälliges gilt nicht als ausgeblieben.</param>
-    public static IReadOnlyList<RegularPayment> Find(IReadOnlyList<(Payment Payment, C Category, CategoryBasis Basis)> payments, DateOnly knownUntil)
+    public static IReadOnlyList<RegularPayment> Find(IReadOnlyList<(Payment Payment, C Category, CategoryBasis Basis)> payments, DateOnly knownUntil) => Find(Group(payments), knownUntil, DateOnly.MaxValue);
+
+    /// <summary>Zahlungen eines Empfängers in einer Richtung, älteste zuerst.</summary>
+    public sealed record Payee(string Id, List<Entry> Payments);
+
+    /// <param name="Hint">Nur bei Ausgaben beurteilt.</param>
+    public readonly record struct Entry(Payment Payment, C Category, ContractHint Hint);
+
+    /// <summary>Was an jedem Stichtag gleich ist: wer das Geld bekam und ob ein Vertrag dahinterstecken kann.</summary>
+    public static IReadOnlyList<Payee> Group(IReadOnlyList<(Payment Payment, C Category, CategoryBasis Basis)> payments) =>
+        // Umsätze über 0 € (etwa ein Kontoabschluss) sind keine Zahlung.
+        // Eine Erstattung ist keine Einnahme, auch wenn sie sich wiederholt.
+        [.. payments.Where(p => p.Payment.Amount != 0 && !p.Payment.Own && Merchants.KeyOf(p.Payment) is not null && (p.Payment.Amount < 0 || p.Category is C.Income or C.Moved or C.Saving))
+            .Select(p => new Entry(p.Payment, p.Category, p.Payment.Amount > 0 ? ContractHint.Likely : Contracts.Of(p.Payment, p.Category))).Where(e => e.Hint != ContractHint.Never)
+            .GroupBy(e => (Key: Merchants.KeyOf(e.Payment)!, In: e.Payment.Amount > 0)).Select(g => new Payee(g.Key.Key + (g.Key.In ? "|+" : ""), [.. g.OrderBy(e => e.Payment.Day)]))];
+
+    /// <param name="last">Spätere Zahlungen zählen nicht mit; so entsteht der Stand eines früheren Tages.</param>
+    public static IReadOnlyList<RegularPayment> Find(IReadOnlyList<Payee> payees, DateOnly knownUntil, DateOnly last)
     {
         var result = new List<RegularPayment>();
-        // Umsätze über 0 € (etwa ein Kontoabschluss) sind keine Zahlung.
-        foreach (var group in payments.Where(p => p.Payment.Amount != 0 && !p.Payment.Own && Merchants.KeyOf(p.Payment) is not null && (p.Payment.Amount > 0 || Contracts.Of(p.Payment, p.Category) != ContractHint.Never)).GroupBy(p => (Key: Merchants.KeyOf(p.Payment)!, In: p.Payment.Amount > 0)))
+        foreach (var (id, all) in payees)
         {
-            // Eine Erstattung ist keine Einnahme, auch wenn sie sich wiederholt.
-            var list = group.Where(p => !group.Key.In || p.Category is C.Income or C.Moved or C.Saving).OrderBy(p => p.Payment.Day).ToList();
-            var id = group.Key.Key + (group.Key.In ? "|+" : "");
+            var count = all.FindLastIndex(e => e.Payment.Day <= last) + 1;
+            if (count == 0) continue;
+            var list = count == all.Count ? all : all.GetRange(0, count);
             if (Describe(id, list, knownUntil) is { } whole)
             {
                 result.Add(whole);
@@ -80,9 +96,9 @@ public static class Recurring
     }
 
     /// <summary>Trennt nach gleichen Beträgen und hängt einen neuen Betrag an, der genau dort weitergeht, wo der alte aufhört.</summary>
-    private static List<List<(Payment Payment, C Category, CategoryBasis Basis)>> Split(List<(Payment Payment, C Category, CategoryBasis Basis)> list)
+    private static List<List<Entry>> Split(List<Entry> list)
     {
-        var clusters = new List<List<(Payment Payment, C Category, CategoryBasis Basis)>>();
+        var clusters = new List<List<Entry>>();
         foreach (var p in list.OrderBy(p => Math.Abs(p.Payment.Amount)))
             if (clusters.LastOrDefault() is { } last && IsSame(last[^1].Payment.Amount, p.Payment.Amount)) last.Add(p);
             else clusters.Add([p]);
@@ -97,11 +113,11 @@ public static class Recurring
         return clusters;
     }
 
-    private static RegularPayment? Describe(string id, List<(Payment Payment, C Category, CategoryBasis Basis)> list, DateOnly knownUntil)
+    private static RegularPayment? Describe(string id, List<Entry> list, DateOnly knownUntil)
     {
         var days = Days(list);
         if (BeatOf(days) is not { } beat) return null;
-        var hint = list[^1].Payment.Amount > 0 ? ContractHint.Likely : list.Max(p => Contracts.Of(p.Payment, p.Category));
+        var hint = list.Max(e => e.Hint);
         var amounts = list.Select(p => Math.Abs(p.Payment.Amount)).ToList();
         var (isFixed, step) = Steps(list, amounts);
         var typical = isFixed ? amounts[^1] : Median(amounts.TakeLast(12));
@@ -116,7 +132,7 @@ public static class Recurring
     }
 
     /// <summary>Fest ist ein Betrag, der nur selten und dann dauerhaft springt.</summary>
-    private static (bool Fixed, PriceStep? Last) Steps(List<(Payment Payment, C Category, CategoryBasis Basis)> list, List<decimal> amounts)
+    private static (bool Fixed, PriceStep? Last) Steps(List<Entry> list, List<decimal> amounts)
     {
         var runs = new List<(decimal Amount, int Count, DateOnly Since)>();
         for (var i = 0; i < amounts.Count; i++)
@@ -128,16 +144,23 @@ public static class Recurring
         return steady ? (true, new(runs[^2].Amount, runs[^1].Amount, runs[^1].Since)) : (false, null);
     }
 
-    private static List<int> Days(List<(Payment Payment, C Category, CategoryBasis Basis)> list) => [.. list.Select(p => p.Payment.Day.DayNumber)];
+    private static List<int> Days(List<Entry> list) => [.. list.Select(p => p.Payment.Day.DayNumber)];
 
     private static Beat? BeatOf(List<int> days) => Beats.FirstOrDefault(b => days.Count >= b.Least && AllFit(days, b, b.Slack));
 
     /// <summary>Höchstens jeder sechste Abstand darf eine Lücke sein (einmal ausgesetzt).</summary>
     private static bool AllFit(List<int> days, Beat beat, int slack)
     {
-        var gaps = days.Zip(days.Skip(1), (a, b) => b - a).ToList();
-        var skipped = gaps.Count(g => !Fits(g, beat, slack));
-        return skipped <= gaps.Count / 6 && gaps.All(g => Fits(g, beat, slack) || Math.Abs(g - 2 * beat.Days) <= slack + 2);
+        var skipped = 0;
+        for (var i = 1; i < days.Count; i++)
+        {
+            var gap = days[i] - days[i - 1];
+            if (Fits(gap, beat, slack)) continue;
+            if (Math.Abs(gap - 2 * beat.Days) > slack + 2) return false;
+            skipped++;
+        }
+
+        return skipped <= (days.Count - 1) / 6;
     }
 
     private static bool Fits(int gap, Beat beat, int slack) => Math.Abs(gap - beat.Days) <= slack;
