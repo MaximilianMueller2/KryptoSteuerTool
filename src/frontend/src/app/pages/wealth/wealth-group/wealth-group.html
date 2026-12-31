@@ -28,7 +28,7 @@
       <span class="warn small old" data-testid="outdated"><span i18n="@@wealth.outdated">Schon länger her. Stimmt der Wert noch?</span>
         <button matButton type="button" [disabled]="busy()" (click)="confirmed.emit(r.p)" data-testid="confirm-value" i18n="@@wealth.stillRight">Stimmt noch</button></span>
     }
-    @if (r.p.uncertain) { <span class="warn small" data-testid="uncertain" i18n="@@wealth.uncertain">Stückzahl unsicher: Käufe fehlen im Export oder eine Kapitalmaßnahme ist ungeprüft.</span> }
+    @if (r.p.uncertain) { <span class="warn small" data-testid="uncertain" i18n="@@wealth.uncertain">Stückzahl unsicher: Käufe fehlen im Export oder eine Kapitalmaßnahme ist ungeprüft.</span>@if (fixOf(r.p); as f) { <a class="small" [routerLink]="f.path" [queryParams]="f.query" data-testid="uncertain-fix">{{ f.label }}</a> } }
   </div>
   <div class="right">
     @if (r.p.valueEur !== null) { <strong>{{ eur(r.p.valueEur) }}</strong> } @else if (r.p.quantity === null && !r.p.metal) { <span class="muted" i18n="@@wealth.noQuantity">Menge unklar</span> } @else { <span class="muted" i18n="@@wealth.noPrice">kein Kurs</span> }

@@ -47,8 +47,30 @@ public class HabitTests
     {
         var idea = Ideas.Find(Input(Each(m => [Card("Gasthaus Muster", m >= 9 ? -160m : -100m, new(2026, m, m % 2 == 0 ? 5 : 20), "5812")]))).Open.Should().ContainSingle().Subject;
         (idea.Id, idea.Kind, idea.Category, idea.Amount, idea.Gain).Should().Be(("idea:category:EatingOut", IdeaKind.Rise, C.EatingOut, 1_920m, 720m));
+        var proof = idea.Proof!;
+        proof.Months.Where(m => m.Marked).Select(m => (m.Month.Month, m.Spent)).Should().Equal((9, 160m), (10, 160m), (11, 160m));
+        proof.Shops.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Name = "Gasthaus Muster", Now = 160m, Before = 100m, Count = 3 });
         // Ein einzelner teurer Monat ist kein Anstieg.
         Ideas.Find(Input(Each(m => [Card("Gasthaus Muster", m == 11 ? -400m : -100m, new(2026, m, m % 2 == 0 ? 5 : 20), "5812")]))).Open.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Ein_Anstieg_nennt_die_Laeden_und_Tage_die_ihn_ausmachen()
+    {
+        var idea = Ideas.Find(Input(Each(m => [Card("Kino Muster", -40m, new(2026, m, m % 2 == 0 ? 5 : 20), "7832"), .. m >= 9 ? new[] { Card("Therme Beispiel", -50m, new(2026, m, 12), "7832"), Card("Therme Beispiel", -30m, new(2026, m, 26), "7832") } : [Card("Kegelbahn Beispiel", -10m, new(2026, m, m % 2 == 0 ? 22 : 8), "7832")]]))).Open.Should().ContainSingle().Subject;
+        idea.Kind.Should().Be(IdeaKind.Rise);
+        // Das Kino kostet dasselbe, die Kegelbahn fiel weg: Beides erklärt den Anstieg nicht.
+        var shop = idea.Proof!.Shops.Should().ContainSingle().Subject;
+        (shop.Name, shop.Now, shop.Before, shop.Count).Should().Be(("Therme Beispiel", 80m, 0m, 6));
+        shop.Payments.Take(2).Should().Equal(new ProofPayment(new(2026, 11, 26), 30m), new ProofPayment(new(2026, 11, 12), 50m));
+    }
+
+    [Fact]
+    public void Eine_Gewohnheit_nennt_ihre_Laeden_ohne_Vergleich()
+    {
+        var proof = Ideas.Find(Input(Each(m => [Card("Tabak Muster", -20m, new(2026, m, 3)), Card("Vape Muster", -10m, new(2026, m, 25))]))).Open.Should().ContainSingle().Subject.Proof!;
+        proof.Shops.Select(s => (s.Name, s.Now, s.Before)).Should().Equal(("Tabak Muster", 20m, null), ("Vape Muster", 10m, null));
+        proof.Months.Should().OnlyContain(m => m.Spent == 30m && !m.Marked);
     }
 
     [Fact]
@@ -58,6 +80,8 @@ public class HabitTests
         var found = Ideas.Find(view);
         var idea = found.Open.Should().ContainSingle().Subject;
         (idea.Kind, idea.Category, idea.Amount, idea.Gain).Should().Be((IdeaKind.Cheaper, C.Groceries, 4_800m, 1_200m));
+        idea.Proof!.Months.Where(m => m.Marked).Select(m => m.Month.Month).Should().Equal(3, 6, 9);
+        idea.Proof.Shops.Single().Should().BeEquivalentTo(new { Now = 400m, Before = 300m });
         Hints.Of(view.Spending, null, found, Today).Hints.Should().BeEmpty();
     }
 

@@ -11,6 +11,6 @@
     </ul>
     @if (f.more > 0) { <span class="muted small">und {{ f.more }} weitere</span> }
     @if (f.next; as n) { <p class="small" data-testid="free-next"><ng-container i18n="@@free.next">Als Nächstes:</ng-container>&ngsp;<b>{{ n.asset }}</b> {{ n.all ? 'ganz' : 'zum Teil' }} ab {{ n.day | date: 'dd.MM.yyyy' }}</p> }
-    @if (f.open.length > 0) { <p class="small" data-testid="free-open"><ng-container i18n="@@free.open">Noch ungeprüft und nicht enthalten:</ng-container>&ngsp;{{ f.open.slice(0, 5).join(', ') }}{{ f.open.length > 5 ? ' …' : '' }}. <a routerLink="/meldung/neu" i18n="@@free.fix">Klären</a></p> }
+    @if (f.open.length > 0) { <p class="small" data-testid="free-open"><ng-container i18n="@@free.open">Noch ungeprüft und nicht enthalten:</ng-container>@for (g of f.open.slice(0, 5); track g.asset) {{{ ' ' }}<a routerLink="/meldung/neu" [queryParams]="g.fix">{{ g.asset }}</a>{{ $last ? '' : ',' }}}{{ f.open.length > 5 ? ' …' : '' }}</p> }
   }
 </ks-tile>

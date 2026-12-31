@@ -1,4 +1,6 @@
+import { Params } from '@angular/router';
 import { Holding } from '../../../core/api/models';
+import { gapQuery, gapText } from '../../filing/gap';
 
 /** Ein Coin über alle Konten: Mengen und Kaufpreise zusammengezählt, dazu der steuerfreie Anteil. */
 export interface HoldingGroup {
@@ -13,6 +15,9 @@ export interface HoldingGroup {
   freeText: string;
   /** Zu diesem Coin sind Punkte ungeklärt: Menge und Kaufpreis können noch falsch sein. */
   open: boolean;
+  /** Was offen ist, in zwei Worten, und die Adresse, unter der man es klärt. */
+  gap: string;
+  fix: Params;
   parts: Holding[];
 }
 
@@ -30,9 +35,10 @@ export function holdingGroups(holdings: Holding[], prices: Record<string, number
     const price = prices?.[asset.toUpperCase()];
     const free = quantity > 0 ? (sum(parts, (h) => h.taxFreeQuantity) / quantity) * 100 : 0;
     const open = parts.some((h) => h.open);
+    const unclear = parts.find((h) => h.gap) ?? parts[0];
     const last = parts.map((h) => h.allTaxFreeFrom).sort().at(-1)!;
     return {
-      asset, quantity, parts, open,
+      asset, quantity, parts, open, gap: open ? gapText(unclear) : '', fix: gapQuery(unclear),
       costEur: sum(parts, (h) => h.costEur),
       valueEur: price ? price * quantity : null,
       freePercent: Math.min(100, free),

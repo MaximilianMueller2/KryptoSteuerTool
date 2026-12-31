@@ -7,6 +7,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Hinweise sagen genau, was los ist:** Statt „1 Coin unvollständig“ steht jetzt der Name mit Grund da, etwa „Kaufpreis fehlt“. Ein Klick bringt dich direkt zu diesem Punkt, im richtigen Jahr und hervorgehoben. Dasselbe gilt für Konten, Verträge, Ziele und Monate.
+- **Vorschläge mit Beweis:** Wird etwas teurer, siehst du beim Antippen sofort, welche Läden es waren, an welchen Tagen, mit welchen Beträgen und wie viel es vorher war. Im Rückblick klappst du je Kategorie die Zahlungen des Monats auf.
+- **Eine Liste statt zwei:** Unter „Sparen“ gibt es deine Vorschläge nur noch einmal. Der Haken davor rechnet sie in der Vorausschau mit.
+- **Berichtigt:** Der Aktien-Check behauptete in seltenen Augenblicken, eine Aktie sei bei der US-Börsenaufsicht nicht gelistet, obwohl die Angaben gerade ankamen. Jetzt lädt die Seite von selbst nach.
 - **Was du heute schon zurücklegst:** Überweist du jeden Monat etwa denselben Betrag auf dein Depot, erkennt die App das von selbst und sagt, seit wann. Aus den Buchungen des Depots siehst du, was daraus wurde: angelegt, mit der Karte ausgegeben oder noch als Guthaben da. Daneben steht, wie viel nach deinen Verträgen, deinem Alltag, Urlauben und größeren Ausgaben noch möglich wäre.
 - **Gehaltserhöhung zählt sofort:** Nach drei Monaten mit neuem Gehalt rechnet der Finanzplan damit, statt es mit dem alten zu mischen.
 - **Regelmäßiges stimmt jetzt:** Einkäufe im Supermarkt, an der Tankstelle oder im Restaurant hält die App nicht mehr für Verträge, auch wenn der Betrag zufällig zweimal gleich war. Sie sieht zuerst, wer das Geld bekommt, und dann erst auf den Abstand. Dadurch wird auch die Vorschau deiner Ausgaben genauer.

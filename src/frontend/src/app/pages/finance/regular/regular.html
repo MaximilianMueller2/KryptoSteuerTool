@@ -8,11 +8,11 @@
     </dl>
   }
   @for (r of v.raised; track r.payment.id) {
-    <p class="hint" data-testid="raised"><mat-icon aria-hidden="true">trending_up</mat-icon><span><strong>{{ r.payment.merchant }}</strong> kostet seit dem {{ r.payment.step!.since | date: 'dd.MM.' }} {{ eur(r.payment.step!.to) }} statt {{ eur(r.payment.step!.from) }}, das sind {{ eur(r.more) }} mehr im Jahr.</span>
+    <p class="hint" [class.wanted]="wanted() === raisedKey(r.payment)" [id]="entryId(raisedKey(r.payment))" data-testid="raised"><mat-icon aria-hidden="true">trending_up</mat-icon><span><strong>{{ r.payment.merchant }}</strong> kostet seit dem {{ r.payment.step!.since | date: 'dd.MM.' }} {{ eur(r.payment.step!.to) }} statt {{ eur(r.payment.step!.from) }}, das sind {{ eur(r.more) }} mehr im Jahr.</span>
       <button matButton type="button" [disabled]="busy()" (click)="dismissed.emit({ id: raisedKey(r.payment), dismissed: true })" data-testid="raised-ok" i18n="@@regular.seen">Gesehen</button></p>
   }
   @for (d of v.doubles; track d.id) {
-    <p class="hint" data-testid="double"><mat-icon aria-hidden="true">content_copy</mat-icon><span>Vielleicht doppelt bezahlt: <strong>{{ d.merchant }}</strong>, zweimal {{ eur(d.amount) }} {{ d.first === d.second ? 'am ' + (d.first | date: 'dd.MM.yyyy') : 'am ' + (d.first | date: 'dd.MM.') + ' und am ' + (d.second | date: 'dd.MM.yyyy') }}</span>
+    <p class="hint" [class.wanted]="wanted() === doubleKey(d)" [id]="entryId(doubleKey(d))" data-testid="double"><mat-icon aria-hidden="true">content_copy</mat-icon><span>Vielleicht doppelt bezahlt: <strong>{{ d.merchant }}</strong>, zweimal {{ eur(d.amount) }} {{ d.first === d.second ? 'am ' + (d.first | date: 'dd.MM.yyyy') : 'am ' + (d.first | date: 'dd.MM.') + ' und am ' + (d.second | date: 'dd.MM.yyyy') }}</span>
       <button matButton type="button" [disabled]="busy()" (click)="dismissed.emit({ id: doubleKey(d), dismissed: true })" data-testid="double-ok" i18n="@@regular.fine">Passt so</button></p>
   }
   <ng-container [ngTemplateOutlet]="list" [ngTemplateOutletContext]="{ $implicit: v.costs, gone: false }" />
@@ -34,7 +34,7 @@
 
 <ng-template #list let-items let-gone="gone">
   @for (r of items; track r.id) {
-    <details class="item" [open]="open() === r.id" (toggle)="follow(r.id, $event)" [attr.data-testid]="'regular-item-' + r.id">
+    <details class="item" [id]="entryId(regularKey(r))" [open]="open() === r.id" (toggle)="follow(r.id, $event)" [attr.data-testid]="'regular-item-' + r.id">
       <summary>
         <mat-icon aria-hidden="true">{{ icon(r) }}</mat-icon>
         <span class="name">{{ r.merchant }}</span>

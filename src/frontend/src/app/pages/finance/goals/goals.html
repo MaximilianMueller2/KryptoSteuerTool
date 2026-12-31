@@ -9,7 +9,7 @@
   @for (g of rows(); track g.id) {
     @if (editing()?.id === g.id) { <ks-goal-form [initial]="editing()!" [accounts]="choices()" [busy]="busy()" (saved)="save($event)" (cancelled)="editing.set(null)" /> }
     @else {
-      <div class="goal" [attr.data-testid]="'goal-' + g.goal.name">
+      <div class="goal" [id]="entryId('goal:' + g.id)" [attr.data-testid]="'goal-' + g.goal.name">
         <span class="name">{{ g.goal.name }}</span>
         @if (g.chip; as c) { <span class="chip nowrap" [class.ok]="g.tone === 'ok'" [class.warn]="g.tone === 'warn'"><mat-icon aria-hidden="true">{{ g.tone === 'ok' ? 'check' : 'priority_high' }}</mat-icon>{{ c }}</span> }
         <span class="tools">
@@ -29,7 +29,7 @@
   }
   @if (rows().length > 1) {
     <details class="more"><summary i18n="@@goals.how">In welcher Reihenfolge?</summary>
-      <p class="muted small" i18n="@@goals.howText">Zuerst ein Monat Polster und teure Kredite, dann die Ziele mit Termin, das früheste zuerst. Ist danach die Reserve voll, geht das Geld der Reihe nach an die Ziele ohne Termin. Alle Schritte stehen unter „Planen“ bei „Wie baue ich Vermögen auf?“.</p>
+      <p class="muted small" i18n="@@goals.howText">Zuerst ein Monat Polster und teure Kredite, dann die Ziele mit Termin, das früheste zuerst. Ist danach die Reserve voll, geht das Geld der Reihe nach an die Ziele ohne Termin. Alle Schritte stehen weiter unten bei „Was kommt zuerst?“.</p>
     </details>
   }
 </section>

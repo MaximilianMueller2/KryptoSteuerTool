@@ -25,7 +25,7 @@ import { Checkup } from '../checkup/checkup';
 import { Goals } from '../goals/goals';
 import { Hints } from '../hints/hints';
 import { Acceptance, Ideas } from '../ideas/ideas';
-import { NewHabit } from '../levers/levers';
+import { NewHabit } from '../own-habit/own-habit';
 import { MoneyAi } from '../money-ai/money-ai';
 import { Planning } from '../planning/planning';
 import { CoverAnswer, Protection } from '../protection/protection';
@@ -86,6 +86,13 @@ export class FinancePage {
   private readonly page = subPage('plan');
   protected readonly tab = this.page.tab;
   protected readonly target = this.page.target;
+  /** Eintrag, um den es geht, und der Abschnitt, in dem er steht. */
+  protected readonly entry = this.page.entry;
+  protected readonly owner = computed(() => (this.entry() ? this.target() ?? this.tab().view! : null));
+  /** Monat, zu dem ein Hinweis führt. */
+  protected readonly month = computed(() => (/^\d{4}-\d\d$/.test(this.entry() ?? '') ? this.entry() : null));
+  /** Vorschläge, die in der Vorausschau nicht mitrechnen; eigene Wahl, nur im Arbeitsspeicher. */
+  protected readonly off = remembered<string[]>('levers-off');
   protected readonly title = computed(() => titleOf(this.tab()));
   protected readonly next = computed(() => nextLink(this.tab()));
   /** Abschnitte je Unterseite, soweit es Daten dafür gibt. Sie stehen offen untereinander, damit man sieht, was da ist. */
@@ -100,7 +107,7 @@ export class FinancePage {
       ],
       sparrate: [
         !!plan && { id: 'sparrate', label: 'Wie viel kann ich sparen?', question: 'Was du heute zurücklegst, was noch ginge und wie es weitergeht' },
-        this.anyIdeas() && { id: 'sparen', label: 'Was bringt am meisten?', question: 'Vorschläge aus deinen eigenen Zahlen' },
+        (this.anyIdeas() || (!!plan && !!this.ideas())) && { id: 'sparen', label: 'Was bringt am meisten?', question: 'Vorschläge aus deinen eigenen Zahlen, jeder mit den Zahlungen dahinter' },
       ],
       ziele: [
         !!plan && { id: 'ziele', label: 'Wo möchte ich hin?', question: 'Deine Ziele, und ob das Geld bis dahin reicht' },

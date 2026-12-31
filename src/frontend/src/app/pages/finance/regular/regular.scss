@@ -3,6 +3,9 @@ dt { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); 
 dd { margin: 0; font: var(--mat-sys-headline-small); font-variant-numeric: tabular-nums; }
 .small-figure dd { font: var(--mat-sys-title-medium); line-height: 32px; }
 .hint { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 8px; padding: 10px 12px; border-radius: 12px; background: var(--ks-warn-soft); font: var(--mat-sys-body-medium); }
+/* Darum geht es laut dem Hinweis, von dem man kam. */
+.hint.wanted { outline: 2px solid var(--mat-sys-primary); }
+.hint, .item { scroll-margin-top: calc(var(--ks-bar, 0px) + 16px); }
 .hint > mat-icon { flex: none; color: var(--ks-warn); }
 .hint > span { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
 .item { border-top: 1px solid var(--mat-sys-outline-variant); }

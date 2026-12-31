@@ -16,7 +16,7 @@
     </div>
   </mat-step>
   <mat-step i18n-label="@@wizard.s2" label="Prüfen">
-    <ks-review-step [active]="step() === steps.review" (toData)="uploading.set(true); goTo(steps.data)" />
+    <ks-review-step [active]="step() === steps.review" [coin]="coin" (toData)="uploading.set(true); goTo(steps.data)" />
     <div class="nav">
       <button matButton matStepperPrevious i18n="@@wizard.prev">Zurück</button>
       @if (returnTo) {

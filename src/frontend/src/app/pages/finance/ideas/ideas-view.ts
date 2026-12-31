@@ -19,8 +19,8 @@ export interface IdeaText {
 const MEASURED: AcceptedIdea['kind'][] = ['Subscription', 'Compare', 'BankFees', 'TradingFees', 'Funding', 'Habit', 'Rise', 'Cheaper'];
 export const isMeasured = (kind: AcceptedIdea['kind']): boolean => MEASURED.includes(kind);
 
-const CONTRACTS: IdeaLink = { label: 'Regelmäßige Zahlungen', path: '/finanzplan', view: 'regelmaessig' };
-const SPENT: IdeaLink = { label: 'Deine Ausgaben ansehen', path: '/finanzplan', view: 'ausgaben' };
+const CONTRACTS: IdeaLink = { label: 'Alle regelmäßigen Zahlungen', path: '/finanzplan', view: 'regelmaessig' };
+const SPENT: IdeaLink = { label: 'Alle deine Ausgaben', path: '/finanzplan', view: 'ausgaben' };
 const FINDER: IdeaLink = { label: 'Gebühren im Börsen-Finder vergleichen', path: '/konten/finden' };
 
 const TITLES: Record<IdeaKind | FormerIdeaKind, (name: string) => string> = {
@@ -58,7 +58,7 @@ export function textOf(i: Idea, exchange = false): IdeaText {
     case 'OwnHabit':
       return { ...base, icon: 'edit_note', value: eur(i.amount), unit: 'im Jahr', link: SPENT, fact: `Nach deiner Angabe ${eur(i.amount / 12)} im Monat. Halb so viel brächte dir ${eur(i.amount / 2)} im Jahr.`, advice: 'Die App sieht diese Ausgabe nicht einzeln und kann nicht nachmessen, ob es weniger wird.' };
     case 'Rise':
-      return { ...base, icon: 'trending_up', value: eur(i.gain), unit: 'mehr im Jahr', link: SPENT, fact: `In den letzten drei Monaten waren es üblicherweise ${eur(i.amount / 12)} im Monat, davor ${eur((i.amount - (i.gain ?? 0)) / 12)}.`, advice: 'Solche Anstiege kommen oft schleichend. Sieh dir an, bei welchen Läden mehr zusammenkam; vielleicht gibt es einen guten Grund, dann passt es so.' };
+      return { ...base, icon: 'trending_up', value: eur(i.gain), unit: 'mehr im Jahr', link: SPENT, fact: `In den letzten drei Monaten waren es üblicherweise ${eur(i.amount / 12)} im Monat, davor ${eur((i.amount - (i.gain ?? 0)) / 12)}.`, advice: 'Solche Anstiege kommen oft schleichend. Vielleicht gibt es einen guten Grund, dann passt es so.' };
     case 'Cheaper':
       return { ...base, icon: 'calendar_month', value: `bis ${eur(i.gain)}`, unit: 'im Jahr', link: SPENT, fact: `Üblich sind ${eur(i.amount / 12)} im Monat. In einem Viertel deiner Monate kamst du mit höchstens ${eur((i.amount - (i.gain ?? 0)) / 12)} aus.`, advice: 'Der Maßstab bist nur du selbst: Was hast du in den günstigen Monaten anders gemacht?' };
     case 'BankFees':

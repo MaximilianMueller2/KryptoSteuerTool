@@ -1,0 +1,20 @@
+@if (proof(); as p) {
+  <div class="proof" data-testid="proof">
+    @if (p.compare.length) {
+      <dl data-testid="proof-compare">@for (c of p.compare; track c.label) { <div><dt><span class="dot" [class.marked]="c.marked" aria-hidden="true"></span>{{ c.label }}</dt><dd>{{ c.value }} <span class="small muted">im Monat</span></dd></div> }</dl>
+    }
+    @if (p.bars.length) {
+      <ul class="bars" aria-label="Je Monat" i18n-aria-label="@@proof.months">@for (b of p.bars; track b.key) { <li [title]="b.text"><span class="track" aria-hidden="true"><span class="bar" [class.marked]="b.marked" [style.height.%]="b.height"></span></span><span class="label" aria-hidden="true"><span class="long">{{ b.label }}</span><span class="tiny">{{ b.label.slice(0, 1) }}</span></span><span class="cdk-visually-hidden">{{ b.text }}</span></li> }</ul>
+    }
+    <h4>{{ p.title }}</h4>
+    <ul class="shops">
+      @for (r of p.rows; track $index) {
+        <li data-testid="proof-shop">
+          @if (r.name) { <p class="shop"><strong>{{ r.name }}</strong><span class="num"><strong>{{ r.value }}</strong>@if (r.change; as c) { <span class="muted small">{{ c }}</span> }</span></p> }
+          <p class="days small">@for (d of r.payments; track $index) { <span><span class="muted">{{ d.day }}</span> {{ d.amount }}</span> }@if (r.more > 0) { <span class="muted">und {{ r.more }} weitere</span> }</p>
+        </li>
+      }
+    </ul>
+    @if (p.rest; as t) { <p class="small muted">{{ t }}</p> }
+  </div>
+}
