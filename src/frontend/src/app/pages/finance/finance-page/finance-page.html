@@ -29,7 +29,10 @@
         @else if (p.id === 'ausgaben') { <ks-spending [view]="view()!" [busy]="busy()" (assigned)="assign($event)" (agreed)="saveRate($event)" /> }
         @else if (p.id === 'leisten') { <ks-planning [view]="plan()!" /> }
         @else if (p.id === 'reihenfolge') { <ks-money-steps [view]="plan()!" /> }
-        @else if (p.id === 'sparrate') { <ks-saving-forecast [plan]="plan()!" [saving]="view()!.saving ?? null" [ideas]="ideas()" [busy]="busy()" (added)="addHabit($event)" (removed)="deleteHabit($event)" /> }
+        @else if (p.id === 'sparrate') {
+          <ks-saving-now [plan]="plan()!" [saving]="view()!.saving ?? null" [accounts]="store.overview()?.accountStats ?? []" />
+          <ks-saving-forecast [plan]="plan()!" [saving]="view()!.saving ?? null" [ideas]="ideas()" [busy]="busy()" (added)="addHabit($event)" (removed)="deleteHabit($event)" />
+        }
         @else if (p.id === 'sparen') { <ks-ideas [view]="ideas()!" [accounts]="store.overview()?.accountStats ?? []" [busy]="busy()" (accepted)="accept($event)" (dismissed)="dismiss($event)" /> }
         @else { <ks-regular [view]="regular()!" [busy]="busy()" (dismissed)="dismiss($event)" /> }
     </ks-page-section>

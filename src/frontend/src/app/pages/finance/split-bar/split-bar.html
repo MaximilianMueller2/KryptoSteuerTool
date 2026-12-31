@@ -1,0 +1,4 @@
+<div class="bar" role="img" [attr.aria-label]="label()">@for (p of parts(); track p.id) { <span [style.flex-grow]="p.value" [style.background]="p.color" [title]="p.label + ': ' + euros(p.value)"></span> }</div>
+<ul>
+  @for (p of parts(); track p.id) { <li [attr.data-testid]="'part-' + p.id"><span class="dot" [style.background]="p.color"></span><span class="grow"><span class="name">{{ p.label }}</span>@if (p.note) { <span class="muted small">{{ p.note }}</span> }</span><strong>{{ euros(p.value) }}</strong></li> }
+</ul>

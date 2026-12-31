@@ -58,7 +58,7 @@ public sealed class FinanceService(PaymentSource source, IFinanceStore store, IE
         var view = Spending.Build(payments, rules, await KnownUntilAsync(input, payments, cancellationToken), bank.Count > 0 ? bank.Min(m => m.Move.Day) : null, bank.Count(m => m.Move.Currency != "EUR"), input.Today, plan.MainAccountId);
         if (view is null) return null;
         view = view with { Dismissed = [.. dismissed ?? []] };
-        return view with { Saving = SavingRate.Of(view, plan, input.Today) };
+        return view with { Saving = SavingRate.Of(view, plan, input.Today) is { } saving ? saving with { Standing = StandingSavings.Of(view, input) } : null };
     }
 
     /// <summary>Die Quelle, die am weitesten zurückliegt, bestimmt, bis wann nichts fehlt. Eine Bank ist bis zum Tag vor dem letzten Abruf vollständig, auch ohne neue Umsätze; der Tag selbst läuft noch.</summary>

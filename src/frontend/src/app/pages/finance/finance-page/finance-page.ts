@@ -34,6 +34,7 @@ import { regularOf } from '../regular/regular-view';
 import { Review } from '../review/review';
 import { reviewable } from '../review/review-view';
 import { SavingForecastPanel } from '../saving-forecast/saving-forecast';
+import { SavingNow } from '../saving-now/saving-now';
 import { Spending } from '../spending/spending';
 import { MoneySteps } from '../steps/money-steps';
 
@@ -46,7 +47,7 @@ interface Section { id: string; label: string; question?: string }
 /** Finanzplan: was frei ist und wohin das Geld geht. Grundlage sind die Bankkonten; ohne sie steht zuerst der Weg dorthin. */
 @Component({
   selector: 'ks-finance-page',
-  imports: [Alert, RouterLink, BalanceSheet, BankStep, Budget, CheckIn, Checkup, Goals, Hints, Ideas, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, PageSection, Planning, Protection, Regular, Review, SavingForecastPanel, Spending, Unclear, StaleNotice],
+  imports: [Alert, RouterLink, BalanceSheet, BankStep, Budget, CheckIn, Checkup, Goals, Hints, Ideas, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, PageSection, Planning, Protection, Regular, Review, SavingForecastPanel, SavingNow, Spending, Unclear, StaleNotice],
   templateUrl: './finance-page.html',
 })
 export class FinancePage {
@@ -98,7 +99,7 @@ export class FinancePage {
         !!this.regular()?.any && { id: 'regelmaessig', label: 'Was läuft regelmäßig?', question: 'Abos, Verträge und feste Kosten' },
       ],
       sparrate: [
-        !!plan && { id: 'sparrate', label: 'Wie viel kann ich sparen?', question: 'Deine Sparrate in den nächsten Monaten, vorher und nach Optimierungen' },
+        !!plan && { id: 'sparrate', label: 'Wie viel kann ich sparen?', question: 'Was du heute zurücklegst, was noch ginge und wie es weitergeht' },
         this.anyIdeas() && { id: 'sparen', label: 'Was bringt am meisten?', question: 'Vorschläge aus deinen eigenen Zahlen' },
       ],
       ziele: [

@@ -36,7 +36,11 @@ public sealed record SavingDrift(decimal IncomeBefore, decimal IncomeNow, decima
 /// <param name="Fixed">Verträge und feste Kosten im Monat.</param>
 /// <param name="Drift"><c>null</c> unter zwölf vollen Monaten.</param>
 /// <param name="SavesAfter">Übliche Zahl der Tage vom Gehalt bis zum ersten Sparen; <c>null</c>, wenn es dafür zu wenige Monate gibt.</param>
-public sealed record SavingView(decimal? Percent, decimal? Eur, decimal? Income, decimal? Usual, decimal? Limit, IReadOnlyList<SavingMonth> Months, SavingNow? Now, decimal? Fixed, SavingDrift? Drift, int? SavesAfter);
+public sealed record SavingView(decimal? Percent, decimal? Eur, decimal? Income, decimal? Usual, decimal? Limit, IReadOnlyList<SavingMonth> Months, SavingNow? Now, decimal? Fixed, SavingDrift? Drift, int? SavesAfter)
+{
+    /// <summary>Feste Überweisungen vom Hauptkonto auf andere eigene Konten; größter Betrag zuerst.</summary>
+    public IReadOnlyList<StandingSaving> Standing { get; init; } = [];
+}
 
 /// <summary>
 /// Vergleicht, was übrig bleibt, mit der vereinbarten Sparrate. Gezählt wird Einkommen minus Ausgaben: Was zur Seite gelegt und mit der Karte des Brokers wieder ausgegeben wird, ist nicht gespart.
@@ -56,7 +60,7 @@ public static class SavingRate
         if (view.BankSince is null) return null;
         var basis = MonthBasis.Of(view);
         var usual = plan.Income ?? basis.Income;
-        var incomes = plan.Income is { } stated ? [.. basis.AllWhole.Select(_ => stated)] : Evened(basis.AllWhole, basis.Income);
+        var incomes = plan.Income is { } stated ? [.. basis.AllWhole.Select(_ => stated)] : Level.Evened(basis.AllWhole.Select(m => m.Income), basis.Income);
         var months = basis.AllWhole.Select((m, i) => MonthOf(plan, m.Month, incomes[i], m.Spent.Values.Sum())).ToList();
         var last = months.TakeLast(basis.Whole.Count).ToList();
         var earned = last.Sum(m => m.Income);
@@ -70,22 +74,6 @@ public static class SavingRate
     {
         var (left, target) = (income - spent, income > 0 ? TargetOf(plan, income) : null);
         return new(month, income, spent, left, income > 0 ? left / income : null, target, target > 0 ? LevelOf(left, target.Value) : null);
-    }
-
-    /// <summary>Kommt das Gehalt einmal vor dem Monatsersten und einmal danach, hätte ein Monat zwei und der nächste keins. Dann rückt eins hinüber.</summary>
-    private static List<decimal> Evened(IReadOnlyList<SpendingMonth> months, decimal? usual)
-    {
-        var incomes = months.Select(m => m.Income).ToList();
-        if (usual is not { } typical) return incomes;
-        for (var i = 0; i < incomes.Count; i++)
-            foreach (var next in new[] { i - 1, i + 1 })
-                if (incomes[i] < 0.5m * typical && next >= 0 && next < incomes.Count && incomes[next] >= 1.5m * typical)
-                {
-                    var moved = typical - incomes[i];
-                    incomes[i] += moved;
-                    incomes[next] -= moved;
-                }
-        return incomes;
     }
 
     private static SavingNow NowOf(SpendingView view, FinancePlan plan, MonthBasis basis, decimal usual, DateOnly today)

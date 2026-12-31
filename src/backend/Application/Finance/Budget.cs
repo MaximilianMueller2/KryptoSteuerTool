@@ -76,6 +76,8 @@ public sealed record BudgetView(int Months, DateOnly? From, DateOnly? To, DateOn
     public LiquidityView? Outlook { get; init; }
     /// <summary>Sparrate der nächsten zwölf Monate, wenn alles bleibt wie bisher; <c>null</c>, solange Einkommen oder Kosten fehlen.</summary>
     public SavingForecast? Forecast { get; init; }
+    /// <summary>Woraus <see cref="Costs"/> besteht; <c>null</c>, solange die Kosten nicht bekannt sind.</summary>
+    public CostMakeup? Makeup { get; init; }
 }
 
 /// <summary>Was die vollen Monate hergeben; <c>null</c> heißt unbekannt.</summary>
@@ -88,6 +90,8 @@ internal sealed record MonthBasis(IReadOnlyList<SpendingMonth> AllWhole, IReadOn
     private const int CostMonths = 12;
     /// <summary>Kürzer als bei den Kosten, damit ein neues Gehalt bald zählt.</summary>
     private const int IncomeMonths = 6;
+    /// <summary>So weit darf ein Gehalt schwanken und gilt noch als dasselbe.</summary>
+    private const decimal SameWage = 0.02m;
     /// <summary>Beginnen die Umsätze der Bank bis zum fünften, gilt der Monat als bekannt; dieselbe Grenze wie im Geldfluss.</summary>
     private const int BankSlack = 4;
 
@@ -108,8 +112,15 @@ internal sealed record MonthBasis(IReadOnlyList<SpendingMonth> AllWhole, IReadOn
         var ids = contracts.SelectMany(r => r.PaymentIds).ToHashSet();
         var byMonth = view.Payments.Where(p => ids.Contains(p.Id)).GroupBy(p => new DateOnly(p.Day.Year, p.Day.Month, 1)).ToDictionary(g => g.Key, g => -g.Sum(p => p.Amount));
         var rest = whole.Select(m => m.Spent.Values.Sum() - byMonth.GetValueOrDefault(m.Month)).ToList();
-        var (income, everyday) = (Median(whole.TakeLast(IncomeMonths).Select(m => m.Income)), Math.Max(0m, Median(rest)));
+        var (income, everyday) = (IncomeOf(all), Math.Max(0m, Median(rest)));
         return new(all, whole, shown, rest, income > 0 ? income : null, -contracts.Where(r => !r.Ended).Sum(r => r.PerYear) / 12m, everyday, Math.Max(0m, rest.Average() - everyday));
+    }
+
+    /// <summary>Seit einer Gehaltserhöhung zählen nur die Monate danach; schwankt das Einkommen, gilt die Mitte des letzten halben Jahres.</summary>
+    private static decimal IncomeOf(IReadOnlyList<SpendingMonth> months)
+    {
+        var usual = Median(months.TakeLast(IncomeMonths).Select(m => m.Income));
+        return Level.Of(Level.Evened(months.TakeLast(CostMonths).Select(m => m.Income), usual), SameWage)?.Value ?? usual;
     }
 
     internal static decimal Median(IEnumerable<decimal> values)
@@ -141,6 +152,7 @@ public static class Budgets
             Steps = steps,
             Outlook = Liquidity.Build(view, basis, before, income, plan.Income is not null, money.Cash, today),
             Forecast = SavingForecasts.Build(basis, before, income, today),
+            Makeup = CostMakeup.Of(view, basis),
         };
     }
 

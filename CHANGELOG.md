@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Was du heute schon zurücklegst:** Überweist du jeden Monat etwa denselben Betrag auf dein Depot, erkennt die App das von selbst und sagt, seit wann. Aus den Buchungen des Depots siehst du, was daraus wurde: angelegt, mit der Karte ausgegeben oder noch als Guthaben da. Daneben steht, wie viel nach deinen Verträgen, deinem Alltag, Urlauben und größeren Ausgaben noch möglich wäre.
+- **Gehaltserhöhung zählt sofort:** Nach drei Monaten mit neuem Gehalt rechnet der Finanzplan damit, statt es mit dem alten zu mischen.
 - **Regelmäßiges stimmt jetzt:** Einkäufe im Supermarkt, an der Tankstelle oder im Restaurant hält die App nicht mehr für Verträge, auch wenn der Betrag zufällig zweimal gleich war. Sie sieht zuerst, wer das Geld bekommt, und dann erst auf den Abstand. Dadurch wird auch die Vorschau deiner Ausgaben genauer.
 - **Mehr Läden erkannt, in jedem Land:** Die App kennt jetzt zusätzlich rund 15.000 Ketten außerhalb Deutschlands, ohne dafür ins Internet zu gehen. Unleserliche Namen wie „B.ckerei“ schreibt sie wieder richtig.
 - **Meldungen aus echten Quellen:** Mitteilungen der US-Notenbank und der Europäischen Zentralbank kommen jetzt direkt von dort, dazu Bloomberg über den bestätigten Kanal. Ash Crypto ist entfernt. Beim Verwalten siehst du, ob Telegram einen Kanal als echt bestätigt hat.
