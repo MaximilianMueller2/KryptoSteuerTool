@@ -1,0 +1,13 @@
+@if (adding()) {
+  <form (ngSubmit)="add()" autocomplete="off" data-testid="habit-form">
+    <div class="fields">
+      <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@levers.name">Was ist es?</mat-label><input matInput name="name" maxlength="60" placeholder="z. B. Zigaretten" i18n-placeholder="@@levers.namePh" [ngModel]="name()" (ngModelChange)="name.set($event)" data-testid="habit-name" /></mat-form-field>
+      <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@levers.amount">Etwa wie viel?</mat-label><input matInput name="amount" inputmode="decimal" [ngModel]="amount()" (ngModelChange)="amount.set($event)" data-testid="habit-amount" /><span matTextSuffix>€</span></mat-form-field>
+      <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@levers.pace">Wie oft?</mat-label>
+        <mat-select name="pace" [ngModel]="pace()" (ngModelChange)="pace.set($event)" data-testid="habit-pace"><mat-option value="day" i18n="@@levers.day">am Tag</mat-option><mat-option value="week" i18n="@@levers.week">in der Woche</mat-option><mat-option value="month" i18n="@@levers.month">im Monat</mat-option></mat-select></mat-form-field>
+    </div>
+    <div class="row"><button matButton="filled" type="submit" [disabled]="busy() || !habit()" data-testid="habit-save" i18n="@@levers.save">Eintragen</button><button matButton type="button" (click)="adding.set(false)" i18n="@@levers.cancel">Abbrechen</button></div>
+  </form>
+} @else {
+  <p class="small muted own"><span i18n="@@levers.own">Was du an der Supermarktkasse mitkaufst oder bar bezahlst, etwa Zigaretten, sieht die App nicht einzeln.</span> <button matButton type="button" (click)="adding.set(true)" data-testid="habit-add"><mat-icon>add</mat-icon><ng-container i18n="@@levers.add">Selbst eintragen</ng-container></button></p>
+}

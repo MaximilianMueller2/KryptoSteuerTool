@@ -10,27 +10,54 @@ namespace KryptoSteuer.Application.Tax;
 /// </summary>
 public sealed record HoldingView(
     Guid AccountId, string Account, string Asset, decimal Quantity, decimal CostEur, int Lots, DateOnly OldestAcquired, DateOnly NextTaxFreeFrom,
-    decimal TaxFreeQuantity, DateOnly AllTaxFreeFrom, bool Open);
+    decimal TaxFreeQuantity, DateOnly AllTaxFreeFrom, bool Open)
+{
+    /// <summary>Was genau ungeklärt ist und in welchem Jahr man es klärt.</summary>
+    public HoldingGap? Gap { get; init; }
+}
+
+/// <summary>
+/// Der früheste offene Punkt zu einem Coin; spätere hängen oft an ihm. <paramref name="Asset"/> ist der Coin, bei dem man ihn klärt:
+/// Fehlt bei einem Tausch der Kurs des einen, wartet auch der andere.
+/// </summary>
+public sealed record HoldingGap(FindingKind Kind, int? Year, string Asset);
 
 public static class HoldingsReport
 {
-    public static IReadOnlyList<HoldingView> Build(TaxEngineResult result, IReadOnlyDictionary<Guid, Asset> assets, IReadOnlyDictionary<Guid, string> accountNames, DateOnly today)
+    public static IReadOnlyList<HoldingView> Build(TaxEngineResult result, IReadOnlyDictionary<Guid, Asset> assets, IReadOnlyDictionary<Guid, string> accountNames, IEnumerable<Transaction> transactions, DateOnly today)
     {
         var open = result.Findings.Where(f => f.AssetId is not null && Affects(f.Kind)).Select(f => f.AssetId!.Value).ToHashSet();
         open.UnionWith(result.BlockedAssets);
+        var gaps = GapsOf(result, open, assets, transactions);
         return result.Lots.Where(l => l.RemainingQuantity > 0)
             .GroupBy(l => (l.AccountId, l.AssetId))
             .Select(g => new HoldingView(
                 g.Key.AccountId, accountNames.GetValueOrDefault(g.Key.AccountId, g.Key.AccountId.ToString("N")[..8]),
-                assets.TryGetValue(g.Key.AssetId, out var a) ? a.Symbol : g.Key.AssetId.ToString("N")[..8],
+                NameOf(g.Key.AssetId, assets),
                 g.Sum(l => l.RemainingQuantity), Math.Round(g.Sum(l => l.RemainingCostEur), 2, MidpointRounding.AwayFromZero),
                 g.Count(), g.Min(l => l.AcquiredBerlinDate), g.Min(l => l.TaxFreeFrom),
-                g.Where(l => l.TaxFreeFrom <= today).Sum(l => l.RemainingQuantity), g.Max(l => l.TaxFreeFrom), open.Contains(g.Key.AssetId)))
+                g.Where(l => l.TaxFreeFrom <= today).Sum(l => l.RemainingQuantity), g.Max(l => l.TaxFreeFrom), open.Contains(g.Key.AssetId)) { Gap = gaps.GetValueOrDefault(g.Key.AssetId) })
             .OrderBy(h => h.Account, StringComparer.Ordinal).ThenBy(h => h.Asset, StringComparer.Ordinal)
             .ToList();
     }
 
     /// <summary>Befunde, bei denen Coins fehlen oder zu viele stehen; ein fehlender Futures-Kurs etwa ändert den Bestand nicht.</summary>
+    private static string NameOf(Guid id, IReadOnlyDictionary<Guid, Asset> assets) => assets.TryGetValue(id, out var a) ? a.Symbol : id.ToString("N")[..8];
+
+    /// <summary>„Angehalten“ ist nur die Folge; genannt wird die Ursache, zuerst am Coin selbst, sonst in einer Buchung, an der er beteiligt war.</summary>
+    private static Dictionary<Guid, HoldingGap> GapsOf(TaxEngineResult result, HashSet<Guid> open, IReadOnlyDictionary<Guid, Asset> assets, IEnumerable<Transaction> transactions)
+    {
+        if (open.Count == 0) return [];
+        var causes = result.Findings.Where(f => f.AssetId is not null && (Affects(f.Kind) || f.Kind == FindingKind.MissingPrice)).OrderBy(f => f.TaxYear ?? int.MaxValue).ToList();
+        var byTransaction = causes.Where(f => f.TransactionId is not null).ToLookup(f => f.TransactionId!.Value);
+        var involved = transactions.Where(t => byTransaction.Contains(t.Id)).ToDictionary(t => t.Id, t => t.Legs.Select(l => l.AssetId).ToHashSet());
+        return open.ToDictionary(id => id, id =>
+        {
+            var cause = causes.Find(f => f.AssetId == id) ?? causes.Find(f => f.TransactionId is { } t && involved.TryGetValue(t, out var legs) && legs.Contains(id));
+            return cause is null ? new HoldingGap(FindingKind.AssetBlocked, null, NameOf(id, assets)) : new HoldingGap(cause.Kind, cause.TaxYear, NameOf(cause.AssetId!.Value, assets));
+        });
+    }
+
     private static bool Affects(FindingKind kind) => kind is FindingKind.UnmatchedTransferOut or FindingKind.UnmatchedTransferIn
         or FindingKind.NegativeHolding or FindingKind.UnknownAcquisition or FindingKind.UnknownInflow or FindingKind.TransactionNeedsReview;
 }

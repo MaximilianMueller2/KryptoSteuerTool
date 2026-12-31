@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Params, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -65,6 +65,11 @@ export class WealthGroup {
     const [all, doubt] = [this.rows().length, this.rows().filter((r) => r.p.uncertain).length];
     return `${all} ${all === 1 ? 'Position' : 'Positionen'}${doubt ? `, ${doubt} unsicher` : ''}`;
   });
+
+  /** Wo man eine unsichere Stückzahl klärt: am Depot, dem Käufe fehlen. Bei Coins steht der Weg schon oben unter „Dein Bestand heute“. */
+  protected fixOf(p: WealthPosition): { path: string; query: Params; label: string } | null {
+    return p.class !== 'Crypto' && p.accountId ? { path: '/konten', query: { konto: p.accountId }, label: `Zum Konto ${p.account ?? ''}`.trim() } : null;
+  }
 
   /** Die Positionen entstehen mit jedem Kurs neu, das offene Eingabefeld soll stehen bleiben. */
   protected readonly key = (p: WealthPosition): string => `${p.assetId}/${p.accountId}/${p.basis}`;

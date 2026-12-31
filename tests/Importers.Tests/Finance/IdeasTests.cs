@@ -40,6 +40,7 @@ public class IdeasTests
     {
         var idea = Ideas.Find(Input([Paid("Musterbank", -9.90m, new(2026, 9, 30), "Entgeltabrechnung Kontofuehrung"), Paid("Musterbank", -14.10m, new(2026, 11, 30), "Sollzinsen Dispo"), Paid("Musterbank", -50m, new(2025, 3, 30), "Kontofuehrung"), Paid("REWE", -20m, new(2026, 11, 3))])).Open.Should().ContainSingle().Subject;
         (idea.Id, idea.Kind, idea.Amount, idea.Gain).Should().Be(("idea:bank-fees", IdeaKind.BankFees, 24m, 24m));
+        idea.Proof!.Shops.Single().Payments.Should().Equal(new ProofPayment(new(2026, 11, 30), 14.10m), new ProofPayment(new(2026, 9, 30), 9.90m));
     }
 
     [Fact]
@@ -48,6 +49,7 @@ public class IdeasTests
         var ideas = Ideas.Find(Input() with { Costs = [.. Costs(Exchange, CostKind.Fee, 10m, 20), .. Costs(Exchange, CostKind.Funding, 5m, 12), new(Exchange, Today, CostKind.Funding, -12m), .. Costs(Broker, CostKind.Fee, 1m, 12)] }).Open;
         ideas.Select(i => (i.Kind, i.Name, i.Amount, i.Gain)).Should().Equal((IdeaKind.TradingFees, "Börse", 120m, null), (IdeaKind.Funding, "Börse", 48m, null));
         (ideas[0].AccountId, ideas[0].Count, ideas[1].Count).Should().Be((Exchange, 12, null));
+        ideas[0].Proof!.Months.Should().HaveCount(12).And.OnlyContain(m => m.Spent == 10m);
     }
 
     [Fact]

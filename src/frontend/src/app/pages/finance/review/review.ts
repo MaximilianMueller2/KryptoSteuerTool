@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { SpendingView } from '../../../core/api/finance-api';
 import { formatEur } from '../../../core/charts/scales';
 import { monthOf } from '../budget/budget-view';
+import { titleOf } from '../spending-view';
 import { reviewOf, reviewable } from './review-view';
 
 /** Rückblick auf einen vollen Monat: was übrig blieb und was anders war als sonst. */
@@ -15,6 +16,7 @@ export class Review {
 
   protected readonly eur = formatEur;
   protected readonly monthOf = monthOf;
+  protected readonly titleOf = titleOf;
   // Eigene Wahl; neue Daten setzen sie nie zurück.
   protected readonly own = signal<string | null>(null);
 

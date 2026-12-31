@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { BudgetView, GoalInput, GoalState } from '../../../core/api/finance-api';
 import { OverviewStore } from '../../../core/stores/overview-store';
+import { entryId } from '../../../core/navigation/sub-page';
 import { euros, goalText } from '../budget/budget-view';
 import { GoalForm } from '../goal-form/goal-form';
 
@@ -16,6 +17,7 @@ export class Goals {
   readonly removed = output<string>();
 
   protected readonly euros = euros;
+  protected readonly entryId = entryId;
   // Eigene Eingabe; neue Daten setzen sie nie zurück.
   protected readonly editing = signal<GoalInput | null>(null);
   protected readonly removing = signal<string | null>(null);

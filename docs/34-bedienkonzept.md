@@ -42,6 +42,16 @@ Bewusst geblieben: die Kategorien unter „Konten“ (ausdrücklicher Wunsch), d
 
 Viele Angaben auf einmal (Steuererklärung) stellt die App als einzelne Fragen mit „Ja“, „Nein“ und „Später“, nie als langes Formular; siehe [37](37-einfache-steuererklaerung.md).
 
+## Hinweise zeigen auf die Ursache
+
+Ausdrücklicher Wunsch (#170): Es muss immer sofort klar sein, was gemeint ist.
+
+- **Der Text nennt den Namen und den Grund**, nie nur eine Anzahl: „AAA: Kaufpreis fehlt“ statt „1 Coin unvollständig“, „Beispielbank: Abruf gestört“ statt „1 Konto gestört“. Ab fünf stehen drei mit Namen da, der Rest als „und weitere“.
+- **Der Klick endet am Eintrag**, nicht auf der Übersicht: aufgeklappt, hervorgehoben, ins Bild gerückt. Dafür nennt die Adresse ihn: `eintrag=` im Finanzplan (`ENTRY_PARAM`, `entryId`, `subPage().entry`), `coin=` mit `jahr=` und `schritt=pruefen` bei „Krypto prüfen“ (`gapQuery`), `konto=` bei „Konten“.
+- **Dort stehen Wer, Wann und Vorher**, ohne einen weiteren Klick.
+- **Ist es schon erledigt**, sagt die Seite das, statt den Nutzer suchen zu lassen.
+- Wartet ein Coin auf einen anderen (Tausch ohne Kurs), nennt der Hinweis beide und führt zu dem, bei dem man es klärt (`HoldingGap.Asset`).
+
 ## Neue Seiten
 
 1. Gehört es zu einer vorhandenen Frage? Dann ein Abschnitt auf deren Seite.

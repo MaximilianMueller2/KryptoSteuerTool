@@ -2,6 +2,7 @@ import { AcceptedIdea, Idea, IdeaKind, IdeasView } from '../../../core/api/finan
 import { AccountStats } from '../../../core/api/models';
 import { el, setup, text } from '../../../testing';
 import { Dismissal } from '../regular/regular';
+import { proofOf } from '../idea-proof/proof-view';
 import { Acceptance, Ideas } from './ideas';
 import { acceptedTitle, outcomeOf, textOf } from './ideas-view';
 
@@ -54,5 +55,60 @@ describe('Vorschläge', () => {
     fixture.componentRef.setInput('view', { open: [], accepted: [], hidden: [idea('Compare', 480)], refreshing: false });
     await fixture.whenStable();
     expect(el(fixture, 'ideas-none')).not.toBeNull();
+  });
+
+  const rise = idea('Rise', 2280, {
+    name: null, gain: 840, category: 'Leisure', proof: {
+      months: Array.from({ length: 10 }, (_, m) => ({ month: `2026-${String(m + 2).padStart(2, '0')}-01`, spent: m > 6 ? 190 : 120, marked: m > 6 })), more: 2,
+      shops: [{ name: 'Therme Beispiel', now: 80, before: 0, count: 8, payments: [{ day: '2026-11-26', amount: 30 }, { day: '2026-11-12', amount: 50 }] }, { name: 'Kino Muster', now: 60, before: 50, count: 1, payments: [{ day: '2026-10-03', amount: 60 }] }],
+    },
+  });
+
+  it('nennt bei einem Anstieg Läden, Tage und den Stand davor', () => {
+    const p = proofOf(rise)!;
+    expect(p.compare.map((c) => [c.label, c.value])).toEqual([['Davor üblich', '120 €'], ['Letzte drei Monate', '190 €']]);
+    expect(p.rows.map((r) => [r.name, r.value, r.change, r.more])).toEqual([['Therme Beispiel', '80,00 € im Monat', 'vorher nichts', 6], ['Kino Muster', '60,00 € im Monat', 'vorher 50,00 €', 0]]);
+    expect(p.rows[0].payments[0]).toEqual({ day: '26.11.26', amount: '30,00 €' });
+    expect(p.rest).toBe('Dazu 2 weitere Läden mit kleineren Beträgen.');
+    expect(proofOf(idea('OwnHabit', 240))).toBeNull();
+  });
+
+  it('öffnet den Vorschlag aus der Adresse, auch unter „Weitere“, und neue Daten klappen ihn nicht zu', async () => {
+    const { create } = setup(Ideas);
+    const fixture = create();
+    const view: IdeasView = { open: [idea('Subscription', 155), idea('Funding', 40), idea('Compare', 480), rise], accepted: [], hidden: [], refreshing: false };
+    fixture.componentRef.setInput('view', view);
+    fixture.componentRef.setInput('wanted', 'idea:Rise');
+    await fixture.whenStable();
+    expect((el(fixture, 'ideas-rest') as HTMLDetailsElement).open).toBe(true);
+    expect((el(fixture, 'idea:Rise') as HTMLDetailsElement).open).toBe(true);
+    expect(text(fixture, 'idea:Rise')).toContain('Therme Beispiel');
+    fixture.componentRef.setInput('view', { ...view, open: [...view.open] });
+    await fixture.whenStable();
+    expect((el(fixture, 'idea:Rise') as HTMLDetailsElement).open).toBe(true);
+  });
+
+  it('rechnet mit Haken in der Vorausschau mit, ohne etwas zu speichern, und nimmt Eigenes an', async () => {
+    const { create } = setup(Ideas);
+    const fixture = create();
+    fixture.componentRef.setInput('view', { open: [rise, idea('OwnHabit', 480, { id: 'idea:own:abc', gain: 480, name: 'Kaffee' })], accepted: [], hidden: [], refreshing: false });
+    fixture.componentRef.setInput('counting', true);
+    fixture.componentRef.setInput('habits', true);
+    await fixture.whenStable();
+    expect(text(fixture, 'ideas-sum')).toContain('90 €');
+    const [added, removed, taken]: unknown[][] = [[], [], []];
+    fixture.componentInstance.added.subscribe((h) => added.push(h));
+    fixture.componentInstance.removed.subscribe((h) => removed.push(h));
+    fixture.componentInstance.accepted.subscribe((h) => taken.push(h));
+    el(fixture, 'lever-idea:own:abc')!.querySelector('input')!.click();
+    await fixture.whenStable();
+    expect([fixture.componentInstance.off(), text(fixture, 'ideas-sum'), taken]).toEqual([['idea:own:abc'], expect.stringContaining('70 €'), []]);
+    el(fixture, 'habit-remove')!.click();
+    el(fixture, 'habit-add')!.click();
+    await fixture.whenStable();
+    for (const [id, value] of [['habit-name', 'Zigaretten'], ['habit-amount', '12']]) { const f = el(fixture, id) as HTMLInputElement; f.value = value; f.dispatchEvent(new Event('input')); }
+    await fixture.whenStable();
+    el(fixture, 'habit-save')!.click();
+    expect([added, removed]).toEqual([[{ name: 'Zigaretten', perMonth: 52.14 }], ['abc']]);
   });
 });

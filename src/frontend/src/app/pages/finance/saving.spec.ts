@@ -1,7 +1,7 @@
 import { AcceptedIdea, Idea, IdeasView, PaymentCategory, SavingMonth, SavingView, SpendingView } from '../../core/api/finance-api';
 import { el, setup, text } from '../../testing';
 import { textOf, acceptedTitle, outcomeOf } from './ideas/ideas-view';
-import { leversOf, perMonth } from './levers/levers-view';
+import { leversOf, perMonth } from './ideas/levers-view';
 import { choicesOf, levelOf, notesOf, positionOf, readingOf } from './saving-rate/saving-view';
 import { shareText, sharesOf } from './shares/shares-view';
 import { Spending } from './spending/spending';
