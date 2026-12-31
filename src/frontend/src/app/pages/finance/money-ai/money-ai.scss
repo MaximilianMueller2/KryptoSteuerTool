@@ -3,11 +3,8 @@ h3 { font: var(--mat-sys-title-medium); margin: 24px 0 8px; }
 h4 { font: var(--mat-sys-title-small); margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
 ul { margin: 0; padding-left: 20px; }
 li { margin: 4px 0; max-width: 70ch; }
-.state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.state .grow { flex: 1 1 15rem; }
-[data-testid='money-ai-form'] > h3:first-child { margin-top: 0; }
-.keeps { margin: 12px 0 0; }
-.lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px 32px; margin-bottom: 12px; }
+.state { display: flex; align-items: center; gap: 8px; margin: 0; }
+.state mat-icon { flex: none; }
 form { margin-top: 12px; }
 .question { width: 100%; max-width: 75ch; }
 .examples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
@@ -24,4 +21,3 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 360px; overflo
 .caution mat-icon { flex: none; color: var(--ks-warn); }
 .one { border-top: 1px solid var(--mat-sys-outline-variant); }
 .one > summary { cursor: pointer; }
-mat-checkbox { display: block; max-width: 80ch; }

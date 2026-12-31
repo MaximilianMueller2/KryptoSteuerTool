@@ -301,7 +301,7 @@ Unter **Ziele und Pläne** zeigt **Was kommt zuerst?**, wie lange dein freies Ge
 
 Unter **Sparen**, **Was bringt am meisten?**, stehen Abos, Verträge zum Vergleichen, Gebühren und Funding, jeweils mit dem Betrag aus deinen eigenen Zahlen. Mit „Mach ich“ misst die App ab diesem Tag, was es wirklich gebracht hat; „Passt so“ blendet einen Vorschlag aus. Kündigen oder wechseln musst du selbst.
 
-**Eigene Frage an eine KI** (Seite „KI fragen“) ist ausgeschaltet, bis du zustimmst. Vorher siehst du, was hinausginge: gerundete Summen, nie Namen, Banken, Kontonummern oder einzelne Zahlungen. Du brauchst einen Schlüssel von Claude oder Gemini, jede Frage kann dort Geld kosten. Mit **Ausschalten** ist sofort Schluss. Schreib keine Namen oder Kontonummern in deine Frage, denn sie geht so hinaus, wie sie dasteht.
+**Eigene Frage an eine KI** (Seite „KI fragen“) ist ausgeschaltet, bis du unter **„KI“** oben rechts das Häkchen für deine eigenen Finanzen setzt. Dort siehst du auch, was hinausginge: gerundete Summen, nie Banken, Kontonummern oder einzelne Zahlungen. Jede Frage kann bei Google Geld kosten. Mit **Ausschalten** ist sofort Schluss. Mit demselben Häkchen kann die KI unter **Ausgaben** Läden zuordnen, die die App nicht kennt. Dafür gehen nur deren Namen hinaus, jeder nur einmal und nur auf Knopfdruck. Schreib keine Namen oder Kontonummern in deine Frage, denn sie geht so hinaus, wie sie dasteht.
 
 Ohne Bankkonto stehen hier nur Kartenzahlungen aus dem Export von Trade Republic und Vorschläge zu Gebühren und Steuer. Für die Steuer zählt nichts davon.
 
@@ -346,9 +346,9 @@ Die blassen Kästen dahinter sind Bärenmarkt, Übergang und Bullenmarkt des Vie
 Waren günstige Kurse bei einem Coin früher eine Falle, nennt die App keine Zonen. Unter „Wie tief könnte es zwischendurch gehen?“ stehen Kurse für Limit-Käufe.
 Niemand kennt den künftigen Kurs; die Seite ersetzt keine eigene Entscheidung. Rechenweg: `docs/12-prognose.md`.
 
-Eine KI verbindest du auf jeder Seite über **„KI“** oben rechts, einmal für die ganze App. Dort siehst du auch, wobei sie hilft, und trennst sie wieder.
+Eine KI schaltest du auf jeder Seite über **„KI“** oben rechts ein, einmal für die ganze App. Du brauchst dafür einen eigenen Schlüssel für Gemini von Google; das Fenster sagt, wo du ihn bekommst. Dort siehst du auch, wobei die KI hilft, und schaltest sie wieder aus.
 
-Bei Bitcoin, Aktienmärkten und Rohstoffen steht über allen Ansichten **„Prognose mit KI abgleichen“**, bei einzelnen Aktien im Aktien-Check über den Kursspannen: Eine KI prüft die Prognose und kann die Kursspannen korrigieren, weil sie aktuelle Ereignisse aus dem Web kennt. Einstellungen, Analyse und Bilanz klappst du dort auf. Du wählst zwischen Claude und Gemini und brauchst dafür einen eigenen Schlüssel des Anbieters; das kann dort Geld kosten.
+Bei Bitcoin, Aktienmärkten und Rohstoffen steht über allen Ansichten **„Prognose mit KI abgleichen“**, bei einzelnen Aktien im Aktien-Check über den Kursspannen: Eine KI prüft die Prognose und kann die Kursspannen korrigieren, weil sie aktuelle Ereignisse aus dem Web kennt. Einstellungen, Analyse und Bilanz klappst du dort auf. Jede Prüfung kann bei Google Geld kosten.
 Beide Rechnungen stehen nebeneinander, und später zeigt die App, wer näher lag. Gesendet werden nur öffentliche Daten, nie deine Konten oder Bestände. Einzelheiten: `docs/13-ki-analyse.md`.
 Solange die Analyse aktuell ist, steht dort „KI-Korrektur eingerechnet“. Nach spätestens sieben Tagen, nach einem wichtigen Termin oder einem großen Kurssprung zählt sie nicht mehr; dann gilt nur die Rechnung aus Kursen und Indikatoren.
 Unter „Analyse erneuern“ legst du fest, ob die App beim Öffnen der Seite von selbst eine neue startet, für jeden Markt und Rohstoff einzeln. Mit „Mit KI“ und „App“ vergleichst du bei Aktien und Rohstoffen beide Rechnungen. Ob die KI dort hilft, zeigt sich frühestens nach einem Monat.

@@ -8,6 +8,13 @@ So sieht ein Eintrag aus: Datum, Aufgabe mit Nummer, Zahl der Tests je Suite, Li
 
 ## Einträge
 
+### 31.12.2026: Einmal KI einschalten, nur noch Gemini, unbekannte Läden zuordnen (#171)
+
+- **Backend:** Domain 33, TaxEngine 242, Importers 1.925 und Api 315 Tests bestanden. Neu geprüft: Ein alter Schlüssel für Claude wird nie benutzt, auch nicht von einer Erneuerung, die noch mit Claude eingerichtet war, und lässt sich entfernen; eine Einwilligung für den früheren Anbieter gilt nicht für Google; von unbekannten Läden gehen nur Namen ohne Nummern hinaus, jeder nur einmal, nie Menschen, Praxen oder Vereine; gesendet wird genau der angezeigte Text.
+- **Entfallene Tests:** Weitergabe belegter Befunde, Zwischenspeicher-Marke und fortgesetzte Suche gab es nur bei Claude. Was für beide Anbieter galt, etwa die Prüfung der Spannen und Quellen, läuft jetzt mit nachgestellten Antworten von Gemini.
+- **Frontend:** 913 Tests, Lint und Build ohne Fehler. Neu: ein Knopf für Schlüssel und Einwilligung, Häkchen nie vorbelegt, abgelehnter Schlüssel lässt alles aus, Ausschalten nur nach Rückfrage.
+- **Im Browser** mit nachgestellten Zuständen (aus, an ohne eigene Finanzen, an mit eigenen Finanzen, alter Schlüssel): Fenster „KI“ bei 320, 390, 900, 1024 × 600, 1280 und 3840 px, hell und dunkel, dazu „Sehr groß“ auf Handy und Rechner. Nichts ragt hinaus. Dabei behoben: Ein langer Knopf wurde auf 320 px abgeschnitten.
+- **Nicht geprüft:** Kein Aufruf mit einem echten Schlüssel. Ob Gemini günstiger oder sparsamer ist und wie viele Läden es richtig zuordnet, ist nicht gemessen.
 ### 31.12.2026: Hinweise zeigen auf die Ursache, Vorschläge mit Läden und Tagen (#170)
 
 - **Backend:** Domain 33, TaxEngine 242, Importers 1.925 und Api 316 Tests bestanden, dazu ein Fall, den die CI zu #169 aufdeckte: Wurde ein Hintergrundabruf genau beim Antworten fertig, meldete der Aktien-Check „nicht gelistet“; der Test stellt den Augenblick nach. Neu geprüft: Anstieg nennt Läden, Tage und Stand davor; „ging schon günstiger“ nennt, was in den übrigen Monaten dazukam; Gebühren und Gewohnheiten nennen ihre Zahlungen; ein Bestand nennt den offenen Punkt, sein Jahr und den Coin, bei dem man ihn klärt.

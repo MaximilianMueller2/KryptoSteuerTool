@@ -1,0 +1,27 @@
+<mat-checkbox [checked]="agreed()" (change)="agreed.set($event.checked)" data-testid="consent-agree">Auch für meine eigenen Finanzen: Ich willige ein, dass die App dafür die unten genannten Angaben an Google (USA) sendet, sobald ich dort eine Anfrage starte.</mat-checkbox>
+<p class="muted small under" i18n="@@consent.free">Freiwillig und jederzeit widerrufbar. Ohne Häkchen arbeitet die KI nur mit öffentlichen Marktdaten.</p>
+<details class="more" (toggle)="show($any($event.target).open)" data-testid="consent-details">
+  <summary i18n="@@consent.what">Was geht hinaus, was bleibt hier?</summary>
+  <h4><mat-icon aria-hidden="true">north_east</mat-icon><ng-container i18n="@@consent.out">Das wird gesendet</ng-container></h4>
+  <ul>
+    <li i18n="@@consent.out1">deine Frage, so wie du sie schreibst</li>
+    <li i18n="@@consent.out2">dazu Einkommen, Ausgaben und freies Geld im Monat, gerundet</li>
+    <li i18n="@@consent.out3">Ausgaben und Verträge nur als Summe je Art, etwa „Lebensmittel: 380 €“</li>
+    <li i18n="@@consent.out4">Reserve, Kredite, Beträge deiner Sparziele und die Schätzung deines Guthabens</li>
+    <li i18n="@@consent.out5">wenn du unbekannte Läden zuordnen lässt: nur deren Namen, ohne Betrag, Tag und Ort</li>
+  </ul>
+  <h4><mat-icon aria-hidden="true">lock</mat-icon><ng-container i18n="@@consent.stays">Das bleibt bei dir</ng-container></h4>
+  <ul>
+    <li i18n="@@consent.stays1">dein Name, deine Banken, Konten und Kontonummern</li>
+    <li i18n="@@consent.stays2">einzelne Zahlungen, Verwendungszwecke und Namen von Menschen, Praxen, Kanzleien und Vereinen</li>
+    <li i18n="@@consent.stays3">Ausgaben für Gesundheit, Kinder und Ämter: Sie stecken nur unerkannt in „Übriges“</li>
+    <li i18n="@@consent.stays4">Namen deiner Sparziele und alles über deine Geldanlage: Coins, Wertpapiere, Edelmetalle und Immobilien</li>
+  </ul>
+  <p data-testid="consent-keeps"><strong>Google (USA).</strong> <ng-container i18n="@@consent.keeps">Für Nutzer in der EU verbessert Google damit nach eigenen Angaben keine Produkte, auch nicht bei kostenlosen Schlüsseln. Google speichert Fragen und Antworten eine begrenzte Zeit, um Missbrauch zu erkennen; wie lange, steht dort nicht.</ng-container>&ngsp;<a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer" i18n="@@consent.terms">Bedingungen lesen (Englisch)</a></p>
+  <h4 i18n="@@consent.exact">Deine Zahlen, genau so gingen sie mit einer Frage hinaus</h4>
+  @if (preview(); as i) { <pre tabindex="0" data-testid="consent-data">{{ i.data }}</pre> }
+  @else if (error(); as e) { <p class="small">{{ e }}</p> }
+  @else if (preview() === null) { <p class="muted small" i18n="@@consent.none">Noch nichts: Erst mit einem verbundenen Bankkonto gibt es hier Zahlen.</p> }
+  @else { <p class="muted small" i18n="@@consent.loading">Der Text entsteht gerade auf deinem Rechner. Gesendet wird dabei nichts.</p> }
+  <p class="muted small" i18n="@@consent.back">Schaltest du es wieder aus, geht nichts mehr hinaus. Bereits Gesendetes kann die App nicht zurückholen.</p>
+</details>

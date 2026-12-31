@@ -55,7 +55,7 @@ export const riskReview = (change: Partial<RiskReview> = {}): RiskReview => ({
 export const riskView = (change: Partial<Omit<RiskView, 'ai'>> & { ai?: Partial<RiskView['ai']> } = {}): RiskView => ({
   chance: 0.05, level: 'Usual', app: crashResult(), refreshing: false, ...change,
   ai: {
-    providers: [{ id: 'gemini', name: 'Gemini', hasKey: true }, { id: 'claude', name: 'Claude', hasKey: false }],
+    providers: [{ id: 'gemini', name: 'Gemini', hasKey: true }],
     running: false, error: null, weekly: false, state: null, weight: 0, endsAtUtc: null, reviews: [], ...change.ai,
   },
 });

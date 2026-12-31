@@ -111,7 +111,7 @@ public sealed class FinanceService(PaymentSource source, IFinanceStore store, IE
                 if (name.Length > 0) names[merchant ?? paymentId] = name;
             }
 
-            return new(merchants, payments, names);
+            return new(merchants, payments, names) { Sorted = before?.Sorted };
         }, cancellationToken);
         return true;
     }

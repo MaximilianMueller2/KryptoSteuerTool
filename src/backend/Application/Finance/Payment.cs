@@ -12,7 +12,7 @@ public enum PaymentCategory
 }
 
 /// <summary>Woran die App die Kategorie erkannt hat.</summary>
-public enum CategoryBasis { None, ThisPayment, Merchant, MerchantCode, Name }
+public enum CategoryBasis { None, ThisPayment, Merchant, MerchantCode, Name, Ai }
 
 /// <summary>Eine Zahlung des Alltags, aus der Kartenabrechnung eines Brokers oder dem Umsatz einer Bank. Entsteht immer frisch aus den Rohdaten.</summary>
 /// <param name="Id">Bleibt bei jedem Abruf gleich.</param>

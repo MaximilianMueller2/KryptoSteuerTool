@@ -146,9 +146,8 @@ describe('Black-Swan-Barometer', () => {
     expect(text(fixture, 'risk-missing')).toContain('FRED');
     expect(el(fixture, 'risk-signs')).toBeNull();
     await showView(fixture, 'weltlage');
-    el(fixture, 'risk-setup')!.click();
-    fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('ks-ai-key')).not.toBeNull();
+    expect(text(fixture, 'ai-enable')).toContain('KI einschalten');
+    expect(el(fixture, 'risk-start')).toBeNull();
   });
 
   it('führt von der Marktlage Aktien zur Erklärung', () => {

@@ -53,33 +53,24 @@
     }
   }
 
-  @if (!connected() && !setup()) {
-    <button matButton="outlined" type="button" class="setup" (click)="setup.set(true)" data-testid="risk-setup"><mat-icon>auto_awesome</mat-icon><ng-container i18n="@@ai.setup">KI verbinden</ng-container></button>
+  @if (!provider()) {
+    <p><ks-ai-enable look="outlined" /></p>
   } @else if (ai().running) {
     <p role="status" i18n="@@risk.running" data-testid="risk-running">Die KI liest gerade Meldungen aus aller Welt. Das dauert meist einige Minuten; du kannst die Seite so lange verlassen.</p>
     <mat-progress-bar mode="indeterminate" aria-label="Prüfung läuft" i18n-aria-label="@@risk.runningLabel" />
   } @else {
     <div class="controls">
-      <mat-button-toggle-group [value]="provider().id" (change)="pick($event.value)" hideSingleSelectionIndicator aria-label="KI wählen" i18n-aria-label="@@ai.provider">
-        @for (p of ai().providers; track p.id) { <mat-button-toggle [value]="p.id" [attr.data-testid]="'risk-provider-' + p.id">{{ p.name }}</mat-button-toggle> }
-      </mat-button-toggle-group>
-      @if (provider().hasKey) {
-        <button matButton="filled" type="button" (click)="start()" data-testid="risk-start"><mat-icon>travel_explore</mat-icon> {{ latest() ? 'Neu prüfen' : 'Weltlage prüfen' }}</button>
-        <mat-checkbox [checked]="ai().weekly" (change)="setWeekly($event.checked)" data-testid="risk-weekly"><ng-container i18n="@@risk.weekly">Jede Woche von selbst</ng-container></mat-checkbox>
-      }
+      <button matButton="filled" type="button" (click)="start()" data-testid="risk-start"><mat-icon>travel_explore</mat-icon> {{ latest() ? 'Neu prüfen' : 'Weltlage prüfen' }}</button>
+      <mat-checkbox [checked]="ai().weekly" (change)="setWeekly($event.checked)" data-testid="risk-weekly"><ng-container i18n="@@risk.weekly">Jede Woche von selbst</ng-container></mat-checkbox>
     </div>
-    @if (!provider().hasKey) {
-      <ks-ai-key [provider]="provider().id" />
-    } @else {
-      <p class="muted small" i18n="@@risk.price">Jede Prüfung kann beim Anbieter Geld kosten, bei Claude grob geschätzt 0,30 bis 1,50 $. Von selbst prüft die App nur, wenn du diese Seite oder die Marktlage Aktien öffnest.</p>
-      <details class="more" (toggle)="showInput($any($event.target).open)" data-testid="risk-input">
+    <p class="muted small" i18n="@@risk.price">Jede Prüfung kann bei Google Geld kosten. Von selbst prüft die App nur, wenn du diese Seite oder die Marktlage Aktien öffnest.</p>
+    <details class="more" (toggle)="showInput($any($event.target).open)" data-testid="risk-input">
         <summary i18n="@@ai.what">Was wird gesendet?</summary>
         <p i18n="@@risk.whatText">Nur der Text unten: der Auftrag und die Rechnung der App. Deine Konten, Bestände, Buchungen und dein Name gehören nicht dazu.</p>
         @if (sent(); as i) { <pre tabindex="0">{{ i.instructions }}
 
 {{ i.input }}</pre> }
-      </details>
-    }
+    </details>
   }
 </section>
 

@@ -1,15 +1,15 @@
-@let g = guide();
-<p class="intro">{{ g.intro }}</p>
+<p class="intro" i18n="@@ai.gemini">Die App arbeitet mit Gemini von Google. Du nutzt es mit einem eigenen Schlüssel. Kleine Mengen sind bei manchen Modellen kostenlos; was darüber hinausgeht, rechnet Google ab. Ein Abo von Gemini gilt hier nicht.</p>
 <ol>
-  <li><ng-container i18n="@@ai.step1">Melde dich an auf</ng-container>&ngsp;<a [href]="g.url" target="_blank" rel="noopener noreferrer">{{ g.site }}</a>.</li>
-  @for (s of g.steps; track s) { <li>{{ s }}</li> }
+  <li><ng-container i18n="@@ai.step1">Melde dich an auf</ng-container>&ngsp;<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com</a>.</li>
+  <li i18n="@@ai.step2">Erstelle dort einen API-Schlüssel und füge ihn hier ein.</li>
 </ol>
 @if (error(); as e) { <ks-alert data-testid="key-error" (closed)="error.set(null)">{{ e }}</ks-alert> }
 <form (ngSubmit)="save()" autocomplete="off">
   <mat-form-field subscriptSizing="dynamic">
     <mat-label i18n="@@ai.key">Schlüssel</mat-label>
-    <input matInput type="password" name="key" [placeholder]="g.placeholder" [ngModel]="key()" (ngModelChange)="key.set($event)" autocomplete="off" data-testid="ai-key" />
+    <input matInput type="password" name="key" placeholder="AIza…" [ngModel]="key()" (ngModelChange)="key.set($event)" autocomplete="off" data-testid="ai-key" />
   </mat-form-field>
-  <button matButton="filled" type="submit" [disabled]="busy() || !key().trim()" data-testid="save-key">{{ busy() ? 'Wird geprüft …' : 'Prüfen und speichern' }}</button>
+  <p class="muted small safe" i18n="@@ai.keySafe">Der Schlüssel liegt nur verschlüsselt auf deinem Rechner und geht nur an Google. Die Prüfung ist kostenlos.</p>
+  <ng-content />
+  <button matButton="filled" type="submit" [disabled]="busy() || !key().trim()" data-testid="save-key">{{ busy() ? 'Wird geprüft …' : action() }}</button>
 </form>
-<p class="muted small" i18n="@@ai.keySafe">Der Schlüssel liegt nur verschlüsselt auf deinem Rechner und geht nur an diesen Anbieter. Die Prüfung ist kostenlos.</p>

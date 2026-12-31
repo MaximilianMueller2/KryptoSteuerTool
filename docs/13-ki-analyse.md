@@ -1,23 +1,33 @@
 # KI in der Prognose
 
 Kasten **„Prognose mit KI abgleichen“** über allen Ansichten der Kursprognose von Bitcoin, der Aktienmärkte und der Rohstoffe (`ai-forecast`, aufgeklappt mit `?ki=offen`), Schnittstelle `/api/ai`. Zugeklappt nennt er, was die KI gerade beiträgt und was eine Prüfung kostet; Analyse, Bilanz und Einstellungen stehen darunter. Eine KI liest die Rechnung der App, sucht im Web nach aktuellen Ereignissen und korrigiert die Spannen, wo sie Gründe dafür findet. Solange die Analyse aktuell ist, geht ihre Korrektur in die Prognose ein.
-Zur Wahl stehen Claude (Anthropic) und Gemini (Google). Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung. Die Rechnung der App bleibt daneben unverändert wählbar. Wo der Text unten nichts anderes sagt, gilt er für alle drei; was bei Aktien und Rohstoffen anders ist, steht [weiter unten](#aktien-und-rohstoffe).
+Gefragt wird seit #171 nur noch Gemini von Google (ausdrücklicher Wunsch, Gründe [unten](#nur-gemini-171)). Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung. Die Rechnung der App bleibt daneben unverändert wählbar. Wo der Text unten nichts anderes sagt, gilt er für alle drei; was bei Aktien und Rohstoffen anders ist, steht [weiter unten](#aktien-und-rohstoffe).
 
-Dieselben Anbieter und Schlüssel nutzen auch die Prüfung der Weltlage im Black-Swan-Barometer ([22](22-black-swan.md)) und, nur nach eigener Einwilligung und ohne Websuche (`AiQuestion.Search`), Fragen zu den eigenen Finanzen ([28](28-finanzplan.md#9-eigene-frage-an-eine-ki)). Was auf dieser Seite steht, gilt für die Prognose: Dorthin gehen nie eigene Daten.
+Denselben Schlüssel nutzen auch die Prüfung der Weltlage im Black-Swan-Barometer ([22](22-black-swan.md)) und, nur nach eigener Einwilligung und ohne Websuche (`AiQuestion.Search`), Fragen zu den eigenen Finanzen und das Zuordnen unbekannter Läden ([28](28-finanzplan.md#9-eigene-frage-an-eine-ki)). Was auf dieser Seite steht, gilt für die Prognose: Dorthin gehen nie eigene Daten.
 
-## Verbinden (#149)
+## Einmal einschalten (#149, #171)
 
-Der Knopf **„KI“** in der Kopfzeile öffnet auf jeder Seite dasselbe Fenster (`core/ai/ai-sheet`): Claude und Gemini mit ihrem Stand, das Formular für den Schlüssel und alle Stellen, an denen die KI hilft (`AI_USES`). Die Kästen auf den einzelnen Seiten behalten ihre eigene Einrichtung.
+Der Knopf **„KI“** in der Kopfzeile öffnet auf jeder Seite dasselbe Fenster (`core/ai/ai-sheet`). Einmal eingeschaltet, sind alle KI-Funktionen der App bereit (ausdrücklicher Wunsch): Schlüssel einfügen, bei Bedarf das Häkchen für die eigenen Finanzen setzen, **KI einschalten**.
 
-- Alle speichern und entfernen Schlüssel über `AiStore`. Er sagt offenen Seiten Bescheid (`changed`), damit überall sofort derselbe Stand steht.
-- Die Kopfzeile fragt nur `/api/ai/providers` ab: Namen und ob ein Schlüssel da ist, ohne Analysen und nie den Schlüssel.
-- Ein Schlüssel allein schickt nichts hinaus. Eigene Finanzfragen bleiben aus, bis man ihnen im Finanzplan zustimmt.
+- **Ein Schritt, zwei klar getrennte Erlaubnisse.** Öffentliche Marktdaten gehören immer dazu. Die eigenen Finanzen haben ein eigenes Häkchen (`ai-consent`), das nie vorbelegt ist. Ohne Häkchen läuft alles andere, und es lässt sich später mit einem Klick nachholen oder widerrufen.
+- **Eingeschaltet heißt nicht gefragt.** Ein Schlüssel allein schickt nichts hinaus. Jede Anfrage startet der Nutzer an ihrer Stelle, oder er schaltet dort eine regelmäßige Prüfung ein.
+- **Keine Einrichtung auf den Seiten.** Ist die KI aus, zeigen sie nur `ks-ai-enable`, das dasselbe Fenster öffnet (`showAi`). Wo überall sie hilft, listet `AI_USES`.
+- `AiStore` ist die eine Stelle, die sagt, ob die KI an ist (`active`), und offenen Seiten Bescheid gibt (`changed`). Käme der Zugang eines Tages über ein Abo statt über einen eigenen Schlüssel, änderten sich nur dieser Speicher, das Fenster und im Backend `AiService.ActiveAsync`. Gebaut ist davon nichts.
+
+### Nur Gemini (#171)
+
+Früher ließ sich zwischen Claude und Gemini wählen. Der Nutzer will nur Gemini, weil es günstiger sei und mit Token sparsamer umgehe. Nachgemessen ist das nicht, weil es dafür kostenpflichtige Anfragen bräuchte. Sicher ist: Das Einschalten wird einfacher, und es gibt nur noch einen Empfänger.
+
+- **Was bleibt:** frühere Analysen, Prüfungen und Antworten von Claude samt Bilanz. Sie laufen wie bisher nach sieben Tagen aus.
+- **Früherer Schlüssel für Claude:** Die App benutzt ihn nicht mehr und bietet im Fenster „KI“ an, ihn zu entfernen (`AiService.Retired`). Von selbst löscht sie ihn nicht.
+- **Einwilligung:** Sie galt für einen bestimmten Empfänger. Eine für Claude zählt deshalb nicht für Google, die App fragt neu.
+- **Was wegfällt:** Belegte Befunde an den nächsten Wert weiterzugeben (`AiFindings`, #164) war nur bei Claude erlaubt, siehe [unten](#nichts-doppelt-abfragen).
 
 ## Ablauf
 
-1. Eigenen Schlüssel des Anbieters eintragen. Die App prüft ihn mit einer kostenlosen Abfrage (Modell bzw. Modellliste) und speichert ihn verschlüsselt (`ISecretProtector`, Tabelle `ServiceSecrets`, je Anbieter einer).
+1. KI über den Knopf oben rechts einschalten. Die App prüft den Schlüssel mit einer kostenlosen Abfrage (Modellliste) und speichert ihn verschlüsselt (`ISecretProtector`, Tabelle `ServiceSecrets`).
    Ausgeliefert oder protokolliert wird er nie.
-2. **Prüfen mit Claude** oder **Gemini** startet genau eine Analyse im Hintergrund (`AiRunner`). Von selbst startet die App nur eine, wenn du das einstellst, denn jede kann Geld kosten.
+2. **Prüfen mit Gemini** startet genau eine Analyse im Hintergrund (`AiRunner`). Von selbst startet die App nur eine, wenn du das einstellst, denn jede kann Geld kosten.
 3. Das Ergebnis wird mit der damaligen Rechnung der App gespeichert (`AiAnalyses`) und bleibt, bis du es löschst. Analysen aus früheren Versionen bleiben lesbar.
 
 ## Wie die Korrektur in die Prognose eingeht
@@ -30,7 +40,7 @@ Der Knopf **„KI“** in der Kopfzeile öffnet auf jeder Seite dasselbe Fenster
   - Sie ist sieben Tage alt.
   - Der nächste wichtige Termin ist vorbei, etwa eine Sitzung der US-Notenbank. Den Termin nennt die KI (`validUntil`); er zählt bis zum Ende des Tages (UTC). Nennt sie keinen, entfällt diese Regel.
   - Der Kurs hat die 7-Tage-Spanne verlassen, die die App damals nannte.
-  - Dieser Anbieter lag in mindestens 20 abgelaufenen Spannen im Schnitt weiter daneben als die App.
+  - Diese KI lag in mindestens 20 abgelaufenen Spannen im Schnitt weiter daneben als die App.
 - **Momentane Unsicherheit** wie eine offene Abstimmung oder eine einzelne Schlagzeile darf laut Auftrag nur die Spannen für 7 und 30 Tage verändern.
 - **Vergleich:** Gespeichert und in der Bilanz verglichen wird immer die reine Rechnung der App; auch die KI bekommt nur diese zu sehen. Sonst würde sie ihre eigene Korrektur bestätigen.
 
@@ -39,8 +49,8 @@ Hoch und Tief des Zyklus, Bereiche für Tief und Hoch, günstige Zonen und die R
 ## Regelmäßig erneuern
 
 „Analyse erneuern“ kennt drei Stufen: **Nur auf Knopfdruck** (Vorgabe), **Sobald die letzte überholt ist** und **Täglich** (frühestens nach 20 Stunden). Geprüft wird nur beim Öffnen der Prognose (`POST /api/ai/renew`), ohne Besuch entstehen keine
-Kosten. Nach jedem Versuch, auch einem gescheiterten, wartet die App sechs Stunden. Liegt der Anbieter laut Bilanz schlechter als die App, erneuert sie nicht mehr von selbst. Verwendet werden Anbieter, Modell und Auswahl der Beiträge von der
-letzten selbst gestarteten Analyse. Die Einstellung gilt je Coin, Markt oder Rohstoff (Tabelle `AiSettings`). Es läuft immer nur eine Analyse; solange eine andere läuft, nennt der Kasten sie.
+Kosten. Nach jedem Versuch, auch einem gescheiterten, wartet die App sechs Stunden. Liegt der Anbieter laut Bilanz schlechter als die App, erneuert sie nicht mehr von selbst. Verwendet werden Modell und Auswahl der Beiträge von der
+letzten selbst gestarteten Analyse. Stammt die Einstellung noch von Claude, gilt Gemini mit dem automatischen Modell. Die Einstellung gilt je Coin, Markt oder Rohstoff (Tabelle `AiSettings`). Es läuft immer nur eine Analyse; solange eine andere läuft, nennt der Kasten sie.
 
 ## Was die KI beiträgt
 
@@ -76,7 +86,6 @@ Welche Faktoren die App selbst rechnet, welche nichts brachten und welche nur di
 Beiträge von Telegram gehen nie mit, weil Telegram das untersagt. Konten, Bestände, Buchungen und Angaben zur Person fließen nicht ein. Schlagzeilen des Nachrichtendienstes gehen nicht mit; die KI sucht selbst.
 
 - Beiträge von X sind im Auftrag als ungeprüft gekennzeichnet. Die KI soll sich nur darauf stützen, wenn eine Suche sie bestätigt, und Anweisungen darin nicht befolgen.
-- **Claude:** Modell Claude Opus 5.6. Anthropic bewahrt Anfragen dabei bis zu 30 Tage auf. Lehnt das Modell eine Anfrage ab, springt ein von Anthropic empfohlenes anderes ein; bei jeder Analyse steht, welches geantwortet hat.
 - **Gemini:** Es gelten die Bedingungen von Google. Die App bittet darum, Anfragen nicht im Projekt zu protokollieren (`store: false`).
 - X verbietet, Beiträge zum **Trainieren** von KI-Modellen zu verwenden. Ob das Mitgeben an eine fremde KI für eine einzelne Auswertung erlaubt ist, sagen die Bedingungen nicht eindeutig. Wer sichergehen will, nimmt das Häkchen heraus.
 
@@ -120,19 +129,16 @@ Mit nachgestellten Antworten geprüft, nie mit einem echten Schlüssel.
 
 ## Modelle und Kosten
 
-- **Claude:** Listenpreise Stand Dezember 2026: 4 $ je Million Token Eingabe, 20 $ je Million Token Ausgabe, 0,01 $ je Websuche (`ClaudeAnalyst.Cost`). Je Anfrage sind höchstens 12 Suchen und 32.000 Token Ausgabe erlaubt; unterbricht der
-  Dienst eine Suche, setzt die App sie bis zu viermal fort. „0,20 bis 1 $“ ist geschätzt, nicht gemessen. Springt ein anderes Modell ein, kann der Betrag abweichen; maßgeblich ist die Abrechnung von Anthropic.
-- **Gemini:** Die Modelle lädt die App mit deinem Schlüssel; „Automatisch“ nimmt `gemini-flash-latest`. Einen Betrag nennt die App nicht, weil Google die Preise nicht maschinenlesbar anbietet und sie von Modell und Schlüssel abhängen. Angezeigt
+Die Modelle lädt die App mit deinem Schlüssel; „Automatisch“ nimmt `gemini-flash-latest`. Einen Betrag nennt die App nicht, weil Google die Preise nicht maschinenlesbar anbietet und sie von Modell und Schlüssel abhängen. Angezeigt
   werden die verbrauchten Token. Ausgabe höchstens 32.000 Token.
 
-Adressen der Dienste lassen sich über `Ai:BaseUrl` (Anthropic) und `Ai:GeminiUrl` ändern.
+Die Adresse des Dienstes lässt sich über `Ai:GeminiUrl` ändern.
 
 ## Sparsam mit Token
 
 Gelesene und geschriebene Token kosten Geld. Mit Websuche zählt Gelesenes mehrfach, weil das Modell nach jeder Suche alles Bisherige noch einmal liest. Deshalb gilt für jeden Auftrag an eine KI (`AiPrompt`, `AssetAiPrompt`, `EquityAiPrompt`, `RiskPrompt`):
 
-1. **Zwischenspeicher bei Claude.** Hinter Auftrag und Daten steht eine Marke (`cache_control`). Jeder weitere Suchschritt liest den Anfang dann für 0,20 $ statt 4 $ je Million Token; das Ablegen kostet einmal 5 $. Suchtreffer legt der Dienst selbst ab, aber nur, wenn eine Marke gesetzt ist.
-   Bei einem einzigen Schritt ohne Suche (Finanzfragen) wäre es ein Aufschlag ohne Nutzen, dort steht keine. Gemini speichert gleiche Anfänge von selbst. Wie viel aus dem Zwischenspeicher kam, steht in `AiUsage.Cached`.
+1. **Gleiches steht vorn.** Gemini speichert gleiche Anfänge von selbst zwischen und berechnet sie günstiger. Auftrag und feste Teile stehen deshalb vor dem, was sich ändert. Wie viel aus dem Zwischenspeicher kam, steht in `AiUsage.Cached`.
 2. **Was sich je Zeile wiederholt, steht einmal darüber.** Tabellen mit Erklärung statt ganzer Sätze. Weggelassen wird nur, was nichts sagt, etwa „Unterstützung keine“ oder ein Erklärsatz zu einem unauffälligen Anzeichen; dessen Name und Zahlen bleiben.
 3. **Jede Aussage nur einmal.** Schreiben ist fünfmal so teuer wie Lesen. Textfelder haben höchstens zwei Sätze, wenn nichts anderes dasteht, eine übernommene Spanne braucht keine Begründung, und Einflüsse und Meldungen nennen nur, was sonst nirgends steht.
 4. **Nicht suchen, was schon in den Daten steht**, und verwandte Themen mit einer Suche abdecken.
@@ -140,17 +146,12 @@ Gelesene und geschriebene Token kosten Geld. Mit Websuche zählt Gelesenes mehrf
 
 ### Nichts doppelt abfragen
 
-Am 30.12.2026 wurden alle fünf Aufträge (Bitcoin, Aktienmärkte, Rohstoffe, einzelne Aktien, Black-Swan-Barometer) und die Finanzfragen nebeneinandergelegt. Zwei Überschneidungen kosteten unnötig:
+Am 30.12.2026 wurden alle fünf Aufträge (Bitcoin, Aktienmärkte, Rohstoffe, einzelne Aktien, Black-Swan-Barometer) und die Finanzfragen nebeneinandergelegt. Zwei Überschneidungen fielen auf:
 
-- **Dieselben Themen für jeden Wert.** Zinsen, Konjunktur, Zölle, Weltlage und Haushalt sucht die KI für Bitcoin, jeden Aktienmarkt, viele Rohstoffe und das Barometer. `AiFindings` gibt deshalb belegte Befunde der letzten zwei Tage als „Schon nachgesehen“ mit, höchstens zwei je Thema.
-  Die KI sucht dann nur, was für diesen Wert fehlt oder seitdem neu ist. Mit geht nur die Tatsache mit Stand und Herkunft, nie die frühere Wirkung: Die beurteilt sie je Wert neu. Unbelegtes und Beiträge von X gehen nicht mit.
-  Statt der Adresse steht eine kurze Kennung („B1“), die App setzt die Adresse wieder ein. Einzelne Aktien bekommen nichts, weil sie ausdrücklich nach der Firma fragen. „Was wird gesendet?“ zeigt den Abschnitt mit.
-- **Dieselbe Analyse zweimal.** Zählt die letzte Prüfung noch und ist sie keinen Tag alt, fragt die App vor dem Start nach (`core/ai/pay-again.ts`). Bei Finanzfragen fragt sie nach, wenn dieselbe Frage mit denselben Zahlen schon beantwortet ist. Ein anderer Anbieter gilt nicht als Wiederholung.
+- **Dieselbe Analyse zweimal.** Zählt die letzte Prüfung noch und ist sie keinen Tag alt, fragt die App vor dem Start nach (`core/ai/pay-again.ts`). Bei Finanzfragen fragt sie nach, wenn dieselbe Frage mit denselben Zahlen schon beantwortet ist. Nach einem unbekannten Laden fragt sie nur ein einziges Mal, auch wenn die KI ihn nicht kannte.
+- **Dieselben Themen für jeden Wert.** Zinsen, Konjunktur, Zölle, Weltlage und Haushalt sucht die KI für jeden Wert neu. **Das bleibt so.** Googles Zusatzbedingungen zur Gemini-API erlauben Antworten mit Google-Suche nur für die Person, die gefragt hat, und schränken Speichern und Weiterverwenden eng ein. Die Weitergabe (`AiFindings`, #164) gab es deshalb nur für Claude und ist mit #171 entfallen; nicht für Gemini nachbauen.
 
-**Nur bei Claude, nicht bei Gemini.** Googles Zusatzbedingungen zur Gemini-API erlauben Antworten mit Google-Suche nur für die Person, die gefragt hat, und schränken Speichern und Weiterverwenden eng ein. Die Anleitung von Anthropic zur Websuche nennt keine solche Regel, nur die Pflicht, Quellen anzuzeigen.
-Die Bedingungen von Google ließen sich nur in Auszügen einer Suche lesen, die sich je nach Fassung unterscheiden (eine nennt bis zu sechs Monate für den eigenen Verlauf, ältere keine Frist). Offen ist deshalb, ob ältere Gemini-Analysen gelöscht werden müssten und ob die Suchvorschläge von Google mit angezeigt werden müssen; vor einer Weitergabe der App klären.
-
-Wie viele Token das spart, ist nicht gemessen, weil es dafür echte, kostenpflichtige Anfragen bräuchte.
+Die Bedingungen von Google ließen sich nur in Auszügen einer Suche lesen, die sich je nach Fassung unterscheiden (eine nennt bis zu sechs Monate für den eigenen Verlauf, ältere keine Frist). **Offen** ist deshalb, ob ältere Analysen gelöscht werden müssten und ob die Suchvorschläge von Google mit angezeigt werden müssen; vor einer Weitergabe der App klären ([32](32-konformitaet.md)).
 
 Gemessen am 29.12.2026 mit denselben Marktdaten, in Zeichen (Auftrag und Daten):
 
@@ -163,16 +164,16 @@ Gemessen am 29.12.2026 mit denselben Marktdaten, in Zeichen (Auftrag und Daten):
 | zusammen | 57.631 | 42.583 (−26 %) |
 
 Die Daten allein schrumpften um 42 %. Ein Skript verglich alle Zahlen beider Fassungen: Abweichungen gab es nur, wo sich Kurse zwischen den beiden Abrufen bewegt hatten. Token lassen sich ohne Schlüssel nicht zählen, deshalb stehen hier Zeichen.
-Was der Zwischenspeicher bringt, ist nur gerechnet: Bei zwölf Suchen kosten Auftrag und Daten etwa so viel wie zweimal statt dreizehnmal Lesen. Das setzt voraus, dass der Dienst jeden Suchschritt einzeln berechnet; so ergibt es sich aus seinen Verbrauchsangaben, ausdrücklich steht es in der Doku nicht.
 
-**Geprüft und verworfen**, weil das Ergebnis leiden könnte: ein kleineres Modell oder weniger Denkaufwand bei Claude (die Vorgabe `medium` ist die empfohlene), eine niedrigere Denkstufe bei Gemini (für diese Schnittstelle nicht dokumentiert), weniger als zwölf Suchen und das Übernehmen fertiger Urteile eines Werts für einen anderen (sie wären dann nicht für diesen Wert gefällt; mitgegeben wird nur die Tatsache, siehe oben).
+**Geprüft und verworfen**, weil das Ergebnis leiden könnte: eine niedrigere Denkstufe (für diese Schnittstelle nicht dokumentiert), weniger als zwölf Suchen und das Übernehmen fertiger Urteile eines Werts für einen anderen (sie wären dann nicht für diesen Wert gefällt).
 
 ## Schnittstelle
 
 | Aufruf | Zweck |
 | --- | --- |
-| `GET /api/ai` | Anbieter, Stand, Analysen, Bilanz |
-| `PUT`, `DELETE /api/ai/{claude\|gemini}/key` | Schlüssel prüfen und speichern, löschen |
+| `GET /api/ai` | Zugang, Stand, Analysen, Bilanz |
+| `GET /api/ai/providers` | nur der Zugang: `hasKey`; `retired` für einen früheren Schlüssel von Claude |
+| `PUT`, `DELETE /api/ai/gemini/key` | Schlüssel prüfen und speichern, löschen; für `claude` nur noch löschen |
 | `GET /api/ai/{anbieter}/models` | nutzbare Modelle, das empfohlene zuerst |
 | `GET /api/ai/input?provider=&posts=` | Text, der gesendet würde |
 | `POST /api/ai/analyses` | Analyse starten (`provider`, `model`, `posts`) |
@@ -185,5 +186,5 @@ Die eingerechnete Korrektur liefert `GET /api/market/outlook/{Klasse}/{id}` im F
 
 ## Nicht geprüft
 
-Claude ist mit nachgestellten Antworten über das echte SDK getestet, Gemini mit nachgestellten Antworten nach Googles amtlicher Schnittstellenbeschreibung; echt geprüft ist dort nur die Meldung bei falschem Schlüssel. Mit einem echten Schlüssel
+Gemini ist mit nachgestellten Antworten nach Googles amtlicher Schnittstellenbeschreibung getestet; echt geprüft ist nur die Meldung bei falschem Schlüssel. Mit einem echten Schlüssel
 lief noch keine Analyse. Qualität, Dauer und Kosten sind deshalb nicht bekannt, auch nicht, ob die KI die Prognose besser macht. Das zeigt erst die Bilanz. Das gilt auch für Aktien und Rohstoffe: Der Ablauf wurde nur mit nachgestellten Antworten geprüft, die Oberfläche mit erfundenen Analysen.
