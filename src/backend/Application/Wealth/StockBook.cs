@@ -15,14 +15,20 @@ internal sealed class StockBook(Func<Guid, bool> counts, IReadOnlyDictionary<Gui
 {
     public Dictionary<(Guid Account, Guid Asset), decimal> Balance { get; } = [];
 
-    /// <summary>Anfangsbestände, zu denen es keine Buchung gibt.</summary>
+    /// <summary>Anfangsbestände, zu denen es keine Buchung gibt, und was ohne Buchung verschwand.</summary>
     public static ILookup<DateOnly, OpeningBalance> ByDay(IEnumerable<OpeningBalance> openings) =>
-        openings.Where(o => o.Origin is OpeningOrigin.BeforeExport or OpeningOrigin.MissingRows or OpeningOrigin.OtherArea).ToLookup(o => BerlinTime.DateOf(o.HeldAtUtc));
+        openings.Where(o => o.Origin is OpeningOrigin.BeforeExport or OpeningOrigin.MissingRows or OpeningOrigin.OtherArea
+            or OpeningOrigin.FuturesWallet or OpeningOrigin.FuturesLost).ToLookup(o => BerlinTime.DateOf(o.HeldAtUtc));
 
     public void Day(IEnumerable<OpeningBalance> openings, IEnumerable<Transaction> transactions)
     {
-        foreach (var o in openings.Where(o => counts(o.AssetId))) Correct((o.AccountId, o.AssetId), o.Quantity);
         var touched = new HashSet<(Guid, Guid)>();
+        foreach (var o in openings.Where(o => counts(o.AssetId)))
+        {
+            Correct((o.AccountId, o.AssetId), o.Quantity);
+            touched.Add((o.AccountId, o.AssetId));
+        }
+
         foreach (var t in transactions)
             foreach (var leg in t.Legs.Where(l => counts(l.AssetId)))
             {

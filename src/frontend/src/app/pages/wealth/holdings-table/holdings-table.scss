@@ -12,6 +12,7 @@
 .meter span { display: block; height: 100%; border-radius: 4px; background: var(--ks-ok); }
 .todo { display: flex; gap: 6px; align-items: center; font: var(--mat-sys-body-small); }
 .todo mat-icon { flex: none; color: var(--ks-warn); font-size: 20px; width: 20px; height: 20px; }
+.differs { color: var(--ks-warn); }
 mat-icon.open { color: var(--mat-sys-on-surface-variant); transition: transform 0.15s; }
 details[open] > summary mat-icon.open { transform: rotate(180deg); }
 table { margin-bottom: 12px; }

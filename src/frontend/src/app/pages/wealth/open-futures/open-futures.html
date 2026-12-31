@@ -1,0 +1,31 @@
+<h2 class="section" i18n="@@futures.title">Offene Futures</h2>
+<section class="panel" data-testid="futures">
+  @if (known().length > 0) {
+    <p class="lead">
+      @if (totals().marginEur !== null) { <strong data-testid="futures-margin">{{ totals().marginEur | number: '1.2-2' }} €</strong>&ngsp;<ng-container i18n="@@futures.bound">stecken gerade als Sicherheit in Futures.</ng-container> }
+      @if (totals().resultEur !== null) { &ngsp;<ng-container i18n="@@futures.now">Stand jetzt:</ng-container>&ngsp;<strong [class.up]="totals().resultEur! > 0" [class.down]="totals().resultEur! < 0">{{ totals().resultEur | number: '1.2-2' }} €</strong> }
+    </p>
+    <ul>
+      @for (a of known(); track a.accountId) {
+        @for (p of a.positions; track $index) {
+          <li data-testid="futures-position">
+            <span class="what"><strong>{{ marketName(p.market, p.coin) }}</strong>
+              <span class="muted small">{{ p.long ? 'Long (setzt auf steigend)' : 'Short (setzt auf fallend)' }}{{ p.leverage ? ' · ' + (p.leverage | number: '1.0-1') + '-fach' : '' }} · {{ a.account }}</span></span>
+            <span class="num"><span class="muted small" i18n="@@futures.margin">Sicherheit</span>
+              <span>@if (p.margin !== null) { {{ p.margin | number: '1.0-2' }} {{ p.coin }} } @else { <span class="muted" i18n="@@futures.unknown">unbekannt</span> }</span></span>
+            <span class="num"><span class="muted small" i18n="@@futures.result">Ergebnis bis jetzt</span>
+              <span>@if (p.result !== null) { <span [class.up]="p.result > 0" [class.down]="p.result < 0">{{ p.result > 0 ? '+' : '' }}{{ p.result | number: '1.2-2' }} {{ p.coin }}</span> } @else { <span class="muted" i18n="@@futures.unknown">unbekannt</span> }</span></span>
+            @if (p.entryPrice !== null && p.markPrice !== null) { <span class="muted small course">Einstieg {{ p.entryPrice | number: '1.0-6' }}, jetzt {{ p.markPrice | number: '1.0-6' }}</span> }
+          </li>
+        }
+      }
+    </ul>
+  }
+  @for (a of unknown(); track a.accountId) {
+    <p class="unknown" data-testid="futures-unknown">
+      @if (a.connected) { Für <strong>{{ a.account }}</strong> hat die Börse gerade keine einzelnen Positionen genannt. Ob etwas offen ist, weiß die App deshalb nicht. }
+      @else { Auf <strong>{{ a.account }}</strong> hast du mit Futures gehandelt. Was dort gerade offen ist, steht in keiner Datei. <a routerLink="/konten" [queryParams]="{ konto: a.accountId }">Konto mit einem Leseschlüssel verbinden</a>, dann erscheint es hier. }
+    </p>
+  }
+  <p class="muted small" i18n="@@futures.tax">Für Futures gibt es keine Haltefrist. Gewinne und Verluste zählen mit dem Schließen als Kapitalerträge (25 % Steuer plus Soli, gegebenenfalls Kirchensteuer; Anlage KAP). Die Haltefrist im Bestand oben gilt nur für die Coins selbst.</p>
+</section>

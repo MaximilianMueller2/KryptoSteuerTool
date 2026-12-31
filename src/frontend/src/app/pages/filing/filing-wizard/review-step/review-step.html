@@ -96,6 +96,11 @@
       <span>{{ blockedText() }}</span></p>
   }
 
+  @for (h of hints(); track h.id) {
+    <div class="banner info" data-testid="data-hint"><mat-icon>info</mat-icon>
+      <span class="grow"><strong>{{ h.title }}</strong><br />{{ h.message }}</span></div>
+  }
+
   @if (l.openings.length > 0) { <ks-opening-list [openings]="l.openings" (changed)="answered()" /> }
 
   @if (l.decisions.length > 0) {

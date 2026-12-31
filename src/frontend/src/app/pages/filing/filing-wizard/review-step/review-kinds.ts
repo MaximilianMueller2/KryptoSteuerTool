@@ -62,5 +62,11 @@ export const OTHER: KindInfo = { title: 'Weitere Hinweise', icon: 'info', help: 
 /** Fragen nach dem Kauf, für die es den Kurs von damals als Vorschlag gibt. */
 export const OPENING_KINDS = ['UnknownAcquisition', 'UnknownInflow'];
 
+/** Reine Hinweise zu den Daten: Sie halten nichts auf und zählen nicht als offen. */
+export const HINTS: Record<string, string> = {
+  FuturesUncovered: 'Futures-Verluste größer als der bekannte Bestand',
+  MissingFutures: 'Ein Teil deiner Futures-Geschichte fehlt',
+};
+
 /** Folge anderer Punkte: kein eigener Punkt zum Klären, nur ein Hinweis. */
 export const BLOCKED = 'AssetBlocked';

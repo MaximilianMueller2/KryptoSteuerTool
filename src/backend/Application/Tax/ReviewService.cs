@@ -92,7 +92,7 @@ public sealed class ReviewService(IReviewStore store, TaxRunService taxRuns, IAc
     }
 
     public static IReadOnlyList<OpeningView> Openings(TaxEngineResult result, IReadOnlyDictionary<Guid, Asset> assets, IReadOnlyDictionary<Guid, string> names) =>
-        result.Openings.Select(o => new OpeningView(o.AccountId, names.GetValueOrDefault(o.AccountId, "?"), o.AssetId, assets[o.AssetId].Symbol, o.Quantity,
+        result.Openings.Where(o => o.Quantity > 0).Select(o => new OpeningView(o.AccountId, names.GetValueOrDefault(o.AccountId, "?"), o.AssetId, assets[o.AssetId].Symbol, o.Quantity,
                 o.HeldAtUtc, o.AcquiredAtUtc, o.CostEur,
                 !o.Purchase.IsEstimate ? OpeningBasis.Stated : OpeningBalances.IsAutomatic(assets[o.AssetId]) ? OpeningBasis.Automatic : OpeningBasis.Estimated,
                 o.PriceSource, o.Origin))
@@ -157,7 +157,7 @@ public sealed class ReviewService(IReviewStore store, TaxRunService taxRuns, IAc
         Guid accountId, Guid assetId, DateTimeOffset? heldAtUtc, DateOnly? acquiredOn, decimal? costEur, string? note, CancellationToken cancellationToken)
     {
         var data = await taxRuns.DataAsync(cancellationToken);
-        var opening = data.Openings.Where(o => o.AccountId == accountId && o.AssetId == assetId && o.Origin != OpeningOrigin.Unexplained)
+        var opening = data.Openings.Where(o => o.AccountId == accountId && o.AssetId == assetId && o.Origin is not (OpeningOrigin.Unexplained or OpeningOrigin.FuturesLost))
             .OrderBy(o => o.HeldAtUtc).FirstOrDefault(o => heldAtUtc is null || o.HeldAtUtc == heldAtUtc);
         if (opening is null)
         {

@@ -330,6 +330,31 @@ public class BitgetSyncServiceTests
         standing.Balances["USDT"].Should().Be(400m + 1_300m, "Spot und das ganze Futures-Guthaben");
         standing.Balances["USDC"].Should().Be(100m);
         standing.OpenResults.Should().BeEquivalentTo(new Dictionary<string, decimal> { ["USDT"] = -120m, ["USDC"] = 5m });
+        standing.Positions.Should().BeNull("die Börse hat die Positionen nicht genannt; das heißt nicht, dass keine offen ist");
+    }
+
+    [Fact]
+    public async Task Offene_Futures_stehen_einzeln_mit_Richtung_Sicherheit_und_Hebel()
+    {
+        const string All = "/api/v2/mix/position/all-position";
+        _client.Route("/api/v2/mix/account/accounts", q => q["productType"] == "USDT-FUTURES"
+                ? "[{\"marginCoin\":\"USDT\",\"available\":\"10\",\"locked\":\"0\",\"crossedMargin\":\"40\",\"accountEquity\":\"55\",\"unrealizedPL\":\"5\"}]" : "[]")
+            .Route(All, "[{\"symbol\":\"BTCUSDT\",\"marginCoin\":\"USDT\",\"holdSide\":\"long\",\"marginSize\":\"30\",\"total\":\"0.002\",\"leverage\":\"4\",\"openPriceAvg\":\"60000\",\"markPrice\":\"63000\",\"unrealizedPL\":\"6\"},"
+                + "{\"symbol\":\"ETHUSDT\",\"marginCoin\":\"USDT\",\"holdSide\":\"short\",\"marginSize\":\"10\",\"total\":\"0.01\",\"leverage\":\"3\",\"openPriceAvg\":\"3000\",\"markPrice\":\"\",\"unrealizedPL\":\"-1\"}]");
+
+        var standing = await BitgetBalances.FetchAsync(_client, BitgetAccountType.Classic, CancellationToken.None);
+
+        standing.Positions.Should().Equal(
+            new FuturesPosition("BTCUSDT", true, "USDT", 0.002m, 30m, 4m, 60_000m, 63_000m, 6m),
+            new FuturesPosition("ETHUSDT", false, "USDT", 0.01m, 10m, 3m, 3_000m, null, -1m));
+        _client.CallsTo(All).Should().ContainSingle("nur für das Konto, auf dem etwas offen ist");
+    }
+
+    [Fact]
+    public async Task Ohne_Sicherheit_und_offenes_Ergebnis_ist_nichts_offen()
+    {
+        (await BitgetBalances.FetchAsync(_client, BitgetAccountType.Classic, CancellationToken.None)).Positions.Should().BeEmpty();
+        _client.CallsTo("/api/v2/mix/position/all-position").Should().BeEmpty();
     }
 
     [Theory]
@@ -351,6 +376,7 @@ public class BitgetSyncServiceTests
 
         standing.Balances.Should().Equal(new Dictionary<string, decimal> { ["USDT"] = 500m });
         standing.OpenResults.Should().BeEquivalentTo(calls == 0 ? [] : new Dictionary<string, decimal> { ["USDT"] = -22m, ["BTC"] = 0.001m });
+        standing.Positions!.Select(p => (p.Coin, p.Result)).Should().BeEquivalentTo(calls == 0 ? [] : new[] { ("USDT", (decimal?)-30m), ("USDT", 8m), ("BTC", 0.001m) });
         _client.CallsTo(Positions).Should().HaveCount(calls);
     }
 

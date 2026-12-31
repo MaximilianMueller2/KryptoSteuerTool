@@ -23,6 +23,7 @@ internal sealed class FakeBybitClient : IBybitClient, IBybitClientFactory
     public string KeyInfo { get; set; } = "{\"readOnly\":1,\"uta\":1,\"userID\":1234567,\"expiredAt\":\"1970-01-01T00:00:00Z\"}";
     public string? KnownSite { get; set; } = "bybit.eu";
     public string Trading { get; set; } = "{\"list\":[{\"coin\":[]}]}";
+    public string Positions { get; set; } = "{\"list\":[]}";
     public string Fund { get; set; } = "{\"balance\":[]}";
     private string _site = "";
 
@@ -43,6 +44,7 @@ internal sealed class FakeBybitClient : IBybitClient, IBybitClientFactory
             "/v5/user/query-api" => KeyInfo,
             "/v5/account/wallet-balance" => Trading,
             "/v5/asset/transfer/query-account-coins-balance" => Fund,
+            "/v5/position/list" => Positions,
             "/v5/earn/position" => "{\"list\":[]}",
             _ => Page(path, q),
         }).RootElement.Clone());
@@ -352,11 +354,14 @@ public class BybitSyncServiceTests
     {
         await SaveKey();
         _client.Trading = "{\"list\":[{\"coin\":[{\"coin\":\"USDT\",\"walletBalance\":\"150\",\"unrealisedPnl\":\"-12.5\"},{\"coin\":\"BTC\",\"walletBalance\":\"0.1\",\"unrealisedPnl\":\"0\"},{\"coin\":\"SOL\",\"walletBalance\":\"2\",\"unrealisedPnl\":\"\"}]}]}";
+        _client.Positions = "{\"list\":[{\"symbol\":\"BTCUSDT\",\"side\":\"Sell\",\"size\":\"0.01\",\"avgPrice\":\"60000\",\"leverage\":\"10\",\"markPrice\":\"61250\",\"positionIM\":\"40\",\"unrealisedPnl\":\"-12.5\"},{\"symbol\":\"ETHUSDT\",\"side\":\"\",\"size\":\"0\"}]}";
 
         var standing = await _service.GetStandingAsync(_importStore.AccountId, CancellationToken.None);
 
         standing.Balances.Should().Equal(new Dictionary<string, decimal> { ["USDT"] = 150m, ["BTC"] = 0.1m, ["SOL"] = 2m });
         standing.OpenResults.Should().Equal(new Dictionary<string, decimal> { ["USDT"] = -12.5m });
+        standing.Positions.Should().Equal(new FuturesPosition("BTCUSDT", false, "USDT", 0.01m, 40m, 10m, 60_000m, 61_250m, -12.5m));
+        _client.Calls.Should().ContainSingle(c => c.Path == "/v5/position/list").Which.Query.Should().BeEquivalentTo(new Dictionary<string, string> { ["category"] = "linear", ["settleCoin"] = "USDT" });
     }
 
     [Fact]

@@ -207,6 +207,20 @@ public sealed class BitgetCsvImporter : IImporter
                 string.Join("; ", gaps.Take(5)) + (gaps.Count > 5 ? "; …" : "."));
     }
 
+    /// <summary>Alle Futures-Zeilen eines Kontos mit dem Kontostand davor und danach.</summary>
+    internal static IReadOnlyList<BitgetStep> FuturesSteps(IEnumerable<RawRecord> records) =>
+        records.Where(r => r.ExternalId!.StartsWith(BitgetIds.FuturesCsv, StringComparison.Ordinal)).Select(StepOf).OfType<BitgetStep>().DistinctBy(s => (s.Id, s.Coin)).ToList();
+
+    private static BitgetStep? StepOf(RawRecord record)
+    {
+        var rows = CsvReader.Read(Encoding.UTF8.GetBytes(record.Payload)).Take(2).ToList();
+        string Of(string column) => Field(rows[0], rows[1], column).Trim();
+        if (rows.Count < 2 || ParseDec(Of("Wallet balance")) is not { } balance || ParseDec(Of("Amount")) is not { } amount || ParseDec(Of("Fee")) is not { } fee) return null;
+        var type = Of("Type");
+        var change = IsWalletNeutral(type) ? 0m : amount + fee;
+        return new BitgetStep(record.Id, Of("Order"), Of("Coin"), Futures: true, balance - change, balance, BitgetFuturesMapper.IsTransfer(type) ? change : 0m);
+    }
+
     // ---- Normalize ---------------------------------------------------------------------------------------
 
     public IReadOnlyList<Transaction> Normalize(RawRecord record, ImportContext context)

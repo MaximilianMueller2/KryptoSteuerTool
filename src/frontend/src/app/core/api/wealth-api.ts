@@ -52,6 +52,11 @@ export interface WealthPlace { accountId: string; account: string; platform: str
 /** Bewegungen seit dem letzten Export, die noch niemand erklärt; `amountEur` negativ: es ging mehr ab als ein. */
 export interface OpenMoves { accountId: string; account: string; count: number; amountEur: number; since: string }
 
+/** Offene Futures-Position, wie die Börse sie nennt; `margin` und `result` in `coin`. */
+export interface OpenPosition { market: string; long: boolean; coin: string; size: number | null; margin: number | null; marginEur: number | null; leverage: number | null; entryPrice: number | null; markPrice: number | null; result: number | null; resultEur: number | null }
+/** `positions` ist `null`, wenn sie unbekannt sind; das heißt nicht, dass nichts offen ist. */
+export interface FuturesAccount { accountId: string; account: string; connected: boolean; positions: OpenPosition[] | null }
+
 export interface WealthView {
   atUtc: string;
   totalEur: number;
@@ -61,6 +66,8 @@ export interface WealthView {
   /** Alle Konten, auch leere. */
   places?: WealthPlace[];
   openMoves?: OpenMoves[];
+  /** Offene Futures je Konto, auch Konten, deren Positionen die App nicht kennt. */
+  futures?: FuturesAccount[];
   /** Kontostände oder Kurse sind noch unterwegs. */
   refreshing?: boolean;
 }

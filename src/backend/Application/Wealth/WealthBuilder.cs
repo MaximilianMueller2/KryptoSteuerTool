@@ -1,3 +1,4 @@
+using KryptoSteuer.Application.Exchanges;
 using KryptoSteuer.Application.Imports;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.TaxEngine.Model;
@@ -94,6 +95,35 @@ public static class WealthBuilder
         let known = CoinPrice(input, result.Key)
         select new WealthPosition(WealthClass.Crypto, "Offene Futures", null, account.Id, account.Name, result.Value, known.Price, known.Price * result.Value, known.Day, null,
             WealthBasis.OpenFutures, Coin: result.Key.ToUpperInvariant(), CoinPerUnit: 1m);
+
+    /// <summary>So lange nach der letzten Futures-Buchung gilt ein Konto als eines, auf dem noch etwas offen sein kann.</summary>
+    private const int FuturesDays = 90;
+
+    /// <summary>Offene Futures je Konto. Kennt die App sie nicht, obwohl dort zuletzt mit Futures gehandelt wurde, steht das Konto ohne Positionen da.</summary>
+    public static IReadOnlyList<FuturesAccount> Futures(WealthInput input)
+    {
+        var last = input.Ledger.Futures.GroupBy(f => f.AccountId).ToDictionary(g => g.Key, g => BerlinTime.DateOf(g.Max(f => f.TimestampUtc)));
+        var found = new List<FuturesAccount>();
+        foreach (var account in input.Accounts)
+        {
+            if (input.Positions.TryGetValue(account.Id, out var positions))
+            {
+                if (positions.Count > 0) found.Add(new(account.Id, account.Name, true, [.. positions.Select(Valued).OrderByDescending(p => p.MarginEur ?? 0m).ThenBy(p => p.Market, StringComparer.Ordinal)]));
+                continue;
+            }
+
+            if ((last.TryGetValue(account.Id, out var day) && day >= input.Today.AddDays(-FuturesDays)) || input.OpenResults.GetValueOrDefault(account.Id)?.Count > 0)
+                found.Add(new(account.Id, account.Name, input.Live.ContainsKey(account.Id), null));
+        }
+
+        return found;
+
+        OpenPosition Valued(FuturesPosition p)
+        {
+            var price = CoinPrice(input, p.Coin).Price;
+            return new(p.Market, p.Long, p.Coin, p.Size, p.Margin, p.Margin * price, p.Leverage, p.EntryPrice, p.MarkPrice, p.Result, p.Result * price);
+        }
+    }
 
     private static IEnumerable<WealthPosition> LedgerCrypto(WealthInput input)
     {

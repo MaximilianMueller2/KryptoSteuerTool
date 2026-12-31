@@ -1,0 +1,163 @@
+{
+  "name": "20-futures-verlust-in-coins-bezahlt",
+  "title": "Futures: Verlust wird in USDT bezahlt, Gewinn in USDT gutgeschrieben",
+  "year": 2025,
+  "assets": [
+    {
+      "key": "USDT",
+      "class": "Stablecoin"
+    },
+    {
+      "key": "EUR",
+      "class": "Fiat"
+    }
+  ],
+  "prices": [
+    {
+      "asset": "USDT",
+      "at": "2025-03-01T00:00:00Z",
+      "eur": "0.8"
+    },
+    {
+      "asset": "USDT",
+      "at": "2025-03-09T00:00:00Z",
+      "eur": "0.85"
+    }
+  ],
+  "transactions": [
+    {
+      "id": "t1",
+      "at": "2025-01-10T10:00:00Z",
+      "account": "Bitget",
+      "type": "Buy",
+      "legs": [
+        {
+          "asset": "USDT",
+          "dir": "In",
+          "amount": "1000"
+        },
+        {
+          "asset": "EUR",
+          "dir": "Out",
+          "amount": "900"
+        }
+      ]
+    },
+    {
+      "id": "f1",
+      "at": "2025-03-02T10:00:00Z",
+      "account": "Bitget",
+      "type": "FuturesPnL",
+      "legs": [
+        {
+          "asset": "USDT",
+          "dir": "Out",
+          "amount": "300"
+        },
+        {
+          "asset": "USDT",
+          "dir": "Out",
+          "amount": "5",
+          "fee": true
+        }
+      ]
+    },
+    {
+      "id": "f2",
+      "at": "2025-03-02T16:00:00Z",
+      "account": "Bitget",
+      "type": "FundingFee",
+      "legs": [
+        {
+          "asset": "USDT",
+          "dir": "Out",
+          "amount": "15"
+        }
+      ]
+    },
+    {
+      "id": "f3",
+      "at": "2025-03-10T10:00:00Z",
+      "account": "Bitget",
+      "type": "FuturesPnL",
+      "legs": [
+        {
+          "asset": "USDT",
+          "dir": "In",
+          "amount": "100"
+        },
+        {
+          "asset": "USDT",
+          "dir": "Out",
+          "amount": "2",
+          "fee": true
+        }
+      ]
+    },
+    {
+      "id": "t2",
+      "at": "2025-06-01T10:00:00Z",
+      "account": "Bitget",
+      "type": "Sell",
+      "legs": [
+        {
+          "asset": "USDT",
+          "dir": "Out",
+          "amount": "778"
+        },
+        {
+          "asset": "EUR",
+          "dir": "In",
+          "amount": "700.2"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "futures": {
+      "realizedGains": "85",
+      "realizedLosses": "-240",
+      "funding": "-12",
+      "tradingFees": "5.7",
+      "liquidation": "0",
+      "net": "-172.7",
+      "records": 3
+    },
+    "section23": {
+      "gains": "4.9",
+      "losses": "32",
+      "net": "-27.1",
+      "taxable": "0"
+    },
+    "disposals": [
+      {
+        "tx": "f2",
+        "lotTx": "t1",
+        "qty": "320",
+        "proceeds": "256",
+        "cost": "288",
+        "gain": "-32"
+      },
+      {
+        "tx": "t2",
+        "lotTx": "t1",
+        "qty": "680",
+        "proceeds": "612",
+        "cost": "612",
+        "gain": "0"
+      },
+      {
+        "tx": "t2",
+        "lotTx": "f3",
+        "qty": "98",
+        "proceeds": "88.2",
+        "cost": "83.3",
+        "gain": "4.9"
+      }
+    ],
+    "holdings": {
+      "Bitget/USDT": "0"
+    },
+    "findings": []
+  }
+}

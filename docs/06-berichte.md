@@ -88,7 +88,7 @@ und **„Verkaufsgebühren“** aus; die Zusammenfassung zeigt beide Summen für
 5a. **Transfers zwischen eigenen Konten:** Datum, Coin, von/nach, gesendet/angekommen, Netzwerkgebühr, Zuordnung (automatisch mit Konfidenz oder Entscheidung
    mit Begründung) und die IDs beider Seiten.
 5b. **Bestandsentwicklung** je Konto und Coin aus den Buchungen: Anfang 01.01. + Käufe/Tausch + Zuflüsse + Einzahlungen − Verkäufe/Tausch − Auszahlungen − Gebühren
-   ± Futures = Ende 31.12., daneben der Bestand laut Berechnung (Lots). Abweichungen werden mit Hinweis markiert (z. B. Eingang ohne Gegenstück; Futures-Konten).
+   ± Futures = Ende 31.12., daneben der Bestand laut Berechnung (Lots). Abweichungen werden mit Hinweis markiert (z. B. Eingang ohne Gegenstück). Hinweise zu Futures, die nichts aufhalten, stehen getrennt von den offenen Befunden unter „Hinweise zu den Daten“.
    Eingänge aus Entscheidungen „Transfer auf eigenes Konto“ zählen im Zielkonto als Einzahlung. Ohne Fiat und Wertpapiere.
 5b2. **Bestände ohne Kaufbeleg:** Coins, die vor dem ersten Export schon da waren oder später ohne Kauf auftauchten, mit Menge, Herkunft laut Datei, Zeitpunkt, angesetztem
    Kaufdatum und Betrag und der Grundlage (EZB-Kurs, Schätzung, eigene Angabe oder 0 € als ungünstigste Annahme). Sie zählen in der Bestandsentwicklung als eigener Posten.

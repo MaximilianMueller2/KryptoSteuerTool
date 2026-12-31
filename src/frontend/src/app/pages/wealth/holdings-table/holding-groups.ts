@@ -19,6 +19,10 @@ export interface HoldingGroup {
   gap: string;
   fix: Params;
   parts: Holding[];
+  /** Menge laut Buchungen, wenn die Börse eine andere nennt; sonst `null`. */
+  booked: number | null;
+  /** Teil, der als Sicherheit in offenen Futures steckt. */
+  inFutures: number;
 }
 
 /** Reste unter 1 € stehen eingeklappt. Was ungeklärt ist oder keinen Kurs hat, bleibt sichtbar. */
@@ -36,13 +40,17 @@ export function holdingGroups(holdings: Holding[], prices: Record<string, number
     const free = quantity > 0 ? (sum(parts, (h) => h.taxFreeQuantity) / quantity) * 100 : 0;
     const open = parts.some((h) => h.open);
     const unclear = parts.find((h) => h.gap) ?? parts[0];
-    const last = parts.map((h) => h.allTaxFreeFrom).sort().at(-1)!;
+    const last = parts.filter((h) => h.quantity > 0).map((h) => h.allTaxFreeFrom).sort().at(-1);
+    const differs = parts.some((h) => h.booked != null);
+    // Mehr als gebucht: Für den Überschuss kennt niemand das Kaufdatum.
+    const unknown = parts.some((h) => h.booked != null && h.quantity > h.booked);
     return {
       asset, quantity, parts, open, gap: open ? gapText(unclear) : '', fix: gapQuery(unclear),
       costEur: sum(parts, (h) => h.costEur),
       valueEur: price ? price * quantity : null,
       freePercent: Math.min(100, free),
-      freeText: open ? '' : free >= 99.9999 ? 'alles steuerfrei' : `alles ab ${day(last)}`,
+      booked: differs ? sum(parts, (h) => h.booked ?? h.quantity) : null, inFutures: sum(parts, (h) => h.inFutures ?? 0),
+      freeText: open ? '' : !last ? 'nichts mehr da' : unknown ? 'beim Rest fehlt der Kauf' : free >= 99.9999 ? 'alles steuerfrei' : `alles ab ${day(last)}`,
     };
   }).sort((a, b) => (b.valueEur ?? -1) - (a.valueEur ?? -1) || a.asset.localeCompare(b.asset));
 }
