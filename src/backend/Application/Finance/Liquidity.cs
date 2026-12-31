@@ -95,14 +95,15 @@ internal sealed record Hindsight(int Index, SpendingView View, MonthBasis Basis,
 {
     private const int Most = 14;
 
-    /// <summary>Einmal für alle Prüfungen: Jeder Stand rechnet die Zahlungen neu.</summary>
+    /// <summary>Einmal für alle Prüfungen.</summary>
     public static IReadOnlyList<Hindsight> Of(SpendingView view, MonthBasis basis)
     {
         var (whole, result) = (basis.AllWhole, new List<Hindsight>());
         for (var i = Math.Max(Budgets.LeastMonths, whole.Count - Most); i < whole.Count; i++)
         {
             var then = whole[i].Month.AddDays(-1);
-            var known = Spending.Of([.. view.Known.Where(k => k.Payment.Day <= then)], then, view.BankSince, 0, then) with { Dismissed = view.Dismissed };
+            // Volle Monate ändern sich nicht mehr; neu ist nur, was damals als regelmäßig galt.
+            var known = view with { Months = [.. view.Months.TakeWhile(m => m.Month <= then)], KnownUntil = then, Regular = Recurring.Find(view.Payees, then, then) };
             if (MonthBasis.Of(known) is { Enough: true, Income: { } income } before) result.Add(new(i, known, before, income));
         }
 

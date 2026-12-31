@@ -56,14 +56,14 @@ public static partial class Categorizer
     /// <summary>Geld, das dem Nutzer weiter gehört.</summary>
     public static bool IsKept(C category) => category is C.Moved or C.Saving;
 
-    /// <summary>Name oder Zweck eines Bankumsatzes spricht fürs Sparen oder nennt einen Broker.</summary>
-    public static bool HintsAtSaving(BankMoveDetails d) => OfName(PaymentOf(d)) == C.Saving;
-
-    /// <summary>Einkauf, Miete, Bargeld und Ähnliches; solche Zahlungen gehen nie auf ein eigenes Konto.</summary>
-    public static bool IsEveryday(BankMoveDetails d) => (d.Kind is { } kind && (kind.Contains("karte", StringComparison.OrdinalIgnoreCase) || kind.Contains("card", StringComparison.OrdinalIgnoreCase)))
-        || Merchants.IsCard(d.Name, d.Purpose) || (OfName(PaymentOf(d)) is { } category && IsSpending(category));
-
-    private static Payment PaymentOf(BankMoveDetails d) => new("", Guid.Empty, default, 0m) { Merchant = d.Name, Purpose = d.Purpose };
+    /// <returns>Saving: Name oder Zweck spricht fürs Sparen oder nennt einen Broker. Everyday: Einkauf, Miete, Bargeld und Ähnliches; solche Zahlungen gehen nie auf ein eigenes Konto.</returns>
+    internal static (bool Saving, bool Everyday) HintsOf(BankMoveDetails d, NameBook names)
+    {
+        var category = OfName(new("", Guid.Empty, default, 0m) { Merchant = d.Name, Purpose = d.Purpose, Book = names });
+        if (category == C.Saving) return (true, false);
+        return (false, (category is { } known && IsSpending(known)) || Merchants.IsCard(d.Name, d.Purpose)
+            || (d.Kind is { } kind && (kind.Contains("karte", StringComparison.OrdinalIgnoreCase) || kind.Contains("card", StringComparison.OrdinalIgnoreCase))));
+    }
 
     /// <summary>Branchen nach ISO 18245; <c>null</c>, wenn der Code nichts Brauchbares sagt.</summary>
     private static C? OfCode(int code) => code switch
@@ -128,7 +128,7 @@ public static partial class Categorizer
         return Names.Find(name) ?? (p.Merchant is { } m && CashMachine().IsMatch(m) ? C.Cash : (C?)null) ?? BrandOf(p) ?? TradeOf(p, name) ?? Purposes.Find(p.Purpose) ?? Purposes.Find(p.Merchant);
     }
 
-    private static C? BrandOf(Payment p) => Merchants.ShopOf(p) is { Service: false } shop && Merchants.KeyOf(shop.Name) is { } key ? Brands.Find(key, Merchants.IsBusiness(p)) : null;
+    private static C? BrandOf(Payment p) => p.Names.Brand is { } key ? Brands.Find(key, Merchants.IsBusiness(p)) : null;
 
     /// <summary>Was der Name über das Geschäft sagt: „Dorfbäckerei“ immer, ein kurzes Wort wie „Bar“ nur, wenn sicher kein Mensch dahintersteht.</summary>
     private static C? TradeOf(Payment p, string? name)
