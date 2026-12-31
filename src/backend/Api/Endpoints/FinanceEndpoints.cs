@@ -45,6 +45,9 @@ public sealed record AiConsentRequest(string? Provider, int Terms, bool Agreed);
 /// <param name="Mark">Kennzeichen des angezeigten Textes aus <c>/api/finance/ai/input</c>.</param>
 public sealed record AskMoneyRequest(string? Question, string? Mark);
 
+/// <param name="Mark">Kennzeichen des angezeigten Textes aus <c>/api/finance/ai/shops</c>.</param>
+public sealed record SortShopsRequest(string? Mark);
+
 public static class FinanceEndpoints
 {
     public static IEndpointRouteBuilder MapFinanceEndpoints(this IEndpointRouteBuilder app)
@@ -164,6 +167,11 @@ public static class FinanceEndpoints
             .WithName("RevokeAiConsent").WithSummary("Einwilligung widerrufen; danach sendet die App nichts mehr").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status409Conflict);
         group.MapPost("/questions", (AskMoneyRequest request, MoneyAiService ai, CancellationToken cancellationToken) => AiAsync(() => ai.AskAsync(request.Question, request.Mark, cancellationToken), Results.Accepted()))
             .WithName("AskMoneyAi").WithSummary("Eine Frage im Hintergrund stellen; nur mit Einwilligung, kostet Geld beim Anbieter").Produces(StatusCodes.Status202Accepted)
+            .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status409Conflict);
+        group.MapGet("/shops", (ShopSortService sort, CancellationToken cancellationToken) => sort.GetAsync(cancellationToken))
+            .WithName("UnknownShops").WithSummary("Läden, die eine KI zuordnen könnte, und genau der Text, der hinausginge; sendet nichts").Produces<ShopSortView>();
+        group.MapPost("/shops", (SortShopsRequest request, ShopSortService sort, CancellationToken cancellationToken) => AiAsync(() => sort.StartAsync(request.Mark, cancellationToken), Results.Accepted()))
+            .WithName("SortShops").WithSummary("Unbekannte Läden im Hintergrund zuordnen lassen, jeden nur einmal; nur mit Einwilligung, kostet Geld beim Anbieter").Produces(StatusCodes.Status202Accepted)
             .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status409Conflict);
         group.MapDelete("/answers/{id:guid}", (Guid id, MoneyAiService ai, CancellationToken cancellationToken) => AiAsync(async () => { await ai.DeleteAsync(id, cancellationToken); return null; }, Results.NoContent()))
             .WithName("DeleteMoneyAnswer").WithSummary("Eine Frage samt Antwort löschen").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status409Conflict);

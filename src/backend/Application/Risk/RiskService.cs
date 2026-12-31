@@ -28,7 +28,7 @@ public sealed class RiskRunner(IServiceScopeFactory scopes, ILogger<RiskRunner> 
 }
 
 /// <summary>Risiko-Barometer der Aktienmärkte: Rechnung aus langen Messreihen, auf Wunsch ergänzt um eine Prüfung der Weltlage durch eine KI. Nur Anzeige, geht nie in die Steuer ein.</summary>
-public sealed class RiskService(IRiskStore store, IMarketSeriesStore series, MarketService market, MarketRefresher refresher, AiService ai, AiFindings findings, RiskRunner runner, RiskCache cache, TimeProvider clock)
+public sealed class RiskService(IRiskStore store, IMarketSeriesStore series, MarketService market, MarketRefresher refresher, AiService ai, RiskRunner runner, RiskCache cache, TimeProvider clock)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private const int ShownSources = 30;
@@ -56,14 +56,10 @@ public sealed class RiskService(IRiskStore store, IMarketSeriesStore series, Mar
     }
 
     /// <summary>Text, der an die KI ginge; <c>null</c> ohne genügend Daten.</summary>
-    public async Task<string?> InputAsync(string? provider, CancellationToken cancellationToken) => (await CollectAsync(provider, cancellationToken))?.Input;
-
-    private async Task<(string Input, IReadOnlyList<AiFinding> Seen)?> CollectAsync(string? provider, CancellationToken cancellationToken)
+    public async Task<string?> InputAsync(CancellationToken cancellationToken)
     {
         if ((await KnownAsync(cancellationToken)).Result is not { } app) return null;
-        var input = RiskPrompt.Input(app, (await market.GetAsync(cancellationToken)).Worlds.FirstOrDefault(w => w.Id == "stocks")?.Signals ?? [], DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime));
-        var seen = provider is null ? [] : await findings.ForAsync(provider, AiFindings.Risk, cancellationToken);
-        return (AiFindings.Append(input, seen), seen);
+        return RiskPrompt.Input(app, (await market.GetAsync(cancellationToken)).Worlds.FirstOrDefault(w => w.Id == "stocks")?.Signals ?? [], DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime));
     }
 
     public async Task SaveSettingsAsync(bool weekly, RiskOrder order, CancellationToken cancellationToken) => await store.SaveSettingsAsync(new()
@@ -74,12 +70,12 @@ public sealed class RiskService(IRiskStore store, IMarketSeriesStore series, Mar
     /// <summary>Startet eine Prüfung, wenn die Einstellung es erlaubt und eine fällig ist.</summary>
     public async Task<bool> RenewAsync(CancellationToken cancellationToken)
     {
-        if (await store.SettingsAsync(cancellationToken) is not { Weekly: true } settings || ai.Analyst(settings.Provider) is not { } analyst || !await ai.HasKeyAsync(analyst, cancellationToken)) return false;
+        if (await store.SettingsAsync(cancellationToken) is not { Weekly: true } settings || await ai.ActiveAsync(cancellationToken) is not { } analyst) return false;
         var known = await KnownAsync(cancellationToken);
         var now = clock.GetUtcNow();
         var latest = (await store.ListAsync(cancellationToken)).FirstOrDefault();
         if (known.Result is null || !RiskBlend.IsDue(settings, latest is null ? null : (RiskBlend.Judge(latest.CreatedAtUtc, latest.Level, known.Level, now).State, latest.CreatedAtUtc), now)) return false;
-        if (!runner.Start(new(settings.Provider, settings.Model))) return false;
+        if (!runner.Start(new(analyst.Id, analyst.Id == settings.Provider ? settings.Model : null))) return false;
         settings.TriedAtUtc = now;
         await store.SaveSettingsAsync(settings, cancellationToken);
         return true;
@@ -88,10 +84,10 @@ public sealed class RiskService(IRiskStore store, IMarketSeriesStore series, Mar
     internal async Task ReviewAsync(RiskOrder order, CancellationToken cancellationToken)
     {
         var analyst = ai.Analyst(order.Provider) ?? throw new AiException("Diesen Anbieter kennt die App nicht.");
-        var asked = await CollectAsync(analyst.Id, cancellationToken);
+        var input = await InputAsync(cancellationToken);
         var known = await KnownAsync(cancellationToken);
-        if (asked is not var (input, seen) || known.Result is not { } app) throw new AiException("Es sind noch nicht genug Daten gespeichert. Versuche es in ein paar Minuten noch einmal.");
-        var reply = AiFindings.Resolve(await ai.AskAsync(analyst, order.Model, RiskPrompt.Instructions, input, RiskPrompt.Schema, cancellationToken), seen);
+        if (input is null || known.Result is not { } app) throw new AiException("Es sind noch nicht genug Daten gespeichert. Versuche es in ein paar Minuten noch einmal.");
+        var reply = await ai.AskAsync(analyst, order.Model, RiskPrompt.Instructions, input, RiskPrompt.Schema, cancellationToken);
         var report = RiskPrompt.Read(reply);
         await store.AddAsync(new()
         {

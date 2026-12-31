@@ -57,7 +57,6 @@ public static class DependencyInjection
         services.AddScoped<Ai.IAiSubject, Ai.BitcoinSubject>();
         services.AddScoped<Ai.IAiSubject, Ai.AssetSubject>();
         services.AddScoped<Ai.IAiSubject, Ai.EquitySubject>();
-        services.AddScoped<Ai.AiFindings>();
         services.AddScoped<Ai.AiService>();
         services.AddSingleton<Market.MarketState>();
         services.AddSingleton<Assets.IndicatorCache>();
@@ -74,6 +73,8 @@ public static class DependencyInjection
         services.AddScoped<Risk.RiskService>();
         services.AddSingleton<Finance.MoneyAiRunner>();
         services.AddScoped<Finance.MoneyAiService>();
+        services.AddSingleton<Finance.ShopSortRunner>();
+        services.AddScoped<Finance.ShopSortService>();
         services.AddSingleton<Market.MarketRefresher>();
         services.AddScoped<Market.MarketService>();
         services.AddScoped<Coins.CoinService>();

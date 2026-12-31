@@ -49,7 +49,7 @@ erDiagram
 | `MarketSeriesPoint` | Tageswert einer Marktreihe für den Bitcoin-Bereich und eigene Kurse von Wertpapieren, frühere Coin-Kurse (`eur-day:`), Kurse von Edelmetall (`metal:`) und eigene Einträge (`manual:`) im Cockpit; nur Anzeige |
 | `Possession` | von Hand eingetragener Besitz oder Schuld im Cockpit (Bereich, Wert, Tag; bei Edelmetall Art, Gewicht, Einheit und Feingehalt, bei Krediten Zins und Rate); nur Anzeige |
 | `WealthSnapshot` | Stand je Bereich und Tag für den Verlauf im Cockpit |
-| `ServiceSecret` | Schlüssel für Claude (`anthropic`), Gemini (`gemini`) und X (`x`), nur verschlüsselt |
+| `ServiceSecret` | Schlüssel für Gemini (`gemini`) und X (`x`), nur verschlüsselt; ein alter `anthropic` wird nicht mehr benutzt und lässt sich entfernen |
 | `AiAnalysis` | gespeicherte Prüfung der Prognose durch eine KI je Klasse und Wert (`Kind`, `Asset`; Einträge vor dem 28.12.2026 gelten als Bitcoin; Antwort, damalige Rechnung der App, Modell, Kurs, Kosten; `CostUsd` leer, wenn unbekannt); nur Anzeige |
 | `AiSettings` | eine Zeile je Klasse und Wert: wann die App die KI-Analyse von selbst erneuert, mit welchem Anbieter und Modell, letzter Versuch |
 | `RiskReview` | Prüfung der Weltlage durch eine KI für das Black-Swan-Barometer (Antwort, Chance laut KI und App, Stand des S&P 500, Kosten); nur Anzeige |

@@ -120,7 +120,8 @@ public sealed record AiAnalysisView(
     Guid Id, string Kind, string Asset, DateTimeOffset CreatedAtUtc, string Provider, string Model, DateOnly Day, double Price, decimal? CostUsd, AiUsage? Usage, AiReport Report, AiBase? Base, IReadOnlyList<AiRange> AppRanges,
     IReadOnlyList<AiCheck> Checks, AiOutcome? Outcome, IReadOnlyList<AiSource> Sources, IReadOnlyList<string> Queries, int Posts);
 
-public sealed record AiProviderView(string Id, string Name, bool HasKey);
+/// <param name="Retired">Diesen Anbieter nutzt die App nicht mehr; sein Schlüssel ist noch gespeichert und lässt sich nur noch entfernen.</param>
+public sealed record AiProviderView(string Id, string Name, bool HasKey, bool Retired = false);
 /// <param name="Posts">So viele Beiträge von X könnten gerade mitgehen; <c>null</c>, wenn X nicht verbunden ist oder für diesen Wert nicht mitgeht.</param>
 /// <param name="Busy">Name eines anderen Werts, den die KI gerade prüft; es läuft immer nur eine Prüfung.</param>
 /// <param name="Records">Bilanz über alle Werte der Klasse.</param>
@@ -155,8 +156,7 @@ public sealed record AiQuote(Func<DateOnly, double?> Now, Func<DateOnly, int, do
 
 /// <summary>Alles für eine Prüfung: was gesendet wird, wovon sie ausgeht und wie die Antwort zu lesen ist.</summary>
 /// <param name="App">Spannen der Rechnung der App, ohne Korrektur einer KI.</param>
-/// <param name="Resolve">Setzt Kennungen mitgegebener Befunde wieder in Adressen um (<see cref="AiFindings"/>).</param>
-public sealed record AiCase(string Instructions, string Input, string Schema, DateOnly Day, double Price, IReadOnlyList<AiRange> App, AiBase? Base, Func<AiReply, AiReport> Read, Func<AiReply, AiReply>? Resolve = null);
+public sealed record AiCase(string Instructions, string Input, string Schema, DateOnly Day, double Price, IReadOnlyList<AiRange> App, AiBase? Base, Func<AiReply, AiReport> Read);
 
 /// <summary>Was sich je Klasse unterscheidet: Auftrag, Daten, Antwortform und Kursverlauf.</summary>
 public interface IAiSubject

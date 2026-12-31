@@ -1,0 +1,24 @@
+@if (error(); as e) { <ks-alert data-testid="sort-error" (closed)="error.set(null)">{{ e }}</ks-alert> }
+@if (view(); as v) {
+  @if (v.running) {
+    <div class="box" role="status" data-testid="sort-running">
+      <p i18n="@@sort.running">Die KI ordnet zu. Das dauert meist weniger als eine Minute.</p>
+      <mat-progress-bar mode="indeterminate" aria-label="Läden werden zugeordnet" i18n-aria-label="@@sort.runningLabel" />
+    </div>
+  } @else if (v.count > 0) {
+    <div class="box" data-testid="sort">
+      <div class="row">
+        <p class="grow"><strong>{{ v.count === 1 ? 'Einen Laden davon' : v.count + ' Läden davon' }} kann die KI für dich nachsehen.</strong>{{ ' ' }}<span class="muted" i18n="@@sort.once">Jeder Name wird nur einmal gefragt. Was sie nicht sicher weiß, bleibt in deiner Liste.</span></p>
+        @if (v.provider; as name) { <button matButton="outlined" type="button" [disabled]="busy()" (click)="start()" data-testid="sort-start">{{ name }} fragen</button> }
+        @else { <ks-ai-enable look="outlined" /> }
+      </div>
+      <details class="more" data-testid="sort-input">
+        <summary i18n="@@sort.what">Was wird gesendet?</summary>
+        <p class="muted small" i18n="@@sort.only">Nur diese Namen und der Auftrag darunter: kein Betrag, kein Tag, kein Ort, kein Konto und nichts über dich. Namen von Menschen, Praxen, Kanzleien und Vereinen lässt die App weg. Eine Anfrage kostet beim Anbieter geschätzt wenige Cent.</p>
+        <pre tabindex="0" data-testid="sort-data">{{ v.data }}</pre>
+        <details class="more"><summary i18n="@@moneyAi.order">Auftrag an die KI</summary><pre tabindex="0">{{ v.instructions }}</pre></details>
+      </details>
+    </div>
+  }
+  @if (v.error; as e) { <div class="banner warn" role="status" data-testid="sort-failed"><span class="grow">{{ e }}</span></div> }
+}

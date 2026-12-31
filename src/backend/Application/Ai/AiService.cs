@@ -78,7 +78,7 @@ public sealed class AiRunner(IServiceScopeFactory scopes, ILogger<AiRunner> logg
 
 /// <summary>Prüfung und Korrektur der Prognose durch eine KI mit dem eigenen Schlüssel des Nutzers. Läuft nur auf ausdrücklichen Wunsch und erhält nur öffentliche Daten.</summary>
 public sealed class AiService(
-    IAiStore store, IServiceKeyStore keys, IEnumerable<IAiAnalyst> analysts, IEnumerable<IAiSubject> subjects, ISecretProtector protector, SocialService social, AiRunner runner, AiBlendCache blends, EquityService equities, AiFindings findings,
+    IAiStore store, IServiceKeyStore keys, IEnumerable<IAiAnalyst> analysts, IEnumerable<IAiSubject> subjects, ISecretProtector protector, SocialService social, AiRunner runner, AiBlendCache blends, EquityService equities,
     TimeProvider clock)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -86,6 +86,9 @@ public sealed class AiService(
     /// <summary>Mit der Analyse gespeichert, damit die Rechnung der App von damals erhalten bleibt. Ältere Analysen kennen nur die ersten beiden Angaben.</summary>
     private sealed record Stored(
         AiReport Report, AiBase? Base, IReadOnlyList<AiRange>? App = null, string? Provider = null, AiUsage? Usage = null, IReadOnlyList<AiSource>? Sources = null, IReadOnlyList<string>? Queries = null, int Posts = 0);
+
+    /// <summary>Bis #171 konnte die App auch Claude fragen. Analysen von damals bleiben lesbar, ein Schlüssel von damals lässt sich entfernen.</summary>
+    private const string Retired = "claude", RetiredKey = "anthropic";
 
     public IAiAnalyst? Analyst(string provider) => analysts.SingleOrDefault(a => a.Id == provider);
 
@@ -110,7 +113,16 @@ public sealed class AiService(
     public async Task<IReadOnlyList<AiProviderView>> ProvidersAsync(CancellationToken cancellationToken)
     {
         var names = await keys.NamesAsync(cancellationToken);
-        return [.. analysts.Select(a => new AiProviderView(a.Id, a.Name, names.Contains(KeyName(a))))];
+        List<AiProviderView> list = [.. analysts.Select(a => new AiProviderView(a.Id, a.Name, names.Contains(a.Id)))];
+        if (names.Contains(RetiredKey)) list.Add(new(Retired, "Claude", true, true));
+        return list;
+    }
+
+    /// <summary>Die KI, mit der die ganze App arbeitet; <c>null</c>, solange sie nicht eingeschaltet ist.</summary>
+    public async Task<IAiAnalyst?> ActiveAsync(CancellationToken cancellationToken)
+    {
+        var names = await keys.NamesAsync(cancellationToken);
+        return analysts.FirstOrDefault(a => names.Contains(a.Id));
     }
 
     /// <summary>Stellt eine Frage mit dem hinterlegten Schlüssel.</summary>
@@ -121,16 +133,22 @@ public sealed class AiService(
         return await analyst.AskAsync(new(key, string.IsNullOrWhiteSpace(model) ? (await analyst.ModelsAsync(key, cancellationToken))[0].Id : model, instructions, input, schema, search), cancellationToken);
     }
 
-    public async Task<bool> HasKeyAsync(IAiAnalyst analyst, CancellationToken cancellationToken) => (await keys.NamesAsync(cancellationToken)).Contains(KeyName(analyst));
+    public async Task<bool> HasKeyAsync(IAiAnalyst analyst, CancellationToken cancellationToken) => (await keys.NamesAsync(cancellationToken)).Contains(analyst.Id);
 
     public async Task SaveKeyAsync(IAiAnalyst analyst, string apiKey, CancellationToken cancellationToken)
     {
         await analyst.ModelsAsync(apiKey, cancellationToken);
-        await keys.SaveAsync(KeyName(analyst), protector.Protect(apiKey), clock.GetUtcNow(), cancellationToken);
+        await keys.SaveAsync(analyst.Id, protector.Protect(apiKey), clock.GetUtcNow(), cancellationToken);
         runner.Clear();
     }
 
-    public Task DeleteKeyAsync(IAiAnalyst analyst, CancellationToken cancellationToken) => keys.SaveAsync(KeyName(analyst), null, clock.GetUtcNow(), cancellationToken);
+    /// <returns><c>false</c>, wenn die App den Anbieter nie kannte.</returns>
+    public async Task<bool> DeleteKeyAsync(string provider, CancellationToken cancellationToken)
+    {
+        if ((provider == Retired ? RetiredKey : Analyst(provider)?.Id) is not { } name) return false;
+        await keys.SaveAsync(name, null, clock.GetUtcNow(), cancellationToken);
+        return true;
+    }
 
     public async Task<IReadOnlyList<AiModel>> ModelsAsync(IAiAnalyst analyst, CancellationToken cancellationToken) => await analyst.ModelsAsync(await KeyAsync(analyst, cancellationToken), cancellationToken);
 
@@ -144,7 +162,7 @@ public sealed class AiService(
         TriedAtUtc = (await store.SettingsAsync(target, cancellationToken))?.TriedAtUtc,
     }, cancellationToken);
 
-    /// <summary>Erneuert wird mit der Auswahl der letzten Analyse, die jemand selbst gestartet hat.</summary>
+    /// <summary>Erneuert wird mit der Auswahl der letzten Analyse, die jemand selbst gestartet hat; der Anbieter ist immer der heutige.</summary>
     public async Task RememberAsync(AiTarget target, AiOrder order, CancellationToken cancellationToken)
     {
         if (await store.SettingsAsync(target, cancellationToken) is { Renewal: not AiRenewal.Off } known) await SaveRenewalAsync(target, known.Renewal, order, cancellationToken);
@@ -153,11 +171,11 @@ public sealed class AiService(
     /// <summary>Startet eine Analyse, wenn die Einstellung dieses Werts es erlaubt und eine fällig ist.</summary>
     public async Task<bool> RenewAsync(AiTarget target, CancellationToken cancellationToken)
     {
-        if (await store.SettingsAsync(target, cancellationToken) is not { Renewal: not AiRenewal.Off } settings || Analyst(settings.Provider) is not { } analyst || !await HasKeyAsync(analyst, cancellationToken)) return false;
+        if (await store.SettingsAsync(target, cancellationToken) is not { Renewal: not AiRenewal.Off } settings || await ActiveAsync(cancellationToken) is not { } analyst) return false;
         if (await SubjectOf(target.Group).QuoteAsync(target.Id, cancellationToken) is not { } quote) return false;
         var now = clock.GetUtcNow();
         var latest = await LatestAsync(target, quote, now, cancellationToken);
-        if (!AiBlend.IsDue(settings, latest is { } l ? (l.State, l.Analysis.CreatedAtUtc) : null, now) || !runner.Start(target, new(settings.Provider, settings.Model, settings.Posts))) return false;
+        if (!AiBlend.IsDue(settings, latest is { } l ? (l.State, l.Analysis.CreatedAtUtc) : null, now) || !runner.Start(target, new(analyst.Id, analyst.Id == settings.Provider ? settings.Model : null, settings.Posts))) return false;
         settings.TriedAtUtc = now;
         await store.SaveSettingsAsync(settings, cancellationToken);
         return true;
@@ -209,7 +227,7 @@ public sealed class AiService(
         if (order.Posts && subject.TakesPosts) await social.RefreshAsync(cancellationToken);
         var (data, posts) = await CollectAsync(target, order.Provider, order.Posts, cancellationToken);
         if (data is null) throw new AiException(subject.Nothing);
-        var reply = data.Resolve!(await AskAsync(analyst, order.Model, data.Instructions, data.Input, data.Schema, cancellationToken));
+        var reply = await AskAsync(analyst, order.Model, data.Instructions, data.Input, data.Schema, cancellationToken);
         var stored = new Stored(data.Read(reply), data.Base, data.App, analyst.Id, reply.Usage, [.. reply.Sources.Where(s => AiPrompt.IsWeb(s.Url)).Take(20)], reply.Queries, posts);
         await store.AddAsync(new AiAnalysis
         {
@@ -217,11 +235,9 @@ public sealed class AiService(
         }, cancellationToken);
     }
 
-    private static string KeyName(IAiAnalyst analyst) => analyst.Id == "claude" ? "anthropic" : analyst.Id;
-
     private async Task<string> KeyAsync(IAiAnalyst analyst, CancellationToken cancellationToken)
     {
-        var encrypted = await keys.EncryptedAsync(KeyName(analyst), cancellationToken) ?? throw new AiException($"Für {analyst.Name} ist kein Schlüssel hinterlegt.");
+        var encrypted = await keys.EncryptedAsync(analyst.Id, cancellationToken) ?? throw new AiException($"Für {analyst.Name} ist kein Schlüssel hinterlegt.");
         try
         {
             return protector.Unprotect(encrypted);
@@ -238,8 +254,7 @@ public sealed class AiService(
         var posts = withPosts && subject.TakesPosts ? await social.ForAiAsync(cancellationToken) : [];
         var record = Records(await AnalysesAsync(target.Group, cancellationToken)).SingleOrDefault(r => r.Provider == provider);
         if (await subject.CollectAsync(target, record, posts, cancellationToken) is not { } data) return (null, posts.Count);
-        var seen = await findings.ForAsync(provider, target.Kind, cancellationToken);
-        return (data with { Input = AiFindings.Append(data.Input, seen), Resolve = reply => AiFindings.Resolve(reply, seen) }, posts.Count);
+        return (data, posts.Count);
     }
 
     /// <summary>Alle Analysen einer Klasse, jede am Kurs ihres eigenen Werts gemessen.</summary>
@@ -263,7 +278,7 @@ public sealed class AiService(
 
         var app = s.App ?? [];
         var checks = (s.Report.Ranges ?? []).Select(r => quote?.After(a.Day, r.Days) is { } price && app.SingleOrDefault(x => x.Days == r.Days) is { } b ? new AiCheck(r.Days, price, Inside(r, price), Inside(b, price)) : null).OfType<AiCheck>();
-        return new(a.Id, a.Kind, a.Asset, a.CreatedAtUtc, s.Provider ?? "claude", a.Model, a.Day, a.Price, a.CostUsd, s.Usage, s.Report, s.Base, app, [.. checks], outcome, s.Sources ?? [], s.Queries ?? [], s.Posts);
+        return new(a.Id, a.Kind, a.Asset, a.CreatedAtUtc, s.Provider ?? Retired, a.Model, a.Day, a.Price, a.CostUsd, s.Usage, s.Report, s.Base, app, [.. checks], outcome, s.Sources ?? [], s.Queries ?? [], s.Posts);
 
         static bool Inside(AiRange r, double price) => price >= r.Low && price <= r.High;
     }

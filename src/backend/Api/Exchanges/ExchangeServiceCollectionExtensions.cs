@@ -98,6 +98,7 @@ public static class ExchangeServiceCollectionExtensions
         services.AddScoped<Knowledge.KnowledgeService>();
         services.AddSingleton<Knowledge.KnowledgeCache>();
         services.AddScoped<Application.Finance.IMoneyFacts, Finance.MoneyFactsSource>();
+        services.AddScoped<Application.Finance.IUnknownShops, Finance.UnknownShops>();
         services.AddScoped<Wealth.WealthService>();
         services.AddScoped<Privacy.PrivacyService>();
 

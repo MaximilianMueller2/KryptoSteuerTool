@@ -3,8 +3,11 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import type { ClassId } from '../navigation/areas';
 
+/** Gefragt wird nur Gemini; `claude` steht noch an Analysen und Schlüsseln aus der Zeit vor #171. */
 export type AiProviderId = 'claude' | 'gemini';
-export interface AiProvider { id: AiProviderId; name: string; hasKey: boolean }
+export const AI_NAMES: Record<AiProviderId, string> = { claude: 'Claude', gemini: 'Gemini' };
+/** `retired`: Diesen Anbieter nutzt die App nicht mehr, sein Schlüssel lässt sich nur noch entfernen. */
+export interface AiProvider { id: AiProviderId; name: string; hasKey: boolean; retired?: boolean }
 export interface AiModel { id: string; name: string }
 /** Verbrauch in Token; `cached` ist der Teil von `input`, der aus dem Zwischenspeicher des Anbieters kam und nur einen Bruchteil kostet. */
 export interface AiUsage { input: number; output: number; searches: number; cached?: number }
@@ -100,13 +103,13 @@ export class AiApi {
     return this.http.get<AiView>('/api/ai', { params: about(target) });
   }
 
-  /** Alle Anbieter und ob ein Schlüssel hinterlegt ist. */
+  /** Ob ein Schlüssel hinterlegt ist. */
   providers(): Observable<AiProvider[]> {
     return this.http.get<AiProvider[]>('/api/ai/providers');
   }
 
-  saveKey(provider: AiProviderId, key: string): Observable<unknown> {
-    return this.http.put(`/api/ai/${provider}/key`, { key });
+  saveKey(key: string): Observable<unknown> {
+    return this.http.put('/api/ai/gemini/key', { key });
   }
 
   removeKey(provider: AiProviderId): Observable<unknown> {

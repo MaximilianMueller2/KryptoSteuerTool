@@ -49,7 +49,7 @@ public sealed class MoneyAiRunner(IServiceScopeFactory scopes, ILogger<MoneyAiRu
 public sealed class MoneyAiService(IFinanceStore store, IMoneyFacts facts, AiService ai, MoneyAiRunner runner, TimeProvider clock)
 {
     /// <summary>Erhöhen, sobald mehr oder anderes gesendet wird oder der Einwilligungstext sich ändert. Dann muss der Nutzer neu zustimmen.</summary>
-    public const int Terms = 3;
+    public const int Terms = 4;
     private const int Kept = 30;
 
     public async Task<MoneyAiView> GetAsync(CancellationToken cancellationToken)
@@ -105,9 +105,9 @@ public sealed class MoneyAiService(IFinanceStore store, IMoneyFacts facts, AiSer
     public Task DeleteAsync(Guid? id, CancellationToken cancellationToken) =>
         store.UpdateAsync<MoneyAnswers>(FinanceDocuments.AiAnswers, before => new(id is null ? [] : [.. (before?.All ?? []).Where(a => a.Id != id)]), cancellationToken);
 
-    /// <returns><c>null</c>, wenn nie eingewilligt, widerrufen, nicht lesbar oder zu einem älteren Text.</returns>
-    private async Task<AiConsent?> ConsentAsync(CancellationToken cancellationToken) =>
-        (await store.ReadAsync<MoneyAiSettings>(FinanceDocuments.AiConsent, cancellationToken))?.Consent is { Version: Terms } consent ? consent : null;
+    /// <returns><c>null</c>, wenn nie eingewilligt, widerrufen, nicht lesbar, zu einem älteren Text oder für einen anderen Anbieter als den, mit dem die App gerade arbeitet.</returns>
+    internal async Task<AiConsent?> ConsentAsync(CancellationToken cancellationToken) =>
+        (await store.ReadAsync<MoneyAiSettings>(FinanceDocuments.AiConsent, cancellationToken))?.Consent is { Version: Terms } consent && (await ai.ActiveAsync(cancellationToken) is not { } active || active.Id == consent.Provider) ? consent : null;
 }
 
 /// <summary>Auftrag, Antwortform und Prüfung der Antwort.</summary>

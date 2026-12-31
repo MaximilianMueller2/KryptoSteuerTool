@@ -2,12 +2,13 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { AiProviderId, AiView } from '../../../core/api/ai-api';
+import { AiStore } from '../../../core/ai/ai-store';
+import { AiView } from '../../../core/api/ai-api';
 import { analysisOf, blendOf } from '../testing';
 import { AiForecast } from './ai-forecast';
 
-const providers = (...connected: AiProviderId[]) => [{ id: 'claude' as const, name: 'Claude' }, { id: 'gemini' as const, name: 'Gemini' }].map((p) => ({ ...p, hasKey: connected.includes(p.id) }));
-const view = (change: Partial<AiView> = {}): AiView => ({ providers: providers('claude'), posts: null, running: false, busy: null, error: null, analyses: [], records: [], renewal: 'Off', ...change });
+const providers = (hasKey = true) => [{ id: 'gemini' as const, name: 'Gemini', hasKey }];
+const view = (change: Partial<AiView> = {}): AiView => ({ providers: providers(), posts: null, running: false, busy: null, error: null, analyses: [], records: [], renewal: 'Off', ...change });
 
 describe('AiForecast', () => {
   let fixture: ComponentFixture<AiForecast>;
@@ -29,27 +30,17 @@ describe('AiForecast', () => {
 
   afterEach(() => vi.useRealTimers());
 
-  it('führt erst durch die Einrichtung und leert das Feld nach dem Speichern', async () => {
-    answer(view({ providers: providers() }));
+  it('hat keine eigene Einrichtung: Ohne KI führt ein Knopf ins Fenster „KI“, danach geht es von selbst weiter', () => {
+    fixture.componentRef.setInput('open', true);
+    answer(view({ providers: providers(false) }));
+    expect(at('ai-enable')).toContain('KI einschalten');
     expect(find('ai-key')).toBeNull();
-    find('ai-setup')!.click();
-    fixture.detectChanges();
-    await fixture.whenStable();
+    expect(find('ai-body')).toBeNull();
     expect(find('ai-start')).toBeNull();
-    const field = find<HTMLInputElement>('ai-key')!;
-    field.value = ' sk-ant-1 ';
-    field.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-    find<HTMLButtonElement>('save-key')!.click();
-    http.expectOne((r) => r.method === 'PUT' && r.url === '/api/ai/claude/key' && r.body.key === 'sk-ant-1').flush({ detail: 'Nicht angenommen.' }, { status: 400, statusText: 'Bad Request' });
-    fixture.detectChanges();
-    expect(at('key-error')).toContain('Nicht angenommen.');
-
-    find<HTMLButtonElement>('save-key')!.click();
-    http.expectOne('/api/ai/claude/key').flush(null);
+    TestBed.inject(AiStore).changed.next();
     answer(view());
-    expect(find('ai-key')).toBeNull();
-    expect(find('ai-start')).not.toBeNull();
+    expect(find('ai-enable')).toBeNull();
+    expect(at('ai-start')).toContain('Gemini');
   });
 
   it('startet nur auf Knopfdruck und fragt nach, bis das Ergebnis da ist', () => {
@@ -58,7 +49,7 @@ describe('AiForecast', () => {
     http.expectNone('/api/ai/analyses');
     find('ai-start')!.click();
     const started = http.expectOne('/api/ai/analyses');
-    expect(started.request.body).toEqual({ provider: 'claude', model: '', posts: false });
+    expect(started.request.body).toEqual({ provider: 'gemini', model: '', posts: false });
     started.flush(null);
     answer(view({ running: true }));
     expect(at('ai-running')).toContain('Die KI arbeitet');
@@ -76,7 +67,7 @@ describe('AiForecast', () => {
 
   it('zeigt Fehler der Analyse, die Trefferquote und auf Wunsch den gesendeten Text', () => {
     fixture.componentRef.setInput('open', true);
-    answer(view({ error: 'Guthaben reicht nicht.', records: [{ provider: 'claude', checks: 2, aiInside: 1, appInside: 2, aiError: 0.08, appError: 0.05 }], analyses: [analysisOf(), analysisOf({ id: 'a2', outcome: { direction: 'up', change: 12 } })] }));
+    answer(view({ error: 'Guthaben reicht nicht.', records: [{ provider: 'gemini', checks: 2, aiInside: 1, appInside: 2, aiError: 0.08, appError: 0.05 }], analyses: [analysisOf(), analysisOf({ id: 'a2', outcome: { direction: 'up', change: 12 } })] }));
     expect(at('ai-error')).toContain('Guthaben');
     expect(at('ai-record')).toContain('Die App allein lag näher');
     expect(at('ai-older')).toContain('so kam es');
@@ -85,7 +76,7 @@ describe('AiForecast', () => {
     const details = find<HTMLDetailsElement>('ai-input')!;
     details.open = true;
     details.dispatchEvent(new Event('toggle'));
-    http.expectOne('/api/ai/input?provider=claude&posts=false').flush({ instructions: 'Auftrag', input: 'Kursdaten' });
+    http.expectOne('/api/ai/input?provider=gemini&posts=false').flush({ instructions: 'Auftrag', input: 'Kursdaten' });
     fixture.detectChanges();
     expect(details.querySelector('pre')!.textContent).toContain('Kursdaten');
   });
@@ -112,7 +103,7 @@ describe('AiForecast', () => {
     http.expectNone('/api/ai/renew');
     (fixture.componentInstance as unknown as { setRenewal(r: string): void }).setRenewal('Stale');
     const saved = http.expectOne('/api/ai/renewal');
-    expect(saved.request.body).toEqual({ renewal: 'Stale', provider: 'claude', model: '', posts: false });
+    expect(saved.request.body).toEqual({ renewal: 'Stale', provider: 'gemini', model: '', posts: false });
     saved.flush(null);
     http.expectOne('/api/ai/renew').flush({ started: true });
     answer(view({ renewal: 'Stale', running: true }));
@@ -139,7 +130,7 @@ describe('AiForecast', () => {
     answer(view({ analyses: [analysisOf()] }));
     expect(find('ai-body')).toBeNull();
     expect(at('ai-status')).toContain('Gewicht 42 %');
-    expect(at('ai')).toMatch(/Neu prüfen mit Claude.*0,20 bis 1 \$/);
+    expect(at('ai')).toMatch(/Neu prüfen mit Gemini.*kostenlos oder mit Kosten bei Google/);
     find('ai-toggle')!.click();
     fixture.detectChanges();
     expect(at('ai-latest')).toContain('Ruhige Lage.');
@@ -180,7 +171,7 @@ describe('AiForecast', () => {
     expect(at('ai')).toContain('gilt nur für Gold');
 
     find('ai-start')!.click();
-    expect(http.expectOne('/api/ai/analyses').request.body).toEqual({ provider: 'claude', model: '', posts: false, kind: 'commodities', id: 'gold' });
+    expect(http.expectOne('/api/ai/analyses').request.body).toEqual({ provider: 'gemini', model: '', posts: false, kind: 'commodities', id: 'gold' });
   });
 
   it('nennt bei einer Aktie eigene Tage mit Quelle und was nicht zählte', () => {
@@ -210,38 +201,32 @@ describe('AiForecast', () => {
 
   it('sagt, wie viel verbilligt aus dem Zwischenspeicher kam', () => {
     fixture.componentRef.setInput('open', true);
-    answer(view({ providers: providers('gemini'), analyses: [analysisOf({ provider: 'gemini', costUsd: null, usage: { input: 50_000, output: 9_000, searches: 5, cached: 4_096 } })] }));
+    answer(view({ providers: providers(), analyses: [analysisOf({ provider: 'gemini', costUsd: null, usage: { input: 50_000, output: 9_000, searches: 5, cached: 4_096 } })] }));
     expect(at('ai-latest')).toContain('50.000 Token gelesen, davon 4.096 verbilligt aus dem Zwischenspeicher, 9.000 geschrieben');
   });
 
-  it('fragt nach, bevor eine frische Analyse noch einmal bezahlt wird; ein anderer Anbieter ist keine Wiederholung', () => {
+  it('fragt nach, bevor eine frische Analyse noch einmal bezahlt wird; eine alte von Claude ist keine Wiederholung', () => {
     const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
     fixture.componentRef.setInput('blend', blendOf());
-    answer(view({ providers: providers('claude', 'gemini'), analyses: [{ ...analysisOf(), createdAtUtc: new Date().toISOString() }] }));
+    answer(view({ providers: providers(), analyses: [{ ...analysisOf(), createdAtUtc: new Date().toISOString() }] }));
     find('ai-start')!.click();
     expect(ask).toHaveBeenCalledOnce();
     http.expectNone('/api/ai/analyses');
-    find('ai-toggle')!.click();
-    fixture.detectChanges();
-    find('provider-gemini')!.querySelector('button')!.click();
-    fixture.detectChanges();
+    TestBed.inject(AiStore).changed.next();
+    answer(view({ providers: providers(), analyses: [{ ...analysisOf({ provider: 'claude' }), createdAtUtc: new Date().toISOString() }] }));
     find('ai-start')!.click();
     expect(ask).toHaveBeenCalledOnce();
     http.expectOne('/api/ai/analyses');
     ask.mockRestore();
   });
 
-  it('wechselt zu Gemini, gibt Beiträge von X mit und erfindet keine Kosten', () => {
+  it('lässt das Modell wählen, gibt Beiträge von X mit und erfindet keine Kosten', () => {
     fixture.componentRef.setInput('open', true);
-    answer(view({ providers: providers('claude', 'gemini'), posts: 12, analyses: [analysisOf({ provider: 'gemini', model: 'gemini-x', costUsd: null, posts: 12 })] }));
+    answer(view({ providers: providers(), posts: 12, analyses: [analysisOf({ provider: 'gemini', model: 'gemini-x', costUsd: null, posts: 12 })] }));
     expect(at('ai-latest')).toMatch(/12 Beiträge von X gingen mit.*50\.000 Token gelesen, 9\.000 geschrieben/);
     expect(find('ai-model')).not.toBeNull();
     expect(at('ai-posts')).toContain('(12)');
     find('ai-start')!.click();
     expect(http.expectOne('/api/ai/analyses').request.body).toEqual({ provider: 'gemini', model: '', posts: true });
-
-    find('provider-claude')!.querySelector('button')!.click();
-    fixture.detectChanges();
-    expect(find('ai-model')).toBeNull();
   });
 });

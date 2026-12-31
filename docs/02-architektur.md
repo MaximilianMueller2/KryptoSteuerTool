@@ -100,7 +100,7 @@ core/charts/     Schaubilder (dial ist der gemeinsame Tacho für Sparrate und Bl
 core/upload/     Hochladen: Fenster (öffnet sich auch, wenn man eine Datei irgendwo ablegt), Sammel-Upload, Export-Ordner
 core/freshness/  Stand der Konten (FreshnessStore) und Hinweis auf veraltete Daten (stale-notice)
 core/text-size/  Schriftgröße der ganzen App (TextSize)
-core/ai/         KI für die ganze App: Stand der Anbieter (AiStore), Knopf in der Kopfzeile (ai-button), Fenster am Rand mit Einrichtung und allen Einsatzorten (ai-sheet), Formular für den Schlüssel (ai-key)
+core/ai/         KI für die ganze App: ob sie an ist (AiStore), Knopf in der Kopfzeile (ai-button), Fenster am Rand mit Einrichtung und allen Einsatzorten (ai-sheet, geöffnet über showAi), Schlüssel (ai-key), Einwilligung für eigene Finanzen (ai-consent), Knopf für Seiten ohne KI (ai-enable)
 core/settings/   Einstellungen hinter dem Zahnrad (settings-menu: Schriftgröße, Verweise auf Daten, App und Status)
 core/news/       Meldungen (news-feed, news-items) und das Fenster am Rand dazu (news-sheet)
 core/search/     Suche über Seiten, Themen und Coins (search-index.ts mit Suchwörtern, Knopf, Fenster; Strg+K)

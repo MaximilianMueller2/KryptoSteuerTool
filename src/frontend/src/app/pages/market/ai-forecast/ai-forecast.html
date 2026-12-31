@@ -14,12 +14,12 @@
       }
     </div>
     @if (view(); as v) {
-      @if (!connected()) {
-        @if (!open()) { <button matButton="filled" type="button" (click)="open.set(true)" data-testid="ai-setup" i18n="@@ai.setup">KI verbinden</button> }
-      } @else if (provider().hasKey && !v.running) {
-        <button matButton="filled" type="button" [disabled]="v.busy !== null" (click)="start()" data-testid="ai-start">{{ blend() ? 'Neu prüfen mit' : 'Prüfen mit' }} {{ provider().name }}</button>
+      @if (!provider()) {
+        <ks-ai-enable />
+      } @else if (!v.running) {
+        <button matButton="filled" type="button" [disabled]="v.busy !== null" (click)="start()" data-testid="ai-start">{{ blend() ? 'Neu prüfen mit' : 'Prüfen mit' }} {{ provider()!.name }}</button>
       }
-      @if (connected() || latest() || open()) { <button matButton type="button" [attr.aria-expanded]="open()" (click)="open.set(!open())" data-testid="ai-toggle">{{ open() ? 'Schließen' : latest() ? 'Analyse ansehen' : 'Einstellungen' }}</button> }
+      @if (provider() || latest()) { <button matButton type="button" [attr.aria-expanded]="open()" (click)="open.set(!open())" data-testid="ai-toggle">{{ open() ? 'Schließen' : latest() ? 'Analyse ansehen' : 'Einstellungen' }}</button> }
     }
   </div>
   @if (view()?.running) { <mat-progress-bar mode="indeterminate" aria-label="Analyse läuft" i18n-aria-label="@@ai.runningLabel" /> }
@@ -29,14 +29,13 @@
   @if (view(); as v) {
     @if (v.error && !v.running) { <div class="banner warn" role="alert" data-testid="ai-error"><mat-icon>warning</mat-icon><span class="grow">{{ v.error }}</span></div> }
     @if (v.busy; as other) { <p class="muted small cost" role="status" data-testid="ai-busy"><ng-container i18n="@@ai.busy">Die KI prüft gerade einen anderen Wert:</ng-container> {{ other }}. <ng-container i18n="@@ai.busyThen">Danach kannst du diesen hier prüfen lassen.</ng-container></p> }
-    @if (connected() && provider().hasKey && !v.running) {
+    @if (!v.running && provider()) {
       <p class="muted small cost">
-        @if (provider().id === 'claude') { <ng-container i18n="@@ai.price">Kostet bei Anthropic grob geschätzt 0,20 bis 1 $. Den Verbrauch siehst du danach.</ng-container> }
-        @else { <ng-container i18n="@@ai.priceGoogle">Je nach Modell und Schlüssel kostenlos oder mit Kosten bei Google. Größere Modelle denken gründlicher und kosten mehr.</ng-container> }
+        <ng-container i18n="@@ai.priceGoogle">Je nach Modell und Schlüssel kostenlos oder mit Kosten bei Google. Größere Modelle denken gründlicher und kosten mehr.</ng-container>
         <span class="wrong" i18n="@@ai.wrong">Auch eine KI kann sich irren; ob sie hilft, misst die App mit.</span>
       </p>
     }
-    @if (open()) {
+    @if (open() && (provider() || latest())) {
       <div class="body" data-testid="ai-body">
         @if (latest(); as a) {
           <div class="latest" data-testid="ai-latest">
@@ -58,26 +57,19 @@
             }
           </div>
         }
-        @if (!v.running) {
-          <h3 i18n="@@ai.settings">Einstellungen</h3>
-          <div class="controls">
-            <mat-button-toggle-group [value]="provider().id" (change)="pick($event.value)" hideSingleSelectionIndicator [disabled]="v.running" aria-label="KI wählen" i18n-aria-label="@@ai.provider">
-              @for (p of v.providers; track p.id) { <mat-button-toggle [value]="p.id" [attr.data-testid]="'provider-' + p.id">{{ p.name }}</mat-button-toggle> }
-            </mat-button-toggle-group>
-            @if (provider().hasKey && provider().id === 'gemini') {
+        @if (provider()) {
+          @if (!v.running) {
+            <h3 i18n="@@ai.settings">Einstellungen</h3>
+            <div class="controls">
               <mat-form-field subscriptSizing="dynamic">
-                <mat-label i18n="@@ai.model">Modell</mat-label>
-                <mat-select [value]="chosen()" (valueChange)="chosen.set($event)" (openedChange)="loadModels($event)" [disabled]="v.running" data-testid="ai-model">
-                  <mat-option value="" i18n="@@ai.modelAuto">Automatisch</mat-option>
-                  @for (m of models(); track m.id) { <mat-option [value]="m.id">{{ m.name }}</mat-option> }
-                </mat-select>
-              </mat-form-field>
-            }
-          </div>
-          @if (!provider().hasKey) {
-            <ks-ai-key [provider]="provider().id" />
-          } @else {
-            @if (v.posts !== null) {
+                <mat-label i18n="ai.model">Modell</mat-label>
+                  <mat-select [value]="chosen()" (valueChange)="chosen.set($event)" (openedChange)="loadModels($event)" data-testid="ai-model">
+                    <mat-option value="" i18n="@@ai.modelAuto">Automatisch</mat-option>
+                    @for (m of models(); track m.id) { <mat-option [value]="m.id">{{ m.name }}</mat-option> }
+                  </mat-select>
+                </mat-form-field>
+              </div>
+@@            @if (v.posts !== null) {
               <mat-checkbox [checked]="posts()" (change)="setPosts($event.checked)" data-testid="ai-posts"><ng-container i18n="@@ai.posts">Beiträge von X der letzten drei Tage mitgeben</ng-container> ({{ v.posts }})</mat-checkbox>
             } @else if (!target()) {
               <p class="muted small"><ng-container i18n="@@ai.connectX">Die KI kann auch Beiträge von X lesen, zum Beispiel von Watcher Guru.</ng-container>&ngsp;<a routerLink="/markt" [queryParams]="{ ansicht: 'meldungen' }" i18n="@@ai.toX">X verbinden</a></p>
@@ -96,15 +88,10 @@
               @if (target()) { <p i18n="@@ai.whatAsset">Nur der Text unten: der Auftrag und was die App errechnet hat, also Spannen, Veränderungen und Abstände in Prozent, Einstufungen und Trefferquoten. Kurse und Messwerte der Quellen gehen nicht mit, ebenso wenig Beiträge von X oder Telegram. Deine Konten, Bestände, Buchungen und dein Name gehören nicht dazu.</p> }
               @if (company()) { <p i18n="@@ai.whatCompany">Dazu gehört der Name der Aktie. Ob du sie besitzt, steht nicht dabei; die App weiß es auf dieser Seite selbst nicht.</p> }
               @if (!target()) { <p i18n="@@ai.whatText">Nur der Text unten: der Auftrag, öffentliche Marktdaten, die Rechnung der App und auf Wunsch Beiträge von X. Deine Konten, Bestände, Buchungen und dein Name gehören nicht dazu.</p> }
-              @if (provider().id === 'claude') {
-                <p i18n="@@ai.whatClaude">Anthropic bewahrt Anfragen bei diesem Modell bis zu 30 Tage auf. Lehnt das Modell eine Anfrage ab, springt automatisch ein anderes von Anthropic ein; welches geantwortet hat, steht bei der Analyse.</p>
-              } @else {
-                <p i18n="@@ai.whatGemini">Für Anfragen an Gemini gelten die Bedingungen von Google.</p>
-              }
+              <p i18n="@@ai.whatGemini">Für Anfragen an Gemini gelten die Bedingungen von Google.</p>
               @if (input(); as i) { <pre tabindex="0">{{ i.instructions }}
 
 {{ i.input }}</pre> }
-              <button matButton class="remove" type="button" (click)="removeKey()" data-testid="remove-key"><ng-container i18n="@@ai.removeKey">Schlüssel entfernen:</ng-container>&ngsp;{{ provider().name }}</button>
             </details>
           }
         }
