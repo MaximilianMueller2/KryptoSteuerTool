@@ -84,13 +84,13 @@ Alle anderen Börsen, Broker und Wallets legst du mit **„Konto hinzufügen“*
 1. **Suchen:** Tippe den Namen ein, zum Beispiel „Bybit“, und klicke den Treffer mit Logo an. Tippfehler sind kein Problem. Steht dein Anbieter nicht in der Liste, übernimm den getippten Namen.
 2. **Art und Land** setzt die App selbst. Der Unterschied: Bei einer **Börse** kaufst und tauschst du Krypto direkt, ein **Broker** ist eine Bank oder App mit Depot für Aktien und ETFs, die Krypto nebenbei anbietet,
    bei einer **Wallet** verwahrst du die Coins selbst. Nur bei unbekannten Namen musst du das selbst wählen. Bei manchen Anbietern bleibt das Land offen, weil es davon abhängt, mit welcher Firma du den Vertrag hast.
-3. **Anleitung daneben lesen:** wo deine Kennung (UID, Kunden- oder Depotnummer) steht, wie du an die CSV mit allen Buchungen kommst und ob die App die Buchungen per API selbst abrufen kann.
-   Menüs ändern sich; der Link führt zur Hilfeseite des Anbieters. Für Anbieter, deren Datei die App noch nicht kennt, lädst du dort eine Vorlage samt Beispielen herunter.
+3. **Weg wählen:** Die App schlägt den vor, der am wenigsten Arbeit macht, und führt dich Schritt für Schritt hindurch. **„Später“** schließt das Fenster; das Konto bleibt, und der Knopf oben rechts an der Karte öffnet es wieder.
 
-Solange ein Konto leer ist, steht die Anleitung offen am Konto, bei Bitget, Bitvavo, Bybit, Kraken, Kraken Futures und Coinbase samt den Feldern für den API-Key. Bei Wallets trägst du nur die **öffentliche** Adresse ein, niemals die Seed-Phrase.
+Dieser Knopf ist immer derselbe: **Verbinden**, **Datei hochladen** oder der Stand der Verbindung. Im Menü daneben (drei Punkte) stehen Datei hochladen, Angaben ändern, Löschen und die **Hilfe** zu diesem Anbieter: wo die Datei zu finden ist,
+was geholt wird, wer etwas sieht und wie du es wieder beendest. Dieselbe Hilfe gibt es oben auf der Seite für alle Anbieter. Bei Wallets trägst du nur die **öffentliche** Adresse ein, niemals die Seed-Phrase.
 Liegen in der Wallet Bitcoin, Ethereum oder Solana, holt **„Verbinden“** am Konto den Bestand direkt aus der Blockchain und hält ihn alle 30 Minuten aktuell. Bei Bitcoin nimmst du am besten den öffentlichen Kontoschlüssel (xpub, ypub oder zpub) aus den
 Kontoeinstellungen deiner Wallet, weil viele Wallets für jede Zahlung eine neue Adresse nehmen. Für die Steuer ordnest du Überweisungen an die Wallet weiter unter „Krypto prüfen“ zu.
-Fehlt etwas fürs Finanzamt, steht am Konto genau ein Knopf dafür, z. B. „UID ergänzen“ oder bei einem Broker „Depotnummer ergänzen“ (eine Kunden-ID ist dort nicht nötig). Der Stift ändert Name, Art, Land,
+Fehlt etwas fürs Finanzamt, steht am Konto genau ein Knopf dafür, z. B. „UID ergänzen“ oder bei einem Broker „Depotnummer ergänzen“ (eine Kunden-ID ist dort nicht nötig). „Angaben ändern“ im Menü ändert Name, Art, Land,
 Kennung und Unterkonto; der Anbieter bleibt fest, weil Importe und der automatische Abruf an ihm hängen.
 
 Deine Konten stehen nach Art geordnet in Karten zum Ausklappen: Bankkonten, Broker, Kryptobörsen, Wallets, Immobilien und weitere Vermögenswerte. Zugeklappt siehst du Anzahl, Wert und Namen; fehlen Buchungen
@@ -126,9 +126,9 @@ So genügt bei Bitget **ein** vollständiger CSV-Export (Bitget erlaubt nur weni
 wann spätestens du wieder abrufen musst, und warnt rot, wenn zwischen zwei Abrufen eine Lücke entstanden ist; schließen lässt sich eine solche
 Lücke nur mit einem CSV-Export, der den Zeitraum enthält. Bei Trade Republic und Scalable lädst du einfach immer den neuesten Export hoch.
 
-**Exporte von selbst einlesen:** Unter dem Upload auf „Ordner wählen“ klicken und z. B. einen OneDrive-Ordner aussuchen. Speicherst du dort vom Handy aus einen Export („Teilen“), liest ihn die offene App selbst ein. Das geht in Chrome und Edge.
+**Exporte von selbst einlesen:** Unter dem Upload auf „Ordner wählen“ klicken und z. B. einen OneDrive-Ordner aussuchen. Speicherst du dort vom Handy aus einen Export („Teilen“), liest ihn die offene App selbst ein; die Schritte stehen in der Hilfe zu deinen Konten. Das geht in Chrome und Edge.
 
-**Scalable verbinden:** Am Konto auf „Verbinden“ klicken und den drei Schritten folgen: das offizielle Programm von Scalable laden, das Skript der App dazulegen, einen Befehl einfügen. Danach kommen Depot, Guthaben und Kurse jede Stunde von selbst, auch die Kurse deiner Wertpapiere bei Trade Republic. Etwa einmal in der Woche meldest du dich neu an. Die App sieht dein Passwort nie, und das Skript arbeitet nur mit Schreibsperre. Für die Steuer brauchst du weiter den Export; die App sagt dir, wenn Käufe fehlen.
+**Scalable verbinden:** Am Windows-Rechner, auf dem die App läuft, beim Konto auf „Verbinden“ klicken, die Datei laden und doppelt anklicken. Sie holt das offizielle Programm von Scalable und öffnet dessen Anmeldung im Browser. Fragt Windows nach, ob du die Datei ausführen willst, wähle „Weitere Informationen“ und „Trotzdem ausführen“. Danach kommen Depot, Guthaben und Kurse jede Stunde von selbst, auch die Kurse deiner Wertpapiere bei Trade Republic. Etwa einmal in der Woche meldest du dich neu an, mit derselben Datei. „Trennen“ in der App beendet auch den stündlichen Abruf. Die App sieht dein Passwort nie, und die Datei arbeitet nur mit Schreibsperre. Für die Steuer brauchst du weiter den Export; die App sagt dir, wenn Käufe fehlen.
 
 **Bank oder Trade Republic verbinden:** Das Konto anlegen oder öffnen und auf „Verbinden“ klicken. Danach sind es zwei Schritte:
 
@@ -147,11 +147,11 @@ Die App sieht weder Zugangsdaten noch PIN. Guthaben und Umsätze kommen alle ach
 Was in deinem Depot liegt, gibt Trade Republic auf diesem Weg nicht heraus; das kommt aus dem Export. Läuft ein Sparplan, zählt die App ihn bis dahin geschätzt mit und kennzeichnet das. Alle anderen Bewegungen stehen unter „Vermögen“ als noch nicht zugeordnet.
 
 **Von selbst aktuell:** Ist bei Bitget, Bitvavo, Bybit, Kraken, Kraken Futures oder Coinbase ein API-Key hinterlegt, holt die App neue Buchungen beim Start und beim Öffnen. Danach prüft sie alle zehn Sekunden den
-Kontostand und holt bei einer Änderung sofort die Buchungen dazu. Oben steht, wie viele Konten live sind; ein Klick führt zu den Konten. Am Konto steht **Live**, **Live möglich** (es fehlt nur der Key) oder **Nur per Datei**.
+Kontostand und holt bei einer Änderung sofort die Buchungen dazu. Oben steht, wie viele Konten live sind; ein Klick führt zu den Konten. Am Konto steht **Live**, **Verbinden** (es fehlt nur der Key) oder **Datei hochladen**.
 Dein Passwort braucht die App nie, nur einen eigenen Key mit Leserecht. Am Konto siehst du den **Kontostand direkt von der Börse** mit ungefährem Euro-Wert; klappt ein Abruf nicht, steht dort der Grund.
 „Lückenlos bis“ ist bei Dateien vorsichtig gerechnet: die letzte Buchung der Datei, weil das Exportdatum nicht in der Datei steht.
 
-Bei Bitget, Bitvavo, Bybit, Kraken, Kraken Futures und Coinbase verbindest du dort auch die API („Live verbinden“ im Konto aufklappen); bei Bitget, Bybit und Kraken wird die Nummer des Kontos dabei als Kennung übernommen.
+Bei Bitget, Bitvavo, Bybit, Kraken, Kraken Futures und Coinbase verbindest du dort auch die API („Verbinden“ oben rechts an der Karte); bei Bitget, Bybit und Kraken wird die Nummer des Kontos dabei als Kennung übernommen.
 **Löschen** gibt es nur für Konten ohne Buchungen, z. B. ein
 versehentlich doppelt angelegtes Konto.
 

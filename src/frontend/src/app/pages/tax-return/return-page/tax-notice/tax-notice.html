@@ -3,10 +3,7 @@
 @if (editing()) {
   <form (submit)="$event.preventDefault(); save()" data-testid="notice-form">
     <p class="muted" i18n="@@notice.lead">Schreibe ab, was auf dem Bescheid steht. Ein Betrag genügt, je mehr du einträgst, desto genauer ist der Vergleich.</p>
-    <div class="choices" role="group" aria-label="Erstattung oder Nachzahlung" i18n-aria-label="@@notice.kind">
-      <button type="button" class="choice" [class.on]="!pays()" [attr.aria-pressed]="!pays()" (click)="setResult(amount(), false)" data-testid="gets" i18n="@@notice.gets">Ich bekomme Geld zurück</button>
-      <button type="button" class="choice" [class.on]="pays()" [attr.aria-pressed]="pays()" (click)="setResult(amount(), true)" data-testid="pays" i18n="@@notice.pays">Ich muss nachzahlen</button>
-    </div>
+    <ks-choice look="tile" prefix="result" label="Erstattung oder Nachzahlung" [options]="results" [chosen]="[pays() ? 'pays' : 'gets']" (picked)="setResult(amount(), $event === 'pays')" />
     <div class="grid">
       <ks-amount-field [field]="amountField()" [value]="amount()" prefix="notice-" (changed)="setResult($event)" />
       <ks-profile-field [field]="issued" [value]="draft().issuedOn" (changed)="set({ issuedOn: $event || null })" />

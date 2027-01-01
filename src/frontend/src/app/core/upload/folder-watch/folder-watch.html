@@ -15,6 +15,7 @@
       @case ('off') {
         <strong i18n="@@folder.off">Exporte von selbst einlesen</strong>
         <span class="muted small" i18n="@@folder.offHint">Wähle einmal einen Ordner. Was du dort speicherst, landet ohne weiteren Klick in der App.</span>
+        <a class="small" routerLink="/konten/hilfe" fragment="handy" data-testid="folder-phone" i18n="@@folder.phone">So geht es auch vom Handy aus</a>
       }
       @default {
         <strong i18n="@@folder.none">Exporte von selbst einlesen</strong>
@@ -36,15 +37,4 @@
 }
 @if (f.error(); as e) {
   <ks-alert data-testid="folder-error" (closed)="f.error.set(null)">{{ e }}</ks-alert>
-}
-@if (f.mode() !== 'unsupported') {
-  <details class="more">
-    <summary i18n="@@folder.phone">So kommt der Export vom Handy an den Rechner</summary>
-    <ol>
-      <li i18n="@@folder.p1">Lege in OneDrive, Google Drive oder iCloud einen Ordner für Exporte an und wähle ihn hier aus.</li>
-      <li i18n="@@folder.p2">Erstelle in der App deines Brokers einen Export und speichere ihn über „Teilen“ in diesem Ordner.</li>
-      <li i18n="@@folder.p3">Der Cloud-Dienst gleicht ihn mit dem Rechner ab, der Rest passiert von selbst. Doppelte Buchungen erkennt die App.</li>
-    </ol>
-    <p class="muted small" i18n="@@folder.privacy">Gelesen werden nur CSV-Dateien und ZIP-Dateien mit Export-Namen direkt in diesem Ordner. Sie gehen nur an deine eigene App. Beim Cloud-Dienst liegen sie, bis du sie dort löschst.</p>
-  </details>
 }

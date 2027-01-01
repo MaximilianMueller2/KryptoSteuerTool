@@ -1,12 +1,12 @@
-import { Component, DOCUMENT, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, DOCUMENT, Injector, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { Alert } from '../../core/alert/alert';
 import { KsApi, errorMessage } from '../../core/api/ks-api';
-import { Subscription, map } from 'rxjs';
-import { Account, AccountBalance, AccountLedgerStatus, AccountStats, AccountType, Balances, keepsBookings } from '../../core/api/models';
+import { Subscription } from 'rxjs';
+import { Account, AccountBalance, AccountLedgerStatus, AccountStats, Balances, keepsBookings } from '../../core/api/models';
 import { WealthApi, WealthView } from '../../core/api/wealth-api';
 import { followUp } from '../../core/live/follow-up';
 import { LIVE_MS, LivePrices, LivePricesApi } from '../../core/live/live-prices';
@@ -19,19 +19,20 @@ import { FreshnessStore } from '../../core/freshness/freshness-store';
 import { StaleNotice } from '../../core/freshness/stale-notice/stale-notice';
 import { FolderWatch } from '../../core/upload/folder-watch/folder-watch';
 import { UploadService } from '../../core/upload/upload-service';
-import { AccountCard } from './account-card/account-card';
-import { AccountForm, AccountFormValue } from './account-form/account-form';
+import { AccountCard, CardAction } from './account-card/account-card';
 import { BatchImport } from '../../core/upload/batch-import/batch-import';
 import { coinsOf, withLive as wealthWithLive } from '../wealth/wealth-classes';
 import { CATEGORY_OF, CategoryId, categoriesOf } from './account-categories';
 import { CategoryCard } from './category-card/category-card';
+import { ConnectData } from './connect-window/connect-window';
+import { openConnect } from './connect-window/open';
 import { withLive } from './live-balance/live-values';
 import { PageInfo } from '../../core/navigation/page-info/page-info';
 
-/** Konten: Exporte hochladen, Konten mit allen Angaben fürs Finanzamt pflegen und den heutigen Bestand sehen. */
+/** Konten: was es gibt, was darauf liegt und wie aktuell es ist. Anlegen, Verbinden und Ändern geschieht in einem Fenster (`connect-window`). */
 @Component({
   selector: 'ks-accounts-page',
-  imports: [PageInfo, Alert, RouterLink, MatButtonModule, MatIconModule, AccountCard, AccountForm, BatchImport, CategoryCard, FolderWatch, StaleNotice],
+  imports: [PageInfo, Alert, RouterLink, MatButtonModule, MatIconModule, AccountCard, BatchImport, CategoryCard, FolderWatch, StaleNotice],
   templateUrl: './accounts-page.html',
   styleUrl: './accounts-page.scss',
 })
@@ -57,18 +58,13 @@ export class AccountsPage {
   /** Selbst auf- oder zugeklappt; bleibt beim Zurückkehren stehen. Vorgabe: Gibt es nur eine Kontoart, steht sie offen. */
   private readonly own = remembered<Partial<Record<CategoryId, boolean>>>('account-categories');
   private readonly single = computed(() => new Set(this.accounts().map((a) => a.type)).size === 1);
-  protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   /** Störung beim Nachladen; sie verschwindet, sobald es wieder klappt. */
   protected readonly loadError = signal<string | null>(null);
-  /** Anbieter aus der Adresse (`?anbieter=`), z. B. vom Finder; das Formular ist dann schon ausgefüllt. */
-  protected preset = inject(ActivatedRoute).snapshot.queryParamMap.get('anbieter');
-  /** `?art=bank`: Jemand will ein Bankkonto verbinden, z. B. vom Finanzplan aus; die Suche zeigt dann nur Banken. */
-  protected only: AccountType | null = inject(ActivatedRoute).snapshot.queryParamMap.get('art') === 'bank' ? 'Bank' : null;
   private readonly router = inject(Router);
-  protected readonly adding = signal(!!this.preset || !!this.only);
-  /** `?neu=ja`: von anderen Seiten gleich zur Suche nach dem Anbieter. */
-  private readonly asked = toSignal(inject(ActivatedRoute).queryParamMap.pipe(map((p) => p.has('neu'))));
+  private readonly injector = inject(Injector);
+  /** Was die Adresse verlangt: `neu=ja`, `art=bank` oder `anbieter=` öffnen das Fenster für ein neues Konto, `konto=` mit `verbinden=ja` das für ein vorhandenes. */
+  private readonly params = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
 
   /** Ohne Buchungen steht das große Feld auf der Seite; nach dem ersten Upload bleibt es, sonst verschwände das Ergebnis. */
   protected readonly first = signal(false);
@@ -78,7 +74,10 @@ export class AccountsPage {
 
   constructor() {
     const livePrices = inject(LivePricesApi);
-    effect(() => { if (this.asked()) untracked(() => this.adding.set(true)); });
+    effect(() => {
+      const p = this.params();
+      if (p.has('neu') || p.has('anbieter') || p.get('art') === 'bank') untracked(() => this.open({ preset: p.get('anbieter'), only: p.get('art') === 'bank' ? 'Bank' : null }));
+    });
     this.load();
     poll(LIVE_MS, () => {
       const coins = new Set([...(this.stored()?.accounts ?? []).flatMap((a) => a.items.map((i) => i.asset)), ...(this.wealth() ? coinsOf(this.wealth()!) : [])]);
@@ -93,7 +92,8 @@ export class AccountsPage {
       untracked(() => { this.load(); this.store.refresh(); });
     });
     // „Zum Konto“ von anderen Seiten (`?konto=`): Kategorie aufklappen und hinspringen.
-    let wanted = inject(ActivatedRoute).snapshot.queryParamMap.get('konto');
+    const start = inject(ActivatedRoute).snapshot.queryParamMap;
+    let wanted = start.get('konto');
     const document = inject(DOCUMENT);
     effect(() => {
       const account = wanted ? this.accounts().find((a) => a.id === wanted) : undefined;
@@ -101,6 +101,7 @@ export class AccountsPage {
       wanted = null;
       untracked(() => this.setOpen(CATEGORY_OF[account.type], true));
       scrollToSection(document, `konto-${account.id}`);
+      if (start.has('verbinden')) untracked(() => this.open({ account, part: 'connect' }));
     });
     let at = this.connections.balancesAt();
     effect(() => {
@@ -156,30 +157,27 @@ export class AccountsPage {
     this.store.refresh();
   }
 
-  protected closeForm(): void {
-    this.adding.set(false);
-    if (!this.preset && !this.only && !this.asked()) return;
-    this.preset = this.only = null;
-    void this.router.navigate([], { queryParams: { anbieter: null, art: null, neu: null }, queryParamsHandling: 'merge', replaceUrl: true });
+  protected add(): void {
+    this.open({});
   }
 
-  protected create(v: AccountFormValue): void {
-    this.busy.set(true);
-    this.error.set(null);
-    this.api
-      .createAccount({ name: v.name, type: v.type, platform: v.platform, country: v.country || null, subAccount: v.subAccount || null, identifier: v.identifier || null })
-      .subscribe({
-        next: () => {
-          this.busy.set(false);
-          // Das neue Konto soll zu sehen sein, dort steht der nächste Schritt.
-          this.setOpen(CATEGORY_OF[v.type], true);
-          this.closeForm();
-          this.reload();
-        },
-        error: (e: unknown) => {
-          this.busy.set(false);
-          this.error.set(errorMessage(e));
-        },
-      });
+  protected act(account: Account, part: CardAction): void {
+    this.open({ account, part });
+  }
+
+  private open(data: Omit<ConnectData, 'changed'>): void {
+    const ref = openConnect(this.injector, {
+      ...data,
+      changed: (account) => {
+        // Ein neues Konto soll zu sehen sein, sobald das Fenster zugeht.
+        if (account) this.setOpen(CATEGORY_OF[account.type], true);
+        this.reload();
+      },
+    });
+    ref?.afterClosed().subscribe(() => {
+      // Sonst ginge das Fenster beim Neuladen der Seite wieder auf.
+      const asked = ['neu', 'anbieter', 'art', 'verbinden'];
+      if (asked.some((k) => this.params().has(k))) void this.router.navigate([], { queryParams: Object.fromEntries(asked.map((k) => [k, null])), queryParamsHandling: 'merge', replaceUrl: true });
+    });
   }
 }

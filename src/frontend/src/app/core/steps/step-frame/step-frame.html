@@ -1,0 +1,13 @@
+<div class="progress" #top>
+  @if (done() !== null) {
+    <span class="grow"><strong>{{ chapter() }}</strong></span>
+    <span class="muted" data-testid="step-note">{{ noteText() }}</span>
+    <span class="track" role="progressbar" aria-label="Fortschritt" i18n-aria-label="@@steps.progress" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="done()"><span [style.width.%]="done()"></span></span>
+  }
+</div>
+<div class="body" [class.first]="done() === null">
+  <h2 #title tabindex="-1" data-testid="step-title">{{ heading() }}</h2>
+  @if (lead()) { <p class="lead">{{ lead() }}</p> }
+  <ng-content />
+  <div class="nav"><ng-content select="[stepNav]" /></div>
+</div>

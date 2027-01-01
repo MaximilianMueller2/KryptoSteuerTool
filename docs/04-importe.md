@@ -143,6 +143,15 @@ t-2,2026-01-11T10:00:00+01:00,buy,BTC,0.05,EUR,2500,EUR,2.5
 
 Beispieldateien: `tests/fixtures/generic-csv/`.
 
+## Ein Fenster für alle Wege (#188)
+
+Ausdrücklicher Wunsch: Verbinden geht nur über den Knopf oben rechts an der Karte und führt Schritt für Schritt, so wie die Steuererklärung.
+
+- **`connect-window`** legt an, verbindet, nimmt Dateien an und ändert Angaben. Öffnen darf es nur die Seite „Konten“ (`openConnect`); andere Seiten verweisen mit `?neu=ja`, `?anbieter=`, `?art=bank` oder `?konto=…&verbinden=ja` dorthin.
+- **Reihenfolge:** Anbieter, Art (nur bei unbekannten Namen), Angaben, Weg (nur wenn es mehr als einen gibt), dann die Schritte des Wegs. Welche Wege es gibt und wie viele Schritte, steht in `ways.ts`.
+- **Ein neuer Weg** ist eine Komponente, die `Way` erweitert und `ks-step-frame` nutzt. Ein neuer Anbieter mit Key braucht keine.
+- **Auf der Karte** steht, was ist: Art mit Zeichen, Stand, Datenbestand und was fehlt. Erklärungen stehen nur in der Hilfe (`/konten/hilfe`), auf der Karte klappen höchstens Buchungen auf.
+
 ## Anbieter-Katalog der Oberfläche
 
 `src/frontend/src/app/pages/accounts/provider-list.ts` beschreibt 52 Börsen, Broker und Wallets: Art, Land, Logo, andere Schreibweisen, Fundort der Kennung,
@@ -231,7 +240,7 @@ Die Abhängigkeitsregeln prüft der Architekturtest: `Importers` kennt weder `In
 
 ### Banken und Trade Republic verbinden (`bank`)
 
-Code: `Importers/Banking` (`BankClient`, `BankSyncService`), `Application/Banking` (`IBankMoveStore`), Tabelle `BankMovements`, Endpunkte `/api/accounts/{id}/bank` (Stand, `start`, `login` zum Abbrechen, `confirm`, `sync`, `moves`, Trennen) und `/api/bank/return`, Oberfläche `account-card/bank-connection`, `bank-steps` und `bank-return` (`/zurueck`).
+Code: `Importers/Banking` (`BankClient`, `BankSyncService`), `Application/Banking` (`IBankMoveStore`), Tabelle `BankMovements`, Endpunkte `/api/accounts/{id}/bank` (Stand, `start`, `login` zum Abbrechen, `confirm`, `sync`, `moves`, Trennen) und `/api/bank/return`, Oberfläche `connect-window/bank-way` und `bank-return` (`/zurueck`).
 
 - **Bankkonto (`AccountType.Bank`):** jede Bank, die Enable Banking in Deutschland anbietet. Passt der Name auf mehrere („Sparkasse“) oder keine, nennt `start` die Liste und der Nutzer wählt; geraten wird nie. Ob eine Bank dabei ist, zeigt erst diese Liste.
 - **Ein Schlüssel für alle:** Der Schlüssel gehört zur Anwendung bei Enable Banking. Er liegt seit #185 einmal verschlüsselt unter den Dienstschlüsseln (`enable-banking`) und bleibt nach Abbrechen und Trennen, damit ihn niemand zweimal heraussuchen muss; „Deine Daten“ löscht ihn. Ist er bekannt (`KeyKnown`), entfällt die Schlüsseldatei.
@@ -844,6 +853,9 @@ scalable-cli.exe  →  scalable-abruf.ps1 (auf dem Rechner)  →  POST /api/acco
 - **Skript** (`src/frontend/public/scalable-abruf.ps1`, PowerShell 5.1, UTF-8 mit BOM wegen der Umlaute): fragt nur `whoami`, `broker holdings`, `broker cash-breakdown`, `broker transactions` und `quotes`. Es arbeitet nur mit einer Anmeldung, die mit
   `login --local-read-only` entstand (`data.session.local_read_only`); sonst fragt es nichts ab. Die Schreibsperre wirkt im Programm auf diesem Rechner, nicht beim Anbieter. Die Antworten gehen unverändert an die App, Beträge wandelt das Skript nie um.
   `-Automatisch` legt eine stündliche Aufgabe in der Aufgabenplanung an (Kopie des Skripts unter `%LOCALAPPDATA%\Benouly`), `-Beenden` entfernt sie.
+- **Ein Doppelklick statt Befehle** (ausdrücklicher Wunsch, #188): Die App erzeugt `Benouly-Scalable.cmd` (`script-file.ts`) mit ihrer Adresse und der Kennung des Kontos. Die Datei holt das Skript aus der App und startet es. Das Skript sucht das
+  Programm neben sich, im eigenen Ordner, im PATH und in den Downloads. Fehlt es, lädt es die neueste Veröffentlichung von Scalable bei GitHub und führt sie nur aus, wenn die dort genannte SHA-256-Prüfsumme passt; sonst nennt es den Weg von Hand.
+  Für die wöchentliche Anmeldung klickt man dieselbe Datei noch einmal an. Ist das Konto in der App getrennt oder gelöscht, entfernt der stille Lauf seine Aufgabe selbst.
 - **App** (`ScalableCli` liest, `ScalableSyncService` legt den Stand verschlüsselt ab): Depot (`ExchangeStanding.Papers`), Guthaben (`cash_balance`, nie die Kaufkraft) und Kurse in Euro. Fehlt das Guthaben oder ein Kurs, bleibt es offen und wird nie 0.
   Anleihen notieren in Prozent, ihr Wert kommt deshalb aus `valuation`. Coins führt Scalable als Papiere; sie zählen nur einmal.
 - **Kurse für alle Papiere:** `GET …/scalable/isins` nennt dem Skript die Papiere im Bestand, auch bei anderen Brokern (höchstens 100). Scalable erfährt so deren ISIN, aber keine Mengen. Die Kurse speichert die App wie einen von Hand eingetragenen Kurs mit Datum.
@@ -851,12 +863,12 @@ scalable-cli.exe  →  scalable-abruf.ps1 (auf dem Rechner)  →  POST /api/acco
 - **Störung:** Eine Anmeldung gilt höchstens 7 Tage. Das Skript meldet der App den Grund (`problem`), der letzte Stand bleibt mit seiner Uhrzeit.
 - **Nicht enthalten:** Tagesgeld (`sc overnight`), Festgeld und Wertpapierkredit.
 
-**Nie mit einem echten Zugang ausgeführt.** Feldnamen und Fehlercodes stammen aus Quelltext und Doku des Programms, das Skript lief mit einem nachgebauten Programm gegen die echte API der App, die stündliche Aufgabe wurde dabei nicht angelegt.
+**Nie mit einem echten Zugang ausgeführt.** Feldnamen und Fehlercodes stammen aus Quelltext und Doku des Programms, das Skript lief mit einem nachgebauten Programm gegen die echte API der App, die stündliche Aufgabe wurde dabei nicht angelegt. Laden, Prüfsumme, Anmelden, stiller Lauf und Aufräumen liefen in PowerShell 7 unter Linux mit nachgestellter App, Veröffentlichung und Aufgabenplanung; die `.cmd`-Datei, PowerShell 5.1, die Nachfrage von Windows und die Namen der echten Dateien bei GitHub sind nicht geprüft.
 Offen ist auch, ob die Bedingungen von Scalable Kurse für Papiere bei anderen Brokern vorsehen; in der Doku steht keine Einschränkung.
 
 ## Wallets über die Blockchain (`wallet`)
 
-Der Bestand einer eigenen Wallet ist öffentlich. Die App liest ihn über die Adresse, ohne Anmeldung und nur lesend (`Importers/Wallets`: `WalletAddress`, `WalletReader`, `WalletTokens`, `WalletSyncService`; Oberfläche: `wallet-connection`).
+Der Bestand einer eigenen Wallet ist öffentlich. Die App liest ihn über die Adresse, ohne Anmeldung und nur lesend (`Importers/Wallets`: `WalletAddress`, `WalletReader`, `WalletTokens`, `WalletSyncService`; Oberfläche: `connect-window/wallet-way`).
 
 | Netz | Eingabe | Gezählt | Dienst |
 |---|---|---|---|

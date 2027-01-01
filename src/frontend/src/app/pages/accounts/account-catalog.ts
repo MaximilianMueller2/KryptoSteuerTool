@@ -6,8 +6,8 @@ export type { ApiAccess, ExportGuide, Provider } from './provider-list';
 
 /** Kontoarten im Klartext; `group` ist die Überschrift in der Suche, `explain` der Unterschied in einem Satz. */
 export const ACCOUNT_TYPES: { value: AccountType; label: string; group: string; icon: string; explain: string }[] = [
-  { value: 'Exchange', label: 'Börse', group: 'Börsen', icon: 'currency_bitcoin', explain: 'Hier kaufst und tauschst du Kryptowerte direkt und kannst sie auch auszahlen lassen.' },
-  { value: 'Broker', label: 'Broker / Depot', group: 'Broker und Depots', icon: 'show_chart', explain: 'Eine Bank oder App mit Depot, vor allem für Aktien und ETFs. Krypto gibt es dort nebenbei.' },
+  { value: 'Exchange', label: 'Kryptobörse', group: 'Kryptobörsen', icon: 'currency_bitcoin', explain: 'Hier kaufst und tauschst du Kryptowerte direkt und kannst sie auch auszahlen lassen.' },
+  { value: 'Broker', label: 'Broker mit Depot', group: 'Broker und Depots', icon: 'show_chart', explain: 'Eine Bank oder App mit Depot, vor allem für Aktien und ETFs. Krypto gibt es dort nebenbei.' },
   { value: 'Wallet', label: 'Wallet', group: 'Wallets', icon: 'wallet', explain: 'Du verwahrst die Coins selbst, zum Beispiel auf einem Gerät oder in einer App.' },
   { value: 'Bank', label: 'Bankkonto', group: 'Bankkonten', icon: 'account_balance', explain: 'Girokonto oder Tagesgeld. Guthaben und Umsätze kommen von selbst, für die Steuer zählt es nicht.' },
 ];

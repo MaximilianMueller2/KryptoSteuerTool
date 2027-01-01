@@ -1,0 +1,12 @@
+.search { margin-bottom: 24px; }
+.who { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 16px; }
+.who h2 { margin: 0; font: var(--mat-sys-title-large); overflow-wrap: anywhere; }
+.panel { margin-bottom: 16px; }
+h3 { margin: 0 0 12px; font: var(--mat-sys-title-medium); }
+dl { display: grid; grid-template-columns: minmax(140px, 200px) minmax(0, 1fr); gap: 16px 24px; margin: 0; }
+dt { font-weight: 500; }
+dd { margin: 0; max-width: 75ch; }
+ol, ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; max-width: 75ch; }
+.panel > p { margin: 12px 0 0; }
+.panel > h3 + p { margin-top: 0; }
+@media (max-width: 600px) { dl { grid-template-columns: minmax(0, 1fr); gap: 4px; } dd { margin-bottom: 12px; } }

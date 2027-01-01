@@ -22,11 +22,8 @@
       </div>
     }
   </div>
-  @if (!busy()) {
-    <details class="more" data-testid="batch-what">
-      <summary i18n="@@batch.what">Welche Datei ist gemeint, und woher bekomme ich sie?</summary>
-      <p class="muted small" i18n="@@batch.whatText">Gemeint ist der „Export“: eine Datei mit allen deinen Käufen, Verkäufen und Einzahlungen. Du lädst sie in der App oder auf der Internetseite deines Anbieters herunter, oft unter „Berichte“, „Steuer“ oder „Transaktionen“. Den genauen Weg zeigt dir die App unter „Konten“, sobald du dort deinen Anbieter hinzufügst.</p>
-    </details>
+  @if (!busy() && guide()) {
+    <p class="small where"><a routerLink="/konten/hilfe" data-testid="batch-what" i18n="@@batch.where">Woher bekomme ich diese Datei?</a></p>
   }
 }
 <input #picker type="file" multiple accept=".csv,.json,.txt,.zip" hidden (change)="pick($event)" data-testid="batch-files" />

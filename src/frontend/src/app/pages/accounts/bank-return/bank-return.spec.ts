@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { el, setup, text } from '../../../testing';
-import { Leave } from '../bank-steps/leave';
+import { Leave } from '../connect-window/bank-way/leave';
 import { BankReturnPage } from './bank-return';
 
 async function arrive(search: string) {
@@ -39,17 +39,12 @@ describe('BankReturnPage', () => {
     http.expectNone('/api/accounts/t1/bank/sync');
   });
 
-  it('führt ohne Freigabe zu dem einen Schritt, der fehlt, und danach wieder zur Bank', async () => {
+  it('führt ohne Freigabe genau zu dem einen Schritt, der fehlt', async () => {
     const { http, fixture } = await arrive('?state=s&code=c');
-    const to = vi.spyOn(TestBed.inject(Leave), 'to').mockImplementation(() => undefined);
     http.expectOne('/api/bank/return').flush({ accountId: 't1', bank: 'Trade Republic', outcome: 'Unlinked', message: 'x' });
     await fixture.whenStable();
-    expect(text(fixture, 'bank-unlinked')).toContain('Freigabe');
-    (el(fixture, 'bank-start') as HTMLElement).click();
-    const start = http.expectOne('/api/accounts/t1/bank/start');
-    expect(start.request.body).toEqual({ bank: 'Trade Republic' });
-    start.flush({ url: 'https://auth.example/neu', banks: [], returns: true });
-    expect(to).toHaveBeenCalledWith('https://auth.example/neu');
+    expect(text(fixture, 'return-unlinked')).toContain('Freigabe');
+    expect(el(fixture, 'return-link')!.getAttribute('href')).toBe('/konten?konto=t1&verbinden=ja');
   });
 
   it('nennt bei einem Abbruch den Grund und bietet einen neuen Anlauf', async () => {
@@ -57,7 +52,12 @@ describe('BankReturnPage', () => {
     http.expectOne('/api/bank/return').flush({ accountId: 't1', bank: 'ING', outcome: 'Cancelled', message: 'Die Freigabe wurde abgebrochen.' });
     await fixture.whenStable();
     expect(text(fixture, 'return-reason')).toContain('abgebrochen');
-    expect(el(fixture, 'return-again')).not.toBeNull();
+    const to = vi.spyOn(TestBed.inject(Leave), 'to').mockImplementation(() => undefined);
+    (el(fixture, 'return-again') as HTMLElement).click();
+    const start = http.expectOne('/api/accounts/t1/bank/start');
+    expect(start.request.body).toEqual({ bank: 'ING' });
+    start.flush({ url: 'https://auth.example/neu', banks: [], returns: true });
+    expect(to).toHaveBeenCalledWith('https://auth.example/neu');
   });
 
   it('schickt ohne Anmeldung nichts los', async () => {

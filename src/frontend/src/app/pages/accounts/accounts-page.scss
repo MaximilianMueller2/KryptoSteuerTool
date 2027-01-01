@@ -1,9 +1,6 @@
 // Auf- und zugeklappt gleich breit, damit beim Aufklappen nichts springt.
 .list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.other { margin: 12px 0 0; }
 .card { border: 1px solid var(--mat-sys-outline-variant); border-radius: 12px; padding: 16px 20px; background: var(--mat-sys-surface-container-low); margin: 0 0 16px; }
-.card.add { border-color: var(--mat-sys-primary); }
-.card.add h2 { font: var(--mat-sys-title-medium); margin: 0 0 12px; }
 .go { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 16px; }
 .upload { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .upload .grow { flex: 1 1 240px; display: grid; gap: 2px; }

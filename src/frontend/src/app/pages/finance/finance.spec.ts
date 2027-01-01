@@ -190,7 +190,7 @@ describe('Finanzplan', () => {
     const { fixture } = await open(viewOf(steady(), MONTHS), [account('g', 'Bank', 'Giro')]);
     expect(text(fixture, 'already')).toContain('Kartenzahlungen ansehen');
     await showView(fixture, 'ausgaben');
-    expect(el(fixture, 'connect')!.getAttribute('href')).toBe('/konten?konto=g');
+    expect(el(fixture, 'connect')!.getAttribute('href')).toBe('/konten?konto=g&verbinden=ja');
     expect(text(fixture, 'spending-gap')).toContain('Miete, Lastschriften und Überweisungen fehlen');
     expect(text(fixture, 'year-figures')).toContain('790 €');
     expect(text(fixture, 'spending-title')).toBe('Juni 2026 (bisher)');

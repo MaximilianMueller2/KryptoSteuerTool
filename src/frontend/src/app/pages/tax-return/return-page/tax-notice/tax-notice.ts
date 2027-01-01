@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { Alert } from '../../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../../core/api/ks-api';
+import { ChoiceOption, ChoicePicker } from '../../../../core/choice/choice';
 import { AssessmentNotice, Receipt, TaxReturnView } from '../../../../core/api/models';
 import { germanDay } from '../../../../core/dates';
 import { BoxField, NumberField } from '../../catalog';
@@ -22,7 +23,7 @@ const FIELDS: (NumberField & { key: NoticeKey })[] = [
 /** Steuerbescheid abschreiben und mit den eigenen Zahlen bei der Abgabe vergleichen. Bewertet nichts und rät zu nichts. */
 @Component({
   selector: 'ks-tax-notice',
-  imports: [Alert, DecimalPipe, MatButtonModule, MatIconModule, AmountField, ProfileFieldBox, ReceiptBox],
+  imports: [Alert, ChoicePicker, DecimalPipe, MatButtonModule, MatIconModule, AmountField, ProfileFieldBox, ReceiptBox],
   templateUrl: './tax-notice.html',
   styleUrl: './tax-notice.scss',
 })
@@ -40,6 +41,7 @@ export class TaxNotice {
   protected readonly draft = signal<AssessmentNotice>({});
   /** Der Betrag steht ohne Vorzeichen im Feld, darüber die Auswahl. */
   protected readonly pays = signal(false);
+  protected readonly results: ChoiceOption<'gets' | 'pays'>[] = [{ id: 'gets', label: 'Ich bekomme Geld zurück' }, { id: 'pays', label: 'Ich muss nachzahlen' }];
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly amountField = computed<NumberField>(() => ({ key: 'result', label: this.pays() ? 'Nachzahlung' : 'Erstattung', hint: 'Der Betrag, den du bekommst oder zahlst' }));

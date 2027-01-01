@@ -39,6 +39,7 @@ const MENU: SearchEntry[] = NAV_AREAS.flatMap((a) => [
 export const ENTRIES: SearchEntry[] = [
   ...MENU,
   { title: 'Passende Börse finden', about: 'Welche Börse oder welcher Broker kann, was ich brauche?', icon: 'travel_explore', link: '/konten/finden', words: 'Vergleich Gebühren MiCA Lizenz Insolvenz Pleite Einlagensicherung sicher günstig Anbieter Broker' },
+  { title: 'Hilfe zu deinen Konten', about: 'Woher bekomme ich die Datei, und was passiert beim Verbinden?', icon: 'help_outline', link: '/konten/hilfe', words: 'Anleitung Export CSV API Key Schlüssel Scalable Trade Republic Enable Banking trennen Seed Adresse' },
   { title: 'Marktlage OG-Coins', about: 'Wie steht es um Ethereum, XRP und die anderen alten Coins?', icon: 'history_edu', link: '/markt/krypto/lage/og-coins', words: 'ETH Litecoin Cardano Dogecoin Urgesteine' },
   { title: 'Marktlage Altcoins', about: 'Wie steht es um die neueren Coins?', icon: 'scatter_plot', link: '/markt/krypto/lage/altcoins', words: 'Solana BNB Dominanz Altcoin Season Stablecoins' },
   view('Ein Aktienmarkt genau', 'Woher kam die Entwicklung, und was steckt drin?', 'pie_chart', '/markt/aktien/lage', 'genau', 'Steckbrief Termine Fed EZB Zinsentscheid Währung Wechselkurs Ausschüttungen Dividende größte Firmen Branchen Inflation Arbeitslosigkeit OECD ETF Zusammensetzung'),

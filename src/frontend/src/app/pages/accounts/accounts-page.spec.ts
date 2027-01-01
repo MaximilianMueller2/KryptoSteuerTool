@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
-import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
+import { Router } from '@angular/router';
 import { AccountsPage } from './accounts-page';
 import { UploadService } from '../../core/upload/upload-service';
 import { BatchImport } from '../../core/upload/batch-import/batch-import';
@@ -15,34 +15,13 @@ const stats = (id: string, name: string, transactions: number): AccountStats => 
   id, name, platform: name, type: 'Exchange', transactions, years: transactions ? [2024, 2025] : [], imports: transactions ? 1 : 0, lastImportAtUtc: null,
 });
 
-function input(fixture: Parameters<typeof el>[0], id: string, value: string): void {
-  const field = el(fixture, id) as HTMLInputElement;
-  field.value = value;
-  field.dispatchEvent(new Event('input'));
-}
-/** Tippt in die Suche und liefert die Einträge der Liste (sie liegt außerhalb der Seite). */
-async function search(fixture: Parameters<typeof el>[0], query: string): Promise<HTMLElement[]> {
-  el(fixture, 'provider-search')!.dispatchEvent(new Event('focusin'));
-  input(fixture, 'provider-search', query);
+/** Öffnet das Menü einer Karte; es liegt außerhalb der Seite. */
+async function menu(fixture: Parameters<typeof el>[0], account: string): Promise<(id: string) => HTMLElement | null> {
+  (el(fixture, `more-${account}`) as HTMLElement).click();
   await fixture.whenStable();
-  return Array.from(document.querySelectorAll<HTMLElement>('mat-option'));
+  return (id) => document.querySelector<HTMLElement>(`.mat-mdc-menu-panel [data-testid="${id}"]`);
 }
-async function pick(fixture: Parameters<typeof el>[0], query: string, option: string): Promise<void> {
-  (await search(fixture, query)).find((o) => o.dataset['testid'] === option)!.click();
-  await fixture.whenStable();
-}
-async function openForm(fixture: Parameters<typeof el>[0]): Promise<void> {
-  (el(fixture, 'add-account') as HTMLButtonElement).click();
-  await fixture.whenStable();
-}
-const field = (name: string, label: string, secret = true) => ({ name, label, secret, lines: false });
-const fields = [field('apiKey', 'API-Key', false), field('secret', 'Secret'), field('passphrase', 'Passphrase')];
-const status = (configured: boolean) => ({ configured, accountType: configured ? 'uta' : null, warnings: configured ? ['Schreibrecht aktiv'] : [], lastSyncAtUtc: null, lastSyncSummary: null, fields });
-const syncResult = {
-  import: { rowsRead: 10, new: 8, duplicates: 2, needsReview: 0, errors: [], unknownTypes: [], warnings: [] },
-  failedSections: ['Earn'], warnings: ['Hinweis'],
-  balanceMismatches: [{ symbol: 'USDT', exchangeBalance: 100, computedHolding: 90, difference: 10 }], balanceCheckSkipped: null,
-};
+const inWindow = (id: string) => document.querySelector<HTMLElement>(`ks-connect-window [data-testid="${id}"]`);
 
 const ledger = (accountId: string, account: string, overrides: Partial<AccountLedgerStatus> = {}): AccountLedgerStatus => ({
   accountId, account, platform: account, identifier: null, transactionCount: 91,
@@ -54,122 +33,89 @@ const ledger = (accountId: string, account: string, overrides: Partial<AccountLe
 });
 
 describe('AccountsPage', () => {
-  it('bietet die API-Anbindung nur an, wo es eine gibt', async () => {
+  afterEach(() => TestBed.inject(MatDialog).closeAll());
+
+  it('sagt auf jeder Karte oben rechts, was möglich ist, und öffnet dort das Fenster', async () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();
-    http.expectOne('/api/accounts').flush([tr, bitget]);
+    http.expectOne('/api/accounts').flush([tr, bitget, { ...bitget, id: 'o1', name: 'OKX', platform: 'OKX' }]);
     await fixture.whenStable();
-    http.expectOne('/api/accounts/b1/bitget').flush(status(false));
+    const badges = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('[data-testid="connection-badge"]')];
+    expect(badges.map((b) => b.textContent?.trim())).toEqual(['Verbinden', 'Verbinden', 'Datei hochladen']);
+    http.expectNone('/api/accounts/b1/bitget');
+    badges[1].click();
     await fixture.whenStable();
-
-    expect((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="account"]').length).toBe(2);
-    expect((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="api-key"]').length).toBe(1);
-    // Zugeklappt, bis man die Anbindung will.
-    const connection = el(fixture, 'api-connection') as HTMLDetailsElement;
-    expect(connection.open).toBe(false);
-    expect([...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="connection-badge"]')].map((b) => b.getAttribute('data-state'))).toEqual(['possible', 'possible']);
-    (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('[data-state="possible"]')[1].click();
-    await fixture.whenStable();
-    expect(connection.open).toBe(true);
-    expect(text(fixture, 'no-login')).toContain('Passwort braucht die App nie');
+    expect(inWindow('way-api')).not.toBeNull();
   });
 
-  it('öffnet von der Startseite aus gleich die Suche und räumt die Adresse danach auf', async () => {
-    const { create } = setup(AccountsPage);
+  it('führt über das Menü zu Datei, Angaben und Hilfe', async () => {
+    const { http, create } = setup(AccountsPage);
+    const fixture = create();
+    http.expectOne('/api/accounts').flush([bitget]);
+    await fixture.whenStable();
+    const item = await menu(fixture, 'Bitget');
+    expect(item('help-Bitget')!.getAttribute('href')).toBe('/konten/hilfe?anbieter=Bitget&art=Exchange');
+    item('edit-Bitget')!.click();
+    await fixture.whenStable();
+    expect((inWindow('form-name') as HTMLInputElement).value).toBe('Bitget');
+  });
+
+  it('öffnet das Fenster über die Adresse und räumt sie beim Schließen auf', async () => {
+    const { http, create } = setup(AccountsPage);
     const router = TestBed.inject(Router);
-    await router.navigateByUrl('/?neu=ja');
-    const fixture = create();
-    await fixture.whenStable();
-    expect(el(fixture, 'provider-search')).not.toBeNull();
-    (el(fixture, 'form-cancel') as HTMLButtonElement).click();
-    await fixture.whenStable();
-    expect(el(fixture, 'add-card')).toBeNull();
-    expect(router.url).toBe('/');
-  });
-
-  it('öffnet das Formular mit dem Anbieter aus dem Finder und führt sonst dorthin', async () => {
-    const { http, create } = setup(AccountsPage, [{ provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({})), snapshot: { queryParamMap: convertToParamMap({ anbieter: 'Kraken' }) } } }]);
-    const fixture = create();
-    http.expectOne('/api/accounts').flush([]);
-    await fixture.whenStable();
-    expect(text(fixture, 'chosen')).toContain('Kraken');
-    (el(fixture, 'form-cancel') as HTMLButtonElement).click();
-    await fixture.whenStable();
-    expect(el(fixture, 'add-card')).toBeNull();
-    expect(el(fixture, 'find-venue')!.getAttribute('href')).toBe('/konten/finden');
-  });
-
-  it('sucht nur nach Banken, wenn jemand ein Bankkonto verbinden will', async () => {
-    const { http, create } = setup(AccountsPage, [{ provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({})), snapshot: { queryParamMap: convertToParamMap({ art: 'bank' }) } } }]);
-    const fixture = create();
-    http.expectOne('/api/accounts').flush([]);
-    await fixture.whenStable();
-    expect(text(fixture, 'account-form')).toContain('Deine Bank suchen');
-    const input = el(fixture, 'provider-search') as HTMLInputElement;
-    input.dispatchEvent(new Event('focusin'));
-    await fixture.whenStable();
-    expect(document.querySelector('[data-testid="bank-ING"]')).not.toBeNull();
-    expect(document.querySelector('[data-testid^="provider-"]:not(input)')).toBeNull();
-  });
-
-  it('speichert den Key, leert danach das Formular und zeigt Rechte-Warnungen', async () => {
-    const { http, create } = setup(AccountsPage);
-    const fixture = create();
-    http.expectOne('/api/accounts').flush([bitget]);
-    await fixture.whenStable();
-    http.expectOne('/api/accounts/b1/bitget').flush(status(false));
-    await fixture.whenStable();
-
-    for (const [id, value] of [['api-key', 'k'], ['secret', 's'], ['passphrase', 'p']]) {
-      const input = el(fixture, id) as HTMLInputElement;
-      input.value = value;
-      input.dispatchEvent(new Event('input'));
+    for (const [url, id, left] of [['/?neu=ja', 'provider-search', '/'], ['/?anbieter=Kraken', 'form-name', '/'], ['/?art=bank', 'provider-search', '/'], ['/?konto=b1&verbinden=ja', 'way-api', '/?konto=b1']]) {
+      await router.navigateByUrl(url);
+      const fixture = create();
+      http.expectOne('/api/accounts').flush([bitget]);
+      await fixture.whenStable();
+      expect(inWindow(id), url).not.toBeNull();
+      inWindow('connect-close')!.click();
+      await fixture.whenStable();
+      await vi.waitFor(() => expect(router.url).toBe(left));
+      expect(el(fixture, 'find-venue')!.getAttribute('href')).toBe('/konten/finden');
+      fixture.destroy();
+      http.match(() => true);
     }
-    await fixture.whenStable();
-    (el(fixture, 'save-key') as HTMLButtonElement).click();
-    const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/accounts/b1/bitget');
-    expect(put.request.body).toEqual({ apiKey: 'k', secret: 's', passphrase: 'p' });
-    put.flush(status(true));
-    await fixture.whenStable();
-
-    expect(el(fixture, 'api-key')).toBeNull();
-    // Holt die Buchungen gleich mit.
-    http.expectOne((r) => r.method === 'POST' && r.url === '/api/accounts/b1/bitget/sync').flush(syncResult);
-    expect(text(fixture, 'configured')).toContain('Unified Trading Account');
-    expect(text(fixture, 'key-warning')).toContain('Schreibrecht');
   });
 
-  it('synchronisiert und zeigt Ergebnis, Fehlabschnitte und Saldo-Abweichungen', async () => {
+  it('zeigt fehlende Käufe und abweichende Bestände offen auf der Karte', async () => {
     const { http, create } = setup(AccountsPage);
+    const wallet = { id: 'w1', name: 'Ledger', type: 'Wallet', platform: 'Ledger', country: null, subAccount: null, identifier: 'bc1' };
+    const link = (accountId: string, provider: string) => ({ accountId, account: accountId, provider, bookings: false, live: false, providerName: provider, running: false, lastSyncAtUtc: '2026-12-29T10:00:00Z', error: null, newTransactions: 0 });
+    TestBed.inject(ConnectionStore).reload();
+    http.expectOne('/api/connections').flush({ running: false, accounts: [link('t1', 'bank'), link('w1', 'wallet')] });
     const fixture = create();
-    http.expectOne('/api/accounts').flush([bitget]);
+    http.expectOne('/api/accounts').flush([tr, wallet]);
     await fixture.whenStable();
-    http.expectOne('/api/accounts/b1/bitget').flush(status(true));
+    http.match('/api/accounts/t1/bank').forEach((r) => r.flush({ configured: true, newerCount: 3, newestOn: '2026-12-24' }));
+    http.match('/api/accounts/w1/wallet').forEach((r) => r.flush({ configured: true, addresses: [], differences: [{ symbol: 'BTC', exchangeBalance: 0.5, computedHolding: 0.3, difference: 0.2 }] }));
+    http.expectOne('/api/connections/balances').flush({
+      pricesAtUtc: null, eurPrices: {},
+      accounts: [{ accountId: 't1', atUtc: '2026-12-27T10:00:00Z', error: null, totalEur: 250.5, withoutPrice: [], onlyCash: true, items: [{ asset: 'EUR', amount: 250.5, eurPrice: 1, eurValue: 250.5 }] }],
+    });
     await fixture.whenStable();
-
-    (el(fixture, 'sync') as HTMLButtonElement).click();
-    http.expectOne((r) => r.method === 'POST' && r.url === '/api/accounts/b1/bitget/sync').flush(syncResult);
-    http.expectOne((r) => r.method === 'GET' && r.url === '/api/accounts/b1/bitget').flush(status(true));
-    await fixture.whenStable();
-
-    expect(text(fixture, 'sync-result')).toContain('8');
-    expect(text(fixture, 'failed-sections')).toContain('Earn');
-    expect(text(fixture, 'mismatches')).toContain('USDT');
+    expect(text(fixture, 'newer')).toMatch(/3 Bewegungen.*24\.12\.2026/);
+    expect(text(fixture, 'wallet-differences')).toContain('BTC: 0,5 in der Wallet, 0,3 laut Buchungen');
+    expect(text(fixture, 'balance-total')).toBe('250,50 €');
+    expect(text(fixture, 'live-balance')).toContain('27.12.');
+    expect(text(fixture, 'connection-badge')).toContain('Verbunden');
   });
 
-  it('zeigt Fehler des Syncs', async () => {
+  it('zeigt die letzten Umsätze einer Bank erst auf Wunsch', async () => {
     const { http, create } = setup(AccountsPage);
+    TestBed.inject(ConnectionStore).reload();
+    http.expectOne('/api/connections').flush({ running: false, accounts: [{ accountId: 'g1', account: 'Giro', provider: 'bank', bookings: false, live: false, providerName: 'ING', running: false, lastSyncAtUtc: null, error: null, newTransactions: 0 }] });
     const fixture = create();
-    http.expectOne('/api/accounts').flush([bitget]);
+    http.expectOne('/api/accounts').flush([{ ...tr, id: 'g1', name: 'Giro', type: 'Bank', platform: 'ING', identifier: null }]);
     await fixture.whenStable();
-    http.expectOne('/api/accounts/b1/bitget').flush(status(true));
+    http.expectNone('/api/accounts/g1/bank/moves');
+    const list = el(fixture, 'bank-moves') as HTMLDetailsElement;
+    list.open = true;
+    list.dispatchEvent(new Event('toggle'));
     await fixture.whenStable();
-
-    (el(fixture, 'sync') as HTMLButtonElement).click();
-    http.expectOne('/api/accounts/b1/bitget/sync').flush({ detail: 'Bitget lehnt den Key ab.' }, { status: 400, statusText: 'Bad Request' });
+    http.expectOne('/api/accounts/g1/bank/moves').flush([{ day: '2026-12-24', amount: -12.3, currency: 'EUR', name: 'Laden', purpose: 'Einkauf', kind: null }]);
     await fixture.whenStable();
-
-    expect(text(fixture, 'error')).toContain('lehnt');
+    expect(text(fixture, 'bank-moves')).toMatch(/24\.12\..*Laden.*Einkauf.*-12,30.€/);
   });
 
   const balances = {
@@ -230,41 +176,11 @@ describe('AccountsPage', () => {
     const fixture = create();
     http.expectOne('/api/accounts').flush([bitvavo]);
     await fixture.whenStable();
-    http.expectOne('/api/accounts/v1/bitvavo').flush(status(true));
     http.expectOne('/api/connections/balances').flush(balances);
     await fixture.whenStable();
 
     expect(text(fixture, 'balance-total')).toBe('ca. 40.100,00 €');
     expect(text(fixture, 'balance-unpriced')).toContain('NEUCOIN');
-  });
-
-  it('zeigt für einen mehrzeiligen Schlüssel ein großes Feld mit dem Namen des Anbieters', async () => {
-    const { http, create } = setup(AccountsPage);
-    const fixture = create();
-    http.expectOne('/api/accounts').flush([bitvavo]);
-    await fixture.whenStable();
-    http.expectOne('/api/accounts/v1/bitvavo').flush({ ...status(false), fields: [fields[0], { ...field('secret', 'Privater Schlüssel'), lines: true }] });
-    await fixture.whenStable();
-
-    expect(el(fixture, 'secret')!.tagName).toBe('TEXTAREA');
-    expect(text(fixture, 'api-connection')).toContain('Privater Schlüssel');
-    expect((el(fixture, 'save-key') as HTMLButtonElement).disabled).toBe(true);
-  });
-
-  it('verlangt bei Bitvavo keine Passphrase', async () => {
-    const { http, create } = setup(AccountsPage);
-    const fixture = create();
-    http.expectOne('/api/accounts').flush([bitvavo]);
-    await fixture.whenStable();
-    http.expectOne('/api/accounts/v1/bitvavo').flush({ ...status(false), fields: fields.slice(0, 2) });
-    await fixture.whenStable();
-
-    expect(el(fixture, 'passphrase')).toBeNull();
-    input(fixture, 'api-key', 'k');
-    input(fixture, 'secret', 's');
-    await fixture.whenStable();
-    (el(fixture, 'save-key') as HTMLButtonElement).click();
-    expect(http.expectOne((r) => r.method === 'PUT' && r.url === '/api/accounts/v1/bitvavo').request.body).toEqual({ apiKey: 'k', secret: 's' });
   });
 
   it('lädt nach dem automatischen Abruf neu und zeigt je Konto, wenn er gescheitert ist', async () => {
@@ -278,7 +194,6 @@ describe('AccountsPage', () => {
     const fixture = create();
     http.expectOne('/api/accounts').flush([bitvavo]);
     await fixture.whenStable();
-    http.expectOne('/api/accounts/v1/bitvavo').flush(status(true));
     await fixture.whenStable();
 
     connections.reload();
@@ -289,35 +204,22 @@ describe('AccountsPage', () => {
     expect(text(fixture, 'connection-error')).toContain('nicht erreichbar');
   });
 
-  it('nimmt bei Scalable die Depotnummer und erklärt, dass Exporte nötig sind', async () => {
-    const { http, create } = setup(AccountsPage);
-    const fixture = create();
-    http.expectOne('/api/accounts').flush([{ id: 's1', name: 'Scalable', type: 'Broker', platform: 'Scalable Capital', country: 'DE', subAccount: null }]);
-    await fixture.whenStable();
-
-    expect(text(fixture, 'missing-Scalable')).toBe('Depotnummer ergänzen');
-    expect(text(fixture, 'manual-hint')).toContain('Export');
-    await openForm(fixture);
-    await pick(fixture, 'ing', 'provider-ING');
-    expect((el(fixture, 'add-card') as HTMLElement).textContent).toContain('Depotnummer');
-    expect((el(fixture, 'add-card') as HTMLElement).textContent).not.toContain('Kunden-ID');
-  });
-
   it('bietet Löschen nur für Konten ohne Buchungen an und lädt danach neu', async () => {
     const { http, create } = setup(AccountsPage);
     TestBed.inject(OverviewStore).overview.set({ ...emptyOverview, accountStats: [stats('t1', 'Trade Republic', 91), stats('b1', 'Bitget', 0)] });
     const fixture = create();
     http.expectOne('/api/accounts').flush([tr, bitget]);
     await fixture.whenStable();
-    http.expectOne('/api/accounts/b1/bitget').flush(status(false));
     http.expectOne('/api/ledger').flush([ledger('t1', 'Trade Republic')]);
     await fixture.whenStable();
 
-    expect(el(fixture, 'delete-Trade Republic')).toBeNull();
+    expect((await menu(fixture, 'Trade Republic'))('delete-Trade Republic')).toBeNull();
+    document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click();
+    await fixture.whenStable();
     expect(text(fixture, 'ledger-meta')).toContain('91');
 
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
-    (el(fixture, 'delete-Bitget') as HTMLButtonElement).click();
+    (await menu(fixture, 'Bitget'))('delete-Bitget')!.click();
     http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/accounts/b1').flush(null);
     http.expectOne('/api/accounts').flush([tr]);
     flushOverview(http, { accountStats: [stats('t1', 'Trade Republic', 91)] });
@@ -332,184 +234,16 @@ describe('AccountsPage', () => {
     const fixture = create();
     http.expectOne('/api/accounts').flush([tr, bitget]);
     await fixture.whenStable();
-    http.expectOne('/api/accounts/b1/bitget').flush(status(false));
     await fixture.whenStable();
 
     const cards = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="account"]')).map((c) => c.textContent ?? '');
-    expect(cards[0]).toContain('Broker / Depot · Deutschland');
-    expect(cards[1]).toContain('Börse · Seychellen');
+    expect(cards[0]).toMatch(/Broker mit Depot.*· Deutschland/);
+    expect(cards[1]).toMatch(/Kryptobörse.*· Seychellen/);
     expect(text(fixture, 'identifier-Trade Republic')).toBe('Depot 123');
     expect(el(fixture, 'missing-Trade Republic')).toBeNull();
     expect(text(fixture, 'missing-Bitget')).toBe('UID ergänzen');
-  });
-
-  it('legt ein Konto mit Vorlage und Kennung an', async () => {
-    const { http, create } = setup(AccountsPage);
-    const fixture = create();
-    http.expectOne('/api/accounts').flush([]);
-    await fixture.whenStable();
-    expect(el(fixture, 'upload-card')).not.toBeNull();
-
-    await openForm(fixture);
-    await pick(fixture, 'bitv', 'provider-Bitvavo');
-    expect((el(fixture, 'form-name') as HTMLInputElement).value).toBe('Bitvavo');
-    expect(fixture.nativeElement.textContent).toContain('Kunden-ID');
-    input(fixture, 'form-identifier', ' 4711 ');
-    await fixture.whenStable();
-    (el(fixture, 'form-save') as HTMLButtonElement).click();
-
-    const post = http.expectOne((r) => r.method === 'POST' && r.url === '/api/accounts');
-    expect(post.request.body).toEqual({ name: 'Bitvavo', type: 'Exchange', platform: 'Bitvavo', country: 'NL', subAccount: null, identifier: '4711' });
-    post.flush({ id: 'v1', name: 'Bitvavo', type: 'Exchange', platform: 'Bitvavo', country: 'NL', subAccount: null, identifier: '4711' });
-    http.expectOne('/api/accounts').flush([{ id: 'v1', name: 'Bitvavo', type: 'Exchange', platform: 'Bitvavo', country: 'NL', subAccount: null, identifier: '4711' }]);
-    flushOverview(http);
-    await fixture.whenStable();
-
-    expect(el(fixture, 'add-card')).toBeNull();
-    expect(text(fixture, 'identifier-Bitvavo')).toBe('4711');
-    expect(el(fixture, 'missing-Bitvavo')).toBeNull();
-  });
-
-  it('sucht den Anbieter mit Logo, ermittelt Art und Land und zeigt sofort die Anleitung', async () => {
-    const { http, create } = setup(AccountsPage);
-    const fixture = create();
-    http.expectOne('/api/accounts').flush([]);
-    await fixture.whenStable();
-    await openForm(fixture);
-    expect(el(fixture, 'form-save')).toBeNull();
-
-    const options = await search(fixture, 'byb');
-    expect(options.map((o) => o.dataset['testid'])).toEqual(['provider-Bybit', 'provider-custom']);
-    expect(options[0].querySelector('img')?.getAttribute('src')).toBe('logos/bybit.svg');
-
-    await pick(fixture, 'ByBit', 'provider-Bybit');
-    expect(text(fixture, 'chosen-type')).toBe('Börse · Österreich');
-    expect((el(fixture, 'form-name') as HTMLInputElement).value).toBe('Bybit');
-    expect(text(fixture, 'guide-note')).toContain('getrennte Plattformen');
-    expect(text(fixture, 'guide-file')).toContain('Transaction Log');
-    expect(el(fixture, 'guide-help')?.getAttribute('href')).toContain('https://www.bybit.com/');
-    // Abruf und Datei gehen direkt.
-    expect(text(fixture, 'guide-api')).toContain('Read-Only');
-    expect(el(fixture, 'guide-direct')).not.toBeNull();
-    expect(el(fixture, 'template')).toBeNull();
-    expect(el(fixture, 'guide-no-api')).toBeNull();
-
-    (el(fixture, 'change-provider') as HTMLButtonElement).click();
-    await fixture.whenStable();
-    // Ehrlich: Einen Key von OKX kann die App nicht verwenden.
-    await pick(fixture, 'okx', 'provider-OKX');
-    expect(text(fixture, 'guide-no-api')).toContain('noch nicht nutzen');
-    expect(el(fixture, 'guide-api')).toBeNull();
-    expect(el(fixture, 'template')?.getAttribute('href')).toBe('vorlagen/buchungen.csv');
-
-    (el(fixture, 'change-provider') as HTMLButtonElement).click();
-    await fixture.whenStable();
-    await pick(fixture, 'bitget', 'provider-Bitget');
-    expect(text(fixture, 'guide-api')).toContain('nur Leserechte');
-    expect(el(fixture, 'guide-direct')).not.toBeNull();
-    expect(el(fixture, 'template')).toBeNull();
-  });
-
-  it('nimmt mit der Eingabetaste den genauen Namen und rät sonst nichts', async () => {
-    const { http, create } = setup(AccountsPage);
-    const fixture = create();
-    http.expectOne('/api/accounts').flush([]);
-    await fixture.whenStable();
-    await openForm(fixture);
-    const enter = async () => {
-      el(fixture, 'provider-search')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
-      await fixture.whenStable();
-    };
-
-    await search(fixture, 'bit');
-    await enter();
-    expect(el(fixture, 'chosen')).toBeNull();
-    // Kraken oder Kraken Futures? Erst der ganze Name ist eindeutig.
-    await search(fixture, 'krak');
-    await enter();
-    expect(el(fixture, 'chosen')).toBeNull();
-    await search(fixture, 'kraken');
-    await enter();
-    expect(text(fixture, 'chosen')).toContain('Kraken');
-    expect(text(fixture, 'chosen')).not.toContain('Futures');
-  });
-
-  it('nimmt mit der Eingabetaste den einzigen Treffer auch beim halben Namen', async () => {
-    const { http, create } = setup(AccountsPage);
-    const fixture = create();
-    http.expectOne('/api/accounts').flush([]);
-    await fixture.whenStable();
-    await openForm(fixture);
-    await search(fixture, 'coinb');
-    el(fixture, 'provider-search')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
-    await fixture.whenStable();
-    expect(text(fixture, 'chosen-type')).toBe('Börse · Luxemburg');
-  });
-
-  it('fragt bei unbekannten Anbietern nach der Art und erklärt den Unterschied', async () => {
-    const { http, create } = setup(AccountsPage);
-    const fixture = create();
-    http.expectOne('/api/accounts').flush([]);
-    await fixture.whenStable();
-    await openForm(fixture);
-
-    await pick(fixture, 'Meine Paperwallet', 'provider-custom');
-    expect(el(fixture, 'form-save')).toBeNull();
-    expect(text(fixture, 'kind-Exchange')).toContain('kaufst und tauschst du Kryptowerte direkt');
-    expect(text(fixture, 'kind-Broker')).toContain('Aktien und ETFs');
-    (el(fixture, 'kind-Wallet') as HTMLButtonElement).click();
-    await fixture.whenStable();
-    expect(fixture.nativeElement.textContent).toContain('niemals Seed-Phrase');
-
-    input(fixture, 'form-name', '');
-    await fixture.whenStable();
-    expect((el(fixture, 'form-save') as HTMLButtonElement).disabled).toBe(true);
-    input(fixture, 'form-name', 'Tresor');
-    input(fixture, 'form-identifier', 'bc1qxyz');
-    await fixture.whenStable();
-    (el(fixture, 'form-save') as HTMLButtonElement).click();
-
-    const post = http.expectOne((r) => r.method === 'POST' && r.url === '/api/accounts');
-    expect(post.request.body).toEqual({ name: 'Tresor', type: 'Wallet', platform: 'Meine Paperwallet', country: null, subAccount: null, identifier: 'bc1qxyz' });
-  });
-
-  it('öffnet beim leeren Konto die Anleitung und erkennt den Anbieter trotz anderer Schreibweise', async () => {
-    const { http, create } = setup(AccountsPage);
-    TestBed.inject(OverviewStore).refresh();
-    const fixture = create();
-    http.expectOne('/api/accounts').flush([{ ...bitget, id: 'y1', name: 'ByBit', platform: 'ByBit', country: null }, tr]);
-    flushOverview(http, { accountStats: [stats('y1', 'ByBit', 0), stats('t1', 'Trade Republic', 91)] });
-    await fixture.whenStable();
-
-    const guides = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLDetailsElement>('[data-testid="card-guide"]'));
-    // Broker stehen vor den Börsen.
-    expect(guides.map((g) => g.open)).toEqual([false, true]);
-    expect(guides[1].textContent).toContain('Transaction Log');
-    expect(text(fixture, 'missing-ByBit')).toBe('UID und Land ergänzen');
-    expect((fixture.nativeElement as HTMLElement).querySelector('[data-account="ByBit"] img')?.getAttribute('src')).toBe('logos/bybit.svg');
-  });
-
-  it('bearbeitet die Angaben eines Kontos und zeigt einen Namenskonflikt', async () => {
-    const { http, create } = setup(AccountsPage);
-    const fixture = create();
-    http.expectOne('/api/accounts').flush([tr]);
-    await fixture.whenStable();
-
-    (el(fixture, 'edit-Trade Republic') as HTMLButtonElement).click();
-    await fixture.whenStable();
-    expect((el(fixture, 'form-identifier') as HTMLInputElement).value).toBe('Depot 123');
-    input(fixture, 'form-name', 'Bitget');
-    input(fixture, 'form-identifier', 'Depot 999');
-    await fixture.whenStable();
-    (el(fixture, 'form-save') as HTMLButtonElement).click();
-
-    const patch = http.expectOne((r) => r.method === 'PATCH' && r.url === '/api/accounts/t1');
-    expect(patch.request.body).toEqual({ name: 'Bitget', type: 'Broker', country: 'DE', subAccount: '', identifier: 'Depot 999' });
-    patch.flush({ detail: 'Ein Konto „Bitget“ existiert bereits.' }, { status: 409, statusText: 'Conflict' });
-    await fixture.whenStable();
-
-    expect(text(fixture, 'error')).toContain('existiert bereits');
-    expect(el(fixture, 'form-save')).not.toBeNull();
+    // Erklärungen stehen in der Hilfe, auf der Karte klappen höchstens Buchungen auf.
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="account"] details').length).toBe(0);
   });
 
   it('zeigt je Konto, bis wann der Datenbestand lückenlos ist, wann er aktualisiert wurde und bietet die CSV an', async () => {
@@ -517,7 +251,6 @@ describe('AccountsPage', () => {
     const fixture = create();
     http.expectOne('/api/accounts').flush([bitget, tr]);
     await fixture.whenStable();
-    http.expectOne('/api/accounts/b1/bitget').flush(status(true));
     http.expectOne('/api/ledger').flush([
       ledger('b1', 'Bitget'),
       ledger('t1', 'Trade Republic', {
@@ -589,7 +322,6 @@ describe('AccountsPage', () => {
     // Ein neu angelegtes Konto erscheint sofort.
     http.expectOne('/api/accounts').flush([bitget]);
     http.match('/api/ledger').forEach((r) => r.flush([]));
-    http.match('/api/accounts/b1/bitget').forEach((r) => r.flush(status(false)));
     flushOverview(http);
     await fixture.whenStable();
 

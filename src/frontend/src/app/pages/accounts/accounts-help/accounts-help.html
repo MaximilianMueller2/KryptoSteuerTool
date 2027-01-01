@@ -1,0 +1,85 @@
+<header class="page-head">
+  <div class="title"><h1 i18n="@@help.title">Hilfe zu deinen Konten</h1><ks-page-info><ng-container i18n="@@help.lead">So kommen deine Daten in die App, was beim Verbinden passiert und wie du es wieder beendest.</ng-container></ks-page-info></div>
+</header>
+
+<section class="panel search"><ks-provider-search (chosen)="choose($event.name, $event.type)" (custom)="choose($event, null)" /></section>
+
+@if (provider(); as p) {
+  <div class="who"><ks-provider-logo size="large" [name]="name()" [logo]="p.logo" /><div><h2 data-testid="help-name">{{ name() }}</h2><span class="muted">{{ kind() }}</span></div>
+    <span class="grow"></span><a matButton="outlined" routerLink="/konten" [queryParams]="{ anbieter: name() }" data-testid="help-add" i18n="@@accounts.add">Konto hinzufügen</a></div>
+  @if (p.note) { <div class="banner info" data-testid="guide-note"><mat-icon>info</mat-icon><span class="grow">{{ p.note }}</span></div> }
+
+  @if (p.type !== 'Bank') {
+    <section class="panel" data-testid="help-file"><h3 i18n="@@help.file">Die Datei mit deinen Buchungen</h3><ks-file-guide [provider]="p" [name]="name()" />
+      @if (p.type === 'Wallet') { <p class="muted" i18n="@@guide.wallet">Für die Buchungen brauchst du oft gar keine Datei: Überweisungen von deiner Börse an diese Wallet ordnest du später im Schritt „Prüfen“ mit einem Klick zu.</p> }
+    </section>
+  }
+
+  <section class="panel" data-testid="help-way">
+    <h3 i18n="@@help.auto">Automatisch aktuell bleiben</h3>
+    @switch (way()) {
+      @case ('api') {
+        <dl>
+          <dt i18n="@@help.what">Was geholt wird</dt><dd i18n="@@help.apiWhat">Kontostand und neue Buchungen. Solange die App offen ist, sieht sie alle zehn Sekunden nach.</dd>
+          <dt i18n="@@help.need">Was du brauchst</dt><dd><ol>@for (s of p.api!.steps; track s) { <li>{{ s }}</li> }</ol></dd>
+          <dt i18n="@@help.sees">Wer etwas sieht</dt><dd i18n="@@help.apiSees">Nur die Börse selbst. Der Schlüssel liegt verschlüsselt auf deinem Rechner und darf nur lesen, nicht handeln und nichts auszahlen.</dd>
+          <dt i18n="@@help.end">So beendest du es</dt><dd i18n="@@help.apiEnd">Beim Konto oben rechts auf die Verbindung und dann auf „Trennen“ klicken. Lösche den Schlüssel danach auch bei der Börse.</dd>
+        </dl>
+      }
+      @case ('bank') {
+        <dl>
+          <dt i18n="@@help.what">Was geholt wird</dt><dd>@if (p.type === 'Bank') { <ng-container i18n="@@help.bankWhat">Guthaben und Umsätze, alle acht Stunden. Öfter erlauben es die Banken nicht.</ng-container> } @else { <ng-container i18n="@@help.brokerWhat">Dein Guthaben, alle acht Stunden, und ein Hinweis, sobald Bewegungen in der App noch fehlen. Aktien, ETFs und Coins gibt es dort nur als Datei.</ng-container> }</dd>
+          <dt i18n="@@help.need">Was du brauchst</dt><dd i18n="@@help.bankNeed">Die Anmeldung bei deiner Bank. Beim ersten Konto kommt eine einmalige, kostenlose Einrichtung bei Enable Banking dazu, etwa zehn Minuten. Alle paar Monate bestätigst du die Freigabe neu.</dd>
+          <dt i18n="@@help.sees">Wer etwas sieht</dt><dd i18n="@@help.bankSees">Guthaben und Umsätze laufen auf dem Weg zu dir über die Server von Enable Banking, einem Dienst für die gesetzliche Kontoschnittstelle. Zugangsdaten und PIN gibst du nur auf der Seite deiner Bank ein.</dd>
+          @if (p.type !== 'Bank') { <dt i18n="@@help.why">Warum nicht mit Telefonnummer und PIN?</dt><dd i18n="@@bank.whyBroker">Trade Republic verbietet in der Kundenvereinbarung Zugänge außerhalb der eigenen App und kann das Konto dann kündigen.</dd> }
+          <dt i18n="@@help.end">So beendest du es</dt><dd i18n="@@help.bankEnd">Beim Konto oben rechts auf die Verbindung und dann auf „Trennen“ klicken. Die Freigabe kannst du auch bei Enable Banking oder in deinem Online-Banking löschen.</dd>
+        </dl>
+      }
+      @case ('script') {
+        <dl>
+          <dt i18n="@@help.what">Was geholt wird</dt><dd i18n="@@help.scalableWhat">Depot, Guthaben und Kurse, jede Stunde. Käufe und Verkäufe zählt die App nur, um dich an eine neue Datei zu erinnern. Tagesgeld bei Scalable und ein Wertpapierkredit sind nicht dabei.</dd>
+          <dt i18n="@@help.need">Was du brauchst</dt><dd i18n="@@help.scalableNeed">Den Windows-Rechner, auf dem diese App läuft. Beim Verbinden lädst du eine kleine Datei und klickst sie doppelt an. Sie holt das offizielle Programm von Scalable und öffnet dessen Anmeldung. Etwa einmal in der Woche verlangt Scalable eine neue Anmeldung; dann klickst du dieselbe Datei noch einmal an.</dd>
+          <dt i18n="@@help.sees">Wer etwas sieht</dt><dd i18n="@@help.scalableSees">Nur Scalable. Für Wertpapiere bei anderen Brokern fragt das Programm dort Kurse ab; Scalable sieht dabei deren Kennnummern (ISIN), aber keine Mengen. Abgerufen wird nur mit Schreibsperre, Handeln ist damit nicht möglich.</dd>
+          <dt i18n="@@help.end">So beendest du es</dt><dd i18n="@@help.scalableEnd">Beim Konto oben rechts auf die Verbindung und dann auf „Trennen“ klicken. Der stündliche Abruf auf deinem Rechner hört danach von selbst auf.</dd>
+        </dl>
+      }
+      @case ('wallet') {
+        <dl>
+          <dt i18n="@@help.what">Was geholt wird</dt><dd><ul>
+            <li i18n="@@wallet.m1">Bitcoin: Viele Wallets nehmen für jede Zahlung eine neue Adresse. Nimm dann den öffentlichen Kontoschlüssel (xpub, ypub oder zpub) aus den Kontoeinstellungen deiner Wallet, sonst fehlt ein Teil.</li>
+            <li i18n="@@wallet.m2">Ethereum: nur das Hauptnetz, mit 18 bekannten Token. Was auf Arbitrum, Base und anderen Netzen liegt oder direkt gestaktes ETH fehlt.</li>
+            <li i18n="@@wallet.m3">Solana: mit gestaktem SOL und bekannten Token. Unbekannte Token zählen nie, weil jeder eine Fälschung mit gleichem Namen verschicken kann.</li>
+            <li i18n="@@wallet.m4">Coins, die der Abruf nicht abdeckt, zählen weiter laut deinen Buchungen.</li></ul></dd>
+          <dt i18n="@@help.need">Was du brauchst</dt><dd i18n="@@help.walletNeed">Die öffentliche Adresse, an die man dir Coins schickt. Eine Seed-Phrase oder einen privaten Schlüssel gibst du nie ein, hier nicht und nirgends sonst.</dd>
+          <dt i18n="@@help.sees">Wer etwas sieht</dt><dd i18n="@@wallet.m5">Die App fragt mempool.space oder blockstream.info (Bitcoin), PublicNode (Ethereum) und den Dienst der Solana Foundation. Der Dienst sieht die Adresse und deine Internetadresse. Ein Kontoschlüssel bleibt auf deinem Rechner; gefragt wird nach den Adressen, die daraus folgen.</dd>
+          <dt i18n="@@help.tax">Und die Steuer?</dt><dd i18n="@@wallet.m6">Für die Steuer entsteht daraus keine Buchung: Die Blockchain sagt nicht, ob etwas ein Kauf, ein Geschenk oder dein eigener Übertrag war.</dd>
+          <dt i18n="@@help.end">So beendest du es</dt><dd i18n="@@help.walletEnd">Beim Konto oben rechts auf die Verbindung und dann auf „Trennen“ klicken. Die App vergisst dann die Adressen.</dd>
+        </dl>
+      }
+      @default {
+        @if (p.foreignApi) { <p>{{ name() }} <ng-container i18n="@@guide.foreign">bietet eine API an, die App kann sie aber noch nicht nutzen. Du brauchst dort also keinen API-Key anzulegen.</ng-container></p> }
+        @else { <p data-testid="help-manual" i18n="@@help.manual">Das geht bei diesem Anbieter nicht. Lade ab und zu eine neue Datei hoch, spätestens vor der Steuererklärung.</p> }
+      }
+    }
+  </section>
+} @else {
+  <section class="panel" data-testid="help-general">
+    <h3 i18n="@@help.generalTitle">In drei Schritten</h3>
+    <ol>
+      <li i18n="@@help.g1">Unter „Konten“ auf „Konto hinzufügen“ klicken und den Namen deiner Bank, Börse, deines Brokers oder deiner Wallet eintippen.</li>
+      <li i18n="@@help.g2">Den Weg wählen. Die App zeigt zuerst den, der am wenigsten Arbeit macht.</li>
+      <li i18n="@@help.g3">Den Schritten folgen. Danach steht das Konto mit seinem Stand in der Liste.</li>
+    </ol>
+    <p class="muted" i18n="@@help.g4">Suche oben deinen Anbieter, dann steht hier genau, wo du seine Datei findest und was beim Verbinden passiert.</p>
+  </section>
+}
+
+<section class="panel" id="handy" data-testid="help-phone">
+  <h3 i18n="@@help.phone">Exporte vom Handy von selbst einlesen</h3>
+  <ol>
+    <li i18n="@@folder.p1">Lege in OneDrive, Google Drive oder iCloud einen Ordner für Exporte an und wähle ihn unter „Konten“ mit „Ordner wählen“ aus.</li>
+    <li i18n="@@folder.p2">Erstelle in der App deines Brokers einen Export und speichere ihn über „Teilen“ in diesem Ordner.</li>
+    <li i18n="@@folder.p3">Der Cloud-Dienst gleicht ihn mit dem Rechner ab, der Rest passiert von selbst. Doppelte Buchungen erkennt die App.</li>
+  </ol>
+  <p class="muted" i18n="@@folder.privacy">Gelesen werden nur CSV-Dateien und ZIP-Dateien mit Export-Namen direkt in diesem Ordner. Sie gehen nur an deine eigene App. Beim Cloud-Dienst liegen sie, bis du sie dort löschst.</p>
+</section>

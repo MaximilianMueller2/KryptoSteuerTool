@@ -1,0 +1,44 @@
+<ks-step-frame data-testid="scalable-connection" [heading]="heading()" [lead]="lead()" [key]="view()" [follows]="follows()" [chapter]="name()" [step]="before() + (view() === 'run' ? 2 : 1)" [steps]="view() === 'connected' ? 0 : before() + 2">
+  @switch (view()) {
+    @case ('load') {
+      @if (!windows) { <p class="muted" data-testid="scalable-elsewhere" i18n="@@scalable.elsewhere">Ohne Windows-Rechner geht es genauso gut mit der Datei aus deinem Scalable-Konto. Für die Steuer brauchst du sie ohnehin.</p> }
+      <p class="safe" data-testid="scalable-safe"><mat-icon>shield</mat-icon><span i18n="@@scalable.safe">Du meldest dich beim offiziellen Programm von Scalable an, nicht hier. Passwort und Anmeldung sieht die App nie, und abgerufen wird nur mit Schreibsperre: Handeln ist damit nicht möglich.</span></p>
+    }
+    @case ('run') {
+      <ol class="todo" data-testid="scalable-run">
+        <li><ng-container i18n="@@scalable.r1">In deinen Downloads doppelt auf diese Datei klicken:</ng-container>&ngsp;<strong>{{ fileName }}</strong></li>
+        <li i18n="@@scalable.r2">Warnt Windows vor einer unbekannten Datei, auf „Weitere Informationen“ und „Trotzdem ausführen“ klicken. Die Datei kommt aus deiner eigenen App.</li>
+        <li i18n="@@scalable.r3">Im Browser öffnet sich die Anmeldung von Scalable. Melde dich dort wie gewohnt an.</li>
+      </ol>
+      <p role="status" i18n="@@scalable.wait2">Mehr ist nicht zu tun. Sobald dein Depot angekommen ist, steht es hier.</p>
+      <mat-progress-bar mode="indeterminate" aria-label="Wartet auf den ersten Abruf" />
+    }
+    @default {
+      @if (status(); as s) {
+        <p data-testid="scalable-connected">
+          @if (s.standingAtUtc) { <ng-container i18n="@@scalable.stand">Depot und Guthaben vom</ng-container>&ngsp;<strong>{{ s.standingAtUtc | date: 'dd.MM.yyyy HH:mm' }}</strong>. }
+          <ng-container i18n="@@scalable.often2">Dein Windows-Rechner holt jede Stunde den neuen Stand, solange du dort angemeldet bist. Etwa einmal in der Woche verlangt Scalable eine neue Anmeldung; die App sagt dir dann Bescheid.</ng-container></p>
+      }
+      <p class="banner info" data-testid="scalable-file-too"><mat-icon>upload_file</mat-icon><span class="grow" i18n="@@scalable.fileToo">Käufe und Verkäufe für die Steuer gibt Scalable nur als Datei heraus.</span>
+        <button matButton type="button" (click)="toFile.emit()" data-testid="to-file" i18n="@@ways.toFile">Datei hochladen</button></p>
+      <ks-sync-runs [accountId]="account().id" />
+    }
+  }
+  <ng-container ngProjectAs="[stepNav]">
+    @if (view() === 'connected') {
+      <button matButton type="button" [disabled]="busy()" (click)="remove()" data-testid="scalable-remove" i18n="@@ways.disconnect">Trennen</button>
+      <span class="grow"></span>
+      <button [matButton]="status()?.error ? 'filled' : 'text'" type="button" (click)="again()" data-testid="scalable-again" i18n="@@scalable.again">Neu anmelden</button>
+      <button [matButton]="status()?.error ? 'text' : 'filled'" type="button" class="next" (click)="closed.emit()" data-testid="done" i18n="@@ways.done">Fertig</button>
+    } @else {
+      @if (view() === 'run' || backable() || status()) { <button matButton type="button" (click)="previous()" data-testid="back" i18n="@@ways.back">Zurück</button> }
+      <span class="grow"></span>
+      @if (view() === 'run') { <button matButton type="button" (click)="closed.emit()" data-testid="done" i18n="@@ways.closeMeanwhile">Fenster schließen</button> }
+      @else if (windows) { <button matButton="filled" type="button" class="next" (click)="download()" data-testid="scalable-script" i18n="@@scalable.load">Datei laden</button> }
+      @else {
+        <button matButton type="button" (click)="download()" data-testid="scalable-script" i18n="@@scalable.loadAnyway">Ich bin am Windows-Rechner</button>
+        <button matButton="filled" type="button" class="next" (click)="toFile.emit()" data-testid="to-file" i18n="@@ways.toFile">Datei hochladen</button>
+      }
+    }
+  </ng-container>
+</ks-step-frame>

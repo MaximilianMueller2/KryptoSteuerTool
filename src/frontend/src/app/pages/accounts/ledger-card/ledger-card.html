@@ -5,10 +5,10 @@
     <span>
       @switch (s.state) {
         @case ('Empty') {
-          @if (hasApi()) {
-            <ng-container i18n="@@ledger.emptyApi">Noch keine Daten. Lade oben einen Export hoch oder richte unten den automatischen Abruf ein.</ng-container>
+          @if (connectable()) {
+            <ng-container i18n="@@ledger.emptyApi">Noch keine Buchungen. Über „Verbinden“ kommen sie in die App.</ng-container>
           } @else {
-            <ng-container i18n="@@ledger.empty">Noch keine Daten. Lade oben einen Export hoch.</ng-container>
+            <ng-container i18n="@@ledger.empty">Noch keine Buchungen. Über „Datei hochladen“ kommen sie in die App.</ng-container>
           }
         }
         @case ('Gap') {

@@ -24,8 +24,8 @@ export class LedgerCard {
   private readonly api = inject(KsApi);
 
   readonly status = input.required<AccountLedgerStatus>();
-  /** Ob das Konto über die API synchronisiert werden kann. */
-  readonly hasApi = input(false);
+  /** Das Konto könnte sich selbst aktuell halten, ist aber noch nicht verbunden. */
+  readonly connectable = input(false);
 
   protected readonly bar = computed(() => coverage(this.status(), Date.now()));
   protected readonly barText = computed(() => {

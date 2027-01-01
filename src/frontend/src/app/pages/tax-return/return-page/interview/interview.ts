@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit, afterNextRender, computed, inject, Injector, input, output, signal, viewChild } from '@angular/core';
+import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -6,6 +6,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { Alert } from '../../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../../core/api/ks-api';
+import { ChoiceOption, ChoicePicker } from '../../../../core/choice/choice';
+import { StepFrame } from '../../../../core/steps/step-frame/step-frame';
 import { Answer, OtherIncomeKind, ProfileData, ProfileDetail, Receipt, ReturnArea, ReturnChild, ReturnInputs, TaxReturnView } from '../../../../core/api/models';
 import { InputField, InputKey, PICKS, PickKey, field, pickValue, wageField } from '../../catalog';
 import { ProfileFieldBox } from '../../profile-field/profile-field';
@@ -26,17 +28,13 @@ import { WageDocuments } from '../wage-documents/wage-documents';
   selector: 'ks-interview',
   imports: [
     Alert, DecimalPipe, NgTemplateOutlet, RouterLink, MatButtonModule, MatIconModule, MatSlideToggleModule,
-    AmountField, ChildList, IncomeChoice, ProfileFieldBox, QuestionList, ReceiptBox, WageDocuments,
+    AmountField, ChildList, ChoicePicker, IncomeChoice, ProfileFieldBox, QuestionList, ReceiptBox, StepFrame, WageDocuments,
   ],
   templateUrl: './interview.html',
   styleUrl: './interview.scss',
 })
 export class Interview implements OnInit {
   private readonly api = inject(KsApi);
-  private readonly injector = inject(Injector);
-  private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
-
-  private readonly top = viewChild.required<ElementRef<HTMLElement>>('top');
 
   readonly view = input.required<TaxReturnView>();
   readonly inputs = input.required<ReturnInputs>();
@@ -68,6 +66,10 @@ export class Interview implements OnInit {
   private readonly current = signal<string | null>(null);
   protected readonly step = computed<Step | null>(() => this.steps().find((s) => s.question.id === this.current()) ?? null);
   protected readonly number = computed(() => this.steps().findIndex((s) => s.question.id === this.current()) + 1);
+  /** Nach dem ersten Wechsel springt der Blick immer zur neuen Überschrift. */
+  protected readonly moved = signal(false);
+  protected readonly progressText = computed(() => `${this.progress()} % beantwortet`);
+  protected readonly openText = computed(() => (this.openCount() === 0 ? 'Alle Fragen sind beantwortet' : this.openCount() === 1 ? 'Eine Frage ist noch offen' : `${this.openCount()} Fragen sind noch offen`));
   protected readonly openCount = computed(() => this.steps().filter((s) => isOpen(s.question, this.situation())).length);
 
   /** „Ja“ ist angetippt, aber noch nicht mit „Weiter“ bestätigt. */
@@ -99,7 +101,22 @@ export class Interview implements OnInit {
   protected readonly coinChecks = computed(() => this.view().checks.filter((c) => c.target === 'data'));
   protected readonly hasIncome = computed(() => [...this.areas()].some((a) => a !== 'Expenses') || (this.inputs().otherIncomeKinds ?? []).length > 0);
   protected readonly married = computed(() => this.profile().maritalStatus === 'married');
-  protected readonly days = [1, 2, 3, 4, 5];
+  protected readonly days = [1, 2, 3, 4, 5].map((id) => ({ id, label: String(id) }));
+  protected readonly perWeekNow = computed(() => {
+    const key = this.step()?.question.weekly;
+    return this.days.map((d) => d.id).filter((n) => !!key && this.inputs()[key] === n * WORK_WEEKS);
+  });
+  protected readonly yesNoOptions: ChoiceOption<'yes' | 'no'>[] = [{ id: 'yes', label: 'Ja' }, { id: 'no', label: 'Nein' }];
+  protected readonly chosenAnswer = computed(() => {
+    const answer = this.answer();
+    return answer === 'yes' || answer === 'no' ? [answer] : [];
+  });
+  protected readonly tiles = computed<ChoiceOption[]>(() => (this.boxes()[0]?.options ?? []).map(([id, label]) => ({ id, label })));
+  protected readonly chosenTile = computed(() => {
+    const key = this.step()?.question.profile?.[0];
+    const value = key && this.profile()[key];
+    return value ? [String(value)] : [];
+  });
   protected readonly weeks = WORK_WEEKS;
   protected readonly marriedSince: ProfileField = { key: 'marriedSince', label: 'Verheiratet oder verpartnert seit', type: 'date' };
 
@@ -111,15 +128,10 @@ export class Interview implements OnInit {
 
   /** Öffnet eine bestimmte Frage, etwa von einem Hinweis im Ergebnis aus. */
   open(id: string | null): void {
+    this.moved.set(true);
     this.saidYes.set(null);
     this.error.set(null);
     this.current.set(id && this.steps().some((s) => s.question.id === id) ? id : null);
-    // Vorlesen und Tastatur beginnen bei der neuen Frage statt beim Knopf der alten.
-    afterNextRender(() => {
-      this.heading()?.nativeElement.focus({ preventScroll: true });
-      // Auf dem Handy steht man nach „Weiter“ unten; die neue Frage soll oben zu sehen sein.
-      if (this.top().nativeElement.getBoundingClientRect().top < 0) this.top().nativeElement.scrollIntoView();
-    }, { injector: this.injector });
   }
 
   protected found(f: InputField): number | null {
@@ -203,6 +215,7 @@ export class Interview implements OnInit {
 
   /** Auswahl per Knopf: Damit ist die Frage meist schon beantwortet. */
   protected pick(q: Question, value: string): void {
+    if (this.busy()) return;
     this.setProfile(q.profile![0], value);
     if (!(q.id === 'marital' && value === 'married')) this.saveProfile(q);
   }

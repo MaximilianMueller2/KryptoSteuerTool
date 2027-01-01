@@ -1,28 +1,18 @@
 <div class="page-head">
   <div class="title"><h1 i18n="@@accounts.title">Konten</h1><ks-page-info [views]="true"><ng-container i18n="@@accounts.lead">Hier fügst du deine Banken, Börsen und Broker hinzu. Daraus entstehen Vermögen, Finanzplan und Steuer.</ng-container></ks-page-info></div>
-  @if (!adding()) {
-    <a matButton routerLink="/konten/finden" data-testid="find-venue"><mat-icon>travel_explore</mat-icon> <ng-container i18n="@@accounts.find">Passende Börse finden</ng-container></a>
-    <button [matButton]="accounts().length ? 'tonal' : 'filled'" type="button" (click)="adding.set(true)" data-testid="add-account">
-      <mat-icon>add</mat-icon> <ng-container i18n="@@accounts.add">Konto hinzufügen</ng-container>
-    </button>
-  }
+  <a matButton routerLink="/konten/finden" data-testid="find-venue"><mat-icon>travel_explore</mat-icon> <ng-container i18n="@@accounts.find">Passende Börse finden</ng-container></a>
+  <a matButton routerLink="/konten/hilfe" data-testid="help"><mat-icon>help_outline</mat-icon> <ng-container i18n="@@accounts.help">Hilfe</ng-container></a>
+  <button [matButton]="accounts().length ? 'tonal' : 'filled'" type="button" (click)="add()" data-testid="add-account">
+    <mat-icon>add</mat-icon> <ng-container i18n="@@accounts.add">Konto hinzufügen</ng-container>
+  </button>
 </div>
 
 @if (error() ?? loadError(); as e) {
   <ks-alert data-testid="error" (closed)="error.set(null); loadError.set(null)">{{ e }}</ks-alert>
 }
 
-@if (adding()) {
-  <section class="card add" data-testid="add-card">
-    <h2 i18n="@@accounts.addTitle">Neues Konto</h2>
-    <ks-account-form [busy]="busy()" [preset]="preset" [only]="only" (saved)="create($event)" (cancelled)="closeForm()" />
-    <p class="muted small other"><ng-container i18n="@@accounts.otherWealth2">Bargeld, Immobilie, Gold oder Kredit trägst du unter</ng-container>&ngsp;<a routerLink="/cockpit" i18n="@@accounts.otherWealthLink">Vermögen</a>&ngsp;<ng-container i18n="@@accounts.otherWealthEnd">ein; danach stehen sie auch hier.</ng-container></p>
-  </section>
-}
-
 <ks-stale-notice [button]="false" />
-@if (!adding()) {
-  <section class="card" id="hochladen" data-testid="upload-card">
+<section class="card" id="hochladen" data-testid="upload-card">
     @if (none() || first()) {
       <ks-batch-import [accounts]="uploadable()" (changed)="first.set(true); reload()" />
     } @else {
@@ -33,13 +23,12 @@
     }
     <ks-folder-watch />
   </section>
-}
 
 <div class="list" id="konten">
   @for (c of categories(); track c.id) {
     <ks-category-card [category]="c" [open]="isOpen(c.id)" (toggled)="setOpen(c.id, $event)">
       @for (account of c.accounts; track account.id) {
-        <ks-account-card [id]="'konto-' + account.id" [account]="account" [stats]="statsOf(account.id)" [ledger]="ledgerOf(account.id)" [balance]="balanceOf(account.id)" (changed)="reload()" (failed)="error.set($event)" />
+        <ks-account-card [id]="'konto-' + account.id" [account]="account" [stats]="statsOf(account.id)" [ledger]="ledgerOf(account.id)" [balance]="balanceOf(account.id)" (action)="act(account, $event)" (changed)="reload()" (failed)="error.set($event)" />
       }
     </ks-category-card>
   }

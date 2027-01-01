@@ -32,6 +32,7 @@ Geprüft wurden alle Klappfelder der App. Seitdem gilt:
 | Dieselbe Zahl auf mehreren Seiten | Steht ausführlich nur an einer Stelle, andere verweisen dorthin (ausdrücklicher Wunsch, #177) |
 | Eigene Frage, eigenes Ergebnis | Steht offen als Abschnitt (`ks-page-section`), nie als geschlossene Zeile |
 | Zu viel für eine Seite | Erst Doppeltes streichen, dann eine Unterseite in der zweiten Leiste, nie ein Klappfeld. Der Finanzplan hatte sieben Unterseiten und wirkte dadurch wirr; vier reichen |
+| Anleitung und Erklärung zu einem Konto | Auf die Hilfeseite (`/konten/hilfe`), nie als Klappfeld auf die Karte (ausdrücklicher Wunsch, #188) |
 | Ein bis drei Zeilen | Offen hinschreiben |
 | Zwei Teile einer Marktansicht | Beide offen; ab drei Teilen klappen sie, weil jeder mehrere große Schaubilder enthält |
 | Rechenweg, Quellen, Hilfe („So gerechnet“, „Wie lese ich das?“) | Bleibt zugeklappt |

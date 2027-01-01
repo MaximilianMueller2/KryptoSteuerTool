@@ -1,0 +1,10 @@
+<details class="more" (toggle)="open.set($any($event.target).open)" data-testid="bank-moves">
+  <summary i18n="@@bank.moves">Letzte Umsätze</summary>
+  @if (moves(); as list) {
+    <ul>
+      @for (m of list; track $index) {
+        <li><span class="muted small">{{ m.day | date: 'dd.MM.' }}</span><span class="grow"><b>{{ m.name ?? m.kind ?? 'Umsatz' }}</b>@if (m.purpose) { <span class="muted small purpose">{{ m.purpose }}</span> }</span><span class="num" [class.yes]="m.amount > 0">{{ m.amount > 0 ? '+' : '' }}{{ m.amount | number: '1.2-2' }}&nbsp;{{ m.currency === 'EUR' ? '€' : m.currency }}</span></li>
+      } @empty { <li class="muted" i18n="@@bank.noMoves">Noch keine Umsätze geladen.</li> }
+    </ul>
+  }
+</details>

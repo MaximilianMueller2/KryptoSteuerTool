@@ -1,68 +1,33 @@
-<form (ngSubmit)="submit()" class="form" data-testid="account-form" autocomplete="off">
-  @if (account()) {
+<form (ngSubmit)="submit()" data-testid="account-form" autocomplete="off">
+  <ks-step-frame [heading]="heading()" [key]="account() ? 'edit' : 'details'" [follows]="follows()" [chapter]="account()?.name ?? choice()?.name ?? ''" [step]="step()" [steps]="steps()" [note]="note()">
+    @if (!account()) {
+      <p class="found"><mat-icon aria-hidden="true">{{ typeInfo().icon }}</mat-icon><span><strong data-testid="chosen-type">{{ summary() }}</strong><span class="muted">{{ typeInfo().explain }}</span></span></p>
+    }
     <div class="grid">
       <ng-container [ngTemplateOutlet]="nameField" />
-      <ng-container [ngTemplateOutlet]="typeField" />
-      <mat-form-field subscriptSizing="dynamic">
-        <mat-label i18n="@@accountForm.platform2">Anbieter</mat-label>
-        <input matInput name="platformFixed" [ngModel]="platformName()" disabled />
-      </mat-form-field>
-      <ng-container [ngTemplateOutlet]="countryField" />
-      <ng-container [ngTemplateOutlet]="identifierField" />
-      <ng-container [ngTemplateOutlet]="subField" />
+      @if (!bank() || account()) { <ng-container [ngTemplateOutlet]="identifierField" /> }
+      @if (askCountry()) { <ng-container [ngTemplateOutlet]="countryField" /> }
     </div>
-    <ng-container [ngTemplateOutlet]="actions" />
-  } @else if (choice(); as c) {
-    <div class="chosen" data-testid="chosen">
-      <ks-provider-logo size="large" [name]="c.name" [logo]="c.provider?.logo" />
-      <div class="grow">
-        <strong>{{ c.name }}</strong>
-        @if (c.type) { <span data-testid="chosen-type">{{ summary() }}</span>&ngsp;<span class="muted small">{{ typeInfo().explain }}</span> }
-      </div>
-      <button matButton type="button" (click)="choice.set(null)" data-testid="change-provider" i18n="@@accountForm.change">Anderer Anbieter</button>
-    </div>
-
-    @if (!c.provider) {
-      <fieldset class="kinds">
-        <legend i18n="@@accountForm.kind">Was ist das für ein Anbieter?</legend>
-        @for (t of types; track t.value) {
-          <button type="button" class="kind" [class.selected]="c.type === t.value" [attr.aria-pressed]="c.type === t.value" (click)="chooseType(t.value)" [attr.data-testid]="'kind-' + t.value">
-            <mat-icon>{{ t.icon }}</mat-icon> <strong>{{ t.label }}</strong>&ngsp;<span>{{ t.explain }}</span>
-          </button>
+    <details class="more">
+      <summary i18n="@@accountForm.more">Weitere Angaben</summary>
+      <div class="grid">
+        @if (account()) {
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label i18n="@@accountForm.platform2">Anbieter</mat-label>
+            <input matInput name="platformFixed" [ngModel]="platformName()" disabled />
+          </mat-form-field>
         }
-      </fieldset>
-    }
-
-    @if (c.type) {
-      <div class="split">
-        <div class="fields">
-          <h3 i18n="@@accountForm.details">Deine Angaben</h3>
-          @if (!bank()) { <ng-container [ngTemplateOutlet]="identifierField" /> }
-          @if (askCountry()) { <ng-container [ngTemplateOutlet]="countryField" /> }
-          <ng-container [ngTemplateOutlet]="nameField" />
-          <details class="more">
-            <summary i18n="@@accountForm.more">Weitere Angaben</summary>
-            <div class="fields">
-              @if (bank()) { <ng-container [ngTemplateOutlet]="identifierField" /> }
-              @if (c.provider) { <ng-container [ngTemplateOutlet]="typeField" /> }
-              @if (!askCountry()) { <ng-container [ngTemplateOutlet]="countryField" /> }
-              <ng-container [ngTemplateOutlet]="subField" />
-            </div>
-          </details>
-          <ng-container [ngTemplateOutlet]="actions" />
-        </div>
-        <div class="guide" data-testid="guide">
-          @if (bank()) { <h3 i18n="@@accountForm.guideBank">So kommt dein Guthaben in die App</h3> } @else { <h3 i18n="@@accountForm.guide">So kommen deine Buchungen in die App</h3> }
-          <ks-provider-guide [provider]="provider()" [name]="c.name" />
-        </div>
+        @if (account() || choice()?.provider) { <ng-container [ngTemplateOutlet]="typeField" /> }
+        @if (!askCountry()) { <ng-container [ngTemplateOutlet]="countryField" /> }
+        <ng-container [ngTemplateOutlet]="subField" />
       </div>
-    } @else {
-      <ng-container [ngTemplateOutlet]="cancel" />
-    }
-  } @else {
-    <ks-provider-search [only]="only()" (chosen)="choose($event)" (custom)="chooseCustom($event)" />
-    <ng-container [ngTemplateOutlet]="cancel" />
-  }
+    </details>
+    <ng-container ngProjectAs="[stepNav]">
+      <button matButton type="button" [disabled]="busy()" (click)="cancelled.emit()" data-testid="form-cancel">{{ account() ? 'Abbrechen' : 'Zurück' }}</button>
+      <span class="grow"></span>
+      <button matButton="filled" type="submit" class="next" [disabled]="busy() || !valid()" data-testid="form-save">{{ account() ? 'Speichern' : 'Weiter' }}</button>
+    </ng-container>
+  </ks-step-frame>
 
   <ng-template #nameField>
     <mat-form-field subscriptSizing="dynamic">
@@ -94,7 +59,7 @@
     <mat-form-field class="wide" subscriptSizing="dynamic">
       <mat-label>{{ provider().identifierLabel }}</mat-label>
       <input matInput name="identifier" [ngModel]="value().identifier" (ngModelChange)="set('identifier', $event)" data-testid="form-identifier" />
-      <mat-hint>{{ provider().identifierHint }}</mat-hint>
+      <mat-hint>{{ provider().identifierHint }}@if (!account()) { {{ later() }} }</mat-hint>
     </mat-form-field>
     @if (secretText(); as t) { <div class="banner error wide" role="alert" data-testid="form-secret"><mat-icon>gpp_bad</mat-icon><span class="grow">{{ t }}</span></div> }
   </ng-template>
@@ -104,17 +69,5 @@
       <input matInput name="subAccount" [ngModel]="value().subAccount" (ngModelChange)="set('subAccount', $event)" data-testid="form-sub"
         placeholder="z. B. Spot, Futures, Konto 2" i18n-placeholder="@@accountForm.subPlaceholder" />
     </mat-form-field>
-  </ng-template>
-  <ng-template #actions>
-    <div class="actions">
-      <button matButton="filled" type="submit" [disabled]="busy() || !valid()" data-testid="form-save">
-        @if (account()) { <ng-container i18n="@@accountForm.saveChanges">Änderungen speichern</ng-container> }
-        @else { <ng-container i18n="@@accountForm.create">Konto hinzufügen</ng-container> }
-      </button>
-      <ng-container [ngTemplateOutlet]="cancel" />
-    </div>
-  </ng-template>
-  <ng-template #cancel>
-    <button matButton type="button" class="cancel" (click)="cancelled.emit()" data-testid="form-cancel" i18n="@@accountForm.cancel">Abbrechen</button>
   </ng-template>
 </form>

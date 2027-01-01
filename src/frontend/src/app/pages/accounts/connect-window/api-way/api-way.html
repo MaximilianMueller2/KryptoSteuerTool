@@ -1,0 +1,53 @@
+@if (status(); as s) {
+  <form (ngSubmit)="next()" autocomplete="off" data-testid="api-connection">
+    <ks-step-frame [heading]="heading()" [key]="view()" [follows]="follows()" [chapter]="name()" [step]="before() + (view() === 'create' ? 1 : 2)" [steps]="view() === 'connected' ? 0 : before() + 2">
+      @switch (view()) {
+        @case ('create') {
+          <ol class="todo" data-testid="key-steps">@for (step of access().steps; track step) { <li>{{ step }}</li> }</ol>
+          <p class="safe" data-testid="no-login"><mat-icon>shield</mat-icon><span i18n="@@accounts.noLogin">Dein Passwort braucht die App nie. Ein eigener Key mit Leserecht genügt; damit kann niemand handeln oder Geld abheben, und du kannst ihn jederzeit löschen.</span></p>
+        }
+        @case ('enter') {
+          <div class="fields">
+            @for (f of s.fields; track f.name) {
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>{{ f.label }}</mat-label>
+                @if (f.lines) {
+                  <textarea matInput rows="4" [name]="f.name" [ngModel]="creds()[f.name] ?? ''" (ngModelChange)="setCred(f.name, $event)" autocomplete="off" spellcheck="false" [attr.data-testid]="testId(f.name)"></textarea>
+                } @else {
+                  <input matInput [type]="f.secret ? 'password' : 'text'" [name]="f.name" [ngModel]="creds()[f.name] ?? ''" (ngModelChange)="setCred(f.name, $event)" autocomplete="off" [attr.data-testid]="testId(f.name)" />
+                }
+              </mat-form-field>
+            }
+          </div>
+          <p class="safe"><mat-icon>lock</mat-icon><span i18n="@@accounts.keySafe">Alles wird verschlüsselt auf deinem Rechner gespeichert und nie wieder angezeigt.</span></p>
+        }
+        @default {
+          <p data-testid="configured">
+            @if (s.accountType) { {{ accountLabel(s.accountType) }}. }
+            <ng-container i18n="@@accounts.autoSync">Solange die App offen ist, prüft sie alle zehn Sekunden den Kontostand und holt bei einer Änderung sofort die Buchungen, sonst alle fünf Minuten.</ng-container>&ngsp;
+            @if (s.lastSyncAtUtc) { <ng-container i18n="@@accounts.lastSync">Letzter Abgleich:</ng-container> {{ s.lastSyncAtUtc | date: 'dd.MM.yyyy HH:mm' }}. }
+          </p>
+          @for (w of s.warnings; track w) {
+            <div class="banner warn" data-testid="key-warning"><mat-icon>warning</mat-icon><span class="grow">{{ w }}</span></div>
+          }
+          @if (busy()) { <p role="status" i18n="@@accounts.syncing">Deine Buchungen werden geholt. Das kann einige Minuten dauern.</p><mat-progress-bar mode="indeterminate" aria-label="Buchungen werden geholt" /> }
+          @if (result(); as r) { <ks-sync-result [result]="r" [exchange]="name()" [limited]="access().key === 'bitget'" /> }
+          <ks-sync-runs [accountId]="account().id" />
+        }
+      }
+      <ng-container ngProjectAs="[stepNav]">
+        @if (view() === 'connected') {
+          <button matButton type="button" [disabled]="busy()" (click)="removeKey()" data-testid="remove-key" i18n="@@ways.disconnect">Trennen</button>
+          <span class="grow"></span>
+          <button matButton type="button" [disabled]="busy()" (click)="sync()" data-testid="sync" i18n="@@accounts.sync">Jetzt abrufen</button>
+          <button matButton="filled" type="submit" class="next" data-testid="done" i18n="@@ways.done">Fertig</button>
+        } @else {
+          @if (view() === 'enter' || backable()) { <button matButton type="button" [disabled]="busy()" (click)="previous()" data-testid="back" i18n="@@ways.back">Zurück</button> }
+          <span class="grow"></span>
+          @if (view() === 'create') { <button matButton="filled" type="submit" class="next" data-testid="next" i18n="@@ways.next">Weiter</button> }
+          @else { <button matButton="filled" type="submit" class="next" [disabled]="busy() || !credsComplete()" data-testid="save-key" i18n="@@ways.connect">Verbinden</button> }
+        }
+      </ng-container>
+    </ks-step-frame>
+  </form>
+}

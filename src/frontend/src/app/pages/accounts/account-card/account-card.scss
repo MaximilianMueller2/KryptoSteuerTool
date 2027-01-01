@@ -1,10 +1,15 @@
 .card { border: 1px solid var(--mat-sys-outline-variant); border-radius: 12px; padding: 16px 20px; background: var(--mat-sys-surface-container-low); }
 header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-header .grow { flex: 1 1 160px; }
-header h2 { font: var(--mat-sys-title-medium); margin: 0; }
+header .grow { flex: 1 1 160px; min-width: 0; }
+header h2 { font: var(--mat-sys-title-medium); margin: 0; overflow-wrap: anywhere; }
 .sub { font: var(--mat-sys-body-medium); }
-.identifier { margin: 12px 0 0; font: var(--mat-sys-body-medium); overflow-wrap: anywhere; }
+.kind { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; font: var(--mat-sys-body-medium); }
+.kind mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--mat-sys-on-surface-variant); }
+.buttons { display: flex; align-items: center; gap: 4px; margin-left: auto; margin-right: -8px; }
+.identifier { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 12px 0 0; font: var(--mat-sys-body-medium); overflow-wrap: anywhere; }
+.identifier button { margin-left: -12px; }
+.identifier span + button { margin-left: 0; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.95em; }
-.manual { margin: 0 0 12px; }
-.account > .banner { margin: 12px 0 0; }
-details.more { margin-top: 8px; }
+.account > .banner, ks-connection-notes:not(:empty) { margin: 12px 0 0; }
+.next { margin: 12px 0 0; }
+ks-connection-notes { display: block; }

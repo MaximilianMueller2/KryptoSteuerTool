@@ -1,0 +1,16 @@
+<ks-step-frame [heading]="uploading() ? 'Datei hier ablegen' : 'Datei bei ' + name() + ' holen'" [lead]="uploading() ? 'Mehrere Dateien oder ein ganzes ZIP gehen auch. Was schon da ist, wird nicht doppelt gezählt.' : ''" [key]="uploading() ? 'upload' : 'export'" [follows]="follows()" [chapter]="name()" [step]="before() + (uploading() ? 2 : 1)" [steps]="before() + 2" data-testid="file-way">
+  @if (uploading()) {
+    <ks-batch-import [accounts]="accounts()" [into]="into()" [guide]="false" (changed)="arrived()" />
+  } @else {
+    <ks-file-guide [provider]="provider()" [name]="name()" />
+  }
+  <ng-container ngProjectAs="[stepNav]">
+    @if (uploading() || backable()) { <button matButton type="button" (click)="previous()" data-testid="back" i18n="@@ways.back">Zurück</button> }
+    <span class="grow"></span>
+    @if (uploading()) { <button [matButton]="taken() ? 'filled' : 'text'" type="button" class="next" (click)="closed.emit()" data-testid="done">{{ taken() ? 'Fertig' : 'Später' }}</button> }
+    @else {
+      <button matButton type="button" (click)="closed.emit()" data-testid="later" i18n="@@ways.later">Später</button>
+      <button matButton="filled" type="button" class="next" (click)="uploading.set(true)" data-testid="next" i18n="@@ways.haveFile">Datei liegt bereit</button>
+    }
+  </ng-container>
+</ks-step-frame>

@@ -1,0 +1,50 @@
+<header>
+  @if (provider()) { <ks-provider-logo [name]="name()" [logo]="provider()!.logo" /> }
+  <h1 mat-dialog-title>{{ account()?.name ?? choice()?.name ?? 'Konto hinzufügen' }}</h1>
+  <button matIconButton type="button" (click)="close()" aria-label="Schließen" i18n-aria-label="@@connect.close" data-testid="connect-close"><mat-icon>close</mat-icon></button>
+</header>
+<mat-dialog-content>
+  @if (error(); as e) { <ks-alert data-testid="connect-error" (closed)="error.set(null)">{{ e }}</ks-alert> }
+  @switch (phase()) {
+    @case ('provider') {
+      <ks-step-frame [heading]="data.only === 'Bank' ? 'Welche Bank?' : 'Wo liegt dein Geld?'" lead="Tippe den Namen ein. Ob Bank, Broker, Börse oder Wallet, erkennt die App selbst." i18n-lead="@@connect.lead" key="provider" [follows]="moved()" [step]="1" [steps]="steps()" [note]="note()">
+        <ks-provider-search [only]="data.only ?? null" (chosen)="pick($event)" (custom)="custom($event)" />
+        <p class="muted small other"><ng-container i18n="@@connect.otherWealth">Bargeld, Immobilie, Gold oder Kredit trägst du unter</ng-container>&ngsp;<a routerLink="/cockpit" [queryParams]="{ neu: 'ja' }" mat-dialog-close i18n="@@accounts.otherWealthLink">Vermögen</a>&ngsp;<ng-container i18n="@@connect.otherWealthEnd">ein.</ng-container></p>
+      </ks-step-frame>
+    }
+    @case ('kind') {
+      <ks-step-frame [heading]="'Was ist ' + choice()!.name + '?'" lead="Diesen Namen kennt die App noch nicht. Was passt am besten?" i18n-lead="@@connect.kindLead" key="kind" [follows]="moved()" [chapter]="name()" [step]="step()" [steps]="steps()" [note]="note()">
+        <ks-choice look="tile" prefix="kind" label="Art des Kontos" [options]="kinds" [chosen]="[]" (picked)="kind($event)" />
+        <ng-container ngProjectAs="[stepNav]"><button matButton type="button" (click)="undo()" data-testid="back" i18n="@@ways.back">Zurück</button></ng-container>
+      </ks-step-frame>
+    }
+    @case ('details') {
+      <ks-account-form [choice]="choice()" [busy]="busy()" [step]="step()" [steps]="steps()" [note]="note()" [follows]="moved()" (saved)="create($event)" (cancelled)="undo()" />
+    }
+    @case ('edit') {
+      <ks-account-form [account]="account()" [busy]="busy()" (saved)="update($event)" (cancelled)="close()" />
+    }
+    @case ('way') {
+      <ks-step-frame heading="Wie sollen die Daten hineinkommen?" i18n-heading="@@connect.way" key="way" [follows]="moved()" [chapter]="name()" [step]="step()" [steps]="steps()" [note]="note()">
+        @if (provider()!.note; as n) { <p class="banner info" data-testid="guide-note"><mat-icon>info</mat-icon><span class="grow">{{ n }}</span></p> }
+        <ks-choice look="tile" prefix="way" label="Weg" [options]="ways()" [chosen]="[way()]" (picked)="way.set($event)" />
+        <ng-container ngProjectAs="[stepNav]">
+          <button matButton type="button" (click)="close()" data-testid="later" i18n="@@ways.later">Später</button>
+          <span class="grow"></span>
+          <button matButton="filled" type="button" class="next" (click)="run()" data-testid="next" i18n="@@ways.next">Weiter</button>
+        </ng-container>
+      </ks-step-frame>
+    }
+    @case ('run') {
+      @let a = account()!;
+      @let several = ways().length > 1;
+      @switch (way()) {
+        @case ('api') { <ks-api-way [access]="provider()!.api!" [account]="a" [name]="name()" [before]="before()" [backable]="several" [follows]="moved()" (back)="back()" (closed)="close()" (toFile)="toFile()" (changed)="changed()" (failed)="error.set($event)" /> }
+        @case ('bank') { <ks-bank-way [account]="a" [name]="name()" [before]="before()" [backable]="several" [follows]="moved()" (back)="back()" (closed)="close()" (toFile)="toFile()" (changed)="changed()" (failed)="error.set($event)" /> }
+        @case ('script') { <ks-scalable-way [account]="a" [name]="name()" [before]="before()" [backable]="several" [follows]="moved()" (back)="back()" (closed)="close()" (toFile)="toFile()" (changed)="changed()" (failed)="error.set($event)" /> }
+        @case ('wallet') { <ks-wallet-way [account]="a" [name]="name()" [before]="before()" [backable]="several" [follows]="moved()" (back)="back()" (closed)="close()" (toFile)="toFile()" (changed)="changed()" (failed)="error.set($event)" /> }
+        @default { <ks-file-way [provider]="provider()!" [account]="a" [name]="name()" [before]="before()" [backable]="several" [follows]="moved()" (back)="back()" (closed)="close()" (changed)="changed()" (failed)="error.set($event)" /> }
+      }
+    }
+  }
+</mat-dialog-content>

@@ -1,7 +1,7 @@
-@if (state() === 'possible') {
-  <button type="button" class="badge possible" (click)="connect.emit()" data-testid="connection-badge" data-state="possible"><mat-icon>sync</mat-icon><ng-container i18n="@@conn.possible">Verbinden</ng-container></button>
+@if (state() === 'possible' || state() === 'file') {
+  <button [matButton]="'tonal'" type="button" (click)="opened.emit()" [attr.aria-label]="name() + (state() === 'file' ? ': Datei hochladen' : ' verbinden')" data-testid="connection-badge" [attr.data-state]="state()">{{ state() === 'file' ? 'Datei hochladen' : 'Verbinden' }}</button>
 } @else {
-<span class="badge" [class]="state()" data-testid="connection-badge" [attr.data-state]="state()">
+<button type="button" class="badge" [class]="state()" (click)="opened.emit()" [attr.aria-label]="name() + ': Verbindung ansehen'" data-testid="connection-badge" [attr.data-state]="state()">
   @switch (state()) {
     @case ('live') {
       <span class="dot"></span><strong i18n="@@conn.live">Live</strong>
@@ -13,7 +13,7 @@
     }
     @case ('running') { <mat-icon>sync</mat-icon>@if (bookings()) { <ng-container i18n="@@conn.running">holt Buchungen</ng-container> } @else { <ng-container i18n="@@conn.runningStand">holt den Stand</ng-container> } }
     @case ('failed') { <mat-icon>sync_problem</mat-icon><ng-container i18n="@@conn.failed">Abruf gestört</ng-container> }
-    @default { <mat-icon>description</mat-icon><ng-container i18n="@@conn.file">Nur per Datei</ng-container> }
   }
-</span>
+  <mat-icon class="go" aria-hidden="true">chevron_right</mat-icon>
+</button>
 }

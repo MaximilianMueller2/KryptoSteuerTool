@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Konten neu gestaltet:** Auf jeder Karte steht jetzt, ob es eine Kryptobörse, ein Broker mit Depot, ein Bankkonto oder eine Wallet ist; die App erkennt das selbst. Erklärungen stehen auf einer eigenen Hilfeseite statt zum Aufklappen auf der Karte.
+- **Verbinden geht überall gleich:** Der Knopf oben rechts an der Karte öffnet ein Fenster, das dich wie die Steuererklärung Schritt für Schritt führt, egal ob Bank, Börse, Broker, Wallet oder Datei. Die App schlägt den bequemsten Weg vor.
+- **Scalable ohne Befehle:** Eine Datei laden und doppelt anklicken, den Rest erledigt sie. Das geht weiter nur an einem Windows-Rechner; am Handy sagt die App das und bietet die Datei mit deinen Buchungen an. „Trennen“ beendet auch den stündlichen Abruf.
 - **Behoben: „Ein Teil deiner Futures-Geschichte fehlt“.** Die Meldung erschien dutzendfach, obwohl alle Buchungen da waren. Der Fehler lag in der App: Buchungen aus dem automatischen Abruf zählten bei der Prüfung nicht richtig mit. Fehlt wirklich etwas, steht das jetzt nur noch einmal da, und die einzelnen Stellen lassen sich aufklappen. Dein Bestand kann sich dadurch um wenige Cent ändern.
 - **Behoben:** Beim Einlesen einer Bitget-Datei ging manchmal eine Umbuchung zwischen Spot und Futures verloren, wenn die App sie zur selben Sekunde schon abgerufen hatte.
 - **Kosten im Börsen-Finder verständlich:** Statt „2,50 € je Kauf“ steht dort jetzt, was ein Kauf für deinen Betrag wirklich kostet, zum Beispiel 0,03 € bei 10 €, und daneben dasselbe für größere Käufe.

@@ -53,6 +53,15 @@ Ausdrücklicher Wunsch: Karten nebeneinander enden links und rechts immer auf de
 - Was es bedeutet, nichts zu wählen, steht im selben Satz (`empty`).
 - Umschalter für die Ansicht eines Schaubilds bleiben `mat-button-toggle-group`, dort geht immer nur eines. `design.spec.ts` prüft beides.
 
+## Schritt für Schritt (#188)
+
+Ausdrücklicher Wunsch: Was ähnlich abläuft, sieht überall gleich aus.
+
+- **Immer `ks-step-frame`** (`core/steps/step-frame`): oben der Fortschritt, dann eine Überschrift, ein Satz, der Inhalt, unten die Knöpfe. „Zurück“ steht links, „Später“ daneben oder in der Mitte, der eine gefüllte Knopf rechts, auf dem Handy über die ganze Breite.
+- **Ein Schritt, eine Aufgabe.** Handgriffe auf einer fremden Seite stehen als kurze nummerierte Liste mit dem Knopf, der dorthin führt.
+- **Als Fenster** (`step-window`): oben verankert, Mindesthöhe, die Knöpfe bleiben unten sichtbar. Ein Klick daneben schließt es nicht, damit nichts verloren geht.
+- Mehrere Antworten zur Wahl nur über `ks-choice`.
+
 ## Vertrauen
 
 Wer hier sein Geld ordnet, soll sich sicher fühlen. Das entsteht durch Klarheit, nicht durch Versprechen:

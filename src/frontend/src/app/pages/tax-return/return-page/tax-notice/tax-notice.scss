@@ -1,8 +1,5 @@
 :host { display: block; margin-bottom: 32px; }
-.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 240px)); gap: 12px; margin: 16px 0 20px; }
-.choice { min-height: 56px; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: inherit; font: var(--mat-sys-title-medium); cursor: pointer; }
-.choice:hover { background: var(--ks-hover); }
-.choice.on { border-color: var(--mat-sys-primary); box-shadow: inset 0 0 0 1px var(--mat-sys-primary); }
+ks-choice { margin: 16px 0 20px; --choice-columns: repeat(2, minmax(0, 260px)); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 16px; align-items: start; }
 .verdict { display: flex; gap: 10px; align-items: flex-start; }
 .verdict mat-icon { flex: none; }

@@ -3,7 +3,6 @@
   <mat-icon matPrefix>search</mat-icon>
   <input matInput type="text" name="provider" autocomplete="off" [ngModel]="query()" (ngModelChange)="type($event)" [matAutocomplete]="list" #trigger="matAutocompleteTrigger"
     (keydown.enter)="enter($event, !!trigger.activeOption)" data-testid="provider-search" [placeholder]="only() === 'Bank' ? 'z. B. ING, Sparkasse' : 'z. B. Bybit, ING, Ledger'" />
-  <mat-hint i18n="@@providerSearch.hint">Bank, Börse, Broker oder Wallet. Art, Land und die Anleitung für deine Daten kommen danach von selbst.</mat-hint>
 </mat-form-field>
 
 <mat-autocomplete #list="matAutocomplete" [displayWith]="display" (optionSelected)="select($event)" class="provider-options">

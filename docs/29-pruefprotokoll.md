@@ -8,6 +8,13 @@ So sieht ein Eintrag aus: Datum, Aufgabe mit Nummer, Zahl der Tests je Suite, Li
 
 ## Einträge
 
+### 01.01.2027: Konten neu, ein Fenster für alle Wege (#188)
+
+- **Anlass:** Auf den Karten war nicht zu erkennen, ob etwas Börse, Broker oder Bank ist. Erklärungen klappten auf der Karte auf, jeder Anbieter verband sich anders, und Scalable verlangte einen Befehl in PowerShell.
+- **Gebaut:** `ks-step-frame` als gemeinsamer Rahmen (auch für die Fragen der Steuererklärung), `connect-window` mit fünf Wegen, Hilfeseite `/konten/hilfe`, Karten ohne Anleitungen, `Benouly-Scalable.cmd` statt Befehl.
+- **Geprüft:** Frontend-Tests, darunter jeder Weg vom ersten bis zum letzten Schritt mit nachgestellten Antworten, Lint, Build. Das Skript für Scalable in PowerShell 7 unter Linux mit nachgestellter App, Veröffentlichung und Aufgabenplanung: falsche Prüfsumme, erster Lauf, erneuter Lauf, stiller Lauf, getrenntes Konto, zwei Konten. Im Browser mit erfundenen Konten Seite, Karte, Menü, Hilfe und Fenster auf 1440, 900, 390 und 320 px, hell, dunkel und mit vergrößerter Schrift.
+- **Grenze:** Die Datei für Scalable lief nie unter Windows und nie mit einem echten Zugang. Keine Bank, Börse oder Wallet wurde wirklich verbunden. Die Zugänge für KI, FRED und X und „Krypto prüfen“ nutzen den gemeinsamen Rahmen noch nicht.
+
 ### 01.01.2027: Falsche Lücken bei Futures, Auswahl, Kosten im Finder (#187)
 
 - **Anlass:** „Ein Teil deiner Futures-Geschichte fehlt“ stand dutzendfach untereinander, obwohl nichts offen war und alle Buchungen vorlagen. Dazu zwei Rückmeldungen zum Börsen-Finder: Man sah nicht, dass mehrere Antworten gehen, und „2,50 € je Kauf“ las sich wie eine feste Gebühr.

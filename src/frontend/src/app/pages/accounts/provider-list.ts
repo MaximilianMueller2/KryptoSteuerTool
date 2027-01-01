@@ -75,7 +75,7 @@ export const PROVIDERS: Provider[] = [
     bank: true,
     manualHint: 'Käufe und Verkäufe gibt Trade Republic nur als Datei heraus. Lade ab und zu einen neuen Export hoch, spätestens vor der Steuererklärung; dein Guthaben kommt auf Wunsch von selbst.',
     direct: true,
-    steps: ['In der App auf dein Profil tippen, dann „Kontoauszüge“ und „Transaktionsexport“.', '„Alle Transaktionen“ wählen, die Datei erstellen und unverändert hier hochladen.'],
+    steps: ['In der App auf dein Profil tippen, dann „Kontoauszüge“ und „Transaktionsexport“.', '„Alle Transaktionen“ wählen, die Datei erstellen und unverändert hochladen.'],
   }),
   broker({
     name: 'Scalable Capital', platform: 'Scalable', country: 'DE', logo: 'scalable',
@@ -95,11 +95,11 @@ export const PROVIDERS: Provider[] = [
       steps: [
         'In Bitget unter API-Verwaltung einen neuen API-Key anlegen und nur Leserechte anhaken.',
         'Die Passphrase legst du dabei selbst fest; notiere sie.',
-        'Key, Secret und Passphrase hier eintragen. Sie werden verschlüsselt gespeichert und nie wieder angezeigt; die UID wird als Kennung übernommen.',
+        'Key, Secret und Passphrase gleich kopieren; du trägst sie beim Verbinden ein. Die UID übernimmt die App danach selbst.',
       ],
     },
     direct: true,
-    steps: ['Auf der Website anmelden (in der App geht es nicht) und den Kontoverlauf („Asset History“) mit der Downloadseite öffnen.', 'Größtmöglichen Zeitraum und CSV wählen; das ZIP unverändert hier hochladen.'],
+    steps: ['Auf der Website anmelden (in der App geht es nicht) und den Kontoverlauf („Asset History“) mit der Downloadseite öffnen.', 'Größtmöglichen Zeitraum und CSV wählen; das ZIP unverändert hochladen.'],
     help: 'https://www.bitget.com/support/articles/12560603824169',
     note: 'Der automatische Abruf reicht nur 90 Tage zurück. Lade deshalb einmal einen vollständigen Export hoch.',
   }),
@@ -112,7 +112,7 @@ export const PROVIDERS: Provider[] = [
       steps: [
         'In Bitvavo in den Einstellungen unter API einen neuen API-Key anlegen und nur das Leserecht anhaken, nicht Handeln oder Auszahlen.',
         'Key und Secret gleich kopieren; das Secret wird später nicht mehr angezeigt.',
-        'Beides hier eintragen. Es wird verschlüsselt gespeichert und nie wieder angezeigt.',
+        'Beides trägst du beim Verbinden ein.',
       ],
     },
     direct: true,
@@ -128,7 +128,7 @@ export const PROVIDERS: Provider[] = [
       steps: [
         'Auf der Website über das Profilsymbol „API“ öffnen und einen neuen Key anlegen. Wähle „System-generated API Keys“.',
         'Als Verwendung „API Transaction“ und als Recht „Read-Only“ wählen. Dann alle Bereiche anhaken, damit keine Buchung fehlt. Bietet dir bybit.eu das nicht an, nimm den Weg per Datei.',
-        'Key und Secret gleich kopieren und hier eintragen; das Secret zeigt Bybit nur einmal. Ohne feste IP-Adresse läuft der Key nach drei Monaten ab.',
+        'Key und Secret gleich kopieren, du trägst sie beim Verbinden ein; das Secret zeigt Bybit nur einmal. Ohne feste IP-Adresse läuft der Key nach drei Monaten ab.',
       ],
     },
     direct: true,
@@ -145,7 +145,7 @@ export const PROVIDERS: Provider[] = [
       steps: [
         'Auf der Website von Kraken (nicht Kraken Pro) in den Einstellungen „API“ öffnen und einen neuen Key anlegen.',
         'Nur „Query Funds“ und „Query ledger entries“ anhaken. Startdatum, Enddatum und Ablauf leer lassen, sonst fehlen Buchungen.',
-        'API-Key und Private Key gleich kopieren und hier eintragen; den Private Key zeigt Kraken nur einmal.',
+        'API-Key und Private Key gleich kopieren, du trägst sie beim Verbinden ein; den Private Key zeigt Kraken nur einmal.',
       ],
     },
     direct: true,
@@ -161,7 +161,7 @@ export const PROVIDERS: Provider[] = [
       steps: [
         'Bei Kraken das Konto für Futures („Derivatives“) öffnen, oben rechts auf deinen Namen, dann „Settings“ und „Create Key“. Ein Key von Kraken selbst passt hier nicht.',
         'Bei „General API“ die Einstellung „Read Only“ wählen, bei „Withdrawal API“ die Einstellung „No Access“.',
-        'API-Key und Private Key gleich kopieren und hier eintragen; den Private Key zeigt Kraken nur einmal.',
+        'API-Key und Private Key gleich kopieren, du trägst sie beim Verbinden ein; den Private Key zeigt Kraken nur einmal.',
       ],
     },
     steps: ['Auf Kraken Pro die Seite für Exporte öffnen und bei „Product“ „Derivatives“ wählen.', 'Den ganzen Zeitraum wählen und den Export anfordern.'],
@@ -174,7 +174,7 @@ export const PROVIDERS: Provider[] = [
       steps: [
         'Auf portal.cdp.coinbase.com mit deinem Coinbase-Konto anmelden, „API Keys“ öffnen und einen „Secret API Key“ anlegen.',
         'Nur das Recht „View“ anhaken. In den erweiterten Einstellungen als Signatur „ECDSA“ wählen, nicht „Ed25519“.',
-        'Name und privaten Schlüssel hier eintragen, den Schlüssel mit den Zeilen „BEGIN“ und „END“. Coinbase zeigt ihn nur einmal.',
+        'Name und privaten Schlüssel gleich kopieren, den Schlüssel mit den Zeilen „BEGIN“ und „END“; du trägst beides beim Verbinden ein. Coinbase zeigt ihn nur einmal.',
       ],
     },
     direct: true,
