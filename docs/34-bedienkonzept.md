@@ -28,8 +28,9 @@ Geprüft wurden alle Klappfelder der App. Seitdem gilt:
 
 | Inhalt | Regel |
 | --- | --- |
+| Dieselbe Zahl auf mehreren Seiten | Steht ausführlich nur an einer Stelle, andere verweisen dorthin (ausdrücklicher Wunsch, #177) |
 | Eigene Frage, eigenes Ergebnis | Steht offen als Abschnitt (`ks-page-section`), nie als geschlossene Zeile |
-| Zu viel für eine Seite | Eigene Unterseite in der zweiten Leiste, nicht ein Klappfeld |
+| Zu viel für eine Seite | Erst Doppeltes streichen, dann eine Unterseite in der zweiten Leiste, nie ein Klappfeld. Der Finanzplan hatte sieben Unterseiten und wirkte dadurch wirr; vier reichen |
 | Ein bis drei Zeilen | Offen hinschreiben |
 | Zwei Teile einer Marktansicht | Beide offen; ab drei Teilen klappen sie, weil jeder mehrere große Schaubilder enthält |
 | Rechenweg, Quellen, Hilfe („So gerechnet“, „Wie lese ich das?“) | Bleibt zugeklappt |

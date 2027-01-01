@@ -40,13 +40,16 @@ describe('Prüftermine in Worten', () => {
 });
 
 describe('Bleibe ich dran?', () => {
-  it('öffnet das Nächste, merkt sich eigenes Auf- und Zuklappen und meldet Erledigtes', async () => {
+  it('öffnet das Fällige nur, wenn ein Hinweis dorthin führt, merkt sich eigenes Auf- und Zuklappen und meldet Erledigtes', async () => {
     const fixture = setup(CheckIn).create();
     const done: ReviewDone[] = [];
     fixture.componentInstance.finished.subscribe((d) => done.push(d));
     const open = (id: string) => (el(fixture, id) as HTMLDetailsElement).open;
     const reviews = [slot('Month', { points: [point('Reserve', true, { value: 4, target: 3 })] }), slot('Quarter'), slot('Year', { worth: worth() })];
     fixture.componentRef.setInput('reviews', reviews);
+    await fixture.whenStable();
+    expect([open('review-Month'), open('review-Quarter')]).toEqual([false, false]);
+    fixture.componentRef.setInput('wanted', true);
     await fixture.whenStable();
     expect([open('review-Month'), open('review-Quarter')]).toEqual([true, false]);
     expect(text(fixture, 'worth')).toContain('+5.000 €');

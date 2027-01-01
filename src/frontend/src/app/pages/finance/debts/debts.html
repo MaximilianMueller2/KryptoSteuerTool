@@ -1,0 +1,17 @@
+@if (plan(); as p) {
+  <section class="panel" data-testid="debts">
+    <h3 i18n="@@debts.title">Wie wirst du Schulden schneller los?</h3>
+    <ul>@for (d of debts(); track $index) { <li><span class="grow"><strong>{{ d.name }}</strong><span class="muted small">{{ d.rate.toLocaleString('de-DE') }} % Zinsen, Rate {{ euros(d.payment) }}</span></span><strong>{{ euros(d.remaining) }}</strong></li> }</ul>
+    <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@debts.extra">Zusätzlich im Monat tilgen</mat-label><input matInput inputmode="decimal" name="extra" autocomplete="off" [ngModel]="extra()" (ngModelChange)="ownExtra.set($event)" data-testid="debt-extra" /><span matTextSuffix>€</span></mat-form-field>
+    @if (p.amount === null) { <p class="small bad" role="status" i18n="@@debts.bad">Bitte einen Betrag eingeben, z. B. 100.</p> }
+    @else if (!p.before) { <p data-testid="debt-result" i18n="@@debts.never">Deine Raten decken nicht einmal die Zinsen. So wird der Kredit nie fertig; sprich bald mit der Bank oder einer Schuldnerberatung. Bei Wohlfahrtsverbänden und Verbraucherzentralen ist sie kostenlos.</p> }
+    @else if (p.amount > 0 && p.after) {
+      <p class="figure" data-testid="debt-result"><strong>{{ euros(p.saved!) }}</strong>&ngsp;<span>weniger Zinsen, und du bist {{ p.sooner! > 0 ? spanText(p.sooner!) + ' früher' : 'gleich schnell' }} schuldenfrei</span></p>
+      <p class="muted small">Ohne Extra zahlst du noch {{ euros(p.before.interest) }} Zinsen in {{ spanText(p.before.months, true) }}, mit Extra {{ euros(p.after.interest) }} in {{ spanText(p.after.months, true) }}.</p>
+    } @else { <p data-testid="debt-result">Mit den jetzigen Raten zahlst du noch {{ euros(p.before.interest) }} Zinsen in {{ spanText(p.before.months, true) }}.</p> }
+    <details class="more"><summary i18n="@@debts.how">So gerechnet</summary>
+      <div class="muted small"><p>Das Extra geht zuerst in den teuersten Kredit ({{ p.dearest.name }}), danach in den nächsten. So sparst du am meisten Zinsen. Gerechnet ist mit gleichbleibendem Zins.</p>
+        <p i18n="@@debts.how2">Schau in den Vertrag, ob Sondertilgungen erlaubt sind und ob sie etwas kosten. Bei hohem Zins lohnt auch die Frage, ob sich der Kredit günstiger ablösen lässt. Kredite ohne Zins und Rate fehlen hier; ergänzen kannst du beides unter „Vermögen“.</p></div>
+    </details>
+  </section>
+}

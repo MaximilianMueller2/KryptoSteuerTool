@@ -1,6 +1,7 @@
 <section class="panel" data-testid="ideas">
+  <h3 class="title" i18n="@@ideas.title">Wo du sparen könntest</h3>
   @if (saved(); as s) { <dl data-testid="ideas-saved"><div><dt i18n="@@ideas.saved">Schon gespart</dt><dd>{{ s }}</dd></div></dl> }
-  @if (counting() && levers().size) { <p class="muted" data-testid="ideas-sum">Mit den Haken rechnest du oben durch, was es brächte: zusammen <strong>{{ euros(sum()) }}</strong> im Monat.</p> }
+  @if (counting() && levers().size) { <p class="muted" data-testid="ideas-sum">Angehakt: zusammen <strong>{{ euros(sum()) }}</strong> im Monat, oben schon eingerechnet.</p> }
   @if (top().length) { <ng-container [ngTemplateOutlet]="list" [ngTemplateOutletContext]="{ $implicit: top(), gone: false }" /> }
   @else { <p class="muted" data-testid="ideas-none" i18n="@@ideas.none">Gerade gibt es keinen neuen Vorschlag.</p> }
   @if (rest().length) {

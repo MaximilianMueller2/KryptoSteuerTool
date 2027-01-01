@@ -1,3 +1,4 @@
+import { Params } from '@angular/router';
 import { Check, CheckState, CheckTopic, CheckupView } from '../../../core/api/finance-api';
 import { euros, monthOf, monthsText } from '../budget/budget-view';
 
@@ -6,9 +7,9 @@ const STATES: Record<CheckState, { word: string; tone: 'ok' | 'warn' | '' }> = {
   Good: { word: 'In Ordnung', tone: 'ok' }, Open: { word: 'Noch offen', tone: '' }, Watch: { word: 'Ausbaufähig', tone: 'warn' }, Urgent: { word: 'Zuerst angehen', tone: 'warn' },
 };
 
-/** `view`: wo es weitergeht. */
-const QUESTIONS: Record<CheckTopic, { question: string; view: string }> = {
-  Standing: { question: 'Wo stehe ich?', view: 'bilanz' }, Surplus: { question: 'Wie viel bleibt übrig?', view: 'sparrate' }, Safety: { question: 'Reicht meine Reserve?', view: 'reihenfolge' }, Goals: { question: 'Wo möchte ich hin?', view: 'ziele' },
+/** `path` und `view`: wo es weitergeht. */
+const QUESTIONS: Record<CheckTopic, { question: string; /** Ohne Angabe im Finanzplan. */ path?: string; view?: string }> = {
+  Standing: { question: 'Wo stehe ich?', path: '/cockpit' }, Surplus: { question: 'Wie viel bleibt übrig?', view: 'sparen' }, Safety: { question: 'Reicht meine Reserve?', view: 'ziele' }, Goals: { question: 'Wo möchte ich hin?', view: 'ziele' },
   Routine: { question: 'Läuft das Sparen von selbst?', view: 'sparrate' }, Growth: { question: 'Wie entwickelt sich mein Einkommen?', view: 'ausgaben' },
 };
 
@@ -22,7 +23,7 @@ export function textOf(c: Check): string {
     case 'NothingLeft': return c.topic === 'Routine' ? 'Erst muss im Monat etwas übrig bleiben.' : v > 0 ? `In einem üblichen Monat fehlen ${euros(v)}. Das ist der wichtigste Punkt: Alles Weitere braucht Geld, das übrig bleibt.` : 'In einem üblichen Monat bleibt nichts übrig. Alles Weitere braucht Geld, das übrig bleibt.';
     case 'BelowAgreement': return `Übrig bleiben ${share(v)} deines Einkommens, dein Sparziel sind ${share(t)}.`;
     case 'FromSavings': return `Du legst regelmäßig ${euros(t)} im Monat zurück, ${v > 0 ? `übrig bleiben im Schnitt aber nur ${euros(v)}. Der Rest` : 'im Schnitt bleibt aber nichts übrig. Es'} kommt aus Geld, das schon da war.`;
-    case 'LowRate': return `Übrig bleiben ${share(v)} deines Einkommens. Bis deine Reserve voll ist, dauert es damit noch etwa ${monthsText(t)}. Unter „Wie viel kann ich sparen?“ siehst du, was sich daran ändern ließe.`;
+    case 'LowRate': return `Übrig bleiben ${share(v)} deines Einkommens. Bis deine Reserve voll ist, dauert es damit noch etwa ${monthsText(t)}. Unter „Was wäre möglich?“ siehst du, was sich daran ändern ließe.`;
     case 'HighFixed': return `${share(v)} deines Einkommens gehen für feste Kosten weg, und deine Reserve ist noch nicht voll. Fällt Einkommen aus, lässt sich daran wenig kürzen. Bei Verträgen zu kürzen wirkt jeden Monat, ohne dass du verzichten musst.`;
     case 'NoCushion': return 'Deine Reserve reicht keinen Monat. Ein kleines Polster schützt davor, für eine Reparatur Schulden zu machen.';
     case 'DearDebt': return `„${c.name}“ kostet ${v.toLocaleString('de-DE')} % Zinsen, ${euros(t)} sind offen. Jeder zusätzlich getilgte Euro spart dir diese Zinsen.`;
@@ -54,10 +55,12 @@ function fine(c: Check, v: number): string {
   }
 }
 
-export interface CheckRow { topic: CheckTopic; question: string; view: string; state: CheckState; word: string; tone: 'ok' | 'warn' | ''; text: string }
+export interface CheckRow { topic: CheckTopic; question: string; path: string; query: Params; state: CheckState; word: string; tone: 'ok' | 'warn' | ''; text: string }
 
-/** Kredite stehen bei den Schulden, nicht bei der Reserve. */
-export const rowOf = (c: Check): CheckRow => ({ topic: c.topic, ...QUESTIONS[c.topic], ...(c.reason === 'DearDebt' ? { question: 'Was kosten meine Schulden?', view: 'absichern' } : {}), state: c.state, ...STATES[c.state], text: textOf(c) });
+export const rowOf = (c: Check): CheckRow => {
+  const { question, path, view } = QUESTIONS[c.topic];
+  return { topic: c.topic, question: c.reason === 'DearDebt' ? 'Was kosten meine Schulden?' : question, path: path ?? '/finanzplan', query: view ? { ansicht: view } : {}, state: c.state, ...STATES[c.state], text: textOf(c) };
+};
 
 /** Alle Fragen der Reihe nach und davon die nächsten Schritte. */
 export function rowsOf(view: CheckupView): { all: CheckRow[]; next: CheckRow[]; good: number } {

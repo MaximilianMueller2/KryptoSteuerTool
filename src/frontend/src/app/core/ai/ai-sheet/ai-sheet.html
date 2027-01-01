@@ -15,7 +15,7 @@
             <div class="row"><span data-testid="ai-finance-on">Erlaubt seit {{ c.givenAtUtc | date: 'dd.MM.yyyy' }}</span>
               <button matButton type="button" [disabled]="busy()" (click)="revoke()" data-testid="ai-revoke" i18n="@@aiSheet.revoke">Ausschalten</button></div>
           } @else {
-            <p class="muted" i18n="@@aiSheet.financeOff">Ausgeschaltet. „KI fragen“ im Finanzplan und das Zuordnen unbekannter Läden brauchen deine Einwilligung.</p>
+            <p class="muted" i18n="@@aiSheet.financeOff">Ausgeschaltet. „Eigene Frage an eine KI“ im Finanzplan und das Zuordnen unbekannter Läden brauchen deine Einwilligung.</p>
             <ks-ai-consent [(agreed)]="agreed" />
             <button matButton="filled" type="button" [disabled]="!agreed() || busy()" (click)="agree()" data-testid="ai-agree" i18n="@@aiSheet.agree">Erlauben</button>
           }

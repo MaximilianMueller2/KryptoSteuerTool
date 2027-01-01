@@ -2,7 +2,8 @@ import { AcceptedIdea, Idea, IdeasView, PaymentCategory, SavingMonth, SavingView
 import { el, setup, text } from '../../testing';
 import { textOf, acceptedTitle, outcomeOf } from './ideas/ideas-view';
 import { leversOf, perMonth } from './ideas/levers-view';
-import { choicesOf, levelOf, notesOf, positionOf, readingOf } from './saving-rate/saving-view';
+import { choicesOf, driftOf, levelOf, positionOf, raiseOf, readingOf } from './saving-rate/saving-view';
+import { SavingRate } from './saving-rate/saving-rate';
 import { shareText, sharesOf } from './shares/shares-view';
 import { Spending } from './spending/spending';
 
@@ -37,51 +38,25 @@ describe('Sparrate lesen', () => {
     expect(readingOf(saving({ months: [month('2026-05', 1500, 2000, null)] }), ['2026-05'])).toMatchObject({ agreed: null, level: null });
   });
 
-  it('sagt auch bei gehaltener Sparrate, dass mehr ginge', () => {
-    const ids = (s: Partial<SavingView>) => notesOf(saving({ fixed: null, ...s })).map((n) => n.id);
-    expect(notesOf(saving({ months: ['2026-03', '2026-04', '2026-05'].map((m) => month(m, 1400)) }))[0].text).toContain('auf 30 % anheben');
-    expect(ids({})).toEqual([]);
-    const drift = (incomeBefore: number, incomeNow: number, spentBefore: number, spentNow: number) => notesOf(saving({ fixed: null, drift: { incomeBefore, incomeNow, spentBefore, spentNow } }))[0]?.text;
+  it('nennt ein höheres Ziel erst nach drei gehaltenen Monaten und Veränderungen nur, wenn sie zählen', () => {
+    expect(raiseOf(saving({ months: ['2026-03', '2026-04', '2026-05'].map((m) => month(m, 1400)) }))).toMatchObject({ to: 30 });
+    expect(raiseOf(saving())).toBeNull();
+    const drift = (incomeBefore: number, incomeNow: number, spentBefore: number, spentNow: number) => driftOf(saving({ drift: { incomeBefore, incomeNow, spentBefore, spentNow } }));
     expect(drift(2000, 2400, 1400, 1700)).toContain('Vom Mehr bleiben dir 100 €');
     expect(drift(2000, 2200, 1400, 1700)).toContain('blieb nichts übrig');
     expect(drift(2000, 2010, 1400, 1700)).toContain('bei etwa gleichem Einkommen');
-    expect(drift(2000, 2010, 1400, 1430)).toBeUndefined();
-    expect(ids({ savesAfter: 18 })).toEqual(['first']);
-    expect(ids({ savesAfter: 1 })).toEqual([]);
+    expect([drift(2000, 2010, 1400, 1430), driftOf(saving())]).toEqual([null, null]);
   });
 });
 
 describe('Anteile', () => {
-  it('beziehen sich auf das Einkommen und nennen Gespartes und Übriges', () => {
+  it('beziehen sich auf das Einkommen und rechnen nur mit Monaten, deren Einkommen bekannt ist', () => {
     const v = view();
-    const april = sharesOf(v, [v.months[2]])!;
-    expect(april.parts.map((p) => [p.id, p.share])).toEqual([['home', 0.5], ['food', 0.25], ['saved', 0.15], ['left', 0.1]]);
-    expect(april.of('Groceries')).toBe(0.25);
-  });
-
-  it('verstecken Unbekanntes nicht unter „Übriges“', () => {
-    const v = view({ months: [spent('2026-04', { Unknown: 900, Insurance: 100 })] });
-    expect(sharesOf(v, v.months)!.parts.map((p) => [p.id, p.value])).toEqual([['rest', 100], ['unknown', 900], ['left', 1000]]);
-  });
-
-  it('rechnen über das Jahr nur mit Monaten, deren Einkommen bekannt ist', () => {
-    const v = view();
-    expect(sharesOf(v, v.months)).toMatchObject({ months: 3, base: 6000, ofIncome: true });
+    expect(sharesOf(v, [v.months[2]])!.of('Groceries')).toBe(0.25);
+    expect(sharesOf(v, v.months)).toMatchObject({ months: 3, ofIncome: true });
     const cards = view({ saving: null });
-    expect(sharesOf(cards, [cards.months[1]])).toMatchObject({ base: 1500, ofIncome: false });
+    expect(sharesOf(cards, [cards.months[1]])).toMatchObject({ ofIncome: false });
     expect(sharesOf(cards, [spent('2026-01', {})])).toBeNull();
-  });
-
-  it('sagen, wenn mehr zur Seite gelegt wurde, als übrig war', () => {
-    const v = view({ months: [spent('2026-04', { Housing: 1800 }, 300)], saving: saving({ months: [month('2026-04', 1800)] }) });
-    expect(sharesOf(v, v.months)).toMatchObject({ fromBefore: 100 });
-    expect(sharesOf(view(), [view().months[2]])).toMatchObject({ fromBefore: 0 });
-  });
-
-  it('zeigen, wenn mehr hinausging als hereinkam', () => {
-    const v = view({ months: [spent('2026-05', { Housing: 2500 })], saving: saving({ months: [month('2026-05', 2500)] }) });
-    const s = sharesOf(v, v.months)!;
-    expect([s.spent, s.parts.map((p) => p.id)]).toEqual([1.25, ['home']]);
     expect([shareText(0.004), shareText(0.125), shareText(0)]).toEqual(['unter 1 %', '13 %', '0 %']);
   });
 });
@@ -111,9 +86,9 @@ describe('Da geht noch was', () => {
   });
 });
 
-describe('Ausgaben mit Sparrate', () => {
-  async function show(v = view()) {
-    const fixture = setup(Spending).create();
+describe('Ausgaben und Sparrate', () => {
+  async function show<T extends Spending | SavingRate>(component: new (...args: never[]) => T, v: SpendingView | SavingView) {
+    const fixture = setup<T>(component as never).create();
     fixture.componentRef.setInput('view', v);
     await fixture.whenStable();
     const click = async (id: string) => { (el(fixture, id) as HTMLElement).click(); await fixture.whenStable(); };
@@ -121,31 +96,39 @@ describe('Ausgaben mit Sparrate', () => {
     return { fixture, click, type };
   }
 
-  it('beginnt mit dem laufenden Monat und sagt, was noch geht', async () => {
-    const { fixture, click } = await show();
+  it('beginnen mit dem laufenden Monat und nennen Anteile, aber nie die Sparrate oder die Aufteilung noch einmal', async () => {
+    const { fixture, click } = await show(Spending, view());
     expect(text(fixture, 'spending-title')).toBe('Juni 2026 (bisher)');
-    expect([text(fixture, 'saving-value'), text(fixture, 'saving-word')]).toEqual(['40 %', 'Auf Kurs']);
-    expect(text(fixture, 'saving-room')).toContain('800 € kannst du bis Monatsende noch ausgeben, das sind 40 € am Tag.');
-    expect(text(fixture, 'saving-before')).toBe('Bis zum 10. hast du 690 € ausgegeben, im Mai waren es bis dahin 650 €.');
+    expect(text(fixture, 'month-left')).toContain('Bleibt voraussichtlich übrig800 € 40 % vom Einkommen');
     expect(el(fixture, 'bar-2026-06')!.getAttribute('aria-label')).toContain('bis Monatsende voraussichtlich 1.200 €');
     await click('bar-2026-04');
-    expect(text(fixture, 'saving-word')).toBe('Gehalten');
-    expect(text(fixture, 'saving-lying')).toContain('Zur Seite gelegt hast du 300 €. 200 € blieben auf dem Konto liegen.');
+    expect(text(fixture, 'month-left')).toContain('Übrig geblieben500 € 25 % vom Einkommen');
     expect(text(fixture, 'spent-Groceries')).toContain('25 %');
+    expect([el(fixture, 'saving-rate'), el(fixture, 'shares')]).toEqual([null, null]);
     // Neue Daten lassen die Wahl stehen.
     fixture.componentRef.setInput('view', view());
     await fixture.whenStable();
     expect(text(fixture, 'spending-title')).toBe('April 2026');
     await click('all-months');
-    expect(text(fixture, 'saving-basis')).toContain('in 2 von 3 vollen Monaten gehalten');
-    expect(text(fixture, 'shares-months')).toContain('Aus 3 vollen Monaten');
+    expect(text(fixture, 'shares-of')).toBe('Anteil am Einkommen, aus 3 vollen Monaten');
     expect(text(fixture, 'year-table')).toContain('Mai 20262.000 €1.700 €15 %Knapp verfehlt');
+  });
+
+  it('sagen, was im laufenden Monat noch geht', async () => {
+    const { fixture } = await show(SavingRate, saving());
+    expect([text(fixture, 'saving-value'), text(fixture, 'saving-word')]).toEqual(['40 %', 'Auf Kurs']);
+    expect(text(fixture, 'saving-rate')).toContain('Sparrate im Juni 2026');
+    expect(text(fixture, 'saving-room')).toContain('800 € kannst du bis Monatsende noch ausgeben, das sind 40 € am Tag.');
+    expect(text(fixture, 'saving-before')).toBe('Bis zum 10. hast du 690 € ausgegeben, im Mai waren es bis dahin 650 €.');
+    fixture.componentRef.setInput('view', saving({ now: null }));
+    await fixture.whenStable();
+    expect([text(fixture, 'saving-rate').includes('Sparrate im Mai 2026'), text(fixture, 'saving-word')]).toEqual([true, 'Knapp verfehlt']);
   });
 
   it('fragt nach, wenn eine große Zahlung ohne Zuordnung den Monat bestimmt', async () => {
     const v = view();
     const paid = (amount: number) => ({ ...v.payments[0], id: 'x', amount, day: '2026-06-05', merchant: 'Erika Muster', category: 'Unknown' as const });
-    const { fixture } = await show({ ...v, payments: [...v.payments, paid(-600)] });
+    const { fixture } = await show(Spending, { ...v, payments: [...v.payments, paid(-600)] });
     expect(text(fixture, 'unclear')).toContain('Was waren die 600 € am 05.06.2026?');
     expect(el(fixture, 'unclear-open')!.getAttribute('href')).toBe('/finanzplan?ansicht=ungeklaert');
     fixture.componentRef.setInput('view', { ...v, payments: [...v.payments, paid(-90)] });
@@ -154,14 +137,14 @@ describe('Ausgaben mit Sparrate', () => {
   });
 
   it('sagt es offen, wenn der Monat schon überzogen ist', async () => {
-    const { fixture } = await show(view({ saving: saving({ now: { ...saving().now!, room: -130, end: month('2026-06', 2100) } }) }));
+    const { fixture } = await show(SavingRate, saving({ now: { ...saving().now!, room: -130, end: month('2026-06', 2100) } }));
     expect([text(fixture, 'saving-value'), text(fixture, 'saving-word')]).toEqual(['−5 %', 'Weit unter Plan']);
     expect(text(fixture, 'saving-room')).toContain('130 € mehr als geplant');
   });
 
   it('nimmt die eigene Gewohnheit als Ziel, sagt das dazu und lässt sich abschalten', async () => {
     const standing = [{ accountId: 'd', name: null, since: '2026-03-01', perMonth: 450, kept: 400, bookedUntil: null, use: null }];
-    const { fixture, click } = await show(view({ saving: saving({ percent: null, eur: 400, automatic: true, standing }) }));
+    const { fixture, click } = await show(SavingRate, saving({ percent: null, eur: 400, automatic: true, standing }));
     const sent: unknown[] = [];
     fixture.componentInstance.agreed.subscribe((a) => sent.push(a));
     expect(text(fixture, 'saving-basis')).toContain('dein Ziel 400 € im Monat');
@@ -169,7 +152,7 @@ describe('Ausgaben mit Sparrate', () => {
     await click('saving-edit');
     expect(el(fixture, 'saving-found')).toBeNull();
     await click('saving-clear');
-    fixture.componentRef.setInput('view', view({ saving: saving({ percent: null, off: true, limit: null, standing, months: [month('2026-05', 1500, 2000, null)], now: { ...saving().now!, room: null, end: month('2026-06', 1200, 2000, null) } }) }));
+    fixture.componentRef.setInput('view', saving({ percent: null, off: true, limit: null, standing, months: [month('2026-05', 1500, 2000, null)], now: { ...saving().now!, room: null, end: month('2026-06', 1200, 2000, null) } }));
     await fixture.whenStable();
     expect(text(fixture, 'agree-found')).toBe('Wie erkannt: 400 €');
     await click('agree-found');
@@ -178,7 +161,7 @@ describe('Ausgaben mit Sparrate', () => {
 
   it('fragt ohne Ziel nach einem und nimmt Prozent oder Betrag', async () => {
     const open = saving({ percent: null, limit: null, months: [month('2026-05', 1500, 2000, null)], now: { ...saving().now!, room: null, end: month('2026-06', 1200, 2000, null) } });
-    const { fixture, click, type } = await show(view({ saving: open }));
+    const { fixture, click, type } = await show(SavingRate, open);
     const sent: unknown[] = [];
     fixture.componentInstance.agreed.subscribe((a) => sent.push(a));
     expect(text(fixture, 'saving-agree')).toContain('Zuletzt blieben im Schnitt 25 % übrig');

@@ -66,9 +66,9 @@ public static class SavingRate
         standing ??= [];
         var own = plan.SavingPercent is not null || plan.SavingEur is not null;
         // Was mit der Karte des Depots wieder ausgegeben oder zurückgeholt wird, war nie das Ziel.
-        decimal? kept = own || plan.SavingOff ? null : Math.Round(standing.Sum(s => s.Kept)) is > 0m and var sum ? sum : null;
+        decimal? kept = own || plan.SavingOff ? null : Math.Round(standing.Sum(s => s.Goal)) is > 0m and var sum ? sum : null;
         if (kept is not null) plan = plan with { SavingEur = kept };
-        decimal? TargetIn(DateOnly month, decimal? income) => kept is null ? TargetOf(plan, income) : standing.Where(s => s.Since <= month).Sum(s => s.Kept) is > 0m and var then ? Math.Round(then) : null;
+        decimal? TargetIn(DateOnly month, decimal? income) => kept is null ? TargetOf(plan, income) : standing.Where(s => s.Since <= month).Sum(s => s.Goal) is > 0m and var then ? Math.Round(then) : null;
         var basis = MonthBasis.Of(view);
         var usual = plan.Income ?? basis.Income;
         var incomes = plan.Income is { } stated ? [.. basis.AllWhole.Select(_ => stated)] : Level.Evened(basis.AllWhole.Select(m => m.Income), basis.Income);

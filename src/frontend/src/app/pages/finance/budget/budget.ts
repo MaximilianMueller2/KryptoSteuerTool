@@ -5,14 +5,16 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { BudgetView, PlanSettings } from '../../../core/api/finance-api';
+import { BudgetView, PlanSettings, SavingView } from '../../../core/api/finance-api';
 import { parseAmount } from '../../wealth/amount';
+import { keptOf } from '../saving-now/saving-now-view';
 import { euros, monthOf, monthsText, partsOf } from './budget-view';
 
 /** Was im Monat bleibt und wie lange die Reserve reicht. */
 @Component({ selector: 'ks-budget', imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule], templateUrl: './budget.html', styleUrl: './budget.scss' })
 export class Budget {
   readonly view = input.required<BudgetView>();
+  readonly saving = input<SavingView | null>(null);
   readonly busy = input(false);
   readonly saved = output<PlanSettings>();
 
@@ -20,7 +22,7 @@ export class Budget {
   protected readonly monthOf = monthOf;
   protected readonly choices = Array.from({ length: 12 }, (_, i) => i + 1);
   protected readonly monthsWord = (m: number): string => (m === 1 ? '1 Monat' : `${m} Monate`);
-  protected readonly parts = computed(() => partsOf(this.view()));
+  protected readonly parts = computed(() => partsOf(this.view(), keptOf(this.view(), this.saving())));
   protected readonly lasts = computed(() => (this.view().reserve?.months == null ? null : monthsText(this.view().reserve!.months!)));
   protected readonly filled = computed(() => {
     const r = this.view().reserve;

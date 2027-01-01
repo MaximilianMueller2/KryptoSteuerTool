@@ -21,7 +21,7 @@ export const AI_USES: { title: string; about: string; link: string; query: Param
   { title: 'Kursprognose Rohstoffe', about: 'Dasselbe für Rohstoffe, etwa zu Förderung, Lagern und Wetter.', link: '/markt/rohstoffe/prognose', query: { ki: 'offen' } },
   { title: 'Aktien-Check', about: 'Sucht zu einer einzelnen Firma nach Ausblick, Kunden, Verfahren und Zöllen und trennt Wichtiges von Nebensächlichem.', link: '/markt/aktien/check', query: {} },
   { title: 'Black-Swan-Barometer', about: 'Prüft Gefahren, die in keiner Zahlenreihe stehen.', link: '/markt/aktien/lage/black-swan', query: { ansicht: 'weltlage' } },
-  { title: 'KI fragen im Finanzplan', about: 'Beantwortet deine eigene Finanzfrage. Nur mit deiner Einwilligung.', link: '/finanzplan', query: { ansicht: 'frage' } },
+  { title: 'Eigene Frage im Finanzplan', about: 'Beantwortet deine eigene Finanzfrage. Nur mit deiner Einwilligung.', link: '/finanzplan', query: { ansicht: 'frage' } },
   { title: 'Unbekannte Läden zuordnen', about: 'Sagt, was hinter Läden steckt, die die App nicht kennt. Jeder wird nur einmal gefragt. Nur mit deiner Einwilligung.', link: '/finanzplan', query: { ansicht: 'ungeklaert' } },
 ];
 

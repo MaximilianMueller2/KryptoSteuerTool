@@ -21,13 +21,13 @@ Unter „Dein Stand“ steht der eine nächste Schritt, darunter die übrigen Fr
 
 ## 2. Was gehört mir wirklich?
 
-Die Vermögensbilanz (`Balance`) stellt Besitz und Schulden im selben Maßstab gegenüber: sofort verfügbar, angelegt, gebunden, geschuldet. Fonds auf einen Coin zählen als Krypto, hinterlegtes Gold als Gold, Geldmarktfonds als Geld. Positionen ohne Kurs stehen namentlich darunter.
+`Balance` rechnet Besitz minus Schulden für den Fahrplan und die Prüftermine. Ein eigenes Schaubild gibt es im Finanzplan seit #177 nicht mehr: Dasselbe steht ausführlicher unter „Vermögen“, und die Frage „Wo stehe ich?“ führt dorthin.
 
 ## 3. Versicherungen und Schulden
 
-**Versicherungen** (`Protection`). Eine Liste zum Abhaken: je Versicherung ein Satz, was sie zahlt, und ob die App in den Umsätzen eines Jahres einen Beitrag gefunden hat. Findet sie keinen, heißt das „unbekannt“, nie „fehlt“: Vieles läuft über Familie, Arbeitgeber oder ein anderes Konto. Die eigene Angabe geht vor. Die App bewertet nicht, was jemand braucht, und fragt deshalb auch nicht mehr nach der Lebenslage: Das wäre eine Beratung zu Versicherungen (§ 34d GewO). Nur gesetzlich Vorgeschriebenes heißt so.
+**Versicherungen** (`Protection`, „Bin ich abgesichert?“ unter „Dein Stand“). Eine Liste zum Abhaken: je Versicherung ein Satz, was sie zahlt, und ob die App in den Umsätzen eines Jahres einen Beitrag gefunden hat. Findet sie keinen, heißt das „unbekannt“, nie „fehlt“: Vieles läuft über Familie, Arbeitgeber oder ein anderes Konto. Die eigene Angabe geht vor. Die App bewertet nicht, was jemand braucht, und fragt deshalb auch nicht mehr nach der Lebenslage: Das wäre eine Beratung zu Versicherungen (§ 34d GewO). Nur gesetzlich Vorgeschriebenes heißt so.
 
-**Schulden.** Ein eigener Betrag geht zuerst in den teuersten Kredit, danach in den nächsten; gezeigt werden gesparte Zinsen und Zeit. Gerechnet wird im Browser (`payoff`), gespeichert nichts. Vorschlag ist die Hälfte des freien Geldes. Deckt eine Rate nicht einmal die Zinsen, verweist die Seite auf kostenlose Schuldnerberatung.
+**Schulden** (`pages/finance/debts`, unter „Sparen und Ziele“). Ein eigener Betrag geht zuerst in den teuersten Kredit, danach in den nächsten; gezeigt werden gesparte Zinsen und Zeit. Gerechnet wird im Browser (`payoff`), gespeichert nichts. Vorschlag ist die Hälfte des freien Geldes. Deckt eine Rate nicht einmal die Zinsen, verweist die Seite auf kostenlose Schuldnerberatung.
 
 ## 4. Geldanlage gehört nicht dazu
 
@@ -37,7 +37,9 @@ Die gemessene Geschichte von fünf Beispielen steht für alle gleich unter „Ma
 
 ## 5. Bleibe ich dran?
 
-**Prüftermine** (`Reviews`). Jeden Monat Sparen und Reserve, jedes Vierteljahr Ziele und teurer gewordene Verträge, jedes Jahr Einkommen gegen Preise und Versicherungen. Was sich nachsehen lässt, prüft die App selbst und zeigt das Ergebnis. Was nur der Nutzer weiß, steht als Frage da. Ist etwas unbekannt, fehlt der Punkt; er gilt nie als bestanden.
+Steht unter „Rückblick“ als „Komme ich voran?“.
+
+**Prüftermine** (`Reviews`). Zugeklappt, damit die Seite ruhig bleibt; nur ein Hinweis, der dorthin führt, klappt den fälligen auf. Jeden Monat Sparen und Reserve, jedes Vierteljahr Ziele und teurer gewordene Verträge, jedes Jahr Einkommen gegen Preise und Versicherungen. Was sich nachsehen lässt, prüft die App selbst und zeigt das Ergebnis. Was nur der Nutzer weiß, steht als Frage da. Ist etwas unbekannt, fehlt der Punkt; er gilt nie als bestanden.
 
 - Ein Abschnitt beginnt am Monatsersten. Das Jahr abzuhaken gilt auch für Vierteljahr und Monat, zurücknehmen lässt sich jeder Abschnitt einzeln.
 - „Noch nicht angesehen“ ist kein Versäumnis. Erinnert wird nur, wer schon einmal einen Monat abgehakt hat, und nur als letzter der höchstens drei Hinweise.

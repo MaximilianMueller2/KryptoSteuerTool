@@ -4,12 +4,12 @@
   @if (r.next[0]; as n) {
     <div class="next" data-testid="checkup-next">
       <div><p class="small muted" i18n="@@checkup.next">Als Nächstes</p><h3>{{ n.question }}</h3><p>{{ n.text }}</p></div>
-      <a matButton="filled" routerLink="/finanzplan" [queryParams]="{ ansicht: n.view }" [attr.aria-label]="n.question + ' ansehen'" i18n="@@checkup.go">Ansehen</a>
+      <a matButton="filled" [routerLink]="n.path" [queryParams]="n.query" [attr.aria-label]="n.question + ' ansehen'" i18n="@@checkup.go">Ansehen</a>
     </div>
   } @else { <p data-testid="checkup-done" i18n="@@checkup.done">Gerade gibt es nichts zu tun. Alles, was die App prüfen kann, ist in Ordnung.</p> }
   <ol data-testid="checkup-all">
     @for (c of r.all; track c.topic) { @if (c.topic !== r.next[0]?.topic) {
-      <li [attr.data-testid]="'check-' + c.topic"><a routerLink="/finanzplan" [queryParams]="{ ansicht: c.view }">
+      <li [attr.data-testid]="'check-' + c.topic"><a [routerLink]="c.path" [queryParams]="c.query">
         <strong>{{ c.question }}</strong>
         <span class="text">{{ c.text }}</span>
         <span class="word" [class]="c.tone">{{ c.word }}</span>
